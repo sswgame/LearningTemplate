@@ -30,34 +30,31 @@ namespace sw
 {
     namespace
     {
-        struct ReplayBarInternal
+        constexpr const utf8* kScrub          = "Scrub";
+        constexpr const utf8* kTimeText       = "TimeText";
+        constexpr const utf8* kPlayPauseLabel = "PlayPauseLabel";
+        constexpr const utf8* kSpeedLabel     = "SpeedLabel";
+        constexpr const utf8* kFilePath       = "FilePath";
+        constexpr const utf8* kCommandPrefix  = "Replay."; ///< 막대 문서의 명령 글은 이 뒤에 명령 함수 이름을 붙인 것이다
+
+        /** @brief 매 프레임 찾는 위젯 이름을 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
+        struct ReplayBarNames
         {
-            static constexpr const utf8* kScrub          = "Scrub";
-            static constexpr const utf8* kTimeText       = "TimeText";
-            static constexpr const utf8* kPlayPauseLabel = "PlayPauseLabel";
-            static constexpr const utf8* kSpeedLabel     = "SpeedLabel";
-            static constexpr const utf8* kFilePath       = "FilePath";
-            static constexpr const utf8* kCommandPrefix  = "Replay."; ///< 막대 문서의 명령 글은 이 뒤에 명령 함수 이름을 붙인 것이다
+            hashed_string _scrub{ kScrub };
+            hashed_string _timeText{ kTimeText };
 
-            /** @brief 매 프레임 찾는 위젯 이름을 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
-            struct Names
+            static const ReplayBarNames& get()
             {
-                hashed_string _scrub{ kScrub };
-                hashed_string _timeText{ kTimeText };
-
-                static const Names& get()
-                {
-                    static const Names s_names{};
-                    return s_names;
-                }
-            };
-
-            /** @brief 실패한 막대 조작의 까닭을 경고로 남깁니다. 조작은 사용자 입력이라 재생을 멈추지 않는다. */
-            static void warnRefused( const utf8* pAction, const Error& error )
-            {
-                SW_LOG_WARNING_ID( "ReplayBar.ActionRefused", "Replay bar: could not %#: %#", pAction, error );
+                static const ReplayBarNames s_names{};
+                return s_names;
             }
         };
+
+        /** @brief 실패한 막대 조작의 까닭을 경고로 남깁니다. 조작은 사용자 입력이라 재생을 멈추지 않는다. */
+        void warnRefused( const utf8* pAction, const Error& error )
+        {
+            SW_LOG_WARNING_ID( "ReplayBar.ActionRefused", "Replay bar: could not %#: %#", pAction, error );
+        }
     } // namespace
 
     ReplayBar::ReplayBar()
@@ -97,15 +94,15 @@ namespace sw
         if ( pScreen == nullptr )
             return false; // 문서 단계가 이유를 남겼다
         WidgetTree&   tree           = pScreen->getTree();
-        SliderWidget* pScrub         = tree.findWidget<SliderWidget>( hashed_string( ReplayBarInternal::kScrub ) );
-        const bool    bMissingWidget = pScrub == nullptr || tree.findWidget<TextWidget>( hashed_string( ReplayBarInternal::kTimeText ) ) == nullptr ||
-                                       tree.findWidget<TextWidget>( hashed_string( ReplayBarInternal::kPlayPauseLabel ) ) == nullptr ||
-                                       tree.findWidget<TextWidget>( hashed_string( ReplayBarInternal::kSpeedLabel ) ) == nullptr ||
-                                       tree.findWidget<TextInputWidget>( hashed_string( ReplayBarInternal::kFilePath ) ) == nullptr;
+        SliderWidget* pScrub         = tree.findWidget<SliderWidget>( hashed_string( kScrub ) );
+        const bool    bMissingWidget = pScrub == nullptr || tree.findWidget<TextWidget>( hashed_string( kTimeText ) ) == nullptr ||
+                                       tree.findWidget<TextWidget>( hashed_string( kPlayPauseLabel ) ) == nullptr ||
+                                       tree.findWidget<TextWidget>( hashed_string( kSpeedLabel ) ) == nullptr ||
+                                       tree.findWidget<TextInputWidget>( hashed_string( kFilePath ) ) == nullptr;
         if ( bMissingWidget )
         {
             SW_LOG_ERROR_ID( "ReplayBar.MissingWidget", "Replay bar: '%#' needs a SliderWidget '%#', TextWidgets '%#', '%#' and '%#' and a TextInputWidget '%#'", string( documentPath ).c_str(),
-                             ReplayBarInternal::kScrub, ReplayBarInternal::kTimeText, ReplayBarInternal::kPlayPauseLabel, ReplayBarInternal::kSpeedLabel, ReplayBarInternal::kFilePath );
+                             kScrub, kTimeText, kPlayPauseLabel, kSpeedLabel, kFilePath );
             return false;
         }
         _pReplay                               = &replay;
@@ -122,7 +119,7 @@ namespace sw
         StaticType()->forEachMethod( [this, pScreen, &commandHandler]( const FunctionInfo& function )
         {
             StringBuilder<constant::buffer::kMax64> command;
-            command.appendFormat( "%#%#", ReplayBarInternal::kCommandPrefix, function._name.c_str() );
+            command.appendFormat( "%#%#", kCommandPrefix, function._name.c_str() );
             _listCommandRegistration.push_back( pScreen->registerCommand( hashed_string( command.view() ), commandHandler ) );
         }, TypeInfo::Scope::Own );
         updateLabels();
@@ -159,10 +156,10 @@ namespace sw
             markClosed(); // 사용자가 뒤로 가기로 화면을 닫았다. 막대도 닫힌 것으로 친다
             return;
         }
-        const ReplayBarInternal::Names& names   = ReplayBarInternal::Names::get();
-        SliderWidget*                   pScrub  = pScreen->getTree().findWidget<SliderWidget>( names._scrub );
-        TextWidget*                     pTime   = pScreen->getTree().findWidget<TextWidget>( names._timeText );
-        const ReplayPlayer*             pPlayer = _pReplay->findPlayer();
+        const ReplayBarNames& names   = ReplayBarNames::get();
+        SliderWidget*         pScrub  = pScreen->getTree().findWidget<SliderWidget>( names._scrub );
+        TextWidget*           pTime   = pScreen->getTree().findWidget<TextWidget>( names._timeText );
+        const ReplayPlayer*   pPlayer = _pReplay->findPlayer();
         if ( pPlayer == nullptr )
         {
             if ( pTime != nullptr )
@@ -196,7 +193,7 @@ namespace sw
     {
         // 등록한 글은 모두 `Replay.` 뒤에 이 형식의 반사 함수 이름을 붙인 것이다(`open`).
         const string_view   text     = command.view();
-        const size_t        prefix   = string_view( ReplayBarInternal::kCommandPrefix ).size();
+        const size_t        prefix   = string_view( kCommandPrefix ).size();
         const hashed_string function = text.size() > prefix ? hashed_string::findInterned( string_view( text.data() + prefix, text.size() - prefix ) ) : hashed_string{};
         if ( UIScreen::runCommand( *StaticType(), this, function ) == false )
             SW_LOG_ERROR_ID( "ReplayBar.CommandShape", "재생 막대의 명령 '%#' 을 부르지 못했습니다 — 막대의 명령 함수는 `FUNCTION() void 이름()` 꼴입니다", command.c_str() );
@@ -210,7 +207,7 @@ namespace sw
         const uint32         target = pPlayer->findTickAtTime( pPlayer->findTimeAtTick( pPlayer->getTick() ) - Duration::fromSeconds( 1 ) );
         const expected<void> sought = _pReplay->seekPlayback( target );
         if ( sought.has_value() == false )
-            ReplayBarInternal::warnRefused( "step back", sought.error() );
+            warnRefused( "step back", sought.error() );
     }
 
     void ReplayBar::togglePause()
@@ -229,7 +226,7 @@ namespace sw
     {
         const expected<void> switched = _pReplay->setFreeCamera( _pReplay->isFreeCamera() == false );
         if ( switched.has_value() == false )
-            ReplayBarInternal::warnRefused( "switch the free camera", switched.error() );
+            warnRefused( "switch the free camera", switched.error() );
     }
 
     void ReplayBar::onScrub( float32 value )
@@ -239,32 +236,32 @@ namespace sw
             return;
         const expected<void> sought = _pReplay->seekPlayback( static_cast<uint32>( MathUtil::max( MathUtil::round( value ), 0.0f ) ) );
         if ( sought.has_value() == false )
-            ReplayBarInternal::warnRefused( "seek", sought.error() );
+            warnRefused( "seek", sought.error() );
     }
 
     void ReplayBar::loadFromPath()
     {
         UIScreen* const              pScreen = _screen.find();
-        const TextInputWidget* const pInput  = pScreen != nullptr ? pScreen->getTree().findWidget<TextInputWidget>( hashed_string( ReplayBarInternal::kFilePath ) ) : nullptr;
+        const TextInputWidget* const pInput  = pScreen != nullptr ? pScreen->getTree().findWidget<TextInputWidget>( hashed_string( kFilePath ) ) : nullptr;
         if ( pInput == nullptr )
             return;
         const string&                text = pInput->getText();
         const optional<AbsolutePath> path = AbsolutePath::tryMake( string_view( text.c_str(), text.size() ) );
         if ( path.has_value() == false )
         {
-            ReplayBarInternal::warnRefused( "load", Error{ Error::Type::InvalidArgument, "the file path is not absolute", text.c_str() } );
+            warnRefused( "load", Error{ Error::Type::InvalidArgument, "the file path is not absolute", text.c_str() } );
             return;
         }
         expected<ReplayFile> file = ReplaySubsystem::readFile( *path );
         if ( file.has_value() == false )
         {
-            ReplayBarInternal::warnRefused( "load", file.error() );
+            warnRefused( "load", file.error() );
             return;
         }
         const expected<void> started = _pReplay->startPlayback( std::move( *file ) );
         if ( started.has_value() == false )
         {
-            ReplayBarInternal::warnRefused( "play", started.error() );
+            warnRefused( "play", started.error() );
             return;
         }
         applySpeed();
@@ -282,10 +279,10 @@ namespace sw
         UIScreen* pScreen = _screen.find();
         if ( pScreen == nullptr )
             return;
-        TextWidget* pPauseLabel = pScreen->getTree().findWidget<TextWidget>( hashed_string( ReplayBarInternal::kPlayPauseLabel ) );
+        TextWidget* pPauseLabel = pScreen->getTree().findWidget<TextWidget>( hashed_string( kPlayPauseLabel ) );
         if ( pPauseLabel != nullptr )
             pPauseLabel->setText( _bPaused != SW_FALSE ? SW_LOCKEYREF( "ReplayBar", "Play" ) : SW_LOCKEYREF( "ReplayBar", "Pause" ) );
-        TextWidget* pSpeedLabel = pScreen->getTree().findWidget<TextWidget>( hashed_string( ReplayBarInternal::kSpeedLabel ) );
+        TextWidget* pSpeedLabel = pScreen->getTree().findWidget<TextWidget>( hashed_string( kSpeedLabel ) );
         if ( pSpeedLabel != nullptr )
         {
             fixed_string<constant::buffer::kMax64> text;

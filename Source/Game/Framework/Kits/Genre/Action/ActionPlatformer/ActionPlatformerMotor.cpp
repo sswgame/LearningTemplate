@@ -17,32 +17,29 @@ namespace sw
 {
     namespace
     {
-        struct ActionPlatformerMotorInternal
+        constexpr float32 kMotorSkin  = 1.0e-3f; ///< 칸 가장자리에 붙일 때 남기는 틈
+        constexpr float32 kProbeExtra = 0.2f;    ///< 드릴 진입 때 몸 가장자리에서 이만큼 더 앞을 본다
+
+        /** @brief 이보다 짧은 입력 · 속도는 방향이 없다(대신값을 쓴다). */
+        constexpr float32 kMinDirectionLength = 1.0e-2f;
+
+        /** @brief 몸 상자가 벽 칸에 걸치는지 확인합니다(한쪽 발판과 사다리는 보지 않습니다). */
+        bool isBoxBlocked( const PlatformTileMap& map, const float2& center, const float2& half )
         {
-            static constexpr float32 kSkin       = 1.0e-3f; ///< 칸 가장자리에 붙일 때 남기는 틈
-            static constexpr float32 kProbeExtra = 0.2f;    ///< 드릴 진입 때 몸 가장자리에서 이만큼 더 앞을 본다
-
-            /** @brief 몸 상자가 벽 칸에 걸치는지 확인합니다(한쪽 발판과 사다리는 보지 않습니다). */
-            static bool isBoxBlocked( const PlatformTileMap& map, const float2& center, const float2& half )
+            const int32 minX = map.computeTileX( center._x - half._x + kMotorSkin );
+            const int32 maxX = map.computeTileX( center._x + half._x - kMotorSkin );
+            const int32 minY = map.computeTileY( center._y - half._y + kMotorSkin );
+            const int32 maxY = map.computeTileY( center._y + half._y - kMotorSkin );
+            for ( int32 y = minY; y <= maxY; ++y )
             {
-                const int32 minX = map.computeTileX( center._x - half._x + kSkin );
-                const int32 maxX = map.computeTileX( center._x + half._x - kSkin );
-                const int32 minY = map.computeTileY( center._y - half._y + kSkin );
-                const int32 maxY = map.computeTileY( center._y + half._y - kSkin );
-                for ( int32 y = minY; y <= maxY; ++y )
+                for ( int32 x = minX; x <= maxX; ++x )
                 {
-                    for ( int32 x = minX; x <= maxX; ++x )
-                    {
-                        if ( map.getTile( x, y ) == PlatformTile::Solid )
-                            return true;
-                    }
+                    if ( map.getTile( x, y ) == PlatformTile::Solid )
+                        return true;
                 }
-                return false;
             }
-
-            /** @brief 이보다 짧은 입력 · 속도는 방향이 없다(대신값을 쓴다). */
-            static constexpr float32 kMinDirectionLength = 1.0e-2f;
-        };
+            return false;
+        }
     } // namespace
 
     // ------------------------------------------------------------------------------
@@ -231,8 +228,8 @@ namespace sw
             return;
         if ( bMoveHeld == false || bAtApex == false )
             return;
-        const float2 probe = _motor.getPosition() + float2{ push > 0.0f ? ActionPlatformerMotorInternal::kProbeExtra : -ActionPlatformerMotorInternal::kProbeExtra, 0.0f };
-        if ( ActionPlatformerMotorInternal::isBoxBlocked( map, probe, _motorSettings._halfExtents ) == false )
+        const float2 probe = _motor.getPosition() + float2{ push > 0.0f ? kProbeExtra : -kProbeExtra, 0.0f };
+        if ( isBoxBlocked( map, probe, _motorSettings._halfExtents ) == false )
             return;
         _position      = _motor.getPosition();
         _velocity      = float2{ 0.0f, _settings._wallRunSpeed };
@@ -254,14 +251,14 @@ namespace sw
         }
         _wallRunTimer.update( frameTime );
         const float2 next = _position + _velocity * frameTime.count();
-        if ( _wallRunTimer.isActive() == false || ActionPlatformerMotorInternal::isBoxBlocked( map, next, _motorSettings._halfExtents ) )
+        if ( _wallRunTimer.isActive() == false || isBoxBlocked( map, next, _motorSettings._halfExtents ) )
         {
             returnToMotor( float2{ 0.0f, 0.0f } );
             return true;
         }
         _position = next;
         // 벽 끝을 넘었으면 벽 위로 올라서게 벽 쪽으로 밀어 준다.
-        if ( ActionPlatformerMotorInternal::isBoxBlocked( map, next + float2{ side * ActionPlatformerMotorInternal::kProbeExtra, 0.0f }, _motorSettings._halfExtents ) == false )
+        if ( isBoxBlocked( map, next + float2{ side * kProbeExtra, 0.0f }, _motorSettings._halfExtents ) == false )
             returnToMotor( float2{ side * _motorSettings._runSpeed * 0.5f, _settings._wallRunSpeed } );
         return true;
     }
@@ -344,9 +341,9 @@ namespace sw
     {
         const float2  position = _motor.getPosition();
         const float2  facing{ static_cast<float32>( _motor.getFacing() ), 0.0f };
-        const float2  direction = input._motor._move.normalizedOr( _motor.getVelocity().normalizedOr( facing, ActionPlatformerMotorInternal::kMinDirectionLength ), ActionPlatformerMotorInternal::kMinDirectionLength );
+        const float2  direction = input._motor._move.normalizedOr( _motor.getVelocity().normalizedOr( facing, kMinDirectionLength ), kMinDirectionLength );
         const float2  half      = _motorSettings._halfExtents;
-        const float32 reach     = MathUtil::max( half._x, half._y ) + ActionPlatformerMotorInternal::kProbeExtra;
+        const float32 reach     = MathUtil::max( half._x, half._y ) + kProbeExtra;
         if ( terrain.isDirtAt( position + direction * reach ) == false )
             return false;
         leaveGlide();
@@ -400,7 +397,7 @@ namespace sw
             if ( outward > 0.0f )
                 velocity -= normal * outward;
         }
-        if ( ActionPlatformerMotorInternal::isBoxBlocked( map, next, _motorSettings._halfExtents ) )
+        if ( isBoxBlocked( map, next, _motorSettings._halfExtents ) )
         {
             velocity = float2{ 0.0f, 0.0f }; // 벽에 부딪혔으므로 그 자리에 매달린다
             next     = _position;
@@ -413,8 +410,8 @@ namespace sw
     {
         const float32 deltaTime = frameTime.count();
         // 방향은 입력으로 정한다(입력이 없으면 지금 진행 방향을 쓴다). 속도는 항상 일정하다.
-        const float2 heading   = _velocity.normalizedOr( float2{ static_cast<float32>( _motor.getFacing() ), 0.0f }, ActionPlatformerMotorInternal::kMinDirectionLength );
-        const float2 direction = input._motor._move.normalizedOr( heading, ActionPlatformerMotorInternal::kMinDirectionLength );
+        const float2 heading   = _velocity.normalizedOr( float2{ static_cast<float32>( _motor.getFacing() ), 0.0f }, kMinDirectionLength );
+        const float2 direction = input._motor._move.normalizedOr( heading, kMinDirectionLength );
         _velocity              = direction * _settings._drillSpeed;
         const float2 previous  = _position;
         const float2 next      = _position + _velocity * deltaTime;
@@ -445,13 +442,13 @@ namespace sw
         const int32  previousX = map.computeTileX( previous._x );
         const int32  previousY = map.computeTileY( previous._y );
         if ( nextY > previousY )
-            _position._y = map.getTileBottom( previousY + 1 ) + half._y + ActionPlatformerMotorInternal::kSkin;
+            _position._y = map.getTileBottom( previousY + 1 ) + half._y + kMotorSkin;
         else if ( nextY < previousY )
-            _position._y = map.getTileBottom( previousY ) - half._y - ActionPlatformerMotorInternal::kSkin;
+            _position._y = map.getTileBottom( previousY ) - half._y - kMotorSkin;
         if ( nextX > previousX )
-            _position._x = map.getTileLeft( previousX + 1 ) + half._x + ActionPlatformerMotorInternal::kSkin;
+            _position._x = map.getTileLeft( previousX + 1 ) + half._x + kMotorSkin;
         else if ( nextX < previousX )
-            _position._x = map.getTileLeft( previousX ) - half._x - ActionPlatformerMotorInternal::kSkin;
+            _position._x = map.getTileLeft( previousX ) - half._x - kMotorSkin;
 
         float2 exitVelocity = direction * _settings._drillExitSpeed;
         _events |= ActionMotorEvent::DrillExited;

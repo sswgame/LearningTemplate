@@ -17,25 +17,22 @@ namespace sw
 {
     namespace
     {
-        struct VoxelMobInternal
-        {
-            static constexpr int32   kSpawnAttempts = 8;    ///< 한 번 낼 때 자리를 고르는 횟수
-            static constexpr float32 kStepProbe     = 0.3f; ///< 몸 앞을 이만큼 더 보고 막혔으면 뛰어넘는다
-            static constexpr float32 kStopRatio     = 0.7f; ///< 공격 거리의 이 비율까지 다가간다
-            static constexpr float32 kFeetOffset    = 0.01f;
-            static constexpr float32 kCellCenter    = 0.5f;
+        constexpr int32   kSpawnAttempts      = 8;    ///< 한 번 낼 때 자리를 고르는 횟수
+        constexpr float32 kStepProbe          = 0.3f; ///< 몸 앞을 이만큼 더 보고 막혔으면 뛰어넘는다
+        constexpr float32 kStopRatio          = 0.7f; ///< 공격 거리의 이 비율까지 다가간다
+        constexpr float32 kVoxelMobFeetOffset = 0.01f;
+        constexpr float32 kVoxelMobCellCenter = 0.5f;
 
-            static bool isOpenToSky( const VoxelWorld& world, const VoxelCoord& cell )
+        bool isOpenToSky( const VoxelWorld& world, const VoxelCoord& cell )
+        {
+            const VoxelBlockCatalog* const pCatalog = world.getCatalog();
+            for ( int32 y = cell._y; y < world.getSizeY(); ++y )
             {
-                const VoxelBlockCatalog* const pCatalog = world.getCatalog();
-                for ( int32 y = cell._y; y < world.getSizeY(); ++y )
-                {
-                    if ( pCatalog != nullptr && pCatalog->isOpaque( world.getBlock( cell._x, y, cell._z ) ) )
-                        return false;
-                }
-                return true;
+                if ( pCatalog != nullptr && pCatalog->isOpaque( world.getBlock( cell._x, y, cell._z ) ) )
+                    return false;
             }
-        };
+            return true;
+        }
     } // namespace
 
     VoxelMobManager::VoxelMobManager()
@@ -85,7 +82,7 @@ namespace sw
     bool VoxelMobManager::trySpawn( const VoxelWorld& world, const float3& target, uint8 skyLevel, uint32 spawnID )
     {
         VoxelLight light;
-        for ( int32 attempt = 0; attempt < VoxelMobInternal::kSpawnAttempts; ++attempt )
+        for ( int32 attempt = 0; attempt < kSpawnAttempts; ++attempt )
         {
             const float32    angle    = _random.nextRange( 0.0f, MathUtil::kTwoPi );
             const float32    distance = _random.nextRange( _rules._spawnMinDistance, _rules._spawnMaxDistance );
@@ -102,13 +99,13 @@ namespace sw
             if ( bFeetClear == false || bHeadClear == false )
                 continue;
             // 하늘이 트인 칸은 하늘빛보다 어둡지 않다. 낮에는 광원 채우기를 돌리지 않고 버린다(낮의 생성 사건마다 시도 수만큼 채우지 않는다)
-            if ( skyLevel > _rules._spawnMaxLight && VoxelMobInternal::isOpenToSky( world, VoxelCoord{ column._x, feetY, column._z } ) )
+            if ( skyLevel > _rules._spawnMaxLight && isOpenToSky( world, VoxelCoord{ column._x, feetY, column._z } ) )
                 continue;
             light.compute( world, column._x, column._z, 1, 1, skyLevel );
             if ( light.getLevel( column._x, feetY, column._z ) > _rules._spawnMaxLight )
                 continue;
-            add( spawnID, float3{ static_cast<float32>( column._x ) + VoxelMobInternal::kCellCenter, static_cast<float32>( feetY ) + VoxelMobInternal::kFeetOffset,
-                                  static_cast<float32>( column._z ) + VoxelMobInternal::kCellCenter } );
+            add( spawnID, float3{ static_cast<float32>( column._x ) + kVoxelMobCellCenter, static_cast<float32>( feetY ) + kVoxelMobFeetOffset,
+                                  static_cast<float32>( column._z ) + kVoxelMobCellCenter } );
             return true;
         }
         return false;
@@ -133,9 +130,9 @@ namespace sw
             VoxelMob&    mob  = _listMob[index - 1];
             const float3 feet = mob._body.getPosition();
             // 선 몸의 발은 몸 상자 여유만큼 바닥 아래일 수 있다 — 발 오프셋만큼 올려야 바닥 블록이 발 칸이 되지 않는다
-            const VoxelCoord cell     = VoxelCoord::fromPosition( feet + float3{ 0.0f, VoxelMobInternal::kFeetOffset, 0.0f } );
+            const VoxelCoord cell     = VoxelCoord::fromPosition( feet + float3{ 0.0f, kVoxelMobFeetOffset, 0.0f } );
             const bool       bDay     = skyLevel == VoxelLight::kMaxLevel;
-            const bool       bExposed = bDay && VoxelMobInternal::isOpenToSky( world, cell );
+            const bool       bExposed = bDay && isOpenToSky( world, cell );
             if ( bExposed || feet._y < 0.0f )
             {
                 removeAt( index - 1 );
@@ -147,13 +144,13 @@ namespace sw
             const float32 flatSquared = float3::getHorizontalDistanceSquared( feet, target );
             const float32 flatLength  = MathUtil::sqrt( flatSquared );
             const float32 reach       = MathUtil::sqrt( flatSquared + toTarget._y * toTarget._y );
-            const bool    bChase      = bHostile && flatLength > _rules._attackRange * VoxelMobInternal::kStopRatio;
+            const bool    bChase      = bHostile && flatLength > _rules._attackRange * kStopRatio;
             float3        wish{};
             bool          bJump = false;
             if ( bChase )
             {
                 wish                = float3{ toTarget._x / flatLength, 0.0f, toTarget._z / flatLength };
-                const float32 ahead = _rules._body._halfWidth + VoxelMobInternal::kStepProbe;
+                const float32 ahead = _rules._body._halfWidth + kStepProbe;
                 bJump               = mob._body.isOnGround() && mob._body.isBlockedAt( world, feet + wish * ahead );
             }
             mob._body.step( world, wish, bJump, false, deltaTime );

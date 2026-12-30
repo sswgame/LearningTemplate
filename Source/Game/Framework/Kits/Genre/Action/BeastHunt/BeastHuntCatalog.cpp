@@ -29,25 +29,22 @@ namespace sw
 
     namespace
     {
-        struct BeastHuntCatalogInternal
+        /** @brief `<Stats>` 자식이 있으면 속성을 스킬 포인트로 읽습니다. 이름이 @p skills 에 없으면 오류입니다(`<Skill>` 을 먼저 적는다). */
+        bool readPoints( const XMLNode& node, const GameCatalog<BeastHuntSkillDef>& skills, StatBlock& outPoints, ValidationContext& context )
         {
-            /** @brief `<Stats>` 자식이 있으면 속성을 스킬 포인트로 읽습니다. 이름이 @p skills 에 없으면 오류입니다(`<Skill>` 을 먼저 적는다). */
-            static bool readPoints( const XMLNode& node, const GameCatalog<BeastHuntSkillDef>& skills, StatBlock& outPoints, ValidationContext& context )
+            const XMLNode stats = node.findChild( "Stats" );
+            if ( stats.isValid() == false )
+                return true;
+            bool bValid = outPoints.readAttributes( stats, context );
+            for ( const StatValue& point : outPoints.getValues() )
             {
-                const XMLNode stats = node.findChild( "Stats" );
-                if ( stats.isValid() == false )
-                    return true;
-                bool bValid = outPoints.readAttributes( stats, context );
-                for ( const StatValue& point : outPoints.getValues() )
-                {
-                    if ( skills.find( point._name ) != nullptr )
-                        continue;
-                    context.addError( "BeastHunt.UnknownSkill", "<%#><Stats> gives points to unknown skill '%#' (write <Skill> first)", node.getName(), point._name.c_str() );
-                    bValid = false;
-                }
-                return bValid;
+                if ( skills.find( point._name ) != nullptr )
+                    continue;
+                context.addError( "BeastHunt.UnknownSkill", "<%#><Stats> gives points to unknown skill '%#' (write <Skill> first)", node.getName(), point._name.c_str() );
+                bValid = false;
             }
-        };
+            return bValid;
+        }
     } // namespace
 
     BeastHuntCatalog::BeastHuntCatalog()
@@ -153,7 +150,7 @@ namespace sw
     bool BeastHuntCatalog::loadArmor( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<BeastHuntArmorDef>( node, context );
-        bValid             = BeastHuntCatalogInternal::readPoints( node, _catalogSkill, def._points, context ) && bValid;
+        bValid             = readPoints( node, _catalogSkill, def._points, context ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _catalogArmor );
     }
 
@@ -169,7 +166,7 @@ namespace sw
         bValid             = GameDataXML::readChildrenInto( node, "Bonus", def._listBonus, [&]( const XMLNode& bonusNode )
         {
             PropertyReadResult<BeastHuntSetBonusDef> read = XMLFields::readProperties<BeastHuntSetBonusDef>( bonusNode, context );
-            read._bValid                                  = BeastHuntCatalogInternal::readPoints( bonusNode, _catalogSkill, read._value._points, context ) && read._bValid;
+            read._bValid                                  = readPoints( bonusNode, _catalogSkill, read._value._points, context ) && read._bValid;
             return read;
         } ) && bValid;
         return bValid && GameDataXML::addUnique( def, context, _catalogSet );
@@ -196,7 +193,7 @@ namespace sw
     bool BeastHuntCatalog::loadMeal( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<BeastHuntMealDef>( node, context );
-        bValid             = BeastHuntCatalogInternal::readPoints( node, _catalogSkill, def._points, context ) && bValid;
+        bValid             = readPoints( node, _catalogSkill, def._points, context ) && bValid;
         bValid             = def._cost.readLines( node, "Cost", context ) && bValid;
         bool bGivesHealth  = false;
         for ( const BeastHuntSkillDef& skill : _catalogSkill.getAll() )

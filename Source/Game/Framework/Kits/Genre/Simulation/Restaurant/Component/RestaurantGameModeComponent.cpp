@@ -16,19 +16,16 @@ namespace sw
 {
     namespace
     {
-        struct RestaurantGameModeComponentInternal
+        constexpr StateFormatDesc kRestaurantStateFormat{ "RSGM" };
+
+        constexpr const utf8* kCookName   = "cook"; ///< 직원 이름(레벨 오름 알림의 id)
+        constexpr const utf8* kServerName = "server";
+
+        /** @brief 씬이 단계를 적지 않은 판은 줄 없는 카탈로그입니다(평판 값만 센다). */
+        const ReputationCatalog& getReputationCatalog( const ReputationCatalog* pScene )
         {
-            static constexpr StateFormatDesc kStateFormat{ "RSGM" };
-
-            static constexpr const utf8* kCookName   = "cook"; ///< 직원 이름(레벨 오름 알림의 id)
-            static constexpr const utf8* kServerName = "server";
-
-            /** @brief 씬이 단계를 적지 않은 판은 줄 없는 카탈로그입니다(평판 값만 센다). */
-            static const ReputationCatalog& getReputationCatalog( const ReputationCatalog* pScene )
-            {
-                return pScene != nullptr ? *pScene : ReputationCatalog::getEmpty();
-            }
-        };
+            return pScene != nullptr ? *pScene : ReputationCatalog::getEmpty();
+        }
     } // namespace
 
     RestaurantGameModeComponent::RestaurantGameModeComponent( GameObject& owner )
@@ -84,7 +81,7 @@ namespace sw
             return false;
         if ( _reputationCatalog.empty() == false && loadRequired( _reputationCatalog.path(), _pReputationCatalog ) == false )
             return false;
-        _reputation.emplace( RestaurantGameModeComponentInternal::getReputationCatalog( _pReputationCatalog.get() ) );
+        _reputation.emplace( getReputationCatalog( _pReputationCatalog.get() ) );
         RestaurantSimulation& simulation = _simulation.emplace( makeSimulation( pShop->_currency ) );
         if ( _startGold > 0 )
             _wallet.add( simulation.getCurrency(), _startGold );
@@ -94,11 +91,11 @@ namespace sw
         }
         for ( int32 cookIndex = 0; cookIndex < _cookCount; ++cookIndex )
         {
-            (void)simulation.hireStaff( hashed_string( RestaurantGameModeComponentInternal::kCookName ), StaffRole::Cook, _dailyWage ); // 번호는 쓰지 않는다
+            (void)simulation.hireStaff( hashed_string( kCookName ), StaffRole::Cook, _dailyWage ); // 번호는 쓰지 않는다
         }
         for ( int32 serverIndex = 0; serverIndex < _serverCount; ++serverIndex )
         {
-            (void)simulation.hireStaff( hashed_string( RestaurantGameModeComponentInternal::kServerName ), StaffRole::Server, _dailyWage );
+            (void)simulation.hireStaff( hashed_string( kServerName ), StaffRole::Server, _dailyWage );
         }
         return true;
     }
@@ -207,7 +204,7 @@ namespace sw
         if ( isStarted() == false || _phase != RestaurantPhase::Prepare )
             return false;
         RestaurantSimulation& simulation = requireSimulation();
-        (void)simulation.hireStaff( hashed_string( RestaurantGameModeComponentInternal::kCookName ), StaffRole::Cook, _dailyWage );
+        (void)simulation.hireStaff( hashed_string( kCookName ), StaffRole::Cook, _dailyWage );
         SW_LOG_INFO_ID( "Restaurant.StaffHired", "[Restaurant] a cook is hired: %# cooks, %# servers", simulation.countHiredStaff( StaffRole::Cook ), simulation.countHiredStaff( StaffRole::Server ) );
         return true;
     }
@@ -357,7 +354,7 @@ namespace sw
 
     void RestaurantGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( RestaurantGameModeComponentInternal::kStateFormat );
+        io.header( kRestaurantStateFormat );
         if ( io.isOk() == false )
             return;
         // 날 · 이익 합 · 단계 · 시계 · 지갑은 상태 칸이다(`GameModeComponent::serializeState`). 식당은 같은 카탈로그 · 설정으로 연 뒤에 읽는다(키트 계약) — 빌리는 창고 · 평판을 먼저 읽는다.
@@ -368,7 +365,7 @@ namespace sw
               Inventory{ *_pItemCatalog, _pantrySlotCount }
  }; } ) &&
                                io.optionalValue( _reputation, [this]
-        { return optional<ReputationState>{ ReputationState{ RestaurantGameModeComponentInternal::getReputationCatalog( _pReputationCatalog.get() ) } }; } );
+        { return optional<ReputationState>{ ReputationState{ getReputationCatalog( _pReputationCatalog.get() ) } }; } );
         if ( bBorrowed == false )
             return;
         if ( io.isWriting() )

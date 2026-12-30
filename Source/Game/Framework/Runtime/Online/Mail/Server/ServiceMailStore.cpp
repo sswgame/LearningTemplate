@@ -24,20 +24,16 @@ namespace sw
         using ServiceMailItemKey                   = ServiceKey<kServiceMailItemKeyLayout>;
         using ServiceMailSentKey                   = ServiceKey<kServiceMailSentKeyLayout>;
 
-        struct ServiceMailStoreInternal
+        string makeMailToken( string_view mailKey )
         {
-
-            static string makeMailToken( string_view mailKey )
+            string token{ mailKey };
+            for ( utf8& ch : token )
             {
-                string token{ mailKey };
-                for ( utf8& ch : token )
-                {
-                    if ( ch == '/' )
-                        ch = '.';
-                }
-                return token;
+                if ( ch == '/' )
+                    ch = '.';
             }
-        };
+            return token;
+        }
     } // namespace
 
     const ServiceRecordTable<ServiceMailStoreRecord>& ServiceMailStore::getMailTable()
@@ -172,7 +168,7 @@ namespace sw
         if ( bEscrow )
         {
             LedgerTransferRequest request = LedgerTransferRequest::makeWithoutPolicy(); // 첨부는 맡김으로만 간다
-            if ( LedgerJournalKey::tryMakeFromToken( "mail.send", ServiceMailStoreInternal::makeMailToken( mailKey ), request._journalKey ) == false )
+            if ( LedgerJournalKey::tryMakeFromToken( "mail.send", makeMailToken( mailKey ), request._journalKey ) == false )
                 return LedgerResult::Invalid;
             request._reason           = "mail.send";
             request._time             = message._created;
@@ -296,7 +292,7 @@ namespace sw
 
     LedgerHolder ServiceMailStore::makeEscrowHolder( string_view mailKey )
     {
-        return LedgerHolder::makeEscrow( "mail", ServiceMailStoreInternal::makeMailToken( mailKey ) );
+        return LedgerHolder::makeEscrow( "mail", makeMailToken( mailKey ) );
     }
 
     bool ServiceMailStore::parseRecipient( string_view mailKey, uint64& outAccountID )

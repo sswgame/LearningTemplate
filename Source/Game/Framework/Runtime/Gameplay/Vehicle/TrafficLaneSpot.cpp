@@ -19,21 +19,18 @@ namespace sw
 {
     namespace
     {
-        struct TrafficLaneSpotInternal
-        {
-            static constexpr int32 kMaxLaneHop = 8; ///< 앞 자리를 찾아 넘어가는 차로 수의 상한. 아주 짧은 차로가 도는 순환에서 멈춘다
+        constexpr int32 kMaxLaneHop = 8; ///< 앞 자리를 찾아 넘어가는 차로 수의 상한. 아주 짧은 차로가 도는 순환에서 멈춘다
 
-            struct Candidate
-            {
-                const GameObject* _pLane{ nullptr };
-                float32           _distance{ 0.0f }; ///< 중심에서 차로까지의 수평 거리
-            };
+        struct LaneCandidate
+        {
+            const GameObject* _pLane{ nullptr };
+            float32           _distance{ 0.0f }; ///< 중심에서 차로까지의 수평 거리
         };
     } // namespace
 
     vector<const GameObject*> TrafficLaneSpot::collectLanes( const GameObjectManager& manager, const float3& center, float32 radius )
     {
-        using Candidate = TrafficLaneSpotInternal::Candidate;
+        using Candidate = LaneCandidate;
         vector<Candidate> listCandidate;
         for ( const TrafficLaneComponent* pLane : manager.getComponentRegistry().getAll<TrafficLaneComponent>() )
         {
@@ -70,7 +67,7 @@ namespace sw
         const GameObject* pLane    = &lane;
         const SplinePath* pPath    = TrafficLaneComponent::findPath( pLane );
         float32           distance = pPath != nullptr ? pPath->findClosest( point )._distance + aheadDistance : 0.0f;
-        for ( int32 hop = 0; hop < TrafficLaneSpotInternal::kMaxLaneHop && pLane != nullptr && pPath != nullptr; ++hop )
+        for ( int32 hop = 0; hop < kMaxLaneHop && pLane != nullptr && pPath != nullptr; ++hop )
         {
             if ( distance <= pPath->getLength() )
                 return TrafficLaneSpot{ pLane->getHandle(), distance, pPath->sampleAtDistance( distance )._position };

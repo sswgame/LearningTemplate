@@ -18,16 +18,13 @@ namespace sw
 
     namespace
     {
-        struct OnlineProviderFileInternal
+        /** @brief 대상이 "<옵션> (<경로>)" 인 오류입니다. */
+        Error makeFileError( const utf8* pMessage, const utf8* pProvidersOption, const AbsolutePath& providersFile )
         {
-            /** @brief 대상이 "<옵션> (<경로>)" 인 오류입니다. */
-            static Error makeFileError( const utf8* pMessage, const utf8* pProvidersOption, const AbsolutePath& providersFile )
-            {
-                Error error{ Error::Type::InvalidArgument, pMessage, pProvidersOption };
-                error.appendDetail( " (" ).appendDetail( providersFile.str() ).appendDetail( ")" );
-                return error;
-            }
-        };
+            Error error{ Error::Type::InvalidArgument, pMessage, pProvidersOption };
+            error.appendDetail( " (" ).appendDetail( providersFile.str() ).appendDetail( ")" );
+            return error;
+        }
     } // namespace
 
     expected<void> OnlineProviderFile::validateTypeOnly( const OnlineProviderEntry& entry )
@@ -40,7 +37,6 @@ namespace sw
     expected<vector<OnlineProviderEntry>> OnlineProviderFile::readEntries( const optional<AbsolutePath>& providersFile, const optional<AbsolutePath>& trustFile, const utf8* pProvidersOption,
                                                                            const utf8* pTrustOption )
     {
-        using Internal = OnlineProviderFileInternal;
         if ( providersFile.has_value() == false )
         {
             if ( trustFile.has_value() == false )
@@ -51,10 +47,10 @@ namespace sw
         }
         string jsonText;
         if ( FileUtil::readTextFile( *providersFile, jsonText ).has_value() == false )
-            return unexpected( Internal::makeFileError( "cannot read the providers file", pProvidersOption, *providersFile ) );
+            return unexpected( makeFileError( "cannot read the providers file", pProvidersOption, *providersFile ) );
         PropertyReadResult<OnlineProviderFileContent> content = JSONFields::readText<OnlineProviderFileContent>( jsonText, providersFile->str() );
         if ( content._bValid == false )
-            return unexpected( Internal::makeFileError( "the providers file is not a JSON object with a 'providers' array of objects (the log names the key)", pProvidersOption, *providersFile ) );
+            return unexpected( makeFileError( "the providers file is not a JSON object with a 'providers' array of objects (the log names the key)", pProvidersOption, *providersFile ) );
         return std::move( content._value._listProvider );
     }
 } // namespace sw

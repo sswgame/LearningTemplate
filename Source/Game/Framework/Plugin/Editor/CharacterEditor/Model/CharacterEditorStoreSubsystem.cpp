@@ -18,18 +18,15 @@ namespace sw::editor
 {
     namespace
     {
-        struct CharacterEditorStoreSubsystemInternal
-        {
-            static constexpr const utf8* kThumbnailSlotPrefix = "charactereditor/thumb.";
+        constexpr const utf8* kThumbnailSlotPrefix = "charactereditor/thumb.";
 
-            /** @brief 버전 관리 단계 다음 · 패널 앞 - 패널이 이번 프레임에 끝난 읽기 결과를 그린다. */
-            static void pollCompletions()
-            {
-                CharacterEditorStoreSubsystem* const pStore = editor::EditorSubsystem::findSubsystem<CharacterEditorStoreSubsystem>();
-                if ( pStore != nullptr )
-                    pStore->getChannel().update();
-            }
-        };
+        /** @brief 버전 관리 단계 다음 · 패널 앞 - 패널이 이번 프레임에 끝난 읽기 결과를 그린다. */
+        void pollThumbnailCompletions()
+        {
+            CharacterEditorStoreSubsystem* const pStore = editor::EditorSubsystem::findSubsystem<CharacterEditorStoreSubsystem>();
+            if ( pStore != nullptr )
+                pStore->getChannel().update();
+        }
     } // namespace
 
     SubsystemInitResult CharacterEditorStoreSubsystem::initializeSubsystem()
@@ -56,7 +53,7 @@ namespace sw::editor
         if ( pPreset != nullptr && pPreset->_thumbnailSlot.empty() == false )
             return pPreset->_thumbnailSlot;
         // 프리셋 수 + 1 개의 번호 가운데 하나는 반드시 비어 있다.
-        return EditorNaming::makeNumbered( CharacterEditorStoreSubsystemInternal::kThumbnailSlotPrefix, "", 0, [&listPreset]( string_view slot )
+        return EditorNaming::makeNumbered( kThumbnailSlotPrefix, "", 0, [&listPreset]( string_view slot )
         {
             return ContainerUtil::containsIf( listPreset, [slot]( const UserAppearancePresetRecord& preset )
             { return string_view( preset._thumbnailSlot.c_str() ) == slot; } );
@@ -65,5 +62,5 @@ namespace sw::editor
 
     SW_EDITOR_SUBSYSTEM( CharacterEditorStoreSubsystem );
     SW_EDITOR_REGISTER( EditorFrameStepRegistration, CharacterEditorStoreSubsystem, { "charactereditor.localStore", EditorFrameStepOrder::kSourceControl + 50 },
-                        &CharacterEditorStoreSubsystemInternal::pollCompletions );
+                        &pollThumbnailCompletions );
 } // namespace sw::editor

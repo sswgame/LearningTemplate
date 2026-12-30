@@ -69,6 +69,9 @@ namespace sw
         void retarget( NavMeshAgentComponent& agent );
 
     private:
+        /** @brief 떠돌기 수열의 씨앗을 섞는 값입니다(같은 씨앗을 쓰는 다른 수열과 겹치지 않게). */
+        static constexpr uint32 kWanderSalt = 0x57414e44u; // "WAND"
+
         PROPERTY( Category = "Wander", Tooltip = "Centre of the box the agent wanders in", Units = m )
         float3 _homeCenter{};
         PROPERTY( Category = "Wander", DisplayName = "Wander" )
@@ -88,26 +91,20 @@ namespace sw
 
     namespace
     {
-        struct NavWanderComponentInternal
+        /** @brief 씬의 떠돌이마다 @p read 로 읽은 수를 더합니다. 씬이 없으면 false 입니다. */
+        template <uint32 ( NavWanderComponent::*Read )() const>
+        [[nodiscard]] bool sumWanderers( const GameObjectManager* pManager, float64& outValue )
         {
-            /** @brief 떠돌기 수열의 씨앗을 섞는 값입니다(같은 씨앗을 쓰는 다른 수열과 겹치지 않게). */
-            static constexpr uint32 kWanderSalt = 0x57414e44u; // "WAND"
-
-            /** @brief 씬의 떠돌이마다 @p read 로 읽은 수를 더합니다. 씬이 없으면 false 입니다. */
-            template <uint32 ( NavWanderComponent::*Read )() const>
-            [[nodiscard]] static bool sumWanderers( const GameObjectManager* pManager, float64& outValue )
+            if ( pManager == nullptr )
+                return false;
+            uint64 total = 0;
+            for ( const NavWanderComponent* pWander : pManager->getComponentRegistry().getAll<NavWanderComponent>() )
             {
-                if ( pManager == nullptr )
-                    return false;
-                uint64 total = 0;
-                for ( const NavWanderComponent* pWander : pManager->getComponentRegistry().getAll<NavWanderComponent>() )
-                {
-                    total += ( pWander->*Read )();
-                }
-                outValue = static_cast<float64>( total );
-                return true;
+                total += ( pWander->*Read )();
             }
-        };
+            outValue = static_cast<float64>( total );
+            return true;
+        }
     } // namespace
 
     NavWanderComponent::NavWanderComponent( GameObject& owner )
@@ -136,7 +133,7 @@ namespace sw
     {
         Component::onBeginPlay();
         // 한 프리팹으로 세운 에이전트는 씨앗 칸이 같다. 이름을 섞지 않으면 모두 같은 쪽으로 걷는다.
-        const uint32 wanderSeed = DeterministicRandom32::deriveSeed( _wander._seed, NavWanderComponentInternal::kWanderSalt );
+        const uint32 wanderSeed = DeterministicRandom32::deriveSeed( _wander._seed, kWanderSalt );
         _random.setSeed( DeterministicRandom32::deriveSeed( wanderSeed, static_cast<uint32>( getOwner().getName().getHash() ) ) );
     }
 
@@ -183,9 +180,9 @@ namespace sw
     }
 
     SW_AUTOMATION_WATCH( testbedNavWanderArrivals, "TestbedNav.WanderArrivals", "Destinations the wandering navmesh agents reached so far (all wanderers)",
-                         &NavWanderComponentInternal::sumWanderers<&NavWanderComponent::getArrivalCount>, Simulation );
+                         &sumWanderers<&NavWanderComponent::getArrivalCount>, Simulation );
     SW_AUTOMATION_WATCH( testbedNavWanderAsyncPathResults, "TestbedNav.WanderAsyncPathResults", "Async path queries the wanderers received a result for (all wanderers)",
-                         &NavWanderComponentInternal::sumWanderers<&NavWanderComponent::getAsyncPathResultCount>, Simulation );
+                         &sumWanderers<&NavWanderComponent::getAsyncPathResultCount>, Simulation );
 } // namespace sw
 
 #include "NavWanderComponent.cpp.gen.inl"

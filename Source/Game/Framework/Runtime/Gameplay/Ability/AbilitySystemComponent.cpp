@@ -900,15 +900,12 @@ namespace sw
         /** @brief 어트리뷰트를 바꾸는 이펙트 · 어빌리티 세트를 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다 — 빠뜨린 게임만 불러오기로 회복된다). */
         const StatefulComponentAutoRegister<AbilitySystemComponent> s_abilitySystemComponentStateRegistration{ "AbilitySystemComponent" };
 
-        struct AbilitySystemComponentInternal
+        /** @brief 상태를 적용하기 전의 current 하나입니다 — 적용 뒤 바뀐 것만 알린다. */
+        struct PreviousValue
         {
-            /** @brief 상태를 적용하기 전의 current 하나입니다 — 적용 뒤 바뀐 것만 알린다. */
-            struct PreviousValue
-            {
-                AttributeSet* _pSet{ nullptr };
-                hashed_string _attribute{};
-                float32       _value{ 0.0f };
-            };
+            AttributeSet* _pSet{ nullptr };
+            hashed_string _attribute{};
+            float32       _value{ 0.0f };
         };
     } // namespace
 
@@ -1835,14 +1832,14 @@ namespace sw
 
         // 2) 쓰기 — 실행 중 어빌리티를 끝내고(그 태그가 빠진다), 지금 이펙트를 뗀 뒤 태그 · base · 이펙트를 훅 없이 쓴다.
         cancelAllAbilities();
-        vector<AbilitySystemComponentInternal::PreviousValue> listPrevious;
+        vector<PreviousValue> listPrevious;
         for ( const unique_ptr<AttributeSet>& pAttributeSet : _attributes.getSets() )
         {
             for ( const hashed_string& name : pAttributeSet->getAttributeNames() )
             {
                 const AttributeData* pData = pAttributeSet->findAttribute( name );
                 if ( pData != nullptr )
-                    listPrevious.push_back( AbilitySystemComponentInternal::PreviousValue{ pAttributeSet.get(), name, pData->_currentValue } );
+                    listPrevious.push_back( PreviousValue{ pAttributeSet.get(), name, pData->_currentValue } );
             }
         }
 
@@ -1949,7 +1946,7 @@ namespace sw
             }
         }
         // 알림은 값이 다 선 뒤에 낸다. 훅이 다시 쓰는 값(최대 체력이 줄어 체력을 다시 씀)은 이미 맞아 집계를 미뤄도 잃는 것이 없다.
-        for ( const AbilitySystemComponentInternal::PreviousValue& previous : listPrevious )
+        for ( const PreviousValue& previous : listPrevious )
         {
             const AttributeData* pData = previous._pSet->findAttribute( previous._attribute );
             if ( pData->_currentValue != previous._value )

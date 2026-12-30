@@ -17,15 +17,12 @@ namespace sw
 {
     namespace
     {
-        struct HoldingCellComponentInternal
+        /** @brief 열린 가방입니다. 가방이 없는 몸(몬스터)은 nullptr 입니다. */
+        Inventory* findPrisonerBag( GameObject& object )
         {
-            /** @brief 열린 가방입니다. 가방이 없는 몸(몬스터)은 nullptr 입니다. */
-            static Inventory* findBag( GameObject& object )
-            {
-                InventoryComponent* pBag = object.getComponent<InventoryComponent>();
-                return pBag != nullptr && pBag->isOpen() ? &pBag->requireInventory() : nullptr;
-            }
-        };
+            InventoryComponent* pBag = object.getComponent<InventoryComponent>();
+            return pBag != nullptr && pBag->isOpen() ? &pBag->requireInventory() : nullptr;
+        }
     } // namespace
 
     HoldingCellComponent::HoldingCellComponent( GameObject& owner )
@@ -77,8 +74,8 @@ namespace sw
     {
         if ( custody.findStage( prisoner.getObjectID() ) != CustodyPhase::Arrested )
             return false;
-        Inventory* const pBag    = HoldingCellComponentInternal::findBag( prisoner );
-        Inventory* const pLocker = HoldingCellComponentInternal::findBag( getOwner() );
+        Inventory* const pBag    = findPrisonerBag( prisoner );
+        Inventory* const pLocker = findPrisonerBag( getOwner() );
         const bool       bSearch = pBag != nullptr && pLocker != nullptr;
         const bool       bTaken  = bSearch && _belongingsOwner.isValid() && _belongingsOwner != prisoner.getHandle();
         if ( bTaken || confine( prisoner ) == false )
@@ -103,8 +100,8 @@ namespace sw
 
     void HoldingCellComponent::returnBelongings( GameObject& prisoner )
     {
-        Inventory* const pBag    = HoldingCellComponentInternal::findBag( prisoner );
-        Inventory* const pLocker = HoldingCellComponentInternal::findBag( getOwner() );
+        Inventory* const pBag    = findPrisonerBag( prisoner );
+        Inventory* const pLocker = findPrisonerBag( getOwner() );
         const bool       bBoth   = pBag != nullptr && pLocker != nullptr;
         if ( bBoth == false || _belongingsOwner != prisoner.getHandle() )
             return;

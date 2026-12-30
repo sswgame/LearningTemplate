@@ -102,12 +102,12 @@ namespace sw
 
     namespace
     {
-        struct ElementRuleCatalogInternal
-        {
-            static constexpr const utf8* kRootName = "ElementRules";
+        constexpr const utf8* kElementRuleRootName = "ElementRules";
 
-            static bool isStepRuleElement( const utf8* pName ) { return ElementGrid::findStepRuleOps( pName ) != nullptr; }
-        };
+        bool isStepRuleElement( const utf8* pName )
+        {
+            return ElementGrid::findStepRuleOps( pName ) != nullptr;
+        }
     } // namespace
 
     /** 격자가 옛 테이블을 가리키므로 제자리에서 바꾸지 않고 떼어 낸다. 스키마 테스트와 카탈로그 편집기도 이 정의로 파일을 읽는다. */
@@ -215,7 +215,7 @@ namespace sw
         // 새 표에 읽고 판정을 통과해야 옮긴다. 진 다시 읽기가 쓰던 표를 지우지 않는다.
         return StagedRead::into( *this, [&assetID]( ElementRuleCatalog& staged )
         {
-            return XMLReadUtil::loadAssetDocument( assetID, ElementRuleCatalogInternal::kRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+            return XMLReadUtil::loadAssetDocument( assetID, kElementRuleRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
             { return staged.loadRoot( XMLCatalogRoot{ document, root }, context ); } );
         } );
     }
@@ -224,7 +224,7 @@ namespace sw
     {
         return StagedRead::into( *this, [&]( ElementRuleCatalog& staged )
         {
-            return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, ElementRuleCatalogInternal::kRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
+            return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, kElementRuleRootName, [&staged]( const XMLDocument& document, const XMLNode& root, ValidationContext& context )
             { return staged.loadRoot( XMLCatalogRoot{ document, root }, context ); } );
         } );
     }
@@ -366,7 +366,7 @@ namespace sw
         // 규칙은 적힌 순서대로 모으고 적용한다(문서 순서).
         using Element                          = XMLCatalogElement<ElementRuleCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::accepting<&ElementRuleCatalog::loadStepRule>( &ElementRuleCatalogInternal::isStepRuleElement ),
+            Element::accepting<&ElementRuleCatalog::loadStepRule>( &isStepRuleElement ),
         };
         return XMLElementReadResult::readChildren( *this, stepNode, context, kArrElement, XMLSourceText{} ).isClean();
     }

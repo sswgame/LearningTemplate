@@ -14,19 +14,16 @@ namespace sw
 {
     namespace
     {
-        struct FileLocalStoreBackendInternal
+        /** @brief 봉투 파일 @p path 를 읽습니다. 어떤 봉투보다 큰 파일은 읽지 않고 Corrupt 입니다(밖에서 바꾼 파일 하나가 메모리를 다 쓰지 않게). */
+        LocalStoreResult readLocalStoreEnvelope( const AbsolutePath& path, vector<uint8>& outEnvelopeBytes )
         {
-            /** @brief 봉투 파일 @p path 를 읽습니다. 어떤 봉투보다 큰 파일은 읽지 않고 Corrupt 입니다(밖에서 바꾼 파일 하나가 메모리를 다 쓰지 않게). */
-            static LocalStoreResult readEnvelope( const AbsolutePath& path, vector<uint8>& outEnvelopeBytes )
-            {
-                if ( FileUtil::isRegularFile( path ) == false )
-                    return LocalStoreResult::NotFound;
-                FileStat stat{};
-                if ( FileUtil::tryGetFileStat( path, stat ) && stat._sizeBytes > LocalSealContext::kMaxEnvelopeSize )
-                    return LocalStoreResult::Corrupt;
-                return FileUtil::readFile( path, outEnvelopeBytes ).has_value() ? LocalStoreResult::Ok : LocalStoreResult::IOError;
-            }
-        };
+            if ( FileUtil::isRegularFile( path ) == false )
+                return LocalStoreResult::NotFound;
+            FileStat stat{};
+            if ( FileUtil::tryGetFileStat( path, stat ) && stat._sizeBytes > LocalSealContext::kMaxEnvelopeSize )
+                return LocalStoreResult::Corrupt;
+            return FileUtil::readFile( path, outEnvelopeBytes ).has_value() ? LocalStoreResult::Ok : LocalStoreResult::IOError;
+        }
     } // namespace
 
     FileLocalStoreBackend::FileLocalStoreBackend( const AbsolutePath& rootFolder )
@@ -37,7 +34,7 @@ namespace sw
 
     LocalStoreResult FileLocalStoreBackend::readSlot( const string& slot, vector<uint8>& outEnvelopeBytes )
     {
-        return FileLocalStoreBackendInternal::readEnvelope( makeSlotPath( slot ), outEnvelopeBytes );
+        return readLocalStoreEnvelope( makeSlotPath( slot ), outEnvelopeBytes );
     }
 
     LocalStoreResult FileLocalStoreBackend::writeSlot( const string& slot, const vector<uint8>& envelopeBytes )
@@ -51,7 +48,7 @@ namespace sw
 
     LocalStoreResult FileLocalStoreBackend::readPreviousSlot( const string& slot, vector<uint8>& outEnvelopeBytes )
     {
-        return FileLocalStoreBackendInternal::readEnvelope( makeSlotPath( slot ).appendSuffix( kPreviousGenerationSuffix ), outEnvelopeBytes );
+        return readLocalStoreEnvelope( makeSlotPath( slot ).appendSuffix( kPreviousGenerationSuffix ), outEnvelopeBytes );
     }
 
     LocalStoreResult FileLocalStoreBackend::eraseSlot( const string& slot )

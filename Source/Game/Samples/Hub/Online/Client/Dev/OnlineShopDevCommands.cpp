@@ -21,30 +21,27 @@ namespace sw
 {
     namespace
     {
-        struct OnlineShopDevCommandsInternal
+        /** @brief `hub.online.shop` — 세션의 경제 클라이언트로 상점 화면을 연다. 로그인 뒤에 쓴다(구매는 세션 요청이다). */
+        DevCommandResult runOpenShop( const vector<string>& /*listArgument*/ )
         {
-            /** @brief `hub.online.shop` — 세션의 경제 클라이언트로 상점 화면을 연다. 로그인 뒤에 쓴다(구매는 세션 요청이다). */
-            static DevCommandResult runOpenShop( const vector<string>& /*listArgument*/ )
-            {
-                OnlineSessionSubsystem* pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
-                HubOnlineFlow*          pFlow    = GameInstanceSubsystem::findSubsystem<HubOnlineFlow>();
-                UISubsystem*            pUI      = GameInstanceSubsystem::findSubsystem<UISubsystem>();
-                const bool              bHasGame = pSession != nullptr && pFlow != nullptr && pUI != nullptr;
-                if ( bHasGame == false )
-                    return DevCommandFailure::make( "hub.online.shop: no Hub game instance with UI" );
-                EconomyShopPurchaseProvider* pProvider = pFlow->findShopProvider( *pSession );
-                if ( pProvider == nullptr )
-                    return DevCommandFailure::make( "hub.online.shop: no offer catalog" );
-                const DataPath& shopDocument = pSession->getGameSettings()._onlineShopDocument;
-                if ( shopDocument.isSet() == false )
-                    return DevCommandFailure::make( "hub.online.shop: GameSettings onlineShopDocument is empty" );
-                const UIScreenHandle handle = ShopScreen::open( *pUI, shopDocument.get(), *pProvider );
-                if ( ( handle != kInvalidUIScreenHandle ) == false )
-                    return DevCommandFailure::make( "hub.online.shop: the shop document did not open" );
-                return DevCommandReply::ok( "hub.online.shop: opened" );
-            }
-        };
+            OnlineSessionSubsystem* pSession = GameInstanceSubsystem::findSubsystem<OnlineSessionSubsystem>();
+            HubOnlineFlow*          pFlow    = GameInstanceSubsystem::findSubsystem<HubOnlineFlow>();
+            UISubsystem*            pUI      = GameInstanceSubsystem::findSubsystem<UISubsystem>();
+            const bool              bHasGame = pSession != nullptr && pFlow != nullptr && pUI != nullptr;
+            if ( bHasGame == false )
+                return DevCommandFailure::make( "hub.online.shop: no Hub game instance with UI" );
+            EconomyShopPurchaseProvider* pProvider = pFlow->findShopProvider( *pSession );
+            if ( pProvider == nullptr )
+                return DevCommandFailure::make( "hub.online.shop: no offer catalog" );
+            const DataPath& shopDocument = pSession->getGameSettings()._onlineShopDocument;
+            if ( shopDocument.isSet() == false )
+                return DevCommandFailure::make( "hub.online.shop: GameSettings onlineShopDocument is empty" );
+            const UIScreenHandle handle = ShopScreen::open( *pUI, shopDocument.get(), *pProvider );
+            if ( ( handle != kInvalidUIScreenHandle ) == false )
+                return DevCommandFailure::make( "hub.online.shop: the shop document did not open" );
+            return DevCommandReply::ok( "hub.online.shop: opened" );
+        }
     } // namespace
 
-    SW_DEV_COMMAND( HubOnlineShop, "hub.online.shop", "hub.online.shop", "Open the online shop screen (economy kit purchases through the session)", &OnlineShopDevCommandsInternal::runOpenShop );
+    SW_DEV_COMMAND( HubOnlineShop, "hub.online.shop", "hub.online.shop", "Open the online shop screen (economy kit purchases through the session)", &runOpenShop );
 } // namespace sw

@@ -16,20 +16,17 @@ namespace sw
 {
     namespace
     {
-        struct ObjectiveMarkerComponentInternal
-        {
-            static constexpr int32       kNoMeters     = -1; ///< 아직 거리를 쓰지 않았다
-            static constexpr const utf8* kArrowName    = "Arrow";
-            static constexpr const utf8* kLabelName    = "Label";
-            static constexpr const utf8* kDistanceName = "Distance";
+        constexpr int32       kNoMeters        = -1; ///< 아직 거리를 쓰지 않았다
+        constexpr const utf8* kArrowName       = "Arrow";
+        constexpr const utf8* kMarkerLabelName = "Label";
+        constexpr const utf8* kDistanceName    = "Distance";
 
-            static void setFontSize( TextWidget& widget, float32 fontSize )
-            {
-                TextLayoutStyle style = widget.getTextStyle();
-                style._fontSize       = fontSize;
-                widget.setTextStyle( style );
-            }
-        };
+        void setFontSize( TextWidget& widget, float32 fontSize )
+        {
+            TextLayoutStyle style = widget.getTextStyle();
+            style._fontSize       = fontSize;
+            widget.setTextStyle( style );
+        }
     } // namespace
 
     ObjectiveMarkerComponent::ObjectiveMarkerComponent( GameObject& owner )
@@ -37,7 +34,7 @@ namespace sw
         , _arrowWidget{ kInvalidWidgetID }
         , _distanceWidget{ kInvalidWidgetID }
         , _labelWidget{ kInvalidWidgetID }
-        , _shownMeters{ ObjectiveMarkerComponentInternal::kNoMeters }
+        , _shownMeters{ kNoMeters }
         , _bStyleDirty{ SW_FALSE }
     {
         setClampToScreenEdge( true );
@@ -73,15 +70,14 @@ namespace sw
 
     bool ObjectiveMarkerComponent::onDocumentCreated( Widget& content )
     {
-        using Internal             = ObjectiveMarkerComponentInternal;
-        BorderPanel* pArrow        = TypeCastUtil::castTo<BorderPanel>( content.findDescendant( hashed_string( Internal::kArrowName ) ) );
-        TextWidget*  pLabel        = TypeCastUtil::castTo<TextWidget>( content.findDescendant( hashed_string( Internal::kLabelName ) ) );
-        TextWidget*  pDistance     = TypeCastUtil::castTo<TextWidget>( content.findDescendant( hashed_string( Internal::kDistanceName ) ) );
+        BorderPanel* pArrow        = TypeCastUtil::castTo<BorderPanel>( content.findDescendant( hashed_string( kArrowName ) ) );
+        TextWidget*  pLabel        = TypeCastUtil::castTo<TextWidget>( content.findDescendant( hashed_string( kMarkerLabelName ) ) );
+        TextWidget*  pDistance     = TypeCastUtil::castTo<TextWidget>( content.findDescendant( hashed_string( kDistanceName ) ) );
         const bool   bWidgetsFound = pArrow != nullptr && pLabel != nullptr && pDistance != nullptr;
         if ( bWidgetsFound == false )
         {
-            SW_LOG_ERROR_ID( "ObjectiveMarkerComponent.DocumentNeeds", "Objective marker document needs a BorderPanel '%#' and TextWidgets '%#' and '%#' - the marker is not shown", Internal::kArrowName, Internal::kLabelName,
-                             Internal::kDistanceName );
+            SW_LOG_ERROR_ID( "ObjectiveMarkerComponent.DocumentNeeds", "Objective marker document needs a BorderPanel '%#' and TextWidgets '%#' and '%#' - the marker is not shown", kArrowName, kMarkerLabelName,
+                             kDistanceName );
             return false;
         }
         applyStyle( *pArrow, *pLabel );
@@ -89,12 +85,12 @@ namespace sw
         arrowSlot._widthOverride   = _arrowSize._x;
         arrowSlot._heightOverride  = _arrowSize._y;
         pArrow->setLayoutSlot( arrowSlot );
-        Internal::setFontSize( *pLabel, _fontSize );
-        Internal::setFontSize( *pDistance, _fontSize );
+        setFontSize( *pLabel, _fontSize );
+        setFontSize( *pDistance, _fontSize );
         _arrowWidget    = pArrow->getID();
         _distanceWidget = pDistance->getID();
         _labelWidget    = pLabel->getID();
-        _shownMeters    = Internal::kNoMeters;
+        _shownMeters    = kNoMeters;
         _bStyleDirty    = SW_FALSE;
         return true;
     }

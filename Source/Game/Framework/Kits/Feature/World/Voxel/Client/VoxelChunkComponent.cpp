@@ -14,26 +14,23 @@ namespace sw
 {
     namespace
     {
-        struct VoxelChunkComponentInternal
+        /** @brief 메시 컴포넌트 하나에 정점으로 지은 메시를 답니다(비면 숨긴다). GPU 정점 칸으로 옮기는 일은 메시가 한다(`Mesh::setBuildVertices`). */
+        void applyVertices( MeshComponent* pMeshComponent, const vector<MeshBuildVertex>& listVertex )
         {
-            /** @brief 메시 컴포넌트 하나에 정점으로 지은 메시를 답니다(비면 숨긴다). GPU 정점 칸으로 옮기는 일은 메시가 한다(`Mesh::setBuildVertices`). */
-            static void applyVertices( MeshComponent* pMeshComponent, const vector<MeshBuildVertex>& listVertex )
+            if ( pMeshComponent == nullptr )
+                return;
+            if ( listVertex.empty() )
             {
-                if ( pMeshComponent == nullptr )
-                    return;
-                if ( listVertex.empty() )
-                {
-                    pMeshComponent->setVisible( false );
-                    return;
-                }
-                shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-                if ( mesh == nullptr )
-                    return;
-                mesh->setBuildVertices( listVertex );
-                pMeshComponent->setMesh( mesh );
-                pMeshComponent->setVisible( true );
+                pMeshComponent->setVisible( false );
+                return;
             }
-        };
+            shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+            if ( mesh == nullptr )
+                return;
+            mesh->setBuildVertices( listVertex );
+            pMeshComponent->setMesh( mesh );
+            pMeshComponent->setVisible( true );
+        }
     } // namespace
 
     VoxelChunkComponent::VoxelChunkComponent( GameObject& owner )
@@ -85,8 +82,8 @@ namespace sw
         MeshComponent* pOpaque = nullptr;
         MeshComponent* pWater  = nullptr;
         findMeshes( pOpaque, pWater );
-        VoxelChunkComponentInternal::applyVertices( pOpaque, _scratchMesh._listOpaqueVertex );
-        VoxelChunkComponentInternal::applyVertices( pWater, _scratchMesh._listTranslucentVertex );
+        applyVertices( pOpaque, _scratchMesh._listOpaqueVertex );
+        applyVertices( pWater, _scratchMesh._listTranslucentVertex );
     }
 
     MeshComponent* VoxelChunkComponent::findWaterMesh() const

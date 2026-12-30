@@ -16,19 +16,16 @@ namespace sw
 {
     namespace
     {
-        struct ZoneSystemInternal
+        /**
+         * @brief 꺼진(비활성) 지역 컴포넌트 @p T 가 든 대상을 모두 내보냅니다(`releaseOccupants`). 켜진 것만 도는 길은 꺼진 볼륨을 건너뛰기만 해 안의 대상이
+         *        다시 켤 때까지 "안" 으로 남았다 — 언리얼 콜리전 끔 → EndOverlap · Godot `monitoring` 끔과 같게 나간다. 다시 켜지면 다음 갱신에서 진입한다.
+         */
+        template <typename T>
+        void releaseInactive( GameObjectManager& manager, vector<ComponentHandle>& inoutListScratch )
         {
-            /**
-             * @brief 꺼진(비활성) 지역 컴포넌트 @p T 가 든 대상을 모두 내보냅니다(`releaseOccupants`). 켜진 것만 도는 길은 꺼진 볼륨을 건너뛰기만 해 안의 대상이
-             *        다시 켤 때까지 "안" 으로 남았다 — 언리얼 콜리전 끔 → EndOverlap · Godot `monitoring` 끔과 같게 나간다. 다시 켜지면 다음 갱신에서 진입한다.
-             */
-            template <typename T>
-            static void releaseInactive( GameObjectManager& manager, vector<ComponentHandle>& inoutListScratch )
-            {
-                manager.forEachInactiveRegistered<T>( inoutListScratch, [&manager]( T& zone )
-                { zone.releaseOccupants( manager ); } );
-            }
-        };
+            manager.forEachInactiveRegistered<T>( inoutListScratch, [&manager]( T& zone )
+            { zone.releaseOccupants( manager ); } );
+        }
     } // namespace
 
     ZoneSystem::ZoneSystem()
@@ -57,8 +54,8 @@ namespace sw
     {
         if ( deltaTime > GameSeconds{} )
         {
-            ZoneSystemInternal::releaseInactive<ZoneVolumeComponent>( manager, _listHandleScratch );
-            ZoneSystemInternal::releaseInactive<ZoneContactComponent>( manager, _listHandleScratch );
+            releaseInactive<ZoneVolumeComponent>( manager, _listHandleScratch );
+            releaseInactive<ZoneContactComponent>( manager, _listHandleScratch );
             manager.forEachActiveRegistered<ZoneVolumeComponent>( _listHandleScratch, [&manager, deltaTime]( ZoneVolumeComponent& volume )
             { volume.updateZone( manager, deltaTime.count() ); } );
             manager.forEachActiveRegistered<ZoneContactComponent>( _listHandleScratch, [&manager, deltaTime]( ZoneContactComponent& contact )

@@ -11,23 +11,23 @@ namespace sw
 {
     namespace
     {
-        struct RuinTrialEncounterInternal
-        {
-            static constexpr int32    kBossTarget    = -1;
-            static constexpr int32    kNoTarget      = -2;
-            static constexpr uint32   kTrailPoints   = 32;
-            static constexpr float32  kArriveSlack   = 0.8f; ///< 사거리의 이만큼까지 다가간다
-            static constexpr float32  kFleeSpeed     = 1.5f; ///< 도주할 때 걷는 빠르기 배율
-            static constexpr float32  kPhantomSpread = 1.5f; ///< 분신 · 조력자를 두는 간격(m)
-            static constexpr float32  kFeintChance   = 0.5f;
-            static constexpr Duration kTrailInterval = Duration::fromMilliseconds( 150 );
-            static constexpr Duration kReviveGuard   = Duration::fromSeconds( 2 );
-            static constexpr float32  kFlaskAt       = 0.4f;
-            static constexpr float32  kArcScale      = 4.0f; ///< `x(1-x)` 의 꼭대기를 1 로 맞춘다
-            static constexpr float32  kStepInDot     = 0.5f; ///< 구르는 방향이 공격자 쪽에서 60 도 안이면 파고든 것이다
+        constexpr int32    kBossTarget         = -1;
+        constexpr int32    kNoTrialTarget      = -2;
+        constexpr uint32   kTrailPoints        = 32;
+        constexpr float32  kArriveSlack        = 0.8f; ///< 사거리의 이만큼까지 다가간다
+        constexpr float32  kFleeSpeed          = 1.5f; ///< 도주할 때 걷는 빠르기 배율
+        constexpr float32  kPhantomSpread      = 1.5f; ///< 분신 · 조력자를 두는 간격(m)
+        constexpr float32  kFeintChance        = 0.5f;
+        constexpr Duration kTrialTrailInterval = Duration::fromMilliseconds( 150 );
+        constexpr Duration kTrialReviveGuard   = Duration::fromSeconds( 2 );
+        constexpr float32  kFlaskAt            = 0.4f;
+        constexpr float32  kArcScale           = 4.0f; ///< `x(1-x)` 의 꼭대기를 1 로 맞춘다
+        constexpr float32  kStepInDot          = 0.5f; ///< 구르는 방향이 공격자 쪽에서 60 도 안이면 파고든 것이다
 
-            static float2 toward( const float2& from, const float2& to ) { return ( to - from ).normalizedOr( float2{ 1.0f, 0.0f }, MathUtil::kLooseEpsilon ); }
-        };
+        float2 computeDirectionToward( const float2& from, const float2& to )
+        {
+            return ( to - from ).normalizedOr( float2{ 1.0f, 0.0f }, MathUtil::kLooseEpsilon );
+        }
     } // namespace
 
     const RuinTrialFoeDef& RuinTrialEncounter::findFoeDef( int32 index ) const
@@ -128,8 +128,8 @@ namespace sw
         (void)_trailTimer.update( frameTime );
         if ( _trailTimer.isActive() == false )
         {
-            _trailTimer.start( RuinTrialEncounterInternal::kTrailInterval );
-            if ( _listTrail.size() >= RuinTrialEncounterInternal::kTrailPoints )
+            _trailTimer.start( kTrialTrailInterval );
+            if ( _listTrail.size() >= kTrailPoints )
                 _listTrail.erase( _listTrail.begin() );
             _listTrail.push_back( _position );
         }
@@ -301,9 +301,7 @@ namespace sw
 
     int32 RuinTrialEncounter::findTarget( float32 reach ) const
     {
-        using Internal = RuinTrialEncounterInternal;
-
-        int32   best     = Internal::kNoTarget;
+        int32   best     = kNoTrialTarget;
         float32 bestDist = reach;
         for ( int32 index = 0; index < static_cast<int32>( _listFoe.size() ); ++index )
         {
@@ -319,7 +317,7 @@ namespace sw
         }
         const bool bBossInReach = _bClimbing || float2::getDistance( _position, _bossPosition ) <= bestDist;
         if ( _boss.isAlive() && bBossInReach )
-            best = Internal::kBossTarget;
+            best = kBossTarget;
         return best;
     }
 
@@ -328,7 +326,7 @@ namespace sw
         const RuinTrialRules&   rules  = _pCatalog->getRules();
         const RuinTrialGearDef& gear   = _pCatalog->getGear()[static_cast<size_t>( _gear )];
         const int32             target = findTarget( gear._reach );
-        if ( target == RuinTrialEncounterInternal::kNoTarget )
+        if ( target == kNoTrialTarget )
             return;
 
         float32 damage = gear._damage;
@@ -424,10 +422,10 @@ namespace sw
             return CounterMove::Jump;
         if ( _rollTimer.isActive() == false )
             return CounterMove::None;
-        const float2  toAttacker = RuinTrialEncounterInternal::toward( _rollOrigin, attacker );
+        const float2  toAttacker = computeDirectionToward( _rollOrigin, attacker );
         const float2  direction  = _rollStep.normalizedOr( _facing, MathUtil::kLooseEpsilon );
         const float32 dot        = direction._x * toAttacker._x + direction._y * toAttacker._y;
-        return dot >= RuinTrialEncounterInternal::kStepInDot ? CounterMove::StepIn : CounterMove::None;
+        return dot >= kStepInDot ? CounterMove::StepIn : CounterMove::None;
     }
 
     CounterMove RuinTrialEncounter::findCounterMove() const
@@ -435,8 +433,8 @@ namespace sw
         if ( _pCatalog == nullptr )
             return CounterMove::None;
         const bool bBossAims = _bossWindup.isActive() && float2::getDistance( _bossPosition, _position ) <= _pCatalog->getBoss()._reach;
-        if ( bBossAims && findAttackCounter( RuinTrialEncounterInternal::kBossTarget ) != CounterMove::None )
-            return findAttackCounter( RuinTrialEncounterInternal::kBossTarget );
+        if ( bBossAims && findAttackCounter( kBossTarget ) != CounterMove::None )
+            return findAttackCounter( kBossTarget );
         for ( int32 index = 0; index < static_cast<int32>( _listFoe.size() ); ++index )
         {
             const RuinTrialFoeState& foe   = _listFoe[static_cast<size_t>( index )];
@@ -452,7 +450,7 @@ namespace sw
         if ( _jumpTimer.isActive() == false )
             return 0.0f;
         const float32 ratio = _jumpTimer.getRemaining() / _pCatalog->getRules()._jumpTime.toSecondsFloat32();
-        return _pCatalog->getRules()._jumpHeight * RuinTrialEncounterInternal::kArcScale * ratio * ( 1.0f - ratio );
+        return _pCatalog->getRules()._jumpHeight * kArcScale * ratio * ( 1.0f - ratio );
     }
 
     void RuinTrialEncounter::strikePlayer( int32 foeIndex )
@@ -520,7 +518,7 @@ namespace sw
             ++_stats._revives;
             _player.reset();
             (void)_player.applyDamage( rules._playerHealth * ( 1.0f - rules._reviveRatio ) );
-            _player.setInvulnerable( RuinTrialEncounterInternal::kReviveGuard );
+            _player.setInvulnerable( kTrialReviveGuard );
             return;
         }
         ++_stats._deaths;
@@ -558,8 +556,6 @@ namespace sw
 
     void RuinTrialEncounter::updateArts( const RuinTrialCommand& command )
     {
-        using Internal = RuinTrialEncounterInternal;
-
         const auto trySpendFocus = [this]( float32 cost )
         {
             if ( _focus < cost )
@@ -579,7 +575,7 @@ namespace sw
             {
                 RuinTrialPhantom phantom;
                 const float32    side = index % 2 == 0 ? 1.0f : -1.0f;
-                phantom._position     = _position + float2{ -_facing._y, _facing._x } * ( side * Internal::kPhantomSpread );
+                phantom._position     = _position + float2{ -_facing._y, _facing._x } * ( side * kPhantomSpread );
                 phantom._life.start( clone._duration );
                 phantom._interval.start( clone._interval );
                 phantom._bClone = true;
@@ -600,8 +596,6 @@ namespace sw
 
     void RuinTrialEncounter::updateStandoff( GameSeconds frameTime, const RuinTrialCommand& command )
     {
-        using Internal = RuinTrialEncounterInternal;
-
         const RuinTrialRules& rules = _pCatalog->getRules();
         if ( _cue == RuinTrialCue::None )
         {
@@ -648,7 +642,7 @@ namespace sw
         {
             case RuinTrialCue::Ready:
             {
-                const bool bFeint = _feintsLeft > 0 && _random.nextChance( Internal::kFeintChance );
+                const bool bFeint = _feintsLeft > 0 && _random.nextChance( kFeintChance );
                 _feintsLeft -= bFeint ? 1 : 0;
                 _cue = bFeint ? RuinTrialCue::Feint : RuinTrialCue::Strike;
                 _standoffTimer.start( rules._standoffWindow );
@@ -676,8 +670,6 @@ namespace sw
 
     void RuinTrialEncounter::updatePhantoms( GameSeconds frameTime )
     {
-        using Internal = RuinTrialEncounterInternal;
-
         for ( RuinTrialPhantom& phantom : _listPhantom )
         {
             (void)phantom._life.update( frameTime );
@@ -692,8 +684,8 @@ namespace sw
             const bool bBossNear = _boss.isAlive() && float2::getDistance( _position, _bossPosition ) <= _pCatalog->getBoss()._aggroRange;
             if ( bBossNear )
             {
-                phantom._position = _bossPosition - Internal::toward( phantom._position, _bossPosition ) * Internal::kPhantomSpread;
-                strike( Internal::kBossTarget, damage, 0.0f );
+                phantom._position = _bossPosition - computeDirectionToward( phantom._position, _bossPosition ) * kPhantomSpread;
+                strike( kBossTarget, damage, 0.0f );
                 continue;
             }
             for ( int32 index = 0; index < static_cast<int32>( _listFoe.size() ); ++index )
@@ -714,8 +706,6 @@ namespace sw
 
     void RuinTrialEncounter::updateFoes( GameSeconds frameTime )
     {
-        using Internal = RuinTrialEncounterInternal;
-
         for ( int32 index = 0; index < static_cast<int32>( _listFoe.size() ); ++index )
         {
             RuinTrialFoeState&     foe = _listFoe[static_cast<size_t>( index )];
@@ -726,7 +716,7 @@ namespace sw
             if ( foe._flee.isActive() )
             {
                 (void)foe._flee.update( frameTime );
-                foe._position = ( foe._position - Internal::toward( foe._position, _position ) * ( def._speed * Internal::kFleeSpeed * frameTime.count() ) )
+                foe._position = ( foe._position - computeDirectionToward( foe._position, _position ) * ( def._speed * kFleeSpeed * frameTime.count() ) )
                                     .clampedToLength( _pCatalog->getRules()._arenaRadius );
                 continue;
             }
@@ -748,8 +738,8 @@ namespace sw
             }
             if ( dist > def._aggroRange )
                 continue;
-            if ( dist > def._reach * Internal::kArriveSlack )
-                foe._position += Internal::toward( foe._position, _position ) * ( def._speed * frameTime.count() );
+            if ( dist > def._reach * kArriveSlack )
+                foe._position += computeDirectionToward( foe._position, _position ) * ( def._speed * frameTime.count() );
             (void)foe._interval.update( frameTime );
             if ( foe._interval.isActive() == false && dist <= def._reach )
                 foe._windup.start( def._windup );
@@ -758,8 +748,6 @@ namespace sw
 
     void RuinTrialEncounter::updateBoss( GameSeconds frameTime )
     {
-        using Internal = RuinTrialEncounterInternal;
-
         if ( _boss.isAlive() == false )
             return;
         const RuinTrialBossDef& def = _pCatalog->getBoss();
@@ -802,7 +790,7 @@ namespace sw
                 }
                 else if ( dist <= def._reach )
                 {
-                    strikePlayer( Internal::kBossTarget );
+                    strikePlayer( kBossTarget );
                 }
                 _bossInterval.start( def._interval );
                 ++_bossAttackCount;
@@ -811,8 +799,8 @@ namespace sw
         }
         if ( dist > def._aggroRange )
             return;
-        _bossFacing = Internal::toward( _bossPosition, _position );
-        if ( dist > def._reach * Internal::kArriveSlack )
+        _bossFacing = computeDirectionToward( _bossPosition, _position );
+        if ( dist > def._reach * kArriveSlack )
             _bossPosition += _bossFacing * ( def._speed * frameTime.count() );
         (void)_bossInterval.update( frameTime );
         if ( _bossInterval.isActive() == false && dist <= def._reach )
@@ -823,9 +811,9 @@ namespace sw
     {
         if ( _pCatalog == nullptr )
             return;
-        const float32 reach = _pCatalog->getGear()[static_cast<size_t>( _gear )]._reach * RuinTrialEncounterInternal::kArriveSlack;
+        const float32 reach = _pCatalog->getGear()[static_cast<size_t>( _gear )]._reach * kArriveSlack;
         _position           = _bossPosition + _bossFacing * ( bBehind ? -reach : reach );
-        _facing             = RuinTrialEncounterInternal::toward( _position, _bossPosition );
+        _facing             = computeDirectionToward( _position, _bossPosition );
     }
 
     void RuinTrialEncounter::placeByFoe( int32 foeIndex )
@@ -834,8 +822,8 @@ namespace sw
         if ( bValid == false )
             return;
         const float2& foe = _listFoe[static_cast<size_t>( foeIndex )]._position;
-        _position         = foe - float2{ _pCatalog->getGear()[static_cast<size_t>( _gear )]._reach * RuinTrialEncounterInternal::kArriveSlack, 0.0f };
-        _facing           = RuinTrialEncounterInternal::toward( _position, foe );
+        _position         = foe - float2{ _pCatalog->getGear()[static_cast<size_t>( _gear )]._reach * kArriveSlack, 0.0f };
+        _facing           = computeDirectionToward( _position, foe );
     }
 
     void RuinTrialEncounter::weakenBoss( float32 ratio )
@@ -871,8 +859,6 @@ namespace sw
 
     float2 RuinTrialEncounter::computeWind() const
     {
-        using Internal = RuinTrialEncounterInternal;
-
         if ( _pCatalog == nullptr )
             return float2{ 0.0f, 0.0f };
         float2  goal = _bossPosition;
@@ -889,21 +875,19 @@ namespace sw
                 goal = foe._position;
             }
         }
-        return Internal::toward( _position, goal );
+        return computeDirectionToward( _position, goal );
     }
 
     RuinTrialCommand RuinTrialEncounter::makeBotCommand() const
     {
-        using Internal = RuinTrialEncounterInternal;
-
         RuinTrialCommand command;
         if ( _pCatalog == nullptr || _phase != RuinTrialPhase::Explore )
             return command;
         const RuinTrialGearDef& gear   = _pCatalog->getGear()[static_cast<size_t>( _gear )];
         const int32             target = findTarget( gear._reach );
-        command._bFlask                = _player.getHealthRatio() < Internal::kFlaskAt;
+        command._bFlask                = _player.getHealthRatio() < kFlaskAt;
         command._bRoll                 = _bossWindup.isActive() && float2::getDistance( _position, _bossPosition ) <= _pCatalog->getBoss()._reach;
-        command._bAttack               = target != Internal::kNoTarget;
+        command._bAttack               = target != kNoTrialTarget;
         if ( command._bAttack == false )
             command._move = computeWind();
         return command;

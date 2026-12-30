@@ -28,18 +28,18 @@ namespace sw
 {
     namespace
     {
-        struct VoxelGameModeComponentInternal
+        constexpr float32 kSpawnLift = 0.01f;
+
+        constexpr StateFormatDesc kVoxelStateFormat{ "VOXL" };
+        constexpr float32         kWakeHour = 6.0f; ///< 침대에서 일어나는 시각
+        constexpr const utf8*     kIslandSlot[VoxelGameModeComponent::kIslandSlotCount]{ "voxel/island0", "voxel/island1", "voxel/island2" };
+        constexpr LocalStoreSeal  kIslandSeal = LocalStoreSeal::None; ///< 남에게 건네는 파일이다. 읽기가 팔레트 · 범위를 검사한다
+
+        /** @brief 고른 칸의 저장소 이름입니다. 복원한 값이 범위 밖이면 가장자리 칸을 씁니다. */
+        const utf8* findIslandSlot( int32 index )
         {
-            static constexpr float32 kSpawnLift = 0.01f;
-
-            static constexpr StateFormatDesc kStateFormat{ "VOXL" };
-            static constexpr float32         kWakeHour = 6.0f; ///< 침대에서 일어나는 시각
-            static constexpr const utf8*     kIslandSlot[VoxelGameModeComponent::kIslandSlotCount]{ "voxel/island0", "voxel/island1", "voxel/island2" };
-            static constexpr LocalStoreSeal  kIslandSeal = LocalStoreSeal::None; ///< 남에게 건네는 파일이다. 읽기가 팔레트 · 범위를 검사한다
-
-            /** @brief 고른 칸의 저장소 이름입니다. 복원한 값이 범위 밖이면 가장자리 칸을 씁니다. */
-            static const utf8* findIslandSlot( int32 index ) { return kIslandSlot[MathUtil::clamp( index, 0, VoxelGameModeComponent::kIslandSlotCount - 1 )]; }
-        };
+            return kIslandSlot[MathUtil::clamp( index, 0, VoxelGameModeComponent::kIslandSlotCount - 1 )];
+        }
     } // namespace
 
     VoxelGameModeComponent::VoxelGameModeComponent( GameObject& owner )
@@ -153,7 +153,7 @@ namespace sw
         const bool                bHasClock = pState != nullptr && pState->isInitialized();
         if ( bHasClock == false || isNight() == false )
             return false;
-        pState->getClock().advanceToHour( VoxelGameModeComponentInternal::kWakeHour );
+        pState->getClock().advanceToHour( kWakeHour );
         _hourOfDay = pState->getClock().getHour();
         return true;
     }
@@ -195,8 +195,8 @@ namespace sw
         vector<uint8> bytes;
         writeIsland( _world, _terrain._seed, bytes );
         LocalStoreWriteParams params{};
-        params._seal        = VoxelGameModeComponentInternal::kIslandSeal;
-        _islandWriteRequest = pStore->submitWrite( VoxelGameModeComponentInternal::findIslandSlot( _islandSlot ), std::move( bytes ), params,
+        params._seal        = kIslandSeal;
+        _islandWriteRequest = pStore->submitWrite( findIslandSlot( _islandSlot ), std::move( bytes ), params,
                                                    SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &VoxelGameModeComponent::onIslandWritten, this ) );
     }
 
@@ -208,7 +208,7 @@ namespace sw
             SW_LOG_WARNING_ID( "VoxelGameMode.IslandNoStoreToRead", "[Voxel] 로컬 저장이 없어 섬을 읽지 않는다" );
             return;
         }
-        _islandReadRequest = pStore->submitRead( VoxelGameModeComponentInternal::findIslandSlot( _islandSlot ), VoxelGameModeComponentInternal::kIslandSeal,
+        _islandReadRequest = pStore->submitRead( findIslandSlot( _islandSlot ), kIslandSeal,
                                                  SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &VoxelGameModeComponent::onIslandRead, this ) );
     }
 
@@ -284,7 +284,7 @@ namespace sw
                     if ( bOpenAirSpot )
                     {
                         return AbsolutePosition{
-                            float3{ static_cast<float32>( x ) + 0.5f, static_cast<float32>( *topY + 1 ) + VoxelGameModeComponentInternal::kSpawnLift, static_cast<float32>( z ) + 0.5f }
+                            float3{ static_cast<float32>( x ) + 0.5f, static_cast<float32>( *topY + 1 ) + kSpawnLift, static_cast<float32>( z ) + 0.5f }
                         };
                     }
                 }
@@ -297,7 +297,7 @@ namespace sw
 
     void VoxelGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( VoxelGameModeComponentInternal::kStateFormat );
+        io.header( kVoxelStateFormat );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() && _pCatalog != nullptr )

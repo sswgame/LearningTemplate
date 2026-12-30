@@ -9,21 +9,18 @@ namespace sw
 {
     namespace
     {
-        struct IGameInstanceClientHookInternal
-        {
-            /** @brief 걸린 창구입니다(이미지에 하나 — 둘째는 거절). 함수 정적이라 등록자의 정적 초기화 순서와 무관하다. */
-            static SW_DEFINE_SUBSCRIPTION_TARGET( getTarget, IGameInstanceClientHook, "GameInstanceClientHook" )
-        };
+        /** @brief 걸린 창구입니다(이미지에 하나 — 둘째는 거절). 함수 정적이라 등록자의 정적 초기화 순서와 무관하다. */
+        SW_DEFINE_SUBSCRIPTION_TARGET( getGameInstanceClientHookTarget, IGameInstanceClientHook, "GameInstanceClientHook" )
     } // namespace
 
     IGameInstanceClientHook* IGameInstanceClientHook::find()
     {
         // 선택 창구라 getDevRequired 가 아니다. 전용 서버 개발 구성은 Game/Framework/Client 를 짓지 않아 비어 있다.
-        return IGameInstanceClientHookInternal::getTarget().get();
+        return getGameInstanceClientHookTarget().get();
     }
 
     Subscription IGameInstanceClientHook::subscribe( IGameInstanceClientHook* pHook )
     {
-        return RegistrationUtil::bindOrLogError( IGameInstanceClientHookInternal::getTarget(), pHook, "Game instance client hook" );
+        return RegistrationUtil::bindOrLogError( getGameInstanceClientHookTarget(), pHook, "Game instance client hook" );
     }
 } // namespace sw

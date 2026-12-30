@@ -23,19 +23,16 @@ namespace sw
 {
     namespace
     {
-        struct BattleRoyaleMatchInternal
-        {
-            static constexpr uint32 kZoneSeedSalt        = 0x5a4f4e45u; ///< 자기장 난수 갈래를 가르는 값('ZONE')
-            static constexpr uint32 kMinPlayerStateBytes = 36;          ///< 사람마다 팀(4) + 부활 수(4) + 진행(4) + 위치(8) + 정수 4개(16)
+        constexpr uint32 kZoneSeedSalt              = 0x5a4f4e45u; ///< 자기장 난수 갈래를 가르는 값('ZONE')
+        constexpr uint32 kRoyaleMinPlayerStateBytes = 36;          ///< 사람마다 팀(4) + 부활 수(4) + 진행(4) + 위치(8) + 정수 4개(16)
 
-            /** @brief @p instigator 가 이 판의 사람이고 @p victimTeam 의 적이면 그 사람의 처치 · 기절 수(@p pCounter)를 하나 올립니다. 자기편이나 환경(없는 번호)은 세지 않는다. */
-            static void creditHostile( BattleRoyaleMatch& match, optional<int32> instigator, int32 victimTeam, int32 BattleRoyalePlayer::* pCounter )
-            {
-                BattleRoyalePlayer* pInstigator = instigator.has_value() ? match.findPlayerMutable( *instigator ) : nullptr;
-                if ( pInstigator != nullptr && TeamAttitudeInfo::isHostileTeam( pInstigator->_team, victimTeam ) )
-                    ++( pInstigator->*pCounter );
-            }
-        };
+        /** @brief @p instigator 가 이 판의 사람이고 @p victimTeam 의 적이면 그 사람의 처치 · 기절 수(@p pCounter)를 하나 올립니다. 자기편이나 환경(없는 번호)은 세지 않는다. */
+        void creditHostile( BattleRoyaleMatch& match, optional<int32> instigator, int32 victimTeam, int32 BattleRoyalePlayer::* pCounter )
+        {
+            BattleRoyalePlayer* pInstigator = instigator.has_value() ? match.findPlayerMutable( *instigator ) : nullptr;
+            if ( pInstigator != nullptr && TeamAttitudeInfo::isHostileTeam( pInstigator->_team, victimTeam ) )
+                ++( pInstigator->*pCounter );
+        }
     } // namespace
 
     BattleRoyaleMatch::BattleRoyaleMatch( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog, const LootCatalog* pLootCatalog )
@@ -64,7 +61,7 @@ namespace sw
             return nullopt;
         }
         BattleRoyaleMatch match{ catalog, itemCatalog, pLootCatalog };
-        if ( match._zone.initialize( catalog.getZoneSettings(), catalog.getMapSize(), DeterministicRandom32::deriveSeed( seed, BattleRoyaleMatchInternal::kZoneSeedSalt ), terrain ) == false )
+        if ( match._zone.initialize( catalog.getZoneSettings(), catalog.getMapSize(), DeterministicRandom32::deriveSeed( seed, kZoneSeedSalt ), terrain ) == false )
             return nullopt; // 까닭은 자기장이 남겼다
         match._random.setSeed( seed );
 
@@ -341,7 +338,7 @@ namespace sw
         target._revive.reset();
         endRevive( player ); // 살리던 사람이 기절하면 그만둔다
         // 처치(`handleDeath`)와 같은 규칙이다. 자기 자신을 기절시킨 것은 세지 않는다.
-        BattleRoyaleMatchInternal::creditHostile( *this, instigator, target._team, &BattleRoyalePlayer::_knocks );
+        creditHostile( *this, instigator, target._team, &BattleRoyalePlayer::_knocks );
         pushEvent( BattleRoyaleEvent::Type::PlayerDowned, player, instigator, target._team, 0 );
         resolveTeamWipe( target._team );
     }
@@ -354,7 +351,7 @@ namespace sw
         endRevive( player );
         (void)releaseRevivers( player );
         target._revive.reset();
-        BattleRoyaleMatchInternal::creditHostile( *this, killer, target._team, &BattleRoyalePlayer::_kills );
+        creditHostile( *this, killer, target._team, &BattleRoyalePlayer::_kills );
         _matchState.reportKill( player, killer );
         pushEvent( BattleRoyaleEvent::Type::PlayerKilled, player, killer, target._team, countRemainingPlayers() );
         collectMatchEvents();
@@ -477,7 +474,7 @@ namespace sw
             return;
         uint32 playerCount = static_cast<uint32>( _listPlayer.size() );
         // 사람마다 팀(4) + 부활 수(4) + 진행(4) + 위치(8) + 정수 4개(16) 바이트 이상
-        io.serializeCount( BattleRoyaleMatchInternal::kMinPlayerStateBytes, playerCount );
+        io.serializeCount( kRoyaleMinPlayerStateBytes, playerCount );
         if ( io.validate( playerCount == static_cast<uint32>( _matchState.getParticipantCount() ) ) == false )
             return;
         if ( io.isReading() )

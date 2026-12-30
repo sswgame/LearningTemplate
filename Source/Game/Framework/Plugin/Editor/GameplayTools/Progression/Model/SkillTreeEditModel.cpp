@@ -13,19 +13,16 @@ namespace sw::editor
 {
     namespace
     {
-        struct SkillTreeEditModelInternal
-        {
-            // 원소 이름은 런타임 로더(`SkillTreeCatalog::loadRoot` · `loadTree`)가 읽는 철자다.
-            static constexpr const utf8* kTreeElement  = "Tree";
-            static constexpr const utf8* kSkillElement = "Skill";
+        // 원소 이름은 런타임 로더(`SkillTreeCatalog::loadRoot` · `loadTree`)가 읽는 철자다.
+        constexpr const utf8* kTreeElement  = "Tree";
+        constexpr const utf8* kSkillElement = "Skill";
 
-            /** @brief 트리에서 id 가 @p id 인 스킬의 번호입니다. 없으면 비어 있습니다. */
-            static optional<uint32> findSkillIndex( const SkillTreeEditModel::Row& tree, string_view id )
-            {
-                return VectorUtil::findIndexIf<uint32>( tree._listSkill, [id]( const SkillTreeEditModel::SkillRow& skill )
-                { return string_view( skill._id ) == id; } );
-            }
-        };
+        /** @brief 트리에서 id 가 @p id 인 스킬의 번호입니다. 없으면 비어 있습니다. */
+        optional<uint32> findSkillIndex( const SkillTreeEditModel::Row& tree, string_view id )
+        {
+            return VectorUtil::findIndexIf<uint32>( tree._listSkill, [id]( const SkillTreeEditModel::SkillRow& skill )
+            { return string_view( skill._id ) == id; } );
+        }
     } // namespace
 
     optional<uint32> SkillTreeEditModel::SkillRow::findRequirement( uint32 required ) const
@@ -41,7 +38,6 @@ namespace sw::editor
 
     void SkillTreeEditModel::rebuildRows()
     {
-        using Internal = SkillTreeEditModelInternal;
         _listTree.clear();
         if ( isRuntimeLoaded() == false )
             return;
@@ -49,7 +45,7 @@ namespace sw::editor
         vector<int32>         listTreeElement;
         vector<int32>         listSkillElement;
         vector<int32>         listRequirementElement;
-        collectChildren( parsed.getRootIndex(), Internal::kTreeElement, listTreeElement );
+        collectChildren( parsed.getRootIndex(), kTreeElement, listTreeElement );
         const string treeIDName  = XMLFields::getFieldAttributeName( &SkillTreeHeaderParams::_id );
         const string skillIDName = XMLFields::getFieldAttributeName( &SkillDef::_id );
         const string nameName    = XMLFields::getFieldAttributeName( &SkillDef::_name );
@@ -64,7 +60,7 @@ namespace sw::editor
             Row tree;
             tree._id      = string( treeID );
             tree._element = treeElement;
-            collectChildren( treeElement, Internal::kSkillElement, listSkillElement );
+            collectChildren( treeElement, kSkillElement, listSkillElement );
             for ( const int32 skillElement : listSkillElement )
             {
                 const CatalogXMLElement& element = parsed.getElement( skillElement );
@@ -98,7 +94,7 @@ namespace sw::editor
                 for ( size_t index = 0; index < listRequirementElement.size(); ++index )
                 {
                     const SkillRequirement& requirement = pSkill->_listRequirement[index];
-                    const optional<uint32>  required    = Internal::findSkillIndex( tree, requirement._skillID.c_str() );
+                    const optional<uint32>  required    = findSkillIndex( tree, requirement._skillID.c_str() );
                     if ( required.has_value() )
                         row._listRequirement.push_back( SkillRow::RequirementRow{ *required, requirement._rank, listRequirementElement[index] } );
                 }
@@ -115,7 +111,6 @@ namespace sw::editor
 
     optional<uint32> SkillTreeEditModel::addSkill( uint32 tree )
     {
-        using Internal = SkillTreeEditModelInternal;
         if ( tree >= _listTree.size() )
             return nullopt;
         const Row&                             row = _listTree[tree];
@@ -123,14 +118,14 @@ namespace sw::editor
         for ( size_t number = row._listSkill.size() + 1;; ++number )
         {
             formatstring( id, "skill%#", number );
-            if ( Internal::findSkillIndex( row, id.c_str() ).has_value() == false )
+            if ( findSkillIndex( row, id.c_str() ).has_value() == false )
                 break;
         }
-        if ( addElement( row._element, Internal::kSkillElement, {
-                                                                    CatalogXMLNewAttribute{ XMLFields::getFieldAttributeName( &SkillDef::_id ), id.c_str() }
+        if ( addElement( row._element, kSkillElement, {
+                                                          CatalogXMLNewAttribute{ XMLFields::getFieldAttributeName( &SkillDef::_id ), id.c_str() }
         } ) == false )
             return nullopt;
-        return Internal::findSkillIndex( _listTree[tree], id.c_str() );
+        return findSkillIndex( _listTree[tree], id.c_str() );
     }
 
     bool SkillTreeEditModel::removeSkills( uint32 tree, const vector<uint32>& listSkill )

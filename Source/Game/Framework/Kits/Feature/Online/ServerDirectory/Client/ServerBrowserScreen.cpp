@@ -22,15 +22,12 @@ namespace sw
 
     namespace
     {
-        struct ServerBrowserScreenInternal
-        {
-            static constexpr const utf8* kServersName = "Servers";
+        constexpr const utf8* kServersName = "Servers";
 
-            static string makeRowText( const ServerListEntry& server )
-            {
-                return SW_LOCALIZED_MESSAGE( "ServerPicker", "Row" ).addKey( "region", server._region ).addInteger( "fill", static_cast<int64>( server._fillPercent ) ).addKey( "state", LocalizedText::makeEnumKey( server._state ) ).str();
-            }
-        };
+        string makeServerRowText( const ServerListEntry& server )
+        {
+            return SW_LOCALIZED_MESSAGE( "ServerPicker", "Row" ).addKey( "region", server._region ).addInteger( "fill", static_cast<int64>( server._fillPercent ) ).addKey( "state", LocalizedText::makeEnumKey( server._state ) ).str();
+        }
     } // namespace
 
     ServerBrowserScreen::ServerBrowserScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
@@ -64,13 +61,13 @@ namespace sw
     {
         ButtonWidget& button = static_cast<ButtonWidget&>( row );
         button.setEnabled( server._state == ServerState::Open );
-        static_cast<TextWidget*>( button.getChild( 0 ) )->setText( ServerBrowserScreenInternal::makeRowText( server ) );
+        static_cast<TextWidget*>( button.getChild( 0 ) )->setText( makeServerRowText( server ) );
     }
 
     void ServerBrowserScreen::pick()
     {
         const ServerList* const pModel = _model.get();
-        const optional<uint32>  index  = findCommandRow( ServerBrowserScreenInternal::kServersName );
+        const optional<uint32>  index  = findCommandRow( kServersName );
         // 받지 않는 서버는 고를 수 없다(단추도 꺼져 있다). 모델이 사라졌거나 목록의 줄이 아닌 단추가 낸 것도 받지 않는다.
         const bool bPickable = pModel != nullptr && index.has_value() && *index < pModel->getEntries().size() && pModel->getEntries()[*index]._state == ServerState::Open;
         if ( bPickable == false )
@@ -98,11 +95,10 @@ namespace sw
 
     void ServerBrowserScreen::rebuild()
     {
-        using Internal                 = ServerBrowserScreenInternal;
         const ServerList* const pModel = _model.get();
         if ( pModel == nullptr )
             return;
-        ListViewWidget* pServers = findListView( Internal::kServersName, pModel->getRevision() );
+        ListViewWidget* pServers = findListView( kServersName, pModel->getRevision() );
         if ( pServers == nullptr )
             return;
         // 줄은 목록이 보이는 만큼만 만들고 다시 쓴다(서버 수와 무관하다). 항목 수를 다시 넣으면 모든 줄을 다시 잇는다.

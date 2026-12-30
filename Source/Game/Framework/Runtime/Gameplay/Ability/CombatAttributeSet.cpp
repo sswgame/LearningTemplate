@@ -17,14 +17,11 @@ namespace sw
 {
     namespace
     {
-        struct CombatAttributeSetInternal
+        /** @brief 이 세트가 등록한 어트리뷰트입니다. 세트가 늘 가지는 이름만 부르므로 없을 수 없다(없으면 단언). */
+        const AttributeData& requireOwnAttribute( const AttributeSet& set, const hashed_string& name )
         {
-            /** @brief 이 세트가 등록한 어트리뷰트입니다. 세트가 늘 가지는 이름만 부르므로 없을 수 없다(없으면 단언). */
-            static const AttributeData& requireOwnAttribute( const AttributeSet& set, const hashed_string& name )
-            {
-                return ::sw::internal::LowLevelReportUtil::requireNonNull( set.findAttribute( name ), SW_FUNCTION_SIGNATURE );
-            }
-        };
+            return ::sw::internal::LowLevelReportUtil::requireNonNull( set.findAttribute( name ), SW_FUNCTION_SIGNATURE );
+        }
 
         /** @brief 어트리뷰트 이름 전부를 한 번에 intern 해 두는 표입니다(초기화 가드는 `get` 하나). */
         struct CombatAttributeNames
@@ -150,7 +147,7 @@ namespace sw
             return;
 
         // base 를 그대로 다시 쓴다 - 훅이 새 최대치로 자르고 current 도 다시 집계한다. base 가 최대치 안이어도 지속 이펙트로 오른 current 는 넘어 있을 수 있어 조건을 두지 않는다.
-        (void)pAbilitySystem->setAttributeBaseValue( currentName, CombatAttributeSetInternal::requireOwnAttribute( *this, currentName )._baseValue ); // 이 세트가 가진 어트리뷰트이므로 실패하지 않는다
+        (void)pAbilitySystem->setAttributeBaseValue( currentName, requireOwnAttribute( *this, currentName )._baseValue ); // 이 세트가 가진 어트리뷰트이므로 실패하지 않는다
     }
 
     void CombatAttributeSet::postEffectExecute( const AttributeModCallbackData& data )
@@ -175,7 +172,7 @@ namespace sw
         if ( bHealth || name == CombatAttributes::mana() )
         {
             const hashed_string& maxName  = bHealth ? CombatAttributes::maxHealth() : CombatAttributes::maxMana();
-            const float32        maxValue = getOwningAbilitySystem() != nullptr ? CombatAttributeSetInternal::requireOwnAttribute( *this, maxName )._currentValue : inoutValue;
+            const float32        maxValue = getOwningAbilitySystem() != nullptr ? requireOwnAttribute( *this, maxName )._currentValue : inoutValue;
             inoutValue                    = MathUtil::clamp( inoutValue, 0.0f, MathUtil::max( 0.0f, maxValue ) );
         }
         else
@@ -193,16 +190,16 @@ namespace sw
             return;
 
         // 메타 어트리뷰트는 받자마자 비운다. 다음 피해가 이 값 위에 쌓이지 않게 하기 위해서다.
-        const float32 damage = CombatAttributeSetInternal::requireOwnAttribute( *this, CombatAttributes::incomingDamage() )._baseValue;
+        const float32 damage = requireOwnAttribute( *this, CombatAttributes::incomingDamage() )._baseValue;
         (void)pAbilitySystem->setAttributeBaseValue( CombatAttributes::incomingDamage(), 0.0f );
         if ( damage <= 0.0f || pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TargetFilter::getDeadTag() ) )
             return;
 
-        const float32 oldHealth = CombatAttributeSetInternal::requireOwnAttribute( *this, CombatAttributes::health() )._baseValue;
+        const float32 oldHealth = requireOwnAttribute( *this, CombatAttributes::health() )._baseValue;
         _bApplyingDamage        = 1;
         (void)pAbilitySystem->setAttributeBaseValue( CombatAttributes::health(), oldHealth - damage );
         _bApplyingDamage               = 0;
-        const AttributeData& health    = CombatAttributeSetInternal::requireOwnAttribute( *this, CombatAttributes::health() );
+        const AttributeData& health    = requireOwnAttribute( *this, CombatAttributes::health() );
         const float32        newHealth = health._baseValue;
         // 지속 감소가 걸려 있으면 base 가 남아도 current 는 0 이 된다. 위에서 전이 판정을 막았으니 current 도 여기서 본다.
         const bool bKilled = newHealth <= 0.0f || health._currentValue <= 0.0f;
@@ -236,12 +233,12 @@ namespace sw
         if ( pAbilitySystem == nullptr )
             return;
 
-        const float32 healing = CombatAttributeSetInternal::requireOwnAttribute( *this, CombatAttributes::incomingHealing() )._baseValue;
+        const float32 healing = requireOwnAttribute( *this, CombatAttributes::incomingHealing() )._baseValue;
         (void)pAbilitySystem->setAttributeBaseValue( CombatAttributes::incomingHealing(), 0.0f );
         if ( healing <= 0.0f || pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TargetFilter::getDeadTag() ) )
             return;
 
-        const float32 health = CombatAttributeSetInternal::requireOwnAttribute( *this, CombatAttributes::health() )._baseValue;
+        const float32 health = requireOwnAttribute( *this, CombatAttributes::health() )._baseValue;
         (void)pAbilitySystem->setAttributeBaseValue( CombatAttributes::health(), health + healing ); // 최대치는 훅이 자른다
     }
 

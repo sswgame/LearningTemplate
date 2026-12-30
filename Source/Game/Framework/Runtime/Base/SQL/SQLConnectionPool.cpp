@@ -15,36 +15,33 @@ namespace sw
 {
     namespace
     {
-        struct SQLConnectionPoolInternal
+        constexpr Duration kSQLFirstRetryDelay = Duration::fromMilliseconds( 100 );
+        constexpr Duration kSQLMaxRetryDelay   = Duration::fromSeconds( 5 );
+
+        /** @brief 닫힌 연결입니다. 모든 호출이 ConnectionLost 를 반환하며, 다시 여는 중이거나 종료 중인 작업에 씁니다. */
+        class ClosedSQLConnection final : public ISQLConnection
         {
-            static constexpr Duration kFirstRetryDelay = Duration::fromMilliseconds( 100 );
-            static constexpr Duration kMaxRetryDelay   = Duration::fromSeconds( 5 );
-
-            /** @brief 닫힌 연결입니다. 모든 호출이 ConnectionLost 를 반환하며, 다시 여는 중이거나 종료 중인 작업에 씁니다. */
-            class ClosedConnection final : public ISQLConnection
+        public:
+            SQLResult execute( string_view /*sql*/, const SQLValue* /*pParam*/, int32 /*paramCount*/, SQLRowSet* pOutRowSet ) override
             {
-            public:
-                SQLResult execute( string_view /*sql*/, const SQLValue* /*pParam*/, int32 /*paramCount*/, SQLRowSet* pOutRowSet ) override
-                {
-                    if ( pOutRowSet != nullptr )
-                        pOutRowSet->clear();
-                    return SQLResult::ConnectionLost;
-                }
+                if ( pOutRowSet != nullptr )
+                    pOutRowSet->clear();
+                return SQLResult::ConnectionLost;
+            }
 
-                SQLResult executeScript( string_view /*sql*/ ) override
-                {
-                    return SQLResult::ConnectionLost;
-                }
+            SQLResult executeScript( string_view /*sql*/ ) override
+            {
+                return SQLResult::ConnectionLost;
+            }
 
-                const SQLDialect& getDialect() const override
-                {
-                    static const SQLDialect s_dialect{};
-                    return s_dialect;
-                }
+            const SQLDialect& getDialect() const override
+            {
+                static const SQLDialect s_dialect{};
+                return s_dialect;
+            }
 
-                const utf8* getLastErrorText() const override { return "connection is closed"; }
-                bool        isAlive() const override { return false; }
-            };
+            const utf8* getLastErrorText() const override { return "connection is closed"; }
+            bool        isAlive() const override { return false; }
         };
     } // namespace
 
@@ -151,7 +148,7 @@ namespace sw
 
     void SQLConnectionPool::finishOnClosedConnection( unique_ptr<ISQLJob> job, bool bCancelled )
     {
-        SQLConnectionPoolInternal::ClosedConnection closed;
+        ClosedSQLConnection closed;
         if ( bCancelled )
             job->cancel();
         job->run( closed );
@@ -209,7 +206,7 @@ namespace sw
     void SQLConnectionPool::runWorker( int32 workerIndex )
     {
         unique_ptr<ISQLConnection>           connection;
-        ExponentialBackoff                   backoff = ExponentialBackoff::createWithRandomSeed( SQLConnectionPoolInternal::kFirstRetryDelay );
+        ExponentialBackoff                   backoff = ExponentialBackoff::createWithRandomSeed( kSQLFirstRetryDelay );
         Deadline                             retryAt = Deadline::after( ClockReference::realTime(), Duration::fromMilliseconds( 0 ) );
         expected<unique_ptr<ISQLConnection>> opened  = openConnection();
         if ( opened.has_value() )
@@ -239,7 +236,7 @@ namespace sw
                 if ( reopened.has_value() == false )
                 {
                     SW_LOG_WARNING_ID( "SQLConnectionPool.SQLWorkerCouldNot2", "SQL worker %# could not reconnect: %#", workerIndex, reopened.error() );
-                    retryAt = Deadline::after( ClockReference::realTime(), backoff.takeDelay( SQLConnectionPoolInternal::kMaxRetryDelay ) ); // 워커 · 서버마다 지터가 달라 살아난 DB 에 한꺼번에 붙지 않는다
+                    retryAt = Deadline::after( ClockReference::realTime(), backoff.takeDelay( kSQLMaxRetryDelay ) ); // 워커 · 서버마다 지터가 달라 살아난 DB 에 한꺼번에 붙지 않는다
                 }
                 else
                 {

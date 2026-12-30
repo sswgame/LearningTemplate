@@ -14,117 +14,117 @@ namespace sw
 {
     namespace
     {
-        struct MatchmakerInternal
+        /** @brief 실력 색인의 순서입니다. 실력이 같으면 티켓 번호(곧 오래 기다린 순) 순이다. */
+        struct RatingOrder
         {
-            /** @brief 두 실력의 거리입니다. 실력은 통계를 int32 전 범위로 자른 값이라(`MatchQueueLogic::tryGetRating`) int32 로 빼면 넘친다. */
-            static int64 computeRatingDistance( int32 left, int32 right ) { return MathUtil::abs( static_cast<int64>( left ) - static_cast<int64>( right ) ); }
+            const vector<Matchmaker::QueuedTicket>* _pListTicket{ nullptr };
 
-            /** @brief 실력 색인의 순서입니다. 실력이 같으면 티켓 번호(곧 오래 기다린 순) 순이다. */
-            struct RatingOrder
+            bool operator()( int32 left, int32 right ) const
             {
-                const vector<Matchmaker::QueuedTicket>* _pListTicket{ nullptr };
+                const int32 leftRating  = ( *_pListTicket )[static_cast<size_t>( left )]._averageRating;
+                const int32 rightRating = ( *_pListTicket )[static_cast<size_t>( right )]._averageRating;
+                return leftRating != rightRating ? leftRating < rightRating : left < right;
+            }
+        };
 
-                bool operator()( int32 left, int32 right ) const
-                {
-                    const int32 leftRating  = ( *_pListTicket )[static_cast<size_t>( left )]._averageRating;
-                    const int32 rightRating = ( *_pListTicket )[static_cast<size_t>( right )]._averageRating;
-                    return leftRating != rightRating ? leftRating < rightRating : left < right;
-                }
-            };
+        /** @brief 두 실력의 거리입니다. 실력은 통계를 int32 전 범위로 자른 값이라(`MatchQueueLogic::tryGetRating`) int32 로 빼면 넘친다. */
+        int64 computeRatingDistance( int32 left, int32 right )
+        {
+            return MathUtil::abs( static_cast<int64>( left ) - static_cast<int64>( right ) );
+        }
 
-            /**
-             * @brief 실력 색인을 앵커에서 바깥으로 걸으며 티켓 번호를 (실력 거리, 티켓 번호) 순으로 냅니다.
-             * @details 앵커마다 후보를 모두 모아 정렬하면 처리 한 번이 O(T² log T) 다. 이 순서는 예전 후보 순서(거리, 기다린 순, id)와 같아 같은 경기를 만들고,
-             *          부르는 쪽은 슬롯이 차거나 거리가 창 상한을 넘으면 멈춘다. 오른쪽(실력 ≥ 앵커)은 색인 순서가 곧 거리 순이고, 왼쪽은 실력이 같은 묶음을
-             *          거꾸로 짚되 묶음 안은 번호 순으로 낸다.
-             */
-            class RatingWalk
+        /**
+         * @brief 실력 색인을 앵커에서 바깥으로 걸으며 티켓 번호를 (실력 거리, 티켓 번호) 순으로 냅니다.
+         * @details 앵커마다 후보를 모두 모아 정렬하면 처리 한 번이 O(T² log T) 다. 이 순서는 예전 후보 순서(거리, 기다린 순, id)와 같아 같은 경기를 만들고,
+         *          부르는 쪽은 슬롯이 차거나 거리가 창 상한을 넘으면 멈춘다. 오른쪽(실력 ≥ 앵커)은 색인 순서가 곧 거리 순이고, 왼쪽은 실력이 같은 묶음을
+         *          거꾸로 짚되 묶음 안은 번호 순으로 낸다.
+         */
+        class RatingWalk
+        {
+        public:
+            RatingWalk( const vector<Matchmaker::QueuedTicket>& listTicket, const vector<int32>& listByRating, int32 anchorRating )
+                : _pListTicket{ &listTicket }
+                , _pListByRating{ &listByRating }
+                , _anchorRating{ anchorRating }
+                , _right{ findFirstAtOrAbove( listTicket, listByRating, anchorRating ) }
+                , _leftGroupBegin{ _right }
+                , _leftGroupEnd{ _right }
+                , _left{ _right }
             {
-            public:
-                RatingWalk( const vector<Matchmaker::QueuedTicket>& listTicket, const vector<int32>& listByRating, int32 anchorRating )
-                    : _pListTicket{ &listTicket }
-                    , _pListByRating{ &listByRating }
-                    , _anchorRating{ anchorRating }
-                    , _right{ findFirstAtOrAbove( listTicket, listByRating, anchorRating ) }
-                    , _leftGroupBegin{ _right }
-                    , _leftGroupEnd{ _right }
-                    , _left{ _right }
-                {
-                }
+            }
 
-                /** @brief 다음 티켓 번호와 앵커까지의 거리를 적습니다. 다 걸었으면 false 입니다. */
-                bool next( int32& outTicketIndex, int64& outDistance )
+            /** @brief 다음 티켓 번호와 앵커까지의 거리를 적습니다. 다 걸었으면 false 입니다. */
+            bool next( int32& outTicketIndex, int64& outDistance )
+            {
+                if ( _left == _leftGroupEnd && _leftGroupBegin > 0 )
                 {
-                    if ( _left == _leftGroupEnd && _leftGroupBegin > 0 )
+                    _leftGroupEnd           = _leftGroupBegin;
+                    _leftGroupBegin         = _leftGroupEnd - 1;
+                    const int32 groupRating = ratingAt( _leftGroupBegin );
+                    while ( _leftGroupBegin > 0 && ratingAt( _leftGroupBegin - 1 ) == groupRating )
                     {
-                        _leftGroupEnd           = _leftGroupBegin;
-                        _leftGroupBegin         = _leftGroupEnd - 1;
-                        const int32 groupRating = ratingAt( _leftGroupBegin );
-                        while ( _leftGroupBegin > 0 && ratingAt( _leftGroupBegin - 1 ) == groupRating )
-                        {
-                            --_leftGroupBegin;
-                        }
-                        _left = _leftGroupBegin;
+                        --_leftGroupBegin;
                     }
-                    const bool bHasLeft  = _left < _leftGroupEnd;
-                    const bool bHasRight = _right < _pListByRating->size();
-                    if ( bHasLeft == false && bHasRight == false )
-                        return false;
-                    bool bTakeLeft = bHasLeft;
-                    if ( bHasLeft && bHasRight )
-                    {
-                        const int64 leftDistance  = computeRatingDistance( ratingAt( _left ), _anchorRating );
-                        const int64 rightDistance = computeRatingDistance( ratingAt( _right ), _anchorRating );
-                        const bool  bLeftOlder    = ( *_pListByRating )[_left] < ( *_pListByRating )[_right];
-                        bTakeLeft                 = leftDistance < rightDistance || ( leftDistance == rightDistance && bLeftOlder );
-                    }
-                    const size_t position = bTakeLeft ? _left++ : _right++;
-                    outTicketIndex        = ( *_pListByRating )[position];
-                    outDistance           = computeRatingDistance( ratingAt( position ), _anchorRating );
-                    return true;
+                    _left = _leftGroupBegin;
                 }
-
-            private:
-                int32 ratingAt( size_t position ) const { return ( *_pListTicket )[static_cast<size_t>( ( *_pListByRating )[position] )]._averageRating; }
-
-                static size_t findFirstAtOrAbove( const vector<Matchmaker::QueuedTicket>& listTicket, const vector<int32>& listByRating, int32 rating )
+                const bool bHasLeft  = _left < _leftGroupEnd;
+                const bool bHasRight = _right < _pListByRating->size();
+                if ( bHasLeft == false && bHasRight == false )
+                    return false;
+                bool bTakeLeft = bHasLeft;
+                if ( bHasLeft && bHasRight )
                 {
-                    const auto foundIt = std::partition_point( listByRating.begin(), listByRating.end(), [&listTicket, rating]( int32 ticketIndex )
-                    { return listTicket[static_cast<size_t>( ticketIndex )]._averageRating < rating; } );
-                    return static_cast<size_t>( foundIt - listByRating.begin() );
+                    const int64 leftDistance  = computeRatingDistance( ratingAt( _left ), _anchorRating );
+                    const int64 rightDistance = computeRatingDistance( ratingAt( _right ), _anchorRating );
+                    const bool  bLeftOlder    = ( *_pListByRating )[_left] < ( *_pListByRating )[_right];
+                    bTakeLeft                 = leftDistance < rightDistance || ( leftDistance == rightDistance && bLeftOlder );
                 }
+                const size_t position = bTakeLeft ? _left++ : _right++;
+                outTicketIndex        = ( *_pListByRating )[position];
+                outDistance           = computeRatingDistance( ratingAt( position ), _anchorRating );
+                return true;
+            }
 
-            private:
-                const vector<Matchmaker::QueuedTicket>* _pListTicket;
-                const vector<int32>*                    _pListByRating; ///< (실력, 티켓 번호) 오름차순의 티켓 번호
-                int32                                   _anchorRating;
-                size_t                                  _right;          ///< 오른쪽에서 다음에 낼 자리
-                size_t                                  _leftGroupBegin; ///< 왼쪽에서 지금 내는 같은 실력 묶음 [begin, end)
-                size_t                                  _leftGroupEnd;
-                size_t                                  _left; ///< 그 묶음에서 다음에 낼 자리
-            };
+        private:
+            int32 ratingAt( size_t position ) const { return ( *_pListTicket )[static_cast<size_t>( ( *_pListByRating )[position] )]._averageRating; }
 
-            /** @brief 오래 기다린 순, 같으면 티켓 id 순으로 정렬합니다. */
-            struct AgeOrder
+            static size_t findFirstAtOrAbove( const vector<Matchmaker::QueuedTicket>& listTicket, const vector<int32>& listByRating, int32 rating )
             {
-                bool operator()( const Matchmaker::QueuedTicket& left, const Matchmaker::QueuedTicket& right ) const
-                {
-                    if ( left._ticket._enqueued != right._ticket._enqueued )
-                        return left._ticket._enqueued < right._ticket._enqueued;
-                    return left._ticket._ticketID < right._ticket._ticketID;
-                }
-            };
+                const auto foundIt = std::partition_point( listByRating.begin(), listByRating.end(), [&listTicket, rating]( int32 ticketIndex )
+                { return listTicket[static_cast<size_t>( ticketIndex )]._averageRating < rating; } );
+                return static_cast<size_t>( foundIt - listByRating.begin() );
+            }
 
-            /** @brief 인원이 많은 티켓부터 정렬합니다. stable_sort 와 함께 쓰므로 같은 인원은 후보 순서를 그대로 유지합니다. */
-            struct TicketSizeOrder
+        private:
+            const vector<Matchmaker::QueuedTicket>* _pListTicket;
+            const vector<int32>*                    _pListByRating; ///< (실력, 티켓 번호) 오름차순의 티켓 번호
+            int32                                   _anchorRating;
+            size_t                                  _right;          ///< 오른쪽에서 다음에 낼 자리
+            size_t                                  _leftGroupBegin; ///< 왼쪽에서 지금 내는 같은 실력 묶음 [begin, end)
+            size_t                                  _leftGroupEnd;
+            size_t                                  _left; ///< 그 묶음에서 다음에 낼 자리
+        };
+
+        /** @brief 오래 기다린 순, 같으면 티켓 id 순으로 정렬합니다. */
+        struct AgeOrder
+        {
+            bool operator()( const Matchmaker::QueuedTicket& left, const Matchmaker::QueuedTicket& right ) const
             {
-                const vector<Matchmaker::QueuedTicket>* _pListTicket{ nullptr };
+                if ( left._ticket._enqueued != right._ticket._enqueued )
+                    return left._ticket._enqueued < right._ticket._enqueued;
+                return left._ticket._ticketID < right._ticket._ticketID;
+            }
+        };
 
-                bool operator()( int32 left, int32 right ) const
-                {
-                    return ( *_pListTicket )[static_cast<size_t>( left )]._ticket._listMember.size() > ( *_pListTicket )[static_cast<size_t>( right )]._ticket._listMember.size();
-                }
-            };
+        /** @brief 인원이 많은 티켓부터 정렬합니다. stable_sort 와 함께 쓰므로 같은 인원은 후보 순서를 그대로 유지합니다. */
+        struct TicketSizeOrder
+        {
+            const vector<Matchmaker::QueuedTicket>* _pListTicket{ nullptr };
+
+            bool operator()( int32 left, int32 right ) const
+            {
+                return ( *_pListTicket )[static_cast<size_t>( left )]._ticket._listMember.size() > ( *_pListTicket )[static_cast<size_t>( right )]._ticket._listMember.size();
+            }
         };
     } // namespace
 
@@ -237,7 +237,7 @@ namespace sw
                     continue;
                 const MatchTicket& ticket       = _listTicket[ticketIndex]._ticket;
                 const int32        memberCount  = static_cast<int32>( ticket._listMember.size() );
-                const int64        ratingGap    = MatchmakerInternal::computeRatingDistance( _listTicket[ticketIndex]._averageRating, request._averageRating );
+                const int64        ratingGap    = computeRatingDistance( _listTicket[ticketIndex]._averageRating, request._averageRating );
                 const bool         bRegionRelax = now - ticket._enqueued >= _definition._regionRelax;
                 const bool         bRegionOk    = bRegionRelax || ticket._region == request._region;
                 int32              team         = constant::InvalidIndex::kInt32;
@@ -272,7 +272,7 @@ namespace sw
         QueuedTicket queued;
         queued._ticket        = ticket;
         queued._averageRating = ticket.computeAverageRating();
-        const auto insertIt   = std::upper_bound( _listTicket.begin(), _listTicket.end(), queued, MatchmakerInternal::AgeOrder{} );
+        const auto insertIt   = std::upper_bound( _listTicket.begin(), _listTicket.end(), queued, AgeOrder{} );
         _listTicket.insert( insertIt, std::move( queued ) );
         _uniqueTicketID.insert( ticket._ticketID );
         _nextAttempt       = UnixMilliseconds::min();
@@ -333,7 +333,7 @@ namespace sw
         {
             _listRatingOrder[index] = static_cast<int32>( index );
         }
-        VectorUtil::sort( _listRatingOrder, MatchmakerInternal::RatingOrder{ &_listTicket } );
+        VectorUtil::sort( _listRatingOrder, RatingOrder{ &_listTicket } );
     }
 
     void Matchmaker::applyNewTickets()
@@ -343,9 +343,9 @@ namespace sw
             if ( added._bNew == SW_FALSE )
                 continue;
             added._bNew = SW_FALSE;
-            MatchmakerInternal::RatingWalk walk{ _listTicket, _listRatingOrder, added._averageRating };
-            int32                          index    = 0;
-            int64                          distance = 0;
+            RatingWalk walk{ _listTicket, _listRatingOrder, added._averageRating };
+            int32      index    = 0;
+            int64      distance = 0;
             while ( walk.next( index, distance ) && distance <= _definition._maxRatingWindow )
             {
                 QueuedTicket& other = _listTicket[static_cast<size_t>( index )];
@@ -406,13 +406,13 @@ namespace sw
         const int64        maxWindow    = _definition._maxRatingWindow; // 어느 티켓의 창도 상한을 넘지 않는다 — 이보다 먼 티켓은 후보가 될 수 없다
 
         // 후보를 앵커에 가까운 실력 순, 같으면 오래 기다린 순으로 보며 슬롯을 채운다(`RatingWalk`).
-        vector<int32>                  listChosen{ anchorIndex };
-        int32                          filledSlots = static_cast<int32>( anchor._listMember.size() );
-        MatchmakerInternal::RatingWalk walk{ _listTicket, _listRatingOrder, queuedAnchor._averageRating };
-        UnixMilliseconds               nextAttempt = UnixMilliseconds::max();
-        bool                           bOversized  = false; // 인원이 넘쳐 건너뛴 후보가 있다
-        int32                          index       = 0;
-        int64                          distance    = 0;
+        vector<int32>    listChosen{ anchorIndex };
+        int32            filledSlots = static_cast<int32>( anchor._listMember.size() );
+        RatingWalk       walk{ _listTicket, _listRatingOrder, queuedAnchor._averageRating };
+        UnixMilliseconds nextAttempt = UnixMilliseconds::max();
+        bool             bOversized  = false; // 인원이 넘쳐 건너뛴 후보가 있다
+        int32            index       = 0;
+        int64            distance    = 0;
         while ( filledSlots < totalSlots && walk.next( index, distance ) )
         {
             if ( distance > maxWindow )
@@ -465,7 +465,7 @@ namespace sw
     {
         // 큰 티켓부터 넣는다. 작은 티켓이 먼저 슬롯을 나눠 가지면 파티가 들어갈 팀이 남지 않기 때문이다.
         vector<int32> listOrder = listTicketIndex;
-        VectorUtil::sort<SortStability::Stable>( listOrder, MatchmakerInternal::TicketSizeOrder{ &_listTicket } );
+        VectorUtil::sort<SortStability::Stable>( listOrder, TicketSizeOrder{ &_listTicket } );
         outMatch._listTeam.assign( static_cast<size_t>( _definition._teamCount ), MatchFormedTeam{} );
         vector<int64> listTeamRating( static_cast<size_t>( _definition._teamCount ), 0 );
         for ( const int32 ticketIndex : listOrder )

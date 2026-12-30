@@ -42,21 +42,18 @@ namespace sw
         using PresenceAccountKey                = ServiceKey<kPresenceAccountKeyLayout>;
         using PresenceNameKey                   = ServiceKey<kPresenceNameKeyLayout>;
 
-        struct CacheAccountPresenceInternal
+        constexpr ServerBusTopicFamily<OnlinePushRelay> kPushTopic{ "push." }; ///< 뒤에 서버 16진. 그 서버에 접속한 계정에게 가는 알림 중계이다
+
+        /**
+         * @brief 틱마다 다시 기록을 맡기는 계정 수의 상한입니다. 계정당 비교 후 쓰기 둘과 이름 레코드 인코딩이라 연결 상한(4096)을 한 틱에 맡기면 1 ms 를 넘는다.
+         *        4096 개가 비는 데 16 틱이면 되어 주기(기본 30 초)와 시한(기본 60 초)의 차이 안에 든다.
+         */
+        constexpr size_t kRefreshBatchSize = 256;
+
+        PresenceNameKey makePresenceNameKey( string_view displayName )
         {
-            static constexpr ServerBusTopicFamily<OnlinePushRelay> kPushTopic{ "push." }; ///< 뒤에 서버 16진. 그 서버에 접속한 계정에게 가는 알림 중계이다
-
-            /**
-             * @brief 틱마다 다시 기록을 맡기는 계정 수의 상한입니다. 계정당 비교 후 쓰기 둘과 이름 레코드 인코딩이라 연결 상한(4096)을 한 틱에 맡기면 1 ms 를 넘는다.
-             *        4096 개가 비는 데 16 틱이면 되어 주기(기본 30 초)와 시한(기본 60 초)의 차이 안에 든다.
-             */
-            static constexpr size_t kRefreshBatchSize = 256;
-
-            static PresenceNameKey makeNameKey( string_view displayName )
-            {
-                return PresenceNameKey{ static_cast<uint64>( Hash::compute( displayName.data(), displayName.size(), TextCase::IgnoreCase ) ) };
-            }
-        };
+            return PresenceNameKey{ static_cast<uint64>( Hash::compute( displayName.data(), displayName.size(), TextCase::IgnoreCase ) ) };
+        }
     } // namespace
 
     CacheAccountPresence::CacheAccountPresence()
@@ -117,7 +114,7 @@ namespace sw
         {
             // 표시 이름이 바뀌었으면(연동) 이전 이름의 기록을 지운다. 내 것일 때만 지운다.
             const AccountIdentity& previous = identityIt->second;
-            _pHost->getCacheRouter().submit( CacheRequest::makeCompareAndErase( CacheAccountPresenceInternal::makeNameKey( previous._displayName ).view(), makeNameValue( previous ) ) );
+            _pHost->getCacheRouter().submit( CacheRequest::makeCompareAndErase( makePresenceNameKey( previous._displayName ).view(), makeNameValue( previous ) ) );
         }
         _mapAccountToIdentity[identity._accountID] = identity;
         if ( _pHost != nullptr )
@@ -136,7 +133,7 @@ namespace sw
         // 내 것일 때만 지운다. 같은 계정이 다른 서버에 새로 접속했으면 그쪽 기록이 남는다.
         CacheStoreRouter& router = _pHost->getCacheRouter();
         router.submit( CacheRequest::makeCompareAndErase( PresenceAccountKey{ accountID }.view(), makeServerValue() ) );
-        router.submit( CacheRequest::makeCompareAndErase( CacheAccountPresenceInternal::makeNameKey( identity._displayName ).view(), makeNameValue( identity ) ) );
+        router.submit( CacheRequest::makeCompareAndErase( makePresenceNameKey( identity._displayName ).view(), makeNameValue( identity ) ) );
     }
 
     void CacheAccountPresence::update( UnixMilliseconds now )
@@ -154,7 +151,7 @@ namespace sw
                 _listRefreshPending.push_back( accountID );
             }
         }
-        size_t budget = CacheAccountPresenceInternal::kRefreshBatchSize;
+        size_t budget = kRefreshBatchSize;
         while ( budget > 0 && _listRefreshPending.empty() == false )
         {
             const AccountID accountID = _listRefreshPending.back();
@@ -172,14 +169,14 @@ namespace sw
         if ( _pHost == nullptr || message.getTopic() != makePushTopic( _serverID ) )
             return false;
         OnlinePushRelay relay;
-        if ( CacheAccountPresenceInternal::kPushTopic.read( bus, message, relay ) == ServerBusReadResult::Read )
+        if ( kPushTopic.read( bus, message, relay ) == ServerBusReadResult::Read )
             deliverRelay( relay ); // 못 읽으면 읽기가 로그와 카운터를 남겼다
         return true;
     }
 
     string CacheAccountPresence::makePushTopic( uint64 serverID )
     {
-        return CacheAccountPresenceInternal::kPushTopic.makeTopic( ServiceKeyUtil::makeHex64( serverID ) );
+        return kPushTopic.makeTopic( ServiceKeyUtil::makeHex64( serverID ) );
     }
 
     uint64 CacheAccountPresence::openLookup( const AccountPresenceDelegate& onFound, const Subscription& owner )
@@ -215,7 +212,7 @@ namespace sw
             _listDeferredLookup.push_back( AccountPresenceResult{ AccountIdentity{}, lookupID, 0, ReadResult::Invalid } ); // 캐시에 붙지 않아 접속 여부를 모른다
             return lookupID;
         }
-        submitCache( CacheRequest::makeGet( CacheAccountPresenceInternal::makeNameKey( displayName ).view() ), [this, lookupID, nameKey = StringUtil::toLower( displayName )]( const CacheReply& reply )
+        submitCache( CacheRequest::makeGet( makePresenceNameKey( displayName ).view() ), [this, lookupID, nameKey = StringUtil::toLower( displayName )]( const CacheReply& reply )
         { finishFindName( lookupID, nameKey, reply ); } );
         return lookupID;
     }
@@ -259,7 +256,7 @@ namespace sw
         const CacheValue         serverBytes = makeServerValue();
         const CacheValue         nameBytes   = makeNameValue( identity );
         const PresenceAccountKey accountKey{ identity._accountID };
-        const PresenceNameKey    nameKey = CacheAccountPresenceInternal::makeNameKey( identity._displayName );
+        const PresenceNameKey    nameKey = makePresenceNameKey( identity._displayName );
         if ( bRefresh == false )
         {
             // 새로 접속했으므로 다른 서버의 이전 기록을 덮는다. 새 로그인이 이긴다.
@@ -279,7 +276,7 @@ namespace sw
         {
             const AccountIdentity* pIdentity = findLostEntry( accountID, reply );
             if ( pIdentity != nullptr )
-                _pHost->getCacheRouter().submit( CacheRequest::makeSet( CacheAccountPresenceInternal::makeNameKey( pIdentity->_displayName ).view(), makeNameValue( *pIdentity ), _settings._ttl, CacheCondition::IfAbsent ) );
+                _pHost->getCacheRouter().submit( CacheRequest::makeSet( makePresenceNameKey( pIdentity->_displayName ).view(), makeNameValue( *pIdentity ), _settings._ttl, CacheCondition::IfAbsent ) );
         } );
     }
 
@@ -341,7 +338,7 @@ namespace sw
             deliverRelay( relay ); // 그사이 이 서버로 옮겨 왔다
             return;
         }
-        (void)CacheAccountPresenceInternal::kPushTopic.publish( *_pHost->getServerBus(), ServiceKeyUtil::makeHex64( serverID ), relay ); // 실패는 발행이 로그로 남겼다
+        (void)kPushTopic.publish( *_pHost->getServerBus(), ServiceKeyUtil::makeHex64( serverID ), relay ); // 실패는 발행이 로그로 남겼다
     }
 
     const AccountIdentity* CacheAccountPresence::findLostEntry( AccountID accountID, const CacheReply& reply ) const

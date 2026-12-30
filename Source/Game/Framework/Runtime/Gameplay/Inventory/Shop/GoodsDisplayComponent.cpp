@@ -9,24 +9,21 @@ namespace sw
 {
     namespace
     {
-        struct GoodsDisplayComponentInternal
+        /** @brief `<id>_<번호>` 의 id 입니다. 자리 이름이 아니면 빈 이름입니다. */
+        hashed_string parseSlotItem( const string& name )
         {
-            /** @brief `<id>_<번호>` 의 id 입니다. 자리 이름이 아니면 빈 이름입니다. */
-            static hashed_string parseSlotItem( const string& name )
+            const size_t split    = name.rfind( '_' );
+            const bool   bHasStem = split != string::npos && split > 0;
+            if ( bHasStem == false || split + 1 >= name.size() )
+                return hashed_string{};
+            for ( size_t index = split + 1; index < name.size(); ++index )
             {
-                const size_t split    = name.rfind( '_' );
-                const bool   bHasStem = split != string::npos && split > 0;
-                if ( bHasStem == false || split + 1 >= name.size() )
+                const bool bDigit = '0' <= name[index] && name[index] <= '9';
+                if ( bDigit == false )
                     return hashed_string{};
-                for ( size_t index = split + 1; index < name.size(); ++index )
-                {
-                    const bool bDigit = '0' <= name[index] && name[index] <= '9';
-                    if ( bDigit == false )
-                        return hashed_string{};
-                }
-                return hashed_string( name.substr( 0, split ) );
             }
-        };
+            return hashed_string( name.substr( 0, split ) );
+        }
     } // namespace
 
     GoodsDisplayComponent::GoodsDisplayComponent( GameObject& owner )
@@ -53,7 +50,7 @@ namespace sw
         int32 count = 0;
         getOwner().forEachComponentOfType<MeshComponent>( [&itemID, &count]( const MeshComponent* pMesh )
         {
-            const bool bSlot = GoodsDisplayComponentInternal::parseSlotItem( string( pMesh->getComponentName().c_str() ) ) == itemID;
+            const bool bSlot = parseSlotItem( string( pMesh->getComponentName().c_str() ) ) == itemID;
             if ( bSlot && pMesh->isVisible() )
                 ++count;
         } );
@@ -66,7 +63,7 @@ namespace sw
         ItemStackList used; // 앞 자리에 이미 쓴 수
         for ( const string& name : listName )
         {
-            const hashed_string itemID = GoodsDisplayComponentInternal::parseSlotItem( name );
+            const hashed_string itemID = parseSlotItem( name );
             if ( itemID.empty() )
             {
                 outListShown.push_back( kNotSlot );

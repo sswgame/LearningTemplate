@@ -37,30 +37,27 @@ namespace sw
 {
     namespace
     {
-        struct ControlSystemInternal
+        /** @brief @p pawn 을 쥘 AI 조종자를 세웁니다 — 폰의 프리팹이 있으면 그것(그 안의 AI 조종자), 없으면 기본 AI 조종자 하나. */
+        AIControllerComponent* createAIController( GameObjectManager& manager, const PawnComponent& pawn )
         {
-            /** @brief @p pawn 을 쥘 AI 조종자를 세웁니다 — 폰의 프리팹이 있으면 그것(그 안의 AI 조종자), 없으면 기본 AI 조종자 하나. */
-            static AIControllerComponent* createAIController( GameObjectManager& manager, const PawnComponent& pawn )
+            const string& prefabPath = pawn.getAIControllerPrefab();
+            if ( prefabPath.empty() )
             {
-                const string& prefabPath = pawn.getAIControllerPrefab();
-                if ( prefabPath.empty() )
-                {
-                    // 폰 오브젝트 상태에 실린 조종자 상태(파생 몸 기록)는 지역 id 로 짝을 찾는다. `addComponent` 가 이름 · 순번에서 id 를 정해 다시 세워도 같다.
-                    GameObject* pObject = manager.createGameObject( hashed_string( "AIController" ) );
-                    return pObject != nullptr ? pObject->addComponent<AIControllerComponent>() : nullptr;
-                }
-                GameObject*            pObject = PrefabCache::spawnInScene( manager, prefabPath, SpawnLifetime::Derived, "AIController" );
-                AIControllerComponent* pAI     = pObject != nullptr ? pObject->getComponent<AIControllerComponent>() : nullptr;
-                if ( pAI == nullptr )
-                {
-                    SW_LOG_WARNING_ID( "ControlSystem.PawnAutoPossessPrefab", "Pawn '%#' auto-possess prefab '%#' has no AI controller - the pawn stays unpossessed", pawn.getOwnerName().c_str(),
-                                       prefabPath.c_str() );
-                    if ( pObject != nullptr )
-                        manager.destroyGameObject( pObject ); // 쥘 조종자가 없어 아무도 갖지 않는다
-                }
-                return pAI;
+                // 폰 오브젝트 상태에 실린 조종자 상태(파생 몸 기록)는 지역 id 로 짝을 찾는다. `addComponent` 가 이름 · 순번에서 id 를 정해 다시 세워도 같다.
+                GameObject* pObject = manager.createGameObject( hashed_string( "AIController" ) );
+                return pObject != nullptr ? pObject->addComponent<AIControllerComponent>() : nullptr;
             }
-        };
+            GameObject*            pObject = PrefabCache::spawnInScene( manager, prefabPath, SpawnLifetime::Derived, "AIController" );
+            AIControllerComponent* pAI     = pObject != nullptr ? pObject->getComponent<AIControllerComponent>() : nullptr;
+            if ( pAI == nullptr )
+            {
+                SW_LOG_WARNING_ID( "ControlSystem.PawnAutoPossessPrefab", "Pawn '%#' auto-possess prefab '%#' has no AI controller - the pawn stays unpossessed", pawn.getOwnerName().c_str(),
+                                   prefabPath.c_str() );
+                if ( pObject != nullptr )
+                    manager.destroyGameObject( pObject ); // 쥘 조종자가 없어 아무도 갖지 않는다
+            }
+            return pAI;
+        }
     } // namespace
 
     ControlSystem::ControlSystem()
@@ -492,7 +489,7 @@ namespace sw
         if ( playerIndex.has_value() )
             pController = getOrCreatePlayerController( manager, *playerIndex );
         else if ( pawn.getAutoPossess() == PawnAutoPossess::AI )
-            pController = ControlSystemInternal::createAIController( manager, pawn );
+            pController = createAIController( manager, pawn );
         if ( pController == nullptr )
             return;
         const bool bSpawnedForPawn = pawn.getAutoPossess() == PawnAutoPossess::AI;

@@ -42,17 +42,14 @@ namespace sw
 {
     namespace
     {
-        struct TurretComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "TURT" };
+        constexpr StateFormatDesc kTurretStateFormat{ "TURT" };
 
-            /** @brief 맞음의 출처 이름입니다. 맞을 때마다 intern 표를 찾지 않게 한 번만 만든다. */
-            static const hashed_string& getDamageType()
-            {
-                static const hashed_string s_type( "Turret" );
-                return s_type;
-            }
-        };
+        /** @brief 맞음의 출처 이름입니다. 맞을 때마다 intern 표를 찾지 않게 한 번만 만든다. */
+        const hashed_string& getTurretDamageType()
+        {
+            static const hashed_string s_type( "Turret" );
+            return s_type;
+        }
 
         const StatefulComponentAutoRegister<TurretComponent> s_turretComponentStateRegistration{ "TurretComponent" };
     } // namespace
@@ -324,7 +321,7 @@ namespace sw
             if ( counter._result == event._result )
                 ++( this->*counter._pCount );
         }
-        _hitCount += static_cast<int32>( world.applyEvent( *pManager, owner, event, TurretComponentInternal::getDamageType() ) );
+        _hitCount += static_cast<int32>( world.applyEvent( *pManager, owner, event, getTurretDamageType() ) );
     }
 
     uint32 TurretShotWorld::applyEvent( const GameObjectManager& manager, GameObject& instigator, const ProjectileEvent& event, const hashed_string& damageType ) const
@@ -382,7 +379,7 @@ namespace sw
             if ( pManager != nullptr && pVictimScene != nullptr )
                 SmokeHoleQueueSubsystem::addHole( *pManager, SmokeHole::makeTracer( origin, pVictimScene->getWorldPosition() ) );
             ++_hitCount;
-            GimmickUtil::applyDamage( victim, &owner, TurretComponentInternal::getDamageType(), _damage );
+            GimmickUtil::applyDamage( victim, &owner, getTurretDamageType(), _damage );
             return;
         }
         launchShot( origin, direction );
@@ -429,7 +426,7 @@ namespace sw
         const SceneComponent* const pTargetScene     = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
         SceneTeleportCursor         peek             = _targetTeleport;
         bool                        bTeleportPending = pTargetScene != nullptr && peek.consume( *pTargetScene ).has_value();
-        io.header( TurretComponentInternal::kStateFormat );
+        io.header( kTurretStateFormat );
         io.value( projectiles );
         io.value( previousPosition );
         io.value( bTeleportPending );

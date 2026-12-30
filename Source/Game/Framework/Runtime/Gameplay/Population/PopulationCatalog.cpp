@@ -19,10 +19,10 @@ namespace sw
 {
     namespace
     {
-        struct PopulationCatalogInternal
+        int32 getDensityCount( const PopulationDensityKey& key, PopulationType type )
         {
-            static int32 getCount( const PopulationDensityKey& key, PopulationType type ) { return type == PopulationType::Crowd ? key._crowd : key._traffic; }
-        };
+            return type == PopulationType::Crowd ? key._crowd : key._traffic;
+        }
     } // namespace
 
     bool PopulationCatalog::hasZone( const hashed_string& zone ) const
@@ -41,8 +41,8 @@ namespace sw
         }
         if ( blend.isEmpty() )
             return 0; // 공통 줄이 없는 표의 구역 밖이다 — 아무도 세우지 않는다
-        const float32 before = static_cast<float32>( PopulationCatalogInternal::getCount( *blend.getBefore(), type ) );
-        const float32 after  = static_cast<float32>( PopulationCatalogInternal::getCount( *blend.getAfter(), type ) );
+        const float32 before = static_cast<float32>( getDensityCount( *blend.getBefore(), type ) );
+        const float32 after  = static_cast<float32>( getDensityCount( *blend.getAfter(), type ) );
         return MathUtil::roundToInt<int32>( MathUtil::lerp( before, after, blend.getBlend() ) );
     }
 
@@ -112,7 +112,7 @@ namespace sw
             for ( const PopulationType type : { PopulationType::Crowd, PopulationType::Traffic } )
             {
                 const bool bCovered = hasMember( type, key._zone ) || hasMember( type, hashed_string{} );
-                if ( PopulationCatalogInternal::getCount( key, type ) == 0 || bCovered )
+                if ( getDensityCount( key, type ) == 0 || bCovered )
                     continue;
                 context.addError( "PopulationCatalog.MemberMissing", "<Density hour='%#' zone='%#'> wants %# but no <Member> can fill it", key._hour, key._zone.c_str(),
                                   type == PopulationType::Crowd ? "crowd" : "traffic" );

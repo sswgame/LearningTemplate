@@ -22,42 +22,40 @@ namespace sw::editor
 {
     namespace
     {
-        struct SplineVisualizerInternal
-        {
-            static constexpr float32 kCurveThickness = 2.0f;
-            /** @brief 시각화 토글의 툴바 순서입니다(하우징 부지 910 곁). */
-            static constexpr int32 kVisualizerOrder = 920;
+        constexpr float32 kCurveThickness = 2.0f;
 
-            static void gatherCurves( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList )
+        /** @brief 시각화 토글의 툴바 순서입니다(하우징 부지 910 곁). */
+        constexpr int32 kSplineVisualizerOrder = 920;
+
+        void gatherCurves( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList )
+        {
+            if ( args._pObjectManager == nullptr )
+                return;
+            EditorVisualizerLine line{};
+            line._thickness = kCurveThickness;
+            line._colorRole = EditorVisualizerColorRole::ThemeToken;
+            line._themeKey  = SW_THEME_COLOR_KEY( "Viewport", "Marker" );
+            for ( const SplineComponent* pSpline : args._pObjectManager->getComponentRegistry().getAll<SplineComponent>() )
             {
-                if ( args._pObjectManager == nullptr )
-                    return;
-                EditorVisualizerLine line{};
-                line._thickness = kCurveThickness;
-                line._colorRole = EditorVisualizerColorRole::ThemeToken;
-                line._themeKey  = SW_THEME_COLOR_KEY( "Viewport", "Marker" );
-                for ( const SplineComponent* pSpline : args._pObjectManager->getComponentRegistry().getAll<SplineComponent>() )
+                const GameObject& owner        = pSpline->getOwner();
+                const bool        bOwnerActive = owner.isActiveInHierarchy();
+                if ( bOwnerActive == false || pSpline->isActiveInHierarchy() == false )
+                    continue;
+                const float4x4                        world     = pSpline->getWorldMatrix();
+                const SplinePath&                     path      = pSpline->getLocalPath();
+                const vector<SplinePath::TablePoint>& listPoint = path.getTablePoints();
+                // 닫힌 곡선의 표는 첫 점을 끝에 다시 넣지 않는다. 구간 수(`getTableSpanCount`)만큼 돌아 마지막 구간이 첫 점으로 돌아온다.
+                const uint32 spanCount = path.getTableSpanCount();
+                for ( uint32 span = 0; span < spanCount; ++span )
                 {
-                    const GameObject& owner        = pSpline->getOwner();
-                    const bool        bOwnerActive = owner.isActiveInHierarchy();
-                    if ( bOwnerActive == false || pSpline->isActiveInHierarchy() == false )
-                        continue;
-                    const float4x4                        world     = pSpline->getWorldMatrix();
-                    const SplinePath&                     path      = pSpline->getLocalPath();
-                    const vector<SplinePath::TablePoint>& listPoint = path.getTablePoints();
-                    // 닫힌 곡선의 표는 첫 점을 끝에 다시 넣지 않는다. 구간 수(`getTableSpanCount`)만큼 돌아 마지막 구간이 첫 점으로 돌아온다.
-                    const uint32 spanCount = path.getTableSpanCount();
-                    for ( uint32 span = 0; span < spanCount; ++span )
-                    {
-                        line._from = float3::transform( listPoint[span]._position, world );
-                        line._to   = float3::transform( listPoint[( span + 1 ) % listPoint.size()]._position, world );
-                        outDrawList.addLine( line );
-                    }
+                    line._from = float3::transform( listPoint[span]._position, world );
+                    line._to   = float3::transform( listPoint[( span + 1 ) % listPoint.size()]._position, world );
+                    outDrawList.addLine( line );
                 }
             }
-        };
+        }
     } // namespace
 
-    SW_EDITOR_REGISTER( EditorVisualizerRegistration, Splines, { "gameplay.splines", SplineVisualizerInternal::kVisualizerOrder }, SW_EDITOR_ICON_NAME( "Spline" ), true,
-                        SW_LOCKEYREF( "EdPluginVisualizer", "SplinesLabel" ), SW_LOCKEYREF( "EdPluginVisualizer", "SplinesTip" ), &SplineVisualizerInternal::gatherCurves );
+    SW_EDITOR_REGISTER( EditorVisualizerRegistration, Splines, { "gameplay.splines", kSplineVisualizerOrder }, SW_EDITOR_ICON_NAME( "Spline" ), true,
+                        SW_LOCKEYREF( "EdPluginVisualizer", "SplinesLabel" ), SW_LOCKEYREF( "EdPluginVisualizer", "SplinesTip" ), &gatherCurves );
 } // namespace sw::editor

@@ -37,34 +37,31 @@ namespace sw
 
     namespace
     {
-        struct MemoryServiceStoreInternal
+        /** @brief 종료하는 중인 앞의 연결 — 모든 호출이 Unavailable 입니다. */
+        class ClosedMemoryStoreConnection final : public IServiceStoreConnection
         {
-            static bool isVersionMatched( uint64 expectedVersion, uint64 currentVersion )
+        public:
+            ServiceStoreResult readRecord( const hashed_string& /*table*/, string_view /*key*/, ServiceRecord& outRecord ) override
             {
-                return expectedVersion == ServiceRecord::kAnyVersion || expectedVersion == currentVersion;
+                outRecord = ServiceRecord{};
+                return ServiceStoreResult::Unavailable;
             }
 
-            /** @brief 종료하는 중인 앞의 연결 — 모든 호출이 Unavailable 입니다. */
-            class ClosedConnection final : public IServiceStoreConnection
+        protected:
+            ServiceStoreResult listRecords( const hashed_string& /*table*/, const ServiceListQuery& /*query*/, vector<ServiceRecord>& /*outListRecord*/ ) override
             {
-            public:
-                ServiceStoreResult readRecord( const hashed_string& /*table*/, string_view /*key*/, ServiceRecord& outRecord ) override
-                {
-                    outRecord = ServiceRecord{};
-                    return ServiceStoreResult::Unavailable;
-                }
-
-            protected:
-                ServiceStoreResult listRecords( const hashed_string& /*table*/, const ServiceListQuery& /*query*/, vector<ServiceRecord>& /*outListRecord*/ ) override
-                {
-                    return ServiceStoreResult::Unavailable;
-                }
-                ServiceStoreResult commit( const ServiceTransaction& /*transaction*/, ServiceCommitResult* /*pOutInfo*/ ) override
-                {
-                    return ServiceStoreResult::Unavailable;
-                }
-            };
+                return ServiceStoreResult::Unavailable;
+            }
+            ServiceStoreResult commit( const ServiceTransaction& /*transaction*/, ServiceCommitResult* /*pOutInfo*/ ) override
+            {
+                return ServiceStoreResult::Unavailable;
+            }
         };
+
+        bool isVersionMatched( uint64 expectedVersion, uint64 currentVersion )
+        {
+            return expectedVersion == ServiceRecord::kAnyVersion || expectedVersion == currentVersion;
+        }
     } // namespace
 
     MemoryServiceDatabase::MemoryServiceDatabase()
@@ -249,7 +246,7 @@ namespace sw
             }
             const Entry* pEntry         = findEntry( write._table, write._key );
             const uint64 currentVersion = pEntry == nullptr ? ServiceRecord::kAbsentVersion : pEntry->_version;
-            if ( MemoryServiceStoreInternal::isVersionMatched( write._expectedVersion, currentVersion ) == false )
+            if ( isVersionMatched( write._expectedVersion, currentVersion ) == false )
             {
                 outInfo._conflictIndex = static_cast<int32>( writeIndex );
                 return ServiceStoreResult::Conflict;
@@ -309,7 +306,7 @@ namespace sw
             LogContext::Scope scope( job->getLogContext() );
             if ( bShutdown )
             {
-                MemoryServiceStoreInternal::ClosedConnection closed;
+                ClosedMemoryStoreConnection closed;
                 job->markCancelled(); // 종료 때문에 실행하지 못한 일이다 — 저장소 고장과 가른다
                 job->execute( closed, _commitStats );
             }

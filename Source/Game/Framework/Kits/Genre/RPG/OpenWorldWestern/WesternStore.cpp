@@ -15,16 +15,13 @@ namespace sw
 {
     namespace
     {
-        struct WesternStoreInternal
+        void addAll( const ItemStackList& from, ItemStackList& to )
         {
-            static void addAll( const ItemStackList& from, ItemStackList& to )
+            for ( const ItemStack& stack : from.getItems() )
             {
-                for ( const ItemStack& stack : from.getItems() )
-                {
-                    (void)to.addItem( stack._itemID, stack._count );
-                }
+                (void)to.addItem( stack._itemID, stack._count );
             }
-        };
+        }
     } // namespace
 
     WesternStore::WesternStore( const WesternStoreDef& rules, const ShopCatalog& shopCatalog, const ItemCatalog& itemCatalog, const hashed_string& shopID, Wallet& wallet, Inventory& inventory )
@@ -143,7 +140,7 @@ namespace sw
             _loaded.clear();
             return true;
         }
-        WesternStoreInternal::addAll( _carried, _loaded );
+        addAll( _carried, _loaded );
         _carried.clear();
         return true;
     }
@@ -163,7 +160,7 @@ namespace sw
         {
             (void)_pInventory->addItem( stack._itemID, stack._count ); // 가방이 차면 손에만 든다
         }
-        WesternStoreInternal::addAll( stolen, _carried );
+        addAll( stolen, _carried );
         return true;
     }
 
@@ -199,7 +196,7 @@ namespace sw
             dropSameStyle( stack._itemID, styles ); // 걸쳐 보는 시술이 받은 시술을 가린다
             (void)outItems.addItem( stack._itemID, stack._count );
         }
-        WesternStoreInternal::addAll( styles, outItems );
+        addAll( styles, outItems );
     }
 
     void WesternStore::serializeState( StateIO& io )

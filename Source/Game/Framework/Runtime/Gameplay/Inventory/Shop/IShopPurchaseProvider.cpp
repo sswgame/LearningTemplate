@@ -19,42 +19,39 @@ namespace sw
 {
     namespace
     {
-        struct IShopPurchaseProviderInternal
+        /** @brief 가게 결과를 구매 상태로 옮깁니다. */
+        ShopPurchaseStatus toShopPurchaseStatus( ShopResult result )
         {
-            /** @brief 가게 결과를 구매 상태로 옮깁니다. */
-            static ShopPurchaseStatus toStatus( ShopResult result )
-            {
-                // 줄 순서는 `ShopResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
-                static constexpr auto kArrStatus = EnumArray<ShopResult, ShopPurchaseStatus>::makeKeyed( {
-                    {             ShopResult::Ok,      ShopPurchaseStatus::Succeeded},
-                    // Ok
-                    {    ShopResult::UnknownShop,       ShopPurchaseStatus::Rejected},
-                    // UnknownShop
-                    {    ShopResult::UnknownItem,       ShopPurchaseStatus::Rejected},
-                    // UnknownItem
-                    {   ShopResult::InvalidCount,       ShopPurchaseStatus::Rejected},
-                    // InvalidCount
-                    {         ShopResult::Locked,       ShopPurchaseStatus::Rejected},
-                    // Locked
-                    {     ShopResult::OutOfStock,     ShopPurchaseStatus::OutOfStock},
-                    // OutOfStock
-                    { ShopResult::NotEnoughMoney, ShopPurchaseStatus::NotEnoughMoney},
-                    // NotEnoughMoney
-                    {         ShopResult::NoRoom,         ShopPurchaseStatus::NoRoom},
-                    // NoRoom
-                    {        ShopResult::Refused,       ShopPurchaseStatus::Rejected},
-                    // Refused
-                    {       ShopResult::NotOwned,       ShopPurchaseStatus::Rejected},
-                    // NotOwned
-                    {     ShopResult::WalletFull,       ShopPurchaseStatus::Rejected},
-                    // WalletFull
-                    {   ShopResult::NotOnDisplay,     ShopPurchaseStatus::OutOfStock},
-                    // NotOnDisplay
-                    {ShopResult::MissingMaterial, ShopPurchaseStatus::NotEnoughMoney},
-                } ); // MissingMaterial
-                return kArrStatus[result];
-            }
-        };
+            // 줄 순서는 `ShopResult` 열거자 순서다. 열거자를 더하면 항목 수가 어긋나 컴파일이 멈춘다.
+            static constexpr auto kArrStatus = EnumArray<ShopResult, ShopPurchaseStatus>::makeKeyed( {
+                {             ShopResult::Ok,      ShopPurchaseStatus::Succeeded},
+                // Ok
+                {    ShopResult::UnknownShop,       ShopPurchaseStatus::Rejected},
+                // UnknownShop
+                {    ShopResult::UnknownItem,       ShopPurchaseStatus::Rejected},
+                // UnknownItem
+                {   ShopResult::InvalidCount,       ShopPurchaseStatus::Rejected},
+                // InvalidCount
+                {         ShopResult::Locked,       ShopPurchaseStatus::Rejected},
+                // Locked
+                {     ShopResult::OutOfStock,     ShopPurchaseStatus::OutOfStock},
+                // OutOfStock
+                { ShopResult::NotEnoughMoney, ShopPurchaseStatus::NotEnoughMoney},
+                // NotEnoughMoney
+                {         ShopResult::NoRoom,         ShopPurchaseStatus::NoRoom},
+                // NoRoom
+                {        ShopResult::Refused,       ShopPurchaseStatus::Rejected},
+                // Refused
+                {       ShopResult::NotOwned,       ShopPurchaseStatus::Rejected},
+                // NotOwned
+                {     ShopResult::WalletFull,       ShopPurchaseStatus::Rejected},
+                // WalletFull
+                {   ShopResult::NotOnDisplay,     ShopPurchaseStatus::OutOfStock},
+                // NotOnDisplay
+                {ShopResult::MissingMaterial, ShopPurchaseStatus::NotEnoughMoney},
+            } ); // MissingMaterial
+            return kArrStatus[result];
+        }
     } // namespace
 
     bool ShopOffer::tryComputeTotal( int32 count, int64& outTotal ) const
@@ -157,7 +154,7 @@ namespace sw
             const optional<ShopResult> result = _purchase( offer._offerID, count );
             if ( result.has_value() )
             {
-                receipt._status = IShopPurchaseProviderInternal::toStatus( *result );
+                receipt._status = toShopPurchaseStatus( *result );
                 receipt._paid   = *result == ShopResult::Ok ? balanceBefore - _wallet.getBalance( currency ) : 0;
                 ++_purchaseCount;
             }

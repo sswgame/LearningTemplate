@@ -22,15 +22,11 @@ namespace sw::editor
 {
     namespace
     {
-        struct PairedAnimationPreviewControllerInternal
+        /** @brief 자리 · 요(라디안)의 월드 변환입니다. */
+        float4x4 makePreviewWorld( const float3& position, float32 yaw )
         {
-
-            /** @brief 자리 · 요(라디안)의 월드 변환입니다. */
-            static float4x4 makeWorld( const float3& position, float32 yaw )
-            {
-                return float4x4::makeTrs( position, quaternion::makeFromAxisAngle( float3{ 0.0f, 1.0f, 0.0f }, yaw ), float3{ 1.0f, 1.0f, 1.0f } );
-            }
-        };
+            return float4x4::makeTrs( position, quaternion::makeFromAxisAngle( float3{ 0.0f, 1.0f, 0.0f }, yaw ), float3{ 1.0f, 1.0f, 1.0f } );
+        }
     } // namespace
 
     void PairedAnimationPreviewController::clearSpawned()
@@ -87,7 +83,7 @@ namespace sw::editor
             float3  target{};
             float32 targetYaw = 0.0f;
             model.computeRoleTarget( roleIndex, anchorPosition, anchorYaw, target, targetYaw );
-            pRoot->setWorldTransform( PairedAnimationPreviewControllerInternal::makeWorld( target, targetYaw ) );
+            pRoot->setWorldTransform( makePreviewWorld( target, targetYaw ) );
             slot._placedPosition = pRoot->getWorldPosition();
             slot._placedYaw      = OrientationUtil::computeYawFromWorld( pRoot->getWorldMatrix() );
 

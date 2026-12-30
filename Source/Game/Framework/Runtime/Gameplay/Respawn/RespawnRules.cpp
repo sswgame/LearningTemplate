@@ -16,15 +16,12 @@ namespace sw
 {
     namespace
     {
-        struct RespawnRulesInternal
+        void appendRespawnError( string& inoutText, string_view error )
         {
-            static void appendError( string& inoutText, string_view error )
-            {
-                if ( inoutText.empty() == false )
-                    inoutText += "; ";
-                inoutText += error;
-            }
-        };
+            if ( inoutText.empty() == false )
+                inoutText += "; ";
+            inoutText += error;
+        }
     } // namespace
 
     optional<int32> RespawnRules::findPolicyIndex( RespawnPolicyType type ) const
@@ -36,7 +33,7 @@ namespace sw
     {
         string errors = ConfigRangeUtil::describeRangeErrors( *this );
         if ( _listPolicy.empty() )
-            RespawnRulesInternal::appendError( errors, "no <Policy> - a death would never end" );
+            appendRespawnError( errors, "no <Policy> - a death would never end" );
         bool bAnyAutomatic          = false;
         bool bTimedChoiceUnfollowed = false; ///< 시한 있는 고르기 뒤에 저절로 시도할 정책이 아직 없다
         for ( size_t index = 0; index < _listPolicy.size(); ++index )
@@ -44,16 +41,16 @@ namespace sw
             const RespawnPolicyEntry& entry = _listPolicy[index];
             const string              range = ConfigRangeUtil::describeRangeErrors( entry );
             if ( range.empty() == false )
-                RespawnRulesInternal::appendError( errors, range );
+                appendRespawnError( errors, range );
             if ( entry._type >= RespawnPolicyType::Count )
-                RespawnRulesInternal::appendError( errors, "unknown policy type" );
+                appendRespawnError( errors, "unknown policy type" );
             // 요청은 정책 종류로 항목을 찾는다 — 같은 종류가 둘이면 뒤의 것의 횟수 · 비용에 영영 닿지 않는다.
             if ( findPolicyIndex( entry._type ) != static_cast<int32>( index ) )
-                RespawnRulesInternal::appendError( errors, "a policy type is listed twice" );
+                appendRespawnError( errors, "a policy type is listed twice" );
             if ( entry._costAmount > 0 && entry._costCurrency.empty() )
-                RespawnRulesInternal::appendError( errors, "a policy has costAmount without costCurrency" );
+                appendRespawnError( errors, "a policy has costAmount without costCurrency" );
             if ( entry._bRequestOnly && entry._type == RespawnPolicyType::PlayerChoice )
-                RespawnRulesInternal::appendError( errors, "PlayerChoice cannot be requestOnly (it is the step that takes requests)" );
+                appendRespawnError( errors, "PlayerChoice cannot be requestOnly (it is the step that takes requests)" );
             bAnyAutomatic = bAnyAutomatic || entry._bRequestOnly == false;
             // 시한이 지나면 고르기 다음 정책부터 저절로 시도한다(`RespawnFlow::update`). 뒤에 그런 정책이 없으면 요청도 받지 않는 채 영영 부활하지 않는다.
             if ( entry._type == RespawnPolicyType::PlayerChoice )
@@ -62,12 +59,12 @@ namespace sw
                 bTimedChoiceUnfollowed = false;
         }
         if ( _listPolicy.empty() == false && bAnyAutomatic == false )
-            RespawnRulesInternal::appendError( errors, "every policy is requestOnly - nothing would ever be tried" );
+            appendRespawnError( errors, "every policy is requestOnly - nothing would ever be tried" );
         if ( bTimedChoiceUnfollowed )
-            RespawnRulesInternal::appendError( errors, "choiceTimeout 이 있는 PlayerChoice 뒤에 저절로 시도할 정책(requestOnly 가 아닌 것)이 없다 - 시한이 지나면 부활하지 않는다" );
+            appendRespawnError( errors, "choiceTimeout 이 있는 PlayerChoice 뒤에 저절로 시도할 정책(requestOnly 가 아닌 것)이 없다 - 시한이 지나면 부활하지 않는다" );
         const bool bCurrencyPenalty = _penaltyCurrencyRatio > 0.0f || _penaltyCurrencyAmount > 0;
         if ( bCurrencyPenalty && _penaltyCurrency.empty() )
-            RespawnRulesInternal::appendError( errors, "a currency penalty without penaltyCurrency" );
+            appendRespawnError( errors, "a currency penalty without penaltyCurrency" );
         return errors;
     }
 

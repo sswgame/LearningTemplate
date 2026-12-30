@@ -25,13 +25,13 @@ namespace sw
 {
     namespace
     {
-        struct AIDirectorInternal
-        {
-            /** @brief 스폰 감독의 씨앗을 감독 씨앗에서 떼어 낼 때 섞는 값입니다(같은 씨앗이 두 수열에서 같은 수를 내지 않게). */
-            static constexpr uint32 kSpawnSeedSalt = 0x5bd1e995u;
+        /** @brief 스폰 감독의 씨앗을 감독 씨앗에서 떼어 낼 때 섞는 값입니다(같은 씨앗이 두 수열에서 같은 수를 내지 않게). */
+        constexpr uint32 kSpawnSeedSalt = 0x5bd1e995u;
 
-            static float32 identityWeight( float32 weight ) { return weight; }
-        };
+        float32 identityWeight( float32 weight )
+        {
+            return weight;
+        }
     } // namespace
 
     // 감독을 칸으로 든 형식(키트 · 샘플)의 상태 읽기도 쌓인 알림을 버리게 형식에 단다.
@@ -61,7 +61,7 @@ namespace sw
     {
         _random.setSeed( _seed );
         _builtinModel.reset();
-        const uint32 spawnSeed = _seed ^ AIDirectorInternal::kSpawnSeedSalt;
+        const uint32 spawnSeed = _seed ^ kSpawnSeedSalt;
         _spawnDirector.initialize( _pSpawnTable, spawnSeed != 0 ? spawnSeed : DeterministicRandom32::kDefaultSeed ); // 시드가 소금값이면 0(난수의 고정점)이 된다. 나온 스폰 수열을 지키려고 deriveSeed 로 바꾸지 않는다
         _eventBuffer.clear();
         _time       = 0.0f;
@@ -367,7 +367,7 @@ namespace sw
             const bool bEligible = computeBlockMask( poolIndex, static_cast<int32>( encounterIndex ) ) == AIDirectorBlockReason::None;
             _listScratchWeight.push_back( bEligible ? pool._listEncounter[encounterIndex]._weight : 0.0f );
         }
-        return _random.pickWeightedIndex( _listScratchWeight, &AIDirectorInternal::identityWeight );
+        return _random.pickWeightedIndex( _listScratchWeight, &identityWeight );
     }
 
     void AIDirector::emitPick( int32 poolIndex, int32 encounterIndex )

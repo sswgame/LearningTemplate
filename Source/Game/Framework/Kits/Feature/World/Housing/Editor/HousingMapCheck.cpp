@@ -23,36 +23,33 @@ namespace sw::editor
 {
     namespace
     {
-        struct HousingMapCheckInternal
-        {
-            static constexpr int32 kOrder = 900;
+        constexpr int32 kHousingCheckOrder = 900;
 
-            static void validatePartPrefabs( const GameObjectManager& /*manager*/, EditorMapCheckRegistration::Report& outReport )
+        void validatePartPrefabs( const GameObjectManager& /*manager*/, EditorMapCheckRegistration::Report& outReport )
+        {
+            const AssetPaths& paths = editor::EditorSubsystem::getSubsystem<AssetPaths>();
+            for ( const string& assetID : outReport.getPackAssets() )
             {
-                const AssetPaths& paths = editor::EditorSubsystem::getSubsystem<AssetPaths>();
-                for ( const string& assetID : outReport.getPackAssets() )
+                const AssetTypeDesc* pType = AssetTypeRegistry::findSingleMatch( assetID );
+                if ( pType == nullptr || string_view{ pType->_name } != string_view{ HousingPartCatalog::kAssetType._name } )
+                    continue;
+                const shared_ptr<const HousingPartCatalog> pCatalog = SharedAssetCache<HousingPartCatalog>::load( assetID ).snapshot();
+                if ( pCatalog == nullptr )
+                    continue; // 읽지 못하는 카탈로그는 카탈로그 검사가 알린다
+                for ( const HousingPartDef& part : pCatalog->getParts() )
                 {
-                    const AssetTypeDesc* pType = AssetTypeRegistry::findSingleMatch( assetID );
-                    if ( pType == nullptr || string_view{ pType->_name } != string_view{ HousingPartCatalog::kAssetType._name } )
+                    if ( part._prefabPath.empty() )
+                        continue; // 필수 칸이 비면 카탈로그 읽기가 거절한다
+                    const optional<DiskPath> prefab = paths.toDiskPath( part._prefabPath.path() );
+                    if ( prefab.has_value() && FileUtil::isRegularFile( *prefab ) )
                         continue;
-                    const shared_ptr<const HousingPartCatalog> pCatalog = SharedAssetCache<HousingPartCatalog>::load( assetID ).snapshot();
-                    if ( pCatalog == nullptr )
-                        continue; // 읽지 못하는 카탈로그는 카탈로그 검사가 알린다
-                    for ( const HousingPartDef& part : pCatalog->getParts() )
-                    {
-                        if ( part._prefabPath.empty() )
-                            continue; // 필수 칸이 비면 카탈로그 읽기가 거절한다
-                        const optional<DiskPath> prefab = paths.toDiskPath( part._prefabPath.path() );
-                        if ( prefab.has_value() && FileUtil::isRegularFile( *prefab ) )
-                            continue;
-                        StringBuilder<constant::buffer::kMax256> message;
-                        message.appendFormat( "part '%#' points at a prefab that does not exist: '%#'", part._id.c_str(), part._prefabPath.path() );
-                        outReport.add( LogLevel::Error, assetID, message.view() );
-                    }
+                    StringBuilder<constant::buffer::kMax256> message;
+                    message.appendFormat( "part '%#' points at a prefab that does not exist: '%#'", part._id.c_str(), part._prefabPath.path() );
+                    outReport.add( LogLevel::Error, assetID, message.view() );
                 }
             }
-        };
+        }
     } // namespace
 
-    SW_EDITOR_REGISTER( EditorMapCheckRegistration, HousingPartPrefabs, { "housing.partPrefabs", HousingMapCheckInternal::kOrder }, &HousingMapCheckInternal::validatePartPrefabs );
+    SW_EDITOR_REGISTER( EditorMapCheckRegistration, HousingPartPrefabs, { "housing.partPrefabs", kHousingCheckOrder }, &validatePartPrefabs );
 } // namespace sw::editor

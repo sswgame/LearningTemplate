@@ -18,19 +18,16 @@ namespace sw
 {
     namespace
     {
-        struct RhythmPlaySessionInternal
-        {
-            static constexpr float32 kFarPast = 1.0e30f; ///< 어떤 음표보다 앞선 시각
+        constexpr float32 kRhythmFarPast = 1.0e30f; ///< 어떤 음표보다 앞선 시각
 
-            /** @brief 다음에 처리할 지난 일의 종류입니다. */
-            ENUM()
-            enum class DueType : uint8
-            {
-                None = 0,
-                Miss,
-                AutoPress,
-                TailComplete,
-            };
+        /** @brief 다음에 처리할 지난 일의 종류입니다. */
+        ENUM()
+        enum class DueType : uint8
+        {
+            None = 0,
+            Miss,
+            AutoPress,
+            TailComplete,
         };
     } // namespace
 
@@ -78,7 +75,7 @@ namespace sw
         _life              = _settings._initialLife;
         _score             = 0;
         _accuracyWeightSum = 0.0;
-        _now               = -RhythmPlaySessionInternal::kFarPast;
+        _now               = -kRhythmFarPast;
         _combo             = 0;
         _maxCombo          = 0;
         _missCount         = 0;
@@ -110,22 +107,22 @@ namespace sw
         {
             // 레인마다 다음 일 하나를 보고 가장 이른 것부터 처리해, 콤보 순서가 시각 순이 되게 한다.
             // 순서의 키는 그 일이 일어난 시각이다(놓침은 창이 닫힌 시각). 노트 시각으로 줄 세우면 갱신을 프레임마다 한 판과 입력 시각에만 한 판(`verifyReplay`)이 다른 순서로 처리한다.
-            RhythmPlaySessionInternal::DueType dueType = RhythmPlaySessionInternal::DueType::None;
-            int32                              dueLane = constant::InvalidIndex::kInt32;
-            float32                            dueTime = 0.0f;
-            float32                            dueKey  = 0.0f;
+            DueType dueType = DueType::None;
+            int32   dueLane = constant::InvalidIndex::kInt32;
+            float32 dueTime = 0.0f;
+            float32 dueKey  = 0.0f;
             for ( size_t laneIndex = 0; laneIndex < _listLane.size(); ++laneIndex )
             {
-                const LaneQueue&                   lane     = _listLane[laneIndex];
-                RhythmPlaySessionInternal::DueType type     = RhythmPlaySessionInternal::DueType::None;
-                float32                            laneTime = 0.0f;
-                float32                            laneKey  = 0.0f;
+                const LaneQueue& lane     = _listLane[laneIndex];
+                DueType          type     = DueType::None;
+                float32          laneTime = 0.0f;
+                float32          laneKey  = 0.0f;
                 if ( lane._holdingNote >= 0 )
                 {
                     laneTime = computeTargetEndTime( listNote[static_cast<size_t>( lane._holdingNote )] );
                     laneKey  = laneTime;
                     if ( laneTime <= _now )
-                        type = RhythmPlaySessionInternal::DueType::TailComplete;
+                        type = DueType::TailComplete;
                 }
                 else if ( lane._cursor < lane._listNoteIndex.size() )
                 {
@@ -134,15 +131,15 @@ namespace sw
                     if ( _bAutoPlay == SW_TRUE )
                     {
                         if ( laneTime <= _now )
-                            type = RhythmPlaySessionInternal::DueType::AutoPress;
+                            type = DueType::AutoPress;
                     }
                     else if ( _judge.hasExpired( laneTime, _now ) )
                     {
-                        type    = RhythmPlaySessionInternal::DueType::Miss;
+                        type    = DueType::Miss;
                         laneKey = _judge.computeExpiryTime( laneTime );
                     }
                 }
-                const bool bEarlier = type != RhythmPlaySessionInternal::DueType::None && ( dueLane < 0 || laneKey < dueKey );
+                const bool bEarlier = type != DueType::None && ( dueLane < 0 || laneKey < dueKey );
                 if ( bEarlier )
                 {
                     dueType = type;
@@ -157,11 +154,11 @@ namespace sw
             LaneQueue& lane = _listLane[static_cast<size_t>( dueLane )];
             switch ( dueType )
             {
-                case RhythmPlaySessionInternal::DueType::None:
+                case DueType::None:
                 {
                     break;
                 }
-                case RhythmPlaySessionInternal::DueType::Miss:
+                case DueType::Miss:
                 {
                     const int32 noteIndex = lane._listNoteIndex[lane._cursor];
                     ++lane._cursor;
@@ -170,13 +167,13 @@ namespace sw
                         applyJudgment( noteIndex, nullptr, 0.0f, true ); // 머리를 놓친 롱노트는 끝도 놓친다
                     break;
                 }
-                case RhythmPlaySessionInternal::DueType::AutoPress:
+                case DueType::AutoPress:
                 {
                     recordInput( dueLane, dueTime, true );
                     pressInternal( dueLane, dueTime );
                     break;
                 }
-                case RhythmPlaySessionInternal::DueType::TailComplete:
+                case DueType::TailComplete:
                 {
                     const int32 noteIndex = lane._holdingNote;
                     lane._holdingNote     = constant::InvalidIndex::kInt32;

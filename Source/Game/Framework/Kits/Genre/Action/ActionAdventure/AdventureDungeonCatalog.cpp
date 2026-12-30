@@ -23,24 +23,22 @@ namespace sw
 {
     namespace
     {
-        struct AdventureDungeonCatalogInternal
-        {
-            static constexpr uint32 kMinDungeonStateBytes = 27; ///< 던전 하나가 적어도 차지하는 바이트 — id(4) + 진행(11) + 회로(스텝 번호 · 누적 시간 · 노드 수 4 바이트씩)
-            /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
-            struct Names
-            {
-                hashed_string _smallKey{ "SmallKey" };
-                hashed_string _bossKey{ "BossKey" };
-                hashed_string _map{ "Map" };
-                hashed_string _compass{ "Compass" };
-                hashed_string _deviceType{ "Interaction" }; ///< `<Device>` 가 회로에 넣는 노드 종류(사용 하나가 `OnUsed` 오름 하나)
+        constexpr uint32 kMinDungeonStateBytes = 27; ///< 던전 하나가 적어도 차지하는 바이트 — id(4) + 진행(11) + 회로(스텝 번호 · 누적 시간 · 노드 수 4 바이트씩)
 
-                static const Names& get()
-                {
-                    static const Names s_names{};
-                    return s_names;
-                }
-            };
+        /** @brief 이름 전부를 한 번에 intern 해 두는 표입니다(`hashed_string` 은 intern 표 번호라 constexpr 이 못 된다. 초기화 가드는 `get` 하나). */
+        struct DungeonNames
+        {
+            hashed_string _smallKey{ "SmallKey" };
+            hashed_string _bossKey{ "BossKey" };
+            hashed_string _map{ "Map" };
+            hashed_string _compass{ "Compass" };
+            hashed_string _deviceType{ "Interaction" }; ///< `<Device>` 가 회로에 넣는 노드 종류(사용 하나가 `OnUsed` 오름 하나)
+
+            static const DungeonNames& get()
+            {
+                static const DungeonNames s_names{};
+                return s_names;
+            }
         };
     } // namespace
 
@@ -71,8 +69,8 @@ namespace sw
         {
             const bool bDoorRead = outDoor.load( node, context );
             // 던전의 열쇠는 가방이 아니라 던전마다 세는 수(`AdventureDungeonState::Progress`)라 다른 아이템은 열 수단이 없다.
-            const AdventureDungeonCatalogInternal::Names& names       = AdventureDungeonCatalogInternal::Names::get();
-            const bool                                    bDungeonKey = outDoor.needsKey() == false || outDoor._keyItem == names._smallKey || outDoor._keyItem == names._bossKey;
+            const DungeonNames& names       = DungeonNames::get();
+            const bool          bDungeonKey = outDoor.needsKey() == false || outDoor._keyItem == names._smallKey || outDoor._keyItem == names._bossKey;
             if ( bDungeonKey == false )
             {
                 context.addError( "AdventureDungeon.DoorKeyNotDungeonKey", "door '%#' key=\"%#\" must be SmallKey or BossKey", outDoor._id.c_str(), outDoor._keyItem.c_str() );
@@ -96,7 +94,7 @@ namespace sw
             const bool bCircuitRead = dungeon._circuit.load( circuitNode, context );
             for ( const AdventureDevicePlacement& device : dungeon._listDevice )
             {
-                (void)dungeon._circuit.addNode( device._id, AdventureDungeonCatalogInternal::Names::get()._deviceType );
+                (void)dungeon._circuit.addNode( device._id, DungeonNames::get()._deviceType );
             }
             bValid = bCircuitRead && Gimmick::validate( dungeon._circuit, GameInstanceSubsystem::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry(), context ) && bValid;
             if ( circuitNode.findNextSibling( "Gimmick" ) )
@@ -196,8 +194,8 @@ namespace sw
         if ( pDoor->isConditionMet( flags ) == false )
             return AdventureDoorResult::ConditionNotMet;
         // 읽기(`loadDungeon`)가 열쇠를 SmallKey · BossKey 로 묶었다.
-        Progress&                                     progress = pRuntime->_progress;
-        const AdventureDungeonCatalogInternal::Names& names    = AdventureDungeonCatalogInternal::Names::get();
+        Progress&           progress = pRuntime->_progress;
+        const DungeonNames& names    = DungeonNames::get();
         if ( pDoor->_keyItem == names._smallKey )
         {
             if ( progress._smallKeyCount <= 0 )
@@ -229,9 +227,9 @@ namespace sw
         if ( bTreasureUnavailable )
             return false;
         flags.setFlag( pTreasure->_flag, 1 );
-        Progress&                                     progress = pRuntime->_progress;
-        const hashed_string&                          item     = pTreasure->_item;
-        const AdventureDungeonCatalogInternal::Names& names    = AdventureDungeonCatalogInternal::Names::get();
+        Progress&            progress = pRuntime->_progress;
+        const hashed_string& item     = pTreasure->_item;
+        const DungeonNames&  names    = DungeonNames::get();
         if ( item == names._smallKey )
             progress._smallKeyCount += pTreasure->_count;
         else if ( item == names._bossKey )
@@ -381,7 +379,7 @@ namespace sw
     {
         uint32 dungeonCount = static_cast<uint32>( _listRuntime.size() );
         // 던전마다 id(4) + 진행(11) + 회로(스텝 번호 · 누적 시간 · 노드 수 4 바이트씩) 바이트 이상
-        io.serializeCount( AdventureDungeonCatalogInternal::kMinDungeonStateBytes, dungeonCount );
+        io.serializeCount( kMinDungeonStateBytes, dungeonCount );
         if ( io.isOk() == false )
             return;
         if ( io.isReading() )

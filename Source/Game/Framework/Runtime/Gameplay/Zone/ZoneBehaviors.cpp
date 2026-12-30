@@ -103,11 +103,11 @@ namespace sw
             {    ZoneFieldDirection::Flow,        { &ZoneFieldDirectionOps::getFlow, SW_VFX_FIELD_DIRECTION_UNIFORM, false, false }},
         } );
 
-        struct ZoneBehaviorsInternal
+        /** @brief 수치 칸 @p slot 의 식이 문맥(대상 속성 · 위치 값 · 플래그)을 읽으면 true 입니다 — 수만 든 식은 읽을 때 값이 정해진다. */
+        bool usesZoneContext( const ZoneCompiledBehavior& module, uint32 slot )
         {
-            /** @brief 수치 칸 @p slot 의 식이 문맥(대상 속성 · 위치 값 · 플래그)을 읽으면 true 입니다 — 수만 든 식은 읽을 때 값이 정해진다. */
-            static bool usesContext( const ZoneCompiledBehavior& module, uint32 slot ) { return module.getParam( slot ).usesContext(); }
-        };
+            return module.getParam( slot ).usesContext();
+        }
 
         /**
          * @brief 할 일입니다 — 사건(진입 · 체류 주기 · 이탈 · 조건이 참이 됨 · 거짓이 됨)마다 동작 목록이나 첫 맞는 경우의 동작을 부릅니다.
@@ -458,7 +458,7 @@ namespace sw
             bool validateModule( const ZoneCompiledBehavior& module, string_view sourceName ) const override
             {
                 // 비용 · 막힘은 대상 없이 입력이 시작할 때 한 번 평가한다(`onSourceBegin`) — 문맥을 읽는 식은 값이 없어 늘 기본값이 된다.
-                const bool bReadsTarget = ZoneBehaviorsInternal::usesContext( module, Cost ) || ZoneBehaviorsInternal::usesContext( module, Blocked );
+                const bool bReadsTarget = usesZoneContext( module, Cost ) || usesZoneContext( module, Blocked );
                 if ( bReadsTarget == false )
                     return true;
                 SW_LOG_ERROR_ID( "Zone.NavAreaReadsTarget", "%#: NavArea 의 cost · blocked 는 대상 없이 한 번 정해진다 - 위치 값 · 속성 · 태그를 읽지 않는 수나 식으로 적는다", sourceName );
@@ -624,9 +624,8 @@ namespace sw
             /** @brief 칸 사이 규칙에 드는 칸(`SurfaceStampDef::validate` · `isSet`) 중 문맥을 읽는 것이 있으면 true 입니다 — 규칙을 찍을 때 본다. */
             static bool needsStampTimeCheck( const ZoneCompiledBehavior& module )
             {
-                using Internal = ZoneBehaviorsInternal;
-                return Internal::usesContext( module, Depth ) || Internal::usesContext( module, FillSpeed ) || Internal::usesContext( module, RimHeight ) ||
-                       Internal::usesContext( module, RimWidth );
+                return usesZoneContext( module, Depth ) || usesZoneContext( module, FillSpeed ) || usesZoneContext( module, RimHeight ) ||
+                       usesZoneContext( module, RimWidth );
             }
 
             /** @brief 모듈 칸을 @p world 로 평가한 도장입니다. */

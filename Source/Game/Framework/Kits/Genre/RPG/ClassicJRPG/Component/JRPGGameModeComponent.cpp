@@ -22,13 +22,13 @@ namespace sw
 {
     namespace
     {
-        struct JRPGGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "JRGM" };
-            static constexpr const utf8*     kDungeonAllowance = "jrpg_dungeon";
+        constexpr StateFormatDesc kJRPGStateFormat{ "JRGM" };
+        constexpr const utf8*     kDungeonAllowance = "jrpg_dungeon";
 
-            static int64 computeUnixSeconds() { return DeterministicRunUtil::nowUnixMilliseconds().toSeconds(); }
-        };
+        int64 computeNowUnixSeconds()
+        {
+            return DeterministicRunUtil::nowUnixMilliseconds().toSeconds();
+        }
     } // namespace
 
     JRPGGameModeComponent::JRPGGameModeComponent( GameObject& owner )
@@ -242,9 +242,9 @@ namespace sw
         if ( _listDungeon.empty() )
             return true;
         const bool bDungeonUsable = ContainerUtil::countIf( _listDungeon, isKnownEnemy ) == static_cast<int32>( _listDungeon.size() ) &&
-                                    _dungeonRules.findAllowance( hashed_string( JRPGGameModeComponentInternal::kDungeonAllowance ) ) != nullptr;
+                                    _dungeonRules.findAllowance( hashed_string( kDungeonAllowance ) ) != nullptr;
         if ( bDungeonUsable == false )
-            SW_LOG_ERROR_ID( "JRPG.DungeonInvalid", "JRPG 판: 던전의 적이 카탈로그에 없거나 입장 횟수 '%#' 가 없다", JRPGGameModeComponentInternal::kDungeonAllowance );
+            SW_LOG_ERROR_ID( "JRPG.DungeonInvalid", "JRPG 판: 던전의 적이 카탈로그에 없거나 입장 횟수 '%#' 가 없다", kDungeonAllowance );
         return bDungeonUsable;
     }
 
@@ -271,7 +271,7 @@ namespace sw
 
     void JRPGGameModeComponent::advanceDungeonDay()
     {
-        _progress._dungeon.advanceDay( _dungeonRules, PeriodicProgress::computeDay( JRPGGameModeComponentInternal::computeUnixSeconds(), _dungeonRules._resetHour ) );
+        _progress._dungeon.advanceDay( _dungeonRules, PeriodicProgress::computeDay( computeNowUnixSeconds(), _dungeonRules._resetHour ) );
     }
 
     const vector<CatalogKey<JRPGEnemyDef>>& JRPGGameModeComponent::findTrailBoss() const
@@ -292,7 +292,7 @@ namespace sw
 
     int32 JRPGGameModeComponent::getDungeonEntries() const
     {
-        return _progress._dungeon.getRemaining( _dungeonRules, hashed_string( JRPGGameModeComponentInternal::kDungeonAllowance ) );
+        return _progress._dungeon.getRemaining( _dungeonRules, hashed_string( kDungeonAllowance ) );
     }
 
     bool JRPGGameModeComponent::submitHero( const hashed_string& heroID )
@@ -331,8 +331,8 @@ namespace sw
         }
         startBattle( listEnemyID, false );
         if ( _phase != JRPGGamePhase::Battle )
-            return false;                                                                                                         // 전투를 못 열었으면 횟수를 쓰지 않는다
-        (void)_progress._dungeon.trySpend( _dungeonRules, hashed_string( JRPGGameModeComponentInternal::kDungeonAllowance ), 1 ); // 바로 위에서 남음을 보았다
+            return false;                                                                          // 전투를 못 열었으면 횟수를 쓰지 않는다
+        (void)_progress._dungeon.trySpend( _dungeonRules, hashed_string( kDungeonAllowance ), 1 ); // 바로 위에서 남음을 보았다
         saveProgress();
         SW_LOG_INFO_ID( "JRPG.DungeonEntered", "[JRPG] 던전에 들어간다(남은 횟수 %#)", getDungeonEntries() );
         return true;
@@ -1164,7 +1164,7 @@ namespace sw
 
     void JRPGGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( JRPGGameModeComponentInternal::kStateFormat );
+        io.header( kJRPGStateFormat );
         if ( io.isOk() == false )
             return;
         // 자리 · 걸음 · 명령 멤버 · 단계 · 지갑은 상태 칸이다(`GameModeComponent::serializeState`). 규칙 객체는 같은 카탈로그로 연 뒤에 읽는다(키트 계약).

@@ -21,22 +21,19 @@ namespace sw
 {
     namespace
     {
-        struct SRPGGameModeComponentInternal
+        constexpr StateFormatDesc kSRPGStateFormat{ "KDTS" };
+
+        /** @brief 지도는 한 줄(열 · 길 하나)이다 — 갈림길을 고르는 입력이 없어 노드마다 갈 곳이 하나여야 한다. */
+        constexpr int32 kMapColumnCount = 1;
+        constexpr int32 kMapPathCount   = 1;
+
+        /** @brief 양 끝을 포함한 사각형의 셀 수입니다(끝 순서는 상관없다). */
+        int32 countRectCells( const int2& from, const int2& to )
         {
-            static constexpr StateFormatDesc kStateFormat{ "KDTS" };
-
-            /** @brief 지도는 한 줄(열 · 길 하나)이다 — 갈림길을 고르는 입력이 없어 노드마다 갈 곳이 하나여야 한다. */
-            static constexpr int32 kMapColumnCount = 1;
-            static constexpr int32 kMapPathCount   = 1;
-
-            /** @brief 양 끝을 포함한 사각형의 셀 수입니다(끝 순서는 상관없다). */
-            static int32 countRectCells( const int2& from, const int2& to )
-            {
-                const int32 width  = MathUtil::max( from._x, to._x ) - MathUtil::min( from._x, to._x ) + 1;
-                const int32 height = MathUtil::max( from._y, to._y ) - MathUtil::min( from._y, to._y ) + 1;
-                return width * height;
-            }
-        };
+            const int32 width  = MathUtil::max( from._x, to._x ) - MathUtil::min( from._x, to._x ) + 1;
+            const int32 height = MathUtil::max( from._y, to._y ) - MathUtil::min( from._y, to._y ) + 1;
+            return width * height;
+        }
     } // namespace
 
     SRPGGameModeComponent::SRPGGameModeComponent( GameObject& owner )
@@ -119,7 +116,7 @@ namespace sw
         for ( const SRPGTerrainPatch& patch : layout._listTerrainPatch )
         {
             const int32 painted = field->fillTerrain( patch._from, patch._to, patch._terrainID.key() );
-            if ( painted != SRPGGameModeComponentInternal::countRectCells( patch._from, patch._to ) )
+            if ( painted != countRectCells( patch._from, patch._to ) )
             {
                 SW_LOG_ERROR_ID( "SRPG.TerrainPatchInvalid", "SRPG game mode: terrain patch '%#' (%#, %#)-(%#, %#) painted only %# cells - unknown terrain id or outside the field; the battle does not open",
                                  patch._terrainID.c_str(), patch._from._x, patch._from._y, patch._to._x, patch._to._y, painted );
@@ -209,8 +206,8 @@ namespace sw
         RunMapRules mapRules;
         mapRules._listRule    = _listNodeRule;
         mapRules._floorCount  = _floorCount;
-        mapRules._columnCount = SRPGGameModeComponentInternal::kMapColumnCount;
-        mapRules._pathCount   = SRPGGameModeComponentInternal::kMapPathCount;
+        mapRules._columnCount = kMapColumnCount;
+        mapRules._pathCount   = kMapPathCount;
         if ( _campaign.initialize( mapRules, getSeed() ) == false )
             return false; // 까닭은 지도가 남겼다
         for ( const SRPGRosterStart& start : _listRosterStart )
@@ -528,7 +525,7 @@ namespace sw
 
     void SRPGGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( SRPGGameModeComponentInternal::kStateFormat );
+        io.header( kSRPGStateFormat );
         if ( io.isOk() == false )
             return;
         // 열린 판(`_field`)만 쓰고 읽는다. 열리지 않은 판은 전장도 카탈로그도 없어 어느 쪽이든 거절이다.

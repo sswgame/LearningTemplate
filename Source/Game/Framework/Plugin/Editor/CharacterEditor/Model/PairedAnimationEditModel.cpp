@@ -22,16 +22,13 @@ namespace sw::editor
 {
     namespace
     {
-        struct PairedAnimationEditModelInternal
+        /** @brief 값이 유한하고 0 이상이 아니면 오류입니다(대상은 칸 이름). */
+        expected<void> validatePairedNonNegative( float32 value, const utf8* pField )
         {
-            /** @brief 값이 유한하고 0 이상이 아니면 오류입니다(대상은 칸 이름). */
-            static expected<void> validateNonNegative( float32 value, const utf8* pField )
-            {
-                if ( MathUtil::isFinite( value ) && value >= 0.0f )
-                    return {};
-                return unexpected( Error{ Error::Type::InvalidArgument, "Value must be finite and 0 or more", pField } );
-            }
-        };
+            if ( MathUtil::isFinite( value ) && value >= 0.0f )
+                return {};
+            return unexpected( Error{ Error::Type::InvalidArgument, "Value must be finite and 0 or more", pField } );
+        }
     } // namespace
 
     PairedAnimationEditModel::PairedAnimationEditModel( CommandStack& stack, InteractionDelegate readInteraction )
@@ -102,7 +99,7 @@ namespace sw::editor
 
     expected<void> PairedAnimationEditModel::setDuration( float32 seconds )
     {
-        expected<void> check = PairedAnimationEditModelInternal::validateNonNegative( seconds, "Duration" );
+        expected<void> check = validatePairedNonNegative( seconds, "Duration" );
         if ( check.has_value() == false )
             return check;
         if ( seconds <= 0.0f )
@@ -118,7 +115,7 @@ namespace sw::editor
     expected<void> PairedAnimationEditModel::setRoleStart( uint32 roleIndex, float32 seconds )
     {
         expected<void> check = validateRoleIndex( roleIndex ).and_then( [seconds]
-        { return PairedAnimationEditModelInternal::validateNonNegative( seconds, "Start" ); } );
+        { return validatePairedNonNegative( seconds, "Start" ); } );
         if ( check.has_value() == false )
             return check;
         if ( _content._listRole[roleIndex]._bAnchor )
@@ -132,9 +129,9 @@ namespace sw::editor
     {
         expected<void> check = validateRoleIndex( roleIndex )
                                    .and_then( [enterSeconds]
-        { return PairedAnimationEditModelInternal::validateNonNegative( enterSeconds.toSecondsFloat32(), "Enter blend" ); } )
+        { return validatePairedNonNegative( enterSeconds.toSecondsFloat32(), "Enter blend" ); } )
                                    .and_then( [exitSeconds]
-        { return PairedAnimationEditModelInternal::validateNonNegative( exitSeconds.toSecondsFloat32(), "Exit blend" ); } );
+        { return validatePairedNonNegative( exitSeconds.toSecondsFloat32(), "Exit blend" ); } );
         if ( check.has_value() == false )
             return check;
         _state.getEditRecorder().edit( "Set Role Blend", [this, roleIndex, enterSeconds, exitSeconds]
@@ -177,7 +174,7 @@ namespace sw::editor
     expected<void> PairedAnimationEditModel::setRoleWarpEnd( uint32 roleIndex, float32 seconds )
     {
         expected<void> check = validateRoleIndex( roleIndex ).and_then( [seconds]
-        { return PairedAnimationEditModelInternal::validateNonNegative( seconds, "Warp end" ); } );
+        { return validatePairedNonNegative( seconds, "Warp end" ); } );
         if ( check.has_value() == false )
             return check;
         PairedAnimationRoleDef& role = _content._listRole[roleIndex];

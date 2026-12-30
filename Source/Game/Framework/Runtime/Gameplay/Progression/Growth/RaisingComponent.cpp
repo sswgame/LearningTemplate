@@ -41,16 +41,13 @@ namespace sw
             static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "RAIS" );
         };
 
-        struct RaisingComponentInternal
+        float64 readRaisingStat( const GameplayContext& context, const ConditionNameParams& args )
         {
-            static float64 readStat( const GameplayContext& context, const ConditionNameParams& args )
-            {
-                const RaisingComponent* pSubject = context.find<RaisingSubjectContextKey>();
-                return pSubject != nullptr ? static_cast<float64>( pSubject->findStat( args._name ) ) : 0.0;
-            }
-        };
+            const RaisingComponent* pSubject = context.find<RaisingSubjectContextKey>();
+            return pSubject != nullptr ? static_cast<float64>( pSubject->findStat( args._name ) ) : 0.0;
+        }
 
-        SW_CONDITION( raisingStat, ConditionNameParams, &RaisingComponentInternal::readStat );
+        SW_CONDITION( raisingStat, ConditionNameParams, &readRaisingStat );
     } // namespace
 
     bool RaisingNetState::operator==( const RaisingNetState& other ) const

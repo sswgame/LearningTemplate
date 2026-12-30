@@ -23,14 +23,11 @@ namespace sw
 {
     namespace
     {
-        struct LiveOpsLogicInternal
+        const ServiceRecordTable<LiveEventDef>& getEventTable()
         {
-            static const ServiceRecordTable<LiveEventDef>& getEventTable()
-            {
-                static const ServiceRecordTable<LiveEventDef> s_table{ "liveops_event" };
-                return s_table;
-            }
-        };
+            static const ServiceRecordTable<LiveEventDef> s_table{ "liveops_event" };
+            return s_table;
+        }
     } // namespace
 
     /** @brief 이벤트 테이블을 읽습니다. 손상된 영속 레코드는 건너뛰지 않는다 — 이 읽기를 실패로 두어 이전 값을 지키고 오류 로그를 남긴다. */
@@ -40,7 +37,7 @@ namespace sw
         {
             ServiceStoreRead<vector<LiveEventDef>> read;
             // 이벤트 정의는 레이아웃 스키마가 없어 상한을 읽기가 보지 않으므로, 운영 쓰기와 같은 규칙으로 다시 확인한다
-            read._result = ServiceRecordReader::readAllValid( connection, LiveOpsLogicInternal::getEventTable(), LiveOpsLimit::kMaxEventCount, LiveOpsLimit::kMaxEventCount, &LiveEventRules::isValid,
+            read._result = ServiceRecordReader::readAllValid( connection, getEventTable(), LiveOpsLimit::kMaxEventCount, LiveOpsLimit::kMaxEventCount, &LiveEventRules::isValid,
                                                               read._value );
             return read;
         }
@@ -110,7 +107,7 @@ namespace sw
         for ( const LiveEventDef& definition : listEvent )
         {
             SecretBytes bytes;
-            if ( LiveOpsLogicInternal::getEventTable().encode( definition, bytes ) == false )
+            if ( getEventTable().encode( definition, bytes ) == false )
                 return; // 코덱이 오류를 남겼다. 읽기 실패와 같이 이전 값을 둔다
             listHash.push_back( Hasher{}.add( bytes.reveal().data(), bytes.reveal().size() ).finish() );
         }
@@ -266,7 +263,7 @@ namespace sw
             return;
         }
         ServiceAuditedWrite pendingJob;
-        pendingJob._change.put( LiveOpsLogicInternal::getEventTable(), definition._eventID, definition );
+        pendingJob._change.put( getEventTable(), definition._eventID, definition );
         if ( pendingJob._change.isWellFormed() == false )
         {
             _writeQueue.rejectInvalid( requestTag ); // 표가 오류 로그를 남겼다
@@ -313,7 +310,7 @@ namespace sw
             return;
         }
         ServiceAuditedWrite pendingJob;
-        pendingJob._change.erase( LiveOpsLogicInternal::getEventTable(), eventID );
+        pendingJob._change.erase( getEventTable(), eventID );
         StringBuilder<constant::buffer::kMax128> subject;
         subject.appendFormat( "liveops/%#", eventID );
         pendingJob.setOperatorAudit( instigator, "liveops.event.remove", subject.view(), now, memo );

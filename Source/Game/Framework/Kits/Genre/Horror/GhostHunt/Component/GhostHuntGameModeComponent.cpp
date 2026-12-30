@@ -19,17 +19,17 @@ namespace sw
 {
     namespace
     {
-        struct GhostHuntGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "GHGM" };
-            static constexpr float32         kFurnitureSpacing = 2.0f;  ///< 안쪽 벽을 따라 놓은 가구 사이(m)
-            static constexpr float32         kFurnitureWallGap = 1.0f;  ///< 안쪽 벽에서 가구까지(m)
-            static constexpr float32         kGhostDepthRatio  = 0.25f; ///< 유령이 처음 숨는 자리 — 방 가운데에서 방 깊이의 이 비율만큼 안쪽
-            static constexpr float32         kGhostWallGap     = 0.5f;  ///< 유령은 방의 벽에서 이만큼 안쪽에만 있다(m)
+        constexpr StateFormatDesc kGhostHuntStateFormat{ "GHGM" };
+        constexpr float32         kFurnitureSpacing = 2.0f;  ///< 안쪽 벽을 따라 놓은 가구 사이(m)
+        constexpr float32         kFurnitureWallGap = 1.0f;  ///< 안쪽 벽에서 가구까지(m)
+        constexpr float32         kGhostDepthRatio  = 0.25f; ///< 유령이 처음 숨는 자리 — 방 가운데에서 방 깊이의 이 비율만큼 안쪽
+        constexpr float32         kGhostWallGap     = 0.5f;  ///< 유령은 방의 벽에서 이만큼 안쪽에만 있다(m)
 
-            /** @brief 카탈로그에 유령 · 불이 정해진 방이면 true 입니다(복도는 그래프에만 있다). */
-            static bool isHaunted( const GhostCatalog& catalog, const AreaDef& area ) { return catalog.findRoom( area._id ) != nullptr; }
-        };
+        /** @brief 카탈로그에 유령 · 불이 정해진 방이면 true 입니다(복도는 그래프에만 있다). */
+        bool isHaunted( const GhostCatalog& catalog, const AreaDef& area )
+        {
+            return catalog.findRoom( area._id ) != nullptr;
+        }
     } // namespace
 
     GhostHuntGameModeComponent::GhostHuntGameModeComponent( GameObject& owner )
@@ -116,7 +116,6 @@ namespace sw
 
     float2 GhostHuntGameModeComponent::computeFurniturePosition( const GhostFurnitureDef& furniture ) const
     {
-        using Internal             = GhostHuntGameModeComponentInternal;
         const AreaDef* const pArea = _graph.findArea( furniture._room );
         if ( pArea == nullptr )
             return float2{ 0.0f, 0.0f };
@@ -131,7 +130,7 @@ namespace sw
             ++count;
         }
         const float32 column = static_cast<float32>( order ) - static_cast<float32>( count - 1 ) * 0.5f;
-        return float2{ pArea->getCenter()._x + column * Internal::kFurnitureSpacing, pArea->_y + pArea->_height - Internal::kFurnitureWallGap };
+        return float2{ pArea->getCenter()._x + column * kFurnitureSpacing, pArea->_y + pArea->_height - kFurnitureWallGap };
     }
 
     void GhostHuntGameModeComponent::enterRoom( const hashed_string& roomID )
@@ -146,7 +145,7 @@ namespace sw
         for ( size_t index = 0; index < listGhost.size(); ++index )
         {
             const float32 column = static_cast<float32>( index ) - ( ghostCount - 1.0f ) * 0.5f;
-            requireMansion().getEncounter().setGhostPosition( listGhost[index]._id, float3{ center._x + column * _ghostSpacing, 0.0f, center._y + pArea->_height * GhostHuntGameModeComponentInternal::kGhostDepthRatio } );
+            requireMansion().getEncounter().setGhostPosition( listGhost[index]._id, float3{ center._x + column * _ghostSpacing, 0.0f, center._y + pArea->_height * kGhostDepthRatio } );
         }
     }
 
@@ -271,7 +270,7 @@ namespace sw
                 moved = position + float2{ ghost._fleeDirection._x, ghost._fleeDirection._z } * ( _ghostSpeed * deltaTime );
             else
                 continue;
-            moved = pArea->clamp( moved, GhostHuntGameModeComponentInternal::kGhostWallGap );
+            moved = pArea->clamp( moved, kGhostWallGap );
             requireMansion().getEncounter().setGhostPosition( ghost._id, float3::fromHorizontal( moved ) );
         }
     }
@@ -350,7 +349,7 @@ namespace sw
     int32 GhostHuntGameModeComponent::countLitRooms() const
     {
         return ContainerUtil::countIf( _graph.getAreas(), [this]( const AreaDef& area )
-        { return GhostHuntGameModeComponentInternal::isHaunted( requireCatalog(), area ) && requireMansion().isRoomLit( area._id ); } );
+        { return isHaunted( requireCatalog(), area ) && requireMansion().isRoomLit( area._id ); } );
     }
 
     int32 GhostHuntGameModeComponent::countRooms() const
@@ -358,7 +357,7 @@ namespace sw
         int32 count = 0;
         for ( const AreaDef& area : _graph.getAreas() )
         {
-            if ( GhostHuntGameModeComponentInternal::isHaunted( requireCatalog(), area ) )
+            if ( isHaunted( requireCatalog(), area ) )
                 ++count;
         }
         return count;
@@ -403,8 +402,7 @@ namespace sw
 
     void GhostHuntGameModeComponent::serializeGameState( StateIO& io )
     {
-        using Internal = GhostHuntGameModeComponentInternal;
-        io.header( Internal::kStateFormat );
+        io.header( kGhostHuntStateFormat );
         if ( io.isOk() == false )
             return;
         // 저택은 그래프 · 깃발 · 가방 · 지갑을 빌린다 — 지역 사본에 읽으면 빌린 주소가 사본을 가리킨다. 새로 연 저택에 바로 읽는다(거절되면 베이스가 앞 상태로 되돌린다).

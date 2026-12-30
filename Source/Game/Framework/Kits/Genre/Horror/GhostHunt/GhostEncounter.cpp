@@ -19,17 +19,17 @@ namespace sw
 {
     namespace
     {
-        struct GhostEncounterInternal
+        constexpr uint32  kMinGhostStateBytes     = 41; ///< 유령마다 이름(4) + 위치 · 도망 방향(24) + 체력 · 시간 · 번호(12) + 상태(1)
+        constexpr float32 kGhostFullTurnDegrees   = 360.0f;
+        constexpr float32 kUnitLengthSquaredSlack = 1.01f;
+
+        constexpr int32 kFleeDirectionCount = 8;
+
+        /** @brief XZ 평면으로 눕혀 길이를 1 로 만듭니다. 너무 짧으면 0 벡터를 반환합니다. */
+        float3 flattenGhostDirection( const float3& direction )
         {
-            static constexpr uint32  kMinGhostStateBytes     = 41; ///< 유령마다 이름(4) + 위치 · 도망 방향(24) + 체력 · 시간 · 번호(12) + 상태(1)
-            static constexpr float32 kFullTurnDegrees        = 360.0f;
-            static constexpr float32 kUnitLengthSquaredSlack = 1.01f;
-
-            static constexpr int32 kFleeDirectionCount = 8;
-
-            /** @brief XZ 평면으로 눕혀 길이를 1 로 만듭니다. 너무 짧으면 0 벡터를 반환합니다. */
-            static float3 flatten( const float3& direction ) { return direction.getHorizontal().normalizedOr( float3::Zero, MathUtil::kEpsilon ); }
-        };
+            return direction.getHorizontal().normalizedOr( float3::Zero, MathUtil::kEpsilon );
+        }
     } // namespace
 
     GhostEncounter::GhostEncounter( const GhostCatalog& catalog, uint32 seed )
@@ -142,7 +142,7 @@ namespace sw
         _surgeGauge    = 0.0f;
         enterState( *pGhost, GhostState::Sucking );
         // 처음에는 플레이어에게서 멀어지는 쪽으로 정하고, 그 뒤로는 간격마다 시드 난수로 정한다.
-        pGhost->_fleeDirection = GhostEncounterInternal::flatten( toGhost );
+        pGhost->_fleeDirection = flattenGhostDirection( toGhost );
         if ( pGhost->_fleeDirection.getLengthSquared() < 0.5f )
             chooseFleeDirection( *pGhost );
         pushEvent( GhostEventType::SuctionStarted, ghostID );
@@ -169,7 +169,7 @@ namespace sw
         if ( bNoSuction )
             return result;
         const GhostVacuumDef& vacuum = _pCatalog->getVacuum();
-        const float3          pull   = GhostEncounterInternal::flatten( pullDirection );
+        const float3          pull   = flattenGhostDirection( pullDirection );
         result._alignment            = -pull.dot( pGhost->_fleeDirection );
         const bool bAligned          = pull.getLengthSquared() > 0.5f && result._alignment >= vacuum._alignThreshold;
         result._bAligned             = bAligned ? SW_TRUE : SW_FALSE;
@@ -333,8 +333,8 @@ namespace sw
 
     void GhostEncounter::chooseFleeDirection( GhostInstance& ghost )
     {
-        const int32   index  = _random.nextInt( 0, GhostEncounterInternal::kFleeDirectionCount - 1 );
-        const float32 angle  = static_cast<float32>( index ) * ( GhostEncounterInternal::kFullTurnDegrees / static_cast<float32>( GhostEncounterInternal::kFleeDirectionCount ) ) *
+        const int32   index  = _random.nextInt( 0, kFleeDirectionCount - 1 );
+        const float32 angle  = static_cast<float32>( index ) * ( kGhostFullTurnDegrees / static_cast<float32>( kFleeDirectionCount ) ) *
                                MathUtil::kDegreeToRadian;
         ghost._fleeDirection = OrientationUtil::computeLookDirection( angle, 0.0f );
     }
@@ -363,7 +363,7 @@ namespace sw
     {
         io.reflected( *this ); // 섬광 충전 · 서지 게이지 · 흡입 대상 · 다음 번호 · 흡입 단계 · 난수. 바닥 · 서지 상한은 칸의 `PROPERTY( Min · Max )`
         // 정의 포인터 ↔ id 가 든 유령 목록은 리플렉션 밖이라 손으로 싣는다. 유령마다 이름(4) + 위치, 도망 방향(24) + 체력, 시간, 번호(12) + 상태(1) 이상
-        io.list( _listGhost, GhostEncounterInternal::kMinGhostStateBytes, [&]( GhostInstance& ghost )
+        io.list( _listGhost, kMinGhostStateBytes, [&]( GhostInstance& ghost )
         {
             io.reference( ghost._pDef, [this]( const hashed_string& ghostID )
             { return _pCatalog->findGhost( ghostID ); } );
@@ -377,7 +377,7 @@ namespace sw
             {
                 // 잡힌 유령의 체력은 0 이고, 체력이 0 이면 잡힌 것이다. 도망 방향은 단위 벡터이거나 0 이다.
                 const bool bHpValid = ghost._state == GhostState::Caught ? ghost._hp == 0.0f : ( 0.0f < ghost._hp && ghost._hp <= ghost._pDef->_hp );
-                io.validate( bHpValid && ghost._fleeDirection.getLengthSquared() <= GhostEncounterInternal::kUnitLengthSquaredSlack && ghost._id != 0 );
+                io.validate( bHpValid && ghost._fleeDirection.getLengthSquared() <= kUnitLengthSquaredSlack && ghost._id != 0 );
             }
         } );
         if ( io.isWriting() || io.isOk() == false )

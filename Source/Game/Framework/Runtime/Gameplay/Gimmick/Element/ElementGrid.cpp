@@ -15,14 +15,13 @@ namespace sw
 {
     namespace
     {
-        struct ElementGridInternal
+        constexpr int32 kMaxStatusValue = 255;
+
+        /** @brief @p table 에 있는 재질 번호면 true 입니다. */
+        bool isMaterial( const ElementRuleCatalog& table, int32 material )
         {
-
-            static constexpr int32 kMaxStatusValue = 255;
-
-            /** @brief @p table 에 있는 재질 번호면 true 입니다. */
-            static bool isMaterial( const ElementRuleCatalog& table, int32 material ) { return VectorUtil::isValidIndex( table.getMaterials(), material ); }
-        };
+            return VectorUtil::isValidIndex( table.getMaterials(), material );
+        }
     } // namespace
 
     void ElementGrid::Cell::serializeState( StateIO& io )
@@ -67,7 +66,7 @@ namespace sw
         if ( cellIndex.has_value() == false )
             return;
         // 표 밖 번호를 자르지 않는다 — 스텝이 재질 정의를 그 번호로 읽는다.
-        if ( ElementGridInternal::isMaterial( *_pTable, material ) == false )
+        if ( isMaterial( *_pTable, material ) == false )
         {
             SW_LOG_ERROR_ID( "ElementGrid.MaterialNotInTable", "ElementGrid: material %# is not in the rule table (%# materials) - cell %#,%# keeps its material", material,
                              _pTable->getMaterials().size(), cell._x, cell._y );
@@ -134,7 +133,7 @@ namespace sw
         const ElementStatusDef& def    = _pTable->getStatuses()[static_cast<size_t>( status )];
         cell._statusBits |= static_cast<uint8>( 1u << static_cast<uint32>( status ) );
         cell._arrStatusValue[status] = def._mode == ElementStatusMode::Countdown
-                                         ? static_cast<uint8>( MathUtil::clamp( def._steps, 1, ElementGridInternal::kMaxStatusValue ) )
+                                         ? static_cast<uint8>( MathUtil::clamp( def._steps, 1, kMaxStatusValue ) )
                                          : static_cast<uint8>( 0 );
     }
 
@@ -254,7 +253,7 @@ namespace sw
                 uint8& value = cell._arrStatusValue[status];
                 if ( listStatus[status]._mode == ElementStatusMode::Age )
                 {
-                    if ( value < ElementGridInternal::kMaxStatusValue )
+                    if ( value < kMaxStatusValue )
                         ++value;
                 }
                 else
@@ -446,7 +445,7 @@ namespace sw
         {
             cell.serializeState( io );
             // 읽은 재질 번호로 정의를 읽으므로 이 표에 있어야 한다(표가 줄었거나 깨진 바이트).
-            if ( io.isReading() && io.validate( ElementGridInternal::isMaterial( *_pTable, cell._material ) ) == false )
+            if ( io.isReading() && io.validate( isMaterial( *_pTable, cell._material ) ) == false )
                 return;
         }
         io.value( _wind );

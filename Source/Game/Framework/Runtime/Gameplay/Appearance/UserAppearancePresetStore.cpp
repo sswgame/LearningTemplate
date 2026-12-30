@@ -33,20 +33,17 @@ namespace sw
 
     namespace
     {
-        struct UserAppearancePresetStoreInternal
+        /** @brief 플레이어가 적은 이름입니다. 줄바꿈은 이름 표시 한 줄을 깨뜨리므로 공백으로 바꿉니다. */
+        string sanitizePresetName( string_view name )
         {
-            /** @brief 플레이어가 적은 이름입니다. 줄바꿈은 이름 표시 한 줄을 깨뜨리므로 공백으로 바꿉니다. */
-            static string sanitizeName( string_view name )
+            string result( name );
+            for ( utf8& character : result )
             {
-                string result( name );
-                for ( utf8& character : result )
-                {
-                    if ( character == '\n' || character == '\r' )
-                        character = ' ';
-                }
-                return string( StringUtil::trim( string_view( result.c_str(), result.size() ) ) );
+                if ( character == '\n' || character == '\r' )
+                    character = ' ';
             }
-        };
+            return string( StringUtil::trim( string_view( result.c_str(), result.size() ) ) );
+        }
     } // namespace
 
     void UserAppearancePresetFile::validate( ValidationContext& context ) const
@@ -78,7 +75,7 @@ namespace sw
 
     bool UserAppearancePresetStore::savePreset( string_view name, const AppearanceSelection& selection, const AppearanceDatabase& database )
     {
-        const string cleanName = UserAppearancePresetStoreInternal::sanitizeName( name );
+        const string cleanName = sanitizePresetName( name );
         if ( cleanName.empty() )
             return false;
         UserAppearancePresetRecord* pPreset = findMutablePreset( cleanName );

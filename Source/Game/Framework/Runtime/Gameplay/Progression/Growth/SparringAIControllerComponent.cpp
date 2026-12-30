@@ -64,19 +64,16 @@ namespace sw
 
     namespace
     {
-        struct SparringAIControllerComponentInternal
+        ActionResult runStrike( ActionContext& context, const TrainingSparStrikeParams& params )
         {
-            static ActionResult runStrike( ActionContext& context, const TrainingSparStrikeParams& params )
-            {
-                AIControllerComponent* const         pController = context._world.find<AIControllerSlot>();
-                SparringAIControllerComponent* const pSpar       = pController != nullptr ? pController->getOwner().getComponent<SparringAIControllerComponent>() : nullptr;
-                const bool                           bStruck     = context._bAborted == SW_FALSE && pSpar != nullptr && pSpar->strikeTrainee( params._damage, params._range );
-                return bStruck ? ActionResult::Succeeded : ActionResult::Failed;
-            }
-        };
+            AIControllerComponent* const         pController = context._world.find<AIControllerSlot>();
+            SparringAIControllerComponent* const pSpar       = pController != nullptr ? pController->getOwner().getComponent<SparringAIControllerComponent>() : nullptr;
+            const bool                           bStruck     = context._bAborted == SW_FALSE && pSpar != nullptr && pSpar->strikeTrainee( params._damage, params._range );
+            return bStruck ? ActionResult::Succeeded : ActionResult::Failed;
+        }
     } // namespace
 
-    SW_GAME_ACTION( TrainingSparStrike, "training.sparStrike", TrainingSparStrikeParams, &SparringAIControllerComponentInternal::runStrike );
+    SW_GAME_ACTION( TrainingSparStrike, "training.sparStrike", TrainingSparStrikeParams, &runStrike );
 
     SparringAIControllerComponent::SparringAIControllerComponent( GameObject& owner )
         : AIControllerComponent{ owner }

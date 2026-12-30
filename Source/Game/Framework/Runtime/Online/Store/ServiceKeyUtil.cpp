@@ -14,19 +14,16 @@ namespace sw
 
     namespace
     {
-        struct ServiceKeyUtilInternal
+        [[nodiscard]] bool parseHexFixed( string_view text, int32 width, uint64& outValue )
         {
-            [[nodiscard]] static bool parseHexFixed( string_view text, int32 width, uint64& outValue )
-            {
-                // 키는 소문자 하나로 정한다. 대문자를 받으면 같은 값이 두 키가 된다.
-                return text.size() == static_cast<size_t>( width ) && CharUtil::isLowerHexText( text ) && CharUtil::tryParseHexFixed( text, outValue );
-            }
-        };
+            // 키는 소문자 하나로 정한다. 대문자를 받으면 같은 값이 두 키가 된다.
+            return text.size() == static_cast<size_t>( width ) && CharUtil::isLowerHexText( text ) && CharUtil::tryParseHexFixed( text, outValue );
+        }
     } // namespace
 
     bool ServiceKeyUtil::parseHex64( string_view text, uint64& outValue )
     {
-        return ServiceKeyUtilInternal::parseHexFixed( text, kHexWidth, outValue );
+        return parseHexFixed( text, kHexWidth, outValue );
     }
 
     void ServiceKeyUtil::appendHex32( string& outKey, uint32 value )
@@ -37,7 +34,7 @@ namespace sw
     bool ServiceKeyUtil::parseHex32( string_view text, uint32& outValue )
     {
         uint64 value = 0;
-        if ( ServiceKeyUtilInternal::parseHexFixed( text, kHex32Width, value ) == false )
+        if ( parseHexFixed( text, kHex32Width, value ) == false )
             return false;
         outValue = static_cast<uint32>( value );
         return true;

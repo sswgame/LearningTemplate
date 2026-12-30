@@ -10,15 +10,12 @@ namespace sw
 {
     namespace
     {
-        struct AreaSurvivalNetSessionInternal
+        /** @brief `_id` 가 장비 id 인 명령입니다. `Craft` 의 레시피 id 는 만들어지는 장비 id 와 같다(장비가 아닌 id 는 읽는 쪽이 거절한다). */
+        bool hasGearID( SurvivalCommandType type )
         {
-            /** @brief `_id` 가 장비 id 인 명령입니다. `Craft` 의 레시피 id 는 만들어지는 장비 id 와 같다(장비가 아닌 id 는 읽는 쪽이 거절한다). */
-            static bool hasGearID( SurvivalCommandType type )
-            {
-                const bool bMake = type == SurvivalCommandType::Craft || type == SurvivalCommandType::Equip;
-                return bMake || type == SurvivalCommandType::Use;
-            }
-        };
+            const bool bMake = type == SurvivalCommandType::Craft || type == SurvivalCommandType::Equip;
+            return bMake || type == SurvivalCommandType::Use;
+        }
     } // namespace
 
     SurvivalCommandBody AreaSurvivalNetTraits::makeBody( const AreaSurvivalCatalog& catalog, const SurvivalCommand& command )
@@ -29,7 +26,7 @@ namespace sw
         body._value    = command._value;
         body._point    = command._point;
         body._step     = command._step;
-        if ( AreaSurvivalNetSessionInternal::hasGearID( command._type ) )
+        if ( hasGearID( command._type ) )
         {
             const vector<SurvivalGearDef>& listGear = catalog.getGear().getAll();
             for ( size_t index = 0; index < listGear.size(); ++index )
@@ -51,7 +48,7 @@ namespace sw
         command._step                           = body._step;
         const vector<SurvivalGearDef>& listGear = catalog.getGear().getAll();
         const bool                     bNoCode  = body._gearCode == 0;
-        if ( AreaSurvivalNetSessionInternal::hasGearID( command._type ) )
+        if ( hasGearID( command._type ) )
         {
             if ( bNoCode || body._gearCode > listGear.size() )
                 return false;

@@ -24,24 +24,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct DisplaceRenderTargetModifierInternal
-        {
-            /** @brief 텍스처 칸이 받을 확장자 글입니다(산출물 DDS + `textures` 임포트 원본). */
-            static string makeTextureAssetFilter()
-            {
-                string filter{ TextureImporter::kImportedExtension };
-                ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().forEachSourceExtension( TextureImporter::kImportFolder, [&filter]( string_view extension )
-                {
-                    filter += ',';
-                    filter += extension;
-                } );
-                return filter;
-            }
-        };
-    } // namespace
-
     /** @brief 정적 텍스처로 대체한 렌더 타깃 변위입니다. */
     class DisplaceRenderTargetModifier final : public MeshModifier
     {
@@ -53,7 +35,7 @@ namespace sw::editor
             , _textureParam{
                   addParam( MeshModifierParamDef{ "Texture", MeshModifierParamType::AssetPath, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f }, 1, "Static texture used in place of the runtime render target" }
                                 .withLayout( "Texture", "Static texture that replaces the realtime render target for editor baking" )
-                                .withAssetFilter( DisplaceRenderTargetModifierInternal::makeTextureAssetFilter() ) )
+                                .withAssetFilter( makeTextureAssetFilter() ) )
         },
             _amountParam{ addParam( MeshModifierParamDef{ "Amount", MeshModifierParamType::Float, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Displace", "Distance moved along the normal per unit height", "m" ) ) },
             _midLevelParam{ addParam( MeshModifierParamDef{ "Mid Level", MeshModifierParamType::Float, { 0.0f, 1.0f }, float3{ 0.0f, 0.0f, 0.0f } }.withLayout( "Displace", "Texture value that causes no displacement" ) ) },
@@ -117,6 +99,19 @@ namespace sw::editor
             return MeshModifier::fromFreePoint( shadermath::MeshModifierMath::applyTextureDisplace( MeshModifier::toFreePoint( point._position ), MeshModifier::toFreePoint( point._normal ),
                                                                                                     amount, MeshModifier::pickTextureChannel( color, getInt( _channelParam ) ),
                                                                                                     getFloat( _midLevelParam ), bSampled ) );
+        }
+
+    private:
+        /** @brief 텍스처 칸이 받을 확장자 글입니다(산출물 DDS + `textures` 임포트 원본). */
+        static string makeTextureAssetFilter()
+        {
+            string filter{ TextureImporter::kImportedExtension };
+            ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().forEachSourceExtension( TextureImporter::kImportFolder, [&filter]( string_view extension )
+            {
+                filter += ',';
+                filter += extension;
+            } );
+            return filter;
         }
 
     private:

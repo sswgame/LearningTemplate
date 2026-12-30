@@ -18,17 +18,14 @@ namespace sw
 {
     namespace
     {
-        struct CollapseComponentInternal
-        {
-            /** @brief 속도 0 의 앞선 — 반경 안 모든 것이 뒤에 든다. */
-            static constexpr float32 kWholeFront = 1.0e9f;
+        /** @brief 속도 0 의 앞선 — 반경 안 모든 것이 뒤에 든다. */
+        constexpr float32 kWholeFront = 1.0e9f;
 
-            static const hashed_string& getCatchType()
-            {
-                static const hashed_string s_name( "Collapse" );
-                return s_name;
-            }
-        };
+        const hashed_string& getCatchType()
+        {
+            static const hashed_string s_name( "Collapse" );
+            return s_name;
+        }
     } // namespace
 
     CollapseComponent::CollapseComponent( GameObject& owner )
@@ -123,14 +120,14 @@ namespace sw
         if ( _speed > 0.0f )
             _front += computeFrontSpeed( _speed, nearestLead, _maxLead, _catchUpScale ) * kTickInterval.toSecondsFloat32();
         else
-            _front = CollapseComponentInternal::kWholeFront;
+            _front = kWholeFront;
 
         for ( const GameObject* const pRunner : _listFound )
         {
             const float32 along = ( pRunner->getPrimarySceneComponent()->getWorldPosition() - origin ).dot( direction );
             if ( along <= _front )
             {
-                GimmickUtil::applyDamage( *pRunner, &getOwner(), CollapseComponentInternal::getCatchType(), _catchDamage );
+                GimmickUtil::applyDamage( *pRunner, &getOwner(), getCatchType(), _catchDamage );
                 ++_caughtCount;
                 _bFinished = SW_TRUE;
             }

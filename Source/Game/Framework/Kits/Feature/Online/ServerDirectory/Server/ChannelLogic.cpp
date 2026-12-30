@@ -19,76 +19,73 @@ namespace sw
 {
     namespace
     {
-        struct ChannelLogicInternal
+        /** @brief `ChannelModeration::apply` 의 커밋 시도 하나입니다. */
+        optional<ServiceStoreResult> moderate( ServiceCommitAttempt& attempt, const IStaffDirectory* pStaff, AccountID instigatorID, const ChannelModerateRequest& request,
+                                               UnixMilliseconds now, ChannelResult& outResult )
         {
-            /** @brief `ChannelModeration::apply` 의 커밋 시도 하나입니다. */
-            static optional<ServiceStoreResult> moderate( ServiceCommitAttempt& attempt, const IStaffDirectory* pStaff, AccountID instigatorID, const ChannelModerateRequest& request,
-                                                          UnixMilliseconds now, ChannelResult& outResult )
+            outResult = ChannelResult::NotAllowed;
+            ServiceChannelOperatorRecord instigator;
+            ServiceChannelOperatorRecord target;
+            uint64                       instigatorVersion = 0;
+            uint64                       targetVersion     = 0;
+            if ( ServiceSanctionStore::readOperator( attempt, instigatorID, instigator, instigatorVersion ) != ServiceStoreResult::Ok )
+                return ServiceStoreResult::Unavailable;
+            if ( ServiceSanctionStore::readOperator( attempt, request._targetID, target, targetVersion ) != ServiceStoreResult::Ok )
+                return ServiceStoreResult::Unavailable;
+            bool bStaff = false;
+            if ( pStaff != nullptr && pStaff->readIsStaff( attempt, request._targetID, bStaff ) != ServiceStoreResult::Ok )
+                return ServiceStoreResult::Unavailable;
+
+            ServiceAuditEntry audit;
+            audit._instigator = ServiceAuditLog::makeAccountInstigator( instigatorID );
+            audit._action     = request._action == ChannelModerateAction::Kick ? "channel.kick" : "channel.mute";
+            audit._subject    = ServiceKey<kServiceChannelScopeFormat>{ static_cast<uint64>( request._number ) }.str();
+            audit._memo       = request._memo;
+            audit._time       = now;
+            StringBuilder<constant::buffer::kMax128> after;
+            after.appendFormat( "target=%# seconds=%#", request._targetID, request._lengthSeconds );
+            audit._after = after.toString();
+
+            const bool bOperator  = VectorUtil::contains( instigator._listChannel, request._number );
+            const bool bProtected = VectorUtil::contains( target._listChannel, request._number ) || bStaff;
+            if ( bOperator == false || bProtected )
             {
-                outResult = ChannelResult::NotAllowed;
-                ServiceChannelOperatorRecord instigator;
-                ServiceChannelOperatorRecord target;
-                uint64                       instigatorVersion = 0;
-                uint64                       targetVersion     = 0;
-                if ( ServiceSanctionStore::readOperator( attempt, instigatorID, instigator, instigatorVersion ) != ServiceStoreResult::Ok )
+                ServiceAuditLog::commitRejection( attempt, audit );
+                return ServiceStoreResult::Ok;
+            }
+            ServiceTransaction transaction;
+            if ( request._action == ChannelModerateAction::Mute )
+            {
+                ServiceSanctionState state;
+                if ( ServiceSanctionStore::readState( attempt, request._targetID, state ) != ServiceStoreResult::Ok )
                     return ServiceStoreResult::Unavailable;
-                if ( ServiceSanctionStore::readOperator( attempt, request._targetID, target, targetVersion ) != ServiceStoreResult::Ok )
-                    return ServiceStoreResult::Unavailable;
-                bool bStaff = false;
-                if ( pStaff != nullptr && pStaff->readIsStaff( attempt, request._targetID, bStaff ) != ServiceStoreResult::Ok )
-                    return ServiceStoreResult::Unavailable;
-
-                ServiceAuditEntry audit;
-                audit._instigator = ServiceAuditLog::makeAccountInstigator( instigatorID );
-                audit._action     = request._action == ChannelModerateAction::Kick ? "channel.kick" : "channel.mute";
-                audit._subject    = ServiceKey<kServiceChannelScopeFormat>{ static_cast<uint64>( request._number ) }.str();
-                audit._memo       = request._memo;
-                audit._time       = now;
-                StringBuilder<constant::buffer::kMax128> after;
-                after.appendFormat( "target=%# seconds=%#", request._targetID, request._lengthSeconds );
-                audit._after = after.toString();
-
-                const bool bOperator  = VectorUtil::contains( instigator._listChannel, request._number );
-                const bool bProtected = VectorUtil::contains( target._listChannel, request._number ) || bStaff;
-                if ( bOperator == false || bProtected )
+                const string_view      scope = audit._subject;
+                const UnixMilliseconds until = now + Duration::fromSeconds( request._lengthSeconds );
+                // 더 긴 제재(GM 이 건 것)는 운영자가 줄이지 못한다
+                if ( ServiceSanctionStore::getScopedUntil( state, ServiceScopedSanctionType::ChatMute, scope, {}, now ) > until )
                 {
                     ServiceAuditLog::commitRejection( attempt, audit );
                     return ServiceStoreResult::Ok;
                 }
-                ServiceTransaction transaction;
-                if ( request._action == ChannelModerateAction::Mute )
-                {
-                    ServiceSanctionState state;
-                    if ( ServiceSanctionStore::readState( attempt, request._targetID, state ) != ServiceStoreResult::Ok )
-                        return ServiceStoreResult::Unavailable;
-                    const string_view      scope = audit._subject;
-                    const UnixMilliseconds until = now + Duration::fromSeconds( request._lengthSeconds );
-                    // 더 긴 제재(GM 이 건 것)는 운영자가 줄이지 못한다
-                    if ( ServiceSanctionStore::getScopedUntil( state, ServiceScopedSanctionType::ChatMute, scope, {}, now ) > until )
-                    {
-                        ServiceAuditLog::commitRejection( attempt, audit );
-                        return ServiceStoreResult::Ok;
-                    }
-                    if ( ServiceSanctionStore::setScoped( state, ServiceScopedSanctionType::ChatMute, scope, until, now ) == false )
-                        return ServiceStoreResult::Unavailable;
-                    ServiceSanctionStore::stageWrite( transaction, request._targetID, state );
-                }
-                const NetIdempotencyKey unique = NetIdempotencyKey::create();
-                ServiceAuditLog::stageEntry( transaction, audit, unique.getHigh(), unique.getLow() );
-                const ServiceStoreResult committed = attempt.commit( transaction );
-                if ( committed == ServiceStoreResult::Conflict )
-                    return nullopt;
-                outResult = ChannelResult::Ok;
-                return committed;
+                if ( ServiceSanctionStore::setScoped( state, ServiceScopedSanctionType::ChatMute, scope, until, now ) == false )
+                    return ServiceStoreResult::Unavailable;
+                ServiceSanctionStore::stageWrite( transaction, request._targetID, state );
             }
-        };
+            const NetIdempotencyKey unique = NetIdempotencyKey::create();
+            ServiceAuditLog::stageEntry( transaction, audit, unique.getHigh(), unique.getLow() );
+            const ServiceStoreResult committed = attempt.commit( transaction );
+            if ( committed == ServiceStoreResult::Conflict )
+                return nullopt;
+            outResult = ChannelResult::Ok;
+            return committed;
+        }
     } // namespace
 
     ServiceStoreResult ChannelModeration::apply( IServiceStoreConnection& connection, const IStaffDirectory* pStaff, AccountID instigatorID, const ChannelModerateRequest& request,
                                                  UnixMilliseconds now, ChannelResult& outResult )
     {
         return ServiceCommitRunner::run<ServiceStoreResult>( connection, "Channel.Moderate", [&]( ServiceCommitAttempt& attempt )
-        { return ChannelLogicInternal::moderate( attempt, pStaff, instigatorID, request, now, outResult ); } );
+        { return moderate( attempt, pStaff, instigatorID, request, now, outResult ); } );
     }
 
     ChannelResult ChannelLogic::evaluateModeration( AccountID instigatorID, const ChannelModerateRequest& request ) const

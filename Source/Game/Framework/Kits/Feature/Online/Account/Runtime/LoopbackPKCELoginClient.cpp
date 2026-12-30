@@ -18,21 +18,18 @@ namespace sw
 {
     namespace
     {
-        struct LoopbackPKCELoginClientInternal
-        {
-            static constexpr int32 kVerifierBytes  = 32; ///< base64url 로 43자이다. RFC 7636 의 43~128자 범위 안이다
-            static constexpr int32 kStateBytes     = 16;
-            static constexpr utf8  kCallbackPath[] = "/callback";
-            static constexpr utf8  kDonePage[]     = "<html><body>Sign-in finished. You can close this window and return to the game.</body></html>";
+        constexpr int32 kVerifierBytes   = 32; ///< base64url 로 43자이다. RFC 7636 의 43~128자 범위 안이다
+        constexpr int32 kLoginStateBytes = 16;
+        constexpr utf8  kCallbackPath[]  = "/callback";
+        constexpr utf8  kDonePage[]      = "<html><body>Sign-in finished. You can close this window and return to the game.</body></html>";
 
-            static void setPage( HTTPServerResponse& outResponse, int32 statusCode )
-            {
-                outResponse._statusCode = statusCode;
-                outResponse._listHeader.push_back( HTTPHeader{ "Content-Type", "text/html; charset=utf-8" } );
-                outResponse._listHeader.push_back( HTTPHeader{ "Cache-Control", "no-store" } );
-                StringUtil::assignBytes( outResponse._bodyBytes, kDonePage );
-            }
-        };
+        void setPage( HTTPServerResponse& outResponse, int32 statusCode )
+        {
+            outResponse._statusCode = statusCode;
+            outResponse._listHeader.push_back( HTTPHeader{ "Content-Type", "text/html; charset=utf-8" } );
+            outResponse._listHeader.push_back( HTTPHeader{ "Cache-Control", "no-store" } );
+            StringUtil::assignBytes( outResponse._bodyBytes, kDonePage );
+        }
     } // namespace
 
     LoopbackPKCELoginClient::LoopbackPKCELoginClient( ClockReference clock )
@@ -84,15 +81,14 @@ namespace sw
 
     uint64 LoopbackPKCELoginClient::beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds now )
     {
-        using Internal         = LoopbackPKCELoginClientInternal;
         const uint64 requestID = _requestIDAllocator.allocate();
         PendingLogin pending;
         pending._requestID            = requestID;
         pending._provider             = string( provider );
         pending._nonce                = serverNonce.getText(); // 서버가 낸 nonce — 서버가 한 번만 받는다(재사용한 ID 토큰을 막는다)
         const ProviderDesc* pSettings = findSettings( provider );
-        const bool          bSecrets  = pSettings != nullptr && tryMakeRandomText( Internal::kVerifierBytes, pending._codeVerifier ) &&
-                                        tryMakeRandomText( Internal::kStateBytes, pending._state );
+        const bool          bSecrets  = pSettings != nullptr && tryMakeRandomText( kVerifierBytes, pending._codeVerifier ) &&
+                                        tryMakeRandomText( kLoginStateBytes, pending._state );
         uint8               arrChallenge[NetSecurityConstant::kSHA256Size];
         const bool          bChallenge = bSecrets && _pProvider->tryComputeSHA256( reinterpret_cast<const uint8*>( pending._codeVerifier.reveal().data() ),
                                                                                    static_cast<int32>( pending._codeVerifier.size() ), arrChallenge );
@@ -150,8 +146,7 @@ namespace sw
 
     void LoopbackPKCELoginClient::onHTTPRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse )
     {
-        using Internal = LoopbackPKCELoginClientInternal;
-        if ( request._method != HTTPMethod::Get || request._path != Internal::kCallbackPath )
+        if ( request._method != HTTPMethod::Get || request._path != kCallbackPath )
         {
             outResponse._statusCode = HTTPConstant::kStatusNotFound;
             return;
@@ -172,7 +167,7 @@ namespace sw
         }
         PendingLogin login = *pFound; // 한 번 돌아온 로그인은 기다리지 않는다(같은 state 의 둘째 되돌아옴은 모르는 state 다)
         VectorUtil::removeAt( _listPending, static_cast<size_t>( pFound - _listPending.data() ) );
-        Internal::setPage( outResponse, HTTPConstant::kStatusOk );
+        setPage( outResponse, HTTPConstant::kStatusOk );
         const HTTPHeader*   pError       = request.findQuery( "error" );
         const HTTPHeader*   pCode        = request.findQuery( "code" );
         const ProviderDesc* pSettings    = findSettings( login._provider );
@@ -273,7 +268,7 @@ namespace sw
     string LoopbackPKCELoginClient::makeRedirectURI() const
     {
         StringBuilder<constant::buffer::kMax64> uri;
-        uri.appendFormat( "http://127.0.0.1:%#%#", static_cast<int32>( _redirectServer.getListenPort() ), LoopbackPKCELoginClientInternal::kCallbackPath );
+        uri.appendFormat( "http://127.0.0.1:%#%#", static_cast<int32>( _redirectServer.getListenPort() ), kCallbackPath );
         return uri.toString();
     }
 } // namespace sw

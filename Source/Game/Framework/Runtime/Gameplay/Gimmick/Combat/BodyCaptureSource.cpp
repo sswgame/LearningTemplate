@@ -14,14 +14,11 @@ namespace sw
 {
     namespace
     {
-        struct BodyCaptureSourceInternal
+        RigidBodyComponent* findCapturedBody( GameObjectManager& manager, uint64 objectID )
         {
-            static RigidBodyComponent* findBody( GameObjectManager& manager, uint64 objectID )
-            {
-                GameObject* const pObject = manager.findGameObjectByID( objectID );
-                return pObject != nullptr ? pObject->getComponent<RigidBodyComponent>() : nullptr;
-            }
-        };
+            GameObject* const pObject = manager.findGameObjectByID( objectID );
+            return pObject != nullptr ? pObject->getComponent<RigidBodyComponent>() : nullptr;
+        }
     } // namespace
 
     void BodyCaptureSource::capture( GameObjectManager& manager, const float3& center, float32 radius, uint32 maxCount, vector<CapturedObject>& outListTaken )
@@ -56,7 +53,7 @@ namespace sw
 
     bool BodyCaptureSource::drive( GameObjectManager& manager, uint64 key, const float3& position )
     {
-        RigidBodyComponent* const pBody = BodyCaptureSourceInternal::findBody( manager, key );
+        RigidBodyComponent* const pBody = findCapturedBody( manager, key );
         if ( pBody == nullptr )
             return false;
         pBody->setWorldPosition( position );
@@ -65,7 +62,7 @@ namespace sw
 
     void BodyCaptureSource::release( GameObjectManager& manager, uint64 key, const float3& /*position*/, const float3& velocity )
     {
-        RigidBodyComponent* const pBody = BodyCaptureSourceInternal::findBody( manager, key );
+        RigidBodyComponent* const pBody = findCapturedBody( manager, key );
         for ( const Record& record : _listRecord )
         {
             if ( record._objectID != key || pBody == nullptr )

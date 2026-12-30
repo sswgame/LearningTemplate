@@ -10,14 +10,14 @@ namespace sw
 {
     namespace
     {
-        struct BeastHuntBoardInternal
-        {
-            static constexpr int32 kKillScore   = 1000;
-            static constexpr int32 kPointScore  = 100;
-            static constexpr int32 kDamageScore = 10;
+        constexpr int32 kKillScore   = 1000;
+        constexpr int32 kPointScore  = 100;
+        constexpr int32 kDamageScore = 10;
 
-            static int32 computeDistance( int32 x, int32 y, int32 otherX, int32 otherY ) { return MathUtil::abs( x - otherX ) + MathUtil::abs( y - otherY ); }
-        };
+        int32 computeBoardDistance( int32 x, int32 y, int32 otherX, int32 otherY )
+        {
+            return MathUtil::abs( x - otherX ) + MathUtil::abs( y - otherY );
+        }
     } // namespace
 
     const utf8* BeastHuntBoardDef::findProblem() const
@@ -186,7 +186,7 @@ namespace sw
     bool BeastHuntBoard::canMove( size_t index, int32 x, int32 y ) const
     {
         const BeastHuntBoardPiece& piece    = _listPiece[index];
-        const int32                distance = BeastHuntBoardInternal::computeDistance( piece._x, piece._y, x, y );
+        const int32                distance = computeBoardDistance( piece._x, piece._y, x, y );
         const optional<int32>      there    = findPieceAt( x, y );
         const bool                 bFree    = there.has_value() == false || *there == static_cast<int32>( index );
         return bFree && distance <= getPieceDef( index )._move;
@@ -199,7 +199,7 @@ namespace sw
         {
             const BeastHuntBoardPiece& piece  = _listPiece[other];
             const bool                 bEnemy = piece._health > 0 && getSide( other ) != getSide( index );
-            if ( bEnemy == false || BeastHuntBoardInternal::computeDistance( x, y, piece._x, piece._y ) > getPieceDef( index )._range )
+            if ( bEnemy == false || computeBoardDistance( x, y, piece._x, piece._y ) > getPieceDef( index )._range )
                 continue;
             if ( found.has_value() == false || piece._health < _listPiece[static_cast<size_t>( *found )]._health )
                 found = static_cast<int32>( other );
@@ -231,8 +231,6 @@ namespace sw
 
     void BeastHuntBoard::playBeastTurn()
     {
-        using Internal = BeastHuntBoardInternal;
-
         for ( int32 move = 0; move < _pDef->_movesPerTurn && _result == MatchResult::Ongoing; ++move )
         {
             optional<int32> bestScore;
@@ -257,7 +255,7 @@ namespace sw
                     {
                         const bool bEnemy = _listPiece[other]._health > 0 && getSide( other ) == BeastHuntBoardSide::Hunter;
                         if ( bEnemy )
-                            nearest = MathUtil::min( nearest, Internal::computeDistance( x, y, _listPiece[other]._x, _listPiece[other]._y ) );
+                            nearest = MathUtil::min( nearest, computeBoardDistance( x, y, _listPiece[other]._x, _listPiece[other]._y ) );
                     }
                     int32                 score  = -nearest;
                     const optional<int32> target = findTarget( index, x, y );
@@ -265,9 +263,9 @@ namespace sw
                     {
                         const size_t other  = static_cast<size_t>( *target );
                         const int32  damage = computeDamage( index, x, y, other );
-                        score += damage * Internal::kDamageScore;
+                        score += damage * kDamageScore;
                         if ( damage >= _listPiece[other]._health )
-                            score += Internal::kKillScore + getPieceDef( other )._points * Internal::kPointScore;
+                            score += kKillScore + getPieceDef( other )._points * kPointScore;
                     }
                     if ( bestScore.has_value() == false || score > *bestScore )
                     {

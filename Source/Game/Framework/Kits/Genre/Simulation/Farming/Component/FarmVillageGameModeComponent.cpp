@@ -35,16 +35,13 @@ namespace sw
 {
     namespace
     {
-        struct FarmVillageGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "FVIL" };
+        constexpr StateFormatDesc kFarmVillageStateFormat{ "FVIL" };
 
-            /** @brief 시계의 지금 시각을 0 일 0:00 부터 센 분으로 바꿉니다(일정 시스템의 시간 축). */
-            static int32 computeAbsoluteMinute( const WorldClock& clock )
-            {
-                return clock.getDay() * constant::time::kMinutesPerDay + clock.getWholeHour() * constant::time::kMinutesPerHour + clock.getMinute();
-            }
-        };
+        /** @brief 시계의 지금 시각을 0 일 0:00 부터 센 분으로 바꿉니다(일정 시스템의 시간 축). */
+        int32 computeAbsoluteMinute( const WorldClock& clock )
+        {
+            return clock.getDay() * constant::time::kMinutesPerDay + clock.getWholeHour() * constant::time::kMinutesPerHour + clock.getMinute();
+        }
     } // namespace
 
     FarmVillageGameModeComponent::FarmVillageGameModeComponent( GameObject& owner )
@@ -104,7 +101,7 @@ namespace sw
         settings._clock = clock.getSettings();
         // 계획은 곧은 선(기본), 화면 안 걸음은 격자 길 — 도착 시각은 계획이 정하므로 격자를 바꿔도 일정이 갈리지 않는다.
         _schedule.setPathing( nullptr, &_finePathing );
-        if ( _schedule.initialize( *_pCatalog, settings, FarmVillageGameModeComponentInternal::computeAbsoluteMinute( clock ) ) == false )
+        if ( _schedule.initialize( *_pCatalog, settings, computeAbsoluteMinute( clock ) ) == false )
             return false;
         _listPosition.assign( static_cast<size_t>( _schedule.getNPCCount() ), float3{} );
         _listBodySpeed.assign( static_cast<size_t>( _schedule.getNPCCount() ), 0.0f );
@@ -209,8 +206,7 @@ namespace sw
 
     void FarmVillageGameModeComponent::serializeGameState( StateIO& io )
     {
-        using Internal = FarmVillageGameModeComponentInternal;
-        io.header( Internal::kStateFormat );
+        io.header( kFarmVillageStateFormat );
         if ( io.isOk() == false )
             return;
         ScheduleSaveState state;

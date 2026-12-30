@@ -26,21 +26,18 @@ namespace sw
 {
     namespace
     {
-        struct HitDecalComponentWatchesInternal
+        /** @brief 감시 값 `Hit.DecalCount` 입니다. 대상이 지금까지 세운 맞음 데칼 수입니다. */
+        [[nodiscard]] bool tryGetDecalCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            /** @brief 감시 값 `Hit.DecalCount` 입니다. 대상이 지금까지 세운 맞음 데칼 수입니다. */
-            [[nodiscard]] static bool tryGetDecalCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const HitDecalComponent* pDecals = query.findTargetComponent<HitDecalComponent>( outValue );
-                if ( pDecals == nullptr )
-                    return false;
-                // 질의 대상을 고르는 감시 값이라 칸의 `PROPERTY( Watch )`(첫 컴포넌트)로 옮기지 않는다. 수는 개발 구성 반사 칸으로 읽는다.
-                const uint32 spawnedCount = HitDecalComponent::StaticType()->requireCodeProperty( hashed_string( "_spawnedCount" ) ).getValue<uint32>( pDecals );
-                outValue.setNumber( spawnedCount );
-                return true;
-            }
-        };
+            const HitDecalComponent* pDecals = query.findTargetComponent<HitDecalComponent>( outValue );
+            if ( pDecals == nullptr )
+                return false;
+            // 질의 대상을 고르는 감시 값이라 칸의 `PROPERTY( Watch )`(첫 컴포넌트)로 옮기지 않는다. 수는 개발 구성 반사 칸으로 읽는다.
+            const uint32 spawnedCount = HitDecalComponent::StaticType()->requireCodeProperty( hashed_string( "_spawnedCount" ) ).getValue<uint32>( pDecals );
+            outValue.setNumber( spawnedCount );
+            return true;
+        }
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( hitDecalCount, "Hit.DecalCount", "Hit decals the target spawned so far", &HitDecalComponentWatchesInternal::tryGetDecalCount, true, false, DrawnFrame );
+    SW_AUTOMATION_QUERY_WATCH( hitDecalCount, "Hit.DecalCount", "Hit decals the target spawned so far", &tryGetDecalCount, true, false, DrawnFrame );
 } // namespace sw

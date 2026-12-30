@@ -21,14 +21,11 @@ namespace sw
 {
     namespace
     {
-        struct HidingSpotComponentInternal
+        TagID getHideActivityTag()
         {
-            static TagID getHideActivityTag()
-            {
-                static constexpr HashedNameLiteral kName{ "Activity.Hide" };
-                return TagRegistry::requireNative( kName );
-            }
-        };
+            static constexpr HashedNameLiteral kName{ "Activity.Hide" };
+            return TagRegistry::requireNative( kName );
+        }
     } // namespace
 
     HidingSpotComponent::HidingSpotComponent( GameObject& owner )
@@ -44,7 +41,7 @@ namespace sw
         if ( pSmart == nullptr )
             return false;
         TagContainer hide;
-        hide.addTag( HidingSpotComponentInternal::getHideActivityTag() );
+        hide.addTag( getHideActivityTag() );
         if ( pSmart->claimFreeSlot( who, hide ).has_value() == false )
             return false;
         who.addTag( TargetFilter::getHiddenTag() );

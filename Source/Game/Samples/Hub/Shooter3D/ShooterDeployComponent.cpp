@@ -28,20 +28,17 @@ namespace sw
 {
     namespace
     {
-        struct ShooterDeployComponentInternal
+        constexpr const utf8* kPlaceMineButton     = "PlaceMine";
+        constexpr const utf8* kPlaceTripwireButton = "PlaceTripwire";
+        constexpr const utf8* kCarryBodyButton     = "CarryBody";
+
+        constexpr float32 kCorpseHeight = 0.3f; ///< 누운 몸의 높이(시선이 닿는 점)
+
+        const hashed_string& getTripType()
         {
-            static constexpr const utf8* kPlaceMineButton     = "PlaceMine";
-            static constexpr const utf8* kPlaceTripwireButton = "PlaceTripwire";
-            static constexpr const utf8* kCarryBodyButton     = "CarryBody";
-
-            static constexpr float32 kCorpseHeight = 0.3f; ///< 누운 몸의 높이(시선이 닿는 점)
-
-            static const hashed_string& getTripType()
-            {
-                static const hashed_string s_name( "Trap" );
-                return s_name;
-            }
-        };
+            static const hashed_string s_name( "Trap" );
+            return s_name;
+        }
     } // namespace
 
     ShooterDeployComponent::ShooterDeployComponent( GameObject& owner )
@@ -57,15 +54,14 @@ namespace sw
 
     void ShooterDeployComponent::onTick( TickContext& context )
     {
-        using Internal = ShooterDeployComponentInternal;
         Component::onTick( context );
         const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
         if ( pPawn != nullptr )
         {
             const ControlIntent& intent = pPawn->getIntent();
-            _bMineRequested             = intent.wasTriggered( pPawn->findButton( hashed_string( Internal::kPlaceMineButton ) ) ) ? SW_TRUE : SW_FALSE;
-            _bTripwireRequested         = intent.wasTriggered( pPawn->findButton( hashed_string( Internal::kPlaceTripwireButton ) ) ) ? SW_TRUE : SW_FALSE;
-            _bCarryRequested            = intent.wasTriggered( pPawn->findButton( hashed_string( Internal::kCarryBodyButton ) ) ) ? SW_TRUE : SW_FALSE;
+            _bMineRequested             = intent.wasTriggered( pPawn->findButton( hashed_string( kPlaceMineButton ) ) ) ? SW_TRUE : SW_FALSE;
+            _bTripwireRequested         = intent.wasTriggered( pPawn->findButton( hashed_string( kPlaceTripwireButton ) ) ) ? SW_TRUE : SW_FALSE;
+            _bCarryRequested            = intent.wasTriggered( pPawn->findButton( hashed_string( kCarryBodyButton ) ) ) ? SW_TRUE : SW_FALSE;
         }
         const bool bRequested = _bMineRequested == SW_TRUE || _bTripwireRequested == SW_TRUE || _bCarryRequested == SW_TRUE;
         const bool bWatching  = _corpseFindRadius > 0.0f || _listPlacement.empty() == false;
@@ -163,7 +159,7 @@ namespace sw
                 if ( pTrap->trigger() )
                 {
                     pBarrel->setInstigator( getOwner().getHandle() );
-                    GimmickUtil::applyDamage( *pObject, &getOwner(), ShooterDeployComponentInternal::getTripType(), pTrap->getDamage() );
+                    GimmickUtil::applyDamage( *pObject, &getOwner(), getTripType(), pTrap->getDamage() );
                 }
                 break;
             }
@@ -182,7 +178,7 @@ namespace sw
             ShooterEnemyComponent* const pCorpse = ShooterEnemyComponent::findOn( manager, pGame->getEnemyObject( corpseIndex ) );
             if ( pCorpse == nullptr || pCorpse->canFindCorpse( _corpseFindDelay ) == false )
                 continue;
-            const float3 body = pCorpse->getPosition()._value + float3{ 0.0f, ShooterDeployComponentInternal::kCorpseHeight, 0.0f };
+            const float3 body = pCorpse->getPosition()._value + float3{ 0.0f, kCorpseHeight, 0.0f };
             for ( uint32 index = 0; index < pGame->getEnemyCount(); ++index )
             {
                 const ShooterEnemyComponent* const pEnemy = ShooterEnemyComponent::findOn( manager, pGame->getEnemyObject( index ) );

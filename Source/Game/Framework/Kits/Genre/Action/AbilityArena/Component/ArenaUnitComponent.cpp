@@ -35,14 +35,14 @@ namespace sw
 {
     namespace
     {
-        struct ArenaUnitComponentInternal
-        {
-            static constexpr float32 kSendDistance = 5.0f; ///< 보내기 명령이 바라보는 쪽으로 짚는 거리(m)
-            static constexpr float32 kMinAimWidth  = 0.1f; ///< 탄 반지름 0(선분)도 보이는 최소 폭(m, `AreaIndicatorComponent` 의 Width 하한)
+        constexpr float32 kSendDistance = 5.0f; ///< 보내기 명령이 바라보는 쪽으로 짚는 거리(m)
+        constexpr float32 kMinAimWidth  = 0.1f; ///< 탄 반지름 0(선분)도 보이는 최소 폭(m, `AreaIndicatorComponent` 의 Width 하한)
 
-            /** @brief 모델의 앞(+Z)이 @p facing 을 보게 하는 로컬 회전입니다. */
-            static float3 makeFacingRotation( const float3& facing ) { return float3{ 0.0f, OrientationUtil::computeYaw( facing ), 0.0f }; }
-        };
+        /** @brief 모델의 앞(+Z)이 @p facing 을 보게 하는 로컬 회전입니다. */
+        float3 makeFacingRotation( const float3& facing )
+        {
+            return float3{ 0.0f, OrientationUtil::computeYaw( facing ), 0.0f };
+        }
 
         const StatefulComponentAutoRegister<ArenaUnitComponent> s_arenaUnitComponentStateRegistration{ "ArenaUnitComponent" };
     } // namespace
@@ -69,7 +69,7 @@ namespace sw
         // 쓰러진 몸은 틱이 회전을 다시 적지 않고, 몸의 트랜스폼은 상태 코덱에 없다. 읽은 쪽으로 모델을 여기서 돌린다
         MeshComponent* const pMesh = getOwner().getComponent<MeshComponent>();
         if ( pMesh != nullptr )
-            pMesh->setLocalRotation( ArenaUnitComponentInternal::makeFacingRotation( _facing ) );
+            pMesh->setLocalRotation( makeFacingRotation( _facing ) );
     }
 
     SpawnStateReset ArenaUnitComponent::resetToSpawnState()
@@ -163,7 +163,7 @@ namespace sw
                 const bool                          bReady = pParty != nullptr && pBody != nullptr && pMode != nullptr;
                 if ( bReady == false )
                     return;
-                float3        point    = manager.getWorldOrigin().toAbsolute( pBody->getLocalPosition() ) + self._facing * ArenaUnitComponentInternal::kSendDistance;
+                float3        point    = manager.getWorldOrigin().toAbsolute( pBody->getLocalPosition() ) + self._facing * kSendDistance;
                 const float32 halfSize = pMode->getArenaHalfSize();
                 point._x               = MathUtil::clamp( point._x, -halfSize, halfSize );
                 point._z               = MathUtil::clamp( point._z, -halfSize, halfSize );
@@ -194,7 +194,7 @@ namespace sw
         position._z            = MathUtil::clamp( position._z, -halfSize, halfSize );
         pMesh->setLocalPosition( worldOrigin.toLocal( position ) );
         // 모델의 앞(+Z)을 바라보는 쪽으로 — AI 는 움직이지 않고도 몸을 돌린다.
-        pMesh->setLocalRotation( ArenaUnitComponentInternal::makeFacingRotation( _facing ) );
+        pMesh->setLocalRotation( makeFacingRotation( _facing ) );
     }
 
     PartyComponent* ArenaUnitComponent::findParty( GameObjectManager& manager ) const
@@ -274,7 +274,7 @@ namespace sw
                 return false;
             outShape._type   = AreaShapeType::Line;
             outShape._radius = pProjectile->_range;
-            outShape._width  = MathUtil::max( pProjectile->_radius * 2.0f, ArenaUnitComponentInternal::kMinAimWidth );
+            outShape._width  = MathUtil::max( pProjectile->_radius * 2.0f, kMinAimWidth );
             return true;
         }
         const optional<float32> range = ability.getParameter( "range" );

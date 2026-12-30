@@ -20,12 +20,9 @@ namespace sw
 {
     namespace
     {
-        struct ItemBoxComponentInternal
+        struct ChoiceWeight
         {
-            struct ChoiceWeight
-            {
-                float32 operator()( const ItemBoxChoice& choice ) const { return choice._weight; }
-            };
+            float32 operator()( const ItemBoxChoice& choice ) const { return choice._weight; }
         };
     } // namespace
 
@@ -80,7 +77,7 @@ namespace sw
             return hashed_string{};
         // 시드와 연 횟수로 뽑는다. 같은 순서로 열면 같은 것이 나온다.
         DeterministicRandom32 random( RandomMix::hashCoord( _openCount, 0, _seed ) );
-        const optional<int32> index = random.pickWeightedIndex( _listChoice, ItemBoxComponentInternal::ChoiceWeight{} );
+        const optional<int32> index = random.pickWeightedIndex( _listChoice, ChoiceWeight{} );
         if ( index.has_value() == false )
         {
             ++_openCount;

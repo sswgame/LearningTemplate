@@ -29,16 +29,13 @@ namespace sw
 {
     namespace
     {
-        struct HarborGunnerComponentInternal
+        /** @brief 총 한 자루의 섬광 · 탄도선 하나를 꺼냅니다. 풀은 하나만 돌려 쓴다(보이는 시간이 연사 간격보다 짧다). */
+        MeshComponent* spawnShotEffect( GameObjectManager& manager, PrefabPool& inoutPool, const string& prefabPath, const utf8* pName, Duration lifetimeSeconds )
         {
-            /** @brief 총 한 자루의 섬광 · 탄도선 하나를 꺼냅니다. 풀은 하나만 돌려 쓴다(보이는 시간이 연사 간격보다 짧다). */
-            static MeshComponent* spawnShotEffect( GameObjectManager& manager, PrefabPool& inoutPool, const string& prefabPath, const utf8* pName, Duration lifetimeSeconds )
-            {
-                if ( inoutPool.getPrefabPath() != prefabPath )
-                    inoutPool = PrefabPool( prefabPath, 1, SpawnLifetime::Derived ); // 처음 쓰거나 되살린 뒤
-                return ShooterEffectComponent::spawnFromPool( manager, inoutPool, 1, pName, lifetimeSeconds );
-            }
-        };
+            if ( inoutPool.getPrefabPath() != prefabPath )
+                inoutPool = PrefabPool( prefabPath, 1, SpawnLifetime::Derived ); // 처음 쓰거나 되살린 뒤
+            return ShooterEffectComponent::spawnFromPool( manager, inoutPool, 1, pName, lifetimeSeconds );
+        }
     } // namespace
 
     HarborGunnerComponent::HarborGunnerComponent( GameObject& owner )
@@ -170,7 +167,7 @@ namespace sw
     void HarborGunnerComponent::showShot( GameObjectManager& manager, const float3& muzzle, const float3& end )
     {
         const ResolvedShot& shot  = _weapon.getShot();
-        MeshComponent*      pMesh = HarborGunnerComponentInternal::spawnShotEffect( manager, _flashPool, _flashPrefab.path(), "HarborMuzzleFlash", _effectTime );
+        MeshComponent*      pMesh = spawnShotEffect( manager, _flashPool, _flashPrefab.path(), "HarborMuzzleFlash", _effectTime );
         if ( pMesh != nullptr )
         {
             pMesh->setLocalPosition( muzzle );
@@ -179,7 +176,7 @@ namespace sw
         }
         if ( shot._tracerWidth <= 0.0f )
             return; // 탄도선이 없는 탄
-        pMesh = HarborGunnerComponentInternal::spawnShotEffect( manager, _tracerPool, _tracerPrefab.path(), "HarborTracer", _effectTime );
+        pMesh = spawnShotEffect( manager, _tracerPool, _tracerPrefab.path(), "HarborTracer", _effectTime );
         if ( pMesh == nullptr || ShooterEffectComponent::placeSegment( *pMesh, muzzle, end, shot._tracerWidth ) == false )
             return;
         (void)_tintCache.applyLinear( *pMesh, shot._tracerColor );

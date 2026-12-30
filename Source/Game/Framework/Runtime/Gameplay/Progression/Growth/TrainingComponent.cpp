@@ -41,18 +41,15 @@ namespace sw
     {
         const StatefulComponentAutoRegister<TrainingComponent> s_trainingStateRegistration{ "TrainingComponent" };
 
-        struct TrainingComponentInternal
+        ActionResult runTrainingStart( ActionContext& context, const TrainingStartParams& params )
         {
-            static ActionResult runStart( ActionContext& context, const TrainingStartParams& params )
-            {
-                GameObject* const        pTarget   = context._world.find<ActionTargetContextKey>();
-                TrainingComponent* const pTraining = pTarget != nullptr ? pTarget->getComponent<TrainingComponent>() : nullptr;
-                return pTraining != nullptr && pTraining->start( params._drill ) == TrainingResult::Started ? ActionResult::Succeeded : ActionResult::Failed;
-            }
-        };
+            GameObject* const        pTarget   = context._world.find<ActionTargetContextKey>();
+            TrainingComponent* const pTraining = pTarget != nullptr ? pTarget->getComponent<TrainingComponent>() : nullptr;
+            return pTraining != nullptr && pTraining->start( params._drill ) == TrainingResult::Started ? ActionResult::Succeeded : ActionResult::Failed;
+        }
     } // namespace
 
-    SW_GAME_ACTION( TrainingStart, "training.start", TrainingStartParams, &TrainingComponentInternal::runStart );
+    SW_GAME_ACTION( TrainingStart, "training.start", TrainingStartParams, &runTrainingStart );
 
     TrainingDummyComponent::TrainingDummyComponent( GameObject& owner )
         : Component{ owner }

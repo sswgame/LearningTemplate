@@ -16,18 +16,15 @@ namespace sw
 {
     namespace
     {
-        struct ShooterXrayComponentInternal
-        {
-            /** @brief 이보다 짧은 뼈(손가락 · 소켓 본)는 그리지 않는다 — 트레이서 풀을 눈에 안 보이는 조각이 먹는다. */
-            static constexpr float32 kMinBoneLength = 0.08f;
+        /** @brief 이보다 짧은 뼈(손가락 · 소켓 본)는 그리지 않는다 — 트레이서 풀을 눈에 안 보이는 조각이 먹는다. */
+        constexpr float32 kMinBoneLength = 0.08f;
 
-            /** @brief @p body 의 뼈대 메시를 보이거나 숨깁니다. */
-            static void showBody( const GameObject& body, bool bVisible )
-            {
-                body.forEachComponentOfType<SkeletalMeshComponent>( [bVisible]( SkeletalMeshComponent* pMesh )
-                { pMesh->setVisible( bVisible ); } );
-            }
-        };
+        /** @brief @p body 의 뼈대 메시를 보이거나 숨깁니다. */
+        void showXrayBody( const GameObject& body, bool bVisible )
+        {
+            body.forEachComponentOfType<SkeletalMeshComponent>( [bVisible]( SkeletalMeshComponent* pMesh )
+            { pMesh->setVisible( bVisible ); } );
+        }
     } // namespace
 
     ShooterXrayComponent::ShooterXrayComponent( GameObject& owner )
@@ -75,14 +72,13 @@ namespace sw
 
     void ShooterXrayComponent::show( GameObjectManager& manager, const KillcamHit& hit, const float3& direction, Duration lifetime )
     {
-        using Internal                      = ShooterXrayComponentInternal;
         ShooterGameModeComponent* pGameMode = findMutableGameMode<ShooterGameModeComponent>( manager );
         if ( pGameMode == nullptr )
             return;
         const GameObject* pTarget = manager.resolveGameObject( hit._target );
         if ( pTarget != nullptr )
         {
-            Internal::showBody( *pTarget, false );
+            showXrayBody( *pTarget, false );
             _hiddenBody = hit._target;
         }
         const vector<float3>& listPoint = hit._listBoneSegment;
@@ -91,7 +87,7 @@ namespace sw
         {
             const float3& from = listPoint[index];
             const float3& to   = listPoint[index + 1];
-            if ( float3::getDistance( from, to ) < Internal::kMinBoneLength )
+            if ( float3::getDistance( from, to ) < kMinBoneLength )
                 continue;
             const bool bBroken = isBroken( hit._position, exit, from, to, _breakRadius );
             pGameMode->spawnTracer( from, to, _boneWidth, bBroken ? _brokenColor : _boneColor, lifetime );
@@ -109,7 +105,7 @@ namespace sw
     {
         const GameObject* pTarget = _hiddenBody.isValid() ? manager.resolveGameObject( _hiddenBody ) : nullptr;
         if ( pTarget != nullptr )
-            ShooterXrayComponentInternal::showBody( *pTarget, true );
+            showXrayBody( *pTarget, true );
         _hiddenBody  = GameObjectHandle{};
         _boneCount   = 0;
         _brokenCount = 0;

@@ -21,40 +21,37 @@ namespace sw
 {
     namespace
     {
-        struct InventoryInternal
+        constexpr uint32 kValueStateMinBytes    = 24; ///< 꾸미기 값 하나 — 이름 두 개(8) + 숫자 네 개(16)
+        constexpr uint32 kOptionStateMinBytes   = 8;  ///< 부옵션 하나 — 이름(4) + 값(4)
+        constexpr uint32 kSocketedStateMinBytes = 8;  ///< 끼운 것 하나 — 이름(4) + 품질(4)
+
+        /** @brief `Inventory::removeStack` · `countRemovable` 이 칸과 견주는 조각입니다. */
+        struct StackKey
         {
-            static constexpr uint32 kValueStateMinBytes    = 24; ///< 꾸미기 값 하나 — 이름 두 개(8) + 숫자 네 개(16)
-            static constexpr uint32 kOptionStateMinBytes   = 8;  ///< 부옵션 하나 — 이름(4) + 값(4)
-            static constexpr uint32 kSocketedStateMinBytes = 8;  ///< 끼운 것 하나 — 이름(4) + 품질(4)
+            InventorySlot _wanted{};
+            bool          _bStackable{ false }; ///< 겹치는 조각(닳지 않고 개체 상태가 없다)
 
-            /** @brief `Inventory::removeStack` · `countRemovable` 이 칸과 견주는 조각입니다. */
-            struct StackKey
+            /** @brief 칸 @p slot 이 이 조각으로 덜어 낼 칸이면 true 입니다. */
+            bool matches( const InventorySlot& slot )
             {
-                InventorySlot _wanted{};
-                bool          _bStackable{ false }; ///< 겹치는 조각(닳지 않고 개체 상태가 없다)
-
-                /** @brief 칸 @p slot 이 이 조각으로 덜어 낼 칸이면 true 입니다. */
-                bool matches( const InventorySlot& slot )
-                {
-                    // 겹침 키가 같은 칸(`isStackOf` — 같은 품질, 개체 상태 없음)에서만 뺀다. 다른 품질을 빼면 되돌린 뒤 품질이 바뀌고, 개체 상태가 있는 칸을 빼면 그 상태가 사라진다
-                    if ( _bStackable )
-                        return slot.isStackOf( _wanted._itemID, _wanted._quality );
-                    _wanted._count = slot._count; // 수는 견주지 않는다
-                    return slot.isSameContent( _wanted );
-                }
-            };
-
-            static StackKey makeStackKey( const ItemCatalog& catalog, const InventorySlot& stack )
-            {
-                const ItemDef* const pDef          = catalog.find( stack._itemID );
-                const bool           bNoDurability = pDef == nullptr || pDef->_maxDurability <= 0.0f;
-                StackKey             key{ stack, bNoDurability && stack.hasInstanceState() == false };
-                // `addStack` 이 칸에 둔 꼴과 견준다: 내구도 0 으로 온 새 조각은 최대치로 들어갔고, 수는 칸마다 나뉘었다
-                if ( bNoDurability == false && stack._durability <= 0.0f )
-                    key._wanted._durability = pDef->_maxDurability;
-                return key;
+                // 겹침 키가 같은 칸(`isStackOf` — 같은 품질, 개체 상태 없음)에서만 뺀다. 다른 품질을 빼면 되돌린 뒤 품질이 바뀌고, 개체 상태가 있는 칸을 빼면 그 상태가 사라진다
+                if ( _bStackable )
+                    return slot.isStackOf( _wanted._itemID, _wanted._quality );
+                _wanted._count = slot._count; // 수는 견주지 않는다
+                return slot.isSameContent( _wanted );
             }
         };
+
+        StackKey makeStackKey( const ItemCatalog& catalog, const InventorySlot& stack )
+        {
+            const ItemDef* const pDef          = catalog.find( stack._itemID );
+            const bool           bNoDurability = pDef == nullptr || pDef->_maxDurability <= 0.0f;
+            StackKey             key{ stack, bNoDurability && stack.hasInstanceState() == false };
+            // `addStack` 이 칸에 둔 꼴과 견준다: 내구도 0 으로 온 새 조각은 최대치로 들어갔고, 수는 칸마다 나뉘었다
+            if ( bNoDurability == false && stack._durability <= 0.0f )
+                key._wanted._durability = pDef->_maxDurability;
+            return key;
+        }
     } // namespace
 
     Inventory::Inventory( const ItemCatalog& catalog, int32 slotCount, float32 maxWeight )
@@ -339,7 +336,7 @@ namespace sw
             return true;
         if ( stack.isServerItem() )
             return false;
-        InventoryInternal::StackKey key = InventoryInternal::makeStackKey( *_pCatalog, stack );
+        StackKey key = makeStackKey( *_pCatalog, stack );
         return takeMatching(
             stack._count, [&key]( const InventorySlot& slot )
         { return key.matches( slot ); }, nullptr, TakeOrder::BackFirst );
@@ -349,8 +346,8 @@ namespace sw
     {
         if ( stack.isServerItem() )
             return 0;
-        InventoryInternal::StackKey key   = InventoryInternal::makeStackKey( *_pCatalog, stack );
-        int32                       count = 0;
+        StackKey key   = makeStackKey( *_pCatalog, stack );
+        int32    count = 0;
         for ( const InventorySlot& slot : _listSlot )
         {
             if ( slot.isEmpty() == false && key.matches( slot ) )
@@ -759,7 +756,7 @@ namespace sw
         uint32                schemaVersion = values.getSchemaVersion().value_or( 0 ); // 값이 있으면 늘 찍혀 있다(`InventorySlot::setCustomization`) — 빈 집합의 판은 뜻이 없다
         io.value( schemaVersion );
         uint32 valueCount = static_cast<uint32>( values.getValues().size() );
-        io.serializeCount( InventoryInternal::kValueStateMinBytes, valueCount );
+        io.serializeCount( kValueStateMinBytes, valueCount );
         for ( uint32 valueIndex = 0; valueIndex < valueCount && io.isOk(); ++valueIndex )
         {
             CustomizationValue value = io.isWriting() ? values.getValues()[valueIndex] : CustomizationValue{};
@@ -770,14 +767,14 @@ namespace sw
                 values.setValue( value );
         }
         io.list( slot._listDetachedPart );
-        io.list( slot._listSocketed, InventoryInternal::kSocketedStateMinBytes, [&io]( InventorySlot::SocketedItem& socketed )
+        io.list( slot._listSocketed, kSocketedStateMinBytes, [&io]( InventorySlot::SocketedItem& socketed )
         {
             io.value( socketed._itemID );
             io.value( socketed._quality );
             (void)io.validate( 0 <= socketed._quality && ( socketed._quality == 0 || socketed.isEmpty() == false ) ); // 빈 칸에는 품질이 없다
         } );
         io.list( slot._evolution._listPastForm );
-        io.list( slot._listRoll, InventoryInternal::kOptionStateMinBytes, [&io]( RolledOption& option )
+        io.list( slot._listRoll, kOptionStateMinBytes, [&io]( RolledOption& option )
         {
             io.value( option._id );
             io.value( option._value );
