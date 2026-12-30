@@ -1,4 +1,4 @@
-// ScavengerGameModeTest — 협동 수집 공포 디렉터: 명령은 판이 열린 동안만 받고, 봇 승무원 혼자 터미널에서 자물쇠 따개를 사고 잠긴 문을 열어 고철을 싣고 팔아 할당량을 채우며, 상태는 왕복한다(nogpu).
+// ScavengerGameModeTest — 협동 수집 공포 디렉터: 명령은 판이 열린 동안만 받고, 봇 승무원 혼자 터미널에서 자물쇠 따개를 사고 잠긴 문을 열어 고철을 싣고 팔아 할당량을 채우며, 위협은 내려 있는 동안만 나오고, 상태는 왕복한다(nogpu).
 #include "pch.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
@@ -65,6 +65,7 @@ namespace
   <Moon id="far" name="Far" cost="25" scrap="5" scrapMax="5"/>
   <Moon id="company" name="Company" company="true"/>
   <Threat id="lurker"/>
+  <Threat id="hound"/>
 </ScavengerCatalog>)";
 
     constexpr const utf8* kScavengerGameModeThreats = R"(<SpawnTable budgetPerMinute="0" maxBudget="1" startBudget="0" refund="false"><Entry id="lurker" cost="1" weight="1" tags="Indoor"/></SpawnTable>)";
@@ -405,6 +406,48 @@ SW_TEST_CASE( ScavengerGameModeTest, ClockRunsOnlyOnTheMoonAndWeatherScalesTheSc
     SW_EXPECT_EQUAL( ScavengerPhase::InOrbit, ScavengerGameModeComponentTestAccess::getPhase( *pDirector ) );
     SW_EXPECT_EQUAL( 1, pState->getClock().getDay() );
     SW_EXPECT_NEAR( 6.0f, pState->getClock().getHour(), 1.0e-2f );
+    manager.endPlay();
+}
+
+/** @brief [ScavengerGameModeTest] 위협은 내려 있는 동안만 스폰 표에서 실내 · 실외에 하나씩 나오고, 이륙하면 사라진다 */
+SW_TEST_CASE( ScavengerGameModeTest, ThreatsComeOutOfTheTableOnlyOnTheMoon )
+{
+    ScavengerGameModeFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    constexpr const utf8* kQuickThreats = R"(<SpawnTable budgetPerMinute="60" maxBudget="1" startBudget="0" refund="false"><Entry id="lurker" cost="1" weight="1" max="1" tags="Indoor"/><Entry id="hound" cost="1" weight="1" max="1" tags="Outdoor"/></SpawnTable>)"; // 1 초 안에 하나씩
+    SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._domain.makeDiskPath( "scavenger/data/quick.spawns.xml" ), kQuickThreats ).has_value() );
+    game::ScopedGameScope       scopedScope( fixture._scope );
+    GameObjectManager           manager;
+    ScavengerGameModeComponent* pDirector = ScavengerGameModeFixture::addDirector( manager, "company", false );
+    SW_REQUIRE_NOT_NULL( pDirector );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pDirector, "_threatTable", test::ScopedScratchDomain::makeID( "scavenger/data/quick.spawns.xml" ).str() ) );
+    manager.beginPlay();
+    SW_REQUIRE_TRUE( pDirector->isStarted() );
+    constexpr int32 kSteps = 60;
+    for ( int32 step = 0; step < kSteps; ++step )
+    {
+        manager.update( GameSeconds{ kScavengerGameModeStep } );
+    }
+    SW_EXPECT_TRUE( pDirector->getThreats().empty() ); // 궤도에서는 나오지 않는다
+
+    ScavengerCommand lever;
+    lever._bLeverTriggered = SW_TRUE;
+    SW_REQUIRE_TRUE( pDirector->submitCrewCommand( 0, lever ) );
+    for ( int32 step = 0; step < kSteps; ++step )
+    {
+        manager.update( GameSeconds{ kScavengerGameModeStep } );
+    }
+    SW_REQUIRE_EQUAL( size_t{ 2 }, pDirector->getThreats().size() );
+    for ( const ScavengerThreat& threat : pDirector->getThreats() )
+    {
+        SW_EXPECT_EQUAL( threat._entryID == hashed_string( "lurker" ), threat._bIndoor == SW_TRUE );
+        SW_EXPECT_EQUAL( threat._bIndoor == SW_FALSE, threat._areaID == ScavengerFacility::getOutsideAreaID() );
+    }
+
+    SW_REQUIRE_TRUE( pDirector->submitCrewCommand( 0, lever ) ); // 우주선을 떠나지 않았다
+    manager.update( GameSeconds{ kScavengerGameModeStep } );
+    SW_EXPECT_EQUAL( ScavengerPhase::InOrbit, ScavengerGameModeComponentTestAccess::getPhase( *pDirector ) );
+    SW_EXPECT_TRUE( pDirector->getThreats().empty() );
     manager.endPlay();
 }
 

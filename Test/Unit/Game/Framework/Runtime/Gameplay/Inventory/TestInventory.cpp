@@ -872,6 +872,27 @@ SW_TEST_CASE( CraftingTest, OutputsThatDoNotAllFitAreRefused )
     SW_EXPECT_EQUAL( 0, inventory.getItemCount( kSword ) );
 }
 
+/** @brief [CraftingTest] 처음부터 알지 않는 조합법은 배우기 전에 거절하고 재료를 남기며, 배우면 만든다 */
+SW_TEST_CASE( CraftingTest, UnlearnedRecipeIsRefusedUntilItIsLearned )
+{
+    sw::ItemCatalog catalog;
+    registerCatalog( catalog );
+    sw::RecipeCatalog recipes;
+    SW_REQUIRE_TRUE( recipes.loadFromDetachedText( R"(<RecipeCatalog><Recipe id="Secret" known="false"><In item="stone" count="1"/><Out item="arrow" count="1"/></Recipe></RecipeCatalog>)", "CraftingTest" ) );
+    const sw::hashed_string kRecipe{ "Secret" };
+    sw::Inventory           inventory{ catalog, 4 };
+    SW_REQUIRE_EQUAL( 1, inventory.addItem( kStone, 1 ) );
+    sw::Crafter crafter{ recipes };
+
+    SW_EXPECT_TRUE( crafter.craft( kRecipe, inventory, sw::hashed_string{}, 1 ) == sw::CraftResult::NotLearned );
+    SW_EXPECT_EQUAL( 1, inventory.getItemCount( kStone ) );
+    SW_EXPECT_EQUAL( 0, inventory.getItemCount( kArrow ) );
+    crafter.learnRecipe( kRecipe );
+    SW_EXPECT_TRUE( crafter.craft( kRecipe, inventory, sw::hashed_string{}, 1 ) == sw::CraftResult::Ok );
+    SW_EXPECT_EQUAL( 0, inventory.getItemCount( kStone ) );
+    SW_EXPECT_EQUAL( 1, inventory.getItemCount( kArrow ) );
+}
+
 /**
  * @brief [CraftingTest] 결함: 명령 바이트의 제작 횟수가 int32 재료 곱을 넘쳐 "재료 충분" 으로 통과하고 그 횟수만큼 돌았다 — 상한 밖 횟수는 거절하고 곱은 int64 다
  */

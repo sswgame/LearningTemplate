@@ -611,6 +611,24 @@ SW_TEST_CASE_F( KartRaceTest, BalloonBattleRanksByBalloonsAndEndsWithOneLeft )
     SW_EXPECT_EQUAL( 2, racer( 2 )._finishPlace );
 }
 
+/** @brief [KartRaceTest] 배틀은 시간이 다하면 풍선이 남은 차가 여럿이어도 끝나고 모두 순위를 받는다. 풍선을 잃은 차가 뒤다 */
+SW_TEST_CASE_F( KartRaceTest, BalloonBattleTimeOutRanksEveryKart )
+{
+    _settings._balloonCount = 3;
+    _settings._battleTime   = sw::Duration::fromSeconds( 0.5 );
+    open( KartTestUtil::makeRingDef( 3, {} ), 3 );
+    stepTimes( 1 );
+    SW_REQUIRE_EQUAL( sw::MatchPhase::InProgress, _race.getPhase() );
+    sw::KartItemFragment shell;
+    shell._spinTime = sw::Duration::fromSeconds( 1 );
+    SW_EXPECT_TRUE( KartRaceTestAccess::applyHit( _race, 0, 1, sw::hashed_string( "shell" ), shell ) );
+    stepTimes( 60 );
+    SW_EXPECT_EQUAL( sw::MatchPhase::Ended, _race.getPhase() );
+    SW_EXPECT_EQUAL( 3, _race.getFinishedCount() );
+    SW_EXPECT_EQUAL( 3, racer( 0 )._finishPlace );
+    SW_EXPECT_EQUAL( 3, racer( 1 )._finishPlace + racer( 2 )._finishPlace );
+}
+
 /**
  * @brief [KartTrackTest] 관성 이동: 같은 페달로 1 초 — 내리막 트랙이 평지보다 빠르고, 눈 구간(높은 구름 저항)이 빙판 구간보다 느리며, 빙판은 옆으로 더 미끄러진다
  */

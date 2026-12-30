@@ -1,4 +1,4 @@
-// KlondikeGameModeTest — 클론다이크 디렉터: 열기 전 명령 거절, 새 판의 장수, 뽑기 · 되돌리기, 어떤 명령을 섞어도 52 장이 그대로이고 모두 되돌리면 새 판으로 돌아옴, 쓴 상태 왕복, 없는 출발 자리 거절, 자동 플레이가 판을 끝냄(nogpu).
+// KlondikeGameModeTest — 클론다이크 디렉터: 열기 전 명령 거절, 새 판의 장수, 뽑기 · 되돌리기, 어떤 명령을 섞어도 52 장이 그대로이고 모두 되돌리면 새 판으로 돌아옴, 쓴 상태 왕복, 없는 출발 자리 거절, 자동 플레이가 판을 끝냄, 씬의 씨앗 35 가 지는 판과 이기는 판(nogpu).
 #include "pch.h"
 
 #include "Core/Subsystem/SubsystemCollection.h"
@@ -209,6 +209,41 @@ SW_TEST_CASE_F( KlondikeGameModeTest, AutoPlayEndsTheDealWithAResult )
     SW_EXPECT_EQUAL( kDeckCardCount, countCards() );
     if ( result == MatchResult::Win )
         SW_EXPECT_EQUAL( kDeckCardCount, *KlondikeGameModeComponentTestAccess::findFoundationCount( *_pGameMode ) );
+    _manager.endPlay();
+}
+
+/** @brief [KlondikeGameModeTest] 씬(`klondike.scene.xml`)의 씨앗 35 는 뽑고 되돌린 새 판을 자동 플레이에 맡기면 여섯 장만 올리고 막혀 진다 */
+SW_TEST_CASE_F( KlondikeGameModeTest, SceneSeedLosesWhenAutoPlayStartsFromTheDeal )
+{
+    SW_EXPECT_LOG( "GameMode.FinishWithoutMinigame" );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_seed", "35" ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_autoPlayInterval", "0.01" ) );
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->drawStock() );
+    SW_REQUIRE_TRUE( _pGameMode->undo() );
+    SW_EXPECT_TRUE( _pGameMode->getMatchResult() == MatchResult::Ongoing );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_bAutoPlay", "true" ) );
+    advance( 60 * 10 );
+    SW_EXPECT_TRUE( _pGameMode->getMatchResult() == MatchResult::Lose );
+    SW_EXPECT_EQUAL( 6, *KlondikeGameModeComponentTestAccess::findFoundationCount( *_pGameMode ) );
+    _manager.endPlay();
+}
+
+/** @brief [KlondikeGameModeTest] 같은 씨앗에서 두 장을 먼저 뽑고 맡기면 52 장을 모두 올려 이긴다 */
+SW_TEST_CASE_F( KlondikeGameModeTest, SceneSeedWinsWhenAutoPlayStartsAfterTwoDraws )
+{
+    SW_EXPECT_LOG( "GameMode.FinishWithoutMinigame" );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_seed", "35" ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_autoPlayInterval", "0.01" ) );
+    _manager.beginPlay();
+    SW_REQUIRE_TRUE( _pGameMode->drawStock() );
+    SW_REQUIRE_TRUE( _pGameMode->drawStock() );
+    SW_EXPECT_EQUAL( kDealtStock - 2, *KlondikeGameModeComponentTestAccess::findStockCount( *_pGameMode ) );
+    SW_EXPECT_EQUAL( 2, *KlondikeGameModeComponentTestAccess::findWasteCount( *_pGameMode ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_bAutoPlay", "true" ) );
+    advance( 60 * 10 );
+    SW_EXPECT_TRUE( _pGameMode->getMatchResult() == MatchResult::Win );
+    SW_EXPECT_EQUAL( kDeckCardCount, *KlondikeGameModeComponentTestAccess::findFoundationCount( *_pGameMode ) );
     _manager.endPlay();
 }
 
