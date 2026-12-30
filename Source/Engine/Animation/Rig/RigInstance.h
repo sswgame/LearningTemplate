@@ -199,7 +199,6 @@ namespace sw
         float32 computeNodeWeightWithCurve( uint32 nodeIndex, float32 curveFactor ) const;
 
     private:
-        PROPERTY( NoSave )
         SharedAssetRef<RigAsset>    _asset;
         vector<RigTargetDef>        _listTargetDef;
         vector<TargetValue>         _listTargetValue;

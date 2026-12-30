@@ -10,7 +10,6 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Data/Reflection/ReflectedField.h"
 #include "Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h"
 #include "Dev/Tools/AssetReload/ContentFolderWatcher.h"
 #include "Dev/Tools/DevToolsArguments.h"
@@ -156,7 +155,6 @@ namespace sw
             bool runEditorModuleCommandlets( const CommandLine& commandLine ) override { return EditorModuleCommandlet::runRequested( commandLine ); }
             void attachFrameHooks( Engine& engine ) override
             {
-                ReflectedFieldEntry::resolveAll(); // 칸 이름이 틀린 도구는 그 창을 열 때가 아니라 기동 때 멈춘다. 뒤에 올라오는 모듈(에디터 · 게임)의 상수는 단위 테스트가 본다
                 _frameSubscription = engine.getFrameHooks().add( _pDevTools->makeFrameHooks() );
                 _pDevTools->attachDevFeatures();
             }

@@ -1,9 +1,9 @@
 /**
  * @file ReflectedFieldRead.h
- * @brief 개발 도구 · 에디터 · 테스트가 런타임 형식의 private 칸을 getter · friend 없이 읽고 쓰는 도우미입니다(`TypeInfo::requireCodeProperty`).
+ * @brief 테스트가 런타임 형식의 private 칸을 getter · friend 없이 이름으로 읽고 쓰는 도우미입니다(`TypeInfo::requireCodeProperty`).
  * @details 혼자 적은 `PROPERTY( NoSave )` · `PROPERTY( CustomSave )` 의 멤버는 개발 구성에만 칸이 있다(`TypeInfo::_listDevProperty`). 평범한 값은 `read`, 그 밖의 형식은
  *          `readReference` 로 읽는다. 배포에는 그 칸이 없으므로 배포가 짓는 파일의 include 는 린트 `layers` 가 막는다(`TargetLayers.toml` 의 `clientbuild` · `serverbuild`).
- *          개발 도구가 쓰는 칸은 이름과 형식을 묶은 상수 `ReflectedField`(EngineDev)로 적는다. Foundation 에 두는 까닭: Engine · Foundation 단위 테스트는 제 모듈에 함께 지어져 EngineDev 를 못 본다.
+ *          이름은 컴파일러가 못 본다. 개발 도구 · 에디터는 멤버 포인터를 묶어 컴파일 때 검사받는 `PrivateField`(EngineDev)를 쓰고, 주소가 없는 비트 필드만 이것으로 읽는다. Foundation 에 두는 까닭: Engine · Foundation 단위 테스트는 제 모듈에 함께 지어져 EngineDev 를 못 본다.
  */
 #pragma once
 #include "Core/String/Name/hashed_string.h"

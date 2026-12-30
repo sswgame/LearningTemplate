@@ -11,7 +11,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Data/Reflection/ReflectedField.h"
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
@@ -40,10 +40,16 @@ namespace sw
 
     namespace
     {
-        const ReflectedField<AnimationSubsystem, uint64>                                  kFrameIndex{ "_frameIndex" };
-        const ReflectedField<AnimationSubsystem, AnimationSubsystem::ComponentPartition>  kComponentActive{ "_componentActive" };
-        const ReflectedField<AnimationSubsystem, GameObjectManager*>                      kManager{ "_pManager" };
-        const ReflectedField<AnimationSubsystem, vector<unique_ptr<IAnimationFrameHook>>> kListFrameHook{ "_listFrameHook" };
+        template <typename TName>
+        constexpr UnboundPrivateField kAnimationRewindField{};
+        template <>
+        constexpr PrivateField<&AnimationSubsystem::_frameIndex> kAnimationRewindField<struct FrameIndex>{};
+        template <>
+        constexpr PrivateField<&AnimationSubsystem::_componentActive> kAnimationRewindField<struct ActiveComponents>{};
+        template <>
+        constexpr PrivateField<&AnimationSubsystem::_pManager> kAnimationRewindField<struct Manager>{};
+        template <>
+        constexpr PrivateField<&AnimationSubsystem::_listFrameHook> kAnimationRewindField<struct FrameHooks>{};
 
         struct AnimationRewindRecorderInternal
         {
@@ -243,13 +249,13 @@ namespace sw
                 if ( _recorder.isEnabled() == false )
                     return;
                 SW_PROFILE_SCOPE( "GT.Animation.rewindRecord" );
-                const uint64 frameIndex = kFrameIndex.read( system );
-                for ( const SkeletalMeshComponent* pSkeletalMesh : kComponentActive.readReference( system ).getSkeletalMeshes() )
+                const uint64 frameIndex = kAnimationRewindField<FrameIndex>.read( system );
+                for ( const SkeletalMeshComponent* pSkeletalMesh : kAnimationRewindField<ActiveComponents>.read( system ).getSkeletalMeshes() )
                 {
                     _recorder.recordMesh( *pSkeletalMesh, frameIndex );
                 }
                 AnimationDebugState state;
-                kManager.readReference( system )->forEachActiveRegistered<SpriteAnimatorComponent>( _listHandleScratch, [this, &state, frameIndex]( SpriteAnimatorComponent& animator )
+                kAnimationRewindField<Manager>.read( system )->forEachActiveRegistered<SpriteAnimatorComponent>( _listHandleScratch, [this, &state, frameIndex]( SpriteAnimatorComponent& animator )
                 {
                     if ( animator.isPlaying() == false )
                         return;
@@ -274,7 +280,7 @@ namespace sw
                     if ( pSkeletalMesh->applyRewindPose( _scratchPose ) )
                         _bApplied = SW_TRUE;
                 }
-                kManager.readReference( system )->forEachActiveRegistered<SpriteAnimatorComponent>( _listHandleScratch, [this, scrubTime]( SpriteAnimatorComponent& animator )
+                kAnimationRewindField<Manager>.read( system )->forEachActiveRegistered<SpriteAnimatorComponent>( _listHandleScratch, [this, scrubTime]( SpriteAnimatorComponent& animator )
                 {
                     if ( animator.isPlaying() == false )
                         return;
@@ -320,7 +326,7 @@ namespace sw
 
     AnimationRewindRecorder* AnimationRewindRecorder::find( AnimationSubsystem& system )
     {
-        for ( const unique_ptr<IAnimationFrameHook>& pHook : kListFrameHook.readReference( system ) )
+        for ( const unique_ptr<IAnimationFrameHook>& pHook : kAnimationRewindField<FrameHooks>.read( system ) )
         {
             if ( StringUtil::equals( pHook->getHookName(), AnimationRewindHook::kHookName ) )
                 return &static_cast<AnimationRewindHook*>( pHook.get() )->getRecorder(); // 이 이름은 이 파일의 등록만 쓴다
