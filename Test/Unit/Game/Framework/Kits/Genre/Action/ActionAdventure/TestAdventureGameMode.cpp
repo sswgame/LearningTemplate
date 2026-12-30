@@ -8,9 +8,22 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
 SW_TEST_FILE_BEGIN( TestAdventureGameMode )
 
 using namespace sw;
+
+namespace
+{
+    /** @struct AdventureGameModeComponentTestAccess @brief `AdventureGameModeComponent` 의 비공개 값을 테스트에 엽니다. */
+    struct AdventureGameModeComponentTestAccess
+    {
+        static constexpr const utf8* kFallCountField = "_fallCount";
+
+        static int32 getFallCount( const AdventureGameModeComponent& self ) { return test::ReflectedFieldRead::read<int32>( self, kFallCountField ); }
+    };
+} // namespace
 
 /** @brief [AdventureGameModeTest] 판이 열리기 전의 입력 명령은 거절하고, 전투를 도는 쪽의 명령도 게이트 · 자리를 바꾸지 않는다 — 클라이언트 · 전투가 먼저 돌아도 판은 그대로다 */
 SW_TEST_CASE( AdventureGameModeTest, CommandsBeforeTheGameOpensChangeNothing )
@@ -28,8 +41,8 @@ SW_TEST_CASE( AdventureGameModeTest, CommandsBeforeTheGameOpensChangeNothing )
     SW_EXPECT_FALSE( pGameMode->applyPlayerDamage( 1 ) );
     SW_EXPECT_TRUE( pGameMode->getPendingEncounter().empty() );
     SW_EXPECT_TRUE( pGameMode->getEncounterRegion().empty() );
-    SW_EXPECT_EQUAL( 0.0f, pGameMode->getPlayerX() );
-    SW_EXPECT_EQUAL( 0, pGameMode->getFallCount() );
+    SW_EXPECT_EQUAL( 0.0f, pGameMode->getPlayerPosition()._x );
+    SW_EXPECT_EQUAL( 0, AdventureGameModeComponentTestAccess::getFallCount( *pGameMode ) );
 }
 
 SW_TEST_FILE_END()

@@ -127,9 +127,6 @@ namespace sw
         void announceBoss();
         /** @brief 4분의 1 하트 단위 피해입니다. 이번에 쓰러졌으면 true 이고, 전투를 닫고 일어설 지역의 자리에서 일어서 있습니다. */
         [[nodiscard]] bool applyPlayerDamage( int32 quarters );
-        /** @brief 개발 명령의 입구입니다. 쓰러졌는지는 명령의 성공 · 실패가 아니라 감시 값으로 본다. */
-        FUNCTION( DevCommand = "adventure.hurt", Tooltip = "Damage the player by this many quarter hearts" )
-        void hurtPlayer( int32 quarters ) { (void)applyPlayerDamage( quarters ); }
         /** @brief 4분의 1 하트 단위로 회복합니다(처형 회복). 가득 찬 몫은 버립니다. */
         void healPlayer( int32 quarters ) { (void)_campaign.getVitals().heal( quarters ); }
         /** @brief 걷기 속도 배율입니다(듣기 모드의 감속). 부르는 쪽이 걸음마다 다시 정합니다. */
@@ -155,37 +152,11 @@ namespace sw
         /** @brief 걷기 밖의 이동(주목 회피의 옆 뛰기 · 공중제비)을 벽 · 지역 판정을 지나 더합니다. 판이 열려 있지 않으면 아무것도 하지 않습니다. */
         void            shovePlayer( const float2& offset );
         FacingDirection getFacing() const { return _facing; }
-        FUNCTION( Watch = "Adventure.MapAreas", Tooltip = "Rooms of the area graph shown on the map" )
-        int32 getDiscoveredAreaCount() const;
-        FUNCTION( Watch = "Adventure.Orbs", Tooltip = "Shrine orbs not yet exchanged for a heart container" )
-        int32 getOrbCount() const { return _worldMap.has_value() ? _worldMap->getOrbCount() : 0; }
-        FUNCTION( Watch = "Adventure.BurningCells", Tooltip = "Cells of the grass patch that are burning" )
-        int32 getBurningCount() const { return _elements.has_value() ? _elements->countBurning() : 0; }
         /** @brief 풀밭의 화학 격자입니다. 판을 열기 전에는 nullptr 입니다. 격자 (0, 0) 칸의 모서리는 `getGrassMin` 이고 칸 한 변은 `getElementCellSize` 입니다. */
         const AdventureElementGrid* findElements() const { return _elements.findValue(); }
         const float2&               getGrassMin() const { return _grassMin; }
         const float2&               getGrassMax() const { return _grassMax; }
         float32                     getElementCellSize() const { return _elementCellSize; }
-        FUNCTION( Watch = "Adventure.PlayerX", Tooltip = "Adventure player plane X (m)" )
-        float32 getPlayerX() const { return _playerPosition._x; }
-        FUNCTION( Watch = "Adventure.PlayerZ", Tooltip = "Adventure player plane Z (m)" )
-        float32 getPlayerZ() const { return _playerPosition._y; }
-        FUNCTION( Watch = "Adventure.Health", Tooltip = "Adventure player health in quarter hearts" )
-        int32 getHealthQuarters() const { return _campaign.getVitals().computeHealthQuarters(); }
-        FUNCTION( Watch = "Adventure.Hearts", Tooltip = "Adventure player heart containers" )
-        int32 getHeartCount() const { return _campaign.getVitals().getHeartCount(); }
-        FUNCTION( Watch = "Adventure.Stamina", Tooltip = "Adventure player stamina left" )
-        float32 getStamina() const { return _campaign.getVitals().getStamina(); }
-        FUNCTION( Watch = "Adventure.StaminaMax", Tooltip = "Adventure player stamina wheel size, vessels included" )
-        float32 getStaminaMax() const { return _campaign.getVitals().getStaminaMax(); }
-        FUNCTION( Watch = "Adventure.Altitude", Tooltip = "Height of the player above the ground (m): climbing, updrafts, gliding, ceilings" )
-        float32 getAltitude() const { return _relicState.getAltitude(); }
-        FUNCTION( Watch = "Adventure.Gliding", Tooltip = "1 while an updraft or the glide after it holds the player in the air" )
-        int32 getGlidingValue() const { return _relicState.isGliding() ? 1 : 0; }
-        FUNCTION( Watch = "Adventure.OrbReward", Tooltip = "Vessel the shrine orbs are exchanged for at a camp" )
-        optional<string> getOrbRewardName() const;
-        FUNCTION( Watch = "Adventure.Falls", Tooltip = "Times the adventure player fell this game" )
-        int32 getFallCount() const { return _fallCount; }
         // ---- 유물 능력(클라이언트 모듈 · 전투를 도는 쪽 · 감시 값) ----
         const AdventureRelicState& getRelicState() const { return _relicState; }
         const AdventureRelicRules& getRelicRules() const { return _relicRules; }
@@ -199,64 +170,16 @@ namespace sw
         /** @brief 무기에 합친 재료가 더하는 피해입니다(전투를 도는 쪽이 읽는다). */
         FUNCTION( Watch = "Adventure.FuseBonus", Tooltip = "Weapon damage added by the fused material" )
         int32 computeWeaponFuseBonus() const { return _relicState.computeFuseBonus( _relicRules ); }
-        FUNCTION( Watch = "Adventure.Power", Tooltip = "Selected relic power" )
-        optional<string> getPowerName() const;
-        FUNCTION( Watch = "Adventure.Mask", Tooltip = "Mask worn by the player" )
-        optional<string> getMaskName() const;
-        FUNCTION( Watch = "Adventure.HeldProp", Tooltip = "Id of the prop the magnet holds (empty: none)" )
-        optional<string> getHeldPropName() const { return string( _relicState.getHeldProp().c_str() ); }
-        FUNCTION( Watch = "Adventure.FrozenProp", Tooltip = "Id of the prop stopped in time (empty: none)" )
-        optional<string> getFrozenPropName() const { return string( _relicState.getFrozenProp().c_str() ); }
-        FUNCTION( Watch = "Adventure.PropX", Tooltip = "Plane X (m) of the prop given as key" )
-        optional<float32> findPropX( const hashed_string& propID ) const;
-        FUNCTION( Watch = "Adventure.NpcX", Tooltip = "Plane X (m) of the villager given as key at the current time of day" )
-        optional<float32> findNPCPositionX( const hashed_string& npcID ) const;
-        FUNCTION( Watch = "Adventure.PropsBroken", Tooltip = "Rocks and ice pillars broken by bombs" )
-        int32 getBrokenPropCount() const { return _relicState.getBrokenCount(); }
-        FUNCTION( Watch = "Adventure.Pillars", Tooltip = "Ice pillars standing on water" )
-        int32 getPillarCount() const { return _relicState.countPillar(); }
-        FUNCTION( Watch = "Adventure.Riding", Tooltip = "1 while riding an attached device" )
-        int32 getRidingValue() const { return _relicState.isRiding() ? 1 : 0; }
-        FUNCTION( Watch = "Adventure.Copies", Tooltip = "Objects summoned by copying" )
-        int32 getCopyCount() const { return _relicState.getCopyCount(); }
-        FUNCTION( Watch = "Adventure.High", Tooltip = "1 while above a ceiling" )
-        int32 getHighValue() const { return _relicState.isHigh() ? 1 : 0; }
-        FUNCTION( Watch = "Adventure.SurfCharges", Tooltip = "Shield surfs left before the shield wears out" )
-        int32 getSurfCharges() const { return _relicState.getSurfCharges(); }
-        FUNCTION( Watch = "Adventure.Night", Tooltip = "1 during the night half of the day" )
-        int32 getNightValue() const { return _relicState.isNight( _relicRules ) ? 1 : 0; }
-        FUNCTION( Watch = "Adventure.Day", Tooltip = "Day of the current time loop, from 0" )
-        int32 getDay() const { return _relicState.getDay(); }
-        FUNCTION( Watch = "Adventure.Loops", Tooltip = "Times the days ran out and the world returned to the first day" )
-        int32 getLoopCount() const { return _relicState.getLoopCount(); }
-        FUNCTION( Watch = "Adventure.Storm", Tooltip = "1 while the storm song holds" )
-        int32 getStormValue() const { return _relicState.isStorming() ? 1 : 0; }
-        FUNCTION( Watch = "Adventure.Sparks", Tooltip = "1 while sparks warn that lightning will strike the carried metal" )
-        int32 getSparkValue() const { return _relicState.isSparking() ? 1 : 0; }
         /** @brief 장비를 넣어 두었는지입니다(전투를 도는 쪽은 맨손으로 친다). */
         FUNCTION( Watch = "Adventure.Stowed", Tooltip = "1 while the player keeps the gear put away" )
         int32 getStowedValue() const { return _relicState.isStowed() ? 1 : 0; }
         // ---- 겹세계(클라이언트 모듈 · 감시 값) ----
         const AdventureShadowWorld&      getShadowWorld() const { return _shadowWorld; }
         const AdventureShadowWorldRules& getShadowRules() const { return _shadowRules; }
-        FUNCTION( Watch = "Adventure.World", Tooltip = "World layer the adventure player is in (Light, Shadow)" )
-        optional<string> getWorldLayerName() const;
-        FUNCTION( Watch = "Adventure.Transformed", Tooltip = "1 while the player entered the shadow world without the charm and cannot use powers" )
-        int32 getTransformedValue() const { return _shadowWorld.isTransformed() ? 1 : 0; }
-        FUNCTION( Watch = "Adventure.ReturnPortal", Tooltip = "1 while the mirror left a portal back into the shadow world" )
-        int32 getReturnPortalValue() const { return _shadowWorld.hasReturnPortal() ? 1 : 0; }
-        FUNCTION( Watch = "Adventure.Fragments", Tooltip = "Shadow world fragments collected this game" )
-        int32 getCollectedFragmentCount() const { return _shadowWorld.getFragmentCount(); }
         /** @brief 변한 모습이 쓰기를 누르고 있어 냄새 자국을 보는 중이면 true 입니다(뷰가 자국을 그린다). */
         bool isSenseActive() const { return _bSenseHeld == SW_TRUE && _shadowWorld.isTransformed(); }
 
         const hashed_string& getRespawnRegion() const { return _campaign.getRespawnRegion(); }
-        /** @brief 지금 지역 id 입니다. 디렉터는 씬에 하나라 씬에 둘이면 값이 없다(번호가 작은 쪽을 고르지 않는다, `findUnique`). */
-        FUNCTION( Watch = "Adventure.Region", Tooltip = "Region id the adventure player stands in" )
-        optional<string> findUniqueCurrentRegion() const;
-        /** @brief 쓰러진 뒤 일어설 지역 id 입니다. 씬에 디렉터가 둘이면 값이 없다(`findUniqueCurrentRegion` 과 같다). */
-        FUNCTION( Watch = "Adventure.Respawn", Tooltip = "Region id the adventure player rises in after a fall" )
-        optional<string> findUniqueRespawnRegion() const;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -335,8 +258,6 @@ namespace sw
         void handlePlayerDowned( const AdventureRegionCatalog& regions );
         /** @brief 불러온 판이 지금 표에 없는 지역을 가리키면 일어설 자리로 옮깁니다. */
         void reconcileWithRegions( const AdventureRegionCatalog& regions );
-        /** @brief 씬의 디렉터가 이것 하나뿐이면 true 입니다(둘이면 `findUnique` 가 오류를 남긴다). */
-        bool isUniqueInScene() const;
 
     private:
         PROPERTY( Category = "Start", DisplayName = "Start Region", Tooltip = "Region id (*.regions.xml) a new game starts in, at its respawn point" )
