@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Engine/System/Config/ConfigReader.h"
+#include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Rendering/Visual/MeshLODSettings.h"

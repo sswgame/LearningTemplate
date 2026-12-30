@@ -15,6 +15,7 @@
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
+#include "Engine/Data/Serialization/Serializer/SerializeReadParams.h"
 #include "Engine/Data/Serialization/Serializer/StrictReadResult.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"

@@ -9,6 +9,7 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/Data/Serialization/Serializer/SerializeReadParams.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
