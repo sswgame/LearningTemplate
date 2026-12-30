@@ -12,9 +12,9 @@
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/scoped_lock.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/PagedArray.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Identity/IDAllocator.h"
 
 #include "Foundation/Network/Transport/Stream/StreamConnectionState.h"
 

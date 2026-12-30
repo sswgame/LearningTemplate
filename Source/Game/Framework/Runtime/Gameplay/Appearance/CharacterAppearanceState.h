@@ -5,8 +5,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
+#include "Core/Identity/IdentityToken.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CharacterAppearanceCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"

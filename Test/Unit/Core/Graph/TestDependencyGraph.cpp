@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Core/Container/DependencyGraph.h"
+#include "Core/Graph/DependencyGraph.h"
 
 #include "Framework/TestCaseRegistration.h"
 

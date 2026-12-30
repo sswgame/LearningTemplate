@@ -20,8 +20,6 @@ namespace sw
     PhysicsComponent::PhysicsComponent( GameObject& owner, PhysicsComponentPhase phase )
         : SceneComponent{ owner }
         , _pScenePhysics{ nullptr }
-        , _physicsIndex{ SceneList::kNotInList }
-        , _floorMissingIndex{ FloorMissingList::kNotInList }
         , _syncedTransformVersion{ 0 }
         , _syncedLocalPosition{}
         , _syncedLocalRotation{}
@@ -29,6 +27,7 @@ namespace sw
         , _phase{ phase }
         , _bRebuildPending{ SW_FALSE }
         , _bStreamingHeld{ SW_FALSE }
+        , _bFloorMissing{ SW_FALSE }
         , _bSyncedParented{ SW_FALSE }
         , _bBodyCreated{ SW_FALSE }
         , _bTeleportPending{ false }

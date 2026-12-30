@@ -5,10 +5,10 @@
  */
 #pragma once
 #include "Core/Container/EnumArray.h"
-#include "Core/Container/IdentityToken.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Identity/IdentityToken.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineMinimal.h"

@@ -27,18 +27,54 @@ namespace sw::editor
     {
         struct EditorSelectionSubsystemInternal
         {
-            /** @brief 선택 @p inoutSelection 에 @p listValue 를 모드 @p mode 로 적용합니다. 오브젝트 · 에셋 선택이 같은 접기를 쓴다(`UniqueList::apply`). */
+            /** @brief 선택을 적용하는 동안 값 하나의 상태입니다. */
+            struct TouchState
+            {
+                bool _bListed{ false };   ///< 목록에 칸이 있다(뺐어도 접기 전까지는 남아 있다)
+                bool _bSelected{ false }; ///< 지금 선택돼 있다
+            };
+
+            /**
+             * @brief 선택 @p inoutListSelection 에 @p listValue 를 모드 @p mode 로 적용합니다. 오브젝트 · 에셋 선택이 같은 접기를 쓴다.
+             * @details 선택은 고른 차례(맨 앞이 주 선택)라 정렬하지 않는다. 겹침은 @p listValue 의 정렬 사본에서 이분 탐색으로 보고 뺀 것은 끝에 한 번 접는다
+             *          — ( 선택 수 + 목록 길이 ) × log( 목록 길이 )다. 한 호출에서 뺐다가 다시 넣은 것은 원래 칸에 남는다.
+             */
             template <typename T>
-            static void applySelection( UniqueList<T>& inoutSelection, const vector<T>& listValue, SelectionMode mode )
+            static void applySelection( vector<T>& inoutListSelection, const vector<T>& listValue, SelectionMode mode )
             {
                 const SelectionModeInfo& info = SelectionModeInfo::get( mode );
                 if ( info.isUnorderedReplace() )
+                    inoutListSelection.clear();
+
+                vector<T> listTouched = listValue;
+                VectorUtil::sortUnique( listTouched );
+                const auto findTouched = [&listTouched]( const T& value ) -> optional<size_t>
                 {
-                    inoutSelection.clear();
-                    inoutSelection.reserve( listValue.size() );
+                    const auto it = std::lower_bound( listTouched.begin(), listTouched.end(), value );
+                    return it != listTouched.end() && *it == value ? optional<size_t>{ static_cast<size_t>( it - listTouched.begin() ) } : nullopt;
+                };
+                vector<TouchState> listState( listTouched.size() ); // `listTouched` 와 같은 번호
+                for ( const T& selected : inoutListSelection )
+                {
+                    const optional<size_t> index = findTouched( selected );
+                    if ( index.has_value() )
+                        listState[*index] = TouchState{ true, true };
                 }
-                inoutSelection.apply( listValue, [&info]( bool bSelected )
-                { return bSelected ? info._bRemove : info._bAdd == false; } );
+                for ( const T& value : listValue )
+                {
+                    TouchState& state = listState[*findTouched( value )];
+                    state._bSelected  = state._bSelected ? info._bRemove == false : info._bAdd;
+                    if ( state._bSelected && state._bListed == false )
+                    {
+                        inoutListSelection.push_back( value );
+                        state._bListed = true;
+                    }
+                }
+                (void)VectorUtil::removeIf( inoutListSelection, [&]( const T& selected )
+                {
+                    const optional<size_t> index = findTouched( selected );
+                    return index.has_value() && listState[*index]._bSelected == false;
+                } );
             }
         };
     } // namespace
@@ -48,7 +84,7 @@ namespace sw::editor
         if ( mode == SelectionMode::Replace )
         {
             pruneInvalid();
-            const bool bOnlySelected = pObject != nullptr && _selectedObject.size() == 1 && _selectedObject.front() == pObject->getHandle();
+            const bool bOnlySelected = pObject != nullptr && _listSelectedObject.size() == 1 && _listSelectedObject.front() == pObject->getHandle();
             if ( bOnlySelected )
                 return;
         }
@@ -68,7 +104,7 @@ namespace sw::editor
             if ( pObject != nullptr && pObject->getHandle().isValid() )
                 listHandle.push_back( pObject->getHandle() );
         }
-        EditorSelectionSubsystemInternal::applySelection( _selectedObject, listHandle, mode );
+        EditorSelectionSubsystemInternal::applySelection( _listSelectedObject, listHandle, mode );
         notifyChanged();
     }
 
@@ -76,14 +112,20 @@ namespace sw::editor
     {
         if ( pObject == nullptr )
             return false;
-        return _selectedObject.contains( pObject->getHandle() );
+        if ( _sortedRevision != _revision )
+        {
+            _listSortedObject = _listSelectedObject;
+            VectorUtil::sort( _listSortedObject );
+            _sortedRevision = _revision;
+        }
+        return std::binary_search( _listSortedObject.begin(), _listSortedObject.end(), pObject->getHandle() );
     }
 
     GameObject* EditorSelectionSubsystem::getPrimaryObject() const
     {
-        if ( _selectedObject.empty() )
+        if ( _listSelectedObject.empty() )
             return nullptr;
-        return findObject( _selectedObject.front() );
+        return findObject( _listSelectedObject.front() );
     }
 
     uint64 EditorSelectionSubsystem::getPrimaryObjectID() const
@@ -95,9 +137,9 @@ namespace sw::editor
     void EditorSelectionSubsystem::getSelectedObjects( vector<GameObject*>& outListObject ) const
     {
         outListObject.clear();
-        outListObject.reserve( _selectedObject.size() );
+        outListObject.reserve( _listSelectedObject.size() );
         GameObjectManager* pManager = findObjectManager();
-        for ( const GameObjectHandle handle : _selectedObject )
+        for ( const GameObjectHandle handle : _listSelectedObject )
         {
             GameObject* pObject = resolveIn( pManager, handle );
             if ( pObject != nullptr )
@@ -108,7 +150,7 @@ namespace sw::editor
     bool EditorSelectionSubsystem::hasLiveSelectedObject() const
     {
         GameObjectManager* pManager = findObjectManager();
-        for ( const GameObjectHandle handle : _selectedObject )
+        for ( const GameObjectHandle handle : _listSelectedObject )
         {
             if ( resolveIn( pManager, handle ) != nullptr )
                 return true;
@@ -133,7 +175,7 @@ namespace sw::editor
         if ( _parentedKey.matchOrStore( _revision, pManager ) )
             return _bHasParented == SW_TRUE;
         _bHasParented = SW_FALSE;
-        for ( const GameObjectHandle handle : _selectedObject )
+        for ( const GameObjectHandle handle : _listSelectedObject )
         {
             const GameObject* pObject = resolveIn( pManager, handle );
             if ( pObject != nullptr && pObject->getParent() != nullptr )
@@ -159,7 +201,7 @@ namespace sw::editor
         if ( candidates._key.matchOrStore( _revision, pManager ) )
             return candidates._listHandle;
         candidates._listHandle.clear();
-        for ( const GameObjectHandle handle : _selectedObject )
+        for ( const GameObjectHandle handle : _listSelectedObject )
         {
             const GameObject* pObject = resolveIn( pManager, handle );
             if ( pObject != nullptr && hasParts( *pObject ) )
@@ -171,9 +213,9 @@ namespace sw::editor
     void EditorSelectionSubsystem::getSelectedObjectIDs( vector<uint64>& outListID ) const
     {
         outListID.clear();
-        outListID.reserve( _selectedObject.size() );
+        outListID.reserve( _listSelectedObject.size() );
         GameObjectManager* pManager = findObjectManager();
-        for ( const GameObjectHandle handle : _selectedObject )
+        for ( const GameObjectHandle handle : _listSelectedObject )
         {
             const GameObject* pObject = resolveIn( pManager, handle );
             if ( pObject != nullptr )
@@ -236,7 +278,7 @@ namespace sw::editor
 
     void EditorSelectionSubsystem::selectAsset( string_view assetPath, SelectionMode mode )
     {
-        const bool bOnlySelected = _selectedAsset.size() == 1 && _selectedAsset.front() == assetPath;
+        const bool bOnlySelected = _listSelectedAsset.size() == 1 && _listSelectedAsset.front() == assetPath;
         if ( mode == SelectionMode::Replace && bOnlySelected )
             return;
         selectAssets( vector<string>{ string{ assetPath } }, mode );
@@ -252,20 +294,18 @@ namespace sw::editor
             if ( path.empty() == false )
                 listPath.push_back( path );
         }
-        EditorSelectionSubsystemInternal::applySelection( _selectedAsset, listPath, mode );
+        EditorSelectionSubsystemInternal::applySelection( _listSelectedAsset, listPath, mode );
         notifyChanged();
     }
 
     void EditorSelectionSubsystem::remapAssets( const unordered_map<string, string>& mapOldToNew )
     {
-        if ( mapOldToNew.empty() || _selectedAsset.empty() )
+        if ( mapOldToNew.empty() || _listSelectedAsset.empty() )
             return;
 
-        // 목록을 새 id 로 다시 쓰고 색인을 새로 만든다. 칸마다 색인을 고치면 A→B · B→C 처럼 이어 옮길 때 아직 안 바꾼 옛 B 와 겹쳐 보인다.
-        bool               bChanged = false;
-        UniqueList<string> remapped;
-        remapped.reserve( _selectedAsset.size() );
-        for ( string& selectedAsset : _selectedAsset.takeAll() )
+        // 모두 새 id 로 바꾼 뒤에 겹침을 본다. 칸마다 보면 A→B · B→C 처럼 이어 옮길 때 아직 안 바꾼 옛 B 와 겹쳐 보인다.
+        bool bChanged = false;
+        for ( string& selectedAsset : _listSelectedAsset )
         {
             const auto it = mapOldToNew.find( selectedAsset );
             if ( it != mapOldToNew.end() )
@@ -273,36 +313,36 @@ namespace sw::editor
                 selectedAsset = it->second;
                 bChanged      = true;
             }
-            (void)remapped.add( selectedAsset ); // 두 id 가 한 새 id 로 모이면 앞 칸 하나만 남는다
         }
-        _selectedAsset = std::move( remapped );
-        if ( bChanged )
-            notifyChanged();
+        if ( bChanged == false )
+            return;
+        (void)VectorUtil::removeRepeated<unordered_set<string>>( _listSelectedAsset ); // 두 id 가 한 새 id 로 모이면 앞 칸 하나만 남는다
+        notifyChanged();
     }
 
     string_view EditorSelectionSubsystem::getPrimaryAsset() const
     {
-        if ( _selectedAsset.empty() )
+        if ( _listSelectedAsset.empty() )
             return {};
-        return _selectedAsset.front();
+        return _listSelectedAsset.front();
     }
 
     void EditorSelectionSubsystem::clearObjectSelection()
     {
-        if ( _selectedObject.empty() == false )
+        if ( _listSelectedObject.empty() == false )
         {
-            _selectedObject.clear();
+            _listSelectedObject.clear();
             notifyChanged();
         }
     }
 
     void EditorSelectionSubsystem::clearAll()
     {
-        const bool bHadObjects = _selectedObject.empty() == false;
-        const bool bHadAssets  = _selectedAsset.empty() == false;
+        const bool bHadObjects = _listSelectedObject.empty() == false;
+        const bool bHadAssets  = _listSelectedAsset.empty() == false;
 
-        _selectedObject.clear();
-        _selectedAsset.clear();
+        _listSelectedObject.clear();
+        _listSelectedAsset.clear();
 
         if ( bHadObjects || bHadAssets )
             notifyChanged();
@@ -311,7 +351,7 @@ namespace sw::editor
     void EditorSelectionSubsystem::pruneInvalid()
     {
         GameObjectManager* pManager    = findObjectManager();
-        const size_t       removeCount = _selectedObject.removeIf( [pManager]( GameObjectHandle handle )
+        const size_t       removeCount = VectorUtil::removeIf( _listSelectedObject, [pManager]( GameObjectHandle handle )
         { return resolveIn( pManager, handle ) == nullptr; } );
         if ( removeCount > 0 )
             notifyChanged();
@@ -325,7 +365,8 @@ namespace sw::editor
 
     void EditorSelectionSubsystem::linkPreviewScope( Scene& scene, CommandStack& stack )
     {
-        _selectedObject.clear();
+        _listSelectedObject.clear();
+        ++_revision; // 알리지는 않지만 지난 답(`hasObject` 의 정렬 사본 · 최상위 집합)은 버린다
         _pPreviewScene       = &scene;
         _pPreviewStack       = &stack;
         _previewRegistration = editor::EditorFocusUtil::registerPreviewSelection( *this );
@@ -334,7 +375,8 @@ namespace sw::editor
     void EditorSelectionSubsystem::unlinkPreviewScope()
     {
         _previewRegistration.reset(); // 목록에서 빠지고, 대상 선택이었으면 메인으로 돌아온다(구독의 해제)
-        _selectedObject.clear();
+        _listSelectedObject.clear();
+        ++_revision; // `linkPreviewScope` 와 같다
         _pPreviewScene = nullptr;
         _pPreviewStack = nullptr;
     }

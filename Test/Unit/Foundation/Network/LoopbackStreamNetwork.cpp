@@ -5,7 +5,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/IDAllocator.h"
+#include "Core/Identity/IDAllocator.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"

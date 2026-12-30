@@ -16,7 +16,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Container/UniqueList.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -330,7 +329,7 @@ namespace sw
         unordered_map<string, unique_ptr<ModuleRecord>>  _mapModule;            ///< 값을 `unique_ptr` 로 들어 맵이 자라도 컨텍스트 주소가 고정이다(언리얼 `TMap<FName, TUniquePtr<…>>` 와 같은 모양)
         vector<ModuleLibrary>                            _listSharedModule;     ///< `loadSharedModule` 로 올린 공용 모듈(올린 순서 — 리로드 대상을 모두 내린 뒤 `shutdown` 이 거꾸로 내린다)
         unique_ptr<IModuleImageSource>                   _pImageSource;         ///< 원본 찾기 · 섀도 복사 · 올리기
-        UniqueList<string>                               _failedBuildName;      ///< 진 빌드가 집계에 `Failed` 로 적은 이름(`clearFailedBuilds` 가 비운다)
+        vector<string>                                   _listFailedBuildName;  ///< 진 빌드가 집계에 `Failed` 로 적은 이름(거듭 지면 겹친다 — `clearFailedBuilds` 가 접고 비운다)
         ModuleBuildWatch                                 _buildWatch;           ///< 빌드 끝 신호(이 프로세스의 빌드 · 바깥 빌드 스탬프). 폴더 감시는 첫 `registerModule` 이 건다
         MulticastDelegate<bool( const vector<string>& )> _onBeforeCommitBatch;  ///< 배치 직전 콜백(더한 순서 — 부를 때는 거꾸로, `broadcastUntilReverse`)
         MulticastDelegate<bool()>                        _reloadHolds;          ///< 리로드 잡음(`addReloadLock`)

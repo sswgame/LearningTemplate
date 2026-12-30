@@ -3,7 +3,7 @@
 #include "Engine/World/Destruction/Fracture/FractureGraph.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/UnionFind.h"
+#include "Core/Graph/UnionFind.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
 

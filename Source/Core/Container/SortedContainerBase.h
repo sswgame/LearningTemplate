@@ -12,9 +12,9 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/RaceDetectContext.h"
-#include "Core/Container/is_bitwise_relocatable.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/is_bitwise_relocatable.h"
 
 #if defined( SW_ENABLE_STL_CONTAINER )
     #error "SortedContainerBase is the native sorted container: include Core/Container/map.h or set.h (std aliases under SW_ENABLE_STL_CONTAINER)"

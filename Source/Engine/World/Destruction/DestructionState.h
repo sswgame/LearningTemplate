@@ -18,9 +18,9 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
+#include "Core/Identity/IDAllocator.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/World/Destruction/DestructionProfile.h"

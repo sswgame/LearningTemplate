@@ -14,8 +14,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/DevCounter.h"
-#include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
+#include "Core/Identity/IdentityToken.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/Duration.h"
 

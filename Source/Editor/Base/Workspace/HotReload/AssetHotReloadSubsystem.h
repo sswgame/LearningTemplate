@@ -4,7 +4,6 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/UniqueList.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -145,7 +144,7 @@ namespace sw::editor
         [[nodiscard]] bool isImportBusy() const { return _importQueue.isBusy(); }
         /** @brief 지금 도는 임포트 잡의 원본 수입니다(없으면 0). 상태줄이 보인다. */
         [[nodiscard]] size_t getRunningImportCount() const { return _importQueue.getRunningCount(); }
-        /** @brief 아직 잡에 싣지 않고 기다리는 원본 수입니다. */
+        /** @brief 아직 잡에 싣지 않고 기다리는 임포트 요청 수입니다. 겹친 원본은 잡을 시작할 때 접으므로, 도는 잡을 기다리는 동안 다시 바뀐 원본은 그만큼 더 센다. */
         [[nodiscard]] size_t getQueuedImportCount() const { return _importQueue.getQueuedCount(); }
         /** @brief 끝난(성공 · 실패 · 건너뜀 포함) 원본 임포트의 누적 수입니다. 시나리오가 `WaitUntil` 로 기다리는 값이다. */
         [[nodiscard]] uint64 getFinishedImportCount() const { return _importQueue.getFinishedCount(); }
@@ -170,7 +169,7 @@ namespace sw::editor
         /**
          * @class ImportQueue
          * @brief 바뀐 원본을 모아 한 번에 잡 하나로 워커에서 임포트하는 대기열입니다. 에디터 스레드에서만 부릅니다.
-         * @details 원본은 기다리거나(`_queued`) 지금 잡이 읽는다(`_running`). 결과를 아직 안 가져온 동안(`_bInFlight`)만 `_running` 이 뜻이 있다.
+         * @details 원본은 기다리거나(`_listQueued`) 지금 잡이 읽는다(`_listRunning`). 결과를 아직 안 가져온 동안(`_bInFlight`)만 `_listRunning` 이 뜻이 있다.
          *          끝난 원본의 뒤처리(캐시 리로드 · 덮어쓰기 질문 · 역참조)는 바깥이 한다.
          */
         class ImportQueue
@@ -178,16 +177,16 @@ namespace sw::editor
         public:
             ImportQueue();
 
-            bool   isBusy() const { return _bInFlight || _queued.empty() == false; }
+            bool   isBusy() const { return _bInFlight || _listQueued.empty() == false; }
             bool   isInFlight() const { return _bInFlight; }
-            size_t getRunningCount() const { return _bInFlight ? _running.size() : 0u; }
-            size_t getQueuedCount() const { return _queued.size(); }
+            size_t getRunningCount() const { return _bInFlight ? _listRunning.size() : 0u; }
+            size_t getQueuedCount() const { return _listQueued.size(); }
             uint64 getFinishedCount() const { return _finishedCount; }
             /** @brief 끝난 원본 임포트 하나를 셉니다. */
             void recordFinished() { ++_finishedCount; }
 
             /**
-             * @brief 원본 하나를 기다리게 합니다. 같은 원본이 이미 기다리면 합친다.
+             * @brief 원본 하나를 기다리게 합니다. 같은 원본이 이미 기다리면 `start` 가 합친다.
              * @details 같은 원본을 지금 임포트하는 중이면 잡을 취소한다(다음 원본 전에 멈춘다) — 그 잡이 읽은 내용은 낡았다.
              */
             void request( string_view relativePath, AssetSourceBatchImporterFunction pfnImport );
@@ -203,11 +202,11 @@ namespace sw::editor
             void shutdown();
 
         private:
-            unique_ptr<EditorAssetImportJob>          _pJob;
-            UniqueList<EditorAssetImportItem, string> _queued;        ///< 아직 잡에 싣지 않은 원본. 키는 소문자 경로다
-            UniqueList<EditorAssetImportItem, string> _running;       ///< 지금 도는 잡의 원본(키는 같다)
-            uint64                                    _finishedCount; ///< 끝난 원본 임포트의 누적 수
-            uint8                                     _bInFlight : 1; ///< 잡을 시작했고 결과를 아직 안 가져왔다
+            unique_ptr<EditorAssetImportJob> _pJob;
+            vector<EditorAssetImportItem>    _listQueued;    ///< 아직 잡에 싣지 않은 원본(올라온 차례, 겹칠 수 있다). `start` 가 정렬하고 접는다
+            vector<EditorAssetImportItem>    _listRunning;   ///< 지금 도는 잡의 원본(경로 차례, 겹침 없음). 잡 결과와 같은 차례다
+            uint64                           _finishedCount; ///< 끝난 원본 임포트의 누적 수
+            uint8                            _bInFlight : 1; ///< 잡을 시작했고 결과를 아직 안 가져왔다
         };
 
         /** @brief 바뀐 파일을 반영합니다(`applyChangedFile`). 에디터가 저장하며 이미 반영한 그 내용이면(`applySavedAsset` 의 내용 해시) 건너뛴다. */
@@ -217,7 +216,7 @@ namespace sw::editor
         /**
          * @brief @p relativePath 를 (펼쳐 넣는 종류면) 역색인에서 먼저 다시 읽고, 그것을 (사슬로) 펼쳐 넣는 에셋 가운데 캐시에 로드된 것을 의존 순서로 다시 읽고 씬에 알립니다.
          * @details 바뀐 에셋 자신이 아무 캐시에도 없어도 돈다 — 부모 머티리얼을 아무도 직접 쓰지 않아도 그것을 펼친 자식은 로드돼 있다. 순환은 계획이 오류로 멈춘다.
-         *          역색인의 첫 스캔이 끝나기 전이면 `_pendingCascade` 에 미루고 `update` 가 스캔 뒤에 돌린다 — 버리면 자식이 부모가 다시 바뀔 때까지 옛 내용으로 남는다.
+         *          역색인의 첫 스캔이 끝나기 전이면 `_listPendingCascade` 에 미루고 `update` 가 스캔 뒤에 돌린다 — 버리면 자식이 부모가 다시 바뀔 때까지 옛 내용으로 남는다.
          */
         void reloadDependents( const string& relativePath );
         /**
@@ -264,11 +263,12 @@ namespace sw::editor
          *          정체성: 소스 실행의 런타임 GUID 색인(`AssetIndex`)은 기동 때 한 번 훑은 것이다. 바깥 편집기 · git 이 만들거나 옮긴 에셋을 다음 기동 전에도 GUID 참조가 풀게 한다.
          *          지운 파일의 줄은 남는다 — 그 GUID 의 참조는 없는 파일을 읽어 로드 오류다.
          */
+        FUNCTION( TestCallable )
         void onAssetTreeChanged( const vector<FileChangeEvent>& listEvent );
         /**
          * @brief 바뀐 파일 묶음을 처리합니다. 수정 이벤트만 다룹니다. 감시 대리자가 부른다. 에디터 스레드에서만 부릅니다.
          * @details 워커 임포터의 원본이면 임포트 잡에 올리고, 그 밖의 파일은 `handleChangedFile` 로 보냅니다(로드된 에셋만 다시 읽는다).
-         *          임포트가 도는 동안은 그 밖의 파일의 처리를 미룬다(`_deferredFile`, 임포트가 모두 끝난 `update` 에서 처리) — 임포트 결과는 여러 파일이고(`.mesh` · 옆 폴더 · DDS)
+         *          임포트가 도는 동안은 그 밖의 파일의 처리를 미룬다(`_listDeferredFile`,임포트가 모두 끝난 `update` 에서 처리) — 임포트 결과는 여러 파일이고(`.mesh` · 옆 폴더 · DDS)
          *          쓰는 도중의 파일을 읽으면 안 된다. DDS 는 원자적이지 않게 쓰이고, 모델은 옆 폴더를 지우고 다시 쓴다. 동기 임포트에서는 임포트가 끝난 뒤에야 사건이 와서 생기지 않던 일이다.
          */
         void onAssetFileChanged( const vector<FileChangeEvent>& listEvent );
@@ -306,8 +306,8 @@ namespace sw::editor
         unordered_map<string, uint64>                                                    _mapAppliedContentHash;       ///< `applySavedAsset` 이 반영한 파일(루트 기준 경로, 소문자)의 내용 해시
         uint64                                                                           _cascadeReloadCount;          ///< 연쇄로 다시 읽은 에셋의 누적 수
         ImportQueue                                                                      _importQueue;                 ///< 바뀐 원본의 임포트
-        UniqueList<string>                                                               _deferredFile;                ///< 임포트가 도는 동안 미룬 바뀐 파일
-        UniqueList<string>                                                               _pendingCascade;              ///< 역색인의 첫 스캔을 기다리는 바뀐 파일(`reloadDependents`)
+        vector<string>                                                                   _listDeferredFile;            ///< 임포트가 도는 동안 미룬 바뀐 파일(겹칠 수 있다 — `flushDeferredFiles` 가 접는다)
+        vector<string>                                                                   _listPendingCascade;          ///< 역색인의 첫 스캔을 기다리는 바뀐 파일(`reloadDependents`. 겹칠 수 있다 — `update` 가 접는다)
         vector<OverwriteQuestion>                                                        _listOverwriteQuestion;       ///< 답을 기다리는 덮어쓰기 질문(`answerOverwrite`)
         uint64                                                                           _overwriteQuestionGeneration; ///< `_listOverwriteQuestion` 이 바뀔 때마다 늘어난다
         uint8                                                                            _bChangedPathsUnknown : 1;    ///< 개별 파일을 모르는 변경이 있었다(한도 초과)
@@ -319,12 +319,12 @@ namespace sw::editor
         Subscription                                                                     _scratchAssetWatch;           ///< 작업 도메인의 에셋 종류 감시 구독(`_assetWatch` 와 같은 처리)
         Subscription                                                                     _scratchContentWatch;         ///< 작업 도메인의 확장자와 무관한 감시 구독(`_contentWatch` 와 같은 처리)
         uint64                                                                           _contentChangeSerial;
-        UniqueList<string>                                                               _changedPath;       ///< 마지막 `takeChangedPaths` 뒤 바뀐 파일의 에셋 id(소문자). 묶음 하나가 수천 개다
-        shared_ptr<const AssetIdentityRules>                                             _pIdentityRules;    ///< 정체성 규칙(`Config/Dev/AssetIdentity.json`) — 워커 읽기와 함께 든다. 못 읽으면 비었다
-        unique_ptr<EditorBackgroundJob<AssetIdentityReadInput, vector<AssetIndexEntry>>> _pIdentityJob;      ///< 바뀐 파일의 정체성 읽기(워커)
-        UniqueList<string>                                                               _pendingIdentity;   ///< 잡에 아직 싣지 않은 정체성 파일(에셋 id)
-        uint64                                                                           _fencePrepareCount; ///< 울타리를 마친(또는 포기한) 때의 `AutomationScratchWorkspace::getPrepareCount`
-        uint64                                                                           _fenceArmedCount;   ///< 지금 세운 울타리가 본 `AutomationScratchWorkspace::getPrepareCount`
-        MonotonicNanoseconds                                                             _fenceDeadline;     ///< 울타리를 포기하는 단조 시계 시각
+        vector<string>                                                                   _listChangedPath;     ///< 마지막 `takeChangedPaths` 뒤 바뀐 파일의 에셋 id(소문자, 겹칠 수 있다 — 꺼낼 때 접는다). 묶음 하나가 수천 개다
+        shared_ptr<const AssetIdentityRules>                                             _pIdentityRules;      ///< 정체성 규칙(`Config/Dev/AssetIdentity.json`) — 워커 읽기와 함께 든다. 못 읽으면 비었다
+        unique_ptr<EditorBackgroundJob<AssetIdentityReadInput, vector<AssetIndexEntry>>> _pIdentityJob;        ///< 바뀐 파일의 정체성 읽기(워커)
+        vector<string>                                                                   _listPendingIdentity; ///< 잡에 아직 싣지 않은 정체성 파일(에셋 id, 겹칠 수 있다 — `pollIdentityJob` 이 접는다)
+        uint64                                                                           _fencePrepareCount;   ///< 울타리를 마친(또는 포기한) 때의 `AutomationScratchWorkspace::getPrepareCount`
+        uint64                                                                           _fenceArmedCount;     ///< 지금 세운 울타리가 본 `AutomationScratchWorkspace::getPrepareCount`
+        MonotonicNanoseconds                                                             _fenceDeadline;       ///< 울타리를 포기하는 단조 시계 시각
     };
 } // namespace sw::editor

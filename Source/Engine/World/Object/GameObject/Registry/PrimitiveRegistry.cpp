@@ -3,7 +3,7 @@
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/IDAllocator.h"
+#include "Core/Identity/IDAllocator.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/World/Object/Component/SceneTransformStorageSubsystem.h"

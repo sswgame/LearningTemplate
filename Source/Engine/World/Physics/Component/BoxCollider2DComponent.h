@@ -5,7 +5,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/TrackedList.h"
 #include "Core/Container/string.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
@@ -186,10 +185,5 @@ namespace sw
         uint8 _bTrigger : 1;
         PROPERTY( NoSave )
         uint8 _bSweepOriginValid : 1; ///< `_sweepOrigin` 이 있는지(시작 전 · 바디를 놓은 뒤에는 없다 — 다시 켠 콜라이더는 꺼진 자리에서 쓸리지 않는다)
-        PROPERTY( NoSave )
-        uint32 _colliderIndex; ///< 씬 물리의 콜라이더 목록 자리(`ColliderList` 만 적는다)
-
-    public:
-        using ColliderList = TrackedList<BoxCollider2DComponent, &BoxCollider2DComponent::_colliderIndex>; ///< 씬 물리의 콜라이더 목록
     };
 } // namespace sw

@@ -11,9 +11,9 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Container/SlotHandle.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Identity/SlotHandle.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Spatial/SpatialHashGrid2D.h"
 

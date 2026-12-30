@@ -13,9 +13,9 @@
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SecretBuffer.h"
-#include "Core/Container/SlotHandle.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/vector.h"
+#include "Core/Identity/SlotHandle.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 

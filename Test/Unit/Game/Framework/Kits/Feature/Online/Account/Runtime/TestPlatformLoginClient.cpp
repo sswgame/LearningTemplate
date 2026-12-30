@@ -3,7 +3,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/IDAllocator.h"
+#include "Core/Identity/IDAllocator.h"
 #include "Core/Event/EventBuffer.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/IPlatformLoginClient.h"

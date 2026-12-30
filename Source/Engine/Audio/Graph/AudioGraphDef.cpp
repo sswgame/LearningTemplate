@@ -4,8 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/Container/DependencyGraph.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Graph/DependencyGraph.h"
 
 #include "Engine/Audio/Graph/AudioGraph.h"
 #include "Engine/Audio/Mix/AudioMixerDef.h"

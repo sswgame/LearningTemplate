@@ -3,9 +3,9 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Core/Base/atomic.h"
-#include "Core/Container/SlotHandle.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Identity/SlotHandle.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/DeterministicRandom32.h"

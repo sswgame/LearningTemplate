@@ -3,7 +3,7 @@
 // 키트 Game_RealTimeStrategy(nogpu).
 #include "pch.h"
 
-#include "Core/Container/SlotHandle.h"
+#include "Core/Identity/SlotHandle.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"

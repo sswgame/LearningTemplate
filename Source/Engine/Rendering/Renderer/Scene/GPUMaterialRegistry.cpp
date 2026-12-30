@@ -3,8 +3,8 @@
 #include "Engine/Rendering/Renderer/Scene/GPUMaterialRegistry.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Identity/IDAllocator.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

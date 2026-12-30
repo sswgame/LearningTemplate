@@ -3,8 +3,8 @@
 #include "Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.h"
 
 #include "Core/Base/atomic.h"
-#include "Core/Container/SlotHandle.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Identity/SlotHandle.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"

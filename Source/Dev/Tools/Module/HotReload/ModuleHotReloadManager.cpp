@@ -158,7 +158,7 @@ namespace sw
         : _mapModule{}
         , _listSharedModule{}
         , _pImageSource{ std::move( pImageSource ) }
-        , _failedBuildName{}
+        , _listFailedBuildName{}
         , _buildWatch{ fileWatch }
         , _onBeforeCommitBatch{}
         , _reloadHolds{}
@@ -377,7 +377,7 @@ namespace sw
             // 빌드 실패도 모듈 리로드 실패다 — 옛 이미지로 계속 돈다(집계가 낡음으로 보인다). 이 프로세스가 시작한 빌드만 여기에 온다.
             if ( HotReloadTrackerSubsystem* const pTracker = engine::EngineScopeUtil::findSubsystem<HotReloadTrackerSubsystem>() )
                 pTracker->record( HotReloadType::Module, build._finishedModuleName, ReloadResult::Failed, "the module build failed - the previous image runs" );
-            (void)_failedBuildName.add( build._finishedModuleName ); // 이미 있으면 같은 낡음이다
+            _listFailedBuildName.push_back( build._finishedModuleName );
             // 실패한 빌드가 다시 쓴 모듈은 반쯤 완성된 집합일 수 있으므로 로드하지 않는다. 파일은 그대로라 다음에 성공한 빌드의 변경과 함께 로드된다.
             // 리로드 잡음(`addReloadLock`)에 막혀 대기로 남은 모듈도 같다 — 잡음이 풀릴 때 읽을 원본은 진 빌드가 쓴 것이다.
             const vector<string> listDropped = takeScheduledReloads();
@@ -414,13 +414,15 @@ namespace sw
     {
         HotReloadTrackerSubsystem* const               pTracker = engine::EngineScopeUtil::findSubsystem<HotReloadTrackerSubsystem>();
         vector<HotReloadTrackerSubsystem::BatchResult> listResult;
-        for ( string& name : _failedBuildName.takeAll() )
+        VectorUtil::sortUnique( _listFailedBuildName ); // 거듭 진 이름은 같은 낡음이다. 집계는 이름마다 풀어 차례와 무관하다
+        for ( string& name : _listFailedBuildName )
         {
             const ModuleRecord* const pRecord    = findRecord( name );
             const bool                bScheduled = pRecord != nullptr && ( pRecord->_bPendingReload || pRecord->_bMtimeDebouncing || pRecord->_bForceReload );
             if ( bScheduled == false )
                 listResult.push_back( HotReloadTrackerSubsystem::BatchResult{ std::move( name ), string{}, ChangeResult::Unchanged } );
         }
+        _listFailedBuildName.clear();
         if ( pTracker != nullptr )
             pTracker->recordBatch( HotReloadType::Module, listResult ); // `Unchanged` 는 낡은 이름만 풀고 갱신으로 세지 않는다
     }

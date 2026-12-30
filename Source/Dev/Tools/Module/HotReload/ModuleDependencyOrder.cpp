@@ -3,9 +3,9 @@
 #include "Dev/Tools/Module/HotReload/ModuleDependencyOrder.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
-#include "Core/Container/DependencyGraph.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/Graph/DependencyGraph.h"
 #include "Core/String/StringBuilder.h"
 
 namespace sw

@@ -84,7 +84,7 @@ namespace sw::editor
         GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
         inoutArgs._pActiveCamera    = EditorViewportClientViewModelInternal::findSceneViewCamera();
         inoutArgs._pCameraRegistry  = pManager != nullptr ? &pManager->getCameraRegistry() : nullptr;
-        inoutArgs._pListCollider    = pManager != nullptr ? &pManager->getSubsystem<sw::ScenePhysicsSubsystem>().getCollider2DSweep().getColliders().getItems() : nullptr;
+        inoutArgs._pListCollider    = pManager != nullptr ? &pManager->getSubsystem<sw::ScenePhysicsSubsystem>().getCollider2DSweep().getColliders() : nullptr;
         inoutArgs._pDebugDrawQueue  = &editor::EditorSubsystem::getSubsystem<DebugDrawQueueSubsystem>();
         inoutArgs._pObjectManager   = pManager;
     }

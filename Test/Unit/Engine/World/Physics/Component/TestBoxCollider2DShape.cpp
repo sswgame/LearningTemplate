@@ -2,6 +2,7 @@
 // 돌지 않은 콜라이더는 예전 온 크기 규약과 같은 판정을 내고(데이터는 값 절반으로 옮겼다), 돈 콜라이더는 덮는 축 정렬 상자가 아니라 돈 상자로 판정한다. 디바이스 없음(nogpu).
 #include "pch.h"
 
+#include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -9,6 +10,9 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Component/BoxCollider2DComponent.h"
+#include "Engine/World/Physics/Component/PhysicsComponent.h"
+#include "Engine/World/Physics/Scene/Collider2DSweep.h"
+#include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -126,6 +130,31 @@ SW_TEST_CASE( BoxCollider2DShapeTest, SweepFindsTheFirstContactFraction )
     target._center = float2{ 0.6f, 0.0f };
     SW_REQUIRE_TRUE( mover.sweep( float2{ 10.0f, 0.0f }, target, fraction ) );
     SW_EXPECT_NEAR( 0.0f, fraction, Internal::kTolerance );
+}
+
+/**
+ * @brief [BoxCollider2DShapeTest] 씬 물리의 콜라이더 · 바디 목록 차례 — 등록한 차례이고, 하나를 지우면 끝 원소가 그 자리로 온다.
+ *        결함이면(주소로 정렬하는 등) 접촉 알림과 바디 만들기 차례가 실행마다 달라져 물리가 결정적이지 않다
+ */
+SW_TEST_CASE( BoxCollider2DShapeTest, SceneListsFollowRegistrationOrder )
+{
+    using Internal = BoxCollider2DShapeTestInternal;
+    GameObjectManager       manager;
+    BoxCollider2DComponent* pFirst  = Internal::addCollider( manager, "First", float3{}, float2{ 0.5f, 0.5f } );
+    BoxCollider2DComponent* pSecond = Internal::addCollider( manager, "Second", float3{}, float2{ 0.5f, 0.5f } );
+    BoxCollider2DComponent* pThird  = Internal::addCollider( manager, "Third", float3{}, float2{ 0.5f, 0.5f } );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    SW_REQUIRE_NOT_NULL( pThird );
+    ScenePhysicsSubsystem&                 physics       = manager.getSubsystem<ScenePhysicsSubsystem>();
+    const vector<BoxCollider2DComponent*>& listCollider  = physics.getCollider2DSweep().getColliders();
+    const vector<PhysicsComponent*>&       listComponent = physics.getComponents( PhysicsComponentPhase::Body );
+    SW_EXPECT_TRUE( ( listCollider == vector<BoxCollider2DComponent*>{ pFirst, pSecond, pThird } ) );
+    SW_EXPECT_TRUE( ( listComponent == vector<PhysicsComponent*>{ pFirst, pSecond, pThird } ) );
+
+    SW_REQUIRE_TRUE( pFirst->getOwner().removeComponent( pFirst ) );
+    SW_EXPECT_TRUE( ( listCollider == vector<BoxCollider2DComponent*>{ pThird, pSecond } ) );
+    SW_EXPECT_TRUE( ( listComponent == vector<PhysicsComponent*>{ pThird, pSecond } ) );
 }
 
 SW_TEST_FILE_END()

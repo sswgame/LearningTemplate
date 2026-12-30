@@ -149,7 +149,6 @@ namespace sw
         , _bContinuous{ SW_FALSE }
         , _bTrigger{ SW_FALSE }
         , _bSweepOriginValid{ SW_FALSE }
-        , _colliderIndex{ ColliderList::kNotInList }
     {
     }
 
@@ -165,12 +164,12 @@ namespace sw
     {
         PhysicsComponent::onRegister( manager );
         registerFixedStep<&BoxCollider2DComponent::onPhysicsFrameBegin>( manager, FixedStepGroup::FrameBegin );
-        manager.getSubsystem<sw::ScenePhysicsSubsystem>().getCollider2DSweep().getColliders().add( *this );
+        manager.getSubsystem<sw::ScenePhysicsSubsystem>().getCollider2DSweep().registerCollider( *this );
     }
 
     void BoxCollider2DComponent::onUnregister( GameObjectManager& manager )
     {
-        manager.getSubsystem<sw::ScenePhysicsSubsystem>().getCollider2DSweep().getColliders().remove( *this );
+        manager.getSubsystem<sw::ScenePhysicsSubsystem>().getCollider2DSweep().unregisterCollider( *this );
         PhysicsComponent::onUnregister( manager );
     }
 

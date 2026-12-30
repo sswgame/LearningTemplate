@@ -12,8 +12,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
+#include "Core/Identity/IDAllocator.h"
 
 #include "Editor/Base/EditorSubsystem.h"
 

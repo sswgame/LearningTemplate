@@ -8,9 +8,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/IDAllocator.h"
 #include "Core/Container/pair.h"
 #include "Core/Container/vector.h"
+#include "Core/Identity/IDAllocator.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

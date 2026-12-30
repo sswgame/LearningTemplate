@@ -13,9 +13,9 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/SlotHandle.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Identity/SlotHandle.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"

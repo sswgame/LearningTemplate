@@ -49,7 +49,7 @@ namespace sw
         Subscription::Target<AllocationTracker, Subscription::Capacity::Single> s_allocationTrackerTarget{};
         /**
          * @brief 마지막으로 나눠 준 기록기 번호입니다(`AllocationTracker` 생성자). 0 은 "세지 않음" 이라 1 부터 나눈다.
-         * @details `IDAllocator<..., AtomicMonotonic>` 을 쓰지 않는다. 할당기는 Core 층 2 이고 IDAllocator.h 는 Container 층 3 이다. 그 헤더의 Reuse 판이
+         * @details `IDAllocator<..., AtomicMonotonic>` 을 쓰지 않는다. 할당기는 Core 층 2 이고 IDAllocator.h 는 Identity 층 4 다. 그 헤더의 Reuse 판이
          *          빈 칸 목록을 vector 로 들고, vector 는 이 할당기 위에 선다. 단조 판만 층 2 로 떼면 2026-11-29 에 한 형식으로 합친 정책을 다시 가른다.
          *          쓰는 곳이 이 칸 하나라 가르지 않는다.
          */

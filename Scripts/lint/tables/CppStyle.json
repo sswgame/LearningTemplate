@@ -63,7 +63,7 @@
         "Source/Core/Concurrency/scoped_lock.h|lock": "sw::unique_lock 자신이다. std 구성(SW_ENABLE_STL_MUTEX)에서는 std::unique_lock 의 별칭이다",
         "Source/Core/Concurrency/Futex.cpp|condition": "주소 대기(futex) 대체 구현의 버킷 대기다. 엔진 잠금 아래 원시 층이라 std 조건 변수를 쓴다",
         "Source/Core/Concurrency/thread.h|thread": "sw::thread · ThreadUtil 자신이다(std::thread 를 감싸 이름 · 정지 요청 · 합류를 붙이고, 스레드 id · 양보 · 잠들기의 창구다)",
-        "Source/Core/Container/is_bitwise_relocatable.h|smartptr": "std 스마트 포인터가 바이트째 옮길 수 있는 형식인지 정하는 형질 특수화다",
+        "Source/Core/Memory/is_bitwise_relocatable.h|smartptr": "std 스마트 포인터가 바이트째 옮길 수 있는 형식인지 정하는 형질 특수화다",
         "Source/Core/Container/map.h|pair": "std::map 의 할당자 형식 인자가 std::pair 다(std 구성의 별칭)",
         "Source/Core/Container/pair.h|pair": "sw::pair 자신이다. std::pair 와 양쪽으로 바뀌는 생성자 · 대입 · 변환 연산자를 두고, std 구성에서는 std::pair 의 형식 별칭이다",
         "Source/Core/Container/unordered_map.h|pair": "std::unordered_map 의 할당자 형식 인자가 std::pair 다(std 구성의 별칭)",

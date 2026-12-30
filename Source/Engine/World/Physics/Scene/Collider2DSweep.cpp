@@ -42,6 +42,16 @@ namespace sw
     {
     }
 
+    void Collider2DSweep::registerCollider( BoxCollider2DComponent& collider )
+    {
+        _listCollider.push_back( &collider );
+    }
+
+    void Collider2DSweep::unregisterCollider( const BoxCollider2DComponent& collider )
+    {
+        (void)VectorUtil::removeSingleSwap( _listCollider, &collider ); // 등록되지 않은 콜라이더면 뺄 것이 없다
+    }
+
     void Collider2DSweep::sweep( const IPhysicsScene2D* pScene, PhysicsContactEvents& inoutContacts )
     {
         if ( pScene == nullptr )
