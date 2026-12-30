@@ -137,7 +137,12 @@ SW_TEST_CASE( SurfaceFootprintTest, FootstepNotifyCastsFromTheSocketAndPlaysItsR
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "person.sockets.xml" ), SurfaceFootprintTestUtil::kSocketXML ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "person.notifies.xml" ), SurfaceFootprintTestUtil::kNotifyXML ).has_value() );
 
-    GameObjectManager               manager;
+    RecordingSoundPlayer soundPlayer;
+    SubsystemCollection  scope{ engine::EngineScopeUtil::getEngineSubsystems() };
+    SW_REQUIRE_TRUE( scope.registerBorrowed<ISoundPlayer>( &soundPlayer ) );
+    SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
+    services._pEngineSubsystems    = &scope;
+    GameObjectManager               manager{ services };
     RigidBodyComponent* const       pStoneGround = SurfaceFootprintTestUtil::addGround( manager, "Stone", 0.0f ); // 몸 아래
     RigidBodyComponent* const       pSnowGround  = SurfaceFootprintTestUtil::addGround( manager, "Snow", 2.0f );  // 소켓 아래
     GameObject* const               pPerson      = manager.createGameObject( hashed_string( "Person" ) );
@@ -167,6 +172,7 @@ SW_TEST_CASE( SurfaceFootprintTest, FootstepNotifyCastsFromTheSocketAndPlaysItsR
     SW_REQUIRE_NOT_NULL( pSnow );
     const SurfaceReactionDef* const pStep = pSnow->findReaction( SurfaceEvent::Footstep, false, TagContainer{}, SurfaceContact{} );
     SW_REQUIRE_NOT_NULL( pStep );
+    SW_EXPECT_EQUAL( 1, soundPlayer.countPosted( "Footstep.Snow" ) );
     SW_EXPECT_EQUAL( 1u, manager.getSubsystem<VFXEffectPoolSubsystem>().getPlayCount( hashed_string( pStep->_effect.get() ) ) );
     SW_EXPECT_EQUAL( 1u, manager.getSubsystem<SurfaceFootprintSubsystem>().getPlacedCount() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, pNotify->getActions().size() );

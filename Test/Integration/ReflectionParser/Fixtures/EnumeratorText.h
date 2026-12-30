@@ -1,6 +1,6 @@
 // EXPECT-GEN: { "first-one", static_cast<int64>( E::First ) },
 // EXPECT-GEN: { "second-one", static_cast<int64>( E::Second ) },
-// EXPECT-GEN: , nullptr, 0, kArrText
+// EXPECT-GEN: , 0, nullptr, kArrText
 // 열거자 고정 글은 글 → 값 표(`kArrText`)가 된다. 별칭이 없으면 별칭 칸을 채워 `_listText` 자리에 닿는다. 끝 표식은 글을 적지 않는다.
 #pragma once
 #include "Core/Base/TypeAliases.h"

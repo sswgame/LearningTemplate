@@ -6,7 +6,7 @@
 // EXPECT-GEN: static constexpr EnumData kData_Third = makeTraits( 4 )
 // EXPECT-GEN: static constexpr auto kArrData = ::sw::EnumArray<E, EnumData>::makeKeyed( {
 // EXPECT-GEN: { E::First, kData_First },
-// EXPECT-GEN: , nullptr, 0, {}, ::sw::EnumDataDesc::of( kArrData )
+// EXPECT-GEN: , 0, nullptr, {}, ::sw::EnumDataDesc::of( kArrData )
 // 열거자 값은 C++ 원문 그대로 옮긴다. 괄호 · 따옴표 안의 쉼표에서 나누지 않고, 괄호로 끝나는 식도 자르지 않는다. 형식은 열거 뒤에 선언해도 된다.
 #pragma once
 #include "Core/Base/TypeAliases.h"
