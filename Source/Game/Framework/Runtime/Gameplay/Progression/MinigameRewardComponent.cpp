@@ -17,6 +17,8 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
+
 namespace sw
 {
     MinigameRewardComponent::MinigameRewardComponent( GameObject& owner )

@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/Ray.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 

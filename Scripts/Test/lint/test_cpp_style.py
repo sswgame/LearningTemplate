@@ -481,6 +481,7 @@ class UnusedIncludeTest(unittest.TestCase):
         self.assertTrue(self.unused("class Loader { int32 _count; };"))
         self.assertFalse(self.unused("class Loader { ModuleCatalog* _pCatalog; };"), "a name of the included header")
         self.assertFalse(self.unused("class Loader { ModuleEntry _entry; };"), "a name only it brings in")
+        self.assertFalse(self.unused("class Loader { int32 count() { return T::make()->getCount(); } };"), "a member read without the type name")
         self.assertFalse(self.unused("class Loader {};", pch_closure=frozenset({"Host/Catalog.h"})), "the PCH already reads it")
         self.assertFalse(self.unused("class Loader {};", name="Host/LoaderFwd.h"), "an umbrella header")
 

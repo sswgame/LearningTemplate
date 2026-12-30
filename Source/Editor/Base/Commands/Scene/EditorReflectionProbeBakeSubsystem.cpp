@@ -19,6 +19,7 @@
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Lighting/ReflectionProbeAsset.h"
+#include "Engine/Rendering/Graphics/Lighting/ReflectionProbeFaceSet.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderViewCollector.h"
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"

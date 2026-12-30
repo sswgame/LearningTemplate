@@ -10,6 +10,7 @@
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/FatalFormat.h"

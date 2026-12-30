@@ -18,6 +18,7 @@
 #include "Engine/Data/Serialization/Serializer/StrictReadResult.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 
+#include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"

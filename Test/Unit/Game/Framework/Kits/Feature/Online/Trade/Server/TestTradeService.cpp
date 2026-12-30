@@ -12,6 +12,7 @@
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStateMachine.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"

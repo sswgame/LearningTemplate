@@ -7,6 +7,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 
 namespace sw
 {

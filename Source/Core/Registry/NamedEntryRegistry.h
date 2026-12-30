@@ -18,6 +18,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Registry/RegistrationList.h"
 #include "Core/Registry/StaticAutoRegister.h"
 
 #include <type_traits>

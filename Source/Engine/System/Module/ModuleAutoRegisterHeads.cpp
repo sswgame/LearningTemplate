@@ -26,6 +26,7 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/DescAutoRegister.h"
+#include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"

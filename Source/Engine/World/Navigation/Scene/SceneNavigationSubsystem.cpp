@@ -9,6 +9,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Task/TaskSubsystem.h"
 

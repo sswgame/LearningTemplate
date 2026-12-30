@@ -712,7 +712,7 @@ def _blank_spans(code: str, spans: Iterable[tuple[int, int]]) -> str:
 def collect_provided_names(text: str) -> dict:
     """
     파일이 주는 이름(색인 사실). `classes`: 이름공간 자리의 템플릿 아닌 클래스 정의 → [낱말, 이름공간], `others`: 그 밖에 이 파일이 선언하는 이름
-    (매크로 · 열거와 열거자 · 별칭 · 함수 · 변수 · 템플릿 · 안쪽 형식 · 정의 없이 앞 선언만 한 형식), `members`: 클래스 → 몸통의 낱말.
+    (매크로 · 열거와 열거자 · 별칭 · 함수 · 변수 · 템플릿 · 안쪽 형식 · 정의 없이 앞 선언만 한 형식), `members`: 이름공간 자리의 클래스(템플릿 포함) → 몸통의 낱말.
     """
     code = strip_code(text)
     braces = BraceMap(code)
@@ -731,10 +731,13 @@ def collect_provided_names(text: str) -> dict:
                     break
                 body = stripped
             others.update(CPP_IDENTIFIER.findall(body))
-        elif depth or is_template:
+        elif depth:
             others.add(name)
         else:
-            classes[name] = [keyword, braces.namespace_of(start)]
+            if is_template:
+                others.add(name)
+            else:
+                classes[name] = [keyword, braces.namespace_of(start)]
             members[name] = sorted(set(CPP_IDENTIFIER.findall(body)) - KEYWORDS)
     flat = _blank_spans(code, braces.code_spans + [(start, end) for start, end, *_ in braces.type_spans])
     forward: set[str] = set()
@@ -907,7 +910,8 @@ UMBRELLA_HEADER_SUFFIXES = ("Minimal.h", "Fwd.h", "pch.h", "Includes.h")   # 이
 def find_unused_includes(edges: Mapping[str, list[str]], list_pair: Iterable[tuple[str, str]], map_uses: Mapping[str, Mapping],
                          provided_of: Callable[[str], Mapping | None], pch_closure: set[str]) -> list[tuple[str, str]]:
     """
-    (헤더 H, H 가 include 한 헤더 P) 가운데 H 가 P 의 이름도, P 만 끌어오는 헤더의 이름도 쓰지 않는 쌍. 인자는 `find_candidates` 와 같다.
+    (헤더 H, H 가 include 한 헤더 P) 가운데 H 가 P 의 이름도, P 의 클래스가 가진 멤버(`T::StaticType()->_name` 처럼 형식 이름 없이 읽는 칸)도, P 만 끌어오는 헤더의
+    이름도 쓰지 않는 쌍. 인자는 `find_candidates` 와 같다.
     판정은 저장소 파일이 주는 이름만 본다 — 시스템 헤더의 이름을 주는 P 와 부수 효과만 있는 P 는 예외 표에 적는다. PCH 가 이미 읽는 P, 우산 헤더 H,
     `.inl` 을 include 하는 H(그 몸통이 쓰는 이름을 H 의 쓰임에서 알 수 없다)는 보지 않는다.
     """
@@ -921,6 +925,9 @@ def find_unused_includes(edges: Mapping[str, list[str]], list_pair: Iterable[tup
             continue
         used = set(map_uses[header]["light"]) | set(map_uses[header]["heavy"])
         if used & names_of(include):
+            continue
+        provided = provided_of(include)
+        if provided and any(set(map_uses[header]["access"]) & set(words) for words in provided["members"].values()):
             continue
         other: set[str] = set()
         for path in edges.get(header, ()):

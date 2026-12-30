@@ -7,6 +7,7 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
 
 #include "Framework/TestCaseRegistration.h"

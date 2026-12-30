@@ -12,6 +12,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"

@@ -14,6 +14,7 @@
 #include "Dev/Tools/Diagnostics/ReflectionReport.h"
 
 #include "Foundation/Reflection/DataValidator.h"
+#include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"

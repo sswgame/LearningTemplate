@@ -17,6 +17,7 @@
 #include "Engine/World/Scene/GameObjectHash.h"
 
 #include "Engine/World/Object/GameObject/GameObjectHandle.h"
+#include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/IContainerWrapper.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectValueOps.h"

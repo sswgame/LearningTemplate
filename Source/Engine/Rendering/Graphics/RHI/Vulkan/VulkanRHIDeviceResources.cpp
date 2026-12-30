@@ -21,6 +21,7 @@
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHIStagingPlacement.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITextureTransferUtil.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIBarrier.h"
+#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHICommandContext.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"

@@ -24,6 +24,8 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
+
 namespace sw
 {
     namespace

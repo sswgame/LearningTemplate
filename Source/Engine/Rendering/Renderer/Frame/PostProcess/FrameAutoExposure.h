@@ -12,6 +12,7 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw
 {

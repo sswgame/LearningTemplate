@@ -3,6 +3,7 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/File/ByteRange.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/FormatDesc.h"
