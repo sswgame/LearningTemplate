@@ -11,7 +11,6 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
@@ -55,67 +54,16 @@ namespace sw
         const ExtractionRaidRun&     getRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
         const ExtractionRaidCatalog* findCatalog() const { return _pCatalog.get(); }
 
-        FUNCTION( Watch = "ExtractionRaid.Phase", Tooltip = "ExtractionRaidPhase name: Base, Raid or Settled" )
-        optional<ExtractionRaidPhase> findPhase() const { return _run.transform( &ExtractionRaidRun::getPhase ); }
-        FUNCTION( Watch = "ExtractionRaid.Result", Tooltip = "ExtractionRaidResult name: why the raid ended" )
-        optional<ExtractionRaidResult> findResult() const { return _run.transform( &ExtractionRaidRun::getResult ); }
-        FUNCTION( Watch = "ExtractionRaid.PlayerHealth", Tooltip = "Player health" )
-        optional<float32> findPlayerHealth() const;
-        FUNCTION( Watch = "ExtractionRaid.PlayerX", Tooltip = "Player position x" )
-        optional<float32> findPlayerX() const;
-        FUNCTION( Watch = "ExtractionRaid.PlayerZ", Tooltip = "Player position z" )
-        optional<float32> findPlayerZ() const;
-        FUNCTION( Watch = "ExtractionRaid.BleedCount", Tooltip = "Bleed stacks on the player" )
-        optional<int32> findBleedCount() const;
-        FUNCTION( Watch = "ExtractionRaid.ArmorTier", Tooltip = "Tier of the armor worn in the equipment slot (0: none)" )
-        optional<int32> findArmorTier() const { return _run.transform( &ExtractionRaidRun::computeArmorTier ); }
-        FUNCTION( Watch = "ExtractionRaid.BagItems", Tooltip = "Items carried in the raid bag" )
-        optional<int32> findBagItemCount() const;
-        FUNCTION( Watch = "ExtractionRaid.StashItems", Tooltip = "Items kept in the stash" )
-        optional<int32> findStashItemCount() const;
-        FUNCTION( Watch = "ExtractionRaid.VisibleBots", Tooltip = "Living bots inside the player's vision cone or near radius" )
-        optional<int32> findVisibleBotCount() const { return _run.transform( &ExtractionRaidRun::countVisibleBots ); }
-        FUNCTION( Watch = "ExtractionRaid.LivingBots", Tooltip = "Bots still standing" )
-        optional<int32> findLivingBotCount() const { return _run.transform( &ExtractionRaidRun::countLivingBots ); }
-        FUNCTION( Watch = "ExtractionRaid.Shots", Tooltip = "Rounds the player fired in this raid" )
-        optional<int32> findShotCount() const { return _run.transform( &ExtractionRaidRun::getShotCount ); }
-        FUNCTION( Watch = "ExtractionRaid.BlockedShots", Tooltip = "Player rounds stopped by a bot's armor in this raid" )
-        optional<int32> findBlockedShotCount() const { return _run.transform( &ExtractionRaidRun::getBlockedCount ); }
-        FUNCTION( Watch = "ExtractionRaid.RaidTimeLeft", Tooltip = "Seconds left to extract (0 in the base)" )
-        optional<float32> findRaidTimeLeft() const { return _run.transform( &ExtractionRaidRun::getRaidTimeLeft ); }
-        FUNCTION( Watch = "ExtractionRaid.KeptItems", Tooltip = "Items the settlement moved into the stash" )
-        optional<int32> findKeptItemCount() const;
-        FUNCTION( Watch = "ExtractionRaid.LostItems", Tooltip = "Items the settlement lost" )
-        optional<int32> findLostItemCount() const;
-        FUNCTION( Watch = "ExtractionRaid.Cursor", Tooltip = "Selected stash slot, or slot count + counter offer number" )
-        optional<int32> findCursor() const { return _run.transform( &ExtractionRaidRun::getCursor ); }
-        FUNCTION( Watch = "ExtractionRaid.Money", Tooltip = "Balance in the counter shop's currency" )
-        optional<int64> findMoney() const { return _run.transform( &ExtractionRaidRun::computeMoney ); }
-        FUNCTION( Watch = "ExtractionRaid.QuestsDone", Tooltip = "Counter orders completed" )
-        optional<int32> findCompletedQuestCount() const { return _run.transform( &ExtractionRaidRun::countCompletedQuests ); }
-        FUNCTION( Watch = "ExtractionRaid.WeaponTier", Tooltip = "Tier of the gun worn in the equipment slot (0: the starting gun)" )
-        optional<int32> findWeaponTier() const { return _run.transform( &ExtractionRaidRun::computeWeaponTier ); }
-
-        // 시나리오 · 확인용 — 자리 잡기와 긴 싸움을 건너뛴다. 판정은 평소 규칙 그대로다.
-        FUNCTION( DevCommand = "extractionraid.place", Tooltip = "Put the player at x, z" )
-        void placePlayer( float32 x, float32 z );
-        FUNCTION( DevCommand = "extractionraid.face", Tooltip = "Turn the player toward the direction x, z" )
-        void facePlayer( float32 x, float32 z );
-        FUNCTION( DevCommand = "extractionraid.hurt", Tooltip = "Deal this much damage to the player" )
-        void hurtPlayer( int32 damage );
-        FUNCTION( DevCommand = "extractionraid.clock", Tooltip = "Set the seconds left to extract" )
-        void setRaidClock( int32 remainingSeconds );
-        FUNCTION( DevCommand = "extractionraid.reset_stash", Tooltip = "Empty the stash, the bag, the money and the orders, hand out the supplies again and write the stash file" )
-        void resetStash();
-
     protected:
         [[nodiscard]] bool startGame() override;
         void               updateMatch( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        FUNCTION( TestCallable )
         ExtractionRaidRun& requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 빈 계정으로 새 판을 만듭니다(상태 복원 · 보관함 초기화). 만들지 못하면 빈 값입니다. */
+        FUNCTION( TestCallable )
         [[nodiscard]] optional<ExtractionRaidRun> makeEmptyRun() const;
         /** @brief 받아 둔 카탈로그로 빈 계정의 보관함을 만듭니다. */
         ExtractionRaidStash makeStash() const;
