@@ -7,10 +7,10 @@
 #include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorFrameStepRegistration.h"
 #include "Editor/Shell/Backend/Model/FileDialog.h"
 #include "Editor/Shell/GUI/EditorMenuBar.h"
@@ -67,7 +67,7 @@ namespace sw::editor
                 if ( pWindow == nullptr )
                     return;
                 const PackEngineSettings& packEngineSettings = editor::EditorSubsystem::getSubsystem<const PackEngineSettings>(); // 필수 - 창이 있으면 팩 설정도 있다
-                const bool                bDirty             = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() || editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().countDirtyDocuments() > 0;
+                const bool                bDirty             = editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().isSceneUnsaved() || editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().countDirtyDocuments() > 0;
                 if ( rebuildIfChanged( packEngineSettings._windowTitle, findScenePath(), bDirty, findPlayState(), pWindowHost->getBaseTitle() ) )
                     pWindowHost->setBaseTitle( _title );
             }
@@ -109,7 +109,7 @@ namespace sw::editor
                 _pPlayState = pPlayState;
                 _bDirty     = bDirty ? SW_TRUE : SW_FALSE;
                 _bBuilt     = SW_TRUE;
-                _title      = EditorWorkspaceSubsystem::makeWindowTitle( gameTitle, scenePath, bDirty, pPlayState );
+                _title      = EditorSceneSessionSubsystem::makeWindowTitle( gameTitle, scenePath, bDirty, pPlayState );
                 return true;
             }
 

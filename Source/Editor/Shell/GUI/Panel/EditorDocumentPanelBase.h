@@ -161,7 +161,7 @@ namespace sw::editor
 
     protected:
         // 문서 패널의 기반은 이 둘뿐이다 — 열쇠를 둘만 만든다. 에셋 파일 하나를 고치는 패널이 직접 상속해 자체 열기 길과 문서 경로를 따로 들던 모양을 형식으로 막는다.
-        /** @brief 에셋 파일 하나(워크스페이스 포커스로 연다)의 기반입니다. */
+        /** @brief 에셋 파일 하나(에셋 포커스로 연다)의 기반입니다. */
         EditorDocumentPanelBase( const OwnerKey<EditorDocumentPanel>& /*key*/, EditorTextExtent initialSize )
             : EditorDocumentPanelBase{ initialSize }
         {

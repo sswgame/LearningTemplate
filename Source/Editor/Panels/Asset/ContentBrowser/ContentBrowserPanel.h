@@ -53,7 +53,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 1-1) 삭제와 테스트용 함수. 우클릭 Delete 는 requestDeleteAsset, 확인 모달, confirmDeleteAsset 순서로 진행한다. 자체 테스트도 같은 경로를 부른다
         // ------------------------------------------------------------------------------
-        /** @brief 에셋 id @p assetID 의 폴더로 가서 그 애셋을 고르고 작업 공간 포커스(인스펙터)를 옮깁니다(`ContentBrowserViewModel::revealAsset`). 디스크에 없는 애셋이면 false 입니다. */
+        /** @brief 에셋 id @p assetID 의 폴더로 가서 그 애셋을 고르고 에셋 포커스(인스펙터)를 옮깁니다(`ContentBrowserViewModel::revealAsset`). 디스크에 없는 애셋이면 false 입니다. */
         [[nodiscard]] bool revealAsset( string_view assetID ) { return _model.revealAsset( assetID ); }
 
         // ------------------------------------------------------------------------------

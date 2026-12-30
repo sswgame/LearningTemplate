@@ -4,7 +4,7 @@
 
 #include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Level/Scene/Model/DataLayersViewModel.h"
 
@@ -57,8 +57,8 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._pTags = "
     sw::Scene* const pScene = sw::editor::EditorSceneUtil::getActiveScene();
     SW_REQUIRE_NOT_NULL( pScene );
     SW_REQUIRE_NOT_NULL( sw::editor::EditorSubsystem::findEditorScope() ); // 헤드리스 에디터의 서비스 범위 안에서 돈다
-    sw::editor::EditorWorkspaceSubsystem& workspace = sw::editor::EditorSubsystem::getSubsystem<sw::editor::EditorWorkspaceSubsystem>();
-    const bool                            bWasDirty = workspace.isSceneUnsaved();
+    sw::editor::EditorSceneSessionSubsystem& sceneSession = sw::editor::EditorSubsystem::getSubsystem<sw::editor::EditorSceneSessionSubsystem>();
+    const bool                            bWasDirty = sceneSession.isSceneUnsaved();
     const sw::SceneSettings               original  = pScene->getSceneSettings();
     sw::SceneSettings                     withProbe = original;
     sw::SceneDataLayerDef                 probe{};
@@ -80,7 +80,7 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._pTags = "
         SW_EXPECT_TRUE( isProbeInitiallyActive( *pScene ) );
         SW_REQUIRE_EQUAL( stack.getCommandCount(), size_t{ 1 } );
         SW_EXPECT_TRUE( stack.getCommand( 0 )._label == "Set Data Layer On At Load" );
-        SW_EXPECT_TRUE( workspace.isSceneUnsaved() );
+        SW_EXPECT_TRUE( sceneSession.isSceneUnsaved() );
 
         // ViewState 는 바뀐 값을 값으로 담는다
         sw::editor::DataLayersViewModel::State state;
@@ -105,7 +105,7 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._pTags = "
     }
     pScene->setSceneSettings( original );
     if ( bWasDirty == false )
-        workspace.markSceneSaved();
+        sceneSession.markSceneSaved();
 }
 
 /**

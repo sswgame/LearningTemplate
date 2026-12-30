@@ -8,11 +8,11 @@
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Base/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorCamera.h"
+#include "Editor/Base/Workspace/View/EditorViewStateSubsystem.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorViewportCamera.h"
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
@@ -113,12 +113,12 @@ namespace sw::editor
 
     GizmoOperation EditorViewportClientViewModel::getGizmoOperation()
     {
-        return editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getGizmoOperation();
+        return editor::EditorSubsystem::getSubsystem<EditorViewStateSubsystem>().getGizmoOperation();
     }
 
     void EditorViewportClientViewModel::setGizmoOperation( GizmoOperation operation )
     {
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setGizmoOperation( operation );
+        editor::EditorSubsystem::getSubsystem<EditorViewStateSubsystem>().setGizmoOperation( operation );
     }
 
     bool EditorViewportClientViewModel::maximizeSceneView()

@@ -3,8 +3,8 @@
 
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Base/Workspace/Asset/EditorAssetPathSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/EditorDocument.h"
 
@@ -52,23 +52,23 @@ namespace
         bool   takeRestoreText( string_view /*path*/, string& /*outText*/ ) override { return false; }
     };
 
-    /** @brief 작업 공간 포커스를 테스트 앞 상태로 돌려놓습니다. */
+    /** @brief 에셋 포커스를 테스트 앞 상태로 돌려놓습니다. */
     class ScopedFocus final
     {
     public:
         ScopedFocus()
-            : _workspace{ editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>() }
-            , _focusBefore{ _workspace.getFocusedAssetPath() }
+            : _assetPath{ editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>() }
+            , _focusBefore{ _assetPath.getFocusedAssetPath() }
         {
         }
-        ~ScopedFocus() { _workspace.setFocusedAssetPath( _focusBefore.c_str() ); }
+        ~ScopedFocus() { _assetPath.setFocusedAssetPath( _focusBefore.c_str() ); }
         ScopedFocus( const ScopedFocus& )            = delete;
         ScopedFocus& operator=( const ScopedFocus& ) = delete;
 
-        EditorWorkspaceSubsystem& getWorkspace() const { return _workspace; }
+        EditorAssetPathSubsystem& getAssetPath() const { return _assetPath; }
 
     private:
-        EditorWorkspaceSubsystem& _workspace;
+        EditorAssetPathSubsystem& _assetPath;
         string                    _focusBefore;
     };
 } // namespace
@@ -120,27 +120,27 @@ SW_TEST_CASE( EditorDocumentTest, TheDocumentTheUserAnsweredForWinsOverTheFocus 
 SW_TEST_CASE( EditorDocumentTest, CancelGoesBackToTheOpenDocument )
 {
     const ScopedFocus         scope;
-    EditorWorkspaceSubsystem& workspace = scope.getWorkspace();
+    EditorAssetPathSubsystem& assetPath = scope.getAssetPath();
     TestDocumentContent          content;
     EditorDocument            document{ UndoBufferLimit::makeDraft() };
     document.linkContent( content, false );
 
-    workspace.setFocusedAssetPath( kPathB );
-    document.requestSwitch( workspace.getFocusedAssetPath() );
+    assetPath.setFocusedAssetPath( kPathB );
+    document.requestSwitch( assetPath.getFocusedAssetPath() );
     document.cancelSwitch();
     document.restoreFocus();
     SW_EXPECT_FALSE( document.isSwitchPending() );
-    SW_EXPECT_TRUE( workspace.getFocusedAssetPath().empty() );
-    SW_EXPECT_FALSE( document.isNewPath( workspace.getFocusedAssetPath() ) );
+    SW_EXPECT_TRUE( assetPath.getFocusedAssetPath().empty() );
+    SW_EXPECT_FALSE( document.isNewPath( assetPath.getFocusedAssetPath() ) );
 
     document.acceptPath( kPathA );
     SW_REQUIRE_TRUE( document.read() );
-    workspace.setFocusedAssetPath( kPathB );
-    document.requestSwitch( workspace.getFocusedAssetPath() );
+    assetPath.setFocusedAssetPath( kPathB );
+    document.requestSwitch( assetPath.getFocusedAssetPath() );
     document.cancelSwitch();
     document.restoreFocus();
-    SW_EXPECT_EQUAL( string( kPathA ), workspace.getFocusedAssetPath() );
-    SW_EXPECT_FALSE( document.isNewPath( workspace.getFocusedAssetPath() ) );
+    SW_EXPECT_EQUAL( string( kPathA ), assetPath.getFocusedAssetPath() );
+    SW_EXPECT_FALSE( document.isNewPath( assetPath.getFocusedAssetPath() ) );
 }
 
 /**

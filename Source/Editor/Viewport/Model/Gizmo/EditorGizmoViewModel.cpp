@@ -7,11 +7,11 @@
 #include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Base/Workspace/View/EditorViewStateSubsystem.h"
 #include "Editor/Viewport/Model/EditorViewportRayPick.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -41,9 +41,9 @@ namespace sw::editor
     void EditorGizmoViewModel::gather( const EditorSelectionSubsystem& selection, EditorGizmoViewState& outState )
     {
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.sceneView.gizmoGather" );
-        const EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
-        outState._operation                       = workspace.getGizmoOperation();
-        outState._bLocalSpace                     = workspace.isGizmoLocalSpace();
+        const EditorViewStateSubsystem& viewState = editor::EditorSubsystem::getSubsystem<EditorViewStateSubsystem>();
+        outState._operation                       = viewState.getGizmoOperation();
+        outState._bLocalSpace                     = viewState.isGizmoLocalSpace();
         outState._bEditsAllowed                   = EditorPlaySessionSubsystem::allowsSceneEdits();
         outState._bPreviewScope                   = selection.isPreviewScope();
         // 대상의 월드 행렬 모으기는 선택 수에 비례한다 — 선택 · 구조 · 트랜스폼이 그대로면 지난 것이다

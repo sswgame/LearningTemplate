@@ -6,8 +6,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetPathSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Shell/GUI/Panel/EditorDocumentPanel.h"
@@ -94,7 +94,7 @@ namespace
         uint8  _bRejectApply : 1;
     };
 
-    /** @brief 작업 공간 포커스로 문서를 바꾸는 시험용 패널입니다. 이름이 `broken` 으로 끝나는 문서는 읽지 못한다. */
+    /** @brief 에셋 포커스로 문서를 바꾸는 시험용 패널입니다. 이름이 `broken` 으로 끝나는 문서는 읽지 못한다. */
     class FocusTestPanel final : public EditorDocumentPanel
     {
     public:
@@ -288,18 +288,18 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, RefusedApplyKeepsTheStackPosition )
 /** @brief [EditorDocumentPanelStackTest] 읽지 못한 문서로 바꾸면 열린 경로 · 글 · 포커스 · 최근 목록이 앞 문서 그대로이고 저장만 막힌다. 다시 읽기로 앞 문서가 풀린다 */
 SW_TEST_CASE( EditorDocumentPanelStackTest, AFailedSwitchKeepsTheOpenPath )
 {
-    EditorWorkspaceSubsystem& workspace   = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
-    const string              focusBefore = workspace.getFocusedAssetPath();
+    EditorAssetPathSubsystem& assetPath   = editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>();
+    const string              focusBefore = assetPath.getFocusedAssetPath();
     const string              good        = "raw/common/textures/good.png";
     FocusTestPanel            panel;
 
-    workspace.setFocusedAssetPath( good.c_str() );
+    assetPath.setFocusedAssetPath( good.c_str() );
     panel.updateFocusedDocument();
     panel.ensureDocumentLoaded();
     SW_REQUIRE_TRUE( panel.getLoadedAssetPath() == good );
 
     SW_EXPECT_LOG( "EditorDocumentPanel.CouldNotLoadSaving" );
-    workspace.setFocusedAssetPath( "raw/common/textures/broken.png" );
+    assetPath.setFocusedAssetPath( "raw/common/textures/broken.png" );
     panel.updateFocusedDocument();
     SW_EXPECT_TRUE( panel.getLoadedAssetPath() == good ); // 받아들이기는 경로를 바꾸지 않는다
     panel.ensureDocumentLoaded();
@@ -307,13 +307,13 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, AFailedSwitchKeepsTheOpenPath )
     SW_EXPECT_FALSE( panel.canSaveDocument() );
     SW_EXPECT_TRUE( panel.getLoadedAssetPath() == good );
     SW_EXPECT_TRUE( panel.getText() == good );
-    SW_EXPECT_TRUE( workspace.getFocusedAssetPath() == good ); // 다음 그리기가 같은 파일을 다시 읽지 않는다
+    SW_EXPECT_TRUE( assetPath.getFocusedAssetPath() == good ); // 다음 그리기가 같은 파일을 다시 읽지 않는다
     SW_EXPECT_EQUAL( size_t{ 1 }, panel.getRecentDocumentPaths().size() );
 
     panel.reloadDocument();
     SW_EXPECT_FALSE( panel.isDocumentLoadFailed() );
     SW_EXPECT_TRUE( panel.getLoadedAssetPath() == good );
-    workspace.setFocusedAssetPath( focusBefore.c_str() );
+    assetPath.setFocusedAssetPath( focusBefore.c_str() );
 }
 
 /** @brief [EditorDocumentPanelStackTest] 한 파일을 여러 창이 받으면 전용 창 → 열린 범용 창 → 좁은 범용 창 차례로 연다. 등록 차례와 무관하고, 받는 창이 없으면 고르지 않는다 */
@@ -371,8 +371,8 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, ResetAllPanelsRestoresTheStartVisibi
 /** @brief [EditorDocumentPanelStackTest] 다른 이름 저장이 성공하면 열린 경로 · 최근 목록이 새 자리다. 있는 파일 자리 · 쓰기 실패는 거절되고 열린 경로가 그대로다 */
 SW_TEST_CASE( EditorDocumentPanelStackTest, SaveAsMovesTheOpenPath )
 {
-    EditorWorkspaceSubsystem&       workspace   = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
-    const string                    focusBefore = workspace.getFocusedAssetPath();
+    EditorAssetPathSubsystem&       assetPath   = editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>();
+    const string                    focusBefore = assetPath.getFocusedAssetPath();
     const test::ScopedScratchDomain domain;
     const string                    opened = domain.makeDiskPath( "opened.txt" ).str();
     const string                    copy   = domain.makeDiskPath( "copy.txt" ).str();
@@ -403,7 +403,7 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, SaveAsMovesTheOpenPath )
     SW_EXPECT_FALSE( panel.saveDocumentAndClearDirty() );
     SW_EXPECT_TRUE( panel.getLoadedAssetPath() == copy ); // 쓰지 못한 자리로 옮기지 않는다
     SW_EXPECT_TRUE( panel.isDocumentDirty() );
-    workspace.setFocusedAssetPath( focusBefore.c_str() );
+    assetPath.setFocusedAssetPath( focusBefore.c_str() );
 }
 
 SW_TEST_FILE_END()

@@ -1,6 +1,6 @@
 /**
  * @file EditorPanelOpenRequest.h
- * @brief 패널 열기 요청 하나의 값입니다(`EditorWorkspaceSubsystem` 가 쌓고 메뉴 막대가 꺼내 연다). 작업 공간 헤더 없이 읽히도록 값만 둔다.
+ * @brief 패널 열기 요청 하나의 값입니다(`EditorPanelRequestSubsystem` 이 쌓고 메뉴 막대가 꺼내 연다). 서브시스템 헤더 없이 읽히도록 값만 둔다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -10,7 +10,7 @@
 
 namespace sw::editor
 {
-    /** @brief 패널 열기 요청 하나입니다. 패널 id · 문서 종류 · 문서 경로 중 하나만 채웁니다(`EditorWorkspaceSubsystem::requestOpenPanelByID` · `requestOpenDocumentPanel` · `requestOpenPanelForDocument`). */
+    /** @brief 패널 열기 요청 하나입니다. 패널 id · 문서 종류 · 문서 경로 중 하나만 채웁니다(`EditorPanelRequestSubsystem::requestOpenPanelByID` · `requestOpenDocumentPanel` · `requestOpenPanelForDocument`). */
     struct EditorPanelOpenRequest
     {
         string          _panelID;            ///< 등록 id(`T::kPanelID`) 또는 실행 중에 들어온 id

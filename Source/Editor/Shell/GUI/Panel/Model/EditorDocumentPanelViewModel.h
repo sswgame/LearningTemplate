@@ -39,7 +39,7 @@ namespace sw::editor
         /** @brief 설정한 되돌리기 한도로 빈 문서를 만듭니다. */
         static unique_ptr<EditorDocument> makeDocument();
 
-        /** @brief 작업 공간의 포커스 에셋(에셋 id)입니다. 작업 공간이 없으면 빈 글입니다. */
+        /** @brief 포커스 에셋(에셋 id)입니다. 셸이 없으면 빈 글입니다. */
         static string_view getFocusedPath();
         static void        setFocusedPath( string_view assetPath );
         /** @brief 종류가 @p type 이고 @p accept 가 받는 에셋을 에디터의 에셋 색인에서 모읍니다(디스크를 걷지 않는다). */

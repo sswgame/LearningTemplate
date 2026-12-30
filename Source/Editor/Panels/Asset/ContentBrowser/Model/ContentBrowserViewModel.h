@@ -309,7 +309,7 @@ namespace sw::editor
         bool isSubAssetsExpanded( const AssetEntry& entry ) const;
 
         const AbsolutePath& getSelectedAssetPath() const { return _selectedAssetAbs; }
-        /** @brief 항목을 고릅니다. 파일이면 작업 공간 포커스도 그 에셋으로 옮긴다. */
+        /** @brief 항목을 고릅니다. 파일이면 에셋 포커스도 그 에셋으로 옮긴다. */
         void selectAsset( const AssetEntry& entry );
         /** @brief 지금 목록에 있는 @p absolutePath 항목을 고릅니다. 목록에 없으면 아무 일도 없습니다. */
         void selectAssetPath( const AbsolutePath& absolutePath );

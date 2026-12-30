@@ -1,6 +1,6 @@
 /**
  * @file ObjectClipboardSubsystem.h
- * @brief 복사한 GameObject 의 직렬화 상태를 담는 버퍼입니다(복사 · 붙여 넣기).
+ * @brief 복사한 GameObject 와 컴포넌트의 직렬화 상태를 담는 버퍼입니다(복사 · 붙여 넣기).
  * @details 편집기 범위의 서브시스템이고, 인스턴스가 내려갈 때 호스트의 맡김 칸(`IModuleStateTable`)에 맡겨 리로드 · 백엔드 교체 뒤에도 복사한 내용이 남는다.
  *          언리얼은 액터 복사를 텍스트로 내보내 OS 클립보드에 두고(`edactCopySelected` → `FPlatformApplicationMisc::ClipboardCopy`),
  *          유니티는 에디터 프로세스의 내부 붙여 넣기 버퍼에 둔다. 여기는 후자다 — 바이너리 상태라 OS 클립보드에 올리지 않는다.
@@ -14,11 +14,17 @@
 
 #include "Editor/Base/EditorSubsystem.h"
 
+namespace sw
+{
+    class Component;
+} // namespace sw
+
 namespace sw::editor
 {
     /**
      * @class ObjectClipboardSubsystem
-     * @brief 오브젝트 복사 버퍼입니다(편집기 범위). 게임 스레드에서만 씁니다.
+     * @brief 오브젝트 · 컴포넌트 복사 버퍼입니다(편집기 범위). 게임 스레드에서만 씁니다.
+     * @details 붙여 넣기의 로직은 `EditorSceneCommands` · `EditorTransformCommands` 에 있고 여기는 값만 든다. 리로드 너머로 맡기는 것은 오브젝트뿐이다 — 컴포넌트 형식은 리로드로 바뀔 수 있다.
      */
     class SW_EDITOR_API ObjectClipboardSubsystem final : public EditorSubsystem
     {
@@ -50,11 +56,21 @@ namespace sw::editor
         /** @brief 지금 담긴 오브젝트들입니다. 비어 있으면 복사한 것이 없습니다. */
         [[nodiscard]] const vector<Entry>& getEntries() const { return _listEntry; }
 
+        /** @brief 컴포넌트 @p pComp 의 값을 복사합니다. nullptr 이거나 형식 정보가 없으면 앞 내용을 그대로 둡니다. */
+        void copyComponent( const Component* pComp );
+        /** @brief 복사한 컴포넌트가 있으면 true 입니다. */
+        bool          hasCopiedComponent() const { return _copiedComponentXML.empty() == false; }
+        const string& getCopiedComponentTypeName() const { return _copiedComponentTypeName; }
+        /** @brief 복사한 컴포넌트의 값입니다(XML — 프리셋 파일과 같은 형식 하나). 붙여 넣기는 `EditorTransformCommands::pasteCopiedComponentValues` 가 합니다. */
+        const string& getCopiedComponentXML() const { return _copiedComponentXML; }
+
     private:
         /** @brief 버퍼를 비웁니다. */
-        void clear() { _listEntry.clear(); }
+        void clear();
 
     private:
         vector<Entry> _listEntry;
+        string        _copiedComponentXML;
+        string        _copiedComponentTypeName;
     };
 } // namespace sw::editor

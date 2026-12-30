@@ -6,7 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -17,9 +17,9 @@ namespace sw::editor
 {
     void BoneHierarchyViewModel::gather( State& outState )
     {
-        EditorWorkspaceSubsystem& workspace       = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
-        outState._selectedName                    = workspace.getSelectedObjectName();
-        const uint64             selectedObjectID = workspace.getSelectedObjectID();
+        const GameObject* const pPrimary          = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
+        outState._selectedName                    = pPrimary != nullptr ? pPrimary->getName().c_str() : "";
+        const uint64             selectedObjectID = pPrimary != nullptr ? pPrimary->getObjectID() : 0;
         GameObjectManager* const pManager         = editor::EditorSceneUtil::getActiveObjectManager();
         const GameObject* const  pSelected        = pManager != nullptr && selectedObjectID != 0 ? pManager->findGameObjectByID( selectedObjectID ) : nullptr;
         // 줄은 고른 오브젝트와 구조 세대가 같으면 그대로다 — 팝업이 열린 동안 프레임마다 하위 전체를 다시 펴지 않는다.

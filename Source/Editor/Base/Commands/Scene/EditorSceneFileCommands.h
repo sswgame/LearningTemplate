@@ -12,7 +12,7 @@ namespace sw::editor
     /**
      * @class EditorSceneFileCommands
      * @brief 메뉴 · 단축키 · 씬 에셋 동작이 함께 쓰는 씬 문서 동작입니다.
-     * @details dirty 이면 동작을 워크스페이스의 대기 동작으로 미뤄 두고, 확인 창의 선택(`applyUnsavedSceneChoice`)이 이어서 실행합니다.
+     * @details dirty 이면 동작을 씬 세션의 대기 동작으로 미뤄 두고, 확인 창의 선택(`applyUnsavedSceneChoice`)이 이어서 실행합니다.
      */
     class EditorSceneFileCommands
     {

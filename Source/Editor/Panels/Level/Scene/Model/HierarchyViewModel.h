@@ -38,7 +38,6 @@ namespace sw
 namespace sw::editor
 {
     class EditorSelectionSubsystem;
-    class EditorWorkspaceSubsystem;
 
     /** @brief 행 위에 끌어 놓은 위치입니다. */
     ENUM()
@@ -251,7 +250,7 @@ namespace sw::editor
          * @brief @p row 행의 세부를 @p outEntry 에 채웁니다. 매니저 · 서비스 · 선택 · 씬은 행마다 찾지 않고 `gather` 가 한 번 찾은 것을 받습니다.
          * @return 행의 오브젝트 · 컴포넌트가 사라졌으면 false 입니다(다시 짓기를 미룬 사이에 지워졌다 — @p outEntry 는 그대로다).
          */
-        [[nodiscard]] bool fillRowDetail( uint32 row, GameObjectManager& manager, EditorWorkspaceSubsystem& workspace, const EditorSelectionSubsystem& selection, const Scene* pScene,
+        [[nodiscard]] bool fillRowDetail( uint32 row, GameObjectManager& manager, const EditorSelectionSubsystem& selection, const Scene* pScene,
                                           HierarchyRowEntry& outEntry ) const;
         /** @brief 행 [@p firstRow, @p endRow) 를 묶음 하나로 더합니다. 비면 더하지 않는다. */
         void appendSkippedRun( uint32 firstRow, uint32 endRow, vector<HierarchyRowEntry>& inoutListEntry, size_t& inoutEntryCount ) const;

@@ -27,11 +27,13 @@
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Config/EditorPreferencesStore.h"
 #include "Editor/Base/EditorSubsystemRegistration.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetPathSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Layout/EditorPanelID.h"
+#include "Editor/Base/Workspace/Layout/EditorPanelRequestSubsystem.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorFrameStepRegistration.h"
 
 #include "Engine/Base/PathRemovalType.h"
@@ -80,7 +82,7 @@ namespace sw::editor
         AbsolutePath                          _pendingSlotFolder{};     ///< 그 사본의 씬 칸 폴더. 다 열리면 지운다(씬이 dirty 로 메모리에 있고 다음 사본은 이 세션 폴더에 간다)
         string                                _pendingSourceID{};       ///< 그 원래 id. 비면 새 씬(원본 없음)이다
         uint64                                _pendingGeneration{ 0 };  ///< 복원을 청한 때의 씬 세대
-        uint32                                _snapshotEditSerial{ 0 }; ///< 지난 사본 때의 편집 번호(`EditorWorkspaceSubsystem::getSceneEditSerial`)
+        uint32                                _snapshotEditSerial{ 0 }; ///< 지난 사본 때의 편집 번호(`EditorSceneSessionSubsystem::getSceneEditSerial`)
         uint32                                _writtenCount{ 0 };
         uint32                                _restoredCount{ 0 };
         bool                                  _bSessionBegun{ false };
@@ -236,7 +238,7 @@ namespace sw::editor
                         SW_LOG_WARNING_ID( "EditorAutosaveCommands.RecoveryOffered",
                                            "Autosave: the last editor session did not close - %# scene copy(ies) and %# document copy(ies) can be recovered (Window > Recovered Work)",
                                            state._listRecoverable.size(), state._listRecoverableDocument.size() );
-                        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenPanelByID( editorpanel::kRecoveredScene.getView() );
+                        editor::EditorSubsystem::getSubsystem<EditorPanelRequestSubsystem>().requestOpenPanelByID( editorpanel::kRecoveredScene.getView() );
                     }
                 }
                 state._bMounted = editor::EditorSubsystem::getSubsystem<AssetPaths>().mountDiskDomain( getDomain(), folder ); // 거절하면 이유를 로그로 남긴다(복원만 막힌다)
@@ -300,7 +302,7 @@ namespace sw::editor
                 }
                 pruneGenerations( slotFolder, EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorAutosavePreferences>()._keepGenerations );
                 ++state._writtenCount;
-                state._snapshotEditSerial = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getSceneEditSerial();
+                state._snapshotEditSerial = editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().getSceneEditSerial();
                 SW_LOG_INFO_ID( "EditorAutosaveCommands.Written", "Autosave: wrote copy %# of '%#'", generation, bUntitled ? slotName : sourceID );
                 return true;
             }
@@ -321,7 +323,7 @@ namespace sw::editor
                 if ( pScene != nullptr && pScene->getSourcePath() == state._pendingSnapshotID )
                 {
                     pScene->setSourcePath( state._pendingSourceID );
-                    editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().markSceneUnsaved();
+                    editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().markSceneUnsaved();
                     ++state._restoredCount;
                     if ( FileUtil::isFolder( state._pendingSlotFolder ) )
                         (void)FileUtil::removeFolder( state._pendingSlotFolder ); // 씬이 메모리에 dirty 로 있다 — 남기면 리로드 · 다음 기동이 같은 사본을 또 묻는다
@@ -431,11 +433,11 @@ namespace sw::editor
                 EditorAutosaveCommandsInternal::finishPendingRestore();
                 EditorAutosaveCommandsInternal::runRequestedRestore();
 
-                const EditorAutosavePreferences& preferences  = EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorAutosavePreferences>();
-                const EditorWorkspaceSubsystem&  workspace    = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
-                const bool                       bChanged     = workspace.isSceneUnsaved() && workspace.getSceneEditSerial() != state._snapshotEditSerial;
-                const bool                       bDue         = state._sinceSnapshot.getElapsed() >= preferences._interval;
-                const bool                       bSnapshotDue = bChanged && bDue;
+                const EditorAutosavePreferences&   preferences  = EditorSubsystem::getInEditorScope<EditorPreferencesFile>().get<EditorAutosavePreferences>();
+                const EditorSceneSessionSubsystem& sceneSession = editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>();
+                const bool                         bChanged     = sceneSession.isSceneUnsaved() && sceneSession.getSceneEditSerial() != state._snapshotEditSerial;
+                const bool                         bDue         = state._sinceSnapshot.getElapsed() >= preferences._interval;
+                const bool                         bSnapshotDue = bChanged && bDue;
                 if ( preferences._bEnabled && bSnapshotDue )
                     (void)EditorAutosaveCommandsInternal::writeSnapshot(); // 쓰지 못한 이유는 경고로 남는다(새 씬 · Play 중은 조용히 건너뛴다)
             }
@@ -590,7 +592,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "EditorAutosaveCommands.DocumentCopyUnreadable", "Autosave: the copy of document '%#' could not be read", entry._documentPath );
             return false;
         }
-        // 문서 열기와 같은 길(워크스페이스 포커스)이다 — 맞는 문서 패널이 받아 읽고, 읽은 직후 이 청을 꺼내 사본 글을 적용한다(takePendingDocumentRestore).
+        // 문서 열기와 같은 길(에셋 포커스)이다 — 맞는 문서 패널이 받아 읽고, 읽은 직후 이 청을 꺼내 사본 글을 적용한다(takePendingDocumentRestore).
         // 상태 문서는 연 에셋이 없다 — 그 패널을 열면 패널이 자기 파일의 사본을 적용한다(`EditorStateDocumentPanel`).
         // 훑은 뒤 옮긴 문서는 지금 자리를 연다 — 상태 문서의 참조 글은 파일 id 그대로다.
         const expected<AssetReferenceTarget> document = AssetIndex::readReferenceText( entry._documentReference );
@@ -600,15 +602,15 @@ namespace sw::editor
             return false;
         }
         requestDocumentRestore( document->_path, std::move( text ) );
-        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
+        EditorPanelRequestSubsystem& panelRequest = editor::EditorSubsystem::getSubsystem<EditorPanelRequestSubsystem>();
         if ( entry._panelID.empty() )
         {
-            workspace.setFocusedAssetPath( document->_path.c_str() );
-            workspace.requestOpenPanelForDocument( document->_path ); // 받는 창이 닫혀 있으면 청을 꺼낼 패널이 없어 사본이 적용되지 않는다
+            editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>().setFocusedAssetPath( document->_path.c_str() );
+            panelRequest.requestOpenPanelForDocument( document->_path ); // 받는 창이 닫혀 있으면 청을 꺼낼 패널이 없어 사본이 적용되지 않는다
         }
         else
         {
-            workspace.requestOpenPanelByID( entry._panelID );
+            panelRequest.requestOpenPanelByID( entry._panelID );
         }
         return true;
     }

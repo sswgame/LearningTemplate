@@ -39,9 +39,9 @@ namespace sw::editor
         void dolly( float32 mouseWheel );
         /** @brief 가운데 단추 팬입니다. 마우스 이동 픽셀(@p pixelX, @p pixelY)만큼 화면 평면에서 카메라와 궤도 중심을 같이 옮깁니다. @p viewportHeightPixels 는 뷰포트의 실제 높이이고 0 이하이면 옮기지 않습니다. */
         void pan( float32 pixelX, float32 pixelY, float32 viewportHeightPixels );
-        /** @brief 지금 시점을 작업 공간 북마크 @p slot(0 부터)에 저장합니다. */
+        /** @brief 지금 시점을 카메라 북마크 @p slot(0 부터)에 저장합니다. */
         void saveBookmark( uint32 slot );
-        /** @brief 작업 공간 북마크 @p slot 이 있으면 그 시점으로 갑니다. */
+        /** @brief 카메라 북마크 @p slot 이 있으면 그 시점으로 갑니다. */
         void goToBookmark( uint32 slot );
 
         /** @brief 툴바가 요청한 북마크(@p inoutSlot)를 불러오고 요청을 비웁니다. */

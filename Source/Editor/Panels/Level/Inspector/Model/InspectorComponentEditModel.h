@@ -88,12 +88,12 @@ namespace sw::editor
         /** @brief 태그 이름을 모읍니다(@p outListTag 를 비우고 채운다 — 대상이 없으면 빈 채로). */
         static void collectTags( const EditorPropertyGridTarget& target, vector<string>& outListTag );
 
-        /** @brief 스프라이트 클립 도구를 엽니다(작업 공간이 다음 프레임에 연다). */
+        /** @brief 스프라이트 클립 도구를 엽니다(셸이 다음 프레임에 연다). */
         static void openSpriteClipTool();
 
-        /** @brief 트랜스폼 구역 툴바가 보일 워크스페이스 기즈모 도구 상태입니다. 씬 뷰 툴바와 같은 값이다. */
+        /** @brief 트랜스폼 구역 툴바가 보일 씬 뷰 기즈모 도구 상태입니다. 씬 뷰 툴바와 같은 값이다. */
         [[nodiscard]] static GizmoToolState getGizmoTool();
-        /** @brief 툴바에서 고른 기즈모 도구 상태를 워크스페이스에 씁니다. */
+        /** @brief 툴바에서 고른 기즈모 도구 상태를 뷰 상태에 씁니다. */
         static void setGizmoTool( const GizmoToolState& tool );
 
     private:

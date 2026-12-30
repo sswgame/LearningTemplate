@@ -12,7 +12,7 @@
 
 #include "Editor/Base/Commands/Asset/EditorAssetSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 
 #include "Engine/Animation/Component/SpriteAnimatorComponent.h"
 #include "Engine/Data/Asset/AssetManager.h"
@@ -91,7 +91,7 @@ namespace sw::editor
             return;
 
         const string nodeNameString{ nodeName };
-        GameObject*  pPrimary = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObject();
+        GameObject*  pPrimary = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
         if ( pPrimary != nullptr )
         {
             SpriteAnimatorComponent* pPrimaryAnimator = pPrimary->getComponent<SpriteAnimatorComponent>();
@@ -152,7 +152,7 @@ namespace sw::editor
             // 화자는 그 그래프를 돌리는 컴포넌트의 화자 표가 정한 오브젝트다 — 묶인 곳이 없으면 고르지 않는다(이름으로 찾지 않는다).
             GameObject* pSpeaker = speakerObject.isValid() ? pManager->resolveGameObject( speakerObject ) : nullptr;
             if ( pSpeaker != nullptr )
-                editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().selectGameObject( pSpeaker );
+                editor::EditorFocusUtil::getMainSceneSelection().selectObject( pSpeaker );
         }
         if ( text.empty() == false )
             SW_LOG_INFO_ID( "EditorViewportPreview.DialoguePreview", "Dialogue preview [speaker %#]: %#", speakerID, string{ text }.c_str() );
@@ -178,7 +178,7 @@ namespace sw::editor
             }
         }
 
-        GameObject* pPrimary = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObject();
+        GameObject* pPrimary = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
 
         MeshComponent* pMesh = ( pPrimary != nullptr ) ? pPrimary->getComponent<MeshComponent>() : nullptr;
         if ( pMesh != nullptr && pMaterial != nullptr )

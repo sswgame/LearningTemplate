@@ -8,8 +8,8 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Editor/Base/Config/EditorPaths.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetPathSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
@@ -117,9 +117,9 @@ namespace sw::editor
         _pContent = &content;
         _bRead    = bReadOnOpen ? SW_FALSE : SW_TRUE;
         bindTextSource();
-        EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>(); // 작업 공간 없는 테스트는 옮김도 없다
-        if ( pWorkspace != nullptr )
-            _assetsMovedSubscription = pWorkspace->getAssetsMovedDelegate().add( SW_DELEGATE_METHOD( EditorAssetsMovedDelegate, &EditorDocument::followAssetMove, this ) );
+        EditorAssetPathSubsystem* const pAssetPath = editor::EditorSubsystem::findSubsystem<EditorAssetPathSubsystem>(); // 셸 없는 테스트는 옮김도 없다
+        if ( pAssetPath != nullptr )
+            _assetsMovedSubscription = pAssetPath->getAssetsMovedDelegate().add( SW_DELEGATE_METHOD( EditorAssetsMovedDelegate, &EditorDocument::followAssetMove, this ) );
     }
 
     void EditorDocument::bindTextSource()
@@ -185,8 +185,8 @@ namespace sw::editor
 
     void EditorDocument::restoreFocus() const
     {
-        if ( EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>() )
-            pWorkspace->setFocusedAssetPath( _assetPath.c_str() );
+        if ( EditorAssetPathSubsystem* const pAssetPath = editor::EditorSubsystem::findSubsystem<EditorAssetPathSubsystem>() )
+            pAssetPath->setFocusedAssetPath( _assetPath.c_str() );
     }
 
     void EditorDocument::acceptPath( string_view focusedPath )

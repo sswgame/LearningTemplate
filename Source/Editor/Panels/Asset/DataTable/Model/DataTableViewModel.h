@@ -83,7 +83,7 @@ namespace sw::editor
         const vector<GameDataFileEntry>& getGameDataFiles() const { return _listGameDataFile; }
         // 게임 데이터 파일 열기 · 다시 읽기는 기반의 `loadDocument( 에셋 id 또는 절대 경로 )` 다. 고친 글은 버린다(바꾸기 전 확인은 문서 패널이 한다).
         // 읽지 못하면 `Invalid` 이고 열린 파일의 경로 · 글이 그대로다. 앞 파일의 글을 새 경로로 옮겨 들면 저장이 앞 내용을 그 파일에 쓴다.
-        /** @brief 목록 항목의 디스크 경로 @p absolutePath 를 문서 열기(워크스페이스 포커스)가 받는 에셋 id 로 바꿉니다. 콘텐츠 트리 밖이면 빈 문자열입니다. */
+        /** @brief 목록 항목의 디스크 경로 @p absolutePath 를 문서 열기(에셋 포커스)가 받는 에셋 id 로 바꿉니다. 콘텐츠 트리 밖이면 빈 문자열입니다. */
         static string makeGameDataAssetID( const DiskPath& absolutePath );
         /** @brief 열린 게임 데이터 파일의 디스크 경로입니다. 비면 열린 파일이 없다. */
         const DiskPath& getGameDataPath() const { return _gameData.getPath(); }

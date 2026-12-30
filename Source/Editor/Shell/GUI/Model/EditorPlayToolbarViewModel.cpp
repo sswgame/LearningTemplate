@@ -5,9 +5,9 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
@@ -43,7 +43,7 @@ namespace sw::editor
     void EditorPlayToolbarViewModel::requestSession( EditorPlaySessionMode session )
     {
         _uiState._pendingSession = session;
-        const bool bSceneDirty   = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved();
+        const bool bSceneDirty   = editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().isSceneUnsaved();
         if ( bSceneDirty && EditorPlaySessionSubsystem::getUIState().isStopped() )
             _uiState._bConfirmUnsavedPlay = SW_TRUE;
         else

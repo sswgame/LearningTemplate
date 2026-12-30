@@ -25,10 +25,11 @@
 #include "Editor/Base/Localization/EditorDataLocalization.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/Selection/ObjectClipboardSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorUndoCommands.h"
@@ -83,7 +84,7 @@ namespace sw::editor
                     warn( SW_LOCKEY( "EdCommon", "NotifySceneTitle" ), SW_LOCKEY( "EdCommon", "NotifySceneOpenFailed" ) );
                     return;
                 }
-                editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestLoadScene( sceneID );
+                editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().requestLoadScene( sceneID );
             }
 
             /// @brief 테이블은 `void()` 를 요구하는데 `tryCreateNewScene` 은 `bool` 을 반환합니다. 이 차이를 맞추려고 둡니다.
@@ -147,7 +148,7 @@ namespace sw::editor
 
             static void runPlay()
             {
-                const bool bWarnUnsavedBeforePlay = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().isSceneUnsaved() && EditorPlaySessionSubsystem::getUIState().isStopped();
+                const bool bWarnUnsavedBeforePlay = editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().isSceneUnsaved() && EditorPlaySessionSubsystem::getUIState().isStopped();
                 if ( bWarnUnsavedBeforePlay )
                 {
                     editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayUnsaved" ),
@@ -165,13 +166,13 @@ namespace sw::editor
                 return pSelection != nullptr ? pSelection->getPrimaryObject() : nullptr;
             }
 
-            /** @brief 인스펙터에서 고른 컴포넌트입니다. 컴포넌트 고르기는 메인 워크스페이스의 것이라 메인 씬의 선택에서 찾는다. */
+            /** @brief 인스펙터에서 고른 컴포넌트입니다. 컴포넌트 고르기는 메인 씬 창(계층 · 뷰포트)만 하므로 메인 씬의 선택에서 찾는다. */
             static Component* findSelectedComponent()
             {
                 GameObject* pObject = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
                 if ( pObject == nullptr )
                     return nullptr;
-                const uint64 componentID = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getSelectedComponentID();
+                const uint64 componentID = editor::EditorFocusUtil::getMainSceneSelection().getSelectedComponentID();
                 if ( componentID == 0 )
                     return nullptr;
                 return pObject->findComponentByID( componentID );
@@ -182,37 +183,37 @@ namespace sw::editor
                 editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { pTitle, pDetail, NotificationType::Warning } );
             }
 
-            /** @brief 붙여넣기 대상 @p pTarget 이 있고 복사한 컴포넌트가 있으면 작업 공간을, 아니면 알리고 nullptr 입니다(@p pMissingTargetKey 는 대상이 없을 때의 글). */
-            static const EditorWorkspaceSubsystem* findPasteSource( const void* pTarget, const utf8* pMissingTargetKey )
+            /** @brief 붙여넣기 대상 @p pTarget 이 있고 복사한 컴포넌트가 있으면 클립보드를, 아니면 알리고 nullptr 입니다(@p pMissingTargetKey 는 대상이 없을 때의 글). */
+            static const ObjectClipboardSubsystem* findPasteSource( const void* pTarget, const utf8* pMissingTargetKey )
             {
                 if ( pTarget == nullptr )
                 {
                     warn( SW_LOCKEY( "EdCommon", "NotifyPasteTitle" ), pMissingTargetKey );
                     return nullptr;
                 }
-                const EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
-                if ( workspace.hasCopiedComponent() == false )
+                const ObjectClipboardSubsystem& clipboard = editor::EditorSubsystem::getSubsystem<ObjectClipboardSubsystem>();
+                if ( clipboard.hasCopiedComponent() == false )
                 {
                     warn( SW_LOCKEY( "EdCommon", "NotifyPasteTitle" ), SW_LOCKEY( "EdCommon", "NotifyClipboardEmpty" ) );
                     return nullptr;
                 }
-                return &workspace;
+                return &clipboard;
             }
 
             static void runPasteComponentValues( EditorTransaction& /*transaction*/ )
             {
                 Component*                      pComp      = findSelectedComponent();
-                const EditorWorkspaceSubsystem* pWorkspace = findPasteSource( pComp, SW_LOCKEY( "EdCommon", "NotifySelectComponent" ) );
-                if ( pWorkspace != nullptr )
-                    (void)EditorTransformCommands::pasteCopiedComponentValues( *pWorkspace, pComp ); // 실패는 붙여넣기 함수가 로그로 알린다
+                const ObjectClipboardSubsystem* pClipboard = findPasteSource( pComp, SW_LOCKEY( "EdCommon", "NotifySelectComponent" ) );
+                if ( pClipboard != nullptr )
+                    (void)EditorTransformCommands::pasteCopiedComponentValues( *pClipboard, pComp ); // 실패는 붙여넣기 함수가 로그로 알린다
             }
 
             static void runPasteComponentAsNew( EditorTransaction& /*transaction*/ )
             {
                 GameObject*                     pObject    = getPrimaryObject();
-                const EditorWorkspaceSubsystem* pWorkspace = findPasteSource( pObject, SW_LOCKEY( "EdCommon", "NotifySelectObject" ) );
-                if ( pWorkspace != nullptr )
-                    (void)EditorTransformCommands::pasteCopiedComponentAsNew( *pWorkspace, pObject ); // 실패는 붙여넣기 함수가 로그로 알린다
+                const ObjectClipboardSubsystem* pClipboard = findPasteSource( pObject, SW_LOCKEY( "EdCommon", "NotifySelectObject" ) );
+                if ( pClipboard != nullptr )
+                    (void)EditorTransformCommands::pasteCopiedComponentAsNew( *pClipboard, pObject ); // 실패는 붙여넣기 함수가 로그로 알린다
             }
 
             /**
@@ -318,7 +319,7 @@ namespace sw::editor
                 pOutObject = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
                 if ( pOutObject == nullptr )
                     return {};
-                return string{ editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pOutObject ) };
+                return string{ editor::EditorSceneUtil::findPrefabPath( pOutObject ) };
             }
 
             static void runApplyPrefabOverrides( EditorTransaction& /*transaction*/ )
@@ -387,7 +388,7 @@ namespace sw::editor
             {
                 // 프레임마다 도는 활성 조건이라 경로를 `string` 으로 복사하지 않는다(`findSelectedPrefabPath` 는 동작 쪽)
                 const GameObject* pObject = editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
-                return editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject ).empty() == false;
+                return editor::EditorSceneUtil::findPrefabPath( pObject ).empty() == false;
             }
         };
     } // namespace

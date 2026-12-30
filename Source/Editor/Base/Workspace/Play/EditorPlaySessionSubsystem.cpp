@@ -11,9 +11,10 @@
 
 #include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Base/Workspace/Scene/EditorObjectRemoval.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 
@@ -659,14 +660,14 @@ namespace sw::editor
             // 스냅샷이 오브젝트를 원래 id 로 되돌린 뒤이므로 맡긴 명령의 대상(id)이 다시 맞는다.
             if ( pCommandStack != nullptr )
                 pCommandStack->resumeHistory();
-            // 씬을 다시 만들었어도 편집하던 그 씬이다 — 워크스페이스가 "새 씬" 으로 여겨 미저장 표시 · 방금 되찾은 편집 내역을 버리지 않게 하고, 선택은 원래 id 로 잇는다.
-            // 선택 조회(②): 컨텍스트 없는 테스트에는 작업 공간이 없다.
-            EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-            if ( pWorkspace != nullptr )
-            {
-                pWorkspace->setObservedSceneGeneration( editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration() );
-                pWorkspace->refreshSelectionAfterRestore();
-            }
+            // 씬을 다시 만들었어도 편집하던 그 씬이다 — 씬 세션이 "새 씬" 으로 여겨 미저장 표시 · 방금 되찾은 편집 내역을 버리지 않게 하고, 선택은 원래 id 로 잇는다.
+            // 선택 조회(②): 컨텍스트 없는 테스트에는 둘 다 없다.
+            EditorSceneSessionSubsystem* const pSceneSession = editor::EditorSubsystem::findSubsystem<EditorSceneSessionSubsystem>();
+            if ( pSceneSession != nullptr )
+                pSceneSession->setObservedSceneGeneration( editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration() );
+            EditorSelectionSubsystem* const pSelection = EditorFocusUtil::findMainSceneSelection();
+            if ( pSelection != nullptr )
+                pSelection->refreshAfterRestore();
             EditorTransaction keepTransaction{ "Keep Simulation Changes" }; // 남긴 오브젝트 모두가 되돌리기 한 단계다
             EditorPlaySessionSubsystemInternal::applyKeptStates( *pData, keepTransaction );
         }

@@ -15,8 +15,8 @@
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Commands/Diagnostics/EditorGlobalVariableCommands.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/Selection/ObjectClipboardSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
@@ -144,15 +144,15 @@ namespace sw::editor
         };
     } // namespace
 
-    bool EditorTransformCommands::pasteCopiedComponentValues( const EditorWorkspaceSubsystem& workspace, Component* pTargetComp )
+    bool EditorTransformCommands::pasteCopiedComponentValues( const ObjectClipboardSubsystem& clipboard, Component* pTargetComp )
     {
-        return EditorTransformCommandsInternal::applyComponentXML( pTargetComp, workspace.getCopiedComponentXML(), "Paste Component Values" );
+        return EditorTransformCommandsInternal::applyComponentXML( pTargetComp, clipboard.getCopiedComponentXML(), "Paste Component Values" );
     }
 
-    Component* EditorTransformCommands::pasteCopiedComponentAsNew( const EditorWorkspaceSubsystem& workspace, GameObject* pTargetObject )
+    Component* EditorTransformCommands::pasteCopiedComponentAsNew( const ObjectClipboardSubsystem& clipboard, GameObject* pTargetObject )
     {
-        const string_view typeName = workspace.getCopiedComponentTypeName();
-        const string_view xml      = workspace.getCopiedComponentXML();
+        const string_view typeName = clipboard.getCopiedComponentTypeName();
+        const string_view xml      = clipboard.getCopiedComponentXML();
 
         EditorTransaction transaction;
         if ( pTargetObject == nullptr || typeName.empty() )

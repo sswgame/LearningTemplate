@@ -2,8 +2,8 @@
 
 #include "Editor/Base/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Base/EditorSelfTestCase.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetPathSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -30,9 +30,9 @@ namespace sw::editor
             if ( context.expect( pObject != nullptr, "could not create the probe object" ) == false )
                 return test::TestStep::Done;
 
-            EditorWorkspaceSubsystem& workspace  = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
-            const string              savedFocus = workspace.getFocusedAssetPath();
-            workspace.setFocusedAssetPath( kFocusedMaterialPath );
+            EditorAssetPathSubsystem& assetPath  = editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>();
+            const string              savedFocus = assetPath.getFocusedAssetPath();
+            assetPath.setFocusedAssetPath( kFocusedMaterialPath );
 
             string                     prefabPath;
             string                     instanceName;
@@ -47,7 +47,7 @@ namespace sw::editor
             (void)context.expect( instanceName.empty() && listOverride.empty(), "a non-prefab object was compared with the focused prefab" );
             (void)context.expect( EditorToolAssetCommands::applyPrefabOverridesToAsset( pObject ) == false, "a non-prefab object was applied to a prefab" );
 
-            workspace.setFocusedAssetPath( savedFocus.c_str() );
+            assetPath.setFocusedAssetPath( savedFocus.c_str() );
             pManager->destroyGameObject( pObject );
             return test::TestStep::Done;
         }

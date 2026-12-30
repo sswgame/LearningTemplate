@@ -8,9 +8,10 @@
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Base/Workspace/Layout/EditorPanelRequestSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Base/Workspace/View/EditorViewStateSubsystem.h"
 #include "Editor/Base/Workspace/View/GizmoOperation.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h"
 
@@ -195,16 +196,16 @@ namespace sw::editor
 
     void InspectorComponentEditModel::openSpriteClipTool()
     {
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestOpenDocumentPanel( EditorAssetType{ SpriteClipAsset::kAssetType } );
+        editor::EditorSubsystem::getSubsystem<EditorPanelRequestSubsystem>().requestOpenDocumentPanel( EditorAssetType{ SpriteClipAsset::kAssetType } );
     }
 
     GizmoToolState InspectorComponentEditModel::getGizmoTool()
     {
-        return editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getGizmoTool();
+        return editor::EditorSubsystem::getSubsystem<EditorViewStateSubsystem>().getGizmoTool();
     }
 
     void InspectorComponentEditModel::setGizmoTool( const GizmoToolState& tool )
     {
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setGizmoTool( tool );
+        editor::EditorSubsystem::getSubsystem<EditorViewStateSubsystem>().setGizmoTool( tool );
     }
 } // namespace sw::editor

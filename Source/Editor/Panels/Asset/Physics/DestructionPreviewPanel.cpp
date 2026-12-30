@@ -272,7 +272,7 @@ namespace sw::editor
 
     void DestructionPreviewPanel::drawFractureControls()
     {
-        // 조각 수 · 시드는 원본 모델의 임포트 예외로 간다(문서가 아니다) — 되돌리기는 인스펙터의 Import Settings 와 같은 작업 공간 단계다.
+        // 조각 수 · 시드는 원본 모델의 임포트 예외로 간다(문서가 아니다) — 되돌리기는 인스펙터의 Import Settings 와 같은 씬 문서 스택의 단계다.
         ImGui::AlignTextToFramePadding(); // 새 줄의 첫 이름표 — 뒤의 입력 칸과 글 높이를 맞춘다
         ImGui::TextUnformatted( SW_LOCTEXT( "EditorDestruction", "RefracturePieces", "Pieces" ) );
         ImGui::SameLine();

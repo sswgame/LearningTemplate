@@ -3,7 +3,6 @@
 #include "Editor/Base/Workspace/Undo/ObjectSnapshot.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Scene/EditorObjectRemoval.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -124,7 +123,7 @@ namespace sw
                 if ( pTarget == nullptr )
                     return;
                 if ( loadSnapshot( pTarget, snapshot ) && bPrefabVersionChanged )
-                    editor::EditorWorkspaceSubsystem::setPrefabSourceHash( *pTarget, snapshot._prefabSourceHash );
+                    editor::EditorSceneUtil::setPrefabSourceHash( *pTarget, snapshot._prefabSourceHash );
                 notify( context, pTarget->getObjectID(), ObjectEditType::Modified );
             }
 
@@ -198,7 +197,7 @@ namespace sw
         expected<ObjectSnapshot> snapshot{ std::in_place };
         snapshot->_xml                           = *state;
         snapshot->_identity                      = ObjectStateSerializer::captureIdentity( pObject );
-        snapshot->_prefabSourceHash              = editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pObject );
+        snapshot->_prefabSourceHash              = editor::EditorSceneUtil::findPrefabSourceHash( *pObject );
         const Scene*                     pScene  = editor::EditorSceneUtil::findSceneOf( pObject->getMutableManager() );
         const Scene::PlacedPrefab* const pPlaced = pScene != nullptr ? pScene->findGameObjectPrefab( pObject->getObjectID() ) : nullptr;
         if ( pPlaced != nullptr )

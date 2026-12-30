@@ -210,7 +210,7 @@ namespace sw::editor
             return true;
         if ( InspectorImportEditModelInternal::writeMetaText( _assetID, beforeText, afterText ) == false )
             return false;
-        // 씬이 아니라 에셋 서술의 편집이다. 작업 공간 스택에 두되 에셋 단계로 올려 씬 미저장을 바꾸지 않고, 플레이 중에 고쳐도 Stop 뒤에 되돌린다(`EditorTransaction::pushAssetText`).
+        // 씬이 아니라 에셋 서술의 편집이다. 씬 문서 스택에 두되 에셋 단계로 올려 씬 미저장을 바꾸지 않고, 플레이 중에 고쳐도 Stop 뒤에 되돌린다(`EditorTransaction::pushAssetText`).
         if ( editor::EditorSubsystem::findSubsystem<CommandStack>() != nullptr )
         {
             EditorTransaction  transaction;

@@ -9,8 +9,8 @@
 #include "Editor/Base/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
 #include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
 #include "Editor/Base/Config/EditorToolDefaults.h"
+#include "Editor/Base/Workspace/Asset/EditorAssetPathSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorDocument.h"
 #include "Editor/Base/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
@@ -26,13 +26,13 @@ namespace sw::editor
 
     string_view EditorDocumentPanelViewModel::getFocusedPath()
     {
-        const EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>(); // 작업 공간 없는 패널 테스트는 포커스도 없다
-        return pWorkspace != nullptr ? string_view{ pWorkspace->getFocusedAssetPath() } : string_view{};
+        const EditorAssetPathSubsystem* const pAssetPath = editor::EditorSubsystem::findSubsystem<EditorAssetPathSubsystem>(); // 셸 없는 패널 테스트는 포커스도 없다
+        return pAssetPath != nullptr ? string_view{ pAssetPath->getFocusedAssetPath() } : string_view{};
     }
 
     void EditorDocumentPanelViewModel::setFocusedPath( string_view assetPath )
     {
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().setFocusedAssetPath( string{ assetPath }.c_str() );
+        editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>().setFocusedAssetPath( string{ assetPath }.c_str() );
     }
 
     void EditorDocumentPanelViewModel::collectOpenCandidates( const EditorAssetType& type, const Delegate<bool( string_view )>& accept, vector<string>& outListPath )

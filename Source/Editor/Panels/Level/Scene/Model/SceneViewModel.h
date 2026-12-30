@@ -58,7 +58,7 @@ namespace sw::editor
         [[nodiscard]] static bool tryGetCameraPosition( float3& outPosition );
         /** @brief 뷰 @p type 의 보기 모드(씬 뷰는 툴바 값, 게임 뷰는 주 출력 값)를 @p outMode 에 담습니다. 렌더러가 없으면(필수 서비스 — 버그) 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool tryGetViewMode( EditorViewType type, RenderViewMode& outMode );
-        /** @brief 작업 공간의 기즈모 조작을 @p outOperation 에 담습니다. 작업 공간이 없으면(에디터를 켜지 않은 실행) false 입니다. */
+        /** @brief 씬 뷰의 기즈모 조작을 @p outOperation 에 담습니다. 뷰 상태가 없으면(에디터를 켜지 않은 실행) false 입니다. */
         [[nodiscard]] static bool tryGetGizmoOperation( GizmoOperation& outOperation );
         /**
          * @brief 에디터 카메라가 @p target 을 반지름 @p radius 의 물체처럼 담게 옮기는 요청을 쌓습니다. 씬 뷰 패널이 없으면 쌓지 않고 false 입니다.

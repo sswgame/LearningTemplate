@@ -95,7 +95,7 @@ namespace sw::editor
         static void setHiddenInEditor( GameObject* pObject, bool bHidden, EditorHiddenScope scope );
         /** @brief 소유 오브젝트에서 컴포넌트를 제거합니다. */
         static bool destroyComponent( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pObject, Component* pComp );
-        /** @brief 워크스페이스 선택을 바꿉니다. */
+        /** @brief 메인 선택을 바꿉니다. */
         static void select( GameObject* pObject, SelectionMode mode = SelectionMode::Replace );
         /**
          * @brief @p pComponentType(또는 그 파생) 컴포넌트를 가진 오브젝트를 모읍니다. 삭제 표시가 된 오브젝트는 뺍니다. 순서는 매니저의 순서입니다.

@@ -22,7 +22,6 @@
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Localization/EditorDataLocalization.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Base/Workspace/Scene/EditorDefaultObjectSubsystem.h"
@@ -506,7 +505,7 @@ namespace sw::editor
         if ( bIsEditedComponent == false )
             return ObjectAddress{ nullptr };
         EditorDefaultObjectSubsystem& defaultObjects = editor::EditorSubsystem::getSubsystem<EditorDefaultObjectSubsystem>();
-        const string_view             prefabPath     = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( &_pComponent->getOwner() );
+        const string_view             prefabPath     = editor::EditorSceneUtil::findPrefabPath( &_pComponent->getOwner() );
         const Component*              pPrefabDefault = defaultObjects.loadPrefabDefault( *_pComponent, prefabPath );
         return ObjectAddress{ pPrefabDefault != nullptr ? pPrefabDefault : defaultObjects.getOrCreateDefault( *_desc._pType ) };
     }

@@ -36,7 +36,7 @@ namespace sw::editor
 
     /**
      * @class EditorUndoHistorySubsystem
-     * @brief 메인 `CommandStack`(씬 문서의 스택 — `EditorWorkspaceSubsystem::getSceneDocument`)을 인스턴스 사이에 잇고, History 창의 스냅샷을 짓습니다.
+     * @brief 메인 `CommandStack`(씬 문서의 스택 — `EditorSceneSessionSubsystem::getSceneDocument`)을 인스턴스 사이에 잇고, History 창의 스냅샷을 짓습니다.
      * @details 기록은 데이터라(`UndoStep`) 호스트의 맡김 칸(`IModuleStateTable`)에 바이트로 맡긴다. 맡길 때의 씬 세대와 다르면 되찾지 않는다 — 다른 씬의
      *          오브젝트 id 를 가리키는 기록이다. 씬이 바뀌면(`SceneSubsystem::onGameObjectsInvalidated`) 비운다.
      */
@@ -67,7 +67,7 @@ namespace sw::editor
         const EditorUndoHistorySnapshot& getSnapshot() const { return _snapshot; }
 
     private:
-        CommandStack*             _pStack;                       ///< 작업 공간의 씬 문서 스택(초기화가 범위에서 찾는다). 작업 공간이 이 서브시스템보다 오래 산다(의존 선언)
+        CommandStack*             _pStack;                       ///< 씬 세션의 씬 문서 스택(초기화가 범위에서 찾는다). 씬 세션이 이 서브시스템보다 오래 산다(의존 선언)
         EditorUndoHistorySnapshot _snapshot{};                   ///< 게임 단계 끝의 포커스 스택 값
         Subscription              _sceneInvalidatedSubscription; ///< 씬이 바뀌면 비운다
     };

@@ -14,10 +14,11 @@
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
+#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/View/EditorFrameStepRegistration.h"
 #include "Editor/Shell/Backend/Model/FileDialog.h"
@@ -45,7 +46,7 @@ namespace sw::editor
             static void onSaveSceneDialogResult( const vector<string>& listPath )
             {
                 if ( listPath.empty() == false )
-                    editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().requestSaveSceneAs( listPath[0] ); // 필수: 대화상자 결과는 에디터가 서 있을 때만 온다(종료 때는 `cancelResults` 가 비운다)
+                    editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().requestSaveSceneAs( listPath[0] ); // 필수: 대화상자 결과는 에디터가 서 있을 때만 온다(종료 때는 `cancelResults` 가 비운다)
             }
 
             /// @brief 게임 단계 — Save As 대화상자가 고른 디스크 경로에 활성 씬을 쓰고 알립니다. 미저장 확인에서 온 저장이면 이어서 그 동작을 한다.
@@ -61,7 +62,7 @@ namespace sw::editor
                 }
 
                 notifyScene( SW_LOCKEY( "EdCommon", "NotifySaved" ), NotificationType::Success );
-                if ( editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getPendingSceneAction() != EditorPendingSceneAction::None )
+                if ( editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().getPendingSceneAction() != EditorPendingSceneAction::None )
                     EditorSceneFileCommandsInternal::applyUnsavedSceneChoice( EditorUnsavedChoice::Discard );
             }
 
@@ -76,10 +77,10 @@ namespace sw::editor
 
             static void runPendingSceneAction()
             {
-                EditorWorkspaceSubsystem&      ws     = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>(); // 필수
-                const EditorPendingSceneAction action = ws.getPendingSceneAction();
-                const string                   path   = ws.getPendingSceneActionPath();
-                ws.clearPendingSceneAction();
+                EditorSceneSessionSubsystem&   sceneSession = editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>(); // 필수
+                const EditorPendingSceneAction action       = sceneSession.getPendingSceneAction();
+                const string                   path         = sceneSession.getPendingSceneActionPath();
+                sceneSession.clearPendingSceneAction();
                 // 실패는 각 함수가 알린다. 씬을 읽지 못했거나 플레이 중일 때가 해당한다.
                 if ( action == EditorPendingSceneAction::Load )
                 {
@@ -129,10 +130,10 @@ namespace sw::editor
             /** @brief 게임 단계 — UI(메뉴 · 대화상자 · 콘텐츠 브라우저 · 미저장 확인 창)가 남긴 씬 열기 · 다른 이름 저장 · 확인 선택 요청을 요청한 순서대로 합니다. 씬을 읽고 쓰는 일(`SceneSubsystem`)은 게임 스레드가 한다. */
             static void run( const EditorPlaySessionWriteKey& key )
             {
-                vector<EditorWorkspaceSubsystem::SceneFileRequest> listRequest;
-                if ( editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().takeSceneFileRequests( listRequest ) == false )
+                vector<EditorSceneSessionSubsystem::SceneFileRequest> listRequest;
+                if ( editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().takeSceneFileRequests( listRequest ) == false )
                     return;
-                for ( const EditorWorkspaceSubsystem::SceneFileRequest& request : listRequest )
+                for ( const EditorSceneSessionSubsystem::SceneFileRequest& request : listRequest )
                 {
                     switch ( request._type )
                     {
@@ -161,12 +162,12 @@ namespace sw::editor
             /** @brief "저장하지 않은 변경" 확인 창에서 선택한 것을 적용합니다. */
             static void applyUnsavedSceneChoice( EditorUnsavedChoice choice )
             {
-                EditorWorkspaceSubsystem& ws = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>(); // 필수
-                if ( ws.getPendingSceneAction() == EditorPendingSceneAction::None )
+                EditorSceneSessionSubsystem& sceneSession = editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>(); // 필수
+                if ( sceneSession.getPendingSceneAction() == EditorPendingSceneAction::None )
                     return;
 
                 // 저장하지 못했으면(실패 · 저장 대화상자로 넘김) 동작을 남겨 둔다. 대화상자가 고른 자리에 쓰면 `saveSceneAsRequested` 가 이어 한다.
-                const auto save = [&ws]
+                const auto save = [&sceneSession]
                 {
                     if ( editor::EditorSubsystem::getSubsystem<IEditorPanelSubsystem>().saveDirtyDocuments( EditorDocumentSaveScope::All ) == EditorDocumentSaveResult::SomeFailed )
                     {
@@ -174,7 +175,7 @@ namespace sw::editor
                             { SW_LOCKEY( "EdCommon", "NotifyEditorTitle" ), SW_LOCKEY( "EdCommon", "NotifyDocumentSaveFailed" ), NotificationType::Error } );
                         return false;
                     }
-                    if ( ws.isSceneUnsaved() == false )
+                    if ( sceneSession.isSceneUnsaved() == false )
                         return true;
                     const Scene* pScene = editor::EditorSceneUtil::getActiveScene();
                     if ( pScene == nullptr || pScene->getSourcePath().empty() )
@@ -187,15 +188,15 @@ namespace sw::editor
                     EditorSceneFileCommandsInternal::notifyScene( SW_LOCKEY( "EdCommon", "NotifySaveFailed" ), NotificationType::Error );
                     return false;
                 };
-                const auto discard = [&ws]
+                const auto discard = [&sceneSession]
                 {
-                    ws.markSceneSaved();
+                    sceneSession.markSceneSaved();
                     editor::EditorSubsystem::getSubsystem<IEditorPanelSubsystem>().discardAllDirtyDocuments();
                 };
                 const bool bActionRun = EditorSessionPolicy::applyUnsavedChoice( choice, save, discard, []
                 { EditorSceneFileCommandsInternal::runPendingSceneAction(); } );
                 if ( bActionRun == false && choice == EditorUnsavedChoice::Cancel )
-                    ws.clearPendingSceneAction();
+                    sceneSession.clearPendingSceneAction();
             }
         };
     } // namespace
@@ -224,7 +225,7 @@ namespace sw::editor
             return false;
         }
 
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().clearSelection();
+        editor::EditorFocusUtil::getMainSceneSelection().clearAll();
 
         SW_LOG_INFO_ID( "EditorSceneFileCommands.OpenScene", "Open Scene: %#", loadPath );
         return true;
@@ -235,10 +236,10 @@ namespace sw::editor
         if ( EditorSceneFileCommandsInternal::isPlayStoppedForSceneFile() == false )
             return false;
 
-        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>(); // 필수
-        if ( workspace.isSceneUnsaved() )
+        EditorSceneSessionSubsystem& sceneSession = editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>(); // 필수
+        if ( sceneSession.isSceneUnsaved() )
         {
-            workspace.setPendingSceneAction( EditorPendingSceneAction::Load, path );
+            sceneSession.setPendingSceneAction( EditorPendingSceneAction::Load, path );
             return true;
         }
         return loadSceneWithoutPrompt( path );
@@ -249,10 +250,10 @@ namespace sw::editor
         if ( EditorSceneFileCommandsInternal::isPlayStoppedForSceneFile() == false )
             return false;
 
-        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>(); // 필수
-        if ( workspace.isSceneUnsaved() )
+        EditorSceneSessionSubsystem& sceneSession = editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>(); // 필수
+        if ( sceneSession.isSceneUnsaved() )
         {
-            workspace.setPendingSceneAction( EditorPendingSceneAction::New );
+            sceneSession.setPendingSceneAction( EditorPendingSceneAction::New );
             return true;
         }
 
@@ -276,25 +277,25 @@ namespace sw::editor
 
     void EditorSceneFileCommands::syncAfterSceneGenerationChange()
     {
-        // 이전 씬을 가리키던 상태(선택, Undo)를 버린다. 이유는 `EditorWorkspaceSubsystem::applySceneGeneration` 에 있다.
-        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
-        const bool                bChanged  = workspace.applySceneGeneration( editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration() );
+        // 이전 씬을 가리키던 상태(선택, Undo)를 버린다. 이유는 `EditorSceneSessionSubsystem::applySceneGeneration` 에 있다.
+        EditorSceneSessionSubsystem& sceneSession = editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>();
+        const bool                   bChanged     = sceneSession.applySceneGeneration( editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration() );
         if ( bChanged && EditorPlaySessionSubsystem::isStopped() )
-            workspace.acceptOpenedScene();
+            sceneSession.acceptOpenedScene();
     }
 
     bool EditorSceneFileCommands::tryBeginQuit()
     {
-        EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>(); // 필수 - 창 닫기 질의는 에디터가 떠 있을 때만 온다
-        if ( workspace.getPendingSceneAction() != EditorPendingSceneAction::None )
+        EditorSceneSessionSubsystem& sceneSession = editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>(); // 필수 - 창 닫기 질의는 에디터가 떠 있을 때만 온다
+        if ( sceneSession.getPendingSceneAction() != EditorPendingSceneAction::None )
             return false;
 
-        const bool   bSceneDirty = workspace.isSceneUnsaved();
+        const bool   bSceneDirty = sceneSession.isSceneUnsaved();
         const uint32 dirtyDocs   = editor::EditorSubsystem::getSubsystem<IEditorPanelSubsystem>().countDirtyDocuments();
         if ( EditorSessionPolicy::needsQuitPrompt( bSceneDirty, dirtyDocs ) == false )
             return true;
 
-        workspace.setPendingSceneAction( EditorPendingSceneAction::Quit );
+        sceneSession.setPendingSceneAction( EditorPendingSceneAction::Quit );
         return false;
     }
 
@@ -316,7 +317,7 @@ namespace sw::editor
         const string    sourceID     = pScene != nullptr ? pScene->getSourcePath() : string{};
         // 읽기 전용 검사는 쓰기와 같은 해석으로 푼 자리를 본다(R7). 소스가 없거나 못 풀면 SceneSubsystem 가 이유를 남기고 실패한다.
         const optional<DiskPath> targetPath = sourceID.empty() ? nullopt : editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( sourceID );
-        if ( targetPath.has_value() && editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().getSceneDocument().getWriter().validateSave( span<const DiskPath>( &*targetPath, 1 ) ) == false )
+        if ( targetPath.has_value() && editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().getSceneDocument().getWriter().validateSave( span<const DiskPath>( &*targetPath, 1 ) ) == false )
             return false;
         return finishSave( sceneManager.saveActiveScene(), sourceID );
     }
@@ -337,8 +338,8 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorSceneFileCommands.SaveSceneSceneManagerCould", "Save Scene: SceneSubsystem could not save '%#'", target );
             return false;
         }
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().markSceneSaved();
-        editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>().captureWrittenScene();
+        editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().markSceneSaved();
+        editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().captureWrittenScene();
         // 정상 저장한 씬의 자동 저장 사본은 지운다 — 남겨 두면 다음 비정상 종료 뒤 이미 저장한 일을 복구하라고 묻는다
         const Scene* pSavedScene = editor::EditorSceneUtil::getActiveScene();
         if ( pSavedScene != nullptr )

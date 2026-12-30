@@ -21,6 +21,7 @@
 namespace sw
 {
     class CommandStack;
+    class Component;
     class GameObject;
     class GameObjectManager;
     class Scene;
@@ -57,11 +58,12 @@ namespace sw::editor
         SW_SUBSYSTEM_NAME( "EditorSelectionSubsystem", MemoryTag::Editor );
         /** @brief 타입으로 찾지 못합니다. 메인과 창마다 여럿이므로 `editor::EditorFocusUtil::getMainSceneSelection`, `EditorFocusUtil::getFocusedSelection`, `EditorFocusUtil::findSelectionOf` 로 얻습니다(`kIsAccessorOnlySubsystem`). */
         static constexpr bool kAccessorOnly = true;
-        void                  resetToFreshEditor() override { clearAll(); }
+        void                  resetToFreshEditor() override;
 
         // ------------------------------------------------------------------------------
         // 멤버 메서드
         // ------------------------------------------------------------------------------
+        /** @brief 오브젝트 하나를 고릅니다. 고른 컴포넌트는 풀립니다(`selectComponent`). */
         void selectObject( GameObject* pObject, SelectionMode mode = SelectionMode::Replace );
         /**
          * @brief 여러 오브젝트를 한 번에 고르고 알림은 한 번만 보냅니다. 여러 개를 고르는 길(전체 선택 · Shift 범위 · 삭제 · 붙여 넣기 · 사각 선택)은 이것만 씁니다.
@@ -69,6 +71,20 @@ namespace sw::editor
          *          (언리얼 `USelection::BeginBatchSelectOperation` · 유니티 `Selection.objects = 배열` 처럼 한 번 대입이다).
          */
         void selectObjects( const vector<GameObject*>& listSelectedObject, SelectionMode mode = SelectionMode::Replace );
+        /**
+         * @brief @p pObject 하나와 그 컴포넌트 @p pComp 를 고릅니다. 인스펙터가 그 컴포넌트로 스크롤합니다(`getScrollToComponentID`).
+         * @details 오브젝트를 다시 고르거나 주 선택이 바뀌면 컴포넌트 선택은 풀린다. 번호와 함께 씬 파일의 부착 대상과 같은 키(`ComponentStableKey`)를 들어 되돌린 씬에서 다시 찾는다(`refreshAfterRestore`).
+         */
+        void selectComponent( GameObject* pObject, const Component* pComp );
+        /** @brief 고른 컴포넌트의 id 입니다. 없으면 0 입니다. */
+        uint64 getSelectedComponentID() const { return _selectedComponentID; }
+        /** @brief 컴포넌트 선택만 풉니다(고른 컴포넌트를 지울 때). */
+        void clearSelectedComponent();
+        /** @brief 인스펙터가 스크롤할 컴포넌트 id 입니다. 스크롤한 쪽이 `clearScrollToComponent` 로 지운다. 없으면 0 입니다. */
+        uint64 getScrollToComponentID() const { return _scrollToComponentID; }
+        void   clearScrollToComponent() { _scrollToComponentID = 0; }
+        /** @brief 씬 오브젝트가 원래 id 로 되돌아온 뒤(Stop) 선택을 잇습니다 — 사라진 것만 빼고(여러 선택 유지), 고른 컴포넌트는 키로 다시 찾습니다. */
+        void refreshAfterRestore();
         /** @brief 선택 여부입니다. 정렬 사본의 이분 탐색이라 행마다 불러도 된다(계층 · 프리팹 행 그리기). 사본은 선택이 바뀐 뒤 처음 물을 때 만든다. 에디터 스레드에서만 부릅니다. */
         bool hasObject( const GameObject* pObject ) const;
         /**
@@ -158,7 +174,7 @@ namespace sw::editor
         string_view           getPrimaryAsset() const;
         const vector<string>& getSelectedAssets() const { return _listSelectedAsset; }
         /**
-         * @brief 고른 에셋 id 를 @p mapOldToNew(옛 id → 새 id)로 한 번에 바꿉니다(에셋 옮김 — `EditorWorkspaceSubsystem::notifyAssetsMoved`). 바뀐 것이 있을 때만 알린다.
+         * @brief 고른 에셋 id 를 @p mapOldToNew(옛 id → 새 id)로 한 번에 바꿉니다(에셋 옮김 — `EditorAssetPathSubsystem::notifyAssetsMoved`). 바뀐 것이 있을 때만 알린다.
          * @details 선택 수에 비례한다(옮긴 수 × 선택 수로 훑지 않는다). 두 id 가 한 새 id 로 모이면 앞 칸 하나만 남긴다.
          */
         void remapAssets( const unordered_map<string, string>& mapOldToNew );
@@ -212,6 +228,8 @@ namespace sw::editor
 
         FUNCTION( TestCallable )
         void notifyChanged();
+        /** @brief 선택의 맨 앞 핸들입니다. 비었으면 빈 핸들입니다. */
+        GameObjectHandle getPrimaryHandle() const { return _listSelectedObject.empty() ? GameObjectHandle{} : _listSelectedObject.front(); }
         /** @brief @p hasParts 를 지나는 선택 핸들입니다. 선택 차례나 구조 세대가 바뀌었으면 다시 거릅니다. */
         const vector<GameObjectHandle>& updateCandidates( StructureFilter hasParts ) const;
 
@@ -221,6 +239,9 @@ namespace sw::editor
         vector<string> _listSelectedAsset; ///< 고른 순서(주 선택은 맨 앞), 겹침 없음. 오브젝트 선택과 같은 모양
         PROPERTY( NoSave )
         Delegate<void()>                 _onSelectionChanged;
+        string                           _selectedComponentKey;         ///< 고른 컴포넌트의 `ComponentStableKey`. 되돌린 씬에서 번호가 바뀌어도 찾는다
+        uint64                           _selectedComponentID{ 0 };     ///< 주 선택의 고른 컴포넌트(0 이면 없음)
+        uint64                           _scrollToComponentID{ 0 };     ///< `getScrollToComponentID`
         uint64                           _revision{ 0 };                ///< `notifyChanged` · 미리보기 범위를 묶고 풀 때마다 오른다(`getRevision`)
         uint64                           _excludedTransformWrites{ 0 }; ///< `excludeTransformWrites` 로 알린 쓰기의 합(트랜스폼 세대에서 뺀다)
         Scene*                           _pPreviewScene{ nullptr };     ///< 묶인 미리보기 씬(빌림). nullptr 이면 메인 선택이다

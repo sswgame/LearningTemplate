@@ -28,15 +28,13 @@
 #include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Job/EditorBackgroundJob.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
-#include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorUndoHistorySubsystem.h"
-#include "Editor/Base/Workspace/Undo/UndoStep.h"
 #include "Editor/Base/Workspace/View/EditorCamera.h"
 #include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/EditorExtensionRegistryDump.h"
@@ -61,14 +59,11 @@
 #include "Editor/Shell/Input/EditorFileDrop.h"
 #include "Editor/Shell/Input/EditorInputActionSubsystem.h"
 
-#include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/Module/EditorAPI.h"
-#include "Engine/Base/Module/IModuleStateTable.h"
 #include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/GlobalAssetPath.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
@@ -274,86 +269,6 @@ namespace sw::editor
             static void* allocateForImGui( size_t size, void* /*pUserData*/ ) { return Memory::allocate( size ); }
             /** @brief `allocateForImGui` 로 할당한 메모리를 해제합니다. */
             static void freeForImGui( void* pPointer, void* /*pUserData*/ ) { Memory::free( pPointer ); }
-
-            /** @brief 맡김 칸(`IModuleStateTable`)에 둘 세션 상태의 키와 형식 판입니다. */
-            static constexpr string_view kSessionStoreKey = "editor.session";
-            static constexpr FormatDesc  kSessionFormat{ "EDSE", 1 };
-
-            /** @brief 인스턴스가 종료하기 전에 선택 · 미저장 표시 · 씬 파일의 디스크 기준을 호스트의 맡김 칸에 맡깁니다. 다음 인스턴스가 `restoreEditSession` 으로 찾아갑니다. */
-            static void storeEditSession()
-            {
-                // 선택 조회(②): 종료 경로라 호스트가 서비스 결합을 먼저 풀었을 수 있다. 그때는 다음 인스턴스가 이어받을 상태가 없다.
-                IModuleStateTable* const pStore = editor::EditorSubsystem::findSubsystem<IModuleStateTable>();
-                if ( pStore == nullptr )
-                    return;
-                const EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
-                const EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
-                vector<uint64>                  listSelectedObjectID;
-                for ( const GameObjectHandle& handle : selection.getSelectedHandles() )
-                {
-                    listSelectedObjectID.push_back( handle.value() );
-                }
-                // 워크스페이스가 아직 이 세대를 보지 못했으면 선택 · 표시는 옛 씬의 것이다 — 세대를 그대로 적어 다음 인스턴스가 버리게 한다.
-                Archive archive;
-                archive.writeFormatHeader( kSessionFormat );
-                archive << workspace.getObservedSceneGeneration() << workspace.isSceneUnsaved() << workspace.getSceneBaselineHash();
-                editor::UndoStep::writeUndoArgument( archive, listSelectedObjectID );
-                editor::UndoStep::writeUndoArgument( archive, selection.getSelectedAssets() );
-                pStore->store( kSessionStoreKey, archive.releaseBytes() );
-            }
-
-            /**
-             * @brief 앞선 인스턴스가 맡긴 선택 · 미저장 표시를 되찾습니다. 앞선 인스턴스가 있었으면 true 입니다(씬이 그 뒤에 바뀌었으면 값은 버리지만 true).
-             * @details 워크스페이스는 지금 씬 세대를 이미 본 것으로 둔다 — 새 인스턴스가 지금 씬을 "새 씬" 으로 여겨 되돌리기 기록을 비우지 않게 한다
-             *          (`EditorWorkspaceSubsystem::applySceneGeneration`). 씬 오브젝트는 같은 id 로 이어지므로(게임 상태 복원 · 같은 씬) 선택 id 와 되돌리기 명령이 그대로 맞는다.
-             */
-            static bool restoreEditSession()
-            {
-                const uint64              generation = editor::EditorSubsystem::getSubsystem<SceneSubsystem>().getSceneGeneration();
-                EditorWorkspaceSubsystem& workspace  = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
-                workspace.setObservedSceneGeneration( generation );
-                // 선택 조회(②): 맡김 칸이 없는 호스트(테스트 · 도구)는 이어받을 것이 없다.
-                IModuleStateTable* const pStore = editor::EditorSubsystem::findSubsystem<IModuleStateTable>();
-                vector<uint8>            bytes;
-                if ( pStore == nullptr || pStore->take( kSessionStoreKey, bytes ) == false )
-                {
-                    workspace.acceptOpenedScene(); // 앞 인스턴스가 없다 — 이미 열린 씬이면 지금 디스크부터 본다
-                    return false;
-                }
-                Archive        archive( bytes.data(), bytes.size() );
-                uint64         storedGeneration{ 0 };
-                bool           bSceneDirty{ false };
-                uint64         sceneBaselineHash{ 0 };
-                vector<uint64> listSelectedObjectID;
-                vector<string> listSelectedAsset;
-                const bool     bRead = archive.validateFormatHeader( kSessionFormat ).has_value() && ( archive >> storedGeneration >> bSceneDirty >> sceneBaselineHash ).isOk() &&
-                                       editor::UndoStep::readUndoArgument( archive, listSelectedObjectID ) && editor::UndoStep::readUndoArgument( archive, listSelectedAsset );
-                if ( bRead == false || storedGeneration != generation )
-                {
-                    workspace.acceptOpenedScene();
-                    return true; // 앞선 인스턴스는 있었다 — 씬이 바뀌었거나 형식이 달라 값만 버린다
-                }
-                workspace.restoreSceneBaseline( sceneBaselineHash ); // 지금 디스크로 다시 재면 리로드 사이의 바깥 쓰기를 다음 저장이 말없이 덮는다
-                // 되찾은 스택은 저장 지점을 잇지 않는다(`CommandStack::load`) — 맡긴 미저장 표시로 다시 찍는다.
-                if ( bSceneDirty )
-                    workspace.markSceneUnsaved();
-                else
-                    workspace.markSceneSaved();
-                vector<GameObject*> listObject;
-                for ( const uint64 objectID : listSelectedObjectID )
-                {
-                    if ( GameObject* pObject = editor::EditorSceneUtil::findGameObject( GameObjectHandle::fromValue( objectID ) ) )
-                        listObject.push_back( pObject );
-                }
-                EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
-                if ( listObject.empty() == false )
-                    selection.selectObjects( listObject, SelectionMode::Replace );
-                if ( listSelectedAsset.empty() == false )
-                    selection.selectAssets( listSelectedAsset, SelectionMode::Replace );
-                SW_LOG_INFO_ID( "ImGuiEditor.ResumedEditSessionSelected", "Resumed the edit session: %# selected object(s), %#", static_cast<uint32>( listObject.size() ),
-                                bSceneDirty ? "unsaved changes" : "no unsaved changes" );
-                return true;
-            }
         };
 
         /**
@@ -793,7 +708,7 @@ namespace sw::editor
         _editorScope->get<EditorObjectEditBindingSubsystem>().ensureBound( editor::EditorSubsystem::getSubsystem<CommandStack>() ); // 필수 - 기동 경로다
         EditorExtensionRegistryDump::dumpIfRequested();
         _dockLayout.loadPanelVisibility();
-        const bool bResumedSession = ImGuiEditorInternal::restoreEditSession();
+        const bool bResumedSession = _editorScope->get<EditorSceneSessionSubsystem>().restoreEditSession();
 
         // 모니터 DPI 에 맞춰 스타일과 글자를 키운다. 테마를 읽은 뒤에 해야 한다. 테마가 96 DPI 기준 크기를 기록하기 때문이다.
         // 모니터를 옮기면 글자와 플랫폼 창이 따라간다(ImGui 1.92 동적 폰트).
@@ -816,10 +731,10 @@ namespace sw::editor
 
     void ImGuiEditor::shutdownEditorScope()
     {
-        // 되돌리기 기록 · 복사 버퍼는 범위의 서브시스템이 내려가며 맡긴다(`EditorUndoHistorySubsystem` · `ObjectClipboardSubsystem`). 선택 · 미저장 표시는 여기서.
+        // 되돌리기 기록 · 복사 버퍼는 범위의 서브시스템이 내려가며 맡긴다(`EditorUndoHistorySubsystem` · `ObjectClipboardSubsystem`). 선택 · 미저장 표시는 씬 세션이 다른 서비스가 서 있는 지금 맡긴다.
         if ( _editorScope == nullptr )
             return;
-        ImGuiEditorInternal::storeEditSession();
+        _editorScope->get<EditorSceneSessionSubsystem>().storeEditSession();
         // 렌더 스레드는 이미 쉬고 있다(종료 경로가 렌더 워커를 비운 뒤다).
         _pUICapture->releaseRHI( _pRHIDevice );
         _pUICapture = nullptr;
