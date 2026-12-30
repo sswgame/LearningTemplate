@@ -7,6 +7,7 @@
 
 #include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/FrameProfileSessionSubsystem.h"
+#include "Dev/Tools/Profiling/TraceRecorder.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
@@ -207,7 +208,8 @@ namespace FrameProfileSessionTestUtil
 SW_TEST_CASE( FrameProfileSessionSubsystemTest, SecondWindowStartsEmpty )
 {
     using namespace sw;
-    FrameProfileSessionSubsystem session{ nullptr };
+    TraceRecorder                recorder{ engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>() };
+    FrameProfileSessionSubsystem session{ nullptr, recorder };
     session.setExitOnCompletion( false );
 
     session.setLoadScale( 50 );

@@ -13672,7 +13672,7 @@
     "PreviewSceneEntry": "SceneSubsystem::PreviewEntry — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "ProcessEnvironmentEntry": "Process::Params::EnvironmentEntry — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "ProcessParams": "Process::Params — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
-    "ProfilerCommandRequests": "FrameProfilerSubsystem::CommandRequests — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
+    "ProfilerCommandRequests": "ProfilerLaunchSubsystem::CommandRequests — 콘솔 명령이 쥐는 켜기 요청은 개발 도구가 든다(2026-12-30)",
     "ProfilerComponentRow": "ProfilerSceneViewState::ComponentRow — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "ProfilerFrameTimeStats": "ProfilerPerformanceViewModel::FrameTimeStats — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "ProfilerGPUMemoryRow": "ProfilerGPUMemoryViewState::Row — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
@@ -13680,7 +13680,7 @@
     "ProfilerTraceMarker": "ProfilerTraceMeta::Marker — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "ProfilerTraceMergeInput": "ProfilerTraceFile::MergeInput — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "ProfilerTraceMerged": "ProfilerTraceFile::Merged — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
-    "ProfilerTraceSession": "FrameProfilerSubsystem::TraceSession — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
+    "ProfilerTraceSession": "TraceRecorder — 캡처 상태와 규칙은 개발 도구가 든다(2026-12-30)",
     "ProjectSettingsJSONNode": "ProjectSettingsJSONDocument::Node — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "ProjectSettingsJSONSpan": "ProjectSettingsJSONDocument::Node::Span — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "ProjectileHitAction": "ProjectileDef::HitAction — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
@@ -14278,6 +14278,8 @@
     "clearParticles": "GPUSceneBuilder::ParticleSorter::clear — 주 구간 길이와 함께 비운다(2026-12-30)",
     "updateStaticShadowGeneration": "GPUSceneBuilder::StaticShadowTracker::updatePrimitives(2026-12-30)",
     "updateTextureLoadCompletion": "GPUSceneBuilder::StaticShadowTracker::updateTextures(2026-12-30)",
+    "FrameProfilerToolEnableRequest": "ProfilerLaunchSubsystem::CommandRequests — 자동화 단계 사이에 놓는 요청은 개발 도구의 도구 상태 칸이다(2026-12-30)",
+    "getTraceSession": "ProfilerLaunchSubsystem::getTraceRecorder — 캡처 상태는 개발 도구가 든다(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

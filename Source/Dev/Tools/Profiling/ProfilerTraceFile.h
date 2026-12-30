@@ -5,7 +5,8 @@
  *          구간은 완전 이벤트(`X`, 시작 · 길이 마이크로초), 스레드 · 프로세스 이름은 메타 이벤트(`M`), 프레임 경계는 인스턴트 이벤트(`i`)입니다.
  *          파일 머리말(`otherData`)에 저장 시점의 벽시계와 단조 시계 쌍 · 호스트 이름을 남겨, 프로세스마다 저장한 파일을 `mergeTraceJSON` 이
  *          한 타임라인으로 합칩니다(`profile.trace merge`). 사람이 누르지 않아도 남는 길은 셋입니다 — `bugreport`(타임라인 기록이 켜져 있으면),
- *          측정 창 전체(`-gv_profileTracePath`), 느린 틱(`-gv_traceSlowTickMs`) — 실행 인자는 개발 도구(`Dev/Tools/Profiling`)가 읽는다.
+ *          측정 창 전체(`-gv_profileTracePath`), 느린 틱(`-gv_traceSlowTickMs`).
+ *          이 파일은 형식 변환과 쓰기만 하고 상태가 없다. 언제 모으고 끝내는지는 `TraceRecorder` 가 정한다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -17,7 +18,6 @@
 #include "Core/Diagnostics/ProfilerTimeline.h"
 
 #include "Foundation/Network/Connection/NetFlowLog.h"
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -50,6 +50,9 @@ namespace sw
          *          합친 트레이스(`mergeTraceJSON`)에서 보낸 프로세스와 받은 프로세스의 같은 id 가 화살표로 이어진다.
          */
         vector<NetFlowEvent> _listFlow;
+
+        /** @brief 지금 이 프로세스의 머리말(호스트 · pid · 시계 쌍)입니다. @p processName 은 `ProfilerTraceFile::getProcessName` 이고 에디터 패널만 `Editor` 다. */
+        SW_DEV_TOOLS_API static ProfilerTraceMeta makeCurrent( string_view processName );
     };
 
     /** @brief 불러온 트레이스 파일입니다 — 스레드마다 사건(시작 시각 순 · 깊이는 겹침으로 다시 계산), 구간 이름 표, 프레임 경계입니다. */
@@ -66,7 +69,7 @@ namespace sw
 
     /**
      * @class ProfilerTraceFile
-     * @brief 타임라인 사건 → Trace Event JSON 변환기와 저장 창구입니다(전부 static).
+     * @brief 타임라인 사건 → Trace Event JSON 변환기와 저장 창구입니다(전부 static, 상태 없음).
      */
     REFLECT( DevReflect )
     class SW_DEV_TOOLS_API ProfilerTraceFile
@@ -107,43 +110,6 @@ namespace sw
         static string makeTraceJSON( const vector<ProfilerTimelineThread>& listThread, const vector<uint64>& listFrameBegin,
                                      const vector<string>& listSlotName, const ProfilerTraceMeta& meta );
 
-        /** @brief 긴 캡처의 스레드당 사건 수 기본 예산입니다(사건 24 B — 스레드마다 약 24 MB). */
-        static constexpr uint32 kDefaultEventBudgetPerThread = 1000000;
-
-        /**
-         * @brief @p length 동안 처음부터 모아 끝나면 저장하는 긴 캡처를 시작합니다(링 버퍼의 최근 몇 프레임과 따로).
-         * @param length 0 이하면 시간 제한이 없고 `finishRecording` 이 끝냅니다(측정 창에 맞춰 끝내는 `-gv_profileTracePath`).
-         * @param budget 스레드당 사건 수 상한(0 이면 기본값). 넘으면 거기서 멈추고 잘림 표지를 남깁니다 — 오래된 것을 버리지 않습니다.
-         * @details 시간이 다 된 것은 `updateRecording` 이 알아챕니다(`Engine::endFrame` 이 프레임마다 부른다). 이미 진행 중이면 거절합니다.
-         * @return 시작했으면 그 답 글, 이미 진행 중이면 까닭을 담은 실패
-         */
-        [[nodiscard]] static expected<DevCommandReply, DevCommandFailure> startRecording( FrameProfilerSubsystem& profiler, Duration length, const AbsolutePath& path,
-                                                                                          string_view processName, uint32 budget );
-        /** @brief @p profiler 의 긴 캡처가 진행 중이면 true 입니다(상태는 프로파일러의 `FrameProfilerSubsystem::TraceSession` — 아무 스레드나 읽어도 된다). */
-        static bool isRecording( const FrameProfilerSubsystem& profiler );
-        /** @brief 긴 캡처의 시간이 다 됐으면 멈추고 저장합니다. 진행 중이 아니면 atomic 하나 읽고 돌아옵니다. 게임 스레드가 부릅니다. */
-        static void updateRecording( FrameProfilerSubsystem& profiler );
-        /**
-         * @brief 진행 중인 긴 캡처를 지금 멈추고 저장합니다. 게임 스레드가 부릅니다.
-         * @return 파일을 썼으면 true(진행 중이 아니었거나 사건이 없거나 쓰기에 실패하면 false — 이유는 로그에)
-         */
-        [[nodiscard]] static bool finishRecording( FrameProfilerSubsystem& profiler );
-
-        /** @brief 느린 틱을 넘긴 뒤 몇 프레임을 더 모아 저장하는가입니다 — 원인이 틱 뒤에 이어지는 것(밀린 일)도 보이게. */
-        static constexpr uint32 kSlowFrameFramesAfter = 3;
-        /** @brief 프로세스 하나가 남기는 느린 틱 파일 수 상한입니다(디스크를 채우지 않게). */
-        static constexpr uint32 kSlowFrameMaxFileCount = 20;
-
-        /**
-         * @brief 느린 틱 자동 캡처입니다 — @p budgetMilliseconds 가 0 보다 크면 타임라인 링 버퍼를 켜 두고, 틱 본문이 그만큼을 넘으면
-         *        `kSlowFrameFramesAfter` 프레임 뒤 링 버퍼 전체(그 틱 앞뒤)를 `Traces/slowtick_<유닉스 밀리초>.trace.json` 에 저장합니다.
-         * @param frameBeginNanos 틱 본문 시작(단조 시계) — 파일에 "Slow tick" 표식으로 찍힌다
-         * @param frameEndNanos 틱 본문 끝
-         * @details 게임 스레드가 틱(프레임)을 마친 뒤 한 번 부릅니다(개발 도구 `ProfilerLaunchSubsystem` 가 `-gv_traceSlowTickMs` 로). 꺼져 있으면 정수 하나 비교하고 돌아옵니다.
-         *          Shipping 에는 없습니다 — 운영에서 쓰려면 Dev 구성 서버(`Ninja-Release`)를 씁니다.
-         */
-        static void updateSlowFrameCapture( FrameProfilerSubsystem& profiler, int32 budgetMilliseconds, uint64 frameBeginNanos, uint64 frameEndNanos, string_view processName );
-
         /**
          * @brief 프로세스마다 저장한 트레이스 여럿을 한 타임라인으로 합칩니다(순수 함수).
          * @details 시간 맞추기: 머리말의 호스트 이름이 첫 파일과 같으면 단조 시계를 나눠 쓰므로 그대로 두고(정확), 다르면 벽시계와 단조 시계 쌍으로
@@ -158,42 +124,21 @@ namespace sw
         /** @brief 기본 저장 폴더(`<바이너리>/Traces`)에서 가장 최근 `.trace.json` 의 경로입니다. 없으면 빈 글. */
         static AbsolutePath findLatestTraceFile();
 
+        /** @brief 기본 저장 경로 `<실행 산출물>/Traces/<접두어>_<유닉스 밀리초>.trace.json` 입니다(`ProcessRoots::_output`). */
+        [[nodiscard]] static AbsolutePath makeDefaultPath( string_view prefix, int64 wallUnixMilliseconds );
         /**
-         * @brief 최근 @p frameCount 프레임을 모아 @p path 에 저장합니다.
-         * @param path 비면 `<바이너리>/Traces/trace_<유닉스 밀리초>.trace.json`
+         * @brief 모은 사건을 @p profiler 의 구간 이름 · 그 시간 구간의 네트워크 흐름과 함께 @p path 에 씁니다.
+         * @return 쓴 경로와 사건 · 스레드 수 요약. 쓰지 못하면 까닭을 담은 실패
+         */
+        [[nodiscard]] static expected<DevCommandReply, DevCommandFailure> writeTraceFile( const FrameProfilerSubsystem& profiler, const AbsolutePath& path, const vector<ProfilerTimelineThread>& listThread,
+                                                                                          const vector<uint64>& listFrameBegin, const ProfilerTraceMeta& meta );
+        /**
+         * @brief 링 버퍼의 최근 @p frameCount 프레임을 모아 @p meta 머리말로 @p path 에 저장합니다.
+         * @param path 비면 `makeDefaultPath( "trace", … )`
          * @return 쓴 경로와 사건 · 스레드 수 요약. 기록된 프레임이 둘 미만이거나(타임라인 기록이 꺼져 있었다) 쓰지 못하면 까닭을 담은 실패
          */
         [[nodiscard]] static expected<DevCommandReply, DevCommandFailure> saveRecentFrames( const FrameProfilerSubsystem& profiler, uint32 frameCount, const AbsolutePath& path,
-                                                                                            string_view processName );
-
-        /**
-         * @brief 종료 때 트레이스 저장을 준비합니다 — 타임라인 링 버퍼 기록을 켜고 기동을 첫 프레임 구간으로 엽니다. @p path 는 로그에 알릴 저장 경로입니다.
-         * @details 개발 도구가 `-gv_traceSaveOnExit=<경로>` 로 기동 단계에 부릅니다(`ProfilerLaunchSubsystem`). 여러 프로세스를 띄운 부모(에디터의 멀티 프로세스 재생)가
-         *          프로세스마다 경로를 주고, 모두 끝난 뒤 그 파일들을 `mergeTraceJSON` 으로 합칩니다.
-         */
-        static void startExitCapture( FrameProfilerSubsystem& profiler, const AbsolutePath& path );
-        /**
-         * @brief 지금을 마지막 구간의 끝으로 표시하고 링 버퍼의 최근 프레임을 @p path 에 저장합니다. 결과는 로그에 남깁니다(`Exit trace saved <경로>`).
-         * @details 기동 단계가 내려갈 때 부릅니다(서비스가 아직 있다). @p processName 은 머리말의 프로세스 이름입니다.
-         *          `startExitCapture` 의 기동 표시와 이 끝 표시로 구간이 늘 있다 — 프레임을 돌기 전에 멈춘 프로세스도 기동 사건을 저장한다.
-         */
-        static void finishExitCapture( FrameProfilerSubsystem& profiler, const AbsolutePath& path, string_view processName );
-
-        /** @brief 개발 명령 `profile.trace` 의 첫 낱말이 가리키는 하위 명령입니다. */
-        ENUM()
-        enum class CommandWord : uint8
-        {
-            Unknown,
-            Save,
-            Record,
-            Merge,
-            Switch, ///< 링 버퍼 기록을 켜고 끈다 — 켬 · 끔은 불리언 철자 표(`StringUtil::tryParseBool`)로 읽는다
-        };
-        /**
-         * @brief `profile.trace` 의 첫 낱말을 가려냅니다(순수 함수). `save` · `record` · `merge` 는 정확히 그 글자이고(대소문자 구분), 그 밖은
-         *        불리언으로 읽히면 `Switch`(값은 @p outbRecordingOn), 아니면 `Unknown` 입니다. 하위 명령 철자가 불리언 철자와 겹치지 않는다.
-         */
-        [[nodiscard]] static CommandWord parseCommandWord( string_view word, bool& outbRecordingOn );
+                                                                                            const ProfilerTraceMeta& meta );
 
     private:
         /**

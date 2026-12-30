@@ -3,12 +3,9 @@
  * @brief 프레임 프로파일러 계측을 켜 둘 요청 하나를 쥐는 칸입니다.
  */
 #pragma once
-#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Subsystem/Subsystem.h"
-
-#include "Foundation/Reflection/ReflectionMacros.h"
+#include "Core/Base/atomic.h"
 
 namespace sw
 {
@@ -23,6 +20,22 @@ namespace sw
     class SW_API FrameProfilerEnableRequest
     {
     public:
+        /**
+         * @class Count
+         * @brief 프로파일러가 드는 켜 둘 요청 수입니다. 요청의 쥠 깃발과 함께만 바뀌어, 한쪽이 두 번 놓아 남의 요청을 지우지 못한다.
+         */
+        class SW_API Count
+        {
+        public:
+            /** @brief 요청이 하나라도 걸려 있으면 true 입니다(원자 읽기 하나). */
+            bool isAnyHeld() const { return _heldCount.load( std::memory_order_relaxed ) != 0; }
+            /** @brief @p request 를 @p bHeld 로 두고 바뀐 만큼 셉니다. */
+            void set( FrameProfilerEnableRequest& request, bool bHeld );
+
+        private:
+            atomic<uint32> _heldCount{ 0 };
+        };
+
         /** @brief @p bHeld 이면 요청을 걸고, 아니면 놓습니다. 이미 그 상태면 아무것도 하지 않습니다. */
         void set( FrameProfilerSubsystem& profiler, bool bHeld );
         /** @brief 요청을 쥐고 있으면 true 입니다. */
@@ -30,31 +43,5 @@ namespace sw
 
     private:
         uint8 _bHeld{ SW_FALSE };
-    };
-
-    /**
-     * @class FrameProfilerToolEnableRequest
-     * @brief 상태가 없는 도구(콘솔 명령)가 쥐는 켜기 요청입니다. 도구 상태 칸이라 자동화 단계 사이의 되돌리기(`Subsystem::resetToolState`)가 놓는다.
-     * @details 앞 단계 명령이 켠 계측이 뒤 단계에 남으면 체인에서만 지는 결함이 된다. 옛 켜기 칸(`ToolState<bool>`)이 되돌리던 몫을 요청으로 옮기면서 되돌리기도 함께 걸었다.
-     *          창 · 세션처럼 제 수명이 있는 쪽은 `FrameProfilerEnableRequest` 를 쥐고 그만둘 때 놓는다.
-     */
-    REFLECT( DevReflect )
-    class FrameProfilerToolEnableRequest final : public ToolStateSlot
-    {
-    public:
-        REFLECT_BODY( DevReflect );
-        /** @brief @p profiler 의 도구 상태 목록에 겁니다. 이 머리에서는 프로파일러 형식이 덜 정의돼 바탕 형식(`Subsystem`)으로 바꾸는 몸통은 .cpp 에 둔다. */
-        SW_API explicit FrameProfilerToolEnableRequest( FrameProfilerSubsystem& profiler );
-
-        /** @brief @p bHeld 이면 요청을 걸고, 아니면 놓습니다. */
-        void set( bool bHeld ) { _request.set( _profiler, bHeld ); }
-
-    private:
-        void resetToStart() override { _request.set( _profiler, false ); }
-
-    private:
-        FrameProfilerSubsystem& _profiler;
-        PROPERTY( NoSave )
-        FrameProfilerEnableRequest _request;
     };
 } // namespace sw

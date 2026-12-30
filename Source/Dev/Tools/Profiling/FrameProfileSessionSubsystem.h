@@ -24,6 +24,7 @@ namespace sw
 {
     class FrameProfilerSubsystem;
     class IEngineRenderer;
+    class TraceRecorder;
 
     /**
      * @class FrameProfileSessionSubsystem
@@ -97,8 +98,8 @@ namespace sw
             void writeTo( FrameProfileMemoryTag& outRow ) const;
         };
 
-        /** @brief @p pEngineRenderer 는 GPU 메모리 표 · RHI 이름을 묻는 창구다(렌더러가 없는 전용 서버 같은 호스트는 nullptr). */
-        explicit FrameProfileSessionSubsystem( IEngineRenderer* pEngineRenderer );
+        /** @brief @p pEngineRenderer 는 GPU 메모리 표 · RHI 이름을 묻는 창구다(렌더러가 없는 전용 서버 같은 호스트는 nullptr). @p traceRecorder 는 측정 창 전체의 트레이스를 모은다. */
+        FrameProfileSessionSubsystem( IEngineRenderer* pEngineRenderer, TraceRecorder& traceRecorder );
         FrameProfileSessionSubsystem( const FrameProfileSessionSubsystem& )            = delete;
         FrameProfileSessionSubsystem& operator=( const FrameProfileSessionSubsystem& ) = delete;
 
@@ -199,6 +200,8 @@ namespace sw
 
         /** @brief GPU 메모리 표 · RHI 이름을 묻는 창구입니다. 렌더러가 없는 호스트는 nullptr 입니다. */
         IEngineRenderer* _pEngineRenderer;
+        /** @brief 측정 창 전체의 트레이스(`-gv_profileTracePath`)를 모으는 기록기입니다(`ProfilerLaunchSubsystem` 소유). */
+        TraceRecorder& _traceRecorder;
         /** @brief 측정할 프레임 수입니다. 0 이면 프레임 수로 끊지 않습니다(시간 목표만 있을 때). */
         uint64 _frameTarget;
         /** @brief 측정할 시간(초)입니다. 0 이면 시간으로 끊지 않습니다. */

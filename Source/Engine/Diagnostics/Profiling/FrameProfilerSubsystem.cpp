@@ -245,23 +245,22 @@ namespace sw
         pScope->_frameCalls.fetch_add( count, std::memory_order_relaxed );
     }
 
-    FrameProfilerToolEnableRequest::FrameProfilerToolEnableRequest( FrameProfilerSubsystem& profiler )
-        : _profiler{ profiler }
-    {
-        registerOwner( profiler );
-    }
-
     void FrameProfilerEnableRequest::set( FrameProfilerSubsystem& profiler, bool bHeld )
     {
-        if ( isHeld() == bHeld )
+        profiler.getEnableCount().set( *this, bHeld );
+    }
+
+    void FrameProfilerEnableRequest::Count::set( FrameProfilerEnableRequest& request, bool bHeld )
+    {
+        if ( request.isHeld() == bHeld )
             return;
-        _bHeld = bHeld ? SW_TRUE : SW_FALSE;
+        request._bHeld = bHeld ? SW_TRUE : SW_FALSE;
         if ( bHeld )
         {
-            profiler._enableRequestCount.fetch_add( 1u, std::memory_order_relaxed );
+            _heldCount.fetch_add( 1u, std::memory_order_relaxed );
             return;
         }
-        [[maybe_unused]] const uint32 previous = profiler._enableRequestCount.fetch_sub( 1u, std::memory_order_relaxed );
+        [[maybe_unused]] const uint32 previous = _heldCount.fetch_sub( 1u, std::memory_order_relaxed );
         SW_ASSERT( previous > 0u );
     }
 

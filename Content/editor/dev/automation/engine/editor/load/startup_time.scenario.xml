@@ -7,7 +7,7 @@
 -->
 <Scenario name="editor.load.startup_time" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="Immediately" input="exclusive">
 	<Launch variable="gv_traceSlowTickMs" value="100"/>
-	<AllowLog id="ProfilerTraceFile.SlowTickUsBudget" reason="이 측정은 100 ms 넘는 프레임을 트레이스로 남기려고 느린 틱 추적을 켠다 — 그 알림은 측정 산출물이라 나와도 된다(시간 문턱은 판정하지 않는다)"/>
+	<AllowLog id="TraceRecorder.SlowTickUsBudget" reason="이 측정은 100 ms 넘는 프레임을 트레이스로 남기려고 느린 틱 추적을 켠다 — 그 알림은 측정 산출물이라 나와도 된다(시간 문턱은 판정하지 않는다)"/>
 	<!-- 첫 준비가 창 안에서 메모리를 채운다 -->
 	<Load frames="900" scales="1" scope="GT.Editor.updateUI" steadyMemory="false"/>
 	<BeginLoadWindow/> <!-- 첫 그리기를 재므로 준비를 기다리지 않는다 -->

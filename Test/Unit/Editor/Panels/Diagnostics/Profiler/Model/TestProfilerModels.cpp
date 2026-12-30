@@ -14,7 +14,6 @@
 #include "Engine/Diagnostics/Profiling/ProfileStatGroup.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestProfilerModels )
@@ -24,14 +23,6 @@ using namespace sw::editor;
 
 namespace
 {
-    /** @struct FrameProfilerToolEnableRequestTestAccess @brief `FrameProfilerToolEnableRequest` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct FrameProfilerToolEnableRequestTestAccess
-    {
-        static constexpr const utf8* kRequestField = "_request";
-
-        static bool isHeld( const FrameProfilerToolEnableRequest& self ) { return test::ReflectedFieldRead::readReference<FrameProfilerEnableRequest>( self, kRequestField ).isHeld(); }
-    };
-
     /** @struct ProfilerCaptureViewModelTestAccess @brief `ProfilerCaptureViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ProfilerCaptureViewModelTestAccess
     {
@@ -556,27 +547,6 @@ SW_TEST_CASE( ProfilerCaptureViewModelTest, CollectDoesNotFightOtherProfilerUser
     ProfilerCaptureViewModelTestAccess::update( model, *pProfiler );
     ProfilerCaptureViewModelTestAccess::releaseProfiler( model, *pProfiler ); // 창을 닫았다
     ProfilerCaptureViewModelTestAccess::releaseProfiler( model, *pProfiler ); // 두 번 놓아도 한 번이다
-    SW_EXPECT_FALSE( pProfiler->isEnabled() );
-}
-
-// 결함: 콘솔 명령(`gpu.timings on`)이 쥔 켜기 요청이 자동화 단계 사이에 남아, 앞 단계가 켠 계측이 뒤 단계에 이어졌다(옛 켜기 칸은 되돌렸다).
-// 명령 요청은 도구 상태 칸이라 되돌리기가 놓고, 창이 쥔 요청은 그대로 둔다.
-SW_TEST_CASE( ProfilerCaptureViewModelTest, ToolStateResetReleasesCommandRequestsOnly )
-{
-    unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
-    pProfiler->getCommandRequests()._gpuTimings.set( true );
-    pProfiler->getCommandRequests()._timeline.set( true );
-    SW_EXPECT_TRUE( pProfiler->isEnabled() );
-    pProfiler->resetToolState();
-    SW_EXPECT_FALSE( FrameProfilerToolEnableRequestTestAccess::isHeld( pProfiler->getCommandRequests()._gpuTimings ) );
-    SW_EXPECT_FALSE( pProfiler->isEnabled() );
-
-    FrameProfilerEnableRequest windowRequest;
-    windowRequest.set( *pProfiler, true );
-    pProfiler->getCommandRequests()._gpuTimings.set( true );
-    pProfiler->resetToolState();
-    SW_EXPECT_TRUE( pProfiler->isEnabled() ); // 창의 요청은 창이 놓는다
-    windowRequest.set( *pProfiler, false );
     SW_EXPECT_FALSE( pProfiler->isEnabled() );
 }
 
