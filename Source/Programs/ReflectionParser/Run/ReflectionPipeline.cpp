@@ -78,6 +78,13 @@ namespace sw
         }
     };
 
+    /** @brief 이번 실행의 파싱 워커와 실패한 입력 수입니다. 태스크가 이것과 입력 · PCH 를 가리키므로 기다린 뒤에 놓습니다. */
+    struct ReflectionPipeline::ParseQueue
+    {
+        TaskSubsystem _tasks;
+        atomic<int32> _errorCount{ 0 };
+    };
+
     namespace
     {
         /** @brief 디스크 대신 넘길 파일 내용입니다. 이미 읽은 헤더, 또는 디스크에 없는 묶음 TU 원본에 씁니다. */
@@ -640,32 +647,8 @@ namespace sw
         addPhaseTime( parsephase::kCheck, phaseTimer.lap() );
         SW_LOG_INFO_ID( "ReflectionPipeline.ParsingInputUpDate", "Parsing %# of %# input(s) (%# up to date, %# without annotations).", listPending.size() + listPendingSource.size(),
                         _pParams->_listInputFile.size(), upToDate, noReflect );
-        // .cpp 는 첫 줄이 `pch.h` 라 번역 단위 비용이 거의 그 공통 앞부분이다. 묶음 TU 도 같은 앞부분을 다시 읽는다.
-        // 그래서 번역 단위가 문턱(`tuning.min_translation_units_for_pch`) 이상이고 .cpp 가 있으면 `pch.h` 를 한 번 PCH 로 굽고 모두 그것을 읽는다(언리얼 UBT 의 모듈 공유 PCH).
-        // 다른 단계가 구운 PCH 를 받았으면(`--shared-pch`) 굽는 값이 없으니 번역 단위가 하나라도 있으면 쓴다.
-        const size_t translationUnitCount = ( listPending.empty() ? 0 : 1 ) + listPendingSource.size();
-        const bool   bSharedPCH           = _pParams->_sharedPCHPath.empty() == false;
-        const bool   bWorthBaking         = listPendingSource.empty() == false && translationUnitCount >= static_cast<size_t>( _pSession->_config._minTranslationUnitsForPCH );
-        const bool   bWantPCH             = bSharedPCH ? translationUnitCount != 0 : bWorthBaking;
-        ModulePCH    pch;
-        const bool   bPCHOpened = bWantPCH && openModulePCH( pch );
-        addPhaseTime( parsephase::kPCH, phaseTimer.lap() );
-        if ( bWantPCH && bPCHOpened == false )
-        {
-            ++errorCount; // 까닭은 openModulePCH 가 남겼다. .cpp 입력도 같은 `pch.h` 로 시작하므로 PCH 없이 다시 하지 않는다
-        }
-        else
-        {
-            const ModulePCH* pPCH = bPCHOpened ? &pch : nullptr;
-            errorCount += parsePending( listPending, pPCH );
-            // .cpp 는 한 TU 로 묶지 않는다. 내부 연결 이름(익명 이름공간 · static)과 using 지시문이 .cpp 끼리 부딪힌다(헤더만 읽는 UHT 는 없는 문제다).
-            errorCount += parseEachInParallel( listPendingSource, pPCH );
-        }
-        // 스스로 구운 PCH 는 이번 실행의 인자 · 헤더로 구운 것이라 남겨 두지 않는다(모듈마다 수십 MB).
-        const bool bRemovePCH = bPCHOpened && bSharedPCH == false;
-        if ( bRemovePCH && FileUtil::removeFile( pch._pchPath ).has_value() == false )
-            SW_LOG_WARNING_ID( "ReflectionPipeline.ModulePCHNotRemoved", "Could not remove the module PCH %#.", pch._pchPath.str() );
-        static_cast<void>( phaseTimer.lap().toSeconds() ); // 파싱 · 방문 · 쓰기는 입력마다 더했다
+        errorCount += parseInputs( listPending, listPendingSource );
+        static_cast<void>( phaseTimer.lap().toSeconds() ); // PCH · 파싱 · 방문 · 쓰기는 그 자리에서 더했다
 
         if ( writeFlagOpsUmbrella( listInput ) == false )
             ++errorCount;
@@ -713,24 +696,81 @@ namespace sw
      *          (Release, 실측). 헤더마다 TU 를 따로 만들면 같은 것을 헤더 수만큼 다시 파싱하고, 워커 16 개가 한꺼번에 파싱하면
      *          메모리 대역을 다퉈 한 개가 1.0 → 2.1 초로 늘어난다.
      */
-    int32 ReflectionPipeline::parsePending( const vector<PendingInput>& listPending, const ModulePCH* pPCH ) const
+    void ReflectionPipeline::parseHeaders( const vector<PendingInput>& listPending, const ModulePCH* pPCH, ParseQueue& inoutQueue ) const
     {
-        if ( listPending.empty() )
-            return 0;
         // PCH 를 읽을 때는 헤더 하나도 묶음으로 읽는다. 헤더를 주 파일로 읽으면 PCH 에 이미 든 같은 헤더와 정의가 겹친다(`#pragma once` 는 주 파일에 듣지 않는다).
-        if ( listPending.size() == 1 && pPCH == nullptr )
-            return parseAndGenerate( listPending.front(), nullptr ) ? 0 : 1;
+        const bool bUseBatch = listPending.size() > 1 || pPCH != nullptr;
+        if ( bUseBatch )
+        {
+            int32 errorCount = 0;
+            bool  bParsed    = parseBatch( listPending, pPCH, errorCount );
+            // 입력 헤더가 PCH 안에 있거나 PCH 와 맞지 않는다. 묶음은 PCH 없이도 읽힌다.
+            if ( bParsed == false && pPCH != nullptr )
+                bParsed = parseBatch( listPending, nullptr, errorCount );
+            inoutQueue._errorCount.fetch_add( errorCount );
+            if ( bParsed )
+                return;
+            // 묶음이 clang 오류로 실패했다. 어느 헤더가 깨졌는지 헤더마다 파싱해 그 헤더의 오류로 알리고, 나머지는 그대로 만든다(위의 까닭으로 PCH 없이).
+            SW_LOG_WARNING_ID( "ReflectionPipeline.OneTranslationUnitInput", "One translation unit for %# input(s) did not parse; parsing them one by one.", listPending.size() );
+        }
+        submitEach( listPending, nullptr, inoutQueue );
+    }
 
-        int32 errorCount = 0;
-        if ( parseBatch( listPending, pPCH, errorCount ) )
-            return errorCount;
-        // 입력 헤더가 PCH 안에 있거나 PCH 와 맞지 않는다. 묶음은 PCH 없이도 읽힌다.
-        if ( pPCH != nullptr && parseBatch( listPending, nullptr, errorCount ) )
-            return errorCount;
+    int32 ReflectionPipeline::parseInputs( const vector<PendingInput>& listPendingHeader, const vector<PendingInput>& listPendingSource ) const
+    {
+        const size_t inputCount = listPendingHeader.size() + listPendingSource.size();
+        if ( inputCount == 0 )
+            return 0;
 
-        // 묶음이 clang 오류로 실패했다. 어느 헤더가 깨졌는지 헤더마다 파싱해 그 헤더의 오류로 알리고, 나머지는 그대로 만든다(위의 까닭으로 PCH 없이).
-        SW_LOG_WARNING_ID( "ReflectionPipeline.OneTranslationUnitInput", "One translation unit for %# input(s) did not parse; parsing them one by one.", listPending.size() );
-        return parseEachInParallel( listPending, nullptr );
+        // 다른 단계가 구운 PCH(`--shared-pch`)는 굽는 값이 없으니 헤더 묶음도 읽는다.
+        const bool bSharedPCH = _pParams->_sharedPCHPath.empty() == false;
+        Stopwatch  pchTimer;
+        ModulePCH  pch;
+        if ( bSharedPCH )
+        {
+            if ( openModulePCH( pch ) == false )
+                return 1; // 까닭은 openModulePCH 가 남겼다. PCH 없이 다시 하지 않는다 — 굽는 단계와의 의존이 빠진 것이다
+            addPhaseTime( parsephase::kPCH, pchTimer.lap() );
+        }
+
+        // 동시에 여는 TU 는 설정의 상한(`tuning.max_parallel_parses`)까지다 — TU 마다 공통 헤더 전체를 들어 하드웨어 스레드만큼 띄우면 메모리와 대역이 먼저 찬다.
+        const uint32 maxWorkerCount = MathUtil::min( Process::getUsableProcessorCount(), _pSession->_config._maxParallelParses ); // 친화도 · 컨테이너 CPU 몫으로 줄인 수(최소 1)
+        const uint32 workerCount    = static_cast<uint32>( MathUtil::min( static_cast<size_t>( maxWorkerCount ), inputCount ) );
+        ParseQueue   queue;
+        if ( queue._tasks.initialize( workerCount ) == false )
+        {
+            SW_LOG_ERROR_ID( "ReflectionPipeline.FailedInitializeTaskManager", "Failed to initialize TaskSubsystem." );
+            return static_cast<int32>( inputCount );
+        }
+
+        if ( listPendingHeader.empty() == false )
+        {
+            const ModulePCH* pHeaderPCH = bSharedPCH ? &pch : nullptr;
+            TaskHandle       handle     = queue._tasks.emplaceTask(
+                "ParseHeaders",
+                SW_DELEGATE_LAMBDA( TaskDelegate, [this, &listPendingHeader, pHeaderPCH, &queue]()
+            { parseHeaders( listPendingHeader, pHeaderPCH, queue ); } ) );
+            handle.submit();
+        }
+
+        // .cpp 는 첫 줄이 `pch.h` 라 번역 단위 비용이 거의 그 공통 앞부분이다. 문턱(`tuning.min_translation_units_for_pch`) 이상이면 `pch.h` 를 한 번 PCH 로 굽고
+        // 모두 그것을 읽는다(언리얼 UBT 의 모듈 공유 PCH).
+        const bool bBakePCH  = bSharedPCH == false && listPendingSource.size() >= static_cast<size_t>( _pSession->_config._minTranslationUnitsForPCH );
+        const bool bPCHBaked = bBakePCH && openModulePCH( pch );
+        if ( bBakePCH )
+            addPhaseTime( parsephase::kPCH, pchTimer.lap() );
+        // .cpp 는 한 TU 로 묶지 않는다. 내부 연결 이름(익명 이름공간 · static)과 using 지시문이 .cpp 끼리 부딪힌다(헤더만 읽는 UHT 는 없는 문제다).
+        if ( bBakePCH && bPCHBaked == false )
+            queue._errorCount.fetch_add( 1 ); // 까닭은 openModulePCH 가 남겼다. .cpp 입력도 같은 `pch.h` 로 시작하므로 PCH 없이 다시 하지 않는다
+        else
+            submitEach( listPendingSource, bSharedPCH || bPCHBaked ? &pch : nullptr, queue );
+
+        queue._tasks.waitAll( "ReflectionPipeline" );
+        queue._tasks.shutdown();
+        // 스스로 구운 PCH 는 이번 실행의 인자 · 헤더로 구운 것이라 남겨 두지 않는다(모듈마다 수십 MB).
+        if ( bPCHBaked && FileUtil::removeFile( pch._pchPath ).has_value() == false )
+            SW_LOG_WARNING_ID( "ReflectionPipeline.ModulePCHNotRemoved", "Could not remove the module PCH %#.", pch._pchPath.str() );
+        return queue._errorCount.load();
     }
 
     bool ReflectionPipeline::bakePCH( AbsolutePath& outPCHPath, vector<ManifestDependency>& outListDependency ) const
@@ -916,44 +956,20 @@ namespace sw
         return bWritten;
     }
 
-    int32 ReflectionPipeline::parseEachInParallel( const vector<PendingInput>& listPending, const ModulePCH* pPCH ) const
+    void ReflectionPipeline::submitEach( const vector<PendingInput>& listPending, const ModulePCH* pPCH, ParseQueue& inoutQueue ) const
     {
-        if ( listPending.empty() )
-            return 0;
-        if ( listPending.size() == 1 )
-            return parseAndGenerate( listPending.front(), pPCH ) ? 0 : 1;
-
-        // 동시에 여는 TU 는 설정의 상한(`tuning.max_parallel_parses`)까지다 — TU 마다 공통 헤더 전체를 들어 하드웨어 스레드만큼 띄우면 메모리와 대역이 먼저 찬다.
-        uint32 workerCount = MathUtil::min( Process::getUsableProcessorCount(), _pSession->_config._maxParallelParses ); // 친화도 · 컨테이너 CPU 몫으로 줄인 수(최소 1)
-        if ( workerCount > listPending.size() )
-            workerCount = static_cast<uint32>( listPending.size() );
-        SW_LOG_INFO_ID( "ReflectionPipeline.ParallelFallback", "Parsing %# inputs one by one on %# workers (cap tuning.max_parallel_parses = %#)",
-                        static_cast<uint32>( listPending.size() ), workerCount, _pSession->_config._maxParallelParses );
-
-        TaskSubsystem taskManager;
-        if ( taskManager.initialize( workerCount ) == false )
-        {
-            SW_LOG_ERROR_ID( "ReflectionPipeline.FailedInitializeTaskManager", "Failed to initialize TaskSubsystem." );
-            return static_cast<int32>( listPending.size() );
-        }
-
-        atomic<int32> errorCount{ 0 };
         for ( const PendingInput& pending : listPending )
         {
             const PendingInput* pPending = &pending;
-            TaskHandle          handle   = taskManager.emplaceTask(
-                "ParseHeader",
-                SW_DELEGATE_LAMBDA( TaskDelegate, [this, pPending, pPCH, &errorCount]()
+            TaskHandle          handle   = inoutQueue._tasks.emplaceTask(
+                "ParseInput",
+                SW_DELEGATE_LAMBDA( TaskDelegate, [this, pPending, pPCH, &inoutQueue]()
             {
                 if ( parseAndGenerate( *pPending, pPCH ) == false )
-                    errorCount.fetch_add( 1 );
+                    inoutQueue._errorCount.fetch_add( 1 );
             } ) );
             handle.submit();
         }
-
-        taskManager.waitAll( "ReflectionPipeline" );
-        taskManager.shutdown();
-        return errorCount.load();
     }
 
     bool ReflectionPipeline::writeOutputs( InputRecord& record, const ParsedHeader& parsed, uint64 inputWriteTime, const vector<uint64>& listSharedDependency,

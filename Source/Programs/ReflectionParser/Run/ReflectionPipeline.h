@@ -22,7 +22,7 @@ namespace sw
     {
         inline constexpr const utf8* kSetup = "setup"; ///< 명령줄 · 설정 · 표 · 템플릿 읽기와 도구 시각 측정(파이프라인을 세우기까지, `main` 이 잰다)
         inline constexpr const utf8* kCheck = "check"; ///< 입력마다 증분 판정 · 내용 읽기 · 키워드 거르기
-        inline constexpr const utf8* kPCH   = "pch";   ///< 모듈 공통 앞부분(`pch.h`)의 PCH 굽기. 번역 단위가 둘 이상이고 .cpp 입력이 있을 때만 한다
+        inline constexpr const utf8* kPCH   = "pch";   ///< 모듈 공통 앞부분(`pch.h`)의 PCH 굽기나 열기. 스스로 구우면 헤더 묶음의 파싱과 겹쳐 돈다
         inline constexpr const utf8* kParse = "parse"; ///< clang 이 번역 단위를 만든다(공통 include 가 거의 전부)
         inline constexpr const utf8* kVisit = "visit"; ///< AST 를 돌며 리플렉션 사실을 모은다
         inline constexpr const utf8* kEmit  = "emit";  ///< 코드젠 · 산출물 쓰기 · 스탬프
@@ -55,11 +55,18 @@ namespace sw
 
         struct ModulePCH;
 
+        struct ParseQueue;
+
         /**
-         * @brief 파싱할 헤더 입력들을 처리합니다. 둘 이상이거나 PCH 를 쓰면 한 번역 단위로 묶고, 묶음이 깨지면 하나씩(PCH 없이). 실패한 수를 돌려줍니다.
+         * @brief 파싱할 입력을 모두 처리하고 실패한 수를 돌려줍니다. 헤더 묶음 하나와 .cpp 들이 워커에서 함께 돕니다.
+         * @details PCH 를 스스로 구울 때는 헤더 묶음을 PCH 없이 먼저 띄우고 그동안 굽는다. 기다렸다 읽으면 굽는 시간만큼 가장 긴 번역 단위가 늦게 출발한다.
+         */
+        int32 parseInputs( const vector<PendingInput>& listPendingHeader, const vector<PendingInput>& listPendingSource ) const;
+        /**
+         * @brief 헤더 입력들을 처리합니다(워커에서 돈다). 둘 이상이거나 PCH 를 쓰면 한 번역 단위로 묶고, 묶음이 깨지면 하나씩(PCH 없이) @p inoutQueue 에 넣습니다.
          * @param pPCH 함께 읽을 PCH(없으면 nullptr)
          */
-        int32 parsePending( const vector<PendingInput>& listPending, const ModulePCH* pPCH ) const;
+        void parseHeaders( const vector<PendingInput>& listPending, const ModulePCH* pPCH, ParseQueue& inoutQueue ) const;
         /**
          * @brief 헤더 여럿을 한 번역 단위로 파싱해 헤더마다 코드젠합니다.
          * @param pPCH 함께 읽을 PCH(없으면 nullptr). 있으면 입력 헤더를 내용으로 넘기지 않고 디스크에서 읽는다(PCH 안의 파일을 덮으면 clang 이 거절한다)
@@ -69,8 +76,8 @@ namespace sw
         [[nodiscard]] bool parseBatch( const vector<PendingInput>& listPending, const ModulePCH* pPCH, int32& outErrorCount ) const;
         /** @brief 입력 하나를 주 파일로 파싱 · 수집 · 코드젠합니다. @p pPCH 는 .cpp 입력만 받는다(헤더를 주 파일로 읽으면 PCH 안의 같은 헤더와 겹친다). */
         [[nodiscard]] bool parseAndGenerate( const PendingInput& pending, const ModulePCH* pPCH ) const;
-        /** @brief 입력마다 따로 파싱합니다(워커 풀). 실패한 수를 돌려줍니다. */
-        int32 parseEachInParallel( const vector<PendingInput>& listPending, const ModulePCH* pPCH ) const;
+        /** @brief 입력마다 번역 단위 하나로 파싱하는 태스크를 @p inoutQueue 에 넣습니다. */
+        void submitEach( const vector<PendingInput>& listPending, const ModulePCH* pPCH, ParseQueue& inoutQueue ) const;
         /** @brief `pch.h` 를 출력 폴더에 PCH 로 굽고 그것이 include 한 프로젝트 헤더를 모읍니다. 굽지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool bakePCH( AbsolutePath& outPCHPath, vector<ManifestDependency>& outListDependency ) const;
         /** @brief 이 실행의 번역 단위가 읽을 PCH 를 마련합니다. `--shared-pch` 면 그 파일을 쓰고, 아니면 굽습니다. 실패하면 오류를 남기고 false 입니다(PCH 없이 다시 하지 않는다 — .cpp 입력도 같은 `pch.h` 로 시작한다). */

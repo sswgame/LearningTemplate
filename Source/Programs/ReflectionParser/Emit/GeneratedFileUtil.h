@@ -238,6 +238,8 @@ namespace sw
         AbsolutePath makeListPath( uint64 listHash ) const;
 
         AbsolutePath _intermediateDir;
+        /** @brief `_mapHashToList` 를 지킨다. 헤더 묶음과 PCH 굽기가 함께 쓴다. `find` 가 준 포인터는 파싱이 도는 동안 들고 있지 않는다. */
+        mutable mutex _listMutex;
         /** @brief 읽거나 쓴 목록입니다. 읽지 못한 해시는 nullptr 다(다시 읽지 않는다). */
         mutable unordered_map<uint64, unique_ptr<vector<ManifestDependency>>> _mapHashToList;
     };

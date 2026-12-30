@@ -547,15 +547,23 @@ function(sw_add_reflection_step TARGET_NAME)
 	set(reflect_target_file "${intermediate_dir}/ReflectionParser.target.rsp")
 	sw_write_reflection_target_args(${TARGET_NAME} "${reflect_target_file}")
 
+	# PCH 를 나눠 쓰는 작은 타깃(키트)은 수가 많아 한꺼번에 준비되면 코어를 모두 차지하고, 전체의 끝을 정하는 큰 타깃(Engine)이 늦게 출발한다.
+	# 그래서 작은 타깃만 작업 풀에 넣는다. 풀 크기는 구성이 정한다(cmake/Modules/Config/BuildOptions.cmake). Ninja 가 아니면 풀이 없다.
+	set(job_pool_option "")
+	if(ARG_PCH_OWNER AND SW_REFLECTION_JOB_POOL)
+		set(job_pool_option JOB_POOL ${SW_REFLECTION_JOB_POOL})
+	endif()
+
+	# 폴더는 위에서 구성 때 만들었다. 단계마다 `cmake -E` 프로세스를 더 띄우지 않는다.
 	add_custom_command(
 		OUTPUT ${generated_files}
-		COMMAND ${CMAKE_COMMAND} -E make_directory "${out_dir}" "${intermediate_dir}"
 		COMMAND "$<TARGET_FILE:ReflectionParser>" "@${reflect_response_file}" "@${reflect_target_file}"
 		DEPFILE "${reflect_depfile}"
 		DEPENDS ${ARG_HEADERS} ${shared_pch_file} "${reflect_input_list}" "${reflect_response_file}" "${reflect_target_file}" ReflectionParser "$<TARGET_FILE:ReflectionParser>"
 		# 파서가 런타임에 읽는 설정. 바뀌면 clang 인자가 달라지므로 다시 만든다.
 		"${CMAKE_SOURCE_DIR}/${SW_DIR_CONFIG_ENV}/${SW_FILE_PARSER_CONFIG}"
 		COMMENT "[Reflection] Running ReflectionParser for target: ${TARGET_NAME}"
+		${job_pool_option}
 		VERBATIM
 	)
 
@@ -620,7 +628,6 @@ function(sw_add_reflect_builtins_step TARGET_NAME)
 
 	add_custom_command(
 		OUTPUT "${gen_file}" "${builtin_stamp}"
-		COMMAND ${CMAKE_COMMAND} -E make_directory "${out_dir}" "${intermediate_dir}"
 		COMMAND "$<TARGET_FILE:ReflectionParser>"
 		"--module" "${TARGET_NAME}"
 		"--emit-builtins-gen" "${gen_file}"

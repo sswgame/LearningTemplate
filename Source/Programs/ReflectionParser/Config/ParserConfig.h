@@ -32,13 +32,13 @@ namespace sw
          */
         vector<AbsolutePath> _listLoadedFile;
         /**
-         * @brief 묶음 파싱이 실패해 헤더마다 다시 파싱할 때 동시에 여는 TU 의 상한입니다(`tuning.max_parallel_parses`, 필수).
+         * @brief 한 실행이 동시에 파싱하는 번역 단위의 상한입니다(`tuning.max_parallel_parses`, 필수). 헤더 묶음도 그 하나다.
          * @details TU 하나가 엔진 공통 헤더를 파싱하므로 병렬 수가 늘면 메모리 대역폭 경쟁으로 각 파싱이 느려질 수 있다.
          *          상한을 바꾸려면 최대 RSS 와 전체 시간을 함께 측정한다.
          */
         uint32 _maxParallelParses;
         /**
-         * @brief 모듈 PCH(`pch.h`)를 굽는 번역 단위 수의 하한입니다(`tuning.min_translation_units_for_pch`, 필수 · 2 이상).
+         * @brief 모듈 PCH(`pch.h`)를 굽는 .cpp 입력 수의 하한입니다(`tuning.min_translation_units_for_pch`, 필수 · 2 이상). 헤더 묶음은 스스로 구운 PCH 를 읽지 않아 세지 않는다.
          * @details 번역 단위가 적으면 굽기 · 저장 · 읽기 비용이 아낀 파싱보다 크다 — 헤더 묶음 하나와 .cpp 하나인 키트는 PCH 로 3.5~4.2 초가 들었다(통합 측정, 대부분 pch).
          */
         uint32 _minTranslationUnitsForPCH;

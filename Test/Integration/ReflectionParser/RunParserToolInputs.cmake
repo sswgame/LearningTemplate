@@ -3,7 +3,7 @@
 #   MODE=determinism        같은 입력으로 두 번 생성한다(둘째는 스탬프를 지워 다시 파싱하게 한다). 산출물 바이트가 같고, 내용이 같으면 다시 쓰지 않아 시각도 그대로다
 #                           (`GeneratedFileUtil::writeIfChanged` — 다시 쓰면 그 파일을 include 하는 TU 가 모두 다시 컴파일된다).
 #   MODE=args-changed       같은 입력 · 같은 도구로 `--module` 만 바꿔 다시 돈다. 파일 시각은 그대로라도 다시 파싱해야 한다(스탬프의 `args` 줄).
-#   MODE=shared-dependencies  헤더 둘 · .cpp 셋(PCH 를 굽는 문턱 `tuning.min_translation_units_for_pch` 이상)을 한 번에 돈다. 묶음 · PCH 의 의존은 공유 목록(`<해시>.deps`) 한 벌이고
+#   MODE=shared-dependencies  헤더 둘 · .cpp 넷(PCH 를 굽는 문턱 `tuning.min_translation_units_for_pch` 이상)을 한 번에 돈다. 묶음 · PCH 의 의존은 공유 목록(`<해시>.deps`) 한 벌이고
 #                           스탬프는 그 해시만 적는다. 목록이 없거나 깨졌거나 목록 안의 헤더가 바뀌면 다시 파싱하고, 아무도 가리키지 않는 목록은 남지 않는다.
 #   MODE=shared-pch         `--bake-pch` 로 구운 PCH 를 `--shared-pch` 로 읽은 산출물이 PCH 없이 만든 것과 같은 바이트다. 입력 헤더가 PCH 안에 있어도 빈 산출물이 되지 않는다.
 #                           PCH 를 다시 구우면 다시 파싱하고, PCH 가 없으면 멈춘다.
@@ -129,7 +129,7 @@ if(MODE STREQUAL "shared-dependencies")
 		file(WRITE "${source_dir}/${name}.h" "#pragma once\n#include \"SharedDependency.h\"\nnamespace sw::fixture\n{\n    ENUM()\n    enum class ${name} : uint8 { None };\n}\n")
 		list(APPEND list_input "${source_dir}/${name}.h")
 	endforeach()
-	foreach(name IN ITEMS SharedSourceA SharedSourceB SharedSourceC)
+	foreach(name IN ITEMS SharedSourceA SharedSourceB SharedSourceC SharedSourceD)
 		file(WRITE "${source_dir}/${name}.cpp" "#include \"pch.h\"\n#include \"SharedDependency.h\"\nnamespace sw::fixture\n{\n    ENUM()\n    enum class ${name} : uint8 { None };\n}\n#include \"${name}.cpp.gen.inl\"\n")
 		list(APPEND list_input "${source_dir}/${name}.cpp")
 	endforeach()
@@ -143,8 +143,8 @@ if(MODE STREQUAL "shared-dependencies")
 		set(list_referenced "")
 		file(GLOB list_stamp "${WORK_DIR}/intermediate/Shared*.stamp")
 		list(LENGTH list_stamp stamp_count)
-		if(NOT stamp_count EQUAL 5)
-			sw_log(Test FATAL_ERROR "5 inputs left ${stamp_count} stamps\n${output}")
+		if(NOT stamp_count EQUAL 6)
+			sw_log(Test FATAL_ERROR "6 inputs left ${stamp_count} stamps\n${output}")
 		endif()
 		foreach(stamp_file IN LISTS list_stamp)
 			file(STRINGS "${stamp_file}" list_line REGEX "^deps [0-9a-f]+$")

@@ -344,6 +344,7 @@ namespace sw
 
     SharedDependencyStore::SharedDependencyStore( const AbsolutePath& intermediateDir )
         : _intermediateDir{ intermediateDir }
+        , _listMutex{}
         , _mapHashToList{}
     {
     }
@@ -360,22 +361,28 @@ namespace sw
         const uint64 listHash = Hash::compute( text.view(), TextCase::Exact );
         if ( GeneratedFileUtil::writeIfChanged( makeListPath( listHash ), text.view() ) == false )
             return nullopt;
-        _mapHashToList.insert_or_assign( listHash, make_unique<vector<ManifestDependency>>( listDependency ) );
+        unique_ptr<vector<ManifestDependency>> pList = make_unique<vector<ManifestDependency>>( listDependency );
+        scoped_lock<mutex>                     guard( _listMutex );
+        _mapHashToList.insert_or_assign( listHash, std::move( pList ) );
         return listHash;
     }
 
     const vector<ManifestDependency>* SharedDependencyStore::find( const uint64 listHash ) const
     {
-        const auto [iter, bInserted] = _mapHashToList.try_emplace( listHash );
-        if ( bInserted == false )
-            return iter->second.get();
-        string                     text;
-        vector<ManifestDependency> listDependency;
-        const bool                 bValid = FileUtil::readOptionalTextFile( makeListPath( listHash ), text ) == ReadResult::Read && Hash::compute( text, TextCase::Exact ) == listHash &&
-                                            GeneratedFileUtilInternal::parseDependencyList( text, listDependency );
-        if ( bValid )
-            iter->second = make_unique<vector<ManifestDependency>>( std::move( listDependency ) );
-        return iter->second.get();
+        {
+            scoped_lock<mutex> guard( _listMutex );
+            const auto         cacheIt = _mapHashToList.find( listHash );
+            if ( cacheIt != _mapHashToList.end() )
+                return cacheIt->second.get();
+        }
+        // 파일은 잠금 밖에서 읽는다(읽기 실패가 로그를 남긴다).
+        string                                 text;
+        vector<ManifestDependency>             listDependency;
+        const bool                             bValid = FileUtil::readOptionalTextFile( makeListPath( listHash ), text ) == ReadResult::Read && Hash::compute( text, TextCase::Exact ) == listHash &&
+                                                        GeneratedFileUtilInternal::parseDependencyList( text, listDependency );
+        unique_ptr<vector<ManifestDependency>> pList  = bValid ? make_unique<vector<ManifestDependency>>( std::move( listDependency ) ) : nullptr;
+        scoped_lock<mutex>                     guard( _listMutex );
+        return _mapHashToList.try_emplace( listHash, std::move( pList ) ).first->second.get();
     }
 
     void SharedDependencyStore::removeUnreferenced( const unordered_set<uint64>& uniqueReferencedHash ) const
