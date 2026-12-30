@@ -25,14 +25,13 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
-#include "Engine/Rendering/VFX/VFXEffectPoolSubsystem.h"
 #include "Engine/World/Character/CharacterDataReader.h"
 #include "Engine/World/Character/Hit/MeleeHit.h"
 #include "Engine/World/Character/Trail/WeaponTrailComponent.h"
 #include "Engine/World/Environment/Foliage/FoliageComponent.h"
-#include "Engine/World/Environment/Surface/SurfaceFootprintSubsystem.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
 #include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
+#include "Engine/World/Environment/SurfaceReaction/SurfaceFootprintSubsystem.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -289,7 +288,6 @@ namespace sw
              * @class FootstepHandler
              * @brief 발 소켓 아래를 공통 표면 질의(`SurfaceSample` — 종류 · 땅의 젖음)로 읽어 씬의 발걸음 반응(`SurfaceFootprintSubsystem`)에 알립니다.
              * @details 소리 · 튀는 효과 · 발자국 · 젖은 자국은 모두 밟은 표면의 반응 표의 발걸음 줄이다(`SurfaceTypeDef::_listReaction`). 알림은 발 소켓과 광선 길이만 적는다.
-             *          효과는 고른 반응의 `_effect` 를 씬의 효과 풀(`VFXEffectPoolSubsystem`)로 발 자리에서 튼다.
              *          높이장 · 충돌은 고치지 않습니다.
              */
             class FootstepHandler final : public IAnimationNotifyHandler
@@ -317,10 +315,7 @@ namespace sw
                     // 발자국 방향은 몸의 앞(루트의 +Z)이다 — 발 뼈의 축은 리그마다 다르다.
                     float4x4 root;
                     (void)context._component.tryGetSocketWorldTransform( hashed_string{}, root ); // 빈 이름은 루트 변환을 담고 false 다(선언 설명)
-                    const SurfaceReactionDef& step = pManager->getSubsystem<SurfaceFootprintSubsystem>().addFootstep( sample, *pTable, OrientationUtil::computeYawFromWorld( root ), context._owner.getObjectID() );
-                    // 튀는 효과는 이 층(표면과 VFX 를 함께 본다)이 튼다 — 표면 층은 VFX 를 include 하지 않는다. 효과마다 동시에 트는 수는 표의 데이터다.
-                    if ( step._effect.isSet() )
-                        (void)pManager->getSubsystem<VFXEffectPoolSubsystem>().play( hashed_string( step._effect.get() ), sample._point, pTable->_stepEffectPoolSize, context._owner.getTimeClock() );
+                    pManager->getSubsystem<SurfaceFootprintSubsystem>().addFootstep( sample, *pTable, OrientationUtil::computeYawFromWorld( root ), &context._owner );
                     record( context, sample._pType->_name, sample._point, sample._objectID, AnimationNotifyPhase::Instant );
                 }
 

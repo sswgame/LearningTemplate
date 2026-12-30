@@ -362,7 +362,7 @@ namespace sw
                 const SurfaceReactionDef& reaction = *request._pReaction;
                 if ( request._action == SurfaceReactionAction::Play )
                 {
-                    play( reaction, request._point, request._normal, _pTable->_stepEffectPoolSize );
+                    play( reaction, PlayDesc{ request._point, request._normal, _pTable->_stepEffectPoolSize } );
                     break;
                 }
                 _lastReactionSound = reaction._sound;
@@ -397,18 +397,26 @@ namespace sw
         }
     }
 
-    void SurfaceReactionSubsystem::play( const SurfaceReactionDef& reaction, const float3& point, const float3& normal, uint32 effectPoolSize )
+    void SurfaceReactionSubsystem::play( const SurfaceReactionDef& reaction, const PlayDesc& desc )
     {
         if ( build::kWithClientCode == false )
             return; // 보이고 들리는 것뿐이다
-        _lastReactionSound = reaction._sound;
+        if ( reaction._event != SurfaceEvent::Footstep )
+            _lastReactionSound = reaction._sound; // 걷는 동안 발소리가 충돌 기록을 덮지 않는다
         if ( reaction._effect.isSet() )
-            (void)_manager.getSubsystem<VFXEffectPoolSubsystem>().play( hashed_string( reaction._effect.get() ), point, effectPoolSize );
+        {
+            const uint16 timeClock = desc._pClockSource != nullptr ? desc._pClockSource->getTimeClock() : SceneTimeClocks::kInheritClock;
+            (void)_manager.getSubsystem<VFXEffectPoolSubsystem>().play( hashed_string( reaction._effect.get() ), desc._point, desc._effectPoolSize, timeClock );
+        }
         ISoundPlayer* const pSound = ISubsystemLocator::findSubsystemFrom<ISoundPlayer>( _manager.getSceneEngineSubsystems()._pEngineSubsystems );
         if ( pSound != nullptr && reaction._sound.empty() == false )
-            (void)pSound->postEvent( PostEventDesc{ reaction._sound, point } );
-        spawnDecal( reaction, point, normal );
-        _manager.getSubsystem<SurfaceDeformSubsystem>().applyRipple( reaction._ripple, point ); // 수면에 맞은 탄 · 강체는 고리를 낸다(줄에 물결이 없으면 아무것도 하지 않는다)
+            (void)pSound->postEvent( PostEventDesc{ reaction._sound, desc._point, nullptr, desc._pClockSource } );
+        if ( desc._bDecal )
+            spawnDecal( reaction, desc._point, desc._normal );
+        SurfaceDeformSubsystem& deform = _manager.getSubsystem<SurfaceDeformSubsystem>();
+        deform.applyRipple( reaction._ripple, desc._point ); // 수면에 닿은 발 · 탄 · 강체는 고리를 낸다(줄에 물결이 없으면 아무것도 하지 않는다)
+        if ( desc._footprintYaw.has_value() )
+            deform.stamp( reaction._footprint, desc._point, *desc._footprintYaw );
     }
 
     void SurfaceReactionSubsystem::spawnDecal( const SurfaceReactionDef& reaction, const float3& point, const float3& normal )
