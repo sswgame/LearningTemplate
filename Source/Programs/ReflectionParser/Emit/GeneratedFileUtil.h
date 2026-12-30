@@ -84,6 +84,23 @@ namespace sw
         /** @brief 집합체 칸(식, 엔진 쪽 기본값) 목록을 초기화 목록 글로 잇습니다. 뒤에서부터 기본값과 같은 칸은 뺀다 — 모두 기본값이면 빈 글입니다. */
         static string cellList( std::initializer_list<pair<string, string_view>> listCell );
 
+        // ------------------------------------------------------------------------------
+        // 5) emit — 등록 이름(식별자 · 옛 이름 · 특수화 열쇠)
+        // ------------------------------------------------------------------------------
+        /** @brief 정규 이름을 C++ 식별자로 안전하게 바꿉니다. */
+        static string sanitizeIdentifier( string_view fullyQualifiedName );
+
+        /** @brief 등록할 옛 이름들입니다 — 빈 이름과 지금 이름(@p canonical)은 뺍니다. */
+        static vector<string> makeAliasList( const vector<string>& listAlias, const string& canonical );
+
+        /**
+         * @brief 서술자 공급자 특수화(`DescProvider<열쇠>`)의 열쇠입니다. 보통 정규 이름이고, 숨은 중첩 형식이면 `DescProviderKey_<ID>` 를 @p outKeyDeclaration 의 전방 선언과 함께 돌려줍니다.
+         * @details 이름공간 범위의 특수화 머리 · 등록 변수는 바깥 형식의 friend 가 아니라 private 이름을 쓰면 C++17 에서 접근 오류다. 열쇠 구조체로 특수화하면 숨은 이름은
+         *          구조체면 `DescProvider` 본문 안(바깥 형식의 `REFLECT_BODY()` 가 주는 template friend)에서, 열거면 `HiddenEnumReveal` 명시적 인스턴스화에서만 쓰인다.
+         *          @p bEnum 이면 열쇠에 `revealHiddenEnum` friend 를 선언한다.
+         */
+        static string makeDescProviderKey( bool bHidden, bool bEnum, const string& typeIdentifier, const string& fullyQualifiedName, string& outKeyDeclaration );
+
     private:
         /** @brief 현재 들여쓰기만큼 탭을 출력합니다. */
         void writeIndent();
@@ -103,6 +120,9 @@ namespace sw
         inline constexpr const utf8* kEndif         = "#endif";
         inline constexpr const utf8* kIfNotShipping = "#if !defined( SW_SHIPPING )"; ///< 개발 구성에만 드는 생성 글(에디터 메타데이터 · 개발 구성 칸)
         inline constexpr const utf8* kNoEnumFlags   = "// no ENUM(Flags) in this target";
+        // 생성 코드의 공통 머리다. Foundation 몫은 늘, Engine 몫(고정 배치 · 서술자 바탕)은 Engine 이상에서 짓는 산출물만 넣는다. 월드의 헤더는 컴포넌트가 있는 산출물만 넣는다.
+        inline constexpr const utf8* kFoundationIncludeLine = "#include \"Foundation/Reflection/GeneratedCodeFoundationIncludes.h\"\n";
+        inline constexpr const utf8* kEngineIncludeLine     = "#include \"Engine/Data/Serialization/Layout/GeneratedCodeIncludes.h\"\n";
         /** @brief 생성 등록기를 담는 이름 공간 — C++ 만 아는 계약이라 설정에 두지 않는다. */
         inline constexpr const utf8* kGeneratedNsOpen  = "namespace sw::generated\n{\n";
         inline constexpr const utf8* kGeneratedNsClose = "} // namespace sw::generated\n\n";
@@ -165,7 +185,7 @@ namespace sw
         AbsolutePath               _sourcePath;
         vector<string>             _listTypeLine;
         vector<string>             _listLayoutSchema;     ///< 레이아웃 스키마 판정 줄(`LayoutSchemaGenerator::makeSchemaLine`)
-        vector<string>             _listFlagEnum;         ///< 트레이트를 켤 ENUM(Flags) 줄(`CodeGenerator::collectFlagEnums`)
+        vector<string>             _listFlagEnum;         ///< 트레이트를 켤 ENUM(Flags) 줄(`EnumDescGenerator::collectFlagEnums`)
         vector<string>             _listAssetProperty;    ///< 경로 칸 줄 `<이름>\t<대상>\t<쓰임>`(`AssetReferenceFields.list`). 대상을 모르면 `-`, 쓰임은 `read` · `write` 다
         vector<uint64>             _listSharedDependency; ///< 다른 입력과 함께 쓰는 의존 목록의 해시(`SharedDependencyStore`) — 묶음 TU 의 목록과 PCH 의 목록
         vector<ManifestDependency> _listDependency;       ///< 공유 목록에 없는 이 입력만의 의존

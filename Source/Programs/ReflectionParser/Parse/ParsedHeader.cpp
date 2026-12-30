@@ -238,6 +238,19 @@ namespace sw
     {
     }
 
+    const ParsedEnumeratorInfo* ParsedEnumInfo::findEnumerator( const string_view enumeratorText ) const
+    {
+        if ( enumeratorText.empty() )
+            return nullptr;
+        const string_view leaf = TypeSpelling::getScopeLeaf( enumeratorText );
+        for ( const ParsedEnumeratorInfo& en : _listEnumerator )
+        {
+            if ( en._name == enumeratorText || en._name == leaf )
+                return &en;
+        }
+        return nullptr;
+    }
+
     ParsedHeader::ParsedHeader() noexcept
         : _listType{}
         , _listEnum{}

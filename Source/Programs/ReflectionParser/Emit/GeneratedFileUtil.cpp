@@ -598,6 +598,54 @@ namespace sw
         return b.toString();
     }
 
+    string CodeEmit::sanitizeIdentifier( string_view fullyQualifiedName )
+    {
+        const vector<string_view> listPart = TypeSpelling::splitScopes( fullyQualifiedName );
+        string                    result;
+        for ( size_t partIndex = 0; partIndex < listPart.size(); ++partIndex )
+        {
+            if ( partIndex > 0 )
+                result.push_back( '_' ); // `::` 하나가 `_` 하나다
+            result.append( listPart[partIndex].data(), listPart[partIndex].size() );
+        }
+        for ( utf8& c : result )
+        {
+            if ( CharUtil::isIdentifierChar( c ) == false )
+                c = '_';
+        }
+        return result;
+    }
+
+    vector<string> CodeEmit::makeAliasList( const vector<string>& listAlias, const string& canonical )
+    {
+        vector<string> listResult;
+        for ( const string& alias : listAlias )
+        {
+            if ( alias.empty() == false && alias != canonical )
+                listResult.push_back( alias );
+        }
+        return listResult;
+    }
+
+    string CodeEmit::makeDescProviderKey( const bool bHidden, const bool bEnum, const string& typeIdentifier, const string& fullyQualifiedName, string& outKeyDeclaration )
+    {
+        outKeyDeclaration.clear();
+        if ( bHidden == false )
+            return fullyQualifiedName;
+        StringBuilder<constant::buffer::kMax512> builder;
+        builder.appendFormat( "\t// %# 는 숨은 중첩 형식이다 — 특수화 열쇠로 이름을 대신한다\n\tstruct ", fullyQualifiedName );
+        const uint32 keyStart = builder.size();
+        builder.appendFormat( "DescProviderKey_%#", typeIdentifier );
+        const uint32 keyLength = builder.size() - keyStart;
+        if ( bEnum )
+            builder.appendFormat( "\n\t{\n\t\tfriend constexpr auto revealHiddenEnum( DescProviderKey_%# );\n\t};\n", typeIdentifier );
+        else
+            builder.append( ";\n" );
+        // 열쇠 이름은 선언 글 안의 한 토막이다 — 버퍼가 다 자란 뒤에 잘라 낸다.
+        outKeyDeclaration = builder.toString();
+        return string( builder.view().substr( keyStart, keyLength ) );
+    }
+
     void CodeEmit::writeIndent()
     {
         for ( uint8 indentIndex = 0; indentIndex < _indent; ++indentIndex )

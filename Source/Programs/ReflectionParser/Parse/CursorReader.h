@@ -90,6 +90,8 @@ namespace sw
          * @details float64 라 2^53 을 넘는 정수는 반올림된다. 경계 · 상한을 견주는 쪽(`MaxCount` · `Min` · `Max` 상수)만 쓴다.
          */
         [[nodiscard]] static optional<float64> evaluateNumber( CXCursor expression, bool bIntegerOnly );
+        /** @brief 글 상수 선언(`static constexpr const utf8* kX = "…"`)이나 식을 clang 이 평가한 글입니다. 글 리터럴로 바로 초기화한 것만 평가된다. 아니면 없음입니다. */
+        [[nodiscard]] static optional<string> evaluateText( CXCursor expression );
 
         // 애노테이션 자리 — 철자만 읽고, 토큰을 DTO 에 넣는 일은 `AnnotationLookup` 이 한다. 자리는 두 모양이다.
         // - 멤버 · 열거자의 매크로(`PROPERTY` · `FUNCTION` · `ENUMERATOR`)와 본문 표식(`REFLECT_BODY`)은 선언에 붙는 자식 속성(AnnotateAttr)이다.

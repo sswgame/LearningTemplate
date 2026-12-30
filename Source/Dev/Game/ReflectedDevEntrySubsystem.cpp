@@ -194,7 +194,7 @@ namespace sw
             }
 
             /**
-             * @brief 감시 값 본문입니다(`AutomationWatchRegistration::_pBoundFunction`). 수 · bool 은 수로, 그 밖(열거 · 글)은 글로 낸다. 필드는 수 · bool 만 온다(생성 코드가 본다).
+             * @brief 감시 값 본문입니다(`AutomationWatchRegistration::_pBoundFunction`). 수 · bool 은 수로, 그 밖(열거 · 글)은 글로 낸다. 필드는 수 · bool 만 온다(리플렉션 파서가 본다).
              * @details 컴포넌트 감시 값은 `target` 을 적으면 그 오브젝트를 읽고(못 찾으면 값이 없다), 적지 않으면 씬의 첫 컴포넌트를 읽는다(`SW_AUTOMATION_GETTER_WATCH` 자리).
              *          서브시스템 감시 값과 정적 감시 함수는 대상을 받지 않는다 — 실행기는 항목 함수 감시 값의 `target` 을 여기에 맡긴다.
              */
@@ -307,7 +307,7 @@ namespace sw
                 entry->_bComponent           = bComponent ? SW_TRUE : SW_FALSE;
                 entry->_bWatch               = bWatch ? SW_TRUE : SW_FALSE;
                 entry->_bWallClock           = bWallClock ? SW_TRUE : SW_FALSE;
-                entry->_bTakesKey            = bWatch && function._listParameter.empty() == false ? SW_TRUE : SW_FALSE; // 생성 코드가 인자를 하나까지만 받는다
+                entry->_bTakesKey            = bWatch && function._listParameter.empty() == false ? SW_TRUE : SW_FALSE; // 리플렉션 파서가 인자를 하나까지만 받는다
                 entry->_usage                = ReflectedDevEntrySubsystemInternal::makeUsage( entry->_name, function, bComponent );
                 outListEntry.push_back( std::move( entry ) );
             }

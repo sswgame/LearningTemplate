@@ -19,6 +19,7 @@
 
 #include "Programs/ReflectionParser/Config/ParserConfig.h"
 #include "Programs/ReflectionParser/Emit/CodeGenerator.h"
+#include "Programs/ReflectionParser/Emit/EnumDescGenerator.h"
 #include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
 #include "Programs/ReflectionParser/Emit/LayoutSchemaGenerator.h"
 #include "Programs/ReflectionParser/Parse/AnnotationLookup.h"
@@ -973,12 +974,6 @@ namespace sw
         }
 
         const CodeGenerator generator( parsed, layoutSchema, inputFile.str(), paths._cppPath.str(), *_pSession, _pParams->_moduleName );
-        vector<string>      listFlagEnum;
-        if ( generator.collectFlagEnums( listFlagEnum ) == false )
-        {
-            SW_LOG_ERROR_ID( "ReflectionPipeline.CodeGenerationFailed", "Code generation failed: %#", inputFile.str() );
-            return false;
-        }
 
         // 다른 헤더가 이미 이 이름으로 썼는가. 생성 파일 이름은 소스의 파일 이름만 으로 짓는다
         // (`GeneratedPaths::make`). 그래서 한 모듈 안에 같은 이름의 헤더가 둘 있으면 나중에 도는 쪽이 앞의 것을
@@ -1044,7 +1039,7 @@ namespace sw
             manifest._listTypeLine.push_back( ReflectionPipelineInternal::makeTypeLine( enumInfo._fullyQualifiedName, enumInfo._name ) );
         }
         // .cpp 의 열거형도 우산(FlagOps.gen.h)에 오른다 — 우산은 타깃의 모든 TU 앞에 오므로 그 .cpp 끝의 생성 코드와 달리 쓰는 곳보다 먼저 보인다.
-        manifest._listFlagEnum  = std::move( listFlagEnum );
+        manifest._listFlagEnum  = EnumDescGenerator::collectFlagEnums( parsed );
         const string sourceText = paths.isInline() ? generator.makeInlineText() : generator.makeSourceText();
         const bool   bWritten   = GeneratedFileUtil::writeIfChanged( paths._cppPath, sourceText ) &&
                                   ( paths.isInline() || GeneratedFileUtil::writeIfChanged( paths._editorMetadataPath, generator.makeEditorMetadataText() ) ) &&
@@ -1205,7 +1200,7 @@ namespace sw
     /**
      * @details 이 파일은 타깃의 모든 TU 에 `/FI` 로 강제 include 됩니다. 트레이트는 열거형이 보이는 곳이면 어디서나 함께
      *          보여야 하기 때문입니다. 그래서 원본 헤더는 절대 들이지 않습니다 — 들이면 그 헤더가 끌어오는 것이 모든 TU 에 들어가
-     *          다른 헤더들의 include 누락을 통째로 가립니다. 그래서 열거형을 전방 선언해 특수화합니다(`CodeGenerator::emitFlagTrait`).
+     *          다른 헤더들의 include 누락을 통째로 가립니다. 그래서 열거형을 전방 선언해 특수화합니다(`EnumDescGenerator::emitFlagTrait`).
      */
     bool ReflectionPipeline::writeFlagOpsUmbrella( const vector<InputRecord>& listInput ) const
     {
@@ -1238,7 +1233,7 @@ namespace sw
             emit.line( "#include \"Core/Base/EnumUtil.h\"" );
         for ( const string& flagEnum : listFlagEnum )
         {
-            CodeGenerator::emitFlagTrait( emit, flagEnum );
+            EnumDescGenerator::emitFlagTrait( emit, flagEnum );
         }
         emit.line( emitdirective::kEndif );
 

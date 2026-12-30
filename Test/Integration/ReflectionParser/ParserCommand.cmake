@@ -32,7 +32,8 @@ function(sw_run_reflection_parser OUT_EXIT_CODE OUT_TEXT)
 		WORKING_DIRECTORY "${WORK_DIR}"
 		RESULT_VARIABLE exit_code
 		OUTPUT_VARIABLE output_text
-		ERROR_VARIABLE output_text)
+		ERROR_VARIABLE output_text
+		ENCODING UTF-8) # 파서 로그는 UTF-8 이다. 없으면 Windows 가 콘솔 코드 페이지로 풀어 한글 오류 글이 깨진다
 	set(${OUT_EXIT_CODE} "${exit_code}" PARENT_SCOPE)
 	set(${OUT_TEXT} "${output_text}" PARENT_SCOPE)
 endfunction()

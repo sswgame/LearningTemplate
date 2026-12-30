@@ -12,7 +12,6 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Time/Duration.h"
 
-#include "Programs/ReflectionParser/Emit/CodeGenerator.h"
 #include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 
@@ -741,7 +740,7 @@ namespace sw
             static string makeEnumValueTableName( const ParsedLayoutEnum& enumInfo )
             {
                 StringBuilder<constant::buffer::kMax256> b;
-                b.appendFormat( "s_arrLayoutEnum_%#", CodeGenerator::sanitizeIdentifier( enumInfo._fullyQualifiedName ) );
+                b.appendFormat( "s_arrLayoutEnum_%#", CodeEmit::sanitizeIdentifier( enumInfo._fullyQualifiedName ) );
                 return b.toString();
             }
         };

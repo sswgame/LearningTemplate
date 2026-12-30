@@ -60,6 +60,8 @@ namespace sw
          * @details 이 멤버가 있는 `REFLECT` 타입은 다른 모듈의 `ServerBusTopic<T>` 가 `T::StaticType()` 을 부르므로 모듈 내보내기 매크로가 있어야 합니다.
          */
         inline constexpr const utf8* kBusVersionMember = "kBusVersion";
+        /** @brief 서브시스템 이름 상수(`SW_SUBSYSTEM_NAME` 이 낸다)입니다. 개발 명령 · 감시 값이 있는 서브시스템은 이 값이 형식 이름과 같아야 한다(`DeclarationValidator::validateDevEntries`). */
+        inline constexpr const utf8* kSubsystemNameMember = "kSubsystemName";
 
         /**
          * @brief 리플렉션 이벤트가 되는 필드 타입입니다 — `PROPERTY()` 가 붙은 멀티캐스트 델리게이트는 값이 아니라 이벤트로 수집합니다.

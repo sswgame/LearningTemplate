@@ -29,7 +29,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 개발 기능(개발 명령 · 감시 값 · 디버그 HUD · 검증 · 캡처 · 핫 리로드)은 배포에 들지 않는 Dev DLL 에 두고 런타임에 붙인다(목표 층은 [FolderLayout](FolderLayout.md) "층 격자"). 런타임(Core · Foundation · Engine · Game)은 확장점(`Subscription::Target` · 등록 목록 · 서브시스템 바꿔 걸기)만 내고 Dev 를 모른다. Dev 기반 DLL(등록부 · 모듈 리로드 · 파일 감시)은 리로드하지 않고 영역별 Dev 기능 DLL 은 핫 리로드한다. Web 은 정적 링크다. 매크로로 남기는 자리는 "Build configuration switches" 표 하나다.
 - 값을 읽기만 하는 감시 값과 함수 하나를 부르는 개발 명령은 Dev 파일 대신 런타임 형식의 `FUNCTION( Watch = "…" )` · `FUNCTION( DevCommand = "…" )` 로 적는다(언리얼 `UFUNCTION(Exec)`).
   - 필드 하나를 돌려주는 감시 값은 getter 없이 그 필드에 `PROPERTY( Watch = "…" )`(수 · bool, 저장하지 않는 칸은 `NoSave, ReadOnly` 와 함께). 코드가 이름으로 private PROPERTY 를 읽는 도구는 `TypeInfo::requireCodeProperty` 를 쓴다.
-  - Dev 는 형식 이름으로 찾아 부르고 그 헤더를 include 하지 않는다(`ReflectedDevEntrySubsystem`). 서브시스템은 `kSubsystemName` 이 형식 이름과 같아야 하고(생성 코드가 본다), 반사 호출은 기반을 `void*` 로 넘기므로 기반은 하나다(`SubsystemCollection::add` · `GameObject::addComponent` 가 멈춘다).
+  - Dev 는 형식 이름으로 찾아 부르고 그 헤더를 include 하지 않는다(`ReflectedDevEntrySubsystem`). 서브시스템은 `kSubsystemName` 이 형식 이름과 같아야 하고(리플렉션 파서가 본다), 반사 호출은 기반을 `void*` 로 넘기므로 기반은 하나다(`SubsystemCollection::add` · `GameObject::addComponent` 가 멈춘다).
   - Dev 파일에 남는 것: 벽시계 감시 값, 호스트 프레임마다 바뀌는 감시 값(`HostFrame`, 반사 감시 값의 원천은 `Simulation` 하나), 여러 단계를 잇는 명령, HUD 그리기.
 
 ## C++ style
