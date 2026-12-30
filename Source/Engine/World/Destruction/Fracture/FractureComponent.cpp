@@ -22,23 +22,19 @@ namespace sw
 
     FractureComponent::FractureComponent( GameObject& owner )
         : FractureBaseComponent( owner )
-        , _navGeometrySource{ *this }
         , _pSceneNavigation{ nullptr }
         , _fractureReload{}
-        , _navGeometryRegistration{}
     {
     }
 
     void FractureComponent::onRegister( GameObjectManager& manager )
     {
         FractureBaseComponent::onRegister( manager );
-        _pSceneNavigation        = &manager.getSubsystem<SceneNavigationSubsystem>();
-        _navGeometryRegistration = _pSceneNavigation->registerGeometrySource( &_navGeometrySource );
+        _pSceneNavigation = &manager.getSubsystem<SceneNavigationSubsystem>();
     }
 
     void FractureComponent::onUnregister( GameObjectManager& manager )
     {
-        _navGeometryRegistration.reset();
         _pSceneNavigation = nullptr;
         FractureBaseComponent::onUnregister( manager );
     }
@@ -83,32 +79,22 @@ namespace sw
         return _fractureReload.isStale();
     }
 
-    const GameObject* FractureComponent::NavGeometrySource::getNavGeometryOwner() const
+    void FractureComponent::collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const
     {
-        return &_fracture.getOwner();
-    }
-
-    bool FractureComponent::NavGeometrySource::shouldOverrideOwnerGeometry() const
-    {
-        return _fracture.isFractured();
-    }
-
-    void FractureComponent::NavGeometrySource::collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const
-    {
-        const FractureAsset* pAsset = _fracture.findAsset();
-        if ( pAsset == nullptr || _fracture.isFractured() == false )
+        const FractureAsset* pAsset = findAsset();
+        if ( pAsset == nullptr || isFractured() == false )
             return;
         // 붙어 있는 조각은 쪼갤 때의 오브젝트 자세에 정적 바디로 서 있다. 그 자세로 조각 삼각형(메시 공간)을 옮긴다.
-        const float4x4 world = _fracture.makeFracturedObjectMatrix();
+        const float4x4 world = makeFracturedObjectMatrix();
         for ( uint32 leaf = 0; leaf < pAsset->getPieceCount(); ++leaf )
         {
-            if ( _fracture.isLeafInAnchoredGroup( leaf ) == false )
+            if ( isLeafInAnchoredGroup( leaf ) == false )
                 continue;
             const vector_reference<const MeshVertex> listVertex = pAsset->getPieceVertices( leaf );
             if ( listVertex.size() < 3 )
                 continue;
             if ( outGeometry.addTriangleList( listVertex, world, area ) == false )
-                NavMeshGeometry::reportLeftOut( _fracture.getOwnerName().view(), "fracture piece" );
+                NavMeshGeometry::reportLeftOut( getOwnerName().view(), "fracture piece" );
         }
     }
 } // namespace sw

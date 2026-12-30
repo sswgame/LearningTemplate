@@ -13337,7 +13337,7 @@
     "FormatUpgradePayload": "FormatUpgradeStep::Payload — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "FractureLeafShapeManager": "FractureLeafShapeCacheSubsystem::Manager — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "FractureLink": "FractureGraph::Link — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
-    "FractureNavGeometrySource": "FractureComponent::NavGeometrySource — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
+    "FractureNavGeometrySource": "NavGeometrySourcePort<FractureComponent> — 어댑터 클래스 대신 인터페이스 포트 멤버를 둔다(2026-12-30)",
     "FractureNode": "FractureGraph::Node — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "FractureGroupState": "FractureBaseComponent::GroupBodies::GroupState — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "FractureNetworkSync": "FractureBaseComponent::NetworkSync — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",

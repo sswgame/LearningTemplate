@@ -4,7 +4,6 @@
  */
 #include "pch.h"
 
-#include "Core/Delegate/Subscription.h"
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -17,9 +16,7 @@
 #include "Engine/World/Navigation/Component/NavMeshSurfaceComponent.h"
 #include "Engine/World/Navigation/INavMesh.h"
 #include "Engine/World/Navigation/NavMeshAsset.h"
-#include "Engine/World/Navigation/NavMeshGeometry.h"
 #include "Engine/World/Navigation/NavMeshSettings.h"
-#include "Engine/World/Navigation/Scene/NavGeometryContribution.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -37,6 +34,7 @@
 #include "Unit/Engine/Data/Content/ScopedContentSource.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Navigation/NavTestSettings.h"
+#include "Unit/Engine/World/Navigation/Scene/NavBoxSourceTestComponent.h"
 #include "Unit/Engine/World/Navigation/Scene/SceneNavigationSubsystemTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 
@@ -46,32 +44,14 @@ using namespace sw;
 
 namespace
 {
-    /** @brief @p center(기본 원점)에 놓인 상자 하나를 냅니다. 반 크기를 주지 않으면 16 m × 16 m 바닥입니다. */
-    class FloorGeometrySource final : public INavGeometrySource
-    {
-    public:
-        explicit FloorGeometrySource( const GameObject* pOwner, const float3& center = float3{}, const float3& halfExtents = float3{ 8.0f, 0.5f, 8.0f } )
-            : _pOwner{ pOwner }
-            , _center{ center }
-            , _halfExtents{ halfExtents }
-        {
-        }
-
-        const GameObject* getNavGeometryOwner() const override { return _pOwner; }
-        bool              shouldOverrideOwnerGeometry() const override { return true; }
-        void              collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const override
-        {
-            SW_EXPECT_TRUE( outGeometry.addBox( _halfExtents, float4x4::makeTranslation( _center ), area ) );
-        }
-
-    private:
-        const GameObject* _pOwner;
-        float3            _center;
-        float3            _halfExtents;
-    };
-
     struct SceneNavigationBakeTestUtil
     {
+        /** @brief @p pOwner 의 기하로 @p center(기본 원점)에 놓인 상자 하나를 내게 합니다. 반 크기를 주지 않으면 16 m × 16 m 바닥입니다. */
+        static void attachFloor( GameObject* pOwner, const float3& center = float3{}, const float3& halfExtents = float3{ 8.0f, 0.5f, 8.0f } )
+        {
+            NavBoxSourceTestComponent::attach( pOwner, { NavTestBox{ center, halfExtents } } );
+        }
+
         /** @brief 바닥 오브젝트 하나의 씬입니다. @p bSurface 면 그 오브젝트에 기본 종류를 맡는 표면(메시 · 강체 모두)을 단다. */
         static SceneDocument makeDocument( bool bSurface = true )
         {
@@ -94,8 +74,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, RebakeOnFloorSceneBuildsNavMesh )
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
     GameObjectManager&        objects    = *scene.getObjectManager();
     SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
-    FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
-    const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
+    Util::attachFloor( objects.findGameObjectByName( hashed_string{ "Ground" } ) );
     navigation.setSettings( settings );
 
     const INavMesh* pFirst = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
@@ -137,12 +116,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, SameSceneInputReusesBakedTiles )
         GameObjectManager&        objects    = *scene.getObjectManager();
         SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
         SceneNavigationSubsystemTestAccess::setSourcePath( navigation, "test/navbake_reuse.scene.xml" );
-        FloorGeometrySource floor{
-            objects.findGameObjectByName( hashed_string{ "Ground" }
-             ), float3{},
-             float3{ arrHalfWidth[runIndex], 0.5f, 8.0f }
-        };
-        const Subscription floorSubscription = navigation.registerGeometrySource( &floor );
+        Util::attachFloor( objects.findGameObjectByName( hashed_string{ "Ground" } ), float3{}, float3{ arrHalfWidth[runIndex], 0.5f, 8.0f } );
         navigation.setSettings( settings );
         const INavMesh* pNavMesh = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
         SW_REQUIRE_NOT_NULL( pNavMesh );
@@ -180,8 +154,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, StaleCookedNavMeshIsRefusedInCookedConten
         SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
         GameObjectManager&        objects    = *scene.getObjectManager();
         SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
-        FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
-        const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
+        Util::attachFloor( objects.findGameObjectByName( hashed_string{ "Ground" } ) );
         navigation.setSettings( settings );
         navigation.setCookedAsset( pStale );
         const test::ScopedContentSource contentSource{ *pPacks, source };
@@ -218,8 +191,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, CookedNavMeshWithOtherInputIsRefusedInCoo
         SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
         GameObjectManager&        objects    = *scene.getObjectManager();
         SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
-        FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
-        const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
+        Util::attachFloor( objects.findGameObjectByName( hashed_string{ "Ground" } ) );
         navigation.setSettings( settings );
         navigation.setCookedAsset( pStale );
         const test::ScopedContentSource contentSource{ *pPacks, source };
@@ -249,8 +221,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, SceneWithoutSurfaceHasNoNavMeshInEitherRu
         SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument( false ) ) );
         GameObjectManager&        objects    = *scene.getObjectManager();
         SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
-        FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
-        const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
+        Util::attachFloor( objects.findGameObjectByName( hashed_string{ "Ground" } ) );
         navigation.setSettings( settings );
         navigation.setCookedAsset( make_shared<NavMeshAsset>() ); // 쿠커는 표면 없는 씬의 종류를 굽지 않는다
         const test::ScopedContentSource contentSource{ *pPacks, source };
@@ -274,8 +245,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, SurfaceAddedLaterBuildsTheFailedAgentType
     SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
     GameObject*               pGround    = objects.findGameObjectByName( hashed_string{ "Ground" } );
     SW_REQUIRE_NOT_NULL( pGround );
-    FloorGeometrySource floor{ pGround };
-    const Subscription  floorSubscription = navigation.registerGeometrySource( &floor );
+    Util::attachFloor( pGround );
     navigation.setSettings( settings );
     SW_EXPECT_NULL( SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName ) );
 
@@ -310,8 +280,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, DataLayerGeometryRebakesOnlyTheTilesItTou
     GameObjectManager&        objects    = *scene.getObjectManager();
     SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
     SceneDataLayerSubsystem&  layers     = objects.getSubsystem<SceneDataLayerSubsystem>();
-    FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
-    const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
+    Util::attachFloor( objects.findGameObjectByName( hashed_string{ "Ground" } ) );
     navigation.setSettings( settings );
     const INavMesh* pNavMesh = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
     SW_REQUIRE_NOT_NULL( pNavMesh );
@@ -327,21 +296,17 @@ SW_TEST_CASE( SceneNavigationBakeTest, DataLayerGeometryRebakesOnlyTheTilesItTou
 
     SW_REQUIRE_TRUE( layers.setLayerActive( "Night", true ) );
     layers.update( GameSeconds{ 0.0f } ); // `DestroyPost` 자리 — 묶음을 짓는다
-    uint64 rebakedWithWall = 0;
-    {
-        GameObject* pWall = objects.findGameObjectByName( hashed_string{ "Wall" } );
-        SW_REQUIRE_NOT_NULL( pWall );
-        // 벽은 x -2.5 ~ -1.5, 바닥의 z 를 끝까지 가로지른다 — 서쪽 타일 열(x -8 ~ 1.6)에만 닿는다.
-        FloorGeometrySource wallSource{ pWall, float3{ -2.0f, 2.0f, 0.0f }, float3{ 0.5f, 2.0f, 8.0f } };
-        const Subscription  wallSubscription = navigation.registerGeometrySource( &wallSource );
-        navigation.update( GameSeconds{ 0.0f } );
-        navigation.flushTileBakes();
-        rebakedWithWall = SceneNavigationSubsystemTestAccess::getRebakedTileCount( navigation ).get();
-        SW_EXPECT_TRUE( rebakedWithWall > 0 );
-        SW_EXPECT_TRUE( rebakedWithWall < tileCount ); // 벽이 닿지 않은 동쪽 타일 열은 굽지 않는다
-        NavPath blocked;
-        SW_EXPECT_TRUE( navigation.findPath( agentName, west, east, blocked ) != NavPathStatus::Complete );
-    } // 벽 오브젝트가 내려가기 전에 소스를 뗀다
+    GameObject* pWall = objects.findGameObjectByName( hashed_string{ "Wall" } );
+    SW_REQUIRE_NOT_NULL( pWall );
+    // 벽은 x -2.5 ~ -1.5, 바닥의 z 를 끝까지 가로지른다 — 서쪽 타일 열(x -8 ~ 1.6)에만 닿는다.
+    Util::attachFloor( pWall, float3{ -2.0f, 2.0f, 0.0f }, float3{ 0.5f, 2.0f, 8.0f } );
+    navigation.update( GameSeconds{ 0.0f } );
+    navigation.flushTileBakes();
+    const uint64 rebakedWithWall = SceneNavigationSubsystemTestAccess::getRebakedTileCount( navigation ).get();
+    SW_EXPECT_TRUE( rebakedWithWall > 0 );
+    SW_EXPECT_TRUE( rebakedWithWall < tileCount ); // 벽이 닿지 않은 동쪽 타일 열은 굽지 않는다
+    NavPath blocked;
+    SW_EXPECT_TRUE( navigation.findPath( agentName, west, east, blocked ) != NavPathStatus::Complete );
 
     SW_REQUIRE_TRUE( layers.setLayerActive( "Night", false ) );
     layers.update( GameSeconds{ 0.0f } );
@@ -377,8 +342,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, CookedNavMeshWithOtherLayersRebakesOnlyTh
         SW_REQUIRE_TRUE( scene.instantiate( doc ) );
         GameObjectManager&        objects    = *scene.getObjectManager();
         SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
-        FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
-        const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
+        Util::attachFloor( objects.findGameObjectByName( hashed_string{ "Ground" } ) );
         navigation.setSettings( settings );
         NavMeshAssetEntry entry;
         SW_REQUIRE_TRUE( navigation.tryMakeCookedEntry( agentName, entry ) );
@@ -394,10 +358,8 @@ SW_TEST_CASE( SceneNavigationBakeTest, CookedNavMeshWithOtherLayersRebakesOnlyTh
     layers.update( GameSeconds{ 0.0f } );
     GameObject* pWall = objects.findGameObjectByName( hashed_string{ "Wall" } );
     SW_REQUIRE_NOT_NULL( pWall );
-    FloorGeometrySource floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
-    FloorGeometrySource wallSource{ pWall, float3{ -2.0f, 2.0f, 0.0f }, float3{ 0.5f, 2.0f, 8.0f } };
-    const Subscription  floorSubscription = navigation.registerGeometrySource( &floor );
-    const Subscription  wallSubscription  = navigation.registerGeometrySource( &wallSource );
+    Util::attachFloor( objects.findGameObjectByName( hashed_string{ "Ground" } ) );
+    Util::attachFloor( pWall, float3{ -2.0f, 2.0f, 0.0f }, float3{ 0.5f, 2.0f, 8.0f } );
     navigation.setSettings( settings );
     navigation.setCookedAsset( pCooked );
     const test::ScopedContentSource contentSource{ *pPacks, ContentSource::Cooked };
@@ -433,8 +395,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, SubLevelGeometryRebakesTheTilesItTouches 
     GameObjectManager&        objects    = *scene.getObjectManager();
     SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
     SceneSubLevelSubsystem&   subLevels  = objects.getSubsystem<SceneSubLevelSubsystem>();
-    FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
-    const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
+    Util::attachFloor( objects.findGameObjectByName( hashed_string{ "Ground" } ) );
     navigation.setSettings( settings );
     SW_REQUIRE_NOT_NULL( SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName ) );
     const float3 west{ -6.0f, 0.5f, 0.0f };
@@ -443,19 +404,15 @@ SW_TEST_CASE( SceneNavigationBakeTest, SubLevelGeometryRebakesTheTilesItTouches 
     SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", test::ScopedScratchDomain::makeID( "shop.scene.bin" ).str(), SceneSubLevelSubsystem::Placement{} ) );
     subLevels.update( GameSeconds{ 0.0f } );
     objects.mergePendingAdds();
-    uint64 rebakedWithWall = 0;
-    {
-        GameObject* pWall = objects.findGameObjectByName( hashed_string{ "Shop/Wall" } );
-        SW_REQUIRE_NOT_NULL( pWall );
-        FloorGeometrySource wallSource{ pWall, float3{ -2.0f, 2.0f, 0.0f }, float3{ 0.5f, 2.0f, 8.0f } };
-        const Subscription  wallSubscription = navigation.registerGeometrySource( &wallSource );
-        navigation.update( GameSeconds{ 0.0f } );
-        navigation.flushTileBakes();
-        rebakedWithWall = SceneNavigationSubsystemTestAccess::getRebakedTileCount( navigation ).get();
-        SW_EXPECT_TRUE( rebakedWithWall > 0 );
-        NavPath blocked;
-        SW_EXPECT_TRUE( navigation.findPath( agentName, west, east, blocked ) != NavPathStatus::Complete );
-    } // 벽 오브젝트가 내려가기 전에 소스를 뗀다
+    GameObject* pWall = objects.findGameObjectByName( hashed_string{ "Shop/Wall" } );
+    SW_REQUIRE_NOT_NULL( pWall );
+    Util::attachFloor( pWall, float3{ -2.0f, 2.0f, 0.0f }, float3{ 0.5f, 2.0f, 8.0f } );
+    navigation.update( GameSeconds{ 0.0f } );
+    navigation.flushTileBakes();
+    const uint64 rebakedWithWall = SceneNavigationSubsystemTestAccess::getRebakedTileCount( navigation ).get();
+    SW_EXPECT_TRUE( rebakedWithWall > 0 );
+    NavPath blocked;
+    SW_EXPECT_TRUE( navigation.findPath( agentName, west, east, blocked ) != NavPathStatus::Complete );
 
     SW_REQUIRE_TRUE( subLevels.removeSubLevel( "Shop" ) );
     subLevels.update( GameSeconds{ 0.0f } );
@@ -483,19 +440,15 @@ SW_TEST_CASE( SceneNavigationBakeTest, ModifierWithUnknownAreaIsLeftOut )
         SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
         GameObjectManager&        objects    = *scene.getObjectManager();
         SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
-        FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
-        const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
+        Util::attachFloor( objects.findGameObjectByName( hashed_string{ "Ground" } ) );
         // 바닥 옆 30 m 에 같은 바닥 상자를 하나 더 둔다. 수정자의 영역 이름은 표에 없다.
-        GameObject* pPool = bWithPool ? objects.createGameObject( hashed_string{ "Pool" } ) : nullptr;
-        unique_ptr<FloorGeometrySource> pPoolSource;
-        Subscription                    poolSubscription;
         if ( bWithPool )
         {
+            GameObject* pPool = objects.createGameObject( hashed_string{ "Pool" } );
             SW_REQUIRE_NOT_NULL( pPool );
             pPool->addComponent<SceneComponent>()->setWorldPosition( float3{ 30.0f, 0.0f, 0.0f } );
             pPool->addComponent<NavMeshModifierComponent>()->setAreaName( hashed_string{ "SceneNavigationBakeTestUnknownArea" } );
-            pPoolSource      = make_unique<FloorGeometrySource>( pPool, float3{ 30.0f, 0.0f, 0.0f } );
-            poolSubscription = navigation.registerGeometrySource( pPoolSource.get() );
+            Util::attachFloor( pPool, float3{ 30.0f, 0.0f, 0.0f } );
         }
         navigation.setSettings( settings );
         const INavMesh* pNavMesh = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
@@ -518,8 +471,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, MovedLinkStaysDisabled )
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
     GameObjectManager&        objects    = *scene.getObjectManager();
     SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
-    FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
-    const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
+    Util::attachFloor( objects.findGameObjectByName( hashed_string{ "Ground" } ) );
     navigation.setSettings( settings );
 
     GameObject* pDoor = objects.createGameObject( hashed_string{ "Door" } );
@@ -555,8 +507,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, ChangedAgentTypeMovesTheAgentToItsCrowd )
     GameObject*               pGround    = objects.findGameObjectByName( hashed_string{ "Ground" } );
     SW_REQUIRE_NOT_NULL( pGround );
     pGround->getComponent<NavMeshSurfaceComponent>()->setAgentTypes( { oldType, runner } );
-    FloorGeometrySource floor{ pGround };
-    const Subscription  floorSubscription = navigation.registerGeometrySource( &floor );
+    Util::attachFloor( pGround );
     navigation.setSettings( settings );
     SW_REQUIRE_NOT_NULL( SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, oldType ) );
     SW_REQUIRE_NOT_NULL( SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, runner ) );
@@ -596,8 +547,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, ModifierOnParentRebakesTheChildTiles )
     SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
     GameObjectManager&        objects    = *scene.getObjectManager();
     SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
-    FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
-    const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
+    Util::attachFloor( objects.findGameObjectByName( hashed_string{ "Ground" } ) );
 
     GameObject* pParent = objects.createGameObject( hashed_string{ "Prop" } );
     GameObject* pChild  = objects.createGameObject( hashed_string{ "PropFloor" } );
@@ -609,8 +559,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, ModifierOnParentRebakesTheChildTiles )
     pMesh->setLocalPosition( childCenter );
     pMesh->setLocalScale( float3{ 8.0f, 1.0f, 8.0f } ); // 그릴 상자(단위 큐브)가 자식 바닥의 타일을 덮는다
     SW_REQUIRE_TRUE( pChild->attachToParent( pParent ) );
-    FloorGeometrySource childFloor{ pChild, childCenter };
-    const Subscription  childSubscription = navigation.registerGeometrySource( &childFloor );
+    Util::attachFloor( pChild, childCenter );
     navigation.setSettings( settings );
     SW_REQUIRE_NOT_NULL( SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName ) );
     AABB box{};
