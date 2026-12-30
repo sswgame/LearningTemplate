@@ -168,15 +168,18 @@ namespace sw::editor
         ImGui::Spacing();
         drawFavoritesSection();
 
-        if ( _state._bHasObjectType == SW_TRUE )
-        {
-            const EditorPropertyGridTarget objectTarget = EditorPropertyGridTarget::makeSceneTarget( EditorPropertyGridScope::MainScene, _state._objectID, 0 );
-            _propertyGrid.drawProperties( objectTarget, "Reflected Properties", {} );
-            ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Methods" ) );
-            _propertyGrid.drawMethodsAndEvents( objectTarget, PropertyGridMemberList::Methods );
-        }
-
+        drawObjectProperties( EditorPropertyGridScope::MainScene );
         drawComponentCards( InspectorCardPolicy::makeSingle( EditorPropertyGridScope::MainScene ) );
+    }
+
+    void InspectorPanel::drawObjectProperties( EditorPropertyGridScope scope )
+    {
+        if ( _state._bHasObjectType == SW_FALSE )
+            return;
+        const EditorPropertyGridTarget objectTarget = EditorPropertyGridTarget::makeSceneTarget( scope, _state._objectID, 0 );
+        _propertyGrid.drawProperties( objectTarget, "Reflected Properties", {} );
+        ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Methods" ) );
+        _propertyGrid.drawMethodsAndEvents( objectTarget, PropertyGridMemberList::Methods );
     }
 
     void InspectorPanel::drawPlayModeBanner() const
@@ -393,6 +396,7 @@ namespace sw::editor
         ImGui::TextUnformatted( _state._objectName.c_str() );
         ImGui::Separator();
         _propertyGrid.drawSearchBarWithOptions( SW_LOCKEY( "EditorInspector", "SearchTooltip" ) );
+        drawObjectProperties( EditorPropertyGridScope::FocusedPreview );
         // 구조 편집(추가 · 제거)도 메인과 같은 명령(`EditorSceneCommands`)이다 — 기록은 오브젝트가 사는 씬이 고른 창의 스택에 간다(`EditorTransaction`).
         drawComponentCards( InspectorCardPolicy::makeSingle( EditorPropertyGridScope::FocusedPreview ) );
     }

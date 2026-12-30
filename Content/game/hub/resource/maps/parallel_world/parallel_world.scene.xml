@@ -38,6 +38,7 @@
 		</node>
 		<node id="5" name="Player">
 			<GameObject _schemaVersion="0" _name="Player" _bActive="true">
+				<_tags><_listTag><item>Player</item></_listTag></_tags>
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="0,0.05,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0.9,0" _localRotation="0,0,0" _localScale="1.8,1.8,1.8" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="guid:72168e686dbb6a3d54029a9d19d54f27" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.627" />
@@ -45,7 +46,6 @@
 					<CharacterMovementComponent _localID="16355992322027375659" _sprintButton="None" _jumpButton="Jump" _walkSpeed="3.5" _sprintSpeed="3.5" _acceleration="30" _deceleration="40" _jumpSpeed="5" _swimSpeed="2.5" _climbPushOffSpeed="3" _climbRelease="0.3" _turnRate="12" _facingMode="MoveDirection" />
 					<ParallelShiftComponent _localID="7420116390012877001" _offset="100,0,0" _shiftButton="Interact" />
 					<PortalLauncherComponent _localID="3901188201774410021" _portalA="15" _portalB="16" _muzzleHeight="1.1" _surfaceOffset="0.8" _fireAButton="Fire" _fireBButton="Aim" />
-					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Player</item></_listTag></_tags></TagComponent>
 					<SignificanceSourceComponent _localID="5249839963692551014" />
 				</_listComponent>
 			</GameObject>

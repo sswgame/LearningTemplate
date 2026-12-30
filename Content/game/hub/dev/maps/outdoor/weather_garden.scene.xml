@@ -148,11 +148,9 @@
 		</node>
 		<node id="19" name="Wader">
 			<GameObject _schemaVersion="0" _name="Wader" _bActive="true">
+				<_tags><_listTag><item>Tread.Walker</item></_listTag></_tags>
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="8,0.05,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
-					<TagComponent _localID="6620915487213350917">
-						<_tags><_listTag><item>Tread.Walker</item></_listTag></_tags>
-					</TagComponent>
 					<!-- 몸과 발 디딤 리그 — 파인 눈만큼 발 기준면이 내려가는 것을 Rig.Output 으로 본다 -->
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="" _materialPath="" _boundsRadius="2" _visibilityBasedTickOption="AlwaysTickPoseAndRefreshBones" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
@@ -175,20 +173,16 @@
 		</node>
 		<node id="22" name="DuneWader">
 			<GameObject _schemaVersion="0" _name="DuneWader" _bActive="true">
+				<_tags><_listTag><item>Tread.Walker</item></_listTag></_tags>
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="-8,0.05,-8" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
-					<TagComponent _localID="6620915487213350917">
-						<_tags><_listTag><item>Tread.Walker</item></_listTag></_tags>
-					</TagComponent>
 				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="12" name="Target">
 			<GameObject _schemaVersion="0" _name="Target" _bActive="true">
+				<_tags><_listTag><item>Telegraph.Target</item></_listTag></_tags>
 				<_listComponent>
-					<TagComponent _localID="6620915487213350917">
-						<_tags><_listTag><item>Telegraph.Target</item></_listTag></_tags>
-					</TagComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _localPosition="-4,0.9,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Kinematic" _layer="Default" _material="Stone" _mass="0">
 						<_listShape>
 							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.2,0.9,0.2" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,1" _localRotation="0,0,0" _material="Stone">

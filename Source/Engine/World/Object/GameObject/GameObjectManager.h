@@ -133,6 +133,8 @@ namespace sw
          * @details 남의 컴포넌트를 주인으로 적는 길을 막으려고 비공개로 둔다. 적는 길은 `Component::recordSpawnedChild` · `Component::spawnChild` 다.
          */
         void recordSpawnedChildKey( GameObject& derived, const Component& spawner, SpawnedChildKey key );
+        /** @brief 씬 전환을 넘는 오브젝트 @p object 의 컴포넌트가 시작했음을 건 곳(`setPersistentStartHandler`)에 알립니다. 컴포넌트마다 불릴 수 있어 받는 쪽이 겹침을 거릅니다. */
+        void notifyPersistentStarted( GameObject& object );
 
     public:
         REFLECT_BODY( DevReflect );
@@ -241,7 +243,7 @@ namespace sw
 
         /**
          * @brief 태그 → 오브젝트 색인입니다. 태그로 오브젝트를 찾는 곳은 씬을 훑지 않고 `getTagIndex().findObjectsWithTags( required, 버퍼 )` 를 씁니다.
-         * @details 카메라 · 프리미티브 레지스트리와 같은 자리입니다. 태그 컴포넌트가 등록 · 해제 · 태그 쓰기마다 칸을 맞춥니다(TagIndex.h).
+         * @details 카메라 · 프리미티브 레지스트리와 같은 자리입니다. 오브젝트의 태그를 읽거나 쓸 때마다 칸을 맞춥니다(`registerObjectTags`, TagIndex.h).
          */
         TagIndex& getTagIndex();
         /** @brief 태그 → 오브젝트 색인입니다. */
@@ -269,6 +271,9 @@ namespace sw
          * @details 보통은 직접 부르지 않고 `SceneSubsystem::setScenePlaying` · 활성 씬 교체가 부릅니다. 두 번 불러도 컴포넌트마다 한 번입니다.
          */
         void beginPlay();
+
+        /** @brief 씬 전환을 넘는 오브젝트(`GameObject::isPersistentAcrossScenes`)가 플레이를 시작할 때 받을 곳을 겁니다. 씬을 받아들이는 `SceneSubsystem` 이 겁니다. 없으면 알리지 않습니다. */
+        void setPersistentStartHandler( const Delegate<void( GameObject* )>& handler );
 
         /** @brief 플레이를 끝냅니다 — 시작했던 컴포넌트마다 onEndPlay 를 한 번 부르고, 시작을 기다리던 줄을 비웁니다. */
         void endPlay();
@@ -307,6 +312,11 @@ namespace sw
         void registerComponent( Component& comp );
         /** @brief 값을 다 읽은 컴포넌트의 `onPostLoad` 를 부릅니다(`ObjectStateBatch`). 미루는 중이면 줄에 세우고, 씬 밖 매니저면 부르지 않습니다. 스레드 규칙은 `registerComponent` 와 같다. */
         void postLoadComponent( Component& comp );
+        /**
+         * @brief 오브젝트의 지금 태그를 색인에 맞추고 듣는 쪽(`GameObjectEvents::_tagsChanged`)에 알립니다. 태그를 바꾼 쪽(`GameObject`)과 읽은 쪽(`ObjectStateBatch`)만 부릅니다.
+         * @details 미루는 중이면 컴포넌트 등록과 같은 줄에 세우고, 씬 밖 매니저면 아무것도 하지 않습니다. 스레드 규칙은 `registerComponent` 와 같다.
+         */
+        void registerObjectTags( GameObject& object );
         /** @brief 씬 밖 매니저(`TransientTag`)면 true 입니다. 읽은 뒤 검증(`ObjectStateBatch::finish`)이 건너뛴다 — 그 상태를 받는 산 오브젝트가 다시 검증한다. */
         bool isTransient() const { return _bTransient == SW_TRUE; }
 

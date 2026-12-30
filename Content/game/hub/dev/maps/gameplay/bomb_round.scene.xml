@@ -22,10 +22,10 @@
 		</node>
 		<node id="3" name="BlownAttacker">
 			<GameObject _schemaVersion="0" _name="BlownAttacker" _bActive="true">
+				<_tags><_listTag><item>Bomb.Attacker</item></_listTag></_tags>
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="1,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Bomb.Attacker</item></_listTag></_tags></TagComponent>
 					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="None" _bLockMouse="false"><_listButton><item>Interact</item></_listButton><_listAnalog /></PawnComponent>
 					<InteractorComponent _localID="7301592846105370002" _interactButton="Interact" />
 				</_listComponent>
@@ -43,10 +43,10 @@
 		</node>
 		<node id="5" name="DefusedAttacker">
 			<GameObject _schemaVersion="0" _name="DefusedAttacker" _bActive="true">
+				<_tags><_listTag><item>Bomb.Attacker</item></_listTag></_tags>
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="14,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Bomb.Attacker</item></_listTag></_tags></TagComponent>
 					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="None" _bLockMouse="false"><_listButton><item>Interact</item></_listButton><_listAnalog /></PawnComponent>
 					<InteractorComponent _localID="7301592846105370002" _interactButton="Interact" />
 				</_listComponent>
@@ -54,10 +54,10 @@
 		</node>
 		<node id="6" name="DefusedDefender">
 			<GameObject _schemaVersion="0" _name="DefusedDefender" _bActive="true">
+				<_tags><_listTag><item>Bomb.Defender</item></_listTag></_tags>
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="16,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:51749176fa5a59f663092304d160221f" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Bomb.Defender</item></_listTag></_tags></TagComponent>
 					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="None" _bLockMouse="false"><_listButton><item>Interact</item></_listButton><_listAnalog /></PawnComponent>
 					<InteractorComponent _localID="7301592846105370002" _interactButton="Interact" />
 				</_listComponent>
@@ -75,10 +75,10 @@
 		</node>
 		<node id="8" name="EmptyAttacker">
 			<GameObject _schemaVersion="0" _name="EmptyAttacker" _bActive="true">
+				<_tags><_listTag><item>Bomb.Attacker</item></_listTag></_tags>
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="31,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.8,0.8,0.8" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Sphere" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" />
-					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Bomb.Attacker</item></_listTag></_tags></TagComponent>
 					<PawnComponent _localID="11149290121538025405" _moveAction="None" _lookAction="None" _upAction="None" _aiControllerPrefab="" _maxPitch="80.21409" _autoPossess="None" _bLockMouse="false"><_listButton><item>Interact</item></_listButton><_listAnalog /></PawnComponent>
 					<InteractorComponent _localID="7301592846105370002" _interactButton="Interact" />
 				</_listComponent>

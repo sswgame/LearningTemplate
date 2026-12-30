@@ -12,4 +12,5 @@
 
 #include "Engine/Base/EngineConstants.h"
 
+#include "Foundation/Reflection/HasStaticType.h"        // 컴포넌트 · 오브젝트 · 직렬화 · 위젯 헤더의 캐스트가 모두 쓴다(Core 만 읽는다)
 #include "Foundation/Reflection/ReflectionEnumMacros.h" // 열거형 표식은 어느 헤더에서나 쓴다(잎 헤더, include 없음)

@@ -462,6 +462,8 @@ namespace sw
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         Scene* const          pScene = scene.get();
         pScene->setHandleSerial( _sceneSerialAllocator.allocate() );
+        if ( pScene->getObjectManager() != nullptr )
+            pScene->getObjectManager()->setPersistentStartHandler( SW_DELEGATE_METHOD( Delegate<void( GameObject* )>, &SceneSubsystem::markPersistent, this ) );
         // 하위 구간은 `GT.Scene.transitions.apply` 봉우리(결정적 실행은 등록을 여기서 한 번에 한다)를 등록 · 기본값 · 시작 · 내리기로 가른다.
         {
             SW_PROFILE_SCOPE( "GT.Scene.apply.register" );

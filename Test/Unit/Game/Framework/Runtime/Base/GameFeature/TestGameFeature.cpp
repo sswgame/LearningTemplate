@@ -6,10 +6,10 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Platform/Input/Map/InputMap.h"
-#include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/World/Significance/Component/SignificanceSourceComponent.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureComponentSubsystem.h"
@@ -305,34 +305,34 @@ SW_TEST_CASE( GameFeatureTest, ComponentsFollowTheScope )
     GameObject* pBefore   = makeReceiver( "Before", "Combatant" );
     GameObject* pOther    = makeReceiver( "Other", "Vehicle" );
     GameObject* pAuthored = makeReceiver( "Authored", "Combatant" );
-    (void)pAuthored->addComponent<TagComponent>();
+    (void)pAuthored->addComponent<SignificanceSourceComponent>();
     manager.beginPlay();
 
     unique_ptr<ScopedGameFeature> pScope = fixture.makeScope( "kit" );
-    SW_REQUIRE_TRUE( pScope->addComponent<TagComponent>( "Combatant" ) );
+    SW_REQUIRE_TRUE( pScope->addComponent<SignificanceSourceComponent>( "Combatant" ) );
     pScope->finishActivation();
-    SW_EXPECT_NOT_NULL( pBefore->getComponent<TagComponent>() );
-    SW_EXPECT_NULL( pOther->getComponent<TagComponent>() );
+    SW_EXPECT_NOT_NULL( pBefore->getComponent<SignificanceSourceComponent>() );
+    SW_EXPECT_NULL( pOther->getComponent<SignificanceSourceComponent>() );
     GameObject* pAfter = makeReceiver( "After", "Combatant" );
     manager.update( GameSeconds{ 1.0f / 60.0f } ); // 새 오브젝트는 다음 틱 단계에서 시작한다
-    SW_EXPECT_NOT_NULL( pAfter->getComponent<TagComponent>() );
+    SW_EXPECT_NOT_NULL( pAfter->getComponent<SignificanceSourceComponent>() );
     SW_EXPECT_EQUAL( 2u, GameFeatureComponentSubsystemTestAccess::countAddedComponents( *fixture._gameScope.find<GameFeatureComponentSubsystem>() ) );
-    SW_EXPECT_TRUE( pBefore->getComponent<TagComponent>()->isTransient() );
-    SW_EXPECT_FALSE( pAuthored->getComponent<TagComponent>()->isTransient() );
+    SW_EXPECT_TRUE( pBefore->getComponent<SignificanceSourceComponent>()->isTransient() );
+    SW_EXPECT_FALSE( pAuthored->getComponent<SignificanceSourceComponent>()->isTransient() );
 
     // 세이브에 들지 않고, 제자리에서 다시 읽으면 받는 쪽이 다시 붙인다 — 들면 저작한 것처럼 남아 기능을 꺼도 떨어지지 않는다.
     vector<uint8> savedBytes;
     SW_REQUIRE_TRUE( ObjectStateSerializer::save( pBefore, savedBytes, ObjectSaveParams{ SerializePurpose::Snapshot } ) );
     SW_REQUIRE_TRUE( ObjectStateSerializer::load( pBefore, savedBytes.data(), savedBytes.size(), ObjectLoadContext{ SerializePurpose::Snapshot } ) != 0 );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_REQUIRE_NOT_NULL( pBefore->getComponent<TagComponent>() );
-    SW_EXPECT_TRUE( pBefore->getComponent<TagComponent>()->isTransient() );
+    SW_REQUIRE_NOT_NULL( pBefore->getComponent<SignificanceSourceComponent>() );
+    SW_EXPECT_TRUE( pBefore->getComponent<SignificanceSourceComponent>()->isTransient() );
     SW_EXPECT_EQUAL( 2u, GameFeatureComponentSubsystemTestAccess::countAddedComponents( *fixture._gameScope.find<GameFeatureComponentSubsystem>() ) );
 
     SW_EXPECT_EQUAL( 0u, pScope->deactivate() );
-    SW_EXPECT_NULL( pBefore->getComponent<TagComponent>() );
-    SW_EXPECT_NULL( pAfter->getComponent<TagComponent>() );
-    SW_EXPECT_NOT_NULL( pAuthored->getComponent<TagComponent>() );
+    SW_EXPECT_NULL( pBefore->getComponent<SignificanceSourceComponent>() );
+    SW_EXPECT_NULL( pAfter->getComponent<SignificanceSourceComponent>() );
+    SW_EXPECT_NOT_NULL( pAuthored->getComponent<SignificanceSourceComponent>() );
     SW_EXPECT_EQUAL( 0u, GameFeatureComponentSubsystemTestAccess::countAddedComponents( *fixture._gameScope.find<GameFeatureComponentSubsystem>() ) );
 }
 
@@ -341,9 +341,9 @@ SW_TEST_CASE( GameFeatureTest, ComponentRuleNeedsReceiverAndGameInstance )
 {
     SW_EXPECT_LOG( "ScopedGameFeature.ComponentNotAdded" );
     GameFeatureScopeFixture fixture;
-    SW_EXPECT_FALSE( fixture.makeScope( "alone" )->addComponent<TagComponent>( "Combatant" ) );
+    SW_EXPECT_FALSE( fixture.makeScope( "alone" )->addComponent<SignificanceSourceComponent>( "Combatant" ) );
     fixture._gameScope.emplaceSubsystem<GameFeatureComponentSubsystem>();
-    SW_EXPECT_FALSE( fixture.makeScope( "unnamed" )->addComponent<TagComponent>( "" ) );
+    SW_EXPECT_FALSE( fixture.makeScope( "unnamed" )->addComponent<SignificanceSourceComponent>( "" ) );
 }
 
 /** @brief [GameFeatureTest] 등록된 기능을 이름으로 켜고(범위가 쥔 서비스가 걸린다) 끄면 거둔다. 겹친 이름 · 모르는 이름 · 켜기가 진 기능은 거절한다 */

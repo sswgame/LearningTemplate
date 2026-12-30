@@ -39,6 +39,7 @@
 #include "Engine/World/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/World/Object/GameObject/ComponentPoolTable.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectNameTable.h"
 #include "Engine/World/Object/GameObject/IObjectPoolListener.h"
 #include "Engine/World/Object/GameObject/ObjectIDAllocatorSubsystem.h"
@@ -283,7 +284,7 @@ namespace sw
         runOnAnyThread( context );
     }
 
-    /** @brief 미룬 컴포넌트 등록 · 로드 뒤 처리의 줄입니다(붙은 순서). 핸들만 든다 — 훅을 부르는 것은 매니저다(`GameObjectManager::processQueuedRegistration`). */
+    /** @brief 미룬 컴포넌트 등록 · 로드 뒤 처리의 줄입니다(붙은 순서). 핸들만 든다(등록 줄의 컴포넌트 id 0 은 오브젝트 자신의 태그다) — 훅을 부르는 것은 매니저다(`GameObjectManager::processQueuedRegistration`). */
     class DeferredRegistrationQueue
     {
     public:
@@ -416,6 +417,7 @@ namespace sw
         vector<uint64> _listDestroyedObjectID;
         /** @brief 남긴 컴포넌트 참조의 키 해시 → 키 글입니다(`rememberComponentKey`). */
         unordered_map<uint64, string> _mapComponentKey;
+        Delegate<void( GameObject* )> _onPersistentStarted; ///< `setPersistentStartHandler`
 
         State( GameObjectManager& manager, const SceneEngineSubsystems& services )
             : _manager{ manager }
@@ -452,6 +454,7 @@ namespace sw
             , _frameSystems{}
             , _listDestroyedObjectID{}
             , _mapComponentKey{}
+            , _onPersistentStarted{}
         {
         }
 
@@ -1070,7 +1073,7 @@ namespace sw
         state._beginPlayQueue.start();
         mergePendingAdds();
         // 잠금을 쥔 채 컴포넌트 코드를 부르지 않는다. 순회의 공유 잠금 안에서 onBeginPlay 를 부르면, onBeginPlay 가
-        // 태그를 붙일 때(`addTag` → `addComponent<TagComponent>` → 풀 맵의 배타 잠금) 같은 스레드가 자기 공유 잠금을 기다려
+        // 컴포넌트를 붙일 때(`addComponent` → 풀 맵의 배타 잠금) 같은 스레드가 자기 공유 잠금을 기다려
         // 에디터 Play 가 멈춘다. 목록을 받아 잠금 없이 순회한다. 활성 여부와 무관하게
         // 시작한다(언리얼과 같다. 짝은 컴포넌트의 "시작됨" 비트가 맞춘다). 순회하는 동안 생긴 오브젝트는 아래 대기열 처리가 시작한다.
         getAllGameObjects( SceneIterationKey{}, state._listPlayIteration );
@@ -1094,6 +1097,17 @@ namespace sw
                 pTarget->endPlay();
         }
         state._listPlayIteration.clear();
+    }
+
+    void GameObjectManager::setPersistentStartHandler( const Delegate<void( GameObject* )>& handler )
+    {
+        _pState->_onPersistentStarted = handler;
+    }
+
+    void GameObjectManager::notifyPersistentStarted( GameObject& object )
+    {
+        if ( _pState->_onPersistentStarted.isBound() )
+            _pState->_onPersistentStarted( &object );
     }
 
     bool GameObjectManager::hasBegunPlay() const
@@ -1970,6 +1984,20 @@ namespace sw
         comp.dispatchPostLoad();
     }
 
+    void GameObjectManager::registerObjectTags( GameObject& object )
+    {
+        if ( _bTransient == SW_TRUE )
+            return;
+        if ( _pState->_deferredRegistrations.getDepth() != 0 )
+        {
+            _pState->_deferredRegistrations.pushRegister( ComponentHandle::makeOwned( object.getObjectID(), 0 ) ); // 컴포넌트 id 0 은 오브젝트 자신이다
+            return;
+        }
+        SW_ASSERT( _bBuiltOnWorker == SW_FALSE || TaskSubsystem::isOnPoolWorkerThread() == false ); // `registerComponent` 와 같은 규칙
+        getTagIndex().update( object );
+        GameObjectEvents::broadcast( object, &GameObjectEvents::_tagsChanged, object.getTags() );
+    }
+
     void GameObjectManager::swapDeferredRegistration( vector<ComponentHandle>& inoutListRegister, vector<ComponentHandle>& inoutListPostLoad )
     {
         _pState->_deferredRegistrations.swap( inoutListRegister, inoutListPostLoad );
@@ -2038,9 +2066,17 @@ namespace sw
                 _pState->_deferredRegistrations.returnBatch( std::move( batch ) );
                 return false;
             }
-            const bool       bRegister = batch.hasRegister();
-            Component* const pComp     = resolveComponent( batch.takeNext() );
+            const bool            bRegister = batch.hasRegister();
+            const ComponentHandle handle    = batch.takeNext();
             ++calledCount;
+            if ( handle.getComponentID() == 0 ) // 오브젝트 자신의 태그다(`registerObjectTags`)
+            {
+                GameObject* const pObject = findGameObjectByID( handle.objectID() );
+                if ( pObject != nullptr && pObject->isPendingDestroy() == false )
+                    registerObjectTags( *pObject );
+                continue;
+            }
+            Component* const pComp = resolveComponent( handle );
             if ( pComp == nullptr || pComp->isPendingDestroy() )
                 continue; // 받기 전에 파괴가 정해졌다 — 등록하지 않으므로 해체도 해제를 부르지 않는다
             if ( bRegister )

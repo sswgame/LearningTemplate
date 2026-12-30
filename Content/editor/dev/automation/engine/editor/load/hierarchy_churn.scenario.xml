@@ -18,14 +18,14 @@
 	<DevCommand line="editor scene.object.create"/>
 	<DevCommand line="component.add NavMeshModifierComponent"/>
 	<DevCommand line="editor scene.object.createChild"/>
-	<DevCommand line="component.add TagComponent"/>
+	<DevCommand line="component.add SignificanceSourceComponent"/>
 	<DevCommand line="editor scene.object.createChild"/>
 	<DevCommand line="component.add MeshComponent"/>
 	<EditorWaitStable/>
 	<DevCommand line="select.type MeshComponent"/>
 	<DevCommand line="select.multiply 20"/>
 	<EditorWaitStable/>
-	<DevCommand line="select.type TagComponent"/>
+	<DevCommand line="select.type SignificanceSourceComponent"/>
 	<Expect watch="Editor.SelectionCount" equals="1"/>
 	<DevCommand line="select.multiply 20"/>
 	<EditorWaitStable/>

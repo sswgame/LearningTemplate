@@ -356,6 +356,10 @@ namespace sw
             return;
         _bHasBegunPlay = SW_TRUE;
         (void)ObjectValidation::reportEmptyRequired( *this ); // 코드로 붙인 컴포넌트는 로드의 필수 칸 검사를 지나지 않는다(배포는 빈 함수)
+        // 시작하는 길(월드 시작 · 플레이 중에 붙은 것의 대기열)이 모두 여기를 지난다 — 오브젝트 쪽에 시작 표시를 또 두지 않는다.
+        GameObjectManager* const pManager = _owner.isPersistentAcrossScenes() ? _owner.getMutableManager() : nullptr;
+        if ( pManager != nullptr )
+            pManager->notifyPersistentStarted( _owner );
         onBeginPlay();
     }
 

@@ -10,7 +10,6 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/String/Name/TagRegistry.h"
 
-#include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
@@ -31,7 +30,7 @@ namespace sw
     TagIndex::TagIndex()
         : _mutex{}
         , _mapKeyToObject{}
-        , _mapComponentToRecord{}
+        , _mapObjectToKey{}
         , _listScratchKey{}
         , _listDirtyKey{}
         , _listSnapshot{}
@@ -64,7 +63,7 @@ namespace sw
             if ( workingIt == _mapKeyToObject.end() || workingIt->second.empty() )
                 fresh->_mapKeyToObject.erase( key );
             else
-                fresh->_mapKeyToObject.insert_or_assign( key, createBucketSnapshot( workingIt->second ) );
+                fresh->_mapKeyToObject.insert_or_assign( key, make_shared<vector<GameObject*>>( workingIt->second.begin(), workingIt->second.end() ) );
         }
         _listDirtyKey.clear();
         pSnapshot = fresh.get();
@@ -84,46 +83,46 @@ namespace sw
         _listSnapshot.push_back( std::move( current ) );
     }
 
-    void TagIndex::update( const TagComponent& tagComponent, GameObject* pOwner, const TagContainer& tags )
+    void TagIndex::update( GameObject& object )
     {
         scoped_lock<spin_lock> lock{ _mutex };
         _listScratchKey.clear();
-        for ( const TagID& tag : tags.getTags() )
+        for ( const TagID& tag : object.getTags().getTags() )
         {
             appendTagKeys( tag, _listScratchKey );
         }
         VectorUtil::sortUnique( _listScratchKey );
 
-        const auto recordIt   = _mapComponentToRecord.find( &tagComponent );
-        const bool bHasRecord = recordIt != _mapComponentToRecord.end();
-        const bool bUnchanged = bHasRecord && recordIt->second._pOwner == pOwner && recordIt->second._listKey == _listScratchKey;
+        const auto recordIt   = _mapObjectToKey.find( &object );
+        const bool bHasRecord = recordIt != _mapObjectToKey.end();
+        const bool bUnchanged = bHasRecord ? recordIt->second == _listScratchKey : _listScratchKey.empty();
         if ( bUnchanged )
             return;
         if ( bHasRecord )
         {
-            removeFromBucketsLocked( recordIt->second );
-            _mapComponentToRecord.erase( recordIt );
+            removeFromBucketsLocked( &object, recordIt->second );
+            _mapObjectToKey.erase( recordIt );
         }
-        if ( pOwner != nullptr && _listScratchKey.empty() == false )
+        if ( _listScratchKey.empty() == false )
         {
             for ( const uint64 key : _listScratchKey )
             {
-                ++_mapKeyToObject[key][pOwner];
+                _mapKeyToObject[key].insert( &object );
                 _listDirtyKey.push_back( key );
             }
-            _mapComponentToRecord.emplace( &tagComponent, Record{ pOwner, _listScratchKey } );
+            _mapObjectToKey.emplace( &object, _listScratchKey );
         }
         _generation.fetch_add( 1, std::memory_order_release );
     }
 
-    void TagIndex::remove( const TagComponent& tagComponent )
+    void TagIndex::remove( GameObject& object )
     {
         scoped_lock<spin_lock> lock{ _mutex };
-        const auto             recordIt = _mapComponentToRecord.find( &tagComponent );
-        if ( recordIt == _mapComponentToRecord.end() )
+        const auto             recordIt = _mapObjectToKey.find( &object );
+        if ( recordIt == _mapObjectToKey.end() )
             return;
-        removeFromBucketsLocked( recordIt->second );
-        _mapComponentToRecord.erase( recordIt );
+        removeFromBucketsLocked( &object, recordIt->second );
+        _mapObjectToKey.erase( recordIt );
         _generation.fetch_add( 1, std::memory_order_release );
     }
 
@@ -153,34 +152,16 @@ namespace sw
         }
     }
 
-    void TagIndex::removeFromBucketsLocked( const Record& record )
+    void TagIndex::removeFromBucketsLocked( GameObject* pObject, const vector<uint64>& listKey )
     {
-        for ( const uint64 key : record._listKey )
+        for ( const uint64 key : listKey )
         {
             _listDirtyKey.push_back( key );
-            // 넣을 때 칸마다 한 번 세었다. 없으면 색인이 깨진 것이다.
+            // 넣을 때 칸마다 넣었다. 없으면 색인이 깨진 것이다.
             const auto bucketIt = _mapKeyToObject.find( key );
             SW_ASSERT( bucketIt != _mapKeyToObject.end() );
-            if ( bucketIt == _mapKeyToObject.end() )
-                continue;
-            unordered_map<GameObject*, uint32>& mapBucket = bucketIt->second;
-            const auto                          ownerIt   = mapBucket.find( record._pOwner );
-            SW_ASSERT( ownerIt != mapBucket.end() );
-            if ( ownerIt == mapBucket.end() )
-                continue;
-            if ( --ownerIt->second == 0 )
-                mapBucket.erase( record._pOwner );
+            if ( bucketIt != _mapKeyToObject.end() )
+                bucketIt->second.erase( pObject );
         }
-    }
-
-    shared_ptr<const vector<GameObject*>> TagIndex::createBucketSnapshot( const unordered_map<GameObject*, uint32>& mapBucket )
-    {
-        shared_ptr<vector<GameObject*>> pList = make_shared<vector<GameObject*>>();
-        pList->reserve( mapBucket.size() );
-        for ( const auto& entry : mapBucket )
-        {
-            pList->push_back( entry.first );
-        }
-        return pList;
     }
 } // namespace sw

@@ -122,6 +122,11 @@
 		<!-- 사체 몸 — 꺼진 채 사냥감 자리에 누워 있다가 잡히면 켜진다. 기수가 R(West.Carry)로 들고(층 Debris 라 든 동안 기수를 밀지 않는다) 말 곁에서 G 로 싣는다. -->
 		<node id="601" name="DeerCarcass">
 			<GameObject _schemaVersion="0" _name="DeerCarcass" _bActive="false" _bAlwaysLoaded="true">
+				<_tags>
+					<_listTag>
+						<item>West.Carryable</item>
+					</_listTag>
+				</_tags>
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent" _bActive="true" _localPosition="60,0.3,10" _localRotation="0,0,0" _localScale="1,1,1"
 					                    _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _bodyType="Dynamic" _layer="Debris" _material="None" _mass="40">
@@ -135,19 +140,17 @@
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,-0.1,0" _localRotation="0,0,1.5707964" _localScale="0.35,0.35,0.35"
 					                       _attachOwner="None" _attachOwnerID="0" _attachComponent="#63e709ac676dd304" _meshID="guid:9efed390dc7741e89569cd1e40f4b6d0" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035"
 					                       _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:e489f1d7927a4878ba2843b5e6454523" />
-					<TagComponent _localID="5249839963692551013">
-						<_tags>
-							<_listTag>
-								<item>West.Carryable</item>
-							</_listTag>
-						</_tags>
-					</TagComponent>
 					<WesternCarcassComponent _localID="2161622775793038242" _componentName="WesternCarcassComponent" _bActive="true" />
 				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="602" name="BuckCarcass">
 			<GameObject _schemaVersion="0" _name="BuckCarcass" _bActive="false" _bAlwaysLoaded="true">
+				<_tags>
+					<_listTag>
+						<item>West.Carryable</item>
+					</_listTag>
+				</_tags>
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent" _bActive="true" _localPosition="80,0.3,10" _localRotation="0,0,0" _localScale="1,1,1"
 					                    _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _bodyType="Dynamic" _layer="Debris" _material="None" _mass="40">
@@ -161,19 +164,17 @@
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,-0.1,0" _localRotation="0,0,1.5707964" _localScale="0.35,0.35,0.35"
 					                       _attachOwner="None" _attachOwnerID="0" _attachComponent="#63e709ac676dd304" _meshID="guid:9efed390dc7741e89569cd1e40f4b6d0" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035"
 					                       _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:e489f1d7927a4878ba2843b5e6454523" />
-					<TagComponent _localID="5249839963692551013">
-						<_tags>
-							<_listTag>
-								<item>West.Carryable</item>
-							</_listTag>
-						</_tags>
-					</TagComponent>
 					<WesternCarcassComponent _localID="2161622775793038242" _componentName="WesternCarcassComponent" _bActive="true" />
 				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="603" name="PronghornCarcass">
 			<GameObject _schemaVersion="0" _name="PronghornCarcass" _bActive="false" _bAlwaysLoaded="true">
+				<_tags>
+					<_listTag>
+						<item>West.Carryable</item>
+					</_listTag>
+				</_tags>
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent" _bActive="true" _localPosition="20,0.3,-50" _localRotation="0,0,0" _localScale="1,1,1"
 					                    _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _bodyType="Dynamic" _layer="Debris" _material="None" _mass="35">
@@ -187,19 +188,17 @@
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,-0.1,0" _localRotation="0,0,1.5707964" _localScale="0.3,0.3,0.3"
 					                       _attachOwner="None" _attachOwnerID="0" _attachComponent="#63e709ac676dd304" _meshID="guid:9efed390dc7741e89569cd1e40f4b6d0" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035"
 					                       _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:e489f1d7927a4878ba2843b5e6454523" />
-					<TagComponent _localID="5249839963692551013">
-						<_tags>
-							<_listTag>
-								<item>West.Carryable</item>
-							</_listTag>
-						</_tags>
-					</TagComponent>
 					<WesternCarcassComponent _localID="2161622775793038242" _componentName="WesternCarcassComponent" _bActive="true" />
 				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="604" name="PronghornDoeCarcass">
 			<GameObject _schemaVersion="0" _name="PronghornDoeCarcass" _bActive="false" _bAlwaysLoaded="true">
+				<_tags>
+					<_listTag>
+						<item>West.Carryable</item>
+					</_listTag>
+				</_tags>
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent" _bActive="true" _localPosition="23,0.3,-50" _localRotation="0,0,0" _localScale="1,1,1"
 					                    _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _bodyType="Dynamic" _layer="Debris" _material="None" _mass="30">
@@ -213,19 +212,17 @@
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,-0.1,0" _localRotation="0,0,1.5707964" _localScale="0.27,0.27,0.27"
 					                       _attachOwner="None" _attachOwnerID="0" _attachComponent="#63e709ac676dd304" _meshID="guid:9efed390dc7741e89569cd1e40f4b6d0" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035"
 					                       _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:e489f1d7927a4878ba2843b5e6454523" />
-					<TagComponent _localID="5249839963692551013">
-						<_tags>
-							<_listTag>
-								<item>West.Carryable</item>
-							</_listTag>
-						</_tags>
-					</TagComponent>
 					<WesternCarcassComponent _localID="2161622775793038242" _componentName="WesternCarcassComponent" _bActive="true" />
 				</_listComponent>
 			</GameObject>
 		</node>
 		<node id="605" name="WolfCarcass">
 			<GameObject _schemaVersion="0" _name="WolfCarcass" _bActive="false" _bAlwaysLoaded="true">
+				<_tags>
+					<_listTag>
+						<item>West.Carryable</item>
+					</_listTag>
+				</_tags>
 				<_listComponent>
 					<RigidBodyComponent _localID="7198733165449302788" _componentName="RigidBodyComponent" _bActive="true" _localPosition="40,0.3,-50" _localRotation="0,0,0" _localScale="1,1,1"
 					                    _attachOwner="None" _attachOwnerID="0" _attachComponent="None" _bodyType="Dynamic" _layer="Debris" _material="None" _mass="25">
@@ -239,13 +236,6 @@
 					<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent" _bActive="true" _localPosition="0,-0.1,0" _localRotation="0,0,1.5707964" _localScale="0.15,0.15,0.15"
 					                       _attachOwner="None" _attachOwnerID="0" _attachComponent="#63e709ac676dd304" _meshID="guid:ff33c92ec9314d20a0d45921e68cc713" _materialPath="guid:f4a7c0d93e214b6a9d5c8e1f2b7a6035"
 					                       _boundsRadius="2.4" _gpuSpinSeed="0" _bVisible="true" _skeletonPath="guid:944390f70dd54e73b33e43979222fa16" />
-					<TagComponent _localID="5249839963692551013">
-						<_tags>
-							<_listTag>
-								<item>West.Carryable</item>
-							</_listTag>
-						</_tags>
-					</TagComponent>
 					<WesternCarcassComponent _localID="2161622775793038242" _componentName="WesternCarcassComponent" _bActive="true" />
 				</_listComponent>
 			</GameObject>

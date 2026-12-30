@@ -1,7 +1,7 @@
 <Scene formatVersion="0" name="GrabCarry">
 	<!-- 집기 · 눌림판 무게 · 씬 너머 남기기 시나리오(automation/grabcarry)의 무대.
 	     Hand(GrabberComponent)가 상자(Crate)를 집어 눌림판(Plate — 트리거 강체 + GimmickTriggerComponent) 위로 옮겨 놓는다. 상자의 강체 질량은 5 kg 이지만
-	     TriggerWeightOverrideComponent 가 눌림판이 재는 무게를 40 kg 으로 덮는다(무거운 짐을 가볍게 보이는 상자에 싣는 퍼즐 자리). Keeper 는 PersistAcrossScenesComponent 로 씬을 바꿔도 남는다. -->
+	     TriggerWeightOverrideComponent 가 눌림판이 재는 무게를 40 kg 으로 덮는다(무거운 짐을 가볍게 보이는 상자에 싣는 퍼즐 자리). Keeper 는 `_bPersistAcrossScenes` 로 씬을 바꿔도 남는다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
 	</SceneSettings>
@@ -81,10 +81,9 @@
 			</GameObject>
 		</node>
 		<node id="7" name="Keeper">
-			<GameObject _schemaVersion="0" _name="Keeper" _bActive="true">
+			<GameObject _schemaVersion="0" _name="Keeper" _bActive="true" _bPersistAcrossScenes="true">
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="0,0,3" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
-					<PersistAcrossScenesComponent _localID="4489489511313325489" _bPersistent="true" />
 				</_listComponent>
 			</GameObject>
 		</node>

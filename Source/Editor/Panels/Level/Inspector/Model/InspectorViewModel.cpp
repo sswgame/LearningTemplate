@@ -267,11 +267,12 @@ namespace sw::editor
                 outState._content = InspectorContent::PreviewEmpty;
                 return;
             }
-            outState._content    = InspectorContent::Preview;
-            outState._objectID   = pObject->getObjectID();
-            outState._objectName = pObject->getName().c_str();
-            _shownObjectID       = outState._objectID;
-            _shownScope          = EditorPropertyGridScope::FocusedPreview;
+            outState._content        = InspectorContent::Preview;
+            outState._objectID       = pObject->getObjectID();
+            outState._objectName     = pObject->getName().c_str();
+            outState._bHasObjectType = pObject->getTypeInfo() != nullptr ? SW_TRUE : SW_FALSE;
+            _shownObjectID           = outState._objectID;
+            _shownScope              = EditorPropertyGridScope::FocusedPreview;
             Internal::gatherComponentCards( *pObject, 0, outState._listComponent );
             return;
         }

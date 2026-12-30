@@ -1,6 +1,6 @@
 /**
  * @file InspectorComponentEditModel.h
- * @brief 기본 컴포넌트 인스펙터 확장(카메라 · 트랜스폼 · 태그 · 스프라이트)의 edit model — 컴포넌트에서 값을 모으고(`gather*`) 고친 값을 넣습니다(`apply*`). ImGui 를 모릅니다.
+ * @brief 기본 컴포넌트 인스펙터 확장(카메라 · 트랜스폼 · 스프라이트)의 edit model — 컴포넌트에서 값을 모으고(`gather*`) 고친 값을 넣습니다(`apply*`). ImGui 를 모릅니다.
  * @details 확장 View(`*ComponentInspector.cpp`)는 컴포넌트 헤더를 보지 않고 이 값만 그린다(`docs/agents/EditorUI.md` MVVM 계약). 확장이 받는 `Component*` 는 인스펙터 틀이 넘긴 것을 그대로 여기로 돌려준다.
  *          되돌리기 · dirty 는 인스펙터 틀이 확장 영역을 위젯 하나로 묶어 남긴다(`PropertyGridUndo::trackComponentRegion`, 바뀐 프로퍼티만). 여기서 따로 남기지 않는다(언리얼 `IDetailCustomization` 의 프로퍼티 핸들과 같은 선).
  *          등록(`EditorInspectorRegistration`)에 쓰는 형 정보도 여기서 준다(형 정보 함수가 컴포넌트 헤더를 요구한다).
@@ -57,10 +57,9 @@ namespace sw::editor
         /** @brief 등록용 형 정보입니다(`EditorInspectorRegistration`). */
         static const TypeInfo* getCameraComponentType();
         static const TypeInfo* getSceneComponentType();
-        static const TypeInfo* getTagComponentType();
         static const TypeInfo* getSpriteComponentType();
 
-        /** @brief @p tags 의 비지 않은 태그 이름을 모읍니다(@p outListTag 를 비우고 채운다). 오브젝트 태그 · 태그 컴포넌트가 같이 쓴다. */
+        /** @brief @p tags 의 비지 않은 태그 이름을 모읍니다(@p outListTag 를 비우고 채운다). */
         static void collectTags( const TagContainer& tags, vector<string>& outListTag );
 
         // 대상 값 판 — 인스펙터 확장(View)이 부른다. 모으기는 대상(씬 · 오브젝트 id · 컴포넌트 id)을 그 프레임에 풀고 없으면 false 이고,
@@ -85,8 +84,6 @@ namespace sw::editor
         static void               setLocalPosition( const EditorPropertyGridTarget& target, const float3& position );
         static void               setLocalRotationDegrees( const EditorPropertyGridTarget& target, const float3& rotationDegrees );
         static void               setLocalScale( const EditorPropertyGridTarget& target, const float3& scale );
-        /** @brief 태그 이름을 모읍니다(@p outListTag 를 비우고 채운다 — 대상이 없으면 빈 채로). */
-        static void collectTags( const EditorPropertyGridTarget& target, vector<string>& outListTag );
 
         /** @brief 스프라이트 클립 도구를 엽니다(셸이 다음 프레임에 연다). */
         static void openSpriteClipTool();

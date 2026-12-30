@@ -10,11 +10,11 @@
 #include "Engine/World/Object/Component/ComponentStableKey.h"
 #include "Engine/World/Object/Component/IDestroyHandler.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
-#include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/GameObject/ComponentPoolTable.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/ObjectIDAllocatorSubsystem.h"
+#include "Engine/World/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectValidation.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
@@ -30,8 +30,6 @@ namespace sw
 {
     namespace
     {
-        const TagContainer s_emptyTags{};
-
         /** @brief 계층을 걷는 스택의 인라인 칸 수입니다. 보통 계층의 한 번 걷기는 힙을 건드리지 않는다. */
         constexpr size_t kInlineHierarchyStack = 16;
 
@@ -74,6 +72,7 @@ namespace sw
     // 오브젝트는 수천 개가 풀(16 B 단위 블록)에서 나온다. 필드 크기 합을 정렬로 올린 값을 넘으면 필드 사이에 패딩이 생긴 것이다(블록이 한 단계 커진다).
     static_assert( sizeof( GameObject ) <=
                        ( sizeof( uint64 ) + sizeof( hashed_string ) + sizeof( GameObjectManager* ) + sizeof( atomic<bool> ) * 4 + sizeof( uint32 ) +
+                         sizeof( TagContainer ) + sizeof( unique_ptr<TagContainer> ) +
                          sizeof( small_vector<Component*, 4> ) + sizeof( atomic<Component*> ) + sizeof( unique_ptr<GameObjectEvents> ) + sizeof( TickItemList ) +
                          sizeof( uint32 ) * TickRegistry::kGroupCount + sizeof( uint32 ) + sizeof( atomic<uint8> ) + sizeof( bool ) + sizeof( uint32 ) + sizeof( bool ) + sizeof( uint16 ) * 2 + alignof( GameObject ) - 1 ) /
                            alignof( GameObject ) * alignof( GameObject ),
@@ -107,6 +106,7 @@ namespace sw
         , _bIsPendingDestroy{ false }
         , _bRenderHidden{ false }
         , _managerIndex{ constant::InvalidIndex::kUint32 }
+        , _pSpawnTags{}
         , _pPrimaryScene{ nullptr }
         , _pEvents{}
         , _tickState{}
@@ -114,6 +114,7 @@ namespace sw
         , _bBeingDestroyed{ SW_FALSE }
         , _bTransient{ SW_FALSE }
         , _bAlwaysLoaded{ SW_FALSE }
+        , _bPersistAcrossScenes{ SW_FALSE }
         , _handleGeneration{ 0 }
     {
     }
@@ -130,6 +131,9 @@ namespace sw
 
         clearComponents();
         SW_ASSERT( _listComponent.empty() );
+        // 해체 콜백이 태그를 다시 쓸 수 있어 색인에서는 그 뒤에 뺀다.
+        if ( _pOwnerManager != nullptr )
+            _pOwnerManager->getTagIndex().remove( *this );
 
         // 검증 결과는 이 오브젝트가 출처다. 오브젝트와 함께 사라진다(파괴 · 씬 언로드 · 매니저 소멸이 모두 여기를 지난다). 배포에는 결과 표가 없다.
         ObjectValidation::removeGameObjectIssues( _pOwnerManager, _objectID );
@@ -152,7 +156,7 @@ namespace sw
      */
     void GameObject::beginPlay()
     {
-        // 인덱스로 순회한다. onBeginPlay 가 컴포넌트를 붙이면(`addTag` 가 TagComponent 를) 목록이 자라고, 인라인 슬롯 네 개를 넘으면 힙으로
+        // 인덱스로 순회한다. onBeginPlay 가 컴포넌트를 붙이면 목록이 자라고, 인라인 슬롯 네 개를 넘으면 힙으로
         // 옮겨 가 범위 for 의 반복자가 해제된 메모리를 읽는다. 크기는 매번 다시 읽는다. 새로 붙은 것도 순회한다. 활성 여부와 무관하다(짝은 비트가 맞춘다).
         // NOLINTNEXTLINE(modernize-loop-convert): 위 까닭으로 색인으로 돈다
         for ( size_t compIndex = 0; compIndex < _listComponent.size(); ++compIndex )
@@ -177,8 +181,14 @@ namespace sw
         }
     }
 
-    void GameObject::onPropertyChanged( PropertyName /*propertyName*/ )
+    void GameObject::onPropertyChanged( PropertyName propertyName )
     {
+        // 인스펙터가 `_tags` 를 직접 썼으면 정렬 · 유일을 다시 세우고 색인을 맞춘다.
+        if ( propertyName == SW_PROPERTY_NAME( GameObject, _tags ) )
+        {
+            _tags.normalizeAndReport( getName().c_str() );
+            syncTagIndex();
+        }
         // 인스펙터는 `_bActive` 를 세터가 아니라 멤버에 직접 쓴다. setActive 가 해 주던 계층 전파를
         // 여기서 해 줘야 자식들의 isActiveInHierarchy 가 따라온다. 렌더 더티도 그 안에서 표시된다.
         refreshActiveInHierarchy();
@@ -577,11 +587,9 @@ namespace sw
         { self.addTag( tag ); } ) )
             return;
 
-        TagComponent* pTagComp = getComponent<TagComponent>();
-        if ( pTagComp == nullptr )
-            pTagComp = addComponent<TagComponent>();
-        if ( pTagComp != nullptr )
-            pTagComp->addTag( tag );
+        captureSpawnTags();
+        _tags.addTag( tag );
+        syncTagIndex();
     }
 
     void GameObject::removeTag( TagID tag )
@@ -590,18 +598,32 @@ namespace sw
         { self.removeTag( tag ); } ) )
             return;
 
-        TagComponent* pTagComp = getComponent<TagComponent>();
-        if ( pTagComp != nullptr )
-            pTagComp->removeTag( tag );
+        if ( _tags.getTagCount() == 0 )
+            return;
+        captureSpawnTags();
+        _tags.removeTag( tag );
+        syncTagIndex();
     }
 
-    const TagContainer& GameObject::getTags() const
+    void GameObject::resetTagsToSpawnState()
     {
-        // 태그 쓰기는 틱 중이면 틱 뒤로 미뤄지므로(`addTag`) 병렬 틱의 남 읽기도 된다 — 병렬 틱 검사 없는 찾기다.
-        const TagComponent* pTagComp = findComponentOfType<TagComponent>();
-        if ( pTagComp == nullptr )
-            return s_emptyTags;
-        return pTagComp->getTags();
+        if ( _pSpawnTags == nullptr )
+            return;
+        _tags = std::move( *_pSpawnTags );
+        _pSpawnTags.reset();
+        syncTagIndex();
+    }
+
+    void GameObject::captureSpawnTags()
+    {
+        if ( _pSpawnTags == nullptr )
+            _pSpawnTags = make_unique<TagContainer>( _tags );
+    }
+
+    void GameObject::syncTagIndex()
+    {
+        if ( _pOwnerManager != nullptr )
+            _pOwnerManager->registerObjectTags( *this );
     }
 
     size_t GameObject::getComponentCount() const
@@ -739,6 +761,16 @@ namespace sw
     void GameObject::countComponentLookup()
     {
         SW_PROFILE_COUNT( "GT.Object.getComponentLookups", 1 );
+    }
+
+    void GameObject::clearState( const StateLoadKey& /*key*/ )
+    {
+        clearComponents();
+        // 해체 콜백이 태그를 쓸 수 있어 뒤에 비운다. 읽은 태그는 배치 끝(`ObjectStateBatch::finish`)이 색인에 넣고 알린다.
+        _tags.clear();
+        _pSpawnTags.reset();
+        if ( _pOwnerManager != nullptr )
+            _pOwnerManager->getTagIndex().remove( *this );
     }
 
     void GameObject::clearComponents()

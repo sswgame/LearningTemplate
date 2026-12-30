@@ -27,7 +27,6 @@
 #include "Engine/World/Object/Component/ComponentStableKey.h"
 #include "Engine/World/Object/Component/MissingComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
-#include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
@@ -734,16 +733,17 @@ namespace sw
         vector<ObjectStateSerializerInternal::ChildLink> listChildLink;
         ObjectStateSerializerInternal::captureChildLinks( pGameObject, listChildLink );
 
-        // 읽기 전 상태를 기록해 둔다. 실패하면 그 상태로 되돌린다. 컴포넌트가 없는 오브젝트(새로 만든 것, 씬 로드, 복제)는 기록할 것이 없다.
+        // 읽기 전 상태를 기록해 둔다. 실패하면 그 상태로 되돌린다. 컴포넌트도 태그도 없는 오브젝트(새로 만든 것, 씬 로드, 복제)는 기록할 것이 없다.
         vector<uint8>  previousBytes;
         ObjectIdentity previousIdentity;
-        if ( context._bRestorePreviousOnFailure && pGameObject->getComponents().empty() == false )
+        const bool     bHasState = bHasComponents || pGameObject->getTags().getTagCount() != 0;
+        if ( context._bRestorePreviousOnFailure && bHasState )
         {
             previousIdentity = captureIdentity( pGameObject );
             if ( save( pGameObject, previousBytes, ObjectSaveParams{ SerializePurpose::Snapshot } ) == false )
                 previousBytes.clear();
         }
-        pGameObject->clearComponents( GameObject::StateLoadKey{} );
+        pGameObject->clearState( GameObject::StateLoadKey{} );
 
         const GameObject::ScopedComponentIDRestore restoreScope( GameObject::StateLoadKey{}, pGameObject, context._pIdentity );
         ObjectStateBatch::ComponentKeyTextMap      mapKeyText; // 읽은 컴포넌트 핸들의 키 글이다. 배치가 풀지 못한 참조를 남길 때 쓴다
@@ -762,7 +762,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ObjectStateSerializer.DuplicateComponentLocalID", "'%#' 의 컴포넌트 '%#' 와 '%#' 에 같은 지역 id 가 적혀 있다(_localID %#, 키 %#) - 오브젝트 안에서 id 는 "
                                                                                 "컴포넌트마다 달라야 한다. 상태를 읽지 않는다",
                              pGameObject->getName().c_str(), ComponentStableKey::getBaseName( pFirst ), ComponentStableKey::getBaseName( pDuplicate ), pDuplicate->getStoredLocalID(), duplicateKey );
-            pGameObject->clearComponents( GameObject::StateLoadKey{} );
+            pGameObject->clearState( GameObject::StateLoadKey{} );
             bLoaded = false;
         }
         if ( bLoaded )
@@ -1105,6 +1105,10 @@ namespace sw
         {
             if ( entry._loadedPurpose.has_value() == false || entry._pObject->isPendingDestroy() )
                 continue;
+            // 읽은 태그를 색인에 넣는다(비었으면 읽기 전에 이미 뺐다 — `GameObject::clearState`). 정렬 · 유일은 읽기 끝이 세웠다(`TagContainer` 의 `SW_SERIALIZE_POST_READ`).
+            const bool bIndexTags = entry._pObject->getManager() != nullptr && entry._pObject->getTags().getTagCount() != 0;
+            if ( bIndexTags )
+                entry._pObject->getMutableManager()->registerObjectTags( *entry._pObject );
             for ( Component* pComp : entry._pObject->getComponents() )
             {
                 if ( pComp == nullptr || pComp->isPendingDestroy() )

@@ -19,7 +19,7 @@
 #include "Engine/Rendering/Visual/2D/SpriteComponent.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
-#include "Engine/World/Object/Component/TagComponent.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -53,11 +53,6 @@ namespace sw::editor
     const TypeInfo* InspectorComponentEditModel::getSceneComponentType()
     {
         return SceneComponent::StaticType();
-    }
-
-    const TypeInfo* InspectorComponentEditModel::getTagComponentType()
-    {
-        return TagComponent::StaticType();
     }
 
     const TypeInfo* InspectorComponentEditModel::getSpriteComponentType()
@@ -185,13 +180,6 @@ namespace sw::editor
     {
         InspectorComponentEditModelInternal::requestComponentWrite( target, [scale]( Component& component )
         { InspectorComponentEditModelInternal::setLocalScale( component, scale ); } );
-    }
-
-    void InspectorComponentEditModel::collectTags( const EditorPropertyGridTarget& target, vector<string>& outListTag )
-    {
-        outListTag.clear();
-        if ( const Component* pComponent = findComponent( target ) )
-            collectTags( static_cast<const TagComponent*>( pComponent )->getTags(), outListTag );
     }
 
     void InspectorComponentEditModel::openSpriteClipTool()

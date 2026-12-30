@@ -40,6 +40,7 @@
 		<!-- 심부름꾼 모리 — Move 로 걷고 E(Interact)로 삼륜차에 타고 내린다. 부두 감시대(팀 1)의 눈에 보이는 몸이다(팀 0). -->
 		<node id="4" name="Runner">
 			<GameObject _schemaVersion="0" _name="Runner" _bActive="true">
+				<_tags><_listTag><item>Team.Player</item></_listTag></_tags>
 				<_listComponent>
 					<CharacterControllerComponent _localID="1851894784675401076" _localPosition="-2,0.05,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _radius="0.3" _halfHeight="0.6" _stepHeight="0.3" _maxSlopeAngle="45" _gravityScale="1" _mass="70" _layer="Character" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#19b3407eb1f9cd74" _meshID="" _materialPath="" _boundsRadius="2" />
@@ -56,7 +57,6 @@
 					<CharacterMovementComponent _localID="14594004469458933705" _sprintButton="None" _jumpButton="None" _walkSpeed="4.5" _sprintSpeed="4.5" _acceleration="30" _deceleration="40" _jumpSpeed="5" _turnRate="12" _facingMode="MoveDirection" />
 					<MountInteractionComponent _localID="2913885659885966394" _interactButton="Interact" />
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
-					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Team.Player</item></_listTag></_tags></TagComponent>
 					<AbilitySystemComponent _localID="2238906797121419031" _abilitySetID="HubResident" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,2,0" _bShowDamageNumbers="false" />
 					<HarborGunnerComponent _localID="5903377120046120002" _weaponID="harbor_pistol" _fireButton="HarborRunner.Fire" _aimRange="18" _seed="5" _flashPrefab="guid:f1f248c4fca2ae3b2050c941c365c29e" _tracerPrefab="guid:30703977e33786c7530db23759979f13">
 						<_targetTags><_listTag><item>Team.Enemy</item></_listTag></_targetTags>
@@ -393,12 +393,12 @@
 		<!-- 밀수꾼 셋 — 밧줄 작업장(RopeWalk) 둘레다. 심부름 salt_debt 가 켜고 거둔다. 디렉터가 태그(Team.Enemy)로 찾는다. -->
 		<node id="54" name="SmugglerA">
 			<GameObject _schemaVersion="0" _name="SmugglerA" _bActive="false">
+				<_tags><_listTag><item>Team.Enemy</item></_listTag></_tags>
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-24,0,25" _localRotation="0,3.1416,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="31" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
-					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Team.Enemy</item></_listTag></_tags></TagComponent>
 					<AbilitySystemComponent _localID="2238906797121419031" _abilitySetID="HarborRunner.Smuggler" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,2,0" _bShowDamageNumbers="true" />
 					<HarborGunnerComponent _localID="5903377120046120002" _weaponID="harbor_smuggler_pistol" _aimRange="16" _seed="31" _flashPrefab="guid:f1f248c4fca2ae3b2050c941c365c29e" _tracerPrefab="guid:30703977e33786c7530db23759979f13">
 						<_targetTags><_listTag><item>Team.Player</item></_listTag></_targetTags>
@@ -408,12 +408,12 @@
 		</node>
 		<node id="55" name="SmugglerB">
 			<GameObject _schemaVersion="0" _name="SmugglerB" _bActive="false">
+				<_tags><_listTag><item>Team.Enemy</item></_listTag></_tags>
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-19,0,27" _localRotation="0,3.1416,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="32" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
-					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Team.Enemy</item></_listTag></_tags></TagComponent>
 					<AbilitySystemComponent _localID="2238906797121419031" _abilitySetID="HarborRunner.Smuggler" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,2,0" _bShowDamageNumbers="true" />
 					<HarborGunnerComponent _localID="5903377120046120002" _weaponID="harbor_smuggler_pistol" _aimRange="16" _seed="32" _flashPrefab="guid:f1f248c4fca2ae3b2050c941c365c29e" _tracerPrefab="guid:30703977e33786c7530db23759979f13">
 						<_targetTags><_listTag><item>Team.Player</item></_listTag></_targetTags>
@@ -423,12 +423,12 @@
 		</node>
 		<node id="56" name="SmugglerC">
 			<GameObject _schemaVersion="0" _name="SmugglerC" _bActive="false">
+				<_tags><_listTag><item>Team.Enemy</item></_listTag></_tags>
 				<_listComponent>
 					<SceneComponent _localID="12574257654564749349" _localPosition="-28,0,22" _localRotation="0,2.3562,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<SkeletalMeshComponent _localID="15127961318995883145" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="" _materialPath="" _boundsRadius="2" />
 					<SkeletalAnimatorComponent _localID="6157124105282015569" _animationGraphPath="guid:afc8082939b10b841fc07700d309fd09" _animationSetPath="guid:594f05e80f63e6d0d710fedaa21bc48e" _initialState="Locomotion" _bPlayOnBegin="true" />
 					<CharacterAppearanceComponent _localID="13827364293183997314" _presetID="TownsfolkMale" _seed="33" _bMergeParts="true" _surfaceChannelsPath="guid:480309ac75a2431aeb227f392cf1e577" />
-					<TagComponent _localID="5249839963692551013"><_tags><_listTag><item>Team.Enemy</item></_listTag></_tags></TagComponent>
 					<AbilitySystemComponent _localID="2238906797121419031" _abilitySetID="HarborRunner.Smuggler" _healthAttribute="Health" _maxHealthAttribute="MaxHealth" _damageNumberOffset="0,2,0" _bShowDamageNumbers="true" />
 					<HarborGunnerComponent _localID="5903377120046120002" _weaponID="harbor_smuggler_pistol" _aimRange="16" _seed="33" _flashPrefab="guid:f1f248c4fca2ae3b2050c941c365c29e" _tracerPrefab="guid:30703977e33786c7530db23759979f13">
 						<_targetTags><_listTag><item>Team.Player</item></_listTag></_targetTags>

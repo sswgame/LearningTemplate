@@ -10,7 +10,6 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/SubLevelMemberComponent.h"
-#include "Engine/World/Object/Component/TagComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -162,7 +161,7 @@ SW_TEST_CASE( PrefabPoolTest, RecyclingHandsBackTheOldestWhenFull )
 SW_TEST_CASE( PrefabPoolTest, RecycledInstanceStartsFromItsSpawnState )
 {
     GameObjectManager manager;
-    PrefabPool        pool    = PrefabPoolComponentSpawner<TagComponent>::makePool( 1 );
+    PrefabPool        pool    = PrefabPoolComponentSpawner<>::makePool( 1 );
     GameObject*       pObject = pool.acquireRecycling( manager, 1, "Shot" );
     SW_REQUIRE_TRUE( pObject != nullptr );
     pObject->addTag( "State.Test"_tag );
