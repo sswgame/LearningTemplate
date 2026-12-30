@@ -9,7 +9,6 @@
 #include "Core/Base/ScopedRollback.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Container/IntrusiveList.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Registry/ModuleObjectAutoRegister.h"
@@ -28,8 +27,9 @@ namespace sw
 
     /**
      * @class StaticAutoRegisterSite
-     * @brief 정적 등록자(`StaticAutoRegister`)의 자리(파일 · 줄)와 살아 있는 등록자 사슬입니다 — 겹친 이름을 알릴 때 먼저 오른 등록과 지금 등록의 자리를 함께 찾는다.
-     * @details 노드는 등록자 자신이라 할당이 없고, 사슬 머리 · 잠금은 상수 초기화다(다른 TU · DLL 의 정적 초기화 · 모듈 언로드 중에도 안전하다 — `RegistrationListBase` 와 같은 모양).
+     * @brief 정적 등록자(`StaticAutoRegister`)의 자리(파일 · 줄)와 살아 있는 등록자 목록입니다 — 겹친 이름을 알릴 때 먼저 오른 등록과 지금 등록의 자리를 함께 찾는다.
+     * @details 목록은 Core 이미지의 함수 정적이라 첫 등록자가 짓고 마지막 등록자보다 늦게 사라진다(다른 TU · DLL 의 정적 초기화 · 모듈 언로드 중에도 안전하다). 잠금은 상수 초기화다.
+     *          정적 객체는 만든 차례의 거꾸로 사라지므로 떼기는 목록의 뒤에서부터 찾는다. 버퍼는 할당 집계를 지나지 않는다(`MemoryBackendAllocator`).
      *          "올리는 중" 자리는 스레드마다다 — 정적 초기화와 모듈 등록은 이미지를 올리는 스레드에서 돈다.
      *          모듈 이미지를 올리는 동안(`ScopedModuleLibraryLoad`) 만든 등록자는 모듈 객체 사슬에 달려 모듈 등록이 붙이고 뗀다(`AttachStage::BeforeTypes`).
      */
@@ -48,7 +48,7 @@ namespace sw
 
     protected:
         /**
-         * @brief 살아 있는 정적 등록자 사슬에 오릅니다. 모듈 이미지를 올리는 중이면 모듈 객체 사슬에도 단다.
+         * @brief 살아 있는 정적 등록자 목록에 오릅니다. 모듈 이미지를 올리는 중이면 모듈 객체 사슬에도 단다.
          * @details 정적 등록자 생성자 사슬(`StaticAutoRegister` · 등록 매크로가 만드는 형식)은 모두 `noexcept` 다. 정적 초기화 중에는 예외를 잡을 곳이 없고, 던질 수 있는 길은
          *          메모리 부족(`bad_alloc`)뿐이라 던지면 종료하는 것이 계약이다(`bugprone-throwing-static-initialization`). 파싱 · 파일 읽기는 이 사슬에 두지 않는다.
          */
@@ -68,10 +68,9 @@ namespace sw
         StaticAutoRegisterSite( const void* pItem, source_location site, AttachTiming attachTiming ) noexcept;
 
     private:
-        const void*                                         _pItem; ///< 올린 항목의 주소(함수 포인터 항목이면 nullptr — 찾지 않는다)
-        source_location                                     _site;
-        mutable IntrusiveList<StaticAutoRegisterSite>::Link _link{ this }; ///< 사슬 자리 — 정적 `const` 등록자도 이웃이 오르내릴 때 고친다
-        AttachTiming                                        _attachTiming; ///< 만들 때 모듈 이미지를 올리는 중이었는가
+        const void*     _pItem; ///< 올린 항목의 주소(함수 포인터 항목이면 nullptr — 찾지 않는다)
+        source_location _site;
+        AttachTiming    _attachTiming; ///< 만들 때 모듈 이미지를 올리는 중이었는가
     };
 
     /**

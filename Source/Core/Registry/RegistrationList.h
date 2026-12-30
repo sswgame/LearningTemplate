@@ -13,7 +13,6 @@
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
-#include "Core/Container/IntrusiveList.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -29,10 +28,7 @@ namespace sw
 {
     /**
      * @class RegistrationListBase
-     * @brief 살아 있는 `RegistrationList` 를 한곳에서 열거하는 연결 고리입니다(진단 · 테스트용 — 소유 관리자가 아닙니다).
-     * @details 목록은 만들어질 때 자기 이름(`getListName`)과 함께 전역 연결 목록에 오르고, 사라질 때 빠집니다. 노드는 목록 자신이라 할당이 없고
-     *          연결 목록의 머리와 잠금이 상수 초기화라, 다른 번역 단위의 정적 초기화 · 모듈 언로드 중에도 안전합니다.
-     *          열거(`collect`)는 잠금 안에서 포인터만 모읍니다. 항목 수와 이름은 각 목록의 소유자 잠금 밖에서 읽으므로, 등록이 멈춘 때(테스트 · 진단)에만 읽습니다.
+     * @brief `RegistrationList` 에서 항목 형식과 무관한 몫입니다 — 목록 이름, 이름 색인의 해시 · 비교, 소유 항목, 모든 목록이 함께 보는 설정(`setStorageKeptOnGrowth`).
      */
     class SW_API RegistrationListBase
     {
@@ -56,11 +52,6 @@ namespace sw
 
         /** @brief 목록의 이름입니다(만든 곳이 정한 영문 식별자 — 정적 테이블은 소유 레지스트리 이름, 인스턴스 테이블은 멤버 역할). */
         const utf8* getListName() const { return _pListName; }
-
-        /** @brief 올라 있는 항목 수입니다. */
-        virtual uint32 getCount() const = 0;
-        /** @brief 순서대로 index 번째 항목을 올릴 때 복사한 이름입니다(이름 없는 등록은 빈 글). */
-        virtual const string& getNameAt( uint32 index ) const = 0;
 
         /**
          * @brief 이 뒤로 목록이 저장소를 키울 때 처음 저장소를 보관할지 정합니다(`RegistrationList::keepStorageBeforeGrowth`). 앞의 값을 돌려줍니다.
@@ -157,26 +148,17 @@ namespace sw
             int32  _order;
         };
 
-        /** @brief 전역 연결 목록에 오릅니다. */
-        explicit RegistrationListBase( const utf8* pListName );
-        ~RegistrationListBase();
+        explicit RegistrationListBase( const utf8* pListName )
+            : _pListName{ pListName }
+        {
+        }
+        ~RegistrationListBase() = default;
 
-        /** @brief 연결 목록에서 빠집니다. 파생이 소멸자 첫머리에서 부릅니다(파생 부분이 부서진 뒤에 열거가 가상 함수를 부르지 않게). 두 번 불러도 됩니다. */
-        void unlink();
         /** @brief 목록이 저장소를 키울 때 기준선 때 저장소를 보관하는지입니다. */
         static bool isStorageKeptOnGrowth();
 
     private:
-        friend struct RegistrationListBaseTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        /** @brief 지금 살아 있는 목록을 @p outListRegistration 에 담습니다(비운 뒤 채웁니다). 나중에 만든 것이 먼저입니다. */
-        static void collect( vector<const RegistrationListBase*>& outListRegistration );
-        /** @brief 지금 살아 있는 목록 수입니다. */
-        static uint32 getListCount();
-
-    private:
-        const utf8*                               _pListName;
-        IntrusiveList<RegistrationListBase>::Link _link{ this }; ///< 살아 있는 목록 사슬의 자리(사슬 잠금 안에서만)
+        const utf8* _pListName;
     };
 
     /** @brief 목록이 항목을 늘어놓는 순서입니다. */
@@ -203,8 +185,7 @@ namespace sw
      *          저장소를 보관하고(`keepStorageBeforeGrowth`), 빼기는 제자리에서 지우며 키운 뒤 오른 항목이 다 빠지면 보관한 저장소로 돌아가고(`returnToKeptStorage`) 비면
      *          놓습니다. 줄이려고 다시 잡지 않습니다 — 다시 잡으면 남은 항목이 창 안에서 태어난 새 블록으로 옮겨 갑니다(종료 때만 부르는 반납 함수도 없습니다).
      *
-     *          만들어질 때 전역 열거에 오릅니다. 목록마다 이름을 하나 받고(`RegistrationListBase::getListName`), `RegistrationListBase::collect` 가 살아 있는
-     *          목록의 이름 · 항목 수 · 항목 이름을 한곳에서 보여 줍니다. 복사 · 이동은 막혀 있으니 목록은 멤버나 함수 지역 정적으로 둡니다.
+     *          목록마다 이름을 하나 받습니다(`RegistrationListBase::getListName`). 복사 · 이동은 막혀 있으니 목록은 멤버나 함수 지역 정적으로 둡니다.
      *
      *          잠금은 들지 않습니다. 여러 스레드가 만지는 레지스트리(카메라 · 빛 · 모듈 언로드 리스너)는 자기 잠금 안에서 부릅니다 — 그 잠금이
      *          "가장 안쪽" 이라는 각자의 규칙을 그대로 지키게 하려는 것입니다.
@@ -227,7 +208,7 @@ namespace sw
 
         /**
          * @brief 등록 순서 · 이름 선택인 빈 목록입니다.
-         * @param pListName 전역 열거(`RegistrationListBase::collect`)에 나오는 목록 이름입니다. 문자열 리터럴이어야 합니다.
+         * @param pListName 목록 이름입니다(`getListName`). 문자열 리터럴이어야 합니다.
          */
         explicit RegistrationList( const utf8* pListName )
             : RegistrationList( pListName, RegistrationOrder::Insertion, false, TextCase::Exact, ReleaseFunction{} )
@@ -238,7 +219,7 @@ namespace sw
         // (예전 bool 인자는 순서를 고른 호출처가 모두 true 를 넘겼다).
 
         /**
-         * @param pListName 전역 열거에 나오는 목록 이름입니다. 문자열 리터럴이어야 합니다.
+         * @param pListName 목록 이름입니다(`getListName`). 문자열 리터럴이어야 합니다.
          * @param order 늘어놓는 순서입니다.
          * @param nameCase 이름 찾기 · 중복 판정이 대소문자를 보는지입니다(콘솔 명령처럼 사람이 치는 이름은 `IgnoreCase`).
          */
@@ -249,7 +230,7 @@ namespace sw
 
         /**
          * @brief 구독으로 올리는(`subscribe`) 등록 순서 · 이름 선택인 빈 목록입니다.
-         * @param pListName 전역 열거에 나오는 목록 이름입니다. 문자열 리터럴이어야 합니다.
+         * @param pListName 목록 이름입니다(`getListName`). 문자열 리터럴이어야 합니다.
          * @param onRelease 구독이 풀리면 그 항목으로 부르는 주인의 함수입니다(주인이 `remove` 하고 뒷정리한다).
          */
         RegistrationList( const utf8* pListName, const ReleaseFunction& onRelease )
@@ -288,8 +269,6 @@ namespace sw
         }
 
     public:
-        ~RegistrationList() { unlink(); }
-
         /**
          * @brief 항목을 올립니다. 이름은 지금 복사합니다. 결과를 버릴 수 없습니다(`[[nodiscard]]`) — 거절을 로그로 남기기만 하려면 `addOrLogError` 를 씁니다.
          * @param name 찾기 · 중복 판정 · 정렬에 쓰는 이름입니다. 비어 있으면 이름으로 찾을 수 없고 이름 중복도 보지 않습니다.
@@ -630,13 +609,13 @@ namespace sw
         }
 
         /** @brief 올라 있는 항목 수입니다. */
-        uint32 getCount() const override { return static_cast<uint32>( _listItem.size() ); }
+        uint32 getCount() const { return static_cast<uint32>( _listItem.size() ); }
         /** @brief 순서대로 index 번째 항목입니다. */
         T* getAt( uint32 index ) const { return _listItem[index]; }
         /** @brief 순서의 마지막 항목입니다(없으면 nullptr). 나중에 오른 것이 이기는 표가 쓴다. */
         T* findLast() const { return _listItem.empty() ? nullptr : _listItem.back(); }
         /** @brief index 번째 항목을 올릴 때 복사한 이름입니다(없으면 빈 글). */
-        const string& getNameAt( uint32 index ) const override { return _listKey[index]._name; }
+        const string& getNameAt( uint32 index ) const { return _listKey[index]._name; }
         /** @brief 올라 있는 이름을 순서대로 @p outListName 뒤에 붙입니다. 원소는 `string_view` 로 만드는 이름 형식이다(`string` · `hashed_string`). */
         template <typename TName>
         void collectNames( vector<TName>& outListName ) const
@@ -759,7 +738,7 @@ namespace sw
         Subscription::Target<T> _subscriptionTarget;
     };
 
-    /** @brief 배포에 없는 개발 목록(`RegistrationList<build::PresentInDev<T>>`)입니다. 저장 · 전역 열거가 없고 늘 비었다(`build::AbsentInShipping`). */
+    /** @brief 배포에 없는 개발 목록(`RegistrationList<build::PresentInDev<T>>`)입니다. 저장이 없고 늘 비었다(`build::AbsentInShipping`). */
     template <typename T, DuplicateNamePolicy kDuplicatePolicy>
     class RegistrationList<build::AbsentInShipping<T>, kDuplicatePolicy> final
     {

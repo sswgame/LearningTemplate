@@ -396,6 +396,13 @@ namespace sw
         void fillConstructRangeInternal( size_t first, size_t last, const T& value );
 
     #if defined( SW_DO_CHECKS )
+        /**
+         * @brief 세대 블록의 할당자입니다. 상태 없는 할당자면 원소와 같은 할당자라, 집계 밖에서 잡는 목록(`MemoryBackendAllocator`)은 검사 구성에서도 집계 밖이다.
+         * @details 상태 있는 할당자(프레임 아레나 · 인라인 버퍼)면 기본 할당자다 — 아레나는 벡터보다 먼저 되감길 수 있어 그 안의 세대 칸에 쓰면 남의 자리를 덮는다.
+         */
+        using GenerationAllocator = std::conditional_t<std::allocator_traits<Allocator>::is_always_equal::value, typename std::allocator_traits<Allocator>::template rebind_alloc<uint32>,
+                                                       ContainerAllocator<uint32>>;
+
         /** @brief 반복자가 가리킬 세대 칸입니다. 힙 세대 블록이 있으면 그것, 없으면 벡터 안의 칸입니다. */
         uint32*         getIteratorGenerationSlot() const noexcept { return _pHeapGeneration != nullptr ? _pHeapGeneration : &_localGeneration; }
         iterator        makeIterator( T* pElement ) noexcept { return iterator( pElement, getIteratorGenerationSlot() ); }
@@ -415,10 +422,10 @@ namespace sw
         {
             if ( _pHeapGeneration != nullptr )
                 return;
-            _pHeapGeneration  = static_cast<uint32*>( Memory::allocate( sizeof( uint32 ) ) );
+            _pHeapGeneration  = GenerationAllocator().allocate( 1 );
             *_pHeapGeneration = 0;
         }
-        void freeHeapGenerationInternal() noexcept { Memory::free( _pHeapGeneration ); }
+        void freeHeapGenerationInternal() noexcept { GenerationAllocator().deallocate( _pHeapGeneration, 1 ); }
         void swapHeapGenerationInternal( vector& other ) noexcept { std::swap( _pHeapGeneration, other._pHeapGeneration ); }
     #else
         static iterator       makeIterator( T* pElement ) noexcept { return pElement; }

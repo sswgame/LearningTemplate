@@ -26,11 +26,11 @@
  */
 #pragma once
 #include "Core/Base/BuildConfig.h"
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
-#include "Core/Container/IntrusiveList.h"
 
 namespace sw
 {
@@ -93,13 +93,13 @@ namespace sw
         class Control;
         class TargetBase;
 
-        /** @brief @p other 의 블록 참조와 목록 자리를 그대로 넘겨받습니다(이웃과 머리를 이 객체로 고친다). 이 구독은 비어 있어야 합니다. */
+        /** @brief @p other 의 블록 참조와 목록 자리를 그대로 넘겨받습니다(목록의 그 칸이 이 객체를 가리키게 고친다). 이 구독은 비어 있어야 합니다. */
         SW_API void takeFrom( Subscription& other ) noexcept;
 
     private:
-        Control*                          _pControl{ nullptr }; ///< 참조하는 제어 블록. 이 구독만 쓴다(대상이 남의 구독 칸을 잠금 밖에서 읽고 쓰는 길이 없다)
-        IntrusiveList<Subscription>::Link _link{ this };        ///< 블록의 침입형 목록 자리(블록의 잠금 안에서만)
-        uint64                            _key{ 0 };            ///< 대상이 등록을 찾는 값(번호 · 항목 주소). 무효화되면 0
+        Control* _pControl{ nullptr };                          ///< 참조하는 제어 블록. 이 구독만 쓴다(대상이 남의 구독 칸을 잠금 밖에서 읽고 쓰는 길이 없다)
+        uint64   _key{ 0 };                                     ///< 대상이 등록을 찾는 값(번호 · 항목 주소). 무효화되면 0
+        uint32   _listIndex{ constant::InvalidIndex::kUint32 }; ///< 블록의 구독 목록에서 제 칸 번호(블록의 잠금 안에서만). 목록에 없으면 무효 값
     };
 
     /**

@@ -3,6 +3,7 @@
  * @brief 엔진 할당의 맨 아래 — 힙에서 블록을 잡고 돌려주는 한 벌입니다(언리얼 `FMalloc` 자리).
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 
@@ -10,7 +11,7 @@ namespace sw
 {
     /**
      * @brief 힙 백엔드 계약입니다. 엔진 코드는 이것을 부르지 않고 `Memory` 를 부릅니다 — 부르는 곳은 `Memory.cpp` 와 구독의 제어 블록(`Subscription.cpp` — 할당 관찰자를
-     *        거는 자리 자체라 `Memory` 를 지나지 않는다), 계약 테스트 · 할당 벤치뿐입니다.
+     *        거는 자리 자체라 `Memory` 를 지나지 않는다), 아래의 `MemoryBackendAllocator`, 계약 테스트 · 할당 벤치뿐입니다.
      * @details 구현은 CMake 선택 `SW_MEMORY_BACKEND` 가 고른 `.cpp` 하나만 링크됩니다(`Source/Core/CMakeLists.txt`). 가상 호출이 아니라 링크 시점 선택이라
      *          할당마다 간접 호출이 없습니다. 언리얼은 `FMalloc*` 가상 호출로 고르고, 여기서는 실행 중에 바꿀 일이 없어 링크로 고정합니다.
      *          이 헤더에는 어느 백엔드인지가 나오지 않습니다 — 백엔드를 바꿔도 이 헤더와 그 아래 코드는 다시 컴파일할 것이 없습니다.
@@ -54,4 +55,46 @@ namespace sw
         /** @brief 블록이 C 런타임 힙에서 오는지입니다. 거짓이면 CRT 디버그 힙의 집계 · 누수 검사가 이 블록을 보지 못합니다(`Memory::isInCRTHeap`). */
         [[nodiscard]] static bool isInCRTHeap() noexcept;
     };
+
+    /**
+     * @struct MemoryBackendAllocator
+     * @brief `Memory` 를 지나지 않고 `MemoryBackend` 에서 바로 잡는 컨테이너 할당자입니다. 구독 목록(`Subscription.cpp`)과 정적 등록자 목록(`RegistrationList.cpp`)만 씁니다.
+     * @details 두 목록은 잠금 안에서 자라고 프로세스 끝까지 산다. `Memory` 로 잡으면 할당 관찰자를 거는 일이 그 관찰자를 부르고, 종료 누수 기준선 뒤에 자란 버퍼가 누수로 잡힌다.
+     *          백엔드는 구독 · 등록을 부르지 않으므로 잠금 안에서 잡아도 되돌아오지 않는다. 그 밖의 컨테이너는 기본 할당자를 쓴다(집계에서 빠지면 안 된다).
+     */
+    template <typename T>
+    struct MemoryBackendAllocator
+    {
+        static_assert( alignof( T ) <= __STDCPP_DEFAULT_NEW_ALIGNMENT__, "MemoryBackend::allocate gives the default alignment only" );
+
+        using value_type = T;
+
+        MemoryBackendAllocator() = default;
+
+        template <typename U>
+        constexpr MemoryBackendAllocator( const MemoryBackendAllocator<U>& ) noexcept {} // NOLINT(misc-explicit-constructor): 할당자를 다른 원소 형식으로 다시 묶는 암시 변환이다(std::allocator)
+
+        /** @brief 원소 @p count 개 분량을 잡습니다. 실패하면 멈춥니다(쓰는 두 곳이 `noexcept` 라 예외를 낼 수 없다). */
+        [[nodiscard]] T* allocate( size_t count ) noexcept
+        {
+            void* const pBlock = MemoryBackend::allocate( count * sizeof( T ) );
+            if ( pBlock == nullptr )
+                SW_LOW_LEVEL_FATAL( "out of memory while growing a registration list" );
+            return static_cast<T*>( pBlock );
+        }
+
+        void deallocate( T* pBlock, size_t /*count*/ ) noexcept { MemoryBackend::free( pBlock ); }
+    };
+
+    template <typename T, typename U>
+    constexpr bool operator==( const MemoryBackendAllocator<T>&, const MemoryBackendAllocator<U>& ) noexcept
+    {
+        return true;
+    }
+
+    template <typename T, typename U>
+    constexpr bool operator!=( const MemoryBackendAllocator<T>&, const MemoryBackendAllocator<U>& ) noexcept
+    {
+        return false;
+    }
 } // namespace sw

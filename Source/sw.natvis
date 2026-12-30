@@ -421,19 +421,6 @@
     </Expand>
   </Type>
 
-  <!-- sw::IntrusiveList<T> — 머리부터 _pNext 를 따라 링크의 주인 객체를 보인다 -->
-  <Type Name="sw::IntrusiveList&lt;*&gt;">
-    <DisplayString Condition="_pHead == 0">empty</DisplayString>
-    <DisplayString>{{ head={_pHead->_pOwner} }}</DisplayString>
-    <Expand>
-      <LinkedListItems>
-        <HeadPointer>_pHead</HeadPointer>
-        <NextPointer>_pNext</NextPointer>
-        <ValueNode>*_pOwner</ValueNode>
-      </LinkedListItems>
-    </Expand>
-  </Type>
-
   <!-- sw::UniqueList<T, TKey> — 넣은 차례 목록(_list)을 보인다. 중복 검사 집합은 원시 보기에 남는다 -->
   <Type Name="sw::UniqueList&lt;*,*&gt;">
     <DisplayString>{_list}</DisplayString>

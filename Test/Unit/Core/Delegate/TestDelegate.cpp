@@ -368,7 +368,7 @@ SW_TEST_CASE( DelegateTest, SubscriberDestroyedFirstRemovesTheEntry )
 
 /**
  * @brief [DelegateTest] 대상이 먼저 사라지면 구독이 무효가 되고, 그 뒤 구독의 소멸 · `reset` 은 아무것도 하지 않는다
- * @details 대상의 침입형 목록이 소멸 때 살아 있는 구독의 대상 칸을 비운다. 비우지 않으면 구독의 소멸이 사라진 대상을 부른다(UAF).
+ * @details 대상의 구독 목록이 소멸 때 살아 있는 구독의 대상 칸을 비운다. 비우지 않으면 구독의 소멸이 사라진 대상을 부른다(UAF).
  */
 SW_TEST_CASE( DelegateTest, SourceDestroyedFirstInvalidatesTheSubscription )
 {

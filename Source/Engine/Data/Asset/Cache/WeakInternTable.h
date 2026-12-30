@@ -15,10 +15,11 @@
  *          그 사이 다른 스레드가 옛 판을 읽던 중이어도, 날 포인터를 빌린 쪽이 한 틱 안에 다시 짓기 전이어도 끊기지 않는다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/IntrusiveList.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -59,14 +60,14 @@ namespace sw
 
     /**
      * @struct WeakInternFollower
-     * @brief 따라가는 참조(`SharedAssetRef`) 하나의 마디입니다. 표의 따라가기 목록에 올라 있는 동안 `_pHeld` 는 목록의 잠금 안에서만 다룬다(잠금 밖의 읽기는 `_pVersion` 만 본다).
+     * @brief 따라가는 참조(`SharedAssetRef`) 하나의 칸입니다. 표의 따라가기 목록에 올라 있는 동안 `_pHeld` 는 목록의 잠금 안에서만 다룬다(잠금 밖의 읽기는 `_pVersion` 만 본다).
      */
     template <typename ValueType>
     struct WeakInternFollower
     {
-        atomic<const WeakInternVersion<ValueType>*>      _pVersion{ nullptr }; ///< 쥔 판(머리). 정리가 최신 판으로 옮긴다
-        shared_ptr<ValueType>                            _pHeld;               ///< 쥔 판의 소유
-        typename IntrusiveList<WeakInternFollower>::Link _link{ this };        ///< 목록의 자리(목록의 잠금 안에서만)
+        atomic<const WeakInternVersion<ValueType>*> _pVersion{ nullptr };                          ///< 쥔 판(머리). 정리가 최신 판으로 옮긴다
+        shared_ptr<ValueType>                       _pHeld;                                        ///< 쥔 판의 소유
+        uint32                                      _listIndex{ constant::InvalidIndex::kUint32 }; ///< 목록에서 제 칸 번호(목록의 잠금 안에서만). 목록에 없으면 무효 값
     };
 
     /**
@@ -76,22 +77,33 @@ namespace sw
     template <typename ValueType>
     struct WeakInternFollowerList
     {
-        mutable mutex                                              _mutex;
-        IntrusiveList<WeakInternFollower<ValueType>> _listFollower SW_GUARDED_BY( _mutex );
-        vector<shared_ptr<ValueType>> _listRetired                 SW_GUARDED_BY( _mutex ); ///< 이번 프레임의 정리가 놓은 옛 판
-        vector<shared_ptr<ValueType>> _listRetiredEarlier          SW_GUARDED_BY( _mutex ); ///< 지난 프레임의 정리가 놓은 옛 판(다음 프레임 경계에 놓는다)
-        atomic<bool>                                               _bHasRetired{ false };   ///< 남긴 옛 판이 있다(프레임 경계가 잠그지 않고 건너뛴다)
+        mutable mutex                                        _mutex;
+        vector<WeakInternFollower<ValueType>*> _listFollower SW_GUARDED_BY( _mutex ); ///< 원소가 제 칸 번호(`_listIndex`)를 들어 빼기가 상수 시간이다(차례는 지키지 않는다)
+        vector<shared_ptr<ValueType>> _listRetired           SW_GUARDED_BY( _mutex ); ///< 이번 프레임의 정리가 놓은 옛 판
+        vector<shared_ptr<ValueType>> _listRetiredEarlier    SW_GUARDED_BY( _mutex ); ///< 지난 프레임의 정리가 놓은 옛 판(다음 프레임 경계에 놓는다)
+        atomic<bool>                                         _bHasRetired{ false };   ///< 남긴 옛 판이 있다(프레임 경계가 잠그지 않고 건너뛴다)
+        MemoryTag                                            _memoryTag;              ///< 참조 목록이 자랄 때의 용도(표의 용도)
+
+        explicit WeakInternFollowerList( MemoryTag memoryTag )
+            : _memoryTag{ memoryTag }
+        {
+        }
 
         void add( WeakInternFollower<ValueType>& follower )
         {
-            scoped_lock<mutex> lock{ _mutex };
-            _listFollower.pushFront( follower._link );
+            const ScopedMemoryTag memoryScope{ _memoryTag }; // 참조를 처음 쥔 쪽이 아니라 표의 용도로 센다
+            scoped_lock<mutex>    lock{ _mutex };
+            follower._listIndex = static_cast<uint32>( _listFollower.size() );
+            _listFollower.push_back( &follower );
         }
 
         void remove( WeakInternFollower<ValueType>& follower )
         {
             scoped_lock<mutex> lock{ _mutex };
-            _listFollower.remove( follower._link );
+            VectorUtil::removeAtSwapTracked( _listFollower, follower, &WeakInternFollower<ValueType>::_listIndex, constant::InvalidIndex::kUint32 );
+            // 마지막 참조가 빠지면 버퍼까지 놓는다 — 표는 프로세스 끝까지 살아 남은 버퍼가 종료 누수로 잡힌다.
+            if ( _listFollower.empty() )
+                _listFollower = vector<WeakInternFollower<ValueType>*>{};
         }
 
         /**
@@ -102,17 +114,15 @@ namespace sw
         {
             uint32             movedCount = 0;
             scoped_lock<mutex> lock{ _mutex };
-            // 람다(`forEach`) 대신 반복문이다 — 잠금 분석은 보호 칸을 만지는 람다를 엔진 템플릿이 부르는 자리에서 잠금을 모른다.
-            for ( const typename IntrusiveList<WeakInternFollower<ValueType>>::Link* pLink = _listFollower.getHead(); pLink != nullptr; pLink = pLink->getNext() )
+            for ( WeakInternFollower<ValueType>* const pFollower : _listFollower )
             {
-                WeakInternFollower<ValueType>&            follower = *pLink->getOwner();
-                const WeakInternVersion<ValueType>* const pHead    = follower._pVersion.load( std::memory_order_acquire );
-                const WeakInternVersion<ValueType>* const pLatest  = pHead != nullptr ? pHead->resolveLatestVersion() : nullptr;
+                const WeakInternVersion<ValueType>* const pHead   = pFollower->_pVersion.load( std::memory_order_acquire );
+                const WeakInternVersion<ValueType>* const pLatest = pHead != nullptr ? pHead->resolveLatestVersion() : nullptr;
                 if ( pLatest == pHead )
                     continue;
                 // 최신 판은 앞 판의 `_pNextValue` 가 살려 두므로 잠글 수 있다.
-                shared_ptr<ValueType> pOld = std::exchange( follower._pHeld, pLatest->_pSelf.lock() );
-                follower._pVersion.store( pLatest, std::memory_order_release );
+                shared_ptr<ValueType> pOld = std::exchange( pFollower->_pHeld, pLatest->_pSelf.lock() );
+                pFollower->_pVersion.store( pLatest, std::memory_order_release );
                 _listRetired.push_back( std::move( pOld ) );
                 ++movedCount;
             }
@@ -172,7 +182,7 @@ namespace sw
          */
         explicit WeakInternTable( MemoryTag memoryTag )
             : _pState{ sw::make_shared<State>() }
-            , _pFollowers{ sw::make_shared<WeakInternFollowerList<ValueType>>() }
+            , _pFollowers{ sw::make_shared<WeakInternFollowerList<ValueType>>( memoryTag ) }
             , _memoryTag{ memoryTag }
         {
         }
