@@ -1,7 +1,7 @@
 /**
  * @file DestructionDamageEvent.h
- * @brief 파괴 피해 사건(맞은 지점, 폭발, 충돌)과 그 기록입니다. 사건은 잎마다 변형을 주고(`DestructionState::applyDamage`), 같은 사건열을 주면 어느 기계에서도 같은 상태가 됩니다.
- *        그래서 네트워크는 변환이 아니라 시드와 사건을 보냅니다(`DestructionEventLog`).
+ * @brief 파괴 피해 사건(맞은 지점, 폭발, 충돌)입니다. 사건은 잎마다 변형을 주고(`DestructionState::applyDamage`), 같은 사건열을 주면 어느 기계에서도 같은 상태가 됩니다.
+ *        그래서 네트워크는 변환이 아니라 시드와 사건을 보냅니다(기록은 `FractureBaseComponent::EventLog`).
  * @details 위치와 방향은 메시 공간(오브젝트 로컬)이다. 오브젝트가 어디에 놓였든 같은 사건은 같은 조각을 깬다.
  *          충돌 사건은 물리가 만들므로 기계마다 다를 수 있다. 그래서 권한을 가진 쪽(서버)이 만든 사건만 기록에 실어 보낸다.
  */
@@ -81,13 +81,5 @@ namespace sw
          * @param position 메시 공간 위치입니다. normal 도 메시 공간입니다.
          */
         static DestructionDamageEvent makeImpactEvent( const DestructionProfile& profile, const float3& position, const float3& normal, float32 impulse );
-    };
-
-    /** @brief 적용한 파괴 기록입니다. 시드와 사건열로 이루어지며, 받는 쪽은 같은 순서로 `applyDamage` 합니다. */
-    struct DestructionEventLog
-    {
-        vector<DestructionDamageEvent> _listEvent;
-        uint64                         _seed{ 0 };
-        uint32                         _firstEvent{ 0 }; ///< 기록 첫 사건의 상태 번호다 — 떠 둔 상태에서 이어 가면 그 앞 사건은 기록에 없다(상태 스냅샷이 대신한다)
     };
 } // namespace sw

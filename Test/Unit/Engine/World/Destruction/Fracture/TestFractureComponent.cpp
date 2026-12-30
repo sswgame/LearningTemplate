@@ -33,8 +33,12 @@ namespace
         static constexpr const utf8* kMakeEventGroupPose = "makeEventGroupPose";
         static constexpr const utf8* kFindGroupOfBody = "findGroupOfBody";
 
-        static optional<FractureGroupPose> makeEventGroupPose( const FractureGroupState* pHit, const WorldOrigin& origin ) { return test::ReflectedMethod<optional<FractureGroupPose>( const FractureGroupState*, const WorldOrigin& )>::callStatic<FractureBaseComponent>( kMakeEventGroupPose, pHit, origin ); }
-        static optional<uint32>            findGroupOfBody( const FractureBaseComponent& self, PhysicsBodyHandle body ) { return test::ReflectedMethod<optional<uint32>( PhysicsBodyHandle )>::call( self, kFindGroupOfBody, body ); }
+        using GroupBodies = FractureBaseComponent::GroupBodies;
+        using GroupState  = GroupBodies::GroupState;
+
+        static const GroupBodies&          getGroupBodies( const FractureBaseComponent& self ) { return test::ReflectedFieldRead::readReference<GroupBodies>( self, "_groupBodies" ); }
+        static optional<FractureGroupPose> makeEventGroupPose( const GroupState* pHit, const WorldOrigin& origin ) { return test::ReflectedMethod<optional<FractureGroupPose>( const GroupState*, const WorldOrigin& )>::callStatic<GroupBodies>( kMakeEventGroupPose, pHit, origin ); }
+        static optional<uint32>            findGroupOfBody( const FractureBaseComponent& self, PhysicsBodyHandle body ) { return test::ReflectedMethod<optional<uint32>( const DestructionState&, PhysicsBodyHandle )>::call( getGroupBodies( self ), kFindGroupOfBody, self.getState(), body ); }
     };
 } // namespace
 
@@ -57,7 +61,7 @@ SW_TEST_CASE( FractureComponentTest, UnknownBodyHasNoGroup )
 SW_TEST_CASE( FractureComponentTest, EventGroupPoseIsEmptyWithoutFallenGroup )
 {
     SW_EXPECT_FALSE( FractureBaseComponentTestAccess::makeEventGroupPose( nullptr, sw::WorldOrigin{} ).has_value() );
-    sw::FractureGroupState runtime;
+    FractureBaseComponentTestAccess::GroupState runtime;
     runtime._groupID   = 4;
     runtime._position  = sw::float3{ 1.0f, 2.0f, 3.0f };
     runtime._bAnchored = SW_TRUE;
@@ -125,29 +129,30 @@ SW_TEST_CASE( FractureComponentTest, RestingDebrisReleasesItsShapeWithItsBody )
     bool    bSawCompound = false;
     float32 worstError   = 0.0f; // 조각 자세와 그룹 자세로 다시 구한 값의 가장 큰 차이(메시 공간)
     float32 farthestMove = 0.0f;
+    using GroupState                                      = FractureBaseComponentTestAccess::GroupState;
+    const FractureBaseComponent::GroupBodies& groupBodies = FractureBaseComponentTestAccess::getGroupBodies( *pFracture );
     for ( uint32 frame = 0; frame < 300; ++frame )
     {
         test::PhysicsTestBodies::runFrames( manager, 1 );
-        for ( const FractureGroupState& runtime : test::ReflectedFieldRead::readReference<vector<FractureGroupState>>( *pFracture, "_listRuntime" ) )
+        for ( const GroupState& group : test::ReflectedFieldRead::readReference<vector<GroupState>>( groupBodies, "_listGroup" ) )
         {
-            bSawCompound = bSawCompound || runtime._shape.isValid();
-            SW_EXPECT_TRUE( runtime._body.isValid() || runtime._shape.isValid() == false );
+            bSawCompound = bSawCompound || group._shape.isValid();
+            SW_EXPECT_TRUE( group._body.isValid() || group._shape.isValid() == false );
         }
         if ( pFracture->isFractured() == false )
             continue;
-        const vector<FractureGroupState>& listRuntime    = test::ReflectedFieldRead::readReference<vector<FractureGroupState>>( *pFracture, "_listRuntime" );
-        const vector<uint32>&             listLeafGroup  =test::ReflectedFieldRead::readReference<vector<uint32>>( *pFracture, "_listRuntimeOfLeaf" );
-        const float3                      objectPosition = test::ReflectedFieldRead::readReference<float3>( *pFracture, "_objectPosition" );
-        const quaternion                  inverseObject  = test::ReflectedFieldRead::readReference<quaternion>( *pFracture, "_objectRotation" ).inverse();
-        const float32                     objectScale    = test::ReflectedFieldRead::readReference<float32>( *pFracture, "_objectScale" );
-        const vector<BoneTransform>&      listPose       = pFracture->getPiecePoses();
+        const vector<GroupState>&                listGroup     = test::ReflectedFieldRead::readReference<vector<GroupState>>( groupBodies, "_listGroup" );
+        const vector<uint32>&                    listGroupIndex = test::ReflectedFieldRead::readReference<vector<uint32>>( groupBodies, "_listGroupOfLeaf" );
+        const FractureBaseComponent::ObjectPose& objectPose    = groupBodies.getObjectPose();
+        const quaternion                         inverseObject = objectPose._rotation.inverse();
+        const vector<BoneTransform>&             listPose      = pFracture->getPiecePoses();
         SW_REQUIRE_TRUE( listPose.size() == listRest.size() );
-        for ( size_t leaf = 0; leaf < listPose.size() && leaf < listLeafGroup.size(); ++leaf )
+        for ( size_t leaf = 0; leaf < listPose.size() && leaf < listGroupIndex.size(); ++leaf )
         {
-            if ( listLeafGroup[leaf] >= listRuntime.size() )
+            if ( listGroupIndex[leaf] >= listGroup.size() )
                 continue;
-            const FractureGroupState& group    = listRuntime[listLeafGroup[leaf]];
-            const float3              offset   = float3::transform( group._position - objectPosition, inverseObject ) / objectScale;
+            const GroupState&         group    = listGroup[listGroupIndex[leaf]];
+            const float3              offset   = float3::transform( group._position - objectPose._position, inverseObject ) / objectPose._scale;
             const float3              expected = float3::transform( listRest[leaf]._translation, inverseObject * group._rotation ) + offset;
             const float32             scale    = group._bGone == SW_TRUE ? 0.0f : group._fade;
             worstError                         = MathUtil::max( worstError, float3::getDistance( expected, listPose[leaf]._translation ) );

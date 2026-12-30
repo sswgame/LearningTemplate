@@ -30,7 +30,7 @@ namespace sw
             /** @brief 프로필의 자세 간격입니다. */
             static Duration computePosePeriod( const FractureBaseComponent& component ) { return Duration::fromSeconds( 1.0f / MathUtil::max( kMinPoseRate, component.getProfile()._network._poseRate ) ); }
 
-            /** @brief 비트 그대로 실은 회전이 단위인지 봅니다 — 정규화로 덮지 않고 거절한다(스냅샷 읽기 `FractureNetworkSync::readSnapshot` 과 같은 허용치). */
+            /** @brief 비트 그대로 실은 회전이 단위인지 봅니다 — 정규화로 덮지 않고 거절한다(스냅샷 읽기 `FractureBaseComponent::NetworkSync::readSnapshot` 과 같은 허용치). */
             static bool isUnitPose( const DestructionExactPoseNetState& pose ) { return pose._rotation.isNormalized( MathUtil::kCoarseEpsilon ); }
 
             /** @brief @p item 이 예산에 들면 @p outList 에 싣고 true 입니다. 선언 범위 밖인 자세도 false 입니다. */
@@ -140,7 +140,7 @@ namespace sw
         *pEntry                 = Entry{};
         pEntry->_netID          = netID;
         pEntry->_component      = TComponentHandle<FractureBaseComponent>{ &component };
-        pEntry->_sentEventCount = component.getEventLog()._firstEvent + static_cast<uint32>( component.getEventLog()._listEvent.size() );
+        pEntry->_sentEventCount = component.getEventLog().getNextEvent();
         const float32 phase     = DestructionReplicationServerInternal::computeRegistrationPhase( static_cast<size_t>( pEntry - _listEntry.data() ) );
         pEntry->_poseTime       = phase * DestructionReplicationServerInternal::computePosePeriod( component ).toSecondsFloat32();
         pEntry->_hashTime       = phase * _settings._hashInterval.toSecondsFloat32();
@@ -311,22 +311,21 @@ namespace sw
     void DestructionReplicationServer::sendEvents( Entry& entry, FractureBaseComponent& component, uint32 serverTick )
     {
         // 이벤트 번호는 상태의 번호다 — 기록은 되돌린 상태(세이브 · 셀) 뒤부터라 첫 번호를 더한다. 그 앞 이벤트를 못 받은 쪽은 해시 대조에서 어긋나 스냅숏으로 바로잡는다.
-        const uint32                               firstEvent    = component.getEventLog()._firstEvent;
-        const vector<DestructionDamageEvent>&      listEvent     = component.getEventLog()._listEvent;
-        const vector<optional<FractureGroupPose>>& listGroupPose = component.getEventGroupPoses();
-        const uint32                               eventCount    = firstEvent + static_cast<uint32>( listEvent.size() );
-        DestructionEventBody                       body;
+        const FractureBaseComponent::EventLog& eventLog   = component.getEventLog();
+        const uint32                           firstEvent = eventLog.getFirstEvent();
+        const uint32                           eventCount = eventLog.getNextEvent();
+        DestructionEventBody                   body;
         body._netID      = entry._netID;
         body._serverTick = serverTick;
         for ( uint32 eventIndex = MathUtil::max( entry._sentEventCount, firstEvent ); eventIndex < eventCount; ++eventIndex )
         {
-            const uint32 index = eventIndex - firstEvent;
-            body._eventIndex   = eventIndex;
-            body._event        = listEvent[index];
+            const FractureBaseComponent::EventLog::Entry& logged = eventLog.getEntries()[eventIndex - firstEvent];
+            body._eventIndex                                     = eventIndex;
+            body._event                                          = logged._event;
             // 떨어진 덩어리를 맞힌 이벤트이면 맞기 직전의 그 덩어리 자세를 비트 그대로 싣는다. 신뢰 채널이 밀려 자세가 늦어도 받는 쪽이 그 위치에서 덩어리를 가를 수 있다.
             body._listGroupPose.clear();
-            if ( index < listGroupPose.size() && listGroupPose[index].has_value() )
-                body._listGroupPose.push_back( DestructionExactPoseNetState{ listGroupPose[index]->_position, listGroupPose[index]->_rotation } );
+            if ( logged._groupPose.has_value() )
+                body._listGroupPose.push_back( DestructionExactPoseNetState{ logged._groupPose->_position, logged._groupPose->_rotation } );
             // 유한하지 않은 이벤트는 오류 로그를 남기고 보내지 않는다. 받는 쪽은 번호가 비어 해시 대조에서 어긋나고 스냅숏으로 바로잡는다.
             if ( _writer.writeMessage<NetDestructionMessage::Table, NetDestructionEventMessage>( body ) == false )
                 continue;

@@ -83,6 +83,8 @@ namespace sw
         void initialize( const FractureGraph& graph, const DestructionProfile& profile, float32 gravity, vector_reference<const uint8> listAnchoredLeaf );
         /** @brief 시작했으면 true 입니다. */
         bool isInitialized() const { return _pGraph != nullptr; }
+        /** @brief 시작할 때 받은 그래프입니다. 시작한 상태에서만 부릅니다. */
+        const FractureGraph& getGraph() const { return *_pGraph; }
 
         /** @brief 활성 묶음 노드를 자식들로 가릅니다. 잎이거나 활성이 아니면 false 입니다. 그룹은 다시 만듭니다. */
         bool breakNode( uint32 node, DestructionChange& outChange );
