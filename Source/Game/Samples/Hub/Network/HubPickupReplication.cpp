@@ -7,7 +7,6 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -23,7 +22,6 @@ namespace sw
     HubPickupReplication::HubPickupReplication()
         : _listSlot{}
         , _remoteTable{}
-        , _bytesScratch{}
         , _bOverflowReported{ SW_FALSE }
     {
     }
@@ -58,11 +56,8 @@ namespace sw
             state._name          = pObject->getName().c_str();
             state._prefabPath    = pPickup->getSpawnPrefab();
             state._teleportCount = slot._teleportCount;
-            if ( ReplicatedLayout::writeFullBytes( state, _bytesScratch ) == false )
-                continue; // 월드 범위 밖으로 떨어졌다. 폰도 닿지 못하는 자리라 보이지 않아도 된다
-            const uint32 netObjectID = kHubNetIDRanges._pickups._first + static_cast<uint32>( slotIndex );
-            session.getServer().setNetObject( netObjectID, HubNetTypeTable::get<HubPickupNetType>(), _bytesScratch );
-            session.getInterest().setNetObjectPosition( netObjectID, AbsolutePosition{ state._position } );
+            // 월드 범위 밖으로 떨어진 것은 싣지 않는다. 폰도 닿지 못하는 자리라 보이지 않아도 된다
+            (void)session.publishNetObject( kHubNetIDRanges._pickups._first + static_cast<uint32>( slotIndex ), HubNetTypeTable::get<HubPickupNetType>(), state, AbsolutePosition{ state._position } );
         }
     }
 
