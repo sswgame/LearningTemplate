@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  허브 세션 투표 추방(`py -3 -m Scripts login-connect-session kick`) 첫 투표자. 실행기가 투표자 → 둘째 투표자 → 대상 순으로 하나씩 들여보내 명단 1 번이 대상이다.
+  허브 세션 투표 추방(`py -3 -m Scripts login-connect-session kick`) 첫 투표자. 실행기가 두 투표자를 함께 띄운 뒤 대상을 들여보낸다. 명단은 자기를 뺀 들어온 차례라 두 투표자 모두에게 1 번이 대상이다.
   두 표가 모여야 통과한다(자기를 뺀 둘의 과반, 하한 2). 대상의 재입장이 거절되는 동안 방에 남고, 늦게 온 사람(`session_late`)이 들어온 것을 보고 나간다.
 -->
 <Scenario name="game.testbed.netpair.session_voter1" fixedDelta="0.0166667" timeoutFrames="36000" startAfter="ScenePlaying" startTimeoutFrames="900">
