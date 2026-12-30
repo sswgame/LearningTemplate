@@ -476,7 +476,7 @@ namespace sw::editor
         return bActive ? EditInteraction::Continuous : EditInteraction::Commit;
     }
 
-    bool EditorWidgets::drawVector3Control( const utf8* pLabel, float3& values, float32 resetValue, EditorWidth labelWidth, float32 speed )
+    uint32 EditorWidgets::drawVector3Control( const utf8* pLabel, float3& values, float32 resetValue, EditorWidth labelWidth, float32 speed )
     {
         const ScopedEditorID labelID( pLabel );
 
@@ -492,7 +492,7 @@ namespace sw::editor
         }
 
         ImGui::PushMultiItemsWidths( 3, ImGui::GetContentRegionAvail().x ); // 축마다 `drawAxis` 가 하나씩 뺀다(어댑터라 원시 짝을 쓴다 — 나누는 식은 ImGui 를 따른다)
-        bool              bChanged{ false };
+        uint32            changedAxes{ 0 };
         ImGuiLastItemData firstValueItem;
         {
             const ScopedEditorStyle noSpacing{
@@ -502,16 +502,19 @@ namespace sw::editor
             const float32 lineHeight = ImGui::GetFontSize() + ImGui::GetStyle().FramePadding.y * 2.0f;
             const ImVec2  buttonSize{ lineHeight + EditorWidgetsInternal::kHeaderButtonExtraWidth, lineHeight };
 
-            // 비단락(|=)으로 세 축을 모두 그린다.
-            bChanged |= EditorWidgetsInternal::drawAxis( "X", values._x, SW_THEME_COLOR( "Viewport", "AxisX" ), buttonSize, resetValue, speed );
+            // 세 축을 모두 그린다(고친 축마다 비트 하나).
+            if ( EditorWidgetsInternal::drawAxis( "X", values._x, SW_THEME_COLOR( "Viewport", "AxisX" ), buttonSize, resetValue, speed ) )
+                changedAxes |= 1u << 0;
             // 마지막 항목을 X 값 칸으로 남긴다 — 행 뒤에 표지를 남기는 쪽(인스펙터 그리드 `inspector.property.*`)이 끄는 자리가 값 칸이어야 한다.
             firstValueItem = ImGui::GetCurrentContext()->LastItemData;
-            bChanged |= EditorWidgetsInternal::drawAxis( "Y", values._y, SW_THEME_COLOR( "Viewport", "AxisY" ), buttonSize, resetValue, speed );
-            bChanged |= EditorWidgetsInternal::drawAxis( "Z", values._z, SW_THEME_COLOR( "Viewport", "AxisZ" ), buttonSize, resetValue, speed );
+            if ( EditorWidgetsInternal::drawAxis( "Y", values._y, SW_THEME_COLOR( "Viewport", "AxisY" ), buttonSize, resetValue, speed ) )
+                changedAxes |= 1u << 1;
+            if ( EditorWidgetsInternal::drawAxis( "Z", values._z, SW_THEME_COLOR( "Viewport", "AxisZ" ), buttonSize, resetValue, speed ) )
+                changedAxes |= 1u << 2;
         }
         ImGui::NewLine(); // drawAxis 가 마지막 축 뒤에도 SameLine 을 남겼다 — 다음 행은 새 줄에서
         ImGui::GetCurrentContext()->LastItemData = firstValueItem;
-        return bChanged;
+        return changedAxes;
     }
 
     ScopedEditorTreeNode EditorWidgets::beginComponentCard( const utf8* pName, uint64 id, bool* pBActive, bool* pBRemoveRequested, bool bAccent )

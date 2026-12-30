@@ -209,19 +209,21 @@ namespace sw::editor
          * @brief 내장 값 행 @p rowID 에 위젯이 고친 사본 @p value 를 씁니다(`Builtin` 은 그 C++ 타입, `BitField` 는 bool). 끄는 동안 프레임마다 불린다.
          * @details 첫 쓰기가 그 행의 편집 구간을 열고 끄는 동안의 쓰기는 그 구간을 잇는다 — 위젯이 풀린 프레임의 마감이 한 단계로 올린다(`PropertyEditTransactionSet`).
          *          끄는 동안의 값은 프레임마다 요청으로 적용돼 뷰포트에 바로 보이고(언리얼 `InteractiveChange`), 되돌리기는 놓을 때 한 단계다.
+         *          벡터 · 행렬 칸은 바뀐 성분만 쓴다(다중 선택의 나머지는 다른 축을 지킨다). 위젯이 고친 축을 알면 @p changeMask(성분 i → 비트 i)로 넘기고,
+         *          0 이면 지금 값과 견줘 찾는다(값이 같은 축으로 되돌리는 단추처럼 견줘서는 모르는 경우만 넘긴다). 색 선택기 · 그 밖의 값은 통째다.
          */
-        void setRowValue( uint32 rowID, const TaskValue& value );
+        void setRowValue( uint32 rowID, const TaskValue& value, uint64 changeMask = 0 );
         /** @brief 숫자 행 @p rowID 에 저장 단위 값 @p storedValue 를 허용 범위(`Min` · `Max`)로 자른 뒤 씁니다. 되돌리기는 `setRowValue` 와 같다. */
         void setRowNumber( uint32 rowID, float64 storedValue );
         /**
          * @brief 행 @p rowID 에 텍스트 값(`PropertySerializer::formatPropertyText` 형식)을 적용하고 편집으로 기록합니다.
          * @details Reset, Paste Value, 그리기 확장(`IPropertyDrawer`)의 팝업 편집기 · 선택기가 함께 쓴다.
-         *          다중 선택은 편집이 닿는 컴포넌트 전부의 값 글을 찍고(`_collectEditTargets`), 게임 단계의 적용이 값 글을 나머지에도 입힌다.
+         *          다중 선택은 편집이 닿는 컴포넌트 전부의 값 글을 찍고(`_collectEditTargets`), 게임 단계의 적용이 대상마다 같은 경로에 값 글을 쓴다.
          */
         void setPropertyText( uint32 rowID, string_view text, const utf8* pUndoLabel );
         /** @brief 에셋 경로 행 @p rowID 에 끌어 놓거나 고른 경로 @p path 를 씁니다. 그 칸이 받는 종류(`FileFilter` · `AssetRef<T>` 의 대상 종류)가 아니면 쓰지 않고 false 입니다. */
         bool setAssetPath( uint32 rowID, string_view path );
-        /** @brief 행 @p rowID 를 기본값(`BoundTarget::findDefaultInstance` — 프리팹 원형, 없으면 CDO, 그것도 없으면 메타 텍스트)으로 되돌립니다. 되돌리기는 한 단계입니다. */
+        /** @brief 행 @p rowID 를 기본값(프리팹 원형, 없으면 CDO)으로 되돌립니다. 다중 선택은 대상마다 제 원형 값입니다. 되돌리기는 한 단계입니다. */
         void resetToDefault( uint32 rowID );
         /** @brief 행 @p rowID 의 값 글(`PropertySerializer::formatPropertyText`)입니다 — Copy Value 가 부른다. 없는 행은 빈 글입니다. */
         string formatPropertyText( uint32 rowID ) const;
@@ -239,8 +241,11 @@ namespace sw::editor
          * @details 계층 행을 타입 핸들 칸에 끌어 놓을 때 쓴다(언리얼 액터 칸 · 유니티 컴포넌트 칸에 오브젝트를 놓으면 그 컴포넌트가 들어가는 것). 없으면 false 이고 값은 그대로다.
          */
         [[nodiscard]] bool tryGetObjectComponent( const hashed_string& targetTypeName, uint64 objectID, ComponentHandle& outHandle ) const;
-        /** @brief 열거형 행 @p rowID 를 @p value 로 씁니다. 고르는 순간 바뀌는 콤보라 한 번 쓰기 구간이다(다음 마감에 오른다). */
-        void setEnumValue( uint32 rowID, int64 value );
+        /**
+         * @brief 열거형 행 @p rowID 를 @p value 로 씁니다. 고르는 순간 바뀌는 콤보라 한 번 쓰기 구간이다(다음 마감에 오른다).
+         * @param changeMask 비트 플래그에서 사용자가 만진 비트입니다(다중 선택의 나머지는 다른 비트를 지킨다). 하나만 고르는 열거형은 0(값 전체)입니다.
+         */
+        void setEnumValue( uint32 rowID, int64 value, uint64 changeMask );
         /** @brief 시퀀스 행 @p rowID 끝에 기본값 원소를 하나 더합니다. */
         void addElement( uint32 rowID );
         /** @brief 시퀀스 행 @p rowID 를 비웁니다. */
@@ -435,8 +440,10 @@ namespace sw::editor
          *        비면 프로퍼티 표시 이름) 게임 단계에 넘기며, 씬 밖 대상은 바로 적용하고 알린다.
          */
         void submitEdit( uint32 rowID, PropertyEditRequest&& request, string_view undoLabel );
-        /** @brief 컨테이너 행 @p rowID 의 편집 하나(종류 @p type, 자리 @p ordinal, 글 @p text)를 냅니다. 컨테이너 행이 아니면 아무것도 하지 않습니다. */
-        void submitContainerEdit( uint32 rowID, PropertyEditType type, uint32 ordinal, string_view text, string_view undoLabel );
+        /** @brief 컨테이너 행 @p rowID 의 편집 하나(종류 @p type, 글 @p text, 고칠 원소 글 @p elementText)를 냅니다. 컨테이너 행이 아니면 아무것도 하지 않습니다. */
+        void submitContainerEdit( uint32 rowID, PropertyEditType type, string_view text, string_view undoLabel, string&& elementText = string{} );
+        /** @brief 원소가 곧 키인 시퀀스 행의 @p index 번째 원소를 고치거나 지우는 편집입니다 — 순번은 원소 글로 바꿔 담는다. 그런 원소가 없으면 아무것도 하지 않습니다. */
+        void submitKeyedElementEdit( uint32 rowID, PropertyEditType type, size_t index, string_view text, string_view undoLabel );
 
     private:
         BoundTarget                          _target;

@@ -2,6 +2,7 @@
 
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyEditRequest.h"
 
+#include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryBlock.h"
 #include "Core/String/StringBuilder.h"
 
@@ -141,7 +142,26 @@ namespace sw::editor
                 return true;
             }
 
-            static bool setValue( const Slot& slot, const TaskValue& value )
+            /** @brief 시퀀스의 @p ordinal 번째 원소 글입니다(저작 문맥의 값 글). 화면의 순번을 요청에 담을 글로 바꾸는 쪽과 적용 쪽이 같은 함수를 쓴다. */
+            static string formatElementText( const PropertyInfo& prop, const ISequenceContainerWrapper& sequence, const void* pContainer, size_t ordinal )
+            {
+                return ValueSerializer::formatValueText( ValueAddress{ sequence.getElementConst( pContainer, ordinal ) }, prop._container._elementTypeName,
+                                                         SerializeContext::getDefault( SerializePurpose::Authoring ), prop.findElementBinding() );
+            }
+
+            /** @brief 원소 글이 @p elementText 인 원소의 순번입니다. 없으면 크기(범위 밖)라 지우기 · 고치기가 거절한다. */
+            static size_t findElement( const PropertyInfo& prop, const ISequenceContainerWrapper& sequence, const void* pContainer, string_view elementText )
+            {
+                const size_t count = sequence.getSize( pContainer );
+                for ( size_t ordinal = 0; ordinal < count; ++ordinal )
+                {
+                    if ( formatElementText( prop, sequence, pContainer, ordinal ) == elementText )
+                        return ordinal;
+                }
+                return count;
+            }
+
+            static bool setValue( const Slot& slot, const TaskValue& value, uint64 changeMask )
             {
                 const PropertyInfo& prop = *slot._pProp;
                 if ( prop._bIsBitField == SW_TRUE )
@@ -154,7 +174,21 @@ namespace sw::editor
                 }
                 const PropertyGridBuiltinValue* pBuiltin = PropertyGridBuiltinValue::findBuiltin( prop._typeName.c_str() );
                 void* const                     pMember  = prop.getValuePointer<void>( slot._instance.get() );
-                return pBuiltin != nullptr && pMember != nullptr && pBuiltin->_pWriteValue( value, pMember );
+                if ( pBuiltin == nullptr || pMember == nullptr )
+                    return false;
+                if ( changeMask == 0 )
+                    return pBuiltin->_pWriteValue( value, pMember );
+                // 바뀐 float32 성분만 옮긴다 — 다중 선택의 나머지 대상은 다른 축을 지킨다.
+                const uint8* pSource = static_cast<const uint8*>( pBuiltin->_pFindTaskValue( value ) );
+                if ( pSource == nullptr )
+                    return false;
+                for ( size_t component = 0; component < value.getStoredSize() / sizeof( float32 ); ++component )
+                {
+                    const size_t offset = component * sizeof( float32 );
+                    if ( ( changeMask & ( uint64{ 1 } << component ) ) != 0 )
+                        Memory::copy( static_cast<uint8*>( pMember ) + offset, pSource + offset, sizeof( float32 ) );
+                }
+                return true;
             }
 
             static bool setNumber( const Slot& slot, float64 storedValue )
@@ -180,15 +214,26 @@ namespace sw::editor
                 return false;
             }
 
-            static bool setEnum( const Slot& slot, const TypeRegistry& registry, int64 value )
+            static bool setEnum( const Slot& slot, const TypeRegistry& registry, int64 value, uint64 changeMask )
             {
                 const EnumInfo* pEnumInfo = registry.findEnum( slot._pProp->_typeName );
                 void* const     pMemory   = slot._pProp->getValuePointer<void>( slot._instance.get() );
                 if ( pEnumInfo == nullptr || pMemory == nullptr )
                     return false;
+                const int64 mask = static_cast<int64>( changeMask );
+                if ( mask != 0 )
+                    value = ( pEnumInfo->readValueFromMemory( pMemory ) & ~mask ) | ( value & mask );
                 // enum 의 실제 크기로 쓴다. int32 로 쓰면 uint8 enum 뒤의 필드를 덮어쓴다(`CameraComponent::_role` 을 고르면 `_bOrthographic` 이 꺼졌다).
                 pEnumInfo->writeValueToMemory( pMemory, value );
                 return true;
+            }
+
+            /** @brief 깊이 0 프로퍼티를 기본 인스턴스 @p defaultRoot 의 값 글로 씁니다. 기본 인스턴스가 없거나 경로에 마디가 있으면 false 입니다. */
+            static bool resetToDefault( const Slot& slot, const PropertyEditPath& path, ObjectAddress defaultRoot )
+            {
+                if ( path._listNode.empty() == false || defaultRoot.get() == nullptr )
+                    return false;
+                return setText( slot, PropertySerializer::formatPropertyText( *slot._pProp, defaultRoot, SerializeContext::getDefault( SerializePurpose::Authoring ) ) );
             }
 
             static bool addMapEntry( const PropertyInfo& prop, void* pContainer, string_view keyText )
@@ -256,11 +301,11 @@ namespace sw::editor
                     }
                     case PropertyEditType::ReplaceKeyedElement:
                     {
-                        return pSeq != nullptr && pSeq->replaceElement( pContainer, request._ordinal, SW_DELEGATE_LAMBDA( ElementFillDelegate, fill ) );
+                        return pSeq != nullptr && pSeq->replaceElement( pContainer, findElement( prop, *pSeq, pContainer, request._elementText ), SW_DELEGATE_LAMBDA( ElementFillDelegate, fill ) );
                     }
                     case PropertyEditType::RemoveKeyedElement:
                     {
-                        return pSeq != nullptr && pSeq->removeAt( pContainer, request._ordinal );
+                        return pSeq != nullptr && pSeq->removeAt( pContainer, findElement( prop, *pSeq, pContainer, request._elementText ) );
                     }
                     case PropertyEditType::AddKeyedElement:
                     {
@@ -270,6 +315,7 @@ namespace sw::editor
                     case PropertyEditType::SetNumber:
                     case PropertyEditType::SetText:
                     case PropertyEditType::SetEnum:
+                    case PropertyEditType::ResetToDefault:
                     {
                         return false;
                     }
@@ -279,7 +325,7 @@ namespace sw::editor
         };
     } // namespace
 
-    PropertyEditResult PropertyEditRequest::applyTo( MutableObjectAddress root, const TypeInfo& type, const TypeRegistry& registry ) const
+    PropertyEditResult PropertyEditRequest::applyTo( MutableObjectAddress root, const TypeInfo& type, const TypeRegistry& registry, ObjectAddress defaultRoot ) const
     {
         using Internal = PropertyEditRequestInternal;
         Internal::Slot slot;
@@ -289,7 +335,7 @@ namespace sw::editor
         switch ( _type )
         {
             case PropertyEditType::SetValue:
-                bApplied = Internal::setValue( slot, _value );
+                bApplied = Internal::setValue( slot, _value, _changeMask );
                 break;
             case PropertyEditType::SetNumber:
                 bApplied = Internal::setNumber( slot, _number );
@@ -298,7 +344,10 @@ namespace sw::editor
                 bApplied = Internal::setText( slot, _text );
                 break;
             case PropertyEditType::SetEnum:
-                bApplied = Internal::setEnum( slot, registry, _integer );
+                bApplied = Internal::setEnum( slot, registry, _integer, _changeMask );
+                break;
+            case PropertyEditType::ResetToDefault:
+                bApplied = Internal::resetToDefault( slot, _path, defaultRoot );
                 break;
             case PropertyEditType::AddElement:
             case PropertyEditType::ClearElements:
@@ -328,5 +377,15 @@ namespace sw::editor
             return true;
         } );
         return bFound;
+    }
+
+    bool PropertyEditRequest::tryGetElementText( const PropertyInfo& prop, const void* pContainer, size_t ordinal, string& outElementText )
+    {
+        const ISequenceContainerWrapper* pSeq      = prop._container._pWrapper != nullptr ? prop._container._pWrapper->asSequence() : nullptr;
+        const bool                       bSequence = pSeq != nullptr && pContainer != nullptr;
+        if ( bSequence == false || ordinal >= pSeq->getSize( pContainer ) )
+            return false;
+        outElementText = PropertyEditRequestInternal::formatElementText( prop, *pSeq, pContainer, ordinal );
+        return true;
     }
 } // namespace sw::editor

@@ -169,6 +169,50 @@ SW_TEST_CASE( PropertyEditRequestTest, MapValuePathIsResolvedByKeyText )
 }
 
 /**
+ * @brief [PropertyEditRequestTest] 요청 하나를 다른 대상에 입히면(다중 선택) 키 원소는 원소 글로 찾고, 비트 플래그는 만진 비트만, 기본값 되돌리기는 그 대상의 기본값을 쓴다.
+ *        결함이면 주 대상의 순번 · 플래그 전체 · 기본값이 다른 대상에 들어갔다
+ */
+SW_TEST_CASE( PropertyEditRequestTest, RequestKeepsOtherTargetsOwnParts )
+{
+    using Internal                    = PropertyEditRequestTestInternal;
+    const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
+
+    // 키 원소 — 주 대상의 0 번째 "b" 를 지운다. 다른 대상의 0 번째는 "a" 다.
+    sw::ContainerShapeSubject primary;
+    sw::ContainerShapeSubject other;
+    primary._uniqueTag.insert( sw::string{ "b" } );
+    primary._uniqueTag.insert( sw::string{ "c" } );
+    other._uniqueTag.insert( sw::string{ "a" } );
+    other._uniqueTag.insert( sw::string{ "b" } );
+    const sw::TypeInfo* pShapeType = sw::ContainerShapeSubject::StaticType();
+    SW_REQUIRE_NOT_NULL( pShapeType );
+    const sw::PropertyInfo* pTagProp = pShapeType->findProperty( sw::hashed_string( "_uniqueTag" ) );
+    SW_REQUIRE_NOT_NULL( pTagProp );
+    sw::editor::PropertyEditRequest remove = Internal::makeRequest( "_uniqueTag", sw::editor::PropertyEditType::RemoveKeyedElement );
+    SW_REQUIRE_TRUE( sw::editor::PropertyEditRequest::tryGetElementText( *pTagProp, &primary._uniqueTag, 0, remove._elementText ) );
+    SW_EXPECT_TRUE( remove.applyTo( sw::MutableObjectAddress{ &other }, *pShapeType, registry ) == sw::editor::PropertyEditResult::Applied );
+    SW_EXPECT_EQUAL( size_t{ 1 }, other._uniqueTag.count( sw::string{ "a" } ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, other._uniqueTag.count( sw::string{ "b" } ) );
+
+    // 비트 플래그 — B 비트만 켠 요청은 다른 대상의 A · C 를 그대로 둔다.
+    sw::ComplexData     flags;
+    const sw::TypeInfo* pDataType = sw::ComplexData::StaticType();
+    SW_REQUIRE_NOT_NULL( pDataType );
+    sw::editor::PropertyEditRequest check = Internal::makeRequest( "_flags", sw::editor::PropertyEditType::SetEnum );
+    check._integer                        = static_cast<int64>( sw::DummyBitFlag::OptionB );
+    check._changeMask                     = static_cast<uint64>( sw::DummyBitFlag::OptionB );
+    SW_EXPECT_TRUE( check.applyTo( sw::MutableObjectAddress{ &flags }, *pDataType, registry ) == sw::editor::PropertyEditResult::Applied );
+    SW_EXPECT_EQUAL( static_cast<int64>( 7 ), static_cast<int64>( flags._flags ) );
+
+    // 기본값 되돌리기 — 값은 요청이 아니라 적용할 때 받은 그 대상의 기본 인스턴스에서 온다.
+    sw::ComplexData defaults;
+    defaults._title = "PrefabTitle";
+    sw::editor::PropertyEditRequest reset = Internal::makeRequest( "_title", sw::editor::PropertyEditType::ResetToDefault );
+    SW_EXPECT_TRUE( reset.applyTo( sw::MutableObjectAddress{ &flags }, *pDataType, registry, sw::ObjectAddress{ &defaults } ) == sw::editor::PropertyEditResult::Applied );
+    SW_EXPECT_TRUE( flags._title == "PrefabTitle" );
+}
+
+/**
  * @brief [PropertyEditRequestTest] 활성 씬도 미리보기 씬도 아닌 매니저의 오브젝트는 씬 키가 없다(nullopt) — 키로 대상을 찾지 않는다.
  *        결함이면 "없음" 이 0 으로 와 활성 씬 키와 같아, 되돌리기가 활성 씬에서 같은 id 의 다른 오브젝트를 찾았다
  */

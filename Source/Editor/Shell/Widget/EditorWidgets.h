@@ -515,9 +515,10 @@ namespace sw::editor
         /**
          * @brief 레이블, RGB 축 버튼(리셋 기능 포함), 3개의 DragFloat 컨트롤을 가로로 배치합니다.
          * @param labelWidth 이름표 열 폭입니다. 글을 담으니 `EditorWidth::columns` 로 넘긴다.
+         * @return 이번에 고친 축의 비트(X = 1, Y = 2, Z = 4)입니다. 고치지 않았으면 0 입니다. 리셋 버튼은 값이 이미 그 값이어도 그 축을 올립니다.
          */
-        static bool drawVector3Control( const utf8* pLabel, float3& values, float32 resetValue = 0.0f, EditorWidth labelWidth = EditorWidth::columns( kVectorLabelColumns ),
-                                        float32 speed = kDefaultDragSpeed );
+        static uint32 drawVector3Control( const utf8* pLabel, float3& values, float32 resetValue = 0.0f, EditorWidth labelWidth = EditorWidth::columns( kVectorLabelColumns ),
+                                          float32 speed = kDefaultDragSpeed );
 
         /**
          * @brief 컴포넌트용 접이식 카드 UI 를 그립니다(패널 형태). 범위가 열린 카드의 `TreePop` 과 카드 id 를 닫습니다.

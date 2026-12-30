@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryBlock.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
@@ -161,10 +162,29 @@ namespace sw::editor
                 return pRef != nullptr && AssetRefBase::isPathOfTarget( path, pRef->getTargetType() );
             }
 
+            /** @brief 컴포넌트의 기본값 인스턴스입니다 — 프리팹 인스턴스면 프리팹 원형의 같은 컴포넌트, 아니면 그 타입의 기본 인스턴스(CDO). 만들 수 없으면 nullptr 입니다. */
+            static const Component* findDefaultComponent( const Component& component )
+            {
+                EditorDefaultObjectSubsystem& defaultObjects = editor::EditorSubsystem::getSubsystem<EditorDefaultObjectSubsystem>();
+                const Component*              pPrefabDefault = defaultObjects.loadPrefabDefault( component, editor::EditorSceneUtil::findPrefabPath( &component.getOwner() ) );
+                if ( pPrefabDefault != nullptr )
+                    return pPrefabDefault;
+                const TypeInfo* pType = component.getTypeInfo();
+                return pType != nullptr ? defaultObjects.getOrCreateDefault( *pType ) : nullptr;
+            }
+
+            /** @brief 대상 하나에 요청을 적용합니다. 기본값 되돌리기는 대상마다 제 원형을 읽는다(언리얼 다중 선택의 Reset to Default 와 같다). */
+            static PropertyEditResult applyToTarget( const PropertyEditRequest& request, const Component* pComponent, const TypeInfo& type, void* pInstance )
+            {
+                const bool       bNeedsDefault = request._type == PropertyEditType::ResetToDefault && pComponent != nullptr;
+                const Component* pDefault      = bNeedsDefault ? findDefaultComponent( *pComponent ) : nullptr;
+                return request.applyTo( MutableObjectAddress{ pInstance }, type, PropertyGridViewModel::getTypeRegistry(), ObjectAddress{ pDefault } );
+            }
+
             /**
              * @brief 씬 대상 편집 하나를 적용합니다(게임 단계) — 대상을 id 로 다시 찾고, 경로를 풀어 쓰고, 모델의 쓰기 길대로 알린다(깊이 0 프로퍼티로).
-             * @details 다중 선택은 깊이 0 프로퍼티를 통째로 나머지에 입힌다(되돌리기 구간도 그 단위다). 그 사이 사라진 대상은 조용히 건너뛰고,
-             *          풀리지 않는 경로는 오류, 나머지 대상에 입히지 못한 것은 요청마다 경고 한 번으로 남긴다.
+             * @details 다중 선택은 같은 요청(경로)을 대상마다 적용한다 — 고른 값 자리만 바뀐다(`PropertyEditRequest`). 되돌리기 구간은 대상마다의 깊이 0 값 글이라 한 단계다.
+             *          그 사이 사라진 대상은 조용히 건너뛰고, 주 대상에서 풀리지 않는 경로는 오류, 나머지 대상에 적용하지 못한 것(짧은 배열 · 없는 키)은 요청마다 경고 한 번으로 남긴다.
              *          길은 `routeSceneEdit` 가 고른다. 기록은 편집 구간(`PropertyEditTransactionSet::Transaction::commit`)이 `Record` 일 때만 남기므로, 베이크 잠금(`Refused`)에서 쓰면 기록 없는 편집이 된다.
              */
             static void applySceneEdit( EditorPropertyGridScope scope, uint64 objectID, uint64 componentID, const optional<SceneKey>& sceneKey, const vector<PropertyEditTarget>& listOther,
@@ -179,7 +199,7 @@ namespace sw::editor
                 Component* const         pComponent = target._pComponent;
                 const TypeInfo* const    pType      = target._pType;
                 void* const              pInstance  = target._pInstance;
-                const PropertyEditResult result     = request.applyTo( MutableObjectAddress{ pInstance }, *pType, PropertyGridViewModel::getTypeRegistry() );
+                const PropertyEditResult result     = applyToTarget( request, pComponent, *pType, pInstance );
                 if ( result == PropertyEditResult::Unresolved )
                 {
                     SW_LOG_ERROR_ID( "PropertyGridViewModel.EditPathUnresolved", "Inspector: edit path '%#' (%# nodes) does not resolve on object %# of type %#", request._path._root.c_str(),
@@ -188,22 +208,58 @@ namespace sw::editor
                 if ( result != PropertyEditResult::Applied )
                     return;
                 PropertyEditTarget::notifyEdited( *pObject, pComponent, PropertyName::fromData( request._path._root ) );
-                if ( listOther.empty() )
-                    return;
-                const PropertyInfo* pRootProp = pType->findProperty( request._path._root );
-                if ( pRootProp == nullptr )
-                    return;
-                const string text = PropertySerializer::formatPropertyText( *pRootProp, ObjectAddress{ pInstance }, SerializeContext::getDefault( SerializePurpose::Authoring ) );
-                const string path{ request._path._root.c_str() };
-                size_t       failedCount = 0;
+                size_t failedCount = 0;
                 for ( const PropertyEditTarget& other : listOther )
                 {
                     GameObject* pOther = other.findObject( sceneKey );
-                    if ( pOther != nullptr && other.applyTo( *pOther, path, text ) == false ) // 알림 · 검증은 `applyTo` 가 한다
+                    if ( pOther == nullptr )
+                        continue;
+                    Component*      pOtherComponent = nullptr;
+                    const TypeInfo* pOtherType      = nullptr;
+                    void*           pOtherInstance  = other.findInstance( *pOther, pOtherComponent, pOtherType );
+                    const bool      bFound          = pOtherInstance != nullptr && pOtherType != nullptr;
+                    if ( bFound == false || applyToTarget( request, pOtherComponent, *pOtherType, pOtherInstance ) != PropertyEditResult::Applied )
+                    {
                         ++failedCount;
+                        continue;
+                    }
+                    PropertyEditTarget::notifyEdited( *pOther, pOtherComponent, PropertyName::fromData( request._path._root ) );
                 }
                 if ( failedCount != 0 )
-                    SW_LOG_WARNING_ID( "PropertyGridViewModel.OtherTargetsNotApplied", "Inspector: '%#' was not applied to %# of %# other selected objects", path.c_str(), failedCount, listOther.size() );
+                {
+                    SW_LOG_WARNING_ID( "PropertyGridViewModel.OtherTargetsNotApplied", "Inspector: '%#' was not applied to %# of %# other selected objects", request._path._root.c_str(), failedCount,
+                                       listOther.size() );
+                }
+            }
+
+            /** @brief float32 성분을 나란히 든 값의 칸(색 선택기가 아닌 벡터 · 행렬)이면 true 입니다. 다중 선택은 그 칸에서 바뀐 성분만 나머지에 씁니다. */
+            static bool isComponentValue( const PropertyInfo& prop )
+            {
+                const PropertyGridBuiltinValue* pBuiltin = PropertyGridBuiltinValue::findBuiltin( prop._typeName.c_str() );
+                if ( pBuiltin == nullptr )
+                    return false;
+                const PropertyGridValueWidget widget   = pBuiltin->_widget;
+                const bool                    bVector  = widget == PropertyGridValueWidget::Vector2 || widget == PropertyGridValueWidget::Vector3 || widget == PropertyGridValueWidget::Vector4;
+                const bool                    bNumbers = bVector || widget == PropertyGridValueWidget::Matrix;
+                return bNumbers && PropertyGridLayout::isColorRequested( prop ) == false;
+            }
+
+            /** @brief 성분 값 @p value 가 인스턴스 @p pInstance 의 지금 값과 다른 성분의 비트입니다. 읽지 못하면 0 입니다. */
+            static uint64 findChangedComponents( const PropertyInfo& prop, const void* pInstance, const TaskValue& value )
+            {
+                const PropertyGridBuiltinValue* pBuiltin = PropertyGridBuiltinValue::findBuiltin( prop._typeName.c_str() );
+                const uint8*                    pCurrent = static_cast<const uint8*>( prop.getValuePointer<void>( pInstance ) );
+                const uint8*                    pNext    = static_cast<const uint8*>( pBuiltin != nullptr ? pBuiltin->_pFindTaskValue( value ) : nullptr );
+                if ( pCurrent == nullptr || pNext == nullptr )
+                    return 0;
+                uint64 mask = 0;
+                for ( size_t component = 0; component < value.getStoredSize() / sizeof( float32 ); ++component )
+                {
+                    const size_t offset = component * sizeof( float32 );
+                    if ( Memory::compare( pCurrent + offset, pNext + offset, sizeof( float32 ) ) != 0 )
+                        mask |= uint64{ 1 } << component;
+                }
+                return mask;
             }
 
             /** @brief 씬 대상 편집 하나를 게임 단계에 넘깁니다(`EditorCommandSubsystem::requestSceneEdit`) — 람다는 범위 · id · 요청 값만 붙잡는다. */
@@ -504,10 +560,7 @@ namespace sw::editor
         const bool bIsEditedComponent = _pComponent != nullptr && pInstance == static_cast<const void*>( _pComponent );
         if ( bIsEditedComponent == false )
             return ObjectAddress{ nullptr };
-        EditorDefaultObjectSubsystem& defaultObjects = editor::EditorSubsystem::getSubsystem<EditorDefaultObjectSubsystem>();
-        const string_view             prefabPath     = editor::EditorSceneUtil::findPrefabPath( &_pComponent->getOwner() );
-        const Component*              pPrefabDefault = defaultObjects.loadPrefabDefault( *_pComponent, prefabPath );
-        return ObjectAddress{ pPrefabDefault != nullptr ? pPrefabDefault : defaultObjects.getOrCreateDefault( *_desc._pType ) };
+        return ObjectAddress{ PropertyGridViewModelInternal::findDefaultComponent( *_pComponent ) };
     }
 
     void PropertyGridViewModel::BoundTarget::collectOtherTargets( vector<PropertyEditTarget>& outListOther, optional<SceneKey>& outSceneKey ) const
@@ -1120,11 +1173,20 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     // 명령
     // ------------------------------------------------------------------------------
-    void PropertyGridViewModel::setRowValue( uint32 rowID, const TaskValue& value )
+    void PropertyGridViewModel::setRowValue( uint32 rowID, const TaskValue& value, uint64 changeMask )
     {
+        const RowBinding* pBinding = findValueBinding( rowID );
+        const bool        bCompare = changeMask == 0 && pBinding != nullptr;
+        if ( bCompare && PropertyGridViewModelInternal::isComponentValue( *pBinding->_pProp ) )
+        {
+            changeMask = PropertyGridViewModelInternal::findChangedComponents( *pBinding->_pProp, pBinding->_instance.get(), value );
+            if ( changeMask == 0 )
+                return; // 바뀐 성분이 없다 — 값 전체로 내면 나머지 대상의 다른 성분을 덮는다
+        }
         PropertyEditRequest request;
-        request._type  = PropertyEditType::SetValue;
-        request._value = value;
+        request._type       = PropertyEditType::SetValue;
+        request._value      = value;
+        request._changeMask = changeMask;
         submitEdit( rowID, std::move( request ), {} );
     }
 
@@ -1138,7 +1200,7 @@ namespace sw::editor
 
     void PropertyGridViewModel::setPropertyText( uint32 rowID, string_view text, const utf8* pUndoLabel )
     {
-        // 다중 편집 대상은 적용이 깊이 0 프로퍼티 값 글을 나머지에도 입힌다 — 구간이 편집이 닿는 컴포넌트 전부를 찍으므로 되돌리기가 나머지도 돌린다.
+        // 다중 편집 대상은 적용이 대상마다 같은 경로에 값 글을 쓴다 — 구간이 편집이 닿는 컴포넌트 전부를 찍으므로 되돌리기가 나머지도 돌린다.
         PropertyEditRequest request;
         request._type = PropertyEditType::SetText;
         request._text = string{ text };
@@ -1214,10 +1276,12 @@ namespace sw::editor
         const RowBinding* pBinding = findValueBinding( rowID );
         if ( pBinding == nullptr )
             return;
-        const ObjectAddress defaultInstance = _target.findDefaultInstance( pBinding->_instance.get() );
-        if ( defaultInstance.get() == nullptr )
+        if ( _target.findDefaultInstance( pBinding->_instance.get() ).get() == nullptr )
             return;
-        setPropertyText( rowID, PropertySerializer::formatPropertyText( *pBinding->_pProp, defaultInstance, SerializeContext::getDefault( SerializePurpose::Authoring ) ), "Reset to Default" );
+        // 기본값은 적용이 대상마다 그 대상의 원형에서 읽는다(`applyToTarget`).
+        PropertyEditRequest request;
+        request._type = PropertyEditType::ResetToDefault;
+        submitEdit( rowID, std::move( request ), "Reset to Default" );
     }
 
     string PropertyGridViewModel::formatPropertyText( uint32 rowID ) const
@@ -1228,35 +1292,45 @@ namespace sw::editor
         return PropertySerializer::formatPropertyText( *pBinding->_pProp, pBinding->_instance, SerializeContext::getDefault( SerializePurpose::Authoring ) );
     }
 
-    void PropertyGridViewModel::setEnumValue( uint32 rowID, int64 value )
+    void PropertyGridViewModel::setEnumValue( uint32 rowID, int64 value, uint64 changeMask )
     {
         // 콤보에서 고른 값은 고르는 순간 바뀐다 — 고른 항목은 팝업 창의 다른 위젯이라 한 번 쓰기 구간이 된다(다음 마감에 오른다).
         PropertyEditRequest request;
-        request._type    = PropertyEditType::SetEnum;
-        request._integer = value;
+        request._type       = PropertyEditType::SetEnum;
+        request._integer    = value;
+        request._changeMask = changeMask;
         submitEdit( rowID, std::move( request ), {} );
     }
 
-    void PropertyGridViewModel::submitContainerEdit( uint32 rowID, PropertyEditType type, uint32 ordinal, string_view text, string_view undoLabel )
+    void PropertyGridViewModel::submitContainerEdit( uint32 rowID, PropertyEditType type, string_view text, string_view undoLabel, string&& elementText )
     {
         const RowBinding* pBinding = findValueBinding( rowID );
         if ( pBinding == nullptr || pBinding->_pProp->_container._pWrapper == nullptr )
             return;
         PropertyEditRequest request;
-        request._type    = type;
-        request._ordinal = ordinal;
-        request._text    = string{ text };
+        request._type        = type;
+        request._text        = string{ text };
+        request._elementText = std::move( elementText );
         submitEdit( rowID, std::move( request ), undoLabel );
+    }
+
+    void PropertyGridViewModel::submitKeyedElementEdit( uint32 rowID, PropertyEditType type, size_t index, string_view text, string_view undoLabel )
+    {
+        const RowBinding* pBinding = findValueBinding( rowID );
+        string            elementText;
+        if ( pBinding == nullptr || PropertyEditRequest::tryGetElementText( *pBinding->_pProp, pBinding->_pProp->getRawPointer( pBinding->_instance.get() ), index, elementText ) == false )
+            return;
+        submitContainerEdit( rowID, type, text, undoLabel, std::move( elementText ) );
     }
 
     void PropertyGridViewModel::addElement( uint32 rowID )
     {
-        submitContainerEdit( rowID, PropertyEditType::AddElement, 0, {}, "Add Element" );
+        submitContainerEdit( rowID, PropertyEditType::AddElement, {}, "Add Element" );
     }
 
     void PropertyGridViewModel::clearElements( uint32 rowID )
     {
-        submitContainerEdit( rowID, PropertyEditType::ClearElements, 0, {}, "Clear Elements" );
+        submitContainerEdit( rowID, PropertyEditType::ClearElements, {}, "Clear Elements" );
     }
 
     void PropertyGridViewModel::removeMapEntry( uint32 rowID, size_t ordinal )
@@ -1265,27 +1339,27 @@ namespace sw::editor
         string            keyText;
         if ( pBinding == nullptr || PropertyEditRequest::tryGetMapKeyText( *pBinding->_pProp, pBinding->_pProp->getRawPointer( pBinding->_instance.get() ), ordinal, keyText ) == false )
             return;
-        submitContainerEdit( rowID, PropertyEditType::RemoveMapEntry, 0, keyText, "Remove Map Entry" );
+        submitContainerEdit( rowID, PropertyEditType::RemoveMapEntry, keyText, "Remove Map Entry" );
     }
 
     void PropertyGridViewModel::addMapEntry( uint32 rowID, string_view keyText )
     {
-        submitContainerEdit( rowID, PropertyEditType::AddMapEntry, 0, keyText, "Add Map Entry" );
+        submitContainerEdit( rowID, PropertyEditType::AddMapEntry, keyText, "Add Map Entry" );
     }
 
     void PropertyGridViewModel::replaceKeyedElement( uint32 rowID, size_t index, string_view text )
     {
-        submitContainerEdit( rowID, PropertyEditType::ReplaceKeyedElement, static_cast<uint32>( index ), text, "Edit Set Element" );
+        submitKeyedElementEdit( rowID, PropertyEditType::ReplaceKeyedElement, index, text, "Edit Set Element" );
     }
 
     void PropertyGridViewModel::removeKeyedElement( uint32 rowID, size_t index )
     {
-        submitContainerEdit( rowID, PropertyEditType::RemoveKeyedElement, static_cast<uint32>( index ), {}, "Remove Set Element" );
+        submitKeyedElementEdit( rowID, PropertyEditType::RemoveKeyedElement, index, {}, "Remove Set Element" );
     }
 
     void PropertyGridViewModel::addKeyedElement( uint32 rowID, string_view text )
     {
-        submitContainerEdit( rowID, PropertyEditType::AddKeyedElement, 0, text, "Add Set Element" );
+        submitContainerEdit( rowID, PropertyEditType::AddKeyedElement, text, "Add Set Element" );
     }
 
     bool PropertyGridViewModel::tryMakeEditPath( uint32 rowID, PropertyEditPath& outPath ) const
@@ -1373,7 +1447,7 @@ namespace sw::editor
     {
         if ( _target.isSceneTarget() == false || EditorPlaySessionSubsystem::getUIState().allowsSceneEdits() == false )
             return;
-        // 구간 단위는 깊이 0 프로퍼티다 — 중첩 필드 · 원소 편집도 다중 선택은 그 프로퍼티를 통째로 입힌다(`PropertyGridViewModelInternal::requestSceneEdit`).
+        // 구간 단위는 깊이 0 프로퍼티다 — 중첩 필드 · 원소 편집도 대상마다 그 프로퍼티의 값 글을 찍고 되돌릴 때 대상마다 제 값 글을 쓴다.
         const RowBinding* pRoot = findValueBinding( binding._rootRowID );
         if ( pRoot == nullptr )
             return;
