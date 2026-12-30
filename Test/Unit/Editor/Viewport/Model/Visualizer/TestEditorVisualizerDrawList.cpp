@@ -2,7 +2,6 @@
 #include "pch.h"
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Math/AABB.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/IClock.h"
@@ -12,9 +11,7 @@
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 
 #include "Engine/World/Navigation/INavMesh.h"
-#include "Engine/World/Navigation/NavMeshGeometry.h"
 #include "Engine/World/Navigation/NavMeshSettings.h"
-#include "Engine/World/Navigation/Scene/NavGeometryContribution.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -26,6 +23,7 @@
 #include "Unit/Editor/Viewport/Model/Visualizer/EditorVisualizerDrawListTestAccess.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/World/Navigation/NavTestSettings.h"
+#include "Unit/Engine/World/Navigation/Scene/NavBoxSourceTestComponent.h"
 #include "Unit/Engine/World/Navigation/Scene/SceneNavigationSubsystemTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 
@@ -135,26 +133,6 @@ namespace
             return nullptr;
         }
     };
-
-    /** @brief 원점에 놓인 16 m × 16 m 바닥 상자 하나를 내는 내비 기하입니다. */
-    class EditorVisualizerTestFloorSource final : public sw::INavGeometrySource
-    {
-    public:
-        explicit EditorVisualizerTestFloorSource( const sw::GameObject* pOwner )
-            : _pOwner{ pOwner }
-        {
-        }
-
-        const sw::GameObject* getNavGeometryOwner() const override { return _pOwner; }
-        bool                  shouldOverrideOwnerGeometry() const override { return true; }
-        void                  collectNavGeometry( sw::NavMeshGeometry& outGeometry, uint8 area ) const override
-        {
-            SW_EXPECT_TRUE( outGeometry.addBox( sw::float3{ 8.0f, 0.5f, 8.0f }, sw::float4x4::makeTranslation( sw::float3{} ), area ) );
-        }
-
-    private:
-        const sw::GameObject* _pOwner;
-    };
 } // namespace
 
 /**
@@ -253,10 +231,10 @@ SW_TEST_CASE( EditorVisualizerDrawListTest, NavMeshGatherRefreshesAtOnceWhenNavM
     document._listGameObjectNode.push_back( sw::test::SceneTestNode::make( 1, "Ground", "0,0,0", {}, "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" ) );
     sw::Scene scene{ "NavVisualizer" };
     SW_REQUIRE_TRUE( scene.instantiate( document ) );
-    sw::GameObjectManager&          objects    = *scene.getObjectManager();
-    sw::SceneNavigationSubsystem&   navigation = objects.getSubsystem<sw::SceneNavigationSubsystem>();
-    EditorVisualizerTestFloorSource floor{ objects.findGameObjectByName( sw::hashed_string{ "Ground" } ) };
-    const sw::Subscription          floorSubscription = navigation.registerGeometrySource( &floor );
+    sw::GameObjectManager&        objects    = *scene.getObjectManager();
+    sw::SceneNavigationSubsystem& navigation = objects.getSubsystem<sw::SceneNavigationSubsystem>();
+    // 원점에 놓인 16 m × 16 m 바닥 상자 하나를 바닥의 내비 기하로 낸다
+    sw::NavBoxSourceTestComponent::attach( objects.findGameObjectByName( sw::hashed_string{ "Ground" } ), { sw::NavTestBox{ sw::float3{}, sw::float3{ 8.0f, 0.5f, 8.0f } } } );
     navigation.setSettings( navMeshDef );
 
     sw::ManualClock                      clock{ sw::MonotonicMilliseconds{ 0 } }; // 밀지 않는다 — 창이 넘어가 예산이 다시 차는 일이 없다

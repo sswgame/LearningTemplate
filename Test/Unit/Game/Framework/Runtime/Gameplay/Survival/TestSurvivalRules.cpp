@@ -7,8 +7,6 @@
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
 #include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
-#include "Engine/World/Navigation/NavMeshGeometry.h"
-#include "Engine/World/Navigation/Scene/NavGeometryContribution.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -46,6 +44,7 @@
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
 #include "Unit/Engine/World/Navigation/NavTestSettings.h"
+#include "Unit/Engine/World/Navigation/Scene/NavBoxSourceTestComponent.h"
 #include "Unit/Engine/World/Navigation/Scene/SceneNavigationSubsystemTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/Trigger/NoiseEmitterComponentTestAccess.h"
@@ -107,7 +106,7 @@ constexpr float32 kSurvivalTolerance = MathUtil::kCoarseEpsilon;
 namespace
 {
     /** @brief 16 m × 16 m 바닥에 서쪽 끝부터 x 2 까지 막은 벽(z 0)을 세운 씬입니다. 남북으로 가려면 동쪽 끝을 돌아야 한다. */
-    class WalledRoomWorld final : public INavGeometrySource
+    class WalledRoomWorld final
     {
     public:
         static constexpr float32 kWallEnd = 2.0f;
@@ -121,8 +120,9 @@ namespace
             document._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Ground", "0,0,0", {}, "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" ) );
             if ( _scene.instantiate( document ) == false )
                 return false;
-            _pGround                       = getObjects().findGameObjectByName( hashed_string{ "Ground" } );
-            _floorSubscription             = getNavigation().registerGeometrySource( this );
+            // 바닥과 벽을 바닥 오브젝트의 내비 기하로 낸다
+            NavBoxSourceTestComponent::attach( getObjects().findGameObjectByName( hashed_string{ "Ground" } ),
+                                               { NavTestBox{ float3{}, float3{ 8.0f, 0.5f, 8.0f } }, NavTestBox{ float3{ kWallEnd - 5.0f, 2.0f, 0.0f }, float3{ 5.0f, 2.0f, 0.5f } } } );
             const NavMeshSettings settings = test::NavTestSettings::makeSingleAgent();
             getNavigation().setSettings( settings );
             return SceneNavigationSubsystemTestAccess::ensureNavMesh( getNavigation(), settings._defaultAgentType ) != nullptr;
@@ -137,21 +137,11 @@ namespace
 
         GameObjectManager& getObjects() const { return *_scene.getObjectManager(); }
 
-        const GameObject* getNavGeometryOwner() const override { return _pGround; }
-        bool              shouldOverrideOwnerGeometry() const override { return true; }
-        void              collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const override
-        {
-            SW_EXPECT_TRUE( outGeometry.addBox( float3{ 8.0f, 0.5f, 8.0f }, float4x4::makeTranslation( float3{} ), area ) );
-            SW_EXPECT_TRUE( outGeometry.addBox( float3{ 5.0f, 2.0f, 0.5f }, float4x4::makeTranslation( float3{ kWallEnd - 5.0f, 2.0f, 0.0f } ), area ) );
-        }
-
     private:
         SceneNavigationSubsystem& getNavigation() const { return getObjects().getSubsystem<SceneNavigationSubsystem>(); }
 
     private:
-        Scene             _scene{ "WalledRoom" };
-        const GameObject* _pGround{ nullptr };
-        Subscription      _floorSubscription;
+        Scene _scene{ "WalledRoom" };
     };
 } // namespace
 

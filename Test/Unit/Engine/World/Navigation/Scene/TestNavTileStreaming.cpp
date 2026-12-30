@@ -5,7 +5,6 @@
 #include "pch.h"
 
 #include "Core/Container/unordered_map.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
@@ -16,7 +15,6 @@
 #include "Engine/World/Navigation/NavMeshAsset.h"
 #include "Engine/World/Navigation/NavMeshGeometry.h"
 #include "Engine/World/Navigation/NavMeshSettings.h"
-#include "Engine/World/Navigation/Scene/NavGeometryContribution.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -30,6 +28,7 @@
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Navigation/NavTestSettings.h"
+#include "Unit/Engine/World/Navigation/Scene/NavBoxSourceTestComponent.h"
 #include "Unit/Engine/World/Navigation/Scene/SceneNavigationSubsystemTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -42,57 +41,6 @@ namespace
 {
     // 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
     constexpr const utf8* kRouteReplanCountField = "_routeReplanCount";
-
-    /** @brief 오브젝트 하나의 기하로 축 상자들을 냅니다. */
-    class BoxGeometrySource final : public INavGeometrySource
-    {
-    public:
-        struct Box
-        {
-            float3 _center{};
-            float3 _halfExtents{};
-        };
-
-        BoxGeometrySource( const GameObject* pOwner, vector<Box> listBox )
-            : _pOwner{ pOwner }
-            , _listBox{ std::move( listBox ) }
-            , _startPosition{ getOwnerPosition() }
-        {
-        }
-
-        const GameObject* getNavGeometryOwner() const override { return _pOwner; }
-        bool              shouldOverrideOwnerGeometry() const override { return true; }
-        void              collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const override
-        {
-            // 상자는 만든 때의 월드 자리로 준다 — 오브젝트가 옮겨지면(원점 이동) 함께 옮긴다.
-            vector<Box> listMoved = _listBox;
-            for ( Box& box : listMoved )
-            {
-                box._center = box._center + ( getOwnerPosition() - _startPosition );
-            }
-            addBoxes( listMoved, area, outGeometry );
-        }
-
-        static void addBoxes( const vector<Box>& listBox, uint8 area, NavMeshGeometry& outGeometry )
-        {
-            for ( const Box& box : listBox )
-            {
-                SW_EXPECT_TRUE( outGeometry.addBox( box._halfExtents, float4x4::makeTranslation( box._center ), area ) );
-            }
-        }
-
-    private:
-        float3 getOwnerPosition() const
-        {
-            const SceneComponent* pScene = _pOwner != nullptr ? _pOwner->getPrimarySceneComponent() : nullptr;
-            return pScene != nullptr ? pScene->getWorldPosition() : float3{};
-        }
-
-    private:
-        const GameObject* _pOwner;
-        vector<Box>       _listBox;
-        float3            _startPosition;
-    };
 
     struct NavTileStreamingTestUtil
     {
@@ -132,11 +80,11 @@ namespace
         /**
          * @brief 상자들(@p listBox)을 실제 백엔드로 베이크해 쿠킹본을 만듭니다(쿠커가 하는 일). @p bTileHashes 면 타일마다 그 영역의 입력 해시를 적고, 아니면 "모름"(0)으로 둔다.
          */
-        static shared_ptr<NavMeshAsset> cook( const NavMeshSettings& settings, const vector<BoxGeometrySource::Box>& listBox, bool bTileHashes, uint32& outTileCount )
+        static shared_ptr<NavMeshAsset> cook( const NavMeshSettings& settings, const vector<NavTestBox>& listBox, bool bTileHashes, uint32& outTileCount )
         {
             const NavAgentTypeDef& agentType = settings._listAgentType[0];
             NavMeshGeometry        geometry;
-            BoxGeometrySource::addBoxes( listBox, 0, geometry );
+            NavBoxSourceTestComponent::addBoxes( listBox, 0, geometry );
             const AABB           bounds = NavMeshAsset::computeBakeBounds( geometry );
             unique_ptr<INavMesh> pBaked = NavMeshBackend::createNavMesh();
             // 도우미는 값을 돌려주므로 SW_REQUIRE_*(케이스 본문 전용)를 쓰지 않는다 — 기대로 남기고 nullptr 로 알린다.
@@ -175,10 +123,10 @@ namespace
         static constexpr float32 kDeltaTime = 1.0f / 30.0f;
 
         /** @brief x [-5, 95] · z [-4, 4] 의 긴 땅입니다 — 9.6 m 타일 열한 개가 한 줄로 잇는다(타일마다 클러스터 하나). */
-        static vector<BoxGeometrySource::Box> makeStrip()
+        static vector<NavTestBox> makeStrip()
         {
             return {
-                BoxGeometrySource::Box{ float3{ 45.0f, 0.0f, 0.0f }, float3{ 50.0f, 0.5f, 4.0f } }
+                NavTestBox{ float3{ 45.0f, 0.0f, 0.0f }, float3{ 50.0f, 0.5f, 4.0f } }
             };
         }
 
@@ -203,28 +151,24 @@ namespace
         }
     };
     using Util = NavTileStreamingTestUtil;
-    using Box  = BoxGeometrySource::Box;
+    using Box  = NavTestBox;
 
     /** @brief 긴 땅 씬 하나 — 쿠킹본(대략 그래프 포함) · 기하 소스 · 마련한 내비메시입니다. 케이스마다 원점과 에이전트만 다르다. */
     struct NavStripWorld
     {
-        NavMeshSettings               _settings  = Util::makeSettings();
-        vector<Box>                   _listStrip = Util::makeStrip();
-        uint32                        _tileCount = 0;
-        shared_ptr<NavMeshAsset>      _pAsset    = Util::cook( _settings, _listStrip, true, _tileCount );
-        Scene                         _scene{ "NavStream" };
-        unique_ptr<BoxGeometrySource> _pGroundSource;
-        Subscription                  _groundSubscription;
+        NavMeshSettings          _settings  = Util::makeSettings();
+        vector<Box>              _listStrip = Util::makeStrip();
+        uint32                   _tileCount = 0;
+        shared_ptr<NavMeshAsset> _pAsset    = Util::cook( _settings, _listStrip, true, _tileCount );
+        Scene                    _scene{ "NavStream" };
 
         /** @brief 씬을 세우고 쿠킹본으로 내비메시를 마련합니다. 실패하면 false 입니다. */
         bool prepare()
         {
             if ( _pAsset == nullptr || _scene.instantiate( Util::makeStreamingDocument() ) == false )
                 return false;
-            GameObjectManager& objects           = *_scene.getObjectManager();
-            _pGroundSource                       = make_unique<BoxGeometrySource>( objects.findGameObjectByName( hashed_string{ "Ground" } ), _listStrip );
+            NavBoxSourceTestComponent::attach( _scene.getObjectManager()->findGameObjectByName( hashed_string{ "Ground" } ), _listStrip );
             SceneNavigationSubsystem& navigation = getNavigation();
-            _groundSubscription                  = navigation.registerGeometrySource( _pGroundSource.get() );
             navigation.setSettings( _settings );
             navigation.setCookedAsset( _pAsset );
             return SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, _settings._listAgentType[0]._name ) != nullptr && SceneNavigationSubsystemTestAccess::isLoadedFromCooked( navigation, _settings._listAgentType[0]._name );
@@ -252,8 +196,7 @@ SW_TEST_CASE( NavTileStreamingTest, StreamedOutTilesFailPathsUntilStreamedIn )
     GameObjectManager&        objects    = *scene.getObjectManager();
     SceneStreamingSubsystem&  streaming  = objects.getSubsystem<SceneStreamingSubsystem>();
     SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
-    BoxGeometrySource         groundSource{ objects.findGameObjectByName( hashed_string{ "Ground" } ), listGround };
-    const Subscription        groundSubscription = navigation.registerGeometrySource( &groundSource );
+    NavBoxSourceTestComponent::attach( objects.findGameObjectByName( hashed_string{ "Ground" } ), listGround );
     navigation.setSettings( settings );
     navigation.setCookedAsset( pAsset );
     const INavMesh* pNavMesh = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
@@ -311,8 +254,7 @@ SW_TEST_CASE( NavTileStreamingTest, SubLevelGeometryRebakesResidentTiles )
     SceneStreamingSubsystem&  streaming  = objects.getSubsystem<SceneStreamingSubsystem>();
     SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
     SceneSubLevelSubsystem&   subLevels  = objects.getSubsystem<SceneSubLevelSubsystem>();
-    BoxGeometrySource         groundSource{ objects.findGameObjectByName( hashed_string{ "Ground" } ), listGround };
-    const Subscription        groundSubscription = navigation.registerGeometrySource( &groundSource );
+    NavBoxSourceTestComponent::attach( objects.findGameObjectByName( hashed_string{ "Ground" } ), listGround );
     navigation.setSettings( settings );
     navigation.setCookedAsset( pAsset );
     SW_REQUIRE_NOT_NULL( SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName ) );
@@ -329,8 +271,7 @@ SW_TEST_CASE( NavTileStreamingTest, SubLevelGeometryRebakesResidentTiles )
     const vector<Box> listWall = {
         Box{ float3{ -2.0f, 2.0f, 0.0f }, float3{ 0.5f, 2.0f, 8.0f } }
     };
-    BoxGeometrySource  wallSource{ pWall, listWall };
-    const Subscription wallSubscription = navigation.registerGeometrySource( &wallSource );
+    NavBoxSourceTestComponent::attach( pWall, listWall );
     navigation.update( GameSeconds{ 0.0f } );
     navigation.flushTileBakes();
     SW_EXPECT_TRUE( SceneNavigationSubsystemTestAccess::getRebakedTileCount( navigation ).get() > 0 );
@@ -368,8 +309,7 @@ SW_TEST_CASE( NavTileStreamingTest, FailedTileIsRetriedAfterLeavingTheRadius )
     GameObjectManager&        objects    = *scene.getObjectManager();
     SceneStreamingSubsystem&  streaming  = objects.getSubsystem<SceneStreamingSubsystem>();
     SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
-    BoxGeometrySource         groundSource{ objects.findGameObjectByName( hashed_string{ "Ground" } ), listGround };
-    const Subscription        groundSubscription = navigation.registerGeometrySource( &groundSource );
+    NavBoxSourceTestComponent::attach( objects.findGameObjectByName( hashed_string{ "Ground" } ), listGround );
     navigation.setSettings( settings );
     navigation.setCookedAsset( pAsset );
     SW_REQUIRE_NOT_NULL( SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName ) );
@@ -407,12 +347,8 @@ SW_TEST_CASE( NavTileStreamingTest, TileWithChangedInputIsRebakedAlone )
     SceneStreamingSubsystem&  streaming  = objects.getSubsystem<SceneStreamingSubsystem>();
     SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
     // 런타임 기하는 쿠킹 뒤 타일 (1,1) 자리에 상자 하나가 더 놓였다 — 다른 세 타일의 영역(테두리 포함)에는 닿지 않는다.
-    BoxGeometrySource groundSource{
-        objects.findGameObjectByName( hashed_string{ "Ground" }
-         ),
-        { Box{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 8.0f, 0.5f, 8.0f } }, Box{ float3{ 6.0f, 1.0f, 6.0f }, float3{ 0.5f, 0.5f, 0.5f } } }
-    };
-    const Subscription groundSubscription = navigation.registerGeometrySource( &groundSource );
+    NavBoxSourceTestComponent::attach( objects.findGameObjectByName( hashed_string{ "Ground" } ),
+                                       { Box{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 8.0f, 0.5f, 8.0f } }, Box{ float3{ 6.0f, 1.0f, 6.0f }, float3{ 0.5f, 0.5f, 0.5f } } } );
     navigation.setSettings( settings );
     navigation.setCookedAsset( pAsset );
     const INavMesh* pNavMesh = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
@@ -459,8 +395,7 @@ SW_TEST_CASE( NavTileStreamingTest, LoadedCellRefreshesTileInputForRebake )
     streaming.update( GameSeconds{ 0.0f } ); // 셀 (3,0) 이 오른다
     GameObject* pFarGround = objects.findGameObjectByName( hashed_string{ "FarGround" } );
     SW_REQUIRE_NOT_NULL( pFarGround );
-    BoxGeometrySource  farSource{ pFarGround, listFar };
-    const Subscription farSubscription = navigation.registerGeometrySource( &farSource );
+    NavBoxSourceTestComponent::attach( pFarGround, listFar );
     navigation.update( GameSeconds{ 0.0f } ); // 셀이 오른 것을 보고 기하를 다시 모아 그 구역 타일을 다시 정한다
     SW_EXPECT_TRUE( SceneNavigationSubsystemTestAccess::getPendingTileCount( navigation ) > 0u );
     navigation.flushTileBakes();

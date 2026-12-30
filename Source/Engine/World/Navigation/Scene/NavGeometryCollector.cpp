@@ -199,22 +199,23 @@ namespace sw
     }
 
     uint32 NavGeometryCollector::collectGeometry( const SceneIterationKey& key, GameObjectManager& manager, const NavMeshSurfaceComponent* pSurface, const NavMeshSettings& settings,
-                                                  const vector<INavGeometrySource*>& listSource, NavPendingMeshPolicy arrival, NavMeshGeometry& outGeometry )
+                                                  NavPendingMeshPolicy arrival, NavMeshGeometry& outGeometry )
     {
         using Internal = NavGeometryCollectorInternal;
         SW_PROFILE_SCOPE( "GT.Navigation.collectGeometry" );
         outGeometry.clear();
         outGeometry.setWorldOrigin( manager.getWorldOrigin() ); // 더하는 쪽은 모두 로컬 월드 자리를 넘긴다
-        const NavGeometrySource source     = pSurface != nullptr ? pSurface->getGeometrySource() : NavGeometrySource::Both;
-        const bool              bMeshes    = source == NavGeometrySource::RenderMeshes || source == NavGeometrySource::Both;
-        const bool              bColliders = source == NavGeometrySource::PhysicsColliders || source == NavGeometrySource::Both;
-        AABB                    surfaceBox{};
-        const bool              bSurfaceBox  = Internal::tryGetSurfaceBox( pSurface, surfaceBox );
-        const TypeInfo*         pMeshType    = TypeCastUtil::findStaticType<MeshComponent>();
-        const TypeInfo*         pBodyType    = TypeCastUtil::findStaticType<RigidBodyComponent>();
-        const TypeInfo*         pSkinnedType = TypeCastUtil::findStaticType<SkeletalMeshComponent>();
-        const TypeInfo*         pLinkType    = TypeCastUtil::findStaticType<NavMeshLinkComponent>();
-        uint32                  pendingMeshCount{ 0 };
+        const NavGeometrySource     source     = pSurface != nullptr ? pSurface->getGeometrySource() : NavGeometrySource::Both;
+        const bool                  bMeshes    = source == NavGeometrySource::RenderMeshes || source == NavGeometrySource::Both;
+        const bool                  bColliders = source == NavGeometrySource::PhysicsColliders || source == NavGeometrySource::Both;
+        AABB                        surfaceBox{};
+        const bool                  bSurfaceBox  = Internal::tryGetSurfaceBox( pSurface, surfaceBox );
+        const TypeInfo*             pMeshType    = TypeCastUtil::findStaticType<MeshComponent>();
+        const TypeInfo*             pBodyType    = TypeCastUtil::findStaticType<RigidBodyComponent>();
+        const TypeInfo*             pSkinnedType = TypeCastUtil::findStaticType<SkeletalMeshComponent>();
+        const TypeInfo*             pLinkType    = TypeCastUtil::findStaticType<NavMeshLinkComponent>();
+        uint32                      pendingMeshCount{ 0 };
+        vector<INavGeometrySource*> listSource; // 오브젝트마다 비워 다시 쓴다
         manager.forEachGameObject( key, [&]( GameObject* pObject )
         {
             if ( pObject->isActiveInHierarchy() == false )
@@ -239,9 +240,11 @@ namespace sw
                 Internal::collectContributions( *pObject, result._area, outGeometry );
             if ( bOutsideSurface )
                 return;
+            listSource.clear();
+            pObject->findInterfaces<INavGeometrySource>( listSource );
             for ( const INavGeometrySource* pSource : listSource )
             {
-                if ( pSource->getNavGeometryOwner() == pObject && pSource->shouldOverrideOwnerGeometry() )
+                if ( pSource->shouldOverrideOwnerGeometry() )
                 {
                     pSource->collectNavGeometry( outGeometry, result._area );
                     return;

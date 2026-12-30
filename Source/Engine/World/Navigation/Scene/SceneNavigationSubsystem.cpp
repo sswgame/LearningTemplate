@@ -326,7 +326,6 @@ namespace sw
         , _pCookedAsset{}
         , _stateTable{ _settings }
         , _listSurfaceAgentTypeScratch{}
-        , _listGeometrySource{ SW_DELEGATE_METHOD( RegistrationList<INavGeometrySource>::ReleaseFunction, &SceneNavigationSubsystem::releaseGeometrySource, this ) }
         , _listFailedAgentType{}
         , _listAreaCostOverride{}
         , _dirtyAreas{}
@@ -571,17 +570,6 @@ namespace sw
         obstacle._bCarved = SW_FALSE;
     }
 
-    Subscription SceneNavigationSubsystem::registerGeometrySource( INavGeometrySource* pSource )
-    {
-        // nullptr · 이미 등록한 소스는 목록이 거절한다(같은 소스가 두 번 들면 빼기가 하나만 지워 죽은 포인터가 남는다).
-        return _listGeometrySource.subscribe( pSource, "Navigation geometry source" );
-    }
-
-    void SceneNavigationSubsystem::releaseGeometrySource( INavGeometrySource* pSource )
-    {
-        (void)_listGeometrySource.remove( pSource ); // 구독 하나가 등록 하나라 늘 있다
-    }
-
     const NavMeshLinkComponent* SceneNavigationSubsystem::findLink( uint32 linkID ) const
     {
         if ( linkID == 0 )
@@ -758,7 +746,7 @@ namespace sw
     shared_ptr<NavMeshGeometry> SceneNavigationSubsystem::tryCollectGeometry( const NavMeshSurfaceComponent* pSurface, NavPendingMeshPolicy arrival, uint32& outPendingMeshCount ) const
     {
         shared_ptr<NavMeshGeometry> pGeometry = make_shared<NavMeshGeometry>();
-        outPendingMeshCount                   = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, pSurface, _settings, _listGeometrySource.getItems(), arrival, *pGeometry );
+        outPendingMeshCount                   = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, pSurface, _settings, arrival, *pGeometry );
         return outPendingMeshCount == 0 ? pGeometry : nullptr;
     }
 

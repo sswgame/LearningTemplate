@@ -34,7 +34,6 @@
 #include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/SceneIterationKey.h"
@@ -62,7 +61,6 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class INavCrowd;
-    class INavGeometrySource;
     class INavMesh;
     class IPhysicsDebugRenderer;
     class NavMeshAgentComponent;
@@ -72,7 +70,6 @@ namespace sw
     class NavMeshState;
     class NavMeshSurfaceComponent;
     class NavMeshWriteAccess;
-    class Subscription;
 
     /** @brief 디버그 그리기에서 무엇을 그릴지입니다(디버그 HUD 범주 `navmesh` · `navagents` · `navobstacles` · `navstream` 이 고른다). */
     ENUM( Flags )
@@ -211,8 +208,6 @@ namespace sw
         void onSurfaceUnregistered( const NavMeshSurfaceComponent& surface );
         /** @brief 장애물을 내비메시에서 뺍니다(다시 베이크 방식은 그 자리를 알리고, 캐시 방식은 캐시 장애물을 뺀다). */
         void releaseObstacle( NavMeshObstacleComponent& obstacle );
-        /** @brief 기하 소스를 올리고 그 구독을 돌려줍니다. 구독이 사라지면 빠집니다. nullptr 이거나 이미 올라 있으면 빈 구독입니다. */
-        [[nodiscard]] Subscription registerGeometrySource( INavGeometrySource* pSource );
         /** @brief 지금 자세의 번호가 @p linkID 인 링크 컴포넌트입니다(에이전트가 건너는 링크의 종류 찾기). 없으면 nullptr 입니다. 링크는 씬당 수십 ~ 수백이라 선형으로 훑습니다(수천이 되면 id 색인). */
         const NavMeshLinkComponent* findLink( uint32 linkID ) const;
 
@@ -417,8 +412,6 @@ namespace sw
         void applyLinkStates( const NavMeshWriteAccess& access );
         /** @brief 내비메시를 읽고 쓰는 일을 기다리고 내비메시 · 군중 · 요청을 놓습니다. 컴포넌트는 만지지 않습니다(소멸자도 지난다). */
         void releaseNavMeshes();
-        /** @brief 기하 소스를 순서를 지키며 뺍니다(구독이 풀렸을 때). */
-        void releaseGeometrySource( INavGeometrySource* pSource );
         /** @brief 이미 마련한 군중입니다(자리는 절대). 없으면 nullptr 입니다. */
         FUNCTION( TestCallable )
         INavCrowd* findCrowd( const hashed_string& agentType ) const;
@@ -445,13 +438,12 @@ namespace sw
         NavMeshStateTable              _stateTable;                  ///< 마련한 내비메시(`_settings` 의 기본 종류로 찾는다)
         vector<hashed_string>          _listSurfaceAgentTypeScratch; ///< 갱신이 `collectSurfaceAgentTypes` 로 채우는 칸(프레임마다 할당하지 않게 둔다)
 
-        uint64                               _streamingChangeSerial{ 0 };   ///< 셀이 오르내린 번호(`SceneStreamingSubsystem::getChangeSerial`)를 스트리밍 타일이 어디까지 반영했는가
-        uint64                               _streamingSubLevelSerial{ 0 }; ///< 하위 레벨이 오르내린 번호(`SceneSubLevelSubsystem::getContentSerial`)를 스트리밍 타일이 어디까지 반영했는가
-        uint64                               _contentSerial{ 0 };           ///< 데이터 레이어 · 하위 레벨 · 셀 번호의 합을 나머지 내비메시가 어디까지 반영했는가(`refreshSceneContentGeometry`)
-        RegistrationList<INavGeometrySource> _listGeometrySource;           ///< 구독으로 올린다. 등록 순서(빼도 순서 유지) — 한 주인을 여러 소스가 맡으면 먼저 등록한 것이 이긴다. 순서가 뜻이라 순서를 버리는 `unordered_set` 으로 바꾸지 않는다(소스가 수천이 되면 순서 보존 색인이 필요하다)
-        vector<hashed_string>                _listFailedAgentType;          ///< 마련하지 못한 종류(모름 · 표면 없음 · 쿠킹본 거절) — 로그를 한 번만. 그 종류를 맡는 표면이 들어오면 뺀다
-        vector<AreaCostOverride>             _listAreaCostOverride;         ///< 에이전트 종류별 영역 비용 · 통행 덮어쓰기(씬을 비울 때까지)
-        DirtyAreaSet                         _dirtyAreas;
+        uint64                   _streamingChangeSerial{ 0 };   ///< 셀이 오르내린 번호(`SceneStreamingSubsystem::getChangeSerial`)를 스트리밍 타일이 어디까지 반영했는가
+        uint64                   _streamingSubLevelSerial{ 0 }; ///< 하위 레벨이 오르내린 번호(`SceneSubLevelSubsystem::getContentSerial`)를 스트리밍 타일이 어디까지 반영했는가
+        uint64                   _contentSerial{ 0 };           ///< 데이터 레이어 · 하위 레벨 · 셀 번호의 합을 나머지 내비메시가 어디까지 반영했는가(`refreshSceneContentGeometry`)
+        vector<hashed_string>    _listFailedAgentType;          ///< 마련하지 못한 종류(모름 · 표면 없음 · 쿠킹본 거절) — 로그를 한 번만. 그 종류를 맡는 표면이 들어오면 뺀다
+        vector<AreaCostOverride> _listAreaCostOverride;         ///< 에이전트 종류별 영역 비용 · 통행 덮어쓰기(씬을 비울 때까지)
+        DirtyAreaSet             _dirtyAreas;
         PROPERTY( NoSave )
         DevCounter                      _rebakedTileCount; ///< 재베이크로 끼운 타일 수(누적, 진단 — getter 없이 반사로 읽는다)
         NavDebugView                    _debugView;

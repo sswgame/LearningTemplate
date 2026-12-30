@@ -6,7 +6,6 @@
 
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -18,7 +17,6 @@
 #include "Engine/World/Navigation/NavMeshAsset.h"
 #include "Engine/World/Navigation/NavMeshGeometry.h"
 #include "Engine/World/Navigation/NavMeshSettings.h"
-#include "Engine/World/Navigation/Scene/NavGeometryContribution.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -29,6 +27,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Navigation/NavTestSettings.h"
+#include "Unit/Engine/World/Navigation/Scene/NavBoxSourceTestComponent.h"
 #include "Unit/Engine/World/Navigation/Scene/SceneNavigationSubsystemTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 
@@ -38,64 +37,44 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 16 m × 16 m 바닥 가운데에 벽 하나를 세운 기하입니다. 에이전트가 벽을 돌아가야 해 통로가 여러 폴리곤이다. */
-    class WalledFloorSource final : public INavGeometrySource
+    /** @brief 되돌리기 테스트의 바닥 모양입니다. */
+    enum class NavRestoreFloor : uint8
     {
-    public:
-        explicit WalledFloorSource( const GameObject* pOwner )
-            : _pOwner{ pOwner }
-        {
-        }
-
-        const GameObject* getNavGeometryOwner() const override { return _pOwner; }
-        bool              shouldOverrideOwnerGeometry() const override { return true; }
-        void              collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const override
-        {
-            SW_EXPECT_TRUE( outGeometry.addBox( float3{ 8.0f, 0.5f, 8.0f }, float4x4::makeTranslation( float3{} ), area ) );
-            SW_EXPECT_TRUE( outGeometry.addBox( float3{ 0.5f, 2.0f, 5.0f }, float4x4::makeTranslation( float3{ 0.0f, 2.0f, 0.0f } ), area ) );
-        }
-
-    private:
-        const GameObject* _pOwner;
+        Walled,      ///< `NavRestoreFloorTestUtil::makeWalledFloor`
+        PillarField, ///< `NavRestoreFloorTestUtil::makePillarField`
     };
 
-    /**
-     * @brief 32 m × 32 m 바닥에 0.4 m 기둥을 2 m 간격(16 × 16)으로 세운 기하입니다. 구석에서 맞은편 구석까지의 탐색이 폴리곤 수백 개를 펼친다.
-     * @details 군중 안의 첫 탐색(반복 20)과 Detour 가 갱신마다 더 도는 반복 100 을 넘겨야 키를 뜰 때 탐색이 반쯤 돈 채로 남는다(테스트가 그것을 먼저 확인한다).
-     */
-    class PillarFieldSource final : public INavGeometrySource
+    struct NavRestoreFloorTestUtil
     {
-    public:
-        explicit PillarFieldSource( const GameObject* pOwner )
-            : _pOwner{ pOwner }
+        /** @brief 16 m × 16 m 바닥 가운데에 벽 하나를 세운 상자들입니다. 에이전트가 벽을 돌아가야 해 통로가 여러 폴리곤이다. */
+        static vector<NavTestBox> makeWalledFloor()
         {
+            return {
+                NavTestBox{ float3{}, float3{ 8.0f, 0.5f, 8.0f } },
+                NavTestBox{ float3{ 0.0f, 2.0f, 0.0f }, float3{ 0.5f, 2.0f, 5.0f } },
+            };
         }
 
-        const GameObject* getNavGeometryOwner() const override { return _pOwner; }
-        bool              shouldOverrideOwnerGeometry() const override { return true; }
-        void              collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const override
+        /**
+         * @brief 32 m × 32 m 바닥에 0.4 m 기둥을 2 m 간격(16 × 16)으로 세운 상자들입니다. 구석에서 맞은편 구석까지의 탐색이 폴리곤 수백 개를 펼친다.
+         * @details 군중 안의 첫 탐색(반복 20)과 Detour 가 갱신마다 더 도는 반복 100 을 넘겨야 키를 뜰 때 탐색이 반쯤 돈 채로 남는다(테스트가 그것을 먼저 확인한다).
+         */
+        static vector<NavTestBox> makePillarField()
         {
-            SW_EXPECT_TRUE( outGeometry.addBox( float3{ 16.0f, 0.5f, 16.0f }, float4x4::makeTranslation( float3{} ), area ) );
+            vector<NavTestBox> listBox{
+                NavTestBox{ float3{}, float3{ 16.0f, 0.5f, 16.0f } }
+            };
             for ( int32 row = 0; row < 16; ++row )
             {
                 for ( int32 column = 0; column < 16; ++column )
                 {
                     // 기둥은 홀수 자리(±1, ±3 … ±15)에 서고 에이전트는 짝수 자리에 선다.
                     const float3 center{ static_cast<float32>( column * 2 - 15 ), 2.0f, static_cast<float32>( row * 2 - 15 ) };
-                    SW_EXPECT_TRUE( outGeometry.addBox( float3{ 0.2f, 2.0f, 0.2f }, float4x4::makeTranslation( center ), area ) );
+                    listBox.push_back( NavTestBox{ center, float3{ 0.2f, 2.0f, 0.2f } } );
                 }
             }
+            return listBox;
         }
-
-    private:
-        const GameObject* _pOwner;
-    };
-
-    /** @brief 되돌리기 테스트의 바닥 모양입니다. */
-    enum class NavRestoreFloor : uint8
-    {
-        Walled,      ///< `WalledFloorSource`
-        PillarField, ///< `PillarFieldSource`
     };
 
     /** @brief 에이전트 하나의 한 틱 결과입니다. */
@@ -111,8 +90,6 @@ namespace
         static constexpr float32 kDeltaTime = 1.0f / 30.0f;
 
         Scene                          _scene{ "NavRestore" };
-        unique_ptr<INavGeometrySource> _pFloor;
-        Subscription                   _floorSubscription;
         vector<NavMeshAgentComponent*> _listAgent;
         uint32                         _maxCrowdAgentCount{ NavAgentTypeDef{}._maxCrowdAgentCount }; ///< `prepare` 앞에서 바꾼다
 
@@ -141,13 +118,8 @@ namespace
         {
             if ( _scene.instantiate( makeDocument() ) == false )
                 return false;
-            GameObjectManager& objects = getObjects();
-            const GameObject*  pGround = objects.findGameObjectByName( hashed_string{ "Ground" } );
-            if ( floor == NavRestoreFloor::PillarField )
-                _pFloor = make_unique<PillarFieldSource>( pGround );
-            else
-                _pFloor = make_unique<WalledFloorSource>( pGround );
-            _floorSubscription                             = getNavigation().registerGeometrySource( _pFloor.get() );
+            NavBoxSourceTestComponent::attach( getObjects().findGameObjectByName( hashed_string{ "Ground" } ),
+                                               floor == NavRestoreFloor::PillarField ? NavRestoreFloorTestUtil::makePillarField() : NavRestoreFloorTestUtil::makeWalledFloor() );
             NavMeshSettings settings                       = makeSettings( pathSearchIterationsPerUpdate, obstacleMode, maxConcurrentTileBakeCount );
             settings._listAgentType[0]._maxCrowdAgentCount = _maxCrowdAgentCount;
             getNavigation().setSettings( settings );
@@ -299,7 +271,7 @@ namespace
     };
 
     /**
-     * @brief 기둥 숲(`PillarFieldSource`)을 x = 12.3 의 벽으로 막은 내비메시와 에이전트 하나의 군중입니다. 타일을 갱신 사이에 직접 다시 끼운다.
+     * @brief 기둥 숲(`NavRestoreFloorTestUtil::makePillarField`)을 x = 12.3 의 벽으로 막은 내비메시와 에이전트 하나의 군중입니다. 타일을 갱신 사이에 직접 다시 끼운다.
      * @details 목적지는 벽 너머라 탐색이 벽 앞까지 모두 펼친 뒤 부분 경로로 끝난다. 타일 경계(원점 -16, 9.6 m)는 x = 12.8 이라 벽 앞과 목적지는 서로 다른 타일이다.
      */
     struct BlockedPathWorld
@@ -317,7 +289,7 @@ namespace
             const NavMeshSettings  settings  = NavRestoreWorld::makeSettings( pathSearchIterationsPerUpdate, NavObstacleMode::RebakeTiles, NavMeshSettings{}._maxConcurrentTileBakeCount );
             const NavAgentTypeDef& agentType = settings._listAgentType[0];
             NavMeshGeometry        geometry;
-            PillarFieldSource{ nullptr }.collectNavGeometry( geometry, 0 );
+            NavBoxSourceTestComponent::addBoxes( NavRestoreFloorTestUtil::makePillarField(), 0, geometry );
             if ( geometry.addBox( float3{ 0.2f, 2.0f, 16.0f }, float4x4::makeTranslation( float3{ 12.3f, 2.0f, 0.0f } ), 0 ) == false )
                 return false;
             _pNavMesh = NavMeshBackend::createNavMesh();
