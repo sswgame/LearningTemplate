@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekViewComponent.h"
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/HideSeekViewComponent.h"
 
 namespace sw
 {

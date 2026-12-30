@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Gameplay/Match/BombMission/BombMissionGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Action/BombMission/Component/BombMissionGameModeComponent.h"
 
 #include "Core/Log/Logger.h"
 
@@ -8,7 +8,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
-#include "Game/Framework/Runtime/Gameplay/Match/BombMission/BombSiteComponent.h"
+#include "Game/Framework/Kits/Genre/Action/BombMission/Component/BombSiteComponent.h"
 
 namespace sw
 {

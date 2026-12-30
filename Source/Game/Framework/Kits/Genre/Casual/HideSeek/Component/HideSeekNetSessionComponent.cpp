@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekNetSessionComponent.h"
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/HideSeekNetSessionComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
@@ -16,12 +16,12 @@
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/HideSeekComponent.h"
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/HideSeekViewComponent.h"
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/HideSeekNetState.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekNetState.h"
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekViewComponent.h"
 
 namespace sw
 {

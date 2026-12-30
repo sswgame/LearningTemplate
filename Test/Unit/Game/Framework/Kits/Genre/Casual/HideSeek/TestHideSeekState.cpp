@@ -1,12 +1,13 @@
 #include "pch.h"
 
 #include "Game/Framework/Runtime/Base/Network/SeatSessionMessage.h"
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekNetState.h"
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekState.h"
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekUserMap.h"
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/HideSeekNetState.h"
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/HideSeekState.h"
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/HideSeekUserMap.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Game/Framework/Runtime/Base/FrameSystemUser.h"
 
 SW_TEST_FILE_BEGIN( TestHideSeekState )
 using namespace sw;
@@ -142,6 +143,12 @@ SW_TEST_CASE( HideSeekTest, NetStateRoundTripAndRejection )
     paint._base._x = 2.0f;
     SW_EXPECT_TRUE( sw::StateIO::writeBytes( paint, bytes ) );
     SW_EXPECT_FALSE( sw::StateIO::readBytes( bytes.data(), bytes.size(), readPaint ) );
+}
+
+/** @brief [HideSeekTest] 숨바꼭질 판의 프레임 시스템은 마지막 컴포넌트와 함께 떨어진다 */
+SW_TEST_CASE( HideSeekTest, SystemDetachesWithItsLastComponent )
+{
+    FrameSystemUser{ "HideSeekComponent", "HideSeekSystem" }.expectDetachesWithLastComponent();
 }
 
 SW_TEST_FILE_END()
