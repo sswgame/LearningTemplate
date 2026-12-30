@@ -39,12 +39,12 @@ namespace sw
 
     /** @brief 렌더 스레드에서 실행할 일 하나입니다(`RenderThread::executeAndWait`). 디바이스는 그 스레드가 컨텍스트를 잡은 것입니다. */
     SW_DECLARE_DELEGATE( void, RenderCommandDelegate, IRHIDevice& );
-    /** @brief 렌더 스레드가 프레젠트 직전과 직후에 부릅니다(`RenderThread::setPresentHook` · `setPostPresentHook`). 에디터 오버레이가 여기에 연결됩니다. */
-    using PresentHookDelegate = Delegate<build::PresentInDev<void( IRHIDevice&, RenderFramePacket& )>>;
-    /** @brief 렌더 스레드가 씬 렌더 뒤, 백버퍼 패스를 열기 전에 부릅니다(`RenderThread::setPrepareHook`). 그래프 기록 밖이라 업로드 토큰을 받는다(에디터 UI 의 그리기 목록). */
-    using PrepareHookDelegate = Delegate<build::PresentInDev<void( const RHIUploadPhase&, RenderFramePacket& )>>;
-    /** @brief 렌더 스레드가 프레임의 `beginFrame`(펜스 대기 자리) 바로 앞에서 부릅니다(`RenderThread::setBeginFrameHook`). 장치 손실 흉내 같은 개발 도구가 여기에 연결됩니다. */
-    using BeginFrameHookDelegate = Delegate<build::PresentInDev<void( IRHIDevice& )>>;
+    /** @brief 렌더 스레드가 프레젠트 직전과 직후에 부릅니다(`RenderThread::setPresentDelegate` · `setPostPresentDelegate`). 에디터 오버레이가 여기에 연결됩니다. */
+    using PresentDelegate = Delegate<build::PresentInDev<void( IRHIDevice&, RenderFramePacket& )>>;
+    /** @brief 렌더 스레드가 씬 렌더 뒤, 백버퍼 패스를 열기 전에 부릅니다(`RenderThread::setPrepareDelegate`). 그래프 기록 밖이라 업로드 토큰을 받는다(에디터 UI 의 그리기 목록). */
+    using PrepareDelegate = Delegate<build::PresentInDev<void( const RHIUploadPhase&, RenderFramePacket& )>>;
+    /** @brief 렌더 스레드가 프레임의 `beginFrame`(펜스 대기 자리) 바로 앞에서 부릅니다(`RenderThread::setBeginFrameDelegate`). 장치 손실 흉내 같은 개발 도구가 여기에 연결됩니다. */
+    using BeginFrameDelegate = Delegate<build::PresentInDev<void( IRHIDevice& )>>;
 
     /**
      * @class RenderThread
@@ -135,13 +135,13 @@ namespace sw
          * @brief 씬 렌더 뒤, 백버퍼 패스를 열기 직전에 부를 훅을 정합니다 — 렌더 패스 밖이라 업로드(버퍼 · 텍스처 · bindless 등록)를 한다.
          * @details 열린 패스 안의 업로드는 Vulkan 이 패스를 닫아 그 뒤의 드로우를 버린다(전송 계약 3 — 업로드는 그리기 기록 전에). present 훅은 그리기만 한다.
          */
-        void setPrepareHook( PrepareHookDelegate hook );
-        /** @brief 씬 렌더 뒤, Present 전에 열린 백버퍼 패스 안에서 부를 훅을 정합니다(패킷을 실행하는 스레드에서 불립니다). 그리기만 한다 — 업로드는 `setPrepareHook` 의 훅이 한다. */
-        void setPresentHook( PresentHookDelegate hook );
+        void setPrepareDelegate( PrepareDelegate callback );
+        /** @brief 씬 렌더 뒤, Present 전에 열린 백버퍼 패스 안에서 부를 훅을 정합니다(패킷을 실행하는 스레드에서 불립니다). 그리기만 한다 — 업로드는 `setPrepareDelegate` 의 훅이 한다. */
+        void setPresentDelegate( PresentDelegate callback );
         /** @brief Present 뒤에 부를 훅을 정합니다(멀티 뷰포트와 플랫폼 창 처리용). */
-        void setPostPresentHook( PresentHookDelegate hook );
+        void setPostPresentDelegate( PresentDelegate callback );
         /** @brief 프레임의 `beginFrame` 바로 앞 훅을 겁니다(렌더 스레드가 부른다). */
-        void setBeginFrameHook( BeginFrameHookDelegate hook );
+        void setBeginFrameDelegate( BeginFrameDelegate callback );
 
         /** @brief 붙은 디바이스입니다(없으면 nullptr). 렌더 쪽 일은 이 디바이스로 `executeAndWait` 안에서 한다. */
         IRHIDevice* getDevice() const { return _bindings._pDevice; }
@@ -252,8 +252,8 @@ namespace sw
         /** @brief 멈출 때 붙은 객체를 놓습니다 — 남은 렌더 타깃 읽기 · 맡긴 명령을 버리고 디바이스 · 렌더러 포인터와 컨텍스트 표시를 비운다. */
         void releaseBoundObjects();
         /** @brief 훅 세터 넷의 몸통입니다 — 받은 패킷을 다 끝낸 뒤 패킷 실행 역할을 빌려 @p pSlot 의 훅을 바꾼다. */
-        template <typename TSlot, typename THook>
-        void replaceHook( TSlot* pSlot, THook hook );
+        template <typename TSlot, typename TDelegate>
+        void replaceDelegate( TSlot* pSlot, TDelegate callback );
         /**
          * @brief 씬 렌더부터 present 훅, Present 까지의 프레임 본문입니다.
          * @details 남은 본문은 프레임 단계의 순서(컨텍스트 → beginFrame → 게임 뷰 → 미리보기 → 백버퍼 → 훅 → Present → 촬영)가 곧 의미라 더 나누지 않는다.
@@ -301,15 +301,15 @@ namespace sw
         /// @brief 패킷을 실행하는 스레드의 역할입니다(전용 워커면 그 스레드, 인라인이면 부른 스레드). 훅은 이 역할 아래에 있고 세터는 렌더 스레드를 비운 뒤 빌린다.
         SW_DEV_MEMBER( ThreadRole )
         _packetThread;
-        SW_DEV_MEMBER( PrepareHookDelegate )
-        _prepareHook SW_GUARDED_BY( _packetThread );
-        SW_DEV_MEMBER( PresentHookDelegate )
-        _presentHook SW_GUARDED_BY( _packetThread );
-        SW_DEV_MEMBER( PresentHookDelegate )
-        _postPresentHook SW_GUARDED_BY( _packetThread );
-        SW_DEV_MEMBER( BeginFrameHookDelegate )
-        _beginFrameHook SW_GUARDED_BY( _packetThread );
-        sw::thread      _thread;
+        SW_DEV_MEMBER( PrepareDelegate )
+        _prepareDelegate SW_GUARDED_BY( _packetThread );
+        SW_DEV_MEMBER( PresentDelegate )
+        _presentDelegate SW_GUARDED_BY( _packetThread );
+        SW_DEV_MEMBER( PresentDelegate )
+        _postPresentDelegate SW_GUARDED_BY( _packetThread );
+        SW_DEV_MEMBER( BeginFrameDelegate )
+        _beginFrameDelegate SW_GUARDED_BY( _packetThread );
+        sw::thread          _thread;
         PROPERTY( NoSave )
         atomic<bool> _bRunning;
         atomic<bool> _bContextBound; ///< 지금 실행 스레드에서 bindGraphicsContext 가 성공했는지 나타냅니다.

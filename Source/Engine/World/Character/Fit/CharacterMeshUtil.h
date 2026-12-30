@@ -25,7 +25,7 @@ namespace sw
 
     class Mesh;
 
-    /** @brief 병합 훅(`IMeshMergeHook`)이 보는 조각 하나입니다. */
+    /** @brief 병합 훅(`IMeshMerger`)이 보는 조각 하나입니다. */
     struct MeshMergeSource
     {
         hashed_string _name{};
@@ -33,13 +33,13 @@ namespace sw
     };
 
     /** @brief 병합의 머티리얼 그룹과 아틀라스 훅입니다. 훅이 없으면(nullptr) 그룹은 조각 이름이고 UV 는 그대로입니다. */
-    class IMeshMergeHook
+    class IMeshMerger
     {
     public:
-        IMeshMergeHook()                                   = default;
-        virtual ~IMeshMergeHook()                          = default;
-        IMeshMergeHook( const IMeshMergeHook& )            = delete;
-        IMeshMergeHook& operator=( const IMeshMergeHook& ) = delete;
+        IMeshMerger()                                = default;
+        virtual ~IMeshMerger()                       = default;
+        IMeshMerger( const IMeshMerger& )            = delete;
+        IMeshMerger& operator=( const IMeshMerger& ) = delete;
 
         /** @brief 조각이 들어갈 머티리얼 그룹을 반환합니다(아틀라스 하나가 그룹 하나입니다). */
         virtual hashed_string getMaterialGroup( const MeshMergeSource& source ) const = 0;
@@ -128,7 +128,7 @@ namespace sw
         /**
          * @brief 같은 스켈레톤을 따르는 스킨드 부품들(또는 스킨 없는 부품들)을 구간이 있는 메시 하나로 합칩니다 — 유닛 하나가 몸과 옷을 한 번에 스키닝하고, 구간 컴포넌트가 자기 머티리얼로 그립니다.
          * @details 부품은 조각으로 편다 — 구간 없는 부품은 메시 전체가, 구간 있는 부품은 고른 구간(`MeshMergePart::_listSection`)마다 조각 하나다(언리얼 Skeletal Mesh Merge 가
-         *          부품의 섹션마다 머티리얼 섹션을 내는 것과 같다). 합친 구간은 머티리얼 그룹마다 하나다. 그룹은 훅이 조각마다 고르고(`IMeshMergeHook::getMaterialGroup` — 아틀라스
+         *          부품의 섹션마다 머티리얼 섹션을 내는 것과 같다). 합친 구간은 머티리얼 그룹마다 하나다. 그룹은 훅이 조각마다 고르고(`IMeshMerger::getMaterialGroup` — 아틀라스
          *          하나가 그룹 하나, 훅이 없으면 조각 이름), 같은 그룹의 조각은 구간 안에서 입력 순서로 이어 붙는다. 구간의 시점 가시성은 원본 구간의 것이다.
          *          훅이 UV 를 옮기면(`remapUV`) 탄젠트를 다시 구한다. 훅은 조각의 이름 · 머티리얼만 본다(`MeshMergeSource`).
          *          조각이 쓰는 정점만 처음 쓰인 순서로 싣고 스킨 · 모프 타깃(이름으로 합치고 없는 부품은 0)이 따라온다. 낮은 상세 단계(LOD)는 합치지 않는다(병합 결과는 LOD 0 만 가진다).
@@ -139,7 +139,7 @@ namespace sw
          * @return 부품이 없거나, 메시가 nullptr 이거나, 정점 애니메이션을 가졌거나, 고른 구간이 메시에 없거나, 훅 없이 조각 이름이 겹쳤거나, 한 그룹에 시점 가시성이 섞였거나, 스킨 유무 · 본 수가 섞였거나,
          *         강체 부품이 첫 부품이거나 제 스킨을 가졌거나 소켓 본이 첫 부품의 본 수 밖이거나, 합친 정점이 하나도 없으면 그 까닭입니다.
          */
-        [[nodiscard]] static expected<MergeResult> mergeMeshes( vector_reference<const MeshMergePart> listPart, const IMeshMergeHook* pHooks );
+        [[nodiscard]] static expected<MergeResult> mergeMeshes( vector_reference<const MeshMergePart> listPart, const IMeshMerger* pMerger );
     };
 
     template <typename TStage>

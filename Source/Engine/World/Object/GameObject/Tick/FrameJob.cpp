@@ -20,12 +20,12 @@ namespace sw
         struct ScopedFrameJobBody
         {
             ScopedRollback<TickThreadState> _state;
-            ScopedParallelForHook           _parallelForHook;
+            ScopedParallelForWrapper        _parallelForWrapper;
 
             /** @param blockStart 나눠 도는 본문이면 블록의 시작 번호, 하나로 도는 본문이면 `kNoParallelBlock` */
             explicit ScopedFrameJobBody( uint32 blockStart )
                 : _state{ StructuralChangeBuffer::getThreadState(), makeState( blockStart ) }
-                , _parallelForHook{ &StructuralChangeBuffer::runParallelWithTickState }
+                , _parallelForWrapper{ &StructuralChangeBuffer::runParallelWithTickState }
             {
             }
 

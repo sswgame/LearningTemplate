@@ -161,7 +161,7 @@ namespace sw
         static void requireNoTombstone( uint64 accountID, ServiceTransaction& inoutTransaction );
         /**
          * @brief 묘비가 선(탈퇴를 마친) 계정을 계정 id 순으로 @p cursorKey 다음부터 @p maxCount 개까지 @p outListAccountID 뒤에 붙입니다. 다음 쪽 커서는 결과의 `_nextCursor` 입니다.
-         * @details 계정 키트의 탈퇴 훅 다시 돌기(`LoginStoreLogic::replayAccountDeletionHook`)만 부른다. 다른 키트는 묘비를 읽지 않고 판 있는 탈퇴 훅(`IAccountDeletionHook`)으로 받는다.
+         * @details 계정 키트의 탈퇴 훅 다시 돌기(`LoginStoreLogic::replayAccountDeletionListener`)만 부른다. 다른 키트는 묘비를 읽지 않고 판 있는 탈퇴 훅(`IAccountDeletionListener`)으로 받는다.
          *          유예 중인 탈퇴 예약은 묘비가 없어 들지 않는다(취소할 수 있다). 키가 깨진 묘비는 건너뛴다.
          */
         [[nodiscard]] static ServiceRecordPage readDeletedAccounts( IServiceStoreConnection& connection, string_view cursorKey, int32 maxCount, vector<uint64>& outListAccountID );

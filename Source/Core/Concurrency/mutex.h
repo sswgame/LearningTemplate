@@ -22,16 +22,16 @@ namespace sw
 {
 #if defined( SW_DO_CHECKS )
     // ------------------------------------------------------------------------------
-    // 1) LockHook — 잠금 시도 · 획득 · 해제를 듣는 함수 표(교착 검출기 `DeadlockDetector`)
+    // 1) LockListener — 잠금 시도 · 획득 · 해제를 듣는 함수 표(교착 검출기 `DeadlockDetector`)
     //    mutex · thread 는 이 표만 안다. 검출기는 컨테이너 · 호출 스택을 쓰므로 위층(Diagnostics)에 있다
     // ------------------------------------------------------------------------------
     /**
      * @brief 대기 사건을 받는 함수 표입니다. `spin_lock` · `mutex` 의 잠금과 `thread` 의 합류(스레드가 자기 합류 키를 잡고 있다가 끝날 때 놓는다)를 받는다. `LockDiagnostics::registerLockObserver` 로 겁니다(돌려받은 토큰이 사라지면 뗀다).
-     * @details 구현이 검출기 하나뿐이라 가상 인터페이스 대신 함수 포인터 표 + `_pUser` 다(`TaskProfileHook` 과 같은 모양). 배포에는 검출기가 없어 표도 칸도 짓지 않는다.
+     * @details 구현이 검출기 하나뿐이라 가상 인터페이스 대신 함수 포인터 표 + `_pUser` 다(`TaskProfileListener` 과 같은 모양). 배포에는 검출기가 없어 표도 칸도 짓지 않는다.
      *          잠금은 추적을 켠 실행(`LockDiagnostics::enableLockTracking`)에서만 부르고, `thread` 는 늘 부른다(시작 · 끝 · 합류는 드물다).
-     *          재진입 가드(`ScopedMutexHookReentry`) 안에서 불리므로 구현이 자기 `mutex` 를 잡아도 다시 불리지 않습니다. 키 `pLock` 은 주소로만 쓴다.
+     *          재진입 가드(`ScopedLockListenerReentry`) 안에서 불리므로 구현이 자기 `mutex` 를 잡아도 다시 불리지 않습니다. 키 `pLock` 은 주소로만 쓴다.
      */
-    struct LockHook
+    struct LockListener
     {
         /** @brief 사건 하나를 받는 함수입니다. @p pUser 는 표의 `_pUser`, @p access 는 쥐는 방식입니다(합류 키는 `Exclusive`). */
         using RecordFunction = void ( * )( void* pUser, void* pLock, LockMode access );
@@ -56,19 +56,19 @@ namespace sw
     public:
 #if defined( SW_DO_CHECKS )
         /** @brief 걸린 잠금 관찰자를 잠깐 떼어 두는 범위입니다(테스트가 엔진 검출기를 비우고 자기 관찰자를 걸 때). */
-        using LockObserverSuspension = Subscription::Target<const LockHook, Subscription::Capacity::Single>::Suspension;
+        using LockObserverSuspension = Subscription::Target<const LockListener, Subscription::Capacity::Single>::Suspension;
 
         /**
          * @brief 잠금 관찰자를 겁니다. 관찰자는 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 구독입니다.
          * @param pObserver 돌려준 토큰이 사라질 때까지 살아 있어야 합니다.
          */
-        [[nodiscard]] static Subscription registerLockObserver( const LockHook* pObserver );
+        [[nodiscard]] static Subscription registerLockObserver( const LockListener* pObserver );
         /** @brief 걸린 관찰자를 범위 동안 떼어 둡니다. 테스트만 쓴다. 범위가 끝날 때 칸이 비어 있어야 되돌린다. */
         [[nodiscard]] static LockObserverSuspension suspendLockObserver();
         /** @brief 걸린 잠금 관찰자입니다. 없으면 nullptr 입니다. */
-        static const LockHook* getLockHook();
+        static const LockListener* getLockListener();
         /** @brief 걸린 잠금 관찰자의 @p pRecord 에 사건 하나를 재진입 가드 안에서 알립니다. 추적 깃발은 보지 않는다(`thread` 의 시작 · 끝 · 합류는 늘 알린다). 그 칸이 비었으면 알리지 않습니다. */
-        static void notifyLockObserver( LockHook::RecordFunction LockHook::* pRecord, void* pLock, LockMode access );
+        static void notifyLockObserver( LockListener::RecordFunction LockListener::* pRecord, void* pLock, LockMode access );
 #endif
 
         /**
@@ -159,31 +159,31 @@ namespace sw
      * @details 훅 표시는 Engine 이미지의 `mutex.cpp` 에 하나 있고 이 형식의 내보낸 함수로만 만진다. 헤더의 `inline thread_local` 은 Windows 에서 DLL 마다
      *          따로 생긴다. 그러면 모듈 DLL 에 인라인된 `lock` 이 세운 표시를 검출기(Engine)가 보지 못하고, 검출기가 자기 `_mutex` 를 잡을 때 훅을 다시 타 스스로 멈춘다.
      */
-    class SW_API ScopedMutexHookReentry
+    class SW_API ScopedLockListenerReentry
     {
     public:
-        ScopedMutexHookReentry();
-        ~ScopedMutexHookReentry();
+        ScopedLockListenerReentry();
+        ~ScopedLockListenerReentry();
 
         // 복사본이 먼저 소멸하면 바깥 가드가 살아 있는데 훅 표시를 지워 관찰자가 다시 불린다 — 가드는 복사하지 않는다.
-        ScopedMutexHookReentry( const ScopedMutexHookReentry& )            = delete;
-        ScopedMutexHookReentry& operator=( const ScopedMutexHookReentry& ) = delete;
+        ScopedLockListenerReentry( const ScopedLockListenerReentry& )            = delete;
+        ScopedLockListenerReentry& operator=( const ScopedLockListenerReentry& ) = delete;
 
         explicit operator bool() const { return _bEntered; }
 
         /** @brief 이 스레드가 지금 관찰자 훅 안인지입니다. */
-        static bool isInHook();
+        static bool isInListener();
 
     private:
         uint8 _bEntered : 1;
     };
 
-    inline void LockDiagnostics::notifyLockObserver( LockHook::RecordFunction LockHook::* pRecord, void* pLock, LockMode access )
+    inline void LockDiagnostics::notifyLockObserver( LockListener::RecordFunction LockListener::* pRecord, void* pLock, LockMode access )
     {
-        ScopedMutexHookReentry guard;
+        ScopedLockListenerReentry guard;
         if ( static_cast<bool>( guard ) == false )
             return;
-        const LockHook* const pObserver = getLockHook();
+        const LockListener* const pObserver = getLockListener();
         if ( pObserver != nullptr && pObserver->*pRecord != nullptr )
             ( pObserver->*pRecord )( pObserver->_pUser, pLock, access );
     }

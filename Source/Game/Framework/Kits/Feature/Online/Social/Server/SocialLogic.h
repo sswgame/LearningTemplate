@@ -100,7 +100,7 @@ namespace sw
         void update( UnixMilliseconds now );
 
         /**
-         * @brief 탈퇴한 계정의 관계 레코드를 모두 지웁니다(친구 키트의 `IAccountDeletionHook` 몫). 저장소 스레드에서 부릅니다.
+         * @brief 탈퇴한 계정의 관계 레코드를 모두 지웁니다(친구 키트의 `IAccountDeletionListener` 몫). 저장소 스레드에서 부릅니다.
          * @details 내 줄(`<나>/<상대>`)과 상대 쪽 짝 줄을 지우고 상대 개수를 고친다. 내 쪽 줄이 없는 "나를 막은 사람" 은 역색인(`social_blocked_by`, `<막힌 사람>/<막은 사람>`)으로 찾는다.
          *          마지막으로 내 개수를 지운다. 짝마다 커밋하고 멱등이다. 짝을 지운 상대는 @p pOutListCounterpart(null 이 아니면)에 더한다.
          */

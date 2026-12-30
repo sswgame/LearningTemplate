@@ -2,7 +2,7 @@
  * @file OutfitAtlasComposer.h
  * @brief 아틀라스 굽기의 순수 계산 — 부품 텍스처를 한 장에 앉히는 배치, 배치대로 UV 를 옮기는 병합 훅, 텍스처 픽셀을 배치에 옮겨 그리는 합성입니다.
  * @details 같은 옷차림을 오래 쓰는 캐릭터(NPC 세트)는 부품마다 텍스처 · 머티리얼이 따로라 그리기 호출이 부품 수만큼 든다. 아틀라스는 부품 텍스처를 한 장에 모으고
- *          부품 메시의 UV 를 그 자리로 옮겨, 부품들이 머티리얼 하나(구간 하나)로 그려지게 한다(`CharacterMeshUtil::mergeMeshes` 의 훅 `IMeshMergeHook`).
+ *          부품 메시의 UV 를 그 자리로 옮겨, 부품들이 머티리얼 하나(구간 하나)로 그려지게 한다(`CharacterMeshUtil::mergeMeshes` 의 훅 `IMeshMerger`).
  *          이 파일은 디스크도 GPU 도 모른다 — 읽기 · 쓰기와 명령은 에디터의 `OutfitAtlasDef` 가 한다. 언리얼 Mutable 의 텍스처 합성(Compose)과 같은 자리다.
  */
 #pragma once
@@ -52,15 +52,15 @@ namespace sw
     };
 
     /**
-     * @class OutfitAtlasMergeHook
+     * @class OutfitAtlasMerger
      * @brief 배치(`OutfitAtlasLayout`)대로 부품을 한 머티리얼 그룹으로 모으고 UV 를 아틀라스 안의 자리로 옮기는 병합 훅입니다.
      * @details 배치에 있는 부품은 모두 @p groupName 그룹이 되고, 없는 부품은 자기 이름의 그룹으로 남아 UV 도 그대로다. 옮길 UV 는 0..1 안이어야 한다 —
      *          타일링 UV 는 아틀라스에 앉힐 수 없어 범위 밖 UV 는 가장자리로 자르고 센다(`getClampedUVCount`; 부르는 쪽이 데이터 오류로 알린다).
      */
-    class SW_EDITOR_API OutfitAtlasMergeHook final : public IMeshMergeHook
+    class SW_EDITOR_API OutfitAtlasMerger final : public IMeshMerger
     {
     public:
-        OutfitAtlasMergeHook( const hashed_string& groupName, uint32 atlasSize, vector<OutfitAtlasRect> listRect );
+        OutfitAtlasMerger( const hashed_string& groupName, uint32 atlasSize, vector<OutfitAtlasRect> listRect );
 
         hashed_string getMaterialGroup( const MeshMergeSource& source ) const override;
         float2        remapUV( const MeshMergeSource& source, const float2& uv ) const override;

@@ -11,7 +11,7 @@
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardService.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionListener.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
@@ -38,7 +38,7 @@ namespace sw
                 , _logic{}
                 , _service{}
                 , _scoreSink{ _logic }
-                , _accountDeletionHook{ &_logic }
+                , _accountDeletionListener{ &_logic }
             {
             }
 
@@ -98,7 +98,7 @@ namespace sw
             }
 
             /** @brief 탈퇴한 계정의 통계 · 업적 · 점수 · 시즌 결과와 캐시 순위 · 이름을 지운다(`LeaderboardLogic::deleteAccount`). */
-            const IAccountDeletionHook* getAccountDeletionHook() const override { return &_accountDeletionHook; }
+            const IAccountDeletionListener* getAccountDeletionListener() const override { return &_accountDeletionListener; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 기록 쓰기. */
             int32 getOpenJobCount() const override { return _logic.getPendingCount(); }
@@ -138,11 +138,11 @@ namespace sw
             }
 
         private:
-            SharedAssetRef<LeaderboardCatalog>                                                                                 _pCatalog; ///< 설정 `_catalog` 의 공유 캐시 한 벌(없으면 nullptr)
-            LeaderboardLogic                                                                                                   _logic;
-            LeaderboardService                                                                                                 _service;
-            LeaderboardScoreSink                                                                                               _scoreSink;           ///< `_logic` 를 빌린다(뒤에 선언)
-            AccountDeletionHookMember<LeaderboardLogic, &LeaderboardLogic::deleteAccount, IAccountDeletionHook::kFirstVersion> _accountDeletionHook; ///< `_logic` 를 빌린다(뒤에 선언)
+            SharedAssetRef<LeaderboardCatalog>                                                                                         _pCatalog; ///< 설정 `_catalog` 의 공유 캐시 한 벌(없으면 nullptr)
+            LeaderboardLogic                                                                                                           _logic;
+            LeaderboardService                                                                                                         _service;
+            LeaderboardScoreSink                                                                                                       _scoreSink;               ///< `_logic` 를 빌린다(뒤에 선언)
+            AccountDeletionListenerMember<LeaderboardLogic, &LeaderboardLogic::deleteAccount, IAccountDeletionListener::kFirstVersion> _accountDeletionListener; ///< `_logic` 를 빌린다(뒤에 선언)
         };
     } // namespace
 

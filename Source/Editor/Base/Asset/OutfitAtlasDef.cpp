@@ -271,22 +271,22 @@ namespace sw::editor
             [[nodiscard]] static bool mergeParts( const OutfitAtlasDef& def, const vector<shared_ptr<Mesh>>& listMesh, uint32 atlasSize, const vector<OutfitAtlasRect>& listRect,
                                                   CharacterMeshUtil::MergeResult& outMerged )
             {
-                const OutfitAtlasMergeHook hooks( def._group, atlasSize, listRect );
-                vector<MeshMergePart>      listMergePart;
+                const OutfitAtlasMerger merger( def._group, atlasSize, listRect );
+                vector<MeshMergePart>   listMergePart;
                 for ( size_t partIndex = 0; partIndex < def._listPart.size(); ++partIndex )
                 {
                     listMergePart.push_back( MeshMergePart{ def._listPart[partIndex]._name, hashed_string{}, listMesh[partIndex].get() } );
                 }
-                expected<CharacterMeshUtil::MergeResult> merged = CharacterMeshUtil::mergeMeshes( listMergePart, &hooks );
+                expected<CharacterMeshUtil::MergeResult> merged = CharacterMeshUtil::mergeMeshes( listMergePart, &merger );
                 if ( merged.has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasMerge", "Outfit atlas merge: %#", merged.error() );
                     return false;
                 }
                 outMerged = std::move( *merged );
-                if ( hooks.getClampedUVCount() > 0 )
+                if ( merger.getClampedUVCount() > 0 )
                 {
-                    SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasUVsLie", "Outfit atlas: %# UVs lie outside 0..1 - tiled textures cannot be put into an atlas, nothing was written", hooks.getClampedUVCount() );
+                    SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasUVsLie", "Outfit atlas: %# UVs lie outside 0..1 - tiled textures cannot be put into an atlas, nothing was written", merger.getClampedUVCount() );
                     return false;
                 }
                 return true;

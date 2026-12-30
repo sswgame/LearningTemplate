@@ -180,7 +180,7 @@ namespace sw
                 t_tickThreadState._parallelBlockStart = start;
                 if ( _state._pHierarchy != nullptr )
                     t_tickThreadState._pListPendingSlot = _state._pHierarchy->findPendingSlotList(); // 목록은 스레드마다 하나다
-                const ScopedParallelForHook hook{ &StructuralChangeBuffer::runParallelWithTickState };
+                const ScopedParallelForWrapper wrapper{ &StructuralChangeBuffer::runParallelWithTickState };
                 ( *_pBody )( start, end );
             }
         };

@@ -34,7 +34,7 @@ namespace sw
         , _reloadLockSubscription{}
         , _bEditorModuleActive{ SW_TRUE }
         , _bFreshEditorInstance{ SW_FALSE }
-        , _bRenderHooksBound{ SW_FALSE }
+        , _bRenderDelegatesBound{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -42,7 +42,7 @@ namespace sw
     EditorHostModule::~EditorHostModule()
     {
         // 에디터 shutdown 이 씬 뷰 · 게임 뷰 RT 를 놓을 때 렌더 스레드를 쓴다 — 루프의 `shutdown` 이 인스턴스를 내린 뒤라 이제 뗀다(렌더 스레드가 사라진 객체를 부르지 않는다).
-        registerRenderHooks( false );
+        registerRenderDelegates( false );
         _reloadManager.unregisterModuleClient( config::kTargetEditorModule, _editorReloadClient );
     }
 
@@ -71,24 +71,24 @@ namespace sw
         // 에디터 창은 패널 배치가 겹치는 크기 아래로 줄이지 않는다.
         if ( _loop.getWindow() != nullptr )
             _loop.getWindow()->setMinimumClientSize( kMinClientWidth, kMinClientHeight );
-        registerRenderHooks( true );
+        registerRenderDelegates( true );
         return true;
     }
 
-    void EditorHostModule::registerRenderHooks( bool bRegister )
+    void EditorHostModule::registerRenderDelegates( bool bRegister )
     {
         RenderThread* const pRenderThread = _engine.getRenderThread();
         // 이미 그 상태면 다시 걸거나 떼지 않는다.
-        if ( pRenderThread == nullptr || ( _bRenderHooksBound == SW_TRUE ) == bRegister )
+        if ( pRenderThread == nullptr || ( _bRenderDelegatesBound == SW_TRUE ) == bRegister )
             return;
         // 헤드리스 호스트는 렌더 스레드를 시작하지 않아 걸 것이 없다. 뗄 때는 묻지 않는다 — 장치가 내려간 뒤에도 훅은 이 객체를 가리킨다.
         if ( bRegister && pRenderThread->isAttached() == false )
             return;
         // 세터가 렌더 스레드를 비운 뒤 바꾼다 — 렌더 스레드가 훅을 부르는 중에 덮이거나, 뗀 뒤에 이 객체를 부르는 일이 없다.
-        pRenderThread->setPrepareHook( bRegister ? SW_DELEGATE_METHOD( PrepareHookDelegate, &EditorHostModule::onPrepareRender, this ) : PrepareHookDelegate{} );
-        pRenderThread->setPresentHook( bRegister ? SW_DELEGATE_METHOD( PresentHookDelegate, &EditorHostModule::onRender, this ) : PresentHookDelegate{} );
-        pRenderThread->setPostPresentHook( bRegister ? SW_DELEGATE_METHOD( PresentHookDelegate, &EditorHostModule::onPostPresent, this ) : PresentHookDelegate{} );
-        _bRenderHooksBound = bRegister ? SW_TRUE : SW_FALSE;
+        pRenderThread->setPrepareDelegate( bRegister ? SW_DELEGATE_METHOD( PrepareDelegate, &EditorHostModule::onPrepareRender, this ) : PrepareDelegate{} );
+        pRenderThread->setPresentDelegate( bRegister ? SW_DELEGATE_METHOD( PresentDelegate, &EditorHostModule::onRender, this ) : PresentDelegate{} );
+        pRenderThread->setPostPresentDelegate( bRegister ? SW_DELEGATE_METHOD( PresentDelegate, &EditorHostModule::onPostPresent, this ) : PresentDelegate{} );
+        _bRenderDelegatesBound = bRegister ? SW_TRUE : SW_FALSE;
     }
 
     bool EditorHostModule::isEditorReloadLocked() const
@@ -185,7 +185,7 @@ namespace sw
         return static_cast<CameraComponent*>( _editorAPI.getSceneViewCamera( _editor ) );
     }
 
-    // 아래 셋은 렌더 스레드가 부른다(`registerRenderHooks`).
+    // 아래 셋은 렌더 스레드가 부른다(`registerRenderDelegates`).
     void EditorHostModule::onPrepareRender( const RHIUploadPhase& phase, const RenderFramePacket& /*framePacket*/ )
     {
         if ( hasEditor() == false )

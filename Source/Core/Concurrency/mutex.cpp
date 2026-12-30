@@ -11,7 +11,7 @@ namespace sw
     {
 #if defined( SW_DO_CHECKS )
         /** @brief 걸린 잠금 관찰자(교착 검출기)입니다. 잠금마다 acquire 읽기 하나입니다. */
-        Subscription::Target<const LockHook, Subscription::Capacity::Single> s_lockObserverTarget{};
+        Subscription::Target<const LockListener, Subscription::Capacity::Single> s_lockObserverTarget{};
 
         /** @brief 이 스레드가 쥔 잠금 하나입니다. */
         struct HeldLock
@@ -30,8 +30,8 @@ namespace sw
         thread_local uint32 t_heldLockDepth{ 0 };
         /** @brief 잎 잠금 규칙에서 뺀 범위의 깊이입니다(`ScopedLeafLockExemption`). 0 보다 크면 `getHeldLockDepth` 는 0 입니다. */
         thread_local uint32 t_leafLockExemptionDepth{ 0 };
-        /** @brief 이 스레드가 잠금 관찰자 훅 안인지입니다(`ScopedMutexHookReentry`). */
-        thread_local bool t_bInHook{ false };
+        /** @brief 이 스레드가 잠금 관찰자 훅 안인지입니다(`ScopedLockListenerReentry`). */
+        thread_local bool t_bInListener{ false };
 
         /** @brief 이 스레드의 목록에서 @p pLock 칸입니다. 없으면 nullptr 입니다. 푸는 것은 대개 마지막에 쥔 것이라 뒤에서부터 찾습니다. */
         HeldLock* findHeldLock( const void* pLock )
@@ -52,22 +52,22 @@ namespace sw
     } // namespace
 
 #if defined( SW_DO_CHECKS )
-    ScopedMutexHookReentry::ScopedMutexHookReentry()
-        : _bEntered{ t_bInHook == false }
+    ScopedLockListenerReentry::ScopedLockListenerReentry()
+        : _bEntered{ t_bInListener == false }
     {
         if ( _bEntered )
-            t_bInHook = true;
+            t_bInListener = true;
     }
 
-    ScopedMutexHookReentry::~ScopedMutexHookReentry()
+    ScopedLockListenerReentry::~ScopedLockListenerReentry()
     {
         if ( _bEntered )
-            t_bInHook = false;
+            t_bInListener = false;
     }
 
-    bool ScopedMutexHookReentry::isInHook()
+    bool ScopedLockListenerReentry::isInListener()
     {
-        return t_bInHook;
+        return t_bInListener;
     }
 #endif
 
@@ -86,7 +86,7 @@ namespace sw
     }
 
 #if defined( SW_DO_CHECKS )
-    Subscription LockDiagnostics::registerLockObserver( const LockHook* pObserver )
+    Subscription LockDiagnostics::registerLockObserver( const LockListener* pObserver )
     {
         return s_lockObserverTarget.bind( pObserver );
     }
@@ -96,7 +96,7 @@ namespace sw
         return LockObserverSuspension{ s_lockObserverTarget };
     }
 
-    const LockHook* LockDiagnostics::getLockHook()
+    const LockListener* LockDiagnostics::getLockListener()
     {
         return s_lockObserverTarget.get();
     }
@@ -114,7 +114,7 @@ namespace sw
     uint32 LockDiagnostics::getHeldLockDepth()
     {
 #if defined( SW_DO_CHECKS )
-        if ( ScopedMutexHookReentry::isInHook() )
+        if ( ScopedLockListenerReentry::isInListener() )
             return 0;
         return t_leafLockExemptionDepth != 0 ? 0 : t_heldLockDepth;
 #else

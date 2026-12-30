@@ -108,11 +108,11 @@ namespace sw
     /** @brief 끊김, 세션 다시 읽기, 탈퇴 정리의 입력입니다. 완료가 없고 부작용만 있습니다. */
     struct LoginMaintenanceInput
     {
-        vector<LoginSessionRef>          _listOnline{};
-        uint64                           _disconnectedSessionID{ 0 };
-        UnixMilliseconds                 _now{ 0 };
-        int32                            _deleteCount{ 0 };
-        vector<AccountDeletionHookEntry> _listAccountDeletionHook{}; ///< 탈퇴 정리가 부를 키트 훅(정리 일에만 싣는다)
+        vector<LoginSessionRef>              _listOnline{};
+        uint64                               _disconnectedSessionID{ 0 };
+        UnixMilliseconds                     _now{ 0 };
+        int32                                _deleteCount{ 0 };
+        vector<AccountDeletionListenerEntry> _listAccountDeletionListener{}; ///< 탈퇴 정리가 부를 키트 훅(정리 일에만 싣는다)
     };
 
     /**
@@ -328,7 +328,7 @@ namespace sw
                 if ( input._listOnline.empty() == false )
                     logic.refreshSessions( input._listOnline, input._now );
                 if ( input._deleteCount > 0 )
-                    (void)logic.deleteDueAccounts( input._now, input._deleteCount, input._listAccountDeletionHook );
+                    (void)logic.deleteDueAccounts( input._now, input._deleteCount, input._listAccountDeletionListener );
                 return serviceResult;
             }
 
@@ -406,7 +406,7 @@ namespace sw
         , _deletionReplay{}
         , _store{}
         , _sharedWindow{}
-        , _listAccountDeletionHook{}
+        , _listAccountDeletionListener{}
         , _hashQueue{}
         , _mapPasswordCall{}
         , _mapHashJobToCall{}
@@ -511,28 +511,28 @@ namespace sw
         updateRevocations( now );
         if ( _deletionReplay.tryStart( _store, now ) )
         {
-            _deletionReplay.start( _store, [listEntry = _listAccountDeletionHook, rollout = _deletionReplayRollout, now]( IServiceStoreConnection& connection, ServiceBackfillReport& outReport )
-            { return LoginStoreLogic::replayAccountDeletionHook( connection, listEntry, LoginLogicInternal::kDeletionReplayAccountsPerRun, rollout, now, outReport ); } );
+            _deletionReplay.start( _store, [listEntry = _listAccountDeletionListener, rollout = _deletionReplayRollout, now]( IServiceStoreConnection& connection, ServiceBackfillReport& outReport )
+            { return LoginStoreLogic::replayAccountDeletionListener( connection, listEntry, LoginLogicInternal::kDeletionReplayAccountsPerRun, rollout, now, outReport ); } );
         }
     }
 
-    bool LoginLogic::setAccountDeletionHook( vector<AccountDeletionHookEntry> listEntry, ServiceScheduler* pScheduler, Duration rollout )
+    bool LoginLogic::setAccountDeletionListener( vector<AccountDeletionListenerEntry> listEntry, ServiceScheduler* pScheduler, Duration rollout )
     {
         bool bReplay = false;
-        for ( const AccountDeletionHookEntry& entry : listEntry )
+        for ( const AccountDeletionListenerEntry& entry : listEntry )
         {
             // 진행 레코드 키가 키트 이름이다. 받지 못할 이름은 판을 올린 뒤에야 다시 돌기가 멈춰 드러나므로 기동에서 막는다
-            const uint32 version = entry._pHook->getVersion();
-            if ( version < IAccountDeletionHook::kFirstVersion || ServiceTransaction::isValidKey( entry._kitName ) == false )
+            const uint32 version = entry._pListener->getVersion();
+            if ( version < IAccountDeletionListener::kFirstVersion || ServiceTransaction::isValidKey( entry._kitName ) == false )
             {
-                SW_LOG_ERROR_ID( "LoginLogic.AccountDeletionHookInvalid", "LoginLogic: the after-delete hook of kit '%#' needs a version of 1 or more and a kit name usable as a store key",
+                SW_LOG_ERROR_ID( "LoginLogic.AccountDeletionListenerInvalid", "LoginLogic: the after-delete hook of kit '%#' needs a version of 1 or more and a kit name usable as a store key",
                                  entry._kitName.c_str() );
                 return false;
             }
-            bReplay = bReplay || version > IAccountDeletionHook::kFirstVersion;
+            bReplay = bReplay || version > IAccountDeletionListener::kFirstVersion;
         }
-        _listAccountDeletionHook = std::move( listEntry );
-        _deletionReplayRollout   = rollout;
+        _listAccountDeletionListener = std::move( listEntry );
+        _deletionReplayRollout       = rollout;
         if ( bReplay == false )
             return true;
         if ( pScheduler == nullptr )
@@ -1010,9 +1010,9 @@ namespace sw
         if ( maxCount <= 0 )
             return;
         LoginMaintenanceInput input;
-        input._now                     = now;
-        input._deleteCount             = maxCount;
-        input._listAccountDeletionHook = _listAccountDeletionHook;
+        input._now                         = now;
+        input._deleteCount                 = maxCount;
+        input._listAccountDeletionListener = _listAccountDeletionListener;
         submitMaintenance( std::move( input ) );
     }
 

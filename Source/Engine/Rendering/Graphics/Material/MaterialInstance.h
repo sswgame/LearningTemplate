@@ -19,7 +19,7 @@ namespace sw
     class Texture2D;
     enum class MaterialChangeType : uint8;
     template <typename TOwner>
-    class RHIRenderResourceHook;
+    class RHIRenderResourceListener;
 
     /**
      * @class MaterialInstance
@@ -62,11 +62,11 @@ namespace sw
         /** @brief 대입을 금지합니다. */
         MaterialInstance& operator=( const MaterialInstance& ) = delete;
 
-        /** @brief (디바이스 통보 — `_renderResourceHook`) 그 디바이스로 요청한 덮어쓴 텍스처를 놓습니다. 상수 버퍼는 프록시가 같은 통보를 받는다. */
+        /** @brief (디바이스 통보 — `_renderResourceListener`) 그 디바이스로 요청한 덮어쓴 텍스처를 놓습니다. 상수 버퍼는 프록시가 같은 통보를 받는다. */
         void releaseRHI( IRHIDevice* pDevice );
-        /** @brief (디바이스 통보 — `_renderResourceHook`) 디바이스가 이미 없을 때 부릅니다. 텍스처 참조만 놓습니다. */
+        /** @brief (디바이스 통보 — `_renderResourceListener`) 디바이스가 이미 없을 때 부릅니다. 텍스처 참조만 놓습니다. */
         void clearRHI( IRHIDevice* pDevice );
-        /** @brief (디바이스 통보, `_renderResourceHook`) 새 디바이스에서 할 일이 없습니다. 덮어쓴 텍스처는 다음 패킹이 다시 요청한다. */
+        /** @brief (디바이스 통보, `_renderResourceListener`) 새 디바이스에서 할 일이 없습니다. 덮어쓴 텍스처는 다음 패킹이 다시 요청한다. */
         [[nodiscard]] bool initRHI( IRHIDevice* ) { return true; }
 
         /**
@@ -266,6 +266,6 @@ namespace sw
         [[maybe_unused]] uint8 _instReserved : 7;
 
         /** @brief 디바이스 수명 통보를 받아 위 `releaseRHI` · `clearRHI` 로 넘긴다(상속 대신 멤버 — 이 헤더가 RHI 를 include 하지 않는다). 마지막 멤버라 먼저 사라진다. */
-        unique_ptr<RHIRenderResourceHook<MaterialInstance>> _renderResourceHook;
+        unique_ptr<RHIRenderResourceListener<MaterialInstance>> _renderResourceListener;
     };
 } // namespace sw

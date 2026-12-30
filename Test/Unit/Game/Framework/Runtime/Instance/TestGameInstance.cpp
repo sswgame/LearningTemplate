@@ -83,13 +83,13 @@ namespace
         bool onPrepareContent( const sw::ContentPreparationKey& token ) override
         {
             (void)token; // 구성을 바꾸는 입구(`ModSession::applyForGame`)는 이 증표 없이는 부를 수 없다
-            _prepareOrder = ++_hookCounter;
+            _prepareOrder = ++_callbackCounter;
             return getGameScope().registerBorrowed<sw::IContentConfiguration>( &_contentConfig );
         }
         bool onInitialize() override
         {
             ++_initializeCount;
-            _initializeOrder      = ++_hookCounter;
+            _initializeOrder      = ++_callbackCounter;
             _pContentAtInitialize = sw::GameInstanceSubsystem::findSubsystem<sw::IContentConfiguration>();
             switch ( _step )
             {
@@ -125,7 +125,7 @@ namespace
         static constexpr uint64 kTestContentHash = 0x5eedu;
 
         TestContentConfiguration         _contentConfig{};
-        uint32                           _hookCounter{ 0 };
+        uint32                           _callbackCounter{ 0 };
         uint32                           _prepareOrder{ 0 };
         uint32                           _initializeOrder{ 0 };
         const sw::IContentConfiguration* _pContentAtInitialize{ nullptr }; ///< 파생 초기화에서 찾은 구성 창구

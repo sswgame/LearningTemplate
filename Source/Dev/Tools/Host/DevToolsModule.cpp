@@ -100,7 +100,7 @@ namespace sw
         /**
          * @class DevToolsModule
          * @brief 개발 구성의 개발 계층입니다 — 개발 도구 호스트(`DevToolsHostSubsystem`) 연결, 동적 모듈 구성이면 핫 리로드(`ModuleHotReloadController`), App 의 자동화 · 기동 측정을 듭니다.
-         * @details 호스트는 같은 순서로 부른다 — `addToHostScope`(호스트 범위를 세울 때) → `attachFrameHooks`(엔진 기동 뒤) → 호스트 서비스 `DevConsole` 의 콘솔 세우기 · 내리기 → `detach`(엔진 종료 앞).
+         * @details 호스트는 같은 순서로 부른다 — `addToHostScope`(호스트 범위를 세울 때) → `attachFrameListener`(엔진 기동 뒤) → 호스트 서비스 `DevConsole` 의 콘솔 세우기 · 내리기 → `detach`(엔진 종료 앞).
          * @details 정적 모듈 구성(웹 · Android 개발 — `SW_STATIC_MODULES`)은 핫 리로드 컨트롤러(`Module/HotReload/`)를 짓지 않는다 — 리로드 창구는 리로드가 없다고 답한다.
          *          기동 단계표는 이 계층을 만든 때(호스트 `initialize` 의 첫 줄)부터 잰다.
          */
@@ -184,9 +184,9 @@ namespace sw
 #endif
 
             bool runEditorModuleCommandlets( const CommandLine& commandLine ) override { return EditorModuleCommandlet::runRequested( commandLine ); }
-            void attachFrameHooks( Engine& engine ) override
+            void attachFrameListener( Engine& engine ) override
             {
-                _frameSubscription = engine.getFrameHooks().add( _pDevTools->makeFrameHooks() );
+                _frameSubscription = engine.getFrameListeners().add( _pDevTools->makeFrameListener() );
                 _pDevTools->attachDevFeatures();
             }
             void addConsoleHostService( SubsystemCollection& hostSubsystems, const utf8* pGameServiceName ) override

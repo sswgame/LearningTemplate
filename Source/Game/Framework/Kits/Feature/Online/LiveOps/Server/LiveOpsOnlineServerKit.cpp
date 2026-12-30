@@ -9,7 +9,7 @@
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushProviderConfig.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventQuery.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionListener.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSink.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
@@ -82,7 +82,7 @@ namespace sw
                 , _offlinePush{ &_dispatcher }
                 , _eventQuery{ &_logic }
                 , _providerSet{}
-                , _accountDeletionHook{ &_dispatcher }
+                , _accountDeletionListener{ &_dispatcher }
                 , _settings{}
             {
             }
@@ -130,7 +130,7 @@ namespace sw
             }
 
             /** @brief 탈퇴한 계정의 기기 푸시 토큰과 메모리에 남은 재시도 배달을 지운다(`PushNotificationDispatcher::deleteAccountWithDeliveries`). 운영 이벤트 정의 · 토픽 알림 표에는 계정이 없다. */
-            const IAccountDeletionHook* getAccountDeletionHook() const override { return &_accountDeletionHook; }
+            const IAccountDeletionListener* getAccountDeletionListener() const override { return &_accountDeletionListener; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 요청. */
             int32 getOpenJobCount() const override { return _logic.getPendingCount(); }
@@ -166,14 +166,14 @@ namespace sw
             }
 
         private:
-            LiveOpsLogic                                                                                                                                         _logic;
-            LiveOpsService                                                                                                                                       _service;
-            PushNotificationDispatcher                                                                                                                           _dispatcher;
-            LiveOpsOfflinePush                                                                                                                                   _offlinePush; ///< 발송기를 빌려 쓰므로 뒤에 선언한다
-            LiveOpsEventQuery                                                                                                                                    _eventQuery;
-            OnlineProviderGroup<PushProviderConfig>                                                                                                              _providerSet;
-            AccountDeletionHookMember<PushNotificationDispatcher, &PushNotificationDispatcher::deleteAccountWithDeliveries, IAccountDeletionHook::kFirstVersion> _accountDeletionHook;
-            LiveOpsKitConfig                                                                                                                                     _settings; ///< `initialize` 가 읽어 `start` 가 로직에 넘긴다
+            LiveOpsLogic                                                                                                                                                 _logic;
+            LiveOpsService                                                                                                                                               _service;
+            PushNotificationDispatcher                                                                                                                                   _dispatcher;
+            LiveOpsOfflinePush                                                                                                                                           _offlinePush; ///< 발송기를 빌려 쓰므로 뒤에 선언한다
+            LiveOpsEventQuery                                                                                                                                            _eventQuery;
+            OnlineProviderGroup<PushProviderConfig>                                                                                                                      _providerSet;
+            AccountDeletionListenerMember<PushNotificationDispatcher, &PushNotificationDispatcher::deleteAccountWithDeliveries, IAccountDeletionListener::kFirstVersion> _accountDeletionListener;
+            LiveOpsKitConfig                                                                                                                                             _settings; ///< `initialize` 가 읽어 `start` 가 로직에 넘긴다
         };
     } // namespace
 

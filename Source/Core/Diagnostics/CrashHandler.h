@@ -1,7 +1,7 @@
 /**
  * @file CrashHandler.h
  * @brief 처리되지 않은 예외와 치명적인 시그널을 잡아 심볼 변환한 콜 스택 · 미니덤프 · 컨텍스트를 남깁니다.
- * @details OS 훅(`CrashHandlerProcessHook`)은 플랫폼 파일(`Windows` · `Posix` · `Web` 의 `*CrashHandlerProcessHook.cpp`)이 구현한다.
+ * @details OS 훅(`CrashHandlerProcessBinding`)은 플랫폼 파일(`Windows` · `Posix` · `Web` 의 `*CrashHandlerProcessBinding.cpp`)이 구현한다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -38,12 +38,12 @@ namespace sw
     };
 
     /**
-     * @struct CrashHandlerProcessHook
+     * @struct CrashHandlerProcessBinding
      * @brief OS 훅(예외 필터 · 시그널 처리기)입니다. 처음 처리기가 설치될 때 걸고 마지막이 풀릴 때 뗍니다.
      * @details 크래시 모듈 안쪽 전용입니다. OS 는 훅을 프로세스에 하나만 두므로 이 상태(이전 필터 · 보고 스레드)만 프로세스 전역이고, 보고할 처리기는
      *          `CrashHandler::_s_pInstalled` 로 찾는다.
      */
-    struct CrashHandlerProcessHook
+    struct CrashHandlerProcessBinding
     {
         /** @brief 보고가 시한 안에 한 걸음도 나아가지 않아 버리고 끝낼 때 stderr 에 바로 쓰는 줄입니다(두 플랫폼이 같은 글을 쓴다. 크래시 테스트가 이 글을 찾는다). */
         static constexpr utf8 kReportStalledMessage[] = "\n[CrashHandler] crash report made no progress before its deadline - exiting without it\n";
@@ -183,12 +183,12 @@ namespace sw
         void uninstall();
 
         /** @brief OS 훅(플랫폼 파일)은 가장 안쪽 처리기(`_s_pInstalled`)를 읽는다. */
-        friend struct CrashHandlerProcessHook;
+        friend struct CrashHandlerProcessBinding;
 
     private:
         /// @brief 진척 없이 버틸 기본 시간(초)입니다(`setReportDeadline`).
         static constexpr uint32 kDefaultReportDeadlineSeconds = 20;
-        /// @brief 다른 스레드의 보고를 기다리는 횟수입니다(10 ms 씩, 보고가 멈춘 경우를 위한 30 초 상한 — `CrashHandlerProcessHook::tryClaimReport`).
+        /// @brief 다른 스레드의 보고를 기다리는 횟수입니다(10 ms 씩, 보고가 멈춘 경우를 위한 30 초 상한 — `CrashHandlerProcessBinding::tryClaimReport`).
         static constexpr uint32 kReportWaitStepCount = 3000;
 
         /**
@@ -198,7 +198,7 @@ namespace sw
          */
         static atomic<CrashHandler*> _s_pInstalled;
         /**
-         * @brief 지금 크래시를 보고하는 스레드의 ID 입니다(0 이면 아무도 쓰지 않는다). 플랫폼 진입점이 `CrashHandlerProcessHook::tryClaimReport` 로 잡는다.
+         * @brief 지금 크래시를 보고하는 스레드의 ID 입니다(0 이면 아무도 쓰지 않는다). 플랫폼 진입점이 `CrashHandlerProcessBinding::tryClaimReport` 로 잡는다.
          * @details bool 로 두면 두 스레드가 거의 동시에 죽을 때 두 번째 스레드가 "이미 보고 중" 을 보고 곧장 프로세스를 끝내, 첫 스레드가 덤프를
          *          쓰는 도중에 끊긴다. 같은 스레드가 보고하다 또 죽은 경우와 다른 스레드가 죽은 경우를 가르려고 ID 를 둔다.
          */

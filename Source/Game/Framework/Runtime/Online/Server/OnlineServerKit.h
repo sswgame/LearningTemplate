@@ -32,7 +32,7 @@
 #include "Engine/Base/Module/IServerKitLocator.h"
 
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionListener.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
@@ -177,8 +177,8 @@ namespace sw
 
         // 키트가 `initialize` 에서 채운다(`IOnlineServerKit::addTTLRule`). 런타임이 키트를 모두 띄운 뒤 기반 규칙과 함께 보존 쓸기에 넘긴다.
         vector<ServiceTTLRule> _listTTLRule{};
-        // 런타임이 키트의 `initialize` 가 성공할 때마다 `getAccountDeletionHook` 를 키트 이름과 함께 모은다. 계정 키트가 `start` 에서 탈퇴 정리에 넘긴다. 훅은 키트가 소유한다.
-        vector<AccountDeletionHookEntry> _listAccountDeletionHook{};
+        // 런타임이 키트의 `initialize` 가 성공할 때마다 `getAccountDeletionListener` 를 키트 이름과 함께 모은다. 계정 키트가 `start` 에서 탈퇴 정리에 넘긴다. 훅은 키트가 소유한다.
+        vector<AccountDeletionListenerEntry> _listAccountDeletionListener{};
 
         OnlineServerKitContext( SubsystemCollection& kits, ClockReference clock, MetricRegistry& metricRegistry )
             : _clock{ clock }
@@ -238,7 +238,7 @@ namespace sw
          * @brief 탈퇴한 계정의 이 키트 레코드를 지우는 훅입니다. 계정 id 를 키나 값으로 두는 표가 없으면 nullptr 를 반환합니다.
          * @details 순수 가상이다 — 키트를 새로 만들면 탈퇴 정리를 정하지 않고는 컴파일되지 않는다. 훅은 키트보다 짧게 쓰인다(저장소 일이 키트 `shutdown` 전에 회수된다).
          */
-        virtual const IAccountDeletionHook* getAccountDeletionHook() const = 0;
+        virtual const IAccountDeletionListener* getAccountDeletionListener() const = 0;
 
         /** @brief 필수 형식 목록의 제공 키트 이름입니다(`OnlineServerKit` 이 형식 목록에서 만든다). 설정에 없으면 기동 오류이고, 있으면 이 키트보다 먼저 섭니다. 같은 이름이 거듭될 수 있습니다. */
         virtual span<const utf8* const> getRequiredKits() const = 0;

@@ -28,7 +28,7 @@ namespace sw
     DeadlockDetector::DeadlockDetector()
         : _bInitialized{ SW_FALSE }
         , _mutex{}
-        , _lockHook{ this, &DeadlockDetectorInternal::recordAttempt, &DeadlockDetectorInternal::recordAcquired, &DeadlockDetectorInternal::recordReleased }
+        , _lockListener{ this, &DeadlockDetectorInternal::recordAttempt, &DeadlockDetectorInternal::recordAcquired, &DeadlockDetectorInternal::recordReleased }
         , _mapThreadState{}
         , _mapLockOwner{}
     {
@@ -49,7 +49,7 @@ namespace sw
 
         CallStackCapture::initialize();
 
-        _lockObserverRegistration = LockDiagnostics::registerLockObserver( &_lockHook );
+        _lockObserverRegistration = LockDiagnostics::registerLockObserver( &_lockListener );
     }
 
     /**

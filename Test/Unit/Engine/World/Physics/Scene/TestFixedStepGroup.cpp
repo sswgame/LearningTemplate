@@ -271,7 +271,7 @@ SW_TEST_CASE( FixedStepGroupTest, MembershipFollowsRegistration )
  * @brief [FixedStepGroupTest] 훅 안의 컴포넌트 제거 — 자기와 같은 구간의 뒤 차례를 지워도 바로 해체하지 않고 삭제 대기로 둔다(구간이 끝까지 그 포인터를 쓴다). 파괴 단계에서 빠진다
  * @details 즉시 해체였을 때는 뒤 차례의 블록이 풀에 반납된 채 일괄 함수가 불렸다(해제 후 사용 — ASan 이 잡는다).
  */
-SW_TEST_CASE( FixedStepGroupTest, RemoveComponentInHookIsDeferred )
+SW_TEST_CASE( FixedStepGroupTest, RemoveComponentInFixedStepIsDeferred )
 {
     FixedStepFixture       fixture;
     FixedStepTickList& list    = fixture._manager.getFixedStepTickList();

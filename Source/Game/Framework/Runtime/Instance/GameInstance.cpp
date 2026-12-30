@@ -25,7 +25,7 @@
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
-#include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientHook.h"
+#include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientExtension.h"
 #include "Game/Framework/Runtime/Base/Flow/ILoadingScreen.h"
 #include "Game/Framework/Runtime/Base/Flow/ScreenTransitionSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/IGameSettingsOverride.h"
@@ -138,15 +138,15 @@ namespace sw
     {
         // 인스턴스 서브시스템 — initialize 가 onInitialize 앞에 초기화하고 shutdown 이 onShutdown 뒤에 역순으로 종료한다.
         ScreenTransitionSubsystem& screenTransition = _gameScope.emplaceSubsystem<ScreenTransitionSubsystem>();
-        // 로딩 화면은 클라이언트 전용 부분이 세운다 — 그 소스를 짓지 않는 전용 서버에는 없다(`IGameInstanceClientHook`).
-        IGameInstanceClientHook* const pClientHook    = IGameInstanceClientHook::find();
-        ILoadingScreen* const          pLoadingScreen = pClientHook != nullptr ? pClientHook->emplaceLoadingScreen( _gameScope ) : nullptr;
+        // 로딩 화면은 클라이언트 전용 부분이 세운다 — 그 소스를 짓지 않는 전용 서버에는 없다(`IGameInstanceClientExtension`).
+        IGameInstanceClientExtension* const pClientExtension = IGameInstanceClientExtension::find();
+        ILoadingScreen* const               pLoadingScreen   = pClientExtension != nullptr ? pClientExtension->emplaceLoadingScreen( _gameScope ) : nullptr;
         // 씬 흐름은 이 인스턴스의 gamesettings(`_gamePack` — 범위보다 먼저 선 멤버)와 두 형제를 빌려 든다.
         const GameSceneSubsystem& sceneFlow = _gameScope.emplaceSubsystem<GameSceneSubsystem>( _gamePack._data, screenTransition, pLoadingScreen, _saveBlockList );
         // 로컬 저장소(세이브 슬롯)는 게임 범위 하나다 - 게임 상태 세이브 · 자동 저장 · 계정 장치 비밀이 함께 쓴다.
         LocalStoreSubsystem& store = _gameScope.addSubsystem( std::move( localStore ) );
         // 연령 등급 · 기기 연령 기록 — 저장소 위에 선다. 기기 주인의 설정이라 전용 서버에는 없다(있으면 서버 기기의 "나이 모름"이 모든 접속자를 막는다).
-        if ( pClientHook != nullptr )
+        if ( pClientExtension != nullptr )
             _gameScope.emplaceSubsystem<ContentRatingSubsystem>( store, _gamePack._data );
         // 게임 상태 세이브 슬롯(저장 · 불러오기 · 깨진 복원의 세이브 막기)은 저장소 · 씬 흐름 위에 선다.
         _gameScope.emplaceSubsystem<SaveGameSubsystem>( *_pStateHost, _gameScope, _gamePack._data, _saveBlockList );
@@ -166,8 +166,8 @@ namespace sw
         [[maybe_unused]] const bool bSeedSinkExposed = _gameScope.exposeMember<WorldSeedSink>( replay, replay.getWorldSeedSink() );
         SW_ASSERT( bSeedSinkExposed );
         // 재생 막대는 UI 라 클라이언트 전용 부분이 세운다(전용 서버에는 없다).
-        if ( pClientHook != nullptr )
-            pClientHook->emplaceReplayBarHost( _gameScope, replay );
+        if ( pClientExtension != nullptr )
+            pClientExtension->emplaceReplayBarHost( _gameScope, replay );
     }
 
     IGameStateHost& GameInstance::getStateHost()
@@ -243,10 +243,10 @@ namespace sw
         }
         _bStarted = SW_TRUE;
         // 창이 없는 호스트에는 UI 가 없다 — UI 전역 명령 표도 쓰지 않는다. 파생 초기화 뒤에 건다("타이틀로" 는 첫 씬을 요청한 뒤의 일이다).
-        if ( IGameInstanceClientHook* const pClientHook = IGameInstanceClientHook::find() )
+        if ( IGameInstanceClientExtension* const pClientExtension = IGameInstanceClientExtension::find() )
         {
-            pClientHook->registerSessionCommands( getSubsystem<GameSceneSubsystem>() );
-            pClientHook->offerRefusedStatsDiscard(); // 기동에서 읽지 못한 통계 · 업적 파일은 묻지 않으면 실행마다 저장되지 않는다
+            pClientExtension->registerSessionCommands( getSubsystem<GameSceneSubsystem>() );
+            pClientExtension->offerRefusedStatsDiscard(); // 기동에서 읽지 못한 통계 · 업적 파일은 묻지 않으면 실행마다 저장되지 않는다
         }
 
         // 플레이어 설정을 다시 넣는다. 언어 팩과 입력 맵(키 바인딩, 누르기/토글)은 위에서 막 생겼고, 엔진 기동 때의 적용은 그 대상이 없을 때 한 것이다.
@@ -769,7 +769,7 @@ namespace sw
             SW_LOG_ERROR_ID( "GameInstance.StateCaptureFailed", "The component state could not be captured - the snapshot is not taken" );
             return false;
         }
-        SW_PROFILE_SCOPE( "GT.StateCapture.hook" );
+        SW_PROFILE_SCOPE( "GT.StateCapture.beforeSerialize" );
         onBeforeStateSerialize();
         visitTickableSubsystems( []( TickableGameInstanceSubsystem& subsystem )
         { subsystem.onBeforeStateSerialize(); } );

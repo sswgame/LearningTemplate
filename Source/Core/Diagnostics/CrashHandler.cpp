@@ -97,7 +97,7 @@ namespace sw
         (void)Process::getSessionID(); // 크래시 경로에서 만들지 않게 지금 만든다(`Process::getSessionID` 설명)
         _pOuter = _s_pInstalled.load();
         if ( _pOuter == nullptr )
-            CrashHandlerProcessHook::install();
+            CrashHandlerProcessBinding::install();
         ThreadUtil::initializeCurrentThreadCrashStack();
         _s_pInstalled.store( this );
         _bInstalled = SW_TRUE;
@@ -121,17 +121,17 @@ namespace sw
         _pOuter     = nullptr;
         _bInstalled = SW_FALSE;
         if ( _s_pInstalled.load() == nullptr )
-            CrashHandlerProcessHook::uninstall();
+            CrashHandlerProcessBinding::uninstall();
     }
 
-    CrashHandler* CrashHandlerProcessHook::findInstalled()
+    CrashHandler* CrashHandlerProcessBinding::findInstalled()
     {
         return CrashHandler::_s_pInstalled.load();
     }
 
     atomic<uint64> CrashHandler::_s_reportingThreadID{ 0 };
 
-    bool CrashHandlerProcessHook::tryClaimReport( const uint64 selfThreadID, void ( *pfnWaitStep )() )
+    bool CrashHandlerProcessBinding::tryClaimReport( const uint64 selfThreadID, void ( *pfnWaitStep )() )
     {
         uint64 expectedID = 0;
         if ( CrashHandler::_s_reportingThreadID.compare_exchange_strong( expectedID, selfThreadID ) )
@@ -147,12 +147,12 @@ namespace sw
         return false;
     }
 
-    void CrashHandlerProcessHook::releaseReport()
+    void CrashHandlerProcessBinding::releaseReport()
     {
         CrashHandler::_s_reportingThreadID.store( 0 );
     }
 
-    bool CrashHandlerProcessHook::isReportClaimed()
+    bool CrashHandlerProcessBinding::isReportClaimed()
     {
         return CrashHandler::_s_reportingThreadID.load() != 0;
     }
@@ -181,7 +181,7 @@ namespace sw
     void CrashHandler::reportHang( const utf8* pReason )
     {
         // 예외도 폴트 스레드도 없다 — 덤프(있으면)는 모든 스레드를 담고, 디버거가 멈춘 스레드를 연다.
-        CrashHandlerProcessHook::writeHangDump( *this );
+        CrashHandlerProcessBinding::writeHangDump( *this );
         writeContextFile( pReason, nullptr, static_cast<uint64>( Process::getCurrentProcessID() ), 0 );
     }
 

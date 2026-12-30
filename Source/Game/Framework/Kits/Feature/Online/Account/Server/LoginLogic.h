@@ -34,7 +34,7 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/PasswordHashQueue.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionListener.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/RateLimit/Server/SharedWindowCounter.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceBackfillJob.h"
@@ -150,7 +150,7 @@ namespace sw
          *          @p rollout 은 순차 배포 창이다(`OnlineServerConfig::getBackfillRollout`).
          *          판이 1 보다 작거나, 키트 이름이 저장소 키가 될 수 없거나, 다시 돌 훅이 있는데 예약 테이블이 없으면 오류 로그와 false 입니다.
          */
-        [[nodiscard]] bool setAccountDeletionHook( vector<AccountDeletionHookEntry> listEntry, ServiceScheduler* pScheduler, Duration rollout );
+        [[nodiscard]] bool setAccountDeletionListener( vector<AccountDeletionListenerEntry> listEntry, ServiceScheduler* pScheduler, Duration rollout );
         /** @brief 외부 확인 결과와 끝난 비밀번호 해시를 회수합니다. 제공자의 `tick` 과 `pollVerifications` 를 부르며, 서비스 스레드의 틱마다 호출합니다. */
         void update( UnixMilliseconds now );
         /**
@@ -360,18 +360,18 @@ namespace sw
         const RemoteConfig*                                  _pRemoteConfig;
         const LoginSecretVault*                              _pSecretVault;
         size_t                                               _refreshCursor;
-        ServicePeriodicJob                                   _revocationScanJob;       ///< 철회 대기열 읽기이다(`_revocationScan` 주기)
-        string                                               _revocationScanCursor;    ///< 다음 철회 대기열 읽기가 이 키 뒤에서 잇는다. 비면 처음부터 읽는다
-        ServiceBackfillJob                                   _deletionReplay;          ///< 판이 오른 탈퇴 훅 다시 돌기(`LoginStoreLogic::replayAccountDeletionHook`)
-        Duration                                             _deletionReplayRollout{}; ///< 다시 돌기의 순차 배포 창(`setAccountDeletionHook`)
-        ServiceStoreTracker                                  _store;                   ///< 저장소에 맡긴 일의 앞이다
-        Subscription                                         _cacheReplyOwner;         ///< 라우터 답의 주인 몫(`attachCache` 가 열고 `shutdown` 이 놓는다)
-        CacheStoreRouter*                                    _pRouter{ nullptr };      ///< 서버 사이에 나누는 휘발 저장소이다(빌려 쓴다, `attachCache`)
-        SharedWindowCounter                                  _sharedWindow;            ///< 서버 전체 시도 창(주소의 짧은 창 · 긴 창 · (이름, 주소) 쌍 창)을 센다. `attachCache` 가 붙이고 `shutdown` 이 뗀다
-        vector<AccountDeletionHookEntry>                     _listAccountDeletionHook; ///< 탈퇴 뒤 키트 정리 훅(`setAccountDeletionHook`)
-        PasswordHashQueue                                    _hashQueue;               ///< 비밀번호 해시 줄(작업 풀 위, 상한 있음). 아래 요청 표보다 먼저 선다 — 요청이 든 티켓이 먼저 사라진다
-        unordered_map<uint64, unique_ptr<LoginPasswordCall>> _mapPasswordCall;         ///< 진행 중인 비밀번호 요청(단계 사이에 입력 · 티켓 · 문제를 든다)
-        unordered_map<uint64, uint64>                        _mapHashJobToCall;        ///< 해시 줄의 일 번호 → 비밀번호 요청 번호
+        ServicePeriodicJob                                   _revocationScanJob;           ///< 철회 대기열 읽기이다(`_revocationScan` 주기)
+        string                                               _revocationScanCursor;        ///< 다음 철회 대기열 읽기가 이 키 뒤에서 잇는다. 비면 처음부터 읽는다
+        ServiceBackfillJob                                   _deletionReplay;              ///< 판이 오른 탈퇴 훅 다시 돌기(`LoginStoreLogic::replayAccountDeletionListener`)
+        Duration                                             _deletionReplayRollout{};     ///< 다시 돌기의 순차 배포 창(`setAccountDeletionListener`)
+        ServiceStoreTracker                                  _store;                       ///< 저장소에 맡긴 일의 앞이다
+        Subscription                                         _cacheReplyOwner;             ///< 라우터 답의 주인 몫(`attachCache` 가 열고 `shutdown` 이 놓는다)
+        CacheStoreRouter*                                    _pRouter{ nullptr };          ///< 서버 사이에 나누는 휘발 저장소이다(빌려 쓴다, `attachCache`)
+        SharedWindowCounter                                  _sharedWindow;                ///< 서버 전체 시도 창(주소의 짧은 창 · 긴 창 · (이름, 주소) 쌍 창)을 센다. `attachCache` 가 붙이고 `shutdown` 이 뗀다
+        vector<AccountDeletionListenerEntry>                 _listAccountDeletionListener; ///< 탈퇴 뒤 키트 정리 훅(`setAccountDeletionListener`)
+        PasswordHashQueue                                    _hashQueue;                   ///< 비밀번호 해시 줄(작업 풀 위, 상한 있음). 아래 요청 표보다 먼저 선다 — 요청이 든 티켓이 먼저 사라진다
+        unordered_map<uint64, unique_ptr<LoginPasswordCall>> _mapPasswordCall;             ///< 진행 중인 비밀번호 요청(단계 사이에 입력 · 티켓 · 문제를 든다)
+        unordered_map<uint64, uint64>                        _mapHashJobToCall;            ///< 해시 줄의 일 번호 → 비밀번호 요청 번호
         vector<PasswordHashCompletion>                       _listHashCompletionScratch;
         unordered_set<uint64>                                _uniqueSetAbandonedTag; ///< 연결이 닫혀 커밋하지 않을 요청 태그(그 완료를 가져갈 때 뺀다)
         IDAllocator<uint64>                                  _passwordCallIDAllocator;

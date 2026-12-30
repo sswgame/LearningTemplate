@@ -22,7 +22,7 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionListener.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
@@ -1073,7 +1073,7 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesSentHistory )
 
 /**
  * @brief [ChatLogicTest] 채팅 탈퇴 훅(판 2)은 받기만 한 귓속말 채널도 지운다. 지운 계정이 작은 쪽인 채널(Alice-Bob)과 큰 쪽인 채널(Alice-Carol)이 모두 사라지고 남의 채널(Bob-Carol)은 남는다
- * @details 판이 1 보다 커서 계정 키트가 이 수정 전에 탈퇴한 계정에도 한 번 다시 부른다(`LoginStoreLogicTest.RaisedDeletionHookRunsAgainForDeletedAccounts`). 다시 불러도 같다.
+ * @details 판이 1 보다 커서 계정 키트가 이 수정 전에 탈퇴한 계정에도 한 번 다시 부른다(`LoginStoreLogicTest.RaisedDeletionListenerRunsAgainForDeletedAccounts`). 다시 불러도 같다.
  *          참여자 색인은 Alice 의 줄과 상대 쪽 짝 줄이 함께 지워져 Bob-Carol 의 줄 둘만 남는다.
  *          변이: 귓속말 채널을 보낸 사람 색인으로만 고르면 Alice 가 보낸 줄이 없어 두 채널이 남고, 판을 1 로 두면 지난 탈퇴 계정의 채널이 남는다.
  */
@@ -1091,11 +1091,11 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesReceivedOnlyWhispers )
     SW_REQUIRE_EQUAL( 6, database.countRecords( participantTable ) ); // 채널 셋 × 참여자 둘을 기록과 같은 트랜잭션에 넣었다
 
     ChatTestUtil::finishParticipantBackfill( database );
-    const AccountDeletionHookMember<ChatLogic, &ChatLogic::deleteAccountWithQueue, ChatLogic::kAccountDeletionHookVersion> hook{ &fixture._service }; // 키트가 등록하는 훅과 같은 꼴
-    SW_EXPECT_TRUE( hook.getVersion() > IAccountDeletionHook::kFirstVersion );
+    const AccountDeletionListenerMember<ChatLogic, &ChatLogic::deleteAccountWithQueue, ChatLogic::kAccountDeletionListenerVersion> listener{ &fixture._service }; // 키트가 등록하는 훅과 같은 꼴
+    SW_EXPECT_TRUE( listener.getVersion() > IAccountDeletionListener::kFirstVersion );
     for ( int32 callIndex = 0; callIndex < 2; ++callIndex )
     {
-        SW_REQUIRE_TRUE( hook.onAccountDeleted( database, kAlice, kNow ) == ServiceStoreResult::Ok );
+        SW_REQUIRE_TRUE( listener.onAccountDeleted( database, kAlice, kNow ) == ServiceStoreResult::Ok );
         SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) );
         SW_EXPECT_EQUAL( 2, database.countRecords( participantTable ) );
         SW_EXPECT_TRUE( fixture.history( kBob, ChatChannelID::makeWhisper( kAlice, kBob ) )._listHistory.empty() );

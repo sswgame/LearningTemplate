@@ -35,7 +35,7 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
-#include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientHook.h"
+#include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientExtension.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
@@ -1120,8 +1120,8 @@ namespace sw
         if ( bPlayerReady == false )
             return false;
         // UI 는 클라이언트 전용 부분이 연다 — 전용 서버(창구가 없다)는 화면이 없다.
-        IGameInstanceClientHook* const pClientHook = bPlayer ? IGameInstanceClientHook::find() : nullptr;
-        if ( pClientHook != nullptr && pClientHook->openMinigameUI( *scope, definition ) == false )
+        IGameInstanceClientExtension* const pClientExtension = bPlayer ? IGameInstanceClientExtension::find() : nullptr;
+        if ( pClientExtension != nullptr && pClientExtension->openMinigameUI( *scope, definition ) == false )
             return false;
         scope->finishActivation();
         SW_LOG_INFO_ID( "MinigameSubsystem.Activated", "Minigame '%#' is active (%# features)", definition._name.c_str(), static_cast<uint32>( definition._listFeature.size() ) );

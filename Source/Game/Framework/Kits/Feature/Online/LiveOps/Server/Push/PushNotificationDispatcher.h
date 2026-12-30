@@ -171,7 +171,7 @@ namespace sw
          */
         FUNCTION( TestCallable )
         int32 notifyTopic( string_view topic, const PushNotificationMessage& message, UnixMilliseconds now );
-        /** @brief 탈퇴한 계정의 기기 목록(`liveops_device`, 푸시 토큰)을 지웁니다(`IAccountDeletionHook`). 저장소 스레드에서 부릅니다. */
+        /** @brief 탈퇴한 계정의 기기 목록(`liveops_device`, 푸시 토큰)을 지웁니다(`IAccountDeletionListener`). 저장소 스레드에서 부릅니다. */
         [[nodiscard]] FUNCTION( TestCallable )
         static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
 

@@ -1,0 +1,26 @@
+#include "pch.h"
+
+#include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientExtension.h"
+
+#include "Core/Delegate/Subscription.h"
+#include "Core/Registry/RegistrationUtil.h"
+
+namespace sw
+{
+    namespace
+    {
+        /** @brief 걸린 창구입니다(이미지에 하나 — 둘째는 거절). 함수 정적이라 등록자의 정적 초기화 순서와 무관하다. */
+        SW_DEFINE_SUBSCRIPTION_TARGET( getGameInstanceClientExtensionTarget, IGameInstanceClientExtension, "GameInstanceClientExtension" )
+    } // namespace
+
+    IGameInstanceClientExtension* IGameInstanceClientExtension::find()
+    {
+        // 선택 창구라 getDevRequired 가 아니다. 전용 서버 개발 구성은 Game/Framework/Client 를 짓지 않아 비어 있다.
+        return getGameInstanceClientExtensionTarget().get();
+    }
+
+    Subscription IGameInstanceClientExtension::subscribe( IGameInstanceClientExtension* pExtension )
+    {
+        return RegistrationUtil::bindOrLogError( getGameInstanceClientExtensionTarget(), pExtension, "Game instance client extension" );
+    }
+} // namespace sw

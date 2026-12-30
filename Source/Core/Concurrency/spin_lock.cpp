@@ -30,7 +30,7 @@ namespace sw
     void spin_lock::recordAcquired( LockMode mode )
     {
         if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
-            LockDiagnostics::notifyLockObserver( &LockHook::_pRecordAcquired, this, mode );
+            LockDiagnostics::notifyLockObserver( &LockListener::_pRecordAcquired, this, mode );
         LockDiagnostics::recordHeld( this, mode );
     }
 
@@ -38,7 +38,7 @@ namespace sw
     {
         LockDiagnostics::recordReleased( this, mode );
         if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
-            LockDiagnostics::notifyLockObserver( &LockHook::_pRecordReleased, this, mode );
+            LockDiagnostics::notifyLockObserver( &LockListener::_pRecordReleased, this, mode );
     }
 #endif
 
@@ -47,7 +47,7 @@ namespace sw
 #if defined( SW_DO_CHECKS )
         stopIfHeldByThisThread( mode ); // 독점 재잠금은 늘 이 경로로 온다(잠겨 있으니 빠른 경로의 교환이 진다)
         if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
-            LockDiagnostics::notifyLockObserver( &LockHook::_pRecordAttempt, this, mode ); // 기다리는 것은 이 경로뿐이다 — 바로 얻은 잠금은 획득만 알린다
+            LockDiagnostics::notifyLockObserver( &LockListener::_pRecordAttempt, this, mode ); // 기다리는 것은 이 경로뿐이다 — 바로 얻은 잠금은 획득만 알린다
 #endif
         const bool   bShared    = mode == LockMode::Shared;
         const uint32 blockMask  = bShared ? kSharedBlockMask : ~kStateFree;

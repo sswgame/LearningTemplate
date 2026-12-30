@@ -100,7 +100,7 @@ namespace sw
             }
 
             /** @brief 게임 접속 인증은 영속 표가 없다(티켓만 확인한다). */
-            const IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; }
+            const IAccountDeletionListener* getAccountDeletionListener() const override { return nullptr; }
 
             void stop() override
             {

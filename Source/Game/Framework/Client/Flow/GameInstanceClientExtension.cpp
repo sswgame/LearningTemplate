@@ -18,7 +18,7 @@
 #include "Game/Framework/Client/Flow/LoadingScreenSubsystem.h"
 #include "Game/Framework/Client/Replay/ReplayBarHostSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
-#include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientHook.h"
+#include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientExtension.h"
 #include "Game/Framework/Runtime/Base/Flow/ILoadingScreen.h"
 #include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameDef.h"
@@ -42,7 +42,7 @@ namespace sw
     namespace
     {
         /** @brief 게임 인스턴스의 클라이언트 전용 부분입니다. 상태가 없다 — 세운 것은 게임 범위 · 씬 흐름이 든다. */
-        class GameInstanceClientHook final : public IGameInstanceClientHook
+        class GameInstanceClientExtension final : public IGameInstanceClientExtension
         {
         public:
             ILoadingScreen* emplaceLoadingScreen( SubsystemCollection& gameScope ) override { return &gameScope.emplaceSubsystem<LoadingScreenSubsystem>().getLoadingScreen(); }
@@ -96,7 +96,7 @@ namespace sw
                     UIThemeSubsystem* const pThemes = &GameInstanceSubsystem::getSubsystem<UIThemeSubsystem>();
                     if ( pThemes->setGameTheme( definition._uiTheme ) == false )
                     {
-                        SW_LOG_ERROR_ID( "GameInstanceClientHook.MinigameThemeNotSet", "미니게임 '%#': UI 테마 '%#' 를 걸지 못했습니다(위 기록을 보세요)", definition._name.c_str(), definition._uiTheme.c_str() );
+                        SW_LOG_ERROR_ID( "GameInstanceClientExtension.MinigameThemeNotSet", "미니게임 '%#': UI 테마 '%#' 를 걸지 못했습니다(위 기록을 보세요)", definition._name.c_str(), definition._uiTheme.c_str() );
                         return false;
                     }
                     scope.addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [pThemes]()
@@ -107,7 +107,7 @@ namespace sw
                     const shared_ptr<UIOwnedScreen> pScreen = sw::make_shared<UIOwnedScreen>( *pUI, pUI->openScreen<UIScreen>( document.get() ) );
                     if ( pScreen->isHeld() == false )
                     {
-                        SW_LOG_ERROR_ID( "GameInstanceClientHook.MinigameUINotOpened", "Minigame '%#': UI document '%#' could not be opened (see the messages above)", definition._name.c_str(),
+                        SW_LOG_ERROR_ID( "GameInstanceClientExtension.MinigameUINotOpened", "Minigame '%#': UI document '%#' could not be opened (see the messages above)", definition._name.c_str(),
                                          document.c_str() );
                         return false;
                     }
@@ -118,7 +118,7 @@ namespace sw
             }
         };
 
-        GameInstanceClientHook                      s_gameInstanceClient;
-        const IGameInstanceClientHook::AutoRegister s_gameInstanceClientAutoRegister{ &s_gameInstanceClient };
+        GameInstanceClientExtension                      s_gameInstanceClient;
+        const IGameInstanceClientExtension::AutoRegister s_gameInstanceClientAutoRegister{ &s_gameInstanceClient };
     } // namespace
 } // namespace sw

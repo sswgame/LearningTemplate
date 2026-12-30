@@ -78,7 +78,7 @@ namespace sw
 
     /**
      * @enum FrameFeaturePhase
-     * @brief 렌더러 기능 표(`FrameRenderer::FeatureHooks`, FrameRenderer.cpp)가 도는 단계입니다. 렌더러는 단계마다 표를 차례대로 돈다.
+     * @brief 렌더러 기능 표(`FrameRenderer::FeatureTable`, FrameRenderer.cpp)가 도는 단계입니다. 렌더러는 단계마다 표를 차례대로 돈다.
      * @details 단계 이름은 언리얼 `FSceneViewExtension` 의 단계(BeginRenderViewFamily · PreRenderViewFamily_RenderThread)와 Godot RenderingServer 의 frame_pre_draw 자리를 따른다.
      *          모듈 확장(`IRenderExtension` · `FrameExtensionPasses`)은 모듈이 내려갈 수 있는 상자 안 계약(커맨드 리스트를 주지 않는다)이라 엔진 기능은 이 표를 쓴다.
      */
@@ -386,7 +386,7 @@ namespace sw
         /** @brief 줄을 앞에서부터 나아갑니다. @p bWait 면 끝까지 기다리고, 아니면 짓는 중인 묶음에서 멈춘다. */
         void advancePassPSOChanges( bool bWait );
         /** @brief 렌더러 기능 표(라이트 버퍼 · 안개 · 프로브 · 캔버스 · 입자 …)입니다. 기능은 단계마다 훅을 걸고, 기능끼리의 차례는 한 훅 안의 호출 순서로 적는다(FrameRenderer.cpp). */
-        struct FeatureHooks;
+        struct FeatureTable;
         /** @brief 셋업 · 해제 단계 @p phase 의 훅을 기능 표의 줄 차례대로 부릅니다. 해제 단계 말고는 @p pDevice 가 없으면 아무것도 하지 않는다. */
         void runFeaturePhase( FrameFeaturePhase phase, IRHIDevice* pDevice );
         /** @brief 프레임 단계(`BeginRenderFrame` · `PreRenderFrame`) @p phase 의 훅을 줄 차례대로 부릅니다. 훅은 그래프 앞의 업로드 토큰 @p uploadPhase 를 받는다. */

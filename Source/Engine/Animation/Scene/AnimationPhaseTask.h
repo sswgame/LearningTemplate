@@ -78,13 +78,13 @@ namespace sw
     };
 
     /**
-     * @struct AnimationPhaseHook
+     * @struct AnimationPhaseSlot
      * @brief 단계 작업 표의 칸 하나입니다. 주인 형식을 지운 함수 포인터이며, 비면 부르지 않고 기본값(false · nullptr)을 돌려줍니다.
      * @details 멤버 포인터가 템플릿 인자라 칸마다 그 메서드를 직접 부르는 함수 하나가 생긴다. 서명이 틀리면 컴파일이 멈춘다. 부르는 비용은 가상 호출과 같은 간접 호출 하나다.
      * @tparam TOwner 주인 포인터의 형식입니다(`void`, 주인을 읽기만 하는 훅은 `const void`).
      */
     template <typename TOwner, typename TResult, typename... TArgs>
-    struct AnimationPhaseHook
+    struct AnimationPhaseSlot
     {
         using Function = TResult ( * )( TOwner* pOwner, TArgs... args );
 
@@ -130,57 +130,57 @@ namespace sw
     class AnimationPhaseTaskTable
     {
     public:
-        using DescribeSharedPoseHook = AnimationPhaseHook<const void, bool, AnimationSharedPoseRequest&>;
-        using FindSharedPoseClipHook = AnimationPhaseHook<const void, shared_ptr<const AnimationClip>, const AnimationClip*>;
+        using DescribeSharedPoseSlot = AnimationPhaseSlot<const void, bool, AnimationSharedPoseRequest&>;
+        using FindSharedPoseClipSlot = AnimationPhaseSlot<const void, shared_ptr<const AnimationClip>, const AnimationClip*>;
 
         /** @brief 이번 프레임에 할 일이 있으면 true 입니다(필수). 모든 작업이 거짓이고 포즈가 깨끗한 유닛은 쉬며 비용이 없습니다. */
-        AnimationPhaseHook<const void, bool> _isActive{};
+        AnimationPhaseSlot<const void, bool> _isActive{};
         /**
          * @brief 이 작업이 이번 프레임에 포즈를 쓰는지 읽기만 하는지 반환합니다(필수). 기본값을 두면 새 읽기 작업이 군중 공유를 조용히 막거나 새 쓰기 작업이 묶음 포즈를 덮어쓴다.
          * @details 군중 공유는 프레임마다 이 값을 다시 읽는다. 어떤 때만 쓰는 작업(래그돌: 평소에는 히트박스가 포즈를 읽기만 한다)은 쓰지 않는 동안 `ReadsOnly` 를 돌려줘야 한다.
          *          늘 `Writes` 로 두면 그 작업이 붙은 유닛은 쓰지도 않는 포즈 때문에 영영 묶음을 나누지 못한다(사격장 스켈레톤이 래그돌을 받고 군중 공유가 0 이 된 일).
          */
-        AnimationPhaseHook<const void, AnimationPoseAccess> _poseAccess{};
+        AnimationPhaseSlot<const void, AnimationPoseAccess> _poseAccess{};
         /** @brief 단계 하나를 처리합니다(워커). 비면 유닛이 이 작업을 단계마다 건너뜁니다(`makeWithoutPhases`). */
-        AnimationPhaseHook<void, void, AnimationPhase, SkeletalMeshComponent&, const AnimationFrameContext&> _runPhase{};
+        AnimationPhaseSlot<void, void, AnimationPhase, SkeletalMeshComponent&, const AnimationFrameContext&> _runPhase{};
         /**
          * @brief 이 작업이 쓰는 에셋(클립)이 다 읽혔는지 묻습니다(게임 스레드, 유닛이 나타나기를 미루는 동안 씬 프레임마다). 칸이 비면 늘 준비됨입니다.
          * @details 다 읽혔으면 그 자리에서 마무리해도 된다(애니메이터가 그래프를 짓고 미뤄 둔 재생을 한다). 유닛은 모든 작업이 준비될 때까지 그리지 않는다
          *          (`SkeletalMeshComponent::pollReadyToAppear`, 캐릭터는 애니메이션이 준비된 뒤 나타난다).
          */
-        AnimationPhaseHook<void, bool> _assetsReady{};
+        AnimationPhaseSlot<void, bool> _assetsReady{};
         /**
          * @brief 단계들 앞의 게임 스레드 준비 작업입니다(일하는 유닛만, LOD 로 포즈를 건너뛰는 프레임도 부릅니다).
          *        다른 오브젝트의 월드 변환이나 물리 질의처럼 워커에서 읽을 수 없는 것을 여기서 스냅샷으로 저장해 둡니다.
          */
-        AnimationPhaseHook<void, void, SkeletalMeshComponent&, const AnimationFrameContext&> _prepare{};
+        AnimationPhaseSlot<void, void, SkeletalMeshComponent&, const AnimationFrameContext&> _prepare{};
         /** @brief 동기 그룹에 속하면 그룹 이름과 가중치를 채우고 맞출 플레이어를 반환합니다. 아니면 nullptr 입니다(게임 스레드 · 성분 작업의 워커가 자기 유닛에 부른다). */
-        AnimationPhaseHook<void, AnimationPlayer*, hashed_string&, float32&> _syncPlayer{};
+        AnimationPhaseSlot<void, AnimationPlayer*, hashed_string&, float32&> _syncPlayer{};
         /** @brief 모든 단계 뒤 게임 스레드에서 불립니다(루트 모션 적용 등). */
-        AnimationPhaseHook<void, void, SkeletalMeshComponent&> _finish{};
+        AnimationPhaseSlot<void, void, SkeletalMeshComponent&> _finish{};
         /**
          * @brief 이번 프레임에 마무리 훅(`_finish`)이 할 일이 있는지 묻습니다(그 유닛의 캡처 뒤 워커에서). 칸이 비면 늘 있음입니다.
          * @details 마무리는 게임 스레드 직렬이라 일하는 유닛 수만큼의 순회가 꼬리가 된다. 마무리 훅이 없거나 모두 없음이라 답한 유닛은 그 순회가 건드리지 않는다
          *          (워커가 유닛 칸에 적어 둔 답만 본다). 주인 상태만 읽는다. 답한 뒤 같은 프레임의 다른 유닛 마무리가 이 주인의 조건을 바꿔도 그 프레임의 마무리는 불리지 않는다.
          */
-        AnimationPhaseHook<const void, bool, const SkeletalMeshComponent&> _finishNeeded{};
+        AnimationPhaseSlot<const void, bool, const SkeletalMeshComponent&> _finishNeeded{};
         /**
          * @brief 그 유닛의 네 포즈 단계가 끝난 직후 워커에서 불립니다. 마무리가 읽을 결과를 주인의 버퍼에 떠 두는 자리이며 주인 상태만 씁니다.
          * @details 마무리는 직렬이라 유닛 수만큼의 복사가 게임 스레드 꼬리가 된다. 마무리는 캡처 없이 불려도(평가 밖) 동작해야 한다.
          */
-        AnimationPhaseHook<void, void, const SkeletalMeshComponent&> _capture{};
+        AnimationPhaseSlot<void, void, const SkeletalMeshComponent&> _capture{};
         /**
          * @brief 이번 프레임 포즈를 군중 묶음과 나눌 수 있으면 요청을 채우고 true 를 반환합니다(시간 단계 뒤, 게임 스레드). `withSharedPose` 로만 잇습니다.
          * @details 나눌 수 있는 경우는 반복 클립 하나를 블렌드나 레이어, 시퀀서 덮어쓰기 없이 재생 중일 때다. 칸이 비면 나눌 수 없음이다(IK 같은 후처리 작업은 유닛마다 다르다).
          *          유닛은 포즈를 쓰는 작업(`AnimationPoseAccess::Writes`)이 하나뿐일 때 그 작업에만 묻는다. 읽기 작업에는 묻지 않는다.
          */
-        DescribeSharedPoseHook _describeSharedPose{};
+        DescribeSharedPoseSlot _describeSharedPose{};
         /** @brief 요청한 클립의 소유권입니다(묶음이 보관하게). 모르는 클립이면 nullptr 입니다. `withSharedPose` 로만 잇습니다. */
-        FindSharedPoseClipHook _findSharedPoseClip{};
+        FindSharedPoseClipSlot _findSharedPoseClip{};
         /** @brief 유닛이 사라지거나 작업이 해제됐을 때 부릅니다. 보관하던 유닛 포인터를 놓습니다. */
-        AnimationPhaseHook<void, void, SkeletalMeshComponent&> _meshDetached{};
+        AnimationPhaseSlot<void, void, SkeletalMeshComponent&> _meshDetached{};
         /** @brief 진단 상태(그래프 상태, 알림, 커브, 루트 모션)를 채웁니다. 되감기 기록기와 패널이 읽습니다(게임 스레드, 평가 뒤). */
-        AnimationPhaseHook<const void, void, AnimationDebugState&> _debugState{};
+        AnimationPhaseSlot<const void, void, AnimationDebugState&> _debugState{};
 
         /**
          * @brief 단계에서 할 일이 없는 작업(마무리 · 캡처만 하는 작업)의 표입니다. 접근은 `ReadsOnly` 이고 유닛이 단계마다 건너뜁니다.
@@ -213,8 +213,8 @@ namespace sw
         template <auto TSlot, auto TMethod>
         constexpr AnimationPhaseTaskTable with() const
         {
-            using TSlotHook = typename AnimationPhaseMethodClass<decltype( TSlot )>::Member;
-            static_assert( std::is_same_v<TSlotHook, DescribeSharedPoseHook> == false && std::is_same_v<TSlotHook, FindSharedPoseClipHook> == false,
+            using TSlotType = typename AnimationPhaseMethodClass<decltype( TSlot )>::Member;
+            static_assert( std::is_same_v<TSlotType, DescribeSharedPoseSlot> == false && std::is_same_v<TSlotType, FindSharedPoseClipSlot> == false,
                            "the two shared pose hooks are bound together with withSharedPose" );
             AnimationPhaseTaskTable table = *this;
             ( table.*TSlot ).template bind<TMethod>();

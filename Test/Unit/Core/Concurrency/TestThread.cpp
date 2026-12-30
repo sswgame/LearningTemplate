@@ -48,7 +48,7 @@ namespace
         };
 
         /** @brief `mutex` 에 거는 함수 표입니다. 합류만 보므로 공유 잠금 사건은 버린다(`record`). */
-        const LockHook _observer{ this, &recordAttempt, &recordAcquired, &recordReleased };
+        const LockListener _observer{ this, &recordAttempt, &recordAcquired, &recordReleased };
 
         vector<Event> takeEvents()
         {
@@ -111,7 +111,7 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
     const LockDiagnostics::LockObserverSuspension hostObserverSuspension = LockDiagnostics::suspendLockObserver();
     RecordingLockObserver               observer;
     Subscription     registration = LockDiagnostics::registerLockObserver( &observer._observer );
-    SW_REQUIRE_TRUE( LockDiagnostics::getLockHook() == &observer._observer );
+    SW_REQUIRE_TRUE( LockDiagnostics::getLockListener() == &observer._observer );
 
     thread::id workerID;
     thread     worker{ ThreadTestAccess::getKey(), "TestWorker", [&workerID]()
@@ -168,7 +168,7 @@ SW_TEST_CASE( ThreadTest, JoinWhileHoldingALockTheThreadWaitsForIsADeadlock )
     const LockDiagnostics::LockObserverSuspension hostObserverSuspension = LockDiagnostics::suspendLockObserver(); // 위 케이스와 같은 까닭이다
     DeadlockDetector                    detector;
     detector.initialize();
-    SW_REQUIRE_TRUE( LockDiagnostics::getLockHook() == &DeadlockDetectorTestAccess::getLockHook( detector ) );
+    SW_REQUIRE_TRUE( LockDiagnostics::getLockListener() == &DeadlockDetectorTestAccess::getLockListener( detector ) );
     test::ScopedAssertCapture capture;
 
     void* const  pHeldLock = reinterpret_cast<void*>( 0x4000 );

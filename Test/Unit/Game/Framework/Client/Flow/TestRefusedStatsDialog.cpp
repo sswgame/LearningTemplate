@@ -8,7 +8,7 @@
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Screen/UIScreenStack.h"
 
-#include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientHook.h"
+#include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientExtension.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
@@ -39,8 +39,8 @@ namespace
  */
 SW_TEST_CASE( RefusedStatsDialogTest, OnlyTheDiscardButtonOverwritesTheUnreadableFile )
 {
-    IGameInstanceClientHook* const pHook = IGameInstanceClientHook::find();
-    SW_REQUIRE_NOT_NULL( pHook );
+    IGameInstanceClientExtension* const pExtension = IGameInstanceClientExtension::find();
+    SW_REQUIRE_NOT_NULL( pExtension );
     test::ProgressFileFixture fixture{ "progress_stats_dialog" };
     SW_REQUIRE_TRUE( fixture.loadStatSettings() );
     { const test::ProgressFileRun run{ fixture };
@@ -62,13 +62,13 @@ SW_TEST_CASE( RefusedStatsDialogTest, OnlyTheDiscardButtonOverwritesTheUnreadabl
             SW_REQUIRE_TRUE( run._stats->initializeSubsystem() == SubsystemInitResult::Succeeded );
             SW_REQUIRE_TRUE( run._stats->hasRefusedStats() );
 
-            pHook->offerRefusedStatsDiscard();
+            pExtension->offerRefusedStatsDiscard();
             SW_REQUIRE_EQUAL( size_t{ 1 }, uiSystem.getScreenStack().getScreens().size() );
             SW_EXPECT_TRUE( uiSystem.getScreenStack().getScreens().back()->getDesc()._defaultFocus == hashed_string( ConfirmDialogScreen::kCancelCommand ) );
             SW_REQUIRE_TRUE( pressDialogCommand( uiSystem, ConfirmDialogScreen::kCancelCommand ) );
             SW_EXPECT_TRUE( run._stats->hasRefusedStats() );
 
-            pHook->offerRefusedStatsDiscard(); // 다음 실행의 창
+            pExtension->offerRefusedStatsDiscard(); // 다음 실행의 창
             SW_REQUIRE_TRUE( pressDialogCommand( uiSystem, ConfirmDialogScreen::kAcceptCommand ) );
             SW_EXPECT_FALSE( run._stats->hasRefusedStats() );
         }

@@ -9,7 +9,7 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionListener.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSink.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
@@ -36,7 +36,7 @@ namespace sw
             MailboxOnlineServerKit()
                 : _service{}
                 , _settings{}
-                , _accountDeletionHook{}
+                , _accountDeletionListener{}
             {
             }
 
@@ -67,7 +67,7 @@ namespace sw
             }
 
             /** @brief 탈퇴한 계정의 받은 우편 · 보낸 기록 · 캠페인 수령을 지운다(`MailboxStoreLogic::deleteAccount`). */
-            const IAccountDeletionHook* getAccountDeletionHook() const override { return &_accountDeletionHook; }
+            const IAccountDeletionListener* getAccountDeletionListener() const override { return &_accountDeletionListener; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 끝나지 않은 우편 호출. */
             int32 getOpenJobCount() const override { return _service.getOpenJobCount(); }
@@ -80,9 +80,9 @@ namespace sw
             }
 
         private:
-            MailboxService                                                                                      _service;
-            MailboxService::Desc                                                                                _settings;
-            AccountDeletionHookFunction<&MailboxStoreLogic::deleteAccount, IAccountDeletionHook::kFirstVersion> _accountDeletionHook;
+            MailboxService                                                                                              _service;
+            MailboxService::Desc                                                                                        _settings;
+            AccountDeletionListenerFunction<&MailboxStoreLogic::deleteAccount, IAccountDeletionListener::kFirstVersion> _accountDeletionListener;
         };
     } // namespace
 

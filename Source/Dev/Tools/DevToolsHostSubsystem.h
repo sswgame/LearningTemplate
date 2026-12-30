@@ -13,7 +13,7 @@
 #include "Dev/Tools/Profiling/Memory/SceneLoadLeakCheck.h"
 #include "Dev/Tools/World/ReplayRawInputTrack.h"
 
-#include "Engine/Base/Frame/EngineFrameHooks.h"
+#include "Engine/Base/Frame/EngineFrameListener.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
 
 namespace sw
@@ -33,7 +33,7 @@ namespace sw
      *          - 기동 확장(`EngineStartupExtensionDelegate`): 셰이더 라이브 리로드(`ShaderHotReloadSubsystem`, 렌더러가 있을 때)와 설정 파일 리로드(`ConfigHotReloadSubsystem`), 디버그 HUD(`DebugHUDSubsystem`, UI 가 있을 때)를 기동 단계 범위에 더한다.
      *          - 파일 읽기 관찰자(`FileReadDiagnostics`): 만들 때 걸어 기동 첫 읽기부터 디스크 흉내 · 읽기 기록을 한다(호스트 범위 수명).
      *          - 누수 기준선 질의(`gv_leakWindowFullStacks` — `MemoryProfiler::registerLeakBaselineDetailQuery`): 만들 때 걸어 기동 기준선 창의 기록 수준을 답한다.
-     *          - 프레임 훅(`EngineFrameHooks`): 씬 틱 뒤에 HUD 를 돌리고, 프레임 끝에 셰이더 재컴파일을 돌리고(Debug) 강제 리로드 단축키를 읽고, 설정 파일 변화를 반영한다.
+     *          - 프레임 훅(`EngineFrameListener`): 씬 틱 뒤에 HUD 를 돌리고, 프레임 끝에 셰이더 재컴파일을 돌리고(Debug) 강제 리로드 단축키를 읽고, 설정 파일 변화를 반영한다.
      *          호스트 범위가 소유하고 엔진 서비스 칸이 없어 개발 명령은 `ISubsystemLocator::getSubsystemFrom<DevToolsHostSubsystem>( engine::EngineScopeUtil::getEngineSubsystems() )` 으로 찾는다(이 계층이 있어야 명령이 등록되므로 없으면 멈춘다).
      *          언리얼의 개발 모듈(HotReload · DirectoryWatcher · ShaderCompiler 의 재컴파일)이 엔진 바깥에서 엔진 확장점에 붙는 모양과 같다. 게임 스레드에서만 쓴다.
      */
@@ -65,8 +65,8 @@ namespace sw
 
         /** @brief 엔진 초기화에 넘길 기동 확장입니다(`Engine::setStartupExtension`). */
         EngineStartupExtensionDelegate makeStartupExtension();
-        /** @brief 엔진이 선 뒤 붙일 프레임 훅(프레임 앞 · 씬 틱 뒤 · 프레임 끝)입니다(`EngineFrameHookList::add`). */
-        EngineFrameHooks makeFrameHooks();
+        /** @brief 엔진이 선 뒤 붙일 프레임 훅(프레임 앞 · 씬 틱 뒤 · 프레임 끝)입니다(`EngineFrameListenerList::add`). */
+        EngineFrameListener makeFrameListener();
         /** @brief 엔진이 선 뒤 개발 기능 DLL 의 기능을 붙이게 합니다(`DevFeatureRegistrySubsystem::setEngineRunning`). 등록부가 없으면 오류를 남기고 붙이지 않는다. */
         void attachDevFeatures();
         /** @brief 엔진을 내리기 전에 개발 기능을 모두 풉니다. 되돌릴 일이 살아 있는 엔진 서비스를 본다. */

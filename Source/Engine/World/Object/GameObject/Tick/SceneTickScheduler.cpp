@@ -90,14 +90,14 @@ namespace sw
              */
             struct ScopedTickThread
             {
-                TickThreadState&      _threadState;
-                TickThreadState       _saved;
-                ScopedParallelForHook _parallelForHook;
+                TickThreadState&         _threadState;
+                TickThreadState          _saved;
+                ScopedParallelForWrapper _parallelForWrapper;
 
                 explicit ScopedTickThread( const SceneTickScheduler::DispatchContext& dispatch )
                     : _threadState{ StructuralChangeBuffer::getThreadState() }
                     , _saved{ _threadState }
-                    , _parallelForHook{ &StructuralChangeBuffer::runParallelWithTickState }
+                    , _parallelForWrapper{ &StructuralChangeBuffer::runParallelWithTickState }
                 {
                     _threadState._pListPendingSlot   = dispatch._pHierarchy->findPendingSlotList();
                     _threadState._pHierarchy         = dispatch._pHierarchy;

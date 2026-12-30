@@ -87,7 +87,7 @@ SW_TEST_CASE( ReflectVisitTest, StopEndsTheWalk )
 /**
  * @brief [ReflectVisitTest] 방문자가 `onObjectEnd` 를 가지면 객체마다 그 칸(과 안쪽)을 다 돈 뒤 부른다. 안쪽 객체가 먼저이고 최상위가 마지막이다
  */
-SW_TEST_CASE( ReflectVisitTest, ObjectEndHookFollowsEachObject )
+SW_TEST_CASE( ReflectVisitTest, ObjectEndCallbackFollowsEachObject )
 {
     struct ObjectEndRecorder
     {

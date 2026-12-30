@@ -22,7 +22,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxProtocol.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionListener.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailCampaign.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
@@ -109,7 +109,7 @@ namespace sw
         /** @brief 바퀴 @p pass 의 다음 묶음입니다. 만료 인덱스를 시각 순서로 @p maxCount 줄까지 처리합니다. 돌려줄 보낸 계정이 탈퇴로 지워졌으면 첨부를 소각합니다. */
         static void sweepExpired( IServiceStoreConnection& connection, UnixMilliseconds now, int32 maxCount, const ServiceTTLDuePass& pass, MailboxSweepStats& outStats );
         /**
-         * @brief 탈퇴한 계정 @p accountID 의 우편 레코드를 모두 지웁니다(`IAccountDeletionHook` — 키트 조립이 훅으로 내놓는다).
+         * @brief 탈퇴한 계정 @p accountID 의 우편 레코드를 모두 지웁니다(`IAccountDeletionListener` — 키트 조립이 훅으로 내놓는다).
          * @details 받은 우편(`mail_item`)과 그 만료 색인 · 알림, 보낸 기록(`mail_sent`), 캠페인 수령(`mail_campaign_claim`)이다. 받지 않은 맡긴 첨부는 소각한다
          *          (분개 키는 만료와 같은 `mail.expire/<우편 토큰>` 이라 만료 정리와 겹쳐도 한 번만 움직인다). 우편마다 커밋하고 멱등이다.
          * @return 다 지웠으면 Ok, 우편이 그사이 바뀌었으면 Conflict(다음 회차), 저장소 문제면 Unavailable 입니다.

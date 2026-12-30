@@ -15,7 +15,7 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"
 #include "Dev/Tools/RHI/RHIBackendCommandLine.h"
 
-#include "Engine/Base/Frame/EngineFrameHooks.h"
+#include "Engine/Base/Frame/EngineFrameListener.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"

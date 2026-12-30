@@ -1,7 +1,7 @@
 /**
  * @file Engine/UI/UIPlatformBinding.h
  * @brief 런타임 UI 를 플랫폼에 잇습니다 — 에디터 없이 뜬 게임 창의 스크린 리더 연결과 일시정지 메뉴의 "끝내기".
- * @details 엔진 일이다: 엔진 서비스(UI · 접근성 · 전역 명령 · 종료 요청)와 창만 쓴다. App 의 호스트 서브시스템 `RuntimeUIHooks` 가
+ * @details 엔진 일이다: 엔진 서비스(UI · 접근성 · 전역 명령 · 종료 요청)와 창만 쓴다. App 의 호스트 서브시스템 `RuntimeUIBinding` 가
  *          세우고 내린다(언리얼 GameViewportClient 가 플랫폼 접근성 · 종료 요청을 UI 에 잇는 자리 — 그쪽도 Engine 모듈이다).
  *          에디터 안인지는 엔진이 모른다 — 호스트가 에디터 안에서는 `installGameWindow` 를 부르지 않아 끝내기 · 스크린 리더가 걸리지 않는다(게임을 끝내는 것은 에디터의 플레이 중지다 —
  *          언리얼 PIE 의 Quit 이 PIE 만 끝내는 것과 같은 자리).

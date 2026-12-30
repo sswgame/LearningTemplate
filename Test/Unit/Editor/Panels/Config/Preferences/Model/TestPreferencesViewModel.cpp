@@ -168,7 +168,7 @@ SW_TEST_CASE_F( PreferencesViewModelTest, ModifiedOnlyHidesNothingOnAPageOrWitho
     SW_EXPECT_TRUE( listHidden.empty() );
 }
 
-SW_TEST_CASE_F( PreferencesViewModelTest, EditCallsTheHookAndWaitsBeforeSaving )
+SW_TEST_CASE_F( PreferencesViewModelTest, EditCallsTheCallbackAndWaitsBeforeSaving )
 {
     _model.savePendingChanges( true ); // 기다리는 것이 없으면 쓰지 않는다
     SW_EXPECT_EQUAL( 0u, _saveCount );
@@ -215,7 +215,7 @@ SW_TEST_CASE_F( PreferencesViewModelTest, FailedSaveKeepsThePendingSave )
     SW_EXPECT_EQUAL( 2u, _saveCount );
 }
 
-SW_TEST_CASE_F( PreferencesViewModelTest, EditWithoutHookStillWaitsToSave )
+SW_TEST_CASE_F( PreferencesViewModelTest, EditWithoutCallbackStillWaitsToSave )
 {
     _model.selectSection( _page );
     _model.recordEdited( "Edit" );
@@ -224,7 +224,7 @@ SW_TEST_CASE_F( PreferencesViewModelTest, EditWithoutHookStillWaitsToSave )
     SW_EXPECT_EQUAL( 1u, _saveCount );
 }
 
-SW_TEST_CASE_F( PreferencesViewModelTest, ResetRestoresDefaultsAndCallsTheHookOnce )
+SW_TEST_CASE_F( PreferencesViewModelTest, ResetRestoresDefaultsAndCallsTheCallbackOnce )
 {
     _instance._name     = "changed";
     _instance._bEnabled = false;

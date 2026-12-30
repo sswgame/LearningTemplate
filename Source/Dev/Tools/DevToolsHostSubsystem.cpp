@@ -191,14 +191,14 @@ namespace sw
         return SW_DELEGATE_METHOD( EngineStartupExtensionDelegate, &DevToolsHostSubsystem::addStartupSubsystems, this );
     }
 
-    EngineFrameHooks DevToolsHostSubsystem::makeFrameHooks()
+    EngineFrameListener DevToolsHostSubsystem::makeFrameListener()
     {
-        EngineFrameHooks hooks{};
-        hooks._onFrameBegin     = SW_DELEGATE_METHOD( EngineFrameDelegate, &DevToolsHostSubsystem::onFrameBegin, this );
-        hooks._onAfterSceneTick = SW_DELEGATE_METHOD( EngineFrameDelegate, &DevToolsHostSubsystem::onAfterSceneTick, this );
-        hooks._onFrameEnd       = SW_DELEGATE_METHOD( EngineFrameExitDelegate, &DevToolsHostSubsystem::onFrameEnd, this );
-        hooks._onWindowClosed   = SW_DELEGATE_METHOD( EngineFrameExitDelegate, &DevToolsHostSubsystem::onWindowClosed, this );
-        return hooks;
+        EngineFrameListener listener{};
+        listener._onFrameBegin     = SW_DELEGATE_METHOD( EngineFrameDelegate, &DevToolsHostSubsystem::onFrameBegin, this );
+        listener._onAfterSceneTick = SW_DELEGATE_METHOD( EngineFrameDelegate, &DevToolsHostSubsystem::onAfterSceneTick, this );
+        listener._onFrameEnd       = SW_DELEGATE_METHOD( EngineFrameExitDelegate, &DevToolsHostSubsystem::onFrameEnd, this );
+        listener._onWindowClosed   = SW_DELEGATE_METHOD( EngineFrameExitDelegate, &DevToolsHostSubsystem::onWindowClosed, this );
+        return listener;
     }
 
     void DevToolsHostSubsystem::attachDevFeatures()
@@ -338,13 +338,13 @@ namespace sw
             exitCode = pProfileSession->onFrameEnd( context._activeSceneID );
         // 셰이더 재컴파일 · 강제 리로드 단축키(`gv_shaderHotReload`) · 시작 인자 사진 — 클라이언트 전용 부분이 한다. 먼저 끝난 쪽의 종료 코드를 돌려준다.
         if ( IDevToolsClientSubsystem* const pClientSubsystem = findClientSubsystem() )
-            exitCode = EngineFrameHookList::keepFirstExit( exitCode, pClientSubsystem->onFrameEnd() );
+            exitCode = EngineFrameListenerList::keepFirstExit( exitCode, pClientSubsystem->onFrameEnd() );
         // 파일 감시 — 프로세스의 감시(설정 · 데이터 폴더 · 에디터 에셋 · 모듈 빌드 스탬프)를 여기서 한 번 나눠 준다.
         _fileWatch.update( MonotonicClock::now() );
         _pContentFolderWatcher->update(); // 기능 · 게임이 건 데이터 폴더 감시(외형 데이터 등)
         // 부모 프로세스(에디터의 멀티 프로세스 재생)가 표준 입력으로 보낸 줄 — 프레임마다 처리하고(종료 아닌 줄은 콘솔 명령), 종료 낱말은 정상 종료다. 먼저 낸 코드(측정 실패)를 덮지 않는다.
         const bool bQuitRequested = _pConsole != nullptr && _pConsole->pollStandardInputCommands();
-        return EngineFrameHookList::keepFirstExit( exitCode, bQuitRequested ? EngineFrameExit{ ProcessExitCode::Passed } : kEngineFrameRunning );
+        return EngineFrameListenerList::keepFirstExit( exitCode, bQuitRequested ? EngineFrameExit{ ProcessExitCode::Passed } : kEngineFrameRunning );
     }
 
     EngineFrameExit DevToolsHostSubsystem::onWindowClosed( [[maybe_unused]] const EngineFrameContext& context )

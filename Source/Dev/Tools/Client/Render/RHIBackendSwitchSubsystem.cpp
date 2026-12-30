@@ -115,7 +115,7 @@ namespace sw
         RHI* findRHI() const;
         /** @brief gv_rhiBackend 변경 이벤트 훅입니다. 동적 모듈 구성은 교체를 예약하고, 정적 모듈 구성은 오류를 남기고 값을 지금 백엔드로 되돌린다(콘솔 · 메뉴가 조용히 무시되지 않게). */
         void onBackendVariableChanged( GlobalVariableInfo* pInfo );
-        /** @brief 렌더 스레드 프레임 시작 훅입니다(`RenderThread::setBeginFrameHook`). 걸린 대기가 있으면 잠든 뒤 디바이스를 제거한다. */
+        /** @brief 렌더 스레드 프레임 시작 훅입니다(`RenderThread::setBeginFrameDelegate`). 걸린 대기가 있으면 잠든 뒤 디바이스를 제거한다. */
         void onBeginFrameOnRenderThread( IRHIDevice& device );
 
     private:
@@ -129,8 +129,8 @@ namespace sw
         /** @brief `recordStartBackend` 가 성공한 적이 있으면 참입니다. */
         uint8 _bStartBackendRecorded : 1;
         /** @brief 렌더 스레드에 프레임 시작 훅을 걸었으면 참입니다(`shutdownSubsystem` 이 뗀다). */
-        uint8                  _bBeginFrameHookBound : 1;
-        [[maybe_unused]] uint8 _reserved             : 6;
+        uint8                  _bBeginFrameDelegateBound : 1;
+        [[maybe_unused]] uint8 _reserved                 : 6;
     };
 
     namespace
@@ -306,7 +306,7 @@ namespace sw
         , _pendingDeviceLossWaitMilliseconds{ 0 }
         , _startBackend{}
         , _bStartBackendRecorded{ SW_FALSE }
-        , _bBeginFrameHookBound{ SW_FALSE }
+        , _bBeginFrameDelegateBound{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -328,9 +328,9 @@ namespace sw
         if ( GlobalVariableInfo* const pBackendVariable = RHIBackendSwitchSubsystemInternal::findBackendVariable() )
             pBackendVariable->unregisterValueChanged();
         // 렌더 스레드 객체는 단계를 내려도 남는다 — 이 객체를 가리키는 훅을 떼고 사라진다.
-        if ( _bBeginFrameHookBound == SW_TRUE )
-            _renderThread.setBeginFrameHook( {} );
-        _bBeginFrameHookBound = SW_FALSE;
+        if ( _bBeginFrameDelegateBound == SW_TRUE )
+            _renderThread.setBeginFrameDelegate( {} );
+        _bBeginFrameDelegateBound = SW_FALSE;
     }
 
     RHI* RHIBackendSwitchSubsystem::findRHI() const
@@ -433,10 +433,10 @@ namespace sw
         if ( _renderThread.isAttached() == false )
             return false;
         // 훅은 처음 요청 때 건다 — 렌더 스레드 단계와 기동 순서를 맞출 의존을 두지 않는다(클래스 설명). 렌더 스레드 객체는 백엔드 교체를 지나 그대로라 다시 걸 일이 없다.
-        if ( _bBeginFrameHookBound == SW_FALSE )
+        if ( _bBeginFrameDelegateBound == SW_FALSE )
         {
-            _renderThread.setBeginFrameHook( SW_DELEGATE_METHOD( BeginFrameHookDelegate, &RHIBackendSwitchSubsystem::onBeginFrameOnRenderThread, this ) );
-            _bBeginFrameHookBound = SW_TRUE;
+            _renderThread.setBeginFrameDelegate( SW_DELEGATE_METHOD( BeginFrameDelegate, &RHIBackendSwitchSubsystem::onBeginFrameOnRenderThread, this ) );
+            _bBeginFrameDelegateBound = SW_TRUE;
         }
         _pendingDeviceLossWaitMilliseconds.store( waitMilliseconds, std::memory_order_relaxed );
         return true;

@@ -129,7 +129,7 @@ namespace sw
         , _listBatchPSORow{}
         , _listBatchPSO{}
         , _listPSOWarmEntryScratch{}
-        , _pDelay{ IMaterialPSODelayHook::create() } // 개발 도구가 만들기 함수를 걸지 않았으면(배포 · 전용 서버) nullptr
+        , _pDelay{ IMaterialPSODelayQueue::create() } // 개발 도구가 만들기 함수를 걸지 않았으면(배포 · 전용 서버) nullptr
         , _pDevice{ pDevice }
         , _pCache{ pCache }
         , _pipeline{ pipeline }
@@ -408,7 +408,7 @@ namespace sw
             if ( usesPassPSOAsIs( request, viewMode ) )
                 return;
             // 퍼뮤테이션이 없는 배치의 변형은 보기 모드 · 컬 반전 · 정점 형식만 적용한다(키의 퍼뮤테이션 해시 0).
-            // 기본 변형은 개발 지연(`IMaterialPSODelayHook`)에 넣지 않는다. 같은 키가 다른 머티리얼의 기본 변형일 수 있어(PSO 키는 셰이더 · define · 렌더 상태만 본다) 늦추면 그 키로 대신 그릴 배치가 빈다.
+            // 기본 변형은 개발 지연(`IMaterialPSODelayQueue`)에 넣지 않는다. 같은 키가 다른 머티리얼의 기본 변형일 수 있어(PSO 키는 셰이더 · define · 렌더 상태만 본다) 늦추면 그 키로 대신 그릴 배치가 빈다.
             ensureMaterialPSOVariant( passPSO, passType, pRequestPermutation, pRequestPermutation != nullptr ? pRequestPermutation->_psoHash : 0, bReverseCulling, viewMode,
                                       request._vertexFormat, Priority::High, bOwnBaseVariant, &filter );
         } );
@@ -500,9 +500,9 @@ namespace sw
     {
         if ( _pDelay == nullptr )
             return;
-        vector<IMaterialPSODelayHook::HeldRequest> listDue;
+        vector<IMaterialPSODelayQueue::HeldRequest> listDue;
         _pDelay->takeDue( _pDevice->getFrameNumber(), listDue );
-        for ( IMaterialPSODelayHook::HeldRequest& request : listDue )
+        for ( IMaterialPSODelayQueue::HeldRequest& request : listDue )
         {
             // 그 사이 핫 리로드가 키를 지웠으면 버린다 — 새로 올린 쪽이 따로 만든다.
             if ( _pCache->findMaterialPSO( request._key )._state == AsyncLoadState::Pending )
@@ -512,7 +512,7 @@ namespace sw
 
     void MaterialPSOVariantManager::releaseHeldPSORequest( const MaterialPSOKey& key )
     {
-        IMaterialPSODelayHook::HeldRequest request;
+        IMaterialPSODelayQueue::HeldRequest request;
         if ( _pDelay != nullptr && _pDelay->tryTake( key, request ) )
             _pCache->requestMaterialPSO( _pDevice, request._key, std::move( request._desc ), Priority::High, getMaterialPSOBuildPlacement() );
     }

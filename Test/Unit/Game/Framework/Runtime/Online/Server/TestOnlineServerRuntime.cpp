@@ -11,7 +11,7 @@
 #include "Game/Framework/Runtime/Online/Directory/Server/ServerRegistration.h"
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionListener.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSink.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
@@ -111,7 +111,7 @@ namespace
             addKitEvent( kName, context._pRouter != nullptr ? "start" : "start-without-router" );
             return {};
         }
-        const sw::IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; } // 테스트 키트는 표가 없다
+        const sw::IAccountDeletionListener* getAccountDeletionListener() const override { return nullptr; } // 테스트 키트는 표가 없다
         void                            stop() override { addKitEvent( kName, "stop" ); }
         void                            shutdown() override { addKitEvent( kName, "shutdown" ); }
 
@@ -151,7 +151,7 @@ namespace
             addKitEvent( kName, interfaces.get<ITestDirectory>().isAccountOnline( 7 ) ? "start" : "start-without-directory" );
             return {};
         }
-        const sw::IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; } // 테스트 키트는 표가 없다
+        const sw::IAccountDeletionListener* getAccountDeletionListener() const override { return nullptr; } // 테스트 키트는 표가 없다
         void                            stop() override { addKitEvent( kName, isStarted() ? "stop" : "stop-unstarted" ); }
         void                            shutdown() override { addKitEvent( kName, "shutdown" ); }
 
@@ -177,7 +177,7 @@ namespace
             (void)context;
             return {};
         }
-        const sw::IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; } // 테스트 키트는 표가 없다
+        const sw::IAccountDeletionListener* getAccountDeletionListener() const override { return nullptr; } // 테스트 키트는 표가 없다
         void                            stop() override { addKitEvent( kName, "stop" ); }
         void                            shutdown() override { addKitEvent( kName, "shutdown" ); }
     };
@@ -200,7 +200,7 @@ namespace
             (void)context;
             return {};
         }
-        const sw::IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; } // 테스트 키트는 표가 없다
+        const sw::IAccountDeletionListener* getAccountDeletionListener() const override { return nullptr; } // 테스트 키트는 표가 없다
         void                            stop() override { addKitEvent( kName, "stop" ); }
     };
 
@@ -222,7 +222,7 @@ namespace
             (void)context;
             return {};
         }
-        const sw::IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; } // 테스트 키트는 표가 없다
+        const sw::IAccountDeletionListener* getAccountDeletionListener() const override { return nullptr; } // 테스트 키트는 표가 없다
         void                            stop() override {}
     };
 
@@ -245,7 +245,7 @@ namespace
             addKitEvent( kName, unordered.find<ITestDirectory>() != nullptr ? "start" : "start-without-directory" );
             return {};
         }
-        const sw::IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; } // 테스트 키트는 표가 없다
+        const sw::IAccountDeletionListener* getAccountDeletionListener() const override { return nullptr; } // 테스트 키트는 표가 없다
         void                            stop() override {}
     };
 
@@ -268,7 +268,7 @@ namespace
             (void)context;
             return {};
         }
-        const sw::IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; } // 테스트 키트는 표가 없다
+        const sw::IAccountDeletionListener* getAccountDeletionListener() const override { return nullptr; } // 테스트 키트는 표가 없다
         void                            stop() override {}
     };
 
@@ -315,7 +315,7 @@ namespace
             (void)context;
             return {};
         }
-        const sw::IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; } // 테스트 키트는 표가 없다
+        const sw::IAccountDeletionListener* getAccountDeletionListener() const override { return nullptr; } // 테스트 키트는 표가 없다
         void                            stop() override {}
 
     private:
@@ -342,7 +342,7 @@ namespace
             (void)context;
             return {};
         }
-        const sw::IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; } // 테스트 키트는 표가 없다
+        const sw::IAccountDeletionListener* getAccountDeletionListener() const override { return nullptr; } // 테스트 키트는 표가 없다
         void                            stop() override {}
     };
 

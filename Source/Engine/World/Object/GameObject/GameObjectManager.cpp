@@ -1792,7 +1792,7 @@ namespace sw
         const uint32            stepCount  = clocks.beginUpdate( hostDeltaTime );
         ScopedRepeatedStepInput repeatedInput;
         // 병렬 프레임 시스템 · 씬 서브시스템 · 게임 스레드 서브틱의 병렬 for 가 미룬 일도 항목 번호 순으로 돌게 한다. 틱 청크는 워커에서도 돌아 제 구간에서 따로 건다.
-        const ScopedParallelForHook parallelForHook{ &StructuralChangeBuffer::runParallelWithTickState };
+        const ScopedParallelForWrapper parallelForWrapper{ &StructuralChangeBuffer::runParallelWithTickState };
         for ( uint32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             // 눌림 · 뗌은 프레임의 첫 걸음(늘 세계 걸음)만 본다.

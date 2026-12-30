@@ -6,7 +6,7 @@
 #include "Game/Framework/Kits/Feature/Online/UserContent/Server/UserContentKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/UserContent/Server/UserContentService.h"
 #include "Game/Framework/Kits/Feature/Online/UserContent/Server/UserContentStoreLogic.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionListener.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
@@ -40,7 +40,7 @@ namespace sw
                 : _service{}
                 , _config{}
                 , _moderation{}
-                , _accountDeletionHook{}
+                , _accountDeletionListener{}
             {
             }
 
@@ -67,7 +67,7 @@ namespace sw
             }
 
             /** @brief 탈퇴한 계정이 올린 콘텐츠(머리 · 바이트 · 계정 색인)와 신고한 표식을 지운다(`UserContentStoreLogic::deleteAccount`). */
-            const IAccountDeletionHook* getAccountDeletionHook() const override { return &_accountDeletionHook; }
+            const IAccountDeletionListener* getAccountDeletionListener() const override { return &_accountDeletionListener; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 끝나지 않은 호출과 맡긴 저장 일. */
             int32 getOpenJobCount() const override { return _service.getOpenJobCount(); }
@@ -80,10 +80,10 @@ namespace sw
             }
 
         private:
-            UserContentService                                                                                      _service;
-            UserContentKitConfig                                                                                    _config;
-            UserContentModeration                                                                                   _moderation;
-            AccountDeletionHookFunction<&UserContentStoreLogic::deleteAccount, IAccountDeletionHook::kFirstVersion> _accountDeletionHook;
+            UserContentService                                                                                              _service;
+            UserContentKitConfig                                                                                            _config;
+            UserContentModeration                                                                                           _moderation;
+            AccountDeletionListenerFunction<&UserContentStoreLogic::deleteAccount, IAccountDeletionListener::kFirstVersion> _accountDeletionListener;
         };
     } // namespace
 

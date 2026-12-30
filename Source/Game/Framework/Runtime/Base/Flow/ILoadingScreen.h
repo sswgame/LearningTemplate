@@ -1,6 +1,6 @@
 /**
  * @file ILoadingScreen.h
- * @brief 씬을 비동기로 바꾸는 동안의 로딩 화면 인터페이스입니다(구현은 클라이언트 전용 `LoadingScreenSubsystem`, 세우는 쪽은 `IGameInstanceClientHook`).
+ * @brief 씬을 비동기로 바꾸는 동안의 로딩 화면 인터페이스입니다(구현은 클라이언트 전용 `LoadingScreenSubsystem`, 세우는 쪽은 `IGameInstanceClientExtension`).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

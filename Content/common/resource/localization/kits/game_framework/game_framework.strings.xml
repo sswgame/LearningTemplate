@@ -834,18 +834,18 @@
 		</entry>
 		<entry key="PlayerStats.Discard" source="Discard">
 			<origins>
-				<item>Source/Game/Framework/Client/Flow/GameInstanceClientHook.cpp</item>
+				<item>Source/Game/Framework/Client/Flow/GameInstanceClientExtension.cpp</item>
 			</origins>
 		</entry>
 		<entry key="PlayerStats.UnreadableMessage"
 		       source="Your saved statistics or achievements are damaged or from a different version. The files are kept as they are and nothing is saved over them. Discard them and save your current progress? This cannot be undone.">
 			<origins>
-				<item>Source/Game/Framework/Client/Flow/GameInstanceClientHook.cpp</item>
+				<item>Source/Game/Framework/Client/Flow/GameInstanceClientExtension.cpp</item>
 			</origins>
 		</entry>
 		<entry key="PlayerStats.UnreadableTitle" source="Progress Could Not Be Read">
 			<origins>
-				<item>Source/Game/Framework/Client/Flow/GameInstanceClientHook.cpp</item>
+				<item>Source/Game/Framework/Client/Flow/GameInstanceClientExtension.cpp</item>
 			</origins>
 		</entry>
 		<entry key="RaisingScreen.Activity" source="{activity}   fatigue {fatigue}">

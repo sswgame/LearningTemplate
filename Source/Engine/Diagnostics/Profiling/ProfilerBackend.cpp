@@ -15,7 +15,7 @@
 #include "Core/Memory/MemoryTag.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/Task/TaskProfileHook.h"
+#include "Core/Task/TaskProfileListener.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -53,7 +53,7 @@ namespace sw
                     pBackend->onFree( pPointer, Memory::getMemoryTagName( tag ) );
             }
 
-            static constexpr Memory::AllocationHook kObserver{ &onAllocateObserved, &onFreeObserved };
+            static constexpr Memory::AllocationListener kObserver{ &onAllocateObserved, &onFreeObserved };
 
             /** @brief 태스크 구간 지점 캐시의 칸 수입니다(스레드마다). 태스크 이름은 수십 가지다 — 겹치면 그 칸을 덮어쓴다. */
             static constexpr uint32 kTaskSiteCacheSize = 64;
@@ -63,7 +63,7 @@ namespace sw
              * @details 지점 등록(`registerZoneSite`)은 잠금 + 선형 검색이라 태스크마다 부르면 워커끼리 다툰다 — 스레드마다 작은 표를 앞에 둔다.
              *          대기 구간은 "Wait <이름>" 으로 등록한다(뷰어에서 실행과 갈린다).
              */
-            static const ProfileZoneSite* findTaskZoneSite( const utf8* pName, TaskProfileHook::ZoneType type )
+            static const ProfileZoneSite* findTaskZoneSite( const utf8* pName, TaskProfileListener::ZoneType type )
             {
                 struct SiteCacheEntry
                 {
@@ -78,7 +78,7 @@ namespace sw
                     return entry._pSite;
 
                 fixed_string<constant::buffer::kMax64> zoneName;
-                if ( type != TaskProfileHook::ZoneType::Execute )
+                if ( type != TaskProfileListener::ZoneType::Execute )
                     zoneName.append( "Wait " );
                 zoneName.appendTruncated( pName ); // 지점은 위 키(전체 이름의 해시)로 찾고 이름은 표시에만 쓴다
                 // 종류는 이름의 "Wait " 와 줄 번호 칸이 가른다. 함수 칸을 종류마다 적으면 Core 의 함수 이름을 여기서 또 적게 된다.
@@ -88,7 +88,7 @@ namespace sw
             }
 
             /** @brief 활성 출력에 태스크 · 스테이지 구간을 엽니다. 출력이 없거나 지점 저장소가 찼으면 열지 않습니다. */
-            static TaskProfileHook::Zone beginTaskZone( const utf8* pName, TaskProfileHook::ZoneType type )
+            static TaskProfileListener::Zone beginTaskZone( const utf8* pName, TaskProfileListener::ZoneType type )
             {
                 IProfilerBackend* pBackend = s_activeTarget.get();
                 if ( pBackend == nullptr )
@@ -96,18 +96,18 @@ namespace sw
                 const ProfileZoneSite* pSite = findTaskZoneSite( pName, type );
                 if ( pSite == nullptr )
                     return {};
-                TaskProfileHook::Zone zone{};
+                TaskProfileListener::Zone zone{};
                 zone._pContext = pBackend;
                 zone._token    = pBackend->beginZone( *pSite );
                 return zone;
             }
 
             /** @brief 구간은 연 출력으로 닫는다 — 열린 동안 활성 출력이 바뀌어도 짝이 어긋나지 않는다(`ScopedFrameProfile` 과 같은 규칙). */
-            static void endTaskZone( const TaskProfileHook::Zone& zone ) { static_cast<IProfilerBackend*>( zone._pContext )->endZone( zone._token ); }
+            static void endTaskZone( const TaskProfileListener::Zone& zone ) { static_cast<IProfilerBackend*>( zone._pContext )->endZone( zone._token ); }
 
-            static constexpr TaskProfileHook kTaskProfileHook{ &beginTaskZone, &endTaskZone };
+            static constexpr TaskProfileListener kTaskProfileListener{ &beginTaskZone, &endTaskZone };
             /** @brief 외부 출력이 켜진 동안 태스크 훅을 쥡니다(`shutdown` 이 풉니다). */
-            static inline Subscription s_taskProfileHookBinding{};
+            static inline Subscription s_taskProfileListenerBinding{};
             /** @brief 외부 출력이 할당을 관찰하는 동안 쥔 관찰자 등록입니다(`shutdown` 이 풉니다). */
             static inline Subscription s_allocationObserverRegistration{};
             /** @brief 외부 출력이 켜진 동안 쥔 활성 출력 등록입니다(`shutdown` 이 풉니다). */
@@ -127,7 +127,7 @@ namespace sw
         // 무엇이 나갔는지의 요약 줄은 출력을 켠 개발 도구가 남긴다(`TracyProfilerBackend::logSummary`).
 #if SW_PROFILER_BACKEND_COMPILED
         ProfilerBackendInternal::s_allocationObserverRegistration.reset();
-        ProfilerBackendInternal::s_taskProfileHookBinding.reset();
+        ProfilerBackendInternal::s_taskProfileListenerBinding.reset();
         ProfilerBackendInternal::s_activeBackendRegistration.reset();
 #endif
     }
@@ -142,7 +142,7 @@ namespace sw
         if ( ProfilerBackendInternal::s_activeBackendRegistration.isActive() == false )
             return false;
         // 태스크 · 스테이지 이름이 구간이 된다(Core 는 프로파일러를 모르므로 여기서 꽂는다).
-        ProfilerBackendInternal::s_taskProfileHookBinding = TaskProfileHook::bind( getTaskProfileHook() );
+        ProfilerBackendInternal::s_taskProfileListenerBinding = TaskProfileListener::bind( getTaskProfileListener() );
         if ( bObserveAllocations )
             ProfilerBackendInternal::s_allocationObserverRegistration = Memory::registerAllocationObserver( &ProfilerBackendInternal::kObserver );
         // 카운터 그래프 · GPU 타임스탬프는 엔진 프로파일러 경로를 탄다. 켜 두지 않으면 외부 출력에 GPU 줄이 없다.
@@ -154,10 +154,10 @@ namespace sw
 #endif
     }
 
-    const TaskProfileHook* ProfilerBackend::getTaskProfileHook()
+    const TaskProfileListener* ProfilerBackend::getTaskProfileListener()
     {
 #if SW_PROFILER_BACKEND_COMPILED
-        return &ProfilerBackendInternal::kTaskProfileHook;
+        return &ProfilerBackendInternal::kTaskProfileListener;
 #else
         return nullptr;
 #endif

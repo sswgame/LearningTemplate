@@ -8,15 +8,15 @@ namespace sw
 {
     ModuleLoaderSubsystem::ModuleLoaderSubsystem( ModuleTypeLoaderDelegate moduleTypeLoader )
         : _moduleTypeLoader{ std::move( moduleTypeLoader ) }
-        , _scenesReleasedHook{}
+        , _scenesReleasedDelegate{}
         , _resolution{}
     {
     }
 
-    void ModuleLoaderSubsystem::registerScenesReleasedHook( Delegate<void()> hook )
+    void ModuleLoaderSubsystem::registerScenesReleasedDelegate( Delegate<void()> callback )
     {
-        SW_ASSERT( _scenesReleasedHook.isBound() == false );
-        _scenesReleasedHook = std::move( hook );
+        SW_ASSERT( _scenesReleasedDelegate.isBound() == false );
+        _scenesReleasedDelegate = std::move( callback );
     }
 
     bool ModuleLoaderSubsystem::loadTypeProviders()
@@ -26,7 +26,7 @@ namespace sw
 
     void ModuleLoaderSubsystem::onScenesReleased()
     {
-        if ( _scenesReleasedHook.isBound() )
-            _scenesReleasedHook();
+        if ( _scenesReleasedDelegate.isBound() )
+            _scenesReleasedDelegate();
     }
 } // namespace sw

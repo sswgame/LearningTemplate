@@ -6,7 +6,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginStoreLogic.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionListener.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceBackfillRecord.h"
@@ -28,12 +28,12 @@ namespace
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
 
     /** @brief 탈퇴 뒤 키트 훅의 가짜입니다. 처음 @p _conflictCount 번은 Conflict(덜 지움)를 내고 그 뒤 Ok 이며, 받은 계정을 적습니다. 판은 @p _version 입니다. */
-    class FakeAccountDeletionHook final : public IAccountDeletionHook
+    class FakeAccountDeletionListener final : public IAccountDeletionListener
     {
     public:
         mutable vector<AccountID> _listAccountID{};
         mutable int32             _conflictCount{ 1 };
-        uint32                    _version{ IAccountDeletionHook::kFirstVersion };
+        uint32                    _version{ IAccountDeletionListener::kFirstVersion };
 
         ServiceStoreResult onAccountDeleted( IServiceStoreConnection& /*connection*/, AccountID accountID, UnixMilliseconds /*now*/ ) const override
         {
@@ -49,13 +49,13 @@ namespace
     };
 
     /** @brief 판이 오른 훅이 다 돌 때까지 다시 돌기를 거듭 부르고 부른 수를 돌려줍니다. 끝나지 않으면 @p maxCallCount 에서 멈춘다. */
-    int32 replayUntilDone( MemoryServiceDatabase& database, const vector<AccountDeletionHookEntry>& listEntry, int32 maxCount, int32 maxCallCount )
+    int32 replayUntilDone( MemoryServiceDatabase& database, const vector<AccountDeletionListenerEntry>& listEntry, int32 maxCount, int32 maxCallCount )
     {
         int32                 callCount = 0;
         ServiceBackfillReport report;
         while ( report._bDone == false && callCount < maxCallCount )
         {
-            const ServiceStoreResult replayed = LoginStoreLogic::replayAccountDeletionHook( database, listEntry, maxCount, Duration::zero(), kNow, report );
+            const ServiceStoreResult replayed = LoginStoreLogic::replayAccountDeletionListener( database, listEntry, maxCount, Duration::zero(), kNow, report );
             ++callCount;
             SW_EXPECT_TRUE( replayed == ServiceStoreResult::Ok );
             if ( replayed != ServiceStoreResult::Ok )
@@ -358,9 +358,9 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
         SW_EXPECT_TRUE( logic.validateSession( grant._token, kNow + Duration::fromMilliseconds( 1 ), identity ) != LoginResult::Ok ); // 예약이 세션을 끊었다
     }
 
-    FakeAccountDeletionHook                hook;
-    const vector<AccountDeletionHookEntry> listHook{
-        AccountDeletionHookEntry{ &hook, "fake" }
+    FakeAccountDeletionListener                listener;
+    const vector<AccountDeletionListenerEntry> listListener{
+        AccountDeletionListenerEntry{ &listener, "fake" }
     };
     LoginGrant ivanGrant;
     SW_REQUIRE_TRUE( fixture.login( "Ivan_11", "correct horse", ivanGrant, kNow + Duration::fromMilliseconds( 1000 ) ) == LoginResult::Ok ); // 유예 안이면 들어온다
@@ -369,13 +369,13 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
         LoginStoreResult result;
         LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
         SW_REQUIRE_TRUE( logic.cancelDeletion( ivanGrant._token, kNow + Duration::fromMilliseconds( 2000 ) ) == LoginResult::Ok );
-        SW_EXPECT_EQUAL( 1, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 1 ), 8, listHook ) ); // Judy 만
-        SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 2 ), 8, listHook ) ); // 훅이 처음엔 덜 지웠다(Conflict) — 대기열에 남아 다음 회차에 다시 부른다
-        SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 3 ), 8, listHook ) ); // 다 지운 계정은 대기열에서 빠져 다시 부르지 않는다
+        SW_EXPECT_EQUAL( 1, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 1 ), 8, listListener ) ); // Judy 만
+        SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 2 ), 8, listListener ) ); // 훅이 처음엔 덜 지웠다(Conflict) — 대기열에 남아 다음 회차에 다시 부른다
+        SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 3 ), 8, listListener ) ); // 다 지운 계정은 대기열에서 빠져 다시 부르지 않는다
     }
-    SW_REQUIRE_EQUAL( size_t{ 2 }, hook._listAccountID.size() );
-    SW_EXPECT_EQUAL( listAccountID[1], hook._listAccountID[0] );
-    SW_EXPECT_EQUAL( listAccountID[1], hook._listAccountID[1] );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listener._listAccountID.size() );
+    SW_EXPECT_EQUAL( listAccountID[1], listener._listAccountID[0] );
+    SW_EXPECT_EQUAL( listAccountID[1], listener._listAccountID[1] );
     LoginGrant grant;
     SW_EXPECT_TRUE( fixture.login( "Ivan_11", "correct horse", grant, due + Duration::fromMilliseconds( 2 ) ) == LoginResult::Ok );
     SW_EXPECT_EQUAL( int64{ 0 }, grant._deletionDue.count() );
@@ -549,16 +549,16 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionQueuesSkipStuckHeadEntries )
     stuck.put( ServiceIndexTable{ "account_after_delete" }, "-malformed" );
     SW_REQUIRE_TRUE( fixture.database.commit( stuck ) == ServiceStoreResult::Ok );
 
-    FakeAccountDeletionHook hook;
-    hook._conflictCount = 0;
-    const vector<AccountDeletionHookEntry> listHook{
-        AccountDeletionHookEntry{ &hook, "fake" }
+    FakeAccountDeletionListener listener;
+    listener._conflictCount = 0;
+    const vector<AccountDeletionListenerEntry> listListener{
+        AccountDeletionListenerEntry{ &listener, "fake" }
     };
     LoginStoreResult result;
     LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
-    SW_EXPECT_EQUAL( 1, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 1 ), 1, listHook ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, hook._listAccountID.size() );
-    SW_EXPECT_EQUAL( grant._identity._accountID, hook._listAccountID[0] );
+    SW_EXPECT_EQUAL( 1, logic.deleteDueAccounts( due + Duration::fromMilliseconds( 1 ), 1, listListener ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listener._listAccountID.size() );
+    SW_EXPECT_EQUAL( grant._identity._accountID, listener._listAccountID[0] );
     SW_EXPECT_TRUE( fixture.login( "Kim_13", "correct horse", grant, due + Duration::fromMilliseconds( 2 ) ) == LoginResult::WrongCredentials );
 }
 
@@ -567,7 +567,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionQueuesSkipStuckHeadEntries )
  * @details 상한 1 로 나눠도 끝까지 가고, 끝 표지 뒤 다시 돌려도 부르지 않는다. 훅이 Conflict 면 그 쪽 진행을 적지 않아 다음 호출이 같은 계정부터 다시 부른다.
  *          판을 또 올리면 처음부터 한 번 더 돈다. 변이: 진행에 커서를 적지 않으면 상한 1 에서 첫 계정만 거듭 불러 끝나지 않고, 판을 보지 않으면 판 1 훅도 불린다.
  */
-SW_TEST_CASE( LoginStoreLogicTest, RaisedDeletionHookRunsAgainForDeletedAccounts )
+SW_TEST_CASE( LoginStoreLogicTest, RaisedDeletionListenerRunsAgainForDeletedAccounts )
 {
     Fixture             fixture;
     constexpr AccountID kDeletedLow  = 0x11;
@@ -586,18 +586,18 @@ SW_TEST_CASE( LoginStoreLogicTest, RaisedDeletionHookRunsAgainForDeletedAccounts
         SW_REQUIRE_TRUE( fixture.requestDeletion( grant._token, "correct horse", due ) == LoginResult::Ok );
     }
 
-    FakeAccountDeletionHook raised; // 처음 부른 계정에 Conflict 를 낸다
-    raised._version = IAccountDeletionHook::kFirstVersion + 1;
-    FakeAccountDeletionHook unchanged;
+    FakeAccountDeletionListener raised; // 처음 부른 계정에 Conflict 를 낸다
+    raised._version = IAccountDeletionListener::kFirstVersion + 1;
+    FakeAccountDeletionListener unchanged;
     unchanged._conflictCount = 0;
-    const vector<AccountDeletionHookEntry> listEntry{
-        AccountDeletionHookEntry{&unchanged, "unchanged"},
-        AccountDeletionHookEntry{   &raised,    "raised"}
+    const vector<AccountDeletionListenerEntry> listEntry{
+        AccountDeletionListenerEntry{&unchanged, "unchanged"},
+        AccountDeletionListenerEntry{   &raised,    "raised"}
     };
 
     ServiceBackfillReport report;
     report._bDone = true;
-    SW_EXPECT_TRUE( LoginStoreLogic::replayAccountDeletionHook( fixture.database, listEntry, 1, Duration::zero(), kNow, report ) == ServiceStoreResult::Conflict );
+    SW_EXPECT_TRUE( LoginStoreLogic::replayAccountDeletionListener( fixture.database, listEntry, 1, Duration::zero(), kNow, report ) == ServiceStoreResult::Conflict );
     SW_EXPECT_FALSE( report._bDone );
     SW_EXPECT_EQUAL( 3, replayUntilDone( fixture.database, listEntry, 1, 8 ) ); // 계정 둘과 끝 확인
     SW_REQUIRE_EQUAL( size_t{ 3 }, raised._listAccountID.size() );
@@ -609,7 +609,7 @@ SW_TEST_CASE( LoginStoreLogicTest, RaisedDeletionHookRunsAgainForDeletedAccounts
     SW_EXPECT_EQUAL( 1, replayUntilDone( fixture.database, listEntry, 1, 8 ) ); // 끝 표지가 섰다 — 읽기만 한다
     SW_EXPECT_EQUAL( size_t{ 3 }, raised._listAccountID.size() );
 
-    raised._version = IAccountDeletionHook::kFirstVersion + 2;
+    raised._version = IAccountDeletionListener::kFirstVersion + 2;
     SW_EXPECT_EQUAL( 1, replayUntilDone( fixture.database, listEntry, 8, 8 ) ); // 쪽 하나에 둘이 다 든다
     SW_EXPECT_EQUAL( size_t{ 5 }, raised._listAccountID.size() );
     SW_EXPECT_TRUE( unchanged._listAccountID.empty() );
@@ -623,7 +623,7 @@ SW_TEST_CASE( LoginStoreLogicTest, RaisedDeletionHookRunsAgainForDeletedAccounts
  *          변이: 백필을 빼면 훅이 불리지 않고 잔액이 남는다. 동작 코드를 보지 않으면 연동 줄만 남은 id 에, 프로필을 보지 않으면 살아 있는 계정에 묘비가 선다.
  *          진행에 커서를 적지 않으면 첫 쪽만 거듭 읽어 둘째 쪽의 계정에 닿지 않는다. 백필 쪽 크기를 탈퇴 상한(2)에 맞추면 둘째 호출까지 그 계정에 닿지 않는다.
  */
-SW_TEST_CASE( LoginStoreLogicTest, AccountDeletedBeforeTombstonesGetsDeletionHooks )
+SW_TEST_CASE( LoginStoreLogicTest, AccountDeletedBeforeTombstonesGetsDeletionListeners )
 {
     Fixture             fixture;
     constexpr AccountID kNewDeleted = 0x11; // 묘비가 생긴 뒤의 탈퇴
@@ -652,21 +652,21 @@ SW_TEST_CASE( LoginStoreLogicTest, AccountDeletedBeforeTombstonesGetsDeletionHoo
     journalKey += "/test.grant";
     test::LedgerTestUtil::grant( fixture.database, test::OpenLedgerPolicy::get(), kOldDeleted, "cur.gold", 50, journalKey, kNow ); // 묘비 전 탈퇴는 잔액도 남겼다
 
-    FakeAccountDeletionHook hook;
-    hook._conflictCount = 0;
-    const vector<AccountDeletionHookEntry> listHook{
-        AccountDeletionHookEntry{ &hook, "fake" }
+    FakeAccountDeletionListener listener;
+    listener._conflictCount = 0;
+    const vector<AccountDeletionListenerEntry> listListener{
+        AccountDeletionListenerEntry{ &listener, "fake" }
     };
     LoginStoreResult result;
     LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
-    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, listHook ) ); // 첫 쪽(kNewDeleted · kLinkedOnly · kAlive · 채움 줄)에는 세울 묘비가 없다
-    SW_EXPECT_TRUE( hook._listAccountID.empty() );
-    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, listHook ) ); // 둘째 쪽이 kOldDeleted 를 대기열에 올리고 같은 회차가 훅을 부른다
-    SW_REQUIRE_EQUAL( size_t{ 1 }, hook._listAccountID.size() );
-    SW_EXPECT_EQUAL( kOldDeleted, hook._listAccountID[0] );
-    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, listHook ) ); // 빈 쪽을 읽고 끝 표지를 세운다
-    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, listHook ) );
-    SW_EXPECT_EQUAL( size_t{ 1 }, hook._listAccountID.size() ); // 다 돈 계정은 대기열에서 빠졌고 백필은 다시 훑지 않는다
+    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, listListener ) ); // 첫 쪽(kNewDeleted · kLinkedOnly · kAlive · 채움 줄)에는 세울 묘비가 없다
+    SW_EXPECT_TRUE( listener._listAccountID.empty() );
+    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, listListener ) ); // 둘째 쪽이 kOldDeleted 를 대기열에 올리고 같은 회차가 훅을 부른다
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listener._listAccountID.size() );
+    SW_EXPECT_EQUAL( kOldDeleted, listener._listAccountID[0] );
+    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, listListener ) ); // 빈 쪽을 읽고 끝 표지를 세운다
+    SW_EXPECT_EQUAL( 0, logic.deleteDueAccounts( kNow, 2, listListener ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listener._listAccountID.size() ); // 다 돈 계정은 대기열에서 빠졌고 백필은 다시 훑지 않는다
 
     SW_EXPECT_EQUAL( int64{ 0 }, test::LedgerTestUtil::readAccountBalance( fixture.database, kOldDeleted, "cur.gold" ) );
     ServiceRecord tombstone;

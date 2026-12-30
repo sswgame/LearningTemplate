@@ -184,7 +184,7 @@ SW_TEST_CASE( GlobalVariableMacroTest, EngineEnumVariableTakesEnumeratorNames )
  * @brief [GlobalVariableMacroTest] 뗀 변경 콜백은 불리지 않고, 콜백 없는 쓰기(`setValueWithoutNotify<int32>`)는 값만 바꾼다 — 변경 콜백 안의 되돌리기가 같은 콜백을 다시 부르지 않는 근거다
  * @details 뗀 칸에는 다시 걸 수 있다(단언 없음).
  */
-SW_TEST_CASE( GlobalVariableMacroTest, UnregisteredChangeHookAndSilentWriteAreNotNotified )
+SW_TEST_CASE( GlobalVariableMacroTest, UnregisteredChangeListenerAndSilentWriteAreNotNotified )
 {
     sw::GlobalVariableManager& manager = sw::engine::EngineScopeUtil::getSubsystem<sw::GlobalVariableManager>();
     SW_REQUIRE_TRUE( sw::GlobalVariableManagerTestAccess::registerVariable( manager, kTestEngineEnumVariable, s_testEngineEnumVariable, static_cast<int32>( sw::RHIBackend::DirectX12 ),

@@ -32,7 +32,7 @@ namespace sw::test
             }
 
             /** @brief 테스트 키트는 표가 없다. */
-            const IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; }
+            const IAccountDeletionListener* getAccountDeletionListener() const override { return nullptr; }
 
             void stop() override {}
 

@@ -945,7 +945,7 @@ namespace sw::editor
 
     void ImGuiEditor::prepareRender( const RHIUploadPhase& phase )
     {
-        SW_EDITOR_PROFILE_SCOPE( "RT.Editor.prepareRender" ); // `RT.PrepareHook` 의 안쪽 — 나머지는 `ImGuiRenderer::prepareFrame` 의 구간
+        SW_EDITOR_PROFILE_SCOPE( "RT.Editor.prepareRender" ); // `RT.PrepareDelegate` 의 안쪽 — 나머지는 `ImGuiRenderer::prepareFrame` 의 구간
         if ( _bInitialized == SW_FALSE || _renderer == nullptr )
             return;
 

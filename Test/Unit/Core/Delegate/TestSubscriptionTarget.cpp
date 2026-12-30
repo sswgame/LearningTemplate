@@ -123,7 +123,7 @@ SW_TEST_CASE( SubscriptionTargetTest, MovedAndStaleRegistrationsReleaseOnlyTheir
 SW_TEST_CASE( SubscriptionTargetTest, AllocationCounterLeavesObserverBound )
 {
     using Counter = SubscriptionTargetTestInternal;
-    static constexpr sw::Memory::AllocationHook kObserver{ &Counter::onAllocate, &Counter::onFree };
+    static constexpr sw::Memory::AllocationListener kObserver{ &Counter::onAllocate, &Counter::onFree };
     Counter::s_allocateCount.store( 0 );
 
     sw::Subscription registration = sw::Memory::registerAllocationObserver( &kObserver );

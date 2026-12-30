@@ -14,7 +14,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Base/Frame/EngineFrameHooks.h"
+#include "Engine/Base/Frame/EngineFrameListener.h"
 #include "Engine/Diagnostics/Profiling/FrameProfileReport.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerEnableRequest.h"
 

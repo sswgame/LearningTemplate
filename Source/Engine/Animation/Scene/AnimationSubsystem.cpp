@@ -767,7 +767,7 @@ namespace sw
         , _lodBudget{}
         , _lodViews{}
         , _crowd{}
-        , _listFrameHook{}
+        , _listAnimationListener{}
         , _pManager{ &manager }
         , _frameIndex{ 0 }
         , _updateFrame{ 0 }
@@ -782,7 +782,7 @@ namespace sw
         , _crowdSettingsState{ AsyncLoadState::Idle }
         , _bCrowdInUse{ SW_FALSE }
     {
-        AnimationFrameHookRegistry::createAll( _listFrameHook );
+        AnimationFrameListenerRegistry::createAll( _listAnimationListener );
     }
 
     AnimationSubsystem::~AnimationSubsystem() = default;
@@ -995,16 +995,16 @@ namespace sw
     {
         SW_PROFILE_SCOPE( "GT.Animation.endFrame" );
         _crowd.endFrame();
-        for ( const unique_ptr<IAnimationFrameHook>& pHook : _listFrameHook )
+        for ( const unique_ptr<IAnimationFrameListener>& pListener : _listAnimationListener )
         {
-            pHook->onEvaluated( *this, deltaSeconds );
+            pListener->onEvaluated( *this, deltaSeconds );
         }
     }
 
     bool AnimationSubsystem::isEvaluationReplaced() const
     {
-        return ContainerUtil::containsIf( _listFrameHook, []( const unique_ptr<IAnimationFrameHook>& pHook )
-        { return pHook->isReplacingEvaluation(); } );
+        return ContainerUtil::containsIf( _listAnimationListener, []( const unique_ptr<IAnimationFrameListener>& pListener )
+        { return pListener->isReplacingEvaluation(); } );
     }
 
     void AnimationSubsystem::evaluate( float32 deltaSeconds )
@@ -1018,9 +1018,9 @@ namespace sw
         bool bReplaced = false;
         {
             SW_PROFILE_SCOPE( "GT.Animation.observers" );
-            for ( const unique_ptr<IAnimationFrameHook>& pHook : _listFrameHook )
+            for ( const unique_ptr<IAnimationFrameListener>& pListener : _listAnimationListener )
             {
-                bReplaced = pHook->tryReplaceEvaluation( *this ) || bReplaced;
+                bReplaced = pListener->tryReplaceEvaluation( *this ) || bReplaced;
             }
         }
         if ( bReplaced )

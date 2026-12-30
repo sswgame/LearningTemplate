@@ -1,7 +1,7 @@
 /**
  * @file ServiceBackfillRecord.h
  * @brief 판 있는 서버 백필입니다. 진행(판 · 커서 · 끝 표지)을 레코드 한 줄에 두고 쪽 단위로 훑는다.
- * @details 쓰는 곳은 TTL 색인 백필(`ServiceTTLRule`), 판이 오른 탈퇴 훅 다시 돌기(`LoginStoreLogic::replayAccountDeletionHook`), 채팅 귓속말 참여자 색인 백필이다.
+ * @details 쓰는 곳은 TTL 색인 백필(`ServiceTTLRule`), 판이 오른 탈퇴 훅 다시 돌기(`LoginStoreLogic::replayAccountDeletionListener`), 채팅 귓속말 참여자 색인 백필이다.
  *          진행은 `ServiceBackfillRecord::runPage` 가 읽고 적으며, 예약 회차로 돌리는 서비스 쪽 앞은 `ServiceBackfillJob` 이다.
  *          - 쪽 하나는 `ServiceBackfillRecord::IStep::runPage` 가 읽는다. 채울 쓰기는 진행 줄과 같은 트랜잭션에 붙이고, 겹쳐 넣어도 같은 줄이어야 한다.
  *            스스로 커밋하는 단계(탈퇴 훅)는 멱등이어야 한다. 단계가 Ok 가 아니면 진행을 적지 않아 다음 호출이 같은 쪽부터 다시 돈다.

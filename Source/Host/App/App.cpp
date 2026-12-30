@@ -25,7 +25,7 @@
 #include "Core/Time/FrameClock.h"
 
 #include "Engine/Audio/AudioSubsystem.h"
-#include "Engine/Base/Frame/EngineFrameHooks.h"
+#include "Engine/Base/Frame/EngineFrameListener.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineScopeUtil.h"
@@ -226,7 +226,7 @@ namespace sw
         GenericWindow* _pWindow;
 
         FrameClock _frameClock;
-        /** @brief 런타임 UI 의 호스트 훅(스크린 리더 · 끝내기)입니다. 호스트 서비스 `RuntimeUIHooks`(`initialize` 가 더한다)가 세우고 내린다. */
+        /** @brief 런타임 UI 의 호스트 훅(스크린 리더 · 끝내기)입니다. 호스트 서비스 `RuntimeUIBinding`(`initialize` 가 더한다)가 세우고 내린다. */
         UIPlatformBinding _uiPlatformBinding;
 
         // 프레임마다 다시 만들 이유가 없는 델리게이트다. registerHostCallbacks 에서 한 번 묶는다.
@@ -261,7 +261,7 @@ namespace sw
 
         /** @brief 창 메시지를 처리하고, 표면이 살아 있으면 프레임 하나를 돕니다. */
         void runLoopPass();
-        /** @brief 프레임 하나입니다. 넷 세션의 일(리슨 호스트의 `[frame=N]` · 클라이언트 상태 해시)은 여기 없다 — 세션이 엔진 프레임 훅으로 한다(`NetSessionSubsystem::makeClientHostFrameHooks`). */
+        /** @brief 프레임 하나입니다. 넷 세션의 일(리슨 호스트의 `[frame=N]` · 클라이언트 상태 해시)은 여기 없다 — 세션이 엔진 프레임 훅으로 한다(`NetSessionSubsystem::makeClientHostFrameListener`). */
         void runFrame();
 
     private:
@@ -394,7 +394,7 @@ namespace sw
         SubsystemCollection& hostSubsystems = _launch.getHostSubsystems();
         // 런타임 UI 의 클립보드 · 접근성 · 끝내기 명령.
         (void)hostSubsystems.addStep(
-            "RuntimeUIHooks", HostLaunch::kMemoryTag, {}, [this, pCommandLine]()
+            "RuntimeUIBinding", HostLaunch::kMemoryTag, {}, [this, pCommandLine]()
         {
             // 무인 실행은 엔진 안 클립보드를 쓴다 — 함께 도는 시나리오들이 한 클립보드를 서로 덮고, 사람이 복사해 둔 글도 지운다.
             engine::EngineScopeUtil::getSubsystem<UIClipboardSubsystem>().setSystemClipboardEnabled( pCommandLine->isAutomatedRun() == false );

@@ -53,7 +53,7 @@ namespace sw
                     SW_LOW_LEVEL_ERROR_ID( "FuzzEngineScope.HostScopeFailed", "[Fuzz] host scope failed: %s", _host.getError().c_str() );
                     return false;
                 }
-                moduleLoader.registerScenesReleasedHook( SW_DELEGATE_METHOD( Delegate<void()>, &FuzzEngineScope::unregisterModules, this ) );
+                moduleLoader.registerScenesReleasedDelegate( SW_DELEGATE_METHOD( Delegate<void()>, &FuzzEngineScope::unregisterModules, this ) );
                 utf8* arrArgument[] = { pProgramName, nullptr };
                 _bEngineStarted     = SW_TRUE;
                 return _engine.initialize( 1, arrArgument, EngineSubsystemHost::kServer, &_host );
