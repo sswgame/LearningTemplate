@@ -77,6 +77,7 @@ namespace sw
     ParsedEnumeratorInfo::ParsedEnumeratorInfo() noexcept
         : _name{}
         , _value{ 0 }
+        , _line{ 0 }
     {
     }
 

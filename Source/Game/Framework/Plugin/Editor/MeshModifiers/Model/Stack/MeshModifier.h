@@ -15,6 +15,7 @@
  *          법선은 변형 함수의 야코비안(법선에 수직인 접선 두 개를 조금 밀어 본 차분)으로 옮긴다. 스택이 법선 재계산을 고르면 끝에 면 법선으로 다시 만든다.
  */
 #pragma once
+#include "Core/Base/EnumUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/IdentityToken.h"
@@ -153,16 +154,16 @@ namespace sw::editor
         }
     };
 
-    /** @brief 매개변수 하나가 뷰포트에서 무엇으로 그려지는지입니다. 선언이 `MeshModifierParamDef::withRange` 로 적는다(이름 · 힌트 글로 짐작하지 않는다). */
-    ENUM()
+    /** @brief 매개변수 하나가 뷰포트에서 무엇으로 그려지는지입니다. 선언이 `MeshModifierParamDef::withRange` 로 적는다(이름 · 힌트 글로 짐작하지 않는다). 값은 그릴 수 있는 값 종류의 비트(`MeshModifierParamType`)다. */
+    ENUM( Data = "uint32" )
     enum class ModifierRangeType : uint8
     {
-        None,
-        Radius,     ///< 중심 둘레 구(Float)
-        LowerLimit, ///< 주축 위 비율 하한 평면(Float, [0,1])
-        UpperLimit, ///< 주축 위 비율 상한 평면(Float, [0,1])
-        Center,     ///< 모디파이어 공간 점(Vector3)
-        Direction,  ///< 주축 둘레 각도(Float, 도) 또는 방향 벡터(Vector3)
+        None       ENUMERATOR( Data = ~0u ),                                                                                                             ///< 범위가 없어 어느 값 종류든 받는다
+        Radius     ENUMERATOR( Data = EnumUtil::bit<uint32>( MeshModifierParamType::Float ) ),                                                           ///< 중심 둘레 구
+        LowerLimit ENUMERATOR( Data = EnumUtil::bit<uint32>( MeshModifierParamType::Float ) ),                                                           ///< 주축 위 비율 하한 평면([0,1])
+        UpperLimit ENUMERATOR( Data = EnumUtil::bit<uint32>( MeshModifierParamType::Float ) ),                                                           ///< 주축 위 비율 상한 평면([0,1])
+        Center     ENUMERATOR( Data = EnumUtil::bit<uint32>( MeshModifierParamType::Vector3 ) ),                                                         ///< 모디파이어 공간 점
+        Direction  ENUMERATOR( Data = EnumUtil::bit<uint32>( MeshModifierParamType::Float ) | EnumUtil::bit<uint32>( MeshModifierParamType::Vector3 ) ), ///< 주축 둘레 각도(Float, 도) 또는 방향 벡터(Vector3)
         Count,
     };
 

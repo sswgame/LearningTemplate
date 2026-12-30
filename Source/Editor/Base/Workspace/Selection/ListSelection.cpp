@@ -19,7 +19,7 @@ namespace sw::editor
 
     void ListSelection::select( int32 index, SelectionMode mode )
     {
-        const SelectionModeInfo& info = kArrSelectionModeInfo[mode];
+        const SelectionModeInfo& info = SelectionModeInfo::get( mode );
         if ( index < 0 )
         {
             if ( info._bReplace )

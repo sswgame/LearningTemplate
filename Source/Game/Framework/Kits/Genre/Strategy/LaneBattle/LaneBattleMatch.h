@@ -35,21 +35,21 @@ namespace sw
         Ward,
     };
 
-    /** @brief 명령의 종류입니다. */
-    ENUM()
+    /** @brief 명령의 종류입니다. 값은 `LaneCommandInfo` 의 칸 차례(몸, 챔피언, 아이템)입니다. */
+    ENUM( Data = "LaneCommandInfo" )
     enum class LaneCommandType : uint8
     {
-        Draft = 0, ///< `_id` 를 금지하거나 고른다
-        DraftSwap, ///< 같은 팀 자리 `_slot` 과 `_value` 를 바꾼다
-        Move,      ///< `_point` 로 걷는다
-        Attack,    ///< 유닛 `_value` 를 친다
-        Cast,      ///< 어빌리티 `_slot`(0~3 QWER, 4 소환 주문, 5 와드)을 `_point` · 유닛 `_value` 에 쓴다
-        LearnSkill,
-        Buy, ///< 아이템 `_id`
-        Sell,
-        Recall,
-        SetBot, ///< `_value` 1 이면 이 챔피언을 봇이 몬다
-        Guard,  ///< 가드 · 패리(`<Defense>`). 판정은 판(서버)이 한다
+        Draft      ENUMERATOR( Data = { false, true, false } ) = 0, ///< `_id` 를 금지하거나 고른다
+        DraftSwap  ENUMERATOR( Data = { false, false, false } ),    ///< 같은 팀 자리 `_slot` 과 `_value` 를 바꾼다
+        Move       ENUMERATOR( Data = { true, false, false } ),     ///< `_point` 로 걷는다
+        Attack     ENUMERATOR( Data = { true, false, false } ),     ///< 유닛 `_value` 를 친다
+        Cast       ENUMERATOR( Data = { true, false, false } ),     ///< 어빌리티 `_slot`(0~3 QWER, 4 소환 주문, 5 와드)을 `_point` · 유닛 `_value` 에 쓴다
+        LearnSkill ENUMERATOR( Data = { false, false, false } ),
+        Buy        ENUMERATOR( Data = { false, false, true } ), ///< 아이템 `_id`
+        Sell       ENUMERATOR( Data = { false, false, true } ),
+        Recall     ENUMERATOR( Data = { true, false, false } ),
+        SetBot     ENUMERATOR( Data = { false, false, false } ), ///< `_value` 1 이면 이 챔피언을 봇이 몬다
+        Guard      ENUMERATOR( Data = { true, false, false } ),  ///< 가드 · 패리(`<Defense>`). 판정은 판(서버)이 한다
         Count,
     };
 

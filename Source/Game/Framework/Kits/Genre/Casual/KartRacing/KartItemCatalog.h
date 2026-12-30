@@ -29,16 +29,16 @@ namespace sw
     class ValidationContext;
     class XMLNode;
 
-    /** @brief 아이템이 하는 일입니다. XML 에는 열거자 이름 그대로 적습니다(철자 그대로 — `ENUM()` 이름). 종류를 더하면 `KartItemTraits::get` 의 표에 한 줄을 더합니다. */
-    ENUM()
+    /** @brief 아이템이 하는 일입니다. XML 에는 열거자 이름 그대로 적습니다(철자 그대로 — `ENUM()` 이름). 값은 `KartItemTraits` 의 칸 차례(탄, 뒤에 놓기, 앞차 쫓기, 1등 쫓기, 부스트, 방어막)입니다. */
+    ENUM( Data = "KartItemTraits" )
     enum class KartItemType : uint8
     {
-        Banana = 0,  ///< 뒤에 놓는 함정이며 멈춰 있다
-        GreenShell,  ///< 앞으로 곧게 날아간다
-        RedShell,    ///< 바로 앞 순위의 차를 따라간다(없으면 곧게 간다)
-        Booster,     ///< 부스트를 건다
-        Shield,      ///< 다음 한 번의 피격을 막는다
-        LeaderShell, ///< 1등을 쫓아가 터진다(파란 껍질). 터질 때 둘레의 차도 맞는다
+        Banana      ENUMERATOR( Data = { true, true, false, false, false, false } ) = 0, ///< 뒤에 놓는 함정이며 멈춰 있다
+        GreenShell  ENUMERATOR( Data = { true, false, false, false, false, false } ),    ///< 앞으로 곧게 날아간다
+        RedShell    ENUMERATOR( Data = { true, false, true, false, false, false } ),     ///< 바로 앞 순위의 차를 따라간다(없으면 곧게 간다)
+        Booster     ENUMERATOR( Data = { false, false, false, false, true, false } ),    ///< 부스트를 건다
+        Shield      ENUMERATOR( Data = { false, false, false, false, false, true } ),    ///< 다음 한 번의 피격을 막는다
+        LeaderShell ENUMERATOR( Data = { true, false, false, true, false, false } ),     ///< 1등을 쫓아가 터진다(파란 껍질). 터질 때 둘레의 차도 맞는다
         Count,
     };
 

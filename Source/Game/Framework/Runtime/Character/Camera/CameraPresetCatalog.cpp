@@ -3,7 +3,6 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Noise.h"
@@ -15,6 +14,8 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraShakeOffset.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -245,17 +246,7 @@ namespace sw
 
     const CameraPresetModeInfo& CameraPresetModeInfo::get( CameraPresetMode mode )
     {
-        static constexpr auto kArrInfo = EnumArray<CameraPresetMode, CameraPresetModeInfo>::makeKeyed( {
-            {       CameraPresetMode::Fixed, { true, false, false, false }},
-            {CameraPresetMode::OrthoTopDown, { false, true, false, false }},
-            {       CameraPresetMode::Orbit,  { false, false, true, true }},
-            {      CameraPresetMode::Follow, { false, false, true, false }},
-            { CameraPresetMode::FirstPerson, { false, false, true, false }},
-            { CameraPresetMode::ThirdPerson, { false, false, true, false }},
-            {    CameraPresetMode::FollowXY, { false, true, false, false }},
-            {       CameraPresetMode::Dolly,  { true, true, false, false }},
-        } );
-        return kArrInfo[mode];
+        return EnumNameCache::getEnumData<CameraPresetModeInfo>( mode );
     }
 
     float32 CameraLensDef::computeFieldOfViewY() const

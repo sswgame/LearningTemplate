@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 
-#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringUtil.h"
@@ -12,6 +11,8 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -41,29 +42,6 @@ namespace sw
             /** @brief 요 @p heading(라디안)의 수평 앞쪽과 오른쪽을 반환합니다. */
             static float3 getForwardOf( float32 heading ) { return OrientationUtil::computeLookDirection( heading, 0.0f ); }
         };
-
-        /** @brief 조각 종류마다의 모양입니다. 방향 · 높이 부호가 0 이 아니거나 깃발이 서면 그 모양이고, 모두 아니면 수평 직선입니다. */
-        struct CoasterPieceRow
-        {
-            CoasterSegmentFlag _flags;    ///< 점에 붙는 구간 표시
-            float32            _turnSign; ///< 수평으로 도는 방향(-1 왼쪽, +1 오른쪽)
-            float32            _riseSign; ///< 끝 높이가 `_height` 만큼 바뀌는 방향(+1 오름, -1 내림)
-            bool               _bHill;    ///< 올라갔다 제 높이로 내려온다
-            bool               _bLoop;    ///< 수직 루프
-        };
-
-        constexpr EnumArray<CoasterPieceType, CoasterPieceRow> kArrCoasterPieceRow = EnumArray<CoasterPieceType, CoasterPieceRow>::makeKeyed( {
-            {  CoasterPieceType::Station, { CoasterSegmentFlag::Station, 0.0f, 0.0f, false, false }},
-            { CoasterPieceType::Straight,    { CoasterSegmentFlag::None, 0.0f, 0.0f, false, false }},
-            { CoasterPieceType::LiftHill,    { CoasterSegmentFlag::Lift, 0.0f, 1.0f, false, false }},
-            {     CoasterPieceType::Drop,   { CoasterSegmentFlag::None, 0.0f, -1.0f, false, false }},
-            {     CoasterPieceType::Hill,     { CoasterSegmentFlag::None, 0.0f, 0.0f, true, false }},
-            { CoasterPieceType::TurnLeft,   { CoasterSegmentFlag::None, -1.0f, 0.0f, false, false }},
-            {CoasterPieceType::TurnRight,    { CoasterSegmentFlag::None, 1.0f, 0.0f, false, false }},
-            {     CoasterPieceType::Loop,     { CoasterSegmentFlag::None, 0.0f, 0.0f, false, true }},
-            {   CoasterPieceType::Brakes,   { CoasterSegmentFlag::Brake, 0.0f, 0.0f, false, false }},
-            {  CoasterPieceType::Booster, { CoasterSegmentFlag::Booster, 0.0f, 0.0f, false, false }},
-        } );
     } // namespace
 
     // ------------------------------------------------------------------------------
@@ -190,15 +168,15 @@ namespace sw
     void CoasterTrackBuilder::appendPiece( const CoasterTrackPiece& piece )
     {
         // 시작점은 첫 조각의 구간이다. 스테이션에서 멈춰 출발하는 열차가 그 위치의 표시(스테이션 구동)를 받아야 움직인다.
-        const CoasterPieceRow& row = kArrCoasterPieceRow[piece._type];
+        const CoasterPieceShape& shape = EnumNameCache::getEnumData<CoasterPieceShape>( piece._type );
         if ( _listPoint.size() == 1 )
-            _listPoint[0]._flags = row._flags;
-        if ( row._turnSign != 0.0f )
-            appendTurn( piece, row._turnSign );
-        else if ( row._bLoop )
+            _listPoint[0]._flags = shape._flags;
+        if ( shape._turnSign != 0.0f )
+            appendTurn( piece, shape._turnSign );
+        else if ( shape._bLoop )
             appendLoop( piece );
         else
-            appendProfile( piece._length, piece._height, row._riseSign, row._bHill, row._flags );
+            appendProfile( piece._length, piece._height, shape._riseSign, shape._bHill, shape._flags );
     }
 
     void CoasterTrackBuilder::appendPieces( const vector<CoasterTrackPiece>& listPiece )

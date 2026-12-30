@@ -66,15 +66,21 @@ namespace sw
     };
 
     /** @brief 항목의 칸 하나입니다(`SequenceItemTypeInfo` 의 필수 · 허용 칸 표가 이 순번의 비트입니다). */
-    ENUM()
+    ENUM( Data = "SequenceItemFieldInfo" )
     enum class SequenceItemField : uint8
     {
-        Binding ENUMERATOR( Hidden ) = 0,                                                                                                                                                         ///< `_binding` — 대상 오브젝트(스폰: 만들 오브젝트의 바인딩)
-        Prefab  ENUMERATOR( DisplayName = "Prefab", Tooltip = "Prefab spawned for this span. Type its asset id or drop it from the content browser." ),                                           ///< `_spawnPrefab`
-        Preset  ENUMERATOR( DisplayName = "Preset", Tooltip = "Id of the appearance preset the target object wears." ),                                                                           ///< `_preset`
-        Clip    ENUMERATOR( DisplayName = "Clip", Tooltip = "Animation clip blended over the bound object's animation during the span. Type an asset id or drop one from the Content Browser." ), ///< `_clip`
-        Sound   ENUMERATOR( DisplayName = "Sound", Tooltip = "Audio event posted when the start frame is crossed and stopped when the span ends." ),                                              ///< `_sound`
-        Text    ENUMERATOR( DisplayName = "Text", Tooltip = "Localization key (Namespace.Key) of the subtitle line shown for the span." ),                                                        ///< `_text`
+        /// 대상 오브젝트(스폰: 만들 오브젝트의 바인딩)
+        Binding ENUMERATOR( Hidden, Data = { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _binding ), nullptr } ) = 0,
+        Prefab  ENUMERATOR( DisplayName = "Prefab", Tooltip = "Prefab spawned for this span. Type its asset id or drop it from the content browser.",
+                            Data = { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _spawnPrefab ), nullptr } ),
+        Preset  ENUMERATOR( DisplayName = "Preset", Tooltip = "Id of the appearance preset the target object wears.",
+                            Data = { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _preset ), &SequenceTrackItem::_preset } ),
+        Clip    ENUMERATOR( DisplayName = "Clip", Tooltip = "Animation clip blended over the bound object's animation during the span. Type an asset id or drop one from the Content Browser.",
+                            Data = { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _clip ), &SequenceTrackItem::_clip } ),
+        Sound   ENUMERATOR( DisplayName = "Sound", Tooltip = "Audio event posted when the start frame is crossed and stopped when the span ends.",
+                            Data = { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _sound ), &SequenceTrackItem::_sound } ),
+        Text    ENUMERATOR( DisplayName = "Text", Tooltip = "Localization key (Namespace.Key) of the subtitle line shown for the span.",
+                            Data = { SW_PROPERTY_NAME_TEXT( SequenceTrackItem, _text ), &SequenceTrackItem::_text } ),
         Count,
     };
 
@@ -295,6 +301,13 @@ namespace sw
         /** @brief 칸 @p field 가 차 있는지입니다(바인딩은 0 이 아니면 찼다). */
         [[nodiscard]] FUNCTION( TestCallable )
         bool hasField( SequenceItemField field ) const;
+    };
+
+    /** @brief 칸 하나의 PROPERTY 이름과, 글(`string`)로 든 칸이면 그 멤버입니다(바인딩은 번호, 프리팹은 에셋 참조라 nullptr). */
+    struct SequenceItemFieldInfo
+    {
+        const utf8* _pPropertyName;
+        string SequenceTrackItem::* _pText;
     };
 
     /**

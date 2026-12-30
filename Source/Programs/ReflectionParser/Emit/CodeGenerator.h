@@ -27,9 +27,10 @@ namespace sw
     public:
         /**
          * @param layoutSchema 계획을 마친(`LayoutSchemaGenerator::makePlan`) 레이아웃 스키마 생성기입니다. 타입마다 스키마 등록과 멤버를 덧붙입니다.
+         * @param outputFilePath 등록 코드가 놓일 파일입니다. 열거자 값의 `#line` 뒤에 줄 번호를 이 파일로 되돌립니다.
          * @param moduleName 타입 · 열거형이 오르는 런타임 모듈 이름(`--module`, CMake 가 대상마다 정한다)입니다.
          */
-        CodeGenerator( const ParsedHeader& header, const LayoutSchemaGenerator& layoutSchema, string sourceFilePath, const ParserSession& session, string moduleName );
+        CodeGenerator( const ParsedHeader& header, const LayoutSchemaGenerator& layoutSchema, string sourceFilePath, string outputFilePath, const ParserSession& session, string moduleName );
 
         /** @brief 정규 이름을 C++ 식별자로 안전하게 바꿉니다. */
         static string sanitizeIdentifier( string_view fullyQualifiedName );
@@ -106,6 +107,11 @@ namespace sw
         void emitMethodInvoker( CodeEmit& emit, const ParsedTypeInfo& typeInfo, const ParsedFunctionInfo& method, const string& callArgs ) const;
         /** @brief 열거형 서술자(`EnumInfoDesc`)와 등록자를 출력합니다. */
         void emitEnumAutoRegister( CodeEmitBuffer& outBuffer, const ParsedEnumInfo& enumInfo ) const;
+        /**
+         * @brief 열거자 값(`ENUMERATOR( Data = … )`)의 표 `kArrData` 를 출력합니다. 적지 않은 열거형이면 아무것도 쓰지 않습니다. @p outBuffer 는 파일 처음부터 모은 글이어야 합니다(줄 번호를 센다).
+         * @details 값마다 상수 하나로 내고 그 앞에 열거자 줄의 `#line` 을 둔다. 표의 줄로 바로 적으면 틀린 값의 오류가 표를 부르는 줄에 난다.
+         */
+        void emitEnumDataTable( CodeEmitBuffer& outBuffer, const ParsedEnumInfo& enumInfo ) const;
         /** @brief 틱 모드 등록 줄(`SW_REGISTER_TICK_TYPE( 타입, 모드 )`)을 냅니다. 대상은 `ParsedTypeInfo::needsTickRegistration`. */
         void emitTickBatchRegistration( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo ) const;
 
@@ -123,6 +129,7 @@ namespace sw
         const LayoutSchemaGenerator& _layoutSchema;
         const ParserSession&         _session;
         string                       _sourceFilePath;
+        string                       _outputFilePath;
         string                       _moduleName; ///< `--module` 그대로 - 경로 글자로 모듈을 추측하지 않는다(런타임 등록 · 내림이 이 이름을 쓴다)
     };
 } // namespace sw

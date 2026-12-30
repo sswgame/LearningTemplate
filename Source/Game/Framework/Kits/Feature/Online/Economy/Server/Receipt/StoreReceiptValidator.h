@@ -35,15 +35,28 @@ namespace sw
     class HTTPClient;
     class JSONValue;
 
-    /** @brief 스토어 응답의 분류입니다. 분류마다의 결과는 `StoreReceiptValidator::ResponseResult` 표에 있습니다. */
-    ENUM()
+    /** @brief 스토어 응답의 분류입니다. 열거자 옆 값이 그 분류의 결과(`ReceiptResponseInfo`)입니다. */
+    ENUM( Data = "ReceiptResponseInfo" )
     enum class ReceiptResponseType : uint8
     {
-        Unreachable = 0,    ///< 전송 실패 · 1xx · 3xx · 408 · 425 · 429 · 5xx. 영수증에 대한 판단이 없어 나중에 다시 묻는다
-        CredentialRejected, ///< 401 · 403 — 우리 자격이 거절됐다. 영수증 탓이 아니다
-        Refused,            ///< 그 밖의 4xx — 스토어가 모른다고 했다. 영수증을 Invalid 로 끝내는 유일한 HTTP 갈래다
-        Answered,           ///< 2xx — 본문을 읽어 판단한다
+        /// 전송 실패 · 1xx · 3xx · 408 · 425 · 429 · 5xx. 영수증에 대한 판단이 없어 나중에 다시 묻는다
+        Unreachable ENUMERATOR( Data = { "%# answered status %#", ReceiptStatus::Retry, ReceiptDeliveryStatus::Retry, false } ) = 0,
+        /// 401 · 403 — 우리 자격이 거절됐다. 영수증 탓이 아니다
+        CredentialRejected ENUMERATOR( Data = { "%# rejected our credentials (status %#)", ReceiptStatus::Retry, ReceiptDeliveryStatus::Retry, true } ),
+        /// 그 밖의 4xx — 스토어가 모른다고 했다. 영수증을 Invalid 로 끝내는 유일한 HTTP 갈래다
+        Refused ENUMERATOR( Data = { "%# does not know this purchase (status %#)", ReceiptStatus::Invalid, ReceiptDeliveryStatus::Refused, false } ),
+        /// 2xx — 본문을 읽어 판단한다
+        Answered ENUMERATOR( Data = { nullptr, ReceiptStatus::Valid, ReceiptDeliveryStatus::Confirmed, false } ),
         Count,
+    };
+
+    /** @brief 응답 분류 하나가 검증 · 지급 알림을 어떻게 끝내는지입니다. */
+    struct ReceiptResponseInfo
+    {
+        const utf8*           _pFailureFormat;      ///< 검증 실패 글의 형식(스토어 이름, 상태 코드). nullptr 이면 본문을 읽어 판단한다
+        ReceiptStatus         _failureStatus;       ///< 본문을 읽지 않을 때의 검증 결과
+        ReceiptDeliveryStatus _deliveryStatus;      ///< 지급 알림의 결과
+        bool                  _bCredentialRejected; ///< 우리 자격이 거절됐다(`onCredentialRejected`)
     };
 
     /** @brief 영수증을 읽어 알게 된, 스토어에 무엇을 물었는가입니다. 스토어마다 아는 칸이 다르고 모르는 칸은 비워 둡니다. */
@@ -233,8 +246,7 @@ namespace sw
         void                    finishDelivery( const ReceiptCall& call, const HTTPClientResponse& response );
         void                    completeDelivery( const ReceiptCall& call, ReceiptDeliveryStatus status );
         void                    finishRefundPage( const ReceiptCall& call, const HTTPClientResponse& response, UnixMilliseconds now );
-        struct CallOps;        ///< 요청 종류(`ReceiptCall::Type`)마다의 실패 · 응답 처리 줄(.cpp)
-        struct ResponseResult; ///< 응답 분류(`ReceiptResponseType`)마다의 결과 줄(.cpp)
+        struct CallOps; ///< 요청 종류(`ReceiptCall::Type`)마다의 실패 · 응답 처리 줄(.cpp)
 
     private:
         ReceiptBuyerRule                       _buyerRule;

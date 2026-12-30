@@ -2,17 +2,17 @@
 
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 
-#include "Core/Container/EnumArray.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
-#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -193,13 +193,6 @@ namespace sw
 
     uint16 ServiceAuditedWrite::toErrorCode( ServiceAuditedWriteResult result )
     {
-        static constexpr auto kArrErrorCode = EnumArray<ServiceAuditedWriteResult, uint16>::makeKeyed( {
-            {         ServiceAuditedWriteResult::Ok,          OnlineError::kOk},
-            {   ServiceAuditedWriteResult::NotFound,    OnlineError::kNotFound},
-            {  ServiceAuditedWriteResult::Forbidden,   OnlineError::kForbidden},
-            {       ServiceAuditedWriteResult::Busy,        OnlineError::kBusy},
-            {ServiceAuditedWriteResult::Unavailable, OnlineError::kUnavailable},
-        } );
-        return kArrErrorCode[result];
+        return EnumNameCache::getEnumData<uint16>( result );
     }
 } // namespace sw

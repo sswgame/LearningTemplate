@@ -50,17 +50,24 @@ namespace sw
         Count
     };
 
-    /** @brief 슬라이더와 색이 움직이는 대상의 종류입니다. */
-    ENUM()
+    /** @brief 슬라이더와 색이 움직이는 대상의 종류입니다. 값을 거는 일은 `ResolvedAppearance` 의 갈래다. */
+    ENUM( Data = "CustomizationDriveTypeInfo" )
     enum class CustomizationDriveType : uint8
     {
-        Morph = 0,      ///< 모프 가중치(슬라이더)
-        BoneProportion, ///< 본 비율 보정(슬라이더, `BoneProportion` 대상 이름)
-        MaterialScalar, ///< 머티리얼 스칼라(슬라이더)
-        MaterialColor,  ///< 머티리얼 색 값(색)
-        DyeChannel,     ///< 마스크 염색 채널 0..2(색)
-        PaletteSwap,    ///< 스프라이트 팔레트 슬롯(색, 2D 종이 인형)
+        Morph          ENUMERATOR( Data = { CustomizationValueType::Number, false } ) = 0, ///< 모프 가중치(슬라이더)
+        BoneProportion ENUMERATOR( Data = { CustomizationValueType::Number, false } ),     ///< 본 비율 보정(슬라이더, `BoneProportion` 대상 이름)
+        MaterialScalar ENUMERATOR( Data = { CustomizationValueType::Number, true } ),      ///< 머티리얼 스칼라(슬라이더)
+        MaterialColor  ENUMERATOR( Data = { CustomizationValueType::Color, true } ),       ///< 머티리얼 색 값(색)
+        DyeChannel     ENUMERATOR( Data = { CustomizationValueType::Color, true } ),       ///< 마스크 염색 채널 0..2(색)
+        PaletteSwap    ENUMERATOR( Data = { CustomizationValueType::Color, false } ),      ///< 스프라이트 팔레트 슬롯(색, 2D 종이 인형)
         Count,
+    };
+
+    /** @brief 드라이브 종류 하나가 받는 값과 건드리는 것입니다. */
+    struct CustomizationDriveTypeInfo
+    {
+        CustomizationValueType _valueType; ///< 이 드라이브를 몰 수 있는 매개변수 값의 꼴
+        bool                   _bMaterial; ///< 머티리얼에 건다 — 주인(`owner`)과 구간(`include` · `exclude`)을 적을 수 있다
     };
 
     /** @brief 슬라이더와 색 값이 움직이는 대상 하나입니다. 슬라이더는 범위 [min, max] 를 [from, to] 로 옮겨서 씁니다. */

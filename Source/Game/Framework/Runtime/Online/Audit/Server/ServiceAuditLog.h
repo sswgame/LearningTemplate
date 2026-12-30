@@ -20,6 +20,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Runtime/Online/Audit/ServiceAuditEntry.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodDesc.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
 #include "Foundation/Network/Request/NetRequestClient.h"
@@ -113,16 +114,16 @@ namespace sw
         }
     };
 
-    /** @brief 운영 쓰기 하나의 결과입니다. */
-    ENUM()
+    /** @brief 운영 쓰기 하나의 결과입니다. 값은 응답 오류 코드다(`ServiceAuditedWrite::toErrorCode`). */
+    ENUM( Data = "uint16" )
     enum class ServiceAuditedWriteResult : uint8
     {
-        Ok = 0,
-        NotFound,    ///< 지울 레코드가 없다
-        Forbidden,   ///< 가드가 허락하지 않았다(그사이 강등 등) — 가드가 없는 쓰기도 여기다. 거절 감사 줄(`<동작>.denied`)을 남긴다
-        Busy,        ///< 다른 쓰기와 거듭 부딪혔다(쓰지 않았다 — 다시 하면 된다)
-        Unavailable, ///< 저장소에 닿지 못했다(적용됐는지 모른다)
-        Count,       ///< 끝 표식(`ServiceAuditedWrite::toErrorCode` 표가 열거자마다 한 줄인지 컴파일이 본다)
+        Ok          ENUMERATOR( Data = OnlineError::kOk ) = 0,
+        NotFound    ENUMERATOR( Data = OnlineError::kNotFound ),    ///< 지울 레코드가 없다
+        Forbidden   ENUMERATOR( Data = OnlineError::kForbidden ),   ///< 가드가 허락하지 않았다(그사이 강등 등) — 가드가 없는 쓰기도 여기다. 거절 감사 줄(`<동작>.denied`)을 남긴다
+        Busy        ENUMERATOR( Data = OnlineError::kBusy ),        ///< 다른 쓰기와 거듭 부딪혔다(쓰지 않았다 — 다시 하면 된다)
+        Unavailable ENUMERATOR( Data = OnlineError::kUnavailable ), ///< 저장소에 닿지 못했다(적용됐는지 모른다)
+        Count,
     };
 
     /**

@@ -48,19 +48,28 @@ namespace sw
      * @details 언리얼 RDG 의 `ERHIAccess`(SRVCompute · UAVCompute · RTV · DSVRead · DSVWrite · IndirectArgs · CopySrc · CopyDestination), Adria `RGResourceAccess` 자리다.
      *          쓰기 접근(`RenderGraphResourceAccess::isRenderGraphWriteAccess`)은 컴파일의 출력이고 나머지는 입력이다.
      */
-    ENUM()
+    ENUM( Data = "RenderGraphAccessState" )
     enum class RenderGraphAccess : uint8
     {
-        ShaderRead,          ///< 셰이더 읽기(SRV)
-        UnorderedAccess,     ///< 셰이더 읽고 쓰기(UAV) — 같은 상태가 이어져도 레벨 사이에는 UAV 배리어가 든다
-        UnorderedAccessRead, ///< RW 텍스처 · 버퍼로 읽기만 한다(상태는 UAV, 쓰기가 아니다 — WebGPU read-only storage 자리). 에뮬 백엔드의 컴퓨트는 샘플 텍스처를 읽지 못해 이렇게 읽는다
-        RenderTarget,        ///< 색 첨부 쓰기
-        DepthRead,           ///< 깊이 첨부 읽기 전용(깊이 판정만)
-        DepthWrite,          ///< 깊이 첨부 쓰기
-        IndirectArgs,        ///< 간접 그리기 · 디스패치 인자
-        CopySource,          ///< 복사 원본
-        CopyDestination,     ///< 복사 대상
-        Count,               ///< 접근 수(상태 표 크기)
+        ShaderRead          ENUMERATOR( Data = { RHIBufferState::ShaderResource, RHITextureState::ShaderResource, 1, 1 } ),   ///< 셰이더 읽기(SRV)
+        UnorderedAccess     ENUMERATOR( Data = { RHIBufferState::UnorderedAccess, RHITextureState::UnorderedAccess, 1, 1 } ), ///< 셰이더 읽고 쓰기(UAV) — 같은 상태가 이어져도 레벨 사이에는 UAV 배리어가 든다
+        UnorderedAccessRead ENUMERATOR( Data = { RHIBufferState::UnorderedAccess, RHITextureState::UnorderedAccess, 1, 1 } ), ///< RW 텍스처 · 버퍼로 읽기만 한다(상태는 UAV, 쓰기가 아니다 — WebGPU read-only storage 자리). 에뮬 백엔드의 컴퓨트는 샘플 텍스처를 읽지 못해 이렇게 읽는다
+        RenderTarget        ENUMERATOR( Data = { RHIBufferState::Common, RHITextureState::RenderTarget, 0, 1 } ),             ///< 색 첨부 쓰기
+        DepthRead           ENUMERATOR( Data = { RHIBufferState::Common, RHITextureState::ShaderResource, 0, 1 } ),           ///< 깊이 첨부 읽기 전용(깊이 판정만)
+        DepthWrite          ENUMERATOR( Data = { RHIBufferState::Common, RHITextureState::RenderTarget, 0, 1 } ),             ///< 깊이 첨부 쓰기
+        IndirectArgs        ENUMERATOR( Data = { RHIBufferState::IndirectArgument, RHITextureState::ShaderResource, 1, 0 } ), ///< 간접 그리기 · 디스패치 인자
+        CopySource          ENUMERATOR( Data = { RHIBufferState::CopySource, RHITextureState::ShaderResource, 1, 0 } ),       ///< 복사 원본
+        CopyDestination     ENUMERATOR( Data = { RHIBufferState::CopyDestination, RHITextureState::ShaderResource, 1, 0 } ),  ///< 복사 대상
+        Count,                                                                                                                ///< 접근 수
+    };
+
+    /** @brief 접근 하나가 버퍼 · 텍스처를 옮길 상태입니다. 그 자원 종류에 뜻이 없는 접근은 깃발이 꺼져 있다(렌더 타깃은 버퍼에 없고 복사 · 간접 인자는 텍스처에 없다). optional 은 constexpr 값에 못 담는다. */
+    struct RenderGraphAccessState
+    {
+        RHIBufferState  _bufferState;
+        RHITextureState _textureState;
+        uint8           _bBuffer  : 1; ///< 버퍼에 뜻이 있는 접근이다
+        uint8           _bTexture : 1; ///< 텍스처에 뜻이 있는 접근이다
     };
 
     /** @struct RenderGraphResourceAccess @brief 패스 하나가 자원 하나를 쓰는 방식입니다(이름 · 접근 · 종류). 접근 핸들(`RenderGraphHandle`)이 이것으로 바뀐다. */
@@ -83,7 +92,7 @@ namespace sw
             return access == RenderGraphAccess::RenderTarget || access == RenderGraphAccess::DepthRead || access == RenderGraphAccess::DepthWrite;
         }
 
-        // 그래프 접근 → RHI 상태 표입니다. 레벨 배리어 · 패스 안 전이 · 버퍼 보기의 되돌릴 상태가 이 표 하나를 본다.
+        // 그래프 접근 → RHI 상태입니다(`RenderGraphAccessState`). 레벨 배리어 · 패스 안 전이 · 버퍼 보기의 되돌릴 상태가 이 값 하나를 본다.
         /** @brief 버퍼 RHI 상태입니다. 첨부 접근(렌더 타깃 · 깊이)은 버퍼에 없다 — 없음입니다. */
         SW_API static optional<RHIBufferState> findRenderGraphBufferState( RenderGraphAccess access );
         /** @brief 텍스처 RHI 상태입니다(깊이는 형식이 DSV · 깊이 읽기 전용을 고른다). 복사 · 간접 인자는 없음 — 복사는 `blitTexture` 가 스스로 옮긴다. */

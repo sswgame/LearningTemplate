@@ -49,7 +49,7 @@ SHIFT_WIDTH = re.compile(r"(?:<<|>>)=?\s*$")
 # 이름 뒤의 배열 차원(`kArrStep[] = {` · `kArrStep[4]{`)도 이름 붙은 정의다.
 NAMED_DEFINITION = re.compile(r"\b(?:constexpr|const)\b[^=;()]*\bk[A-Z]\w*\s*(?:\[[^\]=;]*\]\s*)*(?:=|\{)")
 FORMAT_NAME = re.compile(r"\bk\w*(?:Version|Magic|Tag|Revision)\b")
-REFLECTION_META = re.compile(r"\b(?:PROPERTY|REFLECT|FUNCTION|ENUM|EVENT)\s*\(")
+REFLECTION_META = re.compile(r"\b(?:PROPERTY|REFLECT|FUNCTION|ENUM|ENUMERATOR|EVENT)\s*\(")
 # 컴파일 단언의 기대값(`static_assert( sizeof( PackHeader ) == 96, … )`)은 배치 · 범위를 못 박는 검사 값이다 — 단언 글과 함께 리터럴로 둔다(CppStyle.md Constants).
 STATIC_ASSERT = re.compile(r"\bstatic_assert\s*\(")
 # 형식 별칭(`using Table = NetMessageTable<…, NetMessageBodyDesc<struct NetSessionServerTickMessage, 0x00, …>>;`)은 별칭 이름과 줄의 이름표가 템플릿 인자의 뜻을 말한다.
@@ -301,6 +301,7 @@ class MagicLiteralsRule(LintRule):
         assert counted_values("static const GUID kSubFormat = {\n    0x00000003,\n    0x0010,\n    { 0x80, 0x00 } };") == [], "member lines of a named aggregate are that definition"
         assert counted_values("static constexpr float32 kSpeed =\n    3.5f;\nx = 3.5f;") == ["3.5f"], "a named definition runs to its semicolon"
         assert counted_values("    PROPERTY( Min = 0.0,\n              Max = 32767.0 )\n    float32 _order{ 3.5f };") == [], "a wrapped PROPERTY is reflection metadata"
+        assert counted_values("    Heavy ENUMERATOR( Data = { 3.5f,\n              12 } ),") == [], "an enumerator's Data is declared next to its name"
         assert counted_values("static_assert( sizeof( PackHeader ) == 96, \"text\" );") == [], "a static_assert pins a layout value"
         assert counted_values("static_assert( kSlotA == kSlot0 + 10 &&\n               kSlotB == kSlot0 + 11,\n               \"text\" );\nx = 11;") == ["11"], "a wrapped static_assert ends at its parenthesis"
         assert counted_values("using Table = NetMessageTable<kRange,\n    NetMessageBodyDesc<struct TickMessage, 0x0E, NetChannelType::Unreliable, Body>>;") == [], "a type alias names its template arguments"

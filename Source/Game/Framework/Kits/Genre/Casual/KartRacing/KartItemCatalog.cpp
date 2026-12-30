@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartItemCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -23,16 +22,7 @@ namespace sw
 {
     const KartItemTraits& KartItemTraits::get( KartItemType type )
     {
-        static constexpr EnumArray<KartItemType, KartItemTraits> kArrTraits = EnumArray<KartItemType, KartItemTraits>::makeKeyed( {
-            // 탄, 뒤에 놓기, 앞차 쫓기, 1등 쫓기, 부스트, 방어막
-            {     KartItemType::Banana,  { true, true, false, false, false, false }},
-            { KartItemType::GreenShell, { true, false, false, false, false, false }},
-            {   KartItemType::RedShell,  { true, false, true, false, false, false }},
-            {    KartItemType::Booster, { false, false, false, false, true, false }},
-            {     KartItemType::Shield, { false, false, false, false, false, true }},
-            {KartItemType::LeaderShell,  { true, false, false, true, false, false }},
-        } );
-        return kArrTraits[type];
+        return EnumNameCache::getEnumData<KartItemTraits>( type );
     }
 
     bool KartItemFragment::load( const XMLNode& node, ValidationContext& context )

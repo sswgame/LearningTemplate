@@ -6,8 +6,6 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 
-#include "Core/Base/EnumUtil.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
@@ -19,6 +17,8 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierTextureSampler.h"
 
 #include "shared/mesh/mesh_modifier_math.hlsli" // 모디파이어 점 변형 식(GPU 실행기 mesh_modifier.hlsli 와 한 벌)
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw::editor
 {
@@ -181,18 +181,7 @@ namespace sw::editor
 
     bool MeshModifierParamDef::hasAcceptedRangeType() const
     {
-        // 범위 종류마다 그릴 수 있는 값 종류. 범위가 없으면(None) 어느 값 종류든 받는다.
-        constexpr uint32                                      kFloat               = EnumUtil::bit<uint32>( MeshModifierParamType::Float );
-        constexpr uint32                                      kVector3             = EnumUtil::bit<uint32>( MeshModifierParamType::Vector3 );
-        static constexpr EnumArray<ModifierRangeType, uint32> kArrAcceptedTypeMask = EnumArray<ModifierRangeType, uint32>::makeKeyed( {
-            {      ModifierRangeType::None,               ~0u},
-            {    ModifierRangeType::Radius,            kFloat},
-            {ModifierRangeType::LowerLimit,            kFloat},
-            {ModifierRangeType::UpperLimit,            kFloat},
-            {    ModifierRangeType::Center,          kVector3},
-            { ModifierRangeType::Direction, kFloat | kVector3},
-        } );
-        return ( kArrAcceptedTypeMask[_rangeType] & EnumUtil::bit<uint32>( _type ) ) != 0;
+        return ( EnumNameCache::getEnumData<uint32>( _rangeType ) & EnumUtil::bit<uint32>( _type ) ) != 0;
     }
 
     MeshModifierParamDef MeshModifierParamDef::withRange( ModifierRangeType rangeType ) const

@@ -3,7 +3,6 @@
 #include "Game/Framework/Runtime/Character/AI/BehaviorTree.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
@@ -385,17 +384,7 @@ namespace sw
 
     bool BehaviorTree::isChildCountValid( BehaviorNodeType type, size_t childCount )
     {
-        struct ChildCountRange
-        {
-            size_t _min;
-            size_t _max;
-        };
-        static constexpr auto  kArrRange = EnumArray<BehaviorNodeCategory, ChildCountRange>::makeKeyed( {
-            {BehaviorNodeCategory::Composite, { 1, std::numeric_limits<size_t>::max() }},
-            {BehaviorNodeCategory::Decorator,                                  { 1, 1 }},
-            {     BehaviorNodeCategory::Leaf,                                  { 0, 0 }},
-        } );
-        const ChildCountRange& range     = kArrRange[getCategory( type )];
+        const BehaviorChildCountRange& range = EnumNameCache::getEnumData<BehaviorChildCountRange>( getCategory( type ) );
         return range._min <= childCount && childCount <= range._max;
     }
 

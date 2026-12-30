@@ -43,9 +43,12 @@ namespace sw
         unordered_map<uint32, int64> _mapNameHashToValue;
         /** @brief 에디터 메타데이터(`PropertyEditorMetadata.h` — 커스텀 메타)입니다. 열거형을 등록할 때 `TypeRegistry` 가 붙이고, 없으면(배포 · 적은 것 없음) nullptr 입니다. */
         const EnumEditorMetadata* _pEditor;
-        hashed_string             _name;
-        hashed_string             _fullyQualifiedName;
-        hashed_string             _moduleName;
+        /** @brief 열거자마다 드는 값(`ENUMERATOR( Data = … )`)의 배열입니다(열거자 값으로 색인, `EnumDataDesc`). 그 모듈의 상수라 모듈을 내리면 `TypeRegistry` 가 비운다. 없으면 nullptr 입니다. */
+        const void*   _pData;
+        uint64        _dataTypeKey; ///< `_pData` 원소 형식의 키(`Hash::computeTypeKey`)
+        hashed_string _name;
+        hashed_string _fullyQualifiedName;
+        hashed_string _moduleName;
         /**
          * @brief 값이 곧 인덱스인 이름 목록입니다. 열거자 값이 `0..N-1` 로 빈틈없는 열거형에만 생성기가 채우고, 그 밖에는 비어 있습니다.
          * @details `getCStringByValue` 이 해시 맵 대신 이 목록을 봅니다. 원소는 `_mapValueToName` 과 같은 intern 된 이름이라 돌려주는 포인터도 같습니다.

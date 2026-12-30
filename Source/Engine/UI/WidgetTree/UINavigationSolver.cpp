@@ -2,13 +2,14 @@
 
 #include "Engine/UI/WidgetTree/UINavigationSolver.h"
 
-#include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 #include <utility>
 
@@ -86,17 +87,6 @@ namespace sw
                 return false;
             }
 
-            static constexpr auto kArrOpposite = EnumArray<UINavigationDirection, UINavigationDirection>::makeKeyed( {
-                {      UINavigationDirection::Up,     UINavigationDirection::Down},
-                {    UINavigationDirection::Down,       UINavigationDirection::Up},
-                {    UINavigationDirection::Left,    UINavigationDirection::Right},
-                {   UINavigationDirection::Right,     UINavigationDirection::Left},
-                {    UINavigationDirection::Next, UINavigationDirection::Previous},
-                {UINavigationDirection::Previous,     UINavigationDirection::Next},
-            } );
-
-            static UINavigationDirection getOpposite( UINavigationDirection direction ) { return kArrOpposite[direction]; }
-
             /** @brief 방향의 수직축 틈입니다(좌우면 세로 구간, 상하면 가로 구간). */
             static float32 computePerpendicularGap( const UIRect& from, const UIRect& candidate, UINavigationDirection direction )
             {
@@ -156,7 +146,7 @@ namespace sw
             /** @brief Wrap 에서 반대 방향으로 가장 먼 후보입니다. 수직 틈이 0 인 후보가 있으면 그 안에서만 고릅니다. */
             static WidgetID findWrapNeighbor( const vector<const Widget*>& listCandidate, const Widget& from, UINavigationDirection direction )
             {
-                const UINavigationDirection opposite     = getOpposite( direction );
+                const UINavigationDirection opposite     = EnumNameCache::getEnumData<UINavigationDirectionInfo>( direction )._opposite;
                 const UIRect                fromRect     = from.getGeometry().computeScreenBounds();
                 const Widget*               pBest        = nullptr;
                 float32                     bestPrimary  = 0.0f;
@@ -237,15 +227,7 @@ namespace sw
 
     const WidgetNavigationEntry& WidgetNavigation::getEntry( UINavigationDirection direction ) const
     {
-        static constexpr auto kArrEntry = EnumArray<UINavigationDirection, WidgetNavigationEntry WidgetNavigation::*>::makeKeyed( {
-            {      UINavigationDirection::Up,       &WidgetNavigation::_up},
-            {    UINavigationDirection::Down,     &WidgetNavigation::_down},
-            {    UINavigationDirection::Left,     &WidgetNavigation::_left},
-            {   UINavigationDirection::Right,    &WidgetNavigation::_right},
-            {    UINavigationDirection::Next,     &WidgetNavigation::_next},
-            {UINavigationDirection::Previous, &WidgetNavigation::_previous},
-        } );
-        return this->*kArrEntry[direction];
+        return this->*EnumNameCache::getEnumData<UINavigationDirectionInfo>( direction )._pEntry;
     }
 
     bool UINavigationSolver::canReceiveFocus( const Widget& widget )

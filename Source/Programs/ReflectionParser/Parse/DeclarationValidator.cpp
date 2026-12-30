@@ -71,6 +71,27 @@ namespace sw
                 return nullptr;
             }
 
+            /** @brief 열거자 키 @p pKey(칸 @p pMember)를 아무도 적지 않았거나, 끝 표식을 뺀 모두가 적었는지 봅니다. 아니면 빠진(끝 표식이면 적은) 열거자마다 알리고 false 입니다. */
+            static bool isWrittenByAllOrNone( const ParsedEnumInfo& enumInfo, string ParsedEnumeratorAnnotation::* pMember, const utf8* pKey )
+            {
+                const bool bAnyWritten = ContainerUtil::containsIf( enumInfo._listEnumerator, [pMember]( const ParsedEnumeratorInfo& enumerator )
+                { return ( enumerator.*pMember ).empty() == false; } );
+                if ( bAnyWritten == false )
+                    return true;
+                bool bValid = true;
+                for ( const ParsedEnumeratorInfo& enumerator : enumInfo._listEnumerator )
+                {
+                    const bool bEndMarker = enumerator._name == enumInfo._countEnumerator;
+                    if ( bEndMarker == ( enumerator.*pMember ).empty() )
+                        continue;
+                    SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMERATORKeyMissing", enumInfo._site,
+                                            "'%#::%#': when one enumerator has ENUMERATOR( %# = … ), every enumerator except the end marker needs a non-empty one and the end marker has none.",
+                                            enumInfo._fullyQualifiedName, enumerator._name, pKey );
+                    bValid = false;
+                }
+                return bValid;
+            }
+
             /** @brief `name` · `!name` · `name == Value` · `name != Value` 꼴인지 봅니다(값은 식별자 · 정수 · `Enum::Value`). */
             static bool isEditConditionWellFormed( const string_view text )
             {
@@ -343,25 +364,12 @@ namespace sw
 
     bool DeclarationValidator::validateEnumeratorTexts( const ParsedEnumInfo& enumInfo )
     {
-        const bool bAnyText = ContainerUtil::containsIf( enumInfo._listEnumerator, []( const ParsedEnumeratorInfo& enumerator )
-        { return enumerator._text.empty() == false; } );
-        if ( bAnyText == false )
-            return true;
-        bool                bValid = true;
+        bool                bValid = DeclarationValidatorInternal::isWrittenByAllOrNone( enumInfo, &ParsedEnumeratorInfo::_text, "Text" );
         vector<string_view> listSeenText{};
         for ( const ParsedEnumeratorInfo& enumerator : enumInfo._listEnumerator )
         {
-            const bool bEndMarker = enumerator._name == enumInfo._countEnumerator;
-            if ( bEndMarker && enumerator._text.empty() )
+            if ( enumerator._text.empty() )
                 continue;
-            if ( bEndMarker || enumerator._text.empty() )
-            {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMERATORTextMissing", enumInfo._site,
-                                        "'%#::%#': when one enumerator has ENUMERATOR( Text = … ), every enumerator except the end marker needs a non-empty one and the end marker has none.",
-                                        enumInfo._fullyQualifiedName, enumerator._name );
-                bValid = false;
-                continue;
-            }
             // 글은 철자 그대로 견준다(`EnumNameCache::tryParseEnumText`). 같은 글이 둘이면 되읽을 열거자가 정해지지 않는다.
             if ( VectorUtil::contains( listSeenText, string_view( enumerator._text ) ) )
             {
@@ -372,6 +380,28 @@ namespace sw
             listSeenText.push_back( enumerator._text );
         }
         return bValid;
+    }
+
+    bool DeclarationValidator::validateEnumeratorData( const ParsedEnumInfo& enumInfo )
+    {
+        const bool bAnyData  = ContainerUtil::containsIf( enumInfo._listEnumerator, []( const ParsedEnumeratorInfo& enumerator )
+        { return enumerator._data.empty() == false; } );
+        const bool bTypeName = enumInfo._dataTypeName.empty() == false;
+        if ( bAnyData == false && bTypeName == false )
+            return true;
+        if ( bAnyData != bTypeName )
+        {
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMDataTypeMismatch", enumInfo._site, "'%#': ENUM( Data = \"Type\" ) names the type of the ENUMERATOR( Data = … ) values - write both or neither.",
+                                    enumInfo._fullyQualifiedName );
+            return false;
+        }
+        // 생성 코드의 표가 `EnumArray` 다. 칸 수는 `E::Count` 에서 읽는다.
+        if ( enumInfo._bIsBitFlag || enumInfo._countEnumerator != annotation::kCountEnumerator )
+        {
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMDataNeedsCount", enumInfo._site, "'%#': ENUMERATOR( Data = … ) needs an enum that ends with 'Count' and is not ENUM( Flags ).", enumInfo._fullyQualifiedName );
+            return false;
+        }
+        return DeclarationValidatorInternal::isWrittenByAllOrNone( enumInfo, &ParsedEnumeratorInfo::_data, "Data" );
     }
 
     bool DeclarationValidator::applyDisplayMeta( ParsedPropertyInfo& prop, const CXType fieldType, const string_view site, const string_view owner )

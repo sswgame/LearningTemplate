@@ -12,6 +12,8 @@
 
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServicePeriodicJob.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
@@ -145,27 +147,6 @@ namespace sw
                 {     ReceiptCall::Type::RefundPage, { &CallOps::failRefundPage, &CallOps::finishRefundPage }},
             } );
             return kArrRow[type];
-        }
-    };
-
-    /** @brief 응답 분류 하나가 검증 · 지급 알림을 어떻게 끝내는지입니다. 분류를 더하면 여기 한 줄을 더합니다. */
-    struct StoreReceiptValidator::ResponseResult
-    {
-        const utf8*           _pFailureFormat;      ///< 검증 실패 글의 형식(스토어 이름, 상태 코드). nullptr 이면 본문을 읽어 판단한다
-        ReceiptStatus         _failureStatus;       ///< 본문을 읽지 않을 때의 검증 결과
-        ReceiptDeliveryStatus _deliveryStatus;      ///< 지급 알림의 결과
-        bool                  _bCredentialRejected; ///< 우리 자격이 거절됐다(`onCredentialRejected`)
-
-        static const ResponseResult& get( ReceiptResponseType type )
-        {
-            static constexpr EnumArray<ReceiptResponseType, ResponseResult> kArrResponseResult = EnumArray<ReceiptResponseType, ResponseResult>::makeKeyed( {
-                {       ReceiptResponseType::Unreachable,                          { "%# answered status %#", ReceiptStatus::Retry, ReceiptDeliveryStatus::Retry, false }},
-                {ReceiptResponseType::CredentialRejected,         { "%# rejected our credentials (status %#)", ReceiptStatus::Retry, ReceiptDeliveryStatus::Retry, true }},
-                // 모르는 영수증이면 스토어가 4xx 로 답한다
-                {           ReceiptResponseType::Refused, { "%# does not know this purchase (status %#)", ReceiptStatus::Invalid, ReceiptDeliveryStatus::Refused, false }},
-                {          ReceiptResponseType::Answered,                                      { nullptr, ReceiptStatus::Valid, ReceiptDeliveryStatus::Confirmed, false }},
-            } );
-            return kArrResponseResult[type];
         }
     };
 
@@ -396,13 +377,13 @@ namespace sw
             completeRetry( call, response.getFailureText() );
             return;
         }
-        const ResponseResult& responseResult = ResponseResult::get( classifyResponse( response ) );
-        if ( responseResult._pFailureFormat != nullptr )
+        const ReceiptResponseInfo& responseInfo = EnumNameCache::getEnumData<ReceiptResponseInfo>( classifyResponse( response ) );
+        if ( responseInfo._pFailureFormat != nullptr )
         {
             StringBuilder<constant::buffer::kMax256> failureText;
-            failureText.appendFormat( responseResult._pFailureFormat, getStoreName(), response.getStatusCode() );
+            failureText.appendFormat( responseInfo._pFailureFormat, getStoreName(), response.getStatusCode() );
             ReceiptValidationResult failed = makeResult( call );
-            failed._status                 = responseResult._failureStatus;
+            failed._status                 = responseInfo._failureStatus;
             failed._failureText            = failureText.toString();
             _completionBuffer.push( std::move( failed ) );
             return;
@@ -454,7 +435,7 @@ namespace sw
 
     void StoreReceiptValidator::finishDelivery( const ReceiptCall& call, const HTTPClientResponse& response )
     {
-        const ReceiptDeliveryStatus status = ResponseResult::get( classifyResponse( response ) )._deliveryStatus;
+        const ReceiptDeliveryStatus status = EnumNameCache::getEnumData<ReceiptResponseInfo>( classifyResponse( response ) )._deliveryStatus;
         // 이미 확인했거나 소비했거나 없어진 구매다. 다시 보내도 같고, 정말 확인되지 않았으면 스토어가 환불하고 환불 조회가 회수한다.
         if ( status == ReceiptDeliveryStatus::Refused )
             SW_LOG_WARNING_ID( "StoreReceiptValidator.DeliveryRefused", "%# refused a delivery confirmation (status %#) - it is not sent again", getStoreName(), response.getStatusCode() );
@@ -545,7 +526,7 @@ namespace sw
                 continue;
             const ReceiptCall call = std::move( callIt->second );
             _mapRequestToCall.erase( callIt );
-            if ( ResponseResult::get( classifyResponse( response ) )._bCredentialRejected )
+            if ( EnumNameCache::getEnumData<ReceiptResponseInfo>( classifyResponse( response ) )._bCredentialRejected )
                 onCredentialRejected( response ); // 요청 종류와 상관없이 자격을 버린다
             CallOps::getRow( call._type )._finish( *this, call, response, now );
         }

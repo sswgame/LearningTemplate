@@ -423,6 +423,8 @@ NOT_NAME = {"return", "else", "new", "delete", "throw", "case", "goto", "co_retu
             "explicit", "friend", "template", "typedef", "extern", "auto", "void", "defined", "this", "nullptr", "true", "false", "requires", "export", "import"}
 TYPE_DECLARATION = re.compile(r"\b(?:class|struct|union|enum(?:\s+class|\s+struct)?)\s+(?:(?:SW_\w+|alignas\s*\([^)]*\)|\[\[[^\]]*\]\])\s+)*([A-Za-z_]\w*)")
 ENUM_BODY = re.compile(r"\benum\b[^;{()]*\{([^}]*)\}")
+#: 열거자 옆 메타 — `Data = { … }` 의 `}` 에서 몸통이 끊기면 뒤 열거자를 보지 못한다. 괄호는 세 겹까지 맞춘다
+ENUMERATOR_ANNOTATION = re.compile(r"\bENUMERATOR\s*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)")
 ALIAS_DECLARATION = re.compile(r"\busing\s+([A-Za-z_]\w*)\s*=|\btypedef\b[^;{}]*?\b([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*;")
 MACRO_DECLARATION = re.compile(r"^[ \t]*#[ \t]*define[ \t]+([A-Za-z_]\w*)", re.M)
 FUNCTION_DECLARATION = re.compile(r"\b([A-Za-z_]\w*)[\s\*&>]+((?:[A-Za-z_]\w*::)*)~?([A-Za-z_]\w*)\s*\(")
@@ -455,7 +457,7 @@ def collect_declarations(code: str) -> list[tuple[str, str]]:
     for match in TYPE_DECLARATION.finditer(code):
         if match.group(1) not in NOT_NAME:
             list_declaration.append(("type", match.group(1)))
-    for match in ENUM_BODY.finditer(code):
+    for match in ENUM_BODY.finditer(ENUMERATOR_ANNOTATION.sub(" ", code)):
         for item in match.group(1).split(","):
             found = re.match(r"\s*([A-Za-z_]\w*)", item)
             if found:

@@ -158,6 +158,7 @@ namespace sw
 
                 ParsedEnumeratorInfo enumerator;
                 enumerator._name = CursorReader::getCursorSpelling( cursor );
+                clang_getExpansionLocation( clang_getCursorLocation( cursor ), nullptr, &enumerator._line, nullptr, nullptr );
                 // 밑바탕이 부호 없는 enum 은 부호 없는 값으로 읽는다 — `clang_getEnumConstantDeclValue` 는 늘 부호 있게 넓혀 `uint8` 의 200 이
                 // -56 이 된다(생성 코드는 컴파일러 식으로 내므로 맞지만, `--dump` 와 파서 안의 판단이 이 값을 본다).
                 const CXType integerType        = clang_getCanonicalType( clang_getEnumDeclIntegerType( parent ) );

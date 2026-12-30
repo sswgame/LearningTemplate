@@ -752,7 +752,7 @@ namespace sw
         const bool bMerge = mode != SelectionMode::Replace && pUnit->_owner == _player && pUnit->isMobile() && isCommandable( world );
         if ( bMerge )
         {
-            const SelectionModeInfo& info     = kArrSelectionModeInfo[mode];
+            const SelectionModeInfo& info     = SelectionModeInfo::get( mode );
             const bool               bRemoved = info._bRemove && VectorUtil::removeSingle( _listSelected, unitID ) != 0;
             if ( bRemoved == false && info._bAdd )
                 addUnit( unitID );

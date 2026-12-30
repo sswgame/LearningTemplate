@@ -89,6 +89,7 @@ namespace sw
         using NameList      = vector<string>;
         using RedirectList  = vector<pair<string, string>>; ///< (옛 이름, 대신 읽을 지금 이름)
         using NetRole       = FunctionNetRole;
+        using Expression    = string; ///< C++ 원문이다. 뜻은 생성 코드를 컴파일할 때 컴파일러가 본다
     };
 
     // 아래 다섯은 표의 줄마다 멤버 하나다. 키의 뜻은 표의 줄 설명에 있다.
@@ -132,6 +133,7 @@ namespace sw
     {
         string _name;
         int64  _value;
+        uint32 _line; ///< 선언 줄입니다. 생성 코드가 `Data` 값 앞에 `#line` 으로 적어 컴파일 오류가 그 줄을 가리킨다
 
         ParsedEnumeratorInfo() noexcept;
     };

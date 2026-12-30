@@ -308,12 +308,13 @@ namespace sw
         };
     } // namespace
 
-    CodeGenerator::CodeGenerator( const ParsedHeader& header, const LayoutSchemaGenerator& layoutSchema, string sourceFilePath, const ParserSession& session,
+    CodeGenerator::CodeGenerator( const ParsedHeader& header, const LayoutSchemaGenerator& layoutSchema, string sourceFilePath, string outputFilePath, const ParserSession& session,
                                   string moduleName )
         : _header{ header }
         , _layoutSchema{ layoutSchema }
         , _session{ session }
         , _sourceFilePath{ std::move( sourceFilePath ) }
+        , _outputFilePath{ std::move( outputFilePath ) }
         , _moduleName{ std::move( moduleName ) }
     {
     }
@@ -943,9 +944,15 @@ namespace sw
             tableEmit.textTable( "kArrEnumAlias", listAlias );
             aliases.appendFormat( ", kArrEnumAlias, %#u", static_cast<uint32>( listAlias.size() ) );
         }
-        // `_listText` 는 별칭 칸 뒤의 끝 칸이다. 별칭이 없어도 자리를 채워야 닿는다.
-        if ( bHasText )
-            aliases.append( listAlias.empty() ? ", nullptr, 0, kArrText" : ", kArrText" );
+        // `_listText` · `_data` 는 별칭 칸 뒤의 칸이다. 앞 칸이 비어도 자리를 채워야 닿는다.
+        const bool bHasData       = enumInfo._dataTypeName.empty() == false;
+        const bool bHasTailColumn = bHasText || bHasData;
+        if ( bHasTailColumn && listAlias.empty() )
+            aliases.append( ", nullptr, 0" );
+        if ( bHasTailColumn )
+            aliases.append( bHasText ? ", kArrText" : ", {}" );
+        if ( bHasData )
+            aliases.append( ", ::sw::EnumDataDesc::of( kArrData )" );
 
         // 열거형의 커스텀 메타는 에디터 메타데이터다 — 개발 전용 단위가 낸다(`makeEditorMetadataText`).
         string       keyDeclaration;
@@ -964,11 +971,45 @@ namespace sw
         }
         outBuffer.appendFormat( "\t// ── %#\n\ttemplate <>\n\tstruct DescProvider<%#>\n\t{\n\t\tstatic const ::sw::EnumInfoDesc& getDesc()\n\t\t{\n\t\t\tusing E = %#;\n%#",
                                 enumInfo._fullyQualifiedName, descProviderKey, typeText.view(), tableBuffer.view() );
+        emitEnumDataTable( outBuffer, enumInfo );
         outBuffer.appendFormat( "\t\t\tstatic constexpr ::sw::EnumInfoDesc kEnum{ \"%#\", \"%#\", \"%#\", %#, %#, %#, %#, %#, sizeof( E ), std::is_signed_v<std::underlying_type_t<E>>%# };\n",
                                 enumInfo._name, enumInfo._fullyQualifiedName, _moduleName, enumInfo._listEnumerator.empty() ? "{}" : "kArrEntry",
                                 bHasRedirect ? "kArrRedirect" : "{}", pInvalidEn != nullptr ? CodeEmit::quoted( pInvalidEn->_name ) : string( "nullptr" ),
                                 pCountEn != nullptr ? CodeEmit::quoted( pCountEn->_name ) : string( "nullptr" ), enumInfo._bIsBitFlag ? "true" : "false", aliases.view() );
         outBuffer.appendFormat( "\t\t\treturn kEnum;\n\t\t}\n\t};\n\tstatic ::sw::EnumAutoRegister s_%#_autoRegister{ &DescProvider<%#>::getDesc };\n\n", typeIdentifier, descProviderKey );
+    }
+
+    void CodeGenerator::emitEnumDataTable( CodeEmitBuffer& outBuffer, const ParsedEnumInfo& enumInfo ) const
+    {
+        if ( enumInfo._dataTypeName.empty() )
+            return;
+        CodeEmit emit( outBuffer );
+        emit.push( 3 );
+        // 생성 이름공간은 `sw` 안이라 `sw` 의 이름은 그대로 닿는다. 다른 이름공간의 열거면 값이 그 이름공간의 이름을 선언에서 쓰던 대로 쓰게 한다.
+        const string_view qualifiedName = enumInfo._fullyQualifiedName;
+        const string_view scope         = qualifiedName.substr( 0, qualifiedName.size() - enumInfo._name.size() ); // `sw::editor::`, 전역이면 빈 글
+        if ( scope.empty() == false && scope != TypeSpelling::kEngineScopePrefix )
+            emit.linef( "using namespace ::%#;", scope.substr( 0, scope.rfind( "::" ) ) );
+        emit.linef( "using EnumData = %#;", enumInfo._dataTypeName );
+        for ( const ParsedEnumeratorInfo& en : enumInfo._listEnumerator )
+        {
+            if ( en._data.empty() )
+                continue;
+            emit.linef( "#line %# %#", en._line, CodeEmit::quoted( _sourceFilePath ) );
+            emit.linef( "static constexpr EnumData kData_%# = %#;", en._name, en._data );
+        }
+        const size_t lineCount = ContainerUtil::countIf( outBuffer.view(), []( const utf8 character )
+        { return character == '\n'; } );
+        emit.linef( "#line %# %#", lineCount + 2, CodeEmit::quoted( _outputFilePath ) ); // `#line` 은 제 다음 줄의 번호를 정한다
+        emit.line( "static constexpr auto kArrData = ::sw::EnumArray<E, EnumData>::makeKeyed( {" );
+        emit.push();
+        for ( const ParsedEnumeratorInfo& en : enumInfo._listEnumerator )
+        {
+            if ( en._data.empty() == false )
+                emit.linef( "{ E::%#, kData_%# },", en._name, en._name );
+        }
+        emit.pop();
+        emit.line( "} );" );
     }
 
     bool CodeGenerator::collectFlagEnums( vector<string>& outListFlagEnum ) const

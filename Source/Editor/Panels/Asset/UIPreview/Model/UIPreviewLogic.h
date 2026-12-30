@@ -88,21 +88,57 @@ namespace sw::editor
      * @brief 캔버스 슬롯의 앵커 프리셋입니다(UMG 디자이너의 앵커 드롭다운). 아홉 점 앵커와 가로 · 세로 · 전체 늘이기입니다.
      * @details 가로 늘이기는 세로 가운데, 세로 늘이기는 가로 가운데에 앵커를 둔다. 드롭다운의 이름은 표시 이름이다(`EditorWidgets::comboEnum`).
      */
-    ENUM()
+    ENUM( Data = "UIPreviewAnchorValues" )
     enum class UIPreviewAnchorPreset : uint8
     {
-        TopLeft           ENUMERATOR( DisplayName = "Top Left" ),
-        TopCenter         ENUMERATOR( DisplayName = "Top Center" ),
-        TopRight          ENUMERATOR( DisplayName = "Top Right" ),
-        CenterLeft        ENUMERATOR( DisplayName = "Center Left" ),
-        Center            ENUMERATOR( DisplayName = "Center" ),
-        CenterRight       ENUMERATOR( DisplayName = "Center Right" ),
-        BottomLeft        ENUMERATOR( DisplayName = "Bottom Left" ),
-        BottomCenter      ENUMERATOR( DisplayName = "Bottom Center" ),
-        BottomRight       ENUMERATOR( DisplayName = "Bottom Right" ),
-        StretchHorizontal ENUMERATOR( DisplayName = "Stretch Horizontal" ),
-        StretchVertical   ENUMERATOR( DisplayName = "Stretch Vertical" ),
-        StretchAll        ENUMERATOR( DisplayName = "Stretch All" ),
+        TopLeft           ENUMERATOR( DisplayName = "Top Left", Data = {
+                                                                    {0.0f, 0.0f},
+                                                                    {0.0f, 0.0f}
+        } ),
+        TopCenter         ENUMERATOR( DisplayName = "Top Center", Data = {
+                                                                      {0.5f, 0.0f},
+                                                                      {0.5f, 0.0f}
+        } ),
+        TopRight          ENUMERATOR( DisplayName = "Top Right", Data = {
+                                                                     {1.0f, 0.0f},
+                                                                     {1.0f, 0.0f}
+        } ),
+        CenterLeft        ENUMERATOR( DisplayName = "Center Left", Data = {
+                                                                       {0.0f, 0.5f},
+                                                                       {0.0f, 0.5f}
+        } ),
+        Center            ENUMERATOR( DisplayName = "Center", Data = {
+                                                                  {0.5f, 0.5f},
+                                                                  {0.5f, 0.5f}
+        } ),
+        CenterRight       ENUMERATOR( DisplayName = "Center Right", Data = {
+                                                                        {1.0f, 0.5f},
+                                                                        {1.0f, 0.5f}
+        } ),
+        BottomLeft        ENUMERATOR( DisplayName = "Bottom Left", Data = {
+                                                                       {0.0f, 1.0f},
+                                                                       {0.0f, 1.0f}
+        } ),
+        BottomCenter      ENUMERATOR( DisplayName = "Bottom Center", Data = {
+                                                                         {0.5f, 1.0f},
+                                                                         {0.5f, 1.0f}
+        } ),
+        BottomRight       ENUMERATOR( DisplayName = "Bottom Right", Data = {
+                                                                        {1.0f, 1.0f},
+                                                                        {1.0f, 1.0f}
+        } ),
+        StretchHorizontal ENUMERATOR( DisplayName = "Stretch Horizontal", Data = {
+                                                                              {0.0f, 0.5f},
+                                                                              {1.0f, 0.5f}
+        } ),
+        StretchVertical   ENUMERATOR( DisplayName = "Stretch Vertical", Data = {
+                                                                            {0.5f, 0.0f},
+                                                                            {0.5f, 1.0f}
+        } ),
+        StretchAll        ENUMERATOR( DisplayName = "Stretch All", Data = {
+                                                                       {0.0f, 0.0f},
+                                                                       {1.0f, 1.0f}
+        } ),
         Count,
     };
 

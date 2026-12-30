@@ -4,13 +4,14 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Match/KillStreak.h"
 #include "Game/Framework/Runtime/Gameplay/Match/ReplayUtil.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
 {
@@ -50,20 +51,7 @@ namespace sw
 
     const LaneCommandInfo& LaneCommandInfo::get( LaneCommandType type )
     {
-        static constexpr auto kArrInfo = EnumArray<LaneCommandType, LaneCommandInfo>::makeKeyed( {
-            {     LaneCommandType::Draft,  { false, true, false }},
-            { LaneCommandType::DraftSwap, { false, false, false }},
-            {      LaneCommandType::Move,  { true, false, false }},
-            {    LaneCommandType::Attack,  { true, false, false }},
-            {      LaneCommandType::Cast,  { true, false, false }},
-            {LaneCommandType::LearnSkill, { false, false, false }},
-            {       LaneCommandType::Buy,  { false, false, true }},
-            {      LaneCommandType::Sell,  { false, false, true }},
-            {    LaneCommandType::Recall,  { true, false, false }},
-            {    LaneCommandType::SetBot, { false, false, false }},
-            {     LaneCommandType::Guard,  { true, false, false }},
-        } );
-        return kArrInfo[type];
+        return EnumNameCache::getEnumData<LaneCommandInfo>( type );
     }
 
     bool LaneBattleMatch::initialize( const LaneBattleCatalog& catalog, uint32 seed )

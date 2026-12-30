@@ -38,7 +38,7 @@ namespace sw
         /** @brief `PREFIX;args` 에서 머리 글 뒤 인자 글만 돌려줍니다. 철자가 머리 글로 시작하지 않으면 멈춘다(머리 글로 찾은 철자만 넘긴다). */
         static string_view annotationArgumentText( string_view spelling, string_view prefix );
 
-        /** @brief 따옴표를 존중하며 쉼표로 인자 토큰을 나눕니다. */
+        /** @brief 쉼표로 인자 토큰을 나눕니다. 따옴표와 괄호(`()` · `[]` · `{}`) 안의 쉼표에서는 나누지 않습니다. */
         static vector<string> splitAnnotationArgs( string_view args );
 
         /**
