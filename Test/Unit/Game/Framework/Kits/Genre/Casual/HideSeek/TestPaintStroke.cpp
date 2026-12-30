@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Gameplay/Match/PaintColorComponent.h"
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/PaintColorComponent.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestPaintStroke )

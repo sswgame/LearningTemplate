@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Runtime/Gameplay/Match/PaintColorComponent.h"
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/PaintColorComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"

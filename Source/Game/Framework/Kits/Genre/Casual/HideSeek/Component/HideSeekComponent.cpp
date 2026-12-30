@@ -20,13 +20,13 @@
 
 #include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/HideSeekNetSessionComponent.h"
 #include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/HideSeekViewComponent.h"
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/PaintColorComponent.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterMovementComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Match/PaintColorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TagProximityUtil.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -10,8 +10,8 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/PaintColorComponent.h"
 #include "Game/Framework/Kits/Genre/Casual/HideSeek/HideSeekUserMap.h"
-#include "Game/Framework/Runtime/Gameplay/Match/PaintColorComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
 namespace sw

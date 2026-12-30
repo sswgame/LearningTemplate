@@ -19,7 +19,7 @@ namespace sw
 {
     /** @brief 붓 자국 하나입니다. 자리와 반지름은 메시 UV(0..1) 단위입니다. 바탕색과 자국을 캔버스로 굽는 함수도 여기 둡니다. */
     REFLECT()
-    struct SW_GAME_API PaintStroke
+    struct SW_KIT_API PaintStroke
     {
         REFLECT_BODY();
 
@@ -53,7 +53,7 @@ namespace sw
      *          붓칠하는 몸의 머티리얼은 `_albedoMap` 을 가져야 합니다(`default_material`).
      */
     REFLECT( Category = "Match", DisplayName = "Paint Color", Tooltip = "Color of a hide and seek body, surface or prop; painted on the mesh of the same object" )
-    class SW_GAME_API PaintColorComponent : public Component
+    class SW_KIT_API PaintColorComponent : public Component
     {
     public:
         REFLECT_BODY();

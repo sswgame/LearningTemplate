@@ -17,7 +17,7 @@
 #include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/HideSeekViewComponent.h"
 #include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/HideSeekComponent.h"
 #include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/HideSeekNetSessionComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Match/PaintColorComponent.h"
+#include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/PaintColorComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
