@@ -1,19 +1,56 @@
 /**
  * @file RHITimestampFrame.h
- * @brief GPU 타임스탬프 슬롯을 마이크로초 목록으로 해석하는 규칙입니다. 다섯 백엔드의 공통부입니다.
+ * @brief GPU 타임스탬프 슬롯을 마이크로초 목록으로 해석하는 규칙과 그 규칙이 받는 슬롯 비트 집합입니다. 다섯 백엔드의 공통부입니다.
  * @details 백엔드마다 다른 것은 틱을 읽는 방법(쿼리 객체, 리드백 버퍼, 가용 비트)과 틱의 단위뿐입니다. 기준점을 고르고
  *          (가장 이른 시각이지 번호가 낮은 슬롯이 아닙니다) 기록되지 않은 슬롯을 음수로 표시하는 규칙은 다섯 백엔드가 같으므로 여기 한 벌만 둡니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 
-#include "Engine/Rendering/Graphics/RHI/Diagnostics/GPUTimestampSlotMask.h"
+#include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
+#include "Engine/Rendering/Graphics/RHI/RHISlotMask.h"
 
 namespace sw
 {
+    /** @brief GPU 타임스탬프 슬롯마다 한 비트(기록됨 · 준비됨)의 집합입니다. 다섯 백엔드와 공통 해석이 같은 형식을 쓰고, 비트 연산은 이 형식의 함수로만 한다. */
+    using GPUTimestampSlotMask = RHISlotMask<constant::render::kMaxGPUTimestampSlot>;
+
+    /**
+     * @struct GPUTimestampSlotAtomicMask
+     * @brief 여러 기록 스레드가 함께 세우는 슬롯 비트 집합입니다(DX11 Deferred Context · DX12 병렬 리스트). 단어마다 원자 연산이다.
+     * @details 슬롯 하나는 단어 하나에만 있어 `set` 은 단어 하나의 fetch_or 다. `load` 는 단어별로 읽는다 — 프레임 끝에 기록이 모두 끝난 뒤 부르므로 단어 사이의 순서가 필요 없다.
+     */
+    struct GPUTimestampSlotAtomicMask
+    {
+        atomic<uint64> _arrWord[GPUTimestampSlotMask::kWordCount]{};
+
+        void set( uint32 slotIndex )
+        {
+            if ( slotIndex < constant::render::kMaxGPUTimestampSlot )
+                _arrWord[slotIndex / GPUTimestampSlotMask::kBitsPerWord].fetch_or( uint64{ 1 } << ( slotIndex % GPUTimestampSlotMask::kBitsPerWord ), std::memory_order_relaxed );
+        }
+        [[nodiscard]] GPUTimestampSlotMask load() const
+        {
+            GPUTimestampSlotMask mask;
+            for ( uint32 wordIndex = 0; wordIndex < GPUTimestampSlotMask::kWordCount; ++wordIndex )
+            {
+                mask._arrWord[wordIndex] = _arrWord[wordIndex].load( std::memory_order_relaxed );
+            }
+            return mask;
+        }
+        void clear()
+        {
+            for ( atomic<uint64>& word : _arrWord )
+            {
+                word.store( 0, std::memory_order_relaxed );
+            }
+        }
+    };
+
     /**
      * @struct RHITimestampFrame
      * @brief 이미 끝난 한 프레임의 타임스탬프입니다(`IRHIDevice::readTimestamps`).

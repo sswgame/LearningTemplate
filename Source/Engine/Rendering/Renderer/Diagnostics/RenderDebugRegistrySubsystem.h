@@ -277,6 +277,51 @@ namespace sw
         static bool isPastStop( optional<uint32> passOrder, uint32 drawIndex, uint32 stopOrder, uint32 stopDraw );
 
     private:
+        /** @brief 그래프 밖 버퍼 읽기 요청의 칸입니다. 아직 꺼내지 않은 요청은 하나이고, 새 요청이 그것을 바꾼다. */
+        struct BufferReadRequest
+        {
+            string _name;
+            uint32 _slot{ 0 };
+            uint32 _serial{ 0 };     ///< 꺼내지 않은 요청의 번호. 0 이면 요청 없음
+            uint32 _lastSerial{ 0 }; ///< 마지막으로 내준 번호. 꺼낸 뒤에도 남는다
+        };
+
+        /** @brief 렌더 스레드가 이 프레임에 모으는 드로우 기록과 통계입니다. 잠그지 않는다 — 부르는 쪽이 `_frameMutex` 를 쥔다. */
+        struct FrameRecording
+        {
+            /** @brief 패스 하나의 이 프레임 상태입니다. 순서가 없는 패스는 주 시점 뷰 그래프에 없다. */
+            struct PassFrame
+            {
+                optional<uint32> _order;            ///< 주 시점 뷰 그래프 실행 순서(멈춤 지점을 켠 프레임만 채운다)
+                uint32           _drawCount{ 0 };   ///< 이 프레임에 본 드로우 수
+                uint32           _issuedCount{ 0 }; ///< 그 가운데 낸 드로우 수(멈춤 지점 앞)
+                uint64           _triangleCount{ 0 };
+            };
+
+            FrameDebuggerSettings                                   _settings;
+            unordered_map<hashed_string, PassFrame>                 _mapPass;
+            unordered_map<uint64, RenderBatchStats>                 _mapMesh;     ///< 키는 원본 에셋 id 해시
+            unordered_map<hashed_string, RenderBatchStats>          _mapMaterial; ///< 키는 머티리얼 이름
+            uint32                                                  _arrGroupBreak[static_cast<uint32>( DrawGroupBreak::Count )]{};
+            unordered_map<uint64, shared_ptr<const vector<string>>> _mapPSOBinding; ///< PSO 마다 바인딩 글(한 프레임 안 재사용, 이벤트가 나눠 든다)
+            vector<FrameDebugDrawEvent>                             _listEvent;
+            optional<uint32>                                        _stopOrder; ///< 멈춤 패스의 실행 순서(없으면 건너뛰지 않는다)
+            uint64                                                  _drawCount{ 0 };
+            uint64                                                  _triangleCount{ 0 };
+            uint32                                                  _shadowViewCount{ 0 };
+
+            /** @brief 앞 프레임의 기록을 비우고 이 프레임의 설정 · 패스 순서를 적습니다. */
+            void begin( const FrameDebuggerSettings& settings, const vector<hashed_string>& listPassOrder );
+            /** @brief 드로우 하나를 더하고 그려도 되는지 답합니다(`RenderDebugRegistrySubsystem::recordDraw`). */
+            [[nodiscard]] bool recordDraw( const hashed_string& passName, uint64 pso, const ShaderBindingLayout* pLayout, uint32 indexCount, uint32 groupCount, uint64 triangleCount );
+            /** @brief 낸 드로우의 배치 하나를 메시별 · 머티리얼별 합에 더합니다. */
+            void recordBatch( uint64 meshHash, string_view meshName, string_view materialName, uint64 triangleCount );
+            /** @brief 모은 값으로 통계를 만듭니다(목록은 삼각형이 많은 순). 공개 번호는 비워 둔다. */
+            [[nodiscard]] RenderFrameStats makeStats() const;
+            /** @brief 프레임 디버거를 켠 프레임이면 드로우 기록을 패스 실행 순서 · 패스 안 번호 순으로 꺼내고 true 입니다. */
+            [[nodiscard]] bool takeEvents( vector<FrameDebugDrawEvent>& outListEvent );
+        };
+
         mutable mutex                          _mutex;
         vector<RenderGraphSnapshot> _listGraph SW_GUARDED_BY( _mutex );
         /// @brief 멈춤 지점 — Render Targets 창 · `framedebug` 이 걸고 창을 닫아도 남는 도구 상태다(자동화 단계 사이에 꺼진다).
@@ -285,32 +330,10 @@ namespace sw
         RenderFrameStats _stats                    SW_GUARDED_BY( _mutex );
         vector<RenderBufferEntry> _listBuffer      SW_GUARDED_BY( _mutex );
         RenderBufferContent _bufferContent         SW_GUARDED_BY( _mutex );
-        string _pendingBufferName                  SW_GUARDED_BY( _mutex );
-        uint32 _pendingBufferSlot                  SW_GUARDED_BY( _mutex ){ 0 };
-        uint32 _pendingBufferSerial                SW_GUARDED_BY( _mutex ){ 0 }; ///< 0 이면 요청 없음
-        uint32 _lastBufferRequestSerial            SW_GUARDED_BY( _mutex ){ 0 };
+        BufferReadRequest _bufferReadRequest       SW_GUARDED_BY( _mutex );
 
-        // 렌더 스레드의 이 프레임 상태 — 병렬 기록 워커도 `recordDraw` 로 오므로 `_frameMutex` 로 지킨다.
-        mutable mutex                        _frameMutex;
-        FrameDebuggerSettings _frameSettings SW_GUARDED_BY( _frameMutex );
-        /// @brief 패스 하나의 이 프레임 상태입니다. 순서가 없는 패스는 주 시점 뷰 그래프에 없다.
-        struct PassFrame
-        {
-            optional<uint32> _order;            ///< 주 시점 뷰 그래프 실행 순서(멈춤 지점을 켠 프레임만 채운다)
-            uint32           _drawCount{ 0 };   ///< 이 프레임에 본 드로우 수
-            uint32           _issuedCount{ 0 }; ///< 그 가운데 낸 드로우 수(멈춤 지점 앞)
-            uint64           _triangleCount{ 0 };
-        };
-        unordered_map<hashed_string, PassFrame> _mapPass                       SW_GUARDED_BY( _frameMutex );
-        unordered_map<uint64, RenderBatchStats> _mapMesh                       SW_GUARDED_BY( _frameMutex ); ///< 키는 원본 에셋 id 해시
-        unordered_map<hashed_string, RenderBatchStats> _mapMaterial            SW_GUARDED_BY( _frameMutex ); ///< 키는 머티리얼 이름
-        uint32                                                                 _arrGroupBreak[static_cast<uint32>( DrawGroupBreak::Count )] SW_GUARDED_BY( _frameMutex ){};
-        unordered_map<uint64, shared_ptr<const vector<string>>> _mapPSOBinding SW_GUARDED_BY( _frameMutex ); ///< PSO 마다 바인딩 글(한 프레임 안 재사용, 이벤트가 나눠 든다)
-        vector<FrameDebugDrawEvent> _listFrameEvent                            SW_GUARDED_BY( _frameMutex );
-        optional<uint32> _stopOrder                                            SW_GUARDED_BY( _frameMutex ); ///< 멈춤 패스의 실행 순서(없으면 건너뛰지 않는다)
-        uint64 _frameDrawCount                                                 SW_GUARDED_BY( _frameMutex ){ 0 };
-        uint64 _frameTriangleCount                                             SW_GUARDED_BY( _frameMutex ){ 0 };
-        uint32 _frameShadowViewCount                                           SW_GUARDED_BY( _frameMutex ){ 0 };
+        mutable mutex                  _frameMutex; ///< 렌더 스레드의 이 프레임 상태를 지킨다 — 병렬 기록 워커도 `recordDraw` 로 온다
+        FrameRecording _frameRecording SW_GUARDED_BY( _frameMutex );
 
         ToolState<uint32> _computeBindingLogFrames{ *this, 0u };
 
