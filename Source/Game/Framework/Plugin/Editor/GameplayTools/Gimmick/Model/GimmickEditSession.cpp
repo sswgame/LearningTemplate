@@ -3,7 +3,8 @@
 #include "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/Model/GimmickEditSession.h"
 
 #include "Core/Base/TypeAliases.h"
-#include "Core/Log/FatalFormat.h"
+
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -17,37 +18,34 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 
-// `GimmickGraphEditModel` 과 `GimmickComponent` 사이의 읽기 · 쓰기입니다. 컴포넌트의 저장 목록(비공개 PROPERTY)을 리플렉션으로 읽고 씁니다. 컴포넌트는 노드 · 대상 · 배선 목록을 getter 없이 비공개 PROPERTY 로만 둔다(인스펙터와 직렬화기가 리플렉션으로 만진다). 에디터도 같은 길을 쓴다 — 컴포넌트 헤더에 편집기 전용 getter 를 더하지 않는다. 쓴 뒤에는 컴포넌트의 `onPropertyChanged` 를 불러 회로를 다시 짓는다(인스펙터가 속성을 고친 것과 같은 알림).
+// `GimmickGraphEditModel` 과 `GimmickComponent` 사이의 읽기 · 쓰기입니다. 컴포넌트는 노드 · 대상 · 배선 · 주석 목록을 getter 없이 비공개로 두고, 여기서 `PrivateField` 로 읽고 쓴다. 쓴 뒤에는 컴포넌트의 `onPropertyChanged` 를 불러 회로를 다시 짓는다(인스펙터가 속성을 고친 것과 같은 알림).
 namespace sw::editor
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kGimmickEditField{};
+        template <>
+        constexpr PrivateField<&GimmickComponent::_listNode> kGimmickEditField<struct ListNode>{};
+        template <>
+        constexpr PrivateField<&GimmickComponent::_listNodeTarget> kGimmickEditField<struct ListNodeTarget>{};
+        template <>
+        constexpr PrivateField<&GimmickComponent::_listWire> kGimmickEditField<struct ListWire>{};
+        template <>
+        constexpr PrivateField<&GimmickComponent::_listComment> kGimmickEditField<struct ListComment>{};
+
         /**
          * @struct GimmickGraphUtil
          * @brief 모델 ↔ 컴포넌트 변환입니다.
          */
         struct GimmickGraphUtil
         {
-            /** @brief 컴포넌트의 저장 목록 넷(비공개 PROPERTY)입니다. */
-            struct Lists
-            {
-                vector<GimmickNodeDesc>*  _pListNode{ nullptr };
-                vector<GameObjectHandle>* _pListTarget{ nullptr };
-                vector<GimmickWireDesc>*  _pListWire{ nullptr };
-                vector<GraphCommentBox>*  _pListComment{ nullptr };
-            };
-
-            /**
-             * @brief 저장 목록 넷을 리플렉션으로 찾습니다(`TypeInfo::requireCodeProperty`). 이름 · 형식이 어긋나면 코드 결함이라 멈춘다.
-             * @details 읽기만 하는 `load` 도 이것을 지나므로 컴포넌트를 const 없이 받는다.
-             */
-            static Lists requireLists( GimmickComponent& component );
-            /** @brief 컴포넌트가 저장한 목록으로 @p outModel 을 채웁니다. 컴포넌트는 읽기만 한다. */
-            static void load( GimmickComponent& component, GimmickGraphEditModel& outModel );
+            /** @brief 컴포넌트가 저장한 목록으로 @p outModel 을 채웁니다. */
+            static void load( const GimmickComponent& component, GimmickGraphEditModel& outModel );
             /** @brief 모델의 목록을 컴포넌트에 쓰고 회로를 다시 짓습니다. */
             static void apply( GimmickComponent& component, const GimmickGraphEditModel& model );
             /** @brief 컴포넌트가 저장한 내용의 서명입니다(`GimmickGraphEditModel::computeSignature` 와 같은 값). 저장 목록 판이 바뀐 프레임에만 부른다(`GimmickEditSession::sync`). */
-            static uint64 computeSignature( GimmickComponent& component );
+            static uint64 computeSignature( const GimmickComponent& component );
         };
 
         struct GimmickEditSessionInternal
@@ -146,28 +144,12 @@ namespace sw::editor
         return bCommitted;
     }
 
-    GimmickGraphUtil::Lists GimmickGraphUtil::requireLists( GimmickComponent& component )
+    void GimmickGraphUtil::load( const GimmickComponent& component, GimmickGraphEditModel& outModel )
     {
-        const TypeInfo& type      = *component.getTypeInfo();
-        void* const     pInstance = &component;
-        Lists           lists;
-        lists._pListNode         = type.requireCodeProperty( hashed_string( "_listNode" ) ).getValuePointer<vector<GimmickNodeDesc>>( pInstance );
-        lists._pListTarget       = type.requireCodeProperty( hashed_string( "_listNodeTarget" ) ).getValuePointer<vector<GameObjectHandle>>( pInstance );
-        lists._pListWire         = type.requireCodeProperty( hashed_string( "_listWire" ) ).getValuePointer<vector<GimmickWireDesc>>( pInstance );
-        lists._pListComment      = type.requireCodeProperty( hashed_string( "_listComment" ) ).getValuePointer<vector<GraphCommentBox>>( pInstance );
-        const bool bTypeMismatch = lists._pListNode == nullptr || lists._pListTarget == nullptr || lists._pListWire == nullptr || lists._pListComment == nullptr;
-        if ( bTypeMismatch )
-            FatalFormat::reportFatalError( "GimmickComponent 의 저장 목록 형식이 편집기가 아는 형식과 다르다" );
-        return lists;
+        outModel.populate( kGimmickEditField<ListNode>.read( component ), kGimmickEditField<ListNodeTarget>.read( component ), kGimmickEditField<ListWire>.read( component ), kGimmickEditField<ListComment>.read( component ) );
     }
 
-    void GimmickGraphUtil::load( GimmickComponent& component, GimmickGraphEditModel& outModel )
-    {
-        const Lists lists = requireLists( component );
-        outModel.populate( *lists._pListNode, *lists._pListTarget, *lists._pListWire, *lists._pListComment );
-    }
-
-    uint64 GimmickGraphUtil::computeSignature( GimmickComponent& component )
+    uint64 GimmickGraphUtil::computeSignature( const GimmickComponent& component )
     {
         GimmickGraphEditModel scratch( GameInstanceSubsystem::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() );
         load( component, scratch );
@@ -176,8 +158,7 @@ namespace sw::editor
 
     void GimmickGraphUtil::apply( GimmickComponent& component, const GimmickGraphEditModel& model )
     {
-        const Lists lists = requireLists( component );
-        model.exportTo( *lists._pListNode, *lists._pListTarget, *lists._pListWire, *lists._pListComment );
+        model.exportTo( kGimmickEditField<ListNode>.edit( component ), kGimmickEditField<ListNodeTarget>.edit( component ), kGimmickEditField<ListWire>.edit( component ), kGimmickEditField<ListComment>.edit( component ) );
         component.onPropertyChanged( component.getTypeInfo()->requireCodeProperty( hashed_string( "_listNode" ) ).getPropertyName() ); // 인스펙터가 속성을 고쳤을 때와 같은 알림 - 회로를 다시 짓는다
     }
 } // namespace sw::editor

@@ -8,8 +8,6 @@ SW_MATERIAL_BEGIN
 {
     float _alphaCutoff;
     float _radicand;
-    SW_MATERIAL_PADDING( 0 );
-    SW_MATERIAL_PADDING( 1 );
 }
 SW_MATERIAL_END
 

@@ -9,6 +9,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/World/Environment/Terrain/TerrainHeightLayerStack.h"
@@ -35,13 +36,23 @@
 
 #include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/EnumNameCache.h"
-#include "Foundation/Reflection/PropertyInfo.h"
-#include "Foundation/Reflection/TypeInfo.h"
 
 #include <cmath>
 
 namespace sw::editor
 {
+    namespace
+    {
+        template <typename TName>
+        constexpr UnboundPrivateField kTerrainBrushField{};
+        template <>
+        constexpr PrivateField<&TerrainComponent::_heightfieldSourceHash> kTerrainBrushField<struct HeightfieldSourceHash>{};
+        template <>
+        constexpr PrivateField<&TerrainComponent::_layerWeightsSourceHash> kTerrainBrushField<struct LayerWeightsSourceHash>{};
+        template <>
+        constexpr PrivateField<&FoliageComponent::_instanceCount> kTerrainBrushField<struct FoliageInstanceCount>{};
+    } // namespace
+
     /** @brief 이 번역 단위의 도움 형식 · 함수입니다. `TerrainBrushViewModel::State` 가 형식을 칸으로 쥐어 익명 이름 공간에 두지 않는다. */
     struct TerrainBrushViewModelInternal
     {
@@ -288,17 +299,17 @@ namespace sw::editor
         /** @brief 저장할 지형 파일 하나입니다. */
         struct SaveFile
         {
-            DiskPath            _path;
-            vector<uint8>       _bytes;
-            const PropertyInfo* _pSourceHash{ nullptr }; ///< 지형이 읽은 그 파일의 내용 해시 칸(getter 없는 개발 구성 칸)
+            DiskPath      _path;
+            vector<uint8> _bytes;
+            uint64*       _pSourceHash{ nullptr }; ///< 지형이 읽은 그 파일의 내용 해시 칸(지형이 소유한다)
         };
 
         /**
          * @brief 에셋 @p asset 의 바이트를 쓸 자리와 함께 @p outListFile 에 더합니다. 쓸 자리를 모르거나 값이 형식에 맞지 않으면 오류를 남기고 false 입니다.
-         * @param pSourceHashField 이 파일의 내용 해시를 든 `TerrainComponent` 칸 이름
+         * @param sourceHash 이 파일의 내용 해시를 든 `TerrainComponent` 의 칸
          */
         template <typename TAsset>
-        [[nodiscard]] static bool tryAddSaveFile( const TAsset& asset, const string& assetPath, const utf8* pSourceHashField, vector<SaveFile>& outListFile )
+        [[nodiscard]] static bool tryAddSaveFile( const TAsset& asset, const string& assetPath, uint64& sourceHash, vector<SaveFile>& outListFile )
         {
             const optional<DiskPath> path = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( assetPath ); // 쓰기다 - 읽기 해석이 아니라 쓸 자리
             if ( path.has_value() == false || asset.isValid() == false )
@@ -309,16 +320,16 @@ namespace sw::editor
             SaveFile& file = outListFile.emplace_back();
             file._path     = *path;
             asset.saveToMemory( file._bytes );
-            file._pSourceHash = &TerrainComponent::StaticType()->requireCodeProperty( hashed_string( pSourceHashField ) );
+            file._pSourceHash = &sourceHash;
             return true;
         }
 
         /** @brief 지금 높이(높이 범위로 양자화) · 구멍과 가중치를 저장할 파일로 모읍니다. 하나라도 만들지 못하면 false 입니다. */
-        [[nodiscard]] static bool collectSaveFiles( const TerrainComponent& terrain, vector<SaveFile>& outListFile )
+        [[nodiscard]] static bool collectSaveFiles( TerrainComponent& terrain, vector<SaveFile>& outListFile )
         {
             HeightfieldAsset heightfieldAsset;
             TerrainHeightLayerStack::makeBaseHeightfieldAsset( terrain, heightfieldAsset ); // 원본만 저장한다 — 높이 레이어(길 깎기)는 낸 쪽이 다시 덮는다
-            if ( tryAddSaveFile( heightfieldAsset, terrain.getHeightfieldPath(), "_heightfieldSourceHash", outListFile ) == false )
+            if ( tryAddSaveFile( heightfieldAsset, terrain.getHeightfieldPath(), kTerrainBrushField<HeightfieldSourceHash>.edit( terrain ), outListFile ) == false )
                 return false;
             if ( terrain.getLayerWeightsPath().empty() )
                 return true;
@@ -327,7 +338,7 @@ namespace sw::editor
             weights._width  = heightfield.getSplatWidth();
             weights._height = heightfield.getSplatHeight();
             weights._bytes  = heightfield.getSplatBytes();
-            return tryAddSaveFile( weights, terrain.getLayerWeightsPath(), "_layerWeightsSourceHash", outListFile );
+            return tryAddSaveFile( weights, terrain.getLayerWeightsPath(), kTerrainBrushField<LayerWeightsSourceHash>.edit( terrain ), outListFile );
         }
     };
 
@@ -694,12 +705,10 @@ namespace sw::editor
     {
         if ( pManager == nullptr )
             return false;
-        // 만든 인스턴스 수는 getter 없는 개발 구성 칸이라 반사로 읽는다(`TypeInfo::requireCodeProperty`).
-        const PropertyInfo& instanceCount = FoliageComponent::StaticType()->requireCodeProperty( hashed_string( "_instanceCount" ) );
-        uint64              count         = 0;
+        uint64 count = 0;
         for ( const FoliageComponent* pFoliage : pManager->getComponentRegistry().getAll<FoliageComponent>() )
         {
-            count += instanceCount.getValue<uint32>( pFoliage );
+            count += kTerrainBrushField<FoliageInstanceCount>.read( *pFoliage );
         }
         outValue = static_cast<float64>( count );
         return true;
@@ -845,7 +854,7 @@ namespace sw::editor
         vector<DiskPath> listPath;
         for ( const TerrainBrushViewModelInternal::SaveFile& file : listFile )
         {
-            const uint64 sourceHash = file._pSourceHash->getValue<uint64>( &terrain );
+            const uint64 sourceHash = *file._pSourceHash;
             if ( sourceHash == 0 && AssetWriter::validateCreate( file._path ) == false )
                 return false; // 이 지형이 읽지 않은 파일이다
             writer.captureLoaded( file._path, sourceHash );
@@ -871,7 +880,7 @@ namespace sw::editor
         // 커밋한 뒤에만 적는다 — 되돌린 파일의 해시가 기준이 되면 다음 저장이 자기 파일을 바깥 변경으로 본다.
         for ( const TerrainBrushViewModelInternal::SaveFile& file : listFile )
         {
-            file._pSourceHash->setValue( &terrain, ContentHash::computeBytesHash( file._bytes ) );
+            *file._pSourceHash = ContentHash::computeBytesHash( file._bytes );
         }
         SW_LOG_INFO_ID( "TerrainBrushTool.TerrainSaved", "Terrain saved: %#", terrain.getHeightfieldPath().c_str() );
         return true;

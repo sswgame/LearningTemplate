@@ -609,7 +609,7 @@ namespace sw
     {
         // 규칙은 여기 한 곳이다 — 입력은 읽기(SRV), 출력은 버퍼면 UAV · 텍스처면 렌더 타깃(깊이 히스토리 복사 같은 그리기), 규칙 밖은 세 목록(언리얼 RDG 패스 파라미터의 접근 하나).
         vector<RenderGraphResourceAccess> listAccess;
-        listAccess.reserve( pass._listInput.size() + pass._listOutput.size() + pass._listIndirectArgs.size() + pass._listCopySource.size() + pass._listCopyDestination.size() );
+        listAccess.reserve( pass._listInput.size() + pass._listOutput.size() + pass._listIndirectArgument.size() + pass._listCopySource.size() + pass._listCopyDestination.size() );
         const auto appendOne = [this, &listAccess]( const hashed_string& name, RenderGraphAccess bufferAccess, RenderGraphAccess textureAccess )
         {
             // 로드 검증이 선언한 자원만 받고 같은 이름 자원을 거절한다 — 여기 닿는 이름은 늘 하나를 찾는다
@@ -629,7 +629,7 @@ namespace sw
         const RenderGraphAccess textureInputAccess = RenderPassTypeInfo::find( pass._type ).isComputePass() ? RenderGraphAccess::UnorderedAccessRead : RenderGraphAccess::ShaderRead;
         appendNames( pass._listInput, RenderGraphAccess::ShaderRead, textureInputAccess );
         appendNames( pass._listOutput, RenderGraphAccess::UnorderedAccess, RenderGraphAccess::RenderTarget );
-        appendNames( pass._listIndirectArgs, RenderGraphAccess::IndirectArgs, RenderGraphAccess::IndirectArgs );
+        appendNames( pass._listIndirectArgument, RenderGraphAccess::IndirectArgs, RenderGraphAccess::IndirectArgs );
         appendNames( pass._listCopySource, RenderGraphAccess::CopySource, RenderGraphAccess::CopySource );
         appendNames( pass._listCopyDestination, RenderGraphAccess::CopyDestination, RenderGraphAccess::CopyDestination );
         return listAccess;

@@ -5,6 +5,7 @@
 	탄 맞음(ProjectileHit): 적의 몸은 Flesh, 상자 · 바닥은 Default 로 묻는다(ShooterPlayerComponent). 색 · 크기는 맞은 자리의 섬광이다. 소이탄 줄은 태그 줄이라 위에 적는다.
 	  상자 · 바닥의 탄흔은 긁힘 데칼(prefabs/scuff_decal)을 맞은 면 법선에 붙인다. 몸의 피(prefabs/blood_decal)는 움직이는 몸이 아니라
 	  탄 방향 뒤, 없으면 아래의 움직이지 않는 면에 튄다(ShooterPlayerComponent _bodyDecalReach 안).
+	몸 맞음(BodyHit): 근접 · 탄을 가리지 않고 HitDecalComponent 를 단 몸이 맞으면 난다. 피의 크기는 한 변 1 m 에 컴포넌트의 배율을 곱한다.
 	강체 반응(Impact · Slide · Roll): 엔진 표의 돌 · 나무 · 금속 기본 줄에 소리만 얹는다(game/audio/hub/hub.audioevents.xml 의 Impact.* · Slide.Scrape · Roll.Rumble).
 	  끌림 · 구름은 강체의 _bNotifyContactStay 를 켠 몸만 낸다. 충돌 데칼은 움직이는 몸에 미끄러지므로 두지 않는다.
 -->
@@ -22,6 +23,7 @@
 					<_listRequiredTag><item>Ammo.Incendiary</item></_listRequiredTag>
 				</SurfaceReactionDef>
 				<SurfaceReactionDef _name="hit" _event="ProjectileHit" _effectColor="1,0.45,0.2,1" _effectSize="0.18" _decal="guid:3b9e6f0d82c14a57b6d1f2908e4c7a15" _decalSize="0.6" />
+				<SurfaceReactionDef _name="bleed" _event="BodyHit" _decal="guid:3b9e6f0d82c14a57b6d1f2908e4c7a15" _decalSize="1" />
 			</_listReaction>
 		</SurfaceTypeDef>
 		<SurfaceTypeDef _name="Stone">

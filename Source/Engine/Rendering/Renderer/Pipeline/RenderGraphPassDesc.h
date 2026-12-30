@@ -375,8 +375,8 @@ namespace sw
          * @brief 입력 · 출력 규칙(버퍼 입력 = SRV, 출력 = UAV, `RenderPipelineAsset::makeFramePassAccesses`) 밖의 접근입니다. 프레임 패스만 적는다(검증). 이름은 `_listResource` 의 버퍼다.
          * @details 간접 인자(그리기 · 디스패치가 읽는 인자 버퍼), 복사 원본, 복사 대상. 한 이름은 한 패스에서 한 접근이다(입출력과 겹치면 로드 오류 — 언리얼 RDG 패스 파라미터의 접근 하나).
          */
-        PROPERTY()
-        vector<hashed_string> _listIndirectArgs;
+        PROPERTY( Alias = "_listIndirectArgs" ) // keep-old-name
+        vector<hashed_string> _listIndirectArgument;
 
         PROPERTY()
         vector<hashed_string> _listCopySource;

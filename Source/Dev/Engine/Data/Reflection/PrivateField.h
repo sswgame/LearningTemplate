@@ -34,7 +34,7 @@ namespace sw
         using Object = TObject;
 
         constexpr const TValue& read( const TObject& object ) const { return object.*kMember; }
-        /** @brief 멤버를 고칠 참조입니다. 짝 클래스(`DevEntryExtension`)의 개발 명령이 상태를 바꿀 때만 쓴다 — 감시 값과 화면은 `read` 다. */
+        /** @brief 멤버를 고칠 참조입니다. 개발 명령과 에디터의 편집이 상태를 바꿀 때만 쓴다 — 감시 값과 화면은 `read` 다. */
         constexpr TValue& edit( TObject& object ) const { return object.*kMember; }
     };
 } // namespace sw

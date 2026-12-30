@@ -184,8 +184,8 @@ namespace sw
     private:
         PROPERTY( NoSave )
         RespawnRules _rules;
-        PROPERTY( RuntimeState )
-        vector<int32> _listUses{}; ///< 정책 항목마다 부활한 횟수(규칙 목록과 같은 길이)
+        PROPERTY( RuntimeState, Alias = "_listUses" ) // keep-old-name
+        vector<int32> _listUseCount{};                ///< 정책 항목마다 부활한 횟수(규칙 목록과 같은 길이)
         PROPERTY( RuntimeState )
         float3 _deathPosition{};
         PROPERTY( RuntimeState )

@@ -1392,7 +1392,7 @@ namespace sw
                     return _listIssue.size() == issueCount;
                 }
 
-                /** @brief 칸 @p listField 의 선언입니다. 원소 크기가 16 의 배수여야 해 float4 를 앞에 두고 끝을 채운다(`ShaderBindingValidator::validateStructuredElementLayouts`). */
+                /** @brief 칸 @p listProperty 의 선언입니다. float4 를 앞에 두고, float4 가 있으면 원소 크기가 16 의 배수가 되게 끝을 채운다(`ShaderBindingValidator::validateStructuredElementLayouts`). 스칼라뿐이면 채우지 않는다. */
                 [[nodiscard]] static string makeFieldLines( const vector<MaterialGraphCompileResult::Field>& listProperty )
                 {
                     string text;
@@ -1401,7 +1401,8 @@ namespace sw
                         if ( field._hlslType == "float4" )
                             text.append( "    float4 " ).append( field._name ).append( ";\n" );
                     }
-                    uint32 scalarCount = 0;
+                    const bool bHasFloat4  = text.empty() == false;
+                    uint32     scalarCount = 0;
                     for ( const MaterialGraphCompileResult::Field& field : listProperty )
                     {
                         if ( field._hlslType == "float4" )
@@ -1409,7 +1410,7 @@ namespace sw
                         text.append( "    " ).append( field._hlslType ).append( " " ).append( field._name ).append( ";\n" );
                         ++scalarCount;
                     }
-                    for ( uint32 padIndex = 0; scalarCount % 4 != 0; ++padIndex, ++scalarCount )
+                    for ( uint32 padIndex = 0; bHasFloat4 && scalarCount % 4 != 0; ++padIndex, ++scalarCount )
                     {
                         fixed_string<constant::buffer::kMax64> line;
                         formatstring( line, "    SW_MATERIAL_PADDING( %# );\n", padIndex );

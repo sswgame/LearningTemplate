@@ -435,7 +435,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, ObjectPositionOpensVaryingOnlyWhenRead 
     SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( postResult, "DomainMismatch", "" ) );
 }
 
-/** @brief [MaterialGraphCompilerTest] 파라미터는 머티리얼 칸이 되고, 생성된 글을 머티리얼이 읽으며 원소가 16 바이트 배수로 채워진다 */
+/** @brief [MaterialGraphCompilerTest] 파라미터는 머티리얼 칸이 되고, 생성된 글을 머티리얼이 읽으며 float4 가 있는 원소만 16 바이트 배수로 채워진다 */
 SW_TEST_CASE( MaterialGraphCompilerTest, ParameterBecomesMaterialField )
 {
     string nodes = MaterialGraphTestUtil::makeNode( "Tint", "ColorParameter", {}, "Parameter=_tint,Default=1 0 0 1" );
@@ -459,6 +459,14 @@ SW_TEST_CASE( MaterialGraphCompilerTest, ParameterBecomesMaterialField )
     float32 rough = 0.0f;
     SW_EXPECT_TRUE( MaterialTestAccess::tryGetScalarParameter( *material, hashed_string( "_rough" ), rough ) );
     SW_EXPECT_NEAR( 0.25f, rough, 1e-5f );
+
+    // 스칼라 둘뿐인 원소는 4 바이트 정렬이라 8 바이트 그대로다.
+    string scalarNodes = MaterialGraphTestUtil::makeNode( "Rough", "ScalarParameter", {}, "Parameter=_rough,Default=0.25" );
+    scalarNodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "Roughness=Rough.Out", "BaseColor=1 1 1" ) );
+    MaterialGraphCompileResult scalarResult;
+    SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileNodes( scalarNodes, scalarResult ) );
+    SW_EXPECT_TRUE( StringUtil::contains( scalarResult._hlsl, "float _rough;" ) );
+    SW_EXPECT_FALSE( StringUtil::contains( scalarResult._hlsl, "SW_MATERIAL_PADDING" ) );
 }
 
 /** @brief [MaterialGraphCompilerTest] PostProcessOutput 그래프는 풀스크린 뼈대 · 후처리 영역 define 으로 나고, 화면 입력 노드는 그 그래프만 받는다 */

@@ -9,8 +9,6 @@ SW_MATERIAL_BEGIN
 {
     float _brushRadius; ///< 사분면 한 변의 길이(화소). 클수록 붓이 굵다
     float _strength;    ///< 0 이면 원본, 1 이면 칠한 그림
-    SW_MATERIAL_PADDING( 0 );
-    SW_MATERIAL_PADDING( 1 );
 }
 SW_MATERIAL_END
 

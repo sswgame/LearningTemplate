@@ -43,7 +43,7 @@ namespace sw
             {
                 if ( reaction._footprint.validate( path, type._name.view() ) == false )
                     bOk = false;
-                // 도장 · 발 적시기는 발걸음만, 데칼은 탄 맞음 · 충돌만 읽는다 — 다른 사건 줄에 적으면 조용히 버려지는 칸이라 오류다.
+                // 도장 · 발 적시기는 발걸음만, 데칼은 발걸음 · 끌림 · 구름이 아닌 줄만 읽는다 — 다른 사건 줄에 적으면 조용히 버려지는 칸이라 오류다.
                 const bool bHasFootField = reaction._footprint.isSet() || reaction._feetWetness > 0.0f;
                 if ( reaction._event != SurfaceEvent::Footstep && bHasFootField )
                 {
@@ -61,10 +61,10 @@ namespace sw
                                      reaction._name.c_str() );
                     bOk = false;
                 }
-                const bool bDecalEvent = reaction._event == SurfaceEvent::ProjectileHit || reaction._event == SurfaceEvent::Impact;
+                const bool bDecalEvent = bLoopEvent == false && reaction._event != SurfaceEvent::Footstep;
                 if ( reaction._decal.empty() == false && bDecalEvent == false )
                 {
-                    SW_LOG_ERROR_ID( "Surface.ReactionDecalField", "%#: surface type '%#' reaction '%#' sets _decal, which only ProjectileHit and Impact rows use", path, type._name.c_str(),
+                    SW_LOG_ERROR_ID( "Surface.ReactionDecalField", "%#: surface type '%#' reaction '%#' sets _decal, which Footstep, Slide and Roll rows do not use", path, type._name.c_str(),
                                      reaction._name.c_str() );
                     bOk = false;
                 }

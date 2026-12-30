@@ -142,8 +142,6 @@
     "should"
   ],
   "_keep": {
-    "_listIndirectArgs": "렌더 파이프라인 XML 이 이 이름으로 읽는 리플렉션 칸(저장 형식)이라 바꾸지 않는다",
-    "_listUses": "상태 저장이 이 이름으로 쓰는 칸(`PROPERTY( RuntimeState )`)이라 바꾸지 않는다",
     "formatPODAs": "약어 POD 뒤의 As 는 낱말이다 — 이름 끝의 약어 + s 는 복수(`IDs`)로 읽어 따로 적는다",
     "GlobalVariable": "ConsoleVariable 로 바꾸지 않는다 — 첫 커밋(709739486a)부터 쓴 이름이고 NamingCpp 의 `gv_` 규칙과 묶여 있다",
     "IDirectoryWatcher": "언리얼 고유명 `IDirectoryWatcher`(folder 낱말 통일의 예외)",
