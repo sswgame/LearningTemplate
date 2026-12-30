@@ -128,9 +128,9 @@ namespace sw
                                                      MeshImpostor::selectByScreenSize( pImpostor->isShowingImpostor(), computeScreenSize( *pComponent ), pImpostor->getScreenSize(), refineHysteresis );
             const ImpostorDraw* const pDraw        = bShow ? getOrCreateImpostorDraw( *pComponent, *pMesh, pImpostor->getTint() ) : nullptr;
             if ( pDraw != nullptr )
-                pComponent->setDrawProxy( pDraw->_card, pDraw->_materialHandle.get(), pDraw->_instance );
+                pComponent->setDrawProxy( MeshComponent::DrawProxy{ pDraw->_card, pDraw->_materialHandle.get(), pDraw->_instance } );
             else
-                pComponent->setDrawProxy( nullptr, nullptr, nullptr );
+                pComponent->setDrawProxy( MeshComponent::DrawProxy{} );
             pImpostor->setShowingImpostor( pDraw != nullptr );
         }
     }

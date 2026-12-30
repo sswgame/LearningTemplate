@@ -16,7 +16,7 @@ namespace sw
      * @class MeshSectionComponent
      * @brief 주 메시 컴포넌트(같은 오브젝트에서 구간 컴포넌트가 아닌 첫 `MeshComponent` — 보통 `SkeletalMeshComponent`)의 메시를 그대로 빌려 구간(`_sectionName`) 하나를 그립니다.
      * @details 메시 객체가 같아서 스킨 · 모프 결과도 한 벌이다(구간마다 스키닝하지 않는다). 포즈 · 얼굴 리그 · 후처리 리그는 주 컴포넌트에 붙는다.
-     *          자기 `_meshID` 는 쓰지 않는다. 주 컴포넌트가 메시를 바꾸면(군중 · VAT · 다시 읽기) 그쪽이 알려 다시 빌린다(`MeshComponent::notifyMeshFollowers`).
+     *          자기 `_meshID` 는 쓰지 않는다. 주 컴포넌트가 메시를 바꾸면(군중 · VAT · 다시 읽기) 그쪽이 알려 다시 빌린다(`MeshComponent::assignMesh`).
      *          주 컴포넌트가 없으면 아무것도 그리지 않고 해석할 때 오류를 남긴다.
      */
     REFLECT( Category = "Rendering 3D", DisplayName = "Mesh Section", Tooltip = "Draws one section of the object's main mesh with its own material", Meta = "Icon=Cube" )

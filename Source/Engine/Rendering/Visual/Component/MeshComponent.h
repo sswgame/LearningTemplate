@@ -44,6 +44,58 @@ namespace sw
     class SW_API MeshComponent : public PrimitiveComponent
     {
     public:
+        /**
+         * @class FadeRamp
+         * @brief 등장 비율(0 ~ 1)과 그 진행입니다: 숨긴 채 기다리기(`hold`), 서서히 나타나기(`start` · `step`), 다시 나타나라는 요청(`requestRestart`).
+         * @details 게임 스레드가 쓴다. `requestRestart` 만 틱 중(워커)에도 부르므로 그 값만 원자값이다. 렌더 더티 표시와 씬 프레임 대기는 컴포넌트가 맡는다.
+         */
+        class SW_API FadeRamp
+        {
+        public:
+            /** @brief 다 보이는 상태(비율 1)로 시작합니다. */
+            FadeRamp();
+
+            /** @brief 비율을 0 으로 두고 `start` 를 부를 때까지 머뭅니다. */
+            void hold();
+            /** @brief @p duration 동안 1 로 오르기 시작합니다. 다 보이던 것은 0 에서, 진행 중이던 것은 지금 값에서 잇는다. 시간이 0 이하면 바로 1 입니다. */
+            void start( Duration duration );
+            /**
+             * @brief 램프를 한 걸음 나아갑니다. 1 에 닿았거나 오르는 중이 아니면 false, 아직이면 true 입니다.
+             * @details 시간 0 인 걸음은 아무 것도 끝내지 않는다 — 텔레포트 직후 · 멈춘 프레임에 0 에서 오르기 시작한 램프가 끝난 것으로 굳으면 메시가 영영 보이지 않는다.
+             */
+            [[nodiscard]] bool step( float32 deltaSeconds );
+            /** @brief 다시 나타나라고 표시합니다. 어느 스레드에서든 부릅니다. */
+            void requestRestart() { _bRestartRequested.store( true, std::memory_order_release ); }
+            /** @brief 표시된 요청을 꺼냅니다. 요청이 있었으면 true 입니다. */
+            [[nodiscard]] bool takeRestartRequest() { return _bRestartRequested.exchange( false, std::memory_order_acq_rel ); }
+
+            /** @brief 지금 비율입니다(0 = 그리지 않는다, 1 = 다 보인다). */
+            float32 getAlpha() const { return _alpha; }
+            /** @brief `hold` 뒤 `start` 를 기다리는 중이면 true 입니다. */
+            bool isHeld() const { return _bHeld == SW_TRUE; }
+            /** @brief 기다리거나 오르는 중이라 씬 프레임이 더 돌봐야 하면 true 입니다. */
+            bool isPending() const { return isHeld() || _rate > 0.0f; }
+
+        private:
+            float32      _alpha;
+            float32      _rate;              ///< 초당 오르는 비율(0 = 멈춤)
+            atomic<bool> _bRestartRequested; ///< 워커가 쓴다. 비트필드에 두면 이웃 비트와 레이스다
+            uint8        _bHeld : 1;
+        };
+
+        /**
+         * @struct DrawProxy
+         * @brief 그릴 때만 원래 메시를 대신하는 메시 · 머티리얼 · 인스턴스 한 벌입니다(임포스터 · HLOD). 메시가 비면 대신하지 않습니다.
+         */
+        struct DrawProxy
+        {
+            shared_ptr<Mesh>             _mesh{};
+            Material*                    _pMaterial{ nullptr }; ///< 대리 그림을 건 쪽이 빌려 쥔다
+            shared_ptr<MaterialInstance> _instance{};
+
+            bool operator==( const DrawProxy& other ) const { return _mesh == other._mesh && _pMaterial == other._pMaterial && _instance == other._instance; }
+        };
+
         REFLECT_BODY();
 
         /** @brief 메시와 머티리얼 없이 만듭니다. */
@@ -83,7 +135,7 @@ namespace sw
         /** @brief 머티리얼을 설정합니다. 저장되지 않는 런타임 지정이며, 저장되는 참조는 `setMaterialPath` 로 정합니다. */
         void setMaterial( Material* pMaterial );
         /** @brief 머티리얼을 반환합니다. 없으면 렌더러가 씬 기본 머티리얼을 씁니다. */
-        Material* getMaterial() const { return _pMaterial; }
+        Material* getMaterial() const { return _materialSlot.get(); }
 
         /**
          * @brief 머티리얼 에셋 경로를 바꾸고 그 머티리얼을 잡습니다. 저장되는 참조이고, 빈 경로는 씬 기본 머티리얼입니다.
@@ -110,16 +162,16 @@ namespace sw
         MaterialInstance* getRawMaterialInstance() const { return _materialInstance.get(); }
 
         /**
-         * @brief 그릴 때만 메시 · 머티리얼을 대신합니다(임포스터 · HLOD 의 대리 그림). 빈 메시면 원래대로입니다.
+         * @brief 대리 그림을 겁니다. 빈 값(`DrawProxy{}`)이면 원래대로입니다. 같은 값이면 아무것도 하지 않습니다.
          * @details 게임이 매 프레임 쓰는 값(자리 · 보임 · 머티리얼 인스턴스)과 따로 들어 서로 덮지 않는다. 경계 · 내비 · 픽킹은 원래 메시를 본다. 렌더 수집(`GPUSceneBuilder`)만 읽는다.
          */
-        void setDrawProxy( shared_ptr<Mesh> mesh, Material* pMaterial, shared_ptr<MaterialInstance> instance );
+        void setDrawProxy( DrawProxy proxy );
         /** @brief 렌더 수집이 그릴 메시입니다. */
-        const shared_ptr<Mesh>& getDrawMesh() const { return _proxyMesh != nullptr ? _proxyMesh : _mesh; }
+        const shared_ptr<Mesh>& getDrawMesh() const { return _drawProxy._mesh != nullptr ? _drawProxy._mesh : _mesh; }
         /** @brief 렌더 수집이 쓸 머티리얼입니다. */
-        Material* getDrawMaterial() const { return _proxyMesh != nullptr ? _pProxyMaterial : _pMaterial; }
+        Material* getDrawMaterial() const { return _drawProxy._mesh != nullptr ? _drawProxy._pMaterial : _materialSlot.get(); }
         /** @brief 렌더 수집이 쓸 머티리얼 인스턴스입니다. */
-        const shared_ptr<MaterialInstance>& getDrawMaterialInstance() const { return _proxyMesh != nullptr ? _proxyInstance : _materialInstance; }
+        const shared_ptr<MaterialInstance>& getDrawMaterialInstance() const { return _drawProxy._mesh != nullptr ? _drawProxy._instance : _materialInstance; }
 
         /**
          * @brief GPU 회전 애니메이션 시드를 설정합니다(0 이면 애니메이션 없음).
@@ -274,7 +326,7 @@ namespace sw
          * @details 비동기로 읽은 메시가 도착하면 0 에서 `_appear` 동안 1 로 오른다(한 프레임에 튀지 않게). 플레이 전 씬(에디터 편집 · 로드 중)은 바로 1 이다. 캐릭터는 애니메이션이 준비될 때까지 0 에 머문다
          *          (`pollReadyToAppear`). 바로 보이는 메시(내장 도형, 이미 읽은 에셋)는 1 그대로다.
          */
-        float32 getFadeAlpha() const { return _appearance; }
+        float32 getFadeAlpha() const { return _fadeRamp.getAlpha(); }
         /**
          * @brief 순간이동(`SceneComponent::teleportTo`)했을 때 `_bAppearOnTeleport` 면 새 자리에서 다시 나타납니다. 틱 중(워커)에도 불리므로 표시만 하고, 씬 프레임의
          *        도착 단계가 등장을 시작한다.
@@ -318,10 +370,6 @@ namespace sw
          * @details 픽셀 스냅 단위는 그대로 둔다(픽셀 퍼펙트 카메라가 `setPixelSnapUnit` 으로 정한다).
          */
         void setSpriteFrame( const float4& uvRect, const float4& tint );
-        /** @brief 구간 이름이 지금 메시에 있는지 보고, 없으면 오류를 남깁니다(그리지 않는다 — `tryGetDrawSection`). 메시가 바뀌거나 이름이 바뀔 때 부릅니다. */
-        void validateSectionName() const;
-        /** @brief 이 컴포넌트의 메시를 따라 그리는 구간 컴포넌트(`MeshSectionComponent`)에 메시가 바뀌었다고 알립니다. */
-        void notifyMeshFollowers();
         /** @brief 메시를 바꾸되 따라 그리는 구간 컴포넌트에 알리지 않습니다 — 구간 컴포넌트가 자기 원본을 따라갈 때 쓴다(서로 알리며 돌지 않게). */
         void assignMeshWithoutFollowers( shared_ptr<Mesh> mesh );
         /**
@@ -365,17 +413,49 @@ namespace sw
         void setSortKey( uint32 sortKey );
 
     private:
+        /**
+         * @class MaterialSlot
+         * @brief 그릴 머티리얼 하나입니다: 저장되는 경로로 캐시에서 빌린 것(`setResolved`)이거나 런타임에 지정한 것(`assign`)입니다.
+         * @details 마지막으로 해석한 요청 경로를 함께 든다. 누락 머티리얼로 대체한 뒤에도 같은 요청을 다시 시도하거나 경고하지 않는다.
+         */
+        class SW_API MaterialSlot
+        {
+        public:
+            /** @brief 머티리얼 없이 만듭니다. */
+            MaterialSlot();
+
+            /** @brief 지금 머티리얼입니다(없으면 nullptr). */
+            Material* get() const { return _pMaterial; }
+            /** @brief @p path 를 이미 해석했으면 true 입니다. */
+            bool isResolved( const hashed_string& path ) const { return _resolvedPath == path; }
+            /** @brief 런타임 지정입니다. 빌린 것은 다음 `setResolved` · `release` 까지 그대로 쥔다. */
+            void assign( Material* pMaterial ) { _pMaterial = pMaterial; }
+            /** @brief @p path 를 해석해 빌린 값을 넘겨받습니다. 새 것으로 바꾼 뒤에 옛 것을 반납한다 — 반납하는 순간 캐시가 지울 수 있다. */
+            void setResolved( const hashed_string& path, MaterialCache::Handle handle );
+            /** @brief 빌린 것을 반납하고 해석한 경로를 잊습니다. 빌린 것이 없으면 런타임 지정은 남는다. */
+            void release();
+
+        private:
+            Material*             _pMaterial;
+            MaterialCache::Handle _handle; ///< 인스펙터가 `_materialPath` 를 먼저 고쳐 써도 빌린 경로로 반납한다
+            hashed_string         _resolvedPath;
+        };
+
         /** @brief 메시 로드 · 등장 대기 · 등장 진행 동안 씬 프레임마다 불립니다(`PrimitiveRegistry::addAssetWaiter`). 아직 할 일이 있으면 true 입니다. */
         static bool updateLoadCompletion( Component& component, GameSeconds deltaTime );
         /** @brief 끝난 메시 로드의 결과를 메시로 삼고 핸들을 놓습니다. 실패면 메시 없이 둔다. */
         void applyMeshLoad();
-        /** @brief 등장(@p direction 이 양수) 또는 사라지기(음수)를 시작합니다. `_appear` 가 0 이거나 씬이 플레이 전이면 바로 끝 값입니다. */
-        void startFadeRamp( float32 direction );
+        /** @brief 메시를 바꾸고(`onMeshAssigned`) 그 메시를 따라 그리는 구간 컴포넌트(`MeshSectionComponent`)에 알립니다. */
+        void assignMesh( shared_ptr<Mesh> mesh );
+        /** @brief 구간 이름이 지금 메시에 있는지 보고, 없으면 오류를 남깁니다(그리지 않는다 — `tryGetDrawSection`). 메시가 바뀌거나 이름이 바뀔 때 부릅니다. */
+        void validateSectionName() const;
+        /** @brief 씬 프레임이 `updateLoadCompletion` 을 부르게 겁니다. 아직 등록 전이면 `onRegister` 가 겁니다. */
+        void registerAssetWaiter();
         /** @brief 등장 대기와 진행을 한 프레임 나아갑니다. 아직 할 일이 있으면 true 입니다. */
         bool advanceFade( GameSeconds deltaTime );
         /**
          * @brief `_meshID` 를 메시로 해석합니다. `.mesh` 경로이면 메시 캐시에 로드를 요청하고(`MeshCache::request`), 아니면 내장 도형을 씁니다.
-         * @details 현재 메시가 현재 id 로 잡은 것이면 그대로 둔다(`_resolvedMeshID`. 머티리얼의 `_requestedMaterialPath` 와 같은 규칙이다).
+         * @details 현재 메시가 현재 id 로 잡은 것이면 그대로 둔다(`_resolvedMeshID`. 머티리얼의 `MaterialSlot::isResolved` 와 같은 규칙이다).
          *          "메시가 있으면 그대로"로 판정하면 id 를 바꿔도(인스펙터, 붙여넣기, 되돌리기) 이전 메시를 그린다. 비어 있으면 타입의
          *          기본(`getDefaultMeshID`)을 쓴다. 메시는 단위 큐브, 스프라이트는 사각형이다.
          *
@@ -383,32 +463,24 @@ namespace sw
          *          메시를 넣고 렌더 에셋을 다시 해석한다(`resolveRenderAssets` — 파생 타입의 스킨 사본도 그때 만든다). 읽지 못한 에셋은 메시 없이 남는다.
          */
         void resolveRuntimeMesh();
-        /** @brief 0 에서(진행 중이면 지금 값에서) `_appear` 동안 서서히 나타납니다 — 텔레포트처럼 그 자리에 새로 나타나는 경우에 부릅니다. */
+        /** @brief `_appear` 동안 서서히 나타나기 시작합니다(`FadeRamp::start`). 씬이 플레이 전이면 바로 다 보입니다. */
         void beginFadeIn();
         /**
          * @brief 카메라 가림 값을 정합니다(카메라 디렉터가 가린 물체에 프레임마다 준다). 값이 바뀔 때만 렌더 상태를 더티로 표시합니다.
          * @details 등장 비율과 따로 든다. 등장 디더는 그림자도 함께 버리지만 가림 디더는 카메라 뷰에서만 버려 벽의 그림자가 남는다(binding.hlsli 8-1 절).
          */
         void setCameraFade( const InstanceCameraFade& fade );
-        /**
-         * @brief 등장 램프를 한 걸음 나아갑니다(비율 0 ~ 1, 속도는 초당). 램프 방향의 끝(오르면 1, 내리면 0)에 닿으면 속도를 0 으로 두고 false, 아직이면 true 입니다.
-         * @details 시간 0 인 걸음은 아무 것도 끝내지 않는다 — 텔레포트 직후 · 멈춘 프레임에 0 에서 오르기 시작한 램프가 끝난 것으로 굳으면 메시가 영영 보이지 않는다.
-         */
-        FUNCTION( TestCallable )
-        static bool stepFadeRamp( float32& inoutAppearance, float32& inoutRate, float32 deltaSeconds );
 
     private:
         PROPERTY( NoSave )
         shared_ptr<Mesh> _mesh;
         MeshHandle       _meshLoad; ///< 읽는 중인 메시 에셋 로드다(저장하지 않는다). 끝나면 `applyMeshLoad` 가 놓는다
-        Material*        _pMaterial;
+        PROPERTY( NoSave )
+        MaterialSlot _materialSlot;
         PROPERTY( NoSave )
         shared_ptr<MaterialInstance> _materialInstance;
         PROPERTY( NoSave )
-        shared_ptr<Mesh> _proxyMesh; ///< 대리 그림(`setDrawProxy`). 비면 원래 메시를 그린다
-        Material*        _pProxyMaterial;
-        PROPERTY( NoSave )
-        shared_ptr<MaterialInstance> _proxyInstance;
+        DrawProxy _drawProxy;
         /** @brief 저장되는 메시 id 입니다(`.mesh` 경로나 내장 도형 이름 — 메시 종류의 `MeshAssetFormat::kArrBuiltinName`). */
         PROPERTY( Category = "Rendering", DisplayName = "Mesh Asset", Tooltip = "Mesh asset path or built-in shape name" )
         AssetRef<MeshAssetFormat> _meshID;
@@ -417,10 +489,7 @@ namespace sw
          * @details 예전에는 `hashed_string` 이라 빈 값이 `"None"` 으로 저장됐다 — 그 글은 머티리얼이 아니므로 이제 로드 오류다(데이터는 빈 글로 옮겼다).
          */
         PROPERTY( Category = "Rendering", DisplayName = "Material", Tooltip = "Material asset; empty uses the scene default" )
-        AssetRef<Material>    _materialPath;
-        MaterialCache::Handle _materialHandle; ///< 캐시에서 빌린 머티리얼이다. 인스펙터가 `_materialPath` 를 먼저 고쳐 써도 빌린 경로로 반납한다
-        PROPERTY( NoSave )
-        hashed_string _requestedMaterialPath; ///< 마지막으로 해석한 요청 경로다(저장하지 않는다). 누락 머티리얼로 대체한 뒤에도 같은 요청을 다시 시도하거나 경고하지 않는다
+        AssetRef<Material> _materialPath;
         PROPERTY( NoSave )
         hashed_string _resolvedMeshID; ///< `_mesh` 가 어느 메시 id 의 것인지 나타낸다(저장하지 않는다). 현재 id 와 다르면 다시 잡는다
         PROPERTY( Category = "Rendering", DisplayName = "Bounds Radius", Tooltip = "Bounding sphere radius", Min = 0.0, Units = m )
@@ -448,17 +517,12 @@ namespace sw
         /** @brief 실루엣 강조(`setSilhouette`)입니다. `_highlight` 가 None 일 때 그린다. 저장하지 않습니다. */
         PROPERTY( NoSave )
         InstanceHighlight _silhouette;
-        PROPERTY( Category = "Rendering", DisplayName = "Appear Seconds", Tooltip = "Dither fade-in time after the mesh finishes loading (and for beginAppearance/beginFadeOut); 0 shows it at once", Min = 0.0, Max = 5.0, Units = s )
+        PROPERTY( Category = "Rendering", DisplayName = "Appear Seconds", Tooltip = "Dither fade-in time after the mesh finishes loading or teleports in; 0 shows it at once", Min = 0.0, Max = 5.0, Units = s )
         Duration _appear{ Duration::fromMilliseconds( 400 ) };
         PROPERTY( NoSave )
-        float32 _appearance; ///< 등장 비율(0 ~ 1, 저장하지 않음). `getFadeAlpha`
-        PROPERTY( NoSave )
-        float32 _appearanceRate; ///< 등장 비율의 초당 변화(양수 등장 · 음수 사라지기 · 0 멈춤, 저장하지 않음)
+        FadeRamp _fadeRamp; ///< 등장 진행(저장하지 않음). 순간이동은 틱 중에 요청만 남기고 도착 단계가 `beginFadeIn` 한다
         PROPERTY( NoSave )
         InstanceCameraFade _cameraFade; ///< 카메라 가림 값(저장하지 않음, `setCameraFade`)
-        /** @brief 순간이동이 표시한 등장 요청입니다(`onTeleported`, 워커가 쓴다). 도착 단계가 꺼내 `beginFadeIn` 한다. 비트필드에 두면 이웃 비트와 레이스다. */
-        PROPERTY( NoSave )
-        atomic<bool> _bTeleportAppearPending;
         /** @brief 그리는 LOD 단계입니다(0 = 원본, `setLODIndex`). 저장하지 않습니다. 게임 스레드만 쓴다(렌더 수집은 그 프레임의 더티 뒤에 읽는다). */
         PROPERTY( NoSave )
         uint8 _lodIndex;
@@ -475,8 +539,6 @@ namespace sw
         uint8 _bHiddenFromMainView : 1; ///< `setHiddenFromMainView`(저장하지 않음) — 게임 스레드만 쓴다
         PROPERTY( NoSave )
         uint8 _bCastHiddenShadow : 1; ///< 감춘 동안 그림자를 남긴다(`setHiddenFromMainView`, 저장하지 않음)
-        PROPERTY( NoSave )
-        uint8 _bAwaitingAppearance : 1; ///< 등장을 미루는 중이다(`holdFadeUntilReady`, 저장하지 않음)
         PROPERTY( NoSave )
         uint8 _bSkinResultOptional : 1; ///< `setSkinResultOptional`(저장하지 않음) — 게임 스레드만 쓴다
         PROPERTY( Category = "Rendering", DisplayName = "Appear On Teleport", Tooltip = "Dither in again after teleportTo (respawn); off for network corrections and camera cuts" )

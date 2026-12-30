@@ -35,8 +35,10 @@ namespace sw
             static constexpr string_view kMaterialPrefix = "material.";
 
             /** @brief 머티리얼 교체의 기록에 적을 글입니다(없으면 빈 글). 주소를 함께 적어 이름이 같은 머티리얼로 바꾼 것도 가른다. */
-            static string describeMaterial( const Material* pMaterial, const MaterialInstance* pInstance )
+            static string describeMaterial( const MeshComponent& mesh )
             {
+                const Material* const                    pMaterial = mesh.getMaterial();
+                const MaterialInstance* const            pInstance = mesh.getRawMaterialInstance();
                 StringBuilder<constant::buffer::kMax256> text;
                 if ( pMaterial != nullptr )
                     text.appendFormat( "%# @%x", pMaterial->getName(), reinterpret_cast<uint64>( pMaterial ) );
@@ -44,36 +46,105 @@ namespace sw
                     text.appendFormat( "%#instance @%x", pMaterial != nullptr ? ", " : "", reinterpret_cast<uint64>( pInstance ) );
                 return text.toString();
             }
+
+            /** @brief 그리는 구간의 시점 가시성이 @p visibility 이면 true 입니다. 구간이 없으면 false 입니다(시점을 가리지 않는다). */
+            static bool hasSectionVisibility( const MeshComponent& component, MeshViewVisibility visibility )
+            {
+                const Mesh* const   pMesh       = component.getRawMesh();
+                const hashed_string sectionName = component.getSectionName();
+                if ( pMesh == nullptr || sectionName.empty() )
+                    return false;
+                const optional<uint32> sectionIndex = pMesh->findSectionIndex( sectionName );
+                return sectionIndex.has_value() && pMesh->getSections()[*sectionIndex]._personVisibility == visibility;
+            }
         };
     } // namespace
+
+    MeshComponent::FadeRamp::FadeRamp()
+        : _alpha{ 1.0f }
+        , _rate{ 0.0f }
+        , _bRestartRequested{ false }
+        , _bHeld{ SW_FALSE }
+    {
+    }
+
+    void MeshComponent::FadeRamp::hold()
+    {
+        _alpha = 0.0f;
+        _rate  = 0.0f;
+        _bHeld = SW_TRUE;
+    }
+
+    void MeshComponent::FadeRamp::start( Duration duration )
+    {
+        _bHeld = SW_FALSE;
+        if ( duration <= Duration::zero() )
+        {
+            _alpha = 1.0f;
+            _rate  = 0.0f;
+            return;
+        }
+        if ( _alpha >= 1.0f )
+            _alpha = 0.0f; // 다 보이던 것을 다시 나타나게 한다(텔레포트)
+        _rate = 1.0f / duration.toSecondsFloat32();
+    }
+
+    bool MeshComponent::FadeRamp::step( float32 deltaSeconds )
+    {
+        if ( _rate == 0.0f )
+            return false;
+        // 끝은 1 하나다. "0 이하 또는 1 이상" 으로 보면 0 에서 오르기 시작한 램프가 시간 0 인 걸음(텔레포트 직후 · 멈춘 프레임)에서
+        // 바로 끝나 비율 0 으로 굳었다 — 플레이어 몸이 그림자만 남고 보이지 않았다.
+        _alpha = MathUtil::min( _alpha + _rate * deltaSeconds, 1.0f );
+        if ( _alpha < 1.0f )
+            return true;
+        _rate = 0.0f;
+        return false;
+    }
+
+    MeshComponent::MaterialSlot::MaterialSlot()
+        : _pMaterial{ nullptr }
+        , _handle{}
+        , _resolvedPath{}
+    {
+    }
+
+    void MeshComponent::MaterialSlot::setResolved( const hashed_string& path, MaterialCache::Handle handle )
+    {
+        _resolvedPath = path;
+        _pMaterial    = handle.get();
+        _handle       = std::move( handle ); // 옮겨 받는 대입이 옛 값을 마지막에 반납한다
+    }
+
+    void MeshComponent::MaterialSlot::release()
+    {
+        if ( _handle.get() != nullptr )
+            _pMaterial = nullptr;
+        _handle.reset();
+        _resolvedPath = hashed_string{};
+    }
 
     MeshComponent::MeshComponent( GameObject& owner )
         : PrimitiveComponent{ owner }
         , _mesh{}
         , _meshLoad{}
-        , _pMaterial{ nullptr }
+        , _materialSlot{}
         , _materialInstance{}
-        , _proxyMesh{}
-        , _pProxyMaterial{ nullptr }
-        , _proxyInstance{}
-        , _materialHandle{}
-        , _requestedMaterialPath{}
+        , _drawProxy{}
         , _resolvedMeshID{}
         , _spriteFrame{}
         , _vertexAnimationPhase{ 0.0f }
         , _sortKey{ 0 }
         , _highlight{}
-        , _appearance{ 1.0f }
-        , _appearanceRate{ 0.0f }
+        , _silhouette{}
+        , _fadeRamp{}
         , _cameraFade{}
-        , _bTeleportAppearPending{ false }
         , _lodIndex{ 0 }
         , _pPrimitiveRegistry{ nullptr }
         , _bVisible{ SW_TRUE }
         , _bFirstPersonView{ SW_FALSE }
         , _bHiddenFromMainView{ SW_FALSE }
         , _bCastHiddenShadow{ SW_TRUE }
-        , _bAwaitingAppearance{ SW_FALSE }
         , _bSkinResultOptional{ SW_FALSE }
         , _bAppearOnTeleport{ SW_FALSE }
         , _bStatic{ SW_FALSE }
@@ -107,13 +178,13 @@ namespace sw
     void MeshComponent::resolveMaterialAsset()
     {
         const hashed_string path = getMaterialPath();
-        if ( path == _requestedMaterialPath || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
+        if ( _materialSlot.isResolved( path ) || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return;
-        _requestedMaterialPath = path;
-        // 새 머티리얼을 넘긴 뒤 옛 것을 놓는다(옮겨 받는 대입이 옛 값을 마지막에 반납한다).
-        MaterialCache::Handle handle = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquire( path.view(), MaterialCache::AcquireMode::Draw );
-        setMaterial( handle.get() );
-        _materialHandle = std::move( handle );
+        MaterialCache::Handle      handle = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquire( path.view(), MaterialCache::AcquireMode::Draw );
+        const ScopedMaterialChange change( MaterialChangeType::Material, this, getOwner().getName().view(), hashed_string{}, [this]
+        { return MeshComponentInternal::describeMaterial( *this ); } );
+        _materialSlot.setResolved( path, std::move( handle ) );
+        markRenderStateDirty();
     }
 
     void MeshComponent::resolveRuntimeMesh()
@@ -137,9 +208,7 @@ namespace sw
         if ( MeshAssetFormat::isMeshAssetPath( meshID ) == false )
         {
             _meshLoad.reset();
-            _mesh = PrimitiveMeshBuilder::getOrCreatePrimitive( meshID );
-            onMeshAssigned();
-            notifyMeshFollowers();
+            assignMesh( PrimitiveMeshBuilder::getOrCreatePrimitive( meshID ) );
             return;
         }
         // 에셋은 워커에서 읽는다. 다 읽을 때까지 그리지 않고, 도착하면 `AssetArrival` 단계가 넣는다. 읽지 못한 에셋은 메시 없이 남는다(그리지 않는다) —
@@ -151,18 +220,15 @@ namespace sw
             applyMeshLoad();
             return;
         }
-        _mesh = nullptr;
-        onMeshAssigned();
-        notifyMeshFollowers();
-        if ( _pPrimitiveRegistry != nullptr )
-            _pPrimitiveRegistry->addAssetWaiter( this, &MeshComponent::updateLoadCompletion );
+        assignMesh( nullptr );
+        registerAssetWaiter();
     }
 
     bool MeshComponent::updateLoadCompletion( Component& component, GameSeconds deltaTime )
     {
         // 이 함수를 거는 것은 메시 컴포넌트 자신뿐이다(`addAssetWaiter( this, &MeshComponent::updateLoadCompletion )`).
         MeshComponent& self = static_cast<MeshComponent&>( component );
-        if ( self._bTeleportAppearPending.exchange( false, std::memory_order_acq_rel ) )
+        if ( self._fadeRamp.takeRestartRequest() )
             self.beginFadeIn();
         if ( self._meshLoad.isLoading() )
             return true;
@@ -199,80 +265,67 @@ namespace sw
         if ( type == TeleportType::WorldOriginShift || bAppearDisabled )
             return;
         // 틱 중(워커)에도 불린다 — 표시만 하고(원자값) 등장은 씬 프레임의 도착 단계가 시작한다. 거는 것은 레지스트리가 잠근다.
-        _bTeleportAppearPending.store( true, std::memory_order_release );
-        _pPrimitiveRegistry->addAssetWaiter( this, &MeshComponent::updateLoadCompletion );
+        _fadeRamp.requestRestart();
+        registerAssetWaiter();
     }
 
-    void MeshComponent::beginFadeIn()
+    void MeshComponent::registerAssetWaiter()
     {
-        _bAwaitingAppearance = SW_FALSE;
-        startFadeRamp( 1.0f );
+        if ( _pPrimitiveRegistry != nullptr )
+            _pPrimitiveRegistry->addAssetWaiter( this, &MeshComponent::updateLoadCompletion );
     }
 
     void MeshComponent::holdFadeUntilReady()
     {
-        _appearance          = 0.0f;
-        _appearanceRate      = 0.0f;
-        _bAwaitingAppearance = SW_TRUE;
+        _fadeRamp.hold();
         markRenderStateDirty();
-        if ( _pPrimitiveRegistry != nullptr )
-            _pPrimitiveRegistry->addAssetWaiter( this, &MeshComponent::updateLoadCompletion );
+        registerAssetWaiter();
     }
 
-    void MeshComponent::startFadeRamp( float32 direction )
+    void MeshComponent::beginFadeIn()
     {
-        // 시간이 0 이면 바로 끝 값이다(등장을 끈 물체, 데이터 `_appear`). 플레이 전 씬(에디터 편집 · 로드 중)도 그렇다. 씬 시간이 흐르지 않아(편집 모드는
-        // 경과 0) 램프가 끝나지 않고 메시가 0 에 머문다(유니티 편집 모드 · 언리얼 에디터 월드도 등장 페이드를 하지 않는다).
+        // 플레이 전 씬(에디터 편집 · 로드 중)은 바로 다 보인다. 씬 시간이 흐르지 않아(편집 모드는 경과 0) 램프가 끝나지 않고 메시가 0 에
+        // 머문다(유니티 편집 모드 · 언리얼 에디터 월드도 등장 페이드를 하지 않는다).
         const GameObjectManager* const pManager = findManager(); // 읽기다 — 틱(보이기 바꾸기)에서 불린다
         const bool                     bPlaying = pManager != nullptr && pManager->hasBegunPlay();
-        if ( _appear <= Duration::zero() || bPlaying == false )
-        {
-            _appearance     = direction > 0.0f ? 1.0f : 0.0f;
-            _appearanceRate = 0.0f;
-            markRenderStateDirty();
-            return;
-        }
-        if ( direction > 0.0f && _appearance >= 1.0f )
-            _appearance = 0.0f; // 다 보이던 것을 다시 나타나게 한다(텔레포트)
-        _appearanceRate = direction / _appear.toSecondsFloat32();
+        _fadeRamp.start( bPlaying ? _appear : Duration::zero() );
         markRenderStateDirty();
-        if ( _pPrimitiveRegistry != nullptr )
-            _pPrimitiveRegistry->addAssetWaiter( this, &MeshComponent::updateLoadCompletion );
+        if ( _fadeRamp.isPending() )
+            registerAssetWaiter();
     }
 
     bool MeshComponent::advanceFade( GameSeconds deltaTime )
     {
-        if ( _bAwaitingAppearance == SW_TRUE )
+        if ( _fadeRamp.isHeld() )
         {
             if ( pollReadyToAppear() == false )
                 return true;
             beginFadeIn();
         }
-        if ( _appearanceRate == 0.0f )
+        if ( _fadeRamp.isPending() == false )
             return false;
         markRenderStateDirty();
-        return stepFadeRamp( _appearance, _appearanceRate, deltaTime.count() );
-    }
-
-    bool MeshComponent::stepFadeRamp( float32& inoutAppearance, float32& inoutRate, float32 deltaSeconds )
-    {
-        if ( inoutRate == 0.0f )
-            return false;
-        inoutAppearance = MathUtil::clamp( inoutAppearance + inoutRate * deltaSeconds, 0.0f, 1.0f );
-        // 끝은 램프 방향의 끝 값이다. 방향 없이 "0 이하 또는 1 이상" 으로 보면 0 에서 오르기 시작한 램프가 시간 0 인 걸음(텔레포트 직후 · 멈춘 프레임)에서
-        // 바로 끝나 등장 비율 0 으로 굳었다 — 플레이어 몸이 그림자만 남고 보이지 않았다.
-        const bool bRampDone = inoutRate > 0.0f ? inoutAppearance >= 1.0f : inoutAppearance <= 0.0f;
-        if ( bRampDone )
-            inoutRate = 0.0f;
-        return bRampDone == false;
+        return _fadeRamp.step( deltaTime.count() );
     }
 
     void MeshComponent::applyMeshLoad()
     {
-        _mesh = _meshLoad.get();
+        shared_ptr<Mesh> loaded = _meshLoad.get();
         _meshLoad.reset();
+        assignMesh( std::move( loaded ) );
+    }
+
+    void MeshComponent::assignMesh( shared_ptr<Mesh> mesh )
+    {
+        _mesh = std::move( mesh );
         onMeshAssigned();
-        notifyMeshFollowers();
+        // 구간 컴포넌트는 이 오브젝트의 주 메시 컴포넌트의 메시 객체를 그린다(MeshSectionComponent::resolveRenderAssets) — 메시가 바뀌면 다시 따라간다.
+        const GameObject& owner = getOwner();
+        owner.forEachComponentOfType<MeshSectionComponent>( [this]( MeshSectionComponent* pSection )
+        {
+            if ( pSection != this )
+                pSection->followSourceMesh();
+        } );
     }
 
     void MeshComponent::onMeshAssigned()
@@ -386,32 +439,14 @@ namespace sw
 
     bool MeshComponent::isVisibleInCurrentPerson() const
     {
-        const optional<uint32> sectionIndex = ( _mesh != nullptr && _sectionName.empty() == false ) ? _mesh->findSectionIndex( _sectionName ) : nullopt;
-        if ( sectionIndex.has_value() == false )
-            return true;
-        return _mesh->getSections()[*sectionIndex]._personVisibility != MeshViewVisibility::FirstPersonOnly || _bFirstPersonView == SW_TRUE;
+        return isFirstPersonView() || MeshComponentInternal::hasSectionVisibility( *this, MeshViewVisibility::FirstPersonOnly ) == false;
     }
 
     bool MeshComponent::isHiddenFromMainView() const
     {
         if ( _bHiddenFromMainView == SW_TRUE )
             return true;
-        const bool bNoSection = _mesh == nullptr || _sectionName.empty();
-        if ( _bFirstPersonView == SW_FALSE || bNoSection )
-            return false;
-        const optional<uint32> sectionIndex = _mesh->findSectionIndex( _sectionName );
-        return sectionIndex.has_value() && _mesh->getSections()[*sectionIndex]._personVisibility == MeshViewVisibility::ThirdPersonOnly;
-    }
-
-    void MeshComponent::notifyMeshFollowers()
-    {
-        const GameObject& owner = getOwner();
-        // 구간 컴포넌트는 이 오브젝트의 주 메시 컴포넌트의 메시 객체를 그린다(MeshSectionComponent::resolveRenderAssets) — 메시가 바뀌면 다시 따라간다.
-        owner.forEachComponentOfType<MeshSectionComponent>( [this]( MeshSectionComponent* pSection )
-        {
-            if ( pSection != this )
-                pSection->followSourceMesh();
-        } );
+        return isFirstPersonView() && MeshComponentInternal::hasSectionVisibility( *this, MeshViewVisibility::ThirdPersonOnly );
     }
 
     void MeshComponent::onRegister( GameObjectManager& manager )
@@ -423,9 +458,8 @@ namespace sw
         if ( _mesh != nullptr && _mesh->getLODCount() > 1 )
             _pPrimitiveRegistry->addLODPrimitive( this );
         // 등록 전에 요청한 메시 로드가 아직 끝나지 않았으면 이제부터 씬 프레임이 기다린다. 등록 전에 시작한 등장 · 대기도 이제부터 씬 프레임이 진행한다.
-        const bool bAppearancePending = _bAwaitingAppearance == SW_TRUE || _appearanceRate != 0.0f;
-        if ( _meshLoad.isLoading() || bAppearancePending )
-            _pPrimitiveRegistry->addAssetWaiter( this, &MeshComponent::updateLoadCompletion );
+        if ( _meshLoad.isLoading() || _fadeRamp.isPending() )
+            registerAssetWaiter();
         // 픽셀 퍼펙트 카메라가 이미 정한 스냅 단위를 이어받는다(정한 뒤에 생긴 스프라이트도 격자에 붙는다).
         setPixelSnapUnit( manager.getCameraRegistry().getPixelSnapUnit() );
     }
@@ -434,10 +468,7 @@ namespace sw
     {
         manager.getPrimitiveRegistry().remove( this );
         _pPrimitiveRegistry = nullptr;
-        if ( _materialHandle.get() != nullptr )
-            _pMaterial = nullptr;
-        _materialHandle.reset();
-        _requestedMaterialPath = hashed_string{};
+        _materialSlot.release();
         PrimitiveComponent::onUnregister( manager );
     }
 
@@ -478,12 +509,10 @@ namespace sw
 
     void MeshComponent::setMesh( shared_ptr<Mesh> mesh )
     {
-        _mesh = std::move( mesh );
         _meshLoad.reset(); // 런타임 지정이 이긴다 — 읽던 에셋이 도착해도 덮지 않는다
         // 지금 id 의 메시로 삼는다 — 시작 · 로드 뒤 해석이 런타임 지정을 덮지 않고, id 가 바뀌면 그 id 의 것으로 바뀐다.
         _resolvedMeshID = hashed_string( getEffectiveMeshID() );
-        onMeshAssigned();
-        notifyMeshFollowers();
+        assignMesh( std::move( mesh ) );
     }
 
     void MeshComponent::assignMeshWithoutFollowers( shared_ptr<Mesh> mesh )
@@ -514,8 +543,8 @@ namespace sw
     void MeshComponent::setMaterial( Material* pMaterial )
     {
         const ScopedMaterialChange change( MaterialChangeType::Material, this, getOwner().getName().view(), hashed_string{}, [this]
-        { return MeshComponentInternal::describeMaterial( _pMaterial, _materialInstance.get() ); } );
-        _pMaterial = pMaterial;
+        { return MeshComponentInternal::describeMaterial( *this ); } );
+        _materialSlot.assign( pMaterial );
         markRenderStateDirty();
     }
 
@@ -524,25 +553,23 @@ namespace sw
         if ( _materialInstance == instance )
             return; // 같은 인스턴스다 — 뷰는 무엇을 걸었는지 따로 적지 않고 프레임마다 다시 걸어도 된다
         const ScopedMaterialChange change( MaterialChangeType::Material, this, getOwner().getName().view(), hashed_string{}, [this]
-        { return MeshComponentInternal::describeMaterial( _pMaterial, _materialInstance.get() ); } );
+        { return MeshComponentInternal::describeMaterial( *this ); } );
         _materialInstance = std::move( instance );
         markRenderStateDirty();
     }
 
-    void MeshComponent::setDrawProxy( shared_ptr<Mesh> mesh, Material* pMaterial, shared_ptr<MaterialInstance> instance )
+    void MeshComponent::setDrawProxy( DrawProxy proxy )
     {
-        if ( _proxyMesh == mesh && _proxyInstance == instance )
+        if ( _drawProxy == proxy )
             return;
-        _proxyMesh      = std::move( mesh );
-        _pProxyMaterial = pMaterial;
-        _proxyInstance  = std::move( instance );
+        _drawProxy = std::move( proxy );
         markRenderStateDirty();
     }
 
     MaterialInstance* MeshComponent::getOrCreateMaterialInstance()
     {
-        if ( _materialInstance == nullptr && _pMaterial != nullptr )
-            setMaterialInstance( MaterialInstance::create( _pMaterial ) );
+        if ( _materialInstance == nullptr && getMaterial() != nullptr )
+            setMaterialInstance( MaterialInstance::create( getMaterial() ) );
         return _materialInstance.get();
     }
 
@@ -550,12 +577,13 @@ namespace sw
     {
         if ( StringUtil::startsWith( path, MeshComponentInternal::kMaterialPrefix ) == false )
             return PrimitiveComponent::readAnimatedValue( path, outValue );
-        if ( _pMaterial == nullptr )
+        const Material* const pMaterial = getMaterial();
+        if ( pMaterial == nullptr )
             return false;
         const hashed_string name( path.substr( MeshComponentInternal::kMaterialPrefix.size() ) );
         float4              value{};
         bool                bOverridden = false;
-        const uint32        count       = MaterialInstance::readFloatParameter( *_pMaterial, _materialInstance.get(), name, value, bOverridden );
+        const uint32        count       = MaterialInstance::readFloatParameter( *pMaterial, _materialInstance.get(), name, value, bOverridden );
         if ( count == 0 )
             return false;
         outValue = AnimatedValue::makeFromFloat4( value, count, bOverridden == false );
