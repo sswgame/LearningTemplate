@@ -30,6 +30,7 @@
 namespace sw
 {
     struct CanvasDrawList;
+    struct ComputePipeline;
     class ExtensionConstant;
     class FrameExtensionPasses;
     struct ExtensionFramePass;
@@ -53,6 +54,7 @@ namespace sw
     struct ViewPassExecuteContext;
     template <typename TPass>
     struct PassExecutorBody;
+    enum class DrawGroupBreak : uint8;
     enum class EngineConstantBuffer : uint8;
     namespace shaderslot
     {
