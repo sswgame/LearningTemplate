@@ -226,7 +226,8 @@ add_custom_command(
 add_custom_target(SwInheritanceRuleTable DEPENDS "${inheritance_rule_header}")
 set_target_properties(SwInheritanceRuleTable PROPERTIES FOLDER "CMakePredefinedTargets")
 set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Data/Serialization/Inherit/DataInheritance.cpp" PROPERTIES OBJECT_DEPENDS "${inheritance_rule_header}")
-add_dependencies(Engine SwCookCodeDigest SwClientOnlyTypeNames SwCatalogKeyTable SwInheritanceRuleTable) # 네 헤더를 읽는 층 부분이 이 의존을 그대로 받는다(sw_copy_owner_compile_settings)
+set(list_engine_header_step SwCookCodeDigest SwClientOnlyTypeNames SwCatalogKeyTable SwInheritanceRuleTable) # 리플렉션 파서(8)도 기다린다
+add_dependencies(Engine ${list_engine_header_step}) # 네 헤더를 읽는 층 부분이 이 의존을 그대로 받는다(sw_copy_owner_compile_settings)
 
 # `Source/Engine` 자체는 include 경로가 아니다 — `#include "pch.h"` 만 진입 헤더로 푼다(소비하는 타깃 모두가 받는다).
 sw_add_pch_entry_folder(Engine PUBLIC engine "Engine/pch.h")
@@ -374,6 +375,8 @@ sw_add_reflection_step(Engine
 	MODULE Engine
 	SCAN_DIRS "${CMAKE_SOURCE_DIR}/Source/Foundation"
 )
+# 파서는 .cpp 도 읽으므로 그 .cpp 가 include 하는 생성 헤더가 먼저 있어야 한다(빈 빌드 폴더에서 `CatalogKeyTable.gen.h` 가 없어 졌다). 표가 바뀐 것은 파서의 DEPFILE 이 본다.
+add_dependencies(Engine_ReflectionGen ${list_engine_header_step})
 sw_add_reflect_builtins_step(Engine)
 
 # ------------------------------------------------------------------------------
