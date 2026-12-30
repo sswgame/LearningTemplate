@@ -16,6 +16,7 @@
  *          핸들은 런타임 값이라 저장하지 않습니다 — 핫 리로드 · 되돌리기로 다시 만든 컴포넌트는 새 바디를 만듭니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/PassKey.h"
 #include "Core/Base/TypeAliases.h"
@@ -136,10 +137,16 @@ namespace sw
         PhysicsComponentPhase getPhase() const { return _phase; }
         /** @brief 바닥이 없는 자리라 쥐거나 풉니다(`isSimulated`). 스트리밍 바닥을 보는 씬 물리만 부른다. */
         void setStreamingHeld( const OwnerKey<ScenePhysicsSubsystem>& /*key*/, bool bHeld ) { _bStreamingHeld = bHeld; }
-        /** @brief 바닥(스트리밍 셀)이 없는 자리에 있다고 씬 물리가 적었으면 true 입니다. 몸 아래 받쳐 줄 충돌이 있으면 쥐지 않으므로 `_bStreamingHeld` 와 다르다. */
-        bool isFloorMissing() const { return _bFloorMissing == SW_TRUE; }
-        /** @brief 바닥 없는 자리 목록에 들고 난 것을 적습니다. 그 목록을 가진 씬 물리만 부른다. */
-        void setFloorMissing( const OwnerKey<ScenePhysicsSubsystem>& /*key*/, bool bMissing ) { _bFloorMissing = bMissing; }
+        /** @brief 씬 물리의 단계 목록 @p inoutList 끝에 듭니다. 제 자리 번호는 이 컴포넌트가 듭니다. */
+        void addToPhaseList( const OwnerKey<ScenePhysicsSubsystem>& key, vector<PhysicsComponent*>& inoutList );
+        /** @brief 단계 목록에서 상수 시간에 빠지고 끝 원소가 그 자리로 옵니다. 든 적이 없으면 false 입니다. */
+        [[nodiscard]] bool removeFromPhaseList( const OwnerKey<ScenePhysicsSubsystem>& key, vector<PhysicsComponent*>& inoutList );
+        /** @brief 바닥 없는 자리 목록에 들었으면 true 입니다. 몸 아래 받쳐 줄 충돌이 있으면 쥐지 않으므로 `_bStreamingHeld` 와 다르다. */
+        bool isFloorMissing() const { return _floorMissingIndex != constant::InvalidIndex::kUint32; }
+        /** @brief 바닥 없는 자리 목록 @p inoutList 끝에 듭니다. 이미 들었으면 부르지 않는다(`isFloorMissing`). */
+        void addToFloorMissingList( const OwnerKey<ScenePhysicsSubsystem>& key, vector<PhysicsComponent*>& inoutList );
+        /** @brief 바닥 없는 자리 목록에서 상수 시간에 빠지고 끝 원소가 그 자리로 옵니다. 든 적이 없으면 할 일이 없습니다. */
+        void removeFromFloorMissingList( const OwnerKey<ScenePhysicsSubsystem>& key, vector<PhysicsComponent*>& inoutList );
         /** @brief 바닥(스트리밍 셀)이 없으면 떨어지는 물체면 true 입니다 — 물리가 그 동안 쥔다(`_bStreamingHeld`). 기본은 false(정적 · 키네마틱 · 관절은 떨어지지 않는다). */
         virtual bool needsStreamingFloor() const { return false; }
         /**
@@ -249,6 +256,10 @@ namespace sw
     private:
         ScenePhysicsSubsystem* _pScenePhysics;
         PROPERTY( NoSave )
+        uint32 _phaseListIndex; ///< 씬 물리의 단계 목록 자리(`addToPhaseList` · `removeFromPhaseList` 만 적는다)
+        PROPERTY( NoSave )
+        uint32 _floorMissingIndex; ///< 바닥 없는 자리 목록의 자리(`isFloorMissing`, 게임 스레드)
+        PROPERTY( NoSave )
         uint32 _syncedTransformVersion; ///< 마지막으로 맞춘 월드 변경 번호(`consumeTransformChange`). 처음 0 — 칸의 번호는 받을 때 1 이상이라 첫 비교는 "바뀜"
         PROPERTY( NoSave )
         float3 _syncedLocalPosition; ///< 마지막으로 맞춘 때의 로컬 자리(`consumeTransformChange` 가 바깥이 바꾼 몫을 가른다)
@@ -267,8 +278,6 @@ namespace sw
          */
         PROPERTY( NoSave )
         uint8 _bStreamingHeld : 1;
-        PROPERTY( NoSave )
-        uint8 _bFloorMissing : 1; ///< 씬 물리의 바닥 없는 자리 목록에 들었다(`isFloorMissing`, 게임 스레드)
         PROPERTY( NoSave )
         uint8 _bSyncedParented : 1; ///< 마지막으로 맞춘 때 부모가 있었다
         PROPERTY( NoSave )

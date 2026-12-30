@@ -356,7 +356,7 @@ namespace sw
     private:
         SceneMoveListener          _moves;       ///< 바닥을 물을 바디 · 캐릭터의 움직임(스트리밍하는 동안만 듣는다)
         vector<SceneComponent*>    _listMoved;   ///< 이번 프레임에 움직인 것(재사용)
-        vector<PhysicsComponent*>  _listMissing; ///< 바닥 없는 자리에 있는 것(`PhysicsComponent::isFloorMissing` 과 같다). 빼면 끝 원소가 그 자리로 온다
+        vector<PhysicsComponent*>  _listMissing; ///< 바닥 없는 자리에 있는 것. 자리 번호는 컴포넌트가 든다(`addToFloorMissingList`)
         vector<PhysicsShapeDesc3D> _listShape;   ///< 쓸 몸 모양(재사용)
         vector<PhysicsCastHit3D>   _listHit;     ///< 쓸기 결과(재사용)
         uint64                     _floorSerial; ///< 마지막으로 본 바닥 번호(`SceneStreamingSubsystem::getFloorSerial`)
@@ -395,12 +395,10 @@ namespace sw
             // 스트리밍이 끝났다 — 쥔 것을 모두 푼다.
             _bActive = SW_FALSE;
             trackAll( physics, false );
-            for ( PhysicsComponent* pComponent : _listMissing )
+            while ( _listMissing.empty() == false )
             {
-                pComponent->setStreamingHeld( OwnerKey<ScenePhysicsSubsystem>{}, false );
-                pComponent->setFloorMissing( OwnerKey<ScenePhysicsSubsystem>{}, false );
+                release( *_listMissing.back() );
             }
-            _listMissing.clear();
             return;
         }
         // 1. 자리마다의 답을 맞춘다 — 움직인 것만, 셀이 오르내렸으면 모두(처음 듣기 시작한 것은 움직인 것에 든다).
@@ -470,18 +468,14 @@ namespace sw
             return;
         }
         if ( component.isFloorMissing() )
-            return; // 움직이는 동안 프레임마다 온다 — 이미 든 것인지는 목록을 훑지 않고 컴포넌트의 깃발로 본다
-        component.setFloorMissing( OwnerKey<ScenePhysicsSubsystem>{}, true );
-        _listMissing.push_back( &component );
+            return; // 움직이는 동안 프레임마다 온다 — 이미 든 것인지는 목록을 훑지 않고 컴포넌트의 자리 번호로 본다
+        component.addToFloorMissingList( OwnerKey<ScenePhysicsSubsystem>{}, _listMissing );
     }
 
     void ScenePhysicsSubsystem::StreamingFloorHold::release( PhysicsComponent& component )
     {
         component.setStreamingHeld( OwnerKey<ScenePhysicsSubsystem>{}, false );
-        if ( component.isFloorMissing() == false )
-            return;
-        component.setFloorMissing( OwnerKey<ScenePhysicsSubsystem>{}, false );
-        (void)VectorUtil::removeSingleSwap( _listMissing, &component ); // 깃발이 섰으면 목록에 있다
+        component.removeFromFloorMissingList( OwnerKey<ScenePhysicsSubsystem>{}, _listMissing );
     }
 
     void ScenePhysicsSubsystem::StreamingFloorHold::shrinkForSweep( PhysicsShapeDesc3D& inoutShape )
@@ -1300,14 +1294,14 @@ namespace sw
 
     void ScenePhysicsSubsystem::registerComponent( PhysicsComponent& component )
     {
-        _pComponents->get( component.getPhase() ).push_back( &component ); // `onRegister` 와 `onUnregister` 는 짝으로 한 번씩 불린다 — 겹치지 않는다
+        component.addToPhaseList( OwnerKey<ScenePhysicsSubsystem>{}, _pComponents->get( component.getPhase() ) );
         _pFloorHold->track( component );
     }
 
     void ScenePhysicsSubsystem::unregisterComponent( PhysicsComponent& component )
     {
         // 끝 원소가 빈자리로 온다 — 남는 차례가 넣고 뺀 이력만 따르므로 실행마다 같다. 주소로 정렬하면 실행마다 갈린다.
-        if ( VectorUtil::removeSingleSwap( _pComponents->get( component.getPhase() ), &component ) )
+        if ( component.removeFromPhaseList( OwnerKey<ScenePhysicsSubsystem>{}, _pComponents->get( component.getPhase() ) ) )
             _pFloorHold->untrack( component );
     }
 

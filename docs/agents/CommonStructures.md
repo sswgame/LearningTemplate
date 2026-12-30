@@ -70,8 +70,7 @@
 | 위상 정렬 · 순환 찾기 | `DependencyGraph`(`addDependency` → `sortInDataOrder` · `sortByName` · `sortDepthFirst` · `findCycle`, 실패는 `DependencyGraph::Order::_listCycle`) | Core/Graph/DependencyGraph.h | 형식마다 Kahn · 깊이 우선 정렬 · 손 고리 찾기 |
 | 서로소 집합 | `UnionFind`(`unite` · `findRoot`, 작은 번호가 루트라 결정적) | Core/Graph/UnionFind.h | 손 부모 배열 |
 | 겹칠 수 있는 것을 모았다가 한 번에 쓰기 | `vector` 에 `push_back` 하고 쓰는 자리에서 `VectorUtil::sortUnique`. 넣은 차례가 뜻이면 `VectorUtil::removeRepeated<unordered_set<T>>` | Core/Algorithm/VectorUtil.h | 넣을 때마다 겹침을 보는 차례 `vector` + 검사 집합 두 칸 |
-| 컴포넌트가 스스로 들고 나는 등록 목록 | 포인터 `vector` 에 `push_back`, 빼기는 `VectorUtil::removeSingleSwap`. 주소로 정렬하지 않는다(차례가 실행마다 달라진다) | Core/Algorithm/VectorUtil.h | 원소에 자리 번호 멤버를 두고 손으로 맞추기 |
-| 원소가 이사하거나 목록이 커서 상수 시간에 빼야 하는 포인터 목록 | `vector` + 원소의 번호 칸 + `VectorUtil::removeAtSwapTracked`(구독 목록 · 에셋 따라가기 목록). 등록 때 할당하지 않는 정적 등록 사슬은 `RegistrationChain` | Core/Algorithm/VectorUtil.h · Core/Registry/RegistrationChain.h | 손 앞 · 뒤 포인터 연결 목록 |
+| 원소가 이사하거나 목록이 커서 상수 시간에 빼야 하는 포인터 목록 | `vector` + 원소의 번호 칸 + `VectorUtil::removeAtSwapTracked`(구독 목록 · 에셋 따라가기 목록 · 씬 물리의 바디 · 콜라이더 목록). 차례가 결과에 닿으므로 주소로 정렬하지 않는다. 등록 때 할당하지 않는 정적 등록 사슬은 `RegistrationChain` | Core/Algorithm/VectorUtil.h · Core/Registry/RegistrationChain.h | 빼기마다 목록을 훑는 `removeSingleSwap`, 옮겨 온 원소의 번호를 손으로 고치기, 손 앞 · 뒤 포인터 연결 목록 |
 | 실행 중 크기가 정해지는 비트 집합 | `DynamicBitset` | Core/Container/DynamicBitset.h | 손 `uint64` 블록(`vector<bool>` 은 컴파일이 막는다) |
 | 원소 주소가 안 바뀌는 청크 배열 | `PagedArray`(번호로 쓰면 `PagedArrayIndexed`, 끝에 붙이면 `PagedArraySequence`) | Core/Container/PagedArray.h | 손 청크 표 |
 | 버퍼 안 연속 구간 내주기 · 기준값(펜스 · 프레임)에 닿으면 놓기 | `SpanAllocator`(`allocate` · `free` · `freeDeferred`), `RetireList<TItem>`(`push` · `takeReady`) | Engine/Rendering/Graphics/Core/SpanAllocator.h · RetireList.h | 손 빈 구간 목록, `(프레임, 항목)` 목록 훑기 |

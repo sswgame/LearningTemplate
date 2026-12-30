@@ -24,7 +24,7 @@ namespace sw
         /** @brief 콜라이더 @p collider 를 목록 끝에 넣습니다(`BoxCollider2DComponent::onRegister`). */
         void registerCollider( BoxCollider2DComponent& collider );
         /** @brief 콜라이더 @p collider 를 빼고 끝 콜라이더를 그 자리로 옮깁니다(`BoxCollider2DComponent::onUnregister`). */
-        void unregisterCollider( const BoxCollider2DComponent& collider );
+        void unregisterCollider( BoxCollider2DComponent& collider );
         /** @brief 등록된 콜라이더입니다(편집 중에도 있다). 차례는 넣고 뺀 이력만 따른다 — 쓸린 겹침을 이 차례로 알리므로 실행마다 같아야 한다. */
         const vector<BoxCollider2DComponent*>& getColliders() const { return _listCollider; }
 

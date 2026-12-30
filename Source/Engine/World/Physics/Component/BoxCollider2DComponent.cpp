@@ -2,6 +2,7 @@
 
 #include "Engine/World/Physics/Component/BoxCollider2DComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
@@ -144,12 +145,28 @@ namespace sw
         , _bodyOffsetPosition{}
         , _bodyHalfExtents{}
         , _bodyLayerName{}
+        , _colliderIndex{ constant::InvalidIndex::kUint32 }
         , _bodyLayer{ 0 }
         , _bBodyTrigger{ SW_FALSE }
         , _bContinuous{ SW_FALSE }
         , _bTrigger{ SW_FALSE }
         , _bSweepOriginValid{ SW_FALSE }
     {
+    }
+
+    void BoxCollider2DComponent::addToColliderList( const OwnerKey<Collider2DSweep>& /*key*/, vector<BoxCollider2DComponent*>& inoutList )
+    {
+        SW_ASSERT( _colliderIndex == constant::InvalidIndex::kUint32 ); // `onRegister` 와 `onUnregister` 는 짝으로 한 번씩 불린다
+        _colliderIndex = static_cast<uint32>( inoutList.size() );
+        inoutList.push_back( this );
+    }
+
+    void BoxCollider2DComponent::removeFromColliderList( const OwnerKey<Collider2DSweep>& /*key*/, vector<BoxCollider2DComponent*>& inoutList )
+    {
+        if ( _colliderIndex == constant::InvalidIndex::kUint32 )
+            return;
+        SW_ASSERT( inoutList[_colliderIndex] == this );
+        VectorUtil::removeAtSwapTracked( inoutList, *this, &BoxCollider2DComponent::_colliderIndex, constant::InvalidIndex::kUint32 );
     }
 
     void BoxCollider2DComponent::onBeginPlay()

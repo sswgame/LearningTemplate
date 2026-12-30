@@ -47,6 +47,15 @@ namespace
             pCollider->setHalfExtents( halfExtents );
             return pCollider;
         }
+
+        /** @brief 콜라이더 목록과 바디 단계 목록이 모두 @p listExpected 와 같은 차례인지 봅니다. */
+        static void expectSceneLists( GameObjectManager& manager, const vector<BoxCollider2DComponent*>& listExpected )
+        {
+            const ScenePhysicsSubsystem&    physics = manager.getSubsystem<ScenePhysicsSubsystem>();
+            const vector<PhysicsComponent*> listExpectedComponent( listExpected.begin(), listExpected.end() );
+            SW_EXPECT_TRUE( physics.getCollider2DSweep().getColliders() == listExpected );
+            SW_EXPECT_TRUE( physics.getComponents( PhysicsComponentPhase::Body ) == listExpectedComponent );
+        }
     };
 } // namespace
 
@@ -155,6 +164,41 @@ SW_TEST_CASE( BoxCollider2DShapeTest, SceneListsFollowRegistrationOrder )
     SW_REQUIRE_TRUE( pFirst->getOwner().removeComponent( pFirst ) );
     SW_EXPECT_TRUE( ( listCollider == vector<BoxCollider2DComponent*>{ pThird, pSecond } ) );
     SW_EXPECT_TRUE( ( listComponent == vector<PhysicsComponent*>{ pThird, pSecond } ) );
+}
+
+/**
+ * @brief [BoxCollider2DShapeTest] 빼면 옮겨 온 원소의 자리 번호가 따라간다 — 처음 · 옮겨 온 것 · 끝 · 가운데를 빼고 다시 넣어도 두 목록이 끝 원소 바꿔 빼기의 결과와 같다.
+ *        결함이면 낡은 번호로 다음 빼기가 남의 원소를 지우고, 지운 컴포넌트를 목록이 계속 가리킨다
+ */
+SW_TEST_CASE( BoxCollider2DShapeTest, SceneListSlotsStayValidAcrossRemovals )
+{
+    using Internal = BoxCollider2DShapeTestInternal;
+    GameObjectManager       manager;
+    BoxCollider2DComponent* pA = Internal::addCollider( manager, "A", float3{}, float2{ 0.5f, 0.5f } );
+    BoxCollider2DComponent* pB = Internal::addCollider( manager, "B", float3{}, float2{ 0.5f, 0.5f } );
+    BoxCollider2DComponent* pC = Internal::addCollider( manager, "C", float3{}, float2{ 0.5f, 0.5f } );
+    BoxCollider2DComponent* pD = Internal::addCollider( manager, "D", float3{}, float2{ 0.5f, 0.5f } );
+    BoxCollider2DComponent* pE = Internal::addCollider( manager, "E", float3{}, float2{ 0.5f, 0.5f } );
+    SW_REQUIRE_NOT_NULL( pA );
+    SW_REQUIRE_NOT_NULL( pB );
+    SW_REQUIRE_NOT_NULL( pC );
+    SW_REQUIRE_NOT_NULL( pD );
+    SW_REQUIRE_NOT_NULL( pE );
+
+    SW_REQUIRE_TRUE( pA->getOwner().removeComponent( pA ) ); // 처음 — E 가 옮겨 온다
+    Internal::expectSceneLists( manager, { pE, pB, pC, pD } );
+    SW_REQUIRE_TRUE( pE->getOwner().removeComponent( pE ) ); // 옮겨 온 것 — D 가 옮겨 온다
+    Internal::expectSceneLists( manager, { pD, pB, pC } );
+    SW_REQUIRE_TRUE( pC->getOwner().removeComponent( pC ) ); // 끝
+    Internal::expectSceneLists( manager, { pD, pB } );
+    BoxCollider2DComponent* pF = Internal::addCollider( manager, "F", float3{}, float2{ 0.5f, 0.5f } );
+    SW_REQUIRE_NOT_NULL( pF );
+    Internal::expectSceneLists( manager, { pD, pB, pF } );
+    SW_REQUIRE_TRUE( pB->getOwner().removeComponent( pB ) ); // 가운데
+    Internal::expectSceneLists( manager, { pD, pF } );
+    SW_REQUIRE_TRUE( pF->getOwner().removeComponent( pF ) );
+    SW_REQUIRE_TRUE( pD->getOwner().removeComponent( pD ) );
+    Internal::expectSceneLists( manager, {} );
 }
 
 SW_TEST_FILE_END()
