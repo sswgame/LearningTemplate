@@ -11,6 +11,8 @@
 
 #include "Engine/Text/Localization/LocalizedText.h"
 
+#include "Game/Framework/Kits/Genre/Casual/CardGame/Matgo/MatgoGame.h"
+
 #include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw
