@@ -469,11 +469,19 @@ namespace sw
         Toggle,      ///< 이미 선택되어 있으면 제거, 아니면 추가
         Extend,      ///< 목록에서 기준 항목부터 이 항목까지로 바꾼다(Shift)
         ExtendAdd,   ///< 목록에서 기준 항목부터 이 항목까지를 기존 선택에 더한다(Ctrl+Shift, 윈도 탐색기와 같다)
+        Count
     };
 
-    /** @brief `SelectionMode` 의 변환입니다. */
+    /** @brief 선택 모드 하나가 하는 일입니다(`kArrSelectionModeInfo`). 순서가 있는 목록 · 없는 집합 · 키 선택이 모드를 견주지 않고 이 칸으로 정한다. */
     struct SelectionModeInfo
     {
+        bool _bReplace; ///< 앞 선택을 비우고 시작한다
+        bool _bRange;   ///< 기준 항목부터 누른 항목까지다. 순서가 없는 선택은 더하기로 본다
+        bool _bAdd;     ///< 고르지 않은 항목을 고른다
+        bool _bRemove;  ///< 이미 고른 항목을 뺀다
+
+        /** @brief 순서가 없는 선택에서 앞 선택을 비우고 시작하면 true 입니다. */
+        [[nodiscard]] constexpr bool isUnorderedReplace() const { return _bReplace && _bRange == false; }
         /** @brief 누를 때의 수정 키(@p modifierMask, `ModifierKey` 비트)로 모드를 고릅니다. Ctrl 은 넣고 빼기, Shift 는 범위, 둘 다면 범위를 더한다. */
         [[nodiscard]] static constexpr SelectionMode fromModifiers( ModifierKey modifierMask )
         {
@@ -484,6 +492,16 @@ namespace sw
             return bCtrl ? SelectionMode::Toggle : SelectionMode::Replace;
         }
     };
+
+    /** @brief 선택 모드마다의 일입니다. */
+    inline constexpr auto kArrSelectionModeInfo = EnumArray<SelectionMode, SelectionModeInfo>::makeKeyed( {
+        {  SelectionMode::Replace,  { true, false, true, false }},
+        {      SelectionMode::Add, { false, false, true, false }},
+        {   SelectionMode::Remove, { false, false, false, true }},
+        {   SelectionMode::Toggle,  { false, false, true, true }},
+        {   SelectionMode::Extend,   { true, true, true, false }},
+        {SelectionMode::ExtendAdd,  { false, true, true, false }},
+    } );
 
     /** @brief 가상 입력이 붙어 있는 동안 OS 입력을 어떻게 처리할지 정합니다. */
     ENUM()

@@ -31,13 +31,14 @@ namespace sw::editor
             template <typename T>
             static void applySelection( UniqueList<T>& inoutSelection, const vector<T>& listValue, SelectionMode mode )
             {
-                if ( mode == SelectionMode::Replace )
+                const SelectionModeInfo& info = kArrSelectionModeInfo[mode];
+                if ( info.isUnorderedReplace() )
                 {
                     inoutSelection.clear();
                     inoutSelection.reserve( listValue.size() );
                 }
-                inoutSelection.apply( listValue, [mode]( bool bSelected )
-                { return mode == SelectionMode::Remove || ( mode == SelectionMode::Toggle && bSelected ); } );
+                inoutSelection.apply( listValue, [&info]( bool bSelected )
+                { return bSelected ? info._bRemove : info._bAdd == false; } );
             }
         };
     } // namespace
@@ -57,7 +58,7 @@ namespace sw::editor
     void EditorSelectionSubsystem::selectObjects( const vector<GameObject*>& listSelectedObject, SelectionMode mode )
     {
         // 빼기만 하는 고르기는 사라진 핸들과 상관없으므로 선택 전체를 풀지 않는다 — 되돌리기 · 삭제가 오브젝트마다 빼기를 부른다.
-        if ( mode != SelectionMode::Remove )
+        if ( kArrSelectionModeInfo[mode]._bAdd )
             pruneInvalid();
 
         vector<GameObjectHandle> listHandle;
