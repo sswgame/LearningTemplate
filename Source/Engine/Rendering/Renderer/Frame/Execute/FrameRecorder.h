@@ -20,7 +20,6 @@
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransitionBatch.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FramePassRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/FramePassContext.h"
-#include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/TransientAttachmentPool.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 #include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
@@ -492,7 +491,7 @@ namespace sw
         /** @brief @p view 에 자리 @p location 의 그릴 후처리 머티리얼이 있으면 true 입니다(후처리를 끈 뷰는 false). */
         static bool hasPostProcessMaterialDraw( const FrameViewTarget& view, PostProcessBlendableLocation location );
         /**
-         * @brief @p target 을 화면에 낼 때의 대상입니다 — 크기는 그대로이고 텍스처는 `getScreenTarget`, 포맷은 UI 대상 포맷, 회전은 `IRHIDevice::getTargetTransform` 이다.
+         * @brief @p target 을 화면에 낼 때의 대상입니다 — 크기는 그대로이고 텍스처는 `FrameDisplayEncode::getScreenTarget`, 포맷은 UI 대상 포맷, 회전은 `IRHIDevice::getTargetTransform` 이다.
          * @details 캡처를 화면에 다시 그리는 Present · Canvas(`shouldDrawCaptureOnScreen`)와 개발 겹치기가 쓴다.
          */
         PresentTarget resolveScreenTarget( const PresentTarget& target ) const;
@@ -502,8 +501,6 @@ namespace sw
          *          이 길 덕에 회전 시나리오(screen_rotation)의 백버퍼 사진이 사진 찍지 않는 프레임과 같은 화면 쓰기를 본다.
          */
         bool shouldDrawCaptureOnScreen( const PresentTarget& target ) const;
-        /** @brief 화면에 쓰는 대상입니다 — `kRHIBackBufferTexture` 이면 스왑체인(미리 돌린 화면도 같다), HDR 출력이면 UI RT 입니다(`FrameRenderer::getScreenTarget` 과 같은 판단). */
-        RHITextureHandle getScreenTarget() const;
         /** @brief 이 패스가 Swapchain 을 쓰는 마지막 패스면 true 입니다. 스크린샷 캡처를 백버퍼로 복사하는 일을 이 패스 끝에서 합니다. */
         bool isLastSwapchainWriter( const RenderGraphPassDesc& passDesc ) const;
 

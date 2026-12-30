@@ -64,6 +64,8 @@ namespace sw
          *          놓은 GPU 자원은 백엔드의 해제 큐가 앞 프레임들이 끝난 뒤에 지운다(`destroyTexture` → `RHIReleaseQueue` 의 프레임 펜스).
          */
         static constexpr uint32 kIdleFramesBeforeRelease = 120;
+        /// @brief 출력 크기를 아직 모를 때(창 없음 · 크기 0) 첨부를 만드는 한 변(px)입니다.
+        static constexpr uint32 kDefaultSize = 1280;
 
         /** @brief 프레임 크기 하나를 나눗수로 줄인 크기입니다(올림, 최소 1). 나눗수 0 은 1 로 봅니다. */
         static constexpr uint32 computeScaledExtent( uint32 extent, uint32 divisor )

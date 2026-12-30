@@ -131,10 +131,10 @@ namespace sw
                 const FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return;
-                FrameRenderer& renderer = pSubsystem->getFrameRenderer();
-                renderer.requestCullReasons();
+                const PassVisibilityReadback& visibility = pSubsystem->getFrameRenderer().getPassVisibility();
+                visibility.requestCullReasons();
                 vector<RenderViewCullStats> listView;
-                renderer.copyViewCullStats( listView );
+                visibility.copyViewCullStats( listView );
                 writer.addLineFormat( "views", "%#", static_cast<uint32>( listView.size() ) );
                 for ( size_t index = 0; index < writer.getShownCount( listView.size(), kMaxCullViews ); ++index )
                 {

@@ -8,6 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -77,6 +78,17 @@ namespace sw
          */
         uint32 _renderLayerMask{ 0xFFFFFFFFu };
 
+        /**
+         * @brief 뷰의 내부 해상도 한 축(픽셀)을 냅니다. 정수 업스케일(`_upscaleZoom`)이면 출력 사각형 픽셀 / 배율의 내림이고, 아니면
+         *        출력 사각형 픽셀 × 해상도 배율의 반올림입니다. 1 보다 작아지지 않습니다.
+         * @details 내림이어야 배율을 곱한 크기가 사각형 안에 들어가 Present 가 정수 배로 키울 수 있다(유니티 Pixel Perfect Camera 의 Upscale Render Texture).
+         */
+        static uint32 computeViewPoolExtent( float32 rectPixels, float32 resolutionScale, uint32 upscaleZoom )
+        {
+            if ( upscaleZoom > 0 )
+                return MathUtil::max( 1u, static_cast<uint32>( rectPixels ) / upscaleZoom );
+            return MathUtil::max( 1u, MathUtil::roundToInt<uint32>( rectPixels * resolutionScale ) );
+        }
         /** @brief 사각형이 출력 전체인지 나타냅니다. */
         bool isFullRect() const { return _screenRect._x <= 0.0f && _screenRect._y <= 0.0f && _screenRect._z >= 1.0f && _screenRect._w >= 1.0f; }
         /** @brief 효과 후처리(블룸, 외곽선, SSAO, TAA)를 적용하는지 나타냅니다. 끈 뷰와 표면 값을 보이는 보기 모드는 원본을 넘깁니다. */

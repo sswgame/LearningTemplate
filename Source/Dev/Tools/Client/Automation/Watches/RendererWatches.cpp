@@ -94,9 +94,9 @@ namespace sw
                 const FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
-                FrameRenderer& renderer = pSubsystem->getFrameRenderer();
-                renderer.requestCullReasons();
-                const RenderCullStats stats = renderer.getCullStats();
+                const PassVisibilityReadback& visibility = pSubsystem->getFrameRenderer().getPassVisibility();
+                visibility.requestCullReasons();
+                const RenderCullStats stats = visibility.getCullStats();
                 if ( stats._bValid == SW_FALSE || stats._bCullReasonsValid == SW_FALSE )
                     return false;
                 outValue = static_cast<float64>( read( stats ) );
@@ -137,10 +137,10 @@ namespace sw
                 const FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
                 if ( pSubsystem == nullptr )
                     return false;
-                FrameRenderer& renderer = pSubsystem->getFrameRenderer();
-                renderer.requestCullReasons();
+                const PassVisibilityReadback& visibility = pSubsystem->getFrameRenderer().getPassVisibility();
+                visibility.requestCullReasons();
                 vector<RenderViewCullStats> listView;
-                renderer.copyViewCullStats( listView );
+                visibility.copyViewCullStats( listView );
                 outValue = static_cast<float64>( listView.size() );
                 return listView.empty() == false;
             }

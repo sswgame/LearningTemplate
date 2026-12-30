@@ -59,8 +59,13 @@
 
 namespace sw
 {
+    class FrameProfilerSubsystem;
+    class FrameSkipSubsystem;
     class GPUPixelInspectorSubsystem;
+    class MaterialCache;
     class RenderDebugRegistrySubsystem;
+    class RenderExtensionRegistrySubsystem;
+    class RenderTargetRegistrySubsystem;
     class TaskSubsystem;
 
     /**
@@ -137,6 +142,23 @@ namespace sw
         };
 
         /**
+         * @struct Dependencies
+         * @brief 주 렌더러만 하는 일의 상대입니다 — 호스트(`FrameRendererSubsystem`)가 엔진 서비스로 채워 `FrameRenderer::linkDependencies` 로 넘긴다.
+         * @details 화면 밖 씬 렌더러(`OffscreenSceneRenderers`) · 도구 · 테스트의 렌더러는 비어 있다. 예전에는 렌더러가 스스로 전역에서 찾고 역할 표시 깃발로
+         *          다섯 곳을 갈랐다 — 표시를 빠뜨린 자리(트랜지언트를 놓을 때 렌더 타깃 목록 비우기)는 화면 밖 렌더러가 내려갈 때 주 렌더러의 목록을 지웠다.
+         */
+        struct Dependencies
+        {
+            FrameProfilerSubsystem*           _pProfiler{ nullptr };        ///< 패스별 GPU 시간 보고(타임스탬프 슬롯은 디바이스에 하나 — 렌더러 하나만 계측한다)
+            RenderExtensionRegistrySubsystem* _pExtensions{ nullptr };      ///< 모듈 렌더 확장(주 파이프라인에 붙는다)
+            RenderTargetRegistrySubsystem*    _pRenderTargets{ nullptr };   ///< 렌더 타깃 패널의 목록(주 시점의 첨부)
+            MaterialCache*                    _pPinnedMaterials{ nullptr }; ///< 고정 머티리얼의 PSO 미리 만들기 줄(줄은 하나 — 렌더러 하나만 꺼낸다)
+            const GPUPixelInspectorSubsystem* _pPixelInspector{ nullptr };  ///< 개발 명령 `gpu.inspect` · `gpu.thread` · `gpu.vertex` · `gpu.primitive` · `gpu.show` 의 선택(주 화면의 픽셀 — 미리보기 · 캡처는 고르지 않는다)
+            FrameSkipSubsystem*               _pSimulationOnly{ nullptr };  ///< 건너뛴 프레임의 따라잡기 보고(번호는 주 패킷이 싣는다)
+            RenderDebugRegistrySubsystem*     _pRenderDebug{ nullptr };     ///< 렌더링 런타임 디버그 우편함(프레임 디버거 · 통계 · 그래프 사본 · 버퍼 보기 — 주 시점만)
+        };
+
+        /**
          * @brief 이번 프레임의 렌더 설정 사본입니다(게임 스레드가 뜬 `RenderFramePacket::_settings`). 렌더러 · 패스 실행 · 기록 워커는 전역 변수 대신 이것을 읽는다.
          * @details 패킷을 받을 때(`FrameRenderer::executePacket`) 바뀌고 기록 중에는 그대로라 한 프레임의 패스가 모두 같은 값을 본다. 기동 · 화면 밖 렌더러는 기동 때 받은 사본이다.
          */
@@ -148,10 +170,8 @@ namespace sw
         RenderGraph _graph{};
         /** @brief 파이프라인 XML 의 `_listFramePass` 로 만든 프레임 그래프입니다. 프레임에 한 번, 뷰 그래프보다 먼저 돈다(`FrameRecorder::recordFrameGraph`). */
         RenderGraph _frameGraph{};
-        /** @brief 렌더링 런타임 디버그 우편함(프레임 디버거 · 통계 · 그래프 사본 · 버퍼 보기)입니다. 주 렌더러만 호스트가 건다 — 화면 밖 렌더러는 nullptr 이라 기록하지 않는다. */
-        RenderDebugRegistrySubsystem* _pRenderDebug{ nullptr };
-        /** @brief 개발 명령의 픽셀 · 스레드 선택과 첨부 보기입니다. 주 렌더러만 호스트가 건다(`_pRenderDebug` 와 같다). */
-        const GPUPixelInspectorSubsystem* _pPixelInspector{ nullptr };
+        /// @brief 주 렌더러만 하는 일의 상대입니다(`FrameRenderer::linkDependencies`). 셋업과 기록이 이것 하나를 본다. 화면 밖 렌더러는 비어 있다.
+        Dependencies _host{};
         /**
          * @brief 뷰 그래프의 트랜지언트 앨리어싱 계획입니다(레벨 수명이 겹치지 않고 서술이 같은 첨부가 텍스처 하나를 나눈다 — `RenderGraphAliasPlan::make`).
          * @details 콜백을 묶을 때(`FrameRecorder::registerPassCallbacks`) 세우고 세대를 올린다. 뷰 풀은 세대가 다르면 다시 만든다(`FrameViewResources::updateViewTransients`).

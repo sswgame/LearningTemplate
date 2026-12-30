@@ -85,7 +85,7 @@ namespace sw
         /** @brief 마지막으로 되읽은 시점마다의 컬링 수를 돈 차례로 복사합니다. 세지 않는 동안(`requestCullReasons` 가 끊김)은 비었습니다. 어느 스레드에서 불러도 됩니다. */
         void copyViewCullStats( vector<RenderViewCullStats>& outListView ) const;
         /** @brief 빠진 수를 절두체 밖 · 가림으로 나눠 세 달라고 합니다(렌더 디버거 · 감시 값이 읽을 때마다). 어느 스레드에서 불러도 되고, 마지막 요청 뒤 `kCullReasonHoldFrames` 동안 센다. */
-        void requestCullReasons() { _bCullReasonsRequested.store( 1 ); }
+        void requestCullReasons() const { _bCullReasonsRequested.store( 1 ); }
         /** @brief 이번 프레임 컬링이 시점마다 빠진 수를 세는지입니다(렌더 스레드 — `FramePassRecorder::fillCullParams`). */
         [[nodiscard]] bool isCountingCullReasons() const { return _cullReasonFramesLeft > 0; }
         /** @brief 되읽기가 숨었다고 했는데 절두체 판정으로 켠 프레임의 누적 수입니다(감시 값 `Render.VisibilityFrustumOverrides`). */
@@ -119,8 +119,8 @@ namespace sw
         DevCounter                                             _frustumOverrideFrames{};
         DevCounter                                             _hiddenDrawnFrames{};
         SeqlockCell<RenderCullStats, SeqlockWriters::Multiple> _stats{ RenderCullStats{} }; ///< 마지막으로 되읽은 통계 한 벌(`getCullStats` 가 어느 스레드에서나 읽는다). 되읽기 전에 읽어도 빈 통계가 온다
-        atomic<uint8>                                          _bCullReasonsRequested{ 0 };
-        uint32                                                 _cullReasonFramesLeft{ 0 }; ///< 렌더 스레드만 — 0 이 아니면 세는 중
+        mutable atomic<uint8>                                  _bCullReasonsRequested{ 0 }; ///< 읽는 쪽이 세 달라고 넣는 우편함이라 const 로 읽는 쪽도 쓴다
+        uint32                                                 _cullReasonFramesLeft{ 0 };  ///< 렌더 스레드만 — 0 이 아니면 세는 중
         mutable mutex                                          _viewStatsMutex;
         vector<RenderViewCullStats> _listViewStats             SW_GUARDED_BY( _viewStatsMutex ); ///< 마지막으로 되읽은 시점마다의 수(세지 않는 동안 비었다)
     };

@@ -40,7 +40,7 @@ namespace sw
             const bool           bCacheLayer  = bShadows && bLocalShadow && recorder.prepareShadowCacheLayer( context, passDepth, input._bTransparentBatch );
             recorder.beginDepthOnlyPass( context, passDepth, recorder.claimColorLoad( passDepth ) );
 #if defined( SW_DO_CHECKS )
-            RenderDebugRegistrySubsystem* const pDebug     = recorder._state._pRenderDebug;
+            RenderDebugRegistrySubsystem* const pDebug     = recorder._state._host._pRenderDebug;
             const bool                          bRecording = pDebug != nullptr && pDebug->isRecording();
             const bool                          bCounted   = bRecording && recorder.isRenderingExtraView() == false; // 주 시점만 센다
             if ( bShadows && bCounted )

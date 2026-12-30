@@ -66,7 +66,6 @@
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/ViewGraphResource.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
-#include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameAutoExposure.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameDisplayEncode.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h"
@@ -414,8 +413,8 @@ namespace sw
             // 셋업이 새로 만든 화면 대상(HDR 의 두 RT)도 이 단계에서 비운다. 화면 쓰기는 Load 로 연다.
             _displayEncode.recordPendingClear( *_pCmd );
             // 개발 검사(정점 대조 · RHI 계약)는 우편함이 있는 주 렌더러만 든다. 개발 도구를 짓지 않은 구성은 `create` 가 비어 늘 건너뛴다.
-            if ( _state._pRenderDebug != nullptr && _pDebugChecks != nullptr )
-                _pDebugChecks->recordAfterFrameUploads( *_pCmd, *pDevice, _state._gpuScene, *_state._pRenderDebug );
+            if ( _state._host._pRenderDebug != nullptr && _pDebugChecks != nullptr )
+                _pDebugChecks->recordAfterFrameUploads( *_pCmd, *pDevice, _state._gpuScene, *_state._host._pRenderDebug );
         }
 #if SW_PROFILE_COMPILED
         // 프레임 그래프 구간은 프로파일러 기록 중일 때만 쓴다. 게이트는 패스 타임스탬프와 같다(`onGraphPassExecute`).
@@ -499,7 +498,7 @@ namespace sw
         // 결과를 읽은 뷰가 없어도(뷰 그래프 없음 · 실패) 프레임 그래프의 비동기 묶음은 여기서 반드시 조인한다.
         _state._frameGraph.joinPendingAsync( nullptr );
         // 마지막 패스가 어느 리스트(병렬 레벨 · 추가 뷰)에서 끝나든 그 뒤에 제출되는 작은 리스트 하나다(같은 큐는 제출 순서로 실행된다).
-        const bool bShowsBufferView   = _pDebugChecks != nullptr && _state._pRenderDebug != nullptr;
+        const bool bShowsBufferView   = _pDebugChecks != nullptr && _state._host._pRenderDebug != nullptr;
         const bool bNeedsCullReadback = _framePassRecorder.needsCullReadbackAfterViews();
         const bool bCopiesNothing     = bShowsBufferView == false && bNeedsCullReadback == false;
         if ( bCopiesNothing && _state._gpuFrameClock.isWritingFrame() == false )
@@ -514,7 +513,7 @@ namespace sw
             _framePassRecorder.requestCullResultReadback( *pCmd );
         // 버퍼 보기는 비동기 컴퓨트가 쓴 버퍼도 복사하므로 조인 뒤인 프레임 끝이다. 그래프가 되돌려 둔 접근(등록 접근)에서 읽고, 뷰 그래프도 끝에 그 접근으로 되돌린다.
         if ( bShowsBufferView )
-            _pDebugChecks->recordAfterFrameGraph( *pCmd, pDevice, _importedResourceTable, _frameGraphContext, _psoManager.getCache(), *_state._pRenderDebug );
+            _pDebugChecks->recordAfterFrameGraph( *pCmd, pDevice, _importedResourceTable, _frameGraphContext, _psoManager.getCache(), *_state._host._pRenderDebug );
         _state._gpuFrameClock.writeFrameEnd( *pCmd );
         pDevice->executeCommandList( pCmd->closeCommandList() );
     }
@@ -693,13 +692,11 @@ namespace sw
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SourceTexel ),
                                        float4{ outlineY, outlineZ, static_cast<float32>( pool.getWidth() ), static_cast<float32>( pool.getHeight() ) } );
         // 뷰 사각형 — 풀은 최대 크기 그대로이고 자동 렌더 배율은 이 사각형만 줄인다(`FrameViewTarget::updateViewRect`). 배율 1 이면 셰이더의 UV 변환이 값을 바꾸지 않는다.
-        const FrameRendererUtil::ViewRectConstants viewRect =
-            FrameRendererUtil::makeViewRectConstants( view._rect._width, view._rect._height, pool.getWidth(), pool.getHeight(), view._previousRectScale );
+        const ViewRectConstants viewRect = ViewRectConstants::make( view._rect._width, view._rect._height, pool.getWidth(), pool.getHeight(), view._previousRectScale );
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::ViewRectScale ), viewRect._scale );
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::ViewRectSize ), viewRect._size );
         // 출력 해상도 공간(TAA 뒤) — 사각형 배율은 렌더 공간과 같고 크기만 다르다(`FrameViewTarget::updateViewRect`). 업스케일하지 않으면 위 값과 같다.
-        const FrameRendererUtil::ViewRectConstants outputRect =
-            FrameRendererUtil::makeViewRectConstants( view._outputRect._width, view._outputRect._height, pool.getOutputWidth(), pool.getOutputHeight(), view._previousRectScale );
+        const ViewRectConstants outputRect = ViewRectConstants::make( view._outputRect._width, view._outputRect._height, pool.getOutputWidth(), pool.getOutputHeight(), view._previousRectScale );
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::OutputRectSize ), outputRect._size );
         const float32 renderToOutput = pool.getOutputWidth() > 0 ? static_cast<float32>( pool.getWidth() ) / static_cast<float32>( pool.getOutputWidth() ) : 1.0f;
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::TemporalUpscale ), float4{ pool.hasTemporalUpscale() ? 1.0f : 0.0f, renderToOutput, 0.0f, 0.0f } );
@@ -920,7 +917,7 @@ namespace sw
             return true;
         if ( _pDebugChecks != nullptr && _pDebugChecks->isNanCheckActive() )
             return true;
-        const GPUPixelInspectorSubsystem* const pInspector = _state._pPixelInspector;
+        const GPUPixelInspectorSubsystem* const pInspector = _state._host._pPixelInspector;
         string                                  visualized;
         return pInspector != nullptr && pInspector->tryGetVisualizedAttachment( visualized ) && hashed_string::findInterned( visualized ) == name;
     }
@@ -970,7 +967,7 @@ namespace sw
     bool FrameRecorder::tryGetVisualizedTarget( string& outAttachment, hashed_string& outName, const TransientAttachmentPool::Attachment*& pOutTarget ) const
     {
         // 주 시점만 바꾼다 — 추가 뷰(CCTV · 렌더 텍스처)는 제 원본을 그대로 낸다.
-        const GPUPixelInspectorSubsystem* const pInspector   = _state._pPixelInspector;
+        const GPUPixelInspectorSubsystem* const pInspector   = _state._host._pPixelInspector;
         const bool                              bNoInspector = isRenderingExtraView() || pInspector == nullptr;
         if ( bNoInspector || pInspector->tryGetVisualizedAttachment( outAttachment ) == false )
             return false;
@@ -2007,12 +2004,6 @@ namespace sw
         }
     }
 
-    RHITextureHandle FrameRecorder::getScreenTarget() const
-    {
-        // 회전(Android)과 HDR 출력(데스크톱)은 함께 오지 않는다. HDR 은 SDR 만 내는 Android 에 없다(RHICapabilities::_displayOutputSupport).
-        return _displayEncode.isActive() ? _displayEncode.getUITarget() : kRHIBackBufferTexture;
-    }
-
     RHISurfaceRotation FrameRecorder::PresentTarget::getRotation() const
     {
         return RHISurfaceRotation{
@@ -2023,7 +2014,7 @@ namespace sw
     FrameRecorder::PresentTarget FrameRecorder::resolveScreenTarget( const PresentTarget& target ) const
     {
         PresentTarget screen       = target;
-        screen._texture            = getScreenTarget();
+        screen._texture            = _displayEncode.getScreenTarget();
         screen._transform          = _pDevice->getTargetTransform( screen._texture );
         screen._format             = _pDevice->getUITargetFormat(); // 화면 대상(스왑체인 · HDR 의 UI RT)은 모두 UI 대상 포맷이다
         screen._bCapture           = SW_FALSE;
@@ -2034,7 +2025,7 @@ namespace sw
 
     bool FrameRecorder::shouldDrawCaptureOnScreen( const PresentTarget& target ) const
     {
-        return target._bCaptureToBack == SW_TRUE && _pDevice->getTargetTransform( getScreenTarget() ) != RHISurfaceTransform::Identity;
+        return target._bCaptureToBack == SW_TRUE && _pDevice->getTargetTransform( _displayEncode.getScreenTarget() ) != RHISurfaceTransform::Identity;
     }
 
     FrameRecorder::PresentTarget FrameRecorder::resolvePresentTarget( const bool bSceneLayer ) const
@@ -2062,7 +2053,7 @@ namespace sw
         // HDR 출력이면 장면(Present)은 장면 출력 RT, 나머지(Canvas)는 UI RT 다 — 끝에 FrameDisplayEncode 가 합성 · 인코딩해 스왑체인으로 옮긴다.
         const RHITextureHandle sceneTarget = bSceneLayer ? _displayEncode.getSceneTarget() : RHITextureHandle{ 0 };
         const RHITextureHandle mainOutput  = _state._outputRenderTarget != nullptr ? _state._outputRenderTarget : sceneTarget != nullptr ? sceneTarget
-                                                                                                                                         : getScreenTarget();
+                                                                                                                                         : _displayEncode.getScreenTarget();
         target._texture                    = bOwnOutput ? ownOutput : bCapture ? _pCapture->getPresentCaptureTexture()
                                                                                : mainOutput;
         target._width                      = bOwnOutput ? activeView._outputWidth : _state._outputWidth;
@@ -2739,7 +2730,7 @@ namespace sw
         // 렌더링 런타임 디버그(주 시점만 — 렌더 타깃 창이 보는 풀): 프레임 디버거의 멈춤 지점 뒤 드로우는 내지 않고, 통계는 삼각형 상한(GPU 컬링 전)을 센다. 검사를 끈 구성(배포 · 벤치)에는 컴파일하지 않는다.
 #if defined( SW_DO_CHECKS )
         {
-            const RenderDebugRegistrySubsystem* const pDebug     = _state._pRenderDebug;
+            const RenderDebugRegistrySubsystem* const pDebug     = _state._host._pRenderDebug;
             const bool                                bRecording = pDebug != nullptr && pDebug->isRecording() && isRenderingExtraView() == false;
             if ( bRecording && recordDrawGroup( context, inoutState, headIndex, group ) == false )
                 return false;
@@ -2788,7 +2779,7 @@ namespace sw
 
     bool FrameRecorder::recordDrawGroup( const FramePassContext& context, const BatchDrawState& state, uint32 headIndex, const DrawGroup& group ) const
     {
-        RenderDebugRegistrySubsystem& debug         = *_state._pRenderDebug;
+        RenderDebugRegistrySubsystem& debug         = *_state._host._pRenderDebug;
         const GPUMeshBatchPSO&        headPSO       = state.getBatchPSO( headIndex );
         uint64                        triangleCount = 0;
         for ( uint32 groupIndex = 0; groupIndex < group._count; ++groupIndex )
@@ -3511,7 +3502,7 @@ namespace sw
         const bool bLastWriter = isLastSwapchainWriter( passDesc );
         const bool bCopyToBack = target._bCaptureToBack == SW_TRUE && bLastWriter;
         if ( bCopyToBack && shouldDrawCaptureOnScreen( target ) == false )
-            context._pCmd->blitTexture( target._texture, getScreenTarget() );
+            context._pCmd->blitTexture( target._texture, _displayEncode.getScreenTarget() );
         if ( target._bCaptureFromOutput == SW_TRUE && bLastWriter )
             _pCapture->copyPresentCaptureFromOutput( *context._pCmd, target._texture, target._width, target._height, target._format );
         drawDevOverlay( context, passDesc, target ); // 사진 캡처가 끝난 뒤 화면에만 그린다

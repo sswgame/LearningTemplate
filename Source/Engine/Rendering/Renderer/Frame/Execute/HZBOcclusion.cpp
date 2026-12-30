@@ -29,7 +29,7 @@ namespace sw
 {
     namespace
     {
-        static_assert( ( 1u << ( HZBLayout::kTileMip + 1u ) ) == FrameRendererUtil::kOcclusionTileSize, "16 px 밉의 텍셀 하나가 가림 타일 한 변이어야 한다(hzb_build.hlsl kTileMip)" );
+        static_assert( ( 1u << ( HZBLayout::kTileMip + 1u ) ) == HZBLayout::kOcclusionTileSize, "16 px 밉의 텍셀 하나가 가림 타일 한 변이어야 한다(hzb_build.hlsl kTileMip)" );
     } // namespace
 
     void HZBOcclusion::ensurePlaceholder( IRHIDevice* pDevice )
@@ -155,7 +155,7 @@ namespace sw
                 pSnapshot->_viewProj                        = meta._viewProj;
                 pSnapshot->_columns                         = meta._columns;
                 pSnapshot->_rows                            = meta._rows;
-                pSnapshot->_tileSize                        = FrameRendererUtil::kOcclusionTileSize;
+                pSnapshot->_tileSize                        = HZBLayout::kOcclusionTileSize;
                 pSnapshot->_depthWidth                      = meta._depthWidth;
                 pSnapshot->_depthHeight                     = meta._depthHeight;
                 pSnapshot->_serial                          = serial;

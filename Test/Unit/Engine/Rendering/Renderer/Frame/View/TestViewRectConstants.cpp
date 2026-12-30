@@ -4,7 +4,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
-#include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
+#include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/EngineShaderText.h"
@@ -23,7 +23,7 @@ namespace
 /** @brief [ViewRectConstantsTest] 사각형 = 풀이면 배율은 정확히 1 이다 — 셰이더의 UV 변환(uv × 1, 상한 1)이 값을 바꾸지 않아 기존 골든이 그대로다. */
 SW_TEST_CASE( ViewRectConstantsTest, FullRectIsIdentity )
 {
-    const FrameRendererUtil::ViewRectConstants constants = FrameRendererUtil::makeViewRectConstants( 1280, 720, 1280, 720, float2::UnitScale );
+    const ViewRectConstants constants = ViewRectConstants::make( 1280, 720, 1280, 720, float2::UnitScale );
     SW_EXPECT_TRUE( constants._scale._x == 1.0f && constants._scale._y == 1.0f );
     SW_EXPECT_TRUE( constants._scale._z == 1.0f && constants._scale._w == 1.0f );
     SW_EXPECT_NEAR( 1280.0f, constants._size._x, kTolerance );
@@ -35,7 +35,7 @@ SW_TEST_CASE( ViewRectConstantsTest, FullRectIsIdentity )
 /** @brief [ViewRectConstantsTest] 줄어든 사각형은 그 비율의 배율이고, 지난 프레임 배율(TAA 히스토리)을 zw 에 싣는다. 풀보다 큰 사각형은 풀로 자른다. */
 SW_TEST_CASE( ViewRectConstantsTest, PartialRectScalesAndKeepsPreviousScale )
 {
-    const FrameRendererUtil::ViewRectConstants constants = FrameRendererUtil::makeViewRectConstants( 896, 504, 1280, 720, float2{ 0.8f, 0.8f } );
+    const ViewRectConstants constants = ViewRectConstants::make( 896, 504, 1280, 720, float2{ 0.8f, 0.8f } );
     SW_EXPECT_NEAR( 0.7f, constants._scale._x, kTolerance );
     SW_EXPECT_NEAR( 0.7f, constants._scale._y, kTolerance );
     SW_EXPECT_NEAR( 0.8f, constants._scale._z, kTolerance );
@@ -43,12 +43,12 @@ SW_TEST_CASE( ViewRectConstantsTest, PartialRectScalesAndKeepsPreviousScale )
     SW_EXPECT_NEAR( 896.0f, constants._size._x, kTolerance );
     SW_EXPECT_NEAR( 504.0f, constants._size._y, kTolerance );
 
-    const FrameRendererUtil::ViewRectConstants clipped = FrameRendererUtil::makeViewRectConstants( 2000, 900, 1280, 720, float2::UnitScale );
+    const ViewRectConstants clipped = ViewRectConstants::make( 2000, 900, 1280, 720, float2::UnitScale );
     SW_EXPECT_TRUE( clipped._scale._x == 1.0f && clipped._scale._y == 1.0f );
     SW_EXPECT_NEAR( 1280.0f, clipped._size._x, kTolerance );
     SW_EXPECT_NEAR( 720.0f, clipped._size._y, kTolerance );
 
-    const FrameRendererUtil::ViewRectConstants empty = FrameRendererUtil::makeViewRectConstants( 0, 0, 0, 0, float2::UnitScale );
+    const ViewRectConstants empty = ViewRectConstants::make( 0, 0, 0, 0, float2::UnitScale );
     SW_EXPECT_TRUE( empty._scale._x == 1.0f && empty._size._z == 0.0f );
 }
 

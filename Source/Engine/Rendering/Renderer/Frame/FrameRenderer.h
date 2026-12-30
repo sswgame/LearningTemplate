@@ -37,6 +37,7 @@
 #include "Engine/Rendering/Renderer/Graph/RenderGraph.h"
 #include "Engine/Rendering/Renderer/Lighting/RealtimeProbeUpdater.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPipelineRequest.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -137,41 +138,6 @@ namespace sw
     };
 
     /**
-     * @struct RenderPipelineRequest
-     * @brief 다 읽은 파이프라인 하나입니다. 게임 스레드의 엔진 코드가 골라 읽어(`FrameRendererSubsystem` · `SceneCapture`) 렌더러에 넘깁니다.
-     * @details 렌더러는 렌더 스레드에서도 파이프라인을 바꾸고(실행 중 변수 변경) 새로 선다(화면 밖 렌더러) — 경로가 아니라 읽은 것을 받으므로 렌더 스레드가 파일을 열 길이 없다
-     *          (유니티가 `RenderPipelineAsset` 을 메인 스레드에서 올려 렌더러에 넘기는 것과 같다).
-     */
-    struct RenderPipelineRequest
-    {
-        /** @brief 파이프라인 @p path 를 읽습니다(파일을 연다 — 렌더 스레드에서 부르지 않는다). 읽지 못하면 `_asset` 이 비고 이유는 로그에 남는다. */
-        [[nodiscard]] SW_API static RenderPipelineRequest load( string_view path );
-
-        /** @brief 그릴 파이프라인을 고르는 입력입니다(게임 스레드가 변수 · 설정에서 뜬다). */
-        struct Choice
-        {
-            string_view                       _commandLinePath{};     ///< `-gv_renderPipeline` — 이 파일 그대로 그린다(요구 기능을 보지 않는 측정 · 검증 스위치)
-            string_view                       _deferredPath{};        ///< 엔진 기본 디퍼드 — `_bDeferred` 면 계열이 이 파일 하나다
-            vector<string_view>               _listFamilyPath{};      ///< 엔진 렌더 설정의 계열(`RenderSettings::_listRenderPipeline`, 플랫폼 · 품질 단계)
-            string_view                       _defaultPath{};         ///< 계열의 기본 파일(`RenderSettings::_defaultRenderPipeline`)이고 계열에서 먼저 본다
-            span<const RenderPipelineFeature> _listRequiredFeature{}; ///< 팩이 요구한 기능(`PackEngineSettings::_listRequiredRenderFeature`)
-            bool                              _bDeferred{ false };    ///< `-gv_deferredShading`
-        };
-        /**
-         * @brief 계열에서 요구 기능을 모두 받는 파일을 기본 파일, 그다음 목록 차례로 찾아 읽습니다(파일을 연다 — 렌더 스레드에서 부르지 않는다). 명령줄 파일이 있으면 그것을 그대로 읽습니다.
-         * @details 받는 파일이 없거나 계열이 비면 오류를 남기고 `_asset` 이 빈 판입니다(렌더러가 서지 않는다 — 기능을 빼고 그리지 않는다). 읽지 못한 계열 파일은 그 오류로 멈춘다.
-         *          언리얼은 r.DBuffer 가 깊이 프리패스를 켜고 플랫폼 DeviceProfile 이 렌더러를 고르며, 유니티 URP 는 Quality 단계의 Pipeline Asset 이 Renderer 목록을 든다 — 이 둘을 계열 × 요구로 합친 꼴이다.
-         */
-        [[nodiscard]] SW_API static RenderPipelineRequest choose( const Choice& choice );
-
-        string                                _path{};  ///< 파이프라인 XML(비면 "정하지 않음" — 화면 밖 렌더러는 주 렌더러의 것을 쓴다)
-        shared_ptr<const RenderPipelineAsset> _asset{}; ///< 읽은 파이프라인(읽지 못했으면 비어 있다)
-
-        /** @brief 같은 판인지 봅니다. 같은 경로를 다시 읽은 판(핫 리로드)은 다른 판이다. 렌더러가 다시 지을지 · 화면 밖 렌더러를 함께 쓸지는 이것 하나로 정한다. */
-        [[nodiscard]] bool isSameAs( const RenderPipelineRequest& other ) const { return _path == other._path && _asset == other._asset; }
-    };
-
-    /**
      * @class FrameRenderer
      * @brief 프레임 경로를 담당합니다. RenderPipeline XML 에서 RenderGraph 를 만들고, GPUScene 과 MeshComponent 를 IRHIDevice 로 그립니다.
      * @details 뷰는 여럿일 수 있다. 주 시점 하나와 추가 뷰를 같은 그래프로 한 번씩 그린다.
@@ -190,22 +156,8 @@ namespace sw
     class SW_API FrameRenderer
     {
     public:
-        /**
-         * @struct Dependencies
-         * @brief 주 렌더러만 하는 일의 상대입니다 — 호스트(`FrameRendererSubsystem`)가 엔진 서비스로 채워 `FrameRenderer::linkDependencies` 로 넘긴다.
-         * @details 화면 밖 씬 렌더러(`OffscreenSceneRenderers`) · 도구 · 테스트의 렌더러는 비어 있다. 예전에는 렌더러가 스스로 전역에서 찾고 역할 표시 깃발로
-         *          다섯 곳을 갈랐다 — 표시를 빠뜨린 자리(트랜지언트를 놓을 때 렌더 타깃 목록 비우기)는 화면 밖 렌더러가 내려갈 때 주 렌더러의 목록을 지웠다.
-         */
-        struct Dependencies
-        {
-            FrameProfilerSubsystem*           _pProfiler{ nullptr };        ///< 패스별 GPU 시간 보고(타임스탬프 슬롯은 디바이스에 하나 — 렌더러 하나만 계측한다)
-            RenderExtensionRegistrySubsystem* _pExtensions{ nullptr };      ///< 모듈 렌더 확장(주 파이프라인에 붙는다)
-            RenderTargetRegistrySubsystem*    _pRenderTargets{ nullptr };   ///< 렌더 타깃 패널의 목록(주 시점의 첨부)
-            MaterialCache*                    _pPinnedMaterials{ nullptr }; ///< 고정 머티리얼의 PSO 미리 만들기 줄(줄은 하나 — 렌더러 하나만 꺼낸다)
-            GPUPixelInspectorSubsystem*       _pPixelInspector{ nullptr };  ///< 개발 명령 `gpu.inspect` · `gpu.thread` · `gpu.vertex` · `gpu.primitive` · `gpu.show` 의 선택(주 화면의 픽셀 — 미리보기 · 캡처는 고르지 않는다)
-            FrameSkipSubsystem*               _pSimulationOnly{ nullptr };  ///< 건너뛴 프레임의 따라잡기 보고(번호는 주 패킷이 싣는다)
-            RenderDebugRegistrySubsystem*     _pRenderDebug{ nullptr };     ///< 렌더링 런타임 디버그 우편함(프레임 디버거 · 통계 · 그래프 사본 · 버퍼 보기 — 주 시점만)
-        };
+        /** @brief 주 렌더러만 하는 일의 상대입니다. 호스트가 이 이름으로 채워 `linkDependencies` 로 넘긴다. */
+        using Dependencies = FrameRenderState::Dependencies;
 
         REFLECT_BODY( DevReflect );
 
@@ -229,12 +181,7 @@ namespace sw
         [[nodiscard]] bool initialize( IRHIDevice* pDevice, TaskSubsystem* pTaskManager, const RenderFrameSettings& settings, const RenderPipelineRequest& pipeline,
                                        const OcclusionCullingSettings& occlusionConfig );
         /** @brief 주 렌더러만 하는 일의 상대를 겁니다(`Dependencies`). `initialize` 앞에 부릅니다(파이프라인 로드가 렌더 타깃을 공개한다). */
-        void linkDependencies( const Dependencies& host )
-        {
-            _host                   = host;
-            _state._pRenderDebug    = host._pRenderDebug;
-            _state._pPixelInspector = host._pPixelInspector;
-        }
+        void linkDependencies( const Dependencies& host ) { _state._host = host; }
         /**
          * @brief 화면 밖 씬(미리보기 · 캡처) 하나를 그리는 렌더러로 초기화합니다(`OffscreenSceneRenderers` 가 만든다).
          * @details @p mainRenderer 의 TaskSubsystem 를 쓰고, @p pipeline 의 경로가 비면 그 파이프라인과 PSO 저장소를 함께 쓴다(같은 파이프라인이면 PSO 가 같다).
@@ -328,7 +275,7 @@ namespace sw
          * @brief 화면에 쓰는 대상입니다. `kRHIBackBufferTexture` 이면 스왑체인(백버퍼) 그대로이고, HDR 출력이면 SDR UI RT(`FrameDisplayEncode`)입니다.
          * @details 렌더 스레드의 UI 패스도 여기에 쓰고, HDR 이면 끝에 `recordScreenOutput` 이 스왑체인 이미지로 옮긴다. 미리 돌린 화면(Android)도 백버퍼이고, 화면 쓰기가 돌려 쓴다.
          */
-        RHITextureHandle getScreenTarget() const { return _displayEncode.isActive() ? _displayEncode.getUITarget() : kRHIBackBufferTexture; }
+        RHITextureHandle getScreenTarget() const { return _displayEncode.getScreenTarget(); }
         /**
          * @brief HDR 출력이면 UI 를 합성하고 인코딩해 스왑체인 이미지로 옮깁니다(프레임의 마지막 화면 쓰기 뒤 · 표시 앞). SDR 은 아무것도 하지 않는다.
          * @details HDR 의 UI RT 비우기(다음 프레임의 화면 쓰기가 Load 로 연다)도 여기서 한다.
@@ -344,7 +291,7 @@ namespace sw
         void acceptCanvasAtlasUploads( RenderFramePacketDeltas& inoutDeltas );
 
         /** @brief 개발 검사 셋입니다(렌더 스레드 프레임 끝 `IRenderDebugHook::serviceAfterFrameEnd`). 개발 도구가 없는 구성은 nullptr 입니다. */
-        [[nodiscard]] IRenderDebugHook* findDebugChecks() const { return _passExecutor.findDebugChecks(); }
+        [[nodiscard]] IRenderDebugHook* findDebugChecks() const { return _recorder.findDebugChecks(); }
 
         /**
          * @brief 주 출력(게임 창, 에디터 게임 뷰)의 보기 모드를 정합니다. `-gv_viewMode` 와 테스트가 씁니다.
@@ -376,7 +323,7 @@ namespace sw
          * @details 가림 판정(`RenderFrameSettings::_bOcclusionCulling`)이 꺼졌거나 사본이 아직 없거나 기록을 버린 프레임(처음 · 컷) 뒤면 nullptr — 부르는 쪽은 가림을 보지 않는다.
          *          `RenderViewCollector` 가 모니터의 "지난 프레임에 그려졌나" 판정에 쓴다(`OcclusionTileSnapshot::isSphereOccluded`).
          */
-        shared_ptr<const OcclusionTileSnapshot> getOcclusionSnapshot() const { return _passExecutor.getOcclusionSnapshot(); }
+        shared_ptr<const OcclusionTileSnapshot> getOcclusionSnapshot() const { return _recorder.getOcclusionSnapshot(); }
         /** @brief 찍는 뷰(`RenderViewRequest::_captureSerial`)의 그림을 받는 우편함입니다. 게임 스레드가 읽습니다. */
         const shared_ptr<FrameViewCaptureMailbox>& getViewCaptureMailbox() const { return _viewResources.getViewCapture().getMailbox(); }
         /** @brief 프레임마다 올리는 진단 값입니다. 어느 스레드에서 읽어도 됩니다. */
@@ -385,13 +332,7 @@ namespace sw
         const DevCounter& getWaterRippleSteps() const { return _state._waterRipple.getStepCount(); }
         /** @brief GPU 메시 입자의 되읽기입니다(감시 값 `VFX.GPUMesh*`). 게임 스레드는 원자값만 읽습니다(`hasValue` · `getEmitterCount` · `readCounts`). */
         const VFXGPUMeshReadback& getVFXGPUMeshReadback() const { return _state._vfxMeshReadback; }
-        /** @brief 주 시점 GPU 컬링 통계(그린 · 후보 인스턴스 수, 몇 프레임 늦게 되읽은 값)입니다. 어느 스레드에서 불러도 됩니다(렌더 디버거). */
-        RenderCullStats getCullStats() const { return _state._passVisibility.getCullStats(); }
-        /** @brief 시점(주 시점 · 추가 뷰 · 그림자 · 비 가림)마다의 컬링 수를 복사합니다. `requestCullReasons` 를 부르는 동안만 채워진다. 어느 스레드에서 불러도 됩니다. */
-        void copyViewCullStats( vector<RenderViewCullStats>& outListView ) const { _state._passVisibility.copyViewCullStats( outListView ); }
-        /** @brief 컬링 통계의 빠진 수를 절두체 밖 · 가림으로 나눠 세 달라고 합니다(렌더 디버거 · 감시 값). 어느 스레드에서 불러도 됩니다. */
-        void requestCullReasons() { _state._passVisibility.requestCullReasons(); }
-        /** @brief 패스 빼기 판정의 누적 수를 읽는 자리입니다(감시 값 `Render.VisibilityFrustumOverrides` · `Render.VisibilityHiddenDrawnFrames`). 누적 칸은 원자라 어느 스레드에서 읽어도 됩니다. */
+        /** @brief 컬링 되읽기입니다 — 주 시점 · 시점마다의 컬링 통계와 그 요청(렌더 디버거), 패스 빼기 판정의 누적 수(감시 값 `Render.Visibility*`). const 함수는 어느 스레드에서 불러도 됩니다. */
         const PassVisibilityReadback& getPassVisibility() const { return _state._passVisibility; }
         /** @brief GPU 프레임 시계입니다. 게임 스레드는 `getState` · `getLatest` 만 읽습니다(원자값, 락 없음). 원하는지는 패킷이 렌더 스레드로 나릅니다. */
         const GPUFrameTimer& getGPUFrameTimer() const { return _state._gpuFrameClock; }
@@ -636,7 +577,7 @@ namespace sw
         FrameFog                  _fog;
         FramePostProcessMaterials _postProcessMaterials; ///< 후처리 머티리얼의 원소 버퍼 · PSO(뷰마다 셋업에서 `prepareView`)
         /**
-         * @brief 모듈 렌더 확장의 프레임 받아들이기(확장 훅 · 프록시 요소 · 패스 선언 검사 · 프로그램 PSO · 임시 텍스처 · 요소 메시)입니다. 그래프에 묶고 기록하는 일은 패스 실행(`_passExecutor`)이 한다.
+         * @brief 모듈 렌더 확장의 프레임 받아들이기(확장 훅 · 프록시 요소 · 패스 선언 검사 · 프로그램 PSO · 임시 텍스처 · 요소 메시)입니다. 그래프에 묶고 기록하는 일은 패스 실행(`_recorder`)이 한다.
          * @details `_psoManager` 를 참조로 쓰므로 그 뒤에 선언한다. 언리얼 `FSceneViewExtensions` 가 확장을 모으고 장면 렌더러가 훅 자리마다 부르는 나눔과 같다.
          */
         FrameExtensionPasses _extensionHost;
@@ -670,8 +611,7 @@ namespace sw
          * @details 프레임 데이터(`_state`)와 협력 객체(`_psoManager` · `_autoExposure` · `_upscale` · `_fog` · `_extensionHost` · `_pCapture` · `_displayEncode`)를 참조로 쓰므로 그들보다 뒤에 선언한다.
          *          언리얼 `FSceneRenderer::Render` 가 뷰마다 RDG 패스를 더하고 실행하는 자리다.
          */
-        FrameRecorder    _passExecutor;
-        Dependencies     _host; ///< 주 렌더러만 하는 일의 상대(`linkDependencies`). 화면 밖 렌더러는 비어 있다
+        FrameRecorder    _recorder;
         string           _statusMessage;
         RHITextureHandle _publishedDisplaySceneTarget; ///< 렌더 타깃 목록에 마지막으로 실은 HDR 장면 출력 RT — 바뀌면 목록을 다시 공개한다(그 RT 는 풀과 따로 만든다)
 

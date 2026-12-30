@@ -11,7 +11,6 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsVariables.h"
 #include "Engine/Rendering/Graphics/2D/Render2DSettings.h"
-#include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderViewScheduler.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
@@ -110,8 +109,8 @@ namespace sw
                 const bool bIntegerUpscale = zoom > 0 && width > 0.0f && height > 0.0f;
                 if ( bIntegerUpscale )
                 {
-                    width  = static_cast<float32>( FrameRendererUtil::computeViewPoolExtent( width, 1.0f, zoom ) );
-                    height = static_cast<float32>( FrameRendererUtil::computeViewPoolExtent( height, 1.0f, zoom ) );
+                    width  = static_cast<float32>( RenderViewSettings::computeViewPoolExtent( width, 1.0f, zoom ) );
+                    height = static_cast<float32>( RenderViewSettings::computeViewPoolExtent( height, 1.0f, zoom ) );
                 }
                 return ( width > 0.0f && height > 0.0f ) ? width / height : kFallbackAspectRatio;
             }
@@ -250,8 +249,8 @@ namespace sw
             RenderViewScheduler::Candidate& candidate = listCandidate.emplace_back();
             candidate._viewID                         = request._viewID;
             candidate._updateRate                     = MathUtil::max( 0.0f, output._updateRate );
-            candidate._pixelCount                     = FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( request._outputWidth ), request._settings._resolutionScale, zoom ) *
-                                                        FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( request._outputHeight ), request._settings._resolutionScale, zoom );
+            candidate._pixelCount                     = RenderViewSettings::computeViewPoolExtent( static_cast<float32>( request._outputWidth ), request._settings._resolutionScale, zoom ) *
+                                                        RenderViewSettings::computeViewPoolExtent( static_cast<float32>( request._outputHeight ), request._settings._resolutionScale, zoom );
             candidate._bBudgeted                      = request._outputType == RenderViewOutputType::RenderTexture ? SW_TRUE : SW_FALSE;
             listCameraOutput.push_back( &output );
             outListView.push_back( std::move( request ) );

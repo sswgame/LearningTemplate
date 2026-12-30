@@ -14161,6 +14161,9 @@
     "MaterialUnpin": "MaterialCache::Handle — 고정도 캐시의 핸들 하나로 쥔다(2026-12-30)",
     "PreviewMaterialHandle": "MaterialCache::Handle — 머티리얼을 빌리는 값은 캐시의 핸들 하나다(2026-12-30)",
     "acquireForDraw": "MaterialCache::acquire — 빌리는 길은 하나이고 할 일은 `AcquireMode` 로 가른다(2026-12-30)",
+    "_passExecutor": "FrameRenderer::_recorder — 형식 이름(FrameRecorder)과 칸 이름을 맞춘다(2026-12-30)",
+    "kDefaultTransientSize": "TransientAttachmentPool::kDefaultSize — 번역 단위들이 함께 쓰던 모음(FrameRendererUtil)에서 주인 형식으로 옮겼다(2026-12-30)",
+    "makeViewRectConstants": "ViewRectConstants::make — 번역 단위들이 함께 쓰던 모음(FrameRendererUtil)에서 주인 형식으로 옮겼다(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

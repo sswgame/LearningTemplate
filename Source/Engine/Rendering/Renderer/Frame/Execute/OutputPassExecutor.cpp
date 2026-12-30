@@ -16,7 +16,6 @@
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
-#include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameAutoExposure.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameUpscale.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
@@ -32,6 +31,17 @@ namespace sw
     template <>
     struct PassExecutorBody<OutputPassExecutor>
     {
+        static constexpr float4 kBlackClear = { 0.0f, 0.0f, 0.0f, 1.0f }; ///< 정수 업스케일이 남기는 띠의 색
+
+        /**
+         * @brief 정수 업스케일 뷰를 출력 사각형 가운데에 놓는 한 축의 시작 픽셀입니다. 남는 픽셀은 양쪽에 반씩(왼쪽 · 위가 내림) 띠로 남습니다.
+         */
+        static uint32 computeUpscaleOffset( uint32 rectStartPixels, uint32 rectPixels, uint32 poolPixels, uint32 upscaleZoom )
+        {
+            const uint32 scaledPixels = poolPixels * upscaleZoom;
+            return rectStartPixels + ( scaledPixels < rectPixels ? ( rectPixels - scaledPixels ) / 2u : 0u );
+        }
+
         /** @brief 톤맵 패스입니다. 일반 풀스크린과 같고, 톤맵이 화면에 바로 그릴 수 있는 뷰(`FrameViewTarget::_bTonemapToOutput`)는 주 출력에 그립니다(`drawTonemapToOutput`). */
         static void executeTonemapPass( const ViewPassExecuteContext& input )
         {
@@ -94,7 +104,7 @@ namespace sw
             const RHIRenderPassLoadOp outputLoad  = ( recorder.isRenderingExtraView() && bOwnOutput == false ) ? RHIRenderPassLoadOp::Load
                                                   : bFullRect                                                  ? RHIRenderPassLoadOp::DontCare
                                                                                                                : RHIRenderPassLoadOp::Clear;
-            const float4&             outputClear = upscaleZoom > 0 ? FrameRendererUtil::kBlackClear : recorder._state._clearColor;
+            const float4&             outputClear = upscaleZoom > 0 ? kBlackClear : recorder._state._clearColor;
             if ( sourceTexture != nullptr )
             {
                 recorder.registerPassTexture( context, EngineTextureRole::SourceColor, sourceName );
@@ -121,9 +131,9 @@ namespace sw
                     {
                         // Present 원본은 출력 공간이다(시간 업스케일이 없으면 렌더 공간과 같은 크기).
                         const TransientAttachmentPool& pool = recorder.getActivePool();
-                        viewport._x                         = static_cast<float32>( FrameRendererUtil::computeUpscaleOffset(
+                        viewport._x                         = static_cast<float32>( computeUpscaleOffset(
                             static_cast<uint32>( viewport._x ), static_cast<uint32>( viewport._width ), pool.getOutputWidth(), upscaleZoom ) );
-                        viewport._y                         = static_cast<float32>( FrameRendererUtil::computeUpscaleOffset(
+                        viewport._y                         = static_cast<float32>( computeUpscaleOffset(
                             static_cast<uint32>( viewport._y ), static_cast<uint32>( viewport._height ), pool.getOutputHeight(), upscaleZoom ) );
                         viewport._width                     = static_cast<float32>( pool.getOutputWidth() * upscaleZoom );
                         viewport._height                    = static_cast<float32>( pool.getOutputHeight() * upscaleZoom );
