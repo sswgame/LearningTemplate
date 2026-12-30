@@ -17,9 +17,8 @@
 
 namespace sw::editor
 {
-    DataTableViewModel::DataTableViewModel( const DocumentEditRecorder& recorder, CommandStack& stack, Delegate<EditInteraction()> readInteraction )
+    DataTableViewModel::DataTableViewModel( CommandStack& stack, Delegate<EditInteraction()> readInteraction )
         : _localization{ stack, std::move( readInteraction ) }
-        , _pRecorder{ &recorder }
         , _listGameDataFile{}
         , _gameData{}
         , _gameDataJob{}
@@ -98,16 +97,16 @@ namespace sw::editor
     void DataTableViewModel::commitGameDataRawEdit()
     {
         _gameData.syncTableFromRawText();
-        _pRecorder->notifyEdited( "Edit Game Data Text" ); // 글 상자를 치는 동안은 상호작용 구간 하나다
+        getEditRecorder().notifyEdited( "Edit Game Data Text" ); // 글 상자를 치는 동안은 상호작용 구간 하나다
     }
 
     void DataTableViewModel::commitGameDataTableEdit()
     {
         _gameData.syncRawTextFromTable();
-        _pRecorder->notifyEdited( "Edit Game Data Table" );
+        getEditRecorder().notifyEdited( "Edit Game Data Table" );
     }
 
-    bool DataTableViewModel::applyGameDataText( string_view text )
+    bool DataTableViewModel::applyText( string_view text )
     {
         _gameData.restoreText( text );
         return true; // 원문을 그대로 받으므로 지지 않는다

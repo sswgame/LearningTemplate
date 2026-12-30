@@ -17,7 +17,7 @@
 namespace sw::editor
 {
     CatalogPanelBase::CatalogPanelBase( const CatalogPanelDesc& desc )
-        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, desc._initialSize )
+        : EditorModelDocumentPanelBase{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, desc._initialSize }
         , _inheritanceSource{}
         , _pMarkPrefix{ desc._pMarkPrefix }
         , _listWidth{ desc._listWidth }
@@ -62,7 +62,7 @@ namespace sw::editor
 
     void CatalogPanelBase::drawResult()
     {
-        const CatalogFileSession& session = getCatalogSession();
+        const CatalogFileSession& session = getDocumentModel();
         const string&             status  = session.getStatus();
         if ( status.empty() == false )
             ImGui::TextDisabled( "%s", status.c_str() );
@@ -89,7 +89,7 @@ namespace sw::editor
         if ( hasFile() == false )
             return false;
         // 쓰기 차례(깨진 원문 · 디스크의 앞 글 · 쓰기 문 · 저장 지점)는 세션의 것 하나다. 검증만 파생이 고른다.
-        if ( editCatalogSession().writeDocument( writer, getDocumentDiskPath(), getLoadedAssetPath() ) == false )
+        if ( editDocumentModel().writeDocument( writer, getDocumentDiskPath(), getLoadedAssetPath() ) == false )
             return false;
         validateSavedFile();
         return true;
@@ -97,25 +97,14 @@ namespace sw::editor
 
     void CatalogPanelBase::validateSavedFile()
     {
-        editCatalogSession().validateSavedFile( getLoadedAssetPath() );
-    }
-
-    string CatalogPanelBase::captureDocumentText() const
-    {
-        return getCatalogDocument().getText();
-    }
-
-    bool CatalogPanelBase::applyDocumentText( string_view text )
-    {
-        editCatalogDocument().applyText( text ); // 표 · 항목 다시 짓기는 문서의 적용 콜백이 한다
-        return true;
+        editDocumentModel().validateSavedFile( getLoadedAssetPath() );
     }
 
     void CatalogPanelBase::revertToSavedText()
     {
         editCatalogDocument().revert();
         onCatalogTextReplaced();
-        editCatalogSession().setStatus( SW_LOCKEY( "EdStatus", "CatalogReverted" ) );
+        editDocumentModel().setStatus( SW_LOCKEY( "EdStatus", "CatalogReverted" ) );
         SW_LOG_INFO_ID( "Catalog.Reverted", "Catalog reverted %#", getLoadedAssetPath().c_str() );
     }
 

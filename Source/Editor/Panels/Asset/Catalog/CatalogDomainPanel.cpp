@@ -27,7 +27,7 @@ namespace sw::editor
 
     void CatalogDomainPanel::reportEdit( bool bEdited )
     {
-        editCatalogSession().reportEdit( bEdited );
+        editDocumentModel().reportEdit( bEdited );
     }
 
     bool CatalogDomainPanel::drawLoadFailure()
@@ -156,12 +156,12 @@ namespace sw::editor
         return getDomainModel().canOpenPath( assetPath );
     }
 
-    const CatalogFileSession& CatalogDomainPanel::getCatalogSession() const
+    const CatalogFileSession& CatalogDomainPanel::getDocumentModel() const
     {
         return getDomainModel().getSession();
     }
 
-    CatalogFileSession& CatalogDomainPanel::editCatalogSession()
+    CatalogFileSession& CatalogDomainPanel::editDocumentModel()
     {
         return editDomainModel().editSession();
     }

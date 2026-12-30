@@ -10,19 +10,44 @@
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 namespace sw::editor
 {
-    expected<ReadResult, string> RetargetProfileEditModel::readDocument( string_view path, RetargetProfile& outStaged, string& /*outStatus*/ ) const
+    expected<ReadResult, string> RetargetProfileEditModel::readDocument( string_view path, RetargetProfile& outStaged, string& outStatus ) const
     {
         // 없는 경로는 새 프로필이다 — 빈 문서로 시작하고 저장하면 파일을 만든다(스켈레톤 · 뿌리와 골반이 묶이기 전에는 저장되지 않는다).
         if ( path.empty() || AssetIO::hasAsset( AssetID{ path } ) == false )
+        {
+            outStatus = SW_LOCKEY( "EdPlugin", "RetargetNewProfile" );
             return ReadResult::Missing;
+        }
         const shared_ptr<const RetargetProfile> pLoaded = SharedAssetCache<RetargetProfile>::load( path ).snapshot();
         if ( pLoaded == nullptr )
-            return ReadResult::Invalid; // 까닭은 캐시 읽기가 로그로 남겼다
+            return unexpected( SW_LOCKEY( "EdPlugin", "RetargetUnreadable" ) ); // 까닭은 캐시 읽기가 로그로 남겼다
         outStaged = *pLoaded;
+        outStatus = SW_LOCKEY( "EdPlugin", "RetargetLoaded" );
         return ReadResult::Read;
+    }
+
+    void RetargetProfileEditModel::applyDocument( string_view /*path*/, RetargetProfile&& staged, ReadResult /*result*/ ) noexcept
+    {
+        _profile = std::move( staged );
+        ++_loadCount;
+    }
+
+    bool RetargetProfileEditModel::applyText( string_view text )
+    {
+        RetargetProfile restored;
+        if ( restored.loadFromDetachedText( text, "retarget undo" ) == false )
+        {
+            _status = SW_LOCKEY( "EdPlugin", "RetargetUndoStepUnreadable" );
+            return false;
+        }
+        restored.setBaseID( _profile.getBaseID() ); // 되돌리기 글은 펼친 한 벌이다 — 문서의 부모는 그대로 둬야 저장이 차이로 쓴다
+        _profile = std::move( restored );
+        ++_loadCount;
+        return true;
     }
 
     void RetargetProfileEditModel::setSkeletonPaths( string_view sourcePath, string_view targetPath )

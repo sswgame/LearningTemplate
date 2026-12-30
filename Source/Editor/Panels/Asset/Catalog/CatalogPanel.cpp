@@ -74,8 +74,8 @@ namespace sw::editor
             /** @brief 파일 색인 잡을 냅니다(아직 색인이 없을 때만). */
             void onPanelOpened() override;
 
-            const CatalogFileSession& getCatalogSession() const override { return _session; }
-            CatalogFileSession&       editCatalogSession() override { return _session; }
+            const CatalogFileSession& getDocumentModel() const override { return _session; }
+            CatalogFileSession&       editDocumentModel() override { return _session; }
             void                      onCatalogTextReplaced() override { _tableEditor.reset(); }
             void                      updateCatalog() override;
             void                      drawToolbarLead() override;

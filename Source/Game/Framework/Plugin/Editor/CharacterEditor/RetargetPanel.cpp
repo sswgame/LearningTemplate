@@ -86,7 +86,7 @@ namespace sw::editor
      * @class RetargetPanel
      * @brief 리타깃 프로필 편집 창입니다. 파일 머리말 참고.
      */
-    class RetargetPanel final : public EditorPreviewPanel
+    class RetargetPanel final : public EditorModelDocumentPanel<RetargetProfileEditModel, EditorPreviewPanel>
     {
     private:
         static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 120.0f, 47.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
@@ -160,8 +160,6 @@ namespace sw::editor
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         bool               canAcceptDocumentPath( string_view assetPath ) const override;
-        string             captureDocumentText() const override { return _model.getProfile().toXML(); }
-        [[nodiscard]] bool applyDocumentText( string_view text ) override;
 
         /** @brief 맞춤(F)이 담을 구입니다. 처음 열 때의 카메라와 같은 값입니다. */
         bool tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override { return _preview.tryGetFrameSphere( outCenter, outRadius ); }
@@ -196,12 +194,10 @@ namespace sw::editor
         void syncFromProfile();
 
     private:
-        RetargetProfileEditModel  _model; ///< 편집 중인 프로필과 편집 연산(연산이 알린다 — 감사 E-16)
         RetargetProfileInspection _inspection;
         RetargetPreviewViewModel  _preview;
         vector<ChainText>         _listChainText;
         string                    _inspectionError;
-        string                    _status;
         string                    _sourceSkeleton;
         string                    _targetSkeleton;
         string                    _newDocumentPath;
@@ -212,7 +208,8 @@ namespace sw::editor
         string                    _newPairSource;
         string                    _newPairTarget;
         string                    _newPoseBone;
-        WatchValues               _published; ///< 감시 값이 읽는 게시 값
+        WatchValues               _published;     ///< 감시 값이 읽는 게시 값
+        uint32                    _seenLoadCount; ///< 칸 · 미리보기 · 점검을 맞춘 때의 `RetargetProfileEditModel::getLoadCount`
     };
 
     SW_EDITOR_PANEL( RetargetPanel, RetargetPanel::kPanelID, EditorPanelCategory::Custom, Extension );
@@ -227,13 +224,11 @@ namespace sw::editor
                          (&EditorPanelWatch::readAnyField<&RetargetPanel::getPublished, &RetargetPanel::WatchValues::_poseTurnDegrees>), Simulation );
 
     RetargetPanel::RetargetPanel()
-        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
-        , _model{}
+        : EditorModelDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
         , _inspection{}
         , _preview{}
         , _listChainText{}
         , _inspectionError{}
-        , _status{}
         , _sourceSkeleton{}
         , _targetSkeleton{}
         , _newDocumentPath{}
@@ -245,8 +240,8 @@ namespace sw::editor
         , _newPairTarget{}
         , _newPoseBone{}
         , _published{}
+        , _seenLoadCount{ 0 }
     {
-        _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델 연산이 낸다(감사 E-16)
     }
 
     void RetargetPanel::drawDocumentContent()
@@ -254,6 +249,8 @@ namespace sw::editor
         beginPreviewFrame();
         updateFocusedDocument();
         ensureDocumentLoaded();
+        if ( _seenLoadCount != _model.getLoadCount() )
+            syncFromProfile(); // 읽기 · 되돌리기가 프로필을 바꿨다 — 앞 프로필의 글이 칸에 남아 있으면 고칠 때 섞인다
         drawNewDocumentRow();
         drawDocumentOpenBar( "retarget" );
         _published._targetPoseCount     = static_cast<uint32>( _model.getProfile().getTargetPose().size() );
@@ -282,7 +279,7 @@ namespace sw::editor
             drawBonePairRows();
         if ( drawSection( SW_LOCKEY( "EdPluginWidget", "Check" ), "Check" ) )
             drawInspection();
-        EditorWidgets::drawPanelStatus( _status.c_str() );
+        EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );
     }
 
     bool RetargetPanel::saveDocument( AssetWriter& writer )
@@ -292,17 +289,17 @@ namespace sw::editor
         _inspectionError               = inspected.has_value() ? string{} : StringUtil::toString( inspected.error() );
         if ( inspected.has_value() == false )
         {
-            _status = SW_LOCKEYFORMAT( "EdPlugin", "RetargetNotSaved", TextArgumentList().addText( "reason", _inspectionError ) );
+            _model.setStatus( SW_LOCKEYFORMAT( "EdPlugin", "RetargetNotSaved", TextArgumentList().addText( "reason", _inspectionError ) ) );
             return false;
         }
         const optional<DiskPath> writePath = getDocumentDiskPath();                                                               // 읽은 그 자리
         if ( writePath.has_value() == false || writer.saveAsset( *writePath, _model.getProfile() ) != AssetWriteResult::Written ) // 변형(`_base`)은 부모와의 차이로 쓴다
         {
-            _status = writePath.has_value() == false ? SW_LOCKEY( "EdPlugin", "StatusNoWritePath" ) : SW_LOCKEY( "EdPlugin", "RetargetWriteFailed" );
+            _model.setStatus( writePath.has_value() == false ? SW_LOCKEY( "EdPlugin", "StatusNoWritePath" ) : SW_LOCKEY( "EdPlugin", "RetargetWriteFailed" ) );
             return false;
         }
         SW_LOG_INFO_ID( "RetargetPanel.RetargetProfileSaved", "Retarget profile saved to %#", writePath->c_str() );
-        _status = SW_LOCKEY( "EdPlugin", "RetargetSaved" );
+        _model.setStatus( SW_LOCKEY( "EdPlugin", "RetargetSaved" ) );
         return true;
     }
 
@@ -313,36 +310,15 @@ namespace sw::editor
 
     ReadResult RetargetPanel::loadDocument( string_view path )
     {
-        const ReadResult result = _model.loadDocument( path );
-        if ( result == ReadResult::Invalid )
-        {
-            _status = SW_LOCKEY( "EdPlugin", "RetargetUnreadable" ); // 열린 프로필 · 칸 · 미리보기는 그대로다
-            return result;
-        }
-        // 문서를 새로 읽으면 스켈레톤 파일도 지금 것을 본다. 칸도 새 프로필에 맞춘다 — 앞 문서의 글이 칸에 남아 있으면 고칠 때 섞인다.
-        _preview.reloadSkeletons( _model.getProfile() );
-        syncFromProfile();
-        _status = result == ReadResult::Missing ? SW_LOCKEY( "EdPlugin", "RetargetNewProfile" ) : SW_LOCKEY( "EdPlugin", "RetargetLoaded" );
+        const ReadResult result = EditorModelDocumentPanel::loadDocument( path );
+        if ( result != ReadResult::Invalid )
+            _preview.reloadSkeletons( _model.getProfile() ); // 문서를 새로 읽으면 스켈레톤 파일도 지금 것을 본다(칸 · 점검은 다음 그리기가 맞춘다)
         return result;
-    }
-
-    bool RetargetPanel::applyDocumentText( string_view text )
-    {
-        // 모델은 문서를 통째로 바꾸는 `replace` 로만 받는다(편집 연산 밖에서 프로필을 고치는 길이 없다). 그래서 새 프로필에 읽어 넘긴다.
-        RetargetProfile restored;
-        if ( restored.loadFromDetachedText( text, "retarget undo" ) == false )
-        {
-            _status = SW_LOCKEY( "EdPlugin", "RetargetUndoStepUnreadable" );
-            return false;
-        }
-        restored.setBaseID( _model.getProfile().getBaseID() ); // 되돌리기 글은 펼친 한 벌이다 — 문서의 부모는 그대로 둬야 저장이 차이로 쓴다
-        _model.replace( std::move( restored ) );
-        syncFromProfile();
-        return true;
     }
 
     void RetargetPanel::syncFromProfile()
     {
+        _seenLoadCount  = _model.getLoadCount();
         _sourceSkeleton = string_view( _model.getProfile().getSourceSkeletonPath() );
         _targetSkeleton = string_view( _model.getProfile().getTargetSkeletonPath() );
         _arrPairName[0] = _model.getProfile().getSourceRoot().c_str();
@@ -368,7 +344,7 @@ namespace sw::editor
 
     void RetargetPanel::refreshAfterEdit()
     {
-        _status.clear(); // "Saved" 같은 앞 결과는 고친 뒤에는 맞지 않다(알림 · 되돌리기 이름은 연산을 한 모델이 냈다)
+        _model.setStatus( {} ); // "Saved" 같은 앞 결과는 고친 뒤에는 맞지 않다(알림 · 되돌리기 이름은 연산을 한 모델이 냈다)
         syncFromProfile();
     }
 
@@ -512,7 +488,7 @@ namespace sw::editor
         if ( listBone.empty() )
         {
             // 본 목록이 빈 사슬은 다시 읽을 때 오류다 — 되돌리기가 그 글로 돌아오면 프로필이 비어 버린다. 사슬을 지우는 길은 Remove 다.
-            _status   = SW_LOCKEY( "EdPlugin", "RetargetChainNeedsBones" );
+            _model.setStatus( SW_LOCKEY( "EdPlugin", "RetargetChainNeedsBones" ) );
             inoutText = RetargetProfileEditModel::joinNames( listCurrentBone );
             return false;
         }
@@ -544,7 +520,7 @@ namespace sw::editor
                 }
                 else if ( ( chain._name == newChainName ) == false )
                 {
-                    _status    = SW_LOCKEY( "EdPlugin", "RetargetChainNameInvalid" );
+                    _model.setStatus( SW_LOCKEY( "EdPlugin", "RetargetChainNameInvalid" ) );
                     text._name = chain._name.c_str();
                 }
             }

@@ -79,7 +79,8 @@ SW_TEST_CASE( InputMapViewModelTest, GameSettingsPathOpensTheSourceList )
     SW_EXPECT_FALSE( InputMapViewModel::isSourceListPath( sourceListPath ) ); // 선언하기 전에는 이름이 gamesettings.xml 이어도 맵 파일로 본다
     SW_REQUIRE_TRUE( Util::declareSourceList( pack ) );
     InputMapViewModelTestRecorder documentRecorder;
-    InputMapViewModel             document{ documentRecorder._recorder };
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( documentRecorder._recorder );
     SW_EXPECT_FALSE( InputMapViewModel::isSourceListPath( "engine/input/actions/default.input.xml" ) );
     SW_EXPECT_TRUE( InputMapViewModel::isSourceListPath( sourceListPath ) );
     // 문서 판정은 입력 맵 종류의 접미사 표(`InputMap::kAssetType`)와 묶음 선언이다 — 종류는 표에 올라 있다.
@@ -98,7 +99,8 @@ SW_TEST_CASE( InputMapViewModelTest, GameSettingsPathOpensTheSourceList )
 SW_TEST_CASE( InputMapViewModelTest, EditsThatChangeNothingStayClean )
 {
     InputMapViewModelTestRecorder documentRecorder;
-    InputMapViewModel             document{ documentRecorder._recorder };
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( documentRecorder._recorder );
     SW_EXPECT_EQUAL( documentRecorder._count, 0u ); // 알린 편집이 없다
     SW_EXPECT_FALSE( document.createAction( "", InputActionValueType::Boolean ) );
     SW_EXPECT_FALSE( document.setBindingNegate( hashed_string( "Missing" ), 0, true ) );
@@ -111,13 +113,15 @@ SW_TEST_CASE( InputMapViewModelTest, EditsThatChangeNothingStayClean )
 SW_TEST_CASE( InputMapViewModelTest, EditsThatChangeTheMapMarkItDirty )
 {
     InputMapViewModelTestRecorder createdRecorder;
-    InputMapViewModel             created{ createdRecorder._recorder };
+    InputMapViewModel             created;
+    created.setDocumentEditRecorder( createdRecorder._recorder );
     SW_EXPECT_TRUE( created.createAction( "Jump", InputActionValueType::Boolean ) );
     SW_EXPECT_TRUE( createdRecorder._count > 0u ); // 편집을 알렸다(미저장 · 되돌리기)
 
     InputMapViewModelTestRecorder resetRecorder;
 
-    InputMapViewModel reset{ resetRecorder._recorder };
+    InputMapViewModel reset;
+    reset.setDocumentEditRecorder( resetRecorder._recorder );
     reset.resetAllBindingsToDefault();
     SW_EXPECT_TRUE( resetRecorder._count > 0u ); // 편집을 알렸다(미저장 · 되돌리기)
 }
@@ -126,7 +130,8 @@ SW_TEST_CASE( InputMapViewModelTest, EditsThatChangeTheMapMarkItDirty )
 SW_TEST_CASE( InputMapViewModelTest, LayerToggleMarksDirtyOnlyWhenItChanges )
 {
     InputMapViewModelTestRecorder documentRecorder;
-    InputMapViewModel             document{ documentRecorder._recorder };
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( documentRecorder._recorder );
     SW_REQUIRE_TRUE( document.createLayer( "Menu", 3 ) );
     SW_EXPECT_EQUAL( 3, document.getInputMap().getDef().getLayerPriority( hashed_string( "Menu" ) ) );
     SW_EXPECT_FALSE( document.createLayer( "Menu", 4 ) ); // 있는 이름은 우선순위를 덮지 않는다
@@ -141,7 +146,8 @@ SW_TEST_CASE( InputMapViewModelTest, LayerToggleMarksDirtyOnlyWhenItChanges )
 SW_TEST_CASE( InputMapViewModelTest, CreatingAnExistingActionIsRefused )
 {
     InputMapViewModelTestRecorder documentRecorder;
-    InputMapViewModel             document{ documentRecorder._recorder };
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( documentRecorder._recorder );
     SW_REQUIRE_TRUE( document.createAction( "Jump", InputActionValueType::Axis1D ) );
     SW_EXPECT_TRUE( document.getSelectedAction() == "Jump" ); // 만들자마자 바인딩을 더할 수 있다
     SW_EXPECT_FALSE( document.canCreateAction( "Jump" ) );
@@ -153,7 +159,8 @@ SW_TEST_CASE( InputMapViewModelTest, CreatingAnExistingActionIsRefused )
 SW_TEST_CASE( InputMapViewModelTest, DeletingTheSelectedActionClearsTheSelection )
 {
     InputMapViewModelTestRecorder documentRecorder;
-    InputMapViewModel             document{ documentRecorder._recorder };
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( documentRecorder._recorder );
     SW_REQUIRE_TRUE( document.createAction( "Jump", InputActionValueType::Boolean ) );
     SW_REQUIRE_TRUE( document.createAction( "Run", InputActionValueType::Boolean ) );
     SW_REQUIRE_TRUE( document.deleteAction( hashed_string( "Jump" ) ) );
@@ -167,7 +174,8 @@ SW_TEST_CASE( InputMapViewModelTest, DeletingTheSelectedActionClearsTheSelection
 SW_TEST_CASE( InputMapViewModelTest, KeyCaptureWithoutABindingLeavesTheMapClean )
 {
     InputMapViewModelTestRecorder documentRecorder;
-    InputMapViewModel             document{ documentRecorder._recorder };
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( documentRecorder._recorder );
     document.selectAction( "Missing" );
     document.beginKeyCapture( 0 );
     SW_EXPECT_TRUE( document.isCapturingKey() );
@@ -181,7 +189,8 @@ SW_TEST_CASE( InputMapViewModelTest, KeyCaptureWithoutABindingLeavesTheMapClean 
 SW_TEST_CASE( InputMapViewModelTest, NewBindingGoesToTheLayerOfTheLastBinding )
 {
     InputMapViewModelTestRecorder documentRecorder;
-    InputMapViewModel             document{ documentRecorder._recorder };
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( documentRecorder._recorder );
     document.beginNewBindingCapture();
     SW_EXPECT_FALSE( document.isCapturingKey() ); // 고른 액션이 없다
 
@@ -208,7 +217,8 @@ SW_TEST_CASE( InputMapViewModelTest, NewBindingGoesToTheLayerOfTheLastBinding )
 SW_TEST_CASE( InputMapViewModelTest, CaptureTakesTheWholeCombination )
 {
     InputMapViewModelTestRecorder documentRecorder;
-    InputMapViewModel             document{ documentRecorder._recorder };
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( documentRecorder._recorder );
     const hashed_string           action( "Save" );
     const ModifierKey             ctrl = ModifierKey::Ctrl;
     Util::addKeyBinding( document, "Save", Key::S, ctrl );
@@ -247,7 +257,8 @@ SW_TEST_CASE( InputMapViewModelTest, CaptureTakesTheWholeCombination )
 SW_TEST_CASE( InputMapViewModelTest, CaptureTakesAModifierAloneWhenReleased )
 {
     InputMapViewModelTestRecorder documentRecorder;
-    InputMapViewModel             document{ documentRecorder._recorder };
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( documentRecorder._recorder );
     Util::addKeyBinding( document, "Run", Key::A );
 
     document.beginKeyCapture( 0 );
@@ -267,7 +278,8 @@ SW_TEST_CASE( InputMapViewModelTest, CaptureTakesAModifierAloneWhenReleased )
 SW_TEST_CASE( InputMapViewModelTest, EscapeCancelsTheCapture )
 {
     InputMapViewModelTestRecorder documentRecorder;
-    InputMapViewModel             document{ documentRecorder._recorder };
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( documentRecorder._recorder );
     SW_REQUIRE_TRUE( document.createAction( "Run", InputActionValueType::Boolean ) );
     SW_REQUIRE_TRUE( document.createLayer( "Gameplay", 0 ) );
     document.selectNewBindingLayer( hashed_string( "Gameplay" ) );
@@ -284,7 +296,8 @@ SW_TEST_CASE( InputMapViewModelTest, EscapeCancelsTheCapture )
 SW_TEST_CASE( InputMapViewModelTest, SlotCaptureOnlyFitsSingleBindings )
 {
     InputMapViewModelTestRecorder documentRecorder;
-    InputMapViewModel             document{ documentRecorder._recorder };
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( documentRecorder._recorder );
     const hashed_string           action( "Run" );
     const InputKey                button = InputKey::fromGamepadButton( GamepadButton::RightShoulder, 0 );
     Util::addKeyBinding( document, "Run", Key::A, ModifierKey::Ctrl );
@@ -324,7 +337,8 @@ SW_TEST_CASE( InputMapViewModelTest, BindingNameIsSavedAndBrokenNamesAreRefused 
     SW_EXPECT_LOG( "InputMapViewModel.BindingNameEmpty" );
     SW_EXPECT_LOG( "InputMapViewModel.BindingNameRepeated" );
     InputMapViewModelTestRecorder documentRecorder;
-    InputMapViewModel             document{ documentRecorder._recorder };
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( documentRecorder._recorder );
     const hashed_string           action( "Jump" );
     const hashed_string           primary( "Primary" );
     Util::addKeyBinding( document, "Jump", Key::A );
@@ -343,7 +357,7 @@ SW_TEST_CASE( InputMapViewModelTest, BindingNameIsSavedAndBrokenNamesAreRefused 
     // 키를 다시 잡아도 이름은 남고, 저장 글을 다시 읽어도 이름으로 찾는다.
     document.beginKeyCapture( 0 );
     SW_REQUIRE_TRUE( document.finishKeyCapture( Key::C, ModifierKey::Ctrl ) );
-    const string saved = document.captureText( "a.input.xml" );
+    const string saved = document.captureText();
     InputMap     reloaded;
     SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( saved, "a.input.xml" ) );
     const optional<uint32> bindIndex = reloaded.getDef().findBindingIndex( action, primary );
@@ -359,8 +373,9 @@ SW_TEST_CASE( InputMapViewModelTest, BindingNameNeedsAKindTheFileKeeps )
     string text;
     SW_REQUIRE_TRUE( map.getDef().saveToString( text ) );
     InputMapViewModelTestRecorder documentRecorder;
-    InputMapViewModel             document{ documentRecorder._recorder };
-    SW_REQUIRE_TRUE( document.applyText( "a.input.xml", text ) );
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( documentRecorder._recorder );
+    SW_REQUIRE_TRUE( document.applyText( text ) );
     SW_EXPECT_FALSE( document.setBindingName( hashed_string( "Look" ), 0, "Primary" ) );
     SW_EXPECT_EQUAL( documentRecorder._count, 0u );
 }
@@ -369,7 +384,8 @@ SW_TEST_CASE( InputMapViewModelTest, BindingNameNeedsAKindTheFileKeeps )
 SW_TEST_CASE( InputMapViewModelTest, BindingTextShowsTheModifiers )
 {
     InputMapViewModelTestRecorder documentRecorder;
-    InputMapViewModel             document{ documentRecorder._recorder };
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( documentRecorder._recorder );
     Util::addKeyBinding( document, "Save", Key::S, ModifierKey::Ctrl );
     const string text = document.describeBinding( hashed_string( "Save" ), 0 );
     SW_EXPECT_TRUE( text.find( "Ctrl" ) != string::npos );
@@ -380,7 +396,8 @@ SW_TEST_CASE( InputMapViewModelTest, BindingTextShowsTheModifiers )
 SW_TEST_CASE( InputMapViewModelTest, CachedGlyphFollowsTheBindingRevision )
 {
     InputMapViewModelTestRecorder documentRecorder;
-    InputMapViewModel             document{ documentRecorder._recorder };
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( documentRecorder._recorder );
     const hashed_string           action( "Jump" );
     Util::addKeyBinding( document, "Jump", Key::A );
     SW_EXPECT_TRUE( document.getOrCreateActionGlyph( action, InputGlyphStyle::KeyboardMouse ).find( "A" ) != string::npos );
@@ -393,7 +410,8 @@ SW_TEST_CASE( InputMapViewModelTest, CachedGlyphFollowsTheBindingRevision )
 SW_TEST_CASE( InputMapViewModelTest, FilterLooksAtNameAndKey )
 {
     InputMapViewModelTestRecorder documentRecorder;
-    InputMapViewModel             document{ documentRecorder._recorder };
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( documentRecorder._recorder );
     Util::addKeyBinding( document, "Jump", Key::Space );
     Util::addKeyBinding( document, "Fire", Key::F );
 
@@ -483,7 +501,8 @@ SW_TEST_CASE( InputMapConflictsTest, CaptureWarnsWhenItOverlapsAndRefreshFollows
 {
     SW_EXPECT_LOG( "InputMapViewModel.BindingConflictsSameLayer" );
     InputMapViewModelTestRecorder documentRecorder;
-    InputMapViewModel             document{ documentRecorder._recorder };
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( documentRecorder._recorder );
     Util::addKeyBinding( document, "Jump", Key::Space );
     Util::addKeyBinding( document, "Fire", Key::F );
     document.beginKeyCapture( 0 );
@@ -502,18 +521,19 @@ SW_TEST_CASE( InputMapConflictsTest, CaptureWarnsWhenItOverlapsAndRefreshFollows
 SW_TEST_CASE( InputMapViewModelTest, EditNotifiesAndUndoTextRoundTrips )
 {
     InputMapViewModelTestRecorder recorder;
-    InputMapViewModel             document{ recorder._recorder };
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( recorder._recorder );
     const string_view             path = "engine/input/actions/default.input.xml";
     SW_REQUIRE_TRUE( document.loadDocument( path ) == ReadResult::Read );
-    const string before = document.captureText( path );
+    const string before = document.captureText();
     SW_REQUIRE_TRUE( before.empty() == false );
 
     SW_REQUIRE_TRUE( document.createAction( "UndoProbe", InputActionValueType::Boolean ) );
     SW_EXPECT_EQUAL( recorder._count, 1u );
 
-    SW_REQUIRE_TRUE( document.applyText( path, before ) );
+    SW_REQUIRE_TRUE( document.applyText( before ) );
     SW_EXPECT_FALSE( document.getInputMap().getDef().hasAction( hashed_string( "UndoProbe" ) ) );
-    SW_EXPECT_TRUE( document.captureText( path ) == before ); // 저장한 글로 돌아왔다(미저장 판정은 문서 패널이 글로 한다)
+    SW_EXPECT_TRUE( document.captureText() == before ); // 저장한 글로 돌아왔다(미저장 판정은 문서 패널이 글로 한다)
 }
 
 /** @brief [InputMapViewModelTest] 묶음도 되돌리기 글이 파일마다 몫을 담아 돌아온다 — 되돌린 뒤 액션은 원래 파일로 간다 */
@@ -522,17 +542,18 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListUndoTextRoundTrips )
     const test::ScopedScratchPack pack;
     SW_REQUIRE_TRUE( Util::declareSourceList( pack ) );
     InputMapViewModelTestRecorder recorder;
-    InputMapViewModel             document{ recorder._recorder };
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( recorder._recorder );
     const string                  path = test::ScopedScratchDomain::makeID( Util::kSourceListRelative ).str();
     SW_REQUIRE_TRUE( document.loadDocument( path ) == ReadResult::Read );
-    const string before = document.captureText( path );
+    const string before = document.captureText();
     SW_REQUIRE_TRUE( before.empty() == false );
 
     SW_REQUIRE_TRUE( document.deleteAction( hashed_string( "Use" ) ) );
-    SW_REQUIRE_TRUE( document.applyText( path, before ) );
+    SW_REQUIRE_TRUE( document.applyText( before ) );
     SW_EXPECT_EQUAL( uint32{ 2 }, document.getInputMap().getDef().getSourceCount() );
     SW_EXPECT_EQUAL( string( "dev/engine/input/bundle_test/diff.input.xml" ), document.describeActionSource( hashed_string( "Use" ) ) );
-    SW_EXPECT_TRUE( document.captureText( path ) == before );
+    SW_EXPECT_TRUE( document.captureText() == before );
 }
 
 // 결함: 묶음을 열 때 목록 파일만 디스크 기준을 떠, 바깥에서 고친 원본을 저장이 말없이 덮었다.
@@ -557,7 +578,8 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListSaveRefusesASourceChangedOutside 
     SW_REQUIRE_TRUE( pack.declareData( { Util::kSourceListRelative } ) );
 
     InputMapViewModelTestRecorder recorder;
-    InputMapViewModel             document{ recorder._recorder };
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( recorder._recorder );
     AssetWriter                   writer{ AssetWriteBaseline::Captured };
     const string                  path = test::ScopedScratchDomain::makeID( Util::kSourceListRelative ).str();
     SW_REQUIRE_TRUE( document.openDocument( writer, path ) == ReadResult::Read );
@@ -571,7 +593,7 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListSaveRefusesASourceChangedOutside 
     document.beginKeyCapture( 0 );
     SW_REQUIRE_TRUE( document.finishKeyCapture( Key::K ) );
 
-    SW_EXPECT_FALSE( document.saveDocument( writer, path ) );
+    SW_EXPECT_FALSE( document.saveDocument( writer ) );
     string commonAfter;
     string diffAfter;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( commonPath, commonAfter ).has_value() );
@@ -579,7 +601,7 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListSaveRefusesASourceChangedOutside 
     SW_EXPECT_EQUAL( commonBefore, commonAfter ); // 거절된 묶음은 앞 파일도 쓰지 않는다
     SW_EXPECT_EQUAL( outsideText, diffAfter );
 
-    SW_EXPECT_TRUE( document.saveDocument( writer, path ) ); // 알고 다시 저장하면 쓴다
+    SW_EXPECT_TRUE( document.saveDocument( writer ) ); // 알고 다시 저장하면 쓴다
     SW_REQUIRE_TRUE( FileUtil::readTextFile( commonPath, commonAfter ).has_value() );
     SW_EXPECT_TRUE( commonBefore != commonAfter );
 }

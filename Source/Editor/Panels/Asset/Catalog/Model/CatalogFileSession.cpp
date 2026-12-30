@@ -70,6 +70,12 @@ namespace sw::editor
         open( std::move( staged._typeLabel ), std::move( staged._text ) );
     }
 
+    bool CatalogFileSession::applyText( string_view text )
+    {
+        _document.applyText( text );
+        return true;
+    }
+
     bool CatalogFileSession::writeDocument( AssetWriter& writer, const optional<DiskPath>& diskPath, string_view assetID )
     {
         if ( _document.isParsed() == false )

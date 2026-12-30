@@ -23,6 +23,7 @@ namespace sw::editor
 {
     MaterialViewModel::MaterialViewModel()
         : _material{ Material::create() }
+        , _documentPath{}
         , _name{}
         , _shaderPath{}
         , _previewMaterialPath{}
@@ -41,24 +42,25 @@ namespace sw::editor
         return ReadResult::Read;
     }
 
-    void MaterialViewModel::applyDocument( string_view /*path*/, shared_ptr<Material>&& staged, ReadResult /*result*/ ) noexcept
+    void MaterialViewModel::applyDocument( string_view path, shared_ptr<Material>&& staged, ReadResult /*result*/ ) noexcept
     {
-        _material = std::move( staged );
+        _material     = std::move( staged );
+        _documentPath = path;
         syncNameBuffers();
         _status = SW_LOCKEY( "EditorMaterial", "LoadedStatus" );
     }
 
-    bool MaterialViewModel::saveDocument( AssetWriter& writer, string_view path )
+    bool MaterialViewModel::saveDocument( AssetWriter& writer )
     {
-        if ( path.empty() )
+        if ( _documentPath.empty() )
             return false;
         commitName();
         _material->setShaderPath( _shaderPath.c_str() );
-        const optional<DiskPath> materialFile = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( path );
+        const optional<DiskPath> materialFile = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( _documentPath );
         const bool               bSaved       = materialFile.has_value() && writer.saveAsset( *materialFile, *_material ) == AssetWriteResult::Written;
         if ( bSaved )
-            applyLivePreview( path ); // 캐시 리로드와 자식 머티리얼의 연쇄는 저장 뒤 `EditorDocumentPanel::onDocumentSaved` 가 한다
-        _status = EditorToolAssetCommands::describeSaveResult( bSaved, path );
+            applyLivePreview(); // 캐시 리로드와 자식 머티리얼의 연쇄는 저장 뒤 `EditorDocumentPanel::onDocumentSaved` 가 한다
+        _status = EditorToolAssetCommands::describeSaveResult( bSaved, _documentPath );
         return bSaved;
     }
 
@@ -67,7 +69,7 @@ namespace sw::editor
         return _material->saveToString();
     }
 
-    bool MaterialViewModel::applyText( string_view text, string_view path )
+    bool MaterialViewModel::applyText( string_view text )
     {
         if ( text.empty() )
             return false;
@@ -77,7 +79,7 @@ namespace sw::editor
             return false;
         }
         syncNameBuffers();
-        applyLivePreview( path );
+        applyLivePreview();
         return true;
     }
 
@@ -119,9 +121,9 @@ namespace sw::editor
         } );
     }
 
-    void MaterialViewModel::applyLivePreview( string_view path ) const
+    void MaterialViewModel::applyLivePreview() const
     {
-        EditorViewportPreview::applyMaterial( _material.get(), path );
+        EditorViewportPreview::applyMaterial( _material.get(), _documentPath );
     }
 
     void MaterialViewModel::populateScene( Scene& scene )

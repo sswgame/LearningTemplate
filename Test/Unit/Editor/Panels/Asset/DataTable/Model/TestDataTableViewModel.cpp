@@ -93,7 +93,8 @@ SW_TEST_CASE( DataTableViewModelTest, OpeningLoadsTheFile )
 {
     const DataTableTestFiles files;
     CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel       model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, readCommit() };
+    DataTableViewModel       model{ stack, readCommit() };
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_EXPECT_TRUE( model.getGameDataPath().empty() );
     SW_REQUIRE_TRUE( model.loadDocument( files._second._absolutePath.str() ) == ReadResult::Read );
     SW_EXPECT_TRUE( model.getGameDataPath() == files._second._absolutePath );
@@ -108,7 +109,8 @@ SW_TEST_CASE( DataTableViewModelTest, ReloadedListKeepsTheOpenFile )
     AssetWriter              writer{ AssetWriteBaseline::Captured };
     const DataTableTestFiles files;
     CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel       model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, readCommit() };
+    DataTableViewModel       model{ stack, readCommit() };
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     DataTableViewModelTestAccess::setGameDataFiles( model, { files._first, files._second } );
     SW_REQUIRE_TRUE( model.loadDocument( files._second._absolutePath.str() ) == ReadResult::Read );
     DataTableViewModelTestAccess::replaceGameDataRawText( model, "<Second b=\"9\"/>" );
@@ -127,7 +129,8 @@ SW_TEST_CASE( DataTableViewModelTest, SaveWritesAndReopenRestores )
     AssetWriter              writer{ AssetWriteBaseline::Captured };
     const DataTableTestFiles files;
     CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel       model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, readCommit() };
+    DataTableViewModel       model{ stack, readCommit() };
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ReadResult::Read );
     const uint32 loadCount = model.getGameDataLoadCount();
 
@@ -152,7 +155,8 @@ SW_TEST_CASE( DataTableViewModelTest, TableEditUpdatesTheRawText )
 {
     const DataTableTestFiles files;
     CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel       model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, readCommit() };
+    DataTableViewModel       model{ stack, readCommit() };
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ReadResult::Read );
     SW_REQUIRE_TRUE( model.editGameDataDocument().setCell( 0, "a", "3" ) );
     model.commitGameDataTableEdit();
@@ -169,7 +173,8 @@ SW_TEST_CASE( DataTableViewModelTest, UnreadableFileKeepsTheOpenFile )
     const DataTableTestFiles files;
     const AbsolutePath       missingPath = test::TestRunner::makeScratchPath( "SwDataTableMissing.xml" );
     CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel       model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, readCommit() };
+    DataTableViewModel       model{ stack, readCommit() };
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ReadResult::Read );
     DataTableViewModelTestAccess::replaceGameDataRawText( model, "<First a=\"4\"/>" );
     SW_EXPECT_TRUE( model.loadDocument( missingPath.str() ) == ReadResult::Invalid );
@@ -190,7 +195,8 @@ SW_TEST_CASE( DataTableViewModelTest, BrokenXMLIsNotSaved )
     SW_EXPECT_LOG( "DataTablePanel.GameDataNotValidXML" );
     const DataTableTestFiles files;
     CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel       model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, readCommit() };
+    DataTableViewModel       model{ stack, readCommit() };
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ReadResult::Read );
     DataTableViewModelTestAccess::replaceGameDataRawText( model, "<First a=" );
     SW_EXPECT_FALSE( model.getGameDataDocument().isParsed() );
@@ -207,7 +213,8 @@ SW_TEST_CASE( DataTableViewModelTest, RawEditInPlaceUpdatesTheDocument )
 {
     const DataTableTestFiles files;
     CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel       model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, readCommit() };
+    DataTableViewModel       model{ stack, readCommit() };
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ReadResult::Read );
     model.editGameDataRawText() = "<First a=\"8\"/>";
     model.commitGameDataRawEdit();
@@ -223,17 +230,18 @@ SW_TEST_CASE( DataTableViewModelTest, GameDataEditNotifiesAndUndoTextRoundTrips 
     const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, [&notifyCount]( string_view )
     { ++notifyCount; } ) };
     CommandStack               stack{ test::EditorTestWorkspace::makeUndoLimit() };
-    DataTableViewModel         model{ recorder, stack, readCommit() };
-    SW_EXPECT_TRUE( model.captureGameDataText().empty() ); // 열린 표가 없으면 되돌릴 글이 없다
+    DataTableViewModel         model{ stack, readCommit() };
+    model.setDocumentEditRecorder( recorder );
+    SW_EXPECT_TRUE( model.captureText().empty() ); // 열린 표가 없으면 되돌릴 글이 없다
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ReadResult::Read );
-    const string before = model.captureGameDataText();
+    const string before = model.captureText();
 
     DataTableViewModelTestAccess::replaceGameDataRawText( model, "<First a=\"7\"/>" );
     SW_EXPECT_EQUAL( notifyCount, 1u );
     SW_EXPECT_TRUE( model.isGameDataDirty() );
 
-    SW_REQUIRE_TRUE( model.applyGameDataText( before ) );
-    SW_EXPECT_TRUE( model.captureGameDataText() == before );
+    SW_REQUIRE_TRUE( model.applyText( before ) );
+    SW_EXPECT_TRUE( model.captureText() == before );
     SW_EXPECT_FALSE( model.isGameDataDirty() );
     SW_EXPECT_TRUE( *model.getGameDataDocument().findCellValue( 0, "a" ) == "1" );
 }

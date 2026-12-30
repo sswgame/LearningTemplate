@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Asset/Animation/Model/SequencerViewModel.h"
 
+#include "Core/Log/LogOnce.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
@@ -34,22 +35,129 @@ namespace sw::editor
     } // namespace
 
     SequencerViewModel::SequencerViewModel()
-        : _preview{}
+        : _document{}
+        , _documentPath{}
+        , _previewPlayer{ make_unique<SequencePlayer>() }
+        , _preview{}
         , _listNoSlot{}
         , _contextPlayer{}
+        , _currentFrame{ 0 }
     {
     }
 
     SequencerViewModel::~SequencerViewModel() = default;
 
-    SequencePlayerComponent* SequencerViewModel::findBindingContext( string_view documentPath ) const
+    void SequencerViewModel::setDocumentEditRecorder( const DocumentEditRecorder& recorder )
+    {
+        _document.setDocumentEditRecorder( recorder );
+    }
+
+    ReadResult SequencerViewModel::loadDocument( string_view path )
+    {
+        const SequenceAsset previous = _document._asset; // 미리보기 구간은 앞 문서의 번호라 앞 문서로 푼다(읽기가 문서를 덮으므로 사본)
+        const ReadResult    result   = _document.loadDocument( path );
+        if ( result == ReadResult::Invalid )
+            return result;
+        _previewPlayer->stop();                              // 재생기는 앞 시퀀스의 사본을 돈다
+        _preview.release( makePlaybackContext( previous ) ); // 경로는 아직 앞 문서다
+        _documentPath = string{ path };
+        _currentFrame = _document._asset._frameMin;
+        resetContext();
+        return result;
+    }
+
+    string SequencerViewModel::captureText() const
+    {
+        return captureAsset().toXML();
+    }
+
+    bool SequencerViewModel::applyText( string_view text )
+    {
+        SequenceAsset restored;
+        // 읽지 못한 스냅숏으로 문서를 비우면 다음 저장이 내용을 잃는다 — 지금 문서를 그대로 둔다.
+        if ( text.empty() == false && restored.loadFromDetachedText( text ) == false )
+        {
+            SW_LOG_WARNING_ID( "SequencerPanel.SequenceUndoSnapshotCould", "Sequence undo snapshot could not be read - keeping the current sequence" );
+            return false;
+        }
+        _document.restoreAsset( restored );
+        _document._note = restored._note;
+        return true;
+    }
+
+    bool SequencerViewModel::saveDocument( AssetWriter& writer ) const
+    {
+        return _documentPath.empty() == false && EditorToolAssetCommands::saveToolDocument( writer, captureAsset(), _documentPath );
+    }
+
+    SequenceAsset SequencerViewModel::captureAsset() const
+    {
+        SequenceAsset asset = _document._asset;
+        asset._note         = _document._note;
+        return asset;
+    }
+
+    void SequencerViewModel::seekFrame( const int32 frame )
+    {
+        _currentFrame = frame;
+        if ( _previewPlayer->isPlaying() )
+            _previewPlayer->seekToFrame( frame ); // 재생기를 두고 가면 다음 갱신이 옛 프레임으로 되돌린다
+        previewCurrentFrame();
+    }
+
+    void SequencerViewModel::playPreview( const PlayDirection direction )
+    {
+        _previewPlayer->setAsset( _document._asset );
+        _previewPlayer->setLoopMode( LoopMode::Loop );
+        _previewPlayer->playFromFrame( _currentFrame, direction );
+    }
+
+    void SequencerViewModel::pausePreview()
+    {
+        _previewPlayer->pause();
+    }
+
+    void SequencerViewModel::stopPreview()
+    {
+        _previewPlayer->stop();
+        _currentFrame = _document._asset._frameMin;
+        previewCurrentFrame();
+        _preview.release( makePlaybackContext( _document._asset ) );
+    }
+
+    void SequencerViewModel::updatePreview( const float32 deltaSeconds )
+    {
+        if ( _previewPlayer->isPlaying() == false )
+            return;
+        (void)_previewPlayer->update( deltaSeconds ); // 미리보기는 지금 프레임만 적용한다 — 이벤트를 내지 않으니 지난 구간은 쓰지 않는다
+        _currentFrame = _previewPlayer->getCurrentFrame();
+        applyCurrentFrame( _previewPlayer->getAsset() );
+    }
+
+    void SequencerViewModel::previewCurrentFrame()
+    {
+        // 미리보기는 메모(`_note`)를 읽지 않는다 — 저장 글을 짓는 `captureAsset` 의 통째 사본을 프레임마다 만들지 않는다.
+        applyCurrentFrame( _document._asset );
+    }
+
+    bool SequencerViewModel::isPreviewPlaying() const
+    {
+        return _previewPlayer->isPlaying() && _previewPlayer->isPaused() == false;
+    }
+
+    bool SequencerViewModel::isPreviewReversed() const
+    {
+        return _previewPlayer->isPlaying() && _previewPlayer->isReversed();
+    }
+
+    SequencePlayerComponent* SequencerViewModel::findBindingContext() const
     {
         GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
-        if ( pManager == nullptr || documentPath.empty() )
+        if ( pManager == nullptr || _documentPath.empty() )
             return nullptr;
         // 에셋 id 는 대소문자를 가리지 않는다.
-        const auto isPlayerOfDocument = [documentPath]( const SequencePlayerComponent* pPlayer )
-        { return pPlayer != nullptr && StringUtil::equals( pPlayer->getSequencePath(), documentPath, TextCase::IgnoreCase ); };
+        const auto isPlayerOfDocument = [this]( const SequencePlayerComponent* pPlayer )
+        { return pPlayer != nullptr && StringUtil::equals( pPlayer->getSequencePath(), _documentPath, TextCase::IgnoreCase ); };
         GameObject* const              pContextOwner = pManager->resolveGameObject( _contextPlayer );
         SequencePlayerComponent* const pContext      = pContextOwner != nullptr ? pContextOwner->getComponent<SequencePlayerComponent>() : nullptr;
         if ( isPlayerOfDocument( pContext ) )
@@ -65,20 +173,20 @@ namespace sw::editor
         return pFirst;
     }
 
-    SequencePlayback::Context SequencerViewModel::makePlaybackContext( const SequenceAsset& asset, string_view documentPath ) const
+    SequencePlayback::Context SequencerViewModel::makePlaybackContext( const SequenceAsset& asset ) const
     {
-        const SequencePlayerComponent*     pPlayer         = findBindingContext( documentPath );
+        const SequencePlayerComponent*     pPlayer         = findBindingContext();
         const vector<SequenceBindingSlot>& listSlot        = pPlayer != nullptr ? pPlayer->getBindings() : _listNoSlot;
         const float32                      framesPerSecond = pPlayer != nullptr ? pPlayer->getFramesPerSecond() : kSequencerFramesPerSecond;
         return SequencePlayback::Context{ editor::EditorSceneUtil::getActiveObjectManager(), asset, listSlot, framesPerSecond, 1.0f }; // 미리보기는 지금 프레임만 맞춘다(속도 없음)
     }
 
-    void SequencerViewModel::gather( string_view documentPath, SequencerSceneViewState& outState ) const
+    void SequencerViewModel::gather( SequencerSceneViewState& outState ) const
     {
         outState._boundName.clear();
         outState._contextName.clear();
         outState._selectionName.clear();
-        const SequencePlayerComponent* pContext      = findBindingContext( documentPath );
+        const SequencePlayerComponent* pContext      = findBindingContext();
         const GameObject*              pContextOwner = pContext != nullptr ? &pContext->getOwner() : nullptr;
         const GameObject*              pSelected     = findSequencerSelectedObject();
         outState._bHasContext                        = pContext != nullptr ? SW_TRUE : SW_FALSE;
@@ -100,20 +208,20 @@ namespace sw::editor
         }
     }
 
-    void SequencerViewModel::resetContext( string_view documentPath )
+    void SequencerViewModel::resetContext()
     {
         _contextPlayer                          = GameObjectHandle{};
-        const SequencePlayerComponent* pContext = findBindingContext( documentPath );
+        const SequencePlayerComponent* pContext = findBindingContext();
         if ( pContext != nullptr )
             _contextPlayer = pContext->getOwner().getHandle();
     }
 
-    bool SequencerViewModel::bindSelection( string_view documentPath, const uint32 bindingID ) const
+    bool SequencerViewModel::bindSelection( const uint32 bindingID ) const
     {
         if ( bindingID == kSequenceNoBinding )
             return false; // 바인딩을 더하지 못했다(빈 이름) — 묶을 칸이 없다
         EditorTransaction        transaction;
-        SequencePlayerComponent* pContext = findBindingContext( documentPath );
+        SequencePlayerComponent* pContext = findBindingContext();
         GameObject*              pTarget  = findSequencerSelectedObject();
         GameObject*              pOwner   = pContext != nullptr ? &pContext->getOwner() : nullptr;
         if ( pOwner == nullptr || pTarget == nullptr )
@@ -126,9 +234,10 @@ namespace sw::editor
         } );
     }
 
-    uint32 SequencerViewModel::countUnboundBindings( const SequenceAsset& asset, string_view documentPath ) const
+    uint32 SequencerViewModel::countUnboundBindings() const
     {
-        const SequencePlayback::Context context = makePlaybackContext( asset, documentPath );
+        const SequenceAsset&            asset   = _document._asset;
+        const SequencePlayback::Context context = makePlaybackContext( asset );
         const SequenceBindingView       view    = _preview.makeBindingView( context );
         uint32                          unbound = 0;
         for ( const SequenceBinding& binding : asset._listBinding )
@@ -140,9 +249,9 @@ namespace sw::editor
         return unbound;
     }
 
-    bool SequencerViewModel::readTrackValues( const SequenceAsset& asset, string_view documentPath, const SequenceKeyTrack& track, float32* pOutArrValue, const uint32 valueCapacity ) const
+    bool SequencerViewModel::readTrackValues( const SequenceKeyTrack& track, float32* pOutArrValue, const uint32 valueCapacity ) const
     {
-        const SequencePlayback::Context context      = makePlaybackContext( asset, documentPath );
+        const SequencePlayback::Context context      = makePlaybackContext( _document._asset );
         GameObject*                     pTarget      = SequenceTimelineUtil::findTarget( context._pManager, _preview.makeBindingView( context ), track._binding );
         const uint32                    channelCount = static_cast<uint32>( track._listChannel.size() );
         float64                         arrValue[kSequenceMaxChannelCount]{};
@@ -157,9 +266,9 @@ namespace sw::editor
         return true;
     }
 
-    uint32 SequencerViewModel::findPropertyChannelCount( const SequenceAsset& asset, string_view documentPath, const SequenceKeyTrack& track ) const
+    uint32 SequencerViewModel::findPropertyChannelCount( const SequenceKeyTrack& track ) const
     {
-        const SequencePlayback::Context context = makePlaybackContext( asset, documentPath );
+        const SequencePlayback::Context context = makePlaybackContext( _document._asset );
         GameObject*                     pTarget = SequenceTimelineUtil::findTarget( context._pManager, _preview.makeBindingView( context ), track._binding );
         Component*                      pComponent{ nullptr };
         string_view                     path;
@@ -167,25 +276,15 @@ namespace sw::editor
         return SequenceTimelineUtil::readProperty( pTarget, track, pComponent, path, value ) ? value._channelCount : 0;
     }
 
-    void SequencerViewModel::applyPreviewFrame( const SequenceAsset& asset, string_view documentPath, const int32 frame )
+    void SequencerViewModel::applyCurrentFrame( const SequenceAsset& asset )
     {
         // 구간 없는 갱신이라 이벤트를 내지 않고, 부모 컴포넌트가 없어 스폰하지 않는다. 들어간 구간은 기록하지 않으니 버린다.
-        (void)_preview.apply( makePlaybackContext( asset, documentPath ), SequencePlaybackStep::makeEmpty( frame ), nullptr );
-    }
-
-    void SequencerViewModel::releasePreview( const SequenceAsset& asset, string_view documentPath )
-    {
-        _preview.release( makePlaybackContext( asset, documentPath ) );
+        (void)_preview.apply( makePlaybackContext( asset ), SequencePlaybackStep::makeEmpty( _currentFrame ), nullptr );
     }
 
     EditorAssetType SequencerViewModel::getDocumentType()
     {
         return EditorAssetType{ SequenceAsset::kAssetType };
-    }
-
-    bool SequencerViewModel::saveSequence( AssetWriter& writer, const SequenceAsset& asset, string_view path )
-    {
-        return EditorToolAssetCommands::saveToolDocument( writer, asset, path );
     }
 
     void SequenceClipTiming::captureTiming( const vector<SequenceTrackItem>& listItem, vector<SequenceClipTiming>& outListTiming )

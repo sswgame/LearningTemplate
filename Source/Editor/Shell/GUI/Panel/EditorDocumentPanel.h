@@ -272,29 +272,54 @@ namespace sw::editor
     };
 
     /**
-     * @class EditorModelDocumentPanel
-     * @brief 문서를 모델 하나가 드는 패널의 기반입니다. 모델을 쥐고 편집 알림 창구 · 읽기 · 되돌리기 글을 모델에 잇습니다 — 패널은 그리기와 저장만 적는다.
-     * @details 패널마다 같은 넷(창구 걸기 · 읽기 · 글 만들기 · 글 적용)을 따로 적었고, 하나를 빠뜨려도 컴파일되어 되돌리기만 조용히 없었다. 모델에 없으면 이제 컴파일되지 않는다.
-     *          앞뒤로 더 할 일이 있는 패널(캔버스 맞춤 · 이름 칸)만 재정의한다. 글이 모델 밖의 값에 달린 패널(머티리얼의 경로 · 리타깃 · 비헤이비어 트리)은 `EditorDocumentPanel` 을 바로 쓴다.
-     * @tparam TModel `setDocumentEditRecorder` · `loadDocument( path )` · `captureText()` · `applyText( text )` 를 가진 뷰모델입니다(`EditorDocumentModel` 파생).
+     * @class EditorModelDocumentPanelBase
+     * @brief 문서를 모델 하나가 드는 패널에서 읽기와 되돌리기 글을 그 모델에 잇는 층입니다. 모델을 누가 쥐는지는 파생이 정합니다.
+     * @details 패널마다 같은 셋(읽기 · 글 만들기 · 글 적용)을 따로 적었고, 하나를 빠뜨려도 컴파일되어 되돌리기만 조용히 없었다. 모델에 없으면 이제 컴파일되지 않는다.
+     *          기본 생성되는 모델은 `EditorModelDocumentPanel` 이 쥔다. 이 층을 바로 쓰는 것은 패널의 스택을 받아 만드는 모델(데이터 테이블)과 도메인 편집 모델 안에 든 파일 세션(카탈로그)이다.
+     *          글이 창 안의 다른 값에도 달린 패널(비헤이비어 트리)은 이 층 없이 두 글 함수를 직접 재정의한다.
+     * @tparam TModel `loadDocument( path )` · `captureText()` · `applyText( text )` 를 가진 문서 모델입니다(`EditorDocumentModel` 파생).
      * @tparam TPanel 패널 기반입니다 — 미리보기 씬이 있으면 `EditorPreviewPanel`, 노드 캔버스면 `EditorGraphDocumentPanelBase`.
      */
     template <typename TModel, typename TPanel = EditorDocumentPanel>
-    class EditorModelDocumentPanel : public TPanel
+    class EditorModelDocumentPanelBase : public TPanel
+    {
+    protected:
+        /** @brief 인자는 @p TPanel 의 생성자와 같습니다. */
+        template <typename... TArgs>
+        explicit EditorModelDocumentPanelBase( const EditorAssetType& type, TArgs&&... args )
+            : TPanel{ type, std::forward<TArgs>( args )... }
+        {
+        }
+
+        virtual TModel&       editDocumentModel()      = 0;
+        virtual const TModel& getDocumentModel() const = 0;
+
+        /** @brief 읽은 뒤에 더 할 일이 있는 패널(캔버스 맞춤 · 입력란)만 재정의한다. */
+        ReadResult         loadDocument( string_view path ) override { return TPanel::loadModelDocument( editDocumentModel(), path ); }
+        string             captureDocumentText() const override { return getDocumentModel().captureText(); }
+        [[nodiscard]] bool applyDocumentText( string_view text ) override { return editDocumentModel().applyText( text ); }
+    };
+
+    /**
+     * @class EditorModelDocumentPanel
+     * @brief 문서 모델을 쥔 패널의 기반입니다. 편집 알림 창구도 겁니다 — 패널은 그리기와 저장만 적는다.
+     * @tparam TModel 기본 생성되고 `setDocumentEditRecorder` 를 더 가진 문서 모델입니다. 나머지는 `EditorModelDocumentPanelBase` 와 같다.
+     */
+    template <typename TModel, typename TPanel = EditorDocumentPanel>
+    class EditorModelDocumentPanel : public EditorModelDocumentPanelBase<TModel, TPanel>
     {
     protected:
         /** @brief 인자는 @p TPanel 의 생성자와 같습니다. */
         template <typename... TArgs>
         explicit EditorModelDocumentPanel( const EditorAssetType& type, TArgs&&... args )
-            : TPanel{ type, std::forward<TArgs>( args )... }
+            : EditorModelDocumentPanelBase<TModel, TPanel>{ type, std::forward<TArgs>( args )... }
             , _model{}
         {
             _model.setDocumentEditRecorder( TPanel::getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
         }
 
-        ReadResult         loadDocument( string_view path ) override { return TPanel::loadModelDocument( _model, path ); }
-        string             captureDocumentText() const override { return _model.captureText(); }
-        [[nodiscard]] bool applyDocumentText( string_view text ) override { return _model.applyText( text ); }
+        TModel&       editDocumentModel() final { return _model; }
+        const TModel& getDocumentModel() const final { return _model; }
 
     protected:
         TModel _model;

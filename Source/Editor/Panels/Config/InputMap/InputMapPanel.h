@@ -23,7 +23,7 @@ namespace sw::editor
      *          여는 길은 문서 기반(`EditorDocumentPanel`, Data 종류 가운데 입력 맵 · 입력 맵 묶음)이다 — 경로 칸 · 콘텐츠 브라우저 · `asset.openScratch` 가 모두 워크스페이스 포커스로 연다.
      *          예전에는 경로 칸만 여는 자체 길이라 시나리오가 사본(`scratch/…`)을 가리킬 수 없었다. 포커스가 없으면 처음 문서는 데이터의 디버그 키 맵이다.
      */
-    class InputMapPanel : public EditorDocumentPanel
+    class InputMapPanel : public EditorModelDocumentPanel<InputMapViewModel>
     {
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
@@ -37,14 +37,14 @@ namespace sw::editor
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Floating; } // 도구 창 — 문서 기반의 기본(가운데 탭)이 아니라 옮기기 전처럼 떠 있는 창
 
         /** @brief 감시 값용입니다. 선택한 액션의 바인딩 수를 반환합니다. 선택한 액션이 없으면 false 입니다. */
-        [[nodiscard]] bool tryGetSelectedBindingCount( uint32& outCount ) const { return _document.tryGetSelectedBindingCount( outCount ); }
+        [[nodiscard]] bool tryGetSelectedBindingCount( uint32& outCount ) const { return _model.tryGetSelectedBindingCount( outCount ); }
         /** @brief 감시 값용입니다. 선택한 액션의 0번 바인딩의 발화 규칙(`ActionTrigger` 번호)을 반환합니다. 선택한 액션이 없으면 false 입니다. */
-        [[nodiscard]] bool tryGetSelectedTrigger( uint32& outTrigger ) const { return _document.tryGetSelectedTrigger( outTrigger ); }
+        [[nodiscard]] bool tryGetSelectedTrigger( uint32& outTrigger ) const { return _model.tryGetSelectedTrigger( outTrigger ); }
         /** @brief 감시 값용입니다. 지난 프레임에 찾은 바인딩 충돌 수를 반환합니다. */
-        uint32 getConflictCount() const { return static_cast<uint32>( _document.getConflicts().size() ); }
+        uint32 getConflictCount() const { return static_cast<uint32>( _model.getConflicts().size() ); }
 
         /** @brief 패널이 내려갈 때 재생 중인 리플레이를 입력에서 뗍니다(`InputMapViewModel::releaseInput`). */
-        void shutdown() override { _document.releaseInput(); }
+        void shutdown() override { _model.releaseInput(); }
 
     protected:
         /** @brief 입력 맵 파일(`*.input.xml`)과 입력 맵 묶음(게임 설정 파일)만 받습니다(`InputMapViewModel::isDocumentPath`). */
@@ -52,20 +52,14 @@ namespace sw::editor
         /** @brief 탭이 가려져도 녹화 · 재생은 이어진다 — 게임 뷰를 앞에 두고 녹화한다. 그래서 문서는 가려진 프레임에도 돈다. */
         void onPanelCollapsed() override;
         /** @brief 닫으면 녹화를 끝내고 재생 중인 리플레이를 뗍니다. 닫힌 패널은 `update` 이 돌지 않아 끝난 재생을 뗄 사람이 없다. */
-        void onPanelClosed() override { _document.releaseInput(); }
+        void onPanelClosed() override { _model.releaseInput(); }
         void drawDocumentContent() override;
 
         /**
          * @brief InputMap XML 을 씁니다.
          * @details dirty 비트는 기반 클래스가 보관한다. 그래서 Ctrl+S(`saveFocusedOrScene`)와 종료 확인이 이 패널의 편집을 본다.
          */
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-
-        /** @brief 편집하는 맵의 저장 글입니다(문서 되돌리기 — 감사 E-13). 묶음이면 파일마다 몫을 잇는다(`InputMapViewModel::captureText`). */
-        string captureDocumentText() const override;
-
-        /** @brief 되돌리기가 준 글로 맵을 다시 읽습니다. */
-        [[nodiscard]] bool applyDocumentText( string_view text ) override;
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override { return _model.saveDocument( writer ); }
 
     private:
         /** @brief Mappings 탭을 그립니다. 왼쪽은 레이어와 액션 목록이고 오른쪽은 선택한 액션의 바인딩, 발화 규칙, 충돌, 글리프입니다. 언리얼 Enhanced Input 의 한 화면에 해당합니다. */
@@ -125,7 +119,6 @@ namespace sw::editor
         string getDefaultDocumentPath() const override;
 
     private:
-        InputMapViewModel                      _document;    ///< 편집하는 InputMap · 리플레이와 명령
         InputMapDeviceState                    _deviceState; ///< 장치 모니터가 그리는 값(프레임마다 모델이 다시 채우는 재사용 버퍼)
         string                                 _newActionName;
         string                                 _newLayerName;

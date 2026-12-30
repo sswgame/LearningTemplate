@@ -59,7 +59,7 @@ namespace sw::editor
      *          고치는 라이브러리 파일이 이 창의 문서다(`EditorDocumentPanel`, Data 종류 가운데 `*.audioevents.xml`) — "고치기" · 콘텐츠 브라우저 · `asset.openScratch` 가 모두 워크스페이스 포커스로 연다.
      *          예전에는 "고치기" 만 여는 자체 길이라 시나리오가 사본(`scratch/…`)을 가리킬 수 없었다.
      */
-    class AudioEventBrowserPanel final : public EditorDocumentPanel
+    class AudioEventBrowserPanel final : public EditorModelDocumentPanel<AudioEventEditModel>
     {
     private:
         static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
@@ -112,7 +112,7 @@ namespace sw::editor
         /** @brief 목록에서 이벤트를 골랐습니다(감시 값 `Editor.AudioEventSelected`). */
         bool hasSelectedEvent() const { return _selectedEvent.empty() == false; }
         /** @brief 고치는 라이브러리 사본의 이벤트 수입니다. 고치는 중이 아니면 0 입니다(감시 값 `Editor.AudioEventEditCount`). */
-        uint32 getEditEventCount() const { return _edit.isEditingAny() ? static_cast<uint32>( _edit.getLibrary()._listEvent.size() ) : 0u; }
+        uint32 getEditEventCount() const { return _model.isEditingAny() ? static_cast<uint32>( _model.getLibrary()._listEvent.size() ) : 0u; }
 
     protected:
         /** @brief 이벤트 라이브러리 파일(`*.audioevents.xml`)만 받습니다. */
@@ -120,16 +120,10 @@ namespace sw::editor
         void drawDocumentContent() override;
 
         /** @brief 고치는 라이브러리 사본을 파일에 씁니다(닫기 · 종료 확인의 Save). 검사를 통과하지 못하면 쓰지 않고 false 입니다. */
-        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+        [[nodiscard]] bool saveDocument( AssetWriter& writer ) override { return _model.saveDocument( writer ); }
 
         /** @brief 읽은 라이브러리를 고치는 중일 때만 저장합니다("고치기 그만" 뒤에는 쓸 사본이 없다). */
-        bool canSaveDocument() const override { return EditorDocumentPanel::canSaveDocument() && _edit.isEditingAny(); }
-
-        /** @brief 사본 라이브러리의 저장 글입니다(문서 되돌리기 — 감사 E-13). */
-        string captureDocumentText() const override;
-
-        /** @brief 되돌리기가 준 글로 사본을 다시 읽습니다. */
-        [[nodiscard]] bool applyDocumentText( string_view text ) override;
+        bool canSaveDocument() const override { return EditorDocumentPanel::canSaveDocument() && _model.isEditingAny(); }
 
     private:
         void drawEventList();
@@ -149,11 +143,10 @@ namespace sw::editor
         void drawVoiceProfiler( const AudioEngineStats& stats );
 
     private:
-        /** @brief 받아들인 라이브러리 파일을 사본으로 읽어 고치기를 시작합니다. 같은 라이브러리를 다시 읽으면 고치던 이벤트를 그대로 고릅니다. 읽지 못하면 `Invalid` 입니다. */
+        /** @brief 모델이 라이브러리 파일을 사본으로 읽어 고치기를 시작합니다. 다른 라이브러리를 열었으면 목록에서 고른 이벤트를 고친다(같은 라이브러리는 모델이 고치던 이벤트를 지킨다). */
         ReadResult loadDocument( string_view path ) override;
 
     private:
-        AudioEventEditModel                     _edit;             ///< 고치기 상태
         EditorPropertyGrid                      _grid;             ///< 사본 이벤트의 속성 그리드
         EditorPropertyGrid                      _libraryGrid;      ///< 사본 라이브러리의 파라미터 · 감쇠 프리셋 그리드
         vector<hashed_string>                   _listEventName;    ///< 엔진이 준 이벤트 이름(순서 없음)
@@ -176,8 +169,7 @@ namespace sw::editor
     };
 
     AudioEventBrowserPanel::AudioEventBrowserPanel()
-        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kInitialSize )
-        , _edit{ getDocumentEditRecorder() }
+        : EditorModelDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus, kInitialSize }
         , _grid{}
         , _libraryGrid{}
         , _listEventName{}
@@ -202,17 +194,7 @@ namespace sw::editor
 
     void AudioEventBrowserPanel::onEventEdited( const PropertyInfo& /*prop*/ )
     {
-        _edit.markPropertyEdited();
-    }
-
-    string AudioEventBrowserPanel::captureDocumentText() const
-    {
-        return _edit.captureText();
-    }
-
-    bool AudioEventBrowserPanel::applyDocumentText( string_view text )
-    {
-        return _edit.applyText( text ); // 스스로 만든 글이다 — 읽지 못하면 사본은 그대로이고 읽기가 이유를 남겼다
+        _model.markPropertyEdited();
     }
 
     bool AudioEventBrowserPanel::canAcceptDocumentPath( string_view assetPath ) const
@@ -222,17 +204,11 @@ namespace sw::editor
 
     ReadResult AudioEventBrowserPanel::loadDocument( string_view path )
     {
-        const string libraryPath{ path };
-        if ( libraryPath.empty() )
-            return ReadResult::Missing; // 아직 고치는 라이브러리가 없다
-        const hashed_string library{ libraryPath.c_str() };
-        const hashed_string eventName = _edit.isEditing( library ) ? _edit.getEventName() : _selectedEvent; // 다시 읽기는 고치던 이벤트를, 새로 열기는 목록에서 고른 이벤트를 고친다
-        return _edit.begin( library, eventName ) ? ReadResult::Read : ReadResult::Invalid;
-    }
-
-    bool AudioEventBrowserPanel::saveDocument( AssetWriter& writer )
-    {
-        return _edit.saveDocument( writer );
+        const bool       bSameLibrary = _model.isEditing( hashed_string{ path } );
+        const ReadResult result       = EditorModelDocumentPanel::loadDocument( path );
+        if ( result == ReadResult::Read && bSameLibrary == false )
+            _model.selectEvent( _selectedEvent );
+        return result;
     }
 
     void AudioEventBrowserPanel::drawLibraryEditor()
@@ -263,32 +239,32 @@ namespace sw::editor
         }
 
         // 고칠 이벤트 — 사본의 이벤트에서 고른다(복제한 새 이벤트는 저장 전에는 엔진 목록에 없다).
-        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( SW_LOCKEY( "EditorAudioEvents", "EditedEvent" ), _edit.getEventName().c_str() ) )
+        if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( SW_LOCKEY( "EditorAudioEvents", "EditedEvent" ), _model.getEventName().c_str() ) )
         {
-            const vector<AudioEventDef>& listEvent = _edit.getLibrary()._listEvent;
+            const vector<AudioEventDef>& listEvent = _model.getLibrary()._listEvent;
             EditorVirtualList            virtualList( static_cast<int32>( listEvent.size() ) ); // 라이브러리 하나의 이벤트 수는 묶이지 않는다
             while ( virtualList.step() )
             {
                 for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                 {
                     const AudioEventDef& candidate = listEvent[static_cast<size_t>( rowIndex )];
-                    if ( EditorWidgets::drawSelectable( { candidate._name.c_str(), candidate._name == _edit.getEventName() } ) )
-                        _edit.selectEvent( candidate._name );
+                    if ( EditorWidgets::drawSelectable( { candidate._name.c_str(), candidate._name == _model.getEventName() } ) )
+                        _model.selectEvent( candidate._name );
                 }
             }
         }
         EditorAutomationTags::record( "audioevents.editedEvent" );
-        AudioEventDef* pEvent = _edit.findEvent();
+        AudioEventDef* pEvent = _model.findEvent();
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( pEvent == nullptr );
             if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorAudioEvents", "DuplicateEvent" ) } ) )
             {
-                _edit.duplicateEvent();
-                pEvent = _edit.findEvent(); // 목록이 다시 잡혔을 수 있다
+                _model.duplicateEvent();
+                pEvent = _model.findEvent(); // 목록이 다시 잡혔을 수 있다
             }
             EditorAutomationTags::record( "audioevents.duplicate" );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EditorAudioEvents", "DeleteEvent" ) } ) && _edit.removeEvent() )
-                pEvent = _edit.findEvent();
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EditorAudioEvents", "DeleteEvent" ) } ) && _model.removeEvent() )
+                pEvent = _model.findEvent();
             EditorAutomationTags::record( "audioevents.delete" );
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioEvents", "DeleteEventTip" ) );
@@ -307,7 +283,7 @@ namespace sw::editor
         if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EditorAudioEvents", "LibrarySettings" ) } ) )
         {
             EditorPropertyGridTarget target{};
-            target._pInstance = &_edit.editLibrary();
+            target._pInstance = &_model.editLibrary();
             target._pType     = AudioEventLibrary::StaticType();
             target._onEdited  = onEdited;
             const ScopedEditorID idScope( "##AudioLibraryGrid" );
@@ -318,7 +294,7 @@ namespace sw::editor
 
     void AudioEventBrowserPanel::stopEditing()
     {
-        _edit.end();
+        _model.end();
         clearDocumentDirty();   // 사본을 버렸다 — 쓸 편집이 없다
         resetDocumentHistory(); // 남은 단계는 버린 사본의 글이다
     }
@@ -408,7 +384,7 @@ namespace sw::editor
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioEvents", "OpenDataFileTip" ) );
 
         // 고치기 — 같은 파일의 사본이 있으면 그 사본을 고친다(고칠 이벤트는 사본에서 고른다).
-        if ( _edit.isEditing( _selectedLibrary ) )
+        if ( _model.isEditing( _selectedLibrary ) )
         {
             drawLibraryEditor();
             return;
@@ -548,7 +524,7 @@ namespace sw::editor
             {
                 if ( bAudioRunning )
                     drawEventDetail();
-                else if ( _edit.isEditingAny() )
+                else if ( _model.isEditingAny() )
                     drawLibraryEditor();
                 else
                     EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorAudioEvents", "NoService" ) );

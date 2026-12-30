@@ -1,9 +1,12 @@
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
+
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Asset/Audio/Model/AudioEventEditModel.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestAudioEventEditModel )
 
@@ -31,7 +34,8 @@ namespace
 SW_TEST_CASE( AudioEventEditModelTest, RemoveSelectsTheFirstEventAndNotifiesTheEdit )
 {
     AudioEventEditModelTestRecorder recorder;
-    AudioEventEditModel             model{ recorder._recorder };
+    AudioEventEditModel             model;
+    model.setDocumentEditRecorder( recorder._recorder );
     addEvent( model, "a" );
     addEvent( model, "b" );
     model.selectEvent( hashed_string( "b" ) );
@@ -43,7 +47,8 @@ SW_TEST_CASE( AudioEventEditModelTest, RemoveSelectsTheFirstEventAndNotifiesTheE
 SW_TEST_CASE( AudioEventEditModelTest, RemovingAnUnknownEventChangesNothing )
 {
     AudioEventEditModelTestRecorder recorder;
-    AudioEventEditModel             model{ recorder._recorder };
+    AudioEventEditModel             model;
+    model.setDocumentEditRecorder( recorder._recorder );
     addEvent( model, "a" );
     model.selectEvent( hashed_string( "missing" ) );
     SW_EXPECT_FALSE( model.removeEvent() );
@@ -53,7 +58,8 @@ SW_TEST_CASE( AudioEventEditModelTest, RemovingAnUnknownEventChangesNothing )
 SW_TEST_CASE( AudioEventEditModelTest, DuplicateSelectsTheCopy )
 {
     AudioEventEditModelTestRecorder recorder;
-    AudioEventEditModel             model{ recorder._recorder };
+    AudioEventEditModel             model;
+    model.setDocumentEditRecorder( recorder._recorder );
     addEvent( model, "a" );
     model.selectEvent( hashed_string( "a" ) );
     model.duplicateEvent();
@@ -65,13 +71,33 @@ SW_TEST_CASE( AudioEventEditModelTest, DuplicateSelectsTheCopy )
 SW_TEST_CASE( AudioEventEditModelTest, EndDropsTheCopy )
 {
     AudioEventEditModelTestRecorder recorder;
-    AudioEventEditModel             model{ recorder._recorder };
+    AudioEventEditModel             model;
+    model.setDocumentEditRecorder( recorder._recorder );
     addEvent( model, "a" );
     model.end();
     SW_EXPECT_FALSE( model.isEditingAny() );
     SW_EXPECT_TRUE( model.getLibrary()._listEvent.empty() );
     SW_EXPECT_TRUE( model.captureText().empty() ); // 고치는 중이 아니면 되돌릴 글이 없다
     SW_EXPECT_FALSE( model.applyText( "<AudioEventLibrary/>" ) );
+}
+
+/** @brief [AudioEventEditModelTest] 같은 라이브러리를 다시 읽으면 고치던 이벤트가 그대로고, 다른 라이브러리를 읽으면 이벤트 고름을 비운다 */
+SW_TEST_CASE( AudioEventEditModelTest, ReloadKeepsTheEventAndAnotherLibraryClearsIt )
+{
+    constexpr string_view kLibrary = R"(<AudioEventLibrary><_listEvent>
+        <AudioEventDef _name="Step" _bus="sfx"><_listClip><AudioClipEntry _path="a.ogg" /></_listClip></AudioEventDef>
+        <AudioEventDef _name="Fire" _bus="sfx"><_listClip><AudioClipEntry _path="b.ogg" /></_listClip></AudioEventDef>
+    </_listEvent></AudioEventLibrary>)";
+    const test::EditorScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "one.audioevents.xml" ), kLibrary ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "two.audioevents.xml" ), kLibrary ).has_value() );
+    AudioEventEditModel model;
+    SW_REQUIRE_TRUE( model.loadDocument( test::EditorScratchDomain::makeID( "one.audioevents.xml" ) ) == ReadResult::Read );
+    model.selectEvent( hashed_string( "Fire" ) );
+    SW_REQUIRE_TRUE( model.loadDocument( test::EditorScratchDomain::makeID( "one.audioevents.xml" ) ) == ReadResult::Read );
+    SW_EXPECT_TRUE( model.getEventName() == hashed_string( "Fire" ) );
+    SW_REQUIRE_TRUE( model.loadDocument( test::EditorScratchDomain::makeID( "two.audioevents.xml" ) ) == ReadResult::Read );
+    SW_EXPECT_TRUE( model.getEventName().empty() );
 }
 
 SW_TEST_FILE_END()

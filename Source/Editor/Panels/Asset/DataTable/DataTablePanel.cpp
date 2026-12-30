@@ -78,8 +78,8 @@ namespace sw::editor
                               (&EditorPanelWatch::readGetter<DataTablePanel, &DataTablePanel::tryGetGameDataRowCount>), nullptr, Simulation );
 
     DataTablePanel::DataTablePanel()
-        : EditorDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
-        , _model{ getDocumentEditRecorder(), getDocumentCommandStack(), SW_DELEGATE_FUNCTION( Delegate<EditInteraction()>, &EditorWidgets::getEditInteraction ) } // 번역 표 편집도 문서 글 편집과 한 스택에 차례로 쌓인다
+        : EditorModelDocumentPanelBase{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
+        , _model{ getDocumentCommandStack(), SW_DELEGATE_FUNCTION( Delegate<EditInteraction()>, &EditorWidgets::getEditInteraction ) } // 번역 표 편집도 문서 글 편집과 한 스택에 차례로 쌓인다
         , _newKeyBuffer{}
         , _listVisibleLocalizationIndex{}
         , _listCultureProgress{}
@@ -95,6 +95,7 @@ namespace sw::editor
         , _bNeedsWorkOnly{ SW_FALSE }
         , _bVisibleNeedsWorkOnly{ SW_FALSE }
     {
+        _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 게임 데이터 표의 편집 알림은 모델이 낸다(감사 E-16)
     }
 
     bool DataTablePanel::saveDocument( AssetWriter& writer )
@@ -112,12 +113,6 @@ namespace sw::editor
     bool DataTablePanel::canAcceptDocumentPath( string_view assetPath ) const
     {
         return EditorContentScan::isDataXMLPath( assetPath ); // Data 종류 가운데 XML 문서만(JSON 데이터는 표로 열지 않는다)
-    }
-
-    ReadResult DataTablePanel::loadDocument( string_view path )
-    {
-        // 빈 경로는 아직 연 표가 없다(저장은 현지화 표만 본다). 읽지 못하면 모델은 앞 표를 그대로 들고, 기반이 앞 문서의 경로로 되돌린다(`reloadDocument`).
-        return loadModelDocument( _model, path );
     }
 
     void DataTablePanel::revertDocument()
@@ -149,16 +144,6 @@ namespace sw::editor
             return false;
         outRowCount = _model.getGameDataDocument().countRows();
         return true;
-    }
-
-    string DataTablePanel::captureDocumentText() const
-    {
-        return _model.captureGameDataText();
-    }
-
-    bool DataTablePanel::applyDocumentText( string_view text )
-    {
-        return _model.applyGameDataText( text );
     }
 
     void DataTablePanel::syncDocumentDirty()

@@ -2,7 +2,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Memory/Memory.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Panels/Asset/Animation/Model/SequenceEditModel.h"
@@ -14,18 +13,13 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
 
-namespace sw
-{
-    class SequencePlayer;
-} // namespace sw
-
 namespace sw::editor
 {
     /**
      * @brief 바인딩 · 카메라 컷 차선 · 키 트랙(트랜스폼 · 프로퍼티 · 리그 슬롯 · 렌즈) · 구간 항목 타임라인을 편집하는 시퀀서입니다. SequenceAsset XML 을 읽고 씁니다.
      * @details 바인딩 문맥: 미리보기와 "선택을 묶기" 는 지금 씬에서 이 시퀀스를 트는 `SequencePlayerComponent` 하나의 바인딩 표를 쓴다(언리얼 Sequencer 가 레벨의 Level Sequence Actor 로 여는 것과 같다).
      *          그런 플레이어가 없으면 바인딩을 묶을 곳이 없다고 알리고, 시퀀스 편집은 그대로 된다. 묶기는 그 플레이어 오브젝트의 수정으로 되돌리기에 남는다.
-     *          MVVM View — 씬 쪽(문맥 · 선택 · 바인딩 대상 · 미리보기 · 파일)은 `SequencerViewModel` 이 맡고 값은 `SequencerSceneViewState` 로 읽는다. 시퀀스 문서는 창 문서라 이 창이 든다.
+     *          MVVM View — 시퀀스 문서 · 미리보기 재생 · 씬 쪽(문맥 · 선택 · 바인딩 대상)은 `SequencerViewModel` 이 맡고, 씬 쪽 값은 `SequencerSceneViewState` 로 읽는다.
      *          시간 막대를 옮기면(끄는 동안에도) 그 프레임을 씬에 바로 적용합니다(뷰포트 미리보기 — 구간 동작 포함). 키 트랙 채널 값을 고치면 지금 프레임에
      *          그 채널의 키가 생기고(언리얼 Sequencer 의 자동 키), Key 단추는 대상의 지금 상태를 모든 채널의 키로 찍습니다. 키 띠의 마름모는 눌러 고르고(Ctrl 은 더하기 · 빼기) 끌어 옮긴다(정수 프레임 스냅).
      *          이름: 시간 막대 `sequencer.scrub`, 트랙 줄 `sequencer.track.<n>`, 키 띠 `sequencer.keyStrip.<n>`, `sequencer.addKey`, 채널 값 `sequencer.channel.<n>`,
@@ -38,7 +32,7 @@ namespace sw::editor
      *          항목 칸 `sequencer.item.name` · `.binding` · `.prefab` · `.preset` · `.scenario` · `.clip` · `.sound` · `.text` · `.easeIn` · `.easeOut`, 초안 단추 `sequencer.item.create` · `.cancel`.
      *          편집 조작은 언리얼 Sequencer(트랙 끌어 순서 바꾸기 · 키/섹션 복사 · Camera Cut 섹션 Split)와 유니티 Timeline(Ctrl+휠 확대)을 따른다 — 단추로 두는 것은 ImGui 표 줄 끌기가 키 띠 끌기와 겹치기 때문이다.
      */
-    class SequencerPanel : public EditorDocumentPanel
+    class SequencerPanel : public EditorModelDocumentPanel<SequencerViewModel>
     {
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
@@ -53,50 +47,33 @@ namespace sw::editor
         /** @brief 바인딩 문맥(이 시퀀스를 트는 플레이어)에서 묶이지 않은 바인딩 수입니다. 문맥이 없으면 모든 바인딩입니다. */
         [[nodiscard]] uint32 countUnboundBindings() const;
         /** @brief 문서의 바인딩 수입니다(감시 값 `Editor.SequencerBindingCount`). */
-        size_t getBindingCount() const { return _document._asset._listBinding.size(); }
+        size_t getBindingCount() const { return _model.getDocument()._asset._listBinding.size(); }
         /** @brief 문서의 구간 항목 수입니다(카메라 컷 포함, 감시 값 `Editor.SequencerItemCount`). */
-        size_t getItemCount() const { return _document._asset._listItem.size(); }
+        size_t getItemCount() const { return _model.getDocument()._asset._listItem.size(); }
         /** @brief 문서의 카메라 컷 수입니다(컷 차선, 감시 값 `Editor.SequencerCutCount`). */
         [[nodiscard]] size_t countCuts() const;
         /** @brief 키 띠에서 고른 키 수입니다(감시 값 `Editor.SequencerSelectedKeyCount`). */
-        size_t getSelectedKeyCount() const { return _document.getSelectedKeys().size(); }
+        size_t getSelectedKeyCount() const { return _model.getDocument().getSelectedKeys().size(); }
         /** @brief 오류 배지가 붙은 트랙 수입니다(감시 값 `Editor.SequencerTrackIssueCount`). */
-        uint32 countTrackIssues() const { return _document.countTrackIssues(); }
+        uint32 countTrackIssues() const { return _model.getDocument().countTrackIssues(); }
         /** @brief 고른 키 트랙 번호입니다. 없으면 -1 입니다(감시 값 `Editor.SequencerSelectedTrack`). */
-        int32 getSelectedTrack() const { return _document.getSelectedTrack(); }
+        int32 getSelectedTrack() const { return _model.getDocument().getSelectedTrack(); }
         /** @brief 키 띠 · 컷 차선이 보이는 프레임 폭입니다. 확대하면 준다(감시 값 `Editor.SequencerViewFrameSpan`). */
-        int32 getViewFrameSpan() const { return _document.getViewFrameSpan(); }
+        int32 getViewFrameSpan() const { return _model.getDocument().getViewFrameSpan(); }
         /** @brief 시간 막대의 지금 프레임입니다(감시 값 `Editor.SequencerFrame`). */
-        int32 getCurrentFrame() const { return _currentFrame; }
+        int32 getCurrentFrame() const { return _model.getCurrentFrame(); }
         /** @brief 미리보기가 재생 중이고 일시정지가 아니면 true 입니다(감시 값 `Editor.SequencerPlaying`). */
-        [[nodiscard]] bool isPreviewPlaying() const;
+        [[nodiscard]] bool isPreviewPlaying() const { return _model.isPreviewPlaying(); }
         /** @brief 미리보기가 거꾸로 재생하면 true 입니다(감시 값 `Editor.SequencerReversed`). */
-        [[nodiscard]] bool isPreviewReversed() const;
+        [[nodiscard]] bool isPreviewReversed() const { return _model.isPreviewReversed(); }
         /** @brief 지난 그리기에서 시간 눈금자가 패널 안에 보였으면 true 입니다(감시 값 `Editor.SequencerRulerVisible`). */
         bool isRulerVisible() const { return _bRulerVisible != 0; }
 
     protected:
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
-        string             captureDocumentText() const override;
-        [[nodiscard]] bool applyDocumentText( string_view text ) override;
 
     private:
-        /** @brief 문서를 읽어 내용을 채웁니다. 읽음 표시는 기반이 결과로 합니다(`EditorDocumentPanel::reloadDocument`). */
-        ReadResult    loadDocument( string_view path ) override;
-        void          applyAsset( const SequenceAsset& asset );
-        SequenceAsset captureAsset() const;
-        void          syncPreviewPlayer();
-        /** @brief 미리보기를 지금 프레임부터 @p direction 으로 반복 재생합니다(재생 · 거꾸로 재생 단추). */
-        void playPreview( PlayDirection direction );
-        void updatePreview( float32 deltaSeconds );
-        /** @brief 지금 프레임을 씬에 적용합니다(뷰포트 미리보기). */
-        void previewCurrentFrame();
-        /** @brief @p asset 의 @p frame 을 바인딩 문맥으로 씬에 적용합니다(키 · 클립 · 컷 · 구간 동작). */
-        void applyPreviewFrame( const SequenceAsset& asset, int32 frame );
-        /** @brief 미리보기가 들어간 구간(소리 · 애니메이션 덮어쓰기)을 나가고 컷을 풉니다(Stop · 문서 교체). */
-        void releasePreview();
-
         // 바인딩
         /** @brief 바인딩 목록 · 문맥 고르기 · 선택 묶기 · 이름 칸을 그립니다. */
         void drawBindings();
@@ -155,16 +132,12 @@ namespace sw::editor
         struct ItemTracks;
 
     private:
-        SequenceEditModel              _document; ///< 애셋 · 고른 번호
-        unique_ptr<sw::SequencePlayer> _previewPlayer;
-        vector<SequenceClipTiming>     _listTimingBefore; ///< 항목 띠를 그리기 전 배치(멤버라 프레임마다 할당하지 않는다)
-        vector<float32>                _listKeyFrame;     ///< 키 띠가 쓰는 키 프레임(멤버라 프레임마다 할당하지 않는다)
-        vector<int32>                  _listCutItem;      ///< 컷 차선이 그리는 컷 항목 번호(멤버라 프레임마다 할당하지 않는다)
-        SequencerViewModel             _viewModel;        ///< 바인딩 문맥 · 선택 · 미리보기 · 파일(씬 쪽)
-        SequencerSceneViewState        _sceneState;       ///< 바인딩 줄이 그리는 씬 쪽 값(`drawBindings` 앞에서 모은다)
-        EditorCurveEditorState         _curveState;       ///< 커브 단추로 연 채널의 편집기 상태
-        EditorTimelineState            _timeline;         ///< 눈금자 · 컷 차선 · 키 트랙 · 항목 띠가 함께 쓰는 시간축 상태(키 · 구간 끌기 · 구간 선택)
-        int32                          _currentFrame;
-        uint8                          _bRulerVisible : 1; ///< 지난 그리기에서 눈금자가 패널 안에 보였다(감시 값 `Editor.SequencerRulerVisible`)
+        vector<SequenceClipTiming> _listTimingBefore;  ///< 항목 띠를 그리기 전 배치(멤버라 프레임마다 할당하지 않는다)
+        vector<float32>            _listKeyFrame;      ///< 키 띠가 쓰는 키 프레임(멤버라 프레임마다 할당하지 않는다)
+        vector<int32>              _listCutItem;       ///< 컷 차선이 그리는 컷 항목 번호(멤버라 프레임마다 할당하지 않는다)
+        SequencerSceneViewState    _sceneState;        ///< 바인딩 줄이 그리는 씬 쪽 값(`drawBindings` 앞에서 모은다)
+        EditorCurveEditorState     _curveState;        ///< 커브 단추로 연 채널의 편집기 상태
+        EditorTimelineState        _timeline;          ///< 눈금자 · 컷 차선 · 키 트랙 · 항목 띠가 함께 쓰는 시간축 상태(키 · 구간 끌기 · 구간 선택)
+        uint8                      _bRulerVisible : 1; ///< 지난 그리기에서 눈금자가 패널 안에 보였다(감시 값 `Editor.SequencerRulerVisible`)
     };
 } // namespace sw::editor

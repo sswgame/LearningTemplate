@@ -48,11 +48,11 @@ namespace sw::editor
         // 1) 읽기 · 쓰기 · 되돌리기 글
         // ------------------------------------------------------------------------------
         // 문서 읽기는 기반의 `loadDocument` 다(새 사본에 읽고 입력란을 맞춘다. 읽지 못하면 상태 줄에 알리고 `Invalid` 다).
-        /** @brief 입력란을 사본에 옮겨 @p path 에 쓰고, 엔진 캐시를 다시 읽혀 바로 보이게 합니다. 성공하면 true 입니다(dirty 해제 · 되돌리기 기준은 패널이 한다). */
-        [[nodiscard]] bool saveDocument( AssetWriter& writer, string_view path );
+        /** @brief 입력란을 사본에 옮겨 연 문서에 쓰고, 엔진 캐시를 다시 읽혀 바로 보이게 합니다. 성공하면 true 입니다(dirty 해제 · 되돌리기 기준은 패널이 한다). */
+        [[nodiscard]] bool saveDocument( AssetWriter& writer );
         string             captureText() const;
-        /** @brief 되돌리기 기록 글로 사본을 되돌리고 @p path 의 캐시 사본에 보입니다. 읽지 못하거나 글이 비면 사본을 그대로 두고 false 입니다. */
-        [[nodiscard]] bool applyText( string_view text, string_view path );
+        /** @brief 되돌리기 기록 글로 사본을 되돌리고 연 문서의 캐시 사본에 보입니다. 읽지 못하거나 글이 비면 사본을 그대로 두고 false 입니다. */
+        [[nodiscard]] bool applyText( string_view text );
 
         // ------------------------------------------------------------------------------
         // 2) 편집
@@ -73,8 +73,8 @@ namespace sw::editor
         bool setProperty( const MaterialProperty& value );
         /** @brief 프로퍼티 @p name 을 기본값으로 되돌리고(텍스처 경로도 비운다) 바뀌었으면 "Edit Material Property" 로 알립니다. 바뀌었으면 true 입니다. */
         bool resetProperty( const hashed_string& name );
-        /** @brief 편집 사본을 선택 오브젝트와 @p path 의 캐시 사본에 바로 보입니다(Apply to Selection · 편집마다). */
-        void applyLivePreview( string_view path ) const;
+        /** @brief 편집 사본을 선택 오브젝트와 연 문서의 캐시 사본에 바로 보입니다(Apply to Selection · 편집마다). */
+        void applyLivePreview() const;
 
         // ------------------------------------------------------------------------------
         // 3) 미리보기
@@ -85,7 +85,7 @@ namespace sw::editor
         const string& getPreviewModel() const { return _previewModel; }
         /** @brief 내장 도형 @p meshID 로 바꿉니다. @p pScene 에 이미 놓인 대상도 바로 바꾸고, 다시 연 씬도 이 도형을 씁니다. 문서는 바뀌지 않습니다. */
         void setPreviewModel( Scene* pScene, string_view meshID );
-        /** @brief @p pScene 의 구가 @p path 의 머티리얼을 쓰게 합니다(경로가 바뀌었을 때만). 문서를 읽지 못했으면 부르는 쪽이 부르지 않는다. */
+        /** @brief @p pScene 의 구가 @p path 의 머티리얼을 쓰게 합니다(경로가 바뀌었을 때만). 머티리얼 그래프는 구운 미리보기 머티리얼을 넘긴다. 문서를 읽지 못했으면 부르는 쪽이 부르지 않는다. */
         void syncPreviewSubject( Scene* pScene, string_view path );
         /** @brief 그리기를 시작한다 — 이번 프레임에 CPU 구를 그리기 전까지 감시 값이 없다(창이 접히면 그대로 없다). */
         void beginFrame() { _bPreviewDrawn = SW_FALSE; }
@@ -103,7 +103,8 @@ namespace sw::editor
         [[nodiscard]] MeshComponent* findPreviewSubject( Scene* pScene ) const;
 
     private:
-        shared_ptr<Material> _material; ///< 편집 사본. Material 은 create() 로만 만들 수 있습니다
+        shared_ptr<Material> _material;     ///< 편집 사본. Material 은 create() 로만 만들 수 있습니다
+        string               _documentPath; ///< 연 문서(에셋 id). 읽기에 성공할 때만 바뀐다
         string               _name;
         string               _shaderPath;
         string               _previewMaterialPath; ///< 미리보기 구에 건 머티리얼 경로(비면 다음 `syncPreviewSubject` 가 다시 건다)
