@@ -20,6 +20,7 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/Rendering/Visual/MeshInstanceBatch.h"
@@ -140,7 +141,7 @@ namespace sw
 
             /**
              * @brief 청크 메시 정점 만들기 한 덩어리입니다. 워커는 높이장을 읽기만 하고 자기 구간의 정점 배열만 씁니다.
-             * @details 탄젠트도 여기서 구한다(`Mesh::computeTangents` — 정점만 읽고 쓴다). 게임 스레드에서 청크마다 구하면 지형 전체(청크 64, 정점 39 만)에 Debug 3.5 초가 들고,
+             * @details 탄젠트도 여기서 구한다(`MeshTangentBuilder::computeTangents` — 정점만 읽고 쓴다). 게임 스레드에서 청크마다 구하면 지형 전체(청크 64, 정점 39 만)에 Debug 3.5 초가 들고,
              *          씬 열기 · 플레이 · 멈춤 · 백엔드 교체마다 다시 세운다.
              */
             struct ChunkVertexJob
@@ -162,9 +163,9 @@ namespace sw
                     if ( _geomorphLODDistance > 0.0f )
                         TerrainMeshBuilder::applyGeomorph( *_pHeightfield, *_pLayout, chunkX, chunkZ, request._lod, _geomorphLODDistance, listTriangleVertex );
                     else
-                        Mesh::computeTangents( listTriangleVertex );
+                        MeshTangentBuilder::computeTangents( listTriangleVertex );
                     // 격자 정점은 이웃 삼각형 여섯이 나눠 쓴다 — 비트까지 같은 정점을 합친다(지오모프 값도 정점 칸이라 같이 본다). 정점 셰이더 · 업로드가 약 1/6 이다.
-                    Mesh::weldTriangleList( listTriangleVertex, outBuild._listVertex, outBuild._listIndex );
+                    MeshTangentBuilder::weldTriangleList( listTriangleVertex, outBuild._listVertex, outBuild._listIndex );
                 }
             };
 

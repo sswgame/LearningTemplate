@@ -260,7 +260,7 @@ MaterialSurface computeMaterialSurface( PixelContext context )
 
     const float4 albedo = MaterialTexture::sampleIndex( user._frames.x, atlas0 ) * weight.x + MaterialTexture::sampleIndex( user._frames.x, atlas1 ) * weight.y +
                           MaterialTexture::sampleIndex( user._frames.x, atlas2 ) * weight.z;
-    // 아틀라스 노멀은 메시 공간이고 밉이 정규화하지 않은 평균이다(C++ MeshInternal::downsample). a 는 구운 깊이다(`ImpostorMath::encodeDepth`).
+    // 아틀라스 노멀은 메시 공간이고 밉이 정규화하지 않은 평균이다(C++ MeshImpostorInternal::downsample). a 는 구운 깊이다(`ImpostorMath::encodeDepth`).
     const float4 normalDepth0 = MaterialTexture::sampleIndex( user._frames.y, atlas0 );
     const float4 normalDepth1 = MaterialTexture::sampleIndex( user._frames.y, atlas1 );
     const float4 normalDepth2 = MaterialTexture::sampleIndex( user._frames.y, atlas2 );

@@ -20,6 +20,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshImpostor.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -27,7 +28,7 @@
 
 namespace sw
 {
-    struct AABB; // 값은 Core/Math/AABB.h — 경계 상자를 구하는 쪽이 include 한다
+    struct MeshAssetData;
     struct MeshVertexAnimation;
     class MeshRenderData;
 
@@ -139,147 +140,6 @@ namespace sw
         vector<MeshLODSectionRange> _listSectionRange{};
     };
 
-    struct MeshAssetData;
-    template <typename TStage>
-    class BakeStepKey; // Engine/Data/Asset/BakeStepList.h
-
-    class MaterialInstance;
-    class Mesh;
-
-    /**
-     * @struct MeshImpostor
-     * @brief 메시의 팔면체 임포스터(octahedral impostor) 한 벌의 서술입니다(`.mesh` 의 `IMPO` 덩어리). 메시를 위쪽 반구의 여러 방향에서 직교로 찍은 그림(알베도 · 노멀 · 깊이)을
-     *        아틀라스에 두고, 먼 거리에서는 카메라를 보는 쿼드 하나에 시선에 가까운 세 프레임을 섞어 그린다. 메시 LOD 사슬의 마지막 단계다(`FoliageComponent` 가 먼 셀에서 바꿔 그린다).
-     * @details 방향은 위쪽 반구 팔면체 사상으로 [0, 1]² 에 펴고, 프레임 N × N 은 그 격자의 꼭짓점(uv = i / (N - 1))이다. 시선 방향이 든 격자 칸의 삼각형 하나(꼭짓점 셋)와
-     *          무게 중심 좌표가 섞는 세 프레임과 무게다(Ryan Brucks 의 octahedral impostor 공개 설명 · 언리얼 Impostor Baker 문서와 같은 방식, 클린룸).
-     *          굽기는 쿠킹(모델 임포트, `ModelImporter`)이 CPU 래스터로 한다(`bake`). 아틀라스 텍스처는 메시 옆 폴더의 DDS 두 장이다.
-     *          사상 · 프레임 축 · 고르기 식은 셰이더(`impostor.hlsl`)와 같은 파일 `impostor_math.hlsli` 를 컴파일한다.
-     */
-    REFLECT( DevReflect )
-    struct SW_API MeshImpostor
-    {
-        REFLECT_BODY( DevReflect );
-        /**
-         * @struct Surface
-         * @brief 임포스터 굽기(`MeshImpostor::bake`)가 읽는 구간 하나의 표면입니다(구간 순서는 `MeshAssetData::_listSection`, 구간이 없으면 하나). 알베도 = 텍스처 × 기본 색 × 정점 색입니다.
-         */
-        struct Surface
-        {
-            float4        _baseColor{ 1.0f, 1.0f, 1.0f, 1.0f }; ///< 선형 색
-            vector<uint8> _listTexel{};                         ///< sRGB RGBA8 텍셀(행 우선, 위 행부터). 비면 텍스처 없이 기본 색 × 정점 색이다
-            uint32        _width{ 0 };
-            uint32        _height{ 0 };
-            float32       _alphaCutoff{ 0.0f }; ///< 0 보다 크면 알파가 이보다 작은 픽셀을 굽지 않는다(잎 카드)
-        };
-
-        /**
-         * @struct Atlas
-         * @brief 구운 아틀라스 두 장입니다(한 변 `_size` 텍셀, RGBA8 행 우선). 프레임 (x, y) 는 (x × 해상도, y × 해상도) 에서 시작하는 칸이다.
-         * @details 알베도는 sRGB rgb + 덮임 a(0 빈 곳 · 255 표면), 노멀 · 깊이는 메시 공간 노멀 × 0.5 + 0.5 의 rgb + 깊이 a(0 이 카메라 쪽 구 끝, 255 가 먼 끝).
-         *          빈 텍셀의 rgb 는 이웃 표면 값으로 채운다(밉 · 쌍선형이 검은 테두리를 끌어오지 않게). 노멀 밉은 정규화하지 않은 평균이라 길이가 잎 노멀의 갈림을 나른다.
-         */
-        struct Atlas
-        {
-            uint32        _size{ 0 };
-            vector<uint8> _listAlbedo{};
-            vector<uint8> _listNormalDepth{};
-        };
-
-        uint32  _framesPerAxis{ 0 };   ///< 한 축 프레임 수(짝수 — 꼭대기 바로 위 프레임이 없어 프레임 축이 늘 정해진다). 0 이면 임포스터가 없다
-        uint32  _frameResolution{ 0 }; ///< 프레임 한 변 텍셀 수(2 의 거듭제곱)
-        float3  _center{};             ///< 메시 공간 경계 구 중심(`Mesh::getLocalBoundsCenter` 와 같은 상자 중심)
-        float32 _radius{ 0.0f };       ///< 경계 구 반지름(쿼드 반 변)
-
-        /** @brief 한 축 프레임 수의 범위입니다. */
-        static constexpr uint32 kMinFramesPerAxis = 4;
-        static constexpr uint32 kMaxFramesPerAxis = 32;
-        /** @brief 프레임 해상도의 범위입니다. */
-        static constexpr uint32 kMinFrameResolution = 16;
-        static constexpr uint32 kMaxFrameResolution = 512;
-        /** @brief 아틀라스 한 변의 상한입니다(모바일 · 웹 텍스처 하한과 CPU 굽기 메모리). */
-        static constexpr uint32 kMaxAtlasSize = 4096;
-        /** @brief 밉 사슬을 멈추는 프레임 한 변입니다(더 작으면 이웃 프레임이 섞인다). */
-        static constexpr uint32 kMinMipFrameResolution = 4;
-        /** @brief 굽기 식의 판입니다. 임포스터 규칙이 있는 모델의 원본 해시에만 섞인다(`BakeStepList::mixVersions`). */
-        static constexpr uint32 kBakeVersion = 0;
-
-        /** @brief 칸이 위 범위(짝수 프레임 수 · 2 의 거듭제곱 해상도 · 아틀라스 상한 · 양의 반지름) 안이면 true 입니다. */
-        [[nodiscard]] bool isValid() const;
-
-        /** @brief 방향(@p direction, y 가 위, 아래 반구는 수평으로 누른다)을 위쪽 반구 팔면체 사상으로 [0, 1]² 에 폅니다. */
-        [[nodiscard]] static float2 encodeHemisphereOctahedral( const float3& direction );
-        /**
-         * @brief 프레임 방향(물체에서 카메라 쪽)의 그림 축입니다. 오른쪽 = normalize( (0, 1, 0) × 방향 ), 위 = 방향 × 오른쪽. 방향이 거의 수직이면 오른쪽은 +X 다.
-         * @details 굽기의 픽셀 (x, y) 는 중심 + 오른쪽 × sx × 반지름 + 위 × sy × 반지름(sx · sy 는 [-1, 1], y 는 위가 +)이고, 셰이더가 같은 축으로 UV 를 낸다.
-         */
-        static void makeFrameBasis( const float3& direction, float3& outRight, float3& outUp );
-
-        /** @brief 시선에 가까운 세 프레임과 무게입니다(무게 합 1). */
-        struct FrameBlend
-        {
-            uint32  _arrFrameX[3]{};
-            uint32  _arrFrameY[3]{};
-            float32 _arrWeight[3]{};
-        };
-        /**
-         * @brief 메시 공간 시선 방향(물체에서 카메라 쪽) @p localViewDirection 에 섞을 세 프레임입니다. 방향이 든 격자 칸을 대각선으로 나눈 삼각형의 꼭짓점 셋과 무게 중심 좌표다.
-         * @details 방향이 프레임 방향과 같으면 그 프레임의 무게가 1 이다.         */
-        [[nodiscard]] FrameBlend selectFrames( const float3& localViewDirection ) const;
-
-        /**
-         * @brief @p data 의 LOD 0 을 프레임 N × N 으로 굽습니다(CPU 래스터, 깊이 시험, 표면 알파 컷오프). 경계 구는 정점 상자 중심과 그 중심에서 가장 먼 정점이다.
-         * @param key 임포터의 굽기 단계 목록이 만든 키입니다(`BakeStepList::makeKey`). 판을 원본 해시에 섞는 목록 밖에서는 부를 수 없다.
-         * @param listSurface 구간마다 표면 하나(구간이 없으면 하나). 수가 맞지 않으면 오류다.
-         * @return 칸 범위가 틀렸거나 정점 · 인덱스가 없거나 표면 수가 맞지 않으면 오류를 남기고 false 입니다.
-         */
-        [[nodiscard]] static bool bake( const BakeStepKey<MeshImpostor>& key, const MeshAssetData& data, const vector<Surface>& listSurface, uint32 framesPerAxis, uint32 frameResolution, MeshImpostor& outImpostor,
-                                        Atlas& outAtlas );
-        /**
-         * @brief 아틀라스를 밉 사슬이 든 DDS 두 장으로 씁니다(알베도 `R8G8B8A8_UNORM_SRGB`, 노멀 · 깊이 `R8G8B8A8_UNORM`). 밉은 프레임 안에서만 줄인다(이웃 프레임이 섞이지 않게).
-         * @return 쓰기에 실패하면 false 입니다.
-         */
-        [[nodiscard]] bool writeAtlasTextures( const Atlas& atlas, const AbsolutePath& albedoPath, const AbsolutePath& normalDepthPath ) const;
-        /**
-         * @brief 아틀라스 한 장의 RGBA8 밉 사슬입니다(밉 0 부터 `getMipCount` 장, 밉마다 한 변이 절반). @p bAlbedo 가 true 면 알베도, false 면 노멀 · 깊이다.
-         * @details `writeAtlasTextures` 와 쿠킹 변형(ASTC · ETC2, `ModelImporter`)이 같은 밉을 인코딩한다. 일반 밉 필터로 다시 만들면 작은 밉에서 이웃 프레임이 섞인다.
-         * @return 칸이 범위 밖이거나 아틀라스 크기가 맞지 않으면 빈 목록입니다.
-         */
-        [[nodiscard]] vector<vector<uint8>> makeAtlasMipChain( const Atlas& atlas, bool bAlbedo ) const;
-
-        /** @brief 메시 경로 @p meshPath(`<폴더>/<이름>.mesh`)의 알베도 아틀라스 경로입니다(`<폴더>/<이름>/<이름>.impostor_albedo.dds` — 임포트 옆 폴더). */
-        static string makeAlbedoPath( string_view meshPath );
-        /** @brief 노멀 · 깊이 아틀라스 경로입니다(`<폴더>/<이름>/<이름>.impostor_normal.dds`). */
-        static string makeNormalDepthPath( string_view meshPath );
-
-        /**
-         * @brief 그릴 때 쓰는 카드 메시를 만듭니다. 꼭짓점 넷은 경계 구 상자의 모서리라 컬링 상자가 구를 덮는다 — 셰이더(impostor.hlsl)는 x · y 부호만 읽고 판을 카메라로 세운다.
-         * @details 메시마다 하나다(구 중심 · 반지름이 메시마다 다르다). 절차 메시라 원본 파일이 없어 CPU 정점을 쥔다(`MeshCPUAccess::Keep`). 지오메트리를 못 만들면 nullptr 입니다.
-         */
-        [[nodiscard]] shared_ptr<Mesh> createCard() const;
-        /** @brief 임포스터 머티리얼 인스턴스 @p material 에 경계 구 · 프레임 격자 · 곱할 색(선형) · 메시 @p meshPath 의 아틀라스 두 장을 싣습니다. */
-        void applyMaterialParameters( MaterialInstance& material, string_view meshPath, const float4& linearTint ) const;
-        /**
-         * @brief 화면 크기 @p screenSize(`LODView::computeScreenSize`)로 임포스터를 그릴지 고릅니다(언리얼 · 유니티의 화면 크기 LOD).
-         * @details @p threshold 보다 작으면 임포스터다. 메시로 돌아오려면 `threshold * (1 + hysteresis)` 를 넘어야 한다. 화면 크기 0(절두체 밖)은 지금 상태를 둔다 —
-         *          화면 밖에서 바꾸면 그림자만 모양이 바뀐다. @p threshold 가 0 이하면 끈 것이다.
-         */
-        [[nodiscard]] static bool selectByScreenSize( bool bShowingImpostor, float32 screenSize, float32 threshold, float32 hysteresis );
-
-    private:
-        /** @brief 아틀라스 한 변 텍셀 수입니다. */
-        FUNCTION( TestCallable )
-        uint32 getAtlasSize() const { return _framesPerAxis * _frameResolution; }
-        /** @brief 아틀라스 밉 수입니다(프레임 한 변이 `kMinMipFrameResolution` 이 될 때까지). */
-        FUNCTION( TestCallable )
-        uint32 getMipCount() const;
-        /** @brief 프레임 (@p frameX, @p frameY) 의 방향입니다(격자 꼭짓점 uv = 번호 / (N - 1)). */
-        [[nodiscard]] FUNCTION( TestCallable )
-        float3 computeFrameDirection( uint32 frameX, uint32 frameY ) const;
-        /** @brief `encodeHemisphereOctahedral` 의 역입니다(단위 벡터). */
-        [[nodiscard]] FUNCTION( TestCallable )
-        static float3 decodeHemisphereOctahedral( const float2& uv );
-    };
-
     /**
      * @struct MeshLOD
      * @brief 그릴 흐름 안에서 LOD 단계 하나의 범위입니다. 정점 흐름은 LOD 0(`Mesh::CPUView::getVertices`) 뒤에 낮은 단계 정점(`Mesh::CPUView::getLODVertices`)이,
@@ -321,7 +181,22 @@ namespace sw
         vector<Delta> _listDelta;
     };
 
-    class Mesh;
+    /**
+     * @struct MeshBounds
+     * @brief 정점의 메시 공간 경계입니다 — 축 정렬 상자와, 그 상자 중심에서 가장 먼 정점까지의 구(언리얼 `FBoxSphereBounds` 자리). 메시 · 동적 메시의 벌 · 임포스터 굽기가 같은 정의를 쓴다.
+     */
+    struct SW_API MeshBounds
+    {
+        float3  _center{}; ///< 상자 중심이자 구의 중심
+        float3  _min{};
+        float3  _max{};
+        float32 _radius{ 0.0f };
+
+        /** @brief 정점의 경계입니다. 정점이 없으면 원점 한 점입니다. */
+        [[nodiscard]] static MeshBounds compute( const vector<MeshVertex>& listVertex );
+        /** @brief @p center 에서 가장 먼 정점까지의 거리입니다. 상자 중심을 넘기면 `compute` 의 구와 같다. */
+        [[nodiscard]] static float32 computeRadius( const vector<MeshVertex>& listVertex, const float3& center );
+    };
 
     /**
      * @struct MeshDynamicVertices
@@ -330,10 +205,7 @@ namespace sw
     struct MeshDynamicVertices
     {
         vector<MeshVertex> _listVertex;
-        float3             _boundsCenter{};
-        float3             _boundsMin{};
-        float3             _boundsMax{};
-        float32            _boundingRadius{ 0.0f };
+        MeshBounds         _bounds{};
     };
 
     /**
@@ -366,6 +238,12 @@ namespace sw
         class SW_API CPUView final
         {
         public:
+            /** @brief `Mesh::getCPUView` 만 만든다(열쇠). @p pMesh 는 `Keep` 이 아니면 nullptr 입니다. */
+            CPUView( const OwnerKey<Mesh>&, const Mesh* pMesh )
+                : _pMesh{ pMesh }
+            {
+            }
+
             /** @brief CPU 고유 정점(LOD 0)입니다. GPU 업로드 뒤에도 원본이 남아 있다(`MeshCPUAccess::Keep`). */
             const vector<MeshVertex>& getVertices() const;
             /**
@@ -377,13 +255,6 @@ namespace sw
             const vector<MeshVertex>& getLODVertices() const;
             /** @brief CPU 정점을 읽을 수 있으면(메시가 `Keep`) true 입니다. */
             bool isAvailable() const { return _pMesh != nullptr; }
-
-        private:
-            friend class Mesh;
-            explicit CPUView( const Mesh* pMesh )
-                : _pMesh{ pMesh }
-            {
-            }
 
         private:
             const Mesh* _pMesh; ///< `Keep` 이 아니면 nullptr
@@ -434,7 +305,7 @@ namespace sw
         static shared_ptr<Mesh> getOrCreateRigidSkinSource( const Mesh& source );
 
         /**
-         * @brief 고유 정점과 인덱스를 설정합니다. 탄젠트는 받은 값을 버리고 `computeTangents` 로 다시 구합니다.
+         * @brief 고유 정점과 인덱스를 설정합니다. 탄젠트는 받은 값을 버리고 `MeshTangentBuilder::computeTangents` 로 다시 구합니다.
          * @details 인덱스 수가 3 의 배수이고 번호가 정점 수보다 작아야 한다 — 아니면 오류를 남기고 메시를 비운 채 false 다.
          */
         [[nodiscard]] bool setGeometry( vector<MeshVertex>&& listVertex, vector<uint32>&& listIndex );
@@ -447,26 +318,7 @@ namespace sw
         /** @brief 게임 코드의 정점(`MeshBuildVertex`)으로 `setVertices` 와 같이 설정합니다 — GPU 정점 칸으로 옮기는 일은 여기 하나다. */
         void setBuildVertices( const vector<MeshBuildVertex>& listVertex );
         /**
-         * @brief `computeTangents` 가 표시한 이음매 정점에 변 묶음을 적어 이음매 변과 안쪽 변을 두 끝점만으로 가르게 합니다(`MeshVertex::getSeamEdgeMask`).
-         * @details 헐 셰이더는 이웃 삼각형을 모른다 — 변을 가르려면 두 끝점의 값뿐이다. 이음매 변마다 두 끝이 비트 하나를 나눠 갖고, 이음매가 아닌 변으로 이어진 정점과는 비트를 나누지 않는다
-         *          (그래프 색칠, 비트 6 개). 끝점 하나만 갈린 이음매 변(다트의 끝)의 다른 끝도 이음매 정점이 된다. 정렬이 들어 임포트(`.mesh` 쓰기) · 내장 도형만 부른다 — 런타임에 짓는 메시는
-         *          모든 비트(두 끝이 이음매면 이음매 변)로 둔다.
-         */
-        static void refineSeamEdges( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex );
-        /** @brief `computeTangents` 뒤 `refineSeamEdges` 를 정점 정렬 한 번으로 합니다(`.mesh` 쓰기). */
-        static void computeTangentsAndRefineSeamEdges( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex );
-        /** @brief 삼각형 목록 정점(인덱스 0..n-1)의 탄젠트를 구합니다. */
-        static void computeTangents( vector<MeshVertex>& inoutListVertex );
-        /** @brief 삼각형 목록(정점 셋이 삼각형 하나)의 인덱스 0..@p vertexCount-1 입니다. */
-        static vector<uint32> makeTriangleListIndices( uint32 vertexCount );
-        /**
-         * @brief 삼각형 목록에서 모든 칸(위치 · 노멀 · UV · 색 · 탄젠트)이 비트까지 같은 정점을 하나로 합쳐 고유 정점과 인덱스로 만듭니다. 마지막 덜 찬 삼각형은 버립니다.
-         * @details 그림은 비트까지 같다 — 합치는 정점은 셰이더가 받는 값이 같다. 고유 정점은 처음 쓰인 순서다(정점 읽기가 삼각형 순서를 따른다).
-         *          탄젠트를 먼저 구한 정점을 넘긴다(구하기 전에 합치면 이웃 면의 탄젠트가 합쳐진 정점 하나에 모여 값이 달라진다 — 결과는 같지만 순서를 고정한다).
-         */
-        static void weldTriangleList( const vector<MeshVertex>& listTriangleVertex, vector<MeshVertex>& outListVertex, vector<uint32>& outListIndex );
-        /**
-         * @brief 삼각형 목록 정점을 탄젠트를 구한 뒤 합쳐(`weldTriangleList`) 설정합니다. 정점마다의 스킨 · 모프를 뒤따라 붙이지 않는 생산자(도형 · 지형 · 물)가 씁니다.
+         * @brief 삼각형 목록 정점을 탄젠트를 구한 뒤 합쳐(`MeshTangentBuilder::weldTriangleList`) 설정합니다. 정점마다의 스킨 · 모프를 뒤따라 붙이지 않는 생산자(도형 · 지형 · 물)가 씁니다.
          * @details 정점 번호가 바뀌므로, 삼각형 목록 순서로 스킨 · 모프를 만든 생산자는 `setVertices` 를 쓴다.
          */
         void setTriangleListWelded( vector<MeshVertex> listTriangleVertex );
@@ -475,11 +327,11 @@ namespace sw
          */
         [[nodiscard]] CPUView getCPUView() const;
         /** @brief CPU 정점을 업로드 뒤에도 쥐는가입니다. `Keep` 이면 `getCPUView` 로 읽을 수 있다. */
-        MeshCPUAccess getCPUAccess() const { return _cpuAccess.load( std::memory_order_acquire ); }
+        MeshCPUAccess getCPUAccess() const { return _cpuVertices.getAccess(); }
         /** @brief 이 메시를 읽은 `.mesh` 의 에셋 id 입니다. 절차 메시는 비어 있다. */
-        const AssetID& getSourceAsset() const { return _sourceAsset; }
+        const AssetID& getSourceAsset() const { return _cpuVertices.getSourceAsset(); }
         /** @brief `getSourceAsset` 의 해시(FNV1a64, 대소문자 무시)입니다. 절차 메시는 0 입니다. 실행과 무관해 불투명 배치 정렬이 메시 사이 차례를 이것으로 정한다. */
-        uint64 getSourceAssetHash() const { return _sourceAssetHash; }
+        uint64 getSourceAssetHash() const { return _cpuVertices.getSourceAssetHash(); }
         /** @brief CPU 정점을 지금 쥐고 있으면 `Keep` 으로 바꾸고 true 입니다. 이미 놓았으면 바꾸지 않고 false 입니다(파일을 다시 읽는 것은 `retainCPUVertices`). 어느 스레드에서 불러도 된다. */
         [[nodiscard]] bool tryRetainCPUVertices();
         /**
@@ -488,7 +340,7 @@ namespace sw
          */
         [[nodiscard]] bool retainCPUVertices();
         /** @brief 지금 쥔 CPU 정점(LOD 0 + 낮은 단계)의 바이트입니다(메모리 보고). 놓았으면 0 입니다. */
-        uint64 getCPUVertexBytes() const;
+        uint64 getCPUVertexBytes() const { return _cpuVertices.getByteCount(); }
         /** @brief 삼각형마다 정점 번호 셋입니다(LOD 0). */
         const vector<uint32>& getIndices() const { return _listIndex; }
         /** @brief LOD 0 의 인덱스 수입니다(삼각형 수 × 3). */
@@ -511,15 +363,15 @@ namespace sw
          *          바꿔 끼운다. 렌더 스레드는 Mesh 의 정점을 읽지 않고 스냅샷이 붙든 벌을 정점 풀의 같은 구간(풀 밖이면 자기 정점 버퍼)에 덮어 올린다.
          *          UV 밀도 · 평균 변 길이는 첫 기하의 값이다. 동적 메시는 업로드 큐(`GPUUploadQueue`)에 넣지 않는다.
          *          동적 메시는 `setGeometry` · `setSkin` · `setLODs` 를 거절한다(렌더 스레드가 첫 기하를 읽는다).
-         *          탄젠트는 갱신마다 `computeTangents` 와 비트까지 같은 값이다. 어느 정점끼리 묶이는지(위상)가 앞 갱신과 같으면 그때 세운 정점 순서를 다시 써 정렬하지 않는다
+         *          탄젠트는 갱신마다 `MeshTangentBuilder::computeTangents` 와 비트까지 같은 값이다. 어느 정점끼리 묶이는지(위상)가 앞 갱신과 같으면 그때 세운 정점 순서를 다시 써 정렬하지 않는다
          *          (언리얼 · 유니티의 동적 메시가 인덱스 버퍼를 한 번 받고 정점만 갈아 끼우는 자리 — 여기는 삼각형 목록이라 묶음이 그 위상이다).
          * @return 정점이 삼각형 목록이 아니거나, 이미 동적인 메시와 수가 다르거나, 처음 바꾸는 메시가 `Keep` 이 아니거나 스킨이 있으면 false 이고 메시는 그대로다.
          */
         [[nodiscard]] bool setDynamicVertices( vector<MeshVertex>&& listVertex );
         /** @brief 동적 메시(`setDynamicVertices`)면 true 입니다. */
-        bool isDynamic() const { return _bDynamic != SW_FALSE; }
+        bool isDynamic() const { return _dynamic.isActive(); }
         /** @brief 지금 벌입니다(동적 메시가 아니면 nullptr). 게임 스레드만 부릅니다. */
-        const shared_ptr<const MeshDynamicVertices>& getDynamicVertices() const { return _pDynamicVertices; }
+        const shared_ptr<const MeshDynamicVertices>& getDynamicVertices() const { return _dynamic.getVertices(); }
 
         /**
          * @brief GPU 정점 형식(속성 스트림)을 정합니다. 기본은 `Packed`(노멀 · 탄젠트 snorm8). GPU 에 올리기 전에 정한다.
@@ -555,7 +407,7 @@ namespace sw
         /** @brief 정점마다의 본 영향입니다. 스킨이 없으면 비어 있습니다. */
         const vector<MeshSkinVertex>& getSkinVertices() const { return _listSkinVertex; }
         /** @brief 스킨이 있으면 true 입니다. */
-        bool hasSkin() const { return _skinBinding.hasSkinFor( _listSkinVertex.size(), _vertexCount ); }
+        bool hasSkin() const { return _skinBinding.hasSkinFor( _listSkinVertex.size(), getVertexCount() ); }
         /** @brief 메시가 쓰는 본 수(팔레트 길이)입니다. 스킨이 없으면 0 입니다. */
         uint32 getSkinBoneCount() const { return _skinBinding.getBoneCount(); }
         /** @brief 역 바인드와 본 배치 지문입니다. 스킨이 없으면 비어 있습니다. */
@@ -576,7 +428,7 @@ namespace sw
         /** @brief 구간들입니다. 비면 구간이 없는 메시(전체가 하나)입니다. */
         const vector<MeshSection>& getSections() const { return _listSection; }
         /**
-         * @brief 낮은 상세 단계(LOD 1 이상)를 설정합니다. 정점은 탄젠트가 든 값이어야 합니다(`.mesh` 를 읽은 값 — 쓰기가 단계마다 `computeTangents` 로 구했다).
+         * @brief 낮은 상세 단계(LOD 1 이상)를 설정합니다. 정점은 탄젠트가 든 값이어야 합니다(`.mesh` 를 읽은 값 — 쓰기가 단계마다 `MeshTangentBuilder::computeTangents` 로 구했다).
          * @details 단계마다 정점이 있고 인덱스 수가 0 이 아닌 3 의 배수이며 번호가 그 단계 정점 안이고, 오차는 0 이상 유한하며 단계가 낮아질수록 작아지지 않아야 한다. 정점 애니메이션이 있는 메시는
          *          LOD 를 받지 않는다. 구간 있는 메시는 단계마다 구간 범위(`MeshLODLevel::_listSectionRange`, 구간 순서 · 수가 LOD 0 과 같다)를 받는다 — 구간을 먼저 설정한다.
          *          모프 타깃이 있는 메시도 받지만 낮은 단계 정점은 모프 차이가 없다(먼 캐릭터의 표정은 보이지 않는다. 언리얼도 낮은 LOD 의 모프 타깃을 덜어 낸다). 스킨드 메시는 받는다. 단계마다 스킨 정점(`MeshLODLevel::_listSkinVertex`)이 정점과 같은 길이로 오고 뼈 번호가 `getSkinBoneCount` 안이어야 하며,
@@ -586,17 +438,17 @@ namespace sw
          */
         [[nodiscard]] bool setLODs( vector<MeshLODLevel> listLevel );
         /** @brief LOD 1 이상의 범위입니다(그릴 흐름 기준). 비면 LOD 0 하나입니다. */
-        const vector<MeshLOD>& getLODs() const { return _listLOD; }
+        const vector<MeshLOD>& getLODs() const { return _lods.getLevels(); }
         /** @brief LOD 단계 수입니다(LOD 0 포함, 1 이상). */
-        uint32 getLODCount() const { return 1u + static_cast<uint32>( _listLOD.size() ); }
+        uint32 getLODCount() const { return 1u + static_cast<uint32>( getLODs().size() ); }
         /** @brief LOD 1 이상의 인덱스를 단계 순서로 이은 것입니다. 값은 정점 흐름(LOD 0 뒤에 낮은 단계 정점) 번호입니다. */
-        const vector<uint32>& getLODIndices() const { return _listLODIndex; }
+        const vector<uint32>& getLODIndices() const { return _lods.getIndices(); }
         /** @brief LOD 1 이상 정점의 본 영향을 `getLODVertices` 와 같은 순서로 이은 것입니다. 스킨드 메시만 가지며 아니면 비어 있습니다. GPU 스키닝이 LOD 0 의 스킨 뒤에 붙입니다. */
-        const vector<MeshSkinVertex>& getLODSkinVertices() const { return _listLODSkinVertex; }
+        const vector<MeshSkinVertex>& getLODSkinVertices() const { return _lods.getSkinVertices(); }
         /** @brief 그릴 정점 흐름의 길이입니다(LOD 0 + 낮은 단계). 정점 풀 · 정점 버퍼가 이만큼 올린다. */
-        uint32 getDrawVertexCount() const { return _vertexCount + _lodVertexCount; }
+        uint32 getDrawVertexCount() const { return _cpuVertices.getVertexCount() + _cpuVertices.getLODVertexCount(); }
         /** @brief 그릴 인덱스 흐름의 길이입니다(LOD 0 + 낮은 단계). */
-        uint32 getDrawIndexCount() const { return static_cast<uint32>( _listIndex.size() + _listLODIndex.size() ); }
+        uint32 getDrawIndexCount() const { return static_cast<uint32>( _listIndex.size() + getLODIndices().size() ); }
         /** @brief 임포스터 서술입니다. `hasImpostor` 가 거짓이면 빈 값입니다. */
         const MeshImpostor& getImpostor() const { return _impostor; }
         /** @brief 임포스터가 있으면 true 입니다. */
@@ -618,13 +470,13 @@ namespace sw
         /** @brief 정점 애니메이션 테이블입니다. 없으면 nullptr 입니다. */
         const MeshVertexAnimation* findVertexAnimation() const { return _vertexAnimation.get(); }
         /** @brief 정점 개수(LOD 0)를 반환합니다. CPU 정점을 놓았어도 그대로다. */
-        uint32 getVertexCount() const { return _vertexCount; }
+        uint32 getVertexCount() const { return _cpuVertices.getVertexCount(); }
         /**
          * @brief 경계 상자 중심(`getLocalBoundsCenter`)에서 가장 먼 정점까지의 거리입니다(상자 중심 경계 구의 반지름). `setVertices` 가 구합니다.
          * @details 언리얼 `FBoxSphereBounds` 처럼 구의 중심은 원점이 아니라 상자 중심이다 — 발밑 피벗 캐릭터를 원점 중심 구로 감싸면 반지름이 키만큼이라
          *          LOD 화면 크기가 두 배, 컬링 구가 몇 배로 부푼다. 컴포넌트의 경계(`MeshComponent::tryGetWorldBounds`)와 GPU 컬링이 이 구를 쓴다.
          */
-        float32 getBoundingRadius() const { return _boundingRadius; }
+        float32 getBoundingRadius() const { return _bounds._radius; }
         /**
          * @brief UV 밀도 — UV 한 단위가 덮는 메시 공간 길이(면적 가중 평균의 제곱근 `sqrt( Σ 면적 / Σ UV 면적 )`)입니다. `setVertices` 가 경계와 함께 구합니다. UV 가 없으면 0 입니다.
          * @details 텍스처 밉 스트리밍의 우선도가 쓴다 — 화면에서 같은 크기라도 UV 를 촘촘히 펼친(타일링한) 메시는 텍스처의 위쪽 밉이 더 필요하다(언리얼 텍스처 스트리밍 빌드의 UV density 와 같은 값).
@@ -636,14 +488,12 @@ namespace sw
          * @details 머티리얼 변위가 원래 꼭짓점의 높이 밉을 고를 때 쓴다 — 꼭짓점을 나누는 패치마다 변이 달라, 메시 하나에 같은 값이어야 틈이 없다(material_displacement.hlsli `Displacement::computeVertexHeightMipLevel`).
          */
         float32 getMeanEdgeLength() const { return _meanEdgeLength; }
-        /** @brief @p center 에서 가장 먼 정점까지의 거리입니다. 상자 중심을 넘기면 `getBoundingRadius` 와 같은 구입니다(언리얼 `FBoxSphereBounds` 의 구). */
-        [[nodiscard]] static float32 computeBoundingRadius( const vector<MeshVertex>& listVertex, const float3& center );
         /** @brief 메시 공간 경계 상자의 중심입니다(경계 구의 중심). 정점이 없으면 원점입니다. */
-        const float3& getLocalBoundsCenter() const { return _localBoundsCenter; }
+        const float3& getLocalBoundsCenter() const { return _bounds._center; }
         /** @brief 메시 공간의 축 정렬 경계(최소)입니다. 정점이 없으면 원점입니다. `setVertices` 가 구합니다. */
-        const float3& getLocalBoundsMin() const { return _localBoundsMin; }
+        const float3& getLocalBoundsMin() const { return _bounds._min; }
         /** @brief 메시 공간의 축 정렬 경계(최대)입니다. */
-        const float3& getLocalBoundsMax() const { return _localBoundsMax; }
+        const float3& getLocalBoundsMax() const { return _bounds._max; }
         /**
          * @brief 이 메시 내용의 정체성 토큰입니다(`IdentityToken`). 만들 때와 `setVertices` 때마다 새 토큰을 받습니다.
          * @details 정점 풀과 모프 풀은 메시 집합이 그대로인지를 이 토큰으로 판단한다. 포인터만 보면 메시가 지워진 위치에 새 메시가
@@ -665,31 +515,131 @@ namespace sw
         MeshRenderData& getRenderData() const { return *_renderData; }
 
     private:
+        /**
+         * @class CPUVertices
+         * @brief CPU 정점(LOD 0 과 낮은 단계)의 보관입니다 — 쥐는가(`MeshCPUAccess`) · 놓기 · 원본 파일에서 되읽기와 그 잠금을 갖는다.
+         * @details 놓기 · 되읽기 · `Keep` 으로 바꾸기는 잠금 안에서 한 번에 하나만 한다. 정점을 읽는 쪽은 잠그지 않는다 — `Keep` 이 되면 다시 바뀌지 않는다.
+         *          정점 수는 정점을 놓아도 남는다(그리기 · 되읽은 파일의 검사가 본다).
+         */
+        class CPUVertices final
+        {
+        public:
+            CPUVertices( MeshCPUAccess access, AssetID sourceAsset ) noexcept;
+
+            MeshCPUAccess getAccess() const { return _access.load( std::memory_order_acquire ); }
+            /** @brief CPU 정점을 지금 쥐고 있으면 true 입니다. */
+            bool                      isHeld() const { return _bHeld.load( std::memory_order_acquire ) != SW_FALSE; }
+            const AssetID&            getSourceAsset() const { return _sourceAsset; }
+            uint64                    getSourceAssetHash() const { return _sourceAssetHash; }
+            const vector<MeshVertex>& getVertices() const { return _listVertex; }
+            const vector<MeshVertex>& getLODVertices() const { return _listLODVertex; }
+            uint32                    getVertexCount() const { return _vertexCount; }
+            uint32                    getLODVertexCount() const { return _lodVertexCount; }
+            /** @brief 지금 쥔 정점의 바이트입니다. 놓았으면 0 입니다. */
+            uint64 getByteCount() const { return isHeld() ? static_cast<uint64>( _vertexCount + _lodVertexCount ) * sizeof( MeshVertex ) : 0u; }
+
+            /** @brief LOD 0 정점을 새 내용으로 바꿉니다. 쥔 상태가 된다(`ReleaseAfterUpload` 면 올린 뒤 다시 놓는다). */
+            void setVertices( vector<MeshVertex>&& listVertex );
+            /** @brief LOD 0 정점을 비웁니다(기하가 틀린 메시). 쥐고 있는가는 바꾸지 않는다. */
+            void clearVertices();
+            /** @brief 낮은 단계 하나의 정점을 뒤에 잇습니다. */
+            void appendLODVertices( vector<MeshVertex>&& listVertex );
+            /** @brief 낮은 단계 정점을 모두 비웁니다. */
+            void clearLODVertices();
+
+            /** @brief `Mesh::tryRetainCPUVertices` 의 몸통입니다. */
+            [[nodiscard]] bool tryRetain();
+            /** @brief 스킨 · 모프처럼 CPU 정점이 있어야 하는 값을 걸 때 `Keep` 으로 바꿉니다. 이미 놓았으면 오류를 남기고 false 입니다(그 값은 걸지 않는다). */
+            [[nodiscard]] bool tryRetainFor( const utf8* pWhy );
+            /** @brief `Mesh::retainCPUVertices` 의 몸통입니다. */
+            [[nodiscard]] bool retain();
+            /** @brief (업로드 직전) CPU 정점이 있게 합니다 — 놓았으면(장치 교체) 원본 파일을 다시 읽습니다. 읽지 못하면 오류를 남기고 false 입니다. */
+            [[nodiscard]] bool ensureLoaded();
+            /** @brief (업로드 뒤) `ReleaseAfterUpload` 면 CPU 정점을 놓습니다. */
+            void release();
+
+        private:
+            /** @brief 원본 파일에서 정점을 다시 채웁니다(잠금 `_mutex` 안에서 부른다). */
+            [[nodiscard]] bool reload();
+
+        private:
+            vector<MeshVertex>    _listVertex;
+            vector<MeshVertex>    _listLODVertex; ///< 낮은 단계 정점을 단계 순서로 이은 것
+            uint32                _vertexCount{ 0 };
+            uint32                _lodVertexCount{ 0 };
+            AssetID               _sourceAsset;          ///< 되읽을 `.mesh`(절차 메시는 비어 있다)
+            uint64                _sourceAssetHash{ 0 }; ///< `Mesh::getSourceAssetHash`
+            mutex                 _mutex;                ///< 놓기 · 되읽기 · `Keep` 으로 바꾸기를 한 번에 하나만 한다
+            atomic<MeshCPUAccess> _access;               ///< `Keep` 이 되면 다시 바뀌지 않는다(읽는 쪽이 잠그지 않는 까닭)
+            atomic<uint8>         _bHeld{ SW_TRUE };     ///< 정점을 지금 쥐고 있는가
+        };
+
+        /**
+         * @class LODChain
+         * @brief 낮은 상세 단계(LOD 1 이상)의 그릴 범위 · 인덱스 · 스킨을 단계 순서로 이은 것입니다(정점은 `CPUVertices` 가 든다). 번호는 그릴 흐름 기준이다 — LOD 0 뒤에 이어진다.
+         * @details 메시를 모른다. 구간 · 스킨이 LOD 0 과 맞는지는 메시가 보고(`Mesh::setLODs`), 삼각형 · 오차의 순서는 여기서 본다.
+         */
+        class LODChain final
+        {
+        public:
+            const vector<MeshLOD>&        getLevels() const { return _listLevel; }
+            const vector<uint32>&         getIndices() const { return _listIndex; }
+            const vector<MeshSkinVertex>& getSkinVertices() const { return _listSkinVertex; }
+            /** @brief 마지막 단계의 단순화 오차입니다. 단계가 없으면 0 입니다. */
+            float32 getLastError() const { return _listLevel.empty() ? 0.0f : _listLevel.back()._error; }
+
+            /** @brief 단계를 비우고, 다음 단계가 그릴 흐름의 @p firstVertex · @p firstIndex 부터 이어지게 합니다(LOD 0 의 수). */
+            void start( uint32 firstVertex, uint32 firstIndex );
+            void clear();
+            /**
+             * @brief 단계 하나를 끝에 잇습니다. 정점은 가져가지 않습니다(부르는 쪽이 `CPUVertices` 로 옮긴다).
+             * @return 인덱스가 온전한 삼각형이 아니거나, 번호가 그 단계 정점 밖이거나, 오차가 유한하지 않거나 앞 단계보다 작으면 false 이고 아무것도 바꾸지 않습니다.
+             */
+            [[nodiscard]] bool tryAppend( MeshLODLevel& inoutLevel );
+            /** @brief 단계마다의 구간 범위를 비웁니다(메시의 구간을 뗄 때). */
+            void clearSectionRanges();
+            /** @brief 모든 단계를 본 0 하나에 가중치 1 로 묶습니다. @p lodVertexCount 는 낮은 단계 정점 수의 합입니다. */
+            void bindToSingleBone( size_t lodVertexCount );
+
+        private:
+            vector<MeshLOD>        _listLevel;
+            vector<uint32>         _listIndex;
+            vector<MeshSkinVertex> _listSkinVertex;
+            uint32                 _nextVertex{ 0 }; ///< 다음 단계의 정점 흐름 안 시작
+            uint32                 _nextIndex{ 0 };  ///< 다음 단계의 인덱스 흐름 안 시작
+        };
+
+        /**
+         * @class DynamicGeometry
+         * @brief 동적 메시(`Mesh::setDynamicVertices`)의 지금 벌과, 갱신이 다시 쓰는 정점 순서입니다. `isActive` 말고는 게임 스레드만 부른다.
+         */
+        class DynamicGeometry final
+        {
+        public:
+            /** @brief 동적 메시면 true 입니다. 한 번 켜지고 바뀌지 않는다(렌더 스레드도 읽는다). */
+            bool                                         isActive() const { return _bActive != SW_FALSE; }
+            const shared_ptr<const MeshDynamicVertices>& getVertices() const { return _pVertices; }
+
+            /** @brief 동적으로 바꾸고 첫 벌을 @p listVertex(메시의 첫 기하)의 사본으로 둡니다. */
+            void start( const vector<MeshVertex>& listVertex, const MeshBounds& bounds );
+            /**
+             * @brief 새 벌로 바꿔 끼우고 그 경계를 돌려줍니다. 탄젠트를 여기서 구한다 — 묶음이 앞 갱신과 같으면 정렬하지 않는다(`MeshTangentBuilder::computeTangentsAndReuseOrder`).
+             * @param listIndex 첫 기하의 인덱스(0..n-1)입니다. 갱신마다 다시 만들지 않는다.
+             */
+            MeshBounds update( vector<MeshVertex>&& listVertex, const vector<uint32>& listIndex );
+
+        private:
+            shared_ptr<const MeshDynamicVertices> _pVertices;
+            vector<uint32>                        _listVertexOrder; ///< 갱신이 마지막으로 정렬해 세운 정점 순서
+            uint8                                 _bActive{ SW_FALSE };
+        };
+
         /** @brief 강체 스킨 원본 한 벌을 새로 짓습니다(`getOrCreateRigidSkinSource` 의 캐시가 없을 때 부른다). */
         static shared_ptr<Mesh> createRigidSkinSource( const Mesh& source );
-        /** @brief 정점에서 경계 반지름을 다시 구합니다. */
-        void refreshBoundingRadius();
         /** @brief 낮은 단계를 뗍니다(정점 · 스킨이 바뀌어 옛 단계가 맞지 않을 때). */
         void clearLODs();
         /** @brief 동적 메시면 @p pWhat 을 걸 수 없다고 남기고 true 입니다. */
         [[nodiscard]] bool rejectDynamicChange( const utf8* pWhat ) const;
-        /** @brief 동적 메시의 갱신 정점에 탄젠트를 구합니다(`setDynamicVertices` 의 둘째 호출부터). 값은 `computeTangents` 와 비트까지 같고, 묶음이 앞 갱신과 같으면 정렬하지 않습니다. */
-        void computeDynamicTangents( vector<MeshVertex>& inoutListVertex );
-        /** @brief 스킨 · 모프처럼 CPU 정점이 있어야 하는 값을 걸 때 `Keep` 으로 바꿉니다. 이미 놓았으면 오류를 남기고 false 입니다(그 값은 걸지 않는다). */
-        [[nodiscard]] bool tryRetainCPUVerticesFor( const utf8* pWhy );
-        /** @brief (업로드 직전) CPU 정점이 있게 합니다 — 놓았으면(장치 교체) 원본 파일을 다시 읽습니다. 읽지 못하면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool ensureCPUVertices();
-        /** @brief (업로드 뒤) `ReleaseAfterUpload` 면 CPU 정점을 놓습니다. */
-        void releaseCPUVertices();
-        /** @brief 원본 파일에서 CPU 정점을 다시 채웁니다(잠금 `_cpuVertexMutex` 안에서 부른다). */
-        [[nodiscard]] bool reloadCPUVertices();
-        /**
-         * @brief 인덱스 삼각형의 탄젠트(`MeshVertex::_arrTangent`)를 위치 · 노멀 · UV 로 구합니다. 기준은 이 함수 하나입니다(런타임 · 임포트 · `.mesh` 쓰기).
-         * @details MikkTSpace 와 같은 규약이다 — 면마다 UV 기울기에서 탄젠트 · 바이탄젠트를 구해 모서리 각도로 가중하고, 위치 · 노멀 · UV 가 비트까지 같은 정점끼리
-         *          (손잡이가 같은 면끼리만) 모아 더한 뒤 노멀에 직교화한다. W 는 바이탄젠트 부호(cross( N, T ) 와 면의 바이탄젠트가 같은 쪽이면 +1)다.
-         *          UV 가 퇴화해(면적 0) 기울기가 없는 정점은 노멀에 수직이고 +X 에 가장 가까운 방향을 받는다(노멀이 X 축이면 +Z). 셰이더의 노멀 맵은 평평한 맵에서 노멀을 그대로 낸다.
-         */
-        static void computeTangents( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex );
         /**
          * @brief LOD 사슬의 마지막 단계인 팔면체 임포스터를 겁니다(`.mesh` 의 `IMPO` 덩어리, 메시 캐시가 건다). 프레임 수 0 은 떼기이고, 칸이 틀렸으면(`MeshImpostor::isValid`) 오류를 남기고 뗀다.
          * @details 그리는 쪽은 식생이다(`FoliageComponent` 가 먼 셀을 임포스터 쿼드로 바꿔 그린다 — 언리얼 HLOD · SpeedTree 빌보드 단계 자리). 정점 · 내용 번호는 그대로다.
@@ -701,17 +651,10 @@ namespace sw
 
     private:
         friend class MeshRenderData; // GPU 에 올리는 쪽 — 올릴 때 읽고 올린 뒤 놓는다
-        vector<MeshVertex>    _listVertex;
-        uint32                _vertexCount{ 0 };             ///< LOD 0 정점 수 — CPU 정점을 놓아도 남는다
-        uint32                _lodVertexCount{ 0 };          ///< 낮은 단계 정점 수의 합 — CPU 정점을 놓아도 남는다
-        AssetID               _sourceAsset;                  ///< 되읽을 `.mesh`(절차 메시는 비어 있다)
-        uint64                _sourceAssetHash{ 0 };         ///< `getSourceAssetHash`
-        mutable mutex         _cpuVertexMutex;               ///< 놓기 · 되돌리기 · `Keep` 으로 바꾸기를 한 번에 하나만 한다
-        atomic<MeshCPUAccess> _cpuAccess;                    ///< `Keep` 이 되면 다시 바뀌지 않는다(읽는 쪽이 잠그지 않는 까닭)
-        atomic<uint8>         _bHoldsCPUVertices{ SW_TRUE }; ///< CPU 정점을 지금 쥐고 있는가(`_cpuVertexMutex` 안에서 바꾼다)
-        /// @brief getIndices 를 참고하세요. 수는 3 의 배수이고 번호는 `_listVertex` 안입니다.
+        CPUVertices _cpuVertices;
+        /// @brief getIndices 를 참고하세요. 수는 3 의 배수이고 번호는 LOD 0 정점 안입니다.
         vector<uint32> _listIndex;
-        /// @brief setSkin 을 참고하세요. 비어 있거나 `_listVertex` 와 길이가 같습니다.
+        /// @brief setSkin 을 참고하세요. 비어 있거나 LOD 0 정점과 길이가 같습니다.
         vector<MeshSkinVertex> _listSkinVertex;
         /// @brief setSkin 을 참고하세요. 비어 있으면 스킨이 없습니다.
         MeshSkinBinding _skinBinding;
@@ -719,34 +662,24 @@ namespace sw
         vector<MeshMorphTarget> _listMorphTarget;
         /// @brief setSections 를 참고하세요.
         vector<MeshSection> _listSection;
-        /// @brief setLODs 를 참고하세요. LOD 1 이상의 범위(그릴 정점 흐름 기준)와 그 정점입니다.
-        vector<MeshLOD>        _listLOD;
-        vector<MeshVertex>     _listLODVertex;
-        vector<uint32>         _listLODIndex;
-        vector<MeshSkinVertex> _listLODSkinVertex;
+        /// @brief setLODs 를 참고하세요.
+        LODChain _lods;
         /// @brief setImpostor 를 참고하세요.
         MeshImpostor _impostor;
         /// @brief setVertexAnimation 을 참고하세요.
         shared_ptr<const MeshVertexAnimation> _vertexAnimation;
-        /// @brief getBoundingRadius 를 참고하세요. setVertices 가 구합니다.
-        float32 _boundingRadius{ 0.0f };
+        /// @brief getBoundingRadius · getLocalBoundsCenter 를 참고하세요. setVertices 가 구합니다.
+        MeshBounds _bounds{};
         /// @brief getUVDensity 를 참고하세요. setVertices 가 경계와 함께 구합니다.
         float32 _uvDensity{ 0.0f };
         /// @brief getMeanEdgeLength 를 참고하세요. setVertices 가 함께 구합니다.
         float32 _meanEdgeLength{ 0.0f };
-        float3  _localBoundsCenter{};
-        float3  _localBoundsMin{};
-        float3  _localBoundsMax{};
         /// @brief getContentID 를 참고하세요. 만들 때와 setVertices 때 새로 받습니다.
         IdentityToken _contentID{ IdentityToken::make() };
         /// @brief setGPUMorphEnabled 를 참고하세요. 이 메시가 모프 풀에 들어갈지 여부입니다.
         uint8 _bGPUMorph{ SW_FALSE };
-        /// @brief setDynamicVertices 를 참고하세요. 첫 호출에서 한 번 켜지고 바뀌지 않습니다(렌더 스레드가 읽는다).
-        uint8 _bDynamic{ SW_FALSE };
-        /// @brief 동적 메시의 지금 벌입니다. 게임 스레드만 읽고 바꿉니다.
-        shared_ptr<const MeshDynamicVertices> _pDynamicVertices;
-        /// @brief 동적 메시의 갱신이 마지막으로 정렬해 세운 정점 순서입니다(`computeDynamicTangents`). 묶음이 그대로인 갱신이 다시 씁니다. 게임 스레드만 읽고 바꿉니다.
-        vector<uint32> _listDynamicWeldOrder;
+        /// @brief setDynamicVertices 를 참고하세요.
+        DynamicGeometry _dynamic;
         /// @brief setVertexFormat 을 참고하세요.
         MeshVertexFormat _vertexFormat{ MeshVertexFormat::Packed };
         /// @brief setGPUDeformProgram 을 참고하세요. 잠금(`_deformProgramMutex`) 안에서만 읽고 씁니다.

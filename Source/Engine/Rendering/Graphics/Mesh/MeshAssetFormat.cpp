@@ -13,6 +13,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 
 namespace sw
 {
@@ -243,13 +244,13 @@ namespace sw
             }
 
             /**
-             * @brief 정점 배열을 씁니다. 탄젠트는 받은 값이 아니라 기준(`Mesh::computeTangents`)으로 구해 싣는다 — 파일의 탄젠트가 런타임 메시와 늘 같다.
+             * @brief 정점 배열을 씁니다. 탄젠트는 받은 값이 아니라 기준(`MeshTangentBuilder::computeTangents`)으로 구해 싣는다 — 파일의 탄젠트가 런타임 메시와 늘 같다.
              * @details LOD 단계는 단계마다 따로 부른다 — 탄젠트를 묶는 이웃은 같은 단계의 삼각형뿐이다.
              */
             static void appendVertices( vector<uint8>& outBytes, const vector<MeshVertex>& listSource, const vector<uint32>& listIndex, const UVBounds& uvBounds )
             {
                 vector<MeshVertex> listVertex = listSource;
-                Mesh::computeTangentsAndRefineSeamEdges( listVertex, listIndex );
+                MeshTangentBuilder::computeTangentsAndRefineSeamEdges( listVertex, listIndex );
                 // 정점 하나(32 바이트): 위치 float32 3 · 노멀 옥타헤드럴 4 · 탄젠트 옥타헤드럴 4 · UV unorm16x2 4 · 색 unorm8x4 4 · 플래그 uint32 4.
                 for ( const MeshVertex& vertex : listVertex )
                 {
@@ -733,7 +734,7 @@ namespace sw
         ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( data._listIndex.size() ) );
         ByteOrderCodec::appendUint32( outBytes, kVertexSize );
         // 머리 칸은 원점에서 가장 먼 정점까지의 거리다(`Mesh::getBoundingRadius` 는 상자 중심 기준). 런타임은 이 칸을 읽지 않고, 칸을 지우면 모든 `.mesh` 를 다시 임포트해야 하므로 형식을 다시 바꿀 때 함께 지운다.
-        ByteOrderCodec::appendFloat32( outBytes, Mesh::computeBoundingRadius( data._listVertex, float3{} ) );
+        ByteOrderCodec::appendFloat32( outBytes, MeshBounds::computeRadius( data._listVertex, float3{} ) );
         ByteOrderCodec::appendUint32( outBytes, skinBoneCount );
         // UV 경계는 기본 정점과 모든 LOD 를 덮는다(LOD 의 UV 가 같은 사각형으로 정규화된다).
         const MeshAssetFormatInternal::UVBounds uvBounds = MeshAssetFormatInternal::computeUVBounds( data._listVertex, data._listLOD );

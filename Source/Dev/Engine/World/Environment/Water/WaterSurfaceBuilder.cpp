@@ -8,8 +8,8 @@
 
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
-#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 #include "Engine/World/Environment/Terrain/TerrainComponent.h"
 #include "Engine/World/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
@@ -45,7 +45,7 @@ namespace sw
                 vertex.setPosition( localPosition );
                 vertex._arrNormal[1] = 1.0f;
                 vertex.setUV( float2{ localPosition._x, localPosition._z } );
-                // UV 가 xz 그대로라 평평한 수면(호수)의 탄젠트는 +x, 손잡이 +1 이다(`Mesh::computeTangents` 가 구하는 값). 강은 높이가 변해 다시 구한다.
+                // UV 가 xz 그대로라 평평한 수면(호수)의 탄젠트는 +x, 손잡이 +1 이다(`MeshTangentBuilder::computeTangents` 가 구하는 값). 강은 높이가 변해 다시 구한다.
                 vertex.setTangent( float3{ 1.0f, 0.0f, 0.0f } );
                 vertex._arrTangent[3] = 1.0f;
                 // 색: rg 는 흐름 방향 × 급류 배율(강), b 는 거친 정도(0..1, 띠의 옆 가장자리는 두 배 — 1 을 넘는 몫이 흩어지는 정도), a 는 물 깊이(m)다. water.hlsl 이 읽는다.
@@ -392,8 +392,8 @@ namespace sw
             return false;
         // 호수는 평평해 탄젠트를 정점이 이미 들었다 — 정점 9 만 개의 탄젠트 구하기(Debug 0.6~1 초)를 하지 않는다. 강은 높이가 변해 구한 뒤 합친다(`Mesh::setTriangleListWelded` 와 같은 차례).
         if ( bRiver )
-            Mesh::computeTangents( listVertex );
-        Mesh::weldTriangleList( listVertex, outData._listVertex, outData._listIndex );
+            MeshTangentBuilder::computeTangents( listVertex );
+        MeshTangentBuilder::weldTriangleList( listVertex, outData._listVertex, outData._listIndex );
         outData._colorEncoding = MeshVertexColorEncoding::Float32; // 색 칸이 깊이(m) · 부호 있는 흐름이다(`makeVertex`). 8 비트 색이면 깊이가 1 m 에서 잘린다
         return true;
     }

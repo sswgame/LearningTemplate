@@ -9,6 +9,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 #include "Engine/Rendering/Graphics/View/LODView.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/Rendering/Visual/Component/MeshSectionComponent.h"
@@ -63,7 +64,7 @@ namespace
                 MeshLODLevel level{};
                 level._listVertex = test::MeshTestShapes::makeQuadVertices();
                 level._listVertex.resize( 3 );
-                Mesh::computeTangents( level._listVertex );
+                MeshTangentBuilder::computeTangents( level._listVertex );
                 level._listIndex = vector<uint32>{ 0, 1, 2 };
                 level._error     = error;
                 listLevel.push_back( std::move( level ) );
@@ -87,7 +88,7 @@ namespace
         static shared_ptr<Mesh> makeCountedLODMesh()
         {
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-            if ( mesh->setGeometry( makeTriangleListVertices( 12 ), Mesh::makeTriangleListIndices( 12 ) ) == false )
+            if ( mesh->setGeometry( makeTriangleListVertices( 12 ), MeshTangentBuilder::makeTriangleListIndices( 12 ) ) == false )
                 return nullptr;
             vector<MeshLODLevel> listLevel;
             const uint32         arrVertexCount[] = { 6, 3 };
@@ -96,8 +97,8 @@ namespace
             {
                 MeshLODLevel level{};
                 level._listVertex = makeTriangleListVertices( arrVertexCount[levelIndex] );
-                Mesh::computeTangents( level._listVertex );
-                level._listIndex = Mesh::makeTriangleListIndices( arrVertexCount[levelIndex] );
+                MeshTangentBuilder::computeTangents( level._listVertex );
+                level._listIndex = MeshTangentBuilder::makeTriangleListIndices( arrVertexCount[levelIndex] );
                 level._error     = arrError[levelIndex];
                 listLevel.push_back( std::move( level ) );
             }
@@ -558,7 +559,7 @@ SW_TEST_CASE( MeshLODSystemTest, PendingPickIsDroppedForMeshContentChangeInPlace
     MeshLODLevel level{};
     level._listVertex = test::MeshTestShapes::makeQuadVertices();
     level._listVertex.resize( 3 );
-    Mesh::computeTangents( level._listVertex );
+    MeshTangentBuilder::computeTangents( level._listVertex );
     level._listIndex = vector<uint32>{ 0, 1, 2 };
     level._error     = 0.05f;
     SW_REQUIRE_TRUE( mesh->setLODs( vector<MeshLODLevel>{ level } ) );

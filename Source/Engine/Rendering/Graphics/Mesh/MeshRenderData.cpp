@@ -22,7 +22,7 @@ namespace sw
     void MeshRenderData::prepareRHI()
     {
         if ( isRHIValid() == false && _owner.getIndices().empty() == false )
-            (void)_owner.ensureCPUVertices(); // 실패는 메시가 알렸고, 이어지는 initRHI 가 다시 시도해 올리지 않는다
+            (void)_owner._cpuVertices.ensureLoaded(); // 실패는 메시가 알렸고, 이어지는 initRHI 가 다시 시도해 올리지 않는다
     }
 
     bool MeshRenderData::initRHI( IRHIDevice* pDevice )
@@ -41,13 +41,13 @@ namespace sw
         releaseBuffers();
 
         // 놓은 메시를 다시 올린다(장치 교체) — 보통은 `prepareRHI` 가 워커에서 이미 읽었다.
-        if ( _owner.ensureCPUVertices() == false )
+        if ( _owner._cpuVertices.ensureLoaded() == false )
             return false;
         // 업로드는 CPU 사본을 읽기만 한다 - 원본 메시를 워커(외형 조립)가 함께 읽으므로 const 로 받아 경합 검출기가 쓰기로 보지 않게 한다.
         const vector<uint32>&     listIndex     = _owner.getIndices();
         const vector<uint32>&     listLODIndex  = _owner.getLODIndices();
-        const vector<MeshVertex>& listVertex    = _owner._listVertex;
-        const vector<MeshVertex>& listLODVertex = _owner._listLODVertex;
+        const vector<MeshVertex>& listVertex    = _owner._cpuVertices.getVertices();
+        const vector<MeshVertex>& listLODVertex = _owner._cpuVertices.getLODVertices();
         // GPU 정점 = [위치 구간][속성 구간](RHIMeshVertexStreams) — 형식은 메시가 정한다. 그릴 정점 흐름은 LOD 0 뒤에 낮은 단계다(배치가 단계의 범위로 그린다).
         const MeshVertexFormat format          = _owner.getVertexFormat();
         const uint32           drawVertexCount = _owner.getDrawVertexCount();
@@ -116,7 +116,7 @@ namespace sw
         _vertex.attach( pDevice, vertexBuffer );
         _index.attach( pDevice, indexBuffer );
         _indexStride = indexStride;
-        _owner.releaseCPUVertices(); // 팩토리가 초기 내용을 이미 옮겼다(스테이징 · 업로드 큐)
+        _owner._cpuVertices.release(); // 팩토리가 초기 내용을 이미 옮겼다(스테이징 · 업로드 큐)
         return true;
     }
 
