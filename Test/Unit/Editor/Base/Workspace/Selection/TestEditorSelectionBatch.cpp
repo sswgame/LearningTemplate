@@ -33,20 +33,20 @@ namespace
     /** @struct EditorSelectionSubsystemTestAccess @brief `EditorSelectionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct EditorSelectionSubsystemTestAccess
     {
-        static constexpr const utf8* kSelectedAssetField = "_selectedAsset";
+        static constexpr const utf8* kListSelectedAssetField = "_listSelectedAsset";
         static constexpr const utf8* kNotifyChanged = "notifyChanged";
         static constexpr const utf8* kOnSelectionChangedField = "_onSelectionChanged";
 
         static bool hasAsset( const EditorSelectionSubsystem& self, string_view assetPath )
         {
-            return test::ReflectedFieldRead::readReference<UniqueList<string>>( self, kSelectedAssetField ).contains( assetPath );
+            return VectorUtil::contains( self.getSelectedAssets(), assetPath );
         }
 
         static void clearAssetSelection( EditorSelectionSubsystem& self )
         {
-            if ( test::ReflectedFieldRead::edit<UniqueList<string>>( self, kSelectedAssetField ).empty() == false )
+            if ( self.getSelectedAssets().empty() == false )
             {
-                test::ReflectedFieldRead::edit<UniqueList<string>>( self, kSelectedAssetField ).clear();
+                test::ReflectedFieldRead::edit<vector<string>>( self, kListSelectedAssetField ).clear();
                 test::ReflectedMethod<void()>::call( self, kNotifyChanged );
             }
         }
@@ -174,6 +174,12 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, RemoveAndToggleKeepIndexInSync )
 
     selection.clearObjectSelection();
     SW_EXPECT_FALSE( selection.hasObject( listObject[2] ) );
+
+    // 미리보기 범위를 푸는 것은 알리지 않고 비운다 — 포함 색인도 같이 비어야 한다
+    selection.selectObject( listObject[4], sw::SelectionMode::Replace );
+    SW_EXPECT_TRUE( selection.hasObject( listObject[4] ) );
+    selection.unlinkPreviewScope();
+    SW_EXPECT_FALSE( selection.hasObject( listObject[4] ) );
 }
 
 /**

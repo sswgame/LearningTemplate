@@ -1,7 +1,12 @@
 // AssetHotReloadPendingTest — 에디터 모듈 리로드가 끝내지 못한 바뀐 파일 목록을 다음 인스턴스가 한 번 되찾는다(감시 사건은 한 번만 온다, nogpu).
 #include "pch.h"
 
+#include "Core/String/StringBuilder.h"
+
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
+
+#include "Engine/Data/Content/AssetPaths.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -47,6 +52,36 @@ SW_TEST_CASE( AssetHotReloadPendingTest, OverwriteQuestionsAreHandedOver )
     AssetHotReloadSubsystemTestAccess::appendQuestionPaths( listQuestion, listPath );
     const vector<string> listExpected{ "game/models/hub/a.fbx", "game/textures/hub/b.png", "game/models/hub/c.fbx" };
     SW_EXPECT_TRUE( listPath == listExpected );
+}
+
+/** @brief [AssetHotReloadPendingTest] 바뀐 파일은 겹침 없이 경로 차례로 꺼내지고, 한도(`kMaxTrackedChangedPaths`)는 사건 수가 아니라 겹치지 않는 파일 수로 잰다 */
+SW_TEST_CASE( AssetHotReloadPendingTest, ChangedPathsCountDistinctFiles )
+{
+    AssetHotReloadSubsystem hotReload;
+    const string            rootFolder{ EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath().str() };
+    const auto              makeEvent = [&rootFolder]( string_view filename )
+    { return FileChangeEvent{ FileWatcherAction::Modified, rootFolder, string{ filename } }; };
+
+    AssetHotReloadSubsystemTestAccess::onAssetTreeChanged( hotReload, { makeEvent( "game/b.material" ), makeEvent( "game/a.material" ), makeEvent( "game/b.material" ) } );
+    vector<string> listChanged;
+    SW_EXPECT_TRUE( hotReload.takeChangedPaths( listChanged ) );
+    SW_EXPECT_TRUE( ( listChanged == vector<string>{ "game/a.material", "game/b.material" } ) );
+
+    AssetHotReloadSubsystemTestAccess::onAssetTreeChanged( hotReload, vector<FileChangeEvent>( 3 * AssetHotReloadSubsystem::kMaxTrackedChangedPaths, makeEvent( "game/b.material" ) ) );
+    SW_EXPECT_TRUE( hotReload.takeChangedPaths( listChanged ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listChanged.size() );
+
+    vector<FileChangeEvent> listOverLimit;
+    for ( size_t index = 0; index <= AssetHotReloadSubsystem::kMaxTrackedChangedPaths; ++index )
+    {
+        StringBuilder<constant::buffer::kMax64> filename;
+        filename.appendFormat( "game/%#.material", static_cast<uint64>( index ) );
+        listOverLimit.push_back( makeEvent( filename.toString() ) );
+    }
+    AssetHotReloadSubsystemTestAccess::onAssetTreeChanged( hotReload, listOverLimit );
+    SW_EXPECT_FALSE( hotReload.takeChangedPaths( listChanged ) );
+    SW_EXPECT_TRUE( listChanged.empty() );
+    SW_EXPECT_TRUE( hotReload.takeChangedPaths( listChanged ) ); // 꺼내면 모름도 비워진다
 }
 
 SW_TEST_FILE_END()

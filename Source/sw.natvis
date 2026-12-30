@@ -434,14 +434,6 @@
     </Expand>
   </Type>
 
-  <!-- sw::UniqueList<T, TKey> — 넣은 차례 목록(_list)을 보인다. 중복 검사 집합은 원시 보기에 남는다 -->
-  <Type Name="sw::UniqueList&lt;*,*&gt;">
-    <DisplayString>{_list}</DisplayString>
-    <Expand>
-      <ExpandedItem>_list</ExpandedItem>
-    </Expand>
-  </Type>
-
   <!-- sw::UnionFind — 칸 i 가 원소 i 의 부모다(루트는 자기 자신) -->
   <Type Name="sw::UnionFind">
     <DisplayString>{_listParent}</DisplayString>

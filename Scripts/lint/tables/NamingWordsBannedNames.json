@@ -9458,7 +9458,7 @@
     "readLocalStoreRequests": "getLocalStoreRequestsReadiness — getScreenshotRequestsReadiness",
     "readScreenFade": "getScreenFadeReadiness — 위와 같다",
     "repeatSeconds": "updateRepeatSeconds — 감싼 함수 이름 + Seconds",
-    "popAll": "takeAll — LockedSwapQueue · EventBuffer · UniqueList · RegistrationChain",
+    "popAll": "takeAll — LockedSwapQueue · EventBuffer · RegistrationChain",
     "extractAll": "takeAll — 위와 같다",
     "extractReady": "takeReady — take(꺼내 넘긴다)",
     "moveAllTo": "takeAll — 위와 같다",
