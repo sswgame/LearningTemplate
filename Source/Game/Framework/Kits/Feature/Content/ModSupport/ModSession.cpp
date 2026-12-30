@@ -737,7 +737,7 @@ namespace sw
         }
         for ( const string& layerPath : manifest._listLayer )
         {
-            const string layerEntry = AssetLayers::makeLayerAssetID( layerRoot, layerPath );
+            const string layerEntry = AssetComposition::makeLayerAssetID( layerRoot, layerPath );
             if ( ContainerUtil::contains( uniqueEntryPath, layerEntry ) == false )
             {
                 SW_LOG_ERROR_ID( "ModSession.LayerNotInPack", "Mod '%#' declares layer '%#' but its pack does not hold '%#'", manifest._id, layerPath, layerEntry );

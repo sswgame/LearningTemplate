@@ -23,7 +23,7 @@
 
 namespace sw
 {
-    struct AssetComposeContext;
+    struct AssetComposer;
 
     /** @brief UI 에셋(문서, 스타일 시트)을 다시 읽어 바꿨다는 알림입니다(인자는 정규화한 경로). 화면 스택 · 오프스크린 화면 · 테마가 받아 화면을 다시 만들거나 맞춥니다. */
     using UIAssetReloadedDelegate = Delegate<void( string_view )>;
@@ -35,7 +35,7 @@ namespace sw
      * @details 에셋 타입은 가진 서브시스템만 안다. 공통 구현은 `shared_ptr<const void>` 로 보관하고, 가진 서브시스템이 자기 타입으로 되돌린다.
      *          @p context 는 캐시가 만든 합성 문맥이다(에셋 id = 경로, 변형이면 바꿔 끼운 태그) — 파서는 글을 이 문맥으로 합쳐 읽는다(`DataDocumentUtil::parseComposed`).
      */
-    using UITextAssetParseFunction = expected<shared_ptr<const void>> ( * )( string_view text, string_view path, const AssetComposeContext& context );
+    using UITextAssetParseFunction = expected<shared_ptr<const void>> ( * )( string_view text, string_view path, const AssetComposer& context );
 
     /**
      * @class UITextAssetCache
@@ -43,7 +43,7 @@ namespace sw
      * @details 텍스트는 메모리 텍스트(`registerMemoryText`, 테스트와 도구), 에셋(팩, `Content/`), 절대 경로 순서로 찾는다.
      *          실패는 캐시에 남기지 않는다(고치면 다음 요청이 다시 읽는다). 다시 읽기(`reload`)가 실패하면 기존 에셋을 그대로 두고 오류를 남긴다
      *          (실패가 화면을 지우지 않으며, 현지화 `reloadChangedFile` 과 같은 규칙이다). 게임 스레드에서만 쓴다.
-     *          변형: 같은 경로를 바꿔 끼운 태그(`AssetComposeContext::withTagOverride` — 에디터 UI 미리보기의 기기 견본)로 합친 에셋은 경로 + 태그를 열쇠로 따로 든다.
+     *          변형: 같은 경로를 바꿔 끼운 태그(`AssetComposer::withTagOverride` — 에디터 UI 미리보기의 기기 견본)로 합친 에셋은 경로 + 태그를 열쇠로 따로 든다.
      *          글은 하나라 핫 리로드 · 태그 다시 읽기(`reload`)는 그 경로의 엔진 판과 변형을 모두 다시 읽고 알림은 한 번이다.
      *          언리얼 위젯 디자이너가 미리보기 기기마다 위젯을 따로 짓는 것과 같은 자리다(기억) — 게임 UI 가 쓰는 엔진 판은 그대로다.
      *          칸은 프리팹과 같은 공용 강한 참조 표(`AssetLoadTable`, `AssetRetention::Strong`)에 든다. 찾을 때마다 잡는 표의 잠금은 다툼 없는 잠금 하나이고,

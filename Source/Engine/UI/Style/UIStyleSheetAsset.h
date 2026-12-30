@@ -20,7 +20,7 @@
 namespace sw
 {
     struct PropertyInfo;
-    struct AssetComposeContext;
+    struct AssetComposer;
 
     class Widget;
 
@@ -106,9 +106,9 @@ namespace sw
 
         /**
          * @brief 스타일 시트 텍스트를 읽습니다. 실패하면 오류를 반환하고 글은 `<경로>:<줄>: <이유>` 형식입니다.
-         * @param context 합성 문맥입니다(부모 `_base` · 조건 `_when` — 캐시는 에셋 id 와 변형의 태그를 싣는다, 글만 읽는 쪽은 `AssetComposeContext::forDocument()`).
+         * @param context 합성 문맥입니다(부모 `_base` · 조건 `_when` — 캐시는 에셋 id 와 변형의 태그를 싣는다, 글만 읽는 쪽은 `AssetComposer::forDocument()`).
          */
-        [[nodiscard]] static expected<void> parse( string_view text, string_view path, const AssetComposeContext& context, UIStyleSheetAsset& outSheet );
+        [[nodiscard]] static expected<void> parse( string_view text, string_view path, const AssetComposer& context, UIStyleSheetAsset& outSheet );
         /** @brief 필드 하나를 @p inoutStyle 에 씁니다(읽을 때 이미 확인한 텍스트라 실패하지 않습니다). */
         static void applyAssignment( const UIStyleAssignment& assignment, WidgetStyle& inoutStyle );
     };

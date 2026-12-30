@@ -16,7 +16,7 @@ namespace sw
     {
         /** @brief 글을 @p TAsset 으로 파싱해 형식 지운 에셋으로 돌려줍니다(문서 · 시트의 `parse` 가 같은 서명이다). */
         template <typename TAsset>
-        expected<shared_ptr<const void>> parseTextAsset( string_view text, string_view path, const AssetComposeContext& context )
+        expected<shared_ptr<const void>> parseTextAsset( string_view text, string_view path, const AssetComposer& context )
         {
             shared_ptr<TAsset> asset  = make_shared<TAsset>();
             expected<void>     parsed = TAsset::parse( text, path, context, *asset );

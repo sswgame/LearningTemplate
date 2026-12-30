@@ -14,6 +14,8 @@
 
 #include "Engine/Data/Content/AssetReadTrace.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Gameplay/Behavior/ConditionRegistry.h"
 #include "Engine/Gameplay/Behavior/GameplayContext.h"
 
@@ -442,6 +444,17 @@ namespace sw
         }
         if ( listChanged.empty() == false )
             _composition.notifyTagsChanged( listChanged );
+    }
+
+    bool AssetTags::readTest( const XMLNode& when, const XMLNode& element, string_view sourceName, TagTest& outTest )
+    {
+        const utf8* pTest = when.findAttribute( DataInheritance::kIfAttribute );
+        if ( pTest == nullptr )
+        {
+            SW_LOG_ERROR_ID( "AssetCondition.NoTest", "'%#': <%#> in <%#> has no %#", sourceName, DataInheritance::kWhenElement, element.getName(), DataInheritance::kIfAttribute );
+            return false;
+        }
+        return compileTest( pTest, sourceName, outTest );
     }
 
     bool AssetTags::compileTest( string_view text, string_view sourceName, TagTest& outTest )

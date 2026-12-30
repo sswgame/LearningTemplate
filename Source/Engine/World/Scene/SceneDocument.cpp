@@ -21,12 +21,13 @@
 #include "Engine/Data/Content/AssetReadOrigin.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
-#include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Compose/AssetFieldWrite.h"
+#include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
+#include "Engine/Data/Serialization/Reference/AssetIOPolicy.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -359,7 +360,7 @@ namespace sw
             XMLDocument     doc;
             AssetReadOrigin origin;
             string          baseID; // 펼친 글에는 `_base` 가 없다 - 저장이 부모와의 차이로 쓰려고 원문에서 받는다
-            const bool      bRead = DataDocumentUtil::loadAssetAs( doc, assetID, AssetComposeContext::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &origin, &baseID );
+            const bool      bRead = DataDocumentUtil::loadAssetAs( doc, assetID, AssetComposer::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &origin, &baseID );
             return staged.readXMLSource( doc, bRead, origin, baseID, loadScope, inoutListChain );
         } );
     }
@@ -374,7 +375,7 @@ namespace sw
             XMLDocument     doc;
             // 에셋 id 읽기와 같은 규칙으로 펼친다 — 날것으로 읽으면 쿠킹본에만 조건(`_when`)이 풀리지 않는다(개발 실행은 푼다).
             string         baseID;
-            const bool     bRead = DataDocumentUtil::loadDataFileAs( doc, diskPath, AssetComposeContext::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &baseID );
+            const bool     bRead = DataDocumentUtil::loadDataFileAs( doc, diskPath, AssetComposer::forSchema( &SceneDocumentInternal::makeInheritanceSchema ), &baseID );
             vector<string> listChain;
             return staged.readXMLSource( doc, bRead, AssetReadOrigin::makeLooseFile( diskPath ), baseID, loadScope, listChain );
         } );
@@ -489,7 +490,7 @@ namespace sw
         // 자기 포함은 사슬로 잡는다. 디스크 입구로 연 맨 위 씬은 경로 모양이 달라 한 겹 더 돈 뒤에 잡힌다.
         inoutListChain.push_back( PathUtil::normalizePath( _sourcePath ).str() );
         // 깊이 상한은 엔진의 사본이다(씬 로드 워커가 `EngineConfig` 를 직접 읽으면 설정 제자리 덮기와 겹친다). 없으면 대신 읽지 않고 진다.
-        const optional<uint32> maxDepth = engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth();
+        const optional<uint32> maxDepth = engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth();
         if ( maxDepth.has_value() == false )
         {
             DataInheritance::reportNoDepthLimit( sourceName );
@@ -628,7 +629,7 @@ namespace sw
         if ( bBuilt == false )
             return false;
         // 기본값과 같은 칸을 뺐다 — 조건(`_when`)이 정한 칸의 되돌림은 모든 칸을 쓴 짝에서 본다.
-        if ( AssetComposer::saveText( absPath, AssetComposer::SaveText::makeWithComplete( fileDoc.saveToString(), completeDoc.saveToString() ) ) == false )
+        if ( AssetSaveUtil::saveText( absPath, AssetSaveUtil::SaveText::makeWithComplete( fileDoc.saveToString(), completeDoc.saveToString() ) ) == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.FailedWrite", "Failed to write: %#", absPath.str() );
             return false;
@@ -645,7 +646,7 @@ namespace sw
         const bool  bFullBuilt = _baseScenePath.empty() == false && writeXMLDocument( fullDoc, AssetFieldWrite::WriteAll );
         if ( bFullBuilt == false || parent.writeXMLDocument( parentDoc, AssetFieldWrite::WriteAll ) == false )
             return false;
-        if ( AssetComposer::saveDelta( absPath, fullDoc.getRoot().toString(), parentDoc.getRoot().toString(), SceneDocumentInternal::makeInheritanceSchema(), _baseScenePath ) == false )
+        if ( AssetSaveUtil::saveDelta( absPath, fullDoc.getRoot().toString(), parentDoc.getRoot().toString(), SceneDocumentInternal::makeInheritanceSchema(), _baseScenePath ) == false )
             return false;
         SW_LOG_INFO_ID( "SceneDocument.SavedDelta", "Saved '%#' as a difference from '%#' -> %#", _name, _baseScenePath, absPath.str() );
         return true;

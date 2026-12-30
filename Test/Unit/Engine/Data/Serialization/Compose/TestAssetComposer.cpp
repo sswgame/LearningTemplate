@@ -45,9 +45,9 @@ SW_TEST_CASE( AssetComposerTest, TextWithoutBaseIsLeftAlone )
     test::MapDataInheritanceSource source;
     string                  outText;
     bool                    bComposed = true;
-    SW_REQUIRE_TRUE( AssetComposer::compose( "<Doc />", "a", AssetComposeContext::forDocument(), outText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().compose( "<Doc />", "a", outText, bComposed ) );
     SW_EXPECT_FALSE( bComposed );
-    SW_REQUIRE_TRUE( AssetComposer::compose( "not xml", "a", AssetComposeContext::forPackCook( source ), outText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forPackCook( source ).compose( "not xml", "a", outText, bComposed ) );
     SW_EXPECT_FALSE( bComposed );
 }
 
@@ -56,7 +56,7 @@ SW_TEST_CASE( AssetComposerTest, DocumentReadLeavesUnlistedRootsToTheirReader )
 {
     string outText;
     bool   bComposed = true;
-    SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Prefab _base="x.prefab.xml" />)", "a", AssetComposeContext::forDocument(), outText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().compose( R"(<Prefab _base="x.prefab.xml" />)", "a", outText, bComposed ) );
     SW_EXPECT_FALSE( bComposed );
 }
 
@@ -68,7 +68,7 @@ SW_TEST_CASE( AssetComposerTest, CookStopsWhenNoRuleIsVisible )
     string outText;
     bool   bComposed = false;
     SW_EXPECT_LOG( "DataInheritance.NoSchema" );
-    SW_EXPECT_FALSE( AssetComposer::compose( R"(<NoSuchFormatAnywhere _base="base.xml" />)", "a", AssetComposeContext::forPackCook( source ), outText, bComposed ) );
+    SW_EXPECT_FALSE( AssetComposer::forPackCook( source ).compose( R"(<NoSuchFormatAnywhere _base="base.xml" />)", "a", outText, bComposed ) );
 }
 
 /** @brief [AssetComposerTest] 규칙 표는 코드 뿌리라 배포 팩에 담긴다 — 표가 `Config/Dev` 에 있던 때는 배포 구성의 카탈로그 층이 표를 읽지 못해 오류로 멈췄다 */

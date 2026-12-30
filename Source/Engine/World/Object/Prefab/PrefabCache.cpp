@@ -17,8 +17,8 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Reference/AssetIOPolicy.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Object/Component/ComponentStableKey.h"
@@ -843,7 +843,7 @@ namespace sw
 
     string PrefabCache::loadFieldOrigin( string_view assetRelativePath, string_view componentKey, string_view fieldName )
     {
-        const optional<uint32> maxDepth = engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth();
+        const optional<uint32> maxDepth = engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth();
         if ( maxDepth.has_value() == false )
         {
             DataInheritance::reportNoDepthLimit( assetRelativePath );

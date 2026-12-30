@@ -14,7 +14,7 @@
 
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
 #include "Engine/Platform/Input/Core/Key.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
@@ -321,7 +321,7 @@ namespace sw::editor
         const optional<DiskPath> path = editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( _openedDocument );
         // 미리보기 사본은 기기 견본의 태그로 합친 변형이다 — 그 태그로 원본의 조건(`_when`)을 되돌려 쓴다(FileUtil 로 바로 쓰면 푼 변형이 파일에 박힌다).
         const AssetWriteResult saved = path.has_value() ? writer.save( *path, [&]( const AbsolutePath& writable )
-        { return AssetComposer::saveText( writable, AssetComposer::SaveText::makeWithComplete( *text, *completeText ), &pScreen->getAssetTagOverride() ); } )
+        { return AssetSaveUtil::saveText( writable, AssetSaveUtil::SaveText::makeWithComplete( *text, *completeText ), &pScreen->getAssetTagOverride() ); } )
                                                         : AssetWriteResult::Failed;
         if ( saved == AssetWriteResult::Refused )
             return false; // 문이 이미 알렸다

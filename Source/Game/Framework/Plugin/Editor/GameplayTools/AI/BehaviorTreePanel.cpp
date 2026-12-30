@@ -30,7 +30,7 @@
 #include "Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -231,7 +231,7 @@ namespace sw::editor
         }
         const string           completeText = _model.write(); // 차이(`_base`)면 부모와 같은 칸을 뺐다 — 펼친 글이 짝이다
         const AssetWriteResult saved        = writer.save( *diskPath, [&saveText, &completeText]( const AbsolutePath& writable )
-        { return AssetComposer::saveText( writable, AssetComposer::SaveText::makeWithComplete( *saveText, completeText ) ); } );
+        { return AssetSaveUtil::saveText( writable, AssetSaveUtil::SaveText::makeWithComplete( *saveText, completeText ) ); } );
         if ( saved == AssetWriteResult::Refused )
         {
             _statusText = SW_LOCKEY( "EdPlugin", "BTreeNotSavedRefused" );

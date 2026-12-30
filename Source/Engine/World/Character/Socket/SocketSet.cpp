@@ -11,7 +11,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
-#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -181,7 +181,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "SocketSet.DeltaNotMade", "Socket set '%#': the difference from base '%#' could not be made (rule <SocketSet> in %#)", absPath.str(), _baseID, DataCatalogInheritance::kTableAssetID );
                 return false;
             }
-            const expected<void> isBackRead = AssetComposer::validateDeltaReadsBack( text, fullText, _baseID, [&absPath, &types]( const string& deltaText )
+            const expected<void> isBackRead = AssetSaveUtil::validateDeltaReadsBack( text, fullText, _baseID, [&absPath, &types]( const string& deltaText )
             {
                 SocketSet reread;
                 return reread.loadFromDetachedText( deltaText, absPath.str(), types ) ? reread.saveToString() : string{};
@@ -192,7 +192,7 @@ namespace sw
                 return false;
             }
         }
-        if ( AssetComposer::saveText( absPath, AssetComposer::SaveText::makeWithComplete( text, fullText ) ) == false ) // 차이면 펼친 글이 짝이다
+        if ( AssetSaveUtil::saveText( absPath, AssetSaveUtil::SaveText::makeWithComplete( text, fullText ) ) == false ) // 차이면 펼친 글이 짝이다
         {
             SW_LOG_ERROR_ID( "SocketSet.WriteFailed", "Socket set could not be written: %#", absPath.str() );
             return false;

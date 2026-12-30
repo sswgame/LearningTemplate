@@ -35,7 +35,7 @@ namespace sw
         // 에셋 id 로 합친다 — 덮어쓰기 층 · 다시 읽기 기록을 받는다(본 LOD 와 같은 입구).
         string flatText;
         bool   bComposed = false;
-        if ( AssetComposer::compose( text, path, AssetComposeContext::forType( *StaticType() ).withAsset( assetID ), flatText, bComposed ) == false )
+        if ( AssetComposer::forType( *StaticType() ).withAsset( assetID ).compose( text, path, flatText, bComposed ) == false )
             return false;
         return loadFromDetachedText( bComposed ? string_view{ flatText } : string_view{ text }, path );
     }

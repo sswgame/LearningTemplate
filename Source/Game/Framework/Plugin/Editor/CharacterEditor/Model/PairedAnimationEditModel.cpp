@@ -14,7 +14,7 @@
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 
@@ -84,7 +84,7 @@ namespace sw::editor
         const string           text         = saveToString();
         const string           completeText = PairedAnimationDef::makeXMLText( _content, AssetFieldWrite::WriteAll );
         const AssetWriteResult saved        = writer.save( path, [&text, &completeText]( const AbsolutePath& writable )
-        { return AssetComposer::saveText( writable, AssetComposer::SaveText::makeWithComplete( text, completeText ) ); } );
+        { return AssetSaveUtil::saveText( writable, AssetSaveUtil::SaveText::makeWithComplete( text, completeText ) ); } );
         // 거절은 문이 경고로 알렸다 — 상태 줄이 쓰기 실패와 다른 까닭을 보이게 글을 나눈다(파일을 바꾼 것은 바깥, 버전 관리 · 다른 편집기다)
         if ( saved == AssetWriteResult::Refused )
             return unexpected( Error{ Error::Type::AccessDenied, "Not saved - the file is read-only or changed on disk", path.str() } );

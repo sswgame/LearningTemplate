@@ -268,7 +268,7 @@ SW_TEST_CASE( AssetLayerTest, LayerFileLiesOverTheAsset )
     const AssetID               id   = ScopedScratchDomain::makeID( "data/doc.xml" );
     const string                root = ScopedScratchDomain::makeID( "layers/night" ).str();
     // 층 파일 id 는 `<뿌리>/<id>` 다 — 도메인 폴더 안에서는 `layers/night/testproject/data/doc.xml`.
-    SW_REQUIRE_EQUAL( ScopedScratchDomain::makeID( "layers/night/testproject/data/doc.xml" ).str(), AssetLayers::makeLayerAssetID( root, id.view() ) );
+    SW_REQUIRE_EQUAL( ScopedScratchDomain::makeID( "layers/night/testproject/data/doc.xml" ).str(), AssetComposition::makeLayerAssetID( root, id.view() ) );
     (void)domain.makeDiskFolder( "layers/night/testproject/data" ).str();
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "layers/night/testproject/data/doc.xml" ),
                                           R"(<Doc _base="testproject/data/doc.xml" a="layer"><_when _if="quality.low" b="low" /><Items><Item name="added" v="9" /></Items></Doc>)" )
@@ -278,7 +278,7 @@ SW_TEST_CASE( AssetLayerTest, LayerFileLiesOverTheAsset )
     SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().setLayers( { root } ) );
     string flatText;
     bool   bComposed = false;
-    SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forSchema( &XTestUtil::makeListSchema ).withAsset( id ), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forSchema( &XTestUtil::makeListSchema ).withAsset( id ).compose( kText, id.view(), flatText, bComposed ) );
     SW_REQUIRE_TRUE( bComposed );
     SW_EXPECT_EQUAL( string( "layer" ), XTestUtil::readRootAttribute( flatText, "a" ) );
     SW_EXPECT_EQUAL( string( "low" ), XTestUtil::readRootAttribute( flatText, "b" ) );
@@ -287,7 +287,7 @@ SW_TEST_CASE( AssetLayerTest, LayerFileLiesOverTheAsset )
     SW_EXPECT_EQUAL( static_cast<uint32>( 2 ), doc.getRoot().findChild( "Items" ).children( "Item" ).count() );
 
     // 글로 읽으면(에셋 id 없음) 층을 얹지 않는다.
-    SW_REQUIRE_TRUE( AssetComposer::compose( kText, "text", AssetComposeContext::forSchema( &XTestUtil::makeListSchema ), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forSchema( &XTestUtil::makeListSchema ).compose( kText, "text", flatText, bComposed ) );
     SW_EXPECT_FALSE( bComposed );
 
     // 층을 떼면 층을 얹었던 에셋을 다시 읽는다. 층이 기댄 로드 축 태그가 바뀌어도 다시 읽는다.
@@ -306,8 +306,8 @@ SW_TEST_CASE( AssetCompositionTest, LoadTagDependentsAreReloadedAndDigested )
     const AssetID               plain{ "testproject/data/plain.xml" };
     string                      flatText;
     bool                        bComposed = false;
-    SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1"><_when _if="region.us" a="2" /></Doc>)", dependent.view(), AssetComposeContext::forDocument().withAsset( dependent ), flatText, bComposed ) );
-    SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1" />)", plain.view(), AssetComposeContext::forDocument().withAsset( plain ), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().withAsset( dependent ).compose( R"(<Doc a="1"><_when _if="region.us" a="2" /></Doc>)", dependent.view(), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().withAsset( plain ).compose( R"(<Doc a="1" />)", plain.view(), flatText, bComposed ) );
 
     vector<AssetDigestEntry> listEntry;
     uint64                   digestRevision{ 0 }; // 0 부터 모으면 지금 기록 모두다
@@ -386,8 +386,8 @@ SW_TEST_CASE( AssetCompositionTest, PerClientAxesAreNotCompared )
     const AssetID               shared{ "testproject/data/perclient-shared.xml" };
     string                      flatText;
     bool                        bComposed = false;
-    SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)", localOnly.view(), AssetComposeContext::forDocument().withAsset( localOnly ), flatText, bComposed ) );
-    SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1"><_when _if="feature.night" a="2" /></Doc>)", shared.view(), AssetComposeContext::forDocument().withAsset( shared ), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().withAsset( localOnly ).compose( R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)", localOnly.view(), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().withAsset( shared ).compose( R"(<Doc a="1"><_when _if="feature.night" a="2" /></Doc>)", shared.view(), flatText, bComposed ) );
     vector<AssetDigestEntry> listEntry;
     uint64                   digestRevision{ 0 }; // 0 부터 모으면 지금 기록 모두다
     engine::EngineScopeUtil::getSubsystem<AssetComposition>().collectTagDependentChanges( digestRevision, listEntry );
@@ -408,7 +408,7 @@ SW_TEST_CASE( AssetCompositionTest, DigestMismatchComparesOnlyKnownCompositions 
     constexpr const utf8*       kText = R"(<Doc a="1"><_when _if="region.us" a="2" /></Doc>)";
     string                      flatText;
     bool                        bComposed = false;
-    SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().withAsset( id ).compose( kText, id.view(), flatText, bComposed ) );
     SW_REQUIRE_TRUE( bComposed );
 
     SW_EXPECT_FALSE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), Hash::compute( string_view{ flatText }, TextCase::Exact ) } ) );
@@ -425,7 +425,7 @@ SW_TEST_CASE( AssetCompositionTest, DigestComparesPlainCompositionsToo )
     const AssetID               id{ "testproject/data/digest-plain.xml" };
     string                      flatText;
     bool                        bComposed = false;
-    SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1" />)", id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().withAsset( id ).compose( R"(<Doc a="1" />)", id.view(), flatText, bComposed ) );
     SW_EXPECT_FALSE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), Hash::compute( string_view{ R"(<Doc a="1" />)" }, TextCase::Exact ) } ) );
     SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), Hash::compute( string_view{ R"(<Doc a="layer" />)" }, TextCase::Exact ) } ) );
 }
@@ -445,20 +445,20 @@ SW_TEST_CASE( AssetCompositionTest, ChangesSinceARevisionAreCollected )
     constexpr const utf8* kText = R"(<Doc a="1"><_when _if="region.us" a="2" /></Doc>)";
     string                flatText;
     bool                  bComposed = false;
-    SW_REQUIRE_TRUE( AssetComposer::compose( kText, varying.view(), AssetComposeContext::forDocument().withAsset( varying ), flatText, bComposed ) );
-    SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1" />)", plain.view(), AssetComposeContext::forDocument().withAsset( plain ), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().withAsset( varying ).compose( kText, varying.view(), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().withAsset( plain ).compose( R"(<Doc a="1" />)", plain.view(), flatText, bComposed ) );
     engine::EngineScopeUtil::getSubsystem<AssetComposition>().collectTagDependentChanges( revision, listEntry );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listEntry.size() );
     SW_EXPECT_EQUAL( varying.str(), listEntry[0]._assetID );
 
     // 같은 결과로 다시 읽으면 보낼 것이 없다.
-    SW_REQUIRE_TRUE( AssetComposer::compose( kText, varying.view(), AssetComposeContext::forDocument().withAsset( varying ), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().withAsset( varying ).compose( kText, varying.view(), flatText, bComposed ) );
     engine::EngineScopeUtil::getSubsystem<AssetComposition>().collectTagDependentChanges( revision, listEntry );
     SW_EXPECT_TRUE( listEntry.empty() );
 
     // 태그가 바뀌어 다시 읽으면 새 해시가 나간다.
     SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisValue( "region", "kr" ) );
-    SW_REQUIRE_TRUE( AssetComposer::compose( kText, varying.view(), AssetComposeContext::forDocument().withAsset( varying ), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().withAsset( varying ).compose( kText, varying.view(), flatText, bComposed ) );
     engine::EngineScopeUtil::getSubsystem<AssetComposition>().collectTagDependentChanges( revision, listEntry );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listEntry.size() );
     SW_EXPECT_EQUAL( Hash::compute( string_view{ flatText }, TextCase::Exact ), listEntry[0]._hash );
@@ -478,7 +478,7 @@ SW_TEST_CASE( AssetDigestComparerTest, ServerReadingLaterStillCompares )
 
     string flatText;
     bool   bComposed = false;
-    SW_REQUIRE_TRUE( AssetComposer::compose( R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)", id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().withAsset( id ).compose( R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)", id.view(), flatText, bComposed ) );
     comparer.update( MonotonicNanoseconds{ 10 }, Duration::fromNanoseconds( 100 ), listMismatch );
     SW_EXPECT_TRUE( listMismatch.empty() ); // 유예 안이다
     comparer.update( MonotonicNanoseconds{ 110 }, Duration::fromNanoseconds( 100 ), listMismatch );
@@ -495,7 +495,7 @@ SW_TEST_CASE( AssetDigestComparerTest, GraceHealsAndClosedPeersAreForgotten )
     constexpr const utf8*       kText = R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)";
     string                      flatText;
     bool                        bComposed = false;
-    SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().withAsset( id ).compose( kText, id.view(), flatText, bComposed ) );
     const uint64 lowHash = Hash::compute( string_view{ flatText }, TextCase::Exact );
 
     AssetDigestComparer comparer{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
@@ -507,7 +507,7 @@ SW_TEST_CASE( AssetDigestComparerTest, GraceHealsAndClosedPeersAreForgotten )
 
     // 서버의 태그가 먼저 바뀌었다 — 두 연결 모두 잠깐 어긋난다.
     SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisValue( "quality", "high" ) );
-    SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().withAsset( id ).compose( kText, id.view(), flatText, bComposed ) );
     comparer.update( MonotonicNanoseconds{ 10 }, Duration::fromNanoseconds( 100 ), listMismatch );
     SW_EXPECT_TRUE( listMismatch.empty() );
 
@@ -545,8 +545,8 @@ SW_TEST_CASE( AssetDigestComparerTest, MismatchesComeOutInPeerOrder )
     constexpr const utf8*       kText = R"(<Doc a="1"><_when _if="quality.low" a="2" /></Doc>)";
     string                      flatText;
     bool                        bComposed = false;
-    SW_REQUIRE_TRUE( AssetComposer::compose( kText, first.view(), AssetComposeContext::forDocument().withAsset( first ), flatText, bComposed ) );
-    SW_REQUIRE_TRUE( AssetComposer::compose( kText, second.view(), AssetComposeContext::forDocument().withAsset( second ), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().withAsset( first ).compose( kText, first.view(), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().withAsset( second ).compose( kText, second.view(), flatText, bComposed ) );
 
     AssetDigestComparer comparer{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     for ( const int32 peer : { 9, 3, 5 } )
@@ -657,7 +657,7 @@ SW_TEST_CASE( AssetConditionTest, TagOverridePicksVariantWithoutTouchingEngineTa
     const AssetTagSet           tagOverride = XTestUtil::makeTags( { "screen.compact" } );
     string                      flatText;
     bool                        bComposed = false;
-    SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forDocument().withAsset( id ).withTagOverride( tagOverride ), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().withAsset( id ).withTagOverride( tagOverride ).compose( kText, id.view(), flatText, bComposed ) );
     SW_REQUIRE_TRUE( bComposed );
     SW_EXPECT_TRUE( flatText.find( "narrow" ) != string::npos );
 
@@ -667,7 +667,7 @@ SW_TEST_CASE( AssetConditionTest, TagOverridePicksVariantWithoutTouchingEngineTa
     // 기록에 없으면 대조하지 않는다(어긋남 아님) — 바꿔 끼운 합성은 엔진 판의 기록이 아니다.
     SW_EXPECT_FALSE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), 1u } ) );
 
-    SW_REQUIRE_TRUE( AssetComposer::compose( kText, id.view(), AssetComposeContext::forDocument().withAsset( id ), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().withAsset( id ).compose( kText, id.view(), flatText, bComposed ) );
     SW_EXPECT_TRUE( flatText.find( "wide" ) != string::npos );
     SW_EXPECT_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().isDigestMismatch( AssetDigestEntry{ id.str(), 1u } ) );
 }

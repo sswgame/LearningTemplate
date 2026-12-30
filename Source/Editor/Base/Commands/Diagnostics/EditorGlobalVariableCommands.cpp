@@ -12,7 +12,7 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/System/Config/GameConfig.h"
@@ -132,7 +132,7 @@ namespace sw::editor
     {
         const string text = EditorGlobalVariableCommandsInternal::makePresetText( presetName );
         return writer.save( filePath, [&text]( const AbsolutePath& writable )
-        { return AssetComposer::saveText( writable, AssetComposer::SaveText::makeComplete( text ) ); } );
+        { return AssetSaveUtil::saveText( writable, AssetSaveUtil::SaveText::makeComplete( text ) ); } );
     }
 
     bool EditorGlobalVariableCommands::loadPreset( const DiskPath& filePath )

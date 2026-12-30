@@ -113,7 +113,7 @@ namespace sw
         // 에셋 id 로 합친다 — 부모 · 조건에 더해 덮어쓰기 층 · 다시 읽기 기록 · 접속 대조를 받는다(글 입구 `loadFromDetachedText` 는 id 가 없다).
         string flatText;
         bool   bComposed = false;
-        if ( AssetComposer::compose( text, path, AssetComposeContext::forSchema( &SkeletonBoneLODInternal::makeInheritanceSchema ).withAsset( assetID ), flatText, bComposed ) == false )
+        if ( AssetComposer::forSchema( &SkeletonBoneLODInternal::makeInheritanceSchema ).withAsset( assetID ).compose( text, path, flatText, bComposed ) == false )
             return false;
         return parseFlat( bComposed ? string_view{ flatText } : string_view{ text }, path );
     }

@@ -73,16 +73,16 @@ namespace sw
 
     bool RigAsset::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        return loadComposed( xml, sourceLabel, AssetComposeContext::forSchema( &RigAssetInternal::makeInheritanceSchema ) );
+        return loadComposed( xml, sourceLabel, AssetComposer::forSchema( &RigAssetInternal::makeInheritanceSchema ) );
     }
 
-    bool RigAsset::loadComposed( string_view xml, string_view sourceLabel, const AssetComposeContext& context )
+    bool RigAsset::loadComposed( string_view xml, string_view sourceLabel, const AssetComposer& context )
     {
         return StagedRead::into( *this, [&]( RigAsset& staged )
         {
             string flatText;
             bool   bComposed = false; // 펼치지 않으면 flatText 는 빈 채로 남는다
-            if ( AssetComposer::compose( xml, sourceLabel, context, flatText, bComposed ) == false )
+            if ( context.compose( xml, sourceLabel, flatText, bComposed ) == false )
                 return false;
             const bool bParsed = DataDocumentUtil::loadDetachedDocument( flatText.empty() ? xml : string_view{ flatText }, sourceLabel, "RigAsset", staged, &RigAsset::parseRoot );
             if ( bParsed )
@@ -97,7 +97,7 @@ namespace sw
         string            text;
         if ( AssetIO::readTextAssetOrLog( assetID, "리그", text ) == false )
             return false;
-        return loadComposed( text, path, AssetComposeContext::forSchema( &RigAssetInternal::makeInheritanceSchema ).withAsset( assetID ) );
+        return loadComposed( text, path, AssetComposer::forSchema( &RigAssetInternal::makeInheritanceSchema ).withAsset( assetID ) );
     }
 
     bool RigAsset::parseRoot( const XMLNode& root, ValidationContext& issues )

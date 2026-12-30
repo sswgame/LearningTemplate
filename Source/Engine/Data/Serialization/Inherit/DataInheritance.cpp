@@ -17,10 +17,10 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
+#include "Engine/Data/Serialization/Reference/AssetIOPolicy.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
@@ -683,7 +683,7 @@ namespace sw
     } // namespace
 
     DataInheritanceAssetSource::DataInheritanceAssetSource()
-        : DataInheritanceSource{ engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth() }
+        : DataInheritanceSource{ engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth() }
     {
     }
 
@@ -793,6 +793,11 @@ namespace sw
     bool DataInheritance::isWhenElement( const XMLNode& node )
     {
         return node.isElement() && node.isNamed( kWhenElement );
+    }
+
+    bool DataInheritance::isConditionAttribute( string_view name )
+    {
+        return hashed_string::matchesWrittenName( name, kIfAttribute ) || hashed_string::matchesWrittenName( name, kOpAttribute );
     }
 
     bool DataInheritance::isMetaAttribute( string_view name )

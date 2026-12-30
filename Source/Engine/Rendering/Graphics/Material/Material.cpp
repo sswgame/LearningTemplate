@@ -14,6 +14,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
@@ -1084,7 +1085,7 @@ namespace sw
 
     bool Material::loadAssetText( string_view assetText, const AssetID& assetID )
     {
-        return loadComposed( assetText, assetID.view(), AssetComposeContext::forSchema( &MaterialXML::makeInheritanceSchema ).withAsset( assetID ) );
+        return loadComposed( assetText, assetID.view(), AssetComposer::forSchema( &MaterialXML::makeInheritanceSchema ).withAsset( assetID ) );
     }
 
     bool Material::loadFromFile( const AbsolutePath& diskPath )
@@ -1102,7 +1103,7 @@ namespace sw
         XMLDocument fullDoc;
         if ( doc.parse( saveToString() ) == false || fullDoc.parse( saveFullToString() ) == false )
             return false;
-        return AssetComposer::saveText( absPath, AssetComposer::SaveText::makeWithComplete( doc.saveToString(), fullDoc.saveToString() ) );
+        return AssetSaveUtil::saveText( absPath, AssetSaveUtil::SaveText::makeWithComplete( doc.saveToString(), fullDoc.saveToString() ) );
     }
 
     string Material::saveToString() const
@@ -1155,10 +1156,10 @@ namespace sw
 
     bool Material::loadFromDetachedText( string_view xmlText )
     {
-        return loadComposed( xmlText, "<material>", AssetComposeContext::forSchema( &MaterialXML::makeInheritanceSchema ) );
+        return loadComposed( xmlText, "<material>", AssetComposer::forSchema( &MaterialXML::makeInheritanceSchema ) );
     }
 
-    bool Material::loadComposed( string_view xmlText, string_view sourceLabel, const AssetComposeContext& context )
+    bool Material::loadComposed( string_view xmlText, string_view sourceLabel, const AssetComposer& context )
     {
         // 부모를 가리키면(`_base="..."`) 부모 칸 위에 자식이 적은 칸만 덮은 한 벌로 펼친 뒤 읽는다 — 손 머티리얼이 견본 칸을 베끼지 않게.
         const string parentPath = DataInheritance::findBasePath( xmlText ); // 저장이 부모와의 차이로 쓴다

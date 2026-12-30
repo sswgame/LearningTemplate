@@ -15,7 +15,7 @@
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
-#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -771,7 +771,7 @@ namespace sw
         if ( xml.empty() )
             return false;
         const string completeXML = toXML( AssetFieldWrite::WriteAll );
-        const bool   bOk         = AssetComposer::saveText( absPath, AssetComposer::SaveText::makeWithComplete( xml, completeXML ) );
+        const bool   bOk         = AssetSaveUtil::saveText( absPath, AssetSaveUtil::SaveText::makeWithComplete( xml, completeXML ) );
         if ( bOk )
             SW_LOG_INFO_ID( "TileMapXML.Saved", "Saved '%#' -> %#", _name, absPath.str() );
         return bOk;

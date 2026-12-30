@@ -220,6 +220,7 @@ namespace sw
         (void)_coreScope.exposeMember( contentRoot, contentRoot.getAssetPaths() );       // 에셋 경로 상태 — 주인은 콘텐츠 루트 서브시스템 하나다
         (void)_coreScope.exposeMember( contentRoot, contentRoot.getAssetTags() );        // 에셋 조건 태그 — 같은 주인
         (void)_coreScope.exposeMember( contentRoot, contentRoot.getAssetComposition() ); // 합성 기록 · 덮어쓰기 층 — 같은 주인
+        (void)_coreScope.exposeMember( contentRoot, contentRoot.getAssetIOPolicy() );    // 읽기 · 저장 정책의 사본 — 같은 주인
         (void)_coreScope.exposeMember( crashHandler, crashHandler.getHandler() );        // 크래시 처리기 — 주인은 크래시 서브시스템 하나다
         if ( _coreScope.initializeAll( SubsystemHostMask::All ) == false )
         {

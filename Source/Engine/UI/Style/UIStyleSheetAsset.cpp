@@ -257,7 +257,7 @@ namespace sw
                 string text;
                 if ( AssetIO::readTextAssetOrLog( assetID, "UI 스타일 시트", text ) == false )
                     return false;
-                const expected<void> parsed = UIStyleSheetAsset::parse( text, assetID.view(), AssetComposeContext::forDocument().withAsset( assetID ), outSheet );
+                const expected<void> parsed = UIStyleSheetAsset::parse( text, assetID.view(), AssetComposer::forDocument().withAsset( assetID ), outSheet );
                 if ( parsed.has_value() == false )
                     SW_LOG_ERROR_ID( "UIStyleSheet.LoadFailed", "[UI] 스타일 시트가 올바르지 않습니다: %#", parsed.error() );
                 return parsed.has_value();
@@ -391,7 +391,7 @@ namespace sw
         return true;
     }
 
-    expected<void> UIStyleSheetAsset::parse( string_view text, string_view path, const AssetComposeContext& composeContext, UIStyleSheetAsset& outSheet )
+    expected<void> UIStyleSheetAsset::parse( string_view text, string_view path, const AssetComposer& composeContext, UIStyleSheetAsset& outSheet )
     {
         using Internal = UIStyleSheetAssetInternal;
         UIStyleSheetAsset sheet{};

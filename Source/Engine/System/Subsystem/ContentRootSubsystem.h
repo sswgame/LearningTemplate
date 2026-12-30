@@ -6,7 +6,7 @@
  *          `getAssetPaths()` 의 참조를 받는다. 언리얼의 `UAssetManager` 검색 경로 · `IPlatformFile` 마운트가 객체 상태인 것과 같은 자리다.
  *          크래시 핸들러 뒤에 선다 — 루트를 찾지 못했을 때의 진단이 로거에 남고, 그 사이에 죽어도 콜 스택이 남는다. 게임 선택(`GameSelection`)은 모듈 카탈로그 · 게임 프리셋을 읽기 전이어야 한다. 크래시 보고 프로세스는 콘텐츠 루트를
  *          쓰지 않으므로 아무것도 하지 않는다(못 찾아도 서야 한다).
- *          에셋 조건 태그(`AssetTags`)와 합성 기록 · 덮어쓰기 층(`AssetComposition`)도 든다 — 에셋을 읽는 길의 상태라 경로와 같은 주인이고, 엔진 기동(`Engine::initialize`)이
+ *          에셋 조건 태그(`AssetTags`)와 합성 기록 · 덮어쓰기 층(`AssetComposition`) · 읽기 · 저장 정책의 사본(`AssetIOPolicy`)도 든다 — 에셋을 읽는 길의 상태라 경로와 같은 주인이고, 엔진 기동(`Engine::initialize`)이
  *          서비스 표가 서기 전에 쿠킹 축(`platform` · `target`)을 넣어야 해 코어 범위에 있다(언리얼 Device Profile 이 엔진 초기화 앞에 서는 것과 같은 자리).
  */
 #pragma once
@@ -17,6 +17,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
+#include "Engine/Data/Serialization/Reference/AssetIOPolicy.h"
 
 namespace sw
 {
@@ -45,9 +46,12 @@ namespace sw
         AssetTags& getAssetTags() { return _assetTags; }
         /** @brief 이 서브시스템이 소유한 합성 기록 · 덮어쓰기 층입니다. */
         AssetComposition& getAssetComposition() { return _assetComposition; }
+        /** @brief 이 서브시스템이 소유한 에셋 읽기 · 저장 정책의 사본입니다. */
+        AssetIOPolicy& getAssetIOPolicy() { return _assetIOPolicy; }
 
     private:
         CrashHandlerSubsystem& _crashHandler;
+        AssetIOPolicy          _assetIOPolicy;    ///< 읽기 · 저장 정책의 사본(상속 깊이 상한 · 정체성 규칙)
         AssetComposition       _assetComposition; ///< 합성 기록 · 층 목록(`_assetPaths` 가 뗀 도메인을, `_assetTags` 가 바뀐 태그를 알린다 — 둘보다 먼저 선다)
         AssetPaths             _assetPaths;       ///< 경로 상태 전부 — 이 프로세스의 엔진에서 하나다
         AssetTags              _assetTags;        ///< 에셋 조건 태그

@@ -23,7 +23,7 @@ namespace sw
     class XMLDocument;
     class XMLNode;
 
-    struct AssetComposeContext;
+    struct AssetComposer;
 
     /**
      * @enum XMLRootStatus
@@ -58,12 +58,12 @@ namespace sw
          * @param pOutBaseID 펼치기 전 원문의 `_base` 입니다(저장이 부모와의 차이로 쓰려고 든다. 펼친 글에는 없다).
          * @param pOutContentHash 펼치기 전 파일 바이트(BOM 포함)의 해시입니다. 파싱한 바로 그 읽기의 값이라 읽은 뒤 디스크가 바뀌었는지 `ContentHash::computeFile` 과 견줄 수 있습니다.
          */
-        [[nodiscard]] static bool loadAssetAs( XMLDocument& outDocument, const AssetID& assetID, const AssetComposeContext& context, AssetReadOrigin* pOutOrigin = nullptr, string* pOutBaseID = nullptr, uint64* pOutContentHash = nullptr );
+        [[nodiscard]] static bool loadAssetAs( XMLDocument& outDocument, const AssetID& assetID, const AssetComposer& context, AssetReadOrigin* pOutOrigin = nullptr, string* pOutBaseID = nullptr, uint64* pOutContentHash = nullptr );
         /**
          * @brief `XMLDocument::loadFromFile` 의 데이터 문서 판입니다. 에셋 id 가 아니라 디스크 경로로 고른 데이터 파일을 에셋 읽기와 같은 길로 읽고, 합치기 규칙은 읽는 쪽이 고릅니다(`loadAssetAs` 의 디스크 판).
          * @param pOutBaseID 펼치기 전 원문의 `_base` 입니다. nullptr 이면 받지 않습니다.
          */
-        [[nodiscard]] static bool loadDataFileAs( XMLDocument& outDocument, const AbsolutePath& absPath, const AssetComposeContext& context, string* pOutBaseID );
+        [[nodiscard]] static bool loadDataFileAs( XMLDocument& outDocument, const AbsolutePath& absPath, const AssetComposer& context, string* pOutBaseID );
         /**
          * @brief 에셋 id · OS 절대 경로 · 작업 경로를 `AssetIO::readTextAsset` 로 읽고 `parseData` 합니다(낱개 파일 · 팩).
          * @details 디스크를 먼저 보는 별도 입구를 두지 않는다 — 낱개 파일 허용 정책은 `AssetIO` 한 곳이 본다.
@@ -71,10 +71,10 @@ namespace sw
          */
         [[nodiscard]] static bool loadAsset( XMLDocument& outDocument, const AssetID& assetID, AssetReadOrigin* pOutOrigin = nullptr, uint64* pOutContentHash = nullptr );
         /** @brief @p context 로 합친 글을 파싱합니다(`parseData` · `loadAsset` 의 본문). 문맥을 고르는 읽는 쪽(UI 문서 · 스타일 시트 캐시 — 에셋 id 와 미리보기 변형의 태그)이 직접 부릅니다. */
-        [[nodiscard]] static bool parseComposed( XMLDocument& outDocument, string_view xmlText, string_view sourceName, const AssetComposeContext& context );
+        [[nodiscard]] static bool parseComposed( XMLDocument& outDocument, string_view xmlText, string_view sourceName, const AssetComposer& context );
         /**
-         * @brief 칸을 빼지 않은(쓰는 쪽이 모든 칸을 지은) 문서를 절대 경로에 씁니다 — 저장 입구(`AssetComposer::saveText`)에 이 문서 그대로를 빼지 않은 짝으로 넘긴다.
-         * @details 기본값 · 부모와 같은 칸을 뺀 문서(차이 · 기본값 생략)는 이 함수를 쓰지 않고 빼지 않은 짝과 함께 `AssetComposer::saveText( AssetComposer::SaveText::makeWithComplete )` 로 쓴다 —
+         * @brief 칸을 빼지 않은(쓰는 쪽이 모든 칸을 지은) 문서를 절대 경로에 씁니다 — 저장 입구(`AssetSaveUtil::saveText`)에 이 문서 그대로를 빼지 않은 짝으로 넘긴다.
+         * @details 기본값 · 부모와 같은 칸을 뺀 문서(차이 · 기본값 생략)는 이 함수를 쓰지 않고 빼지 않은 짝과 함께 `AssetSaveUtil::saveText( AssetSaveUtil::SaveText::makeWithComplete )` 로 쓴다 —
          *          이름이 갈라 섞어 쓸 수 없다(빠진 칸을 "그대로" 로 읽어 조건이 정한 칸의 되돌림을 잃는다).
          */
         [[nodiscard]] static bool saveCompleteToFile( const XMLDocument& document, const AbsolutePath& absPath );

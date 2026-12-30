@@ -379,7 +379,7 @@ SW_TEST_CASE( SkeletonVariantTest, CookFlattensToAPlainSkeleton )
     DataInheritanceAssetSource source;
     string                     flatText;
     bool                       bComposed = false;
-    SW_REQUIRE_TRUE( AssetComposer::compose( SkeletonVariantTestAccess::toXML( variant ), "variant", AssetComposeContext::forPackCook( source ), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::forPackCook( source ).compose( SkeletonVariantTestAccess::toXML( variant ), "variant", flatText, bComposed ) );
     SW_EXPECT_TRUE( bComposed );
     SW_EXPECT_TRUE( DataInheritance::findBasePath( flatText ).empty() );
 

@@ -216,7 +216,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, LayerRowsReferToTheBaseRows )
     SW_EXPECT_FALSE( validateText( rules, kLayer ) );
 
     string mergedText{ kBase };
-    SW_REQUIRE_TRUE( AssetComposer::mergeLayer( kLayer, "layers/x/items.xml", AssetComposeContext::forDocument(), "items.xml", mergedText ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().mergeLayer( kLayer, "layers/x/items.xml", "items.xml", mergedText ) );
     SW_EXPECT_TRUE( validateText( rules, mergedText ) );
     XMLDocument merged;
     SW_REQUIRE_TRUE( merged.parse( mergedText ) );
@@ -225,15 +225,15 @@ SW_TEST_CASE( DataCatalogReferencesTest, LayerRowsReferToTheBaseRows )
 
     // 원본에도 층에도 없는 id 는 합쳐도 깨진 참조다.
     string brokenText{ kBase };
-    SW_REQUIRE_TRUE( AssetComposer::mergeLayer( R"(<ItemCatalog _base="items.xml"><Item id="b" upgrade="nobody"/></ItemCatalog>)", "layer", AssetComposeContext::forDocument(), "items.xml", brokenText ) );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().mergeLayer( R"(<ItemCatalog _base="items.xml"><Item id="b" upgrade="nobody"/></ItemCatalog>)", "layer", "items.xml", brokenText ) );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_FALSE( validateText( rules, brokenText ) );
 
     // 층은 루트 `_base` 에 덮는 에셋을 적는다. 빠졌거나 다른 에셋을 적으면 읽기 오류다(같은 경로를 부모로 끼우지 않는다).
     SW_EXPECT_LOG( "AssetLayer.NoBase" );
-    SW_EXPECT_FALSE( AssetComposer::mergeLayer( R"(<ItemCatalog><Item id="c"/></ItemCatalog>)", "layer", AssetComposeContext::forDocument(), "items.xml", mergedText ) );
+    SW_EXPECT_FALSE( AssetComposer::forDocument().mergeLayer( R"(<ItemCatalog><Item id="c"/></ItemCatalog>)", "layer", "items.xml", mergedText ) );
     SW_EXPECT_LOG( "AssetLayer.BaseMismatch" );
-    SW_EXPECT_FALSE( AssetComposer::mergeLayer( R"(<ItemCatalog _base="other.xml"><Item id="c"/></ItemCatalog>)", "layer", AssetComposeContext::forDocument(), "items.xml", mergedText ) );
+    SW_EXPECT_FALSE( AssetComposer::forDocument().mergeLayer( R"(<ItemCatalog _base="other.xml"><Item id="c"/></ItemCatalog>)", "layer", "items.xml", mergedText ) );
 }
 
 /** @brief [DataCatalogReferencesTest] 지운 항목의 id(`absent`)는 이 파일에 없어야 한다 — 아직 있으면 하나마다 알리고 false 다. `optional` 과 함께 적으면 표 오류다 */

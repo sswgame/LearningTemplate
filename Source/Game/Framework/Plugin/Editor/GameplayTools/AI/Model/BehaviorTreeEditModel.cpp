@@ -15,6 +15,7 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Reflection/InstancedStruct.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -368,7 +369,7 @@ namespace sw::editor
     {
         // `_base` 를 펼쳐 연다. 부모 id 는 들고 있다가 저장이 부모와의 차이로 쓴다(`makeSaveText`).
         XMLDocument document;
-        if ( DataDocumentUtil::parseComposed( document, xmlText, "BehaviorTreeEditModel", AssetComposeContext::forSchema( &DataInheritanceSchema::makeBehaviorTree ) ) == false )
+        if ( DataDocumentUtil::parseComposed( document, xmlText, "BehaviorTreeEditModel", AssetComposer::forSchema( &DataInheritanceSchema::makeBehaviorTree ) ) == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "The XML could not be read", document.getLastError() } );
         const XMLNode root = document.getRoot( "BehaviorTree" );
         if ( root.isValid() == false )
@@ -433,7 +434,7 @@ namespace sw::editor
         if ( AssetIO::readTextAsset( AssetID{ _baseID }, parentText ) == false || parent.parse( parentText ).has_value() == false )
             return unexpected( Error{ Error::Type::NotFound, "The base tree could not be read - not saved", _baseID } );
         string               deltaText;
-        const expected<void> delta = AssetComposer::makeCheckedDelta( fullText, parent.write(), DataInheritanceSchema::makeBehaviorTree(), _baseID, []( const string& text )
+        const expected<void> delta = AssetSaveUtil::makeCheckedDelta( fullText, parent.write(), DataInheritanceSchema::makeBehaviorTree(), _baseID, []( const string& text )
         {
             BehaviorTreeEditModel reread;
             return reread.parse( text ).has_value() ? reread.write() : string{};

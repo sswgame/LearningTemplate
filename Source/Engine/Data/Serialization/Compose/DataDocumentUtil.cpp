@@ -10,6 +10,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
@@ -68,7 +69,7 @@ namespace sw
         };
     } // namespace
 
-    bool DataDocumentUtil::loadDataFileAs( XMLDocument& outDocument, const AbsolutePath& absPath, const AssetComposeContext& context, string* pOutBaseID )
+    bool DataDocumentUtil::loadDataFileAs( XMLDocument& outDocument, const AbsolutePath& absPath, const AssetComposer& context, string* pOutBaseID )
     {
         string text;
         if ( AssetIO::readTextFile( absPath, text ) == false )
@@ -80,10 +81,10 @@ namespace sw
 
     bool DataDocumentUtil::loadAsset( XMLDocument& outDocument, const AssetID& assetID, AssetReadOrigin* pOutOrigin, uint64* pOutContentHash )
     {
-        return loadAssetAs( outDocument, assetID, AssetComposeContext::forDocument(), pOutOrigin, nullptr, pOutContentHash );
+        return loadAssetAs( outDocument, assetID, AssetComposer::forDocument(), pOutOrigin, nullptr, pOutContentHash );
     }
 
-    bool DataDocumentUtil::loadAssetAs( XMLDocument& outDocument, const AssetID& assetID, const AssetComposeContext& context, AssetReadOrigin* pOutOrigin, string* pOutBaseID, uint64* pOutContentHash )
+    bool DataDocumentUtil::loadAssetAs( XMLDocument& outDocument, const AssetID& assetID, const AssetComposer& context, AssetReadOrigin* pOutOrigin, string* pOutBaseID, uint64* pOutContentHash )
     {
         const string_view relativePath = assetID.view();
         if ( relativePath.empty() )
@@ -101,26 +102,26 @@ namespace sw
             *pOutOrigin = origin;
         if ( pOutBaseID != nullptr )
             *pOutBaseID = DataInheritance::findBasePath( text );
-        // 에셋 id 로 읽었으니 덮어쓰기 층과 다시 읽기 기록이 이 id 를 쓴다(`AssetComposeContext::withAsset`).
+        // 에셋 id 로 읽었으니 덮어쓰기 층과 다시 읽기 기록이 이 id 를 쓴다(`AssetComposer::withAsset`).
         return parseComposed( outDocument, text, origin.toString(), context.withAsset( assetID ) );
     }
 
     bool DataDocumentUtil::parseAssetText( XMLDocument& outDocument, string_view xmlText, const AssetID& assetID )
     {
-        return parseComposed( outDocument, xmlText, assetID.view(), AssetComposeContext::forDocument().withAsset( assetID ) );
+        return parseComposed( outDocument, xmlText, assetID.view(), AssetComposer::forDocument().withAsset( assetID ) );
     }
 
     bool DataDocumentUtil::parseData( XMLDocument& outDocument, string_view xmlText, string_view sourceName )
     {
-        return parseComposed( outDocument, xmlText, sourceName, AssetComposeContext::forDocument() );
+        return parseComposed( outDocument, xmlText, sourceName, AssetComposer::forDocument() );
     }
 
-    bool DataDocumentUtil::parseComposed( XMLDocument& outDocument, string_view xmlText, string_view sourceName, const AssetComposeContext& context )
+    bool DataDocumentUtil::parseComposed( XMLDocument& outDocument, string_view xmlText, string_view sourceName, const AssetComposer& context )
     {
         xmlText = StringUtil::skipUTF8Bom( xmlText ); // 글 입구 모두가 지난다 — 부르는 쪽마다 BOM 을 떼지 않는다
         string flatText;
         bool   bComposed = false;
-        if ( AssetComposer::compose( xmlText, sourceName, context, flatText, bComposed ) == false )
+        if ( context.compose( xmlText, sourceName, flatText, bComposed ) == false )
             return DataDocumentUtilInternal::fail( outDocument, false, "%#: its catalog inheritance could not be flattened (the log says why)", sourceName );
         return bComposed ? outDocument.parseFlattened( flatText, sourceName ) : outDocument.parse( xmlText, sourceName );
     }
@@ -136,7 +137,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Xml.EmptyDocument", "XML document is empty - %# was not written", absPath.c_str() );
             return false;
         }
-        return AssetComposer::saveText( absPath, AssetComposer::SaveText::makeComplete( text ) );
+        return AssetSaveUtil::saveText( absPath, AssetSaveUtil::SaveText::makeComplete( text ) );
     }
 
     XMLRootStatus DataDocumentUtil::loadRoot( XMLDocument& outDocument, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot, AssetReadOrigin* pOutOrigin )

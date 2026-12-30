@@ -11,8 +11,8 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
-#include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
+#include "Engine/Data/Serialization/Reference/AssetIOPolicy.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -279,7 +279,7 @@ namespace sw
 
     bool SourceStringTable::saveToFile( const AbsolutePath& absPath ) const
     {
-        return engine::EngineScopeUtil::getSubsystem<AssetComposition>().writeAssetText( absPath, saveToString() );
+        return engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().writeAssetText( absPath, saveToString() );
     }
 
     void SourceStringTable::setCulture( string_view culture )
@@ -323,7 +323,7 @@ namespace sw
 
     bool TranslationTable::saveToFile( const AbsolutePath& absPath ) const
     {
-        return engine::EngineScopeUtil::getSubsystem<AssetComposition>().writeAssetText( absPath, saveToString() );
+        return engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().writeAssetText( absPath, saveToString() );
     }
 
     TranslationState TranslationTable::computeState( string_view key, const SourceTextEntry* pSource ) const

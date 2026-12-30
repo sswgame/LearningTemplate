@@ -12,6 +12,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
@@ -108,16 +109,16 @@ namespace sw
 
     bool RetargetProfile::loadFromDetachedText( string_view xml, string_view sourceLabel )
     {
-        return loadComposed( xml, sourceLabel, AssetComposeContext::forSchema( &RetargetProfileInternal::makeInheritanceSchema ) );
+        return loadComposed( xml, sourceLabel, AssetComposer::forSchema( &RetargetProfileInternal::makeInheritanceSchema ) );
     }
 
-    bool RetargetProfile::loadComposed( string_view xml, string_view sourceLabel, const AssetComposeContext& context )
+    bool RetargetProfile::loadComposed( string_view xml, string_view sourceLabel, const AssetComposer& context )
     {
         return StagedRead::into( *this, [&]( RetargetProfile& staged )
         {
             string flatText;
             bool   bComposed = false; // 펼치지 않으면 flatText 는 빈 채로 남는다
-            if ( AssetComposer::compose( xml, sourceLabel, context, flatText, bComposed ) == false )
+            if ( context.compose( xml, sourceLabel, flatText, bComposed ) == false )
                 return false;
             const bool bParsed =
                 DataDocumentUtil::loadDetachedDocument( flatText.empty() ? xml : string_view{ flatText }, sourceLabel, "RetargetProfile", staged, &RetargetProfile::parseRoot );
@@ -138,13 +139,13 @@ namespace sw
                 DataInheritance::reportBaseNotFound( _baseID, absPath.str() );
                 return false;
             }
-            return AssetComposer::saveDelta( absPath, fullText, parent.toXML(), RetargetProfileInternal::makeInheritanceSchema(), _baseID, [&absPath]( const string& deltaText )
+            return AssetSaveUtil::saveDelta( absPath, fullText, parent.toXML(), RetargetProfileInternal::makeInheritanceSchema(), _baseID, [&absPath]( const string& deltaText )
             {
                 RetargetProfile reread;
                 return reread.loadFromDetachedText( deltaText, absPath.str() ) ? reread.toXML() : string{};
             } );
         }
-        if ( AssetComposer::saveText( absPath, AssetComposer::SaveText::makeWithComplete( fullText, fullText ) ) == false ) // 차이면 펼친 글이 짝이다
+        if ( AssetSaveUtil::saveText( absPath, AssetSaveUtil::SaveText::makeWithComplete( fullText, fullText ) ) == false ) // 차이면 펼친 글이 짝이다
         {
             SW_LOG_ERROR_ID( "RetargetProfile.WriteFailed", "Retarget profile could not be written: %#", absPath.str() );
             return false;
@@ -158,7 +159,7 @@ namespace sw
         string            text;
         if ( AssetIO::readTextAssetOrLog( assetID, "리타깃 프로필", text ) == false )
             return false;
-        return loadComposed( text, path, AssetComposeContext::forSchema( &RetargetProfileInternal::makeInheritanceSchema ).withAsset( assetID ) );
+        return loadComposed( text, path, AssetComposer::forSchema( &RetargetProfileInternal::makeInheritanceSchema ).withAsset( assetID ) );
     }
 
     string RetargetProfile::toXML() const

@@ -662,7 +662,7 @@ SW_TEST_CASE( UILayoutPanelsTest, StyleSizeFixesTheWidgetUnlessTheSlotOverrides 
 {
     shared_ptr<UIStyleSheetAsset> sheet = make_shared<UIStyleSheetAsset>();
     SW_REQUIRE_TRUE( UIStyleSheetAsset::parse( R"(<UIStyleSheet _schemaVersion="0"><Rule _selector=".cell" _size="40,20" /></UIStyleSheet>)", "cell.uistyle.xml",
-                                               AssetComposeContext::forDocument(), *sheet )
+                                               AssetComposer::forDocument(), *sheet )
                          .has_value() );
     UIStyleResolver styleResolver;
     styleResolver.setSheets( vector<shared_ptr<const UIStyleSheetAsset>>{ sheet } );

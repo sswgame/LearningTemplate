@@ -93,7 +93,7 @@ SW_TEST_CASE( XMLBinaryTest, CookedDocumentReadsLikeTheText )
     // 합치기는 쿠킹본을 글로 되돌리지 않는다(층이 없을 때).
     string composedText;
     bool   bComposed = true;
-    SW_EXPECT_TRUE( AssetComposer::compose( viewBytes( bytes ), "cooked", AssetComposeContext::forDocument(), composedText, bComposed ) );
+    SW_EXPECT_TRUE( AssetComposer::forDocument().compose( viewBytes( bytes ), "cooked", composedText, bComposed ) );
     SW_EXPECT_FALSE( bComposed );
 }
 

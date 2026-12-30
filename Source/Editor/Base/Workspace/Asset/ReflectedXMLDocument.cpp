@@ -10,7 +10,7 @@
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 
-#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
@@ -339,7 +339,7 @@ namespace sw::editor
         const string parentItemText = string( string_view{ _parentText }.substr( parentItem._begin, parentItem._end - parentItem._begin ) );
         string       deltaText;
         XMLDocument  delta;
-        if ( AssetComposer::makeCheckedDelta( itemText, parentItemText, DataInheritanceSchema::makeFromType( itemType ), {}, nullptr, deltaText ).has_value() == false || delta.parse( deltaText ) == false )
+        if ( AssetSaveUtil::makeCheckedDelta( itemText, parentItemText, DataInheritanceSchema::makeFromType( itemType ), {}, nullptr, deltaText ).has_value() == false || delta.parse( deltaText ) == false )
             return false;
         const XMLNode deltaRoot = delta.getRoot();
 

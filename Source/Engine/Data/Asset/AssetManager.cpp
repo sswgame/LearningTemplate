@@ -31,6 +31,7 @@
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
+#include "Engine/Data/Serialization/Reference/AssetIOPolicy.h"
 #include "Engine/Data/Serialization/Reference/AssetIdentityRules.h"
 #include "Engine/Data/Serialization/Reference/AssetIdentityScan.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
@@ -73,10 +74,10 @@ namespace sw
             return true;
         }
 
-        /** @brief 읽기가 싣는 설정 사본(데이터 상속 깊이 상한 — `AssetComposition::setInheritanceMaxDepth`)을 뜹니다. 게임 스레드(기동 · 다시 읽기 알림)만 부른다. */
+        /** @brief 읽기가 싣는 설정 사본(데이터 상속 깊이 상한 — `AssetIOPolicy::setInheritanceMaxDepth`)을 뜹니다. 게임 스레드(기동 · 다시 읽기 알림)만 부른다. */
         void publishLoadPolicy()
         {
-            engine::EngineScopeUtil::getSubsystem<AssetComposition>().setInheritanceMaxDepth( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._dataInheritanceMaxDepth );
+            engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().setInheritanceMaxDepth( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._dataInheritanceMaxDepth );
         }
     } // namespace
 

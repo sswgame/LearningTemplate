@@ -73,7 +73,7 @@ SW_TEST_CASE( UIStyleSheetVariantTest, ChildSheetMergesByKey )
                                                       "child", schema, source, flat ) );
 
     UIStyleSheetAsset sheet;
-    SW_REQUIRE_TRUE( UIStyleSheetAsset::parse( flat, "child.uistyle.xml", AssetComposeContext::forDocument(), sheet ).has_value() );
+    SW_REQUIRE_TRUE( UIStyleSheetAsset::parse( flat, "child.uistyle.xml", AssetComposer::forDocument(), sheet ).has_value() );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( sheet._listRule.size() ) );
     const UIStyleRule* pPrimary = Util::findRule( sheet, "primary", UIStyleState::None );
     SW_REQUIRE_NOT_NULL( pPrimary );
@@ -94,7 +94,7 @@ SW_TEST_CASE( UIStyleSheetVariantTest, TypeVariationClonesRulesBeforeItsOwn )
         <Rule _selector="ButtonWidget.primary:hover" _backgroundColor="0,1,0,1" />
         <Rule _selector="ButtonWidget.other" _borderWidth="9" />
     </UIStyleSheet>)",
-                                               "sheet.uistyle.xml", AssetComposeContext::forDocument(), sheet )
+                                               "sheet.uistyle.xml", AssetComposer::forDocument(), sheet )
                          .has_value() );
     // 적은 넷 + danger 의 복제 둘(primary 둘) + dangerSmall 의 복제 셋(danger 하나, danger 복제 둘)
     SW_REQUIRE_EQUAL( 9u, static_cast<uint32>( sheet._listRule.size() ) );
@@ -122,11 +122,11 @@ SW_TEST_CASE( UIStyleSheetVariantTest, TypeVariationClonesRulesBeforeItsOwn )
 SW_TEST_CASE( UIStyleSheetVariantTest, TypeVariationErrors )
 {
     UIStyleSheetAsset    sheet;
-    const expected<void> unused = UIStyleSheetAsset::parse( R"(<UIStyleSheet _schemaVersion="0"><TypeVariation _name="a" _extends="nope" /><Rule _selector=".b" _borderWidth="1" /></UIStyleSheet>)", "s", AssetComposeContext::forDocument(), sheet );
+    const expected<void> unused = UIStyleSheetAsset::parse( R"(<UIStyleSheet _schemaVersion="0"><TypeVariation _name="a" _extends="nope" /><Rule _selector=".b" _borderWidth="1" /></UIStyleSheet>)", "s", AssetComposer::forDocument(), sheet );
     SW_REQUIRE_FALSE( unused.has_value() );
     SW_EXPECT_TRUE( unused.error().detail().find( "no rule uses" ) != string_view::npos );
-    SW_EXPECT_FALSE( UIStyleSheetAsset::parse( R"(<UIStyleSheet _schemaVersion="0"><TypeVariation _name="a" /></UIStyleSheet>)", "s", AssetComposeContext::forDocument(), sheet ).has_value() );
-    SW_EXPECT_FALSE( UIStyleSheetAsset::parse( R"(<UIStyleSheet _schemaVersion="0"><TypeVariation _name="a" _extends="a" /></UIStyleSheet>)", "s", AssetComposeContext::forDocument(), sheet ).has_value() );
+    SW_EXPECT_FALSE( UIStyleSheetAsset::parse( R"(<UIStyleSheet _schemaVersion="0"><TypeVariation _name="a" /></UIStyleSheet>)", "s", AssetComposer::forDocument(), sheet ).has_value() );
+    SW_EXPECT_FALSE( UIStyleSheetAsset::parse( R"(<UIStyleSheet _schemaVersion="0"><TypeVariation _name="a" _extends="a" /></UIStyleSheet>)", "s", AssetComposer::forDocument(), sheet ).has_value() );
 }
 
 /** @brief [UIStyleSheetVariantTest] 원소 표가 알리는 모르는 원소 · 되풀이 원소에도 경로와 그 원소의 줄이 붙는다 */
@@ -134,7 +134,7 @@ SW_TEST_CASE( UIStyleSheetVariantTest, TableErrorsCarryPathAndLine )
 {
     UIStyleSheetAsset    sheet;
     const expected<void> unknown = UIStyleSheetAsset::parse( "<UIStyleSheet _schemaVersion=\"0\">\n<Rule _selector=\".a\" _borderWidth=\"1\" />\n<Odd />\n</UIStyleSheet>", "engine/ui/lines.uistyle.xml",
-                                                             AssetComposeContext::forDocument(), sheet );
+                                                             AssetComposer::forDocument(), sheet );
     SW_REQUIRE_FALSE( unknown.has_value() );
     SW_EXPECT_TRUE( unknown.error().detail().find( "engine/ui/lines.uistyle.xml:3: <UIStyleSheet> has unknown element <Odd>" ) != string_view::npos );
 }

@@ -493,7 +493,7 @@ namespace sw
         };
     } // namespace
 
-    expected<void> UIDocumentAsset::parse( string_view sourceText, string_view path, const AssetComposeContext& composeContext, UIDocumentAsset& outAsset )
+    expected<void> UIDocumentAsset::parse( string_view sourceText, string_view path, const AssetComposer& composeContext, UIDocumentAsset& outAsset )
     {
         using Internal = UIDocumentAssetInternal;
         UIDocumentAsset asset{};
@@ -502,7 +502,7 @@ namespace sw
         // 에셋 글의 한 길(조건 · 층)을 지난다 — 예전에는 원문을 바로 읽어 `_when="screen.compact"` 가 풀리지 않았다(`docs/agents/Platform.md`).
         string flatText;
         bool   bComposed = false;
-        if ( AssetComposer::compose( sourceText, path, composeContext, flatText, bComposed ) == false )
+        if ( composeContext.compose( sourceText, path, flatText, bComposed ) == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "the UI document could not be composed (the log says why)", path } );
         const string_view text = bComposed ? string_view( flatText ) : sourceText;
         if ( Internal::kDocumentLimits.allowsByteCount( text.size() ) == false )

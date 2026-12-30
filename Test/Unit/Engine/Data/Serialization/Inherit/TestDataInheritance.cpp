@@ -4,9 +4,9 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIndex.h"
-#include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Reference/AssetIOPolicy.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -345,11 +345,11 @@ SW_TEST_CASE( DataInheritanceTest, ReadWithoutDepthLimitIsAnError )
 /** @brief [DataInheritanceTest] 엔진의 깊이 사본은 뜨기 전엔 없고, 에셋 읽기는 만들 때 엔진의 사본을 싣는다 */
 SW_TEST_CASE( DataInheritanceTest, AssetSourceCarriesTheEngineCopy )
 {
-    AssetComposition composition;
-    SW_EXPECT_FALSE( composition.findInheritanceMaxDepth().has_value() );
-    composition.setInheritanceMaxDepth( 3u );
-    SW_EXPECT_EQUAL( 3u, composition.findInheritanceMaxDepth().value_or( 0u ) );
-    const optional<uint32> engineCopy = engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth();
+    AssetIOPolicy policy;
+    SW_EXPECT_FALSE( policy.findInheritanceMaxDepth().has_value() );
+    policy.setInheritanceMaxDepth( 3u );
+    SW_EXPECT_EQUAL( 3u, policy.findInheritanceMaxDepth().value_or( 0u ) );
+    const optional<uint32> engineCopy = engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth();
     SW_REQUIRE_TRUE( engineCopy.has_value() ); // 에셋 매니저가 기동에서 떴다
     SW_EXPECT_EQUAL( *engineCopy, DataInheritanceAssetSource{}.findMaxDepth().value_or( 0u ) );
 }

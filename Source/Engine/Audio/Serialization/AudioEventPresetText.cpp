@@ -6,9 +6,9 @@
 
 #include "Engine/Audio/Asset/AudioEventLibrary.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Reference/AssetIOPolicy.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 namespace sw
@@ -94,7 +94,7 @@ namespace sw
             {
             public:
                 explicit EventSource( const XMLNode& eventList )
-                    : DataInheritanceSource{ engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth() }
+                    : DataInheritanceSource{ engine::EngineScopeUtil::getSubsystem<AssetIOPolicy>().findInheritanceMaxDepth() }
                     , _eventList{ eventList }
                 {
                 }
