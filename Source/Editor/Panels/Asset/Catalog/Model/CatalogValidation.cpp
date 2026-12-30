@@ -62,32 +62,29 @@ namespace sw::editor
             Subscription   _subscription; ///< 마지막 멤버라 먼저 풀린다 — 콜백이 만지는 `_mutex` · `_listWarning` 보다 먼저
         };
 
-        /** @brief 맵 검사 "카탈로그 파일" — 창은 연 파일 하나를, 맵 검사는 게임이 싣는 팩과 엔진 팩 전체를 같은 판정으로 본다. 씬이 쓰는 카탈로그가 깨진 것을 플레이 전에 안다. */
-        struct CatalogValidationInternal
-        {
-            static constexpr int32 kOrder = 100;
+        constexpr int32 kCatalogCheckOrder = 100;
 
-            static void validateCatalogs( const GameObjectManager& /*manager*/, EditorMapCheckRegistration::Report& outReport )
+        /** @brief 맵 검사 "카탈로그 파일" — 창은 연 파일 하나를, 맵 검사는 게임이 싣는 팩과 엔진 팩 전체를 같은 판정으로 본다. 씬이 쓰는 카탈로그가 깨진 것을 플레이 전에 안다. */
+        void validateCatalogs( const GameObjectManager& /*manager*/, EditorMapCheckRegistration::Report& outReport )
+        {
+            vector<string> listWarning;
+            for ( const string& assetID : outReport.getPackAssets() )
             {
-                vector<string> listWarning;
-                for ( const string& assetID : outReport.getPackAssets() )
+                const AssetTypeDesc* pType = AssetTypeRegistry::findSingleMatch( assetID );
+                if ( pType == nullptr )
+                    continue; // 카탈로그가 아니거나(0) 종류가 겹치는(스키마 테스트가 잡는다) 파일 — 카탈로그 창의 목록과 같은 규칙
+                const bool bLoaded = CatalogValidation::validate( *pType, assetID, listWarning );
+                for ( const string& warning : listWarning )
                 {
-                    const AssetTypeDesc* pType = AssetTypeRegistry::findSingleMatch( assetID );
-                    if ( pType == nullptr )
-                        continue; // 카탈로그가 아니거나(0) 종류가 겹치는(스키마 테스트가 잡는다) 파일 — 카탈로그 창의 목록과 같은 규칙
-                    const bool bLoaded = CatalogValidation::validate( *pType, assetID, listWarning );
-                    for ( const string& warning : listWarning )
-                    {
-                        outReport.add( bLoaded ? LogLevel::Warning : LogLevel::Error, assetID, warning );
-                    }
-                    if ( bLoaded == false && listWarning.empty() )
-                        outReport.add( LogLevel::Error, assetID, "the catalog could not be loaded" );
+                    outReport.add( bLoaded ? LogLevel::Warning : LogLevel::Error, assetID, warning );
                 }
+                if ( bLoaded == false && listWarning.empty() )
+                    outReport.add( LogLevel::Error, assetID, "the catalog could not be loaded" );
             }
-        };
+        }
     } // namespace
 
-    SW_EDITOR_REGISTER( EditorMapCheckRegistration, CatalogFiles, { "catalog.files", CatalogValidationInternal::kOrder }, &CatalogValidationInternal::validateCatalogs );
+    SW_EDITOR_REGISTER( EditorMapCheckRegistration, CatalogFiles, { "catalog.files", kCatalogCheckOrder }, &validateCatalogs );
 
     bool CatalogValidation::validate( const AssetTypeDesc& type, string_view assetID, vector<string>& outListWarning )
     {

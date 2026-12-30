@@ -10,23 +10,20 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorExtensionHostSubsystemInternal
-        {
-            using SubsystemRegistry = NamedEntryRegistry<EditorSubsystemRegistration>;
+        using EditorExtensionSubsystemRegistry = NamedEntryRegistry<EditorSubsystemRegistration>;
 
-            /** @brief 모듈 @p moduleName 이 지금 올려 둔 줄입니다(등록 순서). 모듈이 내려갔으면 빕니다. */
-            static vector<const EditorSubsystemRegistration*> collectRegistrations( string_view moduleName )
+        /** @brief 모듈 @p moduleName 이 지금 올려 둔 줄입니다(등록 순서). 모듈이 내려갔으면 빕니다. */
+        vector<const EditorSubsystemRegistration*> collectRegistrations( string_view moduleName )
+        {
+            vector<const EditorSubsystemRegistration*> listRegistration;
+            for ( uint32 index = 0; index < EditorExtensionSubsystemRegistry::getCount(); ++index )
             {
-                vector<const EditorSubsystemRegistration*> listRegistration;
-                for ( uint32 index = 0; index < SubsystemRegistry::getCount(); ++index )
-                {
-                    const EditorSubsystemRegistration& registration = SubsystemRegistry::getAt( index );
-                    if ( moduleName == registration._pModuleName )
-                        listRegistration.push_back( &registration );
-                }
-                return listRegistration;
+                const EditorSubsystemRegistration& registration = EditorExtensionSubsystemRegistry::getAt( index );
+                if ( moduleName == registration._pModuleName )
+                    listRegistration.push_back( &registration );
             }
-        };
+            return listRegistration;
+        }
     } // namespace
 
     EditorExtensionHostSubsystem::EditorExtensionHostSubsystem( SubsystemCollection& scope )
@@ -46,8 +43,7 @@ namespace sw::editor
 
     void EditorExtensionHostSubsystem::syncWithRegistry()
     {
-        using Internal          = EditorExtensionHostSubsystemInternal;
-        using SubsystemRegistry = Internal::SubsystemRegistry;
+        using SubsystemRegistry = EditorExtensionSubsystemRegistry;
         const uint32 generation = SubsystemRegistry::getList().getGeneration();
         if ( generation == _syncedGeneration )
             return;
@@ -56,7 +52,7 @@ namespace sw::editor
         // 1) 줄이 바뀌거나 사라진 모듈의 범위를 매단 역순으로 걷는다(모듈을 내리기 전 — 줄이 빠진 그 자리에서 불린다)
         for ( size_t index = _listMounted.size(); index-- > 0; )
         {
-            if ( Internal::collectRegistrations( _listMounted[index]._name ) == _listMounted[index]._listRegistration )
+            if ( collectRegistrations( _listMounted[index]._name ) == _listMounted[index]._listRegistration )
                 continue;
             _scope.unmountChildScope( _listMounted[index]._name );
             VectorUtil::removeAt( _listMounted, index );
@@ -67,7 +63,7 @@ namespace sw::editor
             const string_view moduleName{ SubsystemRegistry::getAt( index )._pModuleName };
             if ( moduleName == string_view{ SW_GAME_AUTO_REGISTER_MODULE } || VectorUtil::containsBy<&MountedModule::_name>( _listMounted, moduleName ) )
                 continue;
-            _listMounted.push_back( MountedModule{ string{ moduleName }, Internal::collectRegistrations( moduleName ) } );
+            _listMounted.push_back( MountedModule{ string{ moduleName }, collectRegistrations( moduleName ) } );
             SubsystemCollection& moduleScope = _scope.mountChildScope( moduleName );
             EditorSubsystemRegistration::addModuleSubsystems( moduleScope, moduleName );
             if ( moduleScope.initializeAll( EngineSubsystemHost::kClient ) )

@@ -17,14 +17,11 @@ namespace sw::editor
 {
     namespace
     {
-        struct PrefabOverridesViewModelInternal
+        /** @brief 오버라이드를 볼 프리팹 인스턴스 — 메인 씬에 놓인 인스턴스다(언리얼 레벨의 프리팹 · 블루프린트 인스턴스 패널처럼 레벨 선택). */
+        GameObject* getPrefabTargetInstance()
         {
-            /** @brief 오버라이드를 볼 프리팹 인스턴스 — 메인 씬에 놓인 인스턴스다(언리얼 레벨의 프리팹 · 블루프린트 인스턴스 패널처럼 레벨 선택). */
-            static GameObject* getPrefabTargetInstance()
-            {
-                return editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
-            }
-        };
+            return editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
+        }
     } // namespace
 
     PrefabOverridesViewModel::PrefabOverridesViewModel()
@@ -43,13 +40,13 @@ namespace sw::editor
     {
         // 프리팹에 포커스가 있으면 그 중첩 목록을 보인다 — 인스턴스를 골랐으면 인스턴스의 프리팹이 이긴다(`collectPrefabOverrides`).
         const string_view focused = EditorAssetTypeRegistry::matchingFocusedPath( EditorAssetType{ PrefabAsset::kAssetType } );
-        EditorToolAssetCommands::collectPrefabOverrides( PrefabOverridesViewModelInternal::getPrefabTargetInstance(), focused, _selectedPrefabPath,
+        EditorToolAssetCommands::collectPrefabOverrides( getPrefabTargetInstance(), focused, _selectedPrefabPath,
                                                          _selectedInstanceName, _listOverride, _listNestedPrefab );
     }
 
     void PrefabOverridesViewModel::refreshIfChanged()
     {
-        const GameObject*               pPrimary   = PrefabOverridesViewModelInternal::getPrefabTargetInstance();
+        const GameObject*               pPrimary   = getPrefabTargetInstance();
         const uint64                    objectID   = pPrimary != nullptr ? pPrimary->getObjectID() : 0;
         const EditorWorkspaceSubsystem* pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>(); // 선택: 셸 없는 테스트 호스트에는 없다
         const uint32                    editSerial = pWorkspace != nullptr ? pWorkspace->getSceneEditSerial() : 0;
@@ -62,7 +59,7 @@ namespace sw::editor
 
     void PrefabOverridesViewModel::applyAllToTemplate()
     {
-        if ( EditorToolAssetCommands::applyPrefabOverridesToAsset( PrefabOverridesViewModelInternal::getPrefabTargetInstance() ) )
+        if ( EditorToolAssetCommands::applyPrefabOverridesToAsset( getPrefabTargetInstance() ) )
             SW_LOG_TRACE_ID( "PrefabTool.AppliedAllInstanceOverrides", "Applied all instance overrides back to template %#", _selectedPrefabPath.c_str() );
         else
             SW_LOG_ERROR_ID( "PrefabTool.CouldNotApplyOverrides", "Could not apply overrides to template %#", _selectedPrefabPath.c_str() );
@@ -71,7 +68,7 @@ namespace sw::editor
 
     void PrefabOverridesViewModel::revertAll()
     {
-        if ( EditorToolAssetCommands::revertAllPrefabOverrides( PrefabOverridesViewModelInternal::getPrefabTargetInstance() ) )
+        if ( EditorToolAssetCommands::revertAllPrefabOverrides( getPrefabTargetInstance() ) )
             SW_LOG_TRACE_ID( "PrefabTool.RevertedAllOverrides", "Reverted all overrides on %#", _selectedInstanceName.c_str() );
         else
             SW_LOG_ERROR_ID( "PrefabTool.CouldNotRevertOverrides", "Could not revert overrides on %#", _selectedInstanceName.c_str() );
@@ -87,7 +84,7 @@ namespace sw::editor
             return false;
         }
         PrefabOverrideItem& item      = _listOverride[overrideIndex];
-        const bool          bReverted = EditorToolAssetCommands::revertPrefabOverride( PrefabOverridesViewModelInternal::getPrefabTargetInstance(), item );
+        const bool          bReverted = EditorToolAssetCommands::revertPrefabOverride( getPrefabTargetInstance(), item );
         if ( bReverted )
             SW_LOG_TRACE_ID( "PrefabTool.Reverted", "Reverted %#.%# to %#", item._componentName.c_str(), item._propertyName.c_str(), item._defaultValue.c_str() );
         else

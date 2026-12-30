@@ -13,28 +13,28 @@ namespace sw::editor
 {
     namespace
     {
-        struct ContentBrowserBreadcrumbInternal
-        {
-            /** @brief 즐겨찾기 그룹 조각의 이름입니다(누를 수 없다). */
-            static constexpr const utf8* kFavoritesLabel = "Favorites";
+        /** @brief 즐겨찾기 그룹 조각의 이름입니다(누를 수 없다). */
+        constexpr const utf8* kFavoritesLabel = "Favorites";
 
-            /** @brief 끝 슬래시를 뗀 경로입니다. */
-            static AbsolutePath makeFolderPath( const AbsolutePath& path ) { return path.empty() ? AbsolutePath{} : path.join( {} ); }
-        };
+        /** @brief 끝 슬래시를 뗀 경로입니다. */
+        AbsolutePath makeBreadcrumbFolderPath( const AbsolutePath& path )
+        {
+            return path.empty() ? AbsolutePath{} : path.join( {} );
+        }
     } // namespace
 
     void ContentBrowserBreadcrumb::makeFavoriteTrail( string_view label, const AbsolutePath& absolutePath, vector<ContentBrowserBreadcrumb>& outListBreadcrumb )
     {
         outListBreadcrumb.clear();
-        outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ ContentBrowserBreadcrumbInternal::kFavoritesLabel }, AbsolutePath{} } );
-        outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ label }, ContentBrowserBreadcrumbInternal::makeFolderPath( absolutePath ) } );
+        outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ kFavoritesLabel }, AbsolutePath{} } );
+        outListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ label }, makeBreadcrumbFolderPath( absolutePath ) } );
     }
 
     void ContentBrowserBreadcrumb::makeFolderTrail( string_view rootLabel, const AbsolutePath& rootAbs, const AbsolutePath& folderAbs, vector<ContentBrowserBreadcrumb>& outListBreadcrumb )
     {
         outListBreadcrumb.clear();
-        const AbsolutePath root       = ContentBrowserBreadcrumbInternal::makeFolderPath( rootAbs );
-        const AbsolutePath folder     = ContentBrowserBreadcrumbInternal::makeFolderPath( folderAbs );
+        const AbsolutePath root       = makeBreadcrumbFolderPath( rootAbs );
+        const AbsolutePath folder     = makeBreadcrumbFolderPath( folderAbs );
         const bool         bUnderRoot = root.empty() == false && PathUtil::isPathUnderRoot( root.str(), folder.str(), RootInclusion::IncludeRoot );
         if ( bUnderRoot == false )
         {
@@ -57,7 +57,7 @@ namespace sw::editor
 
     void ContentBrowserBreadcrumb::appendChildBreadcrumb( const AbsolutePath& childAbs, vector<ContentBrowserBreadcrumb>& inoutListBreadcrumb )
     {
-        const AbsolutePath child = ContentBrowserBreadcrumbInternal::makeFolderPath( childAbs );
+        const AbsolutePath child = makeBreadcrumbFolderPath( childAbs );
         inoutListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ PathUtil::getFileNamePart( child.str() ) }, child } );
     }
 

@@ -30,43 +30,40 @@ namespace sw::editor
 {
     namespace
     {
-        struct DataTablePanelInternal
+        constexpr float32 kProjectComboColumns        = 29.0f; ///< 글자 칸 수
+        constexpr float32 kNewKeyColumns              = 21.0f;
+        constexpr float32 kDataTableFileListColumns   = 29.0f;
+        constexpr float32 kKeyColumnWeight            = 0.22f;
+        constexpr float32 kSourceColumnWeight         = 0.28f;
+        constexpr float32 kDataTableActionColumnWidth = 50.0f; ///< 논리 px
+
+        /** @brief 문화권 진행 막대의 폭(글자 수)입니다. */
+        constexpr float32 kProgressColumns = 28.0f;
+
+        /** @brief 번역 칸이 상태를 보이는 글과 글자 색(nullptr 이면 기본색)입니다. */
+        struct CellStyle
         {
-            static constexpr float32 kProjectComboColumns = 29.0f; ///< 글자 칸 수
-            static constexpr float32 kNewKeyColumns       = 21.0f;
-            static constexpr float32 kFileListColumns     = 29.0f;
-            static constexpr float32 kKeyColumnWeight     = 0.22f;
-            static constexpr float32 kSourceColumnWeight  = 0.28f;
-            static constexpr float32 kActionColumnWidth   = 50.0f; ///< 논리 px
-
-            /** @brief 문화권 진행 막대의 폭(글자 수)입니다. */
-            static constexpr float32 kProgressColumns = 28.0f;
-
-            /** @brief 번역 칸이 상태를 보이는 글과 글자 색(nullptr 이면 기본색)입니다. */
-            struct CellStyle
-            {
-                const utf8*  _pStateLabel{ nullptr };
-                const Color* _pTextColor{ nullptr };
-            };
-
-            static CellStyle makeCellStyle( TranslationState state )
-            {
-                switch ( state )
-                {
-                    case TranslationState::Stale:
-                        return CellStyle{ SW_LOCKEY( "EditorDataTable", "StateStale" ), &SW_THEME_COLOR( "Signal", "Warning" ) };
-                    case TranslationState::Review:
-                        return CellStyle{ SW_LOCKEY( "EditorDataTable", "StateReview" ), &SW_THEME_COLOR( "Signal", "Info" ) };
-                    case TranslationState::Missing:
-                        return CellStyle{ SW_LOCKEY( "EditorDataTable", "StateMissing" ), nullptr };
-                    case TranslationState::Current:
-                    case TranslationState::Orphan:
-                    case TranslationState::Count:
-                        break;
-                }
-                return CellStyle{ SW_LOCKEY( "EditorDataTable", "StateTranslated" ), nullptr };
-            }
+            const utf8*  _pStateLabel{ nullptr };
+            const Color* _pTextColor{ nullptr };
         };
+
+        CellStyle makeCellStyle( TranslationState state )
+        {
+            switch ( state )
+            {
+                case TranslationState::Stale:
+                    return CellStyle{ SW_LOCKEY( "EditorDataTable", "StateStale" ), &SW_THEME_COLOR( "Signal", "Warning" ) };
+                case TranslationState::Review:
+                    return CellStyle{ SW_LOCKEY( "EditorDataTable", "StateReview" ), &SW_THEME_COLOR( "Signal", "Info" ) };
+                case TranslationState::Missing:
+                    return CellStyle{ SW_LOCKEY( "EditorDataTable", "StateMissing" ), nullptr };
+                case TranslationState::Current:
+                case TranslationState::Orphan:
+                case TranslationState::Count:
+                    break;
+            }
+            return CellStyle{ SW_LOCKEY( "EditorDataTable", "StateTranslated" ), nullptr };
+        }
     } // namespace
 
     SW_EDITOR_PANEL( DataTablePanel, DataTablePanel::kPanelID, EditorPanelCategory::Tool, DataTable );
@@ -255,7 +252,7 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax256> overlay;
             overlay.appendFormat( "%#  %#/%#", listCulture[cultureIndex], progress._arrStateCount[TranslationState::Current], totalCount );
             const float32 fraction = totalCount > 0 ? static_cast<float32>( progress._arrStateCount[TranslationState::Current] ) / static_cast<float32>( totalCount ) : 0.0f;
-            EditorWidgets::progressBar( fraction, EditorSize{ EditorWidth::columns( DataTablePanelInternal::kProgressColumns ), EditorHeight::inherit() }, overlay.c_str() );
+            EditorWidgets::progressBar( fraction, EditorSize{ EditorWidth::columns( kProgressColumns ), EditorHeight::inherit() }, overlay.c_str() );
             ImGui::SameLine();
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EditorDataTable", "CultureProgress",
                                                      TextArgumentList()
@@ -282,7 +279,7 @@ namespace sw::editor
             const bool                               bHasProject          = selectedProjectIndex >= 0 && static_cast<size_t>( selectedProjectIndex ) < listProject.size();
             StringBuilder<constant::buffer::kMax256> projectLabel;
             projectLabel.append( bHasProject ? PathUtil::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) : string_view( SW_LOCKEY( "EditorDataTable", "NoProject" ) ) );
-            EditorChrome::setNextItemWidthColumns( DataTablePanelInternal::kProjectComboColumns );
+            EditorChrome::setNextItemWidthColumns( kProjectComboColumns );
             {
                 const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##locProject", projectLabel.c_str() );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "ProjectTip" ) );
@@ -311,8 +308,8 @@ namespace sw::editor
                 _model.reloadLocalization();
             EditorAutomationTags::record( "dataTable.reload" );
 
-            EditorChrome::sameLineIfFits( EditorChrome::measureColumns( DataTablePanelInternal::kNewKeyColumns ) ); // 좁은 창에서 새 키 칸이 오른쪽 끝에서 잘렸다(ui_audit 23)
-            EditorChrome::setNextItemWidthColumns( DataTablePanelInternal::kNewKeyColumns );
+            EditorChrome::sameLineIfFits( EditorChrome::measureColumns( kNewKeyColumns ) ); // 좁은 창에서 새 키 칸이 오른쪽 끝에서 잘렸다(ui_audit 23)
+            EditorChrome::setNextItemWidthColumns( kNewKeyColumns );
             EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##newKey" ), SW_LOCKEY( "EditorDataTable", "NewKeyHint" ), _newKeyBuffer );
             EditorAutomationTags::record( "dataTable.newKey" );
             if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, SW_LOCKEY( "EdLabel", "AddKey" ), SW_LOCKEY( "EditorDataTable", "AddKeyTip" ) ) ) && _model.addKey( _newKeyBuffer.c_str() ) )
@@ -327,7 +324,7 @@ namespace sw::editor
         const TranslationState state        = record._listState[cultureIndex];
         const bool             bTooLong     = record.isTranslationTooLong( cultureIndex );
         const bool             bConfirmable = TranslationTable::needsConfirmation( state );
-        const auto             style        = DataTablePanelInternal::makeCellStyle( state );
+        const auto             style        = makeCellStyle( state );
 
         bool bChanged = false;
         {
@@ -411,13 +408,13 @@ namespace sw::editor
         }
         vector<EditorWidgets::TableColumn> listColumn;
         listColumn.reserve( cultureCount + 3 );
-        listColumn.push_back( EditorWidgets::TableColumn::stretch( "Key", DataTablePanelInternal::kKeyColumnWeight ) );
-        listColumn.push_back( EditorWidgets::TableColumn::stretch( sourceHeader.c_str(), DataTablePanelInternal::kSourceColumnWeight ) );
+        listColumn.push_back( EditorWidgets::TableColumn::stretch( "Key", kKeyColumnWeight ) );
+        listColumn.push_back( EditorWidgets::TableColumn::stretch( sourceHeader.c_str(), kSourceColumnWeight ) );
         for ( const string& cultureHeader : _listCultureHeader )
         {
             listColumn.push_back( EditorWidgets::TableColumn::stretch( cultureHeader.c_str(), 0.5f / static_cast<float32>( cultureCount ) ) );
         }
-        listColumn.push_back( EditorWidgets::TableColumn::fixed( "Action", EditorWidth::px( EditorPx{ DataTablePanelInternal::kActionColumnWidth } ) ) );
+        listColumn.push_back( EditorWidgets::TableColumn::fixed( "Action", EditorWidth::px( EditorPx{ kDataTableActionColumnWidth } ) ) );
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##locTable", listColumn, flags, EditorSize::fill() ) )
         {
 
@@ -497,7 +494,7 @@ namespace sw::editor
 
             editor::EditorChrome::SectionDesc listDesc{};
             listDesc._pID       = "##DataFileList";
-            listDesc._childSize = EditorSize{ EditorWidth::columns( DataTablePanelInternal::kFileListColumns ), EditorHeight::inherit() }; // 표 이름 목록이라 글자 칸 수
+            listDesc._childSize = EditorSize{ EditorWidth::columns( kDataTableFileListColumns ), EditorHeight::inherit() }; // 표 이름 목록이라 글자 칸 수
             listDesc._flags     = editor::EditorSectionFlags::Border | editor::EditorSectionFlags::ResizeX;
             if ( const ScopedEditorChild list = EditorChrome::beginSection( listDesc ) )
             {

@@ -24,21 +24,19 @@ namespace sw::editor
 {
     namespace
     {
-        struct TileSetEditModelInternal
-        {
-            /** @brief 프레임을 덧붙여 애니메이션이 될 때 fps 가 0 이면 둘 값입니다(읽기는 fps 없는 애니메이션을 거절한다). */
-            static constexpr float32 kDefaultFramesPerSecond = 4.0f;
-            /** @brief 이동 비용의 범위입니다(`TileBrushParams::_navCost`, 255 는 막힘). */
-            static constexpr int32 kMinNavCost = 1;
-            static constexpr int32 kMaxNavCost = 255;
+        /** @brief 프레임을 덧붙여 애니메이션이 될 때 fps 가 0 이면 둘 값입니다(읽기는 fps 없는 애니메이션을 거절한다). */
+        constexpr float32 kTileSetFramesPerSecond = 4.0f;
 
-            static TileVisual makeCellVisual( int32 cell )
-            {
-                TileVisual visual{};
-                visual._listFrameCell.push_back( cell );
-                return visual;
-            }
-        };
+        /** @brief 이동 비용의 범위입니다(`TileBrushParams::_navCost`, 255 는 막힘). */
+        constexpr int32 kMinNavCost = 1;
+        constexpr int32 kMaxNavCost = 255;
+
+        TileVisual makeCellVisual( int32 cell )
+        {
+            TileVisual visual{};
+            visual._listFrameCell.push_back( cell );
+            return visual;
+        }
     } // namespace
 
     TileSetEditModel::TileSetEditModel()
@@ -207,7 +205,7 @@ namespace sw::editor
         TileBrush brush{};
         brush._name          = EditorNaming::makeUniqueInterned( bRuleTile ? "rule" : "tile", "", [this]( const hashed_string& candidate )
         { return _content.findBrush( candidate ).has_value(); } );
-        brush._defaultVisual = TileSetEditModelInternal::makeCellVisual( 0 );
+        brush._defaultVisual = makeCellVisual( 0 );
         if ( bRuleTile )
         {
             TileBrush::Rule rule{};
@@ -261,8 +259,7 @@ namespace sw::editor
 
     bool TileSetEditModel::setSelectedNavCost( int32 navCost )
     {
-        using Internal = TileSetEditModelInternal;
-        return setSelectedBrushField( &TileBrush::_navCost, static_cast<uint8>( MathUtil::clamp( navCost, Internal::kMinNavCost, Internal::kMaxNavCost ) ) );
+        return setSelectedBrushField( &TileBrush::_navCost, static_cast<uint8>( MathUtil::clamp( navCost, kMinNavCost, kMaxNavCost ) ) );
     }
 
     bool TileSetEditModel::setSelectedOutsideSame( bool bOutsideIsSame )
@@ -378,7 +375,7 @@ namespace sw::editor
             {
                 pVisual->_listFrameCell.push_back( cell );
                 if ( pVisual->_framesPerSecond <= 0.0f )
-                    pVisual->_framesPerSecond = TileSetEditModelInternal::kDefaultFramesPerSecond;
+                    pVisual->_framesPerSecond = kTileSetFramesPerSecond;
                 return true;
             }
             const bool bSame = pVisual->_listFrameCell.size() == 1 && pVisual->_listFrameCell[0] == cell;

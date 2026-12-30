@@ -29,21 +29,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct TileMapViewModelInternal
-        {
-            static constexpr int32  kMaxByte         = 255;
-            static constexpr uint32 kOpaqueAlphaMask = 0xFF000000u;
-
-            /** @brief 0..1 틴트를 바이트로 반올림합니다. 내리면 스포이트로 집어 칠할 때마다 값이 한 단계씩 줄어든다. */
-            [[nodiscard]] static bool isSameVisual( const TileMapData::Visual& first, const TileMapData::Visual& second )
-            {
-                return first._height == second._height && first._atlasID == second._atlasID && first._tintR == second._tintR && first._tintG == second._tintG && first._tintB == second._tintB;
-            }
-        };
-    } // namespace
-
     /** @brief 레이어마다의 칠하기 · 스포이트 · 채우기 비교값 · 커서 글 · 칸 색입니다. */
     struct TileMapViewModel::LayerOps
     {
@@ -77,14 +62,14 @@ namespace sw::editor
             TileMapData::Visual visual{};
             if ( self._bErase == SW_FALSE )
             {
-                visual._height  = static_cast<uint8>( MathUtil::clamp( self._paintHeight, 0, TileMapViewModelInternal::kMaxByte ) );
-                visual._atlasID = static_cast<uint8>( MathUtil::clamp( self._atlasID, 0, TileMapViewModelInternal::kMaxByte ) );
+                visual._height  = static_cast<uint8>( MathUtil::clamp( self._paintHeight, 0, kMaxByte ) );
+                visual._atlasID = static_cast<uint8>( MathUtil::clamp( self._atlasID, 0, kMaxByte ) );
                 visual._tintR   = unorm8::fromFloat( self._arrTint[0] ).getRaw();
                 visual._tintG   = unorm8::fromFloat( self._arrTint[1] ).getRaw();
                 visual._tintB   = unorm8::fromFloat( self._arrTint[2] ).getRaw();
             }
             const size_t tileIndex = self.getIndexOf( x, y );
-            if ( TileMapViewModelInternal::isSameVisual( self._map._listVisual[tileIndex], visual ) )
+            if ( isSameVisual( self._map._listVisual[tileIndex], visual ) )
                 return false;
             self._map._listVisual[tileIndex] = visual;
             return true;
@@ -275,7 +260,7 @@ namespace sw::editor
         {
             const TileFlagLayerInfo& info = EnumNameCache::getEnumData<TileFlagLayerInfo>( self._flagLayer );
             const uint32             rgb  = self._map.getFlagLayer( self._flagLayer )[self.getIndexOf( x, y )] != 0 ? info._onColorRGB : info._offColorRGB;
-            return CellSwatch{ Color::fromArgb( TileMapViewModelInternal::kOpaqueAlphaMask | rgb ), false };
+            return CellSwatch{ Color::fromArgb( kOpaqueAlphaMask | rgb ), false };
         }
 
         static CellSwatch findDataSwatch( const TileMapViewModel& self, int32 x, int32 y )
@@ -302,6 +287,16 @@ namespace sw::editor
                 {  PaintLayer::Data,            { nullptr, &LayerOps::paintEachCell<&LayerOps::paintDataCell>, &LayerOps::collectDataValues, &LayerOps::pickDataCell, &LayerOps::appendDataValue, &LayerOps::findDataSwatch }},
             } );
             return kArrRow;
+        }
+
+    private:
+        static constexpr int32  kMaxByte         = 255;
+        static constexpr uint32 kOpaqueAlphaMask = 0xFF000000u;
+
+        /** @brief 0..1 틴트를 바이트로 반올림합니다. 내리면 스포이트로 집어 칠할 때마다 값이 한 단계씩 줄어든다. */
+        [[nodiscard]] static bool isSameVisual( const TileMapData::Visual& first, const TileMapData::Visual& second )
+        {
+            return first._height == second._height && first._atlasID == second._atlasID && first._tintR == second._tintR && first._tintG == second._tintG && first._tintB == second._tintB;
         }
     };
 

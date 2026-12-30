@@ -23,39 +23,36 @@ namespace sw::editor
 {
     namespace
     {
-        struct CatalogTableEditorInternal
+        constexpr float32 kActionButtonGapCount     = 3.0f;   ///< 행 단추 넷 사이의 틈 수
+        constexpr float32 kChildPopupColumns        = 100.0f; ///< 글자 칸 · 줄 수
+        constexpr float32 kChildPopupLines          = 30.0f;
+        constexpr float32 kCurvePreviewLines        = 3.0f;
+        constexpr float32 kCatalogCurvePopupColumns = 75.0f;
+        constexpr float32 kCatalogCurvePopupLines   = 40.0f;
+        constexpr float32 kRowShadeAlpha            = 0.12f;
+
+        constexpr EditorPx kCatalogColumnWidth{ 130.0f };     ///< 96 DPI 기준입니다
+        constexpr float32  kCurveKeyFieldColumns = 16.0f;     ///< 곡선 키 줄의 칸 폭(글자 칸 수)
+        constexpr EditorPx kChildColumnWidth{ 120.0f };       ///< 수와 Children · Curves 단추
+        constexpr EditorPx kChildActionColumnWidth{ 210.0f }; ///< 자식 창의 Up · Down · Reset · Remove 단추
+        constexpr int32    kExtraColumnCount = 2;             ///< 자식 수 · 행 동작
+        constexpr int32    kMaxVisibleRows   = 12;            ///< 넘으면 테이블 안에서 세로로 스크롤한다
+        constexpr float32  kCurveGraphLines  = 12.0f;         ///< 곡선 창 그래프의 높이(글자 줄 수 — 시퀀서 곡선 편집기와 같다)
+
+        /**
+         * @brief 그룹 테이블의 바깥 높이입니다 — 행 수만큼(최대 `kMaxVisibleRows`)만 차지합니다.
+         * @details 스크롤 표(ScrollX · ScrollY)에 바깥 높이 0 을 주면 ImGui 는 남은 높이를 모두 준다. 그러면 첫 그룹이 패널을 다 차지해
+         *          그 아래의 "Add row" 단추와 다음 그룹이 창 밖으로 밀린다.
+         */
+        float32 computeOuterHeight( size_t rowCount )
         {
-            static constexpr float32 kActionButtonGapCount = 3.0f;   ///< 행 단추 넷 사이의 틈 수
-            static constexpr float32 kChildPopupColumns    = 100.0f; ///< 글자 칸 · 줄 수
-            static constexpr float32 kChildPopupLines      = 30.0f;
-            static constexpr float32 kCurvePreviewLines    = 3.0f;
-            static constexpr float32 kCurvePopupColumns    = 75.0f;
-            static constexpr float32 kCurvePopupLines      = 40.0f;
-            static constexpr float32 kRowShadeAlpha        = 0.12f;
-
-            static constexpr EditorPx kColumnWidth{ 130.0f };            ///< 96 DPI 기준입니다
-            static constexpr float32  kCurveKeyFieldColumns = 16.0f;     ///< 곡선 키 줄의 칸 폭(글자 칸 수)
-            static constexpr EditorPx kChildColumnWidth{ 120.0f };       ///< 수와 Children · Curves 단추
-            static constexpr EditorPx kChildActionColumnWidth{ 210.0f }; ///< 자식 창의 Up · Down · Reset · Remove 단추
-            static constexpr int32    kExtraColumnCount = 2;             ///< 자식 수 · 행 동작
-            static constexpr int32    kMaxVisibleRows   = 12;            ///< 넘으면 테이블 안에서 세로로 스크롤한다
-            static constexpr float32  kCurveGraphLines  = 12.0f;         ///< 곡선 창 그래프의 높이(글자 줄 수 — 시퀀서 곡선 편집기와 같다)
-
-            /**
-             * @brief 그룹 테이블의 바깥 높이입니다 — 행 수만큼(최대 `kMaxVisibleRows`)만 차지합니다.
-             * @details 스크롤 표(ScrollX · ScrollY)에 바깥 높이 0 을 주면 ImGui 는 남은 높이를 모두 준다. 그러면 첫 그룹이 패널을 다 차지해
-             *          그 아래의 "Add row" 단추와 다음 그룹이 창 밖으로 밀린다.
-             */
-            static float32 computeOuterHeight( size_t rowCount )
-            {
-                const ImGuiStyle& style        = ImGui::GetStyle();
-                const float32     headerHeight = ImGui::GetTextLineHeight() + style.CellPadding.y * 2.0f;
-                const float32     rowHeight    = ImGui::GetFrameHeight() + style.CellPadding.y * 2.0f;
-                const int32       shownRows    = rowCount < static_cast<size_t>( kMaxVisibleRows ) ? static_cast<int32>( rowCount ) : kMaxVisibleRows;
-                const int32       paddedRows   = shownRows > 0 ? shownRows : 1;
-                return headerHeight + rowHeight * static_cast<float32>( paddedRows ) + style.ScrollbarSize + style.FrameBorderSize * 2.0f + 2.0f;
-            }
-        };
+            const ImGuiStyle& style        = ImGui::GetStyle();
+            const float32     headerHeight = ImGui::GetTextLineHeight() + style.CellPadding.y * 2.0f;
+            const float32     rowHeight    = ImGui::GetFrameHeight() + style.CellPadding.y * 2.0f;
+            const int32       shownRows    = rowCount < static_cast<size_t>( kMaxVisibleRows ) ? static_cast<int32>( rowCount ) : kMaxVisibleRows;
+            const int32       paddedRows   = shownRows > 0 ? shownRows : 1;
+            return headerHeight + rowHeight * static_cast<float32>( paddedRows ) + style.ScrollbarSize + style.FrameBorderSize * 2.0f + 2.0f;
+        }
     } // namespace
 
     CatalogTableEditor::CatalogTableEditor()
@@ -139,20 +136,20 @@ namespace sw::editor
             ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "Two rows share the id '%s' - the loader refuses this", group._duplicateID.c_str() );
 
         constexpr ImGuiTableFlags kTableFlags = ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollX | ImGuiTableFlags_ScrollY;
-        const EditorSize          outerSize{ EditorWidth::inherit(), EditorHeight::measured( CatalogTableEditorInternal::computeOuterHeight( listVisibleRow.size() ) ) };
+        const EditorSize          outerSize{ EditorWidth::inherit(), EditorHeight::measured( computeOuterHeight( listVisibleRow.size() ) ) };
         // 동작 칸은 맨 앞에 고정한다 - 맨 뒤면 칸이 많은 표에서 가로 스크롤 밖으로 밀려 행을 복사 · 삭제하지 못한다.
         // 폭은 줄 동작 단추를 모두 한 줄에 담는 값이다 - 고정 폭이면 글꼴 · 번역에 따라 뒤 단추가 칸 밖으로 잘린다.
         const float32                      spacing     = ImGui::GetStyle().ItemSpacing.x;
         const float32                      actionWidth = EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "Duplicate" ) ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Remove" ) ) +
-                                                         EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "CreateVariant" ) ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EditorCatalog", "Children" ) ) + spacing * CatalogTableEditorInternal::kActionButtonGapCount;
+                                                         EditorChrome::measureSmallButton( SW_LOCKEY( "EdLabel", "CreateVariant" ) ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EditorCatalog", "Children" ) ) + spacing * kActionButtonGapCount;
         vector<EditorWidgets::TableColumn> listTableColumn;
-        listTableColumn.reserve( group._listColumn.size() + static_cast<size_t>( CatalogTableEditorInternal::kExtraColumnCount ) );
+        listTableColumn.reserve( group._listColumn.size() + static_cast<size_t>( kExtraColumnCount ) );
         listTableColumn.push_back( EditorWidgets::TableColumn::fixed( "##actions", EditorWidth::measured( actionWidth ) ) );
         for ( const string& column : group._listColumn )
         {
-            listTableColumn.push_back( EditorWidgets::TableColumn::fixed( column.c_str(), EditorWidth::px( CatalogTableEditorInternal::kColumnWidth ) ) );
+            listTableColumn.push_back( EditorWidgets::TableColumn::fixed( column.c_str(), EditorWidth::px( kCatalogColumnWidth ) ) );
         }
-        listTableColumn.push_back( EditorWidgets::TableColumn::fixed( "children", EditorWidth::px( CatalogTableEditorInternal::kChildColumnWidth ) ) );
+        listTableColumn.push_back( EditorWidgets::TableColumn::fixed( "children", EditorWidth::px( kChildColumnWidth ) ) );
         if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##CatalogRows", listTableColumn, kTableFlags, outerSize ) )
         {
             ImGui::TableSetupScrollFreeze( 1, 1 );
@@ -305,7 +302,7 @@ namespace sw::editor
             if ( bAbsent && bEditing == false )
             {
                 cellStyle.push( ScopedEditorStyle::ColorValue{
-                    ImGuiCol_FrameBg, Color{ 0.0f, 0.0f, 0.0f, CatalogTableEditorInternal::kRowShadeAlpha }
+                    ImGuiCol_FrameBg, Color{ 0.0f, 0.0f, 0.0f, kRowShadeAlpha }
                 } ); // 속성이 없는 칸은 어둡게 — 비어 있는 값과 다르다
             }
             if ( bDim && bEditing == false )
@@ -349,7 +346,7 @@ namespace sw::editor
     {
         constexpr const utf8* kPopupName = "Children##catalogChildren";
         _openChildPopup.openIfRequested( kPopupName );
-        EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( CatalogTableEditorInternal::kChildPopupColumns, CatalogTableEditorInternal::kChildPopupLines ), EditorSizeCond::Appearing );
+        EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( kChildPopupColumns, kChildPopupLines ), EditorSizeCond::Appearing );
         bool                    bOpen      = true;
         const ScopedEditorPopup popupScope = EditorInputGUI::beginModal( kPopupName, &bOpen, 0 );
         if ( popupScope.isOpen() == false )
@@ -443,12 +440,12 @@ namespace sw::editor
             vector<EditorWidgets::TableColumn> listTableColumn;
             listTableColumn.reserve( section._listColumn.size() + 1 );
             if ( bActions )
-                listTableColumn.push_back( EditorWidgets::TableColumn::fixed( "##actions", EditorWidth::px( CatalogTableEditorInternal::kChildActionColumnWidth ) ) );
+                listTableColumn.push_back( EditorWidgets::TableColumn::fixed( "##actions", EditorWidth::px( kChildActionColumnWidth ) ) );
             for ( const string& column : section._listColumn )
             {
-                listTableColumn.push_back( EditorWidgets::TableColumn::fixed( column.c_str(), EditorWidth::px( CatalogTableEditorInternal::kColumnWidth ) ) );
+                listTableColumn.push_back( EditorWidgets::TableColumn::fixed( column.c_str(), EditorWidth::px( kCatalogColumnWidth ) ) );
             }
-            if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##ChildRows", listTableColumn, kTableFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( CatalogTableEditorInternal::computeOuterHeight( section._listNode.size() ) ) } ) )
+            if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##ChildRows", listTableColumn, kTableFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( computeOuterHeight( section._listNode.size() ) ) } ) )
             {
                 ImGui::TableSetupScrollFreeze( bActions ? 1 : 0, 1 );
                 ImGui::TableHeadersRow();
@@ -586,7 +583,7 @@ namespace sw::editor
         const FloatCurve preview = CatalogCurve::makeFloatCurve( curve );
         if ( preview._listKey.empty() == false )
         {
-            if ( EditorCurveEditorState::drawPreview( "##plot", preview, EditorHeight::lines( CatalogTableEditorInternal::kCurvePreviewLines ) ) )
+            if ( EditorCurveEditorState::drawPreview( "##plot", preview, EditorHeight::lines( kCurvePreviewLines ) ) )
             {
                 _graphCurveLabel         = curve._label; // 보기 상태 — 문서는 그래프를 놓을 때 바뀐다
                 _graphState              = EditorCurveEditorState{};
@@ -604,7 +601,7 @@ namespace sw::editor
         {
             const ScopedEditorID idScope2( key._elementIndex );
             // 폭을 칸마다 넘긴다 — 남은 폭 전부를 쓰면 첫 칸이 줄을 다 차지해 값 · 보간 칸이 창 밖으로 밀렸다.
-            const EditorWidth fieldWidth = EditorWidth::columns( CatalogTableEditorInternal::kCurveKeyFieldColumns );
+            const EditorWidth fieldWidth = EditorWidth::columns( kCurveKeyFieldColumns );
             drawCell( document, key._elementIndex, CatalogCurve::kKeyTimeName, false, fieldWidth );
             ImGui::SameLine();
             drawCell( document, key._elementIndex, CatalogCurve::kKeyValueName, false, fieldWidth );
@@ -637,7 +634,7 @@ namespace sw::editor
         // 끄는 중 · 칸 입력 중이 아니면 문서에서 다시 뜬다(되돌리기 · 아래 칸의 숫자 편집이 그래프에 보인다) — 시퀀서 곡선 편집기와 같은 규칙이다.
         if ( _graphState._drag == EditorCurveDrag::None && ImGui::IsAnyItemActive() == false )
             _graphState._working = CatalogCurve::makeFloatCurve( *pCurve );
-        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##curveGraph", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( CatalogTableEditorInternal::kCurveGraphLines ) }, ImGuiChildFlags_Borders ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##curveGraph", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( kCurveGraphLines ) }, ImGuiChildFlags_Borders ) )
         {
             if ( EditorCurveEditorState::drawEditor( _graphState, "catalog.curves.graph" ) )
                 _pending = CatalogTableEditModel{ CatalogTableEditModel::Type::SetCurveKeys, pCurve->_elementIndex, string(), string(), CatalogChildPath{}, _graphState._working };
@@ -648,7 +645,7 @@ namespace sw::editor
     {
         constexpr const utf8* kPopupName = "Curves##catalogCurves";
         _openCurvePopup.openIfRequested( kPopupName );
-        EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( CatalogTableEditorInternal::kCurvePopupColumns, CatalogTableEditorInternal::kCurvePopupLines ), EditorSizeCond::Appearing ); // 그래프(12 줄) 아래에 곡선 목록이 보일 높이
+        EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( kCatalogCurvePopupColumns, kCatalogCurvePopupLines ), EditorSizeCond::Appearing ); // 그래프(12 줄) 아래에 곡선 목록이 보일 높이
         bool                    bOpen      = true;
         const ScopedEditorPopup popupScope = EditorInputGUI::beginModal( kPopupName, &bOpen, 0 );
         if ( popupScope.isOpen() == false )

@@ -14,17 +14,14 @@ namespace sw::editor
 {
     namespace
     {
-        struct IEditorAssetTypeActionsInternal
-        {
-            /** @brief `_base` 로 이은 부모를 따라가는 깊이의 상한입니다. 깨진 데이터의 순환에서도 끝난다. */
-            static constexpr uint32 kMaxBaseDepth = 4;
+        /** @brief `_base` 로 이은 부모를 따라가는 깊이의 상한입니다. 깨진 데이터의 순환에서도 끝난다. */
+        constexpr uint32 kMaxBaseDepth = 4;
 
-            /** @brief 머티리얼의 참조 칸 @p slotName 이 기본색 텍스처면 true 입니다. 칸 이름의 정본은 표준 칸 표다. */
-            static bool isAlbedoSlot( string_view slotName )
-            {
-                return slotName == kMaterialStandardProperties._albedoMap._name || slotName == kMaterialStandardProperties._baseColorMap._name;
-            }
-        };
+        /** @brief 머티리얼의 참조 칸 @p slotName 이 기본색 텍스처면 true 입니다. 칸 이름의 정본은 표준 칸 표다. */
+        bool isAlbedoSlot( string_view slotName )
+        {
+            return slotName == kMaterialStandardProperties._albedoMap._name || slotName == kMaterialStandardProperties._baseColorMap._name;
+        }
     } // namespace
 
     bool IEditorAssetTypeActions::drawThumbnail( ImDrawList* /*pDrawList*/, const float2& /*minPosition*/, const float2& /*maxPosition*/ ) const
@@ -50,7 +47,7 @@ namespace sw::editor
         const string_view            textureTypeID = Texture2D::kAssetType.getNameText();
         string                       current{ path };
         vector<EditorAssetReference> listDependency;
-        for ( uint32 depth = 0; depth < IEditorAssetTypeActionsInternal::kMaxBaseDepth; ++depth )
+        for ( uint32 depth = 0; depth < kMaxBaseDepth; ++depth )
         {
             index.findDependencies( current, listDependency );
             string basePath;
@@ -62,7 +59,7 @@ namespace sw::editor
                         basePath = dependency._targetPath; // `_base` 의 부모 — 이 파일이 그림을 적지 않았으면 따라간다
                     continue;
                 }
-                if ( _image == EditorThumbnailImage::MaterialBall && IEditorAssetTypeActionsInternal::isAlbedoSlot( dependency._slotName ) == false )
+                if ( _image == EditorThumbnailImage::MaterialBall && isAlbedoSlot( dependency._slotName ) == false )
                     continue; // 노멀 · 마스크 · 램프는 알베도가 없어도 공에 그리지 않는다
                 // 텍스처 종류의 미리보기 규칙(원본이면 그 산출물)을 그대로 쓴다. 다른 종류는 따라가지 않는다(머티리얼이 머티리얼을 적어도 돌지 않는다).
                 const EditorAssetTypeRegistration* pInfo    = EditorAssetTypeRegistry::findTypeInfoForPath( dependency._targetPath );

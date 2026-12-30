@@ -52,34 +52,33 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorPreviewPanelInternal
+        constexpr float32 kSpeedComboColumns  = 6.0f;
+        constexpr float32 kScrubSliderColumns = 16.0f;
+
+        /// @brief 재생 속도 칸 — 언리얼 Persona 재생 속도 메뉴 · 유니티 타임라인 배속과 같은 결의 고정 단계.
+        constexpr float32     kArrPreviewSpeed[] = { 0.1f, 0.25f, 0.5f, 1.0f, 2.0f };
+        constexpr const utf8* kArrSpeedLabel[]   = { "0.1x", "0.25x", "0.5x", "1x", "2x" };
+
+        /// @brief 뷰포트 최소 높이(96 DPI 픽셀) - 창이 낮아도 미리보기가 이 높이 아래로 줄지 않는다. 패널마다 160 · 200 · 220 으로 따로 두던 값을 하나로 합쳤다.
+        constexpr EditorPx kMinViewportHeight{ 200.0f };
+
+        /// @brief 뷰포트 옆 편집 칸의 폭(글자 수)입니다.
+        constexpr float32 kEditorColumns = 48.0f;
+
+        constexpr uint32  kDefaultSpeedIndex = 3;
+        constexpr float32 kPausedTimeScale   = 0.0f; ///< 멈춘 미리보기 씬의 시간 배율
+
+        constexpr float32 kSkyComboColumns   = 14.0f;
+        constexpr float32 kModelComboColumns = 8.0f;
+
+        /** @brief 하늘 프리팹 @p prefabPath 의 이름표입니다(`…/autumn_field_puresky.prefab.xml` → "Autumn Field Puresky"). 비면 기본 하늘이다. */
+        string makeSkyLabel( string_view prefabPath )
         {
-            static constexpr float32 kSpeedComboColumns  = 6.0f;
-            static constexpr float32 kScrubSliderColumns = 16.0f;
-
-            /// @brief 재생 속도 칸 — 언리얼 Persona 재생 속도 메뉴 · 유니티 타임라인 배속과 같은 결의 고정 단계.
-            static constexpr float32     kArrPreviewSpeed[] = { 0.1f, 0.25f, 0.5f, 1.0f, 2.0f };
-            static constexpr const utf8* kArrSpeedLabel[]   = { "0.1x", "0.25x", "0.5x", "1x", "2x" };
-            /// @brief 뷰포트 최소 높이(96 DPI 픽셀) - 창이 낮아도 미리보기가 이 높이 아래로 줄지 않는다. 패널마다 160 · 200 · 220 으로 따로 두던 값을 하나로 합쳤다.
-            static constexpr EditorPx kMinViewportHeight{ 200.0f };
-            /// @brief 뷰포트 옆 편집 칸의 폭(글자 수)입니다.
-            static constexpr float32 kEditorColumns = 48.0f;
-
-            static constexpr uint32  kDefaultSpeedIndex = 3;
-            static constexpr float32 kPausedTimeScale   = 0.0f; ///< 멈춘 미리보기 씬의 시간 배율
-
-            static constexpr float32 kSkyComboColumns   = 14.0f;
-            static constexpr float32 kModelComboColumns = 8.0f;
-
-            /** @brief 하늘 프리팹 @p prefabPath 의 이름표입니다(`…/autumn_field_puresky.prefab.xml` → "Autumn Field Puresky"). 비면 기본 하늘이다. */
-            static string makeSkyLabel( string_view prefabPath )
-            {
-                if ( prefabPath.empty() )
-                    return SW_LOCKEY( "EdCommon", "PreviewSkyDefault" );
-                const string_view fileName = PathUtil::getFileNamePart( prefabPath );
-                return EditorDisplayNameUtil::makeDisplayName( fileName.substr( 0, fileName.find( '.' ) ) );
-            }
-        };
+            if ( prefabPath.empty() )
+                return SW_LOCKEY( "EdCommon", "PreviewSkyDefault" );
+            const string_view fileName = PathUtil::getFileNamePart( prefabPath );
+            return EditorDisplayNameUtil::makeDisplayName( fileName.substr( 0, fileName.find( '.' ) ) );
+        }
 
         /** @brief 가장 최근에 그린 미리보기 창의 재생 막대 칸 @p kField 입니다. */
         template <auto kField>
@@ -122,7 +121,7 @@ namespace sw::editor
 
     float2 EditorPreviewPanel::computeViewportFillSize() const
     {
-        const float32 minHeight  = EditorPreviewPanelInternal::kMinViewportHeight.toScreen();
+        const float32 minHeight  = kMinViewportHeight.toScreen();
         const ImVec2  available  = ImGui::GetContentRegionAvail();
         const bool    bScrollbar = ImGui::GetScrollMaxY() > 0.0f; // 이 창에 지금 세로 스크롤바가 있다 — 그 폭은 이미 빠졌다
         const float32 width      = available.x - ( bScrollbar ? 0.0f : ImGui::GetStyle().ScrollbarSize );
@@ -132,7 +131,7 @@ namespace sw::editor
     EditorPreviewPanel::EditorSplit EditorPreviewPanel::drawPreviewViewportBesideEditor( bool bOrbitBlocked )
     {
         float2        viewSize    = computeViewportFillSize();
-        const float32 editWidth   = EditorChrome::measureTextExtent( EditorTextExtent::ofText( EditorPreviewPanelInternal::kEditorColumns, 0.0f ) ).x;
+        const float32 editWidth   = EditorChrome::measureTextExtent( EditorTextExtent::ofText( kEditorColumns, 0.0f ) ).x;
         const bool    bSideBySide = viewSize._x > editWidth * 2.0f;
         if ( bSideBySide )
             viewSize._x -= editWidth + ImGui::GetStyle().ItemSpacing.x;
@@ -157,14 +156,14 @@ namespace sw::editor
         // 막대는 이미지보다 먼저 연 자식 창이다 — 자식 창은 부모 내용 위에 그려지고 마우스도 먼저 받으며, 뒤에 놓는 이미지가 커서를 정상으로 되돌린다.
         drawPreviewBar( float2{ origin.x, origin.y }, size );
         ImGui::SetCursorScreenPos( origin );
-        applyPreviewBar( EditorPreviewPanelInternal::kArrPreviewSpeed[_speedIndex] );
+        applyPreviewBar( kArrPreviewSpeed[_speedIndex] );
         EditorPreviewViewportView::draw( _viewport, size, ( bFocused || bHovered ) && bOrbitBlocked == false );
         const bool bImageHovered = ImGui::IsItemHovered();
         if ( _bAxesShown )
             EditorPreviewViewportView::drawAxisIndicator( _viewport );
         if ( bImageHovered && EditorInputGUI::wasActionTriggered( EditorInputAction::ViewFrameHovered ) )
             framePreviewSubject();
-        publishPreviewBarState( EditorPreviewPanelInternal::kArrPreviewSpeed[_speedIndex] );
+        publishPreviewBarState( kArrPreviewSpeed[_speedIndex] );
     }
 
     void EditorPreviewPanel::framePreviewSubject()
@@ -206,12 +205,12 @@ namespace sw::editor
             EditorAutomationTags::recordFormat( "%#.step", scope );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PreviewStepTip" ) );
             ImGui::SameLine();
-            EditorChrome::setNextItemWidthColumns( EditorPreviewPanelInternal::kSpeedComboColumns );
-            if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##previewSpeed", EditorPreviewPanelInternal::kArrSpeedLabel[_speedIndex] ) )
+            EditorChrome::setNextItemWidthColumns( kSpeedComboColumns );
+            if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##previewSpeed", kArrSpeedLabel[_speedIndex] ) )
             {
-                for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( EditorPreviewPanelInternal::kArrPreviewSpeed ) ); ++index )
+                for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( kArrPreviewSpeed ) ); ++index )
                 {
-                    if ( EditorWidgets::drawSelectable( { EditorPreviewPanelInternal::kArrSpeedLabel[index], index == _speedIndex } ) )
+                    if ( EditorWidgets::drawSelectable( { kArrSpeedLabel[index], index == _speedIndex } ) )
                         _speedIndex = index;
                 }
             }
@@ -236,7 +235,7 @@ namespace sw::editor
                 ruler._pTimeLabelFormat = "%.2f s";
                 ruler._pMark            = scrubMark.c_str();
                 ruler._pTooltip         = SW_LOCKEY( "EdCommon", "PreviewScrubTip" );
-                EditorChrome::setNextItemWidthColumns( EditorPreviewPanelInternal::kScrubSliderColumns );
+                EditorChrome::setNextItemWidthColumns( kScrubSliderColumns );
                 ruler._width                      = EditorWidth::measured( labelWidth + ImGui::CalcItemWidth() ); // 막대 폭은 앞 슬라이더와 같은 16 칸
                 const EditorTimelineResult result = ruler.drawRuler( _scrubTimeline );
                 if ( result._bTimeChanged != SW_FALSE )
@@ -281,24 +280,23 @@ namespace sw::editor
 
     void EditorPreviewPanel::drawPreviewStageRow( string_view scope )
     {
-        using Internal           = EditorPreviewPanelInternal;
         const bool        bSky   = _viewport.hasSky();
         const string_view model  = getPreviewModel();
         const bool        bModel = model.empty() == false;
         if ( bSky )
         {
             const string& current = _viewport.getSkyPrefab();
-            EditorChrome::setNextItemWidthColumns( Internal::kSkyComboColumns );
-            if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##previewSky", Internal::makeSkyLabel( current ).c_str() ) )
+            EditorChrome::setNextItemWidthColumns( kSkyComboColumns );
+            if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##previewSky", makeSkyLabel( current ).c_str() ) )
             {
-                if ( EditorWidgets::drawSelectable( { Internal::makeSkyLabel( {} ).c_str(), current.empty() } ) )
+                if ( EditorWidgets::drawSelectable( { makeSkyLabel( {} ).c_str(), current.empty() } ) )
                     _requestedSky = string{};
                 EditorAutomationTags::recordFormat( "%#.sky.0", scope );
                 uint32 skyIndex = 0;
                 for ( const DataPath& sky : editor::EditorSubsystem::getSubsystem<EditorToolDefaults>()._listPreviewSky )
                 {
                     ++skyIndex;
-                    if ( EditorWidgets::drawSelectable( { Internal::makeSkyLabel( sky.get() ).c_str(), sky == current } ) )
+                    if ( EditorWidgets::drawSelectable( { makeSkyLabel( sky.get() ).c_str(), sky == current } ) )
                         _requestedSky = sky.get();
                     EditorAutomationTags::recordFormat( "%#.sky.%#", scope, skyIndex );
                 }
@@ -310,7 +308,7 @@ namespace sw::editor
             return;
         if ( bSky )
             ImGui::SameLine();
-        EditorChrome::setNextItemWidthColumns( Internal::kModelComboColumns );
+        EditorChrome::setNextItemWidthColumns( kModelComboColumns );
         // ImGui 는 널로 끝나는 글을 받는다 — `string_view` 는 그것을 보장하지 않으므로 스택 버퍼에 옮겨 넘긴다.
         StringBuilder<constant::buffer::kMax64> label;
         label.append( model );
@@ -357,7 +355,7 @@ namespace sw::editor
         , _bAxesShown{ SW_TRUE }
         , _bFloorChanged{ SW_FALSE }
         , _previewBarSize{}
-        , _speedIndex{ EditorPreviewPanelInternal::kDefaultSpeedIndex }
+        , _speedIndex{ kDefaultSpeedIndex }
         , _stepFramesLeft{ 0 }
     {
     }
@@ -481,7 +479,7 @@ namespace sw::editor
     void EditorPreviewPanel::publishPreviewBarState( float32 speed ) const
     {
         EditorPanelCollectionSubsystem::PreviewBarRecord record;
-        record._timeScale    = _bPreviewPaused ? EditorPreviewPanelInternal::kPausedTimeScale : speed;
+        record._timeScale    = _bPreviewPaused ? kPausedTimeScale : speed;
         record._bFloorShown  = _bFloorShown && _viewport.hasFloor();
         record._bAxesShown   = _bAxesShown;
         record._bSkyPrefab   = _viewport.hasSky() && _viewport.getSkyPrefab().empty() == false;
@@ -519,7 +517,7 @@ namespace sw::editor
         if ( pPolicy == nullptr )
             return; // 붙인 씬(넷 재생)은 가진 쪽이 시간을 정한다
         const bool    bStep  = _bPreviewPaused && _stepFramesLeft > 0;
-        const float32 wanted = _bPreviewPaused && bStep == false ? EditorPreviewPanelInternal::kPausedTimeScale : speed;
+        const float32 wanted = _bPreviewPaused && bStep == false ? kPausedTimeScale : speed;
         if ( bStep )
             --_stepFramesLeft;
         GameObjectManager* pObjects = Scene::findObjectManager( pScene );

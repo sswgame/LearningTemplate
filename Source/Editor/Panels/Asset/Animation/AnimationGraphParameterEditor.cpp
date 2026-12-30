@@ -21,31 +21,30 @@ namespace sw::editor
 {
     namespace
     {
-        struct AnimationGraphParameterEditorInternal
+        constexpr AnimationParameterType kArrAcceptedParameterType[] = { AnimationParameterType::Float, AnimationParameterType::Bool, AnimationParameterType::Trigger };
+
+        /** @brief 기본값 칸의 끌기 속도(값 / 픽셀)입니다. 전이 비교값 칸과 같다. */
+        constexpr float32 kParameterDragSpeed = 0.05f;
+
+        /** @brief 켜진 불 · 꺼진 불의 값입니다(불 파라미터는 0 · 1 이다). */
+        constexpr float32 kBoolOn  = 1.0f;
+        constexpr float32 kBoolOff = 0.0f;
+
+        /** @brief 이름 · 기본값 열의 늘어남 가중치입니다(이름이 더 넓다). */
+        constexpr float32 kParameterNameColumnWeight = 3.0f;
+        constexpr float32 kDefaultColumnWeight       = 2.0f;
+
+        bool isAcceptedType( AnimationParameterType declared, AnimationParameterType type, AnimationParameterType otherType )
         {
-            static constexpr AnimationParameterType kArrType[] = { AnimationParameterType::Float, AnimationParameterType::Bool, AnimationParameterType::Trigger };
-
-            /** @brief 기본값 칸의 끌기 속도(값 / 픽셀)입니다. 전이 비교값 칸과 같다. */
-            static constexpr float32 kDefaultDragSpeed = 0.05f;
-            /** @brief 켜진 불 · 꺼진 불의 값입니다(불 파라미터는 0 · 1 이다). */
-            static constexpr float32 kBoolOn  = 1.0f;
-            static constexpr float32 kBoolOff = 0.0f;
-            /** @brief 이름 · 기본값 열의 늘어남 가중치입니다(이름이 더 넓다). */
-            static constexpr float32 kNameColumnWeight    = 3.0f;
-            static constexpr float32 kDefaultColumnWeight = 2.0f;
-
-            static bool isAcceptedType( AnimationParameterType declared, AnimationParameterType type, AnimationParameterType otherType )
-            {
-                return declared == type || declared == otherType;
-            }
-        };
+            return declared == type || declared == otherType;
+        }
     } // namespace
 
     bool AnimationGraphPanel::ParameterEditor::draw( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder )
     {
         bool bEdited = false;
         // 종류마다 더하기 단추 하나(유니티 Parameters 탭의 + 메뉴). 새 이름은 겹치지 않게 모델이 짓는다.
-        for ( const AnimationParameterType type : AnimationGraphParameterEditorInternal::kArrType )
+        for ( const AnimationParameterType type : kArrAcceptedParameterType )
         {
             fixed_string<constant::buffer::kMax32> label;
             formatstring( label, "Add %#", EnumNameCache::getEnumName( type ) );
@@ -68,9 +67,9 @@ namespace sw::editor
         AnimationGraphEditModel::collectParameterUseCounts( inoutGraph, _useCount );
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##parameters",
                                                                               {
-                                                                                  EditorWidgets::TableColumn::stretch( "Name", AnimationGraphParameterEditorInternal::kNameColumnWeight ),
+                                                                                  EditorWidgets::TableColumn::stretch( "Name", kParameterNameColumnWeight ),
                                                                                   {    "Type", ImGuiTableColumnFlags_WidthFixed},
-                                                                                  EditorWidgets::TableColumn::stretch( "Default", AnimationGraphParameterEditorInternal::kDefaultColumnWeight ),
+                                                                                  EditorWidgets::TableColumn::stretch( "Default", kDefaultColumnWeight ),
                                                                                   {    "Uses", ImGuiTableColumnFlags_WidthFixed},
                                                                                   {"##remove", ImGuiTableColumnFlags_WidthFixed},
         },
@@ -96,7 +95,7 @@ namespace sw::editor
                 ImGui::TableNextColumn();
                 if ( const EditorWidgets::ScopedMenu combo = EditorWidgets::beginCombo( "##type", EnumNameCache::getEnumName( entry._type ) ) )
                 {
-                    for ( const AnimationParameterType type : AnimationGraphParameterEditorInternal::kArrType )
+                    for ( const AnimationParameterType type : kArrAcceptedParameterType )
                     {
                         if ( EditorWidgets::drawSelectable( { EnumNameCache::getEnumName( type ), type == entry._type } ) && type != entry._type )
                         {
@@ -114,7 +113,7 @@ namespace sw::editor
                 {
                     EditorWidth::fill().applyToNextItem();
                     float32& value = inoutGraph._listParameter[index]._value;
-                    (void)EditorWidgets::dragFloat( SW_WIDGET_ID( "##default" ), &value, AnimationGraphParameterEditorInternal::kDefaultDragSpeed );
+                    (void)EditorWidgets::dragFloat( SW_WIDGET_ID( "##default" ), &value, kParameterDragSpeed );
                     if ( ImGui::IsItemDeactivatedAfterEdit() )
                     {
                         AnimationGraphEditModel::setParameterDefault( inoutGraph, recorder, entry._name, value );
@@ -123,10 +122,10 @@ namespace sw::editor
                 }
                 else if ( entry._type == AnimationParameterType::Bool )
                 {
-                    bool bOn = entry._value != AnimationGraphParameterEditorInternal::kBoolOff;
+                    bool bOn = entry._value != kBoolOff;
                     if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, "##default", &bOn } ) )
                     {
-                        AnimationGraphEditModel::setParameterDefault( inoutGraph, recorder, entry._name, bOn ? AnimationGraphParameterEditorInternal::kBoolOn : AnimationGraphParameterEditorInternal::kBoolOff );
+                        AnimationGraphEditModel::setParameterDefault( inoutGraph, recorder, entry._name, bOn ? kBoolOn : kBoolOff );
                         bEdited = true;
                     }
                 }
@@ -174,7 +173,7 @@ namespace sw::editor
                                                            const AnimationParameterType otherType, const bool bAllowNone )
     {
         const AnimationParameterEntry*          pCurrent  = graph.findParameter( inoutName );
-        const bool                              bDeclared = pCurrent != nullptr && AnimationGraphParameterEditorInternal::isAcceptedType( pCurrent->_type, type, otherType );
+        const bool                              bDeclared = pCurrent != nullptr && isAcceptedType( pCurrent->_type, type, otherType );
         fixed_string<constant::buffer::kMax128> preview;
         if ( inoutName.empty() )
             formatstring( preview, "(none)" );
@@ -199,7 +198,7 @@ namespace sw::editor
         bool bAnyListed = false;
         for ( const AnimationParameterEntry& entry : graph._listParameter )
         {
-            if ( AnimationGraphParameterEditorInternal::isAcceptedType( entry._type, type, otherType ) == false )
+            if ( isAcceptedType( entry._type, type, otherType ) == false )
                 continue;
             bAnyListed = true;
             if ( EditorWidgets::drawSelectable( { entry._name.c_str(), entry._name == inoutName } ) && entry._name != inoutName )

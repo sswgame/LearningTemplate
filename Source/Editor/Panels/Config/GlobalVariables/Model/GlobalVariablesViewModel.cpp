@@ -25,18 +25,15 @@ namespace sw::editor
 {
     namespace
     {
-        struct GlobalVariablesViewModelInternal
-        {
-            /// @brief 프리셋 파일의 접미사입니다.
-            static constexpr string_view kPresetSuffix = ".gvpreset.xml";
+        /// @brief 프리셋 파일의 접미사입니다.
+        constexpr string_view kPresetSuffix = ".gvpreset.xml";
 
-            static bool compareVariableInfo( const GlobalVariableInfo* pLeft, const GlobalVariableInfo* pRight )
-            {
-                if ( pLeft->_moduleName != pRight->_moduleName )
-                    return pLeft->_moduleName < pRight->_moduleName;
-                return pLeft->_name < pRight->_name;
-            }
-        };
+        bool compareVariableInfo( const GlobalVariableInfo* pLeft, const GlobalVariableInfo* pRight )
+        {
+            if ( pLeft->_moduleName != pRight->_moduleName )
+                return pLeft->_moduleName < pRight->_moduleName;
+            return pLeft->_name < pRight->_name;
+        }
     } // namespace
 
     GlobalVariablesViewModel::GlobalVariablesViewModel( EditorStateTextHistory& history )
@@ -93,7 +90,7 @@ namespace sw::editor
         // 포인터를 담은 컨테이너를 정렬하지만 비교는 포인터 값이 아니라 (모듈, 이름) 으로 한다.
         // 전역 변수 이름은 GlobalVariableManager 의 키이므로 유일하고, 순서가 매번 같다.
         // NOLINTNEXTLINE(bugprone-nondeterministic-pointer-iteration-order)
-        VectorUtil::sort( listAll, GlobalVariablesViewModelInternal::compareVariableInfo );
+        VectorUtil::sort( listAll, compareVariableInfo );
 
         _listModuleRange.clear();
         for ( uint32 index = 0; index < static_cast<uint32>( listAll.size() ); ++index )
@@ -119,7 +116,7 @@ namespace sw::editor
             return false;
         }
         const string       name{ presetName };
-        const AbsolutePath presetPath = EditorGlobalVariableCommands::getPresetFolderPath().join( name ).appendSuffix( GlobalVariablesViewModelInternal::kPresetSuffix );
+        const AbsolutePath presetPath = EditorGlobalVariableCommands::getPresetFolderPath().join( name ).appendSuffix( kPresetSuffix );
         // 이름 붙인 프리셋 저장은 세션 문서의 저장이 아니다. 세션의 dirty 는 건드리지 않는다.
         AssetWriter            writer{ AssetWriteBaseline::None }; // 이름 붙인 프리셋은 연 문서가 아니다 — 읽기 전용만 본다
         const AssetWriteResult saved = EditorGlobalVariableCommands::savePreset( writer, presetPath, name.c_str() );
@@ -155,14 +152,14 @@ namespace sw::editor
     bool GlobalVariablesViewModel::pollPresetFilesIn( const DiskPath& presetFolder )
     {
         return _presetFiles.poll( [&presetFolder]
-        { return EditorFileCollectInput{ vector<DiskPath>{ presetFolder }, string{ GlobalVariablesViewModelInternal::kPresetSuffix }, ScanDepth::TopOnly }; } );
+        { return EditorFileCollectInput{ vector<DiskPath>{ presetFolder }, string{ kPresetSuffix }, ScanDepth::TopOnly }; } );
     }
 
     string GlobalVariablesViewModel::makePresetDisplayName( string_view presetFile )
     {
         string displayName{ PathUtil::getFileNamePart( presetFile ) };
-        if ( StringUtil::endsWith( displayName, GlobalVariablesViewModelInternal::kPresetSuffix, TextCase::IgnoreCase ) )
-            displayName = displayName.substr( 0, displayName.size() - GlobalVariablesViewModelInternal::kPresetSuffix.size() );
+        if ( StringUtil::endsWith( displayName, kPresetSuffix, TextCase::IgnoreCase ) )
+            displayName = displayName.substr( 0, displayName.size() - kPresetSuffix.size() );
         return displayName;
     }
 

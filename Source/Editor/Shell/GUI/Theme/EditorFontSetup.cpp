@@ -24,28 +24,25 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorFontSetupInternal
+        /**
+         * @brief 글꼴 크기와 아이콘 비율을 테마 @p themeName 의 토큰(`Typography.*`)에서 읽습니다. 테마 서브시스템보다 먼저 불리므로 파일을 직접 읽는다.
+         * @details 아이콘은 24 격자의 가운데 20 칸에 그려져 있어 em 의 5/6 을 차지합니다. 비율 0.8 이면 아이콘 높이가 본문 크기의 2/3 쯤입니다.
+         * @return 토큰을 읽었으면 true. 못 읽으면 이유를 오류로 남기고 false 다(다른 벌이나 ImGui 기본 크기로 대신하지 않는다).
+         */
+        [[nodiscard]] bool readTypography( const string& themeName, float32& outFontSize, float32& outIconScale )
         {
-            /**
-             * @brief 글꼴 크기와 아이콘 비율을 테마 @p themeName 의 토큰(`Typography.*`)에서 읽습니다. 테마 서브시스템보다 먼저 불리므로 파일을 직접 읽는다.
-             * @details 아이콘은 24 격자의 가운데 20 칸에 그려져 있어 em 의 5/6 을 차지합니다. 비율 0.8 이면 아이콘 높이가 본문 크기의 2/3 쯤입니다.
-             * @return 토큰을 읽었으면 true. 못 읽으면 이유를 오류로 남기고 false 다(다른 벌이나 ImGui 기본 크기로 대신하지 않는다).
-             */
-            [[nodiscard]] static bool readTypography( const string& themeName, float32& outFontSize, float32& outIconScale )
+            const expected<EditorThemeConfig> loaded = EditorThemeTokens::loadTheme( themeName );
+            if ( loaded.has_value() == false )
             {
-                const expected<EditorThemeConfig> loaded = EditorThemeTokens::loadTheme( themeName );
-                if ( loaded.has_value() == false )
-                {
-                    SW_LOG_ERROR_ID( "EditorFontSetup.EditorFontSizeNeeds", "Editor font size needs the theme '%#' tokens: %#", themeName.c_str(), loaded.error() );
-                    return false;
-                }
-                const EditorThemeConfig& theme = *loaded;
-                // 테마 서브시스템보다 먼저라 `SW_THEME_METRIC` 이 아니라 읽은 벌에서 찾는다. 두 키는 해석이 양수로 확인했다(`EditorThemeTokens::resolve`).
-                outFontSize  = *theme.findMetric( SW_THEME_METRIC_KEY( "Typography", "FontSize" ).getInterned() );
-                outIconScale = *theme.findMetric( SW_THEME_METRIC_KEY( "Typography", "IconScale" ).getInterned() );
-                return true;
+                SW_LOG_ERROR_ID( "EditorFontSetup.EditorFontSizeNeeds", "Editor font size needs the theme '%#' tokens: %#", themeName.c_str(), loaded.error() );
+                return false;
             }
-        };
+            const EditorThemeConfig& theme = *loaded;
+            // 테마 서브시스템보다 먼저라 `SW_THEME_METRIC` 이 아니라 읽은 벌에서 찾는다. 두 키는 해석이 양수로 확인했다(`EditorThemeTokens::resolve`).
+            outFontSize  = *theme.findMetric( SW_THEME_METRIC_KEY( "Typography", "FontSize" ).getInterned() );
+            outIconScale = *theme.findMetric( SW_THEME_METRIC_KEY( "Typography", "IconScale" ).getInterned() );
+            return true;
+        }
     } // namespace
 
     bool EditorFontSetup::apply( const EditorIconGlyphTable& iconTable, FontSubsystem& fonts, const string& themeName )
@@ -59,7 +56,7 @@ namespace sw::editor
 
         float32 fontSize{ 0.0f };
         float32 iconScale{ 0.0f };
-        if ( EditorFontSetupInternal::readTypography( themeName, fontSize, iconScale ) == false )
+        if ( readTypography( themeName, fontSize, iconScale ) == false )
             return false;
         // 후보는 `SystemFontLocator` 의 후보 표다. 하나도 없으면 ImGui 기본 글꼴로 대신하지 않고 멈춘다 — 대신하면 한글 · 아이콘이 빈 상자로 그려져도 원인이 로그 한 줄에 묻힌다.
         const string_view arrIconName[] = { EditorPaths::kIconFontFileName };

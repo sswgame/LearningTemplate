@@ -26,23 +26,22 @@ namespace sw
 {
     namespace
     {
-        struct LightProbeBakeInputInternal
-        {
-            /// @brief 방향 수열의 씨앗 — 모든 프로브가 같은 방향을 쏜다(결정적이고, 이웃 프로브의 잡음이 같은 모양이라 보간에서 튀지 않는다).
-            static constexpr uint32 kSeed = 0x2545F491u;
-            /// @brief 레이의 최대 길이(m) — 이보다 먼 면은 하늘로 본다.
-            static constexpr float32 kMaxRayDistance = 1000.0f;
-            /// @brief 닿은 면에서 그림자 레이를 띄우는 거리(m) — 그 면 자신에 닿지 않게 한다.
-            static constexpr float32 kSurfaceOffset = 0.01f;
+        /// @brief 방향 수열의 씨앗 — 모든 프로브가 같은 방향을 쏜다(결정적이고, 이웃 프로브의 잡음이 같은 모양이라 보간에서 튀지 않는다).
+        constexpr uint32 kProbeDirectionSeed = 0x2545F491u;
 
-            /** @brief 면에서 라이트 쪽으로 쏜 레이가 라이트보다 가까이에서 닿으면 가려진 것입니다. 방향광은 끝이 없다. */
-            static bool isOccluded( const IPhysicsScene3D& physics, const float3& origin, const float3& toLight, float32 distance )
-            {
-                const float32    maxDistance = ( distance < 0.0f ) ? kMaxRayDistance : MathUtil::max( distance - kSurfaceOffset, 0.0f );
-                PhysicsCastHit3D hit;
-                return maxDistance > 0.0f && physics.raycast( origin, toLight, maxDistance, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, hit ); // 정적 콜라이더만 든 씬이다(`collectInput`)
-            }
-        };
+        /// @brief 레이의 최대 길이(m) — 이보다 먼 면은 하늘로 본다.
+        constexpr float32 kMaxRayDistance = 1000.0f;
+
+        /// @brief 닿은 면에서 그림자 레이를 띄우는 거리(m) — 그 면 자신에 닿지 않게 한다.
+        constexpr float32 kSurfaceOffset = 0.01f;
+
+        /** @brief 면에서 라이트 쪽으로 쏜 레이가 라이트보다 가까이에서 닿으면 가려진 것입니다. 방향광은 끝이 없다. */
+        bool isOccluded( const IPhysicsScene3D& physics, const float3& origin, const float3& toLight, float32 distance )
+        {
+            const float32    maxDistance = ( distance < 0.0f ) ? kMaxRayDistance : MathUtil::max( distance - kSurfaceOffset, 0.0f );
+            PhysicsCastHit3D hit;
+            return maxDistance > 0.0f && physics.raycast( origin, toLight, maxDistance, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, hit ); // 정적 콜라이더만 든 씬이다(`collectInput`)
+        }
     } // namespace
 
     LightProbeBakeJob::LightProbeBakeJob()
@@ -76,7 +75,6 @@ namespace sw
 
     expected<void> LightProbeBakeJob::begin( const LightProbeGridLayout& layout, const LightProbeBakeInput& input )
     {
-        using Internal           = LightProbeBakeInputInternal;
         *this                    = LightProbeBakeJob{};
         const bool bMissingInput = input._pPhysics == nullptr || input._sampleCount == 0 || layout.getProbeCount() == 0;
         if ( bMissingInput )
@@ -84,7 +82,7 @@ namespace sw
         _input = input;
         // 방향은 한 번만 만든다 — 모든 프로브가 같은 수열을 쓴다.
         _listDirection.reserve( input._sampleCount );
-        DeterministicRandom32 random{ Internal::kSeed };
+        DeterministicRandom32 random{ kProbeDirectionSeed };
         for ( uint32 sampleIndex = 0; sampleIndex < input._sampleCount; ++sampleIndex )
         {
             _listDirection.push_back( SH9Color::makeUniformSphereDirection( random ) );
@@ -99,7 +97,6 @@ namespace sw
 
     bool LightProbeBakeJob::step( uint32 maxProbeCount )
     {
-        using Internal = LightProbeBakeInputInternal;
         if ( _bBegun == false )
             return false;
         const IPhysicsScene3D& physics = *_input._pPhysics;
@@ -113,10 +110,10 @@ namespace sw
             {
                 PhysicsCastHit3D hit;
                 float3           radiance{ 0.0f, 0.0f, 0.0f };
-                if ( physics.raycast( probePosition, direction, Internal::kMaxRayDistance, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, hit ) )
+                if ( physics.raycast( probePosition, direction, kMaxRayDistance, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, hit ) )
                 {
                     // 닿은 면이 튕겨 보내는 빛 — 반사율 × 그 면이 받는 직접광(조명 식과 같은 단위).
-                    const float3 surface = hit._point + hit._normal * Internal::kSurfaceOffset;
+                    const float3 surface = hit._point + hit._normal * kSurfaceOffset;
                     radiance             = LightProbeBakeInput::computeDirectLight( _input, surface, hit._normal ) * _input._bounceAlbedo;
                 }
                 else
@@ -141,7 +138,6 @@ namespace sw
 
     float3 LightProbeBakeInput::computeDirectLight( const LightProbeBakeInput& input, const float3& position, const float3& normal )
     {
-        using Internal = LightProbeBakeInputInternal;
         float3 result{ 0.0f, 0.0f, 0.0f };
         for ( const GPULight& light : input._listLight )
         {
@@ -154,7 +150,7 @@ namespace sw
             const float32 strength       = normalDotLight * attenuation * light._colorIntensity._w;
             if ( strength <= 0.0f )
                 continue;
-            if ( input._pPhysics != nullptr && Internal::isOccluded( *input._pPhysics, position, toLight, distance ) )
+            if ( input._pPhysics != nullptr && isOccluded( *input._pPhysics, position, toLight, distance ) )
                 continue;
             result += float3{ light._colorIntensity._x, light._colorIntensity._y, light._colorIntensity._z } * strength;
         }

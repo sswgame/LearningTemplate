@@ -26,47 +26,44 @@ namespace sw::editor
 {
     namespace
     {
-        struct SelectionBoundsVisualizerInternal
+        void gatherSelectionBounds( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList )
         {
-            static void gather( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList )
+            SelectionBoundsDrawState& drawState       = args._pTools->getSelectionBounds();
+            drawState._drawnBoxCount                  = 0;
+            const EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
+            drawState._sweep.update( selection, EditorPlaySessionSubsystem::getUIState().isPlaying() );
+            // 주황(유니티 선택 외곽선 색) — 테마 강조색은 파랑 계열이라 격자 · 카메라 프러스텀과 섞인다.
+            EditorVisualizerLine selected{};
+            selected._thickness                               = 2.0f;
+            selected._colorRole                               = EditorVisualizerColorRole::SelectionOutline;
+            GameObjectManager*              pSelectionManager = selection.findObjectManager(); // 선택의 씬(미리보기 창이면 그 씬)
+            const vector<GameObjectHandle>& listDrawn         = drawState._sweep.getDrawnHandles();
+            for ( size_t index = 0; index < listDrawn.size(); ++index )
             {
-                SelectionBoundsDrawState& drawState       = args._pTools->getSelectionBounds();
-                drawState._drawnBoxCount                  = 0;
-                const EditorSelectionSubsystem& selection = editor::EditorFocusUtil::getMainSceneSelection();
-                drawState._sweep.update( selection, EditorPlaySessionSubsystem::getUIState().isPlaying() );
-                // 주황(유니티 선택 외곽선 색) — 테마 강조색은 파랑 계열이라 격자 · 카메라 프러스텀과 섞인다.
-                EditorVisualizerLine selected{};
-                selected._thickness                               = 2.0f;
-                selected._colorRole                               = EditorVisualizerColorRole::SelectionOutline;
-                GameObjectManager*              pSelectionManager = selection.findObjectManager(); // 선택의 씬(미리보기 창이면 그 씬)
-                const vector<GameObjectHandle>& listDrawn         = drawState._sweep.getDrawnHandles();
-                for ( size_t index = 0; index < listDrawn.size(); ++index )
-                {
-                    const GameObject* pObject = EditorSelectionSubsystem::resolveIn( pSelectionManager, listDrawn[index] );
-                    if ( pObject == nullptr || pObject->isRenderHidden() )
-                        continue;
-                    outDrawList.addBox( drawState._sweep.getDrawnBoxes()[index], selected );
-                    ++drawState._drawnBoxCount;
-                }
-                const AABB* const pRestBox = drawState._sweep.findRestBox();
-                if ( pRestBox != nullptr )
-                    outDrawList.addBox( *pRestBox, selected );
-                // 호버는 선택보다 약하게 — 테마의 호버 색 · 얇은 선. 이미 고른 오브젝트는 건너뛴다(선택 상자가 이미 있다).
-                const uint64 hoveredID = drawState._hoveredObjectID;
-                if ( hoveredID == 0 )
-                    return;
-                const GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
-                const GameObject*        pHovered = pManager != nullptr ? pManager->findGameObjectByID( hoveredID ) : nullptr;
-                AABB                     box{};
-                const bool               bNoHoverBox = pHovered == nullptr || selection.hasObject( pHovered );
-                if ( bNoHoverBox || pHovered->tryGetWorldBox( box ) == false )
-                    return;
-                EditorVisualizerLine hovered{};
-                hovered._thickness = 1.0f;
-                hovered._colorRole = EditorVisualizerColorRole::Hover;
-                outDrawList.addBox( box, hovered );
+                const GameObject* pObject = EditorSelectionSubsystem::resolveIn( pSelectionManager, listDrawn[index] );
+                if ( pObject == nullptr || pObject->isRenderHidden() )
+                    continue;
+                outDrawList.addBox( drawState._sweep.getDrawnBoxes()[index], selected );
+                ++drawState._drawnBoxCount;
             }
-        };
+            const AABB* const pRestBox = drawState._sweep.findRestBox();
+            if ( pRestBox != nullptr )
+                outDrawList.addBox( *pRestBox, selected );
+            // 호버는 선택보다 약하게 — 테마의 호버 색 · 얇은 선. 이미 고른 오브젝트는 건너뛴다(선택 상자가 이미 있다).
+            const uint64 hoveredID = drawState._hoveredObjectID;
+            if ( hoveredID == 0 )
+                return;
+            const GameObjectManager* pManager = editor::EditorSceneUtil::getActiveObjectManager();
+            const GameObject*        pHovered = pManager != nullptr ? pManager->findGameObjectByID( hoveredID ) : nullptr;
+            AABB                     box{};
+            const bool               bNoHoverBox = pHovered == nullptr || selection.hasObject( pHovered );
+            if ( bNoHoverBox || pHovered->tryGetWorldBox( box ) == false )
+                return;
+            EditorVisualizerLine hovered{};
+            hovered._thickness = 1.0f;
+            hovered._colorRole = EditorVisualizerColorRole::Hover;
+            outDrawList.addBox( box, hovered );
+        }
     } // namespace
 
     void SelectionBoundsCollector::update( const EditorSelectionSubsystem& selection, bool bScenePlaying )
@@ -140,5 +137,5 @@ namespace sw::editor
     }
 
     SW_EDITOR_REGISTER( EditorVisualizerRegistration, SelectionBounds, { "selection_bounds", 40 }, SW_EDITOR_ICON_NAME( "Cube" ), true, SW_LOCKEYREF( "EdVisualizer", "SelectionBoundsLabel" ),
-                        SW_LOCKEYREF( "EdVisualizer", "SelectionBoundsTip" ), &SelectionBoundsVisualizerInternal::gather );
+                        SW_LOCKEYREF( "EdVisualizer", "SelectionBoundsTip" ), &gatherSelectionBounds );
 } // namespace sw::editor

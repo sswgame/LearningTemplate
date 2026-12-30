@@ -22,19 +22,16 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorExtensionRegistryDumpInternal
+        /** @brief 레지스트리의 id 를 순서대로 한 줄씩 남깁니다. */
+        template <typename TRegistration>
+        void dumpIDs()
         {
-            /** @brief 레지스트리의 id 를 순서대로 한 줄씩 남깁니다. */
-            template <typename TRegistration>
-            static void dumpIDs()
+            using Registry = NamedEntryRegistry<TRegistration>;
+            for ( uint32 index = 0; index < Registry::getCount(); ++index )
             {
-                using Registry = NamedEntryRegistry<TRegistration>;
-                for ( uint32 index = 0; index < Registry::getCount(); ++index )
-                {
-                    SW_LOG_INFO_ID( "EditorExtensionRegistryDump.EditorExtensionRegistry", "EditorExtensionRegistry|%#|%#", TRegistration::kEntryType, Registry::getAt( index )._pID );
-                }
+                SW_LOG_INFO_ID( "EditorExtensionRegistryDump.EditorExtensionRegistry", "EditorExtensionRegistry|%#|%#", TRegistration::kEntryType, Registry::getAt( index )._pID );
             }
-        };
+        }
     } // namespace
 
     // 이 파일만 읽으므로 여기서 정의한다(헤더에 선언하지 않는다).
@@ -52,13 +49,13 @@ namespace sw::editor
             SW_LOG_INFO_ID( "EditorExtensionRegistryDump.EditorExtensionRegistryPanel", "EditorExtensionRegistry|panel|%#|%#|%#", entry._id.c_str(), EnumNameCache::getEnumName( entry._category ),
                             entry._title.c_str() );
         }
-        EditorExtensionRegistryDumpInternal::dumpIDs<EditorPopupRegistration>();
-        EditorExtensionRegistryDumpInternal::dumpIDs<EditorInspectorRegistration>();
-        EditorExtensionRegistryDumpInternal::dumpIDs<EditorVisualizerRegistration>();
-        EditorExtensionRegistryDumpInternal::dumpIDs<EditorStatusBarItemRegistration>();
-        EditorExtensionRegistryDumpInternal::dumpIDs<EditorMultiplayerTabRegistration>();
-        EditorExtensionRegistryDumpInternal::dumpIDs<EditorFrameStepRegistration>();
-        EditorExtensionRegistryDumpInternal::dumpIDs<EditorGameStepRegistration>();
+        dumpIDs<EditorPopupRegistration>();
+        dumpIDs<EditorInspectorRegistration>();
+        dumpIDs<EditorVisualizerRegistration>();
+        dumpIDs<EditorStatusBarItemRegistration>();
+        dumpIDs<EditorMultiplayerTabRegistration>();
+        dumpIDs<EditorFrameStepRegistration>();
+        dumpIDs<EditorGameStepRegistration>();
 
         const EditorCommandSubsystem& registry = editor::EditorSubsystem::getSubsystem<EditorCommandSubsystem>();
         for ( const EditorCommandSubsystem::Menu& menu : registry.getMenus() )

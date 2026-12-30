@@ -26,26 +26,23 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorViewportPickViewModelInternal
+        /** @brief 상자 선택 사각형이 오브젝트에 걸치는지 봅니다(`EditorViewportPickViewModel::selectInRect`). 피벗 한 점만 보면 큰 물체를 반쯤 덮어도 고르지 못한다(감사 E-10). */
+        bool isTouchedByRect( const GameObject& object, const SceneComponent& root, const EditorViewportPickInput& input, const float2& minPosition, const float2& maxPosition )
         {
-            /** @brief 상자 선택 사각형이 오브젝트에 걸치는지 봅니다(`EditorViewportPickViewModel::selectInRect`). 피벗 한 점만 보면 큰 물체를 반쯤 덮어도 고르지 못한다(감사 E-10). */
-            static bool isTouchedByRect( const GameObject& object, const SceneComponent& root, const EditorViewportPickInput& input, const float2& minPosition, const float2& maxPosition )
+            AABB box{};
+            if ( object.tryGetWorldBox( box ) == false )
             {
-                AABB box{};
-                if ( object.tryGetWorldBox( box ) == false )
-                {
-                    float2 screen{};
-                    if ( EditorViewportProjection::projectPoint( input._viewProj, root.getWorldPosition(), input._canvasPosition, input._canvasSize, screen ) == false )
-                        return false;
-                    return minPosition._x <= screen._x && screen._x <= maxPosition._x && minPosition._y <= screen._y && screen._y <= maxPosition._y;
-                }
-                float2 screenMin{};
-                float2 screenMax{};
-                if ( SceneViewQuery::projectBoxRect( input._viewProj, box, input._canvasPosition, input._canvasSize, screenMin, screenMax ) == false )
+                float2 screen{};
+                if ( EditorViewportProjection::projectPoint( input._viewProj, root.getWorldPosition(), input._canvasPosition, input._canvasSize, screen ) == false )
                     return false;
-                return screenMin._x <= maxPosition._x && minPosition._x <= screenMax._x && screenMin._y <= maxPosition._y && minPosition._y <= screenMax._y;
+                return minPosition._x <= screen._x && screen._x <= maxPosition._x && minPosition._y <= screen._y && screen._y <= maxPosition._y;
             }
-        };
+            float2 screenMin{};
+            float2 screenMax{};
+            if ( SceneViewQuery::projectBoxRect( input._viewProj, box, input._canvasPosition, input._canvasSize, screenMin, screenMax ) == false )
+                return false;
+            return screenMin._x <= maxPosition._x && minPosition._x <= screenMax._x && screenMin._y <= maxPosition._y && minPosition._y <= screenMax._y;
+        }
     } // namespace
 
     uint32 EditorViewportPickViewModel::findBillboardAt( const vector<EditorVisualizerScreenBillboard>& listBillboard, const float2& point )
@@ -131,7 +128,7 @@ namespace sw::editor
             const bool            bSkipped = pCandidate->getObjectID() == input._skipObjectID || pRoot == nullptr || pCandidate->isRenderHidden() || workspace.isObjectLocked( pCandidate->getObjectID() );
             if ( bSkipped )
                 return;
-            if ( EditorViewportPickViewModelInternal::isTouchedByRect( *pCandidate, *pRoot, input, minPosition, maxPosition ) )
+            if ( isTouchedByRect( *pCandidate, *pRoot, input, minPosition, maxPosition ) )
                 listInside.push_back( pCandidate );
         } );
         if ( listInside.empty() == false )

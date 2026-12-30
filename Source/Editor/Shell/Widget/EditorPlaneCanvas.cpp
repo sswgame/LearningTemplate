@@ -15,38 +15,35 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorPlaneCanvasInternal
-        {
-            static constexpr EditorPx kHandleRadius{ 5.0f };                          ///< 손잡이 반지름(픽셀, DPI 전). 누름 판정은 이 반지름의 정사각형이다
-            static constexpr float32  kSelectedHandleScale = 1.25f;                   ///< 고른 손잡이는 조금 크게(시간축 위젯의 고른 키와 같다)
-            static constexpr float32  kMaxGridLineCount    = 16.0f;                   ///< 한 축의 격자선 수 상한 — 걸음은 이 수를 넘지 않는 가장 작은 1 · 2 · 5 × 10^n
-            static constexpr float32  kGridAlpha           = 0.25f;                   ///< 격자선의 불투명도(흐린 글자색 기준)
-            static constexpr float32  kMinSpan             = MathUtil::kLooseEpsilon; ///< 0 으로 나누지 않게 하는 가장 좁은 보이는 범위
-            static constexpr float32  kStepBase            = 10.0f;                   ///< 격자 걸음의 자릿수 밑
-            static constexpr float32  kArrStepMultiple[]   = { 1.0f, 2.0f, 5.0f, kStepBase };
-            static constexpr int32    kCircleSegmentCount  = 48; ///< 원 테두리를 그리는 선분 수
+        constexpr EditorPx kHandleRadius{ 5.0f };                               ///< 손잡이 반지름(픽셀, DPI 전). 누름 판정은 이 반지름의 정사각형이다
+        constexpr float32  kSelectedHandleScale      = 1.25f;                   ///< 고른 손잡이는 조금 크게(시간축 위젯의 고른 키와 같다)
+        constexpr float32  kMaxGridLineCount         = 16.0f;                   ///< 한 축의 격자선 수 상한 — 걸음은 이 수를 넘지 않는 가장 작은 1 · 2 · 5 × 10^n
+        constexpr float32  kGridAlpha                = 0.25f;                   ///< 격자선의 불투명도(흐린 글자색 기준)
+        constexpr float32  kCanvasMinSpan            = MathUtil::kLooseEpsilon; ///< 0 으로 나누지 않게 하는 가장 좁은 보이는 범위
+        constexpr float32  kStepBase                 = 10.0f;                   ///< 격자 걸음의 자릿수 밑
+        constexpr float32  kArrStepMultiple[]        = { 1.0f, 2.0f, 5.0f, kStepBase };
+        constexpr int32    kCanvasCircleSegmentCount = 48; ///< 원 테두리를 그리는 선분 수
 
-            /** @brief 폭 @p span 을 `kMaxGridLineCount` 줄 이하로 나누는 가장 작은 1 · 2 · 5 × 10^n 걸음입니다. 화면 크기를 보지 않아 창이 달라도 같은 걸음이다. */
-            static float32 chooseGridStep( float32 span )
+        /** @brief 폭 @p span 을 `kMaxGridLineCount` 줄 이하로 나누는 가장 작은 1 · 2 · 5 × 10^n 걸음입니다. 화면 크기를 보지 않아 창이 달라도 같은 걸음이다. */
+        float32 chooseGridStep( float32 span )
+        {
+            const float32 minStep   = span / kMaxGridLineCount;
+            float32       magnitude = 1.0f;
+            while ( magnitude > minStep )
             {
-                const float32 minStep   = span / kMaxGridLineCount;
-                float32       magnitude = 1.0f;
-                while ( magnitude > minStep )
-                {
-                    magnitude /= kStepBase;
-                }
-                while ( magnitude * kStepBase <= minStep )
-                {
-                    magnitude *= kStepBase;
-                }
-                for ( const float32 multiple : kArrStepMultiple )
-                {
-                    if ( magnitude * multiple >= minStep )
-                        return magnitude * multiple;
-                }
-                return magnitude * kStepBase;
+                magnitude /= kStepBase;
             }
-        };
+            while ( magnitude * kStepBase <= minStep )
+            {
+                magnitude *= kStepBase;
+            }
+            for ( const float32 multiple : kArrStepMultiple )
+            {
+                if ( magnitude * multiple >= minStep )
+                    return magnitude * multiple;
+            }
+            return magnitude * kStepBase;
+        }
     } // namespace
 
     EditorPlaneCanvas::EditorPlaneCanvas( const utf8* pID, const EditorHeight& height, const float2& viewMin, const float2& viewMax, State& state )
@@ -60,14 +57,13 @@ namespace sw::editor
         , _scale{ 1.0f }
         , _gridStep{ 1.0f }
     {
-        using Internal       = EditorPlaneCanvasInternal;
         const ImVec2  origin = ImGui::GetCursorScreenPos();
-        const float32 spanX  = MathUtil::max( viewMax._x - viewMin._x, Internal::kMinSpan );
-        const float32 spanY  = MathUtil::max( viewMax._y - viewMin._y, Internal::kMinSpan );
+        const float32 spanX  = MathUtil::max( viewMax._x - viewMin._x, kCanvasMinSpan );
+        const float32 spanY  = MathUtil::max( viewMax._y - viewMin._y, kCanvasMinSpan );
         _origin              = float2{ origin.x, origin.y };
         _size                = float2{ MathUtil::max( ImGui::GetContentRegionAvail().x, 1.0f ), MathUtil::max( height.toImGui(), 1.0f ) };
         _scale               = MathUtil::min( _size._x / spanX, _size._y / spanY );
-        _gridStep            = Internal::chooseGridStep( MathUtil::max( spanX, spanY ) );
+        _gridStep            = chooseGridStep( MathUtil::max( spanX, spanY ) );
 
         ImDrawList*  pDrawList = ImGui::GetWindowDrawList();
         const ImVec2 corner{ _origin._x + _size._x, _origin._y + _size._y };
@@ -91,9 +87,8 @@ namespace sw::editor
 
     void EditorPlaneCanvas::drawGrid( const utf8* pMarkPrefix ) const
     {
-        using Internal       = EditorPlaneCanvasInternal;
-        const uint32  color  = ImGui::GetColorU32( ImGuiCol_TextDisabled, Internal::kGridAlpha );
-        const float32 radius = Internal::kHandleRadius.toScreen();
+        const uint32  color  = ImGui::GetColorU32( ImGuiCol_TextDisabled, kGridAlpha );
+        const float32 radius = kHandleRadius.toScreen();
         const int32   firstX = MathUtil::roundToInt<int32>( MathUtil::ceil( _viewMin._x / _gridStep ) );
         const int32   lastX  = MathUtil::roundToInt<int32>( MathUtil::floor( _viewMax._x / _gridStep ) );
         const int32   firstY = MathUtil::roundToInt<int32>( MathUtil::ceil( _viewMin._y / _gridStep ) );
@@ -139,14 +134,13 @@ namespace sw::editor
     void EditorPlaneCanvas::drawCircle( const float2& center, float32 radius, uint32 color ) const
     {
         const float2 screenCenter = toScreen( center );
-        ImGui::GetWindowDrawList()->AddCircle( ImVec2( screenCenter._x, screenCenter._y ), radius * _scale, color, EditorPlaneCanvasInternal::kCircleSegmentCount );
+        ImGui::GetWindowDrawList()->AddCircle( ImVec2( screenCenter._x, screenCenter._y ), radius * _scale, color, kCanvasCircleSegmentCount );
     }
 
     EditorPlaneCanvas::HandleResult EditorPlaneCanvas::drawHandle( int32 handleID, const float2& position, bool bSelected )
     {
-        using Internal = EditorPlaneCanvasInternal;
         const ScopedEditorID idScope( handleID );
-        const float32        radius = Internal::kHandleRadius.toScreen();
+        const float32        radius = kHandleRadius.toScreen();
         const float2         anchor = toScreen( position );
         ImGui::SetCursorScreenPos( ImVec2( anchor._x - radius, anchor._y - radius ) );
         (void)EditorWidgets::invisibleButton( "##handle", EditorSize::measured( radius * 2.0f, radius * 2.0f ) );
@@ -186,7 +180,7 @@ namespace sw::editor
 
         // 끄는 중이면 놓일 자리에 그린다
         const float2  center = toScreen( result._position );
-        const float32 size   = bSelected ? radius * Internal::kSelectedHandleScale : radius;
+        const float32 size   = bSelected ? radius * kSelectedHandleScale : radius;
         ImGui::GetWindowDrawList()->AddCircleFilled( ImVec2( center._x, center._y ), size, ImGui::GetColorU32( bSelected ? ImGuiCol_CheckMark : ImGuiCol_PlotHistogram ) );
         return result;
     }

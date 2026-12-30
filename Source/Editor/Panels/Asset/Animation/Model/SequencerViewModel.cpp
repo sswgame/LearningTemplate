@@ -23,14 +23,14 @@ namespace sw::editor
 {
     namespace
     {
-        struct SequencerViewModelInternal
-        {
-            /** @brief 문맥 플레이어가 없을 때 미리보기가 쓰는 초당 프레임입니다(플레이어 기본값과 같다). */
-            static constexpr float32 kDefaultFramesPerSecond = 30.0f;
+        /** @brief 문맥 플레이어가 없을 때 미리보기가 쓰는 초당 프레임입니다(플레이어 기본값과 같다). */
+        constexpr float32 kSequencerFramesPerSecond = 30.0f;
 
-            /** @brief 에디터에서 고른 오브젝트입니다. 고른 것이 없으면 nullptr 입니다(메인 씬의 선택 — 언리얼 시퀀서도 레벨 선택의 액터를 바인딩에 더한다). */
-            static GameObject* findSelectedObject() { return editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject(); }
-        };
+        /** @brief 에디터에서 고른 오브젝트입니다. 고른 것이 없으면 nullptr 입니다(메인 씬의 선택 — 언리얼 시퀀서도 레벨 선택의 액터를 바인딩에 더한다). */
+        GameObject* findSequencerSelectedObject()
+        {
+            return editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject();
+        }
     } // namespace
 
     SequencerViewModel::SequencerViewModel()
@@ -69,7 +69,7 @@ namespace sw::editor
     {
         const SequencePlayerComponent*     pPlayer         = findBindingContext( documentPath );
         const vector<SequenceBindingSlot>& listSlot        = pPlayer != nullptr ? pPlayer->getBindings() : _listNoSlot;
-        const float32                      framesPerSecond = pPlayer != nullptr ? pPlayer->getFramesPerSecond() : SequencerViewModelInternal::kDefaultFramesPerSecond;
+        const float32                      framesPerSecond = pPlayer != nullptr ? pPlayer->getFramesPerSecond() : kSequencerFramesPerSecond;
         return SequencePlayback::Context{ editor::EditorSceneUtil::getActiveObjectManager(), asset, listSlot, framesPerSecond, 1.0f }; // 미리보기는 지금 프레임만 맞춘다(속도 없음)
     }
 
@@ -80,7 +80,7 @@ namespace sw::editor
         outState._selectionName.clear();
         const SequencePlayerComponent* pContext      = findBindingContext( documentPath );
         const GameObject*              pContextOwner = pContext != nullptr ? &pContext->getOwner() : nullptr;
-        const GameObject*              pSelected     = SequencerViewModelInternal::findSelectedObject();
+        const GameObject*              pSelected     = findSequencerSelectedObject();
         outState._bHasContext                        = pContext != nullptr ? SW_TRUE : SW_FALSE;
         outState._bHasSelection                      = pSelected != nullptr ? SW_TRUE : SW_FALSE;
         if ( pContextOwner != nullptr )
@@ -114,7 +114,7 @@ namespace sw::editor
             return false; // 바인딩을 더하지 못했다(빈 이름) — 묶을 칸이 없다
         EditorTransaction        transaction;
         SequencePlayerComponent* pContext = findBindingContext( documentPath );
-        GameObject*              pTarget  = SequencerViewModelInternal::findSelectedObject();
+        GameObject*              pTarget  = findSequencerSelectedObject();
         GameObject*              pOwner   = pContext != nullptr ? &pContext->getOwner() : nullptr;
         if ( pOwner == nullptr || pTarget == nullptr )
             return false;
