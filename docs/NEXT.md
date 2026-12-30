@@ -15,6 +15,8 @@
 - DevCounter 멤버가 배포 객체에 1 바이트를 남기지 않게 바꾼다(사용자 지적 2026-12-31, 갈래 w-devcounter, 이번 묶음).
 - 배포 배치로 칸 순서를 다시 잰다(2026-12-31): 이번 묶음의 배포 빌드 뒤 `py -3 -m Scripts struct-padding --preset Ninja-Shipping`. 지금까지는 개발 칸이 든 Release 배치로만 맞췄다. 개발 구성 크기가 늘지 않는 순서를 고른다.
 - 테스트 틀 · 시나리오 개편 1 ~ 7 단계를 모두 끝낸 뒤 push 한다(사용자 결정 2026-12-31 "다해", 계획: `reports/test-restructure-plan.md`): T1 스케줄 · T3 백엔드 나누기 · T4 changed/gpu-release 합치기 · T6 단위 자식 케이스 · T7 긴 시나리오 층 나누기는 바로, T2 부하 확인용 그리기 줄이기(w-cardpress · w-devleft 병합 뒤) · T5 네트워크 세션(w-gamea · w-gameb 병합 뒤).
+- 빌드 시간 누수를 고친다(`reports/pch-survey.md`, 사용자 결정 2026-12-31, 갈래 w-pchfix): `EngineABIDigest.cpp` 198 개가 PCH 를 끄고 헤더를 다시 읽는다 · DevFeature · EditorPlugin 이 거의 같은 PCH 를 따로 굽는다. 헤더가 쓰지 않는 include 후보 377 곳도 이번에 뺀다(갈래 w-unusedinc).
+- 컴포넌트일 필요가 없는 하위 개념 컴포넌트를 주인에 합친다(사용자 지시 2026-12-31, 조사: `reports/component-survey.md`).
 - 커밋 남긴 일 50 은 확인만 남았다: RenderDoc 을 붙인 무인 시나리오에서 `renderdoc.capture` 가 `.rdc` 를 만드는지 본다(`reports/w-left13.md`).
 - 훅 오탐을 고친 뒤(w-toolfail) 하루 기록으로 도구 거절 수(특히 `no-shell-code-exploration` · `no-polling-wait`)를 2026-12-30 값(137 · 40)과 견준다.
 
