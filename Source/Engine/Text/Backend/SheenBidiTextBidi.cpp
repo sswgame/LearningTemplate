@@ -1,18 +1,20 @@
+/**
+ * @file SheenBidiTextBidi.cpp
+ * @brief 복합 문자 빌드(`SW_ENABLE_COMPLEX_TEXT`)의 `TextBidi::resolveLevels` 입니다. 전체 UAX #9 수준을 SheenBidi 로 구합니다(다른 빌드는 `SimpleTextBidi.cpp`).
+ */
 #include "pch.h"
 
-#if defined( SW_TEXT_COMPLEX_SHAPING )
-    #include "Core/Memory/Memory.h"
+#include "Core/Memory/Memory.h"
 
-    #include "Engine/Text/Backend/ComplexBidiUtil.h"
-    #include "Engine/Text/TextBidi.h"
+#include "Engine/Text/TextBidi.h"
 
-    #include <SheenBidi/SheenBidi.h>
+#include <SheenBidi/SheenBidi.h>
 
 namespace sw
 {
     namespace
     {
-        struct ComplexBidiUtilInternal
+        struct SheenBidiTextBidiInternal
         {
             static void* allocate( SBUInteger size, void* /*pInfo*/ ) { return Memory::allocate( static_cast<size_t>( size ) ); }
             static void* reallocate( void* pBlock, SBUInteger newSize, void* /*pInfo*/ ) { return Memory::reallocate( pBlock, static_cast<size_t>( newSize ) ); }
@@ -27,9 +29,9 @@ namespace sw
                 [[maybe_unused]] static const bool s_bRouted = []()
                 {
                     SBAllocatorProtocol protocol{};
-                    protocol.allocateBlock   = &ComplexBidiUtilInternal::allocate;
-                    protocol.reallocateBlock = &ComplexBidiUtilInternal::reallocate;
-                    protocol.deallocateBlock = &ComplexBidiUtilInternal::free;
+                    protocol.allocateBlock   = &SheenBidiTextBidiInternal::allocate;
+                    protocol.reallocateBlock = &SheenBidiTextBidiInternal::reallocate;
+                    protocol.deallocateBlock = &SheenBidiTextBidiInternal::free;
                     SBAllocatorSetDefault( SBAllocatorCreate( &protocol, nullptr ) );
                     return true;
                 }();
@@ -37,14 +39,14 @@ namespace sw
         };
     } // namespace
 
-    void ComplexBidiUtil::resolveLevels( const vector<uint32>& listCodepoint, TextDirection paragraphDirection, vector<uint8>& outListLevel )
+    void TextBidi::resolveLevels( const vector<uint32>& listCodepoint, TextDirection paragraphDirection, vector<uint8>& outListLevel )
     {
-        const uint8 paragraphLevel = TextBidi::getParagraphLevel( paragraphDirection );
+        const uint8 paragraphLevel = getParagraphLevel( paragraphDirection );
         outListLevel.assign( listCodepoint.size(), paragraphLevel );
         if ( listCodepoint.empty() )
             return;
 
-        ComplexBidiUtilInternal::installAllocator();
+        SheenBidiTextBidiInternal::installAllocator();
         // 코드 포인트 열을 UTF-32 로 넘기면 SheenBidi 의 위치가 곧 코드 포인트 번호다(바이트 위치로 바꿀 일이 없다).
         SBCodepointSequence sequence{};
         sequence.stringEncoding  = SBStringEncodingUTF32;
@@ -73,4 +75,3 @@ namespace sw
         SBAlgorithmRelease( algorithm );
     }
 } // namespace sw
-#endif

@@ -39,6 +39,13 @@ foreach(rhi_backend_name IN LISTS SW_RHI_BACKEND_NAMES)
 	endif()
 endforeach()
 
+# 글자의 양방향 수준 · 기본 셰이퍼 몸통은 구성이 한쪽만 짓는다 — 켜면 `Text/Backend` 의 HarfBuzz · SheenBidi 파일, 끄면 `SimpleTextBidi.cpp`(패키지 링크는 아래 4).
+if(SW_ENABLE_COMPLEX_TEXT)
+	sw_remove_excluded_sources(list_engine_source "/Source/Engine/Text/SimpleTextBidi\\.cpp$")
+else()
+	sw_remove_excluded_sources(list_engine_source "/Source/Engine/Text/Backend/(HarfBuzzTextShaper|SheenBidiTextBidi)\\.cpp$")
+endif()
+
 # 자동화 실행기(실행기 · 세션 · 판정 · 보고 · 시나리오 녹화)는 엔진에 없다 — 개발 도구 `Dev/Tools/Client/Automation` 이 짓는다(배포 · 전용 서버는 짓지 않는다).
 # 엔진에 남는 것은 배포 런타임이 쓰는 것이다: `AutomationReadiness`(렌더러가 낸다).
 # 감시 값 형식(`AutomationWatchValue.h`)과 감시 값 등록 · 읽기(질의 · 대상 고르기), 단계 · 차단 조건 등록 표, 시나리오 형식 · 단계 문맥 · 단계 인자 · 임시 폴더 · 시한 · 자동 플레이 등록과 실행기만 쓰는 것은 `Dev/Engine/` 에 있다.
@@ -286,10 +293,10 @@ target_link_libraries(Engine PRIVATE recastnavigation)
 # 글자 래스터화 — FreeType(x64-windows 는 freetype.dll, 리눅스는 정적). 헤더는 Text/Backend 에서만 include 한다(Engine/Text/IFontRasterizer.h 뒤).
 target_link_libraries(Engine PRIVATE freetype)
 # 복합 문자 셰이핑 — HarfBuzz(ITextShaper 뒤) + SheenBidi(TextBidi 의 수준 뒤). 헤더는 Text/Backend 에서만 include 한다.
-# 구현 소스는 늘 GLOB 에 들고 `SW_TEXT_COMPLEX_SHAPING` 이 없으면 빈 TU 다(Tracy 와 같은 방식). 켜면 두 패키지가 필수다(ThirdParty/harfbuzz · sheenbidi).
+# 구현 소스는 위 1) 이 고른다. 켜면 두 패키지가 필수다(ThirdParty/harfbuzz · sheenbidi).
 if(SW_ENABLE_COMPLEX_TEXT)
 	target_link_libraries(Engine PRIVATE harfbuzz sheenbidi)
-	# PUBLIC — 테스트가 이 빌드의 셰이퍼를 알고 기대값을 고른다(TestTextShaper).
+	# PUBLIC — 테스트만 읽는다. 이 빌드의 셰이퍼를 알고 기대값을 고른다(TestTextShaper · TestComplexShaping).
 	target_compile_definitions(Engine PUBLIC SW_TEXT_COMPLEX_SHAPING)
 	sw_log(Module STATUS "Engine: Complex text shaping enabled (HarfBuzz + SheenBidi)")
 endif()

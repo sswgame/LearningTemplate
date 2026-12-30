@@ -5,7 +5,7 @@
  *          지원하는 것은 강한 L 과 R, 숫자(W7. 앞 강한 문자가 L 이면 L), 중립(N1, N2. 양쪽이 같으면 그 방향, 다르면 문단 방향), 단락 구분(`\n`),
  *          덮어쓰기 한 겹(RLO, LRO … PDF. 안의 글자를 모두 강한 R 이나 L 로 보며, 의사 문화권 `qps-plocm` 이 쓴다), 줄 끝 공백은 문단 수준(L1, 배치가 처리),
  *          RTL 수준의 괄호 거울(L4)이다. 지원하지 않는 것은 중첩된 방향 제어(LRE, RLE, LRI, RLI, FSI, PDI 와 둘 이상의 덮어쓰기), 숫자 앞뒤 기호의 세부 규칙
- *          (W2 ~ W6. 아랍 숫자와 유럽 숫자를 가르지 않는다), 아랍어 연결형(셰이퍼의 일)이다. 복합 문자 빌드(`SW_ENABLE_COMPLEX_TEXT`)는 수준만 SheenBidi(`Text/Backend/ComplexBidiUtil`)가 정하고 나머지는 이 파일 그대로다.
+ *          (W2 ~ W6. 아랍 숫자와 유럽 숫자를 가르지 않는다), 아랍어 연결형(셰이퍼의 일)이다. 수준(`resolveLevels`)의 몸통은 빌드가 고른다 — 이 단순 버전은 `SimpleTextBidi.cpp`, 복합 문자 빌드(`SW_ENABLE_COMPLEX_TEXT`)의 전체 UAX #9 는 `Backend/SheenBidiTextBidi.cpp` 다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
