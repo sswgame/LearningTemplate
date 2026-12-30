@@ -11,6 +11,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -21,6 +22,7 @@
 
 namespace sw
 {
+    class INetSecurityProvider;
     class SecretBuffer;
 
     /**
@@ -90,16 +92,69 @@ namespace sw
     };
 
     /**
+     * @class NetSecurityProviderRef
+     * @brief 제공자보다 오래 살 수 있는 쪽(걸린 읽기 · 엔진 서비스)이 드는 제공자 참조입니다. 제공자가 내려가면(`INetSecurityProvider::retire`) 사본까지 모두 빕니다.
+     * @details 제공자마다 칸이 하나이고 사본은 그 칸을 함께 든다. 알림을 구독하지 않으므로 아무 스레드에서나 복사하고 지운다. 비지 않은 참조만 있다(복사만 되고 옮겨지지 않는다).
+     *          `WeakRef` 를 쓰지 않는 까닭: 한 스레드 형식이라, 다른 스레드가 부르는 중인 함수를 내려감이 기다리게 할 수 없다.
+     */
+    class NetSecurityProviderRef
+    {
+    private:
+        /** @brief 제공자 하나의 칸입니다. 부르는 쪽은 공유로, 내려감은 독점으로 잡는다. 다른 잠금 안에서 잡아도 되고, 이 안에서는 제공자 함수만 부른다. */
+        struct Slot
+        {
+            spin_lock                        _mutex{};
+            INetSecurityProvider* _pProvider SW_GUARDED_BY( _mutex ){ nullptr }; ///< 내려갔으면 null
+        };
+
+    public:
+        /**
+         * @class ScopedAccess
+         * @brief 제공자의 함수를 부르는 범위입니다. 살아 있는 동안 제공자의 내려감이 기다립니다. 이 범위 안에서 로그를 쓰거나 다른 잠금을 잡지 않습니다.
+         */
+        class [[nodiscard]] ScopedAccess final
+        {
+        public:
+            explicit ScopedAccess( const NetSecurityProviderRef& provider ) SW_NO_THREAD_SAFETY_ANALYSIS
+                : _lock{ provider._pSlot->_mutex },
+                  _pProvider{ provider._pSlot->_pProvider }
+            {
+            }
+
+            /** @brief 제공자입니다. 이미 내려갔으면 nullptr 입니다. */
+            INetSecurityProvider* get() const { return _pProvider; }
+
+        private:
+            shared_lock<spin_lock> _lock;
+            INetSecurityProvider*  _pProvider;
+        };
+
+        NetSecurityProviderRef( const NetSecurityProviderRef& )            = default;
+        NetSecurityProviderRef& operator=( const NetSecurityProviderRef& ) = default;
+
+    private:
+        friend class INetSecurityProvider;
+
+        /** @brief 칸은 엔진 이미지에서 만든다(`INetSecurityProvider.cpp`). 구현 모듈이 만들면 마지막 사본이 내려간 모듈의 코드로 칸을 지운다. */
+        SW_API explicit NetSecurityProviderRef( INetSecurityProvider& provider );
+        /** @brief 칸을 비웁니다. 부르는 중인 `ScopedAccess` 가 끝나기를 기다립니다. */
+        SW_API void clear();
+
+    private:
+        shared_ptr<Slot> _pSlot; ///< null 이 아니다
+    };
+
+    /**
      * @class INetSecurityProvider
      * @brief 암호 원시 연산의 API 입니다. 모든 함수는 아무 스레드에서나 부른다(구현이 스레드 안전). `subscribeRetiring` · `retire` 만 게임 스레드다.
      * @details 구현은 모듈의 것이다. 제공자와 제공자가 만든 객체(`INetAEAD` · `ITLSContext` · `ITLSSession`)는 구현 모듈의 코드라 그 라이브러리가 내려가면 쓸 수 없다 —
-     *          모듈보다 오래 사는 쪽(엔진 서비스)이 쥐려면 `subscribeRetiring` 으로 놓을 일을 건다. 구현을 든 모듈 서브시스템이 내려가기 전에 `retire` 를 부르므로,
+     *          모듈보다 오래 사는 쪽(엔진 서비스)은 제공자만 부르면 `getRef` 의 사본을 들고, 제공자가 만든 객체를 쥐면 `subscribeRetiring` 으로 놓을 일을 건다. 구현을 든 모듈 서브시스템이 내려가기 전에 `retire` 를 부르므로,
      *          서브시스템의 종료 순서가 어떻든 쥔 쪽은 코드가 살아 있을 때 놓는다.
      */
     class SW_API INetSecurityProvider
     {
     public:
-        INetSecurityProvider() = default;
+        INetSecurityProvider();
         /** @brief `retire` 를 잊은 구현도 쥔 쪽을 남기지 않습니다(이때 제공자의 가상 함수는 이미 부를 수 없다 — 쥔 쪽이 만든 객체만 놓는다). */
         virtual ~INetSecurityProvider() { retire(); }
 
@@ -110,8 +165,10 @@ namespace sw
 
         /** @brief 이 제공자가 내려가기 전에 부를 함수를 겁니다 — 제공자의 포인터와 제공자가 만든 객체를 모두 놓아야 합니다. 구독이 사라지면 풀립니다. */
         [[nodiscard]] Subscription subscribeRetiring( const Delegate<void()>& onRetiring ) { return _onRetiring.add( onRetiring ); }
-        /** @brief 쥔 쪽이 모두 놓게 합니다. 구현을 든 쪽이 구현을 지우기 전에 부릅니다. 두 번 불러도 됩니다. */
-        void retire() { _onRetiring.broadcast(); }
+        /** @brief 제공자보다 오래 살 수 있는 쪽이 들 참조입니다. 아무 스레드에서나 복사한다. */
+        const NetSecurityProviderRef& getRef() const { return _ref; }
+        /** @brief 참조를 비우고 쥔 쪽이 모두 놓게 합니다. 구현을 든 쪽이 구현을 지우기 전에 부릅니다. 두 번 불러도 됩니다. */
+        void retire();
 
         /** @brief 암호용 난수(CSPRNG)로 채웁니다. */
         [[nodiscard]] virtual bool fillRandomBytes( uint8* pOut, int32 size )           = 0;
@@ -162,6 +219,7 @@ namespace sw
                                                                 string& outLeafPrivateKeyPEM ) = 0;
 
     private:
+        NetSecurityProviderRef    _ref;
         MulticastDelegate<void()> _onRetiring; ///< 쥔 쪽이 놓을 일(`subscribeRetiring`)
     };
 } // namespace sw

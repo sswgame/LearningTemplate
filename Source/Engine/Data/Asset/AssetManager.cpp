@@ -177,8 +177,7 @@ namespace sw
             trust = PackPatchTrust::resolve( pEngineConfig->_patchTrustPublicKeyXHex, pEngineConfig->_patchTrustPublicKeyYHex );
             if ( trust.has_value() == false )
                 return false;
-            if ( _pPackManager->setPatchTrust( *trust ) == false )
-                return false;
+            _pPackManager->setPatchTrust( *trust );
         }
 
         // DLC 팩은 소유를 확인한 뒤에만 붙는다. 전용 서버는 설치된 DLC 를 모두 붙인다(`PackManager::makeStartupDLCValidator`).

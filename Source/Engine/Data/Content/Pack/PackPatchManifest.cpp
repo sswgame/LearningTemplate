@@ -365,7 +365,7 @@ namespace sw
         return true;
     }
 
-    PackSignatureResult PackSignature::verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, string_view payload, string_view signatureHex )
+    PackSignatureResult PackSignature::verify( const NetSecurityProviderRef& provider, const NetPublicKey& publicKey, string_view payload, string_view signatureHex )
     {
         if ( publicKey._algorithm != NetSignatureAlgorithm::EcdsaP256Sha256 )
             return PackSignatureResult::WrongKey;
@@ -374,11 +374,14 @@ namespace sw
             return PackSignatureResult::Malformed;
         if ( payload.size() > static_cast<size_t>( MathUtil::kMaxInt32 ) )
             return PackSignatureResult::Mismatch;
-        const bool bVerified = provider.verifySignature( publicKey, reinterpret_cast<const uint8*>( payload.data() ), static_cast<int32>( payload.size() ), listSignature.data(), static_cast<int32>( listSignature.size() ) );
+        const NetSecurityProviderRef::ScopedAccess access{ provider };
+        if ( access.get() == nullptr )
+            return PackSignatureResult::ProviderRetired;
+        const bool bVerified = access.get()->verifySignature( publicKey, reinterpret_cast<const uint8*>( payload.data() ), static_cast<int32>( payload.size() ), listSignature.data(), static_cast<int32>( listSignature.size() ) );
         return bVerified ? PackSignatureResult::Verified : PackSignatureResult::Mismatch;
     }
 
-    optional<PackIndexTrust> PackPatchManifest::verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, const PackPatchManifest& manifest, string_view sourceName )
+    optional<PackIndexTrust> PackPatchManifest::verify( const NetSecurityProviderRef& provider, const NetPublicKey& publicKey, const PackPatchManifest& manifest, string_view sourceName )
     {
         if ( manifest._signatureHex.empty() || manifest._indexSHA256Hex.empty() )
         {
@@ -400,6 +403,11 @@ namespace sw
         if ( check == PackSignatureResult::WrongKey )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchSigningKey", "Pack patch signing key for %# is not an ES256 (P-256) key", sourceName );
+            return nullopt;
+        }
+        if ( check == PackSignatureResult::ProviderRetired )
+        {
+            SW_LOG_ERROR_ID( "PackPatch.TrustProviderRetired", "Pack patch manifest %# cannot be checked - the crypto provider is gone", sourceName );
             return nullopt;
         }
         if ( check == PackSignatureResult::Malformed )

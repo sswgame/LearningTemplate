@@ -76,6 +76,7 @@
 | 버퍼 안 연속 구간 내주기 · 기준값(펜스 · 프레임)에 닿으면 놓기 | `SpanAllocator`(`allocate` · `free` · `freeDeferred`), `RetireList<TItem>`(`push` · `takeReady`) | Engine/Rendering/Graphics/Core/SpanAllocator.h · RetireList.h | 손 빈 구간 목록, `(프레임, 항목)` 목록 훑기 |
 | 주소 재사용에 속지 않는 객체 정체성 | `IdentityToken`(`make`, 원본이 사는 동안만 쓰는 키는 `getKey`) | Core/Identity/IdentityToken.h | 정적 원자 번호 발급기, 맨 포인터 키 |
 | 대상이 먼저 사라질 수 있는 빌림 | `WeakRef<T>` + 대상의 `Subscription::Target<>`(`getSubscriptionTarget`, `get` 이 널이면 사라졌다) | Core/Memory/WeakRef.h | 맨 포인터 + "살아 있나" 깃발 |
+| 모듈이 든 암호 제공자를 그보다 오래 사는 쪽이 부르기 | `NetSecurityProviderRef`(`INetSecurityProvider::getRef` 의 사본, 부를 때 `ScopedAccess` — 내려감이 부르는 중인 함수를 기다리고 그 뒤로는 널) | Foundation/Network/Security/INetSecurityProvider.h | 맨 제공자 포인터 + 내려감 구독, 쓰는 쪽마다 제공자 칸 |
 | 비트플래그 열거 | `ENUM( Flags )` + `EnumUtil::hasFlag` · `hasAnyFlag` · `setFlag` · `clearFlag` | Core/Base/EnumUtil.h | 정수로 캐스트한 `&` · `\|`, 열거마다 연산자 |
 | 비트 · 바이트 만들기, 실수 ↔ 비트 | `BitUtil`(`bit` · `packBytes` · `getByte` · `floatToBits`) | Core/Math/BitUtil.h | 손 시프트 · 마스크 |
 | 각 칸의 단위 | `Radians`(`fromDegrees` · `fromRadians`, 꺼낼 때 `radians()` · `degrees()`, 데이터 · 인스펙터는 도) | Core/Math/Radians.h | `float32` 각을 읽은 뒤 `* kDegreeToRadian` |

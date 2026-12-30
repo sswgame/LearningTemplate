@@ -56,8 +56,8 @@ namespace
             const DiskContentFileSource diskSource;
             PackManager                 packs{ diskSource };
             PackManager::FolderScan     scan;
-            if ( pTrust != nullptr && packs.setPatchTrust( *pTrust ) == false )
-                return false;
+            if ( pTrust != nullptr )
+                packs.setPatchTrust( *pTrust );
             return PackManager::FolderScan::readFolder( diskSource, folder, scan ) && packs.mountPackFolder( scan ).has_value();
         }
     };
@@ -127,7 +127,7 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
     const DiskContentFileSource diskSource;
     PackManager                 packs{ diskSource };
     PackManager::FolderScan     folder;
-    SW_REQUIRE_TRUE( packs.setPatchTrust( trust ) );
+    packs.setPatchTrust( trust );
     SW_REQUIRE_TRUE( PackManager::FolderScan::readFolder( diskSource, oldFolder, folder ) && packs.mountPackFolder( folder ) );
     SW_EXPECT_EQUAL( string( "same" ), Util::read( packs, "game/keep.txt" ) );
     SW_EXPECT_EQUAL( string( "new" ), Util::read( packs, "game/edit.txt" ) );

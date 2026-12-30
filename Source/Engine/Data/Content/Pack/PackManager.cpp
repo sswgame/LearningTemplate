@@ -22,7 +22,6 @@
 
 #include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Foundation/AsyncFile/IContentFileSource.h"
-#include "Foundation/Network/Security/INetSecurityProvider.h"
 
 namespace sw
 {
@@ -248,7 +247,7 @@ namespace sw
         , _dlcValidator{}
         , _contentSource{ kBuildContentSource }
         , _patchPackCount{ 0 }
-        , _patchTrust{ SW_DELEGATE_METHOD( Delegate<void()>, &PackManager::releaseDigestProviders, this ) }
+        , _patchTrust{}
         , _chunkManifest{}
         , _packsFolder{}
     {
@@ -306,16 +305,9 @@ namespace sw
             return false;
         }
         const AbsolutePath packPath = makeChunkPackPath( pPack->_fileName );
-        // 신뢰 상태는 사본으로 본다(`verifyPatchSignatures` 와 같은 규칙). 제공자가 내려간 뒤에는 서명 채널의 청크를 신뢰 없이 붙이지 않는다.
-        const PatchTrustWatch::State state = _patchTrust.getState();
-        if ( state._bRetired == SW_TRUE )
-        {
-            SW_LOG_ERROR_ID( "PackManager.ChunkTrustProviderRetired", "Chunk pack '%#' cannot be checked - the crypto provider is gone", packPath.str() );
-            return false;
-        }
-        if ( state._trust.has_value() == false )
+        if ( _patchTrust.has_value() == false )
             return mountPack( packPath );
-        const PackIndexTrust indexTrust{ state._trust->getProvider(), pPack->_indexSHA256 };
+        const PackIndexTrust indexTrust{ _patchTrust->getProvider(), pPack->_indexSHA256 };
         return mountReader( packPath, 0, vector<uint64>{}, false, &indexTrust );
     }
 
@@ -336,9 +328,6 @@ namespace sw
         if ( packFilePath.empty() )
             return false;
 
-        // 리더가 제공자를 쥐기 전에 구독한다. 연 뒤에 구독하면 그 사이 내려간 제공자를 리더가 계속 쥔다.
-        if ( pTrust != nullptr && _patchTrust.follow( pTrust->getProvider() ) == false )
-            return false;
         shared_ptr<PackReader> pReader = sw::make_shared<PackReader>();
         if ( pReader->open( _fileSource, packFilePath, pTrust ) == false )
         {
@@ -407,14 +396,6 @@ namespace sw
                 (void)pReader->tryGetFileEntry( overlapPathHash, entry );
                 SW_LOG_ERROR_ID( "PackManager.SiblingPacksOverlap", "Pack %# and %# both hold '%#' in domain '%#' - sibling packs of a domain must not overlap (cook the packs again)",
                                  packFilePath.str(), overlapSiblingPath.str(), entry._relativePath, mountDomain );
-                return false;
-            }
-
-            // 여는 사이 제공자가 내려갔으면 붙이지 않는다. 그 알림은 목록에 없던 이 리더를 비우지 못했다.
-            if ( pTrust != nullptr && _patchTrust.isFollowing( pTrust->getProvider() ) == false )
-            {
-                lock.unlock();
-                SW_LOG_ERROR_ID( "PackManager.TrustProviderRetiredWhileOpening", "Pack %# was opened while its crypto provider went away - not mounted", packFilePath.str() );
                 return false;
             }
 
@@ -745,8 +726,7 @@ namespace sw
 
     bool PackManager::readChunkManifests( const vector<DiskPath>& listMountedPath, PackChunkManifest& outManifest ) const
     {
-        outManifest                          = PackChunkManifest{};
-        const PatchTrustWatch::State   state = _patchTrust.getState();
+        outManifest = PackChunkManifest{};
         vector<shared_ptr<PackReader>> listReader;
         {
             scoped_lock<mutex> lock{ _vfsMutex };
@@ -771,12 +751,7 @@ namespace sw
                 return false;
             }
             // 서명 확인은 읽기 전에 한다. 서명 없는 목록이 청크의 색인 요약을 정하면 바꾼 청크를 그대로 마운트한다.
-            if ( state._bRetired == SW_TRUE )
-            {
-                SW_LOG_ERROR_ID( "PackManager.ChunkTrustProviderRetired", "Pack chunk manifest in '%#' cannot be checked - the crypto provider is gone", packPath );
-                return false;
-            }
-            if ( state._trust.has_value() )
+            if ( _patchTrust.has_value() )
             {
                 string signatureHex;
                 if ( pReader->hasFile( PackChunkManifest::kSignatureEntryName ) == false || pReader->readTextFile( PackChunkManifest::kSignatureEntryName, signatureHex ) == false )
@@ -785,7 +760,12 @@ namespace sw
                     return false;
                 }
                 const string_view         payload = StringUtil::viewBytes( bytes );
-                const PackSignatureResult check   = PackSignature::verify( state._trust->getProvider(), state._trust->getPublicKey(), payload, signatureHex );
+                const PackSignatureResult check   = PackSignature::verify( _patchTrust->getProvider(), _patchTrust->getPublicKey(), payload, signatureHex );
+                if ( check == PackSignatureResult::ProviderRetired )
+                {
+                    SW_LOG_ERROR_ID( "PackManager.ChunkTrustProviderRetired", "Pack chunk manifest in '%#' cannot be checked - the crypto provider is gone", packPath );
+                    return false;
+                }
                 if ( check != PackSignatureResult::Verified )
                 {
                     const utf8* pReason = check == PackSignatureResult::Malformed ? "is not 128 lowercase hex digits" : ( check == PackSignatureResult::WrongKey ? "cannot be checked - the trusted key is not ES256" : "does not verify with the trusted key" );
@@ -805,114 +785,17 @@ namespace sw
         return true;
     }
 
-    bool PackManager::setPatchTrust( const PackPatchTrust& trust )
-    {
-        return _patchTrust.setTrust( trust );
-    }
-
-    void PackManager::releaseDigestProviders()
-    {
-        scoped_lock<mutex> lock{ _vfsMutex };
-        for ( const MountedPack& mounted : _listMountedPack )
-        {
-            if ( mounted._pReader != nullptr )
-                mounted._pReader->releaseDigestProvider();
-        }
-    }
-
-    PackManager::PatchTrustWatch::PatchTrustWatch( Delegate<void()> onRetired )
-        : _onRetired{ std::move( onRetired ) }
-        , _mutex{}
-        , _state{}
-        , _retiring{}
-        , _pFollowedProvider{ nullptr }
-    {
-    }
-
-    PackManager::PatchTrustWatch::State PackManager::PatchTrustWatch::getState() const
-    {
-        scoped_lock<mutex> lock{ _mutex };
-        return _state;
-    }
-
-    bool PackManager::PatchTrustWatch::setTrust( const PackPatchTrust& trust )
-    {
-        {
-            scoped_lock<mutex> lock{ _mutex };
-            if ( followLocked( trust.getProvider() ) )
-            {
-                _state = State{ trust, SW_FALSE };
-                return true;
-            }
-        }
-        SW_LOG_ERROR_ID( "PackManager.SecondTrustProvider", "Pack trust provider %# is not the one already followed - only one provider is followed, nothing is trusted through it", trust.getProvider().getName() );
-        return false;
-    }
-
-    bool PackManager::PatchTrustWatch::follow( INetSecurityProvider& provider )
-    {
-        bool bRetired = false;
-        {
-            scoped_lock<mutex> lock{ _mutex };
-            bRetired = _state._bRetired == SW_TRUE;
-            if ( bRetired == false && followLocked( provider ) )
-                return true;
-        }
-        // 내려간 신뢰의 사본을 들고 온 마운트다. 그 제공자는 이미 사라졌을 수 있어 구독하지도 이름을 묻지도 않는다.
-        if ( bRetired )
-            SW_LOG_ERROR_ID( "PackManager.TrustProviderRetired", "Pack patch signatures cannot be checked - the crypto provider is gone" );
-        else
-            SW_LOG_ERROR_ID( "PackManager.SecondTrustProvider", "Pack trust provider %# is not the one already followed - only one provider is followed, nothing is trusted through it", provider.getName() );
-        return false;
-    }
-
-    bool PackManager::PatchTrustWatch::isFollowing( const INetSecurityProvider& provider ) const
-    {
-        scoped_lock<mutex> lock{ _mutex };
-        return _pFollowedProvider == &provider;
-    }
-
-    bool PackManager::PatchTrustWatch::followLocked( INetSecurityProvider& provider )
-    {
-        // 알림은 하나만 받는다. 다른 제공자를 받으면 그 제공자가 내려갈 때 쥔 포인터를 놓을 길이 없어 거절한다.
-        if ( _pFollowedProvider == nullptr )
-        {
-            _retiring          = provider.subscribeRetiring( SW_DELEGATE_METHOD( Delegate<void()>, &PatchTrustWatch::onProviderRetiring, this ) );
-            _pFollowedProvider = &provider;
-        }
-        return _pFollowedProvider == &provider;
-    }
-
-    void PackManager::PatchTrustWatch::onProviderRetiring()
-    {
-        {
-            scoped_lock<mutex> lock{ _mutex };
-            _retiring.reset(); // 방송 안의 해제라 표시만 한다(방송을 기다리지 않는다)
-            _pFollowedProvider = nullptr;
-            if ( _state._trust.has_value() )
-                _state._bRetired = SW_TRUE;
-            _state._trust.reset();
-        }
-        _onRetired();
-    }
-
     bool PackManager::verifyPatchSignatures( const vector<PackPatchManifest>& listManifest, const vector<size_t>& listOrder, vector<PackIndexTrust>& outListTrust ) const
     {
         outListTrust.clear();
-        const PatchTrustWatch::State state = _patchTrust.getState();
-        if ( state._bRetired == SW_TRUE )
-        {
-            SW_LOG_ERROR_ID( "PackManager.TrustProviderRetired", "Pack patch signatures cannot be checked - the crypto provider is gone" );
-            return false;
-        }
-        if ( state._trust.has_value() == false )
+        if ( _patchTrust.has_value() == false )
             return true; // 신뢰 설정이 없는 채널은 서명을 보지 않는다
         // 목록의 서명만 본다 — 팩 바이트는 읽지 않는다. 색인 요약은 마운트가 여는 핸들로 견주고 페이로드는 읽을 때 블록마다 견준다(확인한 핸들이 곧 읽는 핸들).
         outListTrust.reserve( listOrder.size() );
         for ( const size_t manifestIndex : listOrder )
         {
             const PackPatchManifest&       manifest = listManifest[manifestIndex];
-            const optional<PackIndexTrust> trust    = PackPatchManifest::verify( state._trust->getProvider(), state._trust->getPublicKey(), manifest, manifest._packFileName );
+            const optional<PackIndexTrust> trust    = PackPatchManifest::verify( _patchTrust->getProvider(), _patchTrust->getPublicKey(), manifest, manifest._packFileName );
             if ( trust.has_value() == false )
             {
                 outListTrust.clear();

@@ -22,16 +22,15 @@
 
 namespace sw
 {
-    class INetSecurityProvider;
-
     /** @brief 팩 목록 서명을 확인한 결과입니다. 부르는 쪽이 목록 종류에 맞는 로그를 남긴다. */
     ENUM()
     enum class PackSignatureResult : uint8
     {
-        Verified = 0, ///< 신뢰 키로 확인했다
-        WrongKey,     ///< 공개 키가 ES256(P-256)이 아니다
-        Malformed,    ///< 서명 글이 소문자 16 진 128 자가 아니다
-        Mismatch,     ///< 서명이 이 바이트 · 이 키와 맞지 않는다
+        Verified = 0,    ///< 신뢰 키로 확인했다
+        WrongKey,        ///< 공개 키가 ES256(P-256)이 아니다
+        Malformed,       ///< 서명 글이 소문자 16 진 128 자가 아니다
+        Mismatch,        ///< 서명이 이 바이트 · 이 키와 맞지 않는다
+        ProviderRetired, ///< 암호 제공자가 내려가 확인할 수 없다
     };
 
     /**
@@ -43,7 +42,7 @@ namespace sw
         /** @brief @p payload 에 ES256 으로 서명해 @p outSignatureHex(소문자 16 진 128 자)에 담습니다. 제공자가 지거나 서명 길이가 64 바이트가 아니면 false 입니다(어느 목록인지는 부르는 쪽이 남긴다). */
         [[nodiscard]] static bool trySign( INetSecurityProvider& provider, string_view privateKeyPEM, string_view payload, string& outSignatureHex );
         /** @brief @p signatureHex 가 @p payload 의 서명인지 @p publicKey 로 확인합니다. 대문자 16 진은 꼴이 틀린 것으로 본다(같은 바이트가 두 글로 서명되지 않게). */
-        [[nodiscard]] static PackSignatureResult verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, string_view payload, string_view signatureHex );
+        [[nodiscard]] static PackSignatureResult verify( const NetSecurityProviderRef& provider, const NetPublicKey& publicKey, string_view payload, string_view signatureHex );
     };
 
     /** @brief 빌드 하나의 팩 내용 항목입니다. 경로는 가상 상대 경로이고 해시는 압축 전 바이트 그대로의 `Hash::compute` 값입니다(쿠커가 채운다, CR 도 센다). */
@@ -151,7 +150,7 @@ namespace sw
          * @return 서명이 없거나 · 요약 · 서명 글이 틀렸거나 · 서명이 안 맞거나 · 공개 키가 ES256 이 아니면 이유를 남기고 nullopt 입니다.
          * @param sourceName 오류에 적을 이름(목록 파일 경로)입니다.
          */
-        [[nodiscard]] static optional<PackIndexTrust> verify( INetSecurityProvider& provider, const NetPublicKey& publicKey, const PackPatchManifest& manifest, string_view sourceName );
+        [[nodiscard]] static optional<PackIndexTrust> verify( const NetSecurityProviderRef& provider, const NetPublicKey& publicKey, const PackPatchManifest& manifest, string_view sourceName );
 
     private:
         /**
@@ -164,7 +163,7 @@ namespace sw
 
     /**
      * @brief 패치 목록의 서명을 마운트 전에 확인할 신뢰 설정입니다. 공개 키는 비밀이 아니고, 개인 키는 이 구조체 어디에도 들어오지 않습니다(서명은 만드는 쪽이 따로 한다).
-     * @details 암호 제공자(OpenSSL)는 GameFramework 에 있어 Engine 이 모른다 — 제공자는 부르는 쪽이 넘기고 `PackManager::setPatchTrust` 가 담는다. 제공자는 마운트가 끝날 때까지 산다.
+     * @details 암호 제공자(OpenSSL)는 GameFramework 에 있어 Engine 이 모른다 — 제공자는 부르는 쪽이 넘기고 `PackManager::setPatchTrust` 가 담는다. 제공자가 내려간 뒤에는 확인이 모두 진다.
      *
      *          `resolve` 가 이 값을 기동 앞에서 만든다 — 엔진 설정의 공개 키와 암호 제공자를 묶는다.
      *          암호 제공자(OpenSSL)는 GameFramework 에 있어 Engine 은 링크하지 않는다. GameFramework 가 그 제공자를 모듈 서브시스템으로 프로세스 범위에 공개하고
@@ -181,13 +180,13 @@ namespace sw
     public:
         /** @brief 제공자는 참조로 받는다. 제공자 없는 신뢰는 만들 수 없고, "서명을 보지 않음" 은 `optional<PackPatchTrust>` 의 nullopt 하나다. */
         PackPatchTrust( INetSecurityProvider& provider, NetPublicKey publicKey )
-            : _pProvider{ &provider }
+            : _provider{ provider.getRef() }
             , _publicKey{ std::move( publicKey ) }
         {
         }
 
-        INetSecurityProvider& getProvider() const { return *_pProvider; }
-        const NetPublicKey&   getPublicKey() const { return _publicKey; }
+        const NetSecurityProviderRef& getProvider() const { return _provider; }
+        const NetPublicKey&           getPublicKey() const { return _publicKey; }
 
         /**
          * @brief 공개 키 좌표 @p publicKeyXHex · @p publicKeyYHex(엔진 설정 값)와 공개된 암호 제공자로 신뢰 설정을 만듭니다.
@@ -197,7 +196,7 @@ namespace sw
         [[nodiscard]] static optional<PackPatchTrust> resolve( string_view publicKeyXHex, string_view publicKeyYHex );
 
     private:
-        INetSecurityProvider* _pProvider; ///< null 이 아니다. 참조 대신 포인터인 까닭은 대입(`PatchTrustWatch::State` 사본)뿐이다
-        NetPublicKey          _publicKey; ///< ES256(P-256) 공개 키
+        NetSecurityProviderRef _provider;
+        NetPublicKey           _publicKey; ///< ES256(P-256) 공개 키
     };
 } // namespace sw

@@ -235,7 +235,7 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
     {
         const DiskContentFileSource diskSource;
         PackManager                 packs{ diskSource };
-        SW_REQUIRE_TRUE( packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } ) );
+        packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } );
         SW_EXPECT_LOG( "PackManager.ChunkManifestUnsigned" );
         SW_EXPECT_FALSE( packs.mountPackFolder( scan ).has_value() );
         SW_EXPECT_EQUAL( size_t{ 0 }, PackManagerTestAccess::getMountedPackCount( packs ) );
@@ -245,7 +245,7 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
         const DiskContentFileSource diskSource;
         PackManager                 packs{ diskSource };
         SW_REQUIRE_TRUE( packs.mountPackFolder( scan ).has_value() );
-        SW_REQUIRE_TRUE( packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } ) );
+        packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } );
         SW_EXPECT_FALSE( packs.hasFile( "game/data/test/b.xml" ) ); // 미룬 청크는 기동 때 붙지 않는다
         SW_EXPECT_TRUE( packs.mountChunkPack( chunkName ) );
         SW_EXPECT_TRUE( packs.hasFile( "game/data/test/b.xml" ) );
@@ -260,7 +260,7 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
         const DiskContentFileSource diskSource;
         PackManager                 packs{ diskSource };
         SW_REQUIRE_TRUE( packs.mountPackFolder( scan ).has_value() );
-        SW_REQUIRE_TRUE( packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } ) );
+        packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } );
         SW_EXPECT_LOG( "PackReader.IndexDigestMismatch" );
         SW_EXPECT_LOG( "PackReader.FailedLoadFATIndex" );
         SW_EXPECT_LOG( "PackManager.FailedOpenMountPack" );
@@ -268,7 +268,7 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
 
         // 제공자가 내려간 뒤에는 확인할 수 없으므로 신뢰 없이 붙이지도 않는다.
         provider.retire();
-        SW_EXPECT_LOG( "PackManager.ChunkTrustProviderRetired" );
+        SW_EXPECT_LOG( "PackReader.IndexProviderRetired" );
         SW_EXPECT_FALSE( packs.mountChunkPack( chunkName ) );
     }
     SW_EXPECT_TRUE( FileUtil::removeFile( chunkPath ).has_value() );
@@ -300,11 +300,13 @@ SW_TEST_CASE( PackPatchTest, RetiredProviderRefusesSignedReads )
 
 /**
  * @brief [PackPatchTest] 팩을 여는 사이 제공자가 내려가면 그 팩을 붙이지 않는다
- * @details 내려가는 알림은 목록에 오른 리더만 비운다. 아직 오르지 않은 리더를 그대로 붙이면 사라진 제공자를 읽을 때마다 부른다.
+ * @details 리더가 제공자의 포인터를 들면 여는 사이 사라진 제공자로 색인 요약을 센다.
  */
 SW_TEST_CASE( PackPatchTest, ProviderRetiredWhileOpeningIsNotMounted )
 {
-    SW_EXPECT_LOG( "PackManager.TrustProviderRetiredWhileOpening" );
+    SW_EXPECT_LOG( "PackReader.IndexProviderRetired" );
+    SW_EXPECT_LOG( "PackReader.FailedLoadFATIndex" );
+    SW_EXPECT_LOG( "PackManager.FailedOpenMountPack" );
     const AbsolutePath            packPath = test::TestRunner::makeScratchPath( "patch_7.pack" );
     test::FakeNetSecurityProvider provider;
     provider._bHashOk                                     = SW_TRUE;
@@ -315,6 +317,28 @@ SW_TEST_CASE( PackPatchTest, ProviderRetiredWhileOpeningIsNotMounted )
     PackManager                     packs{ source };
     SW_EXPECT_FALSE( packs.mountPatchPack( packPath, 100, {}, &trust ) );
     SW_EXPECT_FALSE( packs.hasFile( "game/data/test/a.xml" ) );
+    SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
+}
+
+/** @brief [PackPatchTest] 신뢰의 제공자가 내려간 뒤에는 앞서 받은 색인 요약으로도 붙이지 않는다 */
+SW_TEST_CASE( PackPatchTest, TrustTakenBeforeRetireDoesNotMount )
+{
+    SW_EXPECT_LOG( "PackReader.IndexProviderRetired" );
+    SW_EXPECT_LOG( "PackReader.FailedLoadFATIndex" );
+    SW_EXPECT_LOG( "PackManager.FailedOpenMountPack" );
+    const AbsolutePath            packPath = test::TestRunner::makeScratchPath( "patch_8.pack" );
+    test::FakeNetSecurityProvider provider;
+    provider._bHashOk                                     = SW_TRUE;
+    const optional<PackStreamWriter::WriteResult> written = Util::writeSignedPack( packPath, provider );
+    SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
+    const PackIndexTrust        trust{ provider, *written->_indexDigest };
+    const DiskContentFileSource diskSource;
+    PackManager                 packs{ diskSource };
+    packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } );
+    SW_REQUIRE_TRUE( packs.mountPatchPack( packPath, 100, {}, &trust ) ); // 팩은 바르다. 아래의 거절은 내려간 제공자 때문이다
+    SW_REQUIRE_TRUE( packs.unmountPack( packPath ) );
+    provider.retire();
+    SW_EXPECT_FALSE( packs.mountPatchPack( packPath, 100, {}, &trust ) );
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
 
@@ -359,14 +383,14 @@ SW_TEST_CASE( PackPatchTest, AsyncReadPlannedBeforeReleaseSeesTheRelease )
                                                            SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [&bSecondSucceeded]( bool bSuccess, vector<uint8>& )
     { bSecondSucceeded = bSuccess; } ) );
     SW_REQUIRE_TRUE( first.isValid() && second.isValid() );
-    reader.releaseDigestProvider();
+    reader.close(); // 닫은 리더의 걸린 읽기도 내려감을 본다
+    provider.retire();
     latchLock.unlock();
     first.wait();
     second.wait();
     SW_EXPECT_TRUE( bFirstSucceeded );
     SW_EXPECT_FALSE( bSecondSucceeded );
     AsyncFileIOSubsystemTestAccess::shutdown( io );
-    reader.close();
     blocker.close();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
@@ -380,35 +404,39 @@ SW_TEST_CASE( PackPatchTest, IndexTrustAlwaysHasAProvider )
     PackDigest                    digest{};
     digest._arrByte[0] = 3;
     const PackIndexTrust trust{ provider, digest };
-    SW_EXPECT_TRUE( &trust.getProvider() == &provider );
+    SW_EXPECT_TRUE( NetSecurityProviderRef::ScopedAccess{ trust.getProvider() }.get() == &provider );
     SW_EXPECT_FALSE( trust.getIndexDigest() != digest );
 }
 
-/**
- * @brief [PackPatchTest] 관리자는 제공자 하나의 내려감만 듣는다. 다른 제공자의 신뢰로는 붙이지 않고, 앞 제공자가 내려간 뒤에는 받는다
- * @details 두 번째 제공자를 받으면 그 제공자가 내려갈 때 리더가 쥔 포인터를 놓을 알림이 없다.
- */
-SW_TEST_CASE( PackPatchTest, SecondTrustProviderIsRefusedUntilTheFirstRetires )
+/** @brief [PackPatchTest] 제공자가 둘이면 팩마다 제 제공자의 내려감만 본다 */
+SW_TEST_CASE( PackPatchTest, EachPackFollowsItsOwnProvider )
 {
-    SW_EXPECT_LOG( "PackManager.SecondTrustProvider" );
-    const AbsolutePath            packPath = test::TestRunner::makeScratchPath( "patch_5.pack" );
+    SW_EXPECT_LOG( "PackReader.DigestProviderRetired" );
+    const AbsolutePath            firstPath  = test::TestRunner::makeScratchPath( "patch_5.pack" );
+    const AbsolutePath            secondPath = test::TestRunner::makeScratchPath( "patch_9.pack" );
     test::FakeNetSecurityProvider first;
     test::FakeNetSecurityProvider second;
-    first._bHashOk     = SW_TRUE;
-    second._bHashOk    = SW_TRUE;
-    const optional<PackStreamWriter::WriteResult> written = Util::writeSignedPack( packPath, first );
-    SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
-    const PackIndexTrust firstTrust{ first, *written->_indexDigest };
-    const PackIndexTrust secondTrust{ second, *written->_indexDigest };
+    first._bHashOk                                              = SW_TRUE;
+    second._bHashOk                                             = SW_TRUE;
+    const optional<PackStreamWriter::WriteResult> firstWritten  = Util::writeSignedPack( firstPath, first );
+    const optional<PackStreamWriter::WriteResult> secondWritten = Util::writeSignedPack( secondPath, second );
+    SW_REQUIRE_TRUE( firstWritten.has_value() && firstWritten->_indexDigest.has_value() );
+    SW_REQUIRE_TRUE( secondWritten.has_value() && secondWritten->_indexDigest.has_value() );
+    const PackIndexTrust firstTrust{ first, *firstWritten->_indexDigest };
+    const PackIndexTrust secondTrust{ second, *secondWritten->_indexDigest };
 
-    const DiskContentFileSource diskSource;
-    PackManager                 packs{ diskSource };
-    SW_REQUIRE_TRUE( packs.mountPatchPack( packPath, 100, {}, &firstTrust ) );
-    SW_EXPECT_FALSE( packs.mountPatchPack( packPath, 100, {}, &secondTrust ) );
+    PackReader firstReader;
+    PackReader secondReader;
+    SW_REQUIRE_TRUE( firstReader.open( DiskContentFileSource{}, firstPath, &firstTrust ) );
+    SW_REQUIRE_TRUE( secondReader.open( DiskContentFileSource{}, secondPath, &secondTrust ) );
     first.retire();
-    SW_EXPECT_TRUE( packs.mountPatchPack( packPath, 100, {}, &secondTrust ) );
-    packs.unmountAll();
-    SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
+    vector<uint8> bytes;
+    SW_EXPECT_FALSE( firstReader.readFile( "game/data/test/a.xml", ByteRange::whole(), bytes ) );
+    SW_EXPECT_TRUE( secondReader.readFile( "game/data/test/a.xml", ByteRange::whole(), bytes ) );
+    firstReader.close();
+    secondReader.close();
+    SW_EXPECT_TRUE( FileUtil::removeFile( firstPath ).has_value() );
+    SW_EXPECT_TRUE( FileUtil::removeFile( secondPath ).has_value() );
 }
 
 // 서명 확인 비용은 색인 크기에만 비례하고 팩 크기 한도가 없다 — 페이로드가 2 GiB 너머에 있는 팩(앞은 성긴 파일의 구멍)을 신뢰로 열고 읽는다.

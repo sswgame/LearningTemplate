@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/array.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
@@ -22,7 +21,6 @@
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Compression/CompressionStream.h"
 #include "Foundation/Compression/ICompressionCodec.h"
-#include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 
 #include <algorithm>
@@ -34,18 +32,18 @@ namespace sw
      */
     struct PackReader::PackReadPlan
     {
-        uint64                         _storedOffset{ 0 };     ///< 첫 블록의 저장 바이트가 파일에서 시작하는 자리
-        uint32                         _storedBegin{ 0 };      ///< 첫 블록의 저장 바이트가 항목 안에서 시작하는 자리(앞 블록의 누적 끝)
-        uint32                         _firstBlockIndex{ 0 };  ///< 항목 안 첫 블록 번호
-        uint32                         _uncompressedSize{ 0 }; ///< 항목의 원본 크기(마지막 블록의 크기를 정한다)
-        uint32                         _blockSize{ 0 };
-        uint32                         _sliceOffset{ 0 }; ///< 푼 블록들 안에서 돌려줄 범위의 시작
-        uint32                         _sliceSize{ 0 };   ///< 돌려줄 크기
-        CompressionCodecType           _compression{ CompressionCodecType::None };
-        bool                           _bVerifyCRC{ false };
-        vector<PackBlockEntryOnDisk>   _listBlock;       ///< 걸친 블록 줄
-        vector<PackDigest>             _listBlockDigest; ///< 걸친 블록의 요약. 신뢰를 받아 연 팩만 든다
-        shared_ptr<DigestProviderSlot> _pDigestSlot;     ///< 신뢰를 받아 연 팩만 든다. 완료가 제공자보다 늦을 수 있어 맨 제공자 포인터를 사본으로 들지 않는다
+        uint64                           _storedOffset{ 0 };     ///< 첫 블록의 저장 바이트가 파일에서 시작하는 자리
+        uint32                           _storedBegin{ 0 };      ///< 첫 블록의 저장 바이트가 항목 안에서 시작하는 자리(앞 블록의 누적 끝)
+        uint32                           _firstBlockIndex{ 0 };  ///< 항목 안 첫 블록 번호
+        uint32                           _uncompressedSize{ 0 }; ///< 항목의 원본 크기(마지막 블록의 크기를 정한다)
+        uint32                           _blockSize{ 0 };
+        uint32                           _sliceOffset{ 0 }; ///< 푼 블록들 안에서 돌려줄 범위의 시작
+        uint32                           _sliceSize{ 0 };   ///< 돌려줄 크기
+        CompressionCodecType             _compression{ CompressionCodecType::None };
+        bool                             _bVerifyCRC{ false };
+        vector<PackBlockEntryOnDisk>     _listBlock;       ///< 걸친 블록 줄
+        vector<PackDigest>               _listBlockDigest; ///< 걸친 블록의 요약. 신뢰를 받아 연 팩만 든다
+        optional<NetSecurityProviderRef> _digestProvider;  ///< 신뢰를 받아 연 팩만 든다. 완료가 제공자보다 늦을 수 있어 맨 포인터를 들지 않는다
 
         /** @brief 디스크에서 읽을 바이트 수입니다. */
         uint32 getStoredSize() const { return _listBlock.empty() ? 0 : _listBlock.back()._compressedEnd - _storedBegin; }
@@ -90,28 +88,6 @@ namespace sw
         }
     } // namespace
 
-    /**
-     * @brief 블록 요약을 셀 제공자 칸입니다. 리더와 그 리더가 찍은 읽기 계획(비동기 완료 포함)이 함께 든다.
-     * @details 요약은 공유 잠금 안에서 세고, 제공자가 내려갈 때(`release`)는 독점 잠금으로 비운다. 그래서 내려감은 세는 중인 셈을 기다리고, 그 뒤의 완료는 빈 칸을 본다.
-     *          잠금 순서는 `_vfsMutex` → `_fileMutex` → 이 잠금이고, 이 잠금 안에서는 제공자 함수만 부른다.
-     */
-    struct PackReader::DigestProviderSlot
-    {
-        mutable spin_lock                _mutex;
-        INetSecurityProvider* _pProvider SW_GUARDED_BY( _mutex );
-
-        explicit DigestProviderSlot( INetSecurityProvider& provider )
-            : _mutex{}
-            , _pProvider{ &provider }
-        {
-        }
-
-        void release()
-        {
-            scoped_lock<spin_lock> lock{ _mutex };
-            _pProvider = nullptr;
-        }
-    };
     PackReader::PackReader()
         : _fileMutex{}
         , _file{}
@@ -124,7 +100,7 @@ namespace sw
         , _mountDomain{}
         , _stringPoolBytes{}
         , _listBlockDigest{}
-        , _pDigestSlot{}
+        , _digestProvider{}
     {
     }
 
@@ -145,7 +121,7 @@ namespace sw
         , _mountDomain{}
         , _stringPoolBytes{}
         , _listBlockDigest{}
-        , _pDigestSlot{}
+        , _digestProvider{}
     {
         // 새 객체의 잠금도 잡는다 — 아직 아무도 보지 않지만, 그래야 넘겨받는 칸이 `_fileMutex` 아래라는 선언과 맞는다.
         scoped_lock lock{ _fileMutex, other._fileMutex };
@@ -175,7 +151,7 @@ namespace sw
         _mountDomain     = std::move( other._mountDomain );
         _stringPoolBytes = std::move( other._stringPoolBytes );
         _listBlockDigest = std::move( other._listBlockDigest );
-        _pDigestSlot     = std::move( other._pDigestSlot );
+        _digestProvider  = other._digestProvider;
         // 옮겨진 쪽의 헤더 사본 · 옮긴 벡터(유효하나 내용 불특정)가 옛 팩 값으로 남지 않게 닫힌 상태로 되돌린다.
         other.closeLocked();
     }
@@ -305,14 +281,7 @@ namespace sw
         _mountDomain.clear();
         _stringPoolBytes.clear();
         _listBlockDigest.clear();
-        _pDigestSlot.reset(); // 걸린 읽기의 계획은 제 사본을 들고 끝까지 간다
-    }
-
-    void PackReader::releaseDigestProvider()
-    {
-        scoped_lock<mutex> lock{ _fileMutex };
-        if ( _pDigestSlot != nullptr )
-            _pDigestSlot->release();
+        _digestProvider.reset(); // 걸린 읽기의 계획은 제 사본을 들고 끝까지 간다
     }
 
     optional<PackReader::EntryIndex> PackReader::findEntryIndex( uint64 pathHash ) const
@@ -462,8 +431,8 @@ namespace sw
         const ptrdiff_t tableFirst = static_cast<ptrdiff_t>( tableBegin );
         const ptrdiff_t tableEnd   = tableFirst + ( endBlock - firstBlock );
         outPlan._listBlock.assign( _listBlock.begin() + tableFirst, _listBlock.begin() + tableEnd );
-        outPlan._pDigestSlot = _pDigestSlot;
-        if ( _pDigestSlot != nullptr ) // 신뢰를 받아 열었으면 블록 해시 표가 있다(`loadIndexTable`)
+        outPlan._digestProvider = _digestProvider;
+        if ( _digestProvider.has_value() ) // 신뢰를 받아 열었으면 블록 해시 표가 있다(`loadIndexTable`)
             outPlan._listBlockDigest.assign( _listBlockDigest.begin() + tableFirst, _listBlockDigest.begin() + tableEnd );
         outFile = _file;
         return ReadResult::Read;
@@ -520,16 +489,15 @@ namespace sw
             const size_t                rawSize    = getRawSize( ordinal );
             storedBegin                            = block._compressedEnd;
             // 서명 채널이면 풀기 전에 저장 바이트의 요약을 견준다 — 바뀐 바이트가 코덱에 닿지 않는다.
-            if ( plan._pDigestSlot != nullptr )
+            if ( plan._digestProvider.has_value() )
             {
                 PackDigest actualDigest;
                 bool       bRetired = false;
                 bool       bHashed  = false;
                 {
-                    const DigestProviderSlot& slot = *plan._pDigestSlot;
-                    shared_lock<spin_lock>    providerLock{ slot._mutex };
-                    bRetired = slot._pProvider == nullptr;
-                    bHashed  = bRetired == false && slot._pProvider->tryComputeSHA256( pStored, static_cast<int32>( storedSize ), actualDigest._arrByte );
+                    const NetSecurityProviderRef::ScopedAccess provider{ *plan._digestProvider };
+                    bRetired = provider.get() == nullptr;
+                    bHashed  = bRetired == false && provider.get()->tryComputeSHA256( pStored, static_cast<int32>( storedSize ), actualDigest._arrByte );
                 }
                 if ( bRetired )
                 {
@@ -716,7 +684,18 @@ namespace sw
         if ( pTrust != nullptr )
         {
             PackDigest actualDigest;
-            const bool bHashed = tryComputeDigest( pTrust->getProvider(), listIndexByte.data(), listIndexByte.size(), actualDigest );
+            bool       bRetired = false;
+            bool       bHashed  = false;
+            {
+                const NetSecurityProviderRef::ScopedAccess provider{ pTrust->getProvider() };
+                bRetired = provider.get() == nullptr;
+                bHashed  = bRetired == false && tryComputeDigest( *provider.get(), listIndexByte.data(), listIndexByte.size(), actualDigest );
+            }
+            if ( bRetired )
+            {
+                SW_LOG_ERROR_ID( "PackReader.IndexProviderRetired", "The index of a signed pack cannot be checked - the crypto provider is gone: %#", _packFilePath.str() );
+                return false;
+            }
             if ( bHashed == false || actualDigest != pTrust->getIndexDigest() )
             {
                 SW_LOG_ERROR_ID( "PackReader.IndexDigestMismatch", "Pack index does not match its signed digest - the pack was changed after signing: %#", _packFilePath.str() );
@@ -734,7 +713,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "PackReader.TrustedPackWithoutBlockHashes", "Signed pack has no block hash table - make the patch again with a signer: %#", _packFilePath.str() );
                 return false;
             }
-            _pDigestSlot = sw::make_shared<DigestProviderSlot>( pTrust->getProvider() );
+            _digestProvider = pTrust->getProvider();
         }
         // 잠금을 쥔 이 함수에서 값을 떠 넘긴다 — 람다 본문은 쥔 잠금을 물려받지 않는다(스레드 안전성 분석).
         const uint64 indexOffset   = _header._indexOffset;
