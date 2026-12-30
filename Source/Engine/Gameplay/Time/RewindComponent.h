@@ -15,6 +15,7 @@
 #include "Core/Time/Duration.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Gameplay/Time/RewindDestroyHold.h"
 #include "Engine/Gameplay/Time/RewindHistory.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/IDestroyHandler.h"
@@ -87,7 +88,7 @@ namespace sw
         /** @brief 파괴를 맡아 두었으면(꺼 두기 전 요청 포함) true 입니다. */
         [[nodiscard]] bool isDestroyHeld() const;
         /** @brief 맡은 파괴의 되돌림을 쥡니다. 되살리기 직전에 부릅니다(게임 스레드). */
-        void holdDestroyUndo( DestroyUndo undo ) const { _undoDestroy = std::move( undo ); }
+        void holdDestroyUndo( DestroyUndo undo ) const { _destroyHold.setUndo( std::move( undo ) ); }
         /**
          * @brief @p object 가 지금 넘겨받는 것을 나중에 가릴 표시입니다. 넘겨받은 값을 기록하지 않는 오브젝트(되감기지 않는다)면 없음입니다.
          * @param bByProperty 넘겨받은 값이 상태 코덱이 아니라 PROPERTY 에 있으면 true — 그 값은 `_bUndoDestroy` 인 오브젝트만 기록한다.
@@ -101,20 +102,16 @@ namespace sw
         DestroyUndoResult undoDestroy();
         /** @brief 이번 프레임 몫을 기록하거나 되감습니다(틱 뒤, 게임 스레드). */
         void advance( Duration delta, Duration rewound );
-        /** @brief 지금 상태를 프레임 바이트로 뜹니다. 못 뜨면 false 입니다. */
-        [[nodiscard]] bool captureFrame( vector<uint8>& outFrame ) const;
-        /** @brief 프레임 바이트의 상태를 오브젝트에 되살립니다. */
-        void applyFrame( const vector<uint8>& frame );
-        /** @brief 컴포넌트마다의 PROPERTY 바이트를 @p outBytes 에 씁니다. 못 쓰는 컴포넌트가 있으면 false 입니다. */
-        [[nodiscard]] bool captureProperties( vector<uint8>& outBytes ) const;
-        /** @brief `captureProperties` 의 바이트와 지금이 다른 컴포넌트에만 값을 되살립니다. */
-        void applyProperties( const uint8* pData, size_t size );
+        /** @brief 꺼 둔 오브젝트의 한 프레임입니다. 되살아나 이어 갈 것이 있으면 true 이고, @p inoutRewound 에서 꺼 둔 시간만큼 뺍니다. */
+        [[nodiscard]] bool advanceRetired( Duration delta, Duration& inoutRewound );
+        /** @brief 앞으로 흐른 시간을 더하고 간격이 차면 한 프레임을 기록합니다. */
+        void recordForward( Duration delta );
+        /** @brief 기록을 @p rewound 만큼 거슬러 가 그 프레임을 되살립니다(예산 · 막힘 · 태어난 때를 본다). */
+        void stepBackward( Duration rewound );
         void clearHistory();
         /** @brief 막힘 규칙이 `Wait` 이고 @p frame 의 자리를 되감기지 않는 물체가 차지하고 있으면 true 입니다. */
         bool isBlocked( const vector<uint8>& frame ) const;
-        /** @brief 이 컴포넌트와 시계를 뺀 컴포넌트와 자식 오브젝트를 끕니다(파괴된 것처럼 보이게). */
-        void retire();
-        /** @brief `retire` 가 끈 것을 다시 켭니다. */
+        /** @brief 꺼 둔 것을 다시 켭니다. */
         void revive();
 
     private:
@@ -138,19 +135,11 @@ namespace sw
         uint8 _bRetired : 1;
         PROPERTY( NoSave )
         uint8 _bRestored : 1; ///< 저장 상태를 읽은 오브젝트다 — 첫 기록이 태어난 때가 아니라 `_bUndoSpawn` 이 지우지 않는다
-        PROPERTY( NoSave )
-        uint8 _bUndoWaiting : 1; ///< 되돌림이 `NotYet` 이라 꺼 둔 채 기다린다 — 되감기가 멎는 프레임에 한 번 더 묻는다
 
         PROPERTY( NoSave )
-        mutable atomic<bool> _bDestroyRequested{ false }; ///< `handleDestroy`(틱 뒤 작업 · 틱 밖)가 세우고 병렬 틱의 `isDestroyed` 가 읽어 원자값이다
+        mutable RewindDestroyHold _destroyHold{}; ///< 맡은 파괴
         PROPERTY( Interface = IDestroyHandler )
         DestroyHandlerPort<RewindComponent> _destroyPort{ *this };
-        PROPERTY( NoSave )
-        Duration _retiredTime{}; ///< 꺼 둔 뒤 앞으로 흐른 시간
-        PROPERTY( NoSave )
-        vector<uint64> _listRetiredComponent{};
-        PROPERTY( NoSave )
-        vector<uint64> _listRetiredChild{};
         PROPERTY( NoSave )
         Duration _spentBudget{};
         PROPERTY( NoSave )
@@ -158,8 +147,6 @@ namespace sw
         PROPERTY( NoSave )
         vector<uint8>      _captureBytes{}; ///< 다음 기록을 담을 버퍼(기록이 밀어낸 프레임의 것을 돌려받아 다시 쓴다)
         GameObjectManager* _pManager{ nullptr };
-        PROPERTY( NoSave )
-        mutable DestroyUndo _undoDestroy{}; ///< 맡은 파괴가 내용을 넘긴 것이면 도로 거두는 일
         PROPERTY( NoSave )
         Duration _sinceRecord{}; ///< 마지막 기록 뒤에 흐른 시간
         PROPERTY( NoSave )
