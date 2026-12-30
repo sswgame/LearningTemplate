@@ -599,19 +599,25 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "EditorAutosaveCommands.DocumentRestoreRefused", "Autosave: document '%#' was not restored - %#", entry._documentPath, "the original document is gone" );
             return false;
         }
-        state._pendingDocumentPath          = document->_path;
-        state._pendingDocumentText          = std::move( text );
+        requestDocumentRestore( document->_path, std::move( text ) );
         EditorWorkspaceSubsystem& workspace = editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>();
         if ( entry._panelID.empty() )
         {
-            workspace.setFocusedAssetPath( state._pendingDocumentPath.c_str() );
-            workspace.requestOpenPanelForDocument( state._pendingDocumentPath ); // 받는 창이 닫혀 있으면 청을 꺼낼 패널이 없어 사본이 적용되지 않는다
+            workspace.setFocusedAssetPath( document->_path.c_str() );
+            workspace.requestOpenPanelForDocument( document->_path ); // 받는 창이 닫혀 있으면 청을 꺼낼 패널이 없어 사본이 적용되지 않는다
         }
         else
         {
             workspace.requestOpenPanelByID( entry._panelID );
         }
         return true;
+    }
+
+    void EditorAutosaveCommands::requestDocumentRestore( string documentPath, string text )
+    {
+        EditorAutosaveState& state = EditorAutosaveCommandsInternal::getState();
+        state._pendingDocumentPath = std::move( documentPath );
+        state._pendingDocumentText = std::move( text );
     }
 
     bool EditorAutosaveCommands::discardDocument( string_view copyPath )

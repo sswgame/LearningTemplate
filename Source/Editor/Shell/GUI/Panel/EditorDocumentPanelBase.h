@@ -1,10 +1,11 @@
 /**
  * @file EditorDocumentPanelBase.h
- * @brief 문서를 가진 에디터 패널의 기반입니다. 문서(`EditorDocument` — 되돌리기 스택 · 디스크 기준 · 미저장 판정), 저장 · 되돌리기, 닫기 확인을 여기만 가집니다.
+ * @brief 문서를 가진 에디터 패널의 기반입니다. 저장 차례 · 자동 저장 사본 · 닫기 확인을 여기만 가집니다. 문서 상태는 `EditorDocument` 가 듭니다.
  * @details 언리얼 `SDockTab`(패널 UI)과 `FAssetEditorToolkit`(문서)을 나눈 구조다. 문서 없는 패널은 미저장을 표시할 수 없고(`EditorPanel` 에 없다),
  *          문서 패널은 저장 · 되돌리기를 반드시 구현한다(순수 가상).
  */
 #pragma once
+#include "Core/Base/PassKey.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -18,7 +19,10 @@
 namespace sw::editor
 {
     struct EditorDocumentAutosaveEntry;
+    struct EditorDocumentFileText;
     class EditorDocument;
+    class EditorDocumentPanel;
+    class EditorStateDocumentPanel;
 
     /** @brief 문서 자동 저장 사본을 꺼낸 결과입니다(`EditorDocumentPanelBase::takeAutosaveCopies`). */
     ENUM()
@@ -62,7 +66,7 @@ namespace sw::editor
          * @brief 마지막 편집 알림이 문서 전체 글을 만든 시간(us)입니다(감시 값 `Editor.DocumentCaptureUs`). 만든 적이 없으면 0 입니다.
          * @details 되돌리기의 차이 저장(편집당 1 ms 초과 또는 기록 16 MB 초과 때)을 판정할 재는 장치다 — 단계는 이미 바뀐 구간만 들고 글은 한 벌만 든다.
          */
-        uint64 getLastCaptureMicroseconds() const { return _lastCaptureMicroseconds; }
+        uint64 getLastCaptureMicroseconds() const;
         /**
          * @brief `saveDocument()` 를 호출하고 성공했을 때만 dirty 를 지웁니다.
          * @details 모든 저장 경로가 이 함수를 거친다. 파생 클래스가 각자 구현하면 실패해도 dirty 를 지워 편집이 조용히 사라지거나, 성공해도 계속 미저장으로 남는다.
@@ -121,24 +125,33 @@ namespace sw::editor
         [[nodiscard]] virtual expected<void> validateUndoRoundTrip() = 0;
         /**
          * @brief 자동 저장 사본으로 쓸 문서 id · 글 · 글 해시(`_textHash`)를 @p inoutListEntry 끝에 더합니다(감사 E-1 — 문서 패널 자동 저장). 디스크에 쓴 사본(`confirmAutosaveCopy`)과 같은 글은 내지 않는다.
-         * @details 두 기반이 정한다(순수 가상). 에셋 문서는 연 문서의 글(문서 되돌리기와 같은 `captureDocumentText`), 상태 문서는 지금 저장하면 쓸 파일마다 그 글이다.
+         * @details 낼 파일만 두 기반이 정한다(`collectFileTexts`). 깨끗하면 쓴 사본을 지우고, 상호작용 구간 중이면 미룬다. 글은 주기(`EditorToolDefaults::_documentAutosave`)마다 한 번만 만든다(감사 E-9).
          *          꺼낸 순간 사본이 있다고 보면, 워커가 쓰기에 지거나 주기가 묶음에서 뺀 사본은 글이 다시 바뀔 때까지 나오지 않는다. 그래서 확정은 쓴 뒤에 한다.
          *          언리얼 `FPackageAutoSaver` 가 dirty 패키지를 모두 사본으로 두고, 끌기 같은 상호작용 중이면 미루는 것과 같은 자리다.
          */
-        [[nodiscard]] virtual DocumentAutosaveResult takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutListEntry ) = 0;
+        [[nodiscard]] DocumentAutosaveResult takeAutosaveCopies( vector<EditorDocumentAutosaveEntry>& inoutListEntry );
         /**
          * @brief 워커가 사본 @p documentPath(`takeAutosaveCopies` 가 낸 id)를 글 해시 @p textHash 로 디스크에 썼습니다. 다음 꺼내기는 그 글을 다시 내지 않는다.
-         * @details 자동 저장 주기(`EditorDocumentAutosaveScheduler`)가 쓰기 잡의 결과를 받아 사본을 낸 패널에만 부른다. 그 사이 이 패널이 다른 문서를 열었으면 무시한다.
+         * @details 자동 저장 주기(`EditorDocumentAutosaveScheduler`)가 쓰기 잡의 결과를 받아 사본을 낸 패널에만 부른다. 그 사이 저장했거나 다른 문서를 열었으면 다음 꺼내기가 그 사본을 지운다.
          */
-        virtual void confirmAutosaveCopy( string_view documentPath, uint64 textHash ) = 0;
+        void confirmAutosaveCopy( string_view documentPath, uint64 textHash );
+
+        // --- 셸(`EditorPanel::draw` · `requestClose`)이 부른다 ---------------------------------------------------------------
+
+        /**
+         * @brief 닫기 확인과 제목의 미저장 표시보다 먼저 부릅니다. 패널이 접혀 있어도 `draw()` 마다 부릅니다.
+         * @details 문서 스택 밖의 값 비교로 미저장을 아는 모델을 든 패널이 여기서 `markDocumentDirty` · `clearDocumentDirty` 를 부른다. 기본은 아무 일도 하지 않는다.
+         */
+        virtual void syncDocumentDirty() {}
+        /** @brief 패널을 그린 뒤 부릅니다(`EditorPanel::draw`). 끝난 끌기 · 글 칸 구간을 되돌리기 한 단계로 올리고, 저장 · 되돌리기로 깨끗해졌으면 자동 저장 사본을 지운다. */
+        virtual void flushDocumentInteraction();
+        /** @brief 미저장이면서 닫기 확인을 거쳐야 하면 확인을 걸고 true 입니다. */
+        bool beginCloseConfirmIfNeeded();
+        /** @brief 닫기 확인 모달을 그리고 고른 항목을 적용합니다(창 밖, 접힌 창도). */
+        void drawCloseConfirm();
 
     private:
-        friend class EditorPanel; // 셸(`draw` · `requestClose`)이 문서 상태를 묻고 확인을 띄운다
-        // 문서 패널의 기반은 이 둘뿐이다 — 생성자를 둘에만 연다. 에셋 파일 하나를 고치는 패널이 직접 상속해 자체 열기 길과 문서 경로를 따로 들던 모양을 형식으로 막는다.
-        friend class EditorDocumentPanel;      // 에셋 파일 하나(워크스페이스 포커스로 연다)
-        friend class EditorStateDocumentPanel; // 연 문서 경로가 없는 상태 · 설정 묶음
-
-        /** @brief 닫힌 채 문서 패널을 만듭니다(문서는 열 때 읽는다). 두 기반(`EditorDocumentPanel` · `EditorStateDocumentPanel`)만 부른다. */
+        /** @brief 닫힌 채 문서 패널을 만듭니다(문서는 열 때 읽는다). 아래 두 생성자의 몸통입니다. */
         explicit EditorDocumentPanelBase( EditorTextExtent initialSize );
         /**
          * @brief 닫기 확인에서 고른 항목을 적용합니다. 선택이 없으면 아무 일도 하지 않습니다.
@@ -147,6 +160,20 @@ namespace sw::editor
         void applyCloseChoice( EditorUnsavedChoice choice );
 
     protected:
+        // 문서 패널의 기반은 이 둘뿐이다 — 열쇠를 둘만 만든다. 에셋 파일 하나를 고치는 패널이 직접 상속해 자체 열기 길과 문서 경로를 따로 들던 모양을 형식으로 막는다.
+        /** @brief 에셋 파일 하나(워크스페이스 포커스로 연다)의 기반입니다. */
+        EditorDocumentPanelBase( const OwnerKey<EditorDocumentPanel>& /*key*/, EditorTextExtent initialSize )
+            : EditorDocumentPanelBase{ initialSize }
+        {
+        }
+        /** @brief 연 문서 경로가 없는 상태 · 설정 묶음의 기반입니다. */
+        EditorDocumentPanelBase( const OwnerKey<EditorStateDocumentPanel>& /*key*/, EditorTextExtent initialSize )
+            : EditorDocumentPanelBase{ initialSize }
+        {
+        }
+
+        /** @brief 지금 저장하면 쓸 파일과 그 글을 @p outListFile 에 더합니다(자동 저장 사본). 미저장일 때만 불린다. */
+        virtual void collectFileTexts( vector<EditorDocumentFileText>& outListFile ) const = 0;
         /**
          * @brief 이 패널의 문서입니다(되돌리기 스택 · 디스크 기준 · 미저장 판정). 기본은 패널이 든 것이다.
          * @details 패널보다 오래 사는 세션이 문서를 드는 패널(메시 모디파이어)만 재정의한다. 스택 · 쓰기 문 · 미저장을 따로 재정의하던 세 길을 이 하나로 모았다.
@@ -170,8 +197,8 @@ namespace sw::editor
          */
         void drawUndoRedoButtons( const utf8* pMarkPrefix, bool bSameLineIfFits = false );
         /**
-         * @brief 문서 스택에 아직 단계로 올리지 않은 미저장 편집이 있으면 true 입니다. 그동안은 판 번호가 저장 지점이어도 미저장이다. 기본은 false 다.
-         * @details 쥔 끌기 · 글 칸 구간(`EditorDocumentPanel`)과 자기 기록을 따로 든 편집 모델(캐릭터 편집 창)이 답한다. 그동안 저장 지점을 잃게 하면(`markDocumentDirty`)
+         * @brief 문서(`EditorDocument::isUnsaved` — 스택 · 쥔 글 구간) 밖에 미저장 편집이 있으면 true 입니다. 그동안은 문서가 저장한 상태여도 미저장이다. 기본은 false 다.
+         * @details 자기 기록을 따로 든 편집 모델(캐릭터 편집 창)이 답한다. 그동안 저장 지점을 잃게 하면(`markDocumentDirty`)
          *          되돌려 저장한 상태로 돌아와도 미저장으로 남고, 스택의 다른 편집과 섞여 판정이 하나가 아니게 된다. 그래서 판정에 더한다.
          */
         virtual bool hasUnsavedEditsOutsideStack() const { return false; }
@@ -180,16 +207,6 @@ namespace sw::editor
          * @details 편집이 패널 밖(전역 변수 관리자처럼 바로 적용되는 곳)에 살아 있어서 패널을 닫아도 아무것도 잃지 않는 패널만 false 로 재정의한다.
          */
         virtual bool shouldAskBeforeClose() const { return true; }
-        /**
-         * @brief 닫기 확인과 제목의 미저장 표시보다 먼저 부릅니다. 패널이 접혀 있어도 `draw()` 마다 부릅니다.
-         * @details 문서 스택 밖의 값 비교로 미저장을 아는 모델을 든 패널이 여기서 `markDocumentDirty` · `clearDocumentDirty` 를 부른다. 기본은 아무 일도 하지 않는다.
-         */
-        virtual void syncDocumentDirty() {}
-        /**
-         * @brief 패널을 그린 뒤 부릅니다(`EditorPanel::draw`). 끌기 · 슬라이더 같은 상호작용 구간이 끝났으면 그 동안의 편집을 되돌리기 한 단계로 기록한다.
-         * @details 기본은 아무 일도 하지 않는다(`EditorDocumentPanel` 이 구간을 쥔다).
-         */
-        virtual void flushDocumentInteraction() {}
         /** @brief 되돌리기 단계 없이 문서가 바뀌었음을 알립니다. 다음 저장까지 미저장이다(`EditorDocument::markUnsaved`). 스택에 단계를 올린 편집은 부르지 않아도 된다. */
         void markDocumentDirty();
         /** @brief 지금 상태가 디스크와 같습니다(읽은 직후 · 저장 직후). 지금 판을 저장 지점으로 삼는다(`EditorDocument::markSaved`). */
@@ -214,14 +231,7 @@ namespace sw::editor
         virtual void revertDocument() = 0;
 
     private:
-        /** @brief 미저장이면서 닫기 확인을 거쳐야 하면 확인을 걸고 true 입니다(셸의 `requestClose`). */
-        bool beginCloseConfirmIfNeeded();
-        /** @brief 닫기 확인 모달을 그리고 고른 항목을 적용합니다(창 밖, 접힌 창도). */
-        void drawCloseConfirm();
-
-    private:
-        uint8                      _bConfirmClose : 1;       ///< 닫으려다 미저장 확인을 기다리는 중
-        uint64                     _lastCaptureMicroseconds; ///< `getLastCaptureMicroseconds` — 문서 패널 기반(`EditorDocumentPanel`)이 편집 알림의 글 만들기를 잰다
-        unique_ptr<EditorDocument> _pDocument;               ///< 이 패널의 문서(`getEditorDocument`). 작업 공간 형식이라 GUI 헤더는 앞 선언만 본다
+        uint8                      _bConfirmClose : 1; ///< 닫으려다 미저장 확인을 기다리는 중
+        unique_ptr<EditorDocument> _pDocument;         ///< 이 패널의 문서(`getEditorDocument`). 작업 공간 형식이라 GUI 헤더는 앞 선언만 본다
     };
 } // namespace sw::editor
