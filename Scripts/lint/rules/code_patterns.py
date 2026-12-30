@@ -701,7 +701,7 @@ class ResultTypesPart(RulePart):
 
 # ------------------------------------------------------------------------------
 # 가변 정적 저장소(함수 정적 변수, 이름공간 범위(익명 이름공간 · `static` · 이름 있는 이름공간)의 변수, 클래스의 `static` 데이터 멤버)를 두지 않는다.
-# 정적 등록 공통 틀(`SW_DEFINE_REGISTRATION_LIST` · `SW_DEFINE_LOCKED_REGISTRATION_LIST` · `SW_DEFINE_SUBSCRIPTION_TARGET` · `SW_DEFINE_REGISTRATION_CHAIN`)과 예외 표 `Scripts/lint/tables/CodePatterns.json` 의 자리만 허용한다.
+# 정적 등록 공통 틀(`SW_DEFINE_REGISTRY` · `SW_DEFINE_SUBSCRIPTION_TARGET`)과 예외 표 `Scripts/lint/tables/CodePatterns.json` 의 자리만 허용한다.
 #
 # 왜 린트인가. 가변 정적은 합법 C++ 이라 형식으로 막지 못한다. 그런데 함수 정적이든 파일 범위든 가변 정적은 싱글턴이다(사용자 지적 2026-11-08 —
 # 함수 정적을 익명 이름공간 · atomic 전역으로 옮기는 것은 자리만 바꾼 같은 싱글턴이다): 런타임 상태 · 정책 · 신호 · 번호 발급기가 엔진 · 에디터 범위 밖에
@@ -714,7 +714,7 @@ class ResultTypesPart(RulePart):
 # 설정 파일 읽기가 이 꼴로 숨으면 렌더 스레드 · 워커가 디스크를 읽고 엔진을 다시 세워도 옛 값이 남는다. 상수만으로 짓는 표는 예외 표에 까닭을 적는다.
 #
 # 허용(가변이 아니다):`const` · `constexpr` 값(포인터면 포인터 자체가 const), 참조, `thread_local`(스레드 자기 칸 — 공유 상태가 아니다), 함수 선언, `extern` 선언(정의 쪽을 본다).
-# 예외 표(`_statics`: `경로|이름` → 까닭)는 까닭이 필수다. 할당 · 엔진보다 먼저 도는 침입형 등록 머리도 틀(`SW_DEFINE_REGISTRATION_CHAIN`)로 두므로, 정말 프로세스 수명인 바닥(크래시 처리기 버퍼 ·
+# 예외 표(`_statics`: `경로|이름` → 까닭)는 까닭이 필수다. 할당 · 엔진보다 먼저 도는 침입형 등록 머리도 틀(`SW_DEFINE_REGISTRY`)로 두므로, 정말 프로세스 수명인 바닥(크래시 처리기 버퍼 ·
 # 퓨텍스 버킷 · 플랫폼 진입점의 앱 자리)만 적는다. 항목은 `파일` + `이름`(변수 이름)이고, 이름이 소스에서 사라진 항목도 오류다(표가 썩지 않게).
 #
 # 정적 접근자(단일체 창구)도 본다. 값을 서비스 범위 · 저장소에 두면 위 검사는 비켜 가지만, 문맥 없이 어디서나 닿는 창구는 싱글턴과 같다 — 누가 쓰는지, 언제 사라지는지
@@ -733,8 +733,8 @@ class ResultTypesPart(RulePart):
 #
 # `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
 # ------------------------------------------------------------------------------
-# 함수 정적을 매크로 본문에 둘 수 있는 곳(세 틀의 정의 매크로)
-MACRO_ALLOWED_FILES = ("Source/Core/Registry/RegistrationList.h", "Source/Core/Delegate/Subscription.h", "Source/Core/Registry/RegistrationChain.h")
+# 함수 정적을 매크로 본문에 둘 수 있는 곳(두 틀의 정의 매크로)
+MACRO_ALLOWED_FILES = ("Source/Core/Registry/RegistrationUtil.h", "Source/Core/Delegate/Subscription.h")
 # 소유 범위의 찾기 창구를 정의하는 곳(헤더 → 그 범위 형식의 정적 함수 템플릿). 엔진(`EngineScopeUtil`)과 에디터(`EditorSubsystem::findSubsystem`)의 창구는 반환이 추론(`auto*`)이라 이 판정에 걸리지 않는다
 SERVICE_LOOKUP_DEFINITIONS: dict[str, tuple[str, ...]] = {
     "Source/Editor/Base/EditorSubsystem.h": ("EditorSubsystem::findInEditorScope", "EditorSubsystem::getInEditorScope"),
@@ -1054,7 +1054,7 @@ def _find_mutable_static_problems(found: Mapping[str, list[tuple[int, str, str, 
     for path, list_static in found.items():
         for line, where, name, statement in list_static:
             if where == "macro":
-                list_problem.append(f"{path}:{line}: 매크로 본문의 함수 정적 가변 변수 — 정적 등록은 공통 틀 매크로(SW_DEFINE_REGISTRATION_LIST · SW_DEFINE_REGISTRATION_CHAIN · SW_DEFINE_SUBSCRIPTION_TARGET)를 감싼다")
+                list_problem.append(f"{path}:{line}: 매크로 본문의 함수 정적 가변 변수 — 정적 등록은 공통 틀 매크로(SW_DEFINE_REGISTRY · SW_DEFINE_SUBSCRIPTION_TARGET)를 감싼다")
             elif where == "lookup":
                 list_problem.append(f"{path}:{line}: 찾기 창구 `{name}` 의 정의가 없다 — 옮기거나 지웠으면 code_patterns.py 의 SERVICE_LOOKUP_DEFINITIONS 를 함께 고친다")
             elif where == "accessor":
@@ -1066,7 +1066,7 @@ def _find_mutable_static_problems(found: Mapping[str, list[tuple[int, str, str, 
                 list_problem.append(f"{path}:{line}: {WHERE_TEXT[where]} `{statement}` — {when} 값을 읽는다(설정 파일이면 렌더 스레드 · 워커가 디스크를 읽고, 엔진을 다시 세워도 옛 값이 남는다). "
                                     f"엔진 기본값은 EngineDefaultSettings, 기동 전 · 도구 값은 호스트의 초기화 단계가 읽어 주인(서비스 · 서브시스템)이 쥔다. 상수 표 · OS 함수 찾기면 {table.hint('_statics')}")
             elif where not in ("deferred", "dynamic") and not table.allows("_statics", f"{path}|{name}"):
-                list_problem.append(f"{path}:{line}: {WHERE_TEXT[where]} 가변 변수 `{statement}` — 주인 객체(서비스 · 매니저 · 디바이스 · 레지스트리)의 멤버로, 정적 등록이면 SW_DEFINE_REGISTRATION_LIST · SW_DEFINE_REGISTRATION_CHAIN · SW_DEFINE_SUBSCRIPTION_TARGET 으로, 정말 프로세스 바닥이면 {table.hint('_statics')}")
+                list_problem.append(f"{path}:{line}: {WHERE_TEXT[where]} 가변 변수 `{statement}` — 주인 객체(서비스 · 매니저 · 디바이스 · 레지스트리)의 멤버로, 정적 등록이면 SW_DEFINE_REGISTRY · SW_DEFINE_SUBSCRIPTION_TARGET 으로, 정말 프로세스 바닥이면 {table.hint('_statics')}")
     return list_problem + table.list_problems(whole_repo)
 
 

@@ -83,6 +83,9 @@ namespace sw
     /** @brief 진단 제공자 한 줄입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */
     struct SequenceDiagnosticRegistration
     {
+        /** @brief `SW_SEQUENCE_DIAGNOSTIC` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+        using AutoRegister = NamedEntryAutoRegister<SequenceDiagnosticRegistration>;
+
         static constexpr const utf8* kEntryType = "Sequence diagnostic provider";
 
         const utf8*                _pName;     ///< 디버거 구역 이름(`Cinematic camera`)
@@ -108,10 +111,7 @@ namespace sw
             }
         }
     };
-
-    /** @brief `SW_SEQUENCE_DIAGNOSTIC` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( SequenceDiagnosticAutoRegister, SequenceDiagnosticRegistration );
 } // namespace sw
 
 /** @brief 진단 제공자를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). 모듈이 내려가면 빠진다. */
-#define SW_SEQUENCE_DIAGNOSTIC( id, pName, pFunction ) SW_STATIC_REGISTRATION( sequenceDiagnostic, ::sw::SequenceDiagnosticRegistration, ::sw::SequenceDiagnosticAutoRegister, id, pName, pFunction )
+#define SW_SEQUENCE_DIAGNOSTIC( id, pName, pFunction ) SW_STATIC_REGISTRATION( SequenceDiagnosticRegistration, id, pName, pFunction )

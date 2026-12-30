@@ -21,7 +21,7 @@ namespace sw
     /**
      * @class RegistrationChain
      * @brief 등록자 @p T 의 사슬 머리입니다. 등록자는 생성자에서 `_pNext{ chain.pushFront( this ) }` 로 붙는다(나중에 만든 것이 앞).
-     * @details 함수 정적으로 두거나(`SW_DEFINE_REGISTRATION_CHAIN`) 함수 정적인 목록의 멤버로 둔다(`engine::EngineRegistrationList`). 복사 · 이동은 막혀 있다.
+     * @details 함수 정적으로 두거나(`SW_DEFINE_REGISTRY`) 함수 정적인 목록의 멤버로 둔다(`engine::EngineRegistrationList`). 복사 · 이동은 막혀 있다.
      */
     template <typename T>
     class RegistrationChain final
@@ -72,15 +72,3 @@ namespace sw
         T* _pHead; ///< 마지막으로 붙은 등록자. 상수 초기화라 정적 초기화 순서를 타지 않는다
     };
 } // namespace sw
-
-/**
- * @brief 등록 사슬(`RegistrationChain<T>`)을 함수 지역 정적으로 돌려주는 함수 @p getName 을 정의합니다(.cpp 에서 — 이미지마다 하나라 헤더에 두지 않는다).
- * @details 사슬은 상수 초기화라 다른 TU · DLL 의 등록자가 먼저 와도 빈 채로 서 있고, 소멸자가 없어 종료 순서도 타지 않는다.
- *          클래스 정적 멤버의 바깥 정의로도 쓴다(`SW_DEFINE_REGISTRATION_CHAIN( TypeAutoRegister::getChain, TypeAutoRegister )`).
- */
-#define SW_DEFINE_REGISTRATION_CHAIN( getName, T )   \
-    ::sw::RegistrationChain<T>& getName()            \
-    {                                                \
-        static ::sw::RegistrationChain<T> s_chain{}; \
-        return s_chain;                              \
-    }

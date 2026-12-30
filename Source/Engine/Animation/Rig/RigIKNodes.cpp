@@ -482,7 +482,7 @@ namespace sw
             uint32                        _target{ 0 };
             uint32                        _pole{ MathUtil::kMaxUInt32 };
         };
-        SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, TwoBoneIK, "TwoBoneIK", &RigNodeEntry::create<RigTwoBoneIKNode>, R"(<item root="{bone2}" mid="{bone1}" end="{bone}" target="{target}" />)" );
+        SW_STATIC_REGISTRATION( RigNodeEntry, TwoBoneIK, "TwoBoneIK", &RigNodeEntry::create<RigTwoBoneIKNode>, R"(<item root="{bone2}" mid="{bone1}" end="{bone}" target="{target}" />)" );
 
         /**
          * @brief 사슬 IK(FABRIK 또는 CCD)입니다. 키는 `bones`(루트에서 끝으로), `target`, `iterations`, `tolerance`, `max_step_degrees`(CCD), `limits`, `match_rotation` 입니다.
@@ -546,8 +546,8 @@ namespace sw
             uint32                                      _target{ 0 };
             uint8                                       _bFABRIK{ SW_TRUE };
         };
-        SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, FABRIKChain, "FABRIKChain", &RigNodeEntry::create<RigChainIKNode, true>, R"(<item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item>)" );
-        SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, CCDChain, "CCDChain", &RigNodeEntry::create<RigChainIKNode, false>, R"(<item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item>)" );
+        SW_STATIC_REGISTRATION( RigNodeEntry, FABRIKChain, "FABRIKChain", &RigNodeEntry::create<RigChainIKNode, true>, R"(<item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item>)" );
+        SW_STATIC_REGISTRATION( RigNodeEntry, CCDChain, "CCDChain", &RigNodeEntry::create<RigChainIKNode, false>, R"(<item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item>)" );
 
         /**
          * @brief 조준과 시선(Aim, LookAt)입니다. 키는 `bone`, `target`, `aim_axis`(본 로컬, 기본 +Z), `max_degrees`(애니메이션 방향에서 벗어날 수 있는 상한),
@@ -676,7 +676,7 @@ namespace sw
             uint32             _bone{ 0 };
             uint32             _target{ 0 };
         };
-        SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, Aim, "Aim", &RigNodeEntry::create<RigAimNode>, R"(<item bone="{bone}" target="{target}" />)" );
+        SW_STATIC_REGISTRATION( RigNodeEntry, Aim, "Aim", &RigNodeEntry::create<RigAimNode>, R"(<item bone="{bone}" target="{target}" />)" );
 
         /**
          * @brief 발 디딤 노드(`RigFootPlacementNode`)의 출력 핀입니다. 멤버 하나가 핀 하나이고 선언 순서가 `readOutput` 이 받는 핀 번호다(`StructRows`).
@@ -952,7 +952,7 @@ namespace sw
             uint32  _pelvis{ 0 };
             uint8   _bPelvisInitialized{ SW_FALSE };
         };
-        SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, FootPlacement, "FootPlacement", &RigNodeEntry::create<RigFootPlacementNode>, R"(<item pelvis="{bone3}"><feet><item root="{bone2}" mid="{bone1}" end="{bone}" /></feet></item>)" );
+        SW_STATIC_REGISTRATION( RigNodeEntry, FootPlacement, "FootPlacement", &RigNodeEntry::create<RigFootPlacementNode>, R"(<item pelvis="{bone3}"><feet><item root="{bone2}" mid="{bone1}" end="{bone}" /></feet></item>)" );
 
         /**
          * @brief 보폭 워핑(Stride Warping)입니다. 키는 `pelvis`, `feet`(`[{ "root", "mid", "end" }]`), `min_scale`, `max_scale`, `max_pelvis_drop` 이고 모두 필수입니다.
@@ -1079,7 +1079,7 @@ namespace sw
             float32      _directionZ{ 1.0f }; ///< 넣기 전에는 모델 앞(+Z)이다
             uint32       _pelvis{ 0 };
         };
-        SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, StrideWarping, "StrideWarping", &RigNodeEntry::create<RigStrideWarpingNode>, R"(<item pelvis="{bone3}" min_scale="0.5" max_scale="1.5" max_pelvis_drop="0.2"><feet><item root="{bone2}" mid="{bone1}" end="{bone}" /></feet></item>)" );
+        SW_STATIC_REGISTRATION( RigNodeEntry, StrideWarping, "StrideWarping", &RigNodeEntry::create<RigStrideWarpingNode>, R"(<item pelvis="{bone3}" min_scale="0.5" max_scale="1.5" max_pelvis_drop="0.2"><feet><item root="{bone2}" mid="{bone1}" end="{bone}" /></feet></item>)" );
 
         /**
          * @brief 전신 IK 입니다. 골반을 효과기(손 · 발 사슬의 목표)들이 끄는 쪽으로 옮긴 뒤 사슬마다 FABRIK 으로 끝을 목표에 붙입니다.
@@ -1213,7 +1213,7 @@ namespace sw
             RigIKSolver::ChainSettings _settings{};
             uint32                     _pelvis{ 0 };
         };
-        SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, FullBodyIK, "FullBodyIK", &RigNodeEntry::create<RigFullBodyIKNode>, R"(<item pelvis="{bone3}" max_pelvis_offset="0.2"><chains><item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item></chains></item>)" );
+        SW_STATIC_REGISTRATION( RigNodeEntry, FullBodyIK, "FullBodyIK", &RigNodeEntry::create<RigFullBodyIKNode>, R"(<item pelvis="{bone3}" max_pelvis_offset="0.2"><chains><item target="{target}"><bones><item>{bone2}</item><item>{bone1}</item><item>{bone}</item></bones></item></chains></item>)" );
     } // namespace
 } // namespace sw
 

@@ -34,7 +34,7 @@ namespace sw
         }
     } // namespace
 
-    SW_DEFINE_REGISTRATION_LIST( ComputeShaderRegistration::getEntries, const ComputeShaderRegistration, RegistrationOrder::Insertion )
+    SW_DEFINE_REGISTRY( ComputeShaderRegistration::getEntries, RegistrationList<const ComputeShaderRegistration>, RegistrationOrder::Insertion )
 
     ComputeShaderBindings::ComputeShaderBindings()
         : _pParameter{ nullptr }

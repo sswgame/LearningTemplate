@@ -10,7 +10,7 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( GameAutoplayRegistration::getEntries, const GameAutoplayRegistration, RegistrationOrder::Insertion )
+    SW_DEFINE_REGISTRY( GameAutoplayRegistration::getEntries, RegistrationList<const GameAutoplayRegistration>, RegistrationOrder::Insertion )
 
     bool GameAutoplayRegistration::isEnabled() const
     {

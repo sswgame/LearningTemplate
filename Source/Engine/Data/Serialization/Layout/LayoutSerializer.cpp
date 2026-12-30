@@ -1090,7 +1090,7 @@ namespace sw
         return readBodyWithSchema( schema, typeFullyQualifiedName, reader, pObject );
     }
 
-    SW_DEFINE_REGISTRATION_LIST( LayoutSchemaMigration::getEntries, const LayoutSchemaMigration, RegistrationOrder::Insertion )
+    SW_DEFINE_REGISTRY( LayoutSchemaMigration::getEntries, RegistrationList<const LayoutSchemaMigration>, RegistrationOrder::Insertion )
 
     string LayoutSchemaMigration::getEntryName() const
     {

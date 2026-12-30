@@ -228,8 +228,8 @@ namespace sw
         path.appendFormat( "%#%#%#", ddsPath.substr( 0, ddsPath.size() - TextureFormatFamilyInternal::kDDSExtension.size() ), suffix, TextureFormatFamilyInternal::kDDSExtension );
         return path.toString();
     }
-} // namespace sw
 
-// 쿠킹 변형은 칸이 아니라 이름 규칙으로 찾는다. 원본 DDS 가 쓰이면 곁에 있는 변형을 함께 담는다(접미사가 있는 묶음마다 하나).
-SW_ASSET_COMPANION( TextureFormatASTC, &::sw::TextureFormatFamilyInternal::makeVariantCompanion<1> );
-SW_ASSET_COMPANION( TextureFormatETC2, &::sw::TextureFormatFamilyInternal::makeVariantCompanion<2> );
+    // 쿠킹 변형은 칸이 아니라 이름 규칙으로 찾는다. 원본 DDS 가 쓰이면 곁에 있는 변형을 함께 담는다(접미사가 있는 묶음마다 하나).
+    SW_ASSET_COMPANION( TextureFormatASTC, &TextureFormatFamilyInternal::makeVariantCompanion<1> );
+    SW_ASSET_COMPANION( TextureFormatETC2, &TextureFormatFamilyInternal::makeVariantCompanion<2> );
+} // namespace sw

@@ -39,6 +39,9 @@ namespace sw
         /** @brief 게임 기능 하나의 등록 줄입니다. 문자열은 등록한 이미지(키트 모듈)의 정적 저장소에 있습니다. */
         struct Registration
         {
+            /** @brief `SW_GAME_FEATURE` 이 두는 정적 등록자입니다. */
+            using AutoRegister = ModuleEntryAutoRegister<GameFeatureSubsystem, const Registration*>;
+
             const utf8*                 _pName;     ///< `features` · gamesettings `gameFeatures` 에 적는 이름(대소문자 무시, 보통 키트 모듈 이름에서 `Game_` 를 뗀 것)
             GameFeatureActivateFunction _pActivate; ///< 켜기 함수
         };
@@ -56,8 +59,8 @@ namespace sw
         LockedRegistrationList<const Registration> _registration; ///< 이름 필수, 대소문자 무시. 거절 로그와 구독 해제의 빼기를 잠금 밖 · 안으로 가른다
     };
 
-    /** @brief `SW_GAME_FEATURE` 이 두는 정적 등록자입니다. */
-    using GameFeatureAutoRegister = ModuleEntryAutoRegister<GameFeatureSubsystem, const GameFeatureSubsystem::Registration*>;
+    /** @brief 등록 매크로가 정적 이름의 앞머리로 쓰는 한 낱말 이름입니다(`##` 는 `A::B` 를 잇지 못한다). */
+    using GameFeatureEntry = GameFeatureSubsystem::Registration;
 } // namespace sw
 
 /**
@@ -65,4 +68,4 @@ namespace sw
  * @param name      `features` · `gameFeatures` 에 적는 이름(식별자). 글로 바꿔 등록 이름으로 쓰고 변수 이름에도 붙인다 — 철자가 한 곳에만 있다
  * @param ...  `bool( ScopedGameFeature& )` 켜기 함수. 가변 인자라 쉼표가 든 템플릿 인자(`&ScopedGameFeature::activateCatalogFeature<A, B>`)도 받는다
  */
-#define SW_GAME_FEATURE( name, ... ) SW_STATIC_REGISTRATION( gameFeature, ::sw::GameFeatureSubsystem::Registration, ::sw::GameFeatureAutoRegister, name, #name, __VA_ARGS__ )
+#define SW_GAME_FEATURE( name, ... ) SW_STATIC_REGISTRATION( GameFeatureEntry, name, #name, __VA_ARGS__ )

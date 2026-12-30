@@ -4,7 +4,7 @@
  * @details 저장소(정적 목록)는 항목 형식의 이미지가 하나 정의하고(`TEntry::getEntries`), 올리기 · 내리기 · 찾기 · 훑기 · 이름 목록 · 세대는 여기 한 벌이다. 표마다 손으로 쓰던
  *          등록 함수 묶음과 손 등록자(등록 자리를 남기지 않아 겹친 이름이 시작 검사를 지나갔다)를 대신한다.
  *          정본: 등록 줄은 모두 `RegistrationList`(겹침 · 순서 · 세대)에 오르고 형식 있는 읽기는 이 틀 하나로 한다(언리얼 `IModularFeatures` · Godot `ClassDB` 처럼 표 하나, 등록 시점은 등록자가 고른다).
- *          항목 형식이 갖출 것 셋: `static RegistrationList<const TEntry>& getEntries()` 또는 `static LockedRegistrationList<const TEntry>& getEntries()`(내보낸 함수,
+ *          항목 형식이 갖출 것 넷: `using AutoRegister = NamedEntryAutoRegister<TEntry>`(등록 줄 매크로 `SW_STATIC_REGISTRATION` 이 읽는 정적 등록자), `static RegistrationList<const TEntry>& getEntries()` 또는 `static LockedRegistrationList<const TEntry>& getEntries()`(내보낸 함수,
  *          겹친 이름에 멈출 표는 `RegistrationList<const TEntry, DuplicateNamePolicy::Fatal>` — `OnlineProtocolEntry`. 목록 항목은 `TEntry` 의 기반이어도 된다 — 에디터 확장 종류는
  *          내보낸 함수를 한 벌로 두려고 `RegistrationList<const EditorExtensionRegistration>` 을 든다),
  *          `kEntryType`(거절 로그의 영문 이름), `getEntryName()`(`const utf8*` 또는 글).
@@ -12,7 +12,7 @@
  *          잠금 없는 목록(`RegistrationList`)은 게임 스레드와 정적 초기화에서만 만지는 표가 쓴다. 등록(모듈 로더 스레드)과 찾기(데이터를 읽는 스레드)가 겹치면 `LockedRegistrationList` 다.
  *          표에만 있는 일(모두 부르기 · 그리기)은 이 형식을 물려받은 레지스트리가 더한다(`UIScreenSwitches` · `CanvasOverlays`).
  *          이 헤더는 목록 본문(`RegistrationList.h`)을 읽지 않는다 — 함수 몸통은 부르는 TU 에서만 만들어지므로, 등록 · 찾기 TU 와 `getEntries()` 를 인라인으로 부르는
- *          헤더가 `RegistrationList.h` 를 include 한다(등록자 형식만 정의하는 항목 헤더는 읽지 않는다).
+ *          헤더가 `RegistrationList.h` 를 include 한다(등록자 형식만 고르는 항목 헤더는 읽지 않는다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -100,19 +100,18 @@ namespace sw
                 return 0;
         }
     };
-} // namespace sw
 
-/**
- * @brief `NamedEntryRegistry<EntryType>` 에 올리는 정적 등록자 형식 @p AutoRegisterType 을 정의합니다(헤더, `namespace sw` 안).
- * @details 생성자가 템플릿이라(기본 인자 `TRegistry`) 구독 함수(`subscribeEntry`)의 주소는 등록자를 만드는 TU 에서만 잡힌다. 일반 생성자면 헤더를 읽는 TU 마다
- *          함수 몸통이 만들어져 모두 목록 본문(`RegistrationList.h`)을 읽어야 했다.
- */
-#define SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AutoRegisterType, EntryType )                                                           \
-    struct AutoRegisterType final : ::sw::StaticAutoRegister<const EntryType*>                                                       \
-    {                                                                                                                                \
-        template <typename TRegistry = ::sw::NamedEntryRegistry<EntryType>>                                                          \
-        explicit AutoRegisterType( const EntryType* pEntry, ::sw::source_location site = ::sw::source_location::current() ) noexcept \
-            : ::sw::StaticAutoRegister<const EntryType*>{ pEntry, &TRegistry::subscribeEntry, site }                                 \
-        {                                                                                                                            \
-        }                                                                                                                            \
-    }
+    /**
+     * @struct NamedEntryAutoRegister
+     * @brief `NamedEntryRegistry<TEntry>` 에 올리는 정적 등록자입니다. 항목 형식이 `using AutoRegister = NamedEntryAutoRegister<TEntry>;` 로 고릅니다.
+     * @details 구독 함수(`subscribeEntry`)의 주소는 등록자를 만드는 TU 에서만 잡힌다. 그래서 이 별칭만 읽는 TU 는 목록 본문(`RegistrationList.h`)을 읽지 않는다.
+     */
+    template <typename TEntry>
+    struct NamedEntryAutoRegister final : StaticAutoRegister<const TEntry*>
+    {
+        explicit NamedEntryAutoRegister( const TEntry* pEntry, source_location site = source_location::current() ) noexcept
+            : StaticAutoRegister<const TEntry*>{ pEntry, &NamedEntryRegistry<TEntry>::subscribeEntry, site }
+        {
+        }
+    };
+} // namespace sw

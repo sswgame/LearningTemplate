@@ -114,7 +114,7 @@ namespace sw
     {
     }
 
-    SW_DEFINE_REGISTRATION_CHAIN( CommandLineOptionAutoRegister::getChain, CommandLineOptionAutoRegister )
+    SW_DEFINE_REGISTRY( CommandLineOptionAutoRegister::getChain, RegistrationChain<CommandLineOptionAutoRegister> )
 
     void CommandLine::assertRegistrationOrder( const CommandLineArgument expected, const utf8* pName ) const
     {

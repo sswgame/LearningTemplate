@@ -34,6 +34,9 @@ namespace sw
     /** @struct AudioRenderListenerRegistration @brief 등록 항목 하나입니다. 이름과 리스너는 등록한 이미지의 정적 저장소에 있습니다. */
     struct AudioRenderListenerRegistration
     {
+        /** @brief `SW_AUDIO_RENDER_LISTENER` 이 두는 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<AudioRenderListenerRegistration>;
+
         static constexpr const utf8* kEntryType = "audio render listener";
 
         const utf8*           _pName; ///< 리스너 이름(예: `AudioDump`)
@@ -59,10 +62,7 @@ namespace sw
         /** @brief 스트림 끝을 등록마다 알립니다. */
         SW_API static void notifyStreamEnded( AudioChannelLayout layout );
     };
-
-    /** @brief `SW_AUDIO_RENDER_LISTENER` 이 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AudioRenderListenerAutoRegister, AudioRenderListenerRegistration );
 } // namespace sw
 
 /** @brief 오프라인 렌더 리스너를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p pListener 은 정적 수명의 리스너 객체 주소입니다. */
-#define SW_AUDIO_RENDER_LISTENER( id, pName, pListener ) SW_STATIC_REGISTRATION( audioRenderListener, ::sw::AudioRenderListenerRegistration, ::sw::AudioRenderListenerAutoRegister, id, pName, pListener )
+#define SW_AUDIO_RENDER_LISTENER( id, pName, pListener ) SW_STATIC_REGISTRATION( AudioRenderListenerRegistration, id, pName, pListener )

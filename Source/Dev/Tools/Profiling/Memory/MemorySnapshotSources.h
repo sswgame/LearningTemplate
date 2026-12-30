@@ -95,6 +95,9 @@ namespace sw
      */
     struct SW_DEV_TOOLS_API MemorySnapshotSourceRegistration
     {
+        /** @brief `SW_MEMORY_SNAPSHOT_SOURCE` 가 두는 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<MemorySnapshotSourceRegistration>;
+
         static constexpr const utf8* kEntryType = "Memory snapshot source";
 
         const utf8*                      _pName;     ///< 원천 이름(중복 검사 · 로그)
@@ -107,10 +110,7 @@ namespace sw
         /** @brief 등록된 원천을 등록 순서로 모두 채웁니다. */
         static void fillAll( MemorySnapshotSources& inoutSources );
     };
-
-    /** @brief `SW_MEMORY_SNAPSHOT_SOURCE` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( MemorySnapshotSourceAutoRegister, MemorySnapshotSourceRegistration );
 } // namespace sw
 
 /** @brief 메모리 스냅숏 원천을 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
-#define SW_MEMORY_SNAPSHOT_SOURCE( id, pName, pFunction ) SW_STATIC_REGISTRATION( memorySnapshotSource, ::sw::MemorySnapshotSourceRegistration, ::sw::MemorySnapshotSourceAutoRegister, id, pName, pFunction )
+#define SW_MEMORY_SNAPSHOT_SOURCE( id, pName, pFunction ) SW_STATIC_REGISTRATION( MemorySnapshotSourceRegistration, id, pName, pFunction )

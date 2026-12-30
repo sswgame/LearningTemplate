@@ -48,7 +48,7 @@ namespace sw
         getPublishedPolicy().writeRetrying( policy );
     }
 
-    Subscription RenderDiagnostics::subscribeProvider( RenderDiagnosticsProvider provider )
+    Subscription RenderDiagnostics::subscribe( RenderDiagnosticsProvider provider )
     {
         Subscription binding = RegistrationUtil::bindOrLogError( getProviderTarget(), provider, "Render diagnostics provider" );
         if ( binding.isActive() )

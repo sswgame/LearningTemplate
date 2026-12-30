@@ -328,7 +328,7 @@ namespace sw
         return sources;
     }
 
-    SW_DEFINE_REGISTRATION_LIST( MemorySnapshotSourceRegistration::getEntries, const MemorySnapshotSourceRegistration, RegistrationOrder::Insertion )
+    SW_DEFINE_REGISTRY( MemorySnapshotSourceRegistration::getEntries, RegistrationList<const MemorySnapshotSourceRegistration>, RegistrationOrder::Insertion )
 
     void MemorySnapshotSourceRegistration::fillAll( MemorySnapshotSources& inoutSources )
     {

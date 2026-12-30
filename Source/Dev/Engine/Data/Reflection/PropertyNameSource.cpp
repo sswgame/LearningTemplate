@@ -68,7 +68,7 @@ namespace sw
         const IPropertyNameValidator::AutoRegister s_propertyNameCheckAutoRegister{ &s_propertyNameCheck };
     } // namespace
 
-    SW_DEFINE_REGISTRATION_LIST( PropertyNameSource::getEntries, const PropertyNameSource, RegistrationOrder::Insertion )
+    SW_DEFINE_REGISTRY( PropertyNameSource::getEntries, RegistrationList<const PropertyNameSource>, RegistrationOrder::Insertion )
 
     bool PropertyNameSource::collectNames( const hashed_string& source, vector<hashed_string>& outListName )
     {

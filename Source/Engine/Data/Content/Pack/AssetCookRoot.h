@@ -21,6 +21,9 @@ namespace sw
      */
     struct SW_API AssetCookRoot
     {
+        /** @brief `SW_ASSET_COOK_ROOT` 가 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+        using AutoRegister = NamedEntryAutoRegister<AssetCookRoot>;
+
         static constexpr const utf8* kEntryType = "Asset cook root";
 
         string_view _assetID;
@@ -29,9 +32,6 @@ namespace sw
         /** @brief 등록 목록입니다(등록 순서, 이름은 경로). 정적 초기화와 쿠킹에서만 만진다. */
         static RegistrationList<const AssetCookRoot>& getEntries();
     };
-
-    /** @brief `SW_ASSET_COOK_ROOT` 가 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AssetCookRootAutoRegister, AssetCookRoot );
 } // namespace sw
 
 /**
@@ -41,4 +41,4 @@ namespace sw
  * @endcode
  */
 #define SW_ASSET_COOK_ROOT( id, assetID ) \
-    SW_STATIC_REGISTRATION( assetCookRoot, ::sw::AssetCookRoot, ::sw::AssetCookRootAutoRegister, id, ::sw::string_view( assetID ) )
+    SW_STATIC_REGISTRATION( AssetCookRoot, id, ::sw::string_view( assetID ) )

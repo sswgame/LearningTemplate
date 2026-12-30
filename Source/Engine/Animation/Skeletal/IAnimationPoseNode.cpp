@@ -433,12 +433,12 @@ namespace sw
             }
         };
 
-        SW_STATIC_REGISTRATION( animationPoseNode, AnimationPoseNodeType, AnimationPoseNodeAutoRegister, BlendPoses, "BlendPoses", 2u, &IAnimationPoseNodeInternal::createBlendPoses, &IAnimationPoseNodeInternal::validateBlendPoses, &IAnimationPoseNodeInternal::fillBlendPoses );
-        SW_STATIC_REGISTRATION( animationPoseNode, AnimationPoseNodeType, AnimationPoseNodeAutoRegister, Mirror, "Mirror", 1u, &IAnimationPoseNodeInternal::createMirror, &IAnimationPoseNodeInternal::validateMirror, &IAnimationPoseNodeInternal::fillMirror );
-        SW_STATIC_REGISTRATION( animationPoseNode, AnimationPoseNodeType, AnimationPoseNodeAutoRegister, Montage, "Montage", 1u, &IAnimationPoseNodeInternal::createMontage, &IAnimationPoseNodeInternal::validateMontage, &IAnimationPoseNodeInternal::fillMontage );
+        SW_STATIC_REGISTRATION( AnimationPoseNodeType, BlendPoses, "BlendPoses", 2u, &IAnimationPoseNodeInternal::createBlendPoses, &IAnimationPoseNodeInternal::validateBlendPoses, &IAnimationPoseNodeInternal::fillBlendPoses );
+        SW_STATIC_REGISTRATION( AnimationPoseNodeType, Mirror, "Mirror", 1u, &IAnimationPoseNodeInternal::createMirror, &IAnimationPoseNodeInternal::validateMirror, &IAnimationPoseNodeInternal::fillMirror );
+        SW_STATIC_REGISTRATION( AnimationPoseNodeType, Montage, "Montage", 1u, &IAnimationPoseNodeInternal::createMontage, &IAnimationPoseNodeInternal::validateMontage, &IAnimationPoseNodeInternal::fillMontage );
     } // namespace
 
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( AnimationPoseNodeType::getEntries, const AnimationPoseNodeType, RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
+    SW_DEFINE_REGISTRY( AnimationPoseNodeType::getEntries, LockedRegistrationList<const AnimationPoseNodeType>, RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
 
     AnimationGraphPoseNodeDef AnimationPoseNodeType::makeDefaultNodeDef() const
     {

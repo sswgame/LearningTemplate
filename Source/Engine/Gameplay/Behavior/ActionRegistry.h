@@ -24,6 +24,9 @@ namespace sw
     /** @brief 동작 이름 하나의 등록 줄입니다. 글자는 등록한 이미지의 정적 저장소에 있습니다. */
     struct ActionEntry
     {
+        /** @brief `SW_GAME_ACTION` 이 두는 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<ActionEntry>;
+
         static constexpr const utf8* kEntryType = "Game action";
 
         const utf8*               _pName;
@@ -63,9 +66,6 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT_WITH( IActionCallListener, IActionCallListener, build::PresentInDev<SubsystemSlot>, Optional, HostOnly );
     };
-
-    /** @brief `SW_GAME_ACTION` 이 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( ActionAutoRegister, ActionEntry );
 } // namespace sw
 
 /**
@@ -76,4 +76,4 @@ namespace sw
  * @param pFunction `ActionResult( ActionContext&, const TParams& )` 함수의 주소
  */
 #define SW_GAME_ACTION( varName, pName, TParams, pFunction ) \
-    SW_STATIC_REGISTRATION( gameAction, ::sw::ActionEntry, ::sw::ActionAutoRegister, varName, pName, &::sw::InstancedStructOps::of<TParams>(), &::sw::ActionThunk<TParams, pFunction>::call )
+    SW_STATIC_REGISTRATION( ActionEntry, varName, pName, &::sw::InstancedStructOps::of<TParams>(), &::sw::ActionThunk<TParams, pFunction>::call )

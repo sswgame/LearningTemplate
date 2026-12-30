@@ -23,7 +23,7 @@ namespace sw
         struct RHIBackendRegistrySubsystemInternal
         {
             /** @brief 정적 등록자 사슬입니다(상수 초기화 — 정적 초기화 순서와 무관하다). */
-            static SW_DEFINE_REGISTRATION_CHAIN( getStaticChain, RHIStaticBackendAutoRegister )
+            static SW_DEFINE_REGISTRY( getStaticChain, RegistrationChain<RHIStaticBackendAutoRegister> )
 
                 /** @brief 장치를 만드는 C 함수(정적 등록자의 `CreateFunction` · 모듈이 내보낸 `PFN_CreateRHIDevice`, 같은 서명)를 팩토리로 감쌉니다. */
                 [[nodiscard]] static RHIDeviceFactoryDelegate makeFactory( RHIStaticBackendAutoRegister::CreateFunction pCreate )

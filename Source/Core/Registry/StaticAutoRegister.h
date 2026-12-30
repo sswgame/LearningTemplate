@@ -1,7 +1,7 @@
 /**
  * @file StaticAutoRegister.h
  * @brief 정적 등록자(`StaticAutoRegister`)와 목록 형식의 앞선 선언입니다. 등록 결과 · 겹침 정책 · 거절 로그는 `RegistrationUtil.h` 다.
- * @details 등록자 형식을 정의하는 헤더(`SW_DEFINE_STATIC_AUTO_REGISTER` · `SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER`)가 목록 본문(`RegistrationList.h`, 천 줄 넘는 템플릿)을
+ * @details 등록자 형식을 고르는 헤더(`SubscribeAutoRegister` · `NamedEntryAutoRegister`)가 목록 본문(`RegistrationList.h`, 천 줄 넘는 템플릿)을
  *          읽지 않게 떼어 둔 것이다. 목록을 만지는 곳(등록 · 찾기 TU, `getEntries()` 를 인라인으로 부르는 헤더)은 `RegistrationList.h` 를 직접 include 한다.
  */
 #pragma once
@@ -77,8 +77,8 @@ namespace sw
      * @class StaticAutoRegister
      * @brief 정적 등록자의 공통 틀입니다. 구독 함수로 올리고 받은 구독을 들며, 떼거나 사라질 때(모듈 등록 해제 · 모듈 언로드 · 프로세스 끝) 그 구독을 놓습니다.
      * @details 등록은 구독이 소유한다. 거절이면 빈 구독이라 "거절된 등록은 내리지 않는다(같은 이름의 앞 등록을 지운다)" 를 깃발로 따로 기억하지 않는다.
-     *          올리기 · 내리기 함수 쌍은 받지 않는다. 그 꼴은 이미 오른 줄을 true 로 돌려, 둘째 등록자가 사라질 때 첫째의 줄을 뺐다. 기능은 `SW_DEFINE_STATIC_AUTO_REGISTER`
-     *          한 줄로 등록자 형식을 만들고, 등록 매크로는 `SW_STATIC_REGISTRATION` 을 쓴다.
+     *          올리기 · 내리기 함수 쌍은 받지 않는다. 그 꼴은 이미 오른 줄을 true 로 돌려, 둘째 등록자가 사라질 때 첫째의 줄을 뺐다. 기능은 항목 형식 안의
+     *          `using AutoRegister = …`(`SubscribeAutoRegister` · `NamedEntryAutoRegister`) 한 줄로 등록자를 고르고, 등록 매크로는 `SW_STATIC_REGISTRATION` 을 쓴다.
      *          올리는 때: 모듈 이미지의 등록자는 모듈 등록이 타입보다 먼저 붙이고 타입을 걷은 뒤 뗀다(핫 리로드는 옛 이미지를 뗀 뒤 새 이미지를 붙인다). 그 밖(실행 파일 ·
      *          링크로 함께 오른 이미지 · 실행 중 지역 등록자)은 만들 때 붙는다(`ScopedModuleLibraryLoad`).
      *          함수는 템플릿 인자가 아니라 생성자 인자로 받는다. 다른 DLL 이 내보낸 함수의 주소는 MSVC 에서 컴파일 때 상수가 아니다.
@@ -137,32 +137,34 @@ namespace sw
         SubscribeFunction    _pSubscribe;   ///< 올리기 함수(모듈 등록이 떼고 다시 붙일 때도 부른다)
         mutable Subscription _subscription; ///< 등록. 정적 `const` 등록자도 모듈 등록이 붙이고 뗄 때 고친다
     };
+
+    /**
+     * @struct SubscribeAutoRegister
+     * @brief 주인의 구독 함수 `TOwner::subscribe` 로 올리는 정적 등록자입니다. 항목이나 창구의 형식이 `using AutoRegister = SubscribeAutoRegister<TOwner, TItem>;` 로 고릅니다.
+     * @details 구독 함수는 `Subscription subscribe( TItem )` 하나라 올리기 · 내리기 함수 쌍은 컴파일되지 않는다. 주소를 생성자 안에서 읽어, 주인 클래스 안(아직 불완전한 형식)에서도 이름을 짓는다. 등록자만 올리게 `subscribe` 를 비공개로 둔 주인은 `friend AutoRegister;` 를 적는다.
+     *          등록자를 만든 줄이 기본 인자로 들어와, 손으로 둔 정적 등록자(`const X::AutoRegister s_autoRegister{ &s_item };`)도 겹치면 제 자리가 로그에 나온다.
+     */
+    template <typename TOwner, typename TItem>
+    struct SubscribeAutoRegister final : StaticAutoRegister<TItem>
+    {
+        explicit SubscribeAutoRegister( TItem item, source_location site = source_location::current() ) noexcept
+            : StaticAutoRegister<TItem>{ item, &TOwner::subscribe, site }
+        {
+        }
+    };
 } // namespace sw
 
 /**
- * @brief 기능의 정적 등록자 형식 @p AutoRegisterType 을 정의합니다(헤더, `namespace sw` 안이나 주인 클래스 안). @p TItem 을 받아 올리고, 떼거나 사라질 때 내린다(`StaticAutoRegister`).
- * @details @p pSubscribe 는 등록을 소유하는 구독을 돌려주는 함수(`StaticAutoRegister::SubscribeFunction`)다. 인자가 하나라 올리기 · 내리기 함수 쌍은 컴파일되지 않는다.
- *          등록자를 만든 줄이 기본 인자로 들어와, 손으로 둔 정적 등록자(`const X::AutoRegister s_autoRegister{ &s_item };`)도 겹치면 제 자리가 로그에 나온다.
- */
-#define SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegisterType, TItem, pSubscribe )                                           \
-    struct AutoRegisterType final : ::sw::StaticAutoRegister<TItem>                                                     \
-    {                                                                                                                   \
-        explicit AutoRegisterType( TItem item, ::sw::source_location site = ::sw::source_location::current() ) noexcept \
-            : ::sw::StaticAutoRegister<TItem>{ item, pSubscribe, site }                                                 \
-        {                                                                                                               \
-        }                                                                                                               \
-    }
-
-/**
- * @brief 등록 항목 하나와 그 정적 등록자(`StaticAutoRegister`)를 .cpp 의 파일 범위에 둡니다. 기능의 등록 매크로가 이것 한 줄로 끝난다.
- * @param tag 정적 이름의 앞머리입니다(기능마다 달라 한 TU 에 여러 기능을 등록해도 이름이 부딪히지 않는다). @param id 등록마다 다른 식별자입니다.
- * @param RegistrationType 항목 형식, @param AutoRegisterType 그 등록자 형식이고, 나머지 인자는 항목의 중괄호 초기화 값입니다.
- * @details 등록자는 항목 주소 하나로 만든다. 정적 등록자(`SW_DEFINE_STATIC_AUTO_REGISTER` · `SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER`)는 기본 인자로 이 줄의 자리를 받고,
+ * @brief 등록 항목 하나와 그 정적 등록자를 .cpp 의 파일 범위에 둡니다. 기능의 등록 매크로가 이것 한 줄로 끝난다.
+ * @param RegistrationType 항목 형식의 한 낱말 이름입니다. 정적 이름의 앞머리로도 써서(한 TU · 유니티 묶음에 여러 기능을 등록해도 이름이 부딪히지 않는다) 그 이름이 보이는 이름공간에서 부르고,
+ *                         `A::B` 꼴은 별칭을 준다(`GameFeatureEntry`). 등록자는 이 형식(또는 기반)의 `AutoRegister` 다.
+ * @param id 등록마다 다른 식별자이고, 나머지 인자는 항목의 중괄호 초기화 값입니다.
+ * @details 등록자는 항목 주소 하나로 만든다. 정적 등록자(`SubscribeAutoRegister` · `NamedEntryAutoRegister`)는 기본 인자로 이 줄의 자리를 받고,
  *          모듈 범위 등록자(`ModuleEntryAutoRegister` — 개발 명령 · HUD 섹션 · 기능)는 자리를 받지 않는다. 등록자는 `const` 라 붙이고 뗄 때 고치는 칸은 `mutable` 이다.
  */
-#define SW_STATIC_REGISTRATION( tag, RegistrationType, AutoRegisterType, id, ... ) \
-    static const RegistrationType sw_##tag##_##id{ __VA_ARGS__ };                  \
-    static const AutoRegisterType sw_##tag##AutoRegister_##id                      \
-    {                                                                              \
-        &sw_##tag##_##id                                                           \
+#define SW_STATIC_REGISTRATION( RegistrationType, id, ... )                                  \
+    static const RegistrationType               sw_##RegistrationType##_##id{ __VA_ARGS__ }; \
+    static const RegistrationType::AutoRegister sw_##RegistrationType##AutoRegister_##id     \
+    {                                                                                        \
+        &sw_##RegistrationType##_##id                                                        \
     }

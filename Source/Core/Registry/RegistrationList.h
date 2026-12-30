@@ -33,20 +33,6 @@ namespace sw
     class SW_API RegistrationListBase
     {
     public:
-        /** @brief `SW_DEFINE_REGISTRATION_LIST` 의 형식 인자를 목록 형식으로 바꿉니다. 항목 형식이면 기본 정책(`Reject`) 목록, 목록 형식이면 그대로다. */
-        template <typename T>
-        struct ListTypeSelector
-        {
-            using Type = RegistrationList<T>;
-        };
-        template <typename T, DuplicateNamePolicy kDuplicatePolicy>
-        struct ListTypeSelector<RegistrationList<T, kDuplicatePolicy>>
-        {
-            using Type = RegistrationList<T, kDuplicatePolicy>;
-        };
-        template <typename T>
-        using ListTypeOf = typename ListTypeSelector<T>::Type;
-
         RegistrationListBase( const RegistrationListBase& )            = delete;
         RegistrationListBase& operator=( const RegistrationListBase& ) = delete;
 
@@ -741,7 +727,7 @@ namespace sw
      * @class LockedRegistrationList
      * @brief 자기 잠금을 든 `RegistrationList` 입니다. 모듈 로더 스레드의 정적 등록자와 런타임 조회가 겹치는 정적 등록 표(로컬 저장 바닥 · SQL 드라이버)가 쓴다.
      * @details 표마다 "잠금 + 목록 + 함수 정적 홀더" 를 손으로 짜던 것을 한 벌로 둔다 — 잠금이 목록 옆에 있어야 둘이 함께 정적 초기화 순서를 타지 않는다.
-     *          목록은 `withLock` 안에서만 만진다(잠금이 "가장 안쪽" — 람다 안에서 다른 잠금을 잡지 않는다). 함수 정적으로 둘 때는 `SW_DEFINE_LOCKED_REGISTRATION_LIST`.
+     *          목록은 `withLock` 안에서만 만진다(잠금이 "가장 안쪽" — 람다 안에서 다른 잠금을 잡지 않는다). 함수 정적으로 둘 때는 `SW_DEFINE_REGISTRY`.
      * @tparam kDuplicatePolicy 안의 `RegistrationList` 의 겹침 정책입니다.
      */
     template <typename T, DuplicateNamePolicy kDuplicatePolicy>
@@ -852,29 +838,3 @@ namespace sw
         Subscription::Target<T> _subscriptionTarget;
     };
 } // namespace sw
-
-/**
- * @brief 정적 등록 목록을 함수 지역 정적으로 돌려주는 함수 @p getName 을 정의합니다(.cpp 에서 — 이미지마다 하나라 헤더에 두지 않는다).
- * @details 함수 정적이라 다른 TU · DLL 의 정적 등록자가 먼저 와도 비어 있는 채로 서고, 등록자보다 늦게 사라진다. 함수 정적 가변 변수는 이 매크로와
- *          `SW_DEFINE_LOCKED_REGISTRATION_LIST` · `SW_DEFINE_SUBSCRIPTION_TARGET`(하나만 받는 대상) · `SW_DEFINE_REGISTRATION_CHAIN`(할당 없는 침입형 사슬) 으로만 둔다(린트 `code-patterns` 의 mutableStatics) — 나머지 런타임 상태 · 정책 · 신호는 엔진 · 에디터 서브시스템이 든다.
- *          클래스 안에서는 앞에 `static` 을 붙인다(`static SW_DEFINE_REGISTRATION_LIST( getList, ... )`).
- * @param T 항목 형식, 또는 겹침 정책을 고른 목록 형식의 별칭(`using FatalList = RegistrationList<Item, DuplicateNamePolicy::Fatal>;`). 매크로 인자에는 쉼표를 둘 수 없어 별칭으로 받는다.
- *          나머지 인자는 `RegistrationList` 생성자 인자(순서 · 대소문자 · 해제 함수)입니다.
- */
-#define SW_DEFINE_REGISTRATION_LIST( getName, T, ... )                          \
-    ::sw::RegistrationListBase::ListTypeOf<T>& getName()                        \
-    {                                                                           \
-        static ::sw::RegistrationListBase::ListTypeOf<T> s_list{ __VA_ARGS__ }; \
-        return s_list;                                                          \
-    }
-
-/**
- * @brief 자기 잠금을 든 정적 등록 목록(`LockedRegistrationList`)을 함수 지역 정적으로 돌려주는 함수 @p getName 을 정의합니다(.cpp 에서). 나머지 인자는 목록 생성자 인자입니다.
- * @details 모듈 로더 스레드의 등록자와 런타임 조회가 겹치는 표가 쓴다 — 잠금이 없는 표는 `SW_DEFINE_REGISTRATION_LIST`.
- */
-#define SW_DEFINE_LOCKED_REGISTRATION_LIST( getName, T, ... )         \
-    ::sw::LockedRegistrationList<T>& getName()                        \
-    {                                                                 \
-        static ::sw::LockedRegistrationList<T> s_list{ __VA_ARGS__ }; \
-        return s_list;                                                \
-    }

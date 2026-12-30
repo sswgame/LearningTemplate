@@ -41,12 +41,12 @@ namespace sw
             static void collectMaterialNames( vector<hashed_string>& outListName ) { PropertyNameSource::collectDefNames( getSettings()._listMaterial, outListName ); }
         };
     } // namespace
-} // namespace sw
 
-SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceAutoRegister, CollisionProfile, "CollisionProfile",
-                        "collision profiles (physics_settings.xml)", "no body is created", ::sw::PropertyNameEmpty::Error, &::sw::PhysicsNameSourcesInternal::collectProfileNames );
-SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceAutoRegister, CollisionChannel, "CollisionChannel",
-                        "collision channels (physics_settings.xml)", "the channel is ignored", ::sw::PropertyNameEmpty::Error, &::sw::PhysicsNameSourcesInternal::collectChannelNames );
-// 빈 재질 이름은 설정의 `_defaultMaterial`(셰이프는 바디의 재질)이다.
-SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceAutoRegister, PhysicsMaterial, "PhysicsMaterial",
-                        "physics materials (physics_settings.xml)", "no shape or body is created", ::sw::PropertyNameEmpty::Allowed, &::sw::PhysicsNameSourcesInternal::collectMaterialNames );
+    SW_STATIC_REGISTRATION( PropertyNameSource, CollisionProfile, "CollisionProfile",
+                            "collision profiles (physics_settings.xml)", "no body is created", PropertyNameEmpty::Error, &PhysicsNameSourcesInternal::collectProfileNames );
+    SW_STATIC_REGISTRATION( PropertyNameSource, CollisionChannel, "CollisionChannel",
+                            "collision channels (physics_settings.xml)", "the channel is ignored", PropertyNameEmpty::Error, &PhysicsNameSourcesInternal::collectChannelNames );
+    // 빈 재질 이름은 설정의 `_defaultMaterial`(셰이프는 바디의 재질)이다.
+    SW_STATIC_REGISTRATION( PropertyNameSource, PhysicsMaterial, "PhysicsMaterial",
+                            "physics materials (physics_settings.xml)", "no shape or body is created", PropertyNameEmpty::Allowed, &PhysicsNameSourcesInternal::collectMaterialNames );
+} // namespace sw

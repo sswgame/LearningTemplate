@@ -9,7 +9,7 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_CHAIN( EngineDefaultSettingsAutoRegister::getChain, const EngineDefaultSettingsAutoRegister )
+    SW_DEFINE_REGISTRY( EngineDefaultSettingsAutoRegister::getChain, RegistrationChain<const EngineDefaultSettingsAutoRegister> )
 
     EngineDefaultSettingsAutoRegister::EngineDefaultSettingsAutoRegister( Target& target, LoadFunction pLoad, NeededFunction pIsNeeded ) noexcept
         : _target{ target }

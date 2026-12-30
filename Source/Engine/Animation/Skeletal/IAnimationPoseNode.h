@@ -259,10 +259,13 @@ namespace sw
      * @struct AnimationPoseNodeType
      * @brief 포즈 노드 종류 하나의 등록 줄이자 계약입니다. 이름(XML `<pose_node type="…">`), 입력 수, 생성 함수, 종류가 요구하는 칸의 검사를 담습니다. 모르는 이름은 로드 오류입니다.
      * @details 로드(`AnimationGraphAsset::assignPoseNode`)와 생성(`AnimationPoseNodeSet`)이 같은 계약을 본다. 노드의 함수를 둔 .cpp 가 한 줄로 올린다(게임 · 키트도 같다).
-     *          `SW_STATIC_REGISTRATION( animationPoseNode, AnimationPoseNodeType, AnimationPoseNodeAutoRegister, Mirror, "Mirror", 1u, &createMirror, &validateMirror, &fillMirror );`
+     *          `SW_STATIC_REGISTRATION( AnimationPoseNodeType, Mirror, "Mirror", 1u, &createMirror, &validateMirror, &fillMirror );`
      */
     struct AnimationPoseNodeType
     {
+        /** @brief 포즈 노드 종류의 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<AnimationPoseNodeType>;
+
         static constexpr const utf8* kEntryType = "Animation pose node type";
 
         string_view                    _name;
@@ -283,9 +286,6 @@ namespace sw
 
     /** @brief 이름 → 포즈 노드 종류 표입니다(대소문자 무시). 그래프를 읽는 작업자의 찾기와 모듈 로더의 등록이 겹치므로 목록이 잠금을 든다. */
     using AnimationPoseNodeRegistry = NamedEntryRegistry<AnimationPoseNodeType>;
-
-    /** @brief 포즈 노드 종류의 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AnimationPoseNodeAutoRegister, AnimationPoseNodeType );
 
     /**
      * @class AnimationPoseNodeSet

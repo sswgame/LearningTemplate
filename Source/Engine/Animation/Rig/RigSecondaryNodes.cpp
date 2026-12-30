@@ -239,7 +239,7 @@ namespace sw
             float32                   _outputSpeed{ 0.0f };  ///< 게임 스레드 사본(준비 단계가 옮긴다)
             float32                   _outputOffset{ 0.0f }; ///< 게임 스레드 사본
         };
-        SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, SpringChain, "SpringChain", &RigNodeEntry::create<RigSpringChainNode>, R"(<item><bones><item>{bone1}</item><item>{bone}</item></bones></item>)" );
+        SW_STATIC_REGISTRATION( RigNodeEntry, SpringChain, "SpringChain", &RigNodeEntry::create<RigSpringChainNode>, R"(<item><bones><item>{bone1}</item><item>{bone}</item></bones></item>)" );
 
         /**
          * @brief 포즈 구동(RBF 포즈 드라이버)입니다. 키는 `driver`(관절), `radius_degrees`(가우스 폭), `poses`(`[{ "name", "rotation", "morphs": [{ "morph", "weight" }],
@@ -451,7 +451,7 @@ namespace sw
             float32            _radius{ 0.785f };
             uint32             _driver{ 0 };
         };
-        SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, PoseDriver, "PoseDriver", &RigNodeEntry::create<RigPoseDriverNode>, R"(<item driver="{bone}"><poses><item name="Pose" rotation="0,0,0" /></poses></item>)" );
+        SW_STATIC_REGISTRATION( RigNodeEntry, PoseDriver, "PoseDriver", &RigNodeEntry::create<RigPoseDriverNode>, R"(<item driver="{bone}"><poses><item name="Pose" rotation="0,0,0" /></poses></item>)" );
     } // namespace
 } // namespace sw
 

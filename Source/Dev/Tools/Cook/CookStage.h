@@ -1,7 +1,7 @@
 /**
  * @file CookStage.h
  * @brief 콘텐츠 쿠킹(`App --cook-scenes` · `--cook-all`)의 단계(씬 · 프리팹 · 정점 애니메이션 · 내비메시 · 번역 표) 등록 줄과 그 목록입니다.
- * @details 단계 하나는 쿠커 하나다. 쿠커 .cpp 가 `SW_STATIC_REGISTRATION( cookStage, … )` 한 줄로 올리고, 부르기 · 시간 재기 · 결과 로그 · 실패 판정은 `runAll` 한 곳이 한다 —
+ * @details 단계 하나는 쿠커 하나다. 쿠커 .cpp 가 `SW_STATIC_REGISTRATION( CookStage, … )` 한 줄로 올리고, 부르기 · 시간 재기 · 결과 로그 · 실패 판정은 `runAll` 한 곳이 한다 —
  *          새 쿠커를 더할 때 고치는 기존 파일이 없다.
  */
 #pragma once
@@ -40,6 +40,9 @@ namespace sw
     /** @brief 쿠킹 단계 하나의 등록 줄입니다(파일 머리말). */
     struct CookStage
     {
+        /** @brief `SW_STATIC_REGISTRATION` 이 두는 쿠킹 단계의 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<CookStage>;
+
         using RunFunction = CookStageResult ( * )( const CookStageContext& context );
 
         const utf8* _pName{ nullptr };            ///< 단계 이름(로그 · 테스트)
@@ -58,7 +61,4 @@ namespace sw
         /** @brief 올라온 단계를 차례로 모두 돌리고 단계마다 결과와 시간을 로그로 남깁니다. 하나라도 실패하면 false 입니다(남은 단계도 돌아 실패를 한 번에 알린다). */
         [[nodiscard]] static bool runAll( const CookStageContext& context );
     };
-
-    /** @brief `SW_STATIC_REGISTRATION` 이 두는 쿠킹 단계의 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( CookStageAutoRegister, CookStage );
 } // namespace sw

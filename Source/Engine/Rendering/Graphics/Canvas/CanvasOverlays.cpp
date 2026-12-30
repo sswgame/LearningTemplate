@@ -9,7 +9,7 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( CanvasOverlayRegistration::getEntries, build::PresentInDev<const CanvasOverlayRegistration>, RegistrationOrder::ByOrderThenName )
+    SW_DEFINE_REGISTRY( CanvasOverlayRegistration::getEntries, RegistrationList<build::PresentInDev<const CanvasOverlayRegistration>>, RegistrationOrder::ByOrderThenName )
 
     CanvasOverlayTarget::CanvasOverlayTarget( CanvasFrameData& inoutFrame, const float2& targetSize, bool bHostRenderTarget )
         : _frame{ inoutFrame }

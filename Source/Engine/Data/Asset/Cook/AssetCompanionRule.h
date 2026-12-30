@@ -25,6 +25,9 @@ namespace sw
      */
     struct SW_API AssetCompanionRule
     {
+        /** @brief `SW_ASSET_COMPANION` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+        using AutoRegister = NamedEntryAutoRegister<AssetCompanionRule>;
+
         static constexpr const utf8* kEntryType = "Asset companion rule";
 
         const utf8*                _pName{ nullptr };     ///< 규칙 이름(로그 · 테스트)
@@ -38,9 +41,6 @@ namespace sw
         /** @brief @p assetID 의 곁 파일 후보(규칙마다 하나, 빈 글은 뺀다)를 @p outListPath 끝에 더합니다. 있는지는 부르는 쪽이 본다. */
         static void appendCompanionPaths( string_view assetID, vector<string>& outListPath );
     };
-
-    /** @brief `SW_ASSET_COMPANION` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AssetCompanionAutoRegister, AssetCompanionRule );
 } // namespace sw
 
 /**
@@ -49,4 +49,4 @@ namespace sw
  *     SW_ASSET_COMPANION( MeshFracture, &FractureAsset::makeCompanionPath );
  * @endcode
  */
-#define SW_ASSET_COMPANION( id, makePath ) SW_STATIC_REGISTRATION( assetCompanion, ::sw::AssetCompanionRule, ::sw::AssetCompanionAutoRegister, id, #id, makePath )
+#define SW_ASSET_COMPANION( id, makePath ) SW_STATIC_REGISTRATION( AssetCompanionRule, id, #id, makePath )

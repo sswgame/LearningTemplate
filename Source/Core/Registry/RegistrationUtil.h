@@ -175,3 +175,19 @@ namespace sw
         }
     };
 } // namespace sw
+
+/**
+ * @brief 정적 등록 저장소 하나(@p TRegistry)를 함수 지역 정적으로 돌려주는 함수 @p getName 을 정의합니다(.cpp 에서 — 이미지마다 하나라 헤더에 두지 않는다).
+ * @details 함수 정적이라 다른 TU · DLL 의 정적 등록자가 먼저 와도 비어 있는 채로 서고, 등록자보다 늦게 사라진다. 함수 정적 가변 변수는 이 매크로와
+ *          `SW_DEFINE_SUBSCRIPTION_TARGET`(하나만 받는 대상) 으로만 둔다(린트 `code-patterns` 의 mutableStatics) — 나머지 런타임 상태 · 정책 · 신호는 엔진 · 에디터 서브시스템이 든다.
+ *          클래스 안에서는 앞에 `static` 을 붙이고(`static SW_DEFINE_REGISTRY( getList, … )`), 클래스 정적 멤버의 바깥 정의로도 쓴다(`SW_DEFINE_REGISTRY( X::getEntries, … )`).
+ * @param TRegistry 저장소 형식입니다: 목록 `RegistrationList<const X>`, 모듈 로더 스레드의 등록자와 런타임 조회가 겹치는 표는 `LockedRegistrationList<const X>`, 할당 없는 사슬은 `RegistrationChain<X>`.
+ *                  매크로 인자에는 쉼표를 둘 수 없어, 겹침 정책을 고른 목록은 별칭으로 받는다(`using FatalList = RegistrationList<const X, DuplicateNamePolicy::Fatal>;`).
+ *                  나머지 인자는 그 형식의 생성자 인자(순서 · 대소문자 · 해제 함수)입니다.
+ */
+#define SW_DEFINE_REGISTRY( getName, TRegistry, ... ) \
+    TRegistry& getName()                              \
+    {                                                 \
+        static TRegistry s_registry{ __VA_ARGS__ };   \
+        return s_registry;                            \
+    }

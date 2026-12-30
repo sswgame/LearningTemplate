@@ -43,6 +43,9 @@ namespace sw
      */
     struct SW_GAME_API ItemFragmentRegistration
     {
+        /** @brief `SW_GAME_ITEM_FRAGMENT` 가 두는 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<ItemFragmentRegistration>;
+
         static constexpr const utf8* kEntryType = "ItemFragment";
         /** @brief 자식 원소 하나를 새 조각 값으로 읽습니다. 틀리면 @p context 에 오류를 적고 빈 포인터입니다. */
         using ReadFunction = shared_ptr<const void> ( * )( const XMLNode& node, ValidationContext& context );
@@ -67,9 +70,6 @@ namespace sw
 
     /** @brief 원소 이름 → 조각 형식 표입니다. */
     using ItemFragmentRegistry = NamedEntryRegistry<ItemFragmentRegistration>;
-
-    /** @brief `SW_GAME_ITEM_FRAGMENT` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( ItemFragmentAutoRegister, ItemFragmentRegistration );
 
     /** @brief 격자 가방(`GridInventory`)에서 차지하는 칸입니다. 적지 않은 아이템은 1x1 이고, 겹침 수는 `ItemDef::_maxStack` 이다. */
     REFLECT()
@@ -332,11 +332,11 @@ namespace sw
  * @param varName 파일 안에서 유일한 이름 조각
  */
 #define SW_GAME_ITEM_FRAGMENT( varName, TFragment ) \
-    SW_STATIC_REGISTRATION( itemFragment, ::sw::ItemFragmentRegistration, ::sw::ItemFragmentAutoRegister, varName, TFragment::kFragmentName, &::sw::ItemFragmentRegistration::readFragment<TFragment> )
+    SW_STATIC_REGISTRATION( ItemFragmentRegistration, varName, TFragment::kFragmentName, &::sw::ItemFragmentRegistration::readFragment<TFragment> )
 
 /**
  * @brief 읽기 함수 없이 조각 이름 @p elementName 만 올립니다(`namespace sw` 안, 파일 범위). 읽기는 그 조각을 원문으로 맡는다(`ItemDef::OpaqueFragment`).
  * @details 선언 표(`ItemCatalog.cpp`)에 없는 이름을 '선언했지만 키트가 올라오지 않은 조각' 으로 쓰는 테스트가 자기 파일에서 올린다.
  */
 #define SW_GAME_ITEM_FRAGMENT_NAME_ONLY( varName, elementName ) \
-    SW_STATIC_REGISTRATION( itemFragment, ::sw::ItemFragmentRegistration, ::sw::ItemFragmentAutoRegister, varName, elementName, nullptr )
+    SW_STATIC_REGISTRATION( ItemFragmentRegistration, varName, elementName, nullptr )

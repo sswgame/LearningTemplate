@@ -139,7 +139,7 @@ namespace sw
             }
 
             /** @brief 이름 → 연산 목록입니다. 등록(모듈 로더 스레드)과 찾기(표를 읽는 워커)가 겹쳐 잠금을 든 목록이다. */
-            static SW_DEFINE_LOCKED_REGISTRATION_LIST( getOperators, const IFitOperator, RegistrationOrder::Insertion, TextCase::IgnoreCase )
+            static SW_DEFINE_REGISTRY( getOperators, LockedRegistrationList<const IFitOperator>, RegistrationOrder::Insertion, TextCase::IgnoreCase )
         };
 
         /** @brief 조임입니다. 단단한 바깥 겹의 안면(또는 손으로 적은 고리) 밖에 있는 부드러운 안쪽 정점을 안으로 당깁니다. 본 축을 따라 감쇠합니다. */
@@ -419,10 +419,10 @@ namespace sw
             }
         };
 
-        SW_STATIC_REGISTRATION( fitOperator, FitShrinkOperator, IFitOperator::AutoRegister, Shrink, );
-        SW_STATIC_REGISTRATION( fitOperator, FitPushOperator, IFitOperator::AutoRegister, Push, );
-        SW_STATIC_REGISTRATION( fitOperator, FitCutOperator, IFitOperator::AutoRegister, Cut, );
-        SW_STATIC_REGISTRATION( fitOperator, FitReportOperator, IFitOperator::AutoRegister, Report, );
+        SW_STATIC_REGISTRATION( FitShrinkOperator, Shrink, );
+        SW_STATIC_REGISTRATION( FitPushOperator, Push, );
+        SW_STATIC_REGISTRATION( FitCutOperator, Cut, );
+        SW_STATIC_REGISTRATION( FitReportOperator, Report, );
     } // namespace
 
     const IFitOperator* IFitOperator::find( const hashed_string& name )

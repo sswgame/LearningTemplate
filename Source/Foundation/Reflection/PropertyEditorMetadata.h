@@ -229,6 +229,9 @@ namespace sw
      */
     struct SW_API TypeEditorMetadataSource : EditorMetadataRowTable
     {
+        /** @brief 생성 단위가 두는 타입 줄 정적 등록자입니다(모듈이 내려가면 뺀다). */
+        using AutoRegister = NamedEntryAutoRegister<TypeEditorMetadataSource>;
+
         static constexpr const utf8* kEntryType = "Type editor metadata";
 
         /** @brief 줄들을 묶음에 넣습니다. */
@@ -241,6 +244,9 @@ namespace sw
     /** @struct EnumEditorMetadataSource @brief 개발 전용 생성 단위 하나가 올리는 열거형 줄입니다(`TypeEditorMetadataSource` 의 짝). */
     struct SW_API EnumEditorMetadataSource : EditorMetadataRowTable
     {
+        /** @brief 생성 단위가 두는 열거형 줄 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<EnumEditorMetadataSource>;
+
         static constexpr const utf8* kEntryType = "Enum editor metadata";
 
         /** @brief 줄들을 열거형 묶음에 넣습니다. */
@@ -253,9 +259,4 @@ namespace sw
     using TypeEditorMetadataRegistry = NamedEntryRegistry<TypeEditorMetadataSource>;
     /** @brief 열거형 줄 표입니다. */
     using EnumEditorMetadataRegistry = NamedEntryRegistry<EnumEditorMetadataSource>;
-
-    /** @brief 생성 단위가 두는 타입 줄 정적 등록자입니다(모듈이 내려가면 뺀다). */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( TypeEditorMetadataAutoRegister, TypeEditorMetadataSource );
-    /** @brief 생성 단위가 두는 열거형 줄 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( EnumEditorMetadataAutoRegister, EnumEditorMetadataSource );
 } // namespace sw

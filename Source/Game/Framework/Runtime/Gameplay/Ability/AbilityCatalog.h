@@ -49,10 +49,13 @@ namespace sw
     /**
      * @struct AbilityExecutionEntry
      * @brief 이펙트의 실행 계산 종류 하나의 등록 줄입니다. 실행 계산을 더할 때 고치는 곳은 그 줄 하나다(게임 · 키트도 같다). 기본 종류는 `AbilityCatalog.cpp` 에 있다.
-     *        `SW_STATIC_REGISTRATION( abilityExecution, AbilityExecutionEntry, AbilityExecutionAutoRegister, Damage, "Damage", &createDamageExecution );`
+     *        `SW_STATIC_REGISTRATION( AbilityExecutionEntry, Damage, "Damage", &createDamageExecution );`
      */
     struct AbilityExecutionEntry
     {
+        /** @brief 실행 계산 종류의 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<AbilityExecutionEntry>;
+
         static constexpr const utf8* kEntryType = "Ability execution class";
 
         string_view              _name{};
@@ -66,9 +69,6 @@ namespace sw
 
     /** @brief 이름 → 실행 계산 종류 표입니다. 카탈로그를 읽는 작업자의 찾기와 모듈 로더의 등록이 겹치므로 목록이 잠금을 든다. */
     using AbilityExecutionRegistry = NamedEntryRegistry<AbilityExecutionEntry>;
-
-    /** @brief 실행 계산 종류의 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AbilityExecutionAutoRegister, AbilityExecutionEntry );
 
     /**
      * @brief 게임플레이 큐 하나가 무엇을 보여 줄지입니다(언리얼 `AbilityCueManager` 의 큐 태그 → 큐 노티파이에 해당). XML `<AbilityCue tag=… prefab=… sound=… shake=…/>`.

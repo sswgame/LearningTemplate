@@ -472,7 +472,7 @@ namespace sw
     SW_DEV_COMMAND( HousingSave, "housing.save", "housing.save <plot> <file>", "Write a housing plot's layout and funds to a file", &HousingPlotComponentDevCommandsInternal::runSave );
     SW_DEV_COMMAND( HousingLoad, "housing.load", "housing.load <plot> <file>", "Replace a housing plot's layout and funds from a file and rebuild its parts", &HousingPlotComponentDevCommandsInternal::runLoad );
     SW_AUTOMATION_QUERY_WATCH( housingPlacement, "Housing.Placement", "\"xCm zCm level yawDegrees\" of placement id key on the target housing plot", &HousingPlotComponentDevCommandsInternal::tryGetPlacement, true, true, Simulation );
-    SW_STATIC_REGISTRATION( dataValidator, DataValidator, DataValidatorAutoRegister, HousingPlot, "HousingPlotComponent", &TypeCastUtil::findStaticType<HousingPlotComponent>, nullptr,
+    SW_STATIC_REGISTRATION( DataValidator, HousingPlot, "HousingPlotComponent", &TypeCastUtil::findStaticType<HousingPlotComponent>, nullptr,
                             &HousingPlotComponentDevCommandsInternal::validatePlot );
 
 } // namespace sw

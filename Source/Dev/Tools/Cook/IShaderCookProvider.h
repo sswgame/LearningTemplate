@@ -79,10 +79,12 @@ namespace sw
         /** @brief 등록된 창구입니다. 렌더러를 짓지 않는 구성(전용 서버)은 nullptr 입니다. */
         [[nodiscard]] static IShaderCookProvider* find();
 
-        /** @struct AutoRegister @brief 렌더러가 정적 객체로 창구를 겁니다(이미지에 하나). 공통 틀 `StaticAutoRegister` 라 건 이미지가 내려가면 뗀다. */
-        SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegister, IShaderCookProvider*, &IShaderCookProvider::subscribe );
+        /** @brief 렌더러가 정적 객체로 창구를 겁니다(이미지에 하나). 공통 틀 `StaticAutoRegister` 라 건 이미지가 내려가면 뗀다. */
+        using AutoRegister = SubscribeAutoRegister<IShaderCookProvider, IShaderCookProvider*>;
 
     private:
+        friend AutoRegister;
+
         /** @brief 창구를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 창구가 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다(이미지에 하나다). */
         [[nodiscard]] static Subscription subscribe( IShaderCookProvider* pService );
     };

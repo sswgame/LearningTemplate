@@ -1234,7 +1234,7 @@ namespace sw
     }
 
     template <typename TDesc>
-    SW_DEFINE_REGISTRATION_CHAIN( DescAutoRegister<TDesc>::getChain, DescAutoRegister<TDesc> )
+    SW_DEFINE_REGISTRY( DescAutoRegister<TDesc>::getChain, RegistrationChain<DescAutoRegister<TDesc>> )
 
     template <typename TDesc>
     DescAutoRegister<TDesc>::DescAutoRegister( const TDesc& ( *pGetDesc )() ) noexcept

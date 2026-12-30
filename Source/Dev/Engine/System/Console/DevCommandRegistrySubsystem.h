@@ -28,6 +28,7 @@
 
 namespace sw
 {
+    class DevCommandRegistrySubsystem;
     class SceneIterationKey;
     struct float3;
     struct ReflectedValue;
@@ -152,6 +153,9 @@ namespace sw
     /** @brief 개발 명령 하나의 등록 줄입니다. 문자열은 등록한 이미지(모듈)의 정적 저장소에 있습니다. 세 본문 중 하나만 있고, 부르는 길은 `DevCommandRegistrySubsystem::run` 하나다. */
     struct DevCommandRegistration
     {
+        /** @brief `SW_DEV_COMMAND` 가 두는 정적 등록자입니다. */
+        using AutoRegister = ModuleEntryAutoRegister<DevCommandRegistrySubsystem, const DevCommandRegistration*>;
+
         /**
          * @class ArgumentCounts
          * @brief 사용법 글이 받는 인자 개수의 집합입니다. 등록 줄을 지을 때 사용법 글에서 한 번 구하고(`DevCommandRegistration`), `DevCommandRegistrySubsystem::run` 이 본문 앞에서 본다.
@@ -390,7 +394,7 @@ namespace sw
     /**
      * @class DevCommandRegistrySubsystem
      * @brief 개발 명령의 레지스트리입니다(엔진 서비스 범위가 소유한다). 엔진 · 게임 · 키트 · 에디터 모듈이 등록하고 모듈을 내리기 전에 뺀다.
-     * @details 명령은 자기 .cpp 에 `SW_DEV_COMMAND` 한 줄로 등록한다. 등록자는 링크 때 목록에만 달리고 모듈을 올리는 길이 붙인다(`DevCommandAutoRegister`) — 정적 초기화 때는 서비스가 아직 없다.
+     * @details 명령은 자기 .cpp 에 `SW_DEV_COMMAND` 한 줄로 등록한다. 등록자는 링크 때 목록에만 달리고 모듈을 올리는 길이 붙인다(`DevCommandRegistration::AutoRegister`) — 정적 초기화 때는 서비스가 아직 없다.
      *          같은 이름의 둘째 등록은 경고와 함께 거절한다.
      *          등록 · 해제는 이미지 로더 스레드(정적 초기화)에서, 조회는 콘솔(게임 스레드)에서 오므로 등록 목록은 잠금 하나로 지킨다.
      *          명령 본문은 잠금 밖에서 부른다(찾은 등록 줄은 그 모듈이 내려가기 전까지 산다). 프레임마다 도는 경로가 아니다.
@@ -480,9 +484,6 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( DevCommandRegistrySubsystem, Required, GameVisible );
     };
-
-    /** @brief `SW_DEV_COMMAND` 가 두는 정적 등록자입니다. */
-    using DevCommandAutoRegister = ModuleEntryAutoRegister<DevCommandRegistrySubsystem, const DevCommandRegistration*>;
 } // namespace sw
 
 // 개발 명령을 등록하지 못하는 번역 단위(에디터 MVVM View — 명령은 모델을 바꾼다)는 빌드가 SW_DEV_COMMAND_REGISTRATION=0 을 준다. 엔진은 그 까닭을 모른다.
@@ -496,7 +497,7 @@ namespace sw
     static_assert( SW_DEV_COMMAND_REGISTRATION, "dev command " pName ": an MVVM View may not register dev commands - put it in the panel's Model/" ); \
     static_assert( ::sw::DevCommandRegistration::ArgumentCounts::parse( pName, pUsage ).isValid(),                                                    \
                    "개발 명령 " pName ": 사용법 글이 문법에 맞지 않는다(DevCommandArgumentCounts) - " pUsage );                                       \
-    SW_STATIC_REGISTRATION( devCommand, ::sw::DevCommandRegistration, ::sw::DevCommandAutoRegister, varName, pName, pUsage, __VA_ARGS__ )
+    SW_STATIC_REGISTRATION( DevCommandRegistration, varName, pName, pUsage, __VA_ARGS__ )
 
 /**
  * @brief 개발 명령을 개발 전용 소스(DevFolders.json 의 `Dev/` · DevTools · GameFrameworkDev)에서 등록합니다(언리얼 `FAutoConsoleCommand` 처럼 기능 곁의 개발 폴더에 둔다).

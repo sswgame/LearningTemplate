@@ -62,8 +62,8 @@ namespace sw::editor
     static constexpr const utf8*                                        kEntryType = pTypeName; \
     SW_EDITOR_API static ::sw::editor::EditorExtensionRegistrationList& getEntries()
 
-    /** @brief 종류 @p TRegistration 의 등록 목록을 정의합니다(그 종류의 .cpp, `namespace sw::editor` 안 — 정적 등록 목록 공통 틀 `SW_DEFINE_REGISTRATION_LIST`). */
-#define SW_DEFINE_EDITOR_EXTENSION_TYPE( TRegistration ) SW_DEFINE_REGISTRATION_LIST( TRegistration::getEntries, const ::sw::editor::EditorExtensionRegistration, ::sw::RegistrationOrder::ByOrderThenName )
+    /** @brief 종류 @p TRegistration 의 등록 목록을 정의합니다(그 종류의 .cpp, `namespace sw::editor` 안 — 정적 등록 저장소 공통 틀 `SW_DEFINE_REGISTRY`). */
+#define SW_DEFINE_EDITOR_EXTENSION_TYPE( TRegistration ) SW_DEFINE_REGISTRY( TRegistration::getEntries, ::sw::RegistrationList<const ::sw::editor::EditorExtensionRegistration>, ::sw::RegistrationOrder::ByOrderThenName )
 
     /**
      * @class EditorExtensionAutoRegister

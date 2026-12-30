@@ -35,7 +35,7 @@ namespace sw
     {
     }
 
-    SW_DEFINE_REGISTRATION_LIST( CommandletRegistration::getEntries, const CommandletRegistration, RegistrationOrder::ByOrderThenName )
+    SW_DEFINE_REGISTRY( CommandletRegistration::getEntries, RegistrationList<const CommandletRegistration>, RegistrationOrder::ByOrderThenName )
 
     CommandletSelection CommandletRegistration::selectAndRun( span<const CommandletRegistration* const> listRegistration, Context& context, CommandletLeakBaseline leakBaseline )
     {

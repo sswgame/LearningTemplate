@@ -127,6 +127,9 @@ namespace sw
     struct SW_API CommandletRegistration
     {
         REFLECT_BODY( DevReflect );
+        /** @brief `SW_COMMANDLET` 가 두는 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<CommandletRegistration>;
+
         /** @brief 작업 본문이 받는 문맥입니다. */
         struct Context
         {
@@ -181,9 +184,6 @@ namespace sw
         [[nodiscard]] FUNCTION( TestCallable )
         static CommandletContent findRequiredContentIn( span<const CommandletRegistration* const> listRegistration, const CommandLine& commandLine );
     };
-
-    /** @brief `SW_COMMANDLET` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( CommandletAutoRegister, CommandletRegistration );
 } // namespace sw
 
 /**
@@ -193,6 +193,6 @@ namespace sw
  * @param moduleOpen `ModuleOpenMode` 의 값 이름(`Direct` · `ShadowCopy`)
  * @param content `CommandletContent` 의 값 이름(`Any` · `Source`)
  */
-#define SW_COMMANDLET( id, pName, priority, host, moduleOpen, content, pIsRequested, pRun )                                                                            \
-    SW_STATIC_REGISTRATION( commandlet, ::sw::CommandletRegistration, ::sw::CommandletAutoRegister, id, pName, priority, ::sw::host, ::sw::ModuleOpenMode::moduleOpen, \
+#define SW_COMMANDLET( id, pName, priority, host, moduleOpen, content, pIsRequested, pRun )                            \
+    SW_STATIC_REGISTRATION( CommandletRegistration, id, pName, priority, ::sw::host, ::sw::ModuleOpenMode::moduleOpen, \
                             ::sw::CommandletContent::content, pIsRequested, pRun )

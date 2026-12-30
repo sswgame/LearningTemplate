@@ -347,9 +347,9 @@ namespace sw
     SW_DATA_INHERITANCE_SCHEMA( SkeletonBoneLOD, &SkeletonBoneLODInternal::makeInheritanceSchema );
 
     SW_SHARED_ASSET_CACHE( SkeletonBoneLOD, SkeletonBoneLOD, SkeletonBoneLOD::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<SkeletonBoneLOD>( MemoryTag::Animation ) ) );
-} // namespace sw
 
-// 스켈레톤 옆의 본 LOD(`SkeletalMeshComponent` 가 스켈레톤 경로에서 이 이름으로 찾는다) — 스켈레톤이 아니면 빈 글이다.
-SW_ASSET_COMPANION( SkeletonBoneLOD, &::sw::SkeletonBoneLOD::makePathForSkeleton );
+    // 스켈레톤 옆의 본 LOD(`SkeletalMeshComponent` 가 스켈레톤 경로에서 이 이름으로 찾는다) — 스켈레톤이 아니면 빈 글이다.
+    SW_ASSET_COMPANION( SkeletonBoneLOD, &SkeletonBoneLOD::makePathForSkeleton );
+} // namespace sw
 
 #include "SkeletonBoneLOD.cpp.gen.inl"

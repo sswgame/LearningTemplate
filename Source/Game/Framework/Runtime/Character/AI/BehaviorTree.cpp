@@ -204,7 +204,7 @@ namespace sw
     SW_GAME_BLACKBOARD_ACTION_KEYS( BlackboardAdd, "blackboard.add", BlackboardAddParams, BlackboardActionKeys::KeyParam::make<BlackboardAddParams, &BlackboardAddParams::_key>( BlackboardKeyRequirement::Number ) );
     SW_GAME_BLACKBOARD_ACTION_KEYS( BlackboardCopy, "blackboard.copy", BlackboardCopyParams, BlackboardActionKeys::KeyParam::make<BlackboardCopyParams, &BlackboardCopyParams::_from>( BlackboardKeyRequirement::Any ),
                                     BlackboardActionKeys::KeyParam::make<BlackboardCopyParams, &BlackboardCopyParams::_to>( BlackboardKeyRequirement::SameTypeAsFirst ) );
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( BlackboardActionKeys::getEntries, const BlackboardActionKeys, RegistrationOrder::Insertion, TextCase::IgnoreCase )
+    SW_DEFINE_REGISTRY( BlackboardActionKeys::getEntries, LockedRegistrationList<const BlackboardActionKeys>, RegistrationOrder::Insertion, TextCase::IgnoreCase )
 
     // ------------------------------------------------------------------------------
     // BehaviorTree

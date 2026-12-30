@@ -60,12 +60,12 @@ namespace sw
             }
         };
 
-        SW_STATIC_REGISTRATION( uiBindingConverter, UIBindingConverter, UIBindingConverterAutoRegister, Percent, "Percent", &UIBindingConverterInternal::convertPercent, ReflectBuiltinType::Number, ReflectBuiltinType::Text );
-        SW_STATIC_REGISTRATION( uiBindingConverter, UIBindingConverter, UIBindingConverterAutoRegister, Invert, "Invert", &UIBindingConverterInternal::convertInvert, ReflectBuiltinType::Bool, ReflectBuiltinType::Bool );
-        SW_STATIC_REGISTRATION( uiBindingConverter, UIBindingConverter, UIBindingConverterAutoRegister, NotEmpty, "NotEmpty", &UIBindingConverterInternal::convertNotEmpty, ReflectBuiltinType::Text, ReflectBuiltinType::Bool );
-        SW_STATIC_REGISTRATION( uiBindingConverter, UIBindingConverter, UIBindingConverterAutoRegister, IsZero, "IsZero", &UIBindingConverterInternal::convertIsZero, ReflectBuiltinType::Number, ReflectBuiltinType::Bool );
-        SW_STATIC_REGISTRATION( uiBindingConverter, UIBindingConverter, UIBindingConverterAutoRegister, Seconds, "Seconds", &UIBindingConverterInternal::convertSeconds, ReflectBuiltinType::Number, ReflectBuiltinType::Text );
+        SW_STATIC_REGISTRATION( UIBindingConverter, Percent, "Percent", &UIBindingConverterInternal::convertPercent, ReflectBuiltinType::Number, ReflectBuiltinType::Text );
+        SW_STATIC_REGISTRATION( UIBindingConverter, Invert, "Invert", &UIBindingConverterInternal::convertInvert, ReflectBuiltinType::Bool, ReflectBuiltinType::Bool );
+        SW_STATIC_REGISTRATION( UIBindingConverter, NotEmpty, "NotEmpty", &UIBindingConverterInternal::convertNotEmpty, ReflectBuiltinType::Text, ReflectBuiltinType::Bool );
+        SW_STATIC_REGISTRATION( UIBindingConverter, IsZero, "IsZero", &UIBindingConverterInternal::convertIsZero, ReflectBuiltinType::Number, ReflectBuiltinType::Bool );
+        SW_STATIC_REGISTRATION( UIBindingConverter, Seconds, "Seconds", &UIBindingConverterInternal::convertSeconds, ReflectBuiltinType::Number, ReflectBuiltinType::Text );
     } // namespace
 
-    SW_DEFINE_REGISTRATION_LIST( UIBindingConverter::getEntries, const UIBindingConverter, RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
+    SW_DEFINE_REGISTRY( UIBindingConverter::getEntries, RegistrationList<const UIBindingConverter>, RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
 } // namespace sw

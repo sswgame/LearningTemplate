@@ -21,7 +21,7 @@ namespace sw
             static void collectNames( vector<hashed_string>& outListName ) { outListName = engine::EngineScopeUtil::getSubsystem<Render2DSettings>().getSortingLayers(); }
         };
     } // namespace
-} // namespace sw
 
-SW_STATIC_REGISTRATION( propertyNameSource, ::sw::PropertyNameSource, ::sw::PropertyNameSourceAutoRegister, SortingLayer, "SortingLayer", "sorting layers (*.render2d.xml)",
-                        "it draws in 'Default'", ::sw::PropertyNameEmpty::Error, &::sw::SortingLayerNameSourcesInternal::collectNames );
+    SW_STATIC_REGISTRATION( PropertyNameSource, SortingLayer, "SortingLayer", "sorting layers (*.render2d.xml)",
+                            "it draws in 'Default'", PropertyNameEmpty::Error, &SortingLayerNameSourcesInternal::collectNames );
+} // namespace sw

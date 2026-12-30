@@ -57,11 +57,11 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
 
-SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorAutoRegister, LightProbeVolumeProbeData, "LightProbeVolumeComponent._probeDataPath",
-                        &::sw::TypeCastUtil::findStaticType<::sw::LightProbeVolumeComponent>, "_probeDataPath", &::sw::LightDataValidatorsInternal::validateLightProbeVolume );
-SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorAutoRegister, PointLightRadius, "PointLightComponent._radius", &::sw::TypeCastUtil::findStaticType<::sw::PointLightComponent>,
-                        "_radius", &::sw::LightDataValidatorsInternal::validatePointLightRadius );
-SW_STATIC_REGISTRATION( dataValidator, ::sw::DataValidator, ::sw::DataValidatorAutoRegister, ReflectionProbeProbeData, "ReflectionProbeComponent._probeDataPath",
-                        &::sw::TypeCastUtil::findStaticType<::sw::ReflectionProbeComponent>, "_probeDataPath", &::sw::LightDataValidatorsInternal::validateReflectionProbe );
+    SW_STATIC_REGISTRATION( DataValidator, LightProbeVolumeProbeData, "LightProbeVolumeComponent._probeDataPath",
+                            &TypeCastUtil::findStaticType<LightProbeVolumeComponent>, "_probeDataPath", &LightDataValidatorsInternal::validateLightProbeVolume );
+    SW_STATIC_REGISTRATION( DataValidator, PointLightRadius, "PointLightComponent._radius", &TypeCastUtil::findStaticType<PointLightComponent>,
+                            "_radius", &LightDataValidatorsInternal::validatePointLightRadius );
+    SW_STATIC_REGISTRATION( DataValidator, ReflectionProbeProbeData, "ReflectionProbeComponent._probeDataPath",
+                            &TypeCastUtil::findStaticType<ReflectionProbeComponent>, "_probeDataPath", &LightDataValidatorsInternal::validateReflectionProbe );
+} // namespace sw

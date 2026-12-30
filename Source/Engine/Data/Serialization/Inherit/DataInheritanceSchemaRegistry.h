@@ -14,6 +14,9 @@ namespace sw
     /** @brief 루트 이름 하나의 등록 줄입니다. 스키마 함수와 합치기 함수 가운데 하나만 있다(한 루트에 두 규칙은 없다 — 이름이 겹치면 거절한다). */
     struct DataInheritanceSchemaEntry
     {
+        /** @brief 아래 두 매크로가 두는 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<DataInheritanceSchemaEntry>;
+
         static constexpr const utf8* kEntryType = "Data inheritance schema";
 
         const utf8*                         _pRootName;
@@ -27,15 +30,12 @@ namespace sw
 
     /** @brief 루트 이름 → 규칙 표입니다(대소문자 무시 — XML 원소 이름과 한 규칙). */
     using DataInheritanceSchemaRegistry = NamedEntryRegistry<DataInheritanceSchemaEntry>;
-
-    /** @brief 아래 두 매크로가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( DataInheritanceSchemaAutoRegister, DataInheritanceSchemaEntry );
 } // namespace sw
 
 /** @brief 루트 이름 @p RootName 의 손 XML 형식이 부모를 가리킬 수 있게 올립니다. 팩 쿠커가 이 규칙으로 펼칩니다. */
 #define SW_DATA_INHERITANCE_SCHEMA( RootName, pfnMakeSchema )                                                                                                                              \
     static_assert( ::sw::string_view( SW_GAME_AUTO_REGISTER_MODULE ) == ::sw::string_view( "Engine" ), "the pack cook cannot see a module's registration - a reflected type needs none" ); \
-    SW_STATIC_REGISTRATION( dataInheritanceSchema, ::sw::DataInheritanceSchemaEntry, ::sw::DataInheritanceSchemaAutoRegister, RootName, #RootName, pfnMakeSchema, nullptr )
+    SW_STATIC_REGISTRATION( DataInheritanceSchemaEntry, RootName, #RootName, pfnMakeSchema, nullptr )
 
 /**
  * @brief 칸 규칙으로 풀리지 않는 Engine 형식의 합치기 함수를 올립니다. 읽기(`AssetComposeContext::forMerge`)와 팩 쿠커가 같은 함수로 부모 없는 한 벌을 만듭니다.
@@ -43,4 +43,4 @@ namespace sw
  */
 #define SW_DATA_INHERITANCE_MERGE( RootName, pfnMerge )                                                                                                      \
     static_assert( ::sw::string_view( SW_GAME_AUTO_REGISTER_MODULE ) == ::sw::string_view( "Engine" ), "the pack cook cannot see a module's registration" ); \
-    SW_STATIC_REGISTRATION( dataInheritanceMerge, ::sw::DataInheritanceSchemaEntry, ::sw::DataInheritanceSchemaAutoRegister, RootName, #RootName, nullptr, pfnMerge )
+    SW_STATIC_REGISTRATION( DataInheritanceSchemaEntry, RootName, #RootName, nullptr, pfnMerge )

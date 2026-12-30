@@ -72,6 +72,9 @@ namespace sw
     class SW_GAME_API IZoneBehavior
     {
     public:
+        /** @brief `SW_GAME_ZONE_BEHAVIOR` 이 두는 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<IZoneBehavior>;
+
         /** @brief 처리기가 선언하는 매개변수 하나입니다. 기본값이 nullptr 이면 필수입니다. 열거 칸은 `makeEnum` 으로 만든다. */
         struct ParamInfo
         {
@@ -159,13 +162,10 @@ namespace sw
 
     /** @brief 종류 이름 → 처리기 표입니다. */
     using ZoneBehaviorRegistry = NamedEntryRegistry<IZoneBehavior>;
-
-    /** @brief `SW_GAME_ZONE_BEHAVIOR` 이 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( ZoneBehaviorAutoRegister, IZoneBehavior );
 } // namespace sw
 
 /**
  * @brief 처리기 @p TProcessor(기본 생성자 · `IZoneBehavior` 파생)를 그 .cpp 에서 등록합니다(`namespace sw` 안, 파일 범위).
  * @param varName 파일 안에서 유일한 이름 조각
  */
-#define SW_GAME_ZONE_BEHAVIOR( varName, TProcessor ) SW_STATIC_REGISTRATION( zoneModule, TProcessor, ::sw::ZoneBehaviorAutoRegister, varName, )
+#define SW_GAME_ZONE_BEHAVIOR( varName, TProcessor ) SW_STATIC_REGISTRATION( TProcessor, varName, )

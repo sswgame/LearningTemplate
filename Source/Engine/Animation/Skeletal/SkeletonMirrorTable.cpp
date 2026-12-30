@@ -112,7 +112,7 @@ namespace sw
     }
 
     SW_SHARED_ASSET_CACHE( SkeletonMirrorTable, SkeletonMirrorTable, SkeletonMirrorTable::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<SkeletonMirrorTable>( MemoryTag::Animation ) ) );
-} // namespace sw
 
-// 스켈레톤 옆의 미러 표 — 스켈레톤이 담기면 함께 담는다(없으면 넘어간다). 스켈레톤이 아니면 빈 글이다.
-SW_ASSET_COMPANION( SkeletonMirrorTable, &::sw::SkeletonMirrorTable::makePathForSkeleton );
+    // 스켈레톤 옆의 미러 표 — 스켈레톤이 담기면 함께 담는다(없으면 넘어간다). 스켈레톤이 아니면 빈 글이다.
+    SW_ASSET_COMPANION( SkeletonMirrorTable, &SkeletonMirrorTable::makePathForSkeleton );
+} // namespace sw

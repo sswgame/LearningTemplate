@@ -5,7 +5,7 @@
 // EXPECT-GEN: #if !defined( SW_SHIPPING )
 // EXPECT-NOT-GEN: SourceReflected.cpp"
 // EXPECT-META: { Row::Target::Property, Row::PropertyField::Tooltip, "_count", "Count kept only in this source" }
-// EXPECT-META: TypeEditorMetadataAutoRegister
+// EXPECT-META: TypeEditorMetadataSource::AutoRegister
 // EXPECT-ASSET-FIELD: _path - read
 // TARGET-DEFINE: SW_FIXTURE_AUTO_REGISTER_MODULE="ParserFixture"
 // .cpp 입력 — 다른 파일이 쓰지 않는 형식을 헤더 없이 .cpp 에 두고, 등록 코드 · 에디터 메타데이터를 그 .cpp 끝에서 include 하는 inl 하나로 받는다.

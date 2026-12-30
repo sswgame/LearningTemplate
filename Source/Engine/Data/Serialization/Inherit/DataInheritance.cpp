@@ -939,8 +939,8 @@ namespace sw
     }
 
     // 루트 이름은 데이터에 적힌 원소 이름과 맞추므로 XML 이름 규칙(`XMLNode::isSameName`)처럼 대소문자를 무시하고, 대소문자만 다른 두 등록은 겹침으로 거절한다.
-    SW_DEFINE_LOCKED_REGISTRATION_LIST( DataInheritanceSchemaEntry::getEntries, const DataInheritanceSchemaEntry, RegistrationOrder::Insertion,
-                                        TextCase::IgnoreCase )
+    SW_DEFINE_REGISTRY( DataInheritanceSchemaEntry::getEntries, LockedRegistrationList<const DataInheritanceSchemaEntry>, RegistrationOrder::Insertion,
+                        TextCase::IgnoreCase )
 
     bool DataInheritance::tryMakeDelta( string_view fullText, string_view parentFullText, const DataInheritanceSchema& schema, string_view baseID, string& outText )
     {

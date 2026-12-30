@@ -12,9 +12,9 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( AutomationStepRegistration::getEntries, const AutomationStepRegistration, RegistrationOrder::Insertion )
-    SW_DEFINE_REGISTRATION_LIST( AutomationBlocker::getEntries, const AutomationBlocker, RegistrationOrder::Insertion )
-    SW_DEFINE_REGISTRATION_LIST( AutomationScenarioResetRegistration::getEntries, const AutomationScenarioResetRegistration, RegistrationOrder::Insertion )
+    SW_DEFINE_REGISTRY( AutomationStepRegistration::getEntries, RegistrationList<const AutomationStepRegistration>, RegistrationOrder::Insertion )
+    SW_DEFINE_REGISTRY( AutomationBlocker::getEntries, RegistrationList<const AutomationBlocker>, RegistrationOrder::Insertion )
+    SW_DEFINE_REGISTRY( AutomationScenarioResetRegistration::getEntries, RegistrationList<const AutomationScenarioResetRegistration>, RegistrationOrder::Insertion )
 
     AutomationBlocker::WaitingCondition AutomationBlocker::findWaiting( AutomationBlockScope scope )
     {

@@ -983,5 +983,5 @@ namespace sw
     {
     }
 
-    SW_DEFINE_REGISTRATION_CHAIN( GlobalVariableAutoRegister::getChain, GlobalVariableAutoRegister )
+    SW_DEFINE_REGISTRY( GlobalVariableAutoRegister::getChain, RegistrationChain<GlobalVariableAutoRegister> )
 } // namespace sw

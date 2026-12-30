@@ -378,8 +378,8 @@ SW_TEST_CASE( ConditionExprTest, CallsToAnUnregisteredEntryFailClosed )
     // 모듈 하나가 올린 줄을 흉내 낸다 — 등록자가 사라지면 줄이 빠진다.
     static const ActionEntry          s_moduleAction{ "test.moduleCount", &InstancedStructOps::of<EmptyParams>(), &ActionThunk<EmptyParams, &XTestUtil::runCount>::call };
     static const ConditionEntry       s_moduleCondition{ "testModuleFixed", &InstancedStructOps::of<EmptyParams>(), &ConditionThunk<EmptyParams, &XTestUtil::readFixed>::call };
-    unique_ptr<ActionAutoRegister>    pActionAutoRegister    = make_unique<ActionAutoRegister>( &s_moduleAction );
-    unique_ptr<ConditionAutoRegister> pConditionAutoRegister = make_unique<ConditionAutoRegister>( &s_moduleCondition );
+    unique_ptr<ActionEntry::AutoRegister>    pActionAutoRegister    = make_unique<ActionEntry::AutoRegister>( &s_moduleAction );
+    unique_ptr<ConditionEntry::AutoRegister> pConditionAutoRegister = make_unique<ConditionEntry::AutoRegister>( &s_moduleCondition );
 
     GameActionCall moduleCall;
     GameActionCall engineCall;
@@ -422,7 +422,7 @@ SW_TEST_CASE( ConditionExprTest, ParamsOfAnUnregisteredEntryAreNotReleased )
     int32                             value       = 0;
     int32                             deleteCount = 0;
     {
-        unique_ptr<ActionAutoRegister> pAutoRegister = make_unique<ActionAutoRegister>( &s_heldAction );
+        unique_ptr<ActionEntry::AutoRegister> pAutoRegister = make_unique<ActionEntry::AutoRegister>( &s_heldAction );
         const uint32                   generation    = ActionRegistry::getRemovalGeneration();
         const shared_ptr<const void>   pAlive( &value, CountingDeleter{ &deleteCount }, BufferAllocator<uint8>( arrAliveBlock, kBlockSize ) );
         const shared_ptr<const void>   pStale( &value, CountingDeleter{ &deleteCount }, BufferAllocator<uint8>( arrStaleBlock, kBlockSize ) );
@@ -450,7 +450,7 @@ SW_TEST_CASE( ConditionExprTest, DuplicateEntryNameKeepsTheFirst )
     SW_EXPECT_LOG( "Registration.DuplicateName" );
     static const ActionEntry s_firstAction{ "test.duplicate", &InstancedStructOps::of<EmptyParams>(), &ActionThunk<EmptyParams, &XTestUtil::runCount>::call };
     static const ActionEntry s_secondAction{ "TEST.Duplicate", &InstancedStructOps::of<EmptyParams>(), &ActionThunk<EmptyParams, &XTestUtil::runCount>::call };
-    const ActionAutoRegister firstAction{ &s_firstAction };
+    const ActionEntry::AutoRegister firstAction{ &s_firstAction };
     {
         // 등록자로 올리면 정적 등록 거절로 세어 시작 검사를 흔든다. 손으로 올린다
         const Subscription secondBinding = ActionRegistry::subscribeEntry( &s_secondAction );
@@ -462,8 +462,8 @@ SW_TEST_CASE( ConditionExprTest, DuplicateEntryNameKeepsTheFirst )
 
     static const ConditionEntry s_lowerCondition{ "testDuplicate", &InstancedStructOps::of<EmptyParams>(), &ConditionThunk<EmptyParams, &XTestUtil::readFixed>::call };
     static const ConditionEntry s_upperCondition{ "TestDuplicate", &InstancedStructOps::of<EmptyParams>(), &ConditionThunk<EmptyParams, &XTestUtil::readFixed>::call };
-    const ConditionAutoRegister lowerCondition{ &s_lowerCondition };
-    const ConditionAutoRegister upperCondition{ &s_upperCondition };
+    const ConditionEntry::AutoRegister lowerCondition{ &s_lowerCondition };
+    const ConditionEntry::AutoRegister upperCondition{ &s_upperCondition };
     SW_EXPECT_TRUE( ConditionRegistry::find( "testDuplicate" ) == &s_lowerCondition );
     SW_EXPECT_TRUE( ConditionRegistry::find( "TestDuplicate" ) == &s_upperCondition );
 }

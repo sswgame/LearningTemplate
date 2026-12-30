@@ -39,6 +39,9 @@ namespace sw
      */
     struct SW_API FormatUpgradeStep
     {
+        /** @brief `SW_*_FORMAT_UPGRADE` 가 두는 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<FormatUpgradeStep>;
+
         /**
          * @class Payload
          * @brief 한 단계가 제자리에서 고치는 데이터입니다. 자리마다 만드는 함수가 하나라 자리와 데이터가 어긋난 조합(바이트 없는 리플렉션 본문)을 만들 수 없습니다.
@@ -107,9 +110,6 @@ namespace sw
         /** @brief 단계 하나로 @p inoutBody 의 앞 칸을 다시 쓰고 읽지 않은 나머지를 그대로 붙입니다(`SW_TYPE_VERSION_PATCH` 가 부른다). */
         [[nodiscard]] static bool runStep( FormatDescUpgradeFunction pStep, vector<uint8>& inoutBody );
     };
-
-    /** @brief `SW_*_FORMAT_UPGRADE` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( FormatUpgradeAutoRegister, FormatUpgradeStep );
 } // namespace sw
 
 /**
@@ -118,7 +118,7 @@ namespace sw
  */
 #define SW_ASSET_FORMAT_UPGRADE( id, typeName, fromVersion, toVersion, pFunction )                             \
     static_assert( ( toVersion ) == ( fromVersion ) + 1, "a format upgrade step raises exactly one version" ); \
-    SW_STATIC_REGISTRATION( formatUpgrade, ::sw::FormatUpgradeStep, ::sw::FormatUpgradeAutoRegister, id, ::sw::FormatUpgradeDomain::AssetXML, typeName, fromVersion, pFunction )
+    SW_STATIC_REGISTRATION( FormatUpgradeStep, id, ::sw::FormatUpgradeDomain::AssetXML, typeName, fromVersion, pFunction )
 
 /**
  * @brief 리플렉션 타입 @p typeFullyQualifiedName(`"sw::LevelProgress"` — `TypeInfo::_fullyQualifiedName` 과 같은 글)의 판 @p fromVersion → @p toVersion 패치 @p pFunction(`FormatDescUpgradeFunction`)을 등록합니다.
@@ -128,4 +128,4 @@ namespace sw
  */
 #define SW_TYPE_VERSION_PATCH( id, typeFullyQualifiedName, fromVersion, toVersion, pFunction )                 \
     static_assert( ( toVersion ) == ( fromVersion ) + 1, "a format upgrade step raises exactly one version" ); \
-    SW_STATIC_REGISTRATION( formatUpgrade, ::sw::FormatUpgradeStep, ::sw::FormatUpgradeAutoRegister, id, ::sw::FormatUpgradeDomain::ReflectedType, typeFullyQualifiedName, fromVersion, +[]( ::sw::FormatUpgradeStep::Payload& payload ) -> bool { return ::sw::FormatUpgradeStep::runStep( pFunction, payload.getBytes() ); } )
+    SW_STATIC_REGISTRATION( FormatUpgradeStep, id, ::sw::FormatUpgradeDomain::ReflectedType, typeFullyQualifiedName, fromVersion, +[]( ::sw::FormatUpgradeStep::Payload& payload ) -> bool { return ::sw::FormatUpgradeStep::runStep( pFunction, payload.getBytes() ); } )

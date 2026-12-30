@@ -39,7 +39,7 @@ namespace sw::editor
                     if ( stepIndex == 0 )
                     {
                         testState._registration._pValue = &testState._value;
-                        testState._pAutoRegister           = make_unique<GameAutoplayAutoRegister>( &testState._registration );
+                        testState._pAutoRegister        = make_unique<GameAutoplayRegistration::AutoRegister>( &testState._registration );
                         return test::TestStep::Continue;
                     }
                     const bool bDrawn = sw::editor::EditorPlayToolbarViewModelTestAccess::getUIState( EditorSubsystem::getInEditorScope<EditorMainFrameSubsystem>().getPlayToolbar() )._bAutoplayOffered != SW_FALSE;
@@ -56,7 +56,7 @@ namespace sw::editor
             private:
                 GlobalValue<int32>                _value{ 0 };
                 GameAutoplayRegistration          _registration{ "SelfTestGame", "AI plays the self test", "gv_selfTestAutoPlay", nullptr };
-                unique_ptr<GameAutoplayAutoRegister> _pAutoRegister;
+                unique_ptr<GameAutoplayRegistration::AutoRegister> _pAutoRegister;
             };
         };
     } // namespace

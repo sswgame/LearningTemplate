@@ -42,6 +42,9 @@ namespace sw
     /** @struct AnimationFrameHookRegistration @brief 등록 항목 하나입니다. 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다. */
     struct AnimationFrameHookRegistration
     {
+        /** @brief `SW_ANIMATION_FRAME_HOOK` 가 두는 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<AnimationFrameHookRegistration>;
+
         static constexpr const utf8* kEntryType = "animation frame observer";
 
         const utf8*                      _pName; ///< 관찰자 이름(예: `AnimationRewind`)
@@ -63,10 +66,7 @@ namespace sw
         /** @brief 등록마다 관찰자 하나를 만들어 @p outListHook 에 붙입니다(이름 순). */
         SW_API static void createAll( vector<unique_ptr<IAnimationFrameHook>>& outListHook );
     };
-
-    /** @brief `SW_ANIMATION_FRAME_HOOK` 가 두는 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( AnimationFrameHookAutoRegister, AnimationFrameHookRegistration );
 } // namespace sw
 
 /** @brief 애니메이션 프레임 관찰자를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
-#define SW_ANIMATION_FRAME_HOOK( id, pName, pCreate ) SW_STATIC_REGISTRATION( animationFrameHook, ::sw::AnimationFrameHookRegistration, ::sw::AnimationFrameHookAutoRegister, id, pName, pCreate )
+#define SW_ANIMATION_FRAME_HOOK( id, pName, pCreate ) SW_STATIC_REGISTRATION( AnimationFrameHookRegistration, id, pName, pCreate )

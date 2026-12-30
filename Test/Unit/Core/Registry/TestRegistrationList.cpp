@@ -46,7 +46,7 @@ namespace
         const utf8* _pName{ nullptr };
 
         const utf8* getEntryName() const { return _pName; }
-        static SW_DEFINE_REGISTRATION_LIST( getEntries, const SubscribedEntry )
+        static SW_DEFINE_REGISTRY( getEntries, RegistrationList<const SubscribedEntry> )
     };
 
     /** @brief 잠금 목록에 오르는 이름 표 줄입니다 — `subscribeEntry` 가 두 목록 꼴에서 같은 호출로 컴파일되는지 본다. */
@@ -57,7 +57,7 @@ namespace
         const utf8* _pName{ nullptr };
 
         const utf8* getEntryName() const { return _pName; }
-        static SW_DEFINE_LOCKED_REGISTRATION_LIST( getEntries, const SubscribedLockedEntry )
+        static SW_DEFINE_REGISTRY( getEntries, LockedRegistrationList<const SubscribedLockedEntry> )
     };
 
     /** @brief 서브시스템을 찾지 않는 범위입니다(정적 등록자의 attach · detach 인자). */

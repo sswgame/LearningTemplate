@@ -90,6 +90,9 @@ namespace sw
      */
     struct SW_DEV_ENGINE_API RenderFeatureSource
     {
+        /** @brief `SW_STATIC_REGISTRATION` 이 두는 렌더 기능 출처의 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<RenderFeatureSource>;
+
         /** @brief 에셋 @p assetID 를 읽어 켜는 기능을 @p outList 에 한 번씩 더합니다. 읽지 못하면 이유를 남기고 false 입니다. */
         using CollectFunction = bool ( * )( string_view assetID, vector<RenderPipelineFeature>& outList );
 
@@ -104,9 +107,6 @@ namespace sw
         /** @brief 등록 목록입니다(이름 순 — 대조 차례가 모듈 로드 순서에 달리지 않게). */
         static RegistrationList<const RenderFeatureSource>& getEntries();
     };
-
-    /** @brief `SW_STATIC_REGISTRATION` 이 두는 렌더 기능 출처의 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( RenderFeatureSourceAutoRegister, RenderFeatureSource );
 
     /** @class SceneCookProcessorAutoRegister @brief 변환 하나를 모듈이 로드된 동안 목록에 올리는 정적 등록자입니다(그 변환의 .cpp 에 하나). 항목을 제가 든다. */
     class SceneCookProcessorAutoRegister

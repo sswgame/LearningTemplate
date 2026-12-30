@@ -21,6 +21,9 @@ namespace sw
      */
     struct GameAutoplayRegistration
     {
+        /** @brief `SW_GAME_AUTOPLAY` 가 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+        using AutoRegister = NamedEntryAutoRegister<GameAutoplayRegistration>;
+
         const utf8*         _pGameName;     ///< 게임 이름(툴팁)
         const utf8*         _pDescription;  ///< 무엇을 자동으로 하는가(툴팁)
         const utf8*         _pVariableName; ///< 켜짐을 든 전역 변수 이름(`gv_hubAutoPlay`)
@@ -40,9 +43,6 @@ namespace sw
          */
         SW_DEV_ENGINE_API static RegistrationList<const GameAutoplayRegistration>& getEntries();
     };
-
-    /** @brief `SW_GAME_AUTOPLAY` 가 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( GameAutoplayAutoRegister, GameAutoplayRegistration );
 } // namespace sw
 
 /**
@@ -51,4 +51,4 @@ namespace sw
  * @param pGameName    게임 이름(리터럴)
  * @param pDescription 무엇을 자동으로 하는가(리터럴)
  */
-#define SW_GAME_AUTOPLAY( gvName, pGameName, pDescription ) SW_STATIC_REGISTRATION( gameAutoplay, ::sw::GameAutoplayRegistration, ::sw::GameAutoplayAutoRegister, gvName, pGameName, pDescription, #gvName, &( gvName ) )
+#define SW_GAME_AUTOPLAY( gvName, pGameName, pDescription ) SW_STATIC_REGISTRATION( GameAutoplayRegistration, gvName, pGameName, pDescription, #gvName, &( gvName ) )

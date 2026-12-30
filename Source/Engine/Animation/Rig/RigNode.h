@@ -328,10 +328,13 @@ namespace sw
     /**
      * @brief 노드 종류 하나의 등록 줄입니다. 데이터의 `type` 이 이름으로 고르고, 모르는 이름은 로드 오류입니다.
      * @details 노드를 정의한 .cpp 가 클래스 바로 뒤에 한 줄로 올린다 — 종류를 더할 때 고치는 곳은 그 .cpp 하나다(게임 · 키트도 같다).
-     *          `SW_STATIC_REGISTRATION( rigNode, RigNodeEntry, RigNodeAutoRegister, Aim, "Aim", &RigNodeEntry::create<RigAimNode>, R"(<item … />)" );`
+     *          `SW_STATIC_REGISTRATION( RigNodeEntry, Aim, "Aim", &RigNodeEntry::create<RigAimNode>, R"(<item … />)" );`
      */
     struct RigNodeEntry
     {
+        /** @brief 노드 종류의 정적 등록자입니다. */
+        using AutoRegister = NamedEntryAutoRegister<RigNodeEntry>;
+
         static constexpr const utf8* kEntryType = "Rig node type";
 
         string_view    _name;
@@ -360,7 +363,4 @@ namespace sw
 
     /** @brief 이름 → 노드 종류 표입니다(대소문자 무시). 리그를 읽는 작업자의 찾기와 모듈 로더의 등록이 겹치므로 목록이 잠금을 든다. */
     using RigNodeRegistry = NamedEntryRegistry<RigNodeEntry>;
-
-    /** @brief 노드 종류의 정적 등록자입니다. */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( RigNodeAutoRegister, RigNodeEntry );
 } // namespace sw

@@ -618,7 +618,7 @@ namespace sw
         return stage;
     }
 
-    SW_STATIC_REGISTRATION( cookStage, CookStage, CookStageAutoRegister, scenes, "scenes", 100, SW_TRUE, &SceneCooker::cookAllScenes );
+    SW_STATIC_REGISTRATION( CookStage, scenes, "scenes", 100, SW_TRUE, &SceneCooker::cookAllScenes );
 
     void SceneCooker::collectRenderFeatures( const GameObjectManager& manager, vector<RenderPipelineFeature>& outList )
     {

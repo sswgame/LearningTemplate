@@ -21,7 +21,7 @@
 
 namespace sw
 {
-    SW_DEFINE_REGISTRATION_LIST( DataValidator::getEntries, const DataValidator, RegistrationOrder::Insertion )
+    SW_DEFINE_REGISTRY( DataValidator::getEntries, RegistrationList<const DataValidator>, RegistrationOrder::Insertion )
 
     namespace
     {

@@ -57,6 +57,9 @@ namespace sw
     /** @struct NavGeometryContribution @brief 등록 줄 하나입니다. 등록한 .cpp 의 정적 저장소에 있습니다. */
     struct NavGeometryContribution
     {
+        /** @brief `SW_NAV_GEOMETRY_CONTRIBUTOR` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
+        using AutoRegister = NamedEntryAutoRegister<NavGeometryContribution>;
+
         static constexpr const utf8* kEntryType = "Nav geometry contributor";
 
         const utf8*                   _pName; ///< 컴포넌트 종류 이름(한 종류를 두 번 올리면 두 자리와 함께 거절한다)
@@ -68,9 +71,6 @@ namespace sw
         /** @brief 등록 목록입니다(등록 순서). Engine 이미지의 함수 정적입니다. */
         SW_API static RegistrationList<const NavGeometryContribution>& getEntries();
     };
-
-    /** @brief `SW_NAV_GEOMETRY_CONTRIBUTOR` 가 두는 정적 등록자입니다(모듈이 내려가면 뺀다). */
-    SW_DEFINE_NAMED_ENTRY_AUTO_REGISTER( NavGeometryContributorAutoRegister, NavGeometryContribution );
 } // namespace sw
 
 /**
@@ -78,4 +78,4 @@ namespace sw
  *        @p Type 은 리플렉션 타입이어야 합니다(`TypeCastUtil::findStaticType<Type>()`).
  */
 #define SW_NAV_GEOMETRY_CONTRIBUTOR( Type, function ) \
-    SW_STATIC_REGISTRATION( navGeometryContribution, ::sw::NavGeometryContribution, ::sw::NavGeometryContributorAutoRegister, Type, #Type, []() { return ::sw::TypeCastUtil::findStaticType<Type>(); }, function );
+    SW_STATIC_REGISTRATION( NavGeometryContribution, Type, #Type, []() { return ::sw::TypeCastUtil::findStaticType<Type>(); }, function );

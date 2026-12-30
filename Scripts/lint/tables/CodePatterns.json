@@ -125,7 +125,7 @@
     },
     "_exemptions": {},
     "_statics": {
-        "Source/Engine/Data/Content/AssetTypeRegistry.cpp|s_types": "정적 등록 표 — 본 목록과 거절 목록을 한 객체로 두어 함께 서고 함께 죽게 한다(내리기가 거절 목록을 다시 올린다). 목록 하나짜리 틀(SW_DEFINE_LOCKED_REGISTRATION_LIST)로는 두 목록의 수명을 엮지 못한다.",
+        "Source/Engine/Data/Content/AssetTypeRegistry.cpp|s_types": "정적 등록 표 — 본 목록과 거절 목록을 한 객체로 두어 함께 서고 함께 죽게 한다(내리기가 거절 목록을 다시 올린다). 목록 하나짜리 틀(SW_DEFINE_REGISTRY)로는 두 목록의 수명을 엮지 못한다.",
         "Source/Engine/Rendering/Graphics/RHI/IShaderResourceSink.h|s_target": "RHI 알림 바닥 — 머티리얼 · 씬 · 바인더 · 구조 버퍼가 여러 스레드에서 문맥 없이 알린다. 개발 모듈이 첫 버퍼 앞에 거는 칸 하나(Subscription::Target)이고 배포는 빈 형식이다.",
         "Source/Dev/Engine/Rendering/Graphics/RHI/BindlessIndexValidationLayer.cpp|s_boundLayer": "원소 크기 표는 렌더러가 첫 구조 버퍼를 만들기 전부터 받아야 하고 검증 기능 DLL 의 리로드보다 오래 산다 — 서브시스템 수명 밖이라 모듈 이미지가 쥔다.",
         "Source/Core/File/ProcessRoots.cpp|s_pToolSourceRoot": "빌드 도구(ReflectionParser)가 `ProcessRoots::get()` 첫 호출 전에 한 번 적는 소스 트리다. 루트 표 자체가 프로세스 바닥이라 주인 객체가 없다.",
