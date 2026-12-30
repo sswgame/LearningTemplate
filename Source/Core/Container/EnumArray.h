@@ -218,4 +218,56 @@ namespace sw
     private:
         T _arrValue[kSize]{};
     };
+
+    /**
+     * @struct EnumeratorName
+     * @brief 열거자 @p kEnumerator 의 이름을 함수 시그니처에서 상수 평가로 자른 글입니다. 이름 표 `kArrEnumeratorName` 이 모읍니다.
+     * @details 시그니처는 `ReflectTypeName` 과 같은 `__PRETTY_FUNCTION__` 하나다(`… [E = sw::Foo, kEnumerator = sw::Foo::Bar]`).
+     */
+    template <typename E, E kEnumerator>
+    struct EnumeratorName
+    {
+        static constexpr size_t kCapacity = 64;
+
+        utf8 _text[kCapacity]{};
+
+        static constexpr EnumeratorName make()
+        {
+            const utf8* pSignature = __PRETTY_FUNCTION__;
+            size_t      end        = 0;
+            while ( pSignature[end] != '\0' )
+            {
+                ++end;
+            }
+            --end; // 시그니처 끝의 `]`
+            size_t begin = end;
+            while ( pSignature[begin - 1] != ':' )
+            {
+                --begin;
+                if ( pSignature[begin] == ')' ) // 이름 없는 값은 `(sw::Foo)3` 으로 적힌다
+                    reportMissingName();
+            }
+            EnumeratorName name{};
+            for ( size_t index = begin; index < end; ++index )
+            {
+                name._text[index - begin] = pSignature[index]; // 칸을 넘는 이름은 상수 평가가 멈춘다
+            }
+            return name;
+        }
+
+    private:
+        /** @brief constexpr 가 아니라서 상수 평가 중에 닿으면 컴파일 오류가 된다. */
+        static void reportMissingName() noexcept {}
+    };
+
+    template <typename E, E kEnumerator>
+    inline constexpr EnumeratorName<E, kEnumerator> kEnumeratorName = EnumeratorName<E, kEnumerator>::make();
+
+    /**
+     * @brief 열거형 @p E 의 열거자 이름 표입니다. 리플렉션이 없는 곳(Core · 엔진 없이 도는 보고 프로세스)이 쓴다. 그 밖은 `EnumNameCache::getEnumName` 이다.
+     * @details 손 이름 표(`EnumArray::makeKeyed`)를 대신한다 — 열거자를 더하면 이름이 따라온다.
+     */
+    template <typename E>
+    inline constexpr EnumArray<E, const utf8*> kArrEnumeratorName = EnumArray<E, const utf8*>::makeEach( []( auto key )
+    { return kEnumeratorName<E, decltype( key )::value>._text; } );
 } // namespace sw

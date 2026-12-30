@@ -17,7 +17,7 @@ namespace sw
 {
     class AbsolutePath;
 
-    /** @brief 묶음 하나의 상태(매니페스트의 `state`)입니다. */
+    /** @brief 묶음 하나의 상태(매니페스트의 `state`)입니다. 첫 글자를 소문자로 바꾼 열거자 이름으로 저장되니 이름을 바꾸면 남은 묶음이 Local 로 읽힌다. */
     ENUM()
     enum class CrashReportState : uint8
     {
@@ -101,7 +101,5 @@ namespace sw
         /** @brief 상태입니다. 모르는 이름이면 Local 이다(보내지 않는 쪽이 안전하다). */
         CrashReportState getState() const;
         void             setState( CrashReportState state );
-        /** @brief 매니페스트에 적는 상태 이름입니다. */
-        static const utf8* toString( CrashReportState state );
     };
 } // namespace sw
