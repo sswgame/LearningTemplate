@@ -4,6 +4,7 @@
 
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Registry/ModuleObjectAutoRegister.h"
@@ -13,6 +14,28 @@
 
 namespace sw
 {
+    namespace
+    {
+        /**
+         * @brief 동적 모듈 하나의 이름 찍힌 등록자(전역 변수)가 모두 @p moduleName 의 것인지 봅니다.
+         * @details 등록자는 정의한 대상의 이름(`SW_GAME_AUTO_REGISTER_MODULE`)으로 오르고 그 이름으로 내린다. 올리는 쪽 이름과 다르면 다른 이미지(먼저 올려야 할 공용 모듈)의
+         *          등록자가 섞인 것이다 — 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] bool verifyModuleAutoRegisterNames( string_view moduleName, const engine::ModuleAutoRegisterHeads& heads )
+        {
+            bool bMatched = true;
+            for ( const GlobalVariableAutoRegister* pAutoRegister = heads._pVariable; pAutoRegister != nullptr; pAutoRegister = pAutoRegister->_pNext )
+            {
+                if ( moduleName == pAutoRegister->_desc._moduleName )
+                    continue;
+                SW_LOG_ERROR_ID( "ModuleTypeRegistry.GlobalVariableBelongsModule", "Global variable %# belongs to module '%#' but was loaded with '%#' — load that module first (ModuleHotReloadManager::loadSharedModule)",
+                                 pAutoRegister->_desc._name, pAutoRegister->_desc._moduleName, moduleName );
+                bMatched = false;
+            }
+            return bMatched;
+        }
+    } // namespace
+
     ModuleLibrary::ModuleLibrary() noexcept
         : _name{}
         , _library{}
@@ -99,7 +122,7 @@ namespace sw
         // 로드하는 순간 이 라이브러리의 정적 등록자가 전역 머리에 매달린다. 떼어 두어야 다음 라이브러리가 제 것만 단다(실패해도 남기지 않는다).
         const engine::ModuleAutoRegisterHeads heads = engine::ModuleRegistrationUtil::peekGlobalAutoRegisterHeads();
         engine::ModuleRegistrationUtil::setGlobalAutoRegisterHeads( engine::ModuleAutoRegisterHeads{} );
-        const bool bUsable = engine::EngineABIUtil::isModuleBuiltWithThisEngine( library.getView(), moduleName ) && engine::ModuleRegistrationUtil::verifyModuleAutoRegisterNames( moduleName, heads );
+        const bool bUsable = engine::EngineABIUtil::isModuleBuiltWithThisEngine( library.getView(), moduleName ) && verifyModuleAutoRegisterNames( moduleName, heads );
         if ( bUsable == false )
             return ModuleLibrary{}; // 대조가 이유를 남겼다. 등록하지 않은 라이브러리는 소멸이 내린다
         return ModuleLibrary{ moduleName, std::move( library ), heads };

@@ -15,6 +15,7 @@
 #include "Engine/Data/Serialization/Reference/AssetIdentityScan.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Reference/AssetIdentityRulesTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Reference/AssetIdentityScanTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Reference/AssetMetaTestAccess.h"
 
@@ -24,21 +25,8 @@ using namespace sw;
 
 namespace
 {
-    struct AssetIdentityTestUtil
+    struct AssetIdentityTestUtil : AssetIdentityRulesTestUtil
     {
-        static AssetIdentityRules makeRules()
-        {
-            AssetIdentityRules rules;
-            rules._listSkipPattern    = { "*.md" };
-            rules._listImportedFolder = {
-                AssetImportedFolder{  "models", { ".glb", ".vrm" }, { ".mesh", ".material", ".animclip", ".skeleton.xml" },  true},
-                AssetImportedFolder{"textures",         { ".png" },                                             { ".dds" }, false},
-                AssetImportedFolder{   "voice", { ".wav", ".ogg" },                                     { ".visemes.xml" }, false, true},
-            };
-            rules._listImportedFolder[0]._listFormatFolder = { { ".material", "materials" }, { ".animclip", "animation" }, { ".skeleton.xml", "rigs" } };
-            return rules;
-        }
-
         /** @brief 글 에셋 @p assetID 와 그 GUID @p guid 를 든 곁 `.meta` 를 목록에 더합니다. */
         static void addAsset( vector<AssetIdentityFile>& listFile, const string& assetID, const AssetGUID& guid, string_view text = "<Prefab formatVersion=\"0\"/>\n" )
         {
@@ -84,7 +72,7 @@ SW_TEST_CASE( AssetIdentityTest, PackedSourceFolderKeepsOnlySourceFiles )
     SW_EXPECT_FALSE( models.isExcludedFromPack( "models/rock.txt" ) );
     const AssetImportedFolder voice{ "voice", { ".wav", ".ogg" }, { ".visemes.xml" }, false, true };
     SW_EXPECT_FALSE( voice.isExcludedFromPack( "voice/line.wav" ) );
-    SW_EXPECT_FALSE( voice.isExcludedFromPack( "x/Voice/LINE.OGG" ) ); // 대소문자 무시(`isImportSource` 와 같다)
+    SW_EXPECT_FALSE( voice.isExcludedFromPack( "x/Voice/LINE.OGG" ) ); // 대소문자 무시(`AssetImportRules::isImportSource` 와 같다)
     SW_EXPECT_TRUE( voice.isExcludedFromPack( "game/x/voice/import.stamp" ) );
     SW_EXPECT_TRUE( voice.isExcludedFromPack( "VOICE/sub/notes.txt" ) );
     SW_EXPECT_FALSE( voice.isExcludedFromPack( "voice/line.visemes.xml" ) ); // 산출물은 원본 곁이라 함께 담긴다
@@ -336,51 +324,6 @@ SW_TEST_CASE( AssetIdentityTest, ReportsBrokenPairsAndCopiesWithoutGuessing )
     SW_EXPECT_EQUAL( size_t{ 1 }, index.getCount() );
 }
 
-SW_TEST_CASE( AssetIdentityTest, WriterGivesCopiesNewIdentityAndReplaceKeepsIt )
-{
-    const AssetIdentityRules rules      = AssetIdentityTestUtil::makeRules();
-    const AbsolutePath       prefabAbs  = sw::test::TestRunner::makeScratchPath( "copy.prefab.xml" );
-    const AbsolutePath       soundAbs   = sw::test::TestRunner::makeScratchPath( "copy.ogg" );
-    const AbsolutePath       newTextAbs = sw::test::TestRunner::makeScratchPath( "incoming.xml" );
-    const AbsolutePath       newBytes   = sw::test::TestRunner::makeScratchPath( "incoming.ogg" );
-    const AssetGUID          original   = AssetGUID::create();
-    SW_REQUIRE_TRUE( FileUtil::writeFile( prefabAbs, "<Prefab formatVersion=\"0\"/>\n" ).has_value() );
-    SW_REQUIRE_TRUE( AssetMeta::saveSidecar( prefabAbs, original ) ); // 베낀 서술 — 원본의 GUID 를 든다
-    SW_REQUIRE_TRUE( FileUtil::writeFile( soundAbs, "ogg" ).has_value() );
-
-    // 복사본은 새 에셋이다 — 곁 .meta 가 새 GUID 를 받는다
-    SW_REQUIRE_TRUE( rules.assignNewIdentity( prefabAbs, "a/copy.prefab.xml" ) );
-    SW_REQUIRE_TRUE( rules.assignNewIdentity( soundAbs, "a/copy.ogg" ) );
-    string prefabMetaText;
-    string metaText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( prefabAbs ), prefabMetaText ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( soundAbs ), metaText ).has_value() );
-    AssetMeta                 prefabMeta;
-    const optional<AssetGUID> copiedGUID = prefabMeta.parseXML( prefabMetaText, "copy.prefab.xml.meta" );
-    SW_REQUIRE_TRUE( copiedGUID.has_value() );
-    SW_EXPECT_TRUE( *copiedGUID != original );
-    AssetMeta                 meta;
-    const optional<AssetGUID> soundGUID = meta.parseXML( metaText, "copy.ogg.meta" );
-    SW_REQUIRE_TRUE( soundGUID.has_value() );
-
-    // 내용 바꾸기는 GUID 를 지킨다 — 곁의 .meta 를 건드리지 않는다
-    SW_REQUIRE_TRUE( FileUtil::writeFile( newTextAbs, "<Prefab formatVersion=\"0\" name=\"New\"/>\n" ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( newBytes, "new ogg" ).has_value() );
-    SW_REQUIRE_TRUE( rules.replaceContentKeepingIdentity( prefabAbs, "a/copy.prefab.xml", newTextAbs ) );
-    SW_REQUIRE_TRUE( rules.replaceContentKeepingIdentity( soundAbs, "a/copy.ogg", newBytes ) );
-    string prefabText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( prefabAbs, prefabText ).has_value() );
-    SW_EXPECT_TRUE( StringUtil::contains( prefabText, "name=\"New\"" ) );
-    string soundText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( soundAbs, soundText ).has_value() );
-    SW_EXPECT_EQUAL( string( "new ogg" ), soundText );
-    string metaAfter;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( soundAbs ), metaAfter ).has_value() );
-    SW_EXPECT_EQUAL( metaText, metaAfter );
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( prefabAbs ), metaAfter ).has_value() );
-    SW_EXPECT_EQUAL( prefabMetaText, metaAfter );
-}
-
 SW_TEST_CASE( AssetIdentityTest, WriteAssetTextGivesNewFileIdentityAndKeepsIt )
 {
     const AssetIdentityRules rules       = AssetIdentityTestUtil::makeRules();
@@ -524,7 +467,7 @@ SW_TEST_CASE( AssetMetaTest, TextMatchesTheRepositoryForm )
     SW_EXPECT_EQUAL( string( "<AssetMeta _guid=\"6bf1c6b3381eb58dd5e456b5cb4f5b77\" _source=\"splash.png\" />" ), AssetMetaTestAccess::makeText( "raw/editor/textures/splash.png", *guid ) );
 }
 
-/** @brief [AssetMetaTest] 원본의 자리는 곁의 파일 이름과 `store:<SHA-256>/<이름>` 두 꼴뿐이고(파이썬 self-check 와 같은 사례), 옮긴 서술은 내용 주소 · 임포트 예외를 지킨다 */
+/** @brief [AssetMetaTest] 원본의 자리는 곁의 파일 이름과 `store:<SHA-256>/<이름>` 두 꼴뿐이고(파이썬 self-check 와 같은 사례), 다른 꼴을 적은 서술은 거절한다 */
 SW_TEST_CASE( AssetMetaTest, StoredSourceAddressIsOneOfTwoForms )
 {
     using Util                                    = AssetIdentityTestUtil;
@@ -549,11 +492,8 @@ SW_TEST_CASE( AssetMetaTest, StoredSourceAddressIsOneOfTwoForms )
     AssetMeta    meta;
     const string text = Util::makeMetaText( storedText, "<_listImportOverride><AssetImportOverride _key=\"generateMips\" _value=\"false\"/></_listImportOverride>" );
     SW_REQUIRE_TRUE( meta.parseXML( text, "horse.glb.meta" ).has_value() );
-    meta.renameSource( "b/pony.glb" );
-    AssetMeta moved;
-    SW_REQUIRE_TRUE( moved.parseXML( meta.toXML(), "pony.glb.meta" ).has_value() );
-    SW_EXPECT_EQUAL( Util::makeStoredText( 'a', "/pony.glb" ), moved._source );
-    SW_EXPECT_EQUAL( size_t{ 1 }, moved._listImportOverride.size() );
+    SW_EXPECT_EQUAL( storedText, meta._source );
+    SW_EXPECT_EQUAL( size_t{ 1 }, meta._listImportOverride.size() );
 
     SW_EXPECT_LOG( "AssetMeta.InvalidSource" );
     AssetMeta wrongSource;
@@ -561,8 +501,8 @@ SW_TEST_CASE( AssetMetaTest, StoredSourceAddressIsOneOfTwoForms )
 }
 
 /**
- * @brief [AssetMetaTest] 머티리얼 리맵은 슬롯마다 GUID 참조 한 줄이고 왕복하며, 복사본의 서술이 지킨다. 경로 글 · 겹친 슬롯은 서술 결함이다(파이썬 `parse_meta` 와 같다)
- * @details 음성 대조: 리맵 칸을 빼고 직렬화하거나 복사가 리맵을 버리면 왕복 단언이, 경로 글을 받으면 거절 단언이 진다.
+ * @brief [AssetMetaTest] 머티리얼 리맵은 슬롯마다 GUID 참조 한 줄이고 왕복한다. 경로 글 · 겹친 슬롯은 서술 결함이다(파이썬 `parse_meta` 와 같다)
+ * @details 음성 대조: 리맵 칸을 빼고 직렬화하면 왕복 단언이, 경로 글을 받으면 거절 단언이 진다.
  */
 SW_TEST_CASE( AssetMetaTest, MaterialRemapRoundTripsAndRejectsPaths )
 {
@@ -575,17 +515,6 @@ SW_TEST_CASE( AssetMetaTest, MaterialRemapRoundTripsAndRejectsPaths )
     SW_REQUIRE_TRUE( meta.parseXML( AssetMetaTestAccess::makeText( "a/horse.glb", guid, {}, {}, listRemap ), "horse.glb.meta" ).has_value() );
     SW_EXPECT_TRUE( meta._listMaterialRemap == listRemap );
     SW_EXPECT_TRUE( AssetMetaTestAccess::makeText( "a/horse.glb", guid ).find( "_listMaterialRemap" ) == string::npos ); // 리맵 없는 서술은 칸을 쓰지 않는다
-
-    const AbsolutePath modelAbs = sw::test::TestRunner::makeScratchPath( "remap/horse.glb" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( modelAbs, "glb" ).has_value() );
-    SW_REQUIRE_TRUE( AssetMeta::saveSidecar( modelAbs, guid, {}, listRemap ) );
-    SW_REQUIRE_TRUE( AssetIdentityTestUtil::makeRules().assignNewIdentity( modelAbs, "raw/remap/horse.glb" ) );
-    string copiedText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( modelAbs ), copiedText ).has_value() );
-    AssetMeta copied;
-    SW_REQUIRE_TRUE( copied.parseXML( copiedText, "horse.glb.meta" ).has_value() );
-    SW_EXPECT_TRUE( copied._listMaterialRemap == listRemap );
-    SW_EXPECT_TRUE( copied._guid != guid.toString() );
 
     SW_EXPECT_LOG( "AssetMeta.InvalidMaterialRemap" );
     AssetMeta pathRemap;
@@ -693,11 +622,6 @@ SW_TEST_CASE( AssetIdentityTest, ImportSourceSitsAtTheSameRelativePathInTheSourc
     SW_EXPECT_TRUE( AssetIdentityRules::findImportSourceContentID( "scratch/importsettings/textures/a.png" ).empty() );
     SW_EXPECT_TRUE( AssetIdentityRules::findImportSourceContentID( "raw/scratch" ).empty() == false ); // 원본 도메인 안의 `scratch` 폴더는 그냥 폴더다
 
-    // 임포트 장부는 산출물 곁에 둔다
-    SW_EXPECT_EQUAL( string( "common/models/import.stamp" ), AssetIdentityRules::makeImportDigestID( "raw/common/models", "import.stamp" ) );
-    SW_EXPECT_EQUAL( string( "game/x/voice/import.stamp" ), AssetIdentityRules::makeImportDigestID( "game/x/voice", "import.stamp" ) );
-    SW_EXPECT_EQUAL( string( "scratch/x/models/import.stamp" ), AssetIdentityRules::makeImportDigestID( "scratch/raw/x/models", "import.stamp" ) );
-
     // 도메인 뿌리 바로 아래의 산출물: 가까운 줄기가 먼저다
     vector<AssetIdentityRules::ImportedSource> listSource;
     rules.collectImportedSources( "engine/textures/a.dds", listSource );
@@ -717,17 +641,9 @@ SW_TEST_CASE( AssetIdentityTest, ImportSourceSitsAtTheSameRelativePathInTheSourc
     listSource.clear();
     rules.collectImportedSources( "game/x/models/people/hero/materials/eyes.material", listSource );
     SW_EXPECT_TRUE( listSource.empty() );
-    SW_EXPECT_TRUE( rules.makeFormatFolderIDs( "game/x/models/people/hero" ) ==
-                    ( vector<string>{ "game/x/animation/people/hero", "game/x/materials/people/hero", "game/x/rigs/people/hero" } ) );
-    SW_EXPECT_TRUE( rules.makeFormatFolderIDs( "game/x/models" ) == ( vector<string>{ "game/x/animation", "game/x/materials", "game/x/rigs" } ) );
-    SW_EXPECT_TRUE( rules.makeFormatFolderIDs( "game/x/textures/people" ).empty() );
-    // 형식 폴더는 산출물 종류마다 하나다 — 클립은 `animation/`, 리그는 `rigs/` 이고 다른 종류의 폴더에 있으면 그 원본의 이름 붙은 산출물이 아니다
+    // 형식 폴더는 산출물 종류마다 하나다 — 클립은 `animation/`, 리그는 `rigs/`
     SW_EXPECT_EQUAL( string( "game/x/animation/people/hero/run.animclip" ), rules.makeOutputID( "raw/game/x/models/people/hero.glb", "/animation/run.animclip" ).value_or( string{} ) );
     SW_EXPECT_EQUAL( string( "game/x/rigs/people/hero/hero.skeleton.xml" ), rules.makeOutputID( "raw/game/x/models/people/hero.glb", "/rigs/hero.skeleton.xml" ).value_or( string{} ) );
-    vector<size_t> listSourceIndex;
-    rules.matchImportedOutputs( vector<string>{ "raw/game/x/models/people/hero.glb" },
-                                vector<string>{ "game/x/animation/people/hero/run.animclip", "game/x/rigs/people/hero", "game/x/rigs/people/hero/run.animclip" }, listSourceIndex );
-    SW_EXPECT_TRUE( listSourceIndex == ( vector<size_t>{ 0, 0, AssetIdentityRules::kNoImportedSource } ) );
     // 원본 도메인 안은 산출물 자리가 아니다
     listSource.clear();
     rules.collectImportedSources( "raw/engine/textures/a.png", listSource );
@@ -820,30 +736,6 @@ SW_TEST_CASE( AssetIdentityTest, RedirectTableIDMatchesThePythonTool )
         const string assetID = listCase.at( caseIndex ).get( "_assetID" ).asString();
         SW_EXPECT_TRUE_MSG( AssetRedirect::makeTableID( assetID ) == listCase.at( caseIndex ).get( "_tableID" ).asString(), assetID );
     }
-}
-
-/** @brief [AssetIdentityTest] 원본 → 산출물 짝짓기(`matchImportedOutputs`) — 가까운 원본(같은 줄기 · 줄기 폴더 아래)이 짝이고, 목록에 원본이 없거나 그 원본이 내지 않는 접미사면 짝이 없다 */
-SW_TEST_CASE( AssetIdentityTest, ImportedOutputsMatchTheirSource )
-{
-    const AssetIdentityRules rules = AssetIdentityTestUtil::makeRules();
-    const vector<string>     listSourceID{ "raw/x/models/crate.glb", "RAW/x/textures/brick.png", "common/voice/hello.wav" };
-    const vector<string>     listOutputID{
-        "x/models/crate.mesh",
-        "x/materials/crate/wood.material",
-        "x/textures/brick.dds",
-        "common/voice/hello.visemes.xml",
-        "x/models/barrel.mesh",  // 원본이 목록에 없다
-        "x/textures/brick.mesh", // 텍스처 원본이 내지 않는 접미사다
-    };
-    vector<size_t> listSourceIndex;
-    rules.matchImportedOutputs( listSourceID, listOutputID, listSourceIndex );
-    SW_REQUIRE_EQUAL( listOutputID.size(), listSourceIndex.size() );
-    SW_EXPECT_EQUAL( size_t{ 0 }, listSourceIndex[0] );
-    SW_EXPECT_EQUAL( size_t{ 0 }, listSourceIndex[1] );
-    SW_EXPECT_EQUAL( size_t{ 1 }, listSourceIndex[2] );
-    SW_EXPECT_EQUAL( size_t{ 2 }, listSourceIndex[3] );
-    SW_EXPECT_EQUAL( AssetIdentityRules::kNoImportedSource, listSourceIndex[4] );
-    SW_EXPECT_EQUAL( AssetIdentityRules::kNoImportedSource, listSourceIndex[5] );
 }
 
 SW_TEST_FILE_END()

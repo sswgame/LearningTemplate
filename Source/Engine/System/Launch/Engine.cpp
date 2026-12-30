@@ -382,14 +382,6 @@ namespace sw
         return true;
     }
 
-    string Engine::describeSubsystemInitTimings() const
-    {
-        vector<SubsystemCollection::SubsystemTiming>        listTiming  = _sharedScope.getInitTimings();
-        const vector<SubsystemCollection::SubsystemTiming>& listStartup = _startup.getInitTimings();
-        listTiming.insert( listTiming.end(), listStartup.begin(), listStartup.end() );
-        return SubsystemTimingReport::describe( std::move( listTiming ) );
-    }
-
     void Engine::shutdown( SubsystemCollection& hostScope )
     {
         // 프레임 관찰자는 붙인 쪽이 서브시스템보다 먼저 내린다(로그 리스너 · 입력을 빌려 쓴다). 남은 것은 더 부르지 않는다.

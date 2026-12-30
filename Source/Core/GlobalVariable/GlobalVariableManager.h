@@ -686,7 +686,7 @@ namespace sw
 
         /**
          * @brief pHead 로 시작하는 연결 리스트의 변수를 등록합니다. 변수마다 등록자에 찍힌 모듈 이름(`GlobalVariableDesc::_moduleName`)으로 오른다.
-         * @details 올리는 쪽의 이름과 맞는지는 모듈을 올리는 길(`engine::ModuleRegistrationUtil::verifyModuleAutoRegisterNames`)이 먼저 본다 — 호스트 이미지(Engine · App · 배포의 정적 링크)는 여러 대상의 등록자를 함께 올린다.
+         * @details 올리는 쪽의 이름과 맞는지는 모듈을 올리는 길(`ModuleLibrary::open`)이 먼저 본다 — 호스트 이미지(Engine · App · 배포의 정적 링크)는 여러 대상의 등록자를 함께 올린다.
          */
         void registerPendingVariables( const struct GlobalVariableAutoRegister* pHead );
 

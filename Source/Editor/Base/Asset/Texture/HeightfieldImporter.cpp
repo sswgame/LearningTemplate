@@ -11,6 +11,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
+
 #include "Editor/Base/Asset/AssetImportPipeline.h"
 #include "Editor/Base/Asset/AssetSourceLocator.h"
 #include "Editor/Base/Asset/EditorImporterRegistration.h"
@@ -215,7 +217,7 @@ namespace sw::editor
             static bool isSourceHeightfield( string_view path )
             {
                 using Internal = HeightfieldImporterInternal;
-                if ( ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().isImportSource( HeightfieldImporter::kImportFolder, path ) == false )
+                if ( AssetImportRules{ ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules() }.isImportSource( HeightfieldImporter::kImportFolder, path ) == false )
                     return false;
                 const string stem{ PathUtil::removeExtension( path ) };
                 return StringUtil::endsWith( stem, Internal::kHoleSuffix, TextCase::IgnoreCase ) == false && StringUtil::endsWith( stem, Internal::kSplatSuffix, TextCase::IgnoreCase ) == false &&
@@ -326,7 +328,7 @@ namespace sw::editor
 
     bool HeightfieldImporter::isRawHeightfieldPath( string_view path )
     {
-        return ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().isImportSource( kImportFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, kImportFolder );
+        return AssetImportRules{ ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules() }.isImportSource( kImportFolder, path ) && AssetImportPipeline::isUnderSourceFolder( path, kImportFolder );
     }
 
     void HeightfieldImporter::importChangedSources( AssetSourceBatch& batch )

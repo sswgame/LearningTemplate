@@ -7,6 +7,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
+
 #include "Editor/Base/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Base/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Base/Commands/Asset/EditorFolderListing.h"
@@ -633,7 +635,7 @@ namespace sw::editor
     {
         if ( AssetPaths::findRootType( assetID ) == ContentRootType::Source )
             return {};
-        const string sourceID = ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().findImportedSource( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath(), assetID );
+        const string sourceID = AssetImportRules{ ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules() }.findImportedSource( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath(), assetID );
         return sourceID.empty() ? AbsolutePath{} : findAssetFile( sourceID );
     }
 
@@ -1052,7 +1054,7 @@ namespace sw::editor
         _bDependencyQuery            = bDependencies ? SW_TRUE : SW_FALSE;
         // 원본은 그 산출물까지 함께 묻는다 — 씬 · 프리팹은 원본이 아니라 산출물(메시 · 머티리얼)을 가리키므로 원본만 물으면 늘 빈 결과다(유니티도 모델의 참조에 하위 에셋을 넣는다).
         vector<string> listTarget{ _queryID };
-        ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().collectImportedOutputs( assetPaths.getRootFolderPath(), _queryID, listTarget );
+        AssetImportRules{ ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules() }.collectImportedOutputs( assetPaths.getRootFolderPath(), _queryID, listTarget );
         _listResult.clear();
         vector<EditorAssetReference> listFound;
         for ( const string& target : listTarget )

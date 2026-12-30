@@ -34,7 +34,7 @@ namespace sw::editor
      */
     struct HeightfieldImporter
     {
-        /** @brief 원본(`raw/<x>/heightfields/…`)과 결과(`<x>/heightfields/…`)가 함께 쓰는 폴더 이름입니다. 원본 확장자는 `AssetIdentityRules::isImportSource( kImportFolder, … )` 가 답한다. */
+        /** @brief 원본(`raw/<x>/heightfields/…`)과 결과(`<x>/heightfields/…`)가 함께 쓰는 폴더 이름입니다. 원본 확장자는 `AssetImportRules::isImportSource( kImportFolder, … )` 가 답한다. */
         static constexpr string_view kImportFolder = "heightfields";
         /** @brief 16 비트 원시 높이 원본의 확장자입니다. */
         static constexpr string_view kRaw16SourceExtension = ".r16";

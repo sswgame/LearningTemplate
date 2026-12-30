@@ -94,7 +94,7 @@ namespace sw
          */
         static AssetIndex installRebuilt( AssetIndex index );
         /**
-         * @brief 프로세스 표에 한 줄을 적습니다 — 개발 실행에서 에셋이 새 정체성을 받았을 때(에디터 새로 만들기 · 복제 · 가져오기, `AssetIdentityRules::assignNewIdentity`).
+         * @brief 프로세스 표에 한 줄을 적습니다 — 개발 실행에서 에셋이 새 정체성을 받았을 때(에디터 새로 만들기 · 복제 · 가져오기, `AssetImportRules::assignNewIdentity`).
          * @details 같은 GUID 의 옛 줄 · 같은 자리의 다른 GUID 는 `merge` 와 같은 규칙으로 비운다. 엔진 없이 도는 도구(표가 없다)에서는 할 일이 없다.
          */
         static void record( const AssetGUID& guid, string_view assetID );

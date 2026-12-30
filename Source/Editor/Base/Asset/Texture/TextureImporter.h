@@ -32,7 +32,7 @@ namespace sw::editor
     {
         /**
          * @brief 원본 이미지(`raw/<도메인>/textures/…`)와 임포트한 DDS(`<도메인>/textures/…`)가 함께 쓰는 폴더 이름입니다(정체성 규칙 `AssetIdentity.json` 의 산출물 폴더).
-         * @details 원본 확장자는 `AssetIdentityRules::isImportSource( kImportFolder, … )` 가 답한다.
+         * @details 원본 확장자는 `AssetImportRules::isImportSource( kImportFolder, … )` 가 답한다.
          */
         static constexpr string_view kImportFolder = "textures";
         /** @brief 임포트한 텍스처의 확장자입니다(DDS). 이 확장자인 파일은 원본이 아니라 임포트 결과다. */

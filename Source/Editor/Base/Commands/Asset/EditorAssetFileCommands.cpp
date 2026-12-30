@@ -18,6 +18,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
 #include "Dev/Tools/Asset/AssetReferenceFields.h"
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
@@ -376,7 +377,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 옮기는 `.meta` 마다 원본 이름(`AssetMeta::renameSource`)을 새 이름으로 쓴 글을 @p inoutListRewrite 끝에 더합니다(내용 주소 · 임포트 예외 · 산출물 표는 그대로). GUID 는 모델을 따라가는 꺼낸 이미지(`_bRenewGUID`)만 새 id 에서 다시 짓는다. 글이 같으면 더하지 않는다.
+             * @brief 옮기는 `.meta` 마다 원본 이름(`AssetImportRules::renameSource`)을 새 이름으로 쓴 글을 @p inoutListRewrite 끝에 더합니다(내용 주소 · 임포트 예외 · 산출물 표는 그대로). GUID 는 모델을 따라가는 꺼낸 이미지(`_bRenewGUID`)만 새 id 에서 다시 짓는다. 글이 같으면 더하지 않는다.
              * @return `.meta` 를 읽지 못하면 false 입니다(`_failure` 에 이유 — 아무것도 옮기지 않는다).
              */
             [[nodiscard]] static bool prepareSidecarRewrites( EditorAssetMovePlan& inoutPlan, vector<PreparedRewrite>& inoutListRewrite )
@@ -397,7 +398,7 @@ namespace sw::editor
                         return false;
                     }
                     const string_view newSourceAbs = AssetMeta::getSourcePath( move._destinationAbs.str() );
-                    meta.renameSource( newSourceAbs );
+                    AssetImportRules::renameSource( meta, newSourceAbs );
                     if ( move._bRenewGUID == SW_TRUE )
                         meta._guid = AssetGUID::fromName( AssetMeta::getSourcePath( move._newID ) ).toString();
                     rewrite._rewrittenText = meta.toXML();
@@ -420,7 +421,7 @@ namespace sw::editor
                 AssetIdentityRules rules;
                 if ( assetID.empty() )
                     return true;
-                return loadIdentityRules( rules ) && rules.assignNewIdentity( absPath, assetID );
+                return loadIdentityRules( rules ) && AssetImportRules{ rules }.assignNewIdentity( absPath, assetID );
             }
 
             /**
@@ -1021,7 +1022,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorAssetFileCommands.ReplaceOutsideContent", "'%#' is outside the content tree - only an asset has an identity to keep", string( targetAbs.str() ) );
             return false;
         }
-        if ( EditorAssetFileCommandsInternal::loadIdentityRules( rules ) == false || rules.replaceContentKeepingIdentity( targetAbs, assetID, newContentAbs ) == false )
+        if ( EditorAssetFileCommandsInternal::loadIdentityRules( rules ) == false || AssetImportRules{ rules }.replaceContentKeepingIdentity( targetAbs, assetID, newContentAbs ) == false )
             return false;
         SW_LOG_INFO_ID( "Asset.ContentReplaced", "Replaced the content of '%#' and kept its asset GUID", assetID );
         return true;

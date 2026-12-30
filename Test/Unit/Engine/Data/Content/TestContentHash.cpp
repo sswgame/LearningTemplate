@@ -7,6 +7,7 @@
 #include "Engine/Data/Content/ContentHash.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ContentHashCacheSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestContentHash )
 using namespace sw;
@@ -85,13 +86,13 @@ SW_TEST_CASE( ContentHashCacheTest, SecondProcessReadsNoBytes )
         ContentHashCacheSubsystem first;
         SW_REQUIRE_TRUE( first.load( cachePath ).has_value() ); // 파일이 아직 없다 — 빈 캐시로 성공
         SW_EXPECT_EQUAL( first.loadFileHash( path ).value(), expected );
-        SW_EXPECT_NOT_EQUAL( first.getHashedByteCount(), uint64( 0 ) );
+        SW_EXPECT_NOT_EQUAL( ContentHashCacheSubsystemTestAccess::getHashedByteCount( first ), uint64( 0 ) );
         SW_REQUIRE_TRUE( first.save().has_value() );
     }
     ContentHashCacheSubsystem second;
     SW_REQUIRE_TRUE( second.load( cachePath ).has_value() );
     SW_EXPECT_EQUAL( second.loadFileHash( path ).value(), expected );
-    SW_EXPECT_EQUAL( second.getHashedByteCount(), uint64( 0 ) );
+    SW_EXPECT_EQUAL( ContentHashCacheSubsystemTestAccess::getHashedByteCount( second ), uint64( 0 ) );
 }
 
 /**
@@ -119,7 +120,7 @@ SW_TEST_CASE( ContentHashCacheTest, StampInsideTheWriteWindowIsHashedAgain )
     ContentHashCacheSubsystem second;
     SW_REQUIRE_TRUE( second.load( cachePath ).has_value() );
     SW_EXPECT_EQUAL( second.loadFileHash( path ).value(), ContentHash::computeBytesHash( makeBytes( "bbbb" ) ) );
-    SW_EXPECT_EQUAL( second.getHashedByteCount(), uint64( 4 ) );
+    SW_EXPECT_EQUAL( ContentHashCacheSubsystemTestAccess::getHashedByteCount( second ), uint64( 4 ) );
 }
 
 /** @brief [ContentHashCacheTest] 자기 쓰기 뒤 같은 틱에 바깥 도구가 같은 크기로 다시 쓴 파일도 새 해시다 — 자기 쓰기도 시간 창이 지나야 캐시에 남는다. */
@@ -163,7 +164,7 @@ SW_TEST_CASE( ContentHashCacheTest, CacheFromAnotherVersionIsDropped )
     ContentHashCacheSubsystem second;
     SW_REQUIRE_TRUE( second.load( cachePath ).has_value() );
     SW_EXPECT_EQUAL( second.loadFileHash( path ).value(), ContentHash::computeBytesHash( makeBytes( "versioned" ) ) );
-    SW_EXPECT_EQUAL( second.getHashedByteCount(), uint64( 9 ) );
+    SW_EXPECT_EQUAL( ContentHashCacheSubsystemTestAccess::getHashedByteCount( second ), uint64( 9 ) );
 }
 
 /**

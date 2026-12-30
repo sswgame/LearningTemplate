@@ -24,6 +24,7 @@
 
     #include "Dev/Tools/Cook/ScopedLocalContentHashCache.h"
     #include "Dev/Tools/Diagnostics/UnitTestRun.h"
+    #include "Dev/Tools/Module/ModuleAPISymbols.h"
     #include "Dev/Tools/Module/ModuleCatalogLoader.h"
 
     #include "Engine/Base/Module/IModuleStateTable.h"
@@ -60,8 +61,8 @@ namespace sw
                                  DynamicLibrary::findModuleLibraryPath( sw::config::kTargetEditorModule ).c_str() );
                 return nullptr;
             }
-            // 인스턴스 경로와 같은 표를 받는다 — ABI 대조와 표 받기가 한 절차다(`ModuleInstanceUtil::exportAPIFromLibrary`).
-            if ( ModuleInstanceUtil::exportAPIFromLibrary<EditorAPI, PFN_ExportEditorAPI>( _editorModule.getView(), kEditorModuleSymbols, _api ) == false )
+            // 인스턴스 경로와 같은 표를 받는다 — ABI 대조와 표 받기가 한 절차다(`ModuleAPISymbols::exportAPI`).
+            if ( kEditorModuleSymbols.exportAPI<EditorAPI, PFN_ExportEditorAPI>( _editorModule.getView(), _api ) == false )
             {
                 _editorModule.unload();
                 return nullptr; // 대조가 이유를 남겼다

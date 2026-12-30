@@ -96,7 +96,7 @@ namespace sw::editor
          */
         [[nodiscard]] static bool deleteAsset( const AbsolutePath& absolutePath, AssetDeleteMode mode );
         /**
-         * @brief 에셋 @p targetAbs 의 내용을 파일 @p newContentAbs 의 것으로 바꾸고 GUID 는 지킵니다(`AssetIdentityRules::replaceContentKeepingIdentity`) — 지우고 다시 만들면 새 GUID 가 된다.
+         * @brief 에셋 @p targetAbs 의 내용을 파일 @p newContentAbs 의 것으로 바꾸고 GUID 는 지킵니다(`AssetImportRules::replaceContentKeepingIdentity`) — 지우고 다시 만들면 새 GUID 가 된다.
          * @return 콘텐츠 트리 밖이거나 대상에 정체성이 없거나 쓰기가 지면 오류를 남기고 false 입니다(디스크는 시작 상태).
          */
         [[nodiscard]] static bool replaceAssetContent( const AbsolutePath& targetAbs, const AbsolutePath& newContentAbs );

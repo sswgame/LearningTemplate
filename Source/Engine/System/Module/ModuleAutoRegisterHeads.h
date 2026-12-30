@@ -44,15 +44,8 @@ namespace sw
             static void setGlobalAutoRegisterHeads( const ModuleAutoRegisterHeads& heads );
 
             /**
-             * @brief 동적 모듈 하나의 이름 찍힌 등록자(전역 변수)가 모두 @p moduleName 의 것인지 봅니다.
-             * @details 등록자는 정의한 대상의 이름(`SW_GAME_AUTO_REGISTER_MODULE`)으로 오르고 그 이름으로 내린다. 올리는 쪽 이름과 다르면 다른 이미지(먼저 올려야 할 공용 모듈)의
-             *          등록자가 섞인 것이다 — 오류를 남기고 false 입니다.
-             */
-            [[nodiscard]] static bool verifyModuleAutoRegisterNames( string_view moduleName, const ModuleAutoRegisterHeads& heads );
-
-            /**
              * @brief @p heads 로부터 모듈의 타입 · 전역 변수 · 모듈 서브시스템 · 등록 줄을 올립니다(`ModuleAutoRegisterHeads` 참고). 컴포넌트 생성 함수는 타입(`TypeInfo::_addComponent`)과 함께 오릅니다.
-             * @details @p heads 는 `ModuleRegistrationUtil::verifyModuleAutoRegisterNames` 를 지난 것이다. 동적 모듈은 이미지를 쥔 `ModuleLibrary::registerTypes` 하나로 부른다 — 머리와 등록 깃발이 한 수명에 묶인다.
+             * @details 동적 모듈은 이미지를 쥔 `ModuleLibrary::registerTypes` 하나로 부른다 — 머리와 등록 깃발이 한 수명에 묶이고, @p heads 는 올릴 때 등록자 이름을 대조한 것이다(`ModuleLibrary::open`).
              * @return 기본 설정을 못 읽었거나 모듈 서브시스템이 서지 못하면 그때까지 올린 것을 걷고(`ModuleRegistrationUtil::unregisterModuleTypes`) false 입니다. 까닭은 그 단계가 로그로 남겼다.
              */
             [[nodiscard]] static bool registerModuleTypes( string_view moduleName, const ModuleAutoRegisterHeads& heads );

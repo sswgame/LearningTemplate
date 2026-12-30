@@ -121,13 +121,13 @@ SW_TEST_CASE( MeshImpostorTest, ChunkRoundTrips )
 /** @brief [MeshImpostorTest] 프로젝트 규칙표(`Config/Dev/AssetIdentity.json`)가 아틀라스 두 장을 모델 원본의 산출물로 푼다 — 접미사가 표에 없으면 텍스처 원본만 후보라 원본 없는 산출물이 된다 */
 SW_TEST_CASE( MeshImpostorTest, AtlasesBelongToTheirModelSource )
 {
-    const vector<string> listSourceID{ "raw/common/models/tree.gltf" };
-    const vector<string> listOutputID{ MeshImpostor::makeAlbedoPath( "common/models/tree.mesh" ), MeshImpostor::makeNormalDepthPath( "common/models/tree.mesh" ) };
-    vector<size_t>       listSourceIndex;
-    engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules().matchImportedOutputs( listSourceID, listOutputID, listSourceIndex );
-    SW_REQUIRE_EQUAL( listOutputID.size(), listSourceIndex.size() );
-    SW_EXPECT_EQUAL( size_t{ 0 }, listSourceIndex[0] );
-    SW_EXPECT_EQUAL( size_t{ 0 }, listSourceIndex[1] );
+    const AssetIdentityRules& rules = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>().getIdentityRules();
+    for ( const string& outputID : { MeshImpostor::makeAlbedoPath( "common/models/tree.mesh" ), MeshImpostor::makeNormalDepthPath( "common/models/tree.mesh" ) } )
+    {
+        vector<AssetIdentityRules::ImportedSource> listSource;
+        rules.collectImportedSources( outputID, listSource );
+        SW_EXPECT_TRUE_MSG( VectorUtil::findBy<&AssetIdentityRules::ImportedSource::_sourceID>( listSource, "raw/common/models/tree.gltf" ) != nullptr, outputID );
+    }
 }
 
 /** @brief [MeshImpostorTest] 팩 쿠킹이 `.mesh` 에서 아틀라스 두 장을 곁 파일로 찾는다 — 식생은 이름 규칙으로 걸어 참조 칸이 없으므로 규칙이 없으면 팩에서 빠진다 */

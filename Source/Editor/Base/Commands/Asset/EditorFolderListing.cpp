@@ -9,6 +9,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
+
 #include "Editor/Base/Asset/EditorContentScan.h"
 #include "Editor/Base/Commands/Asset/EditorAssetSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
@@ -73,8 +75,8 @@ namespace sw::editor
                 const string mirrorID = AssetIdentityRules::findImportSourceContentID( folderID );
                 if ( mirrorID.empty() )
                     return false; // 도메인 없는 `raw` 는 짝 폴더가 없다
-                const AssetIdentityRules& rules     = ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules();
-                const AbsolutePath        mirrorAbs = AssetPaths::joinContentPath( assetPaths.getRootFolderPath(), mirrorID );
+                const AssetImportRules rules{ ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules() };
+                const AbsolutePath     mirrorAbs = AssetPaths::joinContentPath( assetPaths.getRootFolderPath(), mirrorID );
                 // 형식 폴더로 나눈 산출물(모델의 머티리얼 · 클립 · 리그)의 짝 폴더들이다. 직속만 볼 때는 원본 줄기 폴더(`materials/a/`)만 산출물이다.
                 vector<AbsolutePath> listFormatPath;
                 for ( const string& formatID : rules.makeFormatFolderIDs( mirrorID ) )
@@ -119,7 +121,7 @@ namespace sw::editor
                     rules.matchImportedOutputs( listOwnID, listOutputFolderID, listOwnerIndex );
                     for ( size_t index = 0; index < listOutputFolder.size(); ++index )
                     {
-                        if ( listOwnerIndex[index] != AssetIdentityRules::kNoImportedSource )
+                        if ( listOwnerIndex[index] != AssetImportRules::kNoImportedSource )
                             (void)EditorContentScan::collectListedFiles( listOutputFolder[index], ScanDepth::Recursive, listOutput, stopToken );
                     }
                 }
@@ -186,10 +188,10 @@ namespace sw::editor
             ( bCandidate ? listOutputID : listSourceID ).push_back( entry._relativePath );
         }
         vector<size_t> listSourceIndex;
-        rules.matchImportedOutputs( listSourceID, listOutputID, listSourceIndex );
+        AssetImportRules{ rules }.matchImportedOutputs( listSourceID, listOutputID, listSourceIndex );
         for ( size_t outputIndex = 0; outputIndex < listOutputEntry.size(); ++outputIndex )
         {
-            if ( listSourceIndex[outputIndex] == AssetIdentityRules::kNoImportedSource )
+            if ( listSourceIndex[outputIndex] == AssetImportRules::kNoImportedSource )
                 continue;
             EditorFolderListingEntry& owner                        = inoutList[listSourceEntry[listSourceIndex[outputIndex]]];
             inoutList[listOutputEntry[outputIndex]]._ownerSourceID = owner._relativePath;

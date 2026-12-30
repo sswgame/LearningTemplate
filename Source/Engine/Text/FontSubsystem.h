@@ -138,8 +138,6 @@ namespace sw
         IFontRasterizer& getRasterizer() { return *_rasterizer; }
         /** @brief 글리프 캐시(SDF 아틀라스)입니다. 시작 전에는 부르지 않습니다. */
         GlyphCache& getGlyphCache() { return *_glyphCache; }
-        /** @brief 읽은 카탈로그입니다. */
-        const FontCatalogDef& getCatalog() const { return _catalog; }
 
     private:
         /** @brief 연 가족 면 하나입니다(없음도 캐시해 다시 찾지 않는다). */
@@ -170,7 +168,8 @@ namespace sw
     private:
         unique_ptr<IFontRasterizer> _rasterizer;
         unique_ptr<GlyphCache>      _glyphCache; ///< 시작할 때 만들고 종료할 때 해제합니다(래스터라이저를 빌립니다).
-        FontCatalogDef              _catalog;
+        PROPERTY( NoSave )
+        FontCatalogDef _catalog; ///< 읽은 카탈로그(자막 글꼴 감시 값과 테스트가 읽는다)
         // 아래 세 맵의 키는 해시가 아니라 원문 문자열이다(`FontSubsystemInternal::kKeySeparator` 로 이은 값) — 해시 단독 키는 부딪히면 다른 면을 조용히 돌려준다.
         unordered_map<string, OpenedFamilyFace>  _mapOpenedFamilyFace; ///< (패밀리, 굵기, 기울기)에서 연 면을 찾는 맵입니다.
         unordered_map<string, FontFaceID>        _mapOpenedFile;       ///< (경로, 면 번호)에서 연 면을 찾는 맵입니다.

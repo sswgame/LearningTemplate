@@ -1,15 +1,13 @@
 #include "pch.h"
 
-#include "Engine/Network/HTTP/FileServeContentSource.h"
+#include "Dev/Tools/Network/HTTP/FileServeContentSource.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Concurrency/scoped_lock.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Encoding/PercentUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/Registry/RegistrationUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Network/HTTP/HTTPMessageParser.h"
@@ -35,21 +33,8 @@ namespace sw
         struct FileServeContentSourceInternal
         {
             static string_view toText( const vector<uint8>& bytes ) { return StringUtil::viewBytes( bytes ); }
-
-            /** @brief 기동 창구의 자리입니다(이미지에 하나, DevTools 의 정적 등록자가 건다). */
-            static SW_DEFINE_SUBSCRIPTION_TARGET( getMountTarget, build::PresentInDev<const IFileServeMount>, "FileServeMount" )
         };
     } // namespace
-
-    const IFileServeMount* IFileServeMount::find()
-    {
-        return RegistrationUtil::getDevRequired( FileServeContentSourceInternal::getMountTarget() );
-    }
-
-    Subscription IFileServeMount::subscribe( const IFileServeMount* pMount )
-    {
-        return RegistrationUtil::bindOrLogError( FileServeContentSourceInternal::getMountTarget(), pMount, "Fileserve mount" );
-    }
 
     FileServeContentSource::FileServeContentSource( IHTTPClient& client, SecureURL baseURL, DiskPath mountRoot, const AbsolutePath& mirrorRoot )
         : _client{ client }

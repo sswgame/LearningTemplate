@@ -100,16 +100,6 @@ namespace sw
         return valueEnd == string_view::npos ? nullopt : AssetGUID::tryParse( text.substr( valueAt, valueEnd - valueAt ) );
     }
 
-    void AssetMeta::renameSource( string_view sourcePath )
-    {
-        optional<AssetSourceAddress> address = AssetSourceAddress::tryParse( _source );
-        SW_ASSERT( address.has_value() ); // 읽은 서술이면 늘 있다(`parseXML`)
-        if ( address.has_value() == false )
-            return;
-        address->_name = PathUtil::getFileNamePart( sourcePath );
-        _source        = address->toText();
-    }
-
     string AssetMeta::makePath( string_view sourcePath )
     {
         StringBuilder<constant::buffer::kMax512> builder;

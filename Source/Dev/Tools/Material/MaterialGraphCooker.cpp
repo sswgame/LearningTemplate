@@ -14,6 +14,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Tools/Asset/AssetImportRules.h"
 #include "Dev/Tools/Cook/CookSourceRules.h"
 #include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/DevToolsAssetWriteKey.h"
@@ -156,7 +157,7 @@ namespace sw
                     return true;
                 }
                 AssetIdentityRules rules;
-                return AssetIdentityProjectRules::load( ProcessRoots::get()._project, rules ) && rules.assignNewIdentity( *diskPath, shaderPath );
+                return AssetIdentityProjectRules::load( ProcessRoots::get()._project, rules ) && AssetImportRules{ rules }.assignNewIdentity( *diskPath, shaderPath );
             }
 
             /** @brief 같은 줄기의 옛 해시 셰이더를 지웁니다. 남겨 두면 그 내용을 아무도 안 쓰는데 쿠킹 입력과 저장소에 쌓인다. 곁의 서술은 지금 셰이더로 옮긴다(`moveStaleMeta`). */

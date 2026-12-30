@@ -39,9 +39,6 @@ namespace sw
         /** @brief 흐름을 새로 시작합니다(마이크를 다시 열 때). */
         void reset();
 
-        /** @brief 마이크 없이 소리 길을 확인하는 사인파 프레임 하나입니다. @p firstSample 부터 이어지는 위상입니다. */
-        static vector<int16> makeToneFrame( float32 hertz, uint32 firstSample );
-
     private:
         OpusEncoder* _pEncoder;
     };

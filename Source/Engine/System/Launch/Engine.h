@@ -155,12 +155,7 @@ namespace sw
         IEngineRenderer* getEngineRenderer() const { return _borrowed._pEngineRenderer; }
         /** @brief 렌더 스레드입니다(클라이언트 호스트 전용 — 렌더러 창구가 없으면 nullptr, 시작했는지는 `RenderThread::isAttached`). 다른 호스트는 `getEngineRenderer` 만 씁니다. */
         RenderThread* getRenderThread() const;
-        /**
-         * @brief 공용 · 기동 범위의 서브시스템 초기화 시간을 오래 걸린 것부터 "이름=ms" 로 이은 글입니다(1 ms 미만은 뺀다). 시동 요약 로그의 재료입니다.
-         * @details `SubsystemCollection::getInitTimings` 를 모은 것이라 `initialize` 가 끝난 뒤에만 뜻이 있습니다.
-         */
-        [[nodiscard]] string describeSubsystemInitTimings() const;
-        bool                 isHeadless() const { return _headlessState.isHeadless(); }
+        bool          isHeadless() const { return _headlessState.isHeadless(); }
         /** @brief 헤드리스 작업(셰이더 쿠킹 · 씬 쿠킹)이 실패했는지 반환합니다. 부르는 쪽은 이것을 종료 코드로 내보냅니다. */
         bool hasCommandletFailed() const { return _headlessState._bFailed; }
         /** @brief 실패한 헤드리스 작업이 정한 종료 코드입니다(정하지 않았으면 비어 있다). */

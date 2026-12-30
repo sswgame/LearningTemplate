@@ -27,6 +27,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Text/Localization/LocalizationSubsystemTestAccess.h"
 #include "Unit/Engine/Text/Localization/LocalizationTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationEvaluator )
@@ -612,7 +613,7 @@ SW_TEST_CASE( AutomationEvaluatorTest, LogGateTurnsOnlyAPassIntoUnhandled, ._tim
     SW_REQUIRE_TRUE( localization.mountProject( test::ScopedScratchDomain::toID( projectPath ), LocalizationScope::Game ) ); // 글이 하나도 없으면 빠진 키를 세지 않는다
     localization.resetGameInstanceState( GameInstanceBoundary::Starting );
     (void)localization.getString( hashed_string( "evaluator.missing" ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, localization.getMissingKeyTracker().collectKeys().size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, LocalizationSubsystemTestAccess::collectMissingKeys( localization ).size() );
 
     constexpr const utf8* kLine = "[Warning] [LocalizationSubsystem] (id=Localization.MissingKey) Missing localized text for key 'evaluator.missing' (before the scenario started)";
     EvaluatorFixture      fixture;

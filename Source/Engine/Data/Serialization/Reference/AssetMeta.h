@@ -132,8 +132,6 @@ namespace sw
         [[nodiscard]] optional<AssetGUID> findOutputGUID( string_view outputName ) const;
         /** @brief 산출물 표에서 이름 @p outputName(대소문자 무시)의 줄입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const AssetImportOutput* findOutputRow( string_view outputName ) const;
-        /** @brief 원본을 @p sourcePath 로 옮긴 서술로 고칩니다 — 이름만 바꾸고 GUID · 내용 주소 · 임포트 예외 · 산출물 표는 그대로입니다(읽은 서술에만 부른다). */
-        void renameSource( string_view sourcePath );
         /** @brief 원본 에셋 id @p sourcePath 의 서술 id(`<id>.meta`)입니다 — 색인 키 · 오류 표시용 글. 디스크 자리는 `AbsolutePath` 판입니다. */
         static string makePath( string_view sourcePath );
         /** @brief @p path 가 서술 id(`<id>.meta`, 대소문자 무시)인지입니다. */
@@ -150,7 +148,7 @@ namespace sw
     private:
         /**
          * @brief 곁의 원본 @p sourcePath 에 @p guid 를 주는 서술 글입니다. 임포트 예외 @p listOverride · 산출물 표 @p listOutput · 머티리얼 리맵 @p listMaterialRemap 을 함께 든다.
-         * @details 복사는 예외 · 리맵을 지키고 표는 비운다 — 복사본의 산출물은 새 원본 GUID 로 다시 임포트한다(같은 GUID 두 벌이 되지 않게). 옮기기는 `renameSource` 다.
+         * @details 복사는 예외 · 리맵을 지키고 표는 비운다 — 복사본의 산출물은 새 원본 GUID 로 다시 임포트한다(같은 GUID 두 벌이 되지 않게). 옮기기는 `AssetImportRules::renameSource` 다.
          */
         FUNCTION( TestCallable )
         static string makeText( string_view sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& listOverride = {}, const vector<AssetImportOutput>& listOutput = {},

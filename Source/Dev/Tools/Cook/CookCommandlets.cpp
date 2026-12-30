@@ -20,6 +20,7 @@
 #include "Dev/Tools/Cook/SceneCooker.h"
 #include "Dev/Tools/Cook/ScopedLocalContentHashCache.h"
 #include "Dev/Tools/DevToolsArguments.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Base/CommandletRegistration.h"
@@ -49,6 +50,12 @@ namespace sw
 {
     namespace
     {
+        // 쿠킹 로그가 적는 "해시하려고 읽은 바이트".
+        template <typename TName>
+        constexpr UnboundPrivateField kCookField{};
+        template <>
+        constexpr PrivateField<&ContentHashCacheSubsystem::_hashedByteCount> kCookField<struct HashedByteCount>{};
+
         /** @brief 쿠킹 명령줄(`--cook-*` · `--verify-shaders` · `-make-patch`)의 헤드리스 작업입니다. 배포 구성은 DevTools 를 짓지 않아 굽지 않는다 — 배포 팩은 호스트 개발 빌드가 굽는다(cmake/Modules/Build/CookTargets.cmake). */
         struct CookCommandletsInternal : private PassKeyAccess<ShaderCompileKey> // 요청 기록 굽기는 명시한 굽기라 컴파일 증표를 여기서 낸다
         {
@@ -363,7 +370,7 @@ namespace sw
                 // 앞 쿠킹이 남긴 내용 해시를 싣는다 — 도장이 같은 입력은 읽지 않는다. 캐시라 못 읽어도 빈 채로 계속한다(다음 저장이 새로 쓴다).
                 const ScopedLocalContentHashCache hashCacheScope{ LocalContentHashCacheUse::LoadAndSave };
                 const ContentHashCacheSubsystem&  hashCache         = engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>();
-                const uint64                      hashedBytesBefore = hashCache.getHashedByteCount();
+                const uint64                      hashedBytesBefore = kCookField<HashedByteCount>.read( hashCache ).get();
                 // 입력 맵 묶음은 게임 시작의 검사와 같은 길로 먼저 본다 — 겹친 묶음은 배포본이 뜨지 않으므로 구울 까닭이 없다. 쿠킹 세션 밖이다(출력의 입력이 아니다).
                 if ( InputMapSourceList::validatePack( engine::EngineScopeUtil::getSubsystem<GameConfig>()._packRoot.get() ) == false )
                 {
@@ -420,7 +427,7 @@ namespace sw
                 if ( bSucceeded && bCooksPacks )
                     bSucceeded = cookPacks( commandLine, packConfig, packParams, cookStore );
                 // 변경 없는 두 번째 쿠킹은 0 이어야 한다(도장만 본다 — `Pack.Scale` 측정의 입력 읽기 값).
-                SW_LOG_INFO_ID( "Headless.CookHashedBytes", "Cook hashed %# input bytes", hashCache.getHashedByteCount() - hashedBytesBefore );
+                SW_LOG_INFO_ID( "Headless.CookHashedBytes", "Cook hashed %# input bytes", kCookField<HashedByteCount>.read( hashCache ).get() - hashedBytesBefore );
                 return bSucceeded;
             }
         };
