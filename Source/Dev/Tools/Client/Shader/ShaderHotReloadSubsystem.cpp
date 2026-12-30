@@ -23,14 +23,14 @@ namespace sw
      */
     SW_TEST_GLOBAL_VARIABLE( bool, gv_shaderHotReload, build::kDebug, "Build the shader hot reload recompiler (Ctrl+F8). On by default in Debug only; scenarios turn it on in Release" );
 
-    ShaderHotReloadSubsystem::ShaderHotReloadSubsystem( const FrameRendererSubsystem& frameRendererSubsystem, const RenderThreadSubsystem& renderThreadSubsystem,
+    ShaderHotReloadSubsystem::ShaderHotReloadSubsystem( const FrameRendererSubsystem& frameRendererSubsystem, RenderThread& renderThread,
                                                         Subscription compileRetryRegistration )
         : _shaderRecompiler{ nullptr }
         , _pRendererReload{ sw::make_shared<RendererReloadSignal>() }
         , _keptPreviousSubscription{}
         , _compileRetryRegistration{ std::move( compileRetryRegistration ) }
         , _frameRendererSubsystem{ frameRendererSubsystem }
-        , _renderThreadSubsystem{ renderThreadSubsystem }
+        , _renderThread{ renderThread }
         , _bReady{ SW_FALSE }
     {
     }
@@ -119,16 +119,15 @@ namespace sw
         const shared_ptr<const ReloadNotification> pNotification = sw::make_shared<const ReloadNotification>(
             ReloadNotification{ &_frameRendererSubsystem.getFrameRenderer(), &_frameRendererSubsystem.getOffscreenRenderers(), listShaderPath, _pRendererReload, bKeepsPrevious } );
         // 렌더 스레드에 맡기고 기다리지 않는다 — 렌더 쪽 객체(PSO 캐시 · 패스 자원)는 렌더 스레드가 다음 프레임 기록 전에 고친다. 화면 밖 렌더러는 주 렌더러가 함께 쓰는 PSO 캐시를 다시 채운 뒤다.
-        RenderThread* const pRenderThread = _renderThreadSubsystem.findRenderThread();
-        if ( pRenderThread == nullptr )
+        if ( _renderThread.isAttached() == false )
         {
-            // 렌더 스레드가 없으면 패킷을 실행하는 쪽이 없다 — 렌더러를 만지는 스레드가 이 스레드 하나다.
+            // 렌더 스레드가 붙지 않았으면 패킷을 실행하는 쪽이 없다 — 렌더러를 만지는 스레드가 이 스레드 하나다.
             const ScopedMemoryTag memoryScope{ FrameRendererSubsystem::kSubsystemMemoryTag }; // 다시 짓는 PSO 표는 렌더러의 것이다
             ReloadNotification::request( pNotification );
             pNotification->_pFrameRenderer->finishPassPSOChanges();
             return;
         }
-        pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pNotification]( IRHIDevice& )
+        _renderThread.enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pNotification]( IRHIDevice& )
         { ReloadNotification::request( pNotification ); } ) );
     }
 

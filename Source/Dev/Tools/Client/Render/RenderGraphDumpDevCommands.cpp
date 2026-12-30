@@ -7,7 +7,6 @@
 #include "Engine/Rendering/Renderer/Frame/FrameRendererSubsystem.h"
 #include "Engine/Rendering/Renderer/Graph/RenderGraph.h"
 #include "Engine/Rendering/Renderer/RenderThread.h"
-#include "Engine/Rendering/Renderer/RenderThreadSubsystem.h"
 
 namespace sw
 {
@@ -23,12 +22,12 @@ namespace sw
             static DevCommandResult runDump( const vector<string>& /*listArgument*/ )
             {
                 const FrameRendererSubsystem* const pFrameRenderer = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
-                const RenderThreadSubsystem* const  pRenderThread  = engine::EngineScopeUtil::findSubsystem<RenderThreadSubsystem>();
-                RenderThread* const                 pThread        = pRenderThread != nullptr ? pRenderThread->findRenderThread() : nullptr;
-                if ( pFrameRenderer == nullptr || pThread == nullptr )
+                RenderThread* const                 pRenderThread  = engine::EngineScopeUtil::findSubsystem<RenderThread>();
+                const bool                          bCanRun        = pRenderThread != nullptr && pRenderThread->isAttached();
+                if ( pFrameRenderer == nullptr || bCanRun == false )
                     return DevCommandFailure::make( "no renderer in this run" );
                 string     text;
-                const bool bRan = pThread->executeAndWait( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pFrameRenderer, &text]( IRHIDevice& )
+                const bool bRan = pRenderThread->executeAndWait( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pFrameRenderer, &text]( IRHIDevice& )
                 { text = pFrameRenderer->getFrameRenderer().getGraph().describeCompiledOrder(); } ) );
                 if ( bRan == false )
                     return DevCommandFailure::make( "the render thread could not run the command (see the log)" );

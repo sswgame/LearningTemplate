@@ -55,7 +55,7 @@ namespace sw
     public:
         virtual ~IEngineRenderer() = default;
 
-        /** @brief 기동 단계가 끝났습니다(실패했어도 부른다) — 선 RHI · 렌더 스레드를 잡고 주 창 크기를 따라가기 시작합니다. */
+        /** @brief 기동 단계가 끝났습니다(실패했어도 부른다) — 선 RHI · 렌더러를 잡고 주 창 크기를 따라가기 시작합니다. */
         virtual void onStartupFinished() = 0;
         /** @brief 종료를 시작합니다 — 창과 RHI 가 내려가기 전에 창에 건 콜백을 뗍니다. */
         virtual void onShutdownBegin() = 0;
@@ -66,7 +66,7 @@ namespace sw
         [[nodiscard]] virtual RHIInitResult getRHIInitResult() const = 0;
         /** @brief 지금 그리는 RHI 장치입니다. 장치가 서기 전 · 잃은 뒤면 nullptr 입니다 — 렌더러 헤더 없이 장치를 읽는 쪽(메모리 스냅숏의 GPU 자원 표)이 쓴다. */
         [[nodiscard]] virtual const IRHIDevice* findDevice() const = 0;
-        /** @brief 렌더 스레드입니다(서지 않았으면 nullptr). 클라이언트 호스트만 씁니다 — 형식은 앞으로 선언뿐이고 쓰는 쪽이 렌더러 헤더를 읽습니다. */
+        /** @brief 렌더 스레드입니다(두지 않는 구현만 nullptr). 시작했는지는 `RenderThread::isAttached` 로 묻는다. 클라이언트 호스트만 씁니다 — 형식은 앞으로 선언뿐이고 쓰는 쪽이 렌더러 헤더를 읽습니다. */
         [[nodiscard]] virtual RenderThread* findRenderThread() const = 0;
 
         /** @brief 렌더 스레드가 받은 패킷을 다 그릴 때까지 기다립니다(GPU 는 기다리지 않는다 — 언리얼 FlushRenderingCommands). */

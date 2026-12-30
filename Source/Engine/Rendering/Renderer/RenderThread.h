@@ -13,26 +13,27 @@
 #include "Core/Concurrency/condition_variable.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
+#include "Core/Container/array.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Rendering/Graphics/RHI/RHIWaitIdleReason.h"
-#include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
+#include "Engine/Rendering/Renderer/Capture/ScreenshotWriter.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFramePacket.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    struct RHITextureMipSpan;
-
     class FrameRenderer;
     class IFrameCapture;
     class IRenderDebugHook;
     class OffscreenSceneRenderers;
     class IRHICommandContext;
     class IRHIDevice;
+    class PacketScreenshotClaim;
     class RHIUploadPhase;
     class Scene;
 
@@ -49,6 +50,8 @@ namespace sw
      * @class RenderThread
      * @details RHI 그리기와 Present 를 워커(start)에서, 또는 submit() 안에서 바로 실행합니다.
      *          패킷을 실행하는 스레드에서 bindGraphicsContext 를 부릅니다.
+     *          상태는 제 규칙을 가진 묶음이 나눠 든다: 게임 스레드와 주고받는 링(`PacketRing`) · 씬마다의 준비 표(`SceneReadinessTable`) · 붙은 렌더 쪽 객체(`Bindings`) · 사진(`ScreenshotWriter`).
+     *          이 클래스에는 스레드의 수명과 프레임 단계의 순서만 남는다.
      */
     REFLECT( DevReflect )
     class SW_API RenderThread
@@ -67,7 +70,15 @@ namespace sw
             uint32   _failedCount{ 0 };   ///< 만들지 못해 버렸다 — 기다려도 그려지지 않는다. 렌더러가 프레임을 그리지 못했으면 1 이다
         };
 
-        /** @brief 워커 없이 만듭니다. bind 나 start 로 붙입니다. */
+        /** @brief 붙는 렌더 쪽 객체 셋입니다. 소유하지 않는다. 붙는 동안 바뀌지 않는다 — 하나씩 바꾸는 세터를 두지 않는다(렌더 스레드가 읽는 포인터를 다른 스레드가 덮는 모양을 쓸 수 없게). */
+        struct Bindings
+        {
+            IRHIDevice*              _pDevice{ nullptr };
+            FrameRenderer*           _pFrameRenderer{ nullptr };      ///< 패킷을 그리는 주 렌더러
+            OffscreenSceneRenderers* _pOffscreenRenderers{ nullptr }; ///< 화면 밖 씬 렌더러(없으면 미리보기를 그리지 않는다). 소유는 `FrameRendererSubsystem`
+        };
+
+        /** @brief 아무것도 붙이지 않고 워커 없이 만듭니다. `attach` 로 붙입니다. */
         RenderThread();
         /** @brief 스레드를 멈추고 조인합니다. */
         ~RenderThread();
@@ -83,7 +94,12 @@ namespace sw
          * @brief 디바이스와 렌더러를 붙입니다. 전용 워커를 띄울지(`start`) 부르는 스레드에 붙일지(`linkInline`)는 `-gv_useRenderThread` 를 보고, 음수면 엔진 설정 `_render._bRenderThread` 를 봅니다.
          * @details 실행 중에 그 값이 바뀌면 `submit()` 이 모드를 그 자리에서 바꿉니다. 그래서 그 변수를 읽는 곳은 이 클래스뿐입니다.
          */
-        [[nodiscard]] bool attach( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers );
+        [[nodiscard]] bool attach( const Bindings& bindings );
+        /**
+         * @brief 디바이스가 붙어 있으면(`attach` 뒤, `stop` 전) true 입니다. 거짓이면 패킷을 실행하는 쪽이 없다 — 시작하지 않은 헤드리스 실행이거나 백엔드 교체로 내려간 사이다.
+         * @details 객체는 서브시스템과 함께 늘 있으므로 "렌더 스레드가 없다" 를 nullptr 이 아니라 이것으로 묻는다. 게임 스레드에서 부릅니다.
+         */
+        [[nodiscard]] bool isAttached() const { return _bindings._pDevice != nullptr; }
 
         /**
          * @brief 워커가 있으면 링에 넣고, 없으면 executeInline 합니다.
@@ -128,21 +144,21 @@ namespace sw
         void setBeginFrameHook( BeginFrameHookDelegate hook );
 
         /** @brief 붙은 디바이스입니다(없으면 nullptr). 렌더 쪽 일은 이 디바이스로 `executeAndWait` 안에서 한다. */
-        IRHIDevice* getDevice() const { return _pDevice; }
+        IRHIDevice* getDevice() const { return _bindings._pDevice; }
         /** @brief 패킷을 그리는 주 렌더러입니다(없으면 nullptr). 렌더 스레드 객체 — `executeAndWait` 의 명령 안에서만 만진다. */
-        FrameRenderer* getFrameRenderer() const { return _pFrameRenderer; }
+        FrameRenderer* getFrameRenderer() const { return _bindings._pFrameRenderer; }
         /** @brief 화면 밖 씬 렌더러입니다(없으면 nullptr 이고 미리보기를 그리지 않는다). 소유는 `FrameRendererSubsystem`. 렌더 스레드 객체라 `executeAndWait` 의 명령 안에서만 만진다. */
-        OffscreenSceneRenderers* getOffscreenRenderers() const { return _pOffscreenRenderers; }
+        OffscreenSceneRenderers* getOffscreenRenderers() const { return _bindings._pOffscreenRenderers; }
         /**
          * @brief 지난 프레임에 씬 키 @p sceneKey(활성 씬 = 주 화면, 미리보기 씬)를 그린 렌더러가 그리지 못한 배치 묶음 수입니다. 만드는 중인 것과 실패한 것을 나눠 답합니다.
          * @details 지난 프레임에 그 씬을 그리지 않았으면 없음입니다. 어느 스레드에서 불러도 됩니다(캡처 준비 판정 `CaptureReadiness`).
          */
-        [[nodiscard]] optional<SceneReadiness> findSceneReadiness( SceneKey sceneKey ) const;
+        [[nodiscard]] optional<SceneReadiness> findSceneReadiness( SceneKey sceneKey ) const { return _sceneReadiness.find( sceneKey ); }
 
         /** @brief 자동화 시나리오 동안 Present 캡처를 켜 둡니다(`<Screenshot>` 이 화면에 나간 이미지를 캡처합니다). 게임 스레드에서 부릅니다. */
-        void setScenarioCaptureEnabled( bool bEnabled ) { _bScenarioCaptureEnabled.store( bEnabled, std::memory_order_release ); }
+        void setScenarioCaptureEnabled( bool bEnabled ) { _screenshotWriter.setScenarioCaptureEnabled( bEnabled ); }
         /** @brief 시나리오가 Present 캡처를 켜 두었으면 true 입니다(감시 값 `Render.ScenarioPresentCapture` — 끈 시나리오가 전제를 확인한다). 어느 스레드에서 읽어도 된다. */
-        bool isScenarioCaptureEnabled() const { return _bScenarioCaptureEnabled.load( std::memory_order_acquire ); }
+        bool isScenarioCaptureEnabled() const { return _screenshotWriter.isScenarioCaptureEnabled(); }
         /**
          * @brief 그린 프레임 @p interval 개마다 하나만 화면에 내보냅니다(0 = 내보내지 않음 — 무인 시나리오, 언리얼 자동화의 `-RenderOffScreen` 자리 · 1 = 매 프레임 · N = 지켜보는 시나리오의 배속). 게임 스레드에서 부릅니다.
          * @details 그리기 · Present 캡처(사진은 캡처 사본에서 읽는다)는 매 프레임 그대로라 그림이 바뀌지 않고, 내보내기(DWM 합성 · VSync 대기)만 준다 — 편집기 체인 92 → 64 초(Release, 0).
@@ -151,6 +167,82 @@ namespace sw
         void setPresentInterval( uint32 interval ) { _presentInterval.store( interval, std::memory_order_release ); }
 
     private:
+        /**
+         * @brief 게임 스레드가 패킷과 기다릴 명령을 넣고 렌더 스레드가 꺼내는 링입니다. 잠금 · 조건 변수 · 멈춤 신호를 제가 들어 깨우기 순서가 이 클래스 안에서 끝납니다.
+         * @details 넣는 쪽은 게임 스레드 하나, 꺼내는 쪽은 렌더 스레드 하나다. 닫으면(`close`) 기다리던 쪽이 모두 깨고, 꺼내는 쪽은 남은 패킷을 다 받은 뒤에야 끝을 본다.
+         */
+        class PacketRing
+        {
+        public:
+            /** @brief 꺼낸 일 하나입니다. 둘 다 비었으면 링이 닫혔고 남은 패킷도 없다. */
+            struct Job
+            {
+                RenderFramePacket*           _pPacket{ nullptr };
+                const RenderCommandDelegate* _pCommand{ nullptr };
+            };
+
+            /** @brief 빈 링을 만듭니다. */
+            PacketRing();
+
+            /** @brief 닫힌 링을 다시 엽니다. 렌더 스레드를 띄우기 전에 부릅니다. */
+            void open();
+            /** @brief 링을 닫고 기다리는 쪽을 모두 깨웁니다. */
+            void close();
+
+            /** @brief (게임 스레드) 넣을 자리가 날 때까지 기다립니다. 닫혔으면 false 입니다. */
+            [[nodiscard]] bool waitForFreeSlot();
+            /** @brief (게임 스레드, `waitForFreeSlot` 뒤) @p packet 을 자리와 맞바꿔 넣고 렌더 스레드를 깨웁니다. */
+            void push( RenderFramePacket& packet );
+            /** @brief 넣은 패킷이 모두 끝나거나 링이 닫힐 때까지 기다립니다. */
+            void waitUntilEmpty();
+            /** @brief (게임 스레드) @p command 를 맡기고 끝날 때까지 기다립니다. 실행해 성공했으면 true, 닫히는 중이라 실행하지 못했으면 오류를 남기고 false 입니다. */
+            [[nodiscard]] bool pushCommandAndWait( const RenderCommandDelegate& command );
+
+            /** @brief (렌더 스레드) 다음 일을 기다려 받습니다. 명령은 받은 패킷을 모두 끝낸 뒤에 나온다 — 명령을 맡긴 게임 스레드가 그 앞에 낸 프레임이 먼저 그려진다. */
+            [[nodiscard]] Job waitForJob();
+            /** @brief (렌더 스레드) 받은 패킷을 끝냈습니다. 자리를 돌려주고 기다리는 쪽을 깨웁니다. */
+            void completePacket();
+            /** @brief (렌더 스레드) 받은 명령을 끝냈습니다. 멈출 때는 받지 않은 명령에도 false 로 불러 기다리는 쪽을 깨웁니다. */
+            void completeCommand( bool bSucceeded );
+
+        private:
+            static constexpr uint32 kCapacity{ constant::render::kRenderFrameQueueDepth };
+            // 게임 스레드와 렌더 스레드가 이 링을 동시에 만진다. 그래서 레이스 탐지기가 붙은
+            // sw::array 대신 C 배열로 둔다. 이유는 Core/Container/array.h 머리말에 있다.
+            RenderFramePacket _arrRingBuffer[kCapacity];
+            atomic<uint32>    _head; ///< 생산자(GT)가 쓴다.
+            atomic<uint32>    _tail; ///< 소비자(RT)가 쓴다.
+            StopSource        _stop; ///< 렌더 스레드를 멈추라는 신호(다시 열면 새 원천으로 바꾼다)
+
+            mutex              _mutex;
+            condition_variable _cvProduce;
+            condition_variable _cvConsume;
+            condition_variable _cvIdle;
+            /// @brief `pushCommandAndWait` 가 맡긴 명령입니다(받은 패킷을 끝낸 뒤 실행한다). 실행이 끝나면 비우고 `_cvIdle` 로 알린다. 맡기는 쪽은 게임 스레드 하나다.
+            const RenderCommandDelegate* _pPendingCommand SW_GUARDED_BY( _mutex );
+            bool _bCommandSucceeded                       SW_GUARDED_BY( _mutex );
+        };
+
+        /** @brief 지난 프레임에 그린 씬(주 화면 + 미리보기)마다 그리지 못한 배치 수의 표입니다. 렌더 스레드가 프레임마다 통째로 바꾸고 아무 스레드나 읽습니다. */
+        class SceneReadinessTable
+        {
+        public:
+            static constexpr uint32 kCapacity{ 1 + kMaxPreviewSceneView };
+
+            /** @brief 빈 표를 만듭니다. */
+            SceneReadinessTable();
+
+            /** @brief 표를 @p arrReadiness 의 앞 @p count 줄로 바꿉니다. */
+            void replace( const array<SceneReadiness, kCapacity>& arrReadiness, uint32 count );
+            /** @brief 씬 키 @p sceneKey 의 줄입니다. 지난 프레임에 그 씬을 그리지 않았으면 없음입니다. */
+            [[nodiscard]] optional<SceneReadiness> find( SceneKey sceneKey ) const;
+
+        private:
+            mutable mutex                                       _mutex;
+            array<SceneReadiness, kCapacity> _arrSceneReadiness SW_GUARDED_BY( _mutex );
+            uint32 _count                                       SW_GUARDED_BY( _mutex ); ///< `_arrSceneReadiness` 에 쓴 줄 수
+        };
+
         /** @brief 렌더 스레드 루프입니다. 패킷을 꺼내 executePacket 합니다. */
         void threadMain();
         /** @brief 패킷을 실행하고, 중단되더라도 postPresent 훅이 호출되도록 보장합니다. 패킷 실행 역할(`_packetThread`)의 진입점입니다. */
@@ -180,16 +272,6 @@ namespace sw
          * @details 그린 뒤 씬마다(주 화면 = 활성 씬 키, @p bMainDrew 면) 빠뜨린 배치 수를 표에 다시 쓴다(`findSceneReadiness`).
          */
         void drawScenePreviews( RenderFramePacket& packet, IRHICommandContext* pFrameStream, bool bMainDrew );
-        /**
-         * @brief 화면에 나간 이미지(Present 캡처)를 GPU 에서 읽은 그대로 받고 그 형식을 @p outFormat 에 둡니다. 캡처가 없으면 @p path 와 함께 오류를 남기고 false 입니다.
-         * @details `endFrame` 뒤에 부릅니다. RGBA 로 풀고 쓰는 일은 워커가 한다(`ScreenshotFileWrite`). Present 캡처는 `constant::render::kBackBufferFormat` 이다.
-         *          @p bFromBackBuffer 면 Present 캡처 대신 표시 앞에 뜬 스왑체인 이미지 사본(`IFrameCapture::recordBackBufferCopy`)을 읽는다. HDR 백버퍼면 그 형식이다.
-         */
-        [[nodiscard]] bool readPresentedBytes( const string& path, bool bFromBackBuffer, vector<uint8>& outBytes, RHITextureMipSpan& outLayout, RHIFormat& outFormat );
-        /** @brief 우편함의 `requestScreenshot` 요청을 이번 프레임의 작업으로 받습니다. 프레임 본문 앞에서 부릅니다. */
-        void takeScreenshotRequest();
-        /** @brief 받은 `requestScreenshot` 요청을 이번 프레임에 쓸 차례면 씁니다. `endFrame` 뒤에 부릅니다. */
-        void writeRequestedScreenshot( bool bGraphDrew );
         /** @brief 아직 끝나지 않은 렌더 타깃 읽기를 버립니다(백엔드 교체 · 정지 전에 — 티켓이 팩토리보다 오래 살지 않게). */
         void discardPendingRenderTargetRead();
         /** @brief 주 렌더러의 개발 검사 셋입니다(렌더 타깃 창 읽기 · 픽셀 덤프). 개발 도구가 없는 구성 · 렌더러가 없으면 nullptr 입니다. */
@@ -202,10 +284,9 @@ namespace sw
         static void pollPacketsThunk( void* pContext );
         /**
          * @brief 워커 없이 디바이스와 렌더러를 붙입니다(GT 에서 바로 실행합니다).
-         * @details submit() 이 부르는 스레드에서 executePacket 합니다. 렌더 쪽 객체 셋(디바이스 · 주 렌더러 · 화면 밖 씬 렌더러)은 붙는 동안 바뀌지 않는다 —
-         *          스레드가 도는 중에 따로 바꾸는 세터를 두지 않는다(렌더 스레드가 읽는 포인터를 다른 스레드가 덮는 모양을 쓸 수 없게).
+         * @details submit() 이 부르는 스레드에서 executePacket 합니다.
          */
-        [[nodiscard]] bool linkInline( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers );
+        [[nodiscard]] bool linkInline( const Bindings& bindings );
         /** @brief 호출한 스레드에서 패킷 하나를 처리합니다. */
         FUNCTION( TestCallable )
         void executeInline( RenderFramePacket& packet );
@@ -214,14 +295,11 @@ namespace sw
          * @details 장치가 만든 스레드 밖에서 쓸 수 없으면(`RHICapabilities::_bDedicatedRenderThread` 거짓, WebGPU) 오류를 남기고 false 입니다. 붙은 상태는 바꾸지 않는다.
          */
         FUNCTION( TestCallable )
-        bool start( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers );
+        bool start( const Bindings& bindings );
 
     private:
-        PROPERTY( NoSave )
-        IRHIDevice*              _pDevice;
-        FrameRenderer*           _pFrameRenderer;
-        OffscreenSceneRenderers* _pOffscreenRenderers;
-        RenderFramePacketDeltas  _pendingDeltas; ///< 받은 패킷들의 차분을 통째로 옮겨 쌓은 것 — 쓰는 쪽이 쓸 수 있는 프레임에 꺼낸다(그리지 않은 패킷의 차분도 잃지 않는다)
+        Bindings                _bindings;
+        RenderFramePacketDeltas _pendingDeltas; ///< 받은 패킷들의 차분을 통째로 옮겨 쌓은 것 — 쓰는 쪽이 쓸 수 있는 프레임에 꺼낸다(그리지 않은 패킷의 차분도 잃지 않는다)
         /// @brief 패킷을 실행하는 스레드의 역할입니다(전용 워커면 그 스레드, 인라인이면 부른 스레드). 훅은 이 역할 아래에 있고 세터는 렌더 스레드를 비운 뒤 빌린다.
         ThreadRole                             _packetThread;
         PrepareHookDelegate _prepareHook       SW_GUARDED_BY( _packetThread );
@@ -231,38 +309,21 @@ namespace sw
         sw::thread                             _thread;
         PROPERTY( NoSave )
         atomic<bool> _bRunning;
-        StopSource   _stop;          ///< 렌더 스레드를 멈추라는 신호(다시 시작하면 새 원천으로 바꾼다)
         atomic<bool> _bContextBound; ///< 지금 실행 스레드에서 bindGraphicsContext 가 성공했는지 나타냅니다.
         /// @brief 직전 프레임에 디바이스로 전달한 제출 정책입니다. 바뀔 때만 로그를 남기려고 둡니다.
-        uint8                                           _bLastImmediateSubmit : 1;
-        uint8                                           _bConfiguredWorker    : 1;           ///< 엔진 설정 `_render._bRenderThread` 를 `attach` 때 받은 값(`-gv_useRenderThread` 가 음수일 때 따른다)
-        uint32                                          _budgetFrameCounter;                 ///< 드라이버 GPU 메모리 값을 몇 프레임마다 물을지 센다(`kBudgetRefreshFrames`).
-        atomic<bool>                                    _bScenarioCaptureEnabled;            ///< 자동화 시나리오 동안 Present 캡처를 켜 둔다(스크린샷 패킷이 언제 올지 모른다).
-        atomic<uint32>                                  _presentInterval;                    ///< 그린 프레임 몇 개마다 하나를 내보내는가(`setPresentInterval` — 0 = 내보내지 않음)
-        uint32                                          _presentFrameCounter;                ///< 내보내기 간격을 세는 렌더 스레드의 그린 프레임 수
-        mutable mutex                                   _sceneReadinessMutex;                ///< 아래 표를 지킨다(렌더 스레드가 프레임마다 쓰고 게임 스레드가 읽는다)
-        array<SceneReadiness, 1 + kMaxPreviewSceneView> _arrSceneReadiness;                  ///< 지난 프레임에 그린 씬(주 화면 + 미리보기)마다의 값
-        uint32                                          _sceneReadinessCount;                ///< `_arrSceneReadiness` 에 쓴 칸 수
-        ScreenshotRequest                               _requestedScreenshot;                ///< 받은 `requestScreenshot` 요청(렌더 스레드만 쓴다). 표(`_ticket`)가 0 이면 요청이 없다. `_texture` 가 0 이면 Present 캡처다
-        uint32                                          _requestedScreenshotWaitFrames;      ///< 쓰기 전에 더 그릴 프레임 수(캡처를 켠 프레임은 비어 있을 수 있다)
-        shared_ptr<atomic<uint32>>                      _pRequestedScreenshotWritesInFlight; ///< 워커가 쓰는 중인 실행 중 요청 수(잡이 같이 들어 이 객체보다 오래 살 수 있다). 0 이 아니면 다음 요청을 꺼내지 않는다
+        uint8                                  _bLastImmediateSubmit : 1;
+        uint8                                  _bConfiguredWorker    : 1; ///< 엔진 설정 `_render._bRenderThread` 를 `attach` 때 받은 값(`-gv_useRenderThread` 가 음수일 때 따른다)
+        uint32                                 _budgetFrameCounter;       ///< 드라이버 GPU 메모리 값을 몇 프레임마다 물을지 센다(`kBudgetRefreshFrames`).
+        atomic<uint32>                         _presentInterval;          ///< 그린 프레임 몇 개마다 하나를 내보내는가(`setPresentInterval` — 0 = 내보내지 않음)
+        uint32                                 _presentFrameCounter;      ///< 내보내기 간격을 세는 렌더 스레드의 그린 프레임 수
+        SceneReadinessTable                    _sceneReadiness;
+        ScreenshotWriter                       _screenshotWriter;
+        PacketRing                             _packetRing;
+        LockedSwapQueue<RenderCommandDelegate> _queuedCommand; ///< `enqueueCommand` 가 맡긴 명령(다음 프레임 기록 전에 비운다)
 
-        static constexpr uint32 kRingCapacity{ constant::render::kRenderFrameQueueDepth };
         /// @brief 드라이버 GPU 메모리 값(`IRHIDevice::refreshGPUMemoryBudget`)을 묻는 간격입니다. DXGI 질의는 커널을 거치므로 프레임마다 묻지 않습니다.
         static constexpr uint32 kBudgetRefreshFrames{ 30 };
-        // 게임 스레드와 렌더 스레드가 이 링을 동시에 만진다. 그래서 레이스 탐지기가 붙은
-        // sw::array 대신 C 배열로 둔다. 이유는 Core/Container/array.h 머리말에 있다.
-        RenderFramePacket _arrRingBuffer[kRingCapacity];
-        atomic<uint32>    _head; ///< 생산자(GT)가 쓴다.
-        atomic<uint32>    _tail; ///< 소비자(RT)가 쓴다.
 
-        mutex              _mutex;
-        condition_variable _cvProduce;
-        condition_variable _cvConsume;
-        condition_variable _cvIdle;
-        /// @brief `executeAndWait` 가 맡긴 명령입니다(받은 패킷을 끝낸 뒤 실행한다). 실행이 끝나면 비우고 `_cvIdle` 로 알린다. 맡기는 쪽은 게임 스레드 하나다.
-        const RenderCommandDelegate* _pPendingCommand SW_GUARDED_BY( _mutex );
-        bool _bCommandSucceeded                       SW_GUARDED_BY( _mutex );
-        LockedSwapQueue<RenderCommandDelegate>        _queuedCommand; ///< `enqueueCommand` 가 맡긴 명령(다음 프레임 기록 전에 비운다)
+        SW_SUBSYSTEM_SLOT( RenderThread, Optional, HostOnly ); // 에디터의 반사 프로브 굽기가 렌더 스레드에 찍기를 맡긴다
     };
 } // namespace sw
