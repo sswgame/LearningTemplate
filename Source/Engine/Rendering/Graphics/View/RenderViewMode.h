@@ -92,7 +92,7 @@ namespace sw
 
     /**
      * @enum RenderViewScreenBuffer
-     * @brief 톤맵하는 패스(Tonemap 또는 후처리 체인 Present)가 출력 대신 보일 화면 버퍼입니다. 값은 셰이더 번호 그대로다(PassCB `g_DisplayOutput.w`, binding_slots.hlsli `SW_SCREEN_BUFFER_*` — FrameRecorder.cpp 가 static_assert 로 맞춘다).
+     * @brief 톤맵하는 패스(Tonemap 또는 후처리 체인 Present)가 출력 대신 보일 화면 버퍼입니다. 값은 셰이더 번호 그대로다(PassCB `g_DisplayOutput.w`, binding_slots.hlsli `SW_SCREEN_BUFFER_*` — FrameGraphExecutor.cpp 가 static_assert 로 맞춘다).
      * @details 표면 define 으로 못 보이는 값(가림 · 속도 · 톤맵 앞 색 · 노출)을 한 자리에서 고른다. 언리얼도 Buffer Visualization 을 톤매퍼 자리 한 패스에서 합성한다.
      */
     ENUM()

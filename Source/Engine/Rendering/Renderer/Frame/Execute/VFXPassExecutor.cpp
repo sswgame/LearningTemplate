@@ -1,7 +1,7 @@
 /**
  * @file VFXPassExecutor.cpp
  * @brief GPU 입자의 프레임 패스 실행 원형 셋입니다(시뮬레이션 · 정렬 · 메시 인스턴스 쓰기). 기록은 `VFXGPUSimulation` 이 하고 여기는 종류의 PSO 를 골라 넘긴다.
- * @details 실행기(`FramePassRecorder`)의 멤버를 쓰지 않는다 — 프레임 데이터와 PSO 만으로 기록한다. 순서는 프레임 그래프가 자원의 읽기 · 쓰기 선언으로 정한다.
+ * @details 실행기(`FramePassExecutor`)의 멤버를 쓰지 않는다 — 프레임 데이터와 PSO 만으로 기록한다. 순서는 프레임 그래프가 자원의 읽기 · 쓰기 선언으로 정한다.
  */
 #include "pch.h"
 

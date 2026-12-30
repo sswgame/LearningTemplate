@@ -112,7 +112,7 @@ namespace sw
      * @brief 패스 입력 하나를 이 패스에서 어느 역할(셰이더 칸 `g_<역할>Index` · `SW_EMULATION_SLOT_<역할>`)로 걸지 적습니다(`RenderGraphPassDesc::_listInputRole`).
      * @details 첨부의 `_role` 은 기본값이고 이 칸이 그 패스에서만 덮는다. 같은 텍스처를 앞 패스는 출력으로, 다음 패스는 원본(SourceColor)으로 읽는 다단 체인(블룸 피라미드)이 쓴다.
      *          언리얼 RDG 는 패스 파라미터 구조체의 멤버가, 유니티 RenderGraph 는 `SetTexture` 의 셰이더 프로퍼티 이름이 이 자리다. 텍스처 이름은 바인딩을 정하지 않는다.
-     *          파생 값(`g_SourceTexel`)은 걸린 역할을 따라 그 첨부의 크기로 채워진다(`FrameRecorder::registerPassTexture`).
+     *          파생 값(`g_SourceTexel`)은 걸린 역할을 따라 그 첨부의 크기로 채워진다(`FrameGraphExecutor::registerPassTexture`).
      */
     REFLECT()
     struct RenderPassInputRoleOverride
@@ -156,7 +156,7 @@ namespace sw
     enum class RenderHistoryBlend : uint8
     {
         None = 0, ///< 기록 없음
-        /// 패스가 정한 고정 비율로 지난 기록을 섞는다(볼륨 구름 · 볼륨 안개). 패스가 비율을 적고(`FrameRecorder::declarePassHistoryWeight`) 정착 조건 `RenderHistoryConvergence` 가 첫 표본의 남은 몫을 기다린다
+        /// 패스가 정한 고정 비율로 지난 기록을 섞는다(볼륨 구름 · 볼륨 안개). 패스가 비율을 적고(`FrameGraphExecutor::declarePassHistoryWeight`) 정착 조건 `RenderHistoryConvergence` 가 첫 표본의 남은 몫을 기다린다
         FixedWeight,
         /// 비율이 픽셀마다 바뀐다(TAA, 이웃 범위로 자른다). 정착은 지터 패스의 조건 `RenderTemporalAccumulation`(정지 프레임 · 지터 위상)이 보므로 쓰는 패스가 `_bTemporalJitter` 여야 한다(검증)
         Adaptive,
@@ -539,7 +539,7 @@ namespace sw
 
         /**
          * @brief 첫 컬러 출력의 지난 프레임 기록을 걸 엔진 역할 칸입니다(`EngineTextureRole` 이름. TAA · 볼륨 구름은 `GBufferAlbedo`). 비면 종류 표의 기본값(`RenderPassTypeInfo::_defaultHistoryRole`)이다.
-         * @details 실행의 공통 단계가 건다(`FrameRecorder::bindOutputHistory`). 기록을 버리는 프레임은 그 칸에 이번 원본(SourceColor 입력)을 걸고, 원본 입력이 없으면 걸지 않는다.
+         * @details 실행의 공통 단계가 건다(`FrameGraphExecutor::bindOutputHistory`). 기록을 버리는 프레임은 그 칸에 이번 원본(SourceColor 입력)을 걸고, 원본 입력이 없으면 걸지 않는다.
          *          첫 출력이 기록 첨부(`_history`)여야 하고 역할 바인딩으로 그리는 그래픽스 패스만 적는다(검증). 이름 바인딩 패스는 `g_<출력>HistoryIndex` 로 받는다.
          */
         PROPERTY()
@@ -548,14 +548,14 @@ namespace sw
         /**
          * @brief 이 패스가 마지막으로 여는 첨부 가운데 뒤에 읽는 쪽이 없는 것입니다. 패스 끝 저장 동작이 DontCare 다. XML 로드 시 RenderPipelineAsset 가 채운다(직렬화 대상이 아니다).
          * @details 선언된 텍스처 읽기, 기록, 지난 프레임 잇기(`Load`), 엔진 읽기(장면 깊이 · 그림자 맵 역할)가 없을 때만 든다(`RenderPipelineAsset::validate` 의 `resolveDiscardedAttachments`).
-         *          그 프레임에 추출을 건 첨부(`FrameRecorder::isAttachmentExtracted`: gpu.show · NaN 감시 · 장면 캡처)는 저장한다. 언리얼 RDG 가 추출 없는 텍스처의 마지막 쓰기를 버리는 자리다.
+         *          그 프레임에 추출을 건 첨부(`FrameGraphExecutor::isAttachmentExtracted`: gpu.show · NaN 감시 · 장면 캡처)는 저장한다. 언리얼 RDG 가 추출 없는 텍스처의 마지막 쓰기를 버리는 자리다.
          */
         vector<hashed_string> _listDiscardedAttachment;
         /** @brief `_historyRole`(비면 표 기본값)을 해석한 역할(없으면 Invalid)입니다. XML 로드 시 RenderPipelineAsset 가 채웁니다(직렬화 대상이 아니다). */
         EngineTextureRole _resolvedHistoryRole{ EngineTextureRole::Invalid };
 
         /**
-         * @brief 이 패스가 시간 누적의 기준이다. 첫 출력의 기록이 이어지는 동안 뷰-투영에 서브픽셀 지터를 싣는다(`FrameRecorder::applyViewProjection`).
+         * @brief 이 패스가 시간 누적의 기준이다. 첫 출력의 기록이 이어지는 동안 뷰-투영에 서브픽셀 지터를 싣는다(`FrameGraphExecutor::applyViewProjection`).
          * @details 첫 출력이 기록 첨부여야 하고 파이프라인에 하나만 둔다. TAA 는 적어야 한다(검증). 패스 종류를 보지 않으므로 새 시간 누적 패스(Fullscreen)도 이 칸만 적으면 지터를 받는다.
          */
         PROPERTY()
@@ -586,7 +586,7 @@ namespace sw
 
         /**
          * @brief 첨부 @p attachmentName 을 어느 패스가 RW 로 쓰거나 읽으면 true 입니다. 그 첨부는 UAV 용도로 만들어야 합니다(첨부 생성 · 나눠 쓰기 키).
-         * @details 그래프 접근(`FrameRecorder` 의 패스 선언)과 같은 판정(`usesUAVOutputs` · `usesUAVInputs`)이라 컴퓨트 구현으로 도는 풀스크린 패스의 출력도 든다.
+         * @details 그래프 접근(`FrameGraphExecutor` 의 패스 선언)과 같은 판정(`usesUAVOutputs` · `usesUAVInputs`)이라 컴퓨트 구현으로 도는 풀스크린 패스의 출력도 든다.
          */
         [[nodiscard]] static bool isUnorderedAccessAttachment( const vector<RenderGraphPassDesc>& listPass, const hashed_string& attachmentName, bool bNativeBindless );
 
@@ -605,7 +605,7 @@ namespace sw
         /** @brief 이 패스 끝에서 @p name 의 내용을 버려도 되면(`_listDiscardedAttachment`) true 입니다. 그 프레임의 추출은 부르는 쪽이 본다. */
         [[nodiscard]] bool canDiscardAttachment( const hashed_string& name ) const;
 
-        /** @brief 이 패스가 @p name 을 컬러 출력이나 깊이 첨부로 열면 true 입니다. 여는 첨부는 입력에 적혀 있어도 차례 선언일 뿐 셰이더가 읽지 못한다(`FrameRecorder::registerDeclaredInputs`). */
+        /** @brief 이 패스가 @p name 을 컬러 출력이나 깊이 첨부로 열면 true 입니다. 여는 첨부는 입력에 적혀 있어도 차례 선언일 뿐 셰이더가 읽지 못한다(`FrameGraphExecutor::registerDeclaredInputs`). */
         [[nodiscard]] bool usesAttachmentAsTarget( const hashed_string& name ) const;
 
         /** @brief 이 패스가 첨부로 여는 이름을 @p outListAttachment 에 새로 채웁니다 — 컬러 출력(선언 차례) 뒤에 깊이. 렌더 패스 하나의 첨부 집합이다. */
@@ -650,7 +650,7 @@ namespace sw
         // 아래 판정은 종류 표(`RenderPassTypeInfo`)를 읽는다. 표 헤더가 이 헤더를 포함하므로 몸통은 RenderPassTypeInfo.cpp 에 둔다(패스마다 한 번이라 인라인을 잃어도 된다).
         /**
          * @brief 이 패스가 이 장치에서 컴퓨트 구현(`_implementation="Compute"`)으로 도는지 반환합니다. 네이티브 bindless(DX12 · Vulkan)에서만 돌고 에뮬 백엔드는 픽셀 구현이다.
-         * @details PSO 생성(`FramePSOManager`) · 실행(`FrameRecorder::prepareGenericFullscreenPass`) · 그래프 접근 · 첨부 RW 생성이 이 답 하나를 본다. 하나만 컴퓨트로 보면 UAV 용도 없는 첨부를 RW 로 묶는다.
+         * @details PSO 생성(`FramePSOManager`) · 실행(`FrameGraphExecutor::prepareGenericFullscreenPass`) · 그래프 접근 · 첨부 RW 생성이 이 답 하나를 본다. 하나만 컴퓨트로 보면 UAV 용도 없는 첨부를 RW 로 묶는다.
          */
         [[nodiscard]] bool usesComputeImplementation( bool bNativeBindless ) const;
         /** @brief 지오메트리 · 헐 · 도메인 진입점이 하나라도 있는지 반환합니다. 그런 패스의 그림은 풀스크린 삼각형 하나라고 볼 수 없다. */

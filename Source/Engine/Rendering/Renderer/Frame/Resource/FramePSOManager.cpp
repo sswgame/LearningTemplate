@@ -454,7 +454,7 @@ namespace sw
          * @brief 화면에 내는 종류의 앞단을 종류마다 하나 모은다 — 출력 패스(Present · Canvas · Present 를 대신하는 FSR 의 RCAS), 출력에 바로 그리는 톤맵, HDR 화면 출력(인코딩 둘 · UI 합성).
          * @details 셰이더는 대상 포맷과 무관하므로 포맷마다의 PSO 는 이 앞단 하나에서 만든다(`collectMissingOutputFormats`). HDR 화면 출력의 앞단은 모니터가 HDR 을 받지 않아도 지어 둔다 —
          *          실행 중에 HDR 모니터로 옮긴 프레임이 셰이더를 기다리지 않고 PSO 만 만든다.
-         *          출력 패스는 표의 OutputPass 가 정하고, 파이프라인에 Tonemap 이 있으면 그것도 더한다(덧그릴 것이 없는 뷰는 출력에 바로 그린다 — `FrameRecorder::canDrawTonemapToOutput`).
+         *          출력 패스는 표의 OutputPass 가 정하고, 파이프라인에 Tonemap 이 있으면 그것도 더한다(덧그릴 것이 없는 뷰는 출력에 바로 그린다 — `FrameGraphExecutor::canDrawTonemapToOutput`).
          */
         void collectOutputJobs( const RenderPipelineAsset& pipeline, PassPSOBatch& inoutBatch ) const
         {

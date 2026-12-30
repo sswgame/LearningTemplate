@@ -1,6 +1,6 @@
 /**
  * @file FrameRenderer.h
- * @brief RenderPipeline XML 을 로드해 RenderGraph 를 만들고, 프레임을 셋업한 뒤 패스 실행(`FrameRecorder`)에 넘겨 Shadow, Forward, Deferred, Post 패스를 그립니다.
+ * @brief RenderPipeline XML 을 로드해 RenderGraph 를 만들고, 프레임을 셋업한 뒤 패스 실행(`FrameGraphExecutor`)에 넘겨 Shadow, Forward, Deferred, Post 패스를 그립니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -21,7 +21,7 @@
 #include "Engine/Rendering/Renderer/Capture/IFrameCapture.h"
 #include "Engine/Rendering/Renderer/Extension/FrameExtensionPasses.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameGPUCulling.h"
-#include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameGraphExecutor.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameAutoExposure.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameDisplayEncode.h"
@@ -143,7 +143,7 @@ namespace sw
      *          주 시점이 렌더 텍스처를 읽으므로 렌더 텍스처 뷰가 먼저 돌고, 화면 사각형 뷰는 주 시점 위에 겹친다.
      *
      *          얇은 지휘자. 렌더러는 프레임 순서(스냅샷 받기 · 라이트 · 그림자 · 하늘 · 뷰 준비 · 업로드 · PSO 준비 · 제출)를 정하고 프레임 데이터(`FrameRenderState`)를 소유한다.
-     *          혼자 서는 일은 소유한 협력 객체가 한다 — 기록과 제출(`FrameRecorder`), PSO 만들기 · 찾기(`FramePSOManager`), 후처리 효과 셋(`FrameAutoExposure` · `FrameUpscale` · `FrameFog`),
+     *          혼자 서는 일은 소유한 협력 객체가 한다 — 기록과 제출(`FrameGraphExecutor`), PSO 만들기 · 찾기(`FramePSOManager`), 후처리 효과 셋(`FrameAutoExposure` · `FrameUpscale` · `FrameFog`),
      *          모듈 확장 받아들이기(`FrameExtensionPasses`), 뷰 GPU 자원 수명(`FrameViewResources`), 캡처(`IFrameCapture`, 개발 도구가 건다).
      *          협력 객체는 지금 그리는 뷰를 인자로 받고 렌더러의 `_pDevice` 변수를 참조한다. 언리얼 `FSceneRenderer` 의 셋업(InitViews)과 패스 기록(RDG 패스 실행)을 나눈 것과 같다.
      */
@@ -277,8 +277,8 @@ namespace sw
         /** @brief 받은 차분의 글리프 아틀라스 업로드를 캔버스 거울에 옮기고 비웁니다. 그리지 않을 패킷의 것도 받은 즉시 부릅니다(`CanvasRenderer::acceptAtlasUploads`). */
         void acceptCanvasAtlasUploads( RenderFramePacketDeltas& inoutDeltas );
 
-        /** @brief 패스 기록기입니다. 렌더 스레드가 프레임 끝의 개발 검사 셋(`FrameRecorder::findDebugChecks`)을 여기서 찾는다. */
-        const FrameRecorder& getRecorder() const { return _recorder; }
+        /** @brief 프레임 · 뷰 그래프의 실행기입니다. 렌더 스레드가 프레임 끝의 개발 검사 셋(`FrameGraphExecutor::findDebugChecks`)을 여기서 찾는다. */
+        const FrameGraphExecutor& getFrameGraphExecutor() const { return _frameGraphExecutor; }
 
         /**
          * @brief 주 출력(게임 창, 에디터 게임 뷰)의 보기 모드를 정합니다. `-gv_viewMode` 와 테스트가 씁니다.
@@ -461,7 +461,7 @@ namespace sw
         void applyFrameShadow();
 
         // ------------------------------------------------------------------------------
-        // 5) 업로드와 제출 — 기록은 패스 실행(`FrameRecorder`)이 한다
+        // 5) 업로드와 제출 — 기록은 패스 실행(`FrameGraphExecutor`)이 한다
         // ------------------------------------------------------------------------------
         /**
          * @brief 그래프 앞 준비 단계의 끝입니다. 스냅샷을 GPU 로 올리고, 기록 전에 준비해야 하는 것(상수 버퍼 슬롯, 머티리얼 PSO, 기능 자원, 셰이더 메시지 선택)을 갖춥니다.
@@ -517,7 +517,7 @@ namespace sw
         FrameFog                  _fog;
         FramePostProcessMaterials _postProcessMaterials; ///< 후처리 머티리얼의 원소 버퍼 · PSO(뷰마다 셋업에서 `prepareView`)
         /**
-         * @brief 모듈 렌더 확장의 프레임 받아들이기(확장 훅 · 프록시 요소 · 패스 선언 검사 · 프로그램 PSO · 임시 텍스처 · 요소 메시)입니다. 그래프에 묶고 기록하는 일은 패스 실행(`_recorder`)이 한다.
+         * @brief 모듈 렌더 확장의 프레임 받아들이기(확장 훅 · 프록시 요소 · 패스 선언 검사 · 프로그램 PSO · 임시 텍스처 · 요소 메시)입니다. 그래프에 묶고 기록하는 일은 패스 실행(`_frameGraphExecutor`)이 한다.
          * @details `_psoManager` 를 참조로 쓰므로 그 뒤에 선언한다. 언리얼 `FSceneViewExtensions` 가 확장을 모으고 장면 렌더러가 훅 자리마다 부르는 나눔과 같다.
          */
         FrameExtensionPasses _extensionHost;
@@ -552,9 +552,9 @@ namespace sw
          * @details 프레임 데이터(`_state`)와 협력 객체(`_psoManager` · `_autoExposure` · `_upscale` · `_fog` · `_extensionHost` · `_pCapture` · `_displayEncode` · `_gpuCulling`)를 참조로 쓰므로 그들보다 뒤에 선언한다.
          *          언리얼 `FSceneRenderer::Render` 가 뷰마다 RDG 패스를 더하고 실행하는 자리다.
          */
-        FrameRecorder    _recorder;
-        string           _statusMessage;
-        RHITextureHandle _publishedDisplaySceneTarget; ///< 렌더 타깃 목록에 마지막으로 실은 HDR 장면 출력 RT — 바뀌면 목록을 다시 공개한다(그 RT 는 풀과 따로 만든다)
+        FrameGraphExecutor _frameGraphExecutor;
+        string             _statusMessage;
+        RHITextureHandle   _publishedDisplaySceneTarget; ///< 렌더 타깃 목록에 마지막으로 실은 HDR 장면 출력 RT — 바뀌면 목록을 다시 공개한다(그 RT 는 풀과 따로 만든다)
 
         // 아래는 8바이트보다 작은 필드다. 사이에 끼면 패딩이 생기므로 큰 것부터 두고 작은 것을 끝에 모은다.
         PROPERTY( NoSave )

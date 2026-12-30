@@ -179,7 +179,7 @@ namespace sw
         [[nodiscard]] static constexpr uint32 getRunLength( EngineConstant first, EngineConstant last ) { return static_cast<uint32>( last ) - static_cast<uint32>( first ) + 1u; }
         /**
          * @brief 칸이 드는 엔진 상수 버퍼입니다. 그 칸이 적힌 목록(engine_constants.hlsli 의 Frame · View · Pass)이 정하고 셰이더의 선언 자리도 같은 목록에서 나온다.
-         * @details 값을 쓰는 때로 고른다. 프레임 시드(`FrameRenderer::updateEngineConstants`)만 쓰면 Frame, 뷰 시드(`FrameRecorder::applyView*`)만 쓰면 View 이고,
+         * @details 값을 쓰는 때로 고른다. 프레임 시드(`FrameRenderer::updateEngineConstants`)만 쓰면 Frame, 뷰 시드(`FrameGraphExecutor::applyView*`)만 쓰면 View 이고,
          *          패스 기록 중에 고쳐 쓰는 칸(플래그 · 원본 텍셀 · 볼륨 안개 · 볼륨 구름 · 기록 표본 · 확장 패스가 빌리는 외곽선 색)은 Pass 다.
          *          View · Frame 버퍼는 뷰 · 프레임마다 한 번만 올라가므로 패스가 쓴 값은 반영되지 않는다(개발 구성의 바인더가 바이트를 견줘 알린다).
          */
@@ -261,7 +261,7 @@ namespace sw
          */
         inline constexpr uint32 kEngineTexture0     = SW_SLOT_ENGINE_TEXTURE0;
         inline constexpr uint32 kEngineTextureCount = static_cast<uint32>( kEnumCount<EngineTextureRole> );
-        static_assert( kEngineTextureCount <= std::numeric_limits<uint64>::digits, "역할 집합(FrameRecorder · RenderPassInputSignature · 쿠커의 역할 비트)은 uint64 하나다" );
+        static_assert( kEngineTextureCount <= std::numeric_limits<uint64>::digits, "역할 집합(FrameGraphExecutor · RenderPassInputSignature · 쿠커의 역할 비트)은 uint64 하나다" );
         /**
          * @brief 엔진 텍스처 칸(풀스크린 입력, G버퍼, 깊이, 그림자 맵 …)을 읽는 샘플러(SW_SAMPLER_*)입니다. 선형 필터와 클램프 주소를 씁니다.
          * @details 네이티브 bindless(DX12, Vulkan)와 DX11(정적 세트)은 셰이더가 이 번호로 고르고, 결합 샘플러뿐인 GL 은 엔진이 엔진 텍스처 유닛에
@@ -369,7 +369,7 @@ namespace sw
             SkipPost       = SW_PASS_FLAG_SKIP_POST,
             SkipTonemap    = SW_PASS_FLAG_SKIP_TONEMAP,
             PointUpscale   = SW_PASS_FLAG_POINT_UPSCALE,
-            OutputSpace    = SW_PASS_FLAG_OUTPUT_SPACE, ///< 패스가 출력 해상도 공간에 그린다(`FrameRecorder::beginColorPassMrt` 가 타깃마다 정한다)
+            OutputSpace    = SW_PASS_FLAG_OUTPUT_SPACE, ///< 패스가 출력 해상도 공간에 그린다(`FrameGraphExecutor::beginColorPassMrt` 가 타깃마다 정한다)
             FXAA           = SW_PASS_FLAG_FXAA,         ///< 뷰가 FXAA 를 건다(`RenderFrameSettings::resolveAntiAliasing`)
         };
         /// @brief 2D 그림자 가림막 토막 원소의 종류입니다. 빛 종류가 아니라서(레지스트리 슬롯이 없다) `kLightTypeCount` 밖에 있습니다.
@@ -821,7 +821,7 @@ namespace sw
             { cbname::kRootConstants, sizeof( shadermath::WaterRippleRootConstants ), "engine/shaders/water/water_ripple_simulate.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::RHIContractRootConstants ), "engine/shaders/common/rhi_contract.hlsl" },
             // 숫자 줄 — C++ 쪽 static_assert 가 본다(단어 하나 · 단어 배열 패커 · 에디터 셰이더)
-            { cbname::kRootConstants, 4, "engine/shaders/post/depth_history.hlsl" }, // FramePassRecorder::drawDepthCopy
+            { cbname::kRootConstants, 4, "engine/shaders/post/depth_history.hlsl" }, // FramePassExecutor::drawDepthCopy
             { cbname::kRootConstants, 44, "engine/shaders/post/layer_bake.hlsl" }, // TextureLayerBakeConstants
             { cbname::kRootConstants, 4, "engine/shaders/sprite/canvas_marker.hlsl" }, // CanvasRenderer::MarkerProjection
             { cbname::kRootConstants, 4, "engine/shaders/effects/vfx_particle_sort.hlsl" }, // VFXGPUSimulation::recordSort
@@ -906,7 +906,7 @@ namespace sw
          *          셰이더는 같은 목록(engine_texture_roles.hlsli)으로 PassCB 의 `uint g_<이름>Index` 필드(네 백엔드) · 칸 상수 `SW_EMULATION_SLOT_<이름>` ·
          *          에뮬의 텍스처 선언과 칸 분기를 편다 — 손으로 맞춘 둘째 표가 없어, 셰이더가 읽을 수 있는 엔진 텍스처
          *          인덱스는 곧 이 열거의 항목이다(언리얼 셰이더 매개변수 구조체처럼 한 정의에서 두 쪽이 나온다). 그래서 에뮬의 자홍(`kUnmappedEngineTextureColor`)은
-         *          표 밖 값(루트 상수 등)을 `Bindless::sampleIndex` 에 넘긴 셰이더에서만 날 수 있다. 실행의 바인딩(`FrameRecorder::bindEngineTextures`)도 이 열거를 돈다.
+         *          표 밖 값(루트 상수 등)을 `Bindless::sampleIndex` 에 넘긴 셰이더에서만 날 수 있다. 실행의 바인딩(`FrameGraphExecutor::bindEngineTextures`)도 이 열거를 돈다.
          */
         namespace emulated
         {

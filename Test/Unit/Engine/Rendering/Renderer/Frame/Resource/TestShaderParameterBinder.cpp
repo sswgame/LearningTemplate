@@ -23,7 +23,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 링 · 리스트 · 시드를 갖춘 뷰 하나입니다. 패스는 시드의 사본으로 ViewCB 를 찾는다(`FrameRecorder::onGraphPassExecute` 와 같은 모양). */
+    /** @brief 링 · 리스트 · 시드를 갖춘 뷰 하나입니다. 패스는 시드의 사본으로 ViewCB 를 찾는다(`FrameGraphExecutor::onGraphPassExecute` 와 같은 모양). */
     struct SharedConstantBufferFixture
     {
         test::FakeRHIDevice      _device;

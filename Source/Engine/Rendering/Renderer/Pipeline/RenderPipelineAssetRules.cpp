@@ -644,7 +644,7 @@ namespace sw
              * @brief 2-0d) 시간 누적 패스(기록 칸 `_historyRole` 이나 지터 `_bTemporalJitter` 를 가진 패스)의 첫 출력은 기록(`_history`)을 적어야 하고, 기록 첨부는 쓰는 패스가 하나다.
              *        Adaptive 기록은 지터 패스가 쓴다.
              *        기록은 그 패스가 끝에 출력을 복사한 것이다.
-             * @details 기록 · 기록 칸 · 지터는 패스 종류가 아니라 서술 칸으로 붙는다(`FrameViewResources` · `FrameRecorder` 의 공통 단계). XML 에 시간 누적 패스를 더해도 코드를 고치지 않는다.
+             * @details 기록 · 기록 칸 · 지터는 패스 종류가 아니라 서술 칸으로 붙는다(`FrameViewResources` · `FrameGraphExecutor` 의 공통 단계). XML 에 시간 누적 패스를 더해도 코드를 고치지 않는다.
              *          기록 칸은 아는 역할이고 이 패스의 입력 역할과 겹치지 않으며, 레지스트리로 거는 그래픽스 패스(역할 바인딩)만 적는다. 지터 패스는 하나이고 TAA 는 지터를 적는다.
              */
             static uint32 validateAttachmentHistories( const RenderPipelineDesc& desc, string_view sourcePath )

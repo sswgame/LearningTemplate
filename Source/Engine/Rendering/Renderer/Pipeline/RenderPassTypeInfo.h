@@ -3,7 +3,7 @@
  * @brief 패스 종류 하나에 대한 사실을 한 줄에 모은 표입니다. 줄은 데이터(`engine/render/pass_types/default.passtypes.xml`)이고 종류의 정체는 줄의 이름이다(파이프라인 XML 의 `_type`).
  * @details 기본 셰이더, PSO 상태, 패스 define, 그리는 대상(씬 메시, 풀스크린, 컴퓨트), 입력 계약이 줄에 있습니다.
  *          엔진 PSO 등록(`FramePSOManager::createPassPSOs`), 셰이더 쿠킹 요청(`ShaderBatchCooker`), 패스 실행
- *          (`FrameRecorder::executePass`), 파이프라인 검증(`RenderPipelineAsset::validate`)이 모두 이 표를 이름으로 읽습니다(`RenderPassTypeInfo::find( "GPUCull" )`).
+ *          (`FrameGraphExecutor::executePass`), 파이프라인 검증(`RenderPipelineAsset::validate`)이 모두 이 표를 이름으로 읽습니다(`RenderPassTypeInfo::find( "GPUCull" )`).
  *          패스 종류를 하나 추가하려면 그 XML 에 줄 하나를 더합니다 — 있는 실행 원형으로 도는 종류는 코드를 고치지 않는다. 뷰에서 켜지는 조건(`_viewCondition`)과 실행 원형(`_executor`)도 그 줄이 고른다.
  *          줄이 이름으로 가리키는 C++(실행 원형 · 기본 셰이더 칸 · 컴퓨트 셰이더 형식 · 진단 스위치)은 그 이름을 등록한 곳에서 푼다. 없는 이름 · 줄 사이 규칙을 어긴 줄은 로드 오류다(`RenderPassTypeTable::validate`).
  *          새 실행 원형이 필요하면 원형의 .cpp 하나를 더한다 — 그 파일이 이름을 등록부에 올리고 실행기는 고치지 않는다(PassExecutorRegistration.h).
@@ -155,7 +155,7 @@ namespace sw
         OutputPass = 1u << 19,
         /**
          * @brief 가닥 머리카락을 이 패스에 함께 그린다. 깊이만 쓰는 줄(그림자 · 깊이 프리패스)은 패스 PSO 의 서술 위에 지은 깊이 PSO 로, 색 줄(불투명)은 머리카락 PSO 로 그린다.
-         * @details 머리카락 PSO 를 준비하는 쪽(`StrandHairRenderer::ensurePSO` · PSO 예열)과 그리는 쪽(`FrameRecorder`)이 같은 줄을 본다 — 한쪽만 종류 이름을 알면 PSO 없는 패스에 그린다.
+         * @details 머리카락 PSO 를 준비하는 쪽(`StrandHairRenderer::ensurePSO` · PSO 예열)과 그리는 쪽(`FrameGraphExecutor`)이 같은 줄을 본다 — 한쪽만 종류 이름을 알면 PSO 없는 패스에 그린다.
          */
         DrawsStrandHair = 1u << 20,
         /** @brief HDR 화면 출력 패스다(인코딩 둘 · UI 합성). 모니터가 HDR 을 받을 때만 PSO 를 만든다(`FramePSOManager::createOutputPSOs`). */
@@ -243,7 +243,7 @@ namespace sw
         Unset,          ///< 줄이 적지 않았다 — 표 검사(`RenderPassTypeTable::validate`)가 거절한다
         View,           ///< 뷰 그래프(`_listPass`). 뷰마다 다시 돌고 한 파이프라인에 한 번 둔다
         RepeatableView, ///< 뷰 그래프에 여럿 둘 수 있다(`RenderPassTypeInfo::isRepeatableViewPass`) — 실행과 PSO 가 종류가 아니라 패스 서술로 갈린다
-        Frame,          ///< 프레임 그래프(`_listFramePass`). 프레임에 한 번 모든 뷰의 몫을 기록한다(`FramePassRecorder`)
+        Frame,          ///< 프레임 그래프(`_listFramePass`). 프레임에 한 번 모든 뷰의 몫을 기록한다(`FramePassExecutor`)
         Internal,       ///< XML 에 적을 수 없다 — 엔진 내부 슬롯 · 다른 패스 안의 디스패치 · Invalid
     };
 
@@ -449,7 +449,7 @@ namespace sw
         uint32 getColorTargetCount() const { return _colorTargetCount; }
         /** @brief 이 패스가 할 일이 있으려면 주 시점에 보여야 하는 배치 종류입니다(None 이면 보이는지와 상관없다). 뷰 패스 고르기가 본다(`FrameViewResources::applyViewPassSelection`). */
         RenderPassVisibility getRequiredVisibleBatches() const { return _requiredVisibleBatches; }
-        /** @brief 이 패스가 그리는 인스턴스 강조 방식의 비트(`1 << InstanceHighlightStyle`)입니다. 0 이 아니면 이 비트가 있는 배치만 그린다(`FrameRecorder::shouldDrawHighlightBatch`). */
+        /** @brief 이 패스가 그리는 인스턴스 강조 방식의 비트(`1 << InstanceHighlightStyle`)입니다. 0 이 아니면 이 비트가 있는 배치만 그린다(`FrameGraphExecutor::shouldDrawHighlightBatch`). */
         uint8 getHighlightStyleMask() const { return _highlightStyleMask; }
         /** @brief 컬러 출력 밖에도 남는 일(바깥 UAV 쓰기 · 되읽기 · 캡처)을 해서 읽는 쪽이 없어도 패스 고르기가 빼지 않는지 반환합니다. */
         bool hasSideEffects() const { return hasFlag( RenderPassTraitFlag::HasSideEffects ); }
@@ -553,7 +553,7 @@ namespace sw
         /** @brief 그래픽스 패스지만 컴퓨트 구현(`_implementation="Compute"`)을 고를 수 있는 종류인지 반환합니다. 구현을 실제로 고른 패스인지는 `RenderGraphPassDesc::usesComputeImplementation` 이다. */
         bool hasComputeImplementation() const { return _execution == RenderPassExecution::GraphicsOrCompute; }
         /**
-         * @brief 컴퓨트 구현이 루트 상수로 옮겨 받는 효과 값의 엔진 상수입니다(`FrameRecorder::executeComputeImplementation` — 컴퓨트 PSO 에는 PassCB 가 묶이지 않는다). 블룸 다운은 `BloomParams`, 피사계 심도는 `CameraLens` 다.
+         * @brief 컴퓨트 구현이 루트 상수로 옮겨 받는 효과 값의 엔진 상수입니다(`FrameGraphExecutor::executeComputeImplementation` — 컴퓨트 PSO 에는 PassCB 가 묶이지 않는다). 블룸 다운은 `BloomParams`, 피사계 심도는 `CameraLens` 다.
          * @details `hasComputeImplementation` 인 줄은 꼭 적고 나머지는 적지 않는다(표 검사). 적지 않은 줄은 비어 있다.
          */
         optional<EngineConstant> getComputeImplementationConstant() const { return _computeImplementationConstant; }
@@ -589,10 +589,10 @@ namespace sw
                 return false;
             return getColorFormats() != nullptr || getColorTargetCount() == 0 || bTargetSourceDeclared;
         }
-        /** @brief 이 종류가 엔진 자원 @p resource 를 쓰는지 반환합니다(XML 은 첨부만 적는다 — 그래프 접근은 `FrameRecorder::appendEngineResourceAccesses`). */
+        /** @brief 이 종류가 엔진 자원 @p resource 를 쓰는지 반환합니다(XML 은 첨부만 적는다 — 그래프 접근은 `FrameGraphExecutor::appendEngineResourceAccesses`). */
         bool usesEngineResource( RenderPassEngineResource resource ) const { return ( _engineResourceMask & EnumUtil::bit<uint32>( resource ) ) != 0; }
         /**
-         * @brief 프레임 그래프(`_listFramePass`)의 `_type` 으로 쓸 수 있는 종류인지 반환합니다. 프레임에 한 번 모든 뷰의 몫을 기록하는 패스입니다(`FramePassRecorder`).
+         * @brief 프레임 그래프(`_listFramePass`)의 `_type` 으로 쓸 수 있는 종류인지 반환합니다. 프레임에 한 번 모든 뷰의 몫을 기록하는 패스입니다(`FramePassExecutor`).
          * @details 이 종류들이 곧 "그래프 앞에 C++ 가 박아 두던 일" 의 전부다. 파이프라인이 선언하지 않은 종류는 PSO 도 없고 돌지 않는다(`FramePSOManager::createPassPSOs`).
          *          InstanceSort · InstanceSortMultiPass · IndirectArgsReset · VisibleInstanceBlockOffsets · VisibleInstanceCompact 는 GPUCull 패스 안의 다른 디스패치라 따로 선언하지 않는다(표의 범위가 Internal 이다). 입자 정렬 · 메시 쓰기는 시뮬레이션과 읽는 상태가 달라
          *          (렌더 입력 · 인자를 UAV 로 쓰고 셰이더 읽기로 읽는다) 따로 선언한다. 패스 몸통은 전이하지 않고 그래프가 패스 사이에 낸다(렌더 그래프 접근 핸들 ②).

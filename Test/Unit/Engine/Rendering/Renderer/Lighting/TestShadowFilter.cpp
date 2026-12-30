@@ -36,7 +36,7 @@ namespace
 } // namespace
 
 /**
- * @brief [ShadowFilterTest] 필터 변수는 `ShadowFilterMode` 밖의 값을 거절하고 지금 값을 둔다 — 읽는 쪽(FrameRecorder)은 검사 없이 형 변환한다
+ * @brief [ShadowFilterTest] 필터 변수는 `ShadowFilterMode` 밖의 값을 거절하고 지금 값을 둔다 — 읽는 쪽(FrameGraphExecutor)은 검사 없이 형 변환한다
  * @details 변이: 변수를 범위 없는 정의로 되돌리면 7 이 들어간다.
  */
 SW_TEST_CASE( ShadowFilterTest, VariableRejectsOutOfRangeMode )

@@ -10,7 +10,7 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameGraphResource.h"
-#include "Engine/Rendering/Renderer/Frame/Execute/FramePassRecorder.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FramePassExecutor.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
@@ -50,7 +50,7 @@ namespace sw
          */
         static void dispatchInstanceAnimation( const FramePassExecuteContext& pass )
         {
-            FramePassRecorder&            recorder     = pass._recorder;
+            FramePassExecutor&            executor     = pass._executor;
             const RenderGraphPassContext& graphContext = pass._graph;
             IRHIPassCommandList&          cmd          = *graphContext.getCommandList();
             // 인스턴스 애니메이션이 컬링보다 먼저다(XML 의 `InstanceBuffer` 쓰기 · 읽기). 순서가 뒤집히면 컬링이
@@ -58,33 +58,33 @@ namespace sw
             // 결과가 같지만, 이동을 넣는 순간 한 프레임 늦은 컬링이 된다.
             // 쓰기 앞 UAV · 읽는 쪽(컬링 · 정점 셰이더) 앞 셰이더 읽기는 그래프가 낸다(`beginFrame` 이 같은 판정 `shouldAnimateInstances` 로 등록했다).
             // 등록은 인스턴스 칸을 쓰는 패스(애니메이션 · 메시 입자) 어느 하나가 도는 프레임이다 — 이 패스의 판정은 그중 애니메이션 몫이다.
-            if ( recorder.shouldAnimateInstances() == false || graphContext.isRegistered( VFXGPUSimulation::getInstanceBufferUAV() ) == false )
+            if ( executor.shouldAnimateInstances() == false || graphContext.isRegistered( VFXGPUSimulation::getInstanceBufferUAV() ) == false )
                 return;
-            const uint32                   instanceCount = recorder._state._gpuScene.getInstanceSlotCount();
+            const uint32                   instanceCount = executor._state._gpuScene.getInstanceSlotCount();
             shadermath::GPUAnimationParams animationParams{};
-            animationParams._time = recorder._state.getAnimationTime();
+            animationParams._time = executor._state.getAnimationTime();
             // 기준 각속도와 편차 폭(라디안/초). 편차가 기준보다 커야 "다 같은 속도" 로 보이지 않는다.
             animationParams._baseSpeed     = kGPUSpinBaseSpeed;
             animationParams._speedRange    = kGPUSpinSpeedRange;
             animationParams._instanceCount = instanceCount;
-            recorder._state._deform._instanceAnimationCb.update( cmd, &animationParams, sizeof( animationParams ) );
+            executor._state._deform._instanceAnimationCb.update( cmd, &animationParams, sizeof( animationParams ) );
             ComputeShaderParameters<InstanceAnimationShader> parameters;
-            parameters._animationParams = recorder._state._deform._instanceAnimationCb._index;
-            parameters._instances       = recorder._state._gpuScene.getInstanceBuffer()._uav;
-            if ( parameters.apply( cmd, recorder._psoManager.getComputePSO( "InstanceAnimation" ) ) )
+            parameters._animationParams = executor._state._deform._instanceAnimationCb._index;
+            parameters._instances       = executor._state._gpuScene.getInstanceBuffer()._uav;
+            if ( parameters.apply( cmd, executor._psoManager.getComputePSO( "InstanceAnimation" ) ) )
                 cmd.dispatchThreads( instanceCount, 1, 1 );
         }
 
         /** @brief 모프를 요청한 메시들의 정점을 GPU 가 변형합니다(레스트에서 결과로). 컬링 앞이다(XML: `DeformVertices` 를 쓰고 컬링이 읽는다). 전이는 그래프가 낸다. */
         static void dispatchMeshMorph( const FramePassExecuteContext& pass )
         {
-            FramePassRecorder&            recorder     = pass._recorder;
+            FramePassExecutor&            executor     = pass._executor;
             const RenderGraphPassContext& graphContext = pass._graph;
             IRHIPassCommandList&          cmd          = *graphContext.getCommandList();
-            const MeshMorphDiagMode       morphDiag    = recorder._state._settings._meshMorphDebugMode;
-            if ( recorder._pDevice == nullptr || FrameMeshDeformState::canRunGPUDeform( *recorder._pDevice, morphDiag ) == false )
+            const MeshMorphDiagMode       morphDiag    = executor._state._settings._meshMorphDebugMode;
+            if ( executor._pDevice == nullptr || FrameMeshDeformState::canRunGPUDeform( *executor._pDevice, morphDiag ) == false )
                 return;
-            FrameMeshDeformState& deform = recorder._state._deform;
+            FrameMeshDeformState& deform = executor._state._deform;
             GPUDeformPool&        pool   = deform._meshMorphPool;
             if ( pool.isDispatchable() == false )
                 return;
@@ -93,14 +93,14 @@ namespace sw
             if ( morphDiag == MeshMorphDiagMode::SkipDispatch )
                 return;
 
-            const ComputePipeline   morphPipeline    = recorder._psoManager.getComputePSO( "MeshMorph" );
+            const ComputePipeline   morphPipeline    = executor._psoManager.getComputePSO( "MeshMorph" );
             const RHIBufferSRVIndex programSRV       = pool.getDeformProgramBuffer()._srv;
             const bool              bMissingResource = morphPipeline.isValid() == false || deform._meshMorphCb.isValid() == false || programSRV == kInvalidDescriptorIndex;
             if ( bMissingResource )
                 return;
 
             shadermath::GPUMorphParams morphParams{};
-            morphParams._time        = recorder._state.getAnimationTime();
+            morphParams._time        = executor._state.getAnimationTime();
             morphParams._amplitude   = kMeshMorphAmplitude;
             morphParams._frequency   = kMeshMorphFrequency;
             morphParams._vertexCount = pool.getMorphVertexCount();
@@ -121,21 +121,21 @@ namespace sw
         /** @brief 스킨드 메시들의 정점을 GPU 가 본 팔레트로 블렌딩합니다(바인드 포즈에서 모프 풀의 스킨 구간으로). 디스패치 하나가 모든 스킨드 메시를 처리한다. */
         static void dispatchMeshSkin( const FramePassExecuteContext& pass )
         {
-            FramePassRecorder&            recorder     = pass._recorder;
+            FramePassExecutor&            executor     = pass._executor;
             const RenderGraphPassContext& graphContext = pass._graph;
             IRHIPassCommandList&          cmd          = *graphContext.getCommandList();
-            if ( recorder._pDevice == nullptr )
+            if ( executor._pDevice == nullptr )
                 return;
-            const MeshMorphDiagMode morphDiag = recorder._state._settings._meshMorphDebugMode;
+            const MeshMorphDiagMode morphDiag = executor._state._settings._meshMorphDebugMode;
             // 진단 SkipDispatch 는 "컴퓨트 없이" 를 본다. 스키닝도 돌리지 않는다(칸 표를 걸지 않아 스킨 메시는 그리지 않는다).
-            const bool bSkipMorphSkinning = FrameMeshDeformState::canRunGPUDeform( *recorder._pDevice, morphDiag ) == false || morphDiag == MeshMorphDiagMode::SkipDispatch;
+            const bool bSkipMorphSkinning = FrameMeshDeformState::canRunGPUDeform( *executor._pDevice, morphDiag ) == false || morphDiag == MeshMorphDiagMode::SkipDispatch;
             if ( bSkipMorphSkinning )
                 return;
-            FrameMeshDeformState& deform = recorder._state._deform;
+            FrameMeshDeformState& deform = executor._state._deform;
             GPUDeformPool&        pool   = deform._meshMorphPool;
             if ( pool.isSkinDispatchable() == false )
                 return;
-            const ComputePipeline skinPipeline = recorder._psoManager.getComputePSO( "MeshSkin" );
+            const ComputePipeline skinPipeline = executor._psoManager.getComputePSO( "MeshSkin" );
             // 모프와 같은 결과 버퍼의 뒤 구간에 쓴다 — 전이와 모프 뒤 UAV 배리어(같은 이름의 UAV 연속)는 그래프가 낸다.
             const bool bNoSkinPipeline = skinPipeline.isValid() == false || deform._meshSkinCb.isValid() == false;
             if ( bNoSkinPipeline || graphContext.getBuffer( RenderGraphBufferUAV{ FrameGraphResource::deformVertices() } ) == nullptr )

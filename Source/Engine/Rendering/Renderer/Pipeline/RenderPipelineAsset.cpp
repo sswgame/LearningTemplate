@@ -276,8 +276,8 @@ namespace sw
 
             /**
              * @brief 엔진 코드가 XML 선언 없이 이름으로 읽는 첨부의 역할이면 true 입니다. 그래프 뒤에 내용이 필요하다(언리얼 RDG `QueueTextureExtraction` 의 상시 추출).
-             * @details 장면 깊이는 다음 프레임의 깊이 기록 · HZB · 입자 충돌이 읽고, 그림자 맵은 그림자 캐시가 층을 복원할 때 읽는다(`FramePassRecorder`, `ShadowCache`).
-             *          프레임마다 달라지는 개발 읽기(gpu.show · NaN 감시 · 장면 캡처)는 실행이 본다(`FrameRecorder::isAttachmentExtracted`).
+             * @details 장면 깊이는 다음 프레임의 깊이 기록 · HZB · 입자 충돌이 읽고, 그림자 맵은 그림자 캐시가 층을 복원할 때 읽는다(`FramePassExecutor`, `ShadowCache`).
+             *          프레임마다 달라지는 개발 읽기(gpu.show · NaN 감시 · 장면 캡처)는 실행이 본다(`FrameGraphExecutor::isAttachmentExtracted`).
              */
             static bool isEngineExtractedRole( EngineTextureRole role )
             {

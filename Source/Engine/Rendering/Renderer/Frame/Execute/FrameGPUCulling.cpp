@@ -257,7 +257,7 @@ namespace sw
             const bool bMainView  = pView.get() == &_state.getMainView();
             const bool bBothReady = isCullViewReady( pView->_cullSlot, pView->_cullInput ) && isCullViewReady( pView->_shadowCullSlot, pView->_shadowCullInput );
             // 컬링하지 못한 추가 뷰는 그리지 않는다. 가시 목록을 바인딩하는 프레임에 갱신되지 않은 목록을 읽게 된다.
-            // 주 시점이 준비되지 않은 프레임은 업로드 앞에서 CPU 개수 길로 보냈다(`canGenerateCommandsOnGPU`). 그래도 빠지면 장면 배치를 그리지 않는다(`FrameRecorder::drawGPUBatches`).
+            // 주 시점이 준비되지 않은 프레임은 업로드 앞에서 CPU 개수 길로 보냈다(`canGenerateCommandsOnGPU`). 그래도 빠지면 장면 배치를 그리지 않는다(`FrameGraphExecutor::drawGPUBatches`).
             if ( bMainView == false && bBothReady == false )
             {
                 pView->_bRenderThisFrame = SW_FALSE;
@@ -706,7 +706,7 @@ namespace sw
 
     bool FrameGPUCulling::canRunLateOcclusion() const
     {
-        // 장면 깊이를 옮길 수 있는지(`canCopySceneDepth`)는 부르는 쪽(`FramePassRecorder::registerViewGraphResources`)이 같은 주 시점으로 이미 본다 — 여기서 풀을 다시 찾지 않는다.
+        // 장면 깊이를 옮길 수 있는지(`canCopySceneDepth`)는 부르는 쪽(`FramePassExecutor::registerViewGraphResources`)이 같은 주 시점으로 이미 본다 — 여기서 풀을 다시 찾지 않는다.
         const FrameViewTarget& mainView = _state.getMainView();
         return _bLatePhasePending != 0 && _pDevice != nullptr && _psoManager.getEnginePSO( "GPUCull" ) != nullptr && isCullViewReady( mainView._cullSlot, mainView._cullInput ) &&
                _occludedOrders._uav != kInvalidDescriptorIndex && _lateCullCb.isValid();

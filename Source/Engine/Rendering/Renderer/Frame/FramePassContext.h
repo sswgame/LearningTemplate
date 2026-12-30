@@ -26,7 +26,7 @@ namespace sw
     class RHIRenderPassBeginInfo;
     class ShaderBindingLayout;
 
-    /** @brief 그림자 패스가 그릴 배치를 정적 여부(`GPUMeshBatch::_bStaticShadowCaster`)로 거르는 방식입니다. 그림자 캐시가 쓴다(`FrameRecorder::drawLocalShadowTiles`). */
+    /** @brief 그림자 패스가 그릴 배치를 정적 여부(`GPUMeshBatch::_bStaticShadowCaster`)로 거르는 방식입니다. 그림자 캐시가 쓴다(`FrameGraphExecutor::drawLocalShadowTiles`). */
     ENUM()
     enum class ShadowCasterFilter : uint8
     {
@@ -45,7 +45,7 @@ namespace sw
     struct FramePassContext
     {
         /**
-         * @brief 그리기 하나의 루트 상수 블록입니다(binding.hlsli 2 절 `SwRootConstants` — 멤버 차례 · 자리가 같아야 한다). `FrameRecorder::bindForDraw` 가 그리기마다 싣는다.
+         * @brief 그리기 하나의 루트 상수 블록입니다(binding.hlsli 2 절 `SwRootConstants` — 멤버 차례 · 자리가 같아야 한다). `FrameGraphExecutor::bindForDraw` 가 그리기마다 싣는다.
          * @details 그리기마다 바뀌는 값을 PassCB 에 두면 그리기마다 칸을 새로 잡아 통째로 올려야 한다. 언리얼은 이 자리를 FMeshDrawCommand 의 느슨한 매개변수로,
          *          Godot 는 128 B 푸시 상수로 싣는다. 블록이 SW_ROOT_DWORD_COUNT(32) 를 넘으면 Vulkan 최솟값 밖이라 아래 단언이 막는다.
          */
@@ -61,10 +61,10 @@ namespace sw
             float32  _weight{ 0.0f };                                     ///< g_SwDrawWeight — 후처리 머티리얼의 블렌더블 무게
             /// g_SwDrawSource: 원본(SourceColor) 역할의 텍스처 번호. 쿠키 칸 · 이어 그린 후처리는 원본이 그리기마다 바뀌어 `bindForDraw` 가 레지스트리에서 채운다
             uint32 _source{ constant::InvalidIndex::kUint32 };
-            /// g_SwDrawConstants: 확장 요소 상수(`ExtensionDrawElement::_arrConstant`, 칸 수 대조는 `FrameRecorder::drawExtensionElements`). 확장 요소 그리기만 채운다
+            /// g_SwDrawConstants: 확장 요소 상수(`ExtensionDrawElement::_arrConstant`, 칸 수 대조는 `FrameGraphExecutor::drawExtensionElements`). 확장 요소 그리기만 채운다
             float4 _arrConstant[2]{};
 
-            /** @brief 원본 칸(`_source`)의 끝 dword 입니다. 셰이더 블록이 이만큼 길면 원본을 루트에서 읽는다(`FrameRecorder::bindForDraw`). */
+            /** @brief 원본 칸(`_source`)의 끝 dword 입니다. 셰이더 블록이 이만큼 길면 원본을 루트에서 읽는다(`FrameGraphExecutor::bindForDraw`). */
             static constexpr uint32 kSourceDwordEnd = 24;
             /** @brief 셰이더 블록이 읽는 dword 수입니다(마지막 멤버의 끝). */
             static constexpr uint32 kDwordCount = 32;
@@ -84,7 +84,7 @@ namespace sw
          * @details 전이는 그래프가 선언에서 낸다. 패스 안 왕복은 쓰기로 선언한 자원만 `_pGraphPass->transition` 으로 한다.
          */
         IRHIPassCommandList* _pCmd{ nullptr };
-        /** @brief 이 패스의 그래프 문맥입니다(선언한 접근 · 뷰 자원 표 · 리스트) — 뷰 그래프 패스를 기록하는 동안만 가리킨다(`FrameRecorder::onGraphPassExecute`). 그 밖에서는 nullptr 이다. */
+        /** @brief 이 패스의 그래프 문맥입니다(선언한 접근 · 뷰 자원 표 · 리스트) — 뷰 그래프 패스를 기록하는 동안만 가리킨다(`FrameGraphExecutor::onGraphPassExecute`). 그 밖에서는 nullptr 이다. */
         const RenderGraphPassContext* _pGraphPass{ nullptr };
         /** @brief 엔진 상수 버퍼(FrameCB · ViewCB · PassCB) 값입니다(이름 기반). ShaderParameterBinder 가 리플렉션 오프셋에 기록합니다. */
         EngineConstantValues _passValues{};
@@ -97,7 +97,7 @@ namespace sw
          */
         uint32 _cullViewIndex{ 0 };
         /**
-         * @brief "마지막으로 바인딩한 것" 캐시입니다. 같은 값을 다시 거는 일을 건너뛰는 판정(`FrameRecorder::bindForDraw`)이 이것만 본다. 문맥과 함께 복사된다.
+         * @brief "마지막으로 바인딩한 것" 캐시입니다. 같은 값을 다시 거는 일을 건너뛰는 판정(`FrameGraphExecutor::bindForDraw`)이 이것만 본다. 문맥과 함께 복사된다.
          * @details 핸들 값은 디바이스 안에서만 식별자 역할을 한다. 새 디바이스의 PSO 가 옛 디바이스의 PSO 와 같은 값을 받을 수 있고(둘 다 첫 PSO 가 같은 번호),
          *          그러면 `_lastLayoutPSO == pso` 가 참이 되어 이미 파괴된 레이아웃(`_pLastLayout`)을 쓰고 리소스 재바인딩도 건너뛴다 — 백엔드를 교체한 뒤 아무것도
          *          그려지지 않는다. 그래서 PSO · 레이아웃 · 패스 CB 를 놓는 쪽(`FrameRenderer::releasePassResources`)은 새 값(`BindingCache{}`)을 통째로 대입한다.
@@ -106,7 +106,7 @@ namespace sw
         struct BindingCache
         {
             /**
-             * @brief 이 패스가 마지막으로 찾은 뷰 · 프레임 상수 버퍼 슬롯입니다(`FrameRecorder::bindForDraw`). 표의 세대와 키가 같으면 표를 다시 묻지 않는다.
+             * @brief 이 패스가 마지막으로 찾은 뷰 · 프레임 상수 버퍼 슬롯입니다(`FrameGraphExecutor::bindForDraw`). 표의 세대와 키가 같으면 표를 다시 묻지 않는다.
              * @details 패스 시작 때 프레임 시드에서 복사돼 와도 세대가 지난 뷰 · 프레임의 것이면 맞지 않아 다시 찾는다.
              */
             struct SharedCbMemo

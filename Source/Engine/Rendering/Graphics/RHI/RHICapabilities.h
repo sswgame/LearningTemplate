@@ -81,7 +81,7 @@ namespace sw
          */
         uint8 _bGPUMeshMorph{ SW_FALSE };
         /**
-         * @brief 간접 그리기 한 번에 인자 여러 개(drawCount > 1)를 받아 이웃 배치를 묶어도 되는지입니다. 묶기(`FrameRecorder` 의 `_bMerge`)와 2 단계 가림이 본다.
+         * @brief 간접 그리기 한 번에 인자 여러 개(drawCount > 1)를 받아 이웃 배치를 묶어도 되는지입니다. 묶기(`FrameGraphExecutor` 의 `_bMerge`)와 2 단계 가림이 본다.
          * @details DX12 · GL 은 참, Vulkan 은 장치 기능 `multiDrawIndirect` 다. DX11 은 백엔드가 인자마다 한 번씩 부르는 루프지만 참으로 둔다(호출 수가 묶지 않을 때와 같다).
          *          WebGPU 는 거짓이다. 개수 버퍼는 `_bDrawIndirectCount` 가 따로 말한다.
          */

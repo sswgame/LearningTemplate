@@ -4,7 +4,7 @@
  * 한 줄이 칸 하나다: X( 형식, 이름 ). 목록 하나가 버퍼 하나이고, 칸이 드는 버퍼는 그 줄이 적힌 목록이 정한다(FrameCB 에는 전역 머티리얼 값의 두 목록이 뒤에 붙는다). 여기서 나오는 것 —
  *   HLSL 그 버퍼의 필드 `형식 g_<이름>`(binding.hlsli 1 절)
  *   C++  열거 `EngineConstant`(열거자 = 이름, 차례는 Frame → View → Pass 목록의 줄 차례) · 이름과 버퍼의 표 `shaderslot::kArrEngineConstant`(ShaderBindingSlots.h)
- * 칸을 더할 때는 C++ 가 그 값을 쓰는 때에 맞는 목록에 한 줄을 더한다: 프레임 시드(FrameRenderer::updateEngineConstants)만 쓰면 Frame, 뷰 시드(FrameRecorder::applyView*)만 쓰면 View,
+ * 칸을 더할 때는 C++ 가 그 값을 쓰는 때에 맞는 목록에 한 줄을 더한다: 프레임 시드(FrameRenderer::updateEngineConstants)만 쓰면 Frame, 뷰 시드(FrameGraphExecutor::applyView*)만 쓰면 View,
  * 패스 기록 중에 고쳐 쓰면 Pass 다. View · Frame 버퍼는 뷰 · 프레임마다 한 번만 올라가므로 패스가 고쳐 쓰는 값을 거기 두면 반영되지 않는다(개발 구성의 바인더가 바이트를 견줘 알린다).
  * 드로우마다 바뀌는 값은 상수 버퍼가 아니라 루트 상수 · 인스턴스 버퍼에 둔다(binding.hlsli 2 · 3 절).
  *
@@ -87,7 +87,7 @@
     X( FoliageInfluencer2 ) \
     X( FoliageInfluencer3 )
 
-// ViewCB — b3. 뷰 시드(C++ FrameRecorder::applyViewProjection · applyViewEngineConstants · applyViewShadowConstants)가 뷰마다 한 번 채운다.
+// ViewCB — b3. 뷰 시드(C++ FrameGraphExecutor::applyViewProjection · applyViewEngineConstants · applyViewShadowConstants)가 뷰마다 한 번 채운다.
 // CCTV 같은 추가 뷰는 제 ViewCB 를 받는다(언리얼 View 유니폼 버퍼 · 유니티 UnityPerCamera 자리).
 #define SW_ENGINE_VIEW_CONSTANTS( X ) \
     X( float4x4, ViewProj ) \
@@ -103,7 +103,7 @@
     /* 이번 프레임의 TAA 투영 지터 — xy 는 NDC 오프셋(g_ViewProj · g_InvViewProj 에만 들었다, g_PreviousViewProj 에는 없다 — 화면 속도가 뺀다), */ \
     /* z 는 디더 문턱 오프셋(0 ~ 1, Appearance::clipDither), w 는 0. TAA 가 돌지 않는 뷰는 모두 0 이다(C++ TemporalJitterSequence) */ \
     X( float4, TemporalJitter ) \
-    /* 머티리얼 텍스처의 밉 바이어스 — x = log2(렌더 높이 / 출력 높이)(배율 1 이면 0, 업스케일하면 음수, C++ FrameRecorder::computeTextureMipBias). */ \
+    /* 머티리얼 텍스처의 밉 바이어스 — x = log2(렌더 높이 / 출력 높이)(배율 1 이면 0, 업스케일하면 음수, C++ FrameGraphExecutor::computeTextureMipBias). */ \
     /* 픽셀 단계 머티리얼 샘플만 더한다(binding_texture.hlsli MaterialTexture::sampleIndexTexture) */ \
     X( float4, TextureMipBias ) \
     X( float4, ShadowParams ) \
@@ -179,7 +179,7 @@
     X( float4, SourceTexel )  /* xy = 1 / 원본(SourceColor 역할 입력) 크기, zw = 그 크기. 원본이 없는 패스는 프레임 크기 — 반해상도 첨부를 읽는 패스가 비켜 읽는 거리 */ \
     /* 볼륨 구름(volumetric_clouds.hlsl, C++ SkyClouds) — 층 두께(km), 소멸 계수(1/km), 기록 비율(기록이 없으면 0), 걸음 수. 나머지 구름 칸은 FrameCB 다 */ \
     X( float4, SkyCloudVolume ) \
-    /* 시간 누적 표본(기록 첨부를 첫 출력으로 쓰는 패스마다, C++ FrameRecorder::bindOutputHistory) — 텍셀 안 자리 xy(텍셀 단위 ±0.5), 걸음 시작(0..1), 첨부 나눗수. */ \
+    /* 시간 누적 표본(기록 첨부를 첫 출력으로 쓰는 패스마다, C++ FrameGraphExecutor::bindOutputHistory) — 텍셀 안 자리 xy(텍셀 단위 ±0.5), 걸음 시작(0..1), 첨부 나눗수. */ \
     /* 기록을 버리면 0 번 표본부터 */ \
     X( float4, TemporalSample ) \
     /* 볼륨 안개(안개 패스 fog.hlsl) — 볼륨 안개 켬 1, 볼륨 거리, 산란 배율, 이방성. 켬은 이 뷰에서 froxel 패스가 돈 프레임만 1 이다(`executeFogPass`(FogPassExecutor.cpp)가 고쳐 쓴다) */ \

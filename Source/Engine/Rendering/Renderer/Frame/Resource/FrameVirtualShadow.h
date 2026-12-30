@@ -1,7 +1,7 @@
 /**
  * @file FrameVirtualShadow.h
  * @brief 방향광 가상 그림자 맵의 GPU 자원(페이지 풀 · 레벨마다의 컬링 입력)과 이번 프레임의 상태입니다. 페이지 규칙은 `VirtualShadowClipmap` 이 정합니다.
- * @details 페이지는 프레임에 한 번, 컬링 뒤 · 뷰 그래프 앞에 프리패스 리스트로 그린다(`FrameRecorder::drawVirtualShadowPages` — 그림자 PSO, 정적 메시만).
+ * @details 페이지는 프레임에 한 번, 컬링 뒤 · 뷰 그래프 앞에 프리패스 리스트로 그린다(`FrameGraphExecutor::drawVirtualShadowPages` — 그림자 PSO, 정적 메시만).
  *          이번 프레임 모든 뷰가 같은 풀(역할 `EngineTextureRole::VirtualShadowPool`) · 같은 표를 읽는다. 표는 라이트 버퍼의 그림자 타일 원소 뒤에 붙고 PassCB `g_VirtualShadowElement` 가 그 자리(+1)를 준다.
  */
 #pragma once

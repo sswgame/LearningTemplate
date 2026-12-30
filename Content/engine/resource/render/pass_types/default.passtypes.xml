@@ -231,7 +231,7 @@
 		     하늘(깊이 1)은 속도 출력이 없어 깊이 · 지난 뷰-투영으로 카메라 재투영만 한다.
 		     후처리를 끈 뷰(CCTV)에서는 패스를 기록하지 않고 출력이 원본을 가리킨다(BypassesToSource, 출력은 원본과 같은 형식 — 검증 3-6).
 		     일반 풀스크린 패스가 아니라 실행은 출력 위 그리기 원형(FullscreenOverOutputPassExecutor.cpp)이고, 기록은 셋업이 출력 형식으로 만든다(FrameViewResources::updateOutputHistory).
-		     기록(지난 출력)을 거는 칸. 실행의 공통 단계가 건다(FrameRecorder::bindOutputHistory) -->
+		     기록(지난 출력)을 거는 칸. 실행의 공통 단계가 건다(FrameGraphExecutor::bindOutputHistory) -->
 		<RenderPassTypeInfo _name="TAA"
 		                    _scope="View"
 		                    _executor="FullscreenOverOutput"
@@ -615,7 +615,7 @@
 		<!-- 볼륨 구름입니다(volumetric_clouds.hlsl — 언리얼 Volumetric Cloud · 유니티 HDRP Volumetric Clouds 자리). 씬의 하늘이 볼륨 구름(`SkyCloudMode::Volumetric`)이면 저해상도 첨부(SkyCloudColor)에
 		     층을 걷고 뷰의 구름 기록과 섞는다. 스카이 패스(`Sky`)가 그 출력을 하늘 위에 얹으므로 장면 깊이를 쓴 뒤 · 하늘 앞에 둔다.
 		     구름이 없거나 품질이 껐거나(`SkyCloudSettings::_bVolumetric`) 표면 값 보기면 기록하지 않고 출력도 기록 텍스처도 없다(`CullWhenUnconsumed` 고르기 — 스카이 패스는 걸지 않는다).
-		     저해상도 레이마치 + 시간 누적. 기록은 실행의 공통 단계가 걸고(`FrameRecorder::bindOutputHistory`) 패스 끝에 출력을 기록에 복사한다.
+		     저해상도 레이마치 + 시간 누적. 기록은 실행의 공통 단계가 걸고(`FrameGraphExecutor::bindOutputHistory`) 패스 끝에 출력을 기록에 복사한다.
 		     TAA 와 같은 기록 칸
 		     먼 구름 맵(CloudFarBake 출력)은 원본 역할로 읽는다. 구름 패스 둘만 읽어 엔진 칸을 따로 두지 않는다. -->
 		<RenderPassTypeInfo _name="VolumetricClouds"
@@ -732,7 +732,7 @@
 		     텍셀마다 지터한 자리의 안개 소멸 계수와 빛(앰비언트 + 해 × 그림자 맵 + 라이트 그리드의 점광 · 스폿)을 구해, 지난 froxel 을 재투영한 기록과 섞는다.
 		     그림자 맵(`ShadowMap`)을 선택 입력으로 읽으므로 그림자 패스 뒤에 둔다. 주 시점이고 볼륨 안개를 켠 씬만 돈다(`CullWhenUnconsumed` 고르기 — 출력 · 기록이 없다).
 		     froxel 주입 + 시간 누적. 컴퓨트가 아니라 픽셀 패스인 까닭: 에뮬 백엔드(DX11 · GL · WebGPU)의 컴퓨트는 그림자 아틀라스(깊이 텍스처)를 읽지 못한다.
-		     기록 칸 · 표본은 공통 단계가 건다(`FrameRecorder::bindOutputHistory`).
+		     기록 칸 · 표본은 공통 단계가 건다(`FrameGraphExecutor::bindOutputHistory`).
 		     TAA · 볼륨 구름과 같은 기록 칸 -->
 		<RenderPassTypeInfo _name="VolumetricFog"
 		                    _scope="View"
@@ -909,7 +909,7 @@
 		                    _defaultShader="_shaderCanvasMarker"
 		                    _computeShader="CanvasMarkerShader" />
 		<!-- 그림자 캐시 복원 풀스크린(shadow_cache_restore.hlsl)입니다. 점광 · 스폿 타일 칸을 뷰포트로 잡고 캐시 층(정적 메시의 깊이, `ShadowCache`)의 텍셀을
-		     픽셀 깊이(SV_Depth)로 그림자 아틀라스에 옮긴다 — 그 위에 움직이는 메시만 그린다(`FrameRecorder::drawLocalShadowTiles`). 컬러 출력이 없고 픽셀 스테이지가 있다(`WritesPixelDepth`).
+		     픽셀 깊이(SV_Depth)로 그림자 아틀라스에 옮긴다 — 그 위에 움직이는 메시만 그린다(`FrameGraphExecutor::drawLocalShadowTiles`). 컬러 출력이 없고 픽셀 스테이지가 있다(`WritesPixelDepth`).
 		     그림자 아틀라스(깊이만)에 그리는 풀스크린 — 깊이 테스트(지운 1 위라 늘 통과) · 쓰기를 하고 컬러 RT 는 없다. 입력(캐시 층)은 C++ 가 ShadowMap 역할 이름으로 직접 건다. -->
 		<RenderPassTypeInfo _name="ShadowCacheRestore"
 		                    _scope="Internal"
@@ -917,7 +917,7 @@
 		                    _colorTargetCount="0"
 		                    _flags="DepthTest | DepthWrite | WritesPixelDepth" />
 		<!-- 가상 그림자 페이지의 칸 지우기 풀스크린(vsm_page_clear.hlsl)입니다. 페이지 칸을 뷰포트로 잡고 깊이 1 을 비교 없이 덮어쓴 뒤 그 페이지의 정적 메시를 그린다
-		     (`FrameRecorder::drawVirtualShadowPages`). 컬러 출력이 없고 픽셀 스테이지가 있다(`WritesPixelDepth`).
+		     (`FrameGraphExecutor::drawVirtualShadowPages`). 컬러 출력이 없고 픽셀 스테이지가 있다(`WritesPixelDepth`).
 		     가상 그림자 페이지 풀(깊이만)의 칸 하나를 1 로 지우는 풀스크린 — 비교 Always 로 덮어쓴다. 입력 · 컬러 RT 가 없다. -->
 		<RenderPassTypeInfo _name="VirtualShadowPageClear"
 		                    _scope="Internal"
@@ -977,7 +977,7 @@
 		                    _computeShader="MeshletCullShader"
 		                    _flags="RequiresGPUCulling" />
 		<!-- 패스 출력의 NaN · Inf 감시 컴퓨트(gpu_nan_check.hlsl)입니다. 부동소수 컬러 출력 텍스처를 텍셀마다 훑어 NaN · Inf 가 든 텍셀 수를 슬롯별 카운터에 더합니다(`GPUNanCheck`, 언리얼 r.CheckNaN 선).
-		     `-gv_nanCheck=1` 일 때만 PSO 가 만들어지고, 그래프가 끝난 뒤 주 시점의 패스 출력마다 한 번 돈다(`FrameRecorder::scanPassOutputsForNan`). 네이티브 bindless(DX12 · Vulkan)만 쓴다.
+		     `-gv_nanCheck=1` 일 때만 PSO 가 만들어지고, 그래프가 끝난 뒤 주 시점의 패스 출력마다 한 번 돈다(`FrameGraphExecutor::scanPassOutputsForNan`). 네이티브 bindless(DX12 · Vulkan)만 쓴다.
 		     부동소수 출력 텍스처를 엔진 텍스처(bindless)로 읽는 컴퓨트 — 샘플 텍스처를 컴퓨트에서 읽을 수 없는 에뮬 백엔드(DX11 · GL)에는 만들지 않는다. -->
 		<RenderPassTypeInfo _name="NanCheck" _scope="Internal" _execution="EngineCompute" _defaultShader="_shaderNanCheck" _computeShader="GPUNanCheckShader" _diagnosticRequest="NanCheck" />
 		<!-- 자동 노출의 휘도 히스토그램 컴퓨트(auto_exposure.hlsl 의 `SW_PASS_AUTO_EXPOSURE_HISTOGRAM`)입니다. 한 그룹이 HDR 원본 표본을 그룹 공유 히스토그램(64 칸)에 모으고

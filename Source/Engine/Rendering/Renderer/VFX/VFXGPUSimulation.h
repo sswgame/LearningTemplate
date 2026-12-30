@@ -141,7 +141,7 @@ namespace sw
         void prepareFrame( const RHIUploadPhase& phase, const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter,
                            vector_reference<const VFXGPUParticleSortJob> listSortJob, uint32 gpuOrderCount, const VFXSimulationFrameInput& input );
         /**
-         * @brief 이번 프레임 디스패치가 쓰고 읽는 방출기 버퍼를 프레임 그래프 표 @p table 에 등록합니다(`prepareFrame` 뒤, 프레임 그래프 앞 — `FramePassRecorder::beginFrame`).
+         * @brief 이번 프레임 디스패치가 쓰고 읽는 방출기 버퍼를 프레임 그래프 표 @p table 에 등록합니다(`prepareFrame` 뒤, 프레임 그래프 앞 — `FramePassExecutor::beginFrame`).
          * @details 시뮬레이션하는 방출기는 `ParticleState` · `Particles` · `ParticleArgs`(칸 = 시뮬레이션 디스패치 번호), 시뮬레이션하지 않고 정렬 · 메시 쓰기만 읽는 방출기는
          *          `IdleParticles` · `IdleParticleArgs`(칸 = 읽기 번호), 정렬이 있으면 `ParticleOrder`(칸 0)다. 그래프는 이름마다 상태 하나를 들어 쓰는 패스가 다른 방출기는
          *          이름을 나눈다 — 한 이름이면 시뮬레이션하지 않은 방출기도 UAV 로 오가 전이가 는다(언리얼은 방출기마다 RDG 버퍼).

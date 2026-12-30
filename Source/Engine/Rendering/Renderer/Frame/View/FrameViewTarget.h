@@ -43,7 +43,7 @@ namespace sw
         RenderHistoryBlend _blend{ RenderHistoryBlend::None }; ///< 첨부가 고른 섞는 방식(`RenderPassAttachment::_history`). `FrameViewResources::syncAttachmentHistories` 가 옮긴다
         /// 기록을 못 읽은 프레임부터 쌓은 프레임 수(그 프레임이 1, 아직 쓰지 않았으면 0). 지터 위상(`TemporalJitterSequence`)은 바퀴로 돌고 주 시점에서만 처음으로 돌아가므로 기록마다의 수로 쓸 수 없다
         uint32 _accumulatedFrames{ 0 };
-        /// 고정 비율 기록(`RenderHistoryBlend::FixedWeight`)에 패스가 적은 비율(`FrameRecorder::declarePassHistoryWeight`). 음수면 아직 적지 않았다
+        /// 고정 비율 기록(`RenderHistoryBlend::FixedWeight`)에 패스가 적은 비율(`FrameGraphExecutor::declarePassHistoryWeight`). 음수면 아직 적지 않았다
         float32 _historyWeight{ kUndeclaredHistoryWeight };
 
         static constexpr float32 kUndeclaredHistoryWeight = -1.0f;
@@ -217,7 +217,7 @@ namespace sw
         float3 _previousViewPosition{};
         uint32 _stillFrameCount{ 0 };       ///< TAA 기록을 버리지 않고 카메라 · 물체가 서 있던 이어진 프레임 수(`RenderConvergenceSample::advanceStillFrames`)
         uint32 _cameraStillFrameCount{ 0 }; ///< TAA 기록을 버리지 않고 카메라만 서 있던 이어진 프레임 수 — 물체 움직임은 보지 않는다(끝없이 움직이는 캐릭터 장면의 정착)
-        /// @brief 파이프라인 패스(`RenderPipelineDesc::_listPass` 순서)마다 이번 프레임 이 뷰에서 비활성이면 1(꺼진 효과 · 그릴 것 없는 덧그리기 · 읽는 쪽이 없는 패스) — 뷰 패스 고르기(`applyViewPassSelection`)가 정하고, 기록 때에야 아는 두 패스는 `applyRecordPassSelection` 이 더한다. 실행 입구(`FrameRecorder::executePass`)가 그대로 따른다.
+        /// @brief 파이프라인 패스(`RenderPipelineDesc::_listPass` 순서)마다 이번 프레임 이 뷰에서 비활성이면 1(꺼진 효과 · 그릴 것 없는 덧그리기 · 읽는 쪽이 없는 패스) — 뷰 패스 고르기(`applyViewPassSelection`)가 정하고, 기록 때에야 아는 두 패스는 `applyRecordPassSelection` 이 더한다. 실행 입구(`FrameGraphExecutor::executePass`)가 그대로 따른다.
         vector<uint8> _listPassDisabled;
         uint8         _bRenderThisFrame{ SW_FALSE };
         uint8         _bSeenThisFrame{ SW_FALSE };
@@ -236,7 +236,7 @@ namespace sw
         uint8 _bResumedAfterSkip{ SW_FALSE }; ///< 이번에 그린 프레임은 건너뛴 프레임 뒤라 기록을 버렸다
         uint8 _bPeriodicDraw{ SW_FALSE };     ///< 지난번과 이번에 그린 프레임이 모두 건너뛴 프레임 뒤다(갱신 주기를 낮춘 뷰). 누적이 쌓이지 않아 사진 앞 정착이 기다리지 않는다
         uint8 _bDrawPending{ SW_FALSE };      ///< 스케줄러가 그리라고 한 뒤 아직 그리지 못했다(렌더 텍스처 · 컬링 버퍼 대기) — `acceptDrawRequest` · `isDrawPending`
-        uint8 _bTonemapToOutput{ SW_FALSE };  ///< 이번 프레임은 Tonemap 패스가 주 출력에 바로 그리고 Present 는 복사하지 않는다(`FrameRecorder::canDrawTonemapToOutput`)
+        uint8 _bTonemapToOutput{ SW_FALSE };  ///< 이번 프레임은 Tonemap 패스가 주 출력에 바로 그리고 Present 는 복사하지 않는다(`FrameGraphExecutor::canDrawTonemapToOutput`)
         /// @brief 자동 렌더 배율이 줄이는 사각형 배율의 하한입니다. 카메라 풀 배율(`CameraRenderOutput::kMinResolutionScale`)과는 따로 정하는 값이다.
         static constexpr float32 kMinRectScale = 0.1f;
         /// @brief 이번 프레임 첨부 풀 안에서 그리는 사각형의 크기입니다(원점 0,0, `updateViewRect`, 언리얼 `FViewInfo::ViewRect` 자리) — 렌더 공간(장면 패스). 풀이 없으면 0 이다.
@@ -252,14 +252,14 @@ namespace sw
     /**
      * @brief 뷰 하나가 프레임을 넘어 유지하는 상태입니다. 트랜지언트 풀과 나머지 상태(`FrameViewState`)를 가집니다.
      * @details 주 시점은 뷰 목록의 0 번이고(`FrameRenderState::getMainView`), 추가 뷰는 카메라 id(`_viewID`)로 찾는다. 패스 코드는 지금 그리는 뷰
-     *          (`FrameRecorder::_pActiveView`)의 것만 본다. 뷰가 바뀌면 트랜지언트 이름(SceneColor 등)이 다른 텍스처를 가리키기 때문이다.
+     *          (`FrameGraphExecutor::_pActiveView`)의 것만 본다. 뷰가 바뀌면 트랜지언트 이름(SceneColor 등)이 다른 텍스처를 가리키기 때문이다.
      */
     struct FrameViewTarget : FrameViewState
     {
         TransientAttachmentPool _transientPool;
 
         /**
-         * @brief 풀 밖의 상태를 갓 만든 값으로 되돌립니다. 주소는 그대로라 협력 객체(캡처의 풀 참조 · `FrameRecorder::_pActiveView`)가 쥔 포인터가 산다.
+         * @brief 풀 밖의 상태를 갓 만든 값으로 되돌립니다. 주소는 그대로라 협력 객체(캡처의 풀 참조 · `FrameGraphExecutor::_pActiveView`)가 쥔 포인터가 산다.
          * @details GPU 자원은 놓지 않는다. 부르는 쪽이 먼저 놓는다(`FrameRenderer::resetViewTargets`). 풀도 그쪽이 비운다.
          */
         void resetState();
@@ -314,7 +314,7 @@ namespace sw
             { return attachmentHistory._history.isWritten(); } );
         }
         /**
-         * @brief 기록 첨부 하나라도 이번 프레임에 버린 채 새로 쌓이면 true 입니다(처음 · 컷 · 쉬던 패스를 다시 켬). 주 시점이면 렌더러의 지터 위상을 처음으로 돌린다(`FrameRecorder::applyViewProjection`).
+         * @brief 기록 첨부 하나라도 이번 프레임에 버린 채 새로 쌓이면 true 입니다(처음 · 컷 · 쉬던 패스를 다시 켬). 주 시점이면 렌더러의 지터 위상을 처음으로 돌린다(`FrameGraphExecutor::applyViewProjection`).
          * @details TAA 만 보면 TAA 없이 볼륨 구름만 쌓는 주 시점(Forward)의 표본 위상이 앞 씬이 흘린 프레임 수를 따라간다.
          */
         bool hasRestartedAttachmentHistory() const

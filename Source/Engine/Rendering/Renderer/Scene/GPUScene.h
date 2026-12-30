@@ -257,7 +257,7 @@ namespace sw
          */
         bool upload( const RHIUploadPhase& phase, uint32 meshPoolMaxVertices );
         /**
-         * @brief 프레임 업로드 단계 — 정점 풀이 쌓은 GPU 복사(렌더 프록시 → 풀, 옛 풀 → 새 풀)를 @p cmd 에 기록합니다. 실행기가 파이프라인과 무관하게 첫 리스트 앞에서 부른다(`FrameRecorder::submitGraph`).
+         * @brief 프레임 업로드 단계 — 정점 풀이 쌓은 GPU 복사(렌더 프록시 → 풀, 옛 풀 → 새 풀)를 @p cmd 에 기록합니다. 실행기가 파이프라인과 무관하게 첫 리스트 앞에서 부른다(`FrameGraphExecutor::submitGraph`).
          */
         void recordFrameUploads( IRHICommandList& cmd, IRHIDevice& device );
         /** @brief 지금 스냅샷의 메시(동적 메시 밖)를 게임 스레드가 넘기기 전에 만들었는지입니다(`GPUSceneSnapshot::_bMeshesCreatedBeforeHandoff`) — 렌더 스레드는 다시 만들지 않는다. */
@@ -465,7 +465,7 @@ namespace sw
         bool hasOrderIndependentBatches() const { return _bOrderIndependentBatches != SW_FALSE; }
         /** @brief 배치 가운데 외곽선 머티리얼(`kMaterialOutlineDefine`)이 있으면 true 입니다. 없으면 메시 외곽선 패스(색 · 깊이)가 그릴 배치가 없다. `hasDistortionBatches` 와 같은 때 정한다. */
         bool hasOutlineBatches() const { return _bOutlineBatches != SW_FALSE; }
-        /** @brief 투명 큐(메시 투명 배치 · 입자 자리)에 그릴 것이 있으면 true 입니다. 없으면 정렬 반투명 패스가 그릴 것이 없다(`FrameRecorder::drawTransparentQueue` 가 도는 두 목록이다). */
+        /** @brief 투명 큐(메시 투명 배치 · 입자 자리)에 그릴 것이 있으면 true 입니다. 없으면 정렬 반투명 패스가 그릴 것이 없다(`FrameGraphExecutor::drawTransparentQueue` 가 도는 두 목록이다). */
         bool hasTransparentQueue() const { return getTransparentBatches().empty() == false || getParticleSlots().empty() == false; }
         /**
          * @brief 굴절 · 왜곡 머티리얼 배치의 번호(`getAllBatches` 순서 = 간접 인자 번호)와 종류입니다. `hasDistortionBatches` 와 같은 때 정한다.

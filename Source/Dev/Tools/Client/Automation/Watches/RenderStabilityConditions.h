@@ -31,7 +31,7 @@ namespace sw
         /**
          * @brief 기록 수렴 조건(`RenderHistoryConvergence`)입니다 — 고정 비율 기록을 쌓지 않으면 해당 없음, 첫 표본의 남은 몫(최대)이 @p maxShare 이하면 준비됨, 아니면 진행 중(진척은 쌓은 프레임 수).
          * @details 렌더 정착이 기록을 버리므로(`restartViewHistory`) 사진 앞에 볼륨 구름(비율 0.93) · froxel(0.9) 기록이 다시 모일 때까지 기다린다. TAA 조건의 정지 프레임 16 으로는 첫 표본이 31 % · 18 % 남는다.
-         *          기법마다 조건을 두지 않는다 — 기록 비율만 기록에 적으면 이 조건이 본다(`FrameRecorder::declarePassHistoryWeight`).
+         *          기법마다 조건을 두지 않는다 — 기록 비율만 기록에 적으면 이 조건이 본다(`FrameGraphExecutor::declarePassHistoryWeight`).
          */
         [[nodiscard]] static AutomationReadiness evaluateHistoryConvergence( const RenderConvergenceSample& sample, float32 maxShare );
         /**

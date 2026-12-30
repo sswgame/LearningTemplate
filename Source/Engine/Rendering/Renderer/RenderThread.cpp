@@ -777,7 +777,7 @@ namespace sw
 
     IRenderFrameValidator* RenderThread::findDebugChecks() const
     {
-        return _bindings._pFrameRenderer != nullptr ? _bindings._pFrameRenderer->getRecorder().findDebugChecks() : nullptr;
+        return _bindings._pFrameRenderer != nullptr ? _bindings._pFrameRenderer->getFrameGraphExecutor().findDebugChecks() : nullptr;
     }
 
     IFrameCapture* RenderThread::findCapture() const

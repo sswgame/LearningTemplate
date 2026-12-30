@@ -4,10 +4,10 @@
  * @details 피라미드는 뷰의 깊이 사본(깊이 히스토리 텍스처 — R32, RW 텍스처로 읽는다)에서 짓는다(hzb_build.hlsl, 밉마다 디스패치 하나). 한 프레임에 세 번까지 짓는다:
  *          1) 프레임 처음(프레임 패스 `HZBBuild`) — 지난 프레임 장면 깊이. 컬링의 앞 단계(또는 한 단계)가 읽고, 주 시점은 16 px 밉의 최대 깊이를 가림 타일 버퍼에도 써
  *             몇 프레임 늦게 CPU 로 되읽는다(`requestReadback` · `getSnapshot` — 게임 스레드의 가림 질의).
- *          2) 깊이 프리패스 뒤(2 단계 가림의 뒤 단계 패스 `LateOcclusion`, `FramePassRecorder::recordSceneDepthHZB`) — 이번 프레임에 앞 단계가 그린 깊이. 뒤 단계 컬링이 읽는다.
- *          3) 화면 공간 반사 앞(`FramePassRecorder::recordSceneDepthHZB`) — 이번 프레임 불투명을 다 그린 깊이. hi-z trace 가 최소 깊이를 읽는다.
+ *          2) 깊이 프리패스 뒤(2 단계 가림의 뒤 단계 패스 `LateOcclusion`, `FramePassExecutor::recordSceneDepthHZB`) — 이번 프레임에 앞 단계가 그린 깊이. 뒤 단계 컬링이 읽는다.
+ *          3) 화면 공간 반사 앞(`FramePassExecutor::recordSceneDepthHZB`) — 이번 프레임 불투명을 다 그린 깊이. hi-z trace 가 최소 깊이를 읽는다.
  *          버퍼는 뷰마다 하나이고 짓는 때마다 덮는다 — 읽는 쪽은 늘 바로 앞에 지은 것을 읽는다(그래서 무엇을 그린 깊이인지 · 배치를 뷰가 함께 든다: `FrameViewDepthHistory::_hzbLayout`).
- *          명령 리스트 · 디바이스 · PSO 는 짓는 쪽(`FramePassRecorder` 와 그 원형)이 넘긴다 — 이 객체는 되읽기 고리 · 우편함 · 자리표만 든다.
+ *          명령 리스트 · 디바이스 · PSO 는 짓는 쪽(`FramePassExecutor` 와 그 원형)이 넘긴다 — 이 객체는 되읽기 고리 · 우편함 · 자리표만 든다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -56,7 +56,7 @@ namespace sw
          * @brief 뷰 @p target 의 깊이 사본(이미 채운 `FrameViewDepthHistory::_copy`)으로 피라미드를 짓는 디스패치를 기록하고, 지은 배치 · 뷰-투영을 뷰에 적습니다(`_bHZBValid`).
          * @details 프레임 패스 `HZBBuild` 와 뷰 그래프 패스(2 단계 가림의 뒤 단계 · 화면 공간 반사 앞, 칸 0)가 함께 부른다. 앞 UAV 전이는 그래프 레벨 콜백이 냈고,
          *          밉 사이 의존은 선언한 UAV 핸들의 `uavBarrier` 다. 같은 뷰 패스가 피라미드를 읽으면 부르는 쪽이 끝에 셰이더 읽기로 `transition` 한다.
-         *          깊이 사본은 생산자(`FramePassRecorder::recordDepthHistory` · `recordSceneDepthHZB`)가 RW 텍스처 상태로 넘겨 둔다.
+         *          깊이 사본은 생산자(`FramePassExecutor::recordDepthHistory` · `recordSceneDepthHZB`)가 RW 텍스처 상태로 넘겨 둔다.
          * @param graphContext 이 패스의 그래프 문맥(선언한 접근 · 자원 표 · 리스트)입니다.
          * @param viewSlot 이 뷰의 칸(`registerFrameResources` 와 같은 값, 뷰 그래프는 0)입니다.
          * @param pipeline `HZBBuild` 의 컴퓨트 PSO 입니다(비면 짓지 않는다).
@@ -69,7 +69,7 @@ namespace sw
                      const float4x4& viewProj, bool bWriteTiles, FrameViewTarget& target ) const;
         /**
          * @brief 주 시점 가림 타일을 되읽는 복사를 프레임 그래프 리스트에 넣고, 이미 도착한 사본이 있으면 우편함에 올립니다(`getSnapshot`).
-         * @details 프레임 그래프가 끝난 뒤(`FramePassRecorder::endFrame`) 부른다. 이번 프레임에 타일을 짓지 않았거나 기록을 버리는 프레임이면 우편함을 비운다(그 타일은 지난 장면의 것이라 맞지 않는다).
+         * @details 프레임 그래프가 끝난 뒤(`FramePassExecutor::endFrame`) 부른다. 이번 프레임에 타일을 짓지 않았거나 기록을 버리는 프레임이면 우편함을 비운다(그 타일은 지난 장면의 것이라 맞지 않는다).
          *          요청 때의 뷰-투영 · 격자는 메타 고리에 적어 두었다가 사본이 도착하면 붙인다.
          */
         void requestReadback( IRHICommandList& cmd, IRHIDevice* pDevice, bool bEnabled, const FrameViewTarget& view );

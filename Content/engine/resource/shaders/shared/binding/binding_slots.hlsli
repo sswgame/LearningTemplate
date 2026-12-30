@@ -574,7 +574,7 @@
 #define SW_VOXEL_OVERLAP_SLACK    1.0e-4f // 상자를 살짝 키우는 비율 — 면에 정확히 닿는 삼각형이 이웃 칸에서 빠지지 않게
 #define SW_VOXEL_LAYER_SLACK      1.0e-2f // 평면이 지나는 층을 고를 때의 여유(칸 크기 비율)
 // 톤맵 · Present 패스의 PassCB g_DisplayOutput 번호 — w 는 보기 모드가 고른 화면 버퍼(C++ RenderViewScreenBuffer, post_grade.hlsli), y 는 톤 곡선(C++ ToneCurve, display_encode.hlsli).
-// C++ 열거와 같은 값인지는 값을 쓰는 FrameRecorder.cpp 의 static_assert 가 본다.
+// C++ 열거와 같은 값인지는 값을 쓰는 FrameGraphExecutor.cpp 의 static_assert 가 본다.
 #define SW_SCREEN_BUFFER_NONE                  0u
 #define SW_SCREEN_BUFFER_AMBIENT_OCCLUSION     1u
 #define SW_SCREEN_BUFFER_VELOCITY              2u

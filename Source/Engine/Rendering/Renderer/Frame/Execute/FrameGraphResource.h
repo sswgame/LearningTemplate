@@ -1,6 +1,6 @@
 /**
  * @file FrameGraphResource.h
- * @brief 프레임 그래프에만 있는 자원의 이름입니다 — 프레임 시작의 등록(`FramePassRecorder::beginFrame`)과 프레임 패스 실행 원형(`<원형>PassExecutor.cpp`)이 같은 이름을 본다.
+ * @brief 프레임 그래프에만 있는 자원의 이름입니다 — 프레임 시작의 등록(`FramePassExecutor::beginFrame`)과 프레임 패스 실행 원형(`<원형>PassExecutor.cpp`)이 같은 이름을 본다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

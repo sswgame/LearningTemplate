@@ -350,7 +350,7 @@ SW_DECLARE_CBUFFER( FrameCB, SW_SLOT_FRAME_CB )
 #undef SW_MATERIAL_GLOBAL_FIELD
 };
 
-// 1-2) ViewCB — b3. 뷰 시드(C++ FrameRecorder::applyView*)가 뷰마다 한 번 채운다.
+// 1-2) ViewCB — b3. 뷰 시드(C++ FrameGraphExecutor::applyView*)가 뷰마다 한 번 채운다.
 SW_DECLARE_CBUFFER( ViewCB, SW_SLOT_VIEW_CB )
 {
     SW_ENGINE_VIEW_CONSTANTS( SW_ENGINE_CONSTANT_FIELD )
@@ -402,7 +402,7 @@ SW_ROOT_CONSTANTS_BEGIN
     // kInvalidIndex 면 타일을 묶지 않은 그리기다(g_SwDrawMatrix). 타일마다 바뀌는 값이라 PassCB 에 두면 타일마다 상수 버퍼를 새로 잡아야 한다.
     uint g_SwShadowTileEntry;
     uint g_SwShadowTileFirstSlot;
-    // 미리 돌린 스왑체인 이미지에 쓰는 풀스크린 그리기(Present)의 회전 수(fullscreen.hlsli). 다른 그리기는 0 이다(FrameRecorder::bindForDraw).
+    // 미리 돌린 스왑체인 이미지에 쓰는 풀스크린 그리기(Present)의 회전 수(fullscreen.hlsli). 다른 그리기는 0 이다(FrameGraphExecutor::bindForDraw).
     uint g_SwSurfaceQuarterTurns;
     // 아래는 그리기마다 바뀌는 값이다(C++ DrawRootConstants — 차례가 같아야 한다). 그림자 패스는 이 행렬로 투영한다: 타일을 묶지 않은 그리기는 타일 행렬,
     // 그 밖은 기준 볼륨(PassCB g_LightViewProj 와 같은 값). 확장 요소(extension_draw_demo.hlsl)는 요소의 월드 행렬이다.
@@ -1029,7 +1029,7 @@ static float Appearance::computeLODFadeAppearance( float instanceAppearance, uin
 //      인덱스는 g_SwMaterialCount 로 클램프한다 — 잘못된 인덱스가 백엔드마다 다른 OOB 결과를 내지 않도록.
 //      **텍스처 인덱스 필드는 스칼라 uint 다.** 어느 칸이 텍스처인지는 `.material` 의 type 선언(Texture2D 등)이 정한다. 리플렉션은 그 칸도
 //      그냥 uint 라 이름 · 형식으로 짐작하지 않는다(Material::matchPropertiesToSchema 가 선언과 칸을 대조한다). 머티리얼 버퍼가 없는 배치는
-//      그리지 않는다(FrameRecorder::registerMaterialBuffer). 대신 원소로 그리면 텍스처 칸의 0 이 Vulkan 의 첫 실제 텍스처 · DX11 · GL 의 서수 0 이 된다.
+//      그리지 않는다(FrameGraphExecutor::registerMaterialBuffer). 대신 원소로 그리면 텍스처 칸의 0 이 Vulkan 의 첫 실제 텍스처 · DX11 · GL 의 서수 0 이 된다.
 //      **머티리얼은 픽셀 단계에서만 읽는다.** 정점 · 픽셀 두 단계가 g_SwMaterials 를 함께 읽으면 GL(ARB_gl_spirv) 드라이버가 구조 버퍼의
 //      이름 없는 멤버를 단계마다 다른 SPIR-V id 로 이름 짓고("_struct14_member0" · "_struct19_member0") 링크를 거절한다 — 그 배치는 패스
 //      셰이더로 물러나 그려진다. 정점에서 필요한 값(sprite_2d 의 uvRect)은 픽셀에서 적용한다(아핀이면 결과가 같다).

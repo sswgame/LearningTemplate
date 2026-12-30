@@ -8,7 +8,7 @@
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Rendering/Renderer/Frame/Execute/FrameRecorderTestAccess.h"
+#include "Unit/Engine/Rendering/Renderer/Frame/Execute/FrameGraphExecutorTestAccess.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUSceneBuilderTestAccess.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUTestBatch.h"
 
@@ -60,7 +60,7 @@ SW_TEST_CASE( GPUBatchHighlightMaskTest, MaskIsTheOrOfInstanceStylesAndLODLevels
 
 /**
  * @brief [GPUBatchHighlightMaskTest] 강조 패스는 자기 방식의 비트가 있는 배치만 그리고(대상 없는 배치는 그리기 호출 0), 강조 패스가 아닌 패스는 배치 비트와 무관하게 그린다
- * @details 드로우 루프(`FrameRecorder::drawBatchRound` · `countDrawGroup`)가 이 판정으로 배치를 건너뛴다. 실루엣 두 패스는 단색 · 외곽선 실루엣을 함께 본다.
+ * @details 드로우 루프(`FrameGraphExecutor::drawBatchRound` · `countDrawGroup`)가 이 판정으로 배치를 건너뛴다. 실루엣 두 패스는 단색 · 외곽선 실루엣을 함께 본다.
  */
 SW_TEST_CASE( GPUBatchHighlightMaskTest, HighlightPassesSkipBatchesWithoutTheirStyle )
 {
@@ -78,13 +78,13 @@ SW_TEST_CASE( GPUBatchHighlightMaskTest, HighlightPassesSkipBatchesWithoutTheirS
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( opaquePass ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( occludedPass ), static_cast<uint32>( maskPass ) );
 
-    SW_EXPECT_FALSE( FrameRecorderTestAccess::shouldDrawHighlightBatch( outlinePass, plain ) );
-    SW_EXPECT_FALSE( FrameRecorderTestAccess::shouldDrawHighlightBatch( occludedPass, plain ) );
-    SW_EXPECT_TRUE( FrameRecorderTestAccess::shouldDrawHighlightBatch( outlinePass, outlined ) );
-    SW_EXPECT_FALSE( FrameRecorderTestAccess::shouldDrawHighlightBatch( occludedPass, outlined ) );
-    SW_EXPECT_TRUE( FrameRecorderTestAccess::shouldDrawHighlightBatch( occludedPass, silhouette ) );
-    SW_EXPECT_FALSE( FrameRecorderTestAccess::shouldDrawHighlightBatch( outlinePass, silhouette ) );
-    SW_EXPECT_TRUE( FrameRecorderTestAccess::shouldDrawHighlightBatch( opaquePass, plain ) );
+    SW_EXPECT_FALSE( FrameGraphExecutorTestAccess::shouldDrawHighlightBatch( outlinePass, plain ) );
+    SW_EXPECT_FALSE( FrameGraphExecutorTestAccess::shouldDrawHighlightBatch( occludedPass, plain ) );
+    SW_EXPECT_TRUE( FrameGraphExecutorTestAccess::shouldDrawHighlightBatch( outlinePass, outlined ) );
+    SW_EXPECT_FALSE( FrameGraphExecutorTestAccess::shouldDrawHighlightBatch( occludedPass, outlined ) );
+    SW_EXPECT_TRUE( FrameGraphExecutorTestAccess::shouldDrawHighlightBatch( occludedPass, silhouette ) );
+    SW_EXPECT_FALSE( FrameGraphExecutorTestAccess::shouldDrawHighlightBatch( outlinePass, silhouette ) );
+    SW_EXPECT_TRUE( FrameGraphExecutorTestAccess::shouldDrawHighlightBatch( opaquePass, plain ) );
 }
 
 SW_TEST_FILE_END()

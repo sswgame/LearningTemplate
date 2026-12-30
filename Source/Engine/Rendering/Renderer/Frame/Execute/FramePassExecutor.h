@@ -1,12 +1,12 @@
 /**
- * @file FramePassRecorder.h
+ * @file FramePassExecutor.h
  * @brief 프레임 패스(파이프라인 XML 의 `_listFramePass`)의 실행입니다 — 프레임 시작의 자원 등록, 원형이 함께 쓰는 깊이 사본 · 장면 깊이 HZB · 입자 입력, 프레임 끝의 되읽기.
  * @details 종류마다의 기록 함수(실행 원형)는 `<원형>PassExecutor.cpp` 에 있고 이 클래스는 원형들이 함께 쓰는 상태 · 도움 함수와 프레임의 처음 · 끝을 맡는다.
  *          무엇이 어떤 순서로 도는지는 코드가 아니라 파이프라인 XML 이 정한다. 프레임 그래프(`FrameRenderState::_frameGraph`)가 패스의 읽기 · 쓰기 선언
  *          (`_listResource` 의 이름)으로 순서를 정하고, 패스마다 `executePass` 가 그 종류의 일을 기록한다. 뷰 그래프(`_listPass`)와 달리 프레임에 한 번
  *          돌고 모든 뷰의 몫(컬링 슬롯 · 라이트 그리드 · 깊이 히스토리)을 한꺼번에 기록한다 — 뷰 그래프보다 먼저 큐에 낸다(인다이렉트 인자 준비가 앞선다).
  *          언리얼 RDG 는 한 그래프에 뷰 패스와 컴퓨트 패스를 함께 넣지만, 이 엔진의 뷰 그래프는 뷰마다 다시 돌아 프레임 범위 일을 따로 둔다.
- *          패스 실행기(`FrameRecorder`)가 소유한다. GPU 컬링은 `FrameGPUCulling`, 메시 변형은 `FrameMeshDeformState` 의 일이고 여기서는 프레임의 처음 · 끝에 부르기만 한다.
+ *          패스 실행기(`FrameGraphExecutor`)가 소유한다. GPU 컬링은 `FrameGPUCulling`, 메시 변형은 `FrameMeshDeformState` 의 일이고 여기서는 프레임의 처음 · 끝에 부르기만 한다.
  *          뷰 그래프 쪽에서 부르는 일이 하나 있다 — 이번 프레임 장면 깊이로 HZB 를 짓기(`recordSceneDepthHZB`, 2 단계 가림의 뒤 단계 · 화면 공간 반사 앞). 깊이 사본을 이 객체가 다뤄서 여기 둔다.
  */
 #pragma once
@@ -39,20 +39,20 @@ namespace sw
     struct VFXSimulationFrameInput;
 
     /**
-     * @class FramePassRecorder
+     * @class FramePassExecutor
      * @brief 프레임 패스 종류(`RenderPassTypeInfo::isFramePass`)마다의 실행입니다. 파일 머리말 참고. 렌더 스레드에서만 쓴다.
      */
     REFLECT( DevReflect )
-    class FramePassRecorder
+    class FramePassExecutor
     {
     public:
         REFLECT_BODY( DevReflect );
         /** @brief 실행 원형의 기록 함수입니다(`FramePassExecutorRegistration::Function` 과 같은 형식 — PassExecutorRegistration.h). */
         using PassExecutor = void ( * )( const FramePassExecuteContext& );
 
-        FramePassRecorder( IRHIDevice* const& pDevice, FrameRenderState& state, FramePSOManager& psoManager, FrameGPUCulling& gpuCulling );
-        FramePassRecorder( const FramePassRecorder& )            = delete;
-        FramePassRecorder& operator=( const FramePassRecorder& ) = delete;
+        FramePassExecutor( IRHIDevice* const& pDevice, FrameRenderState& state, FramePSOManager& psoManager, FrameGPUCulling& gpuCulling );
+        FramePassExecutor( const FramePassExecutor& )            = delete;
+        FramePassExecutor& operator=( const FramePassExecutor& ) = delete;
 
         /** @brief 상주 자원(셰이더 메시지 링 · 마커 투영의 인스턴스 자리표)을 준비합니다. 메시지 링을 만들지 못하면 멈춥니다. */
         void ensureResources();

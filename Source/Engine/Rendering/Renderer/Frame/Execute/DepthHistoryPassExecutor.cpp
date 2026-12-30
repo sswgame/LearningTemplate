@@ -1,7 +1,7 @@
 /**
  * @file DepthHistoryPassExecutor.cpp
  * @brief 깊이 히스토리와 HZB 의 프레임 패스 실행 원형입니다 — 뷰마다 지난 장면 깊이를 R32 사본으로 옮기고(`DepthHistory`), 그 사본에서 HZB 를 짓는다(`HZBBuild`).
- * @details 옮길 수 있는지 · 짓는지의 판정은 프레임 시작의 자원 등록과 같은 함수를 본다(`FramePassRecorder::canCopyDepthHistory` · `shouldBuildFrameHZB`).
+ * @details 옮길 수 있는지 · 짓는지의 판정은 프레임 시작의 자원 등록과 같은 함수를 본다(`FramePassExecutor::canCopyDepthHistory` · `shouldBuildFrameHZB`).
  */
 #include "pch.h"
 
@@ -10,7 +10,7 @@
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameGPUCulling.h"
-#include "Engine/Rendering/Renderer/Frame/Execute/FramePassRecorder.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FramePassExecutor.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/ViewGraphResource.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
@@ -32,21 +32,21 @@ namespace sw
         /** @brief 뷰마다 지난 장면 깊이를 깊이 히스토리로 옮기는 풀스크린을 기록합니다(depth_history.hlsl). 프레임 패스 `DepthHistory` 의 일입니다. */
         static void recordDepthHistories( const FramePassExecuteContext& pass )
         {
-            FramePassRecorder&            recorder     = pass._recorder;
+            FramePassExecutor&            executor     = pass._executor;
             const RenderGraphPassContext& graphContext = pass._graph;
             IRHIPassCommandList&          cmd          = *graphContext.getCommandList();
-            if ( recorder._pDevice == nullptr )
+            if ( executor._pDevice == nullptr )
                 return;
             // 주 시점과 추가 뷰: 장면 깊이 첨부는 프레임 사이에 그대로 남아 있다(이번 프레임 뷰 그래프가 쓰기 전이다). 칸은 HZB 와 같다(뷰 번호, 주 시점이 0).
-            for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( recorder._state._listView.size() ); ++viewIndex )
+            for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( executor._state._listView.size() ); ++viewIndex )
             {
-                recorder.recordDepthHistory( graphContext, *recorder._state._listView[viewIndex], viewIndex );
+                executor.recordDepthHistory( graphContext, *executor._state._listView[viewIndex], viewIndex );
             }
             // 비 가림 맵 — 지난 프레임에 그린 맵을 GPU 강수가 읽는 R32 로 옮긴다(뷰 다음 칸). 상태 규칙은 장면 깊이와 같다.
-            const uint32 rainSlot = static_cast<uint32>( recorder._state._listView.size() );
-            if ( recorder.canCopyRainOcclusion() && graphContext.isRegistered( ViewGraphResource::getDepthHistory(), rainSlot ) )
+            const uint32 rainSlot = static_cast<uint32>( executor._state._listView.size() );
+            if ( executor.canCopyRainOcclusion() && graphContext.isRegistered( ViewGraphResource::getDepthHistory(), rainSlot ) )
             {
-                recorder.drawDepthCopy( cmd, recorder._state._rainOcclusion.getDepth()._srv, recorder._state._rainOcclusion.getParticleDepth() );
+                executor.drawDepthCopy( cmd, executor._state._rainOcclusion.getDepth()._srv, executor._state._rainOcclusion.getParticleDepth() );
                 graphContext.transition( ViewGraphResource::getDepthHistory(), RenderGraphAccess::UnorderedAccessRead, rainSlot );
             }
         }
@@ -58,28 +58,28 @@ namespace sw
          */
         static void recordFrameHZBs( const FramePassExecuteContext& pass )
         {
-            FramePassRecorder&            recorder     = pass._recorder;
+            FramePassExecutor&            executor     = pass._executor;
             const RenderGraphPassContext& graphContext = pass._graph;
-            if ( recorder._pDevice == nullptr )
+            if ( executor._pDevice == nullptr )
                 return;
             // HZB 는 옮긴 깊이 히스토리(지난 장면 깊이)에서 짓는다 — 컬링(GPUCull 패스)이 `HZB` 를 읽어 이 뒤에 온다. 전이는 그래프가 냈다(`beginFrame` 이 등록한 칸).
-            const ComputePipeline pipeline = recorder._psoManager.getComputePSO( "HZBBuild" );
+            const ComputePipeline pipeline = executor._psoManager.getComputePSO( "HZBBuild" );
             // 지난 프레임 사각형만 읽는다(자동 렌더 배율 — 사각형 밖은 옛 깊이다).
-            const auto recordView = [&recorder, &graphContext, &pipeline]( FrameViewTarget& view, uint32 viewSlot, bool bWriteTiles )
+            const auto recordView = [&executor, &graphContext, &pipeline]( FrameViewTarget& view, uint32 viewSlot, bool bWriteTiles )
             {
-                if ( recorder.shouldBuildFrameHZB( view ) == false )
+                if ( executor.shouldBuildFrameHZB( view ) == false )
                     return false;
                 const TransientAttachmentPool::Attachment& depth = view.findSceneDepth();
-                return recorder._gpuCulling.getOcclusion().record( graphContext, viewSlot, pipeline, view.scaleToPreviousRect( depth._width, true ), view.scaleToPreviousRect( depth._height, false ),
+                return executor._gpuCulling.getOcclusion().record( graphContext, viewSlot, pipeline, view.scaleToPreviousRect( depth._width, true ), view.scaleToPreviousRect( depth._height, false ),
                                                                    view._depthHistory._viewProj, bWriteTiles, view );
             };
             // 주 시점만 가림 타일(16 px 밉)도 쓴다 — 게임 스레드의 가림 질의가 되읽는다(복사는 그래프 뒤 `endFrame`).
-            for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( recorder._state._listView.size() ); ++viewIndex )
+            for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( executor._state._listView.size() ); ++viewIndex )
             {
-                FrameViewTarget& view = *recorder._state._listView[viewIndex];
+                FrameViewTarget& view = *executor._state._listView[viewIndex];
                 if ( view._bRenderThisFrame == SW_FALSE )
                     continue;
-                const bool bMainView = &view == &recorder._state.getMainView();
+                const bool bMainView = &view == &executor._state.getMainView();
                 if ( recordView( view, viewIndex, bMainView ) && bMainView )
                     view._depthHistory._bOcclusionTilesThisFrame = SW_TRUE;
             }

@@ -572,7 +572,7 @@ namespace sw
         /**
          * @brief 비동기 컴퓨트 큐 리스트(`createAsyncComputeCommandList`)의 타임스탬프를 그래픽스 큐의 것과 같은 시계 · 단위로 읽을 수 있으면 true 입니다.
          * @details 백엔드가 큐 사이의 순서와 시계(같은 카운터 · 같은 주파수)를 대조한 뒤에만 true 를 준다. false 면 프레임 그래프는 컴퓨트 큐 패스의 GPU 시간을 재지 않는다
-         *          (`FrameRecorder::onFrameGraphPassExecute`). 비동기 컴퓨트 큐가 없는 백엔드(DX11 · GL · WebGPU)는 기본값이다.
+         *          (`FrameGraphExecutor::onFrameGraphPassExecute`). 비동기 컴퓨트 큐가 없는 백엔드(DX11 · GL · WebGPU)는 기본값이다.
          */
         virtual bool isComputeQueueTimestampComparable() const { return false; }
         /**

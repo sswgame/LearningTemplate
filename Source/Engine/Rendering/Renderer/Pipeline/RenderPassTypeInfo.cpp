@@ -310,7 +310,7 @@ namespace sw
             // 일반 풀스크린 실행은 선언한 입력을 계약대로 건다.
             if ( row.hasFlag( Flag::GenericFullscreen ) && row.hasFlag( Flag::HasInputContract ) == false )
                 addBroken( row, "GenericFullscreen 줄은 HasInputContract 가 있어야 한다" );
-            // 꺼진 패스는 실행 계획에서 빠진다(`FrameRecorder::selectGraphPlan` — 실행 콜백이 단언한다). 실행 종류가 출력 이름의 연결을 볼 필요가 없어 종류로 가르는 조건을 두지 않는다.
+            // 꺼진 패스는 실행 계획에서 빠진다(`FrameGraphExecutor::selectGraphPlan` — 실행 콜백이 단언한다). 실행 종류가 출력 이름의 연결을 볼 필요가 없어 종류로 가르는 조건을 두지 않는다.
             // 건너뛸 수 있는 효과(`shouldSkipWithoutPostProcess`)는 빠지는 방법(원본을 가리킴 · 출력 없음)이 정확히 하나다.
             if ( row.hasFlag( Flag::BypassesToSource ) && row.hasFlag( Flag::OmittedWhenOff ) )
                 addBroken( row, "BypassesToSource 와 OmittedWhenOff 를 함께 적을 수 없다" );

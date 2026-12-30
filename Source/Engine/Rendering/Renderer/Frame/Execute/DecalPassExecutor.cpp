@@ -11,7 +11,7 @@
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Renderer/Frame/AttachmentNames.h"
-#include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameGraphExecutor.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
@@ -33,13 +33,13 @@ namespace sw
          */
         static void executeDecalPass( const ViewPassExecuteContext& input )
         {
-            FrameRecorder& recorder = input._recorder;
+            FrameGraphExecutor& executor = input._executor;
             // 깊이 프리패스 뒤 · 베이스 패스 앞이고, 클리어 (0, 0, 0, 1) 은 "덮지 않음" 이다. 뷰 패스 고르기가 이 패스를 뺀 뷰는 출력도 없다(베이스 패스가 걸지 않는다).
             // 여기 온 뒤에는 PSO 가 없어도 지우기는 한다 — 출력이 있는데 지우지 않으면 베이스 패스가 지난 프레임 값을 섞는다.
-            const RHIPipelineStateHandle     pso       = recorder._psoManager.getPassPSO( input._passDesc );
-            const vector<FrameDecals::Draw>& listDecal = recorder._state._decals.getDraws();
+            const RHIPipelineStateHandle     pso       = executor._psoManager.getPassPSO( input._passDesc );
+            const vector<FrameDecals::Draw>& listDecal = executor._state._decals.getDraws();
             FramePassContext&                context   = input._context;
-            recorder.registerDeclaredInputs( context, input._passDesc );
+            executor.registerDeclaredInputs( context, input._passDesc );
             // 선언한 컬러 출력 셋이 MRT 다(검증 3-9: DBuffer 역할 셋 — 이 차례). 깊이 붙임은 없다(장면 깊이를 입력으로 읽는다).
             hashed_string       arrColor[3];
             RHIRenderPassLoadOp arrLoad[3];
@@ -47,22 +47,22 @@ namespace sw
             for ( uint32 colorIndex = 0; colorIndex < colorCount; ++colorIndex )
             {
                 arrColor[colorIndex] = input._listDeclaredColor[colorIndex]._attachment;
-                arrLoad[colorIndex]  = recorder.claimColorLoad( arrColor[colorIndex] );
+                arrLoad[colorIndex]  = executor.claimColorLoad( arrColor[colorIndex] );
             }
-            if ( recorder.beginColorPassMrt( context, arrColor, arrLoad, colorCount, hashed_string{}, RHIRenderPassLoadOp::Load ) == false )
+            if ( executor.beginColorPassMrt( context, arrColor, arrLoad, colorCount, hashed_string{}, RHIRenderPassLoadOp::Load ) == false )
                 return;
             // 데칼 원소는 셋업이 구조 버퍼 하나에 올렸다(`FrameDecals::prepare`) — 묶음마다 인스턴스 그리기 하나다. 인스턴스는 차례대로 래스터되므로
             // 프리멀티플라이 쌓기의 순서가 데칼마다 그리던 때와 같다. 에뮬 백엔드는 텍스처를 머티리얼 칸에 걸어야 해서 텍스처가 같은 이웃끼리만 묶는다(네이티브 bindless 는 모두 하나).
             const uint32               decalCount     = static_cast<uint32>( listDecal.size() );
-            const RHIStructuredBuffer& decalBuffer    = recorder._state._decals.getBuffer();
+            const RHIStructuredBuffer& decalBuffer    = executor._state._decals.getBuffer();
             const bool                 bDecalBuffer   = decalBuffer._buffer != nullptr && decalBuffer._srv != kInvalidDescriptorIndex;
             const bool                 bCanDrawDecals = pso != nullptr && bDecalBuffer;
             if ( bCanDrawDecals && decalCount > 0 )
             {
-                const bool bNativeBindless = recorder._pDevice->supportsNativeBindlessSampling();
+                const bool bNativeBindless = executor._pDevice->supportsNativeBindlessSampling();
                 context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Decals, decalBuffer );
                 context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::DecalCount ), decalCount );
-                const uint32 viewLayerMask = recorder._pActiveView->_settings._renderLayerMask;
+                const uint32 viewLayerMask = executor._pActiveView->_settings._renderLayerMask;
                 uint32       first         = 0;
                 while ( first < decalCount )
                 {
@@ -75,7 +75,7 @@ namespace sw
                     context._drawRoot._first = first; // decal.hlsl g_SwDrawFirst
                     context.setPipeline( pso );
                     // 상자 하나 = 삼각형 12 개(정점 버퍼 없이 SV_VertexID — decal.hlsl VSMain), 인스턴스 하나 = 데칼 하나. 앞면은 XML 의 컬(Front)이 버린다(거울 상자는 VSMain 이 감김을 되돌린다).
-                    if ( recorder.bindForDraw( context, pso, kInvalidDescriptorIndex, listDecal[first]._arrTextureSRV ) )
+                    if ( executor.bindForDraw( context, pso, kInvalidDescriptorIndex, listDecal[first]._arrTextureSRV ) )
                     {
                         context._pCmd->drawInstanced( SW_DECAL_BOX_VERTEX_COUNT, end - first, 0, 0 );
                         SW_PROFILE_COUNT( "RT.Draw.decalDraws", 1 ); // 데칼 인스턴스 그리기 묶음 수(네이티브 bindless 는 패스에 하나)

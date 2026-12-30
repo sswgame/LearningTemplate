@@ -9,7 +9,7 @@
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUCullShader.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameGraphResource.h"
-#include "Engine/Rendering/Renderer/Frame/Execute/FramePassRecorder.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FramePassExecutor.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
@@ -29,24 +29,24 @@ namespace sw
         /** @brief GPU 생산자로 뷰마다의 라이트 그리드를 채웁니다(light_grid.hlsl, 그룹 하나 = 뷰 하나). 생산자가 GPU 가 아니면 아무것도 하지 않습니다. */
         static void dispatchLightGrid( const FramePassExecuteContext& pass )
         {
-            FramePassRecorder&            recorder     = pass._recorder;
+            FramePassExecutor&            executor     = pass._executor;
             const RenderGraphPassContext& graphContext = pass._graph;
             IRHIPassCommandList&          cmd          = *graphContext.getCommandList();
             // 생산자가 GPU 인 프레임에만 뷰 수가 0 보다 크다(GPULightBuffer::updateGPUGrid). 그때 PSO 와 버퍼는 이미 확인됐다(selectLightGridProducer, updateGPUGrid) —
             // 여기서 건너뛰면 채우지 않은 그리드를 셰이더가 읽으므로 더 거르지 않는다.
             // 쓰기 앞 UAV · 읽는 쪽(조명 패스 t12 · 볼륨 안개 · 프로브) 앞 셰이더 읽기는 그래프가 낸다(`LightGrid` — `beginFrame` 이 같은 판정으로 등록했다).
-            const uint32 viewCount        = recorder._state._lightBuffer.getGPUGridViewCount();
+            const uint32 viewCount        = executor._state._lightBuffer.getGPUGridViewCount();
             const bool   bNothingToRecord = viewCount == 0;
             if ( bNothingToRecord || graphContext.getBuffer( RenderGraphBufferUAV{ FrameGraphResource::lightGrid() } ) == nullptr )
                 return;
-            const RHIStructuredBuffer& gridBuffer = recorder._state._lightBuffer.getGPUGridBuffer();
+            const RHIStructuredBuffer& gridBuffer = executor._state._lightBuffer.getGPUGridBuffer();
             // 상수 버퍼는 없다(뷰마다의 값은 뷰 버퍼).
             ComputeShaderParameters<LightGridShader> parameters;
-            parameters._lights = recorder._state._lightBuffer.getBuffer()._srv;
-            parameters._views  = recorder._state._lightBuffer.getGPUGridViewBuffer()._srv;
+            parameters._lights = executor._state._lightBuffer.getBuffer()._srv;
+            parameters._views  = executor._state._lightBuffer.getGPUGridViewBuffer()._srv;
             parameters._grid   = gridBuffer._uav;
             // 그룹 하나 = 뷰 하나. 그룹 안에서 세기 · 접두사 합 · 채우기를 그룹 동기화로 잇는다.
-            if ( parameters.apply( cmd, recorder._psoManager.getComputePSO( "LightGrid" ) ) )
+            if ( parameters.apply( cmd, executor._psoManager.getComputePSO( "LightGrid" ) ) )
                 cmd.dispatchCompute( viewCount, 1, 1 );
         }
 

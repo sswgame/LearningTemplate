@@ -1075,7 +1075,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, AmbientOcclusionNormalComesFromOneSource 
     SW_REQUIRE_TRUE( pOpaque != nullptr );
     SW_EXPECT_TRUE( ContainerUtil::containsIf( pOpaque->_listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
     { return input._role == EngineTextureRole::AmbientOcclusion; } ) );
-    // 실행은 여는 첨부가 아닌 선언 입력을 모두 건다(FrameRecorder::registerDeclaredInputs) — AO 는 걸리고 그리는 색 · 깊이는 걸리지 않는다.
+    // 실행은 여는 첨부가 아닌 선언 입력을 모두 건다(FrameGraphExecutor::registerDeclaredInputs) — AO 는 걸리고 그리는 색 · 깊이는 걸리지 않는다.
     SW_EXPECT_FALSE( pOpaque->usesAttachmentAsTarget( hashed_string{ "AOColor" } ) );
     SW_EXPECT_TRUE( pOpaque->usesAttachmentAsTarget( hashed_string{ "SceneColor" } ) );
     SW_EXPECT_TRUE( pOpaque->usesAttachmentAsTarget( hashed_string{ "SceneDepth" } ) );
@@ -2452,7 +2452,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, SkyAtmosphereLutsFeedSkyAndFog )
 
 /**
  * @brief [RenderPipelineAssetTest] 2 단계 가림의 뒤 단계(`LateOcclusion`)는 엔진 디퍼드 · 포워드 프리패스에서 깊이 프리패스 뒤 · 베이스 패스 앞의 뷰 패스이고 XML 은 자리만 적는다
- * @details 쓰는 자원(장면 깊이 · 깊이 사본 · HZB · 컬링 버퍼)은 종류가 선언한다(`FrameRecorder::appendEngineResourceAccesses`) — XML 입력 · 출력 · 셰이더가 비어 있어야 한다.
+ * @details 쓰는 자원(장면 깊이 · 깊이 사본 · HZB · 컬링 버퍼)은 종류가 선언한다(`FrameGraphExecutor::appendEngineResourceAccesses`) — XML 입력 · 출력 · 셰이더가 비어 있어야 한다.
  *          결함이면 뒤 단계가 깊이 프리패스 몸통 안에 숨어 선언 없이 컬링 버퍼를 옮기던 모양으로 돌아가거나, 베이스 패스 뒤에 와 더한 인스턴스가 그 프레임에 빠진다.
  *          변이: XML 에서 패스를 지우면 찾기 단언이, 베이스 패스 뒤로 옮기면 차례 단언이 진다.
  */

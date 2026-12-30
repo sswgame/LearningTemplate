@@ -9,7 +9,7 @@
 
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameGPUCulling.h"
-#include "Engine/Rendering/Renderer/Frame/Execute/FramePassRecorder.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FramePassExecutor.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
@@ -30,7 +30,7 @@ namespace sw
         static void dispatchGPUCull( const FramePassExecuteContext& pass )
         {
             // 차례마다 스레드 하나(인스턴스 버퍼는 칸 순 — 차례 → 칸 목록으로 찾는다)
-            pass._recorder._gpuCulling.dispatchCullAndSort( pass._graph, pass._state._gpuScene.getInstanceOrderCount() );
+            pass._executor._gpuCulling.dispatchCullAndSort( pass._graph, pass._state._gpuScene.getInstanceOrderCount() );
         }
 
         static inline const FramePassExecutorRegistration s_gpuCullExecutor{ "GPUCull", &PassExecutorBody<GPUCullPassExecutor>::dispatchGPUCull };

@@ -396,7 +396,7 @@ namespace sw
          *          옮길 수 있다(https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-resourcebarrier ·
          *          https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdPipelineBarrier.html). DX11 · GL · WebGPU 는 텍스처마다 단일 함수의 일을 한다.
          *          렌더 타깃 상태의 `kRHIBackBufferTexture` 는 스왑체인이고 핸들 0 은 오류로 알리고 그 원소만 버린다. 같은 텍스처가 둘 들면 안 된다. 앨리어싱 시작(`beginTextureAlias`)은 이 묶음 앞에 따로 낸다.
-         *          그래프 레벨 프롤로그(`FrameRecorder::onGraphLevelPrologue`)가 레벨마다 한 번 부른다(언리얼 RDG 가 패스 앞 전이를 한 배치로 내는 자리).
+         *          그래프 레벨 프롤로그(`FrameGraphExecutor::onGraphLevelPrologue`)가 레벨마다 한 번 부른다(언리얼 RDG 가 패스 앞 전이를 한 배치로 내는 자리).
          */
         virtual void transitionTextures( const RHITextureTransition* pTransition, uint32 count ) = 0;
 
@@ -464,7 +464,7 @@ namespace sw
         /**
          * @brief 앞선 모든 GPU 일이 끝나고 그 쓰기가 보인 뒤에 다음 일을 시작하게 하는 전역 장벽입니다. 장벽 누락 찾기(`RenderGraph::setPassBarrier`, 언리얼 `r.RDG.ImmediateMode`)와 셰이더 메시지 링(`GPUMessageChannel::setRingBarrier`)이 쓴다.
          * @note 배포 구성에는 선언도 몸통도 없다. 가상 함수라 `SW_DEV_ONLY_FUNCTION`(함수 포인터 자리)으로는 뺄 수 없어 선언 · 몸통을 조건부 컴파일로 감쌌다.
-         *       부르는 곳은 FrameRecorder 의 템플릿 `issueFullBarrier` 하나다(`SW_DEV_ONLY_FUNCTION` 으로 걸어 배포는 만들지 않는다).
+         *       부르는 곳은 FrameGraphExecutor 의 템플릿 `issueFullBarrier` 하나다(`SW_DEV_ONLY_FUNCTION` 으로 걸어 배포는 만들지 않는다).
          * @details 렌더 패스 밖에서 낸다(열린 패스는 닫는다). 리소스 상태는 바꾸지 않는다. 백엔드:
          *          DX12 는 리소스 없는 UAV 배리어와 리소스 없는 앨리어싱 배리어(문서: "NULL, which indicates that any UAV access could require the barrier"),
          *          Vulkan 은 ALL_COMMANDS → ALL_COMMANDS 전역 VkMemoryBarrier(MEMORY_WRITE → MEMORY_READ | MEMORY_WRITE), GL 은 glMemoryBarrier( GL_ALL_BARRIER_BITS ),

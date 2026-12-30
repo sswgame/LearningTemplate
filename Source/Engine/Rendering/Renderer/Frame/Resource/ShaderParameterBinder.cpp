@@ -324,7 +324,7 @@ namespace sw
              * @brief 3) 셰이더가 선언한 엔진 구조 버퍼를 레이아웃이 미리 계산한 레지스트리 키로 겁니다.
              * @details 구조버퍼(인스턴스 t4, 머티리얼 데이터 t5 …)는 리플렉션이 준 슬롯에 네 백엔드가 각자의 방식으로 건다. DX12 디스크립터 테이블,
              *          Vulkan 슬롯 세트, DX11 SRV 슬롯, GL SSBO. 드로우별로 바뀌는 데이터는 이 버퍼 안의 원소라 바인딩 자체는 패스 · 배치마다 한 번이다.
-             *          텍스처는 목록에 없다. 네이티브는 번호가 CB 에 있고, 에뮬 칸은 `FrameRecorder::bindEngineTextures` · `bindMaterialTextures` 가 건다.
+             *          텍스처는 목록에 없다. 네이티브는 번호가 CB 에 있고, 에뮬 칸은 `FrameGraphExecutor::bindEngineTextures` · `bindMaterialTextures` 가 건다.
              */
             static void bindRegisteredResources( IRHIPassCommandList& cmd, const ShaderBindingLayout& layout, const FrameResourceRegistry& registry,
                                                  const IRHIDevice& device, const hashed_string& passName )

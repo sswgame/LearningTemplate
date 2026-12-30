@@ -46,7 +46,7 @@ namespace sw
      *          같은 모양이다(기억에 의존한 비교). 백엔드의 프레임 시리얼을 바깥에 드러내지 않고 계약 함수 하나만 쓴다(다섯 백엔드가 같은 약속을 이미 테스트로 건다).
      *          완료 값은 공유 칸에 둔다. 디바이스 해제 큐에 맡긴 콜백이 풀보다 오래 살 수 있고(종료 · 장치 교체) 풀이 이동해도 콜백이 같은 칸을 가리킨다.
      *          `signal` 은 `enqueueFrameCompletion` 과 같이 렌더 스레드(프레임을 기록하는 스레드)에서만 부른다. 완료 값은 어느 스레드에서 읽어도 된다.
-     *          펜스를 쓰는 곳은 구간 풀뿐이라 같은 헤더에 둔다(헤더를 따로 두면 `FrameRecorder.h` 가 끌어오는 헤더가 하나 늘어 린트 `header-include-limits` 에 걸린다).
+     *          펜스를 쓰는 곳은 구간 풀뿐이라 같은 헤더에 둔다(헤더를 따로 두면 `FrameGraphExecutor.h` 가 끌어오는 헤더가 하나 늘어 린트 `header-include-limits` 에 걸린다).
      * @code
      *     const uint64 fenceValue = _fence.signal( *pDevice ); // 렌더 스레드, 프레임 기록 중
      *     _allocator.retireDeferred( _fence.getCompletedValue() );

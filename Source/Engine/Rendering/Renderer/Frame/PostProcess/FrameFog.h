@@ -100,7 +100,7 @@ namespace sw
          * @param bHistoryReadable 지난 froxel 기록을 읽을 수 있다(처음 · 컷 · 쉬던 패스를 다시 켠 첫 프레임은 false — 기록 비율 0 으로 이번 표본만 남는다)
          */
         float4 makeTemporalParams( bool bHistoryReadable ) const;
-        /** @brief froxel 기록 비율(`VolumetricFogSettings::_historyWeight`)입니다. froxel 패스가 기록에 적어 정착 조건 `RenderHistoryConvergence` 가 읽는다(`FrameRecorder::declarePassHistoryWeight`). */
+        /** @brief froxel 기록 비율(`VolumetricFogSettings::_historyWeight`)입니다. froxel 패스가 기록에 적어 정착 조건 `RenderHistoryConvergence` 가 읽는다(`FrameGraphExecutor::declarePassHistoryWeight`). */
         float32 getHistoryWeight() const { return _historyWeight; }
         /** @brief 한 프레임에 올리는 연막 구멍의 상한입니다(froxel 마다 훑는 수). */
         static constexpr uint32 kMaxSmokeHoleCount = 64;

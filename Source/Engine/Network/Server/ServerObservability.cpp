@@ -26,16 +26,16 @@
 namespace sw
 {
     /**
-     * @class ServerObservability::FrameRecorder
+     * @class ServerObservability::FrameHistoryRecorder
      * @brief 최근 틱의 이력을 남기고, 느린 틱이면 파일로 덤프하고, 크래시 문맥 파일에 끝부분을 싣습니다.
      */
-    class ServerObservability::FrameRecorder
+    class ServerObservability::FrameHistoryRecorder
     {
     public:
-        explicit FrameRecorder( const ServerConfig& config );
+        explicit FrameHistoryRecorder( const ServerConfig& config );
 
-        FrameRecorder( const FrameRecorder& )            = delete;
-        FrameRecorder& operator=( const FrameRecorder& ) = delete;
+        FrameHistoryRecorder( const FrameHistoryRecorder& )            = delete;
+        FrameHistoryRecorder& operator=( const FrameHistoryRecorder& ) = delete;
 
         /** @brief 틱 하나를 이력에 더하고, 느린 틱(`ServerConfig::_slowTickDump`)이면 간격 제한 안에서 덤프합니다. */
         void record( const ServerFrameHistory::Sample& sample, Duration tickTime, MonotonicNanoseconds now );
@@ -79,10 +79,10 @@ namespace sw
         MonotonicNanoseconds _lastWarning;       ///< 마지막 사용률 경고(1 분에 한 번)
     };
 
-    ServerObservability::FrameRecorder::FrameRecorder( const ServerConfig& config )
+    ServerObservability::FrameHistoryRecorder::FrameHistoryRecorder( const ServerConfig& config )
         : _config{ config }
         , _history{}
-        , _crashExtraTextSource{ &FrameRecorder::writeCrashTail, this }
+        , _crashExtraTextSource{ &FrameHistoryRecorder::writeCrashTail, this }
         , _crashExtraTextSubscription{}
         , _lastDump{}
     {
@@ -92,7 +92,7 @@ namespace sw
             _crashExtraTextSubscription = engine::EngineScopeUtil::getSubsystem<CrashHandler>().registerExtraTextWriter( &_crashExtraTextSource );
     }
 
-    void ServerObservability::FrameRecorder::record( const ServerFrameHistory::Sample& sample, Duration tickTime, MonotonicNanoseconds now )
+    void ServerObservability::FrameHistoryRecorder::record( const ServerFrameHistory::Sample& sample, Duration tickTime, MonotonicNanoseconds now )
     {
         _history.record( sample );
         const Duration slowTick  = _config._slowTickDump;
@@ -105,14 +105,14 @@ namespace sw
         }
     }
 
-    uint32 ServerObservability::FrameRecorder::writeCrashTail( void* pUser, utf8* pOutText, uint32 capacity )
+    uint32 ServerObservability::FrameHistoryRecorder::writeCrashTail( void* pUser, utf8* pOutText, uint32 capacity )
     {
         // 이력 링 버퍼를 직접 읽는다 — 할당 · 잠금 없음. 실을 틱 수는 설정이 정한다(문맥 파일 버퍼 8KB 안).
-        const FrameRecorder* pSelf = static_cast<const FrameRecorder*>( pUser );
+        const FrameHistoryRecorder* pSelf = static_cast<const FrameHistoryRecorder*>( pUser );
         return pSelf == nullptr ? 0u : pSelf->_history.writeCrashTail( pOutText, capacity, static_cast<uint32>( pSelf->_config._ops._crashTailTicks ) );
     }
 
-    void ServerObservability::FrameRecorder::dump( const utf8* pReason, uint64 tickCount ) const
+    void ServerObservability::FrameHistoryRecorder::dump( const utf8* pReason, uint64 tickCount ) const
     {
         if ( _history.getCount() == 0 )
             return;
@@ -173,7 +173,7 @@ namespace sw
         , _healthRegistry{ nullptr }
         , _opsEndpoint{ nullptr }
         , _processMetrics{ nullptr }
-        , _frameRecorder{ nullptr }
+        , _frameHistoryRecorder{ nullptr }
         , _loadWindow{ nullptr }
         , _pTickHistogram{ nullptr }
         , _pDroppedTickCounter{ nullptr }
@@ -214,7 +214,7 @@ namespace sw
         _pServiceConnectionGauge =
             _metricRegistry->registerGauge( "server_service_connections", "Connections held by the server services (online service host and others)" );
         _pTickUtilizationGauge = _metricRegistry->registerGauge( "server_tick_utilization_ratio", "Tick body time divided by wall time over the last second (1.0 = no idle time left)" );
-        _frameRecorder         = make_unique<FrameRecorder>( config );
+        _frameHistoryRecorder  = make_unique<FrameHistoryRecorder>( config );
         _processMetrics        = make_unique<ProcessMetrics>();
         _processMetrics->initialize( _metricRegistry.get(), WallClock::nowUnixMilliseconds() - ( MonotonicClock::now() - processStart ) );
         if ( config._opsPort == 0 )
@@ -253,7 +253,7 @@ namespace sw
         _pServiceConnectionGauge = nullptr;
         _pTickUtilizationGauge   = nullptr;
         _loadWindow.reset();
-        _frameRecorder.reset();
+        _frameHistoryRecorder.reset();
         _healthRegistry.reset();
         _metricRegistry.reset();
         _pServerConfig = nullptr;
@@ -275,7 +275,7 @@ namespace sw
         sample._bodyMicroseconds = tickTime.toMicroseconds();
         sample._connectionCount  = static_cast<uint32>( connectionCount );
         sample._droppedTickTotal = droppedTickTotal;
-        _frameRecorder->record( sample, tickTime, now );
+        _frameHistoryRecorder->record( sample, tickTime, now );
     }
 
     void ServerObservability::addDroppedTicks( uint32 dropped )

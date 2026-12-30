@@ -180,13 +180,13 @@ namespace sw
         uint8 _bReverseCulling{ SW_FALSE };
         /**
          * @brief 정적 메시(`MeshComponent::isStatic`)의 배치입니다. 배치 키라 불투명 배치는 정적과 움직이는 것이 섞이지 않는다(반투명은 그림자 패스가 그리지 않아 섞일 수 있다).
-         * @details 그림자 캐시가 정적 배치만 캐시 층에, 움직이는 배치만 그 위에 그린다(`FrameRecorder::drawLocalShadowTiles`).
+         * @details 그림자 캐시가 정적 배치만 캐시 층에, 움직이는 배치만 그 위에 그린다(`FrameGraphExecutor::drawLocalShadowTiles`).
          *          인스턴스 플래그(`GPUInstance::_instanceFlags`)로 옮기지 않는다. 두 층이 한 그림자 슬롯의 가시 목록을 배치 단위로 나눠 그리므로, 플래그로 가르면 층마다 컬링 슬롯이 하나씩 더 든다.
          */
         uint8 _bStaticShadowCaster{ SW_FALSE };
         /**
          * @brief 이 배치의 인스턴스에 있는 강조 방식 비트(`1 << InstanceHighlightStyle`, None 은 세지 않는다)입니다. 불투명 배치만 세고, LOD 단계 배치는 머리의 값을 받는다.
-         * @details 강조 패스는 자기 방식의 비트가 있는 배치만 그린다(`FrameRecorder::shouldDrawHighlightBatch`, 언리얼 CustomDepth 가 그 플래그의 프리미티브만 그리는 자리).
+         * @details 강조 패스는 자기 방식의 비트가 있는 배치만 그린다(`FrameGraphExecutor::shouldDrawHighlightBatch`, 언리얼 CustomDepth 가 그 플래그의 프리미티브만 그리는 자리).
          *          배치 키가 아니고 인스턴스 내용의 요약이라, 강조나 구성원이 바뀐 빌드에서만 빌더가 다시 센다(`GPUSceneBuilder::computeBatchHighlightMasks`).
          */
         uint8 _highlightStyleMask{ 0 };

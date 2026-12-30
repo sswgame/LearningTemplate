@@ -10,7 +10,7 @@
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameGraphResource.h"
-#include "Engine/Rendering/Renderer/Frame/Execute/FramePassRecorder.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FramePassExecutor.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
@@ -30,29 +30,29 @@ namespace sw
         /** @brief 장면 복셀 칠하기를 기록합니다. 칠하는 프레임에만 버퍼를 등록했다(`beginFrame`). */
         static void dispatchSceneVoxelize( const FramePassExecuteContext& pass )
         {
-            FramePassRecorder&            recorder     = pass._recorder;
+            FramePassExecutor&            executor     = pass._executor;
             const RenderGraphPassContext& graphContext = pass._graph;
             IRHIPassCommandList&          cmd          = *graphContext.getCommandList();
             // 칠하는 프레임에만 등록했다(`beginFrame` — 등록 조건이 곧 실행 조건).
             if ( graphContext.isRegistered( RenderGraphBufferUAV{ FrameGraphResource::sceneVoxelBuffer() } ) == false )
                 return;
             SW_PROFILE_SCOPE( "RT.Probe.Voxelize" );
-            const ComputePipeline voxelizePipeline = recorder._psoManager.getComputePSO( "SceneVoxelize" );
+            const ComputePipeline voxelizePipeline = executor._psoManager.getComputePSO( "SceneVoxelize" );
             for ( uint32 dispatchIndex = 0; dispatchIndex < RealtimeProbeUpdater::kVoxelDispatchCount; ++dispatchIndex )
             {
-                if ( recorder._state._probeUpdater.hasVoxelDispatch( dispatchIndex ) == false )
+                if ( executor._state._probeUpdater.hasVoxelDispatch( dispatchIndex ) == false )
                     continue;
                 if ( dispatchIndex > 0 )
                     graphContext.uavBarrier( RenderGraphBufferUAV{ FrameGraphResource::sceneVoxelBuffer() } ); // 앞 디스패치가 쓴 칸 위에 칠한다
-                recorder._state._probeUpdater.dispatchVoxelPass( cmd, voxelizePipeline, dispatchIndex );
+                executor._state._probeUpdater.dispatchVoxelPass( cmd, voxelizePipeline, dispatchIndex );
             }
-            recorder._state._probeUpdater.finishVoxelize();
+            executor._state._probeUpdater.finishVoxelize();
         }
 
         /** @brief 실시간 프로브 갱신 컴퓨트를 기록합니다. `prepareRealtimeProbes` 가 켠 프레임에만 돕니다. */
         static void dispatchRealtimeProbes( const FramePassExecuteContext& pass )
         {
-            FramePassRecorder&            recorder     = pass._recorder;
+            FramePassExecutor&            executor     = pass._executor;
             const RenderGraphPassContext& graphContext = pass._graph;
             IRHIPassCommandList&          cmd          = *graphContext.getCommandList();
             // 두 쓰기 버퍼는 도는 프레임에만 등록했다(`beginFrame` 의 `shouldUpdateRealtimeProbes` — 등록 조건이 곧 실행 조건). 등록이 없으면(2D 씬 · 프로브 없는 씬) 기록하지 않는다.
@@ -61,7 +61,7 @@ namespace sw
             if ( bRegistered == false )
                 return;
             SW_PROFILE_SCOPE( "RT.Probe.Update" );
-            recorder._state._probeUpdater.dispatch( cmd, recorder._psoManager.getComputePSO( "ProbeUpdate" ), recorder._state._lightBuffer, recorder._instancePlaceholder._srv );
+            executor._state._probeUpdater.dispatch( cmd, executor._psoManager.getComputePSO( "ProbeUpdate" ), executor._state._lightBuffer, executor._instancePlaceholder._srv );
         }
 
         static inline const FramePassExecutorRegistration s_sceneVoxelizeExecutor{ "SceneVoxelize", &PassExecutorBody<RealtimeProbePassExecutor>::dispatchSceneVoxelize };

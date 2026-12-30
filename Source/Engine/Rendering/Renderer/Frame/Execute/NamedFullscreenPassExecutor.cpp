@@ -12,7 +12,7 @@
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/Command/RHITextureParameter.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameGraphExecutor.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
@@ -31,7 +31,7 @@ namespace sw
         /** @brief 이름 바인딩 풀스크린 패스(`Fullscreen`)를 그립니다 — 입력 · 출력 기록 · 값을 PassCB 끝 칸에 이름으로 걸고 첫 컬러 출력에 풀스크린 삼각형 하나를 그린다. */
         static void executeFullscreenPass( const ViewPassExecuteContext& input )
         {
-            FrameRecorder& recorder = input._recorder;
+            FrameGraphExecutor& executor = input._executor;
             // 셰이더가 PassCB 끝에 적은 칸(`SW_PASS_CB_USER_PARAMS`)을 이름으로 채운다: 입력 `g_<입력>Index` · 출력 기록 `g_<출력>HistoryIndex` 는 텍스처 번호, 값 `g_<이름>` 은 패스 상수다.
             // 열쇠는 모두 로드가 intern 했다(`ResolvedAttachment::_indexConstant` · `RenderPassValue::_resolvedConstant`).
             // 텍스처는 입력 차례 다음 기록으로 머티리얼 칸 띠를 빌린다(칸 k). 에뮬 백엔드는 t16+k 에 걸고 셰이더는 서수 k 를, 네이티브는 SRV 번호를 받는다 — 같은 규약을 머티리얼 칸이 이미 쓴다.
@@ -40,20 +40,20 @@ namespace sw
             FramePassContext&                              context  = input._context;
             const RenderGraphPassDesc&                     passDesc = input._passDesc;
             const RenderGraphPassDesc::ResolvedAttachment& target   = input._listDeclaredColor[0];
-            const RHIPipelineStateHandle                   pso      = recorder._psoManager.getPassPSO( passDesc );
+            const RHIPipelineStateHandle                   pso      = executor._psoManager.getPassPSO( passDesc );
             if ( pso == nullptr )
             {
-                SW_LOG_ERROR_ONCE_ID( "FrameRecorder.FullscreenPassNotReady", "Fullscreen pass '%#' has no PSO (its shader did not build - see the FramePSOManager error) - it does not run", passDesc._name );
+                SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.FullscreenPassNotReady", "Fullscreen pass '%#' has no PSO (its shader did not build - see the FramePSOManager error) - it does not run", passDesc._name );
                 return;
             }
             // 출력에 섞는 패스는 읽을 것이 하나도 없으면(앞 패스가 이 뷰에서 모두 빠졌다) 얹을 것이 없다 — 출력이 그대로 답이다.
-            const bool bAnyInput      = ContainerUtil::containsIf( passDesc._listResolvedInput, [&recorder]( const RenderGraphPassDesc::ResolvedAttachment& sourceInput )
-            { return recorder.findTransientAttachment( sourceInput._attachment )._texture != nullptr; } );
+            const bool bAnyInput      = ContainerUtil::containsIf( passDesc._listResolvedInput, [&executor]( const RenderGraphPassDesc::ResolvedAttachment& sourceInput )
+            { return executor.findTransientAttachment( sourceInput._attachment )._texture != nullptr; } );
             const bool bMissingInputs = bAnyInput == false && passDesc._listResolvedInput.empty() == false;
             if ( bMissingInputs && passDesc._resolvedRenderState.isAnyBlendEnabled() )
                 return;
             RHITextureSRVIndex arrNamedSRV[shaderslot::kMaterialTextureCount]{}; // 기본값이 무효 번호다
-            const bool         bNativeBindless = recorder._pDevice->supportsNativeBindlessSampling();
+            const bool         bNativeBindless = executor._pDevice->supportsNativeBindlessSampling();
             uint32             ordinal         = 0;
             // 걸지 않는 칸(이 뷰에서 빠진 패스의 출력 · 버린 기록)은 셰이더가 kInvalidIndex 를 본다.
             const auto bindNamed = [&arrNamedSRV, &ordinal, &context, bNativeBindless]( const hashed_string& indexConstant, RHITextureSRVIndex srv )
@@ -65,16 +65,16 @@ namespace sw
             };
             for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : passDesc._listResolvedInput )
             {
-                const TransientAttachmentPool::Attachment& source = recorder.findTransientAttachment( sourceInput._attachment );
+                const TransientAttachmentPool::Attachment& source = executor.findTransientAttachment( sourceInput._attachment );
                 bindNamed( sourceInput._indexConstant, source._texture != nullptr ? source._srv : RHITextureSRVIndex{} );
             }
             if ( target._historyResource.empty() == false )
-                bindNamed( target._indexConstant, recorder.transitionOutputHistoryForRead( context, passDesc ) );
+                bindNamed( target._indexConstant, executor.transitionOutputHistoryForRead( context, passDesc ) );
             for ( const RenderPassValue& value : passDesc._listValue )
             {
                 context._passValues.setFloat( value._resolvedConstant, value._resolvedValue );
             }
-            recorder.executeFullscreenInto( context, pso, target._attachment, arrNamedSRV );
+            executor.executeFullscreenInto( context, pso, target._attachment, arrNamedSRV );
         }
 
         static inline const ViewPassExecutorRegistration s_namedFullscreenExecutor{ "NamedFullscreen", &PassExecutorBody<NamedFullscreenPassExecutor>::executeFullscreenPass };

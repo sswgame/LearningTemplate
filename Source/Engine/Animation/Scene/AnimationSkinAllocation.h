@@ -31,7 +31,7 @@ namespace sw
     /**
      * @class AnimationSkinAllocation
      * @brief 만들 때 칸 번호를 받고 사라질 때 돌려주는 값입니다(복사 · 이동하지 않는다 — 번호는 주인 하나의 것이다).
-     * @details 번호 목록(`AnimationSkinAllocationRegistrySubsystem`)은 AnimationSkinAllocation.cpp 에만 둔다. GPU 장면 스냅숏 · 프레임 기록기가 이 헤더를 읽으므로 잠금 · 서브시스템 헤더를 끌지 않게 한다.
+     * @details 번호 목록(`AnimationSkinAllocationRegistrySubsystem`)은 AnimationSkinAllocation.cpp 에만 둔다. GPU 장면 스냅숏 · 프레임 그래프 실행기가 이 헤더를 읽으므로 잠금 · 서브시스템 헤더를 끌지 않게 한다.
      */
     class SW_API AnimationSkinAllocation
     {

@@ -72,7 +72,7 @@ namespace sw
         void updateEverySecond( MonotonicNanoseconds now, int32 connectionCount );
 
     private:
-        class FrameRecorder;
+        class FrameHistoryRecorder;
         class LoadWindow;
 
     private:
@@ -81,7 +81,7 @@ namespace sw
         unique_ptr<ServiceHealthRegistry> _healthRegistry;
         unique_ptr<OpsHTTPEndpoint>       _opsEndpoint;
         unique_ptr<ProcessMetrics>        _processMetrics;
-        unique_ptr<FrameRecorder>         _frameRecorder;           ///< 프레임 이력과 덤프
+        unique_ptr<FrameHistoryRecorder>  _frameHistoryRecorder;    ///< 프레임 이력과 덤프
         unique_ptr<LoadWindow>            _loadWindow;              ///< 틱 사용률 창. 서버가 준비되면(`beginLoadWindow`) 선다
         MetricHistogram*                  _pTickHistogram;          ///< server_tick_seconds. 틱 본문 시간.
         MetricCounter*                    _pDroppedTickCounter;     ///< server_dropped_ticks_total

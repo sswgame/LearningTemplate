@@ -8,7 +8,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameGraphExecutor.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
 
@@ -25,11 +25,11 @@ namespace sw
     {
         static void executeGenericFullscreenPass( const ViewPassExecuteContext& input )
         {
-            FrameRecorder& recorder = input._recorder;
-            if ( recorder.prepareGenericFullscreenPass( input ) == false )
+            FrameGraphExecutor& executor = input._executor;
+            if ( executor.prepareGenericFullscreenPass( input ) == false )
                 return;
             // PSO 가 0 이어도 첫 사용의 Clear 로 출력을 연다. 클리어 색은 타깃 첨부의 선언이다(SSAO 의 흰색 = 가림 없음도 AOColor 선언에 있다).
-            recorder.executeFullscreenInto( input._context, recorder._psoManager.getPassPSO( input._passDesc ), input._listDeclaredColor[0]._attachment );
+            executor.executeFullscreenInto( input._context, executor._psoManager.getPassPSO( input._passDesc ), input._listDeclaredColor[0]._attachment );
         }
 
         static inline const ViewPassExecutorRegistration s_genericFullscreenExecutor{ ViewPassExecuteContext::kGenericFullscreenExecutor._pName, &PassExecutorBody<GenericFullscreenPassExecutor>::executeGenericFullscreenPass };

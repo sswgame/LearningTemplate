@@ -170,7 +170,7 @@ namespace sw
                         // 접촉 그림자를 켠 빛이 없는 프레임은 마스크가 모두 1 이다.
                         return sceneState._bContactShadows == SW_TRUE;
                     case RenderPassViewCondition::TemporalAntiAliasing:
-                        // 꺼지면 출력이 원본을 가리키고 지터도 멈춘다(FrameRecorder::applyViewProjection).
+                        // 꺼지면 출력이 원본을 가리키고 지터도 멈춘다(FrameGraphExecutor::applyViewProjection).
                         return frameSettings._antiAliasing == AntiAliasingMethod::TAA;
                     case RenderPassViewCondition::DepthOfField:
                         // 설정 층이 끔 · 핀홀(조리개 0) · 직교는 꺼짐
@@ -504,7 +504,7 @@ namespace sw
                 SW_ASSERT( divisor > 0 );
                 const bool bCompute   = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getDesc()._listPass, attachment._name, _pDevice->supportsNativeBindlessSampling() );
                 const bool bShareable = name != AttachmentNames::getBuiltin()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
-                // 한 렌더 패스 묶음 안에서만 사는 첨부는 타일 GPU 에서 메모리 없는 텍스처다(별칭 계획은 이 첨부를 넣지 않았다, `FrameRecorder::rebuildTransientAliasPlan`).
+                // 한 렌더 패스 묶음 안에서만 사는 첨부는 타일 GPU 에서 메모리 없는 텍스처다(별칭 계획은 이 첨부를 넣지 않았다, `FrameGraphExecutor::rebuildTransientAliasPlan`).
                 const bool bCaptured   = view._captureSerial != 0; // 되읽을 그림이라 메모리에 남아야 한다
                 const bool bMemoryless = attachment.isMemoryless( _pDevice->getCapabilities()._bLazilyAllocatedMemory != SW_FALSE ) && bShadowAtlas == false && bSkyClouds == false &&
                                          attachment.isFixedSize() == false && bCompute == false && bCaptured == false;
@@ -705,11 +705,11 @@ namespace sw
         if ( pool.hasSharedPool() )
             listCacheValid.assign( listPass.size(), SW_FALSE );
         view._skyCache.rememberInputs( sceneState._skyLUTInputs, viewProj, sceneState._cloudFarInputs );
-        // 첨부는 도는 패스가 쓸 때만 있다 — 패스의 종류 · 실행 방식을 가리지 않는다. 아무 패스도 쓰지 않은 첨부는 읽는 쪽이 걸지 않는다(`FrameRecorder::registerPassTexture`).
+        // 첨부는 도는 패스가 쓸 때만 있다 — 패스의 종류 · 실행 방식을 가리지 않는다. 아무 패스도 쓰지 않은 첨부는 읽는 쪽이 걸지 않는다(`FrameGraphExecutor::registerPassTexture`).
         // 빠진 패스의 출력은 이어서 오래(`TransientAttachmentPool::kIdleFramesBeforeRelease`) 빠져 있으면 놓는다. 놓은 GPU 자원은 백엔드 해제 큐가 앞 프레임들이 끝난 뒤에 지운다.
         const bool bAllocated = makeAttachments( view, aliasPlan );
         const bool bReleased  = ageAttachments( pool );
-        // 시간 누적 기록 — 도는 뷰만 있고, 오래 쉬어 출력을 놓은 뷰는 기록도 놓는다. 표본 번호(`g_TemporalSample`)는 렌더러의 지터 위상이다(`FrameRecorder::bindOutputHistory`).
+        // 시간 누적 기록 — 도는 뷰만 있고, 오래 쉬어 출력을 놓은 뷰는 기록도 놓는다. 표본 번호(`g_TemporalSample`)는 렌더러의 지터 위상이다(`FrameGraphExecutor::bindOutputHistory`).
         // 셋업에서 만든다 — 패스 콜백(병렬 기록)이 만들고 bindless 에 등록하면 다른 스레드가 같은 레지스트리를 읽는 도중에 레지스트리가 resize 된다.
         for ( FrameAttachmentHistory& attachmentHistory : view._listAttachmentHistory )
         {

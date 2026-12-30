@@ -25,7 +25,7 @@ namespace sw
     class IRHICommandList;
     class IRHIDevice;
     class IRHIPassCommandList;
-    class FrameRecorder;
+    class FrameGraphExecutor;
     class TaskSubsystem;
 
     /**
@@ -228,8 +228,8 @@ namespace sw
         void              transitionDeclared( const RenderGraphResourceAccess& declared, RenderGraphAccess target, uint32 slot ) const;
 
     private:
-        /// @brief 실행기의 개발 보기(`FrameRecorder::prepareVisualizedAttachment` — `gpu.show` 가 선언 밖 첨부를 읽는 유일한 길)만 전체 리스트에 닿는다. 패스 몸통은 닿지 않는다.
-        friend class FrameRecorder;
+        /// @brief 실행기의 개발 보기(`FrameGraphExecutor::prepareVisualizedAttachment` — `gpu.show` 가 선언 밖 첨부를 읽는 유일한 길)만 전체 리스트에 닿는다. 패스 몸통은 닿지 않는다.
+        friend class FrameGraphExecutor;
         IRHICommandList*                   _pCommandList{ nullptr };    ///< 이 패스의 리스트(전체) — 전이 · UAV 배리어가 쓴다. 밖에는 패스 기록 면으로만 내준다
         vector<RenderGraphResourceAccess>* _pListExitAccess{ nullptr }; ///< 이 패스가 옮긴 접근. 이 패스를 기록하는 스레드만 쓴다
     };

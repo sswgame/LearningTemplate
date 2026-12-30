@@ -35,7 +35,7 @@ namespace sw
     /**
      * @class FrameViewResources
      * @brief 뷰(`FrameViewTarget`)의 GPU 자원을 만들고 놓는 협력 객체입니다. 렌더러가 소유하고 뷰를 인자로 받습니다.
-     * @details 디바이스는 렌더러의 `_pDevice` 변수를 참조한다(`FrameRecorder` 와 같다). 렌더 타깃 목록 공개(`FrameRenderer::publishRenderTargets`)는 렌더러의 몫이라
+     * @details 디바이스는 렌더러의 `_pDevice` 변수를 참조한다(`FrameGraphExecutor` 와 같다). 렌더 타깃 목록 공개(`FrameRenderer::publishRenderTargets`)는 렌더러의 몫이라
      *          패스 고르기는 "목록이 바뀌었나" 만 돌려준다.
      */
     class SW_API FrameViewResources
@@ -121,7 +121,7 @@ namespace sw
          * @details 셋업 단계에서(기록 전) 뷰마다 한 번 부른다. 빠질 수 있는 것은 출력을 혼자 쓰는 일반 풀스크린 패스뿐이고, 파이프라인에 읽는 패스가 하나도 없는 출력의 패스는 그대로 돈다.
          * @param viewProj 이번 프레임 이 뷰의 뷰-투영입니다(지난번 것 `_previousViewProj` 와 같고 물체도 서 있으면 모션 블러는 꺼진 것이다). `_bHistoryReset` 을 정한 뒤 부른다.
          *          패스마다 이번 뷰에 할 일이 있는지는 판정 하나(`isPassEnabledInView` — 꺼진 효과 · 그릴 것 없는 덧그리기)가 정하고, 할 일이 없는 패스와 읽는 쪽이 모두 빠진 패스는
-         *          `FrameViewTarget::_listPassDisabled` 에 적는다. 실행 입구(`FrameRecorder::executePass`)가 그 목록 하나만 보고 기록하지 않는다.
+         *          `FrameViewTarget::_listPassDisabled` 에 적는다. 실행 입구(`FrameGraphExecutor::executePass`)가 그 목록 하나만 보고 기록하지 않는다.
          *          비활성인 덧그리는 패스는 출력이 그대로라 입력을 필요로 하지 않으므로, 그것만 읽는 사본(장면 색 · 깊이)이 빠진다.
          * @param sceneState 이번 프레임의 씬 상태입니다(`ViewPassSceneState`).
          * @param aliasPlan 새로 만드는 첨부가 나눠 쓸 앨리어싱 계획입니다(풀의 세대와 같은 것).
@@ -130,9 +130,9 @@ namespace sw
         [[nodiscard]] PassSelectionResult applyViewPassSelection( FrameViewTarget& view, const float4x4& viewProj, const ViewPassSceneState& sceneState, const RenderGraphAliasPlan& aliasPlan,
                                                                   vector_reference<const ExtensionFramePass> listExtensionPass );
         /**
-         * @brief 고르기(셋업) 때는 모르고 기록 때 정해지는 두 패스를 뷰 계획에서 뺍니다. 기록기(`FrameRecorder::registerViewResources`)가 계획을 고르기 앞에 부른다.
+         * @brief 고르기(셋업) 때는 모르고 기록 때 정해지는 두 패스를 뷰 계획에서 뺍니다. 실행기(`FrameGraphExecutor::registerViewResources`)가 계획을 고르기 앞에 부른다.
          * @details 두 패스 모두 컬러 첨부를 쓰지 않아 첨부 할당 · 원본 잇기는 고르기의 결과 그대로다.
-         * @param bLateOcclusionRegistered 이 뷰에 뒤 단계 자원을 등록했다(`FramePassRecorder::registerViewGraphResources` — 앞 단계가 차례를 적었는지는 프레임 그래프가 정한다). 아니면 `LateOcclusion` 이 빠진다.
+         * @param bLateOcclusionRegistered 이 뷰에 뒤 단계 자원을 등록했다(`FramePassExecutor::registerViewGraphResources` — 앞 단계가 차례를 적었는지는 프레임 그래프가 정한다). 아니면 `LateOcclusion` 이 빠진다.
          * @param bDrawsMainOutputCanvas 주 출력에 마지막으로 그리는 뷰다(프레임 그래프가 컬링하지 못한 추가 뷰를 쉬게 한 뒤에 정해진다). 아니면 `Canvas` 가 빠진다 — 캡처 복사 · 개발 겹치기도 그 뷰의 몫이다.
          */
         static void applyRecordPassSelection( FrameViewTarget& view, const RenderPipelineAsset& pipeline, bool bLateOcclusionRegistered, bool bDrawsMainOutputCanvas );

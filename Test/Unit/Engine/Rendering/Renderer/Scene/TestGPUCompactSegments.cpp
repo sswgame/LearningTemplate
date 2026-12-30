@@ -117,7 +117,7 @@ SW_TEST_CASE( GPUCompactSegmentTest, TextureOnlyDifferenceSplitsOnlyEmulatedBind
 
 /**
  * @brief [GPUCompactSegmentTest] 머티리얼 버퍼를 읽는 셰이더는 그룹 버퍼와 SRV 가 함께 걸린 배치만 그리고, 읽지 않는 셰이더는 버퍼 없이도 그린다
- * @details 머티리얼 없는 배치를 대신 원소로 그리지 않는다(`FrameRecorder::registerMaterialBuffer`). 변이: SRV 나 버퍼 하나만 보면 반쪽 바인딩 경우가 true 가 된다.
+ * @details 머티리얼 없는 배치를 대신 원소로 그리지 않는다(`FrameGraphExecutor::registerMaterialBuffer`). 변이: SRV 나 버퍼 하나만 보면 반쪽 바인딩 경우가 true 가 된다.
  *          버퍼가 없는 머리는 버퍼가 있는 배치와 묶이지 않아(`findMaterialBindingBreak`) 건너뛰어도 남의 드로우를 함께 버리지 않는다.
  */
 SW_TEST_CASE( GPUCompactSegmentTest, MaterialReadingShaderNeedsGroupBuffer )

@@ -2,8 +2,8 @@
  * @file FrameGPUCulling.h
  * @brief GPU 컬링 하나의 상태와 기록입니다 — 이번 프레임에 돌릴 컬링 슬롯, 컬링 · 정렬 · 압축 디스패치, meshlet 컬링, 2 단계 가림의 뒤 단계, 컬링 결과 되읽기.
  * @details 컬링은 프레임 그래프(`GPUCull` — 모든 슬롯)와 뷰 그래프(`LateOcclusion` — 주 시점의 뒤 단계)가 나눠 기록하고, 드로우가 결과(인자 · 가시 목록 · meshlet 인자)를 읽고, 렌더러가
- *          업로드 전에 "GPU 가 개수를 맡나" 를 묻는다. 넷이 같은 상태를 보므로 렌더러(`FrameRenderer`)가 소유하고 두 기록기(`FrameRecorder` · `FramePassRecorder`)는 참조로 쓴다.
- *          HZB 를 짓는 데 쓰는 깊이 사본은 `FramePassRecorder` 의 일이고, 여기 있는 `HZBOcclusion` 은 지은 피라미드로 판정한다(언리얼 `FInstanceCullingManager` 와 HZB 짓기를 나눈 것과 같다).
+ *          업로드 전에 "GPU 가 개수를 맡나" 를 묻는다. 넷이 같은 상태를 보므로 렌더러(`FrameRenderer`)가 소유하고 두 실행기(`FrameGraphExecutor` · `FramePassExecutor`)는 참조로 쓴다.
+ *          HZB 를 짓는 데 쓰는 깊이 사본은 `FramePassExecutor` 의 일이고, 여기 있는 `HZBOcclusion` 은 지은 피라미드로 판정한다(언리얼 `FInstanceCullingManager` 와 HZB 짓기를 나눈 것과 같다).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -74,7 +74,7 @@ namespace sw
         /**
          * @brief 뒤 단계가 이번 프레임 @p view 에서 돌면 주 시점 컬링 버퍼 · 차례 표시를 뷰 자원 표 @p table 의 칸 0 으로 등록하고 true 입니다.
          * @details 등록 조건이 곧 실행 조건이다 — 뒤 단계 패스(`LateOcclusion`)는 차례 표시가 등록됐는지만 보고 돈다. 이 판정이 이번 프레임 "뒤 단계를 기록했는가"(`hasLatePhaseRun`)이기도 하다.
-         *          장면 깊이로 HZB 를 다시 지을 수 있는지는 부르는 쪽(`FramePassRecorder::registerViewGraphResources`)이 먼저 본다.
+         *          장면 깊이로 HZB 를 다시 지을 수 있는지는 부르는 쪽(`FramePassExecutor::registerViewGraphResources`)이 먼저 본다.
          */
         [[nodiscard]] bool registerLatePhaseResources( RenderGraphImportedResourceTable& table, const FrameViewTarget& view );
         /**

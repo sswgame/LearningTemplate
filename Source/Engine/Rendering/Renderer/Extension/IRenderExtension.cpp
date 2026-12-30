@@ -8,7 +8,7 @@
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
 #include "Engine/Rendering/Renderer/Extension/FrameExtensionPasses.h"
-#include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameGraphExecutor.h"
 #include "Engine/Rendering/Renderer/Frame/FramePassContext.h"
 
 namespace sw

@@ -47,7 +47,7 @@ static const uint kInvalidIndex = 0xFFFFFFFFu;
     #define SW_SEPARATE_SAMPLER_EMULATION 1
 #endif
 // 단계 바인딩 한도. 컴파일러가 형식마다 Config/Build/CookContract.json 의 값을 SW_STAGE_TEXTURE_UNIT_LIMIT · SW_STAGE_STORAGE_BUFFER_LIMIT 로 넣는다(없으면 bindless · 넉넉한 장치).
-// 셰이더는 API 이름 대신 이 한도로 칸을 뺀다(언리얼 Platform.ush 의 능력 매크로 자리). C++ 는 리플렉션에 그 칸이 없으면 묶지 않는다(FrameRecorder::canMergeShadowTiles).
+// 셰이더는 API 이름 대신 이 한도로 칸을 뺀다(언리얼 Platform.ush 의 능력 매크로 자리). C++ 는 리플렉션에 그 칸이 없으면 묶지 않는다(FrameGraphExecutor::canMergeShadowTiles).
 // 단계 텍스처 예산 — 표면 · 조명 셰이더가 고를 수 있는 읽기를 우선순위대로 남는 칸에 넣는다. 읽는 쪽은 한도가 아니라 기능 이름(SW_SURFACE_READS_*)을 본다.
 // 남는 칸은 컴파일마다 다르다: 한도 - 조명이 늘 읽는 칸 - 셰이더가 더 읽는 칸 - 머티리얼 칸. 웹(16)만 모자랄 수 있고 DX11(128) · GL(32)은 모두 든다.
 // 웹에서 무엇이 빠지는지는 머티리얼 텍스처 수가 정한다(docs/agents/Platform.md "차이를 가르는 법"의 표면 읽기 줄). 덜 세면 그림이 아니라 쿠킹이 멈춘다(ShaderBindingValidator::validateStageTextureUnitLimit).

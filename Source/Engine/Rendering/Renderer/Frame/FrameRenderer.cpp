@@ -83,7 +83,7 @@ namespace sw
         , _pCapture{ IFrameCapture::create( _pDevice, _state.getMainView()._transientPool, _pipelineResource ) }
         , _displayEncode{ _pDevice, _psoManager }
         , _gpuCulling{ _pDevice, _pipelineResource, _state, _psoManager }
-        , _recorder{ _pDevice, _pipelineResource, _state, _psoManager, _autoExposure, _upscale, _fog, _extensionHost, _pCapture.get(), _displayEncode, _gpuCulling }
+        , _frameGraphExecutor{ _pDevice, _pipelineResource, _state, _psoManager, _autoExposure, _upscale, _fog, _extensionHost, _pCapture.get(), _displayEncode, _gpuCulling }
         , _statusMessage{}
         , _publishedDisplaySceneTarget{ 0 }
         , _status{ FrameRendererStatus::Uninitialized }
@@ -194,7 +194,7 @@ namespace sw
         _state._graph.clear();
         _state._frameGraph.clear();
         // 패스 실행의 그래프 실행 상태(이름별 리소스 상태)와 프레임 리스트도 이 디바이스의 것이다.
-        _recorder.clearDevice();
+        _frameGraphExecutor.clearDevice();
         _pDevice = nullptr;
         // 다음 디바이스(백엔드 교체)는 새 GPU 컨텍스트를 연다. 같은 주소에 새 디바이스가 생겨도 옛 시계 기준을 쓰지 않도록 버린다.
         _state._gpuPassTimeline.clearDevice();
@@ -281,7 +281,7 @@ namespace sw
         releasePassResources();
         createPassResources();
         // 그래프를 묶어 앨리어싱 계획을 먼저 짓는다 — 풀은 그 세대로 맞춘다.
-        _bCallbacksBound = _recorder.registerPassCallbacks() ? SW_TRUE : SW_FALSE;
+        _bCallbacksBound = _frameGraphExecutor.registerPassCallbacks() ? SW_TRUE : SW_FALSE;
         updateOutputSize( 0, 0 );
         if ( _pDevice != nullptr )
         {
@@ -408,7 +408,7 @@ namespace sw
         _state._devSettings = devSettings;
         // 패스 고르기가 보는 것을 먼저 갖춘다 — 묶은 그래프의 앨리어싱 계획(확장 선언이 바뀌면 첨부의 수명이 바뀐다) → 풀 크기 → 씬 상태 → 고르기(주 시점 · 추가 뷰).
         if ( _bCallbacksBound == SW_FALSE )
-            _bCallbacksBound = _recorder.registerPassCallbacks() ? SW_TRUE : SW_FALSE;
+            _bCallbacksBound = _frameGraphExecutor.registerPassCallbacks() ? SW_TRUE : SW_FALSE;
         {
             // 그래프 앞의 준비 단계다. 업로드 토큰은 이 구간에서만 살고 그래프 기록(`submitFrame`) 전에 닫힌다.
             const RHIUploadPhase phase{ *pDevice, RHIUploadPhaseKey{} };
@@ -439,7 +439,7 @@ namespace sw
                 }
             }
             // 값 업로드와 바인딩은 드로우 직전에 ShaderParameterBinder 가 한다. 여기서는 시드만 채운다.
-            _recorder.resetViewRecordState();
+            _frameGraphExecutor.resetViewRecordState();
 
             if ( _state._host.isMainRenderer() )
                 SW_DEV_CALL( _renderFrame, onGraphsReady( _state._graph, _state._frameGraph, _state._devSettings ) );
@@ -555,7 +555,7 @@ namespace sw
         const VFXGPUSimulation::LightAssignment lightAssignment = VFXGPUSimulation::assignLightRanges( _state._gpuScene.getParticleBatches(), _state._gpuScene.getVFXMeshEmitters(), _listScratchGPULightRange );
         _state._lightBuffer.update( phase, _listScratchGridViewProj, producer, lightAssignment._slotCount );
         // 상한을 넘은 프레임은 빛을 골라 줄여 번호가 당겨진다 — 목록 번호를 싣는 주 시점 그림자 상수(접촉 그림자 채널)를 올라간 번호로 다시 싣는다(updateEngineConstants 가 먼저 돌았다).
-        _recorder.applyViewShadowConstants( _state._frameContext, _state.getMainView()._shadow );
+        _frameGraphExecutor.applyViewShadowConstants( _state._frameContext, _state.getMainView()._shadow );
     }
 
     LightGridProducer FrameRenderer::selectLightGridProducer()
@@ -605,41 +605,41 @@ namespace sw
             runFrameFeaturePhase( FrameFeaturePhase::PreRenderFrame, phase );
         }
         // 셰이더 메시지 선택도 그래프 앞에서 올린다(프레임 그래프의 `beginFrame` 이 링을 UAV 로 옮긴다).
-        _recorder.getFramePassRecorder().prepareGPUMessageControl( phase );
+        _frameGraphExecutor.getFramePassExecutor().prepareGPUMessageControl( phase );
     }
 
     bool FrameRenderer::submitFrame( IRHIDevice* pDevice, const utf8* pCallerName )
     {
         {
             SW_PROFILE_SCOPE( "RT.Packet.prepareCommandList" );
-            if ( _recorder.prepareCommandList( pDevice, pCallerName ) == false )
+            if ( _frameGraphExecutor.prepareCommandList( pDevice, pCallerName ) == false )
                 return false;
         }
 
         bool bOk = false;
         {
             SW_PROFILE_SCOPE( "RT.Packet.submitGraph" ); // 안쪽 `RT.Graph.executeParallel` 과의 차이가 그래프 바깥의 기록 준비 · 제출이다
-            bOk = _recorder.submitGraph( pDevice );
+            bOk = _frameGraphExecutor.submitGraph( pDevice );
         }
         _watchValues._occlusionTilesBuilt.store( _state.getMainView()._depthHistory._bOcclusionTilesThisFrame == SW_TRUE ? 1u : 0u );
         _watchValues._occlusionTwoPhase.store( _gpuCulling.isTwoPhaseOcclusionEnabled() ? 1u : 0u );
         _watchValues._occlusionLatePhase.store( _gpuCulling.hasLatePhaseRun() ? 1u : 0u );
-        _watchValues._meshletDraws.store( _recorder.getDrawCounters().getMeshletDrawCount() );
-        _watchValues._meshletShadowDraws.store( _recorder.getDrawCounters().getMeshletShadowDrawCount() );
+        _watchValues._meshletDraws.store( _frameGraphExecutor.getDrawCounters().getMeshletDrawCount() );
+        _watchValues._meshletShadowDraws.store( _frameGraphExecutor.getDrawCounters().getMeshletShadowDrawCount() );
         _watchValues._virtualShadowPages.store( _state._virtualShadow.getResidentPageCount() );
         _watchValues._virtualShadowPagesDrawn.store( static_cast<uint32>( _state._virtualShadow.getPageDraws().size() ) );
         _watchValues._strandHairStrands.store( _state._strandHairRenderer.computeSimulatedStrandCount() );
         _watchValues._strandHairShadowDraws.store( _state._strandHairRenderer.getShadowDrawCount() );
         _watchValues._waterRippleSources.store( _state._waterRipple.getSourceCount() );
         const uint32 pendingCodePSOs = _psoManager.takePendingGlobalPSOCount() + static_cast<uint32>( _listPassPSOChange.size() ); // 코드 PSO 와 패스 PSO 도 만드는 중이다
-        _lastPendingPSOBatchCount    = _recorder.getDrawCounters().getPendingPSOBatchCount() + pendingCodePSOs;
-        _lastBuildingPSOBatchCount   = _recorder.getDrawCounters().getBuildingPSOBatchCount() + pendingCodePSOs;
-        _lastFailedBatchCount        = _recorder.getDrawCounters().getFailedBatchCount();
+        _lastPendingPSOBatchCount    = _frameGraphExecutor.getDrawCounters().getPendingPSOBatchCount() + pendingCodePSOs;
+        _lastBuildingPSOBatchCount   = _frameGraphExecutor.getDrawCounters().getBuildingPSOBatchCount() + pendingCodePSOs;
+        _lastFailedBatchCount        = _frameGraphExecutor.getDrawCounters().getFailedBatchCount();
         // 물체가 빠진 면이 반사에 들어가지 않게 한다(다른 캡처의 `CaptureReadiness::isFrameComplete` 와 같은 까닭). 만드는 중인 배치만 세므로 끝나면 0 이다.
         if ( _lastPendingPSOBatchCount != 0 )
             _viewResources.getViewCapture().discardDrawn();
-        _watchValues._psoBaseFallbackBatches.store( _recorder.getDrawCounters().getBaseFallbackPSOBatchCount() );
-        _watchValues._psoBaseFallbackBatchesTotal.add( _recorder.getDrawCounters().getBaseFallbackPSOBatchCount() );
+        _watchValues._psoBaseFallbackBatches.store( _frameGraphExecutor.getDrawCounters().getBaseFallbackPSOBatchCount() );
+        _watchValues._psoBaseFallbackBatchesTotal.add( _frameGraphExecutor.getDrawCounters().getBaseFallbackPSOBatchCount() );
         // 타임스탬프 슬롯은 디바이스에 하나다 — 미리보기 렌더러가 읽고 켜고 끄면 주 렌더러의 GPU 시간이 흔들린다.
         // 시계가 스위치를 맞추고 끝난 프레임을 읽는다(자동 렌더 배율 표본). 읽은 프레임 한 벌을 프로파일러도 받는다.
         if ( _state._host._pProfiler != nullptr )
@@ -777,13 +777,13 @@ namespace sw
         //
         // 주 시점 뷰-투영은 호출자가 카메라에서 만들어 넘긴다(씬 직접 경로는 씬의 게임 카메라, 패킷 경로는 패킷의 주 시점).
         // 그림자는 `applyFrameShadow` 가 준비한 주 시점의 것이다(그림자 빛이 없으면 그림자 없는 뷰).
-        _recorder.applyViewShadowConstants( context, _state.getMainView()._shadow );
+        _frameGraphExecutor.applyViewShadowConstants( context, _state.getMainView()._shadow );
         _state.getMainView()._shadowCullInput.setViewProjection( _state.getMainView()._shadow._cullViewProj );
 
         _state.getMainView().beginViewHistory();
         // 지난 뷰-투영과 견주므로 applyViewProjection(지난 것을 이번 것으로 바꾼다) 앞이다.
         // 주 시점의 첨부만 렌더 타깃 목록(에디터 패널)에 싣는다 — 가리키는 곳이 바뀌거나 타깃을 만들고 놓았을 때만 다시 싣는다.
-        // 주 시점만 컬링 되읽기로 숨은 배치 종류(굴절 · 왜곡)의 패스를 뺀다(추가 뷰는 되읽기가 없어 씬에 있는지만 본다). 절두체는 주 시점 컬링과 같은 지터 없는 행렬이다(`FrameRecorder::applyViewProjection`).
+        // 주 시점만 컬링 되읽기로 숨은 배치 종류(굴절 · 왜곡)의 패스를 뺀다(추가 뷰는 되읽기가 없어 씬에 있는지만 본다). 절두체는 주 시점 컬링과 같은 지터 없는 행렬이다(`FrameGraphExecutor::applyViewProjection`).
         // 데칼 · 접촉 그림자는 CPU 가 그 프레임에 아는 경계로 좁힌다(`narrowSceneStateToView` — 추가 뷰도 같다).
         const bool                             bHoldCulling   = _state._settings._bFreezeCulling != SW_FALSE && _state.getMainView()._cullInput._bHasFrustum == SW_TRUE;
         const Frustum                          mainFrustum    = bHoldCulling ? _state.getMainView()._cullInput._frustum : Frustum::fromViewProjection( mainViewProj );
@@ -803,7 +803,7 @@ namespace sw
             publishRenderTargets();
         if ( selection._bTargetsChanged == SW_TRUE )
             reportRenderTargetMemory();
-        _recorder.applyViewProjection( context, _state.getMainView(), mainViewProj );
+        _frameGraphExecutor.applyViewProjection( context, _state.getMainView(), mainViewProj );
 
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::KeyLightDirIntensity ), _state._frameLight._dirIntensity );
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::KeyLightColor ), _state._frameLight._colorAmbient );
@@ -828,7 +828,7 @@ namespace sw
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::OutlineColor ), kDefaultOutlineColor );
         // 지난 프레임 어느 뷰도 묻지 않은 후처리 머티리얼의 원소 버퍼를 놓는다.
         _postProcessMaterials.pruneUnused();
-        _recorder.applyViewEngineConstants( context, _state.getMainView() );
+        _frameGraphExecutor.applyViewEngineConstants( context, _state.getMainView() );
     }
 
     void FrameRenderer::requestPipeline( const RenderPipelineRequest& pipeline, PassPSOReadyDelegate onReady )
@@ -949,7 +949,7 @@ namespace sw
             createPassResources();
             return;
         }
-        _recorder.ensureNanCheck();
+        _frameGraphExecutor.ensureNanCheck();
         createPassPSOs();
         _passResourcesEnvironment = _psoManager.getPassEnvironment();
     }
@@ -992,7 +992,7 @@ namespace sw
         _state._deform.createConstantBuffers( _pDevice );
 
         // 패스 실행의 상주 자원(assert 링 · NaN 감시 · 컬링 자리표)을 PSO 보다 먼저 만든다 — assert 변형 PSO 는 assert 링 없이는 돌릴 수 없다.
-        _recorder.ensureResources();
+        _frameGraphExecutor.ensureResources();
 
         // 엔진 패스 PSO · 출력 포맷 변형(셋업에서만 만든다 — 패스는 병렬로 기록된다).
         createPassPSOs();
@@ -1043,7 +1043,7 @@ namespace sw
         }
         // 그림자 타일의 컬링 상수버퍼도 마찬가지다(assignCullSlots 가 다시 만든다).
         _state._cullSlots.release( _pDevice );
-        _recorder.releaseResources();
+        _frameGraphExecutor.releaseResources();
         _state._deform._meshMorphPool.release( _pDevice );
         _state._deform._vertexAnimationPool.release( _pDevice );
         // 기능이 쥔 디바이스 자원(라이트 버퍼 · 안개 · 프로브 · 캔버스 · 입자 …)은 기능 표가 놓는다. 다음 프레임의 준비 단계가 다시 만든다.
@@ -1054,7 +1054,7 @@ namespace sw
 
     void FrameRenderer::resetEngineCbRing()
     {
-        // 슬롯은 그리기가 PassCB 를 올릴 때 받는다(`FrameRecorder::bindForDraw`). 시드 문맥은 슬롯을 들지 않는다 — 복사한 문맥들이 한 슬롯을 나눠 쓰지 않게.
+        // 슬롯은 그리기가 PassCB 를 올릴 때 받는다(`FrameGraphExecutor::bindForDraw`). 시드 문맥은 슬롯을 들지 않는다 — 복사한 문맥들이 한 슬롯을 나눠 쓰지 않게.
         _state._engineCbRing.beginFrame();
         _state._frameContext._passCb      = RHIBufferSlice{};
         _state._frameContext._passCbIndex = kInvalidDescriptorIndex;
@@ -1215,7 +1215,7 @@ namespace sw
     void FrameRenderer::publishRenderTargets() const
     {
         RenderTargetRegistrySubsystem* const pRegistry = _state._host._pRenderTargets; // 목록은 주 렌더러의 것이다(화면 밖 렌더러는 호스트가 없다)
-        IRenderFrameValidator* const         pChecks   = _recorder.findDebugChecks();
+        IRenderFrameValidator* const         pChecks   = _frameGraphExecutor.findDebugChecks();
         if ( pRegistry == nullptr || pChecks == nullptr )
             return;
 
@@ -1429,7 +1429,7 @@ namespace sw
         if ( bBorrowRenderTexture )
         {
             TextureCache& textures = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
-            textures.getRenderTargetDeclarationSink().declareRenderTarget( request._renderTexture.view(), request._outputWidth, request._outputHeight, RenderTargetColorSpace::Linear ); // 선형 장면 값(FrameRecorder `g_DisplayOutput.z`)
+            textures.getRenderTargetDeclarationSink().declareRenderTarget( request._renderTexture.view(), request._outputWidth, request._outputHeight, RenderTargetColorSpace::Linear ); // 선형 장면 값(FrameGraphExecutor `g_DisplayOutput.z`)
             // 기다리지 않고 요청한다 — 0 채우기 전송은 진행 중인 프레임 뒤에 실행되므로(전송 계약 3) 이 스레드의 펌프가 끝낸다(`CanvasTextureReferences::prepareTargets` 와 같다).
             // 옛 경로의 핸들은 덮어쓰며 놓인다(캐시에 돌려준다).
             view._output._load     = textures.request( request._renderTexture.view(), TaskExecutionThread::Worker, TextureStreamingGroup::NeverStream );
@@ -1515,7 +1515,7 @@ namespace sw
             if ( bWaited )
             {
                 sample.addTemporalView( pView->_cameraStillFrameCount, _state._temporalJitter.getNextSampleIndex( pView->computeTemporalJitterPhaseCount() ) );
-                // 고정 비율 기록(볼륨 구름 · 볼륨 안개)은 첫 표본의 남은 몫을 기다린다(조건 `RenderHistoryConvergence`). 비율은 그 패스가 적었다(`FrameRecorder::declarePassHistoryWeight`).
+                // 고정 비율 기록(볼륨 구름 · 볼륨 안개)은 첫 표본의 남은 몫을 기다린다(조건 `RenderHistoryConvergence`). 비율은 그 패스가 적었다(`FrameGraphExecutor::declarePassHistoryWeight`).
                 // Adaptive(TAA)는 위 정지 프레임 · 지터 위상이, Feedback(잔상)은 아무 조건도 기다리지 않는다(`RenderHistoryBlend`).
                 for ( const FrameAttachmentHistory& attachmentHistory : pView->_listAttachmentHistory )
                 {
@@ -1524,7 +1524,7 @@ namespace sw
                     if ( attachmentHistory.hasDeclaredHistoryWeight() == false )
                     {
                         // 몫이 1 로 남아 정착이 끝나지 않는다. 비율을 모른 채 준비됨으로 넘기면 덜 모인 기록이 사진에 찍힌다
-                        SW_LOG_ERROR_ONCE_ID( "FrameRenderer.HistoryWeightUndeclared", "Attachment '%#' is a FixedWeight history but its pass never declared the weight (FrameRecorder::declarePassHistoryWeight)",
+                        SW_LOG_ERROR_ONCE_ID( "FrameRenderer.HistoryWeightUndeclared", "Attachment '%#' is a FixedWeight history but its pass never declared the weight (FrameGraphExecutor::declarePassHistoryWeight)",
                                               attachmentHistory._attachment.c_str() );
                     }
                     sample.addFixedWeightHistory( attachmentHistory._accumulatedFrames, attachmentHistory.computeFirstSampleShare() );
@@ -1714,7 +1714,7 @@ namespace sw
         static void releasePathTextures( FrameRenderer& renderer, IRHIDevice* /*pDevice*/ ) { renderer._state._pathTextures.release(); }
         static void releasePostProcessMaterials( FrameRenderer& renderer, IRHIDevice* /*pDevice*/ ) { renderer._postProcessMaterials.release(); }
         static void releaseShadowCache( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._shadowCache.releaseLayer( pDevice ); }
-        // 그림자 타일 표: 뷰마다의 캐스케이드가 정해진 뒤(뷰 준비) 올린다. 그림자 패스가 타일을 한 묶음으로 그릴 때 정점 셰이더가 읽는다(`FrameRecorder::drawShadowTiles`).
+        // 그림자 타일 표: 뷰마다의 캐스케이드가 정해진 뒤(뷰 준비) 올린다. 그림자 패스가 타일을 한 묶음으로 그릴 때 정점 셰이더가 읽는다(`FrameGraphExecutor::drawShadowTiles`).
         static void beginShadowTileViews( FrameRenderer& renderer, const RHIUploadPhase& phase )
         {
             FrameRenderState& state = renderer._state;
@@ -1769,7 +1769,7 @@ namespace sw
             state._particleRenderer.ensurePSO( renderer._psoManager, state._gpuScene.getParticleBatches().empty() == false );
             state._particleRenderer.prepareFrame( phase, state._gpuScene.getParticleBatches(), vector_reference<const uint32>( state._gpuScene.getParticleOrder() ), state._gpuScene.getVFXMeshEmitters(),
                                                   vector_reference<const VFXGPUParticleSortJob>( state._gpuScene.getGPUParticleSortJobs() ), state._gpuScene.getGPUParticleOrderCount(),
-                                                  renderer._recorder.getFramePassRecorder().makeVFXSimulationInput() );
+                                                  renderer._frameGraphExecutor.getFramePassExecutor().makeVFXSimulationInput() );
         }
         static void releaseParticles( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._particleRenderer.release( pDevice ); }
         static void warmStrandHair( FrameRenderer& renderer, vector<RHIPipelineStateDesc>& inoutListDesc )

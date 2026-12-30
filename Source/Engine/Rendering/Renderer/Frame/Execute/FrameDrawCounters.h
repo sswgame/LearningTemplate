@@ -62,7 +62,7 @@ namespace sw
     private:
         atomic<uint32> _pending{ 0 };
         atomic<uint32> _failed{ 0 };
-        atomic<uint32> _fallback{ 0 };     ///< 직전 · 기본 변형으로 그린 것 모두. 다시 그리지 않는 그림자 캐시 층에는 굳으면 안 된다(`FrameRecorder::prepareShadowCacheLayer`)
+        atomic<uint32> _fallback{ 0 };     ///< 직전 · 기본 변형으로 그린 것 모두. 다시 그리지 않는 그림자 캐시 층에는 굳으면 안 된다(`FrameGraphExecutor::prepareShadowCacheLayer`)
         atomic<uint32> _baseFallback{ 0 }; ///< `_fallback` 가운데 기본 변형
         atomic<uint32> _meshlet{ 0 };
         atomic<uint32> _meshletShadow{ 0 };

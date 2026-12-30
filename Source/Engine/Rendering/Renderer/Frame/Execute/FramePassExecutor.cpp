@@ -1,5 +1,5 @@
 /**
- * @file FramePassRecorder.cpp
+ * @file FramePassExecutor.cpp
  * @brief 프레임 패스 실행기입니다 — 프레임 시작의 자원 등록, 실행 원형이 함께 쓰는 도움 함수(깊이 사본 · 장면 깊이 HZB · 입자 입력), 프레임 끝의 되읽기.
  *        패스 종류마다의 기록(실행 원형)은 `<원형>PassExecutor.cpp` 가 몸통과 등록 줄을 든다(PassExecutorRegistration.h).
  * @details 순서는 여기에 없다. 파이프라인 XML 의 `_listFramePass` 가 자원(`_listResource`)의 읽기 · 쓰기로 선언하고 프레임 그래프가 정한다
@@ -9,7 +9,7 @@
  */
 #include "pch.h"
 
-#include "Engine/Rendering/Renderer/Frame/Execute/FramePassRecorder.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FramePassExecutor.h"
 
 #include "Core/Registry/RegistrationList.h"
 
@@ -31,7 +31,7 @@
 
 namespace sw
 {
-    FramePassRecorder::FramePassRecorder( IRHIDevice* const& pDevice, FrameRenderState& state, FramePSOManager& psoManager, FrameGPUCulling& gpuCulling )
+    FramePassExecutor::FramePassExecutor( IRHIDevice* const& pDevice, FrameRenderState& state, FramePSOManager& psoManager, FrameGPUCulling& gpuCulling )
         : _pDevice{ pDevice }
         , _state{ state }
         , _psoManager{ psoManager }
@@ -39,29 +39,29 @@ namespace sw
     {
     }
 
-    const vector<hashed_string>& FramePassRecorder::getReadsAfterFrameGraph() const
+    const vector<hashed_string>& FramePassExecutor::getReadsAfterFrameGraph() const
     {
         return _state._particleRenderer.getGPUSimulation().writesParticleLights() ? FrameGraphResource::getMeshInputAndLights() : FrameGraphResource::getMeshInput();
     }
 
-    void FramePassRecorder::ensureResources()
+    void FramePassExecutor::ensureResources()
     {
         // 셰이더 메시지 링은 PSO 보다 먼저 만든다 — 메시지 변형 PSO 는 이 버퍼 없이는 돌릴 수 없으므로 만들지 못하면 멈춘다(폴백 없음).
         if ( _state._gpuMessages.initialize( _pDevice ) == false )
             FatalFormat::reportFatalError( "GPU messages are on but the message ring could not be created - see the log above" );
         const GPUInstance noInstance{};
         if ( _instancePlaceholder.ensureCapacity( _pDevice, sizeof( GPUInstance ), 1, RHIBufferUsage::ShaderResource, true, false, &noInstance ) == false )
-            SW_LOG_ERROR_ID( "FramePassRecorder.FailedCreateInstancePlaceholder", "마커 투영의 인스턴스 자리 표시 버퍼를 만들지 못했다 - GPU 로 투영하는 마커가 빈 슬롯을 바인딩한다" );
+            SW_LOG_ERROR_ID( "FramePassExecutor.FailedCreateInstancePlaceholder", "마커 투영의 인스턴스 자리 표시 버퍼를 만들지 못했다 - GPU 로 투영하는 마커가 빈 슬롯을 바인딩한다" );
     }
 
-    void FramePassRecorder::releaseResources()
+    void FramePassExecutor::releaseResources()
     {
         _instancePlaceholder.release( _pDevice );
         _state._gpuMessages.shutdown();
         _state._vfxMeshReadback.release( _pDevice );
     }
 
-    void FramePassRecorder::beginFrame( IRHICommandList& cmd, RenderGraphImportedResourceTable& table )
+    void FramePassExecutor::beginFrame( IRHICommandList& cmd, RenderGraphImportedResourceTable& table )
     {
         _state._gpuMessages.poll();
         _state._vfxMeshReadback.poll();
@@ -108,13 +108,13 @@ namespace sw
             table.registerBuffer( FrameGraphResource::canvasMarkers(), 0, _state._canvasRenderer.getQuadBuffer(), RenderGraphAccess::ShaderRead );
     }
 
-    void FramePassRecorder::prepareGPUMessageControl( const RHIUploadPhase& phase )
+    void FramePassExecutor::prepareGPUMessageControl( const RHIUploadPhase& phase )
     {
         // 이번 프레임의 출력 선택(`GPUMessageSelection`)과 로그 예산을 그래프 기록 전에 올린다.
         _state._gpuMessages.updateControl( phase, _state._devSettings._messageSelection, _state._settings._diagnostics._gpuMessageLogBudget );
     }
 
-    void FramePassRecorder::executePass( const hashed_string& type, const RenderGraphPassContext& graphContext )
+    void FramePassExecutor::executePass( const hashed_string& type, const RenderGraphPassContext& graphContext )
     {
         // 리스트가 없으면(GPU 없는 테스트) 기록하지 않는다. 실행 함수는 패스 기록 면(`graphContext.getCommandList()`)이 있다고 보고 쓴다 — 전이는 이 패스가 쓰기로 선언한 자원의
         // `RenderGraphPassContext::transition` 뿐이다.
@@ -129,7 +129,7 @@ namespace sw
 
     SW_DEFINE_REGISTRY( FramePassExecuteContext::getPassExecutorEntries, FramePassExecutorRegistration::EntryList, RegistrationOrder::Insertion, TextCase::IgnoreCase )
 
-    FramePassRecorder::PassExecutor FramePassRecorder::findPassExecutor( const hashed_string& type )
+    FramePassExecutor::PassExecutor FramePassExecutor::findPassExecutor( const hashed_string& type )
     {
         // 프레임 패스 종류의 줄이 원형을 이름으로 고른다(`RenderPassTypeInfo::getExecutorName`). 이름을 적지 않은 프레임 패스는 표 검사가 거절한다.
         const RenderPassTypeInfo& info           = RenderPassTypeInfo::find( type );
@@ -137,18 +137,18 @@ namespace sw
         return bNamesExecutor ? FramePassExecutorRegistration::find( info.getExecutorName() ) : nullptr;
     }
 
-    void FramePassRecorder::endFrame( IRHICommandList& cmd )
+    void FramePassExecutor::endFrame( IRHICommandList& cmd )
     {
         // 프레임 그래프의 디스패치가 끝났다 — 링을 읽기 버퍼로 복사하는 명령을 넣는다(그래픽스 패스의 기록은 다음 프레임 사본에 실린다).
         _state._gpuMessages.requestReadback( cmd );
         // 가림 타일의 되읽기 — 짓기(HZBBuild 패스)와 컬링이 끝난 프레임 끝이다. 컬링이 없는 백엔드(DX11)는 짓지 않는다.
         _gpuCulling.getOcclusion().requestReadback( cmd, _pDevice, _gpuCulling.isOcclusionCullingEnabled(), _state.getMainView() );
-        // 2 단계 가림의 뒤 단계는 뷰 그래프에서 개수를 더한다 — 그 프레임의 컬링 결과는 뷰 뒤에 복사한다(`FrameRecorder::recordFrameTail`).
+        // 2 단계 가림의 뒤 단계는 뷰 그래프에서 개수를 더한다 — 그 프레임의 컬링 결과는 뷰 뒤에 복사한다(`FrameGraphExecutor::recordFrameTail`).
         if ( _gpuCulling.needsCullReadbackAfterViews() == false )
             requestCullResultReadback( cmd );
     }
 
-    void FramePassRecorder::requestCullResultReadback( IRHICommandList& cmd )
+    void FramePassExecutor::requestCullResultReadback( IRHICommandList& cmd )
     {
         if ( _pDevice == nullptr )
             return;
@@ -158,7 +158,7 @@ namespace sw
         _gpuCulling.requestVisibilityReadback( cmd );
     }
 
-    bool FramePassRecorder::shouldAnimateInstances() const
+    bool FramePassExecutor::shouldAnimateInstances() const
     {
         // 회전을 요청한 인스턴스가 하나도 없으면 디스패치 자체를 건너뛴다. 안 그러면 회전을 쓰지 않는 씬도
         // 매 프레임 인스턴스당 96바이트를 읽고 아무 일도 하지 않는다. 컬링 능력과는 무관하다(DX11 도 돈다).
@@ -168,23 +168,23 @@ namespace sw
                _state._gpuScene.getInstanceBuffer()._uav != kInvalidDescriptorIndex;
     }
 
-    bool FramePassRecorder::canCopyDepthHistory( const FrameViewTarget& view ) const
+    bool FramePassExecutor::canCopyDepthHistory( const FrameViewTarget& view ) const
     {
         return view._depthHistory._bLastFrameDepthValid == SW_TRUE && canCopySceneDepth( view );
     }
 
-    bool FramePassRecorder::canCopySceneDepth( const FrameViewTarget& view ) const
+    bool FramePassExecutor::canCopySceneDepth( const FrameViewTarget& view ) const
     {
         const bool bHasTarget = view._depthHistory._copy.isValid() && _psoManager.getEnginePSO( "DepthHistory" ) != nullptr;
         return bHasTarget && view.findSceneDepth()._texture != nullptr;
     }
 
-    bool FramePassRecorder::canCopyRainOcclusion() const
+    bool FramePassExecutor::canCopyRainOcclusion() const
     {
         return _state._rainOcclusion.hasParticleDepth() && _psoManager.getEnginePSO( "DepthHistory" ) != nullptr;
     }
 
-    void FramePassRecorder::registerDepthHistoryResources( RenderGraphImportedResourceTable& table ) const
+    void FramePassExecutor::registerDepthHistoryResources( RenderGraphImportedResourceTable& table ) const
     {
         // 깊이 히스토리 패스가 이번 프레임에 옮기는 뷰만(`canCopyDepthHistory` — 짓기 · 복사가 같은 판정을 본다). 처음 접근: 지난 장면 깊이는 뷰 그래프가 남긴 깊이 쓰기,
         // 히스토리는 읽는 쪽 상태(RW 텍스처) — 그래프 끝에 그 상태로 되돌린다(`RenderGraph::importResources`).
@@ -205,14 +205,14 @@ namespace sw
         }
     }
 
-    bool FramePassRecorder::shouldBuildFrameHZB( const FrameViewTarget& view ) const
+    bool FramePassExecutor::shouldBuildFrameHZB( const FrameViewTarget& view ) const
     {
         // 컬링이 없는 백엔드(DX11)는 읽을 쪽이 없다. 기록을 버리는 프레임은 지난 깊이가 다른 장면이라 짓지 않는다. 깊이 히스토리 복사가 없으면 읽을 사본이 없다
         // (복사 PSO 는 파이프라인이 DepthHistory 패스를 선언했을 때만 있다 — 그 패스가 같은 판정으로 이번 프레임에 사본을 RW 상태로 채웠다).
         return _gpuCulling.isOcclusionCullingEnabled() && view._bHistoryReset == SW_FALSE && canCopyDepthHistory( view );
     }
 
-    void FramePassRecorder::recordDepthHistory( const RenderGraphPassContext& graphContext, FrameViewTarget& target, uint32 slot )
+    void FramePassExecutor::recordDepthHistory( const RenderGraphPassContext& graphContext, FrameViewTarget& target, uint32 slot )
     {
         IRHIPassCommandList& cmd = *graphContext.getCommandList();
         // 등록(`registerDepthHistoryResources`)과 같은 판정이다 — 등록한 칸은 레벨 콜백이 지난 장면 깊이를 셰이더 읽기, 히스토리를 렌더 타깃으로 옮겼다.
@@ -223,12 +223,12 @@ namespace sw
         graphContext.transition( ViewGraphResource::getDepthHistory(), RenderGraphAccess::UnorderedAccessRead, slot );
     }
 
-    void FramePassRecorder::drawSceneDepthCopy( IRHIPassCommandList& cmd, const FrameViewTarget& target ) const
+    void FramePassExecutor::drawSceneDepthCopy( IRHIPassCommandList& cmd, const FrameViewTarget& target ) const
     {
         drawDepthCopy( cmd, target.findSceneDepth()._srv, target._depthHistory._copy );
     }
 
-    void FramePassRecorder::drawDepthCopy( IRHIPassCommandList& cmd, RHITextureSRVIndex sourceSRV, const RHITextureSlot& target ) const
+    void FramePassExecutor::drawDepthCopy( IRHIPassCommandList& cmd, RHITextureSRVIndex sourceSRV, const RHITextureSlot& target ) const
     {
         cmd.beginRenderPass( RHIRenderPassBeginInfo::color( target._texture, RHIRenderPassLoadOp::Clear, float4{ 1.0f, 0.0f, 0.0f, 0.0f } ).setExtent( RHIPhysicalExtent{ target._desc._width, target._desc._height } ) );
         cmd.setPipelineState( _psoManager.getEnginePSO( "DepthHistory" ) );
@@ -241,7 +241,7 @@ namespace sw
         cmd.endRenderPass();
     }
 
-    void FramePassRecorder::rememberDepthHistoryViews()
+    void FramePassExecutor::rememberDepthHistoryViews()
     {
         for ( unique_ptr<FrameViewTarget>& pView : _state._listView )
         {
@@ -250,7 +250,7 @@ namespace sw
         }
     }
 
-    VFXSimulationFrameInput FramePassRecorder::makeVFXSimulationInput() const
+    VFXSimulationFrameInput FramePassExecutor::makeVFXSimulationInput() const
     {
         VFXSimulationFrameInput input{};
         input._bSimulationPipelineReady = _psoManager.getEnginePSO( "VFXSimulation" ) != nullptr;
@@ -282,7 +282,7 @@ namespace sw
         return input;
     }
 
-    bool FramePassRecorder::registerViewGraphResources( RenderGraphImportedResourceTable& table, const FrameViewTarget& view, bool bBuildsSceneDepthHZB )
+    bool FramePassExecutor::registerViewGraphResources( RenderGraphImportedResourceTable& table, const FrameViewTarget& view, bool bBuildsSceneDepthHZB )
     {
         const bool bHZBReady      = view._depthHistory.hasHZB() && canCopySceneDepth( view );
         const bool bLateOcclusion = bHZBReady && _gpuCulling.registerLatePhaseResources( table, view );
@@ -302,13 +302,13 @@ namespace sw
         return true;
     }
 
-    bool FramePassRecorder::recordSceneDepthHZB( const RenderGraphPassContext& graphContext, FrameViewTarget& view ) const
+    bool FramePassExecutor::recordSceneDepthHZB( const RenderGraphPassContext& graphContext, FrameViewTarget& view ) const
     {
         // 깊이 사본 · 피라미드는 부르는 패스가 선언했고 짓는 뷰만 등록했다(`registerViewGraphResources`). 등록이 없으면 짓지 않는다(뒤 단계는 판정 없이 돈다, 발자국 0).
-        const bool bRegistered = graphContext.isRegistered( ViewGraphResource::getDepthHistory() ) && graphContext.isRegistered( ViewGraphResource::getHZB() ) &&
-                                 graphContext.isRegistered( ViewGraphResource::getOcclusionTiles() );
-        const bool bNoRecorder = graphContext.getCommandList() == nullptr || _pDevice == nullptr;
-        if ( bNoRecorder || bRegistered == false )
+        const bool bRegistered    = graphContext.isRegistered( ViewGraphResource::getDepthHistory() ) && graphContext.isRegistered( ViewGraphResource::getHZB() ) &&
+                                    graphContext.isRegistered( ViewGraphResource::getOcclusionTiles() );
+        const bool bNoCommandList = graphContext.getCommandList() == nullptr || _pDevice == nullptr;
+        if ( bNoCommandList || bRegistered == false )
         {
             view._depthHistory._bHZBValid = SW_FALSE;
             return false;
@@ -327,7 +327,7 @@ namespace sw
         return bBuilt;
     }
 
-    bool FramePassRecorder::shouldUpdateRealtimeProbes() const
+    bool FramePassExecutor::shouldUpdateRealtimeProbes() const
     {
         return _state._probeUpdater.isActive() && _state._lightBuffer.findProbeBuffer() != nullptr && _state._lightBuffer.getProbeUAV() != kInvalidDescriptorIndex &&
                _state._probeUpdater.getHistoryBuffer().isValid();

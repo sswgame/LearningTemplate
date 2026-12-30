@@ -252,7 +252,7 @@ namespace sw
 
         /**
          * @brief 그림자 타일 표(binding.hlsli `g_SwShadowTiles`)를 점광 · 스폿 타일의 뷰-투영으로 새로 채웁니다. 타일 번호가 곧 원소 번호다.
-         * @details 그림자 패스가 타일 여럿을 한 그리기 묶음으로 그릴 때 정점 셰이더가 인스턴스의 컬링 슬롯으로 원소를 고른다(`FrameRecorder::drawShadowTiles`).
+         * @details 그림자 패스가 타일 여럿을 한 그리기 묶음으로 그릴 때 정점 셰이더가 인스턴스의 컬링 슬롯으로 원소를 고른다(`FrameGraphExecutor::drawShadowTiles`).
          *          언리얼 VSM 이 뷰마다의 행렬을 버퍼 하나(FPackedView)에 두고 인스턴스가 뷰 번호로 읽는 자리다. 뒤에 뷰마다 캐스케이드가 붙는다(`appendCascadeTileViews`).
          */
         static void collectLocalTileViews( const vector<ShadowTileDraw>& listLocalTile, vector<float4x4>& outListView );

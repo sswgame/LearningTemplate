@@ -94,7 +94,7 @@ namespace sw
             _job._packet._settings = RenderFrameSettings::capture(); // 렌더 스레드는 전역 변수 대신 이 사본을 읽는다
             _scene.fillSceneView( _job._packet, scene, request._view, nullptr );
             _job._packet._sceneKey = _sceneKey;
-            // 읽을 첨부는 그래프 앞에 알린다 — 그 첨부의 마지막 쓰기를 버리지 않는다(`FrameRecorder::isAttachmentExtracted`).
+            // 읽을 첨부는 그래프 앞에 알린다 — 그 첨부의 마지막 쓰기를 버리지 않는다(`FrameGraphExecutor::isAttachmentExtracted`).
             _job._packet._extractedAttachment = request._attachmentName.empty() ? hashed_string{} : hashed_string( request._attachmentName.c_str() );
             _job._bReadNow                    = CaptureReadiness::countPendingSceneJobs( scene.getObjectManager() ) == 0;
             const bool bRan                   = _pRenderThread->executeAndWait( SW_DELEGATE_METHOD( RenderCommandDelegate, &SceneCapture::renderFrameOnRenderThread, this ) );

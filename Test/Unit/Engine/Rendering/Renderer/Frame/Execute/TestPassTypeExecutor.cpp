@@ -4,8 +4,8 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
-#include "Engine/Rendering/Renderer/Frame/Execute/FramePassRecorder.h"
-#include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FramePassExecutor.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameGraphExecutor.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 
@@ -30,13 +30,13 @@ namespace
     {
         static constexpr const utf8* kFindPassExecutor = "findPassExecutor";
 
-        static FrameRecorder::PassExecutor findViewPassExecutor( const hashed_string& type )
+        static FrameGraphExecutor::PassExecutor findViewPassExecutor( const hashed_string& type )
         {
-            return test::ReflectedMethod<FrameRecorder::PassExecutor( const hashed_string& )>::callStatic<FrameRecorder>( kFindPassExecutor, type );
+            return test::ReflectedMethod<FrameGraphExecutor::PassExecutor( const hashed_string& )>::callStatic<FrameGraphExecutor>( kFindPassExecutor, type );
         }
-        static FramePassRecorder::PassExecutor findFramePassExecutor( const hashed_string& type )
+        static FramePassExecutor::PassExecutor findFramePassExecutor( const hashed_string& type )
         {
-            return test::ReflectedMethod<FramePassRecorder::PassExecutor( const hashed_string& )>::callStatic<FramePassRecorder>( kFindPassExecutor, type );
+            return test::ReflectedMethod<FramePassExecutor::PassExecutor( const hashed_string& )>::callStatic<FramePassExecutor>( kFindPassExecutor, type );
         }
     };
 } // namespace
@@ -78,14 +78,14 @@ SW_TEST_CASE( PassTypeExecutorTest, ExecutorIsFoundByItsOwnRegistration )
 
 /**
  * @brief [PassTypeExecutorTest] 종류의 줄이 원형을 고른다 — 이름을 적으면 그 이름의 원형, 적지 않은 일반 풀스크린 종류는 일반 풀스크린 원형, 범위 밖 종류는 없다
- * @details 변이: `FrameRecorder::findPassExecutor` 가 범위(`isViewPass`)를 보지 않으면 넷째 기대가, 일반 풀스크린 깃발이 줄의 이름보다 앞서면 둘째 기대가 진다.
+ * @details 변이: `FrameGraphExecutor::findPassExecutor` 가 범위(`isViewPass`)를 보지 않으면 넷째 기대가, 일반 풀스크린 깃발이 줄의 이름보다 앞서면 둘째 기대가 진다.
  */
 SW_TEST_CASE( PassTypeExecutorTest, TypeRowPicksExecutorByNameOrGenericFlag )
 {
-    const FrameRecorder::PassExecutor genericFullscreen = ViewPassExecutorRegistration::find( ViewPassExecuteContext::kGenericFullscreenExecutor );
+    const FrameGraphExecutor::PassExecutor genericFullscreen = ViewPassExecutorRegistration::find( ViewPassExecuteContext::kGenericFullscreenExecutor );
     SW_REQUIRE_TRUE( genericFullscreen != nullptr );
     SW_EXPECT_TRUE( PassTypeExecutorTestAccess::findViewPassExecutor( "Bloom" ) == genericFullscreen ); // 이름 없음 + GenericFullscreen
-    const FrameRecorder::PassExecutor tonemap = PassTypeExecutorTestAccess::findViewPassExecutor( "Tonemap" );
+    const FrameGraphExecutor::PassExecutor tonemap = PassTypeExecutorTestAccess::findViewPassExecutor( "Tonemap" );
     SW_EXPECT_TRUE( tonemap != nullptr && tonemap != genericFullscreen ); // 깃발이 있어도 이름을 적으면 이름의 원형으로 돈다
     SW_EXPECT_TRUE( PassTypeExecutorTestAccess::findViewPassExecutor( "SceneColorCopy" ) == ViewPassExecutorRegistration::find( hashed_string{ "copy" } ) );
     SW_EXPECT_TRUE( PassTypeExecutorTestAccess::findViewPassExecutor( "GPUCull" ) == nullptr ); // 프레임 패스는 뷰 실행기의 것이 아니다
@@ -101,7 +101,7 @@ SW_TEST_CASE( PassTypeExecutorTest, TypeRowPicksExecutorByNameOrGenericFlag )
  */
 SW_TEST_CASE( PassTypeExecutorTest, GeometryExecutorDrawsTypesByTheirRow )
 {
-    const FrameRecorder::PassExecutor geometry = ViewPassExecutorRegistration::find( hashed_string{ "Geometry" } );
+    const FrameGraphExecutor::PassExecutor geometry = ViewPassExecutorRegistration::find( hashed_string{ "Geometry" } );
     SW_REQUIRE_TRUE( geometry != nullptr );
     for ( const hashed_string type : std::initializer_list<hashed_string>{ "DepthPrepass", "MeshOutline", "MeshOutlineDepth", "Distortion", "WeightedTransparent" } )
     {

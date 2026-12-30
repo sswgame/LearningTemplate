@@ -494,7 +494,7 @@ SW_TEST_CASE( FrameViewCaptureTest, UnreadableSourceStopsUntilRelease )
     SW_EXPECT_TRUE( capture.update( fixture._view, 1u ) );
 }
 
-/** @brief [FrameViewResourcesTest] 후처리 머티리얼이 없는 뷰는 톤맵 뒤 자리를 기록하지 않아 그 출력 이름이 톤맵 출력이다 — Tonemap 이 주 출력에 바로 그리는 전제(`FrameRecorder::canDrawTonemapToOutput`). */
+/** @brief [FrameViewResourcesTest] 후처리 머티리얼이 없는 뷰는 톤맵 뒤 자리를 기록하지 않아 그 출력 이름이 톤맵 출력이다 — Tonemap 이 주 출력에 바로 그리는 전제(`FrameGraphExecutor::canDrawTonemapToOutput`). */
 SW_TEST_CASE( FrameViewResourcesTest, PresentReadsTonemapOutputWithoutPostMaterials )
 {
     ViewSelectionFixture fixture;

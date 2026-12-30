@@ -79,7 +79,7 @@ namespace sw
             return false;
         }
 
-        // 깊이 사본은 방금 RT 로 썼고 복사 풀스크린이 끝에 RW 텍스처 상태로 넘겨 두었다(`FramePassRecorder::recordDepthHistory` · `recordSceneDepthHZB` — 짓는 세 자리 모두 그 복사 뒤다).
+        // 깊이 사본은 방금 RT 로 썼고 복사 풀스크린이 끝에 RW 텍스처 상태로 넘겨 두었다(`FramePassExecutor::recordDepthHistory` · `recordSceneDepthHZB` — 짓는 세 자리 모두 그 복사 뒤다).
         ComputeShaderParameters<HZBBuildShader> parameters;
         parameters._hzb        = target._depthHistory._hzb._uav;
         parameters._tileDepths = target._depthHistory._occlusionTiles._uav;

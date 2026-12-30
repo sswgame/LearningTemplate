@@ -36,7 +36,7 @@
 
 namespace sw
 {
-    class FrameRecorder;
+    class FrameGraphExecutor;
     struct ExtensionFramePass;
     struct FramePassContext;
 
@@ -284,9 +284,9 @@ namespace sw
         [[nodiscard]] bool drawProxyElements( vector_reference<const ExtensionConstant> listConstant );
 
     private:
-        friend class FrameRecorder;
+        friend class FrameGraphExecutor;
         /// @brief 엔진 내부 상태(`FramePassContext` · `ExtensionFramePass`)는 앞 선언만 둬 모듈에 내용을 드러내지 않는다.
-        ExtensionPassContext( FrameRecorder& executor, FramePassContext& passContext, const ExtensionFramePass& pass )
+        ExtensionPassContext( FrameGraphExecutor& executor, FramePassContext& passContext, const ExtensionFramePass& pass )
             : _pExecutor{ &executor }
             , _pPassContext{ &passContext }
             , _pPass{ &pass }
@@ -294,7 +294,7 @@ namespace sw
         }
 
     private:
-        FrameRecorder*            _pExecutor;
+        FrameGraphExecutor*       _pExecutor;
         FramePassContext*         _pPassContext;
         const ExtensionFramePass* _pPass;
     };

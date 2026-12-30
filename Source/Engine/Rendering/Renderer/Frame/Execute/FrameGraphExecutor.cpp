@@ -1,13 +1,13 @@
 /**
- * @file FrameRecorder.cpp
+ * @file FrameGraphExecutor.cpp
  * @brief 렌더 그래프 패스 실행기입니다 — 그래프 짓기와 제출(수명, 커맨드 리스트, 뷰별 그래프, 뷰 엔진 상수, 트랜지언트 앨리어싱, 그래프 콜백, NaN 감시),
  *        패스 안의 드로우 기록(렌더 패스 열기, 그림자 타일 · 캐시 층, 바인딩 커밋, GPU 배치 · 입자, 쿠키 아틀라스 · 층 굽기, 풀스크린), 실행 원형이 함께 쓰는 기록 면과 모듈 확장 패스.
  * @details 패스 종류마다의 기록(실행 원형)은 여기 없다 — 원형마다 `<원형>PassExecutor.cpp` 가 몸통과 등록 줄을 든다(PassExecutorRegistration.h).
- *          프레임 패스의 실행은 `FramePassRecorder`, GPU 컬링은 `FrameGPUCulling`, HZB 짓기 · 가림 판정은 `HZBOcclusion` 이 맡는다.
+ *          프레임 패스의 실행은 `FramePassExecutor`, GPU 컬링은 `FrameGPUCulling`, HZB 짓기 · 가림 판정은 `HZBOcclusion` 이 맡는다.
  */
 #include "pch.h"
 
-#include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameGraphExecutor.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/EnumUtil.h"
@@ -93,14 +93,14 @@
 namespace sw
 {
     /** @brief 멀티 드로우 한 번에 묶는 배치 수와, 다음 배치가 묶이지 못한 까닭입니다(목록 끝이면 `None`). */
-    struct FrameRecorder::DrawGroup
+    struct FrameGraphExecutor::DrawGroup
     {
         uint32         _count{ 1 };
         DrawGroupBreak _break{ DrawGroupBreak::None };
     };
 
     /** @brief `drawGPUBatches` 가 한 패스 동안 들고 가는 값입니다 — 그릴 배치 · 입자 자리, 지금 걸린 PSO · 정점 버퍼, 입자 커서, 그린 호출 수. */
-    struct FrameRecorder::BatchDrawState
+    struct FrameGraphExecutor::BatchDrawState
     {
         vector_reference<const ShadowTileRef>              _listShadowTile{}; ///< 비어 있지 않으면 묶음마다 이 타일들을 차례로 그린다(타일 칸 뷰포트 · 루트 상수의 타일 원소 · 그 타일 슬롯의 인자)
         vector_reference<const GPUMeshBatch>               _listBatch{};
@@ -171,7 +171,7 @@ namespace sw
             inoutListAccess.push_back( RenderGraphResourceAccess{ name, access, RHIViewableType::Texture } );
         }
 
-        struct FrameRecorderInternal
+        struct FrameGraphExecutorInternal
         {
             static constexpr float32 kCocDiameterDivisor = 4.0f; ///< 얇은 렌즈 착란원 식의 4 — 초점 길이(센서 높이 · s / 2)의 제곱에서 나온다
             static constexpr float32 kFallbackTexelSize  = 0.001f;
@@ -273,11 +273,11 @@ namespace sw
         };
     } // namespace
 
-    FrameRecorder::~FrameRecorder() = default;
+    FrameGraphExecutor::~FrameGraphExecutor() = default;
 
-    FrameRecorder::FrameRecorder( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, FrameRenderState& state, FramePSOManager& psoManager,
-                                  FrameAutoExposure& autoExposure, FrameUpscale& upscale, FrameFog& fog, FrameExtensionPasses& extensionHost, IFrameCapture* pCapture,
-                                  FrameDisplayEncode& displayEncode, FrameGPUCulling& gpuCulling )
+    FrameGraphExecutor::FrameGraphExecutor( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, FrameRenderState& state, FramePSOManager& psoManager,
+                                            FrameAutoExposure& autoExposure, FrameUpscale& upscale, FrameFog& fog, FrameExtensionPasses& extensionHost, IFrameCapture* pCapture,
+                                            FrameDisplayEncode& displayEncode, FrameGPUCulling& gpuCulling )
         : _pDevice{ pDevice }
         , _pipelineResource{ pipeline }
         , _state{ state }
@@ -289,7 +289,7 @@ namespace sw
         , _pCapture{ pCapture }
         , _displayEncode{ displayEncode }
         , _gpuCulling{ gpuCulling }
-        , _framePassRecorder{ pDevice, state, psoManager, gpuCulling }
+        , _framePassExecutor{ pDevice, state, psoManager, gpuCulling }
         , _frameGraphContext{}
         , _pActiveView{ &state.getMainView() }
         , _pMainView{ &state.getMainView() }
@@ -308,29 +308,29 @@ namespace sw
         _pDebugChecks = IRenderFrameValidator::create(); // 개발 도구가 등록한 만들기 함수가 없으면(배포 · 전용 서버) 비어 있다
     }
 
-    void FrameRecorder::ensureResources()
+    void FrameGraphExecutor::ensureResources()
     {
         _gpuCulling.ensureResources();
-        _framePassRecorder.ensureResources();
+        _framePassExecutor.ensureResources();
         ensureNanCheck();
     }
 
-    void FrameRecorder::ensureNanCheck()
+    void FrameGraphExecutor::ensureNanCheck()
     {
         if ( _pDebugChecks != nullptr && _pDebugChecks->initializeNanCheck( _pDevice ) == false )
             FatalFormat::reportFatalError( "The NaN check is on but its counters could not be created - see the log above" );
     }
 
-    void FrameRecorder::releaseResources()
+    void FrameGraphExecutor::releaseResources()
     {
-        _framePassRecorder.releaseResources();
+        _framePassExecutor.releaseResources();
         _gpuCulling.releaseResources();
         if ( _pDebugChecks != nullptr )
             _pDebugChecks->release( _pDevice );
         _frameEndCommandList.reset();
     }
 
-    void FrameRecorder::clearDevice()
+    void FrameGraphExecutor::clearDevice()
     {
         // 리소스 상태 추적은 이름에서 상태를 찾는 구조라 디바이스가 바뀌어도 살아남는다. 새 디바이스의 텍스처는 다시 Undefined 다.
         // 지우지 않으면 첫 프레임이 "이미 렌더 타깃 상태" 로 믿고 배리어를 건너뛴다.
@@ -343,12 +343,12 @@ namespace sw
         _pCmd                = nullptr;
     }
 
-    void FrameRecorder::resetViewRecordState()
+    void FrameGraphExecutor::resetViewRecordState()
     {
         resetClearedAttachments();
     }
 
-    bool FrameRecorder::prepareCommandList( IRHIDevice* pDevice, [[maybe_unused]] const utf8* pCallerName )
+    bool FrameGraphExecutor::prepareCommandList( IRHIDevice* pDevice, [[maybe_unused]] const utf8* pCallerName )
     {
         if ( _frameCommand && _pCommandOwnerDevice != pDevice )
         {
@@ -369,24 +369,24 @@ namespace sw
 
         if ( _pCmd == nullptr )
         {
-            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.CreateCommandListReturnedNull", "%#: createCommandList returned null", pCallerName );
+            SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.CreateCommandListReturnedNull", "%#: createCommandList returned null", pCallerName );
             return false;
         }
 
         return true;
     }
 
-    bool FrameRecorder::isRecordingDraws() const
+    bool FrameGraphExecutor::isRecordingDraws() const
     {
         return _state._devSettings._bRecordDraws != SW_FALSE && isRenderingExtraView() == false;
     }
 
-    bool FrameRecorder::isDrawMergeEnabled() const
+    bool FrameGraphExecutor::isDrawMergeEnabled() const
     {
         return _state._settings._bDrawMerge != SW_FALSE;
     }
 
-    bool FrameRecorder::submitGraph( IRHIDevice* pDevice )
+    bool FrameGraphExecutor::submitGraph( IRHIDevice* pDevice )
     {
         // 패스 컨텍스트 슬롯은 병렬 기록 전에 맞춘다. 기록 중에 늘리면 워커끼리 경합한다.
         const size_t passCount = _pipelineResource.getDesc()._listPass.size() + _extensionHost.getPasses().size(); // XML 패스 + 모듈 확장 패스(칸 = 그래프 패스 번호)
@@ -486,13 +486,13 @@ namespace sw
         renderExtraViewsOfType( pDevice, RenderViewOutputType::ViewportTarget );
         recordFrameTail( pDevice );
         // 다음 프레임의 깊이 히스토리가 이번 프레임의 장면 깊이와 짝이 되도록 뷰-투영을 적는다.
-        _framePassRecorder.rememberDepthHistoryViews();
+        _framePassExecutor.rememberDepthHistoryViews();
         // 그래프가 낸 전이 수 — 손 전이를 그래프로 옮기는 단계(렌더 그래프 접근 핸들 ②)마다 이 수가 늘지 않아야 한다.
         SW_PROFILE_COUNT( ProfileKey::kGraphTransitions.c_str(), _graphBarriers.getTransitionCount() );
         return bOk;
     }
 
-    void FrameRecorder::recordFrameTail( IRHIDevice* pDevice )
+    void FrameGraphExecutor::recordFrameTail( IRHIDevice* pDevice )
     {
         // 결과를 읽은 뷰가 없어도(뷰 그래프 없음 · 실패) 프레임 그래프의 비동기 묶음은 여기서 반드시 조인한다.
         _state._frameGraph.joinPendingAsync( nullptr );
@@ -509,7 +509,7 @@ namespace sw
             return;
         pCmd->beginCommandList();
         if ( bNeedsCullReadback )
-            _framePassRecorder.requestCullResultReadback( *pCmd );
+            _framePassExecutor.requestCullResultReadback( *pCmd );
         // 버퍼 보기는 비동기 컴퓨트가 쓴 버퍼도 복사하므로 조인 뒤인 프레임 끝이다. 그래프가 되돌려 둔 접근(등록 접근)에서 읽고, 뷰 그래프도 끝에 그 접근으로 되돌린다.
         if ( bShowsBufferView )
             _pDebugChecks->recordAfterFrameGraph( *pCmd, pDevice, _importedResourceTable, _frameGraphContext, _psoManager.getCache() );
@@ -517,7 +517,7 @@ namespace sw
         pDevice->executeCommandList( pCmd->closeCommandList() );
     }
 
-    void FrameRecorder::onFrameGraphQueueBoundary( IRHICommandList& cmd, RenderGraphQueueBoundary boundary )
+    void FrameGraphExecutor::onFrameGraphQueueBoundary( IRHICommandList& cmd, RenderGraphQueueBoundary boundary )
     {
         // 컴퓨트 큐 시각을 그래픽스 시계에 댈 수 없으면 조각 사이를 적지 않는다 — 빼면 컴퓨트가 도는 시간까지 빠진다(`GPUFrameTimer::measureBusyMicro`).
         // shortcut: 그런 장치는 조각 사이의 유휴를 비용으로 센다, 그런 장치에서 자동 배율이 낮게 잡히면 시계 대조를 더한다. 능력은 타임스탬프를 켠 뒤에야 서므로 부를 때마다 묻는다.
@@ -525,7 +525,7 @@ namespace sw
             _state._gpuFrameClock.writeQueueBoundary( cmd, boundary );
     }
 
-    bool FrameRecorder::hasExtraViewToRender() const
+    bool FrameGraphExecutor::hasExtraViewToRender() const
     {
         for ( size_t viewIndex = FrameRenderState::kFirstExtraViewIndex; viewIndex < _state._listView.size(); ++viewIndex )
         {
@@ -535,7 +535,7 @@ namespace sw
         return false;
     }
 
-    uint32 FrameRecorder::renderExtraViewsOfType( IRHIDevice* pDevice, RenderViewOutputType outputType )
+    uint32 FrameGraphExecutor::renderExtraViewsOfType( IRHIDevice* pDevice, RenderViewOutputType outputType )
     {
         uint32 renderedCount = 0;
         for ( size_t viewIndex = FrameRenderState::kFirstExtraViewIndex; viewIndex < _state._listView.size(); ++viewIndex )
@@ -549,7 +549,7 @@ namespace sw
         return renderedCount;
     }
 
-    void FrameRecorder::prepareShadowCacheLayerResource()
+    void FrameGraphExecutor::prepareShadowCacheLayerResource()
     {
         // 그림자 캐시 층은 기록 전에 만든다 — 패스 기록(병렬 레벨) 안에서 텍스처를 등록하면 자원 표를 바꿔 디바이스가 멈춘다(`requireRegistryMutableNow`).
         // 아틀라스는 점광 · 스폿 그림자 패스(깊이 첨부가 LocalShadowMap 역할)의 깊이 첨부다(첨부 풀이 이미 잡았다). 같은 형식 · 크기면 아무것도 하지 않는다.
@@ -564,7 +564,7 @@ namespace sw
             (void)cache.ensureLayer( _pDevice, atlas._format, atlas._width ); // 실패하면 패스가 층 없음을 보고 캐시 없이 다 그린다
     }
 
-    bool FrameRecorder::executeMainGraph( IRHIDevice* pDevice )
+    bool FrameGraphExecutor::executeMainGraph( IRHIDevice* pDevice )
     {
         prepareShadowCacheLayerResource();
         registerViewResources( _state.getMainView() );
@@ -592,7 +592,7 @@ namespace sw
         return bOk;
     }
 
-    void FrameRecorder::renderExtraView( IRHIDevice* pDevice, FrameViewTarget& view )
+    void FrameGraphExecutor::renderExtraView( IRHIDevice* pDevice, FrameViewTarget& view )
     {
         if ( view._commandList == nullptr )
             view._commandList = pDevice->createCommandList();
@@ -614,7 +614,7 @@ namespace sw
         const IRHIDevice::ScopedPassRecording recordingScope{ *pDevice };
         pCmd->beginCommandList();
         if ( _state._graph.execute( _graphContext, pCmd ) == false )
-            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.RenderGraphCouldNot", "Render graph could not run for an extra view (cycle or compile failure)" );
+            SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.RenderGraphCouldNot", "Render graph could not run for an extra view (cycle or compile failure)" );
         // 렌더 텍스처는 이어서 주 시점의 머티리얼이, 호스트 타깃은 에디터 UI 가 읽는다 — 읽기 상태로 돌려 둔다(DX11 은 RTV 슬롯에서 뗀다).
         if ( view._output._type == RenderViewOutputType::RenderTexture && view._output._pTexture != nullptr )
             pCmd->transitionTextureToShaderRead( view._output._pTexture->getHandle() );
@@ -627,7 +627,7 @@ namespace sw
         _state._frameContext = _state._mainSeedScratch;
     }
 
-    bool FrameRecorder::shouldDrawBatchInPass( const MaterialPassFilter& filter, const GPUMeshBatch& batch, const GPUMeshBatchBinding& binding ) const
+    bool FrameGraphExecutor::shouldDrawBatchInPass( const MaterialPassFilter& filter, const GPUMeshBatch& batch, const GPUMeshBatchBinding& binding ) const
     {
         // 변형 풀이 받지 못한 메시(상한 초과 · 버퍼 실패)는 어느 패스에서도 그리지 않는다 — 바인드 · 레스트 포즈로 대신 그리지 않는다(풀이 오류를 남겼다).
         if ( binding._bDeformRefused != SW_FALSE )
@@ -639,12 +639,12 @@ namespace sw
         return filter.shouldDraw( pPermutation != nullptr ? &pPermutation->_listDefine : nullptr );
     }
 
-    bool FrameRecorder::shouldDrawHighlightBatch( uint8 passHighlightStyles, const GPUMeshBatch& batch )
+    bool FrameGraphExecutor::shouldDrawHighlightBatch( uint8 passHighlightStyles, const GPUMeshBatch& batch )
     {
         return passHighlightStyles == 0u || ( batch._highlightStyleMask & passHighlightStyles ) != 0u;
     }
 
-    float32 FrameRecorder::computeTextureMipBias( uint32 renderHeight, uint32 outputHeight )
+    float32 FrameGraphExecutor::computeTextureMipBias( uint32 renderHeight, uint32 outputHeight )
     {
         const bool bNoScale = renderHeight == 0 || outputHeight == 0 || renderHeight == outputHeight;
         if ( bNoScale )
@@ -652,7 +652,7 @@ namespace sw
         return MathUtil::log2( static_cast<float32>( renderHeight ) / static_cast<float32>( outputHeight ) );
     }
 
-    void FrameRecorder::applyViewShadowConstants( FramePassContext& context, const ViewShadowData& shadow ) const
+    void FrameGraphExecutor::applyViewShadowConstants( FramePassContext& context, const ViewShadowData& shadow ) const
     {
         const EngineConstantNames& names = EngineConstantNames::getBuiltin();
         context._passValues.setMatrix( names.get( EngineConstant::LightViewProj ), shadow._lightViewProj );
@@ -680,13 +680,13 @@ namespace sw
         context._passValues.setFloat4( names.get( EngineConstant::ContactShadowLights ), float4{ arrChannel[0], arrChannel[1], arrChannel[2], arrChannel[3] } );
     }
 
-    void FrameRecorder::applyViewEngineConstants( FramePassContext& context, FrameViewTarget& view )
+    void FrameGraphExecutor::applyViewEngineConstants( FramePassContext& context, FrameViewTarget& view )
     {
         // 화면 텍셀 크기는 지금 그리는 뷰의 풀 크기다(뷰마다 해상도가 다르다).
         const TransientAttachmentPool& pool     = view._transientPool;
-        const float32                  outlineY = pool.getWidth() > 0 ? ( 1.0f / static_cast<float32>( pool.getWidth() ) ) : FrameRecorderInternal::kFallbackTexelSize;
-        const float32                  outlineZ = pool.getHeight() > 0 ? ( 1.0f / static_cast<float32>( pool.getHeight() ) ) : FrameRecorderInternal::kFallbackTexelSize;
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::OutlineParams ), float4{ FrameRecorderInternal::kOutlineThickness, outlineY, outlineZ, 0.0f } );
+        const float32                  outlineY = pool.getWidth() > 0 ? ( 1.0f / static_cast<float32>( pool.getWidth() ) ) : FrameGraphExecutorInternal::kFallbackTexelSize;
+        const float32                  outlineZ = pool.getHeight() > 0 ? ( 1.0f / static_cast<float32>( pool.getHeight() ) ) : FrameGraphExecutorInternal::kFallbackTexelSize;
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::OutlineParams ), float4{ FrameGraphExecutorInternal::kOutlineThickness, outlineY, outlineZ, 0.0f } );
         // 원본 텍셀의 기본값은 프레임 텍셀이다. 원본 역할 입력을 바인딩하는 패스가 그 첨부의 실제 크기로 덮는다(registerPassTexture).
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SourceTexel ),
                                        float4{ outlineY, outlineZ, static_cast<float32>( pool.getWidth() ), static_cast<float32>( pool.getHeight() ) } );
@@ -737,20 +737,20 @@ namespace sw
         const bool bToneLUTDrawn = bToneLUT && view._settings.usesPostProcess();
         const bool bLUTMissing   = post._colorGradingLUT.isSet() == false || post._colorGradingLUTIntensity <= 0.0f;
         if ( bToneLUTDrawn && bLUTMissing )
-            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ToneCurveLUTMissing", "Tone curve LUT needs a colour grading LUT with intensity above 0 - bake one with 'py -3 -m Scripts bake-tone-lut'" );
+            SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.ToneCurveLUTMissing", "Tone curve LUT needs a colour grading LUT with intensity above 0 - bake one with 'py -3 -m Scripts bake-tone-lut'" );
         // 톤 LUT(선형 출력, sRGB 텍스처로 풀어 선형 보간)와 그레이딩 LUT(신호 → 신호, 선형 텍스처)는 같은 띠라도 읽는 공간이 달라 곡선과 텍스처의 sRGB 여부가 맞아야 건다.
         const auto findLUT = [this, bToneLUT]( const DataPath& path ) -> const Texture2D*
         {
             const Texture2D* pFound = path.isSet() ? _state._pathTextures.requestReady( path, "colour grading LUT" ) : nullptr;
             if ( pFound != nullptr && PostGradeConstants::isLUTStrip( pFound->getWidth(), pFound->getHeight() ) == false )
             {
-                SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ColorGradingLUTShape", "Colour grading LUT '%#' is %#x%# - it must be an N*N wide, N tall strip (e.g. 256x16); the LUT is left out",
+                SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.ColorGradingLUTShape", "Colour grading LUT '%#' is %#x%# - it must be an N*N wide, N tall strip (e.g. 256x16); the LUT is left out",
                                       path.c_str(), pFound->getWidth(), pFound->getHeight() );
                 return nullptr;
             }
             if ( pFound != nullptr && RHIFormatInfo::isSRGB( pFound->getFormat() ) != bToneLUT )
             {
-                SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ColorGradingLUTSpace",
+                SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.ColorGradingLUTSpace",
                                       "LUT '%#' is %# but the tone curve is %# - tone curve LUTs are sRGB textures named lut_tone_*, grading LUTs are linear lut_*; the LUT is left out", path.c_str(),
                                       RHIFormatInfo::isSRGB( pFound->getFormat() ) ? "an sRGB texture" : "a linear texture", bToneLUT ? "LUT" : "not LUT" );
                 return nullptr;
@@ -809,7 +809,7 @@ namespace sw
             const float32 sensorHeightMeters = lens._sensorHeight / kMillimetersPerMeter;
             // 반지름은 피사계 심도 패스가 그리는 해상도 공간의 px 다(디퍼드는 TAA 뒤라 출력 공간 — 시간 업스케일이면 렌더보다 크다).
             const uint32 passHeight = pool.getExtent( findPassResolutionSpace( "DepthOfField" ), false );
-            cocScale                = 0.5f * static_cast<float32>( passHeight ) * sensorHeightMeters * scaleY * scaleY / ( FrameRecorderInternal::kCocDiameterDivisor * lens._aperture * lens._focusDistance );
+            cocScale                = 0.5f * static_cast<float32>( passHeight ) * sensorHeightMeters * scaleY * scaleY / ( FrameGraphExecutorInternal::kCocDiameterDivisor * lens._aperture * lens._focusDistance );
         }
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::CameraLens ),
                                        float4{ lens._focusDistance, cocScale, kMaxDepthOfFieldRadiusPixels, bDepthOfField ? 1.0f : 0.0f } );
@@ -828,7 +828,7 @@ namespace sw
         context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::Flags ), static_cast<uint32>( flags ) );
     }
 
-    RenderResolutionSpace FrameRecorder::findPassResolutionSpace( const hashed_string& type ) const
+    RenderResolutionSpace FrameGraphExecutor::findPassResolutionSpace( const hashed_string& type ) const
     {
         // 종류 칸 조회다(부르는 DepthOfField 는 한 번만 두는 종류). 뷰마다 패스 목록을 훑지 않는다.
         const RenderGraphPassDesc* pPass = _pipelineResource.findUniquePass( type );
@@ -838,7 +838,7 @@ namespace sw
         return declaredIndex.has_value() ? _pipelineResource.getDesc()._listAttachment[*declaredIndex]._resolutionSpace : RenderResolutionSpace::Render;
     }
 
-    void FrameRecorder::applyViewProjection( FramePassContext& context, FrameViewTarget& view, const float4x4& viewProj )
+    void FrameGraphExecutor::applyViewProjection( FramePassContext& context, FrameViewTarget& view, const float4x4& viewProj )
     {
         // 지터 패스(`_bTemporalJitter` — TAA)가 도는 뷰만 서브픽셀 지터를 래스터 행렬에 싣는다(언리얼 TAA · 유니티 URP/HDRP · Godot 의 Halton 지터). 지터 든 행렬은 이 함수 안에만 있다 —
         // 컬링 · 지난 뷰-투영(속도 기준)은 받은 @p viewProj(지터 없음)를 쓰고, 화면 속도는 셰이더가 `g_TemporalJitter` 를 빼서 물체 · 카메라 움직임만 남긴다.
@@ -864,7 +864,7 @@ namespace sw
         context._passValues.setMatrix( EngineConstantNames::getBuiltin().get( EngineConstant::InvViewProj ), raster.inverse() );
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::TemporalJitter ), float4{ ndcJitter._x, ndcJitter._y, ditherShift, 0.0f } );
         // 줄여 그려 키우는 뷰는 텍스처를 출력 해상도만큼 선명하게 읽는다(배율 1 이면 0). 렌더 크기는 첨부 풀, 출력 크기는 뷰가 든다.
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::TextureMipBias ), float4{ FrameRecorder::computeTextureMipBias( pool.getHeight(), view._output._height ), 0.0f, 0.0f, 0.0f } );
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::TextureMipBias ), float4{ FrameGraphExecutor::computeTextureMipBias( pool.getHeight(), view._output._height ), 0.0f, 0.0f, 0.0f } );
         // 컬링은 기록 시작 전에 도는데 그때는 상수 버퍼에서 도로 꺼낼 수 없다. 지금 그리는 뷰에 같은 값을 남긴다(지터 없는 것 — 절두체가 프레임마다 흔들리지 않는다).
         view._cullInput.setViewProjection( viewProj, _state._settings._bFreezeCulling != SW_FALSE );
 
@@ -879,7 +879,7 @@ namespace sw
         view._previousViewPosition = eye;
     }
 
-    void FrameRecorder::allocatePassCb( FramePassContext& context )
+    void FrameGraphExecutor::allocatePassCb( FramePassContext& context )
     {
         // 슬롯 하나를 잡는다. `bindForDraw` 가 PassCB 를 올려야 할 때마다 부른다 — 받은 슬롯은 한 번만 쓰인다.
         // 링은 늘 칸을 준다(모자라면 직렬 기록은 늘리고 병렬 기록은 멈춘다 — `EngineConstantRing::allocate`). 그리기를 건너뛰는 길은 없다.
@@ -893,22 +893,22 @@ namespace sw
         // (context._passValues 에 이미 프레임 시드가 들어 있으므로 따로 먼저 올릴 필요가 없다).
     }
 
-    bool FrameRecorder::markAttachmentCleared( const hashed_string& key )
+    bool FrameGraphExecutor::markAttachmentCleared( const hashed_string& key )
     {
         return getActivePool().markCleared( key );
     }
 
-    void FrameRecorder::resetClearedAttachments()
+    void FrameGraphExecutor::resetClearedAttachments()
     {
         getActivePool().resetCleared();
     }
 
-    const TransientAttachmentPool::Attachment& FrameRecorder::findTransientAttachment( const hashed_string& name ) const
+    const TransientAttachmentPool::Attachment& FrameGraphExecutor::findTransientAttachment( const hashed_string& name ) const
     {
         return getActivePool().find( name );
     }
 
-    bool FrameRecorder::isAttachmentExtracted( const hashed_string& name ) const
+    bool FrameGraphExecutor::isAttachmentExtracted( const hashed_string& name ) const
     {
         // 찍는 뷰의 그림은 다음 프레임에 되읽는다(`FrameViewCapture`).
         const bool bCaptured = _pActiveView->_captureSerial != 0;
@@ -920,7 +920,7 @@ namespace sw
         return visualized.empty() == false && visualized == name;
     }
 
-    RHIRenderPassStoreOp FrameRecorder::resolveStoreOp( const FramePassContext& context, const hashed_string& name, RHIRenderPassStoreOp declared ) const
+    RHIRenderPassStoreOp FrameGraphExecutor::resolveStoreOp( const FramePassContext& context, const hashed_string& name, RHIRenderPassStoreOp declared ) const
     {
         const RenderGraphPassDesc* const pPass       = context._pPassDesc;
         const bool                       bKeptByPass = pPass == nullptr || pPass->canDiscardAttachment( name ) == false;
@@ -930,12 +930,12 @@ namespace sw
         return RHIRenderPassStoreOp::DontCare;
     }
 
-    RHITextureHandle FrameRecorder::findTransient( const hashed_string& name ) const
+    RHITextureHandle FrameGraphExecutor::findTransient( const hashed_string& name ) const
     {
         return getActivePool().findTexture( name );
     }
 
-    hashed_string FrameRecorder::resolvePresentSource() const
+    hashed_string FrameGraphExecutor::resolvePresentSource() const
     {
         // Present 의 SourceColor 입력이 원본이다(계약의 필수 입력 — 로드가 선언을 요구한다). 이름 후보로 "가장 나중 컬러" 를 짐작하지 않는다.
         // Present 는 파이프라인에 한 번이라 종류 칸(`findUniquePass`)이 바로 답한다 — 패스 목록을 프레임마다 훑지 않는다.
@@ -950,7 +950,7 @@ namespace sw
         return hashed_string{};
     }
 
-    void FrameRecorder::prepareVisualizedAttachment( IRHICommandList& cmd ) const
+    void FrameGraphExecutor::prepareVisualizedAttachment( IRHICommandList& cmd ) const
     {
         // 개발 보기 `gpu.show <첨부>` — Present 가 선언하지 않은 첨부를 읽는다. 앞 레벨이 쓴 첨부라 같은 레벨의 다른 패스가 그것을 쓰지 않는다(쓰기 사슬).
         const TransientAttachmentPool::Attachment* const pTarget = findVisualizedTarget();
@@ -960,7 +960,7 @@ namespace sw
             cmd.transitionTextureToShaderRead( pTarget->_texture );
     }
 
-    const TransientAttachmentPool::Attachment* FrameRecorder::findVisualizedTarget() const
+    const TransientAttachmentPool::Attachment* FrameGraphExecutor::findVisualizedTarget() const
     {
         // 주 시점만 바꾼다 — 추가 뷰(CCTV · 렌더 텍스처)는 제 원본을 그대로 낸다.
         const hashed_string& name = _state._devSettings._visualizedAttachment;
@@ -969,7 +969,7 @@ namespace sw
         return &findTransientAttachment( name );
     }
 
-    void FrameRecorder::registerVisualizedAttachment( FramePassContext& context )
+    void FrameGraphExecutor::registerVisualizedAttachment( FramePassContext& context )
     {
         // 없는 이름이면 원본을 그대로 둔다(개발 명령이 이미 이름을 알렸다).
         const TransientAttachmentPool::Attachment* const pFound = findVisualizedTarget();
@@ -979,24 +979,24 @@ namespace sw
         const TransientAttachmentPool::Attachment& target = *pFound;
         if ( target._texture == nullptr )
         {
-            SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMissing", "gpu.show: attachment '%#' is not allocated in this view - showing the normal output", name.c_str() );
+            SW_LOG_WARNING_ONCE_ID( "FrameGraphExecutor.VisualizedAttachmentMissing", "gpu.show: attachment '%#' is not allocated in this view - showing the normal output", name.c_str() );
             return;
         }
         if ( target._bMemoryless != 0 )
         {
             // 언리얼 VisualizeTexture 도 메모리 없는 텍스처는 보여 주지 못한다 — 타일 메모리에만 있다.
-            SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMemoryless", "gpu.show: attachment '%#' lives only in tile memory (memoryless) - showing the normal output", name.c_str() );
+            SW_LOG_WARNING_ONCE_ID( "FrameGraphExecutor.VisualizedAttachmentMemoryless", "gpu.show: attachment '%#' lives only in tile memory (memoryless) - showing the normal output", name.c_str() );
             return;
         }
         if ( target.isShaderReadable() == false )
         {
-            SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMultisample", "gpu.show: 첨부 '%#' 는 멀티샘플이라 셰이더가 읽을 수 없다 - 보통 출력을 보인다(푼 첨부를 고른다)", name.c_str() );
+            SW_LOG_WARNING_ONCE_ID( "FrameGraphExecutor.VisualizedAttachmentMultisample", "gpu.show: 첨부 '%#' 는 멀티샘플이라 셰이더가 읽을 수 없다 - 보통 출력을 보인다(푼 첨부를 고른다)", name.c_str() );
             return;
         }
         registerPassTexture( context, EngineTextureRole::SourceColor, name );
     }
 
-    void FrameRecorder::scanPassOutputsForNan( IRHIDevice* pDevice )
+    void FrameGraphExecutor::scanPassOutputsForNan( IRHIDevice* pDevice )
     {
         const bool bNoChecks = _pDebugChecks == nullptr || pDevice == nullptr;
         if ( bNoChecks || _pDebugChecks->isNanCheckActive() == false )
@@ -1004,7 +1004,7 @@ namespace sw
         _pDebugChecks->recordNanCheck( *pDevice, _pipelineResource.getDesc()._listPass, _state.getMainView()._transientPool, _psoManager.getComputePSO( "NanCheck" ) );
     }
 
-    bool FrameRecorder::registerPassCallbacks()
+    bool FrameGraphExecutor::registerPassCallbacks()
     {
         const vector<RenderGraphPassDesc>& listPass = _pipelineResource.getDesc()._listPass;
         _state._graph.clear();
@@ -1058,7 +1058,7 @@ namespace sw
                 if ( params._depthAttachment.empty() == false )
                     addAttachmentAccess( listExtensionAccess, params._depthAttachment, RenderGraphAccess::DepthWrite );
                 _state._graph.addPass( modulePass._graphName, std::move( listExtensionAccess ),
-                                       SW_DELEGATE_METHOD( RenderGraphPassExecuteFunction, &FrameRecorder::onGraphPassExecute, this ), RHIQueueType::Graphics, passCount + moduleIndex );
+                                       SW_DELEGATE_METHOD( RenderGraphPassExecuteFunction, &FrameGraphExecutor::onGraphPassExecute, this ), RHIQueueType::Graphics, passCount + moduleIndex );
             }
         };
         auto addModulePassesAt = [&]( size_t index )
@@ -1104,7 +1104,7 @@ namespace sw
             appendEngineResourceAccesses( pass, &pass == pTonemapPass, listAccess );
 
             // 패스 번호(`_payload`)는 이 패스의 차례다 — 실행 콜백이 이름으로 서술을 다시 찾지 않는다. 이름이 겹치면 그래프가 뒤의 선언을 버린다(파이프라인 검사가 먼저 알린다).
-            _state._graph.addPass( pass._name, std::move( listAccess ), SW_DELEGATE_METHOD( RenderGraphPassExecuteFunction, &FrameRecorder::onGraphPassExecute, this ), RHIQueueType::Graphics,
+            _state._graph.addPass( pass._name, std::move( listAccess ), SW_DELEGATE_METHOD( RenderGraphPassExecuteFunction, &FrameGraphExecutor::onGraphPassExecute, this ), RHIQueueType::Graphics,
                                    index );
             if ( RenderPassTypeInfo::find( pass._type ).overlapsAsyncCompute() )
                 _state._graph.allowAsyncOverlap( pass._name );
@@ -1113,18 +1113,18 @@ namespace sw
         addModulePassesAt( listPass.size() ); // 자리를 못 찾은 단계(출력 패스가 없는 파이프라인)는 끝에 붙는다
         _extensionHost.markBound();
 
-        _state._graph.setLevelPrologue( SW_DELEGATE_METHOD( RenderGraphLevelPrologueFunction, &FrameRecorder::onGraphLevelPrologue, this ) );
+        _state._graph.setLevelPrologue( SW_DELEGATE_METHOD( RenderGraphLevelPrologueFunction, &FrameGraphExecutor::onGraphLevelPrologue, this ) );
 
         if ( _state._graph.compile() == false )
         {
-            SW_LOG_ERROR_ID( "FrameRecorder.CallbackBindCompileFailed", "Callback bind compile failed" );
+            SW_LOG_ERROR_ID( "FrameGraphExecutor.CallbackBindCompileFailed", "Callback bind compile failed" );
             return false;
         }
         rebuildTransientAliasPlan();
         return registerFramePassCallbacks();
     }
 
-    void FrameRecorder::appendEngineResourceAccesses( const RenderGraphPassDesc& pass, bool bTonemapPass, vector<RenderGraphResourceAccess>& inoutListAccess )
+    void FrameGraphExecutor::appendEngineResourceAccesses( const RenderGraphPassDesc& pass, bool bTonemapPass, vector<RenderGraphResourceAccess>& inoutListAccess )
     {
         // 기록 첨부를 쓰는 패스는 그 기록을 복사 대상으로 쥔다(패스 끝의 `copyOutputHistories`) — 지난 기록을 읽는 것도 같은 패스라 다음 프레임 순서가 선다.
         for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
@@ -1152,7 +1152,7 @@ namespace sw
         }
     }
 
-    void FrameRecorder::rebuildTransientAliasPlan()
+    void FrameGraphExecutor::rebuildTransientAliasPlan()
     {
         ++_state._transientAliasGeneration; // 뷰 풀이 다음 셋업에서 새 계획으로 다시 만든다
         _state._transientAliasPlan = RenderGraphAliasPlan{};
@@ -1198,7 +1198,7 @@ namespace sw
             // 힙에 겹쳐 놓으려면 프레임의 첫 쓰기가 지우기여야 한다(앞 텍스처가 남긴 바이트가 내용이 된다) — RW(컴퓨트가 처음 쓴다)는 빼고 Clear 만 받는다.
             // 멀티샘플을 푼 첨부도 뺀다. 첫 쓰기가 리졸브인데, D3D12 가 놓인 렌더 타깃의 초기화로 받는 것은 지우기 · 버리기 · 복사뿐이다
             // (https://learn.microsoft.com/windows/win32/api/d3d12/nf-d3d12-id3d12device-createplacedresource).
-            const bool  bFirstWriteClears = attachment._loadOp == RHIRenderPassLoadOp::Clear && FrameRecorderInternal::isResolveTarget( _pipelineResource.getDesc(), name ) == false;
+            const bool  bFirstWriteClears = attachment._loadOp == RHIRenderPassLoadOp::Clear && FrameGraphExecutorInternal::isResolveTarget( _pipelineResource.getDesc(), name ) == false;
             const uint8 bPlaceable        = bFirstWriteClears && bUnordered == false ? 1 : 0;
             mapCandidateIndex[name]       = listCandidate.size();
             listCandidate.push_back( RenderGraphAliasPlan::Candidate{ name, descKey, pLife->_firstLevel, pLife->_lastLevel, bPlaceable, attachmentIndex } );
@@ -1247,7 +1247,7 @@ namespace sw
         SW_PROFILE_COUNT( "RT.Frame.transientAliases", _state._transientAliasPlan._mapAliasToOwner.size() );
     }
 
-    bool FrameRecorder::registerFramePassCallbacks()
+    bool FrameGraphExecutor::registerFramePassCallbacks()
     {
         RenderGraph& frameGraph = _state._frameGraph;
         frameGraph.clear();
@@ -1262,7 +1262,7 @@ namespace sw
             const RenderGraphPassDesc& pass = listFramePass[index];
             // 접근은 XML 규칙에서 나온다(버퍼 입력 SRV · 출력 UAV · 간접 인자 · 복사 — `RenderPipelineAsset::makeFramePassAccesses`). 패스 번호(`_payload`)는 `_listFramePass` 차례다.
             frameGraph.addPass( pass._name, _pipelineResource.makeFramePassAccesses( pass ),
-                                SW_DELEGATE_METHOD( RenderGraphPassExecuteFunction, &FrameRecorder::onFrameGraphPassExecute, this ), pass._queue, index );
+                                SW_DELEGATE_METHOD( RenderGraphPassExecuteFunction, &FrameGraphExecutor::onFrameGraphPassExecute, this ), pass._queue, index );
         }
         // 비동기 컴퓨트 큐가 없는 백엔드(DX11 · GL · WebGPU · 큐가 하나인 Vulkan 장치)는 AsyncCompute 패스를 그래픽스 큐로 계획한다(능력 표가 정한 길).
         const bool bAsyncCompute = _state._settings._bAsyncCompute != SW_FALSE && _pDevice != nullptr && _pDevice->getCapabilities()._bAsyncCompute != SW_FALSE;
@@ -1271,22 +1271,22 @@ namespace sw
         if ( listFramePass.empty() )
             return true;
         // 등록한 자원(`RenderGraphImportedResourceTable`)의 전이는 레벨 콜백이 낸다. 등록하지 않은 자원은 아직 패스가 스스로 전이한다(렌더 그래프 접근 핸들 ② 의 차례).
-        frameGraph.setLevelPrologue( SW_DELEGATE_METHOD( RenderGraphLevelPrologueFunction, &FrameRecorder::onFrameGraphLevelPrologue, this ) );
-        frameGraph.setQueueBoundary( SW_DELEGATE_METHOD( RenderGraphQueueBoundaryFunction, &FrameRecorder::onFrameGraphQueueBoundary, this ) );
+        frameGraph.setLevelPrologue( SW_DELEGATE_METHOD( RenderGraphLevelPrologueFunction, &FrameGraphExecutor::onFrameGraphLevelPrologue, this ) );
+        frameGraph.setQueueBoundary( SW_DELEGATE_METHOD( RenderGraphQueueBoundaryFunction, &FrameGraphExecutor::onFrameGraphQueueBoundary, this ) );
         if ( frameGraph.compile() == false )
         {
-            SW_LOG_ERROR_ID( "FrameRecorder.FrameGraphCompileFailed", "Frame graph (_listFramePass) could not be compiled - see the cycle report above" );
+            SW_LOG_ERROR_ID( "FrameGraphExecutor.FrameGraphCompileFailed", "Frame graph (_listFramePass) could not be compiled - see the cycle report above" );
             return false;
         }
         return true;
     }
 
-    void FrameRecorder::recordFrameGraph( IRHIDevice* pDevice )
+    void FrameGraphExecutor::recordFrameGraph( IRHIDevice* pDevice )
     {
         _importedResourceTable.reset();
         const RenderGraph::PassBarrierFunction pfnFullBarrier = SW_DEV_ONLY_FUNCTION( &issueFullBarrier<IRHICommandList> );
         _state._gpuMessages.setRingBarrier( pfnFullBarrier );
-        _framePassRecorder.beginFrame( *_pCmd, _importedResourceTable );
+        _framePassExecutor.beginFrame( *_pCmd, _importedResourceTable );
         RenderGraph& frameGraph = _state._frameGraph;
         // 장벽 누락 찾기(`-gv_serializePasses`)는 프레임마다 패킷의 설정 사본으로 두 그래프에 건다. 프레임 그래프가 뷰 그래프보다 먼저 기록된다.
         const RenderGraph::PassBarrierFunction pfnPassBarrier = _state._settings._bSerializePasses != SW_FALSE ? pfnFullBarrier : nullptr;
@@ -1298,7 +1298,7 @@ namespace sw
         frameGraph.importResources( _importedResourceTable );
         // 이번 프레임에 일이 없는 패스(입자 · 스킨 · 프로브 …)는 계획에서 뺀다 — 표시 · 타임스탬프 · 전이와 빈 비동기 묶음의 큐 왕복이 없어진다.
         // 여기 뒤의 그래프 밖 그리기 · 뷰의 메시 패스가 선언 없이 읽는 것을 컴퓨트 큐가 쓰면 포크하자마자 조인해야 한다 — 그런 프레임은 계획이 모두 그래픽스 큐로 돌린다.
-        frameGraph.setReadsAfterGraph( _framePassRecorder.getReadsAfterFrameGraph() );
+        frameGraph.setReadsAfterGraph( _framePassExecutor.getReadsAfterFrameGraph() );
         frameGraph.selectPlanForRegistered( _importedResourceTable );
         bool bOk = true;
         if ( frameGraph.getNodeCount() > 0 && frameGraph.hasAsyncBatch() )
@@ -1316,11 +1316,11 @@ namespace sw
             bOk = frameGraph.execute( _frameGraphContext, _pCmd );
         }
         if ( bOk == false )
-            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.FrameGraphExecuteFailed", "Frame graph could not run - culling, light grid and skinning results are stale this frame" );
-        _framePassRecorder.endFrame( *_pCmd );
+            SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.FrameGraphExecuteFailed", "Frame graph could not run - culling, light grid and skinning results are stale this frame" );
+        _framePassExecutor.endFrame( *_pCmd );
     }
 
-    void FrameRecorder::onFrameGraphPassExecute( const RenderGraphPassContext& graphContext )
+    void FrameGraphExecutor::onFrameGraphPassExecute( const RenderGraphPassContext& graphContext )
     {
         // 패스 번호(`_payload`)는 `_listFramePass` 차례다(`registerFramePassCallbacks`). 리스트는 그래프가 늘 싣는다 — 직렬 · 큐 실행이 같은 `recordPassBody` 다.
         const vector<RenderGraphPassDesc>& listFramePass = _pipelineResource.getDesc()._listFramePass;
@@ -1346,21 +1346,21 @@ namespace sw
         // 패스 몸통은 선언한 접근 핸들로만 등록 자원을 받는다(`RenderGraphPassContext::getBuffer` · `uavBarrier`) — 표와 이 패스의 리스트를 문맥에 싣는다.
         RenderGraphPassContext passContext = graphContext;
         passContext._pResourceTable        = &_importedResourceTable;
-        _framePassRecorder.executePass( passDesc._type, passContext );
+        _framePassExecutor.executePass( passDesc._type, passContext );
     }
 
-    void FrameRecorder::onGraphLevelPrologue( const RenderGraphLevelContext& levelContext )
+    void FrameGraphExecutor::onGraphLevelPrologue( const RenderGraphLevelContext& levelContext )
     {
         // 뷰 그래프 — 등록 자원은 지금 뷰의 엔진 자원 표다(`registerViewResources`). 첨부는 풀에서 찾는다.
         _graphBarriers.issue( levelContext, _viewResourceTable, getActivePool(), _frameArena );
     }
 
-    void FrameRecorder::onFrameGraphLevelPrologue( const RenderGraphLevelContext& levelContext )
+    void FrameGraphExecutor::onFrameGraphLevelPrologue( const RenderGraphLevelContext& levelContext )
     {
         _graphBarriers.issue( levelContext, _importedResourceTable, getActivePool(), _frameArena );
     }
 
-    void FrameRecorder::onGraphPassExecute( const RenderGraphPassContext& graphContext )
+    void FrameGraphExecutor::onGraphPassExecute( const RenderGraphPassContext& graphContext )
     {
         if ( _pDevice == nullptr )
             return;
@@ -1439,7 +1439,7 @@ namespace sw
         passContext._pGraphPass = nullptr; // 문맥은 이 함수의 지역 값이다 — 몸통 밖에서 가리키지 않는다
     }
 
-    void FrameRecorder::registerViewResources( FrameViewTarget& view )
+    void FrameGraphExecutor::registerViewResources( FrameViewTarget& view )
     {
         SW_ASSERT( &view == _pActiveView ); // 고르기 결과(`isPassEnabledInView`)는 지금 뷰의 것이다
         _viewResourceTable.reset();
@@ -1471,7 +1471,7 @@ namespace sw
         if ( view._postProcess._chainAfterTonemap.isValid() )
             _viewResourceTable.registerTexture( ViewGraphResource::getPostProcessChainAfterTonemap()._name, 0, view._postProcess._chainAfterTonemap._texture, RenderGraphAccess::ShaderRead );
         // 이번 장면 깊이로 HZB 를 짓는 패스(화면 공간 반사)와 2 단계 가림의 뒤 단계(주 시점)가 쓰는 깊이 사본 · HZB · 컬링 버퍼.
-        const bool bLateOcclusion = _framePassRecorder.registerViewGraphResources( _viewResourceTable, view, isPassEnabledInView( _pipelineResource.findUniquePass( "ScreenSpaceReflection" ) ) );
+        const bool bLateOcclusion = _framePassExecutor.registerViewGraphResources( _viewResourceTable, view, isPassEnabledInView( _pipelineResource.findUniquePass( "ScreenSpaceReflection" ) ) );
         // 뒤 단계 자원을 등록하지 않은 뷰의 가림 패스와, 주 출력에 마지막으로 그리지 않는 뷰의 Canvas 는 할 일이 없다 — 계획을 고르기 앞에서 뺀다.
         FrameViewResources::applyRecordPassSelection( view, _pipelineResource, bLateOcclusion, &view == _pMainOutputCanvasView );
         _state._graph.importResources( _viewResourceTable );
@@ -1488,7 +1488,7 @@ namespace sw
         selectGraphPlan();
     }
 
-    void FrameRecorder::selectGraphPlan()
+    void FrameGraphExecutor::selectGraphPlan()
     {
         const vector<RenderGraphPassDesc>& listPass = _pipelineResource.getDesc()._listPass;
         const TransientAttachmentPool&     pool     = getActivePool();
@@ -1519,13 +1519,13 @@ namespace sw
         _state._graph.addPlan( _listScratchPassState, mapForward );
     }
 
-    EngineTextureRole FrameRecorder::resolveInputRole( EngineTextureRole role )
+    EngineTextureRole FrameGraphExecutor::resolveInputRole( EngineTextureRole role )
     {
         // Invalid 는 로드 검증이 첨부 역할로 받지 않는다(tryParseAttachmentRole). 닿으면 원본 색 칸으로 둔다.
         return role < EngineTextureRole::Count ? role : EngineTextureRole::SourceColor;
     }
 
-    void FrameRecorder::registerDeclaredInputs( FramePassContext& context, const RenderGraphPassDesc& passDesc )
+    void FrameGraphExecutor::registerDeclaredInputs( FramePassContext& context, const RenderGraphPassDesc& passDesc )
     {
         for ( const RenderGraphPassDesc::ResolvedAttachment& input : passDesc._listResolvedInput )
         {
@@ -1536,16 +1536,16 @@ namespace sw
         }
     }
 
-    bool FrameRecorder::beginColorPass( FramePassContext& context, const hashed_string& colorName, const hashed_string& depthName, RHIRenderPassLoadOp colorLoad,
-                                        RHIRenderPassLoadOp depthLoad )
+    bool FrameGraphExecutor::beginColorPass( FramePassContext& context, const hashed_string& colorName, const hashed_string& depthName, RHIRenderPassLoadOp colorLoad,
+                                             RHIRenderPassLoadOp depthLoad )
     {
         const hashed_string       arrName[] = { colorName };
         const RHIRenderPassLoadOp arrLoad[] = { colorLoad };
         return beginColorPassMrt( context, arrName, arrLoad, 1, depthName, depthLoad );
     }
 
-    bool FrameRecorder::beginColorPassMrt( FramePassContext& context, const hashed_string* pColorNames, const RHIRenderPassLoadOp* pColorLoad, uint32 colorCount,
-                                           const hashed_string& depthName, RHIRenderPassLoadOp depthLoad )
+    bool FrameGraphExecutor::beginColorPassMrt( FramePassContext& context, const hashed_string* pColorNames, const RHIRenderPassLoadOp* pColorLoad, uint32 colorCount,
+                                                const hashed_string& depthName, RHIRenderPassLoadOp depthLoad )
     {
         const bool bInvalidPassTargets = _pDevice == nullptr || context._pCmd == nullptr || pColorNames == nullptr || colorCount == 0;
         if ( bInvalidPassTargets )
@@ -1553,7 +1553,7 @@ namespace sw
         // 앞 칸만 걸고 열면 뒤 출력이 빠진 그림이 된다. 패스를 통째로 건너뛴다(`RHIRenderPassBeginInfo::colors` 와 같은 규칙).
         if ( colorCount > kMaxColorAttachments )
         {
-            SW_LOG_ERROR_ID( "FrameRecorder.ColorTargetOverflow", "The pass writing '%#' has %# color outputs, at most %# - skipping the pass", pColorNames[0].c_str(), colorCount, kMaxColorAttachments );
+            SW_LOG_ERROR_ID( "FrameGraphExecutor.ColorTargetOverflow", "The pass writing '%#' has %# color outputs, at most %# - skipping the pass", pColorNames[0].c_str(), colorCount, kMaxColorAttachments );
             return false;
         }
 
@@ -1579,8 +1579,8 @@ namespace sw
             {
                 if ( _pDevice->isDeviceLost() == false )
                 {
-                    SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ColorTargetDoesNot", "Color target '%#' does not exist this frame - skipping the pass (a missing attachment has handle 0, which is invalid). "
-                                                                              "Check _listOutput and _listAttachment of the pipeline.",
+                    SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.ColorTargetDoesNot", "Color target '%#' does not exist this frame - skipping the pass (a missing attachment has handle 0, which is invalid). "
+                                                                                   "Check _listOutput and _listAttachment of the pipeline.",
                                           pColorNames[colorTargetIndex].c_str() );
                 }
                 return false;
@@ -1603,7 +1603,7 @@ namespace sw
         return true;
     }
 
-    void FrameRecorder::applyViewRectViewport( FramePassContext& context, uint32 targetWidth, uint32 targetHeight, bool bViewSized, RenderResolutionSpace space ) const
+    void FrameGraphExecutor::applyViewRectViewport( FramePassContext& context, uint32 targetWidth, uint32 targetHeight, bool bViewSized, RenderResolutionSpace space ) const
     {
         // 렌더 패스는 타깃 전체를 뷰포트 · 가위로 연다. 뷰 크기 첨부는 사각형 안만 그린다(자동 렌더 배율 — 풀은 그대로). 사각형이 풀 전체면 바꾸지 않는다.
         // 사각형은 타깃의 해상도 공간 것이다(시간 업스케일 뒤 패스는 출력 공간 사각형).
@@ -1615,13 +1615,13 @@ namespace sw
         context._pCmd->setScissorRect( RHIScissorRect{ 0, 0, width, height } );
     }
 
-    void FrameRecorder::applyPassResolutionSpace( FramePassContext& context, RenderResolutionSpace space ) const
+    void FrameGraphExecutor::applyPassResolutionSpace( FramePassContext& context, RenderResolutionSpace space ) const
     {
         // 셰이더의 픽셀 거리(PassTexture::getPassRectSize)가 이 비트로 공간을 고른다.
         setPassFlag( context, shaderslot::PassFlag::OutputSpace, space == RenderResolutionSpace::Output );
     }
 
-    void FrameRecorder::setPassFlag( FramePassContext& context, shaderslot::PassFlag flag, bool bEnabled )
+    void FrameGraphExecutor::setPassFlag( FramePassContext& context, shaderslot::PassFlag flag, bool bEnabled )
     {
         // 패스 플래그는 뷰가 씨앗으로 채웠다(applyViewEngineConstants) — 이 패스의 비트 하나만 바꾼다.
         shaderslot::PassFlag flags     = shaderslot::PassFlag::None;
@@ -1633,7 +1633,7 @@ namespace sw
         context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::Flags ), static_cast<uint32>( flags ) );
     }
 
-    void FrameRecorder::beginDepthOnlyPass( FramePassContext& context, const hashed_string& depthName, RHIRenderPassLoadOp depthLoad )
+    void FrameGraphExecutor::beginDepthOnlyPass( FramePassContext& context, const hashed_string& depthName, RHIRenderPassLoadOp depthLoad )
     {
         if ( context._pCmd == nullptr )
             return;
@@ -1647,12 +1647,12 @@ namespace sw
         applyPassResolutionSpace( context, depth._space );
     }
 
-    uint32 FrameRecorder::computeShadowTileCountPerView() const
+    uint32 FrameGraphExecutor::computeShadowTileCountPerView() const
     {
         return _state._frameShadow._layout.getCascadeCount() + static_cast<uint32>( _state._frameShadow._listLocalTile.size() );
     }
 
-    bool FrameRecorder::prepareShadowCacheLayer( FramePassContext& context, const hashed_string& atlasName, bool bTransparentBatch )
+    bool FrameGraphExecutor::prepareShadowCacheLayer( FramePassContext& context, const hashed_string& atlasName, bool bTransparentBatch )
     {
         ShadowCache& cache = _state._shadowCache;
         if ( cache.usesCacheLayer() == false || context._pCmd == nullptr )
@@ -1660,7 +1660,7 @@ namespace sw
         // 복원 PSO 가 없으면(셋업이 알렸다) 캐시한 타일의 정적 메시가 빠진다 — 이 프레임은 캐시 없이 다 그린다.
         if ( _psoManager.getEnginePSO( "ShadowCacheRestore" ) == nullptr )
         {
-            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ShadowCacheNoRestorePSO", "Shadow cache restore PSO is missing - cached point/spot shadows are drawn without the cache" );
+            SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.ShadowCacheNoRestorePSO", "Shadow cache restore PSO is missing - cached point/spot shadows are drawn without the cache" );
             return false;
         }
         // 층은 기록 전에 만들었다(`prepareShadowCacheLayerResource`) — 여기서는 만들지 않는다. 아틀라스와 크기가 다르면(그 뒤에 바뀌었다) 이 프레임은 캐시 없이 다 그린다.
@@ -1703,14 +1703,14 @@ namespace sw
         return true;
     }
 
-    void FrameRecorder::beginShadowTile( FramePassContext& context, const ShadowTileDraw& tile )
+    void FrameGraphExecutor::beginShadowTile( FramePassContext& context, const ShadowTileDraw& tile )
     {
-        context._pCmd->setViewport( FrameRecorderInternal::makeCellViewport( tile._cell._x, tile._cell._y, tile._cell._size ) );
+        context._pCmd->setViewport( FrameGraphExecutorInternal::makeCellViewport( tile._cell._x, tile._cell._y, tile._cell._size ) );
         // 타일 행렬은 루트 상수로 싣는다(bindForDraw) — 명령에 값이 들어가 타일끼리 덮지 않고, PassCB 칸을 타일마다 새로 잡지 않는다.
         context._drawRoot._matrix = tile._viewProj;
     }
 
-    bool FrameRecorder::canMergeShadowTiles( RHIPipelineStateHandle pso, vector_reference<const ShadowTileRef> listTile ) const
+    bool FrameGraphExecutor::canMergeShadowTiles( RHIPipelineStateHandle pso, vector_reference<const ShadowTileRef> listTile ) const
     {
         // 정점 셰이더는 인스턴스 슬롯 ÷ 슬롯당 칸 수로 타일을 고른다 — 슬롯마다 가시 구간이 따로인 GPU 개수 길에서만 맞다(`GPUScene::fillSlotArgs`).
         const GPUScene& scene      = _state._gpuScene;
@@ -1731,7 +1731,7 @@ namespace sw
         return true;
     }
 
-    void FrameRecorder::drawShadowTiles( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentBatch, vector_reference<const ShadowTileRef> listTile )
+    void FrameGraphExecutor::drawShadowTiles( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentBatch, vector_reference<const ShadowTileRef> listTile )
     {
         if ( listTile.empty() )
             return;
@@ -1752,7 +1752,7 @@ namespace sw
         }
     }
 
-    void FrameRecorder::drawCascadeShadowTiles( FramePassContext& context, bool bTransparentBatch )
+    void FrameGraphExecutor::drawCascadeShadowTiles( FramePassContext& context, bool bTransparentBatch )
     {
         // 그림자는 모든 타일을 덮는 상자로 거른 목록을 쓴다(언리얼의 뷰별 인스턴스 컬링에 해당한다). 끝나면 지금 뷰의 슬롯으로 돌아간다.
         const ViewShadowData&        shadow   = _pActiveView->_shadow;
@@ -1791,7 +1791,7 @@ namespace sw
         context._cullViewIndex      = viewCull;
     }
 
-    void FrameRecorder::drawLocalShadowTiles( FramePassContext& context, bool bTransparentBatch, bool bCacheLayer )
+    void FrameGraphExecutor::drawLocalShadowTiles( FramePassContext& context, bool bTransparentBatch, bool bCacheLayer )
     {
         const RHIPipelineStateHandle  pso      = _psoManager.getPassPSO( *context._pPassDesc );
         const uint32                  viewCull = context._cullViewIndex;
@@ -1829,7 +1829,7 @@ namespace sw
         context._cullViewIndex    = viewCull;
     }
 
-    void FrameRecorder::registerPassTexture( FramePassContext& context, EngineTextureRole role, const hashed_string& attachmentName )
+    void FrameGraphExecutor::registerPassTexture( FramePassContext& context, EngineTextureRole role, const hashed_string& attachmentName )
     {
         // 상태는 옮기지 않는다 — 선언한 입력은 레벨 콜백이 셰이더 읽기로 옮겼다(꺼진 효과가 가리키는 원본은 그 효과 패스의 입력 선언이 옮겼다). 패스 기록 면에는 텍스처 전이가 없다.
         const TransientAttachmentPool::Attachment& attachment = findTransientAttachment( attachmentName );
@@ -1843,7 +1843,7 @@ namespace sw
             context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SourceTexel ), *texel );
     }
 
-    optional<float4> FrameRecorder::computeRoleTexel( EngineTextureRole role, uint32 width, uint32 height )
+    optional<float4> FrameGraphExecutor::computeRoleTexel( EngineTextureRole role, uint32 width, uint32 height )
     {
         const bool bNoPixels = width == 0 || height == 0;
         if ( bNoPixels || role != EngineTextureRole::SourceColor )
@@ -1853,7 +1853,7 @@ namespace sw
         return float4{ 1.0f / widthF, 1.0f / heightF, widthF, heightF };
     }
 
-    void FrameRecorder::bindEngineTextures( FramePassContext& context )
+    void FrameGraphExecutor::bindEngineTextures( FramePassContext& context )
     {
         if ( _pDevice == nullptr || context._pCmd == nullptr )
             return;
@@ -1879,14 +1879,14 @@ namespace sw
         }
     }
 
-    RHISurfaceRotation FrameRecorder::PresentTarget::getRotation() const
+    RHISurfaceRotation FrameGraphExecutor::PresentTarget::getRotation() const
     {
         return RHISurfaceRotation{
             _transform, RHILogicalExtent{ _width, _height }
         };
     }
 
-    FrameRecorder::PresentTarget FrameRecorder::resolveScreenTarget( const PresentTarget& target ) const
+    FrameGraphExecutor::PresentTarget FrameGraphExecutor::resolveScreenTarget( const PresentTarget& target ) const
     {
         PresentTarget screen       = target;
         screen._texture            = _displayEncode.getScreenTarget();
@@ -1898,12 +1898,12 @@ namespace sw
         return screen;
     }
 
-    bool FrameRecorder::shouldDrawCaptureOnScreen( const PresentTarget& target ) const
+    bool FrameGraphExecutor::shouldDrawCaptureOnScreen( const PresentTarget& target ) const
     {
         return target._bCaptureToBack == SW_TRUE && _pDevice->getTargetTransform( _displayEncode.getScreenTarget() ) != RHISurfaceTransform::Identity;
     }
 
-    FrameRecorder::PresentTarget FrameRecorder::resolvePresentTarget( const bool bSceneLayer ) const
+    FrameGraphExecutor::PresentTarget FrameGraphExecutor::resolvePresentTarget( const bool bSceneLayer ) const
     {
         // 렌더 텍스처와 호스트 타깃 뷰는 자기 출력 전체, 주 시점과 화면 사각형 뷰는 주 출력(백버퍼, 게임 뷰 RT)이다. 스크린샷 실행이면 백버퍼 대신 캡처
         // 텍스처에 그린다. 백버퍼는 핸들이 없어 읽을 수 없고, 후처리와 UI 가 끝난 최종 화면을 볼 방법이 그것뿐이다. 캡처는 주 출력만 받는다.
@@ -1943,19 +1943,19 @@ namespace sw
         return target;
     }
 
-    bool FrameRecorder::isLastSwapchainWriter( const RenderGraphPassDesc& passDesc ) const
+    bool FrameGraphExecutor::isLastSwapchainWriter( const RenderGraphPassDesc& passDesc ) const
     {
         return _pLastSwapchainWriter == nullptr || &passDesc == _pLastSwapchainWriter;
     }
 
-    void FrameRecorder::registerRainOcclusion( FramePassContext& context ) const
+    void FrameGraphExecutor::registerRainOcclusion( FramePassContext& context ) const
     {
         const FrameRainOcclusion& rain = _state._rainOcclusion;
         if ( rain.isDrawn() )
             context._resourceRegistry.registerTexture( EngineTextureRole::RainOcclusion, rain.getDepth()._texture, rain.getDepth()._srv );
     }
 
-    void FrameRecorder::drawRainOcclusion()
+    void FrameGraphExecutor::drawRainOcclusion()
     {
         FrameRainOcclusion& rain = _state._rainOcclusion;
         // 그림자 패스 밖의 그리기다 — 방향광 그림자 패스(깊이 역할 ShadowMap)의 PSO 와 그 서술(머티리얼 거르기)로 그린다.
@@ -1986,7 +1986,7 @@ namespace sw
         rain.markDrawn();
     }
 
-    void FrameRecorder::drawVirtualShadowPages()
+    void FrameGraphExecutor::drawVirtualShadowPages()
     {
         FrameVirtualShadow& pages = _state._virtualShadow;
         if ( pages.getPageDraws().empty() || _pCmd == nullptr )
@@ -2016,7 +2016,7 @@ namespace sw
         constexpr uint32 kPageTexels = VirtualShadowClipmap::kPageTexels;
         for ( const VirtualShadowPageDraw& draw : pages.getPageDraws() )
         {
-            _pCmd->setViewport( FrameRecorderInternal::makeCellViewport( draw._cellX * kPageTexels, draw._cellY * kPageTexels, kPageTexels ) );
+            _pCmd->setViewport( FrameGraphExecutorInternal::makeCellViewport( draw._cellX * kPageTexels, draw._cellY * kPageTexels, kPageTexels ) );
             drawFullscreen( context, clearPSO );
             context._drawRoot._matrix = draw._viewProj;
             context._cullViewIndex    = pages.getCullSlot( draw._level );
@@ -2030,7 +2030,7 @@ namespace sw
             pages.markIncomplete();
     }
 
-    void FrameRecorder::registerSurfaceDeformLayer( FramePassContext& context ) const
+    void FrameGraphExecutor::registerSurfaceDeformLayer( FramePassContext& context ) const
     {
         if ( _state._surfaceDeform._texture.isReady() == false )
             return;
@@ -2038,7 +2038,7 @@ namespace sw
         context._resourceRegistry.registerTexture( EngineTextureRole::SurfaceDeform, pDeform->getHandle(), pDeform->getSRV() );
     }
 
-    void FrameRecorder::registerVirtualShadowPool( FramePassContext& context ) const
+    void FrameGraphExecutor::registerVirtualShadowPool( FramePassContext& context ) const
     {
         if ( _state._virtualShadow.isActive() == false )
             return;
@@ -2046,36 +2046,36 @@ namespace sw
         context._resourceRegistry.registerTexture( EngineTextureRole::VirtualShadowPool, pool._texture, pool._srv );
     }
 
-    void FrameRecorder::registerWaterRippleLayer( FramePassContext& context ) const
+    void FrameGraphExecutor::registerWaterRippleLayer( FramePassContext& context ) const
     {
         if ( const RHITextureSlot* const pLayer = _state._waterRipple.findLayerTexture() )
             context._resourceRegistry.registerTexture( EngineTextureRole::WaterRipple, pLayer->_texture, pLayer->_srv );
     }
 
-    void FrameRecorder::registerInstanceBuffer( FramePassContext& context )
+    void FrameGraphExecutor::registerInstanceBuffer( FramePassContext& context )
     {
         // 이름 "SwInstances" ↔ binding.hlsli 의 g_SwInstances / PassCB g_SwInstancesIndex (canonical 매칭). 칸 순 버퍼라 인스턴스 번호는 칸이다.
         const GPUScene& scene = _state._gpuScene;
-        if ( FrameRecorderInternal::registerCountedBuffer( context, EngineStructuredBuffer::Instances, scene.getInstanceBuffer(), EngineConstant::SwInstanceCount,
-                                                           scene.getInstanceSlotCount() ) == false )
+        if ( FrameGraphExecutorInternal::registerCountedBuffer( context, EngineStructuredBuffer::Instances, scene.getInstanceBuffer(), EngineConstant::SwInstanceCount,
+                                                                scene.getInstanceSlotCount() ) == false )
             return;
 
         // 배치 표. 패스당 한 번 건다. 배치마다 다른 값(인스턴스 시작 · 모프 풀 시작 · 정점 풀 시작)이 모두 여기 있어
         // 드로우는 배치 번호만 실어 나른다. 그래서 같은 PSO 의 배치들을 멀티 드로우 하나로 낼 수 있다.
-        FrameRecorderInternal::registerCountedBuffer( context, EngineStructuredBuffer::Batches, scene.getBatchInfoBuffer(), EngineConstant::SwBatchCount,
-                                                      scene.getIndirectCommandCount() );
+        FrameGraphExecutorInternal::registerCountedBuffer( context, EngineStructuredBuffer::Batches, scene.getBatchInfoBuffer(), EngineConstant::SwBatchCount,
+                                                           scene.getIndirectCommandCount() );
 
         // 모프 결과 풀. 패스당 한 번 건다. 배치는 시작 오프셋을 배치 표에 싣는다(드로우 사이에
         // 바인딩이 바뀌지 않는다는 이 엔진의 규약). 안 걸리면 셰이더가 g_SwMorphVerticesIndex 로 알아채고
         // 입력 스트림을 그대로 쓴다.
         const GPUDeformPool& morphPool = _state._deform._meshMorphPool;
-        FrameRecorderInternal::registerCountedBuffer( context, EngineStructuredBuffer::MorphVertices, morphPool.getMorphBuffer(), EngineConstant::SwMorphVertexCount,
-                                                      morphPool.getResultVertexCapacity() );
+        FrameGraphExecutorInternal::registerCountedBuffer( context, EngineStructuredBuffer::MorphVertices, morphPool.getMorphBuffer(), EngineConstant::SwMorphVertexCount,
+                                                           morphPool.getResultVertexCapacity() );
         // 스킨 칸 표는 패스당 한 번 건다. 스키닝을 디스패치할 수 없으면 걸지 않고, 칸이 있는 인스턴스는 그리지 않는다(레스트 포즈로 대신 그리지 않는다, 풀이 오류를 남겼다).
         // 진단(SkipDispatch)이면 스킨 결과가 없어 걸지 않는다 — 칸 있는 인스턴스는 그 진단에서 그려지지 않는다.
         const bool bSkinDispatched = _state._deform._bDeformDispatchSkipped == SW_FALSE && morphPool.isSkinDispatchable();
-        if ( bSkinDispatched && FrameRecorderInternal::registerCountedBuffer( context, EngineStructuredBuffer::SkinResultOffsets, morphPool.getSkinResultOffsetBuffer(),
-                                                                              EngineConstant::SwSkinResultOffsetCount, morphPool.getSkinResultOffsetCount() ) )
+        if ( bSkinDispatched && FrameGraphExecutorInternal::registerCountedBuffer( context, EngineStructuredBuffer::SkinResultOffsets, morphPool.getSkinResultOffsetBuffer(),
+                                                                                   EngineConstant::SwSkinResultOffsetCount, morphPool.getSkinResultOffsetCount() ) )
         {
             // 스킨 결과는 두 벌이다. 이번 벌의 이동과 지난 프레임 결과가 든 벌의 이동(없으면 무효, 셰이더가 이번 위치를 지난 위치로 쓴다).
             context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::SwSkinResultShift ), morphPool.getSkinCurrentShift() );
@@ -2083,13 +2083,13 @@ namespace sw
         }
 
         // 지난 월드 행렬 — 패스당 한 번. 화면 속도를 쓰는 패스의 정점 셰이더만 읽는다. 안 걸리면 셰이더가 이번 행렬을 쓴다(속도는 카메라 움직임뿐).
-        FrameRecorderInternal::registerCountedBuffer( context, EngineStructuredBuffer::PreviousInstanceWorlds, scene.getPreviousInstanceWorldBuffer(),
-                                                      EngineConstant::SwPreviousInstanceWorldCount, scene.getPreviousInstanceWorldCount() );
+        FrameGraphExecutorInternal::registerCountedBuffer( context, EngineStructuredBuffer::PreviousInstanceWorlds, scene.getPreviousInstanceWorldBuffer(),
+                                                           EngineConstant::SwPreviousInstanceWorldCount, scene.getPreviousInstanceWorldCount() );
 
         // 정점 애니메이션(VAT) 표 — 패스당 한 번. 시계는 게임 스레드의 군중 시계(스냅샷)라 인스턴스 시각 오프셋과 더하면 CPU 의 클립 시각이다.
         const GPUVertexAnimationPool& vertexAnimationPool = _state._deform._vertexAnimationPool;
-        if ( FrameRecorderInternal::registerCountedBuffer( context, EngineStructuredBuffer::VertexAnimation, vertexAnimationPool.getBuffer(), EngineConstant::SwVertexAnimationCount,
-                                                           vertexAnimationPool.getWordCount() ) )
+        if ( FrameGraphExecutorInternal::registerCountedBuffer( context, EngineStructuredBuffer::VertexAnimation, vertexAnimationPool.getBuffer(), EngineConstant::SwVertexAnimationCount,
+                                                                vertexAnimationPool.getWordCount() ) )
             context._passValues.setFloat( EngineConstantNames::getBuiltin().get( EngineConstant::SwVertexAnimationTime ), scene.getVertexAnimationTime() );
         // 머티리얼 애니메이션 시계(툰 UV 애니메이션) — VAT 와 같은 장면 애니메이션 시계지만 VAT 표와 무관하게 늘 건다.
         context._passValues.setFloat( EngineConstantNames::getBuiltin().get( EngineConstant::SwMaterialTime ), _state._gpuScene.getVertexAnimationTime() );
@@ -2118,7 +2118,7 @@ namespace sw
         }
     }
 
-    void FrameRecorder::registerPostProcessTextures( FramePassContext& context )
+    void FrameGraphExecutor::registerPostProcessTextures( FramePassContext& context )
     {
         // 뷰의 후처리 텍스처는 셋업이 이번 프레임에 읽힌 것만 골라 두었다(`applyViewEngineConstants`). 걸린 것이 없으면 셰이더는 그 효과를 끈 상수를 받았다.
         const FrameViewTarget& view = *_pActiveView;
@@ -2130,7 +2130,7 @@ namespace sw
             context._resourceRegistry.registerTexture( EngineTextureRole::BloomDirtMask, view._postProcess._pBloomDirtMask->getHandle(), view._postProcess._pBloomDirtMask->getSRV() );
     }
 
-    void FrameRecorder::registerLightBuffer( FramePassContext& context )
+    void FrameGraphExecutor::registerLightBuffer( FramePassContext& context )
     {
         // 2D 빛 쿠키 아틀라스 — 쿠키를 쓴 빛이 있는 프레임에만 역할 텍스처로 건다(셰이더는 g_LightCookieAtlasIndex 로 걸렸는지 본다).
         const Texture2D* pCookieAtlas = _state._cookieAtlas.hasCookies() ? _state._cookieAtlas.findAtlas() : nullptr;
@@ -2167,7 +2167,7 @@ namespace sw
             context._resourceRegistry.registerBuffer( EngineStructuredBuffer::LightGrid, *pGridBuffer );
     }
 
-    bool FrameRecorder::registerMaterialBuffer( FramePassContext& context, const GPUMeshBatchBinding& binding, RHIPipelineStateHandle pso )
+    bool FrameGraphExecutor::registerMaterialBuffer( FramePassContext& context, const GPUMeshBatchBinding& binding, RHIPipelineStateHandle pso )
     {
         // 배치의 셰이더 타입에 해당하는 머티리얼 데이터 버퍼. 이름 "SwMaterials" ↔ binding.hlsli 의 g_SwMaterials(t5).
         // 바인더가 리플렉션 슬롯에 걸고, 셰이더는 인스턴스의 materialIndex 로 원소를 읽는다(드로우별 CB 바인딩 없음).
@@ -2183,14 +2183,14 @@ namespace sw
         if ( binding.canDrawWithMaterialSlot( pSlot != nullptr ) )
             return true;
         // 드로우 경로라 프레임마다 찍지 않는다.
-        SW_LOG_ERROR_ONCE_ID( "FrameRecorder.NoMaterialBuffer",
+        SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.NoMaterialBuffer",
                               "머티리얼 버퍼가 없는 배치를 그리지 않는다(PSO %#, 원소 stride %# - 0 이면 리플렉션이 g_SwMaterials 원소 레이아웃을 주지 않았다). 원인은 앞선 머티리얼 · 업로드 오류다.",
                               pso.getPacked(), pSlot != nullptr ? pSlot->_elementStride : 0u );
         return false;
     }
 
-    RHIBufferSRVIndex FrameRecorder::resolveSharedConstantBuffer( FramePassContext& context, const ShaderBindingLayout& layout, EngineConstantBuffer buffer,
-                                                                  SharedConstantBufferTable& table, FramePassContext::BindingCache::SharedCbMemo& memo )
+    RHIBufferSRVIndex FrameGraphExecutor::resolveSharedConstantBuffer( FramePassContext& context, const ShaderBindingLayout& layout, EngineConstantBuffer buffer,
+                                                                       SharedConstantBufferTable& table, FramePassContext::BindingCache::SharedCbMemo& memo )
     {
         const ShaderEngineCbPlan& plan = layout.getEngineCbPlan( buffer );
         if ( plan.isEmpty() )
@@ -2208,7 +2208,7 @@ namespace sw
         return index;
     }
 
-    void FrameRecorder::rememberLayout( FramePassContext& context, RHIPipelineStateHandle pso, const ShaderBindingLayout* pLayout ) const
+    void FrameGraphExecutor::rememberLayout( FramePassContext& context, RHIPipelineStateHandle pso, const ShaderBindingLayout* pLayout ) const
     {
         FramePassContext::BindingCache& cache = context._bindingCache;
         cache._pLastLayout                    = pLayout;
@@ -2219,8 +2219,8 @@ namespace sw
         cache._lastLayoutPSO              = pso;
     }
 
-    bool FrameRecorder::bindForDraw( FramePassContext& context, RHIPipelineStateHandle pso, RHIBufferSRVIndex materialCb,
-                                     const RHITextureSRVIndex* pMaterialTextureSRV, uint32 surfaceQuarterTurns )
+    bool FrameGraphExecutor::bindForDraw( FramePassContext& context, RHIPipelineStateHandle pso, RHIBufferSRVIndex materialCb,
+                                          const RHITextureSRVIndex* pMaterialTextureSRV, uint32 surfaceQuarterTurns )
     {
         if ( _pDevice == nullptr || context._pCmd == nullptr )
             return false;
@@ -2320,7 +2320,7 @@ namespace sw
         return true;
     }
 
-    void FrameRecorder::drawSceneMeshes( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass )
+    void FrameGraphExecutor::drawSceneMeshes( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass )
     {
         if ( _pDevice == nullptr || context._pCmd == nullptr )
             return;
@@ -2338,7 +2338,7 @@ namespace sw
         // 한쪽에만 들어가 다른 쪽이 조용히 다른 그림을 낸다.
     }
 
-    void FrameRecorder::drawTransparentQueue( FramePassContext& context, RHIPipelineStateHandle pso )
+    void FrameGraphExecutor::drawTransparentQueue( FramePassContext& context, RHIPipelineStateHandle pso )
     {
         if ( _pDevice == nullptr || context._pCmd == nullptr )
             return;
@@ -2353,19 +2353,19 @@ namespace sw
         (void)drawParticleSlots( context, vector_reference<const GPUTransparentParticleSlot>( listParticleSlot ) );
     }
 
-    const vector<GPUTransparentParticleSlot>& FrameRecorder::findActiveParticleSlots() const
+    const vector<GPUTransparentParticleSlot>& FrameGraphExecutor::findActiveParticleSlots() const
     {
         if ( isRenderingExtraView() && _pActiveView->_transparentOrder._bHasParticleOrder == SW_TRUE )
             return _pActiveView->_transparentOrder._listParticleSlot;
         return _state._gpuScene.getParticleSlots();
     }
 
-    const GPUMeshBatchPSO& FrameRecorder::BatchDrawState::getBatchPSO( uint32 batchIndex ) const
+    const GPUMeshBatchPSO& FrameGraphExecutor::BatchDrawState::getBatchPSO( uint32 batchIndex ) const
     {
         return _pBatchPSO[_listVariant[batchIndex]];
     }
 
-    FrameRecorder::DrawGroup FrameRecorder::countDrawGroup( const BatchDrawState& state, uint32 orderIndex, bool bDrawsParticles ) const
+    FrameGraphExecutor::DrawGroup FrameGraphExecutor::countDrawGroup( const BatchDrawState& state, uint32 orderIndex, bool bDrawsParticles ) const
     {
         const uint32 batchCount = static_cast<uint32>( state._listBatch.size() );
         const uint32 batchIndex = ( state._pListOrder != nullptr ) ? ( *state._pListOrder )[orderIndex] : orderIndex;
@@ -2383,7 +2383,7 @@ namespace sw
             // 다음 배치를 읽는 판정은 번호가 이어질 때만 한다
             if ( nextBatchIndex != batchIndex + groupCount )
                 return DrawGroup{ groupCount, DrawGroupBreak::NotContiguous };
-            const bool           bNextExcluded = FrameRecorderInternal::shouldDrawCasterBatch( state._casterFilter, state._listBatch[nextBatchIndex] ) == false ||
+            const bool           bNextExcluded = FrameGraphExecutorInternal::shouldDrawCasterBatch( state._casterFilter, state._listBatch[nextBatchIndex] ) == false ||
                                                  shouldDrawHighlightBatch( state._highlightStyleFilter, state._listBatch[nextBatchIndex] ) == false;
             const DrawGroupBreak groupBreak    = bNextExcluded ? DrawGroupBreak::Excluded : findDrawGroupBreak( state, batchIndex, nextBatchIndex );
             if ( groupBreak != DrawGroupBreak::None )
@@ -2393,7 +2393,7 @@ namespace sw
         return DrawGroup{ groupCount, DrawGroupBreak::None };
     }
 
-    void FrameRecorder::drawBatchRound( FramePassContext& context, BatchDrawState& inoutState, bool bDrawsParticles )
+    void FrameGraphExecutor::drawBatchRound( FramePassContext& context, BatchDrawState& inoutState, bool bDrawsParticles )
     {
         const uint32 batchCount = static_cast<uint32>( inoutState._listBatch.size() );
         uint32       orderIndex{ 0 };
@@ -2408,7 +2408,7 @@ namespace sw
             const GPUMeshBatch&        head             = inoutState._listBatch[batchIndex];
             const GPUMeshBatchBinding& headBinding      = inoutState._listBinding[batchIndex];
             const bool                 bHeadNotDrawable = headBinding.hasGeometry() == false || head.hasDrawSlots() == false || shouldDrawBatchInPass( *inoutState._pMaterialFilter, head, headBinding ) == false ||
-                                                          FrameRecorderInternal::shouldDrawCasterBatch( inoutState._casterFilter, head ) == false || shouldDrawHighlightBatch( inoutState._highlightStyleFilter, head ) == false;
+                                                          FrameGraphExecutorInternal::shouldDrawCasterBatch( inoutState._casterFilter, head ) == false || shouldDrawHighlightBatch( inoutState._highlightStyleFilter, head ) == false;
             if ( bHeadNotDrawable )
             {
                 ++orderIndex;
@@ -2423,8 +2423,8 @@ namespace sw
         }
     }
 
-    void FrameRecorder::drawGPUBatches( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass, const vector<GPUTransparentParticleSlot>* pListParticleSlot,
-                                        vector_reference<const ShadowTileRef> listShadowTile )
+    void FrameGraphExecutor::drawGPUBatches( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass, const vector<GPUTransparentParticleSlot>* pListParticleSlot,
+                                             vector_reference<const ShadowTileRef> listShadowTile )
     {
         SW_PROFILE_SCOPE( "RT.Draw.gpuBatches" );
 
@@ -2436,7 +2436,7 @@ namespace sw
         // 컬링하지 못할 조건은 업로드 앞에서 CPU 개수 길로 보내므로(`FrameGPUCulling::canGenerateCommandsOnGPU` · `GPUScene::hasAllCullViewBuffers`) 여기 닿는 것은 파이프라인 선언 오류뿐이다.
         if ( _state._gpuScene.isIndirectCountGPUFilled() && _gpuCulling.isGPUCullingActive() == false )
         {
-            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.SceneDrawWithoutCulling",
+            SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.SceneDrawWithoutCulling",
                                   "Pass '%#' draws scene batches with GPU-filled indirect counts, but GPU culling did not run this frame - the batches are not drawn", context._passName );
             _drawCounters.addFailedBatch();
             return;
@@ -2504,7 +2504,7 @@ namespace sw
             state._bMeshletDraws = bMeshletPass && arrDrawMode[drawRound] == RenderViewMode::Lit;
             if ( _psoManager.tryGetBatchPSORow( pso, bTransparentPass, arrDrawMode[drawRound], state._pBatchPSO, state._listVariant ) == false )
             {
-                SW_LOG_ERROR_ONCE_ID( "FrameRecorder.NoBatchPSORow", "Pass '%#' draws scene batches with a PSO that the frame PSO table does not have (view mode %#) - the batches are not drawn", context._passName,
+                SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.NoBatchPSORow", "Pass '%#' draws scene batches with a PSO that the frame PSO table does not have (view mode %#) - the batches are not drawn", context._passName,
                                       EnumNameCache::getEnumName( arrDrawMode[drawRound] ) );
                 _drawCounters.addFailedBatch();
                 continue;
@@ -2517,7 +2517,7 @@ namespace sw
         SW_PROFILE_COUNT( ProfileKey::kDrawIndirectCalls.c_str(), state._drawCallCount );
     }
 
-    DrawGroupBreak FrameRecorder::findDrawGroupBreak( const BatchDrawState& state, uint32 headIndex, uint32 otherIndex ) const
+    DrawGroupBreak FrameGraphExecutor::findDrawGroupBreak( const BatchDrawState& state, uint32 headIndex, uint32 otherIndex ) const
     {
         const GPUMeshBatch&        other                  = state._listBatch[otherIndex];
         const GPUMeshBatchBinding& otherBinding           = state._listBinding[otherIndex];
@@ -2546,7 +2546,7 @@ namespace sw
         return GPUMeshBatchBinding::findMaterialBindingBreak( headBinding, otherBinding, bMaterialCbIsKey );
     }
 
-    bool FrameRecorder::drawBatchGroup( FramePassContext& context, BatchDrawState& inoutState, uint32 headIndex, const DrawGroup& group )
+    bool FrameGraphExecutor::drawBatchGroup( FramePassContext& context, BatchDrawState& inoutState, uint32 headIndex, const DrawGroup& group )
     {
         const uint32 groupCount = group._count;
         // 이 머티리얼의 퍼뮤테이션으로 그린다. 주의: 패스 PSO 하나로 모두 그리면 머티리얼이 선언한
@@ -2625,7 +2625,7 @@ namespace sw
         for ( const ShadowTileRef& tile : inoutState._listShadowTile )
         {
             const ShadowAtlasCell& cell = tile._pTile->_cell;
-            context._pCmd->setViewport( FrameRecorderInternal::makeCellViewport( cell._x, cell._y, cell._size ) );
+            context._pCmd->setViewport( FrameGraphExecutorInternal::makeCellViewport( cell._x, cell._y, cell._size ) );
             const uint32 arrTileRootConstant[] = { tile._tileView, tile._cullSlot };
             context._pCmd->setGraphicsRootConstants( static_cast<uint32>( sizeof( arrTileRootConstant ) / sizeof( arrTileRootConstant[0] ) ), arrTileRootConstant, kShadowTileRootConstantOffset );
             if ( bMeshletBatch == false || drawMeshletArgs( context, inoutState._argsBuffer, tile._cullSlot, headBinding._meshletJob ) == false )
@@ -2635,7 +2635,7 @@ namespace sw
         return true;
     }
 
-    bool FrameRecorder::drawMeshletArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 cullSlot, uint32 jobIndex )
+    bool FrameGraphExecutor::drawMeshletArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 cullSlot, uint32 jobIndex )
     {
         const optional<uint32> argsBase = _gpuCulling.findMeshletArgsBase( cullSlot );
         if ( argsBase.has_value() == false )
@@ -2649,7 +2649,7 @@ namespace sw
         return true;
     }
 
-    void FrameRecorder::drawGroupArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 argsBase, uint32 firstArgument, uint32 groupCount ) const
+    void FrameGraphExecutor::drawGroupArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 argsBase, uint32 firstArgument, uint32 groupCount ) const
     {
         constexpr uint32 kStride = static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) );
         const GPUScene&  scene   = _state._gpuScene;
@@ -2666,7 +2666,7 @@ namespace sw
         }
     }
 
-    bool FrameRecorder::drawParticleRun( FramePassContext& context, vector_reference<const GPUTransparentParticleSlot> listSlot, uint32& inoutCursor, uint32 position )
+    bool FrameGraphExecutor::drawParticleRun( FramePassContext& context, vector_reference<const GPUTransparentParticleSlot> listSlot, uint32& inoutCursor, uint32 position )
     {
         uint32 slotEnd = inoutCursor;
         while ( slotEnd < listSlot.size() && listSlot[slotEnd]._drawPosition <= position )
@@ -2680,7 +2680,7 @@ namespace sw
         return drawParticleSlots( context, listRun );
     }
 
-    bool FrameRecorder::drawParticleSlots( FramePassContext& context, vector_reference<const GPUTransparentParticleSlot> listSlot )
+    bool FrameGraphExecutor::drawParticleSlots( FramePassContext& context, vector_reference<const GPUTransparentParticleSlot> listSlot )
     {
         const vector<GPUParticleBatch>& listBatch   = _state._gpuScene.getParticleBatches();
         const RHIPipelineStateHandle    pso         = _state._particleRenderer.findPSO( _psoManager );
@@ -2696,7 +2696,7 @@ namespace sw
         return true;
     }
 
-    void FrameRecorder::drawLightCookieAtlas()
+    void FrameGraphExecutor::drawLightCookieAtlas()
     {
         const vector<LightCookieAtlas::CellDraw>& listDraw       = _state._cookieAtlas.getPendingDraws();
         const Texture2D*                          pAtlas         = _state._cookieAtlas.findAtlas();
@@ -2728,7 +2728,7 @@ namespace sw
             uint32 cellY{ 0 };
             uint32 cellSize{ 0 };
             LightCookieAtlas::computeCellRect( draw._cell, cellX, cellY, cellSize );
-            _pCmd->setViewport( FrameRecorderInternal::makeCellViewport( cellX, cellY, cellSize ) );
+            _pCmd->setViewport( FrameGraphExecutorInternal::makeCellViewport( cellX, cellY, cellSize ) );
             context._resourceRegistry.reset();
             context._resourceRegistry.registerTexture( EngineTextureRole::SourceColor, draw._pTexture->getHandle(), draw._pTexture->getSRV() );
             drawFullscreen( context, pso );
@@ -2738,10 +2738,10 @@ namespace sw
         _state._cookieAtlas.clearPendingDraws();
     }
 
-    void FrameRecorder::drawTextureLayerBakes()
+    void FrameGraphExecutor::drawTextureLayerBakes()
     {
-        const bool bNoRecorder = _pDevice == nullptr || _pCmd == nullptr;
-        if ( bNoRecorder || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
+        const bool bNoCommandList = _pDevice == nullptr || _pCmd == nullptr;
+        if ( bNoCommandList || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return;
         TextureCache&                   textures = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
         TextureLayerBakeQueue&          bakes    = textures.getLayerBakes();
@@ -2841,7 +2841,7 @@ namespace sw
         }
     }
 
-    void FrameRecorder::drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, uint32 quarterTurns, const RHITextureSRVIndex* pMaterialTextureSRV, RHIBufferSRVIndex passBuffer )
+    void FrameGraphExecutor::drawFullscreen( FramePassContext& context, RHIPipelineStateHandle pso, uint32 quarterTurns, const RHITextureSRVIndex* pMaterialTextureSRV, RHIBufferSRVIndex passBuffer )
     {
         // PSO 가 없으면 그리지 않는다 — 앞서 묶인 파이프라인이나 백엔드 기본 파이프라인으로 대신 그리지 않는다(없는 이유는 셋업이 알렸다).
         if ( context._pCmd == nullptr || pso == nullptr )
@@ -2857,7 +2857,7 @@ namespace sw
 
     // 종류가 정하는 사실(비트 · 깃발 · 재사용 조건)은 `RenderPassTypeInfo` 표와 XML 에 두고, CPU 상태를 읽는 패스 몸통만 여기 코드로 둔다(언리얼 RDG · 유니티 SRP · Godot 도 패스 몸통은 코드다).
     // 실행 함수는 종류의 줄(XML)이 적은 원형 이름으로 등록부(`ViewPassExecutorRegistration`)에서 찾는다. 줄이 적은 원형이 없으면 오류로 멈춘다 — 그 패스를 조용히 건너뛰지 않는다.
-    void FrameRecorder::executePass( FramePassContext& context, const RenderGraphPassDesc& passDesc )
+    void FrameGraphExecutor::executePass( FramePassContext& context, const RenderGraphPassDesc& passDesc )
     {
         SW_PROFILE_SCOPE( "RT.Pass.execute" );
         // 타입은 로드 시점에 한 번 해석해 둔 값을 쓴다. 여기서 문자열을 다시 비교하면 디스패치와 PSO 생성이 서로 다른 표기를 받아 줄 여지가 생긴다.
@@ -2867,7 +2867,7 @@ namespace sw
 
         if ( context._pCmd == nullptr )
         {
-            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ExecutePassNoActiveIRHICommandList", "executePass: no active IRHICommandList" );
+            SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.ExecutePassNoActiveIRHICommandList", "executePass: no active IRHICommandList" );
             return;
         }
         // 이번 뷰에서 꺼진 패스는 실행 계획에 없다(`selectGraphPlan`).
@@ -2912,7 +2912,7 @@ namespace sw
         copyOutputHistories( context, passDesc );
     }
 
-    void FrameRecorder::preparePassBindings( FramePassContext& context )
+    void FrameGraphExecutor::preparePassBindings( FramePassContext& context )
     {
         context._resourceRegistry.reset();
         // 라이트는 패스 종류를 가리지 않는다. 포워드 지오메트리도, 디퍼드 풀스크린 조명도, 모듈 패스도 읽는다.
@@ -2926,7 +2926,7 @@ namespace sw
 
     SW_DEFINE_REGISTRY( ViewPassExecuteContext::getPassExecutorEntries, ViewPassExecutorRegistration::EntryList, RegistrationOrder::Insertion, TextCase::IgnoreCase )
 
-    FrameRecorder::PassExecutor FrameRecorder::findPassExecutor( const hashed_string& type )
+    FrameGraphExecutor::PassExecutor FrameGraphExecutor::findPassExecutor( const hashed_string& type )
     {
         // 어느 종류가 어느 원형으로 도는지는 패스 종류 표의 줄이 이름으로 고른다(`RenderPassTypeInfo::getExecutorName`). 이름을 적지 않은 일반 풀스크린 종류는 표의 깃발(`GenericFullscreen`)이 고른다.
         const RenderPassTypeInfo& info = RenderPassTypeInfo::find( type );
@@ -2938,7 +2938,7 @@ namespace sw
         return info.isGenericFullscreen() ? ViewPassExecutorRegistration::find( ViewPassExecuteContext::kGenericFullscreenExecutor ) : nullptr;
     }
 
-    bool FrameRecorder::drawStrandHairDepth( FramePassContext& context, float32 shadowTexelNdc )
+    bool FrameGraphExecutor::drawStrandHairDepth( FramePassContext& context, float32 shadowTexelNdc )
     {
         const RHIPipelineStateHandle pso       = _state._strandHairRenderer.findDepthPSO( _psoManager, *context._pPassDesc );
         const bool                   bNoTarget = _pDevice == nullptr || context._pCmd == nullptr;
@@ -2954,7 +2954,7 @@ namespace sw
         return bBound;
     }
 
-    void FrameRecorder::copyOutputHistories( FramePassContext& context, const RenderGraphPassDesc& passDesc )
+    void FrameGraphExecutor::copyOutputHistories( FramePassContext& context, const RenderGraphPassDesc& passDesc )
     {
         // 기록 첨부(`_history`)를 쓴 패스는 끝에 출력을 기록으로 복사한다 — 패스 종류를 보지 않는다(다음 프레임의 이 패스 · 읽는 패스가 지난 내용으로 읽는다).
         // 기록 텍스처는 셋업이 만들었고(`FrameViewResources::updateOutputHistory`), 이 패스가 복사 대상으로 선언했다(`appendEngineResourceAccesses`). 꺼져 원본을 가리키는 출력은 복사하지 않는다.
@@ -2974,7 +2974,7 @@ namespace sw
         }
     }
 
-    void FrameRecorder::bindOutputHistory( FramePassContext& context, const RenderGraphPassDesc& passDesc )
+    void FrameGraphExecutor::bindOutputHistory( FramePassContext& context, const RenderGraphPassDesc& passDesc )
     {
         // 꺼져 원본을 가리키는 출력은 그리지 않으므로 기록도 걸지 않는다(`copyOutputHistories` 와 같은 규칙).
         if ( passDesc._listResolvedColorOutput.empty() )
@@ -3013,13 +3013,13 @@ namespace sw
         context._resourceRegistry.registerTexture( resolveInputRole( historyRole ), history.getPrevious()._texture, history.getPrevious()._srv );
     }
 
-    const FrameViewHistory* FrameRecorder::findPassHistory( const FrameViewTarget& view, const RenderGraphPassDesc& passDesc ) const
+    const FrameViewHistory* FrameGraphExecutor::findPassHistory( const FrameViewTarget& view, const RenderGraphPassDesc& passDesc ) const
     {
         // 시간 누적 패스(TAA · 볼륨 구름)가 읽는 자기 기록 — 첫 컬러 출력의 기록이다(로드 검증이 그 출력에 `_history` 를 요구한다).
         return passDesc._listResolvedColorOutput.empty() ? nullptr : view.findAttachmentHistory( passDesc._listResolvedColorOutput[0]._attachment );
     }
 
-    const FrameViewHistory* FrameRecorder::findReadablePassHistory( const FramePassContext& context, const RenderGraphPassDesc& passDesc ) const
+    const FrameViewHistory* FrameGraphExecutor::findReadablePassHistory( const FramePassContext& context, const RenderGraphPassDesc& passDesc ) const
     {
         const FrameViewHistory* pHistory = findPassHistory( *_pActiveView, passDesc );
         if ( pHistory == nullptr || pHistory->isReadable() == false )
@@ -3028,7 +3028,7 @@ namespace sw
         return context._pGraphPass->isRegistered( historyResource ) ? pHistory : nullptr;
     }
 
-    bool FrameRecorder::declarePassHistoryWeight( const FramePassContext& context, const RenderGraphPassDesc& passDesc, float32 historyWeight )
+    bool FrameGraphExecutor::declarePassHistoryWeight( const FramePassContext& context, const RenderGraphPassDesc& passDesc, float32 historyWeight )
     {
         // 기록 칸마다 쓰는 패스는 하나라 병렬 기록에서도 같은 칸을 둘이 쓰지 않는다. 정착 표본은 기록이 끝난 뒤 읽는다(`FrameRenderer::getConvergenceSample`).
         if ( passDesc._listResolvedColorOutput.empty() == false )
@@ -3040,7 +3040,7 @@ namespace sw
                 // 고정 비율로 섞는 패스인데 첨부가 다른 방식을 고르면 정착이 이 기록을 엉뚱한 조건으로 기다린다
                 if ( attachmentHistory._blend != RenderHistoryBlend::FixedWeight )
                 {
-                    SW_LOG_ERROR_ONCE_ID( "FrameRecorder.HistoryBlendNotFixedWeight", "Pass '%#' blends its history by a fixed weight - declare _history=\"FixedWeight\" on attachment '%#'", passDesc._name,
+                    SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.HistoryBlendNotFixedWeight", "Pass '%#' blends its history by a fixed weight - declare _history=\"FixedWeight\" on attachment '%#'", passDesc._name,
                                           attachmentHistory._attachment.c_str() );
                 }
                 attachmentHistory._historyWeight = historyWeight;
@@ -3049,7 +3049,7 @@ namespace sw
         return findReadablePassHistory( context, passDesc ) != nullptr;
     }
 
-    RHIRenderPassLoadOp FrameRecorder::claimColorLoad( const hashed_string& name )
+    RHIRenderPassLoadOp FrameGraphExecutor::claimColorLoad( const hashed_string& name )
     {
         // 이름은 이미 intern 된 것만 받는다. string_view 를 받으면 패스마다 여기서 다시 intern 하게
         // 된다(FNV + 32-way 샤드 뮤텍스). 타깃 이름은 모두 코드 리터럴이라 AttachmentNames::getBuiltin() 캐시로 충분하다.
@@ -3057,7 +3057,7 @@ namespace sw
         return markAttachmentCleared( name ) ? findTransientAttachment( name )._ops._loadOp : RHIRenderPassLoadOp::Load;
     }
 
-    void FrameRecorder::executeFullscreenInto( FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, const RHITextureSRVIndex* pNamedTextureSRV )
+    void FrameGraphExecutor::executeFullscreenInto( FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, const RHITextureSRVIndex* pNamedTextureSRV )
     {
         if ( beginColorPass( context, targetName, hashed_string{}, claimColorLoad( targetName ), RHIRenderPassLoadOp::Load ) == false )
             return;
@@ -3065,7 +3065,7 @@ namespace sw
         context.endRenderPass();
     }
 
-    void FrameRecorder::executeFullscreenOverOutput( const ViewPassExecuteContext& input, RHIPipelineStateHandle pso, RHIBufferSRVIndex passBuffer )
+    void FrameGraphExecutor::executeFullscreenOverOutput( const ViewPassExecuteContext& input, RHIPipelineStateHandle pso, RHIBufferSRVIndex passBuffer )
     {
         if ( pso == nullptr )
             return;
@@ -3078,7 +3078,7 @@ namespace sw
         context.endRenderPass();
     }
 
-    bool FrameRecorder::prepareGenericFullscreenPass( const ViewPassExecuteContext& input )
+    bool FrameGraphExecutor::prepareGenericFullscreenPass( const ViewPassExecuteContext& input )
     {
         FramePassContext&          context  = input._context;
         const RenderGraphPassDesc& passDesc = input._passDesc;
@@ -3097,13 +3097,13 @@ namespace sw
         return true;
     }
 
-    bool FrameRecorder::hasPostProcessMaterialDraw( const FrameViewTarget& view, PostProcessBlendableLocation location )
+    bool FrameGraphExecutor::hasPostProcessMaterialDraw( const FrameViewTarget& view, PostProcessBlendableLocation location )
     {
         return view._settings.usesPostProcess() && ContainerUtil::containsIf( view._postProcess._listMaterialPass, [location]( const FrameViewTarget::PostProcessMaterialPass& draw )
         { return draw._location == location && draw._pso != nullptr; } );
     }
 
-    bool FrameRecorder::canDrawTonemapToOutput( const FrameViewTarget& view ) const
+    bool FrameGraphExecutor::canDrawTonemapToOutput( const FrameViewTarget& view ) const
     {
         const RenderGraphPassDesc* const pTonemap = _pipelineResource.findUniquePass( "Tonemap" );
         const RenderGraphPassDesc* const pPresent = _pipelineResource.findUniquePass( "Present" );
@@ -3175,7 +3175,7 @@ namespace sw
                view.scaleToRect( attachment._height, bViewSized, attachment._space, false ) == attachment._height;
     }
 
-    bool FrameRecorder::isTiledLightingReady( const FrameViewTarget& view ) const
+    bool FrameGraphExecutor::isTiledLightingReady( const FrameViewTarget& view ) const
     {
         bool bReady = view._deferredTileCapacity > 0 && _psoManager.getEnginePSO( "DeferredTileClassify" ) != nullptr;
         for ( uint32 tileClass = 0; tileClass < kDeferredTileClassCount; ++tileClass )
@@ -3185,7 +3185,7 @@ namespace sw
         return bReady;
     }
 
-    void FrameRecorder::executeComputeImplementation( const ViewPassExecuteContext& input )
+    void FrameGraphExecutor::executeComputeImplementation( const ViewPassExecuteContext& input )
     {
         // 셰이더의 SwRootConstants(post_bloom.hlsl · depth_of_field.hlsl 의 SW_PASS_COMPUTE 절)와 같은 배치이고 `shaderslot::kRootConstantDwords` 안이다.
         struct RootConstants
@@ -3255,7 +3255,7 @@ namespace sw
         }
         if ( constants._sourceIndex == kInvalidDescriptorIndex )
         {
-            SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ComputeImplementationNoSource", "Pass '%#' compute implementation has no SourceColor view - it does not run", passDesc._name );
+            SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.ComputeImplementationNoSource", "Pass '%#' compute implementation has no SourceColor view - it does not run", passDesc._name );
             return;
         }
         cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
@@ -3263,17 +3263,17 @@ namespace sw
         (void)markAttachmentCleared( target );
     }
 
-    bool FrameRecorder::tryGetComputeOutput( const ViewPassExecuteContext& input, ComputePipeline& outPipeline, const TransientAttachmentPool::Attachment*& pOutOutput )
+    bool FrameGraphExecutor::tryGetComputeOutput( const ViewPassExecuteContext& input, ComputePipeline& outPipeline, const TransientAttachmentPool::Attachment*& pOutOutput )
     {
         outPipeline = _psoManager.findPipelineComputePSO( input._passDesc._name );
         pOutOutput  = &getActivePool().find( input._listDeclaredColor[0]._attachment );
         if ( outPipeline.isValid() && pOutOutput->_uav != kInvalidDescriptorIndex )
             return true;
-        SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ComputePassNotReady", "Compute pass '%#' has no PSO or no RW output - it does not run", input._passDesc._name );
+        SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.ComputePassNotReady", "Compute pass '%#' has no PSO or no RW output - it does not run", input._passDesc._name );
         return false;
     }
 
-    RHITextureSRVIndex FrameRecorder::transitionOutputHistoryForRead( const FramePassContext& context, const RenderGraphPassDesc& passDesc ) const
+    RHITextureSRVIndex FrameGraphExecutor::transitionOutputHistoryForRead( const FramePassContext& context, const RenderGraphPassDesc& passDesc ) const
     {
         // 출력의 지난 프레임 기록 — 이 패스가 복사 대상으로 쥔다(끝의 `copyOutputHistories`).
         const FrameViewHistory* pHistory = findReadablePassHistory( context, passDesc );
@@ -3283,7 +3283,7 @@ namespace sw
         return pHistory->getPrevious()._srv;
     }
 
-    bool FrameRecorder::beginDeclaredColorPass( const ViewPassExecuteContext& input )
+    bool FrameGraphExecutor::beginDeclaredColorPass( const ViewPassExecuteContext& input )
     {
         const vector<RenderGraphPassDesc::ResolvedAttachment>& listDeclaredColor = input._listDeclaredColor;
         const uint32                                           colorCount        = MathUtil::min( static_cast<uint32>( listDeclaredColor.size() ), static_cast<uint32>( kMaxColorAttachments ) );
@@ -3297,7 +3297,7 @@ namespace sw
         return beginColorPassMrt( input._context, arrName, arrLoad, colorCount, input._passDepth, claimColorLoad( input._passDepth ) );
     }
 
-    bool FrameRecorder::copyAttachment( FramePassContext& context, const hashed_string& source, const hashed_string& destination )
+    bool FrameGraphExecutor::copyAttachment( FramePassContext& context, const hashed_string& source, const hashed_string& destination )
     {
         const RHITextureHandle sourceTexture      = findTransient( source );
         const RHITextureHandle destinationTexture = findTransient( destination );
@@ -3308,14 +3308,14 @@ namespace sw
         return true;
     }
 
-    bool FrameRecorder::isPassDisabledInView( uint32 passIndex ) const
+    bool FrameGraphExecutor::isPassDisabledInView( uint32 passIndex ) const
     {
         // 파이프라인 패스 목록 밖(모듈 확장 패스)은 고르기가 보지 않는다 — 고르기 결과 밖이면 돈다.
         const vector<uint8>& listPassDisabled = _pActiveView->_listPassDisabled;
         return passIndex < listPassDisabled.size() && listPassDisabled[passIndex] == SW_TRUE;
     }
 
-    bool FrameRecorder::isPassEnabledInView( const RenderGraphPassDesc* pPass ) const
+    bool FrameGraphExecutor::isPassEnabledInView( const RenderGraphPassDesc* pPass ) const
     {
         if ( pPass == nullptr )
             return false;
@@ -3323,7 +3323,7 @@ namespace sw
         return isPassDisabledInView( passIndex ) == false;
     }
 
-    void FrameRecorder::drawCanvasTo( FramePassContext& context, const PresentTarget& to, const CanvasDrawList& list, uint32 quadBase, uint32 colorVisionMode )
+    void FrameGraphExecutor::drawCanvasTo( FramePassContext& context, const PresentTarget& to, const CanvasDrawList& list, uint32 quadBase, uint32 colorVisionMode )
     {
         // 미리 돌린 백버퍼면 렌더 영역은 실제 이미지 크기이고 캔버스가 클립 위치 · 가위를 돌린다(canvas.hlsl · `CanvasRenderer::drawList`). 대상 전체가 뷰포트다.
         const RHIPipelineStateHandle pso      = _psoManager.findOutputPSO( "Canvas", to._format ); // 셋업에 없으면 멈춘다(다른 포맷의 PSO 로 대신하지 않는다)
@@ -3333,7 +3333,7 @@ namespace sw
         context.endRenderPass();
     }
 
-    void FrameRecorder::copyCaptureAndDrawDevOverlay( FramePassContext& context, const RenderGraphPassDesc& passDesc, const PresentTarget& target )
+    void FrameGraphExecutor::copyCaptureAndDrawDevOverlay( FramePassContext& context, const RenderGraphPassDesc& passDesc, const PresentTarget& target )
     {
         // 스왑체인의 마지막 쓰기 패스만 캡처를 화면에 낸다 — 미리 돌린 화면은 그리기가 이미 화면에 했고(`shouldDrawCaptureOnScreen`), 아니면 캡처를 화면으로 복사한다.
         const bool bLastWriter = isLastSwapchainWriter( passDesc );
@@ -3345,7 +3345,7 @@ namespace sw
         drawDevOverlay( context, passDesc, target ); // 사진 캡처가 끝난 뒤 화면에만 그린다
     }
 
-    void FrameRecorder::drawDevOverlay( FramePassContext& context, const RenderGraphPassDesc& passDesc, const PresentTarget& target )
+    void FrameGraphExecutor::drawDevOverlay( FramePassContext& context, const RenderGraphPassDesc& passDesc, const PresentTarget& target )
     {
         // 순서가 계약이다: 사진 캡처(캡처 텍스처에 그리기 · 출력에서 복사)가 끝난 뒤, 화면에 나가는 대상에만 그린다 — 사진 · 골든에 개발 겹치기가 들지 않는다.
         // 백버퍼 사진(`_bScreenshotFromBackBuffer`)은 겹치기까지 그린 뒤의 스왑체인 이미지를 떠 순서로는 뺄 수 없다 — 켠 동안에는 그리지 않는다
@@ -3370,7 +3370,7 @@ namespace sw
         drawCanvasTo( context, screenTarget, list, _state._canvasRenderer.getDevOverlayQuadBase(), 0u );
     }
 
-    void FrameRecorder::executeExtensionPass( FramePassContext& context, const ExtensionFramePass& pass )
+    void FrameGraphExecutor::executeExtensionPass( FramePassContext& context, const ExtensionFramePass& pass )
     {
         if ( context._pCmd == nullptr )
             return;
@@ -3382,7 +3382,7 @@ namespace sw
         ( *pass._pExecute )( moduleContext );
     }
 
-    bool FrameRecorder::canDrawExtensionPass( const FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant )
+    bool FrameGraphExecutor::canDrawExtensionPass( const FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant )
     {
         if ( pass._pso == nullptr || context._pCmd == nullptr )
         {
@@ -3397,7 +3397,7 @@ namespace sw
         return true;
     }
 
-    bool FrameRecorder::beginExtensionPass( FramePassContext& context, const ExtensionFramePass& pass )
+    bool FrameGraphExecutor::beginExtensionPass( FramePassContext& context, const ExtensionFramePass& pass )
     {
         for ( const ExtensionPassParams::Read& read : pass._pParams->_listRead )
         {
@@ -3407,7 +3407,7 @@ namespace sw
         return beginColorPass( context, pass._colorTarget, pass._depthTarget, claimColorLoad( pass._colorTarget ), depthLoad );
     }
 
-    bool FrameRecorder::drawModuleFullscreen( FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant )
+    bool FrameGraphExecutor::drawModuleFullscreen( FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant )
     {
         if ( canDrawExtensionPass( context, pass, listConstant ) == false )
             return false;
@@ -3419,7 +3419,7 @@ namespace sw
         return true;
     }
 
-    bool FrameRecorder::drawExtensionElements( FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant )
+    bool FrameGraphExecutor::drawExtensionElements( FramePassContext& context, const ExtensionFramePass& pass, vector_reference<const ExtensionConstant> listConstant )
     {
         if ( canDrawExtensionPass( context, pass, listConstant ) == false )
             return false;

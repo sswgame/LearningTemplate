@@ -1,6 +1,6 @@
 /**
  * @file FrameRenderState.h
- * @brief 한 프레임을 셋업하는 쪽(`FrameRenderer`)과 기록하는 쪽(`FrameRecorder`)이 함께 보는 프레임 데이터입니다 — GPUScene, 그래프, 뷰, 라이트 · 그림자 · 하늘, 엔진 상수 링, 정점 변형, 캔버스 · 입자.
+ * @brief 한 프레임을 셋업하는 쪽(`FrameRenderer`)과 기록하는 쪽(`FrameGraphExecutor`)이 함께 보는 프레임 데이터입니다 — GPUScene, 그래프, 뷰, 라이트 · 그림자 · 하늘, 엔진 상수 링, 정점 변형, 캔버스 · 입자.
  * @details 셋업(기록 전)이 채우고 기록은 읽는다. 기록 중에 바뀌는 것은 뷰의 시간 기록(`_previousViewProj`)과 링의 커서뿐이고, 둘 다 패스 하나가 자기 뷰 · 슬롯만 만진다.
  *          소유는 렌더러가 하고 패스 실행은 참조로 받는다. 언리얼 `FSceneRenderer` 가 `FViewInfo` 목록과 장면 데이터를 들고, 패스(RDG 람다)가 그것을 잡아 읽는 나눔과 같다.
  */
@@ -137,7 +137,7 @@ namespace sw
         GPUScene                 _gpuScene{};
         /** @brief 파이프라인 XML 의 `_listPass` 로 만든 뷰 그래프입니다. 뷰마다 다시 돈다. 렌더러가 다시 만들고(`selectPipeline`) 패스 실행이 콜백을 묶고 돌립니다. */
         RenderGraph _graph{};
-        /** @brief 파이프라인 XML 의 `_listFramePass` 로 만든 프레임 그래프입니다. 프레임에 한 번, 뷰 그래프보다 먼저 돈다(`FrameRecorder::recordFrameGraph`). */
+        /** @brief 파이프라인 XML 의 `_listFramePass` 로 만든 프레임 그래프입니다. 프레임에 한 번, 뷰 그래프보다 먼저 돈다(`FrameGraphExecutor::recordFrameGraph`). */
         RenderGraph _frameGraph{};
         /// @brief 주 렌더러만 하는 일의 상대입니다(`FrameRenderer::linkDependencies`). 셋업과 기록이 이것 하나를 본다. 화면 밖 렌더러는 비어 있다.
         Dependencies _host{};
@@ -145,7 +145,7 @@ namespace sw
         RenderFrameDevSettings _devSettings{};
         /**
          * @brief 뷰 그래프의 트랜지언트 앨리어싱 계획입니다(레벨 수명이 겹치지 않고 서술이 같은 첨부가 텍스처 하나를 나눈다 — `RenderGraphAliasPlan::make`).
-         * @details 콜백을 묶을 때(`FrameRecorder::registerPassCallbacks`) 세우고 세대를 올린다. 뷰 풀은 세대가 다르면 다시 만든다(`FrameViewResources::updateViewTransients`).
+         * @details 콜백을 묶을 때(`FrameGraphExecutor::registerPassCallbacks`) 세우고 세대를 올린다. 뷰 풀은 세대가 다르면 다시 만든다(`FrameViewResources::updateViewTransients`).
          *          파이프라인을 다시 읽으면 비우고 세대를 올린다 — 새 파이프라인의 첫 프레임은 앨리어싱 없이 만든다.
          */
         RenderGraphAliasPlan _transientAliasPlan{};
@@ -191,8 +191,8 @@ namespace sw
         WaterRippleRenderer   _waterRipple{};
         LensFlareSpriteBuffer _lensFlare{};                     ///< 주 시점 렌즈 플레어 스프라이트의 버퍼(`FrameRenderer` 가 기록 전에 채우고 `executeLensFlarePass`(LensFlarePassExecutor.cpp) 가 그린다)
         vector<float4x4>      _listShadowTileView{};            ///< 이번 프레임 그림자 타일 표의 원소(`FrameShadowData::collectLocalTileViews`). 비었으면 표를 못 올렸고 그림자 패스는 타일마다 따로 그린다
-        RHIStructuredBuffer   _shadowTileViewBuffer{};          ///< 그림자 패스가 타일을 한 묶음으로 그릴 때 정점 셰이더가 읽는 표(binding.hlsli g_SwShadowTiles, `FrameRecorder::drawShadowTiles`)
-        SurfaceDeformBinding  _surfaceDeform{};                 ///< 이번 프레임의 표면 변형 층(패킷에서 — 핸들이 참조를 쥔다). 준비된 텍스처는 모든 패스가 건다(`FrameRecorder::registerSurfaceDeformLayer`), 창은 프레임 시드(`FrameRenderer::updateEngineConstants`)
+        RHIStructuredBuffer   _shadowTileViewBuffer{};          ///< 그림자 패스가 타일을 한 묶음으로 그릴 때 정점 셰이더가 읽는 표(binding.hlsli g_SwShadowTiles, `FrameGraphExecutor::drawShadowTiles`)
+        SurfaceDeformBinding  _surfaceDeform{};                 ///< 이번 프레임의 표면 변형 층(패킷에서 — 핸들이 참조를 쥔다). 준비된 텍스처는 모든 패스가 건다(`FrameGraphExecutor::registerSurfaceDeformLayer`), 창은 프레임 시드(`FrameRenderer::updateEngineConstants`)
         FrameRainOcclusion    _rainOcclusion{};                 ///< 비 가림 맵(깊이 · 컬링 입력 · 강수 사본) — 씬이 켜지 않으면 비어 있다
         FrameVirtualShadow    _virtualShadow{};                 ///< 방향광의 가상 그림자 페이지(풀 · 컬링 입력) — `gv_virtualShadowMap` 이 꺼지면 비어 있다
         MaterialGlobals       _materialGlobals{};               ///< 이번 프레임의 전역 머티리얼 값(패킷에서) — 프레임 시드가 PassCB `g_MaterialGlobal*` 에 쓴다(`FrameRenderer::updateEngineConstants`)
@@ -222,13 +222,13 @@ namespace sw
         /** @brief 렌더러 시간입니다(`executePacket` 이 그리는 프레임마다 한 번 나아가게 한다). */
         RenderFrameClock _frameClock{};
         /**
-         * @brief 모든 뷰가 함께 쓰는 TAA 지터 위상입니다. 시계와 같은 자리에서 프레임마다 한 칸 나아가고, 원점은 주 시점이 기록을 버린 프레임에 옮긴다(`FrameRecorder::applyViewProjection`).
+         * @brief 모든 뷰가 함께 쓰는 TAA 지터 위상입니다. 시계와 같은 자리에서 프레임마다 한 칸 나아가고, 원점은 주 시점이 기록을 버린 프레임에 옮긴다(`FrameGraphExecutor::applyViewProjection`).
          * @details 뷰마다 두면 늦게 생긴 추가 뷰의 위상이 주 시점과 어긋나 사진 앞 정착이 모든 뷰의 바퀴 처음을 함께 볼 수 없다(`TemporalJitterSequence` 머리말).
          */
         TemporalJitterSequence _temporalJitter{};
         /**
          * @brief 셰이더 메시지 링(`-gv_gpuMessages`)입니다. 모든 패스의 셰이더가 u7 로 쓴다(명령 컨텍스트가 PSO 마다 건다).
-         * @details 업로드 단계가 선택을 올리고(`prepareGPUMessageControl`) `FramePassRecorder::beginFrame` 이 앞 프레임들의 기록을 로그로 내며(`poll`), 컴퓨트 뒤에 되읽기를 요청한다(`requestReadback`) — 그래픽스 패스의 기록은 다음 프레임의 사본에 실린다(누적 카운터라 잃지 않는다).
+         * @details 업로드 단계가 선택을 올리고(`prepareGPUMessageControl`) `FramePassExecutor::beginFrame` 이 앞 프레임들의 기록을 로그로 내며(`poll`), 컴퓨트 뒤에 되읽기를 요청한다(`requestReadback`) — 그래픽스 패스의 기록은 다음 프레임의 사본에 실린다(누적 카운터라 잃지 않는다).
          *          꺼져 있으면 비어 있다.
          */
         GPUMessageChannel _gpuMessages{};
@@ -239,7 +239,7 @@ namespace sw
         /// @brief 병렬 기록(`RenderGraph::executeParallel`)이 쓰는 태스크 매니저입니다. 없으면 직렬로 기록합니다.
         TaskSubsystem*   _pTaskManager{ nullptr };
         RHITextureHandle _outputRenderTarget{ 0 }; ///< 주 출력 RT(에디터 게임 뷰). 0 이면 백버퍼
-        hashed_string    _extractedAttachment{};   ///< 이번 프레임 그래프 뒤에 읽을 첨부(패킷의 `_extractedAttachment`) — 마지막 쓰기를 버리지 않는다(`FrameRecorder::isAttachmentExtracted`)
+        hashed_string    _extractedAttachment{};   ///< 이번 프레임 그래프 뒤에 읽을 첨부(패킷의 `_extractedAttachment`) — 마지막 쓰기를 버리지 않는다(`FrameGraphExecutor::isAttachmentExtracted`)
         float4           _clearColor{ 0.12f, 0.15f, 0.18f, 1.0f };
         LightState       _frameLight{}; ///< float4 둘(32바이트)이다.
         /// @brief 주 출력(백버퍼, 게임 뷰 RT)의 크기입니다. 주 시점의 풀은 이 크기 × 사각형 × 해상도 배율이고, 화면 사각형 뷰와 Present 캡처는 이 크기를 씁니다.

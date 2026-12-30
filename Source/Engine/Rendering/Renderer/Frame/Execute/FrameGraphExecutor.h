@@ -1,5 +1,5 @@
 /**
- * @file FrameRecorder.h
+ * @file FrameGraphExecutor.h
  * @brief 한 프레임의 기록과 제출입니다 — 프레임 그래프(변형 · 컬링 · 라이트 그리드 · 깊이 히스토리 · HZB), 그래프 패스 콜백과 패스별 실행, 드로우, 뷰별 커맨드 리스트 제출.
  * @details 렌더러(`FrameRenderer`)가 셋업(스냅샷 받기 · 업로드 · 뷰 준비 · PSO 준비)을 끝낸 뒤 `submitGraph` 를 부르면 여기서 기록이 시작된다.
  *          프레임 데이터(`FrameRenderState`)는 렌더러가 소유하고 이 객체는 참조로 읽는다. 언리얼 `FSceneRenderer::Render` 가 뷰마다 RDG 패스(람다)를 더하고
@@ -18,7 +18,7 @@
 
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameDrawCounters.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameGraphBarriers.h"
-#include "Engine/Rendering/Renderer/Frame/Execute/FramePassRecorder.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FramePassExecutor.h"
 #include "Engine/Rendering/Renderer/Frame/FramePassContext.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/TransientAttachmentPool.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
@@ -92,7 +92,7 @@ namespace sw
     };
 
     /**
-     * @class FrameRecorder
+     * @class FrameGraphExecutor
      * @brief 렌더러가 소유하는 패스 실행기입니다. 프레임 데이터와 협력 객체(PSO · 후처리 · 확장 · 캡처)를 참조로 받고, 기록에만 쓰는 상태(커맨드 리스트 · 패스 컨텍스트 슬롯 ·
      *        래치 · GPU assert · NaN 감시)를 가집니다.
      * @details 디바이스는 렌더러의 `_pDevice` 변수를 참조한다(다른 협력 객체와 같다). 그래프 콜백은 `RenderGraphPassContext` 만 받으므로 지금 그리는 뷰는
@@ -100,19 +100,19 @@ namespace sw
      *          셋업이 쓰는 뷰 상수(`applyViewEngineConstants` · `applyViewProjection`)는 뷰를 인자로 받는다.
      */
     REFLECT( DevReflect )
-    class SW_API FrameRecorder
+    class SW_API FrameGraphExecutor
     {
     public:
         REFLECT_BODY( DevReflect );
         /** @brief 개발 검사 셋입니다(렌더 타깃 목록 공개 · 렌더 스레드 프레임 끝). 개발 도구가 없는 구성은 nullptr 입니다. */
         [[nodiscard]] IRenderFrameValidator* findDebugChecks() const { return _pDebugChecks.get(); }
 
-        FrameRecorder( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, FrameRenderState& state, FramePSOManager& psoManager,
-                       FrameAutoExposure& autoExposure, FrameUpscale& upscale, FrameFog& fog, FrameExtensionPasses& extensionHost, IFrameCapture* pCapture,
-                       FrameDisplayEncode& displayEncode, FrameGPUCulling& gpuCulling );
-        ~FrameRecorder(); ///< 밖에 둔다 — 내보내는 클래스의 소멸자는 쓰는 곳마다 만들어져 앞선 선언만 본 `unique_ptr<IRHICommandList>` 을 지우지 못한다
-        FrameRecorder( const FrameRecorder& )            = delete;
-        FrameRecorder& operator=( const FrameRecorder& ) = delete;
+        FrameGraphExecutor( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, FrameRenderState& state, FramePSOManager& psoManager,
+                            FrameAutoExposure& autoExposure, FrameUpscale& upscale, FrameFog& fog, FrameExtensionPasses& extensionHost, IFrameCapture* pCapture,
+                            FrameDisplayEncode& displayEncode, FrameGPUCulling& gpuCulling );
+        ~FrameGraphExecutor(); ///< 밖에 둔다 — 내보내는 클래스의 소멸자는 쓰는 곳마다 만들어져 앞선 선언만 본 `unique_ptr<IRHICommandList>` 을 지우지 못한다
+        FrameGraphExecutor( const FrameGraphExecutor& )            = delete;
+        FrameGraphExecutor& operator=( const FrameGraphExecutor& ) = delete;
 
         // ------------------------------------------------------------------------------
         // 1) 수명: 상주 자원과 디바이스
@@ -135,7 +135,7 @@ namespace sw
          */
         [[nodiscard]] bool registerPassCallbacks();
         /** @brief 프레임 패스의 실행(`_listFramePass` 의 종류마다)입니다. 렌더러가 묻는 값(셰이더 메시지 선택 · VFX 입력)도 여기에 있다. */
-        FramePassRecorder& getFramePassRecorder() { return _framePassRecorder; }
+        FramePassExecutor& getFramePassExecutor() { return _framePassExecutor; }
         /** @brief 이번 프레임 한 뷰의 그림자 패스가 그리는 타일 수입니다(상수 버퍼 링 용량 산정). */
         uint32 computeShadowTileCountPerView() const;
         /**
@@ -225,7 +225,7 @@ namespace sw
          * @details 이번 뷰에서 꺼진 패스는 실행 계획에 없어 오지 않는다(`selectGraphPlan`). 패스 몸통은 뷰 자원 표(`_viewResourceTable`)를 실은 그래프 문맥을 받는다.
          */
         void onGraphPassExecute( const RenderGraphPassContext& context );
-        /** @brief 프레임 그래프가 프레임 패스를 실행할 때 부르는 콜백입니다. 패스 번호(`_payload`)의 서술 종류로 `FramePassRecorder::executePass` 를 부릅니다. */
+        /** @brief 프레임 그래프가 프레임 패스를 실행할 때 부르는 콜백입니다. 패스 번호(`_payload`)의 서술 종류로 `FramePassExecutor::executePass` 를 부릅니다. */
         void onFrameGraphPassExecute( const RenderGraphPassContext& context );
         /**
          * @brief 뷰 @p view 의 그래프 엔진 자원(`ViewGraphResource` — 자동 노출 기록 · FSR 중간 RT · 그림자 캐시 층 · 후처리 사본 · 깊이 사본 · HZB · 주 시점 컬링 버퍼)을
@@ -619,7 +619,7 @@ namespace sw
         void scanPassOutputsForNan( IRHIDevice* pDevice );
 
         // ------------------------------------------------------------------------------
-        // 뷰와 첨부(FrameRecorder.cpp)
+        // 뷰와 첨부(FrameGraphExecutor.cpp)
         // ------------------------------------------------------------------------------
         /** @brief 이번 프레임에 그릴 추가 뷰가 하나라도 있으면 true 입니다(프레임 그래프 기록 뒤에 정해진다 — 컬링이 못 돌린 뷰는 `_bRenderThisFrame` 이 내려간다). */
         bool hasExtraViewToRender() const;
@@ -698,10 +698,10 @@ namespace sw
         FrameDisplayEncode&        _displayEncode; ///< HDR 출력이면 Present 는 장면 출력 RT, 화면에 쓰는 나머지는 UI RT 에 쓴다
         FrameGPUCulling&           _gpuCulling;    ///< 이번 프레임의 GPU 컬링 — 드로우가 인자 · 가시 목록 · meshlet 인자를 쓸지 묻는다
         /// @brief 프레임 패스 종류마다의 실행(깊이 히스토리 · 가림 타일 · 입자 · 변형 · 컬링 · 라이트 그리드 · 볼륨 안개 · 프로브 · 마커)입니다. 순서는 프레임 그래프가 정한다.
-        FramePassRecorder _framePassRecorder;
+        FramePassExecutor _framePassExecutor;
         /// @brief 프레임 그래프 실행 상태입니다(뷰 그래프와 따로 — 자원 이름이 다르고 프레임에 한 번 돈다).
         RenderGraphExecutionContext _frameGraphContext;
-        /// @brief 프레임 그래프 자원(이름 · 뷰 칸) → RHI 핸들입니다. `recordFrameGraph` 가 프레임마다 비우고 주인이 다시 등록한다(`FramePassRecorder::beginFrame`).
+        /// @brief 프레임 그래프 자원(이름 · 뷰 칸) → RHI 핸들입니다. `recordFrameGraph` 가 프레임마다 비우고 주인이 다시 등록한다(`FramePassExecutor::beginFrame`).
         RenderGraphImportedResourceTable _importedResourceTable;
         /**
          * @brief 뷰 그래프 엔진 자원(`ViewGraphResource`)의 지금 뷰 핸들입니다(칸 0). 뷰를 돌릴 때마다 `registerViewResources` 가 비우고 다시 채운다.

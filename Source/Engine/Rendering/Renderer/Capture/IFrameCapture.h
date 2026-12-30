@@ -8,7 +8,7 @@
  *          디버그 검사에 합치지 않는다. 이쪽은 그리기 경로(Present 대상 고르기 · 출력 RT 복사)에 끼고 트랜지언트와 함께 놓여, 부르는 곳과 수명이 다르다.
  *
  *          Present 캡처: 백버퍼는 핸들이 없어 읽을 수 없고 트랜지언트만 읽을 수 있다. Present 가 읽는 첨부를 캡처하면 톤맵과 Present 에 합친 후처리가 빠지므로
- *          Present 결과를 받아 둔다. 어디에 그릴지(백버퍼 대신 캡처, 출력 RT 를 캡처로 복사)는 `FrameRecorder::resolvePresentTarget` 이 정하고, 이 창구는 캡처 텍스처의
+ *          Present 결과를 받아 둔다. 어디에 그릴지(백버퍼 대신 캡처, 출력 RT 를 캡처로 복사)는 `FrameGraphExecutor::resolvePresentTarget` 이 정하고, 이 창구는 캡처 텍스처의
  *          수명과 복사, 읽기만 맡는다. 바이트를 파일로 바꾸는 일은 `RenderTargetImageFile` 이 맡는다.
  *          읽기는 프레임 경로가 아니다. 모두 GPU 를 기다리므로(`readbackTexture2DAndWait`) 프레임 안에서 부르면 파이프라인이 멈춘다.
  */

@@ -9,7 +9,7 @@
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
-#include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameGraphExecutor.h"
 #include "Engine/Rendering/Renderer/Frame/Execute/PassExecutorRegistration.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderState.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
@@ -28,17 +28,17 @@ namespace sw
         /** @brief 렌즈 플레어 패스(`LensFlare`)를 실행합니다. 스프라이트는 `LensFlareSpriteBuffer` 가 고르기 앞에서 올렸다. */
         static void executeLensFlarePass( const ViewPassExecuteContext& input )
         {
-            FrameRecorder& recorder = input._recorder;
+            FrameGraphExecutor& executor = input._executor;
             // 스프라이트는 주 시점의 투영으로 펼쳤다. 추가 뷰 · 장면 효과를 빼는 보기 모드 · 스프라이트가 없는 프레임(빛이 모두 화면 밖)은 뷰 패스 고르기가 뺐다(`RenderPassViewCondition::LensFlares`).
-            const RHIPipelineStateHandle pso     = recorder._psoManager.getPassPSO( input._passDesc );
-            const LensFlareSpriteBuffer& sprites = recorder._state._lensFlare;
+            const RHIPipelineStateHandle pso     = executor._psoManager.getPassPSO( input._passDesc );
+            const LensFlareSpriteBuffer& sprites = executor._state._lensFlare;
             if ( pso == nullptr )
                 return;
 
             FramePassContext&    context = input._context;
             const hashed_string& target  = input._listDeclaredColor[0]._attachment;
-            recorder.registerDeclaredInputs( context, input._passDesc );
-            if ( recorder.beginColorPass( context, target, hashed_string{}, recorder.claimColorLoad( target ), RHIRenderPassLoadOp::Load ) == false )
+            executor.registerDeclaredInputs( context, input._passDesc );
+            if ( executor.beginColorPass( context, target, hashed_string{}, executor.claimColorLoad( target ), RHIRenderPassLoadOp::Load ) == false )
                 return;
             // drawFullscreen 과 같은 순서다. 스프라이트 버퍼는 PSO 와 공통 바인딩(bindForDraw) 뒤에 건다 — setPipelineState 가 슬롯 상태를 비운다(안개 패스와 같다).
             // 구간마다 그리기 하나 — Image 구간은 텍스처를 머티리얼 칸 0 으로 빌려 건다(데칼과 같다). 아직 읽는 중인 텍스처의 구간은 이번 프레임에 뺀다(흰 사각형으로 대신하지 않는다).
@@ -48,16 +48,16 @@ namespace sw
                 uint32             textureIndex = kInvalidDescriptorIndex;
                 if ( range._pTexturePath != nullptr )
                 {
-                    const Texture2D* pTexture = recorder._state._pathTextures.findReady( *range._pTexturePath ); // 청하기는 기록 전 셋업(`FrameRenderer`)이 했다
+                    const Texture2D* pTexture = executor._state._pathTextures.findReady( *range._pTexturePath ); // 청하기는 기록 전 셋업(`FrameRenderer`)이 했다
                     if ( pTexture == nullptr )
                         continue;
                     arrTextureSRV[0] = pTexture->getSRV();
-                    textureIndex     = Texture2D::getMaterialTextureIndex( *recorder._pDevice, pTexture->getSRV(), 0, pTexture );
+                    textureIndex     = Texture2D::getMaterialTextureIndex( *executor._pDevice, pTexture->getSRV(), 0, pTexture );
                 }
                 context._drawRoot._texture = textureIndex; // lens_flare.hlsl g_SwDrawTexture · g_SwDrawFirst
                 context._drawRoot._first   = range._firstSprite;
                 context.setPipeline( pso );
-                if ( recorder.bindForDraw( context, pso, kInvalidDescriptorIndex, arrTextureSRV ) )
+                if ( executor.bindForDraw( context, pso, kInvalidDescriptorIndex, arrTextureSRV ) )
                 {
                     context._pCmd->bindStructuredBuffer( sprites.getBuffer()._srv, shaderslot::kPassBuffer );
                     // 스프라이트 하나 = 모서리 여섯(정점 버퍼 없이 SV_VertexID 로 만든다 — lens_flare.hlsl). 구간의 시작은 루트 상수 g_SwDrawFirst 로 넘긴다(데칼과 같은 까닭).

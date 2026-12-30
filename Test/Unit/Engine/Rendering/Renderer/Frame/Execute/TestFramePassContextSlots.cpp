@@ -1,7 +1,7 @@
 // FramePassContextSlotsTest: 패스 컨텍스트 칸(`FramePassContextSlots`)은 const 목록에서 고칠 칸을 내주고, 늘려도 있던 칸을 옮기지 않는다(nogpu).
 #include "pch.h"
 
-#include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
+#include "Engine/Rendering/Renderer/Frame/Execute/FrameGraphExecutor.h"
 
 #include "Framework/TestCaseRegistration.h"
 
