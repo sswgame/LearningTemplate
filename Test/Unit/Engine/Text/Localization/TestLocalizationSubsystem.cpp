@@ -213,7 +213,7 @@ SW_TEST_CASE( LocalizationManagerTest, MissingKeysAreReportedOnce )
 {
     sw::LocalizationSubsystem empty;
     SW_EXPECT_EQUAL( sw::string( "nothing.loaded" ), Internal::text( empty.getString( sw::hashed_string( "nothing.loaded" ) ) ) );
-    SW_EXPECT_TRUE( empty.getMissingKeyTracker().empty() );
+    SW_EXPECT_TRUE( sw::LocalizationSubsystemTestAccess::collectMissingKeys( empty ).empty() );
 
     const ScopedScratchDomain domain;
     sw::LocalizationSubsystem loc;
@@ -221,14 +221,14 @@ SW_TEST_CASE( LocalizationManagerTest, MissingKeysAreReportedOnce )
     SW_EXPECT_LOG( "Localization.MissingKey" );
     SW_EXPECT_EQUAL( sw::string( "ui.unknown" ), Internal::text( loc.getString( sw::hashed_string( "ui.unknown" ) ) ) );
     SW_EXPECT_EQUAL( sw::string( "ui.unknown" ), Internal::text( loc.getString( sw::hashed_string( "ui.unknown" ) ) ) );
-    const sw::vector<sw::string> listMissing = loc.getMissingKeyTracker().collectKeys();
+    const sw::vector<sw::string> listMissing = sw::LocalizationSubsystemTestAccess::collectMissingKeys( loc );
     SW_REQUIRE_EQUAL( size_t( 1 ), listMissing.size() );
     SW_EXPECT_EQUAL( sw::string( "ui.unknown" ), listMissing[0] );
 
     // 없음을 스스로 다루는 길(`findStringByText`, 대사 원문처럼 키가 아닐 수도 있는 글)은 기록하지 않는다.
     SW_EXPECT_NULL( loc.findStringByText( "ui.unknown2" ) );
     SW_EXPECT_NULL( loc.findStringByText( "Hello traveler" ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), loc.getMissingKeyTracker().collectKeys().size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), sw::LocalizationSubsystemTestAccess::collectMissingKeys( loc ).size() );
 }
 
 /**
@@ -475,7 +475,7 @@ SW_TEST_CASE_F( LocalizationManagerEngineTest, LocTextMacroLooksUpNamespaceDotKe
     SW_EXPECT_LOG( "Localization.MissingKey" );
     SW_EXPECT_EQUAL( sw::string( "Options" ), Internal::text( SW_LOCTEXT( "Menu", "Options", "Options" ) ) );
     bool bReported{ false };
-    for ( const sw::string& key : _loc.getMissingKeyTracker().collectKeys() )
+    for ( const sw::string& key : sw::LocalizationSubsystemTestAccess::collectMissingKeys( _loc ) )
     {
         bReported = bReported || key == "Menu.Options";
     }
@@ -637,7 +637,7 @@ SW_TEST_CASE_F( LocalizationManagerEngineTest, EnumeratorDisplayTextUsesEnumKey 
     // 표에 없는 키는 빠진 키로 알리고 원문을 보인다 — `Second` 는 DisplayName 도 없어 열거자 이름이다.
     SW_EXPECT_LOG( "Localization.MissingKey" );
     SW_EXPECT_EQUAL( string( "Second" ), string( LocalizedText::findEnum( TestMetaEnum::Second ) ) );
-    const vector<string> listMissing = _loc.getMissingKeyTracker().collectKeys();
+    const vector<string> listMissing = sw::LocalizationSubsystemTestAccess::collectMissingKeys( _loc );
     SW_REQUIRE_EQUAL( size_t( 1 ), listMissing.size() );
     SW_EXPECT_EQUAL( string( "Enum.TestMetaEnum.Second" ), listMissing[0] );
     SW_EXPECT_EQUAL( string( "QA unknown" ), string( LocalizedText::findEnum( static_cast<TestMetaEnum>( 7 ) ) ) ); // 범위 밖 값은 공통 키

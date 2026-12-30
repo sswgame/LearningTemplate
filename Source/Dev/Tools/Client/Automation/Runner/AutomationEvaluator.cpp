@@ -29,6 +29,7 @@
 #include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsAssetWriteKey.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -55,6 +56,12 @@ namespace sw
 {
     namespace
     {
+        // 로그 판정이 읽는 빠진 현지화 키의 기록.
+        template <typename TName>
+        constexpr UnboundPrivateField kEvaluatorField{};
+        template <>
+        constexpr PrivateField<&LocalizationSubsystem::_missingKeys> kEvaluatorField<struct MissingLocalizationKeys>{};
+
         /** @brief 비교 하나를 판정하는 입력입니다. */
         struct AutomationWatchCheck
         {
@@ -878,7 +885,7 @@ namespace sw
         const bool           bMissingAllowed  = missingKeyResult == LogCheckResult::Declared || missingKeyResult == LogCheckResult::Allowed;
         if ( pLocalization != nullptr && bMissingAllowed == false )
         {
-            for ( const string& key : pLocalization->getMissingKeyTracker().collectKeys() )
+            for ( const string& key : kEvaluatorField<MissingLocalizationKeys>.read( *pLocalization ).collectKeys() )
             {
                 StringBuilder<constant::buffer::kMax256> line;
                 line.appendFormat( "Missing localized text for key '%#'", key );

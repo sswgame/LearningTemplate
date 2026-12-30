@@ -70,6 +70,8 @@ namespace sw
         constexpr PrivateField<&UISubtitleSubsystem::_screen> kUIWatchField<struct SubtitleScreen>{};
         template <>
         constexpr PrivateField<&UISubtitleSubsystem::_listSlotName> kUIWatchField<struct SubtitleWidgetNames>{};
+        template <>
+        constexpr PrivateField<&FontSubsystem::_catalog> kUIWatchField<struct FontCatalog>{};
 
         struct UIWatchesInternal
         {
@@ -519,7 +521,7 @@ namespace sw
                 {
                     family = makeSubtitleLayoutReport( *pSubtitles )._newestTextFontFamily;
                     if ( family.empty() )
-                        family = engine::EngineScopeUtil::getSubsystem<FontSubsystem>().getCatalog()._defaultFamily;
+                        family = kUIWatchField<FontCatalog>.read( engine::EngineScopeUtil::getSubsystem<FontSubsystem>() )._defaultFamily;
                 }
                 outValue.setText( family );
                 return true;

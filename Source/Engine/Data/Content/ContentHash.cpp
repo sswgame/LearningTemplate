@@ -29,11 +29,11 @@ namespace sw
             static constexpr uint64 kWriteTicksPerMs = 10000u;
 
             /** @brief 파일을 조각으로 읽어 해시를 구하고 읽은 바이트를 @p inoutByteCount 에 더합니다(캐시 밖 본체). 못 읽으면 그 오류입니다. */
-            static expected<uint64> computeFileHash( const DiskPath& absPath, atomic<uint64>& inoutByteCount )
+            static expected<uint64> computeFileHash( const DiskPath& absPath, DevCounter& inoutByteCount )
             {
                 uint64                 byteCount = 0;
                 const expected<uint64> hash      = ContentHash::computeFileStream( absPath, &byteCount );
-                inoutByteCount.fetch_add( byteCount );
+                inoutByteCount.add( byteCount );
                 return hash;
             }
 
@@ -98,7 +98,7 @@ namespace sw
         , _mapEntry{}
         , _writeSerial{ 0 }
         , _cachePath{}
-        , _hashedByteCount{ 0 }
+        , _hashedByteCount{}
         , _writeObserver{ this, &ContentHashInternal::recordOwnWrite }
         , _writeObserverRegistration{}
     {

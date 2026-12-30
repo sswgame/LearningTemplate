@@ -33,6 +33,7 @@ namespace
         static constexpr const utf8* kMutexField = "_mutex";
         static constexpr const utf8* kSchemaField = "_schema";
         static constexpr const utf8* kListEventOccurrenceField = "_listEventOccurrence";
+        static constexpr const utf8* kSpoolField = "_spool";
         static constexpr const utf8* kInitialize = "initialize";
         static constexpr const utf8* kShutdown = "shutdown";
         static constexpr const utf8* kSetConsent = "setConsent";
@@ -47,7 +48,14 @@ namespace
             test::ReflectedFieldRead::edit<vector<uint32>>( self, kListEventOccurrenceField ).resize( test::ReflectedFieldRead::edit<TelemetrySchema>( self, kSchemaField ).getEvents().size(), 0u );
             return bLoaded;
         }
-        static void initialize( TelemetrySubsystem& self, const AbsolutePath& spoolFolder, const TelemetryContext& context ) { test::ReflectedMethod<void( const AbsolutePath&, const TelemetryContext& )>::call( self, kInitialize, spoolFolder, context ); }
+        /** @brief 스풀 폴더의 파일(닫힌 것 · 지금 것)입니다. 스풀 워커가 아직 처리하지 않은 일은 반영되지 않는다(`flush`). */
+        static vector<AbsolutePath> collectSpoolFiles( const TelemetrySubsystem& self )
+        {
+            vector<AbsolutePath> listFilePath;
+            test::ReflectedFieldRead::readReference<TelemetrySpool>( self, kSpoolField ).collectFiles( listFilePath );
+            return listFilePath;
+        }
+        static void initialize( TelemetrySubsystem& self,const AbsolutePath& spoolFolder, const TelemetryContext& context ) { test::ReflectedMethod<void( const AbsolutePath&, const TelemetryContext& )>::call( self, kInitialize, spoolFolder, context ); }
         static void shutdown( TelemetrySubsystem& self ) { test::ReflectedMethod<void()>::call( self, kShutdown ); }
         static void setConsent( TelemetrySubsystem& self, bool bEnabled ) { test::ReflectedMethod<void( bool )>::call( self, kSetConsent, bEnabled ); }
         static void update( TelemetrySubsystem& self, RealSeconds deltaTime ) { test::ReflectedMethod<void( RealSeconds )>::call( self, kUpdate, deltaTime ); }
@@ -209,9 +217,7 @@ SW_TEST_CASE( TelemetrySubsystemTest, UploadDoesNotBlockRecordOrFrame )
     SW_EXPECT_EQUAL( uint32{ 2 }, uploader.getBatch( 1 )._eventCount );
     SW_EXPECT_EQUAL( uint32{ 2 }, fixture._service.getStats()._spool._uploadedFiles );
     SW_EXPECT_FALSE( FileUtil::exists( fixture._leftoverFile ) );
-    vector<AbsolutePath> listSpool;
-    fixture._service.collectSpoolFiles( listSpool );
-    SW_EXPECT_TRUE( listSpool.empty() );
+    SW_EXPECT_TRUE( TelemetrySubsystemTestAccess::collectSpoolFiles( fixture._service ).empty() );
 
     // 뗀 뒤에는 기본 업로더(보내지 않는다)로 간다 — 뗀 업로더는 다시 불리지 않는다.
     SW_EXPECT_TRUE( fixture._service.record( TelemetryEvent{ hashed_string( "test.ping" ) } ) == TelemetryRecordResult::Recorded );
@@ -264,9 +270,7 @@ SW_TEST_CASE( TelemetrySubsystemTest, WithdrawnConsentRemovesAfterQueuedWrites )
     fixture._service.flush();
     TelemetrySubsystemTestAccess::setConsent( fixture._service, false );
     fixture._service.flush(); // 동의가 없어 넘기지 않고 지우기까지 기다린다
-    vector<AbsolutePath> listSpool;
-    fixture._service.collectSpoolFiles( listSpool );
-    SW_EXPECT_TRUE( listSpool.empty() );
+    SW_EXPECT_TRUE( TelemetrySubsystemTestAccess::collectSpoolFiles( fixture._service ).empty() );
     SW_EXPECT_FALSE( FileUtil::exists( fixture._leftoverFile ) );
     SW_EXPECT_EQUAL( uint32{ 2 }, fixture._service.getStats()._spool._removedFiles ); // 지난 실행의 파일 + 방금 쓴 파일
     TelemetrySubsystemTestAccess::shutdown( fixture._service );
@@ -298,9 +302,7 @@ SW_TEST_CASE( TelemetrySubsystemTest, WithdrawnConsentStopsQueuedUploads )
 
     SW_EXPECT_EQUAL( uint32{ 1 }, uploader.getCallCount() );
     SW_EXPECT_FALSE( FileUtil::exists( secondFile ) );
-    vector<AbsolutePath> listSpool;
-    fixture._service.collectSpoolFiles( listSpool );
-    SW_EXPECT_TRUE( listSpool.empty() );
+    SW_EXPECT_TRUE( TelemetrySubsystemTestAccess::collectSpoolFiles( fixture._service ).empty() );
     fixture._service.releaseUploader( uploader );
     TelemetrySubsystemTestAccess::shutdown( fixture._service );
 }

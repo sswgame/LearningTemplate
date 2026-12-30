@@ -5,6 +5,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Diagnostics/PhaseTimings.h"
+#include "Core/Diagnostics/SubsystemTimingReport.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Subsystem/SubsystemCollection.h"
@@ -19,6 +20,7 @@
 #include "Dev/Tools/Host/EditorModuleHeadlessSession.h"
 #include "Dev/Tools/Host/ServerDebugControl.h"
 #include "Dev/Tools/IDevToolsClientSubsystem.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/Module/IGameModuleLoader.h"
@@ -38,6 +40,14 @@ namespace sw
 {
     namespace
     {
+        // 시동 요약 로그가 읽는 엔진의 두 범위(초기화 시간).
+        template <typename TName>
+        constexpr UnboundPrivateField kStartupScopeField{};
+        template <>
+        constexpr PrivateField<&Engine::_sharedScope> kStartupScopeField<struct EngineSharedScope>{};
+        template <>
+        constexpr PrivateField<&Engine::_startup> kStartupScopeField<struct EngineStartupScope>{};
+
         /** @brief 개발 콘솔(게임 창 콘솔과 표준 입력 채널)입니다. 명령이 게임이 올린 개발 명령 · 변수를 부른다 — 게임 뒤에 서고 게임보다 먼저 내려간다. */
         class DevConsoleHostSubsystem final : public Subsystem
         {
@@ -198,8 +208,11 @@ namespace sw
             void markStartupPhase( const utf8* pPhaseName ) override { _startupPhases.mark( pPhaseName ); }
             void logStartupPhases() override
             {
-                // 시동 요약 한 줄 — 단계별 ms 와 오래 걸린 서브시스템.
-                SW_LOG_INFO_ID( "App.StartupPhasesHostScopeMs", "Startup phases: %# | subsystems: %#", _startupPhases.describe().c_str(), _pEngine->describeSubsystemInitTimings().c_str() );
+                // 시동 요약 한 줄 — 단계별 ms 와 오래 걸린 서브시스템(공용 범위 · 기동 범위).
+                vector<SubsystemCollection::SubsystemTiming>        listTiming  = kStartupScopeField<EngineSharedScope>.read( *_pEngine ).getInitTimings();
+                const vector<SubsystemCollection::SubsystemTiming>& listStartup = kStartupScopeField<EngineStartupScope>.read( *_pEngine ).getInitTimings();
+                listTiming.insert( listTiming.end(), listStartup.begin(), listStartup.end() );
+                SW_LOG_INFO_ID( "App.StartupPhasesHostScopeMs", "Startup phases: %# | subsystems: %#", _startupPhases.describe().c_str(), SubsystemTimingReport::describe( std::move( listTiming ) ).c_str() );
             }
             void onMainLoopEntered() override
             {
