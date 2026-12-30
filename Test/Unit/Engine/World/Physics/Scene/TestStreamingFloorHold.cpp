@@ -243,4 +243,38 @@ SW_TEST_CASE( StreamingFloorHoldTest, FloorIsFoundBySweepingTheBodyShape )
     SW_EXPECT_TRUE( Util::isHeld( pByWall ) );
 }
 
+/**
+ * @brief [StreamingFloorHoldTest] 바닥 없는 자리 목록에서 둘을 차례로 지워도 남은 것은 목록에 있다 — 몸 아래에 받침이 생기면 풀린다
+ * @details 받침은 목록에 든 것만 프레임마다 다시 본다. 옮겨 온 원소의 자리 번호가 낡으면 다음 빼기가 남의 것을 빼, 그것이 쥔 채로 남는다.
+ */
+SW_TEST_CASE( StreamingFloorHoldTest, RemovedBodiesLeaveTheOthersInTheMissingList )
+{
+    Scene scene{ "FloorHold" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
+    GameObjectManager&       objects   = *scene.getObjectManager();
+    SceneStreamingSubsystem& streaming = objects.getSubsystem<SceneStreamingSubsystem>();
+    Util::setSource( streaming, float3{ 500.0f, 0.0f, 500.0f } ); // 셀 (0,0) 은 반경 밖이다
+
+    RigidBodyComponent* pFirst  = Util::spawnCrate( objects, "First", float3{ 2.0f, 5.0f, 5.0f } );
+    RigidBodyComponent* pSecond = Util::spawnCrate( objects, "Second", float3{ 4.0f, 5.0f, 5.0f } );
+    RigidBodyComponent* pThird  = Util::spawnCrate( objects, "Third", float3{ 6.0f, 5.0f, 5.0f } );
+    RigidBodyComponent* pFourth = Util::spawnCrate( objects, "Fourth", float3{ 8.0f, 5.0f, 5.0f } );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    SW_REQUIRE_NOT_NULL( pThird );
+    SW_REQUIRE_NOT_NULL( pFourth );
+    objects.beginPlay();
+    Util::advance( objects, 4 );
+    SW_REQUIRE_TRUE( Util::isHeld( pSecond ) );
+    SW_REQUIRE_TRUE( Util::isHeld( pThird ) );
+
+    SW_REQUIRE_TRUE( pFirst->getOwner().removeComponent( pFirst ) );
+    SW_REQUIRE_TRUE( pFourth->getOwner().removeComponent( pFourth ) );
+    SW_REQUIRE_NOT_NULL( Util::spawnStatic( objects, "SupportSecond", float3{ 4.0f, 4.5f, 5.0f }, float3{ 0.5f, 0.2f, 0.5f } ) );
+    SW_REQUIRE_NOT_NULL( Util::spawnStatic( objects, "SupportThird", float3{ 6.0f, 4.5f, 5.0f }, float3{ 0.5f, 0.2f, 0.5f } ) );
+    Util::advance( objects, 4 );
+    SW_EXPECT_FALSE( Util::isHeld( pSecond ) );
+    SW_EXPECT_FALSE( Util::isHeld( pThird ) );
+}
+
 SW_TEST_FILE_END()

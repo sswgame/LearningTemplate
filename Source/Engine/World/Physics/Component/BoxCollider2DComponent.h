@@ -16,6 +16,7 @@
 
 namespace sw
 {
+    class Collider2DSweep;
     class GameObjectManager;
     class ScenePhysicsSubsystem;
 
@@ -126,6 +127,11 @@ namespace sw
         /** @brief 판정 상자가 @p point 를 담는지입니다(경계 포함, 순수 기하). */
         bool containsPoint( const float2& point ) const;
 
+        /** @brief 콜라이더 목록 @p inoutList 끝에 듭니다. 제 자리 번호는 이 컴포넌트가 듭니다. */
+        void addToColliderList( const OwnerKey<Collider2DSweep>& key, vector<BoxCollider2DComponent*>& inoutList );
+        /** @brief 콜라이더 목록에서 상수 시간에 빠지고 끝 원소가 그 자리로 옵니다. 든 적이 없으면 할 일이 없습니다. */
+        void removeFromColliderList( const OwnerKey<Collider2DSweep>& key, vector<BoxCollider2DComponent*>& inoutList );
+
     protected:
         void onPhysicsFrameBegin( const FixedStepContext& context );
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
@@ -175,6 +181,8 @@ namespace sw
         float2 _bodyHalfExtents; ///< 바디 상자를 잰 때의 `_halfExtents`
         PROPERTY( NoSave )
         hashed_string _bodyLayerName; ///< 바디를 만든 프로필 이름(바뀌면 다시 만든다)
+        PROPERTY( NoSave )
+        uint32 _colliderIndex; ///< 씬 물리의 콜라이더 목록 자리(`addToColliderList` · `removeFromColliderList` 만 적는다)
         PROPERTY( NoSave )
         uint8 _bodyLayer; ///< 바디를 만든 프로필의 레이어 번호
         PROPERTY( NoSave )

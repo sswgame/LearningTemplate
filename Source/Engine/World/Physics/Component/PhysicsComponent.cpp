@@ -2,6 +2,7 @@
 
 #include "Engine/World/Physics/Component/PhysicsComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
@@ -20,6 +21,8 @@ namespace sw
     PhysicsComponent::PhysicsComponent( GameObject& owner, PhysicsComponentPhase phase )
         : SceneComponent{ owner }
         , _pScenePhysics{ nullptr }
+        , _phaseListIndex{ constant::InvalidIndex::kUint32 }
+        , _floorMissingIndex{ constant::InvalidIndex::kUint32 }
         , _syncedTransformVersion{ 0 }
         , _syncedLocalPosition{}
         , _syncedLocalRotation{}
@@ -27,12 +30,42 @@ namespace sw
         , _phase{ phase }
         , _bRebuildPending{ SW_FALSE }
         , _bStreamingHeld{ SW_FALSE }
-        , _bFloorMissing{ SW_FALSE }
         , _bSyncedParented{ SW_FALSE }
         , _bBodyCreated{ SW_FALSE }
         , _bTeleportPending{ false }
         , _spatialEntry{}
     {
+    }
+
+    void PhysicsComponent::addToPhaseList( const OwnerKey<ScenePhysicsSubsystem>& /*key*/, vector<PhysicsComponent*>& inoutList )
+    {
+        SW_ASSERT( _phaseListIndex == constant::InvalidIndex::kUint32 ); // `onRegister` 와 `onUnregister` 는 짝으로 한 번씩 불린다
+        _phaseListIndex = static_cast<uint32>( inoutList.size() );
+        inoutList.push_back( this );
+    }
+
+    bool PhysicsComponent::removeFromPhaseList( const OwnerKey<ScenePhysicsSubsystem>& /*key*/, vector<PhysicsComponent*>& inoutList )
+    {
+        if ( _phaseListIndex == constant::InvalidIndex::kUint32 )
+            return false;
+        SW_ASSERT( inoutList[_phaseListIndex] == this );
+        VectorUtil::removeAtSwapTracked( inoutList, *this, &PhysicsComponent::_phaseListIndex, constant::InvalidIndex::kUint32 );
+        return true;
+    }
+
+    void PhysicsComponent::addToFloorMissingList( const OwnerKey<ScenePhysicsSubsystem>& /*key*/, vector<PhysicsComponent*>& inoutList )
+    {
+        SW_ASSERT( _floorMissingIndex == constant::InvalidIndex::kUint32 );
+        _floorMissingIndex = static_cast<uint32>( inoutList.size() );
+        inoutList.push_back( this );
+    }
+
+    void PhysicsComponent::removeFromFloorMissingList( const OwnerKey<ScenePhysicsSubsystem>& /*key*/, vector<PhysicsComponent*>& inoutList )
+    {
+        if ( _floorMissingIndex == constant::InvalidIndex::kUint32 )
+            return;
+        SW_ASSERT( inoutList[_floorMissingIndex] == this );
+        VectorUtil::removeAtSwapTracked( inoutList, *this, &PhysicsComponent::_floorMissingIndex, constant::InvalidIndex::kUint32 );
     }
 
     PhysicsTransformChange PhysicsComponent::consumeTransformChange()
