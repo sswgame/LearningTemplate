@@ -10,17 +10,14 @@ namespace sw
 {
     namespace
     {
-        struct FormatStringInternal
+        /** @brief 플레이스홀더 수와 인자 수가 어긋난 호출을 Debug 에서 멈춥니다. 어느 포맷인지 stderr 에 출력하고(로거는 재귀가 되므로 쓸 수 없습니다) 디버그 브레이크를 겁니다. */
+        void reportArgumentMismatch( [[maybe_unused]] const string_view format, [[maybe_unused]] const utf8* pReason ) noexcept
         {
-            /** @brief 플레이스홀더 수와 인자 수가 어긋난 호출을 Debug 에서 멈춥니다. 어느 포맷인지 stderr 에 출력하고(로거는 재귀가 되므로 쓸 수 없습니다) 디버그 브레이크를 겁니다. */
-            static void reportArgumentMismatch( [[maybe_unused]] const string_view format, [[maybe_unused]] const utf8* pReason ) noexcept
-            {
 #if defined( SW_DO_CHECKS )
-                internal::LowLevelReportUtil::writeStandardError( "[formatstring] argument/placeholder mismatch (%s): \"%.*s\"\n", pReason, static_cast<int32>( format.size() ), format.data() );
-                SW_ASSERT( false && "formatstring: argument/placeholder mismatch" );
+            internal::LowLevelReportUtil::writeStandardError( "[formatstring] argument/placeholder mismatch (%s): \"%.*s\"\n", pReason, static_cast<int32>( format.size() ), format.data() );
+            SW_ASSERT( false && "formatstring: argument/placeholder mismatch" );
 #endif
-            }
-        };
+        }
     } // namespace
 
     /**
@@ -278,7 +275,7 @@ namespace sw
             if ( match._position == string_view::npos )
             {
                 // 플레이스홀더는 없는데 인자가 남았다. 호출하는 쪽이 인자를 더 넘긴 것이다. Release 는 조용히 버린다.
-                FormatStringInternal::reportArgumentMismatch( format, "more arguments than placeholders" );
+                reportArgumentMismatch( format, "more arguments than placeholders" );
                 break;
             }
             const Argument& argument    = pArgument[argumentIndex];
@@ -293,7 +290,7 @@ namespace sw
 #if defined( SW_DO_CHECKS )
         // 인자를 다 썼는데 플레이스홀더가 남았다. 호출하는 쪽이 인자를 빠뜨린 것이다(리터럴 `%#` 가 남는다).
         if ( findNextPlaceholder( format )._position != string_view::npos )
-            FormatStringInternal::reportArgumentMismatch( format, "more placeholders than arguments" );
+            reportArgumentMismatch( format, "more placeholders than arguments" );
 #endif
         writer.writeLiteral( format );
 

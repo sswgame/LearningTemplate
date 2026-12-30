@@ -6,11 +6,11 @@ namespace sw
 {
     namespace
     {
-        struct NetMessageWriterInternal
+        /** @brief 오류 글에 실을 종류 바이트입니다. 아직 쓴 것이 없으면 무효 값이다. */
+        int32 findTypeForLog( const BitWriter& writer )
         {
-            /** @brief 오류 글에 실을 종류 바이트입니다. 아직 쓴 것이 없으면 무효 값이다. */
-            static int32 findTypeForLog( const BitWriter& writer ) { return writer.getByteCount() > 0 ? static_cast<int32>( writer.getBytes()[0] ) : constant::InvalidIndex::kInt32; }
-        };
+            return writer.getByteCount() > 0 ? static_cast<int32>( writer.getBytes()[0] ) : constant::InvalidIndex::kInt32;
+        }
     } // namespace
 
     NetMessageWriter::NetMessageWriter()
@@ -50,7 +50,7 @@ namespace sw
             return true;
         // 서술자가 있는 메시지를 다른 채널로 보내려 했다(또는 쓰다 만 바이트) — 호출부 결함이다.
         SW_LOG_ERROR_ID( "Net.MessageChannelChosenByCaller", "NetMessageWriter: message type 0x%02x has a descriptor channel - send it with send, not with a caller-chosen channel",
-                         NetMessageWriterInternal::findTypeForLog( _writer ) );
+                         findTypeForLog( _writer ) );
         return false;
     }
 
@@ -59,7 +59,7 @@ namespace sw
         if ( _state == State::Typed )
             return true;
         SW_LOG_ERROR_ID( "Net.MessageNotTyped", "NetMessageWriter: message type 0x%02x was not written by writeMessage (hand body or failed write) - it is not sent",
-                         NetMessageWriterInternal::findTypeForLog( _writer ) );
+                         findTypeForLog( _writer ) );
         return false;
     }
 
