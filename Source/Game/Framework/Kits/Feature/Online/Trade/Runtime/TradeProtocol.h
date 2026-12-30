@@ -122,11 +122,11 @@ namespace sw
                                                      OnlineMethodDesc<struct TradeCancelMethod, TradeIDRequest, TradeReply, OnlineMethodFlag::RequiresIdempotencyKey>>,
                                                  OnlinePushList<
                                                      // 초대받았다는 알림이며 스냅샷을 싣는다
-                                                     OnlinePushDesc<struct TradeInvitedPush, TradeNotification>,
+                                                     OnlineRelayedPushDesc<struct TradeInvitedPush, TradeNotification>,
                                                      // 바뀌었다는 알림이며 스냅샷을 싣는다
-                                                     OnlinePushDesc<struct TradeUpdatePush, TradeNotification>,
+                                                     OnlineRelayedPushDesc<struct TradeUpdatePush, TradeNotification>,
                                                      // 닫혔다는 알림이며 스냅샷을 싣고 정산이면 잔액도 싣는다
-                                                     OnlinePushDesc<struct TradeClosedPush, TradeNotification>>>;
+                                                     OnlineRelayedPushDesc<struct TradeClosedPush, TradeNotification>>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = TradeResult;
 

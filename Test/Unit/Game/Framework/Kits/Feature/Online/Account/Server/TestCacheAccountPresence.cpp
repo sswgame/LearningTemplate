@@ -27,8 +27,11 @@ namespace
     constexpr uint64           kServer = 1;
     constexpr uint64           kOther  = 2;
 
-    // 운영은 `Revoked` 를 중계하지 않는다. 계정 키트 안에서 쓸 수 있는 알림이 이것뿐이라 이 테스트만 중계 항목으로 올린다(이름은 빌드에서 하나뿐이어야 한다).
-    const OnlinePushRelayEntry kRevokedRelayForTest{ "CacheAccountPresenceTest.Revoked", NetMessageKey<AccountRevokedPush>{}, AccountProtocol::Table{} };
+    // 운영은 `Revoked` 를 중계하지 않는다. 계정 키트 안에서 쓸 수 있는 알림이 이것뿐이라 이 테스트만 그 줄을 중계 줄로 적은 표를 올린다(이름은 빌드에서 하나뿐이어야 한다).
+    using RelayTestTable = OnlineProtocolTable<AccountProtocol, AccountProtocol::kMethodRange, OnlineMethodList<>, OnlinePushList<OnlineRelayedPushDesc<AccountRevokedPush, AccountRevokedPush>>>;
+    static_assert( RelayTestTable::getPushTypeOf<AccountRevokedPush>() == AccountProtocol::Table::getPushTypeOf<AccountRevokedPush>(), "the relay test table must keep the kit's push number" );
+
+    const OnlinePushRelayEntry kRevokedRelayForTest{ "CacheAccountPresenceTest.Revoked", RelayTestTable{} };
 
     /** @brief 받는 계정 Bob 의 차단 목록입니다. `kBlockedSender` 는 막았고, Carol 과의 관계는 아직 읽지 않았다(Unknown). */
     class RecipientBlockList final : public IAccountBlockList
@@ -363,19 +366,19 @@ SW_TEST_CASE( CacheAccountPresenceTest, RelayedPushFromABlockedSenderIsDroppedOn
     pollAll();
     fixture._serverB._host.setBlockList( &blockList );
 
-    SW_EXPECT_TRUE( fixture._presenceA.sendRemotePushFrom<AccountRevokedPush>( Block::kBlockedSender, Block::kBob, CacheAccountPresenceTestUtil::makeRevoked( "blocked" ) ) );
-    SW_EXPECT_TRUE( fixture._presenceA.sendRemotePushFrom<AccountRevokedPush>( Block::kCarol, Block::kBob, CacheAccountPresenceTestUtil::makeRevoked( "unread" ) ) );
+    SW_EXPECT_TRUE( ( fixture._presenceA.sendRemotePushFrom<RelayTestTable, AccountRevokedPush>( Block::kBlockedSender, Block::kBob, CacheAccountPresenceTestUtil::makeRevoked( "blocked" ) ) ) );
+    SW_EXPECT_TRUE( ( fixture._presenceA.sendRemotePushFrom<RelayTestTable, AccountRevokedPush>( Block::kCarol, Block::kBob, CacheAccountPresenceTestUtil::makeRevoked( "unread" ) ) ) );
     pollAll();
     SW_EXPECT_TRUE( sink._listReasonCode.empty() );
 
-    SW_EXPECT_TRUE( fixture._presenceA.sendRemotePushFrom<AccountRevokedPush>( Block::kDave, Block::kBob, CacheAccountPresenceTestUtil::makeRevoked( "friend" ) ) );
-    SW_EXPECT_TRUE( fixture._presenceA.sendRemotePush<AccountRevokedPush>( Block::kBob, CacheAccountPresenceTestUtil::makeRevoked( "system" ) ) );
+    SW_EXPECT_TRUE( ( fixture._presenceA.sendRemotePushFrom<RelayTestTable, AccountRevokedPush>( Block::kDave, Block::kBob, CacheAccountPresenceTestUtil::makeRevoked( "friend" ) ) ) );
+    SW_EXPECT_TRUE( ( fixture._presenceA.sendRemotePush<RelayTestTable, AccountRevokedPush>( Block::kBob, CacheAccountPresenceTestUtil::makeRevoked( "system" ) ) ) );
     pollAll();
     SW_EXPECT_EQUAL( 1, sink.countOf( "friend" ) );
     SW_EXPECT_EQUAL( 1, sink.countOf( "system" ) );
 
     fixture._serverB._host.setBlockList( nullptr );
-    SW_EXPECT_TRUE( fixture._presenceA.sendRemotePushFrom<AccountRevokedPush>( Block::kBlockedSender, Block::kBob, CacheAccountPresenceTestUtil::makeRevoked( "blocked" ) ) );
+    SW_EXPECT_TRUE( ( fixture._presenceA.sendRemotePushFrom<RelayTestTable, AccountRevokedPush>( Block::kBlockedSender, Block::kBob, CacheAccountPresenceTestUtil::makeRevoked( "blocked" ) ) ) );
     pollAll();
     SW_EXPECT_EQUAL( 1, sink.countOf( "blocked" ) );
     SW_EXPECT_EQUAL( 0, sink.countOf( "unread" ) );

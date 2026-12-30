@@ -152,14 +152,14 @@ namespace sw
             const string_view reasonCode = inoutReply._sanction._reasonCode.empty() ? string_view( "sanction.suspended" ) : string_view( inoutReply._sanction._reasonCode );
             _settings._pSessionControl->revokeAccountSessions( pending._targetID, reasonCode, pending._now );
         }
-        const bool bForwardToDirectory = AdminProtocol::isDirectoryMethod( pending._method ) && serviceResult == AdminResult::Ok;
+        const bool bForwardToDirectory = AdminProtocol::getMethodGroup( pending._method ) == AdminMethodGroup::ServerDirectory && serviceResult == AdminResult::Ok;
         if ( bForwardToDirectory )
         {
             if ( forwardDirectoryCall( callID, pending ) )
                 return; // 서버 디렉터리 키트의 완료가 응답한다
             serviceResult = AdminServiceResult::fail( OnlineError::kUnavailable );
         }
-        const bool bForwardToLiveOps = AdminProtocol::isLiveEventMethod( pending._method ) && serviceResult == AdminResult::Ok;
+        const bool bForwardToLiveOps = AdminProtocol::getMethodGroup( pending._method ) == AdminMethodGroup::LiveEvent && serviceResult == AdminResult::Ok;
         if ( bForwardToLiveOps && forwardLiveEventCall( callID, pending, serviceResult, inoutReply ) )
             return; // 라이브 운영 키트의 완료가 응답한다
         const bool bBalanceMethod  = pending._method == AdminProtocol::Table::getIDOf<AdminAdjustAssetMethod>() || pending._method == AdminProtocol::Table::getIDOf<AdminApplyRollbackMethod>();

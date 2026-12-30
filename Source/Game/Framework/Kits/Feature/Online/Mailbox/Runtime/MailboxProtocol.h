@@ -200,7 +200,7 @@ namespace sw
                                                      OnlineMethodDesc<struct MailboxReturnParcelMethod, MailboxMailRequest, MailboxResultReply, OnlineMethodFlag::IdempotentRemove>>,
                                                  OnlinePushList<
                                                      // 새 우편이 왔다. 클라이언트는 목록을 다시 읽는다
-                                                     OnlinePushDesc<struct MailboxNewMailPush, MailboxNewMail>>>;
+                                                     OnlineRelayedPushDesc<struct MailboxNewMailPush, MailboxNewMail>>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = MailboxResult;
 

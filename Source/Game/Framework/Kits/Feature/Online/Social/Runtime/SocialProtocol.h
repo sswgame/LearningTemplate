@@ -328,7 +328,7 @@ namespace sw
                                                      OnlineMethodDesc<struct SocialGuildInviteByNameMethod, SocialTextRequest, SocialResultReply, OnlineMethodFlag::RequiresIdempotencyKey>>,
                                                  OnlinePushList<
                                                      // 알림 하나이다
-                                                     OnlinePushDesc<struct SocialNotificationPush, SocialNotification>>>;
+                                                     OnlineRelayedPushDesc<struct SocialNotificationPush, SocialNotification>>>;
         using MessageTypes = Table::MessageTypes;
         using ResultName   = SocialResult;
 

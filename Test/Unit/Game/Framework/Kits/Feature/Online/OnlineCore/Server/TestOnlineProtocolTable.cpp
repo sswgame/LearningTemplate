@@ -27,10 +27,16 @@ namespace
         Count
     };
 
+    /** @brief 키트가 메서드 줄에 적는 규칙의 견본입니다. */
+    struct TestMethodRule
+    {
+        static constexpr int32 kValue = 7;
+    };
+
     struct TestProtocol
     {
         using Read    = OnlineMethodDesc<struct TestReadMethod, LedgerAssetAmount, LedgerBalance, OnlineMethodFlag::ReadOnly>;
-        using Write   = OnlineMethodDesc<struct TestWriteMethod, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::RequiresIdempotencyKey>;
+        using Write   = OnlineMethodDesc<struct TestWriteMethod, LedgerBalance, LedgerAssetAmount, OnlineMethodFlag::RequiresIdempotencyKey, TestMethodRule>;
         using Login   = OnlineMethodDesc<struct TestLoginMethod, OnlineNoBody, OnlineNoBody, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>;
         using Changed = OnlinePushList<OnlinePushDesc<struct TestChangedPush, LedgerBalance>>;
 
@@ -138,6 +144,14 @@ SW_TEST_CASE( OnlineProtocolTableTest, VisitFindsRowByNumber )
     SW_EXPECT_FALSE( TestTable::visitMethod( static_cast<uint16>( OnlineMethodRange::kGame + 0x7F ), visitor ) );
     SW_EXPECT_FALSE( TestTable::visitPush( TestTable::getIDOf<TestWriteMethod>(), visitor ) );
     SW_EXPECT_FALSE( visitor._bWrite || visitor._bChanged );
+}
+
+/** @brief [OnlineProtocolTableTest] 줄에 적은 키트 규칙을 번호로 읽고, 규칙 없는 줄과 표에 없는 번호는 넘긴 기본값이다 */
+SW_TEST_CASE( OnlineProtocolTableTest, RuleIsReadFromTheRow )
+{
+    SW_EXPECT_EQUAL( 7, TestTable::getRuleOf<int32>( TestTable::getIDOf<TestWriteMethod>(), 0 ) );
+    SW_EXPECT_EQUAL( 0, TestTable::getRuleOf<int32>( TestTable::getIDOf<TestReadMethod>(), 0 ) );
+    SW_EXPECT_EQUAL( -1, TestTable::getRuleOf<int32>( static_cast<uint16>( OnlineMethodRange::kGame + 0x7F ), -1 ) );
 }
 
 /** @brief [OnlineProtocolTableTest] 본문 없는 메시지는 와이어에 아무것도 쓰지 않고 읽기는 언제나 된다 */

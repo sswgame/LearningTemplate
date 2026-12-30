@@ -741,17 +741,16 @@ SW_TEST_CASE( StorePurchaseFlowTest, UnpaidResultsNeverReachTheServer )
  */
 SW_TEST_CASE( EconomyProtocolTest, JournalScopesShareOnePrefixTable )
 {
-    SW_EXPECT_EQUAL( string( "rcpt.google" ), EconomyProtocol::makeJournalScope( EconomyJournalScope::Receipt, "google" ).value_or( string() ) );
-    SW_EXPECT_EQUAL( string( "refund.google" ), EconomyProtocol::makeJournalScope( EconomyJournalScope::Refund, "google" ).value_or( string() ) );
-    SW_EXPECT_EQUAL( string( "withdraw.google" ), EconomyProtocol::makeJournalScope( EconomyJournalScope::Withdraw, "google" ).value_or( string() ) );
-    SW_EXPECT_FALSE( EconomyProtocol::makeJournalScope( EconomyJournalScope::Receipt, "goo.gle" ).has_value() );
-    SW_EXPECT_FALSE( EconomyProtocol::makeJournalScope( EconomyJournalScope::Receipt, "" ).has_value() );
-    SW_EXPECT_FALSE( EconomyProtocol::makeJournalScope( EconomyJournalScope::Count, "google" ).has_value() );
+    SW_EXPECT_EQUAL( string( "rcpt.google" ), EconomyProtocol::makeJournalScope( kEconomyJournalScopes._receipt, "google" ).value_or( string() ) );
+    SW_EXPECT_EQUAL( string( "refund.google" ), EconomyProtocol::makeJournalScope( kEconomyJournalScopes._refund, "google" ).value_or( string() ) );
+    SW_EXPECT_EQUAL( string( "withdraw.google" ), EconomyProtocol::makeJournalScope( kEconomyJournalScopes._withdraw, "google" ).value_or( string() ) );
+    SW_EXPECT_FALSE( EconomyProtocol::makeJournalScope( kEconomyJournalScopes._receipt, "goo.gle" ).has_value() );
+    SW_EXPECT_FALSE( EconomyProtocol::makeJournalScope( kEconomyJournalScopes._receipt, "" ).has_value() );
 
     const string longest( static_cast<size_t>( EconomyProtocol::kMaxStoreNameSize ), 's' );
     const string tooLong( static_cast<size_t>( EconomyProtocol::kMaxStoreNameSize + 1 ), 's' );
     SW_EXPECT_TRUE( EconomyProtocol::isValidStoreName( longest ) );
-    SW_EXPECT_TRUE( EconomyProtocol::makeJournalScope( EconomyJournalScope::Receipt, tooLong ).has_value() ); // 지급 범위만 보면 지나간다
+    SW_EXPECT_TRUE( EconomyProtocol::makeJournalScope( kEconomyJournalScopes._receipt, tooLong ).has_value() ); // 지급 범위만 보면 지나간다
     SW_EXPECT_FALSE( EconomyProtocol::isValidStoreName( tooLong ) );
 }
 

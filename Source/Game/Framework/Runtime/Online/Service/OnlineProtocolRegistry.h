@@ -129,6 +129,8 @@ namespace sw
         static constexpr int32  kCount     = static_cast<int32>( sizeof...( TMethod ) );
         static constexpr int32  kPushCount = static_cast<int32>( sizeof...( TPush ) );
 
+        static constexpr bool kHasRelayedPush = ( TPush::kRelayed || ... ); ///< 다른 서버로 중계하는 알림 줄(`OnlineRelayedPushDesc`)이 있다
+
         static_assert( kCount < OnlineMethodRange::kMethodCount, "the methods must fit in the method half of the range" );
         static_assert( kPushCount <= OnlineMethodRange::kSize - OnlineMethodRange::kMethodCount, "the pushes must fit in the push half of the range" );
 
@@ -154,7 +156,7 @@ namespace sw
         /** @brief 이름표 @p TKey 메서드의 줄(`OnlineMethodDesc`)입니다. */
         template <typename TKey>
         using MethodOf = std::tuple_element_t<static_cast<size_t>( findRow<TKey, TMethod...>() ), std::tuple<TMethod...>>;
-        /** @brief 이름표 @p TKey 알림의 줄(`OnlinePushDesc`)입니다. */
+        /** @brief 이름표 @p TKey 알림의 줄(`OnlinePushDesc` · `OnlineRelayedPushDesc`)입니다. */
         template <typename TKey>
         using PushOf = std::tuple_element_t<static_cast<size_t>( findRow<TKey, TPush...>() ), std::tuple<TPush...>>;
 
@@ -193,6 +195,21 @@ namespace sw
             return ( ( type == getPushTypeOf<typename TPush::Key>() ? ( visitor.template visit<typename TPush::Key>(), true ) : false ) || ... );
         }
 
+        /** @brief 알림 줄마다 `visitor.visit<이름표>()` 를 줄 순서대로 부릅니다. */
+        template <typename TVisitor>
+        static void forEachPush( [[maybe_unused]] TVisitor& visitor )
+        {
+            ( visitor.template visit<typename TPush::Key>(), ... );
+        }
+
+        /** @brief 번호가 @p methodID 인 줄에 적은 키트 규칙(`OnlineMethodDesc` 의 `TRule::kValue`)입니다. 규칙 없는 줄이거나 표에 없는 번호면 @p fallback 입니다. */
+        template <typename TValue>
+        static constexpr TValue getRuleOf( uint16 methodID, TValue fallback )
+        {
+            (void)( ( methodID == getIDOf<typename TMethod::Key>() ? ( fallback = getRowRule<typename TMethod::Rule>( fallback ), true ) : false ) || ... );
+            return fallback;
+        }
+
         /** @brief 로그인 없이 부를 수 있는 메서드인지입니다. */
         static constexpr bool isAnonymous( uint16 methodID ) { return ( ( methodID == getIDOf<typename TMethod::Key>() && TMethod::kAnonymous ) || ... ); }
         /** @brief 멱등 키가 필수인(상태를 바꾸는) 메서드인지입니다. 줄의 호출 규칙(`RequiresIdempotencyKey`)을 읽는다. */
@@ -216,6 +233,15 @@ namespace sw
                 return 0;
             else
                 return LayoutSerializer::getSchemaHash<TBody>();
+        }
+
+        template <typename TRule, typename TValue>
+        static constexpr TValue getRowRule( [[maybe_unused]] TValue fallback )
+        {
+            if constexpr ( std::is_same_v<TRule, OnlineNoMethodRule> )
+                return fallback;
+            else
+                return TRule::kValue;
         }
 
         /** @brief 이름표에서 키트 이름과 뒷말(`Method` · `Push`)을 뺀 이름입니다. 이름표가 `<키트><이름><뒷말>` 꼴이 아니면 컴파일되지 않습니다. */

@@ -2,40 +2,17 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
 
-#include "Core/Container/EnumArray.h"
-
 namespace sw
 {
-    namespace
-    {
-        // 저장된 분개 키의 글 꼴이다. 더 긴 접두를 더하면 `kLongestScopePrefixSize`(스토어 이름 상한의 셈)를 함께 올린다.
-        constexpr EnumArray<EconomyJournalScope, string_view> kArrScopePrefix = EnumArray<EconomyJournalScope, string_view>::makeKeyed( {
-            { EconomyJournalScope::Receipt,     "rcpt."},
-            {  EconomyJournalScope::Refund,   "refund."},
-            {EconomyJournalScope::Withdraw, "withdraw."},
-        } );
-
-        constexpr bool isLongestPrefixCounted()
-        {
-            for ( const string_view prefix : kArrScopePrefix )
-            {
-                if ( prefix.size() > static_cast<size_t>( EconomyProtocol::kLongestScopePrefixSize ) )
-                    return false;
-            }
-            return true;
-        }
-        static_assert( isLongestPrefixCounted(), "스토어 이름 상한(kMaxStoreNameSize)은 가장 긴 범위 접두로 셈한다. 더 긴 접두를 더하면 kLongestScopePrefixSize 를 올린다" );
-    } // namespace
-
     const OnlineProtocolEntry EconomyProtocol::kOnlineEntry{ "Economy", EconomyProtocol::Table{} };
 
-    optional<string> EconomyProtocol::makeJournalScope( EconomyJournalScope scope, string_view storeName )
+    optional<string> EconomyProtocol::makeJournalScope( const EconomyJournalScope& scope, string_view storeName )
     {
         // 스토어 이름은 `[0-9a-z_]` 다. 범위 규칙(`[0-9a-z_.]`)이 받는 '.' 은 여기서 막는다
         const bool bPlainStoreName = storeName.empty() == false && storeName.find( '.' ) == string_view::npos;
-        if ( scope == EconomyJournalScope::Count || bPlainStoreName == false )
+        if ( bPlainStoreName == false )
             return nullopt;
-        string text{ kArrScopePrefix[scope] };
+        string text{ scope._arrPrefix };
         text.append( storeName );
         if ( LedgerJournalKey::isValidScope( text ) == false )
             return nullopt;
@@ -44,7 +21,7 @@ namespace sw
 
     bool EconomyProtocol::isValidStoreName( string_view storeName )
     {
-        for ( const EconomyJournalScope scope : EnumRange<EconomyJournalScope>{} )
+        for ( const EconomyJournalScope& scope : StructRows<EconomyJournalScopes, EconomyJournalScope>::view( kEconomyJournalScopes ) )
         {
             if ( makeJournalScope( scope, storeName ).has_value() == false )
                 return false;

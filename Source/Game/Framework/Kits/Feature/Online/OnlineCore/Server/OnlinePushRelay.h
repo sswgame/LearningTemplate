@@ -3,8 +3,8 @@
  * @brief 다른 서버에 접속한 계정에게 가는 클라이언트 알림의 중계 봉투와, 받는 서버가 그 봉투를 자기 빌드의 알림으로 바꾸는 등록 테이블입니다.
  * @details - 알림 번호(프로토콜 표의 줄 순서)와 알림 본문(B)은 빌드마다 다를 수 있으므로 봉투는 그것을 싣지 않습니다. 알림 이름표 정규 이름, 본문 타입 정규 이름,
  *            본문의 A(본문 타입의 `kBusVersion` 머리)를 싣고, 받는 서버가 자기 빌드의 번호와 B 로 다시 씁니다. 그래서 클라이언트는 언제나 접속한 서버 빌드의 B 를 받습니다.
- *          - 중계할 수 있는 알림은 키트 서버 `.cpp` 가 이름 공간 범위의 `OnlinePushRelayEntry` 로 등록합니다(알림 이름표, 키트의 프로토콜 표).
- *            등록하지 않은 알림, 본문 타입이 다른 알림, 본문을 읽지 못한 알림은 받는 쪽의 기록(`OnlinePushRelayLog`)이 세고 알림마다 한 번 오류 로그를 남긴 뒤 버립니다.
+ *          - 중계할 수 있는 알림은 프로토콜 표의 `OnlineRelayedPushDesc` 줄입니다. 키트 서버 `.cpp` 는 이름 공간 범위의 `OnlinePushRelayEntry` 하나에 표를 넘기고, 알림마다의 항목은 표에서 나옵니다.
+ *            표에 없는 알림, 본문 타입이 다른 알림, 본문을 읽지 못한 알림은 받는 쪽의 기록(`OnlinePushRelayLog`)이 세고 알림마다 한 번 오류 로그를 남긴 뒤 버립니다.
  *          - 이름표를 바꾸면 섞인 동안 옛 빌드가 보낸 중계를 찾지 못합니다(위험 10).
  */
 #pragma once
@@ -21,10 +21,11 @@
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 
-#include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
+
+#include <utility>
 
 namespace sw
 {
@@ -72,10 +73,12 @@ namespace sw
         PROPERTY()
         AccountID _senderID{ kInvalidAccountID }; ///< 이 알림을 낳은 계정(초대한 사람)이다. 받는 서버가 받는 계정의 차단으로 거른다. 시스템 알림은 `kInvalidAccountID` 이다
 
-        /** @brief 이름표 @p TKey 알림과 본문 @p body 로 봉투를 만듭니다. 본문을 쓰지 못하면 오류 로그를 남기고 false 입니다. */
-        template <typename TKey, typename TBody>
-        [[nodiscard]] static bool tryMake( const AccountID accountID, const TBody& body, OnlinePushRelay& outRelay )
+        /** @brief 프로토콜 표 @p TTable 의 이름표 @p TKey 알림과 본문 @p body 로 봉투를 만듭니다. 본문을 쓰지 못하면 오류 로그를 남기고 false 입니다. */
+        template <typename TTable, typename TKey>
+        [[nodiscard]] static bool tryMake( const AccountID accountID, const typename TTable::template PushOf<TKey>::Body& body, OnlinePushRelay& outRelay )
         {
+            using TBody = typename TTable::template PushOf<TKey>::Body;
+            static_assert( TTable::template PushOf<TKey>::kRelayed, "a push sent to other servers is declared as an OnlineRelayedPushDesc row" );
             static_assert( HasServerBusVersion<TBody>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
             outRelay._accountID = accountID;
             outRelay._pushName  = ReflectTypeName::typeFullyQualifiedName<TKey>().c_str();
@@ -84,7 +87,7 @@ namespace sw
         }
 
         /**
-         * @brief 이 빌드의 알림 번호와 B 본문으로 바꿉니다(항목은 `OnlinePushRelayEntry::find`).
+         * @brief 이 빌드의 알림 번호와 B 본문으로 바꿉니다(항목은 `OnlinePushRelayEntry`).
          * @return 항목이 없거나, 본문 타입이 다르거나, 본문을 읽지 못하면 @p log 가 세고 (알림, 이유)마다 한 번 오류 로그를 남긴 뒤 false 입니다.
          */
         [[nodiscard]] bool convert( uint16& outType, BitWriter& outBody, const OnlinePushRelayLog& log ) const;
@@ -92,7 +95,7 @@ namespace sw
 
     /**
      * @class OnlinePushRelayEntry
-     * @brief 중계할 수 있는 알림 하나의 등록 항목입니다. 제 정적 등록자(`StaticAutoRegister`)로 오르고 내립니다. 키트 서버 `.cpp` 의 이름 공간 범위에 둡니다.
+     * @brief 키트 하나가 중계하는 알림들의 등록 항목입니다. 알림은 프로토콜 표의 `OnlineRelayedPushDesc` 줄에서 나옵니다. 제 정적 등록자(`StaticAutoRegister`)로 오르고 내립니다. 키트 서버 `.cpp` 의 이름 공간 범위에 둡니다.
      * @details 키트 이미지의 항목은 모듈 등록이 붙이고 떼므로 핫 리로드는 옛 항목을 뗀 뒤 새 항목을 붙인다(겹친 이름에 멈추는 표라 새 이미지가 먼저 오르면 안 된다).
      */
     class SW_ONLINE_CORE_SERVER_API OnlinePushRelayEntry final
@@ -107,26 +110,25 @@ namespace sw
 
         /**
          * @param pName 로그와 목록에 쓰는 이름(문자열 리터럴, 빌드 안에서 하나뿐)입니다.
-         * 나머지는 알림 이름표(`NetMessageKey<MailboxNewMailPush>{}`)와 키트의 프로토콜 표(`MailboxProtocol::Table{}`)입니다. 번호와 본문 타입이 표의 줄 하나에서 나와 짝이 어긋날 수 없습니다.
+         * 두 번째 인자는 키트의 프로토콜 표(`MailboxProtocol::Table{}`)입니다. 번호와 본문 타입이 표의 줄 하나에서 나와 짝이 어긋날 수 없습니다.
          */
-        template <typename TKey, typename TTable>
-        OnlinePushRelayEntry( const utf8* pName, NetMessageKey<TKey>, TTable, source_location site = source_location::current() )
-            : OnlinePushRelayEntry( pName, TTable::template getPushTypeOf<TKey>(), &ReflectTypeName::typeFullyQualifiedName<TKey>, &getBodyFullyQualifiedName<typename TTable::template PushOf<TKey>::Body>,
-                                    &convertBody<typename TTable::MessageTypes, typename TTable::template PushOf<TKey>::Body>, site )
+        template <typename TTable>
+        OnlinePushRelayEntry( const utf8* pName, TTable, source_location site = source_location::current() )
+            : OnlinePushRelayEntry( pName, TTable::kRangeBase, makeListRow<TTable>(), site )
         {
-            static_assert( HasServerBusVersion<typename TTable::template PushOf<TKey>::Body>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
+            static_assert( TTable::kHasRelayedPush, "the protocol table has no OnlineRelayedPushDesc row to relay" );
         }
 
         OnlinePushRelayEntry( const OnlinePushRelayEntry& )            = delete;
         OnlinePushRelayEntry& operator=( const OnlinePushRelayEntry& ) = delete;
 
         const utf8* getEntryName() const { return _pName; }
-        int32       getEntryOrder() const { return static_cast<int32>( _type ); }
+        int32       getEntryOrder() const { return static_cast<int32>( _rangeBase ); }
         /** @brief 등록 표입니다(`NamedEntryRegistry<OnlinePushRelayEntry>` 가 올리고 내린다). 함수 정적이라 정적 초기화 순서와 상관없이 처음 쓸 때 선다. */
         static EntryList& getEntries();
 
-        /** @brief @p relay 의 항목입니다. 없으면 nullptr 입니다. */
-        static const OnlinePushRelayEntry* find( const OnlinePushRelay& relay );
+        /** @brief 영역이 @p rangeBase 인 키트의 항목이 없으면 프로세스를 멈춥니다. 중계 줄이 있는 키트 서비스가 설 때 부릅니다(없으면 받는 서버가 그 키트의 중계를 모두 버린다). */
+        static void requireRange( uint16 rangeBase );
 
     private:
         friend struct OnlinePushRelay;
@@ -134,7 +136,46 @@ namespace sw
         using FullyQualifiedNameFunction = hashed_string ( * )();
         using ConvertFunction            = bool ( * )( const vector<uint8>& bodyBytes, BitWriter& outBody );
 
-        OnlinePushRelayEntry( const utf8* pName, uint16 type, FullyQualifiedNameFunction pGetPushFullyQualifiedName, FullyQualifiedNameFunction pGetBodyFullyQualifiedName, ConvertFunction pConvert, source_location site );
+        /** @brief 중계하는 알림 하나입니다. */
+        struct Row
+        {
+            FullyQualifiedNameFunction _pGetPushFullyQualifiedName{ nullptr };
+            FullyQualifiedNameFunction _pGetBodyFullyQualifiedName{ nullptr };
+            ConvertFunction            _pConvert{ nullptr };
+            uint16                     _type{ 0 };
+        };
+
+        /** @brief 표의 중계 줄마다 `Row` 하나를 만듭니다. */
+        template <typename TTable>
+        struct RowCollector
+        {
+            vector<Row> _listRow{};
+
+            template <typename TKey>
+            void visit()
+            {
+                using Push = typename TTable::template PushOf<TKey>;
+                if constexpr ( Push::kRelayed )
+                {
+                    static_assert( HasServerBusVersion<typename Push::Body>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
+                    _listRow.push_back( Row{ &ReflectTypeName::typeFullyQualifiedName<TKey>, &getBodyFullyQualifiedName<typename Push::Body>, &convertBody<typename TTable::MessageTypes, typename Push::Body>,
+                                             TTable::template getPushTypeOf<TKey>() } );
+                }
+            }
+        };
+
+        OnlinePushRelayEntry( const utf8* pName, uint16 rangeBase, vector<Row> listRow, source_location site );
+
+        template <typename TTable>
+        static vector<Row> makeListRow()
+        {
+            RowCollector<TTable> collector;
+            TTable::forEachPush( collector );
+            return std::move( collector._listRow );
+        }
+
+        /** @brief @p relay 의 알림(이름표 정규 이름)입니다. 올라온 항목에 없으면 nullptr 입니다. */
+        static const Row* findRow( const OnlinePushRelay& relay );
 
         template <typename TBody>
         static hashed_string getBodyFullyQualifiedName()
@@ -154,15 +195,11 @@ namespace sw
 
         /** @brief 항목을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 이름이 없으면 모든 구성에서 멈춥니다(겹친 이름은 목록 정책이 멈춘다). */
         [[nodiscard]] static Subscription subscribeOrStop( const OnlinePushRelayEntry* pEntry );
-        /** @brief @p relay 가 이 알림(이름표 정규 이름)이면 true 입니다. */
-        bool matches( const OnlinePushRelay& relay ) const;
 
     private:
         const utf8*                                     _pName;
-        FullyQualifiedNameFunction                      _pGetPushFullyQualifiedName;
-        FullyQualifiedNameFunction                      _pGetBodyFullyQualifiedName;
-        ConvertFunction                                 _pConvert;
-        uint16                                          _type;
+        vector<Row>                                     _listRow;
+        uint16                                          _rangeBase;
         StaticAutoRegister<const OnlinePushRelayEntry*> _autoRegister; ///< 칸을 다 채운 뒤 만들어 먼저 사라진다
     };
 } // namespace sw

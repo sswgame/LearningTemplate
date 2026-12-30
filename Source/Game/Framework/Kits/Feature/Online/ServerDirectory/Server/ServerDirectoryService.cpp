@@ -375,7 +375,7 @@ namespace sw
             if ( pChat != nullptr && move._to != 0 )
                 pChat->addGroupMember( GroupChannelType::Channel, move._to, move._accountID, _now );
             if ( pHost != nullptr )
-                sendPushOrRelay<ServerDirectoryChannelChangedPush>( *pHost, nullptr, move._accountID, _channels.makeReply( move._accountID, ChannelResult::Ok ) );
+                (void)sendLocalPush<ServerDirectoryChannelChangedPush>( *pHost, move._accountID, _channels.makeReply( move._accountID, ChannelResult::Ok ) );
         }
         // 이동 뒤에 보낸다. 자리와 대기가 함께 바뀐 계정은 대기에서 빠진 까닭이 마지막에 남는다
         _listQueueChangeScratch.clear();
@@ -384,7 +384,7 @@ namespace sw
             return;
         for ( const ChannelQueueChange& change : _listQueueChangeScratch )
         {
-            sendPushOrRelay<ServerDirectoryChannelChangedPush>( *pHost, nullptr, change._accountID, _channels.makeReply( change._accountID, change._result ) );
+            (void)sendLocalPush<ServerDirectoryChannelChangedPush>( *pHost, change._accountID, _channels.makeReply( change._accountID, change._result ) );
         }
     }
 
