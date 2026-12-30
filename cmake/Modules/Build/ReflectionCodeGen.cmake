@@ -383,7 +383,7 @@ endfunction()
 # 둘 다 생성 때 정해지므로 생성기 식으로 쓴다(file(GENERATE) 는 내용이 같으면 파일을 건드리지 않는다). 인자 꼴은 구성 때만 드러나 파서 사례가 지나지 않는다 —
 # ctest `ReflectionParser.TargetArgs` 가 작은 프로젝트를 구성해 이 함수의 산출물을 본다(Test/Integration/ReflectionParser/TargetArgs).
 function(sw_write_reflection_target_args TARGET_NAME OUTPUT_FILE)
-	set(target_definitions "$<FILTER:$<TARGET_PROPERTY:${TARGET_NAME},COMPILE_DEFINITIONS>,EXCLUDE,^$>")
+	set(target_definitions "$<FILTER:$<TARGET_PROPERTY:${TARGET_NAME},COMPILE_DEFINITIONS>;$<TARGET_PROPERTY:${TARGET_NAME},SW_PARSER_DEFINITIONS>,EXCLUDE,^$>")
 	set(target_includes "$<FILTER:$<TARGET_PROPERTY:${TARGET_NAME},INCLUDE_DIRECTORIES>,EXCLUDE,^$>")
 	# 언어 판과 컴파일 옵션도 타깃 것이다. 옵션은 그대로 넘기고 파서가 설정의 `target_options` 표로 libclang 인자로 바꾼다(clang-cl 의 `/GR-` 등).
 	set(target_standard "$<TARGET_PROPERTY:${TARGET_NAME},CXX_STANDARD>")
@@ -547,7 +547,7 @@ function(sw_add_reflection_step TARGET_NAME)
 	set(reflect_target_file "${intermediate_dir}/ReflectionParser.target.rsp")
 	sw_write_reflection_target_args(${TARGET_NAME} "${reflect_target_file}")
 
-	# PCH 를 나눠 쓰는 작은 타깃(키트)은 수가 많아 한꺼번에 준비되면 코어를 모두 차지하고, 전체의 끝을 정하는 큰 타깃(Engine)이 늦게 출발한다.
+	# PCH 를 나눠 쓰는 작은 타깃(키트 · 개발 기능 · 에디터 확장)은 수가 많아 한꺼번에 준비되면 코어를 모두 차지하고, 전체의 끝을 정하는 큰 타깃(Engine)이 늦게 출발한다.
 	# 그래서 작은 타깃만 작업 풀에 넣는다. 풀 크기는 구성이 정한다(cmake/Modules/Config/BuildOptions.cmake). Ninja 가 아니면 풀이 없다.
 	set(job_pool_option "")
 	if(ARG_PCH_OWNER AND SW_REFLECTION_JOB_POOL)

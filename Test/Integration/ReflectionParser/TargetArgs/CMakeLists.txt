@@ -12,6 +12,7 @@ include("${SW_SOURCE_ROOT}/cmake/Modules/Build/ReflectionCodeGen.cmake")
 
 add_library(fixture_target STATIC "${CMAKE_CURRENT_SOURCE_DIR}/Fixture.c" "${CMAKE_CURRENT_SOURCE_DIR}/Fixture.cpp")
 set_property(TARGET fixture_target PROPERTY COMPILE_DEFINITIONS "SW_FIXTURE_FLAG=1" "SW_FIXTURE_TEXT=\"text\"" "$<$<COMPILE_LANGUAGE:CXX>:SW_FIXTURE_CXX_ONLY=1>" "$<$<COMPILE_LANGUAGE:C>:SW_FIXTURE_C_ONLY=1>")
+set_property(TARGET fixture_target PROPERTY SW_PARSER_DEFINITIONS "SW_FIXTURE_FORCED=1") # 강제 포함 헤더로만 주는 이름(`sw_set_target_defs_header`)
 set_property(TARGET fixture_target PROPERTY INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/fixture_include")
 set_property(TARGET fixture_target PROPERTY CXX_STANDARD 17)
 set_property(TARGET fixture_target PROPERTY COMPILE_OPTIONS "/GR-" "$<$<COMPILE_LANGUAGE:CXX>:/EHsc>" "$<$<COMPILE_LANGUAGE:C>:/TC>")
