@@ -3,7 +3,6 @@
 #include "Framework/TestRunner.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/BuildConfig.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/SourcePathUtil.h"
@@ -571,6 +570,13 @@ namespace sw::test
         ++state._assertionCount;
     }
 
+    bool TestRunner::hasFailedOrSkipped()
+    {
+        TestRunnerInternal::CaseState& state = TestRunnerInternal::getState();
+        scoped_lock<mutex>             lock{ state._mutex };
+        return state._listFailure.empty() == false || state._skipReason.empty() == false;
+    }
+
     void TestRunner::skipCase( string_view reason, source_location location )
     {
         if ( reason.empty() )
@@ -762,10 +768,10 @@ namespace sw::test
     bool TestRunner::isCoreChildRole( string_view roleName )
     {
         const TestCaseRegistration* const pRole = TestRunnerInternal::findChildRole( roleName );
-        if ( build::kStaticModules || pRole == nullptr )
+        if ( pRole == nullptr )
             return false;
-        const source_location frameworkSite = source_location::current(); // 파일 이름 글자가 이 이미지에 있다
-        return sw::DynamicLibraryTestAccess::findImageNameContaining( pRole->_location.file_name() ) == sw::DynamicLibraryTestAccess::findImageNameContaining( frameworkSite.file_name() );
+        static constexpr string_view kCoreFolder = "/Core/";
+        return TestRunnerInternal::toFilterPath( pRole->_location.file_name() ).compare( 0, kCoreFolder.size(), kCoreFolder ) == 0; // 앞머리로 본다 — Engine 에도 Core 폴더가 있다
     }
 
     string TestRunnerInternal::makeChildModuleArgument( const TestCaseRegistration& testCase )

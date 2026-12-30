@@ -13,6 +13,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestRunner.h"
 #include "Unit/Dev/Tools/Automation/AutomationStepTestUtil.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 
@@ -36,7 +37,8 @@ namespace
     {
     public:
         explicit RunnerUnderLoadingScreen( string_view body )
-            : _blocker{ NamedEntryRegistry<AutomationBlocker>::subscribeEntry( &kTestLoadingScreen ) }
+            : _domain{}
+            , _blocker{ NamedEntryRegistry<AutomationBlocker>::subscribeEntry( &kTestLoadingScreen ) }
             , _input{}
             , _pRunner{ make_unique<AutomationRunner>( sw::make_shared<AutomationLogPolicy>() ) }
             , _bReady{ SW_FALSE }
@@ -49,9 +51,8 @@ namespace
                           "<Expect watch=\"GlobalVariable.Value\" key=\"gv_scenarioWallScale\" equals=\"1\"/>";
             text += body;
             text += "<Pass/></Scenario>";
-            const AbsolutePath path = sw::test::TestRunner::makeScratchPath( "clock_hold.scenario.xml" );
-            _bReady                 = bInputUp && FileUtil::writeFile( path, text ).has_value() ? SW_TRUE : SW_FALSE;
-            _pRunner->startFromPath( AssetID{ path.str() }, AbsolutePath{} );
+            _bReady = bInputUp && FileUtil::writeFile( _domain.makeDiskPath( "clock_hold.scenario.xml" ), text ).has_value() ? SW_TRUE : SW_FALSE;
+            _pRunner->startFromPath( _domain.makeID( "clock_hold.scenario.xml" ), AbsolutePath{} );
         }
 
         ~RunnerUnderLoadingScreen()
@@ -80,6 +81,7 @@ namespace
         const AutomationRunner& getRunner() const { return *_pRunner; }
 
     private:
+        test::ScopedScratchDomain    _domain; ///< 실행기는 에셋 id 만 받는다
         Subscription                 _blocker;
         InputSubsystem               _input;
         unique_ptr<AutomationRunner> _pRunner;

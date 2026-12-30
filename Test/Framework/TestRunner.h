@@ -140,8 +140,8 @@ namespace sw::test
         /** @brief 거르개 @p filter(태그 포함)와 소스 폴더 @p sourceFolder(`TestRunParams::_sourceFolder` 와 같은 뜻)에 맞는 케이스 이름입니다(이름 순, 자식 역할은 빼고). 실행 전에 목록을 보이는 쪽(에디터 Test Runner)이 쓴다. */
         SW_API static vector<string> collectMatchingCaseNames( string_view filter, string_view sourceFolder );
         /**
-         * @brief @p roleName 이 테스트 틀과 같은 이미지(Core)에 등록된 자식 역할이면 true 입니다.
-         * @details 그 본문은 링크상 Core 위를 부를 수 없어 코어 범위만 선 프로세스에서 돈다(`CommandletStage::CoreScope`). 정적 링크 구성은 모든 케이스가 한 이미지라 늘 false 다.
+         * @brief @p roleName 이 `Test/Unit/Core/` 에 적힌 자식 역할이면 true 입니다. 그 본문은 코어 범위만 선 프로세스에서 돈다(`CommandletStage::CoreScope`).
+         * @details 이미지로 가르지 않는다 — Core 는 Engine 과 한 DLL 이라, 타입 레지스트리가 있어야 하는 Engine 자식 역할까지 코어 범위에서 돌았다.
          */
         [[nodiscard]] SW_API static bool isCoreChildRole( string_view roleName );
         /**
@@ -303,6 +303,17 @@ namespace sw::test
         SW_API static bool checkNear( float64 expected, float64 actual, float64 tolerance, const utf8* pExpression, source_location location = source_location::current() );
         /** @brief `SW_EXPECT_TRUE` · `SW_EXPECT_FALSE` · `SW_REQUIRE_TRUE` 의 본체입니다. */
         SW_API static bool checkCondition( bool bPassed, const utf8* pExpression, source_location location = source_location::current() );
+
+        /** @brief 지금 케이스가 이미 졌거나 건너뛰었으면 true 입니다. */
+        [[nodiscard]] SW_API static bool hasFailedOrSkipped();
+        /** @brief 픽스처 케이스 하나를 돌립니다(`SW_TEST_CASE_F` 가 부른다). 준비(생성자)가 지거나 건너뛰면 본문 `runBody` 는 부르지 않는다. */
+        template <typename TFixtureCase>
+        static void runFixtureCase()
+        {
+            TFixtureCase instance;
+            if ( hasFailedOrSkipped() == false )
+                instance.runBody();
+        }
 
         // 아래 넷의 몸통은 쓰는 쪽만 include 하는 헤더(`TestWait.h` · `TestFlags.h` · `TestTags.h`)에 있다. 케이스가 있는 모듈마다 그 자리에서 짓는다.
         /** @brief @p predicate 가 참이 될 때까지 기다립니다. @p timeout 이 지나면 false 입니다(`TestWait.h`). */

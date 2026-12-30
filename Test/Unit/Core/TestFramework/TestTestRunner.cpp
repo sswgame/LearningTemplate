@@ -252,6 +252,27 @@ SW_TEST_CASE( TestRunnerTest, UnmatchedPatternIsReported )
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( TestRunner::findUnmatchedPatterns( "[no-such-tag-anywhere]" ).size() ) );
 }
 
+/** @brief 자식 역할 — 준비가 지는 픽스처 케이스를 돌린다(본문은 불리지 않아야 한다). */
+SW_TEST_CHILD_ROLE( TestRunnerTest, FailedFixtureSetupChild )
+{
+    struct FailingFixtureCase
+    {
+        FailingFixtureCase() { SW_REQUIRE_TRUE( false && "the fixture is not ready" ); }
+        void runBody() { TestRunner::reportFailure( "the body ran on a failed fixture" ); }
+    };
+    TestRunner::runFixtureCase<FailingFixtureCase>();
+}
+
+/** @brief [TestRunnerTest] 픽스처의 준비(생성자)가 지면 본문은 돌지 않고 그 케이스만 진다 — 본문이 빈 준비물을 만져 죽으면 같은 프로세스의 나머지 케이스가 사라진다 */
+SW_TEST_CASE( TestRunnerTest, FailedFixtureSetupSkipsTheBody, ._pTags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
+{
+    const sw::test::ChildRunResult child = sw::test::ChildRunResult::runChildRole( "TestRunnerTest.FailedFixtureSetupChild", {}, sw::Duration::fromSeconds( 120 ) );
+    SW_REQUIRE_TRUE_MSG( child._exitCode.has_value(), child.getOutputTail() );
+    SW_EXPECT_TRUE( *child._exitCode != 0 );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "the fixture is not ready" ), child.getOutputTail() );
+    SW_EXPECT_FALSE_MSG( StringUtil::contains( child._output, "the body ran on a failed fixture" ), child.getOutputTail() );
+}
+
 /** @brief 자식 역할 — 선언하지 않은 Warning 하나를 남긴다(실패 종류 `UndeclaredLog`, 붙일 글이 나와야 한다). */
 SW_TEST_CHILD_ROLE( TestRunnerTest, UndeclaredWarningChild )
 {

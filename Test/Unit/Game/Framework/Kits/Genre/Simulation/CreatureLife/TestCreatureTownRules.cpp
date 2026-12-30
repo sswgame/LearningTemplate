@@ -166,6 +166,7 @@ SW_TEST_CASE( CreatureTownRulesTest, AppearanceConditionIgnoresTheChanceRoll )
 {
     sw::CreatureLifeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<CreatureLifeCatalog>
+  <Rules houseObject="house" randomSeed="7100" blockingObjects="house,tree,rock"/>
   <Habitat id="grove" name="Grove" capacity="1"><Key symbol="T" object="tree"/><Row cells="T"/></Habitat>
   <Species id="sprout" name="Sprout" habitats="grove" chance="0" phases="Dawn,Day" weathers="sunny"/>
 </CreatureLifeCatalog>)",

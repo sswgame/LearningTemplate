@@ -256,6 +256,7 @@ using SwTestFileScope = std::false_type;
     /**
      * @brief 픽스처 케이스 `SW_TEST_CASE_F( MyFixture, Name ) { … }` 입니다. 케이스마다 `MyFixture` 를 새로 만들고(생성자가 준비, 소멸자가 정리하며 실패 · `SW_REQUIRE_*` 로
      *        끝나도 정리된다) 본문은 그 멤버 함수라 픽스처의 멤버를 바로 쓴다. 이름은 `<픽스처>.<케이스>` 입니다.
+     * @details 생성자가 지거나 건너뛰면 본문을 돌리지 않는다(gtest 의 `SetUp` 과 같다) — 빈 준비물을 만진 본문이 죽어 같은 프로세스의 나머지 케이스가 함께 사라졌다.
      */
     #define SW_TEST_CASE_F( fixture, name, ... )                                                                                                     \
         SW_TEST_REQUIRE_FILE_SCOPE();                                                                                                                \
@@ -265,8 +266,7 @@ using SwTestFileScope = std::false_type;
         };                                                                                                                                           \
         static void sw_testBody_##fixture##_##name()                                                                                                 \
         {                                                                                                                                            \
-            sw_testFixture_##fixture##_##name instance;                                                                                              \
-            instance.runBody();                                                                                                                      \
+            ::sw::test::TestRunner::runFixtureCase<sw_testFixture_##fixture##_##name>();                                                             \
         }                                                                                                                                            \
         static const ::sw::test::TestCaseRegistration sw_testCase_##fixture##_##name{ #fixture "." #name, &sw_testBody_##fixture##_##name,           \
                                                                                       ::sw::source_location::current(),                               \
