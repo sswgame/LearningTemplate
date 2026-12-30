@@ -2834,6 +2834,8 @@
 		       sourceHash="f89f8deb8dcdc8a8" />
 		<entry key="EditorInputMap.UnsavedChanges" text="* 저장하지 않은 변경" sourceHash="973e262de06494ae" />
 		<entry key="EditorInputMap.WaitingForInput" text="입력을 기다리는 중..." sourceHash="fbd1ecd3af100cc7" />
+		<entry key="EditorInspector.AddTag" text="태그 더하기" sourceHash="f83403c676525f14" />
+		<entry key="EditorInspector.AddTagToAll" text="모두에 붙이기" sourceHash="36601b008c502b3a" />
 		<entry key="EditorInspector.AddToActions"
 		       text="함수 목록 맨 위에 고정합니다(저장됨)"
 		       sourceHash="7d2969d84769118f" />

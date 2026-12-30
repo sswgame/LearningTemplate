@@ -71,6 +71,7 @@ namespace sw::editor
         : _propertyGrid{}
         , _viewModel{}
         , _state{}
+        , _multiTagCombo{}
         , _nameEditBuffer{}
         , _listPreset{}
         , _nameEditObjectID{ 0 }
@@ -210,10 +211,41 @@ namespace sw::editor
         }
         if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Active" ), &bActive } ) )
             _viewModel.setMultiActive( bActive );
+        drawMultiTags();
 
         _propertyGrid.drawSearchBarWithOptions( SW_LOCKEY( "EditorInspector", "SearchTooltip" ) );
         drawFavoritesSection(); // 다중 선택의 즐겨찾기는 주 선택 오브젝트 기준이다
         drawComponentCards( InspectorCardPolicy::makeMulti() );
+    }
+
+    void InspectorPanel::drawMultiTags()
+    {
+        // 목록을 통째로 입히면 오브젝트마다 다른 태그가 지워지므로, 태그 하나씩 선택 전부에 붙이고 뗀다.
+        ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Tags" ) );
+        for ( const InspectorMultiSelection::TagRow& row : _state._listMultiTag )
+        {
+            const utf8* const    pTagName = row._tag.c_str();
+            const ScopedEditorID idScope( pTagName );
+            EditorWidgets::drawChip( pTagName, SW_THEME_COLOR( "Signal", "Success" ) );
+            if ( row._objectCount < _state._selectedCount )
+            {
+                ImGui::SameLine();
+                ImGui::TextDisabled( "\xe2\x80\x94 %u/%u", row._objectCount, _state._selectedCount );
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "MultipleValues" ) );
+                if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorInspector", "AddTagToAll" ) } ) )
+                    _viewModel.setMultiTag( row._tag, true );
+                EditorAutomationTags::recordFormat( "inspector.tags.addToAll.%#", pTagName );
+            }
+            if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EdVerb", "Remove" ) } ) )
+                _viewModel.setMultiTag( row._tag, false );
+            EditorAutomationTags::recordFormat( "inspector.tags.remove.%#", pTagName );
+        }
+
+        EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorInspector", "AddTag" ) );
+        TagID picked{};
+        if ( _multiTagCombo.draw( "##addTag", {}, picked ) && picked.isValid() )
+            _viewModel.setMultiTag( picked, true );
+        EditorAutomationTags::record( "inspector.tags.add" );
     }
 
     void InspectorPanel::drawFavoritesSection()

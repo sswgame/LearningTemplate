@@ -11,6 +11,7 @@
 
 #include "Editor/Panels/Level/Inspector/Model/InspectorViewModel.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
+#include "Editor/Shell/Widget/PropertyGrid/DeclaredNameCombo.h"
 #include "Editor/Shell/Widget/PropertyGrid/EditorPropertyGrid.h"
 
 namespace sw::editor
@@ -65,6 +66,8 @@ namespace sw::editor
         void drawPlayModeBanner() const;
         /** @brief 둘 이상 선택했을 때의 영역을 그립니다. 공통 컴포넌트만 그리고, 다른 값은 혼합으로 보여 주며, 고친 프로퍼티를 나머지에 적용합니다(언리얼 · 유니티와 같다). */
         void drawMultiSelection();
+        /** @brief 다중 선택의 태그 줄을 그립니다. 일부에만 있는 태그는 가진 수를 보이고, 태그마다 모두에 붙이기 · 떼기와 새 태그 더하기를 둡니다. */
+        void drawMultiTags();
         /** @brief 프리팹 인스턴스일 때 적용, 되돌리기, 연결 해제 버튼을 그립니다. */
         void drawPrefabLinkSection();
         /** @brief 씬 인스턴스의 앵커 · 멤버 표시와 차이 저장 단추, 씬이 선언한 데이터 레이어의 소속을 그립니다. 해당 없으면 아무것도 그리지 않습니다. */
@@ -104,9 +107,10 @@ namespace sw::editor
 
     private:
         /** @brief 리플렉션 프로퍼티, 메서드, 이벤트를 그립니다. 검색 입력란을 포함하며, 컴포넌트와 오브젝트마다 대상을 바꿔 호출합니다. */
-        EditorPropertyGrid _propertyGrid;
-        InspectorViewModel _viewModel;
-        InspectorViewState _state; ///< 프레임마다 `gather` 가 채운다 — 벡터의 저장 공간을 다시 쓴다
+        EditorPropertyGrid       _propertyGrid;
+        InspectorViewModel       _viewModel;
+        InspectorViewState       _state;         ///< 프레임마다 `gather` 가 채운다 — 벡터의 저장 공간을 다시 쓴다
+        DeclaredNameCombo<TagID> _multiTagCombo; ///< 다중 선택의 태그 더하기 콤보
         /** @brief 이름 입력란에서 편집 중인 텍스트입니다. 편집 중이 아니면 프레임마다 오브젝트 이름으로 채우며, 입력란을 떠날 때 적용할 텍스트를 보관합니다. Enter 만 눌러도 확정하므로 이름 전체를 담는다. */
         string                                 _nameEditBuffer;
         vector<InspectorPresetRow>             _listPreset;         ///< Presets 메뉴를 그리는 동안의 줄

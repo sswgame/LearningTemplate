@@ -77,6 +77,7 @@
 		<entry source="Add Mask" text="마스크 추가" />
 		<entry source="Add New Action / Layer" text="새 액션 · 레이어 추가" />
 		<entry source="Add Notify" text="알림 추가" />
+		<entry source="Add Tag" text="태그 더하기" />
 		<entry source="Add Walk" text="걷기 추가" />
 		<entry source="Add a Walk state node. Its name is the clip it plays; rename it in the inspector."
 		       text="Walk 상태 노드를 추가합니다. 노드 이름이 재생할 클립이며, 인스펙터에서 바꿀 수 있습니다." />
@@ -153,6 +154,7 @@
 		<entry source="Add the layer to this map. Bindings can then be moved to it."
 		       text="이 맵에 레이어를 더합니다. 그러면 바인딩을 그 레이어로 옮길 수 있습니다." />
 		<entry source="Add tile" text="타일 더하기" />
+		<entry source="Add to All" text="모두에 붙이기" />
 		<entry source="Add to Favorites" text="즐겨찾기에 추가" />
 		<entry source="Add up the message types every process received instead of only the selected one"
 		       text="고른 프로세스 대신 모든 프로세스가 받은 메시지 종류를 합쳐 봅니다" />
