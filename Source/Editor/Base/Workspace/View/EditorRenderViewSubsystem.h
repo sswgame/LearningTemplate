@@ -6,6 +6,7 @@
  *          씬 뷰 · 게임 뷰는 활성 씬의 고정 두 슬롯이고, 툴 창의 미리보기 타깃은 id 로 찾는 가변 목록이다(`allocatePreviewTarget`).
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/ThreadRole.h"
@@ -116,20 +117,6 @@ namespace sw::editor
         {
             ViewTargetState _state{};
             uint32          _id{ 0 };
-        };
-
-        /** @brief 스크린샷 명령(`EditorScreenshotCommands`)이 프레임 사이에 기억하는 값입니다. */
-        struct ScreenshotState
-        {
-            /** @brief 결과를 기다리는 스크린샷 요청 하나입니다. */
-            struct PendingScreenshot
-            {
-                uint32 _ticket{ 0 }; ///< `ScreenshotRequestQueueSubsystem::requestScreenshot` 의 표
-                string _path{};      ///< 그 요청의 파일 경로(알림이 보인다)
-            };
-
-            EditorViewType            _focusedView{ EditorViewType::Game }; ///< 마지막으로 포커스를 받은 뷰
-            vector<PendingScreenshot> _listPending{};                       ///< 결과를 기다리는 요청(요청 순서). 결과 전에 단축키를 다시 눌러도 앞 요청의 알림을 잃지 않는다
         };
 
         /**
@@ -250,8 +237,21 @@ namespace sw::editor
         /** @brief 게임 스레드 쪽 — 마지막으로 넘긴 UI 프레임 값 묶음의 사본입니다(값으로 돌려준다). */
         [[nodiscard]] UIFrameOutput getPublishedUIFrame() const;
 
-        /** @brief 스크린샷 명령의 값입니다(UI 쪽). */
-        ScreenshotState& getScreenshotState() { return _screenshotState; }
+        // ---- 스크린샷 명령(`EditorScreenshotCommands`)이 프레임 사이에 기억하는 값(UI 스레드만)
+
+        /** @brief 뷰 패널이 포커스를 받았으면 그 종류를 적습니다(패널 그리기에서 부른다 — 단축키는 패널보다 먼저 처리된다). */
+        void recordFocusedView( EditorViewType type ) { _focusedView = type; }
+        /** @brief 마지막으로 포커스를 받은 뷰입니다(받은 적이 없으면 게임 뷰). */
+        EditorViewType getFocusedView() const { return _focusedView; }
+        /** @brief 결과를 기다릴 스크린샷 요청을 넣습니다. @p ticket 은 `ScreenshotRequestQueueSubsystem::requestScreenshot` 의 표, @p path 는 알림이 보일 파일 경로입니다. */
+        void addPendingScreenshot( uint32 ticket, string path ) { _listPendingScreenshot.push_back( PendingScreenshot{ ticket, std::move( path ) } ); }
+        /** @brief 기다리는 요청을 요청 순서대로 @p isFinished( 표, 경로 )에 묻고 true 인 것을 뺍니다. */
+        template <typename Predicate>
+        void removePendingScreenshots( Predicate&& isFinished )
+        {
+            VectorUtil::removeIf( _listPendingScreenshot, [&isFinished]( const PendingScreenshot& pending )
+            { return isFinished( pending._ticket, pending._path ); } );
+        }
 
         // ---- 렌더 타깃(게임 스레드가 소유한다) — UI 는 `getUITargetState` · `findUIPreviewTargetState` 의 값만 읽고, 바꾸려면 명령을 보낸다.
 
@@ -309,6 +309,13 @@ namespace sw::editor
         bool isAnimationRequested() const { return _uiFrame._bAnimationRequested == SW_TRUE; }
 
     private:
+        /** @brief 결과를 기다리는 스크린샷 요청 하나입니다. */
+        struct PendingScreenshot
+        {
+            uint32 _ticket{ 0 };
+            string _path{};
+        };
+
         /** @brief 게임 스레드가 넘기는 뷰 · 미리보기 타깃 값 묶음입니다(게임 → UI). */
         struct TargetSnapshot
         {
@@ -346,7 +353,8 @@ namespace sw::editor
         TargetSnapshot _publishedTargets               SW_GUARDED_BY( _targetStatesMutex ){};   ///< 게임 스레드가 마지막으로 넘긴 타깃 값(`applyReadyAndPublishTargets`)
         TargetSnapshot                                 _gameTargets{};                          ///< 게임 스레드가 프레임마다 다시 채우는 작업 사본(`applyReadyAndPublishTargets`) — 미리보기 벡터의 저장 공간을 다시 쓴다
         TargetSnapshot                                 _uiTargets{};                            ///< 이번 UI 프레임이 읽는 타깃 값(UI 스레드만 — `clearViewDrawnMarks` 가 받는다)
-        ScreenshotState                                _screenshotState{};                      ///< 마지막으로 포커스를 받은 뷰와 기다리는 스크린샷(UI 스레드만)
+        EditorViewType                                 _focusedView{ EditorViewType::Game };    ///< 마지막으로 포커스를 받은 뷰(UI 스레드만)
+        vector<PendingScreenshot>                      _listPendingScreenshot{};                ///< 결과를 기다리는 요청(요청 순서, UI 스레드만). 결과 전에 다시 찍어도 앞 알림을 잃지 않는다
         UIFrameOutput                                  _uiFrame{};                              ///< 이번 UI 프레임이 쓰는 값 묶음(UI 스레드만)
         mutable mutex                                  _publishedMutex{};                       ///< 넘긴 묶음을 지킨다 — UI 스레드가 넘기고 게임 스레드가 읽는다
         UIFrameOutput _publishedFrame                  SW_GUARDED_BY( _publishedMutex ){};      ///< 마지막으로 넘긴 UI 프레임 값 묶음(`publishUIFrame`)

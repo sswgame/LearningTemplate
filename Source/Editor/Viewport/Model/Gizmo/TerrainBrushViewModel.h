@@ -94,9 +94,6 @@ namespace sw::editor
         /** @brief 레이 원 하나를 이루는 선분 수입니다. */
         static constexpr uint32 kCircleSegment = 48;
 
-        /** @brief 붓질 상태와 감시 값 · 개발 명령 진입점입니다. 내용은 .cpp 에만 있다 — 파일 범위의 등록 줄이 진입점 이름을 적으므로 public 이다. */
-        struct State;
-
         /** @brief 붓질 명령 순서를 정합니다 — 쓸 수 없으면 끝, 붓질 중이면 놓았을 때 끝 · 닿았으면 적용, 아니면 누름이 시작 + 적용이다(ImGui · 씬 없이 테스트한다). */
         static void stepStroke( const StrokeInput& input, vector<Command>& outListCommand );
         /**
@@ -124,8 +121,22 @@ namespace sw::editor
         void markActive( int32 uiFrame );
         /** @brief 도구가 마지막으로 돈 UI 프레임입니다. 돈 적이 없으면 비어 있다. */
         optional<int32> getLastActiveFrame() const;
+        /** @brief 되돌리기 하나를 남기고 끝난 붓질 수입니다. */
+        uint32 getStrokeCount() const;
+        /** @brief 마지막 `gather` 의 커서 레이가 지형에 닿았는지입니다. */
+        bool isCursorOnTerrain() const;
+        /** @brief 크기 바꾸기 대상 지형(마지막으로 고친 것, 없으면 마지막으로 브러시가 닿은 것)의 높이장 해상도입니다. 대상이 없으면 0 입니다. */
+        uint32 getResizeTargetResolution() const;
+        /** @brief 크기 바꾸기 대상을 @p resolution 으로 다시 표본화하고 되돌리기 하나를 남깁니다(`terrain.resize`). 대상이 없거나 받지 않는 해상도면 false 입니다. */
+        [[nodiscard]] bool resizeTarget( uint32 resolution );
 
     private:
+        /** @brief 붓질 상태와 그 상태를 바꾸는 일입니다. 내용은 .cpp 에만 있다. */
+        struct State;
+
+        /** @brief 지형을 고쳐 저장할 것이 생겼다고 적습니다(되돌리기 · 다시 하기 단계가 부른다). */
+        void markUnsaved();
+
         /**
          * @brief @p terrain 의 높이장과 가중치를 원래 에셋 경로에 씁니다. 지형이 읽은 뒤 밖에서 바뀐 파일이 있으면 알리고 아무것도 쓰지 않으며, 같은 @p writer 로 다시 저장하면 덮어쓴다.
          *        둘 중 하나라도 쓰지 못하면 둘 다 되돌린다(`EditorFileTransaction`).

@@ -13224,7 +13224,7 @@
     "EditorDragSourceDesc": "EditorInputGUI::DragSourceDesc — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "EditorDropResult": "EditorInputGUI::DropResult — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "EditorDropTargetDesc": "EditorInputGUI::DropTargetDesc — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
-    "EditorExplorerRecord": "EditorAssetSubsystem::ExplorerRecord — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
+    "EditorExplorerRecord": "EditorAssetSubsystem 의 탐색기 명령 멤버(recordExplorerCommand) — 기록 형식을 없애고 주인의 칸으로 옮겼다(2026-12-31)",
     "EditorExternalToolLiveOutput": "EditorExternalToolJob::LiveOutput — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "EditorFileDropState": "EditorInputActionSubsystem::FileDropState — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",
     "EditorGraphClipboard": "EditorWidgetStateSubsystem::GraphClipboard — 한 클래스에만 딸린 형식을 그 클래스의 내부 형식으로 옮겼다(2026-12-30)",

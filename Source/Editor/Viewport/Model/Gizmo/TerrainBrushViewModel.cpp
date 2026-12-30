@@ -532,15 +532,6 @@ namespace sw::editor
 
         State();
 
-        /** @brief 감시 값 · 개발 명령 진입점이 보는 지금 에디터 범위의 상태입니다. */
-        static State&             getState();
-        [[nodiscard]] static bool tryGetStrokeCount( const GameObjectManager* pManager, float64& outValue );
-        [[nodiscard]] static bool tryGetHit( const GameObjectManager* pManager, float64& outValue );
-        [[nodiscard]] static bool tryGetFoliageInstances( const GameObjectManager* pManager, float64& outValue );
-        [[nodiscard]] static bool tryGetResolution( const GameObjectManager* pManager, float64& outValue );
-        static DevCommandResult   runBrush( const vector<string>& listArgument );
-        static DevCommandResult   runResize( const vector<string>& listArgument );
-
         /** @brief 광선이 처음 닿는 지형 점을 구합니다. 광선과 지형이 그대로면 지난 결과를 다시 씁니다. */
         [[nodiscard]] bool traceCached( const GameObjectManager& manager, const Ray& ray, float3& outHit );
 
@@ -557,7 +548,7 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "TerrainBrushTool.TerrainEditNotUndone", "Terrain edit was not undone or redone - the terrain no longer has the edited size" );
                 return;
             }
-            getState()._bUnsaved = SW_TRUE;
+            editor::EditorSubsystem::getSubsystem<EditorViewportToolSubsystem>().getTerrainBrush().markUnsaved();
         }
 
         /** @brief 크기 바꾸기 자료의 한쪽(@p bAfter)을 지형에 씁니다. 지형이 사라졌으면 아무것도 하지 않습니다. */
@@ -569,7 +560,7 @@ namespace sw::editor
             const bool bWritten = bAfter ? pTerrain->replaceHeightfield( record._resolutionAfter, record._listHeightAfter, record._listHoleAfter )
                                          : pTerrain->replaceHeightfield( record._resolutionBefore, record._listHeightBefore, record._listHoleBefore );
             if ( bWritten )
-                getState()._bUnsaved = SW_TRUE;
+                editor::EditorSubsystem::getSubsystem<EditorViewportToolSubsystem>().getTerrainBrush().markUnsaved();
         }
 
         /** @brief 지형 @p terrain 을 해상도 @p resolution 으로 다시 표본화하고 되돌리기 하나(`Resize Terrain`)를 남깁니다. */
@@ -714,85 +705,6 @@ namespace sw::editor
         }
         outHit = _lastHit;
         return _bLastHit;
-    }
-
-    TerrainBrushViewModel::State& TerrainBrushViewModel::State::getState()
-    {
-        return *editor::EditorSubsystem::getSubsystem<EditorViewportToolSubsystem>().getTerrainBrush()._pState;
-    }
-
-    bool TerrainBrushViewModel::State::tryGetStrokeCount( const GameObjectManager* /*pManager*/, float64& outValue )
-    {
-        outValue = static_cast<float64>( getState()._strokeCount );
-        return true;
-    }
-
-    bool TerrainBrushViewModel::State::tryGetHit( const GameObjectManager* /*pManager*/, float64& outValue )
-    {
-        outValue = getState()._bHit ? 1.0 : 0.0;
-        return true;
-    }
-
-    /** @brief 감시 값 `Editor.TerrainFoliageInstances` — 활성 씬의 폴리지 인스턴스 수입니다(칠하기 · 지우기가 배치에 닿았는지 본다). */
-    bool TerrainBrushViewModel::State::tryGetFoliageInstances( const GameObjectManager* pManager, float64& outValue )
-    {
-        if ( pManager == nullptr )
-            return false;
-        uint64 count = 0;
-        for ( const FoliageComponent* pFoliage : pManager->getComponentRegistry().getAll<FoliageComponent>() )
-        {
-            count += kTerrainBrushField<FoliageInstanceCount>.read( *pFoliage );
-        }
-        outValue = static_cast<float64>( count );
-        return true;
-    }
-
-    /** @brief 크기 바꾸기 대상 지형의 높이장 해상도입니다(대상이 없으면 0). 시나리오가 `terrain.resize` 가 받아들여졌는지 읽는다. */
-    bool TerrainBrushViewModel::State::tryGetResolution( const GameObjectManager* /*pManager*/, float64& outValue )
-    {
-        const TerrainComponent* pTerrain = getState().findResizeTarget();
-        outValue                         = pTerrain != nullptr ? static_cast<float64>( pTerrain->getHeightfield().getResolution() ) : 0.0;
-        return true;
-    }
-
-    /** @brief `terrain.brush <TerrainBrushMode 열거자 이름> [radius] [strength] [layer]` — 시나리오가 브러시를 고정 값으로 맞춥니다. */
-    DevCommandResult TerrainBrushViewModel::State::runBrush( const vector<string>& listArgument )
-    {
-        TerrainBrushParams               params = getState()._params;
-        const optional<TerrainBrushMode> mode   = EnumNameCache::tryParseEnum<TerrainBrushMode>( listArgument[0] );
-        if ( mode.has_value() )
-            params._mode = *mode;
-        else
-            return DevCommandFailure::makeFormat( "unknown brush mode '%#' (TerrainBrushMode enumerator name, exact spelling)", listArgument[0] );
-        const bool bRadiusBad   = listArgument.size() > 1 && StringUtil::parseFloat( listArgument[1], params._radius ) == false;
-        const bool bStrengthBad = listArgument.size() > 2 && StringUtil::parseFloat( listArgument[2], params._strength ) == false;
-        int32      layer        = static_cast<int32>( params._layerIndex );
-        const bool bLayerBad    = listArgument.size() > 3 && DevCommandRegistrySubsystem::readIntArgument( listArgument[3], 0, static_cast<int32>( SurfaceLayerWeights::kLayerCount ) - 1, layer ) == false;
-        const bool bAnyBad      = bRadiusBad || bStrengthBad || bLayerBad;
-        if ( bAnyBad )
-            return DevCommandFailure::invalidArguments();
-        params._layerIndex = static_cast<uint32>( layer );
-        getState()._params = params;
-        return DevCommandReply::okFormat( "terrain brush %#", listArgument[0] );
-    }
-
-    /** @brief `terrain.resize <resolution>` — 크기 바꾸기 대상 지형(`findResizeTarget`)을 새 해상도로 다시 표본화합니다(되돌리기 하나를 남긴다). */
-    DevCommandResult TerrainBrushViewModel::State::runResize( const vector<string>& listArgument )
-    {
-        // 설정 창과 같은 범위의 정수다 — 실수로 읽어 자르면 소수가 버려지고 40 억을 넘는 값은 uint32 로 바꿀 수 없다.
-        int32      value{ 0 };
-        const bool bParsed = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 2, static_cast<int32>( TerrainBrushViewModelInternal::kMaxResolution ), value );
-        if ( bParsed == false )
-            return DevCommandFailure::invalidArguments();
-        TerrainBrushViewModel::State& state    = getState();
-        TerrainComponent*             pTerrain = state.findResizeTarget();
-        if ( pTerrain == nullptr )
-            return DevCommandFailure::make( "no terrain to resize (brush or hover a terrain first)" );
-        const uint32 resolution = static_cast<uint32>( value );
-        if ( state.resizeTerrain( *pTerrain, resolution ) == false )
-            return DevCommandFailure::makeFormat( "terrain resize to %# failed (resolution - 1 must be a multiple of the chunk cells)", listArgument[0] );
-        state._resizeResolution = resolution;
-        return DevCommandReply::okFormat( "terrain resized to %#", listArgument[0] );
     }
 
     void TerrainBrushViewModel::collectFoliageLayers( vector<FoliageLayer>& outListLayer )
@@ -998,16 +910,124 @@ namespace sw::editor
         return _pState->_activeFrame;
     }
 
+    uint32 TerrainBrushViewModel::getStrokeCount() const
+    {
+        return _pState->_strokeCount;
+    }
+
+    bool TerrainBrushViewModel::isCursorOnTerrain() const
+    {
+        return _pState->_bHit == SW_TRUE;
+    }
+
+    uint32 TerrainBrushViewModel::getResizeTargetResolution() const
+    {
+        const TerrainComponent* pTerrain = _pState->findResizeTarget();
+        return pTerrain != nullptr ? pTerrain->getHeightfield().getResolution() : 0u;
+    }
+
+    bool TerrainBrushViewModel::resizeTarget( uint32 resolution )
+    {
+        TerrainComponent* pTerrain = _pState->findResizeTarget();
+        if ( pTerrain == nullptr || _pState->resizeTerrain( *pTerrain, resolution ) == false )
+            return false;
+        _pState->_resizeResolution = resolution;
+        return true;
+    }
+
+    void TerrainBrushViewModel::markUnsaved()
+    {
+        _pState->_bUnsaved = SW_TRUE;
+    }
+
+    namespace
+    {
+        /** @brief 감시 값 · 개발 명령 진입점입니다. 지금 에디터 범위의 도구(`EditorViewportToolSubsystem::getTerrainBrush`)에 묻습니다. */
+        struct TerrainBrushToolEntries
+        {
+            [[nodiscard]] static bool tryGetStrokeCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                outValue = static_cast<float64>( editor::EditorSubsystem::getSubsystem<EditorViewportToolSubsystem>().getTerrainBrush().getStrokeCount() );
+                return true;
+            }
+
+            [[nodiscard]] static bool tryGetHit( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                outValue = editor::EditorSubsystem::getSubsystem<EditorViewportToolSubsystem>().getTerrainBrush().isCursorOnTerrain() ? 1.0 : 0.0;
+                return true;
+            }
+
+            /** @brief 감시 값 `Editor.TerrainFoliageInstances` — 활성 씬의 폴리지 인스턴스 수입니다(칠하기 · 지우기가 배치에 닿았는지 본다). */
+            [[nodiscard]] static bool tryGetFoliageInstances( const GameObjectManager* pManager, float64& outValue )
+            {
+                if ( pManager == nullptr )
+                    return false;
+                uint64 count = 0;
+                for ( const FoliageComponent* pFoliage : pManager->getComponentRegistry().getAll<FoliageComponent>() )
+                {
+                    count += kTerrainBrushField<FoliageInstanceCount>.read( *pFoliage );
+                }
+                outValue = static_cast<float64>( count );
+                return true;
+            }
+
+            /** @brief 크기 바꾸기 대상 지형의 높이장 해상도입니다(대상이 없으면 0). 시나리오가 `terrain.resize` 가 받아들여졌는지 읽는다. */
+            [[nodiscard]] static bool tryGetResolution( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                outValue = static_cast<float64>( editor::EditorSubsystem::getSubsystem<EditorViewportToolSubsystem>().getTerrainBrush().getResizeTargetResolution() );
+                return true;
+            }
+
+            /** @brief `terrain.brush <TerrainBrushMode 열거자 이름> [radius] [strength] [layer]` — 시나리오가 브러시를 고정 값으로 맞춥니다. */
+            static DevCommandResult runBrush( const vector<string>& listArgument )
+            {
+                TerrainBrushViewModel&           brush  = editor::EditorSubsystem::getSubsystem<EditorViewportToolSubsystem>().getTerrainBrush();
+                TerrainBrushParams               params = brush.getParams();
+                const optional<TerrainBrushMode> mode   = EnumNameCache::tryParseEnum<TerrainBrushMode>( listArgument[0] );
+                if ( mode.has_value() )
+                    params._mode = *mode;
+                else
+                    return DevCommandFailure::makeFormat( "unknown brush mode '%#' (TerrainBrushMode enumerator name, exact spelling)", listArgument[0] );
+                const bool bRadiusBad   = listArgument.size() > 1 && StringUtil::parseFloat( listArgument[1], params._radius ) == false;
+                const bool bStrengthBad = listArgument.size() > 2 && StringUtil::parseFloat( listArgument[2], params._strength ) == false;
+                int32      layer        = static_cast<int32>( params._layerIndex );
+                const bool bLayerBad    = listArgument.size() > 3 && DevCommandRegistrySubsystem::readIntArgument( listArgument[3], 0, static_cast<int32>( SurfaceLayerWeights::kLayerCount ) - 1, layer ) == false;
+                const bool bAnyBad      = bRadiusBad || bStrengthBad || bLayerBad;
+                if ( bAnyBad )
+                    return DevCommandFailure::invalidArguments();
+                params._layerIndex = static_cast<uint32>( layer );
+                brush.getParams()  = params;
+                return DevCommandReply::okFormat( "terrain brush %#", listArgument[0] );
+            }
+
+            /** @brief `terrain.resize <resolution>` — 크기 바꾸기 대상 지형을 새 해상도로 다시 표본화합니다(되돌리기 하나를 남긴다). */
+            static DevCommandResult runResize( const vector<string>& listArgument )
+            {
+                // 설정 창과 같은 범위의 정수다 — 실수로 읽어 자르면 소수가 버려지고 40 억을 넘는 값은 uint32 로 바꿀 수 없다.
+                int32      value{ 0 };
+                const bool bParsed = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 2, static_cast<int32>( TerrainBrushViewModelInternal::kMaxResolution ), value );
+                if ( bParsed == false )
+                    return DevCommandFailure::invalidArguments();
+                TerrainBrushViewModel& brush = editor::EditorSubsystem::getSubsystem<EditorViewportToolSubsystem>().getTerrainBrush();
+                if ( brush.getResizeTargetResolution() == 0 )
+                    return DevCommandFailure::make( "no terrain to resize (brush or hover a terrain first)" );
+                if ( brush.resizeTarget( static_cast<uint32>( value ) ) == false )
+                    return DevCommandFailure::makeFormat( "terrain resize to %# failed (resolution - 1 must be a multiple of the chunk cells)", listArgument[0] );
+                return DevCommandReply::okFormat( "terrain resized to %#", listArgument[0] );
+            }
+        };
+    } // namespace
+
     SW_AUTOMATION_WATCH( editorTerrainBrushStrokeCount, "Editor.TerrainBrushStrokeCount", "Terrain brush drags that finished and left an undo entry",
-                         &TerrainBrushViewModel::State::tryGetStrokeCount, Simulation );
+                         &TerrainBrushToolEntries::tryGetStrokeCount, Simulation );
     SW_AUTOMATION_WATCH( editorTerrainBrushHit, "Editor.TerrainBrushHit", "1 when the mouse ray hit a terrain in the last terrain tool frame",
-                         &TerrainBrushViewModel::State::tryGetHit, Simulation );
+                         &TerrainBrushToolEntries::tryGetHit, Simulation );
     SW_AUTOMATION_WATCH( editorTerrainFoliageInstances, "Editor.TerrainFoliageInstances", "Foliage instances of the active scene (painting the density layer plants and erases them)",
-                         &TerrainBrushViewModel::State::tryGetFoliageInstances, Simulation );
+                         &TerrainBrushToolEntries::tryGetFoliageInstances, Simulation );
     SW_AUTOMATION_WATCH( editorTerrainResolution, "Editor.TerrainResolution", "Height samples per side of the terrain the resize control targets (0 when there is none)",
-                         &TerrainBrushViewModel::State::tryGetResolution, Simulation );
+                         &TerrainBrushToolEntries::tryGetResolution, Simulation );
     SW_DEV_COMMAND( TerrainBrush, "terrain.brush", "terrain.brush <TerrainBrushMode> [radius] [strength] [layer]",
-                    "Set the terrain brush of the scene view terrain tool", &TerrainBrushViewModel::State::runBrush );
+                    "Set the terrain brush of the scene view terrain tool", &TerrainBrushToolEntries::runBrush );
     SW_DEV_COMMAND( TerrainResize, "terrain.resize", "terrain.resize <resolution>", "Resample the last edited (or hovered) terrain to a new resolution, undoable",
-                    &TerrainBrushViewModel::State::runResize );
+                    &TerrainBrushToolEntries::runResize );
 } // namespace sw::editor

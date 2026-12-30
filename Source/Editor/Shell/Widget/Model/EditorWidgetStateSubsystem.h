@@ -36,22 +36,54 @@ namespace sw::editor
         };
 
         /** @brief 가장 최근에 그린 그래프 캔버스가 남긴 감시 값(`Editor.Graph*`, `EditorWidgetWatches.cpp`)입니다. */
-        struct GraphDrawnRecord
+        class GraphDrawnRecord
         {
+        public:
+            void recordNodeCount( uint32 count ) { _nodeCount = count; }
+            /** @brief 핀을 끌어 만든 노드에 링크를 하나 이었다고 적습니다(누적). */
+            void   recordAutoLink() { ++_autoLinkCount; }
+            void   recordAlignedNodeCount( uint32 count ) { _alignedNodeCount = count; }
+            void   recordCommentCount( uint32 count ) { _commentCount = count; }
+            void   recordMinimapShown( bool bShown ) { _bMinimapShown = bShown; }
+            uint32 getNodeCount() const { return _nodeCount; }
+            uint32 getAutoLinkCount() const { return _autoLinkCount; }
+            uint32 getAlignedNodeCount() const { return _alignedNodeCount; }
+            uint32 getCommentCount() const { return _commentCount; }
+            bool   isMinimapShown() const { return _bMinimapShown; }
+
+        private:
             uint32 _nodeCount{ 0 };
-            uint32 _autoLinkCount{ 0 };    ///< 핀을 끌어 만든 노드에 이은 링크 수(누적)
+            uint32 _autoLinkCount{ 0 };    ///< 누적
             uint32 _alignedNodeCount{ 0 }; ///< 마지막 정렬이 옮긴 노드 수
             uint32 _commentCount{ 0 };     ///< 주석 상자 수
             bool   _bMinimapShown{ false };
         };
 
         /** @brief 0건 안내 · 빈 상태 안내를 그린 기록입니다. 감시 값이 읽는다. */
-        struct SearchHintRecord
+        class SearchHintRecord
         {
-            unordered_map<uint32, uint32> _mapEmptyStateIconFrame{}; ///< ImGui 창 id → 큰 그림을 곁들인 빈 상태 안내(`EditorWidgets::drawEmptyState`)를 그 창에 마지막으로 그린 ImGui 프레임. 빈 패널이 여럿이면 저마다 줄이 있다
-            uint32                        _filteredHintFrame{ 0 };   ///< 검색어가 있는 0건 안내를 마지막으로 그린 ImGui 프레임(0 = 그린 적 없음)
-            uint32                        _assetTypeIconFrame{ 0 };  ///< 에셋 경로 칸의 아는 종류 아이콘(`EditorWidgets::drawAssetTypeIcon`)을 마지막으로 그린 ImGui 프레임(0 = 그린 적 없음)
-            LocalizedFormatCache<string>  _text{};                   ///< 0건 안내 글(검색어가 키)
+        public:
+            /** @brief 검색어가 있는 0건 안내를 ImGui 프레임 @p frame 에 그렸다고 적습니다. */
+            void   recordFilteredHint( uint32 frame ) { _filteredHintFrame = frame; }
+            uint32 getFilteredHintFrame() const { return _filteredHintFrame; }
+            /** @brief 창 @p windowID 에 큰 그림을 곁들인 빈 상태 안내(`EditorWidgets::drawEmptyState`)를 그렸다고 적습니다. */
+            void   recordEmptyStateIcon( uint32 windowID, uint32 frame ) { _mapEmptyStateIconFrame[windowID] = frame; }
+            uint32 findEmptyStateIconFrame( uint32 windowID ) const
+            {
+                const auto itFrame = _mapEmptyStateIconFrame.find( windowID );
+                return itFrame != _mapEmptyStateIconFrame.end() ? itFrame->second : 0;
+            }
+            /** @brief 에셋 경로 칸의 아는 종류 아이콘(`EditorWidgets::drawAssetTypeIcon`)을 그렸다고 적습니다. */
+            void   recordAssetTypeIcon( uint32 frame ) { _assetTypeIconFrame = frame; }
+            uint32 getAssetTypeIconFrame() const { return _assetTypeIconFrame; }
+            /** @brief 0건 안내 글의 캐시(검색어가 키)입니다. */
+            LocalizedFormatCache<string>& editText() { return _text; }
+
+        private:
+            unordered_map<uint32, uint32> _mapEmptyStateIconFrame{}; ///< ImGui 창 id → 마지막으로 그린 ImGui 프레임. 빈 패널이 여럿이면 저마다 줄이 있다
+            LocalizedFormatCache<string>  _text{};
+            uint32                        _filteredHintFrame{ 0 };  ///< 0 = 그린 적 없음
+            uint32                        _assetTypeIconFrame{ 0 }; ///< 0 = 그린 적 없음
         };
 
         /** @brief 타입 → 아이콘 줄 캐시입니다. 뷰포트 빌보드가 프레임마다 모든 컴포넌트를 묻는다(오브젝트 8000 개면 메타 조회가 수백만 번). 타입 테이블 세대가 바뀌면 비운다. */

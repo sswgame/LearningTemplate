@@ -8,7 +8,9 @@ namespace sw::editor
 {
     void EditorAssetSubsystem::resetToFreshEditor()
     {
-        _explorerRecord = ExplorerRecord{};
+        _explorerLaunchCount = 0;
+        _bExplorerDryRun     = false;
+        _lastExplorerCommand.clear();
         _mapScratchSnapshot.clear();
         _lastTempAssetPath = AbsolutePath{};
         _saveFileLock.release();

@@ -36,19 +36,82 @@ namespace sw::editor
     {
     public:
         /** @brief 열린 맥락 메뉴 하나의 상태입니다(`EditorInputGUI::drawContextMenu`). 팝업은 여러 프레임 열려 있으므로 연 순간의 대상을 들고 있는다. */
-        struct OpenContextMenu
+        class OpenContextMenu
         {
+        public:
+            /** @brief 팝업 @p popupKey(ImGui id)를 열며 그 순간의 대상을 적습니다. */
+            void open( uint32 popupKey, EditorCommandTarget target )
+            {
+                _popupKey = popupKey;
+                _target   = std::move( target );
+            }
+            void                       close() { _popupKey = 0; }
+            bool                       isOpenedBy( uint32 popupKey ) const { return _popupKey == popupKey; }
+            const EditorCommandTarget& getTarget() const { return _target; }
+
+        private:
             uint32              _popupKey{ 0 }; ///< 연 팝업의 ImGui id(0 = 없음)
             EditorCommandTarget _target{};      ///< 연 순간의 대상(선택 스냅숏)
         };
 
-        /** @brief OS 파일 끌어 놓기 상태입니다. 넣고 꺼내는 규칙은 `EditorFileDrop` 이 가진다. */
-        struct FileDropState
+        /** @brief OS 파일 끌어 놓기 상태입니다. 입구 · 로그는 `EditorFileDrop` 이 가진다. */
+        class FileDropState
         {
+        public:
+            /** @brief 끄는 포인터가 창 위 @p position 에 있습니다. */
+            void hover( const float2& position )
+            {
+                _bHovering     = true;
+                _hoverPosition = position;
+            }
+            void leave() { _bHovering = false; }
+            /** @brief 놓은 것을 담습니다. 꺼내지 않은 앞 놓기를 덮었으면 그 파일 수를, 아니면 0 을 반환합니다. */
+            size_t drop( const vector<string>& listPath, const float2& position )
+            {
+                const size_t replacedCount = _bDropPending ? _listDroppedPath.size() : 0;
+                _bHovering                 = false;
+                _bDropPending              = true;
+                _listDroppedPath           = listPath;
+                _dropPosition              = position;
+                _pendingFrameCount         = 0;
+                return replacedCount;
+            }
+            [[nodiscard]] bool tryGetHover( float2& outPosition ) const
+            {
+                outPosition = _hoverPosition;
+                return _bHovering;
+            }
+            [[nodiscard]] bool peekDrop( float2& outPosition ) const
+            {
+                outPosition = _dropPosition;
+                return _bDropPending;
+            }
+            [[nodiscard]] bool takeDrop( vector<string>& outListPath, float2& outPosition )
+            {
+                outListPath.clear();
+                if ( _bDropPending == false )
+                    return false;
+                _bDropPending = false;
+                outListPath.swap( _listDroppedPath );
+                outPosition = _dropPosition;
+                return true;
+            }
+            /** @brief 프레임 끝 하나를 셉니다. 놓은 뒤 @p frameLimit 번째면 버리고 버린 파일 수를, 아니면 0 을 반환합니다. */
+            size_t expire( uint32 frameLimit )
+            {
+                if ( _bDropPending == false || ++_pendingFrameCount < frameLimit )
+                    return 0;
+                const size_t discardedCount = _listDroppedPath.size();
+                _bDropPending               = false;
+                _listDroppedPath.clear();
+                return discardedCount;
+            }
+
+        private:
             vector<string> _listDroppedPath{};
             float2         _hoverPosition{};
             float2         _dropPosition{};
-            uint32         _pendingFrameCount{ 0 }; ///< 놓은 뒤 지난 프레임 끝 수(`EditorFileDrop::endFrame`)
+            uint32         _pendingFrameCount{ 0 }; ///< 놓은 뒤 지난 프레임 끝 수
             bool           _bHovering{ false };
             bool           _bDropPending{ false };
         };

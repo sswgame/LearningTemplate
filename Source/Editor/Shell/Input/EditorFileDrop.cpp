@@ -43,27 +43,22 @@ namespace sw::editor
             case WindowFileDropPhase::Enter:
             case WindowFileDropPhase::Over:
             {
-                state._bHovering     = true;
-                state._hoverPosition = screenPosition;
+                state.hover( screenPosition );
                 break;
             }
             case WindowFileDropPhase::Leave:
             {
-                state._bHovering = false;
+                state.leave();
                 break;
             }
             case WindowFileDropPhase::Drop:
             {
-                if ( state._bDropPending )
+                const size_t replacedCount = state.drop( listPath, screenPosition );
+                if ( replacedCount != 0 )
                 {
                     SW_LOG_WARNING_ID( "EditorFileDrop.UntakenDropReplaced", "A file drop was not taken by any panel (the Content Browser was closed or the drop missed it) - %# file(s) ignored",
-                                       static_cast<uint64>( state._listDroppedPath.size() ) );
+                                       static_cast<uint64>( replacedCount ) );
                 }
-                state._bHovering         = false;
-                state._bDropPending      = true;
-                state._listDroppedPath   = listPath;
-                state._dropPosition      = screenPosition;
-                state._pendingFrameCount = 0;
                 break;
             }
         }
@@ -71,41 +66,24 @@ namespace sw::editor
 
     bool EditorFileDrop::tryGetHover( float2& outPosition )
     {
-        const EditorInputActionSubsystem::FileDropState& state = EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getFileDropState();
-        outPosition                                            = state._hoverPosition;
-        return state._bHovering;
+        return EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getFileDropState().tryGetHover( outPosition );
     }
 
     bool EditorFileDrop::peekDrop( float2& outPosition )
     {
-        const EditorInputActionSubsystem::FileDropState& state = EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getFileDropState();
-        outPosition                                            = state._dropPosition;
-        return state._bDropPending;
+        return EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getFileDropState().peekDrop( outPosition );
     }
 
     bool EditorFileDrop::takeDrop( vector<string>& outListPath, float2& outPosition )
     {
-        EditorInputActionSubsystem::FileDropState& state = EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getFileDropState();
-        outListPath.clear();
-        if ( state._bDropPending == false )
-            return false;
-        state._bDropPending = false;
-        outListPath.swap( state._listDroppedPath );
-        outPosition = state._dropPosition;
-        return true;
+        return EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getFileDropState().takeDrop( outListPath, outPosition );
     }
 
     void EditorFileDrop::endFrame()
     {
-        EditorInputActionSubsystem::FileDropState& state = EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getFileDropState();
-        if ( state._bDropPending == false )
-            return;
-        ++state._pendingFrameCount;
-        if ( state._pendingFrameCount < kFramesToTake )
-            return;
+        const size_t discardedCount = EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getFileDropState().expire( kFramesToTake );
         // 받는 창이 없거나 놓은 자리가 그 창 밖이었다 — 남기면 나중에 콘텐츠 브라우저를 열 때 기억에 없는 파일을 임포트한다.
-        SW_LOG_WARNING_ID( "EditorFileDrop.DropNotTaken", "놓은 파일 %#개를 받을 창이 없어 버렸습니다(콘텐츠 브라우저가 닫혔거나 그 밖에 놓았다)", static_cast<uint64>( state._listDroppedPath.size() ) );
-        state._bDropPending = false;
-        state._listDroppedPath.clear();
+        if ( discardedCount != 0 )
+            SW_LOG_WARNING_ID( "EditorFileDrop.DropNotTaken", "놓은 파일 %#개를 받을 창이 없어 버렸습니다(콘텐츠 브라우저가 닫혔거나 그 밖에 놓았다)", static_cast<uint64>( discardedCount ) );
     }
 } // namespace sw::editor

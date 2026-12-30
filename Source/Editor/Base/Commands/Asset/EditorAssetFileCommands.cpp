@@ -65,7 +65,7 @@ namespace sw::editor
                 EditorAssetSubsystem* const pAssets = editor::EditorSubsystem::findSubsystem<EditorAssetSubsystem>();
                 if ( pAssets == nullptr )
                     return false;
-                outValue = static_cast<float64>( pAssets->getExplorerRecord()._launchCount );
+                outValue = static_cast<float64>( pAssets->getExplorerLaunchCount() );
                 return true;
             }
 
@@ -74,7 +74,7 @@ namespace sw::editor
                 EditorAssetSubsystem* const pAssets = editor::EditorSubsystem::findSubsystem<EditorAssetSubsystem>();
                 if ( pAssets == nullptr )
                     return false;
-                const string_view command{ pAssets->getExplorerRecord()._lastCommand };
+                const string_view command{ pAssets->getLastExplorerCommand() };
 #if defined( SW_PLATFORM_WINDOWS )
                 constexpr string_view kPrefix = "explorer.exe /select,\"";
                 // 경로 부분에 슬래시가 남으면 explorer 가 선택하지 않고 내 문서를 연다(`makeFileExplorerCommand` 의 함정).
@@ -95,7 +95,7 @@ namespace sw::editor
                 EditorAssetSubsystem* const pAssets       = editor::EditorSubsystem::findSubsystem<EditorAssetSubsystem>();
                 if ( bReadArgument == false || pAssets == nullptr )
                     return DevCommandFailure::invalidArguments();
-                pAssets->getExplorerRecord()._bDryRun = bDryRun;
+                pAssets->setExplorerDryRun( bDryRun );
                 return DevCommandReply::okFormat( "explorer dry run %#", listArgument[0] );
             }
 
@@ -1088,10 +1088,9 @@ namespace sw::editor
         if ( command.empty() )
             return false;
 
-        EditorAssetSubsystem::ExplorerRecord& record = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getExplorerRecord();
-        ++record._launchCount;
-        record._lastCommand = command;
-        if ( record._bDryRun )
+        EditorAssetSubsystem& assets = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>();
+        assets.recordExplorerCommand( command );
+        if ( assets.isExplorerDryRun() )
             return true;
         // 기다리지 않는다(Windows 는 셸 API, 리눅스는 분리 실행한 xdg-open). 알 수 있는 실패는 "열지 못했다" 뿐이다. `command` 는 기록 · 단언용 글이고 실행하지 않는다.
         if ( Process::showInFileManager( PathUtil::normalizeSeparators( absolutePath ) ) == false )
