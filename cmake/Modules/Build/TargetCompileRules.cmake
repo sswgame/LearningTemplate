@@ -204,10 +204,11 @@ endfunction()
 #     타깃 고유 정의 헤더(`sw_set_target_defs_header`)가 사라진다. 그래서 PCH 플래그를 타깃 옵션 맨 앞(`BEFORE`)에 직접 넣어 정의 헤더 ·
 #     의존 타깃의 `FlagOps.gen.h` 가 PCH **뒤에** 읽히게 한다.
 #   GNU 드라이버(Linux · Android)는 `-include-pch <소유자>/cmake_pch.hxx.pch`(CMake Compiler/Clang.cmake 의 USE_PCH 와 같은 파일)다 — clang 은 이 PCH 를
-#     어떤 `-include` 보다 먼저 싣는다. 명령줄에서 소스 하나만 뺄 수 없으므로 `SKIP_PRECOMPILE_HEADERS` 소스(ABI 다이제스트 · 서버 전용 표시 TU)도
-#     PCH 를 싣는다 — 같은 정의 · 옵션이라 결과는 같고 의존만 하나 는다. 소스별 옵션은 유니티 묶음에서 그 소스를 빼므로 쓰지 않는다.
+#     어떤 `-include` 보다 먼저 싣는다.
+#   타깃 옵션이라 그 타깃의 소스는 모두 PCH 를 싣는다. 소스의 `SKIP_PRECOMPILE_HEADERS` 는 여기서 통하지 않는다 — PCH 만 끄면 강제 포함한 PCH 헤더를
+#     글로 다시 파싱한다(ABI 다이제스트 TU 하나에 7 s, PCH 를 실으면 0.5 s).
 #   PCH 안 헤더는 `/showIncludes` · depfile 에 나오지 않으므로 소유자의 표지 헤더(`SW_PCH_STAMP`)를 강제 포함해 순서와 재컴파일을 건다.
-#   clang-cl 의 `SKIP_PRECOMPILE_HEADERS` 소스는 `/Y-` 로 PCH 를 끄므로, 소스가 다 붙은 뒤(리플렉션 단계 뒤) 부른다.
+#   넣은 옵션은 `SW_SHARED_PCH_OPTIONS` 에 적는다 — 모듈의 옵션을 받는 부분(`sw_copy_owner_compile_settings`)은 이것을 빼고 제 소유자를 건다.
 # ------------------------------------------------------------------------------
 function(sw_use_shared_pch TARGET_NAME OWNER_NAME)
 	if(NOT SW_ENABLE_PCH OR NOT TARGET ${OWNER_NAME})
@@ -215,31 +216,22 @@ function(sw_use_shared_pch TARGET_NAME OWNER_NAME)
 	endif()
 	get_target_property(owner_binary_dir ${OWNER_NAME} BINARY_DIR)
 	set(pch_dir "${owner_binary_dir}/CMakeFiles/${OWNER_NAME}.dir")
+	get_target_property(pch_stamp ${OWNER_NAME} SW_PCH_STAMP)
 	if(MSVC)
 		set(pch_header "${pch_dir}/cmake_pch.hxx")
-		target_compile_options(${TARGET_NAME} BEFORE PRIVATE "/Yu${pch_header}" "/Fp${pch_dir}/cmake_pch.cxx.pch" "/FI${pch_header}")
+		set(list_pch_option "/Yu${pch_header}" "/Fp${pch_dir}/cmake_pch.cxx.pch" "/FI${pch_header}")
+		set(stamp_option "/FI${pch_stamp}")
 	else()
 		set(pch_output "${pch_dir}/cmake_pch.hxx.pch")
 		# 옵션과 값을 한 항목(SHELL:)으로 둔다. 둘로 나누면 CMake 의 옵션 중복 제거가 값만 떼어 낼 수 있고, 리플렉션 파서가 받는 옵션 목록에서 값이 홀로 남는다.
-		target_compile_options(${TARGET_NAME} BEFORE PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include-pch ${pch_output}>")
+		set(list_pch_option "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include-pch ${pch_output}>")
+		set(stamp_option "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include ${pch_stamp}>")
 	endif()
-	get_target_property(pch_stamp ${OWNER_NAME} SW_PCH_STAMP)
-	if(MSVC)
-		target_compile_options(${TARGET_NAME} PRIVATE "/FI${pch_stamp}") # PCH 뒤에 읽힌다
-	else()
-		target_compile_options(${TARGET_NAME} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:SHELL:-include ${pch_stamp}>")
-	endif()
+	target_compile_options(${TARGET_NAME} BEFORE PRIVATE ${list_pch_option})
+	target_compile_options(${TARGET_NAME} PRIVATE "${stamp_option}") # PCH 뒤에 읽힌다
+	set_property(TARGET ${TARGET_NAME} PROPERTY SW_SHARED_PCH_OWNER ${OWNER_NAME})
+	set_property(TARGET ${TARGET_NAME} PROPERTY SW_SHARED_PCH_OPTIONS ${list_pch_option} "${stamp_option}")
 	add_dependencies(${TARGET_NAME} ${OWNER_NAME}_Built)
-	get_target_property(list_source ${TARGET_NAME} SOURCES)
-	foreach(src IN LISTS list_source)
-		if(NOT src MATCHES "\\.(cpp|cxx|cc)$")
-			continue()
-		endif()
-		get_source_file_property(skip_pch "${src}" TARGET_DIRECTORY ${TARGET_NAME} SKIP_PRECOMPILE_HEADERS)
-		if(skip_pch AND MSVC)
-			set_property(SOURCE "${src}" TARGET_DIRECTORY ${TARGET_NAME} APPEND PROPERTY COMPILE_OPTIONS "/Y-")
-		endif()
-	endforeach()
 endfunction()
 
 # ------------------------------------------------------------------------------
@@ -262,6 +254,9 @@ function(sw_set_target_defs_header TARGET_NAME)
 		string(REGEX REPLACE "^[^=]*=" "" export_value "${export_definition}")
 		string(APPEND content "#undef ${export_macro}\n#define ${export_macro} ${export_value}\n")
 	endforeach()
+	# 리플렉션 파서는 강제 포함(`/FI`)을 버리므로(ParserConfig.json) 등록자 이름은 속성으로도 적는다 — `sw_write_reflection_target_args` 가 -D 로 넘긴다
+	# (.cpp 입력의 등록 매크로가 이 이름을 쓴다). 로그 태그는 `Logger.h` 의 기본값이 있어 넘기지 않는다.
+	set_property(TARGET ${TARGET_NAME} PROPERTY SW_PARSER_DEFINITIONS "SW_GAME_AUTO_REGISTER_MODULE=\"${ARG_AUTO_REGISTER_MODULE}\"")
 	set(header "${SW_GENERATED_DIR}/sw/targetdefs/${TARGET_NAME}.h")
 	file(GENERATE OUTPUT "${header}" CONTENT "${content}")
 	if(MSVC)
@@ -274,7 +269,7 @@ endfunction()
 # ------------------------------------------------------------------------------
 # sw_set_target_identity — PCH 를 혼자 짓는 타깃의 로그 태그(`SW_LOG_TAG`)와 등록자 모듈 이름(`SW_GAME_AUTO_REGISTER_MODULE`)을 명령줄 정의로 준다.
 #   MODULE 은 그 오브젝트가 들어가는 런타임 이미지 이름이고 없으면 타깃 이름이다. LOG_TAG 가 없으면 MODULE 과 같다.
-#   PCH 를 나눠 쓰는 타깃(키트 · 게임)은 `sw_set_target_defs_header` 나 공유 PCH 소유자 정의가 같은 두 값을 준다.
+#   PCH 를 나눠 쓰는 타깃(키트 · 게임 · 개발 기능 · 에디터 확장)은 `sw_set_target_defs_header` 나 공유 PCH 소유자 정의가 같은 두 값을 준다.
 # ------------------------------------------------------------------------------
 function(sw_set_target_identity TARGET_NAME)
 	cmake_parse_arguments(ARG "" "LOG_TAG;MODULE" "" ${ARGN})

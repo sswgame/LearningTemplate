@@ -6,6 +6,10 @@
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 
+# MVVM 패널 View 부분(에디터 모듈 · 에디터 확장)의 정의. View 에서는 명령 등록 줄(`SW_EDITOR_COMMAND` · `SW_DEV_COMMAND`)을 짓지 못하고
+# 화면 도구 등록 줄(`SW_EDITOR_VISUALIZER_TOOL`)은 View 에서만 짓는다.
+set(SW_EDITOR_VIEW_DEFINITIONS SW_EDITOR_PANEL_VIEW=1 SW_DEV_COMMAND_REGISTRATION=0)
+
 # 모듈 타깃의 런타임 출력 폴더는 `sw_get_module_output_dir`(ModuleOutputs.cmake)가 매니페스트 종류로 정한다. SHARED/MODULE 은 플랫폼에 따라
 # LIBRARY 출력(Lib/)으로 갈 수 있어 둘 다 정한다. `$<0:>` 는 OutputLayout 과 같다.
 # vcpkg 의 applocal 이 `Bin/Modules` 의 이미지 옆에 서드파티 DLL 을 복사하지 않게 하고, 같은 일을 이미지마다 스테이지 폴더에서 해 `Bin/ThirdParty` 로 옮긴다
@@ -139,6 +143,33 @@ function(sw_configure_kit_module_compile_internal TARGET_NAME LIB_TYPE LOG_TAG M
 		LINK GameFramework Engine sw_public_source_includes sw_global_options DEFINITIONS ${list_kit_definition})
 endfunction()
 
+# 개발 기능 · 에디터 확장의 컴파일 설정. 키트처럼 타깃 고유 값(로그 태그 · 등록 이름)은 강제 포함 헤더로 주고 명령줄 정의를 같게 해 PCH 하나(OWNER_NAME)를 나눠 쓴다.
+# 키트 매크로는 키트에 의존하는 타깃만 링크로 받으므로 모든 타깃과 소유자에 같이 준다(키트 헤더만 읽는다). 소유자는 LIST_PCH_LINK 의 정의 · include 자리 · 옵션을 받는다.
+function(sw_configure_loaded_module_compile_internal TARGET_NAME LIB_TYPE EXPORTS LOG_TAG MODULE_NAME OWNER_NAME LIST_PCH_LINK)
+	set_target_properties(${TARGET_NAME} PROPERTIES DEFINE_SYMBOL "") # 자동 정의 `<타깃>_EXPORTS` 는 타깃마다 다르고 아무도 쓰지 않는다
+	set(kit_macro_mode IMPORT)
+	set(list_entry_marker SW_MODULE_EXPORTS) # 타깃은 `sw_configure_dll_exports` 가 받는다. 소유자에도 같이 있어야 명령줄 정의가 같다
+	if(LIB_TYPE STREQUAL "STATIC")
+		set(kit_macro_mode DEFAULT)
+		set(list_entry_marker "")
+	endif()
+	sw_get_dll_api_macros(list_kit_macro KIT)
+	sw_get_dll_api_definitions(list_kit_definition ${kit_macro_mode} ${list_kit_macro})
+	target_compile_definitions(${TARGET_NAME} PRIVATE ${list_kit_definition})
+	sw_configure_dll_exports(${TARGET_NAME} ${LIB_TYPE} ${EXPORTS})
+	sw_set_target_defs_header(${TARGET_NAME} LOG_TAG "${LOG_TAG}" AUTO_REGISTER_MODULE "${MODULE_NAME}")
+	sw_add_shared_pch_owner(${OWNER_NAME} "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h"
+		LINK ${LIST_PCH_LINK} sw_global_options DEFINITIONS ${list_kit_definition} ${list_entry_marker})
+endfunction()
+
+# 모듈의 PCH 소유자 BASE_NAME 에 부분만의 정의(ARGN)를 더한 소유자 OWNER_NAME. 링크 · 정의는 BASE_NAME 의 값을 읽어 두 곳에 적지 않는다.
+function(sw_add_variant_pch_owner_internal OWNER_NAME BASE_NAME)
+	get_target_property(list_base_link ${BASE_NAME} LINK_LIBRARIES)
+	get_target_property(list_base_definition ${BASE_NAME} COMPILE_DEFINITIONS)
+	sw_add_shared_pch_owner(${OWNER_NAME} "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h"
+		LINK ${list_base_link} DEFINITIONS ${list_base_definition} ${ARGN})
+endfunction()
+
 # ------------------------------------------------------------------------------
 # sw_add_module_library — 엔진 모듈 라이브러리 하나(RHI 백엔드 · 키트 · 게임 · GameFramework · 에디터)
 #
@@ -160,10 +191,12 @@ endfunction()
 #   NO_REGISTRY         동적 모듈 레지스트리에 넣지 않는다 — App 이 `Bin/Modules` 에서 올리지 않는 게임 팩(`sw_add_game_module`, 활성 게임이 아닌 것)
 #   MODULE_NAME         매니페스트 · 산출물 · ABI 다이제스트 · 리플렉션 타입의 모듈 이름(기본 타깃 이름) — 게임은 타깃 `SWGame_<게임>`, 모듈 `SWGame` 이다
 #   CONTENT_OWNER       콘텐츠 모듈 검사에서 이 모듈 타입의 주인(기본 MODULE_NAME) — 게임은 이름이 모두 SWGame 이라 `game:<폴더>` 로 가른다
+#   PCH_OWNER · PCH_LINK  나눠 쓰는 PCH 소유자 이름과 그 소유자가 링크할 공통 라이브러리(개발 기능 · 에디터 확장). 명령줄 정의가 소유자와 같은 타깃에만 준다.
+#                       키트 · 게임의 소유자는 여기서 정한다. 리플렉션 파서도 같은 소유자의 PCH 를 읽는다(게임 제외).
 # ------------------------------------------------------------------------------
 function(sw_add_module_library TARGET_NAME)
-	cmake_parse_arguments(ARG "NO_REFLECTION;NO_REGISTRY" "DEV_TYPE;EXPORTS;LOG_TAG;FOLDER;REFLECTION_EXCLUDE;MODULE_NAME;CONTENT_OWNER"
-		"SOURCES;LINK_PUBLIC;LINK_PRIVATE;DEFINITIONS;REFLECTION_HEADERS" ${ARGN})
+	cmake_parse_arguments(ARG "NO_REFLECTION;NO_REGISTRY" "DEV_TYPE;EXPORTS;LOG_TAG;FOLDER;REFLECTION_EXCLUDE;MODULE_NAME;CONTENT_OWNER;PCH_OWNER"
+		"SOURCES;LINK_PUBLIC;LINK_PRIVATE;DEFINITIONS;REFLECTION_HEADERS;PCH_LINK" ${ARGN})
 
 	if(NOT ARG_DEV_TYPE MATCHES "^(SHARED|MODULE)$")
 		sw_log(Build FATAL_ERROR "sw_add_module_library(${TARGET_NAME}): DEV_TYPE 는 SHARED | MODULE 이다 (받은 값: ${ARG_DEV_TYPE})")
@@ -207,9 +240,12 @@ function(sw_add_module_library TARGET_NAME)
 	endif()
 	target_link_libraries(${TARGET_NAME} PRIVATE ${ARG_LINK_PRIVATE} sw_global_options)
 	set(list_identity_definition "SW_LOG_TAG=\"${ARG_LOG_TAG}\"" "SW_GAME_AUTO_REGISTER_MODULE=\"${ARG_MODULE_NAME}\"")
+	set(pch_owner "") # 비면 이 타깃이 자기 PCH 를 굽는다
 	if(ARG_TYPE STREQUAL "kit")
 		sw_configure_kit_module_compile_internal(${TARGET_NAME} ${lib_type} "${ARG_LOG_TAG}" ${ARG_MODULE_NAME} "${ARG_DEFINITIONS}")
+		set(pch_owner sw_kit_pch)
 	elseif(share_game_pch)
+		set(pch_owner sw_game_pch)
 		# 자동 정의 `<타깃>_EXPORTS`(`SWGame_<게임>_EXPORTS`)는 게임마다 달라 PCH 를 나눌 수 없고 아무도 쓰지 않는다.
 		set_target_properties(${TARGET_NAME} PROPERTIES DEFINE_SYMBOL "")
 		# 키트를 링크하는 게임 모듈은 키트 타깃의 PUBLIC 키트 매크로(가져오기)를 물려받는다. 게임 PCH 와 게임 TU 의 명령줄 정의가 같아야
@@ -224,6 +260,9 @@ function(sw_add_module_library TARGET_NAME)
 			DEFINITIONS ${list_identity_definition} SW_MODULE_EXPORTS ${list_kit_import_definition} ${ARG_DEFINITIONS})
 		# 게임은 DevTools 를 링크해 INTERFACE 정의 `SW_DEV_TOOLS_API` 를 받는다. 소유자에 빠지면 clang 이 PCH 정의가 다르다고 경고한다(키트 PCH 는 받지 않는다).
 		sw_link_dev_library(sw_game_pch DevTools)
+	elseif(ARG_PCH_OWNER)
+		sw_configure_loaded_module_compile_internal(${TARGET_NAME} ${lib_type} ${ARG_EXPORTS} "${ARG_LOG_TAG}" ${ARG_MODULE_NAME} ${ARG_PCH_OWNER} "${ARG_PCH_LINK}")
+		set(pch_owner ${ARG_PCH_OWNER})
 	else()
 		target_compile_definitions(${TARGET_NAME} PRIVATE ${list_identity_definition} ${ARG_DEFINITIONS})
 		sw_configure_pch(${TARGET_NAME} "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")
@@ -252,8 +291,8 @@ function(sw_add_module_library TARGET_NAME)
 		set(list_reflection_option "")
 		if(ARG_TYPE STREQUAL "game")
 			set(list_reflection_option MODULE_LOCAL)
-		elseif(ARG_TYPE STREQUAL "kit")
-			set(list_reflection_option PCH_OWNER sw_kit_pch)
+		elseif(pch_owner)
+			set(list_reflection_option PCH_OWNER ${pch_owner})
 		endif()
 		sw_add_reflection_step(${TARGET_NAME} ${list_reflection_option}
 			TYPE ${ARG_TYPE}
@@ -265,10 +304,8 @@ function(sw_add_module_library TARGET_NAME)
 		)
 	endif()
 
-	if(ARG_TYPE STREQUAL "kit")
-		sw_use_shared_pch(${TARGET_NAME} sw_kit_pch)   # 소스(리플렉션 산출물 포함)가 다 붙은 뒤
-	elseif(share_game_pch)
-		sw_use_shared_pch(${TARGET_NAME} sw_game_pch)
+	if(pch_owner)
+		sw_use_shared_pch(${TARGET_NAME} ${pch_owner})
 	endif()
 endfunction()
 
@@ -289,10 +326,12 @@ endfunction()
 #               PCH 도 하나를 나눠 쓴다(`<OWNER>PartPch` — Engine 층 12 개가 각자 굽던 1.4 GB 를 하나로, 언리얼 UBT SharedPCH 자리). 주인의 PCH 를
 #               바로 쓰지 않는 까닭: REUSE_FROM 은 그 타깃에 빌드 의존을 거는데 주인은 부분을 링크해 순환이 된다. 층 가드 include 자리는 PCH 뒤 TU 에만
 #               걸리지만 PCH 내용(pch.h)은 가장 낮은 층 부분에서도 지어지던 것이라 위 층 헤더를 끌어오지 않는다.
-#               부분만의 정의를 더하는 부분(에디터 MVVM View 의 SW_EDITOR_PANEL_VIEW)은 clang 이 PCH 를 거부하므로 쓰지 않는다.
+#   DEFINITIONS 부분만의 정의(에디터 MVVM View 의 `SW_EDITOR_VIEW_DEFINITIONS`).
+#   PCH_OWNER   모듈이 PCH 를 나눠 쓰면(`sw_use_shared_pch`) 부분도 그 소유자를 쓴다. DEFINITIONS 가 있는 부분은 PCH 와 명령줄 정의가 달라
+#               clang-cl 이 경고하므로(-Wclang-cl-pch), 정의를 더한 소유자의 이름을 준다.
 # ------------------------------------------------------------------------------
 function(sw_add_module_part PART_NAME)
-	cmake_parse_arguments(ARG "LINK_OWNER" "OWNER" "SOURCES;LINK" ${ARGN})
+	cmake_parse_arguments(ARG "LINK_OWNER" "OWNER;PCH_OWNER" "SOURCES;LINK;DEFINITIONS" ${ARGN})
 	if(NOT TARGET ${ARG_OWNER})
 		sw_log(Build FATAL_ERROR "sw_add_module_part(${PART_NAME}): OWNER '${ARG_OWNER}' is not a target")
 	endif()
@@ -305,7 +344,19 @@ function(sw_add_module_part PART_NAME)
 	endif()
 	sw_add_part_library_internal(${PART_NAME} ${ARG_OWNER} ${copy_link} ${ARG_SOURCES})
 	target_link_libraries(${PART_NAME} PRIVATE ${ARG_LINK} sw_global_options)
-	if(ARG_LINK_OWNER AND SW_ENABLE_PCH)
+	target_compile_definitions(${PART_NAME} PRIVATE ${ARG_DEFINITIONS})
+	get_target_property(module_pch_owner ${ARG_OWNER} SW_SHARED_PCH_OWNER)
+	if(module_pch_owner)
+		set(part_pch_owner ${module_pch_owner})
+		if(ARG_DEFINITIONS)
+			if(NOT ARG_PCH_OWNER)
+				sw_log(Build FATAL_ERROR "sw_add_module_part(${PART_NAME}): OWNER '${ARG_OWNER}' shares ${module_pch_owner} - a part with DEFINITIONS needs PCH_OWNER <name>")
+			endif()
+			set(part_pch_owner ${ARG_PCH_OWNER})
+			sw_add_variant_pch_owner_internal(${part_pch_owner} ${module_pch_owner} ${ARG_DEFINITIONS})
+		endif()
+		sw_use_shared_pch(${PART_NAME} ${part_pch_owner})
+	elseif(ARG_LINK_OWNER AND SW_ENABLE_PCH)
 		set(part_pch_owner ${ARG_OWNER}PartPch)
 		if(NOT TARGET ${part_pch_owner})
 			set(part_pch_source "${SW_GENERATED_DIR}/sw/pch/${part_pch_owner}.cpp")
@@ -342,11 +393,16 @@ endfunction()
 #   부분(sw_add_module_part)과 Engine 의 Jolt 오브젝트가 디렉터리 끝에(DEFER) 부른다 — 모듈 설정이 다 붙은 뒤다.
 #   생성식(`$<TARGET_PROPERTY:…>`)으로 받으면 모듈이 링크한 라이브러리의 사용 요구까지 따라와(imgui include 자리) 경계가 사라진다 — 모듈 자신의 값만 읽는다.
 #   COPY_LINK 가 켜져 있으면 링크 목록도 받는다(다른 부분은 뺀다 — 부분끼리 서로 링크하지 않는다).
+#   모듈의 공유 PCH 옵션(`SW_SHARED_PCH_OPTIONS`)은 받지 않는다 — 부분은 제 소유자를 이미 걸었다(`sw_add_module_part`).
 # ------------------------------------------------------------------------------
 function(sw_copy_owner_compile_settings TARGET_NAME OWNER COPY_LINK)
 	set(list_property COMPILE_DEFINITIONS COMPILE_OPTIONS INCLUDE_DIRECTORIES)
+	get_target_property(list_owner_pch_option ${OWNER} SW_SHARED_PCH_OPTIONS)
 	foreach(property IN LISTS list_property)
 		get_target_property(list_owner_value ${OWNER} ${property})
+		if(list_owner_value AND list_owner_pch_option AND property STREQUAL "COMPILE_OPTIONS")
+			list(REMOVE_ITEM list_owner_value ${list_owner_pch_option})
+		endif()
 		if(list_owner_value)
 			set_property(TARGET ${TARGET_NAME} APPEND PROPERTY ${property} ${list_owner_value})
 		endif()

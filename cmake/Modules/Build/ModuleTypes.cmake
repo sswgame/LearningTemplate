@@ -119,6 +119,7 @@ endfunction()
 #   바로 아래 `Client/` · `Server/` 에 매니페스트가 있으면 대상이 다른 개발 기능 DLL(`DevFeature_Client_<이름>`, 키트의 Game_Client_<X> 짝)이라 뺀다. 없으면 이 DLL 의 클라이언트 · 서버 몫이고
 #   sw_add_module_library 가 구성의 표로 거른다(GameFrameworkDev 의 `Client/`).
 #   LINK_PRIVATE · DEFINITIONS 는 그 기능만 더 쓰는 것(서드파티 · SW_TOOL_INTERNAL)이다.
+#   그 둘이 없는 기능은 명령줄 정의가 같아 PCH 하나(`sw_dev_feature_pch`)를 나눠 쓴다. 있는 기능은 자기 PCH 를 굽는다.
 # ------------------------------------------------------------------------------
 function(sw_add_dev_feature DEV_FEATURE_NAME)
 	cmake_parse_arguments(ARG "" "" "LINK_PRIVATE;DEFINITIONS" ${ARGN})
@@ -150,6 +151,10 @@ function(sw_add_dev_feature DEV_FEATURE_NAME)
 		sw_log(Build FATAL_ERROR "sw_add_dev_feature(${DEV_FEATURE_NAME}): ${module_dir} 에 .cpp 가 없다 — 빈 개발 기능 폴더와 매니페스트를 지운다")
 	endif()
 	sw_get_module_dependencies_of_type(${DEV_FEATURE_NAME} "Kit;GameFramework" list_linked_module)
+	set(list_pch_option "")
+	if(NOT ARG_DEFINITIONS AND NOT ARG_LINK_PRIVATE)
+		set(list_pch_option PCH_OWNER sw_dev_feature_pch PCH_LINK DevTools Engine GameFramework)
+	endif()
 	sw_add_module_library(${DEV_FEATURE_NAME}
 		DEV_TYPE MODULE
 		EXPORTS MODULE # 내보내는 형식이 없다 — 정적 등록(`DevFeatureEntry` · `SW_DEV_COMMAND` · 감시 값)만 한다
@@ -159,6 +164,7 @@ function(sw_add_dev_feature DEV_FEATURE_NAME)
 		LINK_PRIVATE DevTools Engine ${list_linked_module} ${ARG_LINK_PRIVATE}
 		DEFINITIONS ${ARG_DEFINITIONS}
 		REFLECTION_EXCLUDE "${child_module_regex}"
+		${list_pch_option}
 	)
 endfunction()
 
@@ -171,6 +177,7 @@ endfunction()
 #   (손 목록이면 새 패널 파일이 목록에 오르기 전까지 View 로 세지 않는다).
 #   `Model` 폴더 파일은 손으로 적지 않고 폴더로 골라 부분(`<TARGET>Model`)으로 짓는다(imgui 를 링크하지 않는다).
 #   View · Model 의 include 경계(ImGui 포함)는 린트 `layers` 가 본다.
+#   PCH 는 모든 확장의 모듈 · Model 이 하나(`sw_editor_extension_pch`), View 가 정의를 더한 하나(`sw_editor_view_pch`)를 나눠 쓴다.
 # ------------------------------------------------------------------------------
 function(sw_add_editor_extension_internal EXTENSION_NAME)
 	get_property(module_dir GLOBAL PROPERTY SW_MODULE_${EXTENSION_NAME}_DIR)
@@ -220,28 +227,33 @@ function(sw_add_editor_extension_internal EXTENSION_NAME)
 	if(list_model_source)
 		list(REMOVE_ITEM list_extension_source ${list_model_source})
 	endif()
+	set(list_editor_link EditorModule Engine DevTools)
+	set(list_editor_ui_link imgui implot imgui_nodeeditor)
 	sw_add_module_library(${EXTENSION_NAME}
 		DEV_TYPE SHARED
 		EXPORTS MODULE_SHARED
 		LOG_TAG "${EXTENSION_NAME}"
 		FOLDER "Source/EditorExtensions"
 		SOURCES ${list_extension_source} "${binder_source}"
-		LINK_PRIVATE EditorModule Engine DevTools ${list_linked_module} imgui implot imgui_nodeeditor
+		LINK_PRIVATE ${list_editor_link} ${list_linked_module} ${list_editor_ui_link}
+		PCH_OWNER sw_editor_extension_pch
+		PCH_LINK ${list_editor_link} GameFramework ${list_editor_ui_link}
 	)
 	if(list_panel_view_source)
 		sw_add_module_part(${EXTENSION_NAME}PanelView
 			OWNER ${EXTENSION_NAME}
 			SOURCES ${list_panel_view_source}
-			LINK EditorModule Engine DevTools ${list_linked_module} imgui implot imgui_nodeeditor
+			LINK ${list_editor_link} ${list_linked_module} ${list_editor_ui_link}
+			DEFINITIONS ${SW_EDITOR_VIEW_DEFINITIONS}
+			PCH_OWNER sw_editor_view_pch
 		)
-		target_compile_definitions(${EXTENSION_NAME}PanelView PRIVATE SW_EDITOR_PANEL_VIEW=1 SW_DEV_COMMAND_REGISTRATION=0) # 화면 도구 등록 줄(`SW_EDITOR_VISUALIZER_TOOL`)은 View 에서만 짓는다
 	endif()
 	if(list_model_source)
 		# 에디터 Model 과 같이 imgui 를 링크하지 않는다. ImGui 헤더에 닿는 것은 린트 `layers` 가 막는다(입력 금지 헤더는 그래서 필요 없다).
 		sw_add_module_part(${EXTENSION_NAME}Model
 			OWNER ${EXTENSION_NAME}
 			SOURCES ${list_model_source}
-			LINK EditorModule Engine DevTools ${list_linked_module}
+			LINK ${list_editor_link} ${list_linked_module}
 		)
 	endif()
 	add_dependencies(EditorAll ${EXTENSION_NAME})

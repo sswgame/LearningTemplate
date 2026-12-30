@@ -93,8 +93,8 @@ extern \"C\" SW_MODULE_ENGINE_ABI_DIGEST_EXPORT const char sw_moduleEngineABIDig
 " @ONLY)
 
 	target_sources(${TARGET_NAME} PRIVATE "${digest_source}")
+	# 타깃의 PCH 를 싣고 컴파일한다. PCH 를 끄면 타깃의 강제 포함(PCH 헤더 · `FlagOps.gen.h`)을 글로 파싱해 TU 마다 3 ~ 7 s 였고, 실으면 0.5 s 아래다.
 	sw_set_separate_source_properties(${TARGET_NAME} SOURCES "${digest_source}" PROPERTIES
-		SKIP_PRECOMPILE_HEADERS ON
 		OBJECT_DEPENDS "${SW_ENGINE_ABI_DIGEST_HEADER}"
 	)
 	add_dependencies(${TARGET_NAME} SwEngineABIDigest)
