@@ -2032,40 +2032,9 @@ namespace sw
         return it != _assembly._mapSceneInstance.end() ? string_view{ it->second._scenePath } : string_view{};
     }
 
-    uint64 Scene::findInstanceAnchorObjectID( const uint64 objectID ) const
-    {
-        const auto it = _assembly._mapInstanceMember.find( objectID );
-        return it != _assembly._mapInstanceMember.end() ? findObjectIDByFileID( it->second._anchorFileID ) : 0;
-    }
-
     const vector<string>* Scene::findGameObjectDataLayers( const uint64 objectID ) const
     {
         return _assembly._objectDataLayerTable.find( objectID );
-    }
-
-    void Scene::collectObjectsOnDataLayer( string_view name, vector<uint64>& outListObjectID ) const
-    {
-        outListObjectID.clear();
-        for ( const auto& [objectID, listLayer] : _assembly._objectDataLayerTable )
-        {
-            for ( const string& layer : listLayer )
-            {
-                if ( layer == name )
-                    outListObjectID.push_back( objectID );
-            }
-        }
-    }
-
-    void Scene::countObjectsPerDataLayer( unordered_map<string, uint32>& outMapCount ) const
-    {
-        outMapCount.clear();
-        for ( const auto& [objectID, listLayer] : _assembly._objectDataLayerTable )
-        {
-            for ( const string& layer : listLayer )
-            {
-                ++outMapCount[layer];
-            }
-        }
     }
 
     Scene::AssemblySnapshot Scene::captureAssembly() const

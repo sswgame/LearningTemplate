@@ -374,10 +374,6 @@ namespace sw
          * @details 다 지었거나 실패한 조각 · 그 뒤 레이어가 꺼진 조각은 뺀다. 갱신이 쓰는 줄을 그대로 읽으므로 따로 재지 않는다.
          */
         void collectLoadQueue( vector<LoadQueueEntry>& outListEntry ) const;
-        /** @brief HLOD 대리가 있는 조각 수입니다. */
-        uint32 getHLODCount() const;
-        /** @brief 지금 켜진(조각이 올라 있지 않아 대신 그리는) HLOD 대리 수입니다. 레이어가 꺼져 대리가 없는 조각은 세지 않습니다. */
-        uint32 getShownHLODCount() const;
 
     private:
         using CellState = StreamingCellState;

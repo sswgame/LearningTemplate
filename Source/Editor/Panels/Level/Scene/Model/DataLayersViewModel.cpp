@@ -4,6 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
+
 #include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Base/Commands/Scene/EditorSceneSettingsCommands.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
@@ -18,6 +20,14 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        template <typename TName>
+        constexpr UnboundPrivateField kDataLayersSceneField{};
+        template <>
+        constexpr PrivateField<&Scene::_assembly> kDataLayersSceneField<struct SceneAssembly>{};
+    } // namespace
+
     DataLayersViewModel::DataLayersViewModel()
         : _mapLayerCovered{}
         , _mapLayerObjectCount{}
@@ -49,11 +59,20 @@ namespace sw::editor
     void DataLayersViewModel::collectRows( const Scene& scene, vector<DataLayerRow>& outListRow )
     {
         outListRow.clear();
-        const SceneDataLayerSubsystem& layers   = scene.getObjectManager()->getSubsystem<SceneDataLayerSubsystem>();
-        const uint64                   revision = scene.getObjectDataLayerRevision();
+        const SceneDataLayerSubsystem&  layers     = scene.getObjectManager()->getSubsystem<SceneDataLayerSubsystem>();
+        const GameObjectDataLayerTable& layerTable = kDataLayersSceneField<SceneAssembly>.read( scene )._objectDataLayerTable;
+        const uint64                    revision   = layerTable.getRevision();
         if ( _countedRevision != revision )
         {
-            scene.countObjectsPerDataLayer( _mapLayerObjectCount ); // 레이어마다 씬 전체를 훑지 않고 한 번에 센다
+            // 레이어마다 씬 전체를 훑지 않고 한 번에 센다
+            _mapLayerObjectCount.clear();
+            for ( const auto& [objectID, listLayer] : layerTable )
+            {
+                for ( const string& layer : listLayer )
+                {
+                    ++_mapLayerObjectCount[layer];
+                }
+            }
             _countedRevision = revision;
         }
         for ( const SceneDataLayerDef& layer : scene.getSceneSettings()._listDataLayer )
@@ -90,7 +109,11 @@ namespace sw::editor
         if ( ContainerUtil::contains( _mapLayerCovered, name ) )
             return; // 이미 감췄다 — 오브젝트를 다시 모을 까닭이 없다
         vector<uint64> listObjectID;
-        pScene->collectObjectsOnDataLayer( name, listObjectID );
+        for ( const auto& [objectID, listLayer] : kDataLayersSceneField<SceneAssembly>.read( *pScene )._objectDataLayerTable )
+        {
+            if ( VectorUtil::contains( listLayer, name ) )
+                listObjectID.push_back( objectID );
+        }
         editor::EditorSceneUtil::collectObjectsByID( manager, listObjectID, listObject );
         hideLayerObjects( name, listObject );
     }

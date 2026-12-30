@@ -9,6 +9,8 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
+
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Commands/Diagnostics/EditorGlobalVariableCommands.h"
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
@@ -119,6 +121,11 @@ namespace sw::editor
 
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kInspectorSceneField{};
+        template <>
+        constexpr PrivateField<&Scene::_assembly> kInspectorSceneField<struct SceneAssembly>{};
+
         struct InspectorViewModelInternal
         {
             static Component* findTargetComponent( const EditorCommandTarget& target )
@@ -341,7 +348,9 @@ namespace sw::editor
 
             // 씬 인스턴스 · 데이터 레이어 — 멤버의 레이어는 내부 씬의 씬 오브젝트와 앵커가 정하므로 여기서 고치지 않는다.
             const string_view instancePath   = pScene->getSceneInstancePath( shownObjectID );
-            const uint64      anchorObjectID = pScene->findInstanceAnchorObjectID( shownObjectID );
+            const auto&       mapMember      = kInspectorSceneField<SceneAssembly>.read( *pScene )._mapInstanceMember;
+            const auto        memberIter     = mapMember.find( shownObjectID );
+            const uint64      anchorObjectID = memberIter != mapMember.end() ? pScene->findObjectIDByFileID( memberIter->second._anchorFileID ) : 0;
             outState._bInstanceRelated       = instancePath.empty() == false || anchorObjectID != 0 ? SW_TRUE : SW_FALSE;
             const GameObject* pAnchor        = anchorObjectID != 0 ? pScene->getObjectManager()->findGameObjectByID( anchorObjectID ) : nullptr;
             outState._instanceLabel          = pAnchor != nullptr ? string( pAnchor->getName().c_str() ) : string( instancePath );

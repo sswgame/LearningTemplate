@@ -1,4 +1,4 @@
-// GameObjectHash · StateHashHistorySubsystem 의 글 형식 — 이력 한 줄 · 오브젝트 목록(여러 줄 · 틱 · 한 줄 판) 되읽기와 거절, 한 줄 상한, 키트 해시 줄.
+// GameObjectHash · StateHashHistorySubsystem — 이력 한 줄 되읽기와 거절 · 한 줄 상한, 오브젝트 목록 견주기, 키트 해시 줄. 오브젝트 목록의 글은 TestGameObjectHashReport 가 본다.
 #include "pch.h"
 
 #include "Core/String/DebugReplyLine.h"
@@ -25,14 +25,6 @@ namespace
 
         static void recordChannels( StateHashHistorySubsystem& self, uint64 hostTick ) { test::ReflectedMethod<void( uint64 )>::call( self, kRecordChannels, hostTick ); }
         static void record( StateHashHistorySubsystem& self, uint64 tick, uint64 hash ) { test::ReflectedMethod<void( uint64, uint64 )>::call( self, kRecord, tick, hash ); }
-    };
-
-    /** @struct GameObjectHashTestAccess @brief `GameObjectHash` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GameObjectHashTestAccess
-    {
-        static constexpr const utf8* kParseObjectReport = "parseObjectReport";
-
-        static bool parseObjectReport( string_view text, vector<GameObjectHash>& outListObject ) { return test::ReflectedMethod<bool( string_view, vector<GameObjectHash>& )>::callStatic<GameObjectHash>( kParseObjectReport, text, outListObject ); }
     };
 } // namespace
 
@@ -71,7 +63,7 @@ SW_TEST_CASE( StateHashReportLineTest, ALineRoundTripsInsideALogLine )
 }
 
 /**
- * @brief [StateHashReportLineTest] 오브젝트별 해시 글은 이름에 공백이 있어도 되읽히고, 두 목록에서 다른 오브젝트의 이름만 짚으며, 형식이 다른 글은 거절한다
+ * @brief [StateHashReportLineTest] 오브젝트별 해시 목록 둘을 견주면 다른 오브젝트의 이름만 짚는다
  * @details 어긋난 틱에서 두 프로세스의 `state.objects` 답을 견줘 어느 오브젝트가 다른지 찾는 길이다(어긋난 오브젝트 짚기).
  */
 SW_TEST_CASE( StateHashReportLineTest, DifferingObjectsAreNamed )
@@ -81,16 +73,8 @@ SW_TEST_CASE( StateHashReportLineTest, DifferingObjectsAreNamed )
         GameObjectHash{       "Hero", 0x2222ull},
         GameObjectHash{"Spawn Point", 0x3333ull}
     };
-    string text;
-    GameObjectHash::writeObjectReport( listLeft, text );
-    vector<GameObjectHash> listParsed;
-    SW_REQUIRE_TRUE( GameObjectHashTestAccess::parseObjectReport( text, listParsed ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), listParsed.size() );
-    SW_EXPECT_TRUE( listParsed[2]._name == "Spawn Point" );
-    SW_EXPECT_EQUAL( uint64( 0x3333ull ), listParsed[2]._hash );
-
     vector<string> listName;
-    SW_EXPECT_FALSE( GameObjectHash::tryGetDifferingObjects( listLeft, listParsed, listName ) );
+    SW_EXPECT_FALSE( GameObjectHash::tryGetDifferingObjects( listLeft, listLeft, listName ) );
     SW_EXPECT_TRUE( listName.empty() );
 
     // Hero 의 해시가 다르고, Door 는 한쪽에만 있다.
@@ -101,9 +85,6 @@ SW_TEST_CASE( StateHashReportLineTest, DifferingObjectsAreNamed )
     SW_REQUIRE_EQUAL( size_t( 2 ), listName.size() );
     SW_EXPECT_TRUE( listName[0] == "Door" );
     SW_EXPECT_TRUE( listName[1] == "Hero" );
-
-    SW_EXPECT_FALSE( GameObjectHashTestAccess::parseObjectReport( "not a hash line\n", listParsed ) );
-    SW_EXPECT_TRUE( listParsed.empty() );
 }
 
 /**
@@ -142,107 +123,12 @@ SW_TEST_CASE( StateHashReportLineTest, ADigestNamesTheObjectsThatDiffer )
 }
 
 /**
- * @brief [StateHashReportLineTest] 틱을 단 오브젝트 목록은 틱과 함께 되읽히고, 틱 머리가 없거나 숫자가 아니면 거절한다
- */
-SW_TEST_CASE( StateHashReportLineTest, ATickedObjectReportRoundTripsAndRejectsAMissingTick )
-{
-    const vector<GameObjectHash> listObject = {
-        GameObjectHash{"Door", 0x1111ull},
-        GameObjectHash{"Hero", 0x2222ull}
-    };
-    string text;
-    GameObjectHash::writeTickedObjectReport( 42, listObject, text );
-    uint64                 tick = 0;
-    vector<GameObjectHash> listParsed;
-    SW_REQUIRE_TRUE( GameObjectHash::parseTickedObjectReport( text, tick, listParsed ) );
-    SW_EXPECT_EQUAL( uint64( 42 ), tick );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listParsed.size() );
-    SW_EXPECT_TRUE( listParsed[1]._name == "Hero" );
-
-    string plain;
-    GameObjectHash::writeObjectReport( listObject, plain );
-    SW_EXPECT_FALSE( GameObjectHash::parseTickedObjectReport( plain, tick, listParsed ) );
-    SW_EXPECT_FALSE( GameObjectHash::parseTickedObjectReport( "tick x\n", tick, listParsed ) );
-    SW_EXPECT_TRUE( listParsed.empty() );
-}
-
-/**
- * @brief [StateHashReportLineTest] 한 줄 판 오브젝트 목록은 공백 · 쉼표 · 콜론 · 퍼센트가 든 이름도 로그 꼬리가 붙은 채 되읽히고, 항목이 틀리면 거절한다
- * @details 표준 입력 명령의 답은 로그 한 줄로만 나가므로(클라이언트 칸이 이 길로 읽는다) 여러 줄 판을 쓸 수 없다.
- */
-SW_TEST_CASE( StateHashReportLineTest, AnObjectLineRoundTripsAwkwardNamesInsideALogLine )
-{
-    const vector<GameObjectHash> listObject = {
-        GameObjectHash{ "Door 1", 0x1111ull},
-        GameObjectHash{"a,b:c%d", 0x2222ull}
-    };
-    string line;
-    SW_REQUIRE_TRUE( GameObjectHash::writeObjectReportLine( 42, listObject, line ) );
-    SW_EXPECT_TRUE( line.find( '\n' ) == string::npos );
-    uint64                                   tick = 0;
-    vector<GameObjectHash>                   listParsed;
-    StringBuilder<constant::buffer::kMax256> logLine;
-    logLine.appendFormat( "[12:00:00][Info] %# (client)", line );
-    SW_REQUIRE_TRUE( GameObjectHash::tryParseObjectReportLine( logLine.view(), tick, listParsed ) );
-    SW_EXPECT_EQUAL( uint64( 42 ), tick );
-    SW_REQUIRE_EQUAL( size_t( 2 ), listParsed.size() );
-    SW_EXPECT_TRUE( listParsed[0]._name == "Door 1" && listParsed[0]._hash == 0x1111ull );
-    SW_EXPECT_TRUE( listParsed[1]._name == "a,b:c%d" && listParsed[1]._hash == 0x2222ull );
-
-    SW_REQUIRE_TRUE( GameObjectHash::writeObjectReportLine( 7, {}, line ) );
-    SW_REQUIRE_TRUE( GameObjectHash::tryParseObjectReportLine( line, tick, listParsed ) );
-    SW_EXPECT_TRUE( listParsed.empty() );
-    SW_EXPECT_EQUAL( uint64( 7 ), tick );
-
-    SW_EXPECT_FALSE( GameObjectHash::tryParseObjectReportLine( "no prefix 1 2", tick, listParsed ) );
-    fixed_string<constant::buffer::kMax64> badLine;
-    formatstring( badLine, "%# 5 zz:Door", GameObjectHash::kObjectReportLinePrefix );
-    SW_EXPECT_FALSE( GameObjectHash::tryParseObjectReportLine( badLine, tick, listParsed ) );
-    fixed_string<constant::buffer::kMax64> badNameLine;
-    formatstring( badNameLine, "%# 5 00000000000000aa:Do%%2", GameObjectHash::kObjectReportLinePrefix );
-    SW_EXPECT_FALSE( GameObjectHash::tryParseObjectReportLine( badNameLine, tick, listParsed ) );
-    SW_EXPECT_TRUE( listParsed.empty() );
-}
-
-/**
- * @brief [StateHashReportLineTest] 한 줄 상한(`DebugReplyLine::kMaxBytes`)을 넘는 목록은 쓰는 쪽이 오류로 멈추고, 읽는 쪽도 넘는 줄을 거절한다
+ * @brief [StateHashReportLineTest] 한 줄 상한(`DebugReplyLine::kMaxBytes`)을 넘는 이력은 쓰는 쪽이 오류로 멈추고, 읽는 쪽도 넘는 줄을 거절한다
  * @details 파이프 · 로그 줄 버퍼가 한 줄을 조용히 자르거나 둘로 쪼개 다음 줄과 섞는 일을 만들지 않는다. 상한 안의 줄은 그대로 쓰이고 읽힌다.
  */
 SW_TEST_CASE( StateHashReportLineTest, ALineOverTheLimitIsAnErrorOnBothSides )
 {
-    SW_EXPECT_LOG( "State.ReportLineTooLong" ); // 쓰는 쪽이 멈출 때 알린다(오브젝트 줄 · 이력 줄)
-    // 오브젝트 하나가 `<16자리>:<이름>,` — 이름 8 글자면 26 바이트다.
-    vector<GameObjectHash> listObject;
-    for ( size_t index = 0; index < DebugReplyLine::kMaxBytes / 26 + 8; ++index )
-    {
-        StringBuilder<constant::buffer::kMax256> textBuilder;
-        textBuilder.appendFormat( "Obj%#", 10000 + index );
-        listObject.push_back( GameObjectHash{ textBuilder.toString(), index } );
-    }
-    string line = "stale";
-    SW_EXPECT_FALSE( GameObjectHash::writeObjectReportLine( 1, listObject, line ) );
-    SW_EXPECT_TRUE( line.empty() ); // 반쯤 쓴 줄을 남기지 않는다
-
-    // 상한 안의 목록은 쓰이고 되읽힌다.
-    listObject.resize( 20 );
-    SW_REQUIRE_TRUE( GameObjectHash::writeObjectReportLine( 1, listObject, line ) );
-    SW_EXPECT_TRUE( line.size() <= DebugReplyLine::kMaxBytes );
-    uint64                 tick = 0;
-    vector<GameObjectHash> listParsed;
-    SW_EXPECT_TRUE( GameObjectHash::tryParseObjectReportLine( line, tick, listParsed ) );
-    SW_EXPECT_EQUAL( size_t( 20 ), listParsed.size() );
-
-    // 읽는 쪽: 같은 상수를 넘는 줄(유효한 항목이라도)은 거절한다.
-    string tooLong( GameObjectHash::kObjectReportLinePrefix );
-    tooLong += " 1 ";
-    while ( tooLong.size() <= DebugReplyLine::kMaxBytes )
-    {
-        tooLong += "00000000000000aa:Door,";
-    }
-    tooLong.pop_back();
-    SW_EXPECT_FALSE( GameObjectHash::tryParseObjectReportLine( tooLong, tick, listParsed ) );
-    SW_EXPECT_TRUE( listParsed.empty() );
-
+    SW_EXPECT_LOG( "State.ReportLineTooLong" ); // 쓰는 쪽이 멈출 때 알린다
     // 이력 한 줄: 최대 샘플 수는 상한 안에 들고, 그보다 많은 샘플은 오류다.
     vector<StateHashSample> listSample;
     for ( uint32 index = 0; index < StateHashHistorySubsystem::kMaxReportLineSamples; ++index )

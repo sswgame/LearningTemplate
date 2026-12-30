@@ -70,6 +70,10 @@ namespace sw
         constexpr PrivateField<&SceneTransformHierarchy::_listDirtyRoot> kEngineDebugField<struct DirtyTransformRoots>{};
         template <>
         constexpr PrivateField<&SceneNavigationSubsystem::_pathQueue> kEngineDebugField<struct NavPathQueue>{};
+        template <>
+        constexpr PrivateField<&ScenePhysicsSubsystem::_pScene3D> kEngineDebugField<struct PhysicsScene3D>{};
+        template <>
+        constexpr PrivateField<&ScenePhysicsSubsystem::_pScene2D> kEngineDebugField<struct PhysicsScene2D>{};
 
         /**
          * @brief 받은 선을 디버그 드로우 큐로 옮기는 출구입니다. 디버그 HUD 범주(물리 · 내비)의 그리기가 쓴다.
@@ -228,8 +232,12 @@ namespace sw
             /** @brief 강체 물리의 바디 셰이프 · 캐릭터 캡슐을 선으로 그립니다. */
             static void drawPhysics( const DebugHUDSectionDraw& draw )
             {
-                PhysicsDebugQueueRenderer renderer{ draw._queue, hashed_string( "physics" ) };
-                draw._scene.getObjectManager()->getSubsystem<sw::ScenePhysicsSubsystem>().drawDebug( renderer );
+                PhysicsDebugQueueRenderer        renderer{ draw._queue, hashed_string( "physics" ) };
+                const sw::ScenePhysicsSubsystem& physics = draw._scene.getObjectManager()->getSubsystem<sw::ScenePhysicsSubsystem>();
+                if ( const auto& pScene3D = kEngineDebugField<PhysicsScene3D>.read( physics ) )
+                    pScene3D->drawDebug( renderer );
+                if ( const auto& pScene2D = kEngineDebugField<PhysicsScene2D>.read( physics ) )
+                    pScene2D->drawDebug( renderer );
             }
 
             static void writeAudio( DebugHUDSectionWriter& writer )

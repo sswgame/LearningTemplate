@@ -32,7 +32,6 @@
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/World/Physics/Component/PhysicsComponent.h"
-#include "Engine/World/Physics/IPhysicsDebugRenderer.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/PhysicsSettings.h"
 #include "Engine/World/Physics/PhysicsSubsystem.h"
@@ -1579,14 +1578,6 @@ namespace sw
     void ScenePhysicsEventsSubsystem::update( GameSeconds /*deltaTime*/ )
     {
         _manager.getSubsystem<ScenePhysicsSubsystem>().deliverFrameEvents();
-    }
-
-    void ScenePhysicsSubsystem::drawDebug( IPhysicsDebugRenderer& renderer ) const
-    {
-        if ( _pScene3D != nullptr )
-            _pScene3D->drawDebug( renderer );
-        if ( _pScene2D != nullptr )
-            _pScene2D->drawDebug( renderer );
     }
 
     void ScenePhysicsSubsystem::applyPreviewPolicy( const ScenePreviewPolicy& policy )

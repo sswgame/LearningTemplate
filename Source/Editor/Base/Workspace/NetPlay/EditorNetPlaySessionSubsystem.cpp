@@ -23,6 +23,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Time/WallClock.h"
 
+#include "Dev/Engine/World/Scene/GameObjectHashReport.h"
 #include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
@@ -640,7 +641,7 @@ namespace sw::editor
                 continue;
             }
             // Sync 탭이 물은 오브젝트별 해시(한 줄)도 보관만 한다 — 오브젝트 수만큼 길다.
-            if ( GameObjectHash::tryParseObjectReportLine( line, child._status._objectHashTick, child._status._listObjectHash ) )
+            if ( GameObjectHashReport::tryParseObjectReportLine( line, child._status._objectHashTick, child._status._listObjectHash ) )
             {
                 // 바란 틱보다 이른 답(서버는 멈췄고 클라이언트가 아직 따라오는 중)은 답으로 세지 않고 다시 묻는다 — 비교는 두 쪽이 같은 틱이어야 한다.
                 // 상한에 닿으면 이른 답을 그대로 넘긴다: 비교가 "틱이 다르다" 로 실패해 드러난다(숨기지 않는다).

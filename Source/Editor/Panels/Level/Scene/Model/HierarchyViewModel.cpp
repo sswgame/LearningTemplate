@@ -9,6 +9,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Editor/Base/Commands/Asset/EditorAssetCommands.h"
@@ -40,6 +41,11 @@ namespace sw::editor
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kHierarchySceneField{};
+        template <>
+        constexpr PrivateField<&Scene::_assembly> kHierarchySceneField<struct SceneAssembly>{};
+
         struct HierarchyViewModelInternal
         {
             /** @brief 행 라벨(`<보이는 글>###<id>`)을 짓습니다. 이름이 길어도 `###` 뒤 id 가 잘리지 않는다 — 잘리면 두 행의 ImGui id 가 겹친다. */
@@ -373,7 +379,8 @@ namespace sw::editor
             }
             outEntry._bSelected = selection.hasObject( &object );
             // 프리팹 인스턴스는 이름을 파랗게 표시한다(유니티 Hierarchy). 씬 인스턴스의 앵커와 멤버도 같다 — 저장이 차이로 쓰는 오브젝트다.
-            const bool bSceneInstance = pScene != nullptr && ( pScene->getSceneInstancePath( treeRow._id ).empty() == false || pScene->isSceneInstanceMember( treeRow._id ) );
+            const bool bSceneInstance = pScene != nullptr && ( pScene->getSceneInstancePath( treeRow._id ).empty() == false ||
+                                                               ContainerUtil::contains( kHierarchySceneField<SceneAssembly>.read( *pScene )._mapInstanceMember, treeRow._id ) );
             outEntry._bPrefabInstance = bSceneInstance || workspace.findPrefabPath( &object ).empty() == false;
             outEntry._bHiddenInEditor = object.isRenderHidden();
             outEntry._bLocked         = workspace.isObjectLocked( treeRow._id );

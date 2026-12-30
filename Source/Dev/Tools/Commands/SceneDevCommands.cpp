@@ -11,6 +11,8 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/World/Scene/StreamingCellPreview.h"
+#include "Dev/Tools/Diagnostics/SceneHLODCount.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
@@ -24,7 +26,6 @@
 #include "Engine/World/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
-#include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
 #include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -212,9 +213,10 @@ namespace sw
                 const SceneStreamingSubsystem::Grid&            streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>().getHostGrid();
                 vector<SceneStreamingSubsystem::LoadQueueEntry> listCell;
                 streaming.collectLoadQueue( listCell );
-                DevCommandReply reply = DevCommandReply::ok();
-                reply.appendFormat( "cells: %# pending of %# (%# loaded), HLOD %# shown of %#", static_cast<uint32>( listCell.size() ), streaming.getCellCount(), streaming.getLoadedCellCount(), streaming.getShownHLODCount(),
-                                    streaming.getHLODCount() );
+                const SceneHLODCount hlodCount = SceneHLODCount::count( streaming );
+                DevCommandReply      reply     = DevCommandReply::ok();
+                reply.appendFormat( "cells: %# pending of %# (%# loaded), HLOD %# shown of %#", static_cast<uint32>( listCell.size() ), streaming.getCellCount(), streaming.getLoadedCellCount(), hlodCount._shown,
+                                    hlodCount._total );
                 for ( size_t index = 0; index < listCell.size() && index < kMaxListedEntries; ++index )
                 {
                     const SceneStreamingSubsystem::LoadQueueEntry& entry = listCell[index];

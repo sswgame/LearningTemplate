@@ -16,6 +16,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 #include "Dev/Tools/DevToolsVariables.h"
+#include "Dev/Tools/Diagnostics/SceneHLODCount.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
@@ -99,13 +100,22 @@ namespace sw
             return true;
         }
 
-        /** @brief 활성 씬 바탕 격자의 수 getter @p kRead 하나를 읽는 감시 값입니다(올라 있는 셀 · HLOD 대리 수). */
-        template <uint32 ( SceneStreamingSubsystem::Grid::*kRead )() const>
-        [[nodiscard]] bool tryGetHostGridCount( const GameObjectManager* pManager, float64& outValue )
+        /** @brief 감시 값 `Scene.LoadedCellCount` 입니다. 활성 씬 바탕 격자의 올라 있는 셀 수입니다. */
+        [[nodiscard]] bool tryGetSceneLoadedCellCount( const GameObjectManager* pManager, float64& outValue )
         {
             if ( pManager == nullptr )
                 return false;
-            outValue = static_cast<float64>( ( pManager->getSubsystem<SceneStreamingSubsystem>().getHostGrid().*kRead )() );
+            outValue = static_cast<float64>( pManager->getSubsystem<SceneStreamingSubsystem>().getHostGrid().getLoadedCellCount() );
+            return true;
+        }
+
+        /** @brief 활성 씬 바탕 격자의 HLOD 대리 수 @p kCount 하나를 읽는 감시 값입니다. */
+        template <uint32 SceneHLODCount::* kCount>
+        [[nodiscard]] bool tryGetSceneHLODCount( const GameObjectManager* pManager, float64& outValue )
+        {
+            if ( pManager == nullptr )
+                return false;
+            outValue = static_cast<float64>( SceneHLODCount::count( pManager->getSubsystem<SceneStreamingSubsystem>().getHostGrid() ).*kCount );
             return true;
         }
 
@@ -193,13 +203,13 @@ namespace sw
                          Simulation );
     // 셀 경계 시나리오가 원점을 옮긴 뒤 셀이 오르고 내렸는지를 기다린다. 셀을 스트리밍하지 않으면 0 이다.
     SW_AUTOMATION_WATCH( sceneLoadedCellCount, "Scene.LoadedCellCount", "Streaming cell fragments of the active scene that are loaded (built and shown) - 0 when it does not stream cells",
-                         &tryGetHostGridCount<&SceneStreamingSubsystem::Grid::getLoadedCellCount>, Simulation );
+                         &tryGetSceneLoadedCellCount, Simulation );
     SW_AUTOMATION_WATCH( scenePendingCellCount, "Scene.PendingCellCount", "Streaming cell fragments within a source radius that are not loaded yet (the load queue; world.streamqueue lists them)",
                          &tryGetScenePendingCellCount, Simulation );
     SW_AUTOMATION_WATCH( sceneHLODCount, "Scene.HLODCount", "Streaming cell fragments that have an HLOD proxy (static meshes merged into instanced meshes at cook time)",
-                         &tryGetHostGridCount<&SceneStreamingSubsystem::Grid::getHLODCount>, Simulation );
+                         &tryGetSceneHLODCount<&SceneHLODCount::_total>, Simulation );
     SW_AUTOMATION_WATCH( sceneHLODShownCount, "Scene.HLODShownCount", "HLOD proxies drawn in place of a cell fragment that is not loaded",
-                         &tryGetHostGridCount<&SceneStreamingSubsystem::Grid::getShownHLODCount>, DrawnFrame );
+                         &tryGetSceneHLODCount<&SceneHLODCount::_shown>, DrawnFrame );
     SW_AUTOMATION_WATCH( sceneSubLevelCount, "Scene.SubLevelCount", "Runtime sub-levels of the active scene, including ones still building or being removed",
                          &tryGetSceneSubLevelCount<&SceneSubLevelSubsystem::getSubLevelCount>, Simulation );
     SW_AUTOMATION_WATCH( sceneLoadedSubLevelCount, "Scene.LoadedSubLevelCount", "Runtime sub-levels of the active scene that are built and shown",

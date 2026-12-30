@@ -422,18 +422,8 @@ namespace sw
         const PlacedPrefab* findGameObjectPrefab( uint64 objectID ) const;
         /** @brief 씬 인스턴스 앵커면 넣은 씬의 에셋 id 입니다(없으면 빈 문자열). */
         string_view getSceneInstancePath( uint64 objectID ) const;
-        /** @brief 씬 인스턴스 멤버면 true 입니다. */
-        bool isSceneInstanceMember( uint64 objectID ) const { return ContainerUtil::contains( _assembly._mapInstanceMember, objectID ); }
-        /** @brief 씬 인스턴스 멤버면 자기를 펼친 앵커의 오브젝트 id 입니다. 멤버가 아니거나 앵커가 없으면 0 입니다. */
-        [[nodiscard]] uint64 findInstanceAnchorObjectID( uint64 objectID ) const;
         /** @brief 씬 오브젝트가 붙은 데이터 레이어입니다(인스턴스 멤버는 앵커의 것을 더한 것). 없으면 nullptr 입니다. */
         const vector<string>* findGameObjectDataLayers( uint64 objectID ) const;
-        /** @brief 데이터 레이어 @p name 에 붙은, 지금 지어진 오브젝트를 모읍니다(비우고 채웁니다). */
-        void collectObjectsOnDataLayer( string_view name, vector<uint64>& outListObjectID ) const;
-        /** @brief 데이터 레이어마다 지금 지어진 오브젝트 수를 한 번 훑어 셉니다(비우고 채웁니다). 레이어 수만큼 `collectObjectsOnDataLayer` 를 부르면 레이어 수 × 오브젝트 수가 든다. */
-        void countObjectsPerDataLayer( unordered_map<string, uint32>& outMapCount ) const;
-        /** @brief 오브젝트 · 레이어 표의 개정 번호입니다(1 부터, 바뀔 때만 오른다). 같으면 `countObjectsPerDataLayer` 의 결과도 같다. */
-        uint64 getObjectDataLayerRevision() const { return _assembly._objectDataLayerTable.getRevision(); }
         /** @brief 씬 상속의 부모입니다(루트의 `_base`). 없으면 빈 문자열입니다. */
         const string& getBaseScenePath() const { return _assembly._baseScenePath; }
         /**

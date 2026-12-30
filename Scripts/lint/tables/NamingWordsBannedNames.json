@@ -7915,7 +7915,7 @@
     "kTraceEnabled": "지웠다 — 감독 추적 저장소를 지웠다",
     "explainNPC": "ScheduleDebugText::describeNPC — 일정 설명 글은 개발 모듈(GameFrameworkDev)의 자유 함수가 공개 읽기로 쓴다",
     "dumpTimeline": "ScheduleDebugText::describeTimeline — 일정 시간표 글은 개발 모듈(GameFrameworkDev)의 자유 함수가 공개 읽기로 쓴다",
-    "DevSceneStreamingAccess": "SceneStreamingSubsystem::Grid 의 공개 읽기(collectLoadQueue · getHLODCount · getShownHLODCount)를 쓴다. 런타임 형식이 개발 접근 형식을 친구로 받지 않는다",
+    "DevSceneStreamingAccess": "공개 읽기(SceneStreamingSubsystem::Grid::collectLoadQueue)와 SceneHLODCount 를 쓴다. 런타임 형식이 개발 접근 형식을 친구로 받지 않는다",
     "writeGrowthDebugLines": "SRPG 성장 디버그 줄은 개발 기능 DLL(DevFeature_Client_TacticsSRPG)의 HUD 섹션 함수가 커서의 공개 읽기(findGameMode)로 쓴다. 런타임 키트 형식에 개발 전용 멤버를 두지 않는다",
     "FighterRuntime": "FighterInstance — …State 형식과 겹치는 …Runtime 꼬리를 정의(Def) · 상태(State) · 인스턴스(Instance) 짝의 인스턴스로 맞춘다",
     "HidingGhostRuntime": "HidingGhostInstance — …State 형식과 겹치는 …Runtime 꼬리를 정의(Def) · 상태(State) · 인스턴스(Instance) 짝의 인스턴스로 맞춘다",

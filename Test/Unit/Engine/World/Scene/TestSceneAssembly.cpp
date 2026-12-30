@@ -1168,21 +1168,24 @@ SW_TEST_CASE( GameObjectDataLayerTableTest, SceneEditsAndRestoreRaiseTheRevision
     Scene             scene{ "Revision" };
     GameObject* const pObject = scene.getObjectManager()->createGameObject( hashed_string( "Tagged" ) );
     SW_REQUIRE_NOT_NULL( pObject );
-    uint64 revision = scene.getObjectDataLayerRevision();
+    const auto getRevision = [&scene]() { return scene.captureAssembly()._assembly._objectDataLayerTable.getRevision(); };
+    const auto hasLayerA   = [&scene, pObject]()
+    {
+        const vector<string>* const pListLayer = scene.findGameObjectDataLayers( pObject->getObjectID() );
+        return pListLayer != nullptr && *pListLayer == vector<string>{ "A" };
+    };
+    uint64 revision = getRevision();
 
     SW_REQUIRE_TRUE( scene.setGameObjectDataLayers( pObject->getObjectID(), { "A" } ) );
-    SW_EXPECT_TRUE( scene.getObjectDataLayerRevision() > revision );
-    unordered_map<string, uint32> mapCount;
-    scene.countObjectsPerDataLayer( mapCount );
-    SW_EXPECT_EQUAL( uint32{ 1 }, mapCount["A"] );
+    SW_EXPECT_TRUE( getRevision() > revision );
+    SW_EXPECT_TRUE( hasLayerA() );
 
     const Scene::AssemblySnapshot snapshot = scene.captureAssembly();
     SW_REQUIRE_TRUE( scene.setGameObjectDataLayers( pObject->getObjectID(), {} ) );
-    revision = scene.getObjectDataLayerRevision();
+    revision = getRevision();
     scene.restoreAssembly( snapshot );
-    SW_EXPECT_TRUE( scene.getObjectDataLayerRevision() > revision );
-    scene.countObjectsPerDataLayer( mapCount );
-    SW_EXPECT_EQUAL( uint32{ 1 }, mapCount["A"] );
+    SW_EXPECT_TRUE( getRevision() > revision );
+    SW_EXPECT_TRUE( hasLayerA() );
 }
 
 /** @brief [SceneAssemblyTest] 씬 인스턴스 멤버의 넓은 파일 id 는 세이브 복원이 다시 붙여도 다음 파일 id 를 끌어올리지 않는다 */

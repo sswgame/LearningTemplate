@@ -58,7 +58,6 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class ScopedStructuralFreeze;
-    class IPhysicsDebugRenderer;
     class PhysicsComponent;
     class PhysicsSubsystem;
     class SceneStreamingSubsystem;
@@ -390,9 +389,6 @@ namespace sw
         void update( GameSeconds deltaTime ) override;
         /** @brief 미리보기 정책의 고정 스텝(`ScenePreviewPolicy::_fixedStepOverride`)을 적용합니다. */
         void applyPreviewPolicy( const ScenePreviewPolicy& policy ) override;
-
-        /** @brief 3D · 2D 씬의 바디 · 캐릭터를 선으로 냅니다. */
-        void drawDebug( IPhysicsDebugRenderer& renderer ) const;
 
         /** @brief 2D 콜라이더 목록과 연속 콜라이더 쓸기입니다. 콜라이더가 스스로 목록에 들고, 에디터 시각화가 씬 전체를 훑지 않고 그 목록을 봅니다. */
         Collider2DSweep&       getCollider2DSweep() { return *_pCollider2DSweep; }

@@ -32,6 +32,7 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Foundation/Reflection/ReflectPropertyVisitor.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw::editor
@@ -53,6 +54,63 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "EditorInspectorCommands.CouldNotWriteBack", "Could not write '%#' back", filePath->c_str() );
                 // 이 단계는 에셋 관리자가 있을 때만 기록된다(`applyToPrefab`) - 여기서는 필수다.
                 (void)editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<PrefabCache>().reload( AssetID{ *prefabPath } ); // 못 읽으면 캐시가 오류를 남기고 이전 판을 지킨다
+            }
+
+            /**
+             * @brief 올라와 있는 모든 씬(로드된 씬 + 미리보기 씬)의 컴포넌트 가운데 @p targetScene 의 오브젝트 @p objectID 를 가리키는 `GameObjectReference` 칸(컨테이너 원소 · 구조체 안의 칸 포함)이 있는지 봅니다.
+             *        있으면 첫 하나를 @p outHolder 에 적습니다("씬/오브젝트.컴포넌트.프로퍼티").
+             * @details 오브젝트를 씬 파일 밖으로 옮기기(다시 스폰되는 쪽으로 넘기기) 전에 부른다 — 옮기면 그 파일 id 가 다음 로드에 사라져 참조가 끊긴다.
+             *          파일 id 를 준 적 없는 오브젝트는 참조가 있을 수 없어 false 이고, 이 함수는 파일 id 를 새로 주지 않는다.
+             */
+            [[nodiscard]] static bool tryGetReferenceTo( const SceneSubsystem& sceneManager, const TypeRegistry& typeRegistry, const Scene& targetScene, uint64 objectID, string& outHolder )
+            {
+                outHolder.clear();
+                const uint64 fileID = targetScene.findFileID( objectID );
+                if ( fileID == 0 || targetScene.getSourcePath().empty() )
+                    return false;
+                // 구조체 값 · 컨테이너 원소 · 맵 값 안까지 읽기 전용으로 걷는다. 맵 키로는 내려가지 않는데, 참조는 해시가 없어 맵 키가 될 수 없다.
+                ReflectVisitParams params;
+                params._bIntoValues     = SW_TRUE;
+                params._bIntoContainers = SW_TRUE;
+                const ReflectPropertyVisitor visitor{ typeRegistry, params };
+                vector<Scene*>               listScene;
+                sceneManager.collectAllScenes( listScene );
+                for ( const Scene* pScene : listScene )
+                {
+                    if ( pScene->getObjectManager() == nullptr )
+                        continue;
+                    pScene->getObjectManager()->forEachGameObject( DevSceneIterationAccess::getKey(), [&]( GameObject* pObject )
+                    {
+                        for ( const Component* pComponent : pObject->getComponents() )
+                        {
+                            const TypeInfo* pType = pComponent != nullptr && pComponent->isPendingDestroy() == false ? pComponent->getTypeInfo() : nullptr;
+                            if ( pType == nullptr || outHolder.empty() == false )
+                                continue;
+                            const PropertyInfo* pTopProperty = nullptr; // 찾으면 이 최상위 칸의 이름을 적는다
+                            (void)visitor.visitProperties( *pType, static_cast<const void*>( pComponent ), [&]( const ReflectVisitConstField& field )
+                            {
+                                if ( field._depth == 0 )
+                                    pTopProperty = &field._property;
+                                const GameObjectReference* pValue = nullptr;
+                                if ( field._property._bIsContainer == SW_FALSE && GameObjectReference::isReferenceTypeName( field._property._typeName ) )
+                                    pValue = static_cast<const GameObjectReference*>( field._pValue );
+                                else if ( GameObjectReference::isReferenceTypeName( field._owner._name ) )
+                                    pValue = static_cast<const GameObjectReference*>( field._pObject ); // 컨테이너 원소인 참조는 걷기가 그 안의 칸으로 알린다
+                                if ( pValue == nullptr )
+                                    return ReflectVisitFlow::Continue;
+                                if ( pValue->_fileID != fileID || pValue->isTargetScene( targetScene ) == false )
+                                    return ReflectVisitFlow::SkipChildren;
+                                StringBuilder<constant::buffer::kMax512> holder;
+                                holder.appendFormat( "%#/%#.%#.%#", pScene->getName(), pObject->getName().c_str(), pType->_name.c_str(), pTopProperty->_name.c_str() );
+                                outHolder = holder.toString();
+                                return ReflectVisitFlow::Stop;
+                            } );
+                        }
+                    } );
+                    if ( outHolder.empty() == false )
+                        return true;
+                }
+                return false;
             }
 
             /** @brief 적용한 인스턴스 @p objectID 의 프리팹 판을 @p sourceHash 로 둡니다("Write Prefab" 의 인스턴스 쪽 단계). 그사이 없어졌으면 할 일이 없습니다. */
@@ -406,7 +464,7 @@ namespace sw::editor
         for ( const GameObject* pChild : listAttach )
         {
             string holder;
-            if ( GameObjectReference::tryGetReferenceTo( sceneManager, editor::EditorSubsystem::getSubsystem<TypeRegistry>(), *pScene, pChild->getObjectID(), holder ) == false )
+            if ( EditorInspectorCommandsInternal::tryGetReferenceTo( sceneManager, editor::EditorSubsystem::getSubsystem<TypeRegistry>(), *pScene, pChild->getObjectID(), holder ) == false )
                 continue;
             StringBuilder<constant::buffer::kMax512> reasonBuilder;
             reasonBuilder.appendFormat( "'%#' is referenced by %# - a scene object reference cannot follow an object the prefab respawns; clear the reference first", pChild->getName().c_str(), holder );

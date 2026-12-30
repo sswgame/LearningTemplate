@@ -9,6 +9,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/World/Scene/GameObjectHashReport.h"
+
 #include "Engine/Diagnostics/Observability/DebugChannel.h"
 
 #include <algorithm>
@@ -236,7 +238,7 @@ namespace sw::editor
         string text;
         if ( requestOnce( origin._remote, origin._token.reveal(), "state.objects", text ) == false )
             return false;
-        if ( GameObjectHash::parseTickedObjectReport( text, outTick, outListObject ) == false )
+        if ( GameObjectHashReport::parseTickedObjectReport( text, outTick, outListObject ) == false )
         {
             _lastError = "an answer is not a ticked object hash list (tick <n>, then <hex hash> <name> per line)";
             return false;

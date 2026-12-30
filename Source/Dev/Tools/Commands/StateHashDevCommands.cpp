@@ -5,6 +5,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/World/Scene/GameObjectHashReport.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -50,11 +51,11 @@ namespace sw
                 const expected<uint64> tick = collectTickedObjects( key, listObject );
                 if ( tick.has_value() == false )
                     return DevCommandFailure::make( tick.error() );
-                GameObjectHash::writeTickedObjectReport( *tick, listObject, reply );
+                GameObjectHashReport::writeTickedObjectReport( *tick, listObject, reply );
                 return DevCommandReply::ok( reply );
             }
 
-            /** @brief `state.objectline` — `state.objects` 와 같은 값(틱 + 오브젝트별 해시)을 한 줄(`GameObjectHash::writeObjectReportLine`)로 답합니다. 표준 입력으로 묻는 에디터 Sync 탭의 클라이언트 칸이 쓴다. */
+            /** @brief `state.objectline` — `state.objects` 와 같은 값(틱 + 오브젝트별 해시)을 한 줄(`GameObjectHashReport::writeObjectReportLine`)로 답합니다. 표준 입력으로 묻는 에디터 Sync 탭의 클라이언트 칸이 쓴다. */
             static DevCommandResult runStateObjectLine( const SceneIterationKey& key, const vector<string>& /*listArgument*/ )
             {
                 string                 replyText;
@@ -62,7 +63,7 @@ namespace sw
                 const expected<uint64> tick = collectTickedObjects( key, listObject );
                 if ( tick.has_value() == false )
                     return DevCommandFailure::make( tick.error() );
-                if ( GameObjectHash::writeObjectReportLine( *tick, listObject, replyText ) == false )
+                if ( GameObjectHashReport::writeObjectReportLine( *tick, listObject, replyText ) == false )
                     return DevCommandFailure::makeFormat( "the object report does not fit one line (%# objects, limit %# bytes) - use state.objects", listObject.size(), DebugReplyLine::kMaxBytes );
                 return DevCommandReply::ok( replyText );
             }
