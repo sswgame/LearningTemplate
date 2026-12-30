@@ -772,13 +772,10 @@ namespace sw::editor
         ImGui::PopStyleColor( 3 );
     }
 
-    void EditorWidgets::drawChipsOnLine( span<const string> listLabel, const Color& color )
+    void EditorWidgets::drawMixedMark( const utf8* pCount )
     {
-        for ( const string& label : listLabel )
-        {
-            ImGui::SameLine();
-            drawChip( label.c_str(), color );
-        }
+        ImGui::TextDisabled( "\xe2\x80\x94%s%s", pCount[0] != '\0' ? " " : "", pCount );
+        drawTooltip( SW_LOCKEY( "EditorInspector", "MultipleValues" ) );
     }
 
     const EditorWidgets::IntegerRow* EditorWidgets::drawIntegerRows( span<const IntegerRow> listRow, float32 widthColumns, int32& outValue )

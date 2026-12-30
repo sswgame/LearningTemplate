@@ -1,7 +1,8 @@
 /**
  * @file InspectorMultiSelection.h
  * @brief 인스펙터가 여러 오브젝트를 고른 상태에서 화면 없이 정하는 일입니다(ImGui 없음). 그리기는 `InspectorPanel::drawMultiSelection` 입니다.
- * @details 공통 컴포넌트 모으기와 프로퍼티 입히기는 `EditorMultiEditGroup` 가 맡고, 여기는 그 위의 활성 칸 · 태그 · 공통 아닌 컴포넌트 수 · 혼합 판정입니다.
+ * @details 공통 컴포넌트 모으기는 `EditorMultiEditGroup`, 프로퍼티 쓰기는 속성 그리드의 편집 요청(`PropertyEditRequest`)이 맡고, 여기는 그 위의 활성 칸 · 태그 · 공통 아닌 컴포넌트 수 ·
+ *          혼합 판정입니다.
  */
 #pragma once
 #include "Core/Base/StdHeaders.h"
@@ -41,7 +42,7 @@ namespace sw::editor
 
         /** @brief 모든 오브젝트의 활성 비트를 @p bActive 로 바꿉니다. 바뀐 오브젝트들을 되돌리기 한 번으로 묶고, 이미 그 값인 오브젝트는 기록하지 않습니다. */
         static void applyActive( const vector<GameObject*>& listObject, bool bActive );
-        /** @brief 선택이 가진 태그를 겹치지 않게 이름순으로 @p outListRow 에 채웁니다(비우고 채운다). */
+        /** @brief 선택이 가진 태그를 겹치지 않게 이름순으로 @p outListRow 에 채웁니다(비우고 채운다). 단일 선택의 태그 줄도 오브젝트 하나로 부릅니다. */
         static void collectTags( const vector<GameObject*>& listObject, vector<TagRow>& outListRow );
         /**
          * @brief 모든 오브젝트에 태그 @p tag 를 붙이거나(@p bAdd) 뗍니다. 다른 태그는 그대로다.

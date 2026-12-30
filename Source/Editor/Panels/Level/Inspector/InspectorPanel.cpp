@@ -205,8 +205,7 @@ namespace sw::editor
         bool bActive = _state._bActive == SW_TRUE;
         if ( _state._bActiveMixed == SW_TRUE )
         {
-            ImGui::TextDisabled( "\xe2\x80\x94" );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "MultipleValues" ) );
+            EditorWidgets::drawMixedMark();
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( SW_LOCKEY( "EdLabel", "Active" ) ) );
         }
         if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EdLabel", "Active" ), &bActive } ) )
@@ -222,7 +221,7 @@ namespace sw::editor
     {
         // 목록을 통째로 입히면 오브젝트마다 다른 태그가 지워지므로, 태그 하나씩 선택 전부에 붙이고 뗀다.
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Tags" ) );
-        for ( const InspectorMultiSelection::TagRow& row : _state._listMultiTag )
+        for ( const InspectorMultiSelection::TagRow& row : _state._listTag )
         {
             const utf8* const    pTagName = row._tag.c_str();
             const ScopedEditorID idScope( pTagName );
@@ -230,8 +229,9 @@ namespace sw::editor
             if ( row._objectCount < _state._selectedCount )
             {
                 ImGui::SameLine();
-                ImGui::TextDisabled( "\xe2\x80\x94 %u/%u", row._objectCount, _state._selectedCount );
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInspector", "MultipleValues" ) );
+                fixed_string<constant::buffer::kMax32> countText;
+                formatstring( countText, "%#/%#", row._objectCount, _state._selectedCount );
+                EditorWidgets::drawMixedMark( countText.c_str() );
                 if ( EditorWidgets::drawInlineButton( { EditorButtonType::SmallText, SW_LOCKEY( "EditorInspector", "AddTagToAll" ) } ) )
                     _viewModel.setMultiTag( row._tag, true );
                 EditorAutomationTags::recordFormat( "inspector.tags.addToAll.%#", pTagName );
@@ -659,7 +659,11 @@ namespace sw::editor
         if ( _state._listTag.empty() == false )
         {
             ImGui::TextUnformatted( SW_LOCKEY( "EdText", "Tags" ) );
-            EditorWidgets::drawChipsOnLine( _state._listTag, SW_THEME_COLOR( "Signal", "Success" ) );
+            for ( const InspectorMultiSelection::TagRow& row : _state._listTag )
+            {
+                ImGui::SameLine();
+                EditorWidgets::drawChip( row._tag.c_str(), SW_THEME_COLOR( "Signal", "Success" ) );
+            }
         }
     }
 

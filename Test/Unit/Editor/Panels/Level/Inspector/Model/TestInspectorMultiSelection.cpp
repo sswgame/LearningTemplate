@@ -265,7 +265,7 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ApplyTagChangesEveryObjectInOneUndo )
 }
 
 /**
- * @brief [InspectorMultiSelectionTest] 공통 아닌 컴포넌트 수 —결함: 공통 타입의 두 번째 컴포넌트까지 "모든 오브젝트에 있지 않다" 로 셌다
+ * @brief [InspectorMultiSelectionTest] 공통 아닌 컴포넌트 수 — 결함: 공통 타입의 두 번째 컴포넌트까지 "모든 오브젝트에 있지 않다" 로 셌다
  */
 SW_TEST_CASE( InspectorMultiSelectionTest, UnsharedCountIgnoresSecondComponentOfASharedType )
 {

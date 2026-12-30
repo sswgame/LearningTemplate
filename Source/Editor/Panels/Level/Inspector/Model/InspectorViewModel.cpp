@@ -27,13 +27,11 @@
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Base/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Panels/Level/Inspector/Model/ComponentInspectorSubsystem.h"
-#include "Editor/Panels/Level/Inspector/Model/InspectorComponentEditModel.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridObjectEdit.h"
 
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
-#include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/TagIndex.h"
@@ -228,7 +226,6 @@ namespace sw::editor
         , _objectName{}
         , _parentName{}
         , _listTag{}
-        , _listMultiTag{}
         , _prefabPath{}
         , _outerName{}
         , _outerPrefabPath{}
@@ -283,7 +280,6 @@ namespace sw::editor
         outState._listFavorite.clear();
         outState._listDataLayer.clear();
         outState._listTag.clear();
-        outState._listMultiTag.clear();
         _pMultiEdit->_bShown = SW_FALSE;
         _shownObjectID       = 0;
         _shownScope          = EditorPropertyGridScope::None;
@@ -327,7 +323,7 @@ namespace sw::editor
             // 활성은 모든 선택에 적용한다. 값이 섞여 있으면 혼합으로 표시하고, 체크는 주 선택의 값을 따른다.
             outState._bActive      = _pMultiEdit->_activeState._bActive ? SW_TRUE : SW_FALSE;
             outState._bActiveMixed = _pMultiEdit->_activeState._bMixed ? SW_TRUE : SW_FALSE;
-            outState._listMultiTag = _pMultiEdit->_listTag;
+            outState._listTag      = _pMultiEdit->_listTag;
             for ( const EditorMultiEditGroup& common : _pMultiEdit->_listCommon )
             {
                 outState._listComponent.push_back( Internal::makeComponentCard( *common._listComponent[0], 0 ) );
@@ -370,7 +366,7 @@ namespace sw::editor
             const GameObject* pParent = pObject->getParent();
             outState._bHasParent      = pParent != nullptr ? SW_TRUE : SW_FALSE;
             outState._parentName      = pParent != nullptr ? pParent->getName().c_str() : "";
-            InspectorComponentEditModel::collectTags( pObject->getTags(), outState._listTag );
+            InspectorMultiSelection::collectTags( { pObject }, outState._listTag );
             _shownObjectID = shownObjectID;
             _shownScope    = EditorPropertyGridScope::MainScene;
 

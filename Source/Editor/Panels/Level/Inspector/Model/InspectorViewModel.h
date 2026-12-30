@@ -112,8 +112,7 @@ namespace sw::editor
         uint64                                  _lockedObjectID;
         string                                  _objectName;
         string                                  _parentName; ///< 부모 이름. 루트이면 비어 있다(`_bHasParent`)
-        vector<string>                          _listTag;
-        vector<InspectorMultiSelection::TagRow> _listMultiTag; ///< 다중 선택이 가진 태그(이름순)
+        vector<InspectorMultiSelection::TagRow> _listTag;    ///< 보이는 오브젝트(다중이면 선택)가 가진 태그(이름순)
         // 프리팹 · 씬 인스턴스
         string               _prefabPath;      ///< 프리팹 인스턴스의 프리팹 경로. 아니면 비어 있다
         string               _outerName;       ///< 중첩 부품이면 바깥 인스턴스 이름
