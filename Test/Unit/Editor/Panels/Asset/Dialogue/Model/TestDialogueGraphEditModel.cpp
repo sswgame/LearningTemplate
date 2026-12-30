@@ -5,7 +5,7 @@
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Asset/Dialogue/Model/DialogueGraphEditModel.h"
 
-#include "Engine/Gameplay/Dialogue/DialogueCursor.h"
+#include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
@@ -25,7 +25,7 @@ SW_TEST_CASE( DialogueGraphEditModelTest, DefaultGraphLinksChoicesToTheirTargets
     // 본문은 노드 더하기와 같은 종류 표의 값이다. 새 그래프만의 사건 이름을 지어내지 않는다.
     for ( const DialogueAssetNode& node : graph._listNode )
     {
-        const DialogueAssetNode made = DialogueCursor::makeNode( node._type, node._id );
+        const DialogueAssetNode made = DialogueAssetNode::make( node._type, node._id );
         SW_EXPECT_TRUE( node._text == made._text );
         SW_EXPECT_TRUE( node._actionCommand == made._actionCommand );
         SW_EXPECT_TRUE( node._listChoice == made._listChoice );

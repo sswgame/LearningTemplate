@@ -13,7 +13,7 @@
 
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"

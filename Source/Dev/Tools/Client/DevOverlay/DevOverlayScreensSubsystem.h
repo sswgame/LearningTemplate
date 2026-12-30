@@ -11,7 +11,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/UI/Screen/UIScreen.h"
 
 namespace sw

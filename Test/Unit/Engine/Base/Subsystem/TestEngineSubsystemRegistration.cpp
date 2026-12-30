@@ -12,7 +12,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/QuitRequestSubsystem.h"

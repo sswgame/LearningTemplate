@@ -13,7 +13,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/UI/World/UIScreenMarkers.h"
 

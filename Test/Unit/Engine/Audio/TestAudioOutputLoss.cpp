@@ -208,7 +208,7 @@ SW_TEST_CASE( AudioSubsystemTest, UnchangedEventLibraryIsLoadedFromTheKeptDefini
     pClip->_frameCount   = sw::AudioBlockView::kSampleRate;
     pClip->_sampleRate   = sw::AudioBlockView::kSampleRate;
     pClip->_channelCount = 1;
-    service.getEngine().getClipStore().addClip( sw::hashed_string( "dev/engine/voice/test_line.wav" ), std::move( pClip ) );
+    service.getEngine().getClipCache().addClip( sw::hashed_string( "dev/engine/voice/test_line.wav" ), std::move( pClip ) );
 
     sw::AudioSubsystem::SoundPlayer&    player = service.getSoundPlayer();
     const sw::CacheStatsCounters* const pStats = sw::CacheStatsHandleTestAccess::getCounters( sw::CacheStats::getOrCreate( sw::AudioSubsystem::SoundPlayer::kEventLibraryCacheName ) );

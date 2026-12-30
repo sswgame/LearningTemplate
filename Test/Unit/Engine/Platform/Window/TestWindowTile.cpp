@@ -4,7 +4,7 @@
 
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/WindowMonitor.h"
-#include "Engine/System/Subsystem/EngineDevArguments.h"
+#include "Engine/System/Config/EngineDevArguments.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Window/GenericWindowTestAccess.h"

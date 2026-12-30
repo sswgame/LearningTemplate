@@ -60,7 +60,7 @@ namespace sw::test
             pClip->_frameCount   = AudioBlockView::kSampleRate;
             pClip->_sampleRate   = AudioBlockView::kSampleRate;
             pClip->_channelCount = 1;
-            _engine.getClipStore().addClip( hashed_string( kClipPath ), std::move( pClip ) );
+            _engine.getClipCache().addClip( hashed_string( kClipPath ), std::move( pClip ) );
 
             AudioClipEntry clip;
             clip._path = kClipPath;

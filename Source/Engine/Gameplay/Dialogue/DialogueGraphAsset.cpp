@@ -7,13 +7,13 @@
 #include "Core/Graph/DependencyGraph.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
-#include "Engine/Gameplay/Dialogue/DialogueCursor.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -94,6 +94,30 @@ namespace sw
             }
         };
     } // namespace
+
+    DialogueAssetNode DialogueAssetNode::make( DialogueAssetNodeType type, uint32 nodeID )
+    {
+        DialogueAssetNode node{};
+        node._id   = nodeID;
+        node._type = type;
+
+        const DialogueNodeInfo* pInfo = DialogueGraphAsset::findNodeInfo( type );
+        if ( pInfo == nullptr )
+            return node;
+
+        if ( pInfo->_pBodyField != nullptr )
+            node.*pInfo->_pBodyField = pInfo->_pDefaultBody;
+
+        node._listChoice.reserve( pInfo->_defaultChoiceCount );
+        for ( uint32 choiceIndex = 0; choiceIndex < pInfo->_defaultChoiceCount; ++choiceIndex )
+        {
+            StringBuilder<constant::buffer::kMax32> choiceBuilder;
+            choiceBuilder.append( "Option " );
+            choiceBuilder.append( choiceIndex + 1 );
+            node._listChoice.emplace_back( choiceBuilder.c_str() );
+        }
+        return node;
+    }
 
     bool DialogueGraphAsset::loadFromAsset( const AssetID& assetID )
     {
@@ -351,6 +375,19 @@ namespace sw
     optional<uint32> DialogueGraphAsset::findDefaultNextNodeID( uint32 fromNodeID ) const
     {
         return findLinkedNodeID( fromNodeID, kPinOffsetOut );
+    }
+
+    optional<uint32> DialogueGraphAsset::findNextNodeID( const DialogueAssetNode& node, const DialogueStepInput& input ) const
+    {
+        const DialogueNodeInfo* pInfo = findNodeInfo( node._type );
+        if ( pInfo == nullptr )
+            return nullopt;
+
+        const DialogueOutputInfo& output = getOutputInfo( pInfo->_output );
+        if ( output._selectPin == nullptr )
+            return nullopt;
+        const optional<uint32> nextID = findLinkedNodeID( node._id, output._selectPin( input ) );
+        return nextID.has_value() == false && output._bFallbackToOut ? findDefaultNextNodeID( node._id ) : nextID;
     }
 
     const utf8* DialogueGraphAsset::nodeTypeName( DialogueAssetNodeType type )

@@ -11,7 +11,7 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Platform/Window/CursorShape.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"

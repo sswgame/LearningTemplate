@@ -19,7 +19,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Window/MainWindowSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
-#include "Engine/System/Subsystem/EngineDevArguments.h"
+#include "Engine/System/Config/EngineDevArguments.h"
 
 namespace sw
 {

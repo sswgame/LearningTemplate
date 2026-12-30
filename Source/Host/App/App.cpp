@@ -28,12 +28,12 @@
 #include "Engine/Base/Frame/EngineFrameHooks.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Base/Subsystem/QuitRequestSubsystem.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Diagnostics/Telemetry/CrashReportSubsystem.h"
+#include "Engine/Diagnostics/Telemetry/CrashReportStore.h"
 #include "Engine/Diagnostics/Telemetry/ICrashReportUploader.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
@@ -47,11 +47,11 @@
 #include "Engine/Rendering/Graphics/RHI/RHIInitResult.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
+#include "Engine/System/Config/EngineDevArguments.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
 #include "Engine/System/Launch/Engine.h"
 #include "Engine/System/Module/ModuleCatalog.h"
 #include "Engine/System/Module/ModuleLoaderSubsystem.h"
-#include "Engine/System/Subsystem/EngineDevArguments.h"
 #include "Engine/UI/Input/UIClipboardSubsystem.h"
 #include "Engine/UI/UIPlatformBinding.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
@@ -108,7 +108,7 @@ namespace sw
             if ( commandLine.tryGetArgument( CommandLineArgument::CRASH_REPORTER, reporterFolder ) == false || reporterFolder.empty() )
                 return false;
             NullCrashReportUploader uploader;
-            const uint32            sentCount = CrashReportSubsystem::runReporter( reporterFolder, uploader );
+            const uint32            sentCount = CrashReportStore{ reporterFolder }.uploadQueuedReports( uploader );
             SW_LOG_INFO_ID( "App.ReportSent", "[CrashReporter] %# report(s) sent from '%#'", sentCount, reporterFolder.c_str() );
             return true;
         }

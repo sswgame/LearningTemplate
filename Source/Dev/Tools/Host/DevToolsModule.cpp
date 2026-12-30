@@ -24,9 +24,9 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Input/DebugKeyActionsSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/System/Config/EngineDevArguments.h"
 #include "Engine/System/Launch/Engine.h"
 #include "Engine/System/Module/IHostModule.h"
-#include "Engine/System/Subsystem/EngineDevArguments.h"
 
 #if SW_WITH_DYNAMIC_MODULES
     #include "Dev/Tools/Module/HotReload/DynamicGameModuleLoader.h"

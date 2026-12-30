@@ -5,7 +5,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Process/Process.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Window/GenericWindow.h"

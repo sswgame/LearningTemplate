@@ -24,7 +24,7 @@
 #include "Engine/Audio/IAudioRenderListener.h"
 #include "Engine/Audio/Mix/AudioMixerDef.h"
 #include "Engine/Audio/Scene/SceneAudioSubsystem.h"
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
@@ -64,7 +64,7 @@ namespace sw
              */
             static bool hasClipAsset( const AudioEngine& engine, const AssetID& assetID )
             {
-                const optional<AsyncLoadState> state  = engine.getClipStore().findLoadState( hashed_string( assetID.view() ) );
+                const optional<AsyncLoadState> state  = engine.getClipCache().findLoadState( hashed_string( assetID.view() ) );
                 const bool                     bKnown = state.has_value() && *state != AsyncLoadState::Failed;
                 return bKnown || AssetIO::hasAsset( assetID );
             }
@@ -194,7 +194,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AudioSubsystem.MissingClipCacheBudget", "EngineConfig _audio: _clipCacheMegabytes must be > 0" );
             return false;
         }
-        _pEngine->getClipStore().setBudgetBytes( static_cast<uint64>( config._clipCacheMegabytes ) * constant::memory::kBytesPerMegabyte );
+        _pEngine->getClipCache().setBudgetBytes( static_cast<uint64>( config._clipCacheMegabytes ) * constant::memory::kBytesPerMegabyte );
         _output.setReopenDelay( config._reopenFirstDelay, config._reopenMaxDelay );
         _music.setCrossfade( config._musicCrossfade );
 
@@ -453,7 +453,7 @@ namespace sw
     bool AudioSubsystem::tryGetLoadedGraphPath( string_view assetPath, hashed_string& outGraphPath ) const
     {
         // 소리 그래프는 이벤트가 클립처럼 고르므로 클립 캐시가 읽어 둔 것만 다시 읽는다(아직 재생하지 않은 그래프는 처음 재생할 때 새로 읽힌다).
-        return StringUtil::endsWith( assetPath, AudioGraphDef::kExtension, TextCase::IgnoreCase ) && _pEngine->getClipStore().tryGetReadyPath( assetPath, outGraphPath );
+        return StringUtil::endsWith( assetPath, AudioGraphDef::kExtension, TextCase::IgnoreCase ) && _pEngine->getClipCache().tryGetReadyPath( assetPath, outGraphPath );
     }
 
     bool AudioSubsystem::reloadDataFile( const AssetID& assetID )
@@ -466,7 +466,7 @@ namespace sw
         hashed_string graphPath;
         if ( tryGetLoadedGraphPath( assetPath, graphPath ) )
         {
-            const bool bReloaded = _pEngine->getClipStore().reloadClip( graphPath );
+            const bool bReloaded = _pEngine->getClipCache().reloadClip( graphPath );
             if ( bReloaded )
                 SW_LOG_INFO_ID( "AudioSubsystem.AudioGraphReloadedPlaying", "Audio graph reloaded (playing voices finish with the previous graph): %#", assetPath );
             return bReloaded;

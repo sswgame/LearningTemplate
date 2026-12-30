@@ -8,7 +8,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/Frame/FrameTimeBudget.h"
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/QuitRequestSubsystem.h"

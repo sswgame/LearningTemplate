@@ -40,7 +40,7 @@ ARGUMENT_TABLE = Path('Source/Core/CommandLine/ArgumentList.xxx')
 #: 인자 표와 그 표의 인자를 받는 범위. `All` 은 모든 구성(배포 포함), `Server` 는 전용 서버 실행 파일, `Dev` 는 개발 구성(배포는 그 이미지를 링크하지 않아 철자를 모른다), `AndroidDev` 는 장치(Android) 개발 구성만(`-fileserve`, 데스크톱 · 배포는 등록하지 않는다).
 ARGUMENT_TABLES = (
     (ARGUMENT_TABLE, 'All'),
-    (Path('Source/Engine/System/Subsystem/EngineDevArgumentList.xxx'), 'Dev'),
+    (Path('Source/Engine/System/Config/EngineDevArgumentList.xxx'), 'Dev'),
     (Path('Source/Dev/Tools/DevToolsArgumentList.xxx'), 'Dev'),
     (Path('Source/Dev/Engine/Network/HTTP/FileServeArgumentList.xxx'), 'AndroidDev'),
     (Path('Source/Host/Server/ServerArgumentList.xxx'), 'Server'),

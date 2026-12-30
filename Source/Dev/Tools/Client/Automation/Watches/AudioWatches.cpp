@@ -49,7 +49,7 @@ namespace sw
                 const AudioEngine* pEngine = findEngine( pManager );
                 if ( pEngine == nullptr )
                     return false;
-                outValue = static_cast<float64>( pEngine->getClipStore().getCachedBytes() );
+                outValue = static_cast<float64>( pEngine->getClipCache().getCachedBytes() );
                 return true;
             }
 

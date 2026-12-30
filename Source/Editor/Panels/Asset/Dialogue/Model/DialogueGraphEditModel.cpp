@@ -8,7 +8,7 @@
 #include "Editor/Base/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 
-#include "Engine/Gameplay/Dialogue/DialogueCursor.h"
+#include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
 
 namespace sw::editor
 {
@@ -48,10 +48,10 @@ namespace sw::editor
         outGraph._listLink.clear();
         outGraph._listSpeaker.push_back( DialogueSpeaker{ kNewSpeakerName, 1 } );
 
-        // 본문 · 선택지는 종류 표의 새 노드 값이다(`DialogueCursor::makeNode`). 이 그래프만의 대사나 사건 이름을 두지 않는다.
+        // 본문 · 선택지는 종류 표의 새 노드 값이다(`DialogueAssetNode::make`). 이 그래프만의 대사나 사건 이름을 두지 않는다.
         const auto addDefaultNode = [&outGraph]( DialogueAssetNodeType type, const float2& position )
         {
-            DialogueAssetNode node = DialogueCursor::makeNode( type, static_cast<uint32>( outGraph._listNode.size() ) + 1 );
+            DialogueAssetNode node = DialogueAssetNode::make( type, static_cast<uint32>( outGraph._listNode.size() ) + 1 );
             node._position         = position;
             if ( type == DialogueAssetNodeType::Dialogue )
                 node._speaker = 1;
@@ -74,7 +74,7 @@ namespace sw::editor
 
     void DialogueGraphEditModel::addNode( DialogueGraphAsset& inoutGraph, DialogueAssetNodeType type, uint32 nodeID )
     {
-        DialogueAssetNode       node        = DialogueCursor::makeNode( type, nodeID );
+        DialogueAssetNode       node        = DialogueAssetNode::make( type, nodeID );
         const DialogueNodeInfo* pInfo       = DialogueGraphAsset::findNodeInfo( type );
         const bool              bHasSpeaker = pInfo != nullptr && pInfo->_bHasSpeaker;
         if ( bHasSpeaker && inoutGraph._listSpeaker.empty() == false )

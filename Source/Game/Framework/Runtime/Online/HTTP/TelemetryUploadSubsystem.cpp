@@ -115,8 +115,7 @@ namespace sw
     expected<void> TelemetryUploadSubsystem::linkCrashReports( const string& endpoint )
     {
         const CrashReportSubsystem* const pCrashReports = GameInstanceSubsystem::findSubsystem<CrashReportSubsystem>();
-        const AbsolutePath                reportsFolder = pCrashReports != nullptr ? pCrashReports->getReportsFolder() : AbsolutePath{};
-        if ( reportsFolder.empty() )
+        if ( pCrashReports == nullptr || pCrashReports->getStore().getFolder().empty() )
         {
             // 묶음 폴더는 텔레메트리 기동이 정한다(크래시 처리기가 있는 클라이언트). 없으면 보낼 묶음도 없다.
             SW_LOG_INFO_ID( "TelemetryUploadSubsystem.NoCrashReports", "[TelemetryUpload] this host bundles no crash reports - '%#' is not used", endpoint.c_str() );
@@ -128,7 +127,7 @@ namespace sw
         _pCrashUploader = make_unique<HTTPCrashReportUploader>( _crashClient, *endpointURL );
         _crashWorker.start( GameFrameworkThreadAccess::getKey(), "CrashUpload", SW_DELEGATE_METHOD( DedicatedWorker<CrashUploadJob>::ProcessDelegate, &TelemetryUploadSubsystem::uploadCrashReports, this ) );
         CrashUploadJob job;
-        job._reportsFolder = reportsFolder;
+        job._store = pCrashReports->getStore();
         if ( _crashWorker.submit( job ) == false )
             return unexpected( Error{ Error::Type::ExternalFailure, "the crash upload thread did not take the job" } );
         return {};
@@ -138,9 +137,9 @@ namespace sw
     {
         // 받은 묶음은 정지 중에도 보낸다 — 시도 수 상한과 상태는 매니페스트가 지킨다
         // 동의는 묶을 때 정해져 보낼 줄(Queued)에 선 묶음만 올라간다. 보고 프로세스(기본 업로더)와 같은 폴더를 보아도 그쪽은 매니페스트를 쓰지 않는다.
-        const uint32 sentCount = CrashReportSubsystem::runReporter( job._reportsFolder, *_pCrashUploader );
+        const uint32 sentCount = job._store.uploadQueuedReports( *_pCrashUploader );
         string       folder;
-        StringUtil::appendJSONEscaped( folder, job._reportsFolder.str() );
+        StringUtil::appendJSONEscaped( folder, job._store.getFolder().str() );
         // 본문은 JSON 이다 — `Scripts telemetry-session` 이 묶음 폴더를 읽는다.
         SW_LOG_INFO_ID( "TelemetryUploadSubsystem.CrashReportsSent", "{\"sent\":%#,\"%#\":\"%#\"}", sentCount, CrashReportsSentKey::kFolder, folder.c_str() );
     }

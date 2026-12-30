@@ -12,7 +12,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/UI/Style/UIStyleSheetAssetType.h"
 

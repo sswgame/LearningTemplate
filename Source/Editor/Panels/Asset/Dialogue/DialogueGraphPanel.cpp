@@ -31,7 +31,6 @@
 
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
-#include "Engine/Gameplay/Dialogue/DialogueCursor.h"
 #include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
@@ -490,7 +489,7 @@ namespace sw::editor
         if ( pInfo == nullptr )
             return;
 
-        // 기다리는 노드만 사람이 선택한다. 선택한 값은 러너와 같은 `DialogueCursor::step` 의 입력이 된다.
+        // 기다리는 노드만 사람이 선택한다. 선택한 값은 러너와 같은 `DialogueGraphAsset::findNextNodeID` 의 입력이 된다.
         if ( pInfo->_flow == DialogueNodeFlow::WaitChoice )
         {
             for ( int32 choiceIndex = 0; choiceIndex < static_cast<int32>( pNode->_listChoice.size() ); ++choiceIndex )
@@ -635,7 +634,7 @@ namespace sw::editor
         }
         if ( output._bPinPerChoice == false )
             return;
-        // 선택지가 없으면 기본 출력 핀 하나를 보여 준다. 연결되지 않은 선택지는 기본 출력 핀으로 간다(`DialogueCursor::step`).
+        // 선택지가 없으면 기본 출력 핀 하나를 보여 준다. 연결되지 않은 선택지는 기본 출력 핀으로 간다(`DialogueGraphAsset::findNextNodeID`).
         if ( node._listChoice.empty() )
             drawOutputPin( DialogueGraphAsset::encodeOutputPin( node._id ), "Choice 0 ->" );
         for ( size_t choiceIndex = 0; choiceIndex < node._listChoice.size(); ++choiceIndex )

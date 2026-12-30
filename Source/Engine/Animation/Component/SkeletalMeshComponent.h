@@ -18,7 +18,10 @@
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Scene/AnimationPhaseTask.h"
 #include "Engine/Animation/Scene/AnimationSkinAllocation.h"
+#include "Engine/Animation/Skeletal/BoneLODMasks.h"
+#include "Engine/Animation/Skeletal/LeaderBoneMap.h"
 #include "Engine/Animation/Skeletal/Pose.h"
+#include "Engine/Animation/Skeletal/PoseInterpolation.h"
 #include "Engine/Animation/Skeletal/SkeletonMirrorTable.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
@@ -34,74 +37,6 @@ namespace sw
     class SkeletalMeshComponent;
     class Skeleton;
     class SkeletonBoneLOD;
-    class SkeletonBoneLODMaskCache;
-    struct SkeletonBoneLODMaskSet;
-
-    /**
-     * @class BoneLODMasks
-     * @brief 유닛 하나의 본 LOD 입니다 — 본 LOD 표, 사용처가 알린 핵심 본, 둘로 지은 단계별 마스크. 언리얼 `USkinnedMeshComponent` 의 필수 본 목록 자리입니다.
-     * @details 마스크는 표 · 스켈레톤 · 스킨 원본 메시 · 핵심 본이 바뀐 때만 `refresh` 가 다시 짓는다. 유닛은 모른다 — 짓는 재료와 지금 단계는 부르는 쪽이 넘긴다.
-     *          마스크 찾기가 본 샘플마다 불려 포인터 없이 유닛 안에 값으로 둔다. 핵심 본 구독이 이 객체를 가리키므로 옮기지 않는다.
-     */
-    REFLECT( DevReflect )
-    class SW_API BoneLODMasks
-    {
-    public:
-        REFLECT_BODY( DevReflect );
-
-        BoneLODMasks();
-
-        /** @brief 본 LOD 표입니다(없으면 nullptr). */
-        const SkeletonBoneLOD* findTable() const { return _table.get(); }
-        /** @brief 본 LOD 표를 바꿉니다(nullptr 이면 표 없음). 마스크는 다음 `refresh` 가 짓습니다. */
-        void setTable( shared_ptr<const SkeletonBoneLOD> table );
-        /** @brief 스켈레톤이 바뀌었습니다. 내용 토큰이 같아도 다음 `refresh` 가 다시 짓습니다. */
-        void invalidateSkeleton() { _skeletonID.reset(); }
-        /**
-         * @brief 재료가 바뀌었으면 단계별 마스크를 다시 짓습니다(워커 — 자기 칸과 잠그는 캐시만 쓴다).
-         * @param bDataSkeleton 거짓(암묵 스켈레톤 — 본이 하나라 뺄 것이 없다)이면 마스크를 비웁니다.
-         * @param pMesh 스킨 원본 메시입니다(없으면 nullptr).
-         * @param pCache 재료가 같은 유닛과 마스크를 나누는 캐시입니다. nullptr(매니저에 붙기 전)이면 혼자 짓습니다.
-         */
-        void refresh( const Skeleton& skeleton, bool bDataSkeleton, const Mesh* pMesh, SkeletonBoneLODMaskCache* pCache, string_view sourceLabel );
-        /** @brief 핵심 본을 알리고 구독을 돌려줍니다(`SkeletalMeshComponent::requireBones`). */
-        [[nodiscard]] Subscription requireBones( vector<hashed_string> listBone );
-
-        /** @brief 마스크 단계 수입니다(0 이면 본 LOD 없음). */
-        uint32 getMaskCount() const;
-        /**
-         * @brief 단계 @p level 의 본 마스크(본 수 @p boneCount 크기)입니다. 모든 본을 평가하면 nullptr 입니다.
-         * @param bHasDependents 이 포즈를 읽는 유닛이 있으면 true 입니다. 자동 마스크는 이 메시만 보고 지어 그때는 쓰지 않습니다.
-         */
-        const uint8* findMask( uint32 level, uint32 boneCount, bool bHasDependents ) const;
-        /** @brief 같은 인자의 `findMask` 가 남기는 본 수입니다(마스크가 없으면 @p boneCount). */
-        uint32 getEvaluatedBoneCount( uint32 level, uint32 boneCount, bool bHasDependents ) const;
-
-    private:
-        /** @brief 사용처 하나가 알린 핵심 본입니다. */
-        struct Requirement
-        {
-            uint64                _id{ 0 };
-            vector<hashed_string> _listBone{};
-        };
-
-        /** @brief 핵심 본 구독 @p id 가 풀렸습니다. */
-        void releaseRequirement( uint64 id );
-
-    private:
-        SharedAssetRef<SkeletonBoneLOD> _table;
-        PROPERTY( NoSave )
-        shared_ptr<const SkeletonBoneLODMaskSet> _maskSet;         ///< 마스크 한 벌(재료가 같은 유닛이 함께 쓴다)
-        IdentityToken                            _tableRevision;   ///< 마스크를 만든 표의 내용 토큰이다
-        IdentityToken                            _skeletonID;      ///< 마스크를 만든 스켈레톤의 내용 토큰이다(비면 다시 만든다)
-        IdentityToken                            _meshContentID;   ///< 마스크를 만든 스킨 원본 메시의 내용 토큰이다
-        vector<Requirement>                      _listRequirement; ///< 사용처가 알린 핵심 본(구독 순서)
-        vector<hashed_string>                    _listUserBone;    ///< 마스크를 만든 사용처 본(구독 순서로 이은 것) — 구독이 바뀌어도 이 목록이 같으면 다시 짓지 않는다
-        Subscription::Target<uint64>             _requirementSubscriptionTarget;
-        IDAllocator<uint64>                      _requirementIDAllocator;
-        uint8                                    _bRequirementDirty : 1; ///< 핵심 본 구독이나 표가 바뀌었다 — 다음 `refresh` 가 본을 다시 모아 견준다
-        [[maybe_unused]] uint8                   _reserved          : 7;
-    };
 
     /**
      * @class SkeletalMeshComponent
@@ -388,8 +323,6 @@ namespace sw
         void refreshSkinPalette();
         /** @brief 그리는 스킨 메시나 스켈레톤이 바뀌었으면(비동기 로드 · 핫 리로드 · 교체) 둘이 맞는지 보고 포즈를 다시 만들게 합니다 — 팔레트가 메시의 역 바인드를 쓰기 때문입니다. */
         void refreshSkinBinding();
-        /** @brief 리더의 로컬 포즈를 본 이름 기준으로 옮깁니다. */
-        void copyLeaderPose( const SkeletalMeshComponent& leader );
         /**
          * @brief 리더가 같은 스켈레톤(내용 토큰이 같다)이면 리더의 로컬 포즈를 통째로 받고 true 입니다. 아니면 아무것도 바꾸지 않습니다.
          * @details 모듈 캐릭터의 부품은 몸과 같은 스켈레톤을 쓴다 — 레퍼런스로 채우고 본 이름 표로 옮기는 두 번의 순회가 배열 복사 한 번이 되고,
@@ -411,6 +344,8 @@ namespace sw
         void resolveMirrorTable();
         /** @brief 본 LOD 테이블 · 스켈레톤 · 스킨 원본 메시 · 핵심 본이 바뀌었으면 단계별 마스크를 다시 만듭니다. */
         void refreshBoneLODMasks();
+        /** @brief 이번 주기에 건너뛴 프레임을 보간으로 채우는지입니다(LOD 판정이 켜고 주기가 2 이상). */
+        bool isInterpolationOn() const { return _lodState._bInterpolate == SW_TRUE && _effectiveDivisor > 1; }
         /** @brief 보간 프레임의 포즈를 만듭니다(직전 표시 포즈에서 마지막 평가 포즈로). 스킨 팔레트 단계에서 부릅니다. */
         void applySkippedFrameInterpolation( bool bEvaluatedThisFrame );
         /**
@@ -479,10 +414,9 @@ namespace sw
         IDAllocator<uint64>          _phaseTaskIDAllocator;        ///< 단계 작업 등록 번호(구독 열쇠)
         Subscription::Target<uint64> _phaseTaskSubscriptionTarget; ///< `_listTask` 의 등록 구독을 내준다(풀리면 `unregisterAnimationPhaseTask`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
         PROPERTY( NoSave )
-        vector<optional<uint32>> _listLeaderBone; ///< 내 본에서 리더 본으로 가는 인덱스다(리더에 없으면 없음 — 지을 때 알린다)
+        LeaderBoneMap _leaderBoneMap; ///< 스켈레톤이 다른 리더의 포즈를 본 이름으로 받는 표
         PROPERTY( NoSave )
         TComponentHandle<SkeletalMeshComponent> _leader;
-        IdentityToken                           _leaderMapSkeletonID;   ///< `_listLeaderBone` 을 만든 리더 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
         IdentityToken                           _skinBindingContentID;  ///< `refreshSkinBinding` 이 마지막으로 본 스킨 메시의 내용 토큰
         IdentityToken                           _skinBindingSkeletonID; ///< `refreshSkinBinding` 이 마지막으로 본 스켈레톤의 내용 토큰
         AnimationSubsystem*                     _pAnimationSystem;
@@ -498,15 +432,9 @@ namespace sw
         PROPERTY( NoSave )
         SkeletonMirrorBoneMap _mirrorBoneMap; ///< 스켈레톤 옆 미러 표와 그 짝 번호 표(`getOrCreateMirroredBones`)
         PROPERTY( NoSave )
-        Pose _interpolationFrom; ///< 마지막 평가 때 표시하던 포즈
-        PROPERTY( NoSave )
-        Pose _interpolationTarget; ///< 마지막으로 평가한 포즈
-        PROPERTY( NoSave )
-        vector<float4x4> _listInterpolationTargetModel; ///< `_interpolationTarget` 의 모델 공간 — 보간이 목표에 닿는 프레임이 다시 짓지 않고 옮긴다
+        PoseInterpolation _poseInterpolation; ///< 건너뛴 프레임을 채우는 두 포즈
         PROPERTY( NoSave )
         uint32 _updatePhase;
-        PROPERTY( NoSave )
-        uint32 _framesSinceEvaluation; ///< 마지막 평가 뒤 지난 프레임 수
         PROPERTY( NoSave )
         uint32 _effectiveDivisor; ///< 이번 프레임의 주기(하한 PROPERTY 와 LOD 중 큰 쪽)
         PROPERTY( NoSave )
@@ -529,8 +457,6 @@ namespace sw
         uint8 _bPoseDirty : 1;
         PROPERTY( NoSave )
         uint8 _bInterpolateFrame : 1; ///< 이번 프레임은 평가 없이 보간만 한다
-        PROPERTY( NoSave )
-        uint8 _bInterpolationReady : 1; ///< 보간할 두 포즈가 있다
         PROPERTY( Category = "Animation", DisplayName = "Share Crowd Pose",
                   Tooltip = "Share one evaluated pose and skinned vertex range with skeletalMeshes in the same state (crowds); far skeletalMeshes switch to vertex animation" )
         uint8 _bShareCrowdPose : 1;
@@ -539,7 +465,6 @@ namespace sw
         PROPERTY( NoSave )
         uint8 _bRuntimeSkeleton : 1; ///< 스켈레톤을 코드가 정했다(`setSkeleton`) — 빈 경로로 다시 풀 때 지키지 않는다
         PROPERTY( NoSave )
-        uint8                  _bModelSpaceStale : 1; ///< `BasePose` 뒤에 로컬 포즈를 쓰기로 꺼냈다 — `PostProcess` 가 모델 공간을 다시 구한다
-        [[maybe_unused]] uint8 _reserved         : 7;
+        uint8 _bModelSpaceStale : 1; ///< `BasePose` 뒤에 로컬 포즈를 쓰기로 꺼냈다 — `PostProcess` 가 모델 공간을 다시 구한다
     };
 } // namespace sw

@@ -18,7 +18,7 @@ namespace sw
     {
 /** @brief EngineDevArgumentList.xxx 한 줄을 상수 하나로 펼칩니다. */
 #define SW_REGISTER_ARGUMENT( name, valueSample, ... ) static constexpr CommandLineOption k##name{ __VA_ARGS__ };
-#include "Engine/System/Subsystem/EngineDevArgumentList.xxx"
+#include "Engine/System/Config/EngineDevArgumentList.xxx"
 
 #undef SW_REGISTER_ARGUMENT
     };

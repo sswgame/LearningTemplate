@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -18,7 +17,6 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Visual/Component/MeshSectionComponent.h"
 #include "Engine/Rendering/Visual/MeshLODSettings.h"
@@ -53,11 +51,6 @@ namespace sw
             }
         };
     } // namespace
-
-    /**
-     * @brief `-gv_animationBoneLOD=0` — 본 LOD 마스크(손 표 · 메시 LOD 자동)를 끕니다. 시나리오가 켜고 끈 두 장 · 풀어낸 본 수(`Animation.EvaluatedBones`)를 견줍니다.
-     */
-    SW_GLOBAL_VARIABLE( int32, gv_animationBoneLOD, 1, "Bone LOD masks: skip bones the drawn mesh LOD does not use (0 = evaluate every bone)" );
 
     SkeletalMeshComponent::LODClient::LODClient( SkeletalMeshComponent& owner )
         : _owner{ owner }
@@ -107,94 +100,6 @@ namespace sw
         _owner.applyAnimationLOD( state );
     }
 
-    BoneLODMasks::BoneLODMasks()
-        : _table{}
-        , _maskSet{}
-        , _tableRevision{}
-        , _skeletonID{}
-        , _meshContentID{}
-        , _listRequirement{}
-        , _listUserBone{}
-        , _requirementSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &BoneLODMasks::releaseRequirement, this ) }
-        , _requirementIDAllocator{}
-        , _bRequirementDirty{ SW_TRUE }
-        , _reserved{ 0 }
-    {
-    }
-
-    void BoneLODMasks::setTable( shared_ptr<const SkeletonBoneLOD> table )
-    {
-        _table             = SharedAssetRef<SkeletonBoneLOD>{ std::move( table ) };
-        _bRequirementDirty = SW_TRUE;
-    }
-
-    void BoneLODMasks::refresh( const Skeleton& skeleton, bool bDataSkeleton, const Mesh* pMesh, SkeletonBoneLODMaskCache* pCache, string_view sourceLabel )
-    {
-        const IdentityToken tableRevision = _table != nullptr ? _table->getRevision() : IdentityToken{};
-        const IdentityToken meshContentID = pMesh != nullptr ? pMesh->getContentID() : IdentityToken{};
-        const bool          bSameAssets   = _tableRevision == tableRevision && _skeletonID == skeleton.getContentID() && _meshContentID == meshContentID;
-        if ( _bRequirementDirty == SW_FALSE && bSameAssets )
-            return;
-        // 구독이 바뀐 프레임에만 본을 다시 모은다. 같은 본을 다시 낸 구독(외형 조립은 조립마다 소켓 본을 새로 낸다)은 마스크가 같아 짓지 않는다 —
-        // 차림 교체 200 명에서 교체 프레임마다 200 번 다시 지었다(load/appearance_churn, `Task.Animation.boneLODMasks`).
-        if ( _bRequirementDirty == SW_TRUE )
-        {
-            vector<hashed_string> listUserBone;
-            for ( const Requirement& requirement : _listRequirement )
-            {
-                listUserBone.insert( listUserBone.end(), requirement._listBone.begin(), requirement._listBone.end() );
-            }
-            _bRequirementDirty = SW_FALSE;
-            if ( bSameAssets && listUserBone == _listUserBone )
-                return;
-            _listUserBone = std::move( listUserBone );
-        }
-        SW_PROFILE_SCOPE( "Task.Animation.boneLODMasks" ); // 메시 · 스켈레톤 · 표 · 핵심 본이 바뀐 때만 온다(외형 교체)
-        _tableRevision = tableRevision;
-        _skeletonID    = skeleton.getContentID();
-        _meshContentID = meshContentID;
-        _maskSet       = nullptr;
-        if ( bDataSkeleton == false )
-            return;
-        _maskSet = pCache != nullptr ? pCache->getOrCreate( skeleton, _table.get(), pMesh, _listUserBone, sourceLabel )
-                                     : SkeletonBoneLODMaskCache::createMask( skeleton, _table.get(), pMesh, _listUserBone, sourceLabel );
-    }
-
-    Subscription BoneLODMasks::requireBones( vector<hashed_string> listBone )
-    {
-        const uint64 id = _requirementIDAllocator.allocate();
-        _listRequirement.push_back( Requirement{ id, std::move( listBone ) } );
-        _bRequirementDirty = SW_TRUE;
-        return _requirementSubscriptionTarget.makeSubscription( id );
-    }
-
-    void BoneLODMasks::releaseRequirement( uint64 id )
-    {
-        if ( VectorUtil::removeIf( _listRequirement, [id]( const Requirement& requirement )
-        { return requirement._id == id; } ) > 0 )
-            _bRequirementDirty = SW_TRUE;
-    }
-
-    uint32 BoneLODMasks::getMaskCount() const
-    {
-        return _maskSet != nullptr ? static_cast<uint32>( _maskSet->_listMask.size() ) : 0u;
-    }
-
-    const uint8* BoneLODMasks::findMask( uint32 level, uint32 boneCount, bool bHasDependents ) const
-    {
-        // 자동 마스크는 이 메시만 보고 지었다 — 이 포즈를 읽는 유닛(리더를 따르는 부품 · 리그 대상)이 있으면 그 유닛이 쓰는 본을 모른다.
-        const bool bOff = gv_animationBoneLOD == 0 || level == 0 || level > getMaskCount() || ( _maskSet->_bAuto == SW_TRUE && bHasDependents );
-        if ( bOff )
-            return nullptr;
-        const vector<uint8>& mask = _maskSet->_listMask[level - 1];
-        return mask.size() == boneCount ? mask.data() : nullptr;
-    }
-
-    uint32 BoneLODMasks::getEvaluatedBoneCount( uint32 level, uint32 boneCount, bool bHasDependents ) const
-    {
-        return findMask( level, boneCount, bHasDependents ) != nullptr ? _maskSet->_listBoneCount[level - 1u] : boneCount;
-    }
-
     SkeletalMeshComponent::SkeletalMeshComponent( GameObject& owner )
         : MeshComponent{ owner }
         , _skeleton{ SkeletalMeshComponentInternal::getImplicitSkeleton() }
@@ -207,9 +112,8 @@ namespace sw
         , _listTask{}
         , _phaseTaskIDAllocator{}
         , _phaseTaskSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &SkeletalMeshComponent::unregisterAnimationPhaseTask, this ) }
-        , _listLeaderBone{}
+        , _leaderBoneMap{}
         , _leader{}
-        , _leaderMapSkeletonID{}
         , _skinBindingContentID{}
         , _skinBindingSkeletonID{}
         , _pAnimationSystem{ nullptr }
@@ -218,11 +122,8 @@ namespace sw
         , _lodState{}
         , _boneLODMasks{}
         , _mirrorBoneMap{}
-        , _interpolationFrom{}
-        , _interpolationTarget{}
-        , _listInterpolationTargetModel{}
+        , _poseInterpolation{}
         , _updatePhase{ 0 }
-        , _framesSinceEvaluation{ 0 }
         , _effectiveDivisor{ 1 }
         , _modelSpaceRevision{ 0 }
         , _listMorphWeight{}
@@ -234,12 +135,10 @@ namespace sw
         , _bVisibleHint{ SW_TRUE }
         , _bPoseDirty{ SW_TRUE }
         , _bInterpolateFrame{ SW_FALSE }
-        , _bInterpolationReady{ SW_FALSE }
         , _bShareCrowdPose{ SW_FALSE }
         , _bHasDependents{ SW_FALSE }
         , _bRuntimeSkeleton{ SW_FALSE }
         , _bModelSpaceStale{ SW_FALSE }
-        , _reserved{ 0 }
     {
         resetPoseBuffers();
     }
@@ -557,9 +456,9 @@ namespace sw
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
         ++_modelSpaceRevision;
         refreshSkinPalette();
-        _leaderMapSkeletonID.reset();
-        _bPoseDirty          = SW_TRUE;
-        _bInterpolationReady = SW_FALSE;
+        _leaderBoneMap.invalidate();
+        _bPoseDirty = SW_TRUE;
+        _poseInterpolation.invalidate();
         _boneLODMasks.invalidateSkeleton();
         refreshBoneLODMasks();
     }
@@ -620,7 +519,7 @@ namespace sw
         if ( pOld != nullptr )
             removeAnimationDependency( pOld );
         _leader = ( pLeader != nullptr && pLeader != this ) ? TComponentHandle<SkeletalMeshComponent>{ pLeader } : TComponentHandle<SkeletalMeshComponent>{};
-        _leaderMapSkeletonID.reset();
+        _leaderBoneMap.invalidate();
         if ( pLeader != nullptr && pLeader != this )
             addAnimationDependency( pLeader );
         _bPoseDirty = SW_TRUE;
@@ -906,7 +805,7 @@ namespace sw
         if ( bWasShared )
         {
             _frameContext._bPoseNeeded = SW_TRUE;
-            _bInterpolationReady       = SW_FALSE;
+            _poseInterpolation.invalidate();
         }
     }
 
@@ -957,10 +856,10 @@ namespace sw
         _frameContext._bPoseNeeded  = ( bPoseDirty || bEnteredView || bRateRaised || ( bOnRate && bOnScreen ) ) ? SW_TRUE : SW_FALSE;
         _frameContext._bOnScreen    = bOnScreen ? SW_TRUE : SW_FALSE;
         // 건너뛰는 프레임 — 보이고 보간이 켜졌으면 직전 두 포즈 사이를 채운다(평가는 하지 않는다).
-        const bool bInterpolationOn = _lodState._bInterpolate == SW_TRUE && _effectiveDivisor > 1 && bOnScreen;
+        const bool bInterpolationOn = isInterpolationOn() && bOnScreen;
         if ( bInterpolationOn == false )
-            _bInterpolationReady = SW_FALSE;
-        const bool bInterpolateFrame = _frameContext._bPoseNeeded == SW_FALSE && bInterpolationOn && _bInterpolationReady == SW_TRUE && bPeriodPaused == false;
+            _poseInterpolation.invalidate();
+        const bool bInterpolateFrame = _frameContext._bPoseNeeded == SW_FALSE && bInterpolationOn && _poseInterpolation.isReady() && bPeriodPaused == false;
         _bInterpolateFrame           = bInterpolateFrame ? SW_TRUE : SW_FALSE;
         return true;
     }
@@ -985,39 +884,24 @@ namespace sw
 
     void SkeletalMeshComponent::applySkippedFrameInterpolation( bool bEvaluatedThisFrame )
     {
-        // 언리얼 URO 보간과 같은 모양: 평가한 프레임에 "지금 보이던 포즈 → 새 포즈" 를 잡고, 주기 동안 그 사이를 1/주기씩 간다(한 주기 늦다).
-        const bool bInterpolationOn = _lodState._bInterpolate == SW_TRUE && _effectiveDivisor > 1;
         if ( bEvaluatedThisFrame )
         {
-            _framesSinceEvaluation = 0;
-            if ( bInterpolationOn == false || _interpolationFrom.getBoneCount() != _localPose.getBoneCount() )
+            // 보간하지 않으면 포즈 단계가 방금 구한 것으로 팔레트를 만든다
+            if ( isInterpolationOn() == false )
             {
-                _bInterpolationReady = SW_FALSE;
+                _poseInterpolation.invalidate();
                 return;
             }
-            _interpolationTarget          = _localPose;
-            _listInterpolationTargetModel = _listModelSpace; // 포즈 단계가 방금 이 포즈로 구한 것이다(보간하지 않는 유닛은 이것으로 팔레트를 만든다)
-            _bInterpolationReady          = SW_TRUE;
+            if ( _poseInterpolation.setTarget( _localPose, _listModelSpace ) == false )
+                return;
         }
         else
         {
             if ( _bInterpolateFrame == SW_FALSE )
                 return;
-            ++_framesSinceEvaluation;
+            _poseInterpolation.skipFrame();
         }
-        // 주기의 마지막 건너뛴 프레임은 가중치가 1 이라 답이 평가한 포즈 그대로다 — 섞지도 본마다 행렬을 다시 짓지도 않고 평가 때 구한 것을 옮긴다.
-        // 주기 2 는 건너뛴 프레임이 모두 여기다. 평가한 프레임은 주기가 2 이상이라 여기 오지 않는다.
-        const bool bReachedTarget = _framesSinceEvaluation + 1 >= _effectiveDivisor;
-        if ( bReachedTarget )
-        {
-            _localPose      = _interpolationTarget;
-            _listModelSpace = _listInterpolationTargetModel;
-            ++_modelSpaceRevision;
-            return;
-        }
-        const float32 alpha = static_cast<float32>( _framesSinceEvaluation + 1 ) / static_cast<float32>( _effectiveDivisor );
-        Pose::blend( _interpolationFrom, _interpolationTarget, alpha, _localPose );
-        _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
+        _poseInterpolation.compute( _skeleton->getParentIndices(), _effectiveDivisor, _localPose, _listModelSpace );
         ++_modelSpaceRevision;
     }
 
@@ -1030,52 +914,6 @@ namespace sw
             SW_DEV_CALL( _animationPose, onTaskStarted( task, _localPose, _listMorphWeight ) );
             task.call<&AnimationPhaseTaskTable::_runPhase>( phase, *this, _frameContext );
             SW_DEV_CALL( _animationPose, onTaskFinished( phase, _localPose, _listMorphWeight ) );
-        }
-    }
-
-    void SkeletalMeshComponent::copyLeaderPose( const SkeletalMeshComponent& leader )
-    {
-        const Skeleton& leaderSkeleton = leader.getSkeleton();
-        if ( _leaderMapSkeletonID != leaderSkeleton.getContentID() )
-        {
-            // 리더 스켈레톤이 바뀌었을 때만 이름 표를 다시 짓는다(본 수십 개의 이름 찾기).
-            _listLeaderBone.resize( _skeleton->getBoneCount() );
-            for ( uint32 boneIndex = 0; boneIndex < _skeleton->getBoneCount(); ++boneIndex )
-            {
-                _listLeaderBone[boneIndex] = leaderSkeleton.findBoneIndex( _skeleton->getBone( boneIndex )._name );
-                // 변형이 뒤에 붙인 본(망토 · 머리카락)과 부품 스켈레톤만 리더에 없어도 된다 — 나머지는 레퍼런스에 얼어 있는 틀린 조합이다.
-                const bool bMissing = _listLeaderBone[boneIndex].has_value() == false && _skeleton->isAddedBone( boneIndex ) == false && _skeleton->isPartial() == false && leaderSkeleton.isPartial() == false;
-                if ( bMissing )
-                {
-                    SW_LOG_ERROR_ID( "SkeletalMeshComponent.LeaderLacksBone", "Skeleton '%#' follows a leader without bone '%#' - the bone stays at its reference pose; add it as a variant bone or declare the skeleton partial", _skeletonPath.c_str(),
-                                     _skeleton->getBone( boneIndex )._name.c_str() );
-                }
-            }
-            _leaderMapSkeletonID = leaderSkeleton.getContentID();
-        }
-        // 본마다 `vector` 를 다시 읽지 않는다 — 리더 포즈는 따르는 유닛들이 함께 읽는다(검사 빌드의 접근마다 원자 연산, `Pose.cpp` 머리 주석).
-        const Pose&                   leaderPose         = leader.getLocalPose();
-        const uint32                  leaderBoneCount    = leaderPose.getBoneCount();
-        const float3* const           pLeaderTranslation = leaderPose.getTranslations().data();
-        const quaternion* const       pLeaderRotation    = leaderPose.getRotations().data();
-        const float3* const           pLeaderScale       = leaderPose.getScales().data();
-        const vector<float3>&         listLeaderSegment  = leaderPose.getSegmentScales();
-        const float3* const           pLeaderSegment     = listLeaderSegment.empty() ? nullptr : listLeaderSegment.data();
-        const optional<uint32>* const pLeaderBone        = _listLeaderBone.data();
-        const uint32                  boneCount          = MathUtil::min( static_cast<uint32>( _listLeaderBone.size() ), _localPose.getBoneCount() );
-        float3* const                 pTranslation       = _localPose.getTranslationData();
-        quaternion* const             pRotation          = _localPose.getRotationData();
-        float3* const                 pScale             = _localPose.getScaleData();
-        for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
-        {
-            const optional<uint32> leaderBone = pLeaderBone[boneIndex];
-            if ( leaderBone.has_value() == false || *leaderBone >= leaderBoneCount )
-                continue;
-            pTranslation[boneIndex] = pLeaderTranslation[*leaderBone];
-            pRotation[boneIndex]    = pLeaderRotation[*leaderBone];
-            pScale[boneIndex]       = pLeaderScale[*leaderBone];
-            if ( pLeaderSegment != nullptr )
-                _localPose.setSegmentScale( boneIndex, pLeaderSegment[*leaderBone] );
         }
     }
 
@@ -1105,8 +943,8 @@ namespace sw
                 if ( bPoseNeeded == false )
                     break;
                 // 보간의 출발점 — 지금 보이던 포즈(직전 프레임의 결과)다.
-                if ( _lodState._bInterpolate == SW_TRUE && _effectiveDivisor > 1 )
-                    _interpolationFrom = _localPose;
+                if ( isInterpolationOn() )
+                    _poseInterpolation.setStart( _localPose );
                 // 리더는 의존이라 이 유닛보다 먼저 모든 단계를 마쳤다(`AnimationSubsystem::DependencyEdge`) — 부착 · 후처리(체형 비율 · IK)까지 적용된 최종 로컬 포즈를 읽는다.
                 const SkeletalMeshComponent* pLeader = findLeaderPose();
                 // 리더와 스켈레톤이 같으면 모든 본을 리더에서 받으므로 레퍼런스로 먼저 채우지 않는다.
@@ -1121,7 +959,10 @@ namespace sw
                     std::fill( _listMorphWeight.begin(), _listMorphWeight.end(), 0.0f );
                 }
                 if ( pLeader != nullptr && bWholeLeaderPose == false )
-                    copyLeaderPose( *pLeader );
+                {
+                    _leaderBoneMap.refresh( *_skeleton, pLeader->getSkeleton(), _skeletonPath.path() );
+                    _leaderBoneMap.copyPose( pLeader->getLocalPose(), _localPose );
+                }
                 _bModelSpaceStale = SW_FALSE; // 아래 작업이 포즈를 쓰기로 꺼냈는지 본다
                 runTasks( phase );
                 SW_DEV_CALL( _animationPose, onPoseReady( *this, _localPose, "base pose" ) );
