@@ -462,37 +462,37 @@ msgctxt "CardRun.Heal"
 msgid "Heal"
 msgstr "回復"
 
-#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp
 msgctxt "CardRun.RoomCartridge"
 msgid "Cartridge"
 msgstr "カートリッジ"
 
-#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp
 msgctxt "CardRun.RoomClock"
 msgid "Clock {hour}"
 msgstr "時計 {hour}時"
 
-#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp
 msgctxt "CardRun.RoomDrawer"
 msgid "Drawer"
 msgstr "引き出し"
 
-#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp
 msgctxt "CardRun.RoomDrawerEmpty"
 msgid "Empty drawer"
 msgstr "空の引き出し"
 
-#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp
 msgctxt "CardRun.RoomPainting"
 msgid "Painting: the hands rest at {hour}"
 msgstr "絵: 針は{hour}時で止まっている"
 
-#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp
 msgctxt "CardRun.RoomSafe"
 msgid "Safe"
 msgstr "金庫"
 
-#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp
 msgctxt "CardRun.RoomSafeOpen"
 msgid "Open safe"
 msgstr "開いた金庫"

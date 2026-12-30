@@ -453,37 +453,37 @@
 		</entry>
 		<entry key="CardRun.RoomCartridge" source="Cartridge">
 			<origins>
-				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp</item>
+				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp</item>
 			</origins>
 		</entry>
 		<entry key="CardRun.RoomClock" source="Clock {hour}">
 			<origins>
-				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp</item>
+				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp</item>
 			</origins>
 		</entry>
 		<entry key="CardRun.RoomDrawer" source="Drawer">
 			<origins>
-				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp</item>
+				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp</item>
 			</origins>
 		</entry>
 		<entry key="CardRun.RoomDrawerEmpty" source="Empty drawer">
 			<origins>
-				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp</item>
+				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp</item>
 			</origins>
 		</entry>
 		<entry key="CardRun.RoomPainting" source="Painting: the hands rest at {hour}">
 			<origins>
-				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp</item>
+				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp</item>
 			</origins>
 		</entry>
 		<entry key="CardRun.RoomSafe" source="Safe">
 			<origins>
-				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp</item>
+				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp</item>
 			</origins>
 		</entry>
 		<entry key="CardRun.RoomSafeOpen" source="Open safe">
 			<origins>
-				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp</item>
+				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp</item>
 			</origins>
 		</entry>
 		<entry key="CardRun.Run" source="RUN {run}">

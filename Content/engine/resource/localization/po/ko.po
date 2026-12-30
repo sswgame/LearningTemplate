@@ -462,37 +462,37 @@ msgctxt "CardRun.Heal"
 msgid "Heal"
 msgstr "회복"
 
-#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp
 msgctxt "CardRun.RoomCartridge"
 msgid "Cartridge"
 msgstr "카트리지"
 
-#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp
 msgctxt "CardRun.RoomClock"
 msgid "Clock {hour}"
 msgstr "시계 {hour}시"
 
-#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp
 msgctxt "CardRun.RoomDrawer"
 msgid "Drawer"
 msgstr "서랍"
 
-#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp
 msgctxt "CardRun.RoomDrawerEmpty"
 msgid "Empty drawer"
 msgstr "빈 서랍"
 
-#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp
 msgctxt "CardRun.RoomPainting"
 msgid "Painting: the hands rest at {hour}"
 msgstr "그림: 시곗바늘이 {hour}시에 멈춰 있다"
 
-#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp
 msgctxt "CardRun.RoomSafe"
 msgid "Safe"
 msgstr "금고"
 
-#: Source/Game/Framework/Kits/Genre/Casual/CardGame/Component/CardRunGameModeComponent.cpp
+#: Source/Game/Framework/Kits/Genre/Casual/CardGame/CardRun.cpp
 msgctxt "CardRun.RoomSafeOpen"
 msgid "Open safe"
 msgstr "열린 금고"
