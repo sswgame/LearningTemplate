@@ -204,7 +204,7 @@ namespace sw
      *     world->setInput( amuro, input );
      *     world->update( deltaTime );
      *     MechArenaSnapshot snapshot;
-     *     world->makeSnapshot( snapshot ); // 허브는 넷 메시지 표로 보낸다(`HubMatchNetMessage`)
+     *     world->makeSnapshot( snapshot ); // 넷 판의 디렉터가 `MatchNetSession` 으로 보낸다
      * @endcode
      */
     REFLECT( Abstract )

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   공격로 대전 서버 권위 복제의 호스트 — `py -3 -m Scripts hub-match-session lanebattle` 이 판을 리슨 호스트로 띄운다.
-  클라이언트(`hub_match_lane_battle_client`)가 원격 자리에 앉아 명령을 보내고 나갈 때(로그 id `LaneBattleNet.PeerLeft`)까지 판을 이어 준다.
+  클라이언트(`hub_match_lane_battle_client`)가 원격 자리에 앉아 명령을 보내고 나갈 때(로그 id `MatchNet.PeerLeft`)까지 판을 이어 준다.
 -->
 <Scenario name="game.testbed.netpair.hub_match_lane_battle_host" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<WaitUntil watch="LaneBattleNet.RemoteCommands" atLeast="1" timeout="240"/>
-	<WaitUntil watch="Log.SimulationCount" key="LaneBattleNet.PeerLeft" atLeast="1" timeout="240"/>
+	<WaitUntil watch="Log.SimulationCount" key="MatchNet.PeerLeft" atLeast="1" timeout="240"/>
 	<Pass/>
 </Scenario>

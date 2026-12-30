@@ -4,7 +4,7 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Game/Framework/Kits/Genre/Action/AreaSurvival/AreaSurvivalCatalog.h"
-#include "Game/Samples/Hub/MatchNet/AreaSurvivalNetSession.h"
+#include "Game/Framework/Kits/Genre/Action/AreaSurvival/AreaSurvivalNetSession.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
@@ -50,12 +50,9 @@ SW_TEST_CASE( AreaSurvivalNetTest, CommandBodyRoundTripAndRejects )
     craft._id       = "ration";
     craft._step     = 77;
     using Traits                        = sw::AreaSurvivalNetTraits;
-    using CommandMessage                = sw::HubMatchNetMessage::Table::MessageOf<sw::SurvivalCommandBody>;
+    using CommandMessage                = sw::test::NetBodyTestUtil::MessageOf<sw::SurvivalCommandBody>;
     const sw::SurvivalCommandBody body = Traits::makeBody( catalog, craft );
     sw::test::NetBodyTestUtil::expectStrict<CommandMessage>( body );
-    sw::test::NetBodyTestUtil::expectStrict<sw::HubMatchNetMessage::Table::MessageOf<sw::CommandLogJoinBody>>( sw::CommandLogJoinBody{} );
-    sw::test::NetBodyTestUtil::expectStrict<sw::HubMatchNetMessage::Table::MessageOf<sw::CommandLogStepBody>>( sw::CommandLogStepBody{ 72000u } );
-    sw::test::NetBodyTestUtil::expectStrict<sw::HubMatchNetMessage::Table::MessageOf<sw::CommandLogSeatBody>>( sw::CommandLogSeatBody{ 3u } );
 
     sw::SurvivalCommand read;
     SW_EXPECT_TRUE( Traits::tryFromBody( catalog, body, read ) );
@@ -83,6 +80,27 @@ SW_TEST_CASE( AreaSurvivalNetTest, CommandBodyRoundTripAndRejects )
     sw::SurvivalCommandBody stray;
     stray._gearCode = 1;
     SW_EXPECT_FALSE( Traits::tryFromBody( catalog, stray, read ) );
+}
+
+/** @brief [AreaSurvivalNetTest] 세션은 제 명령 형식의 바이트만 명령으로 읽는다 — 해시가 다른 형식 · 판에 없는 장비 번호 · 상태를 보내는 판의 줄 · 상한을 넘는 걸음은 거절한다 */
+SW_TEST_CASE( AreaSurvivalNetTest, SessionReadsOnlyItsOwnCommandFormat )
+{
+    AreaSurvivalCatalog catalog;
+    SW_REQUIRE_TRUE( loadNetCatalog( catalog ) );
+    AreaSurvivalNetSession session;
+    SW_REQUIRE_TRUE( session.open( catalog ) ); // 넷 세션이 없으니 혼자 하는 판이다. 받기는 그대로 부른다
+    const NetMessageContext context;
+    SW_EXPECT_TRUE( session.receive( NetMessageKey<MatchJoinMessage>{}, context, MatchJoinBody{} ) == NetHandleResult::Handled );
+
+    SurvivalCommandBody command;
+    const auto          receive = [&]() { return session.receive( NetMessageKey<MatchCommandMessage>{}, context, MatchInputBody{ test::NetBodyTestUtil::packPayload( command ) } ); };
+    SW_EXPECT_TRUE( receive() == NetHandleResult::Handled );
+    command._gearCode = 99;
+    SW_EXPECT_TRUE( receive() == NetHandleResult::Malformed );
+    SW_EXPECT_LOG( "MatchNet.SchemaMismatch" );
+    SW_EXPECT_TRUE( session.receive( NetMessageKey<MatchCommandMessage>{}, context, MatchInputBody{ test::NetBodyTestUtil::packPayload( MatchStepBody{ 1u } ) } ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( session.receive( NetMessageKey<MatchStateMessage>{}, context, MatchStateBody{} ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( session.receive( NetMessageKey<MatchStepMessage>{}, context, MatchStepBody{ AreaSurvivalNetSession::kMaxStep + 1u } ) == NetHandleResult::Malformed );
 }
 
 /** @brief [AreaSurvivalNetTest] 원격 자리는 호스트(0)를 뺀 모두이고, 다른 팀부터 돌아가며 채워 호스트의 동료가 뒤에 온다 */

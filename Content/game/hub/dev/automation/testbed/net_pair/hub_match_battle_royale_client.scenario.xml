@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  배틀로얄 자기장(클라이언트) — `hub_match_host` 의 짝. 호스트가 간격(0.25 초)마다 보낸 자기장 원 상태(`BattleRoyaleZone::writeState`)가 넷 메시지 표(`HubMatchNetMessage`)로 건너와
+  배틀로얄 자기장(클라이언트) — `hub_match_host` 의 짝. 호스트가 간격(0.25 초)마다 보낸 자기장 원 상태(`BattleRoyaleZone::writeState`)가 넷 메시지 표(`MatchNetMessage`)로 건너와
   이 프로세스의 자기장에 읽히고(`readState` 가 맞아야 값이 생긴다) 반지름이 들어오는지 본다.
 -->
 <Scenario name="game.testbed.netpair.hub_match_battle_royale_client" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">

@@ -1,8 +1,6 @@
 #include "pch.h"
 
-#include "Game/Samples/Hub/MatchNet/LaneBattleNetSession.h"
-
-#include "Core/Log/Logger.h"
+#include "Game/Framework/Kits/Genre/Strategy/LaneBattle/LaneBattleNetSession.h"
 
 namespace sw
 {
@@ -105,20 +103,5 @@ namespace sw
         command._type     = LaneCommandType::SetBot;
         command._value    = bBot ? 1 : 0;
         return command;
-    }
-
-    void LaneBattleNetTraits::reportSeated( int32 connectionID, int32 champion )
-    {
-        SW_LOG_INFO_ID( "LaneBattleNet.PeerJoined", "[LaneBattleNet] connection %# took the remote seat of champion %#", connectionID, champion );
-    }
-
-    void LaneBattleNetTraits::reportPeerLeft( int32 connectionID )
-    {
-        SW_LOG_INFO_ID( "LaneBattleNet.PeerLeft", "[LaneBattleNet] connection %# left the match world", connectionID );
-    }
-
-    void LaneBattleNetTraits::reportDesync( uint32 step )
-    {
-        SW_LOG_ERROR_ID( "LaneBattleNet.Desync", "[LaneBattleNet] the server's command of step %# does not apply here - the matches diverged", step );
     }
 } // namespace sw

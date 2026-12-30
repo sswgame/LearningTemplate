@@ -2,7 +2,7 @@
 
 #include "Core/Serialization/BitWriter.h"
 
-#include "Game/Samples/Hub/MatchNet/LaneBattleNetSession.h"
+#include "Game/Framework/Kits/Genre/Strategy/LaneBattle/LaneBattleNetSession.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
@@ -53,7 +53,7 @@ SW_TEST_CASE( LaneBattleNetTest, CommandBodyRoundTripAndRejects )
     buy._id       = "blade";
     buy._step     = 77;
     using Traits                    = sw::LaneBattleNetTraits;
-    using CommandMessage            = sw::HubMatchNetMessage::Table::MessageOf<sw::LaneCommandBody>;
+    using CommandMessage            = sw::test::NetBodyTestUtil::MessageOf<sw::LaneCommandBody>;
     const sw::LaneCommandBody body = Traits::makeBody( catalog, buy );
     sw::test::NetBodyTestUtil::expectStrict<CommandMessage>( body );
 

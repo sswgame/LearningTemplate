@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   공격로 대전 서버 권위 복제의 클라이언트(팀 1 첫 챔피언) — 서버 기록으로 밴픽이 지나 전투가 열리고, 와드(T) 명령이 서버를 거쳐 자기 판에 들어온다.
-  판에 들어간 명령은 서버가 받아들인 것뿐이라 PlayerCasts 가 오르면 왕복이 된 것이다. 어긋나면 로그 id `LaneBattleNet.Desync` 가 오류로 남는다.
+  판에 들어간 명령은 서버가 받아들인 것뿐이라 PlayerCasts 가 오르면 왕복이 된 것이다. 어긋나면 로그 id `MatchNet.Desync` 가 오류로 남는다.
 -->
 <Scenario name="game.testbed.netpair.hub_match_lane_battle_client" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<WaitUntil watch="LaneBattle.Phase" equals="1" timeout="180"/>

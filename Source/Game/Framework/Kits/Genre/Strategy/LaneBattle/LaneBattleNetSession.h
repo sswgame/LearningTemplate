@@ -4,18 +4,41 @@
  * @details 원격 자리는 호스트(챔피언 0)를 뺀 모두다. 서버가 온 차례대로 두 팀을 번갈아 앉힌다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Math/Math.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/LaneBattle/LaneBattleMatch.h"
-#include "Game/Samples/Hub/MatchNet/CommandLogNetSession.h"
+#include "Game/Framework/Runtime/Base/Network/CommandLogNetSession.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    /** @brief 공격로 대전의 명령 본문 · 자리 · 봇 · 로그입니다. */
+    /** @brief 공격로 대전 명령(`LaneCommand`)의 넷 본문입니다. 챔피언(`Draft`) · 아이템(`Buy` · `Sell`) id 는 카탈로그 목록 번호 + 1 로 싣고, 없으면 0 입니다. */
+    REFLECT()
+    struct LaneCommandBody
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        LaneCommandType _type{ LaneCommandType::Move };
+        PROPERTY()
+        int32 _champion{ 0 };
+        PROPERTY()
+        int32 _slot{ 0 };
+        PROPERTY()
+        int32 _value{ 0 };
+        PROPERTY()
+        float2 _point{};
+        PROPERTY()
+        uint32 _idCode{ 0 };
+        PROPERTY()
+        uint32 _step{ 0 };
+    };
+
+    /** @brief 공격로 대전의 명령 본문 · 자리 · 봇입니다. */
     REFLECT( DevReflect )
-    struct LaneBattleNetTraits
+    struct SW_KIT_API LaneBattleNetTraits
     {
         REFLECT_BODY( DevReflect );
         using Command = LaneCommand;
@@ -36,9 +59,6 @@ namespace sw
         static bool        isBot( const LaneBattleMatch& match, int32 champion );
         static LaneCommand makeBotCommand( int32 champion, bool bBot );
         static bool        isEnded( const LaneBattleMatch& match ) { return match.getPhase() == LanePhase::Ended; }
-        static void        reportSeated( int32 connectionID, int32 champion );
-        static void        reportPeerLeft( int32 connectionID );
-        static void        reportDesync( uint32 step );
 
     private:
         /** @brief @p order 번째(0 부터)로 온 원격 연결이 앉는 챔피언 번호입니다. 자리가 없으면 `kNoLaneIndex` 입니다. */

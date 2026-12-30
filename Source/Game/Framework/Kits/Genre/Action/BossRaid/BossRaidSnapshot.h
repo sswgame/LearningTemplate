@@ -2,7 +2,7 @@
  * @file BossRaidSnapshot.h
  * @brief 레이드를 여러 사람이 할 때 선 위로 오가는 것입니다 — 호스트가 보내는 판(`BossRaidSnapshot`)과 원격 공격대원이 올리는 조작(`BossRaidMemberInput`).
  * @details 호스트의 판이 정본이다. 클라이언트는 받은 판을 세이브를 읽는 길로 덮고(`BossRaidGameModeComponent::applyHostSnapshot`) 규칙을 돌리지 않는다.
- *          바이트는 스키마 결합형(`LayoutSerializer`)이라 범위 밖 값 · 상한을 넘는 목록은 쓰기 · 읽기가 실패한다. 게임이 넷 메시지 본문으로 싣는다(허브 `HubMatchNetMessage`).
+ *          바이트는 스키마 결합형(`LayoutSerializer`)이라 범위 밖 값 · 상한을 넘는 목록은 쓰기 · 읽기가 실패한다. 넷 판의 디렉터(`NetBossRaidGameModeComponent`)가 `MatchNetSession` 으로 싣는다.
  *          필드 순서가 와이어 형식이다.
  */
 #pragma once

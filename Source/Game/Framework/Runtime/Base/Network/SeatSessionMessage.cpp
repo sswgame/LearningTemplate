@@ -11,76 +11,41 @@
 namespace sw
 {
     SeatSessionServer::SeatSessionServer()
-        : _listPeer{}
+        : _peerTable{}
         , _listAction{}
         , _listVoice{}
         , _listRecord{}
         , _writer{}
         , _pPeers{ nullptr }
-        , _seatCount{ 0 }
-        , _firstRemoteSeat{ 0 }
         , _lastVoiceEpoch{ 0 }
     {
     }
 
     void SeatSessionServer::initialize( INetPeers* pPeers, int32 seatCount, int32 firstRemoteSeat )
     {
-        _pPeers          = pPeers;
-        _seatCount       = MathUtil::clamp( seatCount, 0, SeatSessionMessage::kMaxSeatCount );
-        _firstRemoteSeat = firstRemoteSeat;
-        _listPeer.clear();
+        _pPeers = pPeers;
+        _peerTable.initialize( firstRemoteSeat, MathUtil::clamp( seatCount, 0, SeatSessionMessage::kMaxSeatCount ) );
         _listAction.clear();
         _listVoice.clear();
         _listRecord.clear();
     }
 
-    SeatSessionServer::Peer* SeatSessionServer::findPeerByConnection( int32 connectionID )
-    {
-        return VectorUtil::findBy<&Peer::_connectionID>( _listPeer, connectionID );
-    }
-
-    const SeatSessionServer::Peer* SeatSessionServer::findPeerBySeat( int32 seat ) const
-    {
-        for ( const Peer& peer : _listPeer )
-        {
-            if ( peer._seat == seat && seat != SeatSessionMessage::kNoSeat )
-                return &peer;
-        }
-        return nullptr;
-    }
-
     void SeatSessionServer::onPeerEnteredWorld( int32 connectionID )
     {
-        onPeerLeftWorld( connectionID );
-        Peer peer;
-        peer._connectionID = connectionID;
-        peer._voiceEpoch   = ++_lastVoiceEpoch;
-        for ( int32 seat = _firstRemoteSeat; seat < _seatCount; ++seat )
-        {
-            if ( findPeerBySeat( seat ) != nullptr )
-                continue;
-            peer._seat = seat;
-            break;
-        }
-        _listPeer.push_back( peer );
+        _peerTable.release( connectionID ); // 다시 들어온 연결은 새 흐름이다
+        _peerTable.assign( connectionID )._voiceEpoch = ++_lastVoiceEpoch;
     }
 
     void SeatSessionServer::onPeerLeftWorld( int32 connectionID )
     {
-        for ( size_t index = 0; index < _listPeer.size(); ++index )
-        {
-            if ( _listPeer[index]._connectionID != connectionID )
-                continue;
-            _listPeer.erase( _listPeer.begin() + static_cast<ptrdiff_t>( index ) );
-            return;
-        }
+        _peerTable.release( connectionID );
     }
 
     void SeatSessionServer::flush( float32 deltaSeconds )
     {
         if ( _pPeers == nullptr )
             return;
-        for ( Peer& peer : _listPeer )
+        for ( Peer& peer : _peerTable.getMutableAll() )
         {
             const float32 refilled = peer._voiceBudget + deltaSeconds * SeatSessionMessage::kVoiceBlocksPerSec;
             peer._voiceBudget      = MathUtil::min( refilled, SeatSessionMessage::kVoiceBurstBlocks );
@@ -88,10 +53,10 @@ namespace sw
                 continue;
             peer._bNeedsWelcome = SW_FALSE;
             if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionWelcomeMessage>( SeatWelcomeBody{ peer._seat } ) )
-                (void)_writer.send( *_pPeers, NetSendTarget::connection( peer._connectionID ) );
+                (void)_writer.send( *_pPeers, NetSendTarget::connection( peer._connection ) );
             for ( const SeatRecord& record : _listRecord )
             {
-                sendRecord( peer._connectionID, record );
+                sendRecord( peer._connection, record );
             }
         }
     }
@@ -103,7 +68,7 @@ namespace sw
         input._move._x = MathUtil::clamp( input._move._x, -1.0f, 1.0f );
         input._move._y = MathUtil::clamp( input._move._y, -1.0f, 1.0f );
         input._move    = input._move.clampedToLength( 1.0f );
-        Peer* pPeer    = findPeerByConnection( context._connectionID );
+        Peer* pPeer    = _peerTable.find( context._connectionID );
         // 비신뢰 채널은 순서를 바꾼다 — 낡은 입력이 새 것을 덮지 않고, 적용 확인(`_sequence`)이 되돌아가지 않는다
         if ( pPeer != nullptr && input._sequence > pPeer->_input._sequence )
             pPeer->_input = input;
@@ -112,7 +77,7 @@ namespace sw
 
     NetHandleResult SeatSessionServer::receive( NetMessageKey<SeatSessionActionMessage>, const NetMessageContext& context, const SeatActionBody& body )
     {
-        const Peer* pPeer   = findPeerByConnection( context._connectionID );
+        const Peer* pPeer   = _peerTable.find( context._connectionID );
         const bool  bRoom   = _listAction.size() < SeatSessionMessage::kMaxQueuedActions;
         const bool  bSeated = pPeer != nullptr && pPeer->_seat != SeatSessionMessage::kNoSeat;
         if ( bSeated == false || bRoom == false )
@@ -125,7 +90,7 @@ namespace sw
     {
         if ( body._bytes.empty() )
             return NetHandleResult::Malformed;
-        Peer* pPeer = findPeerByConnection( context._connectionID );
+        Peer* pPeer = _peerTable.find( context._connectionID );
         if ( pPeer == nullptr || pPeer->_seat == SeatSessionMessage::kNoSeat )
             return NetHandleResult::Handled;
         if ( body._sequence <= pPeer->_voiceSequence )
@@ -142,7 +107,7 @@ namespace sw
     uint32 SeatSessionServer::getRemoteMask() const
     {
         uint32 mask = 0;
-        for ( const Peer& peer : _listPeer )
+        for ( const Peer& peer : _peerTable.getAll() )
         {
             if ( peer._seat != SeatSessionMessage::kNoSeat )
                 mask |= 1u << peer._seat;
@@ -152,15 +117,15 @@ namespace sw
 
     optional<int32> SeatSessionServer::findConnection( int32 seat ) const
     {
-        const Peer* pPeer = findPeerBySeat( seat );
+        const Peer* pPeer = _peerTable.findBySeat( seat );
         if ( pPeer == nullptr )
             return nullopt;
-        return pPeer->_connectionID;
+        return pPeer->_connection;
     }
 
     const SeatInput* SeatSessionServer::findInput( int32 seat ) const
     {
-        const Peer* pPeer = findPeerBySeat( seat );
+        const Peer* pPeer = _peerTable.findBySeat( seat );
         return pPeer != nullptr ? &pPeer->_input : nullptr;
     }
 
@@ -184,25 +149,19 @@ namespace sw
         if ( _pPeers == nullptr || size > SeatSessionMessage::kMaxStateBytes )
             return false;
         const NetChannelType channel = size > SeatSessionMessage::kMaxUnreliableState ? NetChannelType::ReliableOrdered : NetChannelType::Unreliable;
-        SeatStateBody        body{ 0, bytes };
-        for ( Peer& peer : _listPeer )
-        {
-            if ( peer._seat != seat )
-                continue;
-            body._sequence = ++peer._stateSequence;
-            if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionStateMessage>( body, channel ) )
-                (void)_writer.send( *_pPeers, NetSendTarget::connection( peer._connectionID ) );
-        }
+        Peer*                pPeer   = _peerTable.findBySeat( seat );
+        if ( pPeer != nullptr && _writer.writeMessage<SeatSessionMessage::Table, SeatSessionStateMessage>( SeatStateBody{ ++pPeer->_stateSequence, bytes }, channel ) )
+            (void)_writer.send( *_pPeers, NetSendTarget::connection( pPeer->_connection ) );
         return true;
     }
 
     void SeatSessionServer::sendHeard( int32 listenerSeat, const SeatHeardBody& block )
     {
-        const Peer* pPeer = findPeerBySeat( listenerSeat );
+        const Peer* pPeer = _peerTable.findBySeat( listenerSeat );
         if ( _pPeers == nullptr || pPeer == nullptr )
             return;
         if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionHeardMessage>( block ) )
-            (void)_writer.send( *_pPeers, NetSendTarget::connection( pPeer->_connectionID ) );
+            (void)_writer.send( *_pPeers, NetSendTarget::connection( pPeer->_connection ) );
     }
 
     void SeatSessionServer::sendRecord( int32 connectionID, const SeatRecord& record )
@@ -238,10 +197,10 @@ namespace sw
             return;
         }
         pRecord->_bytes = bytes;
-        for ( const Peer& peer : _listPeer )
+        for ( const Peer& peer : _peerTable.getAll() )
         {
             if ( peer._bNeedsWelcome == SW_FALSE )
-                sendRecord( peer._connectionID, *pRecord ); // 아직 인사 전인 연결은 `flush` 가 전부 보낸다
+                sendRecord( peer._connection, *pRecord ); // 아직 인사 전인 연결은 `flush` 가 전부 보낸다
         }
     }
 

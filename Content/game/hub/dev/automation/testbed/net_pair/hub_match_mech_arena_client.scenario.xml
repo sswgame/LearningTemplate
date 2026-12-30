@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  메카 아레나 판 스냅샷(클라이언트) — `hub_match_host` 의 짝. 호스트가 간격(0.2 초)마다 보낸 스냅샷이 넷 메시지 표(`HubMatchNetMessage`)로 건너와 틱이 오르는지 본다.
+  메카 아레나 판 스냅샷(클라이언트) — `hub_match_host` 의 짝. 호스트가 간격(0.2 초)마다 보낸 스냅샷이 넷 메시지 표(`MatchNetMessage`)로 건너와 틱이 오르는지 본다.
 -->
 <Scenario name="game.testbed.netpair.hub_match_mech_arena_client" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900">
 	<WaitUntil watch="MechArenaNet.SnapshotTick" atLeast="1" timeout="120"/>
