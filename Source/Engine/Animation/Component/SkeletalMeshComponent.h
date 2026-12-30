@@ -244,7 +244,7 @@ namespace sw
          *          자동 마스크는 이 유닛의 포즈를 다른 유닛이 읽으면(리더 · 리그 대상, `hasAnimationDependents`) 쓰지 않는다. 따르는 쪽이 어느 본을 쓰는지 이 메시로 알 수 없다.
          */
         const uint8* findBoneLODMask() const;
-        /** @brief 본 LOD 마스크 단계 수입니다(0 이면 본 LOD 없음). 단계 n 은 메시 LOD n 에 맞춰 고릅니다(`AnimationSubsystem::updateLOD`). */
+        /** @brief 본 LOD 마스크 단계 수입니다(0 이면 본 LOD 없음). 단계 n 은 메시 LOD n 에 맞춰 고릅니다(`AnimationSubsystem::LODBudget::update`). */
         uint32 getBoneLODMaskCount() const { return _boneLODMasks.getMaskCount(); }
         /** @brief 이번 단계에서 풀어 내는 본 수입니다(마스크가 없으면 전부). 감시 값 `Animation.EvaluatedBones` 가 더한다. */
         uint32 getEvaluatedBoneCount() const;
@@ -346,7 +346,7 @@ namespace sw
     private:
         /**
          * @class LODClient
-         * @brief 유닛이 LOD 판정(`AnimationSubsystem::updateLOD`)에 노출하는 인터페이스 구현입니다. 컴포넌트가 하나 보관하고 시스템에 등록합니다.
+         * @brief 유닛이 LOD 판정(`AnimationSubsystem::LODBudget::update`)에 노출하는 인터페이스 구현입니다. 컴포넌트가 하나 보관하고 시스템에 등록합니다.
          */
         class SW_API LODClient final : public IAnimationLODClient
         {

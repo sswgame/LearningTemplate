@@ -327,7 +327,7 @@ namespace sw
         MeshComponent::onRegister( manager );
         _pAnimationSystem = &manager.getSubsystem<AnimationSubsystem>();
         _pAnimationSystem->registerMesh( this );
-        _lodRegistration = _pAnimationSystem->registerLODClient( &_lodClient );
+        _lodRegistration = _pAnimationSystem->getLODBudget().registerClient( &_lodClient );
         _updatePhase     = _pAnimationSystem->takeUpdatePhase();
     }
 

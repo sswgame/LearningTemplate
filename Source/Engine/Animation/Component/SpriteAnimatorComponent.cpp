@@ -144,7 +144,7 @@ namespace sw
     {
         Component::onRegister( manager );
         _pAnimationSystem = &manager.getSubsystem<AnimationSubsystem>();
-        _lodRegistration  = _pAnimationSystem->registerLODClient( &_lodClient );
+        _lodRegistration  = _pAnimationSystem->getLODBudget().registerClient( &_lodClient );
         _updatePhase      = _pAnimationSystem->takeUpdatePhase();
     }
 

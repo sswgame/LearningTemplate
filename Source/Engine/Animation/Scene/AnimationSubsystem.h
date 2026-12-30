@@ -183,24 +183,90 @@ namespace sw
         /** @brief 등록된 애니메이션 유닛(등록 순서). */
         using MeshList = OrderedList<SkeletalMeshComponent>;
 
-        /** @brief 그림자를 드리우는 점광 · 스포트 하나의 닿는 범위입니다(화면 밖 유닛의 그림자가 화면에 닿는지 판정). */
-        struct ShadowLight
+        /**
+         * @struct DependencyEdge
+         * @brief 의존 간선 하나입니다. 위 유닛의 모든 단계가 끝난 뒤에야 아래 유닛이 시작합니다(리더 포즈 · 부착 대상 · 리그 대상 모두 위 유닛의 최종 포즈를 읽는다).
+         * @details 번호는 `MeshList` 의 위치입니다. 이 뜻을 지키는 순서는 `ComponentPartition` 의 성분 안 순서(유닛 먼저, 한 유닛의 네 포즈 단계를 이어서)입니다.
+         *          "단계마다 위 유닛이 먼저" 인 순서는 이 뜻을 지키지 못한다 — 아래 유닛의 기본 포즈 단계가 위 유닛의 부착 · 후처리 단계보다 먼저 돌아 최종이 아닌 포즈를 읽는다.
+         *          리타깃 원본도 이 뜻으로 읽는다: 원본의 후처리(IK · 스프링)까지 끝난 최종 포즈를 옮긴다(언리얼 `Retarget Pose From Mesh` 도 원본 메시 컴포넌트의 평가가 끝난 포즈를 읽는다).
+         */
+        struct DependencyEdge
         {
-            float3  _position;
-            float3  _direction;             ///< 스포트 원뿔 축
-            float32 _radius{ 0.0f };        ///< 빛이 닿는 거리 — 그림자도 여기까지다
-            float32 _coneHalfAngle{ 0.0f }; ///< 스포트 바깥 원뿔 반각(라디안). 점광은 π 라 모든 방향이다
+            uint32 _upstream;  ///< 위 유닛 번호다
+            uint32 _dependent; ///< 아래 유닛 번호다
         };
 
         /**
          * @class ComponentPartition
          * @brief 의존으로 이어진 유닛 묶음(연결 성분)의 목록입니다. 성분 하나가 유닛 구간 하나이고, 구간 안은 위상 순서(위 유닛이 먼저)입니다.
          * @details 성분 사이에는 의존이 없어 서로 병렬로 돌 수 있고, 성분 안은 `DependencyEdge` 의 뜻대로 직렬로 돌면 된다. 성분은 가장 앞선 등록 순서의 유닛이 앞선 것부터 놓인다.
-         *          고리에 든 유닛과 그 아래 유닛은 등록 순서로 구간의 뒤에 놓인다(순서를 강제하지 않는다 — 고리는 데이터 오류다). 채우는 일은 `AnimationSubsystem` 만 한다.
+         *          고리에 든 유닛과 그 아래 유닛은 등록 순서로 구간의 뒤에 놓인다(순서를 강제하지 않는다 — 고리는 데이터 오류다). 채우는 길은 둘이다: 간선으로 전부 짓기(`Builder`)와
+         *          이미 지은 것에서 일하는 유닛만 차례로 더하기(`appendMesh` · `closeComponent`).
          */
         class ComponentPartition
         {
         public:
+            /**
+             * @class Builder
+             * @brief 유닛과 의존 간선으로 성분을 짓습니다. 위상 정렬(Kahn)한 뒤 같은 간선으로 유닛을 성분으로 묶고(union-find) 성분마다 위상 순서대로 놓습니다.
+             * @details 짓는 데만 쓰는 버퍼를 여기 두고 재사용한다. 프레임마다 채우는 활성 목록(`AnimationSubsystem::getActiveComponents`)은 이 버퍼를 들지 않는다.
+             */
+            class SW_API Builder
+            {
+            public:
+                /** @brief @p outPartition 을 비우고 다시 짓습니다. 간선의 번호는 @p listSkeletalMesh 의 위치이고, 같은 위 유닛의 아래 유닛은 @p listEdge 순서로 풉니다. */
+                void build( ComponentPartition& outPartition, const vector<SkeletalMeshComponent*>& listSkeletalMesh, const vector<DependencyEdge>& listEdge );
+
+            private:
+                /** @brief 1 단계: 간선을 위 유닛별 구간(CSR)으로 정렬하고 유닛마다 위 유닛 수를 셉니다. */
+                void groupEdgesByUpstream( uint32 skeletalMeshCount, const vector<DependencyEdge>& listEdge );
+                /** @brief 2 단계: Kahn 위상 정렬로 `_listOrder` 를 채웁니다. 고리가 있으면 순서가 유닛 수보다 짧게 남습니다. */
+                void sortMeshesTopologically( uint32 skeletalMeshCount );
+                /** @brief 3 단계(고리가 있을 때만): 고리의 유닛과 그 아래 유닛을 오류로 알리고 등록 순서로 순서 배열 뒤에 붙입니다. */
+                void appendCyclicMeshes( const vector<SkeletalMeshComponent*>& listSkeletalMesh );
+                /** @brief 4 단계: 간선으로 이어진 유닛을 성분으로 묶어(union-find) `_listComponentOf` 를 채우고 성분 수를 돌려줍니다. */
+                [[nodiscard]] uint32 groupMeshesIntoComponents( uint32 skeletalMeshCount, const vector<DependencyEdge>& listEdge );
+                /** @brief 5 단계: 성분별 구간을 세고 위상 순서대로 유닛을 구간에 놓습니다. */
+                void placeMeshesInComponents( ComponentPartition& outPartition, const vector<SkeletalMeshComponent*>& listSkeletalMesh, const vector<DependencyEdge>& listEdge, uint32 componentCount );
+
+            private:
+                vector<uint32> _listPendingCount;    ///< 유닛마다 아직 놓이지 않은 위 유닛 수다
+                vector<uint32> _listDependentStart;  ///< 위 유닛마다 `_listDependent` 안의 아래 유닛 구간 시작이다(끝 하나 더)
+                vector<uint32> _listDependentCursor; ///< 아래 유닛 구간을 채우는 위치다
+                vector<uint32> _listDependent;       ///< 위 유닛별로 모은 아래 유닛 번호다
+                vector<uint32> _listOrder;           ///< 위상 순서로 이은 유닛 번호다(Kahn 의 큐를 겸한다). 고리의 남은 유닛은 등록 순서로 뒤에 온다
+                UnionFind      _componentSets;       ///< 간선으로 이어진 유닛의 성분이다(대표는 성분에서 가장 작은 번호)
+                vector<uint32> _listComponentOf;     ///< 유닛마다 성분 번호다
+                vector<uint32> _listComponentCursor; ///< 성분 구간을 채우는 칸 번호다
+            };
+
+            void clear()
+            {
+                _listSkeletalMesh.clear();
+                _listStart.clear();
+                _maxComponentSize = 0;
+                _bCycle           = SW_FALSE;
+            }
+            /** @brief 유닛 하나를 지금 모으는 성분의 끝에 더합니다. 성분은 `closeComponent` 가 닫습니다. */
+            void appendMesh( SkeletalMeshComponent* pSkeletalMesh ) { _listSkeletalMesh.push_back( pSkeletalMesh ); }
+            /** @brief 모으던 성분을 닫습니다. 더한 유닛이 없으면 성분을 만들지 않습니다. */
+            void closeComponent()
+            {
+                const uint32 start = _listStart.empty() ? 0u : _listStart.back();
+                const uint32 end   = getSkeletalMeshCount();
+                if ( start == end )
+                    return;
+                if ( _listStart.empty() )
+                    _listStart.push_back( start );
+                _listStart.push_back( end );
+                _maxComponentSize = MathUtil::max( _maxComponentSize, end - start );
+            }
+            /**
+             * @brief 유닛 하나짜리 성분 가운데 그 유닛이 @p uniqueRemoval 에 든 것을 뺍니다(남은 성분의 순서와 안쪽 순서는 그대로).
+             * @details 해제된 외톨이 유닛을 평가 전에 한 번에 빼는 길입니다(`AnimationSubsystem::flushSingletonRemoval`). 제자리에서 접으므로 할당이 없습니다.
+             */
+            void removeSingletons( const unordered_set<const SkeletalMeshComponent*>& uniqueRemoval );
+
             /** @brief 성분 수입니다. */
             uint32 getComponentCount() const { return _listStart.empty() ? 0u : static_cast<uint32>( _listStart.size() - 1 ); }
             /** @brief 모든 성분의 유닛 수 합입니다. */
@@ -213,64 +279,68 @@ namespace sw
             uint32 getComponentEnd( uint32 componentIndex ) const { return _listStart[componentIndex + 1]; }
             /** @brief 성분 순서로 이어 붙인 유닛 전부입니다. */
             const vector<SkeletalMeshComponent*>& getSkeletalMeshes() const { return _listSkeletalMesh; }
-            /** @brief 의존 고리가 있었으면 true 입니다(`AnimationSubsystem` 이 지을 때 정한다). 고리의 유닛은 한 성분 구간의 뒤에 등록 순서로 놓여 있습니다. */
+            /** @brief 의존 고리가 있었으면 true 입니다(`Builder` 가 지을 때 정한다). 고리의 유닛은 한 성분 구간의 뒤에 등록 순서로 놓여 있습니다. */
             bool hasCycle() const { return _bCycle == SW_TRUE; }
 
         private:
-            friend class AnimationSubsystem;
-
-            void clear()
-            {
-                _listSkeletalMesh.clear();
-                _listStart.clear();
-                _maxComponentSize = 0;
-                _bCycle           = SW_FALSE;
-            }
-            /**
-             * @brief 유닛 하나짜리 성분 가운데 그 유닛이 @p uniqueRemoval 에 든 것을 뺍니다(남은 성분의 순서와 안쪽 순서는 그대로).
-             * @details 해제된 외톨이 유닛을 평가 전에 한 번에 빼는 길입니다(`AnimationSubsystem::flushSingletonRemoval`). 제자리에서 접으므로 할당이 없습니다.
-             */
-            void removeSingletons( const unordered_set<const SkeletalMeshComponent*>& uniqueRemoval )
-            {
-                const uint32 componentCount = getComponentCount();
-                uint32       writeMesh      = 0;
-                uint32       writeComponent = 0;
-                for ( uint32 componentIndex = 0; componentIndex < componentCount; ++componentIndex )
-                {
-                    const uint32 start = _listStart[componentIndex];
-                    const uint32 end   = _listStart[componentIndex + 1];
-                    if ( end - start == 1 )
-                    {
-                        const SkeletalMeshComponent* pKey = _listSkeletalMesh[start];
-                        if ( ContainerUtil::contains( uniqueRemoval, pKey ) )
-                            continue;
-                    }
-                    _listStart[writeComponent++] = writeMesh; // 쓰는 자리는 읽은 자리를 앞서지 않으므로 아직 읽지 않은 칸을 덮지 않는다
-                    for ( uint32 slot = start; slot < end; ++slot )
-                    {
-                        _listSkeletalMesh[writeMesh++] = _listSkeletalMesh[slot];
-                    }
-                }
-                _listStart[writeComponent] = writeMesh;
-                _listStart.resize( writeComponent + 1 );
-                _listSkeletalMesh.resize( writeMesh );
-                updateMaxComponentSize();
-            }
             /** @brief `_listStart` 을 보고 가장 큰 성분의 크기를 다시 셉니다. */
-            void updateMaxComponentSize()
-            {
-                _maxComponentSize = 0;
-                for ( size_t componentIndex = 0; componentIndex + 1 < _listStart.size(); ++componentIndex )
-                {
-                    _maxComponentSize = MathUtil::max( _maxComponentSize, _listStart[componentIndex + 1] - _listStart[componentIndex] );
-                }
-            }
+            void updateMaxComponentSize();
 
         private:
             vector<SkeletalMeshComponent*> _listSkeletalMesh;      ///< 성분 순서로 이어 붙인 유닛이다
             vector<uint32>                 _listStart;             ///< 성분마다 `_listSkeletalMesh` 안의 시작 칸이다(끝 하나 더, 비어 있으면 성분이 없다)
             uint32                         _maxComponentSize{ 0 }; ///< 가장 큰 성분의 유닛 수다
             uint8                          _bCycle{ SW_FALSE };    ///< 의존 고리가 있었다
+        };
+
+        /**
+         * @class LODBudget
+         * @brief LOD 클라이언트의 등록 · 판정(가시성, 화면 크기, 주기, 본 LOD) · 예산 배분 · 적용을 맡습니다. 뷰는 시스템이 넘깁니다(`AnimationSubsystem::setLODViews`).
+         */
+        class SW_API LODBudget
+        {
+        public:
+            /** @brief 그림자를 드리우는 점광 · 스포트 하나의 닿는 범위입니다(화면 밖 유닛의 그림자가 화면에 닿는지 판정). */
+            struct ShadowLight
+            {
+                float3  _position;
+                float3  _direction;             ///< 스포트 원뿔 축
+                float32 _radius{ 0.0f };        ///< 빛이 닿는 거리 — 그림자도 여기까지다
+                float32 _coneHalfAngle{ 0.0f }; ///< 스포트 바깥 원뿔 반각(라디안). 점광은 π 라 모든 방향이다
+            };
+
+            LODBudget();
+            ~LODBudget() = default;
+
+            LODBudget( const LODBudget& )            = delete;
+            LODBudget& operator=( const LODBudget& ) = delete;
+
+            /** @brief LOD 판정을 받을 대상을 등록하고 그 구독을 돌려줍니다(유닛, 스프라이트 애니메이터). 구독이 사라지면 빠집니다. nullptr · 이미 등록했으면 빈 구독입니다. */
+            [[nodiscard]] Subscription registerClient( IAnimationLODClient* pClient );
+            /** @brief @p views 로 판정해 클라이언트에 알립니다. @p bViewsSet 이 거짓이면(뷰를 받은 적이 없다) LOD 가 꺼진 것으로 보고 지난 판정만 한 번 되돌립니다. */
+            void update( GameObjectManager& manager, const LODViewSet& views, bool bViewsSet );
+            /** @brief 지난 판정에서 예산 배분 뒤의 예상 비용(마이크로초)입니다. */
+            float32 getExpectedEvaluationMicroseconds() const { return _expectedEvaluationMicroseconds; }
+
+        private:
+            /** @brief 빛이 닿는 구가 어느 뷰에든 걸리는 그림자 점광 · 스포트를 `_listScratchShadowLight` 에 모읍니다(게임 스레드). */
+            void collectShadowLights( const GameObjectManager& manager, const LODViewSet& views );
+            /** @brief 클라이언트 구독이 풀렸습니다. 목록에서 뺍니다(주소로만 찾는다). */
+            void releaseClient( IAnimationLODClient* pClient );
+
+        private:
+            OrderedList<IAnimationLODClient> _lodClientList;          ///< 등록 순서 — 판정 · 예산 순서
+            vector<AnimationLODState>        _listScratchState;       ///< 판정 중 클라이언트별 상태다(재사용)
+            vector<AnimationBudgetItem>      _listScratchBudgetItem;  ///< 예산 배분 입력(재사용)
+            vector<ShadowLight>              _listScratchShadowLight; ///< 어느 뷰에든 닿는 그림자 점광 · 스포트(재사용)
+            AnimationLODSettings             _settings;
+            float32                          _expectedEvaluationMicroseconds;
+            AsyncLoadState                   _settingsState; ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) LOD 를 판정하지 않는다(코드 기본 표로 대신하지 않는다)
+            uint8                            _bApplied;      ///< 지난 프레임에 판정을 적용했다. 꺼질 때 한 번 되돌린다
+
+        private:
+            /** @brief 클라이언트 등록의 구독입니다(목록이 O(1) 순서 보존 목록이라 `RegistrationList::subscribe` 가 아니다). 풀리면 `releaseClient` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
+            Subscription::Target<IAnimationLODClient> _clientSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<IAnimationLODClient>::ReleaseFunction, &LODBudget::releaseClient, this ) };
         };
 
         REFLECT_BODY( DevReflect );
@@ -311,9 +381,10 @@ namespace sw
         /** @brief 의존이나 리더가 바뀌었음을 알립니다. 다음 평가가 성분을 다시 만듭니다. */
         void markOrderDirty() { _bOrderDirty = SW_TRUE; }
 
-        // --- LOD (AnimationLOD.h) ---
-        /** @brief LOD 판정을 받을 대상을 등록하고 그 구독을 돌려줍니다(유닛, 스프라이트 애니메이터). 구독이 사라지면 빠집니다. nullptr · 이미 등록했으면 빈 구독입니다. */
-        [[nodiscard]] Subscription registerLODClient( IAnimationLODClient* pClient );
+        // --- LOD ---
+        /** @brief LOD 클라이언트의 등록과 판정을 맡는 단위입니다. */
+        LODBudget&       getLODBudget() { return _lodBudget; }
+        const LODBudget& getLODBudget() const { return _lodBudget; }
         /**
          * @brief 다음 평가가 쓸 뷰 목록입니다(주 시점과 추가 뷰). 엔진 루프가 프레임마다 넣습니다. 한 번도 넣지 않았으면 LOD 는 꺼져 있습니다
          *        (모든 클라이언트가 보이고 매 프레임 평가합니다. 테스트, 서버, 뷰가 없는 실행이 그렇습니다).
@@ -326,8 +397,6 @@ namespace sw
          */
         void setPendingLODView( const LODView& view );
         void clearPendingLODView();
-        /** @brief 지난 판정에서 예산 배분 뒤의 예상 비용(마이크로초)입니다. */
-        float32 getExpectedEvaluationMicroseconds() const { return _expectedEvaluationMicroseconds; }
         /** @brief 지난 평가에서 실제로 포즈를 만든 유닛 수입니다. */
         uint32 getPoseEvaluatedMeshCount() const { return _poseEvaluatedMeshCount; }
         /** @brief 지난 평가에서 포즈를 만든 유닛이 풀어 낸 본 수의 합입니다(본 LOD 가 뺀 본은 세지 않는다 — 감시 값 `Animation.EvaluatedBones`). */
@@ -366,37 +435,31 @@ namespace sw
 
     private:
         /**
-         * @struct DependencyEdge
-         * @brief 의존 간선 하나입니다. 위 유닛의 모든 단계가 끝난 뒤에야 아래 유닛이 시작합니다(리더 포즈 · 부착 대상 · 리그 대상 모두 위 유닛의 최종 포즈를 읽는다).
-         * @details 번호는 `MeshList` 의 위치입니다. 이 뜻을 지키는 순서는 `ComponentPartition` 의 성분 안 순서(유닛 먼저, 한 유닛의 네 포즈 단계를 이어서)입니다.
-         *          "단계마다 위 유닛이 먼저" 인 순서는 이 뜻을 지키지 못한다 — 아래 유닛의 기본 포즈 단계가 위 유닛의 부착 · 후처리 단계보다 먼저 돌아 최종이 아닌 포즈를 읽는다.
-         *          리타깃 원본도 이 뜻으로 읽는다: 원본의 후처리(IK · 스프링)까지 끝난 최종 포즈를 옮긴다(언리얼 `Retarget Pose From Mesh` 도 원본 메시 컴포넌트의 평가가 끝난 포즈를 읽는다).
+         * @class GroupSync
+         * @brief 같은 이름의 동기 그룹끼리 플레이어의 위상을 맞춥니다. 활성 유닛이 있는 프레임마다 쓰는 배열과 맵을 들고 재사용합니다.
          */
-        struct DependencyEdge
+        class GroupSync
         {
-            uint32 _upstream;  ///< 위 유닛 번호다
-            uint32 _dependent; ///< 아래 유닛 번호다
+        public:
+            /** @brief @p listActive 의 유닛이 내는 플레이어를 그룹으로 모아 맞춥니다. 같은 그룹에서 가중치가 같으면 @p listActive 순서의 앞이 리더입니다. */
+            void synchronize( const vector<SkeletalMeshComponent*>& listActive );
+
+        private:
+            vector<AnimationPlayer*>             _listPlayer;
+            vector<float32>                      _listWeight;
+            vector<hashed_string>                _listGroup;
+            unordered_map<hashed_string, uint32> _mapGroupIndex;
+            vector<uint32>                       _listGroupOfPlayer;
+            vector<uint32>                       _listGroupStart; ///< 그룹마다 시작 위치(누적 전에는 개수를 센다)
+            vector<AnimationPlayer*>             _listSortedPlayer;
+            vector<float32>                      _listSortedWeight;
+            vector<uint32>                       _listCursor;
         };
 
-        /** @brief LOD 판정(가시성, 화면 크기, 주기, 본 LOD, 예산)을 하고 클라이언트에 알립니다. */
-        void updateLOD();
-        /** @brief 빛이 닿는 구가 어느 뷰에든 걸리는 그림자 점광 · 스포트를 `_listScratchShadowLight` 에 모읍니다(게임 스레드). */
-        void collectShadowLights();
-        /**
-         * @brief 의존을 해석해 성분을 다시 만듭니다. 간선을 모아 위상 정렬(Kahn)하고, 같은 간선으로 유닛을 성분으로 묶은 뒤(union-find) 성분마다 위상 순서대로 유닛을 놓습니다.
-         *        임시 버퍼(`_listScratch*`)와 성분 벡터의 용량을 재사용합니다.
-         */
+        /** @brief 의존을 해석해 성분을 다시 짓습니다(`ComponentPartition::Builder`). */
         void rebuildComponents();
-        /** @brief `rebuildComponents` 1 단계: 의존 간선을 모아 위 유닛별 구간(CSR)으로 정렬합니다. 유닛의 "아래 유닛이 있음" 표시도 이때 갱신합니다. */
-        void collectDependencyEdges( const vector<SkeletalMeshComponent*>& listSkeletalMesh );
-        /** @brief `rebuildComponents` 2 단계: Kahn 위상 정렬로 `_listScratchOrder` 를 채웁니다. 고리가 있으면 순서가 유닛 수보다 짧게 남습니다. */
-        void sortMeshesTopologically( uint32 skeletalMeshCount );
-        /** @brief `rebuildComponents` 3 단계: 고리의 유닛과 그 아래 유닛을 오류로 알리고 등록 순서로 순서 배열 뒤에 붙입니다. */
-        void appendCyclicMeshes( const vector<SkeletalMeshComponent*>& listSkeletalMesh );
-        /** @brief `rebuildComponents` 4 단계: 간선으로 이어진 유닛을 성분으로 묶어(union-find) `_listScratchComponentOf` 를 채우고 성분 수를 돌려줍니다. */
-        [[nodiscard]] uint32 groupMeshesIntoComponents( uint32 skeletalMeshCount );
-        /** @brief `rebuildComponents` 5 단계: 성분별 구간을 세고 위상 순서대로 유닛을 `_componentAll` 의 구간에 놓습니다. */
-        void placeMeshesInComponents( const vector<SkeletalMeshComponent*>& listSkeletalMesh, uint32 componentCount );
+        /** @brief 유닛의 의존 핸들을 풀어 `_listScratchEdge` 에 간선을 모으고, 유닛의 "아래 유닛이 있음" 표시를 고칩니다. */
+        void collectDependencyEdges();
         /** @brief 해제된 외톨이 유닛(`unregisterMesh`)을 성분 목록(유닛 하나짜리 성분)에서 한 번에 뺍니다. 성분을 다시 지을 예정이면 모아 둔 것만 버립니다. */
         void flushSingletonRemoval();
         /**
@@ -411,29 +474,8 @@ namespace sw
         void runPosePhases();
         /** @brief 프레임을 마칩니다 — 군중을 닫고 되감기 기록을 남깁니다. */
         void endEvaluationFrame( float32 deltaSeconds );
-        /** @brief 같은 이름의 동기 그룹끼리 위상을 맞춥니다. */
-        void synchronizeGroups();
-        /** @brief `synchronizeGroups` 의 배열과 맵입니다. 활성 유닛이 있는 프레임마다 쓰므로 들고 재사용한다. */
-        struct GroupSyncScratch
-        {
-            vector<AnimationPlayer*>             _listPlayer;
-            vector<float32>                      _listWeight;
-            vector<hashed_string>                _listGroup;
-            unordered_map<hashed_string, uint32> _mapGroupIndex;
-            vector<uint32>                       _listGroupOfPlayer;
-            vector<uint32>                       _listGroupStart;
-            vector<AnimationPlayer*>             _listSortedPlayer;
-            vector<float32>                      _listSortedWeight;
-            vector<uint32>                       _listCursor;
-        };
         /** @brief 군중 공유를 켠 유닛의 묶음, 사본, VAT 를 정하고 묶음을 평가합니다(시간 단계 뒤). */
         void updateCrowd();
-        /** @brief LOD 클라이언트 구독이 풀렸습니다. 목록에서 뺍니다(주소로만 찾는다). */
-        void releaseLODClient( IAnimationLODClient* pClient );
-        /** @brief 필수 표 @p outSettings 를 @p assetPath 에서 읽습니다. 못 읽으면 단언하고 `Failed` 입니다(@p pWhat 은 로그에 찍는 표 이름). */
-        template <typename TSettings>
-        static AsyncLoadState loadRequiredTable( TSettings& outSettings, const string& assetPath, const utf8* pWhat );
-
         /** @brief 한 프레임을 평가합니다(게임 스레드, 틱 뒤). LOD 판정 다음에 단계들을 순서대로 처리합니다. */
         void evaluate( float32 deltaSeconds );
 
@@ -445,23 +487,12 @@ namespace sw
         vector<uint8>                               _listScratchActive;      ///< `_componentAll` 칸마다 이번 프레임에 일하는지다(`collectActiveMeshes`, 재사용)
         vector<uint8>                               _listScratchFinish;      ///< `_componentActive` 칸마다 마무리할 일이 있는지다(포즈 잡의 워커가 캡처 뒤에 적는다, 재사용)
         unique_ptr<SkeletonBoneLODMaskCache>        _pBoneLODMaskCache;      ///< 유닛이 함께 쓰는 본 LOD 마스크
-        OrderedList<IAnimationLODClient>            _lodClientList;          ///< LOD 클라이언트(등록 순서 — 판정 · 예산 순서)
+        ComponentPartition::Builder                 _componentBuilder;
+        vector<DependencyEdge>                      _listScratchEdge; ///< 성분을 지을 때 모은 의존 간선이다(재사용)
+        GroupSync                                   _groupSync;
+        LODBudget                                   _lodBudget;
         PROPERTY( NoSave )
-        LODViewSet                              _lodViews;                   ///< 판정에 쓰는 뷰들과 대기 뷰(`setLODViews` · `setPendingLODView`)
-        vector<AnimationLODState>               _listScratchLODState;        ///< 판정 중 클라이언트별 상태다(재사용)
-        vector<AnimationBudgetItem>             _listScratchBudgetItem;      ///< 예산 배분 입력(재사용)
-        vector<ShadowLight>                     _listScratchShadowLight;     ///< 어느 뷰에든 닿는 그림자 점광 · 스포트(재사용)
-        vector<DependencyEdge>                  _listScratchEdge;            ///< 성분을 지을 때 모은 의존 간선이다(재사용)
-        vector<uint32>                          _listScratchPendingCount;    ///< 유닛마다 아직 놓이지 않은 위 유닛 수다(재사용)
-        vector<uint32>                          _listScratchDependentStart;  ///< 위 유닛마다 `_listScratchDependent` 안의 아래 유닛 구간 시작이다(끝 하나 더, 재사용)
-        vector<uint32>                          _listScratchDependentCursor; ///< 아래 유닛 구간을 채우는 위치다(재사용)
-        vector<uint32>                          _listScratchDependent;       ///< 위 유닛별로 모은 아래 유닛 번호다(재사용)
-        vector<uint32>                          _listScratchOrder;           ///< 위상 순서로 이은 유닛 번호다(Kahn 의 큐를 겸한다). 고리의 남은 유닛은 등록 순서로 뒤에 온다(재사용)
-        UnionFind                               _scratchComponentSets;       ///< 간선으로 이어진 유닛의 성분이다(대표는 성분에서 가장 작은 번호, 재사용)
-        vector<uint32>                          _listScratchComponentOf;     ///< 유닛마다 성분 번호다(재사용)
-        vector<uint32>                          _listScratchComponentCursor; ///< 성분 구간을 채우는 칸 번호다(재사용)
-        GroupSyncScratch                        _groupSyncScratch;           ///< `synchronizeGroups` 의 배열과 맵(재사용)
-        AnimationLODSettings                    _lodSettings;
+        LODViewSet                              _lodViews; ///< 판정에 쓰는 뷰들과 대기 뷰(`setLODViews` · `setPendingLODView`)
         AnimationCrowd                          _crowd;
         vector<unique_ptr<IAnimationFrameHook>> _listFrameHook; ///< 등록된 프레임 관찰자마다 하나(만들 때 `AnimationFrameHookRegistry::createAll`, 이름 순)
         GameObjectManager*                      _pManager;      ///< 의존 핸들을 해석할 매니저다(이 서비스를 소유한다)
@@ -469,20 +500,13 @@ namespace sw
         uint64                                  _updateFrame;     ///< 시간이 흐른 프레임 수(`getUpdateFrame`)
         uint32                                  _nextUpdatePhase; ///< `takeUpdatePhase` 가 다음에 낼 값
         float32                                 _deltaSeconds;
-        float32                                 _expectedEvaluationMicroseconds;
         uint32                                  _activeMeshCount;
         uint32                                  _poseEvaluatedMeshCount;
         uint32                                  _poseEvaluatedBoneCount; ///< 지난 평가에서 포즈를 만든 유닛이 풀어 낸 본 수의 합(본 LOD 마스크를 뺀 것)
         uint32                                  _arrCrowdModeCount[4];   ///< 지난 프레임에 일한 유닛의 군중 방식(`AnimationCrowdMode`)별 수
         uint8                                   _bOrderDirty;
         uint8                                   _bLODViewsSet;       ///< 뷰를 한 번이라도 받았다(받지 않으면 LOD 꺼짐)
-        AsyncLoadState                          _lodSettingsState;   ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) LOD 를 판정하지 않는다(코드 기본 표로 대신하지 않는다)
         AsyncLoadState                          _crowdSettingsState; ///< 처음 쓸 때 한 번 읽는다. 못 읽었으면(`Failed`) 군중을 묶지 않는다
-        uint8                                   _bLODApplied;        ///< 지난 프레임에 판정을 적용했다. 꺼질 때 한 번 되돌린다
         uint8                                   _bCrowdInUse;        ///< 이번 프레임의 일하는 유닛 중 군중을 켰거나 쓰는 것이 있다(`collectActiveMeshes`)
-
-    private:
-        /** @brief LOD 클라이언트 등록의 구독입니다(목록이 O(1) 순서 보존 목록이라 `RegistrationList::subscribe` 가 아니다). 풀리면 `releaseLODClient` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        Subscription::Target<IAnimationLODClient> _lodClientSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<IAnimationLODClient>::ReleaseFunction, &AnimationSubsystem::releaseLODClient, this ) };
     };
 } // namespace sw

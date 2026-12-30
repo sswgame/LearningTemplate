@@ -60,7 +60,7 @@ SW_TEST_CASE( AnimationLODViewsTest, EmptyViewListKeepsLastGrade )
     GameObjectManager   manager;
     AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
     CountingLODClient   client;
-    const Subscription  registration = animation.registerLODClient( &client );
+    const Subscription  registration = animation.getLODBudget().registerClient( &client );
 
     animation.setLODViews( vector<LODView>{ test::LODTestView::make() } );
     animation.update( GameSeconds{ 1.0f / 60.0f } );
@@ -80,7 +80,7 @@ SW_TEST_CASE( AnimationLODViewsTest, SignificancePeriodLowersTheUpdateRate )
     AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
     CountingLODClient   client;
     client._significancePeriod      = 4;
-    const Subscription registration = animation.registerLODClient( &client );
+    const Subscription registration = animation.getLODBudget().registerClient( &client );
 
     animation.setLODViews( vector<LODView>{ test::LODTestView::make() } );
     animation.update( GameSeconds{ 1.0f / 60.0f } );
@@ -104,8 +104,8 @@ SW_TEST_CASE( AnimationLODViewsTest, ShadowCasterBehindTheCameraStaysVisible )
     caster._center                        = float3{ 0.0f, 0.0f, -30.0f };
     caster._bShadowCaster                 = true;
     other._center                         = caster._center;
-    const Subscription casterRegistration = animation.registerLODClient( &caster );
-    const Subscription otherRegistration  = animation.registerLODClient( &other );
+    const Subscription casterRegistration = animation.getLODBudget().registerClient( &caster );
+    const Subscription otherRegistration  = animation.getLODBudget().registerClient( &other );
 
     animation.setLODViews( vector<LODView>{ test::LODTestView::make() } );
     animation.update( GameSeconds{ 1.0f / 60.0f } );
@@ -130,7 +130,7 @@ SW_TEST_CASE( AnimationLODViewsTest, PointLightShadowKeepsOffscreenCasterVisible
     CountingLODClient   caster;
     caster._center                  = float3{ 0.0f, 0.0f, -30.0f };
     caster._bShadowCaster           = true;
-    const Subscription registration = animation.registerLODClient( &caster );
+    const Subscription registration = animation.getLODBudget().registerClient( &caster );
     animation.setLODViews( vector<LODView>{ test::LODTestView::make() } );
 
     animation.update( GameSeconds{ 1.0f / 60.0f } );
@@ -163,7 +163,7 @@ SW_TEST_CASE( AnimationLODViewsTest, LocalShadowWidensWithDistance )
     CountingLODClient   caster;
     caster._center                  = float3{ 0.85f, 0.0f, -17.15f };
     caster._bShadowCaster           = true;
-    const Subscription registration = animation.registerLODClient( &caster );
+    const Subscription registration = animation.getLODBudget().registerClient( &caster );
     animation.setLODViews( vector<LODView>{ test::LODTestView::make() } );
 
     animation.update( GameSeconds{ 1.0f / 60.0f } );
@@ -185,7 +185,7 @@ SW_TEST_CASE( AnimationLODViewsTest, SpotLightShadowNeedsCasterInsideCone )
     CountingLODClient   caster;
     caster._center                  = float3{ 0.0f, 0.0f, -30.0f };
     caster._bShadowCaster           = true;
-    const Subscription registration = animation.registerLODClient( &caster );
+    const Subscription registration = animation.getLODBudget().registerClient( &caster );
     animation.setLODViews( vector<LODView>{ test::LODTestView::make() } );
 
     animation.update( GameSeconds{ 1.0f / 60.0f } );

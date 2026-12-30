@@ -1,7 +1,7 @@
 /**
  * @file AnimationLODState.h
  * @brief 애니메이션 LOD — 뷰(카메라 절두체) 가시성 · 화면 크기별 갱신 주기(URO) · 본 LOD · 중요도 예산(언리얼 Animation Budget Allocator)의 데이터와 식입니다.
- * @details 판정은 `AnimationSubsystem::updateLOD` 가 게임 스레드에서 프레임마다 한 번 합니다. 뷰는 엔진 루프가 주 시점 + 추가 뷰(화면 사각형 · 렌더 텍스처)로
+ * @details 판정은 `AnimationSubsystem::LODBudget::update` 가 게임 스레드에서 프레임마다 한 번 합니다. 뷰는 엔진 루프가 주 시점 + 추가 뷰(화면 사각형 · 렌더 텍스처)로
  *          넣습니다(`AnimationSubsystem::setLODViews`). 표(단계 · 예산)는 데이터(`engine/animation/animation_lod.xml`)입니다.
  *          등급(`AnimationLODState::_lodGrade`)은 한 축이다 — 주기 단계와 예산이 정하고, 그래프 레이어 · 블렌드 스페이스 · 리그 노드(IK · 룩앳 · 스프링 본)가
  *          데이터의 `max_lod` 로 그 등급에서 꺼진다(`AnimationLODFade` 로 잇는다).
@@ -170,7 +170,7 @@ namespace sw
 
     /**
      * @class IAnimationLODClient
-     * @brief LOD 판정을 받는 대상(스켈레탈 유닛, 스프라이트 애니메이터)입니다. `AnimationSubsystem::registerLODClient` 로 등록합니다.
+     * @brief LOD 판정을 받는 대상(스켈레탈 유닛, 스프라이트 애니메이터)입니다. `AnimationSubsystem::LODBudget::registerClient` 로 등록합니다.
      * @details 리플렉션 컴포넌트는 기반 클래스 하나만 두므로 컴포넌트가 이 인터페이스를 구현한 작은 객체를 하나 가진다(`SkeletalMeshComponent::LODClient`).
      *          판정은 평가 앞에 한 번 하고, 읽기 함수(`applyAnimationLOD` 를 뺀 것)는 워커가 클라이언트끼리 함께 부르므로 읽기만 해야 한다(트랜스폼은 판정 앞에 풀어 둔다).
      *          결과는 게임 스레드에서 `applyAnimationLOD` 로 받는다.
