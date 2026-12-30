@@ -90,60 +90,6 @@ namespace sw
 
     RTSCommandInputComponent::~RTSCommandInputComponent() = default;
 
-    const SkirmishGameModeComponent* RTSCommandInputComponent::findGameMode() const
-    {
-        return getOwner().getComponent<SkirmishGameModeComponent>();
-    }
-
-    optional<int32> RTSCommandInputComponent::countSelectedMoving() const
-    {
-        const SkirmishGameModeComponent* const pDirector = findGameMode();
-        if ( pDirector == nullptr )
-            return nullopt;
-        int32 count = 0;
-        for ( const RTSUnitID unitID : _selection.getSelected() )
-        {
-            const RTSUnit* const  pUnit  = pDirector->getWorld().findUnit( unitID );
-            const RTSOrder* const pOrder = pUnit != nullptr ? pUnit->findOrder() : nullptr;
-            if ( pOrder != nullptr && pOrder->_type == RTSOrderType::Move )
-                ++count;
-        }
-        return count;
-    }
-
-    optional<float32> RTSCommandInputComponent::findFormationSpread() const
-    {
-        const SkirmishGameModeComponent* const pDirector = findGameMode();
-        if ( pDirector == nullptr )
-            return nullopt;
-        vector<float3> listTarget;
-        for ( const RTSUnitID unitID : _selection.getSelected() )
-        {
-            const RTSUnit* const  pUnit  = pDirector->getWorld().findUnit( unitID );
-            const RTSOrder* const pOrder = pUnit != nullptr ? pUnit->findOrder() : nullptr;
-            if ( pOrder != nullptr )
-                listTarget.push_back( pOrder->_target );
-        }
-        float32 spread = 0.0f;
-        for ( const float3& left : listTarget )
-        {
-            for ( const float3& right : listTarget )
-            {
-                spread = MathUtil::max( spread, float3::getHorizontalDistance( left, right ) );
-            }
-        }
-        return spread;
-    }
-
-    optional<int32> RTSCommandInputComponent::countPrimaryQueue() const
-    {
-        const SkirmishGameModeComponent* const pDirector = findGameMode();
-        const RTSUnit* const                   pPrimary  = pDirector != nullptr ? pDirector->getWorld().findUnit( _selection.getPrimary() ) : nullptr;
-        if ( pPrimary == nullptr || pPrimary->isBuilding() == false )
-            return nullopt;
-        return static_cast<int32>( pPrimary->_listProduction.size() );
-    }
-
     void RTSCommandInputComponent::serializeState( StateIO& io )
     {
         if ( io.isReading() )
