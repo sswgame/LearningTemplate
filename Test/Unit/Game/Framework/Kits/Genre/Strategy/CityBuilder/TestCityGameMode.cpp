@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestCityGameMode )
@@ -22,7 +23,11 @@ namespace
     struct CityBuilderGameModeComponentTestAccess
     {
         static constexpr const utf8* kSettleMonths = "settleMonths";
+        static constexpr const utf8* kBuildCountField = "_buildCount";
+        static constexpr const utf8* kDemolishCountField = "_demolishCount";
 
+        static const DevCounter& getBuildCount( const CityBuilderGameModeComponent& self ) { return test::ReflectedFieldRead::readReference<DevCounter>( self, kBuildCountField ); }
+        static const DevCounter& getDemolishCount( const CityBuilderGameModeComponent& self ) { return test::ReflectedFieldRead::readReference<DevCounter>( self, kDemolishCountField ); }
         static void settleMonths( CitySimulation& city, const vector<WorldClockEvent>& listClockEvent ) { test::ReflectedMethod<void( CitySimulation&, const vector<WorldClockEvent>& )>::callStatic<CityBuilderGameModeComponent>( kSettleMonths, city, listClockEvent ); }
     };
 } // namespace
@@ -91,8 +96,8 @@ SW_TEST_CASE( CityGameModeTest, BuildCommandsBeforeTheTownOpensAreRefused )
     SW_EXPECT_FALSE( pGameMode->submitTimeInput( GameSpeedCommand::TogglePause ) );
     SW_EXPECT_NULL( pGameMode->getOwner().findInterface<ICityAutoPlanner>() ); // 자동 계획이 없는 디렉터는 포트가 없다
     SW_EXPECT_EQUAL( 0u, pGameMode->getViewRevision() );
-    SW_EXPECT_EQUAL( uint64{ 0 }, pGameMode->getBuildCount().get() );
-    SW_EXPECT_EQUAL( uint64{ 0 }, pGameMode->getDemolishCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 0 }, CityBuilderGameModeComponentTestAccess::getBuildCount( *pGameMode ).get() );
+    SW_EXPECT_EQUAL( uint64{ 0 }, CityBuilderGameModeComponentTestAccess::getDemolishCount( *pGameMode ).get() );
     SW_EXPECT_NULL( pGameMode->findCityWallet() ); // 플레이어 상태를 가리키지 않았다
 }
 

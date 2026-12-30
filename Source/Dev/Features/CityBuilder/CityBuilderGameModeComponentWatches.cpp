@@ -7,14 +7,39 @@
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Dev/Engine/Data/Reflection/PrivateField.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationComponentWatch.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
 
 namespace sw
 {
+    namespace
+    {
+        template <typename TName>
+        constexpr UnboundPrivateField kCityBuilderGameModeWatchesField{};
+        template <>
+        constexpr PrivateField<&CityBuilderGameModeComponent::_buildCount> kCityBuilderGameModeWatchesField<struct BuildCount>{};
+        template <>
+        constexpr PrivateField<&CityBuilderGameModeComponent::_demolishCount> kCityBuilderGameModeWatchesField<struct DemolishCount>{};
+
+        /** @brief 이번 판에 명령으로 깔거나 지은 수입니다. */
+        [[nodiscard]] bool tryGetBuildCount( const CityBuilderGameModeComponent& gameMode, float64& outValue )
+        {
+            outValue = static_cast<float64>( kCityBuilderGameModeWatchesField<BuildCount>.read( gameMode ).get() );
+            return true;
+        }
+
+        /** @brief 이번 판에 명령으로 허문 수입니다. */
+        [[nodiscard]] bool tryGetDemolishCount( const CityBuilderGameModeComponent& gameMode, float64& outValue )
+        {
+            outValue = static_cast<float64>( kCityBuilderGameModeWatchesField<DemolishCount>.read( gameMode ).get() );
+            return true;
+        }
+    } // namespace
+
     SW_AUTOMATION_WATCH( cityBuildCount, "City.BuildCount", "Roads laid and buildings placed by commands this game (successes only)",
-                         &AutomationComponentWatch::read<&CityBuilderGameModeComponent::getBuildCount>, Simulation );
-    SW_AUTOMATION_WATCH( cityDemolishCount, "City.DemolishCount", "Tiles demolished by commands this game", &AutomationComponentWatch::read<&CityBuilderGameModeComponent::getDemolishCount>,
+                         &AutomationComponentWatch::read<&tryGetBuildCount>, Simulation );
+    SW_AUTOMATION_WATCH( cityDemolishCount, "City.DemolishCount", "Tiles demolished by commands this game", &AutomationComponentWatch::read<&tryGetDemolishCount>,
                          Simulation );
 } // namespace sw

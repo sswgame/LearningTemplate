@@ -75,27 +75,8 @@ namespace sw
         optional<int64> findMoney() const;
         /** @brief 도시 현황을 로그로 남깁니다(현황 키). */
         void logStatus() const override;
-        /** @brief 도시의 인구입니다. */
-        FUNCTION( Watch = "City.Population", Tooltip = "Population of the city" )
-        optional<int32> findPopulation() const { return _city.transform( &CitySimulation::getPopulation ); }
         FUNCTION( Watch = "City.OpenTrades", Tooltip = "Open trade deals with neighbour cities" )
         optional<int32> findOpenTradeCount() const { return _city.transform( &CitySimulation::getOpenTradeCount ); }
-        FUNCTION( Watch = "City.TradeUnits", Tooltip = "Goods moved by trade deals" )
-        optional<int32> findTradeUnitCount() const { return _city.transform( &CitySimulation::getTradeUnitCount ); }
-        FUNCTION( Watch = "City.ZonedTiles", Tooltip = "Tiles painted with a zone" )
-        optional<int32> findZonedTileCount() const { return _city.transform( &CitySimulation::getZonedTileCount ); }
-        FUNCTION( Watch = "City.Disasters", Tooltip = "Disasters that struck" )
-        optional<int32> findDisasterCount() const { return _city.transform( &CitySimulation::getDisasterCount ); }
-        FUNCTION( Watch = "City.UtilityShortages", Tooltip = "Road networks short of a utility" )
-        optional<int32> findUtilityShortageCount() const { return _city.transform( &CitySimulation::getUtilityShortageCount ); }
-        FUNCTION( Watch = "City.ResidentialDemand", Tooltip = "Demand for residential zones" )
-        optional<int32> findResidentialDemand() const { return findZoneDemand( CityZoneDemand::Residential ); }
-        FUNCTION( Watch = "City.CommercialDemand", Tooltip = "Demand for commercial zones" )
-        optional<int32> findCommercialDemand() const { return findZoneDemand( CityZoneDemand::Commercial ); }
-        FUNCTION( Watch = "City.IndustrialDemand", Tooltip = "Demand for industrial zones" )
-        optional<int32>   findIndustrialDemand() const { return findZoneDemand( CityZoneDemand::Industrial ); }
-        const DevCounter& getBuildCount() const { return _buildCount; }       ///< 명령으로 깔거나 지은 수(성공만 — 감시 값만 읽는 개발 전용 칸)
-        const DevCounter& getDemolishCount() const { return _demolishCount; } ///< 명령으로 허문 수(개발 전용 칸)
 
     protected:
         /** @brief 씬이 적은 도시 카탈로그를 받습니다. 비었거나 읽지 못하면 오류를 남기고 false 입니다(판을 열지 않는다). */
@@ -127,8 +108,6 @@ namespace sw
         CitySimulation&       requireCity() { return _city.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 카탈로그 행 @p index 의 재난을 일으키고 배치가 바뀌었음을 알립니다. */
         [[nodiscard]] bool strikeDisaster( int32 index );
-        /** @brief 종류 @p demand 의 첫 구역의 수요입니다. 구역이 없으면 비어 있습니다. */
-        optional<int32> findZoneDemand( CityZoneDemand demand ) const;
 
     private:
         PROPERTY( Category = "Data", DisplayName = "City Data", Tooltip = "City catalog XML" )
@@ -148,8 +127,10 @@ namespace sw
         PROPERTY( NoSave )
         vector<CityEvent> _listStepEvent; ///< `getStepEvents`
         PROPERTY( RuntimeState )
-        GameSpeedControl _speed{};       ///< 배속 · 일시정지(디렉터가 쥐고 도시 · 달력이 받는다). 읽은 배속의 범위는 그 형식의 읽기 검사가 본다. City 는 틱마다 빨리 감기 입력으로 다시 쓴다
-        DevCounter       _buildCount;    ///< 감시 값 `City.BuildCount` — 저장하지 않는 이번 판 수
-        DevCounter       _demolishCount; ///< 감시 값 `City.DemolishCount` — 저장하지 않는 이번 판 수
+        GameSpeedControl _speed{}; ///< 배속 · 일시정지(디렉터가 쥐고 도시 · 달력이 받는다). 읽은 배속의 범위는 그 형식의 읽기 검사가 본다. City 는 틱마다 빨리 감기 입력으로 다시 쓴다
+        PROPERTY( NoSave )
+        DevCounter _buildCount; ///< 감시 값 `City.BuildCount` — 명령으로 깔거나 지은 수(성공만). 저장하지 않는 이번 판 수
+        PROPERTY( NoSave )
+        DevCounter _demolishCount; ///< 감시 값 `City.DemolishCount` — 명령으로 허문 수. 저장하지 않는 이번 판 수
     };
 } // namespace sw
