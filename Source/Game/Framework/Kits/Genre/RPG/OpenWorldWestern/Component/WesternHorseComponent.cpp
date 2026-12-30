@@ -177,14 +177,6 @@ namespace sw
         return {};
     }
 
-    bool WesternHorseComponent::grantBond( int32 experience )
-    {
-        if ( _horse.has_value() == false || experience <= 0 )
-            return false;
-        _horse->addBondXP( static_cast<float32>( experience ) );
-        return true;
-    }
-
     bool WesternHorseComponent::scare( float32 amount )
     {
         if ( _horse.has_value() == false || amount <= 0.0f )
