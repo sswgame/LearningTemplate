@@ -44,19 +44,16 @@ namespace
         AbsolutePath getDomainFolder() const { return AssetPaths::joinContentPath( _folder, "common" ); }
     };
 
-    struct SceneNavigationCookerTestInternal
+    /** @brief 등록된 내비메시 쿠킹 단계를 @p contentRoot 에 돌립니다. 단계가 올라오지 않았으면 비었습니다. */
+    [[nodiscard]] optional<CookStageResult> runNavigationCookStage( const AbsolutePath& contentRoot, const AbsolutePath& cookedDir, const CookCache& cookCache )
     {
-        /** @brief 등록된 내비메시 쿠킹 단계를 @p contentRoot 에 돌립니다. 단계가 올라오지 않았으면 비었습니다. */
-        [[nodiscard]] static optional<CookStageResult> runStage( const AbsolutePath& contentRoot, const AbsolutePath& cookedDir, const CookCache& cookCache )
-        {
-            const CookStage* const pStage = NamedEntryRegistry<CookStage>::find( "navmeshes" );
-            if ( pStage == nullptr )
-                return nullopt;
-            const SceneEngineSubsystems     services = SceneEngineSubsystems::makeFromBoundEngine();
-            const ShippedRenderFeatureCheck featureCheck;
-            return pStage->_pRun( CookStageContext{ contentRoot, cookedDir, cookCache, services, featureCheck } );
-        }
-    };
+        const CookStage* const pStage = NamedEntryRegistry<CookStage>::find( "navmeshes" );
+        if ( pStage == nullptr )
+            return nullopt;
+        const SceneEngineSubsystems     services = SceneEngineSubsystems::makeFromBoundEngine();
+        const ShippedRenderFeatureCheck featureCheck;
+        return pStage->_pRun( CookStageContext{ contentRoot, cookedDir, cookCache, services, featureCheck } );
+    }
 } // namespace
 
 /**
@@ -94,7 +91,7 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceInsidePrefabIsCooked )
         root.join( "Record" ), DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{ DerivedDataLayer{ root.join( "DDC" ), DerivedDataAccess::ReadWrite } }
             )
     };
-    const optional<CookStageResult> result = SceneNavigationCookerTestInternal::runStage( content._folder, cookedDir, cookCache );
+    const optional<CookStageResult> result = runNavigationCookStage( content._folder, cookedDir, cookCache );
     SW_REQUIRE_TRUE( result.has_value() );
     SW_EXPECT_EQUAL( 0u, result->_failedCount );
     SW_EXPECT_EQUAL( 1u, result->_writtenCount );
@@ -135,14 +132,14 @@ SW_TEST_CASE( SceneNavigationCookerTest, SurfaceOnlyInAnInactiveLayerFailsTheCoo
         SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( content.getDomainFolder() ).has_value() );
         SW_REQUIRE_TRUE( FileUtil::writeFile( content.getDomainFolder().join( "navlayeroff.scene.xml" ), makeSceneXML( "NavLayerOff", "layers=\"Night\"" ) ).has_value() );
         SW_EXPECT_LOG( "SceneNavigationCooker.SurfaceOnlyInInactiveLayer" );
-        const optional<CookStageResult> result = SceneNavigationCookerTestInternal::runStage( content._folder, test::TestRunner::makeScratchPath( "LayerCookedOff" ), cookCache );
+        const optional<CookStageResult> result = runNavigationCookStage( content._folder, test::TestRunner::makeScratchPath( "LayerCookedOff" ), cookCache );
         SW_REQUIRE_TRUE( result.has_value() );
         SW_EXPECT_EQUAL( 1u, result->_failedCount );
     }
     const ScratchContentRoot content;
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( content.getDomainFolder() ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( content.getDomainFolder().join( "navlayeron.scene.xml" ), makeSceneXML( "NavLayerOn", "" ) ).has_value() );
-    const optional<CookStageResult> result = SceneNavigationCookerTestInternal::runStage( content._folder, test::TestRunner::makeScratchPath( "LayerCookedOn" ), cookCache );
+    const optional<CookStageResult> result = runNavigationCookStage( content._folder, test::TestRunner::makeScratchPath( "LayerCookedOn" ), cookCache );
     SW_REQUIRE_TRUE( result.has_value() );
     SW_EXPECT_EQUAL( 0u, result->_failedCount ); // 대조: 표면이 늘 켜져 있으면 끈 레이어가 선언돼 있어도 굽는다
     SW_EXPECT_EQUAL( 1u, result->_writtenCount );

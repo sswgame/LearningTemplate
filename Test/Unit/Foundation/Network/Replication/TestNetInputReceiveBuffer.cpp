@@ -24,21 +24,18 @@ namespace
         static const NetInputEntry* find( const NetInputReceiveBuffer& self, uint32 tick ) { return test::ReflectedMethod<const NetInputEntry*( uint32 )>::call( self, kFind, tick ); }
     };
 
-    struct NetInputReceiveBufferTestInternal
-    {
-        static constexpr NetInputFormat kBlobFormat{ 0, 255 };
-        static constexpr NetInputFormat kButtonFormat{ 1, 1 };
+    constexpr NetInputFormat kBlobFormat{ 0, 255 };
+    constexpr NetInputFormat kButtonFormat{ 1, 1 };
 
-        /** @brief 보내는 창의 후보를 받는 버퍼에 차례로 넣습니다. */
-        static void deliver( const NetInputSendWindow& window, NetInputReceiveBuffer& buffer )
+    /** @brief 보내는 창의 후보를 받는 버퍼에 차례로 넣습니다. */
+    void deliverInputWindow( const NetInputSendWindow& window, NetInputReceiveBuffer& buffer )
+    {
+        for ( int32 index = 0; index < window.getPendingCount(); ++index )
         {
-            for ( int32 index = 0; index < window.getPendingCount(); ++index )
-            {
-                const NetInputEntry& entry = window.getEntry( window.getFirstPendingTick() + static_cast<uint32>( index ) );
-                (void)buffer.store( entry._tick, entry._bytes.data(), static_cast<int32>( entry._bytes.size() ) ); // 다시 보낸 틱은 버린다
-            }
+            const NetInputEntry& entry = window.getEntry( window.getFirstPendingTick() + static_cast<uint32>( index ) );
+            (void)buffer.store( entry._tick, entry._bytes.data(), static_cast<int32>( entry._bytes.size() ) ); // 다시 보낸 틱은 버린다
         }
-    };
+    }
 } // namespace
 
 /**
@@ -47,7 +44,7 @@ namespace
 SW_TEST_CASE( NetInputWindowTest, SendWindowStartsAfterTheAcknowledgedTick )
 {
     NetInputSendWindow window;
-    window.initialize( 32, NetInputReceiveBufferTestInternal::kBlobFormat );
+    window.initialize( 32, kBlobFormat );
     for ( uint32 tick = 0; tick < 10; ++tick )
     {
         const uint8 value = static_cast<uint8>( tick );
@@ -58,8 +55,8 @@ SW_TEST_CASE( NetInputWindowTest, SendWindowStartsAfterTheAcknowledgedTick )
     SW_EXPECT_EQUAL( 4, window.getPendingCount() );
 
     NetInputReceiveBuffer buffer;
-    buffer.initialize( 64, NetInputReceiveBufferTestInternal::kBlobFormat, NetInputWindowMode::Manual );
-    NetInputReceiveBufferTestInternal::deliver( window, buffer );
+    buffer.initialize( 64, kBlobFormat, NetInputWindowMode::Manual );
+    deliverInputWindow( window, buffer );
     SW_EXPECT_NULL( NetInputReceiveBufferTestAccess::find( buffer, 5 ) ); // 확인된 것은 다시 싣지 않는다
     for ( uint32 tick = 6; tick < 10; ++tick )
     {
@@ -78,7 +75,7 @@ SW_TEST_CASE( NetInputWindowTest, SendWindowStartsAfterTheAcknowledgedTick )
     SW_EXPECT_FALSE( window.tryAppend( 9, &other, 1 ) ); // 이미 있다
     const uint8        tooLong[2] = { 1, 2 };
     NetInputSendWindow buttons;
-    buttons.initialize( 8, NetInputReceiveBufferTestInternal::kButtonFormat );
+    buttons.initialize( 8, kButtonFormat );
     SW_EXPECT_FALSE( buttons.tryAppend( 0, tooLong, 2 ) ); // 고정 길이와 다르다
 }
 
@@ -88,7 +85,7 @@ SW_TEST_CASE( NetInputWindowTest, SendWindowStartsAfterTheAcknowledgedTick )
 SW_TEST_CASE( NetInputWindowTest, TickGapRestartsAndTickDropResets )
 {
     NetInputSendWindow window;
-    window.initialize( 32, NetInputReceiveBufferTestInternal::kBlobFormat );
+    window.initialize( 32, kBlobFormat );
     const uint8 value = 1;
     for ( uint32 tick = 0; tick < 5; ++tick )
     {
@@ -110,9 +107,9 @@ SW_TEST_CASE( NetInputWindowTest, TickGapRestartsAndTickDropResets )
 SW_TEST_CASE( NetInputWindowTest, BurstLossLongerThanRecentRedundancyLeavesNoGap )
 {
     NetInputSendWindow window;
-    window.initialize( 32, NetInputReceiveBufferTestInternal::kBlobFormat );
+    window.initialize( 32, kBlobFormat );
     NetInputReceiveBuffer buffer;
-    buffer.initialize( 64, NetInputReceiveBufferTestInternal::kBlobFormat, NetInputWindowMode::FollowNewest );
+    buffer.initialize( 64, kBlobFormat, NetInputWindowMode::FollowNewest );
     uint32 ackInFlight = 0; // 확인은 한 틱 늦게 닿는다
     for ( uint32 tick = 0; tick < 100; ++tick )
     {
@@ -121,7 +118,7 @@ SW_TEST_CASE( NetInputWindowTest, BurstLossLongerThanRecentRedundancyLeavesNoGap
         window.acknowledge( ackInFlight );
         const bool bLost = 20u <= tick && tick < 45u;
         if ( bLost == false )
-            NetInputReceiveBufferTestInternal::deliver( window, buffer );
+            deliverInputWindow( window, buffer );
         ackInFlight = buffer.getFirstMissingTick();
     }
     SW_EXPECT_EQUAL( 100u, buffer.getFirstMissingTick() );
@@ -140,7 +137,7 @@ SW_TEST_CASE( NetInputWindowTest, BurstLossLongerThanRecentRedundancyLeavesNoGap
 SW_TEST_CASE( NetInputWindowTest, ReceiveWindowRejectsTicksOutsideIt )
 {
     NetInputReceiveBuffer buffer;
-    buffer.initialize( 16, NetInputReceiveBufferTestInternal::kButtonFormat, NetInputWindowMode::Manual );
+    buffer.initialize( 16, kButtonFormat, NetInputWindowMode::Manual );
     buffer.setWindow( 10, 1000 );
     SW_EXPECT_EQUAL( 26u, NetInputReceiveBufferTestAccess::getWindowEnd( buffer ) );
     SW_EXPECT_EQUAL( 10u, buffer.getFirstMissingTick() );
@@ -167,7 +164,7 @@ SW_TEST_CASE( NetInputWindowTest, ReceiveWindowRejectsTicksOutsideIt )
 SW_TEST_CASE( NetInputWindowTest, FollowNewestWindowStartsAtTheSendersTick )
 {
     NetInputReceiveBuffer buffer;
-    buffer.initialize( 64, NetInputReceiveBufferTestInternal::kBlobFormat, NetInputWindowMode::FollowNewest );
+    buffer.initialize( 64, kBlobFormat, NetInputWindowMode::FollowNewest );
     const uint8 value = 1;
     SW_EXPECT_TRUE( buffer.store( 100, &value, 1 ) );
     SW_EXPECT_EQUAL( 37u, buffer.getWindowFirst() );

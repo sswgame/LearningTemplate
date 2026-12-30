@@ -38,18 +38,15 @@ namespace
 
 namespace
 {
-    struct EditorAutosaveSessionTestInternal
+    /** @brief 세션 폴더 안 씬 칸에 사본 파일 하나를 씁니다. 그 경로입니다. */
+    sw::AbsolutePath writeCopy( const sw::AbsolutePath& root, const sw::editor::EditorAutosaveSession& session )
     {
-        /** @brief 세션 폴더 안 씬 칸에 사본 파일 하나를 씁니다. 그 경로입니다. */
-        static sw::AbsolutePath writeCopy( const sw::AbsolutePath& root, const sw::editor::EditorAutosaveSession& session )
-        {
-            const sw::AbsolutePath slotFolder = session.makeFolder( root ).join( "maps_test.scene.xml" );
-            const sw::AbsolutePath copyPath   = slotFolder.join( "1.scene.xml" );
-            SW_EXPECT_TRUE( sw::FileUtil::ensureFolderExists( slotFolder ).has_value() );
-            SW_EXPECT_TRUE( sw::FileUtil::writeFile( copyPath, "<Scene/>" ).has_value() );
-            return copyPath;
-        }
-    };
+        const sw::AbsolutePath slotFolder = session.makeFolder( root ).join( "maps_test.scene.xml" );
+        const sw::AbsolutePath copyPath   = slotFolder.join( "1.scene.xml" );
+        SW_EXPECT_TRUE( sw::FileUtil::ensureFolderExists( slotFolder ).has_value() );
+        SW_EXPECT_TRUE( sw::FileUtil::writeFile( copyPath, "<Scene/>" ).has_value() );
+        return copyPath;
+    }
 } // namespace
 
 /**
@@ -59,7 +56,6 @@ namespace
 SW_TEST_CASE( EditorAutosaveSessionTest, OtherSessionEndKeepsLiveSessionCopies )
 {
     using Session                       = sw::editor::EditorAutosaveSession;
-    using Internal                      = EditorAutosaveSessionTestInternal;
     const sw::AbsolutePath root         = sw::test::TestRunner::makeScratchPath( "Autosave" );
     const sw::AbsolutePath sessionsRoot = sw::test::TestRunner::makeScratchPath( "Sessions" );
     sw::FileSession        fileSessionA;
@@ -71,7 +67,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, OtherSessionEndKeepsLiveSessionCopies )
     sw::vector<sw::AbsolutePath> listRecoveredFolder;
     SW_REQUIRE_TRUE( sessionA.open( root, sessionsRoot, listRecoveredFolder ) );
     SW_EXPECT_TRUE( listRecoveredFolder.empty() );
-    const sw::AbsolutePath copyA = Internal::writeCopy( root, sessionA );
+    const sw::AbsolutePath copyA = writeCopy( root, sessionA );
 
     const Session sessionB{ fileSessionB.getID() };
     SW_REQUIRE_TRUE( sessionB.open( root, sessionsRoot, listRecoveredFolder ) );
@@ -115,7 +111,6 @@ SW_TEST_CASE( EditorAutosaveSessionTest, UnopenedSessionKeepsAdoptedFolders )
 SW_TEST_CASE( EditorAutosaveSessionTest, EndedSessionIsRecoveredAndRemovedWithRecoveringSession )
 {
     using Session                       = sw::editor::EditorAutosaveSession;
-    using Internal                      = EditorAutosaveSessionTestInternal;
     const sw::AbsolutePath root         = sw::test::TestRunner::makeScratchPath( "Autosave" );
     const sw::AbsolutePath sessionsRoot = sw::test::TestRunner::makeScratchPath( "Sessions" );
     sw::FileSession        endedFileSession;
@@ -124,7 +119,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, EndedSessionIsRecoveredAndRemovedWithRe
     const Session                endedSession{ endedFileSession.getID() };
     sw::vector<sw::AbsolutePath> listRecoveredFolder;
     SW_REQUIRE_TRUE( endedSession.open( root, sessionsRoot, listRecoveredFolder ) );
-    const sw::AbsolutePath endedCopy = Internal::writeCopy( root, endedSession );
+    const sw::AbsolutePath endedCopy = writeCopy( root, endedSession );
     sw::FileSessionTestAccess::close( endedFileSession ); // 주인 에디터가 끝났다(크래시면 커널이 잠금을 푸는 것과 같다)
 
     sw::FileSession recoveringFileSession;
@@ -151,7 +146,6 @@ SW_TEST_CASE( EditorAutosaveSessionTest, EndedSessionIsRecoveredAndRemovedWithRe
 SW_TEST_CASE( EditorAutosaveSessionTest, OnlyTheEditorHoldingTheEndedSessionTakesItOver )
 {
     using Session                       = sw::editor::EditorAutosaveSession;
-    using Internal                      = EditorAutosaveSessionTestInternal;
     const sw::AbsolutePath root         = sw::test::TestRunner::makeScratchPath( "Autosave" );
     const sw::AbsolutePath sessionsRoot = sw::test::TestRunner::makeScratchPath( "Sessions" );
     sw::FileSession        endedFileSession;
@@ -159,7 +153,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, OnlyTheEditorHoldingTheEndedSessionTake
     const Session                endedSession{ endedFileSession.getID() };
     sw::vector<sw::AbsolutePath> listRecoveredFolder;
     SW_REQUIRE_TRUE( endedSession.open( root, sessionsRoot, listRecoveredFolder ) );
-    (void)Internal::writeCopy( root, endedSession );
+    (void)writeCopy( root, endedSession );
     sw::FileSessionTestAccess::close( endedFileSession );
 
     sw::FileSession editorA;
@@ -194,7 +188,6 @@ SW_TEST_CASE( EditorAutosaveSessionTest, OnlyTheEditorHoldingTheEndedSessionTake
 SW_TEST_CASE( EditorAutosaveSessionTest, EndedFolderWithoutOwnerRecordIsRecovered )
 {
     using Session                       = sw::editor::EditorAutosaveSession;
-    using Internal                      = EditorAutosaveSessionTestInternal;
     const sw::AbsolutePath root         = sw::test::TestRunner::makeScratchPath( "Autosave" );
     const sw::AbsolutePath sessionsRoot = sw::test::TestRunner::makeScratchPath( "Sessions" );
     sw::FileSession        endedFileSession;
@@ -202,7 +195,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, EndedFolderWithoutOwnerRecordIsRecovere
     const Session                endedSession{ endedFileSession.getID() };
     sw::vector<sw::AbsolutePath> listRecoveredFolder;
     SW_REQUIRE_TRUE( endedSession.open( root, sessionsRoot, listRecoveredFolder ) );
-    const sw::AbsolutePath endedCopy = Internal::writeCopy( root, endedSession );
+    const sw::AbsolutePath endedCopy = writeCopy( root, endedSession );
     SW_REQUIRE_TRUE( sw::FileUtil::removeFile( endedSession.makeFolder( root ).join( Session::kOwnerFileName ) ).has_value() );
     sw::FileSessionTestAccess::close( endedFileSession );
 
@@ -226,7 +219,6 @@ SW_TEST_CASE( EditorAutosaveSessionTest, EndedFolderWithoutOwnerRecordIsRecovere
 SW_TEST_CASE( EditorAutosaveSessionTest, StaleEndedRecordDoesNotTakeOverLiveSessionFolder )
 {
     using Session                       = sw::editor::EditorAutosaveSession;
-    using Internal                      = EditorAutosaveSessionTestInternal;
     const sw::AbsolutePath root         = sw::test::TestRunner::makeScratchPath( "Autosave" );
     const sw::AbsolutePath sessionsRoot = sw::test::TestRunner::makeScratchPath( "Sessions" );
     sw::FileSession        liveFileSession;
@@ -236,7 +228,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, StaleEndedRecordDoesNotTakeOverLiveSess
     const Session                liveSession{ liveFileSession.getID() };
     sw::vector<sw::AbsolutePath> listRecoveredFolder;
     SW_REQUIRE_TRUE( liveSession.open( root, sessionsRoot, listRecoveredFolder ) );
-    const sw::AbsolutePath liveCopy = Internal::writeCopy( root, liveSession );
+    const sw::AbsolutePath liveCopy = writeCopy( root, liveSession );
     // 끝난 세션의 기록에 살아 있는 세션의 폴더가 남았다
     const sw::AbsolutePath endedRecord = endedFileSession.getFolder().join( Session::kRecordFileName );
     sw::string             recordText{ liveSession.makeFolder( root ).str() };

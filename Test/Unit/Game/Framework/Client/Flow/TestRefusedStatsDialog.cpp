@@ -22,18 +22,15 @@ using namespace sw;
 
 namespace
 {
-    struct RefusedStatsDialogTestInternal
+    /** @brief 맨 위 화면의 단추 @p pCommand 를 누릅니다. 화면이나 단추가 없으면 false 입니다. */
+    [[nodiscard]] bool pressDialogCommand( UISubsystem& ui, const utf8* pCommand )
     {
-        /** @brief 맨 위 화면의 단추 @p pCommand 를 누릅니다. 화면이나 단추가 없으면 false 입니다. */
-        [[nodiscard]] static bool press( UISubsystem& ui, const utf8* pCommand )
-        {
-            if ( ui.getScreenStack().getScreens().empty() )
-                return false;
-            UIScreen&     screen  = *ui.getScreenStack().getScreens().back();
-            Widget* const pButton = screen.getTree().findWidgetByName( hashed_string( pCommand ) );
-            return pButton != nullptr && screen.onCommand( hashed_string( pCommand ), *pButton );
-        }
-    };
+        if ( ui.getScreenStack().getScreens().empty() )
+            return false;
+        UIScreen&     screen  = *ui.getScreenStack().getScreens().back();
+        Widget* const pButton = screen.getTree().findWidgetByName( hashed_string( pCommand ) );
+        return pButton != nullptr && screen.onCommand( hashed_string( pCommand ), *pButton );
+    }
 } // namespace
 
 /**
@@ -42,7 +39,6 @@ namespace
  */
 SW_TEST_CASE( RefusedStatsDialogTest, OnlyTheDiscardButtonOverwritesTheUnreadableFile )
 {
-    using Internal                       = RefusedStatsDialogTestInternal;
     IGameInstanceClientHook* const pHook = IGameInstanceClientHook::find();
     SW_REQUIRE_NOT_NULL( pHook );
     test::ProgressFileFixture fixture{ "progress_stats_dialog" };
@@ -69,11 +65,11 @@ SW_TEST_CASE( RefusedStatsDialogTest, OnlyTheDiscardButtonOverwritesTheUnreadabl
             pHook->offerRefusedStatsDiscard();
             SW_REQUIRE_EQUAL( size_t{ 1 }, uiSystem.getScreenStack().getScreens().size() );
             SW_EXPECT_TRUE( uiSystem.getScreenStack().getScreens().back()->getDesc()._defaultFocus == hashed_string( ConfirmDialogScreen::kCancelCommand ) );
-            SW_REQUIRE_TRUE( Internal::press( uiSystem, ConfirmDialogScreen::kCancelCommand ) );
+            SW_REQUIRE_TRUE( pressDialogCommand( uiSystem, ConfirmDialogScreen::kCancelCommand ) );
             SW_EXPECT_TRUE( run._stats->hasRefusedStats() );
 
             pHook->offerRefusedStatsDiscard(); // 다음 실행의 창
-            SW_REQUIRE_TRUE( Internal::press( uiSystem, ConfirmDialogScreen::kAcceptCommand ) );
+            SW_REQUIRE_TRUE( pressDialogCommand( uiSystem, ConfirmDialogScreen::kAcceptCommand ) );
             SW_EXPECT_FALSE( run._stats->hasRefusedStats() );
         }
         UISubsystemTestAccess::shutdown( uiSystem );

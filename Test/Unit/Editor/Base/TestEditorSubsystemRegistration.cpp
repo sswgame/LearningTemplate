@@ -37,39 +37,35 @@ namespace
         void resetToFreshEditor() override {}
     };
 
-    struct EditorSubsystemRegistrationTestInternal
+    constexpr const utf8* kRegistrationModuleName = "ZzTestEditorExtensionModule";
+
+    using EditorSubsystemAutoRegister = EditorExtensionAutoRegister<EditorSubsystemRegistration>;
+
+    template <typename TSubsystem>
+    EditorSubsystemRegistration makeSubsystemRegistration( EditorSubsystemRegistration::Factory pfnFactory )
     {
-        static constexpr const utf8* kModuleName = "ZzTestEditorExtensionModule";
-
-        using AutoRegister = EditorExtensionAutoRegister<EditorSubsystemRegistration>;
-
-        template <typename TSubsystem>
-        static EditorSubsystemRegistration makeRegistration( EditorSubsystemRegistration::Factory pfnFactory )
-        {
-            return EditorSubsystemRegistration{
-                { TSubsystem::kSubsystemName, 0 },
-                kModuleName,
-                pfnFactory,
-                &EditorSubsystemRegistration::add<TSubsystem>
-            };
-        }
-    };
+        return EditorSubsystemRegistration{
+            { TSubsystem::kSubsystemName, 0 },
+            kRegistrationModuleName,
+            pfnFactory,
+            &EditorSubsystemRegistration::add<TSubsystem>
+        };
+    }
 } // namespace
 
 /** @brief [EditorSubsystemRegistrationTest] 모듈 이름이 같은 줄만 넣고, 공장이 먼저 받은 것은 다시 만들지 않는다. 매단 범위의 것도 부모에서 찾고 되돌린다. */
 SW_TEST_CASE( EditorSubsystemRegistrationTest, ModuleRowsBuildAMountedScope )
 {
-    using Internal = EditorSubsystemRegistrationTestInternal;
     const test::ScopedChainHead<ModuleObjectAutoRegister> guard{ ModuleObjectAutoRegister::getChain() }; // 만들 때 사슬에 달린 지역 등록자를 끝에 뺀다
     SubsystemCollection                                   editorScope;
-    Internal::AutoRegister                                dependentRow{ Internal::makeRegistration<RegistrationDependentTestSubsystem>( []( SubsystemCollection& scope )
+    EditorSubsystemAutoRegister                           dependentRow{ makeSubsystemRegistration<RegistrationDependentTestSubsystem>( []( SubsystemCollection& scope )
     { (void)scope.emplaceSubsystem<RegistrationDependentTestSubsystem>( EditorSubsystemRegistration::getOrCreate<RegistrationFirstTestSubsystem>( scope ) ); } ) };
-    Internal::AutoRegister                                firstRow{ Internal::makeRegistration<RegistrationFirstTestSubsystem>( EditorSubsystemRegistration::makeFactory<RegistrationFirstTestSubsystem>() ) };
+    EditorSubsystemAutoRegister                           firstRow{ makeSubsystemRegistration<RegistrationFirstTestSubsystem>( EditorSubsystemRegistration::makeFactory<RegistrationFirstTestSubsystem>() ) };
     dependentRow.attach( editorScope );
     firstRow.attach( editorScope );
 
-    SubsystemCollection& moduleScope = editorScope.mountChildScope( Internal::kModuleName );
-    EditorSubsystemRegistration::addModuleSubsystems( moduleScope, Internal::kModuleName );
+    SubsystemCollection& moduleScope = editorScope.mountChildScope( kRegistrationModuleName );
+    EditorSubsystemRegistration::addModuleSubsystems( moduleScope, kRegistrationModuleName );
     SW_EXPECT_EQUAL( 2u, moduleScope.getSubsystemCount() ); // 다른 모듈(EditorModule)의 줄은 넣지 않는다
     SW_REQUIRE_TRUE( moduleScope.initializeAll( EngineSubsystemHost::kClient ) );
 
@@ -80,7 +76,7 @@ SW_TEST_CASE( EditorSubsystemRegistrationTest, ModuleRowsBuildAMountedScope )
     EditorSubsystem::resetAllToFreshEditor( editorScope );
     SW_EXPECT_EQUAL( 1u, pFirst->_resetCount );
 
-    editorScope.unmountChildScope( Internal::kModuleName );
+    editorScope.unmountChildScope( kRegistrationModuleName );
     SW_EXPECT_NULL( editorScope.find<RegistrationFirstTestSubsystem>() );
     firstRow.detach( editorScope );
     dependentRow.detach( editorScope );

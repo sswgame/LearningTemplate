@@ -13,19 +13,16 @@ using namespace sw;
 
 namespace
 {
-    struct FloatCurveTestInternal
-    {
-        static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
+    constexpr float32 kCurveTolerance = MathUtil::kLooseEpsilon;
 
-        /** @brief 키 둘((0, 0) · (2, 4))에 보간 하나를 단 커브입니다. */
-        static FloatCurve makeTwoKeys( CurveInterpolation interpolation )
-        {
-            FloatCurve curve;
-            curve.addKey( 0.0f, 0.0f, interpolation );
-            curve.addKey( 2.0f, 4.0f, interpolation );
-            return curve;
-        }
-    };
+    /** @brief 키 둘((0, 0) · (2, 4))에 보간 하나를 단 커브입니다. */
+    FloatCurve makeTwoKeys( CurveInterpolation interpolation )
+    {
+        FloatCurve curve;
+        curve.addKey( 0.0f, 0.0f, interpolation );
+        curve.addKey( 2.0f, 4.0f, interpolation );
+        return curve;
+    }
 } // namespace
 
 /**
@@ -35,9 +32,9 @@ SW_TEST_CASE( FloatCurveTest, EmptyUsesFallbackAndEndsHold )
 {
     FloatCurve empty;
     SW_EXPECT_FALSE( empty.evaluate( 1.0f ).has_value() );
-    const FloatCurve curve = FloatCurveTestInternal::makeTwoKeys( CurveInterpolation::Linear );
-    SW_EXPECT_NEAR( 0.0f, curve.evaluate( -5.0f ).value(), FloatCurveTestInternal::kTolerance );
-    SW_EXPECT_NEAR( 4.0f, curve.evaluate( 9.0f ).value(), FloatCurveTestInternal::kTolerance );
+    const FloatCurve curve = makeTwoKeys( CurveInterpolation::Linear );
+    SW_EXPECT_NEAR( 0.0f, curve.evaluate( -5.0f ).value(), kCurveTolerance );
+    SW_EXPECT_NEAR( 4.0f, curve.evaluate( 9.0f ).value(), kCurveTolerance );
 }
 
 /**
@@ -45,11 +42,11 @@ SW_TEST_CASE( FloatCurveTest, EmptyUsesFallbackAndEndsHold )
  */
 SW_TEST_CASE( FloatCurveTest, ConstantAndLinear )
 {
-    const FloatCurve constant = FloatCurveTestInternal::makeTwoKeys( CurveInterpolation::Constant );
-    SW_EXPECT_NEAR( 0.0f, constant.evaluate( 1.5f ).value(), FloatCurveTestInternal::kTolerance );
-    const FloatCurve linear = FloatCurveTestInternal::makeTwoKeys( CurveInterpolation::Linear );
-    SW_EXPECT_NEAR( 1.0f, linear.evaluate( 0.5f ).value(), FloatCurveTestInternal::kTolerance );
-    SW_EXPECT_NEAR( 3.0f, linear.evaluate( 1.5f ).value(), FloatCurveTestInternal::kTolerance );
+    const FloatCurve constant = makeTwoKeys( CurveInterpolation::Constant );
+    SW_EXPECT_NEAR( 0.0f, constant.evaluate( 1.5f ).value(), kCurveTolerance );
+    const FloatCurve linear = makeTwoKeys( CurveInterpolation::Linear );
+    SW_EXPECT_NEAR( 1.0f, linear.evaluate( 0.5f ).value(), kCurveTolerance );
+    SW_EXPECT_NEAR( 3.0f, linear.evaluate( 1.5f ).value(), kCurveTolerance );
 }
 
 /**
@@ -57,17 +54,17 @@ SW_TEST_CASE( FloatCurveTest, ConstantAndLinear )
  */
 SW_TEST_CASE( FloatCurveTest, CubicIsHermite )
 {
-    FloatCurve curve = FloatCurveTestInternal::makeTwoKeys( CurveInterpolation::Cubic );
+    FloatCurve curve = makeTwoKeys( CurveInterpolation::Cubic );
     // 끝 키 둘의 자동 접선은 평평(0)이다 — 가운데는 (0 + 4) / 2, 1/4 지점은 h01(0.25) × 4 = 0.15625 × 4.
-    SW_EXPECT_NEAR( 2.0f, curve.evaluate( 1.0f ).value(), FloatCurveTestInternal::kTolerance );
-    SW_EXPECT_NEAR( 0.625f, curve.evaluate( 0.5f ).value(), FloatCurveTestInternal::kTolerance );
+    SW_EXPECT_NEAR( 2.0f, curve.evaluate( 1.0f ).value(), kCurveTolerance );
+    SW_EXPECT_NEAR( 0.625f, curve.evaluate( 0.5f ).value(), kCurveTolerance );
     // 접선 1 · 1, t = 0.25: h10 = 0.140625, h01 = 0.15625, h11 = -0.046875 → 0.140625 × 2 + 0.15625 × 4 - 0.046875 × 2 = 0.8125.
     curve._listKey[0]._bAutoTangent  = false;
     curve._listKey[0]._leaveTangent  = 1.0f;
     curve._listKey[1]._bAutoTangent  = false;
     curve._listKey[1]._arriveTangent = 1.0f;
-    SW_EXPECT_NEAR( 2.0f, curve.evaluate( 1.0f ).value(), FloatCurveTestInternal::kTolerance );
-    SW_EXPECT_NEAR( 0.8125f, curve.evaluate( 0.5f ).value(), FloatCurveTestInternal::kTolerance );
+    SW_EXPECT_NEAR( 2.0f, curve.evaluate( 1.0f ).value(), kCurveTolerance );
+    SW_EXPECT_NEAR( 0.8125f, curve.evaluate( 0.5f ).value(), kCurveTolerance );
 }
 
 /**
@@ -82,10 +79,10 @@ SW_TEST_CASE( FloatCurveTest, AutoTangentsAndKeyOrder )
     SW_REQUIRE_EQUAL( middle, 1u );
     SW_REQUIRE_EQUAL( curve._listKey.size(), size_t{ 3 } );
     // 이웃 기울기는 (8 - 0) / 4 = 2 지만 앞 구간 기울기가 0.5 라 3 × 0.5 = 1.5 로 묶인다 — 2 면 첫 구간이 0 아래로 넘친다
-    SW_EXPECT_NEAR( 1.5f, curve._listKey[1]._leaveTangent, FloatCurveTestInternal::kTolerance );
-    SW_EXPECT_NEAR( 1.5f, curve._listKey[1]._arriveTangent, FloatCurveTestInternal::kTolerance );
-    SW_EXPECT_NEAR( 0.0f, curve._listKey[0]._leaveTangent, FloatCurveTestInternal::kTolerance );
-    SW_EXPECT_NEAR( 0.0f, curve._listKey[2]._arriveTangent, FloatCurveTestInternal::kTolerance );
+    SW_EXPECT_NEAR( 1.5f, curve._listKey[1]._leaveTangent, kCurveTolerance );
+    SW_EXPECT_NEAR( 1.5f, curve._listKey[1]._arriveTangent, kCurveTolerance );
+    SW_EXPECT_NEAR( 0.0f, curve._listKey[0]._leaveTangent, kCurveTolerance );
+    SW_EXPECT_NEAR( 0.0f, curve._listKey[2]._arriveTangent, kCurveTolerance );
 }
 
 /**
@@ -93,7 +90,7 @@ SW_TEST_CASE( FloatCurveTest, AutoTangentsAndKeyOrder )
  */
 SW_TEST_CASE( FloatCurveTest, JSONRoundTrip )
 {
-    FloatCurve source                 = FloatCurveTestInternal::makeTwoKeys( CurveInterpolation::Linear );
+    FloatCurve source                 = makeTwoKeys( CurveInterpolation::Linear );
     source._listKey[1]._bAutoTangent  = false;
     source._listKey[1]._arriveTangent = -3.5f;
     const string json                 = JSONSerializer::serialize( &source, *FloatCurve::StaticType() ).value();
@@ -101,8 +98,8 @@ SW_TEST_CASE( FloatCurveTest, JSONRoundTrip )
     FloatCurve parsed;
     SW_REQUIRE_TRUE( JSONSerializer::deserialize( &parsed, *FloatCurve::StaticType(), json ).isRead() );
     SW_REQUIRE_EQUAL( parsed._listKey.size(), size_t{ 2 } );
-    SW_EXPECT_NEAR( 2.0f, parsed._listKey[1]._time, FloatCurveTestInternal::kTolerance );
-    SW_EXPECT_NEAR( -3.5f, parsed._listKey[1]._arriveTangent, FloatCurveTestInternal::kTolerance );
+    SW_EXPECT_NEAR( 2.0f, parsed._listKey[1]._time, kCurveTolerance );
+    SW_EXPECT_NEAR( -3.5f, parsed._listKey[1]._arriveTangent, kCurveTolerance );
     SW_EXPECT_TRUE( parsed._listKey[1]._interpolation == CurveInterpolation::Linear );
     SW_EXPECT_FALSE( parsed._listKey[1]._bAutoTangent );
 }
@@ -116,7 +113,7 @@ SW_TEST_CASE( FloatCurveTest, NaNTimeHoldsTheFirstKey )
     const optional<float32> singleValue = single.evaluate( kNaN );
     SW_REQUIRE_TRUE( singleValue.has_value() );
     SW_EXPECT_EQUAL( 7.0f, *singleValue );
-    const optional<float32> pairValue = FloatCurveTestInternal::makeTwoKeys( CurveInterpolation::Linear ).evaluate( kNaN );
+    const optional<float32> pairValue = makeTwoKeys( CurveInterpolation::Linear ).evaluate( kNaN );
     SW_REQUIRE_TRUE( pairValue.has_value() );
     SW_EXPECT_EQUAL( 0.0f, *pairValue );
 }

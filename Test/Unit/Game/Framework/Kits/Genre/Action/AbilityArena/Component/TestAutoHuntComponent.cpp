@@ -27,12 +27,9 @@ namespace
 
         static void setOn( AutoHuntComponent& self, bool bOn ) { test::ReflectedMethod<void( bool )>::call( self, kSetOn, bOn ); }
     };
-} // namespace
 
-struct AutoHuntComponentTestInternal
-{
     /** @brief 칸 하나짜리 가방과 자동 사냥, 블랙보드를 갖춘 판입니다. */
-    struct World
+    struct AutoHuntWorld
     {
         GameObjectManager   _manager{};
         ItemCatalog         _catalog{};
@@ -41,7 +38,7 @@ struct AutoHuntComponentTestInternal
         InventoryComponent* _pBag{ nullptr };
         AutoHuntComponent*  _pHunt{ nullptr };
 
-        World()
+        AutoHuntWorld()
         {
             _pBagOwner = _manager.createGameObject( hashed_string( "PlayerState" ) );
             _pBag      = _pBagOwner->addComponent<InventoryComponent>();
@@ -69,19 +66,19 @@ struct AutoHuntComponentTestInternal
 
         void update( const float3& position, bool bAlive ) { _pHunt->updateHunt( _blackboard, _manager, _pBagOwner, position, bAlive ); }
     };
-};
+} // namespace
 
 /** @brief [AutoHuntTest] 토글 액션 이름은 코드 기본값이 없다 — 입력 맵에 적힌 이름을 씬이 준다(코드에 사본이 있으면 맵의 이름을 바꿔도 조용히 어긋난다) */
 SW_TEST_CASE( AutoHuntTest, ToggleActionHasNoCodeDefault )
 {
-    AutoHuntComponentTestInternal::World world;
+    AutoHuntWorld world;
     SW_EXPECT_TRUE( world._pHunt->getToggleAction().empty() );
 }
 
 /** @brief [AutoHuntTest] 토글로 켜고, 이동 · 버튼 조작은 수동으로 돌리며, 꺼져 있을 때의 조작은 아무것도 바꾸지 않는다 */
 SW_TEST_CASE( AutoHuntTest, ManualInputReturnsControl )
 {
-    AutoHuntComponentTestInternal::World world;
+    AutoHuntWorld world;
     AutoHuntComponent&                   hunt = *world._pHunt;
 
     hunt.applyPlayerInput( false, true, 1.0f );
@@ -101,7 +98,7 @@ SW_TEST_CASE( AutoHuntTest, ManualInputReturnsControl )
 /** @brief [AutoHuntTest] 쓰러지거나 시작 자리에서 범위 밖으로 나가면 그 까닭으로 멈춘다 */
 SW_TEST_CASE( AutoHuntTest, StopsOnDeathAndLeash )
 {
-    AutoHuntComponentTestInternal::World world;
+    AutoHuntWorld world;
     AutoHuntComponent&                   hunt = *world._pHunt;
 
     AutoHuntComponentTestAccess::setOn( hunt, true );
@@ -121,7 +118,7 @@ SW_TEST_CASE( AutoHuntTest, LootsAndStopsWhenBagIsFull )
 {
     SW_EXPECT_LOG( "Pickup.NotGranted" );
     SW_EXPECT_LOG( "ObjectValidation.RequiredEmptyAtBeginPlay" ); // 시험 주제는 줍기라 토글 액션(씬이 적는 필수 칸) 없이 플레이를 시작한다
-    AutoHuntComponentTestInternal::World world;
+    AutoHuntWorld world;
     AutoHuntComponent&                   hunt = *world._pHunt;
     SW_REQUIRE_TRUE( world.initializeBag() );
     world.dropItem( float3{ 3.0f, 0.0f, 0.0f } );

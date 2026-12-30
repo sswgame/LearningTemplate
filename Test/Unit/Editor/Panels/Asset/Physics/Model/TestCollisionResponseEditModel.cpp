@@ -43,11 +43,9 @@ SW_TEST_CASE( CollisionResponseEditModelTest, ResponseTextRoundTrips )
 
 namespace
 {
-    struct CollisionResponseEditModelTestInternal
+    const utf8* getCollisionResponseText()
     {
-        static const utf8* getText()
-        {
-            return R"(<!-- 시험 표 -->
+        return R"(<!-- 시험 표 -->
 <PhysicsSettings _maxBodyCount="64" _maxBodyPairCount="64" _maxContactCount="64" _tempAllocatorBytes="65536" _maxDebrisBodyCount="8" _streamingFloorProbeDistance="1" _defaultMaterial="Default">
  <_listChannel>
   <CollisionChannelDef _name="Solid" _type="Object" _defaultResponse="Block" />
@@ -69,8 +67,7 @@ namespace
  </_listGroundQueryLayer>
 </PhysicsSettings>
 )";
-        }
-    };
+    }
 } // namespace
 
 /** @brief [CollisionResponseEditModelTest] 줄 없는 프로필의 칸을 고치면 응답 목록과 줄을 더하고, 기본으로 돌리면 줄을 빼며, 주석은 그대로다 */
@@ -78,7 +75,7 @@ SW_TEST_CASE( CollisionResponseEditModelTest, CellEditWritesOnlyNonDefaultLines 
 {
     CollisionResponseEditModel model;
     model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
-    SW_REQUIRE_TRUE( model.applyText( CollisionResponseEditModelTestInternal::getText() ) );
+    SW_REQUIRE_TRUE( model.applyText( getCollisionResponseText() ) );
     SW_EXPECT_TRUE( model.getResponse( 0, 1 ) == CollisionResponse::Ignore ); // Wall · Look — 채널 기본
     SW_EXPECT_TRUE( model.isDefaultResponse( 0, 1 ) );
     SW_EXPECT_TRUE( model.getResponse( 1, 1 ) == CollisionResponse::Block ); // Glass · Look — 적힌 줄
@@ -103,7 +100,7 @@ SW_TEST_CASE( CollisionResponseEditModelTest, ResetReturnsCellToChannelDefault )
 {
     CollisionResponseEditModel model;
     model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
-    SW_REQUIRE_TRUE( model.applyText( CollisionResponseEditModelTestInternal::getText() ) );
+    SW_REQUIRE_TRUE( model.applyText( getCollisionResponseText() ) );
     SW_REQUIRE_TRUE( model.resetResponse( 1, 1 ) ); // Glass · Look — 적힌 막음 → 채널 기본 무시
     SW_EXPECT_TRUE( model.isDefaultResponse( 1, 1 ) );
     SW_EXPECT_TRUE( model.getResponse( 1, 1 ) == CollisionResponse::Ignore );
@@ -112,7 +109,7 @@ SW_TEST_CASE( CollisionResponseEditModelTest, ResetReturnsCellToChannelDefault )
     SW_EXPECT_FALSE( model.resetResponse( 9, 9 ) );
 
     // 기본값과 같은 값을 적어 둔 줄도 되돌리면 빠진다
-    const string text = StringUtil::replace( CollisionResponseEditModelTestInternal::getText(), "_response=\"Block\" />", "_response=\"Ignore\" />" );
+    const string text = StringUtil::replace( getCollisionResponseText(), "_response=\"Block\" />", "_response=\"Ignore\" />" );
     SW_REQUIRE_TRUE( model.applyText( text ) );
     SW_EXPECT_FALSE( model.isDefaultResponse( 1, 1 ) );
     SW_REQUIRE_TRUE( model.resetResponse( 1, 1 ) );
@@ -124,7 +121,7 @@ SW_TEST_CASE( CollisionResponseEditModelTest, UndoTextRestoresTheTable )
 {
     CollisionResponseEditModel model;
     model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
-    SW_REQUIRE_TRUE( model.applyText( CollisionResponseEditModelTestInternal::getText() ) );
+    SW_REQUIRE_TRUE( model.applyText( getCollisionResponseText() ) );
     const string before = model.captureText();
     SW_REQUIRE_TRUE( model.setResponse( 1, 0, CollisionResponse::Ignore ) );
     SW_EXPECT_TRUE( model.getResponse( 1, 0 ) == CollisionResponse::Ignore );
@@ -138,7 +135,7 @@ SW_TEST_CASE( CollisionResponseEditModelTest, UnreadableUndoTextKeepsTheTable )
 {
     CollisionResponseEditModel model;
     model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
-    SW_REQUIRE_TRUE( model.applyText( CollisionResponseEditModelTestInternal::getText() ) );
+    SW_REQUIRE_TRUE( model.applyText( getCollisionResponseText() ) );
     const string before = model.captureText();
     SW_EXPECT_LOG( "Xml.ParseError" );
     SW_EXPECT_LOG( "AssetCondition.NotXML" ); // `_when` 이 있는 깨진 XML 은 조건 단계가 먼저 읽다 진다

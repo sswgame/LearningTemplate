@@ -38,17 +38,14 @@ namespace
 
 namespace
 {
-    struct DataLayersViewModelTestInternal
-    {
-        static constexpr const utf8* kProbeLayer = "DataLayersViewModelProbe";
+    constexpr const utf8* kProbeLayer = "DataLayersViewModelProbe";
 
-        /** @brief 활성 씬 설정에서 시험 레이어의 처음 상태입니다. 레이어가 없으면 false 입니다. */
-        static bool isProbeInitiallyActive( const sw::Scene& scene )
-        {
-            const sw::SceneDataLayerDef* pLayer = scene.getSceneSettings().findDataLayer( kProbeLayer );
-            return pLayer != nullptr && pLayer->_bInitiallyActive;
-        }
-    };
+    /** @brief 활성 씬 설정에서 시험 레이어의 처음 상태입니다. 레이어가 없으면 false 입니다. */
+    bool isProbeInitiallyActive( const sw::Scene& scene )
+    {
+        const sw::SceneDataLayerDef* pLayer = scene.getSceneSettings().findDataLayer( kProbeLayer );
+        return pLayer != nullptr && pLayer->_bInitiallyActive;
+    }
 } // namespace
 
 /**
@@ -57,8 +54,6 @@ namespace
  */
 SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._pTags = "editorApp" )
 {
-    using Internal = DataLayersViewModelTestInternal;
-
     sw::Scene* const pScene = sw::editor::EditorSceneUtil::getActiveScene();
     SW_REQUIRE_NOT_NULL( pScene );
     SW_REQUIRE_NOT_NULL( sw::editor::EditorSubsystem::findEditorScope() ); // 헤드리스 에디터의 서비스 범위 안에서 돈다
@@ -67,7 +62,7 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._pTags = "
     const sw::SceneSettings               original  = pScene->getSceneSettings();
     sw::SceneSettings                     withProbe = original;
     sw::SceneDataLayerDef                 probe{};
-    probe._name             = Internal::kProbeLayer;
+    probe._name             = kProbeLayer;
     probe._bInitiallyActive = false;
     withProbe._listDataLayer.push_back( probe );
     pScene->setSceneSettings( withProbe );
@@ -81,8 +76,8 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._pTags = "
         const sw::editor::ScopedEditorScope scopedEditor( scope );
         sw::editor::DataLayersViewModel     viewModel;
 
-        viewModel.setLayerInitiallyActive( Internal::kProbeLayer, true );
-        SW_EXPECT_TRUE( Internal::isProbeInitiallyActive( *pScene ) );
+        viewModel.setLayerInitiallyActive( kProbeLayer, true );
+        SW_EXPECT_TRUE( isProbeInitiallyActive( *pScene ) );
         SW_REQUIRE_EQUAL( stack.getCommandCount(), size_t{ 1 } );
         SW_EXPECT_TRUE( stack.getCommand( 0 )._label == "Set Data Layer On At Load" );
         SW_EXPECT_TRUE( workspace.isSceneUnsaved() );
@@ -94,19 +89,19 @@ SW_TEST_CASE( DataLayersViewModelTest, InitiallyActiveIsOneUndoStep, ._pTags = "
         bool bProbeRowOn = false;
         for ( const sw::editor::DataLayerRow& row : state._listRow )
         {
-            if ( row._name == Internal::kProbeLayer )
+            if ( row._name == kProbeLayer )
                 bProbeRowOn = row._bInitiallyActive != SW_FALSE;
         }
         SW_EXPECT_TRUE( bProbeRowOn );
 
         // 이미 그 값이면 기록이 늘지 않는다
-        viewModel.setLayerInitiallyActive( Internal::kProbeLayer, true );
+        viewModel.setLayerInitiallyActive( kProbeLayer, true );
         SW_EXPECT_EQUAL( stack.getCommandCount(), size_t{ 1 } );
 
         stack.undo();
-        SW_EXPECT_FALSE( Internal::isProbeInitiallyActive( *pScene ) );
+        SW_EXPECT_FALSE( isProbeInitiallyActive( *pScene ) );
         stack.redo();
-        SW_EXPECT_TRUE( Internal::isProbeInitiallyActive( *pScene ) );
+        SW_EXPECT_TRUE( isProbeInitiallyActive( *pScene ) );
     }
     pScene->setSceneSettings( original );
     if ( bWasDirty == false )

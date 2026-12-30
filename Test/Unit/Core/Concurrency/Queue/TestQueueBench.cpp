@@ -29,68 +29,66 @@ namespace
         bool  _bEveryItemArrived{ false }; ///< 꺼낸 항목의 합이 넣은 합과 같다
     };
 
-    struct QueueBenchInternal
-    {
-        /** @brief 생산자 하나가 넣는 항목 수입니다. */
-        static constexpr uint32 kItemsPerProducer = 1000000;
-        /** @brief 링 용량입니다(엔진 큐의 흔한 크기). */
-        static constexpr uint32 kCapacity = 1024;
+    /** @brief 생산자 하나가 넣는 항목 수입니다. */
+    constexpr uint32 kQueueBenchItemsPerProducer = 1000000;
 
-        /**
-         * @brief 생산자 @p producerCount · 소비자 같은 수로 모든 항목을 넘기고 항목 하나의 평균 ns 를 잽니다.
-         * @param push 넣기(실패하면 false)
-         * @param pop  꺼내기(비었으면 false)
-         */
-        template <typename TPush, typename TPop>
-        static QueueBenchResult measure( uint32 producerCount, TPush push, TPop pop )
+    /** @brief 링 용량입니다(엔진 큐의 흔한 크기). */
+    constexpr uint32 kQueueBenchCapacity = 1024;
+
+    /**
+     * @brief 생산자 @p producerCount · 소비자 같은 수로 모든 항목을 넘기고 항목 하나의 평균 ns 를 잽니다.
+     * @param push 넣기(실패하면 false)
+     * @param pop  꺼내기(비었으면 false)
+     */
+    template <typename TPush, typename TPop>
+    QueueBenchResult measureQueueBench( uint32 producerCount, TPush push, TPop pop )
+    {
+        const uint64        totalCount = static_cast<uint64>( kQueueBenchItemsPerProducer ) * producerCount;
+        atomic<uint64>      poppedCount{ 0 };
+        atomic<uint64>      checksum{ 0 };
+        const Stopwatch     watch;
+        vector<thread> listThread;
+        for ( uint32 producerIndex = 0; producerIndex < producerCount; ++producerIndex )
         {
-            const uint64        totalCount = static_cast<uint64>( kItemsPerProducer ) * producerCount;
-            atomic<uint64>      poppedCount{ 0 };
-            atomic<uint64>      checksum{ 0 };
-            const Stopwatch     watch;
-            vector<thread> listThread;
-            for ( uint32 producerIndex = 0; producerIndex < producerCount; ++producerIndex )
+            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&push]()
             {
-                listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&push]()
+                for ( uint32 itemIndex = 0; itemIndex < kQueueBenchItemsPerProducer; ++itemIndex )
                 {
-                    for ( uint32 itemIndex = 0; itemIndex < kItemsPerProducer; ++itemIndex )
+                    while ( push( static_cast<uint64>( itemIndex ) ) == false )
                     {
-                        while ( push( static_cast<uint64>( itemIndex ) ) == false )
-                        {
-                            ThreadUtil::yield();
-                        }
+                        ThreadUtil::yield();
                     }
-                } );
-                listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pop, &poppedCount, &checksum, totalCount]()
-                {
-                    uint64 localSum = 0;
-                    while ( poppedCount.load( std::memory_order_relaxed ) < totalCount )
-                    {
-                        uint64 item = 0;
-                        if ( pop( item ) )
-                        {
-                            localSum += item;
-                            poppedCount.fetch_add( 1, std::memory_order_relaxed );
-                        }
-                        else
-                        {
-                            ThreadUtil::yield();
-                        }
-                    }
-                    checksum.fetch_add( localSum, std::memory_order_relaxed );
-                } );
-            }
-            for ( thread& worker : listThread )
+                }
+            } );
+            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&pop, &poppedCount, &checksum, totalCount]()
             {
-                worker.join();
-            }
-            const uint64     expectedSum = static_cast<uint64>( kItemsPerProducer ) * ( kItemsPerProducer - 1 ) / 2 * producerCount;
-            QueueBenchResult result;
-            result._nanosPerItem      = watch.getElapsed().toNanoseconds() / static_cast<int64>( totalCount );
-            result._bEveryItemArrived = checksum.load() == expectedSum;
-            return result;
+                uint64 localSum = 0;
+                while ( poppedCount.load( std::memory_order_relaxed ) < totalCount )
+                {
+                    uint64 item = 0;
+                    if ( pop( item ) )
+                    {
+                        localSum += item;
+                        poppedCount.fetch_add( 1, std::memory_order_relaxed );
+                    }
+                    else
+                    {
+                        ThreadUtil::yield();
+                    }
+                }
+                checksum.fetch_add( localSum, std::memory_order_relaxed );
+            } );
         }
-    };
+        for ( thread& worker : listThread )
+        {
+            worker.join();
+        }
+        const uint64     expectedSum = static_cast<uint64>( kQueueBenchItemsPerProducer ) * ( kQueueBenchItemsPerProducer - 1 ) / 2 * producerCount;
+        QueueBenchResult result;
+        result._nanosPerItem      = watch.getElapsed().toNanoseconds() / static_cast<int64>( totalCount );
+        result._bEveryItemArrived = checksum.load() == expectedSum;
+        return result;
+    }
 } // namespace
 
 using namespace sw;
@@ -100,11 +98,10 @@ using namespace sw;
  */
 SW_TEST_CASE( QueueBenchTest, TransferCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    using Internal = QueueBenchInternal;
     {
-        using Queue                   = ConcurrentQueue<uint64, Internal::kCapacity, QueueMode::SingleProducerSingleConsumer>;
+        using Queue                   = ConcurrentQueue<uint64, kQueueBenchCapacity, QueueMode::SingleProducerSingleConsumer>;
         unique_ptr<Queue>      pQueue = make_unique<Queue>();
-        const QueueBenchResult result = Internal::measure( 1, [&]( uint64 item )
+        const QueueBenchResult result = measureQueueBench( 1, [&]( uint64 item )
         { return pQueue->enqueue( item ); }, [&]( uint64& outItem )
         { return pQueue->dequeue( outItem ); } );
         SW_LOG_INFO_ID( "QueueBenchTest.TransferCost", "spsc 1 producer: %# ns per item", result._nanosPerItem );
@@ -113,9 +110,9 @@ SW_TEST_CASE( QueueBenchTest, TransferCost, ._pTags = "bench", ._pDisabledReason
     static constexpr uint32 kArrProducerCount[] = { 1, 2, 4 };
     for ( const uint32 producerCount : kArrProducerCount )
     {
-        using Queue                   = ConcurrentQueue<uint64, Internal::kCapacity>;
+        using Queue                   = ConcurrentQueue<uint64, kQueueBenchCapacity>;
         unique_ptr<Queue>      pQueue = make_unique<Queue>();
-        const QueueBenchResult result = Internal::measure( producerCount, [&]( uint64 item )
+        const QueueBenchResult result = measureQueueBench( producerCount, [&]( uint64 item )
         { return pQueue->enqueue( item ); },
                                                            [&]( uint64& outItem )
         { return pQueue->dequeue( outItem ); } );
@@ -124,9 +121,9 @@ SW_TEST_CASE( QueueBenchTest, TransferCost, ._pTags = "bench", ._pDisabledReason
     }
     for ( const uint32 producerCount : kArrProducerCount )
     {
-        using Queue                   = ConcurrentQueue<uint64, Internal::kCapacity, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow>;
+        using Queue                   = ConcurrentQueue<uint64, kQueueBenchCapacity, QueueMode::MultiProducerMultiConsumer, QueueFullPolicy::Overflow>;
         unique_ptr<Queue>      pQueue = make_unique<Queue>();
-        const QueueBenchResult result = Internal::measure( producerCount, [&]( uint64 item )
+        const QueueBenchResult result = measureQueueBench( producerCount, [&]( uint64 item )
         {
             pQueue->enqueue( item );
             return true;

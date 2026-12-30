@@ -16,53 +16,51 @@ using namespace sw;
 
 namespace
 {
-    struct RingBufferTestInternal
+    using SampleRing = RingBuffer<float32, kRingDynamicCapacity, RingThreading::SingleProducerSingleConsumer>;
+
+    constexpr uint32 kSeqlockCapacity = 64;
+
+    // 용량 2 에 쓰기 8 개면 번호가 2 차이 나는 쓰기(같은 칸)가 늘 함께 돈다. 값이 넓을수록 겹치는 구간이 길다.
+    constexpr uint32 kLapCapacity    = 2;
+    constexpr uint32 kLapThreadCount = 8;
+    constexpr uint32 kLapPushCount   = 50000;
+
+    /** @brief 모든 낱말이 같은 값입니다. 다른 낱말이 하나라도 있으면 두 쓰기가 섞인 값입니다. */
+    struct WideCheckedValue
     {
-        using SampleRing = RingBuffer<float32, kRingDynamicCapacity, RingThreading::SingleProducerSingleConsumer>;
+        uint64 _arrWord[16]{};
 
-        static constexpr uint32 kSeqlockCapacity = 64;
-        // 용량 2 에 쓰기 8 개면 번호가 2 차이 나는 쓰기(같은 칸)가 늘 함께 돈다. 값이 넓을수록 겹치는 구간이 길다.
-        static constexpr uint32 kLapCapacity    = 2;
-        static constexpr uint32 kLapThreadCount = 8;
-        static constexpr uint32 kLapPushCount   = 50000;
-
-        /** @brief 모든 낱말이 같은 값입니다. 다른 낱말이 하나라도 있으면 두 쓰기가 섞인 값입니다. */
-        struct WideCheckedValue
+        bool isTorn() const
         {
-            uint64 _arrWord[16]{};
-
-            bool isTorn() const
+            for ( const uint64 word : _arrWord )
             {
-                for ( const uint64 word : _arrWord )
-                {
-                    if ( word != _arrWord[0] )
-                        return true;
-                }
-                return false;
+                if ( word != _arrWord[0] )
+                    return true;
             }
-        };
-
-        /** @brief (생산자 스레드) 0, 1, 2 … 를 @p totalSample 개까지 @p chunk 개씩 넣는다. 가득 차면 빈 자리가 날 때까지 다시 넣는다. */
-        static void produceSequence( SampleRing* pRing, uint32 totalSample, uint32 chunk )
-        {
-            vector<float32> listChunk( chunk );
-            uint32          sent = 0;
-            while ( sent < totalSample )
-            {
-                const uint32 count = totalSample - sent < chunk ? totalSample - sent : chunk;
-                for ( uint32 offset = 0; offset < count; ++offset )
-                {
-                    listChunk[offset] = static_cast<float32>( sent + offset );
-                }
-                uint32 pushed = 0;
-                while ( pushed < count )
-                {
-                    pushed += pRing->push( vector_reference<const float32>( listChunk.data() + pushed, count - pushed ) );
-                }
-                sent += count;
-            }
+            return false;
         }
     };
+
+    /** @brief (생산자 스레드) 0, 1, 2 … 를 @p totalSample 개까지 @p chunk 개씩 넣는다. 가득 차면 빈 자리가 날 때까지 다시 넣는다. */
+    void produceSequence( SampleRing* pRing, uint32 totalSample, uint32 chunk )
+    {
+        vector<float32> listChunk( chunk );
+        uint32          sent = 0;
+        while ( sent < totalSample )
+        {
+            const uint32 count = totalSample - sent < chunk ? totalSample - sent : chunk;
+            for ( uint32 offset = 0; offset < count; ++offset )
+            {
+                listChunk[offset] = static_cast<float32>( sent + offset );
+            }
+            uint32 pushed = 0;
+            while ( pushed < count )
+            {
+                pushed += pRing->push( vector_reference<const float32>( listChunk.data() + pushed, count - pushed ) );
+            }
+            sent += count;
+        }
+    }
 } // namespace
 
 SW_TEST_CASE( RingBufferTest, OverwritesOldestWhenFull )
@@ -196,7 +194,7 @@ SW_TEST_CASE( RingBufferTest, ResizeKeepsOldestAndAppendsDefaults )
 /** @brief [RingBufferTest] (SPSC) 용량은 2의 거듭제곱으로 오르고, 빈 링은 아무것도 꺼내지 않는다. */
 SW_TEST_CASE( RingBufferTest, ProducerConsumerEmptyPopsNothing )
 {
-    RingBufferTestInternal::SampleRing ring( 6 );
+    SampleRing ring( 6 );
     SW_EXPECT_EQUAL( 8u, ring.capacity() );
     SW_EXPECT_EQUAL( 0u, ring.size() );
     SW_EXPECT_TRUE( ring.empty() );
@@ -228,7 +226,7 @@ SW_TEST_CASE( RingBufferTest, ProducerConsumerFullPushesOnlyFreeRoom )
  */
 SW_TEST_CASE( RingBufferTest, ExternalConsumerReadsByPositionMask )
 {
-    RingBufferTestInternal::SampleRing ring( 8 );
+    SampleRing ring( 8 );
     const float32                      arrIn[6] = { 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f };
     uint32* const                      pRead    = ring.getReadIndexAddress();
     uint32* const                      pWrite   = ring.getWriteIndexAddress();
@@ -248,7 +246,7 @@ SW_TEST_CASE( RingBufferTest, ExternalConsumerReadsByPositionMask )
 /** @brief [RingBufferTest] (SPSC) 끝을 넘어 감겨도 넣은 순서대로 나온다(묶음이 배열 끝에서 갈린다). */
 SW_TEST_CASE( RingBufferTest, ProducerConsumerWrapKeepsOrder )
 {
-    RingBufferTestInternal::SampleRing ring( 8 );
+    SampleRing ring( 8 );
     float32                            nextIn  = 0.0f;
     float32                            nextOut = 0.0f;
     for ( int32 round = 0; round < 20; ++round )
@@ -276,8 +274,8 @@ SW_TEST_CASE( RingBufferTest, ProducerConsumerThreadsKeepSequence )
 {
     constexpr uint32                   kTotalSample = 1u << 18;
     constexpr uint32                   kChunk       = 96; // 용량(256)의 약수가 아니라 묶음이 끝에서 갈린다
-    RingBufferTestInternal::SampleRing ring( 256 );
-    sw::thread                         producer( ThreadTestAccess::getKey(), "TestWorker", &RingBufferTestInternal::produceSequence, &ring, kTotalSample, kChunk );
+    SampleRing ring( 256 );
+    sw::thread                         producer( ThreadTestAccess::getKey(), "TestWorker", &produceSequence, &ring, kTotalSample, kChunk );
 
     vector<float32> listOut( 64 );
     uint32          received = 0;
@@ -300,19 +298,18 @@ SW_TEST_CASE( RingBufferTest, ProducerConsumerThreadsKeepSequence )
 /** @brief [RingBufferTest] (seqlock) 넘치면 가장 오래된 값부터 덮고, 남은 값을 오래된 것부터 넘긴다 */
 SW_TEST_CASE( RingBufferTest, SeqlockOverflowKeepsTheNewestValuesInOrder )
 {
-    using Internal = RingBufferTestInternal;
-    RingBuffer<uint64, Internal::kSeqlockCapacity, RingThreading::SeqlockSingleWriter> ring;
+    RingBuffer<uint64, kSeqlockCapacity, RingThreading::SeqlockSingleWriter> ring;
     constexpr uint64                                                                   kExtra = 10;
-    for ( uint64 valueIndex = 0; valueIndex < Internal::kSeqlockCapacity + kExtra; ++valueIndex )
+    for ( uint64 valueIndex = 0; valueIndex < kSeqlockCapacity + kExtra; ++valueIndex )
     {
         ring.push( valueIndex );
     }
     vector<uint64> listValue;
     ring.forEach( [&]( const uint64 value )
     { listValue.push_back( value ); } );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kSeqlockCapacity ), listValue.size() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kSeqlockCapacity ), listValue.size() );
     SW_EXPECT_EQUAL( kExtra, listValue.front() );
-    SW_EXPECT_EQUAL( Internal::kSeqlockCapacity + kExtra - 1, listValue.back() );
+    SW_EXPECT_EQUAL( kSeqlockCapacity + kExtra - 1, listValue.back() );
 
     ring.clear();
     uint32 countAfterClear = 0;
@@ -328,18 +325,17 @@ SW_TEST_CASE( RingBufferTest, SeqlockOverflowKeepsTheNewestValuesInOrder )
  */
 SW_TEST_CASE( RingBufferTest, SeqlockReaderNeverSeesTornValuesWhileWritersPush )
 {
-    using Internal = RingBufferTestInternal;
-    using LapRing  = RingBuffer<Internal::WideCheckedValue, Internal::kLapCapacity, RingThreading::SeqlockMultipleWriters>;
+    using LapRing  = RingBuffer<WideCheckedValue, kLapCapacity, RingThreading::SeqlockMultipleWriters>;
     LapRing             ring;
     atomic<uint32>      writerDoneCount{ 0 };
     vector<thread> listThread;
-    for ( uint32 threadIndex = 0; threadIndex < Internal::kLapThreadCount; ++threadIndex )
+    for ( uint32 threadIndex = 0; threadIndex < kLapThreadCount; ++threadIndex )
     {
         listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&ring, &writerDoneCount, threadIndex]()
         {
-            for ( uint32 pushIndex = 0; pushIndex < Internal::kLapPushCount; ++pushIndex )
+            for ( uint32 pushIndex = 0; pushIndex < kLapPushCount; ++pushIndex )
             {
-                Internal::WideCheckedValue value;
+                WideCheckedValue value;
                 for ( uint64& word : value._arrWord )
                 {
                     word = ( static_cast<uint64>( threadIndex ) << 32 ) | pushIndex;
@@ -350,9 +346,9 @@ SW_TEST_CASE( RingBufferTest, SeqlockReaderNeverSeesTornValuesWhileWritersPush )
         } );
     }
     uint32 tornCount = 0;
-    while ( writerDoneCount.load() < Internal::kLapThreadCount )
+    while ( writerDoneCount.load() < kLapThreadCount )
     {
-        ring.forEach( [&]( const Internal::WideCheckedValue& value )
+        ring.forEach( [&]( const WideCheckedValue& value )
         {
             if ( value.isTorn() )
                 ++tornCount;
@@ -365,9 +361,9 @@ SW_TEST_CASE( RingBufferTest, SeqlockReaderNeverSeesTornValuesWhileWritersPush )
     SW_EXPECT_EQUAL( 0u, tornCount );
 
     // 겹친 쓰기가 버린 칸이 쓰는 중으로 남지 않았다: 혼자 넣으면 용량만큼 차례대로 읽힌다.
-    for ( uint64 valueIndex = 0; valueIndex < Internal::kLapCapacity; ++valueIndex )
+    for ( uint64 valueIndex = 0; valueIndex < kLapCapacity; ++valueIndex )
     {
-        Internal::WideCheckedValue value;
+        WideCheckedValue value;
         for ( uint64& word : value._arrWord )
         {
             word = ~valueIndex;
@@ -375,10 +371,10 @@ SW_TEST_CASE( RingBufferTest, SeqlockReaderNeverSeesTornValuesWhileWritersPush )
         ring.push( value );
     }
     vector<uint64> listFirstWord;
-    ring.forEach( [&]( const Internal::WideCheckedValue& value )
+    ring.forEach( [&]( const WideCheckedValue& value )
     { listFirstWord.push_back( value._arrWord[0] ); } );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( Internal::kLapCapacity ), listFirstWord.size() );
-    for ( uint64 valueIndex = 0; valueIndex < Internal::kLapCapacity; ++valueIndex )
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kLapCapacity ), listFirstWord.size() );
+    for ( uint64 valueIndex = 0; valueIndex < kLapCapacity; ++valueIndex )
     {
         SW_EXPECT_EQUAL( ~valueIndex, listFirstWord[valueIndex] );
     }

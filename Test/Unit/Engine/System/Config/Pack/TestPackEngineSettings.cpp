@@ -21,25 +21,22 @@ SW_TEST_FILE_BEGIN( TestPackEngineSettings )
 
 namespace
 {
-    struct PackEngineSettingsTestInternal
-    {
-        /** @brief 필수 UI 칸 셋(엔진 판 파일)입니다. 앞에 공백이 있어 다른 속성 뒤에 그대로 잇는다. */
-        static constexpr const char* kRequiredUI = " _uiScaleSettings=\"engine/settings/ui_scale.xml\" _uiThemes=\"engine/settings/ui_themes.xml\" _uiOptionsMenu=\"engine/ui/screens/options.ui.xml\"";
+    /** @brief 필수 UI 칸 셋(엔진 판 파일)입니다. 앞에 공백이 있어 다른 속성 뒤에 그대로 잇는다. */
+    constexpr const char* kRequiredUI = " _uiScaleSettings=\"engine/settings/ui_scale.xml\" _uiThemes=\"engine/settings/ui_themes.xml\" _uiOptionsMenu=\"engine/ui/screens/options.ui.xml\"";
 
-        /** @brief `<GameSettings><Engine @p engineAttributes + 필수 UI 칸>@p engineChildren</Engine>@p gameChildren</GameSettings>` 글입니다. */
-        static sw::string makeText( sw::string_view engineAttributes, sw::string_view engineChildren = {}, sw::string_view gameChildren = {} )
-        {
-            sw::string text( "<GameSettings><Engine " );
-            text.append( engineAttributes );
-            text.append( kRequiredUI );
-            text.append( ">" );
-            text.append( engineChildren );
-            text.append( "</Engine>" );
-            text.append( gameChildren );
-            text.append( "</GameSettings>" );
-            return text;
-        }
-    };
+    /** @brief `<GameSettings><Engine @p engineAttributes + 필수 UI 칸>@p engineChildren</Engine>@p gameChildren</GameSettings>` 글입니다. */
+    sw::string makeEngineSettingsText( sw::string_view engineAttributes, sw::string_view engineChildren = {}, sw::string_view gameChildren = {} )
+    {
+        sw::string text( "<GameSettings><Engine " );
+        text.append( engineAttributes );
+        text.append( kRequiredUI );
+        text.append( ">" );
+        text.append( engineChildren );
+        text.append( "</Engine>" );
+        text.append( gameChildren );
+        text.append( "</GameSettings>" );
+        return text;
+    }
 } // namespace
 
 /**
@@ -47,8 +44,7 @@ namespace
  */
 SW_TEST_CASE( PackEngineSettingsTest, ReadsTheEngineElement )
 {
-    using Internal             = PackEngineSettingsTestInternal;
-    const sw::string       xml = Internal::makeText( "_windowTitle=\"Probe Game\" _uiPauseMenu=\"engine/ui/screens/pause.ui.xml\"",
+    const sw::string       xml = makeEngineSettingsText( "_windowTitle=\"Probe Game\" _uiPauseMenu=\"engine/ui/screens/pause.ui.xml\"",
                                                      "<_mapUserSettingDefault><entry key=\"gameplay.fieldOfView\">80</entry></_mapUserSettingDefault>",
                                                      "<inputMap path=\"game/probe/data/probe.input.xml\" />" );
     sw::PackEngineSettings settings;
@@ -62,13 +58,13 @@ SW_TEST_CASE( PackEngineSettingsTest, ReadsTheEngineElement )
 
     // 팩은 파이프라인 파일이 아니라 렌더 기능을 요구한다(계열은 엔진 렌더 설정의 몫).
     sw::PackEngineSettings withDecals;
-    SW_REQUIRE_TRUE( withDecals.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\"", "<_listRequiredRenderFeature><item>DBufferDecal</item></_listRequiredRenderFeature>" ), "probe" ) );
+    SW_REQUIRE_TRUE( withDecals.loadFromDetachedText( makeEngineSettingsText( "_windowTitle=\"T\"", "<_listRequiredRenderFeature><item>DBufferDecal</item></_listRequiredRenderFeature>" ), "probe" ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), withDecals._listRequiredRenderFeature.size() );
     SW_EXPECT_TRUE( withDecals._listRequiredRenderFeature[0] == sw::RenderPipelineFeature::DBufferDecal );
 
     // 일시정지 메뉴를 적지 않은 팩은 메뉴가 없다(엔진 문서로 대신하지 않는다).
     sw::PackEngineSettings noPause;
-    SW_REQUIRE_TRUE( noPause.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\"" ), "probe" ) );
+    SW_REQUIRE_TRUE( noPause.loadFromDetachedText( makeEngineSettingsText( "_windowTitle=\"T\"" ), "probe" ) );
     SW_EXPECT_FALSE( noPause._uiPauseMenu.isSet() );
 }
 
@@ -78,7 +74,7 @@ SW_TEST_CASE( PackEngineSettingsTest, ReadsTheEngineElement )
 SW_TEST_CASE( PackEngineSettingsTest, PlatformRemapAppliesOverThePackValue )
 {
     sw::PackEngineSettings pack;
-    SW_REQUIRE_TRUE( pack.loadFromDetachedText( PackEngineSettingsTestInternal::makeText( "_windowTitle=\"T\"" ), "pack" ) );
+    SW_REQUIRE_TRUE( pack.loadFromDetachedText( makeEngineSettingsText( "_windowTitle=\"T\"" ), "pack" ) );
     const sw::string& chosen = pack._uiThemes.get();
     SW_REQUIRE_EQUAL( sw::string( "engine/settings/ui_themes.xml" ), chosen );
 
@@ -107,24 +103,23 @@ SW_TEST_CASE( PackEngineSettingsTest, PlatformRemapAppliesOverThePackValue )
  */
 SW_TEST_CASE( PackEngineSettingsTest, RejectsIncompleteOrUnknownSettings )
 {
-    using Internal = PackEngineSettingsTestInternal;
     sw::PackEngineSettings settings;
     SW_EXPECT_LOG( "PackSettings.ElementMissing" );
     SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings startMap=\"x\" />", "no element" ) );
     SW_EXPECT_FALSE( settings.loadFromDetachedText( "<Settings><Engine _windowTitle=\"T\" /></Settings>", "wrong root" ) );
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
-    SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_uiPauseMenu=\"engine/ui/screens/pause.ui.xml\"" ), "no title" ) );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( makeEngineSettingsText( "_uiPauseMenu=\"engine/ui/screens/pause.ui.xml\"" ), "no title" ) );
     // UI 규칙 파일은 팩이 적는다 — 빠지면 엔진 파일로 대신하지 않고 로드 오류다.
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
     SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings><Engine _windowTitle=\"T\" _uiScaleSettings=\"engine/settings/ui_scale.xml\" _uiOptionsMenu=\"engine/ui/screens/options.ui.xml\" /></GameSettings>", "no themes" ) );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
-    SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\" _windowTitel=\"typo\"" ), "unknown key" ) );
-    SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\" _bUIPauseMenu=\"true\"" ), "old pause switch" ) );                               // 일시정지 메뉴는 문서 칸 하나로 켠다
-    SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\" _renderPipeline=\"engine/pipelines/forward/forward_pipeline.xml\"" ), "pipeline file" ) ); // 팩은 파일을 고르지 못한다
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( makeEngineSettingsText( "_windowTitle=\"T\" _windowTitel=\"typo\"" ), "unknown key" ) );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( makeEngineSettingsText( "_windowTitle=\"T\" _bUIPauseMenu=\"true\"" ), "old pause switch" ) );                               // 일시정지 메뉴는 문서 칸 하나로 켠다
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( makeEngineSettingsText( "_windowTitle=\"T\" _renderPipeline=\"engine/pipelines/forward/forward_pipeline.xml\"" ), "pipeline file" ) ); // 팩은 파일을 고르지 못한다
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
-    SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\"", "<_listRequiredRenderFeature><item>DBuferDecal</item></_listRequiredRenderFeature>" ), "feature typo" ) );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( makeEngineSettingsText( "_windowTitle=\"T\"", "<_listRequiredRenderFeature><item>DBuferDecal</item></_listRequiredRenderFeature>" ), "feature typo" ) );
     SW_EXPECT_LOG( "PackSettings.FileMissing" );
-    SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\" _uiPauseMenu=\"game/probe/data/missing.pause.ui.xml\"" ), "missing file" ) );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( makeEngineSettingsText( "_windowTitle=\"T\" _uiPauseMenu=\"game/probe/data/missing.pause.ui.xml\"" ), "missing file" ) );
 }
 
 /**

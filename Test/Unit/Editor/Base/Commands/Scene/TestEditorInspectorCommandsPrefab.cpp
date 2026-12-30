@@ -28,56 +28,52 @@ SW_TEST_FILE_BEGIN( TestEditorInspectorCommandsPrefab )
 
 namespace
 {
-    struct EditorInspectorCommandsPrefabTestInternal
+    /** @brief 디스크의 프리팹 하나와 그 에셋 id 입니다. 케이스마다 이름이 달라 캐시가 앞 케이스의 내용을 주지 않는다. */
+    struct InspectorPrefabFile
     {
-        /** @brief 디스크의 프리팹 하나와 그 에셋 id 입니다. 케이스마다 이름이 달라 캐시가 앞 케이스의 내용을 주지 않는다. */
-        struct PrefabFile
+        sw::AbsolutePath _diskPath;
+        sw::string       _id;
+
+        InspectorPrefabFile( const sw::test::EditorScratchDomain& domain, sw::string_view fileName )
+            : _diskPath{ domain.makeDiskPath( fileName ) }
+            , _id{ sw::test::EditorScratchDomain::makeID( fileName ) }
         {
-            sw::AbsolutePath _diskPath;
-            sw::string       _id;
+        }
 
-            PrefabFile( const sw::test::EditorScratchDomain& domain, sw::string_view fileName )
-                : _diskPath{ domain.makeDiskPath( fileName ) }
-                , _id{ sw::test::EditorScratchDomain::makeID( fileName ) }
-            {
-            }
+        /** @brief 에디터 밖에서 바꾼 것처럼 파일을 쓰고 캐시를 다시 읽힙니다. */
+        void writeOutside( const utf8* pText ) const
+        {
+            SW_EXPECT_TRUE( sw::FileUtil::writeFile( _diskPath, sw::string_view( pText ) ).has_value() );
+            SW_EXPECT_TRUE( sw::editor::EditorSubsystem::getSubsystem<sw::AssetManager>().getAssetCache<sw::PrefabCache>().reload( sw::AssetID{ _id } ) != sw::ReloadResult::Failed );
+        }
 
-            /** @brief 에디터 밖에서 바꾼 것처럼 파일을 쓰고 캐시를 다시 읽힙니다. */
-            void writeOutside( const utf8* pText ) const
-            {
-                SW_EXPECT_TRUE( sw::FileUtil::writeFile( _diskPath, sw::string_view( pText ) ).has_value() );
-                SW_EXPECT_TRUE( sw::editor::EditorSubsystem::getSubsystem<sw::AssetManager>().getAssetCache<sw::PrefabCache>().reload( sw::AssetID{ _id } ) != sw::ReloadResult::Failed );
-            }
+        [[nodiscard]] sw::string readText() const
+        {
+            sw::string text;
+            SW_EXPECT_TRUE( sw::FileUtil::readTextFile( _diskPath, text ).has_value() );
+            return text;
+        }
 
-            [[nodiscard]] sw::string readText() const
-            {
-                sw::string text;
-                SW_EXPECT_TRUE( sw::FileUtil::readTextFile( _diskPath, text ).has_value() );
-                return text;
-            }
+        /** @brief 디스크의 바이트 그대로입니다(BOM 포함). */
+        [[nodiscard]] sw::string readBytes() const
+        {
+            sw::vector<uint8> bytes;
+            SW_EXPECT_TRUE( sw::FileUtil::readFile( _diskPath, bytes ).has_value() );
+            return sw::string( sw::StringUtil::viewBytes( bytes ) );
+        }
 
-            /** @brief 디스크의 바이트 그대로입니다(BOM 포함). */
-            [[nodiscard]] sw::string readBytes() const
-            {
-                sw::vector<uint8> bytes;
-                SW_EXPECT_TRUE( sw::FileUtil::readFile( _diskPath, bytes ).has_value() );
-                return sw::string( sw::StringUtil::viewBytes( bytes ) );
-            }
+        [[nodiscard]] sw::GameObject* spawn( sw::GameObjectManager& manager ) const
+        {
+            return sw::editor::EditorAssetCommands::spawnPrefab( &manager, _id.c_str(), { nullptr, nullptr, sw::editor::EditorSpawnUndo::Skip } );
+        }
 
-            [[nodiscard]] sw::GameObject* spawn( sw::GameObjectManager& manager ) const
-            {
-                return sw::editor::EditorAssetCommands::spawnPrefab( &manager, _id.c_str(), { nullptr, nullptr, sw::editor::EditorSpawnUndo::Skip } );
-            }
-
-            [[nodiscard]] bool applyFrom( sw::GameObject* pObject ) const { return sw::editor::EditorInspectorCommands::applyToPrefab( pObject, sw::AssetID{ _id } ); }
-        };
-
-        static constexpr const utf8* kFirstText =
-            "<Prefab formatVersion=\"0\" name=\"Crate\"><GameObject _schemaVersion=\"0\" _name=\"Crate\" _bActive=\"true\"><_listComponent></_listComponent></GameObject></Prefab>";
-        static constexpr const utf8* kOutsideText =
-            "<Prefab formatVersion=\"0\" name=\"Crate\"><GameObject _schemaVersion=\"0\" _name=\"Crate\" _bActive=\"false\"><_listComponent></_listComponent></GameObject></Prefab>";
+        [[nodiscard]] bool applyFrom( sw::GameObject* pObject ) const { return sw::editor::EditorInspectorCommands::applyToPrefab( pObject, sw::AssetID{ _id } ); }
     };
-    using Util = EditorInspectorCommandsPrefabTestInternal;
+
+    constexpr const utf8* kInspectorFirstText =
+        "<Prefab formatVersion=\"0\" name=\"Crate\"><GameObject _schemaVersion=\"0\" _name=\"Crate\" _bActive=\"true\"><_listComponent></_listComponent></GameObject></Prefab>";
+    constexpr const utf8* kInspectorOutsideText =
+        "<Prefab formatVersion=\"0\" name=\"Crate\"><GameObject _schemaVersion=\"0\" _name=\"Crate\" _bActive=\"false\"><_listComponent></_listComponent></GameObject></Prefab>";
 } // namespace
 
 /**
@@ -105,19 +101,19 @@ SW_TEST_CASE( EditorInspectorCommandsPrefabTest, UnreadablePrefabIsNotOverwritte
 SW_TEST_CASE( EditorInspectorCommandsPrefabTest, OutsideChangeRefusesTheFirstApply )
 {
     const sw::test::EditorScratchDomain domain;
-    const Util::PrefabFile              prefab{ domain, "outside.prefab.xml" };
-    prefab.writeOutside( Util::kFirstText );
+    const InspectorPrefabFile           prefab{ domain, "outside.prefab.xml" };
+    prefab.writeOutside( kInspectorFirstText );
     sw::test::EditorTestWorkspace::runWithPreviewSelection( "ApplyOutsidePreview", [&prefab]( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem&, sw::CommandStack& )
     {
         sw::GameObject* const pCrate = prefab.spawn( manager );
         SW_REQUIRE_NOT_NULL( pCrate );
-        prefab.writeOutside( Util::kOutsideText );
+        prefab.writeOutside( kInspectorOutsideText );
 
         SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
         SW_EXPECT_FALSE( prefab.applyFrom( pCrate ) );
-        SW_EXPECT_TRUE( prefab.readText() == Util::kOutsideText );
+        SW_EXPECT_TRUE( prefab.readText() == kInspectorOutsideText );
         SW_EXPECT_TRUE( prefab.applyFrom( pCrate ) );
-        SW_EXPECT_FALSE( prefab.readText() == Util::kOutsideText );
+        SW_EXPECT_FALSE( prefab.readText() == kInspectorOutsideText );
     } );
 }
 
@@ -125,8 +121,8 @@ SW_TEST_CASE( EditorInspectorCommandsPrefabTest, OutsideChangeRefusesTheFirstApp
 SW_TEST_CASE( EditorInspectorCommandsPrefabTest, OwnApplyAdvancesEveryInstanceOfThatVersion )
 {
     const sw::test::EditorScratchDomain domain;
-    const Util::PrefabFile              prefab{ domain, "own.prefab.xml" };
-    prefab.writeOutside( Util::kFirstText );
+    const InspectorPrefabFile           prefab{ domain, "own.prefab.xml" };
+    prefab.writeOutside( kInspectorFirstText );
     sw::test::EditorTestWorkspace::runWithPreviewSelection( "ApplyOwnPreview", [&prefab]( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem&, sw::CommandStack& )
     {
         sw::GameObject* const pFirst  = prefab.spawn( manager );
@@ -145,8 +141,8 @@ SW_TEST_CASE( EditorInspectorCommandsPrefabTest, OwnApplyAdvancesEveryInstanceOf
 SW_TEST_CASE( EditorInspectorCommandsPrefabTest, StaleInstanceStaysStaleAfterAnotherApplies )
 {
     const sw::test::EditorScratchDomain domain;
-    const Util::PrefabFile              prefab{ domain, "stale.prefab.xml" };
-    prefab.writeOutside( Util::kFirstText );
+    const InspectorPrefabFile           prefab{ domain, "stale.prefab.xml" };
+    prefab.writeOutside( kInspectorFirstText );
     sw::test::EditorTestWorkspace::runWithPreviewSelection( "ApplyStalePreview", [&prefab]( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem&, sw::CommandStack& )
     {
         sw::GameObject* const pReverted = prefab.spawn( manager );
@@ -154,7 +150,7 @@ SW_TEST_CASE( EditorInspectorCommandsPrefabTest, StaleInstanceStaysStaleAfterAno
         SW_REQUIRE_NOT_NULL( pReverted );
         SW_REQUIRE_NOT_NULL( pStale );
         manager.mergePendingAdds();
-        prefab.writeOutside( Util::kOutsideText );
+        prefab.writeOutside( kInspectorOutsideText );
         SW_REQUIRE_TRUE( sw::editor::EditorInspectorCommands::revertToPrefab( pReverted, prefab._id ) );
         SW_EXPECT_TRUE( prefab.applyFrom( pReverted ) );
 
@@ -169,15 +165,15 @@ SW_TEST_CASE( EditorInspectorCommandsPrefabTest, StaleInstanceStaysStaleAfterAno
 SW_TEST_CASE( EditorInspectorCommandsPrefabTest, UndoneRevertRestoresTheOldVersion )
 {
     const sw::test::EditorScratchDomain domain;
-    const Util::PrefabFile              prefab{ domain, "undone.prefab.xml" };
-    prefab.writeOutside( Util::kFirstText );
+    const InspectorPrefabFile           prefab{ domain, "undone.prefab.xml" };
+    prefab.writeOutside( kInspectorFirstText );
     sw::test::EditorTestWorkspace::runWithPreviewSelection( "ApplyUndonePreview", [&prefab]( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem&, sw::CommandStack& stack )
     {
         sw::GameObject* const pCrate = prefab.spawn( manager );
         SW_REQUIRE_NOT_NULL( pCrate );
         const uint64 firstHash = sw::editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pCrate );
         SW_EXPECT_NOT_EQUAL( uint64{ 0 }, firstHash );
-        prefab.writeOutside( Util::kOutsideText );
+        prefab.writeOutside( kInspectorOutsideText );
         SW_REQUIRE_TRUE( sw::editor::EditorInspectorCommands::revertToPrefab( pCrate, prefab._id ) );
         const uint64 outsideHash = sw::editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pCrate );
         SW_EXPECT_NOT_EQUAL( firstHash, outsideHash );
@@ -186,7 +182,7 @@ SW_TEST_CASE( EditorInspectorCommandsPrefabTest, UndoneRevertRestoresTheOldVersi
         SW_EXPECT_EQUAL( firstHash, sw::editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pCrate ) );
         SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
         SW_EXPECT_FALSE( prefab.applyFrom( pCrate ) );
-        SW_EXPECT_TRUE( prefab.readText() == Util::kOutsideText );
+        SW_EXPECT_TRUE( prefab.readText() == kInspectorOutsideText );
         SW_REQUIRE_TRUE( stack.redo() );
         SW_EXPECT_EQUAL( outsideHash, sw::editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pCrate ) );
     } );
@@ -199,11 +195,11 @@ SW_TEST_CASE( EditorInspectorCommandsPrefabTest, UndoneRevertRestoresTheOldVersi
 SW_TEST_CASE( EditorInspectorCommandsPrefabTest, ByteOrderMarkIsNotAnOutsideChange )
 {
     const sw::test::EditorScratchDomain domain;
-    const Util::PrefabFile              prefab{ domain, "bom.prefab.xml" };
+    const InspectorPrefabFile           prefab{ domain, "bom.prefab.xml" };
     sw::string                          firstBytes{ "\xEF\xBB\xBF" };
     sw::string                          outsideBytes{ "\xEF\xBB\xBF" };
-    firstBytes += Util::kFirstText;
-    outsideBytes += Util::kOutsideText;
+    firstBytes += kInspectorFirstText;
+    outsideBytes += kInspectorOutsideText;
     prefab.writeOutside( firstBytes.c_str() );
     sw::test::EditorTestWorkspace::runWithPreviewSelection( "ApplyBomPreview", [&]( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem&, sw::CommandStack& )
     {
@@ -238,14 +234,14 @@ SW_TEST_CASE( EditorInspectorCommandsPrefabTest, ByteOrderMarkIsNotAnOutsideChan
 SW_TEST_CASE( EditorInspectorCommandsPrefabTest, VersionSurvivesUndoAndClipboardReload )
 {
     const sw::test::EditorScratchDomain domain;
-    const Util::PrefabFile              prefab{ domain, "reload.prefab.xml" };
-    prefab.writeOutside( Util::kFirstText );
+    const InspectorPrefabFile           prefab{ domain, "reload.prefab.xml" };
+    prefab.writeOutside( kInspectorFirstText );
     sw::test::EditorTestWorkspace::runWithPreviewSelection( "ApplyReloadPreview", [&prefab]( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem&, sw::CommandStack& stack )
     {
         sw::GameObject* const pCrate = prefab.spawn( manager );
         SW_REQUIRE_NOT_NULL( pCrate );
         const uint64 firstHash = sw::editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pCrate );
-        prefab.writeOutside( Util::kOutsideText );
+        prefab.writeOutside( kInspectorOutsideText );
         SW_REQUIRE_TRUE( sw::editor::EditorInspectorCommands::revertToPrefab( pCrate, prefab._id ) );
         const uint64 outsideHash = sw::editor::EditorWorkspaceSubsystem::findPrefabSourceHash( *pCrate );
         SW_REQUIRE_TRUE( firstHash != 0 && outsideHash != 0 && firstHash != outsideHash );
@@ -293,15 +289,15 @@ SW_TEST_CASE( EditorInspectorCommandsPrefabTest, VersionSurvivesUndoAndClipboard
 SW_TEST_CASE( EditorInspectorCommandsPrefabTest, ObjectWithoutVersionCannotOverwrite )
 {
     const sw::test::EditorScratchDomain domain;
-    const Util::PrefabFile              prefab{ domain, "existing.prefab.xml" };
-    prefab.writeOutside( Util::kFirstText );
+    const InspectorPrefabFile           prefab{ domain, "existing.prefab.xml" };
+    prefab.writeOutside( kInspectorFirstText );
     sw::GameObjectManager manager;
     sw::GameObject* const pOther = manager.createGameObject( sw::hashed_string( "Other" ) );
     SW_REQUIRE_NOT_NULL( pOther );
 
     SW_EXPECT_LOG( "AssetWriter.TargetExists" );
     SW_EXPECT_FALSE( prefab.applyFrom( pOther ) );
-    SW_EXPECT_TRUE( prefab.readText() == Util::kFirstText );
+    SW_EXPECT_TRUE( prefab.readText() == kInspectorFirstText );
 }
 
 SW_TEST_FILE_END()

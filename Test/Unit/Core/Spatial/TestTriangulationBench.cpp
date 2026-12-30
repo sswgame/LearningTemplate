@@ -27,44 +27,41 @@ namespace
         vector<vector<uint32>> _listLoop{};
     };
 
-    struct TriangulationBenchInternal
-    {
-        static constexpr uint32  kArrVertexCount[] = { 64, 256, 1024 };
-        static constexpr uint32  kArrHoleCount[]   = { 0, 8 };
-        static constexpr uint32  kTotalVertexCount = 1u << 16; ///< 크기마다 이만큼의 꼭짓점을 나눈다(되풀이 수 = 이것 / 꼭짓점 수)
-        static constexpr float32 kOuterRadius      = 100.0f;
-        static constexpr float32 kInnerRadius      = 60.0f;
-        static constexpr float32 kHoleRingRadius   = 30.0f; ///< 구멍 가운데가 놓이는 원. 별의 안쪽 반지름보다 작아 바깥 고리와 만나지 않는다
-        static constexpr float32 kHoleHalfSize     = 4.0f;
+    constexpr uint32  kArrVertexCount[] = { 64, 256, 1024 };
+    constexpr uint32  kArrHoleCount[]   = { 0, 8 };
+    constexpr uint32  kTotalVertexCount = 1u << 16; ///< 크기마다 이만큼의 꼭짓점을 나눈다(되풀이 수 = 이것 / 꼭짓점 수)
+    constexpr float32 kOuterRadius      = 100.0f;
+    constexpr float32 kInnerRadius      = 60.0f;
+    constexpr float32 kHoleRingRadius   = 30.0f; ///< 구멍 가운데가 놓이는 원. 별의 안쪽 반지름보다 작아 바깥 고리와 만나지 않는다
+    constexpr float32 kHoleHalfSize     = 4.0f;
 
-        static StarPolygon makeStar( uint32 vertexCount, uint32 holeCount )
+    StarPolygon makeStar( uint32 vertexCount, uint32 holeCount )
+    {
+        StarPolygon    star;
+        vector<uint32> listOuter;
+        for ( uint32 index = 0; index < vertexCount; ++index )
         {
-            StarPolygon    star;
-            vector<uint32> listOuter;
-            for ( uint32 index = 0; index < vertexCount; ++index )
-            {
-                const float32 angle  = MathUtil::kTwoPi * static_cast<float32>( index ) / static_cast<float32>( vertexCount );
-                const float32 radius = index % 2 == 0 ? kOuterRadius : kInnerRadius;
-                listOuter.push_back( static_cast<uint32>( star._listPoint.size() ) );
-                star._listPoint.push_back( float2{ MathUtil::cos( angle ) * radius, MathUtil::sin( angle ) * radius } );
-            }
-            star._listLoop.push_back( std::move( listOuter ) );
-            for ( uint32 holeIndex = 0; holeIndex < holeCount; ++holeIndex )
-            {
-                const float32 angle   = MathUtil::kTwoPi * static_cast<float32>( holeIndex ) / static_cast<float32>( holeCount );
-                const float32 centerX = MathUtil::cos( angle ) * kHoleRingRadius;
-                const float32 centerY = MathUtil::sin( angle ) * kHoleRingRadius;
-                const uint32  first   = static_cast<uint32>( star._listPoint.size() );
-                // 구멍은 바깥 고리(반시계)와 반대로 감는다
-                star._listPoint.push_back( float2{ centerX - kHoleHalfSize, centerY - kHoleHalfSize } );
-                star._listPoint.push_back( float2{ centerX - kHoleHalfSize, centerY + kHoleHalfSize } );
-                star._listPoint.push_back( float2{ centerX + kHoleHalfSize, centerY + kHoleHalfSize } );
-                star._listPoint.push_back( float2{ centerX + kHoleHalfSize, centerY - kHoleHalfSize } );
-                star._listLoop.push_back( vector<uint32>{ first, first + 1, first + 2, first + 3 } );
-            }
-            return star;
+            const float32 angle  = MathUtil::kTwoPi * static_cast<float32>( index ) / static_cast<float32>( vertexCount );
+            const float32 radius = index % 2 == 0 ? kOuterRadius : kInnerRadius;
+            listOuter.push_back( static_cast<uint32>( star._listPoint.size() ) );
+            star._listPoint.push_back( float2{ MathUtil::cos( angle ) * radius, MathUtil::sin( angle ) * radius } );
         }
-    };
+        star._listLoop.push_back( std::move( listOuter ) );
+        for ( uint32 holeIndex = 0; holeIndex < holeCount; ++holeIndex )
+        {
+            const float32 angle   = MathUtil::kTwoPi * static_cast<float32>( holeIndex ) / static_cast<float32>( holeCount );
+            const float32 centerX = MathUtil::cos( angle ) * kHoleRingRadius;
+            const float32 centerY = MathUtil::sin( angle ) * kHoleRingRadius;
+            const uint32  first   = static_cast<uint32>( star._listPoint.size() );
+            // 구멍은 바깥 고리(반시계)와 반대로 감는다
+            star._listPoint.push_back( float2{ centerX - kHoleHalfSize, centerY - kHoleHalfSize } );
+            star._listPoint.push_back( float2{ centerX - kHoleHalfSize, centerY + kHoleHalfSize } );
+            star._listPoint.push_back( float2{ centerX + kHoleHalfSize, centerY + kHoleHalfSize } );
+            star._listPoint.push_back( float2{ centerX + kHoleHalfSize, centerY - kHoleHalfSize } );
+            star._listLoop.push_back( vector<uint32>{ first, first + 1, first + 2, first + 3 } );
+        }
+        return star;
+    }
 } // namespace
 
 /**
@@ -72,13 +69,12 @@ namespace
  */
 SW_TEST_CASE( TriangulationBenchTest, StarPolygonCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    using Internal = TriangulationBenchInternal;
-    for ( const uint32 holeCount : Internal::kArrHoleCount )
+    for ( const uint32 holeCount : kArrHoleCount )
     {
-        for ( const uint32 vertexCount : Internal::kArrVertexCount )
+        for ( const uint32 vertexCount : kArrVertexCount )
         {
-            const StarPolygon star       = Internal::makeStar( vertexCount, holeCount );
-            const uint32      roundCount = Internal::kTotalVertexCount / vertexCount;
+            const StarPolygon star       = makeStar( vertexCount, holeCount );
+            const uint32      roundCount = kTotalVertexCount / vertexCount;
             uint32            doneCount  = 0;
             uint64            indexCount = 0;
             vector<uint32>    listIndex;

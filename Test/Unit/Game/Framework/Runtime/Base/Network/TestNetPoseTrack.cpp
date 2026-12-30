@@ -14,18 +14,15 @@ using namespace sw;
 
 namespace
 {
-    struct NetPoseTrackTestInternal
-    {
-        static constexpr Duration kInterval  = Duration::fromMilliseconds( 100 );
-        static constexpr float32  kMoveSpeed = 6.0f;
-        static constexpr float32  kTolerance = MathUtil::kLooseEpsilon;
+    constexpr Duration kPoseSampleInterval  = Duration::fromMilliseconds( 100 );
+    constexpr float32  kMoveSpeed = 6.0f;
+    constexpr float32  kPoseTrackTolerance = MathUtil::kLooseEpsilon;
 
-        static void observe( NetPoseTrack& track, uint32 serverTick, float32 z )
-        {
-            SW_EXPECT_TRUE( track.beginSample( serverTick, kInterval ) );
-            track.observe( 0, float3{ 0.0f, 0.0f, z }, 0.0f, kMoveSpeed );
-        }
-    };
+    void observePose( NetPoseTrack& track, uint32 serverTick, float32 z )
+    {
+        SW_EXPECT_TRUE( track.beginSample( serverTick, kPoseSampleInterval ) );
+        track.observe( 0, float3{ 0.0f, 0.0f, z }, 0.0f, kMoveSpeed );
+    }
 } // namespace
 
 /**
@@ -34,7 +31,6 @@ namespace
  */
 SW_TEST_CASE( NetPoseTrackTest, SnapshotsBecomeEvenSteps )
 {
-    using Internal = NetPoseTrackTestInternal;
     NetClock clock;
     clock.reset( NetPeerRole::Client );
     NetPoseTrack track;
@@ -44,14 +40,14 @@ SW_TEST_CASE( NetPoseTrackTest, SnapshotsBecomeEvenSteps )
     for ( uint32 frame = 0; frame < 120; ++frame )
     {
         if ( frame % 6 == 0 )
-            Internal::observe( track, frame, Internal::kMoveSpeed * NetClock::kTickStep * static_cast<float32>( frame ) );
+            observePose( track, frame, kMoveSpeed * NetClock::kTickStep * static_cast<float32>( frame ) );
         else
-            SW_EXPECT_FALSE( track.beginSample( frame - frame % 6, Internal::kInterval ) ); // 마지막 판을 프레임마다 다시 넣는 디렉터가 있다
+            SW_EXPECT_FALSE( track.beginSample( frame - frame % 6, kPoseSampleInterval ) ); // 마지막 판을 프레임마다 다시 넣는 디렉터가 있다
         track.follow( clock );
         const optional<NetPoseTrack::TrackPose> pose = track.findPose( 0 );
         SW_REQUIRE_TRUE( pose.has_value() );
         if ( frame > 30 )
-            SW_EXPECT_NEAR( Internal::kMoveSpeed * NetClock::kTickStep, pose->_position._z - previousZ, 2.0e-3f );
+            SW_EXPECT_NEAR( kMoveSpeed * NetClock::kTickStep, pose->_position._z - previousZ, 2.0e-3f );
         SW_EXPECT_NEAR( NetClock::kTickStep * static_cast<float32>( frame % 6 ), track.getSecondsSinceSample(), 2.0e-3f );
         previousZ = pose->_position._z;
         clock.advance( GameSeconds{ NetClock::kTickStep } );
@@ -63,26 +59,25 @@ SW_TEST_CASE( NetPoseTrackTest, SnapshotsBecomeEvenSteps )
  */
 SW_TEST_CASE( NetPoseTrackTest, JumpsAndNewWorldsAreNotBlended )
 {
-    using Internal = NetPoseTrackTestInternal;
     NetClock clock;
     clock.reset( NetPeerRole::Client );
     NetPoseTrack track;
-    Internal::observe( track, 100, 0.0f );
-    Internal::observe( track, 106, 300.0f );
+    observePose( track, 100, 0.0f );
+    observePose( track, 106, 300.0f );
     clock.observe( 115 ); // 그리는 시각은 12 틱 뒤인 103 이다
     track.follow( clock );
-    SW_EXPECT_NEAR( 0.0f, track.findPose( 0 )->_position._z, Internal::kTolerance );
+    SW_EXPECT_NEAR( 0.0f, track.findPose( 0 )->_position._z, kPoseTrackTolerance );
     clock.observe( 118 );
     track.follow( clock );
-    SW_EXPECT_NEAR( 300.0f, track.findPose( 0 )->_position._z, Internal::kTolerance );
+    SW_EXPECT_NEAR( 300.0f, track.findPose( 0 )->_position._z, kPoseTrackTolerance );
 
     clock.reset( NetPeerRole::Client );
     track.follow( clock ); // 새 월드의 첫 판이 오기 전 프레임이다 — 이미 알린 옛 틱을 되감은 시계에 다시 넣지 않는다
     SW_EXPECT_FALSE( clock.hasServerTick() );
-    Internal::observe( track, 6, 20.0f );
+    observePose( track, 6, 20.0f );
     track.follow( clock );
     SW_EXPECT_NEAR( 6.0, clock.getServerTick(), 1.0e-6 );
-    SW_EXPECT_NEAR( 20.0f, track.findPose( 0 )->_position._z, Internal::kTolerance );
+    SW_EXPECT_NEAR( 20.0f, track.findPose( 0 )->_position._z, kPoseTrackTolerance );
 }
 
 /**
@@ -90,16 +85,15 @@ SW_TEST_CASE( NetPoseTrackTest, JumpsAndNewWorldsAreNotBlended )
  */
 SW_TEST_CASE( NetPoseTrackTest, ReturningBodyStartsWhereItReappears )
 {
-    using Internal = NetPoseTrackTestInternal;
     NetClock clock;
     clock.reset( NetPeerRole::Client );
     NetPoseTrack track;
-    Internal::observe( track, 100, 0.0f );
-    SW_REQUIRE_TRUE( track.beginSample( 106, Internal::kInterval ) ); // 이 표본에는 몸이 없다
-    Internal::observe( track, 112, 1.0f );                            // 걸어갈 수 있는 거리라 거리만으로는 못 가른다
+    observePose( track, 100, 0.0f );
+    SW_REQUIRE_TRUE( track.beginSample( 106, kPoseSampleInterval ) ); // 이 표본에는 몸이 없다
+    observePose( track, 112, 1.0f );                            // 걸어갈 수 있는 거리라 거리만으로는 못 가른다
     clock.observe( 118 );                                             // 그리는 시각 106 은 두 자리의 가운데다
     track.follow( clock );
-    SW_EXPECT_NEAR( 1.0f, track.findPose( 0 )->_position._z, Internal::kTolerance );
+    SW_EXPECT_NEAR( 1.0f, track.findPose( 0 )->_position._z, kPoseTrackTolerance );
     SW_EXPECT_FALSE( track.findPose( 1 ).has_value() );
 }
 

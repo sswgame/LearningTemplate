@@ -13,21 +13,18 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 정규화 정수 테스트의 도우미입니다. */
-    struct NormalizedIntTestInternal
-    {
-        static constexpr uint32 kSampleCount = 20000;
-        static constexpr uint32 kSeed        = 0x51ED270Bu;
-        /** @brief float32 곱셈 · 나눗셈 오차(1 ulp 몇 배)를 받아 주는 여유입니다. */
-        static constexpr float32 kFloatSlack = 2.0e-6f;
+    constexpr uint32 kNormalizedSampleCount = 20000;
+    constexpr uint32 kNormalizedSeed        = 0x51ED270Bu;
 
-        /** @brief [@p minValue, @p maxValue] 의 결정적 난수 실수입니다. */
-        static float32 nextValue( uint32& inoutState, const float32 minValue, const float32 maxValue )
-        {
-            inoutState = DeterministicRandom32::step( inoutState );
-            return minValue + ( maxValue - minValue ) * DeterministicRandom32::toUnit24( inoutState );
-        }
-    };
+    /** @brief float32 곱셈 · 나눗셈 오차(1 ulp 몇 배)를 받아 주는 여유입니다. */
+    constexpr float32 kFloatSlack = 2.0e-6f;
+
+    /** @brief [@p minValue, @p maxValue] 의 결정적 난수 실수입니다. */
+    float32 nextRandomInRange( uint32& inoutState, const float32 minValue, const float32 maxValue )
+    {
+        inoutState = DeterministicRandom32::step( inoutState );
+        return minValue + ( maxValue - minValue ) * DeterministicRandom32::toUnit24( inoutState );
+    }
 } // namespace
 
 /**
@@ -102,10 +99,10 @@ SW_TEST_CASE( NormalizedIntTest, EveryRawValueRoundTrips )
     }
     SW_EXPECT_EQUAL( 0u, mismatchCount );
 
-    uint32 state = NormalizedIntTestInternal::kSeed;
-    for ( uint32 sampleIndex = 0; sampleIndex < NormalizedIntTestInternal::kSampleCount; ++sampleIndex )
+    uint32 state = kNormalizedSeed;
+    for ( uint32 sampleIndex = 0; sampleIndex < kNormalizedSampleCount; ++sampleIndex )
     {
-        const float32 value = NormalizedIntTestInternal::nextValue( state, -3.0f, 3.0f );
+        const float32 value = nextRandomInRange( state, -3.0f, 3.0f );
         SW_EXPECT_TRUE( sw::snorm8::fromFloat( value ).getRaw() != -128 );
         SW_EXPECT_TRUE( sw::snorm16::fromFloat( value ).getRaw() != -32768 );
     }
@@ -116,16 +113,16 @@ SW_TEST_CASE( NormalizedIntTest, EveryRawValueRoundTrips )
  */
 SW_TEST_CASE( NormalizedIntTest, QuantizationErrorIsHalfAStep )
 {
-    uint32  state        = NormalizedIntTestInternal::kSeed;
+    uint32  state        = kNormalizedSeed;
     float32 worstUnorm8  = 0.0f;
     float32 worstUnorm16 = 0.0f;
     float32 worstSnorm8  = 0.0f;
     float32 worstSnorm16 = 0.0f;
     uint32  asymmetric   = 0;
-    for ( uint32 sampleIndex = 0; sampleIndex < NormalizedIntTestInternal::kSampleCount; ++sampleIndex )
+    for ( uint32 sampleIndex = 0; sampleIndex < kNormalizedSampleCount; ++sampleIndex )
     {
-        const float32 unit    = NormalizedIntTestInternal::nextValue( state, 0.0f, 1.0f );
-        const float32 signed1 = NormalizedIntTestInternal::nextValue( state, -1.0f, 1.0f );
+        const float32 unit    = nextRandomInRange( state, 0.0f, 1.0f );
+        const float32 signed1 = nextRandomInRange( state, -1.0f, 1.0f );
         worstUnorm8           = sw::MathUtil::max( worstUnorm8, sw::MathUtil::abs( sw::unorm8::fromFloat( unit ).toFloat() - unit ) );
         worstUnorm16          = sw::MathUtil::max( worstUnorm16, sw::MathUtil::abs( sw::unorm16::fromFloat( unit ).toFloat() - unit ) );
         worstSnorm8           = sw::MathUtil::max( worstSnorm8, sw::MathUtil::abs( sw::snorm8::fromFloat( signed1 ).toFloat() - signed1 ) );
@@ -133,10 +130,10 @@ SW_TEST_CASE( NormalizedIntTest, QuantizationErrorIsHalfAStep )
         if ( sw::snorm16::fromFloat( -signed1 ).getRaw() != -sw::snorm16::fromFloat( signed1 ).getRaw() )
             ++asymmetric;
     }
-    SW_EXPECT_TRUE( worstUnorm8 <= 0.5f / 255.0f + NormalizedIntTestInternal::kFloatSlack );
-    SW_EXPECT_TRUE( worstUnorm16 <= 0.5f / 65535.0f + NormalizedIntTestInternal::kFloatSlack );
-    SW_EXPECT_TRUE( worstSnorm8 <= 0.5f / 127.0f + NormalizedIntTestInternal::kFloatSlack );
-    SW_EXPECT_TRUE( worstSnorm16 <= 0.5f / 32767.0f + NormalizedIntTestInternal::kFloatSlack );
+    SW_EXPECT_TRUE( worstUnorm8 <= 0.5f / 255.0f + kFloatSlack );
+    SW_EXPECT_TRUE( worstUnorm16 <= 0.5f / 65535.0f + kFloatSlack );
+    SW_EXPECT_TRUE( worstSnorm8 <= 0.5f / 127.0f + kFloatSlack );
+    SW_EXPECT_TRUE( worstSnorm16 <= 0.5f / 32767.0f + kFloatSlack );
     SW_EXPECT_EQUAL( 0u, asymmetric );
 }
 

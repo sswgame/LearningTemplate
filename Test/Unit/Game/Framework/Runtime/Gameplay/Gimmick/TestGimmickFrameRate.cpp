@@ -25,22 +25,19 @@ using namespace sw;
 
 namespace
 {
-    struct GimmickFrameRateTestInternal
-    {
-        /** @brief 고정 걸음(60 Hz) 열 개가 어느 쪽에서나 정수 프레임이다. */
-        static constexpr int32 kArrFrameRate[] = { 30, 60, 144 };
+    /** @brief 고정 걸음(60 Hz) 열 개가 어느 쪽에서나 정수 프레임이다. */
+    constexpr int32 kArrFrameRate[] = { 30, 60, 144 };
 
-        /** @brief @p manager 를 초당 @p frameRate 프레임으로 고정 걸음 @p fixedStepCount 개만큼의 게임 시간 동안 돌립니다(10 의 배수). */
-        static void runFixedSteps( GameObjectManager& manager, int32 frameRate, int32 fixedStepCount )
+    /** @brief @p manager 를 초당 @p frameRate 프레임으로 고정 걸음 @p fixedStepCount 개만큼의 게임 시간 동안 돌립니다(10 의 배수). */
+    void runFixedSteps( GameObjectManager& manager, int32 frameRate, int32 fixedStepCount )
+    {
+        const float32 deltaTime  = 1.0f / static_cast<float32>( frameRate );
+        const int32   frameCount = fixedStepCount * frameRate / 60;
+        for ( int32 frame = 0; frame < frameCount; ++frame )
         {
-            const float32 deltaTime  = 1.0f / static_cast<float32>( frameRate );
-            const int32   frameCount = fixedStepCount * frameRate / 60;
-            for ( int32 frame = 0; frame < frameCount; ++frame )
-            {
-                manager.update( GameSeconds{ deltaTime } );
-            }
+            manager.update( GameSeconds{ deltaTime } );
         }
-    };
+    }
 } // namespace
 
 /**
@@ -49,13 +46,12 @@ namespace
  */
 SW_TEST_CASE( GimmickFrameRateTest, NoiseIntervalIsTheSameAtEveryFrameRate )
 {
-    using Internal = GimmickFrameRateTestInternal;
     // 틱 안에서 낸 소리 신호 이벤트는 큐에 쌓인다. 이 사례의 디스패처에 받아 사례와 함께 버린다(프로세스 디스패처에 남기지 않는다).
     EventDispatcherSubsystem dispatcher;
     SubsystemCollection      scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
-    for ( const int32 frameRate : Internal::kArrFrameRate )
+    for ( const int32 frameRate : kArrFrameRate )
     {
         GameObjectManager manager;
         GameObject*       pMachine = manager.createGameObject( hashed_string( "Machine" ) );
@@ -66,7 +62,7 @@ SW_TEST_CASE( GimmickFrameRateTest, NoiseIntervalIsTheSameAtEveryFrameRate )
         test::ReflectedFieldRead::edit<Duration>( *pEmitter, "_interval" ) = Duration::fromMilliseconds( 500 );
         manager.beginPlay();
 
-        Internal::runFixedSteps( manager, frameRate, 190 ); // 위상 · float 누적으로 189~191 걸음이어도 30 걸음마다 여섯 번이다
+        runFixedSteps( manager, frameRate, 190 ); // 위상 · float 누적으로 189~191 걸음이어도 30 걸음마다 여섯 번이다
         SW_EXPECT_EQUAL( 6, pEmitter->getEmitCount() );
     }
 }
@@ -77,12 +73,11 @@ SW_TEST_CASE( GimmickFrameRateTest, NoiseIntervalIsTheSameAtEveryFrameRate )
  */
 SW_TEST_CASE( GimmickFrameRateTest, FuseDelayIsTheSameAtEveryFrameRate )
 {
-    using Internal = GimmickFrameRateTestInternal;
     EventDispatcherSubsystem dispatcher; // 폭발 신호 이벤트도 틱 안에서 큐에 쌓인다(위 사례와 같다)
     SubsystemCollection      scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed<EventDispatcherSubsystem>( &dispatcher ) );
     game::ScopedGameScope scopedScope( scope );
-    for ( const int32 frameRate : Internal::kArrFrameRate )
+    for ( const int32 frameRate : kArrFrameRate )
     {
         GameObjectManager manager;
         GameObject*       pBarrel = manager.createGameObject( hashed_string( "Barrel" ) );
@@ -92,9 +87,9 @@ SW_TEST_CASE( GimmickFrameRateTest, FuseDelayIsTheSameAtEveryFrameRate )
         test::ReflectedFieldRead::edit<Duration>( *pBlast, "_fuseTime" ) = Duration::fromSeconds( 1.0 );
         manager.beginPlay();
 
-        Internal::runFixedSteps( manager, frameRate, 50 );
+        runFixedSteps( manager, frameRate, 50 );
         SW_EXPECT_FALSE( pBlast->hasExploded() );
-        Internal::runFixedSteps( manager, frameRate, 20 );
+        runFixedSteps( manager, frameRate, 20 );
         SW_EXPECT_TRUE( pBlast->hasExploded() );
     }
 }

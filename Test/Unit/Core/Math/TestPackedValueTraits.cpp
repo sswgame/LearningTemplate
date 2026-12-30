@@ -20,17 +20,13 @@ static_assert( PackedValueTraits<half>::kComponentCount == 1 && PackedValueTrait
 
 namespace
 {
-    /** @brief 압축 타입 특성 테스트의 도우미입니다. */
-    struct PackedValueTraitsTestInternal
+    /** @brief `fromFloats( toFloats( value ) )` 가 같은 바이트인지입니다. */
+    template <typename T>
+    bool isRestoredByFloats( const T& value )
     {
-        /** @brief `fromFloats( toFloats( value ) )` 가 같은 바이트인지입니다. */
-        template <typename T>
-        static bool isRestoredByFloats( const T& value )
-        {
-            const T restored = PackedValueTraits<T>::fromFloats( PackedValueTraits<T>::toFloats( value ) );
-            return Memory::compare( &restored, &value, sizeof( T ) ) == 0;
-        }
-    };
+        const T restored = PackedValueTraits<T>::fromFloats( PackedValueTraits<T>::toFloats( value ) );
+        return Memory::compare( &restored, &value, sizeof( T ) ) == 0;
+    }
 } // namespace
 
 /**
@@ -39,33 +35,31 @@ namespace
  */
 SW_TEST_CASE( PackedValueTraitsTest, FloatsRestoreEveryStoredValue )
 {
-    using Test = PackedValueTraitsTestInternal;
-
     uint32 mismatchCount{ 0 };
     for ( uint32 bits = 0; bits <= 0xFFFFu; ++bits )
     {
         const sw::half value = sw::half::fromBits( static_cast<uint16>( bits ) );
         if ( value.isNan() )
             continue;
-        if ( Test::isRestoredByFloats( value ) == false )
+        if ( isRestoredByFloats( value ) == false )
             ++mismatchCount;
     }
     SW_EXPECT_EQUAL( uint32{ 0 }, mismatchCount );
 
     for ( uint32 raw = 0; raw <= 0xFFFFu; ++raw )
     {
-        if ( Test::isRestoredByFloats( sw::unorm16::fromRaw( static_cast<uint16>( raw ) ) ) == false )
+        if ( isRestoredByFloats( sw::unorm16::fromRaw( static_cast<uint16>( raw ) ) ) == false )
             ++mismatchCount;
         const int32 signedRaw = static_cast<int32>( raw ) - 32768;
-        if ( signedRaw != -32768 && Test::isRestoredByFloats( sw::snorm16::fromRaw( static_cast<int16>( signedRaw ) ) ) == false )
+        if ( signedRaw != -32768 && isRestoredByFloats( sw::snorm16::fromRaw( static_cast<int16>( signedRaw ) ) ) == false )
             ++mismatchCount;
     }
     for ( uint32 raw = 0; raw <= 0xFFu; ++raw )
     {
-        if ( Test::isRestoredByFloats( sw::unorm8::fromRaw( static_cast<uint8>( raw ) ) ) == false )
+        if ( isRestoredByFloats( sw::unorm8::fromRaw( static_cast<uint8>( raw ) ) ) == false )
             ++mismatchCount;
         const int32 signedRaw = static_cast<int32>( raw ) - 128;
-        if ( signedRaw != -128 && Test::isRestoredByFloats( sw::snorm8::fromRaw( static_cast<int8>( signedRaw ) ) ) == false )
+        if ( signedRaw != -128 && isRestoredByFloats( sw::snorm8::fromRaw( static_cast<int8>( signedRaw ) ) ) == false )
             ++mismatchCount;
     }
     SW_EXPECT_EQUAL( uint32{ 0 }, mismatchCount );
@@ -80,15 +74,13 @@ SW_TEST_CASE( PackedValueTraitsTest, FloatsRestoreEveryStoredValue )
  */
 SW_TEST_CASE( PackedValueTraitsTest, ComponentsFollowMemoryOrderAndRestore )
 {
-    using Test = PackedValueTraitsTestInternal;
-
     const sw::half3        halves     = sw::half3::fromFloat3( sw::float3{ 0.5f, -2.0f, 8.0f } );
     const sw::PackedFloats halfFloats = sw::PackedValueTraits<sw::half3>::toFloats( halves );
     SW_EXPECT_EQUAL( 0.5f, halfFloats._arrValue[0] );
     SW_EXPECT_EQUAL( -2.0f, halfFloats._arrValue[1] );
     SW_EXPECT_EQUAL( 8.0f, halfFloats._arrValue[2] );
     SW_EXPECT_EQUAL( 0.0f, halfFloats._arrValue[3] );
-    SW_EXPECT_TRUE( Test::isRestoredByFloats( halves ) );
+    SW_EXPECT_TRUE( isRestoredByFloats( halves ) );
 
     sw::unorm8x4 color{};
     color._arrValue[0]                 = sw::unorm8::fromRaw( 255 );
@@ -98,19 +90,19 @@ SW_TEST_CASE( PackedValueTraitsTest, ComponentsFollowMemoryOrderAndRestore )
     SW_EXPECT_EQUAL( 1.0f, colorFloats._arrValue[0] );
     SW_EXPECT_EQUAL( 0.2f, colorFloats._arrValue[1] );
     SW_EXPECT_EQUAL( 0.0f, colorFloats._arrValue[2] );
-    SW_EXPECT_TRUE( Test::isRestoredByFloats( color ) );
+    SW_EXPECT_TRUE( isRestoredByFloats( color ) );
 
     // 옥타헤드럴의 성분은 방향이 아니라 저장된 좌표 (u, v) 다.
     const sw::OctahedralNormal normal{ sw::snorm16::fromRaw( 16384 ), sw::snorm16::fromRaw( -32767 ) };
     const sw::PackedFloats     normalFloats = sw::PackedValueTraits<sw::OctahedralNormal>::toFloats( normal );
     SW_EXPECT_EQUAL( normal._u.toFloat(), normalFloats._arrValue[0] );
     SW_EXPECT_EQUAL( -1.0f, normalFloats._arrValue[1] );
-    SW_EXPECT_TRUE( Test::isRestoredByFloats( normal ) );
+    SW_EXPECT_TRUE( isRestoredByFloats( normal ) );
 
-    SW_EXPECT_TRUE( Test::isRestoredByFloats( RGB10A2TestAccess::fromRaw( 1023u, 512u, 3u, 2u ) ) );
-    SW_EXPECT_TRUE( Test::isRestoredByFloats( sw::RGB10A2::fromPacked( 0xDEADBEEFu ) ) );
-    SW_EXPECT_TRUE( Test::isRestoredByFloats( sw::half4::fromFloat4( sw::float4{ 1.0f, -0.0f, 65504.0f, 6.1e-5f } ) ) );
-    SW_EXPECT_TRUE( Test::isRestoredByFloats( sw::snorm16x4::fromFloat4( sw::float4{ 1.0f, -1.0f, 0.3f, -0.7f } ) ) );
+    SW_EXPECT_TRUE( isRestoredByFloats( RGB10A2TestAccess::fromRaw( 1023u, 512u, 3u, 2u ) ) );
+    SW_EXPECT_TRUE( isRestoredByFloats( sw::RGB10A2::fromPacked( 0xDEADBEEFu ) ) );
+    SW_EXPECT_TRUE( isRestoredByFloats( sw::half4::fromFloat4( sw::float4{ 1.0f, -0.0f, 65504.0f, 6.1e-5f } ) ) );
+    SW_EXPECT_TRUE( isRestoredByFloats( sw::snorm16x4::fromFloat4( sw::float4{ 1.0f, -1.0f, 0.3f, -0.7f } ) ) );
 }
 
 /**

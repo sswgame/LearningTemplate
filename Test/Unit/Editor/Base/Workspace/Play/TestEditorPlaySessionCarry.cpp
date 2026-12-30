@@ -17,39 +17,36 @@ using namespace sw::editor;
 
 namespace
 {
-    struct EditorPlaySessionCarryTestInternal
+    /** @brief 플레이 중인 세션 하나를 꾸밉니다. 롤백 스냅샷 · 남길 변경 · 맡기지 않을 편집 막기와 거절 기록까지 넣는다. */
+    PlaySessionData makePlayingSession()
     {
-        /** @brief 플레이 중인 세션 하나를 꾸밉니다. 롤백 스냅샷 · 남길 변경 · 맡기지 않을 편집 막기와 거절 기록까지 넣는다. */
-        static PlaySessionData makePlayingSession()
-        {
-            PlaySessionData data;
-            data._state              = PlaySessionState::Paused;
-            data._queuedState        = PlaySessionState::Playing;
-            data._pendingStepCount   = 3;
-            data._heldSceneEditCount = 7;
-            data._startPosition      = float3{ 1.0f, 2.0f, 3.0f };
-            data._bSimulate          = SW_TRUE;
-            data._bStartAtPosition   = SW_TRUE;
-            data._bStartMovePending  = SW_TRUE;
-            data._bEjected           = SW_TRUE;
-            data._sceneEditHoldCount = 2;
-            data._lastRefusedAction  = "Move";
+        PlaySessionData data;
+        data._state              = PlaySessionState::Paused;
+        data._queuedState        = PlaySessionState::Playing;
+        data._pendingStepCount   = 3;
+        data._heldSceneEditCount = 7;
+        data._startPosition      = float3{ 1.0f, 2.0f, 3.0f };
+        data._bSimulate          = SW_TRUE;
+        data._bStartAtPosition   = SW_TRUE;
+        data._bStartMovePending  = SW_TRUE;
+        data._bEjected           = SW_TRUE;
+        data._sceneEditHoldCount = 2;
+        data._lastRefusedAction  = "Move";
 
-            ScenePlaySnapshot::ObjectSnapshot entry;
-            entry._identity._objectID = 42;
-            entry._name               = "Crate";
-            entry._bytes              = vector<uint8>{ 1, 2, 3 };
-            data._snapshot._listSnapshot.push_back( entry );
-            data._snapshot._listStartObjectID.push_back( 42 );
-            entry._name = "Kept";
-            data._snapshot._listKept.push_back( entry );
-            data._snapshot._sceneGeneration = 5;
-            data._snapshot._sceneName       = "edit";
-            data._snapshot._sceneSourcePath = "maps/edit.scene.xml";
-            data._snapshot._bHasSnapshot    = SW_TRUE;
-            return data;
-        }
-    };
+        ScenePlaySnapshot::ObjectSnapshot entry;
+        entry._identity._objectID = 42;
+        entry._name               = "Crate";
+        entry._bytes              = vector<uint8>{ 1, 2, 3 };
+        data._snapshot._listSnapshot.push_back( entry );
+        data._snapshot._listStartObjectID.push_back( 42 );
+        entry._name = "Kept";
+        data._snapshot._listKept.push_back( entry );
+        data._snapshot._sceneGeneration = 5;
+        data._snapshot._sceneName       = "edit";
+        data._snapshot._sceneSourcePath = "maps/edit.scene.xml";
+        data._snapshot._bHasSnapshot    = SW_TRUE;
+        return data;
+    }
 } // namespace
 
 /**
@@ -57,8 +54,7 @@ namespace
  */
 SW_TEST_CASE( EditorPlaySessionCarryTest, CarryOutThenInRoundTrips )
 {
-    using Internal              = EditorPlaySessionCarryTestInternal;
-    PlaySessionData oldInstance = Internal::makePlayingSession();
+    PlaySessionData oldInstance = makePlayingSession();
 
     unique_ptr<ScenePlaySnapshot> held = EditorPlaySessionSubsystemTestAccess::saveSessionState( oldInstance );
     SW_REQUIRE_TRUE( held != nullptr );
