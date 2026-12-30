@@ -33,7 +33,7 @@
 - Engine 의 나머지 폴더(Rendering · World 의 Object 밖 · Data · UI · Text · Animation · Audio · Platform · Network · Base · Diagnostics · Gameplay · System)도 Object 폴더처럼 구조를 개편한다(사용자 지시 2026-12-30). 파일 정리가 아니라 구조(책임 · 소유 · 형식 관계 · 불필요한 층 · 폴더 구성) 개편이다. 계획자 여섯이 계획을 내는 중이고, 계획이 모이면 겹치지 않는 묶음으로 나눠 구현한다. Engine 다음 차례는 Game 폴더, 그다음은 Editor 의 구조 개편이다.
 - 리플렉션 전체의 구조를 개편한다(사용자 결정 2026-12-30, 계획: `reports/plan-reflection.md`). 단계마다 0 에서 잰 값보다 느려지지 않아야 한다. 값의 꼴과 두기로 한 것도 정했다: 열거자 값은 `ENUMERATOR( Data = { … } )` 에 C++ 초기값 그대로 · 서술자와 정보 객체는 두 단계로 두고 값 묶음만 공유(합치면 핫 리로드 때 내려간 모듈의 메모리를 가리킨다) · `TypeInfo` 의 Engine 칸 셋은 둔다 · 상태 코덱과 값 함수 표는 판정만 한 곳으로.
   - (0) 직렬화와 상태 해시의 기준값을 잰다(등록 시간은 앱 시작 때 1,268 타입 76 ms, `a0a32f7ba33` Release).
-  - (5) `TypeRegistry` · `TypeInfo` 를 friend 없는 내부 클래스로 나눈다. (6) 생성기를 산출물별로 나누고 `DevCommand` · `Watch` 검사를 검사기로 옮긴다.
+  - (6) 생성기를 산출물별로 나누고 `DevCommand` · `Watch` 검사를 검사기로 옮긴다.
   - (7) 핸들 전환(위 `ComponentHandle` 줄)과 `Foundation/Reflection` 의 다섯 폴더(선언 매크로 · 서술자와 정보 · 등록 · 값 · 도구) 나누기를 Object 폴더 이동과 한 번에 한다. 먼저 핸들의 파일 id 변환이 내장 색인에 기대는지 본다.
 - 리플렉션 파서를 지금보다 2 배 빠르게 한다(사용자 지시 2026-12-30, 계획: `reports/plan-parserperf.md`). ①~④ 뒤 조용한 기계에서 5 회씩 잰 최솟값은 전체 생성 44.8 초 → 22.8 초(1.96 배), GameFramework 헤더 하나 9.7 초 → 4.7 초(2.06 배)다. 생성물은 같다. 판정은 전체 생성과 헤더 수정 둘 다이고(중앙값 23.3 초 > 기준 22.9 초) 전체 생성이 모자라므로, 승인된 기준대로 리플렉션 구조 개편 뒤에 ⑤ 를 한다.
   - ⑤ 큰 타깃의 `.cpp` 가 헤더 AST PCH 를 쓴다. 남은 시간은 거의 Engine 단계(20.8 초)에 있다. ③ 에서 공유 PCH 를 읽지 않고 남은 타깃은 EditorPlugin 11 개와 DevFeature 3 개다(컴파일 PCH 소유자가 없다). 소유자를 더하면 `PCH_OWNER` 한 줄로 붙는다.

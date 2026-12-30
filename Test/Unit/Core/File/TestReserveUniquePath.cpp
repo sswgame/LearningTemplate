@@ -39,7 +39,7 @@ SW_TEST_CASE( ReserveUniquePathTest, DirectoriesTakeTheNextFreeSuffix )
 SW_TEST_CASE( ReserveUniquePathTest, ConcurrentCallersNeverGetTheSameName )
 {
     constexpr int32        kThreadCount = 8;
-    constexpr int32        kCallCount   = 20;
+    constexpr int32        kCallCount   = 5; // 이름마다 1 번부터 다시 만들어 보므로 시도는 이름 수의 제곱이다
     const AbsolutePath     base         = test::TestRunner::makeScratchPath( "race" );
     vector<vector<string>> listPerThread( kThreadCount ); // 스레드마다 제 칸에만 쓴다
     {
