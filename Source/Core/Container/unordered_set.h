@@ -73,31 +73,31 @@ namespace sw
         // ------------------------------------------------------------------------------
         iterator begin() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return iterator( this, 0 );
         }
 
         iterator end() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return iterator( this, this->_listDenseData.size() );
         }
 
         const_iterator cbegin() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return const_iterator( this, 0 );
         }
 
         const_iterator cend() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return const_iterator( this, this->_listDenseData.size() );
         }
 
         iterator find( const Key& key ) const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return iterator( this, this->findDenseIndex( key ) );
         }
 
@@ -118,7 +118,7 @@ namespace sw
         template <typename K>
         iterator findTransparent( const K& key ) const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return iterator( this, this->findDenseIndex( key ) );
         }
 
@@ -128,7 +128,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         pair<iterator, bool> insert( const value_type& value )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const pair<uint32, bool> slot = this->getOrCreateNode( value, [&value]( uint32 next, uint32 tag )
             { return Node{ value, next, tag }; } );
             return { iterator( this, slot.first ), slot.second };
@@ -137,7 +137,7 @@ namespace sw
         /** @brief 키가 없을 때만 @p value 를 옮겨 넣습니다. 키가 있으면 인자를 건드리지 않습니다(std::unordered_set 과 같은 꼴). */
         pair<iterator, bool> insert( value_type&& value )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const pair<uint32, bool> slot = this->getOrCreateNode( value, [&value]( uint32 next, uint32 tag )
             { return Node{ std::move( value ), next, tag }; } );
             return { iterator( this, slot.first ), slot.second };
@@ -146,7 +146,7 @@ namespace sw
         template <typename... Args>
         pair<iterator, bool> emplace( Args&&... args )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             this->reserveForInsert();
             // 키를 알려면 일단 만들어야 한다 — 밀집 배열 끝에 만든 뒤, 키가 이미 있으면 뗀다(`linkAppendedNode`).
             this->_listDenseData.push_back( { Key( std::forward<Args>( args )... ), Base::kEmptySlot, 0 } );

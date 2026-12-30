@@ -68,7 +68,7 @@ namespace sw
         // 이 범위의 서브시스템은 초기화할 일이 없다(창구는 델리게이트만 들고, 자동화 실행기는 엔진이 선 뒤 `begin` 으로 시작한다) — 로거 앞이라 낮은 층 보고(stderr 에 동기로)로 알린다.
         if ( _host.initializeAll( SubsystemHostMask::All ) == false )
         {
-            SW_LOW_LEVEL_ERROR( "[%s] host scope failed: %s", pHostName, _host.getError().c_str() );
+            SW_LOW_LEVEL_ERROR_ID( "HostLaunch.HostScopeFailed", "[%s] host scope failed: %s", pHostName, _host.getError().c_str() );
             _pModuleLoader = nullptr;
             return false;
         }

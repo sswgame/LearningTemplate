@@ -54,7 +54,7 @@ namespace sw
         explicit LifeSkillComponent( GameObject& owner );
         ~LifeSkillComponent() override;
 
-        SW_DECLARE_STATE_IO_OR_REVERT();
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
         SW_DEFERRED_STATE_RESTORE( _restore );
 
         bool isOpen() const { return _restore.isOpen(); }

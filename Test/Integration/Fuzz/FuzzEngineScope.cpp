@@ -50,7 +50,7 @@ namespace sw
                 ModuleLoaderSubsystem& moduleLoader = _host.emplaceSubsystem<ModuleLoaderSubsystem>( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &FuzzEngineScope::loadModules, this ) );
                 if ( _host.initializeAll( SubsystemHostMask::All ) == false )
                 {
-                    SW_LOW_LEVEL_ERROR( "[Fuzz] host scope failed: %s", _host.getError().c_str() );
+                    SW_LOW_LEVEL_ERROR_ID( "FuzzEngineScope.HostScopeFailed", "[Fuzz] host scope failed: %s", _host.getError().c_str() );
                     return false;
                 }
                 moduleLoader.registerScenesReleasedHook( SW_DELEGATE_METHOD( Delegate<void()>, &FuzzEngineScope::unregisterModules, this ) );

@@ -693,7 +693,7 @@ namespace sw
     inline vector<T, Allocator>::vector( const vector& other )
         : Allocator( std::allocator_traits<Allocator>::select_on_container_copy_construction( other.get_allocator() ) )
     {
-        SW_SCOPED_RACE_READ_OTHER( other );
+        SW_SCOPED_RACE( Read, other );
         resetToInlineBuffer();
         reserveInternal( other._size );
         copyFromInternal( other._pData, other._size );
@@ -705,7 +705,7 @@ namespace sw
     inline vector<T, Allocator>::vector( vector&& other ) noexcept
         : Allocator( std::move( other.get_allocator() ) )
     {
-        SW_SCOPED_RACE_WRITE_OTHER( other );
+        SW_SCOPED_RACE( Write, other );
         if ( other.is_inline( other._pData ) )
         {
             other.bumpIteratorGeneration(); // 인라인 원소는 옮겨져 저쪽 반복자가 무효다
@@ -748,8 +748,8 @@ namespace sw
     {
         if ( this != &other )
         {
-            SW_SCOPED_RACE_WRITE();
-            SW_SCOPED_RACE_READ_OTHER( other );
+            SW_SCOPED_RACE( Write, *this );
+            SW_SCOPED_RACE( Read, other );
             bumpIteratorGeneration();
             // 용량이 넉넉하면 겹치는 앞부분은 대입한다. 그래야 원소 안의 힙(문자열 · 벡터 · 맵)이 자기 용량을 유지한다.
             // 모두 부수고 새로 만들면 프레임마다 다시 채우는 스냅샷의 그룹 목록이, 바깥 벡터는 용량을 유지하면서도 안쪽
@@ -785,8 +785,8 @@ namespace sw
     {
         if ( this != &other )
         {
-            SW_SCOPED_RACE_WRITE();
-            SW_SCOPED_RACE_WRITE_OTHER( other );
+            SW_SCOPED_RACE( Write, *this );
+            SW_SCOPED_RACE( Write, other );
             bumpIteratorGeneration(); // 이쪽 옛 원소는 사라진다
             clearInternal();
             if ( is_inline( _pData ) == false )
@@ -823,7 +823,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline void vector<T, Allocator>::assign( size_type count, const T& value )
     {
-        SW_SCOPED_RACE_WRITE();
+        SW_SCOPED_RACE( Write, *this );
         // NOLINTNEXTLINE(performance-unnecessary-copy-initialization): 아래 주석 — 자기 원소일 수 있어 참조로 쥘 수 없다
         const T valueCopy( value ); // 자기 원소일 수 있다 — 아래 clear 가 소멸시키고 reserve 가 해제하기 전에 뜬다(resize 와 같다)
         bumpIteratorGeneration();
@@ -850,7 +850,7 @@ namespace sw
         }
         else
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             bumpIteratorGeneration();
             clearInternal();
             reserveInternal( static_cast<size_t>( std::distance( first, last ) ) );
@@ -870,7 +870,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::allocator_type vector<T, Allocator>::get_allocator() const noexcept
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         return static_cast<const Allocator&>( *this ); // 할당자는 빈 기반이다 — 그 몫만 복사해 내준다
     }
 
@@ -879,7 +879,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::reference vector<T, Allocator>::at( size_type position )
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         SW_CHECK_INDEX( position, _size );
         return _pData[position];
     }
@@ -887,7 +887,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::const_reference vector<T, Allocator>::at( size_type position ) const
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         SW_CHECK_INDEX( position, _size );
         return _pData[position];
     }
@@ -895,7 +895,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::reference vector<T, Allocator>::operator[]( size_type position )
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         SW_CHECK_INDEX( position, _size );
         return _pData[position];
     }
@@ -903,7 +903,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::const_reference vector<T, Allocator>::operator[]( size_type position ) const
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         SW_CHECK_INDEX( position, _size );
         return _pData[position];
     }
@@ -911,7 +911,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::reference vector<T, Allocator>::front()
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         SW_CHECK_INDEX( 0, _size );
         return _pData[0];
     }
@@ -919,7 +919,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::const_reference vector<T, Allocator>::front() const
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         SW_CHECK_INDEX( 0, _size );
         return _pData[0];
     }
@@ -927,7 +927,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::reference vector<T, Allocator>::back()
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         SW_CHECK_INDEX( 0, _size );
         return _pData[_size - 1];
     }
@@ -935,7 +935,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::const_reference vector<T, Allocator>::back() const
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         SW_CHECK_INDEX( 0, _size );
         return _pData[_size - 1];
     }
@@ -943,119 +943,119 @@ namespace sw
     template <typename T, typename Allocator>
     inline T* vector<T, Allocator>::data() noexcept
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         return _pData;
     }
 
     template <typename T, typename Allocator>
     inline const T* vector<T, Allocator>::data() const noexcept
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         return _pData;
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::iterator vector<T, Allocator>::begin() noexcept
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         return makeIterator( _pData );
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::const_iterator vector<T, Allocator>::begin() const noexcept
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         return makeIterator( _pData );
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::const_iterator vector<T, Allocator>::cbegin() const noexcept
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         return makeIterator( _pData );
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::iterator vector<T, Allocator>::end() noexcept
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         return makeIterator( _pData + _size );
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::const_iterator vector<T, Allocator>::end() const noexcept
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         return makeIterator( _pData + _size );
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::const_iterator vector<T, Allocator>::cend() const noexcept
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         return makeIterator( _pData + _size );
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::reverse_iterator vector<T, Allocator>::rbegin() noexcept
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         return reverse_iterator( end() );
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::const_reverse_iterator vector<T, Allocator>::rbegin() const noexcept
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         return const_reverse_iterator( end() );
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::const_reverse_iterator vector<T, Allocator>::crbegin() const noexcept
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         return const_reverse_iterator( cend() );
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::reverse_iterator vector<T, Allocator>::rend() noexcept
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         return reverse_iterator( begin() );
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::const_reverse_iterator vector<T, Allocator>::rend() const noexcept
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         return const_reverse_iterator( begin() );
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::const_reverse_iterator vector<T, Allocator>::crend() const noexcept
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         return const_reverse_iterator( cbegin() );
     }
 
     template <typename T, typename Allocator>
     inline bool vector<T, Allocator>::empty() const noexcept
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         return _size == 0;
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::size_type vector<T, Allocator>::size() const noexcept
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         return _size;
     }
 
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::size_type vector<T, Allocator>::capacity() const noexcept
     {
-        SW_SCOPED_RACE_READ();
+        SW_SCOPED_RACE( Read, *this );
         return _capacity;
     }
 
@@ -1068,14 +1068,14 @@ namespace sw
     template <typename T, typename Allocator>
     inline void vector<T, Allocator>::reserve( size_type new_cap )
     {
-        SW_SCOPED_RACE_WRITE();
+        SW_SCOPED_RACE( Write, *this );
         reserveInternal( new_cap );
     }
 
     template <typename T, typename Allocator>
     inline void vector<T, Allocator>::shrink_to_fit()
     {
-        SW_SCOPED_RACE_WRITE();
+        SW_SCOPED_RACE( Write, *this );
         if ( _capacity > _size && is_inline( _pData ) == false )
         {
             bumpIteratorGeneration();
@@ -1108,7 +1108,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline void vector<T, Allocator>::clear() noexcept
     {
-        SW_SCOPED_RACE_WRITE();
+        SW_SCOPED_RACE( Write, *this );
         bumpIteratorGeneration();
         clearInternal();
     }
@@ -1122,7 +1122,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::iterator vector<T, Allocator>::insert( const_iterator position, T&& value )
     {
-        SW_SCOPED_RACE_WRITE();
+        SW_SCOPED_RACE( Write, *this );
         const size_t offset = computeOffset( position );
         SW_CHECK_INDEX_OR_END( offset, _size );
         // `SW_CHECK_INDEX*` 는 배포(Shipping)에서 통째로 사라진다. `erase` 가 같은 이유로 실제 가드를 따로 두고 있다.
@@ -1159,7 +1159,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::iterator vector<T, Allocator>::insert( const_iterator position, size_type count, const T& value )
     {
-        SW_SCOPED_RACE_WRITE();
+        SW_SCOPED_RACE( Write, *this );
         const size_t offset = computeOffset( position );
         SW_CHECK_INDEX_OR_END( offset, _size );
         // `erase` 와 같은 이유다. 배포에서는 위 검사가 없으므로 아래 `_size - offset` 이 언더플로한다.
@@ -1258,7 +1258,7 @@ namespace sw
             if ( count > ( ~size_t{ 0 } ) - _size )
                 return makeIterator( _pData + offset );
 
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             bumpIteratorGeneration();
             // 한 번 키우고 꼬리를 한 번 민다(감사 C-9 — 원소마다 한 칸 삽입은 O(개수 × 꼬리)에 재할당이 여러 번이었다. 언리얼 `TArray::Insert` 와 같은 모양).
             if ( _size + count > _capacity )
@@ -1305,7 +1305,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::iterator vector<T, Allocator>::erase( const_iterator position )
     {
-        SW_SCOPED_RACE_WRITE();
+        SW_SCOPED_RACE( Write, *this );
         size_t offset = computeOffset( position );
         SW_CHECK_INDEX( offset, _size );
         // `SW_CHECK_INDEX*` 는 배포(Shipping)에서 통째로 사라진다. 그 뒤의 `_size - 1` 은 빈 벡터에서 언더플로하므로,
@@ -1333,7 +1333,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline typename vector<T, Allocator>::iterator vector<T, Allocator>::erase( const_iterator first, const_iterator last )
     {
-        SW_SCOPED_RACE_WRITE();
+        SW_SCOPED_RACE( Write, *this );
         size_t offset = computeOffset( first );
         size_t count  = static_cast<size_t>( last - first );
         SW_CHECK_INDEX_OR_END( offset, _size );
@@ -1381,7 +1381,7 @@ namespace sw
     template <class... Args>
     inline typename vector<T, Allocator>::reference vector<T, Allocator>::emplace_back( Args&&... args )
     {
-        SW_SCOPED_RACE_WRITE();
+        SW_SCOPED_RACE( Write, *this );
         bumpIteratorGeneration();
         if ( _size >= _capacity )
         {
@@ -1400,7 +1400,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline void vector<T, Allocator>::pop_back()
     {
-        SW_SCOPED_RACE_WRITE();
+        SW_SCOPED_RACE( Write, *this );
         SW_CHECK_INDEX( 0, _size );
         // 검사는 배포(Shipping)에서 사라진다. 그 뒤의 `_size - 1` 은 빈 벡터에서 언더플로해 `_pData[SIZE_MAX]` 의 소멸자를
         // 부른다. `erase` 가 막아 둔 것과 같은 문제다.
@@ -1414,7 +1414,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline void vector<T, Allocator>::resize( size_type count )
     {
-        SW_SCOPED_RACE_WRITE();
+        SW_SCOPED_RACE( Write, *this );
         if ( count != _size )
             bumpIteratorGeneration();
         if ( count < _size )
@@ -1436,7 +1436,7 @@ namespace sw
     inline void vector<T, Allocator>::resizeForOverwrite( size_type count )
     {
         static_assert( std::is_trivially_default_constructible_v<T> && std::is_trivially_destructible_v<T>, "resizeForOverwrite: 초기화 · 소멸이 필요 없는 타입만 됩니다" );
-        SW_SCOPED_RACE_WRITE();
+        SW_SCOPED_RACE( Write, *this );
         if ( count != _size )
             bumpIteratorGeneration();
         // `resize` 와 같은 이유로 두 배 이상 늘린다. 줄일 때 소멸할 것도 없다.
@@ -1448,7 +1448,7 @@ namespace sw
     template <typename T, typename Allocator>
     inline void vector<T, Allocator>::resize( size_type count, const value_type& value )
     {
-        SW_SCOPED_RACE_WRITE();
+        SW_SCOPED_RACE( Write, *this );
         if ( count != _size )
             bumpIteratorGeneration();
         if ( count < _size )
@@ -1477,8 +1477,8 @@ namespace sw
     template <typename T, typename Allocator>
     inline void vector<T, Allocator>::swap( vector& other ) noexcept
     {
-        SW_SCOPED_RACE_WRITE();
-        SW_SCOPED_RACE_WRITE_OTHER( other );
+        SW_SCOPED_RACE( Write, *this );
+        SW_SCOPED_RACE( Write, other );
 
         if ( is_inline( _pData ) || other.is_inline( other._pData ) )
         {
@@ -1498,8 +1498,8 @@ namespace sw
     template <typename T, typename Allocator>
     inline bool vector<T, Allocator>::operator==( const vector& other ) const
     {
-        SW_SCOPED_RACE_READ();
-        SW_SCOPED_RACE_READ_OTHER( other );
+        SW_SCOPED_RACE( Read, *this );
+        SW_SCOPED_RACE( Read, other );
         if ( _size != other._size )
             return false;
         // 두 버퍼 포인터를 지역으로 뜬다 — 원소 비교가 부르는 코드가 멤버를 바꿀 수 있다고 보면 반복마다 다시 읽는다.
@@ -1523,8 +1523,8 @@ namespace sw
     template <typename T, typename Allocator>
     inline bool vector<T, Allocator>::operator<( const vector& other ) const
     {
-        SW_SCOPED_RACE_READ();
-        SW_SCOPED_RACE_READ_OTHER( other );
+        SW_SCOPED_RACE( Read, *this );
+        SW_SCOPED_RACE( Read, other );
         const size_t commonSize = _size < other._size ? _size : other._size;
         for ( size_t index = 0; index < commonSize; ++index )
         {

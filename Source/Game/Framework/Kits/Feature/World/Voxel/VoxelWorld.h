@@ -186,7 +186,7 @@ namespace sw
          *        블록은 id 로 지금 카탈로그 번호에 다시 짝지어지므로 `*.voxelblocks.xml` 순서가 바뀌어도 같은 블록이 나옵니다.
          *        @return 옛 판을 올릴 수 없거나, 줄어든 월드 밖에 블록이 남은 청크가 있거나, 지금 카탈로그에 없는 블록 id 나 팔레트 밖 번호가 있거나, 바이트가 손상됐으면 false 를 반환하고 상태는 그대로 둡니다.
          */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
     private:
         bool   isChunkInside( int32 chunkX, int32 chunkZ ) const { return chunkX >= 0 && chunkZ >= 0 && chunkX < _chunkCountX && chunkZ < _chunkCountZ; }

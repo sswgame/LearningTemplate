@@ -346,7 +346,7 @@ namespace
         sw::optional<sw::ScavengerExpedition> _expedition{};
 
         /** @brief 원정과 지갑을 함께 싣습니다 — 벌금 · 매입이 지갑을 바꾸고, 벌금은 지갑 잔액에서 계산한다. 원정은 setup 이 연 뒤에만 싣는다. */
-        SW_DECLARE_STATE_IO_IN_PLACE()
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace )
         {
             io.value( _wallet );
             io.value( _clock );

@@ -119,7 +119,7 @@ namespace sw
         ~RTSCommandInputComponent() override;
 
         /** @brief 고른 유닛 · 부대를 씁니다(`ComponentStateCodec::captureObject`). 읽기가 끝까지 맞지 않으면 읽기 전 바이트로 되돌립니다. */
-        SW_DECLARE_STATE_IO_OR_REVERT();
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
         /** @brief 복원했으면 읽기 전 고르기에 걸린 끌기 · 공격 이동 대기를 버립니다(판이 바뀔 때 `applyMatch` 가 끌기를 버리는 것과 같다). */
         void onStateApplied( bool bRestored ) override;
 

@@ -5,10 +5,5 @@
  */
 #pragma once
 
-#define SW_REFLECT_ANNOTATION_REFLECT    "REFLECT;"
-#define SW_REFLECT_ANNOTATION_ENUM       "ENUM;"
-#define SW_REFLECT_ANNOTATION_ENUMERATOR "ENUMERATOR;"
-#define SW_REFLECT_ANNOTATION_PROPERTY   "PROPERTY;"
-#define SW_REFLECT_ANNOTATION_FUNCTION   "FUNCTION;"
-/** @brief `REFLECT_BODY()` 표식 함수의 annotate 글 전체입니다. 인자가 없어 `;` 를 붙이지 않는다. */
-#define SW_REFLECT_ANNOTATION_REFLECT_BODY "REFLECT_BODY;"
+/** @brief 표식 매크로 @p Name(`REFLECT` · `ENUM` · `ENUMERATOR` · `PROPERTY` · `FUNCTION` · `REFLECT_BODY`)의 머리 글 `"<Name>;"` 입니다. 인자는 펼치지 않고 철자 그대로 글이 된다. */
+#define SW_REFLECT_ANNOTATION( Name ) #Name ";"

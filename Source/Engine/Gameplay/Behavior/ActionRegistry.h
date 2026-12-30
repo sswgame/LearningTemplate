@@ -61,7 +61,7 @@ namespace sw
         /** @brief 호출 하나가 @p result 로 끝났습니다. 부른 스레드에서 불린다. */
         virtual void onActionCalled( const ActionEntry& entry, const ActionContext& context, ActionResult result ) = 0;
 
-        SW_DEV_SUBSYSTEM_SLOT( IActionCallListener, HostOnly );
+        SW_SUBSYSTEM_SLOT_WITH( IActionCallListener, IActionCallListener, build::PresentInDev<SubsystemSlot>, Optional, HostOnly );
     };
 
     /** @brief `SW_GAME_ACTION` 이 두는 정적 등록자입니다. */

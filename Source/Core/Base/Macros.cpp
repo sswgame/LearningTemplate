@@ -55,6 +55,20 @@ namespace sw::internal
                 const size_t kept = CharUtil::floorToUTF8Boundary( pBuffer, capacity - 1 - markerLength );
                 std::memcpy( pBuffer + kept, constant::log::kTruncatedMarker, markerLength + 1 );
             }
+
+            /** @brief `printf` 서식을 고정 버퍼에 씁니다(`formatLowLevelMessage` 와 서식을 받는 보고 함수들의 몸통). 넘치면 끝을 잘림 표지로 바꾼다. */
+            static void formatMessage( utf8* pBuffer, size_t capacity, const utf8* pFormat, va_list arguments ) noexcept
+            {
+                const int32 written = static_cast<int32>( std::vsnprintf( pBuffer, capacity, pFormat, arguments ) );
+                if ( written < 0 )
+                {
+                    // 서식 자체가 어긋났다(인코딩 오류 등) — 빈 글로 두면 보고가 의미 없어지므로 사실을 남긴다.
+                    (void)std::snprintf( pBuffer, capacity, "(low-level message could not be formatted)" );
+                    return;
+                }
+                if ( static_cast<size_t>( written ) >= capacity )
+                    markTruncated( pBuffer, capacity );
+            }
         };
 
 #if defined( SW_DO_CHECKS )
@@ -117,17 +131,8 @@ namespace sw::internal
     {
         va_list arguments{};
         va_start( arguments, pFormat );
-        const int32 written = static_cast<int32>( std::vsnprintf( pBuffer, capacity, pFormat, arguments ) );
+        MacrosInternal::formatMessage( pBuffer, capacity, pFormat, arguments );
         va_end( arguments );
-
-        if ( written < 0 )
-        {
-            // 서식 자체가 어긋났다(인코딩 오류 등) — 빈 글로 두면 보고가 의미 없어지므로 사실을 남긴다.
-            (void)std::snprintf( pBuffer, capacity, "(low-level message could not be formatted)" );
-            return;
-        }
-        if ( static_cast<size_t>( written ) >= capacity )
-            MacrosInternal::markTruncated( pBuffer, capacity );
     }
 
     void LowLevelReportUtil::reportLowLevel( LowLevelReportLevel level, const source_location location, const utf8* pMessage, const utf8* pID ) noexcept
@@ -144,12 +149,35 @@ namespace sw::internal
             MacrosInternal::writeReportLine( level, location, pMessage, pID );
     }
 
-    void LowLevelReportUtil::reportLowLevelAssert( const utf8* pExpression, const utf8* pMessage, const source_location location ) noexcept
+    // NOLINTNEXTLINE(cert-dcl50-cpp, modernize-avoid-variadic-functions): 위 `writeStandardError` 와 같다
+    void LowLevelReportUtil::reportLowLevelFormat( LowLevelReportLevel level, const source_location location, const utf8* pID, const utf8* pFormat, ... ) noexcept
     {
+        utf8    arrMessage[kLowLevelMessageCapacity];
+        va_list arguments{};
+        va_start( arguments, pFormat );
+        MacrosInternal::formatMessage( arrMessage, kLowLevelMessageCapacity, pFormat, arguments );
+        va_end( arguments );
+        reportLowLevel( level, location, arrMessage, pID );
+    }
+
+    // NOLINTNEXTLINE(cert-dcl50-cpp, modernize-avoid-variadic-functions): 위 `writeStandardError` 와 같다
+    bool LowLevelReportUtil::reportLowLevelAssert( const utf8* pExpression, const source_location location, const utf8* pFormat, ... ) noexcept
+    {
+        utf8    arrMessage[kLowLevelMessageCapacity];
+        va_list arguments{};
+        va_start( arguments, pFormat );
+        MacrosInternal::formatMessage( arrMessage, kLowLevelMessageCapacity, pFormat, arguments );
+        va_end( arguments );
+
         utf8 arrText[MacrosInternal::kAssertTextCapacity];
-        (void)std::snprintf( arrText, sizeof( arrText ), "ASSERT failed\nExpression : %s\nMessage    : %s\nFileName   : %s\nLine       : %u", pExpression, pMessage, location.file_name(),
+        (void)std::snprintf( arrText, sizeof( arrText ), "ASSERT failed\nExpression : %s\nMessage    : %s\nFileName   : %s\nLine       : %u", pExpression, arrMessage, location.file_name(),
                              location.line() );
         reportLowLevel( LowLevelReportLevel::Error, location, arrText, SW_ASSERT_LOG_ID );
+#if defined( SW_DO_CHECKS )
+        return AssertUtil::tryCaptureAssert() == false && AssertUtil::shouldBreakOnAssert( pExpression, arrMessage, location );
+#else
+        return false; // 배포본은 멈추지 않고 계약이 깨진 순간만 남긴다(`SW_LOG_ASSERT` 와 같다)
+#endif
     }
 
     void LowLevelReportUtil::reportContractViolation( const utf8* pSubject, ContractViolation violation ) noexcept
@@ -172,6 +200,17 @@ namespace sw::internal
     {
         reportLowLevel( LowLevelReportLevel::Fatal, location, pMessage ); // stderr 동기 + 로그 줄 · 백엔드 비우기(`forwardLowLevelReport`)
         std::abort();
+    }
+
+    // NOLINTNEXTLINE(cert-dcl50-cpp, modernize-avoid-variadic-functions): 위 `writeStandardError` 와 같다
+    void LowLevelReportUtil::reportFatalFormat( const source_location location, const utf8* pFormat, ... ) noexcept
+    {
+        utf8    arrMessage[kLowLevelMessageCapacity];
+        va_list arguments{};
+        va_start( arguments, pFormat );
+        MacrosInternal::formatMessage( arrMessage, kLowLevelMessageCapacity, pFormat, arguments );
+        va_end( arguments );
+        reportFatal( arrMessage, location );
     }
 
     Subscription LowLevelObserverUtil::registerLowLevelReporter( LowLevelReporterFunction pfnReporter ) noexcept

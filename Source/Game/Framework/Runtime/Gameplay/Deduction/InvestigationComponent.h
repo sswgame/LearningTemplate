@@ -105,7 +105,7 @@ namespace sw
         ~InvestigationComponent() override = default;
 
         void onBeginPlay() override;
-        SW_DECLARE_STATE_IO_OR_REVERT();
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
 
         /** @brief 장소를 옮깁니다. 없는 장소이거나 대화 중이면 false 입니다. */
         FUNCTION( DevCommand = "investigation.move", Tooltip = "Move to a location" )

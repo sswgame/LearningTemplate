@@ -410,7 +410,7 @@ namespace sw
          *        격자는 땅과 서 있는 건물, 자원의 발자국으로 다시 칠한다. 이동 중이던 유닛은 맨 앞 명령을 처음부터 다시 진행하고, 흐름장을 쓰던 무리 이동은 흐름장을 다시 빌린다.
          *        @return 크기가 다르거나, 카탈로그에 없는 유닛이 있거나, 데이터가 깨졌으면 false 이며 상태는 그대로 둔다.
          */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
     private:
         /**

@@ -319,7 +319,7 @@ namespace sw
                 , _listDenseData{ other._listDenseData }
                 , _traits{ other._traits }
             {
-                SW_SCOPED_RACE_READ_OTHER( other );
+                SW_SCOPED_RACE( Read, other );
             }
 
             /** @brief 이동 생성합니다. */
@@ -328,15 +328,15 @@ namespace sw
                 , _listDenseData{ std::move( other._listDenseData ) }
                 , _traits{ std::move( other._traits ) }
             {
-                SW_SCOPED_RACE_WRITE_OTHER( other );
+                SW_SCOPED_RACE( Write, other );
             }
 
             DenseHashTable& operator=( const DenseHashTable& other )
             {
                 if ( this != &other )
                 {
-                    SW_SCOPED_RACE_WRITE();
-                    SW_SCOPED_RACE_READ_OTHER( other );
+                    SW_SCOPED_RACE( Write, *this );
+                    SW_SCOPED_RACE( Read, other );
                     bumpIteratorGeneration();
                     _index         = other._index;
                     _listDenseData = other._listDenseData;
@@ -349,8 +349,8 @@ namespace sw
             {
                 if ( this != &other )
                 {
-                    SW_SCOPED_RACE_WRITE();
-                    SW_SCOPED_RACE_WRITE_OTHER( other );
+                    SW_SCOPED_RACE( Write, *this );
+                    SW_SCOPED_RACE( Write, other );
                     bumpIteratorGeneration();
                     other.bumpIteratorGeneration();
                     _index         = std::move( other._index );
@@ -365,20 +365,20 @@ namespace sw
             // ------------------------------------------------------------------------------
             bool empty() const noexcept
             {
-                SW_SCOPED_RACE_READ();
+                SW_SCOPED_RACE( Read, *this );
                 return _listDenseData.empty();
             }
 
             size_type size() const noexcept
             {
-                SW_SCOPED_RACE_READ();
+                SW_SCOPED_RACE( Read, *this );
                 return _listDenseData.size();
             }
 
             /** @brief 키와 같은 원소의 개수(0 또는 1)를 반환합니다. */
             size_type count( const Key& key ) const
             {
-                SW_SCOPED_RACE_READ();
+                SW_SCOPED_RACE( Read, *this );
                 return findDenseIndex( key ) != _listDenseData.size() ? 1 : 0;
             }
 
@@ -389,7 +389,7 @@ namespace sw
             template <typename K, typename = std::enable_if_t<!std::is_same_v<std::decay_t<K>, Key> && std::is_convertible_v<const K&, Key>>>
             size_type count( const K& key ) const
             {
-                SW_SCOPED_RACE_READ();
+                SW_SCOPED_RACE( Read, *this );
                 return findDenseIndex( key ) != _listDenseData.size() ? 1 : 0;
             }
 
@@ -399,7 +399,7 @@ namespace sw
             /** @brief 모든 원소를 제거합니다. 용량은 남깁니다(다시 채울 때 할당하지 않도록). */
             void clear() noexcept
             {
-                SW_SCOPED_RACE_WRITE();
+                SW_SCOPED_RACE( Write, *this );
                 bumpIteratorGeneration();
                 // 빈 표의 버킷은 이미 모두 빈 자리다(체인의 노드는 모두 밀집 배열에 있다). 프레임마다 비우는 맵이 버킷 표를 다시 채우지 않게 한다.
                 if ( _listDenseData.empty() )
@@ -411,7 +411,7 @@ namespace sw
             /** @brief 키와 같은 원소를 제거하고, 제거한 개수(0 또는 1)를 반환합니다. 마지막 원소가 빈 슬롯으로 옮겨집니다. */
             size_type erase( const Key& key )
             {
-                SW_SCOPED_RACE_WRITE();
+                SW_SCOPED_RACE( Write, *this );
                 if ( _listDenseData.empty() )
                     return 0; // 키를 해시하지 않는다
                 const uint32 tag        = makeTag( get_hasher()( key ) );
@@ -426,7 +426,7 @@ namespace sw
             /** @brief 버킷 수를 count 이상인 2의 거듭제곱으로 늘리고 재해시합니다. 지금보다 작으면 아무것도 하지 않습니다. */
             void rehash( size_type count )
             {
-                SW_SCOPED_RACE_WRITE();
+                SW_SCOPED_RACE( Write, *this );
                 _index.rehash( _listDenseData, count );
             }
 
@@ -436,7 +436,7 @@ namespace sw
              */
             void reserve( size_type count )
             {
-                SW_SCOPED_RACE_WRITE();
+                SW_SCOPED_RACE( Write, *this );
                 bumpIteratorGeneration();
                 _listDenseData.reserve( count );
                 _index.rehash( _listDenseData, count );
@@ -543,7 +543,7 @@ namespace sw
                 if ( index == _listDenseData.size() )
                     return TResult( this, index );
                 (void)*position; // 낡은 이터레이터면 여기서 단언한다(세대 검사)
-                SW_SCOPED_RACE_WRITE();
+                SW_SCOPED_RACE( Write, *this );
                 eraseAt( index );
                 return TResult( this, index );
             }

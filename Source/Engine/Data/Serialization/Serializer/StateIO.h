@@ -42,6 +42,15 @@ namespace sw
     class Component;
     class StateIO;
 
+    /** @brief `SW_DECLARE_STATE_IO` 가 낸 `readState` 의 읽는 방식입니다. 컴파일 때 고른다 — 고르지 않은 읽기는 만들지 않아 복사할 수 없는 형식도 `InPlace` 로 선언된다. */
+    ENUM()
+    enum class StateReadMode : uint8
+    {
+        Atomic,   ///< 사본에 읽고 끝까지 맞으면 옮긴다(`StateIO::readAtomic`). 복사 · 이동 대입이 되어야 한다
+        InPlace,  ///< 사본 없이 바로 읽는다(`StateIO::readInPlace`). 사본을 만들 수 없는 형식(참조 칸, 컴포넌트)과 사본 비용이 문제인 경로만 쓰고, `serializeState` 가 지역 변수에 읽어 끝까지 맞으면 대입한다
+        OrRevert, ///< 바로 읽고 거절하면 읽기 전 상태로 되돌린다(`StateIO::readInPlaceOrRevert`). 본문이 칸마다 멤버에 바로 읽어 지역 사본을 두지 못하는 형식만 쓴다
+    };
+
     /**
      * @class StateIO
      * @brief 형식마다 `void serializeState( StateIO& io )` 하나로 쓰기와 읽기를 함께 적게 하는 아카이브 앞문입니다. 쓰기 · 읽기 칸 순서가 어긋날 수 없습니다.
@@ -57,7 +66,7 @@ namespace sw
      *          - `validate` 는 읽을 때만 거절한다. 쓸 때도 식은 평가되므로, 쓸 때 없는 포인터(읽을 때만 필수인 카탈로그)를 보는 식은 `if ( io.isReading() )` 안에 둔다.
      *          - 값으로 구한 칸은 지역 변수에 지금 값을 넣고 `io.value( local )` 뒤 `if ( io.isReading() )` 에서 되돌린다. 쓰기 쪽은 그 값을 그대로 쓴다.
      *          - 반쯤 읽은 상태를 남기지 않는 일은 입구가 맡는다. `SW_DECLARE_STATE_IO` 의 `readState` 가 사본에 읽고 끝까지 맞으면 옮긴다(`readAtomic`).
-     *            사본을 만들 수 없는 형식과 프레임마다 도는 경로만 `SW_DECLARE_STATE_IO_IN_PLACE` 를 쓴다 — 그때는 형식이 지역 변수에 읽어 원자성을 스스로 지킨다.
+     *            사본을 만들 수 없는 형식과 프레임마다 도는 경로만 `StateReadMode::InPlace` 를 쓴다 — 그때는 형식이 지역 변수에 읽어 원자성을 스스로 지킨다.
      *          - 형식 안의 형식은 `io.value( _child )` 로 부른다. 바깥 사본 하나로 원자성이 끝나 안쪽은 사본을 또 만들지 않는다.
      *
      *          바이트 약속: 칸은 `Archive` 의 `<<` · `>>` 그대로 놓이고 개수는 uint32 다. 이름은 길이가 붙은 글자이고 빈 이름은 빈 글이다.
@@ -329,7 +338,7 @@ namespace sw
          */
         [[nodiscard]] static string describeReflectedLayout( const TypeInfo& type, bool bStateRoleOnly, ValidationContext& context );
 
-        /** @brief 형식 안의 형식이지만 읽기가 그 형식만 사본에 받아 끝까지 맞으면 옮깁니다. 바깥이 사본 없는 판(`SW_DECLARE_STATE_IO_IN_PLACE`)일 때 씁니다. */
+        /** @brief 형식 안의 형식이지만 읽기가 그 형식만 사본에 받아 끝까지 맞으면 옮깁니다. 바깥이 사본 없는 판(`StateReadMode::InPlace`)일 때 씁니다. */
         template <typename T>
         void valueAtomic( T& inoutValue )
         {
@@ -413,12 +422,21 @@ namespace sw
                 inoutValue = static_cast<TEnum>( stored );
         }
 
-        /** @brief 0 · 1 깃발 하나입니다. 다른 값을 거절합니다. 비트필드는 `SW_STATE_BITFLAG` 를 씁니다. */
+        /** @brief 0 · 1 깃발 하나입니다. 다른 값을 거절합니다. 비트필드는 `bitFlag` 를 씁니다. */
         template <typename T>
         void flag( T& inoutFlag )
         {
             value( inoutFlag );
             validate( static_cast<uint8>( inoutFlag ) <= SW_TRUE );
+        }
+        /**
+         * @brief 비트필드 깃발 하나입니다. `uint8 _b<이름> : 1` 은 참조로 받을 수 없어 값으로 주고받습니다: `_bActive = io.bitFlag( _bActive );`. 0 · 1 밖을 거절합니다.
+         * @return 읽을 때는 읽은 값, 쓸 때는 받은 값 그대로입니다.
+         */
+        [[nodiscard]] uint8 bitFlag( uint8 bFlag )
+        {
+            flag( bFlag );
+            return bFlag;
         }
 
         /** @brief 고정된 값(형식 판, 설정이 정한 개수)입니다. 읽을 때 같지 않으면 거절합니다. */
@@ -629,6 +647,17 @@ namespace sw
             Archive archive( pData, size );
             return readAtomic( outObject, archive );
         }
+        /** @brief `writeObject` 의 짝입니다. @p kMode 의 방식으로 읽습니다(`SW_DECLARE_STATE_IO` 의 `readState`). */
+        template <StateReadMode kMode = StateReadMode::Atomic, typename T>
+        [[nodiscard]] static bool readObject( T& object, Archive& archive )
+        {
+            if constexpr ( kMode == StateReadMode::Atomic )
+                return readAtomic( object, archive );
+            else if constexpr ( kMode == StateReadMode::InPlace )
+                return readInPlace( object, archive );
+            else
+                return readInPlaceOrRevert( object, archive );
+        }
         /** @brief 사본에 읽고 끝까지 맞으면 옮깁니다. 실패하면 @p object 는 그대로입니다. */
         template <typename T>
         [[nodiscard]] static bool readAtomic( T& object, Archive& archive )
@@ -651,7 +680,7 @@ namespace sw
         }
         /**
          * @brief @p object 에 바로 읽고, 끝까지 맞지 않으면 읽기 전 상태의 바이트로 되돌립니다. 되돌리지도 못하면 오류를 남깁니다.
-         * @details 사본을 만들 수 없고(추상 기반) 본문이 칸마다 멤버에 바로 읽는 컴포넌트가 씁니다(`SW_DECLARE_STATE_IO_OR_REVERT`). 형식마다 되돌림을 적지 않는다.
+         * @details 사본을 만들 수 없고(추상 기반) 본문이 칸마다 멤버에 바로 읽는 컴포넌트가 씁니다(`StateReadMode::OrRevert`). 형식마다 되돌림을 적지 않는다.
          *          오류에 적을 이름은 @p object 의 `getTypeName` 이다(리플렉션 생성 헤더를 끌어오지 않는다).
          */
         template <typename T>
@@ -811,56 +840,20 @@ namespace sw
     };
 } // namespace sw
 
-// 세 공개 선언이 함께 펼치는 몸통이다. `readState` 가 부르는 읽기 함수(`StateIO::readAtomic` · `readInPlace` · `readInPlaceOrRevert`)만 다르다.
-#define SW_DECLARE_STATE_IO_INTERNAL( readFunction )          \
-    void writeState( ::sw::Archive& outArchive ) const        \
-    {                                                         \
-        ::sw::StateIO::writeObject( *this, outArchive );      \
-    }                                                         \
-    [[nodiscard]] bool readState( ::sw::Archive& archive )    \
-    {                                                         \
-        return ::sw::StateIO::readFunction( *this, archive ); \
-    }                                                         \
-    void serializeState( ::sw::StateIO& io )
-
 /**
  * @def SW_DECLARE_STATE_IO
- * @brief 클래스 안에 `serializeState` 선언과 호출부가 부르는 `writeState` · `readState` 를 둡니다. `readState` 는 사본에 읽고 끝까지 맞으면 옮깁니다(복사 · 이동 대입이 되어야 합니다).
+ * @brief 클래스 안에 `serializeState` 선언과 호출부가 부르는 `writeState` · `readState` 를 둡니다. 인자는 읽는 방식(`StateReadMode`) 하나이고, 비우면 `Atomic` 입니다.
  * @details 호출부(`ComponentStateCodec`, 테스트, 다른 형식)는 이름을 그대로 부르고, 본문은 `serializeState` 하나뿐이다.
+ *          리플렉션 상태 칸(`PROPERTY( RuntimeState )`)만 싣는 형식은 선언 뒤에 본문 `{ io.reflected( *this ); }` 을 바로 적는다. 리플렉션 밖 값이나 칸 사이 검사를 더할 형식은
+ *          .cpp 본문 첫 줄에 `io.reflected( *this );` 를 부른다.
  */
-#define SW_DECLARE_STATE_IO() SW_DECLARE_STATE_IO_INTERNAL( readAtomic )
-
-/**
- * @def SW_DECLARE_STATE_IO_IN_PLACE
- * @brief `SW_DECLARE_STATE_IO` 의 사본 없는 판입니다. 사본을 만들 수 없는 형식(참조 칸, 컴포넌트)과 사본 비용이 문제인 경로만 씁니다. `serializeState` 가 지역 변수에 읽어 끝까지 맞으면 대입합니다.
- */
-#define SW_DECLARE_STATE_IO_IN_PLACE() SW_DECLARE_STATE_IO_INTERNAL( readInPlace )
-
-/**
- * @def SW_DECLARE_STATE_IO_OR_REVERT
- * @brief `SW_DECLARE_STATE_IO_IN_PLACE` 와 같되 `readState` 가 거절하면 읽기 전 상태로 되돌립니다(`StateIO::readInPlaceOrRevert`). 본문이 칸마다 멤버에 바로 읽어 지역 사본을 두지 못하는 형식만 씁니다.
- */
-#define SW_DECLARE_STATE_IO_OR_REVERT() SW_DECLARE_STATE_IO_INTERNAL( readInPlaceOrRevert )
-
-/**
- * @def SW_DECLARE_REFLECTED_STATE_IO
- * @brief `SW_DECLARE_STATE_IO` 에 본문까지 둡니다 — `serializeState` 가 리플렉션 상태 칸(`PROPERTY( RuntimeState )`)만 싣습니다(`StateIO::reflected`).
- *        리플렉션 밖 값이나 칸 사이 검사를 더할 형식은 `SW_DECLARE_STATE_IO` 를 두고 본문 첫 줄에 `io.reflected( *this );` 를 부른다.
- */
-#define SW_DECLARE_REFLECTED_STATE_IO() \
-    SW_DECLARE_STATE_IO()               \
-    {                                   \
-        io.reflected( *this );          \
-    }
-
-/** @brief 비트필드 깃발 하나입니다(`uint8 _b<이름> : 1` 은 참조로 받을 수 없다). 0 · 1 밖을 거절합니다. */
-#define SW_STATE_BITFLAG( io, field )                      \
-    do                                                     \
-    {                                                      \
-        ::uint8 stateFlag = static_cast<::uint8>( field ); \
-        ( io ).flag( stateFlag );                          \
-        if ( ( io ).isReading() )                          \
-        {                                                  \
-            ( field ) = stateFlag;                         \
-        }                                                  \
-    } while ( false )
+#define SW_DECLARE_STATE_IO( ... )                                       \
+    void writeState( ::sw::Archive& outArchive ) const                   \
+    {                                                                    \
+        ::sw::StateIO::writeObject( *this, outArchive );                 \
+    }                                                                    \
+    [[nodiscard]] bool readState( ::sw::Archive& archive )               \
+    {                                                                    \
+        return ::sw::StateIO::readObject<__VA_ARGS__>( *this, archive ); \
+    }                                                                    \
+    void serializeState( ::sw::StateIO& io )

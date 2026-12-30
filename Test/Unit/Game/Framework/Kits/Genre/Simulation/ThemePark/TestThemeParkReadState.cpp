@@ -103,7 +103,7 @@ namespace
         sw::NavGrid             _walkGrid{}; ///< 장애물이 없는 공원
         sw::ThemeParkSimulation _park{};
 
-        SW_DECLARE_STATE_IO_IN_PLACE()
+        SW_DECLARE_STATE_IO( sw::StateReadMode::InPlace )
         {
             io.value( _park );
             io.value( _wallet );

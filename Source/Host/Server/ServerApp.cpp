@@ -386,7 +386,7 @@ namespace sw
             kShutdownSignal, HostLaunch::kMemoryTag, {}, []()
         {
             if ( ShutdownSignal::install() == false )
-                SW_LOW_LEVEL_WARNING( "Shutdown signal handlers are not installed - stop the server with the 'quit' console command" );
+                SW_LOW_LEVEL_WARNING_ID( "ServerApp.ShutdownSignalNotInstalled", "Shutdown signal handlers are not installed - stop the server with the 'quit' console command" );
             return true;
         }, []()
         { ShutdownSignal::uninstall(); } );

@@ -229,9 +229,9 @@ namespace sw
                 entryIO.value( value );
             }
             entryIO.value( entry._sourceIndex );
-            SW_STATE_BITFLAG( entryIO, entry._bFromTrack );
-            SW_STATE_BITFLAG( entryIO, entry._bActive );
-            SW_STATE_BITFLAG( entryIO, entry._bUnset );
+            entry._bFromTrack = entryIO.bitFlag( entry._bFromTrack );
+            entry._bActive    = entryIO.bitFlag( entry._bActive );
+            entry._bUnset     = entryIO.bitFlag( entry._bUnset );
         } );
         io.value( inoutPlayer );
         if ( io.isWriting() || io.isOk() == false )

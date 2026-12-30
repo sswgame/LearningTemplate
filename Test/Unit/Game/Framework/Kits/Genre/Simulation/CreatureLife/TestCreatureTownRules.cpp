@@ -100,7 +100,7 @@ namespace
         sw::Inventory                  _yieldBag{ _items, 0 };
         sw::optional<sw::CreatureTown> _town{}; ///< `setup` 가 연다
 
-        SW_DECLARE_STATE_IO_IN_PLACE()
+        SW_DECLARE_STATE_IO( sw::StateReadMode::InPlace )
         {
             io.value( _reputation );
             io.value( *_town );

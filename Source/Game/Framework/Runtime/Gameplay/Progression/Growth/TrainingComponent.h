@@ -200,7 +200,7 @@ namespace sw
         int32 getOfflineCompletedCount() const { return _offlineCompletedCount; }
 
         /** @brief `ComponentStateCodec` 계약입니다. */
-        SW_DECLARE_STATE_IO_OR_REVERT();
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
 
     private:
         const TrainingDrillDef* findDrill( const hashed_string& drillID ) const;

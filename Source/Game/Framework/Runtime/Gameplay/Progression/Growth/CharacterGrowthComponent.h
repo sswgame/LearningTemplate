@@ -153,7 +153,7 @@ namespace sw
         void                          onEndPlay() override;
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
 
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
         /** @brief 경험치를 더하고 오른 레벨 수를 돌려줍니다. 레벨마다 스탯 · 스킬 점수를 주고 성장 이펙트를 다시 맞춥니다. */
         int32 addExperience( int64 amount );

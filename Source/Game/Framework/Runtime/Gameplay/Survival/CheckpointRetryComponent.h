@@ -50,7 +50,7 @@ namespace sw
         bool isDying() const { return _deathLeft > 0.0f; }
 
         /** @brief 지점을 절대 자리로 싣습니다(저장한 때와 불러온 때의 월드 원점이 다를 수 있다). */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
     private:
         /** @brief 연출 시간을 줄이고, 남았으면 몸을 붙들고 끝났으면 지점으로 되돌립니다(게임 스레드, 틱 밖). */

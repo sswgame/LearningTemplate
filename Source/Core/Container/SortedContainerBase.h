@@ -376,8 +376,8 @@ namespace sw::internal
         {
             if ( this != &other )
             {
-                SW_SCOPED_RACE_WRITE();
-                SW_SCOPED_RACE_READ_OTHER( other );
+                SW_SCOPED_RACE( Write, *this );
+                SW_SCOPED_RACE( Read, other );
                 _storage = other._storage;
             }
             return *this;
@@ -387,8 +387,8 @@ namespace sw::internal
         {
             if ( this != &other )
             {
-                SW_SCOPED_RACE_WRITE();
-                SW_SCOPED_RACE_WRITE_OTHER( other );
+                SW_SCOPED_RACE( Write, *this );
+                SW_SCOPED_RACE( Write, other );
                 _storage = std::move( other._storage );
             }
             return *this;
@@ -399,19 +399,19 @@ namespace sw::internal
         // ------------------------------------------------------------------------------
         allocator_type get_allocator() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return _storage.get_allocator();
         }
 
         iterator begin() noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return iterator( _storage.begin() );
         }
 
         const_iterator begin() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return const_iterator( _storage.begin() );
         }
 
@@ -419,13 +419,13 @@ namespace sw::internal
 
         iterator end() noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return iterator( _storage.end() );
         }
 
         const_iterator end() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return const_iterator( _storage.end() );
         }
 
@@ -441,13 +441,13 @@ namespace sw::internal
 
         size_type size() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return _storage.size();
         }
 
         size_type max_size() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return _storage.max_size();
         }
 
@@ -455,21 +455,21 @@ namespace sw::internal
         template <typename K>
         size_type count( const K& key ) const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return ContainerUtil::contains( _storage, key ) ? 1 : 0;
         }
 
         template <typename K>
         iterator find( const K& key )
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return iterator( _storage.find( key ) );
         }
 
         template <typename K>
         const_iterator find( const K& key ) const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return const_iterator( _storage.find( key ) );
         }
 
@@ -477,7 +477,7 @@ namespace sw::internal
         template <typename K>
         pair<iterator, iterator> equal_range( const K& key )
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return { iterator( _storage.lower_bound( key ) ), iterator( _storage.upper_bound( key ) ) };
         }
 
@@ -485,7 +485,7 @@ namespace sw::internal
         template <typename K>
         pair<const_iterator, const_iterator> equal_range( const K& key ) const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return { const_iterator( _storage.lower_bound( key ) ), const_iterator( _storage.upper_bound( key ) ) };
         }
 
@@ -493,7 +493,7 @@ namespace sw::internal
         template <typename K>
         iterator lower_bound( const K& key )
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return iterator( _storage.lower_bound( key ) );
         }
 
@@ -501,7 +501,7 @@ namespace sw::internal
         template <typename K>
         const_iterator lower_bound( const K& key ) const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return const_iterator( _storage.lower_bound( key ) );
         }
 
@@ -509,7 +509,7 @@ namespace sw::internal
         template <typename K>
         iterator upper_bound( const K& key )
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return iterator( _storage.upper_bound( key ) );
         }
 
@@ -517,7 +517,7 @@ namespace sw::internal
         template <typename K>
         const_iterator upper_bound( const K& key ) const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return const_iterator( _storage.upper_bound( key ) );
         }
 
@@ -526,19 +526,19 @@ namespace sw::internal
         // ------------------------------------------------------------------------------
         void clear() noexcept
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             _storage.clear();
         }
 
         pair<iterator, bool> insert( const value_type& value )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             return wrapInserted( _storage.insert( value ) );
         }
 
         pair<iterator, bool> insert( value_type&& value )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             return wrapInserted( _storage.insert( std::move( value ) ) );
         }
 
@@ -550,7 +550,7 @@ namespace sw::internal
         template <class InputIt, typename = std::enable_if_t<kIsInputIterator<InputIt>>>
         void insert( InputIt first, InputIt last )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             _storage.insertRange( first, last );
         }
 
@@ -571,13 +571,13 @@ namespace sw::internal
 
         iterator erase( const_iterator position )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             return iterator( _storage.erase( position._it ) ); // 낡은 이터레이터는 벡터 erase 가 단언한다
         }
 
         iterator erase( const_iterator first, const_iterator last )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             return iterator( _storage.erase( first._it, last._it ) );
         }
 
@@ -585,7 +585,7 @@ namespace sw::internal
         template <typename K, typename = std::enable_if_t<std::is_convertible_v<const K&, const_iterator> == false>>
         size_type erase( const K& key )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const typename Storage::iterator it = _storage.find( key );
             if ( it == _storage.end() )
                 return 0;
@@ -595,8 +595,8 @@ namespace sw::internal
 
         void swap( SortedContainerBase& other ) noexcept
         {
-            SW_SCOPED_RACE_WRITE();
-            SW_SCOPED_RACE_WRITE_OTHER( other );
+            SW_SCOPED_RACE( Write, *this );
+            SW_SCOPED_RACE( Write, other );
             _storage.swap( other._storage );
         }
 
@@ -604,7 +604,7 @@ namespace sw::internal
         /** @brief 내용을 @p ilist 로 바꿉니다 — 파생 형식의 `operator=( initializer_list )` 가 자기 형식을 돌려주며 부릅니다. */
         void assign( std::initializer_list<value_type> ilist )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             clear();
             insert( ilist.begin(), ilist.end() );
             assertUniqueInitKeys( ilist.size() );

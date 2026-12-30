@@ -32,6 +32,6 @@ namespace sw
 
         // 정적 창구는 두지 않는다 — 소유자는 `ConfigSubsystem` 이고 쓰는 쪽이 범위 창구(`EngineScopeUtil` · `GameInstanceSubsystem` · `EditorSubsystem` 의 `getSubsystem<const GameConfig>()`)로 찾는다.
 
-        SW_SUBSYSTEM_SLOT_CONST( GameConfig, Required, GameVisible );
+        SW_SUBSYSTEM_SLOT_WITH( GameConfig, const GameConfig, SubsystemSlot, Required, GameVisible );
     };
 } // namespace sw

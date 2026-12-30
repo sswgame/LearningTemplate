@@ -108,7 +108,7 @@ namespace sw
          * @brief 조종 상태(`PawnControlState`)입니다. 바라보는 쪽은 빙의가 폰의 의도에서 잇는 값이라(`ControllerComponent::possess`) 이것이 없으면 불러온 플레이어가 늘 같은 쪽을 본다.
          * @details 앞(0)을 보고 남은 회전 요청 · 오프셋도 없으면 쓰는 것이 없다.
          */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
         /** @brief 이번 틱의 의도입니다. */
         const ControlIntent& getIntent() const { return _intent; }

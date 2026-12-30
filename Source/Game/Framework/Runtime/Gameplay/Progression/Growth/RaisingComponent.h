@@ -238,7 +238,7 @@ namespace sw
         const vector<RaisingActivityDef>& getActivities() const { return _listActivity; }
 
         /** @brief `ComponentStateCodec` 계약입니다. */
-        SW_DECLARE_STATE_IO_OR_REVERT();
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
 
     private:
         bool hasAuthority() const;

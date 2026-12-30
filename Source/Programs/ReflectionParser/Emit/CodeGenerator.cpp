@@ -998,9 +998,10 @@ namespace sw
             {
                 // 우산은 열거형을 밖에서 다시 선언해야 하는데 클래스 안 · 이름 없는 이름공간의 열거형은 그럴 수 없어 비트 연산자 트레이트만 만들지 못한다. 레지스트리의
                 // 비트플래그 표시(`EnumInfo::_bIsBitFlag`)는 그와 무관하게 유효하고, `|` · `&` 를 쓰면 그 자리에서 컴파일이 막힌다.
-                SW_PARSER_LOG_INFO_AT( "CodeGenerator.ENUMFlagsNotDeclarable", enumInfo._site,
-                                       "ENUM(Flags) 가 클래스 안이나 이름 없는 이름공간에 있어 비트 연산자를 만들지 않습니다(레지스트리의 비트 플래그 표시는 남습니다). 이름 있는 이름공간에 두면 만듭니다: %#",
-                                       enumInfo._fullyQualifiedName );
+                // 정상 빌드에도 나오는 줄이라 빌드 로그 분류가 진단으로 세지 않게 `error:` · `note:` 를 달지 않는다.
+                SW_LOG_INFO_ID( "CodeGenerator.ENUMFlagsNotDeclarable",
+                                "%#: ENUM(Flags) 가 클래스 안이나 이름 없는 이름공간에 있어 비트 연산자를 만들지 않습니다(레지스트리의 비트 플래그 표시는 남습니다). 이름 있는 이름공간에 두면 만듭니다: %#",
+                                enumInfo._site, enumInfo._fullyQualifiedName );
                 continue;
             }
             if ( enumInfo._underlyingType.empty() )

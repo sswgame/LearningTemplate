@@ -231,7 +231,7 @@ namespace sw
         optional<PartyOrder> findOrder( const hashed_string& id ) const;
 
         /** @brief `ComponentStateCodec` 계약입니다 — 일원 목록을 씁니다. */
-        SW_DECLARE_STATE_IO_OR_REVERT();
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
 
     private:
         /** @brief 정의 하나의 컴파일한 조건입니다. */

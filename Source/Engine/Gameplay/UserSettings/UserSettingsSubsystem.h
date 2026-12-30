@@ -79,7 +79,7 @@ namespace sw
     };
 
     SW_DECLARE_DELEGATE( void, UserSettingEventListener, const UserSettingEvent& );
-    SW_DECLARE_MULTI_CAST_DELEGATE( void, UserSettingEventDelegate, const UserSettingEvent& );
+    using UserSettingEventDelegate = MulticastDelegate<void( const UserSettingEvent& )>;
 
     class UserSettingsSubsystem;
 

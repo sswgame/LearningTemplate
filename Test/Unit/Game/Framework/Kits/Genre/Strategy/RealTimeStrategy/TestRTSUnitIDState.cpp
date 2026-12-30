@@ -26,7 +26,7 @@ namespace sw
     struct RTSUnitIDStateTestState
     {
         REFLECT_BODY();
-        SW_DECLARE_REFLECTED_STATE_IO();
+        SW_DECLARE_STATE_IO() { io.reflected( *this ); }
 
         PROPERTY( RuntimeState )
         RTSUnitID _unit;

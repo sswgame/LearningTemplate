@@ -193,22 +193,17 @@ namespace sw
 #if defined( SW_DO_CHECKS )
     #define SW_RACE_CTX_MEMBER mutable ::sw::RaceDetectContext _raceContext{};
 
-    // 가드는 `this->` 로 멤버를 짚는다 — 멤버가 템플릿 기반 형식(`internal::SortedContainerBase` · `internal::DenseHashTable`)에 있어도
-    // 파생 템플릿의 멤버 함수에서 찾힌다(템플릿의 2 단계 이름 찾기는 의존 기반 형식의 멤버를 한정 없이는 보지 않는다).
-    /** @brief 가드 하나를 둡니다. 이름 앞부분(@p prefix)이 갈래마다 달라 한 줄에 자기 것 · 남의 것 가드를 함께 둘 수 있다. */
-    #define SW_SCOPED_RACE_INTERNAL( kAccess, prefix, contextExpr )                           \
-        const ::sw::ScopedRaceAccess<::sw::RaceAccess::kAccess> SW_CONCAT( prefix, __LINE__ ) \
-        {                                                                                     \
-            contextExpr                                                                       \
+    /**
+     * @brief 스코프 동안 @p object 를 @p access(`Read` · `Write`) 로 다룬다고 기록합니다. 자기 자신은 `*this`, 함께 만지는 남의 객체는 그 이름을 넘깁니다.
+     * @details 객체를 거쳐 멤버를 짚어, 멤버가 템플릿 기반 형식(`internal::SortedContainerBase` · `internal::DenseHashTable`)에 있어도 파생 템플릿의 멤버 함수에서
+     *          찾힌다(템플릿의 2 단계 이름 찾기는 의존 기반 형식의 멤버를 한정 없이는 보지 않는다). 가드 이름이 줄 번호라 한 줄에 하나만 둔다.
+     */
+    #define SW_SCOPED_RACE( access, object )                                                         \
+        const ::sw::ScopedRaceAccess<::sw::RaceAccess::access> SW_CONCAT( _swScopedRace_, __LINE__ ) \
+        {                                                                                            \
+            ( object )._raceContext                                                                  \
         }
-    #define SW_SCOPED_RACE_READ()                     SW_SCOPED_RACE_INTERNAL( Read, _swRaceRead_, this->_raceContext )
-    #define SW_SCOPED_RACE_WRITE()                    SW_SCOPED_RACE_INTERNAL( Write, _swRaceWrite_, this->_raceContext )
-    #define SW_SCOPED_RACE_READ_OTHER( otherObject )  SW_SCOPED_RACE_INTERNAL( Read, _swRaceReadOther_, ( otherObject )._raceContext )
-    #define SW_SCOPED_RACE_WRITE_OTHER( otherObject ) SW_SCOPED_RACE_INTERNAL( Write, _swRaceWriteOther_, ( otherObject )._raceContext )
 #else
     #define SW_RACE_CTX_MEMBER
-    #define SW_SCOPED_RACE_READ()
-    #define SW_SCOPED_RACE_WRITE()
-    #define SW_SCOPED_RACE_READ_OTHER( otherObject )
-    #define SW_SCOPED_RACE_WRITE_OTHER( otherObject )
+    #define SW_SCOPED_RACE( access, object )
 #endif

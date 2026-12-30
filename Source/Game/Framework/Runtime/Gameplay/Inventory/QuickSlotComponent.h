@@ -50,7 +50,7 @@ namespace sw
         /** @brief 저장된 것이 없으면 `_listDefault` 로 채웁니다. */
         void onBeginPlay() override;
 
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
         /** @brief 지금 쪽의 칸 @p local(0 ~ 7)을 씁니다. */
         QuickSlotResult useSlot( int32 local );

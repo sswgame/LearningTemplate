@@ -11,8 +11,8 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/Module/GameAPI.h"
-#include "Engine/Base/Module/ModuleABIMacros.h"
 #include "Engine/Base/Module/ModuleForwardUtil.h"
+#include "Engine/Base/Module/WindowHandle.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 

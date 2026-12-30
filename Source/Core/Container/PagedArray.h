@@ -251,7 +251,7 @@ namespace sw
             , _size{ other._size }
             , _allocator{ other._allocator }
         {
-            SW_SCOPED_RACE_WRITE_OTHER( other );
+            SW_SCOPED_RACE( Write, other );
             other._listChunk.clear();
             other._size = 0;
         }
@@ -278,8 +278,8 @@ namespace sw
             {
                 clear();
                 releaseChunks();
-                SW_SCOPED_RACE_WRITE();
-                SW_SCOPED_RACE_WRITE_OTHER( other );
+                SW_SCOPED_RACE( Write, *this );
+                SW_SCOPED_RACE( Write, other );
                 _listChunk = std::move( other._listChunk );
                 _size      = other._size;
                 _allocator = other._allocator;
@@ -296,7 +296,7 @@ namespace sw
         /** @brief position 위치의 원소를 반환합니다(범위는 개발 구성에서만 확인). */
         reference operator[]( size_type position )
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             SW_CHECK_INDEX( position, _size );
             return *slotAt( position );
         }
@@ -304,7 +304,7 @@ namespace sw
         /** @brief position 위치의 원소를 반환합니다(범위는 개발 구성에서만 확인). */
         const_reference operator[]( size_type position ) const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             SW_CHECK_INDEX( position, _size );
             return *slotAt( position );
         }
@@ -331,13 +331,13 @@ namespace sw
 
         bool empty() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return _size == 0;
         }
 
         size_type size() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return _size;
         }
 
@@ -348,7 +348,7 @@ namespace sw
         template <class... Args>
         reference emplace_back( Args&&... args )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             if ( _size == _listChunk.size() * kElementPerChunk )
                 _listChunk.push_back( AllocTraits::allocate( _allocator, kElementPerChunk ) );
             T* const pSlot = slotAt( _size );
@@ -362,7 +362,7 @@ namespace sw
 
         void pop_back()
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             SW_CHECK_INDEX( 0, _size );
             if ( _size == 0 )
                 return;
@@ -373,7 +373,7 @@ namespace sw
         /** @brief 원소를 모두 뒤에서부터 없앱니다. 청크는 남겨 다시 채울 때 씁니다. */
         void clear() noexcept
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             while ( _size > 0 )
             {
                 --_size;
@@ -383,8 +383,8 @@ namespace sw
 
         void swap( PagedArray& other ) noexcept
         {
-            SW_SCOPED_RACE_WRITE();
-            SW_SCOPED_RACE_WRITE_OTHER( other );
+            SW_SCOPED_RACE( Write, *this );
+            SW_SCOPED_RACE( Write, other );
             _listChunk.swap( other._listChunk );
             std::swap( _size, other._size );
             std::swap( _allocator, other._allocator );

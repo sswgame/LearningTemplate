@@ -224,7 +224,7 @@ namespace sw
         if ( _coreScope.initializeAll( SubsystemHostMask::All ) == false )
         {
             // 정렬 오류(선언 오타 · 순환)는 로거가 서기 전일 수 있다 — 낮은 층 보고는 stderr 에 동기로 쓰고 로거가 있으면 로그에도 남긴다.
-            SW_LOW_LEVEL_ERROR( "Engine core scope failed: %s", _coreScope.getError().c_str() );
+            SW_LOW_LEVEL_ERROR_ID( "Engine.CoreScopeFailed", "Engine core scope failed: %s", _coreScope.getError().c_str() );
             return false;
         }
         (void)_coreScope.registerBorrowed( diagnostics.findMemoryProfiler() ); // 진단 도구를 껐으면(배포본) 없어(nullptr) 걸지 않는다 — 선택 칸이다

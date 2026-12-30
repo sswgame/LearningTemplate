@@ -7,7 +7,7 @@
  *            const 여부는 부르는 쪽 TU 가 컴파일 때 알아야 하므로(비어 있을 수 있는 칸에 `getSubsystem` 을 쓰면 컴파일 오류) 형식에 둔다. 게임 모듈 노출도 형식의 사실이라 여기 함께 둔다.
  *          - 정의와 등록: 그 객체를 범위에 넣는 .cpp 의 등록 줄(`SW_ENGINE_SUBSYSTEM` · `SW_ENGINE_SUBSYSTEM_SLOT`, `Engine/Base/Subsystem/EngineSubsystemRegistration.h`)이
  *            칸을 정의하고 엔진의 등록 목록에 단다. 중앙 목록은 없다 — 줄이 둘이면 링크 오류(칸 정의가 둘), 줄이 없으면 그 칸을 읽는 쪽이 링크 오류다.
- *          거는 쪽이 개발 도구뿐인 창구는 `SW_DEV_SUBSYSTEM_SLOT( Type, GameVisible );` 로 선언한다 — 배포는 칸 저장 · 등록이 없고 조회가 컴파일 때 nullptr 이다.
+ *          거는 쪽이 개발 도구뿐인 창구는 `SW_SUBSYSTEM_SLOT_WITH( Type, Type, build::PresentInDev<SubsystemSlot>, Optional, GameVisible );` 로 선언한다 — 배포는 칸 저장 · 등록이 없고 조회가 컴파일 때 nullptr 이다.
  *          칸은 그 타입의 정적 데이터 멤버라 Engine 이미지에 하나뿐이다 — 타입을 `SW_API` 로 내보낸다(내보낸 클래스의 멤버에 `SW_API` 를 또 붙이면 clang 이 멈춘다).
  *          헤더 템플릿의 정적 데이터(인라인 변수)는 Windows 에서 DLL 마다 따로 생겨 칸으로 쓰지 않는다. Core 는 칸의 모양만 안다 — 무엇을 묶는지는 엔진의 등록이 정한다.
  *          왜 클래스 안인가. 예전 칸은 클래스 뒤에 둔 `SubsystemSlotOf<T>` 명시적 특수화라, 사용이 먼저 오면 기본 템플릿이 인스턴스화되고 뒤의 특수화가
@@ -51,7 +51,8 @@ namespace sw
     template <class TAccess, Requirement requirement, SubsystemVisibility visibility, bool bAbsent>
     struct SubsystemSlotTraits
     {
-        static constexpr bool                kIsAbsent    = bAbsent; ///< 배포의 개발 창구(`SW_DEV_SUBSYSTEM_SLOT`) — 저장이 없다
+        static_assert( bAbsent == false || requirement == Requirement::Optional, "a slot that shipping does not have is Optional" );
+        static constexpr bool                kIsAbsent    = bAbsent; ///< 배포의 개발 창구(`build::PresentInDev` 저장) — 저장이 없다
         static constexpr Requirement         kRequirement = requirement;
         static constexpr SubsystemVisibility kVisibility  = visibility;
         using Access                                      = TAccess;
@@ -92,8 +93,21 @@ namespace sw
     inline constexpr SubsystemVisibility kSubsystemVisibilityOf<T, std::enable_if_t<SubsystemSlotOf<T>::kRegistered == false, std::void_t<decltype( T::kSubsystemVisibility )>>> = T::kSubsystemVisibility;
 } // namespace sw
 
-// 마지막 멤버 함수는 완전 클래스 문맥이라 형식이 완전할 때 칸을 다시 찾는다 — 그 전에 형식이 불완전한 채로 `SubsystemSlotOf<Type>` 을 쓴 TU 는 기본 템플릿이 굳어 여기서 멈춘다.
-#define SW_SUBSYSTEM_SLOT_IMPL( Type, AccessType, StorageType, requirement, visibility )                                                                                                                                                           \
+/**
+ * @brief 타입 @p Type 의 서브시스템 칸을 선언합니다. @p requirement 는 `Required` · `Optional`, @p visibility 는 `GameVisible` · `HostOnly` · `ScopeOnly`(`SubsystemVisibility`)입니다.
+ *        클래스 본문 안에 두고, 클래스는 `SW_API` 로 내보낸다(.cpp 안의 형식은 빼도 된다). 칸이 형식의 정적 멤버라 형식은 외부 연결이어야 한다(이름 없는 이름공간에 두지 않는다).
+ */
+#define SW_SUBSYSTEM_SLOT( Type, requirement, visibility ) SW_SUBSYSTEM_SLOT_WITH( Type, Type, ::sw::SubsystemSlot, requirement, visibility )
+
+/**
+ * @brief `SW_SUBSYSTEM_SLOT` 에 창구가 돌려줄 형식과 칸의 저장 형식까지 적습니다.
+ * @details - @p AccessType: 읽기 전용 값 묶음(설정 · 기본 에셋 표)은 `const Type`, 그 밖에는 `Type` 이다.
+ *          - @p StorageType: 거는 쪽이 개발 도구뿐인 창구는 `build::PresentInDev<SubsystemSlot>` 이고 늘 `Optional` 이다. 배포는 저장 · 등록이 없고 조회(`findSubsystem`)가 컴파일 때 nullptr 이다.
+ *            런타임이 거는 창구에는 쓰지 않는다. 그 밖에는 `SubsystemSlot` 이다.
+ *
+ *          마지막 멤버 함수는 완전 클래스 문맥이라 형식이 완전할 때 칸을 다시 찾는다 — 그 전에 형식이 불완전한 채로 `SubsystemSlotOf<Type>` 을 쓴 TU 는 기본 템플릿이 굳어 거기서 멈춘다.
+ */
+#define SW_SUBSYSTEM_SLOT_WITH( Type, AccessType, StorageType, requirement, visibility )                                                                                                                                                           \
     template <class, class>                                                                                                                                                                                                                        \
     friend struct ::sw::SubsystemSlotOf;                                                                                                                                                                                                           \
     friend ::sw::SubsystemSlotTraits<AccessType, ::sw::Requirement::requirement, ::sw::SubsystemVisibility::visibility, ::sw::build::IsAbsentInShipping<StorageType>::kValue> getSubsystemSlotTraits( Type* ) noexcept;                            \
@@ -102,15 +116,6 @@ namespace sw
     [[maybe_unused]] static void                                                                                                                                              requireSubsystemSlotDeclaredBeforeUse() noexcept                     \
     {                                                                                                                                                                                                                                              \
         static_assert( ::sw::SubsystemSlotOf<Type>::kRegistered, #Type " was used (getSubsystem / findSubsystem) while incomplete - include its header first" );                                                                                   \
+        static_assert( std::is_same_v<std::remove_const_t<AccessType>, Type>, #Type ": the slot hands out Type or const Type" );                                                                                                                   \
     }                                                                                                                                                                                                                                              \
     static_assert( true, "" )
-
-/**
- * @brief 타입 @p Type 의 서브시스템 칸을 선언합니다. @p requirement 는 `Required` · `Optional`, @p visibility 는 `GameVisible` · `HostOnly` · `ScopeOnly`(`SubsystemVisibility`)입니다.
- *        클래스 본문 안에 두고, 클래스는 `SW_API` 로 내보낸다(.cpp 안의 형식은 빼도 된다). 칸이 형식의 정적 멤버라 형식은 외부 연결이어야 한다(이름 없는 이름공간에 두지 않는다).
- */
-#define SW_SUBSYSTEM_SLOT( Type, requirement, visibility ) SW_SUBSYSTEM_SLOT_IMPL( Type, Type, ::sw::SubsystemSlot, requirement, visibility )
-/** @brief 위와 같고, 창구가 const 로 돌려줍니다(읽기 전용 값 묶음 — 설정 · 기본 에셋 표). */
-#define SW_SUBSYSTEM_SLOT_CONST( Type, requirement, visibility ) SW_SUBSYSTEM_SLOT_IMPL( Type, const Type, ::sw::SubsystemSlot, requirement, visibility )
-/** @brief 거는 쪽이 개발 도구뿐인 창구의 칸입니다(늘 `Optional`). 배포는 저장 · 등록이 없고 조회(`findSubsystem`)가 컴파일 때 nullptr 입니다. 런타임이 거는 창구에는 쓰지 않는다. */
-#define SW_DEV_SUBSYSTEM_SLOT( Type, visibility ) SW_SUBSYSTEM_SLOT_IMPL( Type, Type, ::sw::build::PresentInDev<::sw::SubsystemSlot>, Optional, visibility )

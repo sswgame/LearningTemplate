@@ -110,7 +110,7 @@ namespace sw
         ~SpellbookComponent() override = default;
 
         void onTick( TickContext& context ) override;
-        SW_DECLARE_STATE_IO_OR_REVERT();
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
 
         /** @brief 재료 목록에 하나 더합니다(코드 · 테스트). 데이터는 `_listIngredient` 에 적습니다. */
         void addIngredient( const SpellIngredient& ingredient ) { _listIngredient.push_back( ingredient ); }

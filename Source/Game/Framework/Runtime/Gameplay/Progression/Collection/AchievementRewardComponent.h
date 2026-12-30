@@ -42,7 +42,7 @@ namespace sw
         FUNCTION( Watch = "AchievementReward.ClaimedCount", Tooltip = "How many achievement rewards the target has claimed" )
         int32 getClaimedCount() const { return static_cast<int32>( _listClaimed.size() ); }
 
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
     private:
         PROPERTY( RuntimeState )

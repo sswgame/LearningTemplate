@@ -201,7 +201,7 @@ SW_TEST_CASE( LowLevelReportTest, WarningReachesReporterWithSiteAndText )
     const ScopedLowLevelCapture capture( &LowLevelReportTestInternal::reporter );
     SW_REQUIRE_TRUE( capture.isValid() );
     const uint32 expectedLine = source_location::current().line() + 1;
-    SW_LOW_LEVEL_WARNING( "value %u of %s", 7u, "units" );
+    SW_LOW_LEVEL_WARNING_ID( "LowLevelReportTest.Probe", "value %u of %s", 7u, "units" );
 
     const LowLevelReceived& received = LowLevelReportTestInternal::s_received;
     SW_EXPECT_EQUAL( 1u, received._count );
@@ -222,7 +222,7 @@ SW_TEST_CASE( LowLevelReportTest, ErrorIsWrittenToStderrBeforeReporter )
     const ScopedLowLevelCapture capture( &LowLevelReportTestInternal::reporter );
     SW_REQUIRE_TRUE( capture.isValid() );
     const uint32 expectedLine = source_location::current().line() + 1;
-    SW_LOW_LEVEL_ERROR( "failed to allocate %zu bytes", static_cast<size_t>( 4096 ) );
+    SW_LOW_LEVEL_ERROR_ID( "LowLevelReportTest.Probe", "failed to allocate %zu bytes", static_cast<size_t>( 4096 ) );
 
     const LowLevelReceived& received = LowLevelReportTestInternal::s_received;
     SW_EXPECT_EQUAL( 1u, received._count );
@@ -289,7 +289,7 @@ SW_TEST_CASE( LowLevelReportTest, WithoutReporterWarningGoesToStderr )
     const ScopedLowLevelCapture capture( nullptr );
     SW_REQUIRE_TRUE( capture.isValid() );
     const uint32 expectedLine = source_location::current().line() + 1;
-    SW_LOW_LEVEL_WARNING( "no reporter %d", 5 );
+    SW_LOW_LEVEL_WARNING_ID( "LowLevelReportTest.Probe", "no reporter %d", 5 );
 
     utf8 arrExpectedSite[constant::buffer::kMax64];
     (void)std::snprintf( arrExpectedSite, sizeof( arrExpectedSite ), "TestLowLevelReport.cpp:%u", expectedLine );
@@ -306,8 +306,8 @@ SW_TEST_CASE( LowLevelReportTest, UnhandledReportFallsBackToStderrOnce )
 {
     const ScopedLowLevelCapture capture( &LowLevelReportTestInternal::reporter, false );
     SW_REQUIRE_TRUE( capture.isValid() );
-    SW_LOW_LEVEL_WARNING( "unhandled warning" );
-    SW_LOW_LEVEL_ERROR( "unhandled error" );
+    SW_LOW_LEVEL_WARNING_ID( "LowLevelReportTest.Probe", "unhandled warning" );
+    SW_LOW_LEVEL_ERROR_ID( "LowLevelReportTest.Probe", "unhandled error" );
 
     SW_EXPECT_EQUAL( 2u, LowLevelReportTestInternal::s_received._count );
 
@@ -326,11 +326,11 @@ SW_TEST_CASE( LowLevelReportTest, OverflowIsMarkedTruncated )
     const size_t fittingLength = internal::kLowLevelMessageCapacity - 1;
 
     const string fitting( fittingLength, 'x' );
-    SW_LOW_LEVEL_WARNING( "%s", fitting.c_str() );
+    SW_LOW_LEVEL_WARNING_ID( "LowLevelReportTest.Probe", "%s", fitting.c_str() );
     SW_EXPECT_TRUE( LowLevelReportTestInternal::s_received._message == fitting );
 
     const string overflowing( fittingLength + 1, 'x' );
-    SW_LOW_LEVEL_WARNING( "%s", overflowing.c_str() );
+    SW_LOW_LEVEL_WARNING_ID( "LowLevelReportTest.Probe", "%s", overflowing.c_str() );
     const string& message = LowLevelReportTestInternal::s_received._message;
     SW_EXPECT_EQUAL( fittingLength, message.size() );
     SW_EXPECT_TRUE_MSG( StringUtil::endsWith( message, "..." ), message );

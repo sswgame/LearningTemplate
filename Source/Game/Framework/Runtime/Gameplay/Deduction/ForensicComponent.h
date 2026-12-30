@@ -84,7 +84,7 @@ namespace sw
         explicit ForensicComponent( GameObject& owner );
         ~ForensicComponent() override = default;
 
-        SW_DECLARE_STATE_IO_OR_REVERT();
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
 
         /** @brief 감식을 시작합니다. 이미 푼 감식은 false 입니다. */
         FUNCTION( DevCommand = "forensic.begin", Tooltip = "Start a forensic test" )

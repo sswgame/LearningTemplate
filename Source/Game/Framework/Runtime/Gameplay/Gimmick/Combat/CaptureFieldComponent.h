@@ -55,7 +55,7 @@ namespace sw
         void onOwnerActiveInHierarchyChanged() override;
         void onTick( TickContext& context ) override;
         void onWorldOriginShifted( const float3& delta ) override;
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
         void onRegister( GameObjectManager& manager ) override;
         void onUnregister( GameObjectManager& manager ) override;

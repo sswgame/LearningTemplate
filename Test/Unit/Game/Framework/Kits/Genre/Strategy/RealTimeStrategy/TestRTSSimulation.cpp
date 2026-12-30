@@ -94,7 +94,7 @@ namespace
         }
 
         /** @brief 월드와 빌려 준 지갑을 함께 싣습니다 — 지갑은 월드 밖이라 월드 바이트에 없다(결정성 테스트가 판 전체로 쓴다). */
-        SW_DECLARE_STATE_IO_IN_PLACE()
+        SW_DECLARE_STATE_IO( sw::StateReadMode::InPlace )
         {
             io.value( *_world );
             io.value( _arrWallet[0] );

@@ -48,7 +48,7 @@ namespace sw
         optional<int32> findProgressFlag( string_view flag ) const;
 
         /** @brief `ComponentStateCodec` 계약입니다 — 판 · 진행 플래그를 씁니다. */
-        SW_DECLARE_STATE_IO_OR_REVERT();
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
 
     private:
         PROPERTY( RuntimeState )

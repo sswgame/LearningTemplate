@@ -70,7 +70,7 @@ namespace sw
         /** @brief 빈 이름(SetByCaller · 쏜 쪽 값)이 없으면 true 입니다. 빈 정의 id 는 부르는 쪽이 본다(탄의 짐은 빈 스펙을 싣는다). */
         bool hasNamedValues() const;
 
-        SW_DECLARE_REFLECTED_STATE_IO()
+        SW_DECLARE_STATE_IO() { io.reflected( *this ); }
     };
 
     /** @brief 걸린 지속 · 무한 이펙트 하나입니다. 스펙 칸(`_spec`)에 걸린 동안의 값(스택 · 남은 시간 · 주기 · 모디파이어)을 더한다. */

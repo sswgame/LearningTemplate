@@ -68,8 +68,8 @@ namespace sw
          *          같은 까닭으로 부른 횟수를 세지 않는다. 거절 · 버림 지표는 부르는 쪽이 원자 카운터(`MetricCounter`)로 따로 센다.
          */
         [[nodiscard]] static bool tryClaim( Type type, uint64 key );
-        /** @brief 호출 지점의 키입니다(파일 경로 해시 × 줄). `SW_LOG_*_ONCE` 가 `CallSite` 종류의 키로 쓴다. */
-        [[nodiscard]] static constexpr uint64 makeSiteKey( source_location location ) noexcept
+        /** @brief 부른 자리의 키입니다(파일 경로 해시 × 줄). `SW_LOG_*_ONCE` 가 `CallSite` 종류의 키로 쓴다. */
+        [[nodiscard]] static constexpr uint64 makeSiteKey( source_location location = source_location::current() ) noexcept
         {
             return Hasher{}.add( string_view( location.file_name() ), TextCase::Exact ).add( location.line() ).finish();
         }
@@ -95,9 +95,6 @@ namespace sw
     };
 } // namespace sw
 
-// 이 호출 지점의 키다(파일 × 줄).
-#define SW_LOG_ONCE_SITE_KEY ::sw::LogOnce::makeSiteKey( ::sw::source_location::current() )
-
 // 키마다 한 번 남기는 몸통이다. 로그 수준 매크로(`SW_LOG_ERROR_ID` · `SW_LOG_WARNING_ID`)와 키 식만 다르다.
 #define SW_LOG_ONCE_INTERNAL( logMacro, key, id, ... )                       \
     do                                                                       \
@@ -110,7 +107,7 @@ namespace sw
  * @brief 이 호출 지점에서 처음 부를 때만 Error 를 남깁니다. 프레임마다 도는 길의 "필수 서비스 없음" 처럼 같은 줄이 쏟아질 곳에 씁니다.
  * @details 호출 지점마다 정적 플래그를 두지 않고 `LogOnce` 의 범위 상태(스레드 안전, 테스트 케이스마다 초기화)를 쓴다. 인자는 `SW_LOG_ERROR_ID` 와 같다.
  */
-#define SW_LOG_ERROR_ONCE_ID( id, ... ) SW_LOG_ONCE_INTERNAL( SW_LOG_ERROR_ID, SW_LOG_ONCE_SITE_KEY, id, __VA_ARGS__ )
+#define SW_LOG_ERROR_ONCE_ID( id, ... ) SW_LOG_ONCE_INTERNAL( SW_LOG_ERROR_ID, ::sw::LogOnce::makeSiteKey(), id, __VA_ARGS__ )
 /**
  * @brief 이 호출 지점 × @p name 마다 한 번 Error 를 남깁니다. 프레임마다 도는 길이 장면 · 자원 이름에 따라 실패할 때, 호출 지점당 한 번(`SW_LOG_ERROR_ONCE_ID`)이면 두 번째 이름이
  *        가려지므로 이름별로 한 번씩 알립니다.
@@ -118,6 +115,6 @@ namespace sw
  */
 #define SW_LOG_ERROR_ONCE_FOR_ID( id, name, ... ) \
     SW_LOG_ONCE_INTERNAL( SW_LOG_ERROR_ID,        \
-                          ::sw::Hasher{}.add( SW_LOG_ONCE_SITE_KEY ).add( ::sw::string_view( ( name ).data(), ( name ).size() ), ::sw::TextCase::Exact ).finish(), id, __VA_ARGS__ )
+                          ::sw::Hasher{}.add( ::sw::LogOnce::makeSiteKey() ).add( ::sw::string_view( ( name ).data(), ( name ).size() ), ::sw::TextCase::Exact ).finish(), id, __VA_ARGS__ )
 /** @brief `SW_LOG_ERROR_ONCE_ID` 의 Warning 판입니다. */
-#define SW_LOG_WARNING_ONCE_ID( id, ... ) SW_LOG_ONCE_INTERNAL( SW_LOG_WARNING_ID, SW_LOG_ONCE_SITE_KEY, id, __VA_ARGS__ )
+#define SW_LOG_WARNING_ONCE_ID( id, ... ) SW_LOG_ONCE_INTERNAL( SW_LOG_WARNING_ID, ::sw::LogOnce::makeSiteKey(), id, __VA_ARGS__ )

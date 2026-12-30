@@ -90,49 +90,49 @@ namespace sw
         // ------------------------------------------------------------------------------
         iterator begin() noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return iterator( this, 0 );
         }
 
         iterator end() noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return iterator( this, this->_listDenseData.size() );
         }
 
         const_iterator begin() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return const_iterator( this, 0 );
         }
 
         const_iterator end() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return const_iterator( this, this->_listDenseData.size() );
         }
 
         const_iterator cbegin() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return const_iterator( this, 0 );
         }
 
         const_iterator cend() const noexcept
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return const_iterator( this, this->_listDenseData.size() );
         }
 
         iterator find( const Key& key )
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return iterator( this, this->findDenseIndex( key ) );
         }
 
         const_iterator find( const Key& key ) const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return const_iterator( this, this->findDenseIndex( key ) );
         }
 
@@ -156,14 +156,14 @@ namespace sw
         template <typename K>
         iterator findTransparent( const K& key )
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return iterator( this, this->findDenseIndex( key ) );
         }
 
         template <typename K>
         const_iterator findTransparent( const K& key ) const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             return const_iterator( this, this->findDenseIndex( key ) );
         }
 
@@ -173,7 +173,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         T& operator[]( const Key& key )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const pair<uint32, bool> slot = this->getOrCreateNode( key, [&key]( uint32 next, uint32 tag )
             { return Node{ pair<Key, T>( key, T{} ), next, tag }; } );
             return this->_listDenseData[slot.first]._keyValuePair.second;
@@ -181,7 +181,7 @@ namespace sw
 
         T& operator[]( Key&& key )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const pair<uint32, bool> slot = this->getOrCreateNode( key, [&key]( uint32 next, uint32 tag )
             { return Node{ pair<Key, T>( std::move( key ), T{} ), next, tag }; } );
             return this->_listDenseData[slot.first]._keyValuePair.second;
@@ -189,7 +189,7 @@ namespace sw
 
         pair<iterator, bool> insert( const value_type& value )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const pair<uint32, bool> slot = this->getOrCreateNode( value.first, [&value]( uint32 next, uint32 tag )
             { return Node{ pair<Key, T>( value.first, value.second ), next, tag }; } );
             return { iterator( this, slot.first ), slot.second };
@@ -204,7 +204,7 @@ namespace sw
         template <typename... Args>
         pair<iterator, bool> try_emplace( const Key& k, Args&&... args )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const pair<uint32, bool> slot = this->getOrCreateNode( k, [&]( uint32 next, uint32 tag )
             { return Node{ pair<Key, T>( k, T( std::forward<Args>( args )... ) ), next, tag }; } );
             return { iterator( this, slot.first ), slot.second };
@@ -214,7 +214,7 @@ namespace sw
         template <typename... Args>
         pair<iterator, bool> try_emplace( Key&& k, Args&&... args )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const pair<uint32, bool> slot = this->getOrCreateNode( k, [&]( uint32 next, uint32 tag )
             { return Node{ pair<Key, T>( std::move( k ), T( std::forward<Args>( args )... ) ), next, tag }; } );
             return { iterator( this, slot.first ), slot.second };
@@ -223,7 +223,7 @@ namespace sw
         template <typename... Args>
         pair<iterator, bool> emplace( Args&&... args )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             this->reserveForInsert();
             // 키를 알려면 일단 만들어야 한다(표준 emplace 도 제자리에서 생성한다).
             // 밀집 배열 끝에 만든 뒤, 키가 이미 있으면 뗀다(`linkAppendedNode`).
@@ -243,7 +243,7 @@ namespace sw
         template <typename M>
         pair<iterator, bool> insert_or_assign( const Key& key, M&& mappedValue )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const pair<uint32, bool> slot = this->getOrCreateNode( key, [&]( uint32 next, uint32 tag )
             { return Node{ pair<Key, T>( key, std::forward<M>( mappedValue ) ), next, tag }; } );
             if ( slot.second == false )
@@ -255,7 +255,7 @@ namespace sw
         template <typename M>
         pair<iterator, bool> insert_or_assign( Key&& key, M&& mappedValue )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             const pair<uint32, bool> slot = this->getOrCreateNode( key, [&]( uint32 next, uint32 tag )
             { return Node{ pair<Key, T>( std::move( key ), std::forward<M>( mappedValue ) ), next, tag }; } );
             if ( slot.second == false )

@@ -53,7 +53,7 @@ namespace sw
         bool hasStatus( const hashed_string& status ) const;
 
         /** @brief 원소 상태(재질 · 걸린 상태와 남은 값 · 스텝 시각)입니다. 테이블을 읽은 뒤(`onBeginPlay`)에 되돌린다. 읽기가 거절되면 읽기 전으로 되돌린다. */
-        SW_DECLARE_STATE_IO_OR_REVERT();
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
         SW_DEFERRED_STATE_RESTORE( _restore );
         /** @brief 되돌린 상태로 트리거 신호를 다시 냅니다. */
         void onStateApplied( bool bRestored ) override;

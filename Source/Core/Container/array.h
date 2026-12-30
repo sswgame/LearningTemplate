@@ -88,7 +88,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         [[nodiscard]] reference at( size_type position )
         {
-            SW_SCOPED_RACE_READ(); // 원소 접근은 읽기 가드다(`vector::at` 의 주석)
+            SW_SCOPED_RACE( Read, *this ); // 원소 접근은 읽기 가드다(`vector::at` 의 주석)
             if ( position >= N )
                 throw std::out_of_range( "array::at: index out of range" );
             return _arrElement[position];
@@ -96,7 +96,7 @@ namespace sw
 
         [[nodiscard]] const_reference at( size_type position ) const
         {
-            SW_SCOPED_RACE_READ();
+            SW_SCOPED_RACE( Read, *this );
             if ( position >= N )
                 throw std::out_of_range( "array::at: index out of range" );
             return _arrElement[position];
@@ -207,7 +207,7 @@ namespace sw
         // ------------------------------------------------------------------------------
         void fill( const T& value )
         {
-            SW_SCOPED_RACE_WRITE();
+            SW_SCOPED_RACE( Write, *this );
             for ( size_type index = 0; index < N; ++index )
             {
                 _arrElement[index] = value;
@@ -216,8 +216,8 @@ namespace sw
 
         void swap( array& other ) noexcept( std::is_nothrow_swappable_v<T> )
         {
-            SW_SCOPED_RACE_WRITE();
-            SW_SCOPED_RACE_WRITE_OTHER( other );
+            SW_SCOPED_RACE( Write, *this );
+            SW_SCOPED_RACE( Write, other );
             for ( size_type index = 0; index < N; ++index )
             {
                 using std::swap;

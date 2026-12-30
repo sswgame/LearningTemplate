@@ -191,7 +191,7 @@ namespace sw
         [[nodiscard]] Subscription registerChangeListener( const ChangeDelegate& listener );
 
         /** @brief `writeState` 가 쓴 바이트로 상태를 복원합니다. 데이터가 깨졌으면 false 를 반환하고 상태는 바뀌지 않습니다. 카탈로그에 없는 id 의 값은 경고를 남기고 버립니다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
     private:
         /** @brief 값이 있으면 그 주소, 없으면 nullptr 입니다(`hasValue` + `getValue` 의 이중 조회를 한 번으로). */

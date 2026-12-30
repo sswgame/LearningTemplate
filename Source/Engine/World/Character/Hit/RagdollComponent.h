@@ -80,7 +80,7 @@ namespace sw
          * @brief 다음 틱의 바디 가중치 · 동적 여부와 움찔 가중치를 바꾸는 상태(`serializeSimulationState`)를 싣습니다. 서 있고 맞은 적도 없는 몸은 쓰는 것이 없다.
          * @details 누운 자세는 싣지 않는다. 바디 자세는 리플레이 키의 물리 상태가, 섞기 전 애니메이션 포즈는 애니메이터 상태가 되돌린다.
          */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
         /** @brief 물리 에셋 경로를 바꿉니다(바디를 다시 만듭니다). */
         void setPhysicsAssetPath( string_view path );

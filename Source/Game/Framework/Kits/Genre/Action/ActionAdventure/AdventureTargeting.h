@@ -94,7 +94,7 @@ namespace sw
          *        모두 리플렉션 상태 칸이다(표적 선택은 안쪽 구조체, 두 `Countdown` 은 값 형식의 상태 코덱).
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
-        SW_DECLARE_REFLECTED_STATE_IO()
+        SW_DECLARE_STATE_IO() { io.reflected( *this ); }
 
     private:
         void refreshTargetPosition( const vector<LockOnCandidate>& listCandidate );

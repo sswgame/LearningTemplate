@@ -52,7 +52,7 @@ namespace sw
             return SpawnStateReset::Reset;
         }
 
-        SW_DECLARE_STATE_IO_IN_PLACE()
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace )
         {
             io.header( StateFormatDesc{ "TGBC" } );
             io.value( _tickCount );

@@ -101,7 +101,7 @@ namespace sw
          *          자동 빙의가 세운 조종자는 폰이 세운 파생이라 씬 스냅숏에 없다. 그 바이트는 폰 오브젝트 상태의 파생 몸 기록에 실려 다시 세운 조종자에 입혀진다(`ControlSystem::autoPossessPawn`).
          *          읽을 때 트리를 읽어(`prepareBehaviorTree`) 실행기 노드 수를 맞춘다. 트리가 바뀌었으면 상태 전체를 거절한다.
          */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
         /** @brief 이동 상태입니다. 내비 에이전트가 있으면 그 상태이고, 없으면 목적지가 있을 때 Moving, 닿았을 때 Arrived 입니다. */
         FUNCTION( Watch = "AI.MoveStatus", Tooltip = "Idle, Moving, Arrived or Failed for the AI controller on target" )
         NavMoveStatus getMoveStatus() const;

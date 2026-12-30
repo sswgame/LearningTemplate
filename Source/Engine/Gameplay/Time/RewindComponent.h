@@ -66,7 +66,7 @@ namespace sw
         void onTick( TickContext& context ) override;
         void onStateApplied( bool bRestored ) override;
         /** @brief 세이브 · 스트리밍이 싣는 상태(꺼 둔 채인지)입니다. 읽히면 `onStateApplied` 가 불려 "되살린 오브젝트" 를 안다. */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
         /** @brief 지금 되감을 수 있는 시간(초)입니다. */
         FUNCTION( Watch = "Rewind.RecordedSeconds", Tooltip = "Seconds that can be rewound right now" )

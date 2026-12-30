@@ -159,7 +159,7 @@ namespace
         sw::ReputationState                    _reputation{ sw::ReputationCatalog::getEmpty() };
         sw::optional<sw::RestaurantSimulation> _simulation{}; ///< 식당은 기본 생성자가 없어 `setup` 이 연다
 
-        SW_DECLARE_STATE_IO_IN_PLACE()
+        SW_DECLARE_STATE_IO( sw::StateReadMode::InPlace )
         {
             io.value( _pantry );
             io.value( _wallet );

@@ -57,7 +57,7 @@ namespace sw
         /** @brief 흐른(원천이 아닌) 칸의 수입니다. */
         uint32 getFlowingCellCount() const { return static_cast<uint32>( _mapLevel.size() ); }
 
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
     private:
         static uint64     makeKey( const VoxelCoord& coord );

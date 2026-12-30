@@ -10,7 +10,7 @@
 #include "Core/Module/DynamicLibrary.h"
 
 #include "Engine/Base/Module/EngineABIUtil.h"
-#include "Engine/Base/Module/ModuleABIMacros.h"
+#include "Engine/Base/Module/WindowHandle.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 
 #include "sw/config/ConfigConstants.h"

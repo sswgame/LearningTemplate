@@ -306,7 +306,7 @@ namespace
         sw::optional<sw::JRPGBattle> _battle{};
 
         /** @brief 지갑 · 파티를 먼저 싣습니다 — 전투 읽기가 연결한 파티의 멤버 수를 본다. */
-        SW_DECLARE_STATE_IO_IN_PLACE()
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace )
         {
             io.value( _wallet );
             io.value( *_party );

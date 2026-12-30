@@ -68,7 +68,7 @@ namespace sw
         void onBeginPlay() override;
 
         /** @brief 고른 도구를 씁니다(`ComponentStateCodec::captureObject`). */
-        SW_DECLARE_STATE_IO_OR_REVERT();
+        SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
 
         // ---- 커서 뷰 · 감시 값이 읽는 것 ----
         /** @brief 커서가 땅 위에 있으면 true 이고 고른 것이 차지할 땅의 중심과 크기를 채웁니다(`IGroundBoxSource`). */

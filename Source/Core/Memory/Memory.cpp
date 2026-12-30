@@ -116,7 +116,7 @@ namespace sw
              */
             static void reportForeignFree( const void* pUserPtr )
             {
-                SW_LOW_LEVEL_ERROR( "[Memory] free of a block this allocator does not own (double free or foreign pointer): %p", pUserPtr );
+                SW_LOW_LEVEL_ERROR_ID( "Memory.ForeignFree", "[Memory] free of a block this allocator does not own (double free or foreign pointer): %p", pUserPtr );
             }
 
             /** @brief 사용자 블록 앞의 헤더입니다. 이 할당기의 블록이 아니면 알리고 nullptr 입니다. */
@@ -125,7 +125,7 @@ namespace sw
                 const AllocHeader* pHeader = reinterpret_cast<const AllocHeader*>( static_cast<const utf8*>( pUserPtr ) - sizeof( AllocHeader ) );
                 if ( pHeader->_magic == kAllocMagic )
                     return pHeader;
-                SW_LOW_LEVEL_ERROR( "[Memory] 이 할당기의 블록이 아닌 포인터의 크기를 물었습니다(이미 풀었거나 남의 힙): %p", pUserPtr );
+                SW_LOW_LEVEL_ERROR_ID( "Memory.ForeignSizeQuery", "[Memory] 이 할당기의 블록이 아닌 포인터의 크기를 물었습니다(이미 풀었거나 남의 힙): %p", pUserPtr );
                 return nullptr;
             }
 

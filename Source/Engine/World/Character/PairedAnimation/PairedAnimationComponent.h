@@ -69,7 +69,7 @@ namespace sw
          * @brief 이 컴포넌트가 시작한 세션의 진행(`PairedAnimationSession::captureResumeSnapshot`)을 쓰고 읽습니다(`SW_COMPONENT_STATE_CODEC`). 키 · 세이브가 세션 도중에 걸려도
          *        복원이 참가자들을 같은 타임라인 시각에서 잇는다. 참가자는 역할 순서의 오브젝트 핸들(`_listRoleObject`)이고, 상태 칸이라 복원이 안정 정체로 다시 잇는다.
          */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
         /** @brief 시작 전에 받은 상태는 `_restore` 가 들고 있다가 `onBeginPlay` 가 스스로 시작하기 대신 연다. */
         SW_DEFERRED_STATE_RESTORE( _restore );
         /**

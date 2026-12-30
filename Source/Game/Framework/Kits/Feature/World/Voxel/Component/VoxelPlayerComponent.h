@@ -82,7 +82,7 @@ namespace sw
         /** @brief 바라보는 블록입니다. 없으면 false 입니다. */
         [[nodiscard]] bool tryGetTarget( VoxelCoord& outBlock ) const;
         /** @brief 몸의 위치와 가방을 기록합니다. `ComponentStateCodec::captureObject` 가 부릅니다. 부순 · 놓은 블록 수는 상태 칸이라 씬 스냅숏이 옮긴다(`onBeginPlay` 가 덮지 않는다). */
-        SW_DECLARE_STATE_IO_IN_PLACE();
+        SW_DECLARE_STATE_IO( StateReadMode::InPlace );
         /** @brief 플레이 시작 전에 받은 상태는 `_restore` 가 들고 있다가 `onBeginPlay` 끝에 연다. 읽지 못하면 처음 위치에서 시작한다. */
         SW_DEFERRED_STATE_RESTORE( _restore );
         /** @brief 복원했으면 읽기 전 판의 손(쌓인 블록 편집 · 부수기 진행 · 놓기 간격)을 비웁니다. */
