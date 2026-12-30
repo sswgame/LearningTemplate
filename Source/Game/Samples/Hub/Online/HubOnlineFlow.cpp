@@ -115,8 +115,7 @@ namespace sw
                     return;
                 for ( const ChannelEntry& entry : result._reply._listChannel )
                 {
-                    const bool bRoomy = entry._level < ChannelEntry::kCrowdedLevel;
-                    if ( entry._bOpen == SW_FALSE || bRoomy == false )
+                    if ( entry._bOpen == SW_FALSE || entry._crowdLevel == ChannelCrowdLevel::Crowded )
                         continue;
                     ChannelRequest request;
                     request._number      = entry._number;

@@ -9,39 +9,39 @@
 	</layers>
 
 	<action name="Park.NextRide" layer="ThemePark" trigger="Pressed">
-		<bind source="Keyboard" code="Tab"/>
+		<bind name="Primary" source="Keyboard" code="Tab"/>
 	</action>
 
 	<action name="Park.ToggleOpen" layer="ThemePark" trigger="Pressed">
-		<bind source="Keyboard" code="O"/>
+		<bind name="Primary" source="Keyboard" code="O"/>
 	</action>
 
 	<action name="Park.PriceDown" layer="ThemePark" trigger="Pressed">
-		<bind source="Keyboard" code="LeftBracket"/>
+		<bind name="Primary" source="Keyboard" code="LeftBracket"/>
 	</action>
 
 	<action name="Park.PriceUp" layer="ThemePark" trigger="Pressed">
-		<bind source="Keyboard" code="RightBracket"/>
+		<bind name="Primary" source="Keyboard" code="RightBracket"/>
 	</action>
 
 	<action name="Park.FeeDown" layer="ThemePark" trigger="Pressed">
-		<bind source="Keyboard" code="Minus"/>
+		<bind name="Primary" source="Keyboard" code="Minus"/>
 	</action>
 
 	<action name="Park.FeeUp" layer="ThemePark" trigger="Pressed">
-		<bind source="Keyboard" code="Equal"/>
+		<bind name="Primary" source="Keyboard" code="Equal"/>
 	</action>
 
 	<action name="Park.Build" layer="ThemePark" trigger="Pressed">
-		<bind source="Keyboard" code="B"/>
+		<bind name="Primary" source="Keyboard" code="B"/>
 	</action>
 
 	<action name="Park.Ride" layer="ThemePark" trigger="Pressed">
-		<bind source="Keyboard" code="V"/>
+		<bind name="Primary" source="Keyboard" code="V"/>
 	</action>
 
 	<action name="Park.Thoughts" layer="ThemePark" trigger="Pressed">
-		<bind source="Keyboard" code="G"/>
+		<bind name="Primary" source="Keyboard" code="G"/>
 	</action>
 
 	<action name="Park.Pick" layer="ThemePark" trigger="Pressed">
@@ -78,6 +78,6 @@
 
 	<!-- 현황은 공통 메뉴의 Status 가 아니라 공원 액션이다 — Hub 의 Status 는 Tab(농장)이라 다음 놀이기구와 겹친다. -->
 	<action name="Park.Status" layer="ThemePark" trigger="Pressed">
-		<bind source="Keyboard" code="F1"/>
+		<bind name="Primary" source="Keyboard" code="F1"/>
 	</action>
 </InputMap>

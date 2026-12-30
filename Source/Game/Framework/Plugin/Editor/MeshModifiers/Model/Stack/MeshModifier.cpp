@@ -6,6 +6,7 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
@@ -162,6 +163,13 @@ namespace sw::editor
             }
         };
     } // namespace
+
+    const FloatCurve* MeshModifierCurveItem::findCurve( const vector<MeshModifierCurveItem>& listItem, uint32 id )
+    {
+        const MeshModifierCurveItem* pItem = VectorUtil::findIf( listItem, [id]( const MeshModifierCurveItem& item )
+        { return item._id == id; } );
+        return pItem != nullptr ? &pItem->_curve : nullptr;
+    }
 
     float3 MeshModifier::Gizmo::toModifierSpace( const float3& point ) const
     {

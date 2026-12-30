@@ -2,159 +2,120 @@
 
 #include "Engine/UI/Style/WidgetStyle.h"
 
-#include "Core/Container/EnumArray.h"
-#include "Core/String/Name/hashed_string.h"
+#include "Core/Log/FatalFormat.h"
+#include "Core/Log/Logger.h"
+
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Data/Serialization/Serializer/SerializeContext.h"
+#include "Engine/World/Object/Component/AnimatedValue.h"
+
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectValueBinding.h"
+#include "Foundation/Reflection/TypeInfo.h"
+#include "Foundation/Reflection/TypeRegistry.h"
+
+#include <limits>
 
 namespace sw
 {
     namespace
     {
-        /** @brief 멤버 형식의 float32 성분 수입니다. 수치가 아닌 형식(폰트 · 글)은 0 입니다. */
-        template <typename T>
-        constexpr uint32 kWidgetStyleComponentCount = 0;
-        template <>
-        constexpr uint32 kWidgetStyleComponentCount<float32> = 1;
-        template <>
-        constexpr uint32 kWidgetStyleComponentCount<float2> = 2;
-        template <>
-        constexpr uint32 kWidgetStyleComponentCount<float4> = 4;
-        static_assert( sizeof( float2 ) == 2 * sizeof( float32 ) && sizeof( float4 ) == 4 * sizeof( float32 ), "vector members are read as contiguous float32 components" );
-
-        /** @brief 서술자 표의 한 줄입니다. 수치 필드는 `WidgetStyle` 안의 오프셋과 성분 수로 읽고 쓰고 견줍니다(성분 수 0 은 수치가 아닌 필드). */
-        struct WidgetStyleFieldRow
-        {
-            const utf8*      _pName{ "" };
-            uint32           _offset{ 0 };
-            uint32           _componentCount{ 0 };
-            UIStyleFieldFlag _flags{ UIStyleFieldFlag::None };
-
-            template <UIStyleField Field>
-            static constexpr WidgetStyleFieldRow make()
-            {
-                using Member = UIStyleFieldMember<Field>;
-                return WidgetStyleFieldRow{ Member::kName, static_cast<uint32>( Member::kOffset ), kWidgetStyleComponentCount<typename Member::Type>, Member::kFlags };
-            }
-
-            /** @brief 열거자마다 `UIStyleFieldMember` 줄에서 한 줄을 만듭니다(자리 번호가 곧 필드 번호라 순서가 어긋날 수 없다). */
-            template <size_t... Index>
-            static constexpr EnumArray<UIStyleField, WidgetStyleFieldRow> makeTable( std::index_sequence<Index...> )
-            {
-                EnumArray<UIStyleField, WidgetStyleFieldRow> arrRow{};
-                ( ( arrRow[static_cast<UIStyleField>( Index )] = make<static_cast<UIStyleField>( Index )>() ), ... );
-                return arrRow;
-            }
-        };
-
         struct WidgetStyleInternal
         {
-            using FieldRow = WidgetStyleFieldRow;
+            static_assert( WidgetStyle::kComponentCount == AnimatedValue::kMaxChannelCount, "style components are read through AnimatedPropertyUtil" );
 
-            // 클래스 본문 안에서는 자기 constexpr 멤버 함수를 상수식에 못 쓰므로 표를 만드는 함수는 줄 형식이 든다.
-            static constexpr EnumArray<UIStyleField, FieldRow> kArrRow = FieldRow::makeTable( std::make_index_sequence<kEnumCount<UIStyleField>>{} );
-
-            /** @brief 수치가 아닌 줄 수입니다. `isSameValue` 가 따로 견주는 필드(Font · Transition)와 같은 수여야 합니다(아래 static_assert). */
-            static constexpr uint32 countNonNumericRows()
+            /** @brief 필드 목록(반사 칸)입니다. "정한 필드" 비트가 모자라면 멈춥니다. */
+            static PropertyListView getPropertyList()
             {
-                uint32 count = 0;
-                for ( const FieldRow& row : kArrRow )
-                {
-                    count += row._componentCount == 0 ? 1u : 0u;
-                }
-                return count;
+                const PropertyListView listField = WidgetStyle::StaticType()->getProperties();
+                if ( listField.size() > static_cast<size_t>( std::numeric_limits<uint32>::digits ) )
+                    FatalFormat::reportFatalError( "WidgetStyle has %# fields - the style masks hold one bit per field in a uint32, widen them", listField.size() );
+                return listField;
             }
 
-            static const FieldRow& getRow( UIStyleField field ) { return kArrRow[field]; }
-
-            /** @brief 수치 줄의 성분을 @p outArr 앞쪽에 읽습니다(성분 수 0 이면 아무것도 읽지 않는다). */
-            static void loadComponents( const WidgetStyle& style, const FieldRow& row, float32 ( &outArr )[WidgetStyle::kComponentCount] )
+            static ReflectBuiltinIndex findBuiltinIndex( const PropertyInfo& property )
             {
-                Memory::copy( outArr, reinterpret_cast<const uint8*>( &style ) + row._offset, row._componentCount * sizeof( float32 ) );
-            }
-
-            static bool isSameFont( const FontDesc& lhs, const FontDesc& rhs ) { return lhs._family == rhs._family && lhs._weight == rhs._weight && lhs._slant == rhs._slant; }
-
-            /** @brief 필드 하나의 값이 같으면 true 입니다. 수치 필드는 표의 성분을 하나씩 견줍니다(`float4 ==` 와 같은 성분별 `==`). */
-            static bool isSameValue( const WidgetStyle& lhs, const WidgetStyle& rhs, UIStyleField field )
-            {
-                const FieldRow& row            = getRow( field );
-                const uint32    componentCount = row._componentCount;
-                if ( componentCount > 0 )
-                {
-                    float32 arrLeft[WidgetStyle::kComponentCount]{};
-                    float32 arrRight[WidgetStyle::kComponentCount]{};
-                    loadComponents( lhs, row, arrLeft );
-                    loadComponents( rhs, row, arrRight );
-                    for ( uint32 component = 0; component < componentCount; ++component )
-                    {
-                        if ( arrLeft[component] != arrRight[component] )
-                            return false;
-                    }
-                    return true;
-                }
-                if ( field == UIStyleField::Font )
-                    return isSameFont( lhs._font, rhs._font );
-                return lhs._transition == rhs._transition; // 수치가 아닌 나머지 하나(아래 static_assert 가 지킨다)
+                return property.resolveValueTypes( engine::EngineScopeUtil::getSubsystem<TypeRegistry>() )._builtinIndex;
             }
         };
-        // 클래스 본문 안에서는 멤버 constexpr 함수를 상수식에 못 쓰므로 정의가 끝난 뒤에 확인한다.
-        static_assert( WidgetStyleInternal::kArrRow[UIStyleField::Font]._componentCount == 0 && WidgetStyleInternal::kArrRow[UIStyleField::Transition]._componentCount == 0 && WidgetStyleInternal::countNonNumericRows() == 2,
-                       "Font and Transition must be the only non-numeric style fields; a new one needs its own comparison in isSameValue" );
     } // namespace
 
-    UIStyleFieldFlag UIStyleFieldTable::getFlags( UIStyleField field )
+    bool UIStyleFieldTable::tryGetField( string_view name, UIStyleField& outField )
     {
-        return field < UIStyleField::Count ? WidgetStyleInternal::kArrRow[field]._flags : UIStyleFieldFlag::None;
+        const PropertyListView listField = WidgetStyleInternal::getPropertyList();
+        for ( size_t index = 0; index < listField.size(); ++index )
+        {
+            if ( listField[index].matchesNameText( name ) == false )
+                continue;
+            outField = static_cast<UIStyleField>( index );
+            return true;
+        }
+        return false;
+    }
+
+    UIStyleField UIStyleFieldTable::getFieldAt( const WidgetStyle& style, const void* pMember )
+    {
+        const PropertyListView listField = WidgetStyleInternal::getPropertyList();
+        for ( size_t index = 0; index < listField.size(); ++index )
+        {
+            if ( listField[index].getRawPointer( &style ) == pMember )
+                return static_cast<UIStyleField>( index );
+        }
+        FatalFormat::reportFatalError( "a WidgetStyle member used as a style field is not a PROPERTY" );
+    }
+
+    const PropertyInfo& UIStyleFieldTable::getProperty( UIStyleField field )
+    {
+        return WidgetStyleInternal::getPropertyList()[static_cast<size_t>( field )];
+    }
+
+    bool UIStyleFieldTable::hasFlag( UIStyleField field, PropertyMetadataFlag flag )
+    {
+        return getProperty( field )._metadata->hasFlag( flag );
     }
 
     uint32 UIStyleFieldTable::getComponentCount( UIStyleField field )
     {
-        return field < UIStyleField::Count ? WidgetStyleInternal::kArrRow[field]._componentCount : 0u;
+        return AnimatedPropertyUtil::findInterpolatedCount( WidgetStyleInternal::findBuiltinIndex( getProperty( field ) ) );
     }
 
-    const utf8* UIStyleFieldTable::getName( UIStyleField field )
+    uint32 UIStyleFieldTable::makeAllBits()
     {
-        return field < UIStyleField::Count ? WidgetStyleInternal::kArrRow[field]._pName : "";
+        return static_cast<uint32>( ( uint64{ 1 } << WidgetStyleInternal::getPropertyList().size() ) - 1u );
     }
 
     void WidgetStyle::readComponents( UIStyleField field, float32 ( &outArr )[kComponentCount] ) const
     {
-        if ( field < UIStyleField::Count )
-            WidgetStyleInternal::loadComponents( *this, WidgetStyleInternal::getRow( field ), outArr );
+        const PropertyInfo&       property       = UIStyleFieldTable::getProperty( field );
+        const ReflectBuiltinIndex builtinIndex   = WidgetStyleInternal::findBuiltinIndex( property );
+        const uint32              componentCount = AnimatedPropertyUtil::findInterpolatedCount( builtinIndex );
+        if ( componentCount > 0 )
+            AnimatedPropertyUtil::readComponents( builtinIndex, componentCount, property.getRawPointer( this ), outArr );
     }
 
     void WidgetStyle::writeComponents( UIStyleField field, const float32 ( &arr )[kComponentCount] )
     {
-        const uint32 componentCount = UIStyleFieldTable::getComponentCount( field );
-        if ( componentCount == 0 )
-            return;
-        uint8* pBase = reinterpret_cast<uint8*>( this );
-        Memory::copy( pBase + WidgetStyleInternal::getRow( field )._offset, arr, componentCount * sizeof( float32 ) );
+        const PropertyInfo&       property       = UIStyleFieldTable::getProperty( field );
+        const ReflectBuiltinIndex builtinIndex   = WidgetStyleInternal::findBuiltinIndex( property );
+        const uint32              componentCount = AnimatedPropertyUtil::findInterpolatedCount( builtinIndex );
+        if ( componentCount > 0 )
+            (void)AnimatedPropertyUtil::writeComponents( builtinIndex, componentCount, property.getRawPointer( this ), arr ); // 바뀌었는지는 부르는 쪽이 비트로 안다
     }
 
     void WidgetStyle::copyFieldFrom( const WidgetStyle& source, UIStyleField field )
     {
-        const uint32 componentCount = UIStyleFieldTable::getComponentCount( field );
-        if ( componentCount > 0 )
+        // 칠할 때마다 불리는 수치 필드는 바이트로 옮기는 길(`copyPropertyValue` 의 힙 할당)을 타지 않는다.
+        if ( UIStyleFieldTable::getComponentCount( field ) > 0 )
         {
-            // 두 값이 같은 형식이라 같은 오프셋이다 — 성분 배열을 거치지 않고 표를 한 번만 읽어 옮긴다.
-            const size_t offset = WidgetStyleInternal::getRow( field )._offset;
-            Memory::copy( reinterpret_cast<uint8*>( this ) + offset, reinterpret_cast<const uint8*>( &source ) + offset, componentCount * sizeof( float32 ) );
+            float32 arrValue[kComponentCount]{};
+            source.readComponents( field, arrValue );
+            writeComponents( field, arrValue );
+            return;
         }
-        else if ( field == UIStyleField::Font )
-        {
-            _font = source._font;
-        }
-        else if ( field == UIStyleField::Transition )
-        {
-            _transition = source._transition; // 수치가 아닌 필드는 이 둘뿐이다(WidgetStyleInternal 의 static_assert)
-        }
-    }
-
-    bool UIStyleFieldTable::tryGetField( string_view name, UIStyleField& outField )
-    {
-        return EnumRange<UIStyleField>::tryGetEnumIf( [name]( UIStyleField field )
-        { return hashed_string::matchesWrittenName( name, WidgetStyleInternal::kArrRow[field]._pName ); },
-                                                      outField );
+        const PropertyInfo& property = UIStyleFieldTable::getProperty( field );
+        const bool          bCopied  = PropertySerializer::copyPropertyValue( property, ObjectAddress{ &source }, MutableObjectAddress{ this }, SerializeContext::getDefault( SerializePurpose::Snapshot ) );
+        SW_LOG_ASSERT( bCopied, "WidgetStyle::%# has a type the serializer cannot copy", property._name.c_str() );
     }
 
     uint32 UIComputedStyle::computeChangedProperties( const UIComputedStyle* pOld, const UIComputedStyle* pNew )
@@ -165,16 +126,13 @@ namespace sw
         // 처음 부른 프레임의 태그(UI)로 프로세스 끝까지 남기 때문이다.
         if ( pOld == nullptr || pNew == nullptr )
             return ( pOld != nullptr ? pOld->_setMask : 0u ) | ( pNew != nullptr ? pNew->_setMask : 0u );
-        const UIComputedStyle& oldStyle = *pOld;
-        const UIComputedStyle& newStyle = *pNew;
-        uint32                 changed  = oldStyle._setMask ^ newStyle._setMask;
-        const uint32           both     = oldStyle._setMask & newStyle._setMask;
-        for ( const UIStyleField field : EnumRange<UIStyleField>{} )
+        uint32                  changed = pOld->_setMask ^ pNew->_setMask;
+        const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Snapshot );
+        UIStyleFieldTable::forEachField( pOld->_setMask & pNew->_setMask, [&]( UIStyleField field )
         {
-            const uint32 bit = UIStyleFieldTable::makeBit( field );
-            if ( ( both & bit ) != 0 && WidgetStyleInternal::isSameValue( oldStyle._value, newStyle._value, field ) == false )
-                changed |= bit;
-        }
+            if ( PropertySerializer::isPropertyValueEqual( UIStyleFieldTable::getProperty( field ), ObjectAddress{ &pOld->_value }, ObjectAddress{ &pNew->_value }, context ) == false )
+                changed |= UIStyleFieldTable::makeBit( field );
+        } );
         return changed;
     }
 } // namespace sw

@@ -2856,21 +2856,6 @@
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
 			</origins>
 		</entry>
-		<entry key="HubKiosk.LevelCrowded" source="crowded">
-			<origins>
-				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
-			</origins>
-		</entry>
-		<entry key="HubKiosk.LevelNormal" source="normal">
-			<origins>
-				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
-			</origins>
-		</entry>
-		<entry key="HubKiosk.LevelSmooth" source="smooth">
-			<origins>
-				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>
-			</origins>
-		</entry>
 		<entry key="HubKiosk.Member" source="Member {account}   {role}">
 			<origins>
 				<item>Source/Game/Samples/Hub/Online/Client/HubOnlineKioskComponent.cpp</item>

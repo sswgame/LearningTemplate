@@ -375,6 +375,57 @@ SW_TEST_CASE( InputMapXMLTest, RemoveBindingKeepsDefaultsPaired )
 }
 
 /**
+ * @brief [InputMapXMLTest] 바인딩 이름은 파일에 적은 차례 · 지우기 · 재배치와 관계없이 같은 바인딩을 가리킨다(설정의 키 바인딩이 이 이름을 쓴다). 재배치해 저장한 글도 이름을 적는다
+ * @details 변이: 이름 대신 번호로 찾으면 차례를 뒤집은 맵과 앞을 지운 맵이 패드 버튼을 준다.
+ */
+SW_TEST_CASE( InputMapXMLTest, BindingNameSurvivesReorderAndRemove )
+{
+    using namespace sw;
+    const hashed_string jump( "Jump" );
+    const hashed_string primary( "Primary" );
+    const char* const   kArrText[] = {
+        "<InputMap><action name=\"Jump\" layer=\"Gameplay\"><bind name=\"Primary\" source=\"Keyboard\" code=\"Space\"/><bind source=\"Gamepad\" code=\"A\"/></action></InputMap>",
+        "<InputMap><action name=\"Jump\" layer=\"Gameplay\"><bind source=\"Gamepad\" code=\"A\"/><bind name=\"Primary\" source=\"Keyboard\" code=\"Space\"/></action></InputMap>",
+    };
+    for ( const char* pText : kArrText )
+    {
+        InputMap map;
+        SW_REQUIRE_TRUE( map.loadFromDetachedText( pText, "named.input.xml" ) );
+        InputKey slot;
+        SW_REQUIRE_TRUE( map.getDef().tryGetDefaultRebindSlot( jump, primary, slot ) );
+        SW_EXPECT_TRUE( slot == InputKey::fromKey( Key::Space ) );
+
+        const optional<uint32> bindIndex = map.getDef().findBindingIndex( jump, primary );
+        SW_REQUIRE_TRUE( bindIndex.has_value() );
+        SW_REQUIRE_TRUE( map.rebindSlot( jump, InputKey::fromKey( Key::J ), *bindIndex ) );
+        SW_EXPECT_TRUE( saveText( map, test::TestRunner::makeScratchPath( "named_remap.xml" ) ).find( "\"Primary\"" ) != string::npos );
+        SW_REQUIRE_TRUE( map.editDef()->removeBinding( jump, 1u - *bindIndex ) );
+        SW_EXPECT_TRUE( map.getDef().findBindingIndex( jump, primary ) == optional<uint32>{ 0u } );
+        SW_REQUIRE_TRUE( map.editDef()->removeBinding( jump, 0 ) );
+        SW_EXPECT_FALSE( map.getDef().findBindingIndex( jump, primary ).has_value() ); // 지운 바인딩의 자리를 다른 바인딩이 물려받지 않는다
+    }
+}
+
+/**
+ * @brief [InputMapXMLTest] 한 액션이 같은 이름을 두 바인딩에 적으면 읽기가 실패한다. 어느 쪽인지가 차례로 정해지지 않게
+ */
+SW_TEST_CASE( InputMapXMLTest, RejectsRepeatedBindingName )
+{
+    SW_EXPECT_LOG( "InputMapXML.BindingNameRepeated" );
+    sw::XMLDocument doc;
+    SW_REQUIRE_TRUE( doc.parse( "<UserBindings><action name=\"Jump\" layer=\"Gameplay\">"
+                                "<bind name=\"Primary\" source=\"Keyboard\" code=\"Space\"/><bind name=\"Primary\" source=\"Keyboard\" code=\"J\"/>"
+                                "</action></UserBindings>",
+                                "repeated name" ) );
+    sw::ValidationContext context( "repeated name" );
+    bool                  bValid = true;
+    sw::InputMapDef       map;
+    sw::InputMapXML::readAction( map, doc.getRoot( "UserBindings" ).findChild( "action" ), sw::hashed_string{}, context, bValid );
+    (void)context.report();
+    SW_EXPECT_FALSE( bValid );
+}
+
+/**
  * @brief [InputMapXMLTest] 키보드 키만 적는 종류(조합 키)에 패드 버튼을 다시 묶지 않는다. 묶으면 저장이 엉뚱한 키로 바뀐다
  */
 SW_TEST_CASE( InputMapXMLTest, RebindRejectsSlotTheTypeCannotHold )

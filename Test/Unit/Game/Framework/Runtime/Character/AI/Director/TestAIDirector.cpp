@@ -477,11 +477,11 @@ SW_TEST_CASE( AIDirectorStateTest, OutOfRangeValuesAreRefused )
     Archive untouched( listModel.data(), listModel.size() ); // 고치지 않은 바이트는 읽힌다 — 위 거절이 칸 값 때문임을 보인다
     SW_EXPECT_TRUE( model.readState( untouched ) );
 
-    // 감독은 리플렉션 본문뿐이다 — 끝에서 두 번째 칸이 순환이다(마지막은 프로필 단계 수). 순환을 음수로 바꾼다.
+    // 감독은 리플렉션 본문뿐이다 — 마지막 칸이 순환이다. 순환을 음수로 바꾼다.
     vector<uint8> listFixture = DirectorFixture::save( fixture._director );
     SW_REQUIRE_EQUAL( StateBytesTestUtil::computeReflectedBytes( fixture._director ), listFixture.size() );
-    const size_t  cycleAt     = listFixture.size() - sizeof( int32 ) * 2;
-    vector<uint8> listCycleOk = listFixture; // 순환 0 은 읽힌다. 자리가 단계 수 칸이면 수가 어긋나 이 대조가 진다
+    const size_t  cycleAt     = listFixture.size() - sizeof( int32 );
+    vector<uint8> listCycleOk = listFixture; // 순환 0 은 읽힌다
     SW_REQUIRE_TRUE( StateBytesTestUtil::overwrite( listCycleOk, cycleAt, int32{ 0 } ) );
     DirectorFixture targetOk;
     Archive     fixtureOk( listCycleOk.data(), listCycleOk.size() );
@@ -599,6 +599,38 @@ SW_TEST_CASE( AIDirectorStateTest, RebindProfileContinuesTheRun )
     SW_EXPECT_FALSE( fixture._director.rebindProfile( &reshapedProfile ) );
     SW_EXPECT_TRUE( fixture._director.getProfile() == &tunedProfile );
     SW_EXPECT_EQUAL( hashBefore, fixture._director.computeStateHash() );
+}
+
+/**
+ * @brief [AIDirectorStateTest] 결함: 읽기 검사가 단계 · 풀 · 항목의 수만 견주어, 차례만 바뀐 프로필이 상태를 받고 다른 단계 · 풀에 붙었다 — 차례가 바뀌면 거절하고 옛 프로필로 잇는다
+ * @details 변이: 구조 키에서 단계 · 풀 가운데 하나의 id 를 빼면 그 줄이 진다.
+ */
+SW_TEST_CASE( AIDirectorStateTest, RebindProfileRefusesAReorderedProfile )
+{
+    DirectorFixture fixture;
+    fixture.run( 20.0f );
+    const hashed_string phaseBefore = fixture._director.getPhase();
+    const uint64        hashBefore  = fixture._director.computeStateHash();
+
+    // 줄 하나를 끝(`</AIDirector>` 앞)으로 옮긴다 — 수는 그대로이고 차례만 바뀐다
+    const auto expectRefused = [&]( string_view from, string_view to )
+    {
+        string       reordered = DirectorFixture::kProfileXML;
+        const size_t beginAt   = reordered.find( from );
+        const size_t endAt     = reordered.find( to, beginAt );
+        SW_REQUIRE_TRUE( beginAt != string::npos && endAt != string::npos );
+        const string moved = reordered.substr( beginAt, endAt - beginAt );
+        reordered.erase( beginAt, moved.size() );
+        reordered.insert( reordered.find( "</AIDirector>" ), moved );
+        AIDirectorProfile profile;
+        SW_REQUIRE_TRUE( profile.loadFromDetachedText( reordered, "DirectorTest" ) );
+        SW_EXPECT_FALSE( fixture._director.rebindProfile( &profile ) );
+        SW_EXPECT_TRUE( fixture._director.getProfile() == &fixture._profile );
+        SW_EXPECT_TRUE( fixture._director.getPhase() == phaseBefore );
+        SW_EXPECT_EQUAL( hashBefore, fixture._director.computeStateHash() );
+    };
+    expectRefused( "<Phase id=\"BuildUp\"", "<Phase id=\"Peak\"" );
+    expectRefused( "<Pool id=\"horde\"", "<Pool id=\"ambient\"" );
 }
 
 /** @brief [AIDirectorPoolTest] 항목의 `effect` 는 사건에 그대로 실린다 — 게임은 항목 id 가 아니라 이 낱말로 할 일을 고르고, 적지 않은 항목은 빈 글이다 */

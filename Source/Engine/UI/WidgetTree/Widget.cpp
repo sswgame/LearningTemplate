@@ -253,23 +253,20 @@ namespace sw
         const UIComputedStyle* pStyle = getComputedStyle();
         if ( pStyle == nullptr )
             return style;
-        for ( const UIStyleField field : EnumRange<UIStyleField>{} )
-        {
-            if ( pStyle->has( field ) )
-                style.copyFieldFrom( pStyle->_value, field );
-        }
+        UIStyleFieldTable::forEachField( pStyle->_setMask, [&style, pStyle]( UIStyleField field )
+        { style.copyFieldFrom( pStyle->_value, field ); } );
         return style;
     }
 
     void Widget::fillOwnStyle( [[maybe_unused]] UIStyleState styleStates, UIOwnStyle& outStyle ) const
     {
-        outStyle.set<UIStyleField::Opacity>( 1.0f ); // 스타일 불투명도는 위젯 불투명도에 곱해지는 값이라 정하지 않은 것은 1 이다
+        outStyle.set<&WidgetStyle::_opacity>( 1.0f ); // 스타일 불투명도는 위젯 불투명도에 곱해지는 값이라 정하지 않은 것은 1 이다
     }
 
     float32 Widget::computeEffectiveOpacity() const
     {
         const UIComputedStyle* pStyle = getComputedStyle();
-        if ( pStyle != nullptr && pStyle->has( UIStyleField::Opacity ) )
+        if ( pStyle != nullptr && pStyle->has<&WidgetStyle::_opacity>() )
             return _opacity * pStyle->_value._opacity;
         return _opacity;
     }
@@ -291,7 +288,7 @@ namespace sw
     {
         float2                 fixedSize{ _slot._widthOverride, _slot._heightOverride };
         const UIComputedStyle* pStyle = getComputedStyle();
-        if ( pStyle == nullptr || pStyle->has( UIStyleField::Size ) == false )
+        if ( pStyle == nullptr || pStyle->has<&WidgetStyle::_size>() == false )
             return fixedSize;
         if ( fixedSize._x <= 0.0f )
             fixedSize._x = pStyle->_value._size._x;

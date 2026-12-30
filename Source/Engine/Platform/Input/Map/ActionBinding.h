@@ -253,6 +253,7 @@ namespace sw
         static constexpr uint32 kInvalidLayerIndex = constant::InvalidIndex::kUint32;
 
         hashed_string    _layer{};
+        hashed_string    _name{}; /**< 액션 안에서 이 바인딩을 가리키는 이름(설정의 키 바인딩이 쓴다, 언리얼 Player Mappable Key 의 Name). 가리키는 곳이 없으면 비운다. */
         BindingType      _type{ BindingType::SingleSlot };
         ActionTrigger    _trigger{ ActionTrigger::Pressed };
         uint8            _deviceIndex{ 0 };
@@ -294,7 +295,7 @@ namespace sw
          */
         bool hasSameDefinition( const ActionBinding& other ) const
         {
-            bool bSame = _layer == other._layer && _type == other._type && _trigger == other._trigger && _deviceIndex == other._deviceIndex && _modifierMask == other._modifierMask;
+            bool bSame = _layer == other._layer && _name == other._name && _type == other._type && _trigger == other._trigger && _deviceIndex == other._deviceIndex && _modifierMask == other._modifierMask;
             for ( uint32 slotIndex = 0; bSame && slotIndex < SW_COUNT_OF( _arrSlot ); ++slotIndex )
             {
                 bSame = _arrSlot[slotIndex] == other._arrSlot[slotIndex];

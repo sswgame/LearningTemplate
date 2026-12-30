@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Engine/Text/Localization/LocalizedText.h"
+
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IStaffDirectory.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryClient.h"
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Server/ChannelLogic.h"
@@ -149,6 +151,31 @@ SW_TEST_CASE( ChannelLogicTest, ClientFollowsQueueNotices )
     client.onClientDisconnected( connection );
     SW_EXPECT_EQUAL( 0u, client.getQueuedChannelNumber() );
     SW_EXPECT_EQUAL( 0u, client.getChannelNumber() );
+}
+
+/**
+ * @brief [ChannelLogicTest] 서버가 정한 혼잡 단계는 열거자이고 화면의 글 키는 그 열거자의 이름이다
+ * @details 결함: 서버가 보낸 번호로 화면의 이름 표를 읽어, 단계의 차례가 바뀌면 다른 이름이 보였다. 열거자 밖 값(다른 판의 서버)은 가까운 단계가 아니라 모르는 값의 글이다.
+ */
+SW_TEST_CASE( ChannelLogicTest, CrowdLevelIsNamedByItsEnumerator )
+{
+    sw::ChannelLogic logic;
+    SW_REQUIRE_TRUE( logic.initialize( makePolicy() ).has_value() );
+    const auto findCrowdLevel = [&logic]()
+    {
+        sw::vector<sw::ChannelEntry> listEntry;
+        logic.makeEntries( listEntry );
+        return listEntry[0]._crowdLevel;
+    };
+    SW_EXPECT_TRUE( findCrowdLevel() == sw::ChannelCrowdLevel::Smooth );
+    SW_EXPECT_TRUE( logic.enter( { 1 }, 1, kNow ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( findCrowdLevel() == sw::ChannelCrowdLevel::Normal );
+    SW_EXPECT_TRUE( logic.enter( { 2 }, 1, kNow ) == sw::ChannelResult::Ok );
+    SW_EXPECT_TRUE( findCrowdLevel() == sw::ChannelCrowdLevel::Crowded );
+
+    SW_EXPECT_EQUAL( sw::string( "Enum.ChannelCrowdLevel.Crowded" ), sw::LocalizedText::makeEnumKey( findCrowdLevel() ) );
+    SW_EXPECT_EQUAL( sw::string( "Enum.ChannelCrowdLevel.Smooth" ), sw::LocalizedText::makeEnumKey( sw::ChannelCrowdLevel::Smooth ) );
+    SW_EXPECT_EQUAL( sw::string( "Enum.Unknown" ), sw::LocalizedText::makeEnumKey( static_cast<sw::ChannelCrowdLevel>( 200 ) ) );
 }
 
 /**

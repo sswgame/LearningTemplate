@@ -345,9 +345,7 @@ SW_TEST_CASE( InputMapSourceListTest, PlayerRebindWinsOverDiffAndResetsToIt )
     SW_REQUIRE_TRUE( map.rebindSlot( action, InputKey::fromKey( Key::H ) ) );
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputKey::fromKey( Key::H ) );
 
-    InputKey defaultSlot;
-    SW_REQUIRE_TRUE( map.getDef().tryGetDefaultRebindSlot( action, 0, defaultSlot ) );
-    SW_EXPECT_TRUE( defaultSlot == InputKey::fromKey( Key::F ) );
+    SW_EXPECT_TRUE( map.getDef().getDefaultBinding( action, 0 )->_arrSlot[0] == InputKey::fromKey( Key::F ) );
     map.editDef()->resetAllBindingsToDefault();
     SW_EXPECT_TRUE( Util::firstSlot( map, "Use" ) == InputKey::fromKey( Key::F ) );
 }

@@ -1,6 +1,6 @@
 /**
  * @file InputMapParams.h
- * @brief 입력 맵 파일(`*.input.xml`)의 원소마다 적을 수 있는 칸의 스키마입니다(`<InputMap>` · `<layer>` · `<action>` · 바인딩 원소 일곱 — `bind` · `axis1d` · `chord` 는 `layer` · `time` · `negate` · `taps` 를 함께 받는다).
+ * @brief 입력 맵 파일(`*.input.xml`)의 원소마다 적을 수 있는 칸의 스키마입니다(`<InputMap>` · `<layer>` · `<action>` · 바인딩 원소 일곱 — `bind` · `axis1d` · `chord` 는 `layer` · `name` · `time` · `negate` · `taps` 를 함께 받는다).
  * @details 속성 이름 · 필수 · 범위 · 기본값은 여기 `PROPERTY` 가 정본이고 `XMLFields::readProperties` · `writeProperties` 가 읽고 쓴다(언리얼 Input Mapping Context 의 UPROPERTY 자리).
  *          열거 값은 열거자 이름 그대로다(`trigger="Pressed"`, `source="Keyboard"`). 키 · 마우스 · 패드 버튼 이름은 `Key` · `MouseButton` · `GamepadButton` 열거자 이름이다.
  *          장치마다 뜻이 다른 `code` · `negative` · `positive` 만 글로 두고 `source` 를 보고 읽는다. 칸 사이 의미(가상 커서 충돌, 같은 레이어 충돌)는 `InputMap` 이 본다.
@@ -45,6 +45,9 @@ namespace sw
 
         PROPERTY()
         hashed_string _layer{};
+        /** @brief 설정의 키 바인딩(`UserSettingDef::_binding`)이 이 바인딩을 가리키는 이름입니다. 한 액션 안에서 겹치지 않는다. */
+        PROPERTY()
+        hashed_string _name{};
         /** @brief 홀드 · 펄스 같은 트리거의 시간입니다. 0 이면 엔진 입력 설정의 값이다. */
         PROPERTY( Min = 0.0, Units = s )
         Duration _time{};

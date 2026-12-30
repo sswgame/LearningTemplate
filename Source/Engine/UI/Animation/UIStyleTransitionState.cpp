@@ -3,7 +3,6 @@
 #include "Engine/UI/Animation/UIStyleTransitionState.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -15,6 +14,7 @@
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -98,12 +98,11 @@ namespace sw
                     if ( UIStyleTransitionStateInternal::isInterpolable( entry._field ) == false )
                         return unexpected( Error{ Error::Type::Unsupported, "the style property cannot transition (not a number, size or color)", listToken[0] } );
                 }
-                for ( const UIStyleField field : EnumRange<UIStyleField>{} )
+                UIStyleFieldTable::forEachField( bAll ? UIStyleFieldTable::makeAllBits() : UIStyleFieldTable::makeBit( entry._field ), [&]( UIStyleField field )
                 {
-                    const bool bApplies = bAll ? UIStyleTransitionStateInternal::isInterpolable( field ) : field == entry._field;
-                    if ( bApplies )
+                    if ( UIStyleTransitionStateInternal::isInterpolable( field ) )
                         setEntry( inoutTransition, field, entry );
-                }
+                } );
                 return {};
             }
 
@@ -203,7 +202,7 @@ namespace sw
         else if ( widget.tryGetOwnStyleField( field, newStates, channel._arrTo ) == false )
             return false;
         UIStyleTransitionState::Channel mirrored{};
-        const bool                      bMirror = bOwnTransition == false && newStyle.has( field ) && EnumUtil::hasAnyFlag( UIStyleFieldTable::getFlags( field ), UIStyleFieldFlag::Inherited ) &&
+        const bool                      bMirror = bOwnTransition == false && newStyle.has( field ) && UIStyleFieldTable::hasFlag( field, PropertyMetadataFlag::StyleInherited ) &&
                                                   tryGetParentChannel( widget, field, channel._arrTo, mirrored );
         if ( bOwnTransition == false && bMirror == false )
             return false; // 적지 않은 필드는 바로 바꾼다
@@ -241,27 +240,25 @@ namespace sw
             return;
         }
         UIStyleTransition styleTransition{};
-        if ( pNew->has( UIStyleField::Transition ) && pNew->_value._transition.empty() == false )
+        if ( pNew->has<&WidgetStyle::_transition>() && pNew->_value._transition.empty() == false )
         {
             if ( UIStyleTransition::parse( pNew->_value._transition, styleTransition ).has_value() == false )
                 styleTransition = UIStyleTransition{}; // 시트 로드가 이미 걸렀으므로 여기서는 조용히 전환 없음으로 처리한다
         }
 
         unique_ptr<UIStyleTransitionState>& state = widget._styleTransition;
-        for ( const UIStyleField field : EnumRange<UIStyleField>{} )
+        UIStyleFieldTable::forEachField( changedProperties, [&]( UIStyleField field )
         {
-            if ( ( changedProperties & UIStyleFieldTable::makeBit( field ) ) == 0 )
-                continue;
             // 바뀐 필드: 기존 채널은 지금 값을 넘겨주고 빠진다.
             float32                         arrFrom[WidgetStyle::kComponentCount]{};
             const bool                      bHaveFrom = Internal::takeRunningValue( state.get(), field, arrFrom );
             UIStyleTransitionState::Channel channel{};
             if ( tryMakeChannel( widget, *pOld, *pNew, field, styleTransition, oldStates, newStates, bHaveFrom, arrFrom, channel ) == false )
-                continue;
+                return;
             if ( state == nullptr )
                 state = make_unique<UIStyleTransitionState>();
             state->_listChannel.push_back( channel );
-        }
+        } );
 
         if ( state == nullptr )
             return;

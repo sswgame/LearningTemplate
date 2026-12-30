@@ -286,7 +286,7 @@ namespace sw
             report._maxWrappedLineCount = MathUtil::max( report._maxWrappedLineCount, static_cast<uint32>( layout._listLine.size() ) );
             report._newestTextFontSize  = pText->getTextStyle()._fontSize;
             // 위젯 자기 값에는 시트가 정한 글꼴이 없다 — 칠하기와 같은 규칙으로 고른다.
-            report._newestTextFontFamily = UIComputedStyle::pick<UIStyleField::Font>( pText->getComputedStyle(), pText->getTextStyle()._font )._family;
+            report._newestTextFontFamily = UIComputedStyle::pick<&WidgetStyle::_font>( pText->getComputedStyle(), pText->getTextStyle()._font )._family;
         }
         return report;
     }

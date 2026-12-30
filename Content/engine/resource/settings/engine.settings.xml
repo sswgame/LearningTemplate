@@ -190,7 +190,7 @@
 
 	<!-- 조작 — 게임 행동의 키 바인딩은 게임 입력 맵의 액션이라 게임 스키마가 더한다(type="KeyBinding" action="Jump").
 	     엔진 스키마의 키 바인딩은 런타임 UI 맵(engine/input/actions/ui.input.xml)의 액션이다 — UISubsystem 이 그 맵을 키 바인딩 대상으로 더한다. -->
-	<Setting id="controls.pauseMenu" category="controls" type="KeyBinding" action="UI.Pause" bindIndex="0" default="" text="settings.controls.pauseMenu"/>
+	<Setting id="controls.pauseMenu" category="controls" type="KeyBinding" action="UI.Pause" binding="Primary" default="" text="settings.controls.pauseMenu"/>
 	<Setting id="controls.mouseSensitivity" category="controls" type="Float" default="1" min="0.1" max="5" step="0.05" targetType="Handler" target="input.mouseSensitivity" text="settings.controls.mouseSensitivity"/>
 	<Setting id="controls.gamepadSensitivity" category="controls" type="Float" default="1" min="0.1" max="5" step="0.05" targetType="Handler" target="input.gamepadSensitivity" text="settings.controls.gamepadSensitivity"/>
 	<Setting id="controls.invertY" category="controls" type="Bool" default="false" targetType="Handler" target="input.invertY" text="settings.controls.invertY"/>

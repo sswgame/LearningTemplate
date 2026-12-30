@@ -778,8 +778,8 @@ static float3 MeshDeform::curveSculpt( float3 location, float3 surfaceNormal, in
 }
 
 /**
- * CurveSculptLayered — 공용 Shape 곡선(param 0..7) 뒤에 층 표(param 8: 항목 수 · 원소 5 = u v 반경 높이 곡선 번호 · 평탄한 값), 그 뒤에 층마다 낙하 곡선 표본(float4 8 개)이 층 수만큼 이어진다.
- * 층이 가리키는 곡선은 CPU 쪽 싣기가 골라 층마다 채워 놓았다 — 곡선 번호는 여기서 읽지 않는다.
+ * CurveSculptLayered — 공용 Shape 곡선(param 0..7) 뒤에 층 표(param 8: 항목 수 · 원소 5 = u v 반경 높이 곡선 id · 평탄한 값), 그 뒤에 층마다 낙하 곡선 표본(float4 8 개)이 층 수만큼 이어진다.
+ * 층이 가리키는 곡선은 CPU 쪽 싣기가 골라 층마다 채워 놓았다 — 곡선 id는 여기서 읽지 않는다.
  */
 static float3 MeshDeform::curveSculptLayered( float3 location, float3 surfaceNormal, inout ModifierContext context )
 {

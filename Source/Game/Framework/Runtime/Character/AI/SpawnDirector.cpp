@@ -93,11 +93,10 @@ namespace sw
         _listAlive.clear();
         _listAllowedTag.clear();
         _eventBuffer.clear();
-        _listAliveCount.assign( pTable != nullptr ? pTable->getEntries().size() : 0, 0 );
-        _budget       = pTable != nullptr ? pTable->getStartBudget() : 0.0f;
-        _budgetScale  = 1.0f;
-        _time         = 0.0f;
-        _pendingIndex = constant::InvalidIndex::kInt32;
+        _budget      = pTable != nullptr ? pTable->getStartBudget() : 0.0f;
+        _budgetScale = 1.0f;
+        _time        = 0.0f;
+        _pendingID   = hashed_string{};
         _intervalTimer.start( pTable != nullptr ? pTable->getMinInterval() : Duration::zero() ); // 첫 것은 최소 간격 뒤에 나온다
         _spawnIDAllocator.restore( 1 );
         _bRefundOnDespawn = pTable != nullptr && pTable->isRefundOnDespawn() ? SW_TRUE : SW_FALSE;
@@ -106,56 +105,53 @@ namespace sw
     void SpawnDirector::setAllowedTags( const vector<TagID>& listTag )
     {
         _listAllowedTag = listTag;
-        if ( _pendingIndex >= 0 && isEligible( _pendingIndex ) == false )
-            _pendingIndex = constant::InvalidIndex::kInt32;
+        if ( _pendingID.empty() == false && isEligible( *_pTable->findEntry( _pendingID ) ) == false )
+            _pendingID = hashed_string{};
     }
 
-    bool SpawnDirector::isEligible( int32 entryIndex ) const
+    bool SpawnDirector::isEligible( const SpawnEntryDef& entry ) const
     {
-        const SpawnEntryDef& entry       = _pTable->getEntries()[static_cast<size_t>( entryIndex )];
-        const bool           bTimeOk     = entry._minTime.toSecondsFloat32() <= _time;
-        const bool           bCountOk    = entry.canSpawnMore( _listAliveCount[static_cast<size_t>( entryIndex )] );
-        const bool           bTagOk      = _listAllowedTag.empty() || entry._listTag.empty() || entry.hasAnyTag( _listAllowedTag );
-        const bool           bAffordable = _pTable->getPacing() == SpawnPacing::Interval || entry._cost <= _pTable->getMaxBudget();
+        const bool bTimeOk     = entry._minTime.toSecondsFloat32() <= _time;
+        const bool bCountOk    = entry.canSpawnMore( getAliveCount( entry._id ) );
+        const bool bTagOk      = _listAllowedTag.empty() || entry._listTag.empty() || entry.hasAnyTag( _listAllowedTag );
+        const bool bAffordable = _pTable->getPacing() == SpawnPacing::Interval || entry._cost <= _pTable->getMaxBudget();
         return entry._weight > 0.0f && bTimeOk && bCountOk && bTagOk && bAffordable;
     }
 
     void SpawnDirector::pickPending()
     {
         const vector<SpawnEntryDef>& listEntry = _pTable->getEntries();
-        const optional<int32>        index     = _random.pickWeightedIndex( listEntry, [this, &listEntry]( const SpawnEntryDef& entry )
-        { return isEligible( static_cast<int32>( &entry - listEntry.data() ) ) ? entry._weight : 0.0f; } );
-        _pendingIndex                          = index.has_value() ? *index : int32{ constant::InvalidIndex::kInt32 };
+        const optional<int32>        index     = _random.pickWeightedIndex( listEntry, [this]( const SpawnEntryDef& entry )
+        { return isEligible( entry ) ? entry._weight : 0.0f; } );
+        _pendingID                             = index.has_value() ? listEntry[static_cast<size_t>( *index )]._id : hashed_string{};
     }
 
     bool SpawnDirector::preparePending()
     {
         if ( _pTable->canSpawnMore( getTotalAliveCount() ) == false )
             return false;
-        if ( _pendingIndex >= 0 && isEligible( _pendingIndex ) == false )
-            _pendingIndex = constant::InvalidIndex::kInt32;
-        if ( _pendingIndex < 0 )
+        if ( _pendingID.empty() == false && isEligible( *_pTable->findEntry( _pendingID ) ) == false )
+            _pendingID = hashed_string{};
+        if ( _pendingID.empty() )
             pickPending();
-        return _pendingIndex >= 0;
+        return _pendingID.empty() == false;
     }
 
     void SpawnDirector::spawnPending( float32 cost )
     {
-        const SpawnEntryDef& entry = _pTable->getEntries()[static_cast<size_t>( _pendingIndex )];
-        ++_listAliveCount[static_cast<size_t>( _pendingIndex )];
         ActiveSpawn alive;
-        alive._spawnID    = _spawnIDAllocator.allocate();
-        alive._entryIndex = _pendingIndex;
+        alive._spawnID = _spawnIDAllocator.allocate();
+        alive._entryID = _pendingID;
         _listAlive.push_back( alive );
 
         SpawnEvent event;
         event._type    = SpawnEvent::Type::Spawned;
-        event._entryID = entry._id;
+        event._entryID = alive._entryID;
         event._time    = _time;
         event._cost    = cost;
         event._spawnID = alive._spawnID;
         _eventBuffer.push( event );
-        _pendingIndex = constant::InvalidIndex::kInt32;
+        _pendingID = hashed_string{};
     }
 
     Duration SpawnDirector::rollInterval()
@@ -198,7 +194,7 @@ namespace sw
         int32 spawnCount = 0;
         while ( spawnCount < kMaxSpawnsPerUpdate && preparePending() )
         {
-            const float32 cost = _pTable->getEntries()[static_cast<size_t>( _pendingIndex )]._cost;
+            const float32 cost = _pTable->findEntry( _pendingID )->_cost;
             if ( _budget < cost )
                 break; // 모은다
             _budget -= cost;
@@ -213,14 +209,12 @@ namespace sw
         const optional<ActiveSpawn> alive = VectorUtil::extractBy<&ActiveSpawn::_spawnID>( _listAlive, spawnID );
         if ( alive.has_value() == false )
             return false;
-        const SpawnEntryDef& entry = _pTable->getEntries()[static_cast<size_t>( alive->_entryIndex )];
-        --_listAliveCount[static_cast<size_t>( alive->_entryIndex )];
-        const float32 refund = _bRefundOnDespawn == SW_TRUE ? entry._cost : 0.0f;
+        const float32 refund = _bRefundOnDespawn == SW_TRUE ? _pTable->findEntry( alive->_entryID )->_cost : 0.0f;
         _budget              = MathUtil::min( _pTable->getMaxBudget(), _budget + refund );
 
         SpawnEvent event;
         event._type    = SpawnEvent::Type::Despawned;
-        event._entryID = entry._id;
+        event._entryID = alive->_entryID;
         event._time    = _time;
         event._cost    = refund;
         event._spawnID = spawnID;
@@ -230,13 +224,17 @@ namespace sw
 
     int32 SpawnDirector::getAliveCount( const hashed_string& entryID ) const
     {
-        const optional<int32> entryIndex = _pTable != nullptr ? _pTable->findEntryIndex( entryID ) : optional<int32>{};
-        return entryIndex.has_value() ? _listAliveCount[static_cast<size_t>( *entryIndex )] : 0;
+        int32 aliveCount = 0;
+        for ( const ActiveSpawn& alive : _listAlive )
+        {
+            aliveCount += alive._entryID == entryID ? 1 : 0;
+        }
+        return aliveCount;
     }
 
     hashed_string SpawnDirector::getPendingEntry() const
     {
-        return _pendingIndex >= 0 ? _pTable->getEntries()[static_cast<size_t>( _pendingIndex )]._id : hashed_string{};
+        return _pendingID;
     }
 
     void SpawnDirector::collectAliveSpawnIDs( vector<uint32>& outListSpawnID ) const
@@ -254,7 +252,7 @@ namespace sw
         for ( const ActiveSpawn& alive : _listAlive )
         {
             if ( alive._spawnID == spawnID )
-                return &_pTable->getEntries()[static_cast<size_t>( alive._entryIndex )];
+                return _pTable->findEntry( alive._entryID );
         }
         return nullptr;
     }
@@ -266,29 +264,22 @@ namespace sw
 
     void SpawnDirector::validateRead( ValidationContext& context ) const
     {
-        // 항목 수는 묶인 표(`initialize`)가 정한다 — 읽은 항목별 수 목록이 표와 다르면 거절한다
-        const int32 entryCount = _pTable != nullptr ? static_cast<int32>( _pTable->getEntries().size() ) : 0;
-        // 칸 사이 검사 — 항목 번호는 표 안이고, 항목별 수는 살아 있는 목록에서 센 수와 같으며(`spawnPending` · `notifyDespawned` 가 함께 바꾼다), 살아 있는 수는 표의 동시 상한을 넘지 않는다
-        if ( static_cast<int32>( _listAliveCount.size() ) != entryCount || _pendingIndex >= entryCount )
+        // 칸 사이 검사 — 살아 있는 것과 골라 둔 것은 묶인 표(`initialize`)의 항목이고, 살아 있는 수는 표의 동시 상한을 넘지 않는다
+        const auto isKnownEntry = [this]( const hashed_string& entryID )
+        { return _pTable != nullptr && _pTable->findEntry( entryID ) != nullptr; };
+        if ( _pendingID.empty() == false && isKnownEntry( _pendingID ) == false )
+            context.addError( "spawn director picked an entry its table does not have" );
+        for ( const ActiveSpawn& alive : _listAlive )
         {
-            context.addError( "spawn director state does not match the entry count of its table" );
-            return;
+            if ( isKnownEntry( alive._entryID ) == false )
+            {
+                context.addError( "an alive spawn names an entry its table does not have" );
+                return;
+            }
         }
         const int32 maxAlive = _pTable != nullptr ? _pTable->getMaxAlive() : SpawnEntryDef::kUnlimitedAlive;
         if ( maxAlive != SpawnEntryDef::kUnlimitedAlive && getTotalAliveCount() > maxAlive )
             context.addError( "spawn director holds more alive spawns than its table allows" );
-        vector<int32> listCounted( _listAliveCount.size(), 0 );
-        for ( const ActiveSpawn& alive : _listAlive )
-        {
-            if ( alive._entryIndex < 0 || alive._entryIndex >= entryCount )
-            {
-                context.addError( "an alive spawn names an entry outside its table" );
-                return;
-            }
-            ++listCounted[static_cast<size_t>( alive._entryIndex )];
-        }
-        if ( listCounted != _listAliveCount )
-            context.addError( "spawn director alive counts do not match its alive list" );
     }
 
     // 감독을 칸으로 든 형식(`AIDirector` · 키트)의 상태 읽기도 읽기 전 알림을 버리게 형식에 단다.

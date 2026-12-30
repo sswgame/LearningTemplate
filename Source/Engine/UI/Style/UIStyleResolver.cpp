@@ -3,12 +3,13 @@
 #include "Engine/UI/Style/UIStyleResolver.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
 
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/WidgetTree/Widget.h"
+
+#include "Foundation/Reflection/PropertyMetadata.h"
 
 namespace sw
 {
@@ -102,13 +103,13 @@ namespace sw
         if ( pParentStyle != nullptr )
         {
             // 텍스트 필드는 부모가 정한 값을 먼저 물려받는다(CSS 상속 속성).
-            for ( const UIStyleField field : EnumRange<UIStyleField>{} )
+            UIStyleFieldTable::forEachField( pParentStyle->_setMask, [&style, pParentStyle]( UIStyleField field )
             {
-                if ( EnumUtil::hasAnyFlag( UIStyleFieldTable::getFlags( field ), UIStyleFieldFlag::Inherited ) == false || pParentStyle->has( field ) == false )
-                    continue;
+                if ( UIStyleFieldTable::hasFlag( field, PropertyMetadataFlag::StyleInherited ) == false )
+                    return;
                 style->_setMask |= UIStyleFieldTable::makeBit( field );
-                style->_value.copyFieldFrom( pParentStyle->_value, field ); // 어느 필드를 물려받는지는 표의 `UIStyleFieldFlag::Inherited` 하나가 정한다
-            }
+                style->_value.copyFieldFrom( pParentStyle->_value, field );
+            } );
         }
         for ( const uint32 ruleIndex : _listMatchScratch )
         {

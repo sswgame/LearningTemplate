@@ -144,7 +144,7 @@ namespace sw
 
         /**
          * @brief 코드가 항목을 더합니다. 같은 id 가 있으면 그 항목을 바꿉니다.
-         * @details 감독은 `initialize` 에서 항목 수를 세므로 표를 다 채운 뒤 감독을 연다. 공유 캐시의 표는 읽기 전용이라 이것을 부르지 않는다.
+         * @details 표를 다 채운 뒤 감독을 연다. 공유 캐시의 표는 읽기 전용이라 이것을 부르지 않는다.
          */
         [[nodiscard]] expected<int32> addEntry( const SpawnEntryDef& entry );
         /** @brief 간격 방식으로 바꿉니다. 0 <= @p minInterval <= @p maxInterval 은 부르는 쪽이 검사한다(파일은 `PROPERTY` 범위가 거절한다). */
@@ -192,7 +192,7 @@ namespace sw
         PROPERTY()
         uint32 _spawnID{ 0 };
         PROPERTY()
-        int32 _entryIndex{}; ///< 낳을 때 채운다(상태 읽기는 범위를 검사한다)
+        hashed_string _entryID{}; ///< 낸 항목의 id. 표의 자리로 들면 표의 차례를 바꾼 뒤 읽은 상태가 다른 항목을 가리킨다
     };
 
     /**
@@ -248,19 +248,19 @@ namespace sw
         /** @brief 살아 있는 개체 @p spawnID 의 표 항목입니다. 모르는 id 이거나 사라졌다고 이미 알린 id 면 nullptr 입니다. 쓰러뜨린 종류는 `notifyDespawned` 앞에 이것으로 읽는다. */
         [[nodiscard]] const SpawnEntryDef* findAliveEntry( uint32 spawnID ) const;
         /**
-         * @brief 살아 있는 것, 항목별 수, 허용 태그, 난수, 간격 타이머, 예산, 시간, 골라 둔 것, 다음 id, 환불(리플렉션 상태 칸)을 씁니다. 표는 `initialize` 의 것이라 싣지 않으며, 읽을 때 항목 수가 지금 표와 다르면 거절합니다. 알림은 읽을 때 비웁니다(읽은 뒤 처리기).
-         *        `writeState` 의 바이트를 읽어 한 번에 바꿉니다. 테이블의 항목 수 · 동시 상한과 맞지 않거나 끝까지 읽지 못하면 false 를 반환하고 상태는 그대로입니다.
+         * @brief 살아 있는 것, 허용 태그, 난수, 간격 타이머, 예산, 시간, 골라 둔 것, 다음 id, 환불(리플렉션 상태 칸)을 씁니다. 표는 `initialize` 의 것이라 싣지 않으며 항목은 id 로 찾으므로 표의 차례가 바뀌거나 항목이 늘어도 이어집니다. 알림은 읽을 때 비웁니다(읽은 뒤 처리기).
+         *        `writeState` 의 바이트를 읽어 한 번에 바꿉니다. 지금 표에 없는 항목을 들었거나 동시 상한을 넘거나 끝까지 읽지 못하면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
-        /** @brief 읽기 검사입니다(표의 항목 수 · 동시 상한, 항목별 수와 살아 있는 목록). 감독을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
+        /** @brief 읽기 검사입니다(살아 있는 것과 골라 둔 것이 표의 항목인지, 동시 상한). 감독을 칸으로 든 형식의 상태 읽기도 이 검사를 탄다. */
         void validateRead( ValidationContext& context ) const;
 
     private:
-        bool isEligible( int32 entryIndex ) const;
+        bool isEligible( const SpawnEntryDef& entry ) const;
         void pickPending();
         /** @brief 표의 동시 상한 아래이면 낼 것을 골라 두고(골라 둔 것이 빠졌으면 다시 고른다) true, 낼 것이 없으면 false 입니다. */
         bool preparePending();
-        /** @brief 골라 둔 것을 @p cost 를 치르고 냅니다(살아 있는 목록 · 항목별 수 · 알림). */
+        /** @brief 골라 둔 것을 @p cost 를 치르고 냅니다(살아 있는 목록 · 알림). */
         void     spawnPending( float32 cost );
         int32    updateInterval( float32 deltaTime );
         Duration rollInterval();
@@ -268,8 +268,6 @@ namespace sw
     private:
         PROPERTY( RuntimeState )
         vector<ActiveSpawn> _listAlive{};
-        PROPERTY( RuntimeState )
-        vector<int32> _listAliveCount{}; ///< 항목마다
         PROPERTY( RuntimeState )
         vector<TagID> _listAllowedTag{}; ///< 낼 항목의 태그(비면 모두). 상태는 표 철자로 싣는다(`StateIO::declaredName`)
         PROPERTY( NoSave )
@@ -285,8 +283,8 @@ namespace sw
         float32 _budgetScale{ 1.0f };
         PROPERTY( RuntimeState, Min = 0 )
         float32 _time{ 0.0f };
-        PROPERTY( RuntimeState, Min = -1 )
-        int32 _pendingIndex{ constant::InvalidIndex::kInt32 }; ///< -1 이면 골라 둔 것이 없다
+        PROPERTY( RuntimeState )
+        hashed_string _pendingID{}; ///< 비면 골라 둔 것이 없다
         PROPERTY( RuntimeState )
         IDAllocator<uint32> _spawnIDAllocator{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )

@@ -1,5 +1,8 @@
 <TranslationTable culture="ja">
 	<entries>
+		<entry key="Enum.ChannelCrowdLevel.Crowded" text="混雑" sourceHash="66e04c2b53bf4ccf" />
+		<entry key="Enum.ChannelCrowdLevel.Normal" text="普通" sourceHash="61053f0e3ebbd272" />
+		<entry key="Enum.ChannelCrowdLevel.Smooth" text="快適" sourceHash="6f3396e03f7b650f" />
 		<entry key="ServerPicker.Idle"
 		       text="更新を押すとサーバー一覧を表示します"
 		       sourceHash="90268a2738feb664" />

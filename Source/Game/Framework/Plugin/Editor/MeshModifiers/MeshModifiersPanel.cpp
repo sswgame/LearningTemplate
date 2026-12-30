@@ -6,6 +6,7 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/MeshModifiersPanel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
@@ -90,6 +91,40 @@ namespace sw::editor
                 else
                     formatstring( format, "%#", pBaseFormat );
                 return format;
+            }
+
+            /** @brief 곡선 목록 항목의 이름표(`#<id>`)입니다. 목록과 그것을 고르는 콤보가 같은 이름을 보인다 — 자리 번호가 아니라 항목을 옮겨도 그대로다. */
+            static fixed_string<constant::buffer::kMax16> makeCurveItemLabel( uint32 id )
+            {
+                fixed_string<constant::buffer::kMax16> label;
+                formatstring( label, "#%#", id );
+                return label;
+            }
+
+            /** @brief @p modifier 의 곡선 목록 항목 하나를 id 로 고르는 콤보입니다. 맨 앞은 0(@p pNoneName)입니다. 골랐으면 true 이고 @p inoutValue 가 그 id 입니다. */
+            static bool drawCurveIDCombo( const MeshModifier& modifier, const utf8* pNoneName, float32& inoutValue )
+            {
+                const vector<MeshModifierParamDef>& listDef = modifier.getParamDefs();
+                const MeshModifierParamDef*         pDef    = VectorUtil::findIf( listDef, []( const MeshModifierParamDef& def )
+                { return def._type == MeshModifierParamType::CurveList; } );
+                SW_ASSERT( pDef != nullptr ); // CurveID 열은 곡선 목록이 있는 모디파이어만 둔다
+                const vector<MeshModifierCurveItem>&   listItem = modifier.getParamValue( static_cast<uint32>( pDef - listDef.data() ) )._listCurve;
+                const uint32                           current  = static_cast<uint32>( MathUtil::roundToInt<int32>( inoutValue ) );
+                fixed_string<constant::buffer::kMax16> label;
+                const auto                             getName = [&]( uint32 index )
+                {
+                    if ( index == 0 )
+                        return pNoneName;
+                    label = makeCurveItemLabel( listItem[index - 1]._id );
+                    return label.c_str();
+                };
+                const MeshModifierCurveItem* pCurrent = VectorUtil::findIf( listItem, [current]( const MeshModifierCurveItem& item )
+                { return item._id == current; } );
+                uint32                       choice   = pCurrent != nullptr ? static_cast<uint32>( pCurrent - listItem.data() ) + 1 : 0u;
+                const bool                   bChanged = EditorWidgets::comboIndex( "##Value", getName( choice ), static_cast<uint32>( listItem.size() ) + 1, getName, choice );
+                if ( bChanged )
+                    inoutValue = choice != 0 ? static_cast<float32>( listItem[choice - 1]._id ) : 0.0f;
+                return bChanged;
             }
 
             /** @brief 자동화가 켜졌을 때만 `<접두>.<꼬리>` 키를 만들어 직전 위젯을 기록합니다(키 글 만드는 비용을 평소에는 내지 않는다). */
@@ -749,7 +784,7 @@ namespace sw::editor
                 if ( itemIndex < 0 )
                     value._curve = _curveState._working;
                 else if ( static_cast<size_t>( itemIndex ) < value._listCurve.size() )
-                    value._listCurve[static_cast<size_t>( itemIndex )] = _curveState._working;
+                    value._listCurve[static_cast<size_t>( itemIndex )]._curve = _curveState._working;
                 session.applyEdit( [&]
                 {
                     modifier.setParamValue( paramIndex, value );
@@ -781,10 +816,10 @@ namespace sw::editor
         for ( size_t item = 0; item < shown._listCurve.size(); ++item )
         {
             const ScopedEditorID idScope( static_cast<int32>( item ) );
-            ImGui::Text( "#%d", static_cast<int32>( item ) );
+            ImGui::TextUnformatted( MeshModifiersPanelInternal::makeCurveItemLabel( shown._listCurve[item]._id ).c_str() );
             ImGui::SameLine();
             MeshModifiersPanelInternal::drawItemButtons( item, action );
-            drawCurveField( session, modifier, paramIndex, static_cast<int32>( item ), shown._listCurve[item] );
+            drawCurveField( session, modifier, paramIndex, static_cast<int32>( item ), shown._listCurve[item]._curve );
         }
         bool bAddItem = false;
         if ( shown._listCurve.size() < limit )
@@ -798,14 +833,15 @@ namespace sw::editor
         if ( bAddItem )
         {
             // 새 항목은 선형 0 → 1 곡선으로 시작한다(모양 곡선의 기본과 같다)
-            FloatCurve curve{};
+            MeshModifierCurveItem added{};
+            FloatCurve&           curve = added._curve;
             (void)curve.addKey( 0.0f, 0.0f, CurveInterpolation::Linear );
             (void)curve.addKey( 1.0f, 1.0f, CurveInterpolation::Linear );
             for ( FloatCurveKey& key : curve._listKey )
             {
                 key._bAutoTangent = false;
             }
-            value._listCurve.push_back( curve );
+            value._listCurve.push_back( added );
             action._type = MeshModifierListActionType::Added;
         }
         if ( MeshModifierParamUtil::applyListAction( action, value._listCurve, limit ) )
@@ -819,7 +855,7 @@ namespace sw::editor
         }
     }
 
-    bool MeshModifiersPanel::drawNumberCell( const MeshModifierParamDef& def, bool bHasColumns, uint32 column, float32* pValue )
+    bool MeshModifiersPanel::drawNumberCell( const MeshModifier& modifier, const MeshModifierParamDef& def, bool bHasColumns, uint32 column, float32* pValue )
     {
         bool                             bChanged = false;
         const MeshModifierListColumnType type     = bHasColumns ? def._pColumn[column]._type : MeshModifierListColumnType::Float;
@@ -854,6 +890,11 @@ namespace sw::editor
             case MeshModifierListColumnType::Vector3:
             {
                 bChanged = EditorWidgets::dragFloat3( SW_WIDGET_ID( "##Value" ), pValue, EditorWidgets::kFineDragSpeed, def._range._min, def._range._max, "%.3f" );
+                break;
+            }
+            case MeshModifierListColumnType::CurveID:
+            {
+                bChanged = MeshModifiersPanelInternal::drawCurveIDCombo( modifier, def._pColumn[column]._pComboItems, *pValue );
                 break;
             }
         }
@@ -914,7 +955,7 @@ namespace sw::editor
                         {
                             const ScopedEditorID idScope2( static_cast<int32>( column ) );
                             EditorWidth::fill().applyToNextItem();
-                            bCellChanged = drawNumberCell( def, bHasColumns, column, arrCell );
+                            bCellChanged = drawNumberCell( modifier, def, bHasColumns, column, arrCell );
                         }
                         if ( bCellChanged )
                         {

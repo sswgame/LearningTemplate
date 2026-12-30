@@ -31,6 +31,31 @@ namespace sw
             static constexpr uint32 kSpawnSeedSalt = 0x5bd1e995u;
 
             static float32 identityWeight( float32 weight ) { return weight; }
+
+            /** @brief 상태가 번호로 가리키는 것(단계 · 풀 · 항목 · 신호)의 id 를 차례대로 접습니다. 수만 견주면 차례를 바꾼 프로필에서 상태가 다른 항목에 붙는다. */
+            static uint64 computeStructureKey( const AIDirectorProfile& profile )
+            {
+                Hasher hasher;
+                addIDs( hasher, profile.getPhases() );
+                addIDs( hasher, profile.getIntensity()._listSignal );
+                addIDs( hasher, profile.getPools() );
+                for ( const AIDirectorPoolDef& pool : profile.getPools() )
+                {
+                    addIDs( hasher, pool._listEncounter );
+                }
+                return hasher.finish();
+            }
+
+        private:
+            template <typename TDef>
+            static void addIDs( Hasher& inoutHasher, const vector<TDef>& listDef )
+            {
+                inoutHasher.add( static_cast<uint32>( listDef.size() ) );
+                for ( const TDef& def : listDef )
+                {
+                    inoutHasher.add( def._id );
+                }
+            }
         };
     } // namespace
 
@@ -49,10 +74,10 @@ namespace sw
 
     void AIDirector::initialize( const AIDirectorProfile* pProfile, const SpawnTable* pSpawnTable, uint32 seed )
     {
-        _pProfile          = pProfile;
-        _pSpawnTable       = pSpawnTable;
-        _seed              = seed;
-        _profilePhaseCount = pProfile != nullptr ? static_cast<int32>( pProfile->getPhases().size() ) : 0;
+        _pProfile            = pProfile;
+        _pSpawnTable         = pSpawnTable;
+        _seed                = seed;
+        _profileStructureKey = pProfile != nullptr ? AIDirectorInternal::computeStructureKey( *pProfile ) : 0;
         _builtinModel.initialize( pProfile != nullptr ? &pProfile->getIntensity() : nullptr );
         restart();
     }
@@ -445,9 +470,9 @@ namespace sw
             context.addError( "AI director has no profile - initialize it before loading a state" );
             return;
         }
-        // 칸 사이 검사 — 단계 · 풀 · 항목 수와 예산 상한은 프로필이 정한다
+        // 칸 사이 검사 — 단계 · 풀 · 항목의 id 와 차례, 예산 상한은 프로필이 정한다
         const int32 phaseCount = static_cast<int32>( _pProfile->getPhases().size() );
-        bool        bShape     = _profilePhaseCount == phaseCount && _phaseIndex < phaseCount && _listPoolState.size() == _pProfile->getPools().size();
+        bool        bShape     = _profileStructureKey == AIDirectorInternal::computeStructureKey( *_pProfile ) && _phaseIndex < phaseCount && _listPoolState.size() == _pProfile->getPools().size();
         for ( size_t poolIndex = 0; bShape && poolIndex < _listPoolState.size(); ++poolIndex )
         {
             const PoolState&         state = _listPoolState[poolIndex];

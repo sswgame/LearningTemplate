@@ -411,9 +411,10 @@ namespace sw
                 }
                 if ( def._type == UserSettingType::Enum )
                     bOk = validateEnumSetting( def, registry ) && bOk;
-                if ( def._type == UserSettingType::KeyBinding && def._action.empty() )
+                const bool bUnboundKey = def._action.empty() || def._binding.empty();
+                if ( def._type == UserSettingType::KeyBinding && bUnboundKey )
                 {
-                    SW_LOG_ERROR_ID( "UserSettingsSchema.KeyBindingSettingNo", "key binding setting '%#' has no action", pID );
+                    SW_LOG_ERROR_ID( "UserSettingsSchema.KeyBindingSettingNo", "key binding setting '%#' needs both action and binding", pID );
                     bOk = false;
                 }
 

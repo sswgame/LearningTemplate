@@ -77,9 +77,9 @@ SW_TEST_CASE( UIStyleSheetVariantTest, ChildSheetMergesByKey )
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( sheet._listRule.size() ) );
     const UIStyleRule* pPrimary = Util::findRule( sheet, "primary", UIStyleState::None );
     SW_REQUIRE_NOT_NULL( pPrimary );
-    SW_EXPECT_EQUAL( string( "1,0,0,1" ), Util::findValue( *pPrimary, UIStyleField::BackgroundColor ) );
-    SW_EXPECT_EQUAL( string( "3" ), Util::findValue( *pPrimary, UIStyleField::BorderWidth ) );
-    SW_EXPECT_EQUAL( string( "Bold" ), Util::findValue( *pPrimary, UIStyleField::Font ) );
+    SW_EXPECT_EQUAL( string( "1,0,0,1" ), Util::findValue( *pPrimary, UIStyleFieldTable::of<&WidgetStyle::_backgroundColor>() ) );
+    SW_EXPECT_EQUAL( string( "3" ), Util::findValue( *pPrimary, UIStyleFieldTable::of<&WidgetStyle::_borderWidth>() ) );
+    SW_EXPECT_EQUAL( string( "Bold" ), Util::findValue( *pPrimary, UIStyleFieldTable::of<&WidgetStyle::_font>() ) );
 }
 
 /** @brief [UIStyleSheetVariantTest] 형식 변형은 부모 클래스의 규칙을 상태와 자손까지 복제하고, 시트에 적은 변형의 규칙이 같은 특정도에서 이긴다 */
@@ -101,7 +101,7 @@ SW_TEST_CASE( UIStyleSheetVariantTest, TypeVariationClonesRulesBeforeItsOwn )
 
     const UIStyleRule* pHover = Util::findRule( sheet, "danger", UIStyleState::Hover );
     SW_REQUIRE_NOT_NULL( pHover );
-    SW_EXPECT_EQUAL( string( "0,1,0,1" ), Util::findValue( *pHover, UIStyleField::BackgroundColor ) );
+    SW_EXPECT_EQUAL( string( "0,1,0,1" ), Util::findValue( *pHover, UIStyleFieldTable::of<&WidgetStyle::_backgroundColor>() ) );
 
     // 같은 특정도면 뒤가 이긴다 — 마지막 danger 규칙이 시트에 적은 자기 규칙이어야 한다.
     const hashed_string danger( "danger" );
@@ -114,7 +114,7 @@ SW_TEST_CASE( UIStyleSheetVariantTest, TypeVariationClonesRulesBeforeItsOwn )
             pLast = &rule;
     }
     SW_REQUIRE_NOT_NULL( pLast );
-    SW_EXPECT_EQUAL( string( "1,0,0,1" ), Util::findValue( *pLast, UIStyleField::BackgroundColor ) );
+    SW_EXPECT_EQUAL( string( "1,0,0,1" ), Util::findValue( *pLast, UIStyleFieldTable::of<&WidgetStyle::_backgroundColor>() ) );
     SW_EXPECT_TRUE( Util::findRule( sheet, "dangerSmall", UIStyleState::Hover ) != nullptr );
 }
 

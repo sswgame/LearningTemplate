@@ -218,14 +218,12 @@ namespace sw
 
         struct HubOnlineKioskComponentInternal
         {
-            static constexpr const utf8* kPostType       = "Post";
-            static constexpr const utf8* kStashType      = "Stash";
-            static constexpr const utf8* kGuildType      = "Guild";
-            static constexpr const utf8* kChannelType    = "Channel";
-            static constexpr const utf8* kLobbyType      = "Lobby";
-            static constexpr const utf8* kPartSeparator  = "   ";                                                                                                                                ///< 한 줄에 덧붙는 조각 사이
-            static constexpr const utf8* kArrLevelName[] = { SW_LOCKEYREF( "HubKiosk", "LevelSmooth" ), SW_LOCKEYREF( "HubKiosk", "LevelNormal" ), SW_LOCKEYREF( "HubKiosk", "LevelCrowded" ) }; ///< `ChannelEntry::_level` 차례의 현지화 키
-            static_assert( std::size( kArrLevelName ) == ChannelEntry::kCrowdedLevel + 1 );
+            static constexpr const utf8* kPostType      = "Post";
+            static constexpr const utf8* kStashType     = "Stash";
+            static constexpr const utf8* kGuildType     = "Guild";
+            static constexpr const utf8* kChannelType   = "Channel";
+            static constexpr const utf8* kLobbyType     = "Lobby";
+            static constexpr const utf8* kPartSeparator = "   "; ///< 한 줄에 덧붙는 조각 사이
             /** @brief 서버 설정(`Hub.online.json`)의 `_nameKey` 가 가리키는 채널 이름입니다. 글 수집이 이 자리로 원문 표에 남깁니다. */
             [[maybe_unused]] static constexpr const utf8* kArrChannelNameKey[] = { SW_LOCKEYREF( "Hub", "ChannelNormal" ), SW_LOCKEYREF( "Hub", "ChannelPvp" ),
                                                                                    SW_LOCKEYREF( "Hub", "ChannelVeteran" ) };
@@ -722,12 +720,11 @@ namespace sw
         const uint32 current = pDirectory->getChannelNumber();
         for ( const ChannelEntry& entry : pDirectory->getChannelList()._listChannel )
         {
-            const uint8    level = entry._level <= ChannelEntry::kCrowdedLevel ? entry._level : ChannelEntry::kCrowdedLevel;
             vector<string> listPart;
             listPart.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "Channel" )
                                     .addInteger( "number", entry._number )
                                     .addKey( "name", entry._nameKey.c_str() )
-                                    .addKey( "level", HubOnlineKioskComponentInternal::kArrLevelName[level] )
+                                    .addKey( "level", LocalizedText::makeEnumKey( entry._crowdLevel ) )
                                     .addInteger( "experience", entry._experiencePercent )
                                     .str() );
             if ( entry._bPlayerKill == SW_TRUE )

@@ -219,6 +219,13 @@ REGISTER_PROPERTY_FLAG( RuntimeState, _bRuntimeState )
 REGISTER_PROPERTY_FIELD( CustomSave, Flag, _bCustomSave, Manual )
 // 시퀀서 값 트랙이 섞을 수 있다 — 실수 · 정수 · float2/3/4 · quaternion 만(그 밖의 타입은 파서 오류)
 REGISTER_PROPERTY_FLAG( Interp, _bInterp )
+// 위젯 스타일 필드(`WidgetStyle`)의 성질 셋이다(WPF `FrameworkPropertyMetadataOptions` 의 AffectsMeasure · AffectsRender · Inherits 자리). 읽는 곳은 `UIStyleFieldTable::hasFlag` 다.
+// 값이 바뀌면 원하는 크기가 바뀐다(여백 · 글꼴 · 크기) — 배치를 다시 한다
+REGISTER_PROPERTY_FLAG( AffectsLayout, _bAffectsLayout )
+// 자손 그림에 곱해진다(불투명도) — 자손을 다시 칠하지 않고 이어 붙일 때 곱한다(`WidgetDirty::Opacity`)
+REGISTER_PROPERTY_FLAG( AffectsSubtree, _bAffectsSubtree )
+// 부모의 계산된 값을 물려받는다(CSS 상속 속성 — 글자 필드)
+REGISTER_PROPERTY_FLAG( StyleInherited, _bStyleInherited )
 
 // ── FUNCTION ─────────────────────────────────────────────────────
 REGISTER_FUNCTION_FIELD( Category, Text, _category, Display )

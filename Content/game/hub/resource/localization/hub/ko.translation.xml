@@ -689,9 +689,6 @@
 		<entry key="HubKiosk.JoinInvited" text="{name} 가입 (초대받음, {members}명)" sourceHash="0e8b1233fea08b6a" />
 		<entry key="HubKiosk.LeaveGuild" text="길드 탈퇴" sourceHash="d6825ea24d6f82d4" />
 		<entry key="HubKiosk.LeaveRoom" text="방 나가기" sourceHash="76c5b41b0b4c705e" />
-		<entry key="HubKiosk.LevelCrowded" text="혼잡" sourceHash="66e04c2b53bf4ccf" />
-		<entry key="HubKiosk.LevelNormal" text="보통" sourceHash="61053f0e3ebbd272" />
-		<entry key="HubKiosk.LevelSmooth" text="쾌적" sourceHash="6f3396e03f7b650f" />
 		<entry key="HubKiosk.Member" text="멤버 {account}   {role}" sourceHash="09d6f74c5bf36134" />
 		<entry key="HubKiosk.OpenApplications" text="가입 신청 열기" sourceHash="f6c19c284cb6c928" />
 		<entry key="HubKiosk.ParcelFee" text="요금 {fee}" sourceHash="533b1566d74a0807" />

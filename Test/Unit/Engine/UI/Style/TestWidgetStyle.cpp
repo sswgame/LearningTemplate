@@ -4,6 +4,7 @@
 
 #include "Engine/UI/Style/WidgetStyle.h"
 
+#include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
@@ -15,88 +16,103 @@ namespace
 {
     struct WidgetStyleTestUtil
     {
-        static constexpr uint32 kFieldCount = static_cast<uint32>( UIStyleField::Count );
-
-        static UIStyleField toField( uint32 index ) { return static_cast<UIStyleField>( index ); }
+        /** @brief 멤버로 찾은 필드가 그 이름의 PROPERTY 이고, 이름으로 찾은 필드와 같습니다. */
+        template <auto Member>
+        static bool isNamed( const utf8* pName )
+        {
+            const UIStyleField field = UIStyleFieldTable::of<Member>();
+            UIStyleField       named{};
+            return UIStyleFieldTable::tryGetField( pName, named ) && named == field && UIStyleFieldTable::getProperty( field )._name.view() == string_view( pName );
+        }
 
         /** @brief 두 스타일을 모든 필드 비트로 정합니다(값은 같습니다). */
         static UIComputedStyle makeAllSet()
         {
             UIComputedStyle style;
-            style._setMask = ( 1u << kFieldCount ) - 1u;
+            style._setMask = UIStyleFieldTable::makeAllBits();
             return style;
         }
     };
     using Util = WidgetStyleTestUtil;
 } // namespace
 
-/** @brief [UIStyleTest] 필드와 PROPERTY 는 이름으로 하나씩 짝이다 — 선언 차례와 열거자 차례는 견주지 않는다 */
-SW_TEST_CASE( UIStyleTest, FieldTableMatchesReflection )
+/**
+ * @brief [UIStyleTest] 필드는 멤버와 이름 어느 쪽으로 찾아도 같은 PROPERTY 다 — 몇째로 선언했는지는 결과에 들지 않는다
+ * @details 앞 · 가운데 · 끝에 선언한 필드를 고르고, 모든 필드의 비트가 서로 다른지 함께 본다.
+ */
+SW_TEST_CASE( UIStyleTest, EachFieldIsFoundByMemberAndName )
 {
-    const PropertyListView listProperty = WidgetStyle::StaticType()->getProperties();
-    SW_REQUIRE_EQUAL( Util::kFieldCount, static_cast<uint32>( listProperty.size() ) );
+    SW_EXPECT_TRUE( Util::isNamed<&WidgetStyle::_backgroundColor>( "_backgroundColor" ) );
+    SW_EXPECT_TRUE( Util::isNamed<&WidgetStyle::_padding>( "_padding" ) );
+    SW_EXPECT_TRUE( Util::isNamed<&WidgetStyle::_font>( "_font" ) );
+    SW_EXPECT_TRUE( Util::isNamed<&WidgetStyle::_transition>( "_transition" ) );
+    SW_EXPECT_TRUE( Util::isNamed<&WidgetStyle::_size>( "_size" ) );
+
     uint32 foundMask = 0;
-    for ( const PropertyInfo& prop : listProperty )
+    for ( const PropertyInfo& prop : WidgetStyle::StaticType()->getProperties() )
     {
-        UIStyleField field{ UIStyleField::Count };
+        UIStyleField field{};
         SW_REQUIRE_TRUE( UIStyleFieldTable::tryGetField( prop._name.view(), field ) );
-        SW_EXPECT_TRUE( prop._name.view() == string_view( UIStyleFieldTable::getName( field ) ) );
+        SW_EXPECT_TRUE( &UIStyleFieldTable::getProperty( field ) == &prop );
         SW_EXPECT_EQUAL( 0u, foundMask & UIStyleFieldTable::makeBit( field ) );
         foundMask |= UIStyleFieldTable::makeBit( field );
     }
+    SW_EXPECT_EQUAL( UIStyleFieldTable::makeAllBits(), foundMask );
 }
 
 /** @brief [UIStyleTest] 모르는 이름은 찾지 못하고 출력을 건드리지 않는다. 대소문자만 다른 이름은 그 필드로 찾고 경고한다 */
 SW_TEST_CASE( UIStyleTest, UnknownFieldNameIsNotFound )
 {
-    UIStyleField field{ UIStyleField::Opacity };
+    UIStyleField field = UIStyleFieldTable::of<&WidgetStyle::_opacity>();
     SW_EXPECT_FALSE( UIStyleFieldTable::tryGetField( "_nothing", field ) );
     SW_EXPECT_FALSE( UIStyleFieldTable::tryGetField( "backgroundColor", field ) );
     SW_EXPECT_FALSE( UIStyleFieldTable::tryGetField( "", field ) );
-    SW_EXPECT_EQUAL( UIStyleField::Opacity, field );
+    SW_EXPECT_TRUE( field == UIStyleFieldTable::of<&WidgetStyle::_opacity>() );
 
     SW_EXPECT_LOG( "Serialization.NameCaseMismatch" );
     SW_EXPECT_TRUE( UIStyleFieldTable::tryGetField( "_BackgroundColor", field ) );
     SW_EXPECT_TRUE( UIStyleFieldTable::tryGetField( "_backgroundColor", field ) );
 }
 
-/** @brief [UIStyleTest] 플래그 표 — 레이아웃 · 자손 · 상속이 CSS 의 뜻과 같다. 범위 밖 번호는 0 이다 */
-SW_TEST_CASE( UIStyleTest, FieldFlags )
+/** @brief [UIStyleTest] 성질은 PROPERTY 줄에 적은 키다 — 레이아웃 · 자손 · 상속이 CSS 의 뜻과 같다 */
+SW_TEST_CASE( UIStyleTest, FieldFlagsComeFromTheProperty )
 {
     using Table = UIStyleFieldTable;
-    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::BackgroundColor ) == UIStyleFieldFlag::None );
-    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::Padding ) == UIStyleFieldFlag::AffectsLayout );
-    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::Font ) == ( UIStyleFieldFlag::AffectsLayout | UIStyleFieldFlag::Inherited ) );
-    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::FontSize ) == ( UIStyleFieldFlag::AffectsLayout | UIStyleFieldFlag::Inherited ) );
-    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::TextColor ) == UIStyleFieldFlag::Inherited );
-    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::TextOutlineColor ) == UIStyleFieldFlag::Inherited );
-    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::TextOutlineWidth ) == UIStyleFieldFlag::Inherited );
-    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::Opacity ) == UIStyleFieldFlag::AffectsSubtree );
-    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::Transition ) == UIStyleFieldFlag::None );
-    SW_EXPECT_TRUE( Table::getFlags( UIStyleField::Count ) == UIStyleFieldFlag::None );
-    SW_EXPECT_EQUAL( 0u, Table::getComponentCount( UIStyleField::Count ) );
+    using Flag  = PropertyMetadataFlag;
+    uint32 layoutMask    = 0;
+    uint32 subtreeMask   = 0;
+    uint32 inheritedMask = 0;
+    Table::forEachField( Table::makeAllBits(), [&]( UIStyleField field )
+    {
+        layoutMask |= Table::hasFlag( field, Flag::AffectsLayout ) ? Table::makeBit( field ) : 0u;
+        subtreeMask |= Table::hasFlag( field, Flag::AffectsSubtree ) ? Table::makeBit( field ) : 0u;
+        inheritedMask |= Table::hasFlag( field, Flag::StyleInherited ) ? Table::makeBit( field ) : 0u;
+    } );
+    const uint32 fontMask = Table::makeBit( UIStyleFieldTable::of<&WidgetStyle::_font>() ) | Table::makeBit( UIStyleFieldTable::of<&WidgetStyle::_fontSize>() );
+    SW_EXPECT_EQUAL( fontMask | Table::makeBit( UIStyleFieldTable::of<&WidgetStyle::_padding>() ) | Table::makeBit( UIStyleFieldTable::of<&WidgetStyle::_size>() ), layoutMask );
+    SW_EXPECT_EQUAL( Table::makeBit( UIStyleFieldTable::of<&WidgetStyle::_opacity>() ), subtreeMask );
+    SW_EXPECT_EQUAL( fontMask | Table::makeBit( UIStyleFieldTable::of<&WidgetStyle::_textColor>() ) | Table::makeBit( UIStyleFieldTable::of<&WidgetStyle::_textOutlineColor>() ) | Table::makeBit( UIStyleFieldTable::of<&WidgetStyle::_textOutlineWidth>() ), inheritedMask );
 }
 
 /** @brief [UIStyleTest] 성분 수는 멤버 형식에서 나온다(float4 · float2 · float32 · 수치 아님) */
 SW_TEST_CASE( UIStyleTest, ComponentCountsFollowTheMemberTypes )
 {
     using Table = UIStyleFieldTable;
-    SW_EXPECT_EQUAL( 4u, Table::getComponentCount( UIStyleField::BackgroundColor ) );
-    SW_EXPECT_EQUAL( 2u, Table::getComponentCount( UIStyleField::ShadowOffset ) );
-    SW_EXPECT_EQUAL( 1u, Table::getComponentCount( UIStyleField::Opacity ) );
-    SW_EXPECT_EQUAL( 0u, Table::getComponentCount( UIStyleField::Font ) );
-    SW_EXPECT_EQUAL( 0u, Table::getComponentCount( UIStyleField::Transition ) );
+    SW_EXPECT_EQUAL( 4u, Table::getComponentCount( UIStyleFieldTable::of<&WidgetStyle::_backgroundColor>() ) );
+    SW_EXPECT_EQUAL( 2u, Table::getComponentCount( UIStyleFieldTable::of<&WidgetStyle::_shadowOffset>() ) );
+    SW_EXPECT_EQUAL( 1u, Table::getComponentCount( UIStyleFieldTable::of<&WidgetStyle::_opacity>() ) );
+    SW_EXPECT_EQUAL( 0u, Table::getComponentCount( UIStyleFieldTable::of<&WidgetStyle::_font>() ) );
+    SW_EXPECT_EQUAL( 0u, Table::getComponentCount( UIStyleFieldTable::of<&WidgetStyle::_transition>() ) );
 }
 
 /** @brief [UIStyleTest] 수치 필드는 쓴 성분을 그대로 읽고, 그 필드의 멤버에 들어가며, 옆 필드를 건드리지 않는다 */
 SW_TEST_CASE( UIStyleTest, ComponentsReadAndWriteTheirOwnMember )
 {
-    for ( uint32 index = 0; index < Util::kFieldCount; ++index )
+    UIStyleFieldTable::forEachField( UIStyleFieldTable::makeAllBits(), []( UIStyleField field )
     {
-        const UIStyleField field          = Util::toField( index );
-        const uint32       componentCount = UIStyleFieldTable::getComponentCount( field );
+        const uint32 componentCount = UIStyleFieldTable::getComponentCount( field );
         if ( componentCount == 0 )
-            continue;
+            return;
         WidgetStyle   style;
         const float32 arrWrite[4] = { 11.0f, 22.0f, 33.0f, 44.0f };
         style.writeComponents( field, arrWrite );
@@ -109,34 +125,32 @@ SW_TEST_CASE( UIStyleTest, ComponentsReadAndWriteTheirOwnMember )
         }
         // 다른 필드는 기본값 그대로다 — 오프셋이 어긋나면 옆 필드가 바뀐다.
         const WidgetStyle defaults;
-        for ( uint32 other = 0; other < Util::kFieldCount; ++other )
+        UIStyleFieldTable::forEachField( UIStyleFieldTable::makeAllBits() & ~UIStyleFieldTable::makeBit( field ), [&]( UIStyleField other )
         {
-            const uint32 otherCount = UIStyleFieldTable::getComponentCount( Util::toField( other ) );
-            if ( other == index || otherCount == 0 )
-                continue;
+            const uint32 otherCount = UIStyleFieldTable::getComponentCount( other );
             float32 arrActual[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
             float32 arrDefault[4]{ 0.0f, 0.0f, 0.0f, 0.0f };
-            style.readComponents( Util::toField( other ), arrActual );
-            defaults.readComponents( Util::toField( other ), arrDefault );
+            style.readComponents( other, arrActual );
+            defaults.readComponents( other, arrDefault );
             for ( uint32 component = 0; component < otherCount; ++component )
             {
                 SW_EXPECT_NEAR( arrDefault[component], arrActual[component], 0.0f );
             }
-        }
-    }
+        } );
+    } );
 }
 
-/** @brief [UIStyleTest] 오프셋은 실제 멤버를 가리킨다 — 표로 쓴 값을 멤버 이름으로 읽는다 */
+/** @brief [UIStyleTest] 필드로 쓴 값은 그 멤버에 들어간다 — 쓴 값을 멤버 이름으로 읽는다 */
 SW_TEST_CASE( UIStyleTest, ComponentsMapToNamedMembers )
 {
     WidgetStyle   style;
     const float32 arrWrite[4] = { 0.25f, 0.5f, 0.75f, 1.5f };
-    style.writeComponents( UIStyleField::ShadowOffset, arrWrite );
+    style.writeComponents( UIStyleFieldTable::of<&WidgetStyle::_shadowOffset>(), arrWrite );
     SW_EXPECT_NEAR( 0.25f, style._shadowOffset._x, 0.0f );
     SW_EXPECT_NEAR( 0.5f, style._shadowOffset._y, 0.0f );
-    style.writeComponents( UIStyleField::Opacity, arrWrite );
+    style.writeComponents( UIStyleFieldTable::of<&WidgetStyle::_opacity>(), arrWrite );
     SW_EXPECT_NEAR( 0.25f, style._opacity, 0.0f );
-    style.writeComponents( UIStyleField::FocusRingColor, arrWrite );
+    style.writeComponents( UIStyleFieldTable::of<&WidgetStyle::_focusRingColor>(), arrWrite );
     SW_EXPECT_NEAR( 0.25f, style._focusRingColor._x, 0.0f );
     SW_EXPECT_NEAR( 1.5f, style._focusRingColor._w, 0.0f );
 }
@@ -148,14 +162,14 @@ SW_TEST_CASE( UIStyleTest, NonNumericPropertiesIgnoreComponents )
     style._transition         = "Opacity 1 Linear";
     style._font._family       = "Roboto";
     const float32 arrWrite[4] = { 1.0f, 2.0f, 3.0f, 4.0f };
-    style.writeComponents( UIStyleField::Transition, arrWrite );
-    style.writeComponents( UIStyleField::Font, arrWrite );
+    style.writeComponents( UIStyleFieldTable::of<&WidgetStyle::_transition>(), arrWrite );
+    style.writeComponents( UIStyleFieldTable::of<&WidgetStyle::_font>(), arrWrite );
     SW_EXPECT_TRUE( style._transition == "Opacity 1 Linear" );
     SW_EXPECT_TRUE( style._font._family == "Roboto" );
 
     float32 arrRead[4] = { -1.0f, -1.0f, -1.0f, -1.0f };
-    style.readComponents( UIStyleField::Transition, arrRead );
-    style.readComponents( UIStyleField::Font, arrRead );
+    style.readComponents( UIStyleFieldTable::of<&WidgetStyle::_transition>(), arrRead );
+    style.readComponents( UIStyleFieldTable::of<&WidgetStyle::_font>(), arrRead );
     SW_EXPECT_NEAR( -1.0f, arrRead[0], 0.0f );
 }
 
@@ -170,21 +184,21 @@ SW_TEST_CASE( UIStyleTest, CopyFieldMovesOnlyThatField )
     source._transition   = "Opacity 1 Linear";
 
     WidgetStyle target;
-    target.copyFieldFrom( source, UIStyleField::FontSize );
+    target.copyFieldFrom( source, UIStyleFieldTable::of<&WidgetStyle::_fontSize>() );
     SW_EXPECT_NEAR( 42.0f, target._fontSize, 0.0f );
     SW_EXPECT_NEAR( 0.0f, target._padding._x, 0.0f );
     SW_EXPECT_TRUE( target._font._family.empty() );
     SW_EXPECT_TRUE( target._transition.empty() );
 
-    target.copyFieldFrom( source, UIStyleField::Padding );
+    target.copyFieldFrom( source, UIStyleFieldTable::of<&WidgetStyle::_padding>() );
     SW_EXPECT_NEAR( 4.0f, target._padding._w, 0.0f );
 
-    target.copyFieldFrom( source, UIStyleField::Font );
+    target.copyFieldFrom( source, UIStyleFieldTable::of<&WidgetStyle::_font>() );
     SW_EXPECT_TRUE( target._font._family == "Roboto" );
     SW_EXPECT_TRUE( target._font._weight == FontWeight::Bold );
     SW_EXPECT_TRUE( target._transition.empty() );
 
-    target.copyFieldFrom( source, UIStyleField::Transition );
+    target.copyFieldFrom( source, UIStyleFieldTable::of<&WidgetStyle::_transition>() );
     SW_EXPECT_TRUE( target._transition == "Opacity 1 Linear" );
 }
 
@@ -192,7 +206,7 @@ SW_TEST_CASE( UIStyleTest, CopyFieldMovesOnlyThatField )
 SW_TEST_CASE( UIStyleTest, ChangedPropertiesWithMissingStyles )
 {
     UIComputedStyle style;
-    style._setMask = UIStyleFieldTable::makeBit( UIStyleField::Opacity ) | UIStyleFieldTable::makeBit( UIStyleField::Padding );
+    style._setMask = UIStyleFieldTable::makeBit( UIStyleFieldTable::of<&WidgetStyle::_opacity>() ) | UIStyleFieldTable::makeBit( UIStyleFieldTable::of<&WidgetStyle::_padding>() );
     SW_EXPECT_EQUAL( 0u, UIComputedStyle::computeChangedProperties( &style, &style ) );
     SW_EXPECT_EQUAL( 0u, UIComputedStyle::computeChangedProperties( nullptr, nullptr ) );
     SW_EXPECT_EQUAL( style._setMask, UIComputedStyle::computeChangedProperties( &style, nullptr ) );
@@ -204,8 +218,8 @@ SW_TEST_CASE( UIStyleTest, ChangedPropertiesFollowTheMasks )
 {
     UIComputedStyle oldStyle;
     UIComputedStyle newStyle;
-    oldStyle._setMask = UIStyleFieldTable::makeBit( UIStyleField::Opacity );
-    newStyle._setMask = UIStyleFieldTable::makeBit( UIStyleField::FontSize );
+    oldStyle._setMask = UIStyleFieldTable::makeBit( UIStyleFieldTable::of<&WidgetStyle::_opacity>() );
+    newStyle._setMask = UIStyleFieldTable::makeBit( UIStyleFieldTable::of<&WidgetStyle::_fontSize>() );
     SW_EXPECT_EQUAL( oldStyle._setMask | newStyle._setMask, UIComputedStyle::computeChangedProperties( &oldStyle, &newStyle ) );
 
     newStyle._setMask            = oldStyle._setMask;
@@ -222,10 +236,9 @@ SW_TEST_CASE( UIStyleTest, ChangedPropertiesCompareEachFieldByValue )
     UIComputedStyle same = Util::makeAllSet();
     SW_EXPECT_EQUAL( 0u, UIComputedStyle::computeChangedProperties( &base, &same ) );
 
-    for ( uint32 index = 0; index < Util::kFieldCount; ++index )
+    UIStyleFieldTable::forEachField( UIStyleFieldTable::makeAllBits(), [&base]( UIStyleField field )
     {
-        const UIStyleField field          = Util::toField( index );
-        const uint32       componentCount = UIStyleFieldTable::getComponentCount( field );
+        const uint32 componentCount = UIStyleFieldTable::getComponentCount( field );
         for ( uint32 component = 0; component < componentCount; ++component )
         {
             UIComputedStyle changed = Util::makeAllSet();
@@ -235,9 +248,9 @@ SW_TEST_CASE( UIStyleTest, ChangedPropertiesCompareEachFieldByValue )
             changed._value.writeComponents( field, arrValue );
             SW_EXPECT_EQUAL( UIStyleFieldTable::makeBit( field ), UIComputedStyle::computeChangedProperties( &base, &changed ) );
         }
-    }
+    } );
 
-    const uint32    fontBit     = UIStyleFieldTable::makeBit( UIStyleField::Font );
+    const uint32    fontBit     = UIStyleFieldTable::makeBit( UIStyleFieldTable::of<&WidgetStyle::_font>() );
     UIComputedStyle family      = Util::makeAllSet();
     family._value._font._family = "Roboto";
     SW_EXPECT_EQUAL( fontBit, UIComputedStyle::computeChangedProperties( &base, &family ) );
@@ -250,24 +263,22 @@ SW_TEST_CASE( UIStyleTest, ChangedPropertiesCompareEachFieldByValue )
 
     UIComputedStyle transition    = Util::makeAllSet();
     transition._value._transition = "Opacity 1 Linear";
-    SW_EXPECT_EQUAL( UIStyleFieldTable::makeBit( UIStyleField::Transition ), UIComputedStyle::computeChangedProperties( &base, &transition ) );
+    SW_EXPECT_EQUAL( UIStyleFieldTable::makeBit( UIStyleFieldTable::of<&WidgetStyle::_transition>() ), UIComputedStyle::computeChangedProperties( &base, &transition ) );
 }
 
 /** @brief [UIStyleTest] 자기 스타일은 쓴 필드만 비트가 서고 값이 함께 들어간다(값과 비트가 어긋날 길이 없다) */
 SW_TEST_CASE( UIStyleTest, OwnStyleSetsValueAndBitTogether )
 {
     UIOwnStyle own;
-    for ( uint32 index = 0; index < Util::kFieldCount; ++index )
-    {
-        SW_EXPECT_FALSE( own.has( Util::toField( index ) ) );
-    }
+    UIStyleFieldTable::forEachField( UIStyleFieldTable::makeAllBits(), [&own]( UIStyleField field )
+    { SW_EXPECT_FALSE( own.has( field ) ); } );
     SW_EXPECT_NEAR( 18.0f, own.getValue()._fontSize, 0.0f ); // 기본값
 
-    own.set<UIStyleField::FontSize>( 32.0f );
-    own.set<UIStyleField::Transition>( string( "Opacity 1 Linear" ) );
-    SW_EXPECT_TRUE( own.has( UIStyleField::FontSize ) );
-    SW_EXPECT_TRUE( own.has( UIStyleField::Transition ) );
-    SW_EXPECT_FALSE( own.has( UIStyleField::Opacity ) );
+    own.set<&WidgetStyle::_fontSize>( 32.0f );
+    own.set<&WidgetStyle::_transition>( string( "Opacity 1 Linear" ) );
+    SW_EXPECT_TRUE( own.has( UIStyleFieldTable::of<&WidgetStyle::_fontSize>() ) );
+    SW_EXPECT_TRUE( own.has( UIStyleFieldTable::of<&WidgetStyle::_transition>() ) );
+    SW_EXPECT_FALSE( own.has( UIStyleFieldTable::of<&WidgetStyle::_opacity>() ) );
     SW_EXPECT_NEAR( 32.0f, own.getValue()._fontSize, 0.0f );
     SW_EXPECT_TRUE( own.getValue()._transition == "Opacity 1 Linear" );
 }

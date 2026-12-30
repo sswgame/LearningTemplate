@@ -67,11 +67,11 @@
 		<bind source="Gamepad" code="B"/>
 	</action>
 	<action name="Jump" layer="Traversal" trigger="Pressed">
-		<bind source="Keyboard" code="Space"/>
+		<bind name="Primary" source="Keyboard" code="Space"/>
 		<bind source="Gamepad" code="A"/>
 	</action>
 	<action name="Sprint" layer="Traversal" trigger="Down">
-		<bind source="Keyboard" code="LeftShift"/>
+		<bind name="Primary" source="Keyboard" code="LeftShift"/>
 		<bind source="Gamepad" code="LeftThumb"/>
 	</action>
 
@@ -114,10 +114,10 @@
 
 	<!-- 게임 메뉴 — 현황 창과 일시정지. -->
 	<action name="Status" layer="Menu" trigger="Pressed">
-		<bind source="Keyboard" code="F1"/>
+		<bind name="Primary" source="Keyboard" code="F1"/>
 	</action>
 	<action name="Pause" layer="Menu" trigger="Pressed">
-		<bind source="Keyboard" code="P"/>
+		<bind name="Primary" source="Keyboard" code="P"/>
 	</action>
 
 	<!-- 1 · 3인칭 시선 — Look 은 폰의 _lookAction(플레이어 조종자가 조종 회전에 더한다), ToggleMouseLock 은 플레이어 조종자의 _mouseLockAction. -->
@@ -138,7 +138,7 @@
 
 	<!-- 누르는 동안 빨리 감기 — 시계를 미는 디렉터가 읽는다. -->
 	<action name="FastForward" layer="FastForward" trigger="Down">
-		<bind source="Keyboard" code="Space"/>
+		<bind name="Primary" source="Keyboard" code="Space"/>
 	</action>
 
 	<!-- 카메라 확대 — 카메라 디렉터의 _zoomAction(프리셋 <Input> 이 받을 때만 읽는다). 휠은 굴린 칸만큼, 패드 D 패드 위 · 아래는 누름 · 반복마다 한 칸. -->
@@ -159,10 +159,10 @@
 
 	<!-- 게임 시간 빠르기를 한 단계씩 — 명령형 게임(RTS · 도시 건설). -->
 	<action name="Slower" layer="Time" trigger="Pressed">
-		<bind source="Keyboard" code="Minus"/>
+		<bind name="Primary" source="Keyboard" code="Minus"/>
 	</action>
 	<action name="Faster" layer="Time" trigger="Pressed">
-		<bind source="Keyboard" code="Equal"/>
+		<bind name="Primary" source="Keyboard" code="Equal"/>
 	</action>
 
 	<!-- 궤도 카메라 — 카메라 디렉터의 _lookAction · _lookHoldAction. 오른쪽 버튼을 누른 동안 시점. -->
@@ -170,7 +170,7 @@
 		<mouseDelta scale="1"/>
 	</action>
 	<action name="Camera.LookHold" layer="CameraOrbit" trigger="Down">
-		<bind source="Mouse" code="Right"/>
+		<bind name="Primary" source="Mouse" code="Right"/>
 	</action>
 
 	<!-- 퀵슬롯(maps/gameplay/inventory_rules_demo) — 휠 열기와 쪽 넘기기. 폰의 _listButton · _listAnalog 이름이 같고 RadialWheelComponent 가 읽는다. 휠 안 고르기는 오른쪽 스틱 · 마우스다. -->

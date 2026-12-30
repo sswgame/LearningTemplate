@@ -39,6 +39,7 @@
     },
     "_unmarkedEnum": {
         "Source/Engine/World/Navigation/NavPath.h|NavPolyRef": "불투명 id 라 이름 붙은 값 집합이 아니다",
+        "Source/Engine/UI/Style/WidgetStyle.h|UIStyleField": "불투명 id(반사 칸 목록의 자리)라 이름 붙은 값 집합이 아니다",
         "Source/Engine/World/Physics/Scene/DebrisBudget.h|DebrisOwnerID": "불투명 id 라 이름 붙은 값 집합이 아니다",
         "Source/Host/GameHost/HostLaunch.h|EngineStart": "Host 에는 반사 단계가 없어 표식이 아무것도 등록하지 않는다"
     },
