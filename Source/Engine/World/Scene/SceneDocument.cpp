@@ -309,20 +309,44 @@ namespace sw
     SW_ASSET_TYPE( Scene, SceneDocument::kAssetType );
     SW_DATA_INHERITANCE_SCHEMA( Scene, &SceneDocumentInternal::makeInheritanceSchema );
 
+    struct SceneDocument::FileFormat
+    {
+        bool ( SceneDocument::*_read )( const AssetID& );
+        bool ( SceneDocument::*_write )( const AbsolutePath& ) const;
+        SerializeFormat _format;
+
+        /** @brief @p format 의 줄입니다. 씬 파일 형식이 아니면 nullptr 입니다. */
+        static const FileFormat* find( SerializeFormat format )
+        {
+            static constexpr FileFormat kArrFormat[] = {
+                {   &SceneDocument::readXMLAsset, &SceneDocument::writeXMLSource,    SerializeFormat::XML},
+                {&SceneDocument::readBinaryAsset,    &SceneDocument::writeBinary, SerializeFormat::Binary},
+            };
+            return VectorUtil::findBy<&FileFormat::_format>( kArrFormat, format );
+        }
+    };
+
     bool SceneDocument::load( const AssetID& assetID, const SerializeFormat format )
     {
-        if ( format == SerializeFormat::XML )
+        const FileFormat* const pFile = FileFormat::find( format );
+        if ( pFile == nullptr )
         {
-            vector<string> listChain;
-            return loadChained( assetID, listChain );
+            SW_LOG_ERROR_ID( "SceneDocument.UnsupportedLoadFormat", "Scene '%#' is not loaded - scenes are XML or binary, not %#", assetID.view(), EnumNameCache::getEnumName( format ) );
+            return false;
         }
-        if ( format == SerializeFormat::Binary )
-        {
-            return StagedRead::into( *this, [&assetID]( SceneDocument& staged )
-            { return staged.readBinary( assetID ); } );
-        }
-        SW_LOG_ERROR_ID( "SceneDocument.UnsupportedLoadFormat", "Scene '%#' is not loaded - scenes are XML or binary, not %#", assetID.view(), EnumNameCache::getEnumName( format ) );
-        return false;
+        return ( this->*pFile->_read )( assetID );
+    }
+
+    bool SceneDocument::readXMLAsset( const AssetID& assetID )
+    {
+        vector<string> listChain;
+        return loadChained( assetID, listChain );
+    }
+
+    bool SceneDocument::readBinaryAsset( const AssetID& assetID )
+    {
+        return StagedRead::into( *this, [&assetID]( SceneDocument& staged )
+        { return staged.readBinary( assetID ); } );
     }
 
     bool SceneDocument::loadChained( const AssetID& assetID, vector<string>& inoutListChain )
@@ -586,12 +610,13 @@ namespace sw
 
     bool SceneDocument::save( const AbsolutePath& absPath, const SerializeFormat format ) const
     {
-        if ( format == SerializeFormat::XML )
-            return writeXMLSource( absPath );
-        if ( format == SerializeFormat::Binary )
-            return writeBinary( absPath );
-        SW_LOG_ERROR_ID( "SceneDocument.UnsupportedSaveFormat", "Scene '%#' is not saved - scenes are XML or binary, not %#", _name, EnumNameCache::getEnumName( format ) );
-        return false;
+        const FileFormat* const pFile = FileFormat::find( format );
+        if ( pFile == nullptr )
+        {
+            SW_LOG_ERROR_ID( "SceneDocument.UnsupportedSaveFormat", "Scene '%#' is not saved - scenes are XML or binary, not %#", _name, EnumNameCache::getEnumName( format ) );
+            return false;
+        }
+        return ( this->*pFile->_write )( absPath );
     }
 
     bool SceneDocument::writeXMLSource( const AbsolutePath& absPath ) const

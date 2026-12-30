@@ -406,16 +406,37 @@ namespace sw
     {
     }
 
+    struct PrefabAsset::FileFormat
+    {
+        bool ( PrefabAsset::*_read )( const AssetID& );
+        bool ( PrefabAsset::*_write )( const AbsolutePath& ) const;
+        SerializeFormat _format;
+
+        /** @brief @p format 의 줄입니다. 프리팹 파일 형식이 아니면 nullptr 입니다. */
+        static const FileFormat* find( SerializeFormat format )
+        {
+            static constexpr FileFormat kArrFormat[] = {
+                {    &PrefabAsset::readXMLAsset,    &PrefabAsset::writeXMLSource,    SerializeFormat::XML},
+                {&PrefabAsset::readCookedBinary, &PrefabAsset::writeCookedBinary, SerializeFormat::Binary},
+            };
+            return VectorUtil::findBy<&FileFormat::_format>( kArrFormat, format );
+        }
+    };
+
     bool PrefabAsset::load( const AssetID& assetID, const SerializeFormat format )
     {
-        _sourceHash = 0;
-        if ( format == SerializeFormat::Binary )
-            return readCookedBinary( assetID );
-        if ( format != SerializeFormat::XML )
+        _sourceHash                   = 0;
+        const FileFormat* const pFile = FileFormat::find( format );
+        if ( pFile == nullptr )
         {
             SW_LOG_ERROR_ID( "PrefabAsset.JSONNotPrefabFormat", "%# is not a prefab file format (author .prefab.xml): %#", EnumNameCache::getEnumName( format ), assetID.view() );
             return false;
         }
+        return ( this->*pFile->_read )( assetID );
+    }
+
+    bool PrefabAsset::readXMLAsset( const AssetID& assetID )
+    {
         ScopedAssetLoad loadScope( "Prefab", assetID.view() );
         XMLDocument     doc;
         AssetReadOrigin origin;
@@ -776,12 +797,13 @@ namespace sw
 
     bool PrefabAsset::save( const AbsolutePath& absPath, const SerializeFormat format ) const
     {
-        if ( format == SerializeFormat::XML )
-            return writeXMLSource( absPath );
-        if ( format == SerializeFormat::Binary )
-            return writeCookedBinary( absPath );
-        SW_LOG_ERROR_ID( "PrefabAsset.JSONNotPrefabWriteFormat", "%# is not a prefab file format (write .prefab.xml) - nothing was written: %#", EnumNameCache::getEnumName( format ), absPath.str() );
-        return false;
+        const FileFormat* const pFile = FileFormat::find( format );
+        if ( pFile == nullptr )
+        {
+            SW_LOG_ERROR_ID( "PrefabAsset.JSONNotPrefabWriteFormat", "%# is not a prefab file format (write .prefab.xml) - nothing was written: %#", EnumNameCache::getEnumName( format ), absPath.str() );
+            return false;
+        }
+        return ( this->*pFile->_write )( absPath );
     }
 
     bool PrefabAsset::writeCookedBinary( const AbsolutePath& absPath ) const

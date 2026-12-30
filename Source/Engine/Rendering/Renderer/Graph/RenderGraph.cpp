@@ -50,12 +50,7 @@ namespace sw
             passContext._payload     = node._payload;
             passContext._pListAccess = &listAccess;
             passContext.setCommandList( pCmdList );
-            // 끝 접근은 선언 접근에서 시작하고 패스 안 전이만 고친다. 용량은 다시 쓴다.
-            node._listExitAccess.resize( listAccess.size() );
-            for ( size_t index = 0; index < listAccess.size(); ++index )
-            {
-                node._listExitAccess[index] = listAccess[index]._access;
-            }
+            node._listExitAccess.clear(); // 용량은 다시 쓴다
             passContext.setExitAccesses( &node._listExitAccess );
             node._execute( passContext );
         }
@@ -548,13 +543,8 @@ namespace sw
                                   declared._resource.c_str() );
             return;
         }
-        if ( _pListExitAccess == nullptr )
-            return;
-        for ( size_t index = 0; index < _pListAccess->size(); ++index )
-        {
-            if ( ( *_pListAccess )[index]._resource == declared._resource )
-                ( *_pListExitAccess )[index] = target;
-        }
+        if ( _pListExitAccess != nullptr )
+            _pListExitAccess->push_back( RenderGraphResourceAccess{ declared._resource, target, declared._viewable } );
     }
 
     /**
@@ -687,13 +677,11 @@ namespace sw
         }
     }
 
-    void RenderGraph::applyExitAccesses( RenderGraphExecutionContext& context, const Node& node, const vector<RenderGraphResourceAccess>& listAccess )
+    void RenderGraph::applyExitAccesses( RenderGraphExecutionContext& context, const Node& node )
     {
-        SW_ASSERT( node._listExitAccess.size() == listAccess.size() ); // 방금 기록한 패스다(`recordPassBody`)
-        for ( size_t index = 0; index < listAccess.size(); ++index )
+        for ( const RenderGraphResourceAccess& exit : node._listExitAccess )
         {
-            if ( node._listExitAccess[index] != listAccess[index]._access )
-                context.seedAccess( listAccess[index]._resource, node._listExitAccess[index] );
+            context.seedAccess( exit._resource, exit._access );
         }
     }
 
@@ -836,7 +824,7 @@ namespace sw
         if ( node._execute.isBound() == false )
             return;
         recordPassBody( node, listAccess, pList, _pfnPassBarrier );
-        applyExitAccesses( context, node, listAccess );
+        applyExitAccesses( context, node );
     }
 
     void RenderGraph::collectReturnBarriers( RenderGraphExecutionContext& context )
@@ -1285,7 +1273,7 @@ namespace sw
                 for ( const ParallelPassEntry& entry : listPassEntry )
                 {
                     entry.recordBody( *pSerialList );
-                    applyExitAccesses( context, *entry._pNode, *entry._pListAccess );
+                    applyExitAccesses( context, *entry._pNode );
                 }
                 continue;
             }
@@ -1296,7 +1284,7 @@ namespace sw
             recordAndSubmitParallelLevel( taskManager, device );
             for ( const ParallelPassEntry& entry : listPassEntry )
             {
-                applyExitAccesses( context, *entry._pNode, *entry._pListAccess );
+                applyExitAccesses( context, *entry._pNode );
             }
         }
         collectReturnBarriers( context );

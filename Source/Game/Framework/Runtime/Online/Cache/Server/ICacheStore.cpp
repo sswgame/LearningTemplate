@@ -186,7 +186,7 @@ namespace sw
             return false;
         using Check                        = bool ( * )( const CacheRequest& );
         static constexpr Check kArrCheck[] = {
-#define SW_CACHE_OPERATION_CHECK( id, carried, keyType ) &ICacheStoreInternal::isWellFormed##carried,
+#define SW_CACHE_OPERATION_CHECK( id, carried ) &ICacheStoreInternal::isWellFormed##carried,
             SW_CACHE_OPERATION_LIST( SW_CACHE_OPERATION_CHECK )
 #undef SW_CACHE_OPERATION_CHECK
         };

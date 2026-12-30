@@ -203,6 +203,10 @@ namespace sw
         /** @brief 스폰 원형을 버립니다. 상태 · 중첩 노드를 바꾸는 쪽이 부른다(낡은 원형으로 스폰하지 않고 원형 없음 오류로 멈춘다). */
         void discardSpawnTemplate();
 
+        struct FileFormat; ///< `load` · `save` 가 받는 형식마다 읽기 · 쓰기 줄(.cpp). 받는 형식을 더하면 그 표에 한 줄을 더한다
+
+        /** @brief 에셋 id 의 XML 원본을 읽습니다(`load` 의 `XML`). */
+        [[nodiscard]] bool readXMLAsset( const AssetID& assetID );
         /**
          * @brief XML 원본 읽기 입구 둘(`load` · `loadFromFile`)이 읽은 문서를 풉니다.
          * @details 에셋 id 와 디스크 경로는 입구가 형식으로 갈라 읽는다 — 안쪽이 열거형으로 고르면 같은 `string_view` 가 어느 쪽으로도 흘러간다.

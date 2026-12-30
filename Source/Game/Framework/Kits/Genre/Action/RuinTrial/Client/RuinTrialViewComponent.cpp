@@ -33,15 +33,9 @@ namespace sw
         {
             if ( encounter.getCue() != RuinTrialCue::None )
                 return LocalizedText::makeEnumKey( encounter.getCue() );
-            switch ( encounter.findCounterMove() )
-            {
-                case CounterMove::StepIn:
-                    return SW_LOCKEYREF( "RuinTrial", "PerilThrust" );
-                case CounterMove::Jump:
-                    return SW_LOCKEYREF( "RuinTrial", "PerilSweep" );
-                case CounterMove::None:
-                    break;
-            }
+            const CounterMove move = encounter.findCounterMove();
+            if ( move != CounterMove::None )
+                return LocalizedText::makeEnumKey( move );
             return encounter.isBossWindingUp() ? SW_LOCKEYREF( "RuinTrial", "BossWindUp" ) : "";
         }
     } // namespace

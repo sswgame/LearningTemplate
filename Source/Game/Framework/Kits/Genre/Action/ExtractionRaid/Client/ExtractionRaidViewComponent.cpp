@@ -104,10 +104,8 @@ namespace sw
         HUDKey makeHUDKey( const ExtractionRaidRun& run ) const;
         /** @brief 단계마다 HUD 값을 모으고 글을 짜는 표입니다(정의는 아래). 단계를 더하면 그 표에 한 줄을 더합니다. */
         struct PhaseOps;
-        /** @brief 고른 거래 @p offer 를 HUD 값으로 적습니다. */
-        static void fillOffer( const ExtractionRaidRun& run, const ExtractionRaidRun::Offer& offer, HUDKey& inoutKey );
-        /** @brief 고른 거래의 글입니다. */
-        static string formatOffer( const HUDKey& key, const ExtractionRaidCounter& counter, const ItemCatalog& items );
+        /** @brief 거래 종류마다 HUD 값을 적고 글을 짜는 표입니다(정의는 아래). 종류를 더하면 그 표에 한 줄을 더합니다. */
+        struct OfferOps;
         /** @brief @p key 의 값으로 글 세 줄(`_statusLine` · `_choiceLine` · `_promptLine`)을 짭니다. 푸는 것은 글 위젯이다. */
         void formatHUD( const HUDKey& key, const ExtractionRaidCounter& counter, const ItemCatalog& items );
 
@@ -173,6 +171,75 @@ namespace sw
         uint8 _bHUDCached : 1;
     };
 
+    struct ExtractionRaidViewComponent::OfferOps
+    {
+        struct Row
+        {
+            void ( *_fill )( const ExtractionRaidRun& run, const ExtractionRaidRun::Offer& offer, HUDKey& inoutKey ); ///< 그 거래의 글에만 드는 값을 적는다
+            string ( *_format )( const HUDKey& key, const ExtractionRaidCounter& counter, const ItemCatalog& items );
+        };
+
+        static void fillBuy( const ExtractionRaidRun& run, const ExtractionRaidRun::Offer& offer, HUDKey& inoutKey )
+        {
+            inoutKey._offerValue = run.findShops()->computeBuyPrice( run.getShopID(), offer._id ).value_or( 0 );
+        }
+
+        static string formatBuy( const HUDKey& key, const ExtractionRaidCounter&, const ItemCatalog& items )
+        {
+            const ItemDef* const pDef = items.find( key._offer._id );
+            return pDef == nullptr ? string{}
+                                   : SW_LOCALIZED_MESSAGE( "ExtractionRaid", "OfferBuy" ).addKey( "item", pDef->_name ).addInteger( "price", key._offerValue ).addInteger( "money", key._money ).str();
+        }
+
+        static void fillCraft( const ExtractionRaidRun&, const ExtractionRaidRun::Offer&, HUDKey& ) {}
+
+        static string formatCraft( const HUDKey& key, const ExtractionRaidCounter& counter, const ItemCatalog& items )
+        {
+            const RecipeDef* const pRecipe = counter._pRecipes->find( key._offer._id );
+            const ItemDef* const   pDef    = pRecipe != nullptr && pRecipe->_outputs.isEmpty() == false ? items.find( pRecipe->_outputs.getItems().front()._itemID ) : nullptr;
+            return pDef == nullptr ? string{} : SW_LOCALIZED_MESSAGE( "ExtractionRaid", "OfferCraft" ).addKey( "item", pDef->_name ).addInteger( "money", key._money ).str();
+        }
+
+        static void fillQuest( const ExtractionRaidRun& run, const ExtractionRaidRun::Offer& offer, HUDKey& inoutKey )
+        {
+            const QuestLog& quests              = run.getStash().getQuests();
+            inoutKey._questStatus               = quests.getStatus( offer._id );
+            const QuestStep* const     pStage   = quests.findCurrentStage( offer._id );
+            const QuestProgress* const pDone    = quests.findProgress( offer._id );
+            const bool                 bNoStage = pStage == nullptr || pDone == nullptr;
+            if ( inoutKey._questStatus != QuestStatus::Active || bNoStage )
+                return;
+            for ( size_t index = 0; index < pStage->_listObjective.size(); ++index )
+            {
+                inoutKey._offerValue += pDone->_listCount[index];
+                inoutKey._offerNeed += pStage->_listObjective[index]._count;
+            }
+        }
+
+        static string formatQuest( const HUDKey& key, const ExtractionRaidCounter& counter, const ItemCatalog& )
+        {
+            const QuestDef* const pQuest = counter._pQuests->find( key._offer._id );
+            if ( pQuest == nullptr )
+                return string{};
+            const string_view name = pQuest->_name.empty() ? pQuest->_id.view() : string_view{ pQuest->_name };
+            if ( key._questStatus == QuestStatus::Active )
+                return SW_LOCALIZED_MESSAGE( "ExtractionRaid", "OfferQuestActive" ).addKey( "quest", name ).addInteger( "done", key._offerValue ).addInteger( "need", key._offerNeed ).str();
+            if ( key._questStatus == QuestStatus::Completed )
+                return SW_LOCALIZED_MESSAGE( "ExtractionRaid", "OfferQuestDone" ).addKey( "quest", name ).addInteger( "money", key._money ).str();
+            return SW_LOCALIZED_MESSAGE( "ExtractionRaid", "OfferQuest" ).addKey( "quest", name ).addInteger( "money", key._money ).str();
+        }
+
+        static const Row& getRow( ExtractionRaidOfferType type )
+        {
+            static constexpr EnumArray<ExtractionRaidOfferType, Row> kArrRow = EnumArray<ExtractionRaidOfferType, Row>::makeKeyed( {
+                {  ExtractionRaidOfferType::Buy,     { &OfferOps::fillBuy, &OfferOps::formatBuy }},
+                {ExtractionRaidOfferType::Craft, { &OfferOps::fillCraft, &OfferOps::formatCraft }},
+                {ExtractionRaidOfferType::Quest, { &OfferOps::fillQuest, &OfferOps::formatQuest }},
+            } );
+            return kArrRow[type];
+        }
+    };
+
     struct ExtractionRaidViewComponent::PhaseOps
     {
         struct Row
@@ -195,14 +262,17 @@ namespace sw
             }
             const ExtractionRaidRun::Offer* const pOffer = run.findSelectedOffer();
             if ( pOffer != nullptr )
-                fillOffer( run, *pOffer, inoutKey );
+            {
+                inoutKey._offer = *pOffer;
+                OfferOps::getRow( pOffer->_type )._fill( run, *pOffer, inoutKey );
+            }
         }
 
         static void formatBase( const HUDKey& key, const ExtractionRaidCounter& counter, const ItemCatalog& items, string& outChoice, string& outPrompt )
         {
             const ItemDef* const pDef = key._selectedItem.empty() ? nullptr : items.find( key._selectedItem );
             if ( key._offer._id.empty() == false )
-                outChoice = formatOffer( key, counter, items );
+                outChoice = OfferOps::getRow( key._offer._type )._format( key, counter, items );
             else if ( pDef != nullptr ) // 아이템 이름은 현지화 표의 원문이다(`*.items.xml` 의 name)
                 outChoice = SW_LOCALIZED_MESSAGE( "ExtractionRaid", "StashSelected" ).addInteger( "count", key._vaultCount ).addKey( "item", pDef->_name ).addInteger( "amount", key._selectedCount ).str();
             else
@@ -367,71 +437,6 @@ namespace sw
         key._bagCount   = stash.countBagItems();
         PhaseOps::getRow( key._phase )._fill( run, key );
         return key;
-    }
-
-    void ExtractionRaidViewComponent::fillOffer( const ExtractionRaidRun& run, const ExtractionRaidRun::Offer& offer, HUDKey& inoutKey )
-    {
-        inoutKey._offer = offer;
-        switch ( offer._type )
-        {
-            case ExtractionRaidOfferType::Buy:
-            {
-                inoutKey._offerValue = run.findShops()->computeBuyPrice( run.getShopID(), offer._id ).value_or( 0 );
-                break;
-            }
-            case ExtractionRaidOfferType::Craft:
-            {
-                break;
-            }
-            case ExtractionRaidOfferType::Quest:
-            {
-                const QuestLog& quests              = run.getStash().getQuests();
-                inoutKey._questStatus               = quests.getStatus( offer._id );
-                const QuestStep* const     pStage   = quests.findCurrentStage( offer._id );
-                const QuestProgress* const pDone    = quests.findProgress( offer._id );
-                const bool                 bNoStage = pStage == nullptr || pDone == nullptr;
-                if ( inoutKey._questStatus != QuestStatus::Active || bNoStage )
-                    break;
-                for ( size_t index = 0; index < pStage->_listObjective.size(); ++index )
-                {
-                    inoutKey._offerValue += pDone->_listCount[index];
-                    inoutKey._offerNeed += pStage->_listObjective[index]._count;
-                }
-                break;
-            }
-        }
-    }
-
-    string ExtractionRaidViewComponent::formatOffer( const HUDKey& key, const ExtractionRaidCounter& counter, const ItemCatalog& items )
-    {
-        switch ( key._offer._type )
-        {
-            case ExtractionRaidOfferType::Buy:
-            {
-                const ItemDef* const pDef = items.find( key._offer._id );
-                return pDef == nullptr ? string{}
-                                       : SW_LOCALIZED_MESSAGE( "ExtractionRaid", "OfferBuy" ).addKey( "item", pDef->_name ).addInteger( "price", key._offerValue ).addInteger( "money", key._money ).str();
-            }
-            case ExtractionRaidOfferType::Craft:
-            {
-                const RecipeDef* const pRecipe = counter._pRecipes->find( key._offer._id );
-                const ItemDef* const   pDef    = pRecipe != nullptr && pRecipe->_outputs.isEmpty() == false ? items.find( pRecipe->_outputs.getItems().front()._itemID ) : nullptr;
-                return pDef == nullptr ? string{} : SW_LOCALIZED_MESSAGE( "ExtractionRaid", "OfferCraft" ).addKey( "item", pDef->_name ).addInteger( "money", key._money ).str();
-            }
-            case ExtractionRaidOfferType::Quest:
-            {
-                const QuestDef* const pQuest = counter._pQuests->find( key._offer._id );
-                if ( pQuest == nullptr )
-                    return string{};
-                const string_view name = pQuest->_name.empty() ? pQuest->_id.view() : string_view{ pQuest->_name };
-                if ( key._questStatus == QuestStatus::Active )
-                    return SW_LOCALIZED_MESSAGE( "ExtractionRaid", "OfferQuestActive" ).addKey( "quest", name ).addInteger( "done", key._offerValue ).addInteger( "need", key._offerNeed ).str();
-                if ( key._questStatus == QuestStatus::Completed )
-                    return SW_LOCALIZED_MESSAGE( "ExtractionRaid", "OfferQuestDone" ).addKey( "quest", name ).addInteger( "money", key._money ).str();
-                return SW_LOCALIZED_MESSAGE( "ExtractionRaid", "OfferQuest" ).addKey( "quest", name ).addInteger( "money", key._money ).str();
-            }
-        }
-        return string{};
     }
 
     void ExtractionRaidViewComponent::formatHUD( const HUDKey& key, const ExtractionRaidCounter& counter, const ItemCatalog& items )

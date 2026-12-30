@@ -64,13 +64,16 @@ namespace sw
         Right,
     };
 
-    /** @brief 위험 공격을 되받는 움직임입니다(세키로: 찌르기는 파고들어 밟고, 하단 쓸기는 뛰어넘어 밟는다). */
+    /**
+     * @brief 위험 공격을 되받는 움직임입니다(세키로: 찌르기는 파고들어 밟고, 하단 쓸기는 뛰어넘어 밟는다).
+     * @details 표시 이름은 그 움직임을 부르는 위험 공격의 화면 안내 글이다(`LocalizedText::makeEnumKey`).
+     */
     ENUM()
     enum class CounterMove : uint8
     {
-        None = 0, ///< 되받는 움직임이 없다(평범한 공격 · 가만히 있는 전투원)
-        StepIn,   ///< 공격자 쪽으로 파고드는 회피
-        Jump,     ///< 뛰어오름
+        None   ENUMERATOR( Hidden ) = 0,                                      ///< 되받는 움직임이 없다(평범한 공격 · 가만히 있는 전투원)
+        StepIn ENUMERATOR( DisplayName = "Danger: a thrust - roll into it" ), ///< 공격자 쪽으로 파고드는 회피
+        Jump   ENUMERATOR( DisplayName = "Danger: a sweep - jump over it" ),  ///< 뛰어오름
     };
 
     /** @brief `DefenseState::resolve` 의 결과입니다. 피해 · 강인도 피해에 배율을 곱해 씁니다. */

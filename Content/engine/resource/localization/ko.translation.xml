@@ -141,6 +141,10 @@
 		<entry key="Enum.CollisionResponse.Block" text="막기" sourceHash="2b2ae20d26f78ac2" />
 		<entry key="Enum.CollisionResponse.Ignore" text="무시" sourceHash="917734d83f35efa3" />
 		<entry key="Enum.CollisionResponse.Overlap" text="겹침" sourceHash="7ed143cddb1bffa8" />
+		<entry key="Enum.CounterMove.Jump" text="위험: 쓸기 - 뛰어넘는다" sourceHash="bbe83e4ab1f4f27b" />
+		<entry key="Enum.CounterMove.StepIn"
+		       text="위험: 찌르기 - 파고들어 구른다"
+		       sourceHash="5475fd624309b1f4" />
 		<entry key="Enum.FarmTool.Hand" text="손" sourceHash="58ba95d8757c67c0" />
 		<entry key="Enum.FarmTool.Hoe" text="괭이" sourceHash="49683519cdaec3b7" />
 		<entry key="Enum.FarmTool.Seeds" text="씨앗" sourceHash="1ab193968d6033cd" />
@@ -386,8 +390,6 @@
 		<entry key="Revert" text="되돌리기" sourceHash="d89a2e529b31ef43" />
 		<entry key="Reverting in" text="되돌리기까지" sourceHash="9cef80c4c43e7e14" />
 		<entry key="RuinTrial.BossWindUp" text="거인이 내려친다" sourceHash="9e642b7ad59ccfda" />
-		<entry key="RuinTrial.PerilSweep" text="위험: 쓸기 - 뛰어넘는다" sourceHash="bbe83e4ab1f4f27b" />
-		<entry key="RuinTrial.PerilThrust" text="위험: 찌르기 - 파고들어 구른다" sourceHash="5475fd624309b1f4" />
 		<entry key="RuinTrial.PrepareGear" text="장비 {gear}  구르기 {load}" sourceHash="ebee9d30e8261d44" />
 		<entry key="RuinTrial.PrepareTitle" text="시련 준비" sourceHash="c8dc219ced13390a" />
 		<entry key="RuinTrial.Status"
