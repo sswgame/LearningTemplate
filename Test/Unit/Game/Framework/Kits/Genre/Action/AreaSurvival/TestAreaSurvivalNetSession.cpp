@@ -4,6 +4,7 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Game/Framework/Kits/Genre/Action/AreaSurvival/AreaSurvivalCatalog.h"
+#include "Game/Framework/Kits/Genre/Action/AreaSurvival/AreaSurvivalMatch.h"
 #include "Game/Framework/Kits/Genre/Action/AreaSurvival/AreaSurvivalNetSession.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -87,8 +88,13 @@ SW_TEST_CASE( AreaSurvivalNetTest, SessionReadsOnlyItsOwnCommandFormat )
 {
     AreaSurvivalCatalog catalog;
     SW_REQUIRE_TRUE( loadNetCatalog( catalog ) );
+    const RecipeCatalog recipes;
+    LootCatalog         loot;
+    SW_REQUIRE_TRUE( loot.loadFromDetachedText( "<LootCatalog><Table id=\"crate\" rolls=\"1\"><Entry item=\"salvage_scrap\" weight=\"1\"/></Table></LootCatalog>" ) );
+    AreaSurvivalMatch match;
+    SW_REQUIRE_TRUE( match.initialize( catalog, recipes, loot, 3 ) );
     AreaSurvivalNetSession session;
-    SW_REQUIRE_TRUE( session.open( catalog ) ); // 넷 세션이 없으니 혼자 하는 판이다. 받기는 그대로 부른다
+    SW_REQUIRE_TRUE( session.open( match ) ); // 넷 세션이 없으니 혼자 하는 판이다. 받기는 그대로 부른다
     const NetMessageContext context;
     SW_EXPECT_TRUE( session.receive( NetMessageKey<MatchJoinMessage>{}, context, MatchJoinBody{} ) == NetHandleResult::Handled );
 

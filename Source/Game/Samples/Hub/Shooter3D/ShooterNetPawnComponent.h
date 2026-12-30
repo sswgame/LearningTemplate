@@ -55,10 +55,10 @@ namespace sw
 {
     struct CharacterHitResult;
     struct ControlIntent;
-    struct ControlViewTick;
     struct Ray;
     struct ShooterAvatarPose;
 
+    class ControlViewTick;
     class GameObject;
     class GameObjectManager;
     class INetPeers;
