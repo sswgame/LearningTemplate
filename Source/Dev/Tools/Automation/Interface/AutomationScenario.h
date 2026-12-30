@@ -305,7 +305,7 @@ namespace sw
         const vector<AutomationStep>& getSteps() const { return _listStep; }
         /** @brief 시나리오 프레임 @p frameIndex 에서 시작하는 `<AdvanceSimulation>` 진행 구간의 프레임 수입니다. 그 프레임에서 시작하는 구간이 없으면 0 입니다. */
         uint32 findAdvanceSimulationFramesStartingAt( uint32 frameIndex ) const;
-        /** @brief 시나리오 프레임 @p frameIndex 에서 시작하는 모두 그리는 진행(`<AdvanceSimulation render="true">`)의 프레임 수입니다. 없으면 0 입니다. 재지 않는 부하 실행이 걸음을 묶을 때만 읽는다(`AutomationRunner::advanceSimulation`). */
+        /** @brief 시나리오 프레임 @p frameIndex 에서 시작하는 모두 그리는 진행(`<AdvanceSimulation render="true">`)의 프레임 수입니다. 없으면 0 입니다. 부하 시나리오의 실행기만 읽는다(`AutomationRunner::advanceRenderedSimulation`). */
         uint32 findRenderedAdvanceFramesStartingAt( uint32 frameIndex ) const;
         /**
          * @brief 시나리오 프레임 @p frameIndex 의 처음(입력 재생 · 게임 틱 전)에 할 일이 있으면 true 입니다 — 그 프레임에서 시작하는 `<AdvanceSimulation>` 구간,
