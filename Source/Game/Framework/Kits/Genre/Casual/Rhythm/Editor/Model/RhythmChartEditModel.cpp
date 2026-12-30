@@ -311,14 +311,15 @@ namespace sw::editor
 
     bool RhythmChartEditModel::startPreview( string_view musicPath, float32 fromBeat )
     {
-        AudioSubsystem* const pAudio = editor::EditorSubsystem::findSubsystem<AudioSubsystem>();
-        const bool            bReady = pAudio != nullptr && pAudio->isInitialized() && isRuntimeLoaded();
+        AudioSubsystem* const             pAudio = editor::EditorSubsystem::findSubsystem<AudioSubsystem>();
+        AudioSubsystem::MusicTrack* const pMusic = pAudio != nullptr ? pAudio->findMusic() : nullptr;
+        const bool                        bReady = pMusic != nullptr && isRuntimeLoaded();
         if ( bReady == false || musicPath.empty() )
             return false;
-        // 같은 곡이 나고 있어도 새 자리에서 다시 낸다(`playAdaptiveMusic` 은 나고 있는 곡의 자리를 옮기지 않는다)
-        pAudio->stopMusic();
+        // 같은 곡이 나고 있어도 새 자리에서 다시 낸다(`playAdaptive` 는 나고 있는 곡의 자리를 옮기지 않는다)
+        pMusic->stop();
         const float32 seconds = MathUtil::max( 0.0f, _runtime.convertBeatToSeconds( fromBeat ) );
-        _bPreviewActive       = pAudio->playAdaptiveMusic( AssetID{ musicPath }, Duration::fromSeconds( seconds ) ) ? SW_TRUE : SW_FALSE;
+        _bPreviewActive       = pMusic->playAdaptive( AssetID{ musicPath }, Duration::fromSeconds( seconds ) ) ? SW_TRUE : SW_FALSE;
         _bPreviewHeard        = SW_FALSE;
         return _bPreviewActive == SW_TRUE;
     }
@@ -327,10 +328,11 @@ namespace sw::editor
     {
         if ( _bPreviewActive == SW_FALSE )
             return;
-        _bPreviewActive              = SW_FALSE;
-        AudioSubsystem* const pAudio = editor::EditorSubsystem::findSubsystem<AudioSubsystem>();
-        if ( pAudio != nullptr && pAudio->isInitialized() )
-            pAudio->stopMusic();
+        _bPreviewActive                          = SW_FALSE;
+        AudioSubsystem* const             pAudio = editor::EditorSubsystem::findSubsystem<AudioSubsystem>();
+        AudioSubsystem::MusicTrack* const pMusic = pAudio != nullptr ? pAudio->findMusic() : nullptr;
+        if ( pMusic != nullptr )
+            pMusic->stop();
     }
 
     optional<float32> RhythmChartEditModel::updatePreview()

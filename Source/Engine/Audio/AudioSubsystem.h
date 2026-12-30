@@ -6,7 +6,7 @@
  *       값은 같은 이름의 믹서 버스 사용자 볼륨으로 엔진에 전달됩니다.
  * @note 장치가 없으면(Null 백엔드, 장치를 열지 못한 Windows, 테스트) `update` 가 흐른 시간만큼 엔진을 버퍼에 렌더합니다.
  *       재생 상태(끝남, 음악 박자, 가상 보이스)는 장치가 있을 때와 같이 진행합니다. 렌더한 블록은 리스너 등록(`IAudioRenderListener.h` — 개발 덤프 `Dev/Tools/Client/Audio/AudioDumpSubsystem.cpp` 가 붙는다)에 넘깁니다.
- * @note 출력 형식은 협상합니다. 백엔드가 장치를 열어 채널 수와 마스크를 알려 주면(`openDevice`), 스피커 모드(`audio.speakerMode` → `setSpeakerMode`)로 레이아웃을
+ * @note 출력 형식은 협상합니다. 백엔드가 장치를 열어 채널 수와 마스크를 알려 주면(`openDevice`), 스피커 모드(`audio.speakerMode` → `OutputStream::setSpeakerMode`)로 레이아웃을
  *       정하고(`tryResolveLayout`) 엔진을 그 레이아웃으로 만든 뒤 장치가 엔진을 당기기 시작합니다(`startOutput`). 장치가 그만큼의 채널을 갖지 않는 명시 모드는 오류로 멈춥니다.
  */
 #pragma once
@@ -14,6 +14,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -106,6 +107,142 @@ namespace sw
             unique_ptr<LoadedEvents>                       _pLoadedEvents;     ///< 마지막으로 성공한 `loadEvents` 의 결과입니다(게임 스레드만 — 올리고 내리는 쪽은 게임 인스턴스다). 내려도(`unloadEvents`) 남는다.
         };
 
+        /**
+         * @class OutputStream
+         * @brief 출력 장치 하나와 그 스트림의 수명입니다 — 열기 · 스피커 모드 협상 · 닫기 · 유실 뒤 다시 열기, 그리고 장치가 없는 동안의 오프라인 렌더.
+         * @details 여는 길(기동 · 스피커 모드 바꾸기 · 다시 열기)은 모두 `open` 과 `start` 를 지나고, 시작하지 못하면 장치를 버려 오프라인으로 선다.
+         *          바깥이 부르는 것은 유실 알림 · 앱 멈춤 · 스피커 모드 · 상태 조회이고, 여닫는 순서는 서비스가 정한다. `notifyLost` 말고는 게임 스레드가 부른다.
+         */
+        class SW_API OutputStream
+        {
+        public:
+            /** @brief 엔진 @p engine 을 당길 장치 @p pDevice 를 듭니다(엔진은 소유하지 않는다). nullptr 이면 장치 없이 오프라인으로만 렌더합니다. */
+            OutputStream( AudioEngine& engine, unique_ptr<IAudioOutputDevice> pDevice );
+
+            OutputStream( const OutputStream& )            = delete;
+            OutputStream& operator=( const OutputStream& ) = delete;
+
+            /** @brief 장치가 엔진을 당기고 있는지입니다. false 면 `update` 가 렌더합니다. */
+            bool isOpen() const { return _bOpen == SW_TRUE; }
+            /** @brief 지금 스트림의 언더런 수입니다(`IAudioOutputDevice::getUnderrunCount`). 출력이 닫혀 있으면 0 입니다. */
+            uint64 getUnderrunCount() const { return isOpen() ? _pDevice->getUnderrunCount() : 0u; }
+            /**
+             * @brief (아무 스레드 — 장치 콜백 · 스트림 스레드) 장치 출력이 죽었다고 알립니다. 다음 서비스 갱신이 스트림을 닫고 오프라인 렌더로 넘긴 뒤 백오프 간격으로 다시 엽니다.
+             * @details 예전에는 백엔드마다 유실을 따로 다뤘다 — ALSA 는 복원에 지면 쉬지 않고 다시 써 코어 하나를 쓰고 오디오 시계가 실시간보다 빨리 흘렀고, XAudio2 는 유실을 몰라
+             *          렌더가 멈춰 재생 끝남을 기다리는 게임 로직이 영영 기다렸다(감사 P0-13). 언리얼 AudioMixer 의 Null 장치 넘김 → 새 기본 장치 스왑과 같은 자리다.
+             */
+            void notifyLost() { _bLost.store( true, std::memory_order_release ); }
+            /**
+             * @brief 앱이 멈췄습니다 — 장치 출력을 닫고 멈춘 동안 렌더하지 않습니다(Android onPause · 브라우저 탭 숨김에 소리가 계속 나지 않게, 감사 P-6).
+             * @details 언리얼 `FAudioDevice::SuspendContext` · 유니티 `OnApplicationPause` 의 오디오 멈춤 자리다. 재생 상태는 그대로이고 `resume` 뒤 첫 갱신이 장치를 다시 연다.
+             */
+            void suspend();
+            /** @brief 앱이 돌아왔습니다. 다음 갱신이 바로 장치를 다시 엽니다. */
+            void resume();
+            /** @brief 앱 멈춤으로 출력을 닫아 둔 동안 true 입니다. */
+            bool isSuspended() const { return _bSuspended == SW_TRUE; }
+            /**
+             * @brief 스피커 모드를 정합니다. 서비스 초기화 전이면 값만 두고 `open` 이 씁니다. 그 뒤면 스트림을 멈추고 엔진 레이아웃을 바꾼 뒤 다시 엽니다(재생은 이어집니다).
+             * @return 장치가 그 모드만큼의 채널을 갖지 않거나 그래프가 새 레이아웃을 받지 못하면 false 이고 지금 모드와 레이아웃을 그대로 씁니다.
+             */
+            [[nodiscard]] bool setSpeakerMode( AudioSpeakerMode mode );
+
+            // --- 서비스가 부르는 순서: setReopenDelay → open → (엔진 초기화) → start → 프레임마다 closeIfLost · update → shutdown --------------
+
+            /** @brief 장치를 다시 열어 볼 간격을 정합니다(첫 간격과 상한). 장치 없이 시작하면 첫 갱신이 바로 다시 열어 봅니다. */
+            void setReopenDelay( Duration firstDelay, Duration maxDelay );
+            /**
+             * @brief 장치를 열고 스피커 모드로 레이아웃을 정합니다. 장치가 없거나 열리지 않으면 오프라인으로 낼 레이아웃입니다.
+             * @return 장치가 명시 스피커 모드만큼의 채널을 갖지 않으면 장치를 닫고 그 장치의 형식을 오류로 돌려줍니다.
+             */
+            [[nodiscard]] expected<AudioChannelLayout, AudioOutputDeviceInfo> open();
+            /** @brief 연 장치가 엔진의 지금 레이아웃으로 엔진을 당기게 합니다. 시작하지 못하면 장치를 닫고 false 입니다. */
+            bool start();
+            /** @brief 죽었다는 알림(`notifyLost`)이 있으면 출력을 닫고 오프라인으로 넘깁니다. */
+            void closeIfLost();
+            /** @brief 장치가 엔진을 당기지 않는 동안 흐른 시간만큼 엔진을 렌더하고, 백오프 간격이 지났으면 장치를 다시 열어 봅니다. 앱이 멈춘 동안은 아무것도 하지 않습니다. */
+            void update( float32 deltaSeconds );
+            /** @brief 스트림 · 장치를 닫습니다. 돌아온 뒤에는 장치 스레드가 엔진을 당기지 않습니다. */
+            void shutdown();
+
+        private:
+            /** @brief 스트림만 멈춥니다. 장치는 열어 둔다(스피커 모드 바꾸기 · `close`). */
+            void stopStream();
+            /** @brief 열린 장치를 닫고 장치 형식을 비웁니다. */
+            void discardDevice();
+            /** @brief 스트림 · 장치를 닫고 렌더를 게임 스레드로 돌립니다(유실 · 앱 멈춤 · 종료의 공통 몸체). */
+            void close();
+            /** @brief 장치가 엔진을 당기지 않는 동안 엔진의 레이아웃을 바꿉니다. 그래프가 거절하면 false 이고 지금 레이아웃 그대로다. */
+            [[nodiscard]] bool applyChannelLayout( AudioChannelLayout layout );
+            /** @brief 흐른 시간만큼 엔진을 버퍼에 렌더해 재생(끝남 · 박자 · 가상 보이스)을 장치가 있을 때와 같이 진행합니다. */
+            void renderOffline( float32 deltaSeconds );
+            /** @brief 백오프 간격이 지났으면 장치를 다시 열어 출력을 잇습니다. */
+            void retryOpen( float32 deltaSeconds );
+
+        private:
+            AudioEngine&                   _engine;            ///< 장치가 당기는 엔진입니다(서비스 소유).
+            unique_ptr<IAudioOutputDevice> _pDevice;           ///< 출력 장치입니다(없으면 nullptr).
+            AudioOutputDeviceInfo          _deviceInfo;        ///< 열린 장치의 형식입니다(장치가 없으면 채널 수 0).
+            vector<float32>                _listOfflineBlock;  ///< 장치가 없을 때 렌더하는 버퍼입니다.
+            float64                        _offlineFrameDebt;  ///< 장치가 없을 때 아직 렌더하지 않은 프레임(소수)입니다.
+            float64                        _reopenSecondsLeft; ///< 장치를 다시 열어 볼 때까지 남은 시간(초)입니다.
+            ExponentialBackoff             _reopenBackoff;     ///< 장치 다시 열기의 간격입니다 — 성공하면 처음부터.
+            Duration                       _reopenMaxDelay;    ///< 장치 다시 열기 간격의 상한입니다.
+            atomic<bool>                   _bLost;             ///< 장치 출력이 죽었다는 알림입니다(아무 스레드).
+            AudioSpeakerMode               _speakerMode;       ///< 사용자가 고른 스피커 모드입니다.
+            uint8                          _bReady      : 1;   ///< 엔진이 서서 스트림을 여닫을 수 있습니다(첫 `start` 부터 `shutdown` 까지).
+            uint8                          _bDeviceOpen : 1;   ///< 장치를 열었습니다.
+            uint8                          _bOpen       : 1;   ///< 장치가 엔진을 당기고 있습니다.
+            uint8                          _bSuspended  : 1;   ///< 앱 멈춤으로 출력을 닫아 두었습니다.
+            [[maybe_unused]] uint8         _reserved    : 4;
+        };
+
+        /**
+         * @class MusicTrack
+         * @brief 지금 배경음악 한 곡(경로 · 재생 번호)입니다. 클립 하나인 곡과 적응형 음악을 같은 자리에 두어 둘 사이에서도 한 곡만 난다.
+         * @details 엔진이 선 뒤에만 부른다 — 바깥은 `AudioSubsystem::findMusic` 으로 받는다(초기화 전이면 nullptr).
+         */
+        class SW_API MusicTrack
+        {
+        public:
+            /** @brief 엔진 @p engine 으로 음악을 냅니다(소유하지 않음). */
+            explicit MusicTrack( AudioEngine& engine );
+
+            /** @brief 곡을 바꿀 때의 크로스페이드 길이를 정합니다(`EngineConfig::_audio._musicCrossfade`). */
+            void setCrossfade( Duration crossfade ) { _crossfade = crossfade; }
+            /** @brief 배경음악(BGM)을 `music` 버스에서 루프로 재생합니다. 같은 곡이 재생 중이면 다시 시작하지 않고, 다른 곡이면 짧게 크로스페이드합니다. */
+            bool play( const AssetID& assetID );
+            /**
+             * @brief 적응형 음악(`*.music.xml`: 구간, 레이어, 전환)을 시작합니다. 구간은 `getEngine().setMusicSegment` 로 바꾸고, 레이어는 게임 파라미터로 조절합니다.
+             * @param startOffset 시작 구간 안으로 이만큼 들어간 자리부터 냅니다(`AudioEngine::startMusic`). 같은 음악이 나고 있으면 자리를 옮기지 않으니, 옮기려면 먼저 `stop` 한다.
+             * @return 파일을 읽지 못하거나 검사를 통과하지 못하면 false 를 반환합니다.
+             */
+            bool playAdaptive( const AssetID& assetID, Duration startOffset = Duration::zero() );
+            /** @brief 지금 곡을 바로 멈춥니다. */
+            void stop();
+            /** @brief 지금 곡을 일시정지하거나(@p bPaused) 멈춘 자리에서 재개합니다. 적응형 음악은 구간 시계도 함께 섭니다. */
+            void setPaused( bool bPaused );
+            /** @brief 걸어 둔 곡이 있는지입니다(끝난 곡도 `stop` 전까지는 있다). */
+            bool hasTrack() const { return _path.empty() == false; }
+            /** @brief 엔진을 건드리지 않고 곡의 기록만 지웁니다(서비스 종료 — 소리는 엔진이 함께 내린다). */
+            void clear();
+
+        private:
+            /** @brief @p path 의 곡이 지금 나고 있는지입니다. */
+            bool isPlaying( string_view path ) const;
+            /**
+             * @brief 앞 곡을 크로스페이드 길이로 줄여 멈춥니다. 앞 곡이 없으면 false 입니다.
+             * @param bStopAdaptive 적응형 음악 플레이어도 멈춥니다. 적응형 곡을 새로 거는 쪽은 `AudioEngine::startMusic` 이 앞 음악을 스스로 줄이므로 보내지 않습니다.
+             */
+            bool fadeOutPrevious( bool bStopAdaptive );
+
+        private:
+            AudioEngine&   _engine;    ///< 음악을 내는 엔진입니다(서비스 소유).
+            string         _path;      ///< 마지막으로 요청된 곡의 경로입니다.
+            SoundPlayingID _playingID; ///< 그 곡의 재생 id 입니다.
+            Duration       _crossfade; ///< 곡을 바꿀 때의 크로스페이드 길이입니다.
+        };
+
         REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 소리
 
@@ -121,7 +258,7 @@ namespace sw
 
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( IEngineAudio::kOwnerSubsystemName, MemoryTag::Audio );
-        /** @brief 기동 순서의 자리 — 장치를 열지 못해도 오프라인으로 선다. 음성 스트리밍이 태스크를 쓴다(서버는 장치 없는 NullAudioBackend). */
+        /** @brief 기동 순서의 자리 — 장치를 열지 못해도 오프라인으로 선다. 음성 스트리밍이 태스크를 쓴다(전용 서버는 이 폴더를 짓지 않는다). */
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override { shutdown(); }
         void                    resetGameInstanceState( GameInstanceBoundary boundary ) override;
@@ -131,32 +268,11 @@ namespace sw
         span<const utf8* const> getSubsystemDependents() const override;
         /** @brief 초기화가 끝났는지 반환합니다. */
         bool isInitialized() const { return _bInitialized; }
-        /** @brief 출력 장치가 엔진을 당기고 있는지입니다. false 면 `update` 가 렌더합니다. */
-        bool isOutputOpen() const { return _bOutputOpen; }
-        /** @brief 지금 스트림의 언더런 수입니다(`IAudioOutputDevice::getUnderrunCount`). 출력이 닫혀 있으면 0 입니다. */
-        uint64 getOutputUnderrunCount() const { return _bOutputOpen && _pOutputDevice != nullptr ? _pOutputDevice->getUnderrunCount() : 0u; }
-        /**
-         * @brief (아무 스레드 — 장치 콜백 · 스트림 스레드) 장치 출력이 죽었다고 알립니다. 다음 `update` 가 스트림을 닫고 오프라인 렌더로 넘긴 뒤 백오프 간격으로 다시 엽니다.
-         * @details 예전에는 백엔드마다 유실을 따로 다뤘다 — ALSA 는 복원에 지면 쉬지 않고 다시 써 코어 하나를 쓰고 오디오 시계가 실시간보다 빨리 흘렀고, XAudio2 는 유실을 몰라
-         *          렌더가 멈춰 재생 끝남을 기다리는 게임 로직이 영영 기다렸다(감사 P0-13). 언리얼 AudioMixer 의 Null 장치 넘김 → 새 기본 장치 스왑과 같은 자리다.
-         */
-        void notifyOutputLost() { _bOutputLost.store( true, std::memory_order_release ); }
-        /**
-         * @brief (게임 스레드) 앱이 멈췄습니다 — 장치 출력을 닫고 멈춘 동안 렌더하지 않습니다(Android onPause · 브라우저 탭 숨김에 소리가 계속 나지 않게, 감사 P-6).
-         * @details 언리얼 `FAudioDevice::SuspendContext` · 유니티 `OnApplicationPause` 의 오디오 멈춤 자리다. 재생 상태는 그대로이고 `resumeOutput` 뒤 첫 `update` 가 장치를 다시 연다.
-         */
-        void suspendOutput();
-        /** @brief (게임 스레드) 앱이 돌아왔습니다. 다음 `update` 가 바로 장치를 다시 엽니다. */
-        void resumeOutput();
-        /** @brief 앱 멈춤으로 출력을 닫아 둔 동안 true 입니다. */
-        bool isOutputSuspended() const { return _bOutputSuspended != 0; }
-
-        /**
-         * @brief 스피커 모드를 정합니다. 초기화 전이면 값만 두고 `initialize` 가 씁니다. 초기화 뒤면 출력을 멈추고 엔진 레이아웃을 바꾼 뒤 다시 엽니다(재생은 이어집니다).
-         * @return 장치가 그 모드만큼의 채널을 갖지 않거나 그래프가 새 레이아웃을 받지 못하면 false 이고 지금 모드와 레이아웃을 그대로 씁니다.
-         */
-        [[nodiscard]] bool setSpeakerMode( AudioSpeakerMode mode );
-
+        /** @brief 출력 장치와 스트림입니다(유실 알림 · 앱 멈춤 · 스피커 모드 · 언더런). */
+        OutputStream&       getOutput() { return _output; }
+        const OutputStream& getOutput() const { return _output; }
+        /** @brief 배경음악입니다. 초기화 전이거나 내린 뒤면 nullptr 입니다. */
+        MusicTrack* findMusic() { return _bInitialized ? &_music : nullptr; }
         /**
          * @brief 클립 하나를 비동기로 재생합니다. 디코드는 워커에서 합니다.
          * @param bus 보낼 버스입니다. 비어 있으면 `sfx` 입니다(`voice`, `ambient`, `ui` 등).
@@ -164,19 +280,6 @@ namespace sw
          * @return 재생 번호입니다. 경로가 비었거나 에셋이 없으면 0 을 반환합니다.
          */
         SoundPlayingID play( const AssetID& assetID, const hashed_string& bus = hashed_string{}, AudioEmitterID emitterID = AudioEmitterID{} );
-
-        /** @brief 배경음악(BGM)을 `music` 버스에서 루프로 재생합니다. 같은 곡이 재생 중이면 다시 시작하지 않고, 다른 곡이면 짧게 크로스페이드합니다. */
-        bool playMusic( const AssetID& assetID );
-        /**
-         * @brief 적응형 음악(`*.music.xml`: 구간, 레이어, 전환)을 시작합니다. 구간은 `getEngine().setMusicSegment` 로 바꾸고, 레이어는 게임 파라미터로 조절합니다.
-         * @param startOffset 시작 구간 안으로 이만큼 들어간 자리부터 냅니다(`AudioEngine::startMusic`). 같은 음악이 나고 있으면 자리를 옮기지 않으니, 옮기려면 먼저 `stopMusic` 한다.
-         * @return 파일을 읽지 못하거나 검사를 통과하지 못하면 false 를 반환합니다.
-         */
-        bool playAdaptiveMusic( const AssetID& assetID, Duration startOffset = Duration::zero() );
-        /** @brief 현재 재생 중인 배경음악(BGM)을 중지합니다. */
-        void stopMusic();
-        /** @brief 배경음악을 일시정지하거나(@p bPaused) 멈춘 자리에서 재개합니다. 적응형 음악은 구간 시계도 함께 섭니다. */
-        void setMusicPaused( bool bPaused );
 
         /** @brief 마지막으로 읽은 믹서 그래프의 에셋 경로입니다. 코드의 기본 그래프를 쓰면 비어 있습니다. */
         const string& getMixerPath() const { return _mixerPath; }
@@ -235,33 +338,8 @@ namespace sw
             float32       _volume{ 1.0f }; ///< 버스 볼륨이다([0, 1]).
         };
 
-        // 장치 창구 — 장치가 없으면(전용 서버 · 테스트) 열리지 않고 아무것도 하지 않는다.
-        [[nodiscard]] bool openDevice( AudioOutputDeviceInfo& outDevice ) { return _pOutputDevice != nullptr && _pOutputDevice->openDevice( outDevice ); }
-        [[nodiscard]] bool startOutput( AudioChannelLayout layout ) { return _pOutputDevice != nullptr && _pOutputDevice->startOutput( layout ); }
-        void               stopOutput()
-        {
-            if ( _pOutputDevice != nullptr )
-                _pOutputDevice->stopOutput();
-        }
-        void closeDevice()
-        {
-            if ( _pOutputDevice != nullptr )
-                _pOutputDevice->closeDevice();
-        }
-        /** @brief 열린 장치를 닫고 장치 정보를 비웁니다(열려 있지 않아도 정보는 비운다). */
-        void discardDevice();
-        /** @brief 죽은 출력을 닫고 오프라인으로 넘깁니다(게임 스레드, `update`). */
-        void closeLostOutput();
-        /** @brief 장치가 엔진을 당기지 않는 동안 엔진의 레이아웃을 바꾸고 오프라인 블록을 맞춥니다. 그래프가 거절하면 false 이고 지금 레이아웃 그대로다. */
-        [[nodiscard]] bool applyChannelLayout( AudioChannelLayout layout );
-        /** @brief 스트림만 멈추고 렌더 스레드 권한을 놓습니다. 장치는 열어 둔다(스피커 모드 바꾸기 · `closeOutput`). */
-        void stopStream();
-        /** @brief 스트림 · 장치를 닫고 렌더를 게임 스레드로 돌립니다(`closeLostOutput` · `suspendOutput` · `shutdown` 의 공통 몸체). */
-        void closeOutput();
         /** @brief 믹서 창이 버스 상태를 바꿨다고 적고 엔진에 바로 건 판으로 둡니다(`setToolBus*`). */
         void markMixerToolEdited();
-        /** @brief 장치 없이 도는 동안 백오프 간격이 지났으면 장치를 다시 열어 엔진의 지금 레이아웃으로 출력을 잇습니다(게임 스레드, `update`). */
-        void retryOpenOutput( float32 deltaSeconds );
         /** @brief 소리 그래프 파일이고 클립 캐시가 이미 읽어 둔 것이면 캐시의 경로를 @p outGraphPath 에 돌려줍니다(핫 리로드 대상). */
         [[nodiscard]] bool tryGetLoadedGraphPath( string_view assetPath, hashed_string& outGraphPath ) const;
         /** @brief 사용자 설정이 정한 볼륨 · 음소거를 엔진 믹서에 겁니다(`initialize`). @p bClearToolState 면 먼저 믹서 창이 건 버스 상태를 지운다(도구 상태를 되돌린 뒤 `update`). */
@@ -309,32 +387,18 @@ namespace sw
         };
 
     private:
-        unique_ptr<AudioEngine> _pEngine; /**< 오디오 엔진입니다. */
-        /** @brief 출력 장치입니다(없으면 nullptr). 엔진 뒤에 선언해 먼저 사라진다 — 장치 스레드가 사라진 엔진을 당기지 않는다. */
-        unique_ptr<IAudioOutputDevice> _pOutputDevice;
-        SoundPlayer                    _soundPlayer;          /**< 소리 창구입니다(`ISoundPlayer`). */
-        EngineAudio                    _engineAudio;          /**< 프레임 창구입니다(`IEngineAudio`). */
-        vector<BusVolume>              _listBusVolume;        /**< 사용자 버스 볼륨 [0,1] 입니다. master · music · sfx 는 처음부터 1 로 들어 있어 설정 믹스가 늘 다시 건다. */
-        vector<float32>                _listOfflineBlock;     /**< 장치가 없을 때 렌더하는 버퍼입니다. */
-        string                         _musicPath;            /**< 마지막으로 요청된 배경음악 경로입니다. */
-        string                         _mixerPath;            /**< 마지막으로 읽은 믹서 그래프 경로입니다. */
-        SoundPlayingID                 _musicPlayingID;       /**< 배경음악 재생 id 입니다. */
-        float64                        _offlineFrameDebt;     /**< 장치가 없을 때 아직 렌더하지 않은 프레임(소수)입니다. */
-        float64                        _reopenSecondsLeft;    /**< 장치를 다시 열어 볼 때까지 남은 시간(초)입니다(`retryOpenOutput`). */
-        ExponentialBackoff             _reopenBackoff;        /**< 장치 다시 열기의 간격입니다 — 성공하면 처음부터. `initialize` 가 설정의 첫 간격으로 만든다. */
-        Duration                       _reopenMaxDelay;       /**< 장치 다시 열기 간격의 상한입니다(`EngineConfig::_audio._reopenMaxDelay`). */
-        Duration                       _musicCrossfade;       /**< 곡을 바꿀 때의 크로스페이드 길이입니다(`EngineConfig::_audio._musicCrossfade`). */
-        atomic<bool>                   _bOutputLost;          /**< 장치 출력이 죽었다는 알림입니다(`notifyOutputLost` — 아무 스레드). */
-        AudioOutputDeviceInfo          _device;               /**< 열린 장치의 형식입니다(장치가 없으면 채널 수 0). */
-        ToolState<bool>                _bMixerToolEdited;     /**< 믹서 창이 버스 상태를 바꿨는지입니다. 되돌려지면 판이 바뀌어 `update` 가 설정 값으로 다시 건다. */
-        uint32                         _appliedMixerRevision; /**< 엔진 믹서에 반영한 `_bMixerToolEdited` 의 판입니다. */
-        AudioSpeakerMode               _speakerMode;          /**< 사용자가 고른 스피커 모드입니다. */
-        uint8                          _bMuted           : 1; /**< 음소거 상태입니다. */
-        uint8                          _bGamePaused      : 1; /**< 엔진에 마지막으로 넘긴 게임 일시정지입니다. */
-        uint8                          _bDeviceOpen      : 1; /**< 장치를 열었는지입니다. */
-        uint8                          _bOutputOpen      : 1; /**< 장치가 엔진을 당기고 있는지입니다. */
-        uint8                          _bInitialized     : 1; /**< initialize 가 끝났는지입니다. */
-        uint8                          _bOutputSuspended : 1; /**< 앱 멈춤으로 출력을 닫아 두었는지입니다(`suspendOutput`). */
+        unique_ptr<AudioEngine> _pEngine;              /**< 오디오 엔진입니다. */
+        OutputStream            _output;               /**< 출력 장치와 스트림입니다. 엔진 뒤에 선언해 먼저 사라진다 — 장치 스레드가 사라진 엔진을 당기지 않는다. */
+        MusicTrack              _music;                /**< 배경음악 한 곡입니다. */
+        SoundPlayer             _soundPlayer;          /**< 소리 창구입니다(`ISoundPlayer`). */
+        EngineAudio             _engineAudio;          /**< 프레임 창구입니다(`IEngineAudio`). */
+        vector<BusVolume>       _listBusVolume;        /**< 사용자 버스 볼륨 [0,1] 입니다. master · music · sfx 는 처음부터 1 로 들어 있어 설정 믹스가 늘 다시 건다. */
+        string                  _mixerPath;            /**< 마지막으로 읽은 믹서 그래프 경로입니다. */
+        ToolState<bool>         _bMixerToolEdited;     /**< 믹서 창이 버스 상태를 바꿨는지입니다. 되돌려지면 판이 바뀌어 `update` 가 설정 값으로 다시 건다. */
+        uint32                  _appliedMixerRevision; /**< 엔진 믹서에 반영한 `_bMixerToolEdited` 의 판입니다. */
+        uint8                   _bMuted       : 1;     /**< 음소거 상태입니다. */
+        uint8                   _bGamePaused  : 1;     /**< 엔진에 마지막으로 넘긴 게임 일시정지입니다. */
+        uint8                   _bInitialized : 1;     /**< initialize 가 끝났는지입니다. */
 
         SW_SUBSYSTEM_SLOT( AudioSubsystem, Optional, GameVisible );
     };

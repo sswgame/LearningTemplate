@@ -80,12 +80,12 @@ namespace sw
             return AAUDIO_CALLBACK_RESULT_CONTINUE;
         }
 
-        /** @brief 오류 콜백 — 장치가 사라지면(헤드폰 뽑기 · 블루투스 끊김) 스트림이 멈춘다. 서비스에 알린다(`AudioSubsystem::notifyOutputLost`). */
+        /** @brief 오류 콜백 — 장치가 사라지면(헤드폰 뽑기 · 블루투스 끊김) 스트림이 멈춘다. 서비스에 알린다(`AudioSubsystem::OutputStream::notifyLost`). */
         static void onError( AAudioStream* /*pStream*/, void* pUserData, aaudio_result_t error )
         {
             AAudioAudioBackend* const pBackend = static_cast<AAudioAudioBackend*>( pUserData );
             SW_LOG_WARNING_ID( "AAudioAudioBackend.StreamLost", "AAudio output stream stopped (%#)", AAudio_convertResultToText( error ) );
-            pBackend->_service.notifyOutputLost(); // 서비스가 오프라인으로 넘기고 기본 장치를 다시 연다
+            pBackend->_service.getOutput().notifyLost(); // 서비스가 오프라인으로 넘기고 기본 장치를 다시 연다
         }
     };
 

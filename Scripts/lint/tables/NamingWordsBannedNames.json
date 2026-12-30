@@ -14152,6 +14152,14 @@
     "kAnySegment": "AudioVoicePool::kAnyMusicSegment — 음악 보이스 고르기는 풀이 한다(2026-12-30)",
     "_musicFrameCount": "AudioMusicPlayer::_clock — 음악 시계는 플레이어가 든다(2026-12-30)",
     "_mapEventState": "AudioEventState::_mapEvent — 이벤트별 기록은 이벤트 상태 단위가 든다(2026-12-30)",
+    "notifyOutputLost": "AudioSubsystem::OutputStream::notifyLost — 출력 장치의 수명은 OutputStream 이 든다(2026-12-30)",
+    "suspendOutput": "AudioSubsystem::OutputStream::suspend — 출력 장치의 수명은 OutputStream 이 든다(2026-12-30)",
+    "resumeOutput": "AudioSubsystem::OutputStream::resume — 출력 장치의 수명은 OutputStream 이 든다(2026-12-30)",
+    "isOutputOpen": "AudioSubsystem::OutputStream::isOpen — 출력 장치의 수명은 OutputStream 이 든다(2026-12-30)",
+    "isOutputSuspended": "AudioSubsystem::OutputStream::isSuspended — 출력 장치의 수명은 OutputStream 이 든다(2026-12-30)",
+    "getOutputUnderrunCount": "AudioSubsystem::OutputStream::getUnderrunCount — 출력 장치의 수명은 OutputStream 이 든다(2026-12-30)",
+    "closeLostOutput": "AudioSubsystem::OutputStream::closeIfLost — 출력 장치의 수명은 OutputStream 이 든다(2026-12-30)",
+    "retryOpenOutput": "AudioSubsystem::OutputStream::retryOpen — 출력 장치의 수명은 OutputStream 이 든다(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

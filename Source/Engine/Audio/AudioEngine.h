@@ -66,7 +66,7 @@ namespace sw
     class SW_API AudioEngine
     {
     public:
-        /** @brief 클립 하나를 이벤트 없이 바로 재생할 때의 설정입니다. `AudioSubsystem::play` 와 `playMusic` 이 씁니다. */
+        /** @brief 클립 하나를 이벤트 없이 바로 재생할 때의 설정입니다. `AudioSubsystem::play` 와 `AudioSubsystem::MusicTrack::play` 가 씁니다. */
         struct ClipPlayParams
         {
             hashed_string    _attenuation{};          ///< 감쇠 프리셋 이름이다. 비었거나 에미터가 0 이면 공간화하지 않는다(2D).
