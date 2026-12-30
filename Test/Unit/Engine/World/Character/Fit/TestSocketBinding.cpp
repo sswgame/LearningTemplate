@@ -15,10 +15,11 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Physics/Scene/ISocketPhysicsBody.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Math/MatrixTestCompare.h"
+#include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -40,11 +41,9 @@ namespace
     struct SocketAttachmentComponentTestAccess
     {
         static constexpr const utf8* kReturnToSocket = "returnToSocket";
-        static constexpr const utf8* kSetPhysicsBody = "setPhysicsBody";
         static constexpr const utf8* kGetReturnProgress = "getReturnProgress";
 
         static bool    returnToSocket( SocketAttachmentComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kReturnToSocket ); }
-        static void    setPhysicsBody( SocketAttachmentComponent& self, Component* pBodyComponent, ISocketPhysicsBody* pBody ) { test::ReflectedMethod<void( Component*, ISocketPhysicsBody* )>::call( self, kSetPhysicsBody, pBodyComponent, pBody ); }
         static float32 getReturnProgress( const SocketAttachmentComponent& self ) { return test::ReflectedMethod<float32()>::call( self, kGetReturnProgress ); }
     };
 } // namespace
@@ -76,44 +75,25 @@ namespace
 
     struct SocketBindingTestInternal
     {
-        /** @brief 물리 바디 흉내 — 시작 변환에서 속도로 움직인다(시간은 테스트가 넘김). */
-        class FakePhysicsBody final : public ISocketPhysicsBody
-        {
-        public:
-            float4x4 _startWorld{};
-            float3   _velocity{};
-            float32  _elapsed{ 0.0f };
-            int32    _beginCount{ 0 };
-            int32    _endCount{ 0 };
-            uint8    _bRunning : 1;
+        static constexpr uint32  kFallFrameCount = 30;   ///< 떨어지는 것을 보는 프레임 수(반 초)
+        static constexpr float32 kFallSpeed      = 2.0f; ///< 물리로 뗄 때 아래로 주는 속도
+        static constexpr float32 kFallDistance   = 1.0f; ///< 그동안 내려가는 거리(중력 없음)
+        static constexpr float32 kFallTolerance  = 0.1f; ///< 감쇠와 한 프레임 보간만큼의 차이
 
-            FakePhysicsBody()
-                : _bRunning{ SW_FALSE }
-            {
-            }
-            void beginPhysics( const float4x4& worldTransform, const float3& linearVelocity ) override
-            {
-                _startWorld = worldTransform;
-                _velocity   = linearVelocity;
-                _elapsed    = 0.0f;
-                _bRunning   = SW_TRUE;
-                ++_beginCount;
-            }
-            void endPhysics() override
-            {
-                _bRunning = SW_FALSE;
-                ++_endCount;
-            }
-            [[nodiscard]] bool tryGetBodyWorldTransform( float4x4& outWorldTransform ) const override
-            {
-                if ( _bRunning == false )
-                    return false;
-                outWorldTransform = _startWorld;
-                outWorldTransform.setTranslation( _startWorld.getTranslation() + _velocity * _elapsed );
-                return true;
-            }
-            void advance( float32 seconds ) { _elapsed += seconds; }
+        /** @brief 유닛의 루트 씬 컴포넌트가 무엇인지입니다. */
+        enum class UnitRoot : uint8
+        {
+            Scene = 0, ///< 씬 컴포넌트(강체 없음)
+            RigidBody, ///< 동적 강체(중력 없음)
         };
+
+        /** @brief @p unit 에 중력을 받지 않는 동적 상자 강체를 답니다. */
+        static RigidBodyComponent* addUnitBody( GameObject& unit )
+        {
+            RigidBodyComponent* pBody = test::PhysicsTestBodies::addBox( unit, float3{}, float3{ 0.1f, 0.1f, 0.1f }, PhysicsBodyType::Dynamic );
+            pBody->setGravityFactor( 0.0f );
+            return pBody;
+        }
 
         /** @brief 소켓을 가진 쪽(캐릭터)과 붙을 단위(무기) 한 벌. */
         struct Fixture
@@ -123,14 +103,16 @@ namespace
             GameObject*             _pUnit{ nullptr };
             SceneComponent*         _pHolderScene{ nullptr };
             SceneComponent*         _pUnitScene{ nullptr };
+            RigidBodyComponent*     _pUnitBody{ nullptr }; ///< `UnitRoot::RigidBody` 일 때 `_pUnitScene` 과 같은 컴포넌트
             SocketAttachmentComponent* _pBinding{ nullptr };
 
-            Fixture()
+            explicit Fixture( UnitRoot unitRoot = UnitRoot::Scene )
                 : _pHolder{ _manager.createGameObject( hashed_string( "Holder" ) ) }
             {
                 _pUnit        = _manager.createGameObject( hashed_string( "Sword" ) );
                 _pHolderScene = _pHolder->addComponent<SceneComponent>();
-                _pUnitScene   = _pUnit->addComponent<SceneComponent>();
+                _pUnitBody    = unitRoot == UnitRoot::RigidBody ? addUnitBody( *_pUnit ) : nullptr;
+                _pUnitScene   = _pUnitBody != nullptr ? _pUnitBody : _pUnit->addComponent<SceneComponent>();
                 _pBinding     = _pUnit->addComponent<SocketAttachmentComponent>();
                 _pHolderScene->setLocalPosition( float3( 1.0f, 2.0f, 3.0f ) );
                 _pHolderScene->setLocalRotation( float3( 0.0f, MathUtil::kHalfPi, 0.0f ) );
@@ -192,31 +174,61 @@ SW_TEST_CASE( SocketBindingTest, ReleaseKeepsBoundWorldTransform )
 }
 
 /**
- * @brief [SocketBindingTest] 떼어 물리 — 바디가 붙어 있던 월드에서 시작하고, 첫 프레임은 그 자리, 이후 바디 변환을 읽는다
+ * @brief [SocketBindingTest] 떼어 물리 — 붙은 동안 키네마틱이던 강체가 붙어 있던 자리에서 동적으로 바뀌어 받은 속도로 움직이고, 되돌아가면 다시 키네마틱이다
  */
 SW_TEST_CASE( SocketBindingTest, PhysicsReleaseStartsBodyAtBoundTransform )
 {
     using Internal = SocketBindingTestInternal;
-    Internal::Fixture             fixture;
-    Internal::FakePhysicsBody body;
-    SocketAttachmentComponentTestAccess::setPhysicsBody( *fixture._pBinding, fixture._pBinding, &body ); // 바디가 유닛의 씬 컴포넌트가 아니다 — 틱이 바디 자리를 옮겨 쓴다
+    Internal::Fixture fixture{ Internal::UnitRoot::RigidBody };
     SW_REQUIRE_TRUE( fixture._pBinding->attachToSocket( fixture._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
-    SW_EXPECT_EQUAL( 1, body._endCount ); // 붙으면 바디는 손을 따른다(물리를 끈다)
+    SW_EXPECT_TRUE( fixture._pUnitBody->getBodyType() == PhysicsBodyType::Kinematic );
+    test::PhysicsTestBodies::runFrames( fixture._manager, 2 );
     const float4x4 boundWorld = fixture._pUnitScene->getWorldMatrix();
-    SW_REQUIRE_TRUE( fixture._pBinding->release( SocketReleaseMode::Physics, float3( 0.0f, -2.0f, 0.0f ) ) );
-    SW_EXPECT_EQUAL( 1, body._beginCount );
-    SW_EXPECT_TRUE( Internal::isNear( boundWorld, body._startWorld, 1.0e-5f ) );
-    SW_EXPECT_TRUE( fixture._pBinding->canEverTick() );
+    SW_EXPECT_TRUE( Internal::isNear( Internal::makeSocket() * fixture._pHolderScene->getWorldMatrix(), boundWorld, 1.0e-4f ) ); // 바디가 서도 손을 따른다
 
-    fixture._manager.update( GameSeconds{ 0.016f } ); // 바디가 아직 움직이지 않았다 — 첫 프레임은 붙어 있던 자리
+    SW_REQUIRE_TRUE( fixture._pBinding->release( SocketReleaseMode::Physics, float3( 0.0f, -Internal::kFallSpeed, 0.0f ) ) );
+    SW_EXPECT_TRUE( fixture._pUnitBody->getBodyType() == PhysicsBodyType::Dynamic );
     SW_EXPECT_TRUE( Internal::isNear( boundWorld, fixture._pUnitScene->getWorldMatrix(), 1.0e-4f ) );
-    body.advance( 0.5f );
-    fixture._manager.update( GameSeconds{ 0.016f } );
-    SW_EXPECT_TRUE( Internal::isNear( boundWorld.getTranslation() + float3( 0.0f, -1.0f, 0.0f ), fixture._pUnitScene->getWorldPosition(), 1.0e-4f ) );
+    SW_EXPECT_FALSE( fixture._pBinding->canEverTick() ); // 강체가 제 트랜스폼을 쓴다
 
-    // 되돌아가면 바디를 끝낸다.
+    test::PhysicsTestBodies::runFrames( fixture._manager, Internal::kFallFrameCount );
+    SW_EXPECT_TRUE( Internal::isNear( boundWorld.getTranslation() - float3( 0.0f, Internal::kFallDistance, 0.0f ), fixture._pUnitScene->getWorldPosition(), Internal::kFallTolerance ) );
+
     SW_REQUIRE_TRUE( SocketAttachmentComponentTestAccess::returnToSocket( *fixture._pBinding ) );
-    SW_EXPECT_EQUAL( 2, body._endCount );
+    SW_EXPECT_TRUE( fixture._pUnitBody->getBodyType() == PhysicsBodyType::Kinematic );
+}
+
+/**
+ * @brief [SocketBindingTest] 시작(`onBeginPlay`) 전에 붙인 부품의 강체도 붙는 순간 키네마틱이다(외형은 부품을 스폰한 자리에서 바로 붙인다)
+ */
+SW_TEST_CASE( SocketBindingTest, AttachBeforeBeginPlayMakesTheBodyKinematic )
+{
+    using Internal = SocketBindingTestInternal;
+    Internal::Fixture          fixture;
+    GameObject*                pUnit    = fixture._manager.createGameObject( hashed_string( "Dagger" ) );
+    RigidBodyComponent*        pBody    = Internal::addUnitBody( *pUnit );
+    SocketAttachmentComponent* pBinding = pUnit->addComponent<SocketAttachmentComponent>();
+    SW_REQUIRE_TRUE( pBinding->attachToSocket( fixture._pHolder, hashed_string( "HandL" ), Internal::makeSocket() ) );
+    SW_EXPECT_TRUE( pBody->getBodyType() == PhysicsBodyType::Kinematic );
+}
+
+/**
+ * @brief [SocketBindingTest] 강체가 루트의 자식이면 물리로 떼도 루트는 제자리이고 강체만 받은 속도로 떨어진다(루트를 바디로 끌면 자식이 또 옮겨져 이동이 불어난다)
+ */
+SW_TEST_CASE( SocketBindingTest, PhysicsReleaseOfChildBodyLeavesTheRootInPlace )
+{
+    using Internal = SocketBindingTestInternal;
+    SW_EXPECT_LOG( "SocketBinding.RigidBodyNotRoot" );
+    Internal::Fixture   fixture;
+    RigidBodyComponent* pBody = Internal::addUnitBody( *fixture._pUnit );
+    SW_REQUIRE_TRUE( fixture._pBinding->attachToSocket( fixture._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
+    test::PhysicsTestBodies::runFrames( fixture._manager, 2 );
+    const float3 boundPosition = fixture._pUnitScene->getWorldPosition();
+
+    SW_REQUIRE_TRUE( fixture._pBinding->release( SocketReleaseMode::Physics, float3( 0.0f, -Internal::kFallSpeed, 0.0f ) ) );
+    test::PhysicsTestBodies::runFrames( fixture._manager, Internal::kFallFrameCount );
+    SW_EXPECT_TRUE( Internal::isNear( boundPosition, fixture._pUnitScene->getWorldPosition(), 1.0e-4f ) );
+    SW_EXPECT_TRUE( Internal::isNear( boundPosition - float3( 0.0f, Internal::kFallDistance, 0.0f ), pBody->getWorldPosition(), Internal::kFallTolerance ) );
 }
 
 /**
@@ -254,9 +266,7 @@ SW_TEST_CASE( SocketPartPoolTest, StoresDetachedInactivePartsAndRefusesDroppedOn
     SW_EXPECT_EQUAL( uint64{ 2 }, pool.getTakeMissCount().get() ); // 없는 에셋 하나 + 다 꺼낸 뒤 하나
 
     // 물리로 떨어진 부품(떨군 무기)은 받지 않는다 — 부르는 쪽이 지운다.
-    Internal::Fixture             dropRig;
-    Internal::FakePhysicsBody body;
-    SocketAttachmentComponentTestAccess::setPhysicsBody( *dropRig._pBinding, dropRig._pUnitScene, &body );
+    Internal::Fixture dropRig{ Internal::UnitRoot::RigidBody };
     SW_REQUIRE_TRUE( dropRig._pBinding->attachToSocket( dropRig._pHolder, hashed_string( "HandR" ), Internal::makeSocket() ) );
     SW_REQUIRE_TRUE( dropRig._pBinding->release( SocketReleaseMode::Physics ) );
     SocketPartPoolSubsystem& dropPool = dropRig._manager.getSubsystem<SocketPartPoolSubsystem>();

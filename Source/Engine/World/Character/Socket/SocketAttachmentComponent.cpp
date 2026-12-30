@@ -7,9 +7,9 @@
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
-#include "Engine/World/Physics/Scene/ISocketPhysicsBody.h"
 
 namespace sw
 {
@@ -42,6 +42,24 @@ namespace sw
                 scene.setLocalRotation( rotation.getEulerAngles() );
                 scene.setLocalScale( scale );
             }
+
+            /** @brief 강체를 동적으로 바꾸고 시작 속도를 줍니다. 부착이 이미 그 자리에 놓았으므로 바디는 순간이동하지 않는다. */
+            static void startSimulation( const SceneComponent& root, RigidBodyComponent& body, const float3& linearVelocity )
+            {
+                if ( &root != &body )
+                    SW_LOG_WARNING_ID( "SocketBinding.RigidBodyNotRoot", "'%#': 강체가 루트 씬 컴포넌트가 아니라 강체와 그 아래만 떨어지고 루트는 제자리에 남는다", body.getOwner().getName().c_str() );
+                body.setBodyType( PhysicsBodyType::Dynamic );
+                body.setLinearVelocity( linearVelocity );
+                body.wake();
+            }
+
+            /** @brief 강체를 멈추고 계층을 따르는 키네마틱으로 되돌립니다(동적으로 남으면 계층과 싸운다). */
+            static void stopSimulation( RigidBodyComponent& body )
+            {
+                body.setLinearVelocity( float3{} );
+                body.setAngularVelocity( float3{} );
+                body.setBodyType( PhysicsBodyType::Kinematic );
+            }
         };
     } // namespace
 
@@ -51,11 +69,9 @@ namespace sw
         , _returnFrom{}
         , _socketName{}
         , _holder{}
-        , _physicsBodyComponent{}
-        , _pPhysicsBody{ nullptr }
         , _returnElapsed{ 0.0f }
     {
-        // 쉬는 단위는 비용이 없다. 틱은 물리와 되돌아가기 동안만 켠다(`enterState`).
+        // 쉬는 단위는 비용이 없다. 틱은 되돌아가기 동안만 켠다(`enterState`).
         setCanEverTick( false );
     }
 
@@ -65,18 +81,6 @@ namespace sw
         SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr )
             return;
-        if ( _state == SocketBindingState::ReleasedPhysics )
-        {
-            // 바디가 이 씬 컴포넌트면 물리가 이미 제 트랜스폼을 썼다. 행렬로 되읽어 다시 쓰면 회전이 반올림만큼 바뀌고, 강체는 그것을 바깥이 옮긴 것으로 보아
-            // 프레임마다 바디를 그린 자세로 되돌린다(리플레이 키 복원 뒤 바닥에 닿은 칼이 갈렸다).
-            if ( _physicsBodyComponent == pScene->getHandle() )
-                return;
-            const ISocketPhysicsBody* pBody = resolvePhysicsBody();
-            float4x4                  bodyWorld;
-            if ( pBody != nullptr && pBody->tryGetBodyWorldTransform( bodyWorld ) )
-                pScene->setWorldTransform( bodyWorld );
-            return;
-        }
         if ( _state != SocketBindingState::Returning )
             return;
         float4x4 target;
@@ -103,31 +107,16 @@ namespace sw
         _returnFrom.setTranslation( _returnFrom.getTranslation() + delta );
     }
 
-    void SocketAttachmentComponent::onBeginPlay()
-    {
-        Component::onBeginPlay();
-        linkOwnerRigidBody();
-    }
-
-    void SocketAttachmentComponent::linkOwnerRigidBody()
-    {
-        // 같은 오브젝트의 강체가 물리 바디다. 코드가 따로 정했으면 그것을 둔다.
-        RigidBodyComponent* pBody = getOwner().getComponent<RigidBodyComponent>();
-        if ( pBody != nullptr && resolvePhysicsBody() == nullptr )
-            setPhysicsBody( pBody, &pBody->getSocketPhysicsBody() );
-    }
-
     bool SocketAttachmentComponent::resumeReleasedPhysics( const float4x4& worldTransform )
     {
-        SceneComponent* pScene = findOwnerScene();
         // 시작 전에도 부른다(상태 복원이 막 스폰한 부품). 시작을 기다리면 바디가 키네마틱으로 먼저 서고 다음 프레임에야 동적으로 바뀐다.
-        linkOwnerRigidBody();
-        ISocketPhysicsBody* pBody = resolvePhysicsBody();
+        SceneComponent*     pScene = findOwnerScene();
+        RigidBodyComponent* pBody  = getOwner().getComponent<RigidBodyComponent>();
         if ( pScene == nullptr || pBody == nullptr )
             return false;
         pScene->detachFromComponent( AttachRule::KeepWorld );
         pScene->setWorldTransform( worldTransform );
-        pBody->beginPhysics( worldTransform, float3::Zero ); // 속도는 물리 상태가 되돌린다
+        SocketAttachmentComponentInternal::startSimulation( *pScene, *pBody, float3::Zero ); // 속도는 물리 상태가 되돌린다
         enterState( SocketBindingState::ReleasedPhysics );
         return true;
     }
@@ -142,13 +131,6 @@ namespace sw
     {
         const GameObjectManager* pManager = _holder.isValid() ? findManager() : nullptr;
         return pManager != nullptr ? pManager->resolveGameObject( _holder ) : nullptr;
-    }
-
-    ISocketPhysicsBody* SocketAttachmentComponent::resolvePhysicsBody() const
-    {
-        // 인터페이스 포인터는 핸들이 살아 있다고 확인될 때만 쓴다. 바디 컴포넌트가 먼저 사라질 수 있다.
-        const GameObjectManager* pManager = _pPhysicsBody != nullptr ? findManager() : nullptr;
-        return pManager != nullptr && pManager->resolveComponent( _physicsBodyComponent ) != nullptr ? _pPhysicsBody : nullptr;
     }
 
     bool SocketAttachmentComponent::tryComputeSocketWorld( float4x4& outWorldTransform ) const
@@ -176,10 +158,9 @@ namespace sw
         }
         SocketAttachmentComponentInternal::setLocalTransform( *pScene, _socketInHolder );
         enterState( SocketBindingState::Attached );
-        // 붙은 동안 강체는 손을 따르는 키네마틱이다(동적으로 남으면 계층과 싸운다).
-        ISocketPhysicsBody* pBody = resolvePhysicsBody();
-        if ( pBody != nullptr )
-            pBody->endPhysics();
+        // 붙은 동안 강체는 손을 따르는 히트박스다. 데이터가 동적이어도 붙는 순간 키네마틱이 된다.
+        if ( RigidBodyComponent* const pBody = getOwner().getComponent<RigidBodyComponent>() )
+            SocketAttachmentComponentInternal::stopSimulation( *pBody );
         return true;
     }
 
@@ -187,9 +168,8 @@ namespace sw
     {
         if ( _state != SocketBindingState::ReleasedPhysics )
             return;
-        ISocketPhysicsBody* pBody = resolvePhysicsBody();
-        if ( pBody != nullptr )
-            pBody->endPhysics();
+        if ( RigidBodyComponent* const pBody = getOwner().getComponent<RigidBodyComponent>() )
+            SocketAttachmentComponentInternal::stopSimulation( *pBody );
     }
 
     void SocketAttachmentComponent::endPhysics()
@@ -205,8 +185,7 @@ namespace sw
         _state = state;
         if ( state != SocketBindingState::Returning )
             _returnElapsed = 0.0f;
-        const bool bNeedsTick = state == SocketBindingState::ReleasedPhysics || state == SocketBindingState::Returning;
-        setCanEverTick( bNeedsTick ); // 지금 값과 견주지 않는다 — 틱 중이면 앞서 미룬 반대 요청이 큐에 있을 수 있다. 같은 값은 세터가 거른다
+        setCanEverTick( state == SocketBindingState::Returning ); // 지금 값과 견주지 않는다 — 틱 중이면 앞서 미룬 반대 요청이 큐에 있을 수 있다. 같은 값은 세터가 거른다
     }
 
     bool SocketAttachmentComponent::attachToSocket( GameObject* pHolder, const hashed_string& socketName, const float4x4& socketInHolder )
@@ -238,7 +217,7 @@ namespace sw
         SceneComponent* pScene = findOwnerScene();
         if ( pScene == nullptr || _state != SocketBindingState::Attached )
             return false;
-        ISocketPhysicsBody* pBody = resolvePhysicsBody();
+        RigidBodyComponent* pBody = getOwner().getComponent<RigidBodyComponent>();
         if ( mode == SocketReleaseMode::Physics && pBody == nullptr )
             return false;
         // 월드 위치를 유지하며 뗀다. 뗀 뒤 첫 프레임이 붙어 있던 위치다.
@@ -247,7 +226,7 @@ namespace sw
         pScene->setWorldTransform( boundWorld );
         if ( mode == SocketReleaseMode::Physics )
         {
-            pBody->beginPhysics( boundWorld, linearVelocity );
+            SocketAttachmentComponentInternal::startSimulation( *pScene, *pBody, linearVelocity );
             enterState( SocketBindingState::ReleasedPhysics );
             return true;
         }
@@ -294,21 +273,6 @@ namespace sw
             return attachToHolder();
         enterState( SocketBindingState::ReleasedAnimated );
         return returnToSocket();
-    }
-
-    void SocketAttachmentComponent::setPhysicsBody( Component* pBodyComponent, ISocketPhysicsBody* pBody )
-    {
-        if ( pBodyComponent == nullptr || pBody == nullptr )
-        {
-            endPhysicsIfRunning();
-            _physicsBodyComponent = ComponentHandle{};
-            _pPhysicsBody         = nullptr;
-            if ( _state == SocketBindingState::ReleasedPhysics )
-                enterState( SocketBindingState::ReleasedAnimated );
-            return;
-        }
-        _physicsBodyComponent = pBodyComponent->getHandle();
-        _pPhysicsBody         = pBody;
     }
 
     float32 SocketAttachmentComponent::getReturnProgress() const

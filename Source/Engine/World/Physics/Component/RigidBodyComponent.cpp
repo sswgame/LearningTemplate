@@ -28,38 +28,9 @@ namespace sw
         constexpr float32 kRigidBodyDefaultDamping = 0.05f;
     } // namespace
 
-    RigidBodyComponent::SocketPhysics::SocketPhysics( RigidBodyComponent& owner )
-        : _owner{ owner }
-    {
-    }
-
-    void RigidBodyComponent::SocketPhysics::beginPhysics( const float4x4& /*worldTransform*/, const float3& linearVelocity )
-    {
-        // 부착이 이미 그 자리에 놓았다(월드 자리를 지켜 뗐다) — 바디는 순간이동 없이 동적으로 바뀌고 시작 속도를 받는다.
-        _owner.setBodyType( PhysicsBodyType::Dynamic );
-        _owner.setLinearVelocity( linearVelocity );
-        _owner.wake();
-    }
-
-    void RigidBodyComponent::SocketPhysics::endPhysics()
-    {
-        _owner.setLinearVelocity( float3{} );
-        _owner.setAngularVelocity( float3{} );
-        _owner.setBodyType( PhysicsBodyType::Kinematic );
-    }
-
-    bool RigidBodyComponent::SocketPhysics::tryGetBodyWorldTransform( float4x4& outWorldTransform ) const
-    {
-        if ( _owner.getBodyHandle().isValid() == false )
-            return false;
-        outWorldTransform = _owner.getWorldMatrix();
-        return true;
-    }
-
     RigidBodyComponent::RigidBodyComponent( GameObject& owner )
         : RigidBodyBaseComponent{ owner, kRigidBodyDefaultDamping }
         , _motion{ *this }
-        , _socketPhysics{ *this }
         , _pendingField{}
         , _frameField{}
     {
