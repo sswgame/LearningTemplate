@@ -250,8 +250,10 @@ namespace sw
         /** @brief `play` · `playFromFrame` 의 공통 시작입니다. @p startFrame 이 없으면 진행 방향의 처음에서 튼다. */
         void startPlayback( optional<int32> startFrame, PlayDirection direction );
         void applyTimeline( const SequencePlaybackStep& step );
-        /** @brief 민 구간(`_pendingStep`)을 적용하고, 그 갱신에서 멈췄으면 끝냅니다(게임 스레드, 틱 밖). */
+        /** @brief 틱이 민 구간(`_pendingStep`)이 있으면 적용하고, 그 갱신에서 끝에 닿았으면 끝냅니다(게임 스레드, 틱 밖). */
         void applyPendingStep();
+        /** @brief 끝에 닿아 멈춘 재생을 정상 끝으로 끝냅니다. 알림을 들은 쪽이 이미 끝냈거나 다시 틀었으면 아무것도 하지 않는다. */
+        void finishIfAtEnd();
         /** @brief 재생을 끝냅니다(클래스 머리말의 재생 계약). @p type 는 기록에 남길 끝의 종류입니다. 쥔 것이 없으면 아무것도 하지 않는다. */
         void endPlayback( SequenceHistoryType type );
         /** @brief 카메라 신호의 초 단위 값과 대상을 채워 알리고 기록합니다. */
@@ -309,12 +311,14 @@ namespace sw
         PROPERTY( NoSave )
         uint8 _bSkipRequested : 1; ///< 원격 재생에서 건너뛰기를 눌렀다(`consumeSkipRequest`). 저장하지 않는다
         PROPERTY( NoSave )
+        uint8 _bPlaybackActive : 1; ///< 튼 재생을 아직 끝내지 않았다. 끝에 닿은 플레이어는 멈춰 있어도(`isPlaying` 거짓) 끝내기 전까지 참이다. 저장하지 않는다
+        PROPERTY( NoSave )
         CutsceneControl _cutscene; ///< 재생 동안 건 컷씬 조작. 저장하지 않고 복원이 다시 건다
         PROPERTY( NoSave )
         SequencePlayer _player; ///< 진행은 상태 코덱(`serializeState`)이 싣는다
-        /** @brief 이번 틱이 민 재생 구간입니다 — 틱 뒤 작업이 묶인 오브젝트에 적용한다(틱 뒤 작업은 값을 캡처하지 않는다). 저장하지 않는다. */
+        /** @brief 이번 틱이 민 재생 구간입니다 — 틱 뒤 작업이 묶인 오브젝트에 적용한다(틱 뒤 작업은 값을 캡처하지 않는다). 끝낸 재생의 구간을 적용하지 않도록 끝내기가 비운다. 저장하지 않는다. */
         PROPERTY( NoSave )
-        SequencePlaybackStep _pendingStep;
+        optional<SequencePlaybackStep> _pendingStep;
         PROPERTY( NoSave )
         SequencePlayback _playback; ///< 재생이 씬에 건 것. 되돌릴 값만 상태 코덱(`serializeState`)이 싣고 나머지는 복원이 다시 세운다
         /** @brief 최근 재생 기록입니다. 저장하지 않는다. */

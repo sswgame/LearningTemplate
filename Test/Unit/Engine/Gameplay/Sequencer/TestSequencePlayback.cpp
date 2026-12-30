@@ -838,6 +838,115 @@ SW_TEST_CASE( SequencePlaybackTest, ComponentSkipToEndFinishesOnce )
     SW_EXPECT_EQUAL( 1u, finishedCount );
 }
 
+/** @brief [SequencePlaybackTest] 결함: 틱이 구간을 민 뒤 그 틱 뒤 작업 앞에서 멈추면 지난 구간을 되돌린 오브젝트에 다시 쓰고 정상 끝을 거짓으로 알렸다 */
+SW_TEST_CASE( SequencePlaybackTest, StopBeforeThePostTickJobDoesNotFinish )
+{
+    using Util = SequencePlaybackTestUtil;
+    GameObjectManager        manager;
+    GameObject*              pHero   = nullptr;
+    SequencePlayerComponent* pPlayer = Util::makeScene( manager, pHero );
+    SW_REQUIRE_NOT_NULL( pPlayer );
+    pPlayer->setSequence( Util::makeMoveSequence( SequenceFinishPolicy::RestoreState ) );
+    pPlayer->setBinding( 1, pHero->getHandle() );
+    uint32             finishedCount = 0;
+    const Subscription finished      = pPlayer->registerFinished( SW_DELEGATE_LAMBDA( OnSequenceFinishedDelegate, [&finishedCount]()
+    { ++finishedCount; } ) );
+
+    // 0.05 초는 재생 도중, 1 초는 끝에 닿아 플레이어가 이미 멈춘 때다.
+    for ( const float32 deltaSeconds : { 0.05f, 1.0f } )
+    {
+        pPlayer->play();
+        {
+            TickContext context{ pPlayer->getOwner(), GameSeconds{ deltaSeconds } };
+            pPlayer->onTick( context );
+        }
+        pPlayer->stop();
+        manager.update( GameSeconds{ 0.0f } ); // 틱 뒤 큐를 비운다
+        SW_EXPECT_EQUAL( 0u, finishedCount );
+        SW_EXPECT_NEAR( 1.0f, Util::readX( *pHero ), 1e-4f );
+        SW_EXPECT_FALSE( pHero->isActiveSelf() );
+    }
+    SW_EXPECT_EQUAL( 2u, pPlayer->getHistory().countOfType( SequenceHistoryType::Stopped ) );
+    SW_EXPECT_EQUAL( 0u, pPlayer->getHistory().countOfType( SequenceHistoryType::Finished ) );
+}
+
+/** @brief [SequencePlaybackTest] 결함: 끝 프레임의 이벤트를 들은 쪽이 멈추거나 다시 틀면 그 갱신이 정상 끝을 거짓으로 알리거나 새 재생을 끝냈다 */
+SW_TEST_CASE( SequencePlaybackTest, EventHandlerStopOrReplayIsNotFinished )
+{
+    for ( const bool bReplay : { false, true } )
+    {
+        GameObjectManager        manager;
+        SequencePlayerComponent* pPlayer = manager.createGameObject( hashed_string( "Director" ) )->addComponent<SequencePlayerComponent>();
+        SW_REQUIRE_NOT_NULL( pPlayer );
+        pPlayer->setSequence( SequenceStepTestUtil::makeEventSequence() );
+        uint32             finishedCount = 0;
+        const Subscription finished      = pPlayer->registerFinished( SW_DELEGATE_LAMBDA( OnSequenceFinishedDelegate, [&finishedCount]()
+        { ++finishedCount; } ) );
+        const Subscription crossed       = pPlayer->registerSequenceEvent( SequencePlayerComponent::OnSequenceEventDelegate( [pPlayer, bReplay]( const SequencePlayerComponent::FiredEvent& event )
+        {
+            if ( event._item._name != "E10" )
+                return;
+            if ( bReplay )
+                pPlayer->play();
+            else
+                pPlayer->stop();
+        } ) );
+
+        pPlayer->play();
+        SequencePlaybackTestUtil::update( manager, *pPlayer, 1.0f ); // 끝 프레임까지 한 번에 간다
+        SW_EXPECT_EQUAL( bReplay, pPlayer->isPlaying() );
+        SW_EXPECT_EQUAL( 0u, finishedCount );
+        SW_EXPECT_EQUAL( 1u, pPlayer->getHistory().countOfType( SequenceHistoryType::Stopped ) );
+        pPlayer->stop();
+    }
+}
+
+/** @brief [SequencePlaybackTest] 결함: 카메라 신호를 들은 쪽이 시퀀스를 바꾸면 같은 갱신의 이벤트를 앞 에셋의 해제된 항목에서 읽었다. 끝 신호에서 다시 틀면 끝내기가 새 재생을 끝냈다 */
+SW_TEST_CASE( SequencePlaybackTest, CameraSignalHandlerMaySwapOrReplay )
+{
+    GameObjectManager manager;
+    GameObject*       pCut = manager.createGameObject( hashed_string( "Cut" ) );
+    (void)pCut->addComponent<CameraComponent>();
+    SequencePlayerComponent* pPlayer = manager.createGameObject( hashed_string( "Director" ) )->addComponent<SequencePlayerComponent>();
+    SW_REQUIRE_NOT_NULL( pPlayer );
+    SequenceAsset     asset = SequenceStepTestUtil::makeEventSequence();
+    SequenceTrackItem cut{};
+    cut._type    = SequenceItemType::CameraCut;
+    cut._binding = asset.addBinding( "Cut" );
+    cut._start   = 0;
+    cut._end     = 10;
+    asset._listItem.push_back( cut );
+    pPlayer->setBinding( cut._binding, pCut->getHandle() );
+
+    vector<string>     listFired;
+    const Subscription crossed = pPlayer->registerSequenceEvent( SequencePlayerComponent::OnSequenceEventDelegate( [&listFired]( const SequencePlayerComponent::FiredEvent& event )
+    { listFired.push_back( event._item._name ); } ) );
+    {
+        const Subscription swap = pPlayer->registerCameraSignal( OnSequenceCameraSignalDelegate( [pPlayer]( const SequenceCameraSignal& signal )
+        {
+            if ( signal._type == SequenceCameraSignalType::CutBegin )
+                pPlayer->setSequence( SequenceAsset{} );
+        } ) );
+        pPlayer->setSequence( asset );
+        pPlayer->play();
+        SW_EXPECT_FALSE( pPlayer->isPlaying() );
+        SW_REQUIRE_EQUAL( size_t( 1 ), listFired.size() );
+        SW_EXPECT_TRUE( listFired[0] == "E0" );
+    }
+
+    const Subscription replay = pPlayer->registerCameraSignal( OnSequenceCameraSignalDelegate( [pPlayer]( const SequenceCameraSignal& signal )
+    {
+        if ( signal._type == SequenceCameraSignalType::PlaybackEnd && pPlayer->getHistory().countOfType( SequenceHistoryType::Started ) == 2 )
+            pPlayer->play();
+    } ) );
+    pPlayer->setSequence( asset );
+    pPlayer->play();
+    pPlayer->stop();
+    SW_EXPECT_TRUE( pPlayer->isPlaying() ); // 끝 신호에서 튼 재생이 산다
+    pPlayer->stop();
+    SW_EXPECT_FALSE( pPlayer->isPlaying() );
+}
+
 /** @brief [SequencePlaybackTest] 구간 섞임 가중치: 머리 4 프레임 동안 오르고 꼬리 2 프레임 동안 내린다(곡선은 블렌드 표), 구간 밖은 0 */
 SW_TEST_CASE( SequencePlaybackTest, SectionEaseWeightRisesAndFalls )
 {

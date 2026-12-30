@@ -49,6 +49,7 @@ namespace sw
         , _bTimelineOnly{ SW_FALSE }
         , _bRemoteDriven{ SW_FALSE }
         , _bSkipRequested{ SW_FALSE }
+        , _bPlaybackActive{ SW_FALSE }
         , _cutscene{}
         , _player{}
         , _pendingStep{}
@@ -85,8 +86,10 @@ namespace sw
         io.header( kSequencePlayerStateFormat );
         _playback.serializeState( io, _player );
         const bool bRestored = io.isReading() && io.isOk();
-        if ( bRestored && _player.isPlaying() )
-            _bRemoteDriven = bRemoteDriven;
+        if ( bRestored == false || _player.isPlaying() == false )
+            return;
+        _bPlaybackActive = SW_TRUE;
+        _bRemoteDriven   = bRemoteDriven;
     }
 
     void SequencePlayerComponent::onStateApplied( bool bRestored )
@@ -105,7 +108,8 @@ namespace sw
         {
             _player.stop();
             _playback.discardRestore();
-            _bRemoteDriven = SW_FALSE; // `serializeState` 가 다시 세운 표지다 — 잇지 못한 재생의 것이다
+            _bPlaybackActive = SW_FALSE;
+            _bRemoteDriven   = SW_FALSE; // `serializeState` 가 다시 세운 표지다 — 잇지 못한 재생의 것이다
             return;
         }
         _player.setLoopMode( _loopMode );
@@ -165,7 +169,6 @@ namespace sw
         // 건너뛰기는 남의 오브젝트에 끝 상태를 쓰므로 틱 뒤에 한다. 빨리감기 배율은 이번 갱신 전에 건다.
         if ( readCutsceneInput() )
         {
-            _pendingStep = SequencePlaybackStep::makeEmpty( _player.getCurrentFrame() );
             context.deferPostTickOnComponent( *this, []( SequencePlayerComponent& self )
             { (void)self.skipToEnd(); } );
             return;
@@ -178,15 +181,26 @@ namespace sw
 
     void SequencePlayerComponent::applyPendingStep()
     {
-        applyTimeline( _pendingStep );
+        // 틱과 이 작업 사이에 재생을 멈추거나 다시 틀었으면 민 구간이 없다.
+        if ( _pendingStep.has_value() == false )
+            return;
+        const SequencePlaybackStep step = *_pendingStep;
+        _pendingStep.reset(); // 알림을 들은 쪽이 `advance` 를 불러도 같은 구간을 다시 적용하지 않는다
+        applyTimeline( step );
         applyConfine();
+        finishIfAtEnd();
+    }
+
+    void SequencePlayerComponent::finishIfAtEnd()
+    {
         // 루프가 아니면 끝 프레임을 적용한 갱신에서 플레이어가 멈춘다 — 그때 끝낸다.
-        if ( _player.isPlaying() == false )
+        if ( _bPlaybackActive == SW_TRUE && _player.isPlaying() == false )
             endPlayback( SequenceHistoryType::Finished );
     }
 
     void SequencePlayerComponent::advance( float32 seconds )
     {
+        applyPendingStep(); // 틱이 민 구간을 덮어쓰면 그 구간의 이벤트를 잃는다
         if ( _player.isPlaying() == false || seconds <= 0.0f )
             return;
         _pendingStep = _player.update( seconds );
@@ -228,6 +242,7 @@ namespace sw
             _player.playFromFrame( *startFrame, direction );
         else
             _player.play( direction );
+        _bPlaybackActive = SW_TRUE;
         _history.record( SequenceHistoryType::Started, _player.getCurrentFrame(), kSequenceNoBinding, _sequencePath.path() );
         applyTimeline( _player.getStartStep() );
     }
@@ -243,7 +258,7 @@ namespace sw
             return false;
         // 끝 프레임으로 점프해 그 상태를 적용하고(이벤트는 쏘지 않는다) 정상 끝을 지난다 — 덮던 컷이 있으면 끝내기가 시네마틱 끝을 낸다.
         applyTimeline( _player.skipToEnd() );
-        endPlayback( SequenceHistoryType::Finished );
+        finishIfAtEnd();
         return true;
     }
 
@@ -365,9 +380,11 @@ namespace sw
 
     void SequencePlayerComponent::endPlayback( SequenceHistoryType type )
     {
-        const bool bWasPlaying = _player.isPlaying() || type == SequenceHistoryType::Finished;
+        const bool bWasPlaying = _bPlaybackActive == SW_TRUE;
         const bool bHoldsState = _playback.isHolding() || _cutscene.isHolding();
-        _bSkipRequested        = SW_FALSE; // 끝난 재생의 요청은 다음 재생에 넘기지 않는다
+        _bPlaybackActive       = SW_FALSE; // 알리기 전에 내린다 — 들은 쪽이 다시 멈춰도 끝내기가 되돌아 들어오지 않는다
+        _pendingStep.reset();
+        _bSkipRequested = SW_FALSE; // 끝난 재생의 요청은 다음 재생에 넘기지 않는다
         // 원격 표지도 끝난 재생의 것이다. 서버의 끝보다 로컬 끝(끝 프레임 · 다시 틀기)이 먼저 오면 다음 로컬 재생의 건너뛰기가 서버 요청으로만 남았다.
         if ( bWasPlaying )
             _bRemoteDriven = SW_FALSE;
@@ -399,19 +416,23 @@ namespace sw
             listSignal.push_back( signal );
         }
         broadcastCameraSignals( listSignal ); // 컷 카메라가 아직 살아 있을 때 알린다(듣는 쪽이 그 화면에서 섞는다)
-        if ( bWasPlaying )
+        if ( bWasPlaying && _bPlaybackActive == SW_FALSE )
         {
             SequenceCameraSignal endSignal;
             endSignal._type = SequenceCameraSignalType::PlaybackEnd;
             _cameraSignalMulticast.broadcast( endSignal ); // 컷이 덮지 않은 때 끝나도 예고한 것(대기 뷰)을 거둔다. 항목이 없는 신호라 기록에 남기지 않는다
         }
-        if ( _cutscene.getRateScale() != 1.0f )
-            (void)_player.setPlayRate( _playRate ); // 빨리감기를 놓은 속도다(거절되면 플레이어가 오류를 남긴다)
-        _cutscene.release();
-        // 정상 끝(끝 프레임 · 건너뛰기)은 위치를 끝에 둔다(언리얼 OnFinished · GoToEndAndStop) — 멈춤(Stop)만 처음으로 되감는다.
-        if ( type != SequenceHistoryType::Finished )
-            _player.stop();
-        _playback.release( makePlaybackContext() );
+        // 신호를 들은 쪽이 다시 틀었으면 그 시작이 앞 재생의 것을 이미 거뒀다. 지금 쥔 것은 새 재생의 것이라 놓지 않는다.
+        if ( _bPlaybackActive == SW_FALSE )
+        {
+            if ( _cutscene.getRateScale() != 1.0f )
+                (void)_player.setPlayRate( _playRate ); // 빨리감기를 놓은 속도다(거절되면 플레이어가 오류를 남긴다)
+            _cutscene.release();
+            // 정상 끝(끝 프레임 · 건너뛰기)은 위치를 끝에 둔다(언리얼 OnFinished · GoToEndAndStop) — 멈춤(Stop)만 처음으로 되감는다.
+            if ( type != SequenceHistoryType::Finished )
+                _player.stop();
+            _playback.release( makePlaybackContext() );
+        }
         if ( bWasPlaying == false )
             return;
         _history.record( type, frame, kSequenceNoBinding, _sequencePath.path() );
@@ -541,17 +562,7 @@ namespace sw
             _history.record( SequenceHistoryType::Span, _player.getCurrentFrame(), pItem->_binding, pItem->_name );
         }
 
-        // 카메라 신호는 듣는 쪽이 있거나 기록할 때만 모은다(신호도 사본이라 핸들러가 시퀀스를 바꿔도 안전하다).
-        if ( _cameraSignalMulticast.isBound() || build::kShipping == false )
-        {
-            vector<SequenceCameraSignal> listSignal;
-            SequenceTimelineUtil::collectPlaybackCameraSignals( _player.getAsset(), step, listSignal );
-            broadcastCameraSignals( listSignal );
-        }
-        if ( applied._listCrossedEvent.empty() )
-            return;
-
-        // 사본으로 알린다. 지난 항목은 플레이어가 가진 에셋의 원소라, 핸들러가 다른 시퀀스를 설정하면(`setSequence`) 남은 포인터가 무효가 된다.
+        // 알림은 모두 사본으로 한다. 지난 항목은 플레이어가 가진 에셋의 원소라, 카메라 신호나 이벤트를 들은 쪽이 다른 시퀀스를 설정하면(`setSequence`) 포인터가 무효가 된다.
         const SequenceBindingView view = _playback.makeBindingView( context );
         vector<FiredEvent>        listEvent;
         listEvent.reserve( applied._listCrossedEvent.size() );
@@ -561,7 +572,17 @@ namespace sw
             event._item   = *pItem;
             event._target = view.findHandle( pItem->_binding );
             listEvent.push_back( std::move( event ) );
-            _history.record( SequenceHistoryType::Event, _player.getCurrentFrame(), pItem->_binding, pItem->_name );
+        }
+        // 카메라 신호는 듣는 쪽이 있거나 기록할 때만 모은다.
+        if ( _cameraSignalMulticast.isBound() || build::kShipping == false )
+        {
+            vector<SequenceCameraSignal> listSignal;
+            SequenceTimelineUtil::collectPlaybackCameraSignals( _player.getAsset(), step, listSignal );
+            broadcastCameraSignals( listSignal );
+        }
+        for ( const FiredEvent& event : listEvent )
+        {
+            _history.record( SequenceHistoryType::Event, step._frame, event._item._binding, event._item._name );
         }
         for ( const FiredEvent& event : listEvent )
         {
