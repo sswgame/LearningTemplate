@@ -78,9 +78,10 @@ namespace sw
         class ParserContext
         {
         public:
-            explicit ParserContext( const ParserConfig& config )
+            /** @param bExcludePCHDeclarations 참이면 번역 단위의 자식에서 PCH 안의 선언을 뺀다(방문이 엔진 헤더 선언을 PCH 에서 모두 되살리지 않는다). 대상이 PCH 안에 없을 때만 켠다 */
+            ParserContext( const ParserConfig& config, const bool bExcludePCHDeclarations )
                 : _pConfig{ &config }
-                , _index{ clang_createIndex( 0, 0 ) }
+                , _index{ clang_createIndex( bExcludePCHDeclarations ? 1 : 0, 0 ) }
                 , _translationUnit{ nullptr }
             {
             }
@@ -275,24 +276,25 @@ namespace sw
                 uint64                      _runStartTime;
                 const IncrementalCheck*     _pWriteTimeCache; ///< 경로마다 stat 한 번 — 병렬 번역 단위들이 같은 헤더를 함께 본다
                 vector<ManifestDependency>* _pListDependency;
-                unordered_set<string>       _uniqueSeenPath; ///< `_pListDependency` 에 넣은 경로. include 발생마다 목록을 훑지 않게
+                unordered_set<string>       _uniqueSeenPath;    ///< `_pListDependency` 에 넣은 경로. include 발생마다 목록을 훑지 않게
+                unordered_map<string, bool> _mapFolderToSystem; ///< 폴더마다 시스템 헤더인지. 답은 헤더를 찾은 include 자리가 정해 한 폴더의 파일은 같고, 파일마다 묻는 `clang_getLocationForOffset` 은 느리다
             };
 
             /** @brief include 된 파일 하나를 의존으로 적습니다 — 시스템 헤더 · 출력 폴더 · 디스크에 없는 파일(묶음 TU 의 가상 원본)은 뺍니다. */
             static void collectInclusion( CXFile includedFile, CXSourceLocation*, uint32, CXClientData clientData )
             {
                 InclusionCollector& collector = *static_cast<InclusionCollector*>( clientData );
-                if ( clang_Location_isInSystemHeader( clang_getLocationForOffset( collector._translationUnit, includedFile, 0 ) ) != 0 )
+                const string        fileName  = CursorReader::takeString( clang_getFileName( includedFile ) );
+                const auto [iter, bInserted]  = collector._mapFolderToSystem.emplace( string( PathUtil::getFolderPart( fileName ) ), false );
+                if ( bInserted )
+                    iter->second = clang_Location_isInSystemHeader( clang_getLocationForOffset( collector._translationUnit, includedFile, 0 ) ) != 0;
+                if ( iter->second )
                     return;
                 CXString               realName = clang_File_tryGetRealPathName( includedFile );
                 optional<AbsolutePath> path     = clang_getCString( realName ) != nullptr ? AbsolutePath::tryMake( clang_getCString( realName ) ) : nullopt;
                 clang_disposeString( realName );
                 if ( path.has_value() == false )
-                {
-                    CXString fileName = clang_getFileName( includedFile );
-                    path              = clang_getCString( fileName ) != nullptr ? AbsolutePath::tryMake( clang_getCString( fileName ) ) : nullopt;
-                    clang_disposeString( fileName );
-                }
+                    path = AbsolutePath::tryMake( fileName );
                 const bool bSkipPath = path.has_value() == false || PathUtil::isPathUnderRoot( collector._outputDirPrefix, path->str(), RootInclusion::ExcludeRoot ) ||
                                        ( collector._outputDirRealPrefix.empty() == false && PathUtil::isPathUnderRoot( collector._outputDirRealPrefix, path->str(), RootInclusion::ExcludeRoot ) );
                 if ( bSkipPath )
@@ -311,7 +313,7 @@ namespace sw
                 // 출력 폴더는 받은 꼴과 실제 경로 둘로 거른다 — clang 은 include 한 파일을 실제 경로로 주는데, 받은 경로는 8.3 짧은 이름
                 // (`RUNNER~1`)이거나 링크일 수 있다(Windows CI 의 TEMP 가 그렇다).
                 const AbsolutePath realOutputDir = FileUtil::makeCanonicalPath( outputDir ).value_or( AbsolutePath{} );
-                InclusionCollector collector{ translationUnit, outputDir.str(), realOutputDir.str(), runStartTime, &writeTimeCache, &listDependency, {} };
+                InclusionCollector collector{ translationUnit, outputDir.str(), realOutputDir.str(), runStartTime, &writeTimeCache, &listDependency, {}, {} };
                 for ( string* pPrefix : { &collector._outputDirPrefix, &collector._outputDirRealPrefix } )
                 {
                     if ( pPrefix->empty() == false && pPrefix->back() != '/' )
@@ -711,7 +713,7 @@ namespace sw
         }
         // `-x c++-header` 는 설정의 `-x c++` 뒤에 와서 이긴다. 헤더로 파싱해야 PCH 로 쓸 수 있다.
         const vector<string> listHeaderArgument{ "-x", "c++-header" };
-        ParserContext        context( _pSession->_config );
+        ParserContext        context( _pSession->_config, false );
         if ( context.parse( headerPath.str(), _listIncludePath, {}, true, listHeaderArgument, CXTranslationUnit_ForSerialization ) == false )
         {
             SW_LOG_ERROR_ID( "ReflectionPipeline.ModulePCHNotParsed", "The module PCH (pch.h) did not parse - the .cpp inputs start with it, so fix the errors above." );
@@ -730,11 +732,11 @@ namespace sw
     bool ReflectionPipeline::parseBatch( const vector<PendingInput>& listPending, const ModulePCH* pPCH, int32& outErrorCount ) const
     {
         // 묶음 TU 의 원본 — 입력 헤더를 차례로 include 한다. 디스크에 쓰지 않고 내용으로 넘긴다(입력 헤더들도 이미 읽은 내용으로).
-        const string              batchPath = _pParams->_outputDir.join( ReflectionPipelineInternal::kBatchSourceName ).str();
-        string                    batchSource;
-        vector<string>            listTargetFile;
-        vector<ParserUnsavedFile> listUnsaved;
-        listTargetFile.reserve( listPending.size() );
+        const string               batchPath = _pParams->_outputDir.join( ReflectionPipelineInternal::kBatchSourceName ).str();
+        string                     batchSource;
+        vector<AstVisitor::Target> listTarget;
+        vector<ParserUnsavedFile>  listUnsaved;
+        listTarget.reserve( listPending.size() );
         listUnsaved.reserve( listPending.size() + 1 );
         listUnsaved.push_back( ParserUnsavedFile{ &batchPath, &batchSource } );
         StringBuilder<constant::buffer::kMax8192> batchSourceText;
@@ -742,7 +744,7 @@ namespace sw
         {
             const AbsolutePath& inputFile = *pending._pRecord->_pInputFile;
             batchSourceText.appendFormat( "#include \"%#\"\n", inputFile.str() );
-            listTargetFile.push_back( inputFile.str() );
+            listTarget.push_back( AstVisitor::Target{ &inputFile.str(), &pending._content } );
             // PCH 안에 든 파일을 내용으로 덮으면 clang 이 PCH 를 거절한다. PCH 를 읽을 때는 입력 헤더를 디스크에서 읽는다.
             if ( pPCH == nullptr )
                 listUnsaved.push_back( ParserUnsavedFile{ &inputFile.str(), &pending._content } );
@@ -750,14 +752,14 @@ namespace sw
         batchSource = batchSourceText.toString();
 
         // clang 오류는 여기서 알리지 않는다 — 헤더마다 다시 파싱할 때 그 헤더의 오류로 나온다.
-        ParserContext context( _pSession->_config );
+        ParserContext context( _pSession->_config, false );
         Stopwatch     phaseTimer;
         const bool    bParsed = context.parse( batchPath, _listIncludePath, listUnsaved, false, ReflectionPipelineInternal::makePCHArgs( pPCH != nullptr ? &pPCH->_pchPath : nullptr ) );
         addPhaseTime( parsephase::kParse, phaseTimer.lap() );
         if ( bParsed == false )
             return false;
 
-        AstVisitor visitor( context.getTranslationUnit(), *_pSession, listTargetFile );
+        AstVisitor visitor( context.getTranslationUnit(), *_pSession, listTarget );
         visitor.visit();
         addPhaseTime( parsephase::kVisit, phaseTimer.lap() );
         const vector<ParsedHeader>& listHeader = visitor.getParsedHeaders();
@@ -788,7 +790,7 @@ namespace sw
         const GeneratedPaths& paths     = pending._pRecord->_paths;
         SW_LOG_TRACE_ID( "ReflectionPipeline.Parsing", "── Parsing: %#", inputFile.str() );
 
-        ParserContext                   context( _pSession->_config );
+        ParserContext                   context( _pSession->_config, pPCH != nullptr ); // PCH 를 받는 입력은 .cpp 뿐이라 대상이 PCH 안에 있을 수 없다
         const vector<ParserUnsavedFile> listUnsaved{
             ParserUnsavedFile{ &inputFile.str(), &pending._content }
         };
@@ -801,7 +803,9 @@ namespace sw
             return false;
         }
 
-        AstVisitor visitor( context.getTranslationUnit(), *_pSession );
+        AstVisitor visitor( context.getTranslationUnit(), *_pSession, {
+                                                                          AstVisitor::Target{ &inputFile.str(), &pending._content }
+        } );
         const bool bVisited = visitor.visit() && visitor.hasError() == false;
         addPhaseTime( parsephase::kVisit, phaseTimer.lap() );
         if ( bVisited == false )

@@ -322,7 +322,7 @@ namespace sw
         /** @brief 기본 인자의 C++ 식 그대로(`1.0f` · `"idle"` · `Mode::Fast`)입니다. 보여 주기만 한다(문서 · 인스펙터 · 사용법 줄). 없으면 비어 있다. */
         string _defaultValue;
         /**
-         * @brief 기본 인자를 파서가 값으로 평가한 글입니다(`CursorReader::evaluateDefaultArgument`) — 정수 · 열거자는 십진 정수, 실수는 17 자리, 글은 그 바이트, 기본 생성은 빈 글.
+         * @brief 기본 인자를 파서가 값으로 평가한 글입니다(`SourceTokenReader::evaluateDefaultArgument`) — 정수 · 열거자는 십진 정수, 실수는 17 자리, 글은 그 바이트, 기본 생성은 빈 글.
          *        런타임은 이 글을 인자 형식으로 읽는다(`ReflectionInvoke`). 기본 인자가 없거나 반사 인자로 만들 수 없는 인자면 비어 있다.
          */
         string _defaultArgument;

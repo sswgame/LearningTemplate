@@ -22,9 +22,10 @@
 
 namespace sw
 {
-    MemberCollector::MemberCollector( ParsedTypeInfo& type, const ParserSession& session )
+    MemberCollector::MemberCollector( ParsedTypeInfo& type, const ParserSession& session, const SourceTokenReader& tokenReader )
         : _pType{ &type }
         , _pSession{ &session }
+        , _pTokenReader{ &tokenReader }
         , _listMethodSignature{}
         , _listMember{}
         , _bSkipConstructors{ SW_FALSE }
@@ -380,7 +381,7 @@ namespace sw
              *          그래서 빠진 인자 뒤에는 반사 인자가 올 수 없다(자리가 밀린다).
              * @return 기본값 없는 비반사 인자이거나 빠진 인자 뒤에 반사 인자가 있으면 알리고 false
              */
-            [[nodiscard]] static bool fillParameters( const CXCursor cursor, ParsedFunctionInfo& method, const ParserSession& session, const string& owner )
+            [[nodiscard]] static bool fillParameters( const CXCursor cursor, ParsedFunctionInfo& method, const ParserSession& session, const SourceTokenReader& tokenReader, const string& owner )
             {
                 string      droppedName;
                 const int32 argumentCount = clang_Cursor_getNumArguments( cursor );
@@ -390,7 +391,7 @@ namespace sw
                     ParsedParameterInfo parameter;
                     parameter._name         = CursorReader::getCursorSpelling( argumentCursor );
                     parameter._typeName     = session._typeNameMap.normalize( CursorReader::getTypeSpelling( clang_getCursorType( argumentCursor ) ) );
-                    parameter._defaultValue = CursorReader::readDefaultArgument( argumentCursor );
+                    parameter._defaultValue = tokenReader.readDefaultArgument( argumentCursor );
                     parameter._bTextView    = CursorReader::isTextViewType( clang_getCursorType( argumentCursor ) );
                     const CXType valueType  = clang_getNonReferenceType( clang_getCursorType( argumentCursor ) );
                     if ( VectorUtil::contains( typeidentity::kArrNonArgumentType, CursorReader::getTypeIdentity( valueType ) ) )
@@ -417,7 +418,7 @@ namespace sw
                     // 기본 인자는 여기서 값으로 평가한다 — 런타임이 C++ 식 글을 짐작해 읽으면 `makeDefault()` 가 기본 생성이 된다.
                     if ( parameter._defaultValue.empty() == false )
                     {
-                        optional<string> value = CursorReader::evaluateDefaultArgument( argumentCursor, parameter._canonicalTypeName );
+                        optional<string> value = tokenReader.evaluateDefaultArgument( argumentCursor, parameter._canonicalTypeName );
                         if ( value.has_value() == false )
                         {
                             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORFUNCTIONDefaultNotValue", CursorReader::makeSourceSite( cursor ),
@@ -609,7 +610,7 @@ namespace sw
         field._name        = CursorReader::getCursorSpelling( cursor );
         field._cursor      = cursor;
         field._type        = clang_getCursorType( cursor );
-        field._bUnusedBits = clang_Cursor_isBitField( cursor ) != 0 && CursorReader::hasUnusedAttribute( cursor );
+        field._bUnusedBits = clang_Cursor_isBitField( cursor ) != 0 && _pTokenReader->hasUnusedAttribute( cursor );
         outSpelling        = CursorReader::findAnnotateAttribute( cursor, annotation::kProperty._pPrefix );
         if ( outSpelling.empty() == false )
         {
@@ -746,7 +747,7 @@ namespace sw
             _bHasError = SW_TRUE;
             return;
         }
-        const vector<string> listName      = CursorReader::readEventParameterNames( cursor );
+        const vector<string> listName      = _pTokenReader->readEventParameterNames( cursor );
         const int32          argumentCount = clang_getNumArgTypes( functionType );
         for ( int32 argumentIndex = 0; argumentIndex < argumentCount; ++argumentIndex )
         {
@@ -776,7 +777,7 @@ namespace sw
         // 선언의 소스 토큰에 그 이름이 없으면 매크로가 만든 이름이다 — 칸 이름을 바꾸게 멈춘다.
         // 목록 매크로의 줄이 통째로 낸 칸(CommonStructures 의 `PROPERTY propertyArguments Type _##name{};`)은 이름이 목록에 적혀 있어 받는다.
         // shortcut: 목록이 낸 이름이 바깥 매크로로 또 바뀌는 것은 못 잡는다, 전처리 기록(매크로 정의 토큰)을 읽게 되면 목록의 이름과 견준다.
-        if ( CursorReader::isSpelledInSource( cursor, prop._memberName ) == false && CursorReader::isDeclaredByMacro( cursor ) == false )
+        if ( _pTokenReader->isSpelledInSource( cursor, prop._memberName ) == false && CursorReader::isDeclaredByMacro( cursor ) == false )
         {
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRenamedMacro", CursorReader::makeSourceSite( cursor ),
                                     "PROPERTY() '%#' in '%#' is renamed by a macro (the source spells another name) - rename the field", prop._memberName.c_str(),
@@ -814,7 +815,7 @@ namespace sw
         CXFile declarationFile = nullptr;
         clang_getExpansionLocation( clang_getCursorLocation( cursor ), &declarationFile, nullptr, nullptr, nullptr );
         const bool bNameCheckSkipped  = declarationFile != nullptr && session._config.isCheckSkipped( CursorReader::takeString( clang_getFileName( declarationFile ) ) );
-        const bool bHasLiteralDefault = bNameCheckSkipped == false && CursorReader::hasStringLiteralDefault( cursor, prop._memberName );
+        const bool bHasLiteralDefault = bNameCheckSkipped == false && _pTokenReader->hasStringLiteralDefault( cursor, prop._memberName );
         if ( bHasLiteralDefault && CursorReader::isNameFieldType( clang_getCursorType( cursor ) ) )
             prop._bHasNameLiteralDefault = SW_TRUE;
         if ( PropertyResolver::fillContainerDetails( prop, fieldType, session ) == false )
@@ -834,7 +835,7 @@ namespace sw
         if ( bEnumWithMarker )
         {
             const string& marker = prop._layoutType->_enum->_countEnumerator;
-            if ( CursorReader::hasEnumeratorDefault( cursor, prop._memberName, marker ) )
+            if ( _pTokenReader->hasEnumeratorDefault( cursor, prop._memberName, marker ) )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYEndMarkerDefault", CursorReader::makeSourceSite( cursor ),
                                         "PROPERTY() '%#' 의 초기값이 끝 표식 '%#' 이다 - 읽기가 거절하는 값이라 쓴 값을 되읽지 못한다. \"적지 않음\" 은 optional<%#> 로, 그 밖의 칸은 실제 열거자로 둔다", owner,
@@ -926,7 +927,7 @@ namespace sw
 
         ParsedFunctionInfo method = MemberCollectorInternal::makeConstructorInfo();
         const string       owner  = TypeSpelling::joinScope( _pType->_fullyQualifiedName, annotation::kCtorLookupName );
-        if ( MemberCollectorInternal::fillParameters( cursor, method, *_pSession, owner ) == false )
+        if ( MemberCollectorInternal::fillParameters( cursor, method, *_pSession, *_pTokenReader, owner ) == false )
         {
             _bHasError = SW_TRUE;
             return;
@@ -987,7 +988,7 @@ namespace sw
             return;
         }
         MemberCollectorInternal::classifyExpectedReturn( clang_getCursorResultType( cursor ), method, session );
-        if ( MemberCollectorInternal::fillParameters( cursor, method, session, owner ) == false )
+        if ( MemberCollectorInternal::fillParameters( cursor, method, session, *_pTokenReader, owner ) == false )
         {
             _bHasError = SW_TRUE;
             return;
@@ -1171,7 +1172,7 @@ namespace sw
     MemberCollector::DevPropertyCategory MemberCollector::classifyDevProperty( const CollectedField& field, const vector<string>& listBaseFieldName ) const
     {
         const bool bNameTaken = VectorUtil::contains( listBaseFieldName, field._name ) || VectorUtil::contains( _pType->_listRemovedProperty, field._name );
-        if ( bNameTaken || CursorReader::isSpelledInSource( field._cursor, field._name ) == false )
+        if ( bNameTaken || _pTokenReader->isSpelledInSource( field._cursor, field._name ) == false )
             return DevPropertyCategory::None;
         const ParserSession& session   = *_pSession;
         const CXType         fieldType = PropertyResolver::resolvePropertyAlias( field._type, session );

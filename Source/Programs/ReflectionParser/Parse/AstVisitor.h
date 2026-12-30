@@ -7,6 +7,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/CoreMinimal.h"
 
+#include "Programs/ReflectionParser/Parse/CursorReader.h"
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 
 #include <clang-c/Index.h>
@@ -26,10 +27,15 @@ namespace sw
     class AstVisitor
     {
     public:
-        /**
-         * @param listTargetFile 수집할 헤더 경로들. 비면 번역 단위의 주 파일 하나입니다. 결과는 이 순서로 나옵니다.
-         */
-        AstVisitor( CXTranslationUnit translationUnit, const ParserSession& session, const vector<string>& listTargetFile = {} );
+        /** @brief 수집할 파일 하나입니다. 내용은 번역 단위에 넘긴 것과 같은 글이고, 둘 다 방문이 끝날 때까지 살아 있어야 합니다. */
+        struct Target
+        {
+            const string* _pPath;
+            const string* _pContent;
+        };
+
+        /** @param listTarget 수집할 파일들(헤더 묶음이거나 주 파일 하나). 결과는 이 순서로 나옵니다. */
+        AstVisitor( CXTranslationUnit translationUnit, const ParserSession& session, const vector<Target>& listTarget );
 
         /** @brief AST 트리를 방문하며 리플렉션 정보를 수집합니다. 에러가 없으면 true를 반환합니다. */
         bool visit();
@@ -45,7 +51,7 @@ namespace sw
 
         static CXChildVisitResult visitCursor( CXCursor cursor, CXCursor parent, CXClientData clientData );
         /** @brief 대상 헤더의 글에서 `#if` 아래 놓인 리플렉션 매크로(REFLECT · ENUM · PROPERTY · FUNCTION · REFLECT_CONTAINER · REFLECT_BODY)를 찾아 알립니다. 없으면 true 입니다(W-R3 d). */
-        bool validateConditionalReflectMacros( CXFile file, const string& path ) const;
+        static bool validateConditionalReflectMacros( const Target& target );
         /** @brief 다듬은 줄이 줄 머리 리플렉션 매크로 호출(`NAME(` · `NAME (`)로 시작하면 true 입니다. */
         static bool startsWithReflectMacro( string_view line );
         /** @brief 커서가 적힌 파일이 몇 번째 대상인지 찾습니다. 대상이 아니면 kNoTarget 입니다. */
@@ -91,7 +97,8 @@ namespace sw
     private:
         CXTranslationUnit      _translationUnit;
         const ParserSession*   _pSession;
-        vector<string>         _listTargetPath;
+        SourceTokenReader      _tokenReader;
+        vector<Target>         _listTarget;
         vector<CXFile>         _listTargetFile;
         vector<ParsedHeader>   _listHeader;
         mutable CXFile         _pLastFile;       ///< 직전에 본 파일 — 같은 헤더의 선언은 몰려 나온다

@@ -79,10 +79,6 @@ namespace sw
          */
         static string resolveCountEnumerator( string_view annotatedCount, const vector<ParsedEnumeratorInfo>& listEnumerator, bool bIsBitFlag );
 
-        // 소스 토큰 — 인자 이름 · 기본 인자처럼 AST 타입에 남지 않는 것을 커서 범위의 토큰에서 읽는다.
-        /** @brief 커서 선언의 소스 토큰에 식별자 @p name 이 그대로 적혀 있는지 봅니다(매크로가 만든 이름이면 false). */
-        [[nodiscard]] static bool isSpelledInSource( CXCursor cursor, const string& name );
-
         /**
          * @brief 커서 선언이 통째로 매크로 전개 하나에서 나왔는지 봅니다(목록 매크로의 줄이 낸 칸 — `SW_AUTOMATION_WATCH_RULE_LIST`).
          * @details 그런 선언은 범위의 시작과 이름이 같은 전개 위치로 모인다. 형식 · 이름을 소스에 적은 선언은 형식이 이름 앞에 있어 두 자리가 다르다.
@@ -90,39 +86,10 @@ namespace sw
         [[nodiscard]] static bool isDeclaredByMacro( CXCursor cursor );
 
         /**
-         * @brief 인자 선언 하나의 기본 인자(`= 식`)를 C++ 글 그대로 읽습니다. 없으면 빈 문자열입니다.
-         * @details 기본 인자는 타입에 남지 않아 AST 의 인자 커서 범위를 토큰으로 읽는다. 괄호 밖의 첫 `=` 뒤가 식이다.
-         */
-        static string readDefaultArgument( CXCursor parameterCursor );
-
-        /**
-         * @brief 기본 인자가 있는 인자 선언의 기본값을 값으로 평가해 런타임이 인자 형식으로 읽는 글로 돌려줍니다. 그 형식의 기본 생성(`{}` · `T{}` · `T()`)이면 빈 글입니다.
-         * @details 상수식(정수 · 불리언 · 열거자 · 실수 · 상수 이름)은 clang 이 평가한 값(정수 · 열거자는 십진 정수, 실수는 되돌려도 같은 17 자리), 글 리터럴 하나는 그 바이트다.
-         *          기본 생성은 @p canonicalTypeName(인자의 정규 형식, const · 참조를 뗀 철자)의 인자 없는 생성자 호출만 받는다.
-         *          식의 끝 글자로 짐작하지 않는다 — `makeDefault()` 는 `()` 로 끝나도 기본 생성이 아니다(언리얼 UHT 의 `CPP_Default_` 검사 자리).
-         * @return 값으로 평가할 수 없는 식(함수 호출 · 다른 형식의 생성 · 글이 아닌 객체)이면 없음
-         */
-        [[nodiscard]] static optional<string> evaluateDefaultArgument( CXCursor parameterCursor, string_view canonicalTypeName );
-        /**
          * @brief clang 이 상수로 평가한 수입니다(정수는 열거자 · 불리언 포함). 수가 아니거나 @p bIntegerOnly 인데 실수면 없음입니다.
          * @details float64 라 2^53 을 넘는 정수는 반올림된다. 경계 · 상한을 견주는 쪽(`MaxCount` · `Min` · `Max` 상수)만 쓴다.
          */
         [[nodiscard]] static optional<float64> evaluateNumber( CXCursor expression, bool bIntegerOnly );
-
-        /**
-         * @brief `MulticastDelegate<void( int32 amount, TagID tag )>` 의 인자 이름들을 소스 토큰에서 읽습니다.
-         * @details 함수 타입의 인자 이름은 타입에 남지 않는다. 필드 선언에 시그니처가 없으면(별칭 `using DamagedEvent = …` 으로 적었으면)
-         *          그 별칭 선언을 읽는다. 못 찾으면 빈 목록이다. 이름은 표시용이라 없어도 묶기 · 호출은 된다.
-         */
-        static vector<string> readEventParameterNames( CXCursor fieldCursor );
-
-        /**
-         * @brief 필드 @p name 의 헤더 초기값(`= …` · `{ … }`)에 비어 있지 않은 문자열 리터럴이 있는지 봅니다.
-         * @details 필드 커서 범위는 클래스 안 초기값까지 덮는다. 애노테이션 괄호 안의 글(`Tooltip = "…"`)은 이름 앞이라 보지 않는다.
-         */
-        [[nodiscard]] static bool hasStringLiteralDefault( CXCursor fieldCursor, const string& name );
-        /** @brief 필드 @p name 의 헤더 초기값(`= …` · `{ … }`)이 열거자 @p enumerator 를 한정 이름(`E::Count`)으로 적는지 봅니다. 보는 범위는 `hasStringLiteralDefault` 와 같다. */
-        [[nodiscard]] static bool hasEnumeratorDefault( CXCursor fieldCursor, const string& name, const string& enumerator );
 
         // 애노테이션 자리 — 철자만 읽고, 토큰을 DTO 에 넣는 일은 `AnnotationLookup` 이 한다. 자리는 두 모양이다.
         // - 멤버 · 열거자의 매크로(`PROPERTY` · `FUNCTION` · `ENUMERATOR`)와 본문 표식(`REFLECT_BODY`)은 선언에 붙는 자식 속성(AnnotateAttr)이다.
@@ -130,8 +97,6 @@ namespace sw
         //   형식 키워드 앞의 GNU 속성은 clang 이 형식 선언에서 버리므로(`-Wignored-attributes`) 속성으로는 남지 않는다. 표식은 바로 다음 형제 선언의 것이다.
         /** @brief 자식 속성 중 머리 글 @p prefix 로 시작하는 첫 애노테이션의 철자입니다. 없으면 빈 문자열입니다(글 중간에 든 머리 글은 보지 않는다). */
         static string findAnnotateAttribute( CXCursor cursor, string_view prefix );
-        /** @brief 선언에 `[[maybe_unused]]` · `__attribute__( ( unused ) )` 가 붙었는지 봅니다(`annotation::kArrUnusedAttribute`). */
-        [[nodiscard]] static bool hasUnusedAttribute( CXCursor cursor );
 
         /**
          * @brief @p cursor 가 @p desc 의 표식 선언(`static_assert( true, "<접두사>…" )`)이면 그 철자(`REFLECT;Abstract, …`)입니다. 아니면 빈 문자열입니다.
@@ -152,5 +117,83 @@ namespace sw
          * @details "이 레코드가 REFLECT 인가" 는 본문 표식으로 묻는다. REFLECT 와 REFLECT_BODY 는 서로 필수라(`AstVisitor`) 다른 헤더의 선언도 자식만 보면 된다.
          */
         static bool isReflectedRecord( CXCursor declaration );
+    };
+
+    /**
+     * @brief 번역 단위 하나의 소스 토큰을 읽습니다 — 인자 이름 · 기본 인자처럼 AST 타입에 남지 않는 것을 커서 범위의 토큰에서 읽는다.
+     * @details 파일마다 처음 한 번만 통째로 토큰화하고 커서 범위는 오프셋으로 찾는다. 줄 · 열이나 오프셋을 위치로 바꾸는 libclang 함수(`clang_getLocation` · `clang_getLocationForOffset`)는
+     *          부를 때마다 번역 단위의 파일 목록을 처음부터 훑는다(커서마다 부르면 토큰화의 수백 배였다). 번역 단위보다 먼저 없어져야 한다.
+     */
+    class SourceTokenReader
+    {
+    public:
+        /** @brief 토큰 하나의 철자 · 종류입니다. */
+        struct SourceToken
+        {
+            string      _spelling;
+            CXTokenKind _type;
+        };
+
+        explicit SourceTokenReader( CXTranslationUnit translationUnit );
+        ~SourceTokenReader();
+
+        SourceTokenReader( const SourceTokenReader& )            = delete;
+        SourceTokenReader& operator=( const SourceTokenReader& ) = delete;
+
+        /** @brief 커서 선언의 소스 토큰에 식별자 @p name 이 그대로 적혀 있는지 봅니다(매크로가 만든 이름이면 false). */
+        [[nodiscard]] bool isSpelledInSource( CXCursor cursor, const string& name ) const;
+
+        /**
+         * @brief 인자 선언 하나의 기본 인자(`= 식`)를 C++ 글 그대로 읽습니다. 없으면 빈 문자열입니다.
+         * @details 기본 인자는 타입에 남지 않아 AST 의 인자 커서 범위를 토큰으로 읽는다. 괄호 밖의 첫 `=` 뒤가 식이다.
+         */
+        string readDefaultArgument( CXCursor parameterCursor ) const;
+
+        /**
+         * @brief 기본 인자가 있는 인자 선언의 기본값을 값으로 평가해 런타임이 인자 형식으로 읽는 글로 돌려줍니다. 그 형식의 기본 생성(`{}` · `T{}` · `T()`)이면 빈 글입니다.
+         * @details 상수식(정수 · 불리언 · 열거자 · 실수 · 상수 이름)은 clang 이 평가한 값(정수 · 열거자는 십진 정수, 실수는 되돌려도 같은 17 자리), 글 리터럴 하나는 그 바이트다.
+         *          기본 생성은 @p canonicalTypeName(인자의 정규 형식, const · 참조를 뗀 철자)의 인자 없는 생성자 호출만 받는다.
+         *          식의 끝 글자로 짐작하지 않는다 — `makeDefault()` 는 `()` 로 끝나도 기본 생성이 아니다(언리얼 UHT 의 `CPP_Default_` 검사 자리).
+         * @return 값으로 평가할 수 없는 식(함수 호출 · 다른 형식의 생성 · 글이 아닌 객체)이면 없음
+         */
+        [[nodiscard]] optional<string> evaluateDefaultArgument( CXCursor parameterCursor, string_view canonicalTypeName ) const;
+
+        /**
+         * @brief `MulticastDelegate<void( int32 amount, TagID tag )>` 의 인자 이름들을 소스 토큰에서 읽습니다.
+         * @details 함수 타입의 인자 이름은 타입에 남지 않는다. 필드 선언에 시그니처가 없으면(별칭 `using DamagedEvent = …` 으로 적었으면)
+         *          그 별칭 선언을 읽는다. 못 찾으면 빈 목록이다. 이름은 표시용이라 없어도 묶기 · 호출은 된다.
+         */
+        vector<string> readEventParameterNames( CXCursor fieldCursor ) const;
+
+        /**
+         * @brief 필드 @p name 의 헤더 초기값(`= …` · `{ … }`)에 비어 있지 않은 문자열 리터럴이 있는지 봅니다.
+         * @details 필드 커서 범위는 클래스 안 초기값까지 덮는다. 애노테이션 괄호 안의 글(`Tooltip = "…"`)은 이름 앞이라 보지 않는다.
+         */
+        [[nodiscard]] bool hasStringLiteralDefault( CXCursor fieldCursor, const string& name ) const;
+        /** @brief 필드 @p name 의 헤더 초기값(`= …` · `{ … }`)이 열거자 @p enumerator 를 한정 이름(`E::Count`)으로 적는지 봅니다. 보는 범위는 `hasStringLiteralDefault` 와 같다. */
+        [[nodiscard]] bool hasEnumeratorDefault( CXCursor fieldCursor, const string& name, const string& enumerator ) const;
+
+        /** @brief 선언에 `[[maybe_unused]]` · `__attribute__( ( unused ) )` 가 붙었는지 봅니다(`annotation::kArrUnusedAttribute`). */
+        [[nodiscard]] bool hasUnusedAttribute( CXCursor cursor ) const;
+
+    private:
+        /** @brief 파일 하나의 토큰 전부입니다(libclang 이 준 배열). */
+        struct FileTokens
+        {
+            CXToken* _pToken{ nullptr };
+            uint32   _count{ 0 };
+        };
+
+        FileTokens readFileTokens( CXFile file ) const;
+        /**
+         * @brief 커서 범위의 소스 토큰입니다.
+         * @details 범위의 시작이 애노테이션 매크로(`PROPERTY(...)` 가 전개한 `__attribute__`) 안이면 그 위치는 매크로 정의 쪽이라, 범위를
+         *          그대로 토큰으로 읽으면 선언의 토큰이 하나도 나오지 않는다. 양 끝을 전개 위치로 옮겨 읽는다.
+         */
+        vector<SourceToken> readTokens( CXCursor cursor ) const;
+
+    private:
+        CXTranslationUnit                         _translationUnit;
+        mutable unordered_map<CXFile, FileTokens> _mapFileToToken; ///< 이미 토큰화한 파일(읽을 때 채운다)
     };
 } // namespace sw

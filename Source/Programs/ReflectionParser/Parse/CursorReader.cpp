@@ -9,52 +9,28 @@
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 
+#include <algorithm>
+
 namespace sw
 {
     namespace
     {
         struct CursorReaderInternal
         {
-            /** @brief 커서 범위의 토큰 철자 · 종류입니다. */
-            struct SourceToken
+            using SourceToken = SourceTokenReader::SourceToken;
+
+            /** @brief 매크로를 쓴 자리로 옮긴 위치입니다. 매크로 정의 안(명령줄 `-D` 버퍼)의 위치로는 소스 토큰을 읽을 수 없습니다. */
+            struct ExpansionPoint
             {
-                string      _spelling;
-                CXTokenKind _type;
+                CXFile _file{ nullptr };
+                uint32 _offset{ 0 };
             };
 
-            /** @brief 위치를 매크로를 쓴 자리로 옮깁니다. 매크로 정의 안(명령줄 `-D` 버퍼)의 위치로는 소스 토큰을 읽을 수 없습니다. */
-            static CXSourceLocation getExpansionPoint( const CXTranslationUnit translationUnit, const CXSourceLocation location )
+            static ExpansionPoint getExpansionPoint( const CXSourceLocation location )
             {
-                CXFile file   = nullptr;
-                uint32 line   = 0;
-                uint32 column = 0;
-                clang_getExpansionLocation( location, &file, &line, &column, nullptr );
-                return ( file != nullptr ) ? clang_getLocation( translationUnit, file, line, column ) : location;
-            }
-
-            /**
-             * @brief 커서 범위의 소스 토큰입니다.
-             * @details 범위의 시작이 애노테이션 매크로(`PROPERTY(...)` 가 전개한 `__attribute__`) 안이면 그 위치는 매크로 정의 쪽이라, 범위를
-             *          그대로 토큰으로 읽으면 선언의 토큰이 하나도 나오지 않는다. 양 끝을 전개 위치로 옮겨 읽는다.
-             */
-            static vector<SourceToken> tokenizeCursor( const CXCursor cursor )
-            {
-                vector<SourceToken>     listToken;
-                const CXTranslationUnit translationUnit = clang_Cursor_getTranslationUnit( cursor );
-                const CXSourceRange     extent          = clang_getCursorExtent( cursor );
-                const CXSourceRange     sourceRange     = clang_getRange( getExpansionPoint( translationUnit, clang_getRangeStart( extent ) ),
-                                                                          getExpansionPoint( translationUnit, clang_getRangeEnd( extent ) ) );
-                CXToken*                pToken          = nullptr;
-                uint32                  tokenCount      = 0;
-                clang_tokenize( translationUnit, sourceRange, &pToken, &tokenCount );
-                listToken.reserve( tokenCount );
-                for ( uint32 tokenIndex = 0; tokenIndex < tokenCount; ++tokenIndex )
-                {
-                    listToken.push_back( SourceToken{ CursorReader::takeString( clang_getTokenSpelling( translationUnit, pToken[tokenIndex] ) ),
-                                                      clang_getTokenKind( pToken[tokenIndex] ) } );
-                }
-                clang_disposeTokens( translationUnit, pToken, tokenCount );
-                return listToken;
+                ExpansionPoint point;
+                clang_getExpansionLocation( location, &point._file, nullptr, nullptr, &point._offset );
+                return point;
             }
 
             /** @brief 여는 괄호류면 +1, 닫는 괄호류면 -1 입니다. `<` · `>` 도 셉니다(템플릿 인자 안의 쉼표를 가르지 않게). */
@@ -360,11 +336,10 @@ namespace sw
                 return children;
             }
 
-            /** @brief 인자 선언 범위에서 괄호 밖 첫 `=` 뒤의 토큰입니다(기본 인자 식). 없으면 비어 있습니다. */
-            static vector<SourceToken> findDefaultArgumentTokens( const CXCursor parameterCursor )
+            /** @brief 인자 선언의 토큰 @p listToken 에서 괄호 밖 첫 `=` 뒤의 토큰입니다(기본 인자 식). 없으면 비어 있습니다. */
+            static vector<SourceToken> findDefaultArgumentTokens( const vector<SourceToken>& listToken )
             {
-                const vector<SourceToken> listToken = tokenizeCursor( parameterCursor );
-                int32                     depth     = 0;
+                int32 depth = 0;
                 for ( size_t tokenIndex = 0; tokenIndex < listToken.size(); ++tokenIndex )
                 {
                     if ( depth == 0 && listToken[tokenIndex]._spelling == "=" )
@@ -481,21 +456,11 @@ namespace sw
                 return bConstructorCall && clang_Cursor_getNumArguments( inner ) == 0;
             }
 
-            static CXChildVisitResult unusedAttributeVisitor( CXCursor cursor, CXCursor, CXClientData data )
+            /** @brief 속성 자식의 커서를 모읍니다(`hasUnusedAttribute` 가 토큰을 읽는다). */
+            static CXChildVisitResult attributeCollectVisitor( CXCursor cursor, CXCursor, CXClientData data )
             {
-                if ( clang_getCursorKind( cursor ) != CXCursor_UnexposedAttr )
-                    return CXChildVisit_Continue;
-                for ( const SourceToken& token : tokenizeCursor( cursor ) )
-                {
-                    for ( const utf8* pSpelling : annotation::kArrUnusedAttribute )
-                    {
-                        if ( token._spelling == pSpelling )
-                        {
-                            *static_cast<bool*>( data ) = true;
-                            return CXChildVisit_Break;
-                        }
-                    }
-                }
+                if ( clang_getCursorKind( cursor ) == CXCursor_UnexposedAttr )
+                    static_cast<vector<CXCursor>*>( data )->push_back( cursor );
                 return CXChildVisit_Continue;
             }
 
@@ -519,50 +484,12 @@ namespace sw
         };
     } // namespace
 
-    bool CursorReader::isSpelledInSource( const CXCursor cursor, const string& name )
-    {
-        for ( const CursorReaderInternal::SourceToken& token : CursorReaderInternal::tokenizeCursor( cursor ) )
-        {
-            if ( token._type == CXToken_Identifier && token._spelling == name )
-                return true;
-        }
-        return false;
-    }
-
     bool CursorReader::isDeclaredByMacro( const CXCursor cursor )
     {
-        const CXTranslationUnit translationUnit = clang_Cursor_getTranslationUnit( cursor );
         // 범위의 끝은 libclang 이 전개의 끝으로 옮겨 주므로 견주지 않는다. 이름 토큰의 자리를 쓴다.
-        return clang_equalLocations( CursorReaderInternal::getExpansionPoint( translationUnit, clang_getRangeStart( clang_getCursorExtent( cursor ) ) ),
-                                     CursorReaderInternal::getExpansionPoint( translationUnit, clang_getCursorLocation( cursor ) ) ) != 0;
-    }
-
-    string CursorReader::readDefaultArgument( const CXCursor parameterCursor )
-    {
-        const vector<CursorReaderInternal::SourceToken> listToken = CursorReaderInternal::findDefaultArgumentTokens( parameterCursor );
-        return CursorReaderInternal::joinTokens( listToken, 0, listToken.size() );
-    }
-
-    optional<string> CursorReader::evaluateDefaultArgument( const CXCursor parameterCursor, const string_view canonicalTypeName )
-    {
-        // 기본 인자 식은 인자 선언의 마지막 식 자식이다(앞의 자식은 형식 참조).
-        const CXCursor expression = CursorReaderInternal::findExpressionChildren( parameterCursor )._last;
-        if ( clang_Cursor_isNull( expression ) != 0 )
-            return {};
-        optional<string> value = CursorReaderInternal::evaluateConstant( expression, false );
-        if ( value.has_value() )
-            return value;
-        // 글 리터럴 하나를 받아 인자 형식으로 바꾸는 식(`const string& prefix = "hp"`)은 바깥이 상수가 아니다 — 식이 리터럴 토큰 하나일 때만 안쪽 글을 읽는다.
-        const vector<CursorReaderInternal::SourceToken> listToken       = CursorReaderInternal::findDefaultArgumentTokens( parameterCursor );
-        const bool                                      bOneTextLiteral = listToken.size() == 1 && listToken[0]._type == CXToken_Literal && listToken[0]._spelling.find( '"' ) != string::npos;
-        if ( bOneTextLiteral )
-        {
-            clang_visitChildren( expression, CursorReaderInternal::stringValueVisitor, &value );
-            return value;
-        }
-        if ( CursorReaderInternal::isDefaultConstruction( expression, canonicalTypeName ) )
-            return string();
-        return {};
+        const CursorReaderInternal::ExpansionPoint start = CursorReaderInternal::getExpansionPoint( clang_getRangeStart( clang_getCursorExtent( cursor ) ) );
+        const CursorReaderInternal::ExpansionPoint name  = CursorReaderInternal::getExpansionPoint( clang_getCursorLocation( cursor ) );
+        return start._offset == name._offset && clang_File_isEqual( start._file, name._file ) != 0;
     }
 
     optional<float64> CursorReader::evaluateNumber( const CXCursor expression, const bool bIntegerOnly )
@@ -573,94 +500,6 @@ namespace sw
         if ( evaluated._type == CXEval_Float && bIntegerOnly == false )
             return evaluated._float;
         return {};
-    }
-
-    bool CursorReader::hasStringLiteralDefault( const CXCursor fieldCursor, const string& name )
-    {
-        const vector<CursorReaderInternal::SourceToken> listToken = CursorReaderInternal::tokenizeCursor( fieldCursor );
-        const size_t                                    nameIndex = CursorReaderInternal::findTopLevelName( listToken, name );
-        if ( nameIndex + 1 >= listToken.size() )
-            return false;
-        const string& nextSpelling = listToken[nameIndex + 1]._spelling;
-        if ( nextSpelling != "=" && nextSpelling != "{" )
-            return false;
-        for ( size_t tokenIndex = nameIndex + 2; tokenIndex < listToken.size(); ++tokenIndex )
-        {
-            const CursorReaderInternal::SourceToken& token = listToken[tokenIndex];
-            if ( token._type != CXToken_Literal )
-                continue;
-            // 접두사(`u8`)가 붙어도 따옴표부터 본다. `""` 은 비어 있어 데이터를 가리키지 않는다.
-            const size_t quote = token._spelling.find( '"' );
-            if ( quote != string::npos && token._spelling.size() - quote > 2 )
-                return true;
-        }
-        return false;
-    }
-
-    bool CursorReader::hasEnumeratorDefault( const CXCursor fieldCursor, const string& name, const string& enumerator )
-    {
-        const vector<CursorReaderInternal::SourceToken> listToken = CursorReaderInternal::tokenizeCursor( fieldCursor );
-        // 이름 바로 뒤 토큰(`=` · `{`)의 다음부터가 초기값이다. 이름을 못 찾으면 시작이 끝을 넘어 돌지 않는다.
-        for ( size_t tokenIndex = CursorReaderInternal::findTopLevelName( listToken, name ) + 2; tokenIndex < listToken.size(); ++tokenIndex )
-        {
-            const CursorReaderInternal::SourceToken& token       = listToken[tokenIndex];
-            const bool                               bEnumerator = token._type == CXToken_Identifier && token._spelling == enumerator;
-            if ( bEnumerator && listToken[tokenIndex - 1]._spelling == "::" )
-                return true;
-        }
-        return false;
-    }
-
-    vector<string> CursorReader::readEventParameterNames( const CXCursor fieldCursor )
-    {
-        vector<CursorReaderInternal::SourceToken> listToken = CursorReaderInternal::tokenizeCursor( fieldCursor );
-        auto                                      findStart = [&listToken]() -> size_t
-        {
-            for ( size_t tokenIndex = 0; tokenIndex + 1 < listToken.size(); ++tokenIndex )
-            {
-                if ( listToken[tokenIndex]._spelling == annotation::kEventTemplateLeaf && listToken[tokenIndex + 1]._spelling == "<" )
-                    return tokenIndex + 2;
-            }
-            return listToken.size();
-        };
-        size_t cursorIndex = findStart();
-        if ( cursorIndex == listToken.size() )
-        {
-            const CXCursor aliasDeclaration = clang_getTypeDeclaration( clang_getCursorType( fieldCursor ) );
-            if ( clang_Cursor_isNull( aliasDeclaration ) == 0 )
-            {
-                listToken   = CursorReaderInternal::tokenizeCursor( aliasDeclaration );
-                cursorIndex = findStart();
-            }
-        }
-
-        // 반환 타입 뒤의 첫 `(` 부터 짝이 맞는 `)` 까지가 인자 목록이다.
-        while ( cursorIndex < listToken.size() && listToken[cursorIndex]._spelling != "(" )
-        {
-            ++cursorIndex;
-        }
-        vector<string> listName;
-        if ( cursorIndex >= listToken.size() )
-            return listName;
-
-        int32  depth      = 0;
-        size_t chunkStart = cursorIndex + 1;
-        for ( size_t tokenIndex = cursorIndex; tokenIndex < listToken.size(); ++tokenIndex )
-        {
-            const string& spelling  = listToken[tokenIndex]._spelling;
-            const int32   delta     = CursorReaderInternal::getBracketDelta( spelling );
-            const bool    bChunkEnd = spelling == "," || ( delta < 0 && spelling == ")" );
-            if ( depth == 1 && bChunkEnd )
-            {
-                if ( tokenIndex > chunkStart )
-                    listName.push_back( CursorReaderInternal::findParameterName( listToken, chunkStart, tokenIndex ) );
-                chunkStart = tokenIndex + 1;
-            }
-            depth += delta;
-            if ( depth == 0 )
-                break;
-        }
-        return listName;
     }
 
     string CursorReader::takeString( const CXString cxString )
@@ -835,13 +674,6 @@ namespace sw
         return std::move( search._spelling );
     }
 
-    bool CursorReader::hasUnusedAttribute( const CXCursor cursor )
-    {
-        bool bUnused = false;
-        clang_visitChildren( cursor, CursorReaderInternal::unusedAttributeVisitor, &bUnused );
-        return bUnused;
-    }
-
     string CursorReader::readMarker( const CXCursor cursor, const ReflectAnnotationDesc& desc )
     {
         if ( clang_getCursorKind( cursor ) != CXCursor_StaticAssert )
@@ -881,5 +713,196 @@ namespace sw
         bool bBody = false;
         clang_visitChildren( definition, CursorReaderInternal::bodyMarkerVisitor, &bBody );
         return bBody;
+    }
+
+    SourceTokenReader::SourceTokenReader( const CXTranslationUnit translationUnit )
+        : _translationUnit{ translationUnit }
+        , _mapFileToToken{}
+    {
+    }
+
+    SourceTokenReader::~SourceTokenReader()
+    {
+        for ( const auto& [file, tokens] : _mapFileToToken )
+        {
+            clang_disposeTokens( _translationUnit, tokens._pToken, tokens._count );
+        }
+    }
+
+    SourceTokenReader::FileTokens SourceTokenReader::readFileTokens( const CXFile file ) const
+    {
+        const auto [iter, bInserted] = _mapFileToToken.emplace( file, FileTokens{} );
+        if ( bInserted == false )
+            return iter->second;
+        size_t size = 0;
+        if ( clang_getFileContents( _translationUnit, file, &size ) == nullptr )
+            return iter->second;
+        const CXSourceRange wholeFile = clang_getRange( clang_getLocationForOffset( _translationUnit, file, 0 ), clang_getLocationForOffset( _translationUnit, file, static_cast<uint32>( size ) ) );
+        clang_tokenize( _translationUnit, wholeFile, &iter->second._pToken, &iter->second._count );
+        return iter->second;
+    }
+
+    vector<SourceTokenReader::SourceToken> SourceTokenReader::readTokens( const CXCursor cursor ) const
+    {
+        vector<SourceToken>                        listToken;
+        const CXSourceRange                        extent = clang_getCursorExtent( cursor );
+        const CursorReaderInternal::ExpansionPoint start  = CursorReaderInternal::getExpansionPoint( clang_getRangeStart( extent ) );
+        const CursorReaderInternal::ExpansionPoint end    = CursorReaderInternal::getExpansionPoint( clang_getRangeEnd( extent ) );
+        if ( start._file == nullptr || clang_File_isEqual( start._file, end._file ) == 0 )
+            return listToken;
+
+        const FileTokens tokens    = readFileTokens( start._file );
+        const CXToken*   pTokenEnd = tokens._pToken + tokens._count;
+        const CXToken*   pFirst    = std::lower_bound<const CXToken*>( tokens._pToken, pTokenEnd, start._offset, [this]( const CXToken& token, const uint32 offset )
+        { return CursorReaderInternal::getExpansionPoint( clang_getTokenLocation( _translationUnit, token ) )._offset < offset; } );
+        // 끝에 걸친 토큰까지 준다. `clang_tokenize` 에 이 범위를 넘긴 것과 같은 토큰이다(빈 범위도 첫 토큰은 나온다).
+        for ( const CXToken* pToken = pFirst; pToken != pTokenEnd; ++pToken )
+        {
+            listToken.push_back( SourceToken{ CursorReader::takeString( clang_getTokenSpelling( _translationUnit, *pToken ) ), clang_getTokenKind( *pToken ) } );
+            if ( CursorReaderInternal::getExpansionPoint( clang_getRangeEnd( clang_getTokenExtent( _translationUnit, *pToken ) ) )._offset >= end._offset )
+                break;
+        }
+        return listToken;
+    }
+
+    bool SourceTokenReader::isSpelledInSource( const CXCursor cursor, const string& name ) const
+    {
+        for ( const SourceToken& token : readTokens( cursor ) )
+        {
+            if ( token._type == CXToken_Identifier && token._spelling == name )
+                return true;
+        }
+        return false;
+    }
+
+    string SourceTokenReader::readDefaultArgument( const CXCursor parameterCursor ) const
+    {
+        const vector<SourceToken> listToken = CursorReaderInternal::findDefaultArgumentTokens( readTokens( parameterCursor ) );
+        return CursorReaderInternal::joinTokens( listToken, 0, listToken.size() );
+    }
+
+    optional<string> SourceTokenReader::evaluateDefaultArgument( const CXCursor parameterCursor, const string_view canonicalTypeName ) const
+    {
+        // 기본 인자 식은 인자 선언의 마지막 식 자식이다(앞의 자식은 형식 참조).
+        const CXCursor expression = CursorReaderInternal::findExpressionChildren( parameterCursor )._last;
+        if ( clang_Cursor_isNull( expression ) != 0 )
+            return {};
+        optional<string> value = CursorReaderInternal::evaluateConstant( expression, false );
+        if ( value.has_value() )
+            return value;
+        // 글 리터럴 하나를 받아 인자 형식으로 바꾸는 식(`const string& prefix = "hp"`)은 바깥이 상수가 아니다 — 식이 리터럴 토큰 하나일 때만 안쪽 글을 읽는다.
+        const vector<SourceToken> listToken       = CursorReaderInternal::findDefaultArgumentTokens( readTokens( parameterCursor ) );
+        const bool                bOneTextLiteral = listToken.size() == 1 && listToken[0]._type == CXToken_Literal && listToken[0]._spelling.find( '"' ) != string::npos;
+        if ( bOneTextLiteral )
+        {
+            clang_visitChildren( expression, CursorReaderInternal::stringValueVisitor, &value );
+            return value;
+        }
+        if ( CursorReaderInternal::isDefaultConstruction( expression, canonicalTypeName ) )
+            return string();
+        return {};
+    }
+
+    bool SourceTokenReader::hasStringLiteralDefault( const CXCursor fieldCursor, const string& name ) const
+    {
+        const vector<SourceToken> listToken = readTokens( fieldCursor );
+        const size_t              nameIndex = CursorReaderInternal::findTopLevelName( listToken, name );
+        if ( nameIndex + 1 >= listToken.size() )
+            return false;
+        const string& nextSpelling = listToken[nameIndex + 1]._spelling;
+        if ( nextSpelling != "=" && nextSpelling != "{" )
+            return false;
+        for ( size_t tokenIndex = nameIndex + 2; tokenIndex < listToken.size(); ++tokenIndex )
+        {
+            const SourceToken& token = listToken[tokenIndex];
+            if ( token._type != CXToken_Literal )
+                continue;
+            // 접두사(`u8`)가 붙어도 따옴표부터 본다. `""` 은 비어 있어 데이터를 가리키지 않는다.
+            const size_t quote = token._spelling.find( '"' );
+            if ( quote != string::npos && token._spelling.size() - quote > 2 )
+                return true;
+        }
+        return false;
+    }
+
+    bool SourceTokenReader::hasEnumeratorDefault( const CXCursor fieldCursor, const string& name, const string& enumerator ) const
+    {
+        const vector<SourceToken> listToken = readTokens( fieldCursor );
+        // 이름 바로 뒤 토큰(`=` · `{`)의 다음부터가 초기값이다. 이름을 못 찾으면 시작이 끝을 넘어 돌지 않는다.
+        for ( size_t tokenIndex = CursorReaderInternal::findTopLevelName( listToken, name ) + 2; tokenIndex < listToken.size(); ++tokenIndex )
+        {
+            const SourceToken& token       = listToken[tokenIndex];
+            const bool         bEnumerator = token._type == CXToken_Identifier && token._spelling == enumerator;
+            if ( bEnumerator && listToken[tokenIndex - 1]._spelling == "::" )
+                return true;
+        }
+        return false;
+    }
+
+    vector<string> SourceTokenReader::readEventParameterNames( const CXCursor fieldCursor ) const
+    {
+        vector<SourceToken> listToken = readTokens( fieldCursor );
+        auto                findStart = [&listToken]() -> size_t
+        {
+            for ( size_t tokenIndex = 0; tokenIndex + 1 < listToken.size(); ++tokenIndex )
+            {
+                if ( listToken[tokenIndex]._spelling == annotation::kEventTemplateLeaf && listToken[tokenIndex + 1]._spelling == "<" )
+                    return tokenIndex + 2;
+            }
+            return listToken.size();
+        };
+        size_t cursorIndex = findStart();
+        if ( cursorIndex == listToken.size() )
+        {
+            const CXCursor aliasDeclaration = clang_getTypeDeclaration( clang_getCursorType( fieldCursor ) );
+            if ( clang_Cursor_isNull( aliasDeclaration ) == 0 )
+            {
+                listToken   = readTokens( aliasDeclaration );
+                cursorIndex = findStart();
+            }
+        }
+
+        // 반환 타입 뒤의 첫 `(` 부터 짝이 맞는 `)` 까지가 인자 목록이다.
+        while ( cursorIndex < listToken.size() && listToken[cursorIndex]._spelling != "(" )
+        {
+            ++cursorIndex;
+        }
+        vector<string> listName;
+        if ( cursorIndex >= listToken.size() )
+            return listName;
+
+        int32  depth      = 0;
+        size_t chunkStart = cursorIndex + 1;
+        for ( size_t tokenIndex = cursorIndex; tokenIndex < listToken.size(); ++tokenIndex )
+        {
+            const string& spelling  = listToken[tokenIndex]._spelling;
+            const int32   delta     = CursorReaderInternal::getBracketDelta( spelling );
+            const bool    bChunkEnd = spelling == "," || ( delta < 0 && spelling == ")" );
+            if ( depth == 1 && bChunkEnd )
+            {
+                if ( tokenIndex > chunkStart )
+                    listName.push_back( CursorReaderInternal::findParameterName( listToken, chunkStart, tokenIndex ) );
+                chunkStart = tokenIndex + 1;
+            }
+            depth += delta;
+            if ( depth == 0 )
+                break;
+        }
+        return listName;
+    }
+
+    bool SourceTokenReader::hasUnusedAttribute( const CXCursor cursor ) const
+    {
+        vector<CXCursor> listAttribute;
+        clang_visitChildren( cursor, CursorReaderInternal::attributeCollectVisitor, &listAttribute );
+        for ( const CXCursor attribute : listAttribute )
+        {
+            for ( const SourceToken& token : readTokens( attribute ) )
+            {
+                if ( VectorUtil::contains( annotation::kArrUnusedAttribute, token._spelling ) )
+                    return true;
+            }
+        }
+        return false;
     }
 } // namespace sw
