@@ -21,37 +21,24 @@ namespace sw
 
     namespace engine
     {
-        struct EngineRegistrationList;
-        struct EngineSubsystemLinkResult; // 묶기 결과는 호스트(엔진 시작)만 읽는다 — 서브시스템을 얻기만 하는 TU 가 등록 표 헤더(EngineSubsystemRegistration.h)를 읽지 않게 앞 선언한다
+        class EngineRegistrationList; // 서브시스템을 얻기만 하는 TU 가 등록 목록 헤더(EngineSubsystemRegistration.h)를 읽지 않게 앞 선언한다
 
         /**
-         * @brief 엔진 범위를 묶고 끊으며, 그 범위의 서브시스템을 찾고 게임 인스턴스의 경계를 알립니다.
+         * @brief 묶인 엔진 범위의 서브시스템을 찾고 게임 인스턴스의 경계를 알립니다. 묶고 끊는 것은 등록 목록(`EngineRegistrationList`)이 한다.
          * @details `getSubsystem` · `findSubsystem` 의 본문은 엔진 · 앱 · 테스트만 include 하는 `EngineSubsystems.h` 에 있다. 반환 형식이 추론이라 그 헤더를 읽지 않은 모듈이 부르면 컴파일 오류다.
          */
         struct SW_API EngineScopeUtil
         {
             /**
-             * @brief @p subsystems(엔진 범위 — 부모 범위까지 찾는다)에서 @p list 의 칸을 모두 찾아 둡니다. @p list 는 엔진이 들고, 끊을 때까지 살아 있어야 합니다.
-             * @return `Linked` 가 아니면 호스트는 서지 않는다. `MissingRequired` 는 비어 있는 필수 칸의 타입 이름을 준다 — 그 함수로 게이팅되는 스무 곳이 조용히
-             *         폴백으로 가는 것(배포본에서 셰이더 캐시를 건너뛰고 DXC 를 부르다 죽은 적이 있다)을 기동에서 막는다. `AlreadyLinked` 는 이 프로세스에 이미 엔진이
-             *         묶였다는 뜻이다 — 프로세스당 엔진 하나가 계약이라(칸은 타입마다 하나) 앞 엔진의 칸을 덮지 않고 거절한다.
-             * @note 로케이터는 끊을 때까지 살아 있어야 합니다(`getEngineSubsystems` 가 돌려준다).
+             * @brief 엔진 이미지의 등록 목록입니다 — 정적 등록자가 달고, 엔진이 단계의 공장을 돌리고 칸을 묶는다. 프로세스에 하나다(칸이 타입마다 프로세스에 하나라 목록도 하나다).
+             * @note 쓰는 쪽은 `EngineSubsystemRegistration.h` 를 include 한다.
              */
-            [[nodiscard]] static EngineSubsystemLinkResult linkEngineSubsystems( EngineRegistrationList& list, const ISubsystemLocator& subsystems );
-            /** @brief @p list 로 묶은 바인딩을 끊습니다. 찾아 둔 서브시스템이 소멸하기 전에 부릅니다. 다른 목록(묶지 못한 엔진)이면 아무것도 하지 않는다. */
-            static void unlinkEngineSubsystems( EngineRegistrationList& list, const ISubsystemLocator& subsystems );
+            static EngineRegistrationList& getRegistrationList();
             /**
-             * @brief 필수 칸(`SW_SUBSYSTEM_SLOT( T, Required, … )`)을 모두 찾았는지 반환합니다. bind/unbind 때 한 번 센 플래그입니다.
+             * @brief 필수 칸(`SW_SUBSYSTEM_SLOT( T, Required, … )`)을 모두 찾았는지 반환합니다. 묶을 때 한 번 센 값입니다.
              * @details `Component::getTypeInfo()` 가 캐스트마다 이것을 부르므로 부를 때마다 칸을 훑지 않는다.
              */
             static bool isEveryEngineSubsystemBound();
-            /**
-             * @brief 모듈(게임 · 에디터)에 넘길 범위 @p outScope 에 지금 찾아 둔 서브시스템을 그 타입으로 겁니다(빌려 건다 — 서브시스템이 범위보다 오래 산다).
-             * @param bGameModuleOnly true 면 `GameVisible` 로 등록한 칸만 겁니다 — 게임 모듈은 호스트 전용 서브시스템을 찾지 못한다.
-             * @param bSkipAlreadyBound true 면 @p outScope 에 이미 걸린 타입은 건너뜁니다 — 테스트가 자기 서브시스템(예: 씬 매니저)을 먼저 걸고 나머지를 채울 때만 쓴다. false 면 겹침은 결함이라 멈춘다.
-             * @note 빈 칸은 걸지 않는다. 호스트 전용 서브시스템(모듈 컴파일러)은 호스트가 그 뒤에 더 건다.
-             */
-            static void linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound = false );
 
             /**
              * @brief 엔진 서브시스템 @p T 입니다. 바인딩 뒤에는 늘 있다 — 비었으면 부른 쪽의 잘못이라 멈춥니다.
@@ -70,12 +57,6 @@ namespace sw
 
             /** @brief 바인딩한 엔진 범위의 로케이터입니다(씬 범위의 부모로도 넘긴다). 바인딩 전이면 nullptr 입니다. */
             static const ISubsystemLocator* getEngineSubsystems();
-
-            /**
-             * @brief @p typeHash 가 `HostOnly` 로 등록한 엔진 서비스면 true 입니다. 게임 창구가 호스트 범위 없이 엔진 범위로 내려갈 때 그 칸을 거른다 —
-             *        묶인 게임 모듈이 못 찾는 서비스를 묶이지 않은 실행(테스트 · 단계 사이)에서만 찾아 결함이 가려지지 않게(`GameInstanceSubsystem::findSubsystem`).
-             */
-            static bool isHostOnlySubsystem( uint64 typeHash );
 
             /**
              * @brief 게임 인스턴스의 수명 경계를 엔진 · 모듈 서브시스템에 알립니다(`Subsystem::resetGameInstanceState`). 게임 스레드에서 부릅니다.

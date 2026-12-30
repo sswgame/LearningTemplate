@@ -21,6 +21,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Registry/ModuleObjectAutoRegister.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -31,7 +32,6 @@
 
 namespace sw
 {
-    class ModuleObjectAutoRegister;
     class ModuleSubsystemAutoRegister;
     enum class ModuleSubsystemScope : uint8;
 
@@ -111,8 +111,13 @@ namespace sw
             if ( headIt != _mapHead.end() )
                 _mapHead.erase( headIt );
         }
-        /** @brief 모듈 이름 → 붙인 모듈 객체 등록자(붙인 순서)입니다. 내리기 전에 떼고 지운다. */
-        unordered_map<string, vector<ModuleObjectAutoRegister*>>& getAttachedObjects() { return _mapAttachedObject; }
+        /** @brief @p pHead 사슬의 등록자 가운데 @p stage 차례인 것을 만든 순서(정적 초기화 순서)로 엔진 범위에 붙이고 모듈 @p moduleName 아래 적습니다. */
+        void attachObjects( string_view moduleName, ModuleObjectAutoRegister* pHead, ModuleObjectAutoRegister::AttachStage stage );
+        /**
+         * @brief 모듈 @p moduleName 아래 붙인 등록자 가운데 @p stage 차례인 것을 떼는 차례(`getDetachPass`)대로, 같은 차례 안에서는 붙인 역순으로 뗍니다.
+         * @details 차례 하나를 뗄 때마다 `ModulePhase::ObjectsDetached` 를 알린다. 붙은 것이 없으면 알리지 않는다.
+         */
+        void detachObjects( string_view moduleName, ModuleObjectAutoRegister::AttachStage stage );
 
         /**
          * @brief 이 실행의 빌드 id 입니다. 실행 파일 · 엔진 이미지와 등록자를 올린 모든 모듈 이미지를 `ModuleBuildID::foldBuildID` 로 접습니다.

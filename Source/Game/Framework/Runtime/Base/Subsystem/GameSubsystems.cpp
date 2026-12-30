@@ -5,6 +5,7 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -27,7 +28,7 @@ namespace sw
         /**
          * @class GameVisibleEngineLocator
          * @brief 호스트 범위를 받지 못한 실행의 게임 창구입니다 — 엔진 범위를 위로 올라가며 찾되 `HostOnly` 로 등록한 칸은 내주지 않는다.
-         * @details 묶인 게임 모듈의 범위는 `GameVisible` 칸만 건다(`engine::EngineScopeUtil::linkModuleSubsystems`). 폴백이 엔진 범위를 그대로 보이면 묶인 실행에서 nullptr 인 서비스를
+         * @details 묶인 게임 모듈의 범위는 `GameVisible` 칸만 건다(`engine::EngineRegistrationList::linkModuleSubsystems`). 폴백이 엔진 범위를 그대로 보이면 묶인 실행에서 nullptr 인 서비스를
          *          테스트 · 체인 단계 사이(앞 단계가 묶기를 푼 뒤)에서만 찾아 결함이 가려진다(작업 풀 `TaskSubsystem` 가 그랬다). 노출 규칙을 두 길에서 같게 둔다.
          */
         class GameVisibleEngineLocator final : public ISubsystemLocator
@@ -35,7 +36,7 @@ namespace sw
         public:
             void* findInScope( uint64 typeHash ) const override
             {
-                if ( engine::EngineScopeUtil::isHostOnlySubsystem( typeHash ) )
+                if ( engine::EngineScopeUtil::getRegistrationList().isHostOnlySubsystem( typeHash ) )
                     return nullptr;
                 for ( const ISubsystemLocator* pScope = engine::EngineScopeUtil::getEngineSubsystems(); pScope != nullptr; pScope = pScope->getParentScope() )
                 {

@@ -19,7 +19,7 @@
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Diagnostics/Profiling/MemoryBudgetMonitor.h"
+#include "Engine/Diagnostics/Profiling/MemoryBudgetSubsystem.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 
 namespace sw
@@ -116,7 +116,7 @@ namespace sw
                 const MemoryProfiler* pProfiler = engine::EngineScopeUtil::findSubsystem<MemoryProfiler>();
                 if ( pProfiler == nullptr )
                     return DevCommandFailure::make( "memory: no memory profiler in this build" );
-                MemoryBudgetMonitor::logMemoryReport( *pProfiler, "memory.report" );
+                MemoryBudgetSubsystem::logMemoryReport( *pProfiler, "memory.report" );
                 return DevCommandReply::ok( pProfiler->isTrackingEnabled() ? "memory: tag table logged" : "memory: tag table logged - tracking is off, the counts did not move (memory.tracking on)" );
             }
 

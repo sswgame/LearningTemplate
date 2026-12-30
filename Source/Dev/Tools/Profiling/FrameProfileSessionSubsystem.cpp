@@ -28,7 +28,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Observability/ProcessMetrics.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Diagnostics/Profiling/MemoryBudgetMonitor.h"
+#include "Engine/Diagnostics/Profiling/MemoryBudgetSubsystem.h"
 #include "Engine/Platform/Window/FramePacer.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
@@ -499,7 +499,7 @@ namespace sw
         if ( _report._allocationTracked == 0 || pMemory == nullptr )
             return;
 
-        MemoryBudgetMonitor::logMemoryReport( *pMemory, "profile window" );
+        MemoryBudgetSubsystem::logMemoryReport( *pMemory, "profile window" );
 
         const int64 perFrameX10 = _report._allocationsPerFrameX10;
         SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.AllocFrameSwAllocations", "[Profile] alloc/frame  %#.%#   (%# sw allocations / %# frames - std allocator and direct CRT calls excluded)",

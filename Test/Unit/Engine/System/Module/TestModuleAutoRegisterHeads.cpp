@@ -62,6 +62,50 @@ namespace
             void detach( const ISubsystemLocator& /*scope*/ ) override { ++_detachCount; }
         };
 
+        /** @brief 붙고 떨어질 때 제 글자를 적는 등록 줄입니다(붙기는 `+`, 떼기는 `-`). 붙는 단계와 떼는 차례를 받는다. */
+        class OrderedObjectAutoRegister final : public ModuleObjectAutoRegister
+        {
+        public:
+            OrderedObjectAutoRegister( string& outLog, utf8 letter, AttachStage stage, uint32 detachPass )
+                : _log{ outLog }
+                , _stage{ stage }
+                , _detachPass{ detachPass }
+                , _letter{ letter }
+            {
+            }
+
+            void attach( const ISubsystemLocator& /*scope*/ ) override
+            {
+                _log += '+';
+                _log += _letter;
+            }
+            void detach( const ISubsystemLocator& /*scope*/ ) override
+            {
+                _log += '-';
+                _log += _letter;
+            }
+            uint32      getDetachPass() const override { return _detachPass; }
+            AttachStage getAttachStage() const override { return _stage; }
+
+        private:
+            string&     _log;
+            AttachStage _stage;
+            uint32      _detachPass;
+            utf8        _letter;
+        };
+
+        /** @brief 떼기 차례가 끝난 알림을 같은 글에 `|` 로 적습니다. */
+        struct DetachRecorder
+        {
+            string& _log;
+
+            void onObjectsDetached( string_view moduleName )
+            {
+                if ( moduleName == string_view{ kModuleName } )
+                    _log += '|';
+            }
+        };
+
         /**
          * @brief 링크 목록 두 개를 비운 채로 지역 등록자를 만들게 하고, 끝나면 되돌립니다.
          * @details 비우지 않으면 지역 등록자의 다음 칸이 목록에 남은 남의 등록자(테스트 실행 파일 이미지)를 가리켜, 걷기가 그것까지 붙인다.
@@ -246,6 +290,46 @@ SW_TEST_CASE( ModuleAutoRegisterHeadsTest, PhasesArePublishedInOrderAndStopAfter
     engine::ModuleRegistrationUtil::unregisterModuleTypes( Util::kModuleName ); // 엔진 상태를 처음대로 둔다
     const ModulePhase kArrWithoutUnloading[] = { ModulePhase::TypesRegistered, ModulePhase::ImagesChanged, ModulePhase::ObjectsDetached, ModulePhase::ImagesChanged };
     SW_EXPECT_TRUE( recorder.matches( kArrWithoutUnloading ) );
+}
+
+/**
+ * @brief [ModuleAutoRegisterHeadsTest] 등록 줄은 만든 순서로 붙고, 단계마다 떼는 차례가 작은 것부터 · 같은 차례 안은 붙인 역순으로 떨어지며, 차례가 끝날 때마다 알린다
+ * @details 핫 리로드가 기대는 차례다. 음성 대조: 떼기를 붙인 순서로 돌리거나 차례를 무시하면 글이 달라진다. 빈 차례(1)도 알린다.
+ */
+SW_TEST_CASE( ModuleAutoRegisterHeadsTest, ObjectsDetachByPassInReverseAttachOrder )
+{
+    using Util  = ModuleAutoRegisterHeadsTestUtil;
+    using Stage = ModuleObjectAutoRegister::AttachStage;
+    Util::HeadGuard                 guard;
+    string                          log;
+    Util::OrderedObjectAutoRegister first{ log, 'A', Stage::AfterSubsystems, 2 };
+    Util::OrderedObjectAutoRegister early{ log, 'T', Stage::BeforeTypes, 0 };
+    Util::OrderedObjectAutoRegister second{ log, 'B', Stage::AfterSubsystems, 0 };
+    Util::OrderedObjectAutoRegister third{ log, 'C', Stage::AfterSubsystems, 0 };
+    Util::OrderedObjectAutoRegister last{ log, 'D', Stage::AfterSubsystems, 2 }; // 사슬 머리
+
+    SubsystemCollection             processScope;
+    SubsystemCollection             engineScope{ &processScope };
+    ModuleRegistrationHostSubsystem host{ processScope, engineScope, EngineSubsystemHost::kClient };
+    Util::DetachRecorder            recorder{ log };
+    using PhaseDelegate             = ModuleRegistrationHostSubsystem::ModulePhaseDelegate;
+    const Subscription subscription = host.subscribeModulePhase( ModulePhase::ObjectsDetached, SW_DELEGATE_METHOD( PhaseDelegate, &Util::DetachRecorder::onObjectsDetached, &recorder ) );
+
+    host.attachObjects( Util::kModuleName, &last, Stage::BeforeTypes );
+    host.attachObjects( Util::kModuleName, &last, Stage::AfterSubsystems );
+    SW_EXPECT_EQUAL( string( "+T+A+B+C+D" ), log );
+
+    log.clear();
+    host.detachObjects( Util::kModuleName, Stage::AfterSubsystems );
+    SW_EXPECT_EQUAL( string( "-C-B||-D-A|" ), log );
+    host.detachObjects( Util::kModuleName, Stage::AfterSubsystems ); // 이미 뗀 단계 — 떼지도 알리지도 않는다
+    SW_EXPECT_EQUAL( string( "-C-B||-D-A|" ), log );
+
+    log.clear();
+    host.detachObjects( Util::kModuleName, Stage::BeforeTypes );
+    SW_EXPECT_EQUAL( string( "-T|" ), log );
+    host.detachObjects( Util::kModuleName, Stage::BeforeTypes ); // 남은 것이 없는 모듈
+    SW_EXPECT_EQUAL( string( "-T|" ), log );
 }
 
 SW_TEST_FILE_END()

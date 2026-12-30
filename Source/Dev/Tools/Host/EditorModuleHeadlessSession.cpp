@@ -11,6 +11,7 @@
 #include "Dev/Tools/DevToolsArguments.h"
 
 #include "Engine/Base/CommandletRegistration.h"
+#include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/System/Module/ModuleInstanceUtil.h"
@@ -109,7 +110,7 @@ namespace sw
                 if ( pAPI == nullptr )
                     return false;
                 SubsystemCollection service;
-                engine::EngineScopeUtil::linkModuleSubsystems( service, false );
+                engine::EngineScopeUtil::getRegistrationList().linkModuleSubsystems( service, false );
                 return call( *pAPI, static_cast<const ISubsystemLocator&>( service ) );
             }
         };
@@ -155,7 +156,7 @@ namespace sw
         EditorAPI api = *pAPI; // 인스턴스를 내릴 때(`destroyInstance`) 표를 고쳐 쓸 수 있어 사본을 쥔다
         // 에디터 모듈이 보는 범위는 보통 실행(`GameHostLoop::fillModuleSubsystemScope`)과 같다 — 엔진 서비스, 모듈이 드러낸 서브시스템, 맡김 칸.
         SubsystemCollection services;
-        engine::EngineScopeUtil::linkModuleSubsystems( services, false );
+        engine::EngineScopeUtil::getRegistrationList().linkModuleSubsystems( services, false );
         if ( const ModuleRegistrationHostSubsystem* const pRegistrationHost = engine::EngineScopeUtil::findSubsystem<ModuleRegistrationHostSubsystem>() )
             services.setParentScope( &pRegistrationHost->getHostModuleLocator() );
         if ( IModuleStateTable* const pStateStore = engine::EngineScopeUtil::findSubsystem<IModuleStateTable>() )

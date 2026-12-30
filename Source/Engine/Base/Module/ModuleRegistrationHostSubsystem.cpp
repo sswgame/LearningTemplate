@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Module/ModuleBuildID.h"
 #include "Core/String/StringBuilder.h"
 
@@ -202,6 +203,59 @@ namespace sw
             _pGameInstanceScope->unmountChildScope( _listGameInstanceModule[index]._name );
         }
         _pGameInstanceScope = nullptr;
+    }
+
+    void ModuleRegistrationHostSubsystem::attachObjects( string_view moduleName, ModuleObjectAutoRegister* pHead, ModuleObjectAutoRegister::AttachStage stage )
+    {
+        vector<ModuleObjectAutoRegister*> listAutoRegister;
+        for ( ModuleObjectAutoRegister* pAutoRegister = pHead; pAutoRegister != nullptr; pAutoRegister = pAutoRegister->getNext() )
+        {
+            if ( pAutoRegister->getAttachStage() == stage )
+                listAutoRegister.push_back( pAutoRegister );
+        }
+        if ( listAutoRegister.empty() )
+            return;
+        VectorUtil::reverse( listAutoRegister ); // 사슬은 나중에 만든 것이 앞이다
+        vector<ModuleObjectAutoRegister*>& listAttached = _mapAttachedObject[string{ moduleName }];
+        for ( ModuleObjectAutoRegister* const pAutoRegister : listAutoRegister )
+        {
+            pAutoRegister->attach( *_pEngineScope );
+            listAttached.push_back( pAutoRegister );
+        }
+    }
+
+    void ModuleRegistrationHostSubsystem::detachObjects( string_view moduleName, ModuleObjectAutoRegister::AttachStage stage )
+    {
+        const auto it = ContainerUtil::find( _mapAttachedObject, moduleName );
+        if ( it == _mapAttachedObject.end() )
+            return;
+        vector<ModuleObjectAutoRegister*> listAttached;
+        vector<ModuleObjectAutoRegister*> listLeft;
+        for ( ModuleObjectAutoRegister* const pAutoRegister : it->second )
+        {
+            ( pAutoRegister->getAttachStage() == stage ? listAttached : listLeft ).push_back( pAutoRegister );
+        }
+        if ( listLeft.empty() )
+            _mapAttachedObject.erase( it );
+        else
+            it->second = std::move( listLeft );
+        if ( listAttached.empty() )
+            return;
+        uint32 lastPass{ 0 };
+        for ( const ModuleObjectAutoRegister* pAutoRegister : listAttached )
+        {
+            lastPass = MathUtil::max( lastPass, pAutoRegister->getDetachPass() );
+        }
+        for ( uint32 pass = 0; pass <= lastPass; ++pass )
+        {
+            for ( size_t index = listAttached.size(); index > 0; --index )
+            {
+                if ( listAttached[index - 1]->getDetachPass() == pass )
+                    listAttached[index - 1]->detach( *_pEngineScope );
+            }
+            // 이 차례의 줄로 만든 인스턴스를 다음 차례 전에 거둔다
+            _arrPhaseSubscriber[static_cast<uint32>( ModulePhase::ObjectsDetached )].broadcast( moduleName );
+        }
     }
 
     void* ModuleRegistrationHostSubsystem::findForModule( uint64 typeHash, ModuleLocatorType type ) const
