@@ -48,7 +48,7 @@
 
 ## 3. 게임
 
-- 표면 반응에서 남은 것 둘(`reports/w-surface.md` 「남긴 것」): (1) 발걸음 알림 처리기부터 효과 수까지(소켓 → 광선 → 반응) 도는 테스트가 없다. (2) 총알 데칼(`ShooterPlayerComponent`)과 맞음 피(`HitDecalComponent`)가 `SurfaceReactionSubsystem::play` 를 지나지 않고 `spawnDecal` 을 직접 부른다.
+- 맞음 피(`HitDecalComponent`)가 `SurfaceReactionSubsystem::play` 를 지나지 않고 `spawnDecal` 을 직접 부른다. 피에 맞는 표면 반응 줄이 없어서다(`reports/w-surface2.md` 「남긴 것」).
 - 병합 뒤 `hub_portals` 로 허브 복귀 시간을 재고, 남으면 문서 내용 짓기 · 등록까지 건너뛴다. `hub.scenario.xml` 에 복귀 한 번의 게임 모드 시작 수 단언(`WesternGameMode.Opened` 1 줄)을 넣는다. 단언은 갈래 `w-mainwork` 의 커밋 `dc259ddacaa` 에 적어 두었고 한 번도 돌리지 않았다.
 - 처음 보는 셰이더를 쓰는 맵의 첫 진입 시간을 단독 실행으로 잰다(`Automation.Timeline` 에 느린 프레임의 상위 구간을 싣고, 로딩 화면이 PSO 준비를 기다리게 할지 정한다).
 - 미니게임 열하나(지하 등불 · 종루 · 철갑 전선 · 골짜기 · 가라앉은 사원 · 가면 릴레이 · 별길 순례 · 마지막 야영지 · 고철 원정 · 달빛 결투 · 항구 심부름꾼)에 전용 모델 · 그림을 넣는다(메인 폴더의 임포트 작업. 음악은 이었다).
