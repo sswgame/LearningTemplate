@@ -12,7 +12,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-#include "Unit/Engine/Text/Localization/LocalizationSubsystemTestAccess.h"
 #include "Unit/Engine/Text/Localization/LocalizationTestUtil.h"
 
 #include <limits>
@@ -142,7 +141,7 @@ SW_TEST_CASE( AutomationWatchGroupTest, TextSlotResolvesLocalizedMessages, ._tim
     SW_EXPECT_EQUAL( string( "Menu.Resume" ), value.getText() );
     value.setText( "Resume" );
     SW_EXPECT_EQUAL( string( "Resume" ), value.getText() );
-    LocalizationSubsystemTestAccess::clearMissingKeys( localization ); // 일부러 놓친 키를 남기면 격리한 케이스도 "프로세스 상태를 남겼다" 로 진다
+    localization.resetGameInstanceState( GameInstanceBoundary::Starting ); // 일부러 놓친 키를 남기면 격리한 케이스도 "프로세스 상태를 남겼다" 로 진다
 }
 
 SW_TEST_FILE_END()

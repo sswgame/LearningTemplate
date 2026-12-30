@@ -10,11 +10,8 @@
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/spin_lock.h"
-#include "Core/Container/map.h"
 #include "Core/Container/set.h"
-#include "Core/Container/span.h"
 #include "Core/Container/string.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Registry/NamedEntryRegistry.h"
@@ -23,32 +20,19 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Data/Content/AssetReadTrace.h"
 #include "Engine/Data/Content/ContentSource.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 #include "Engine/Text/Localization/CultureInfo.h"
-#include "Engine/Text/Localization/LocalizationBinaryTable.h"
-#include "Engine/Text/Localization/LocalizationProject.h"
+#include "Engine/Text/Localization/LocalizationLookup.h"
+#include "Engine/Text/Localization/LocalizationProjectSet.h"
 #include "Engine/Text/Localization/TimeZoneInfo.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    class LocalizedTextArena;
-    class StringTable;
     class Subscription;
     class TextArgumentList;
-
-    /** @brief 프로젝트를 누가 로드했는지 나타냅니다. 게임을 다시 로드해도 엔진 문자열은 남습니다. */
-    ENUM()
-    enum class LocalizationScope : uint8
-    {
-        Engine = 0,
-        Game,
-        Editor, ///< 에디터 UI 문구입니다. 에디터 모듈이 로드하고 언로드하며 배포본에는 없습니다.
-        Module, ///< 키트 모듈이 올린 프로젝트입니다(`SW_LOCALIZATION_PROJECT`). 모듈이 내려가면 `syncModuleProjects` 가 뗀다
-    };
 
     /**
      * @struct LocalizationModuleProject
@@ -77,6 +61,8 @@ namespace sw
      *          유니티 Locale fallback). 낡은(stale) 번역과 검토(review) 번역은 화면에 내지 않고 순서의 다음으로 넘어갑니다.
      *          의사 문화권(`qps_ploc`, `qps_plocm`, 문화권 테이블의 `pseudo`)은 원문을 변환해 만든 테이블이고 Dev 빌드에서만 고를 수 있습니다.
      *          조회가 돌려주는 `const utf8*` 는 이 관리자가 든 추가 전용 저장소(`LocalizedTextArena`)에 있어 다시 읽기와 언어 변경 뒤에도 유효합니다.
+     *          올린 글은 `LocalizationProjectSet`, 조회 표와 언어는 `LocalizationLookup` 이 가지며, 이 클래스는 둘을 잠금 하나로 묶고 바뀜을 알립니다. 글을 바꾸는 함수는
+     *          잠금 한 번 안에서 바꾸고 다시 지은 뒤(`rebuildLocked`) 잠금 밖에서 알립니다(`publishTextChange`).
      */
     REFLECT( DevReflect )
     class SW_API LocalizationSubsystem : public Subsystem
@@ -94,6 +80,24 @@ namespace sw
         const utf8*         findGameInstanceStateName() const override;
 
         using LanguageChangedCallback = sw::Delegate<void( string_view oldLanguage, string_view newLanguage )>;
+
+        /** @brief 어느 언어에도 글이 없던 키의 기록입니다. 자기 잠금을 가져 어느 스레드에서나 부를 수 있습니다. */
+        class SW_API MissingKeyTracker
+        {
+        public:
+            MissingKeyTracker();
+
+            /** @brief 키를 적습니다. 처음 적은 키면 true 입니다(한 번만 경고한다). */
+            [[nodiscard]] bool add( string_view key );
+            void               clear();
+            bool               empty() const;
+            /** @brief 적힌 키입니다(사전 순). */
+            vector<string> collectKeys() const;
+
+        private:
+            mutable mutex          _mutex;
+            set<string> _uniqueKey SW_GUARDED_BY( _mutex );
+        };
 
         LocalizationSubsystem();
         ~LocalizationSubsystem() override;
@@ -113,7 +117,7 @@ namespace sw
 
         /**
          * @brief 로컬라이제이션 프로젝트(`*.locproject.xml`, 에셋 경로 또는 절대 경로)를 로드합니다. 원문 테이블들과 문화권 번역 테이블들을 읽습니다.
-         * @details 같은 이름의 프로젝트가 이미 있으면 바꾼다. 원문 테이블 두 개에 같은 키가 있으면 오류이고 앞의 것을 쓴다.
+         * @details 이름이나 프로젝트 파일이 같은 프로젝트가 이미 있으면 바꾼다. 원문 테이블 두 개에 같은 키가 있으면 오류이고 앞의 것을 쓴다.
          *          적힌 파일(원문 · 번역) 하나라도 읽지 못하면 올리지 않고 false 다(앞에 올린 같은 이름의 프로젝트는 그대로).
          *          쿠킹본을 읽는 구성(`AssetIO::usesSource` 가 거짓)은 프로젝트 파일과, 조회 사슬에 든 문화권의 쿠킹된 이진 표(`LocalizationProject::makeCookedTablePath`)만
          *          읽는다(언리얼 `.locres` — 지금 문화권 + 폴백 사슬만). 언어가 바뀌면 사슬에 새로 든 표를 읽고 빠진 표는 내린다(감사 A-16).
@@ -197,7 +201,7 @@ namespace sw
         /**
          * @brief 조회 사슬에서 키를 찾아 보일 글을 돌려줍니다. 어디에도 없으면 빠진 키로 알리고(`Localization.MissingKey`) 키 이름을 돌려줍니다.
          * @details 빈 글로 숨기지 않는다 — 빠진 번역이 화면에서 키로 보여야 고칠 수 있다(언리얼 FText 가 빠진 키를 키 그대로 보이는 것과 같다).
-         *          없음을 스스로 다룰 곳은 `findString` 을 쓴다.
+         *          없음을 스스로 다룰 곳은 `findStringByText` 를 쓴다.
          */
         const utf8* getString( const hashed_string& key ) const;
         /**
@@ -214,8 +218,8 @@ namespace sw
 
         /** @brief 빠진 키를 기록합니다(처음 한 번 경고). 로드한 텍스트가 하나도 없으면 기록하지 않습니다. `SW_LOCTEXT` 가 부릅니다. */
         void reportMissingKey( string_view key ) const;
-        /** @brief 지금까지 빠진 키입니다(사전 순). */
-        vector<string> getMissingKeys() const;
+        /** @brief 지금까지 빠진 키의 기록입니다. 게임을 시작할 때 비웁니다(`resetGameInstanceState`). */
+        const MissingKeyTracker& getMissingKeyTracker() const { return _missingKeys; }
 
         // ------------------------------------------------------------------------------
         // 5) 언어 변경 이벤트 알림
@@ -227,72 +231,36 @@ namespace sw
          */
         [[nodiscard]] Subscription registerLanguageChangedCallback( const LanguageChangedCallback& callback );
 
-        /** @brief 로드한 프로젝트 하나입니다. 읽은 문서와 그 파일 경로를 가집니다. 값 구조체뿐이라 공개하고, 테스트가 반사 개발 칸 `_listProject` 의 원소 형식을 이름으로 쓴다. */
-        struct MountedProject
+    private:
+        /** @brief 글을 바꾼 앞뒤의 지금 언어입니다(알림의 두 인자). 언어가 그대로면 둘이 같습니다. */
+        struct LanguageChange
         {
-            LocalizationProject                  _project;
-            string                               _projectPath;
-            vector<string>                       _listFilePath; ///< 프로젝트, 원문 테이블, 번역 테이블의 경로입니다(있든 없든 포함하며, 새로 생긴 번역 테이블도 다시 읽습니다).
-            map<string, SourceTextEntry>         _mapSource;    ///< 원문 테이블들을 합친 것입니다.
-            vector<TranslationTable>             _listTranslation;
-            LocalizationScope                    _scope{ LocalizationScope::Game };
-            vector<string>                       _listCookedCulture; ///< 쿠킹본으로 올렸으면 쿠킹된 문화권(`collectCookedCultures`), 소스로 올렸으면 비었다
-            AssetReadDigest                      _readDigest{};      ///< 읽으며 기댄 파일(프로젝트 · 원문 표 · 번역 표, 없던 번역 표 포함)입니다. 다시 올릴 때 그대로면 해석하지 않는다(`isGameProjectUnchanged`)
-            map<string, LocalizationBinaryTable> _mapCookedTable;    ///< 쿠킹본으로 올린 프로젝트의 읽은 이진 표 — 조회 사슬에 든 문화권만
+            string _oldLanguage;
+            string _newLanguage;
         };
 
-    private:
-        /**
-         * @brief 프로젝트 파일 하나를 읽어 @p outProject 의 프로젝트 · 경로를 채웁니다(두 읽기 길의 머리). 읽지 못하면 오류를 남기고 false 입니다.
-         * @details 프로젝트 · 표는 id 없이 글로 읽는다(`AssetComposer` 의 덮어쓰기 층을 얹지 않는다). 글의 덮어쓰기는 키 단위로 프로젝트 차례와 낱개 표(`rebuildTablesLocked`)가,
-         *          다시 읽기는 `_listFilePath` 와 `reloadChangedFile` 이 맡고, 쿠킹본은 이진 표라 XML 층이 걸릴 자리가 없다(언리얼 .locres 우선순위 · Godot TranslationServer 와 같은 꼴).
-         */
-        [[nodiscard]] static bool readProjectFile( const AssetID& assetID, MountedProject& outProject );
-        /**
-         * @brief @p source 가 정한 쪽(`readSourceProject` · `readCookedProject`)으로 프로젝트를 읽고, 읽으며 기댄 파일을 @p outProject 의 지문(`_readDigest`)에 남깁니다. 올리기 · 모듈 맞추기 · 다시 읽기가 이 입구 하나로 읽는다.
-         * @details 기댄 파일은 에셋 입구가 적는다(`AssetReadTrace`). 예전에는 읽는 줄마다 경로 · 글을 손으로 접어 해시했다 — 줄을 더할 때 접기를 빠뜨리면 그 파일이 바뀌어도 그대로라고 답했다.
-         */
-        [[nodiscard]] static bool readProject( const AssetID& assetID, ContentSource source, MountedProject& outProject );
-        /** @brief 프로젝트 파일 세트를 읽어 @p outProject 를 채웁니다. 프로젝트 · 원문 테이블 · 있는 번역 테이블 가운데 하나라도 읽지 못하면 false 입니다. */
-        [[nodiscard]] static bool readSourceProject( const AssetID& assetID, MountedProject& outProject );
-        /** @brief 쿠킹본 구성의 읽기입니다 — 프로젝트 파일만 읽고 쿠킹된 문화권을 적는다. 이진 표는 `syncCookedTables` 가 사슬을 보고 읽는다. */
-        [[nodiscard]] static bool readCookedProject( const AssetID& assetID, MountedProject& outProject );
         /** @brief `mountProject` 의 본문입니다. @p source 가 무엇을 읽을지 정한다(테스트가 쿠킹본 길을 고른다). */
         [[nodiscard]] FUNCTION( TestCallable )
         bool mountProjectFrom( const AssetID& assetID, LocalizationScope scope, ContentSource source );
-        /** @brief 읽은 프로젝트들을 한 번에 올립니다 — 키 충돌 검사 · 실행 표 다시 짓기 · 알림이 묶음에 한 번이다. 충돌이 있으면 오류를 남기고 하나도 올리지 않는다. */
-        [[nodiscard]] bool mountReadProjects( vector<MountedProject> listIncoming );
+        /** @brief 읽은 프로젝트들을 한 번에 올리고(`commitProjects`) 결과를 로그로 남깁니다. */
+        [[nodiscard]] bool mountLoadedProjects( vector<MountedLocalizationProject> listIncoming );
+        /** @brief 읽은 프로젝트들을 들입니다(올리기 · 다시 읽기) — 키 충돌 검사 · 실행 표 다시 짓기 · 알림이 묶음에 한 번이다. 충돌이 있으면 그 까닭이고 하나도 들이지 않습니다. */
+        [[nodiscard]] expected<void> commitProjects( vector<MountedLocalizationProject> listIncoming );
+        /** @brief @p incoming 의 항목을 그 언어의 낱개 테이블에 덮습니다. 키 해시가 다른 키와 겹치면 오류를 남기고 false 이며 아무것도 바꾸지 않습니다. */
+        [[nodiscard]] bool mergeLooseTable( string_view languageCode, const TranslationTable& incoming );
         /** @brief 게임 범위에 @p assetID 의 프로젝트 하나만 올라 있고 읽으며 기댄 파일이 올릴 때와 같은지입니다(`AssetReadDigest::isCurrent`). */
         [[nodiscard]] bool isGameProjectUnchanged( const AssetID& assetID ) const;
+        /** @brief 바뀐 `_projects` 로 조회 표를 다시 짓습니다. 지금 언어가 없으면 @p initialLanguage 를 고릅니다(빈 값이면 고르지 않는다). */
+        [[nodiscard]] LanguageChange rebuildLocked( string_view initialLanguage ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 글이 바뀐 뒤의 일을 합니다: 쿠킹된 이진 표를 사슬에 맞추고, 에셋 조건을 맞추고, 텍스트 버전을 올리고, 콜백을 부릅니다. `_mutex` 밖에서 부른다. */
+        void publishTextChange( const LanguageChange& change );
         /**
          * @brief 쿠킹본으로 올린 프로젝트의 이진 표를 지금 조회 사슬에 맞춥니다 — 사슬에 든 것은 읽고 빠진 것은 내린 뒤 실행 테이블을 다시 채운다.
-         * @details 읽기는 잠금 밖에서 한다(잠금은 잎 잠금). 사슬을 바꾼 함수가 알림 전에 부른다. 읽지 못한 표는 오류를 남기고 사슬의 다음 문화권으로 넘어간다.
+         * @details 읽기는 잠금 밖에서 한다(잠금은 잎 잠금). 읽지 못한 표는 오류를 남기고 사슬의 다음 문화권으로 넘어간다.
          */
         void syncCookedTables();
-        /**
-         * @brief 올린 프로젝트 · 낱개 표에 들어올 것을 더한 키 전체에서 "같은 64 비트 해시, 다른 키" 를 찾습니다(`_mutex` 를 잡은 상태에서 부릅니다).
-         * @details 실행 표는 해시로만 열려 충돌하면 나중 것이 조용히 이긴다. 그래서 들이기 전에 검사하고 지면 들이지 않는다.
-         *          @p listIncoming 과 이름 · 경로가 같은 올린 프로젝트는 건너뛴다(그것을 바꿔 넣는 중이다). 쿠킹된 이진 표는 키 글이 없어 쿠킹 때 검사한다.
-         */
-        [[nodiscard]] expected<void> validateKeyHashesLocked( span<const MountedProject> listIncoming, const TranslationTable* pIncomingLoose ) const SW_REQUIRES_LOCK( _mutex );
-        /** @brief @p incoming 의 항목을 그 언어의 낱개 테이블에 덮고 표를 다시 짓습니다. 키 해시가 다른 키와 겹치면 오류를 남기고 false 이며 아무것도 바꾸지 않습니다. */
-        [[nodiscard]] bool mergeLooseTable( string_view languageCode, const TranslationTable& incoming );
-        /** @brief 읽은 문화권 테이블을 들이고 실행 테이블 · 조회 순서를 다시 만듭니다(`_mutex` 밖에서 부릅니다). */
-        void applyCultureTable( CultureTable&& loaded );
-        /** @brief 읽은 문서들로 실행 테이블을 다시 채웁니다(`_mutex` 를 잡은 상태에서 부릅니다). */
-        void rebuildTablesLocked() SW_REQUIRES_LOCK( _mutex );
-        /** @brief 조회 순서를 다시 계산합니다(`_mutex` 를 잡은 상태에서 부릅니다). */
-        void rebuildLookupChainLocked() SW_REQUIRES_LOCK( _mutex );
-        /** @brief 그 코드의 실행 테이블입니다. 없으면 만듭니다(`_mutex` 를 잡은 상태에서 부릅니다). */
-        StringTable& getOrCreateTableLocked( const string& code ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 미리 구한 해시로 조회 사슬을 한 번 훑습니다. */
-        const utf8* findByHash( uint64 keyHash ) const;
-        /** @brief 텍스트 버전을 올리고 콜백을 부릅니다. */
-        void notifyLanguageChanged( string_view oldLanguage, string_view newLanguage );
-        /** @brief 지금 언어를 엔진의 에셋 조건(`locale` 축)에 적습니다 — 언어가 정해지는 자리(바꾸기 · 프로젝트 올리기 · 표 읽기 · 비우기)마다 부른다. `_mutex` 밖에서 부른다. */
+        /** @brief 지금 언어를 엔진의 에셋 조건(`locale` 축)에 적습니다. `_mutex` 밖에서 부른다. */
         void syncLocaleTag() const;
-        /** @brief `syncModuleProjects` 의 몸통입니다(등록 목록과 탑재를 맞춥니다). */
-        [[nodiscard]] bool syncModuleProjectsInternal();
         /** @brief 폴백 언어를 설정합니다. */
         FUNCTION( TestCallable )
         void setFallbackLanguage( string_view languageCode );
@@ -302,37 +270,17 @@ namespace sw
         /** @brief 게임 기본 언어를 적습니다. `initialize` 가 고른 언어로 부르고, 프로젝트 없이 언어 표만 올린 테스트가 직접 부릅니다. */
         FUNCTION( TestCallable )
         void setStartupLanguage( string_view languageCode );
-        /** @brief 조회 사슬에서 키를 찾습니다. 없으면 nullptr 이고 빠진 키로 알리지 않습니다. */
-        [[nodiscard]] FUNCTION( TestCallable )
-        const utf8* findString( const hashed_string& key ) const;
-        /** @brief 빠진 키 기록을 비웁니다. */
-        FUNCTION( TestCallable )
-        void clearMissingKeys();
 
     private:
         PROPERTY( NoSave ) ///< 테스트가 잠금을 쥐고 올린 프로젝트를 읽는다(개발 구성 칸)
-        mutable spin_lock            _mutex;
-        string _currentLanguage      SW_GUARDED_BY( _mutex );
-        string _fallbackLanguage     SW_GUARDED_BY( _mutex );
+        mutable spin_lock _mutex;
+        PROPERTY( NoSave )
+        LocalizationProjectSet _projects SW_GUARDED_BY( _mutex );
+        PROPERTY( NoSave )
+        LocalizationLookup _lookup   SW_GUARDED_BY( _mutex );
         string _startupLanguage      SW_GUARDED_BY( _mutex ); ///< `initialize` 가 고른 게임 기본 언어(`getStartupLanguage`)
-        CultureTable _cultureTable   SW_GUARDED_BY( _mutex );
         TimeZoneTable _timeZoneTable SW_GUARDED_BY( _mutex );
-        /// @brief 지금 문화권의 형식 데이터입니다. 사슬을 다시 셀 때만 새 스냅숏으로 바꾸고, 포맷은 포인터만 복사해 잠금 밖에서 읽는다(ICU `Locale` 처럼 불변 공유).
-        shared_ptr<const CultureInfo> _currentCulture SW_GUARDED_BY( _mutex );
-        PROPERTY( NoSave )
-        vector<MountedProject> _listProject            SW_GUARDED_BY( _mutex );
-        map<string, TranslationTable> _mapLooseTable   SW_GUARDED_BY( _mutex );
-        unique_ptr<LocalizedTextArena>                 _pTextArena; ///< 테이블이 문자열을 두는 저장소 — 테이블보다 먼저 서고 나중에 사라진다
-        unordered_map<string, unique_ptr<StringTable>> _mapLanguageTable;
-        PROPERTY( NoSave )
-        vector<string> _listLookupCulture SW_GUARDED_BY( _mutex );
-        /// @brief 충돌 검사(`validateKeyHashesLocked`)의 키 해시입니다. 실행은 늘 `LocalizationKeyIndex::computeHash` 이고, 실제 64 비트 충돌은 만들 수 없어
-        ///        테스트(`LocalizationManagerTestAccess`)만 바꿔 검사가 지는 길을 지나간다. 실행 표의 해시는 이것과 상관없다.
-        PROPERTY( NoSave )
-        LocalizationKeyIndex::KeyHashFunction _pCheckKeyHash;
-
-        mutable mutex                         _missingMutex;
-        mutable set<string> _uniqueMissingKey SW_GUARDED_BY( _missingMutex );
+        mutable MissingKeyTracker    _missingKeys; ///< 자기 잠금을 가진다 — 조회(const)가 적는다
 
         atomic<uint32> _textRevision;
         uint32         _syncedModuleProjectGeneration; ///< 마지막 `syncModuleProjects` 가 본 등록 목록의 번호입니다(맞추는 스레드 하나만 읽고 쓴다)

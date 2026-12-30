@@ -2,26 +2,21 @@
 
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 
-#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/BuildConfig.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/spin_lock.h"
-#include "Core/File/FileUtil.h"
+#include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
-#include "Engine/Text/Localization/PseudoLocalizer.h"
-#include "Engine/Text/Localization/StringTable.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 
 namespace sw
@@ -30,27 +25,6 @@ namespace sw
 
     namespace
     {
-        /// @brief 의사 문화권을 쓰는 구성인지입니다. 배포는 그 표를 짓지도 고르지도 않는다(배포 분기를 이 한 곳에 둔다).
-        constexpr bool kPseudoCultures = build::kShipping == false;
-
-        // 프로젝트 · 테이블 · 번역 경로는 모두 에셋 id 라 `AssetIO` 로 읽는다. 루트 밖 폴더(테스트 임시 폴더, 도구 작업 폴더)는 `AssetPaths::mountDiskDomain` 으로 붙인다.
-
-        /**
-         * @brief @p code 와 그 부모 코드들(`ko_kr` → `ko`)을 사슬 끝에 붙입니다(이미 있으면 건너뜀).
-         * @details 로캘 맞추기다(CLDR 의 잘라 내기 폴백) — 문화권 데이터의 `_base` 상속과 다르다. `_base` 는 표를 읽을 때 합쳐 사라지고(쿠킹본도 같다), 읽은 값을 따라
-         *          사슬이 갈리면 개발 실행과 쿠킹 실행이 다른 사슬을 본다.
-         */
-        void appendWithParents( string code, vector<string>& inoutListChain )
-        {
-            uint32 guard{ 0 };
-            while ( code.empty() == false && guard < 8 )
-            {
-                ++guard;
-                VectorUtil::addUnique( inoutListChain, code );
-                code = CultureTable::makeParentCode( code );
-            }
-        }
-
         /** @struct LocalizationSubsystemInternal @brief 이 .cpp 만 쓰는 함수입니다. */
         struct LocalizationSubsystemInternal
         {
@@ -74,24 +48,19 @@ namespace sw
                 return LocalizationModuleProject::getEntries().withLock( []( const RegistrationList<const LocalizationModuleProject>& list )
                 { return list.getGeneration(); } );
             }
+
+            /** @brief 이 구성이 프로젝트를 읽는 쪽입니다. 올리기와 다시 읽기가 같은 쪽을 읽는다 — 쿠킹본 구성의 팩에는 원문 · 번역 XML 이 없다(`.locres` 만). */
+            static ContentSource getProjectSource() { return AssetIO::usesSource() ? ContentSource::Source : ContentSource::Cooked; }
         };
     } // namespace
 
     LocalizationSubsystem::LocalizationSubsystem()
         : _mutex{}
-        , _currentLanguage{}
-        , _fallbackLanguage{ CultureTable::normalizeCode( constant::locale::kDefaultLanguage ) }
+        , _projects{}
+        , _lookup{}
         , _startupLanguage{}
-        , _cultureTable{}
-        , _currentCulture{ make_shared<const CultureInfo>() }
-        , _listProject{}
-        , _mapLooseTable{}
-        , _pTextArena{ make_unique<LocalizedTextArena>() }
-        , _mapLanguageTable{}
-        , _listLookupCulture{}
-        , _pCheckKeyHash{ &LocalizationKeyIndex::computeHash }
-        , _missingMutex{}
-        , _uniqueMissingKey{}
+        , _timeZoneTable{}
+        , _missingKeys{}
         , _textRevision{ 0 }
         , _syncedModuleProjectGeneration{ 0 }
         , _bEngineInstance{ SW_FALSE }
@@ -119,19 +88,12 @@ namespace sw
         CultureTable loaded;
         if ( loaded.loadFromAsset( assetID ) == false )
             return false;
-        applyCultureTable( std::move( loaded ) );
-        return true;
-    }
-
-    void LocalizationSubsystem::applyCultureTable( CultureTable&& loaded )
-    {
         {
             unique_lock<spin_lock> lock{ _mutex };
-            _cultureTable = std::move( loaded );
-            rebuildTablesLocked();
-            rebuildLookupChainLocked();
+            _lookup.setCultureTable( std::move( loaded ), _projects );
         }
         _textRevision.fetch_add( 1, std::memory_order_relaxed );
+        return true;
     }
 
     bool LocalizationSubsystem::loadTimeZoneTable( const AssetID& assetID )
@@ -154,175 +116,53 @@ namespace sw
         return true;
     }
 
-    bool LocalizationSubsystem::readProjectFile( const AssetID& assetID, MountedProject& outProject )
-    {
-        const string_view projectPath = assetID.view();
-        string            text;
-        if ( AssetIO::readTextAssetOrLog( assetID, "현지화 프로젝트", text ) == false )
-            return false;
-        const expected<void> read = outProject._project.loadFromDetachedText( text, projectPath );
-        if ( read.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "LocalizationSubsystem.LocalizationProjectNotLoaded", "Localization project is not loaded: %#", read.error() );
-            return false;
-        }
-        outProject._projectPath = string( projectPath );
-        outProject._listFilePath.clear();
-        outProject._listFilePath.push_back( outProject._projectPath );
-        return true;
-    }
-
-    bool LocalizationSubsystem::readProject( const AssetID& assetID, ContentSource source, MountedProject& outProject )
-    {
-        // 읽은 파일(없어서 건너뛴 번역 표 포함)은 에셋 입구가 적는다. 게임이 다시 설 때 이 지문이 그대로면 다시 읽지 않는다(`isGameProjectUnchanged`).
-        AssetReadTrace trace;
-        const bool     bRead   = source == ContentSource::Cooked ? readCookedProject( assetID, outProject ) : readSourceProject( assetID, outProject );
-        outProject._readDigest = trace.makeDigest();
-        return bRead;
-    }
-
-    bool LocalizationSubsystem::readSourceProject( const AssetID& assetID, MountedProject& outProject )
-    {
-        if ( readProjectFile( assetID, outProject ) == false )
-            return false;
-        const string_view projectPath = assetID.view();
-        string            text;
-        outProject._mapSource.clear();
-        outProject._listTranslation.clear();
-
-        bool bAllRead{ true };
-        for ( const string& tableName : outProject._project._listStringTable )
-        {
-            const string tablePath = LocalizationProject::makeSiblingPath( projectPath, tableName );
-            outProject._listFilePath.push_back( tablePath );
-            SourceStringTable    table;
-            const bool           bTextRead = AssetIO::readTextAsset( AssetID{ tablePath }, text );
-            const expected<void> read      = bTextRead
-                                               ? table.loadFromDetachedText( text, tablePath )
-                                               : expected<void>{ unexpected( Error{ Error::Type::NotFound, "cannot read the file", tablePath } ) };
-            if ( read.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "LocalizationSubsystem.StringTableNotLoaded", "String table '%#' is not loaded: %#", tablePath.c_str(), read.error() );
-                bAllRead = false;
-                continue;
-            }
-            for ( const auto& [key, entry] : table.getEntries() )
-            {
-                if ( ContainerUtil::contains( outProject._mapSource, key ) )
-                {
-                    SW_LOG_ERROR_ID( "LocalizationSubsystem.StringTableKeyAlready", "String table '%#': key '%#' is already defined by another table of project '%#'", tablePath.c_str(), key.c_str(),
-                                     outProject._project._name.c_str() );
-                    continue;
-                }
-                outProject._mapSource[key] = entry;
-            }
-        }
-
-        for ( const string& culture : outProject._project._listCulture )
-        {
-            const string translationPath = LocalizationProject::makeTranslationPath( projectPath, culture );
-            outProject._listFilePath.push_back( translationPath );
-            const bool bExists   = AssetIO::hasAsset( AssetID{ translationPath } );
-            const bool bTextRead = bExists && AssetIO::readTextAsset( AssetID{ translationPath }, text );
-            if ( bExists == false )
-                continue; // 아직 번역이 없는 문화권이다. 수집과 가져오기가 만든다
-            if ( bTextRead == false )
-            {
-                SW_LOG_ERROR_ID( "LocalizationSubsystem.TranslationTableCannotRead", "Translation table '%#' cannot be read", translationPath.c_str() );
-                bAllRead = false;
-                continue;
-            }
-            TranslationTable     translation;
-            const expected<void> read = translation.loadFromDetachedText( text, translationPath );
-            if ( read.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "Localization.TranslationNotLoaded", "Translation table is not loaded: %#", read.error() );
-                bAllRead = false;
-                continue;
-            }
-            if ( translation.getCulture() != culture )
-            {
-                SW_LOG_ERROR_ID( "LocalizationSubsystem.TranslationTableSaysCulture", "Translation table '%#' says culture '%#' but the project lists it as '%#'", translationPath.c_str(), translation.getCulture().c_str(),
-                                 culture.c_str() );
-                bAllRead = false;
-                continue;
-            }
-            outProject._listTranslation.push_back( std::move( translation ) );
-        }
-        return bAllRead;
-    }
-
-    bool LocalizationSubsystem::readCookedProject( const AssetID& assetID, MountedProject& outProject )
-    {
-        if ( readProjectFile( assetID, outProject ) == false )
-            return false;
-        outProject._listCookedCulture = outProject._project.collectCookedCultures();
-        return true;
-    }
-
     bool LocalizationSubsystem::mountProject( const AssetID& assetID, LocalizationScope scope )
     {
-        return mountProjectFrom( assetID, scope, AssetIO::usesSource() ? ContentSource::Source : ContentSource::Cooked );
+        return mountProjectFrom( assetID, scope, LocalizationSubsystemInternal::getProjectSource() );
     }
 
     bool LocalizationSubsystem::mountProjectFrom( const AssetID& assetID, LocalizationScope scope, ContentSource source )
     {
-        vector<MountedProject> listIncoming( 1 );
-        MountedProject&        mounted = listIncoming.front();
-        mounted._scope                 = scope;
-        // 일부 표만 읽힌 프로젝트는 올리지 않는다(못 읽은 파일은 읽기가 오류로 남겼다). 올리면 빠진 문화권의 글이 폴백으로 조용히 나온다.
-        return readProject( assetID, source, mounted ) && mountReadProjects( std::move( listIncoming ) );
+        optional<MountedLocalizationProject> project = MountedLocalizationProject::loadFromAsset( assetID, scope, source );
+        if ( project.has_value() == false )
+            return false;
+        vector<MountedLocalizationProject> listIncoming;
+        listIncoming.push_back( std::move( *project ) );
+        return mountLoadedProjects( std::move( listIncoming ) );
     }
 
-    bool LocalizationSubsystem::mountReadProjects( vector<MountedProject> listIncoming )
+    bool LocalizationSubsystem::mountLoadedProjects( vector<MountedLocalizationProject> listIncoming )
     {
         if ( listIncoming.empty() )
             return true;
         vector<string> listPath;
-        for ( const MountedProject& incoming : listIncoming )
+        for ( const MountedLocalizationProject& incoming : listIncoming )
         {
             listPath.push_back( incoming._projectPath );
         }
-
-        string oldLanguage;
-        string newLanguage;
-        {
-            const ScopedDeferredLog deferredLog;
-            unique_lock<spin_lock>  lock{ _mutex };
-            {
-                const expected<void> checked = validateKeyHashesLocked( listIncoming, nullptr );
-                if ( checked.has_value() == false )
-                {
-                    for ( const string& path : listPath )
-                    {
-                        SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Localization project '%#' is not mounted: %#", path, checked.error() );
-                    }
-                    return false;
-                }
-            }
-            for ( MountedProject& incoming : listIncoming )
-            {
-                MountedProject* const pExisting = VectorUtil::findIf( _listProject, [&incoming]( const MountedProject& existing )
-                { return existing._project._name == incoming._project._name; } );
-                if ( pExisting != nullptr )
-                    *pExisting = std::move( incoming );
-                else
-                    _listProject.push_back( std::move( incoming ) );
-            }
-            oldLanguage = _currentLanguage;
-            if ( _currentLanguage.empty() )
-                _currentLanguage = _listProject.back()._project._sourceCulture;
-            newLanguage = _currentLanguage;
-            rebuildTablesLocked();
-            rebuildLookupChainLocked();
-        }
-        syncCookedTables();
+        const expected<void> committed = commitProjects( std::move( listIncoming ) );
         for ( const string& path : listPath )
         {
-            SW_LOG_INFO_ID( "LocalizationSubsystem.MountedLocalizationProject", "Mounted localization project '%#'.", path );
+            if ( committed.has_value() )
+                SW_LOG_INFO_ID( "LocalizationSubsystem.MountedLocalizationProject", "Mounted localization project '%#'.", path );
+            else
+                SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Localization project '%#' is not mounted: %#", path, committed.error() );
         }
-        notifyLanguageChanged( oldLanguage, newLanguage );
-        return true;
+        return committed.has_value();
+    }
+
+    expected<void> LocalizationSubsystem::commitProjects( vector<MountedLocalizationProject> listIncoming )
+    {
+        LanguageChange change;
+        {
+            unique_lock<spin_lock> lock{ _mutex };
+            const expected<void>   added = _projects.addProjects( std::move( listIncoming ) );
+            if ( added.has_value() == false )
+                return added;
+            change = rebuildLocked( _projects.getProjects().back()._project._sourceCulture );
+        }
+        publishTextChange( change );
+        return {};
     }
 
     bool LocalizationSubsystem::syncModuleProjects()
@@ -331,81 +171,60 @@ namespace sw
         const uint32 registrationGeneration = LocalizationSubsystemInternal::getRegistrationGeneration();
         if ( _bModuleProjectsSynced != SW_FALSE && registrationGeneration == _syncedModuleProjectGeneration )
             return _bModuleProjectsComplete != SW_FALSE;
-        const bool bComplete           = syncModuleProjectsInternal();
+
+        const vector<string> listRegistered = LocalizationSubsystemInternal::collectProjectPaths();
+        vector<string>       listToMount;
+        LanguageChange       change;
+        bool                 bRemoved{ false };
+        {
+            unique_lock<spin_lock> lock{ _mutex };
+            bRemoved    = _projects.removeUnregisteredModuleProjects( listRegistered );
+            listToMount = _projects.collectUnmountedModulePaths( listRegistered );
+            if ( bRemoved )
+                change = rebuildLocked( {} );
+        }
+        if ( bRemoved )
+            publishTextChange( change );
+        // 모두 읽은 뒤 한 번에 올린다. 키 충돌 검사와 실행 표 다시 짓기는 올린 프로젝트 전부를 훑어, 하나씩 올리면 모듈 수의 제곱으로 는다(키트 15 개에 2 초).
+        bool                               bAllLoaded{ true };
+        vector<MountedLocalizationProject> listIncoming;
+        for ( const string& path : listToMount )
+        {
+            optional<MountedLocalizationProject> project = MountedLocalizationProject::loadFromAsset( AssetID{ path }, LocalizationScope::Module, LocalizationSubsystemInternal::getProjectSource() );
+            if ( project.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "LocalizationSubsystem.ModuleProjectNotMounted", "Localization project '%#' of a loaded module is not (fully) loaded - its text would show as keys", path );
+                bAllLoaded = false;
+                continue;
+            }
+            listIncoming.push_back( std::move( *project ) );
+        }
+        const bool bComplete           = mountLoadedProjects( std::move( listIncoming ) ) && bAllLoaded;
         _syncedModuleProjectGeneration = registrationGeneration;
         _bModuleProjectsSynced         = SW_TRUE;
         _bModuleProjectsComplete       = bComplete ? SW_TRUE : SW_FALSE;
         return bComplete;
     }
 
-    bool LocalizationSubsystem::syncModuleProjectsInternal()
-    {
-        const vector<string> listRegistered = LocalizationSubsystemInternal::collectProjectPaths();
-        vector<string>       listToMount;
-        string               language;
-        bool                 bRemoved{ false };
-        {
-            unique_lock<spin_lock> lock{ _mutex };
-            bRemoved = VectorUtil::removeIf( _listProject, [&listRegistered]( const MountedProject& mounted )
-            { return mounted._scope == LocalizationScope::Module && VectorUtil::contains( listRegistered, mounted._projectPath ) == false; } ) > 0;
-            for ( const string& path : listRegistered )
-            {
-                const bool bMounted = ContainerUtil::containsIf( _listProject, [&]( const MountedProject& mounted )
-                { return mounted._scope == LocalizationScope::Module && mounted._projectPath == path; } );
-                if ( bMounted == false )
-                    listToMount.push_back( path );
-            }
-            if ( bRemoved )
-            {
-                rebuildTablesLocked();
-                rebuildLookupChainLocked();
-            }
-            language = _currentLanguage;
-        }
-        if ( bRemoved )
-            notifyLanguageChanged( language, language );
-        // 모두 읽은 뒤 한 번에 올린다. 키 충돌 검사와 실행 표 다시 짓기는 올린 프로젝트 전부를 훑어, 하나씩 올리면 모듈 수의 제곱으로 는다(키트 15 개에 2 초).
-        const ContentSource    source = AssetIO::usesSource() ? ContentSource::Source : ContentSource::Cooked;
-        bool                   bAllMounted{ true };
-        vector<MountedProject> listIncoming;
-        for ( const string& path : listToMount )
-        {
-            MountedProject mounted;
-            mounted._scope = LocalizationScope::Module;
-            if ( readProject( AssetID{ path }, source, mounted ) == false )
-            {
-                SW_LOG_ERROR_ID( "LocalizationSubsystem.ModuleProjectNotMounted", "Localization project '%#' of a loaded module is not (fully) loaded - its text would show as keys", path );
-                bAllMounted = false;
-                continue;
-            }
-            listIncoming.push_back( std::move( mounted ) );
-        }
-        return mountReadProjects( std::move( listIncoming ) ) && bAllMounted;
-    }
-
     void LocalizationSubsystem::unmountProjects( LocalizationScope scope )
     {
         if ( scope == LocalizationScope::Module )
             _bModuleProjectsSynced = SW_FALSE;
-        string language;
+        LanguageChange change;
         {
             unique_lock<spin_lock> lock{ _mutex };
-            const size_t           removedCount = VectorUtil::removeIf( _listProject, [scope]( const MountedProject& project )
-            { return project._scope == scope; } );
-            if ( removedCount == 0 )
+            if ( _projects.removeProjects( scope ) == false )
                 return;
-            rebuildTablesLocked();
-            rebuildLookupChainLocked();
-            language = _currentLanguage;
+            change = rebuildLocked( {} );
         }
-        notifyLanguageChanged( language, language );
+        publishTextChange( change );
     }
 
     vector<string> LocalizationSubsystem::getMountedProjectNames() const
     {
         shared_lock<spin_lock> lock{ _mutex };
         vector<string>         listName;
-        for ( const MountedProject& project : _listProject )
+        for ( const MountedLocalizationProject& project : _projects.getProjects() )
         {
             listName.push_back( project._project._name );
         }
@@ -416,36 +235,29 @@ namespace sw
     {
         if ( &source == this )
             return;
-        CultureTable                  cultureTable;
-        TimeZoneTable                 timeZoneTable;
-        vector<MountedProject>        listProject;
-        map<string, TranslationTable> mapLooseTable;
-        string                        currentLanguage;
-        string                        fallbackLanguage;
+        LocalizationProjectSet projects;
+        CultureTable           cultureTable;
+        TimeZoneTable          timeZoneTable;
+        string                 fallbackLanguage;
+        LanguageChange         change;
         {
             shared_lock<spin_lock> lock{ source._mutex };
-            cultureTable     = source._cultureTable;
-            timeZoneTable    = source._timeZoneTable;
-            listProject      = source._listProject;
-            mapLooseTable    = source._mapLooseTable;
-            currentLanguage  = source._currentLanguage;
-            fallbackLanguage = source._fallbackLanguage;
+            projects            = source._projects;
+            cultureTable        = source._lookup.getCultureTable();
+            timeZoneTable       = source._timeZoneTable;
+            fallbackLanguage    = source._lookup.getFallbackLanguage();
+            change._newLanguage = source._lookup.getCurrentLanguage();
         }
-        string oldLanguage;
         {
             unique_lock<spin_lock> lock{ _mutex };
-            oldLanguage       = _currentLanguage;
-            _cultureTable     = std::move( cultureTable );
-            _timeZoneTable    = std::move( timeZoneTable );
-            _listProject      = std::move( listProject );
-            _mapLooseTable    = std::move( mapLooseTable );
-            _currentLanguage  = currentLanguage;
-            _fallbackLanguage = fallbackLanguage;
-            rebuildTablesLocked();
-            rebuildLookupChainLocked();
+            change._oldLanguage = _lookup.getCurrentLanguage();
+            _projects           = std::move( projects );
+            _timeZoneTable      = std::move( timeZoneTable );
+            _lookup.setFallbackLanguage( std::move( fallbackLanguage ) );
+            _lookup.setCurrentLanguage( change._newLanguage );
+            _lookup.setCultureTable( std::move( cultureTable ), _projects );
         }
-        syncCookedTables();
-        notifyLanguageChanged( oldLanguage, currentLanguage );
+        publishTextChange( change );
     }
 
     bool LocalizationSubsystem::loadLanguageFromDetachedText( string_view languageCode, string_view xmlText )
@@ -469,90 +281,50 @@ namespace sw
 
     bool LocalizationSubsystem::mergeLooseTable( string_view languageCode, const TranslationTable& incoming )
     {
-        const ScopedDeferredLog deferredLog;
-        string                  oldLanguage;
-        string                  newLanguage;
+        const string   code = CultureTable::normalizeCode( languageCode );
+        LanguageChange change;
+        expected<void> added{};
         {
             unique_lock<spin_lock> lock{ _mutex };
-            {
-                const expected<void> checked = validateKeyHashesLocked( {}, &incoming );
-                if ( checked.has_value() == false )
-                {
-                    SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Translation for '%#' is not loaded: %#", languageCode, checked.error() );
-                    return false;
-                }
-            }
-            const string      code  = CultureTable::normalizeCode( languageCode );
-            TranslationTable& loose = _mapLooseTable[code];
-            loose.setCulture( code );
-            for ( const auto& [key, entry] : incoming.getEntries() )
-            {
-                loose.getOrCreateEntry( key ) = entry;
-            }
-            oldLanguage = _currentLanguage;
-            if ( _currentLanguage.empty() )
-                _currentLanguage = code;
-            newLanguage = _currentLanguage;
-            rebuildTablesLocked();
-            rebuildLookupChainLocked();
+            added = _projects.addLooseTable( code, incoming );
+            if ( added.has_value() )
+                change = rebuildLocked( code );
         }
-        // 글이 바뀌었으니 언어가 같아도 판을 올리고 알린다(UI 는 판 번호로 다시 묻는다).
-        notifyLanguageChanged( oldLanguage, newLanguage );
+        if ( added.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Translation for '%#' is not loaded: %#", languageCode, added.error() );
+            return false;
+        }
+        publishTextChange( change ); // 글이 바뀌었으니 언어가 같아도 판을 올리고 알린다(UI 는 판 번호로 다시 묻는다)
         return true;
     }
 
     void LocalizationSubsystem::unloadLanguage( string_view languageCode )
     {
-        string language;
+        LanguageChange change;
         {
             unique_lock<spin_lock> lock{ _mutex };
-            if ( _mapLooseTable.erase( CultureTable::normalizeCode( languageCode ) ) == 0 )
+            if ( _projects.removeLooseTable( CultureTable::normalizeCode( languageCode ) ) == false )
                 return;
-            rebuildTablesLocked();
-            language = _currentLanguage;
+            change = rebuildLocked( {} );
         }
-        notifyLanguageChanged( language, language );
+        publishTextChange( change );
     }
 
     bool LocalizationSubsystem::cookBinaryTable( string_view languageCode, vector<uint8>& outBytes ) const
     {
         const string            code = CultureTable::normalizeCode( languageCode );
         LocalizationBinaryTable table;
-        const ScopedDeferredLog deferredLog;
-        shared_lock<spin_lock>  lock{ _mutex };
         table.setCulture( code );
-        for ( const MountedProject& project : _listProject )
+        expected<void> added{};
         {
-            if ( project._project._sourceCulture == code )
-            {
-                for ( const auto& [key, entry] : project._mapSource )
-                {
-                    const expected<void> added = table.setText( key, entry._source );
-                    if ( added.has_value() == false )
-                    {
-                        SW_LOG_ERROR_ID( "LocalizationSubsystem.CookKeyHashCollision", "Binary localization table '%#' is not cooked: %#", code.c_str(), added.error() );
-                        return false;
-                    }
-                }
-            }
-            for ( const TranslationTable& translation : project._listTranslation )
-            {
-                if ( translation.getCulture() != code )
-                    continue;
-                for ( const auto& [key, entry] : translation.getEntries() )
-                {
-                    const auto                   sourceIt = project._mapSource.find( key );
-                    const SourceTextEntry* const pSource  = sourceIt != project._mapSource.end() ? &sourceIt->second : nullptr;
-                    if ( translation.computeState( key, pSource ) != TranslationState::Current )
-                        continue;
-                    const expected<void> added = table.setText( key, entry._text );
-                    if ( added.has_value() == false )
-                    {
-                        SW_LOG_ERROR_ID( "LocalizationSubsystem.CookKeyHashCollision", "Binary localization table '%#' is not cooked: %#", code.c_str(), added.error() );
-                        return false;
-                    }
-                }
-            }
+            shared_lock<spin_lock> lock{ _mutex };
+            added = _projects.appendCultureTexts( code, table );
+        }
+        if ( added.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "LocalizationSubsystem.CookKeyHashCollision", "Binary localization table '%#' is not cooked: %#", code.c_str(), added.error() );
+            return false;
         }
         if ( table.getTexts().empty() )
             return false;
@@ -601,7 +373,7 @@ namespace sw
         bool            bMounted{ false };
         {
             shared_lock<spin_lock> lock{ _mutex };
-            for ( const MountedProject& project : _listProject )
+            for ( const MountedLocalizationProject& project : _projects.getProjects() )
             {
                 if ( project._scope != LocalizationScope::Game )
                     continue;
@@ -615,244 +387,45 @@ namespace sw
     }
 
     // ------------------------------------------------------------------------------
-    // 실행 테이블 다시 채우기
+    // 바꾼 뒤 다시 짓기와 알림
     // ------------------------------------------------------------------------------
-    expected<void> LocalizationSubsystem::validateKeyHashesLocked( const span<const MountedProject> listIncoming, const TranslationTable* pIncomingLoose ) const
+    LocalizationSubsystem::LanguageChange LocalizationSubsystem::rebuildLocked( string_view initialLanguage )
     {
-        LocalizationKeyIndex index{ _pCheckKeyHash };
-        const auto           addTable = [&index]( const TranslationTable& table ) -> expected<void>
-        {
-            for ( const auto& [key, entry] : table.getEntries() )
-            {
-                const expected<uint64> added = index.add( key );
-                if ( added.has_value() == false )
-                    return unexpected( added.error() );
-            }
-            return {};
-        };
-        const auto addProject = [&index, &addTable]( const MountedProject& project ) -> expected<void>
-        {
-            for ( const auto& [key, entry] : project._mapSource )
-            {
-                const expected<uint64> added = index.add( key );
-                if ( added.has_value() == false )
-                    return unexpected( added.error() );
-            }
-            for ( const TranslationTable& translation : project._listTranslation )
-            {
-                const expected<void> added = addTable( translation );
-                if ( added.has_value() == false )
-                    return added;
-            }
-            return {};
-        };
-
-        for ( const MountedProject& project : _listProject )
-        {
-            const bool bReplaced = ContainerUtil::containsIf( listIncoming, [&project]( const MountedProject& incoming )
-            { return project._project._name == incoming._project._name || project._projectPath == incoming._projectPath; } );
-            if ( bReplaced )
-                continue;
-            const expected<void> added = addProject( project );
-            if ( added.has_value() == false )
-                return added;
-        }
-        for ( const MountedProject& incoming : listIncoming )
-        {
-            const expected<void> added = addProject( incoming );
-            if ( added.has_value() == false )
-                return added;
-        }
-        for ( const auto& [code, loose] : _mapLooseTable )
-        {
-            const expected<void> added = addTable( loose );
-            if ( added.has_value() == false )
-                return added;
-        }
-        if ( pIncomingLoose != nullptr )
-            return addTable( *pIncomingLoose );
-        return {};
+        LanguageChange change;
+        change._oldLanguage = _lookup.getCurrentLanguage();
+        if ( change._oldLanguage.empty() && initialLanguage.empty() == false )
+            _lookup.setCurrentLanguage( string( initialLanguage ) );
+        change._newLanguage = _lookup.getCurrentLanguage();
+        _lookup.rebuild( _projects );
+        return change;
     }
 
-    StringTable& LocalizationSubsystem::getOrCreateTableLocked( const string& code )
+    void LocalizationSubsystem::publishTextChange( const LanguageChange& change )
     {
-        unique_ptr<StringTable>& pTable = _mapLanguageTable[code];
-        if ( pTable == nullptr )
-            pTable = make_unique<StringTable>( *_pTextArena );
-        return *pTable;
-    }
-
-    void LocalizationSubsystem::rebuildTablesLocked()
-    {
-        for ( auto& [code, pTable] : _mapLanguageTable )
-        {
-            pTable->clear();
-        }
-
-        for ( const MountedProject& project : _listProject )
-        {
-            StringTable& sourceTable = getOrCreateTableLocked( project._project._sourceCulture );
-            for ( const auto& [key, entry] : project._mapSource )
-            {
-                sourceTable.setStringByHash( LocalizationKeyIndex::computeHash( key ), entry._source );
-            }
-
-            for ( const TranslationTable& translation : project._listTranslation )
-            {
-                StringTable& table = getOrCreateTableLocked( translation.getCulture() );
-                for ( const auto& [key, entry] : translation.getEntries() )
-                {
-                    const auto                   sourceIt = project._mapSource.find( key );
-                    const SourceTextEntry* const pSource  = sourceIt != project._mapSource.end() ? &sourceIt->second : nullptr;
-                    // 낡은 · 검토 · 원문 없는 번역은 화면에 내지 않는다.
-                    if ( translation.computeState( key, pSource ) == TranslationState::Current )
-                        table.setStringByHash( LocalizationKeyIndex::computeHash( key ), entry._text );
-                }
-            }
-        }
-
-        // 쿠킹본으로 올린 프로젝트는 이미 가려낸 이진 표를 그대로 넣는다(낡은 · 검토 번역은 쿠킹이 뺐다).
-        for ( const MountedProject& project : _listProject )
-        {
-            for ( const auto& [culture, cooked] : project._mapCookedTable )
-            {
-                StringTable& table = getOrCreateTableLocked( culture );
-                for ( const auto& [keyHash, text] : cooked.getTexts() )
-                {
-                    table.setStringByHash( keyHash, text );
-                }
-            }
-        }
-
-        // 의사 문화권: 프로젝트 원문을 변환한다(길이와 하드코딩 찾기의 기준은 원문이다). 배포는 고르지 못하는 언어라(`hasLanguage`) 표를 짓지 않는다.
-        vector<string> listCultureCode;
-        if constexpr ( kPseudoCultures )
-            _cultureTable.collectCultureCodes( listCultureCode );
-        for ( const string& code : listCultureCode )
-        {
-            const CultureInfo* pCulture              = _cultureTable.findCulture( code );
-            const bool         bSkipNonPseudoCulture = pCulture == nullptr || pCulture->isPseudo() == false || _listProject.empty();
-            if ( bSkipNonPseudoCulture )
-                continue;
-            StringTable& pseudoTable = getOrCreateTableLocked( code );
-            for ( const MountedProject& project : _listProject )
-            {
-                for ( const auto& [key, entry] : project._mapSource )
-                {
-                    pseudoTable.setStringByHash( LocalizationKeyIndex::computeHash( key ), PseudoLocalizer::transform( entry._source, pCulture->_pseudoMode ) );
-                }
-                // 쿠킹본은 원문 문화권의 이진 표가 원문이다(원문 문화권은 늘 조회 사슬에 있어 읽혀 있다).
-                const auto sourceIt = project._mapCookedTable.find( project._project._sourceCulture );
-                if ( sourceIt == project._mapCookedTable.end() )
-                    continue;
-                for ( const auto& [keyHash, text] : sourceIt->second.getTexts() )
-                {
-                    pseudoTable.setStringByHash( keyHash, PseudoLocalizer::transform( text, pCulture->_pseudoMode ) );
-                }
-            }
-        }
-
-        // 낱개 테이블이 마지막이다. 프로젝트 위에 덮어쓴다.
-        for ( const auto& [code, loose] : _mapLooseTable )
-        {
-            StringTable& table = getOrCreateTableLocked( code );
-            for ( const auto& [key, entry] : loose.getEntries() )
-            {
-                table.setStringByHash( LocalizationKeyIndex::computeHash( key ), entry._text );
-            }
-        }
+        syncCookedTables();
+        syncLocaleTag();
+        _textRevision.fetch_add( 1, std::memory_order_relaxed );
+        _onLanguageChanged.broadcast( change._oldLanguage, change._newLanguage );
     }
 
     void LocalizationSubsystem::syncCookedTables()
     {
-        struct CookedRead
-        {
-            string                  _projectName;
-            string                  _projectPath;
-            string                  _culture;
-            string                  _tablePath;
-            LocalizationBinaryTable _table;
-        };
-        vector<CookedRead> listRead;
-        bool               bAnyOutsideChain{ false };
+        optional<vector<LocalizationProjectSet::CookedTableRead>> listRead = nullopt;
         {
             const ScopedDeferredLog deferredLog;
             shared_lock<spin_lock>  lock{ _mutex };
-            for ( const MountedProject& project : _listProject )
-            {
-                for ( const string& culture : project._listCookedCulture )
-                {
-                    const bool bInChain = VectorUtil::contains( _listLookupCulture, culture );
-                    const bool bLoaded  = ContainerUtil::contains( project._mapCookedTable, culture );
-                    bAnyOutsideChain    = bAnyOutsideChain || ( bLoaded && bInChain == false );
-                    if ( bInChain && bLoaded == false )
-                        listRead.push_back( CookedRead{ project._project._name, project._projectPath, culture, project._project.makeCookedTablePath( project._projectPath, culture ), {} } );
-                }
-            }
+            listRead = _projects.collectCookedReads( _lookup.getLookupCultures() );
         }
-        if ( listRead.empty() && bAnyOutsideChain == false )
+        if ( listRead.has_value() == false )
             return;
-
-        for ( CookedRead& read : listRead )
+        for ( LocalizationProjectSet::CookedTableRead& read : *listRead )
         {
-            vector<uint8> bytes;
-            if ( AssetIO::readBinaryAsset( AssetID{ read._tablePath }, ByteRange::whole(), bytes ) == false )
-            {
-                SW_LOG_ERROR_ID( "LocalizationSubsystem.CookedTableMissing", "Cooked content requires the cooked localization table '%#' (project '%#', culture '%#')", read._tablePath,
-                                 read._projectName, read._culture );
-                continue;
-            }
-            const expected<void> parsed = read._table.parse( bytes.data(), bytes.size() );
-            if ( parsed.has_value() == false )
-            {
-                SW_LOG_ERROR_ID( "LocalizationSubsystem.CookedTableRejected", "Cooked localization table '%#' is not loaded: %#", read._tablePath, parsed.error() );
-                continue;
-            }
-            if ( CultureTable::normalizeCode( read._table.getCulture() ) != read._culture )
-            {
-                SW_LOG_ERROR_ID( "LocalizationSubsystem.CookedTableCulture", "Cooked localization table '%#' says culture '%#' but '%#' was expected", read._tablePath, read._table.getCulture(),
-                                 read._culture );
-                read._table = LocalizationBinaryTable{};
-            }
+            read.load();
         }
-
+        // 잠금을 놓은 사이 사슬이 다시 바뀌었을 수 있다 — 넣을 때의 사슬을 다시 본다.
         unique_lock<spin_lock> lock{ _mutex };
-        for ( CookedRead& read : listRead )
-        {
-            if ( read._table.getCulture().empty() )
-                continue; // 읽지 못했다 — 사슬의 다음 문화권이 낸다
-            for ( MountedProject& project : _listProject )
-            {
-                // 잠금을 놓은 사이 같은 이름의 프로젝트가 바뀌었으면 옛 경로의 표를 넣지 않는다.
-                if ( project._project._name == read._projectName && project._projectPath == read._projectPath )
-                    project._mapCookedTable[read._culture] = std::move( read._table );
-            }
-        }
-        // 잠금을 놓은 사이 사슬이 다시 바뀌었을 수 있다 — 지금 사슬 밖의 표는 내린다(메모리는 사슬만큼).
-        // 람다 안에서는 잠금 분석이 쥔 잠금을 몰라 참조로 잡지 못한다(-Wthread-safety-reference). 언어를 바꿀 때만 도는 길이라 복사한다.
-        const vector<string> listCulture = _listLookupCulture;
-        for ( MountedProject& project : _listProject )
-        {
-            ContainerUtil::removeIf( project._mapCookedTable, [&listCulture]( const auto& entry )
-            { return VectorUtil::contains( listCulture, entry.first ) == false; } );
-        }
-        rebuildTablesLocked();
-    }
-
-    void LocalizationSubsystem::rebuildLookupChainLocked()
-    {
-        _listLookupCulture.clear();
-        appendWithParents( _currentLanguage, _listLookupCulture );
-        appendWithParents( _fallbackLanguage, _listLookupCulture );
-        for ( const MountedProject& project : _listProject )
-        {
-            appendWithParents( project._project._sourceCulture, _listLookupCulture );
-        }
-
-        const CultureInfo* pCulture = _cultureTable.resolveCulture( _currentLanguage );
-        if ( pCulture == nullptr )
-            pCulture = _cultureTable.resolveCulture( _fallbackLanguage );
-        _currentCulture = make_shared<const CultureInfo>( pCulture != nullptr ? *pCulture : CultureInfo{} );
+        _projects.applyCookedReads( std::move( *listRead ), _lookup.getLookupCultures() );
+        _lookup.rebuild( _projects );
     }
 
     // ------------------------------------------------------------------------------
@@ -860,26 +433,24 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool LocalizationSubsystem::setCurrentLanguage( string_view languageCode )
     {
-        const string code = CultureTable::normalizeCode( languageCode );
-        string       oldLanguage;
+        LanguageChange change;
+        change._newLanguage = CultureTable::normalizeCode( languageCode );
         {
             unique_lock<spin_lock> lock{ _mutex };
-            if ( _currentLanguage == code )
+            change._oldLanguage = _lookup.getCurrentLanguage();
+            if ( change._oldLanguage == change._newLanguage )
                 return true;
-            oldLanguage      = _currentLanguage;
-            _currentLanguage = code;
-            rebuildLookupChainLocked();
+            _lookup.setCurrentLanguage( change._newLanguage );
         }
-        syncCookedTables();
-        SW_LOG_INFO_ID( "LocalizationSubsystem.LanguageChanged", "Language changed: '%#' -> '%#'", oldLanguage.c_str(), code.c_str() );
-        notifyLanguageChanged( oldLanguage, code );
+        SW_LOG_INFO_ID( "LocalizationSubsystem.LanguageChanged", "Language changed: '%#' -> '%#'", change._oldLanguage.c_str(), change._newLanguage.c_str() );
+        publishTextChange( change );
         return true;
     }
 
     string LocalizationSubsystem::getCurrentLanguage() const
     {
         shared_lock<spin_lock> lock{ _mutex };
-        return _currentLanguage;
+        return _lookup.getCurrentLanguage();
     }
 
     void LocalizationSubsystem::setFallbackLanguage( string_view languageCode )
@@ -887,8 +458,7 @@ namespace sw
         string code = CultureTable::normalizeCode( languageCode );
         {
             unique_lock<spin_lock> lock{ _mutex };
-            _fallbackLanguage = std::move( code );
-            rebuildLookupChainLocked();
+            _lookup.setFallbackLanguage( std::move( code ) );
         }
         syncCookedTables();
         _textRevision.fetch_add( 1, std::memory_order_relaxed ); // 조회 사슬이 바뀌어 같은 키가 다른 글이 될 수 있다
@@ -897,7 +467,7 @@ namespace sw
     string LocalizationSubsystem::getFallbackLanguage() const
     {
         shared_lock<spin_lock> lock{ _mutex };
-        return _fallbackLanguage;
+        return _lookup.getFallbackLanguage();
     }
 
     void LocalizationSubsystem::setStartupLanguage( string_view languageCode )
@@ -917,72 +487,26 @@ namespace sw
     {
         const string           code = CultureTable::normalizeCode( languageCode );
         shared_lock<spin_lock> lock{ _mutex };
-        const auto             it      = _mapLanguageTable.find( code );
-        const bool             bLoaded = it != _mapLanguageTable.end() && it->second->empty() == false;
-        // 쿠킹본은 사슬에 든 문화권만 읽어 두므로 고를 수 있는 문화권은 프로젝트가 적은 쿠킹된 문화권이다.
-        const bool bCooked = ContainerUtil::containsIf( _listProject, [&code]( const MountedProject& project )
-        { return VectorUtil::contains( project._listCookedCulture, code ); } );
-        if ( bLoaded == false && bCooked == false )
-            return false;
-        if constexpr ( kPseudoCultures == false )
-        {
-            const CultureInfo* pCulture = _cultureTable.findCulture( code );
-            if ( pCulture != nullptr && pCulture->isPseudo() )
-                return false;
-        }
-        return true;
+        return VectorUtil::contains( _lookup.getAvailableLanguages(), code );
     }
 
     vector<string> LocalizationSubsystem::getAvailableLanguages() const
     {
-        vector<string> listLanguage;
-        {
-            shared_lock<spin_lock> lock{ _mutex };
-            listLanguage.reserve( _mapLanguageTable.size() );
-            for ( const auto& [code, pTable] : _mapLanguageTable )
-            {
-                if ( pTable->empty() )
-                    continue;
-                if constexpr ( kPseudoCultures == false )
-                {
-                    const CultureInfo* pCulture = _cultureTable.findCulture( code );
-                    if ( pCulture != nullptr && pCulture->isPseudo() )
-                        continue;
-                }
-                listLanguage.push_back( code );
-            }
-            for ( const MountedProject& project : _listProject )
-            {
-                for ( const string& culture : project._listCookedCulture )
-                {
-                    VectorUtil::addUnique( listLanguage, culture );
-                }
-            }
-        }
-        VectorUtil::sort( listLanguage );
-        return listLanguage;
+        shared_lock<spin_lock> lock{ _mutex };
+        return _lookup.getAvailableLanguages();
     }
 
     TextDirection LocalizationSubsystem::getTextDirection() const
     {
         shared_lock<spin_lock> lock{ _mutex };
-        return _currentCulture->_textDirection;
+        return _lookup.getCurrentCulture()->_textDirection;
     }
 
     vector<string> LocalizationSubsystem::getFontFallback( string_view languageCode ) const
     {
+        const string           code = CultureTable::normalizeCode( languageCode );
         shared_lock<spin_lock> lock{ _mutex };
-        vector<string>         listChain;
-        const string           code = languageCode.empty() ? _currentLanguage : CultureTable::normalizeCode( languageCode );
-        appendWithParents( code, listChain );
-        appendWithParents( _fallbackLanguage, listChain );
-        for ( const string& candidate : listChain )
-        {
-            const CultureInfo* pCulture = _cultureTable.findCulture( candidate );
-            if ( pCulture != nullptr && pCulture->_listFont.empty() == false )
-                return pCulture->_listFont;
-        }
-        return {};
+        return _lookup.findFontFallback( code );
     }
 
     uint32 LocalizationSubsystem::getTextRevision() const
@@ -998,39 +522,21 @@ namespace sw
         // 빈 키는 "글 없음" 이다.
         if ( key.empty() )
             return "";
-        const utf8* pFound = findString( key );
+        const utf8* pFound = findStringByText( key.view() );
         if ( pFound != nullptr )
             return pFound;
         reportMissingKey( key.view() );
         return key.c_str();
     }
 
-    const utf8* LocalizationSubsystem::findString( const hashed_string& key ) const
-    {
-        // 실행 표의 해시는 64 비트(`LocalizationKeyIndex`)라 intern 된 32 비트 해시를 쓰지 못하고 여기서 구한다.
-        return findByHash( LocalizationKeyIndex::computeHash( key.view() ) );
-    }
-
     const utf8* LocalizationSubsystem::findStringByText( string_view keyText ) const
     {
         if ( keyText.empty() )
             return nullptr;
-        return findByHash( LocalizationKeyIndex::computeHash( keyText ) );
-    }
-
-    const utf8* LocalizationSubsystem::findByHash( uint64 keyHash ) const
-    {
+        // 실행 표의 해시는 64 비트(`LocalizationKeyIndex`)라 intern 된 32 비트 해시를 쓰지 못하고 여기서 구한다.
+        const uint64           keyHash = LocalizationKeyIndex::computeHash( keyText );
         shared_lock<spin_lock> lock{ _mutex };
-        for ( const string& code : _listLookupCulture )
-        {
-            const auto it = _mapLanguageTable.find( code );
-            if ( it == _mapLanguageTable.end() )
-                continue;
-            const utf8* pFound = it->second->findByHash( keyHash );
-            if ( StringUtil::isNullOrEmpty( pFound ) == false )
-                return pFound;
-        }
-        return nullptr;
+        return _lookup.findByHash( keyHash );
     }
 
     string LocalizationSubsystem::formatText( string_view pattern, const TextArgumentList& arguments ) const
@@ -1038,7 +544,7 @@ namespace sw
         shared_ptr<const CultureInfo> pCulture;
         {
             shared_lock<spin_lock> lock{ _mutex };
-            pCulture = _currentCulture;
+            pCulture = _lookup.getCurrentCulture();
         }
         string               text;
         const expected<void> formatted = TextFormatter::format( pattern, arguments, *pCulture, text );
@@ -1049,7 +555,7 @@ namespace sw
 
     string LocalizationSubsystem::getFormattedString( const hashed_string& key, const TextArgumentList& arguments, const utf8* pFallbackPattern ) const
     {
-        const utf8* pPattern = findString( key );
+        const utf8* pPattern = findStringByText( key.view() );
         if ( pPattern == nullptr )
         {
             reportMissingKey( key.view() );
@@ -1065,42 +571,53 @@ namespace sw
         string language;
         {
             shared_lock<spin_lock> lock{ _mutex };
-            const bool             bNoTextLoaded = _listProject.empty() && _mapLooseTable.empty();
-            if ( bNoTextLoaded )
+            if ( _projects.empty() )
                 return; // 텍스트를 하나도 로드하지 않은 실행(로컬라이제이션 없는 게임, 테스트)은 모든 키가 빠지므로 알릴 필요가 없다
-            language = _currentLanguage;
+            language = _lookup.getCurrentLanguage();
         }
-        bool bFirst{ false };
-        {
-            scoped_lock<mutex> lock{ _missingMutex };
-            bFirst = _uniqueMissingKey.insert( string( key ) ).second;
-        }
-        if ( bFirst )
+        if ( _missingKeys.add( key ) )
             SW_LOG_WARNING_ID( "Localization.MissingKey", "Missing localized text for key '%#' (culture '%#')", key, language.c_str() );
-    }
-
-    vector<string> LocalizationSubsystem::getMissingKeys() const
-    {
-        scoped_lock<mutex> lock{ _missingMutex };
-        return vector<string>( _uniqueMissingKey.begin(), _uniqueMissingKey.end() );
     }
 
     void LocalizationSubsystem::resetGameInstanceState( GameInstanceBoundary boundary )
     {
         if ( boundary == GameInstanceBoundary::Starting )
-            clearMissingKeys(); // 놓친 키 목록은 게임이 끝난 뒤에 읽는 기록이다. 언어 · 프로젝트는 사용자 설정과 팩이 정한다
+            _missingKeys.clear(); // 놓친 키 목록은 게임이 끝난 뒤에 읽는 기록이다. 언어 · 프로젝트는 사용자 설정과 팩이 정한다
     }
 
     const utf8* LocalizationSubsystem::findGameInstanceStateName() const
     {
-        scoped_lock<mutex> lock{ _missingMutex };
-        return _uniqueMissingKey.empty() ? nullptr : "missing localization keys";
+        return _missingKeys.empty() ? nullptr : "missing localization keys";
     }
 
-    void LocalizationSubsystem::clearMissingKeys()
+    LocalizationSubsystem::MissingKeyTracker::MissingKeyTracker()
+        : _mutex{}
+        , _uniqueKey{}
     {
-        scoped_lock<mutex> lock{ _missingMutex };
-        _uniqueMissingKey.clear();
+    }
+
+    bool LocalizationSubsystem::MissingKeyTracker::add( string_view key )
+    {
+        scoped_lock<mutex> lock{ _mutex };
+        return _uniqueKey.insert( string( key ) ).second;
+    }
+
+    void LocalizationSubsystem::MissingKeyTracker::clear()
+    {
+        scoped_lock<mutex> lock{ _mutex };
+        _uniqueKey.clear();
+    }
+
+    bool LocalizationSubsystem::MissingKeyTracker::empty() const
+    {
+        scoped_lock<mutex> lock{ _mutex };
+        return _uniqueKey.empty();
+    }
+
+    vector<string> LocalizationSubsystem::MissingKeyTracker::collectKeys() const
+    {
+        scoped_lock<mutex> lock{ _mutex };
+        return vector<string>( _uniqueKey.begin(), _uniqueKey.end() );
     }
 
     // ------------------------------------------------------------------------------
@@ -1120,89 +637,42 @@ namespace sw
         (void)engine::EngineScopeUtil::getSubsystem<AssetTags>().setAxisValue( AssetTags::kLocaleAxis, getCurrentLanguage() );
     }
 
-    void LocalizationSubsystem::notifyLanguageChanged( string_view oldLanguage, string_view newLanguage )
-    {
-        syncLocaleTag();
-        _textRevision.fetch_add( 1, std::memory_order_relaxed );
-        _onLanguageChanged.broadcast( oldLanguage, newLanguage );
-    }
-
     ReloadResult LocalizationSubsystem::reloadChangedFile( const AssetID& changedID )
     {
         string            projectPath;
         LocalizationScope scope{ LocalizationScope::Game };
         {
-            shared_lock<spin_lock> lock{ _mutex };
-            for ( const MountedProject& project : _listProject )
-            {
-                for ( const string& filePath : project._listFilePath )
-                {
-                    // 둘 다 에셋 id 다 — 정규화한 id 가 같은지만 본다(꼬리 글자로 같다고 보면 다른 폴더의 같은 이름 파일 저장이 엉뚱한 프로젝트를 다시 읽는다).
-                    const bool bSameFile = filePath.empty() == false && PathUtil::isSameAssetID( filePath, changedID.view() );
-                    if ( projectPath.empty() && bSameFile )
-                    {
-                        projectPath = project._projectPath;
-                        scope       = project._scope;
-                    }
-                }
-            }
+            shared_lock<spin_lock>                  lock{ _mutex };
+            const MountedLocalizationProject* const pProject = _projects.findProjectByFile( changedID.view() );
+            if ( pProject == nullptr )
+                return ReloadResult::NotTracked;
+            projectPath = pProject->_projectPath;
+            scope       = pProject->_scope;
         }
-        if ( projectPath.empty() )
-            return ReloadResult::NotTracked;
 
         // 다시 읽다 실패하면 기존 내용을 유지한다. 저장 도중의 반쯤 쓴 파일이 화면의 텍스트를 모두 지우면 안 된다.
-        MountedProject reloaded;
-        reloaded._scope = scope;
-        // 마운트와 같은 쪽을 읽는다 — 쿠킹본 구성의 팩에는 원문 · 번역 XML 이 없다(`.locres` 만).
-        const bool bSource = AssetIO::usesSource();
-        if ( readProject( AssetID{ projectPath }, bSource ? ContentSource::Source : ContentSource::Cooked, reloaded ) == false )
+        optional<MountedLocalizationProject> reloaded = MountedLocalizationProject::loadFromAsset( AssetID{ projectPath }, scope, LocalizationSubsystemInternal::getProjectSource() );
+        if ( reloaded.has_value() == false )
         {
             SW_LOG_ERROR_ID( "Localization.ReloadFailed", "Localization project '%#' is not reloaded - keeping the previous text", projectPath.c_str() );
             return ReloadResult::Failed;
         }
-        string language;
+        vector<MountedLocalizationProject> listIncoming;
+        listIncoming.push_back( std::move( *reloaded ) );
+        const expected<void> committed = commitProjects( std::move( listIncoming ) );
+        if ( committed.has_value() == false )
         {
-            const ScopedDeferredLog deferredLog;
-            unique_lock<spin_lock>  lock{ _mutex };
-            {
-                const expected<void> checked = validateKeyHashesLocked( span<const MountedProject>( &reloaded, 1 ), nullptr );
-                if ( checked.has_value() == false )
-                {
-                    SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Localization project '%#' is not reloaded - keeping the previous text: %#", projectPath.c_str(), checked.error() );
-                    return ReloadResult::Failed;
-                }
-            }
-            for ( MountedProject& project : _listProject )
-            {
-                if ( project._projectPath == projectPath )
-                {
-                    project = std::move( reloaded ); // 같은 경로는 한 번만 탑재된다 — 다음 줄에 옮겨 간 빈 값을 쓰지 않는다
-                    break;
-                }
-            }
-            rebuildTablesLocked();
-            rebuildLookupChainLocked();
-            language = _currentLanguage;
+            SW_LOG_ERROR_ID( "LocalizationSubsystem.KeyHashCollision", "Localization project '%#' is not reloaded - keeping the previous text: %#", projectPath.c_str(), committed.error() );
+            return ReloadResult::Failed;
         }
-        if ( bSource == false )
-            syncCookedTables();
         SW_LOG_INFO_ID( "LocalizationSubsystem.ReloadedLocalizationProjectChanged", "Reloaded localization project '%#' (changed: %#).", projectPath.c_str(), changedID.view() );
-        notifyLanguageChanged( language, language );
         return ReloadResult::Reloaded;
     }
 
     bool LocalizationSubsystem::isProjectFile( string_view path ) const
     {
         shared_lock<spin_lock> lock{ _mutex };
-        for ( const MountedProject& project : _listProject )
-        {
-            for ( const string& filePath : project._listFilePath )
-            {
-                if ( filePath.empty() == false && PathUtil::isSameAssetID( filePath, path ) )
-                    return true;
-            }
-        }
-        return false;
+        return _projects.findProjectByFile( path ) != nullptr;
     }
 
     SW_ENGINE_SUBSYSTEM( LocalizationSubsystem, Shared, engine::kDefaultSubsystemFactory );

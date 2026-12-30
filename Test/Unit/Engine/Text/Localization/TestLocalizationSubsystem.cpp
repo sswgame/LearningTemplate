@@ -73,7 +73,7 @@ namespace
         {
             _loc.unmountProjects( sw::LocalizationScope::Game );
             _loc.unloadLanguage( "qa" );
-            sw::LocalizationSubsystemTestAccess::clearMissingKeys( _loc );
+            _loc.resetGameInstanceState( sw::GameInstanceBoundary::Starting );
             sw::LocalizationSubsystemTestAccess::setFallbackLanguage( _loc, _previousFallback );
             (void)_loc.setCurrentLanguage( _previousLanguage ); // 앞 언어는 이미 쓰던 것이다
         }
@@ -101,13 +101,13 @@ SW_TEST_CASE( LocalizationManagerTest, ModuleProjectsFollowTheirRegistration )
         const sw::LocalizationModuleProjectAutoRegister autoRegister{ &project };
         SW_REQUIRE_TRUE( loc.syncModuleProjects() );
         SW_EXPECT_EQUAL( linkedCount + 1, loc.getMountedProjectNames().size() );
-        SW_EXPECT_EQUAL( sw::string( "Mystery Island" ), Internal::text( sw::LocalizationSubsystemTestAccess::findString( loc, sw::hashed_string( "ui.title" ) ) ) );
+        SW_EXPECT_EQUAL( sw::string( "Mystery Island" ), Internal::text( loc.findStringByText( "ui.title" ) ) );
         SW_REQUIRE_TRUE( loc.syncModuleProjects() ); // 이미 올린 등록은 다시 올리지 않는다
         SW_EXPECT_EQUAL( linkedCount + 1, loc.getMountedProjectNames().size() );
     }
     SW_REQUIRE_TRUE( loc.syncModuleProjects() );
     SW_EXPECT_EQUAL( linkedCount, loc.getMountedProjectNames().size() );
-    SW_EXPECT_NULL( sw::LocalizationSubsystemTestAccess::findString( loc, sw::hashed_string( "ui.title" ) ) );
+    SW_EXPECT_NULL( loc.findStringByText( "ui.title" ) );
 }
 
 /**
@@ -145,8 +145,8 @@ SW_TEST_CASE( LocalizationManagerTest, ModuleProjectsAreMountedInOneBatch )
     const sw::LocalizationModuleProjectAutoRegister registerSecond{ &second };
     SW_REQUIRE_TRUE( loc.syncModuleProjects() );
     SW_EXPECT_EQUAL( uint32( 1 ), notifiedCount );
-    SW_EXPECT_EQUAL( sw::string( "first" ), Internal::text( sw::LocalizationSubsystemTestAccess::findString( loc, sw::hashed_string( "first.key" ) ) ) );
-    SW_EXPECT_EQUAL( sw::string( "second" ), Internal::text( sw::LocalizationSubsystemTestAccess::findString( loc, sw::hashed_string( "second.key" ) ) ) );
+    SW_EXPECT_EQUAL( sw::string( "first" ), Internal::text( loc.findStringByText( "first.key" ) ) );
+    SW_EXPECT_EQUAL( sw::string( "second" ), Internal::text( loc.findStringByText( "second.key" ) ) );
 }
 
 /**
@@ -213,7 +213,7 @@ SW_TEST_CASE( LocalizationManagerTest, MissingKeysAreReportedOnce )
 {
     sw::LocalizationSubsystem empty;
     SW_EXPECT_EQUAL( sw::string( "nothing.loaded" ), Internal::text( empty.getString( sw::hashed_string( "nothing.loaded" ) ) ) );
-    SW_EXPECT_TRUE( empty.getMissingKeys().empty() );
+    SW_EXPECT_TRUE( empty.getMissingKeyTracker().empty() );
 
     const ScopedScratchDomain domain;
     sw::LocalizationSubsystem loc;
@@ -221,14 +221,14 @@ SW_TEST_CASE( LocalizationManagerTest, MissingKeysAreReportedOnce )
     SW_EXPECT_LOG( "Localization.MissingKey" );
     SW_EXPECT_EQUAL( sw::string( "ui.unknown" ), Internal::text( loc.getString( sw::hashed_string( "ui.unknown" ) ) ) );
     SW_EXPECT_EQUAL( sw::string( "ui.unknown" ), Internal::text( loc.getString( sw::hashed_string( "ui.unknown" ) ) ) );
-    const sw::vector<sw::string> listMissing = loc.getMissingKeys();
+    const sw::vector<sw::string> listMissing = loc.getMissingKeyTracker().collectKeys();
     SW_REQUIRE_EQUAL( size_t( 1 ), listMissing.size() );
     SW_EXPECT_EQUAL( sw::string( "ui.unknown" ), listMissing[0] );
 
-    // 없음을 스스로 다루는 길(`findString`)과 키가 아닐 수도 있는 글로 묻는 길(대사 원문)은 기록하지 않는다.
-    SW_EXPECT_NULL( sw::LocalizationSubsystemTestAccess::findString( loc, sw::hashed_string( "ui.unknown2" ) ) );
+    // 없음을 스스로 다루는 길(`findStringByText`, 대사 원문처럼 키가 아닐 수도 있는 글)은 기록하지 않는다.
+    SW_EXPECT_NULL( loc.findStringByText( "ui.unknown2" ) );
     SW_EXPECT_NULL( loc.findStringByText( "Hello traveler" ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), loc.getMissingKeys().size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), loc.getMissingKeyTracker().collectKeys().size() );
 }
 
 /**
@@ -373,7 +373,7 @@ SW_TEST_CASE( LocalizationManagerTest, UnmountingGameProjectsKeepsEngineStrings 
 
     loc.unmountProjects( sw::LocalizationScope::Game );
     SW_EXPECT_EQUAL( sw::string( "Engine" ), Internal::text( loc.getString( sw::hashed_string( "e.key" ) ) ) );
-    SW_EXPECT_TRUE( sw::LocalizationSubsystemTestAccess::findString( loc, sw::hashed_string( "g.key" ) ) == nullptr );
+    SW_EXPECT_TRUE( loc.findStringByText( "g.key" ) == nullptr );
     SW_EXPECT_EQUAL( size_t( 1 ), loc.getMountedProjectNames().size() );
 }
 
@@ -436,7 +436,7 @@ SW_TEST_CASE_F( LocalizationManagerEngineTest, InitializeMountsTheGameProject )
     subscription.reset();
 
     _loc.unmountProjects( sw::LocalizationScope::Game );
-    SW_EXPECT_TRUE( sw::LocalizationSubsystemTestAccess::findString( _loc, sw::hashed_string( "ui.title" ) ) == nullptr );
+    SW_EXPECT_TRUE( _loc.findStringByText( "ui.title" ) == nullptr );
 }
 
 /**
@@ -475,7 +475,7 @@ SW_TEST_CASE_F( LocalizationManagerEngineTest, LocTextMacroLooksUpNamespaceDotKe
     SW_EXPECT_LOG( "Localization.MissingKey" );
     SW_EXPECT_EQUAL( sw::string( "Options" ), Internal::text( SW_LOCTEXT( "Menu", "Options", "Options" ) ) );
     bool bReported{ false };
-    for ( const sw::string& key : _loc.getMissingKeys() )
+    for ( const sw::string& key : _loc.getMissingKeyTracker().collectKeys() )
     {
         bReported = bReported || key == "Menu.Options";
     }
@@ -640,7 +640,7 @@ SW_TEST_CASE_F( LocalizationManagerEngineTest, EnumeratorDisplayTextUsesEnumKey 
     // 표에 없는 키는 빠진 키로 알리고 원문을 보인다 — `Second` 는 DisplayName 도 없어 열거자 이름이다.
     SW_EXPECT_LOG( "Localization.MissingKey" );
     SW_EXPECT_EQUAL( string( "Second" ), string( LocalizedText::findEnum( TestMetaEnum::Second ) ) );
-    const vector<string> listMissing = _loc.getMissingKeys();
+    const vector<string> listMissing = _loc.getMissingKeyTracker().collectKeys();
     SW_REQUIRE_EQUAL( size_t( 1 ), listMissing.size() );
     SW_EXPECT_EQUAL( string( "Enum.TestMetaEnum.Second" ), listMissing[0] );
     SW_EXPECT_EQUAL( string( "QA unknown" ), string( LocalizedText::findEnum( static_cast<TestMetaEnum>( 7 ) ) ) ); // 범위 밖 값은 공통 키

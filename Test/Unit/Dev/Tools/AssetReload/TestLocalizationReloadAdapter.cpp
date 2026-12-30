@@ -11,7 +11,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-#include "Unit/Engine/Text/Localization/LocalizationSubsystemTestAccess.h"
 #include "Unit/Engine/Text/Localization/LocalizationTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestLocalizationReloadAdapter )
@@ -33,7 +32,7 @@ namespace
         ~LocalizationReloadCacheTest()
         {
             _loc.unmountProjects( sw::LocalizationScope::Game );
-            sw::LocalizationSubsystemTestAccess::clearMissingKeys( _loc );
+            _loc.resetGameInstanceState( sw::GameInstanceBoundary::Starting );
             (void)_loc.setCurrentLanguage( _previousLanguage ); // 앞 언어는 이미 쓰던 것이다
         }
         LocalizationReloadCacheTest( const LocalizationReloadCacheTest& )            = delete;

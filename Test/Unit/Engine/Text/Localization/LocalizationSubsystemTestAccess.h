@@ -18,22 +18,18 @@ namespace sw
     struct LocalizationSubsystemTestAccess
     {
         static constexpr const utf8* kMutexField = "_mutex";
-        static constexpr const utf8* kListLookupCultureField = "_listLookupCulture";
+        static constexpr const utf8* kLookupField = "_lookup";
         static constexpr const utf8* kSetFallbackLanguage = "setFallbackLanguage";
         static constexpr const utf8* kGetFallbackLanguage = "getFallbackLanguage";
         static constexpr const utf8* kSetStartupLanguage = "setStartupLanguage";
-        static constexpr const utf8* kFindString = "findString";
-        static constexpr const utf8* kClearMissingKeys = "clearMissingKeys";
 
         static vector<string> getLookupChain( const LocalizationSubsystem& self )
         {
             shared_lock<spin_lock> lock{ const_cast<spin_lock&>( test::ReflectedFieldRead::readReference<spin_lock>( self, kMutexField ) ) };
-            return test::ReflectedFieldRead::readReference<vector<string>>( self, kListLookupCultureField );
+            return test::ReflectedFieldRead::readReference<LocalizationLookup>( self, kLookupField ).getLookupCultures();
         }
-        static void        setFallbackLanguage( LocalizationSubsystem& self, string_view languageCode ) { test::ReflectedMethod<void( string_view )>::call( self, kSetFallbackLanguage, languageCode ); }
-        static string      getFallbackLanguage( const LocalizationSubsystem& self ) { return test::ReflectedMethod<string()>::call( self, kGetFallbackLanguage ); }
-        static void        setStartupLanguage( LocalizationSubsystem& self, string_view languageCode ) { test::ReflectedMethod<void( string_view )>::call( self, kSetStartupLanguage, languageCode ); }
-        static const utf8* findString( const LocalizationSubsystem& self, const hashed_string& key ) { return test::ReflectedMethod<const utf8*( const hashed_string& )>::call( self, kFindString, key ); }
-        static void        clearMissingKeys( LocalizationSubsystem& self ) { test::ReflectedMethod<void()>::call( self, kClearMissingKeys ); }
+        static void   setFallbackLanguage( LocalizationSubsystem& self, string_view languageCode ) { test::ReflectedMethod<void( string_view )>::call( self, kSetFallbackLanguage, languageCode ); }
+        static string getFallbackLanguage( const LocalizationSubsystem& self ) { return test::ReflectedMethod<string()>::call( self, kGetFallbackLanguage ); }
+        static void   setStartupLanguage( LocalizationSubsystem& self, string_view languageCode ) { test::ReflectedMethod<void( string_view )>::call( self, kSetStartupLanguage, languageCode ); }
     };
 } // namespace sw

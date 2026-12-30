@@ -878,7 +878,7 @@ namespace sw
         const bool           bMissingAllowed  = missingKeyResult == LogCheckResult::Declared || missingKeyResult == LogCheckResult::Allowed;
         if ( pLocalization != nullptr && bMissingAllowed == false )
         {
-            for ( const string& key : pLocalization->getMissingKeys() )
+            for ( const string& key : pLocalization->getMissingKeyTracker().collectKeys() )
             {
                 StringBuilder<constant::buffer::kMax256> line;
                 line.appendFormat( "Missing localized text for key '%#'", key );

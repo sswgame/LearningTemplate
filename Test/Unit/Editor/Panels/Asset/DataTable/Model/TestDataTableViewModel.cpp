@@ -141,7 +141,7 @@ namespace
         ~ScopedGameLocalization()
         {
             _localization.unmountProjects( LocalizationScope::Game );
-            LocalizationSubsystemTestAccess::clearMissingKeys( _localization );
+            _localization.resetGameInstanceState( GameInstanceBoundary::Starting );
             LocalizationSubsystemTestAccess::setFallbackLanguage( _localization, _previousFallback );
             (void)_localization.setCurrentLanguage( _previousLanguage ); // 앞 언어는 이미 쓰던 것이다
         }
@@ -543,8 +543,8 @@ SW_TEST_CASE( DataTableViewModelTest, SavedProjectIsReloadedByTheRunningLocaliza
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "t.strings.xml" ), "<SourceStringTable culture=\"en\"><entries><entry key=\"reload.probe\" source=\"Old\" /></entries></SourceStringTable>" ).has_value() );
     SW_REQUIRE_TRUE( localization._localization.mountProject( test::ScopedScratchDomain::toID( projectPath ), LocalizationScope::Game ) );
     SW_REQUIRE_TRUE( localization._localization.setCurrentLanguage( "en" ) );
-    const hashed_string key{ "reload.probe" };
-    const utf8*         pBefore = LocalizationSubsystemTestAccess::findString( localization._localization, key );
+    const string_view key{ "reload.probe" };
+    const utf8*       pBefore = localization._localization.findStringByText( key );
     SW_REQUIRE_NOT_NULL( pBefore );
     SW_REQUIRE_EQUAL( string( "Old" ), string( pBefore ) );
 
@@ -555,7 +555,7 @@ SW_TEST_CASE( DataTableViewModelTest, SavedProjectIsReloadedByTheRunningLocaliza
     sheet._listRecord[0]._bModified = true;
     AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_REQUIRE_TRUE( EditorLocalizationCommands::saveLocalizationProject( writer, sheet ) );
-    const utf8* pAfter = LocalizationSubsystemTestAccess::findString( localization._localization, key );
+    const utf8* pAfter = localization._localization.findStringByText( key );
     SW_REQUIRE_NOT_NULL( pAfter );
     SW_EXPECT_EQUAL( string( "New" ), string( pAfter ) );
 }
