@@ -45,6 +45,8 @@ namespace sw::editor
         EditorBakeSubsystem& operator=( const EditorBakeSubsystem& ) = delete;
 
         void resetToFreshEditor() final;
+        /** @brief 굽는 중이면 true 입니다. 프레임마다 한 몫씩 굽으므로 끝날 때까지 화면이 깨어 있어야 한다. */
+        [[nodiscard]] bool hasPendingFrameJob() const final { return isRunning(); }
 
         /** @brief 활성 씬의 대상(선택한 오브젝트의 대상, 없으면 씬의 모든 대상)을 굽기 시작하라고 요청합니다(UI 쪽 — 다음 게임 단계가 시작한다). 굽는 중이면 아무것도 하지 않습니다. */
         void requestStart() { _startRequested.store( true, std::memory_order_release ); }

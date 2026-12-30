@@ -15,8 +15,6 @@
 
 #include "Editor/Base/Commands/Play/EditorPlayCommands.h"
 #include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
-#include "Editor/Base/Commands/Scene/EditorLightProbeBakeSubsystem.h"
-#include "Editor/Base/Commands/Scene/EditorReflectionProbeBakeSubsystem.h"
 #include "Editor/Base/Commands/Scene/EditorSceneFileCommands.h"
 #include "Editor/Base/Config/EditorAppearanceConfig.h"
 #include "Editor/Base/Config/EditorComponentIconTable.h"
@@ -31,7 +29,6 @@
 #include "Editor/Base/Job/EditorBackgroundJob.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -141,22 +138,18 @@ namespace sw::editor
 
     uint32 EditorRedrawUtil::collectReasons()
     {
-        const EditorRenderViewSubsystem* const pViews = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
-        if ( pViews == nullptr || ImGui::GetCurrentContext() == nullptr )
+        const SubsystemCollection* const pScope = EditorSubsystem::findEditorScope();
+        if ( pScope == nullptr || ImGui::GetCurrentContext() == nullptr )
             return static_cast<uint32>( EditorRedrawReason::None ); // 그릴 에디터 UI 가 없다
         const bool bRunning = ( EditorPlaySessionSubsystem::isPlayerActive() || EditorPlaySessionSubsystem::isSimulating() ) && EditorPlaySessionSubsystem::isPaused() == false;
-        // 프레임 단계가 나르는 일 — 워커가 끝내도 창 메시지가 오지 않으므로 끝날 때까지 깨어 있는다.
-        const EditorLightProbeBakeSubsystem* const      pLightBake        = editor::EditorSubsystem::findSubsystem<EditorLightProbeBakeSubsystem>();
-        const EditorReflectionProbeBakeSubsystem* const pReflectionBake   = editor::EditorSubsystem::findSubsystem<EditorReflectionProbeBakeSubsystem>();
-        const bool                                      bLightBaking      = pLightBake != nullptr && pLightBake->isRunning();
-        const bool                                      bReflectionBaking = pReflectionBake != nullptr && pReflectionBake->isRunning();
-        const bool                                      bWorking          = editor::EditorSubsystem::getSubsystem<AssetHotReloadSubsystem>().isImportBusy() || bLightBaking || bReflectionBaking;
+        // 프레임 단계가 나르는 일 — 워커가 끝내도 창 메시지가 오지 않으므로 끝날 때까지 깨어 있는다. 무엇이 그런 일인지는 서브시스템이 스스로 답한다.
+        const bool bWorking = EditorSubsystem::isAnyFrameJobPending( *pScope );
         // 엔진이 비동기로 나르는 일 — 도착하면 화면이 바뀌지만 창 메시지는 오지 않는다(시나리오가 기다리는 `Assets.Pending` 과 같은 판정).
         SceneSubsystem&    sceneManager = editor::EditorSubsystem::getSubsystem<SceneSubsystem>();
         const Scene* const pScene       = sceneManager.getActiveScene();
         const bool         bLoading     = sceneManager.isTransitioning() || CaptureReadiness::countPendingJobs( Scene::findObjectManager( pScene ) ) > 0;
         // UI 쪽 까닭은 UI 프레임 끝에 넘긴 값 묶음에서 읽는다 — 살아 있는 ImGui 상태를 게임 스레드가 읽지 않는다.
-        uint32 reasons = pViews->getPublishedUIFrame()._redrawReasons;
+        uint32 reasons = pScope->get<EditorRenderViewSubsystem>().getPublishedUIFrame()._redrawReasons;
         reasons |= bRunning ? static_cast<uint32>( EditorRedrawReason::Simulation ) : 0u;
         reasons |= bWorking ? static_cast<uint32>( EditorRedrawReason::BackgroundJob ) : 0u;
         reasons |= bLoading ? static_cast<uint32>( EditorRedrawReason::AssetsLoading ) : 0u;
@@ -400,30 +393,149 @@ namespace sw::editor
         };
     } // namespace
 
+    class ImGuiEditor::EditorData
+    {
+    public:
+        EditorPreferencesFile _preferences;   ///< 연 사용자 환경설정. 내릴 때까지 저장이 이 파일에 간다
+        EditorIconGlyphTable  _iconGlyphs;    ///< 아이콘 이름 → 코드포인트(글꼴과 짝)
+        EditorDefaultAssets   _defaultAssets; ///< 에디터가 이름으로 여는 데이터의 표
+
+        EditorData()
+            : _preferences{}
+            , _iconGlyphs{}
+            , _defaultAssets{}
+            , _toolDefaults{}
+            , _componentIcons{}
+        {
+        }
+
+        EditorData( const EditorData& )            = delete;
+        EditorData& operator=( const EditorData& ) = delete;
+
+        /** @brief 다섯을 모두 읽습니다. 환경설정이 아닌 하나라도 못 읽으면 false 이고 이유는 로그에 남았습니다. */
+        [[nodiscard]] bool load()
+        {
+            // 사용자 환경설정은 사용자 파일이다 — 처음 실행이면 없고, 깨졌으면 옆으로 치우고 새로 쓴다(`EditorPreferencesStore::loadAll`).
+            if ( _preferences.open() == EditorUserFileResult::Missing )
+                SW_LOG_INFO_ID( "ImGuiEditor.EditorPreferencesFirstRun", "Editor preferences: first run - nothing changed from the defaults yet" );
+            // 도구 시드는 에디터 필수 데이터다. 대신 쓸 값이 없으므로 읽지 못하면 기동을 멈춘다(이유는 로드가 키 이름과 남겼다).
+            if ( _toolDefaults.loadFromHost() == false )
+                return false;
+            // 아래 아이콘 표도 이 표에서 경로를 얻는다.
+            if ( EditorDefaultAssets::load( _defaultAssets ) == false )
+                return false;
+            // 아이콘 표 둘도 에디터 필수 데이터다 — 글꼴(아이콘 글리프 범위)이 이 단계 뒤에 서고, 그리기가 이름으로 찾는다. 못 읽으면 이유를 남겼고 멈춘다.
+            return _iconGlyphs.loadFromAsset( AssetID{ _defaultAssets._iconGlyphTable.get() } ) && _componentIcons.loadFromAsset( AssetID{ _defaultAssets._componentIconTable.get() } );
+        }
+
+        /** @brief 다섯을 에디터 범위에 빌려 겁니다. 고치지 않는 표는 const 형으로 건다. 범위가 이 객체보다 먼저 사라져야 합니다. 겹치면 false 입니다. */
+        [[nodiscard]] bool registerIn( SubsystemCollection& scope )
+        {
+            return scope.registerBorrowed( &_preferences ) && scope.registerBorrowed( &_toolDefaults ) && scope.registerBorrowed( &_iconGlyphs ) &&
+                   scope.registerBorrowed( static_cast<const EditorComponentIconTable*>( &_componentIcons ) ) && scope.registerBorrowed( static_cast<const EditorDefaultAssets*>( &_defaultAssets ) );
+        }
+
+    private:
+        EditorToolDefaults       _toolDefaults;   ///< 도구 패널의 처음 값
+        EditorComponentIconTable _componentIcons; ///< 컴포넌트 아이콘 표(Category → 아이콘 · 색 이름)
+    };
+
+    ImGuiEditor::DrawFrames::DrawFrames()
+        : _arrSnapshot{}
+        , _handoff{}
+        , _lastSequence{ 0 }
+        , _listDrawData{}
+        , _renderSlot{ DrawSnapshotHandoff::kInvalidSlot }
+    {
+    }
+
+    void ImGuiEditor::DrawFrames::publish( EditorUICaptureSubsystem* pUICapture, EditorDrawReleaseQueue* pReleaseQueue )
+    {
+        // 렌더 스레드가 그리는 중인 칸에는 쓰지 않는다 — 이 UI 프레임은 렌더 스레드가 앞 스냅샷을 그리는 동안 만들어졌다(`DrawSnapshotHandoff`).
+        uint32 writeSlot{ 0 };
+        {
+            SW_EDITOR_PROFILE_SCOPE( "GT.Editor.waitDrawSnapshot" );
+            writeSlot = _handoff.waitForWriteSlot();
+        }
+
+        // 스냅샷을 내기 전에 번호를 알린다. 이 뒤에 해제하는 자원은 이 스냅샷이 그릴 수 있으므로 다음 번호를 받아야 한다.
+        ++_lastSequence;
+        {
+            SW_EDITOR_PROFILE_SCOPE( "GT.Editor.captureDrawSnapshot" );
+            // 에디터 UI 캡처 요청이 있으면 이 프레임의 모든 뷰포트 합본도 넘긴다. 잘림 지표는 창 상태가 남아 있는 지금 측정한다.
+            EditorUICaptureJob captureJob{};
+            const bool         bCapture = pUICapture != nullptr && pUICapture->takeJob( captureJob );
+            _arrSnapshot[writeSlot].capture( _lastSequence, bCapture ? &captureJob : nullptr );
+        }
+        if ( pReleaseQueue != nullptr )
+            pReleaseQueue->markSnapshotPublished( _lastSequence );
+        // 앞에 낸 스냅샷을 렌더 스레드가 아직 집지 않았으면 집을 때까지 기다린다 — 낸 스냅샷을 건너뛰지 않는다(UI 캡처 요청이 실려 있다).
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.publishDrawSnapshot" );
+        _handoff.publish( writeSlot );
+    }
+
+    bool ImGuiEditor::DrawFrames::beginRender()
+    {
+        const uint32 slot = _handoff.beginRender();
+        _renderSlot       = slot < constant::render::kMaxFrameCountInFlight ? slot : DrawSnapshotHandoff::kInvalidSlot;
+        return _renderSlot != DrawSnapshotHandoff::kInvalidSlot;
+    }
+
+    EditorDrawDataSnapshot* ImGuiEditor::DrawFrames::findRenderSnapshot()
+    {
+        return _renderSlot != DrawSnapshotHandoff::kInvalidSlot ? &_arrSnapshot[_renderSlot] : nullptr;
+    }
+
+    const vector<ImDrawData*>& ImGuiEditor::DrawFrames::collectRenderDrawData()
+    {
+        SW_ASSERT( _renderSlot != DrawSnapshotHandoff::kInvalidSlot );
+        EditorDrawDataSnapshot& snapshot = _arrSnapshot[_renderSlot];
+        _listDrawData.clear();
+        _listDrawData.push_back( snapshot.getMainDrawData() );
+        _listDrawData.push_back( snapshot.findCaptureDrawData() );
+        for ( uint32 windowIndex = 0; windowIndex < snapshot.getPlatformWindowCount(); ++windowIndex )
+        {
+            _listDrawData.push_back( snapshot.getPlatformWindowDrawData( windowIndex ) );
+        }
+        return _listDrawData;
+    }
+
+    void ImGuiEditor::DrawFrames::endRender()
+    {
+        _renderSlot = DrawSnapshotHandoff::kInvalidSlot;
+        _handoff.endRender();
+    }
+
+    void ImGuiEditor::DrawFrames::abandon()
+    {
+        _renderSlot = DrawSnapshotHandoff::kInvalidSlot; // 렌더 워커를 비운 뒤라 이 스레드가 써도 된다
+        _handoff.abandon();
+    }
+
+    void ImGuiEditor::DrawFrames::clear()
+    {
+        for ( EditorDrawDataSnapshot& snapshot : _arrSnapshot )
+        {
+            snapshot.clear();
+        }
+    }
+
     ImGuiEditor::ImGuiEditor()
         : _startup{}
         , _pWindow{ nullptr }
         , _pRHIDevice{ nullptr }
         , _platformBackend{ nullptr }
         , _renderer{ nullptr }
-        , _preferences{ nullptr }
-        , _editorToolDefaults{ nullptr }
-        , _pIconGlyphTable{ nullptr }
+        , _editorData{ nullptr }
         , _fontSetup{}
-        , _renderSlot{ DrawSnapshotHandoff::kInvalidSlot }
-        , _defaultAssets{ nullptr }
-        , _pComponentIconTable{ nullptr }
         , _editorScope{ nullptr }
         , _dockLayout{}
-        , _arrDrawSnapshot{}
-        , _drawSnapshotHandoff{}
+        , _drawFrames{}
         , _panelDump{}
         , _bInitialized{ SW_FALSE }
         , _bAppExiting{ SW_FALSE }
         , _reservedFlags{ 0 }
-        , _lastDrawSnapshotSequence{ 0 }
         , _pUICapture{ nullptr }
-        , _listFrameDrawData{}
         , _gameStepScopes{}
         , _frameStepScopes{}
     {
@@ -495,38 +607,20 @@ namespace sw::editor
 
     bool ImGuiEditor::initializeEditorData()
     {
-        // 사용자 환경설정은 사용자 파일이다 — 처음 실행이면 없고, 깨졌으면 옆으로 치우고 새로 쓴다(`EditorPreferencesStore::loadAll`). 내릴 때까지 저장이 이 파일에 간다.
-        _preferences = make_unique<EditorPreferencesFile>();
-        if ( _preferences->open() == EditorUserFileResult::Missing )
-            SW_LOG_INFO_ID( "ImGuiEditor.EditorPreferencesFirstRun", "Editor preferences: first run - nothing changed from the defaults yet" );
-        // 도구 시드는 에디터 필수 데이터다. 대신 쓸 값이 없으므로 읽지 못하면 기동을 멈춘다(이유는 로드가 키 이름과 남겼다).
-        _editorToolDefaults = make_unique<EditorToolDefaults>();
-        if ( _editorToolDefaults->loadFromHost() == false )
-            return false;
-        // 에디터가 이름으로 여는 데이터의 표 — 아래 아이콘 표도 여기서 경로를 얻는다.
-        _defaultAssets = make_unique<EditorDefaultAssets>();
-        if ( EditorDefaultAssets::load( *_defaultAssets ) == false )
-            return false;
-        // 아이콘 표 둘도 에디터 필수 데이터다 — 글꼴(아이콘 글리프 범위)이 이 단계 뒤에 서고, 그리기가 이름으로 찾는다. 못 읽으면 이유를 남겼고 멈춘다.
-        _pIconGlyphTable     = make_unique<EditorIconGlyphTable>();
-        _pComponentIconTable = make_unique<EditorComponentIconTable>();
-        if ( _pIconGlyphTable->loadFromAsset( AssetID{ _defaultAssets->_iconGlyphTable.get() } ) == false ||
-             _pComponentIconTable->loadFromAsset( AssetID{ _defaultAssets->_componentIconTable.get() } ) == false )
-            return false;
         // 정적 칸에 걸지 않는다 — 범위가 서기 전의 단계(글꼴)는 인자로 받고, 에디터 범위가 자기 범위에 빌려 건다(`initializeEditorScope`).
-        return true;
+        _editorData = make_unique<EditorData>();
+        if ( _editorData->load() )
+            return true;
+        _editorData.reset();
+        return false;
     }
 
     void ImGuiEditor::shutdownEditorData()
     {
         // 편집기 종료만 자기 세션 폴더를 지운다(남으면 다음 기동이 비정상 종료로 보고 복구를 묻는다). 리로드 · 교체는 같은 세션으로 이어 쓴다.
         EditorAutosaveCommands::endSession( _bAppExiting != SW_FALSE ? EditorAutosaveSessionEnd::EditorExit : EditorAutosaveSessionEnd::ModuleReload );
-        (void)_preferences->save(); // 서비스가 서 있을 때 마지막으로 쓴다(실패는 saveAll 이 경고로 알린다) — 뒤에 모듈이 내려가며 부르는 저장은 쓰지 않는다
-        _preferences.reset();
-        _pComponentIconTable.reset();
-        _pIconGlyphTable.reset();
-        _defaultAssets.reset();
-        _editorToolDefaults.reset();
+        (void)_editorData->_preferences.save(); // 서비스가 서 있을 때 마지막으로 쓴다(실패는 saveAll 이 경고로 알린다) — 뒤에 모듈이 내려가며 부르는 저장은 쓰지 않는다
+        _editorData.reset();
     }
 
     bool ImGuiEditor::initializeImGuiContext()
@@ -554,7 +648,7 @@ namespace sw::editor
         _dockLayout.applyINIFilename();
 
         // 글꼴은 `SystemFontLocator` 후보 표와 테마 글자 크기에서 온다. 못 찾으면 이유를 남겼고 기동을 멈춘다.
-        if ( _fontSetup.apply( *_pIconGlyphTable, EditorSubsystem::getSubsystem<FontSubsystem>(), _preferences->get<EditorAppearanceConfig>()._themeName ) == false )
+        if ( _fontSetup.apply( _editorData->_iconGlyphs, EditorSubsystem::getSubsystem<FontSubsystem>(), _editorData->_preferences.get<EditorAppearanceConfig>()._themeName ) == false )
         {
             shutdownImGuiContext();
             return false;
@@ -617,7 +711,7 @@ namespace sw::editor
         SW_LOG_TRACE_ID( "ImGuiEditor.CreatingRendererBackend", "Creating Renderer Backend" );
         // 네 RHI 백엔드가 같은 렌더러 하나를 쓴다(ImGuiRenderer — RHI 로 그린다).
         _renderer = make_unique<ImGuiRenderer>();
-        if ( _renderer->initialize( _pRHIDevice, _drawSnapshotHandoff ) == false )
+        if ( _renderer->initialize( _pRHIDevice, _drawFrames.getHandoff() ) == false )
         {
             SW_LOG_ERROR_ID( "ImGuiEditor.RendererBackendInitializationFailed", "Renderer backend initialization failed" );
             shutdownRendererBackend();
@@ -639,10 +733,7 @@ namespace sw::editor
         _editorScope = make_unique<SubsystemCollection>();
         // 셸이 소유한 데이터를 서브시스템보다 먼저 빌려 건다. 서브시스템이 서며 읽는다(입력 맵 경로 · 핫 리로드 확장자 · 아이콘 이름). 글꼴 구성은 테마의 크기 바꾸기와 패널이 읽는다.
         // 내리는 것은 `shutdownEditorScope` 다.
-        [[maybe_unused]] const bool bShellBound = _editorScope->registerBorrowed( _preferences.get() ) && _editorScope->registerBorrowed( _editorToolDefaults.get() ) && _editorScope->registerBorrowed( _pIconGlyphTable.get() ) &&
-                                                  _editorScope->registerBorrowed( static_cast<const EditorComponentIconTable*>( _pComponentIconTable.get() ) ) &&
-                                                  _editorScope->registerBorrowed( static_cast<const EditorDefaultAssets*>( _defaultAssets.get() ) ) &&
-                                                  _editorScope->registerBorrowed( static_cast<const EditorFontSetup*>( &_fontSetup ) );
+        [[maybe_unused]] const bool bShellBound = _editorData->registerIn( *_editorScope ) && _editorScope->registerBorrowed( static_cast<const EditorFontSetup*>( &_fontSetup ) );
         SW_ASSERT( bShellBound ); // 새 범위라 겹치지 않는다
         // 어느 서브시스템이 있는지는 이 모듈의 등록 줄(`SW_EDITOR_SUBSYSTEM`)이 말한다. 셸은 범위와 생명 주기만 안다. 넣는 순서는 뜻이 없고 초기화 순서는 각자 선언한 의존이 정한다.
         EditorSubsystemRegistration::addModuleSubsystems( *_editorScope, SW_GAME_AUTO_REGISTER_MODULE );
@@ -652,8 +743,8 @@ namespace sw::editor
         LocalizationSubsystem* const pLocalization = editor::EditorSubsystem::findSubsystem<LocalizationSubsystem>(); // 엔진 서비스 — 호스트 범위에서 찾는다
         if ( pLocalization == nullptr )
             SW_LOG_WARNING_ID( "ImGuiEditor.NoLocalizationManagerEditorText", "No LocalizationSubsystem - editor text shows its keys" );
-        else if ( pLocalization->mountProject( AssetID{ _defaultAssets->_localizationProject.get() }, LocalizationScope::Editor ) == false )
-            SW_LOG_WARNING_ID( "ImGuiEditor.EditorLocalizationProjectNot", "Editor localization project '%#' is not (fully) loaded", _defaultAssets->_localizationProject.get() );
+        else if ( pLocalization->mountProject( AssetID{ _editorData->_defaultAssets._localizationProject.get() }, LocalizationScope::Editor ) == false )
+            SW_LOG_WARNING_ID( "ImGuiEditor.EditorLocalizationProjectNot", "Editor localization project '%#' is not (fully) loaded", _editorData->_defaultAssets._localizationProject.get() );
         if ( pLocalization != nullptr && pLocalization->syncModuleProjects() == false )
             SW_LOG_ERROR_ID( "ImGuiEditor.ModuleLocalizationProjectsNot", "Localization projects of the loaded editor modules are not all loaded - their text shows its keys" );
         // 종료 단계마다 한 줄을 남긴다. 백엔드 교체 · 리로드가 에디터를 내리고 다시 세우므로 그 몫이 어디서 드는지 줄의 시각 차이로 보인다.
@@ -792,10 +883,7 @@ namespace sw::editor
         // 기다리지 않는다. 여기로 오는 경로(GameHostLoop::suspendModules)는 이미 flushRenderWorkers 로 렌더 워커를 비운 뒤이므로
         // 기다릴 대상이 없다.
         abandonPendingDraw();
-        for ( EditorDrawDataSnapshot& snapshot : _arrDrawSnapshot )
-        {
-            snapshot.clear();
-        }
+        _drawFrames.clear();
 
         _dockLayout.save();
 
@@ -905,27 +993,7 @@ namespace sw::editor
             ImGui::UpdatePlatformWindows();
         }
 
-        // 렌더 스레드가 그리는 중인 칸에는 쓰지 않는다 — 이 UI 프레임은 렌더 스레드가 앞 스냅샷을 그리는 동안 만들어졌다(`DrawSnapshotHandoff`).
-        uint32 writeSlot{ 0 };
-        {
-            SW_EDITOR_PROFILE_SCOPE( "GT.Editor.waitDrawSnapshot" );
-            writeSlot = _drawSnapshotHandoff.waitForWriteSlot();
-        }
-
-        // 스냅샷을 내기 전에 번호를 알린다. 이 뒤에 해제하는 자원은 이 스냅샷이 그릴 수 있으므로 다음 번호를 받아야 한다.
-        ++_lastDrawSnapshotSequence;
-        {
-            SW_EDITOR_PROFILE_SCOPE( "GT.Editor.captureDrawSnapshot" );
-            // 에디터 UI 캡처 요청이 있으면 이 프레임의 모든 뷰포트 합본도 넘긴다. 잘림 지표는 창 상태가 남아 있는 지금 측정한다.
-            EditorUICaptureJob captureJob{};
-            const bool         bCapture = _pUICapture != nullptr && _pUICapture->takeJob( captureJob );
-            _arrDrawSnapshot[writeSlot].capture( _lastDrawSnapshotSequence, bCapture ? &captureJob : nullptr );
-        }
-        if ( _renderer != nullptr )
-            _renderer->getDrawReleaseQueue().markSnapshotPublished( _lastDrawSnapshotSequence );
-        // 앞에 낸 스냅샷을 렌더 스레드가 아직 집지 않았으면 집을 때까지 기다린다 — 낸 스냅샷을 건너뛰지 않는다(UI 캡처 요청이 실려 있다).
-        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.publishDrawSnapshot" );
-        _drawSnapshotHandoff.publish( writeSlot );
+        _drawFrames.publish( _pUICapture, _renderer != nullptr ? &_renderer->getDrawReleaseQueue() : nullptr );
     }
 
     void ImGuiEditor::updateUI()
@@ -962,36 +1030,23 @@ namespace sw::editor
     void ImGuiEditor::prepareRender( const RHIUploadPhase& phase )
     {
         SW_EDITOR_PROFILE_SCOPE( "RT.Editor.prepareRender" ); // `RT.PrepareHook` 의 안쪽 — 나머지는 `ImGuiRenderer::prepareFrame` 의 구간
-        _renderSlot = DrawSnapshotHandoff::kInvalidSlot;
         if ( _bInitialized == SW_FALSE || _renderer == nullptr )
             return;
 
         // 렌더 스레드가 백버퍼 패스를 열기 직전이다 — 업로드(그리기 목록 버퍼 · 텍스처 연산 · bindless 등록)는 여기서 한다. 열린 패스 안에서 하면 Vulkan 은 복사를 위해
         // 패스를 닫고, 그 뒤의 UI 드로우가 버려졌다. UI 스레드는 그동안 다음 UI 프레임을 만든다 — 여기서는 살아 있는 ImGui 상태를 읽지 않고 스냅샷과 텍스처 연산만 읽는다.
-        const uint32 slot = _drawSnapshotHandoff.beginRender();
-        if ( slot >= constant::render::kMaxFrameCountInFlight )
-            return;
-        _renderSlot = slot;
-
-        // 이 프레임에 그릴 목록(메인 · 캡처 · 보조 창)을 버퍼 하나에 한 번 올린다.
-        EditorDrawDataSnapshot& snapshot = _arrDrawSnapshot[slot];
-        _listFrameDrawData.clear();
-        _listFrameDrawData.push_back( snapshot.getMainDrawData() );
-        _listFrameDrawData.push_back( snapshot.findCaptureDrawData() );
-        for ( uint32 windowIndex = 0; windowIndex < snapshot.getPlatformWindowCount(); ++windowIndex )
-        {
-            _listFrameDrawData.push_back( snapshot.getPlatformWindowDrawData( windowIndex ) );
-        }
-        _renderer->prepareFrame( phase, _listFrameDrawData );
+        if ( _drawFrames.beginRender() )
+            _renderer->prepareFrame( phase, _drawFrames.collectRenderDrawData() ); // 이 프레임에 그릴 목록을 버퍼 하나에 한 번 올린다
     }
 
     void ImGuiEditor::render( IRHIDevice* pRHIDevice )
     {
         // 열린 백버퍼 패스 안이다. 그리기만 한다 — 업로드는 `prepareRender` 가 했다.
-        const bool bHasRenderer = _bInitialized != SW_FALSE && pRHIDevice != nullptr && _renderer != nullptr;
-        if ( bHasRenderer == false || _renderSlot == DrawSnapshotHandoff::kInvalidSlot )
+        const bool                    bHasRenderer = _bInitialized != SW_FALSE && pRHIDevice != nullptr && _renderer != nullptr;
+        EditorDrawDataSnapshot* const pSnapshot    = _drawFrames.findRenderSnapshot();
+        if ( bHasRenderer == false || pSnapshot == nullptr )
             return;
-        EditorDrawDataSnapshot& snapshot         = _arrDrawSnapshot[_renderSlot];
+        EditorDrawDataSnapshot& snapshot         = *pSnapshot;
         ImDrawData* const       pDrawData        = snapshot.getMainDrawData();
         ImDrawData* const       pCaptureDrawData = snapshot.findCaptureDrawData();
         if ( pDrawData != nullptr )
@@ -1012,9 +1067,7 @@ namespace sw::editor
         if ( _pUICapture != nullptr && pRHIDevice != nullptr )
             _pUICapture->finishJob( *pRHIDevice );
         // 메인 스냅샷 렌더가 끝났으므로 UI 스레드가 다음 슬롯을 쓸 수 있게 해제한다.
-        _renderSlot = DrawSnapshotHandoff::kInvalidSlot;
-        // 보조 뷰포트는 updateUI 에서 UI 스레드가 이미 렌더하고 present 했다.
-        _drawSnapshotHandoff.endRender();
+        _drawFrames.endRender();
     }
 
     void ImGuiEditor::abandonPendingDraw()
@@ -1022,7 +1075,7 @@ namespace sw::editor
         // in-flight 표시는 "렌더 스레드가 이 슬롯을 읽고 postPresent 에서 해제한다" 는 약속이다. 에디터 인스턴스를 없애면(destroyEditorInstance)
         // 그 약속을 지킬 쪽이 사라지므로 여기서 푼다. 풀지 않으면 종료의 보조 창 정리가 낸 스냅샷을 기다리며(`ImGuiRenderer::waitDrawnBeforeWindowChange`) 반환하지 않는다.
         // 인스턴스가 살아 있는 동안(게임 모듈만 리로드할 때)에는 부르지 않는다. 그 표시는 아직 렌더 스레드에 제출되지 않은 프레임의 것이다.
-        _drawSnapshotHandoff.abandon();
+        _drawFrames.abandon();
     }
 
     bool ImGuiEditor::processEvent( const NativeWindowEvent& event )

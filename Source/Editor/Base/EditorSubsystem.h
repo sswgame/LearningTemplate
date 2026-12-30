@@ -32,10 +32,18 @@ namespace sw::editor
         virtual void resetToFreshEditor() = 0;
 
         /**
+         * @brief 창 메시지가 오지 않아도 프레임이 날라야 하는 일(원본 임포트 · 프로브 굽기)이 남았으면 true 입니다. 셸이 이 동안 화면을 깨워 둡니다(`EditorRedrawReason::BackgroundJob`). 기본은 없음입니다.
+         * @details 셸은 `isAnyFrameJobPending` 으로 모두 묻는다. 그런 일을 가진 서브시스템을 더할 때 고치는 곳은 그 형식의 재정의 하나다.
+         */
+        [[nodiscard]] virtual bool hasPendingFrameJob() const { return false; }
+
+        /**
          * @brief 에디터 범위 @p scope 와 매단 자식(확장 모듈)의 초기화된 서브시스템을 초기화의 역순으로 모두 되돌립니다. 확장의 것이 먼저다.
          * @details 에디터 범위는 `EditorSubsystem` 만 소유한다(등록 줄 `SW_EDITOR_SUBSYSTEM` 이 넣는다). 다른 서브시스템이 섞이면 메모리 태그가 달라 멈춘다.
          */
         SW_EDITOR_API static void resetAllToFreshEditor( const SubsystemCollection& scope );
+        /** @brief 에디터 범위 @p scope 와 매단 자식(확장 모듈)의 초기화된 서브시스템 하나라도 프레임이 날라야 하는 일을 남겼으면(`hasPendingFrameJob`) true 입니다. */
+        [[nodiscard]] SW_EDITOR_API static bool isAnyFrameJobPending( const SubsystemCollection& scope );
 
         /**
          * @brief 지금 에디터 범위입니다. 셸이 범위를 세우지 않았고 테스트가 건 범위도 없으면 nullptr 입니다.
