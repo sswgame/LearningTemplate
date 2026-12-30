@@ -351,6 +351,8 @@ namespace sw
 
         auto [stimulusProperties, bStimulusPropertiesRead] = XMLFields::readProperties<ElementNameParams>( child, context );
         bValid                                             = bStimulusPropertiesRead && bValid;
+        static constexpr const utf8* kArrChildName[]       = { "On" };
+        bValid                                             = child.reportUnknownChildren( kArrChildName, context ) && bValid;
         const int32 stimulus                               = addStimulus( stimulusProperties._id );
         for ( const XMLNode ruleNode : child.children( "On" ) )
         {

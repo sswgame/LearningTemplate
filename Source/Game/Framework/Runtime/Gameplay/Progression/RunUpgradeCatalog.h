@@ -92,6 +92,7 @@ namespace sw
     {
         REFLECT_BODY();
 
+        PROPERTY( Name = "Stats" )
         StatBlock _stats{}; ///< `<Stats>`
     };
 
@@ -104,7 +105,8 @@ namespace sw
         PROPERTY( Required )
         hashed_string _tag{};
         PROPERTY( Name = "heldWeight", Min = 0.0 )
-        float32                _heldWeight{ 1.0f }; ///< 이 태그를 하나라도 가졌으면 그 태그의 선택지 가중치에 곱한다(1 보다 크면 모으던 태그가 더 자주 나온다)
+        float32 _heldWeight{ 1.0f }; ///< 이 태그를 하나라도 가졌으면 그 태그의 선택지 가중치에 곱한다(1 보다 크면 모으던 태그가 더 자주 나온다)
+        PROPERTY( XMLForm = Repeated, Name = "Bonus" )
         vector<RunTagBonusDef> _listBonus{};
     };
 

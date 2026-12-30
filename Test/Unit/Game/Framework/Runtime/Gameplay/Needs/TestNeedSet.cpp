@@ -233,6 +233,19 @@ SW_TEST_CASE( NeedSetTest, CatalogRefusesBrokenReferences )
     }
 }
 
+/** @brief [NeedSetTest] 모르는 자식 줄(수치 · 단계 · 행동 아래의 오타)은 조용히 버리지 않고 파일째 거절합니다. */
+SW_TEST_CASE( NeedSetTest, CatalogRefusesUnknownChildRows )
+{
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    NeedCatalog catalog;
+    for ( const utf8* pXML : { R"(<NeedCatalog><Need id="a"><Stgae id="s"/></Need></NeedCatalog>)",
+                               R"(<NeedCatalog><Need id="a"><Stage id="s"><Drfit need="a" rate="1"/></Stage></Need></NeedCatalog>)",
+                               R"(<NeedCatalog><Need id="a"/><Action id="x"><Chagne need="a" amount="1"/></Action></NeedCatalog>)" } )
+    {
+        SW_EXPECT_FALSE( catalog.loadFromDetachedText( pXML, "NeedTest" ) );
+    }
+}
+
 SW_TEST_CASE( NeedsComponentTest, StageEffectFollowsTheValue )
 {
     NeedCatalog needs;

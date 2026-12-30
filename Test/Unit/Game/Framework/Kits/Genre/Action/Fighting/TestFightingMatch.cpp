@@ -1098,6 +1098,16 @@ SW_TEST_CASE( FightingTest, CatalogRefusesBrokenFighters )
     SW_EXPECT_NOT_NULL( noMoves.find( hashed_string( "a" ) ) );
 }
 
+/** @brief [FightingTest] 캐릭터의 모르는 자식 줄(`<Weapn>`)은 조용히 버리지 않고 파일째 거절한다 */
+SW_TEST_CASE( FightingTest, CatalogRefusesUnknownFighterChild )
+{
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    SW_EXPECT_LOG( "FighterCatalog.FighterIdErrorsNot" );
+    FighterCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<FighterCatalog><Fighter id="a" name="A" sidestep="u" sidestepDown="d,n" jump="u/f"><Weapn id="sword"/></Fighter></FighterCatalog>)", "FightingTest" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
+}
+
 /** @brief [FightingTest] 버튼 이름이 비트 수(16)를 넘거나 겹치면 카탈로그째 거절한다 — 17 번째 버튼을 적은 커맨드가 아무 입력에나 맞지 않게 */
 SW_TEST_CASE( FightingTest, CatalogRefusesTooManyButtonNames )
 {

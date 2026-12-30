@@ -35,6 +35,18 @@ namespace sw
         string _cells{};
     };
 
+    /** @brief `<Habitat>` 의 패턴 자식입니다. 머리 속성(`HabitatDef`)과 같은 원소를 읽고, `HabitatDef::_listCell` · `_topology` 로 옮깁니다. */
+    REFLECT()
+    struct HabitatPatternParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( XMLForm = Repeated, Name = "Key" )
+        vector<HabitatKeyParams> _listKey{};
+        PROPERTY( XMLForm = Repeated, Name = "Row" )
+        vector<HabitatRowParams> _listRow{};
+    };
+
     namespace
     {
         struct CreatureLifeCatalogInternal
@@ -53,15 +65,12 @@ namespace sw
                 return object == hashed_string( "empty" ) ? hashed_string{} : object;
             }
 
-            /** @brief `<Key>` 와 `<Row>` 로 패턴을 읽습니다. 행 길이가 다르거나 모르는 기호이면 false 를 반환합니다. */
-            [[nodiscard]] static bool parsePattern( const XMLNode& node, ValidationContext& context, const utf8* pHabitatID, HabitatDef& outHabitat )
+            /** @brief `<Key>` 와 `<Row>` 줄로 패턴을 만듭니다. 행 길이가 다르거나 모르는 기호이면 false 를 반환합니다. */
+            [[nodiscard]] static bool parsePattern( const HabitatPatternParams& pattern, ValidationContext& context, const utf8* pHabitatID, HabitatDef& outHabitat )
             {
                 vector<SymbolKey> listKey;
-                for ( const XMLNode keyNode : node.children( "Key" ) )
+                for ( const HabitatKeyParams& key : pattern._listKey )
                 {
-                    const auto [key, bKeyRead] = XMLFields::readProperties<HabitatKeyParams>( keyNode, context );
-                    if ( bKeyRead == false )
-                        return false;
                     if ( key._symbol.size() != 1 || key._symbol[0] == '.' )
                     {
                         context.addError( "CreatureLifeCatalog.HabitatKeyWhoseSymbol", "habitat '%#' has a key whose symbol is not one character (or is '.')", pHabitatID );
@@ -72,11 +81,8 @@ namespace sw
                 outHabitat._listCell.clear();
                 int32 width  = 0;
                 int32 height = 0;
-                for ( const XMLNode rowNode : node.children( "Row" ) )
+                for ( const HabitatRowParams& row : pattern._listRow )
                 {
-                    const auto [row, bRowRead] = XMLFields::readProperties<HabitatRowParams>( rowNode, context );
-                    if ( bRowRead == false )
-                        return false;
                     const string_view cells = row._cells;
                     if ( height == 0 )
                         width = static_cast<int32>( cells.size() );
@@ -186,7 +192,10 @@ namespace sw
     bool CreatureLifeCatalog::loadHabitat( const XMLNode& node, ValidationContext& context )
     {
         auto [habitat, bValid] = XMLFields::readProperties<HabitatDef>( node, context );
-        bValid                 = bValid && CreatureLifeCatalogInternal::parsePattern( node, context, habitat._id.c_str(), habitat );
+        // 속성은 위의 머리 읽기가 보았다 — 패턴 읽기는 자식만 본다.
+        const auto [pattern, bPatternRead] = XMLFields::readProperties<HabitatPatternParams>( node, context, []( const utf8* )
+        { return true; } );
+        bValid                             = bValid && bPatternRead && CreatureLifeCatalogInternal::parsePattern( pattern, context, habitat._id.c_str(), habitat );
         return bValid && GameDataXML::addUnique( habitat, context, _habitatCatalog );
     }
 

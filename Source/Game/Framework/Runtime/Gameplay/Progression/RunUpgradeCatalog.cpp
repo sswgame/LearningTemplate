@@ -84,14 +84,12 @@ namespace sw
     bool RunUpgradeCatalog::loadTagSet( const XMLNode& node, ValidationContext& context )
     {
         auto [tagSet, bValid] = XMLFields::readProperties<RunTagSetDef>( node, context );
-        for ( const XMLNode child : node.children( "Bonus" ) )
+        for ( const RunTagBonusDef& bonus : tagSet._listBonus )
         {
-            auto [bonus, bBonusRead] = XMLFields::readProperties<RunTagBonusDef>( child, context );
-            const XMLNode statNode   = child.findChild( "Stats" );
-            bValid                   = bBonusRead && statNode && bonus._stats.readAttributes( statNode, context ) && bValid;
-            if ( statNode.isValid() == false )
-                context.addError( "RunUpgradeCatalog.TagBonusEmpty", "<TagSet tag=\"%#\"> 의 <Bonus count=\"%#\"> 에 <Stats> 가 없습니다", tagSet._tag.c_str(), bonus._count );
-            tagSet._listBonus.push_back( std::move( bonus ) );
+            if ( bonus._stats.isEmpty() == false )
+                continue;
+            context.addError( "RunUpgradeCatalog.TagBonusEmpty", "<TagSet tag=\"%#\"> 의 <Bonus count=\"%#\"> 에 <Stats> 값이 없습니다", tagSet._tag.c_str(), bonus._count );
+            bValid = false;
         }
         if ( VectorUtil::containsBy<&RunTagSetDef::_tag>( _listTagSet, tagSet._tag ) || tagSet._listBonus.empty() )
         {

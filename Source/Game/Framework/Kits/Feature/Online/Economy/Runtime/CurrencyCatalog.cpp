@@ -23,6 +23,16 @@ namespace sw
         string _asset{};
     };
 
+    /** @brief `<Currency>` 의 칸입니다. 화폐 정의에 재원 줄을 더합니다(줄은 원장 자산 id 로 검사해 `_listFundingAsset` 에 옮깁니다). */
+    REFLECT()
+    struct CurrencyParams : public CurrencyDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( XMLForm = Repeated, Name = "Funding" )
+        vector<CurrencyFundingDef> _listFunding{};
+    };
+
     namespace
     {
         /** @brief 재원이 모두 정의된 비가상 화폐이면 true 입니다. */
@@ -90,31 +100,27 @@ namespace sw
 
     bool CurrencyCatalog::loadCurrency( const XMLNode& node, ValidationContext& context )
     {
-        auto [def, bValid] = XMLFields::readProperties<CurrencyDef>( node, context );
-        if ( bValid && LedgerAssetID::isValid( def._id ) == false )
+        auto [params, bValid] = XMLFields::readProperties<CurrencyParams>( node, context );
+        if ( bValid == false )
+            return false;
+        if ( LedgerAssetID::isValid( params._id ) == false )
         {
-            context.addError( "CurrencyCatalog.CurrencyIdMustZ", "currency id '%#' must be [0-9a-z_.-]", def._id );
+            context.addError( "CurrencyCatalog.CurrencyIdMustZ", "currency id '%#' must be [0-9a-z_.-]", params._id );
             bValid = false;
         }
-        for ( const XMLNode fundingNode : node.children( "Funding" ) )
+        for ( const CurrencyFundingDef& funding : params._listFunding )
         {
-            auto [funding, bFundingRead] = XMLFields::readProperties<CurrencyFundingDef>( fundingNode, context );
-            if ( bFundingRead == false )
-            {
-                bValid = false;
-                continue;
-            }
             const optional<LedgerAssetID> fundingAsset = LedgerAssetID::tryParse( funding._asset );
             if ( fundingAsset.has_value() == false )
             {
-                context.addError( "CurrencyCatalog.FundingAssetInvalid", "currency '%#' funds from '%#', which is not a ledger asset id ([0-9a-z_.-])", def._id, funding._asset );
+                context.addError( "CurrencyCatalog.FundingAssetInvalid", "currency '%#' funds from '%#', which is not a ledger asset id ([0-9a-z_.-])", params._id, funding._asset );
                 bValid = false;
                 continue;
             }
-            def._listFundingAsset.push_back( *fundingAsset );
+            params._listFundingAsset.push_back( *fundingAsset );
         }
         if ( bValid )
-            addCurrency( def );
+            addCurrency( params );
         return bValid;
     }
 
