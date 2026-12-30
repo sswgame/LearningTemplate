@@ -204,7 +204,7 @@ namespace sw
         int32                         _frame;
         int32                         _pendingRollbackFrame; ///< 예측이 틀린 가장 이른 프레임. 없으면 -1이다
         PROPERTY( NoSave )
-        DevCounter _rollbackCount;
+        SW_DEV_COUNTER _rollbackCount;
         PROPERTY( NoSave )
         int32            _stallCount;
         NetMessageWriter _messageWriter;    ///< 보낼 메시지. 버퍼를 재사용한다
@@ -213,6 +213,6 @@ namespace sw
         int32            _hostStateFrame;   ///< 그 상태의 프레임. 없으면 -1이다
         int32            _sentStateFrame;   ///< 서버 - 마지막으로 보낸 확정 상태의 프레임
         PROPERTY( NoSave )
-        DevCounter _correctionCount;
+        SW_DEV_COUNTER _correctionCount;
     };
 } // namespace sw

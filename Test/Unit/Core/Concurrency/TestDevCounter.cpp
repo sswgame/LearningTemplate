@@ -1,4 +1,4 @@
-// DevCounterTest — 개발 구성 전용 누적 카운터가 더하고 되돌린다(배포는 빈 형식이라 테스트가 지어지지 않는다).
+// DevCounterTest — 개발 구성 전용 누적 카운터가 더하고 되돌린다(배포는 테스트를 짓지 않는다).
 #include "pch.h"
 
 #include "Core/Concurrency/DevCounter.h"

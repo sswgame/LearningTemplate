@@ -110,8 +110,8 @@ namespace sw
         vector<uint8>                                          _listScratchReadbackByte{};      ///< `poll` 이 프레임마다 받는 사본 바이트(용량이 남는다)
         uint64                                                 _arrLastSeenFrame[kTypeCount]{}; ///< 종류마다 주 시점에 보인 마지막 프레임
         uint64                                                 _hiddenMaskFrame{ 0 };           ///< `_hiddenMask` 를 낸 프레임(요청 프레임과 같을 때만 요청에 적는다)
-        DevCounter                                             _frustumOverrideFrames{};        ///< 되읽기가 숨었다고 했는데 절두체 판정으로 켠 프레임의 누적 수(감시 값 `Render.VisibilityFrustumOverrides`)
-        DevCounter                                             _hiddenDrawnFrames{};            ///< 뺀 종류의 배치를 GPU 가 그 프레임에 그린 프레임의 누적 수(감시 값 `Render.VisibilityHiddenDrawnFrames`, 0 이어야 한다)
+        SW_DEV_COUNTER                                         _frustumOverrideFrames{};        ///< 되읽기가 숨었다고 했는데 절두체 판정으로 켠 프레임의 누적 수(감시 값 `Render.VisibilityFrustumOverrides`)
+        SW_DEV_COUNTER                                         _hiddenDrawnFrames{};            ///< 뺀 종류의 배치를 GPU 가 그 프레임에 그린 프레임의 누적 수(감시 값 `Render.VisibilityHiddenDrawnFrames`, 0 이어야 한다)
         SeqlockCell<RenderCullStats, SeqlockWriters::Multiple> _stats{ RenderCullStats{} };     ///< 마지막으로 되읽은 통계 한 벌(`getCullStats` 가 어느 스레드에서나 읽는다). 되읽기 전에 읽어도 빈 통계가 온다
         uint8                                                  _hiddenMask{ 0 };                ///< 마지막 `updateHiddenMask` 가 낸 값
         uint8                                                  _bHasResult{ SW_FALSE };         ///< 되읽은 결과가 하나라도 있다

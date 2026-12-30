@@ -31,7 +31,6 @@ namespace sw
         , _snapshotRevision{ 0 }
         , _startedReadCount{ 0 }
         , _snapshotReadNumber{ 0 }
-        , _refreshCount{}
         , _outstandingCount{ 0 }
         , _bRefreshRequested{ SW_TRUE }
     {

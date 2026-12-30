@@ -62,10 +62,10 @@ namespace sw
         unordered_map<hashed_string, vector<GameObjectHandle>> _mapResting; ///< 에셋 경로마다 쉬는 부품이다
         // 풀의 효과를 재는 누적 수다. 시간은 프로파일 구간 `GT.Appearance.syncParts`(부품 스폰이 든다)로 읽는다.
         PROPERTY( NoSave )
-        DevCounter _takeHitCount; ///< `takePart` 가 쉬는 부품을 내준 수
+        SW_DEV_COUNTER _takeHitCount; ///< `takePart` 가 쉬는 부품을 내준 수
         PROPERTY( NoSave )
-        DevCounter _takeMissCount; ///< `takePart` 가 내주지 못한 수
+        SW_DEV_COUNTER _takeMissCount; ///< `takePart` 가 내주지 못한 수
         PROPERTY( NoSave )
-        DevCounter _storedCount; ///< `storePart` 가 받은 수
+        SW_DEV_COUNTER _storedCount; ///< `storePart` 가 받은 수
     };
 } // namespace sw

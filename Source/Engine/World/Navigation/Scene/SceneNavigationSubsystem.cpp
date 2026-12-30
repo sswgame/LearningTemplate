@@ -224,7 +224,6 @@ namespace sw
         , _listFailedAgentType{}
         , _listAreaCostOverride{}
         , _dirtyAreas{}
-        , _rebakedTileCount{}
         , _pathSolver{ _stateTable }
         , _pathQueue{ _pathSolver }
         , _listAgentTransformWrite{}

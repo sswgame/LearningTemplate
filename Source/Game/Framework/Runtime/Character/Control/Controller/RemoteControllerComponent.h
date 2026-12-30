@@ -80,6 +80,6 @@ namespace sw
         PROPERTY( NoSave )
         uint8 _bHasLastIntent : 1;
         PROPERTY( NoSave )
-        DevCounter _missingTickCount;
+        SW_DEV_COUNTER _missingTickCount;
     };
 } // namespace sw

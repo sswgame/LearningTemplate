@@ -137,6 +137,6 @@ namespace sw
         const utf8*                   _pAssetLabel;
         UITextAssetParseFunction      _pParse;
         PROPERTY( NoSave )
-        DevCounter _parseCount;
+        SW_DEV_COUNTER _parseCount;
     };
 } // namespace sw

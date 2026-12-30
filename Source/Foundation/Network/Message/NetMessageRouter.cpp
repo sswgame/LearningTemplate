@@ -389,10 +389,6 @@ namespace sw
         : _handlerTable{}
         , _typeStats{}
         , _inbound{}
-        , _malformedCount{}
-        , _overLimitCount{}
-        , _otherWorldCount{}
-        , _deliveryFailedCount{}
         , _unclaimedNotificationCount{ 0 }
         , _peerTable{}
         , _listRejectedConnection{}

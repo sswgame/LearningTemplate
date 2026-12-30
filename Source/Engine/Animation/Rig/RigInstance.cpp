@@ -49,7 +49,6 @@ namespace sw
         , _pCurveSource{ nullptr }
         , _worldGravity{ 0.0f, -constant::physics::kDefaultGravity, 0.0f }
         , _pendingDeltaSeconds{ 0.0f }
-        , _evaluationCount{}
     {
     }
 

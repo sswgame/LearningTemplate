@@ -27,14 +27,12 @@ namespace sw
         , _localPlayer{ 0 }
         , _frame{ 0 }
         , _pendingRollbackFrame{ constant::InvalidIndex::kInt32 }
-        , _rollbackCount{}
         , _stallCount{ 0 }
         , _messageWriter{}
         , _stateHashChannel{ *this }
         , _listHostState{}
         , _hostStateFrame{ constant::InvalidIndex::kInt32 }
         , _sentStateFrame{ 0 }
-        , _correctionCount{}
     {
     }
 

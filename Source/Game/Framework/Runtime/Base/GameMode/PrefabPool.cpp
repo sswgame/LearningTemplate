@@ -48,7 +48,6 @@ namespace sw
         , _lifetime{ lifetime }
         , _bContractChecked{ SW_FALSE }
         , _bRefused{ SW_FALSE }
-        , _createdCount{}
         , _usageKey{ 0 }
     {
     }

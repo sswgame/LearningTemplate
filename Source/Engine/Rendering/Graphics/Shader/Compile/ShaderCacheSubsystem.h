@@ -306,9 +306,9 @@ namespace sw
         unordered_set<string> _setEditedSource                     SW_GUARDED_BY( _mutexCache ); ///< 사용자가 고쳐 다시 읽은 소스(`allowCompile`). 이 소스의 요청만 컴파일한다
         Subscription                                               _configReloadedSubscription;  ///< 설정 다시 읽기 알림 구독(`onConfigReloaded`)
         PROPERTY( NoSave )
-        DevCounter _memoryHitCount; ///< `getMemoryHitCount` — 로드 워커가 함께 센다
+        SW_DEV_COUNTER _memoryHitCount; ///< `getMemoryHitCount` — 로드 워커가 함께 센다
         PROPERTY( NoSave )
-        DevCounter                                                                _providerLoadCount;           ///< `getProviderLoadCount` — 로드 워커가 함께 센다
+        SW_DEV_COUNTER                                                            _providerLoadCount;           ///< `getProviderLoadCount` — 로드 워커가 함께 센다
         BusyTimeAccumulator                                                       _compileBusy;                 ///< `getCompileBusyTimeAccumulator` — 로드 워커 · PSO 워커가 함께 센다
         ShaderCompileRetryPrompt<build::PresentInDev<ShaderCompileRetryDelegate>> _compileRetryPrompt;          ///< `subscribeCompileRetryDialog` 의 창
         optional<ShaderEnginePolicy> _enginePolicy                                SW_GUARDED_BY( _mutexCache ); ///< 요청에 싣는 엔진 설정 사본(`makeLiveCompileDesc`). `initialize` 와 설정 다시 읽기 알림이 뜬다. 공급자만 건 캐시(테스트)는 비어 있다

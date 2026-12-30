@@ -106,7 +106,7 @@ namespace sw
         PROPERTY( NoSave )
         vector<MatchBackfillRequest> _listBackfill; ///< 들어온 순서(오래된 것 먼저)이다
         PROPERTY( NoSave )
-        DevCounter       _anchorAttemptCount; ///< 앵커로 경기를 짜 본 수다. 테스트가 헛돌지 않는지 본다
+        SW_DEV_COUNTER   _anchorAttemptCount; ///< 앵커로 경기를 짜 본 수다. 테스트가 헛돌지 않는지 본다
         MatchModeDef     _definition;
         UnixMilliseconds _nextAttempt;       ///< 앵커들의 다시 볼 시각 가운데 가장 이른 것이다
         uint8            _bRatingOrderDirty; ///< 티켓이 들어오거나 빠져 실력 색인을 다시 만들어야 한다

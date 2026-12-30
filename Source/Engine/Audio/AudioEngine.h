@@ -411,7 +411,7 @@ namespace sw
         uint32                                                                                                     _peakRealVoiceCount;           /**< 한 블록에 섞은 보이스의 최댓값입니다. 게시용입니다. */
         Command _applyingCommand                                                                                   SW_GUARDED_BY( _audioThread ); /**< 오디오 스레드가 꺼내 적용 중인 명령입니다(칸 하나 — 꺼낼 때 할당하지 않는다). */
         PROPERTY( NoSave )
-        DevCounter                                      _retireOverflowCount;           /**< 반납 큐가 차서 오디오 스레드가 놓은 명령 수입니다(감시 값). 0 이 아니면 `kRetireQueueCapacity` 를 키운다. */
+        SW_DEV_COUNTER                                  _retireOverflowCount;           /**< 반납 큐가 차서 오디오 스레드가 놓은 명령 수입니다(감시 값). 0 이 아니면 `kRetireQueueCapacity` 를 키운다. */
         AudioEventState::LibraryMap _mapGameLibrary     SW_GUARDED_BY( _libraryMutex ); /**< 게임 스레드가 아는 라이브러리입니다. */
         shared_ptr<const AudioMixerDef> _pGameMixerDesc SW_GUARDED_BY( _libraryMutex ); /**< 게임 스레드가 아는 그래프입니다. 이름으로 대조합니다. */
         mutable mutex                                   _libraryMutex;                  /**< `_mapGameLibrary` 와 `_pGameMixerDesc` 를 지킵니다. 이벤트는 병렬 틱에서도 재생합니다. */

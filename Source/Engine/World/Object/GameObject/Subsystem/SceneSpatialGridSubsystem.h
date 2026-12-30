@@ -284,7 +284,7 @@ namespace sw
         uint8                                        _frontIndex;
         uint64                                       _nextSequence;
         PROPERTY( NoSave )
-        DevCounter _appliedChangeCount;
-        FrameJob   _job; ///< 넘긴 뒤 버퍼 맞추기. 일이 읽는 위 멤버보다 먼저 소멸하게 마지막에 둔다
+        SW_DEV_COUNTER _appliedChangeCount;
+        FrameJob       _job; ///< 넘긴 뒤 버퍼 맞추기. 일이 읽는 위 멤버보다 먼저 소멸하게 마지막에 둔다
     };
 } // namespace sw

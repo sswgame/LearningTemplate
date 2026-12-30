@@ -121,8 +121,8 @@ namespace sw
         atomic<uint32> _occlusionTilesBuilt{ 0 };      ///< 마지막 프레임에 주 시점의 가림 타일을 지었으면 1(`Render.OcclusionTilesBuilt`)
         atomic<uint32> _occlusionTwoPhase{ 0 };        ///< 마지막 프레임에 2 단계 가림을 쓸 수 있었으면 1(가림 판정 켬 · 설정 · 파이프라인의 뒤 단계 패스 · 백엔드 능력, `Render.OcclusionTwoPhase`)
         atomic<uint32> _occlusionLatePhase{ 0 };       ///< 마지막 프레임에 2 단계 가림의 뒤 단계 컬링을 기록했으면 1(`Render.OcclusionLatePhase`)
-        DevCounter     _viewTransientRebuildCount{};   ///< 주 시점 풀을 다시 만든 누적 횟수(`Render.ViewTransientRebuildCount`). 자동 렌더 배율 단계는 늘리지 않아야 한다
-        DevCounter     _psoBaseFallbackBatchesTotal{}; ///< 기본 변형으로 대신 그린 묶음의 누적 수(`Render.PSOBaseFallbackBatchesTotal`)
+        SW_DEV_COUNTER _viewTransientRebuildCount{};   ///< 주 시점 풀을 다시 만든 누적 횟수(`Render.ViewTransientRebuildCount`). 자동 렌더 배율 단계는 늘리지 않아야 한다
+        SW_DEV_COUNTER _psoBaseFallbackBatchesTotal{}; ///< 기본 변형으로 대신 그린 묶음의 누적 수(`Render.PSOBaseFallbackBatchesTotal`)
 
         /** @brief 게임 인스턴스를 넘지 않는 누적 수를 0 으로 돌립니다(`FrameRenderer::resetGameInstanceCounters`). */
         void resetGameInstanceCounters()

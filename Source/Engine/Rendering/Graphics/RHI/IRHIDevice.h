@@ -1809,7 +1809,7 @@ namespace sw
         PROPERTY( NoSave ) ///< 테스트가 센 바이트를 읽는다(개발 구성 칸)
         UploadBudget _uploadBudget;
         PROPERTY( NoSave ) ///< `waitIdle` 이 GPU 를 통째로 기다린 횟수(누적). 씬 활성화 · 에셋 핫 리로드 · 캡처가 늘리지 않는지 시나리오와 테스트가 본다(감시 값 `RHI.GPUIdleWaits`)
-        DevCounter _gpuIdleWaitCount;
-        DevCounter _copyQueueSubmitCount; ///< 업로드를 전용 복사 큐에 낸 횟수(누적). 능력 `_bCopyQueue` 가 참인 장치만 늘어난다(감시 값 `RHI.CopyQueueSubmits`)
+        SW_DEV_COUNTER _gpuIdleWaitCount;
+        SW_DEV_COUNTER _copyQueueSubmitCount; ///< 업로드를 전용 복사 큐에 낸 횟수(누적). 능력 `_bCopyQueue` 가 참인 장치만 늘어난다(감시 값 `RHI.CopyQueueSubmits`)
     };
 } // namespace sw

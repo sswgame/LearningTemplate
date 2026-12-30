@@ -981,7 +981,7 @@ namespace sw
         NetEndpointCounters _counters                           SW_GUARDED_BY( _mutex ); ///< 누적 셈만 여기 든다. 연결 수는 `getCounters` 가 슬롯 표에서 채운다.
         uint64 _mismatchLogCount                                SW_GUARDED_BY( _mutex );
         PROPERTY( NoSave )
-        DevCounter                                 _slotVisitCount;         ///< `updateSlots` 가 들여다본 슬롯 수의 합(테스트가 개발 구성 칸으로 읽는다 — 기한이 된 연결만 보는지 확인하는 진단, 감사 N-8). 테스트만 읽어 `DevCounter` 로 두고 Shipping 은 세지 않는다.
+        SW_DEV_COUNTER                             _slotVisitCount;         ///< `updateSlots` 가 들여다본 슬롯 수의 합(테스트가 개발 구성 칸으로 읽는다 — 기한이 된 연결만 보는지 확인하는 진단, 감사 N-8). 테스트만 읽어 `DevCounter` 로 두고 Shipping 은 세지 않는다.
         MonotonicNanoseconds _lastUpdateTime       SW_GUARDED_BY( _mutex ); ///< 지난 `update` 의 시각. min() 이면 아직 호출한 적이 없다(가상 시계가 멈춘 시간을 측정할 때 쓴다).
         MonotonicNanoseconds _nextDebuggerPollTime SW_GUARDED_BY( _mutex ); ///< 디버거가 붙었는지 다시 확인할 시각.
         atomic<uint32>                             _idleWake;               ///< 전송이 없을 때 `waitForReceive` 가 잠드는 워드 — `wake` 가 1 로 올리고 깨운다.

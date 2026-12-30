@@ -600,7 +600,7 @@ namespace sw
         uint8                             _bAccessibilityShortcutsDisabled : 1; /**< 접근성 단축키를 꺼 두었는지입니다(`_arrSavedAccessibilityFlagMask` 가 유효하다). */
         uint8                             _bBackgroundGamepadInput         : 1; /**< 배경에서도 패드를 폴링하는지입니다 — 엔진은 설정이 정한다(`initializeSubsystem`), 설정 없이 만든 단위 테스트는 켠 채로 시작한다. */
         [[maybe_unused]] uint8            _reservedFlags                   : 3;
-        DevCounter                        _rawMouseEventCount; /**< OS 에서 받은 원시 마우스 이동 보고 수입니다(Win32 WM_INPUT, 이동 0 인 보고는 세지 않는다). 감시 값 `Input.RawMouseEvents` 가 읽는다. */
+        SW_DEV_COUNTER                    _rawMouseEventCount; /**< OS 에서 받은 원시 마우스 이동 보고 수입니다(Win32 WM_INPUT, 이동 0 인 보고는 세지 않는다). 감시 값 `Input.RawMouseEvents` 가 읽는다. */
         // 아래는 구독을 내준다. 다른 멤버보다 먼저 닫히게 맨 끝에 둔다.
         InputPointerLock                   _pointerLock;    /**< 마우스 잠금 · 커서의 상태입니다(`claimMouseLock` · `setCursorShape`). */
         InputUsers                         _users;          /**< 사용자마다의 입력 맵과 장치입니다. */

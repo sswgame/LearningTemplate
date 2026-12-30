@@ -177,7 +177,7 @@ namespace sw
         uint32                               _shownBagRevision;
         uint32                               _shownEquipmentRevision;
         uint32                               _shownReportCount; ///< 상태 줄에 보인 마지막 결과(`InventoryCommandReport::_count`)
-        DevCounter                           _commandCount;     ///< 낸 명령 수(성공 · 실패 모두 — 감시 값)
+        SW_DEV_COUNTER                       _commandCount;     ///< 낸 명령 수(성공 · 실패 모두 — 감시 값)
         InventoryCommandResult               _lastResult;
         uint8                                _bLongPressFired; ///< 길게 누르기가 메뉴를 열었다 — 이어 오는 클릭을 버린다
         uint8                                _bBuilt;

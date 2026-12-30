@@ -114,7 +114,6 @@ namespace sw
         , _shownBagRevision{ 0 }
         , _shownEquipmentRevision{ 0 }
         , _shownReportCount{ 0 }
-        , _commandCount{}
         , _lastResult{ InventoryCommandResult::Ok }
         , _bLongPressFired{ SW_FALSE }
         , _bBuilt{ SW_FALSE }

@@ -96,7 +96,6 @@ namespace sw
         , _listBuiltGeneration{}
         , _listTriangleCount{}
         , _triangleCount{ 0 }
-        , _chunkBuildCount{}
     {
     }
 

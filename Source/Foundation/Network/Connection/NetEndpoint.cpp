@@ -190,7 +190,6 @@ namespace sw
         , _pTransport{ nullptr }
         , _counters{}
         , _mismatchLogCount{ 0 }
-        , _slotVisitCount{}
         , _lastUpdateTime{ MonotonicNanoseconds::min() }
         , _nextDebuggerPollTime{}
         , _idleWake{ 0 }

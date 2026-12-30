@@ -61,7 +61,6 @@ namespace sw
         , _pRetireQueue{ make_unique<ConcurrentQueue<RetiredObjects, kRetireQueueCapacity, QueueMode::SingleProducerSingleConsumer>>() }
         , _peakRealVoiceCount{ 0 }
         , _applyingCommand{}
-        , _retireOverflowCount{}
         , _mapGameLibrary{}
         , _pGameMixerDesc{ nullptr }
         , _libraryMutex{}

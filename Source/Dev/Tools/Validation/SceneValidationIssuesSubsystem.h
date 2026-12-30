@@ -69,6 +69,6 @@ namespace sw
         uint32 _issueCount                                               SW_GUARDED_BY( _mutex ){ 0 };
         atomic<uint32>                                                   _revision{ 0 };
         PROPERTY( NoSave )
-        DevCounter _scannedIssueCount;
+        SW_DEV_COUNTER _scannedIssueCount;
     };
 } // namespace sw
