@@ -20,6 +20,7 @@
 #include "Dev/Tools/Console/Interface/DebugHUDSectionWriter.inl"
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Console/Interface/GameplayDebugTarget.h"
+#include "Dev/Tools/Diagnostics/AnimationDebugText.h"
 #include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/Animation/AnimationClip.h"
@@ -210,7 +211,7 @@ namespace sw
                 for ( const AnimationDebugLayer& layer : state._listLayer )
                 {
                     writer.addLineFormat( layer._name.c_str(), "%.2f [%#] %# %#", static_cast<float64>( layer._weight ), layer._mask.empty() ? "all bones" : layer._mask.c_str(),
-                                          layer.makeClipText().c_str(), layer.makeTransitionText().c_str() );
+                                          AnimationDebugText::makeClipText( layer ).c_str(), AnimationDebugText::makeTransitionText( layer ).c_str() );
                 }
             }
 

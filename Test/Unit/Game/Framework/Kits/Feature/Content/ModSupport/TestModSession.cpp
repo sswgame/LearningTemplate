@@ -412,7 +412,7 @@ SW_TEST_CASE( ModSessionTest, RefusesClipsOfACodecThatTrustsItsBlob )
     // 소스 모드 @p id 에 코덱 @p pCodecName 으로 압축한 클립 하나를 더 씁니다.
     const auto writeClipMod = [&rawClip]( const AbsolutePath& installFolder, string_view id, const utf8* pCodecName )
     {
-        const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodecByName( pCodecName );
+        const IAnimationCodec* pCodec = IAnimationCodec::getEntries().findByName( pCodecName );
         AnimationClip          clip;
         if ( pCodec == nullptr || clip.compressFrom( rawClip, *pCodec, AnimationCodecSettings{}, nullptr ) == false )
             return false;

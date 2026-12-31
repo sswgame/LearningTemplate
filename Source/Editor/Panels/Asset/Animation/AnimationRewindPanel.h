@@ -36,7 +36,7 @@ namespace sw::editor
         /** @brief 고른 트랙의 그 시각 프레임(상태 · 층별 재생 · 알림 · 커브 · 루트 모션)입니다. */
         void drawFrame() const;
         /** @brief 층(몸 부위)마다의 마스크 · 가중치 · 클립 · 섞임 진행 표입니다. 게임이 도는 중이면 끌지 않는 한 가장 늦은 프레임이 보인다. */
-        static void drawLayers( const AnimationDebugState& state );
+        void drawLayers() const;
 
     private:
         AnimationRewindViewModel _viewModel;

@@ -95,7 +95,7 @@ namespace sw::test
         /** @brief 사슬 스켈레톤의 1 초 클립(31 표본, 30 Hz)을 `testproject/paired/<name>.animclip` 에 씁니다. */
         static void writeClip( ScopedScratchDomain& domain, const utf8* pName )
         {
-            const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodecByName( "raw" );
+            const IAnimationCodec* pCodec = IAnimationCodec::getEntries().findByName( "raw" );
             SW_REQUIRE_TRUE( pCodec != nullptr );
             AnimationClip clip;
             SW_REQUIRE_TRUE( clip.compressFrom( PlayableTestUtil::makeChainRawClip( PlayableTestUtil::makeChainSkeleton( 2u ), 31u, 30.0f, 0.5f ), *pCodec, AnimationCodecSettings{}, nullptr ) );

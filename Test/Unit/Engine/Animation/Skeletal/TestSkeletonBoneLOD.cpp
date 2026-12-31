@@ -334,25 +334,14 @@ SW_TEST_CASE( SkeletonBoneLODTest, SameBonesRequiredAgainKeepTheMaskSet )
 }
 
 /**
- * @brief [SkeletonBoneLODTest] `makeSkeletonCandidatePaths` 는 `makePathForSkeleton` 의 역함수다 — 임포트 옆 폴더 안 · 같은 폴더 후보 둘 다 원래 본 LOD 경로로 돌아온다
- * @details 본 LOD 확장자가 아니면 후보를 내지 않는다(둘 다 빈 글).
+ * @brief [SkeletonBoneLODTest] 임포트 옆 폴더 안의 스켈레톤 · 같은 폴더의 손 파일은 같은 본 LOD 경로가 되고, 스켈레톤 확장자가 아니면 빈 글이다
  */
-SW_TEST_CASE( SkeletonBoneLODTest, SkeletonCandidatesRoundTripToTheBoneLODPath )
+SW_TEST_CASE( SkeletonBoneLODTest, BoneLODPathSitsBesideTheSkeleton )
 {
-    string importedPath;
-    string siblingPath;
-    SkeletonBoneLOD::makeSkeletonCandidatePaths( "a/knight.bonelod.xml", importedPath, siblingPath );
-    SW_EXPECT_EQUAL( string( "a/knight/knight.skeleton.xml" ), importedPath ); // 임포트한 스켈레톤은 옆 폴더 안, 손 파일은 같은 폴더다
-    SW_EXPECT_EQUAL( string( "a/knight.skeleton.xml" ), siblingPath );
-    SW_EXPECT_EQUAL( string( "a/knight.bonelod.xml" ), SkeletonBoneLOD::makePathForSkeleton( importedPath ) );
-    SW_EXPECT_EQUAL( string( "a/knight.bonelod.xml" ), SkeletonBoneLOD::makePathForSkeleton( siblingPath ) );
+    SW_EXPECT_EQUAL( string( "a/knight.bonelod.xml" ), SkeletonBoneLOD::makePathForSkeleton( "a/knight/knight.skeleton.xml" ) );
+    SW_EXPECT_EQUAL( string( "a/knight.bonelod.xml" ), SkeletonBoneLOD::makePathForSkeleton( "a/knight.skeleton.xml" ) );
     SW_EXPECT_EQUAL( string( "scratch/a/knight.bonelod.xml" ), SkeletonBoneLOD::makePathForSkeleton( "scratch/a/knight/knight.skeleton.xml" ) ); // 작업 도메인 사본도 같다
-
-    importedPath = "stale";
-    siblingPath  = "stale";
-    SkeletonBoneLOD::makeSkeletonCandidatePaths( "a/knight.skeleton.xml", importedPath, siblingPath );
-    SW_EXPECT_TRUE( importedPath.empty() );
-    SW_EXPECT_TRUE( siblingPath.empty() );
+    SW_EXPECT_TRUE( SkeletonBoneLOD::makePathForSkeleton( "a/knight.bonelod.xml" ).empty() );
 }
 
 SW_TEST_FILE_END()

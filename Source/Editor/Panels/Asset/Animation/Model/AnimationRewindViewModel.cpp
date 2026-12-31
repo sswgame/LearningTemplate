@@ -7,6 +7,7 @@
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 #include "Dev/Tools/Client/Animation/AnimationRewindRecorder.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
+#include "Dev/Tools/Diagnostics/AnimationDebugText.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -120,6 +121,7 @@ namespace sw::editor
         outState._requestedSpan       = AnimationRewindRecorder::getRequestedWindowSeconds();
         outState._trackLabel.clear();
         outState._frameState.reset();
+        outState._listLayerText.clear();
 
         if ( editor::EditorSceneUtil::getActiveObjectManager() == nullptr )
             return;
@@ -154,6 +156,10 @@ namespace sw::editor
         outState._boneCount     = pFrame->_boneCount;
         outState._poseByteCount = static_cast<uint32>( pFrame->_poseByte.size() );
         outState._frameState    = pFrame->_state;
+        for ( const AnimationDebugLayer& layer : outState._frameState._listLayer )
+        {
+            outState._listLayerText.push_back( AnimationRewindLayerText{ AnimationDebugText::makeClipText( layer ), AnimationDebugText::makeTransitionText( layer ) } );
+        }
     }
 
     void AnimationRewindViewModel::setRecordingRequested( bool bRecord )

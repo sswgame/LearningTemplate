@@ -557,16 +557,6 @@ namespace sw
         return VectorUtil::findBy<&AnimationParameterEntry::_name>( _listParameter, name );
     }
 
-    void AnimationGraphAsset::declareParameter( const hashed_string& name, AnimationParameterType type )
-    {
-        if ( name.empty() || findParameter( name ) != nullptr )
-            return;
-        AnimationParameterEntry entry{};
-        entry._name = name;
-        entry._type = type;
-        _listParameter.push_back( entry );
-    }
-
     string AnimationGraphAsset::toXML() const
     {
         AnimationGraphRootParams params;

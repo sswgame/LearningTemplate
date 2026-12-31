@@ -93,18 +93,6 @@ namespace sw
         return _table.finishLoad( key, sw::make_shared<Entry>( std::move( entry ) ), 0, generation )->_asset;
     }
 
-    void UITextAssetCache::registerMemoryText( string_view path, string_view text )
-    {
-        const ScopedMemoryTag memoryScope{ kMemoryTag };
-        const string          key = AssetIndex::toCacheKey( path );
-        {
-            scoped_lock<mutex> lock{ _memoryTextMutex };
-            _mapPathToMemoryText[key] = string( text );
-        }
-        (void)_table.eraseIf( [&key]( const string& /*entryKey*/, const Entry& entry )
-        { return entry._path == key; } );
-    }
-
     bool UITextAssetCache::isCached( string_view relativePath ) const
     {
         const string key     = AssetIndex::toCacheKey( relativePath );
