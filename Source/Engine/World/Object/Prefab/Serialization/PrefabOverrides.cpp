@@ -58,26 +58,26 @@ namespace sw
                 bool isKey( string_view key ) const { return key.empty() == false && _key == key; }
             };
 
-            /** @brief 글 @p text 가 프리팹 경로로 보이면(`.prefab` 이 들었으면) @p inoutListPath 에 더합니다. */
-            static void appendIfPrefabPath( const utf8* pText, vector<string>& inoutListPath )
+            /** @brief 글 @p pText 가 비지 않았으면 @p inoutListText 에 더합니다. */
+            static void appendValueText( const utf8* pText, vector<string>& inoutListText )
             {
-                if ( StringUtil::isNullOrEmpty( pText ) == false && StringUtil::contains( pText, ".prefab", TextCase::IgnoreCase ) )
-                    inoutListPath.push_back( pText );
+                if ( StringUtil::isNullOrEmpty( pText ) == false )
+                    inoutListText.push_back( pText );
             }
 
-            /** @brief 원소 @p node 와 그 아래의 모든 속성 값 · 원소 글에서 프리팹 경로를 모읍니다. */
-            static void collectPrefabPathsFromXML( const XMLNode& node, vector<string>& inoutListPath )
+            /** @brief 원소 @p node 와 그 아래의 모든 속성 값 · 원소 글을 모읍니다. */
+            static void collectValueTextsFromXML( const XMLNode& node, vector<string>& inoutListText )
             {
                 if ( node.isValid() == false )
                     return;
-                appendIfPrefabPath( node.getText(), inoutListPath );
+                appendValueText( node.getText(), inoutListText );
                 for ( XMLNode::Attribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                 {
-                    appendIfPrefabPath( attribute.getValue(), inoutListPath );
+                    appendValueText( attribute.getValue(), inoutListText );
                 }
                 for ( const XMLNode child : node.children() )
                 {
-                    collectPrefabPathsFromXML( child, inoutListPath );
+                    collectValueTextsFromXML( child, inoutListText );
                 }
             }
 
@@ -799,13 +799,13 @@ namespace sw
         return true;
     }
 
-    void PrefabOverrides::collectPrefabPaths( string_view stateXML, vector<string>& inoutListPath )
+    void PrefabOverrides::collectValueTexts( string_view stateXML, vector<string>& inoutListText )
     {
         const string_view trimmed = StringUtil::trim( stateXML );
         if ( trimmed.empty() )
             return;
         XMLDocument doc;
         if ( doc.parse( trimmed ) )
-            PrefabOverridesInternal::collectPrefabPathsFromXML( doc.getRoot(), inoutListPath );
+            PrefabOverridesInternal::collectValueTextsFromXML( doc.getRoot(), inoutListText );
     }
 } // namespace sw

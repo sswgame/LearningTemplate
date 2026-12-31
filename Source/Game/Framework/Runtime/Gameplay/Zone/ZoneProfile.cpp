@@ -7,6 +7,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
+#include "Engine/World/Object/Component/ComponentAssetPathUtil.h"
 
 namespace sw
 {
@@ -223,5 +224,21 @@ namespace sw
             }
         }
         return bOk;
+    }
+
+    void ZoneProfile::collectReferencedAssetPaths( vector<string>& inoutListPath ) const
+    {
+        for ( const ZoneBehaviorDef& module : _listModule )
+        {
+            // 동작 칸의 이름은 모듈 종류가 정한다(`do` · …) — 모든 값을 보고, 호출이 아닌 값(수 · 식)은 건너뛰어진다.
+            for ( const ZoneParamDef& param : module._listParam )
+            {
+                ComponentAssetPathUtil::appendActionListPaths( param._value, inoutListPath );
+            }
+            for ( const ZoneCaseDef& caseDef : module._listCase )
+            {
+                ComponentAssetPathUtil::appendActionListPaths( caseDef._do, inoutListPath );
+            }
+        }
     }
 } // namespace sw

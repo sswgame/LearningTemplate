@@ -22,6 +22,7 @@ namespace sw
     struct UIBindingDef;
     struct UIDocumentAsset;
     struct UIStyleSheetAsset;
+    struct TypeInfo;
 
     class Widget;
 
@@ -68,6 +69,23 @@ namespace sw
         expected<unique_ptr<Widget>> instantiateFragment( string_view path, uint32 parentDepth, string_view namePrefix, vector<UIBindingDef>& outListBinding );
         /** @brief 조각 접두 @p prefix 를 붙인 위젯 이름 `<접두>.<이름>` 입니다(`instantiateFragment` 가 바꾼 이름을 찾는 쪽이 같은 규칙을 쓴다). */
         static string makePrefixedName( string_view prefix, string_view name );
+
+        /** @brief 문서 하나와 그것이 끼운 조각 문서 연쇄입니다(`collectDocumentChain`). */
+        struct DocumentChain
+        {
+            vector<string> _listDocument{};   ///< 문서 경로(너비 우선, 읽지 못한 문서의 경로도 든다)
+            vector<string> _listStyleSheet{}; ///< 읽은 문서의 스타일 시트 경로(문서의 것 다음에 조각의 것)
+        };
+        /** @brief 문서 @p rootPath 에서 시작해 조각 연쇄를 읽으며 너비 우선으로 모읍니다(이미 본 문서와 시트는 건너뜁니다). 조각은 @p tagOverride 변형에서 찾습니다. */
+        DocumentChain collectDocumentChain( string_view rootPath, const AssetTagSet& tagOverride = AssetTagSet{} );
+        /** @brief 문서 @p path(엔진 판)와 그 조각 문서 · 스타일 시트를 읽어 둡니다. */
+        void preloadDocument( string_view path );
+        /**
+         * @brief 설정 표 @p pSettings(형식 @p type)의 경로 칸 가운데 UI 문서를 `preloadDocument` 합니다(시작할 때 — 확인 창 · 알림 · 메뉴를 처음 여는 프레임이 읽지 않는다).
+         * @details 리플렉션으로 훑으므로 표에 문서 칸을 더해도 여기를 고치지 않는다.
+         */
+        void preloadSettingsDocuments( const TypeInfo& type, const void* pSettings );
+
         /** @brief 다시 읽어 바꾼 문서를 알리는 칸입니다(`UITextAssetCache::onReloaded`). */
         UIAssetReloadedEvent& onDocumentReloaded() { return _documents.onReloaded(); }
         /** @brief 다시 읽어 바꾼 시트를 알리는 칸입니다(`UITextAssetCache::onReloaded`). */
@@ -75,8 +93,9 @@ namespace sw
 
     private:
         PROPERTY( NoSave )
-        UITextAssetCache _documents;              ///< 문서 캐시(레지스트리에 오르는 에셋 캐시. 테스트가 개발 구성 칸으로 파싱 횟수를 읽는다)
-        UITextAssetCache _styleSheets;            ///< 스타일 시트 캐시(레지스트리에 오르는 에셋 캐시)
+        UITextAssetCache _documents; ///< 문서 캐시(레지스트리에 오르는 에셋 캐시. 테스트가 개발 구성 칸으로 파싱 횟수를 읽는다)
+        PROPERTY( NoSave )
+        UITextAssetCache _styleSheets;            ///< 스타일 시트 캐시(레지스트리에 오르는 에셋 캐시. 테스트가 개발 구성 칸으로 읽는다)
         Subscription     _documentRegistration;   ///< 문서 캐시의 레지스트리 등록 구독(기동이 받고 종료가 놓는다 — 캐시보다 먼저 풀린다, 나중에 선언)
         Subscription     _styleSheetRegistration; ///< 스타일 시트 캐시의 레지스트리 등록 구독
 

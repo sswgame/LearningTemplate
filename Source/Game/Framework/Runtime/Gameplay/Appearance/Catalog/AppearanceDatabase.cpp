@@ -15,7 +15,9 @@
 #include "Engine/Data/Content/AssetReadOrigin.h"
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/World/Character/Fit/BodyShapeSet.h"
 #include "Engine/World/Character/Fit/FitTables.h"
+#include "Engine/World/Character/Socket/SocketSet.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
@@ -119,7 +121,21 @@ namespace sw
             fresh._content = pRead->_database._content; // 베낀다 — 쥐어 둔 것은 읽은 그대로 남아 다음 인스턴스가 다시 받는다
         else
             fresh._content._loadIssues.addError( "Appearance.FolderNotRetained", "%#: 외형 폴더를 읽은 결과를 공유 캐시에서 받지 못했습니다", folder );
-        return applyLoaded( fresh, pRead != nullptr && pRead->_bRead, itemCatalog );
+        if ( applyLoaded( fresh, pRead != nullptr && pRead->_bRead, itemCatalog ) == false )
+            return false;
+        // 조립은 소켓 · 체형 축 표를 처음 쓰는 자리에서 읽는다(`AppearanceSocketSetCache` · `BodyShape::evaluate`). 게임이 시작할 때 읽어 공유 캐시가 쥐게 해, 플레이 중 첫 차림이
+        // 게임 스레드에서 읽지 않게 한다. 읽지 못한 것은 로더가 알린다.
+        for ( const ItemVisualDef& visual : _content._visuals.getVisuals() )
+        {
+            for ( const AppearancePartDef& part : visual._listPart )
+            {
+                if ( part._socketSet.empty() == false )
+                    (void)SharedAssetCache<SocketSet>::loadRetained( part._socketSet.getKey().view() );
+                if ( part._bodyShapes.empty() == false )
+                    (void)SharedAssetCache<BodyShapeSet>::loadRetained( part._bodyShapes.getKey().view() );
+            }
+        }
+        return true;
     }
 
     bool AppearanceDatabase::applyLoaded( AppearanceDatabase& fresh, bool bRead, const ItemCatalog& itemCatalog )

@@ -74,6 +74,7 @@ namespace sw
          * @details 게임 인스턴스가 다시 설 때마다 같은 폴더(8 파일)를 읽던 자리다(`SharedAssetCache::loadRetained`). 검사는 늘 지금 @p itemCatalog 와 피팅 표로 다시 한다 —
          *          쥐어 두는 것은 파일에서 온 것뿐이라 아이템 · 피팅 표가 바뀌어도 낡지 않는다. 받은 데이터는 사본이라 이 객체를 고쳐도(프리셋 올리기 · 다시 읽기) 쥐어 둔 것은 읽은 그대로다.
          *          에디터 · 종류 검사 · 테스트는 `loadFromFolder` 로 늘 새로 읽는다.
+         *          검사를 통과하면 부품의 소켓 · 체형 축 표도 읽어 공유 캐시가 쥐게 한다 — 플레이 중 첫 조립이 게임 스레드에서 읽지 않는다.
          */
         [[nodiscard]] bool loadFromRetainedFolder( string_view folder, const ItemCatalog& itemCatalog );
         /** @brief @p fileName 이 `loadFromFolder` 가 읽는 파일 표에 있으면 true 입니다(쿠킹 표 `_listEntryCatalog` 와 대조하는 테스트가 본다). */

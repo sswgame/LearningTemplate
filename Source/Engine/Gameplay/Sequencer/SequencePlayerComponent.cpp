@@ -44,6 +44,7 @@ namespace sw
 
     SequencePlayerComponent::SequencePlayerComponent( GameObject& owner )
         : Component{ owner }
+        , _openedSequence{}
         , _pendingStep{}
         , _bAutoPlay{ SW_TRUE }
         , _bHideHUD{ SW_FALSE }
@@ -157,15 +158,16 @@ namespace sw
     {
         if ( _sequencePath.empty() )
             return;
-        // 못 읽으면 지금 시퀀스와 재생을 그대로 둔다(읽기 실패가 도는 재생을 끊지 않는다).
-        SequenceAsset asset;
-        if ( asset.loadFromAsset( AssetID{ _sequencePath } ) == false )
+        // 못 읽으면 지금 시퀀스와 재생을 그대로 둔다(읽기 실패가 도는 재생을 끊지 않는다). 미리 읽었으면 캐시에서 받는다.
+        SharedAssetRef<SequenceAsset> sequence = SharedAssetCache<SequenceAsset>::load( _sequencePath.path() );
+        if ( sequence == nullptr )
         {
             SW_LOG_WARNING_ID( "SequencePlayer.SequenceCouldNotLoaded", "Sequence '%#' could not be loaded - '%#' keeps its current sequence", _sequencePath.c_str(),
                                getOwnerName().c_str() );
             return;
         }
-        setSequence( asset ); // 쥔 것(스폰 · 구간)은 지금 시퀀스의 항목 번호로 기억했으니 바꾸기 전에 끝낸다
+        _openedSequence = std::move( sequence );
+        setSequence( *_openedSequence ); // 쥔 것(스폰 · 구간)은 지금 시퀀스의 항목 번호로 기억했으니 바꾸기 전에 끝낸다
     }
 
     void SequencePlayerComponent::onEndPlay()

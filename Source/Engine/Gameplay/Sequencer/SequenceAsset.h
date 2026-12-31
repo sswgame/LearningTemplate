@@ -17,6 +17,7 @@
 #include "Core/Time/Duration.h"
 
 #include "Engine/Base/EngineFwd.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/PrefabAssetType.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Curve/FloatCurve.h"
@@ -386,7 +387,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
-        /** @brief 이 에셋 종류입니다(등록은 `SequenceAsset.cpp` 의 `SW_ASSET_TYPE`). */
+        /** @brief 이 에셋 종류입니다(등록은 `SequenceAsset.cpp` 의 캐시 등록 줄 `SW_SHARED_ASSET_CACHE`). */
         static constexpr AssetTypeDesc kAssetType{ "SequenceAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         PROPERTY( Tooltip = "First frame of the sequence" )
@@ -435,6 +436,8 @@ namespace sw
         [[nodiscard]] bool loadFromDetachedText( string_view xml );
         /** @brief XML 본문을 만듭니다(모든 PROPERTY). */
         string toXML() const;
+        /** @brief 함께 읽을 에셋(스폰 항목의 프리팹)을 @p inoutListPath 끝에 덧붙입니다. 미리 읽기가 시퀀스를 읽은 뒤 이어 읽는다. 클립 · 소리는 이름이라 재생 대상이 정한다. */
+        void collectReferencedAssetPaths( vector<string>& inoutListPath ) const;
         /**
          * @brief 개수 상한, 프레임 번호의 범위 · 순서, 항목 구간과 섞임 길이, 종류 · 채널 수, 칸 · 바인딩을 봅니다. 어긋난 곳마다 오류를 남깁니다(로더의 검사).
          * @details 항목 구간은 `[_frameMin, _frameMax]` 안이어야 한다(재생 범위 밖의 구간 부분은 들어가기 · 섞임 · 자막 길이가 어긋난다). 섞임은 머리 · 꼬리 각각이
@@ -463,6 +466,7 @@ namespace sw
         /** @brief 카메라 컷(대기 뷰) · 스폰 항목의 프리롤 프레임입니다. 항목이 정하지 않았으면 시퀀스의 값입니다. */
         int32 getPrerollFrames( const SequenceTrackItem& item ) const;
     };
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, SequenceAsset );
 
     /*
      * 구간 처리기가 있는 항목 종류(애니메이션 · 소리 · 자막)의 처리기입니다. 종류 표(`SequenceAsset.cpp`)만 가리킨다 — 엔진 안의 이름이라 내보내지 않는다.

@@ -271,6 +271,33 @@ SW_TEST_CASE( ScenePreloadTest, PrefabListsWhatItsSpawnReads )
 }
 
 /**
+ * @brief [ScenePreloadTest] 중첩 노드가 덮어쓴 값이 가리키는 프리팹도 스폰 때 읽을 에셋에 든다. 덮어쓴 값은 원형에 합쳐지지 않아, 빠지면 그 값을 스폰하는 프레임이 동기로 읽었다
+ */
+SW_TEST_CASE( ScenePreloadTest, PrefabListsWhatItsNestedOverridesName )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    shotID  = test::ScopedScratchDomain::makeID( "a_shot.prefab.xml" ).str();
+    const string                    wheelID = test::ScopedScratchDomain::makeID( "b_wheel.prefab.xml" ).str();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "a_shot.prefab.xml" ), kPlainPrefabXML ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "b_wheel.prefab.xml" ), kPlainPrefabXML ).has_value() );
+    StringBuilder<constant::buffer::kMax1024> builder;
+    builder.appendFormat( "<Prefab formatVersion=\"0\" name=\"Gun\"><GameObject _schemaVersion=\"0\" _name=\"Gun\" _bActive=\"true\"><_listComponent>"
+                          "<SceneComponent _localID=\"1\" /></_listComponent></GameObject>"
+                          "<PrefabInstance name=\"Wheel\" prefab=\"%#\" localID=\"#0000000000000001\"><PrefabOverrides><Add after=\"#0000000000000001\">"
+                          "<PreloadRefTestComponent _localID=\"2\" _prefab=\"%#\" /></Add></PrefabOverrides></PrefabInstance></Prefab>",
+                          wheelID, shotID );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "gun.prefab.xml" ), builder.toString() ).has_value() );
+
+    PrefabCache                         cache;
+    const shared_ptr<const PrefabAsset> pAsset = cache.loadPrefab( test::ScopedScratchDomain::makeID( "gun.prefab.xml" ).str() );
+    SW_REQUIRE_NOT_NULL( pAsset.get() );
+    SW_EXPECT_TRUE( ( pAsset->getSpawnAssetPaths() == vector<string>{ shotID, wheelID } ) );
+    vector<string> listReferenced;
+    pAsset->collectReferencedPrefabPaths( listReferenced );
+    SW_EXPECT_TRUE( ( listReferenced == vector<string>{ wheelID, shotID } ) );
+}
+
+/**
  * @brief [ScenePreloadTest] 셀 · 하위 레벨의 미리 읽기는 씬 오브젝트의 프리팹과 그 프리팹이 가리키는 것까지 캐시에 든 뒤에야 지어도 된다고 답하고, 놓으면 다시 모은다.
  *        없으면 셀을 짓는 프레임이 프리팹 파일을 하나씩 동기로 읽었다
  */

@@ -96,7 +96,7 @@ namespace sw::editor
         };
         const EditorAssetTypeRegistration::MatchRule kArrTileMapRule[]       = { EditorAssetTypeRegistration::MatchRule::engineType( TileMapData::kAssetType ) };
         const EditorAssetTypeRegistration::MatchRule kArrTileSetRule[]       = { EditorAssetTypeRegistration::MatchRule::engineType( TileSetAsset::kAssetType, AssetReloadRoute::sharedCache( TileSetAsset::kAssetType ) ) };
-        const EditorAssetTypeRegistration::MatchRule kArrSequenceRule[]      = { EditorAssetTypeRegistration::MatchRule::engineType( SequenceAsset::kAssetType ) };
+        const EditorAssetTypeRegistration::MatchRule kArrSequenceRule[]      = { EditorAssetTypeRegistration::MatchRule::engineType( SequenceAsset::kAssetType, AssetReloadRoute::sharedCache( SequenceAsset::kAssetType ) ) };
         const EditorAssetTypeRegistration::MatchRule kArrSkeletonRule[]      = { EditorAssetTypeRegistration::MatchRule::engineType( Skeleton::kAssetType, AssetReloadRoute::sharedCache( Skeleton::kAssetType, AssetReferenceUse::InlinedAtLoad ) ) };
         const EditorAssetTypeRegistration::MatchRule kArrAnimationClipRule[] = { EditorAssetTypeRegistration::MatchRule::engineType( AnimationClip::kAssetType, AssetReloadRoute::sharedCache( AnimationClip::kAssetType ) ) };
         // 바탕(`_base`)을 읽을 때 펼치므로 바탕이 바뀌면 자식도 다시 읽는다.

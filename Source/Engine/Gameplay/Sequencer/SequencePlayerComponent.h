@@ -12,6 +12,7 @@
 #include "Core/Delegate/Subscription.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Gameplay/Sequencer/SequenceDiagnosticRegistry.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayback.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayer.h"
@@ -271,6 +272,8 @@ namespace sw
     private:
         PROPERTY( Category = "Sequence", DisplayName = "Sequence", Tooltip = "Sequence asset (.seq.xml)" )
         AssetRef<SequenceAsset> _sequencePath;
+        /** @brief `_sequencePath` 로 연 캐시의 한 벌입니다. 쥐고 있는 동안 다시 열어도(`onBeginPlay`) 파일을 읽지 않는다. 플레이어는 사본을 돌린다. */
+        SharedAssetRef<SequenceAsset> _openedSequence;
         /** @brief 시퀀스의 바인딩 id 마다 이 씬의 오브젝트입니다. 같은 시퀀스를 다른 씬에서 다른 오브젝트에 묶어 다시 쓴다. */
         PROPERTY( Category = "Sequence", DisplayName = "Bindings", Tooltip = "Scene object for each binding id of the sequence" )
         vector<SequenceBindingSlot> _listBinding{};

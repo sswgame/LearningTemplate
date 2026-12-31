@@ -99,10 +99,6 @@ namespace sw
         UIThemeSubsystem& getThemes() const { return *_pThemes; }
 
     private:
-        struct DocumentChain;
-
-        /** @brief 문서 @p rootPath 에서 시작해 조각 연쇄를 너비 우선으로 모읍니다(이미 본 문서와 시트는 건너뜁니다). 조각은 @p tagOverride 변형에서 찾습니다. */
-        DocumentChain collectDocumentChain( string_view rootPath, const AssetTagSet& tagOverride ) const;
         /**
          * @brief 문서 @p documentPath 를 캐시에서 찾아 짓습니다. 화면을 짓고 다시 짓는 길이 모두 여기를 지납니다.
          * @param tagOverride 문서 · 조각을 찾을 변형의 태그입니다(빈 집합이면 엔진 판).

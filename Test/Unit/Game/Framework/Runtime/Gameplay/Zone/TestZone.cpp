@@ -1245,4 +1245,22 @@ SW_TEST_CASE( ZoneTest, StreamingHeldBodyIsNotAnOccupant )
     ZoneOccupantIndex::removeLayerReader( objects );
 }
 
+/** @brief [ZoneTest] 미리 읽기: 프로필의 모듈 매개변수 · 경우 동작이 가리키는 프리팹을 낸다 */
+SW_TEST_CASE( ZoneTest, ProfileListsSpawnedPrefabs )
+{
+    ZoneProfile     profile;
+    ZoneBehaviorDef module;
+    ZoneCaseDef     caseDef;
+    caseDef._do = "object.replace(prefab=game/test/a.prefab.xml)";
+    module._listCase.push_back( caseDef );
+    ZoneParamDef param;
+    param._name  = hashed_string( "do" );
+    param._value = "object.spawn(prefab=game/test/b.prefab.xml)";
+    module._listParam.push_back( param );
+    profile._listModule.push_back( module );
+    vector<string> listPath;
+    profile.collectReferencedAssetPaths( listPath );
+    SW_EXPECT_TRUE( ( listPath == vector<string>{ "game/test/b.prefab.xml", "game/test/a.prefab.xml" } ) );
+}
+
 SW_TEST_FILE_END()

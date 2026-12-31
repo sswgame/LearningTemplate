@@ -51,6 +51,8 @@ namespace sw
     {
     public:
         REFLECT_BODY( DevReflect );
+        /** @brief 동작 목록 글을 담는 칸의 `PROPERTY( Meta = … )` 이름입니다(번역 수집기 · 미리 읽기 수집이 같이 찾는다). */
+        static constexpr const utf8* kListMetaName = "GameActionList";
         GameActionCall();
 
         /** @brief 글을 읽습니다. 모르는 이름 · 틀린 칸이면 오류 로그(`GameAction.Invalid`)를 남기고 false 이며 호출은 비어 있습니다. */

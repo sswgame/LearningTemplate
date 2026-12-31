@@ -110,6 +110,15 @@ namespace sw
 
     void SurfaceTypeCatalog::collectReferencedAssetPaths( vector<string>& inoutListPath ) const
     {
+        // 젖음은 표면 판정이 읽어 서버도 쓴다 — 없으면 첫 `readGroundWetness` 가 게임 스레드에서 묶음을 읽었다.
+        if ( _wetnessCollection.isSet() )
+            inoutListPath.push_back( _wetnessCollection.get() );
+        // 지역 프로필도 서버가 쓴다 — 없으면 그 표면을 처음 밟는 틱이 읽는다(프로필의 동작이 가리키는 프리팹은 프로필이 낸다).
+        for ( const SurfaceTypeDef& type : _listType )
+        {
+            if ( type.hasZoneProfile() )
+                inoutListPath.push_back( type._zoneProfile.path() );
+        }
         if ( build::kWithClientCode == false )
             return;
         for ( const SurfaceTypeDef& type : _listType )

@@ -47,13 +47,6 @@ namespace sw
     UIScreenContent::~UIScreenContent()                                  = default;
     UIScreenContent::UIScreenContent( UIScreenContent&& other ) noexcept = default;
 
-    /** @brief 문서 하나와 그것이 끼운 조각 문서 연쇄입니다(`collectDocumentChain`). */
-    struct UIScreenDocuments::DocumentChain
-    {
-        vector<string> _listDocument;   ///< 문서 경로(너비 우선, 읽지 못한 문서의 경로도 든다)
-        vector<string> _listStyleSheet; ///< 읽은 문서의 스타일 시트 경로(문서의 것 다음에 조각의 것)
-    };
-
     UIScreenDocuments::UIScreenDocuments( UISubsystem& ui, UIScreenStack& screens )
         : _ui{ ui }
         , _screens{ screens }
@@ -110,30 +103,9 @@ namespace sw
         content._root         = std::move( *built );
         content._documentPath = PathUtil::normalizePath( documentPath ).str();
         // 스타일 시트: 문서의 것 다음에 조각의 것. 조각은 생성 단계에서 이미 캐시에 올라가 있다.
-        content._listStyleSheet = collectDocumentChain( document->_path, tagOverride )._listStyleSheet;
+        content._listStyleSheet = _pDocumentCache->collectDocumentChain( document->_path, tagOverride )._listStyleSheet;
         content._listAnimation  = document->_listAnimation;
         return content;
-    }
-
-    UIScreenDocuments::DocumentChain UIScreenDocuments::collectDocumentChain( string_view rootPath, const AssetTagSet& tagOverride ) const
-    {
-        DocumentChain chain{};
-        chain._listDocument.push_back( string( rootPath ) );
-        for ( size_t index = 0; index < chain._listDocument.size(); ++index )
-        {
-            const expected<shared_ptr<const UIDocumentAsset>> document = _pDocumentCache->loadDocument( chain._listDocument[index], tagOverride );
-            if ( document.has_value() == false )
-                continue;
-            for ( const string& sheet : ( *document )->_listStyleSheet )
-            {
-                VectorUtil::addUnique( chain._listStyleSheet, sheet );
-            }
-            for ( const string& fragment : ( *document )->_listFragment )
-            {
-                VectorUtil::addUnique( chain._listDocument, fragment );
-            }
-        }
-        return chain;
     }
 
     void UIScreenDocuments::applyStyle( UIScreen& screen )
@@ -149,7 +121,7 @@ namespace sw
 
     bool UIScreenDocuments::isDocumentUsing( const UIScreen& screen, string_view usedPath ) const
     {
-        const DocumentChain chain = collectDocumentChain( screen._documentPath, screen._assetTagOverride );
+        const UIDocumentCacheSubsystem::DocumentChain chain = _pDocumentCache->collectDocumentChain( screen._documentPath, screen._assetTagOverride );
         return VectorUtil::contains( chain._listDocument, string( usedPath ) );
     }
 

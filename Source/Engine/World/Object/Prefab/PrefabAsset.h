@@ -177,14 +177,14 @@ namespace sw
         bool isValid() const { return _bValid == SW_TRUE; }
         /**
          * @brief 이 프리팹이 글에 적은 다른 프리팹 경로를 수집합니다(비우고 채우며, 같은 경로는 한 번). 에디터가 쓴다.
-         * @details 중첩 인스턴스의 원본(펼친 쿠킹본은 원본을 읽지 않으므로 빠진다)과, 상태 · 오버라이드 · 펼친 상태 안에 적힌 `.prefab` 경로(런타임에 스폰하는
-         *          프로퍼티)다. 미리 읽기는 이 글 찾기가 아니라 스폰 원형에서 모은 `getSpawnAssetPaths` 를 쓴다.
+         * @details 중첩 인스턴스의 원본(펼친 쿠킹본은 원본을 읽지 않으므로 빠진다)과, 상태 · 오버라이드 · 펼친 상태 안에 적힌 `.prefab` 참조(`guid:` 포함 —
+         *          런타임에 스폰하는 프로퍼티)다. 미리 읽기는 이 함수가 아니라 `getSpawnAssetPaths` 를 쓴다.
          */
         void collectReferencedPrefabPaths( vector<string>& outListPath ) const;
         /**
          * @brief 이 프리팹을 스폰하면 게임 스레드가 그 자리에서 읽는 에셋 경로입니다 — 다른 프리팹과 공유 에셋(뼈대 · 효과 · 파괴 데이터 …). 오름차순, 중복 없음.
-         * @details 스폰 원형을 지을 때 그 컴포넌트의 경로 칸에서 모은다(캐시가 읽은 자산만 찬다). 메시 · 머티리얼 · 텍스처는 스폰이 비동기로 요청하므로 담지 않는다.
-         *          shortcut: 저작본 중첩 노드가 덮어쓴 값(`_overrideXML`)의 공유 에셋은 담지 않는다. 그런 노드가 끊김으로 잡히면 원본과 합친 상태에서 모은다(쿠킹본은 펼친 상태라 이미 담긴다).
+         * @details 스폰 원형을 지을 때 그 컴포넌트의 경로 칸에서, 원형에 합쳐지지 않는 덮어쓴 값(중첩 노드 · 변형의 `<Part>`)은 글에서 모은다(캐시가 읽은 자산만 찬다).
+         *          메시 · 머티리얼 · 텍스처는 스폰이 비동기로 요청하므로 담지 않는다.
          */
         const vector<string>& getSpawnAssetPaths() const { return _listSpawnAssetPath; }
 

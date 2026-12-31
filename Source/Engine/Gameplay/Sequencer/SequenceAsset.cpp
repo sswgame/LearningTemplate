@@ -14,8 +14,7 @@
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Data/Content/AssetTypeAutoRegister.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Gameplay/Sequencer/SequencePlayback.h"
@@ -302,6 +301,15 @@ namespace sw
             return false;
         }
         return ReflectedXMLFile::loadAssetFromDiskFile( diskPath, *this );
+    }
+
+    void SequenceAsset::collectReferencedAssetPaths( vector<string>& inoutListPath ) const
+    {
+        for ( const SequenceTrackItem& item : _listItem )
+        {
+            if ( item._spawnPrefab.empty() == false )
+                inoutListPath.push_back( item._spawnPrefab.path() );
+        }
     }
 
     bool SequenceAsset::saveToFile( const AbsolutePath& absPath ) const
@@ -733,5 +741,5 @@ namespace sw
     const SequenceSpanHandler kSequenceAudioSpanHandler{ &SequenceAssetInternal::enterAudio, nullptr, &SequenceAssetInternal::exitAudio };
     const SequenceSpanHandler kSequenceSubtitleSpanHandler{ &SequenceAssetInternal::enterSubtitle, nullptr, &SequenceAssetInternal::exitSubtitle };
 
-    SW_ASSET_TYPE( SequenceAsset, SequenceAsset::kAssetType );
+    SW_SHARED_ASSET_CACHE( SequenceAsset, SequenceAsset, SequenceAsset::kAssetType.withLoader( AssetTypeLoader::of<SequenceAsset>( MemoryTag::Asset ) ) );
 } // namespace sw

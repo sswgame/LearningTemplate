@@ -13,6 +13,9 @@
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Audio/Interface/ISoundPlayer.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetHandle.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Sequencer/SequenceAsset.h"
@@ -1255,6 +1258,36 @@ SW_TEST_CASE( SequencePlaybackTest, FailedLoadKeepsTheCurrentSequence )
     SW_EXPECT_TRUE( pPlayer->isPlaying() );
     SW_EXPECT_EQUAL( frame, pPlayer->getCurrentFrame() );
     SW_EXPECT_EQUAL( 10, pPlayer->getAsset()._frameMax );
+}
+
+/** @brief [SequencePlaybackTest] 시퀀스 파일은 미리 읽기에 고정을 내주고 스폰 프리팹을 함께 읽을 에셋으로 적으며, 연 플레이어가 캐시의 한 벌을 쥔다 — 빠지면 시작 프레임이 게임 스레드에서 파일을 읽었다 */
+SW_TEST_CASE( SequencePlaybackTest, SequenceFileIsPreloadableAndHeld )
+{
+    using Util = SequencePlaybackTestUtil;
+    SequenceAsset     asset;
+    SequenceTrackItem item;
+    item._spawnPrefab = string( "game/x/prefabs/spawned.prefab.xml" );
+    asset._listItem.push_back( item );
+    asset._listItem.push_back( SequenceTrackItem{} ); // 스폰이 아닌 항목은 적지 않는다
+    vector<string> listPath;
+    asset.collectReferencedAssetPaths( listPath );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listPath.size() );
+    SW_EXPECT_TRUE( listPath[0] == item._spawnPrefab.path() );
+
+    const string             path   = "game/cinematics/wild_west/arrival.seq.xml";
+    AssetManager&            assets = engine::EngineScopeUtil::getSubsystem<AssetManager>();
+    GameObjectManager        manager;
+    GameObject*              pHero   = nullptr;
+    SequencePlayerComponent* pPlayer = Util::makeScene( manager, pHero );
+    SW_REQUIRE_NOT_NULL( pPlayer );
+    {
+        const AssetPin pin = assets.getCacheRegistry().pinAsset( path );
+        SW_REQUIRE_TRUE( pin._pLoad != nullptr );
+        pin._pLoad->wait();
+        SW_EXPECT_TRUE( pin._pLoad->getState() == AsyncLoadState::Ready );
+        pPlayer->setSequencePath( path );
+    }
+    SW_EXPECT_TRUE( assets.getAssetCache<SharedAssetCache<SequenceAsset>>().isCached( path ) ); // 고정을 놓은 뒤에도 플레이어가 쥔다
 }
 
 /** @brief [SequencePlaybackTest] 원격 재생(서버가 쥔 재생)의 건너뛰기는 요청만 남기고 재생을 바꾸지 않는다. 로컬 재생은 바로 끝난다 */

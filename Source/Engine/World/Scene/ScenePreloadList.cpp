@@ -67,6 +67,14 @@ namespace sw
                     if ( isPreloadable( path ) )
                         outListPath.push_back( PathUtil::normalizeSeparators( path ) );
                 } ) );
+                // 데이터 동작(`object.spawn(prefab=…)`)은 경로 칸이 아니라 동작 목록 글에 적힌다 — 그것도 미리 읽는다.
+                vector<string> listActionPath;
+                ComponentAssetPathUtil::appendComponentActionPaths( *pComponent, listActionPath );
+                for ( const string& path : listActionPath )
+                {
+                    if ( isPreloadable( path ) )
+                        outListPath.push_back( PathUtil::normalizeSeparators( path ) );
+                }
             }
         } );
         VectorUtil::sortUnique( outListPath );

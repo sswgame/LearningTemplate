@@ -189,6 +189,17 @@ namespace sw
         setOptionsMenuDocument( packSettings._uiOptionsMenu.get() );
         if ( packSettings._uiPauseMenu.isSet() )
             setPauseMenuDocument( packSettings._uiPauseMenu.get() );
+        // 두 표의 UI 문서와 테마 시트는 지금 읽어 둔다 — 확인 창 · 알림 · 메뉴를 처음 여는 프레임, 테마를 바꾸는 프레임이 파일을 읽지 않는다.
+        UIDocumentCacheSubsystem& documents = engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>();
+        documents.preloadSettingsDocuments( *EngineDefaultAssets::StaticType(), &defaultAssets );
+        documents.preloadSettingsDocuments( *PackEngineSettings::StaticType(), &packSettings );
+        for ( const UIThemeDef& theme : engine::EngineScopeUtil::getSubsystem<UIThemeSubsystem>().getCatalog()._listTheme )
+        {
+            for ( const AssetRef<UIStyleSheetAsset>& sheet : theme._listStyleSheet )
+            {
+                (void)documents.loadStyleSheet( sheet ); // 못 읽은 것은 화면에 입히는 쪽이 오류로 남긴다
+            }
+        }
         // 모듈을 내리기 전에 그 모듈 타입의 화면을 닫는다(타입의 모듈 이름으로 고른다 — 코드 주소가 아니다).
         _moduleUnloadingSubscription = engine::EngineScopeUtil::getSubsystem<ModuleRegistrationHostSubsystem>().subscribeModulePhase(
             ModulePhase::Unloading, SW_DELEGATE_METHOD( ModuleRegistrationHostSubsystem::ModulePhaseDelegate, &UIScreenStack::closeScreensOfModule, _screens.get() ) );

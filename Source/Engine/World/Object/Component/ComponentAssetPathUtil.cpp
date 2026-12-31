@@ -10,6 +10,7 @@
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
 #include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Reflection/IContainerWrapper.h"
@@ -136,6 +137,46 @@ namespace sw
         const TypeInfo* const pType = component.getTypeInfo();
         if ( pType != nullptr )
             forEachTypeAssetPath( *pType, &component, visit );
+    }
+
+    void ComponentAssetPathUtil::appendActionListPaths( string_view actionList, vector<string>& inoutListPath )
+    {
+        for ( const string_view callText : GameActionCall::splitCallList( actionList ) )
+        {
+            const ActionEntry* pEntry = nullptr;
+            InstancedStruct    params;
+            if ( GameActionCall::tryReadProperties( callText, pEntry, params ).has_value() == false )
+                continue;
+            forEachTypeAssetPath( *params.getType(), params.getInstance(), SW_DELEGATE_LAMBDA( Visitor, [&inoutListPath]( const Value& value )
+            {
+                const string_view path = value.getPath();
+                if ( path.empty() == false )
+                    inoutListPath.emplace_back( path );
+            } ) );
+        }
+    }
+
+    void ComponentAssetPathUtil::appendComponentActionPaths( Component& component, vector<string>& inoutListPath )
+    {
+        const TypeInfo* const pType = component.getTypeInfo();
+        if ( pType == nullptr )
+            return;
+        const TypeRegistry& registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
+        ReflectVisitParams  params;
+        params._bIntoValues = SW_TRUE;
+        const ReflectPropertyVisitor propertyVisitor{ registry, params };
+        const hashed_string          metaName( GameActionCall::kListMetaName );
+        (void)propertyVisitor.visitProperties( *pType, &component, [&registry, &metaName, &inoutListPath]( const ReflectVisitField& field )
+        {
+            const PropertyInfo& prop      = field._property;
+            const bool          bReadable = field._pValue != nullptr && prop.hasValueAccessor() == false;
+            if ( bReadable == false || prop._metadata->getEditor()._customMeta.find( metaName ) == nullptr )
+                return ReflectVisitFlow::Continue;
+            const bool bString = prop._bIsContainer == SW_FALSE && prop.resolveValueTypes( registry )._builtinIndex == ReflectBuiltinOf<string>::kIndex;
+            if ( bString )
+                appendActionListPaths( *static_cast<const string*>( field._pValue ), inoutListPath );
+            return ReflectVisitFlow::Continue;
+        } );
     }
 
     void ComponentAssetPathUtil::forEachTypeAssetPath( const TypeInfo& type, void* pInstance, const Visitor& visit )
