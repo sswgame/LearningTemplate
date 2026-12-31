@@ -1472,11 +1472,15 @@ namespace sw
         const bool             bStatic    = pRecord->_type == PhysicsBodyType::Static;
         const JPH::EActivation activation = bStatic ? JPH::EActivation::DontActivate : JPH::EActivation::Activate;
         JPH::BodyInterface&    bodies     = _system.GetBodyInterface();
-        // 정적 바디를 옮기면 옛 자리 위에서 자던 바디가 받침을 잃는다 — Jolt 는 정적 바디 이동으로 이웃을 깨우지 않으므로 옛 자리의 경계 안 바디를 깨운다.
+        // 정적 바디를 옮기면 옛 자리 위에서 자던 바디가 받침을 잃고 새 자리에서 자던 바디는 묻힌다 — Jolt 는 정적 바디 이동으로 이웃을 깨우지 않으므로 옛 · 새 경계 안 바디를 깨운다.
+        // 두 경계를 합치지 않는다(멀리 순간이동하면 사이의 바디까지 깨어난다).
         const JPH::AABox oldBounds = bStatic ? bodies.GetTransformedShape( pRecord->_bodyID ).GetWorldSpaceBounds() : JPH::AABox{};
         bodies.SetPositionAndRotation( pRecord->_bodyID, JoltUtil::toJolt( position ), JoltUtil::toJolt( rotation ), activation );
         if ( bStatic )
+        {
             bodies.ActivateBodiesInAABox( oldBounds, JPH::BroadPhaseLayerFilter{}, JPH::ObjectLayerFilter{} );
+            bodies.ActivateBodiesInAABox( bodies.GetTransformedShape( pRecord->_bodyID ).GetWorldSpaceBounds(), JPH::BroadPhaseLayerFilter{}, JPH::ObjectLayerFilter{} );
+        }
     }
 
     void JoltPhysicsScene::applyWorldOffset( const float3& delta )

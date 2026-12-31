@@ -61,6 +61,46 @@ SW_TEST_CASE( PhysicsScene2DJointTest, ReusedCastHitDropsTheOldMaterialName )
     SW_EXPECT_TRUE( hit._material.empty() );
 }
 
+/** @brief [PhysicsScene2DJointTest] 결함: 정적 바디를 옮겨도 자는 바디가 깨지 않아 받침 없이 뜨거나 묻힌 채 잤다 */
+SW_TEST_CASE( PhysicsScene2DJointTest, MovingAStaticBodyWakesSleepingBodies )
+{
+    const unique_ptr<IPhysicsScene2D> pScene = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene2D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsShapeDesc2D box;
+    box._type        = PhysicsShapeType2D::Box;
+    box._halfExtents = float2{ 0.5f, 0.5f };
+    PhysicsBodyDesc2D floor;
+    floor._listShape.push_back( box );
+    floor._type                       = PhysicsBodyType::Static;
+    floor._position                   = float2{ 0.0f, -0.5f };
+    PhysicsBodyDesc2D crate           = floor;
+    crate._type                       = PhysicsBodyType::Dynamic;
+    crate._position                   = float2{ 0.0f, 0.5f };
+    PhysicsBodyDesc2D wall            = floor;
+    wall._position                    = float2{ 5.0f, 0.5f };
+    floor._listShape[0]._halfExtents  = float2{ 8.0f, 0.5f }; // 밀려난 상자가 떨어지지 않게 넓다
+    const PhysicsBodyHandle floorBody = pScene->createBody( floor );
+    const PhysicsBodyHandle crateBody = pScene->createBody( crate );
+    const PhysicsBodyHandle wallBody  = pScene->createBody( wall );
+    SW_REQUIRE_TRUE( floorBody.isValid() && crateBody.isValid() && wallBody.isValid() );
+    const auto stepUntilSleeping = [&pScene, crateBody]
+    {
+        for ( uint32 step = 0; step < 600 && pScene->isBodySleeping( crateBody ) == false; ++step )
+        {
+            pScene->step( 1.0f / 60.0f );
+        }
+        return pScene->isBodySleeping( crateBody );
+    };
+
+    SW_REQUIRE_TRUE( stepUntilSleeping() );
+    pScene->setBodyTransform( wallBody, float2{ 0.8f, 0.5f }, 0.0f ); // 상자에 0.2 m 겹친다
+    SW_EXPECT_FALSE( pScene->isBodySleeping( crateBody ) );
+
+    SW_REQUIRE_TRUE( stepUntilSleeping() );
+    pScene->setBodyTransform( floorBody, float2{ 0.0f, -3.0f }, 0.0f ); // 받침이 사라진다
+    SW_EXPECT_FALSE( pScene->isBodySleeping( crateBody ) );
+}
+
 /**
  * @brief [PhysicsScene2DJointTest] Box2D 가 Debug 단언으로만 보는 조건(Hinge 한계 [-0.99π, 0.99π] · 아래 <= 위, Slider 이동축 · 아래 <= 0 <= 위, Distance 길이)을 어기면 짓지 않고 오류를 낸다
  */

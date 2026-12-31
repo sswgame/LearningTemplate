@@ -1871,6 +1871,41 @@ SW_TEST_CASE( PhysicsScene3DTest, SingleLoadPulleySurvivesNaNHeap )
 }
 
 /**
+ * @brief [PhysicsScene3DTest] 정적 바디를 자는 바디 안으로 옮기면 깨운다 — 옛 자리만 깨우면 묻힌 채 잔다
+ */
+SW_TEST_CASE( PhysicsScene3DTest, StaticBodyMovedIntoASleepingBodyWakesIt )
+{
+    const PhysicsSubsystem&           system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsBodyDesc3D floor;
+    floor._listShape.push_back( PhysicsShapeDesc3D{} );
+    floor._listShape[0]._type        = PhysicsShapeType3D::Box;
+    floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+    floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
+    floor._type                      = PhysicsBodyType::Static;
+    SW_REQUIRE_TRUE( pScene->createBody( floor ).isValid() );
+    PhysicsBodyDesc3D crate          = floor;
+    crate._listShape[0]._halfExtents = float3{ 0.2f, 0.2f, 0.2f };
+    crate._position                  = float3{ 0.0f, 0.2f, 0.0f };
+    crate._type                      = PhysicsBodyType::Dynamic;
+    PhysicsBodyDesc3D wall           = crate;
+    wall._position                   = float3{ 5.0f, 0.2f, 0.0f };
+    wall._type                       = PhysicsBodyType::Static;
+    const PhysicsBodyHandle crateBody = pScene->createBody( crate );
+    const PhysicsBodyHandle wallBody  = pScene->createBody( wall );
+    SW_REQUIRE_TRUE( crateBody.isValid() && wallBody.isValid() );
+    for ( uint32 step = 0; step < 600 && pScene->isBodySleeping( crateBody ) == false; ++step )
+    {
+        pScene->step( PhysicsScene3DTestInternal::kFrame );
+    }
+    SW_REQUIRE_TRUE( pScene->isBodySleeping( crateBody ) );
+
+    pScene->setBodyTransform( wallBody, float3{ 0.3f, 0.2f, 0.0f }, quaternion{} ); // 상자에 0.1 m 겹친다
+    SW_EXPECT_FALSE( pScene->isBodySleeping( crateBody ) );
+}
+
+/**
  * @brief [PhysicsScene3DTest] 값이 같은 볼록 껍질 바디는 셰이프를 나눠 써도 혼자 만든 것과 같고, 값이 다른 바디 · 셰이프를 바꾼 바디는 남의 셰이프를 쓰지 않는다
  * @details 변이: `PhysicsShapeDesc3D::isBitwiseEqual` 이 점을 보지 않으면 큰 상자 껍질이 작은 것의 셰이프를 받아 거리 단언이 진다.
  */

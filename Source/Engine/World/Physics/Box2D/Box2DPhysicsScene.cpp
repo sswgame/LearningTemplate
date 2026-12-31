@@ -242,6 +242,11 @@ namespace sw
             /** @brief 레이 · 셰이프 캐스트 · 겹침 질의의 필터입니다. 막는 셰이프 비트는 무버 전용이라 카테고리에서 빼 셰이프 마스크가 레이어 행렬만으로 거르게 합니다. */
             static b2QueryFilter makeQueryFilter( const PhysicsQueryFilter& filter );
             /**
+             * @brief 정적 바디 @p bodyID 에 닿아 있거나 경계가 겹치는 바디를 깨웁니다 — Box2D 는 정적 바디를 옮기거나 셰이프를 바꿔도 자는 바디를 깨우지 않는다.
+             *        바꾸기 앞(받침을 잃는 바디) · 뒤(묻히는 바디)에 한 번씩 부른다(3D `setBodyTransform` 과 같다).
+             */
+            void wakeAroundStaticBody( b2BodyId bodyID ) const;
+            /**
              * @brief 셰이프 필터입니다. 센서가 아닌 셰이프는 마스크에 막는 셰이프 비트(`kSolidShapeBit`)를 더합니다.
              * @details 무버 캐스트(`b2World_CastMover`)는 센서를 거르지 않는다 — 무버 질의의 카테고리를 그 비트 하나로 두어 센서(트리거 · 겹침 전용 콜라이더)에 걸리지 않게 한다.
              *          레이어 비트는 0..31 이라 그 비트를 카테고리로 가진 셰이프가 없으므로 셰이프끼리의 충돌은 바뀌지 않는다.
@@ -497,6 +502,13 @@ namespace sw
                 OverlapContext& context = *static_cast<OverlapContext*>( pContext );
                 if ( canAcceptShape( *context._pScene, shapeID, *context._pFilter ) )
                     context._pListBody->push_back( context._pScene->findHandleOfUserData( b2Body_GetUserData( b2Shape_GetBody( shapeID ) ) ) );
+                return true;
+            }
+
+            /** @brief 겹침 질의에 걸린 셰이프의 바디를 깨웁니다(정적 바디는 Box2D 가 무시한다). */
+            static bool wakeOverlapped( b2ShapeId shapeID, [[maybe_unused]] void* pContext )
+            {
+                b2Body_SetAwake( b2Shape_GetBody( shapeID ), true );
                 return true;
             }
 
@@ -1000,6 +1012,13 @@ namespace sw
         return queryFilter;
     }
 
+    void Box2DPhysicsScene::wakeAroundStaticBody( b2BodyId bodyID ) const
+    {
+        b2Body_WakeTouching( bodyID );
+        const b2QueryFilter everyLayer = makeQueryFilter( PhysicsQueryFilter{ PhysicsLayerMask::makeAll() } );
+        b2World_OverlapAABB( _worldID, b2Pos_zero, b2Body_ComputeBounds( bodyID ), everyLayer, &Box2DPhysicsSceneInternal::wakeOverlapped, nullptr );
+    }
+
     bool Box2DPhysicsScene::attachChain( BodyRecord& record, const PhysicsShapeDesc2D& shape, const PhysicsMaterialDef& material, PhysicsBodyHandle handle )
     {
         const b2Vec2 center    = Box2DUtil::toBox2D( shape._localPosition );
@@ -1260,6 +1279,9 @@ namespace sw
         }
         // 옛 셰이프를 떼며 셰이프 → 바디 표에서 먼저 뺀다 — 뗄 때 Box2D 가 내는 옛 셰이프의 끝 알림은 바디를 찾지 못해 버려지고, 추적기는 이 바디가 낀 쌍의
         // 셰이프 쌍 수를 0 으로 돌린다. 새 셰이프가 다음 step 에 다시 닿으면 쌍이 이어지고(끝 · 시작 없음), 닿지 않으면 끝난다. 사슬 조각은 사슬과 함께 지운다.
+        const bool bStatic = pRecord->_type == PhysicsBodyType::Static;
+        if ( bStatic )
+            wakeAroundStaticBody( pRecord->_bodyID );
         for ( const b2ShapeId& shapeID : pRecord->_listShapeID )
         {
             _mapShapeToBody.erase( Box2DUtil::makeShapeKey( shapeID ) );
@@ -1282,6 +1304,8 @@ namespace sw
         }
         b2Body_UpdateMassFromShapes( pRecord->_bodyID ); // 옛 셰이프는 질량 갱신 없이 뗐다 — 새 셰이프로 한 번 다시 센다
         Box2DPhysicsSceneInternal::overrideMass( pRecord->_bodyID, pRecord->_type, mass );
+        if ( bStatic )
+            wakeAroundStaticBody( pRecord->_bodyID );
         return true;
     }
 
@@ -1403,8 +1427,13 @@ namespace sw
         const BodyRecord* pRecord = findBody( body );
         if ( pRecord == nullptr )
             return;
+        const bool bStatic = pRecord->_type == PhysicsBodyType::Static;
+        if ( bStatic )
+            wakeAroundStaticBody( pRecord->_bodyID );
         b2Body_SetTransform( pRecord->_bodyID, Box2DUtil::toBox2D( position ), b2MakeRot( rotation ) );
-        if ( pRecord->_type != PhysicsBodyType::Static )
+        if ( bStatic )
+            wakeAroundStaticBody( pRecord->_bodyID );
+        else
             b2Body_SetAwake( pRecord->_bodyID, true );
     }
 
