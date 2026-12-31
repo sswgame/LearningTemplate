@@ -31,6 +31,7 @@ from typing import Iterator
 
 from common.config_file import escape_xml, require_config, wrap_long_line
 from common.content_layout import LAYOUT
+from common.file_store import replace_bytes_atomically
 from common.git import read_blobs, run_git_bytes_or_raise, run_git_in_hook_repository
 from common.key_tables import ScriptMember
 from common.repo_index import (Facts, LintScope, decode_text, get_dirty_files, get_index_keys, open_facts, read_checkout_changes, read_index_blobs,
@@ -214,6 +215,27 @@ def read_source_bytes(path: Path) -> bytes:
     if len(content) != size:
         raise ValueError(f"{path}: 압축해 둔 원본이 {len(content)} 바이트로 풀렸다(머리는 {size})")
     return content
+
+
+def _fnv1a32(data: bytes) -> int:
+    """압축 스트림 머리의 체크섬 — C++ `Hash::compute<HashAlgorithm::FNV1a32>`. 초당 7 MB 쯤이라 원본을 읽을 때마다 보지 않고, 압축본을 덮어 없애는 `restore_source` 만 본다."""
+    value = 0x811C9DC5
+    for byte in data:
+        value = ((value ^ byte) * 0x01000193) & 0xFFFFFFFF
+    return value
+
+
+def restore_source(path: Path) -> bool:
+    """압축해 둔 원본을 제자리에서 날 파일로 되돌린다. 이미 날 파일이면 False. 깨졌으면 ValueError 이고 파일은 그대로다."""
+    with path.open("rb") as file:
+        head = file.read(_COMPRESSED_HEADER.size)
+    if not head.startswith(_COMPRESSED_MAGIC):
+        return False
+    content = read_source_bytes(path)
+    if _fnv1a32(content) != _COMPRESSED_HEADER.unpack(head)[-1]:
+        raise ValueError(f"{path}: 푼 바이트의 체크섬이 머리와 다르다")
+    replace_bytes_atomically(path, content)
+    return True
 
 
 def make_source_disk_path(asset_id: str) -> str:

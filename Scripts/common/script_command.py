@@ -86,6 +86,7 @@ COMMANDS: dict[str, CommandEntry] = {
     "bake-dye-masks": CommandEntry("assets.bake_assets", "옷 아틀라스의 천 · 가죽 · 금속 염색 마스크를 DDS 로 굽는다(--preview 로 눈 확인용 PNG)"),
     "bake-face-masks": CommandEntry("assets.bake_assets", "얼굴의 주근깨 · 홍조 · 입술 · 속눈썹 마스크를 DDS 로 굽는다(--out 폴더, 자체 제작 CC0)"),
     "bake-tone-lut": CommandEntry("assets.bake_assets", "톤 곡선(ACES 근사 · AgX · 받은 3D LUT)을 ToneCurve::LUT 이 읽는 LUT 띠 PNG 로 굽는다(--curve · --size 또는 --dds, --out)"),
+    "decompress-sources": CommandEntry("assets.import_assets", "압축해 둔 임포트 원본(App --compress-sources)을 Blender 같은 바깥 도구가 열 수 있는 날 파일로 되돌린다(파일 · 폴더 경로, glTF 의 곁 파일도 함께)"),
     "import-assets": CommandEntry("assets.import_assets", "App 으로 원본을 임포트하고, 손 에셋을 덮게 되면 목록을 보이고 덮을지 묻는다(터미널이 아니면 목록만 대고 실패한다)"),
     "import-outputs": CommandEntry("assets.import_assets", "임포트 산출물과 원본 .meta 산출물 표의 어긋남(원본 없는 산출물 · 파일 없는 표 줄 · 표에 없는 산출물)을 보이고, 터미널이면 지울지 묻는다"),
     "make-ltc-table": CommandEntry("assets.make_ltc_table", "면광원 LTC 표(64 x 64)를 GGX 엽에 다시 맞춰 Source/Engine/Rendering/Renderer/Lighting/LTCTableData.generated.inl 에 쓴다"),

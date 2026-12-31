@@ -151,6 +151,7 @@ SW_TEST_CASE( CompressionCodecTest, ZlibReportsTruncatedInputAndShortBuffers )
     sw::vector<uint8> listCompressed( pZlib->compressBound( listOriginal.size() ) );
     size_t            compressedSize{ 0 };
     SW_REQUIRE_TRUE( pZlib->compress( listOriginal.data(), listOriginal.size(), listCompressed.data(), listCompressed.size(), compressedSize, 0 ) );
+    SW_EXPECT_TRUE_MSG( compressedSize < listOriginal.size(), "레벨 0 은 코덱 기본값이다. zlib 자신의 레벨 0(무압축)으로 넘기면 팩(PackConfig 의 _level 0)이 줄지 않는다" );
 
     sw::vector<uint8> listRestored( listOriginal.size() );
     size_t            restoredSize{ 0 };

@@ -43,7 +43,7 @@ GLTF_SUFFIXES = (".gltf", ".glb", ".vrm")
 GLB_MAGIC = b"glTF"
 GLB_HEADER_SIZE = 12
 GLB_CHUNK_HEADER_SIZE = 8
-# `uri` 는 images · buffers 에만 있다. JSON 이스케이프가 든 값은 고치지 않는다(`_find_missing_targets` 도 보지 않는다).
+# `uri` 는 images · buffers 에만 있다. JSON 이스케이프가 든 값은 고치지 않는다(`list_linked_files` 도 보지 않는다).
 URI_FIELD = re.compile(rb'(?P<head>"uri"\s*:\s*")(?P<uri>[^"\\]*)(?P<tail>")')
 
 
@@ -62,11 +62,11 @@ def _resolve_uri(folder: str, raw_uri: bytes) -> str | None:
     return None if not uri or uri.startswith("data:") else posixpath.normpath(posixpath.join(folder, uri))
 
 
-def _find_missing_targets(path: str, data: bytes, exists: Callable[[str], bool]) -> list[str]:
-    """원본 @p path(저장소 기준)가 가리키는데 없는 파일의 경로."""
+def list_linked_files(path: str, data: bytes) -> list[str]:
+    """원본 @p path(저장소 기준)의 바이트 @p data 가 `uri` 로 가리키는 곁 파일의 경로. 있는지는 보지 않는다."""
     folder = posixpath.dirname(path)
     list_target = [_resolve_uri(folder, match.group("uri")) for match in URI_FIELD.finditer(_split_document(data)[0])]
-    return [target for target in list_target if target is not None and not exists(target)]
+    return [target for target in list_target if target is not None]
 
 
 def _rewrite_links(old_path: str, new_path: str, data: bytes, map_moved: dict[str, str]) -> bytes:
@@ -548,7 +548,7 @@ def rewrite_gltf_sources(root: Path, list_move: list[tuple[str, str]]) -> None:
 def find_gltf_problems(root: Path) -> list[str]:
     """곁 파일이 없는 glTF 원본."""
     return [f"{path}: glTF uri 가 가리키는 '{target}' 가 없다" for path in sorted(_list_tree_files(root, (CONTENT_FOLDER,))) if path.endswith(GLTF_SUFFIXES)
-            for target in _find_missing_targets(path, read_source_bytes(root / path), lambda target: (root / target).is_file())]
+            for target in list_linked_files(path, read_source_bytes(root / path)) if not (root / target).is_file()]
 
 
 def rewrite_tracked_files(root: Path, config: FieldConfig, plan: MovePlan, dry_run: bool) -> None:
