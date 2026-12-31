@@ -1,15 +1,20 @@
 #include "pch.h"
 
 #include "Core/Base/expected.h"
+#include "Core/String/StringUtil.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Asset/Material/Model/MaterialGraphViewModel.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
+#include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialGraphViewModel )
@@ -27,6 +32,17 @@ namespace
             SW_EXPECT_TRUE( model.addNode( "Multiply", float2{ 0.0f, 0.0f } ) );
             SW_EXPECT_TRUE( model.addNode( "Multiply", float2{ 100.0f, 0.0f } ) );
             SW_EXPECT_TRUE( model.addNode( "Output", float2{ 200.0f, 0.0f } ) );
+        }
+
+        /** @brief 미리보기 씬의 구에 걸린 머티리얼 경로입니다. 아직 걸지 않았으면 빈 글입니다. */
+        static string findPreviewMaterialPath( const Scene& scene )
+        {
+            for ( const MeshComponent* pMesh : scene.getObjectManager()->getPrimitiveRegistry().getAll() )
+            {
+                if ( pMesh != nullptr )
+                    return string{ pMesh->getMaterialPath().view() };
+            }
+            return {};
         }
     };
 } // namespace
@@ -146,7 +162,7 @@ SW_TEST_CASE( MaterialGraphViewModelTest, RestoreBringsBackGraphAndPins )
     SW_REQUIRE_TRUE( outputPinCount > 0 );
     const string snapshot = model.captureText();
     model.applyRemovals( {}, { model.makeNodeID( 2 ) } );
-    SW_REQUIRE_TRUE( model.applyText(snapshot ) );
+    SW_REQUIRE_TRUE( model.applyText( snapshot ) );
     SW_REQUIRE_TRUE( model.getGraph()._listNode.size() == 3 );
     SW_EXPECT_EQUAL( outputPinCount, model.getInputPins( 2 ).size() );
 }
@@ -261,6 +277,40 @@ SW_TEST_CASE( MaterialGraphViewModelTest, PackTypesApplyOnUpdate )
         return model.isReady();
     } ) );
     SW_EXPECT_TRUE( model.addNode( "HeightTint", float2{ 0.0f, 0.0f } ) ); // testbed.matnodes.xml 이 더하는 종류
+}
+
+/**
+ * @brief [MaterialGraphViewModelTest] 미리보기 파일은 워커가 쓰고 다 쓴 뒤의 갱신이 구에 건다. 쓰는 사이 다른 문서로 바뀌면 앞 문서의 결과는 걸지 않는다
+ * @details 변이: `refreshPreview` 가 그 자리에서 쓰고 걸면 첫 단언이, 끝난 결과를 문서를 보지 않고 걸면 기다리는 동안의 단언이 진다.
+ */
+SW_TEST_CASE( MaterialGraphViewModelTest, PreviewFilesAreAppliedAfterTheWorkerWroteThem )
+{
+    SceneSubsystem* const pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
+    SW_REQUIRE_NOT_NULL( pSceneManager );
+    Scene* const pScene = pSceneManager->createPreviewScene( "MaterialGraphPreview" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    {
+        MaterialGraphViewModel model;
+        model.populatePreview( *pScene );
+        SW_EXPECT_TRUE( model.addNode( "Output", float2{ 0.0f, 0.0f } ) );
+        model.setValue( 0, "BaseColor", "1 0 0" );
+        model.refreshCompile( "game/x/materials/first.materialgraph.xml" );
+        model.refreshPreview( pScene, "game/x/materials/first.materialgraph.xml" );
+        SW_EXPECT_TRUE( MaterialGraphViewModelTestUtil::findPreviewMaterialPath( *pScene ).empty() );
+
+        model.setValue( 0, "BaseColor", "0 1 0" );
+        model.refreshCompile( "game/x/materials/second.materialgraph.xml" );
+        bool bFirstApplied = false;
+        SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&model, &bFirstApplied, pScene]()
+        {
+            model.refreshPreview( pScene, "game/x/materials/second.materialgraph.xml" );
+            const string path = MaterialGraphViewModelTestUtil::findPreviewMaterialPath( *pScene );
+            bFirstApplied     = bFirstApplied || StringUtil::contains( path, "/first_" );
+            return StringUtil::contains( path, "/second_" );
+        } ) );
+        SW_EXPECT_FALSE( bFirstApplied );
+    }
+    SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
 }
 
 SW_TEST_FILE_END()
