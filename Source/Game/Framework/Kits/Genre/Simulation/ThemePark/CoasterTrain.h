@@ -1,6 +1,6 @@
 /**
  * @file CoasterTrain.h
- * @brief 롤러코스터 열차 물리(중력, 구름 저항, 공기 저항, 체인, 부스터, 브레이크)와 승차 평가(흥분, 강도, 멀미)를 구현합니다.
+ * @brief 롤러코스터 열차 물리(중력, 구름 저항, 공기 저항, 체인, 부스터, 브레이크)를 구현합니다. 승차 평가의 형식은 `CoasterTrack.h` 의 `CoasterRideStats` 이고 몸통은 이 짝의 .cpp 에 있습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -83,48 +83,5 @@ namespace sw
         FixedStepTimer       _stepTimer;
         int32                _lapCount;
         uint8                _bHasPreviousVelocity;
-    };
-
-    // ------------------------------------------------------------------------------
-    // 3) 승차 평가: 롤러코스터 타이쿤의 세 평가 축
-    // ------------------------------------------------------------------------------
-    /**
-     * @brief 한 바퀴를 탄 결과입니다. 평가 셋은 0..10 이며 롤러코스터 타이쿤과 같은 축(흥분, 강도, 멀미)입니다. 식은 단순하게 따로 정했습니다.
-     * @details 에어타임은 수직 G 가 0 아래인 시간이고, 뒤집힘은 좌석 위가 땅을 향했다가 돌아온 횟수이며, 낙하는 2 m 넘게 내려간 구간 수이다.
-     */
-    REFLECT( DevReflect )
-    struct SW_KIT_API CoasterRideStats
-    {
-        REFLECT_BODY( DevReflect );
-        static constexpr float32 kDefaultAnalyzeLimit = 600.0f; ///< 한 바퀴 분석을 멈추는 모의 시간의 기본값(초)
-
-        float32 _lapTime{ 0.0f };
-        float32 _length{ 0.0f };
-        float32 _maxSpeed{ 0.0f };
-        float32 _averageSpeed{ 0.0f };
-        float32 _maxHeight{ 0.0f };
-        float32 _maxDropHeight{ 0.0f };
-        float32 _maxVerticalG{ 1.0f };
-        float32 _minVerticalG{ 1.0f };
-        float32 _maxLateralG{ 0.0f };
-        float32 _airtime{ 0.0f };
-        float32 _excitement{ 0.0f };
-        float32 _intensity{ 0.0f };
-        float32 _nausea{ 0.0f };
-        uint32  _dropCount{ 0 };
-        uint32  _inversionCount{ 0 };
-        uint8   _bCompleted{ SW_FALSE }; ///< 한 바퀴를 돌아 시작점을 지났는지 나타낸다
-        uint8   _bStalled{ SW_FALSE };   ///< 어디선가 멈춰 버렸는지 나타낸다(언덕을 못 넘은 경우)
-
-        /**
-         * @brief 열차를 거리 0 · 속도 0 에서 띄워 한 바퀴를 실시간 열차와 같은 물리로 돌리고 결과를 냅니다(타이쿤의 "테스트 운행").
-         * @details @p maxTime 초 안에 한 바퀴를 못 돌거나 멈추면 `_bCompleted` 가 꺼진 채 끝난다.
-         */
-        static CoasterRideStats analyze( const CoasterTrack& track, const CoasterPhysicsParams& params, float32 maxTime = kDefaultAnalyzeLimit );
-
-    private:
-        /** @brief 측정값으로 세 평가를 채웁니다. `analyze` 가 호출하며, 측정을 따로 모은 쪽도 쓸 수 있게 공개합니다. */
-        FUNCTION( TestCallable )
-        static void computeRatings( CoasterRideStats& inoutStats, const CoasterRatingWeights& weights );
     };
 } // namespace sw

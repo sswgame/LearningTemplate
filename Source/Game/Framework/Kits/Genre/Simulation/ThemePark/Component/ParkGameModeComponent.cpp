@@ -327,12 +327,12 @@ namespace sw
         unique_ptr<CoasterState> pCoaster;
         if ( placement._layoutID.empty() == false )
         {
-            // 코스터는 건설하고 테스트 운행으로 평가를 받는다. 못 돌면(언덕을 못 넘는다) 건설하지 않는다.
+            // 코스터는 건설하고 카탈로그가 돌려 둔 테스트 운행으로 평가를 받는다. 못 돌면(언덕을 못 넘는다) 건설하지 않는다.
             const CoasterLayoutDef* pLayout = _pLayoutCatalog->find( placement._layoutID );
             pCoaster                        = createCoaster( placementIndex );
             if ( pLayout == nullptr || pCoaster == nullptr )
                 return false;
-            const CoasterRideStats stats = CoasterRideStats::analyze( *pCoaster->_pTrack, _pLayoutCatalog->getPhysics() );
+            const CoasterRideStats& stats = pLayout->_testRun; // 결과는 놓은 자리와 방향에 매이지 않는다
             if ( stats._bCompleted == SW_FALSE )
             {
                 SW_LOG_WARNING_ID( "ParkGameMode.FailedTestRunStalled", "[Park] %# failed its test run (stalled) - not built", pLayout->_name.c_str() );
