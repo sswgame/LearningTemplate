@@ -120,7 +120,7 @@ namespace sw
             struct RangeResult
             {
                 CharacterLODLevelRule _rule{};                     ///< 이 범위에 쓴 규칙(구간 규칙을 곱한 표 값)
-                vector<uint32>        _listIndex{};                ///< 남은 인덱스(번호는 LOD 0 정점)
+                vector<uint32>        _listIndex{};                ///< 남은 인덱스(번호는 `finishRange` 전에는 입력 정점, 뒤에는 LOD 0 정점)
                 float32               _error{ 0.0f };              ///< 단순화 오차(메시 크기에 대한 비율)
                 uint8                 _bDropped{ SW_FALSE };       ///< 구간 규칙이 이 단계부터 뺐다(빈 범위)
                 uint8                 _bReachedTarget{ SW_FALSE }; ///< 목표 삼각형 수까지 줄였다. 거짓이면 허용 오차에 막혀 멈췄다
@@ -280,15 +280,24 @@ namespace sw
                 const size_t       kept               = meshopt_simplifyWithAttributes( inoutRange._listIndex.data(), pSource, indexCount, pPosition, vertexCount, vertexStride, pNormal, vertexStride, arrNormalWeight, 3,
                                                                                         nullptr, targetCount, maxError, simplifyFlags, &inoutRange._error );
                 inoutRange._bReachedTarget            = kept <= targetCount ? SW_TRUE : SW_FALSE;
-                // 단순화는 삼각형 순서를 정점 캐시에 맞추지 않는다. 다시 맞춘다(meshoptimizer 권장 순서, 임포터 `ModelImportGeometry` 와 같다). 번호를 차례대로 바꿔도 같은 순서를 낸다.
-                meshopt_optimizeVertexCache( inoutRange._listIndex.data(), inoutRange._listIndex.data(), kept, vertexCount );
                 inoutRange._listIndex.resize( kept );
-                if ( bLocal )
+            }
+
+            /** @brief 단순화가 끝난 범위의 삼각형 순서를 정점 캐시에 맞추고 번호를 LOD 0 정점으로 되돌립니다. 다시 줄일 범위의 버릴 결과에는 하지 않게 단순화와 따로 둔다. */
+            static void finishRange( const Mesh& mesh, const RangeInput& input, RangeResult& inoutRange )
+            {
+                if ( inoutRange._listIndex.empty() )
+                    return;
+                const RangeVertexView& view        = input._view;
+                const bool             bLocal      = view._listGlobalVertex.empty() == false;
+                const size_t           vertexCount = bLocal ? view._listGlobalVertex.size() : mesh.getCPUView().getVertices().size();
+                // 단순화는 삼각형 순서를 정점 캐시에 맞추지 않는다. 다시 맞춘다(meshoptimizer 권장 순서, 임포터 `ModelImportGeometry` 와 같다). 번호를 차례대로 바꿔도 같은 순서를 낸다.
+                meshopt_optimizeVertexCache( inoutRange._listIndex.data(), inoutRange._listIndex.data(), inoutRange._listIndex.size(), vertexCount );
+                if ( bLocal == false )
+                    return;
+                for ( uint32& index : inoutRange._listIndex )
                 {
-                    for ( uint32& index : inoutRange._listIndex )
-                    {
-                        index = view._listGlobalVertex[index];
-                    }
+                    index = view._listGlobalVertex[index];
                 }
             }
 
@@ -384,9 +393,11 @@ namespace sw
         EngineThreadAccess::parallelFor( span<Internal::RangeResult>( listRange ), ParallelSchedule::serialBelow( 2 ),
                                          [&inoutMesh, &listInput, &listReachedError, rangeCount]( uint32 resultIndex, Internal::RangeResult& range )
         {
-            const float32 reachedError = listReachedError[resultIndex / rangeCount];
+            const float32               reachedError = listReachedError[resultIndex / rangeCount];
+            const Internal::RangeInput& input        = listInput[resultIndex % rangeCount];
             if ( range._bReachedTarget == SW_FALSE && range._error > reachedError )
-                Internal::simplifyRange( inoutMesh, listInput[resultIndex % rangeCount], reachedError, range );
+                Internal::simplifyRange( inoutMesh, input, reachedError, range );
+            Internal::finishRange( inoutMesh, input, range );
         } );
         for ( size_t levelIndex = 0; levelIndex < levelCount; ++levelIndex )
         {

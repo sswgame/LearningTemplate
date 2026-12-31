@@ -34,7 +34,7 @@ namespace
         void     execute( FitSolveState& state, const PairContext& ) const override { state._pReport->addMessage( kMessageID, "custom operator ran" ); }
     };
 
-    /** @brief 바깥 부품을 반복마다 +z 로 1 옮기며, 옮기기 전에 그 겹 표면까지의 거리를 적습니다. */
+    /** @brief 바깥 부품을 반복마다 +z 로 1 옮기며, 옮기기 전에 그 표면까지의 거리를 적습니다. */
     class FitSolverTestMovingOperator final : public IFitOperator
     {
     public:
@@ -47,7 +47,7 @@ namespace
         void     execute( FitSolveState& state, const PairContext& pair ) const override
         {
             vector<SlotHandle>                       listScratch;
-            const optional<SurfaceBVH::ClosestPoint> closest = state.updateLayerSurface( pair._outerPart ).findClosestPoint( float3{ 0.25f, 0.25f, 0.0f }, 100.0f, listScratch );
+            const optional<SurfaceBVH::ClosestPoint> closest = state.updateSurface( pair._outerPart ).findClosestPoint( float3{ 0.25f, 0.25f, 0.0f }, 100.0f, listScratch );
             _listDistance.push_back( closest.has_value() ? closest->_distance : -1.0f );
             const uint32 vertexCount = static_cast<uint32>( state._listPart[pair._outerPart]._listPosition.size() );
             for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
@@ -176,6 +176,65 @@ SW_TEST_CASE( FitSolverTest, HiddenRegionCutsBodyButKeepsBorderRing )
         SW_EXPECT_TRUE( bodyResult.isTriangleVisible( triangle ) );
     }
     SW_EXPECT_EQUAL( 0u, result._listPart[1]._cutTriangleCount );
+    // 정점 영역은 숨김 영역과 견줄 몸만 구한다. 셔츠 위에는 겹이 없다.
+    const vector<uint16> listExpectedRegion = { 0u, 0u, 0u, 0u, 0u, 0u, 1u, 1u, 1u, 1u };
+    SW_EXPECT_TRUE( bodyResult._listVertexRegion == listExpectedRegion );
+    SW_EXPECT_TRUE( result._listPart[1]._listVertexRegion.empty() );
+}
+
+/**
+ * @brief [FitSolverTest] 같은 겹의 두 부품은 제 표면으로 따로 판정하고, 부품을 워커에 나눠 풀어도 결과가 한 스레드와 같은지 검증
+ * @details 몸의 앞 사각형은 왼쪽 천만, 나머지 셋은 오른쪽 천만 온전히 덮는다. 한쪽 표면을 빠뜨리거나 섞으면 잘린 수가 여덟이 아니다.
+ */
+SW_TEST_CASE( FitSolverTest, SameLayerPartsKeepTheirOwnSurfaces )
+{
+    using Internal = FitSolverTestInternal;
+    FitTables tables;
+    SW_REQUIRE_TRUE( tables.loadFromDetachedText( R"(<FitTables>
+        <Layer name="Body" order="0"/><Layer name="Shirt" order="10"/>
+        <Profile name="Skin" rigidity="0" coverageDistance="0.02"/><Profile name="Cloth" rigidity="0" coverageDistance="0.02"/>
+        <Interaction inner="Skin" outer="Cloth" operator="Cut"/></FitTables>)",
+                                                  "test" ) );
+    FitPartDef bodyFit;
+    FitPartDef clothFit;
+    SW_REQUIRE_TRUE( bodyFit.loadFromDetachedText( R"(<PartFit layer="Body" profile="Skin"/>)", "body" ) );
+    SW_REQUIRE_TRUE( clothFit.loadFromDetachedText( R"(<PartFit layer="Shirt" profile="Cloth"/>)", "cloth" ) );
+    const auto makeCloth = []( float32 minimumX, float32 maximumX )
+    {
+        AppearanceGeometry geometry;
+        geometry._listPosition = {
+            float3{minimumX, -0.6f, 0.01f},
+            float3{maximumX, -0.6f, 0.01f},
+            float3{maximumX,  1.7f, 0.01f},
+            float3{minimumX,  1.7f, 0.01f}
+        };
+        geometry._listIndex = { 0u, 1u, 2u, 0u, 2u, 3u };
+        return geometry;
+    };
+    const AppearanceGeometry body    = Internal::makeBodyStrip();
+    const AppearanceGeometry leftCloth = makeCloth( -0.5f, 1.5f );
+    const AppearanceGeometry rightCloth = makeCloth( 0.5f, 4.5f );
+    FitSolver                solver;
+    solver._listPart.push_back( FitPartInput{ hashed_string( "Body" ), &body, &bodyFit } );
+    solver._listPart.push_back( FitPartInput{ hashed_string( "Left" ), &leftCloth, &clothFit } );
+    solver._listPart.push_back( FitPartInput{ hashed_string( "Right" ), &rightCloth, &clothFit } );
+    FitResult serial;
+    SW_REQUIRE_TRUE( solver.solve( tables, serial ) );
+    SW_REQUIRE_EQUAL( size_t( 3 ), serial._listPart.size() );
+    SW_EXPECT_EQUAL( 8u, serial._listPart[0]._cutTriangleCount );
+    SW_EXPECT_EQUAL( 0u, serial._listPart[1]._cutTriangleCount );
+    SW_EXPECT_EQUAL( 0u, serial._listPart[2]._cutTriangleCount );
+
+    const ScopedParallelForWrapper wrapper{ &ParallelForTestUtil::runOnWorkers };
+    FitResult                      parallel;
+    SW_REQUIRE_TRUE( solver.solve( tables, parallel ) );
+    SW_REQUIRE_EQUAL( serial._listPart.size(), parallel._listPart.size() );
+    for ( size_t index = 0; index < serial._listPart.size(); ++index )
+    {
+        SW_EXPECT_TRUE( serial._listPart[index]._name == parallel._listPart[index]._name );
+        SW_EXPECT_TRUE( serial._listPart[index]._listVisibleBit == parallel._listPart[index]._listVisibleBit );
+        SW_EXPECT_TRUE( serial._listPart[index]._listVertexDelta == parallel._listPart[index]._listVertexDelta );
+    }
 }
 
 /**
@@ -239,9 +298,9 @@ SW_TEST_CASE( FitSolverTest, SubscribedOperatorRunsFromTables )
 }
 
 /**
- * @brief [FitSolverTest] 변형 반복이 움직인 겹을 다시 물으면 옮긴 위치의 표면을 받는지 검증 — 겹의 BVH 는 물을 때 지으므로, 낡은 트리를 그대로 주면 거리가 그대로다
+ * @brief [FitSolverTest] 변형 반복이 움직인 부품을 다시 물으면 옮긴 위치의 표면을 받는지 검증 — BVH 는 물을 때 지으므로, 낡은 트리를 그대로 주면 거리가 그대로다
  */
-SW_TEST_CASE( FitSolverTest, MovedLayerIsRebuiltWhenAsked )
+SW_TEST_CASE( FitSolverTest, MovedPartIsRebuiltWhenAsked )
 {
     const FitSolverTestMovingOperator movingOperator;
     const Subscription                subscription = IFitOperator::subscribe( &movingOperator );

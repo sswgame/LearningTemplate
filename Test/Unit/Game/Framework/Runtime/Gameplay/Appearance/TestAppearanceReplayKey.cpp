@@ -444,6 +444,8 @@ SW_TEST_CASE( AppearanceSocketPartTest, SameOutfitAssemblesOnlyWhenSomethingChan
     manager.update( GameSeconds{ kStep } );
     SW_EXPECT_EQUAL( ++assembleCount, pAppearance->getAssembleCount() );
     SW_EXPECT_FALSE( pAppearance->findPartObject( hashed_string( "Board" ) ).isValid() );
+    SW_EXPECT_TRUE( pAppearance->findPartObject( hashed_string( "Blade" ) ).objectID() == sword.objectID() ); // 남은 부품은 그 오브젝트를 그대로 쓴다
+    SW_EXPECT_TRUE( manager.resolveGameObject( sword )->getComponent<SocketAttachmentComponent>()->getState() == SocketBindingState::Attached );
     SW_EXPECT_EQUAL( assembleCount, wearAgain() );
 
     // 보임이 바뀐 뒤의 요청은 한 번 조립한다.

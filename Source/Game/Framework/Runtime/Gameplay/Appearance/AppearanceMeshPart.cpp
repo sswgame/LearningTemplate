@@ -115,11 +115,11 @@ namespace sw
 
             /**
              * @brief 몸에서 해석의 숨김 영역(몸 수정 `HideRegion`)을 뺍니다. 꼭짓점이 모두 그 영역들에 든 삼각형을 숨깁니다(부품 피팅 데이터의 숨김과 같은 규칙).
-             * @details 정점 영역은 피팅이 같은 형상 · 바인드 본으로 이미 구한 표(`FitPartResult::_listVertexRegion`)를 읽는다.
+             * @details 정점 영역은 피팅이 구했으면(숨김 영역을 가진 옷을 입었다) 그 표(`FitPartResult::_listVertexRegion`)를 읽고, 아니면 여기서 같은 형상 · 바인드 본으로 구한다.
              * @return 표에 없는 영역 이름이 있으면 보고에 남기고 false 입니다.
              */
-            [[nodiscard]] static bool hideResolvedRegions( const ResolvedAppearance& resolved, const FitTables& tables, const AppearanceGeometry& body, FitPartResult& inoutResult,
-                                                           string& inoutReport )
+            [[nodiscard]] static bool hideResolvedRegions( const ResolvedAppearance& resolved, const FitTables& tables, const AppearanceGeometry& body, const CharacterBoneArray& bindBones,
+                                                           FitPartResult& inoutResult, string& inoutReport )
             {
                 if ( resolved._listHiddenRegion.empty() )
                     return true;
@@ -138,13 +138,10 @@ namespace sw
                         listRegionHidden.resize( *regionIndex + 1, SW_FALSE );
                     listRegionHidden[*regionIndex] = SW_TRUE;
                 }
+                if ( inoutResult._listVertexRegion.empty() )
+                    tables.assignRegions( body, bindBones, inoutResult._listVertexRegion );
                 const vector<uint16>& listVertexRegion = inoutResult._listVertexRegion;
-                if ( listVertexRegion.size() != body.getVertexCount() )
-                {
-                    AppearanceMeshPart::appendReport( inoutReport, "fit result has %# vertex regions for %# body vertices", static_cast<uint32>( listVertexRegion.size() ), body.getVertexCount() );
-                    return false;
-                }
-                vector<uint8> listTriangleHidden( body.getTriangleCount(), SW_FALSE );
+                vector<uint8>         listTriangleHidden( body.getTriangleCount(), SW_FALSE );
                 for ( uint32 triangle = 0; triangle < body.getTriangleCount(); ++triangle )
                 {
                     bool bAllHidden = true;
@@ -374,7 +371,7 @@ namespace sw
                 const uint32 partIndex = listInputPart[inputIndex];
                 if ( listPart[partIndex]._owner.empty() == false )
                     continue;
-                if ( Internal::hideResolvedRegions( resolved, *pTables, listJob[partIndex]._morphed, result._listPart[inputIndex], outReport ) == false )
+                if ( Internal::hideResolvedRegions( resolved, *pTables, listJob[partIndex]._morphed, bindBones, result._listPart[inputIndex], outReport ) == false )
                     return false;
             }
         }

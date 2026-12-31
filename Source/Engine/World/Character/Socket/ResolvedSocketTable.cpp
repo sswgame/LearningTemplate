@@ -113,8 +113,7 @@ namespace sw
                 continue;
             if ( bSurfaceBuilt == false )
             {
-                bindSurface.addSurface( 0, pBindGeometry->_listPosition, pBindGeometry->_listIndex );
-                bindSurface.build();
+                bindSurface.build( pBindGeometry->_listPosition, pBindGeometry->_listIndex );
                 bSurfaceBuilt = true;
             }
             float4x4 bindTransform;

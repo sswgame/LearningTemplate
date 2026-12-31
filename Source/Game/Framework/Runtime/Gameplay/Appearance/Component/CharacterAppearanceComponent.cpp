@@ -2109,19 +2109,20 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.Appearance.syncParts" );
         bool bAllSpawned = true;
         // 남길 것을 고르고 없어진 것은 지운다. 같은 부품(주인, 이름, 에셋)은 그 오브젝트를 그대로 쓴다. 그래서 무기를 바꿔도 투구는 그대로 남는다.
-        vector<SpawnedPart> listKeep;
-        vector<uint8>       listPartCovered( _state.getResolved()._listPart.size(), SW_FALSE );
-        for ( const SpawnedPart& spawned : _listSpawnedPart )
+        const vector<ResolvedPart>& listPart = _state.getResolved()._listPart;
+        vector<SpawnedPart>         listKeep;
+        listKeep.reserve( _listSpawnedPart.size() );
+        vector<uint8> listPartCovered( listPart.size(), SW_FALSE );
+        for ( SpawnedPart& spawned : _listSpawnedPart )
         {
             int32 matched = constant::InvalidIndex::kInt32;
-            for ( size_t partIndex = 0; partIndex < _state.getResolved()._listPart.size(); ++partIndex )
+            for ( size_t partIndex = 0; partIndex < listPart.size(); ++partIndex )
             {
-                const ResolvedPart& candidate  = _state.getResolved()._listPart[partIndex];
-                const bool          bCandidate = listPartCovered[partIndex] == SW_FALSE && static_cast<int32>( partIndex ) != bodyPart;
+                const bool bCandidate = listPartCovered[partIndex] == SW_FALSE && static_cast<int32>( partIndex ) != bodyPart;
+                if ( bCandidate == false || Internal::isSamePart( listPart[partIndex], spawned._owner, spawned._partName, spawned._asset, spawned._material ) == false )
+                    continue;
                 // 합친 부품이었는지도 같아야 같은 부품이다 — 병합을 켜거나 끄면 오브젝트로 두던 부품과 구간으로 두던 부품이 바뀐다.
-                const bool bSameMode = ( spawned._bMerged == SW_TRUE ) == isMergedPart( candidate, static_cast<int32>( partIndex ) );
-                const bool bSamePart = bSameMode && Internal::isSamePart( candidate, spawned._owner, spawned._partName, spawned._asset, spawned._material );
-                if ( bCandidate && bSamePart )
+                if ( ( spawned._bMerged == SW_TRUE ) == isMergedPart( listPart[partIndex], static_cast<int32>( partIndex ) ) )
                 {
                     matched = static_cast<int32>( partIndex );
                     break;
@@ -2140,17 +2141,16 @@ namespace sw
                 continue;
             }
             listPartCovered[static_cast<size_t>( matched )] = SW_TRUE;
-            SpawnedPart kept                                = spawned;
-            kept._partIndex                                 = static_cast<uint32>( matched );
-            refreshKeptPart( manager, kept );
-            listKeep.push_back( kept );
+            spawned._partIndex                              = static_cast<uint32>( matched );
+            refreshKeptPart( manager, spawned );
+            listKeep.push_back( std::move( spawned ) ); // 구간 · 소켓 목록을 옮긴다 — 옛 목록은 바로 아래에서 버린다
         }
         _listSpawnedPart = std::move( listKeep );
 
         SceneComponent* pBodyScene = body.findOwnerScene();
-        for ( size_t partIndex = 0; partIndex < _state.getResolved()._listPart.size(); ++partIndex )
+        for ( size_t partIndex = 0; partIndex < listPart.size(); ++partIndex )
         {
-            const ResolvedPart& part      = _state.getResolved()._listPart[partIndex];
+            const ResolvedPart& part      = listPart[partIndex];
             const bool          bSkipPart = listPartCovered[partIndex] == SW_TRUE || static_cast<int32>( partIndex ) == bodyPart || part._asset.empty();
             if ( bSkipPart )
                 continue;
@@ -2166,7 +2166,7 @@ namespace sw
                 // 몸 메시에 합칠 부품은 오브젝트를 만들지 않는다 — 구간 컴포넌트는 합친 메시를 건 뒤에 생긴다(`applyMergedMeshes`).
                 spawned._bMerged     = SW_TRUE;
                 spawned._bSocketPart = SW_FALSE;
-                _listSpawnedPart.push_back( spawned );
+                _listSpawnedPart.push_back( std::move( spawned ) );
                 continue;
             }
             if ( part._type == AppearancePartType::SocketPrefab )
@@ -2200,7 +2200,7 @@ namespace sw
             }
             pObject->setTransient( true ); // 부품은 프리셋 · 장비에서 다시 세운다 — 세이브 · 상태 해시에 넣지 않는다(`GameObject::setTransient`)
             spawned._object = pObject->getHandle();
-            _listSpawnedPart.push_back( spawned );
+            _listSpawnedPart.push_back( std::move( spawned ) );
         }
         recordDerivedOrder( manager );
         return bAllSpawned;

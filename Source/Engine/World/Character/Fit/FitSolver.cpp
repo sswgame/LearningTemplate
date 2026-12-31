@@ -85,18 +85,6 @@ namespace sw
                 return pMorphWeight != nullptr ? pMorphWeight->_weight : 0.0f;
             }
 
-            /** @brief 움직인 부품의 위치를 겹 표면에 옮겨 적습니다. BVH 는 그 겹을 물을 때 다시 만듭니다(`FitSolveState::updateLayerSurface`). */
-            static void updateMovedSurfaces( FitSolveState& state )
-            {
-                for ( FitSolveState::PartState& part : state._listPart )
-                {
-                    if ( part._bMoved == SW_FALSE )
-                        continue;
-                    state._listLayerSurface[part._layerIndex].setSurfacePositions( part._surfaceIndex, part._listPosition );
-                    part._bMoved = SW_FALSE;
-                }
-            }
-
             /** @brief 부품마다 변위 누적을 비웁니다(반복의 시작). */
             static void clearDisplacements( FitSolveState& state )
             {
@@ -122,8 +110,8 @@ namespace sw
                         if ( displacement.getLengthSquared() <= kMinDisplacementSquared )
                             continue;
                         part._listPosition[vertex] += displacement;
-                        part._bMoved = SW_TRUE;
-                        bAnyMoved    = true;
+                        part._bSurfaceStale = SW_TRUE;
+                        bAnyMoved           = true;
                     }
                 }
                 return bAnyMoved;
@@ -144,7 +132,7 @@ namespace sw
                             if ( delta._vertex >= part._listPosition.size() )
                                 continue;
                             part._listPosition[delta._vertex] += delta._offset * weight;
-                            part._bMoved = SW_TRUE;
+                            part._bSurfaceStale = SW_TRUE;
                         }
                     }
                 }
@@ -175,7 +163,7 @@ namespace sw
                         const AppearanceGeometry& geometry  = *innerPart._pInput->_pGeometry;
                         for ( uint32 triangle = 0; triangle < geometry.getTriangleCount(); ++triangle )
                         {
-                            bool bAllHidden = true;
+                            bool bAllHidden = innerPart._listCovered[triangle] == SW_FALSE; // 앞선 바깥 부품이 이미 지웠으면 볼 것이 없다
                             for ( uint32 corner = 0; corner < 3 && bAllHidden; ++corner )
                             {
                                 const uint16 region = innerPart._listVertexRegion[geometry.getCornerVertexIndex( triangle, corner )];
@@ -188,12 +176,48 @@ namespace sw
                 }
             }
 
-            /** @brief 부품마다 풀이 상태를 채우고 겹마다 표면을 모읍니다. 입력이 틀리면 보고에 문장을 남기고 false 입니다. */
+            /** @brief 바깥 부품의 숨김 영역이 부품 @p inner 의 삼각형을 지울 수 있으면 true 입니다(그때만 정점 영역을 읽는다 — `markHiddenTriangles`). */
+            static bool isRegionAsked( const FitSolveState& state, uint32 inner )
+            {
+                for ( uint32 outer = 0; outer < state._listPart.size(); ++outer )
+                {
+                    if ( isInnerOuterPair( state, inner, outer ) && state._listPart[outer]._pInput->_pFitData->getHiddenRegions().empty() == false )
+                        return true;
+                }
+                return false;
+            }
+
+            /** @brief 검증한 부품 하나의 풀이 배열을 입력 형상에서 채웁니다. 병렬 본문이다 — 입력 · 표 · 바인드 본은 읽기만 하고 @p inoutPart 만 쓴다. */
+            static void populatePart( const FitTables& tables, const CharacterBoneArray* pBindBones, bool bRegionAsked, FitSolveState::PartState& inoutPart )
+            {
+                const AppearanceGeometry& geometry = *inoutPart._pInput->_pGeometry;
+                inoutPart._listBindPosition        = geometry._listPosition;
+                inoutPart._listPosition            = geometry._listPosition;
+                if ( geometry._listNormal.size() == geometry._listPosition.size() )
+                    inoutPart._listNormal = geometry._listNormal;
+                else
+                    CharacterGeometryUtil::computeVertexNormals( geometry._listPosition, geometry._listIndex, inoutPart._listNormal );
+                inoutPart._listDisplacement.assign( geometry.getVertexCount(), float3::Zero );
+                inoutPart._listDisplacementCount.assign( geometry.getVertexCount(), 0 );
+                inoutPart._listCovered.assign( geometry.getTriangleCount(), SW_FALSE );
+                {
+                    SW_PROFILE_SCOPE( "Fit.prepare.falloff" );
+                    computeFalloffAxes( geometry, pBindBones, inoutPart._listFalloffAxis );
+                }
+                if ( bRegionAsked == false )
+                    return;
+                SW_PROFILE_SCOPE( "Fit.prepare.regions" );
+                if ( pBindBones != nullptr )
+                    tables.assignRegions( geometry, *pBindBones, inoutPart._listVertexRegion );
+                else
+                    inoutPart._listVertexRegion.assign( geometry.getVertexCount(), AppearanceGeometry::kNoGroup );
+            }
+
+            /** @brief 부품마다 풀이 상태를 채웁니다. 입력이 틀리면 보고에 문장을 남기고 false 입니다. */
             [[nodiscard]] static bool prepareState( const FitTables& tables, const FitSolver& input, FitSolveState& outState, FitReport& outReport )
             {
                 bool bValid = true;
                 outState._listPart.resize( input._listPart.size() );
-                vector<hashed_string> listLayerName;
                 for ( uint32 partIndex = 0; partIndex < input._listPart.size(); ++partIndex )
                 {
                     const FitPartInput&       partInput = input._listPart[partIndex];
@@ -218,45 +242,19 @@ namespace sw
                         bValid = false;
                         continue;
                     }
-                    part._layerOrder                 = pLayer->_order;
-                    const optional<uint32> layerSlot = VectorUtil::findIndex<uint32>( listLayerName, pLayer->_name );
-                    part._layerIndex                 = layerSlot.value_or( static_cast<uint32>( listLayerName.size() ) );
-                    if ( layerSlot.has_value() == false )
-                        listLayerName.push_back( pLayer->_name );
-
-                    const AppearanceGeometry& geometry = *partInput._pGeometry;
-                    part._listBindPosition             = geometry._listPosition;
-                    part._listPosition                 = geometry._listPosition;
-                    if ( geometry._listNormal.size() == geometry._listPosition.size() )
-                        part._listNormal = geometry._listNormal;
-                    else
-                        CharacterGeometryUtil::computeVertexNormals( geometry._listPosition, geometry._listIndex, part._listNormal );
-                    part._listDisplacement.assign( geometry.getVertexCount(), float3::Zero );
-                    part._listDisplacementCount.assign( geometry.getVertexCount(), 0 );
-                    part._listCovered.assign( geometry.getTriangleCount(), SW_FALSE );
-                    if ( input._pBindBones == nullptr )
-                        part._listVertexRegion.assign( geometry.getVertexCount(), AppearanceGeometry::kNoGroup );
-                    SW_PROFILE_SCOPE( "Fit.prepare.falloff" );
-                    computeFalloffAxes( geometry, input._pBindBones, part._listFalloffAxis );
+                    part._layerOrder = pLayer->_order;
                 }
                 if ( bValid == false )
                     return false;
-                if ( input._pBindBones != nullptr )
-                {
-                    // 부품마다 입력 · 결과 칸이 따로라 나눠 돌린다(표 · 바인드 본은 읽기만 한다).
-                    SW_PROFILE_SCOPE( "Fit.prepare.regions" );
-                    EngineThreadAccess::parallelFor( span<FitSolveState::PartState>( outState._listPart ), ParallelSchedule::serialBelow( 2 ), [&tables, &input]( uint32 /*partIndex*/, FitSolveState::PartState& part )
-                    { tables.assignRegions( *part._pInput->_pGeometry, *input._pBindBones, part._listVertexRegion ); } );
-                }
-
-                outState._listLayerSurface.clear();
-                outState._listLayerSurface.resize( listLayerName.size() );
+                vector<uint8> listRegionAsked( outState._listPart.size(), SW_FALSE );
                 for ( uint32 partIndex = 0; partIndex < outState._listPart.size(); ++partIndex )
                 {
-                    FitSolveState::PartState& part = outState._listPart[partIndex];
-                    part._surfaceIndex             = outState._listLayerSurface[part._layerIndex].addSurface( static_cast<uint16>( partIndex ), part._listPosition,
-                                                                                                              part._pInput->_pGeometry->_listIndex );
+                    listRegionAsked[partIndex] = isRegionAsked( outState, partIndex ) ? SW_TRUE : SW_FALSE;
                 }
+                // 부품끼리 독립이라 나눠 돌린다. 본문은 표 · 바인드 본 · 물음 표시를 읽기만 하고 제 부품에만 쓴다.
+                EngineThreadAccess::parallelFor( span<FitSolveState::PartState>( outState._listPart ), ParallelSchedule::serialBelow( 2 ),
+                                                 [&tables, &input, &listRegionAsked = std::as_const( listRegionAsked )]( uint32 partIndex, FitSolveState::PartState& part )
+                { populatePart( tables, input._pBindBones, listRegionAsked[partIndex] == SW_TRUE, part ); } );
                 return true;
             }
 
@@ -267,7 +265,7 @@ namespace sw
                 IFitOperator::PairContext _pair{};
             };
 
-            /** @brief @p listStep 이 물을 겹들의 낡은 BVH 를 겹마다 나눠 짓습니다. 여기서 빠진 겹은 연산이 물을 때 짓습니다(`FitSolveState::updateLayerSurface`). */
+            /** @brief @p listStep 이 물을 부품들의 낡은 표면 BVH 를 부품마다 나눠 짓습니다. 여기서 빠진 부품은 연산이 물을 때 짓습니다(`FitSolveState::updateSurface`). */
             static void buildAskedSurfaces( const vector<PhaseStep>& listStep, FitSolveState& state )
             {
                 SW_PROFILE_SCOPE( "Fit.bvh" );
@@ -276,16 +274,10 @@ namespace sw
                 {
                     step._pOperator->collectAskedParts( state, step._pair, listAskedPart );
                 }
-                vector<SurfaceBVH*> listSurface;
-                for ( const uint32 part : listAskedPart )
-                {
-                    SurfaceBVH* const pSurface = &state._listLayerSurface[state._listPart[part]._layerIndex];
-                    if ( VectorUtil::contains( listSurface, pSurface ) == false )
-                        listSurface.push_back( pSurface );
-                }
-                // 겹 하나를 스레드 하나만 받는다(위에서 겹치지 않게 모았다). 본문은 제 겹의 BVH 만 읽고 쓴다.
-                EngineThreadAccess::parallelFor( span<SurfaceBVH*>( listSurface ), ParallelSchedule::serialBelow( 2 ), []( uint32 /*index*/, SurfaceBVH*& pSurface )
-                { pSurface->build(); } );
+                VectorUtil::sortUnique( listAskedPart );
+                // 부품 하나를 스레드 하나만 받는다(위에서 겹치지 않게 모았다). 본문은 제 부품의 위치를 읽고 제 표면에만 쓴다.
+                EngineThreadAccess::parallelFor( span<uint32>( listAskedPart ), ParallelSchedule::serialBelow( 2 ), [&state]( uint32 /*index*/, uint32& part )
+                { (void)state.updateSurface( part ); } );
             }
 
             /** @brief 안쪽 · 바깥 쌍마다 상호작용 테이블의 연산 가운데 단계가 @p phase 인 것을 겁니다. */
@@ -412,11 +404,15 @@ namespace sw
         ++partState._listDisplacementCount[vertex];
     }
 
-    const SurfaceBVH& FitSolveState::updateLayerSurface( uint32 part )
+    const SurfaceBVH& FitSolveState::updateSurface( uint32 part )
     {
-        SurfaceBVH& surface = _listLayerSurface[_listPart[part]._layerIndex];
-        surface.build(); // 바뀐 표면이 없으면 그대로다
-        return surface;
+        PartState& partState = _listPart[part];
+        if ( partState._bSurfaceStale == SW_TRUE )
+        {
+            partState._surface.build( partState._listPosition, partState._pInput->_pGeometry->_listIndex );
+            partState._bSurfaceStale = SW_FALSE;
+        }
+        return partState._surface;
     }
 
     // 변형 → 보정 → 덮임 → 검증 → 결과의 순서가 곧 의미인 단계 본문이다. 단계마다 하는 일은 FitSolverInternal 의 함수로 뺐다.
@@ -454,12 +450,10 @@ namespace sw
             }
             if ( FitSolverInternal::applyDisplacements( state ) == false )
                 break;
-            FitSolverInternal::updateMovedSurfaces( state );
         }
 
         // 2) 손 보정 조각: 체형 모프 가중치만큼 적용한다.
         FitSolverInternal::applyCorrectives( *this, state );
-        FitSolverInternal::updateMovedSurfaces( state );
 
         // 3) 덮임: 변형 뒤의 위치로 판정한다. 바깥 부품의 숨김 영역을 먼저 적어, 이미 지울 삼각형에는 광선을 쏘지 않는다.
         {
@@ -469,16 +463,15 @@ namespace sw
         }
 
         // 4) 검증: 고치지 않고 보고만 한다.
-        SW_PROFILE_SCOPE( "Fit.validate" );
-        FitSolverInternal::runPhase( FitPhase::Validate, tables, state );
-
-        // 5) 결과
-        const uint32 partCount = static_cast<uint32>( state._listPart.size() );
-        outResult._listPart.resize( partCount );
-        for ( uint32 partIndex = 0; partIndex < partCount; ++partIndex )
         {
-            FitSolverInternal::extractPartResult( state._listPart[partIndex], outResult._listPart[partIndex] );
+            SW_PROFILE_SCOPE( "Fit.validate" );
+            FitSolverInternal::runPhase( FitPhase::Validate, tables, state );
         }
+
+        // 5) 결과: 부품끼리 독립이라 나눠 돌린다. 본문은 제 부품의 상태를 읽고(영역 표는 옮긴다) 제 결과 칸에만 쓴다.
+        outResult._listPart.resize( state._listPart.size() );
+        EngineThreadAccess::parallelFor( span<FitPartResult>( outResult._listPart ), ParallelSchedule::serialBelow( 2 ), [&state]( uint32 partIndex, FitPartResult& outPart )
+        { FitSolverInternal::extractPartResult( state._listPart[partIndex], outPart ); } );
         return true;
     }
 } // namespace sw
