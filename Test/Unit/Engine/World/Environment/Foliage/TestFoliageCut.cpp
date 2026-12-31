@@ -21,6 +21,7 @@
 
 #include "Foundation/Reflection/ReflectTypeName.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Engine/World/Environment/Terrain/TerrainComponentTestAccess.h"

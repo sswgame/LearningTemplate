@@ -5,6 +5,7 @@
 
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Commands/EditorKeyBinding.h"
+#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Viewport/Model/EditorToolModeRegistration.h"
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"

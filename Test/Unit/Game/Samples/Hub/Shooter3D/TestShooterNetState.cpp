@@ -14,6 +14,8 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
 
+#include "Foundation/Reflection/PropertyMetadata.h"
+
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Layout/LayoutBitReport.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"

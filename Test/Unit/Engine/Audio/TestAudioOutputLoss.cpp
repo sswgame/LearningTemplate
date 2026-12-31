@@ -9,6 +9,7 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Audio/Asset/AudioClipData.h"
+#include "Engine/Audio/Asset/AudioPCM.h"
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioChannelLayout.h"
 #include "Engine/Audio/AudioEngine.h"
