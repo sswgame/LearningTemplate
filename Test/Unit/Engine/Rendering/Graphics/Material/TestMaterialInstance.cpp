@@ -9,7 +9,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Rendering/Graphics/Material/IMaterialChangeListener.h"
+#include "Engine/Diagnostics/Observability/IStateChangeListener.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
@@ -44,7 +44,7 @@ namespace
         static void clearOverrides( MaterialInstance& self )
         {
             // 지운 값은 하나씩 적지 않고 덮어쓰기 수로 적는다.
-            const ScopedMaterialChange change( MaterialChangeType::Parameter, &self, test::ReflectedMethod<string_view()>::call( self, kGetParentName ), hashed_string( "(all overrides)" ), [&self]
+            const ScopedStateChange change( StateChangeType::Parameter, &self, test::ReflectedMethod<string_view()>::call( self, kGetParentName ), hashed_string( "(all overrides)" ), [&self]
             {
                 StringBuilder<constant::buffer::kMax32> text;
                 text.appendFormat( "%# overrides", static_cast<uint32>( test::ReflectedFieldRead::edit<vector<MaterialInstance::ValueOverride>>( self, kListValueOverrideField ).size() + test::ReflectedFieldRead::edit<vector<pair<hashed_string, bool>>>( self, kListKeywordOverrideField ).size() ) );

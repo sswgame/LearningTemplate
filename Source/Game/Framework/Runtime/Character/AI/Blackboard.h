@@ -48,6 +48,7 @@ namespace sw
     struct WorldOrigin;
 
     class Blackboard;
+    class GameObject;
 
     /** @brief 조건(`blackboard` · `hasBlackboard`)이 읽는 칸입니다. */
     struct BlackboardContextKey
@@ -142,6 +143,8 @@ namespace sw
         };
 
         Blackboard();
+        /** @brief 오브젝트 @p owner 의 블랙보드입니다. 변경 이력이 누구의 값인지 그 이름으로 적습니다. @p owner 는 이 블랙보드보다 오래 살아야 합니다. */
+        explicit Blackboard( const GameObject& owner );
 
         /** @brief 키를 선언합니다. 같은 이름을 같은 종류로 다시 선언하면 그대로이고, 다른 종류면 어설트입니다. */
         template <typename... TKeys>
@@ -158,9 +161,9 @@ namespace sw
         template <typename T>
         void set( const BlackboardKey<T>& key, const typename BlackboardKey<T>::ValueType& value )
         {
-            Value* pValue = prepareValueForWrite( key._hash, key._pName );
-            if ( pValue != nullptr )
-                storeValue( *pValue, value );
+            Value written{};
+            storeValue( written, value );
+            writeDeclared( key._hash, key._pName, written );
         }
         /** @brief 값을 읽습니다. 두지 않았거나 지운 값이면 비어 있습니다. */
         template <typename T>
@@ -229,8 +232,14 @@ namespace sw
         /** @brief 코드 키의 칸 번호입니다. 선언하지 않은 키면 오류 로그와 어설트이고 비어 있습니다(선언을 빠뜨린 코드다). */
         optional<uint32> requireIndex( NameHash hash, const utf8* pName ) const;
         const Value*     findDeclared( NameHash hash, const utf8* pName ) const;
-        Value*           prepareValueForWrite( NameHash hash, const utf8* pName );
-        void             clearAt( const optional<uint32> index );
+        /** @brief 선언한 코드 키에 @p value 를 그 키의 종류로 둡니다. 선언하지 않은 키면 `requireIndex` 의 오류이고 그대로입니다. */
+        void writeDeclared( NameHash hash, const utf8* pName, const Value& value );
+        void clearAt( const optional<uint32> index );
+        /**
+         * @brief 실행 중의 값 쓰기는 모두 여기를 지납니다. 개발 도구의 변경 이력(`IStateChangeListener`)이 켜져 있으면 앞 값과 새 값을 알립니다.
+         * @details 저장을 되돌리는 읽기(`serializeState`)와 원점 이동은 누가 값을 바꾼 것이 아니라 지나지 않는다.
+         */
+        void assignValue( Entry& entry, const Value& value );
 
         static void    storeValue( Value& value, float32 number ) { value._float = number; }
         static void    storeValue( Value& value, int32 number ) { value._int = number; }
@@ -244,6 +253,7 @@ namespace sw
         static uint64  loadValue( const Value& value, const uint64* ) { return value._object; }
 
     private:
-        vector<Entry> _listEntry; ///< 선언 차례. 키가 수십 개 이하라 해시 비교로 훑는 쪽이 해시 표보다 싸고, 값을 두고 지울 때 할당이 없다
+        vector<Entry>     _listEntry; ///< 선언 차례. 키가 수십 개 이하라 해시 비교로 훑는 쪽이 해시 표보다 싸고, 값을 두고 지울 때 할당이 없다
+        const GameObject* _pOwner;    ///< 이름만 읽는다. 오브젝트가 아닌 주인(RTS 지휘관)이면 nullptr
     };
 } // namespace sw
