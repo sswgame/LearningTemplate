@@ -20,13 +20,13 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
+#include "Engine/World/Environment/Surface/SurfaceStampDef.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     struct GridTopology;
-    struct SurfaceRippleDef;
-    struct SurfaceStampDef;
 
     /**
      * @class SurfaceDeformGrid
@@ -50,6 +50,16 @@ namespace sw
             uint32 getHeight() const { return _maxZ - _minZ; }
             /** @brief @p other 를 품게 넓힙니다. 빈 사각형은 무시한다. */
             void merge( const TexelRect& other );
+        };
+
+        /** @brief 찍을 도장 하나입니다(`applyStamps` 가 받는 목록의 원소). 도장 데이터는 값으로 든다 — 찍기 전에 넘긴 쪽이 사라져도 된다. */
+        struct StampCommand
+        {
+            SurfaceStampDef _def{};
+            float2          _center{};       ///< 월드 (x, z)
+            float32         _yaw{ 0.0f };    ///< 라디안, +Z 앞
+            float32         _length{ 0.0f }; ///< Trail 이 두 점 사이에 찍힐 때의 길이(m, 0 = 도장의 길이)
+            float32         _phase{ 0.0f };  ///< Funnel 홈의 회전(라디안)
         };
 
         /** @brief 다시 보낼 곳과 자국이 남은 곳을 적는 타일 한 변(칸)입니다 — 멀리 떨어진 자국 사이의 칸은 보내지도 메우며 읽지도 않는다. */
@@ -79,6 +89,11 @@ namespace sw
          * @param phase  Funnel 홈의 회전(라디안)
          */
         void applyStamp( const SurfaceStampDef& def, float32 centerX, float32 centerZ, float32 yaw, float32 length, float32 phase );
+        /**
+         * @brief 도장 @p listStamp 를 목록 차례대로 찍은 것과 같은 결과를 냅니다. 타일 행을 작업 풀이 나눠 돌고, 작업 하나는 제 타일 행의 칸 · 타일 깃발만 쓴다.
+         * @details 겹침 규칙(더 깊은 쪽 · 꺼지지 않은 칸의 더 높은 쪽)은 차례에 기대므로 칸마다 목록 차례를 지킨다. 도장이 많은 프레임(걷는 것 수백)의 비용이 코어 수로 나뉜다.
+         */
+        void applyStamps( span<const StampCommand> listStamp );
         /**
          * @brief 월드 (@p centerX, @p centerZ) 에 요 @p yaw 로 타원(너비 × 길이 @p size, m) 젖은 자국을 찍습니다. 칸의 젖음은 더 젖은 쪽이 남고, 마르는 속도는 이번 자국의 것이 된다.
          * @param wetness  자국 가운데의 젖음(0..1) — 가장자리로 갈수록 줄어든다
@@ -146,6 +161,9 @@ namespace sw
         };
 
     private:
+        /** @brief 도장 목록 한 벌의 작업입니다(정의는 .cpp). */
+        struct StampJob;
+
         /** @brief 메우기 한 번의 작업입니다(정의는 .cpp). */
         struct FillJob;
 

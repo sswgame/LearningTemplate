@@ -91,7 +91,11 @@ namespace sw
         void applyRipple( const SurfaceRippleDef& def, const float3& point );
 
         /** @brief 월드 (@p x, @p z) 의 변형 높이(m, 음수 = 꺼짐)입니다. 창 밖이나 찍은 적이 없으면 0 이다. */
-        float32 getHeightAt( float32 x, float32 z ) const { return _grid.getHeightAt( x, z ); }
+        float32 getHeightAt( float32 x, float32 z ) const
+        {
+            flushStamps(); // 도장은 모아서 찍는다 — 읽는 쪽에는 받은 즉시 찍은 것과 같아야 한다
+            return _grid.getHeightAt( x, z );
+        }
         /** @brief 이 씬에서 찍은 도장 수입니다(누적 — 한 번 찍기 · 띠 · 붙잡기). */
         uint32 getStampCount() const { return _stampCount; }
         /** @brief 지금 붙잡힌 도장 수입니다. */
@@ -113,6 +117,8 @@ namespace sw
         [[nodiscard]] bool ensureGrid( const float3& point );
         /** @brief 너비 @p extent 인 창이 따라갈 자리(카메라 앞, 월드 x · z)입니다. 카메라가 없으면 false 입니다. */
         [[nodiscard]] bool tryComputeWindowCenter( float32 extent, float2& outFocus ) const;
+        /** @brief 모아 둔 도장을 격자에 찍습니다. 격자를 읽거나 창 · 원점을 옮기기 전에 부른다. */
+        void flushStamps() const;
         /** @brief 텍스처를 만들거나 바뀐 칸만 보냅니다. 에셋 서비스가 없으면(CPU 테스트) 격자만 남는다. */
         void uploadTexture();
         /** @brief 텍스처를 놓습니다. */
@@ -123,8 +129,9 @@ namespace sw
     private:
         GameObjectManager* _pManager;
         PROPERTY( NoSave )
-        SurfaceDeformGrid                                         _grid;
+        mutable SurfaceDeformGrid                                 _grid;
         SlotHandleTable<PersistentStamp, SlotTableSync::External> _persistentStampTable; ///< 붙잡은 도장(칸 번호 + 세대) — 게임 스레드만 쓴다. 비워도 세대를 이어 가 옛 핸들이 새 도장에 닿지 않는다
+        mutable vector<SurfaceDeformGrid::StampCommand>           _listPendingStamp;     ///< 이번 프레임에 받은 도장 — `flushStamps` 가 한 번에 찍는다(다시 쓰는 버퍼)
         vector<uint8>                                             _listTexelByte;        ///< 보낼 칸의 RGBA8(다시 쓰는 버퍼)
         vector<SurfaceDeformGrid::TexelRect>                      _listDirtyRect;        ///< `uploadTexture` 가 바뀐 사각형을 모으는 버퍼(프레임마다 재사용)
         string                                                    _texturePath;

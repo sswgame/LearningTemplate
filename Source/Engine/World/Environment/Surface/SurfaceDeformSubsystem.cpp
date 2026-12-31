@@ -34,6 +34,7 @@ namespace sw
         : _pManager{ &manager }
         , _grid{}
         , _persistentStampTable{}
+        , _listPendingStamp{}
         , _listTexelByte{}
         , _listDirtyRect{}
         , _texturePath{}
@@ -53,6 +54,7 @@ namespace sw
     {
         if ( _grid.isReady() == false )
             return;
+        flushStamps(); // 틱이 낸 도장은 창을 옮기고 메우기 전에 찍는다
         float2 focus;
         if ( tryComputeWindowCenter( _grid.getExtent(), focus ) )
         {
@@ -68,8 +70,12 @@ namespace sw
         _persistentStampTable.forEach( [this, deltaTime]( PersistentStamp& held )
         {
             held._age += MathUtil::max( deltaTime.count(), 0.0f );
-            _grid.applyStamp( held._def, held._point._x, held._point._z, held._yaw, 0.0f, held._def._spinSpeed * held._age );
+            _listPendingStamp.push_back( SurfaceDeformGrid::StampCommand{
+                held._def, float2{ held._point._x, held._point._z },
+                held._yaw, 0.0f, held._def._spinSpeed * held._age
+            } );
         } );
+        flushStamps();
         uploadTexture();
         // 텍스처 · 창이 바뀌는 곳은 이 함수뿐이다 — 끝에서 환경 칸에 값을 쓴다(렌더 패킷이 읽는다). 텍스처가 아직 없으면 층이 없다.
         SceneEnvironmentSubsystem& environment = _pManager->getSubsystem<SceneEnvironmentSubsystem>();
@@ -81,6 +87,7 @@ namespace sw
 
     void SurfaceDeformSubsystem::onWorldOriginShifted( const float3& delta )
     {
+        flushStamps(); // 모아 둔 자리는 옮기기 전 좌표다
         _grid.applyWorldOffset( delta._x, delta._z );
         _persistentStampTable.forEach( [&delta]( PersistentStamp& held )
         { held._point += delta; } );
@@ -91,6 +98,7 @@ namespace sw
         _pManager->getSubsystem<SceneEnvironmentSubsystem>().clearSurfaceDeform(); // 놓을 텍스처를 칸이 쥐고 있지 않게 먼저 비운다
         releaseTexture();
         _grid = SurfaceDeformGrid{};
+        _listPendingStamp.clear();
         _persistentStampTable.clear();
         _depthRange  = 0.0f;
         _stampCount  = 0;
@@ -107,7 +115,10 @@ namespace sw
     {
         if ( def.isSet() == false || ensureGrid( point ) == false )
             return;
-        _grid.applyStamp( def, point._x, point._z, yaw, 0.0f, 0.0f );
+        _listPendingStamp.push_back( SurfaceDeformGrid::StampCommand{
+            def, float2{ point._x, point._z },
+            yaw, 0.0f, 0.0f
+        } );
         ++_stampCount;
     }
 
@@ -121,7 +132,8 @@ namespace sw
         }
         if ( def.isSet() == false || ensureGrid( to ) == false )
             return;
-        _grid.applyStamp( def, ( from._x + to._x ) * 0.5f, ( from._z + to._z ) * 0.5f, OrientationUtil::computeYaw( to - from ), length, 0.0f );
+        const float2 center{ ( from._x + to._x ) * 0.5f, ( from._z + to._z ) * 0.5f };
+        _listPendingStamp.push_back( SurfaceDeformGrid::StampCommand{ def, center, OrientationUtil::computeYaw( to - from ), length, 0.0f } );
         ++_stampCount;
     }
 
@@ -134,7 +146,10 @@ namespace sw
         held._point                     = point;
         held._yaw                       = yaw;
         const SurfaceStampHandle handle = _persistentStampTable.insert( held );
-        _grid.applyStamp( def, point._x, point._z, yaw, 0.0f, 0.0f );
+        _listPendingStamp.push_back( SurfaceDeformGrid::StampCommand{
+            def, float2{ point._x, point._z },
+            yaw, 0.0f, 0.0f
+        } );
         ++_stampCount;
         return handle;
     }
@@ -217,6 +232,14 @@ namespace sw
         const float32 scale      = flatLength > MathUtil::kLooseEpsilon ? ahead / flatLength : 0.0f;
         outFocus                 = float2{ position._x + forward._x * scale, position._z + forward._z * scale };
         return true;
+    }
+
+    void SurfaceDeformSubsystem::flushStamps() const
+    {
+        if ( _listPendingStamp.empty() )
+            return;
+        _grid.applyStamps( span<const SurfaceDeformGrid::StampCommand>( _listPendingStamp ) );
+        _listPendingStamp.clear();
     }
 
     void SurfaceDeformSubsystem::uploadTexture()

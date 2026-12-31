@@ -617,39 +617,107 @@ namespace sw
 
     void SurfaceDeformGrid::applyStamp( const SurfaceStampDef& def, float32 centerX, float32 centerZ, float32 yaw, float32 length, float32 phase )
     {
-        if ( isReady() == false || def.isSet() == false )
-            return;
-        const TexelRect stamped = computeReachRect( centerX, centerZ, def.computeInfluenceRadius( length ) );
-        if ( stamped.isEmpty() )
-            return;
-        const float2 forwardAxis = OrientationUtil::computeForwardXZ( yaw );
-        const float2 rightAxis   = forwardAxis.perpendicularRight();
-        const float2 origin      = getOrigin();
-        bool         bChange     = false;
-        for ( uint32 z = stamped._minZ; z < stamped._maxZ; ++z )
+        const StampCommand command{
+            def, float2{ centerX, centerZ },
+            yaw, length, phase
+        };
+        applyStamps( span<const StampCommand>( &command, 1 ) );
+    }
+
+    /** @brief 도장 목록 한 벌의 작업입니다 — 도장마다의 칸 사각형 · 축을 한 번 셈해 두고, 타일 행마다 그 행에 걸친 도장을 목록 차례로 찍습니다. */
+    struct SurfaceDeformGrid::StampJob
+    {
+        struct Placed
         {
-            const float32 offsetZ = origin._y + ( static_cast<float32>( z ) + 0.5f ) * _texelSize - centerZ;
-            for ( uint32 x = stamped._minX; x < stamped._maxX; ++x )
+            const StampCommand* _pCommand{ nullptr };
+            TexelRect           _rect{};
+            float2              _forwardAxis{};
+            float2              _rightAxis{};
+        };
+
+        SurfaceDeformGrid* _pGrid{ nullptr };
+        vector<Placed>     _listPlaced{}; ///< 찍을 칸이 있는 도장(목록 차례) — 작업은 읽기만 한다
+        uint32             _firstTileRow{ 0 };
+
+        /** @brief 타일 행 [@p startRow, @p endRow)(`_firstTileRow` 기준)에 걸친 도장을 찍습니다(워커). 쓰는 것: 제 타일 행의 칸과 두 타일 깃발뿐이다. */
+        void markTileRows( uint32 startRow, uint32 endRow ) const;
+    };
+
+    void SurfaceDeformGrid::StampJob::markTileRows( uint32 startRow, uint32 endRow ) const
+    {
+        SurfaceDeformGrid& grid      = *_pGrid;
+        const float32      texelSize = grid._texelSize;
+        const float2       origin    = grid.getOrigin();
+        const GridTopology topology  = grid.getTopology();
+        const span<Texel>  listTexel( grid._listTexel );
+        const uint32       tileCount = grid.getTileCount();
+        for ( uint32 tileZ = _firstTileRow + startRow; tileZ < _firstTileRow + endRow; ++tileZ )
+        {
+            for ( const Placed& placed : _listPlaced )
             {
-                const float32 offsetX = origin._x + ( static_cast<float32>( x ) + 0.5f ) * _texelSize - centerX;
-                const float2  offset{ offsetX, offsetZ };
-                const float32 right   = offset.dot( rightAxis );
-                const float32 forward = offset.dot( forwardAxis );
-                const float32 height  = def.computeHeight( right, forward, length, phase );
-                Texel&        texel   = _listTexel[toIndex( x, z )];
-                // 꺼짐은 더 깊은 쪽, 솟음은 꺼지지 않은 칸에서만 더 높은 쪽 — 다른 자국의 테두리가 자국을 메우지 않는다.
-                const bool bSinks  = height < 0.0f && height < texel._height;
-                const bool bRaises = height > 0.0f && texel._height >= 0.0f && height > texel._height;
-                if ( bSinks == false && bRaises == false )
+                const uint32 minZ = MathUtil::max( placed._rect._minZ, tileZ * kDirtyTileSize );
+                const uint32 maxZ = MathUtil::min( placed._rect._maxZ, ( tileZ + 1 ) * kDirtyTileSize );
+                if ( minZ >= maxZ )
                     continue;
-                texel._height    = height;
-                texel._fillSpeed = def._fillSpeed;
-                bChange          = true;
+                const StampCommand& command = *placed._pCommand;
+                bool                bChange = false;
+                for ( uint32 z = minZ; z < maxZ; ++z )
+                {
+                    const float32 offsetZ = origin._y + ( static_cast<float32>( z ) + 0.5f ) * texelSize - command._center._y;
+                    for ( uint32 x = placed._rect._minX; x < placed._rect._maxX; ++x )
+                    {
+                        const float32 offsetX = origin._x + ( static_cast<float32>( x ) + 0.5f ) * texelSize - command._center._x;
+                        const float2  offset{ offsetX, offsetZ };
+                        const float32 height = command._def.computeHeight( offset.dot( placed._rightAxis ), offset.dot( placed._forwardAxis ), command._length, command._phase );
+                        Texel&        texel  = listTexel[topology.toOffset( static_cast<int32>( x ), static_cast<int32>( z ) )];
+                        // 꺼짐은 더 깊은 쪽, 솟음은 꺼지지 않은 칸에서만 더 높은 쪽 — 다른 자국의 테두리가 자국을 메우지 않는다.
+                        const bool bSinks  = height < 0.0f && height < texel._height;
+                        const bool bRaises = height > 0.0f && texel._height >= 0.0f && height > texel._height;
+                        if ( bSinks == false && bRaises == false )
+                            continue;
+                        texel._height    = height;
+                        texel._fillSpeed = command._def._fillSpeed;
+                        bChange          = true;
+                    }
+                }
+                if ( bChange == false )
+                    continue;
+                const size_t rowStart = static_cast<size_t>( tileZ ) * tileCount;
+                for ( uint32 tileX = placed._rect._minX / kDirtyTileSize; tileX <= ( placed._rect._maxX - 1 ) / kDirtyTileSize; ++tileX )
+                {
+                    grid._listActiveTile[rowStart + tileX] = SW_TRUE;
+                    grid._listDirtyTile[rowStart + tileX]  = SW_TRUE;
+                }
             }
         }
-        if ( bChange == false )
+    }
+
+    void SurfaceDeformGrid::applyStamps( span<const StampCommand> listStamp )
+    {
+        if ( isReady() == false )
             return;
-        markStamped( stamped );
+        StampJob job;
+        job._pGrid      = this;
+        uint32 firstRow = getTileCount();
+        uint32 endRow   = 0;
+        job._listPlaced.reserve( listStamp.size() );
+        for ( const StampCommand& command : listStamp )
+        {
+            if ( command._def.isSet() == false )
+                continue;
+            const TexelRect rect = computeReachRect( command._center._x, command._center._y, command._def.computeInfluenceRadius( command._length ) );
+            if ( rect.isEmpty() )
+                continue;
+            const float2 forwardAxis = OrientationUtil::computeForwardXZ( command._yaw );
+            job._listPlaced.push_back( StampJob::Placed{ &command, rect, forwardAxis, forwardAxis.perpendicularRight() } );
+            firstRow = MathUtil::min( firstRow, rect._minZ / kDirtyTileSize );
+            endRow   = MathUtil::max( endRow, ( rect._maxZ - 1 ) / kDirtyTileSize + 1 );
+        }
+        if ( firstRow >= endRow )
+            return;
+        job._firstTileRow = firstRow;
+        // 발자국 몇 개(행 한둘)는 나누지 않고, 도장이 창에 흩어진 프레임만 나눈다.
+        EngineThreadAccess::parallelFor( endRow - firstRow, ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &StampJob::markTileRows, &job ) );
     }
 
     SurfaceDeformGrid::TexelRect SurfaceDeformGrid::computeReachRect( float32 centerX, float32 centerZ, float32 reach ) const

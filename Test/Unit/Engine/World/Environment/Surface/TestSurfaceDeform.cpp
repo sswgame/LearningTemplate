@@ -166,6 +166,38 @@ SW_TEST_CASE( SurfaceDeformGridTest, FillVisitsOnlyTilesWithMarks )
 }
 
 /**
+ * @brief [SurfaceDeformGridTest] 도장 목록을 한 번에 찍은 결과는 하나씩 차례로 찍은 것과 칸마다 같다
+ * @details 변이: 타일 행을 나눈 작업이 목록 차례를 바꾸거나 행 경계의 칸을 빠뜨리면 겹친 테두리 · 자국이 달라진다.
+ */
+SW_TEST_CASE( SurfaceDeformGridTest, BatchedStampsMatchOneByOne )
+{
+    const SurfaceStampDef                   def = SurfaceDeformTestUtil::makePrint();
+    vector<SurfaceDeformGrid::StampCommand> listStamp;
+    for ( uint32 index = 0; index < 200; ++index )
+    {
+        const float32 place = static_cast<float32>( index % 40 ) * 0.17f - 3.4f;
+        const float32 row   = static_cast<float32>( index / 40 ) * 0.11f + place * 0.5f;
+        listStamp.push_back( SurfaceDeformGrid::StampCommand{ def, float2{ place, row }, static_cast<float32>( index ) * 0.3f, 0.0f, 0.0f } );
+    }
+    SurfaceDeformGrid batched;
+    SurfaceDeformGrid single;
+    batched.reset( 256, 8.0f, 0.0f, 0.0f );
+    single.reset( 256, 8.0f, 0.0f, 0.0f );
+    batched.applyStamps( span<const SurfaceDeformGrid::StampCommand>( listStamp ) );
+    for ( const SurfaceDeformGrid::StampCommand& stamp : listStamp )
+    {
+        single.applyStamp( stamp._def, stamp._center._x, stamp._center._y, stamp._yaw, stamp._length, stamp._phase );
+    }
+    const SurfaceDeformGrid::TexelRect wholeRect{ 0, 0, 256, 256 };
+    vector<uint8>                      listBatched;
+    vector<uint8>                      listSingle;
+    batched.writeTexels( wholeRect, 0.1f, listBatched );
+    single.writeTexels( wholeRect, 0.1f, listSingle );
+    SW_EXPECT_TRUE( listBatched == listSingle );
+    SW_EXPECT_EQUAL( test::SurfaceDeformGridTestAccess::countActiveTexels( single ), test::SurfaceDeformGridTestAccess::countActiveTexels( batched ) );
+}
+
+/**
  * @brief [SurfaceDeformGridTest] 창을 옮겨 밀린 자국과 보관했다가 되살린 자국도 끝까지 메워진다 — 옮겨 놓은 자리의 타일이 자국이 남은 타일로 적힌다
  * @details 변이: 옮기거나 되살린 칸의 타일을 켜지 않으면 메우기가 그 타일을 읽지 않아 자국이 영영 남는다.
  */
