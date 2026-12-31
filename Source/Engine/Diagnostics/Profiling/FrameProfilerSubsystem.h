@@ -25,6 +25,9 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Container/PagedArray.h"
+#include "Core/Container/span.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Diagnostics/ProfilerTimeline.h"
 #include "Core/Log/Logger.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -39,6 +42,8 @@
 
 namespace sw
 {
+    struct ParallelForSiteStats;
+
     /**
      * @class FrameProfilerSubsystem
      * @brief 이름 붙은 구간의 프레임당 시간 · 호출 수를 모읍니다.
@@ -101,6 +106,11 @@ namespace sw
         void addSample( uint32 slot, uint64 nanos, uint64 idleWorkerNanos = 0 );
         /** @brief 구간에 임의의 수를 더합니다(드로우 수 등). 시간이 아닌 카운터입니다. */
         void addCount( uint32 slot, uint64 count );
+        /**
+         * @brief `parallelFor` 를 부른 자리마다 청크 수를 `Task.CallerChunks.<파일:줄>` · `Task.WorkerChunks.<파일:줄>` 카운터로 더합니다(`TaskSubsystem::takeWaitStats`).
+         * @details 프레임을 접는 스레드만 부른다. 그 프레임의 몫이 0 인 쪽은 더하지 않으므로, 보고에 워커 줄이 없는 자리는 측정 창 내내 부른 스레드가 혼자 돌았다.
+         */
+        void addParallelForCounts( span<const ParallelForSiteStats> listSite );
 
         /**
          * @brief 매크로(`SW_PROFILE_SCOPE` · `SW_PROFILE_COUNT`)가 부르는 엔진 범위 창구입니다 — 엔진의 FrameProfilerSubsystem 를 찾는 일을 .cpp 에 둡니다.
@@ -223,6 +233,14 @@ namespace sw
             uint32 _arrBucket[kBucketCount]{};
         };
 
+        /** @brief `parallelFor` 자리 하나의 카운터 슬롯입니다. 프레임마다 이름으로 찾지 않게 든다. */
+        struct ParallelForSlots
+        {
+            string _siteName; ///< 슬롯을 받은 자리 이름. 태스크 매니저가 새로 서면 같은 번호가 다른 자리일 수 있어 견준다
+            uint32 _callerSlot{ kInvalidSlot };
+            uint32 _workerSlot{ kInvalidSlot };
+        };
+
     private:
         /** @brief 카운터 구간의 프레임 합을 외부 출력 그래프 한 점으로 냅니다(`endFrame`, 게임 스레드). */
         static void plotCounter( IProfilerBackend& backend, ScopedProfile& scope, uint64 value );
@@ -241,8 +259,9 @@ namespace sw
         ProfilerTimeline                                                                    _timeline;
         atomic<uint32>                                                                      _scopeCount{ 0 };
         atomic<uint64>                                                                      _frameCount{ 0 };
-        FrameProfilerEnableRequest::Count                                                   _enableCount;    ///< 켜 둘 요청 수. 자동화 단계 되돌리기가 지우지 않는다(쥔 쪽이 놓는다)
-        FrameProfilerEnableRequest                                                          _processRequest; ///< 프로세스 내내 켜 두는 요청(`enableForProcess`)
+        FrameProfilerEnableRequest::Count                                                   _enableCount;          ///< 켜 둘 요청 수. 자동화 단계 되돌리기가 지우지 않는다(쥔 쪽이 놓는다)
+        FrameProfilerEnableRequest                                                          _processRequest;       ///< 프로세스 내내 켜 두는 요청(`enableForProcess`)
+        vector<ParallelForSlots>                                                            _listParallelForSlots; ///< `ParallelForSiteStats::_siteIndex` 로 찾는 슬롯(`addParallelForCounts` 만 쓴다)
 
         SW_SUBSYSTEM_SLOT( FrameProfilerSubsystem, Required, GameVisible );
     };

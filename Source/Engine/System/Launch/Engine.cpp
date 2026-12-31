@@ -824,6 +824,7 @@ namespace sw
         SW_PROFILE_COUNT( "Task.Join.waitMicros", taskWait._joinWaitNanos / static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond ) );
         SW_PROFILE_COUNT( "Task.Join.parks", taskWait._joinParkCount );
         SW_PROFILE_COUNT( "Task.Idle.parks", taskWait._idleParkCount );
+        profiler.addParallelForCounts( taskWait._listParallelForSite );
         profiler.endFrame();
         // 외부 프로파일러(Tracy)의 주 프레임 경계 — 게임 스레드 프레임이다.
         IProfilerBackend* pProfilerBackend = ProfilerBackend::getActiveBackend();
