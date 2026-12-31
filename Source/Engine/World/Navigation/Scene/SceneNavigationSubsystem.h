@@ -7,7 +7,8 @@
  *
  *          갱신 한 번(게임 스레드, `Navigation` 단계): ⓪ 지난 프레임에 넘긴 비동기 경로 질의를 수확한다(결과가 칸에 든다 — 이것이 내비메시 쓰기 증표
  *          `NavMeshWriteAccess` 를 낸다) ① 플레이 중이면 표면 · 에이전트가 쓰는 에이전트 종류의 내비메시를 마련한다(표면이 맡는 종류만 — 소스 · 쿠킹 실행이 같다.
- *          쿠킹본이 맞으면 읽고, 아니면 앞선 실행이 같은 입력으로 구워 DDC 에 남긴 타일을 끼우거나 모든 타일을 워커로 베이크하고 못 구운 타일은 비운다) ② 장애물이 움직였으면 옛 · 새 자리를, 파괴 · 수정자가 알린 자리를(`invalidateArea`) 타일로 바꿔 재베이크 줄에 넣는다 ③ 끝난 재베이크
+ *          쿠킹본이 맞으면 읽고, 아니면 앞선 실행이 같은 입력으로 구워 DDC 에 남긴 타일을 끼우거나 모든 타일을 베이크하고 못 구운 타일은 비운다. 게임 스레드는 무엇을 넣을지만 모으고
+ *          나머지는 워커가 해 끝난 뒤의 갱신이 올린다 — 그동안 질의는 실패하고 에이전트는 기다린다) ② 장애물이 움직였으면 옛 · 새 자리를, 파괴 · 수정자가 알린 자리를(`invalidateArea`) 타일로 바꿔 재베이크 줄에 넣는다 ③ 끝난 재베이크
  *          결과를 끼우고(증표가 있어야 한다), 줄의 타일을 워커에 넘긴다(동시에 `_maxConcurrentTileBakeCount` 개까지, 같은 타일은 하나씩) ④ 에이전트 요청(목적지 · 멈춤 ·
  *          순간이동)과 자리(컨트롤러가 옮긴 자리)를 군중에 넣고, 이번 프레임까지 쌓인 경로 요청을 워커에 넘긴다 ⑤ 군중 진행을 종류마다 워커 일로 넘긴다.
  *          ⑥ 결과를 오브젝트 · 컨트롤러에 쓰는 것은 `FlushPostAnimation` 단계 본문 앞의 `completeFrameJob` 이다(⑤ 를 기다린 뒤) — 그 사이 `Animation` 단계가
@@ -157,7 +158,7 @@ namespace sw
         void collectBakedAgentTypes( vector<hashed_string>& outListAgentType ) const;
         /**
          * @brief 켜진 표면이 맡는 에이전트 종류를 @p outListAgentType 에 채웁니다(비우고 채움, 목록이 빈 표면은 빈 이름 = 기본 종류). 중복은 거르지 않는다.
-         * @details 쿠커(`SceneNavigationCooker::cookScene`) · 다시 굽기 · 갱신이 이 판정 하나를 쓴다. 쿠킹 실행이 쿠킹본을 기대하는 범위(`installCooked`)도 켜진 표면이다.
+         * @details 쿠커(`SceneNavigationCooker::cookScene`) · 다시 굽기 · 갱신이 이 판정 하나를 쓴다. 쿠킹 실행이 쿠킹본을 기대하는 범위(`MeshPreparation::installCooked`)도 켜진 표면이다.
          */
         void collectSurfaceAgentTypes( vector<hashed_string>& outListAgentType ) const;
         /** @brief 이미 마련한 내비메시입니다(자리는 절대 — 로컬 자리로 묻는 길은 이 클래스의 질의다). 없으면 nullptr 입니다. */
@@ -201,10 +202,10 @@ namespace sw
         [[nodiscard]] bool tryGetAgentAreaCost( const hashed_string& agentType, const hashed_string& areaName, float32& outCost, bool& outbAllowed ) const;
 
         /**
-         * @brief 기하의 메시를 아직 읽는 중이라 내비메시 마련을 미룬 메시 수입니다(0 이면 기다리는 마련이 없다).
+         * @brief 내비메시 마련이 기다리는 것의 수입니다 — 기하의 아직 읽는 중인 메시와 워커가 마련하는 중인 내비메시(0 이면 기다리는 마련이 없다).
          * @details 자동화의 "에셋 일 0"(`CaptureReadiness::countPendingSceneJobs`)이 센다 — 메시가 도착한 뒤 내비메시가 서고 에이전트가 움직이기 전에 찍지 않게.
          */
-        uint32 getWaitingMeshCount() const { return _waitingMeshCount; }
+        uint32 getWaitingMeshCount() const { return _waitingMeshCount + static_cast<uint32>( _listPreparation.size() ); }
         /** @brief 베이크하는 중 · 줄에 선 타일을 모두 지금 베이크하고 끼웁니다(게임 스레드 — 테스트 · 쿠킹). */
         void flushTileBakes();
 
@@ -263,14 +264,16 @@ namespace sw
         /**
          * @brief 종류의 내비메시를 돌려주고, 아직 없으면 마련합니다(쿠킹본 또는 베이크). 모르는 종류 · 마련 실패면 nullptr 입니다.
          * @details @p arrival 이 `Defer` 이고 기하의 메시를 아직 읽는 중이면 마련하지 않고 nullptr 을 돌려준다 — `_waitingMeshCount` 가 그 수를 들고, 다음 갱신이 다시 마련한다.
+         *          메시가 다 왔으면 `Defer` 는 마련을 워커에 넘기고(`_listPreparation`) nullptr 을 돌려준다. 끝난 뒤의 갱신이 올린다. `Wait` 와 리플레이 키를 뜨거나 입힌 뒤(`_bFinishTileJobs`),
+         *          워커가 없는 실행 · 결정적 실행은 그 자리에서 마친다.
          */
         NavMeshState* ensureState( const hashed_string& agentType, NavPendingMeshPolicy arrival );
-        /** @brief 표면의 규칙으로 베이크 기하를 모읍니다. 메시를 아직 읽는 중이면(@p arrival 이 `Defer`) nullptr 이고 @p outPendingMeshCount 가 그 수입니다 — 덜 모인 기하로 굽거나 견주지 않는다. */
+        /** @brief 이미 마련한 내비메시에 줄 베이크 기하를 표면의 규칙으로 모아 바로 쓸 수 있게 풉니다. 메시를 아직 읽는 중이면(@p arrival 이 `Defer`) nullptr 이고 @p outPendingMeshCount 가 그 수입니다 — 덜 모인 기하로 굽거나 견주지 않는다. */
         shared_ptr<NavMeshGeometry> tryCollectGeometry( const NavMeshSurfaceComponent* pSurface, NavPendingMeshPolicy arrival, uint32& outPendingMeshCount ) const;
         /** @brief 뚫고 있는 장애물의 덧칠 부피를 모읍니다. */
         shared_ptr<const vector<NavConvexVolume>> collectObstacleVolumes() const;
         const NavAgentTypeDef*                    resolveAgentType( const hashed_string& agentType );
-        /** @brief `installCooked` 의 결과입니다. */
+        /** @brief `MeshPreparation::installCooked` 의 결과입니다. */
         ENUM()
         enum class CookedInstall : uint8
         {
@@ -278,12 +281,13 @@ namespace sw
             Bake,      ///< 쿠킹본이 없거나(소스 실행이면) 맞지 않는다 — 런타임에 굽는다
             Refused,   ///< 쿠킹본만 읽는 실행(`ContentSource::Cooked`)인데 쿠킹본이 없거나 맞지 않는다 — 굽지 않고 오류로 멈춘다
         };
-        /**
-         * @brief 쿠킹본이 맞으면 그것으로 채웁니다. 낡은 쿠킹본을 받아 굽는 것은 소스 실행뿐이다 — 배포가 매 기동 조용히 느려지지 않게.
-         * @details @p pGeometry 의 전체 입력 해시는 견줄 항목(스트리밍이 아닌 씬 · 설정이 맞는 항목)이 있을 때만 잰다. 쿠킹본만 읽는 실행에서 전체 해시가 다르면
-         *          타일 입력 해시가 있는 쿠킹본은 끼운 뒤 다른 타일만 재베이크 줄에 넣는다. 채웠으면 @p pGeometry 가 그 내비메시의 베이크 기하가 된다.
-         */
-        CookedInstall installCooked( NavMeshState& state, const NavAgentTypeDef& agentType, const shared_ptr<NavMeshGeometry>& pGeometry );
+        /** @brief 내비메시 하나를 마련하는 일(메시 정점 옮기기 · 쿠킹본 · DDC · 전체 베이크)과 그 입력 사본입니다. 씬을 읽지 않으므로 워커에서 돈다. */
+        struct MeshPreparation;
+
+        /** @brief 끝난 마련(@p preparation)을 상태 표에 올립니다(게임 스레드). 그 사이 바뀔 수 있는 것(영역 비용 · 뚫린 장애물 · 막힌 링크)은 여기서 지금 값으로 넣는다. 마련에 실패했으면 종류를 실패로 두고 nullptr 입니다. */
+        NavMeshState* finishPreparation( MeshPreparation& preparation );
+        /** @brief 끝난 마련을 시작한 차례대로 올립니다. 앞의 것이 아직이면 뒤의 것도 기다린다 — 종류의 차례(군중 · 기록)가 워커 속도에 달리지 않는다. */
+        void finishReadyPreparations();
         /**
          * @brief 장애물마다 생기거나 사라졌거나 `_obstacleMoveThreshold` 넘게 움직였거나 돌았으면 내비메시에 알립니다.
          * @details 다시 베이크 방식에는 옛 · 새 자리를 장애물 영역으로 알리고, 장애물 캐시 방식에는 캐시 장애물을 빼고 새 자세로 다시 넣는다(`NavObstacleMode` — 종류마다 다를 수 있다).
@@ -339,7 +343,7 @@ namespace sw
         void setSourcePath( string_view path ) { _sourcePath = string{ path }; }
         /**
          * @brief 에이전트 종류의 내비메시를 지금 마련합니다(쿠킹본 또는 베이크). 게임 스레드에서만 부릅니다. 모르는 종류 · 기하 없음이면 nullptr 입니다.
-         * @details 갱신이 플레이 시작에 부르는 것과 같습니다 — 테스트 · 도구가 갱신을 기다리지 않을 때 씁니다.
+         * @details 갱신이 플레이 시작에 마련하는 것과 결과가 같습니다 — 테스트 · 도구가 갱신을 기다리지 않을 때 씁니다.
          */
         FUNCTION( TestCallable )
         const INavMesh* ensureNavMesh( const hashed_string& agentType );
@@ -357,7 +361,9 @@ namespace sw
         uint64                   _contentSerial{ 0 };           ///< 데이터 레이어 · 하위 레벨 · 셀 번호의 합을 나머지 내비메시가 어디까지 반영했는가(`refreshSceneContentGeometry`)
         vector<hashed_string>    _listFailedAgentType;          ///< 마련하지 못한 종류(모름 · 표면 없음 · 쿠킹본 거절) — 로그를 한 번만. 그 종류를 맡는 표면이 들어오면 뺀다
         vector<AreaCostOverride> _listAreaCostOverride;         ///< 에이전트 종류별 영역 비용 · 통행 덮어쓰기(씬을 비울 때까지)
-        DirtyAreaSet             _dirtyAreas;
+        /// 아직 올리지 않은 마련(시작한 차례). 도는 동안에는 알린 영역 · 오르내린 번호를 소비하지 않는다 — 마련 중인 기하에 없는 변경이 사라지지 않게 끝난 뒤에 반영한다.
+        vector<shared_ptr<MeshPreparation>> _listPreparation;
+        DirtyAreaSet                        _dirtyAreas;
         PROPERTY( NoSave )
         SW_DEV_MEMBER( DevCounter )
         _rebakedTileCount;                                        ///< 재베이크로 끼운 타일 수(누적, 진단 — getter 없이 반사로 읽는다)

@@ -8,6 +8,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/ContentSource.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
@@ -177,7 +178,7 @@ SW_TEST_CASE( SceneNavigationBakeTest, StaleCookedNavMeshIsRefusedInCookedConten
 }
 
 /**
- * @brief [SceneNavigationBakeTest] 전체 입력 해시를 견줄 항목이 있을 때만 재도록 옮긴 뒤에도(`installCooked`) 설정은 맞고 씬 입력만 다른 쿠킹본을
+ * @brief [SceneNavigationBakeTest] 전체 입력 해시를 견줄 항목이 있을 때만 재도록 옮긴 뒤에도(`MeshPreparation::installCooked`) 설정은 맞고 씬 입력만 다른 쿠킹본을
  *        쿠킹 실행은 거절하고 소스 실행은 굽는다
  */
 SW_TEST_CASE( SceneNavigationBakeTest, CookedNavMeshWithOtherInputIsRefusedInCookedContent )
@@ -582,6 +583,61 @@ SW_TEST_CASE( SceneNavigationBakeTest, ModifierOnParentRebakesTheChildTiles )
     pParent->addComponent<NavMeshModifierComponent>()->setIgnoreFromBuild( true );
     navigation.flushTileBakes();
     SW_EXPECT_FALSE( navigation.tryGetNearestPoint( agentName, onChild, location ) );
+}
+
+/**
+ * @brief [SceneNavigationBakeTest] 결함: 플레이를 시작한 갱신이 내비메시 마련(메시 정점 옮기기 · 해시 · 타일 끼우기 · 베이크)을 게임 스레드에서 모두 해 한 프레임이 수십 ms 멈췄다
+ *        — 마련은 워커가 하고 끝난 뒤의 갱신이 올린다. 결정적 실행은 시작한 갱신에 서고, 도는 동안 알린 기하 변경도 사라지지 않는다
+ * @details 세 회: 결정적 실행 · 워커가 끝난 뒤 갱신이 올림 · `flushTileBakes` 가 도는 마련을 끝냄. 변이: 도는 동안 `processDirtyAreas` 가 알린 영역을 꺼내 버리면 벽을 세운 뒤에도 경로가 `Complete` 다.
+ */
+SW_TEST_CASE( SceneNavigationBakeTest, PlayStartPreparesNavMeshOnWorkerWithoutLosingChanges )
+{
+    enum class Arrival : uint8
+    {
+        Deterministic,
+        NextUpdate,
+        Flush,
+    };
+    const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
+    const hashed_string   agentName = settings._listAgentType[0]._name;
+    const float3          west{ -6.0f, 0.5f, 0.0f };
+    const float3          east{ 6.0f, 0.5f, 0.0f };
+    for ( const Arrival arrival : { Arrival::Deterministic, Arrival::NextUpdate, Arrival::Flush } )
+    {
+        const test::ScopedDeterministicRunPolicy finishJobs{ arrival == Arrival::Deterministic };
+        SceneDocument                            doc = Util::makeDocument();
+        doc._listGameObjectNode.push_back( test::SceneTestNode::make( 2, "Wall", "0,0,0" ) );
+        Scene scene{ "NavBake" };
+        SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+        GameObjectManager&        objects    = *scene.getObjectManager();
+        SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
+        Util::attachFloor( objects.findGameObjectByName( hashed_string{ "Ground" } ) );
+        navigation.setSettings( settings );
+        objects.beginPlay();
+
+        navigation.update( GameSeconds{ 0.0f } );
+        // 워커가 이 줄보다 먼저 끝났으면 다음 갱신이 올린다 — 서 있거나 기다린다고 알리거나 둘 중 하나다.
+        SW_EXPECT_TRUE( navigation.getWaitingMeshCount() > 0 || navigation.findNavMesh( agentName ) != nullptr );
+        if ( arrival == Arrival::Deterministic )
+            SW_EXPECT_NOT_NULL( navigation.findNavMesh( agentName ) );
+
+        // 바닥을 가로지르는 벽을 세우고 알린다 — 마련 중인 기하에는 없다.
+        Util::attachFloor( objects.findGameObjectByName( hashed_string{ "Wall" } ), float3{ -2.0f, 2.0f, 0.0f }, float3{ 0.5f, 2.0f, 8.0f } );
+        navigation.invalidateArea( AABB::fromCenterHalfSize( float3{ -2.0f, 2.0f, 0.0f }, float3{ 0.5f, 2.0f, 8.0f } ), true );
+        if ( arrival == Arrival::NextUpdate )
+        {
+            navigation.update( GameSeconds{ 0.0f } ); // 아직 돌고 있으면 알린 영역을 남겨 둔다
+            engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().waitLoadTasks( "SceneNavigationBakeTest" );
+            navigation.update( GameSeconds{ 0.0f } );
+            SW_EXPECT_EQUAL( 0u, navigation.getWaitingMeshCount() );
+            SW_EXPECT_NOT_NULL( navigation.findNavMesh( agentName ) );
+        }
+        navigation.flushTileBakes();
+        SW_EXPECT_EQUAL( 0u, navigation.getWaitingMeshCount() );
+        SW_REQUIRE_NOT_NULL( navigation.findNavMesh( agentName ) );
+        NavPath blocked;
+        SW_EXPECT_TRUE( navigation.findPath( agentName, west, east, blocked ) != NavPathStatus::Complete );
+    }
 }
 
 /**

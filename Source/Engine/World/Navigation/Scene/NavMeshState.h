@@ -90,7 +90,7 @@ namespace sw
         /**
          * @class TileBaker
          * @brief 타일 베이크의 입력(기하 · 덧칠 부피)과 재베이크 줄 · 워커 일입니다. 레벨 일부가 바뀌면 닿은 타일만 줄에 넣어 워커가 다시 굽고, 끝난 타일을 끼웁니다.
-         * @details 입력은 공유 사본이라 새 입력으로 바꿔도 굽는 중인 일은 옛 것을 끝까지 읽는다. 모두 게임 스레드에서 부른다.
+         * @details 입력은 공유 사본이라 새 입력으로 바꿔도 굽는 중인 일은 옛 것을 끝까지 읽는다. 게임 스레드에서 부르고, 내비메시를 마련하는 동안(`SceneNavigationSubsystem::MeshPreparation`)만 그 일을 맡은 워커 하나가 부른다.
          */
         class SW_API TileBaker
         {

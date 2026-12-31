@@ -12,7 +12,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Spatial/GridTopology.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Navigation/NavPath.h"
@@ -21,6 +23,8 @@ namespace sw
 {
     struct MeshVertex;
     struct PhysicsShapeDesc3D;
+
+    class Mesh;
 
     /**
      * @brief 영역을 덮어쓰는 볼록 부피입니다. XZ 다각형(볼록이며 감는 방향은 상관없음) × [최소 Y, 최대 Y] 입니다.
@@ -78,6 +82,16 @@ namespace sw
          * @details 첫 위치 주소는 여기서 한 번 구한다 — 부르는 쪽마다 빈 목록을 따로 거르던 식이 갈렸다. 빈 목록은 빈 입력이라 false 다.
          */
         [[nodiscard]] bool addTriangles( vector_reference<const MeshVertex> listVertex, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area );
+        /**
+         * @brief 메시 @p mesh(번호 삼각형)를 줄에 세웁니다. 정점은 `resolveQueuedMeshes` 가 옮긴다 — 씬을 훑는 게임 스레드가 정점 수에 비례하는 일을 하지 않는다.
+         * @details 워커가 정점을 읽으므로 `MeshCPUAccess::Keep` 이고 정점을 제자리에서 바꾸지 않는(`isDynamic` 이 아닌) 메시만 받는다. @p ownerName 은 풀다가 거절됐을 때 알릴 오브젝트다.
+         */
+        void queueMesh( shared_ptr<const Mesh> mesh, const float4x4& world, uint8 area, const hashed_string& ownerName );
+        /**
+         * @brief 줄에 선 메시를 모두 줄 차례로 이미 든 삼각형 뒤에 더합니다(메시마다 나눠 병렬로). 아무 스레드에서 부르고, 줄이 비었으면 할 일이 없습니다.
+         * @details 결과는 그 차례로 `addTriangles` 를 부른 것과 같다. 줄이 남은 채로는 해시 · 색인을 구할 수 없다(단언).
+         */
+        void resolveQueuedMeshes();
         /** @brief 번호 없는 삼각형 목록(정점 셋이 한 삼각형)을 메시 정점 @p listVertex 의 위치로 더합니다. 셋 미만이면 빈 입력이라 false 다. */
         [[nodiscard]] bool addTriangleList( vector_reference<const MeshVertex> listVertex, const float4x4& world, uint8 area );
         /** @brief 축 상자(로컬 반 크기)를 @p world 로 옮겨 열두 삼각형으로 더합니다. */
@@ -133,6 +147,15 @@ namespace sw
         bool        isEmpty() const { return _listTriangleArea.empty(); }
 
     private:
+        /** @brief 정점을 아직 옮기지 않은 메시 하나입니다(`queueMesh`). */
+        struct QueuedMesh
+        {
+            shared_ptr<const Mesh> _mesh;
+            hashed_string          _ownerName;
+            float4x4               _world;
+            uint8                  _area{ 0 };
+        };
+
         void expandBounds( const float3& point );
         /**
          * @brief `_listVertex` 의 @p base 뒤에 막 붙인 정점이 모두 유한하면 경계에 넣고 true 입니다. 하나라도 NaN · 무한이면 붙인 정점을 모두 되돌리고 오류(@p pWhat 이름)를 남긴 뒤 false 입니다.
@@ -155,6 +178,7 @@ namespace sw
         vector<uint32>         _listIndex;        ///< 삼각형마다 점 셋을 가진다.
         vector<uint8>          _listTriangleArea; ///< 삼각형마다 하나를 가진다.
         vector<NavOffMeshLink> _listLink;
+        vector<QueuedMesh>     _listQueuedMesh;
         WorldOrigin            _worldOrigin;   ///< 더하는 자리의 원점(`setWorldOrigin`)
         vector<uint32>         _listCellStart; ///< 셀마다 `_listCellTriangle` 의 시작 위치다(셀 수 + 1).
         vector<uint32>         _listCellTriangle;

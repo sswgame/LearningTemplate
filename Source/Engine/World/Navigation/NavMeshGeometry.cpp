@@ -9,6 +9,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 
@@ -35,6 +38,52 @@ namespace sw
                     return true;
                 SW_LOG_ERROR_ID( "NavMeshGeometry.TooManyVertices", "Navmesh input of %# vertices would pass %# in total - the input is left out", addedCount, kMaxVertexCount );
                 return false;
+            }
+
+            /** @brief @p pFirstPoint 부터 @p stride 바이트씩 건너 위치 @p count 개를 @p world 로 옮겨 @p pOutPoint 에 씁니다. */
+            static void transformPoints( const void* pFirstPoint, const size_t count, const uint32 stride, const float4x4& world, float3* pOutPoint )
+            {
+                const uint8* pBytes = static_cast<const uint8*>( pFirstPoint );
+                for ( size_t pointIndex = 0; pointIndex < count; ++pointIndex )
+                {
+                    float3 localPoint{};
+                    Memory::copy( &localPoint, pBytes + pointIndex * stride, sizeof( float3 ) );
+                    pOutPoint[pointIndex] = float3::transform( localPoint, world );
+                }
+            }
+
+            /** @brief 점들의 경계를 @p outBounds 에 담고 처음 나온 비유한 점의 번호를 돌려줍니다. 모두 유한하면 @p count 입니다. */
+            static size_t computeFiniteBounds( const float3* pPoint, const size_t count, AABB& outBounds )
+            {
+                outBounds = AABB::empty();
+                for ( size_t pointIndex = 0; pointIndex < count; ++pointIndex )
+                {
+                    if ( pPoint[pointIndex].isFinite() == false )
+                        return pointIndex;
+                    outBounds = outBounds.unionWith( pPoint[pointIndex] );
+                }
+                return count;
+            }
+
+            /** @brief 점 수 @p pointCount 를 넘는 첫 번호의 자리입니다. 없으면 @p indexCount 입니다. */
+            static uint32 findIndexOutOfRange( const uint32* pIndex, const uint32 indexCount, const uint32 pointCount )
+            {
+                uint32 indexIndex = 0;
+                while ( indexIndex < indexCount && pIndex[indexIndex] < pointCount )
+                {
+                    ++indexIndex;
+                }
+                return indexIndex;
+            }
+
+            /** @brief 번호 @p indexCount 개(3 의 배수)를 @p baseVertex 만큼 밀어 쓰고 삼각형마다 @p area 를 적습니다. */
+            static void writeTriangles( const uint32* pIndex, const uint32 indexCount, const uint32 baseVertex, const uint8 area, uint32* pOutIndex, uint8* pOutArea )
+            {
+                for ( uint32 indexIndex = 0; indexIndex < indexCount; ++indexIndex )
+                {
+                    pOutIndex[indexIndex] = baseVertex + pIndex[indexIndex];
+                }
+                Memory::set( pOutArea, area, indexCount / 3 );
             }
 
             /** @brief 점 @p count 개를 성분마다 섞습니다(-0 · NaN 정규화는 `Hasher::addValue` 가 맞춘다). */
@@ -115,6 +164,7 @@ namespace sw
         , _listIndex{}
         , _listTriangleArea{}
         , _listLink{}
+        , _listQueuedMesh{}
         , _worldOrigin{}
         , _listCellStart{}
         , _listCellTriangle{}
@@ -131,6 +181,7 @@ namespace sw
         _listIndex.clear();
         _listTriangleArea.clear();
         _listLink.clear();
+        _listQueuedMesh.clear();
         _listCellStart.clear();
         _listCellTriangle.clear();
         _bounds        = AABB::empty();
@@ -146,23 +197,21 @@ namespace sw
     bool NavMeshGeometry::commitVerticesFrom( const size_t base, const utf8* pWhat )
     {
         // 한 번 훑으며 유한한지 보고 경계를 따로 모은다. 거절하면 경계를 건드리지 않은 채 점만 되돌린다.
-        AABB addedBounds = AABB::empty();
-        for ( size_t vertexIndex = base; vertexIndex < _listVertex.size(); ++vertexIndex )
+        AABB         addedBounds;
+        const size_t addedCount = _listVertex.size() - base;
+        const size_t badIndex   = NavMeshGeometryInternal::computeFiniteBounds( _listVertex.data() + base, addedCount, addedBounds );
+        if ( badIndex < addedCount )
         {
-            if ( _listVertex[vertexIndex].isFinite() == false )
-            {
-                SW_LOG_ERROR_ID( "NavMeshGeometry.NonFiniteInput", "Navmesh input %# has a non-finite point (vertex %#) - the whole input is left out", pWhat, vertexIndex - base );
-                _listVertex.resize( base );
-                return false;
-            }
-            addedBounds = addedBounds.unionWith( _listVertex[vertexIndex] );
+            SW_LOG_ERROR_ID( "NavMeshGeometry.NonFiniteInput", "Navmesh input %# has a non-finite point (vertex %#) - the whole input is left out", pWhat, badIndex );
+            _listVertex.resize( base );
+            return false;
         }
         if ( addedBounds.isValid() )
             _bounds = _bounds.unionWith( addedBounds );
         return true;
     }
 
-    // 정점 목록은 reserve 하지 않는다. 입력마다 `reserve( size() + n )` 하면 그 크기만큼만 잡아 입력 수에 대해 제곱으로 옮겨 쓴다(push_back 은 두 배씩 자란다).
+    // 정점 목록은 reserve 하지 않는다. 입력마다 `reserve( size() + n )` 하면 그 크기만큼만 잡아 입력 수에 대해 제곱으로 옮겨 쓴다(resize 는 두 배씩 자란다).
     bool NavMeshGeometry::appendPoints( const void* pFirstPoint, size_t pointCount, uint32 stride, const float4x4& world, const utf8* pWhat )
     {
         if ( NavMeshGeometryInternal::canIndexVertices( _listVertex.size(), pointCount ) == false )
@@ -170,13 +219,8 @@ namespace sw
         // 정점마다가 아니라 행렬의 이동을 절대로 옮긴다. 원점을 옮긴 씬도 쿠킹(원점 0)과 같은 정점이 나와 타일의 입력 해시가 맞는다.
         const float4x4 absoluteWorld = _worldOrigin.isZero() ? world : _worldOrigin.toAbsolute( world );
         const size_t   base          = _listVertex.size();
-        const uint8*   pBytes        = static_cast<const uint8*>( pFirstPoint );
-        for ( size_t pointIndex = 0; pointIndex < pointCount; ++pointIndex )
-        {
-            float3 localPoint{};
-            Memory::copy( &localPoint, pBytes + pointIndex * stride, sizeof( float3 ) );
-            _listVertex.push_back( float3::transform( localPoint, absoluteWorld ) );
-        }
+        _listVertex.resize( base + pointCount );
+        NavMeshGeometryInternal::transformPoints( pFirstPoint, pointCount, stride, absoluteWorld, _listVertex.data() + base );
         return commitVerticesFrom( base, pWhat );
     }
 
@@ -186,25 +230,113 @@ namespace sw
         if ( bInvalidTriangleInput )
             return false;
         const uint32 usedIndexCount = indexCount - indexCount % 3;
-        for ( uint32 indexIndex = 0; indexIndex < usedIndexCount; ++indexIndex )
+        const uint32 badIndex       = NavMeshGeometryInternal::findIndexOutOfRange( pIndex, usedIndexCount, pointCount );
+        if ( badIndex < usedIndexCount )
         {
-            if ( pIndex[indexIndex] >= pointCount )
-            {
-                SW_LOG_ERROR_ID( "NavMeshGeometry.IndexOutOfRange", "Navmesh triangle input index %# is %#, past its %# points - the whole input is left out", indexIndex, pIndex[indexIndex], pointCount );
-                return false;
-            }
+            SW_LOG_ERROR_ID( "NavMeshGeometry.IndexOutOfRange", "Navmesh triangle input index %# is %#, past its %# points - the whole input is left out", badIndex, pIndex[badIndex], pointCount );
+            return false;
         }
         const uint32 base32 = static_cast<uint32>( _listVertex.size() );
         if ( appendPoints( pFirstPoint, pointCount, stride, world, "triangles" ) == false )
             return false;
-        for ( uint32 indexIndex = 0; indexIndex < usedIndexCount; indexIndex += 3 )
-        {
-            _listIndex.push_back( base32 + pIndex[indexIndex + 0] );
-            _listIndex.push_back( base32 + pIndex[indexIndex + 1] );
-            _listIndex.push_back( base32 + pIndex[indexIndex + 2] );
-            _listTriangleArea.push_back( area );
-        }
+        const size_t baseIndex    = _listIndex.size();
+        const size_t baseTriangle = _listTriangleArea.size();
+        _listIndex.resize( baseIndex + usedIndexCount );
+        _listTriangleArea.resize( baseTriangle + usedIndexCount / 3 );
+        NavMeshGeometryInternal::writeTriangles( pIndex, usedIndexCount, base32, area, _listIndex.data() + baseIndex, _listTriangleArea.data() + baseTriangle );
         return true;
+    }
+
+    void NavMeshGeometry::queueMesh( shared_ptr<const Mesh> mesh, const float4x4& world, uint8 area, const hashed_string& ownerName )
+    {
+        SW_ASSERT( mesh != nullptr && mesh->getCPUAccess() == MeshCPUAccess::Keep && mesh->isDynamic() == false );
+        QueuedMesh& queued = _listQueuedMesh.emplace_back();
+        queued._mesh       = std::move( mesh );
+        queued._ownerName  = ownerName;
+        queued._world      = world;
+        queued._area       = area;
+    }
+
+    void NavMeshGeometry::resolveQueuedMeshes()
+    {
+        /** @brief 메시 하나가 채울 자리와 결과입니다. 병렬 본문은 제 칸과 제 구간에만 쓴다. */
+        struct MeshSlot
+        {
+            size_t _baseVertex{ 0 };
+            size_t _baseIndex{ 0 };
+            uint32 _indexCount{ 0 };
+            AABB   _bounds{ AABB::empty() };
+            bool   _bRejected{ false };
+        };
+        using Internal                      = NavMeshGeometryInternal;
+        const vector<QueuedMesh> listQueued = std::move( _listQueuedMesh );
+        _listQueuedMesh                     = vector<QueuedMesh>{};
+        if ( listQueued.empty() )
+            return;
+        SW_PROFILE_SCOPE( "Nav.resolveMeshes" );
+        const size_t     baseVertex  = _listVertex.size();
+        const size_t     baseIndex   = _listIndex.size();
+        size_t           vertexCount = baseVertex;
+        size_t           indexCount  = baseIndex;
+        vector<MeshSlot> listSlot( listQueued.size() );
+        for ( size_t meshIndex = 0; meshIndex < listQueued.size(); ++meshIndex )
+        {
+            const Mesh& mesh = *listQueued[meshIndex]._mesh;
+            MeshSlot&   slot = listSlot[meshIndex];
+            slot._baseVertex = vertexCount;
+            slot._baseIndex  = indexCount;
+            slot._indexCount = static_cast<uint32>( mesh.getIndices().size() ) / 3 * 3;
+            vertexCount += mesh.getCPUView().getVertices().size();
+            indexCount += slot._indexCount;
+        }
+        bool bAllAdded = vertexCount <= Internal::kMaxVertexCount;
+        if ( bAllAdded )
+        {
+            _listVertex.resize( vertexCount );
+            _listIndex.resize( indexCount );
+            _listTriangleArea.resize( indexCount / 3 );
+            float3* const pOutVertex = _listVertex.data();
+            uint32* const pOutIndex  = _listIndex.data();
+            uint8* const  pOutArea   = _listTriangleArea.data();
+            // 본문은 메시의 정점 · 번호(바뀌지 않는다)를 읽고, 세 배열의 제 구간과 제 칸에만 쓴다.
+            EngineThreadAccess::parallelFor( span<MeshSlot>( listSlot ), ParallelSchedule::byCost(), [this, &listQueued, pOutVertex, pOutIndex, pOutArea]( uint32 meshIndex, MeshSlot& slot )
+            {
+                const QueuedMesh&         queued     = listQueued[meshIndex];
+                const vector<MeshVertex>& listSource = queued._mesh->getCPUView().getVertices();
+                const uint32*             pIndex     = queued._mesh->getIndices().data();
+                const uint32              pointCount = static_cast<uint32>( listSource.size() );
+                slot._bRejected                      = pointCount == 0 || slot._indexCount == 0 || Internal::findIndexOutOfRange( pIndex, slot._indexCount, pointCount ) < slot._indexCount;
+                if ( slot._bRejected )
+                    return;
+                const float4x4 absoluteWorld = _worldOrigin.isZero() ? queued._world : _worldOrigin.toAbsolute( queued._world );
+                float3* const  pPoint        = pOutVertex + slot._baseVertex;
+                Internal::transformPoints( &listSource[0]._arrPosition[0], pointCount, sizeof( MeshVertex ), absoluteWorld, pPoint );
+                slot._bRejected = Internal::computeFiniteBounds( pPoint, pointCount, slot._bounds ) < pointCount;
+                Internal::writeTriangles( pIndex, slot._indexCount, static_cast<uint32>( slot._baseVertex ), queued._area, pOutIndex + slot._baseIndex, pOutArea + slot._baseIndex / 3 );
+            } );
+            for ( const MeshSlot& slot : listSlot )
+            {
+                bAllAdded = bAllAdded && slot._bRejected == false;
+            }
+        }
+        if ( bAllAdded )
+        {
+            for ( const MeshSlot& slot : listSlot )
+            {
+                _bounds = _bounds.unionWith( slot._bounds );
+            }
+            return;
+        }
+        // 거절된 메시가 있다(깨진 콘텐츠). 모두 되돌리고 하나씩 더한다 — 까닭을 알리고 그 메시만 빼는 일은 `addTriangles` 가 안다.
+        _listVertex.resize( baseVertex );
+        _listIndex.resize( baseIndex );
+        _listTriangleArea.resize( baseIndex / 3 );
+        for ( const QueuedMesh& queued : listQueued )
+        {
+            const vector<uint32>& listIndex = queued._mesh->getIndices();
+            if ( addTriangles( queued._mesh->getCPUView().getVertices(), listIndex.data(), static_cast<uint32>( listIndex.size() ), queued._world, queued._area ) == false )
+                reportLeftOut( queued._ownerName.view(), "render mesh" );
+        }
     }
 
     bool NavMeshGeometry::addTriangles( vector_reference<const MeshVertex> listVertex, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area )
@@ -362,6 +494,7 @@ namespace sw
     void NavMeshGeometry::rebuildSpatialIndex( float32 cellSize )
     {
         using Internal = NavMeshGeometryInternal;
+        SW_ASSERT( _listQueuedMesh.empty() );
         _listCellStart.clear();
         _listCellTriangle.clear();
         _indexGrid                = GridTopology{};
@@ -501,6 +634,7 @@ namespace sw
 
     uint64 NavMeshGeometry::computeHash() const
     {
+        SW_ASSERT( _listQueuedMesh.empty() );
         Hasher hasher;
         NavMeshGeometryInternal::addPoints( hasher, _listVertex.data(), _listVertex.size() );
         hasher.add( reinterpret_cast<const uint8*>( _listIndex.data() ), _listIndex.size() * sizeof( uint32 ) );
