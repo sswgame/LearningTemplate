@@ -74,7 +74,7 @@
 - 전체 검증을 빌드 시간을 빼고 20 분 안으로 줄인다(사용자 결정 2026-12-29, 어림은 `reports/testspeed2.md` 1 절):
   - 가장 긴 줄 `Scenario.hub.onebackend` 를 나눈다. 이번 큰 묶음(847 커밋, 2026-12-31)은 빌드를 빼고 약 24 분이었다: changed 1 분 15 초 · cpu 38 초 · gpu-release 22 분 24 초(실패 4 건이 있던 실행), 그 가운데 이 줄이 13 분 25 초, `Scenario.hub` 11 분 6 초, `Scenario.hub.shooter3d` 8 분 32 초.
   - 게임 인스턴스가 설 때마다 다시 하는 남은 일을 줄인다: `localizationAndInputMap` 150 ms · `audioAndCharacterData` 123 ms(지난 측정 — gamesettings · 로딩 팁을 뺀 뒤 다시 잰다), 오디오의 엔진 쪽 검사 · 사본 · 클립 요청(`AudioEngine::loadEventLibrary`).
-  - 프로세스마다 한 번씩 도는 내비메시 굽기(146 ~ 235 ms)를 줄인다. 구운 타일 캐시(`NavMeshBakeCacheSubsystem`)는 항목을 비우지 않는다: 런타임에 씬을 지어 내는 게임이 생기면 바이트 상한을 두고, 캐시 통계에 항목 수를 올린다.
+  - 내비메시의 게임 스레드 남은 몫(기하 모으기 13 ~ 39 ms · 입력 해시 · 타일 끼우기 · 군중 만들기)을 줄인다. 구운 타일은 디스크 캐시(`DerivedDataCache`)에 남는다. 효과는 `editor.load.net_simulation` 을 두 번 돌려 두 번째의 `GT.Navigation.createNavMesh` 로 잰다.
   - 혼자 도는 항목(`RUN_SERIAL`)의 남은 4 곳을 줄인다: `close_window`(전경 · 커서) · `play_reload`(빌드 트리의 모듈을 다시 짓는다) · `device_lost` · `device_recreate`(`RemoveDevice` 가 다른 프로세스에 닿지 않는다는 근거를 공식 문서에서 찾지 못했다).
 - 시나리오 실행 시간을 줄인다(`EditorWaitStable` · `WaitUntil` · OpenGL 시작 멈춤 · 작은 시나리오 모으기). 긴 시나리오의 규칙 단언은 단위 테스트로 내렸으니(개편 T7) 병합 검증에서 시나리오별 시간을 다시 재고 긴 것부터 한다.
 - `gv_timeScale` 을 직접 거는 시나리오 4 곳을 옮긴다: `character_surface` 는 골든 `rain` · `snow` 를 다시 기록하며, `auto_exposure` 는 그린 대기에 배율을 거는 기능을 실행기에 낸 뒤.
