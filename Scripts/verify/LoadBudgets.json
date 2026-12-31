@@ -35,7 +35,8 @@
         "_minLargeBytes": 65536,
         "_listWaitScope": [
             "RT.BeginFrame",
-            "GT.Packet.submit"
+            "GT.Packet.submit",
+            "GT.Scene.serviceJob.ScenePhysicsStepLaunchSubsystem"
         ],
         "_maxOnlineP95Ratio": 3.0,
         "_minOnlineP95Milliseconds": 200.0
