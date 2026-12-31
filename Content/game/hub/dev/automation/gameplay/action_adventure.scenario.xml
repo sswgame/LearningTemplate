@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  시네마틱 액션(회수 무기 · 처형 · 분노 · 듣기 · 동행 · 장치 · 수집품 · 제작 · 진동 · 흩어짐) — 무대 maps/gameplay/action_adventure_demo, 데이터 definitions/cutscene. 값으로 판정한다(골든 없음).
+  시네마틱 액션(회수 무기 · 처형 · 분노 · 듣기 · 동행 · 장치 · 수집품 · 제작 · 진동 · 흩어짐 · 공격 차례표) — 무대 maps/gameplay/action_adventure_demo, 데이터 definitions/cutscene. 값으로 판정한다(골든 없음).
   실행: App -scenario=dev/game/automation/gameplay/action_adventure.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
-<Scenario name="game.gameplay.action_adventure" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.gameplay.action_adventure" fixedDelta="0.0166667" timeoutFrames="9000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="guid:8185b424d6ae49b69346e1988d9b367c"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<AdvanceSimulation frames="10"/>
@@ -105,5 +105,21 @@
 	<WaitUntil watch="Object.Property" target="Director" key="CinematicActionDemoComponent._breathCount" equals="1" timeoutFrames="60"/>
 	<DevCommand line="cine.breath Director 0"/>
 	<WaitUntil watch="Object.DistanceTo" target="Feather" key="FeatherMark" atLeast="0.4" timeoutFrames="180"/>
+
+	<!-- 공격 차례표: 결투자 셋 가운데 보통 난이도는 둘만 치고, 쉬움은 하나가 돌아가며, 어려움은 셋이다. 꺼진 적은 표를 놓는다 -->
+	<DevCommand line="object.place Hero 25 0 -25"/>
+	<WaitUntil watch="AttackTicket.Holders" target="Hero" equals="2" timeoutFrames="300"/>
+	<DevCommand line="exec Director setRule difficulty 0"/>
+	<WaitUntil watch="AttackTicket.Holders" target="Hero" equals="1" timeoutFrames="10"/>
+	<WaitUntil watch="AI.State" target="DuelistBrain1" is="Attack" timeoutFrames="600"/>
+	<WaitUntil watch="AI.State" target="DuelistBrain2" is="Attack" timeoutFrames="600"/>
+	<WaitUntil watch="AI.State" target="DuelistBrain3" is="Attack" timeoutFrames="600"/>
+	<Expect watch="AttackTicket.Holders" target="Hero" equals="1"/>
+	<DevCommand line="exec Director setRule difficulty 2"/>
+	<WaitUntil watch="AttackTicket.Holders" target="Hero" equals="3" timeoutFrames="10"/>
+	<DevCommand line="object.active Duelist1 0"/>
+	<WaitUntil watch="AttackTicket.Holders" target="Hero" equals="2" timeoutFrames="10"/>
+	<DevCommand line="object.active Duelist1 1"/>
+	<DevCommand line="exec Director setRule difficulty 1"/>
 	<Pass/>
 </Scenario>
