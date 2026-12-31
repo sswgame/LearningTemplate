@@ -526,6 +526,12 @@ namespace sw::test
         /** @brief 종류마다 핸들을 내고 센다. 상수 버퍼는 0 으로 채운 CPU 메모리를 든다(렌더러의 엔진 상수 링 · 컴퓨트 상수 버퍼가 선다). */
         RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) override
         {
+            // 구조 버퍼의 첫 내용 올리기는 실패를 로그로 남기고 버퍼를 놓는다(`destroyBufferNative` 가 같은 잠금을 쥔다) — 잠금을 놓은 뒤에 부른다.
+            if ( desc._type == RHIBufferType::Structured )
+            {
+                const RHIBufferHandle buffer = makeStructuredBuffer( desc );
+                return buffer != nullptr ? uploadInitialContent( buffer, desc ) : nullptr;
+            }
             const scoped_lock<mutex> lock{ _bufferLock };
             switch ( desc._type )
             {
@@ -539,14 +545,7 @@ namespace sw::test
                 }
                 case RHIBufferType::Structured:
                 {
-                    ++_structuredCreateCount;
-                    _lastStructuredElementCount = desc._elementCount;
-                    if ( _failStructuredElementCount != 0 && desc._elementCount == _failStructuredElementCount )
-                    {
-                        ++_failedStructuredCreateCount;
-                        return nullptr;
-                    }
-                    return uploadInitialContent( makeBuffer(), desc );
+                    break; // 위에서 돌려줬다
                 }
                 case RHIBufferType::GPUVertex:
                 {
@@ -571,6 +570,19 @@ namespace sw::test
                 }
             }
             return nullptr;
+        }
+        /** @brief 구조 버퍼 하나를 셉니다. 만들기를 실패시키기로 한 원소 수면 nullptr 입니다. */
+        RHIBufferHandle makeStructuredBuffer( const RHIBufferDesc& desc )
+        {
+            const scoped_lock<mutex> lock{ _bufferLock };
+            ++_structuredCreateCount;
+            _lastStructuredElementCount = desc._elementCount;
+            if ( _failStructuredElementCount != 0 && desc._elementCount == _failStructuredElementCount )
+            {
+                ++_failedStructuredCreateCount;
+                return nullptr;
+            }
+            return makeBuffer();
         }
         /** @brief 상수 버퍼는 만든 크기, 나머지는 `_bufferAccessBytes` 입니다. */
         uint64 findBufferAccessBytesNative( RHIBufferHandle buffer ) const override
