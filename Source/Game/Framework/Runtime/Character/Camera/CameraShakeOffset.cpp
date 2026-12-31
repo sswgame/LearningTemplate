@@ -52,9 +52,6 @@ namespace sw
     {
     }
 
-    void CameraImpulseListener::addImpulse( const CameraImpulseDef& def, const float3& origin )
-    { addImpulse( def, origin, 0 ); }
-
     void CameraImpulseListener::addImpulse( const CameraImpulseDef& def, const float3& origin, uint32 playID )
     {
         if ( def._duration <= Duration::zero() || def._amplitude <= 0.0f )

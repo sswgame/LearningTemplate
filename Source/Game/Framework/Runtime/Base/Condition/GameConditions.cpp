@@ -195,8 +195,7 @@ namespace sw
     void GameConditions::fillWritableFlags( const GameObjectManager* pManager, const GameObject* pSubject, GameplayContext& outContext )
     {
         fillFlags( pManager, pSubject, outContext );
-        IGameFlagsOwner* const pOwner = IGameFlagsOwner::findWritableOwner( pManager );
-        outContext.set<GameFlagsWriteContextKey>( pOwner != nullptr ? pOwner->findOpenFlags( FlagScope::World, nullptr ) : nullptr );
+        outContext.set<GameFlagsWriteContextKey>( IGameFlagsOwner::findWritableWorldFlags( pManager ) );
     }
 
     const GameFlags* GameConditions::findFlags( const GameplayContext& context, const FlagName& flag )

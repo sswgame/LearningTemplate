@@ -12,7 +12,6 @@
 #include "Engine/Gameplay/Behavior/GameplayContext.h"
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaCatalog.h"
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
@@ -142,8 +141,7 @@ namespace sw
         _pWallet->add( getCurrencyName(), pEnemy->_currency );
         if ( pEnemy->_lootTable.empty() == false )
         {
-            GameplayContext context;
-            context.set<GameFlagsContextKey>( &flags ); // 줄 조건은 판의 플래그로 본다
+            const GameplayContext context = flags.makeContext(); // 줄 조건은 판의 플래그로 본다
             (void)_pLoot->roll( pEnemy->_lootTable, &context, random, outDrops );
         }
         pushEvent( MetroidvaniaDeathRestEventType::EnemyKilled, pEnemy->_id, pEnemy->_currency );

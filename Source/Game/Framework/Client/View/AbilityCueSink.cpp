@@ -369,6 +369,10 @@ namespace sw
             PlayerConditions::fill( *pOwner, &manager, context );
             context.set<SubjectTagsSlot>( &pOwner->getTags() );
         }
+        else
+        {
+            GameConditions::fillFlags( &manager, nullptr, context ); // 대상이 죽은 원샷도 월드 플래그는 읽는다
+        }
         return entry._pItem->_condition.evaluate( context );
     }
 

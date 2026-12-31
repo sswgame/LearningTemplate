@@ -63,8 +63,8 @@ namespace sw
     public:
         CameraImpulseListener();
 
-        /** @brief 충격을 더합니다. 원점과 모양을 받으며, 진행 중인 것과 겹쳐 더해집니다. */
-        void addImpulse( const CameraImpulseDef& def, const float3& origin );
+        /** @brief 충격을 더합니다. 원점과 모양을 받으며, 진행 중인 것과 겹쳐 더해집니다. @p playID 는 멈춤 요청이 찾는 번호이고 0 은 도중에 멈추지 않는 충격입니다. */
+        void addImpulse( const CameraImpulseDef& def, const float3& origin, uint32 playID = 0 );
         /** @brief 씬의 흔들림 채널(`CameraRegistry::getShakeChannel`)이 낸 요청을 충격으로 더합니다. 멈춤 요청이면 같은 번호의 충격을 뺍니다. */
         void addRequest( const CameraShakeRequest& request );
         /** @brief 시간을 흘리고 끝난 것을 뺍니다. */
@@ -93,9 +93,6 @@ namespace sw
             /** @brief 거리 감쇠와 시간 감쇠를 뺀 지금의 크기 비율(0..1)입니다. */
             float32 computeEnvelope() const;
         };
-
-        /** @brief 충격을 멈춤 번호와 함께 더합니다. 번호 0 은 도중에 멈추지 않는 충격이다. */
-        void addImpulse( const CameraImpulseDef& def, const float3& origin, uint32 playID );
 
     private:
         vector<Impulse> _listImpulse;

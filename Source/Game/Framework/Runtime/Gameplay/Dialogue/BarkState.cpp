@@ -113,7 +113,7 @@ namespace sw
         actionContext._world = context;
         for ( const GameActionCall& call : pPicked->_listAction )
         {
-            (void)call.invoke( actionContext ); // 실패는 동작 추적(`action.trace`)이 남긴다
+            (void)call.invoke( actionContext ); // 실패는 상태 변경 이력(`state.changes on Action`)이 남긴다
         }
         return pPicked;
     }

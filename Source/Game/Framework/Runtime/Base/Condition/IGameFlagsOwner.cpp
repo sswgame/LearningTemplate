@@ -26,6 +26,12 @@ namespace sw
         return bWritable ? findOpenOwner( pManager ) : nullptr;
     }
 
+    GameFlags* IGameFlagsOwner::findWritableWorldFlags( const GameObjectManager* pManager )
+    {
+        IGameFlagsOwner* const pOwner = findWritableOwner( pManager );
+        return pOwner != nullptr ? pOwner->findOpenFlags( FlagScope::World, nullptr ) : nullptr;
+    }
+
     IGameFlagsOwner* IGameFlagsOwner::findOpenOwner( const GameObjectManager* pManager )
     {
         if ( pManager == nullptr )
