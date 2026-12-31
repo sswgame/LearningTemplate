@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/DevCounter.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Delegate/Delegate.h"
@@ -45,12 +46,13 @@ namespace sw
      * @brief 경로에서 파싱한 에셋을 찾아 나눠 주는 공통 구현입니다(문서 · 스타일 시트는 `UIDocumentCacheSubsystem`, 위젯 겉모습은 `UIWidgetSkinSubsystem` 이 값 멤버로 가집니다).
      * @details 텍스트는 메모리 텍스트(`registerMemoryText`, 테스트와 도구), 에셋(팩, `Content/`), 절대 경로 순서로 찾는다.
      *          실패는 캐시에 남기지 않는다(고치면 다음 요청이 다시 읽는다). 다시 읽기(`reload`)가 실패하면 기존 에셋을 그대로 두고 오류를 남긴다
-     *          (실패가 화면을 지우지 않으며, 현지화 `reloadChangedFile` 과 같은 규칙이다). 게임 스레드에서만 쓴다.
+     *          (실패가 화면을 지우지 않으며, 현지화 `reloadChangedFile` 과 같은 규칙이다).
+     *          읽기(`loadAsset`)는 워커에서도 부른다(에디터 UI 미리보기의 미리 읽기). 나머지 — 다시 읽기 · 비우기 · 메모리 글 등록 · 프리로드 — 는 게임 스레드에서만 쓴다.
      *          변형: 같은 경로를 바꿔 끼운 태그(`AssetComposer::withTagOverride` — 에디터 UI 미리보기의 기기 견본)로 합친 에셋은 경로 + 태그를 열쇠로 따로 든다.
      *          글은 하나라 핫 리로드 · 태그 다시 읽기(`reload`)는 그 경로의 엔진 판과 변형을 모두 다시 읽고 알림은 한 번이다.
      *          언리얼 위젯 디자이너가 미리보기 기기마다 위젯을 따로 짓는 것과 같은 자리다(기억) — 게임 UI 가 쓰는 엔진 판은 그대로다.
      *          칸은 프리팹과 같은 공용 강한 참조 표(`AssetLoadTable`, `AssetRetention::Strong`)에 든다. 찾을 때마다 잡는 표의 잠금은 다툼 없는 잠금 하나이고,
-     *          찾기마다 짓는 열쇠 문자열(`toCacheKey` · `makeKey`)보다 싸다. 읽기 · 파싱은 동기라 진행 중 로드는 없다.
+     *          찾기마다 짓는 열쇠 문자열(`toCacheKey` · `makeKey`)보다 싸다. 읽기 · 파싱은 부른 스레드에서 끝나 진행 중 로드는 없다 — 두 스레드가 같은 칸을 함께 읽으면 먼저 넣은 쪽을 나눠 받는다.
      */
     REFLECT( DevReflect )
     class SW_API UITextAssetCache final : public AssetCacheBase
@@ -136,18 +138,19 @@ namespace sw
         [[nodiscard]] bool readText( const string& key, const AssetID& assetID, string& outText ) const;
         /** @brief @p text 를 경로 @p path · 바꿔 끼운 태그 @p tagOverride 의 합성 문맥으로 파싱합니다. */
         [[nodiscard]] expected<shared_ptr<const void>> parseText( string_view text, string_view path, const AssetTagSet& tagOverride );
-        /** @brief 파싱한 에셋 @p entry 를 열쇠 @p key 로 표에 넣습니다. */
-        void hold( const string& key, Entry entry );
+        /** @brief 파싱한 에셋 @p entry 를 열쇠 @p key 로 표에 넣고 표의 에셋을 돌려줍니다. @p generation 은 글을 읽기 앞에 받은 표의 세대다(그 뒤 비웠으면 넣지 않는다 — `AssetLoadTable::finishLoad`). */
+        shared_ptr<const void> hold( const string& key, Entry entry, uint32 generation );
 
     private:
-        AssetLoadTable<EntryPolicy>   _table;               ///< 열쇠(`makeKey`)에서 파싱한 에셋을 찾는 표입니다.
-        unordered_map<string, string> _mapPathToMemoryText; ///< 정규화한 경로에서 메모리 텍스트를 찾는 맵입니다.
-        UIAssetReloadedEvent          _onReloaded;
-        const utf8*                   _pAssetTypeName;
-        const utf8*                   _pAssetLabel;
-        UITextAssetParseFunction      _pParse;
-        const AssetTypeDesc*          _pPinType; ///< 프리로드가 맡기는 종류(맡지 않으면 nullptr)
-        UITextAssetPinnedDelegate     _onPinned;
+        AssetLoadTable<EntryPolicy>                        _table; ///< 열쇠(`makeKey`)에서 파싱한 에셋을 찾는 표입니다.
+        mutable mutex                                      _memoryTextMutex;
+        unordered_map<string, string> _mapPathToMemoryText SW_GUARDED_BY( _memoryTextMutex ); ///< 정규화한 경로에서 메모리 텍스트를 찾는 맵입니다.
+        UIAssetReloadedEvent                               _onReloaded;
+        const utf8*                                        _pAssetTypeName;
+        const utf8*                                        _pAssetLabel;
+        UITextAssetParseFunction                           _pParse;
+        const AssetTypeDesc*                               _pPinType; ///< 프리로드가 맡기는 종류(맡지 않으면 nullptr)
+        UITextAssetPinnedDelegate                          _onPinned;
         PROPERTY( NoSave )
         SW_DEV_MEMBER( DevCounter )
         _parseCount;

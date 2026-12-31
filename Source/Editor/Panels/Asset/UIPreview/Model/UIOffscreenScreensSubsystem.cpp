@@ -56,7 +56,7 @@ namespace sw::editor
         _pUI = nullptr;
     }
 
-    UIScreenHandle UIOffscreenScreensSubsystem::open( string_view documentPath, string_view targetPath )
+    UIScreenHandle UIOffscreenScreensSubsystem::open( string_view documentPath, string_view targetPath, const UIViewport& viewport )
     {
         if ( _pUI == nullptr )
         {
@@ -64,7 +64,8 @@ namespace sw::editor
             _updateSubscription = _pUI->onUpdateAfterLayout().add( SW_DELEGATE_METHOD( Delegate<void( RealSeconds )>, &UIOffscreenScreensSubsystem::update, this ) );
             _canvasSubscription = _pUI->onCollectCanvasTargets().add( SW_DELEGATE_METHOD( Delegate<void( vector<CanvasTargetDrawList>& )>, &UIOffscreenScreensSubsystem::appendCanvases, this ) );
         }
-        unique_ptr<UIScreen> screen = _pUI->getScreenDocuments().createScreen<UIScreen>( documentPath );
+        const AssetTagSet    screenTags = _pUI->getScaleSettings().makeScreenTags( viewport ).value_or( AssetTagSet{} );
+        unique_ptr<UIScreen> screen     = _pUI->getScreenDocuments().createScreen<UIScreen>( documentPath, screenTags );
         if ( screen == nullptr )
             return kInvalidUIScreenHandle; // 오류는 문서 생성 단계가 남겼다
         // 애니메이션은 등록만 됐다 — 스택 밖 화면은 `Open` 을 틀지 않아 문서 값 그대로다(미리보기가 고른 것만 튼다).

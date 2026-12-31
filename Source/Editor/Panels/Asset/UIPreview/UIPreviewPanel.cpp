@@ -190,6 +190,8 @@ namespace sw::editor
     private:
         /** @brief 미리보기를 닫습니다. 다음 그리기의 `syncPreview` 가 열린 경로(이 읽기 뒤의 @p path)를 디스크에서 다시 짓는다. 고친 값은 버린다. */
         ReadResult loadDocument( string_view path ) override;
+        /** @brief 문서 · 조각 · 시트는 워커가 캐시에 읽는다(`UIPreviewViewModel::prepareRead`). */
+        bool prepareDocumentRead( string_view path, EditorDocumentPreparedRead& /*outPrepared*/ ) override { return _model.prepareRead( path ); }
 
     private:
         /** @brief 처음 여는 문서입니다(`UIPreviewViewModel::getDefaultDocument`). */
@@ -1031,6 +1033,12 @@ namespace sw::editor
         {
             _model.resetWatchValues();
             drawEmptyState( SW_LOCKEY( "EditorUIPreview", "UINotRunning" ) );
+            return;
+        }
+        if ( isDocumentLoaded() == false )
+        {
+            _model.resetWatchValues(); // 앞 문서의 값을 새 문서의 것으로 읽지 않게
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "ReadingDocument" ) );
             return;
         }
         drawToolbar();

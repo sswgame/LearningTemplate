@@ -17,6 +17,9 @@
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Style/UIStylePass.h"
 #include "Engine/UI/Style/UIStyleResolver.h"
+#include "Engine/UI/Style/UIThemeSubsystem.h"
+#include "Engine/UI/Style/UIWidgetSkin.h"
+#include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widget/CheckBoxWidget.h"
@@ -30,9 +33,13 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Compose/ScopedAssetTags.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
+#include "Unit/Engine/Platform/Input/InputTestUtil.h"
 #include "Unit/Engine/UI/Document/UIDocumentCacheSubsystemTestAccess.h"
 #include "Unit/Engine/UI/Screen/UIScreenTestAccess.h"
+#include "Unit/Engine/UI/UISubsystemTestAccess.h"
 #include "Unit/Engine/UI/Widget/TextWidgetTestAccess.h"
 #include "Unit/Engine/UI/WidgetTree/WidgetTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -463,6 +470,61 @@ SW_TEST_CASE( UIDocumentTest, TagOverrideVariantsAreCachedApart )
     SW_REQUIRE_TRUE( wide != nullptr && narrow != nullptr );
     SW_EXPECT_EQUAL( string( "Wide" ), TypeCastUtil::castTo<const TextWidget>( wide.get() )->getText() );
     SW_EXPECT_EQUAL( string( "Narrow" ), TypeCastUtil::castTo<const TextWidget>( narrow.get() )->getText() );
+}
+
+/** @brief [UIDocumentTest] 여러 스레드가 같은 문서를 함께 읽어도 모두 표에 든 한 객체를 받는다(에디터 미리보기가 워커에서 미리 읽는 동안 게임 스레드도 읽는다) */
+SW_TEST_CASE( UIDocumentTest, ConcurrentLoadsShareOneDocument )
+{
+    constexpr const utf8*    kPath = "engine/ui/shared.ui.xml";
+    UIDocumentCacheSubsystem cache;
+    UIDocumentCacheSubsystemTestAccess::registerMemoryDocument( cache, kPath, makeDocument( "<TextWidget _name=\"Title\" _text=\"Shared\"/>" ) );
+    array<shared_ptr<const UIDocumentAsset>, 4> arrDocument{};
+    {
+        vector<thread> listThread;
+        for ( shared_ptr<const UIDocumentAsset>& document : arrDocument )
+        {
+            listThread.emplace_back( ThreadTestAccess::getKey(), "TestWorker", [&cache, &document]()
+            { document = cache.loadDocument( kPath ).value_or( nullptr ); } );
+        }
+    } // 소멸이 끝을 기다린다
+    for ( const shared_ptr<const UIDocumentAsset>& document : arrDocument )
+    {
+        SW_REQUIRE_TRUE( document != nullptr );
+        SW_EXPECT_TRUE( document.get() == arrDocument[0].get() );
+    }
+}
+
+/** @brief [UIDocumentTest] 화면을 처음부터 태그 변형으로 지으면 엔진 판을 읽지 않고, 같은 태그를 다시 걸어도 새로 짓지 않는다. 예전 미리보기는 엔진 판을 지었다가 버렸다 */
+SW_TEST_CASE( UIDocumentTest, ScreenIsBuiltOnceForItsTagOverride )
+{
+    constexpr const utf8*       kPath = "engine/ui/adaptive.ui.xml";
+    const test::ScopedAssetTags tagScope{ AssetTagSet{} };
+    AssetTagSet                 tagOverride;
+    tagOverride.add( "screen.compact" );
+    UIDocumentCacheSubsystem cache;
+    UIDocumentCacheSubsystemTestAccess::registerMemoryDocument( cache, kPath, makeDocument( "<TextWidget _name=\"Title\" _text=\"Wide\"><_when _if=\"screen.compact\" _text=\"Narrow\"/></TextWidget>" ) );
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
+    {
+        UISubsystem uiSystem;
+        SW_REQUIRE_TRUE( UISubsystemTestAccess::initialize( uiSystem, input, nullptr, AssetID{} ) );
+        UIScreenDocuments& documents = uiSystem.getScreenDocuments();
+        documents.unbind(); // 엔진 캐시에 테스트 문서를 남기지 않게 제 캐시로 바꾼다
+        documents.bind( cache, engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>(), engine::EngineScopeUtil::getSubsystem<UIThemeSubsystem>() );
+
+        const DevCounter&          parseCounter = UITextAssetCacheTestAccess::getParseCount( test::ReflectedFieldRead::readReference<UITextAssetCache>( cache, "_documents" ) );
+        const uint64               parseCount   = parseCounter.get();
+        const unique_ptr<UIScreen> screen       = documents.createScreen<UIScreen>( kPath, tagOverride );
+        SW_REQUIRE_TRUE( screen != nullptr );
+        SW_EXPECT_EQUAL( parseCount + 1u, parseCounter.get() );
+        const TextWidget* pTitle = screen->getTree().findWidget<TextWidget>( hashed_string( "Title" ) );
+        SW_REQUIRE_TRUE( pTitle != nullptr );
+        SW_EXPECT_EQUAL( string( "Narrow" ), pTitle->getText() );
+        SW_EXPECT_FALSE( documents.setAssetTagOverride( *screen, tagOverride ) );
+        SW_EXPECT_TRUE( screen->getTree().findWidget<TextWidget>( hashed_string( "Title" ) ) == pTitle );
+        UISubsystemTestAccess::shutdown( uiSystem );
+    }
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /** @brief [UIDocumentTest] 프리로드: 문서를 고정하면 조각 문서와 시트까지 읽어 둔다. 캐시마다 제 종류만 맡고, 기본 에셋 표의 문서 칸은 시작 때 읽는다 */

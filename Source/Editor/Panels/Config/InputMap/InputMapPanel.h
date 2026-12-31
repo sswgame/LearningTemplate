@@ -112,6 +112,8 @@ namespace sw::editor
     private:
         /** @brief 기반이 고른 경로 @p path 의 맵을 읽습니다. 읽지 못하면 `Invalid` 라 저장이 막히고 편집 중인 바인딩은 그대로다. */
         ReadResult loadDocument( string_view path ) override;
+        /** @brief 맵 파일 하나는 워커가 읽는다(`InputMapViewModel::prepareRead`). */
+        bool prepareDocumentRead( string_view path, EditorDocumentPreparedRead& outPrepared ) override { return _model.prepareRead( path, outPrepared ); }
 
     private:
         /** @brief 처음 여는 맵입니다(`InputMapViewModel::getDefaultDocument`). */

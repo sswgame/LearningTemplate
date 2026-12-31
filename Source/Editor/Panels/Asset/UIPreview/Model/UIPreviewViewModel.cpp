@@ -74,6 +74,7 @@ namespace sw::editor
         , _error{}
         , _language{}
         , _viewParams{}
+        , _readJob{}
         , _animation{}
         , _pointer{}
         , _viewport{}
@@ -113,6 +114,69 @@ namespace sw::editor
     {
         if ( _onTargetReleasing.isBound() )
             _onTargetReleasing();
+    }
+
+    bool UIPreviewViewModel::prepareRead( string_view path )
+    {
+        UIDocumentCacheSubsystem* const pDocuments = editor::EditorSubsystem::findSubsystem<UIDocumentCacheSubsystem>();
+        const bool                      bCanBuild  = isUIRunning() && pDocuments != nullptr;
+        if ( path.empty() || bCanBuild == false )
+            return true; // 읽을 것이 없거나 읽어도 짓지 못한다(창이 그 까닭을 보인다)
+        ReadRequest request{};
+        request._path                  = path;
+        request._resolutionTable       = getResolutionTableID();
+        request._uiScale               = findUISystem()->getScaleSettings();
+        request._viewParams            = _viewParams;
+        request._pDocuments            = pDocuments;
+        const UIThemeDef* const pTheme = getThemeController().findTheme( _viewParams.getTheme() );
+        if ( pTheme != nullptr )
+        {
+            for ( const AssetRef<UIStyleSheetAsset>& sheet : pTheme->_listStyleSheet )
+            {
+                request._listThemeSheet.push_back( string{ string_view{ sheet } } );
+            }
+        }
+        const PreparedRead* const pRead = _readJob.prepare<&UIPreviewViewModel::readInBackground>( "Editor.UIPreview.Read", std::move( request ) );
+        if ( pRead == nullptr )
+            return false;
+        if ( _viewParams.isResolutionTableAttempted() == false )
+            _viewParams = pRead->_viewParams; // 표를 읽기 앞에는 보기 설정을 고칠 자리(도구 막대)가 그려지지 않았다
+        _readJob.discard();                   // 문서는 캐시에 있다 — 남기면 같은 문서를 다시 열 때 읽지 않은 것을 읽었다고 답한다
+        return true;
+    }
+
+    optional<UIPreviewViewModel::PreparedRead> UIPreviewViewModel::readInBackground( const ReadRequest& request, const StopToken& stopToken )
+    {
+        PreparedRead read{ request._path, request._viewParams };
+        read._viewParams.loadResolutionTable( request._resolutionTable );
+        const UIResolutionPreset* const pResolution = read._viewParams.findResolution();
+        if ( pResolution == nullptr )
+            return read; // 견본이 없으면 미리보기를 세우지 않는다(`syncPreview` 가 알린다)
+        // `UIOffscreenScreensSubsystem::open` 이 고르는 변형과 같은 태그다. 읽지 못한 것은 캐시에 남지 않아 짓기가 다시 읽고 오류를 남긴다.
+        const UIViewport          viewport   = read._viewParams.makeViewport( request._uiScale, *pResolution );
+        const AssetTagSet         screenTags = request._uiScale.makeScreenTags( viewport ).value_or( AssetTagSet{} );
+        UIDocumentCacheSubsystem& documents  = *request._pDocuments;
+        vector<string>            listSheet  = documents.collectDocumentChain( request._path, screenTags )._listStyleSheet;
+        listSheet.insert( listSheet.end(), request._listThemeSheet.begin(), request._listThemeSheet.end() );
+        for ( const string& sheet : listSheet )
+        {
+            if ( stopToken.isStopRequested() )
+                return nullopt;
+            (void)documents.loadStyleSheet( sheet, screenTags );
+        }
+        return read;
+    }
+
+    AssetID UIPreviewViewModel::getResolutionTableID()
+    {
+        return AssetID{ editor::EditorSubsystem::getSubsystem<const EditorDefaultAssets>()._uiResolutionPresets.get() };
+    }
+
+    const UIResolutionPreset* UIPreviewViewModel::loadSelectedResolution()
+    {
+        if ( _viewParams.isResolutionTableAttempted() == false )
+            _viewParams.loadResolutionTable( getResolutionTableID() ); // 미리 읽지 않고 바로 연 길(다시 읽기)이다
+        return _viewParams.findResolution();
     }
 
     void UIPreviewViewModel::openDocument()
@@ -190,7 +254,7 @@ namespace sw::editor
             const string documentText{ documentPath };
             notifyTargetReleasing(); // 크기가 바뀌면 렌더 텍스처도 새것이다
             closePreview();          // 포인터 · 포커스를 놓고 화면을 닫는다(되돌리기 세대도 올린다)
-            _screen             = offscreen.open( documentText, targetPath );
+            _screen             = offscreen.open( documentText, targetPath, _viewport );
             _openedDocument     = documentText;
             _targetPath         = targetPath;
             _error              = _screen == kInvalidUIScreenHandle ? SW_LOCKEY( "EditorUIPreview", "BuildFailed" ) : "";
@@ -905,18 +969,20 @@ namespace sw::editor
     {
     }
 
-    const UIResolutionPreset* UIPreviewViewModel::ViewParams::loadResolution()
+    void UIPreviewViewModel::ViewParams::loadResolutionTable( const AssetID& tableID )
     {
-        if ( _bResolutionTableAttempted == false )
-        {
-            // 테이블 경로는 에디터 기본 에셋 테이블이 원본이다. 읽지 못하면(이유는 테이블이 알린다) 목록이 비어 미리보기를 세우지 않는다.
-            _bResolutionTableAttempted = SW_TRUE;
-            if ( _resolutionTable.loadFromAsset( AssetID{ editor::EditorSubsystem::getSubsystem<const EditorDefaultAssets>()._uiResolutionPresets.get() } ) == false )
-                return nullptr;
+        if ( _bResolutionTableAttempted == SW_TRUE )
+            return;
+        // 읽지 못하면(이유는 테이블이 알린다) 목록이 비어 미리보기를 세우지 않는다.
+        _bResolutionTableAttempted = SW_TRUE;
+        if ( _resolutionTable.loadFromAsset( tableID ) )
             _resolutionIndex = _resolutionTable.findDefaultIndex();
-        }
+    }
+
+    const UIResolutionPreset* UIPreviewViewModel::ViewParams::findResolution() const
+    {
         if ( _resolutionIndex >= _resolutionTable._listResolution.size() )
-            return nullptr; // 표를 읽지 못했다(위에서 nullptr 을 돌려준 뒤의 호출)
+            return nullptr; // 표를 읽지 못했다
         return &_resolutionTable._listResolution[_resolutionIndex];
     }
 

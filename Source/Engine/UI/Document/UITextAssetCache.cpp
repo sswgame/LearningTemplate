@@ -16,6 +16,7 @@ namespace sw
     UITextAssetCache::UITextAssetCache( const utf8* pAssetTypeName, const utf8* pAssetLabel, UITextAssetParseFunction pParse )
         : AssetCacheBase{ AssetCacheBase::Tracking::counted( pAssetTypeName ) } // 캐시는 엔진 범위마다 있어(엔진을 다시 세우면 새 캐시) 같은 이름의 칸을 이어 쓴다
         , _table{ kMemoryTag }
+        , _memoryTextMutex{}
         , _mapPathToMemoryText{}
         , _onReloaded{}
         , _pAssetTypeName{ pAssetTypeName }
@@ -77,26 +78,29 @@ namespace sw
 
         getCacheStats().recordMiss();
         const ScopedMemoryTag memoryScope{ kMemoryTag };
+        const uint32          generation = _table.getGeneration(); // 글을 읽기 앞에 받는다 — 워커가 읽는 사이 다시 읽거나 비우면 옛 글이 표에 들지 않는다
         string                text;
         if ( readText( normalized, AssetID{ path }, text ) == false )
             return unexpected( Error{ Error::Type::NotFound, "the UI text asset was not found", path }.appendDetail( " (" ).appendDetail( _pAssetLabel ).appendDetail( ")" ) );
         expected<shared_ptr<const void>> asset = parseText( text, path, tagOverride );
-        if ( asset.has_value() )
-            hold( key, Entry{ normalized, tagOverride, *asset } );
-        return asset;
+        if ( asset.has_value() == false )
+            return asset;
+        return hold( key, Entry{ normalized, tagOverride, *asset }, generation );
     }
 
-    void UITextAssetCache::hold( const string& key, Entry entry )
+    shared_ptr<const void> UITextAssetCache::hold( const string& key, Entry entry, uint32 generation )
     {
-        // 게임 스레드 전용이라 읽는 사이 표를 비우는 쪽이 없다 — 지금 세대로 넣는다.
-        (void)_table.finishLoad( key, sw::make_shared<Entry>( std::move( entry ) ), 0, _table.getGeneration() );
+        return _table.finishLoad( key, sw::make_shared<Entry>( std::move( entry ) ), 0, generation )->_asset;
     }
 
     void UITextAssetCache::registerMemoryText( string_view path, string_view text )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         const string          key = AssetIndex::toCacheKey( path );
-        _mapPathToMemoryText[key] = string( text );
+        {
+            scoped_lock<mutex> lock{ _memoryTextMutex };
+            _mapPathToMemoryText[key] = string( text );
+        }
         (void)_table.eraseIf( [&key]( const string& /*entryKey*/, const Entry& entry )
         { return entry._path == key; } );
     }
@@ -112,16 +116,22 @@ namespace sw
 
     void UITextAssetCache::clear()
     {
-        _table.clear();
-        _mapPathToMemoryText.clear();
+        {
+            scoped_lock<mutex> lock{ _memoryTextMutex };
+            _mapPathToMemoryText.clear();
+        }
+        _table.clear(); // 글을 먼저 비운다 — 거꾸로면 그 사이 워커가 옛 메모리 글을 새 세대로 표에 넣는다
         getCacheStats().recordClear();
     }
 
     size_t UITextAssetCache::evictDomain( string_view domain )
     {
-        for ( auto it = _mapPathToMemoryText.begin(); it != _mapPathToMemoryText.end(); )
         {
-            it = AssetPaths::isUnderDomain( it->first, domain ) ? _mapPathToMemoryText.erase( it ) : std::next( it );
+            scoped_lock<mutex> lock{ _memoryTextMutex };
+            for ( auto it = _mapPathToMemoryText.begin(); it != _mapPathToMemoryText.end(); )
+            {
+                it = AssetPaths::isUnderDomain( it->first, domain ) ? _mapPathToMemoryText.erase( it ) : std::next( it );
+            }
         }
         return _table.eraseIf( [domain]( const string& /*entryKey*/, const Entry& entry )
         { return AssetPaths::isUnderDomain( entry._path, domain ); } );
@@ -129,11 +139,14 @@ namespace sw
 
     bool UITextAssetCache::readText( const string& key, const AssetID& assetID, string& outText ) const
     {
-        const auto memory = _mapPathToMemoryText.find( key );
-        if ( memory != _mapPathToMemoryText.end() )
         {
-            outText = memory->second;
-            return true;
+            scoped_lock<mutex> lock{ _memoryTextMutex };
+            const auto         memory = _mapPathToMemoryText.find( key );
+            if ( memory != _mapPathToMemoryText.end() )
+            {
+                outText = memory->second;
+                return true;
+            }
         }
         // 낱개 파일 허용 정책은 `AssetIO` 한 곳이 본다(OS 절대 경로 · 작업 경로도 거기서 읽는다) — 실패 뒤 디스크를 다시 읽지 않는다.
         return AssetIO::readTextAsset( assetID, outText );
@@ -171,7 +184,7 @@ namespace sw
             // 강한 표는 칸을 떼고 새로 넣어 바꾼다(`AssetLoadTable::reloadShared` 는 약한 표의 판 사슬이다). 옛 에셋을 쥔 화면은 알림을 받고 다시 짓는다.
             const string entryKey = makeKey( key, tagOverride );
             _table.erase( entryKey );
-            hold( entryKey, Entry{ key, tagOverride, *asset } );
+            (void)hold( entryKey, Entry{ key, tagOverride, *asset }, _table.getGeneration() );
             bReplaced = true;
         }
         if ( bReplaced == false )
