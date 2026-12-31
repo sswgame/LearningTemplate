@@ -1275,7 +1275,7 @@ SW_TEST_CASE( RenderGraphTest, ExecuteParallelWithoutParallelRecordingChainsOneL
 /**
  * @brief [RenderGraphTest] 일이 작으면 한 리스트에 이어 기록하고, 크면 레벨을 넘는 조각으로 나눠 병렬로 기록한다 — 어느 쪽이든 제출한 패스 차례와, 패스마다 앞서 나간 배리어 · 자원 상태가 같다
  * @details 조각 수는 지난 실행이 잰 기록 시간이 정한다. 시간은 패스 콜백이 손시계를 밀어 정하고, 견주는 기준은 첫 실행(이어 기록)이다. 들인 버퍼의 UAV 사슬(A → B → E)과 끝의 되돌림, 한 레벨이 조각 사이에서 갈리는 자리(B | C)가 함께 든다.
- *          변이: 둘째 조각부터 앞 조각의 끝 상태로 심지 않은 채 "이미 그 상태" 로 보면(첫 사용의 전이를 빼면) 배리어 단언이, 끝난 차례대로 제출하면 패스 차례 단언이 진다.
+ *          변이: 마지막에 잰 값만 보면 한 번 튄 뒤의 조각 수 단언이, 둘째 조각부터 앞 조각의 끝 상태로 심지 않은 채 "이미 그 상태" 로 보면(첫 사용의 전이를 빼면) 배리어 단언이, 끝난 차례대로 제출하면 패스 차례 단언이 진다.
  */
 SW_TEST_CASE( RenderGraphTest, ParallelExecutionFollowsMeasuredCostAndKeepsSubmitOrder )
 {
@@ -1336,6 +1336,11 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionFollowsMeasuredCostAndKeepsSubmi
     runAndCheck( 1 ); // 1 us 패스 다섯은 고정 비용보다 적게 줄인다
     passCost = kLongPassCost;
     runAndCheck( 1 ); // 판정은 지난 값(1 us)이고 이번에 1 ms 를 잰다
+    passCost = Duration::fromNanoseconds( 1000 );
+    runAndCheck( 1 ); // 한 번만 튄 값(첫 생성 · 스레드 멈춤)으로는 나누지 않는다
+    passCost = kLongPassCost;
+    runAndCheck( 1 );
+    runAndCheck( 1 ); // 판정은 1 us · 1 ms 가운데 작은 쪽이고 이번에 1 ms 가 두 번 이어진다
     passCost = Duration::fromNanoseconds( 1000 );
     runAndCheck( 6 ); // 1 ms 패스 다섯 — 패스마다 조각이고 되돌림 하나
     runAndCheck( 1 ); // 다시 1 us(겹친 워커의 몫이 섞여도 고정 비용 아래다)
@@ -1825,6 +1830,95 @@ SW_TEST_CASE( RenderGraphTest, ViewsAndMainChunksRecordedTogetherSubmitInViewOrd
     };
     runAndCheck( true, "GFGJGGGG" ); // 프레임 G F, 조인 G J G, 뷰 G, 주 시점의 조각 둘 G G
     runAndCheck( false, "GFGGJGG" ); // 프레임 G F, 그림자 조각 G, 조인 G J G, 읽는 조각 G
+}
+
+/**
+ * @brief [RenderGraphTest] 미룬 포크는 다음 그래프를 기록하는 동안 부른 스레드가 내고, 큐 차례는 바로 낼 때와 같다 — 워커가 모두 바빠도, 병렬 기록을 못 하는 디바이스여도
+ * @details 변이: 부른 스레드의 일을 기록 뒤로 미루면 워커가 없는 실행의 "기록할 때 이미 냈다" 단언이, 조각을 낸 뒤로 미루면 큐 차례가, 내지 않은 포크를 남은 묶음으로 치지 않으면 조인 J 가 빠져 진다.
+ */
+SW_TEST_CASE( RenderGraphTest, HeldAsyncBatchSubmitsWhileTheNextGraphRecords )
+{
+    const hashed_string lightGrid( "LightGrid" );
+    atomic<int32>       callCount{ 0 };
+    RenderGraph         frame;
+    frame.addPass( hashed_string( "Light" ), { RenderGraphBufferUAV{ lightGrid } }, makeCountingPass( callCount ), RHIQueueType::AsyncCompute );
+    frame.setAsyncComputeSupported( true );
+    SW_REQUIRE_TRUE( frame.compile() );
+
+    test::FakeRHIDevice device;
+    device._bAsyncCompute    = SW_TRUE;
+    size_t      eventCount   = 0;
+    RenderGraph view;
+    // 첫 패스는 부른 스레드가 혼자 기록하는 실행에서만 사건 수를 읽는다(워커와 겹치면 제출이 쓰는 목록을 함께 만지게 된다).
+    bool bReadEvents = false;
+    view.addPass( hashed_string( "Shadow" ), { RenderGraphRenderTarget{ hashed_string( "ShadowMap" ) } },
+                  SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&device, &eventCount, &bReadEvents]( const RenderGraphPassContext& )
+    {
+        if ( bReadEvents )
+            eventCount = device._listQueueEvent.size();
+    } ) );
+    view.addPass( hashed_string( "Reader" ), { RenderGraphTextureSRV{ hashed_string( "ShadowMap" ) }, RenderGraphBufferSRV{ lightGrid }, RenderGraphRenderTarget{ hashed_string( "SceneColor" ) } }, makeCountingPass( callCount ) );
+    view.allowAsyncOverlap( hashed_string( "Shadow" ) );
+    view.setAsyncProducer( &frame );
+    view.declareResource( lightGrid, RenderGraphResourceType::External );
+    SW_REQUIRE_TRUE( view.compile() );
+
+    unique_ptr<IRHICommandList> pGraphics = device.createCommandList();
+    unique_ptr<IRHICommandList> pResume   = device.createCommandList();
+    unique_ptr<IRHICommandList> pAsync    = device.createAsyncComputeCommandList();
+    const auto                  runFrame  = [&]( TaskSubsystem& taskManager, const utf8* pExpectedQueue )
+    {
+        const ManualClock clock{ MonotonicMilliseconds{ 0 } };
+        device._listQueueEvent.clear();
+        device._listExecuted.clear();
+        RenderGraphExecutionContext frameContext;
+        pGraphics->beginCommandList();
+        SW_REQUIRE_TRUE( frame.executeOnQueues( frameContext, device, *pGraphics, pAsync.get(), RenderGraphFinalJoin::Deferred, pResume.get() ) );
+        SW_EXPECT_TRUE( frame.hasHeldAsyncBatch() );
+        SW_EXPECT_TRUE( device._listQueueEvent.empty() );
+        SW_EXPECT_TRUE( RenderGraphTestAccess::hasPendingAsync( frame ) );
+        SW_EXPECT_TRUE( static_cast<test::FakeRHICommandList*>( pGraphics.get() )->_bOpen == SW_FALSE );
+        SW_EXPECT_TRUE( static_cast<test::FakeRHICommandList*>( pResume.get() )->_bOpen == SW_TRUE );
+
+        const thread::id       callerThreadID  = ThreadUtil::getCurrentThreadID();
+        uint32                 callerJobCount = 0;
+        const Delegate<void()> callerJob      = SW_DELEGATE_LAMBDA( Delegate<void()>, [&callerThreadID, &callerJobCount, &frame, &device, &pResume]()
+        {
+            SW_EXPECT_TRUE( ThreadUtil::getCurrentThreadID() == callerThreadID );
+            ++callerJobCount;
+            frame.submitHeldAsyncBatch();
+            device.executeCommandList( pResume->closeCommandList() );
+        } );
+        RenderGraphExecutionContext viewContext;
+        SW_REQUIRE_TRUE( view.executeParallel( viewContext, taskManager, device, clock, callerJob ) );
+        SW_EXPECT_EQUAL( uint32( 1 ), callerJobCount );
+        SW_EXPECT_FALSE( frame.hasHeldAsyncBatch() );
+        SW_EXPECT_FALSE( RenderGraphTestAccess::hasPendingAsync( frame ) );
+        SW_EXPECT_EQUAL( string( pExpectedQueue ), joinQueueTypes( device ) );
+        SW_REQUIRE_TRUE( device._listExecuted.size() >= 2 );
+        SW_EXPECT_TRUE( device._listExecuted[0] == pGraphics.get() ); // 포크 앞 조각
+        SW_EXPECT_TRUE( device._listExecuted[1] == pResume.get() );   // 포크 뒤 조각
+        frame.submitHeldAsyncBatch();                                       // 이미 냈으면 아무것도 하지 않는다
+        SW_EXPECT_EQUAL( string( pExpectedQueue ), joinQueueTypes( device ) );
+    };
+
+    // 포크 앞 G, 묶음 F, 포크 뒤 G, 그림자 조각 G, 조인 G J G, 읽는 조각 G
+    {
+        TaskSubsystem taskManager;
+        SW_REQUIRE_TRUE( taskManager.initialize( 2 ) );
+        runFrame( taskManager, "GFGGGJGG" );
+    }
+    bReadEvents = true;
+    {
+        const test::HeldWorkers heldWorkers;
+        runFrame( heldWorkers._taskSubsystem, "GFGGGJGG" );
+        SW_EXPECT_EQUAL( size_t{ 3 }, eventCount ); // 기록을 시작할 때 이미 G F G 를 냈다
+    }
+    // 병렬 기록을 못 하면 먼저 내고 리스트 하나에 이어 기록한다 — 포크 앞 G, F, 포크 뒤 G, 그림자까지 G, J, 읽는 패스 G
+    device._bParallelRecording = SW_FALSE;
+    eventCount                 = 0;
+    runFrame( engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), "GFGGJG" );
+    SW_EXPECT_EQUAL( size_t{ 3 }, eventCount );
 }
 
 /**

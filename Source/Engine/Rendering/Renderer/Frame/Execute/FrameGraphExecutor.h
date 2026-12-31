@@ -639,6 +639,10 @@ namespace sw
         void collectExtraViews( RenderViewOutputType outputType );
         /** @brief 모은 뷰를 그려 냅니다(`renderExtraViewsOfType` 의 뒷부분). */
         void renderCollectedViews( IRHIDevice& device );
+        /** @brief 미뤄 둔 프레임 그래프의 포크와 기록이 끝난 프리패스 리스트를 냅니다. 이미 냈으면 아무것도 하지 않습니다. 뷰의 리스트를 하나라도 내기 전에 끝나 있어야 한다. */
+        void submitPrepass();
+        /** @brief 프리패스가 남아 있으면 `submitPrepass` 를 묶어 돌려줍니다 — 워커가 뷰를 기록하는 동안 렌더 스레드가 낸다(`RenderGraph::recordOnWorkers` 의 callerJob). 없으면 빈 값입니다. */
+        Delegate<void()> makePrepassJob();
         /** @brief 모은 뷰(`_listScratchView`)를 워커가 나눠 기록해도 되면 true 입니다 — 백엔드 능력 · 워커 · 컴파일된 그래프 · 모듈 패스 없음 · 상수 슬롯 수를 잰 뷰들. 나눌 만한 수인지는 부르는 쪽이 본다. */
         bool canRecordViewsOnWorkers( const IRHIDevice& device ) const;
         /** @brief 모은 뷰마다 기록 칸과 제 커맨드 리스트를 둡니다(있으면 그대로). 하나라도 못 만들면 false 이고 부르는 쪽은 직렬로 기록한다. */
@@ -740,7 +744,11 @@ namespace sw
         unique_ptr<IRHICommandList> _frameCommand;
         /// @brief 프레임 그래프의 비동기 컴퓨트 묶음을 기록하는 리스트입니다(능력이 있고 묶음이 있을 때 처음 만든다). 프레임 리스트와 같은 디바이스의 것이다.
         unique_ptr<IRHICommandList> _asyncComputeCommand;
+        /// @brief 포크를 미룬 프레임에 포크 뒤의 프리패스 명령을 받는 리스트입니다(`RenderGraph::executeOnQueues` 의 pResumeList). 그런 프레임에는 `_pCmd` 가 포크 뒤로 이것을 가리킨다.
+        unique_ptr<IRHICommandList> _frameResumeCommand;
         IRHICommandList*            _pCmd;
+        /// @brief 기록이 끝났고 아직 닫아 내지 않은 프리패스 리스트입니다(`submitPrepass` 가 비운다).
+        IRHICommandList* _pHeldPrepass;
         /// @brief 주 시점의 기록 상태입니다. 그래프 상태는 디바이스가 바뀌면 비운다(`clearDevice`).
         unique_ptr<ViewRecord> _pMainRecord;
         /// @brief 추가 뷰의 기록 상태입니다. 함께 기록하는 뷰마다 하나이고(직렬이면 하나를 다시 쓴다) 뷰에 묶이지 않는다 — 용량 · 리스트를 프레임 사이에 다시 쓴다.

@@ -496,10 +496,16 @@ namespace sw
          * @details @p graphicsList 는 열린 채로 받고 열린 채로 돌려준다 — 포크(마지막 패스 뒤 한 번) · 조인에서 닫아 `executeCommandList` 로 넘기고 다시 연다(리스트는 프레임 안 재사용을 받는다).
          *          포크는 `submitAsyncCompute`, 조인은 `waitForAsyncCompute` 다. 묶음이 없으면 @p pAsyncList 가 nullptr 여도 된다.
          *          배리어 추론은 직렬 `execute` 와 같고 레벨 콜백에 그 패스의 리스트를 넘긴다.
+         * @param pResumeList 포크를 미룰 때 포크 뒤의 그래픽스 명령을 받을 다른 리스트입니다(`RenderGraphFinalJoin::Deferred` 에서만 쓴다). 주면 포크를 기록만 하고 내지 않은 채 이 리스트를 열어 돌려준다
+         *                    (`hasHeldAsyncBatch`) — 큐 제출은 드라이버 안에서 수십 us 를 쓰므로, 부르는 쪽이 다음 그래프를 워커가 기록하는 동안 `submitHeldAsyncBatch` 로 낸다. nullptr 이면 바로 낸다.
          * @return 실행했으면 true 입니다. 묶음이 있는데 비동기 리스트가 없으면 false 이고 아무것도 기록하지 않는다.
          */
         [[nodiscard]] bool executeOnQueues( RenderGraphExecutionContext& context, IRHIDevice& device, IRHICommandList& graphicsList, IRHICommandList* pAsyncList,
-                                            RenderGraphFinalJoin finalJoin = RenderGraphFinalJoin::AtEnd );
+                                            RenderGraphFinalJoin finalJoin = RenderGraphFinalJoin::AtEnd, IRHICommandList* pResumeList = nullptr );
+        /** @brief 기록했지만 아직 내지 않은 포크가 있는지입니다(`executeOnQueues` 의 @p pResumeList). */
+        bool hasHeldAsyncBatch() const;
+        /** @brief 미뤄 둔 포크를 냅니다 — 포크 앞의 그래픽스 리스트, 비동기 묶음 차례. 없으면 아무것도 하지 않습니다. 이어 기록한 리스트와 뒤 그래프의 리스트를 내기 앞에 렌더 스레드가 부릅니다. */
+        void submitHeldAsyncBatch();
 
         /**
          * @brief 자원 @p name 의 수명 종류를 선언합니다. 선언하지 않은 이름은 Transient 입니다. 같은 이름을 다시 선언하면 뒤의 것이 이깁니다.
@@ -548,9 +554,11 @@ namespace sw
          * @param taskManager 백그라운드 태스크 매니저입니다.
          * @param device RHI 디바이스입니다(커맨드 리스트 생성과 제출에 씁니다). 병렬 기록을 못 하는 디바이스면 모든 패스를 리스트 하나에 이어 기록해 냅니다.
          * @param clock 패스 기록 시간을 재는 시계입니다. 지난 실행에서 잰 시간이 조각을 정하고, 나눠서 줄지 않으면 리스트 하나에 이어 기록합니다. 테스트가 제 시계로 판정을 정합니다.
+         * @param callerJob 묶여 있으면 워커가 기록하는 동안 부른 스레드가 하는 일입니다(`recordOnWorkers`). 이 그래프의 첫 제출보다 먼저 끝난다. 낼 것 없이 돌아오면(실패 · 빈 계획) 부르지 않는다.
          * @return 실행에 성공하면 true 입니다.
          */
-        [[nodiscard]] bool executeParallel( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device, ClockReference clock = ClockReference::realTime() );
+        [[nodiscard]] bool executeParallel( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device, ClockReference clock = ClockReference::realTime(),
+                                            const Delegate<void()>& callerJob = {} );
         /**
          * @brief `executeParallel` 의 앞 절반입니다 — 조각을 고르고 리스트를 마련해, 조각마다의 기록 일감을 @p inoutListRecord 뒤에 더합니다. 기록 · 제출은 하지 않는다.
          * @details 다른 실행의 일감(굳힌 뷰의 `recordRun`)과 한 묶음으로 `recordOnWorkers` 에 넘길 때 쓴다. 이미 든 일감 수만큼 스레드가 쓰인다고 보고 조각 수를 고른다.
@@ -581,8 +589,10 @@ namespace sw
          *          제출이 늦는다.
          *          이 동안 디바이스는 병렬 기록 구간이다(`IRHIDevice::setParallelRecording`) — 자원 등록 · 해제가 없고, 여기서 연 리스트는 자원 상태를 제 사본에서 움직인다. 제출은 부르는 쪽이
          *          일감 차례대로 한다(제출 차례가 GPU 차례라, 기록이 어느 순서로 끝나든 결과가 같다).
+         * @param callerJob 묶여 있으면 부른 스레드가 제 몫의 기록보다 먼저 한 번 합니다 — 기록과 겹쳐도 되지만 렌더 스레드만 할 수 있는 일(앞서 닫은 리스트의 제출)이다. 병렬 기록 구간이라 여기서 리스트를 열거나
+         *                   자원을 등록하지 않는다. 돌아올 때는 늘 끝나 있다.
          */
-        static void recordOnWorkers( TaskSubsystem& taskManager, IRHIDevice& device, const vector<Delegate<void()>>& listRecord );
+        static void recordOnWorkers( TaskSubsystem& taskManager, IRHIDevice& device, const vector<Delegate<void()>>& listRecord, const Delegate<void()>& callerJob = {} );
 
         /**
          * @brief 패스 상태 @p listPassState(패스 번호 `addPass` 의 payload 마다 하나, 0 이 아니면 이번 실행에서 빠진다)의 실행 계획이 이미 있으면 고르고 true 입니다.
@@ -765,7 +775,7 @@ namespace sw
         void issueBarriers( const RenderGraphExecutionContext& context, const BarrierBatch& batch, IRHICommandList* pCmdList ) const;
         /** @brief 컴파일 산출물(레벨 · 큐 계획 · 실행 계획)을 비웁니다. `compile` 의 시작과 `clear` 가 함께 쓴다. */
         void resetCompiledState();
-        /** @brief 그래픽스 리스트를 잘라 내고 `QueueState::_listJoinPoint` 를 기다린 뒤 다시 엽니다(경계 함수를 앞뒤에서 부른다). */
+        /** @brief 그래픽스 리스트를 잘라 내고 `QueueState::_batchPoint` 를 기다린 뒤 다시 엽니다(경계 함수를 앞뒤에서 부른다). */
         void joinSyncPoints( IRHIDevice& device, IRHICommandList& graphicsList );
         /** @brief 경계 함수가 있으면 부릅니다. */
         void notifyQueueBoundary( IRHICommandList& cmd, RenderGraphQueueBoundary boundary );
