@@ -32,7 +32,7 @@ namespace sw
 
         PROPERTY( Name = "option" )
         vector<hashed_string> _listChoice{}; ///< 후보(`option="a,b"`)
-        PROPERTY( Name = "color" )
+        PROPERTY( Color, Name = "color" )
         vector<float4> _listColor{}; ///< 후보(`color="r g b a; r g b a"`)
         PROPERTY( Required )
         hashed_string _name{};
@@ -54,7 +54,7 @@ namespace sw
         hashed_string _name{};
         PROPERTY()
         optional<float32> _value{};
-        PROPERTY()
+        PROPERTY( Color )
         optional<float4> _color{};
         PROPERTY()
         optional<hashed_string> _option{};

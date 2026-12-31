@@ -44,7 +44,7 @@ namespace sw
     private:
         PROPERTY( Category = "Gate", DisplayName = "Required Tags", Tooltip = "Ability tags that open the gate" )
         TagContainer _requiredTags{};
-        PROPERTY( Category = "Gate", DisplayName = "Open Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Gate", DisplayName = "Open Radius", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _openRadius{ 2.0f };
         PROPERTY( Category = "Gate", DisplayName = "Stays Open" )
         uint8 _bStaysOpen : 1;

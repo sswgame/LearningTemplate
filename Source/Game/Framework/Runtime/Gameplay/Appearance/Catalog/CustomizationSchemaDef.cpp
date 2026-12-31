@@ -142,7 +142,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _name{};
-        PROPERTY( Required )
+        PROPERTY( Color, Required )
         float4 _color{};
     };
 

@@ -86,7 +86,7 @@ namespace sw
         void setOcclusion( bool bOcclusion ) { _bOcclusion = bOcclusion; }
 
     private:
-        PROPERTY( Category = "Audio", DisplayName = "Event", Tooltip = "Event posted on begin play" )
+        PROPERTY( Category = "Audio", DisplayName = "Event", Tooltip = "Event posted on begin play", Meta = "Shape=SoundRange" )
         hashed_string _event{};
         PROPERTY( Category = "Audio", DisplayName = "Play On Begin Play", Tooltip = "Post the event when play begins" )
         uint8 _bPlayOnBeginPlay : 1;

@@ -37,7 +37,7 @@ namespace sw
         float2 _position{ 0.0f, 0.0f };
         PROPERTY( Min = 0 )
         int32 _level{ 0 };
-        PROPERTY()
+        PROPERTY( Meta = "Shape=None" )
         Radians _yaw{};
     };
 

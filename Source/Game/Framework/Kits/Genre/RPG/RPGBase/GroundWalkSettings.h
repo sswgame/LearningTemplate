@@ -29,7 +29,7 @@ namespace sw
         float2 _max{ 0.0f, 0.0f };
         PROPERTY( DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
         float32 _moveSpeed{ 4.0f };
-        PROPERTY( DisplayName = "Body Radius", Tooltip = "Radius of the walking body against the static bodies of the scene", Min = 0.05, Units = m )
+        PROPERTY( DisplayName = "Body Radius", Tooltip = "Radius of the walking body against the static bodies of the scene", Min = 0.05, Units = m, Meta = "Shape=None" )
         float32 _bodyRadius{ 0.3f };
 
         /** @brief 땅 위 절대 자리 @p ground 에서 입력 축 @p move 로 @p deltaTime 초 걸어(`WalkSweep::walkWithin`) 닿은 새 자리입니다. */

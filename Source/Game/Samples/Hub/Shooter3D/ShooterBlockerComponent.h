@@ -108,7 +108,7 @@ namespace sw
         bool isBlocking() const;
 
     private:
-        PROPERTY( Category = "Blocker", DisplayName = "Half Size", Tooltip = "Half extents of the box around the object position", Units = m )
+        PROPERTY( Category = "Blocker", DisplayName = "Half Size", Tooltip = "Half extents of the box around the object position", Units = m, Meta = "Shape=Box" )
         float3 _halfSize{ 0.5f, 0.5f, 0.5f };
         PROPERTY( DefaultName, Category = "Blocker", DisplayName = "Body Layer", Tooltip = "Physics layer of the static body made from the box (physics settings)" )
         hashed_string _bodyLayer{ "Static" };

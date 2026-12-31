@@ -38,7 +38,7 @@ namespace sw
         hashed_string _id;
         PROPERTY( Min = 0.0 )
         float32 _damage{ 10.0f };
-        PROPERTY( Min = 0.0, Units = m )
+        PROPERTY( Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _range{ 10.0f };
         PROPERTY( Min = 0.05, Units = s )
         Duration _fireInterval{ Duration::fromMilliseconds( 500 ) };
@@ -141,9 +141,9 @@ namespace sw
         Duration _respawnDelay{ Duration::fromSeconds( 3 ) };
         PROPERTY( Category = "Soldier", DisplayName = "Spawn Protection", Min = 0.0, Units = s )
         Duration _spawnProtection{ Duration::fromSeconds( 1 ) };
-        PROPERTY( Category = "Soldier", DisplayName = "Engaged Radius", Min = 0.0, Units = m, Tooltip = "A squad mate with an enemy this close cannot be spawned on" )
+        PROPERTY( Category = "Soldier", DisplayName = "Engaged Radius", Min = 0.0, Units = m, Tooltip = "A squad mate with an enemy this close cannot be spawned on", Meta = "Shape=Sphere" )
         float32 _engagedRadius{ 8.0f };
-        PROPERTY( Category = "Soldier", DisplayName = "Revive Radius", Min = 0.0, Units = m, Tooltip = "A standing team mate this close revives a downed soldier" )
+        PROPERTY( Category = "Soldier", DisplayName = "Revive Radius", Min = 0.0, Units = m, Tooltip = "A standing team mate this close revives a downed soldier", Meta = "Shape=Sphere" )
         float32 _reviveRadius{ 2.0f };
         PROPERTY( Category = "Soldier", DisplayName = "Health Rules", Tooltip = "Downed Enabled lets a squad mate revive instead of dying at zero health" )
         HealthRules _healthRules{};

@@ -428,7 +428,7 @@ namespace sw
         GameObjectHandle _target{};
         PROPERTY( Category = "Camera", DisplayName = "Group Targets", Tooltip = "Objects framed together (group framing); empty follows Target" )
         vector<GameObjectHandle> _listGroupTarget{};
-        PROPERTY( Category = "Camera", DisplayName = "Focus Point", Tooltip = "World focus used when there is no Target (top-down rigs: the panned ground point)", Units = m )
+        PROPERTY( Category = "Camera", DisplayName = "Focus Point", Tooltip = "World focus used when there is no Target (top-down rigs: the panned ground point)", Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _focusPoint{ 0.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Camera", DisplayName = "Cycle Preset Action", Tooltip = "InputMap action that switches to the next preset in catalog order (empty: none)" )
         hashed_string _cycleAction{};
@@ -453,7 +453,7 @@ namespace sw
                   Tooltip = "Above 0 no preset change cuts: cuts become a blend of this length (single-shot camera)" )
         Duration _oneTakeBlend{};
         PROPERTY( Category = "Sequencer", DisplayName = "Field Of View Override", Min = 0.0, Max = CameraFieldOfView::kMaxDegrees,
-                  Tooltip = "Vertical field of view a sequencer value track keys on top of the preset; 0 keeps the preset's" )
+                  Tooltip = "Vertical field of view a sequencer value track keys on top of the preset; 0 keeps the preset's", Meta = "Shape=None" )
         Radians _fieldOfViewOverride{};
         PROPERTY( Category = "Sequencer", DisplayName = "Focus Distance Override", Min = 0.0,
                   Tooltip = "Focus distance a sequencer value track keys on top of the preset; 0 keeps the preset's", Units = m )

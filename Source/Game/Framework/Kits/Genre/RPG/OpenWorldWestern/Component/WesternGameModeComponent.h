@@ -182,7 +182,7 @@ namespace sw
         hashed_string _breedButton{};
         PROPERTY( Category = "Control", DisplayName = "Switch Button", Tooltip = "Intent button on every protagonist pawn that switches to the next protagonist; empty means this map has one protagonist" )
         hashed_string _switchButton{};
-        PROPERTY( Category = "Control", DisplayName = "Care Range", Min = 0.1, Tooltip = "How near the rider must be to a horse to care for it", Units = m )
+        PROPERTY( Category = "Control", DisplayName = "Care Range", Min = 0.1, Tooltip = "How near the rider must be to a horse to care for it", Units = m, Meta = "Shape=None" )
         float32 _careRange{ 2.5f };
         // shortcut: 먹이는 가방이 아니라 정한 먹이 하나를 값없이 준다(프레리 플레이어에게 가방이 없다). 코어가 비어야 먹으므로 모을 수는 없다. 가방이 붙으면 가방에서 덜어 내는 쪽으로 올린다.
         PROPERTY( Required, Category = "Control", DisplayName = "Horse Food", Tooltip = "<Item id> with a WesternFood fragment in the item catalog that the care button feeds a hungry horse" )
@@ -193,7 +193,7 @@ namespace sw
         float32 _regionBaseTemperature{ 20.0f };
         PROPERTY( Category = "Outlaw", DisplayName = "Seconds Per Day", Min = 1.0, Tooltip = "Real seconds of one game day", Units = s )
         Duration _dayLength{ Duration::fromSeconds( 1440 ) };
-        PROPERTY( Category = "Outlaw", DisplayName = "Witness Sight Range", Min = 0.0, Tooltip = "How far witnesses see a crime or the player", Units = m )
+        PROPERTY( Category = "Outlaw", DisplayName = "Witness Sight Range", Min = 0.0, Tooltip = "How far witnesses see a crime or the player", Units = m, Meta = "Shape=None" )
         float32 _witnessSightRange{ 12.0f };
         PROPERTY( Category = "Outlaw", DisplayName = "Starting Money", Min = 0, Tooltip = "Money of a new game, in the catalog currency" )
         int32 _startingMoney{ 0 };
@@ -203,7 +203,7 @@ namespace sw
         AssetRef<SpawnTable> _encounterTable;
         PROPERTY( Category = "Encounter", DisplayName = "Encounter Site", Tooltip = "Object the ambush lies around" )
         GameObjectHandle _encounterSite{};
-        PROPERTY( Category = "Encounter", DisplayName = "Encounter Range", Min = 0.1, Tooltip = "How near the site the rider triggers the ambush, is shot at and shoots back", Units = m )
+        PROPERTY( Category = "Encounter", DisplayName = "Encounter Range", Min = 0.1, Tooltip = "How near the site the rider triggers the ambush, is shot at and shoots back", Units = m, Meta = "Shape=None" )
         float32 _encounterRange{ 8.0f };
         PROPERTY( Category = "Encounter", DisplayName = "Encounter Seed", Min = 1 )
         uint32 _encounterSeed{ 1 };
@@ -222,7 +222,7 @@ namespace sw
         CatalogKey<LawCrimeDef> _unpaidCrime{};
         PROPERTY( Category = "Store", DisplayName = "Shopkeeper", Tooltip = "Object with a Social Response; while angry the counter refuses to sell" )
         GameObjectHandle _shopkeeper{};
-        PROPERTY( Category = "Store", DisplayName = "Leave Range", Min = 0.1, Tooltip = "Farther than this from the counter counts as leaving the store", Units = m )
+        PROPERTY( Category = "Store", DisplayName = "Leave Range", Min = 0.1, Tooltip = "Farther than this from the counter counts as leaving the store", Units = m, Meta = "Shape=None" )
         float32 _storeLeaveRange{ 8.0f };
         PROPERTY( Required, Category = "Control", DisplayName = "Social Buttons", Tooltip = "Intent button on the rider pawn per SocialVerb (every key must be written)" )
         EnumArray<SocialVerb, hashed_string> _arrSocialButton;

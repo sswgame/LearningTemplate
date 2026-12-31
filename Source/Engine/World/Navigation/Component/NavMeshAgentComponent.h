@@ -238,7 +238,7 @@ namespace sw
         float32 _maxAcceleration{ 10.0f };
         PROPERTY( Category = "Agent", Min = 0.0, Tooltip = "Arrives and stops inside this distance of the destination", Units = m )
         float32 _stoppingDistance{ 0.3f };
-        PROPERTY( Category = "Agent", Min = 0.0, Tooltip = "Body radius used for avoidance (0 = the agent type's)", Units = m )
+        PROPERTY( Category = "Agent", Min = 0.0, Tooltip = "Body radius used for avoidance (0 = the agent type's)", Units = m, Meta = "Shape=Circle, ShapeAxes=Ground" )
         float32 _radius{ 0.0f };
         PROPERTY( Category = "Avoidance", Min = 0.0, Tooltip = "How hard agents push apart" )
         float32 _separationWeight{ 2.0f };
@@ -253,7 +253,7 @@ namespace sw
         NavMeshState*             _pNavMeshState;    ///< 든 군중의 내비메시(`_crowdAgentID` 와 함께 정해지고 비워진다)
         PROPERTY( Category = "Movement", Min = 0.0, Tooltip = "How fast the body turns to face its velocity", Units = "rad/s" )
         float32 _turnRate{ 8.0f };
-        PROPERTY( CustomSave )
+        PROPERTY( CustomSave, Meta = "Shape=None" )
         float3 _destination;
         PROPERTY( NoSave )
         float3 _pendingWarp;

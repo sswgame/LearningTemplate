@@ -153,7 +153,7 @@ namespace sw
         int32 _historyLimit{ 64 }; ///< 되돌릴 수 있는 편집 수
         PROPERTY()
         bool _bFreePlacement{ false }; ///< 자유 배치를 허락한다(부품도 허락해야 한다)
-        PROPERTY( Min = 0.0, Units = m )
+        PROPERTY( Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _maxReach{ 0.0f }; ///< 네트워크: 서버가 아는 요청자 자리에서 편집할 자리까지의 XZ 거리 상한. 0 은 거리 제한이 없는 건축 모드(심즈 · 하우징 화면)다
         PROPERTY( Min = 0 )
         int32 _price{ 0 }; ///< 부지 값. 0 보다 크면 사서 차지해야 짓는다

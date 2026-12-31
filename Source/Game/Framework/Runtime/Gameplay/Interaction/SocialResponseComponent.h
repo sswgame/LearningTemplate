@@ -88,7 +88,7 @@ namespace sw
         static bool isRememberedOn( int32 rememberEnd, int32 day ) { return rememberEnd > 0 && day < rememberEnd - 1; }
 
     private:
-        PROPERTY( Category = "Social", DisplayName = "Reach", Min = 0.1, Tooltip = "How near the player must be to talk to this person", Units = m )
+        PROPERTY( Category = "Social", DisplayName = "Reach", Min = 0.1, Tooltip = "How near the player must be to talk to this person", Units = m, Meta = "Shape=Sphere" )
         float32 _reach{ 2.5f };
         PROPERTY( Category = "Social", DisplayName = "Greet Change", Tooltip = "Mood change of a greeting" )
         int32 _greetChange{ 25 };

@@ -287,7 +287,7 @@ namespace sw
         int32 _bagSlotCount{ 8 };
         PROPERTY( Category = "Field", DisplayName = "Monster Spawn", Tooltip = "Absolute ground-plane position (X, Z) the monster comes from" )
         float2 _spawnPosition{ 16.0f, 0.0f };
-        PROPERTY( Category = "Field", DisplayName = "Sense Radius", Tooltip = "Distance at which clues are sensed", Min = 0.1, Units = m )
+        PROPERTY( Category = "Field", DisplayName = "Sense Radius", Tooltip = "Distance at which clues are sensed", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _senseRadius{ 3.0f };
         PROPERTY( Category = "Hunter", DisplayName = "Max HP", Min = 1 )
         int32 _playerMaxHP{ 100 };
@@ -299,9 +299,9 @@ namespace sw
         hashed_string _fastSound{};
         PROPERTY( Category = "Hunter", DisplayName = "Strong Sound", Tooltip = "Sound event of the strong swing; empty = silent" )
         hashed_string _strongSound{};
-        PROPERTY( Category = "Hunter", DisplayName = "Attack Reach", Min = 0.1, Units = m )
+        PROPERTY( Category = "Hunter", DisplayName = "Attack Reach", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _attackReach{ 2.0f };
-        PROPERTY( Category = "Hunter", DisplayName = "Sign Reach", Min = 0.1, Units = m )
+        PROPERTY( Category = "Hunter", DisplayName = "Sign Reach", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _signReach{ 5.0f };
         PROPERTY( Category = "Hunter", DisplayName = "Attack Cooldown", Min = 0.0, Units = s )
         Duration _attackCooldownDuration{ Duration::fromMilliseconds( 400 ) };
@@ -319,7 +319,7 @@ namespace sw
         int32 _monsterMaxHP{ 120 };
         PROPERTY( Category = "Monster", DisplayName = "Damage", Min = 0 )
         int32 _monsterDamage{ 15 };
-        PROPERTY( Category = "Monster", DisplayName = "Reach", Min = 0.1, Units = m )
+        PROPERTY( Category = "Monster", DisplayName = "Reach", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _monsterReach{ 1.5f };
         PROPERTY( Category = "Monster", DisplayName = "Speed", Min = 0.0, Units = "m/s" )
         float32 _monsterSpeed{ 3.0f };

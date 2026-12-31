@@ -104,11 +104,11 @@ namespace sw
         TagContainer _decoyTags{};
         PROPERTY( Category = "Hide And Seek", DisplayName = "Surface Tags", Tooltip = "Walls and floors the eyedropper reads colors from" )
         TagContainer _surfaceTags{};
-        PROPERTY( Category = "Hide And Seek", DisplayName = "Arena Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Hide And Seek", DisplayName = "Arena Radius", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _arenaRadius{ 30.0f };
-        PROPERTY( Category = "Hide And Seek", DisplayName = "Catch Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Hide And Seek", DisplayName = "Catch Radius", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _catchRadius{ 1.5f };
-        PROPERTY( Category = "Hide And Seek", DisplayName = "Pick Radius", Min = 0.0, Units = m, Tooltip = "Reach of the eyedropper and of the camouflage check" )
+        PROPERTY( Category = "Hide And Seek", DisplayName = "Pick Radius", Min = 0.0, Units = m, Tooltip = "Reach of the eyedropper and of the camouflage check", Meta = "Shape=None" )
         float32 _pickRadius{ 4.0f };
         PROPERTY( Category = "Hide And Seek", DisplayName = "Color Tolerance", Min = 0.0, Max = 1.0, Tooltip = "Largest channel difference that still blends in" )
         float32 _matchTolerance{ 0.1f };

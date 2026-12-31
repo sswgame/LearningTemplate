@@ -90,7 +90,7 @@ namespace sw
         float3 _localPosition{};
         PROPERTY( Tooltip = "Rotation relative to the body (pitch, yaw, roll)", Units = rad )
         float3 _localRotation{};
-        PROPERTY( Tooltip = "Convex hull points / triangle mesh vertices (body local)" )
+        PROPERTY( Tooltip = "Convex hull points / triangle mesh vertices (body local)", Meta = "Shape=None" )
         vector<float3> _listPoint;
         PROPERTY( Tooltip = "Triangle mesh: three vertex indices per triangle" )
         vector<uint32> _listIndex;

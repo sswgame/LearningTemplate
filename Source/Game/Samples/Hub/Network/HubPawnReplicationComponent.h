@@ -221,7 +221,7 @@ namespace sw
         vector<GameObjectHandle> _listFloor;
         PROPERTY( Category = "Network", DisplayName = "Wild Creatures", Tooltip = "Tameable creatures the server keeps in this scene (at most 64), in an order the server and the clients share" )
         vector<HubWildCreatureDef> _listWildCreature{};
-        PROPERTY( Category = "Network", DisplayName = "Spawn Search Radius", Min = 0.0, Units = m, Tooltip = "A new pawn whose spot is blocked stands on a free spot within this distance" )
+        PROPERTY( Category = "Network", DisplayName = "Spawn Search Radius", Min = 0.0, Units = m, Tooltip = "A new pawn whose spot is blocked stands on a free spot within this distance", Meta = "Shape=None" )
         float32 _spawnSearchRadius{ 3.0f };
         PROPERTY( Category = "Network", DisplayName = "Replication", Tooltip = "Fixed step, correction smoothing and interest area of the pawn replication" )
         PawnNetSettings _net;

@@ -155,7 +155,7 @@ namespace sw
         vector<SpellIngredient> _listIngredient{};
         PROPERTY( Category = "Spell", DisplayName = "Max Parts", Min = 1, Tooltip = "Effects one spell may combine" )
         int32 _maxParts{ 3 };
-        PROPERTY( Category = "Spell", DisplayName = "Range", Units = "m", Min = 0.0, Tooltip = "Reach of effects that hit another object" )
+        PROPERTY( Category = "Spell", DisplayName = "Range", Units = "m", Min = 0.0, Tooltip = "Reach of effects that hit another object", Meta = "Shape=Sphere" )
         float32 _range{ 8.0f };
         PROPERTY( Category = "Spell", DisplayName = "Cast Action", Tooltip = "Input action that casts the inscribed spell" )
         hashed_string _castAction{};

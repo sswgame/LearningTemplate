@@ -116,13 +116,13 @@ namespace sw
         uint8 _bLocalized : 1;
         PROPERTY( DisplayName = "Max Length", Min = 1, Max = 4096, Tooltip = "Maximum code points (1..4096)" )
         uint32 _maxLength{ kMaxLengthLimit };
-        PROPERTY( DisplayName = "Text Color" )
+        PROPERTY( Color, DisplayName = "Text Color" )
         float4 _textColor;
-        PROPERTY( DisplayName = "Hint Color" )
+        PROPERTY( Color, DisplayName = "Hint Color" )
         float4 _hintColor;
-        PROPERTY( DisplayName = "Selection Color" )
+        PROPERTY( Color, DisplayName = "Selection Color" )
         float4 _selectionColor;
-        PROPERTY( DisplayName = "Caret Color", Tooltip = "Caret and the underline of an unconfirmed composition" )
+        PROPERTY( Color, DisplayName = "Caret Color", Tooltip = "Caret and the underline of an unconfirmed composition" )
         float4 _caretColor;
     };
 } // namespace sw

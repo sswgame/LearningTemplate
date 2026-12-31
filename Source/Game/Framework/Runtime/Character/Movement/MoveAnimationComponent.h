@@ -56,7 +56,7 @@ namespace sw
         Duration _smoothing{ Duration::fromSeconds( 0.15 ) };
         PROPERTY( Category = "Facing", DisplayName = "Face Min Speed", Tooltip = "Turns toward the motion above this speed; slower keeps the facing", Min = 0.0, Units = m )
         float32 _faceMinSpeed{ 0.2f };
-        PROPERTY( Category = "Facing", DisplayName = "Turn Rate", Tooltip = "Largest yaw change per second while turning toward the motion", Min = 0.0 )
+        PROPERTY( Category = "Facing", DisplayName = "Turn Rate", Tooltip = "Largest yaw change per second while turning toward the motion", Min = 0.0, Meta = "Shape=None" )
         Radians _turnRate{ Radians::fromDegrees( 540.0f ) }; ///< 초당
         PROPERTY( Category = "Animation", DisplayName = "Teleport Distance", Tooltip = "A step longer than this is a teleport and not counted as speed", Min = 0.0, Units = m )
         float32 _teleportDistance{ 2.0f };

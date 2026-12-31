@@ -111,15 +111,15 @@ namespace sw
         Duration _hackTime{ Duration::fromSeconds( 20 ) };
         PROPERTY( Category = "Ward", DisplayName = "Finisher" )
         FinisherRule _finisher{};
-        PROPERTY( Category = "Ward", DisplayName = "Reach", Tooltip = "Distance for reviving, using the terminal and deciding the child's fate", Min = 0.1, Units = m )
+        PROPERTY( Category = "Ward", DisplayName = "Reach", Tooltip = "Distance for reviving, using the terminal and deciding the child's fate", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _reach{ 2.5f };
-        PROPERTY( Category = "Ward", DisplayName = "Cast Range", Tooltip = "How far a power reaches an element object", Min = 0.1, Units = m )
+        PROPERTY( Category = "Ward", DisplayName = "Cast Range", Tooltip = "How far a power reaches an element object", Min = 0.1, Units = m, Meta = "Shape=Circle, ShapeAxes=Ground" )
         float32 _castRange{ 9.0f };
-        PROPERTY( Category = "Ward", DisplayName = "Reaction Radius", Tooltip = "The guardian is hit by the reaction of an element object this close", Min = 0.1, Units = m )
+        PROPERTY( Category = "Ward", DisplayName = "Reaction Radius", Tooltip = "The guardian is hit by the reaction of an element object this close", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _reactionRadius{ 2.0f };
         PROPERTY( Category = "Ward", DisplayName = "Max Charges", Min = 1 )
         int32 _maxCharges{ 4 };
-        PROPERTY( Category = "Ward", DisplayName = "Aggro Radius", Tooltip = "Coming this close to the child turns the guardian hostile", Min = 0.0, Units = m )
+        PROPERTY( Category = "Ward", DisplayName = "Aggro Radius", Tooltip = "Coming this close to the child turns the guardian hostile", Min = 0.0, Units = m, Meta = "Shape=Circle, ShapeAxes=Ground" )
         float32 _aggroRadius{ 2.0f };
         PROPERTY( Category = "Ward", DisplayName = "Guardian Speed", Min = 0.0, Units = "m/s" )
         float32 _guardianSpeed{ 1.5f };

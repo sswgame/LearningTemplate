@@ -49,7 +49,7 @@ namespace sw
     private:
         PROPERTY( Category = "Force", DisplayName = "Range", Min = 0.0, Units = m )
         float32 _range{ 6.0f };
-        PROPERTY( Category = "Force", DisplayName = "Half Angle", Min = 0.0, Max = 180.0, Tooltip = "Half angle of the cone in degrees" )
+        PROPERTY( Category = "Force", DisplayName = "Half Angle", Min = 0.0, Max = 180.0, Tooltip = "Half angle of the cone in degrees", Meta = "Shape=Cone, ShapeRange=_range" )
         Radians _halfAngle{ Radians::fromDegrees( 45.0f ) };
         PROPERTY( Category = "Force", DisplayName = "Target Tags" )
         TagContainer _targetTags{};

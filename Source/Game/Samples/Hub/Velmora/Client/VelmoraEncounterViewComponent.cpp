@@ -55,13 +55,13 @@ namespace sw
         AssetRef<PrefabAsset> _spherePrefab{};
         PROPERTY( Category = "View", DisplayName = "Room Look" )
         ActionCombatRoomVisualSettings _roomLook{};
-        PROPERTY( Category = "View", DisplayName = "Invulnerable Radius", Tooltip = "Sphere around the invulnerable player; a little larger than the player sphere of the kit", Min = 0.01, Units = m )
+        PROPERTY( Category = "View", DisplayName = "Invulnerable Radius", Tooltip = "Sphere around the invulnerable player; a little larger than the player sphere of the kit", Min = 0.01, Units = m, Meta = "Shape=None" )
         float32 _invulnerableRadius{ 0.34f };
         PROPERTY( Category = "View", DisplayName = "Invulnerable Height", Tooltip = "Height of that sphere's center above the floor", Units = m )
         float32 _invulnerableHeight{ 0.5f };
         PROPERTY( Category = "View", DisplayName = "Invulnerable Color" )
         SRGBColor _invulnerableColor{ 0.6f, 0.9f, 1.0f, 1.0f };
-        PROPERTY( Category = "View", DisplayName = "Target Marker Radius", Tooltip = "Sphere above the locked-on enemy", Min = 0.01, Units = m )
+        PROPERTY( Category = "View", DisplayName = "Target Marker Radius", Tooltip = "Sphere above the locked-on enemy", Min = 0.01, Units = m, Meta = "Shape=None" )
         float32 _targetMarkerRadius{ 0.15f };
         PROPERTY( Category = "View", DisplayName = "Target Marker Height", Tooltip = "Height of that sphere's center above the floor", Units = m )
         float32 _targetMarkerHeight{ 1.4f };

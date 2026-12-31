@@ -88,7 +88,7 @@ namespace sw
         float32 _secondsPerUnit{ 60.0f };
         PROPERTY( Category = "Needs", Min = 0.0, Max = 1.0, Tooltip = "Autonomy acts while the lowest need ratio is below this", Units = ratio )
         float32 _autonomyThreshold{ 0.35f };
-        PROPERTY( Category = "Needs", Min = 0.1, Units = m, Tooltip = "With a navmesh agent on the same object autonomy walks to the nearest Need Station of the action and does it this close" )
+        PROPERTY( Category = "Needs", Min = 0.1, Units = m, Tooltip = "With a navmesh agent on the same object autonomy walks to the nearest Need Station of the action and does it this close", Meta = "Shape=Circle, ShapeAxes=Ground" )
         float32 _stationReach{ 1.5f };
         PROPERTY( Category = "Needs", Tooltip = "Needs keep flowing while the object is streamed out (applied when it comes back)" )
         uint8 _bCatchUp{ SW_FALSE };

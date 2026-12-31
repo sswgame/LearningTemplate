@@ -65,7 +65,7 @@ namespace sw
     private:
         PROPERTY( Category = "Barrel", DisplayName = "Health", Min = 0.0 )
         float32 _health{ 30.0f };
-        PROPERTY( Category = "Barrel", DisplayName = "Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Barrel", DisplayName = "Radius", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _radius{ 4.0f };
         PROPERTY( Category = "Barrel", DisplayName = "Damage", Min = 0.0, Tooltip = "Damage at the centre; falls off linearly to the radius" )
         float32 _damage{ 80.0f };

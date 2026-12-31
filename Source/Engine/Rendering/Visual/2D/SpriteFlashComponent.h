@@ -51,7 +51,7 @@ namespace sw
         static float32 computeAmount( float32 elapsed, Duration duration );
 
     private:
-        PROPERTY( Category = "Flash", DisplayName = "Color", Tooltip = "Linear color the sprites flash" )
+        PROPERTY( Color, Category = "Flash", DisplayName = "Color", Tooltip = "Linear color the sprites flash" )
         float3 _color{ 1.0f, 1.0f, 1.0f };
         PROPERTY( Category = "Flash", DisplayName = "Duration", Tooltip = "Seconds until the flash has faded out; 0 keeps it", Min = 0.0, Units = s )
         Duration _duration{ Duration::fromSeconds( 0.12f ) };

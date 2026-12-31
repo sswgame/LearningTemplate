@@ -34,7 +34,7 @@ namespace sw
 
         PROPERTY( Required, Tooltip = "Prefab of the creature; it needs a scene root, a Character Movement and a Tameable component" )
         AssetRef<PrefabAsset> _prefab;
-        PROPERTY( Units = m, Tooltip = "Where the wild creature stands, and stands again after it died or its owner left" )
+        PROPERTY( Units = m, Tooltip = "Where the wild creature stands, and stands again after it died or its owner left", Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _position{};
     };
 

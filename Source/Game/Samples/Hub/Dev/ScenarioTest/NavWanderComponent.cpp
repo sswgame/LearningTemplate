@@ -26,9 +26,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0.0, Tooltip = "Half size of the box the agent wanders in", Units = m )
+        PROPERTY( Min = 0.0, Tooltip = "Half size of the box the agent wanders in", Units = m, Meta = "Shape=None" )
         float32 _homeHalfExtent{ 10.0f };
-        PROPERTY( Min = 0.0, Tooltip = "Farthest a new destination lies from the agent", Units = m )
+        PROPERTY( Min = 0.0, Tooltip = "Farthest a new destination lies from the agent", Units = m, Meta = "Shape=None" )
         float32 _wanderRadius{ 6.0f };
         PROPERTY( Tooltip = "Seed of the destination sequence (mixed with the object name, so agents of one prefab walk apart)" )
         uint32 _seed{ 1 };
@@ -72,7 +72,7 @@ namespace sw
         /** @brief 떠돌기 수열의 씨앗을 섞는 값입니다(같은 씨앗을 쓰는 다른 수열과 겹치지 않게). */
         static constexpr uint32 kWanderSalt = 0x57414e44u; // "WAND"
 
-        PROPERTY( Category = "Wander", Tooltip = "Centre of the box the agent wanders in", Units = m )
+        PROPERTY( Category = "Wander", Tooltip = "Centre of the box the agent wanders in", Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _homeCenter{};
         PROPERTY( Category = "Wander", DisplayName = "Wander" )
         NavWanderSettings _wander;

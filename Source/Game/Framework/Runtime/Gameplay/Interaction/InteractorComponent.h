@@ -130,9 +130,9 @@ namespace sw
         InteractionSpace _space{ InteractionSpace::Space3D };
         PROPERTY( Category = "Interaction", DisplayName = "Line Of Sight", Tooltip = "Ask the physics world whether the target is visible" )
         uint8 _bUseLineOfSight : 1;
-        PROPERTY( Category = "Interaction", DisplayName = "Eye Offset", Tooltip = "Eye point above the owner origin", Units = m )
+        PROPERTY( Category = "Interaction", DisplayName = "Eye Offset", Tooltip = "Eye point above the owner origin", Units = m, Meta = "Shape=Point, ShapeAxes=World" )
         float3 _eyeOffset{ 0.0f, 1.6f, 0.0f };
-        PROPERTY( Category = "Interaction", DisplayName = "Facing 2D", Tooltip = "View direction in 2D (left or right)" )
+        PROPERTY( Category = "Interaction", DisplayName = "Facing 2D", Tooltip = "View direction in 2D (left or right)", Meta = "Shape=None" )
         float3 _facing2D{ 1.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Interaction", DisplayName = "Interact Button", Tooltip = "Intent button of this object's pawn that interacts (empty: the game feeds the input)" )
         hashed_string _interactButton{};

@@ -160,11 +160,11 @@ namespace sw
         float32 _moveSpeed{ 4.0f };
         PROPERTY( Category = "Player", DisplayName = "Max Health", Min = 1.0 )
         float32 _maxHealth{ 100.0f };
-        PROPERTY( Category = "Player", DisplayName = "Use Radius", Tooltip = "How near furniture the use command and the vacuum reach", Min = 0.1, Units = m )
+        PROPERTY( Category = "Player", DisplayName = "Use Radius", Tooltip = "How near furniture the use command and the vacuum reach", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _useRadius{ 2.0f };
         PROPERTY( Category = "Ghost", DisplayName = "Ghost Speed", Min = 0.0, Units = "m/s" )
         float32 _ghostSpeed{ 0.6f };
-        PROPERTY( Category = "Ghost", DisplayName = "Ghost Reach", Tooltip = "An attack lands on a player nearer than this", Min = 0.0, Units = m )
+        PROPERTY( Category = "Ghost", DisplayName = "Ghost Reach", Tooltip = "An attack lands on a player nearer than this", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _ghostReach{ 1.5f };
         PROPERTY( Category = "Ghost", DisplayName = "Ghost Spacing", Tooltip = "Distance between the ghosts of a room where they first hide", Min = 0.0, Units = m )
         float32 _ghostSpacing{ 1.5f };

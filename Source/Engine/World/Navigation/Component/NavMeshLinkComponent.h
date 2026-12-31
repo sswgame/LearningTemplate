@@ -69,9 +69,9 @@ namespace sw
         [[nodiscard]] bool tryComputeWorldEndpoints( float3& outStart, float3& outEnd ) const;
 
     private:
-        PROPERTY( Category = "Link", DisplayName = "Start", Tooltip = "Start point relative to the object", Units = m )
+        PROPERTY( Category = "Link", DisplayName = "Start", Tooltip = "Start point relative to the object", Units = m, Meta = "Shape=Point, ShapeScale=Transform" )
         float3 _startOffset{ 0.0f, 0.0f, 0.0f };
-        PROPERTY( Category = "Link", DisplayName = "End", Tooltip = "End point relative to the object", Units = m )
+        PROPERTY( Category = "Link", DisplayName = "End", Tooltip = "End point relative to the object", Units = m, Meta = "Shape=Point, ShapeScale=Transform" )
         float3 _endOffset{ 0.0f, 0.0f, 2.0f };
         PROPERTY( Category = "Link", Min = 0.05, Tooltip = "How far each end may be from the navmesh and still connect", Units = m )
         float32 _width{ 0.5f };

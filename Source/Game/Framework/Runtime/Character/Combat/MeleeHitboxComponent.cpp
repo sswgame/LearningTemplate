@@ -77,9 +77,9 @@ namespace sw
         /** @brief 순간이동하면 지난 칼날을 잊는다 — 지나가지 않은 길을 쓸지 않는다. */
         PROPERTY( NoSave )
         SceneTeleportCursor _teleport;
-        PROPERTY()
+        PROPERTY( Meta = "Shape=Point, ShapeScale=Transform" )
         float3 _bladeStart{};
-        PROPERTY()
+        PROPERTY( Meta = "Shape=Point, ShapeScale=Transform" )
         float3 _bladeEnd{};
         PROPERTY()
         float32 _bladeRadius{ 0.0f };

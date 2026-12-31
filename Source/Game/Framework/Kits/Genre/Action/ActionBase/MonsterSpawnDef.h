@@ -19,7 +19,7 @@ namespace sw
 
         PROPERTY( Required, Name = "monster", Tooltip = "Monster id (MonsterCatalog)" )
         hashed_string _monsterID{};
-        PROPERTY( Required, Name = "at", Units = m, Tooltip = "Room-plane position" )
+        PROPERTY( Required, Name = "at", Units = m, Tooltip = "Room-plane position", Meta = "Shape=None" )
         float2 _position{ 0.0f, 0.0f };
     };
 } // namespace sw

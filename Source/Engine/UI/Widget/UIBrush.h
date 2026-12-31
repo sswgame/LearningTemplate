@@ -26,9 +26,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( DisplayName = "Color", Tooltip = "Fill color (straight RGBA); multiplies the image" )
+        PROPERTY( Color, DisplayName = "Color", Tooltip = "Fill color (straight RGBA); multiplies the image" )
         float4 _color{ 1.0f, 1.0f, 1.0f, 1.0f };
-        PROPERTY( DisplayName = "Border Color" )
+        PROPERTY( Color, DisplayName = "Border Color" )
         float4 _borderColor{};
         PROPERTY( DisplayName = "Corner Radius", Tooltip = "Top-left, top-right, bottom-right, bottom-left", Meta = "Units=ui" )
         float4 _cornerRadius{};
@@ -59,7 +59,7 @@ namespace sw
         UIBrush _background{};
         PROPERTY( DisplayName = "Popup Padding", Tooltip = "Left, top, right, bottom", Meta = "Units=ui" )
         float4 _padding{};
-        PROPERTY( DisplayName = "Popup Shadow Color" )
+        PROPERTY( Color, DisplayName = "Popup Shadow Color" )
         float4 _shadowColor{};
         PROPERTY( DisplayName = "Popup Shadow Offset", Meta = "Units=ui" )
         float2 _shadowOffset{};

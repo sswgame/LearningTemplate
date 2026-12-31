@@ -43,7 +43,7 @@ namespace sw
     private:
         PROPERTY( Category = "Lamp", DisplayName = "Lamp" )
         VehicleLamp _lamp{ VehicleLamp::Headlight };
-        PROPERTY( Category = "Lamp", DisplayName = "On Color", Tooltip = "Instance custom value 0 of the lamp mesh when lit" )
+        PROPERTY( Color, Category = "Lamp", DisplayName = "On Color", Tooltip = "Instance custom value 0 of the lamp mesh when lit" )
         float4 _onColor{ 1.0f, 1.0f, 1.0f, 1.0f };
         PROPERTY( Category = "Lamp", DisplayName = "Off Brightness", Min = 0.0, Max = 1.0 )
         float32 _offBrightness{ 0.2f };

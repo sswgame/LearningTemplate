@@ -421,7 +421,7 @@ namespace sw
         AssetRef<PrefabAsset> _bodyPrefab;
         PROPERTY( Category = "Player", DisplayName = "Weapon IDs", Tooltip = "Weapon catalog id of each slot (keys Weapon1..Weapon3) - every id must be in *.weapons.xml" )
         vector<CatalogKey<WeaponDef>> _listWeaponID{};
-        PROPERTY( Category = "Player", DisplayName = "Spawn Position", Tooltip = "Feet position at the start and after being overrun", Units = m )
+        PROPERTY( Category = "Player", DisplayName = "Spawn Position", Tooltip = "Feet position at the start and after being overrun", Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _spawnPosition{ 0.0f, 0.0f, -16.0f };
         PROPERTY( Category = "View", DisplayName = "Eye Height", Tooltip = "Used until the body's eye socket is known", Min = 0.0, Units = m )
         float32 _eyeHeight{ 1.6f };
@@ -441,7 +441,7 @@ namespace sw
         hashed_string _hitboxLayer{ "Ragdoll" };
         PROPERTY( Category = "Weapons", DisplayName = "Shot Impulse", Tooltip = "Impulse a bullet gives the body it hits (hit reaction, ragdoll push)", Min = 0.0, Units = "N*s" )
         float32 _shotImpulse{ 30.0f };
-        PROPERTY( Category = "Weapons", DisplayName = "Full Kick Recoil", Tooltip = "Recoil of one shot that kicks the gun and the hands back the whole way; weaker shots kick in proportion", Min = 0.0 )
+        PROPERTY( Category = "Weapons", DisplayName = "Full Kick Recoil", Tooltip = "Recoil of one shot that kicks the gun and the hands back the whole way; weaker shots kick in proportion", Min = 0.0, Meta = "Shape=None" )
         Radians _fullKickRecoil{ Radians::fromDegrees( 2.0f ) };
         PROPERTY( Category = "Weapons", DisplayName = "Kick Recover", Tooltip = "Seconds the gun and the hands take to settle after a shot kicks them back", Min = 0.0, Units = s )
         Duration _kickRecover{ Duration::fromMilliseconds( 120 ) };
@@ -451,13 +451,13 @@ namespace sw
         float32 _meleeDamage{ 25.0f };
         PROPERTY( Category = "Melee", DisplayName = "Melee Impulse", Tooltip = "Impulse a melee hit gives the body it hits", Min = 0.0, Units = "N*s" )
         float32 _meleeImpulse{ 40.0f };
-        PROPERTY( Category = "Melee", DisplayName = "Melee Reach", Tooltip = "Blade length from the eye", Min = 0.0, Units = m )
+        PROPERTY( Category = "Melee", DisplayName = "Melee Reach", Tooltip = "Blade length from the eye", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _meleeReach{ 2.2f };
-        PROPERTY( Category = "Melee", DisplayName = "Melee Radius", Tooltip = "Blade thickness", Min = 0.0, Units = m )
+        PROPERTY( Category = "Melee", DisplayName = "Melee Radius", Tooltip = "Blade thickness", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _meleeRadius{ 0.15f };
-        PROPERTY( Category = "Melee", DisplayName = "Melee Arc", Tooltip = "Yaw the blade sweeps across the look direction", Min = 0.0 )
+        PROPERTY( Category = "Melee", DisplayName = "Melee Arc", Tooltip = "Yaw the blade sweeps across the look direction", Min = 0.0, Meta = "Shape=None" )
         Radians _meleeArc{ Radians::fromRadians( 1.4f ) };
-        PROPERTY( Category = "Effects", DisplayName = "Body Decal Reach", Tooltip = "How far behind (then below) a body hit the decal of the body's surface type is splashed onto a static surface", Min = 0.0, Units = m )
+        PROPERTY( Category = "Effects", DisplayName = "Body Decal Reach", Tooltip = "How far behind (then below) a body hit the decal of the body's surface type is splashed onto a static surface", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _bodyDecalReach{ 2.5f };
         PROPERTY( Category = "Effects", DisplayName = "Hit Effect Lifetime", Tooltip = "Seconds a hit or muzzle flash sphere stays", Min = 0.0, Units = s )
         Duration _hitEffectLifetime{ Duration::fromMilliseconds( 120 ) };
@@ -501,14 +501,14 @@ namespace sw
         float32 _predictedImpactDistance{ 0.0f };
         PROPERTY( NoSave )
         float3 _predictAimDirection{}; ///< 이번 걸음에 숨을 참고 겨눈 쪽(0 = 표시 없음)
-        PROPERTY( Category = "Ballistics", DisplayName = "Impact Marker Color", Tooltip = "Color of the predicted impact point shown while holding breath" )
+        PROPERTY( Color, Category = "Ballistics", DisplayName = "Impact Marker Color", Tooltip = "Color of the predicted impact point shown while holding breath" )
         float4 _predictMarkerColor{ 1.0f, 0.1f, 0.05f, 1.0f };
 
         PROPERTY( Category = "Ballistics", DisplayName = "Wind Influence", Tooltip = "Acceleration of a flying bullet per m/s of scene wind", Min = 0.0 )
         float32 _windInfluence{ 0.4f };
         PROPERTY( Category = "Ballistics", DisplayName = "Killcam Distance", Tooltip = "An aimed kill at least this far replays at once with the X-ray killcam", Min = 0.0, Units = m )
         float32 _killcamDistance{ 12.0f };
-        PROPERTY( Category = "Cover", DisplayName = "Cover Reach", Tooltip = "Distance from a box face that still snaps to it", Min = 0.0, Units = m )
+        PROPERTY( Category = "Cover", DisplayName = "Cover Reach", Tooltip = "Distance from a box face that still snaps to it", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _coverReach{ 1.2f };
 
         // 게임 상태는 다음 틱의 결과를 바꾸므로 스냅숏 · 리플레이 키 · 상태 해시에 싣는다. 받은 플레이어는 onBeginPlay 가 첫 값을 둔 뒤 코덱 상태를 열어 덮는다.

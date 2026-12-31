@@ -62,7 +62,7 @@ namespace sw
         GelType _type{ GelType::Speed };
         PROPERTY( Category = "Gel", DisplayName = "Speed", Min = 0.0, Units = "m/s" )
         float32 _speed{ 10.0f };
-        PROPERTY( Category = "Gel", DisplayName = "Normal", Tooltip = "World direction out of the painted face" )
+        PROPERTY( Category = "Gel", DisplayName = "Normal", Tooltip = "World direction out of the painted face", Meta = "Shape=Arrow, ShapeAxes=World" )
         float3 _normal{ 0.0f, 1.0f, 0.0f };
 
         PROPERTY( RuntimeState, Category = "Gel", DisplayName = "Apply Count", Tooltip = "Runtime" )

@@ -85,7 +85,7 @@ namespace sw
         float32 _swayHeight{ 1.0f };
         PROPERTY( Min = 0.0, Tooltip = "How far influencer spheres push the foliage" )
         float32 _bendStrength{ 1.0f };
-        PROPERTY( Min = 0.0, Units = m, Tooltip = "Radius each instance blocks on the navmesh (trunks, rocks); 0 does not block (grass)" )
+        PROPERTY( Min = 0.0, Units = m, Tooltip = "Radius each instance blocks on the navmesh (trunks, rocks); 0 does not block (grass)", Meta = "Shape=None" )
         float32 _navBlockRadius{ 0.0f }; ///< 0 보다 크면 인스턴스마다 이 반지름의 걷지 않는 상자를 베이크 기하에 넣는다
         PROPERTY( Min = 0.01, Units = m, Tooltip = "Height of the navmesh block above the root (before instance scale)" )
         float32 _navBlockHeight{ 2.0f };
@@ -349,7 +349,7 @@ namespace sw
     private:
         PROPERTY( Category = "Foliage", DisplayName = "Layers" )
         vector<FoliageLayer> _listLayer{};
-        PROPERTY( Category = "Foliage", DisplayName = "Region Size", Units = m, Tooltip = "Extent around the owner; zero covers the terrain below" )
+        PROPERTY( Category = "Foliage", DisplayName = "Region Size", Units = m, Tooltip = "Extent around the owner; zero covers the terrain below", Meta = "Shape=Box, ShapeAxes=Ground, ShapeScale=Half" )
         float2 _regionSize{ 0.0f, 0.0f };
         PROPERTY( Category = "Foliage", DisplayName = "Regrow Time", Min = 0.0, Tooltip = "Seconds until cut instances grow back; 0 leaves them cut", Units = s )
         Duration _regrow{};

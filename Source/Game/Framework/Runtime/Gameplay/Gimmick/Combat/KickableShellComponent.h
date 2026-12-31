@@ -76,13 +76,13 @@ namespace sw
         TagContainer _touchTags{};
         PROPERTY( Category = "Shell", DisplayName = "Foe Tags", Tooltip = "Objects a sliding shell defeats" )
         TagContainer _foeTags{};
-        PROPERTY( Category = "Shell", DisplayName = "Direction", Tooltip = "Heading on the ground plane" )
+        PROPERTY( Category = "Shell", DisplayName = "Direction", Tooltip = "Heading on the ground plane", Meta = "Shape=Arrow, ShapeAxes=World" )
         float3 _direction{ 1.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Shell", DisplayName = "Walk Speed", Min = 0.0, Units = "m/s" )
         float32 _walkSpeed{ 0.0f };
         PROPERTY( Category = "Shell", DisplayName = "Slide Speed", Min = 0.0, Units = "m/s" )
         float32 _slideSpeed{ 8.0f };
-        PROPERTY( Category = "Shell", DisplayName = "Reach", Min = 0.0, Units = m )
+        PROPERTY( Category = "Shell", DisplayName = "Reach", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _reach{ 0.9f };
         PROPERTY( Category = "Shell", DisplayName = "Stomp Height", Tooltip = "A falling toucher this far above the shell stomps it", Min = 0.0, Units = m )
         float32 _stompHeight{ 0.3f };

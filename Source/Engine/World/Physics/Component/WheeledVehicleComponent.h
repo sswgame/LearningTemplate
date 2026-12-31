@@ -98,7 +98,7 @@ namespace sw
         PhysicsWheeledVehicleDesc makeVehicleDesc() const;
 
     private:
-        PROPERTY( Category = "Wheels", DisplayName = "Wheel Radius", Min = 0.05, Units = m )
+        PROPERTY( Category = "Wheels", DisplayName = "Wheel Radius", Min = 0.05, Units = m, Meta = "Shape=None" )
         float32 _wheelRadius{ 0.35f };
         PROPERTY( Category = "Wheels", DisplayName = "Wheel Width", Min = 0.01, Units = m )
         float32 _wheelWidth{ 0.25f };
@@ -117,7 +117,7 @@ namespace sw
         float32 _suspensionFrequency{ 1.5f };
         PROPERTY( Category = "Suspension", DisplayName = "Damping", Min = 0.0, Tooltip = "Damping ratio" )
         float32 _suspensionDamping{ 0.5f };
-        PROPERTY( Category = "Steering", DisplayName = "Max Steer Angle", Min = 0.0, Max = 85.9 )
+        PROPERTY( Category = "Steering", DisplayName = "Max Steer Angle", Min = 0.0, Max = 85.9, Meta = "Shape=None" )
         Radians _maxSteerAngle{ Radians::fromRadians( 0.52f ) };
         PROPERTY( Category = "Brakes", DisplayName = "Max Brake Torque", Min = 0.0, Units = "N*m" )
         float32 _maxBrakeTorque{ 1500.0f };
@@ -135,7 +135,7 @@ namespace sw
         float32 _finalDriveRatio{ 3.42f };
         PROPERTY( Category = "Transmission", DisplayName = "Gear Switch Time", Min = 0.0, Units = s )
         float32 _gearSwitchTime{ 0.5f };
-        PROPERTY( Category = "Motorcycle", DisplayName = "Max Lean Angle", Min = 0.0, Max = 85.9, Tooltip = "Above 0 the car balances like a motorcycle" )
+        PROPERTY( Category = "Motorcycle", DisplayName = "Max Lean Angle", Min = 0.0, Max = 85.9, Tooltip = "Above 0 the car balances like a motorcycle", Meta = "Shape=None" )
         Radians _maxLeanAngle{ Radians::fromRadians( 0.0f ) };
 
         PROPERTY( NoSave )

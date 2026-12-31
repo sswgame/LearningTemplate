@@ -87,7 +87,7 @@ namespace sw
 
         PROPERTY( Min = 0.0, Tooltip = "Cell edge length; a streaming scene needs a positive value", Units = m )
         float32 _cellSize{ 0.0f }; ///< 셀 한 변. 0 이하이면 격자를 만들 수 없다
-        PROPERTY( Min = 0.0, Tooltip = "Cells within this distance of a streaming source are loaded", Units = m )
+        PROPERTY( Min = 0.0, Tooltip = "Cells within this distance of a streaming source are loaded", Units = m, Meta = "Shape=None" )
         float32 _loadingRadius{ 0.0f }; ///< 스트리밍 원점에서 이 거리 안에 닿는 셀을 올린다
     };
 

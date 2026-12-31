@@ -22,7 +22,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "World position the herd gathers at", Units = m )
+        PROPERTY( Tooltip = "World position the herd gathers at", Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _position{};
         PROPERTY( Min = 0, Tooltip = "Most food the habitat holds (also the starting food)" )
         int32 _foodMax{ 0 };

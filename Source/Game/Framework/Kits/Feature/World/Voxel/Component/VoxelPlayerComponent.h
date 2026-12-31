@@ -172,13 +172,13 @@ namespace sw
     private:
         PROPERTY( NoSave )
         float32 _breakProgress;
-        PROPERTY( Category = "Player", DisplayName = "Reach", Tooltip = "Blocks within this distance can be broken or built on", Min = 0.0, Units = m )
+        PROPERTY( Category = "Player", DisplayName = "Reach", Tooltip = "Blocks within this distance can be broken or built on", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _reachDistance{ 6.0f };
         PROPERTY( Category = "Player", DisplayName = "Place Interval", Tooltip = "Seconds between placements while the button is held", Min = 0.0, Units = s )
         Duration _placeInterval{ Duration::fromSeconds( 0.25 ) };
-        PROPERTY( Category = "Player", DisplayName = "Start Yaw" )
+        PROPERTY( Category = "Player", DisplayName = "Start Yaw", Meta = "Shape=None" )
         Radians _startYaw{ Radians::fromRadians( 0.6f ) };
-        PROPERTY( Category = "Player", DisplayName = "Start Pitch" )
+        PROPERTY( Category = "Player", DisplayName = "Start Pitch", Meta = "Shape=None" )
         Radians _startPitch{ Radians::fromRadians( -0.2f ) };
         PROPERTY( Required, Category = "Player", DisplayName = "Body", Tooltip = "Size and movement of the body; every value is required" )
         VoxelBodySettings _bodySettings{};

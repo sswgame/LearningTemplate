@@ -52,9 +52,9 @@ namespace sw
         float32 _reconcileTolerance{ 0.01f };
         PROPERTY( DisplayName = "Interest Cell Size", Min = 0.001, Units = m, Tooltip = "Cell size of the server's interest grid" )
         float32 _interestCellSize{ 16.0f };
-        PROPERTY( DisplayName = "Interest Enter Radius", Min = 0.0, Units = m, Tooltip = "Pawns inside this radius of a client's pawn start replicating to it" )
+        PROPERTY( DisplayName = "Interest Enter Radius", Min = 0.0, Units = m, Tooltip = "Pawns inside this radius of a client's pawn start replicating to it", Meta = "Shape=None" )
         float32 _interestEnterRadius{ 60.0f };
-        PROPERTY( DisplayName = "Interest Leave Radius", Min = 0.0, Units = m, Tooltip = "They stop replicating once outside this radius (not smaller than the enter radius)" )
+        PROPERTY( DisplayName = "Interest Leave Radius", Min = 0.0, Units = m, Tooltip = "They stop replicating once outside this radius (not smaller than the enter radius)", Meta = "Shape=None" )
         float32 _interestLeaveRadius{ 70.0f };
 
         float32                getTickDeltaTime() const { return _netTickInterval.toSecondsFloat32(); }

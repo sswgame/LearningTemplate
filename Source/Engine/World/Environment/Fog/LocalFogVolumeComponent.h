@@ -35,7 +35,7 @@ namespace sw
      * @class LocalFogVolumeComponent
      * @brief 지역 안개 볼륨 컴포넌트입니다. 컴포넌트 변환이 상자(-0.5..0.5 의 단위 상자 × 크기)이고, 밀도는 상자 바닥에서 높이 감쇠로 줄어든다(골짜기 · 동굴 입구 · 연기 웅덩이).
      */
-    REFLECT( Category = "Rendering 3D", DisplayName = "Local Fog Volume", Tooltip = "Adds fog density inside its box (needs a Fog component with Volumetric on)", Meta = "Icon=Cube" )
+    REFLECT( Category = "Rendering 3D", DisplayName = "Local Fog Volume", Tooltip = "Adds fog density inside its box (needs a Fog component with Volumetric on)", Meta = "Icon=Cube, Shape=Box" )
     class SW_API LocalFogVolumeComponent : public SceneComponent
     {
     public:

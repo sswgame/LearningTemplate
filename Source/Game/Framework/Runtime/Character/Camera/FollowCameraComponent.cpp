@@ -45,7 +45,7 @@ namespace sw
         void applyToCamera( const float3& focus );
 
     private:
-        PROPERTY( Category = "Camera", DisplayName = "Offset", Tooltip = "Camera position relative to the focus", Units = m )
+        PROPERTY( Category = "Camera", DisplayName = "Offset", Tooltip = "Camera position relative to the focus", Units = m, Meta = "Shape=None" )
         float3 _offset{ 0.0f, 15.0f, -11.0f };
         PROPERTY( Category = "Camera", DisplayName = "Min Far Plane", Tooltip = "Far plane is at least this far", Min = 1.0, Units = m )
         float32 _minFarPlane{ 120.0f };

@@ -51,13 +51,13 @@ namespace sw
         GroundDeformationGrid makeGrid() const;
 
     private:
-        PROPERTY( Category = "Deep Ground", DisplayName = "Half Extents", Tooltip = "Half size of the box on the local XZ plane (y: height in which characters count)", Units = m )
+        PROPERTY( Category = "Deep Ground", DisplayName = "Half Extents", Tooltip = "Half size of the box on the local XZ plane (y: height in which characters count)", Units = m, Meta = "Shape=Box, ShapeScale=Transform" )
         float3 _halfExtents{ 5.0f, 2.0f, 5.0f };
         PROPERTY( Category = "Deep Ground", DisplayName = "Depth", Min = 0.0, Max = 2.5, Units = m )
         float32 _depth{ 0.5f };
         PROPERTY( Category = "Deep Ground", DisplayName = "Cell Size", Min = 0.05, Units = m )
         float32 _cellSize{ 0.25f };
-        PROPERTY( Category = "Deep Ground", DisplayName = "Body Radius", Min = 0.05, Tooltip = "Radius of the trench a body digs", Units = m )
+        PROPERTY( Category = "Deep Ground", DisplayName = "Body Radius", Min = 0.05, Tooltip = "Radius of the trench a body digs", Units = m, Meta = "Shape=None" )
         float32 _bodyRadius{ 0.35f };
         PROPERTY( Category = "Deep Ground", DisplayName = "Carve Ratio", Min = 0.0, Max = 1.0, Tooltip = "Fraction of the depth a body digs out" )
         float32 _carveRatio{ 0.7f };

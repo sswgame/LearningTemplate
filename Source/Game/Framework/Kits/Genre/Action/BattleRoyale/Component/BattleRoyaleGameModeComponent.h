@@ -331,7 +331,7 @@ namespace sw
         float32 _playerSpeed{ 5.0f };
         PROPERTY( Category = "People", DisplayName = "Bot Speed", Min = 0.1, Units = "m/s" )
         float32 _botSpeed{ 4.0f };
-        PROPERTY( Category = "People", DisplayName = "Body Radius", Tooltip = "Radius of the walking body that buildings stop", Min = 0.05, Units = m )
+        PROPERTY( Category = "People", DisplayName = "Body Radius", Tooltip = "Radius of the walking body that buildings stop", Min = 0.05, Units = m, Meta = "Shape=None" )
         float32 _bodyRadius{ 0.35f };
         PROPERTY( Category = "People", DisplayName = "Eye Height", Tooltip = "Height of sight and fire lines - lower cover does not block them", Min = 0.1, Units = m )
         float32 _eyeHeight{ 1.2f };
@@ -349,13 +349,13 @@ namespace sw
         float32 _headChance{ 0.2f };
         PROPERTY( Category = "Weapon", DisplayName = "Limb Chance", Tooltip = "Chance that a hit that missed the head lands on a limb (armor does not absorb it) instead of the body; 0 = never, and the random sequence is not drawn", Min = 0.0, Max = 1.0 )
         float32 _limbChance{ 0.0f };
-        PROPERTY( Category = "Use", DisplayName = "Pickup Radius", Min = 0.1, Units = m )
+        PROPERTY( Category = "Use", DisplayName = "Pickup Radius", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _pickupRadius{ 1.5f };
-        PROPERTY( Category = "Use", DisplayName = "Revive Range", Min = 0.1, Units = m )
+        PROPERTY( Category = "Use", DisplayName = "Revive Range", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _reviveRange{ 1.5f };
-        PROPERTY( Category = "Use", DisplayName = "Bot Rescue Range", Tooltip = "A computer person walks to a downed squad mate inside this range", Min = 0.1, Units = m )
+        PROPERTY( Category = "Use", DisplayName = "Bot Rescue Range", Tooltip = "A computer person walks to a downed squad mate inside this range", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _botRescueRange{ 20.0f };
-        PROPERTY( Category = "Use", DisplayName = "Bot Loot Range", Tooltip = "A computer person walks to a better weapon or missing ammo inside this range", Min = 0.1, Units = m )
+        PROPERTY( Category = "Use", DisplayName = "Bot Loot Range", Tooltip = "A computer person walks to a better weapon or missing ammo inside this range", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _botLootRange{ 40.0f };
         PROPERTY( Category = "View", DisplayName = "View Policy", Tooltip = "First or third person the server allows" )
         BattleRoyaleViewPolicy _viewPolicy{ BattleRoyaleViewPolicy::Any };

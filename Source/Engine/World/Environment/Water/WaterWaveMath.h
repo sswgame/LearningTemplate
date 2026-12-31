@@ -23,7 +23,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Travel direction, from +x towards +z" )
+        PROPERTY( Tooltip = "Travel direction, from +x towards +z", Meta = "Shape=Heading, ShapeAxes=World" )
         Radians _direction{};
         PROPERTY( Min = 0.01, Units = m )
         float32 _wavelength{ 8.0f };

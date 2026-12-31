@@ -815,7 +815,7 @@ namespace sw
         hashed_string _healthAttribute;
         PROPERTY( Category = "Ability System", DisplayName = "Max Health Attribute", Tooltip = "Attribute used as the health bar maximum" )
         hashed_string _maxHealthAttribute;
-        PROPERTY( Category = "Feedback", DisplayName = "Damage Number Offset", Tooltip = "Where damage numbers appear, relative to the owner", Units = m )
+        PROPERTY( Category = "Feedback", DisplayName = "Damage Number Offset", Tooltip = "Where damage numbers appear, relative to the owner", Units = m, Meta = "Shape=Point, ShapeAxes=World" )
         float3 _damageNumberOffset{ 0.0f, 0.6f, 0.0f };
         PROPERTY( Category = "Feedback", DisplayName = "Show Damage Numbers", Tooltip = "Spawn a floating number whenever health goes down" )
         uint8 _bShowDamageNumbers : 1;

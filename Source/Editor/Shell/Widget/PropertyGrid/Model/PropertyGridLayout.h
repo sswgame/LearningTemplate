@@ -169,7 +169,7 @@ namespace sw::editor
             return value;
         }
 
-        /** @brief 색 선택기로 그릴지 정합니다. `ColorHDR` 이거나 이름에 color 가 들어간 float3, float4 이면 true 입니다. */
+        /** @brief 색 선택기로 그릴지 정합니다. `Color` · `ColorHDR` 을 적은 float3, float4 이면 true 입니다(이름으로 짐작하지 않는다 — 빠뜨리면 테스트 `EveryColorPropertyIsDeclared` 가 진다). */
         static bool isColorRequested( const PropertyInfo& prop );
 
         /**

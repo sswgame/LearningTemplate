@@ -253,7 +253,7 @@ namespace sw
         Duration _evolutionShow{ Duration::fromSeconds( 3 ) };
         PROPERTY( Category = "Capture", DisplayName = "Stones", Tooltip = "Evolution stones carried at the start and after a rest", Min = 0 )
         int32 _stoneCount{ 0 };
-        PROPERTY( Category = "Field Monster", DisplayName = "Throw Range", Tooltip = "Distance a ball reaches the visible wild monster; 0: none is placed", Min = 0.0, Units = m )
+        PROPERTY( Category = "Field Monster", DisplayName = "Throw Range", Tooltip = "Distance a ball reaches the visible wild monster; 0: none is placed", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _throwRange{ 0.0f };
         PROPERTY( Category = "Field Monster", DisplayName = "Field Monster Position", Tooltip = "Absolute ground-plane position (X, Z) of the visible wild monster" )
         float2 _fieldMonsterPosition{ 0.0f, 0.0f };

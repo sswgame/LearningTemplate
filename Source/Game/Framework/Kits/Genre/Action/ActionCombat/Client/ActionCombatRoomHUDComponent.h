@@ -87,7 +87,7 @@ namespace sw
         float32 _defeatShake{ 0.15f };
         PROPERTY( Category = "Camera", DisplayName = "Damage Shake", Min = 0.0, Units = m, Tooltip = "Camera shake amplitude at a unit that took damage; 0 = none" )
         float32 _damageShake{ 0.03f };
-        PROPERTY( Category = "Camera", DisplayName = "Damage Shake Radius", Min = 0.01, Units = m, Tooltip = "Damage farther than this from the camera does not shake it" )
+        PROPERTY( Category = "Camera", DisplayName = "Damage Shake Radius", Min = 0.01, Units = m, Tooltip = "Damage farther than this from the camera does not shake it", Meta = "Shape=None" )
         float32 _damageShakeRadius{ 12.0f };
         PROPERTY( Category = "Camera", DisplayName = "Shake Seconds", Min = 0.01, Units = s )
         Duration _shakeDuration{ Duration::fromMilliseconds( 350 ) };

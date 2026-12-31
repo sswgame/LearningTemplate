@@ -147,7 +147,7 @@ namespace sw
         vector<CreatureTownObjectView> _listObjectViewDef{};
         PROPERTY( Category = "Prefabs", DisplayName = "Creature Views", Tooltip = "Species id -> prefab; every species of the creature catalog needs a row" )
         vector<CreatureTownCreatureView> _listCreatureViewDef{};
-        PROPERTY( Category = "Layout", DisplayName = "Town Origin", Tooltip = "World position of the corner of town cell (0, 0)", Units = m )
+        PROPERTY( Category = "Layout", DisplayName = "Town Origin", Tooltip = "World position of the corner of town cell (0, 0)", Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _townOrigin{};
         PROPERTY( Required, Category = "Input", DisplayName = "Talk Action", Tooltip = "InputMap action that talks to the creature (required)" )
         hashed_string _talkAction{};

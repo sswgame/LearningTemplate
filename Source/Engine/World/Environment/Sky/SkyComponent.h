@@ -80,7 +80,7 @@ namespace sw
         float32 _intensityScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
         PROPERTY( Category = "HDRI", DisplayName = "Texture", EditCondition = "_mode == Hdri", Tooltip = "Equirectangular HDR texture drawn as the sky" )
         AssetRef<Texture2D> _hdriTexture;
-        PROPERTY( Category = "HDRI", DisplayName = "Rotation", EditCondition = "_mode == Hdri", Tooltip = "Turns the sky around the vertical axis" )
+        PROPERTY( Category = "HDRI", DisplayName = "Rotation", EditCondition = "_mode == Hdri", Tooltip = "Turns the sky around the vertical axis", Meta = "Shape=None" )
         Radians _hdriRotation{};
         PROPERTY( Category = "HDRI", DisplayName = "Radiance Map", EditCondition = "_mode == Hdri", Tooltip = "Octahedral .radiancemap of the source image the sky light filters for reflections (roughness to level); written by Scripts/assets/bake_assets.py" )
         AssetRef<OctahedralRadianceMap> _hdriRadianceMap;

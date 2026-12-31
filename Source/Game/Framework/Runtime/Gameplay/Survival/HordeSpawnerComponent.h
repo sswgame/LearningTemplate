@@ -96,9 +96,9 @@ namespace sw
         int32 _count{ 20 };
         PROPERTY( Category = "Horde", DisplayName = "Interval", Min = 0.0, Units = s )
         Duration _interval{ Duration::fromSeconds( 2 ) };
-        PROPERTY( Category = "Horde", DisplayName = "Spawn Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Horde", DisplayName = "Spawn Radius", Min = 0.0, Units = m, Meta = "Shape=Circle, ShapeAxes=Ground" )
         float32 _spawnRadius{ 20.0f };
-        PROPERTY( Category = "Horde", DisplayName = "View Half Angle", Min = 0.0, Max = 180.0 )
+        PROPERTY( Category = "Horde", DisplayName = "View Half Angle", Min = 0.0, Max = 180.0, Meta = "Shape=None" )
         Radians _viewHalfAngle{ Radians::fromDegrees( 70.0f ) };
         PROPERTY( Category = "Horde", DisplayName = "Night Only", Min = 0, Max = 1 )
         uint8 _bNightOnly{ SW_TRUE };

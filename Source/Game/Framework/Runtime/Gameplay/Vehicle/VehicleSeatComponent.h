@@ -59,7 +59,7 @@ namespace sw
         Duration _smoothingTime{ Duration::fromMilliseconds( 120 ) };
         PROPERTY( Min = 0.0, Tooltip = "Rider lean per m/s2 of seat acceleration (rad per m/s2); the rider leans against the acceleration" )
         float32 _leanPerAcceleration{ 0.025f };
-        PROPERTY( Min = 0.0, Tooltip = "Largest rider lean" )
+        PROPERTY( Min = 0.0, Tooltip = "Largest rider lean", Meta = "Shape=None" )
         Radians _maxLean{ Radians::fromRadians( 0.35f ) };
         PROPERTY( Tooltip = "Animator float on the rider set to the forward lean (-1 back .. 1 forward); empty = none" )
         hashed_string _leanForwardParameter;
@@ -212,19 +212,19 @@ namespace sw
         hashed_string _socketName{};
         PROPERTY( Category = "Seat", DisplayName = "Rider Pose", Tooltip = "Animator float parameter set to 1 on the rider while seated (RideHorse, DriveCar)" )
         hashed_string _riderPoseParameter{};
-        PROPERTY( Category = "Seat", DisplayName = "Seat Offset", Tooltip = "Where the rider sits in vehicle space when there is no socket, or the socket follows a pose this world does not have (dedicated server)", Units = m )
+        PROPERTY( Category = "Seat", DisplayName = "Seat Offset", Tooltip = "Where the rider sits in vehicle space when there is no socket, or the socket follows a pose this world does not have (dedicated server)", Units = m, Meta = "Shape=Point, ShapeScale=Transform" )
         float3 _seatOffset{ 0.0f, 1.0f, 0.0f };
-        PROPERTY( Category = "Seat", DisplayName = "Exit Offset", Tooltip = "Where the rider stands after exiting, in vehicle space", Units = m )
+        PROPERTY( Category = "Seat", DisplayName = "Exit Offset", Tooltip = "Where the rider stands after exiting, in vehicle space", Units = m, Meta = "Shape=Point, ShapeScale=Transform" )
         float3 _exitOffset{ -1.5f, 0.0f, 0.0f };
-        PROPERTY( Category = "Seat", DisplayName = "Enter Distance", Min = 0.0, Tooltip = "How close the rider must be to the vehicle to get on", Units = m )
+        PROPERTY( Category = "Seat", DisplayName = "Enter Distance", Min = 0.0, Tooltip = "How close the rider must be to the vehicle to get on", Units = m, Meta = "Shape=Sphere" )
         float32 _enterDistance{ 3.0f };
         PROPERTY( Category = "Seat", DisplayName = "Exit Button", Tooltip = "Driver seat: intent button of the vehicle pawn that gets the driver off (empty: the vehicle has no exit button)" )
         hashed_string _exitButton{};
-        PROPERTY( Category = "Seat", DisplayName = "Hand Grip Point", Tooltip = "Middle of the steering wheel or handlebar in vehicle space (rider hand IK)", Units = m )
+        PROPERTY( Category = "Seat", DisplayName = "Hand Grip Point", Tooltip = "Middle of the steering wheel or handlebar in vehicle space (rider hand IK)", Units = m, Meta = "Shape=Point, ShapeScale=Transform" )
         float3 _handGripPoint{ 0.0f, 1.2f, 0.5f };
         PROPERTY( Category = "Seat", DisplayName = "Hand Grip Spread", Min = 0.0, Tooltip = "Half distance between the two hands; 0 = no hand IK", Units = m )
         float32 _handGripSpread{ 0.0f };
-        PROPERTY( Category = "Seat", DisplayName = "Foot Rest Point", Tooltip = "Middle of the pedals or footrest in vehicle space (rider foot IK)", Units = m )
+        PROPERTY( Category = "Seat", DisplayName = "Foot Rest Point", Tooltip = "Middle of the pedals or footrest in vehicle space (rider foot IK)", Units = m, Meta = "Shape=Point, ShapeScale=Transform" )
         float3 _footRestPoint{ 0.0f, 0.2f, 0.6f };
         PROPERTY( Category = "Seat", DisplayName = "Ride Feel", Tooltip = "How the seat acceleration leans the rider, kicks the camera and drives the ride sounds" )
         RideFeelSettings _rideFeel{};

@@ -59,7 +59,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Enemy id in the catalog" )
         CatalogKey<MetroidvaniaEnemyDef> _enemyID{};
-        PROPERTY( Required, Units = m )
+        PROPERTY( Required, Units = m, Meta = "Shape=None" )
         float2 _position{ 0.0f, 0.0f };
     };
 
@@ -70,7 +70,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Pickup id in the catalog" )
         CatalogKey<MetroidvaniaPickupDef> _pickupID{};
-        PROPERTY( Required, Units = m )
+        PROPERTY( Required, Units = m, Meta = "Shape=None" )
         float2 _position{ 0.0f, 0.0f };
     };
 
@@ -81,7 +81,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Site id in the catalog" )
         CatalogKey<MetroidvaniaSiteDef> _siteID{};
-        PROPERTY( Required, Units = m )
+        PROPERTY( Required, Units = m, Meta = "Shape=None" )
         float2 _position{ 0.0f, 0.0f };
     };
 
@@ -374,11 +374,11 @@ namespace sw
         AssetRef<LootCatalog> _lootDataPath;
         PROPERTY( Category = "Map", DisplayName = "Terrain Rows", Tooltip = "Terrain text rows, top first ('#' wall, '-' one-way, 'H' ladder, '^' hazard, anything else empty)" )
         vector<string> _listTerrainRow{};
-        PROPERTY( Category = "Map", DisplayName = "Start", Units = m )
+        PROPERTY( Category = "Map", DisplayName = "Start", Units = m, Meta = "Shape=None" )
         float2 _startPosition{ 2.5f, 1.5f };
         PROPERTY( Category = "Map", DisplayName = "Fall Y", Tooltip = "Below this Y the player dies", Units = m )
         float32 _fallY{ -3.0f };
-        PROPERTY( Category = "Map", DisplayName = "Reach", Tooltip = "Distance inside which pickups are taken and sites used", Min = 0.1, Units = m )
+        PROPERTY( Category = "Map", DisplayName = "Reach", Tooltip = "Distance inside which pickups are taken and sites used", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _markerReach{ 1.0f };
         PROPERTY( Category = "Map", DisplayName = "Enemies", Tooltip = "Enemy id and position of each enemy" )
         vector<MetroidvaniaEnemyPlacement> _listEnemyPlacement{};
@@ -392,7 +392,7 @@ namespace sw
         float32 _playerDamage{ 50.0f };
         PROPERTY( Category = "Player", DisplayName = "Poise Damage", Min = 0.0 )
         float32 _playerPoiseDamage{ 10.0f };
-        PROPERTY( Category = "Player", DisplayName = "Reach", Min = 0.1, Units = m )
+        PROPERTY( Category = "Player", DisplayName = "Reach", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _playerReach{ 2.0f };
         PROPERTY( Category = "Player", DisplayName = "Full Charge Scale", Tooltip = "Damage and poise multiplier of a heavy attack held for the whole charge time", Min = 1.0 )
         float32 _fullChargeScale{ 1.5f };
@@ -410,7 +410,7 @@ namespace sw
         float32 _bossDamage{ 15.0f };
         PROPERTY( Category = "Enemy", DisplayName = "Boss Damage Taken Scale", Min = 0.01, Max = 1.0 )
         float32 _bossDamageTakenScale{ 0.4f };
-        PROPERTY( Category = "Enemy", DisplayName = "Reach", Min = 0.1, Units = m )
+        PROPERTY( Category = "Enemy", DisplayName = "Reach", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _enemyReach{ 1.8f };
         PROPERTY( Category = "Enemy", DisplayName = "Difficulty Scale", Tooltip = "Player damage taken per value of the content rule difficulty (empty: difficulty has no effect)" )
         vector<float32> _listDifficultyScale{};

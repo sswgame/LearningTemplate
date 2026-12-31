@@ -24,7 +24,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Category = "Rain Occlusion", DisplayName = "Extent", Min = 1.0, Units = m, Tooltip = "Side of the square around the main view the map covers; larger is coarser" )
+        PROPERTY( Category = "Rain Occlusion", DisplayName = "Extent", Min = 1.0, Units = m, Tooltip = "Side of the square around the main view the map covers; larger is coarser", Meta = "Shape=None" )
         float32 _extent{ 64.0f };
         PROPERTY( Category = "Rain Occlusion", DisplayName = "Height Above", Min = 1.0, Units = m, Tooltip = "Roofs higher than this above the view do not cover" )
         float32 _heightAbove{ 60.0f };

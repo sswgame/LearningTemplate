@@ -49,9 +49,9 @@ namespace sw
 
     private:
         Subscription _usedSubscription;
-        PROPERTY( Category = "Lock", DisplayName = "Sweet Angle", Min = -90.0, Max = 90.0 )
+        PROPERTY( Category = "Lock", DisplayName = "Sweet Angle", Min = -90.0, Max = 90.0, Meta = "Shape=None" )
         Radians _sweetAngle{ Radians::fromDegrees( 30.0f ) };
-        PROPERTY( Category = "Lock", DisplayName = "Tolerance", Min = 1.0, Max = 45.0, Tooltip = "Angle around the sweet angle that opens the lock" )
+        PROPERTY( Category = "Lock", DisplayName = "Tolerance", Min = 1.0, Max = 45.0, Tooltip = "Angle around the sweet angle that opens the lock", Meta = "Shape=None" )
         Radians _tolerance{ Radians::fromDegrees( 8.0f ) };
         PROPERTY( Category = "Lock", DisplayName = "Pick Item" )
         CatalogKey<ItemDef> _pickItem{};

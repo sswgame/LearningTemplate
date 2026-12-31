@@ -287,7 +287,7 @@ namespace sw
         PrefabPoolPolicy _enemyAIPool{};
         PROPERTY( Category = "Arena", DisplayName = "Arena Half Size", Tooltip = "Units are kept inside this square", Min = 1.0, Units = m )
         float32 _arenaHalfSize{ 14.0f };
-        PROPERTY( Category = "Arena", DisplayName = "Wave Radius", Tooltip = "Radius of the circle the enemies spawn on", Min = 0.0, Units = m )
+        PROPERTY( Category = "Arena", DisplayName = "Wave Radius", Tooltip = "Radius of the circle the enemies spawn on", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _waveRadius{ 11.0f };
         PROPERTY( Category = "Arena", DisplayName = "Base Grunt Count", Tooltip = "Grunts in a wave on top of the wave number (wave N has this + N grunts)" )
         uint32 _baseGruntCount{ 2u };
@@ -301,9 +301,9 @@ namespace sw
         Duration _deathLifeSpan{ Duration::fromSeconds( 0.8 ) };
         PROPERTY( Category = "Arena", DisplayName = "Player Respawn Delay", Tooltip = "Seconds before a fallen player stands up again", Min = 0.0, Units = s )
         Duration _playerRespawnDelay{ Duration::fromSeconds( 2.5 ) };
-        PROPERTY( Category = "Arena", DisplayName = "Hostile Search Radius", Tooltip = "Units look for a hostile within this distance; required (the round does not open at 0)", Min = 0.0, Units = m )
+        PROPERTY( Category = "Arena", DisplayName = "Hostile Search Radius", Tooltip = "Units look for a hostile within this distance; required (the round does not open at 0)", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _hostileSearchRadius{ 0.0f };
-        PROPERTY( Category = "Combat", DisplayName = "Unit Radius", Tooltip = "Body radius of a unit: projectiles start outside it and hit within it plus their own radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Combat", DisplayName = "Unit Radius", Tooltip = "Body radius of a unit: projectiles start outside it and hit within it plus their own radius", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _unitRadius{ 0.5f };
         PROPERTY( Category = "Party", DisplayName = "Link Window", Tooltip = "Another party member hitting the same enemy within this time completes a link attack", Min = 0.0, Units = s )
         Duration _linkWindow{ Duration::fromSeconds( 1.5 ) };

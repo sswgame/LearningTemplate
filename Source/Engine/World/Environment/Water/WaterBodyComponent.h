@@ -57,11 +57,11 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "One end of the obstacle's center line (x, z), relative to the owner", Units = m )
+        PROPERTY( Tooltip = "One end of the obstacle's center line (x, z), relative to the owner", Units = m, Meta = "Shape=Point, ShapeAxes=Ground" )
         float2 _start{};
-        PROPERTY( Tooltip = "Other end (x, z); same as the start for a round pillar", Units = m )
+        PROPERTY( Tooltip = "Other end (x, z); same as the start for a round pillar", Units = m, Meta = "Shape=Point, ShapeAxes=Ground" )
         float2 _end{};
-        PROPERTY( Min = 0.01, Tooltip = "Half thickness around the center line", Units = m )
+        PROPERTY( Min = 0.01, Tooltip = "Half thickness around the center line", Units = m, Meta = "Shape=None" )
         float32 _radius{ 0.5f };
     };
 
@@ -318,7 +318,7 @@ namespace sw
         PROPERTY( Category = "Water", DisplayName = "Surface Type",
                   Tooltip = "Surface type a foot or body in this liquid reports (empty: the table's water type); a lava lake names Lava and its zone profile does the rest" )
         hashed_string _surfaceType{};
-        PROPERTY( Category = "Water", DisplayName = "Size", Units = m, Tooltip = "Lake extent along x and z, centered on the owner" )
+        PROPERTY( Category = "Water", DisplayName = "Size", Units = m, Tooltip = "Lake extent along x and z, centered on the owner", Meta = "Shape=Box, ShapeAxes=Ground, ShapeScale=Half" )
         float2 _size{ 64.0f, 64.0f };
         PROPERTY( Category = "Water", DisplayName = "Cell Size", Min = 0.1, Units = m, Tooltip = "Surface grid spacing (waves need vertices)" )
         float32 _cellSize{ 1.0f };
@@ -335,7 +335,7 @@ namespace sw
         float32 _flowSpeed{ 0.0f };
         PROPERTY( Category = "Flow", DisplayName = "Rapid Speed Scale", Min = 1.0, Tooltip = "Flow speed multiplier where the river path drops at 45 degrees or more (rapids and waterfalls)" )
         float32 _rapidSpeedScale{ 3.0f };
-        PROPERTY( Category = "Flow", DisplayName = "Flow Direction", Tooltip = "Lake current direction, from +x towards +z (rivers follow their path)" )
+        PROPERTY( Category = "Flow", DisplayName = "Flow Direction", Tooltip = "Lake current direction, from +x towards +z (rivers follow their path)", Meta = "Shape=Heading, ShapeAxes=World" )
         Radians _flowDirection{};
         PROPERTY( Category = "Shading", DisplayName = "Shallow Color", Tooltip = "Alpha = opacity at the shore" )
         SRGBColor _shallowColor{ 0.349f, 0.701f, 0.701f, 0.35f };

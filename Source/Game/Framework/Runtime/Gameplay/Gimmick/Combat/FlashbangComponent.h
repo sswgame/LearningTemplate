@@ -54,13 +54,13 @@ namespace sw
     private:
         PROPERTY( Category = "Flashbang", DisplayName = "Fuse Time", Min = 0.0, Units = s )
         Duration _fuseTime{ Duration::fromMilliseconds( 1500 ) };
-        PROPERTY( Category = "Flashbang", DisplayName = "Full Radius", Min = 0.0, Units = m, Tooltip = "Full strength inside this distance" )
+        PROPERTY( Category = "Flashbang", DisplayName = "Full Radius", Min = 0.0, Units = m, Tooltip = "Full strength inside this distance", Meta = "Shape=Sphere" )
         float32 _fullRadius{ 4.0f };
-        PROPERTY( Category = "Flashbang", DisplayName = "Max Radius", Min = 0.0, Units = m, Tooltip = "No effect beyond this distance" )
+        PROPERTY( Category = "Flashbang", DisplayName = "Max Radius", Min = 0.0, Units = m, Tooltip = "No effect beyond this distance", Meta = "Shape=Sphere" )
         float32 _maxRadius{ 15.0f };
-        PROPERTY( Category = "Flashbang", DisplayName = "Smoke Radius", Min = 0.0, Units = m, Tooltip = "Radius of the hole blown into smoke" )
+        PROPERTY( Category = "Flashbang", DisplayName = "Smoke Radius", Min = 0.0, Units = m, Tooltip = "Radius of the hole blown into smoke", Meta = "Shape=Sphere" )
         float32 _smokeRadius{ 3.0f };
-        PROPERTY( Category = "Flashbang", DisplayName = "Noise Radius", Min = 0.0, Units = m, Tooltip = "Reported to AI hearing through this object's stimulus source" )
+        PROPERTY( Category = "Flashbang", DisplayName = "Noise Radius", Min = 0.0, Units = m, Tooltip = "Reported to AI hearing through this object's stimulus source", Meta = "Shape=Sphere" )
         float32 _noiseRadius{ 30.0f };
 
         PROPERTY( RuntimeState, Category = "Flashbang", DisplayName = "Exploded" )

@@ -455,7 +455,7 @@ namespace sw
         vector<Gate> _listGate;
         PROPERTY( CustomSave )
         vector<Window> _listWindow;
-        PROPERTY( CustomSave )
+        PROPERTY( CustomSave, Meta = "Shape=None" )
         vector<float3> _listHook;
         PROPERTY( CustomSave )
         vector<Pallet> _listPallet;
