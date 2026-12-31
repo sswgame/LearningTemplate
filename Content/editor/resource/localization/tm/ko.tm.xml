@@ -176,6 +176,8 @@
 		       text="왼쪽 칸의 프레임 수만큼 진행한 뒤 일시 정지합니다" />
 		<entry source="Advance the game by exactly one frame." text="게임을 정확히 1프레임 전진시킵니다" />
 		<entry source="Advanced" text="고급" />
+		<entry source="Advances the game by exactly one frame and pauses it"
+		       text="게임을 정확히 한 프레임 진행하고 멈춥니다" />
 		<entry source="Align" text="정렬" />
 		<entry source="Align Centers in a Column" text="가운데 맞춤(세로 줄)" />
 		<entry source="Align Centers in a Row" text="가운데 맞춤(가로 줄)" />
@@ -900,6 +902,8 @@
 		<entry source="End the partial ragdoll and blend back to the animation pose"
 		       text="부분 래그돌을 끝내고 애니메이션 자세로 섞어 돌아갑니다" />
 		<entry source="End the preview." text="미리보기를 끝냅니다." />
+		<entry source="Ends play mode and restores the scene to its state before Play"
+		       text="플레이를 끝내고 씬을 플레이 전 상태로 되돌립니다" />
 		<entry source="Enter a UI document path (*.ui.xml)." text="UI 문서 경로(*.ui.xml)를 입력합니다." />
 		<entry source="Enter a skeleton to see the weight of every bone and paint it."
 		       text="스켈레톤을 적으면 본마다 가중치를 보고 칠할 수 있습니다." />
@@ -1087,6 +1091,7 @@
 		<entry source="Freeze" text="멈추기" />
 		<entry source="Freeze the graphs so you can read a past spike."
 		       text="그래프를 멈춰 지나간 튐을 읽을 수 있게 합니다." />
+		<entry source="Freezes the running game on this frame" text="도는 게임을 이 프레임에서 멈춥니다" />
 		<entry source="From the model" text="모델이 만든 것" />
 		<entry source="Front View" text="앞쪽 뷰" />
 		<entry source="FullStacks records the call stack of every allocation born after this point (slows allocation). The report lists blocks born in the window that are still alive."
@@ -2581,6 +2586,8 @@
 		<entry source="Running..." text="실행 중..." />
 		<entry source="Runs the registered tests and lists what passed and failed"
 		       text="등록된 테스트를 돌리고 통과와 실패를 보여 줍니다" />
+		<entry source="Runs the scene without a player or game input, so it can be watched from the scene view"
+		       text="플레이어와 게임 입력 없이 씬을 돌려 씬 뷰에서 지켜봅니다" />
 		<entry source="Runtime UI is not running." text="런타임 UI 가 돌고 있지 않습니다." />
 		<entry source="Safe zone" text="안전 영역" />
 		<entry source="Save" text="저장" />
@@ -3067,6 +3074,8 @@
 		<entry source="Starting" text="시작 중" />
 		<entry source="Starts a server and extra clients to test play over the network"
 		       text="서버와 추가 클라이언트를 띄워 네트워크 플레이를 테스트합니다" />
+		<entry source="Starts play mode with player control, or resumes the paused game"
+		       text="플레이어가 조종하는 플레이를 시작하거나 멈춰 둔 게임을 잇습니다" />
 		<entry source="State" text="상태" />
 		<entry source="State {state}  Built bodies {bodyCount}  Settled {settled, select, yes {yes} other {no}}"
 		       text="상태 {state}  만든 바디 {bodyCount}  안정 {settled, select, yes {예} other {아니오}}" />
@@ -3077,11 +3086,11 @@
 		       text="상태: {phase, select, triggered {발동} down {누름} ongoing {진행 중} other {대기}}  누름 {holdSeconds}초" />
 		<entry source="State: {stateName}  ({stateTime} s)" text="상태: {stateName}  ({stateTime}초)" />
 		<entry source="Steal policy" text="뺏기 규칙" />
-		<entry source="Step" text="한 걸음" />
+		<entry source="Step" text="한 프레임" />
 		<entry source="Step N" text="N 프레임" />
 		<entry source="Step the preview to the next state by one transition."
 		       text="미리보기를 전이 하나만큼 다음 상태로 넘깁니다." />
-		<entry source="Stop" text="정지" />
+		<entry source="Stop" text="중지" />
 		<entry source="Stop Editing" text="편집 끝내기" />
 		<entry source="Stop Preview" text="미리보기 정지" />
 		<entry source="Stop and clear the particles" text="멈추고 입자를 지웁니다" />

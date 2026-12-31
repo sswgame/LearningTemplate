@@ -10,6 +10,9 @@
 		<entry key="Adds the copied component to the selected object"
 		       text="복사한 컴포넌트를 선택한 오브젝트에 더합니다"
 		       sourceHash="75bff00b38d96a11" />
+		<entry key="Advances the game by exactly one frame and pauses it"
+		       text="게임을 정확히 한 프레임 진행하고 멈춥니다"
+		       sourceHash="dc766c213e5419be" />
 		<entry key="Align X (Center)" text="X 정렬(가운데)" sourceHash="d145b6b5fc7bf2be" />
 		<entry key="Align Y (Center)" text="Y 정렬(가운데)" sourceHash="6c9bc9bf522b4f53" />
 		<entry key="Align Z (Center)" text="Z 정렬(가운데)" sourceHash="005950f67b4c7998" />
@@ -173,7 +176,6 @@
 		<entry key="EdButton.ResumeServer" text="서버 재개" sourceHash="fdd0c4b276662459" />
 		<entry key="EdButton.Revert" text="되돌리기" sourceHash="d89a2e529b31ef43" />
 		<entry key="EdButton.SaveSearch" text="검색 저장" sourceHash="8a1f494066bba724" />
-		<entry key="EdButton.Simulate" text="시뮬레이트" sourceHash="cfcffcf35292bc6f" />
 		<entry key="EdButton.Step" text="한 프레임" sourceHash="d9994f251f1280cf" />
 		<entry key="EdButton.StepN" text="N 프레임" sourceHash="4b3245a46428ef09" />
 		<entry key="EdButton.ThemeLookAndFeel" text="테마 · 모양" sourceHash="11c6e568ec0256f6" />
@@ -445,10 +447,6 @@
 		<entry key="EdCommon.NotifyPlayNewWindowUnsaved"
 		       text="저장하지 않은 씬 편집은 새 창에 없습니다"
 		       sourceHash="ef6bd1365ad78869" />
-		<entry key="EdCommon.NotifyPlayTitle" text="플레이" sourceHash="cd105819b5a10243" />
-		<entry key="EdCommon.NotifyPlayUnsaved"
-		       text="씬에 저장하지 않은 변경이 있습니다. 툴바의 Play 로 확인하십시오."
-		       sourceHash="51edd313f7fcc502" />
 		<entry key="EdCommon.NotifyPrefabIsolated"
 		       text="프리팹 창에서 프리팹을 열었습니다"
 		       sourceHash="94881d213bcb5dd7" />
@@ -495,14 +493,10 @@
 		<entry key="EdCommon.OverlaysMenu"
 		       text="씬 뷰의 오버레이 바를 보이거나 숨기고, 처음 자리로 되돌립니다"
 		       sourceHash="b251c54e98a28136" />
-		<entry key="EdCommon.PlayPause" text="게임 실행을 일시 정지합니다" sourceHash="02b1445f308bb0f6" />
 		<entry key="EdCommon.PlayPaused" text="게임 일시 정지됨" sourceHash="74b200490f97f772" />
 		<entry key="EdCommon.PlayRunning"
 		       text="현재 게임 실행 중 — 게임 뷰가 게임 카메라를 그리고, 씬 뷰는 에디터 카메라로 둘러볼 수 있습니다"
 		       sourceHash="bd3b94366ed416db" />
-		<entry key="EdCommon.PlayStart"
-		       text="게임 플레이 모드를 시작합니다 (게임 뷰 입력 및 플레이어 컨트롤 활성화)"
-		       sourceHash="4c8a88c2c2e5d1b7" />
 		<entry key="EdCommon.PlayStartAtCamera"
 		       text="Play 를 에디터 카메라 위치에서 시작합니다 ('Player' 태그 오브젝트, 없으면 게임 카메라를 든 오브젝트를 옮깁니다)"
 		       sourceHash="281d72fc6cff6035" />
@@ -513,12 +507,6 @@
 		<entry key="EdCommon.PlayStepFrames"
 		       text="왼쪽 칸의 프레임 수만큼 진행한 뒤 일시 정지합니다"
 		       sourceHash="d74f81aeae449854" />
-		<entry key="EdCommon.PlayStepOnce"
-		       text="게임을 정확히 1프레임 전진시킵니다"
-		       sourceHash="24ff830ebbcf3252" />
-		<entry key="EdCommon.PlayStop"
-		       text="게임을 중지하고 초기 씬 상태로 복원합니다"
-		       sourceHash="0edecdc99c558bdd" />
 		<entry key="EdCommon.PlayTimeScale"
 		       text="게임 시간 배율 (gv_timeScale) — 끌어서 바꾸고, 오른쪽 클릭으로 x1.00 으로 되돌립니다"
 		       sourceHash="2efa1b3f4c4ce135" />
@@ -594,9 +582,6 @@
 		<entry key="EdCommon.SimulateRunning"
 		       text="월드만 도는 중 — 게임 모듈 업데이트 · 게임 입력 없음"
 		       sourceHash="bc307bb30086530b" />
-		<entry key="EdCommon.SimulateStart"
-		       text="시뮬레이션 모드를 시작합니다 (씬만 틱 — 게임 모듈 업데이트 · 게임 입력 없음)"
-		       sourceHash="3ecf4c78224a5d1c" />
 		<entry key="EdCommon.SurfaceSnap"
 		       text="표면 스냅: 끄는 오브젝트가 커서 아래 표면에 놓입니다."
 		       sourceHash="e88799e4d30d707e" />
@@ -4498,6 +4483,9 @@
 		       text="충돌 채널끼리 막을지 · 겹칠지 · 무시할지 편집합니다"
 		       sourceHash="dab04873d5982cd5" />
 		<entry key="Eject / Possess" text="빠져나오기 / 조종" sourceHash="92cdc8eb70f1077f" />
+		<entry key="Ends play mode and restores the scene to its state before Play"
+		       text="플레이를 끝내고 씬을 플레이 전 상태로 되돌립니다"
+		       sourceHash="9fd5774a6defd34e" />
 		<entry key="Enum.BoneMaskWeightSource.Bone"
 		       text="이 본 하나에만 적었습니다."
 		       sourceHash="0e3dbd43e9c2e8ee" />
@@ -4906,6 +4894,9 @@
 		<entry key="Fractures a mesh and shows its pieces, levels and connections"
 		       text="메시를 부수고 조각 · 단계 · 연결을 보여 줍니다"
 		       sourceHash="2ba8f34faa8ba1c3" />
+		<entry key="Freezes the running game on this frame"
+		       text="도는 게임을 이 프레임에서 멈춥니다"
+		       sourceHash="13e06bfde5b6a919" />
 		<entry key="Game" text="게임" sourceHash="b568a67e05a19907" />
 		<entry key="Global Variables" text="전역 변수" sourceHash="b27a2fd4b0389bc7" />
 		<entry key="Haptic Effect" text="진동 효과" sourceHash="8f3164e8857257a3" />
@@ -5050,14 +5041,12 @@
 		<entry key="Pastes the copied objects into the scene"
 		       text="복사한 오브젝트를 씬에 붙여 넣습니다"
 		       sourceHash="3b80388365752e83" />
+		<entry key="Pause" text="일시 정지" sourceHash="061cc20e3432dead" />
 		<entry key="Play" text="플레이" sourceHash="cd105819b5a10243" />
 		<entry key="Play in New Window" text="새 창에서 플레이" sourceHash="630e98fc6320e934" />
 		<entry key="Plays an animation clip on a model and edits its notifies"
 		       text="애니메이션 클립을 모델에 재생하고 알림을 편집합니다"
 		       sourceHash="7b662b75983fcc9f" />
-		<entry key="Plays the scene in the editor"
-		       text="에디터에서 씬을 플레이합니다"
-		       sourceHash="4a0488d9114a5fa6" />
 		<entry key="Prefab Overrides" text="프리팹 덮어쓰기" sourceHash="f80890149d01970e" />
 		<entry key="Prefab Window" text="프리팹 창" sourceHash="0877f07c1eefb1c9" />
 		<entry key="Prefabs" text="프리팹" sourceHash="2960140cef8709d0" />
@@ -5122,6 +5111,9 @@
 		<entry key="Runs the registered tests and lists what passed and failed"
 		       text="등록된 테스트를 돌리고 통과와 실패를 보여 줍니다"
 		       sourceHash="244797c74b597443" />
+		<entry key="Runs the scene without a player or game input, so it can be watched from the scene view"
+		       text="플레이어와 게임 입력 없이 씬을 돌려 씬 뷰에서 지켜봅니다"
+		       sourceHash="d013f12d2447a75d" />
 		<entry key="Save" text="저장" sourceHash="33f85f24c0f5f008" />
 		<entry key="Save Component Preset" text="컴포넌트 프리셋 저장" sourceHash="6bb03c0771db8b3e" />
 		<entry key="Save Scene" text="씬 저장" sourceHash="e73d147ad4fab920" />
@@ -5211,6 +5203,7 @@
 		<entry key="Shows the scene through the editor camera and moves objects with gizmos"
 		       text="에디터 카메라로 씬을 보여 주고 기즈모로 오브젝트를 옮깁니다"
 		       sourceHash="04b8597cd02dab04" />
+		<entry key="Simulate" text="시뮬레이트" sourceHash="cfcffcf35292bc6f" />
 		<entry key="Snap to Ground (Y=0)" text="바닥에 붙이기(Y=0)" sourceHash="3062d3f77a7a99b4" />
 		<entry key="Spaces the selected objects evenly along the X axis"
 		       text="선택한 오브젝트를 X 축을 따라 고르게 벌려 놓습니다"
@@ -5226,6 +5219,11 @@
 		<entry key="Starts a server and extra clients to test play over the network"
 		       text="서버와 추가 클라이언트를 띄워 네트워크 플레이를 테스트합니다"
 		       sourceHash="a92f8ce20c2b722b" />
+		<entry key="Starts play mode with player control, or resumes the paused game"
+		       text="플레이어가 조종하는 플레이를 시작하거나 멈춰 둔 게임을 잇습니다"
+		       sourceHash="a2b35fe158f5e2e3" />
+		<entry key="Step" text="한 프레임" sourceHash="d9994f251f1280cf" />
+		<entry key="Stop" text="중지" sourceHash="d9ad53251f2330a5" />
 		<entry key="Streaming Cells" text="스트리밍 셀" sourceHash="cf45f7e5f679d89e" />
 		<entry key="Terrain" text="지형" sourceHash="6a63c902245f5e0e" />
 		<entry key="Test Runner" text="테스트 실행기" sourceHash="b609ba8e16775cd5" />

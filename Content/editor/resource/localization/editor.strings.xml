@@ -26,6 +26,13 @@
 				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Advances the game by exactly one frame and pauses it"
+		       source="Advances the game by exactly one frame and pauses it"
+		       context="Editor command tooltip">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Align X (Center)" source="Align X (Center)" context="Editor command name">
 			<origins>
 				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
@@ -554,7 +561,6 @@
 		<entry key="EdButton.Pause" source="Pause">
 			<origins>
 				<item>Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp</item>
-				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdButton.PauseServer" source="Pause server">
@@ -627,15 +633,9 @@
 				<item>Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdButton.Simulate" source="Simulate">
-			<origins>
-				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdButton.Step" source="Step">
 			<origins>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerSessionTab.cpp</item>
-				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdButton.StepN" source="Step N">
@@ -1343,16 +1343,6 @@
 				<item>Source/Editor/Base/Commands/Play/EditorPlayCommands.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.NotifyPlayTitle" source="Play">
-			<origins>
-				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdCommon.NotifyPlayUnsaved" source="The scene has unsaved changes. Use Play on the toolbar to confirm.">
-			<origins>
-				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdCommon.NotifyPrefabIsolated" source="Opened the prefab in the Prefab Window">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Prefab/Model/PrefabEditorViewModel.cpp</item>
@@ -1467,11 +1457,6 @@
 				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdCommon.PlayPause" source="Pause the game.">
-			<origins>
-				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdCommon.PlayPaused" source="The game is paused.">
 			<origins>
 				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
@@ -1479,11 +1464,6 @@
 		</entry>
 		<entry key="EdCommon.PlayRunning"
 		       source="The game is running. The game view draws the game camera, and the scene view lets you look around with the editor camera.">
-			<origins>
-				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdCommon.PlayStart" source="Start play mode (enables game view input and player control).">
 			<origins>
 				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
@@ -1505,16 +1485,6 @@
 			</origins>
 		</entry>
 		<entry key="EdCommon.PlayStepFrames" source="Advance by the number of frames in the box on the left, then pause.">
-			<origins>
-				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdCommon.PlayStepOnce" source="Advance the game by exactly one frame.">
-			<origins>
-				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdCommon.PlayStop" source="Stop the game and restore the scene to its state before Play.">
 			<origins>
 				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
@@ -1723,12 +1693,6 @@
 			</origins>
 		</entry>
 		<entry key="EdCommon.SimulateRunning" source="Only the world is ticking: no game module update and no game input.">
-			<origins>
-				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdCommon.SimulateStart"
-		       source="Start simulate mode (ticks the scene only: no game module update and no game input).">
 			<origins>
 				<item>Source/Editor/Shell/GUI/EditorPlayToolbar.cpp</item>
 			</origins>
@@ -11958,6 +11922,13 @@
 				<item>Source/Editor/Base/Commands/Play/EditorPlayCommands.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Ends play mode and restores the scene to its state before Play"
+		       source="Ends play mode and restores the scene to its state before Play"
+		       context="Editor command tooltip">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Enum.BoneMaskWeightSource.Bone" source="Set on this bone only.">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/Model/BoneMaskHierarchy.h</item>
@@ -12974,6 +12945,13 @@
 				<item>Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Freezes the running game on this frame"
+		       source="Freezes the running game on this frame"
+		       context="Editor command tooltip">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Game" source="Game" context="Editor panel name">
 			<origins>
 				<item>Source/Editor/Panels/Level/Scene/GameViewPanel.cpp</item>
@@ -13392,9 +13370,14 @@
 				<item>Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Pause" source="Pause" context="Editor command name">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Play" source="Play" context="Editor command name">
 			<origins>
-				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
+				<item>Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Play in New Window" source="Play in New Window" context="Editor command name">
@@ -13407,11 +13390,6 @@
 		       context="Editor panel tooltip">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Animation/AnimationClipPreviewPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="Plays the scene in the editor" source="Plays the scene in the editor" context="Editor command tooltip">
-			<origins>
-				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Prefab Overrides" source="Prefab Overrides" context="Editor panel name">
@@ -13621,6 +13599,13 @@
 		       context="Editor panel tooltip">
 			<origins>
 				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Runs the scene without a player or game input, so it can be watched from the scene view"
+		       source="Runs the scene without a player or game input, so it can be watched from the scene view"
+		       context="Editor command tooltip">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Save" source="Save" context="Editor command name">
@@ -13866,6 +13851,11 @@
 				<item>Source/Editor/Panels/Level/Scene/SceneViewPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Simulate" source="Simulate" context="Editor command name">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Snap to Ground (Y=0)" source="Snap to Ground (Y=0)" context="Editor command name">
 			<origins>
 				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
@@ -13907,6 +13897,23 @@
 		       context="Editor panel tooltip">
 			<origins>
 				<item>Source/Editor/Panels/Session/Multiplayer/MultiplayerPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Starts play mode with player control, or resumes the paused game"
+		       source="Starts play mode with player control, or resumes the paused game"
+		       context="Editor command tooltip">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Step" source="Step" context="Editor command name">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Stop" source="Stop" context="Editor command name">
+			<origins>
+				<item>Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Streaming Cells" source="Streaming Cells" context="Editor panel name">

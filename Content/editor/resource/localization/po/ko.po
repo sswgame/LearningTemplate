@@ -32,6 +32,12 @@ msgctxt "Adds the copied component to the selected object"
 msgid "Adds the copied component to the selected object"
 msgstr "복사한 컴포넌트를 선택한 오브젝트에 더합니다"
 
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
+msgctxt "Advances the game by exactly one frame and pauses it"
+msgid "Advances the game by exactly one frame and pauses it"
+msgstr "게임을 정확히 한 프레임 진행하고 멈춥니다"
+
 #. Context: Editor command name
 #: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Align X (Center)"
@@ -580,7 +586,6 @@ msgid "Package"
 msgstr "패키지"
 
 #: Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 msgctxt "EdButton.Pause"
 msgid "Pause"
 msgstr "일시 정지"
@@ -655,13 +660,7 @@ msgctxt "EdButton.SaveSearch"
 msgid "Save Search"
 msgstr "검색 저장"
 
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
-msgctxt "EdButton.Simulate"
-msgid "Simulate"
-msgstr "시뮬레이트"
-
 #: Source/Editor/Panels/Session/Multiplayer/MultiplayerSessionTab.cpp
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 msgctxt "EdButton.Step"
 msgid "Step"
 msgstr "한 프레임"
@@ -1349,16 +1348,6 @@ msgctxt "EdCommon.NotifyPlayNewWindowUnsaved"
 msgid "Unsaved scene edits are not in the new window"
 msgstr "저장하지 않은 씬 편집은 새 창에 없습니다"
 
-#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
-msgctxt "EdCommon.NotifyPlayTitle"
-msgid "Play"
-msgstr "플레이"
-
-#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
-msgctxt "EdCommon.NotifyPlayUnsaved"
-msgid "The scene has unsaved changes. Use Play on the toolbar to confirm."
-msgstr "씬에 저장하지 않은 변경이 있습니다. 툴바의 Play 로 확인하십시오."
-
 #: Source/Editor/Panels/Asset/Prefab/Model/PrefabEditorViewModel.cpp
 msgctxt "EdCommon.NotifyPrefabIsolated"
 msgid "Opened the prefab in the Prefab Window"
@@ -1472,11 +1461,6 @@ msgid "Show or hide the scene view overlay bars, or put them back where they sta
 msgstr "씬 뷰의 오버레이 바를 보이거나 숨기고, 처음 자리로 되돌립니다"
 
 #: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
-msgctxt "EdCommon.PlayPause"
-msgid "Pause the game."
-msgstr "게임 실행을 일시 정지합니다"
-
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 msgctxt "EdCommon.PlayPaused"
 msgid "The game is paused."
 msgstr "게임 일시 정지됨"
@@ -1485,11 +1469,6 @@ msgstr "게임 일시 정지됨"
 msgctxt "EdCommon.PlayRunning"
 msgid "The game is running. The game view draws the game camera, and the scene view lets you look around with the editor camera."
 msgstr "현재 게임 실행 중 — 게임 뷰가 게임 카메라를 그리고, 씬 뷰는 에디터 카메라로 둘러볼 수 있습니다"
-
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
-msgctxt "EdCommon.PlayStart"
-msgid "Start play mode (enables game view input and player control)."
-msgstr "게임 플레이 모드를 시작합니다 (게임 뷰 입력 및 플레이어 컨트롤 활성화)"
 
 #: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 msgctxt "EdCommon.PlayStartAtCamera"
@@ -1510,16 +1489,6 @@ msgstr "'Step N' 이 진행할 프레임 수"
 msgctxt "EdCommon.PlayStepFrames"
 msgid "Advance by the number of frames in the box on the left, then pause."
 msgstr "왼쪽 칸의 프레임 수만큼 진행한 뒤 일시 정지합니다"
-
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
-msgctxt "EdCommon.PlayStepOnce"
-msgid "Advance the game by exactly one frame."
-msgstr "게임을 정확히 1프레임 전진시킵니다"
-
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
-msgctxt "EdCommon.PlayStop"
-msgid "Stop the game and restore the scene to its state before Play."
-msgstr "게임을 중지하고 초기 씬 상태로 복원합니다"
 
 #: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 msgctxt "EdCommon.PlayTimeScale"
@@ -1724,11 +1693,6 @@ msgstr "노드 검색..."
 msgctxt "EdCommon.SimulateRunning"
 msgid "Only the world is ticking: no game module update and no game input."
 msgstr "월드만 도는 중 — 게임 모듈 업데이트 · 게임 입력 없음"
-
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
-msgctxt "EdCommon.SimulateStart"
-msgid "Start simulate mode (ticks the scene only: no game module update and no game input)."
-msgstr "시뮬레이션 모드를 시작합니다 (씬만 틱 — 게임 모듈 업데이트 · 게임 입력 없음)"
 
 #: Source/Editor/Viewport/EditorViewportOverlays.cpp
 msgctxt "EdCommon.SurfaceSnap"
@@ -11485,6 +11449,12 @@ msgctxt "Eject / Possess"
 msgid "Eject / Possess"
 msgstr "빠져나오기 / 조종"
 
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
+msgctxt "Ends play mode and restores the scene to its state before Play"
+msgid "Ends play mode and restores the scene to its state before Play"
+msgstr "플레이를 끝내고 씬을 플레이 전 상태로 되돌립니다"
+
 #: Source/Editor/Panels/Asset/Animation/Model/BoneMaskHierarchy.h
 msgctxt "Enum.BoneMaskWeightSource.Bone"
 msgid "Set on this bone only."
@@ -12480,6 +12450,12 @@ msgctxt "Fractures a mesh and shows its pieces, levels and connections"
 msgid "Fractures a mesh and shows its pieces, levels and connections"
 msgstr "메시를 부수고 조각 · 단계 · 연결을 보여 줍니다"
 
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
+msgctxt "Freezes the running game on this frame"
+msgid "Freezes the running game on this frame"
+msgstr "도는 게임을 이 프레임에서 멈춥니다"
+
 #. Context: Editor panel name
 #: Source/Editor/Panels/Level/Scene/GameViewPanel.cpp
 msgctxt "Game"
@@ -12891,7 +12867,13 @@ msgid "Pastes the copied objects into the scene"
 msgstr "복사한 오브젝트를 씬에 붙여 넣습니다"
 
 #. Context: Editor command name
-#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
+msgctxt "Pause"
+msgid "Pause"
+msgstr "일시 정지"
+
+#. Context: Editor command name
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
 msgctxt "Play"
 msgid "Play"
 msgstr "플레이"
@@ -12907,12 +12889,6 @@ msgstr "새 창에서 플레이"
 msgctxt "Plays an animation clip on a model and edits its notifies"
 msgid "Plays an animation clip on a model and edits its notifies"
 msgstr "애니메이션 클립을 모델에 재생하고 알림을 편집합니다"
-
-#. Context: Editor command tooltip
-#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
-msgctxt "Plays the scene in the editor"
-msgid "Plays the scene in the editor"
-msgstr "에디터에서 씬을 플레이합니다"
 
 #. Context: Editor panel name
 #: Source/Editor/Panels/Level/Scene/PrefabOverridesPanel.cpp
@@ -13130,6 +13106,12 @@ msgstr "리그 대상"
 msgctxt "Runs the registered tests and lists what passed and failed"
 msgid "Runs the registered tests and lists what passed and failed"
 msgstr "등록된 테스트를 돌리고 통과와 실패를 보여 줍니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
+msgctxt "Runs the scene without a player or game input, so it can be watched from the scene view"
+msgid "Runs the scene without a player or game input, so it can be watched from the scene view"
+msgstr "플레이어와 게임 입력 없이 씬을 돌려 씬 뷰에서 지켜봅니다"
 
 #. Context: Editor command name
 #: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
@@ -13366,6 +13348,12 @@ msgid "Shows the scene through the editor camera and moves objects with gizmos"
 msgstr "에디터 카메라로 씬을 보여 주고 기즈모로 오브젝트를 옮깁니다"
 
 #. Context: Editor command name
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
+msgctxt "Simulate"
+msgid "Simulate"
+msgstr "시뮬레이트"
+
+#. Context: Editor command name
 #: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Snap to Ground (Y=0)"
 msgid "Snap to Ground (Y=0)"
@@ -13406,6 +13394,24 @@ msgstr "스프라이트 라이브러리"
 msgctxt "Starts a server and extra clients to test play over the network"
 msgid "Starts a server and extra clients to test play over the network"
 msgstr "서버와 추가 클라이언트를 띄워 네트워크 플레이를 테스트합니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
+msgctxt "Starts play mode with player control, or resumes the paused game"
+msgid "Starts play mode with player control, or resumes the paused game"
+msgstr "플레이어가 조종하는 플레이를 시작하거나 멈춰 둔 게임을 잇습니다"
+
+#. Context: Editor command name
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
+msgctxt "Step"
+msgid "Step"
+msgstr "한 프레임"
+
+#. Context: Editor command name
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
+msgctxt "Stop"
+msgid "Stop"
+msgstr "중지"
 
 #. Context: Editor panel name
 #: Source/Editor/Panels/Level/Scene/StreamingCellsPanel.cpp

@@ -15,6 +15,10 @@ namespace sw::editor
         static constexpr const utf8* kEditRedo            = "edit.redo";
         static constexpr const utf8* kBuildCompileAll     = "build.compileAll";
         static constexpr const utf8* kPlayStart           = "play.start";
+        static constexpr const utf8* kPlaySimulate        = "play.simulate";
+        static constexpr const utf8* kPlayPause           = "play.pause";
+        static constexpr const utf8* kPlayStep            = "play.step";
+        static constexpr const utf8* kPlayStop            = "play.stop";
         static constexpr const utf8* kAssetBrowseTo       = "asset.browseTo";
         static constexpr const utf8* kAssetFindReferences = "asset.findReferences";
         static constexpr const utf8* kSceneNew            = "scene.new";

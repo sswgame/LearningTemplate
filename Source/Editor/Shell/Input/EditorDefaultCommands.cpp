@@ -32,7 +32,6 @@
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/ObjectClipboardSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
-#include "Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorUndoCommands.h"
 #include "Editor/Shell/Backend/Model/FileDialog.h"
 #include "Editor/Shell/GUI/EditorMenuBar.h"
@@ -145,19 +144,6 @@ namespace sw::editor
                 IModuleCompiler* pCompiler = findCompiler();
                 if ( pCompiler != nullptr )
                     pCompiler->cancel();
-            }
-
-            static void runPlay()
-            {
-                const bool bWarnUnsavedBeforePlay = editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().isSceneUnsaved() && EditorPlaySessionSubsystem::getUIState().isStopped();
-                if ( bWarnUnsavedBeforePlay )
-                {
-                    editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayUnsaved" ),
-                                                                                                 NotificationType::Warning } );
-                    return;
-                }
-                // 이 UI 프레임 뒤 게임 틱 시작에 적용된다(UI 출력 계약). 단축키 Play 는 카메라에서 시작을 쓰지 않으므로 앞 툴바 세션이 남긴 시작 위치를 지운다(언리얼 Play 도 "Play From Here" 가 아니면 기본 시작점).
-                EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeStart( EditorPlaySessionMode::Play, false ) );
             }
 
             /** @brief 단축키 창을 엽니다. 창은 방금 쓰던 창의 키를 맨 위에 보인다. */
@@ -446,9 +432,6 @@ namespace sw::editor
     SW_EDITOR_COMMAND( DefaultShortcuts, "help.shortcuts", "Keyboard Shortcuts", "Lists every shortcut by the window it works in, and lets you change it",
                        EditorCommandInfo( "Editor", SW_EDITOR_ICON_NAME( "Keyboard" ) ).inMenu( EditorMenuType::Help, 9100 ).withKey( Key::Slash, ModifierKey::Ctrl ),
                        &EditorDefaultCommandsInternal::runOpenShortcuts, nullptr, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultPlayStart, EditorCommandIDs::kPlayStart, "Play", "Plays the scene in the editor",
-                       EditorCommandInfo( "Play", SW_EDITOR_ICON_NAME( "Play" ) ),
-                       &EditorDefaultCommandsInternal::runPlay, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultScreenshot, "viewport.screenshot", "Screenshot", "Saves the focused view (game view or scene view) as PNG",
                        EditorCommandInfo( "Viewport", SW_EDITOR_ICON_NAME( "Camera" ) ).withKey( Key::F9 ),
                        &EditorScreenshotCommands::captureFocusedView, nullptr, NoScene, nullptr );
