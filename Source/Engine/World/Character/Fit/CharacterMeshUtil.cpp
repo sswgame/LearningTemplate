@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
-#include "Core/Spatial/PositionWelder.h"
 
 #include "Engine/Data/Asset/BakeStepList.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
@@ -349,11 +348,10 @@ namespace sw
             }
 
             /**
-             * @brief `makeWeldedGeometry` 의 몸입니다. @p pListOnlyWeighted 가 있으면 그 가중치가 0 이 아닌 이름의 모프 타깃만 펴고, 없으면 모든 타깃을 폅니다.
-             * @param listVertexToWelded @p mesh 의 용접 번호 표(`CharacterMeshUtil::makeWeldMap`)입니다.
-             * @details 타깃 하나는 형상 정점 수만큼 위치 · 노멀 델타를 편 배열이다. 몸처럼 타깃이 많은 메시에서 걸지 않을 타깃까지 펴면 그것이 용접 비용의 대부분이다.
+             * @brief 메시의 정점 · 삼각형을 용접 번호로 이은 형상을 만듭니다. 모프 타깃은 담지 않습니다(부르는 쪽이 펴거나 건다).
+             * @param listVertexToWelded @p mesh 의 용접 번호 표(`MeshWeldTable::_listVertexToWelded`)입니다.
              */
-            static void weldMesh( const Mesh& mesh, const vector<uint32>& listVertexToWelded, const vector_reference<const RigNamedWeight>* pListOnlyWeighted, AppearanceGeometry& outGeometry )
+            static void weldMesh( const Mesh& mesh, const vector<uint32>& listVertexToWelded, AppearanceGeometry& outGeometry )
             {
                 outGeometry.clear();
                 const vector<MeshVertex>&     listVertex = mesh.getCPUView().getVertices();
@@ -378,58 +376,64 @@ namespace sw
                 {
                     outGeometry._listIndex.push_back( listVertexToWelded[index] );
                 }
-                // 모프 타깃 — 메시는 움직이는 정점만 담는다(희소). 형상 정점마다 첫 모서리의 델타를 쓴다.
-                const uint32  weldedCount = outGeometry.getVertexCount();
-                vector<uint8> listWritten;
-                outGeometry._listMorph.reserve( mesh.getMorphTargetCount() );
-                for ( const MeshMorphTarget& target : mesh.getMorphTargets() )
-                {
-                    if ( pListOnlyWeighted != nullptr && isBaked( target._name, *pListOnlyWeighted ) == false )
-                        continue;
-                    AppearanceGeometry::MorphTarget morph;
-                    morph._name = target._name;
-                    morph._listPositionDelta.assign( weldedCount, float3{} );
-                    morph._listNormalDelta.assign( weldedCount, float3{} );
-                    listWritten.assign( weldedCount, SW_FALSE );
-                    for ( const MeshMorphTarget::Delta& delta : target._listDelta )
-                    {
-                        if ( delta._vertexIndex >= listVertexToWelded.size() )
-                            continue;
-                        const uint32 welded = listVertexToWelded[delta._vertexIndex];
-                        if ( listWritten[welded] == SW_TRUE )
-                            continue;
-                        listWritten[welded]              = SW_TRUE;
-                        morph._listPositionDelta[welded] = delta._position;
-                        morph._listNormalDelta[welded]   = delta._normal;
-                    }
-                    outGeometry._listMorph.push_back( std::move( morph ) );
-                }
             }
         };
     } // namespace
 
-    vector<uint32> CharacterMeshUtil::makeWeldMap( const Mesh& mesh )
-    {
-        const vector<MeshVertex>& listVertex = mesh.getCPUView().getVertices();
-        PositionWelder            welder;
-        vector<uint32>            listVertexToWelded( listVertex.size() );
-        for ( size_t vertexIndex = 0; vertexIndex < listVertex.size(); ++vertexIndex )
-        {
-            listVertexToWelded[vertexIndex] = welder.weld( listVertex[vertexIndex].getPosition() );
-        }
-        return listVertexToWelded;
-    }
-
     void CharacterMeshUtil::makeWeldedGeometry( const Mesh& mesh, AppearanceGeometry& outGeometry )
     {
-        CharacterMeshUtilInternal::weldMesh( mesh, makeWeldMap( mesh ), nullptr, outGeometry );
+        const vector<MeshMorphTarget>& listTarget = mesh.getMorphTargets();
+        const MeshWeldTable            weldTable  = MeshWeldTable::make( mesh.getCPUView().getVertices(), listTarget );
+        CharacterMeshUtilInternal::weldMesh( mesh, weldTable._listVertexToWelded, outGeometry );
+        // 모프 타깃 — 메시는 움직이는 정점만 담는다(희소). 형상 정점 수만큼 편다.
+        const uint32 weldedCount = outGeometry.getVertexCount();
+        outGeometry._listMorph.resize( listTarget.size() );
+        for ( size_t targetIndex = 0; targetIndex < listTarget.size(); ++targetIndex )
+        {
+            AppearanceGeometry::MorphTarget& morph = outGeometry._listMorph[targetIndex];
+            morph._name                            = listTarget[targetIndex]._name;
+            morph._listPositionDelta.assign( weldedCount, float3{} );
+            morph._listNormalDelta.assign( weldedCount, float3{} );
+            for ( const uint32 deltaIndex : weldTable._listMorphFirstDelta[targetIndex] )
+            {
+                const MeshMorphTarget::Delta& delta  = listTarget[targetIndex]._listDelta[deltaIndex];
+                const uint32                  welded = weldTable._listVertexToWelded[delta._vertexIndex];
+                morph._listPositionDelta[welded]     = delta._position;
+                morph._listNormalDelta[welded]       = delta._normal;
+            }
+        }
     }
 
-    void CharacterMeshUtil::makeMorphedWeldedGeometry( const Mesh& mesh, const vector<uint32>& listWeldMap, vector_reference<const RigNamedWeight> listMorphWeight,
-                                                       AppearanceGeometry& outGeometry )
+    bool CharacterMeshUtil::tryMakeMorphedWeldedGeometry( const Mesh& mesh, vector_reference<const RigNamedWeight> listMorphWeight, AppearanceGeometry& outGeometry )
     {
-        CharacterMeshUtilInternal::weldMesh( mesh, listWeldMap, &listMorphWeight, outGeometry );
-        outGeometry.applyMorphs( listMorphWeight );
+        outGeometry.clear();
+        const MeshWeldTable& weldTable = mesh.getWeldTable();
+        if ( weldTable.isEmpty() )
+            return false;
+        CharacterMeshUtilInternal::weldMesh( mesh, weldTable._listVertexToWelded, outGeometry );
+        bool bMorphed = false;
+        for ( const RigNamedWeight& weight : listMorphWeight )
+        {
+            const optional<uint32> targetIndex = mesh.findMorphTargetIndex( weight._name );
+            if ( targetIndex.has_value() == false || weight._weight == 0.0f )
+                continue;
+            const vector<MeshMorphTarget::Delta>& listDelta = mesh.getMorphTargets()[*targetIndex]._listDelta;
+            for ( const uint32 deltaIndex : weldTable._listMorphFirstDelta[*targetIndex] )
+            {
+                const MeshMorphTarget::Delta& delta  = listDelta[deltaIndex];
+                const uint32                  welded = weldTable._listVertexToWelded[delta._vertexIndex];
+                outGeometry._listPosition[welded] += delta._position * weight._weight;
+                outGeometry._listNormal[welded] += delta._normal * weight._weight;
+            }
+            bMorphed = true;
+        }
+        if ( bMorphed == false )
+            return true;
+        for ( float3& normal : outGeometry._listNormal )
+        {
+            normal = CharacterGeometryUtil::makeUnitOr( normal, float3::UnitY );
+        }
+        return true;
     }
 
     shared_ptr<Mesh> CharacterMeshUtil::createBakedMesh( const Mesh& source, vector_reference<const RigNamedWeight> listMorphWeight, const AppearanceGeometry* pWelded,

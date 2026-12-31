@@ -11,6 +11,7 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Mesh/MeshAssetFormatTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshSkinBindingTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMeshMerge )
@@ -298,35 +299,51 @@ SW_TEST_CASE( MeshMergeTest, BakedPartDropsHiddenTrianglesAndAddsFitDeltasBefore
 }
 
 /**
- * @brief [MeshMergeTest] 모프를 건 형상(`makeMorphedWeldedGeometry`)이 모든 타깃을 편 형상에 같은 가중치를 건 것과 위치 · 노멀 · 번호가 같고, 가중치 0 인 타깃은 펴지 않는다
- * @details 변이: 가중치 0 타깃을 거르지 않으면 모프 타깃이 둘이고, 거르는 조건을 뒤집으면 건 타깃이 빠져 정점 1 의 z 가 0 이다.
+ * @brief [MeshMergeTest] 구운 용접 번호 표로 모프를 건 형상(`tryMakeMorphedWeldedGeometry`)이 모든 타깃을 편 형상에 같은 가중치를 건 것과 위치 · 노멀 · 번호가 같고, 구운 표가 없는 메시는 거절한다
+ * @details 변이: 표의 첫 차이 대신 모든 차이를 더하면 이음매의 형상 정점 0 이 두 번 움직이고, 표가 없을 때 만들어 쓰면 거절하지 않는다.
  */
 SW_TEST_CASE( MeshMergeTest, MorphedWeldedGeometryMatchesWeldThenApply )
 {
-    using Internal              = MeshMergeTestInternal;
-    const shared_ptr<Mesh> mesh = Internal::makeQuads( 1u, false );
+    using Internal                    = MeshMergeTestInternal;
+    const shared_ptr<Mesh> source     = Internal::makeQuads( 2u, false );
+    vector<MeshVertex>     listVertex = source->getCPUView().getVertices();
+    listVertex[4].setPosition( listVertex[0].getPosition() ); // UV 이음매 — 정점은 둘이고 형상 정점은 하나다
+    SW_REQUIRE_TRUE( source->setGeometryWithTangents( std::move( listVertex ), vector<uint32>( source->getIndices() ) ) );
     vector<MeshMorphTarget> listTarget( 2 );
     listTarget[0]._name = hashed_string( "Belly" );
-    listTarget[0]._listDelta.push_back( MeshMorphTarget::Delta{
-        1u, float3{0.0f, 0.0f, 2.0f},
-        float3{0.0f, 0.5f, 0.0f}
-    } );
+    for ( const uint32 vertexIndex : { 0u, 1u, 4u } )
+    {
+        listTarget[0]._listDelta.push_back( MeshMorphTarget::Delta{
+            vertexIndex, float3{0.0f, 0.0f, 2.0f},
+            float3{0.0f, 0.5f, 0.0f}
+        } );
+    }
     listTarget[1]._name = hashed_string( "Chest" );
     listTarget[1]._listDelta.push_back( MeshMorphTarget::Delta{
         2u, float3{ 0.0f, 0.0f, 5.0f },
         float3{}
     } );
-    SW_REQUIRE_TRUE( mesh->setMorphTargets( std::move( listTarget ) ) );
+    SW_REQUIRE_TRUE( source->setMorphTargets( std::move( listTarget ) ) );
     vector<RigNamedWeight> listWeight( 2 );
     listWeight[0] = RigNamedWeight{ hashed_string( "Belly" ), 0.5f };
     listWeight[1] = RigNamedWeight{ hashed_string( "Chest" ), 0.0f };
     const vector_reference<const RigNamedWeight> listWeightView( listWeight.data(), listWeight.size() );
+    AppearanceGeometry                           morphed;
+    SW_EXPECT_FALSE( CharacterMeshUtil::tryMakeMorphedWeldedGeometry( *source, listWeightView, morphed ) ); // 코드가 지은 메시는 구운 표가 없다
 
+    const shared_ptr<Mesh> mesh = MeshAssetFormatTestAccess::makeLoadedCopy( *source );
+    SW_REQUIRE_TRUE( mesh != nullptr );
     AppearanceGeometry expectedGeometry;
     CharacterMeshUtil::makeWeldedGeometry( *mesh, expectedGeometry );
-    expectedGeometry.applyMorphs( listWeightView );
-    AppearanceGeometry morphed;
-    CharacterMeshUtil::makeMorphedWeldedGeometry( *mesh, CharacterMeshUtil::makeWeldMap( *mesh ), listWeightView, morphed );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( expectedGeometry._listMorph.size() ) );
+    for ( uint32 vertex = 0; vertex < expectedGeometry.getVertexCount(); ++vertex )
+    {
+        expectedGeometry._listPosition[vertex] += expectedGeometry._listMorph[0]._listPositionDelta[vertex] * 0.5f;
+        const float3 normal                  = expectedGeometry._listNormal[vertex] + expectedGeometry._listMorph[0]._listNormalDelta[vertex] * 0.5f;
+        expectedGeometry._listNormal[vertex] = CharacterGeometryUtil::makeUnitOr( normal, float3::UnitY );
+    }
+    SW_REQUIRE_TRUE( CharacterMeshUtil::tryMakeMorphedWeldedGeometry( *mesh, listWeightView, morphed ) );
+    SW_REQUIRE_EQUAL( 7u, morphed.getVertexCount() );
 
     SW_REQUIRE_EQUAL( expectedGeometry.getVertexCount(), morphed.getVertexCount() );
     SW_REQUIRE_EQUAL( expectedGeometry._listIndex.size(), morphed._listIndex.size() );
@@ -339,9 +356,9 @@ SW_TEST_CASE( MeshMergeTest, MorphedWeldedGeometryMatchesWeldThenApply )
         SW_EXPECT_TRUE( Memory::compare( &expectedGeometry._listPosition[vertex], &morphed._listPosition[vertex], sizeof( float3 ) ) == 0 );
         SW_EXPECT_TRUE( Memory::compare( &expectedGeometry._listNormal[vertex], &morphed._listNormal[vertex], sizeof( float3 ) ) == 0 );
     }
+    SW_EXPECT_NEAR( 1.0f, morphed._listPosition[0]._z, 1e-6f );
     SW_EXPECT_NEAR( 1.0f, morphed._listPosition[1]._z, 1e-6f );
-    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( morphed._listMorph.size() ) );
-    SW_EXPECT_TRUE( morphed._listMorph[0]._name == hashed_string( "Belly" ) );
+    SW_EXPECT_NEAR( 0.0f, morphed._listPosition[2]._z, 1e-6f ); // 가중치 0 인 타깃은 걸지 않는다
 }
 
 /**
@@ -358,13 +375,13 @@ SW_TEST_CASE( MeshMergeTest, WeldMapNumbersPositionsInFirstSeenOrder )
         listVertex[4]._arrPosition[axis] = listVertex[1]._arrPosition[axis];
         listVertex[5]._arrPosition[axis] = listVertex[0]._arrPosition[axis];
     }
-    const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-    SW_REQUIRE_TRUE( mesh->setGeometryWithTangents( std::move( listVertex ), vector<uint32>( source->getIndices() ) ) );
+    SW_REQUIRE_TRUE( source->setGeometryWithTangents( std::move( listVertex ), vector<uint32>( source->getIndices() ) ) );
 
-    const vector<uint32> listWeldMap = CharacterMeshUtil::makeWeldMap( *mesh );
-    SW_EXPECT_TRUE( listWeldMap == vector<uint32>( { 0u, 1u, 2u, 3u, 1u, 0u, 4u, 5u } ) );
+    const shared_ptr<Mesh> mesh = MeshAssetFormatTestAccess::makeLoadedCopy( *source );
+    SW_REQUIRE_TRUE( mesh != nullptr );
+    SW_EXPECT_TRUE( mesh->getWeldTable()._listVertexToWelded == vector<uint32>( { 0u, 1u, 2u, 3u, 1u, 0u, 4u, 5u } ) );
     AppearanceGeometry geometry;
-    CharacterMeshUtil::makeMorphedWeldedGeometry( *mesh, listWeldMap, vector_reference<const RigNamedWeight>{}, geometry );
+    SW_REQUIRE_TRUE( CharacterMeshUtil::tryMakeMorphedWeldedGeometry( *mesh, vector_reference<const RigNamedWeight>{}, geometry ) );
     SW_REQUIRE_EQUAL( 6u, geometry.getVertexCount() );
     SW_EXPECT_TRUE( geometry._listIndex == vector<uint32>( { 0u, 1u, 2u, 0u, 2u, 3u, 1u, 0u, 4u, 1u, 4u, 5u } ) );
     SW_EXPECT_NEAR( 6.0f, geometry._listPosition[4]._x, 1e-6f ); // 메시 정점 6

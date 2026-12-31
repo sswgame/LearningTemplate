@@ -106,26 +106,22 @@ namespace sw
         };
 
         /**
-         * @brief 메시 정점 → 형상 정점 번호 표입니다(`makeWeldedGeometry` 가 잇는 규칙). 위치가 같은 정점은 한 번호이고, 번호는 정점 순서로 처음 나온 위치마다 는다.
-         * @details 정점마다 이웃 칸 여덟을 해시로 찾아 용접 비용의 대부분이다. 원본 메시 내용만의 함수라, 같은 메시를 다시 굽는 쪽은 이 표를 쥐었다가 `makeMorphedWeldedGeometry` 에 넘긴다.
-         */
-        [[nodiscard]] static vector<uint32> makeWeldMap( const Mesh& mesh );
-        /**
          * @brief 메시의 삼각형을 위치로 이은 형상으로 만듭니다. 위치가 10 마이크로미터 안으로 같은 정점은 한 형상 정점이 됩니다(UV · 노멀 이음매를 넘어 잇는다).
          * @details 삼각형 i 는 메시의 삼각형 i 이고 `_listIndex[c]` 가 메시 모서리 c(인덱스 c 의 정점)의 형상 정점이다. 형상 정점은 메시 정점 순서로 처음 나온 위치마다 하나이고 노멀 · UV · 스킨은 그 정점 것이며, 모프 타깃은
          *          이름마다 형상 정점의 첫 정점 델타다. 피팅 연산이 이음매 양쪽을 같이 움직여 틈이 생기지 않는다. 결과는 결정적이라 보정 조각의 정점 번호가 이 형상을 가리킨다.
+         *          번호 표(`MeshWeldTable`)를 그 자리에서 만든다 — 구운 표가 없는 메시(임포트 중인 몸 · 합친 메시)의 길이다. 피팅은 `tryMakeMorphedWeldedGeometry` 를 쓴다.
          */
         static void makeWeldedGeometry( const Mesh& mesh, AppearanceGeometry& outGeometry );
         /**
-         * @brief `makeWeldedGeometry` 로 이은 형상에 체형 모프 가중치를 겁니다(`AppearanceGeometry::applyMorphs`). 피팅 입력이자 `createBakedMesh` 의 형상입니다.
-         * @param listWeldMap @p mesh 의 용접 번호 표(`makeWeldMap`)입니다.
-         * @details 형상의 모프 타깃은 가중치가 0 이 아닌 이름만 편다 — 거는 데 쓰지 않는 타깃을 형상 정점 수만큼 펴지 않는다. 위치 · 노멀은 모든 타깃을 편 뒤 건 것과 같다.
+         * @brief 메시가 구워 온 용접 번호 표(`Mesh::getWeldTable`)로 이은 형상에 체형 모프 가중치를 건 것입니다. 피팅 입력이자 `createBakedMesh` 의 형상입니다.
+         * @details 위치 · 노멀은 `makeWeldedGeometry` 의 모프 타깃을 가중치만큼 더한 것과 같다. 움직이는 정점의 차이만 바로 더하므로 형상의 `_listMorph` 는 비어 있다. 메시에 없는 이름은 건너뛴다.
+         * @return 메시에 구운 표가 없으면 false 이고 형상은 비어 있습니다. 표를 대신 만들지 않는다(표 없는 원본은 다시 임포트할 것이다).
          */
-        static void makeMorphedWeldedGeometry( const Mesh& mesh, const vector<uint32>& listWeldMap, vector_reference<const RigNamedWeight> listMorphWeight, AppearanceGeometry& outGeometry );
+        [[nodiscard]] static bool tryMakeMorphedWeldedGeometry( const Mesh& mesh, vector_reference<const RigNamedWeight> listMorphWeight, AppearanceGeometry& outGeometry );
         /**
          * @brief 베이크한 메시 사본을 만듭니다 — 원본 정점에 모프 가중치를 더하고, 피팅 결과가 있으면 형상 정점의 델타를 더하고 보이지 않는 삼각형을 뺍니다.
          * @param listMorphWeight 구울 모프 가중치입니다. 메시에 없는 이름은 건너뛰고, 가중치가 0 이 아닌 타깃은 사본에서 뺍니다.
-         * @param pWelded @p source 로 `makeWeldedGeometry` · `makeMorphedWeldedGeometry` 가 만든 형상입니다(번호 · 정점 수만 읽는다). 피팅 결과가 없으면 nullptr 입니다.
+         * @param pWelded @p source 로 `makeWeldedGeometry` · `tryMakeMorphedWeldedGeometry` 가 만든 형상입니다(번호 · 정점 수만 읽는다). 피팅 결과가 없으면 nullptr 입니다.
          * @param pFit 그 형상의 피팅 결과입니다(삼각형 보임 · 정점 델타, 바인드 공간). nullptr 이면 모프만 베이크합니다.
          * @return 형상 · 결과의 크기가 원본과 맞지 않거나 구간을 옮기지 못하면 오류를 남기고 nullptr 입니다. 남은 스킨 · 모프 · 구간은 남은 정점 번호로 옮깁니다.
          */

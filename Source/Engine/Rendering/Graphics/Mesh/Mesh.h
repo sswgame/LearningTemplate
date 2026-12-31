@@ -182,6 +182,23 @@ namespace sw
     };
 
     /**
+     * @struct MeshWeldTable
+     * @brief 메시 정점(LOD 0)을 위치로 이은 형상(`CharacterMeshUtil::makeWeldedGeometry`)의 번호 표입니다. 피팅이 이음매 양쪽을 같이 움직이는 재료입니다.
+     * @details 원본 메시 내용만으로 정해지고 정점마다 이웃 칸을 해시로 찾아 비싸다. 그래서 스킨드 `.mesh` 를 쓸 때 구워 싣고(`MeshAssetFormat`) 실행 중에는 읽기만 한다(언리얼이 스켈레탈 메시의
+     *          겹친 정점 표 `FDuplicatedVerticesBuffer` 를 메시 빌드에서 만드는 자리). 차림마다의 결과는 굽지 않는다 — 원본마다 하나라 부품이 늘어도 조합만큼 늘지 않는다.
+     */
+    struct SW_API MeshWeldTable
+    {
+        vector<uint32>         _listVertexToWelded{};  ///< 메시 정점 → 형상 정점 번호. 위치가 같은 정점은 한 번호이고, 번호는 정점 순서로 처음 나온 위치마다 는다
+        vector<vector<uint32>> _listMorphFirstDelta{}; ///< 모프 타깃마다(메시의 타깃 순서) 형상 정점에 처음 닿는 차이의 번호(`MeshMorphTarget::_listDelta` 자리, 오름차순)
+
+        /** @brief 표가 없으면 true 입니다(절차 메시 · 스킨 없는 `.mesh`). */
+        bool isEmpty() const { return _listVertexToWelded.empty(); }
+        /** @brief 정점과 모프 타깃에서 표를 만듭니다(`PositionWelder` 의 기본 허용 오차 10 마이크로미터). */
+        [[nodiscard]] static MeshWeldTable make( const vector<MeshVertex>& listVertex, const vector<MeshMorphTarget>& listMorphTarget );
+    };
+
+    /**
      * @struct MeshBounds
      * @brief 정점의 메시 공간 경계입니다 — 축 정렬 상자와, 그 상자 중심에서 가장 먼 정점까지의 구(언리얼 `FBoxSphereBounds` 자리). 메시 · 동적 메시의 벌 · 임포스터 굽기가 같은 정의를 쓴다.
      */
@@ -194,8 +211,6 @@ namespace sw
 
         /** @brief 정점의 경계입니다. 정점이 없으면 원점 한 점입니다. */
         [[nodiscard]] static MeshBounds compute( const vector<MeshVertex>& listVertex );
-        /** @brief @p center 에서 가장 먼 정점까지의 거리입니다. 상자 중심을 넘기면 `compute` 의 구와 같다. */
-        [[nodiscard]] static float32 computeRadius( const vector<MeshVertex>& listVertex, const float3& center );
     };
 
     /**
@@ -467,6 +482,8 @@ namespace sw
         uint32 getMorphTargetCount() const { return static_cast<uint32>( _listMorphTarget.size() ); }
         /** @brief 이름으로 모프 타깃 번호를 찾습니다. 없으면 없음입니다. */
         optional<uint32> findMorphTargetIndex( const hashed_string& name ) const;
+        /** @brief 구워 온 용접 번호 표입니다. 스킨드 `.mesh` 를 읽은 메시만 가지며, 기하나 모프 타깃을 바꾸면 비웁니다(옛 번호가 새 정점과 맞지 않는다). */
+        const MeshWeldTable& getWeldTable() const { return _weldTable; }
 
         /**
          * @brief 정점 애니메이션 테이블(VAT)을 설정합니다. 설정한 메시는 스키닝 대신 정점 셰이더가 테이블을 인스턴스마다의 시각으로 읽습니다(먼 군중). 내용 번호가 바뀝니다.
@@ -666,6 +683,8 @@ namespace sw
         MeshSkinBinding _skinBinding;
         /// @brief setMorphTargets 를 참고하세요.
         vector<MeshMorphTarget> _listMorphTarget;
+        /// @brief getWeldTable 을 참고하세요. replaceContent 가 겁니다.
+        MeshWeldTable _weldTable;
         /// @brief setSections 를 참고하세요.
         vector<MeshSection> _listSection;
         /// @brief setLODs 를 참고하세요.

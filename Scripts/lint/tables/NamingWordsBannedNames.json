@@ -14796,6 +14796,13 @@
     "_readObserver": "_readListener — 받는 형식이 …Listener 다(FileReadListener · FileWriteListener) — 거는 함수도 같은 낱말을 쓴다(NamingCpp)",
     "_writeObserver": "_writeListener — 받는 형식이 …Listener 다(FileReadListener · FileWriteListener) — 거는 함수도 같은 낱말을 쓴다(NamingCpp)",
     "getLayerSurface": "updateLayerSurface — 낡은 겹의 BVH 를 짓고 돌려준다(묻기만 하지 않는다)",
+    "findWeldMap": "`.mesh` 가 구워 온 표(Mesh::getWeldTable)를 읽는다. 실행 중에 만들어 캐시하지 않는다",
+    "makeWeldMap": "MeshWeldTable::make — 쓰기(MeshAssetFormat)와 구운 표 없는 메시의 makeWeldedGeometry 만 부른다",
+    "_listWeldMap": "`.mesh` 가 구워 온 표(Mesh::getWeldTable)를 읽는다. 실행 중에 만들어 캐시하지 않는다",
+    "_weldMapTable": "`.mesh` 가 구워 온 표(Mesh::getWeldTable)를 읽는다. 실행 중에 만들어 캐시하지 않는다",
+    "_listSourceWeldMap": "`.mesh` 가 구워 온 표(Mesh::getWeldTable)를 읽는다. 실행 중에 만들어 캐시하지 않는다",
+    "applyMorphs": "CharacterMeshUtil::tryMakeMorphedWeldedGeometry — 구운 첫 차이만 바로 더한다(타깃을 형상 정점 수만큼 펴지 않는다)",
+    "makeMorphedWeldedGeometry": "tryMakeMorphedWeldedGeometry — 메시에 구운 용접 번호 표가 없으면 false 다. bool 과 출력 인자로 답하는 함수는 try 로 시작한다(NamingCpp)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

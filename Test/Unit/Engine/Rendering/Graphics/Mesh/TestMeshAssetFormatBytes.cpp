@@ -20,11 +20,10 @@ namespace
 {
     struct XTestUtil
     {
-        // 바이트 자리: 매직(0) · 버전(4) · 정점 수(8) · 인덱스 수(12) · 정점 크기(16) · 경계 반지름(20) · 뼈 수(24) · UV 경계(28) · 정점(44).
+        // 바이트 자리: 매직(0) · 버전(4) · 정점 수(8) · 인덱스 수(12) · 정점 크기(16) · 뼈 수(20) · UV 경계(24) · 정점(40).
         static constexpr size_t kOffsetVertexCount = 8;
         static constexpr size_t kOffsetIndexCount  = 12;
-        static constexpr size_t kOffsetRadius      = 20;
-        static constexpr size_t kOffsetUVBounds    = 28;
+        static constexpr size_t kOffsetUVBounds    = 24;
         static constexpr uint32 kVertexCount       = 4;
         static constexpr uint32 kIndexCount        = 6;
         /** @brief 스킨 없는 메시에서 첫 덩어리가 시작하는 자리입니다. */
@@ -65,6 +64,28 @@ namespace
             delta._position    = float3{ 0.5f, 0.0f, 0.0f };
             target._listDelta.push_back( delta );
             inoutData._listMorphTarget.push_back( target );
+        }
+
+        /** @brief 정점 4 가 정점 0 과 같은 자리(UV 이음매)인 스킨드 사각형입니다. 모프 타깃은 정점 4 · 1 · 0 을 차례로 움직입니다. */
+        static MeshAssetData makeSkinnedSeamQuad()
+        {
+            MeshAssetData data = makeQuad();
+            data._listVertex.push_back( data._listVertex[0] );
+            data._listVertex[4]._arrUV[0] = 1.0f;
+            data._listIndex               = vector<uint32>{ 0, 1, 2, 4, 2, 3 };
+            data._skinBinding._listInverseBind.resize( 1 );
+            data._listSkinVertex.resize( data._listVertex.size() );
+            MeshMorphTarget target{};
+            target._name = hashed_string( "Belly" );
+            for ( const uint32 vertexIndex : { 4u, 1u, 0u } )
+            {
+                MeshMorphTarget::Delta delta{};
+                delta._vertexIndex = vertexIndex;
+                delta._position._z = 1.0f + static_cast<float32>( vertexIndex );
+                target._listDelta.push_back( delta );
+            }
+            data._listMorphTarget.push_back( target );
+            return data;
         }
 
         static void addLOD( MeshAssetData& inoutData )
@@ -319,20 +340,74 @@ SW_TEST_CASE( MeshAssetFormatBytesTest, RepeatedChunkIsRefused )
     SW_EXPECT_EQUAL( 6u, chunkCount ); // MRPH · SECT · SSRC · LODS · LSKN · DCOL
 }
 
-/** @brief [MeshAssetFormatBytesTest] NaN · 무한대는 어느 칸에서든 거절한다 — 위치 · 경계 반지름 · UV 경계 */
+/** @brief [MeshAssetFormatBytesTest] NaN · 무한대는 어느 칸에서든 거절한다 — 위치 · UV 경계 */
 SW_TEST_CASE( MeshAssetFormatBytesTest, NonFiniteValuesAreRefused )
 {
     SW_EXPECT_LOG( "MeshAssetFormat.MeshAssetNonFinite" );
-    SW_EXPECT_LOG( "MeshAssetFormat.MeshAssetInvalidBounding" );
     SW_EXPECT_LOG( "MeshAssetFormat.MeshAssetInvalidUV" );
     const float32       kNaN  = std::numeric_limits<float32>::quiet_NaN();
     const vector<uint8> plain = XTestUtil::makeBytes( XTestUtil::makeQuad() );
-    for ( const size_t offset : { size_t{ XTestUtil::kOffsetRadius }, size_t{ XTestUtil::kOffsetUVBounds }, size_t{ MeshAssetFormat::kHeaderSize } } )
+    for ( const size_t offset : { size_t{ XTestUtil::kOffsetUVBounds }, size_t{ MeshAssetFormat::kHeaderSize } } )
     {
         vector<uint8> crafted = plain;
         XTestUtil::patch( crafted, offset, kNaN );
         XTestUtil::expectRefused( crafted );
     }
+}
+
+/**
+ * @brief [MeshAssetFormatBytesTest] 스킨드 메시에 구운 용접 번호 표가 읽은 메시에서 새로 만든 표와 같고 메시까지 오며, 기하 · 모프를 바꾸면 비고, 스킨 없는 메시는 표가 없다
+ * @details 변이: 쓰기가 표 대신 정점 번호를 쓰면 이음매 정점 4 의 번호가 0 이 아니고, 첫 차이를 거르지 않으면 타깃의 차이 번호가 셋이다.
+ */
+SW_TEST_CASE( MeshAssetFormatBytesTest, WeldTableIsBakedForSkinnedMeshes )
+{
+    const vector<uint8> bytes = XTestUtil::makeBytes( XTestUtil::makeSkinnedSeamQuad() );
+    MeshAssetData       read{};
+    SW_REQUIRE_TRUE( MeshAssetFormatTestAccess::readFromBytes( bytes.data(), bytes.size(), read ) );
+    const MeshWeldTable expected = MeshWeldTable::make( read._listVertex, read._listMorphTarget );
+    SW_EXPECT_TRUE( read._weldTable._listVertexToWelded == expected._listVertexToWelded );
+    SW_EXPECT_TRUE( read._weldTable._listMorphFirstDelta == expected._listMorphFirstDelta );
+    SW_EXPECT_TRUE( read._weldTable._listVertexToWelded == vector<uint32>( { 0u, 1u, 2u, 3u, 0u } ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, read._weldTable._listMorphFirstDelta.size() );
+    SW_EXPECT_TRUE( read._weldTable._listMorphFirstDelta[0] == vector<uint32>( { 0u, 1u } ) ); // 차이 2 는 정점 0 — 정점 4 와 같은 형상 정점이라 빠진다
+
+    const vector<MeshMorphTarget> listTarget = read._listMorphTarget;
+    const shared_ptr<Mesh>        mesh       = Mesh::create( MeshCPUAccess::Keep );
+    SW_REQUIRE_TRUE( mesh->replaceContent( std::move( read ) ) );
+    SW_EXPECT_TRUE( mesh->getWeldTable()._listVertexToWelded == expected._listVertexToWelded );
+    SW_REQUIRE_TRUE( mesh->setMorphTargets( listTarget ) );
+    SW_EXPECT_TRUE( mesh->getWeldTable().isEmpty() );
+
+    MeshAssetData withMorph = XTestUtil::makeQuad();
+    XTestUtil::addMorph( withMorph );
+    const vector<uint8> plain = XTestUtil::makeBytes( withMorph );
+    MeshAssetData       readPlain{};
+    SW_REQUIRE_TRUE( MeshAssetFormatTestAccess::readFromBytes( plain.data(), plain.size(), readPlain ) );
+    SW_EXPECT_TRUE( readPlain._weldTable.isEmpty() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, readPlain._listMorphTarget.size() );
+}
+
+/** @brief [MeshAssetFormatBytesTest] 형상 정점 번호를 건너뛰는 용접 표와, 차이 수를 넘거나 순서가 뒤바뀐 첫 차이 번호는 거절한다(읽은 번호로 배열을 바로 읽는다) */
+SW_TEST_CASE( MeshAssetFormatBytesTest, CraftedWeldTableIsRefused )
+{
+    SW_EXPECT_LOG( "MeshAssetFormat.MeshAssetWeldMapOrder" );
+    SW_EXPECT_LOG( "MeshAssetFormat.MeshAssetMalformedMorph" );
+    const MeshAssetData data        = XTestUtil::makeSkinnedSeamQuad();
+    const vector<uint8> bytes       = XTestUtil::makeBytes( data );
+    const size_t        vertexCount = data._listVertex.size();
+    const size_t        weldOffset  = MeshAssetFormat::kHeaderSize + vertexCount * ( MeshAssetFormat::kVertexSize + MeshAssetFormat::kSkinVertexSize ) + sizeof( uint64 ) + MeshAssetFormat::kInverseBindSize;
+
+    vector<uint8> skipped = bytes;
+    XTestUtil::patch( skipped, weldOffset + sizeof( uint16 ), uint16{ 2 } ); // 정점 1 이 형상 정점 1 을 건너뛴다
+    XTestUtil::expectRefused( skipped );
+
+    // 모프 덩어리가 마지막이라 파일 끝의 두 칸이 첫 차이 번호 0 · 1 이다.
+    vector<uint8> pastDeltas = bytes;
+    XTestUtil::patch( pastDeltas, bytes.size() - sizeof( uint32 ), 3u );
+    XTestUtil::expectRefused( pastDeltas );
+    vector<uint8> repeatedDelta = bytes;
+    XTestUtil::patch( repeatedDelta, bytes.size() - sizeof( uint32 ), 0u );
+    XTestUtil::expectRefused( repeatedDelta );
 }
 
 SW_TEST_FILE_END()

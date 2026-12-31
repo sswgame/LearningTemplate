@@ -295,6 +295,25 @@ namespace sw
                 } );
             }
 
+            /** @brief 정점마다의 형상 정점 번호를 인덱스와 같은 폭으로 읽습니다. 번호가 처음 나온 순서로 하나씩 늘지 않으면(형상 정점 수를 건너뛰면) false 입니다. */
+            [[nodiscard]] static bool readWeldMap( ByteReader& reader, uint32 vertexCount, vector<uint32>& outListVertexToWelded )
+            {
+                const uint32 indexBytes  = MeshAssetFormat::getIndexBytes( vertexCount );
+                uint32       weldedCount = 0;
+                return reader.readList( outListVertexToWelded, vertexCount, indexBytes, [&]( uint32& welded ) -> bool
+                {
+                    welded = indexBytes == sizeof( uint16 ) ? static_cast<uint32>( reader.readUint16() ) : reader.readUint32();
+                    if ( welded > weldedCount )
+                    {
+                        SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetWeldMapOrder", "메시 에셋의 용접 번호 %# 가 앞선 형상 정점 %# 개를 건너뛴다 - 모델을 다시 임포트한다", welded, weldedCount );
+                        return false;
+                    }
+                    if ( welded == weldedCount )
+                        ++weldedCount;
+                    return true;
+                } );
+            }
+
             /** @brief 낮은 상세 단계 덩어리(`LODS`)를 씁니다. 단계 수, 단계마다 단순화 오차 · 정점 수 · 인덱스 수 · 정점 · 인덱스. 단계가 없으면 쓰지 않습니다. */
             static void appendLODChunk( vector<uint8>& outBytes, const vector<MeshLODLevel>& listLevel, const UVBounds& uvBounds )
             {
@@ -574,15 +593,19 @@ namespace sw
                 } );
             }
 
-            /** @brief 모프 타깃 덩어리(`MRPH`)를 씁니다 — 타깃 수, 타깃마다 이름 · 차이 수 · 차이(정점 번호, 위치 · 노멀 차이). 타깃이 없으면 쓰지 않습니다. */
-            static void appendMorphChunk( vector<uint8>& outBytes, const vector<MeshMorphTarget>& listTarget )
+            /**
+             * @brief 모프 타깃 덩어리(`MRPH`)를 씁니다 — 타깃 수, 타깃마다 이름 · 차이 수 · 차이(정점 번호, 위치 · 노멀 차이). 타깃이 없으면 쓰지 않습니다.
+             * @param weldTable 스킨드 메시의 용접 번호 표입니다. 비어 있지 않으면 타깃마다 형상 정점에 처음 닿는 차이의 수 · 번호를 뒤에 붙입니다.
+             */
+            static void appendMorphChunk( vector<uint8>& outBytes, const vector<MeshMorphTarget>& listTarget, const MeshWeldTable& weldTable )
             {
                 if ( listTarget.empty() )
                     return;
                 const size_t lengthOffset = beginChunk( outBytes, kArrMorphChunk );
                 ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( listTarget.size() ) );
-                for ( const MeshMorphTarget& target : listTarget )
+                for ( size_t targetIndex = 0; targetIndex < listTarget.size(); ++targetIndex )
                 {
+                    const MeshMorphTarget& target = listTarget[targetIndex];
                     ByteWriter{ outBytes }.writeString( target._name.c_str() );
                     ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( target._listDelta.size() ) );
                     for ( const MeshMorphTarget::Delta& delta : target._listDelta )
@@ -592,24 +615,49 @@ namespace sw
                         writer.writeFloat3( delta._position );
                         writer.writeFloat3( delta._normal );
                     }
+                    if ( weldTable.isEmpty() )
+                        continue;
+                    ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( weldTable._listMorphFirstDelta[targetIndex].size() ) );
+                    for ( const uint32 deltaIndex : weldTable._listMorphFirstDelta[targetIndex] )
+                    {
+                        ByteOrderCodec::appendUint32( outBytes, deltaIndex );
+                    }
                 }
                 finishChunk( outBytes, lengthOffset );
             }
 
-            /** @brief 모프 타깃 덩어리 본문을 읽습니다. 길이 · 정점 번호가 맞지 않거나 본문을 다 쓰지 않으면 false 입니다. */
-            [[nodiscard]] static bool readMorphChunk( ByteReader& chunk, uint32 vertexCount, vector<MeshMorphTarget>& outListTarget )
+            /** @brief 모프 타깃 하나의 형상 정점에 처음 닿는 차이 번호를 읽습니다. 번호가 오름차순이 아니거나 차이 수 @p deltaCount 를 넘으면 false 입니다. */
+            [[nodiscard]] static bool readMorphFirstDeltas( ByteReader& chunk, size_t deltaCount, vector<uint32>& outListFirstDelta )
             {
-                const bool bRead = chunk.readCountedList( outListTarget, sizeof( uint32 ) * 2, [&]( MeshMorphTarget& target ) -> bool
+                uint32 nextDelta = 0;
+                return chunk.readCountedList( outListFirstDelta, sizeof( uint32 ), [&]( uint32& deltaIndex ) -> bool
+                {
+                    deltaIndex = chunk.readUint32();
+                    if ( deltaIndex < nextDelta || deltaIndex >= deltaCount )
+                        return false;
+                    nextDelta = deltaIndex + 1;
+                    return true;
+                } );
+            }
+
+            /** @brief 모프 타깃 덩어리 본문을 읽습니다. 길이 · 정점 번호 · 차이 번호가 맞지 않거나 본문을 다 쓰지 않으면 false 입니다. */
+            [[nodiscard]] static bool readMorphChunk( ByteReader& chunk, uint32 vertexCount, MeshAssetData& inoutData )
+            {
+                const bool bRead = chunk.readCountedList( inoutData._listMorphTarget, sizeof( uint32 ) * 2, [&]( MeshMorphTarget& target ) -> bool
                 {
                     if ( readName( chunk, target._name ) == false )
                         return false;
-                    return chunk.readCountedList( target._listDelta, kMorphDeltaSize, [&]( MeshMorphTarget::Delta& delta ) -> bool
+                    const bool bDeltas = chunk.readCountedList( target._listDelta, kMorphDeltaSize, [&]( MeshMorphTarget::Delta& delta ) -> bool
                     {
                         delta._vertexIndex = chunk.readUint32();
                         delta._position    = chunk.readFloat3();
                         delta._normal      = chunk.readFloat3();
                         return delta._vertexIndex < vertexCount;
                     } );
+                    if ( bDeltas == false || inoutData._weldTable.isEmpty() )
+                        return bDeltas;
+                    inoutData._weldTable._listMorphFirstDelta.push_back( vector<uint32>{} );
+                    return readMorphFirstDeltas( chunk, target._listDelta.size(), inoutData._weldTable._listMorphFirstDelta.back() );
                 } );
                 return bRead && chunk.isFullyRead();
             }
@@ -706,7 +754,7 @@ namespace sw
                         }
                         continue;
                     }
-                    if ( readMorphChunk( chunk, vertexCount, inoutData._listMorphTarget ) == false )
+                    if ( readMorphChunk( chunk, vertexCount, inoutData ) == false )
                     {
                         SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetMalformedMorph", "Mesh asset has a malformed morph target chunk" );
                         return false;
@@ -725,30 +773,33 @@ namespace sw
     void MeshAssetFormat::makeBytes( const MeshAssetData& data, vector<uint8>& outBytes )
     {
         const bool   bSkin         = data.hasSkin();
+        const uint32 vertexCount   = static_cast<uint32>( data._listVertex.size() );
         const uint32 skinBoneCount = bSkin ? data._skinBinding.getBoneCount() : 0u;
-        const size_t skinByteCount = bSkin ? data._listSkinVertex.size() * kSkinVertexSize + sizeof( uint64 ) + static_cast<size_t>( skinBoneCount ) * kInverseBindSize : 0u;
+        const size_t skinByteCount = bSkin ? data._listSkinVertex.size() * ( kSkinVertexSize + getIndexBytes( vertexCount ) ) + sizeof( uint64 ) + static_cast<size_t>( skinBoneCount ) * kInverseBindSize : 0u;
         outBytes.clear();
-        outBytes.reserve( kHeaderSize + data._listVertex.size() * kVertexSize + skinByteCount + data._listIndex.size() * getIndexBytes( static_cast<uint32>( data._listVertex.size() ) ) );
+        outBytes.reserve( kHeaderSize + data._listVertex.size() * kVertexSize + skinByteCount + data._listIndex.size() * getIndexBytes( vertexCount ) );
         MeshAssetFormatInternal::kFormat.write( outBytes );
-        ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( data._listVertex.size() ) );
+        ByteOrderCodec::appendUint32( outBytes, vertexCount );
         ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( data._listIndex.size() ) );
         ByteOrderCodec::appendUint32( outBytes, kVertexSize );
-        // 머리 칸은 원점에서 가장 먼 정점까지의 거리다(`Mesh::getBoundingRadius` 는 상자 중심 기준). 런타임은 이 칸을 읽지 않고, 칸을 지우면 모든 `.mesh` 를 다시 임포트해야 하므로 형식을 다시 바꿀 때 함께 지운다.
-        ByteOrderCodec::appendFloat32( outBytes, MeshBounds::computeRadius( data._listVertex, float3{} ) );
         ByteOrderCodec::appendUint32( outBytes, skinBoneCount );
         // UV 경계는 기본 정점과 모든 LOD 를 덮는다(LOD 의 UV 가 같은 사각형으로 정규화된다).
         const MeshAssetFormatInternal::UVBounds uvBounds = MeshAssetFormatInternal::computeUVBounds( data._listVertex, data._listLOD );
         MeshAssetFormatInternal::appendUVBounds( outBytes, uvBounds );
 
         MeshAssetFormatInternal::appendVertices( outBytes, data._listVertex, data._listIndex, uvBounds );
+        MeshWeldTable weldTable;
         if ( bSkin )
         {
             MeshAssetFormatInternal::appendSkinVertices( outBytes, data._listSkinVertex );
             MeshAssetFormatInternal::appendSkinBinding( outBytes, data._skinBinding );
+            // 위치는 float32 그대로 왕복하므로 여기서 만든 표가 읽은 메시의 표와 같다.
+            weldTable = MeshWeldTable::make( data._listVertex, data._listMorphTarget );
+            MeshAssetFormatInternal::appendIndices( outBytes, weldTable._listVertexToWelded, vertexCount );
         }
-        MeshAssetFormatInternal::appendIndices( outBytes, data._listIndex, static_cast<uint32>( data._listVertex.size() ) );
+        MeshAssetFormatInternal::appendIndices( outBytes, data._listIndex, vertexCount );
         // 선택 덩어리 — 저마다 내용이 있을 때만 쓴다.
-        MeshAssetFormatInternal::appendMorphChunk( outBytes, data._listMorphTarget );
+        MeshAssetFormatInternal::appendMorphChunk( outBytes, data._listMorphTarget, weldTable );
         MeshAssetFormatInternal::appendSectionChunk( outBytes, data._listSection );
         MeshAssetFormatInternal::appendSectionSourceChunk( outBytes, data._listSection );
         MeshAssetFormatInternal::appendLODChunk( outBytes, data._listLOD, uvBounds );
@@ -769,11 +820,10 @@ namespace sw
         ByteReader reader{ pData, size };
         if ( MeshAssetFormatInternal::kFormat.read( reader, "mesh asset" ) == false )
             return false;
-        const uint32  vertexCount    = reader.readUint32();
-        const uint32  indexCount     = reader.readUint32();
-        const uint32  vertexSize     = reader.readUint32();
-        const float32 boundingRadius = reader.readFloat32();
-        const uint32  skinBoneCount  = reader.readUint32();
+        const uint32 vertexCount   = reader.readUint32();
+        const uint32 indexCount    = reader.readUint32();
+        const uint32 vertexSize    = reader.readUint32();
+        const uint32 skinBoneCount = reader.readUint32();
         if ( vertexSize != kVertexSize )
         {
             SW_LOG_ERROR_ID( "MeshAssetFormat.MeshAssetVersionVertex", "Mesh asset vertex size %# is not the current %# - re-import the model", vertexSize, kVertexSize );
@@ -782,7 +832,7 @@ namespace sw
 
         const bool bWholeTriangles = vertexCount > 0 && indexCount > 0 && indexCount % 3 == 0;
         // 정점 수 × 크기를 64 비트로 셈한다 — 깨진 머리의 큰 정점 수가 32 비트로 넘쳐 작은 파일과 "맞아" 보이지 않게 한다.
-        const uint64 skinSize     = skinBoneCount > 0 ? static_cast<uint64>( vertexCount ) * kSkinVertexSize + sizeof( uint64 ) + static_cast<uint64>( skinBoneCount ) * kInverseBindSize : 0u;
+        const uint64 skinSize     = skinBoneCount > 0 ? static_cast<uint64>( vertexCount ) * ( kSkinVertexSize + getIndexBytes( vertexCount ) ) + sizeof( uint64 ) + static_cast<uint64>( skinBoneCount ) * kInverseBindSize : 0u;
         const uint64 indexSize    = static_cast<uint64>( indexCount ) * getIndexBytes( vertexCount );
         const uint64 expectedSize = static_cast<uint64>( kHeaderSize ) + static_cast<uint64>( vertexCount ) * kVertexSize + skinSize + indexSize;
         // 정점 · 스킨 · 인덱스 뒤의 남은 바이트는 선택 덩어리다(아래에서 하나씩 읽는다). 모자라면 깨진 파일이다.
@@ -790,12 +840,6 @@ namespace sw
         {
             SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetDeclaresVertices", "Mesh asset declares %# vertices and %# indices but holds %# bytes (expected %#)", vertexCount, indexCount, size,
                                expectedSize );
-            return false;
-        }
-        // 머리 길이는 위에서 봤다 — 여기까지의 실패는 유한하지 않은 경계 반지름이다.
-        if ( reader.hasFailed() || boundingRadius < 0.0f )
-        {
-            SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetInvalidBounding", "Mesh asset has an invalid bounding radius" );
             return false;
         }
 
@@ -809,7 +853,10 @@ namespace sw
         // 본문이 하나라도 깨졌으면 반쯤 읽은 데이터를 남기지 않는다.
         bool bRead = Internal::readVertices( reader, vertexCount, uvBounds, outData._listVertex );
         if ( bRead && skinBoneCount > 0 )
+        {
             bRead = Internal::readSkinVertices( reader, vertexCount, skinBoneCount, outData._listSkinVertex ) && Internal::readSkinBinding( reader, skinBoneCount, outData._skinBinding );
+            bRead = bRead && Internal::readWeldMap( reader, vertexCount, outData._weldTable._listVertexToWelded );
+        }
         if ( bRead && Internal::readIndices( reader, indexCount, vertexCount, outData._listIndex ) == false )
         {
             SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetIndexOutOfRange", "Mesh asset has an index past its %# vertices - re-import the model", vertexCount );
