@@ -169,15 +169,16 @@ namespace sw
         PROPERTY( Min = 1, Tooltip = "Bytes of the per-scene temporary block (step, character moves, soft bodies); overflow falls back to the heap with a warning" )
         uint32 _tempAllocatorBytes{ 0 };
         /**
-         * @brief 3D 캐릭터 일괄 이동(`moveCharacters`)을 나누는 청크 수입니다 — 청크마다 임시 블록(`_characterChunkTempBytes`)을 하나씩 둔다(감사 S-8).
-         * @details 청크는 작업 풀의 병렬 for 가 나눠 돈다. 워커보다 넉넉히 두면 무거운 캐릭터(모여 서로 미는 무리)가 한 청크에 몰려도 다른 워커가 나머지를 가져간다.
+         * @brief 3D 캐릭터 일괄 이동(`moveCharacters`)을 나누는 청크 수입니다(감사 S-8). 임시 블록(`_characterChunkTempBytes`)은 도는 스레드마다 하나라 청크 수는 메모리에 닿지 않는다.
+         * @details 청크는 작업 풀의 병렬 for 가 나눠 돈다. 워커 수의 서너 배로 두면 무거운 캐릭터(모여 서로 미는 무리)가 한 청크에 몰려도 다른 워커가 나머지를 가져간다.
+         *          워커 수와 비슷하면(예전 기본 16, 워커 14) 마지막 한두 청크를 기다리는 시간이 벽시계를 정한다.
          *          결과는 청크 수와 관계없이 같다(캐릭터끼리는 단계 앞 사본을 보고, 바디에 주는 힘은 단계 끝에 목록 차례로 준다 — `PhysicsCharacterTest.BatchMoveEqualsOneByOne`).
          *          측정하는 법은 부하 시나리오 `load/character_move`(워커 1 · 4 · 8).
          */
-        PROPERTY( Min = 1, Max = kMaxCharacterChunkCount, Tooltip = "Chunks a 3D scene splits a character batch move into; each chunk owns a temporary block" )
-        uint32 _characterChunkCount{ 16 };
-        /** @brief 캐릭터 이동 청크 하나의 임시 블록 크기(바이트)입니다. 넘치면 힙으로 이어 가며 씬 임시 블록과 같은 카운터 · 경고로 알린다. */
-        PROPERTY( Min = 1, Tooltip = "Bytes of each character-move chunk's temporary block; overflow falls back to the heap with a warning" )
+        PROPERTY( Min = 1, Max = kMaxCharacterChunkCount, Tooltip = "Chunks a 3D scene splits a character batch move into (three to four per worker)" )
+        uint32 _characterChunkCount{ 48 };
+        /** @brief 캐릭터 이동 청크를 도는 스레드 하나의 임시 블록 크기(바이트)입니다. 넘치면 힙으로 이어 가며 씬 임시 블록과 같은 카운터 · 경고로 알린다. */
+        PROPERTY( Min = 1, Tooltip = "Bytes of each thread's temporary block for character-move chunks; overflow falls back to the heap with a warning" )
         uint32 _characterChunkTempBytes{ 262144 };
         /**
          * @brief 깨어 있는 강체가 이 수 이하이고 소프트 바디 정점 합이 `_serialStepMaxSoftBodyVertices` 이하면 3D 씬이 워커 없이 호출 스레드에서 스텝합니다.

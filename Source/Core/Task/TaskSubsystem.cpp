@@ -30,6 +30,7 @@ namespace sw
     {
         uint32 _spinCount{ 0 };         ///< 이번 스핀 예산에서 쓴 `pauseCPU` 수
         uint32 _observedJobEpoch{ 0 };  ///< 마지막으로 큐를 볼 때 읽은 `_jobEpoch`
+        bool   _bHelpsQueue{ true };    ///< false 면 큐의 일을 돕지 않는다(메인 전용 작업은 돌린다) — 워커가 아닌 스레드의 `parallelFor` 합류(`waitForJoin`)
         bool   _bQueueCheckDue{ true }; ///< 세대와 상관없이 다음 걸음에 큐를 봐야 하면 true(처음 · 일을 하나 한 뒤 · 잠들었다 깬 뒤)
     };
 
@@ -838,7 +839,7 @@ namespace sw
         {
             const TaskProfileListener::Zone zone      = TaskProfileListener::beginZone( "parallelFor", TaskProfileListener::ZoneType::WaitJoin );
             const MonotonicNanoseconds      waitStart = MonotonicClock::now();
-            // Low 줄(백그라운드 I/O)은 돕지 않는다 — 합류는 남이 도는 청크만 기다린다. Low 하나를 집으면 그 태스크만큼 합류가 늦어진다.
+            // 합류는 남이 도는 청크만 기다린다. 큐의 일을 하나 집으면 그 일만큼 합류가 늦어진다(`waitForJoin`).
             waitForJoin( pGroup->_join );
             _joinWaitNanos.add( static_cast<uint64>( ( MonotonicClock::now() - waitStart ).toNanoseconds() ) );
             _joinWaitCount.add();
@@ -881,6 +882,10 @@ namespace sw
 
     void TaskSubsystem::runHighQueueBetweenChunks()
     {
+        // 워커만 비운다 — 게임 · 렌더 스레드는 제 병렬 for 가 끝나야 프레임이 나아간다. High 줄에는 겹쳐 도는 물리 스텝의 Jolt 잡도 서서, 게임 스레드가 청크마다 그것을
+        // 돌면 병렬로 넘어간 순간(항목 2048 개) 짧은 구간에 물리 시간이 섞인다(`GT.GPUScene.build.collect` 45 → 589 us, 최솟값 100 us).
+        if ( t_currentWorkerIndex < 0 )
+            return;
         // 빈 큐의 size 는 위치 두 개를 읽는 것이라 청크마다 확인해도 비용이 거의 없다.
         if ( _globalHighQueue.empty() || ScopedHelpDepth::canHelpQueuedItem() == false )
             return;
@@ -1141,7 +1146,7 @@ namespace sw
         // 세대를 먼저 읽고 큐를 본다(워커 루프와 같은 순서). 읽은 뒤에 들어온 일은 세대를 바꿔 다음 걸음이 보고, 읽기 전에 들어온 일은 바로 아래에서 본다.
         const uint32 jobEpoch      = _jobEpoch.load( std::memory_order_acquire );
         const bool   bQueueChanged = inoutState._bQueueCheckDue || jobEpoch != inoutState._observedJobEpoch;
-        if ( bQueueChanged )
+        if ( inoutState._bHelpsQueue && bQueueChanged )
         {
             inoutState._observedJobEpoch = jobEpoch;
             inoutState._bQueueCheckDue   = false;
@@ -1168,7 +1173,10 @@ namespace sw
 
     void TaskSubsystem::waitForJoin( JoinCounter& join )
     {
+        // 남은 청크는 모두 다른 스레드가 이미 돌고 있어 큐의 일을 도와도 합류가 빨라지지 않는다. 워커는 놀지 않으려고 돕지만, 게임 · 렌더 · 로더 스레드가 긴 일(물리 스텝의
+        // Jolt 잡 · 오디오 렌더)을 집으면 그 일이 프레임에 그대로 얹힌다. 청크 안의 대기(`waitTaskGroup`)는 그 청크를 도는 스레드가 스스로 돕는다.
         WaitSpinState spinState{};
+        spinState._bHelpsQueue = t_currentWorkerIndex >= 0;
         while ( join.getPending() > 0 )
         {
             if ( helpOrSpin( spinState, false ) == false )

@@ -509,23 +509,24 @@ namespace sw
             [[nodiscard]] bool tryScanSurroundings( const Record& record, JPH::AABox& outBounds, uint64& outStaticDigest ) const;
             /** @brief 상태를 적은(`recordState`) 캐릭터를 확정합니다(게임 스레드, 목록 차례): 바디에 미는 · 누르는 충격량(@p bPushBodies 일 때만), 사본 옮기기. */
             void commitMove( const Record& record, float32 deltaTime, bool bPushBodies );
-            /** @brief 일괄 이동의 청크 [chunkStart, chunkEnd) 를 돕니다(`EngineThreadAccess::parallelFor` 본문). 청크마다 제 임시 블록을 쓴다. */
+            /** @brief 일괄 이동의 청크 [chunkStart, chunkEnd) 를 돕니다(`EngineThreadAccess::parallelFor` 본문). 도는 스레드의 임시 블록을 쓴다. */
             void runChunks( uint32 chunkStart, uint32 chunkEnd );
 
         private:
             JPH::PhysicsSystem&    _system;
-            JPH::TempAllocator&    _tempAllocator; ///< 하나씩 옮길 때 씬과 나눠 쓴다(청크는 제 블록을 쓴다)
+            JPH::TempAllocator&    _tempAllocator; ///< 하나씩 옮길 때 씬과 나눠 쓴다(청크는 스레드의 블록을 쓴다)
             const PhysicsSettings& _settings;
             const BodyTable&       _bodies;
             /// 캐릭터끼리 막는다(사본을 본다 — 청크가 함께 읽는다). 아래 둘은 `_records` 보다 먼저 선언해 나중에 사라진다.
             CharacterSnapshotCollision        _snapshot;
             CharacterContactListener          _contactListener;
             SlotHandleTable<Record>           _records;
-            vector<unique_ptr<TempAllocator>> _listChunkAllocator; ///< 청크마다 하나(`PhysicsSettings::_characterChunkTempBytes`, 처음 쓰는 청크 수까지 늘린다)
-            vector<MoveJob>                   _listMoveJob;        ///< 지금 일괄 이동의 칸(`moveBatch` 동안만 뜻이 있다 — 청크가 읽기만 한다)
-            float32                           _moveDeltaTime;      ///< 지금 일괄 이동의 스텝 길이(청크가 읽는다)
-            uint32                            _moveChunkCount;     ///< 지금 일괄 이동의 청크 수(청크가 읽는다)
-            uint32                            _batchSequence;      ///< 일괄 이동마다 하나 오르는 번호(0 은 쓰지 않는다)
+            vector<unique_ptr<TempAllocator>> _listThreadAllocator; ///< 번호 = `EngineThreadAccess::getParallelScratchSlot()`. 청크를 처음 도는 스레드가 제 칸을 세운다(`_characterChunkTempBytes`)
+            unique_ptr<TempAllocator>*        _pThreadAllocator;    ///< 위 목록의 첫 칸(`moveBatch` 가 병렬 구간 앞에서 적는다 — 청크는 컨테이너를 만지지 않는다)
+            vector<MoveJob>                   _listMoveJob;         ///< 지금 일괄 이동의 칸(`moveBatch` 동안만 뜻이 있다 — 청크가 읽기만 한다)
+            float32                           _moveDeltaTime;       ///< 지금 일괄 이동의 스텝 길이(청크가 읽는다)
+            uint32                            _moveChunkCount;      ///< 지금 일괄 이동의 청크 수(청크가 읽는다)
+            uint32                            _batchSequence;       ///< 일괄 이동마다 하나 오르는 번호(0 은 쓰지 않는다)
         };
 
         JoltPhysicsScene( const PhysicsSettings& settings, JoltJobManager* pJobSystem );

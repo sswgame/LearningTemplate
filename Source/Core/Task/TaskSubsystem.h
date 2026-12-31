@@ -480,7 +480,7 @@ namespace sw
         /**
          * @brief 태스크 본문을 실행할 수 있는 스레드의 최대 수입니다. 워커 수 + 기다리는 동안 다른 일을 돕는 스레드 분(`kMaxHelperThreadCount`).
          * @details 스레드마다 하나씩 쓰는 스크래치(플러시 DFS 스택 · 더티 루트 · 트랜스폼 쓰기 큐) 배열의 크기입니다. **워커가 아닌
-         *          스레드도 태스크를 실행합니다.** `waitTaskGroup` · `waitAll` · `parallelFor` 이 기다리는 동안 `helpOrSpin` 으로 준비된
+         *          스레드도 태스크를 실행합니다.** `waitTaskGroup` · `waitAll` 이 기다리는 동안 `helpOrSpin` 으로 준비된
          *          잡을 아무거나 돕는데, 메인 스레드뿐 아니라 렌더 스레드(패스 기록 대기) · 로더 스레드(스트리밍 대기)도 그 경로를
          *          지납니다. 그래서 그 스레드들도 각자 슬롯을 받습니다. 한 슬롯을 나눠 쓰면 메인과 렌더가 같은 프레임에 같은 슬롯 벡터에
          *          push 해 벡터가 깨집니다(틱 중 트랜스폼 쓰기 큐에서 세그폴트).
@@ -587,7 +587,7 @@ namespace sw
         void runByCost( uint32 count, const ParallelBlockDelegate& body, ClockReference clock );
         /** @brief [start, end) 를 워커와 나눠 돌고 합류까지 기다립니다(`parallelFor` 의 병렬 부분). 워커가 있어야 합니다. */
         void runParallelRange( uint32 start, uint32 end, const ParallelBlockDelegate& body );
-        /** @brief 청크 사이에 High 큐를 비웁니다. 그룹을 실행하는 동안에도 렌더 패스 기록이 줄을 서지 않게 하기 위해서입니다. */
+        /** @brief 워커가 청크 사이에 High 큐를 비웁니다. 그룹을 실행하는 동안에도 렌더 패스 기록이 줄을 서지 않게 하기 위해서입니다. 워커가 아닌 스레드는 비우지 않습니다. */
         void runHighQueueBetweenChunks();
         /** @brief 병렬 그룹의 티켓 하나를 처리합니다. 청크가 남아 있는 동안 가져와 실행하고 티켓의 참조를 놓습니다. */
         void runGroupTicket( ParallelGroup* pGroup );
@@ -602,7 +602,7 @@ namespace sw
          *          티켓 · 배치 끝의 `wakeSleepingWorkers`). 아직 닫히지 않은 `SubmitBatch` 의 일은 대기자도 깨우기 전까지 보지 않습니다 — 워커와 같습니다.
          */
         bool helpOrSpin( WaitSpinState& inoutState, bool bHelpLowQueue );
-        /** @brief @p join 이 0 이 될 때까지 기다립니다. 메인 작업을 실행하고, 다른 일을 돕고(Low 줄은 빼고 — 병렬 그룹의 합류를 앞당기지 않는다), 잠깐 스핀하다가 자기 슬롯에서 잠듭니다. */
+        /** @brief @p join 이 0 이 될 때까지 기다립니다. 메인 작업을 실행하고, 워커면 다른 일을 돕고(Low 줄은 빼고. 워커가 아닌 스레드는 돕지 않는다), 잠깐 스핀하다가 자기 슬롯에서 잠듭니다. */
         void waitForJoin( JoinCounter& join );
         /** @brief 두 `waitAll` 의 몸통입니다. @p pDeadline 이 nullptr 면 끝없이 기다린다. */
         bool waitAllInternal( string_view owner, const Deadline* pDeadline );
