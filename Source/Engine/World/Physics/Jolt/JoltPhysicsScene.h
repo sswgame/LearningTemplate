@@ -2,7 +2,8 @@
  * @file JoltPhysicsScene.h
  * @brief `IPhysicsScene3D` 의 Jolt 구현입니다. Jolt 헤더를 include 하므로 `Physics/Jolt` 밖에서는 보지 않습니다(`JoltPhysicsBackend::createScene` 으로만 만듭니다).
  * @details
- *  - 레이어. 엔진 레이어 n 은 Jolt 오브젝트 레이어 2n(움직이지 않는 바디)과 2n+1(움직이는 바디)이고, 넓은 단계 레이어는 정적과 움직임 둘이다.
+ *  - 레이어. 넓은 단계 레이어는 정적 · 움직임 · 캐릭터 속 바디 셋이고, 엔진 레이어 n 의 Jolt 오브젝트 레이어는 3n + 넓은 단계 번호다(`LayerUtil`).
+ *    캐릭터(속 바디 · 이동 질의)는 속 바디의 넓은 단계를 훑지 않는다 — 무리에서 이웃 속 바디를 하나씩 찾아 버리는 비용이 없다.
  *    레이어끼리의 충돌은 `CollisionLayers` 행렬 하나가 정한다. 바디 쌍의 예외는 `PhysicsPairFilter` 를 접촉 검증(`JoltPhysicsScene::ContactListener::OnContactValidate`)에서 확인한다.
  *  - 재질. 셰이프마다 Jolt 재질(마찰, 반발)을 붙이고, 접촉이 생길 때 서브 셰이프의 재질로 섞는다(마찰은 기하 평균, 반발은 큰 쪽). 밀도는 셰이프에 베이크한다.
  *  - 이벤트. Jolt 의 접촉 콜백(`JoltPhysicsScene::ContactListener`)은 잡 스레드에서 온다. 잠근 목록에 모았다가 스텝 뒤 정렬해 `PhysicsContactTracker` 에 넣는다(결정적 순서).
@@ -70,12 +71,20 @@ namespace sw
         /** @brief 엔진 레이어와 Jolt 레이어 사이의 변환입니다. */
         struct LayerUtil
         {
-            static constexpr JPH::uint kBroadPhaseLayerCount = 2;
-            static constexpr JPH::uint kObjectLayerCount     = CollisionLayers::kLayerCount * 2;
+            static constexpr JPH::uint kStaticBroadPhase     = 0;
+            static constexpr JPH::uint kMovingBroadPhase     = 1;
+            static constexpr JPH::uint kCharacterBroadPhase  = 2; ///< 캐릭터의 속 바디. 속 바디끼리는 kinematic 이라 접촉이 없고 캐릭터끼리는 사본 격자가 막는다
+            static constexpr JPH::uint kBroadPhaseLayerCount = 3;
 
-            static JPH::ObjectLayer makeObjectLayer( uint8 layer, bool bMoving ) { return static_cast<JPH::ObjectLayer>( layer * 2u + ( bMoving ? 1u : 0u ) ); }
-            static uint8            getLayer( JPH::ObjectLayer objectLayer ) { return static_cast<uint8>( objectLayer / 2u ); }
-            static bool             isMoving( JPH::ObjectLayer objectLayer ) { return ( objectLayer & 1u ) != 0; }
+            static JPH::ObjectLayer makeObjectLayer( uint8 layer, bool bMoving ) { return pack( layer, bMoving ? kMovingBroadPhase : kStaticBroadPhase ); }
+            /** @brief 캐릭터의 속 바디와 캐릭터가 하는 질의의 오브젝트 레이어입니다. */
+            static JPH::ObjectLayer makeCharacterLayer( uint8 layer ) { return pack( layer, kCharacterBroadPhase ); }
+            static uint8            getLayer( JPH::ObjectLayer objectLayer ) { return static_cast<uint8>( objectLayer / kBroadPhaseLayerCount ); }
+            static JPH::uint        getBroadPhase( JPH::ObjectLayer objectLayer ) { return objectLayer % kBroadPhaseLayerCount; }
+            static bool             isMoving( JPH::ObjectLayer objectLayer ) { return getBroadPhase( objectLayer ) != kStaticBroadPhase; }
+
+        private:
+            static JPH::ObjectLayer pack( uint8 layer, JPH::uint broadPhase ) { return static_cast<JPH::ObjectLayer>( layer * kBroadPhaseLayerCount + broadPhase ); }
         };
 
         /** @brief 엔진 레이어 행렬로 오브젝트 레이어 쌍을 거릅니다. 둘 다 움직이지 않으면 비교하지 않습니다. */
@@ -157,12 +166,6 @@ namespace sw
                 const IndexEntry* const pEntry = findIndexEntry( bodyID );
                 return pEntry != nullptr ? pEntry->_body : PhysicsBodyHandle{};
             }
-            /** @brief @p bodyID 가 캐릭터의 속 바디인지입니다. 캐릭터 질의가 후보 바디마다 부르고 청크가 함께 읽는다 — 기록을 다시 찾지 않는다. */
-            bool isCharacterInner( const JPH::BodyID& bodyID ) const
-            {
-                const IndexEntry* const pEntry = findIndexEntry( bodyID );
-                return pEntry != nullptr && pEntry->_bCharacterInner;
-            }
             uint32 size() const { return _bodies.size(); }
             /** @brief 기록마다 @p visitor( 핸들, 기록 ) 을 핸들 차례로 부릅니다. */
             template <typename TVisitor>
@@ -179,14 +182,13 @@ namespace sw
             /** @brief 핸들은 그대로 두고 Jolt 바디를 @p bodyID 로 다시 지었습니다(`BodyRebuild`). 옛 번호는 지울 때 `releaseID` 로 비웠어야 한다. */
             void setID( PhysicsBodyHandle body, const JPH::BodyID& bodyID );
             /** @brief Jolt 에서 지운 번호를 색인에서 비웁니다(기록은 남는다 — 곧 다시 짓는다). */
-            void releaseID( const JPH::BodyID& bodyID ) { writeIndexEntry( bodyID, PhysicsBodyHandle{}, false ); }
+            void releaseID( const JPH::BodyID& bodyID ) { writeIndexEntry( bodyID, PhysicsBodyHandle{} ); }
             void clear();
 
         private:
             struct IndexEntry
             {
                 JPH::uint32       _bodyIDValue{ JPH::BodyID::cInvalidBodyID };
-                bool              _bCharacterInner{ false }; ///< `JoltBodyRecord::_bCharacterInner` 의 사본이다
                 PhysicsBodyHandle _body{};
             };
 
@@ -196,7 +198,7 @@ namespace sw
                 return index < _listIndexEntry.size() && _listIndexEntry[index]._bodyIDValue == bodyID.GetIndexAndSequenceNumber() ? &_listIndexEntry[index] : nullptr;
             }
             /** @brief @p bodyID 의 칸을 적습니다. 무효 핸들이면 칸을 비웁니다. */
-            void writeIndexEntry( const JPH::BodyID& bodyID, PhysicsBodyHandle body, bool bCharacterInner );
+            void writeIndexEntry( const JPH::BodyID& bodyID, PhysicsBodyHandle body );
 
         private:
             SlotHandleTable<JoltBodyRecord> _bodies;
@@ -313,7 +315,7 @@ namespace sw
             {
                 const JPH::CharacterVirtual*    _pCharacter{ nullptr }; ///< 살아 있는 캐릭터(자기 자신을 거르는 열쇠)
                 JPH::Ref<JPH::CharacterVirtual> _pMirror{};             ///< 다른 캐릭터가 보는 사본 — 접촉의 상대 캐릭터로 넘긴다
-                SlotHandle                      _gridHandle{};          ///< 격자 핸들 — 올린 차례의 번호라 핸들 순서가 곧 접촉 수집 차례다
+                SlotHandle                      _gridHandle{};          ///< 격자 핸들 — 색인이 `_listEntry` 의 자리(올린 차례)라 핸들 순서가 곧 접촉 수집 차례다
                 uint8                           _layer{ 0 };            ///< 캐릭터의 엔진 레이어(`PhysicsCharacterDesc::_layer`)
                 uint64                          _movedRevision{ 0 };    ///< 사본을 마지막으로 옮긴 번호(`_revision`, 올린 것도 옮긴 것이다) — `hasMovedNeighbor`
             };
@@ -326,6 +328,10 @@ namespace sw
 
             using CandidateList = small_vector<SlotHandle, kInlineCandidateCount>;
 
+            /** @brief `_listEntry` 의 @p entryIndex 째 칸의 격자 핸들입니다. 질의마다 상대의 칸을 색인으로 바로 읽는다. */
+            static SlotHandle makeGridHandle( uint32 entryIndex ) { return SlotHandle::make( entryIndex, 1 ); }
+            /** @brief 빈 칸을 당기고 옮긴 칸의 핸들을 새 자리로 바꿉니다. 남은 것의 차례는 그대로입니다. */
+            void compactEntries();
             /** @brief @p pCharacter 의 칸입니다. 올리지 않은 캐릭터면 nullptr 입니다(씬이 만든 캐릭터는 늘 올라 있다). */
             const Entry* findEntry( const JPH::CharacterVirtual* pCharacter ) const;
             Entry*       findEntry( const JPH::CharacterVirtual* pCharacter );
@@ -338,11 +344,10 @@ namespace sw
 
         private:
             const ObjectLayerPairFilter*                            _pLayerFilter;
-            vector<Entry>                                           _listEntry; ///< 올린 차례 = 격자 핸들 순. 내린 캐릭터의 칸은 사본이 빈 채로 남아 있을 수 있다(`remove`)
-            unordered_map<const JPH::CharacterVirtual*, SlotHandle> _mapHandle; ///< 캐릭터 → 격자 핸들
-            SpatialHashGrid2D                                       _grid;      ///< 사본의 수평(XZ) 상자(패딩을 넓힌 것)
-            uint64                                                  _revision;  ///< `getRevision`
-            uint32                                                  _nextSequence;
+            vector<Entry>                                           _listEntry;       ///< 올린 차례. 자리가 곧 격자 핸들의 색인이다(`makeGridHandle`). 내린 캐릭터의 칸은 사본이 빈 채로 남아 있을 수 있다(`remove`)
+            unordered_map<const JPH::CharacterVirtual*, SlotHandle> _mapHandle;       ///< 캐릭터 → 격자 핸들
+            SpatialHashGrid2D                                       _grid;            ///< 사본의 수평(XZ) 상자(패딩을 넓힌 것)
+            uint64                                                  _revision;        ///< `getRevision`
             uint32                                                  _emptyEntryCount; ///< `_listEntry` 의 빈 칸 수
         };
 
@@ -780,24 +785,25 @@ namespace sw
             SlotHandleTable<Record> _joints;
         };
 
-        /** @brief 오브젝트 레이어를 넓은 단계 레이어(정적 0, 움직임 1)로 바꿉니다. */
+        /** @brief 오브젝트 레이어를 넓은 단계 레이어(`LayerUtil`)로 바꿉니다. */
         class BroadPhaseLayers final : public JPH::BroadPhaseLayerInterface
         {
         public:
             JPH::uint            GetNumBroadPhaseLayers() const override { return LayerUtil::kBroadPhaseLayerCount; }
             JPH::BroadPhaseLayer GetBroadPhaseLayer( JPH::ObjectLayer layer ) const override
             {
-                return JPH::BroadPhaseLayer{ static_cast<JPH::BroadPhaseLayer::Type>( LayerUtil::isMoving( layer ) ? 1 : 0 ) };
+                return JPH::BroadPhaseLayer{ static_cast<JPH::BroadPhaseLayer::Type>( LayerUtil::getBroadPhase( layer ) ) };
             }
         };
 
-        /** @brief 움직이지 않는 바디는 정적 넓은 단계 레이어와 비교하지 않습니다. */
+        /** @brief 같은 넓은 단계끼리 비교하는 것은 움직임뿐입니다 — 정적끼리와 캐릭터 속 바디끼리는 훑지 않습니다. */
         class ObjectVsBroadPhaseFilter final : public JPH::ObjectVsBroadPhaseLayerFilter
         {
         public:
             bool ShouldCollide( JPH::ObjectLayer layer, JPH::BroadPhaseLayer broadPhaseLayer ) const override
             {
-                return LayerUtil::isMoving( layer ) || broadPhaseLayer.GetValue() != 0;
+                const JPH::uint broadPhase = LayerUtil::getBroadPhase( layer );
+                return broadPhase == LayerUtil::kMovingBroadPhase || broadPhase != broadPhaseLayer.GetValue();
             }
         };
 
