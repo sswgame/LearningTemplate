@@ -217,7 +217,7 @@ namespace sw
 
     /**
      * @struct MeshDynamicVertices
-     * @brief 동적 메시의 한 번 갱신분입니다(정점과 경계). 만든 뒤 바꾸지 않습니다 — 게임 스레드가 새 벌을 만들어 바꿔 끼우고, 렌더 스냅샷이 그때의 벌을 붙들어 그립니다.
+     * @brief 동적 메시의 한 번 갱신분입니다(정점과 경계). 누가 쥔 벌은 바꾸지 않습니다 — 게임 스레드가 다른 벌을 채워 바꿔 끼우고, 렌더 스냅샷이 그때의 벌을 붙들어 그립니다.
      * @details 내용은 둘 중 하나다. 정점 전체(`_listVertex`, `Mesh::setDynamicVertices`)이거나 원천 위치(`_listSourcePosition`, `Mesh::setDynamicPositions` — 정점으로 펴는 일은 모프 컴퓨트가 한다).
      */
     struct MeshDynamicVertices
@@ -412,7 +412,7 @@ namespace sw
          *          게임 스레드와 그 병렬 본문(메시마다 한 스레드)이 부른다.
          * @return 노멀을 GPU 가 구하는 동적 메시가 아니거나, 위치가 비었거나, 정점 수가 위치 수의 배수가 아니면 false 이고 메시는 그대로다.
          */
-        [[nodiscard]] bool setDynamicPositions( vector<float3>&& listPosition, const float4x4& positionToMesh );
+        [[nodiscard]] bool setDynamicPositions( const vector<float3>& listPosition, const float4x4& positionToMesh );
         /** @brief 동적 메시(`setDynamicVertices`)면 true 입니다. */
         bool isDynamic() const { return _dynamic.isActive(); }
         /** @brief 지금 벌입니다(동적 메시가 아니면 nullptr). 넘긴 갱신이 돌고 있으면 기다립니다. 게임 스레드와 그 병렬 본문만 부릅니다. */
@@ -659,7 +659,7 @@ namespace sw
         /**
          * @class DynamicGeometry
          * @brief 동적 메시(`Mesh::setDynamicVertices`)의 지금 벌과, 그 벌을 만드는 워커 일입니다.
-         * @details 넘긴 갱신(`launchUpdate`)은 워커에서 돌고 벌을 읽는 함수가 기다린다. 넘기기는 게임 스레드만, 그 자리 갱신(`applyUpdate`)은 게임 스레드와 그 병렬 본문이 메시마다 한 스레드로, 읽기는 게임 스레드와 그 병렬 본문이 한다(여럿이 함께 기다려도 된다). `isActive` 는 렌더 스레드도 읽는다.
+         * @details 넘긴 갱신(`launchUpdate`)은 워커에서 돌고 벌을 읽는 함수가 기다린다. 넘기기는 게임 스레드만, 그 자리 갱신(`updatePositions`)은 게임 스레드와 그 병렬 본문이 메시마다 한 스레드로, 읽기는 게임 스레드와 그 병렬 본문이 한다(여럿이 함께 기다려도 된다). `isActive` 는 렌더 스레드도 읽는다.
          */
         class DynamicGeometry final
         {
@@ -680,9 +680,7 @@ namespace sw
             /** @brief 갱신 하나의 입력입니다. */
             struct UpdateInput
             {
-                vector<MeshVertex>    _listVertex{};          ///< 새 정점. 원천 위치로 갱신하면 비어 있다
-                vector<float3>        _listSourcePosition{};  ///< `MeshDynamicVertices::_listSourcePosition`
-                float4x4              _sourceToMesh{};        ///< `MeshDynamicVertices::_sourceToMesh`
+                vector<MeshVertex>    _listVertex{};
                 const vector<uint32>* _pListIndex{ nullptr }; ///< 첫 기하의 인덱스. 동적이 된 뒤 바뀌지 않으므로 빌려 읽는다
                 uint8                 _bComputeTangents{ SW_FALSE };
             };
@@ -691,21 +689,25 @@ namespace sw
              * @details 탄젠트는 묶음이 앞 갱신과 같으면 정렬하지 않는다(`MeshTangentBuilder::computeTangentsAndReuseOrder`).
              */
             void launchUpdate( UpdateInput&& input );
-            /** @brief 새 벌을 부른 스레드에서 만들어 바꿔 끼웁니다. 넘긴 앞 갱신이 돌고 있으면 먼저 기다립니다. */
-            void applyUpdate( UpdateInput&& input );
+            /**
+             * @brief 원천 위치만 든 벌을 부른 스레드에서 채워 바꿔 끼웁니다. 넘긴 앞 갱신이 돌고 있으면 먼저 기다립니다.
+             * @details 벌은 아무도 쥐지 않은 것을 되쓴다(정착하면 할당이 없다). 렌더 스냅샷 · 풀이 쥔 벌은 덮지 않는다.
+             */
+            void updatePositions( const vector<float3>& listPosition, const float4x4& sourceToMesh );
 
         private:
             struct UpdateJob; ///< 태스크 그룹과 입력. 정의는 Mesh.cpp(헤더가 TaskHandle.h 를 끌지 않는다)
 
             void wait() const;
-            /** @brief 갱신의 몸통입니다(워커 또는 `applyUpdate` 를 부른 스레드). 읽는 것은 넘긴 입력과 첫 기하의 인덱스, 쓰는 것은 이 형식의 벌 · 정점 순서뿐이다. */
+            /** @brief 넘긴 갱신의 몸통입니다(워커, 작업 풀이 없으면 넘긴 스레드). 읽는 것은 넘긴 입력과 첫 기하의 인덱스, 쓰는 것은 이 형식의 벌 · 정점 순서뿐이다. */
             void runUpdate();
 
         private:
-            unique_ptr<UpdateJob>                 _job; ///< 동적으로 바꿀 때 만든다. 정적 메시는 널이다
-            shared_ptr<const MeshDynamicVertices> _pVertices;
-            vector<uint32>                        _listVertexOrder; ///< 갱신이 마지막으로 정렬해 세운 정점 순서
-            uint8                                 _bActive{ SW_FALSE };
+            unique_ptr<UpdateJob>                   _job; ///< 동적으로 바꿀 때 만든다. 정적 메시는 널이다
+            shared_ptr<const MeshDynamicVertices>   _pVertices;
+            vector<shared_ptr<MeshDynamicVertices>> _listPositionVertices; ///< `updatePositions` 가 되쓰는 벌. 동시에 쥔 벌 수(패킷 깊이 + 지금 벌)만큼 머문다
+            vector<uint32>                          _listVertexOrder;      ///< 갱신이 마지막으로 정렬해 세운 정점 순서
+            uint8                                   _bActive{ SW_FALSE };
         };
 
         /** @brief 지금 모양의 경계입니다. 동적 메시면 지금 벌의 것이라 넘긴 갱신이 돌고 있으면 기다립니다. */

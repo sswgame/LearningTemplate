@@ -11,6 +11,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 
+#include "Framework/ScopedAllocationCount.h"
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestMeshDynamicTangents )
@@ -252,6 +253,39 @@ SW_TEST_CASE( MeshDynamicTangentsTest, PositionUpdateNeedsGPUNormalRebuild )
     SW_EXPECT_TRUE( mesh->getDynamicVertices() == pFirst );
     SW_EXPECT_TRUE( mesh->setDynamicPositions( vector<float3>( 3 ), float4x4::Identity ) );
     SW_EXPECT_TRUE( mesh->getDynamicVertices() != pFirst );
+}
+
+/**
+ * @brief [MeshDynamicTangentsTest] 위치 갱신은 놓인 벌을 되써 할당하지 않고, 렌더가 쥔 벌은 덮지 않는다
+ * @details 변이: 갱신마다 벌을 새로 만들면 할당 수가 0 이 아니고, 소유 수를 보지 않고 되쓰면 쥔 벌의 위치가 바뀐다.
+ */
+SW_TEST_CASE( MeshDynamicTangentsTest, PositionUpdatesReuseReleasedVertices )
+{
+    const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+    mesh->enableGPUNormalRebuild();
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( vector<MeshVertex>( 6 ) ) );
+    vector<float3> listPosition( 3, float3{ 1.0f, 2.0f, 3.0f } );
+    SW_REQUIRE_TRUE( mesh->setDynamicPositions( listPosition, float4x4::Identity ) );
+    const shared_ptr<const MeshDynamicVertices> pHeld = mesh->getDynamicVertices(); // 렌더 스냅샷이 쥔 벌
+    // 쥔 벌 밖에 번갈아 쓸 벌 둘이 생긴다.
+    SW_REQUIRE_TRUE( mesh->setDynamicPositions( listPosition, float4x4::Identity ) );
+    SW_REQUIRE_TRUE( mesh->setDynamicPositions( listPosition, float4x4::Identity ) );
+    bool   bAccepted       = true;
+    uint64 allocationCount = 0;
+    {
+        const test::ScopedAllocationCount allocations;
+        for ( uint32 frame = 0; frame < 8u; ++frame )
+        {
+            listPosition[0]._x = static_cast<float32>( frame ) + 10.0f;
+            bAccepted          = mesh->setDynamicPositions( listPosition, float4x4::Identity ) && bAccepted;
+        }
+        allocationCount = allocations.getCount();
+    }
+    SW_EXPECT_TRUE( bAccepted );
+    SW_EXPECT_EQUAL( uint64{ 0 }, allocationCount );
+    SW_EXPECT_NEAR( 1.0f, pHeld->getVertexPosition( 0 )._x, 0.0f );
+    SW_EXPECT_NEAR( 17.0f, mesh->getDynamicVertices()->getVertexPosition( 0 )._x, 0.0f );
+    SW_EXPECT_NEAR( 17.0f, mesh->getLocalBoundsMax()._x, 0.0f );
 }
 
 SW_TEST_FILE_END()

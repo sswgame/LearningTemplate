@@ -529,7 +529,7 @@ namespace sw
         if ( inoutUpdate._newMesh != nullptr )
             bAccepted = inoutUpdate._newMesh->setDynamicVertices( makeFirstVertices( worldToLocal ), makeRenderIndices() );
         else if ( isRenderPositionCurrent( worldToLocal ) == false )
-            bAccepted = _renderMesh->setDynamicPositions( vector<float3>( _listVertex ), worldToLocal );
+            bAccepted = _renderMesh->setDynamicPositions( _listVertex, worldToLocal );
         inoutUpdate._bBuilt = bAccepted ? SW_TRUE : SW_FALSE;
     }
 

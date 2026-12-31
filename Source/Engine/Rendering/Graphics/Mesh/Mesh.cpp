@@ -418,11 +418,24 @@ namespace sw
         runUpdate(); // 작업 풀이 없거나(도구 · 테스트) 내려가는 중이다
     }
 
-    void Mesh::DynamicGeometry::applyUpdate( UpdateInput&& input )
+    void Mesh::DynamicGeometry::updatePositions( const vector<float3>& listPosition, const float4x4& sourceToMesh )
     {
-        wait(); // 앞 갱신이 벌과 정점 순서를 쓴다
-        _job->_input = std::move( input );
-        runUpdate();
+        wait(); // 앞 갱신이 벌을 쓴다
+        size_t slot = 0;
+        while ( slot < _listPositionVertices.size() && _listPositionVertices[slot].use_count() != 1 )
+        {
+            ++slot;
+        }
+        if ( slot == _listPositionVertices.size() )
+            _listPositionVertices.push_back( sw::make_shared<MeshDynamicVertices>() );
+        // 이 목록만 쥐었으니 더 늘어날 수 없다. 렌더 스레드가 놓기 전에 읽은 것과 순서를 맞춘다(`SharedVectorPool` 과 같다).
+        std::atomic_thread_fence( std::memory_order_acquire );
+        const shared_ptr<MeshDynamicVertices>& pVertices = _listPositionVertices[slot];
+        // 경계만은 CPU 가 구한다 — 게임 스레드의 컬링 · LOD · 레이 피킹이 같은 프레임에 읽는다(`Mesh::setDynamicPositions`).
+        pVertices->_bounds             = MeshBounds::compute( listPosition, sourceToMesh );
+        pVertices->_listSourcePosition = listPosition;
+        pVertices->_sourceToMesh       = sourceToMesh;
+        _pVertices                     = pVertices;
     }
 
     void Mesh::DynamicGeometry::runUpdate()
@@ -430,10 +443,8 @@ namespace sw
         UpdateInput input = std::move( _job->_input );
         if ( input._bComputeTangents == SW_TRUE )
             MeshTangentBuilder::computeTangentsAndReuseOrder( input._listVertex, *input._pListIndex, _listVertexOrder );
-        // 경계만은 CPU 가 구한다 — 게임 스레드의 컬링 · LOD · 레이 피킹이 같은 프레임에 읽는다(`Mesh::setDynamicPositions`).
-        const bool       bSource = input._listSourcePosition.empty() == false;
-        const MeshBounds bounds  = bSource ? MeshBounds::compute( input._listSourcePosition, input._sourceToMesh ) : MeshBounds::compute( input._listVertex );
-        _pVertices               = sw::make_shared<MeshDynamicVertices>( MeshDynamicVertices{ std::move( input._listVertex ), bounds, std::move( input._listSourcePosition ), input._sourceToMesh } );
+        const MeshBounds bounds = MeshBounds::compute( input._listVertex );
+        _pVertices              = sw::make_shared<MeshDynamicVertices>( MeshDynamicVertices{ std::move( input._listVertex ), bounds, {}, {} } );
         _job->_bRunning.store( SW_FALSE, std::memory_order_release ); // 맨 끝이다. 이 뒤로 메시를 만지지 않는다
     }
 
@@ -623,17 +634,17 @@ namespace sw
             return true;
         }
         const uint8 bComputeTangents = _bGPUNormalRebuild == SW_FALSE ? SW_TRUE : SW_FALSE;
-        _dynamic.launchUpdate( DynamicGeometry::UpdateInput{ std::move( listVertex ), {}, {}, &_listIndex, bComputeTangents } );
+        _dynamic.launchUpdate( DynamicGeometry::UpdateInput{ std::move( listVertex ), &_listIndex, bComputeTangents } );
         return true;
     }
 
-    bool Mesh::setDynamicPositions( vector<float3>&& listPosition, const float4x4& positionToMesh )
+    bool Mesh::setDynamicPositions( const vector<float3>& listPosition, const float4x4& positionToMesh )
     {
         // 노멀을 GPU 가 구하지 않는 동적 메시는 정점 풀의 정점을 그대로 그린다 — 위치만 받으면 옛 모양이 그려진다.
         const bool bRefused = isGPUNormalRebuild() == false || listPosition.empty() || getVertexCount() % listPosition.size() != 0;
         if ( bRefused )
             return false;
-        _dynamic.applyUpdate( DynamicGeometry::UpdateInput{ {}, std::move( listPosition ), positionToMesh, &_listIndex, SW_FALSE } );
+        _dynamic.updatePositions( listPosition, positionToMesh );
         return true;
     }
 
