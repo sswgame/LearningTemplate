@@ -3,6 +3,7 @@
 #include "Engine/World/Character/Fit/FitTables.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/World/Character/CharacterDataReader.h"
@@ -127,51 +128,60 @@ namespace sw
 
     void FitTables::assignRegions( const AppearanceGeometry& geometry, const CharacterBoneArray& bones, vector<uint16>& outListVertexRegion ) const
     {
+        static_assert( AppearanceGeometry::kNoGroup == MathUtil::kMaxUInt16, "아래의 최소 비교는 kNoGroup 이 어느 영역 번호보다 크다는 데 기댄다" );
         const uint32 vertexCount = geometry.getVertexCount();
         outListVertexRegion.assign( vertexCount, AppearanceGeometry::kNoGroup );
-        // 영역의 본 목록을 본 번호마다 나온 횟수 표로 편다. 정점 슬롯마다 본 목록을 훑지 않고 표 한 칸을 읽는다(같은 본이 두 번 적혔으면 두 번 더해 덧셈 순서까지 같다).
-        vector<uint8> listBoneUseCount;
+        // 정점을 한 번만 훑으려고 영역 표를 뒤집는다: 본 → 그 본을 적은 영역들(같은 본이 두 번 적혔으면 두 번 든다), 칠한 그룹 → 그 그룹을 적은 첫 영역.
+        const bool             bGrouped = geometry._listVertexGroup.size() == vertexCount;
+        const bool             bSkinned = geometry.isSkinned();
+        vector<vector<uint16>> listBoneRegion( bones.getBoneCount() );
+        vector<uint16>         listGroupRegion( geometry._listGroupName.size(), AppearanceGeometry::kNoGroup );
         for ( size_t regionIndex = 0; regionIndex < _listRegion.size(); ++regionIndex )
         {
             const BodyRegionDef& region = _listRegion[regionIndex];
             if ( region._group.empty() == false )
             {
                 const optional<uint16> group = geometry.findGroup( region._group );
-                if ( group.has_value() == false || geometry._listVertexGroup.size() != vertexCount )
-                    continue;
-                for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
-                {
-                    if ( outListVertexRegion[vertex] == AppearanceGeometry::kNoGroup && geometry._listVertexGroup[vertex] == *group )
-                        outListVertexRegion[vertex] = static_cast<uint16>( regionIndex );
-                }
+                if ( group.has_value() && listGroupRegion[*group] == AppearanceGeometry::kNoGroup )
+                    listGroupRegion[*group] = static_cast<uint16>( regionIndex );
                 continue;
             }
-            if ( geometry.isSkinned() == false )
-                continue;
-            listBoneUseCount.assign( bones.getBoneCount(), 0 );
             for ( const hashed_string& boneName : region._listBone )
             {
                 const optional<uint32> boneIndex = bones.findBone( boneName );
                 if ( boneIndex.has_value() )
-                    ++listBoneUseCount[*boneIndex];
+                    listBoneRegion[*boneIndex].push_back( static_cast<uint16>( regionIndex ) );
             }
-            for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
+        }
+        vector<float32> listRegionWeight( _listRegion.size(), 0.0f ); ///< 이 정점의 영역마다 가중치 합. 정점이 닿은 칸만 쓰고 되돌린다
+        for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
+        {
+            uint16& outRegion = outListVertexRegion[vertex];
+            if ( bGrouped && geometry._listVertexGroup[vertex] < listGroupRegion.size() )
+                outRegion = listGroupRegion[geometry._listVertexGroup[vertex]];
+            if ( bSkinned == false )
+                continue;
+            const MeshSkinVertex& influence = geometry._listSkin[vertex];
+            for ( uint32 slot = 0; slot < MeshSkinVertex::kMaxInfluence; ++slot )
             {
-                if ( outListVertexRegion[vertex] != AppearanceGeometry::kNoGroup )
+                if ( influence._arrJoint[slot] >= listBoneRegion.size() )
                     continue;
-                const MeshSkinVertex& influence = geometry._listSkin[vertex];
-                float32               weight    = 0.0f;
-                for ( uint32 slot = 0; slot < MeshSkinVertex::kMaxInfluence; ++slot )
+                for ( const uint16 regionIndex : listBoneRegion[influence._arrJoint[slot]] )
                 {
-                    const uint32 joint    = static_cast<uint32>( influence._arrJoint[slot] );
-                    const uint32 useCount = joint < listBoneUseCount.size() ? listBoneUseCount[joint] : 0u;
-                    for ( uint32 use = 0; use < useCount; ++use )
-                    {
-                        weight += influence._arrWeight[slot];
-                    }
+                    listRegionWeight[regionIndex] += influence._arrWeight[slot];
                 }
-                if ( weight >= region._minWeight && weight > 0.0f )
-                    outListVertexRegion[vertex] = static_cast<uint16>( regionIndex );
+            }
+            for ( uint32 slot = 0; slot < MeshSkinVertex::kMaxInfluence; ++slot )
+            {
+                if ( influence._arrJoint[slot] >= listBoneRegion.size() )
+                    continue;
+                for ( const uint16 regionIndex : listBoneRegion[influence._arrJoint[slot]] )
+                {
+                    const float32 weight          = listRegionWeight[regionIndex]; // 같은 영역을 다시 만나면 0 이라 판정에 걸리지 않는다
+                    listRegionWeight[regionIndex] = 0.0f;
+                    if ( weight >= _listRegion[regionIndex]._minWeight && weight > 0.0f )
+                        outRegion = MathUtil::min( outRegion, regionIndex );
+                }
             }
         }
     }
