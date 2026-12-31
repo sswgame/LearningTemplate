@@ -41,7 +41,13 @@ float3 applyBloom( float2 uv, float2 sourceTexel, float3 color )
     // 여기서 [0,1] 로 자르면 톤맵 `x / (x + 1)` 의 최대가 0.5 가 되어 밝은 바닥 위의 더하기 블렌드(입자)가 보이지 않는다.
     // 파이프라인이 낮춘 해상도의 밝은 부분(BloomBright)을 이 패스 입력으로 걸면 그것을 업샘플한다(post_bloom.hlsl 의 Bloom 패스와 같은 고르기). 인덱스는 패스 상수라 분기가 고르다.
     const bool bHasDownsampledBright = g_BloomBrightIndex != kInvalidIndex;
-    return bHasDownsampledBright ? Bloom::applyBright( uv, color ) : Bloom::apply( uv, sourceTexel, color );
+    // 세기(y)가 0 이면 더할 것이 없다(블룸을 끈 뷰 · 블룸 배율 0 카메라) — 밝은 부분도 읽지 않는다.
+    float3 result = color;
+    SW_BRANCH if ( g_BloomParams.y > 0.0f )
+    {
+        result = bHasDownsampledBright ? Bloom::applyBright( uv, color ) : Bloom::apply( uv, sourceTexel, color );
+    }
+    return result;
 #else
     return color;
 #endif

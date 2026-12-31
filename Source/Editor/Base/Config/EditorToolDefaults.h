@@ -52,6 +52,9 @@ namespace sw::editor
         float4 _clearColor{}; ///< 씬 뷰 · 게임 뷰 렌더 타깃 클리어 색
 
         PROPERTY( Required )
+        bool _bThumbnailBloom{}; ///< 에셋 썸네일에 블룸을 건다. 작은 카드에는 번짐이 모양을 가려 끈다(언리얼 썸네일 렌더도 고급 효과를 끈다)
+
+        PROPERTY( Required )
         uint32 _undoMaxCommandCount{}; ///< 되돌리기 스택 하나(메인 · 문서 창마다)의 명령 수 한도 — 넘으면 가장 오래된 것부터 버린다(`UndoBufferLimit`)
         PROPERTY( Required )
         uint32 _undoBufferMegabytes{}; ///< 되돌리기 스택 하나가 쥘 바이트 한도(MB) — 언리얼 에디터 설정 Undo Buffer Size 와 같은 값이다(감사 E-13)

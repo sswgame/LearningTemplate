@@ -71,6 +71,7 @@ namespace sw::editor
         , _submittedFrameCount{ 0 }
         , _bFreeCamera{ SW_FALSE }
         , _bOwnsScene{ SW_FALSE }
+        , _bBloom{ SW_TRUE }
     {
     }
 
@@ -89,6 +90,7 @@ namespace sw::editor
             return false;
         _sceneKey   = sceneManager.getPreviewSceneKey( _pScene );
         _bOwnsScene = SW_TRUE;
+        _bBloom     = environment._bBloom ? SW_TRUE : SW_FALSE;
         if ( spawnEnvironment( environment ) == false ) // 청한 조명 환경을 만들지 못한 미리보기는 열지 않는다(오류는 spawnEnvironment 가 남겼다)
         {
             shutdown();
@@ -260,7 +262,7 @@ namespace sw::editor
         float4x4      viewProj{};
         float3        eye{};
         computeViewProjection( aspect, viewProj, eye );
-        views.submitPreviewView( _targetID, *_sceneKey, viewProj, eye );
+        views.submitPreviewView( _targetID, *_sceneKey, viewProj, eye, _bBloom );
         ++_submittedFrameCount;
     }
 

@@ -73,6 +73,7 @@ namespace sw
                 settings._upscaleZoom      = static_cast<uint8>( MathUtil::min( output._upscaleZoom, CameraRenderOutput::kMaxUpscaleZoom ) );
                 settings._bShadows         = output._bShadows ? SW_TRUE : SW_FALSE;
                 settings._bPostProcess     = output._bPostProcess ? SW_TRUE : SW_FALSE;
+                settings._bBloom           = output._bBloom ? SW_TRUE : SW_FALSE;
                 settings._renderLayerMask  = output._renderLayerMask;
                 settings._bCut             = camera.consumeCut( CameraCutReader::Render ) ? SW_TRUE : SW_FALSE;
                 return settings;

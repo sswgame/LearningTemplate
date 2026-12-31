@@ -32,7 +32,7 @@ namespace sw::editor
     struct EditorPointerState;
 
     /**
-     * @brief 미리보기 씬에 스폰하는 조명 환경 프리셋입니다. 씬 안의 오브젝트로 스폰하므로 따로 된 "환경" 타입이 없습니다.
+     * @brief 미리보기 씬에 스폰하는 조명 환경 프리셋과 그 뷰의 표시 옵션입니다. 조명은 씬 안의 오브젝트로 스폰하므로 따로 된 "환경" 타입이 없습니다.
      * @note 하늘은 `SkyComponent` 하나다(색은 컴포넌트의 기본값). `_bSky` 를 끄면 배경은 파이프라인의 SceneColor 클리어 색이다.
      */
     struct EditorPreviewEnvironment
@@ -45,7 +45,8 @@ namespace sw::editor
         float32   _floorHeight{ -0.5f }; ///< 바닥 높이. 지름 1 의 내장 도형을 원점에 두면 바닥에 닿는다
         bool      _bDirectionalLight{ true };
         bool      _bFloor{ true };
-        bool      _bSky{ true }; ///< 하늘(`SkyComponent`) — 빈 곳을 그러데이션으로 칠한다
+        bool      _bSky{ true };   ///< 하늘(`SkyComponent`) — 빈 곳을 그러데이션으로 칠한다
+        bool      _bBloom{ true }; ///< 이 뷰에 블룸을 건다(`RenderViewSettings::_bBloom`)
     };
 
     /**
@@ -202,5 +203,6 @@ namespace sw::editor
         uint32             _submittedFrameCount;
         uint8              _bFreeCamera : 1; ///< 자유 카메라 모드다(`setFreeCamera`)
         uint8              _bOwnsScene  : 1; ///< `initialize` 가 만든 씬이다(`attachScene` 으로 붙인 씬은 거짓 — 내리지 않는다)
+        uint8              _bBloom      : 1; ///< 뷰에 블룸을 건다(`initialize` 의 환경 값, `attachScene` 은 켠 채다)
     };
 } // namespace sw::editor

@@ -222,6 +222,8 @@ namespace sw
                         return sceneState._bTransparentQueue == SW_TRUE || pass._bDrawsOverEarlierPass == SW_FALSE;
                     case RenderPassViewCondition::OutlineBatches:
                         return bShowsScene && ( sceneState._bOutlineBatches == SW_TRUE || pass._bDrawsOverEarlierPass == SW_FALSE );
+                    case RenderPassViewCondition::Bloom:
+                        return settings.usesBloom();
                 }
                 return false;
             }
@@ -628,12 +630,23 @@ namespace sw
             const bool                  bHadOutput   = listCacheValid[passIndex] == SW_TRUE;
             const bool                  bCacheValid  = listCacheValid[passIndex] == SW_TRUE && cacheInputs != RenderPassCacheInputs::None && bSameInputs;
             listCacheValid[passIndex]                = SW_FALSE;
+            const auto isOutputNeeded                = [&]( const vector<uint8>& listFlag )
+            {
+                return ContainerUtil::containsIf( pass._listResolvedColorOutput, [&]( const RenderGraphPassDesc::ResolvedAttachment& output )
+                { return Internal::isNeeded( output, listFlag ); } );
+            };
+            const bool bOff = bEffectOff || bTypeHidden;
             if ( pass._bSelectable == SW_FALSE )
             {
+                // 읽는 쪽을 위해서만 도는 종류(`CullWhenUnconsumed`)는 출력을 나눠 써 고를 수 없어도 읽는 쪽이 없으면 뺀다 — 블룸 피라미드는 다운 · 업이
+                // 같은 밉에 써서, 합성이 빠진 뷰(품질 low 의 디퍼드)에서도 단계가 돌았다.
+                const bool bProducer = bOff == false && info.shouldCullWhenUnconsumed();
+                const bool bUnread   = bProducer && pass._bConsumed == SW_TRUE && isOutputNeeded( listNeeded ) == false;
                 // 비활성인 덧그리는 패스는 출력이 그대로라 입력을 필요로 하지 않는다 — 그것만 읽는 사본이 아래에서 빠진다.
-                if ( bEffectOff || bTypeHidden )
+                if ( bOff || bUnread )
                 {
                     view._listPassDisabled[passIndex] = SW_TRUE;
+                    result._unreadCulledCount += bUnread ? 1u : 0u;
                     if ( bTypeHidden )
                     {
                         ++result._visibilitySkippedCount;
@@ -647,12 +660,6 @@ namespace sw
                 Internal::addWrites( pass, _listScratchWrittenAttachment );
                 continue;
             }
-            const bool bOff           = bEffectOff || bTypeHidden;
-            const auto isOutputNeeded = [&]( const vector<uint8>& listFlag )
-            {
-                return ContainerUtil::containsIf( pass._listResolvedColorOutput, [&]( const RenderGraphPassDesc::ResolvedAttachment& output )
-                { return Internal::isNeeded( output, listFlag ); } );
-            };
             const bool                                           bOutputNeeded          = isOutputNeeded( listNeeded );
             const bool                                           bOutputNeededIfVisible = isOutputNeeded( listNeededIfVisible );
             const bool                                           bConsumed              = pass._bConsumed == SW_TRUE;
