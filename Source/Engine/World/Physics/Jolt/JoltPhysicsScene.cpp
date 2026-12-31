@@ -3583,6 +3583,12 @@ namespace sw
 
     void JoltPhysicsScene::CharacterManager::runMove( Record& record, const float3& velocity, float32 deltaTime, JPH::TempAllocator& allocator ) const
     {
+        sweepMove( record, velocity, deltaTime, allocator );
+        recordState( record, deltaTime );
+    }
+
+    void JoltPhysicsScene::CharacterManager::sweepMove( Record& record, const float3& velocity, float32 deltaTime, JPH::TempAllocator& allocator ) const
+    {
         JPH::CharacterVirtual& virtualCharacter = *record._pCharacter;
         // 결정: 움직이는 바닥의 속도는 호출하는 쪽이 아니라 여기서 더한다 — 호출 쪽이 빠뜨릴 수 없다. 직전 스텝에 디딘 바닥(`OnGround`)의 선속도와
         // 회전이 발 밑에 만드는 속도를 합친 값(`GetGroundVelocity`)이다. 바닥이 직전 스텝 뒤에 속도를 바꿨을 수 있어 먼저 새로 읽는다(충돌 검사는 하지 않는다).
@@ -3596,7 +3602,7 @@ namespace sw
             return;
         // 서 있는 캐릭터 — 지난 이동이 같은 요청으로 정적 바닥 위 제자리에서 끝났고 그 바닥과 둘레가 그대로면 Jolt 이동의 답도 같다. 스윕 여러 번을 건너뛴다
         // (load/character_move 에서 캐릭터 하나에 20 ~ 24 µs 였고 서 있어도 같은 길을 돈다). 언리얼 `UCharacterMovementComponent::FindFloor` 도 움직이지 않았고 바닥이
-        // 정적이면 바닥 스윕을 건너뛴다(`bAlwaysCheckFloor` 가 꺼진 기본값. 기억에 의존). 확정(`commitMove`)은 그대로 돌아 같은 상태를 다시 적는다.
+        // 정적이면 바닥 스윕을 건너뛴다(`bAlwaysCheckFloor` 가 꺼진 기본값. 기억에 의존). `recordState` 는 그대로 돌아 같은 상태를 다시 적는다.
         const JPH::Vec3 requestVelocity = JoltUtil::toJolt( velocity );
         record._rest._bRested           = isResting( record, requestVelocity, deltaTime );
         if ( record._rest._bRested )
@@ -3656,17 +3662,59 @@ namespace sw
         outBounds                                     = virtualCharacter.GetShape()->GetWorldSpaceBounds( virtualCharacter.GetCenterOfMassTransform().ToMat44(), JPH::Vec3::sOne() );
         outBounds.ExpandBy( JPH::Vec3::sReplicate( JoltPhysicsSceneInternal::kCharacterRestReach + record._desc._stepHeight ) );
         const JPH::ObjectLayer objectLayer = JoltPhysicsScene::LayerUtil::makeObjectLayer( record._desc._layer, true );
-        // 청크가 도는 동안 · 확정 때(게임 스레드) 모두 바디를 고치는 쪽이 없어 잠그지 않는다.
+        // 청크가 도는 동안 속 바디 말고는 바디를 고치는 쪽이 없고 속 바디는 세지 않아 잠그지 않는다.
         JoltPhysicsSceneInternal::SurroundingsCollector collector{ _bodies, _system.GetBodyLockInterfaceNoLock() };
         _system.GetBroadPhaseQuery().CollideAABox( outBounds, collector, _system.GetDefaultBroadPhaseLayerFilter( objectLayer ), _system.GetDefaultLayerFilter( objectLayer ) );
         outStaticDigest = collector.getStaticDigest();
         return collector.hasActive() == false;
     }
 
-    void JoltPhysicsScene::CharacterManager::commitMove( Record& record, float32 deltaTime, bool bPushBodies )
+    void JoltPhysicsScene::CharacterManager::recordState( Record& record, float32 deltaTime ) const
     {
-        JPH::CharacterVirtual& virtualCharacter = *record._pCharacter;
-        if ( bPushBodies && deltaTime > 0.0f )
+        const JPH::CharacterVirtual& virtualCharacter = *record._pCharacter;
+        const JPH::BodyInterface&    bodyInterface    = _system.GetBodyInterfaceNoLock();
+        // 힘을 줄 바디가 있는지만 여기서 본다 — 대부분의 캐릭터는 정적 바닥만 디뎌 확정(게임 스레드)이 접촉 목록을 다시 훑지 않는다. 판정은 `commitMove` 가 바디마다 다시 한다.
+        record._bTouchesDynamic = bodyInterface.GetMotionType( virtualCharacter.GetGroundBodyID() ) == JPH::EMotionType::Dynamic;
+        for ( const JPH::CharacterContact& contact : virtualCharacter.GetActiveContacts() )
+        {
+            record._bTouchesDynamic = record._bTouchesDynamic || ( contact.mBodyB.IsInvalid() == false && contact.mMotionTypeB == JPH::EMotionType::Dynamic );
+        }
+
+        PhysicsCharacterState3D& state          = record._state;
+        const PhysicsBodyHandle  previousGround = state._bGrounded ? state._groundBody : PhysicsBodyHandle{};
+        state._position                         = JoltUtil::toEngine( virtualCharacter.GetPosition() );
+        // Jolt 의 선속도는 준 요청 그대로라(`CharacterVirtual::Update` 는 고치지 않는다) 서 있어도 중력 한 스텝, 벽에 막혀도 걷는 속도가 남는다 — 옮겨진 거리로 셈한다(2D 와 같다).
+        state._velocity        = deltaTime > 0.0f ? ( state._position - record._moveStart ) * ( 1.0f / deltaTime ) - record._carriedVelocity : float3{};
+        state._carriedVelocity = record._carriedVelocity;
+        state._groundYawRate   = record._groundYawRate;
+        state._bGrounded       = virtualCharacter.GetGroundState() == JPH::CharacterBase::EGroundState::OnGround;
+        state._groundNormal    = state._bGrounded ? JoltUtil::toEngine( virtualCharacter.GetGroundNormal() ) : float3{};
+        state._groundBody      = state._bGrounded ? _bodies.findHandle( virtualCharacter.GetGroundBodyID() ) : PhysicsBodyHandle{};
+        // 다음 이동이 Jolt 를 건너뛸 수 있는지 적는다(`isResting`): 이동 앞과 같은 정적 바디를 디디고 발 자리가 그대로다. 되돌리기 · 접촉 새로 찾기(스텝 길이 0)는 쉬는 것으로 세지 않는다.
+        Rest&      rest        = record._rest;
+        const bool bSameGround = state._groundBody.isValid() && state._groundBody == previousGround;
+        const bool bStill      = deltaTime > 0.0f && virtualCharacter.GetPosition() == rest._position;
+        rest._bStill           = false;
+        if ( bSameGround == false || bStill == false )
+            return;
+        const JPH::BodyLockRead lock{ _system.GetBodyLockInterfaceNoLock(), virtualCharacter.GetGroundBodyID() };
+        if ( lock.SucceededAndIsInBroadPhase() == false || lock.GetBody().IsStatic() == false )
+            return;
+        // 쉰 이동은 다이제스트를 방금 견줬다 — Jolt 를 돈 이동만 다시 살핀다. 깨어 있는 바디가 곁에 있으면 다음 이동도 Jolt 가 돈다.
+        // 뒤의 확정이 바디를 밀어 깨우는 것은 다음 이동의 `isResting` 이 다시 살펴 잡는다.
+        JPH::AABox bounds;
+        if ( rest._bRested == false && tryScanSurroundings( record, bounds, rest._staticDigest ) == false )
+            return;
+        rest._pShape = virtualCharacter.GetShape();
+        rest._up     = virtualCharacter.GetUp();
+        rest._bStill = true;
+    }
+
+    void JoltPhysicsScene::CharacterManager::commitMove( const Record& record, float32 deltaTime, bool bPushBodies )
+    {
+        const JPH::CharacterVirtual& virtualCharacter = *record._pCharacter;
+        const bool                   bHasImpulse      = deltaTime > 0.0f && record._bTouchesDynamic;
+        if ( bPushBodies && bHasImpulse )
         {
             // 닿은 동적 바디를 민다 — Jolt 5.6.0 `CharacterVirtual::HandleContact` 의 셈 그대로(속도 차를 감쇠, 겹침을 덜고, 힘 상한으로 자르고, 아래로는 밀지 않는다).
             // 원본과 다른 곳 하나: 해석 중 닿는 순간의 속도 대신 이동 뒤 접촉 · 이번 이동에 준 속도로 셈한다 — 청크 사이 바디 쓰기를 끝으로 미뤄 차례를 고정하려는 것이다.
@@ -3714,40 +3762,13 @@ namespace sw
                 }
             }
         }
-        PhysicsCharacterState3D& state          = record._state;
-        const PhysicsBodyHandle  previousGround = state._bGrounded ? state._groundBody : PhysicsBodyHandle{};
-        state._position                         = JoltUtil::toEngine( virtualCharacter.GetPosition() );
-        // Jolt 의 선속도는 준 요청 그대로라(`CharacterVirtual::Update` 는 고치지 않는다) 서 있어도 중력 한 스텝, 벽에 막혀도 걷는 속도가 남는다 — 옮겨진 거리로 셈한다(2D 와 같다).
-        state._velocity        = deltaTime > 0.0f ? ( state._position - record._moveStart ) * ( 1.0f / deltaTime ) - record._carriedVelocity : float3{};
-        state._carriedVelocity = record._carriedVelocity;
-        state._groundYawRate   = record._groundYawRate;
-        state._bGrounded       = virtualCharacter.GetGroundState() == JPH::CharacterBase::EGroundState::OnGround;
-        state._groundNormal    = state._bGrounded ? JoltUtil::toEngine( virtualCharacter.GetGroundNormal() ) : float3{};
-        state._groundBody      = state._bGrounded ? _bodies.findHandle( virtualCharacter.GetGroundBodyID() ) : PhysicsBodyHandle{};
         // 다른 캐릭터가 이제 이 자리를 본다.
         _snapshot.commitPose( virtualCharacter );
-        // 다음 이동이 Jolt 를 건너뛸 수 있는지 적는다(`isResting`): 이동 앞과 같은 정적 바디를 디디고 발 자리가 그대로다. 되돌리기 · 접촉 새로 찾기(스텝 길이 0)는 쉬는 것으로 세지 않는다.
-        Rest&      rest        = record._rest;
-        const bool bSameGround = state._groundBody.isValid() && state._groundBody == previousGround;
-        const bool bStill      = deltaTime > 0.0f && virtualCharacter.GetPosition() == rest._position;
-        rest._bStill           = false;
-        if ( bSameGround == false || bStill == false )
-            return;
-        const JPH::BodyLockRead lock{ _system.GetBodyLockInterfaceNoLock(), virtualCharacter.GetGroundBodyID() };
-        if ( lock.SucceededAndIsInBroadPhase() == false || lock.GetBody().IsStatic() == false )
-            return;
-        // 쉰 이동은 다이제스트를 방금 견줬다 — Jolt 를 돈 이동만 다시 살핀다. 깨어 있는 바디가 곁에 있으면 다음 이동도 Jolt 가 돈다.
-        JPH::AABox bounds;
-        if ( rest._bRested == false && tryScanSurroundings( record, bounds, rest._staticDigest ) == false )
-            return;
-        rest._pShape = virtualCharacter.GetShape();
-        rest._up     = virtualCharacter.GetUp();
-        rest._bStill = true;
     }
 
     void JoltPhysicsScene::CharacterManager::moveBatch( span<const PhysicsCharacterMove3D> listMove, float32 deltaTime )
     {
-        // 결정(감사 S-8, 유니티 DOTS Character Controller 잡 · Jolt CharacterVirtual 병렬 갱신의 모양): 청크로 나눠 Jolt 이동(질의 · 제 상태만 쓴다)을 돌리고,
+        // 결정(감사 S-8, 유니티 DOTS Character Controller 잡 · Jolt CharacterVirtual 병렬 갱신의 모양): 청크로 나눠 Jolt 이동과 엔진 상태 적기(질의 · 제 상태만 쓴다)를 돌리고,
         // 바디 쓰기(미는 · 누르는 충격량)와 사본 옮기기는 모두 끝난 뒤 게임 스레드가 목록 차례로 한다. 캐릭터는 단계 앞 사본만 보므로 결과는 청크 수와 관계없다.
         if ( ++_batchSequence == 0 )
             ++_batchSequence;
@@ -3782,7 +3803,7 @@ namespace sw
                                              SW_DELEGATE_METHOD( ParallelBlockDelegate, &JoltPhysicsScene::CharacterManager::runChunks, this ) );
         }
         {
-            SW_PROFILE_SCOPE( "GT.Physics.moveCharacters.commit" ); // 직렬 몫(충격량 · 상태 · 사본 옮기기)
+            SW_PROFILE_SCOPE( "GT.Physics.moveCharacters.commit" ); // 직렬 몫(충격량 · 사본 옮기기)
             uint32 restedCount = 0;
             for ( const MoveJob& job : _listMoveJob )
             {
@@ -3880,6 +3901,7 @@ namespace sw
         const JPH::ShapeFilter                              shapeFilter;
         pRecord->_pCharacter->RefreshContacts( _system.GetDefaultBroadPhaseLayerFilter( objectLayer ), _system.GetDefaultLayerFilter( objectLayer ), bodyFilter, shapeFilter,
                                                _tempAllocator );
+        recordState( *pRecord, 0.0f );
         commitMove( *pRecord, 0.0f, false );
     }
 
@@ -3951,7 +3973,8 @@ namespace sw
         virtualCharacter.SetPosition( virtualCharacter.GetPosition() ); // 속 바디는 캐릭터 상태 밖이라 되돌린 자리로 옮긴다
         record._carriedVelocity = saved._carriedVelocity;
         record._groundYawRate   = saved._groundYawRate;
-        commitMove( record, 0.0f, false ); // 디딤 · 바닥 핸들 · 다른 캐릭터가 보는 사본을 되돌린 Jolt 상태에서 다시 센다
+        recordState( record, 0.0f ); // 디딤 · 바닥 핸들 · 다른 캐릭터가 보는 사본을 되돌린 Jolt 상태에서 다시 센다
+        commitMove( record, 0.0f, false );
         record._state._velocity = saved._velocity;
         return true;
     }
@@ -3969,6 +3992,7 @@ namespace sw
         Record&    record = *findRecord( checkpoint._character );
         const bool bRead  = JoltPhysicsSceneInternal::restoreRecorded( *record._pCharacter, checkpoint._bytes );
         record._pCharacter->SetPosition( record._pCharacter->GetPosition() );
+        recordState( record, 0.0f );
         commitMove( record, 0.0f, false );
         record._state           = checkpoint._state;
         record._carriedVelocity = checkpoint._carriedVelocity;

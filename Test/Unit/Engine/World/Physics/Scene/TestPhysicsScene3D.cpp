@@ -681,6 +681,50 @@ SW_TEST_CASE( PhysicsCharacterTest, BatchMoveEqualsOneByOne )
 }
 
 /**
+ * @brief [PhysicsCharacterTest] 일괄 이동도 디딘 동적 바디를 무게로 누른다 — 떠 있는(중력 0) 판이 내려가고, 되감아 다시 돌리는 이동은 누르지 않는다
+ * @details 확정은 청크가 적은 "동적 바디에 닿았다" 표시가 선 캐릭터에만 힘을 셈한다. 변이: 그 표시가 디딘 바디를 빠뜨리면 판이 제자리다.
+ */
+SW_TEST_CASE( PhysicsCharacterTest, BatchMovePressesTheDynamicGround )
+{
+    using Internal                 = PhysicsScene3DTestInternal;
+    const PhysicsSubsystem& system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
+    float32                 arrPlateHeight[2]{};
+    for ( uint32 run = 0; run < 2; ++run )
+    {
+        const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
+        SW_REQUIRE_NOT_NULL( pScene.get() );
+        PhysicsBodyDesc3D plate;
+        plate._listShape.push_back( PhysicsShapeDesc3D{} );
+        plate._listShape[0]._type         = PhysicsShapeType3D::Box;
+        plate._listShape[0]._halfExtents  = float3{ 2.0f, 0.1f, 2.0f };
+        plate._position                   = float3{ 0.0f, -0.1f, 0.0f };
+        plate._type                       = PhysicsBodyType::Dynamic;
+        plate._mass                       = 100.0f;
+        plate._gravityFactor              = 0.0f;
+        const PhysicsBodyHandle plateBody = pScene->createBody( plate );
+        SW_REQUIRE_TRUE( plateBody.isValid() );
+        const PhysicsCharacterHandle character = pScene->createCharacter( PhysicsCharacterDesc3D{} );
+        const PhysicsCharacterMove3D arrMove[] = {
+            { character, float3{ 0.0f, -2.0f, 0.0f } }
+        };
+        for ( uint32 step = 0; step < 30; ++step )
+        {
+            if ( run == 0 )
+                pScene->moveCharacters( arrMove, Internal::kFrame );
+            else
+                (void)pScene->moveCharacter( character, arrMove[0]._velocity, Internal::kFrame, CharacterMotionPass::Replay );
+            pScene->step( Internal::kFrame );
+        }
+        float3     platePosition{};
+        quaternion plateRotation{};
+        SW_REQUIRE_TRUE( pScene->tryGetBodyTransform( plateBody, platePosition, plateRotation ) );
+        arrPlateHeight[run] = platePosition._y;
+    }
+    SW_EXPECT_TRUE( arrPlateHeight[0] < -0.1f - 0.05f );
+    SW_EXPECT_NEAR( -0.1f, arrPlateHeight[1], 0.01f );
+}
+
+/**
  * @brief [PhysicsCharacterTest] 캐릭터끼리 막기의 격자는 순간이동 · 크기 바꾸기 · 지우기를 따라간다 — 옮긴 자리에서 막고 떠난 자리에서 막지 않는다
  * @details 상대는 격자에서 먼저 거른다. 격자가 사본을 따라가지 못하면 옛 셀에만 남아 새 자리의 캐릭터를 뚫고 지나간다.
  */
