@@ -12,6 +12,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
@@ -63,6 +64,13 @@ namespace sw
             GlyphLookupStatus  _status{ GlyphLookupStatus::Failed }; ///< 결과 상태입니다.
         };
 
+        /** @brief 그릴 글리프 하나입니다(`createGlyphs`). */
+        struct Request
+        {
+            FontFaceID _face{};
+            uint32     _glyphIndex{ 0 };
+        };
+
         REFLECT_BODY( DevReflect );
         /** @brief 글리프 표 · 아틀라스 페이지를 세는 용도입니다(`FontSubsystem` 과 같은 줄). 래스터화가 이 태그 구간에서 돈다 — 글자를 처음 그린 쪽(게임 · 에디터 · 디버그 글)의 용도로 잡히지 않는다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::UI;
@@ -94,8 +102,14 @@ namespace sw
          */
         [[nodiscard]] Lookup getOrCreateGlyph( FontFaceID face, uint32 glyphIndex, uint64 frameIndex );
         /**
+         * @brief 그릴 글리프를 모두 사용 표시하고, 없는 것을 한꺼번에 만듭니다. 결과는 `findGlyph` 로 읽습니다(미룸 · 실패의 뜻은 `getOrCreateGlyph` 와 같다).
+         * @details 거리장은 워커에 나눠 굽고, 윤곽 읽기 · 자리 잡기 · 표 쓰기는 이 스레드가 @p listRequest 순서로 한다 — 워커 수와 무관하게 하나씩 만든 것과 같은 자리 · 같은 바이트다.
+         *          시간 예산이 있으면 워커 수만큼씩 끊어 굽고 그 사이에 예산을 본다(흐른 시간으로 센다). 있는 글리프를 먼저 모두 표시하므로, 새 글리프의 자리를 내느라 이 목록의 글리프를 비우지 않는다.
+         */
+        void createGlyphs( span<const Request> listRequest, uint64 frameIndex );
+        /**
          * @brief 만들거나 사용 표시를 하지 않고 찾기만 합니다. 표에 없으면 `Deferred` 입니다.
-         * @details 캐시를 고치는 호출이 없는 동안 여러 스레드가 함께 부를 수 있다. 부르는 쪽은 앞서 `getOrCreateGlyph` 로 만들고 표시해 둔다.
+         * @details 캐시를 고치는 호출이 없는 동안 여러 스레드가 함께 부를 수 있다. 부르는 쪽은 앞서 `createGlyphs` 로 만들고 표시해 둔다.
          */
         [[nodiscard]] Lookup findGlyph( FontFaceID face, uint32 glyphIndex ) const;
         /**
@@ -115,8 +129,18 @@ namespace sw
     private:
         /** @brief 테이블 키는 (면 << 32) | 글리프입니다. */
         static uint64 makeKey( FontFaceID face, uint32 glyphIndex ) { return ( static_cast<uint64>( face.getValue() ) << 32 ) | glyphIndex; }
-        /** @brief 표에 없는 글리프를 래스터화해 아틀라스에 올리고 표에 넣습니다. 자리가 없으면 압축을 요청하고 `Deferred` 입니다. */
-        [[nodiscard]] Lookup rasterizeAndAdd( FontFaceID face, uint32 glyphIndex, uint64 frameIndex );
+        /** @brief 표의 글리프(실패 기억 포함)를 찾아 @p frameIndex 에 썼다고 적습니다. 없으면 nullptr 입니다. */
+        const CachedGlyph* markUsed( uint64 key, uint64 frameIndex );
+        /** @brief 표의 줄을 결과로 바꿉니다. */
+        static Lookup makeLookup( const CachedGlyph& glyph );
+        /** @brief 표에 없는 글리프(@p listKey, 겹치지 않는다)를 예산 안에서 만듭니다. 못 만든 것은 표에 없다(미룸). */
+        void createMissing( span<const uint64> listKey, uint64 frameIndex );
+        /** @brief @p listKey 를 모두 구워 차례로 아틀라스와 표에 넣습니다. 자리가 없으면 압축을 요청하고 거기서 멈춥니다. */
+        void rasterizeAndAdd( span<const uint64> listKey, uint64 frameIndex );
+        /** @brief 구운 비트맵을 아틀라스에 올리고 표에 넣습니다. 자리가 없으면 false 입니다. 페이지보다 크면 실패로 기억하고 true 입니다. */
+        [[nodiscard]] bool addRasterized( uint64 key, const SDFGlyphBitmap& bitmap, uint64 frameIndex );
+        /** @brief 만들 수 없는 글리프를 사각형 없는 항목으로 기억합니다. 면을 닫을 때까지 다시 굽거나 경고하지 않는다(페이지 비우기 · 압축은 건드리지 않는다). */
+        void rememberFailure( uint64 key );
         /** @brief 영역을 잡고, 자리가 없으면 글리프가 모두 최근이 아닌 가장 오래된 페이지를 통째로 비워 자리를 냅니다. 그런 페이지가 없으면 false 입니다. */
         [[nodiscard]] bool allocateOrEvictStalePage( uint32 width, uint32 height, uint64 frameIndex, GlyphAtlasRect& outRect );
         /** @brief 글리프가 @p frameIndex 기준 최근 `_retainFrameCount` 프레임 안에 쓰이지 않았는지 봅니다. */
@@ -133,7 +157,6 @@ namespace sw
         PROPERTY( NoSave )
         unordered_map<uint64, CachedGlyph> _mapGlyph;                ///< 키 = makeKey
         SDFRasterParams                    _rasterParams;            ///< 래스터화 인자(모든 글리프 같은 크기)
-        SDFGlyphBitmap                     _scratchBitmap;           ///< 래스터 결과를 받는 재사용 버퍼입니다.
         vector<uint8>                      _listCompactPage;         ///< 압축할 페이지 표시입니다(페이지 번호 → SW_TRUE). 재사용 버퍼입니다.
         vector<uint64>                     _listRetainKey;           ///< 옮겨 살릴 글리프 키를 받는 재사용 버퍼입니다.
         vector<uint8>                      _retainBytes;             ///< 옮겨 살릴 글리프 바이트를 이어 붙인 재사용 버퍼입니다(`_listRetainKey` 순서).

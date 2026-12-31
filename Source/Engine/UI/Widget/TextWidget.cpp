@@ -271,14 +271,14 @@ namespace sw
         return true;
     }
 
-    void TextWidget::prepareGlyphs( const UIPaintContext& context ) const
+    void TextWidget::collectGlyphs( const UIPaintContext& context, vector<GlyphCache::Request>& inoutListRequest ) const
     {
         const bool bNothingToPaintText = context._pTextLayout == nullptr || context._pGlyphCache == nullptr || _text.empty();
         if ( bNothingToPaintText )
             return;
         for ( const TextLayoutResult::LaidOutGlyph& glyph : _layoutCache._listGlyph )
         {
-            (void)context._pGlyphCache->getOrCreateGlyph( glyph._face, glyph._glyphIndex, context._frameIndex );
+            inoutListRequest.push_back( GlyphCache::Request{ glyph._face, glyph._glyphIndex } );
         }
     }
 

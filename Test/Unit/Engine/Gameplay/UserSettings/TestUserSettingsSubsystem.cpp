@@ -1,11 +1,15 @@
-// UserSettingsSubsystem — 확인 대기의 되돌릴 값, 설정 하나만 확정하기, 언어 설정 빈 값("게임 기본")으로 돌아가기, 핸들러 레지스트리 콜백이 자기 줄을 지울 때(nogpu).
+// UserSettingsSubsystem — 확인 대기의 되돌릴 값, 설정 하나만 확정하기, 언어 설정 빈 값("게임 기본")으로 돌아가기, 해상도 선택지를 읽는 때, 핸들러 레지스트리 콜백이 자기 줄을 지울 때(nogpu).
 #include "pch.h"
+
+#include "Core/File/FileUtil.h"
 
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestRunner.h"
 #include "Unit/Engine/Gameplay/UserSettings/UserSettingsSubsystemTestAccess.h"
+#include "Unit/Engine/Platform/Window/FakeWindow.h"
 #include "Unit/Engine/Text/Localization/LocalizationSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestUserSettingsSubsystem )
@@ -41,6 +45,35 @@ namespace
                                                "<Setting id=\"language.text\" category=\"language\" type=\"Enum\" default=\"\" optionsFrom=\"localization.languages\" apply=\"Immediate\" "
                                                "targetType=\"Handler\" target=\"localization.language\"/>"
                                                "</UserSettingsSchema>";
+
+    constexpr const char* kResolutionSchemaXML = "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"display\"/>"
+                                                 "<Setting id=\"display.resolution\" category=\"display\" type=\"Enum\" default=\"1280x720\" optionsFrom=\"display.resolutions\" "
+                                                 "targetType=\"Handler\" target=\"display.resolution\"><Option value=\"1280x720\"/></Setting>"
+                                                 "</UserSettingsSchema>";
+
+    /** @brief 모니터 하나를 내고 모드를 열거한 수를 세는 창입니다. */
+    class MonitorCountingWindow final : public FakeWindow
+    {
+    public:
+        int2           _largest{ 1920, 1080 };
+        mutable uint32 _enumerateCount{ 0 };
+
+        bool tryGetMonitors( vector<WindowMonitor>& outListMonitor ) const override
+        {
+            ++_enumerateCount;
+            WindowMonitor monitor;
+            monitor._listResolution = { int2{ 1280, 720 }, _largest };
+            outListMonitor.clear();
+            outListMonitor.push_back( std::move( monitor ) );
+            return true;
+        }
+        /** @brief 더 큰 모니터로 바뀐 것처럼 합니다(Win32 `WM_DISPLAYCHANGE`). */
+        void simulateMonitorChange( const int2& largest )
+        {
+            _largest = largest;
+            notifyMonitorsChanged();
+        }
+    };
 
     /** @brief 부르면 자기 구독을 풀고 자기 표지를 적는 콜백입니다. 세 델리게이트가 같은 형식을 품어, 지운 줄 자리로 당겨진 뒤 줄의 표지가 읽히면 드러난다. */
     struct SelfReleasingCallback
@@ -152,6 +185,56 @@ SW_TEST_CASE( UserSettingsApplyValueTest, AppliesOnlyThatSetting )
 
     SW_EXPECT_TRUE( manager.applyValue( hashed_string( "test.handled" ), "chosen" ) == UserSettingSetResult::Unchanged );
     SW_EXPECT_TRUE( manager.applyValue( hashed_string( "test.missing" ), "x" ) == UserSettingSetResult::Unknown );
+}
+
+/** @brief [UserSettingsSaveTest] 저장은 다른 스레드가 쓰지만 종료가 남은 쓰기를 마치고, 잇따른 저장은 맡긴 차례를 지켜 마지막 값이 파일에 남는다 */
+SW_TEST_CASE( UserSettingsSaveTest, ShutdownFinishesQueuedWritesInOrder )
+{
+    const AbsolutePath    path = test::TestRunner::makeScratchPath( "usersettings.json" );
+    const hashed_string   settingID( "test.mode" );
+    UserSettingsSubsystem manager;
+    SW_REQUIRE_TRUE( UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( manager, kConfirmSchemaXML, "test" ) );
+    manager.setUserFilePath( path );
+    for ( const utf8* pValue : { "b", "c" } )
+    {
+        SW_EXPECT_TRUE( manager.setPendingValue( settingID, pValue ) == UserSettingSetResult::Accepted );
+        (void)manager.applyPending(); // 확인 전이라 옛 값을 쓴다
+        manager.confirmChanges();     // 새 값을 쓴다
+    }
+    UserSettingsSubsystemTestAccess::shutdown( manager );
+
+    string text;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
+    UserSettingsSubsystem reloaded;
+    SW_REQUIRE_TRUE( UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( reloaded, kConfirmSchemaXML, "test" ) );
+    SW_EXPECT_TRUE( UserSettingsSubsystemTestAccess::loadUserFromDetachedText( reloaded, text, "test" ) == UserSettingsFileReadResult::Read );
+    SW_EXPECT_TRUE( reloaded.getAppliedValue( settingID ) == "c" );
+}
+
+/** @brief [UserSettingsResolutionTest] 해상도 선택지는 호스트의 프레임 시작이 모니터가 바뀐 때만 읽어 둔다 — 설정 화면이 선택지를 물을 때는 열거하지 않는다 */
+SW_TEST_CASE( UserSettingsResolutionTest, MonitorModesAreReadAtFrameStartNotByTheMenu )
+{
+    const hashed_string   settingID( "display.resolution" );
+    UserSettingsSubsystem manager;
+    UserSettingsSubsystemTestAccess::initialize( manager, UserSettingsTargets{} );
+    SW_REQUIRE_TRUE( UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( manager, kResolutionSchemaXML, "test" ) );
+    MonitorCountingWindow window;
+
+    manager.applyDisplayRequest( nullptr, window );
+    manager.applyDisplayRequest( nullptr, window );
+    SW_EXPECT_EQUAL( 1u, window._enumerateCount );
+    vector<UserSettingOption> listChoice;
+    manager.collectChoices( settingID, listChoice );
+    SW_EXPECT_TRUE( UserSettingOption::find( listChoice, "1920x1080" ) != nullptr );
+    SW_EXPECT_EQUAL( 1u, window._enumerateCount );
+
+    window.simulateMonitorChange( int2{ 2560, 1440 } );
+    manager.applyDisplayRequest( nullptr, window );
+    SW_EXPECT_EQUAL( 2u, window._enumerateCount );
+    manager.collectChoices( settingID, listChoice );
+    SW_EXPECT_TRUE( UserSettingOption::find( listChoice, "2560x1440" ) != nullptr );
+    SW_EXPECT_TRUE( UserSettingOption::find( listChoice, "1920x1080" ) == nullptr );
+    UserSettingsSubsystemTestAccess::shutdown( manager );
 }
 
 /**

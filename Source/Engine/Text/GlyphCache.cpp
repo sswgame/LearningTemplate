@@ -6,21 +6,36 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Text/IFontRasterizer.h"
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 굽는 글리프 하나입니다. 윤곽은 부른 스레드가 채우고, 비트맵과 결과는 그 칸을 맡은 워커 하나만 쓴다. */
+        struct PendingGlyph
+        {
+            unique_ptr<IGlyphOutline> _outline{}; ///< 읽지 못했거나 페이지보다 크면 없습니다.
+            SDFGlyphBitmap            _bitmap{};
+            bool                      _bRasterized{ false };
+
+            void rasterize() { _bRasterized = _outline != nullptr && _outline->rasterize( _bitmap ); }
+        };
+    } // namespace
+
     GlyphCache::GlyphCache( IFontRasterizer& rasterizer, GlyphFieldType type, const GlyphAtlasLayout& atlasLayout )
         : _rasterizer{ rasterizer }
         , _atlas{ type, atlasLayout }
         , _mapGlyph{}
         , _rasterParams{}
-        , _scratchBitmap{}
         , _listCompactPage{}
         , _listRetainKey{}
         , _retainBytes{}
@@ -47,102 +62,146 @@ namespace sw
 
     GlyphCache::Lookup GlyphCache::getOrCreateGlyph( FontFaceID face, uint32 glyphIndex, uint64 frameIndex )
     {
-        const uint64 key  = makeKey( face, glyphIndex );
-        const auto   iter = _mapGlyph.find( key );
-        if ( iter != _mapGlyph.end() )
-        {
-            if ( iter->second._bFailed == SW_TRUE )
-                return Lookup{ nullptr, GlyphLookupStatus::Failed };
-            iter->second._lastUsedFrame = frameIndex;
-            if ( iter->second._rect._width > 0 )
-                _atlas.markPageUsed( iter->second._rect._page, frameIndex );
-            return Lookup{ &iter->second, GlyphLookupStatus::Ready };
-        }
-        // 이번 프레임에 이미 자리가 없었다 — 압축(다음 `beginFrame`)까지 래스터화해 봐야 버린다.
-        if ( _bCompactRequested == SW_TRUE )
-            return Lookup{ nullptr, GlyphLookupStatus::Deferred };
+        const uint64             key    = makeKey( face, glyphIndex );
+        const CachedGlyph* const pGlyph = markUsed( key, frameIndex );
+        if ( pGlyph != nullptr )
+            return makeLookup( *pGlyph );
+        createMissing( span<const uint64>{ &key, 1 }, frameIndex );
+        return findGlyph( face, glyphIndex );
+    }
 
-        if ( frameIndex != _budgetFrameIndex )
+    void GlyphCache::createGlyphs( span<const Request> listRequest, uint64 frameIndex )
+    {
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
+        vector<uint64>        listMissing;
+        unordered_set<uint64> uniqueMissing;
+        for ( const Request& request : listRequest )
         {
-            _budgetFrameIndex = frameIndex;
-            _rasterBudget     = FrameTimeBudget::fromDuration( Duration::fromNanoseconds( _rasterBudgetNanoseconds ) );
+            const uint64 key = makeKey( request._face, request._glyphIndex );
+            if ( markUsed( key, frameIndex ) == nullptr && uniqueMissing.insert( key ).second )
+                listMissing.push_back( key );
         }
-        if ( _rasterBudget.isExhausted() )
-            return Lookup{ nullptr, GlyphLookupStatus::Deferred };
-
-        _rasterBudget.start();
-        const Lookup lookup = rasterizeAndAdd( face, glyphIndex, frameIndex );
-        _rasterBudget.stop();
-        return lookup;
+        createMissing( span<const uint64>{ listMissing.data(), listMissing.size() }, frameIndex );
     }
 
     GlyphCache::Lookup GlyphCache::findGlyph( FontFaceID face, uint32 glyphIndex ) const
     {
         const auto iter = _mapGlyph.find( makeKey( face, glyphIndex ) );
-        if ( iter == _mapGlyph.end() )
-            return Lookup{ nullptr, GlyphLookupStatus::Deferred };
-        if ( iter->second._bFailed == SW_TRUE )
-            return Lookup{ nullptr, GlyphLookupStatus::Failed };
-        return Lookup{ &iter->second, GlyphLookupStatus::Ready };
+        return iter != _mapGlyph.end() ? makeLookup( iter->second ) : Lookup{ nullptr, GlyphLookupStatus::Deferred };
     }
 
-    GlyphCache::Lookup GlyphCache::rasterizeAndAdd( FontFaceID face, uint32 glyphIndex, uint64 frameIndex )
+    GlyphCache::Lookup GlyphCache::makeLookup( const CachedGlyph& glyph )
+    {
+        return glyph._bFailed == SW_TRUE ? Lookup{ nullptr, GlyphLookupStatus::Failed } : Lookup{ &glyph, GlyphLookupStatus::Ready };
+    }
+
+    const CachedGlyph* GlyphCache::markUsed( uint64 key, uint64 frameIndex )
+    {
+        const auto iter = _mapGlyph.find( key );
+        if ( iter == _mapGlyph.end() )
+            return nullptr;
+        CachedGlyph& glyph   = iter->second;
+        glyph._lastUsedFrame = frameIndex;
+        if ( glyph._rect._width > 0 )
+            _atlas.markPageUsed( glyph._rect._page, frameIndex );
+        return &glyph;
+    }
+
+    void GlyphCache::createMissing( span<const uint64> listKey, uint64 frameIndex )
+    {
+        if ( frameIndex != _budgetFrameIndex )
+        {
+            _budgetFrameIndex = frameIndex;
+            _rasterBudget     = FrameTimeBudget::fromDuration( Duration::fromNanoseconds( _rasterBudgetNanoseconds ) );
+        }
+        // 예산이 있으면 워커마다 하나씩 구울 만큼 끊는다 — 한 번에 넘기는 시간이 글리프 하나 굽는 시간쯤이다.
+        const size_t batchSize = _rasterBudget.isUnlimited() ? listKey.size() : EngineThreadAccess::getParallelScratchSlotCount();
+        for ( size_t start = 0; start < listKey.size(); start += batchSize )
+        {
+            // 이번 프레임에 이미 자리가 없었으면 압축(다음 `beginFrame`)까지 래스터화해 봐야 버린다.
+            if ( _bCompactRequested == SW_TRUE || _rasterBudget.isExhausted() )
+                return;
+            _rasterBudget.start();
+            rasterizeAndAdd( listKey.subspan( start, MathUtil::min( batchSize, listKey.size() - start ) ), frameIndex );
+            _rasterBudget.stop();
+        }
+    }
+
+    void GlyphCache::rasterizeAndAdd( span<const uint64> listKey, uint64 frameIndex )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        const uint64          key = makeKey( face, glyphIndex );
-        // 같은 면 · 글리프 · 래스터 인자로 다시 해도 같은 실패다. 사각형 없는 항목으로 남겨 프레임마다 다시 굽고 경고하지 않게 한다
-        // (사각형이 없어 페이지 비우기 · 압축은 건드리지 않고, 면을 닫는 `removeFace` 만 지운다).
-        const auto rememberFailure = [this, key]
+        vector<PendingGlyph>  listPending;
+        listPending.resize( listKey.size() );
+        const uint32 margin = ( _rasterParams._spreadPx + GlyphAtlas::kPadding ) * 2;
+        for ( size_t index = 0; index < listKey.size(); ++index )
         {
-            CachedGlyph failed{};
-            failed._bFailed = SW_TRUE;
-            _mapGlyph.emplace( key, failed );
-            return Lookup{ nullptr, GlyphLookupStatus::Failed };
-        };
-
-        // 페이지에 들어가지 못할 윤곽은 굽기 전에 거른다. 윤곽 상자 + 거리 폭은 구운 비트맵보다 크지 않으므로(굽기는 화소로 올림한다) 여기서 걸리는 글리프는 아래 검사에서도 걸린다.
-        const uint32           margin    = ( _rasterParams._spreadPx + GlyphAtlas::kPadding ) * 2;
-        const optional<float2> oversized = _rasterizer.findOversizedOutline( face, glyphIndex, _rasterParams._pixelSize, margin, _atlas.getPageSize() );
-        if ( oversized.has_value() )
-        {
-            SW_LOG_WARNING_ID( "GlyphCache.GlyphOutlineLargerThanAtlasPage", "[Text] 면 %# 의 글리프 %# 는 윤곽(%# x %# 래스터 픽셀)이 글리프 아틀라스 페이지(%#)보다 크다 - 굽지 않고 그리지 않는다",
-                               face.getValue(), glyphIndex, oversized->_x, oversized->_y, _atlas.getPageSize() );
-            return rememberFailure();
+            const FontFaceID face{ static_cast<uint32>( listKey[index] >> 32 ) };
+            const uint32     glyphIndex = static_cast<uint32>( listKey[index] );
+            // 페이지에 들어가지 못할 윤곽은 굽기 전에 거른다. 윤곽 상자 + 거리 폭은 구운 비트맵보다 크지 않으므로(굽기는 화소로 올림한다) 여기서 걸리는 글리프는 `addRasterized` 의 검사에서도 걸린다.
+            const optional<float2> oversized = _rasterizer.findOversizedOutline( face, glyphIndex, _rasterParams._pixelSize, margin, _atlas.getPageSize() );
+            if ( oversized.has_value() )
+            {
+                SW_LOG_WARNING_ID( "GlyphCache.GlyphOutlineLargerThanAtlasPage", "[Text] 면 %# 의 글리프 %# 는 윤곽(%# x %# 래스터 픽셀)이 글리프 아틀라스 페이지(%#)보다 크다 - 굽지 않고 그리지 않는다",
+                                   face.getValue(), glyphIndex, oversized->_x, oversized->_y, _atlas.getPageSize() );
+                continue;
+            }
+            listPending[index]._outline = _rasterizer.loadOutline( face, glyphIndex, _atlas.getFieldType(), _rasterParams );
         }
 
-        const bool bRasterized = _atlas.getFieldType() == GlyphFieldType::MSDF ? _rasterizer.rasterizeMSDF( face, glyphIndex, _rasterParams, _scratchBitmap )
-                                                                               : _rasterizer.rasterizeSDF( face, glyphIndex, _rasterParams, _scratchBitmap );
-        if ( bRasterized == false )
-            return rememberFailure();
-        SW_PROFILE_COUNT( "Text.GlyphsRasterized", 1 );
+        // 본문은 제 칸의 윤곽을 읽고 제 칸에만 쓴다. 아틀라스와 표는 끝난 뒤 아래에서 목록 순서로 고친다.
+        EngineThreadAccess::parallelFor( span<PendingGlyph>( listPending ), ParallelSchedule::byCost(), []( uint32 /*index*/, PendingGlyph& pending )
+        { pending.rasterize(); } );
 
-        CachedGlyph glyph{};
-        glyph._bearingPx       = _scratchBitmap._bearingPx;
-        glyph._advancePx       = _scratchBitmap._advancePx;
-        glyph._atlasGeneration = _atlas.getGeneration();
-        glyph._lastUsedFrame   = frameIndex;
-        const bool bHasBitmap  = _scratchBitmap._width > 0 && _scratchBitmap._height > 0;
-        if ( bHasBitmap )
+        for ( size_t index = 0; index < listKey.size(); ++index )
         {
-            const uint32 paddedWidth  = _scratchBitmap._width + GlyphAtlas::kPadding * 2;
-            const uint32 paddedHeight = _scratchBitmap._height + GlyphAtlas::kPadding * 2;
-            if ( paddedWidth > _atlas.getPageSize() || paddedHeight > _atlas.getPageSize() )
+            if ( listPending[index]._bRasterized == false )
             {
-                SW_LOG_WARNING_ID( "GlyphCache.GlyphLargerThanAtlasPage", "[Text] Glyph %# of face %# (%#x%#) is larger than a glyph atlas page (%#) - it is not drawn", glyphIndex, face.getValue(),
-                                   _scratchBitmap._width, _scratchBitmap._height, _atlas.getPageSize() );
-                return rememberFailure();
+                rememberFailure( listKey[index] );
+                continue;
             }
-            if ( allocateOrEvictStalePage( _scratchBitmap._width, _scratchBitmap._height, frameIndex, glyph._rect ) == false )
+            SW_PROFILE_COUNT( "Text.GlyphsRasterized", 1 );
+            if ( addRasterized( listKey[index], listPending[index]._bitmap, frameIndex ) == false )
             {
                 _bCompactRequested = SW_TRUE;
-                return Lookup{ nullptr, GlyphLookupStatus::Deferred };
+                return;
             }
+        }
+    }
+
+    bool GlyphCache::addRasterized( uint64 key, const SDFGlyphBitmap& bitmap, uint64 frameIndex )
+    {
+        CachedGlyph glyph{};
+        glyph._bearingPx       = bitmap._bearingPx;
+        glyph._advancePx       = bitmap._advancePx;
+        glyph._atlasGeneration = _atlas.getGeneration();
+        glyph._lastUsedFrame   = frameIndex;
+        const bool bHasBitmap  = bitmap._width > 0 && bitmap._height > 0;
+        if ( bHasBitmap )
+        {
+            const uint32 paddedWidth  = bitmap._width + GlyphAtlas::kPadding * 2;
+            const uint32 paddedHeight = bitmap._height + GlyphAtlas::kPadding * 2;
+            if ( paddedWidth > _atlas.getPageSize() || paddedHeight > _atlas.getPageSize() )
+            {
+                SW_LOG_WARNING_ID( "GlyphCache.GlyphLargerThanAtlasPage", "[Text] Glyph %# of face %# (%#x%#) is larger than a glyph atlas page (%#) - it is not drawn", static_cast<uint32>( key ),
+                                   static_cast<uint32>( key >> 32 ), bitmap._width, bitmap._height, _atlas.getPageSize() );
+                rememberFailure( key );
+                return true;
+            }
+            if ( allocateOrEvictStalePage( bitmap._width, bitmap._height, frameIndex, glyph._rect ) == false )
+                return false;
             glyph._atlasGeneration = _atlas.getGeneration();
-            _atlas.write( glyph._rect, _scratchBitmap._bytes.data() );
+            _atlas.write( glyph._rect, bitmap._bytes.data() );
             _atlas.markPageUsed( glyph._rect._page, frameIndex );
         }
-        const auto inserted = _mapGlyph.emplace( key, glyph );
-        return Lookup{ &inserted.first->second, GlyphLookupStatus::Ready };
+        _mapGlyph.emplace( key, glyph );
+        return true;
+    }
+
+    void GlyphCache::rememberFailure( uint64 key )
+    {
+        CachedGlyph failed{};
+        failed._bFailed = SW_TRUE;
+        _mapGlyph.emplace( key, failed );
     }
 
     bool GlyphCache::allocateOrEvictStalePage( uint32 width, uint32 height, uint64 frameIndex, GlyphAtlasRect& outRect )

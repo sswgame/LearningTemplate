@@ -356,28 +356,28 @@ namespace sw
         outListChoice.clear();
         // 창이 없는 호스트(서버 · 테스트)는 물을 곳이 없다 - 빈 목록이면 스키마의 고정 선택지가 쓰인다(`UserSettingsSubsystem::collectChoicesOf`).
         const GenericWindow* const pWindow = MainWindowSubsystem::findMainWindow();
-        if ( pWindow == nullptr )
-            return;
-        // 모니터 모드 열거는 수백 줄을 훑는다 — 메뉴가 그릴 때마다 부르므로 모니터가 바뀔 때만 다시 읽는다.
-        if ( _bResolutionProbed == false || _resolutionGeneration != pWindow->getMonitorGeneration() )
-        {
-            vector<WindowMonitor> listMonitor;
-            _listDisplayResolution.clear();
-            if ( pWindow->tryGetMonitors( listMonitor ) )
-            {
-                const WindowMonitor* const pPrimary = WindowMonitor::findPrimary( listMonitor );
-                if ( pPrimary != nullptr )
-                    _listDisplayResolution = pPrimary->_listResolution;
-            }
-            _resolutionGeneration = pWindow->getMonitorGeneration();
-            _bResolutionProbed    = SW_TRUE;
-        }
+        if ( pWindow != nullptr )
+            refreshResolutions( *pWindow ); // 첫 프레임 전(기동 때 사용자 파일의 값을 대조할 때)만 여기서 읽는다
         for ( const int2& resolution : _listDisplayResolution )
         {
             UserSettingOption option;
             option._value = UserSettingsEngineHandlersInternal::formatResolution( resolution._x, resolution._y );
             outListChoice.push_back( option );
         }
+    }
+
+    void UserSettingsEngineHandlers::refreshResolutions( const GenericWindow& window )
+    {
+        const uint32 generation = window.getMonitorGeneration();
+        if ( _bResolutionProbed && _resolutionGeneration == generation )
+            return;
+        vector<WindowMonitor> listMonitor;
+        _listDisplayResolution.clear();
+        const WindowMonitor* const pPrimary = window.tryGetMonitors( listMonitor ) ? WindowMonitor::findPrimary( listMonitor ) : nullptr;
+        if ( pPrimary != nullptr )
+            _listDisplayResolution = pPrimary->_listResolution;
+        _resolutionGeneration = generation;
+        _bResolutionProbed    = SW_TRUE;
     }
 
     bool UserSettingsEngineHandlers::isWindowModeName( string_view value )

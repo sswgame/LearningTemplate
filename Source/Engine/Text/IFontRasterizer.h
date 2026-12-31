@@ -1,8 +1,8 @@
 /**
  * @file IFontRasterizer.h
  * @brief 폰트 래스터라이저 계약을 정의합니다. 폰트 바이트를 면으로 열고, 메트릭, 글리프 번호, 커닝을 답하고, 글리프를 SDF 로 래스터화합니다.
- * @details 구현은 FreeType 하나(`Text/Backend/FreeTypeRasterizer.cpp`)이고, 테스트는 결정적인 가짜 구현을 쓴다. 스레드: 게임 스레드 또는 합류까지 독점하는 UI 그리기 태스크에서만 부른다(FreeType 라이브러리
- *          객체는 스레드 안전하지 않다). 셰이핑은 이 계약이 아니라 `ITextShaper` 가 한다(HarfBuzz 를 그 자리에 끼운다).
+ * @details 구현은 FreeType 하나(`Text/Backend/FreeTypeRasterizer.cpp`)이고, 테스트는 결정적인 가짜 구현을 쓴다. 스레드: 게임 스레드 또는 합류까지 독점하는 UI 그리기 태스크에서만 부른다(면 하나는 한 번에
+ *          한 스레드만 쓴다). 떼어 낸 윤곽(`IGlyphOutline`)의 굽기만 워커에서 나눠 돈다. 셰이핑은 이 계약이 아니라 `ITextShaper` 가 한다(HarfBuzz 를 그 자리에 끼운다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -32,6 +32,26 @@ namespace sw
 
         /** @brief 파일 바이트입니다. 이 값이 사는 동안(옮겨도) 주소가 그대로입니다. */
         span<const uint8> getBytes() const { return _bytes.empty() ? _mappedFile.getBytes() : span<const uint8>{ _bytes.data(), _bytes.size() }; }
+    };
+
+    /**
+     * @class IGlyphOutline
+     * @brief 면에서 떼어 낸 글리프 윤곽 하나입니다(`IFontRasterizer::loadOutline`). 거리장 굽기가 글리프 값의 거의 전부라, 면을 만지는 짧은 읽기와 나눠 굽기만 워커로 보낸다.
+     */
+    class IGlyphOutline
+    {
+    public:
+        IGlyphOutline()          = default;
+        virtual ~IGlyphOutline() = default;
+
+        IGlyphOutline( const IGlyphOutline& )            = delete;
+        IGlyphOutline& operator=( const IGlyphOutline& ) = delete;
+
+        /**
+         * @brief 거리장을 굽습니다. 한 번만 부르며, 서로 다른 윤곽은 여러 스레드에서 함께 구워도 됩니다(면을 열고 닫거나 `loadOutline` 을 부르는 동안은 안 된다).
+         * @return 실패면 false 를 반환하고 로그를 남깁니다. 공백처럼 윤곽이 빈 글리프는 true 이며 크기가 0 입니다.
+         */
+        [[nodiscard]] virtual bool rasterize( SDFGlyphBitmap& outBitmap ) = 0;
     };
 
     /**
@@ -100,14 +120,16 @@ namespace sw
         virtual const FontFaceBytes* findFaceBytes( FontFaceID face ) const = 0;
 
         /**
-         * @brief 글리프를 SDF 로 래스터화합니다.
-         * @return 실패(없는 면, 윤곽 없는 비트맵 폰트, SDF 모듈 없음)면 false 를 반환하고 로그를 남깁니다. 공백처럼 윤곽이 빈 글리프는 true 이며 크기가 0 입니다.
+         * @brief 글리프의 윤곽을 면에서 떼어 냅니다. 굽기는 돌려준 값의 `rasterize` 가 합니다. 면보다 오래 두지 않습니다.
+         * @details MSDF 는 RGBA8(RGB 멀티채널, A 일반 SDF)이고, 크기 · 베어링 · 전진은 SDF 와 같은 규약이라 같은 아틀라스 자리 계산을 쓴다.
+         * @return 실패(없는 면, 윤곽 없는 비트맵 폰트)면 nullptr 이고 로그를 남깁니다.
          */
-        [[nodiscard]] virtual bool rasterizeSDF( FontFaceID face, uint32 glyphIndex, const SDFRasterParams& params, SDFGlyphBitmap& outBitmap ) = 0;
-        /**
-         * @brief 글리프를 MSDF(RGBA8 — RGB 멀티채널, A 일반 SDF)로 래스터화합니다. 크기 · 베어링 · 전진은 `rasterizeSDF` 와 같은 규약이라 같은 아틀라스 자리 계산을 쓴다.
-         * @return 실패(없는 면, 윤곽 없는 비트맵 폰트)면 false 를 반환하고 로그를 남깁니다. 공백처럼 윤곽이 빈 글리프는 true 이며 크기가 0 입니다.
-         */
-        [[nodiscard]] virtual bool rasterizeMSDF( FontFaceID face, uint32 glyphIndex, const SDFRasterParams& params, SDFGlyphBitmap& outBitmap ) = 0;
+        [[nodiscard]] virtual unique_ptr<IGlyphOutline> loadOutline( FontFaceID face, uint32 glyphIndex, GlyphFieldType type, const SDFRasterParams& params ) = 0;
+        /** @brief 글리프 하나를 이 스레드에서 SDF 로 굽습니다(`loadOutline` + `rasterize`). 실패면 false 입니다. */
+        [[nodiscard]] bool rasterizeSDF( FontFaceID face, uint32 glyphIndex, const SDFRasterParams& params, SDFGlyphBitmap& outBitmap )
+        {
+            const unique_ptr<IGlyphOutline> outline = loadOutline( face, glyphIndex, GlyphFieldType::Sdf, params );
+            return outline != nullptr && outline->rasterize( outBitmap );
+        }
     };
 } // namespace sw

@@ -6,6 +6,7 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/IFontRasterizer.h"
 #include "Engine/Text/ITextShaper.h"
@@ -267,6 +268,54 @@ SW_TEST_CASE( ComplexShapingTest, SDFSpreadFollowsRasterParams )
     SW_EXPECT_TRUE( narrow._width > 0u );
     SW_EXPECT_TRUE( wide._width > narrow._width );
     SW_EXPECT_TRUE( wide._height > narrow._height );
+}
+
+/** @brief [ComplexShapingTest] 떼어 낸 윤곽은 면과 무관하다 — 같은 면에서 여럿을 떼어 두고 워커에서 함께 구워도 하나씩 구운 것과 바이트가 같다(SDF · MSDF) */
+SW_TEST_CASE( ComplexShapingTest, DetachedOutlinesRasterizeInParallel )
+{
+    struct PendingOutline
+    {
+        sw::unique_ptr<sw::IGlyphOutline> _outline{};
+        sw::SDFGlyphBitmap                _bitmap{};
+        bool                              _bRasterized{ false };
+    };
+    constexpr uint32                          kRepeatCount = 16;
+    const sw::unique_ptr<sw::IFontRasterizer> rasterizer   = sw::IFontRasterizer::createDefault();
+    SW_REQUIRE_NOT_NULL( rasterizer.get() );
+    const sw::FontFaceID face = rasterizer->loadFace( sw::FontFaceBytes{ ComplexShapingTestUtil::makeFontBytes() }, ComplexShapingTestUtil::kFontVirtualPath );
+    SW_REQUIRE_TRUE( face != sw::kInvalidFontFaceID );
+    const sw::SDFRasterParams params{};
+    for ( const sw::GlyphFieldType type : { sw::GlyphFieldType::Sdf, sw::GlyphFieldType::MSDF } )
+    {
+        sw::vector<sw::SDFGlyphBitmap> listExpected;
+        for ( uint32 glyphIndex = ComplexShapingTestUtil::kBehIsolated; glyphIndex <= ComplexShapingTestUtil::kAlefFinal; ++glyphIndex )
+        {
+            const sw::unique_ptr<sw::IGlyphOutline> outline = rasterizer->loadOutline( face, glyphIndex, type, params );
+            SW_REQUIRE_NOT_NULL( outline.get() );
+            listExpected.emplace_back();
+            SW_REQUIRE_TRUE( outline->rasterize( listExpected.back() ) );
+            SW_EXPECT_TRUE( listExpected.back()._width > 0u );
+        }
+        sw::vector<PendingOutline> listPending;
+        listPending.resize( listExpected.size() * kRepeatCount );
+        for ( size_t index = 0; index < listPending.size(); ++index )
+        {
+            listPending[index]._outline = rasterizer->loadOutline( face, ComplexShapingTestUtil::kBehIsolated + static_cast<uint32>( index % listExpected.size() ), type, params );
+            SW_REQUIRE_NOT_NULL( listPending[index]._outline.get() );
+        }
+        sw::EngineThreadAccess::parallelFor( sw::span<PendingOutline>( listPending ), sw::ParallelSchedule::serialBelow( 0 ), []( uint32 /*index*/, PendingOutline& pending )
+        { pending._bRasterized = pending._outline->rasterize( pending._bitmap ); } );
+        for ( size_t index = 0; index < listPending.size(); ++index )
+        {
+            const sw::SDFGlyphBitmap& expected = listExpected[index % listExpected.size()];
+            const sw::SDFGlyphBitmap& bitmap   = listPending[index]._bitmap;
+            SW_REQUIRE_TRUE( listPending[index]._bRasterized );
+            SW_EXPECT_EQUAL( expected._width, bitmap._width );
+            SW_EXPECT_EQUAL( expected._height, bitmap._height );
+            SW_EXPECT_EQUAL( expected._advancePx, bitmap._advancePx );
+            SW_EXPECT_TRUE( expected._bytes == bitmap._bytes );
+        }
+    }
 }
 
 SW_TEST_FILE_END()

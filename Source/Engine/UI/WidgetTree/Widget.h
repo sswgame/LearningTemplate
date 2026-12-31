@@ -276,7 +276,7 @@ namespace sw
          * @details 그리기 도구의 변환은 이 위젯의 기하다. 로컬 (0, 0) 부터 크기(`getGeometry()._size`, UI 단위)까지 칠한다. 결과는 위젯의 그리기 캐시에 남으며,
          *          그리기 더티(`Paint`, 자기나 조상의 `Transform` · `Visibility`)가 없으면 다시 부르지 않는다.
          *          위젯 여럿의 `paint` · `paintOverChildren` 이 워커에서 함께 돈다(`UIPaintPass`). 읽기만 하고 자기 캐시 밖에 쓰지 않는다. 글리프는 병렬 칠하기
-         *          앞에서 만들어 두므로(`TextWidget::prepareGlyphs`) 글자는 `TextWidget` 을 자식으로 두어 그린다.
+         *          앞에서 만들어 두므로(`TextWidget::collectGlyphs`) 글자는 `TextWidget` 을 자식으로 두어 그린다.
          */
         virtual void paint( CanvasPainter& painter, const UIPaintContext& context ) const;
         /** @brief 자식 위에 칠합니다(스크롤 막대, 패널 테두리). 자르기 영역 밖에 그립니다. 기본은 아무것도 칠하지 않습니다. */
