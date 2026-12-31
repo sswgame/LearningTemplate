@@ -22,20 +22,20 @@ namespace sw
     bool TileMap::load( string_view assetRelativePath )
     {
         // 새 맵에 채우고 다 읽었을 때만 옮긴다 — 진 다시 읽기가 걷던 맵을 지우지 않는다.
-        TileMapData xmlData{};
-        if ( xmlData.load( AssetID{ assetRelativePath } ) == false )
+        const shared_ptr<const TileMapData> pData = SharedAssetCache<TileMapData>::load( assetRelativePath ).snapshot();
+        if ( pData == nullptr )
             return false;
         TileMap staged;
-        if ( xmlData._tileSetPath.empty() )
+        if ( pData->_tileSetPath.empty() )
         {
-            staged._data = std::move( xmlData );
+            staged._data = *pData;
             staged.rebuildDerived();
         }
         else
         {
             // 타일셋은 그리는 쪽(`TileMapComponent`)과 같은 공유 캐시의 한 벌이다. 충돌 칸만 만들고 쥐지 않는다.
-            const shared_ptr<const TileSetAsset> pTileSet = SharedAssetCache<TileSetAsset>::load( xmlData._tileSetPath ).snapshot();
-            if ( pTileSet == nullptr || staged.assign( xmlData, *pTileSet ) == false )
+            const shared_ptr<const TileSetAsset> pTileSet = SharedAssetCache<TileSetAsset>::load( pData->_tileSetPath ).snapshot();
+            if ( pTileSet == nullptr || staged.assign( *pData, *pTileSet ) == false )
                 return false;
         }
         *this = std::move( staged );

@@ -12,6 +12,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -106,8 +107,8 @@ namespace sw
             SW_LOG_ERROR_ID( "SkirmishGameMode.DirectorNeedsRushAIMacroAI", "[Skirmish] the game mode needs _matchSettings._rushAI, _macroAI and _opponentAI (every target, interval and radius) - the match cannot start" );
             return false;
         }
-        TileMapData tileMap;
-        if ( tileMap.load( AssetID{ _map._tileMapPath } ) == false )
+        const shared_ptr<const TileMapData> pTileMap = _map._tileMapPath.load().snapshot();
+        if ( pTileMap == nullptr )
         {
             SW_LOG_ERROR_ID( "SkirmishGameMode.MapMissing", "[Skirmish] the game mode needs a readable _map._tileMapPath (got '%#') - the match cannot start", _map._tileMapPath.c_str() );
             return false;
@@ -115,7 +116,7 @@ namespace sw
         const optional<uint8> humanSeatMask = openPlayers();
         if ( humanSeatMask.has_value() == false )
             return false; // 까닭은 대전을 여는 파생이 남겼다
-        if ( _match.initialize( *findCatalog(), _map, tileMap, *humanSeatMask, _matchSettings, getStartMinerals(), _pCommanderTree.get() ) == false )
+        if ( _match.initialize( *findCatalog(), _map, *pTileMap, *humanSeatMask, _matchSettings, getStartMinerals(), _pCommanderTree.get() ) == false )
             return false;
         if ( isAutoPlayOn() )
             _match.setHumanMask( 0, _pCommanderTree.get() ); // 2 인 대전도 여기서는 두 자리 모두다 — 열린 뒤에는 `applyAutoPlay` 가 바꾸지 않는다

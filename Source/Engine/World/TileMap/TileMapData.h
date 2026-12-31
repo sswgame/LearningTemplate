@@ -12,6 +12,7 @@
 
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Compose/AssetFieldWrite.h"
 
@@ -91,7 +92,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
-        /** @brief 이 에셋 종류입니다(등록은 `TileMapData.cpp` 의 `SW_ASSET_TYPE`). */
+        /** @brief 이 에셋 종류입니다(등록은 `TileMapData.cpp` 의 공유 캐시 줄이 로더를 더한다). */
         static constexpr AssetTypeDesc kAssetType{ "TileMapData", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         /**
@@ -199,7 +200,7 @@ namespace sw
          */
         SW_API bool mapTileCells( const TileSetAsset& tileSet, vector<uint16>& outListBrushIndex ) const;
 
-        /** @brief 에셋 id 의 타일맵 XML 을 읽습니다. OS 경로는 받지 않습니다(`loadFromFile`). */
+        /** @brief 에셋 id 의 타일맵 XML 을 새로 읽습니다(에디터 문서용). OS 경로는 받지 않습니다(`loadFromFile`). 플레이하는 쪽은 `SharedAssetCache<TileMapData>::load` 로 미리 읽은 한 벌을 받습니다. */
         [[nodiscard]] SW_API bool load( const AssetID& assetID );
         /** @brief 디스크 파일의 타일맵 XML 을 읽습니다. 에셋 id 로 풀지 않습니다(에디터 문서 · 도구 · 테스트용). */
         [[nodiscard]] SW_API bool loadFromFile( const DiskPath& diskPath );
@@ -221,5 +222,11 @@ namespace sw
         /** @brief `toXML` 과 같고, @p fieldWrite 가 `WriteAll` 면 기본값과 같은 타일 칸(깃발 · 아틀라스)도 씁니다 — 저장 입구에 넘기는 빼지 않은 짝입니다. */
         SW_API string toXML( AssetFieldWrite fieldWrite ) const;
     };
+
+    /**
+     * @brief 타일맵을 경로마다 한 벌 나눠 줍니다("TileMapData", 인스턴스화는 `TileMapData.cpp`).
+     * @details 캐시가 있어야 씬의 미리 읽기(`SceneContentPreload`)가 워커에서 읽어 둔다 — 없으면 시작하는 컴포넌트마다 게임 스레드에서 XML 을 풀었다.
+     */
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, TileMapData );
 
 } // namespace sw
