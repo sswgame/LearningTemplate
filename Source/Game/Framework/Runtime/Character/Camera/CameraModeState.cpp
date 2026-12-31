@@ -242,7 +242,7 @@ namespace sw
                 inoutRig._yaw       = target._yaw + inoutRig._yaw;
                 inoutRig._pitch     = clampPitch( confiner, target._pitch + inoutRig._pitch );
                 inoutPose._rotation = quaternion::makeFromYawPitchRoll( inoutRig._yaw, inoutRig._pitch, 0.0f );
-                inoutPose._position = target._focus + rotateByYaw( view._offset, target._yaw );
+                inoutPose._position = target._focus + rotateByYaw( view._offset * target._scale, target._yaw );
                 return true;
             }
             case CameraPresetMode::ThirdPerson:
@@ -250,14 +250,14 @@ namespace sw
                 // 어깨 너머 시점이다. 대상의 시점을 따르고, 피벗(어깨)은 대상 요로 돌린 오프셋이다.
                 inoutRig._yaw   = target._yaw + inoutRig._yaw;
                 inoutRig._pitch = target._pitch + inoutRig._pitch;
-                inoutRig._pivot = target._focus + rotateByYaw( view._offset, target._yaw ) + inoutState._lookAhead;
+                inoutRig._pivot = target._focus + rotateByYaw( view._offset * target._scale, target._yaw ) + inoutState._lookAhead;
                 inoutRig._bArm  = true;
                 return false;
             }
             case CameraPresetMode::Follow:
             {
                 inoutRig._yaw        = target._yaw + inoutRig._yaw;
-                inoutRig._pivot      = inoutRig._focus + rotateByYaw( view._offset, target._yaw );
+                inoutRig._pivot      = inoutRig._focus + rotateByYaw( view._offset * target._scale, target._yaw );
                 inoutRig._hoverPoint = inoutRig._pivot;
                 inoutRig._bArm       = true;
                 inoutRig._bCompose   = true;
@@ -382,7 +382,7 @@ namespace sw
         rig._focus      = computeLookAheadFocus( framing, target, elapsed, inoutState );
         rig._yaw        = view._yaw.radians() + inputYaw;
         rig._pitch      = view._pitch.radians() + inoutState._pitchOffset;
-        rig._pivot      = rig._focus + view._offset + inoutState._panOffset;
+        rig._pivot      = rig._focus + view._offset * target._scale + inoutState._panOffset;
         rig._hoverPoint = rig._pivot;
         if ( placeByMode( def, target, inputYaw, inoutState, rig, pose ) )
             return pose;

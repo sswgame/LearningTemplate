@@ -34,6 +34,7 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraSystem.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraCollisionProbe.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
+#include "Game/Framework/Runtime/Character/Movement/IBodyScaleSource.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
 
@@ -920,8 +921,13 @@ namespace sw
             }
         }
         if ( pTarget != nullptr )
+        {
             // 씬 컴포넌트가 없으면 target 의 기본 값을 그대로 쓴다
             (void)CameraDirectorComponentInternal::tryGetFacing( *pTarget, target._focus, target._yaw, target._pitch );
+            const IBodyScaleSource* const pBodyScale = pTarget->findInterface<IBodyScaleSource>();
+            if ( pBodyScale != nullptr )
+                target._scale = pBodyScale->getBodyScale();
+        }
         return target;
     }
 

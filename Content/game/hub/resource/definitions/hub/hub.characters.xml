@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 허브 세계의 캐릭터. 캐릭터를 더할 때는 여기 항목 하나만 적는다(CharacterCatalog.h). 세우기는 행동 character.spawn(catalog, character) 이다. -->
+<CharacterCatalog>
+	<Character id="plains_wolf" body="guid:021e0ae794fa42edad672d9ce80a943f" abilitySet="HubResident">
+		<Scale min="0.9" max="1.2"/>
+	</Character>
+</CharacterCatalog>

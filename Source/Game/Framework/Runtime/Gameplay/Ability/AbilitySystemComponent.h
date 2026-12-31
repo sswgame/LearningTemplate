@@ -470,6 +470,11 @@ namespace sw
          * @return 줬으면 true 입니다. 카탈로그나 세트가 없으면 경고를, 어트리뷰트가 위와 같이 틀리거나 클래스가 없으면 오류를 남기고 아무것도 주지 않은 채 false 입니다.
          */
         bool giveAbilitySet( const hashed_string& setID, const AbilitySetAttributeSetEntry& rowValues );
+        /**
+         * @brief 플레이를 시작할 때 받을 세트를 프리팹에 적힌 것에서 @p setID 로 바꿉니다. 같은 몸을 여러 캐릭터 정의가 나눠 쓸 때 스폰 직후 부릅니다.
+         * @return 이미 시작했으면(앞 세트를 받았다) 바꾸지 않고 false 입니다.
+         */
+        [[nodiscard]] bool setInitialAbilitySet( const CatalogKey<AbilitySetDef>& setID );
 
         // --------------------------------------------------------------------------
         // 2) 어트리뷰트

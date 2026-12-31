@@ -379,6 +379,10 @@ SW_TEST_CASE( CameraModeTest, ThirdPersonStandsBehindTheTargetShoulder )
     def._view._distance   = 4.0f;
     const CameraPose pose = CameraModeState::evaluatePreset( def, CameraModeTestUtil::makeTarget( float3{} ) );
     CameraModeTestUtil::expectPoint( pose._position, float3{ 1.0f, 2.0f, -4.0f } );
+
+    CameraTarget large = CameraModeTestUtil::makeTarget( float3{} );
+    large._scale       = 2.0f; // 어깨 · 눈높이는 몸을 따라 커지고 카메라 거리는 그대로다
+    CameraModeTestUtil::expectPoint( CameraModeState::evaluatePreset( def, large )._position, float3{ 2.0f, 4.0f, -4.0f } );
 }
 
 // 팬은 상자 끝에서 멈춘다. 넘친 만큼 남겨 두면 되돌아올 때 그만큼 키를 눌러도 화면이 움직이지 않는다.
