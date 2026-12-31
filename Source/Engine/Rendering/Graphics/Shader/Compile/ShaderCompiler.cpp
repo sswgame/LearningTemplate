@@ -1243,7 +1243,7 @@ namespace sw
         }
         result               = ShaderCompileResult{};
         result._bNotBaked    = true;
-        result._errorMessage = "The shader is not baked for its current source - a run does not compile. Bake it: App --cook-shaders -cook-development-shaders, or press Ctrl+F8 in the editor";
+        result._errorMessage = "The shader is not baked for its current source - a run does not compile. Bake it: App --cook-shaders -cook-development-shaders (a variant that bake leaves out: a separate run with -shader-request-dir=build/Cache/ShaderRequests), or press Ctrl+F8 in the editor";
         return result;
     }
 
