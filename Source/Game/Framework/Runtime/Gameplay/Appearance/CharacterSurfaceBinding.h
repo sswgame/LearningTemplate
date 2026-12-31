@@ -14,6 +14,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/PackedValues.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -54,6 +55,9 @@ namespace sw
             const SurfaceMask* _pMask{ nullptr };
             float32            _maxValue{ 0.0f };
             float32            _floor{ 0.0f }; ///< 몸 전체에 걸린 값
+
+            /** @brief @p value 의 텍스처 단계(최댓값 → 255)입니다. 빈 칸은 0 입니다. */
+            uint8 toTexture( float32 value ) const { return _maxValue > 0.0f ? unorm8::fromFloat( value / _maxValue ).getRaw() : uint8{ 0 }; }
         };
 
         /** @brief 쥔 마스크 텍스처를 모두 놓습니다. */
@@ -67,8 +71,8 @@ namespace sw
             hashed_string _parameter{}; ///< 마스크 파라미터 이름(`SurfaceParameterNames::makeMaskPack`) — 표면이 바뀌는 프레임마다 다시 짓지 않게 만들 때 한 번 짓는다
             uint32        _part{ 0 };
             uint32        _pack{ 0 };
-            uint64        _revision{ 0 }; ///< 올린 마스크 번호의 합(번호는 늘기만 해 하나라도 바뀌면 합이 바뀐다)
-            float32       _arrFloor[SurfaceChannelDef::kMaskSlotsPerTexture]{};
+            uint64        _revision{ 0 };                                       ///< 올린 마스크 번호의 합(번호는 늘기만 해 하나라도 바뀌면 합이 바뀐다)
+            uint8         _arrFloor[SurfaceChannelDef::kMaskSlotsPerTexture]{}; ///< 올린 바닥값(텍스처 단계)
         };
 
         /** @brief 파라미터 이름 표(`_listChannelName` · `_listRegionName`)를 채널 · 영역 · 덩어리 수에 맞춥니다. 같으면 아무것도 하지 않는다. */
