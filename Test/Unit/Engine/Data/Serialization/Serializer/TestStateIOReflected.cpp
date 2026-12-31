@@ -517,12 +517,10 @@ SW_TEST_CASE( StateIOReflectedTest, FlattenedStructKeepsTheBytes )
     flat.writeState( flatBytes );
     sw::Archive flattenedBytes;
     flattened.writeState( flattenedBytes );
-    SW_REQUIRE_EQUAL( flatBytes.getSize(), flattenedBytes.getSize() );
-    SW_EXPECT_TRUE( Memory::compare( flatBytes.getData(), flattenedBytes.getData(), flatBytes.getSize() ) == 0 );
+    SW_EXPECT_TRUE( sw::StateBytesTestUtil::isSame( flatBytes, flattenedBytes ) );
 
-    sw::Archive                       reading( flatBytes.getData(), flatBytes.getSize() );
     sw::StateIOReflectedTestFlattened restored;
-    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_REQUIRE_TRUE( sw::StateBytesTestUtil::readFrom( flatBytes, restored ) );
     SW_EXPECT_EQUAL( 0.25f, restored._swing._elapsed );
     SW_EXPECT_TRUE( restored._swing._listMark == flat._listMark );
     SW_EXPECT_EQUAL( 4u, restored._swing._swingHitCount );

@@ -133,7 +133,11 @@ namespace sw
         IStateChangeListener* const pListener = IStateChangeListener::findRecording( StateChangeType::Action );
         if ( pListener != nullptr )
         {
-            const string_view phase = context._bAborted != SW_FALSE ? "aborted" : ( context._bJustStarted != SW_FALSE ? "started" : "" );
+            string_view phase;
+            if ( context._bAborted != SW_FALSE )
+                phase = "aborted";
+            else if ( context._bJustStarted != SW_FALSE )
+                phase = "started";
             pListener->recordStateChange( StateChange{ StateChangeType::Action, context._pOwner, {}, hashed_string( _pEntry->_pName ), phase, EnumNameCache::getEnumName( result ) } );
         }
         return result;
