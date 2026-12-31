@@ -12,8 +12,9 @@
 	<EditorWaitStable/>
 	<DevCommand line="editor scene.new"/>
 	<EditorWaitStable/>
-	<!-- 복제는 사본을 원점에 겹쳐 놓는다. 씬 뷰 카메라를 반대쪽(yaw 180)으로 돌려 큐브의 겹쳐 그리기가 비용에 섞이지 않게 한다 -->
+	<!-- 복제는 사본을 원점에 겹쳐 놓는다. 씬 뷰 카메라와 게임 뷰 카메라(game_view 패널)를 모두 반대쪽(yaw 180)으로 돌려 큐브의 겹쳐 그리기가 비용에 섞이지 않게 한다 -->
 	<DevCommand line="camera.set 0 5 -100 0 180"/>
+	<DevCommand line="object.turn GameCamera 180"/>
 	<EditorWaitStable/>
 	<DevCommand line="editor scene.object.create"/>
 	<DevCommand line="component.add MeshComponent"/>
