@@ -131,7 +131,7 @@ namespace sw
         const GameObjectManager* pManager = source.getManager(); // 폭발 · 파괴 단계는 틱에서 부른다 — 서비스 조회와 스폰은 틱 뒤 게임 스레드에서 한다
         if ( pManager == nullptr || cue.empty() )
             return;
-        pManager->executeOrDeferPostTickOnScene( [cue, position]( GameObjectManager& sceneManager )
+        pManager->executeOrDeferPostTickOnScene( [cue, position, owner = source.getHandle()]( GameObjectManager& sceneManager )
         {
             // 연출은 클라이언트 전용 창구가 낸다 — 전용 서버는 창구가 없어 이벤트만 낸다(`AbilitySystemComponent::playCueDef` 와 같은 길).
             IAbilityCueSink* const pCueSink = GameInstanceSubsystem::findSubsystem<IAbilityCueSink>();
@@ -142,7 +142,7 @@ namespace sw
             const expected<TagID> cueTag  = TagRegistry::resolve( cue.view(), "gimmick cue" );
             const AbilityCueDef*  pCueDef = cueTag.has_value() ? pCatalog->findCue( *cueTag ) : nullptr;
             if ( pCueDef != nullptr )
-                pCueSink->presentCue( sceneManager, *pCueDef, position + pCueDef->_offset );
+                pCueSink->presentCue( sceneManager, *pCueDef, AbilityCueTarget{ owner, position, ActiveEffectHandle{} } );
         } );
     }
 

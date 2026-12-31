@@ -5,6 +5,7 @@
 #include "Core/Math/Ray.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/World/Object/GameObject/Registry/CameraShakeChannel.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraModeState.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPoseBlender.h"
@@ -771,6 +772,26 @@ SW_TEST_CASE( CameraModeTest, ResetForgetsEverything )
     SW_EXPECT_EQUAL( state._yawOffset, 0.0f );
     SW_EXPECT_EQUAL( state._armLength, -1.0f );
     SW_EXPECT_TRUE( state._bAimValid == SW_FALSE );
+}
+
+/** @brief [CameraImpulseTest] 멈춤 요청은 같은 번호의 충격만 빼고 다른 충격은 남긴다 */
+SW_TEST_CASE( CameraImpulseTest, StopRequestRemovesOnlyItsOwnImpulse )
+{
+    CameraShakeRequest first;
+    first._playID             = 1;
+    CameraShakeRequest second = first;
+    second._playID            = 2;
+    CameraImpulseListener listener;
+    listener.addRequest( first );
+    listener.addRequest( second );
+
+    CameraShakeRequest stop = first;
+    stop._bStop             = true;
+    listener.addRequest( stop );
+    SW_EXPECT_TRUE( listener.isActive() );
+    stop._playID = 2;
+    listener.addRequest( stop );
+    SW_EXPECT_FALSE( listener.isActive() );
 }
 
 SW_TEST_FILE_END()

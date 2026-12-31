@@ -42,7 +42,7 @@ namespace
                                         "    <Ability id=\"GA_Bolt\" input=\"1\"/>\n"
                                         "    <Ability id=\"GA_Missing\" input=\"2\"/>\n"
                                         "  </AbilitySet>\n"
-                                        "  <AbilityCue tag=\"AbilityCue.Hit\" sound=\"Hit\"/>\n"
+                                        "  <AbilityCue tag=\"AbilityCue.Hit\"><Item type=\"Sound\" event=\"Hit\"/></AbilityCue>\n"
                                         "</AbilityCatalog>\n";
 
     struct AbilityCatalogEditModelTestUtil
@@ -93,6 +93,30 @@ SW_TEST_CASE( AbilityCatalogEditModelTest, ReferencesFollowTheLoader )
     model.collectReferencesTo( AbilityCatalogEditModelTestAccess::findEntry( model, AbilityEntryType::Effect, "GE_Cost" ).value(), listTo );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listTo.size() ) );
     SW_EXPECT_EQUAL( bolt, model.getReferences()[static_cast<size_t>( listTo[0] )]._from );
+}
+
+// 큐가 다른 큐를 부르는 항목은 필수 참조다 — 로더가 없는 큐를 거절한다. 다른 종류의 항목은 참조가 아니다.
+SW_TEST_CASE( AbilityCatalogEditModelTest, CueItemsReferenceOtherCues )
+{
+    (void)test::TestRunner::declareTestTag( "AbilityCue.Hit.Fire" );
+    (void)test::TestRunner::declareTestTag( "AbilityCue.Heal" );
+    CommandStack            modelStack{ kTestLimit };
+    AbilityCatalogEditModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.load( "<AbilityCatalog>\n"
+                                 "  <AbilityCue tag=\"AbilityCue.Heal\"><Item type=\"Sound\" event=\"Heal\"/><Item type=\"Cue\" tag=\"AbilityCue.Hit.Fire\"/></AbilityCue>\n"
+                                 "  <AbilityCue tag=\"AbilityCue.Hit\"><Item type=\"Cue\" tag=\"AbilityCue.Missing\"/></AbilityCue>\n"
+                                 "</AbilityCatalog>\n" ) );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( model.getReferences().size() ) );
+    const optional<int32> linked = Util::findReference( model, "cue", "AbilityCue.Hit.Fire" );
+    SW_REQUIRE_TRUE( linked.has_value() );
+    const AbilityCatalogEditModel::Reference& reference = model.getReferences()[static_cast<size_t>( *linked )];
+    const optional<int32>                     hit       = AbilityCatalogEditModelTestAccess::findEntry( model, AbilityEntryType::Presentation, "AbilityCue.Hit" );
+    SW_REQUIRE_TRUE( hit.has_value() );
+    SW_EXPECT_TRUE( reference._bRequired == SW_TRUE );
+    SW_EXPECT_TRUE( reference._target == hit );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( model.getIssues().size() ) );
+    SW_EXPECT_EQUAL( *hit, model.getIssues()[0]._entry );
+    SW_EXPECT_FALSE( model.removeEntry( *hit ) ); // 부르는 큐가 남아 있다
 }
 
 // 풀리지 않은 필수 참조는 그 항목의 문제로 보이고, 참조를 바꾸면 사라진다. 원문의 주석은 남는다.

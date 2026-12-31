@@ -882,7 +882,8 @@ namespace sw
             return;
         const AudioEmitterID audioEmitterID{ emitterID.getValue() };
         pEngine->setEmitter( audioEmitterID, position, float3{} );
-        pEngine->setEmitterParameter( audioEmitterID, parameter, value );
+        if ( parameter.empty() == false )
+            pEngine->setEmitterParameter( audioEmitterID, parameter, value );
     }
 
     void AudioSubsystem::SoundPlayer::releaseHeldEmitter( HeldEmitterID emitterID, SoundPlayingID playingID, Duration fadeSeconds )
