@@ -6,9 +6,11 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/TagRegistry.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Base/GameData/GamePackDataUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
@@ -79,6 +81,30 @@ SW_TEST_CASE( AbilityCatalogReferencesTest, DuplicateIDIsRejectedInTextAndCode )
     SW_EXPECT_TRUE( AbilityCatalogTestAccess::addAbilitySet( catalog, abilitySet ).has_value() );
     SW_EXPECT_FALSE( AbilityCatalogTestAccess::addAbilitySet( catalog, abilitySet ).has_value() );
     SW_EXPECT_FALSE( AbilityCatalogTestAccess::addAbility( catalog, AbilityDef{} ).has_value() ); // 빈 id
+}
+
+/**
+ * @brief [AbilityCatalogTest] 큐의 프리팹은 함께 읽을 에셋으로 나오고(연출이라 서버는 비운다), 접미사 없이 매니페스트로만 선언된 카탈로그 파일도 제 캐시가 받는다.
+ *        받지 않으면 미리 읽기가 바이트만 읽고 버려 큐가 처음 난 프레임이 프리팹을 동기로 읽었다
+ */
+SW_TEST_CASE( AbilityCatalogTest, PreloadFollowsCuePrefabs )
+{
+    AbilityCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AbilityCatalog>
+  <AbilityCue tag="AbilityCue.Hit" prefab="engine/prefabs/cue_spark.prefab.xml"/>
+  <AbilityCue tag="AbilityCue.Hit.Fire" sound="GimmickBreak"/>
+</AbilityCatalog>)",
+                                                   "AbilityCatalogTest" ) );
+    vector<string> listPath;
+    catalog.collectReferencedAssetPaths( listPath );
+    const vector<string> listExpected = build::kWithClientCode ? vector<string>{ "engine/prefabs/cue_spark.prefab.xml" } : vector<string>{};
+    SW_EXPECT_TRUE( listPath == listExpected );
+
+    string path;
+    SW_REQUIRE_TRUE( GamePackDataUtil::tryMakeTypePath( "common", AbilityCatalog::kDataType, path ).has_value() );
+    SW_EXPECT_TRUE( SharedAssetCacheLookup::isPathOfType( path, AbilityCatalog::kAssetType ) );
+    SW_REQUIRE_TRUE( GamePackDataUtil::tryMakeTypePath( "common", "items", path ).has_value() );
+    SW_EXPECT_FALSE( SharedAssetCacheLookup::isPathOfType( path, AbilityCatalog::kAssetType ) );
 }
 
 /** @brief [AbilityCatalogTest] 부여 태그가 없거나 즉시인 쿨다운 이펙트를 쓰는 어빌리티는 카탈로그를 파일째 거절한다 — 받으면 `isOnCooldown` 이 늘 거짓이라 연타가 된다(감사 G-8) */

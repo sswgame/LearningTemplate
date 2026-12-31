@@ -15,7 +15,7 @@
  *
  * [갱신 — `DestroyPost`, 게임 스레드] 더하기 · 빼기는 요청만 받고 다음 갱신이 처리한다(틱 도중 불러도 된다).
  * 1. 빼기: 지은 오브젝트(앵커 · 멤버)를 내린다(`Scene::unloadCell`). 짓는 중이면 짓기를, 읽는 중이면 읽기 결과를 버린다.
- * 2. 짓기: 앵커를 세우고 멤버를 씬 오브젝트 단위로 짓는다(`Scene::beginCellBuild` · `continueCellBuild` — 스트리밍 셀과 같은 길, 시간 예산은 월드 설정 `_addToWorldBudgetMicroseconds`,
+ * 2. 짓기: 멤버의 프리팹과 쿠킹 목록의 에셋을 비동기로 다 읽은 뒤(`SceneContentPreload` — 결정적 실행 · 복원은 기다리지 않는다) 앵커를 세우고 멤버를 씬 오브젝트 단위로 짓는다(`Scene::beginCellBuild` · `continueCellBuild` — 스트리밍 셀과 같은 길, 시간 예산은 월드 설정 `_addToWorldBudgetMicroseconds`,
  *    0 이면 한 프레임에 다 짓는다). 다 지은 뒤 한 번에 드러난다.
  *
  * [상태 보존 · 따라잡기] `stashSubLevel` 로 내리면 지금 상태를 떠 두고, 같은 이름 · 씬 · 자리를 다시 더하면 문서 대신 그 상태로 짓는다(언리얼 월드 파티션의 셀 상태 보존 자리).
@@ -50,6 +50,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneContentPreload.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneSettings.h"
 #include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
@@ -115,7 +116,7 @@ namespace sw
         void update( GameSeconds deltaTime ) override;
         /** @brief 매니저가 오브젝트를 비웠습니다(세이브 복원) — 하위 레벨을 모두 버립니다. 복원은 이어서 세이브에 실린 하위 레벨을 다시 세운다(`applySaveState`). */
         void onSceneCleared() override;
-        /** @brief 짓던 하위 레벨을 버리고 짓기 대기로 되돌립니다 — 숨긴 오브젝트 · 배치가 내려가는 모듈 형식을 들 수 있다. 다음 갱신이 다시 짓는다. */
+        /** @brief 짓던 하위 레벨을 버리고 짓기 대기로 되돌리고, 미리 읽어 붙든 에셋을 놓습니다 — 숨긴 오브젝트 · 배치 · 에셋이 내려가는 모듈 형식을 들 수 있다. 다음 갱신이 다시 짓는다. */
         void onModuleUnloading( string_view moduleName ) override;
 
         /**
@@ -198,6 +199,7 @@ namespace sw
             vector<SceneDocument::StreamingCell>  _listCell;
             SceneSettings                         _settings;
             string                                _contentPath;
+            vector<string>                        _listPreloadAsset; ///< 쿠킹이 구운 프리로드 목록(없으면 빈 목록)
         };
         using DocumentRead = AsyncLoadResult<DocumentContent>;
 
@@ -222,7 +224,9 @@ namespace sw
             vector<SceneDocument::StreamingCell>  _listCell;                              ///< 셀을 나눈 씬의 셀(색인)
             SceneSettings                         _cellSettings;
             string                                _contentPath;
-            SceneStreamingSubsystem::SaveState    _cellState; ///< 격자를 더하면 얹을 상태
+            SceneStreamingSubsystem::SaveState    _cellState;        ///< 격자를 더하면 얹을 상태
+            vector<string>                        _listPreloadAsset; ///< 짓기 앞에 읽을 에셋(`DocumentContent::_listPreloadAsset`)
+            SceneContentPreload                   _preload;          ///< 짓기 앞의 미리 읽기. 하위 레벨이 있는 동안 붙든다
         };
 
         /** @brief 내려가 상태만 남은 하위 레벨입니다. */
@@ -251,7 +255,7 @@ namespace sw
         static void readDocumentJob( const TaskArgs& args );
         /**
          * @brief 더한 순서대로 읽기를 거두고 짓습니다(갱신의 짓기 단계). @p budget 이 닳으면 멈추고 다음 부름이 잇습니다.
-         * @param bWaitRead 걸린 문서 읽기를 기다린 뒤 거둡니다(결정적 실행 · 복원).
+         * @param bWaitRead 걸린 문서 읽기를 기다린 뒤 거두고, 미리 읽기 없이 바로 짓습니다(결정적 실행 · 복원).
          */
         void instantiateSubLevels( FrameTimeBudget& budget, bool bWaitRead );
         /** @brief 앵커를 세우고 짓기를 시작합니다(`Queued` → `Building`). 앵커를 세우지 못하면 오류를 남기고 `Failed` 입니다. */

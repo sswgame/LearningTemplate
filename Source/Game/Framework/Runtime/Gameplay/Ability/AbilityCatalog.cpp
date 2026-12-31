@@ -358,6 +358,17 @@ namespace sw
         return nullptr;
     }
 
+    void AbilityCatalog::collectReferencedAssetPaths( vector<string>& inoutListPath ) const
+    {
+        if ( build::kWithClientCode == false )
+            return;
+        for ( const AbilityCueDef& cue : _cues.getAll() )
+        {
+            if ( cue._prefab.empty() == false )
+                inoutListPath.emplace_back( cue._prefab.view() );
+        }
+    }
+
     shared_ptr<const AbilityEffectDef> AbilityCatalog::findEffect( const hashed_string& effectID ) const
     {
         const EffectEntry* pEntry = _effects.find( effectID );

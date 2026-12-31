@@ -119,6 +119,8 @@ namespace sw
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "taming", AssetTypeDesc::PathRule{ {}, {}, ".taming.xml" }, {} );
 
         const TamingSpeciesDef* findSpecies( const hashed_string& id ) const { return _speciesCatalog.find( id ); }
+        /** @brief 종마다 불러낼 몸 · 조종자의 프리팹 경로를 더합니다 — 미리 읽기가 표와 함께 읽는다(`AssetLoadOperation::collectReferencedAssetPaths`). */
+        void collectReferencedAssetPaths( vector<string>& inoutListPath ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "Taming"; ///< 루트 원소(`XMLCatalog`)

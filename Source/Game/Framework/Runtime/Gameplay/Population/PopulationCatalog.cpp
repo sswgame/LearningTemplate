@@ -64,6 +64,15 @@ namespace sw
         return index.has_value() ? &_listMember[static_cast<size_t>( *index )] : nullptr;
     }
 
+    void PopulationCatalog::collectReferencedAssetPaths( vector<string>& inoutListPath ) const
+    {
+        for ( const PopulationMember& member : _listMember )
+        {
+            if ( member._prefab.empty() == false )
+                inoutListPath.push_back( member._prefab.path() );
+        }
+    }
+
     XMLElementReadResult PopulationCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         auto [rootParams, bRootParamsRead] = root.readProperties<PopulationCatalogRootParams>( context );

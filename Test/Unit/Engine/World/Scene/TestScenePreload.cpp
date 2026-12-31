@@ -4,8 +4,11 @@
 #include "Core/File/FileUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -13,6 +16,8 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneContentPreload.h"
+#include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/ScenePreloadList.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -39,6 +44,13 @@ namespace sw
 SW_TEST_FILE_BEGIN( TestScenePreload )
 
 using namespace sw;
+
+namespace
+{
+    /** @brief 아무것도 가리키지 않는 프리팹입니다. */
+    constexpr const utf8* kPlainPrefabXML = "<Prefab formatVersion=\"0\" name=\"Part\"><GameObject _schemaVersion=\"0\" _name=\"Part\" _bActive=\"true\"><_listComponent>"
+                                            "<SceneComponent _localID=\"1\" /></_listComponent></GameObject></Prefab>";
+} // namespace
 
 /**
  * @brief [SceneManagerTest] 로드 요청의 답을 읽으면 답 전은 Loading, 빈 답(읽기 실패 · 밀려남)은 Failed, 활성 씬의 답은 Active 다
@@ -243,10 +255,8 @@ SW_TEST_CASE( ScenePreloadTest, PrefabListsWhatItsSpawnReads )
     const test::ScopedScratchDomain domain;
     const string                    shotID  = test::ScopedScratchDomain::makeID( "a_shot.prefab.xml" ).str();
     const string                    wheelID = test::ScopedScratchDomain::makeID( "b_wheel.prefab.xml" ).str();
-    constexpr const utf8*           kPlain  = "<Prefab formatVersion=\"0\" name=\"Part\"><GameObject _schemaVersion=\"0\" _name=\"Part\" _bActive=\"true\"><_listComponent>"
-                                              "<SceneComponent _localID=\"1\" /></_listComponent></GameObject></Prefab>";
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "a_shot.prefab.xml" ), kPlain ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "b_wheel.prefab.xml" ), kPlain ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "a_shot.prefab.xml" ), kPlainPrefabXML ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "b_wheel.prefab.xml" ), kPlainPrefabXML ).has_value() );
     StringBuilder<constant::buffer::kMax1024> builder;
     builder.appendFormat( "<Prefab formatVersion=\"0\" name=\"Gun\"><GameObject _schemaVersion=\"0\" _name=\"Gun\" _bActive=\"true\"><_listComponent>"
                           "<SceneComponent _localID=\"1\" /><PreloadRefTestComponent _localID=\"2\" _prefab=\"%#\" /></_listComponent></GameObject>"
@@ -258,6 +268,39 @@ SW_TEST_CASE( ScenePreloadTest, PrefabListsWhatItsSpawnReads )
     const shared_ptr<const PrefabAsset> pAsset = cache.loadPrefab( test::ScopedScratchDomain::makeID( "gun.prefab.xml" ).str() );
     SW_REQUIRE_NOT_NULL( pAsset.get() );
     SW_EXPECT_TRUE( ( pAsset->getSpawnAssetPaths() == vector<string>{ shotID, wheelID } ) );
+}
+
+/**
+ * @brief [ScenePreloadTest] 셀 · 하위 레벨의 미리 읽기는 씬 오브젝트의 프리팹과 그 프리팹이 가리키는 것까지 캐시에 든 뒤에야 지어도 된다고 답하고, 놓으면 다시 모은다.
+ *        없으면 셀을 짓는 프레임이 프리팹 파일을 하나씩 동기로 읽었다
+ */
+SW_TEST_CASE( ScenePreloadTest, ContentIsReadyOnlyAfterItsPrefabsAreCached )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    shotID   = test::ScopedScratchDomain::makeID( "cell_shot.prefab.xml" ).str();
+    const string                    turretID = test::ScopedScratchDomain::makeID( "cell_turret.prefab.xml" ).str();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "cell_shot.prefab.xml" ), kPlainPrefabXML ).has_value() );
+    StringBuilder<constant::buffer::kMax1024> builder;
+    builder.appendFormat( "<Prefab formatVersion=\"0\" name=\"Turret\"><GameObject _schemaVersion=\"0\" _name=\"Turret\" _bActive=\"true\"><_listComponent>"
+                          "<SceneComponent _localID=\"1\" /><PreloadRefTestComponent _localID=\"2\" _prefab=\"%#\" /></_listComponent></GameObject></Prefab>",
+                          shotID );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "cell_turret.prefab.xml" ), builder.toString() ).has_value() );
+    const PrefabCache& prefabs = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
+    SW_REQUIRE_FALSE( prefabs.isCached( turretID ) );
+
+    SceneDocument::GameObjectNode node;
+    node._prefab = turretID;
+    const vector<SceneDocument::GameObjectNode> listNode{ node };
+    SceneContentPreload                         preload;
+    SW_EXPECT_FALSE( preload.isReady() );
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&]()
+    { return preload.update( listNode, {} ); } ) );
+    SW_EXPECT_TRUE( preload.isReady() );
+    SW_EXPECT_TRUE( prefabs.isCached( turretID ) );
+    SW_EXPECT_TRUE( prefabs.isCached( shotID ) ); // 목록에는 없었다 — 포탑의 컴포넌트가 가리킨다
+    preload.release();
+    SW_EXPECT_FALSE( preload.isReady() );
+    SW_EXPECT_TRUE( preload.update( listNode, {} ) ); // 이미 캐시에 있다 — 읽을 것이 없으면 그 프레임에 짓는다
 }
 
 SW_TEST_FILE_END()

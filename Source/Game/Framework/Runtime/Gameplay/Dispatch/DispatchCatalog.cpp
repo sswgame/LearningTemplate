@@ -49,6 +49,15 @@ namespace sw
         return listUnit;
     }
 
+    void DispatchCatalog::collectReferencedAssetPaths( vector<string>& inoutListPath ) const
+    {
+        for ( const DispatchUnitDef& unit : _listUnit )
+        {
+            if ( unit._prefab.empty() == false )
+                inoutListPath.push_back( unit._prefab.path() );
+        }
+    }
+
     XMLElementReadResult DispatchCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         auto [rootParams, bRootParamsRead] = root.readProperties<DispatchCatalogRootParams>( context );

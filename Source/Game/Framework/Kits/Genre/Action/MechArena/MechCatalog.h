@@ -271,6 +271,8 @@ namespace sw
         const StatBlock& getClassModifier( MechRangeClass rangeClass ) const { return _arrClassModifier[rangeClass]; }
         /** @brief 한 조종사가 들고 나오는 기체들의 코스트 합 상한입니다(0이면 제한 없음). */
         int32 getDeckCostLimit() const { return _deckCostLimit; }
+        /** @brief 도색마다 적은 데칼 프리팹의 경로를 더합니다(뷰가 쓰므로 클라이언트 코드가 있을 때만) — 미리 읽기가 표와 함께 읽는다(`AssetLoadOperation::collectReferencedAssetPaths`). */
+        void collectReferencedAssetPaths( vector<string>& inoutListPath ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "MechCatalog"; ///< 루트 원소(`XMLCatalog`)

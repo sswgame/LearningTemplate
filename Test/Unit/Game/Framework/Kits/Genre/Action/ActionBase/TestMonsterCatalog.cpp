@@ -80,6 +80,11 @@ SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
     SW_EXPECT_NEAR( 1.5f, pBoss->_listShot[1]._angle.radians(), kTolerance );
     SW_EXPECT_TRUE( pBoss->_listShot[1]._projectileID.key() == sw::hashed_string( "orb_slow" ) );
     SW_EXPECT_FALSE( pBoss->_prefab.empty() ); // 프리팹 칸을 읽었다(경로는 색인이 풀므로 글 그대로를 견주지 않는다)
+    // 미리 읽기가 모습 프리팹을 따라간다 — 빠지면 그 종이 처음 나온 프레임이 프리팹을 동기로 읽었다. 뷰가 없는 서버는 읽지 않는다.
+    sw::vector<sw::string> listPath;
+    catalog.collectReferencedAssetPaths( listPath );
+    const sw::vector<sw::string> listExpected = sw::build::kWithClientCode ? sw::vector<sw::string>{ pBoss->_prefab.path() } : sw::vector<sw::string>{};
+    SW_EXPECT_TRUE( listPath == listExpected );
     SW_EXPECT_EQUAL( 3, pBoss->getDrop( sw::hashed_string( "souls" ) ) );
     SW_EXPECT_EQUAL( 0, pBoss->getDrop( sw::hashed_string( "gold" ) ) );
     SW_EXPECT_TRUE( catalog.find( sw::hashed_string( "ghost" ) ) == nullptr );

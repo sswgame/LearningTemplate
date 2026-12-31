@@ -35,7 +35,8 @@ namespace sw
 
     bool SharedAssetCacheLookup::isPathOfType( string_view path, const AssetTypeDesc& type )
     {
-        const bool bCandidate = type._bPackDeclared ? type.findSuffix( path ) != nullptr : AssetRefBase::isPathOfTarget( path, type );
+        const bool bBySuffix  = type._bPackDeclared && type._suffixCount > 0;
+        const bool bCandidate = bBySuffix ? type.findSuffix( path ) != nullptr : AssetRefBase::isPathOfTarget( path, type );
         if ( bCandidate == false )
             return false;
         // 레지스트리가 경로마다 캐시 전부에 묻는다 — 모든 종류를 훑는 접미사 견주기는 자기 규칙에 맞은 캐시만 한다.

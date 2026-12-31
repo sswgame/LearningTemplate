@@ -132,6 +132,8 @@ namespace sw
         int32 computeTargetCount( PopulationType type, const hashed_string& zone, float32 hour ) const;
         /** @brief 구역 @p zone 의 후보에서 가중치로 하나를 고릅니다. 후보가 없으면 nullptr 입니다. */
         const PopulationMember* pickMember( PopulationType type, const hashed_string& zone, DeterministicRandom32& random ) const;
+        /** @brief 세울 프리팹의 경로를 더합니다 — 미리 읽기가 표와 함께 읽는다(`AssetLoadOperation::collectReferencedAssetPaths`). */
+        void collectReferencedAssetPaths( vector<string>& inoutListPath ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "PopulationCatalog"; ///< 루트 원소(`XMLCatalog`)

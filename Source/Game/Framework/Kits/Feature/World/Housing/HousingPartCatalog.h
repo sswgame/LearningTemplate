@@ -200,6 +200,8 @@ namespace sw
          * @details 소켓은 부품의 점유 상자 안이라(`validatePart`) 가운데에서 반 대각선보다 멀지 않다. 스냅이 배치마다 부품과 소켓을 훑기 전에 이 거리로 거른다.
          */
         float32 computeSocketReach( float32 radius ) const;
+        /** @brief 부품의 프리팹(켠 조명 포함) 경로를 더합니다 — 미리 읽기가 표와 함께 읽는다(`AssetLoadOperation::collectReferencedAssetPaths`). */
+        void collectReferencedAssetPaths( vector<string>& inoutListPath ) const;
 
     private:
         /** @brief 부품을 더합니다. 겹친 id 는 거절합니다(false). 테스트와 코드로 짓는 쪽이 씁니다. 스냅 지점 검사는 `loadRoot` 가 모두 읽은 뒤에 합니다. */

@@ -43,6 +43,18 @@ namespace sw
         return radius + _maxPartDiagonal * _root._cellSize + kSocketReachSlack;
     }
 
+    void HousingPartCatalog::collectReferencedAssetPaths( vector<string>& inoutListPath ) const
+    {
+        for ( const HousingPartDef& part : _catalog.getAll() )
+        {
+            for ( const AssetRef<PrefabAsset>* const pPrefab : { &part._prefabPath, &part._switchedOnPrefabPath } )
+            {
+                if ( pPrefab->empty() == false )
+                    inoutListPath.push_back( pPrefab->path() );
+            }
+        }
+    }
+
     const HousingPartDef* HousingPartCatalog::findReplacement( const hashed_string& removedID ) const
     {
         if ( removedID.empty() )

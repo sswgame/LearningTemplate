@@ -75,7 +75,8 @@ namespace sw
         [[nodiscard]] static AssetCacheBase* findCache( const utf8* pTypeName );
         /**
          * @brief @p path 가 종류 @p type 의 파일이면 true 입니다(`SharedAssetCache::pinAsset`). 접미사 · 경로 규칙으로 가르고, 더 긴 접미사를 가진 다른 종류의 파일은 아니다.
-         * @details 팩이 선언하는 종류는 접미사로만 본다 — 매니페스트 줄로만 가르는 카탈로그는 게임 인스턴스가 시작할 때 읽어 쥔다(`loadRetained`).
+         * @details 팩이 선언하는 종류도 접미사가 있으면 접미사로만 보고, 없으면 매니페스트에 묻는다. 접미사 없는 카탈로그(하우징 부품 · 작물 · 아이템)를 뺐을 때는
+         *          컴포넌트가 가리켜도 미리 읽기가 바이트만 읽고 버려, 카탈로그와 그것이 쓰는 프리팹을 첫 사용이 게임 스레드에서 읽었다.
          */
         [[nodiscard]] static bool isPathOfType( string_view path, const AssetTypeDesc& type );
         /** @brief 모듈 캐시 @p cache 를 레지스트리에 올립니다(@p pReload 는 핫 리로드 함수 — 배포는 nullptr). 매니저가 없거나 이름이 겹치면 오류를 남기고 빈 구독입니다. */

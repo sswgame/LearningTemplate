@@ -11,7 +11,7 @@
  *    읽는 중이면 읽기를 취소하고, 지어 있으면 오브젝트의 지금 상태를 셀 씬 오브젝트로 떠 둔 뒤(`Scene::captureCellNodes`) 내린다 — 다시 올리면 그 상태로 짓는다(상태 보존).
  * 2. 읽기: 원점마다 로딩 반경 안의 셀(`StreamingCellGrid::computeCellsInRadius`, 합집합) 중 내용이 없는 셀을 가까운 순으로 프레임당 `_maxCellLoadsPerFrame` 개까지
  *    쿠킹본의 구간으로 비동기로 읽는다(`AssetIO::readBinaryAssetAsync` — IO 스레드가 읽고 태스크 워커가 씬 오브젝트 목록으로 푼다, `SceneDocument::readStreamingCellContent`).
- * 3. 짓기: 내용이 온 셀을 가까운 순으로 게임 스레드에서 씬 오브젝트 단위로 짓는다(`Scene::beginCellBuild` · `continueCellBuild`). 시간 예산(`_addToWorldBudgetMicroseconds`, 언리얼 AddToWorld 시간 예산)에
+ * 3. 짓기: 내용이 온 셀이 쓸 프리팹을 비동기로 다 읽은 뒤(`SceneContentPreload` — 결정적 실행은 기다리지 않는다) 가까운 순으로 게임 스레드에서 씬 오브젝트 단위로 짓는다(`Scene::beginCellBuild` · `continueCellBuild`). 시간 예산(`_addToWorldBudgetMicroseconds`, 언리얼 AddToWorld 시간 예산)에
  *    닿으면 셀 한가운데서도 멈추고 다음 프레임에 잇는다 — 짓는 중인 셀을 먼저 잇고, 프레임마다 씬 오브젝트 하나는 짓는다. 다 짓기 전의 오브젝트는 드러나지 않고(병합 · 틱 · 시작 · 등록 밖)
  *    다 지은 뒤 배치를 잇고 한 번에 드러난다(언리얼 레벨 가시성 단계). 셀의 씬 오브젝트는 같은 셀이나 늘 올라 있는 씬 오브젝트만 가리키므로(쿠커가 검사했다) 셀 하나를 따로 지어도 참조가 끊기지 않는다.
  * 셀의 오브젝트는 셀마다 id 목록으로 묶어 함께 내린다(`Scene::unloadCell`). 이 단계에서 만든 오브젝트는 다음 프레임의 병합 단계에서 틱에 든다.
@@ -88,6 +88,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneContentPreload.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneSettings.h"
 #include "Engine/World/Scene/Streaming/StreamingCellGrid.h"
@@ -290,7 +291,7 @@ namespace sw
         void end();
         /** @brief 매니저가 오브젝트를 비웠습니다. 걸린 읽기를 거두고 조각을 문서 내용으로 되돌립니다. 월드는 놓지 않습니다. */
         void onSceneCleared();
-        /** @brief 짓던 조각을 버리고 내린 조각으로 되돌립니다. */
+        /** @brief 짓던 조각을 버리고 내린 조각으로 되돌립니다. 조각이 미리 읽어 붙든 에셋도 놓습니다. */
         void abandonBuildingCells();
         /** @brief 셀을 올리고 내립니다(파일 머리말의 갱신). */
         void update();
@@ -406,6 +407,8 @@ namespace sw
 
             /** @brief 상태를 뜨고 내려간 때의 세계 시계 때입니다. 다시 지으면 그 차이만큼 따라잡습니다(`ITimeCatchUp`). */
             optional<Duration> _heldSince{};
+            /** @brief 짓기 앞의 미리 읽기입니다. 내린 뒤에도 붙들어 다시 올릴 때 다시 읽지 않습니다. */
+            SceneContentPreload _preload;
 
             /** @brief 올랐거나 짓지 못해 더 나아가지 않는 단계면 true 입니다(바닥 쥐기 · 보류 판정의 끝남). */
             bool isDone() const { return _state == CellState::Loaded || _state == CellState::Failed; }
@@ -481,8 +484,13 @@ namespace sw
         [[nodiscard]] bool instantiateCell( uint32 slotIndex, const FrameTimeBudget& budget, bool bForceProgress );
         /** @brief 셀을 내립니다 — 읽기는 취소하고, 든 오브젝트는 @p bKeepState 면 상태를 떠 둔 뒤 지웁니다(`Unloaded`). */
         void unloadCell( CellSlot& slot, bool bKeepState );
-        /** @brief 올릴 셀 줄(`_listScratchLoad`)을 시간 예산 안에서 씬 오브젝트 단위로 짓습니다(파일 머리말의 갱신 3). 예산에 닿으면 남은 셀은 다음 프레임에 잇습니다. */
-        void instantiateQueuedCells();
+        /** @brief 내용이 온 셀이 쓸 프리팹의 미리 읽기를 가까운 순으로 한 셀씩 진행합니다. */
+        void advancePreload();
+        /**
+         * @brief 올릴 셀 줄(`_listScratchLoad`)을 시간 예산 안에서 씬 오브젝트 단위로 짓습니다(파일 머리말의 갱신 3). 예산에 닿으면 남은 셀은 다음 프레임에 잇습니다.
+         * @param bWaitPreload 셀이 쓸 프리팹을 다 읽을 때까지 그 셀을 짓지 않습니다.
+         */
+        void instantiateQueuedCells( bool bWaitPreload );
         /** @brief 단계가 바뀐 조각 · 레이어가 있는 조각의 HLOD 대리를 조각이 올라 있지 않을 때만 켭니다(바뀐 것만 `GameObject::setActive`). */
         void updateHLODVisibility();
         /**
