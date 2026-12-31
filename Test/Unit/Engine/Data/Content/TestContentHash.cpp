@@ -2,7 +2,6 @@
 
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/ProcessRoots.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Data/Content/ContentHash.h"
@@ -169,20 +168,23 @@ SW_TEST_CASE( ContentHashCacheTest, CacheFromAnotherVersionIsDropped )
 }
 
 /**
- * @brief [ContentHashCacheTest] 파생물 폴더(DDC · 캐시)의 자기 쓰기는 입력을 쓴 횟수에 들지 않고, 그 밖의 쓰기와 비우기는 든다.
- * @details 이 횟수가 오르면 셰이더 입력 해시의 기억(`ShaderCompileSession`)을 모두 버린다. 변이: 파생물도 세면 첫 단언이 진다.
+ * @brief [ContentHashCacheTest] 쓰기 횟수는 확장자마다 따로 센다. 비우기와 확장자 없는 경로(폴더)는 모두에 든다.
+ * @details 이 횟수가 오르면 셰이더 입력 해시의 기억(`ShaderCompileSession`)을 모두 버린다. 변이: 확장자를 가리지 않고 세면 첫 단언이 진다.
  */
-SW_TEST_CASE( ContentHashCacheTest, DerivedDataWritesAreNotSourceWrites )
+SW_TEST_CASE( ContentHashCacheTest, WriteSerialIsCountedPerExtension )
 {
     ContentHashCacheSubsystem cache;
-    const uint64              initial = cache.getWriteSerial();
-    cache.recordOwnWrite( ProcessRoots::get()._cache.join( "UnitTest/DerivedDataWritesAreNotSourceWrites.bin" ) ); // 알림만 준다 — 공용 캐시 폴더에 파일을 만들지 않는다
-    SW_EXPECT_EQUAL( initial, cache.getWriteSerial() );
+    const uint64              initial = cache.getWriteSerial( ".hlsli" );
+    cache.recordOwnWrite( test::TestRunner::makeScratchPath( "run.log" ) );
+    SW_EXPECT_EQUAL( initial, cache.getWriteSerial( ".hlsli" ) );
     cache.recordOwnWrite( test::TestRunner::makeScratchPath( "source.hlsli" ) );
-    const uint64 afterSource = cache.getWriteSerial();
+    const uint64 afterSource = cache.getWriteSerial( ".hlsli" );
     SW_EXPECT_NOT_EQUAL( initial, afterSource );
+    cache.recordOwnWrite( test::TestRunner::makeScratchPath( "removed_folder" ) );
+    const uint64 afterFolder = cache.getWriteSerial( ".hlsli" );
+    SW_EXPECT_NOT_EQUAL( afterSource, afterFolder );
     cache.clear();
-    SW_EXPECT_NOT_EQUAL( afterSource, cache.getWriteSerial() );
+    SW_EXPECT_NOT_EQUAL( afterFolder, cache.getWriteSerial( ".hlsli" ) );
 }
 
 /**

@@ -29,7 +29,9 @@ namespace sw
         }
         // 디스크는 잠금 밖에서 본다 — 두 워커가 같은 소스를 함께 풀어도 답이 같다.
         shared_ptr<const expected<ShaderCompileInput>> pInput = sw::make_shared<expected<ShaderCompileInput>>( _pResolver->resolve( source ) );
-        scoped_lock<mutex>                             lock{ _mutex };
+        if ( pInput->has_value() == false )
+            return pInput; // 실패는 남기지 않는다 — 다른 프로세스(그래프 굽기)가 곧 쓸 소스일 수 있고, 세션은 바깥 쓰기를 모른다
+        scoped_lock<mutex> lock{ _mutex };
         return _mapInput.emplace( source.str(), std::move( pInput ) ).first->second;
     }
 

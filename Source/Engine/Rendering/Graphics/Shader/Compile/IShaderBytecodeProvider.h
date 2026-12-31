@@ -11,8 +11,6 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/Duration.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 
@@ -67,21 +65,15 @@ namespace sw
      * @brief 소스 정책(개발 실행)입니다. 바이트코드는 셰이더 DDC 에 구워 둔 것(`load`)이고 사용자가 고친 소스만 컴파일한다(`compile`). 리플렉션은 그 바이트코드에서 만든다 — 쿠킹본을 읽지 않는다.
      * @details 메모리 캐시 항목은 그 컴파일의 기록(`CookRecord`)이 새것일 때만 맞다(`ShaderCompiler::isResultCurrent`) — 파일을 고치면 다음 요청이 DDC 를 다시 본다.
      *          새것인지 보려고 기록의 include 를 하나씩 찾고 도장을 보는 일(적중 한 번에 약 1 ms)과 DDC 적중 로드가 소스 · 헤더를 다시 읽는 일을 요청마다 하지 않도록,
-     *          요청들이 입력의 지금 해시 · 풀린 소스를 세션(`ShaderCompileSession`) 하나로 함께 본다. 세션은 시간 창(`kSessionSpan`)이 지나거나 이 프로세스가 파생물이 아닌 파일을 쓰면(`ContentHash::getWriteSerial`)
-     *          새로 짓는다 — 이 프로세스의 쓰기(재컴파일 · 저장)는 바로 보이고, 바깥 편집기가 고친 헤더는 한 창 안에 보인다(핫 리로드의 파일 감시는 이 길과 따로 재컴파일한다).
+     *          요청들이 입력의 지금 해시 · 풀린 소스를 세션(`ShaderCompileSession`) 하나로 함께 본다. 세션은 이 프로세스가 셰이더 소스(`.hlsl` · `.hlsli`)를 쓰거나 수동 리로드(Ctrl+F8)가 해시 캐시를 비울 때만(`ContentHash::getWriteSerial`)
+     *          새로 짓는다. 시간이 지났다고 버리지 않는다 — 플레이 중 적중이 창마다 include 수십 개를 디스크에서 다시 봤다. 바깥 편집기가 고친 소스는 수동 리로드 때 보인다. 굽지 않은 소스는 그때만 컴파일하므로
+     *          먼저 알아채도 쓸 바이트코드가 없다(언리얼 RecompileShaders 와 같다).
      *          언리얼 셰이더 컴파일의 include 글 캐시 · 유니티 캐싱 전처리기가 한 묶음 동안 파일을 한 번만 읽는 것과 같은 자리다.
      */
     class RuntimeShaderBytecodeProvider final : public IShaderBytecodeProvider
     {
     public:
-        /**
-         * @brief 세션을 새로 짓는 간격입니다. 바깥 도구가 고친 헤더가 메모리 적중 판정에 보이기까지의 상한이다(이 프로세스가 쓴 파일은 곧바로 보인다).
-         * @note shortcut: 바깥 편집기의 헤더 수정은 최대 한 창 늦게 보인다(그 사이 적중은 옛 바이트코드), 파일 감시 없이 시각 비교만 한다 — 셰이더 핫 리로드의 재컴파일이 이 창과 무관하게 느껴져야 하면 감시 이벤트로 세션을 버린다.
-         */
-        static constexpr Duration kSessionSpan = Duration::fromMilliseconds( 500 );
-
-        /** @brief @p sessionSpan 은 세션을 새로 짓는 간격입니다(운영은 `kSessionSpan`, 테스트는 시계에 기대지 않게 아주 길거나 0 으로 정한다). */
-        explicit RuntimeShaderBytecodeProvider( Duration sessionSpan );
+        RuntimeShaderBytecodeProvider();
         ~RuntimeShaderBytecodeProvider() override;
         [[nodiscard]] ShaderCompileResult                    load( const ShaderCompileDesc& desc ) const override;
         [[nodiscard]] ShaderCompileResult                    compile( const ShaderCompileKey& key, const ShaderCompileDesc& desc ) const override;
@@ -96,11 +88,9 @@ namespace sw
 
     private:
         unique_ptr<ShaderCompileClaims>                    _pClaims; ///< 글이 같은 요청이 동시에 오면 한 스레드만 컴파일한다(여러 로드 워커가 부른다)
-        const Duration                                     _sessionSpan;
         mutable mutex                                      _sessionMutex;
         mutable shared_ptr<ShaderCompileSession> _pSession SW_GUARDED_BY( _sessionMutex );
-        mutable Stopwatch _sessionAge                      SW_GUARDED_BY( _sessionMutex ); ///< 세션을 지은 뒤 지난 시간
-        mutable uint64 _sessionWriteSerial                 SW_GUARDED_BY( _sessionMutex ); ///< 세션을 지을 때의 `ContentHash::getWriteSerial`
+        mutable uint64 _sessionWriteSerial                 SW_GUARDED_BY( _sessionMutex ); ///< 세션을 지을 때의 셰이더 소스 쓰기 횟수(`ContentHash::getWriteSerial`)
         mutable mutex                                      _reflectionMutex;
         /**
          * @brief 바이트코드 해시(`CookRecord::_outputHash`) → 그 바이트코드의 리플렉션입니다. 머티리얼마다 같은 셰이더를 다시 리플렉션하지 않는다.
