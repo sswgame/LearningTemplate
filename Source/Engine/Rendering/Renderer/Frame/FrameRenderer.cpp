@@ -283,7 +283,8 @@ namespace sw
         // 그래프를 묶어 앨리어싱 계획을 먼저 짓는다 — 풀은 그 세대로 맞춘다.
         _bCallbacksBound = _frameGraphExecutor.registerPassCallbacks() ? SW_TRUE : SW_FALSE;
         updateOutputSize( 0, 0 );
-        if ( _pDevice != nullptr )
+        // 화면 밖 렌더러의 풀 크기는 첫 패킷이 정한다. 화면 크기로 먼저 잡으면 풀을 따르는 자원(노출 기록)을 만들었다가 그 패킷이 놓고 다시 만든다.
+        if ( _pDevice != nullptr && _bOffscreenRenderer == SW_FALSE )
         {
             // 셋업도 그래프 앞이다. 후처리 머티리얼의 원소 버퍼를 여기서 올린다.
             const RHIUploadPhase phase{ *_pDevice, RHIUploadPhaseKey{} };
