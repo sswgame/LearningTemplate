@@ -199,7 +199,7 @@ namespace sw
             vector<SceneDocument::StreamingCell>  _listCell;
             SceneSettings                         _settings;
             string                                _contentPath;
-            vector<string>                        _listPreloadAsset; ///< 쿠킹이 구운 프리로드 목록(없으면 빈 목록)
+            vector<string>                        _listPreloadAsset; ///< 쿠킹이 구운 프리로드 목록. 쿠킹 전 씬이면 워커가 노드의 글에서 모은 것
         };
         using DocumentRead = AsyncLoadResult<DocumentContent>;
 

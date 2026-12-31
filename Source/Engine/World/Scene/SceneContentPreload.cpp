@@ -10,6 +10,9 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Data/Asset/PreloadJob.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 namespace sw
@@ -39,6 +42,26 @@ namespace sw
         if ( pAssetManager != nullptr )
             pJob->enablePinning( *pAssetManager, static_cast<uint64>( static_cast<int32>( gv_scenePreloadPinMegabytes ) ) * constant::memory::kBytesPerMegabyte );
         return pJob;
+    }
+
+    void SceneContentPreload::collectNodeAssetPaths( const vector<SceneDocument::GameObjectNode>& listNode, vector<string>& outListAsset )
+    {
+        outListAsset.clear();
+        for ( const SceneDocument::GameObjectNode& node : listNode )
+        {
+            if ( node._prefab.empty() == false )
+                outListAsset.push_back( node._prefab );
+            PrefabAsset::appendStateAssetPaths( node._embeddedXML, outListAsset );
+            PrefabAsset::appendStateAssetPaths( node._prefabOverrideXML, outListAsset );
+            for ( const string& overrideXML : node._listInstanceOverrideXML )
+            {
+                PrefabAsset::appendStateAssetPaths( overrideXML, outListAsset );
+            }
+        }
+        VectorUtil::sortUnique( outListAsset );
+        // 글에는 경로 모양의 문장도 있다 — 파일이 있는 것만 읽는다.
+        VectorUtil::removeIf( outListAsset, []( const string& path )
+        { return AssetIO::hasAsset( AssetID{ path } ) == false; } );
     }
 
     bool SceneContentPreload::update( const vector<SceneDocument::GameObjectNode>& listNode, const vector<string>& listAsset )

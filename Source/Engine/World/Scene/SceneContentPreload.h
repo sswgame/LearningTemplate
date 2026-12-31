@@ -34,6 +34,11 @@ namespace sw
         static bool isEnabled();
         /** @brief 경로 @p listAsset 의 닫힌 집합을 읽어 @p pAssetManager 의 캐시에 붙드는 세트를 만듭니다. 비었거나 껐으면 nullptr 입니다. @p pAssetManager 가 nullptr 이면 붙들지 않고 읽기만 합니다. */
         [[nodiscard]] static unique_ptr<PreloadJob> createJob( AssetManager* pAssetManager, vector<string> listAsset );
+        /**
+         * @brief 씬 오브젝트 @p listNode 를 지으면 게임 스레드가 그 자리에서 읽을 에셋(프리팹 · 컴포넌트 칸의 공유 에셋)을 글에서 모아 @p outListAsset 에 채웁니다(비우고 채우며, 없는 파일은 뺀다).
+         * @details 쿠킹 목록(`ScenePreloadList`)이 없는 소스 실행의 하위 레벨 · 셀이 쓴다. XML 을 읽으므로 워커에서 부른다.
+         */
+        static void collectNodeAssetPaths( const vector<SceneDocument::GameObjectNode>& listNode, vector<string>& outListAsset );
 
         /**
          * @brief 한 프레임 진행하고, 지어도 되면 true 입니다. 첫 부름이 읽을 목록을 정합니다.

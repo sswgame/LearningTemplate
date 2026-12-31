@@ -187,6 +187,8 @@ namespace sw
          *          메시 · 머티리얼 · 텍스처는 스폰이 비동기로 요청하므로 담지 않는다.
          */
         const vector<string>& getSpawnAssetPaths() const { return _listSpawnAssetPath; }
+        /** @brief 오브젝트 상태나 덮어쓰기의 글 @p stateXML 에서 `getSpawnAssetPaths` 와 같은 종류의 경로를 찾아 @p inoutListPath 끝에 덧붙입니다. 오브젝트를 짓지 않아 워커에서도 부릅니다. */
+        static void appendStateAssetPaths( string_view stateXML, vector<string>& inoutListPath );
 
         /** @brief 이 프리팹 안에 놓인 다른 프리팹의 인스턴스입니다. 부모 노드가 자식 노드보다 앞에 옵니다. */
         const vector<PrefabInstanceNode>& getNestedInstances() const { return _listNestedInstance; }

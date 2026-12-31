@@ -1003,6 +1003,14 @@ namespace sw
         {
             ScopedTimer collectTimer{ "Scene.load.preloadCollect" };
             newScene->collectPreloadAssetPaths( listPreloadAsset );
+            // 셀로 나눈 씬 오브젝트는 지은 씬에 없다. 쿠킹 목록처럼 씬이 셀의 몫까지 붙든다.
+            for ( const SceneDocument::StreamingCell& cell : doc._listStreamingCell )
+            {
+                vector<string> listCellAsset;
+                SceneContentPreload::collectNodeAssetPaths( cell._listGameObjectNode, listCellAsset );
+                listPreloadAsset.insert( listPreloadAsset.end(), listCellAsset.begin(), listCellAsset.end() );
+            }
+            VectorUtil::sortUnique( listPreloadAsset );
         }
         {
             scoped_lock<mutex> lock{ loadState->_mutex };

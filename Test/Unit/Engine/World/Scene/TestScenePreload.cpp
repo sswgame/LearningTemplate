@@ -298,6 +298,36 @@ SW_TEST_CASE( ScenePreloadTest, PrefabListsWhatItsNestedOverridesName )
 }
 
 /**
+ * @brief [ScenePreloadTest] 짓기 전의 씬 오브젝트 글에서 프리팹과, 바로 놓은 컴포넌트 · 덮어쓰기가 가리키는 에셋을 모은다. 경로 모양의 문장과 없는 파일은 빠진다.
+ *        없으면 소스 실행의 하위 레벨이 배치 데이터 · 프리팹을 등록 프레임에 동기로 읽었다(테마파크)
+ */
+SW_TEST_CASE( ScenePreloadTest, NodeTextNamesWhatItsBuildReads )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    guestID = test::ScopedScratchDomain::makeID( "a_guest.prefab.xml" ).str();
+    const string                    layout  = test::ScopedScratchDomain::makeID( "b_park.layout.xml" ).str();
+    const string                    rideID  = test::ScopedScratchDomain::makeID( "c_ride.prefab.xml" ).str();
+    for ( const utf8* const pName : { "a_guest.prefab.xml", "b_park.layout.xml", "c_ride.prefab.xml" } )
+    {
+        SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( pName ), kPlainPrefabXML ).has_value() );
+    }
+    vector<SceneDocument::GameObjectNode>     listNode( 2 );
+    StringBuilder<constant::buffer::kMax1024> builder;
+    builder.appendFormat( "<GameObject _name=\"Park\"><_listComponent><PreloadRefTestComponent _localID=\"1\" _prefab=\"%#\" _path=\"%#\" _hint=\"left/right. Then go\" "
+                          "_missing=\"%#\" /></_listComponent></GameObject>",
+                          guestID, layout, test::ScopedScratchDomain::makeID( "gone.prefab.xml" ).view() );
+    listNode[0]._embeddedXML = builder.toString();
+    listNode[1]._prefab      = rideID;
+    builder.clear();
+    builder.appendFormat( "<PrefabOverrides><Override key=\"1\"><PreloadRefTestComponent _prefab=\"%#\" /></Override></PrefabOverrides>", guestID );
+    listNode[1]._prefabOverrideXML = builder.toString();
+
+    vector<string> listPath{ "stale" };
+    SceneContentPreload::collectNodeAssetPaths( listNode, listPath );
+    SW_EXPECT_TRUE( ( listPath == vector<string>{ guestID, layout, rideID } ) );
+}
+
+/**
  * @brief [ScenePreloadTest] 셀 · 하위 레벨의 미리 읽기는 씬 오브젝트의 프리팹과 그 프리팹이 가리키는 것까지 캐시에 든 뒤에야 지어도 된다고 답하고, 놓으면 다시 모은다.
  *        없으면 셀을 짓는 프레임이 프리팹 파일을 하나씩 동기로 읽었다
  */

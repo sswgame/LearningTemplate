@@ -402,19 +402,6 @@ namespace sw
                 }
             }
 
-            /** @brief 중첩 · 물려받은 부품에 덮어쓴 값 @p overrideXML 이 가리키는 에셋 가운데 스폰이 읽을 것을 @p inoutListPath 끝에 덧붙입니다. 덮어쓴 값은 원형에 합쳐지지 않아 글에서 찾습니다. */
-            static void appendOverrideAssetPaths( string_view overrideXML, vector<string>& inoutListPath )
-            {
-                vector<string> listPath;
-                collectReferencedValues( overrideXML, listPath );
-                for ( const string& path : listPath )
-                {
-                    // 덮어쓴 값에는 이름 · 수도 섞인다 — 에셋 경로는 도메인 폴더를 적는다.
-                    if ( path.find( '/' ) != string::npos && isReadBySpawn( path ) )
-                        inoutListPath.push_back( PathUtil::normalizeSeparators( path ) );
-                }
-            }
-
             /**
              * @brief 상태 하나를 씬 밖 오브젝트에 @p readState 로 읽고 바이너리로 써 @p outTemplate 에 둡니다. 읽거나 쓰지 못하면 false 입니다.
              *        그 상태가 스폰 때 읽을 에셋은 @p inoutListAssetPath 끝에 덧붙입니다.
@@ -986,9 +973,9 @@ namespace sw
             if ( node.isResolved() )
                 continue;
             _listSpawnAssetPath.push_back( PathUtil::normalizeSeparators( node._prefabPath ) ); // 스폰이 원본을 스폰한다 — 원본이 쓰는 에셋은 그 프리팹이 적는다
-            PrefabAssetInternal::appendOverrideAssetPaths( node._overrideXML, _listSpawnAssetPath );
+            appendStateAssetPaths( node._overrideXML, _listSpawnAssetPath );                    // 덮어쓴 값은 원형에 합쳐지지 않아 글에서 찾는다
         }
-        PrefabAssetInternal::appendOverrideAssetPaths( _variantOverrideXML, _listSpawnAssetPath );
+        appendStateAssetPaths( _variantOverrideXML, _listSpawnAssetPath );
         VectorUtil::sortUnique( _listSpawnAssetPath );
         const bool bHasState = StringUtil::trim( _stateData ).empty() == false;
         if ( bHasState == false && hasResolvedNestedInstances() == false )
@@ -1022,6 +1009,26 @@ namespace sw
         }
         VectorUtil::sortUnique( _listSpawnAssetPath );
         return true;
+    }
+
+    void PrefabAsset::appendStateAssetPaths( string_view stateXML, vector<string>& inoutListPath )
+    {
+        vector<string> listValue;
+        PrefabAssetInternal::collectReferencedValues( stateXML, listValue );
+        vector<string> listPath;
+        for ( string& value : listValue )
+        {
+            // 데이터 동작(`object.spawn(prefab=…)`)은 부르는 글 안에 경로를 적는다.
+            if ( value.find( '(' ) != string::npos )
+                ComponentAssetPathUtil::appendActionListPaths( value, listPath );
+            else if ( value.find( '/' ) != string::npos ) // 이름 · 수도 섞인다 — 에셋 경로는 도메인 폴더를 적는다
+                listPath.push_back( std::move( value ) );
+        }
+        for ( const string& path : listPath )
+        {
+            if ( PrefabAssetInternal::isReadBySpawn( path ) )
+                inoutListPath.push_back( PathUtil::normalizeSeparators( path ) );
+        }
     }
 
     void PrefabAsset::collectReferencedPrefabPaths( vector<string>& outListPath ) const
