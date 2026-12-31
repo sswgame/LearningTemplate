@@ -69,18 +69,15 @@ namespace sw
         [[nodiscard]] bool validate( string_view path, string_view owner ) const;
 
         /**
-         * @brief 도장 중심 기준 자리(@p right 는 도장의 오른쪽, @p forward 는 도장의 앞, m)의 높이(m, 음수 = 꺼짐)입니다. 도장 밖은 0 이다.
+         * @brief 도장 중심에서 바뀌는 칸이 있을 수 있는 가장 먼 거리(m)입니다(테두리 포함). 층이 이 반경에 걸친 타일만 푼다. 칸의 높이는 셰이더 식(`SurfaceDeformMath::computeMarkHeight`)이다.
          * @param length Trail 이 두 점 사이에 찍힐 때의 길이(m). 0 이면 `_size.y` 다
-         * @param phase  Funnel 홈의 회전(라디안) — 붙잡은 도장이 시간에 따라 올린다
          */
-        float32 computeHeight( float32 right, float32 forward, float32 length, float32 phase ) const;
-        /** @brief 도장 중심에서 바뀌는 칸이 있을 수 있는 가장 먼 거리(m)입니다(테두리 포함). 격자가 이 반경 안만 훑는다. */
         float32 computeInfluenceRadius( float32 length ) const;
     };
 
     /**
      * @struct SurfaceRippleDef
-     * @brief 수면에 내는 물결 하나의 데이터입니다 — 발 · 탄 · 강체가 물을 누른 자리(깊이 · 반지름)이고, 변형 층의 물결 채널(`SurfaceDeformGrid::applyRipple`)이 그 자국을 고리로 퍼뜨린다.
+     * @brief 수면에 내는 물결 하나의 데이터입니다 — 발 · 탄 · 강체가 물을 누른 자리(깊이 · 반지름)이고, 변형 층의 물결 채널(`SurfaceDeformLayer::pressRipple`)이 그 자국을 고리로 퍼뜨린다.
      * @details 표면 종류 표의 반응 줄(`SurfaceReactionDef::_ripple`)이 품는다. 깊이와 반지름이 모두 0 이면 내지 않는 빈 물결이다(`isSet`).
      *          반지름의 안쪽 절반이 꺼지고 바깥 절반이 그만큼 솟는다(물이 생기거나 없어지지 않는다).
      *          퍼지는 속도 · 잦아드는 빠르기는 물결마다 적지 않고 표의 값(`SurfaceTypeCatalog::_rippleSpeed` · `_rippleDamping`)이다 — 같은 물의 고리는 같은 속도로 간다.

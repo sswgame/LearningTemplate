@@ -148,6 +148,29 @@ struct WaterRippleRootConstants
     uint _outputIndex  SW_SHADER_SHARED_VALUE_INIT; // 출력 텍스처의 RW 번호(네이티브) · RW 슬롯 서수(에뮬 — 0)
 };
 
+/** surface/surface_deform_simulate.hlsl — C++ SurfaceDeformLayer. */
+struct SurfaceDeformRootConstants
+{
+    uint _mode           SW_SHADER_SHARED_VALUE_INIT; // SW_SURFACE_DEFORM_MODE_*
+    uint _resolution     SW_SHADER_SHARED_VALUE_INIT; // 창 한 변의 칸 수(출력 텍스처 크기)
+    uint _outputIndex    SW_SHADER_SHARED_VALUE_INIT; // 출력 텍스처의 RW 번호(네이티브) · RW 슬롯 서수(에뮬 — 0)
+    float _texelSize     SW_SHADER_SHARED_VALUE_INIT; // 칸 한 변(m)
+    float _depthRange    SW_SHADER_SHARED_VALUE_INIT; // 텍스처가 담는 높이 범위(m)
+    uint _rippleBase     SW_SHADER_SHARED_VALUE_INIT; // 상태 버퍼에서 물결이 시작하는 원소(타일 풀 뒤)
+    uint _ringX          SW_SHADER_SHARED_VALUE_INIT; // 창의 첫 칸이 물결 격자에서 차지하는 자리(창 칸 번호를 한 변으로 감은 나머지)
+    uint _ringZ          SW_SHADER_SHARED_VALUE_INIT;
+    uint _rippleHalf     SW_SHADER_SHARED_VALUE_INIT; // 이번 높이가 든 벌(0 · 1). 걸음은 다른 벌에 쓴다
+    uint _rippleOn       SW_SHADER_SHARED_VALUE_INIT; // 0 이면 수면이 잔잔하다(상태를 읽지 않는다)
+    uint _reset          SW_SHADER_SHARED_VALUE_INIT; // 1 이면 남은 물결을 버리고 잔잔한 수면에서 시작한다
+    int _shiftX          SW_SHADER_SHARED_VALUE_INIT; // 지난 창에서 이번 창까지 옮긴 칸 수
+    int _shiftZ          SW_SHADER_SHARED_VALUE_INIT;
+    uint _pressBegin     SW_SHADER_SHARED_VALUE_INIT; // 작업 버퍼에서 이번에 누를 물결의 첫 원소와 수
+    uint _pressCount     SW_SHADER_SHARED_VALUE_INIT;
+    float _keepScale     SW_SHADER_SHARED_VALUE_INIT; // 물결 한 걸음의 계수(SurfaceDeformMath::computeRipple*Scale)
+    float _previousScale SW_SHADER_SHARED_VALUE_INIT;
+    float _neighborScale SW_SHADER_SHARED_VALUE_INIT;
+};
+
 /** rhi_contract.hlsl — C++ RHIContractCheck(개발 도구). */
 struct RHIContractRootConstants
 {

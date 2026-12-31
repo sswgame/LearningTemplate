@@ -16,7 +16,6 @@
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
@@ -43,7 +42,6 @@
 #include "Engine/World/Environment/Foliage/FoliageInfluencerComponent.h"
 #include "Engine/World/Environment/SceneEnvironmentSubsystem.h"
 #include "Engine/World/Environment/Surface/GroundSurfaceComponent.h"
-#include "Engine/World/Environment/Surface/SurfaceDeformGrid.h"
 #include "Engine/World/Environment/Surface/SurfaceDeformSubsystem.h"
 #include "Engine/World/Environment/Surface/SurfaceSample.h"
 #include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
@@ -82,17 +80,7 @@ namespace sw
         template <typename TName>
         constexpr UnboundPrivateField kEnvironmentWatchField{};
         template <>
-        constexpr PrivateField<&SurfaceDeformSubsystem::_grid> kEnvironmentWatchField<struct DeformGrid>{};
-        template <>
         constexpr PrivateField<&SurfaceDeformSubsystem::_rippleCount> kEnvironmentWatchField<struct RippleCount>{};
-        template <>
-        constexpr PrivateField<&SurfaceDeformGrid::_listTexel> kEnvironmentWatchField<struct DeformTexels>{};
-        template <>
-        constexpr PrivateField<&SurfaceDeformGrid::_ripple> kEnvironmentWatchField<struct RippleChannel>{};
-        template <>
-        constexpr PrivateField<&SurfaceDeformGrid::RippleField::_listHeight> kEnvironmentWatchField<struct RippleHeights>{};
-        template <>
-        constexpr PrivateField<&SurfaceDeformGrid::RippleField::_listPrevious> kEnvironmentWatchField<struct RipplePreviousHeights>{};
         template <>
         constexpr PrivateField<&SurfaceFootprintSubsystem::_placedCount> kEnvironmentWatchField<struct PlacedFootstepCount>{};
         template <>
@@ -194,92 +182,6 @@ namespace sw
                     return false;
                 const auto& text = pNote->*kField;
                 outValue.setText( text.empty() ? "none" : text.c_str() );
-                return true;
-            }
-
-            /** @brief 감시 값 `Surface.DeformDepth` 입니다. 키 "x z"(월드 m) 자리가 꺼진 깊이(m, 솟았으면 음수)입니다. */
-            [[nodiscard]] static bool tryGetDepth( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const SurfaceDeformSubsystem* pSystem = query.findSceneSubsystem<SurfaceDeformSubsystem>();
-                float32                       arrPoint[2]{};
-                if ( pSystem == nullptr || StringUtil::parseExactFloats( query._key, " ", arrPoint, 2 ) == false )
-                {
-                    outValue.setText( "key must be 'x z' (world meters)" );
-                    return false;
-                }
-                outValue.setNumber( -pSystem->getHeightAt( arrPoint[0], arrPoint[1] ) );
-                return true;
-            }
-
-            /** @brief 격자 @p grid 의 월드 (@p centerX, @p centerZ) 둘레 한 변 2 × @p halfSize 정사각형 안에서 가장 깊은 꺼짐(m, 0 이상)입니다. 창 밖 칸은 0 입니다. */
-            static float32 computeMaxDepthNear( const SurfaceDeformGrid& grid, float32 centerX, float32 centerZ, float32 halfSize )
-            {
-                if ( grid.isReady() == false )
-                    return 0.0f;
-                const int32   resolution = static_cast<int32>( grid.getResolution() );
-                const float32 texelSize  = grid.getExtent() / static_cast<float32>( resolution );
-                const float2  origin     = grid.getOrigin();
-                const int32   minX       = MathUtil::floorToIntClamped( ( centerX - halfSize - origin._x ) / texelSize, 0, resolution );
-                const int32   minZ       = MathUtil::floorToIntClamped( ( centerZ - halfSize - origin._y ) / texelSize, 0, resolution );
-                const int32   maxX       = MathUtil::floorToIntClamped( ( centerX + halfSize - origin._x ) / texelSize + 1.0f, 0, resolution );
-                const int32   maxZ       = MathUtil::floorToIntClamped( ( centerZ + halfSize - origin._y ) / texelSize + 1.0f, 0, resolution );
-                float32       deepest    = 0.0f;
-                for ( int32 z = minZ; z < maxZ; ++z )
-                {
-                    for ( int32 x = minX; x < maxX; ++x )
-                    {
-                        deepest = MathUtil::max( deepest, -kEnvironmentWatchField<DeformTexels>.read( grid )[static_cast<size_t>( z ) * resolution + x]._height );
-                    }
-                }
-                return deepest;
-            }
-
-            /** @brief 감시 값 `Surface.DeformDeepestNear` 입니다. 키 "x z r"(월드 m) — (x, z) 둘레 한 변 2r 정사각형 안에서 가장 깊이 꺼진 깊이(m)입니다. */
-            [[nodiscard]] static bool tryGetDeepestNear( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const SurfaceDeformSubsystem* pSystem = query.findSceneSubsystem<SurfaceDeformSubsystem>();
-                float32                       arrArea[3]{};
-                const bool                    bAreaRead = pSystem != nullptr && StringUtil::parseExactFloats( query._key, " ", arrArea, 3 );
-                if ( bAreaRead == false || arrArea[2] < 0.0f )
-                {
-                    outValue.setText( "key must be 'x z r' (world meters, r >= 0)" );
-                    return false;
-                }
-                outValue.setNumber( computeMaxDepthNear( kEnvironmentWatchField<DeformGrid>.read( *pSystem ), arrArea[0], arrArea[1], arrArea[2] ) );
-                return true;
-            }
-
-            /** @brief 감시 값 `Surface.DeformWetTexels` 입니다. 젖은 자국이 아직 마르지 않은 칸 수입니다. */
-            [[nodiscard]] static bool tryGetWetTexels( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const SurfaceDeformSubsystem* pSystem = query.findSceneSubsystem<SurfaceDeformSubsystem>();
-                if ( pSystem == nullptr )
-                    return false;
-                uint32 wetCount = 0;
-                for ( const SurfaceDeformGrid::Texel& texel : kEnvironmentWatchField<DeformTexels>.read( kEnvironmentWatchField<DeformGrid>.read( *pSystem ) ) )
-                {
-                    wetCount += texel._wet > 0.0f ? 1u : 0u;
-                }
-                outValue.setNumber( wetCount );
-                return true;
-            }
-
-            /** @brief 감시 값 `Surface.RippleTexels` 입니다. 수면의 물결이 아직 잦아들지 않은 칸 수입니다(0 이면 잔잔한 수면). */
-            [[nodiscard]] static bool tryGetRippleTexels( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const SurfaceDeformSubsystem* pSystem = query.findSceneSubsystem<SurfaceDeformSubsystem>();
-                if ( pSystem == nullptr )
-                    return false;
-                // 이번 걸음과 지난 걸음의 높이 가운데 하나라도 0 이 아니면 아직 퍼지는 칸이다. 누른 적이 없으면 두 벌 모두 비어 있다.
-                const auto&            ripple       = kEnvironmentWatchField<RippleChannel>.read( kEnvironmentWatchField<DeformGrid>.read( *pSystem ) );
-                const vector<float32>& listHeight   = kEnvironmentWatchField<RippleHeights>.read( ripple );
-                const vector<float32>& listPrevious = kEnvironmentWatchField<RipplePreviousHeights>.read( ripple );
-                uint32                 activeCount  = 0;
-                for ( size_t cell = 0; cell < listHeight.size(); ++cell )
-                {
-                    activeCount += listHeight[cell] != 0.0f || listPrevious[cell] != 0.0f ? 1u : 0u;
-                }
-                outValue.setNumber( activeCount );
                 return true;
             }
 
@@ -505,19 +407,11 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepEffectOn, "Surface.ObjectFootstepEffectOn", "Effect of the target object's last footstep on the surface type named key (none: no effect)",
                                (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootprintSubsystem::FootstepRecord::TypeStats::_lastEffect, true, true>), true, true, Simulation );
 
-    // 표면 변형 층의 값은 씬 틱(`SurfaceDeformSubsystem::update` · `stamp` · `applyRipple`)이 게임 걸음마다 CPU 격자에 쓴다. 텍스처는 그 격자를 보낸 사본이라 그리지 않아도 값이 바뀐다 — `Simulation` 이다.
-    SW_AUTOMATION_QUERY_WATCH( surfaceDeformDepth, "Surface.DeformDepth", "Depth (m) the surface deform layer sank at key 'x z' (negative: raised)", &EnvironmentWatchesInternal::tryGetDepth, false,
-                               true, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceDeformDeepestNear, "Surface.DeformDeepestNear", "Deepest sink (m) within the square of half side r around key 'x z r'",
-                               &EnvironmentWatchesInternal::tryGetDeepestNear, false, true, Simulation );
+    // 찍은 수 · 붙잡은 수는 씬 서브시스템이 센다. 칸의 값(깊이 · 젖음 · 물결)은 GPU 에만 있어 그린 텍스처를 되읽는다(`Client/Automation/Watches/SurfaceDeformWatches.cpp`).
     SW_AUTOMATION_WATCH( surfaceDeformStamps, "Surface.DeformStamps", "Stamps put on the surface deform layer in this scene (cumulative)", &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceDeformSubsystem::getStampCount>, Simulation );
     SW_AUTOMATION_WATCH( surfaceDeformHeld, "Surface.DeformHeld", "Stamps held on the surface deform layer now", &AutomationWatchUtil::tryGetSceneSubsystemValue<&SurfaceDeformSubsystem::getPersistentStampCount>, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceDeformWetTexels, "Surface.DeformWetTexels", "Texels of the surface deform layer still wet from wet footprints", &EnvironmentWatchesInternal::tryGetWetTexels,
-                               false, false, Simulation );
     SW_AUTOMATION_WATCH( surfaceRipples, "Surface.Ripples", "Ripples raised on the water channel of the surface deform layer in this scene (cumulative)",
                          &AutomationWatchUtil::tryGetSceneSubsystemField<&kEnvironmentWatchField<RippleCount>>, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceRippleTexels, "Surface.RippleTexels", "Texels of the surface deform layer whose water ripples have not died down yet (0: calm water)",
-                               &EnvironmentWatchesInternal::tryGetRippleTexels, false, false, Simulation );
 
     SW_AUTOMATION_QUERY_WATCH( boatTurnRadius, "Boat.TurnRadius", "Turning radius (m) of the boat on target: forward speed / yaw rate (text straight when not turning)",
                                &EnvironmentWatchesInternal::tryGetTurnRadius, true, false, Simulation );

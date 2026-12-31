@@ -6,7 +6,7 @@
  *          `g_WaterRippleParams` · `g_WaterRippleControl` 로, 텍스처(`findLayerTexture`)는 엔진 텍스처 칸 `EngineTextureRole::WaterRipple` 로 간다.
  *          그림 전용이다. 부력 · 수면 질의(게임 판정)는 CPU 의 거스트너 식 그대로다. 원천이 `kIdleLimit` 동안 없으면 가라앉은 것으로 보고 쉰다.
  *          발 · 탄 · 강체가 한 번 누른 고리는 이 층이 아니라 표면 변형 층의 물결 채널(`SurfaceDeformSubsystem::applyRipple`)이다. 고리(반지름 0.25 m 안팎)는 이 층의 텍셀(0.25 m)로 풀 수 없고,
- *          그 채널의 칸으로 이 창(64 m)을 CPU 에서 풀면 칸이 너무 많아 나눴다. 물 셰이더는 두 기울기를 차례로 더한다.
+ *          그 채널의 칸(3 cm)으로 이 창(64 m)을 풀면 칸이 400 만 개를 넘어 나눴다. 물 셰이더는 두 기울기를 차례로 더한다.
  *          상태는 씬의 것이다 — 씬이 바뀌거나 비워지면(`RenderFramePacket::_environmentIdentity`) 빈 물에서 다시 시작한다.
  *          프레임 차례: `beginFrame`(걸음 · 창 정하기 — 엔진 상수 시드 앞) → `prepareFrame`(버퍼 · 원천 올리기 — 기록 전) → `simulate`(디스패치 — 프레임 시작).
  */

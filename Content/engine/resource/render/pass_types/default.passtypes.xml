@@ -836,6 +836,9 @@
 		<!-- 물 잔물결 층(항적 · 물거품) 시뮬레이션 컴퓨트입니다(water/water_ripple_simulate.hlsl). 디스패치 하나가 시점을 따라가는 격자 전체의 한 걸음이다(`WaterRippleRenderer`).
 		     물 잔물결 층 시뮬레이션 — 구조 버퍼 둘과 쓰기 전용 RW 텍스처 하나다. 파이프라인 선언 없이 항적 원천이 있는 프레임에 `WaterRippleRenderer` 가 디스패치한다. -->
 		<RenderPassTypeInfo _name="WaterRippleSimulate" _scope="Internal" _execution="EngineCompute" _defaultShader="_shaderWaterRippleSimulate" _computeShader="WaterRippleSimulateShader" />
+		<!-- 표면 변형 층(발자국 · 바퀴 자국 · 젖은 자국 · 수면 물결) 시뮬레이션 컴퓨트입니다(surface/surface_deform_simulate.hlsl). 자국이 있는 타일과 물결만 푼다(`SurfaceDeformLayer`).
+		     표면 변형 층 시뮬레이션 — 구조 버퍼 둘과 쓰기 전용 RW 텍스처 하나다. 파이프라인 선언 없이 층이 있는 씬의 프레임에 `FramePassExecutor` 가 디스패치한다. -->
+		<RenderPassTypeInfo _name="SurfaceDeformSimulate" _scope="Internal" _execution="EngineCompute" _defaultShader="_shaderSurfaceDeformSimulate" _computeShader="SurfaceDeformSimulateShader" />
 		<!-- 뷰마다의 라이트 그리드(클러스터드 라이팅의 빛 목록)를 만드는 컴퓨트(light_grid.hlsl)입니다. 그룹 하나가 뷰 하나입니다.
 		     구조 버퍼 UAV 와 그룹 공유 메모리 원자 연산만 쓴다 — 간접 인자 능력과 무관하다(DX11 도 돈다). -->
 		<RenderPassTypeInfo _name="LightGrid" _scope="Frame" _execution="EngineCompute" _executor="LightGrid" _defaultShader="_shaderLightGrid" _computeShader="LightGridShader" />

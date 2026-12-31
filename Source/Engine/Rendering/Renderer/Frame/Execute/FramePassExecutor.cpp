@@ -26,6 +26,7 @@
 #include "Engine/Rendering/Renderer/Graph/RenderGraphImportedResourceTable.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/Rendering/Renderer/VFX/VFXGPUSimulation.h"
+#include "Engine/World/Environment/Surface/SurfaceDeformLayer.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -70,6 +71,9 @@ namespace sw
         _state._strandHairRenderer.simulate( cmd, _psoManager.getComputePSO( "StrandHairSimulate" ) );
         // 물 잔물결 층도 제 버퍼 · 텍스처를 스스로 전이한다. 물을 그리는 패스보다 먼저 한 걸음을 푼다.
         _state._waterRipple.simulate( cmd, _psoManager.getComputePSO( "WaterRippleSimulate" ) );
+        // 표면 변형 층(자국 · 수면 물결)도 제 버퍼 · 텍스처를 스스로 전이한다. 지면 · 물을 그리는 패스보다 먼저 푼다.
+        if ( _state._surfaceDeform._pLayer != nullptr )
+            _state._surfaceDeform._pLayer->simulate( cmd, _psoManager.getComputePSO( "SurfaceDeformSimulate" ) );
         // 컬링 일감은 프레임 시작에 모은다 — 등록(아래 `registerCullResources`)과 디스패치(GPUCull 패스)가 같은 목록을 본다. 준비되지 않은 추가 뷰를 쉬게 하므로 HZB 등록보다 앞이다.
         _gpuCulling.beginFrame();
         // 이번 프레임에 짓는 뷰의 피라미드 · 가림 타일 — 그래프가 짓기 앞(UAV) · 컬링 앞(SRV) 전이를 낸다. 칸 번호는 `recordFrameHZBs` 와 같다.

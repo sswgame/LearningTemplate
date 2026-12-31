@@ -6,6 +6,7 @@
 #include "Engine/World/Environment/SceneEnvironmentSubsystem.h"
 #include "Engine/World/Environment/Sky/SkyComponent.h"
 #include "Engine/World/Environment/Sky/SkyGradient.h"
+#include "Engine/World/Environment/Surface/SurfaceDeformLayer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Field/WindComponent.h"
@@ -146,15 +147,21 @@ SW_TEST_CASE( SceneEnvironmentTest, SurfaceDeformValueIsClearedWithTheScene )
     SurfaceDeformBinding       binding;
     SW_EXPECT_FALSE( environment.tryGetSurfaceDeform( binding ) );
 
+    SurfaceDeformLayer::Desc desc;
+    desc._resolution = 16;
+    desc._extent     = 1.0f;
+    desc._depthRange = 0.1f;
     SurfaceDeformBinding written;
-    written._params = float4{ 1.0f, 2.0f, 0.5f, 3.0f };
+    written._pLayer      = make_shared<SurfaceDeformLayer>( desc, float2{} );
+    written._frameSerial = 3;
     environment.setSurfaceDeform( written );
     SW_EXPECT_TRUE( environment.tryGetSurfaceDeform( binding ) );
-    SW_EXPECT_NEAR( 3.0f, binding._params._w, 1.0e-6f );
+    SW_EXPECT_TRUE( binding._pLayer == written._pLayer );
+    SW_EXPECT_EQUAL( uint64{ 3 }, binding._frameSerial );
 
     manager.clear( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_FALSE( environment.tryGetSurfaceDeform( binding ) );
-    SW_EXPECT_NEAR( 0.0f, binding._params._w, 1.0e-6f );
+    SW_EXPECT_NULL( binding._pLayer.get() );
 }
 
 SW_TEST_FILE_END()

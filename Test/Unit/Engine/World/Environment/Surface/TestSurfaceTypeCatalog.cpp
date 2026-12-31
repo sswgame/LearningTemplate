@@ -1,4 +1,4 @@
-// SurfaceTypeCatalog — 엔진 팩의 표면 종류 표가 모든 물리 재질을 덮고, 틀린 표(빈 표 · 겹친 이름 · 표에 없는 물 종류 · 틀린 발자국 도장 · 변형 격자 칸 없음)는 로드 때 거절한다(nogpu).
+// SurfaceTypeCatalog — 엔진 팩의 표면 종류 표가 모든 물리 재질을 덮고, 틀린 표(빈 표 · 겹친 이름 · 표에 없는 물 종류 · 틀린 발자국 도장 · 변형 층 칸 수 없음)는 로드 때 거절한다(nogpu).
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"

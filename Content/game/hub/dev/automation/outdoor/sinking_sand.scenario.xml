@@ -25,8 +25,8 @@
 	<Expect watch="Zone.Value" target="Walker" key="zoneDepth01" near="1" tolerance="0.05"/>
 	<Expect watch="Surface.MoveScale" target="Walker" atMost="0.75"/>
 	<Expect watch="Zone.Modules" target="Quicksand" is="sink,engulf,release,downflow,npcAvoid,rim"/>
-	<Expect watch="Surface.DeformDepth" key="8 0" atLeast="0.05"/>
-	<Expect watch="Surface.DeformDepth" key="8 0.6" atMost="-0.02"/>
+	<WaitUntil watch="Surface.DeformDepth" key="8 0" atLeast="0.05" timeoutFrames="60"/>
+	<WaitUntil watch="Surface.DeformDepth" key="8 0.6" atMost="-0.02" timeoutFrames="30"/>
 
 	<DevCommand line="exec Walker jump 4"/>
 	<WaitUntil watch="Zone.EscapeCount" target="Walker" equals="1" timeout="1"/>

@@ -16,6 +16,7 @@ namespace sw
     SW_COMPUTE_SHADER( MeshSkinShader );
     SW_COMPUTE_SHADER( StrandHairSimulateShader );
     SW_COMPUTE_SHADER( WaterRippleSimulateShader );
+    SW_COMPUTE_SHADER( SurfaceDeformSimulateShader );
     SW_COMPUTE_SHADER( LightGridShader );
     SW_COMPUTE_SHADER( HZBBuildShader );
     SW_COMPUTE_SHADER( VFXSimulationShader );

@@ -2,8 +2,7 @@
 <!--
   부하 시나리오 — 표면 변형 도장(눈 · 모래 자국)의 CPU 비용을 잰다(무대 load/surface_stamps/surface_stamps_load): 걷는 것 {scale} 개가 프레임마다 띠 도장 하나씩을 찍는다.
   512 개면 초당 약 3 만 개이고, 실제 걸음(0.1 m 마다 한 번)으로는 2 천 명쯤에 해당하는 상한이다.
-  볼 값: GT.SurfaceDeform.stampTrails(도장 찍기) · GT.Scene.service.SurfaceDeformSubsystem(칸 메우기 · 바뀐 칸 올리기). 이 값이 1 ms 를 넘으면 도장 · 메우기를
-  컴퓨트로 옮기고(docs/NEXT.md 컴퓨트 셰이더 후보), 아니면 CPU 격자를 그대로 둔다. 걷는 것은 오브젝트가 아니라 자리 계산이라 생성 · 삭제 단계가 없다.
+  볼 값: GT.SurfaceDeform.stampTrails(도장을 목록에 넣기) · GT.Scene.service.SurfaceDeformSubsystem(프레임 게시). 칸의 계산은 렌더 프레임의 컴퓨트(surface_deform_simulate.hlsl)다. 걷는 것은 오브젝트가 아니라 자리 계산이라 생성 · 삭제 단계가 없다.
   실행: ctest -L ^load$ -R testbed.load.surface_stamps · App -scenario=dev/game/automation/testbed/load/surface_stamps.scenario.xml -scenario-scale=512 -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.surface_stamps" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">

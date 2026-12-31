@@ -25,9 +25,8 @@ namespace sw
     /**
      * @class SurfaceTrailLoadComponent
      * @brief 걷는 것 N 개(`-gv_stressTestSurfaceTrailWalkers`)가 프레임마다 띠 도장 하나씩을 표면 변형 층에 찍게 합니다(부하 시나리오 `load/surface_stamps`).
-     * @details 오브젝트를 만들지 않고 자리만 계산해 `SurfaceDeformSubsystem::applySegmentStamp` 를 부른다 — 재는 것은 도장(격자 칸 쓰기 · 바뀐 칸 올리기)의 비용이다.
+     * @details 오브젝트를 만들지 않고 자리만 계산해 `SurfaceDeformSubsystem::applySegmentStamp` 를 부른다 — 재는 것은 도장의 비용(CPU 는 목록 넣기와 타일 나누기, GPU 는 타일마다 찍기)이다.
      *          걷는 것마다 격자 칸 가운데를 중심으로 원을 돈다. 찍기는 틱 뒤 게임 스레드에서 한다(씬 서브시스템은 병렬 틱에서 부르지 않는다).
-     *          도장을 컴퓨트로 옮길지는 이 시나리오의 `GT.Scene.service.SurfaceDeformSubsystem` · `GT.SurfaceDeform.stampTrails` 값으로 정한다(docs/NEXT.md 컴퓨트 셰이더 후보).
      */
     REFLECT()
     class SurfaceTrailLoadComponent : public Component

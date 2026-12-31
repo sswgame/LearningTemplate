@@ -20,7 +20,7 @@
 	  _sound      오디오 이벤트 — 이벤트 라이브러리는 게임 것이라 엔진 표는 비워 두고 게임이 덮어쓰기 층으로 적는다(사격장: game/layers/shooter_3d/surface_reactions).
 	땅의 젖음은 지면 머티리얼이 젖는 바로 그 값이다 — 파라미터 묶음 _wetnessCollection 의 _wetnessParameter x(날씨 Weather.x)와 지형 레이어의 늘 젖음 중 큰 쪽.
 	변형 층은 카메라 앞 _deformExtent m 정사각 창을 _deformResolution 칸(640 / 20 m = 3 cm)으로 나누고 _deformDepthRange m 까지 담는다.
-	창을 벗어난 자국은 _deformStoreByteCount 바이트까지 보관했다가 창이 돌아오면 그동안 메워진 만큼을 빼고 되살린다(넘치면 오래된 타일부터 버림).
+	창을 벗어난 자국은 32 칸 정사각 타일(GPU 메모리 16 KB)째로 _deformStoreByteCount 바이트까지 남겼다가 창이 돌아오면 그동안 메워진 만큼을 빼고 되살린다(넘치면 오래전에 벗어난 타일부터 버림).
 	물결은 _rippleSpeed m/s 로 퍼지고 _rippleDamping(1/초 — 고리 높이가 2 / 값 초마다 1/e)으로 잦아든다. 속도 0 은 물결을 끈다. 칸 크기가 풀 수 없는 속도는 읽기 오류다.
 	_zoneProfile 은 그 표면에 디딘 · 닿은 · 잠긴 것에 거는 지역 프로필(*.zone.xml)이다. 엔진 표는 비워 두고 게임이 덮어쓰기 층으로 얹는다(Hub: game/layers/hub/zones) —
 	프로필이 그 게임의 이펙트를 부르기 때문이다. Lava · Sea 는 액체(WaterBodyComponent _surfaceType)가 내는 종류, Thorns 는 물리 재질이다.

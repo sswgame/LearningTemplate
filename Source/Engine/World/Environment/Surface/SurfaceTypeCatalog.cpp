@@ -3,6 +3,7 @@
 #include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
@@ -16,8 +17,9 @@
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Rendering/Graphics/Material/MaterialParameterCollection.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/World/Environment/Surface/SurfaceDeformGrid.h"
 #include "Engine/World/Object/Component/TagContainer.h"
+
+#include "shared/surface/surface_deform_math.hlsli"
 
 namespace sw
 {
@@ -29,7 +31,7 @@ namespace sw
             SW_LOG_ERROR_ID( "Surface.TypeTableEmpty", "%#: no surface types in <_listType>", path );
             bOk = false;
         }
-        // 칸 · 범위(이동 계수 0..1, 도장 칸 >= 0, 변형 격자 크기)는 PROPERTY 가 정본이고 `loadDesc` 가 본다. 여기서는 칸 사이의 규칙만 본다.
+        // 칸 · 범위(이동 계수 0..1, 도장 칸 >= 0, 변형 층 크기)는 PROPERTY 가 정본이고 `loadDesc` 가 본다. 여기서는 칸 사이의 규칙만 본다.
         _mapTypeIndex.clear();
         _mapTypeIndex.reserve( _listType.size() );
         for ( size_t typeIndex = 0; typeIndex < _listType.size(); ++typeIndex )
@@ -89,7 +91,9 @@ namespace sw
             bOk = false;
         }
         // 물결 속도는 칸 크기에 묶인다 — 풀 수 없는 조합을 줄인 속도로 대신 돌리지 않고 여기서 멈춘다.
-        if ( bOk && SurfaceDeformGrid::isRippleMediumStable( _deformExtent / static_cast<float32>( _deformResolution ), _rippleSpeed ) == false )
+        const float32 rippleStepCount =
+            shadermath::SurfaceDeformMath::computeRippleStepCount( _deformExtent / static_cast<float32>( _deformResolution ), _rippleSpeed, constant::time::kDefaultFixedStepSeconds );
+        if ( bOk && rippleStepCount > shadermath::kSurfaceRippleMaxStepCount )
         {
             SW_LOG_ERROR_ID( "Surface.RippleSpeedUnstable", "%#: _rippleSpeed %# m/s 는 변형 층의 칸 크기(_deformExtent %# m / _deformResolution %#)에서 풀 수 없습니다 — 속도를 낮추거나 칸을 키우세요", path,
                              _rippleSpeed, _deformExtent, _deformResolution );

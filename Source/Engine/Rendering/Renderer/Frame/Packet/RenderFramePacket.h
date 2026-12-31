@@ -135,7 +135,7 @@ namespace sw
         vector<WaterWakeDrawData> _listWaterWake{};
         /** @brief 씬의 마스크 볼륨(`MaskVolumeComponent::collectGPUElements`) 원소입니다. 렌더러가 라이트 버퍼의 그림자 타일 뒤에 붙인다(binding_slots.hlsli 10 절 SW_MASK_*). */
         vector<GPULight> _listMaskVolume{};
-        /** @brief 씬의 표면 변형 층(`SurfaceDeformSubsystem`)입니다. 핸들이 비면 층이 없고 셰이더는 정점을 옮기지 않는다(`g_SurfaceDeformParams.z` 가 0). */
+        /** @brief 씬의 표면 변형 층(`SurfaceDeformSubsystem`)과 그 층의 프레임 번호입니다. 렌더러가 그 번호까지의 자국을 컴퓨트로 푼다(`SurfaceDeformLayer`). 비면 층이 없고 셰이더는 정점을 옮기지 않는다(`g_SurfaceDeformParams.z` 가 0). */
         SurfaceDeformBinding _surfaceDeform{};
         /** @brief 씬의 비 가림 맵 값(`RainOcclusionComponent`)입니다. 해상도가 0 이면 맵이 없다(컴포넌트 없음 · 품질이 껐다). */
         RainOcclusionSettings _rainOcclusion{};

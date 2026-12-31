@@ -2,11 +2,11 @@
  * surface_deform_layer.hlsli — 씬의 표면 변형 층(C++ SurfaceDeformSubsystem)을 읽는 함수 묶음. 지면(surface_deform.hlsl) · 지형(terrain.hlsl) · 물(water.hlsl)이 같은 식을 쓴다.
  *
  * 층은 머티리얼 칸이 아니라 패스가 거는 값이다 — 엔진 텍스처 칸 SurfaceDeform(g_SurfaceDeformIndex)과 엔진 상수 g_SurfaceDeformParams(창)를
- * 씬 지오메트리 패스마다 한 번 건다(C++ FrameGraphExecutor::registerInstanceBuffer · FrameRenderer::updateEngineConstants). 그래서 정점 셰이더와 그림자 패스가
+ * 씬 지오메트리 패스마다 한 번 건다(C++ FrameGraphExecutor::registerSurfaceDeformLayer · FrameRenderer::updateEngineConstants). 그래서 정점 셰이더와 그림자 패스가
  * 같은 오프셋을 읽는다(언리얼 런타임 가상 텍스처 변위 · 유니티 Shader.SetGlobalTexture 와 같은 자리).
  *
- * 텍스처 인코딩(C++ SurfaceDeformGrid): R = 1 - 꺼짐 / 범위, G = 1 - 솟음 / 범위 — 높이 = (R - G) × 범위, B = 1 - 젖음(젖은 발자국). RGB 는 흰색이 평평 · 마름이다.
- * A 는 수면의 물결(발 · 탄 · 강체가 물을 누른 자리가 고리로 퍼진다 — C++ 물결 채널)이다: v = 2A - 1 이 부호 있는 제곱근 눈금이라 물결 높이 = v × |v| × 범위. 물(water.hlsl)이 기울기만 읽는다.
+ * 텍스처 인코딩(SurfaceDeformMath::encode* 로 surface_deform_simulate.hlsl 이 쓴다): R = 1 - 꺼짐 / 범위, G = 1 - 솟음 / 범위 — 높이 = (R - G) × 범위, B = 1 - 젖음(젖은 발자국). RGB 는 흰색이 평평 · 마름이다.
+ * A 는 수면의 물결(발 · 탄 · 강체가 물을 누른 자리가 고리로 퍼진다 — surface_deform_simulate.hlsl 의 물결)이다: v = 2A - 1 이 부호 있는 제곱근 눈금이라 물결 높이 = v × |v| × 범위. 물(water.hlsl)이 기울기만 읽는다.
  * 비가 오면 꺼진 자리(발자국 · 바퀴 자국)에 물이 고인다 — `computePuddleFill` 이 깊이 × 젖음으로 웅덩이 양을 낸다(높이장을 고치지 않고 그림으로만).
  * 창 = (최소 x, 최소 z, 1 / 너비, 깊이 범위)이고 창 밖은 0, 가장자리는 서서히 0 으로 줄인다(창이 옮겨 갈 때 자국이 끊겨 보이지 않게).
  * 층이 없으면(찍은 적 없음 · 텍스처가 아직 올라가지 않음) 인덱스가 무효이거나 창 z 가 0 이라 높이 0 이다.
@@ -116,7 +116,7 @@ static float SurfaceDeformLayer::sampleChannel( float2 worldXZ, bool bRipple )
 
 /**
  * @brief 월드 (x, z) 에서 층의 한 채널(`sampleChannel`)의 기울기(dh/dx, dh/dz)입니다. 중앙 차분 간격은 텍셀 하나다. 층이 걸렸을 때만 부른다.
- * @details 텍셀 크기는 창 너비 / 텍스처 한 변이다(C++ SurfaceDeformGrid 의 칸 크기와 같다).
+ * @details 텍셀 크기는 창 너비 / 텍스처 한 변이다(C++ SurfaceDeformLayer 의 칸 크기와 같다).
  */
 static float2 SurfaceDeformLayer::computeSlope( float2 worldXZ, bool bRipple )
 {

@@ -270,10 +270,10 @@ namespace sw
         {
             if ( IShaderResourceSink* const pSink = IShaderResourceSink::getTarget().get() )
                 pSink->onStructuredViewReleased( *pDevice, _srv );
-            pDevice->unregisterBindlessResource( _srv );
+            pDevice->releaseBindlessIndex( _srv );
         }
         if ( _uav != kInvalidDescriptorIndex )
-            pDevice->unregisterBindlessUAV( _uav );
+            pDevice->releaseBindlessIndex( _uav );
         pDevice->releaseHandle( _buffer );
         *this = RHIStructuredBuffer{};
     }

@@ -35,7 +35,7 @@
 	<Expect watch="Surface.ObjectFootstepSoundOn" target="Walker" key="Dirt" is="Footstep.Dirt"/>
 	<Expect watch="VFX.PoolPlayed" key="guid:d9b3a550d2c0414db84de09b6269700d" atLeast="1"/>
 	<Expect watch="Surface.FootprintPlaced" atLeast="2"/>
-	<Expect watch="Surface.DeformDeepestNear" key="0 -12.6 0.6" atLeast="0.008"/>
+	<WaitUntil watch="Surface.DeformDeepestNear" key="0 -12.6 0.6" atLeast="0.008" timeoutFrames="60"/>
 	<AdvanceSimulation frames="1"/> <!-- 판정과 다음 자리 옮기기를 다른 프레임에 둔다(프레임 경계) -->
 	<DevCommand line="object.place Walker 0 0.05 -11.4"/>
 	<WaitUntil watch="Surface.ObjectFootstepCount" target="Walker" key="Dirt" atLeast="8" timeout="5"/>
@@ -63,7 +63,7 @@
 	<Expect watch="VFX.PoolPlayed" key="guid:33fcdf06a30b4593ad8c78e306cdc568" atLeast="2"/>
 	<Expect watch="VFX.PoolSize" key="guid:33fcdf06a30b4593ad8c78e306cdc568" atMost="16"/>
 	<Expect watch="Surface.Ripples" atLeast="2"/> <!-- 물을 디딘 걸음마다 고리 하나(Water 발걸음 줄의 _ripple) -->
-	<Expect watch="Surface.RippleTexels" atLeast="1"/>
+	<WaitUntil watch="Surface.RippleTexels" atLeast="1" timeoutFrames="60"/>
 
 	<!-- ④ 웅덩이 → 돌: 젖은 발자국 -->
 	<AdvanceSimulation frames="1"/>
@@ -71,7 +71,7 @@
 	<WaitUntil watch="Surface.WetPrintPlaced" atLeast="2" timeout="5"/>
 	<Expect watch="Surface.ObjectLastFootstep" target="Walker" is="Stone"/>
 	<Expect watch="Surface.ObjectLastFootstepState" target="Walker" is="dry"/>
-	<Expect watch="Surface.DeformWetTexels" atLeast="1"/>
+	<WaitUntil watch="Surface.DeformWetTexels" atLeast="1" timeoutFrames="60"/>
 
 	<!-- ⑤ 진흙 -->
 	<AdvanceSimulation frames="1"/>
@@ -139,7 +139,7 @@
 	<Screenshot file="rain_rings_again.ppm"/>
 	<!-- ⑩ 상호작용 물결: 시간이 멈춘 채 웅덩이(x ±1.5, z -10 ~ -6)를 누른다. 눌린 자국은 퍼지지 않고 그 자리에 있어 again 과 이 한 가지만 다르다 -->
 	<DevCommand line="surface.ripple 0 -7.2 0.08 1.2"/>
-	<Expect watch="Surface.RippleTexels" atLeast="1"/>
+	<WaitUntil watch="Surface.RippleTexels" atLeast="1" timeoutFrames="60"/>
 	<Screenshot file="puddle_ripple.ppm"/>
 	<Variable name="gv_timeScale" value="1"/>
 	<ExpectImagesDiffer first="rain_rings_on.ppm" second="rain_rings_off.ppm" region="0.25,0.7,0.66,1" minDiffering="0.002" fullResolution="true"/> <!-- 링은 화소 단위 무늬라 골든 크기로 줄이면 평균이 지운다. 영역은 웅덩이 자리(링이 생기는 곳) — 멈춘 시간의 두 장이 0 % 라 잡음 바닥이 0 이다 -->

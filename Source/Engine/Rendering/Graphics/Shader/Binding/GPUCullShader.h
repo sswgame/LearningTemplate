@@ -95,6 +95,15 @@ namespace sw
         ComputeShaderUAV    _state{ "g_WaterRippleStateRW" };
     };
 
+    /** @brief surface/surface_deform_simulate.hlsl — 출력 텍스처는 RW 칸 0 이다(`bindComputeRWTexture` 가 건다. 표 밖). */
+    struct SurfaceDeformSimulateShader
+    {
+        static constexpr ComputeRWTextureSlot kOutputSlot = ComputeRWTextureSlot::Slot0;
+
+        ComputeShaderBuffer _jobs{ "g_SurfaceDeformJobs" };
+        ComputeShaderUAV    _state{ "g_SurfaceDeformStateRW" };
+    };
+
     /** @brief light_grid.hlsl */
     struct LightGridShader
     {

@@ -56,7 +56,7 @@ namespace sw
          */
         const IdentityToken& getIdentity() const { return _identity; }
 
-        /** @brief 표면 변형 값을 씁니다(텍스처가 선 뒤 — `SurfaceDeformSubsystem::update`). */
+        /** @brief 표면 변형 값을 씁니다(프레임을 게시한 뒤 — `SurfaceDeformSubsystem::update`). */
         void setSurfaceDeform( const SurfaceDeformBinding& binding );
         /** @brief 표면 변형 값을 비웁니다(층 없음 — 셰이더가 정점을 옮기지 않는다). */
         void clearSurfaceDeform();
@@ -67,7 +67,7 @@ namespace sw
         [[nodiscard]] bool tryGetFog( const float3& viewPosition, FogSettings& outSettings ) const;
         /** @brief 이 씬의 비 가림 맵 값입니다(`RainOcclusionComponent::tryGetRainOcclusion`). 없으면 false 입니다. */
         [[nodiscard]] bool tryGetRainOcclusion( RainOcclusionSettings& outSettings ) const;
-        /** @brief 표면 변형 층입니다. 값이 없으면 빈 값(핸들 없음)을 쓰고 false 입니다. */
+        /** @brief 표면 변형 층입니다. 값이 없으면 빈 값(층 없음)을 쓰고 false 입니다. */
         [[nodiscard]] bool tryGetSurfaceDeform( SurfaceDeformBinding& outBinding ) const;
         /**
          * @brief 이번 프레임의 전역 머티리얼 값입니다(렌더 패킷이 싣는다). 처음 부를 때 날씨 묶음(`EngineDefaultAssets::_materialGlobals`)을 받아 쥡니다.

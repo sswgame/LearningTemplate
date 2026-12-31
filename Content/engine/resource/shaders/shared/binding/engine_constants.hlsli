@@ -54,7 +54,7 @@
     X( float4, FogColorDensity ) /* 안개 색(rgb), 밀도 */ \
     X( float4, FogHeightParams ) /* 높이 감쇠, 기준 높이, 시작 거리, 최대 불투명도 */ \
     X( float4, FogInscatter )    /* 방향광 산란 색 × 세기(rgb), 지수 */ \
-    /* 표면 변형 층의 창(C++ SurfaceDeformBinding::_params): 창 최소 x, 창 최소 z, 1 / 창 너비, 깊이 범위. z 가 0 이면 층이 없다. 텍스처는 엔진 칸 SurfaceDeform. */ \
+    /* 표면 변형 층의 창(C++ SurfaceDeformLayer::makeShaderParams): 창 최소 x, 창 최소 z, 1 / 창 너비, 깊이 범위. z 가 0 이면 층이 없다. 텍스처는 엔진 칸 SurfaceDeform. */ \
     /* 지면 · 지형의 정점 셰이더와 그림자 패스가 같은 값을 읽는다 */ \
     X( float4, SurfaceDeformParams ) \
     /* 물 잔물결 층(C++ WaterRippleRenderer, water/water_ripple.hlsli). 텍스처는 엔진 칸 WaterRipple */ \

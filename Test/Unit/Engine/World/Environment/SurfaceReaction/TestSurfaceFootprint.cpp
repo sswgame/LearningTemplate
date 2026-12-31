@@ -3,6 +3,7 @@
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -23,11 +24,13 @@
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
+#include "shared/surface/surface_deform_math.hlsli"
+
 #include "Foundation/Reflection/ReflectedFieldRead.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-#include "Unit/Engine/World/Environment/Surface/SurfaceDeformGridTestAccess.h"
+#include "Unit/Engine/World/Environment/Surface/SurfaceDeformLayerTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
@@ -206,9 +209,8 @@ SW_TEST_CASE( SurfaceFootprintTest, FootstepNotifyCastsFromTheSocketAndPlaysItsR
 SW_TEST_CASE( SurfaceFootprintTest, OnlyFootprintRowsStampTheLayer )
 {
     if constexpr ( build::kWithClientCode == false )
-        SW_TEST_SKIP( "전용 서버는 변형 격자를 두지 않는다" );
+        SW_TEST_SKIP( "전용 서버는 변형 층을 두지 않는다" );
     GameObjectManager                        manager;
-    SurfaceDeformSubsystem&                  deform = manager.getSubsystem<SurfaceDeformSubsystem>();
     const SharedAssetRef<SurfaceTypeCatalog> pTable = SurfaceTypeCatalog::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
     const SurfaceTypeDef* pSnow  = pTable->findType( "Snow" );
@@ -220,12 +222,15 @@ SW_TEST_CASE( SurfaceFootprintTest, OnlyFootprintRowsStampTheLayer )
     SurfaceFootprintSubsystem& footprints  = manager.getSubsystem<SurfaceFootprintSubsystem>();
     footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentStone, float3{ 0.0f, 0.0f, 2.0f }, 0.0f ), *pTable, 0.0f, nullptr );
     SW_EXPECT_EQUAL( 0u, SurfaceFootprintSubsystemTestAccess::getPlacedCount( footprints ) );
-    SW_EXPECT_NEAR( 0.0f, deform.getHeightAt( 0.0f, 2.0f ), 1.0e-6f );
+    SW_EXPECT_TRUE( test::SurfaceDeformSubsystemTestAccess::takeMarks( manager ).empty() );
     footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentSnow, float3{ 0.0f, 0.0f, 2.0f }, 0.0f ), *pTable, 0.0f, nullptr );
     SW_EXPECT_EQUAL( 1u, SurfaceFootprintSubsystemTestAccess::getPlacedCount( footprints ) );
     const SurfaceReactionDef* const pSnowStep = pSnow->findReaction( SurfaceEvent::Footstep, false, TagContainer{}, SurfaceContact{} );
     SW_REQUIRE_NOT_NULL( pSnowStep );
-    SW_EXPECT_TRUE( deform.getHeightAt( 0.0f, 2.0f ) < -0.5f * pSnowStep->_footprint._depth );
+    const vector<SurfaceDeformLayer::Mark> listMark = test::SurfaceDeformSubsystemTestAccess::takeMarks( manager );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listMark.size() );
+    SW_EXPECT_NEAR( 2.0f, static_cast<float32>( listMark[0]._centerZ ), 1.0e-5f );
+    SW_EXPECT_NEAR( pSnowStep->_footprint._depth, listMark[0]._amount, 1.0e-6f );
     SW_EXPECT_EQUAL( 1u, SurfaceFootprintSubsystemTestAccess::getSceneRecord( footprints ).getCount( hashed_string( "Snow" ) ) );
 }
 
@@ -235,7 +240,6 @@ SW_TEST_CASE( SurfaceFootprintTest, OnlyFootprintRowsStampTheLayer )
 SW_TEST_CASE( SurfaceFootprintTest, WetFeetLeaveFadingWetPrintsThatDry )
 {
     GameObjectManager                      manager;
-    SurfaceDeformSubsystem&                deform     = manager.getSubsystem<SurfaceDeformSubsystem>();
     SurfaceFootprintSubsystem&             footprints = manager.getSubsystem<SurfaceFootprintSubsystem>();
     const SharedAssetRef<SurfaceTypeCatalog> pTable     = SurfaceTypeCatalog::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
@@ -262,21 +266,23 @@ SW_TEST_CASE( SurfaceFootprintTest, WetFeetLeaveFadingWetPrintsThatDry )
         footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentStone, float3{ 0.0f, 0.0f, 1.0f + static_cast<float32>( step ) }, 0.0f ), *pTable, 0.0f, pPerson );
     }
     SW_EXPECT_EQUAL( pTable->_wetFeetSteps - 1, SurfaceFootprintSubsystemTestAccess::getWetPrintCount( footprints ) );
-    const float32 first = test::SurfaceDeformSubsystemTestAccess::getGrid( deform ).getWetnessAt( 0.0f, 1.0f );
-    const float32 later = test::SurfaceDeformSubsystemTestAccess::getGrid( deform ).getWetnessAt( 0.0f, 2.0f );
-    SW_EXPECT_TRUE( first > 0.0f );
-    SW_EXPECT_TRUE( 0.0f < later && later < first );
-    SW_EXPECT_NEAR( 0.0f, test::SurfaceDeformSubsystemTestAccess::getGrid( deform ).getWetnessAt( 0.0f, 1.0f + static_cast<float32>( steps - 1 ) ), 1.0e-6f );
     // 걸은 오브젝트를 모르면 젖은 발이 없다.
     footprints.addFootstep( SurfaceFootprintTestUtil::makeSample( silentStone, float3{ 3.0f, 0.0f, 0.0f }, 0.0f ), *pTable, 0.0f, nullptr );
-    SW_EXPECT_NEAR( 0.0f, test::SurfaceDeformSubsystemTestAccess::getGrid( deform ).getWetnessAt( 3.0f, 0.0f ), 1.0e-6f );
-    // 마름: 가장 젖은 자국(≤ 1)도 1 / _wetPrintDrySpeed 초 뒤면 마른다.
-    const uint32 frames = static_cast<uint32>( 60.0f / pTable->_wetPrintDrySpeed ) + 2;
-    for ( uint32 frame = 0; frame < frames; ++frame )
+    SW_EXPECT_EQUAL( pTable->_wetFeetSteps - 1, SurfaceFootprintSubsystemTestAccess::getWetPrintCount( footprints ) );
+
+    const vector<SurfaceDeformLayer::Mark> listMark = test::SurfaceDeformSubsystemTestAccess::takeMarks( manager );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( pTable->_wetFeetSteps - 1 ), listMark.size() );
+    float32 lastAmount = MathUtil::kMaxFloat32;
+    for ( size_t index = 0; index < listMark.size(); ++index )
     {
-        deform.update( GameSeconds{ 1.0f / 60.0f } );
+        const SurfaceDeformLayer::Mark& print = listMark[index];
+        SW_EXPECT_EQUAL( SW_SURFACE_MARK_WET, print._type );
+        SW_EXPECT_NEAR( 1.0f + static_cast<float32>( index ), static_cast<float32>( print._centerZ ), 1.0e-5f );
+        SW_EXPECT_TRUE( 0.0f < print._amount && print._amount < lastAmount );
+        // 마름: 가장 젖은 자국(≤ 1)도 1 / _wetPrintDrySpeed 초 안에 마른다.
+        SW_EXPECT_TRUE( print._expireTime <= 1.0 / static_cast<float64>( pTable->_wetPrintDrySpeed ) );
+        lastAmount = print._amount;
     }
-    SW_EXPECT_EQUAL( 0u, test::SurfaceDeformGridTestAccess::countWetTexels( test::SurfaceDeformSubsystemTestAccess::getGrid( deform ) ) );
 }
 
 /**
@@ -309,9 +315,9 @@ SW_TEST_CASE( SurfaceFootprintTest, VanishedObjectRecordsAreRemoved )
 }
 
 /**
- * @brief [SurfaceFootprintTest] 물을 디딘 발은 수면에 물결을 내고(표의 물 종류 발걸음 줄의 `_ripple`) 돌을 디딘 발은 내지 않는다 — 물결은 프레임이 지나면 잦아든다
+ * @brief [SurfaceFootprintTest] 물을 디딘 발은 수면에 물결을 내고(표의 물 종류 발걸음 줄의 `_ripple`) 돌을 디딘 발은 내지 않는다(잦아드는 것은 SurfaceDeformLayerTest 가 본다)
  */
-SW_TEST_CASE( SurfaceFootprintTest, WaterFootstepRaisesARippleThatDiesDown )
+SW_TEST_CASE( SurfaceFootprintTest, OnlyWaterFootstepsRaiseARipple )
 {
     GameObjectManager                        manager;
     SurfaceDeformSubsystem&                  deform     = manager.getSubsystem<SurfaceDeformSubsystem>();
@@ -332,13 +338,6 @@ SW_TEST_CASE( SurfaceFootprintTest, WaterFootstepRaisesARippleThatDiesDown )
         return;
     }
     SW_EXPECT_EQUAL( 1u, test::SurfaceDeformSubsystemTestAccess::getRippleCount( deform ) );
-    SW_EXPECT_TRUE( test::SurfaceDeformSubsystemTestAccess::getGrid( deform ).getRippleHeightAt( 0.0f, 0.0f ) < 0.0f );
-    SW_EXPECT_TRUE( test::SurfaceDeformGridTestAccess::countRippleTexels( test::SurfaceDeformSubsystemTestAccess::getGrid( deform ) ) > 0 );
-    for ( uint32 frame = 0; frame < 600; ++frame )
-    {
-        deform.update( GameSeconds{ 1.0f / 60.0f } );
-    }
-    SW_EXPECT_EQUAL( 0u, test::SurfaceDeformGridTestAccess::countRippleTexels( test::SurfaceDeformSubsystemTestAccess::getGrid( deform ) ) );
 }
 
 SW_TEST_FILE_END()

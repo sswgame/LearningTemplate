@@ -67,6 +67,7 @@ namespace sw
     {
         BindlessResource = 0, ///< `registerBindlessBufferSRV` 가 돌려준 인덱스이며 `unregisterBindlessResource` 로 해제한다.
         BindlessTexture,      ///< `registerBindlessTexture` 가 돌려준 인덱스이며 `unregisterBindlessTexture` 로 해제한다.
+        BindlessUAV,          ///< `registerBindlessBufferUAV` · `registerBindlessTextureUAV` 가 돌려준 인덱스이며 `unregisterBindlessUAV` 로 해제한다.
         Buffer,               ///< `RHIBufferHandle`
         Texture,              ///< `RHITextureHandle`
         PipelineState,        ///< `RHIPipelineStateHandle`
@@ -92,6 +93,11 @@ namespace sw
             case RHIHandleType::BindlessTexture:
             {
                 unregisterBindlessTexture( RHITextureSRVIndex{ packed } );
+                return;
+            }
+            case RHIHandleType::BindlessUAV:
+            {
+                unregisterBindlessUAV( RHIUnorderedAccessIndex{ packed } );
                 return;
             }
             case RHIHandleType::Buffer:
@@ -782,9 +788,14 @@ namespace sw
         releaseHandleInternal( RHIHandleType::BindlessResource, index );
     }
 
+    void IRHIDevice::releaseBindlessIndex( RHIUnorderedAccessIndex index )
+    {
+        releaseHandleInternal( RHIHandleType::BindlessUAV, index );
+    }
+
     void IRHIDevice::releaseHandleInternal( RHIHandleType type, uint64 packed )
     {
-        const bool bBindless = type == RHIHandleType::BindlessResource || type == RHIHandleType::BindlessTexture;
+        const bool bBindless = type == RHIHandleType::BindlessResource || type == RHIHandleType::BindlessTexture || type == RHIHandleType::BindlessUAV;
         if ( packed == 0 && bBindless == false )
             return;
         const ScopedRHIDeviceMemoryTag memoryScope{};                                        // 미룬 해제 줄 · 해제 큐 · 백엔드의 빈 번호 목록은 놓는 쪽(에셋 언로드)의 것이 아니다

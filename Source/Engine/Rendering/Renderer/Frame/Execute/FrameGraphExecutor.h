@@ -514,7 +514,7 @@ namespace sw
         /**
          * @brief 표면 변형 층의 높이 텍스처를 "SurfaceDeform" 이름으로 겁니다. 모든 패스에 겁니다(창 `g_SurfaceDeformParams` 가 프레임 시드로 모든 패스에 가므로 칸도 같이 간다).
          * @details 인스턴스 버퍼 등록에 두었을 때 DX11 · GL 에서 칸이 비었다 — 그 등록은 인스턴스 그리기에서만 불리고 에뮬 칸을 거는 `bindEngineTextures`
-         *          보다 뒤였다. 창만 켜지고 칸이 빈 채 지형 · 지면이 평평했다. 텍스처가 올라가기 전에는 걸지 않는다(창도 0 — `FrameRenderer::updateEngineConstants`).
+         *          보다 뒤였다. 창만 켜지고 칸이 빈 채 지형 · 지면이 평평했다. 텍스처를 풀기 전에는 걸지 않는다(창도 0 — `FrameRenderer::updateEngineConstants`).
          */
         void registerSurfaceDeformLayer( FramePassContext& context ) const;
         /** @brief 가상 그림자의 페이지 풀을 `VirtualShadowPool` 역할로 겁니다. 페이지를 그리는 동안(`drawVirtualShadowPages`)은 부르지 않습니다 — 풀이 그때의 깊이 타깃이다. */

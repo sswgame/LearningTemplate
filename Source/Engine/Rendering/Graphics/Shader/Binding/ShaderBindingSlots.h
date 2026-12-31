@@ -819,6 +819,7 @@ namespace sw
             { cbname::kRootConstants, sizeof( shadermath::NanCheckRootConstants ), "engine/shaders/gpu/gpu_nan_check.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::MeshletCullRootConstants ), "engine/shaders/gpu/meshlet_cull.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::WaterRippleRootConstants ), "engine/shaders/water/water_ripple_simulate.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::SurfaceDeformRootConstants ), "engine/shaders/surface/surface_deform_simulate.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::RHIContractRootConstants ), "engine/shaders/common/rhi_contract.hlsl" },
             // 숫자 줄 — C++ 쪽 static_assert 가 본다(단어 하나 · 단어 배열 패커 · 에디터 셰이더)
             { cbname::kRootConstants, 4, "engine/shaders/post/depth_history.hlsl" }, // FramePassExecutor::drawDepthCopy
@@ -913,7 +914,7 @@ namespace sw
             /**
              * @brief 정점 단계도 읽는 엔진 텍스처 칸(t#)입니다 — 표면 변형 층이 지면 · 지형의 정점을 내린다(언리얼 RVT 변위 · 유니티 `SetGlobalTexture` 자리).
              * @details 다른 칸은 픽셀 단계만 읽어 DX11 이 정점 단계에 걸지 않는다 — 렌더 타깃이 되는 칸을 정점 단계에 걸면 픽셀 SRV 하자드 추적 밖에 남는다.
-             *          이 칸은 CPU 텍스처라 렌더 타깃이 되지 않는다. GL 유닛은 모든 단계가 보고, DX12 · Vulkan 은 bindless 다.
+             *          이 칸은 컴퓨트 출력이라 렌더 타깃이 되지 않고, UAV 로 옮길 때 DX11 이 정점 단계의 SRV 도 뗀다. GL 유닛은 모든 단계가 보고, DX12 · Vulkan 은 bindless 다.
              */
             inline constexpr uint32 kVertexStageEngineTexture = kEngineTexture0 + static_cast<uint32>( EngineTextureRole::SurfaceDeform );
 

@@ -84,6 +84,7 @@
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/World/Environment/Surface/SurfaceDeformLayer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -2033,10 +2034,10 @@ namespace sw
 
     void FrameGraphExecutor::registerSurfaceDeformLayer( FramePassContext& context ) const
     {
-        if ( _state._surfaceDeform._texture.isReady() == false )
-            return;
-        const Texture2D* pDeform = _state._surfaceDeform._texture.getOperation()->getTexture();
-        context._resourceRegistry.registerTexture( EngineTextureRole::SurfaceDeform, pDeform->getHandle(), pDeform->getSRV() );
+        const SurfaceDeformLayer* const pDeform  = _state._surfaceDeform._pLayer.get();
+        const RHITextureSlot* const     pTexture = pDeform != nullptr ? pDeform->findLayerTexture() : nullptr;
+        if ( pTexture != nullptr )
+            context._resourceRegistry.registerTexture( EngineTextureRole::SurfaceDeform, pTexture->_texture, pTexture->_srv );
     }
 
     void FrameGraphExecutor::registerVirtualShadowPool( FramePassContext& context ) const

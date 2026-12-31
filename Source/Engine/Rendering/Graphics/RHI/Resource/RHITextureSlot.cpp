@@ -46,9 +46,9 @@ namespace sw
         if ( pDevice != nullptr )
         {
             if ( _srv != kInvalidDescriptorIndex )
-                pDevice->unregisterBindlessTexture( _srv );
+                pDevice->releaseBindlessIndex( _srv );
             if ( _uav != kInvalidDescriptorIndex )
-                pDevice->unregisterBindlessUAV( _uav );
+                pDevice->releaseBindlessIndex( _uav );
             if ( _texture != nullptr )
                 pDevice->releaseHandle( _texture );
         }

@@ -12,7 +12,6 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Surface.DeformDeepestNear" key="8.6 1.6 0.9" atLeast="0.08" timeoutFrames="60"/> <!-- 붙잡은 도장이 깔때기를 팠다 -->
 	<Expect watch="Surface.DeformHeld" equals="1"/>
-	<Expect watch="Surface.DeformDeepestNear" key="8.6 1.6 0.9" atLeast="0.08"/>
 	<AdvanceSimulation frames="1"/> <!-- 판정과 끌기 시작을 다른 프레임에 둔다(프레임 경계) -->
 
 	<DevCommand line="object.move Dragger 6.8 0 -2.2"/>
@@ -59,17 +58,17 @@
 	<AdvanceSimulation frames="2"/>
 	<DevCommand line="object.move Dragger 9.4 0 -0.6"/>
 	<WaitUntil watch="Surface.DeformStamps" atLeast="20" timeoutFrames="10"/> <!-- 끈 자리마다 도장이 찍혔다 -->
-	<Expect watch="Surface.DeformDepth" key="7.6 -2.2" atLeast="0.04"/>
-	<Expect watch="Surface.DeformDepth" key="9.4 -1.2" atLeast="0.04"/>
-	<Expect watch="Surface.DeformDepth" key="7.6 -1.4" near="0" tolerance="0.001"/>
+	<WaitUntil watch="Surface.DeformDepth" key="7.6 -2.2" atLeast="0.04" timeoutFrames="60"/>
+	<WaitUntil watch="Surface.DeformDepth" key="9.4 -1.2" atLeast="0.04" timeoutFrames="60"/>
+	<WaitUntil watch="Surface.DeformDepth" key="7.6 -1.4" near="0" tolerance="0.001" timeoutFrames="60"/>
 	<Expect watch="Surface.DeformStamps" atLeast="20"/>
 	<Screenshot file="surface_deform.ppm"/>
 
 	<!-- 메워짐 5 초는 게임 시간이 드는 구간이다(300 프레임). 그리지 않는 앞 프레임에는 실행기가 배속을 건다(gv_scenarioTimeScale). -->
 	<AdvanceSimulation frames="300"/> <!-- 메워짐 5 초(시간이 내용) -->
-	<Expect watch="Surface.DeformDepth" key="7.6 -2.2" atMost="0.035"/>
-	<Expect watch="Surface.DeformDepth" key="7.6 -2.2" atLeast="0.02"/>
+	<WaitUntil watch="Surface.DeformDepth" key="7.6 -2.2" atMost="0.035" timeoutFrames="30"/>
+	<WaitUntil watch="Surface.DeformDepth" key="7.6 -2.2" atLeast="0.02" timeoutFrames="60"/>
 	<Expect watch="Surface.DeformHeld" equals="1"/>
-	<Expect watch="Surface.DeformDeepestNear" key="8.6 1.6 0.9" atLeast="0.08"/>
+	<WaitUntil watch="Surface.DeformDeepestNear" key="8.6 1.6 0.9" atLeast="0.08" timeoutFrames="60"/>
 	<Pass/>
 </Scenario>

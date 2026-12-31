@@ -190,7 +190,7 @@ namespace sw
         LensFlareSpriteBuffer _lensFlare{};                     ///< 주 시점 렌즈 플레어 스프라이트의 버퍼(`FrameRenderer` 가 기록 전에 채우고 `executeLensFlarePass`(LensFlarePassExecutor.cpp) 가 그린다)
         vector<float4x4>      _listShadowTileView{};            ///< 이번 프레임 그림자 타일 표의 원소(`FrameShadowData::collectLocalTileViews`). 비었으면 표를 못 올렸고 그림자 패스는 타일마다 따로 그린다
         RHIStructuredBuffer   _shadowTileViewBuffer{};          ///< 그림자 패스가 타일을 한 묶음으로 그릴 때 정점 셰이더가 읽는 표(binding.hlsli g_SwShadowTiles, `FrameGraphExecutor::drawShadowTiles`)
-        SurfaceDeformBinding  _surfaceDeform{};                 ///< 이번 프레임의 표면 변형 층(패킷에서 — 핸들이 참조를 쥔다). 준비된 텍스처는 모든 패스가 건다(`FrameGraphExecutor::registerSurfaceDeformLayer`), 창은 프레임 시드(`FrameRenderer::updateEngineConstants`)
+        SurfaceDeformBinding  _surfaceDeform{};                 ///< 이번 프레임의 표면 변형 층(패킷에서 — 참조를 쥔다). 푼 텍스처는 모든 패스가 건다(`FrameGraphExecutor::registerSurfaceDeformLayer`), 창은 프레임 시드(`FrameRenderer::updateEngineConstants`)
         FrameRainOcclusion    _rainOcclusion{};                 ///< 비 가림 맵(깊이 · 컬링 입력 · 강수 사본) — 씬이 켜지 않으면 비어 있다
         FrameVirtualShadow    _virtualShadow{};                 ///< 방향광의 가상 그림자 페이지(풀 · 컬링 입력) — `gv_virtualShadowMap` 이 꺼지면 비어 있다
         MaterialGlobals       _materialGlobals{};               ///< 이번 프레임의 전역 머티리얼 값(패킷에서) — 프레임 시드가 PassCB `g_MaterialGlobal*` 에 쓴다(`FrameRenderer::updateEngineConstants`)

@@ -67,6 +67,7 @@ namespace sw::shadermath
     using std::abs;
     using std::acos;
     using std::asin;
+    using std::atan2;
     using std::exp;
     using std::exp2;
     using std::floor;

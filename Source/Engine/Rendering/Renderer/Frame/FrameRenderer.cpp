@@ -55,6 +55,7 @@
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
+#include "Engine/World/Environment/Surface/SurfaceDeformLayer.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Scene/Scene.h"
 
@@ -355,7 +356,7 @@ namespace sw
         if ( _state._sky.hasVolumetricClouds() )
             _viewResources.setSkyCloudResolutionDivisor( packet._sky._clouds._resolutionDivisor ); // 바뀌면 다음 트랜지언트 맞추기가 풀을 다시 만든다
         _fog.applyFrameFog( packet._bHasFog != SW_FALSE, packet._fog );
-        // 표면 변형 층도 패킷으로만 온다(텍스처 핸들 + 창). 맞바꾸기라 지난 프레임의 핸들이 패킷으로 돌아가 다음 리셋이 놓는다.
+        // 표면 변형 층도 패킷으로만 온다(층 + 프레임 번호). 맞바꾸기라 지난 프레임의 참조가 패킷으로 돌아가 다음 리셋이 놓는다.
         std::swap( _state._surfaceDeform, packet._surfaceDeform );
         _state._previousEnvironmentTime = MaterialGlobals::selectPreviousEnvironmentTime( _state._materialGlobals, packet._materialGlobals );
         _state._materialGlobals         = packet._materialGlobals;
@@ -379,6 +380,9 @@ namespace sw
             const bool    bRippleSupported = _state._settings._bWaterRipple != SW_FALSE && pDevice->getCapabilities()._bCompute != SW_FALSE;
             _state._waterRipple.beginFrame( packet._listWaterWake, packet._environmentIdentity, float3{ environment._x, environment._y, environment._z }, environment._w, bRippleSupported );
         }
+        // 표면 변형 층이 이번에 풀 것(창 · 자국 · 물결)도 엔진 상수 시드보다 먼저 정한다.
+        if ( _state._surfaceDeform._pLayer != nullptr )
+            _state._surfaceDeform._pLayer->beginFrame( _state._surfaceDeform._frameSerial, pDevice->getCapabilities()._bCompute != SW_FALSE );
 
         {
             SW_PROFILE_SCOPE( "RT.Packet.passResources" );
@@ -812,9 +816,9 @@ namespace sw
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogHeightParams ), _fog.getFrameFog()._heightParams );
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogInscatter ), _fog.getFrameFog()._inscatter );
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogVolumeParams ), _fog.getFrameFog()._volumeParams );
-        // 표면 변형 층의 창 — 텍스처가 아직 올라가지 않았으면 0 이라 셰이더가 정점을 옮기지 않는다(칸과 창이 같이 켜지고 같이 꺼진다).
-        const bool bSurfaceDeformReady = _state._surfaceDeform._texture.isReady();
-        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SurfaceDeformParams ), bSurfaceDeformReady ? _state._surfaceDeform._params : float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
+        // 표면 변형 층의 창 — 텍스처를 아직 풀지 않았으면 0 이라 셰이더가 정점을 옮기지 않는다(칸과 창이 같이 켜지고 같이 꺼진다).
+        const SurfaceDeformLayer* const pSurfaceDeform = _state._surfaceDeform._pLayer.get();
+        context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::SurfaceDeformParams ), pSurfaceDeform != nullptr ? pSurfaceDeform->makeShaderParams() : float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
         // 물 잔물결 층의 창과 상태 텍스처 번호 — 층이 없으면 창이 0 이라 물 셰이더가 읽지 않는다.
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::WaterRippleParams ), _state._waterRipple.makeShaderParams() );
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::WaterRippleControl ), _state._waterRipple.makeShaderControl() );
@@ -1799,6 +1803,12 @@ namespace sw
         // 물 잔물결 층 — 걸음은 패킷을 받을 때 정했다(`WaterRippleRenderer::beginFrame`). 여기서는 버퍼 · 텍스처를 갖추고 원천을 올린다.
         static void preRenderWaterRipple( FrameRenderer& renderer, const RHIUploadPhase& phase ) { renderer._state._waterRipple.prepareFrame( phase ); }
         static void releaseWaterRipple( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._waterRipple.release( pDevice ); }
+        // 표면 변형 층 — 풀 것은 패킷을 받을 때 정했다(`SurfaceDeformLayer::beginFrame`). 층은 씬의 것이라 렌더러가 놓지 않는다(장치 통보가 놓는다).
+        static void preRenderSurfaceDeform( FrameRenderer& renderer, const RHIUploadPhase& phase )
+        {
+            if ( renderer._state._surfaceDeform._pLayer != nullptr )
+                renderer._state._surfaceDeform._pLayer->updateRHI( phase );
+        }
 
         // clang-format off
         static constexpr Row kArrRow[] = {
@@ -1821,6 +1831,7 @@ namespace sw
             { nullptr,                    &warmParticles,       nullptr,              &preRenderParticles, &releaseParticles, nullptr }, // Particles
             { nullptr,                    &warmStrandHair,      nullptr,              &preRenderStrandHair, &releaseStrandHair, nullptr }, // StrandHair
             { nullptr,                    nullptr,              nullptr,              &preRenderWaterRipple, &releaseWaterRipple, nullptr }, // WaterRipple
+            { nullptr,                    nullptr,              nullptr,              &preRenderSurfaceDeform, nullptr, nullptr }, // SurfaceDeform
         };
         // clang-format on
     };

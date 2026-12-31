@@ -1,7 +1,7 @@
 /**
  * @file RenderDebugChecks.cpp
  * @brief 주 렌더러의 실행기가 드는 렌더 스레드 검사 셋(`IRenderFrameValidator`)입니다. 우편함(`RenderDebugRegistrySubsystem`) 요청을 렌더 스레드에서 처리한다.
- * @details 정점 대조 · RHI 계약 · 버퍼 보기 · NaN 감시 · 렌더 타깃 창 읽기 · `gpu.inspect` 첨부 값 덤프와 bindless 스트리밍 폭주 흉내(`-gv_stressTestBindlessChurn`)를 맡는다.
+ * @details 정점 대조 · RHI 계약 · 버퍼 보기 · NaN 감시 · 표면 변형 층 읽기 · 렌더 타깃 창 읽기 · `gpu.inspect` 첨부 값 덤프와 bindless 스트리밍 폭주 흉내(`-gv_stressTestBindlessChurn`)를 맡는다.
  *          명령 줄은 `GPUDiagnosticsDevCommands.cpp` 가 푼다. 배포 구성 · 전용 서버는 이 소스를 짓지 않아 실행기가 아무것도 부르지 않는다.
  */
 #include "pch.h"
@@ -18,10 +18,12 @@
 #include "Dev/Tools/Client/Render/GPUNanCheck.h"
 #include "Dev/Tools/Client/Render/GPUPixelInspectorSubsystem.h"
 #include "Dev/Tools/Client/Render/MeshVertexCheck.h"
+#include "Dev/Tools/Client/Render/PendingTextureRead.h"
 #include "Dev/Tools/Client/Render/RHIContractCheck.h"
 #include "Dev/Tools/Client/Render/RenderBufferInspector.h"
 #include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
 #include "Dev/Tools/Client/Render/RenderTargetRegistrySubsystem.h"
+#include "Dev/Tools/Client/Render/SurfaceDeformReadback.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -185,6 +187,8 @@ namespace sw
 
             void serviceAfterFrameEnd( IRHIDevice& device ) override
             {
+                if ( RenderDebugRegistrySubsystem* const pDebugRegistry = engine::EngineScopeUtil::findSubsystem<RenderDebugRegistrySubsystem>() )
+                    _surfaceDeformReadback.update( device, pDebugRegistry->getSurfaceDeformRequest() );
                 RenderTargetRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderTargetRegistrySubsystem>();
                 if ( pRegistry == nullptr )
                     return;
@@ -193,38 +197,29 @@ namespace sw
                     dumpPixelAttachments( device, *pInspector, *pRegistry );
             }
 
-            void discardRenderTargetRead() override { _pPendingTargetRead.reset(); }
+            void discardRenderTargetRead() override
+            {
+                _pPendingTargetRead.reset();
+                _surfaceDeformReadback.release();
+            }
 
             void release( IRHIDevice* pDevice ) override
             {
                 _bufferInspector.release();
                 _meshVertexCheck.release( pDevice );
                 _rhiContractCheck.release( pDevice );
+                _surfaceDeformReadback.release();
                 releaseBindlessChurnTest( pDevice );
                 _nanCheckCommandList.reset();
                 _nanCheck.shutdown();
             }
 
         private:
-            /** @brief 받은 렌더 타깃 읽기 하나입니다. 티켓을 직접 쥐고 소멸할 때 버립니다 — `PendingReadback` 은 쥔 동안 같은 스레드의 `...AndWait`(스크린샷)를 단언으로 막아 쓰지 않는다. */
+            /** @brief 받은 렌더 타깃 읽기 하나입니다. */
             struct PendingRenderTargetRead
             {
-                IRHIDevice*          _pDevice{ nullptr };
-                RHITransferTicket    _ticket{};   ///< 제출했으면 유효하다(`Busy` 로 아직 못 냈으면 무효)
+                PendingTextureRead   _read{};     ///< `Busy` 로 아직 못 냈으면 비어 있다
                 RenderTargetReadback _readback{}; ///< 요청의 텍스처 · 번호와, 제출할 때 받은 행 배치
-                uint8                _bSubmitted{ SW_FALSE };
-
-                PendingRenderTargetRead() = default;
-                ~PendingRenderTargetRead() { discardTicket(); }
-                PendingRenderTargetRead( const PendingRenderTargetRead& )            = delete;
-                PendingRenderTargetRead& operator=( const PendingRenderTargetRead& ) = delete;
-
-                void discardTicket()
-                {
-                    if ( _pDevice != nullptr && _ticket.isValid() )
-                        _pDevice->discardTextureReadback( _ticket );
-                    _ticket = RHITransferTicket{};
-                }
             };
 
             /** @brief 렌더 타깃 창의 CPU 읽기 요청을 처리합니다 — 기다리지 않는 전송이라 끝남은 이후 프레임이 폴링한다. 읽는 중이면 새 요청은 우편함에 둔 채 이 읽기부터 끝낸다. */
@@ -238,7 +233,6 @@ namespace sw
                     if ( registry.takeReadbackRequest( texture, mip, serial ) == false )
                         return;
                     _pPendingTargetRead                     = make_unique<PendingRenderTargetRead>();
-                    _pPendingTargetRead->_pDevice           = &device;
                     _pPendingTargetRead->_readback._texture = texture;
                     _pPendingTargetRead->_readback._mip     = mip;
                     _pPendingTargetRead->_readback._serial  = serial;
@@ -256,7 +250,7 @@ namespace sw
                     registry.publishReadback( std::move( readback ) );
                 };
 
-                if ( pending._bSubmitted == SW_FALSE )
+                if ( pending._read.isSubmitted() == false )
                 {
                     // 요청한 뒤 트랜지언트가 다시 만들어졌으면(창 크기 변경) 핸들이 죽었다 — 읽지 않는다.
                     if ( registry.isPublished( pending._readback._texture ) == false )
@@ -264,30 +258,18 @@ namespace sw
                         publishFailure();
                         return;
                     }
-                    const RHITransferSubmit submit = device.submitTextureReadback( pending._readback._texture, pending._readback._mip, 0, pending._readback._layout );
-                    if ( submit._result == RHISubmitResult::Busy )
-                        return; // 스테이징이 찼다 — 같은 요청을 다음 프레임에 다시 낸다
-                    if ( submit.isAccepted() == false )
-                    {
+                    // 스테이징이 찼으면(`Busy`) 같은 요청을 다음 프레임에 다시 낸다. 끝남은 이후 프레임이 폴링한다(요청한 프레임에는 기다리지 않는다).
+                    if ( pending._read.submit( device, pending._readback._texture, pending._readback._mip ) == RHISubmitResult::Rejected )
                         publishFailure();
-                        return;
-                    }
-                    pending._ticket     = submit._ticket;
-                    pending._bSubmitted = SW_TRUE;
-                    return; // 끝남은 이후 프레임이 폴링한다(요청한 프레임에는 기다리지 않는다)
+                    else
+                        pending._readback._layout = pending._read.getLayout();
+                    return;
                 }
 
-                const AsyncLoadState status = device.pollTransfer( pending._ticket );
+                const AsyncLoadState status = pending._read.poll( pending._readback._bytes );
                 if ( status == AsyncLoadState::Pending )
                     return;
-                bool bTaken = false;
-                if ( status == AsyncLoadState::Ready )
-                {
-                    bTaken = device.takeTextureReadback( pending._ticket, pending._readback._bytes );
-                    if ( bTaken )
-                        pending._ticket = RHITransferTicket{}; // 가져갔다 — 소멸자가 버리지 않는다
-                }
-                if ( bTaken == false )
+                if ( status != AsyncLoadState::Ready )
                 {
                     publishFailure();
                     return;
@@ -401,6 +383,7 @@ namespace sw
             MeshVertexCheck                     _meshVertexCheck;
             RHIContractCheck                    _rhiContractCheck;
             RenderBufferInspector               _bufferInspector;
+            SurfaceDeformReadback               _surfaceDeformReadback;
             GPUNanCheck                         _nanCheck;
             unique_ptr<IRHICommandList>         _nanCheckCommandList;
             vector<RHITextureHandle>            _listScannedTexture;   ///< 이번 프레임에 훑은 텍스처(용량을 프레임 사이에 다시 쓴다)

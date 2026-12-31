@@ -216,7 +216,7 @@ namespace sw
         float32 _deformExtent{ 0.0f };
         PROPERTY( Required, Min = 0.01, Units = m, Tooltip = "Deepest sink and highest rim the deform texture can hold; deeper stamps clamp to it" )
         float32 _deformDepthRange{ 0.0f };
-        PROPERTY( Min = 0, Max = 67108864, Tooltip = "Memory budget in bytes for trenches that left the deform window; they come back when the window returns (0: drop them)" )
+        PROPERTY( Min = 0, Max = 67108864, Tooltip = "GPU memory budget in bytes for the 32x32-texel tiles (16 KB each) with trenches that left the deform window; they come back when the window returns (0: drop them)" )
         uint32 _deformStoreByteCount{ 1u << 21 };
         PROPERTY( Min = 0.0, Max = 8.0, Units = "m/s", Tooltip = "Speed the ripples on water spread at (0: no ripples). The texel size limits it: a combination the layer cannot solve is a load error" )
         float32 _rippleSpeed{ 0.0f };

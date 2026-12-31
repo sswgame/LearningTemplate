@@ -9,6 +9,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandContext.h"
@@ -109,6 +110,16 @@ namespace sw::test
             uint64          _sizeBytes{ 0 };
         };
         vector<BufferCopy> _listBufferCopy; /**< 기록한 버퍼 구간 복사(받은 순서) */
+        /** @brief `dispatchThreads` 한 번과 그때 걸려 있던 컴퓨트 루트 상수입니다. */
+        struct ComputeDispatch
+        {
+            uint32         _threadCountX{ 0 };
+            uint32         _threadCountY{ 0 };
+            uint32         _threadCountZ{ 0 };
+            vector<uint32> _listRootConstant{};
+        };
+        vector<ComputeDispatch> _listComputeDispatch;    /**< 기록한 스레드 수 디스패치(받은 순서) */
+        vector<uint32>          _listComputeRootConstant; /**< 지금 걸린 컴퓨트 루트 상수 */
         /** @brief 디바이스가 몇 번째로 만든 리스트인지와 함께 만듭니다. */
         explicit FakeRHICommandList( uint32 creationIndex )
             : _creationIndex{ creationIndex }
@@ -135,8 +146,13 @@ namespace sw::test
         void                drawIndexedInstanced( uint32, uint32, uint32, int32, uint32 ) override {}
         void                setComputePipelineState( RHIPipelineStateHandle ) override {}
         void                dispatchCompute( uint32, uint32, uint32 ) override {}
-        void                dispatchThreads( uint32, uint32, uint32 ) override {}
-        void                setComputeRootConstants( uint32, const void*, uint32 ) override {}
+        void                dispatchThreads( uint32 threadCountX, uint32 threadCountY, uint32 threadCountZ ) override { _listComputeDispatch.push_back( ComputeDispatch{ threadCountX, threadCountY, threadCountZ, _listComputeRootConstant } ); }
+        void                setComputeRootConstants( uint32 count, const void* pData, uint32 destinationOffset ) override
+        {
+            const uint32* const pConstants = static_cast<const uint32*>( pData );
+            _listComputeRootConstant.resize( MathUtil::max( _listComputeRootConstant.size(), static_cast<size_t>( destinationOffset ) + count ) );
+            std::copy( pConstants, pConstants + count, _listComputeRootConstant.begin() + destinationOffset );
+        }
         void                setGraphicsRootConstants( uint32, const void*, uint32 ) override {}
         RHIShaderTextureRef bindTextureParameter( RHITextureParameter, RHITextureSRVIndex srv ) override { return RHIShaderTextureRef{ srv.getValue() }; }
         RHIShaderTextureRef bindComputeTextureParameter( RHITextureParameter, RHITextureSRVIndex srv ) override { return RHIShaderTextureRef{ srv.getValue() }; }

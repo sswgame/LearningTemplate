@@ -1,8 +1,8 @@
 /**
  * @file RenderDebugRegistrySubsystem.h
  * @brief 렌더링 런타임 디버그의 우편함입니다 — UI(에디터 렌더 디버거 창 · 개발 명령 · HUD)가 요청하고 렌더 스레드가 프레임 경계에서 처리해 값으로 공개합니다.
- * @details 여섯을 나른다: 렌더 그래프 사본(`RenderGraphSnapshot`), 프레임 디버거(멈춤 지점 설정 · 드로우 기록 — 유니티 Frame Debugger), 프레임 통계(드로우 · 삼각형 상한),
- *          그래프 밖 버퍼 읽기(`RenderGraphImportedResourceTable` 등록분 — `RenderBufferInspector` 가 렌더 쪽에서 읽는다), 메시 정점 대조 요청(`MeshVertexCheck`), 패스 출력 NaN 감시의 누계(`GPUNanCheck`). `RenderTargetRegistrySubsystem` 와 같은 꼴이다: 값만 복사해 넘기고
+ * @details 일곱을 나른다: 렌더 그래프 사본(`RenderGraphSnapshot`), 프레임 디버거(멈춤 지점 설정 · 드로우 기록 — 유니티 Frame Debugger), 프레임 통계(드로우 · 삼각형 상한),
+ *          그래프 밖 버퍼 읽기(`RenderGraphImportedResourceTable` 등록분 — `RenderBufferInspector` 가 렌더 쪽에서 읽는다), 메시 정점 대조 요청(`MeshVertexCheck`), 패스 출력 NaN 감시의 누계(`GPUNanCheck`), 표면 변형 층의 사본 요청(`SurfaceDeformReadback`). `RenderTargetRegistrySubsystem` 와 같은 꼴이다: 값만 복사해 넘기고
  *          공개 번호(`get…Serial`)로 다시 읽을지 안다. 렌더러는 이것을 모르고 프레임을 알리기만 한다(`IRenderFrameSink`, 구현은 `RenderFrameSink.cpp`).
  *          요청을 처리하는 렌더 스레드 검사(정점 대조 · RHI 계약 · 버퍼 보기)는 `RenderDebugChecks.cpp` 다(`IRenderFrameValidator`).
  */
@@ -19,6 +19,8 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Subsystem/ToolState.h"
+
+#include "Dev/Tools/Client/Render/SurfaceDeformReadback.h"
 
 #include "Engine/Rendering/Renderer/Diagnostics/FrameDebugDrawEvent.h"
 #include "Engine/Rendering/Renderer/Diagnostics/RenderBufferEntry.h"
@@ -196,6 +198,12 @@ namespace sw
         /** @brief 지금까지 센 NaN · Inf 텍셀 수입니다(몇 프레임 늦게 되읽는다). */
         uint64 getNanTexelCount() const { return _nanTexelCount.load( std::memory_order_acquire ); }
 
+        // ------------------------------------------------------------------------------
+        // 7) 표면 변형 층 사본
+        // ------------------------------------------------------------------------------
+        /** @brief 표면 변형 텍스처의 사본 요청입니다(감시 값 `Surface.DeformDepth` 계열이 묻는다). */
+        SurfaceDeformSnapshotRequest& getSurfaceDeformRequest() { return _surfaceDeformRequest; }
+
     private:
         /**
          * @brief 드로우 @p drawIndex(패스 @p passOrder 번째)가 멈춤 지점(@p stopOrder 번째 패스의 @p stopDraw 번)을 넘었는지 답합니다 — `recordDraw` 의 규칙(단위 테스트).
@@ -277,7 +285,8 @@ namespace sw
         RequestFlag    _meshVertexCheckRequest;
         RequestFlag    _bufferListRequest;
 
-        RHIContractCheckRequest _rhiContractCheckRequest;
+        RHIContractCheckRequest      _rhiContractCheckRequest;
+        SurfaceDeformSnapshotRequest _surfaceDeformRequest;
 
         SW_SUBSYSTEM_SLOT( RenderDebugRegistrySubsystem, Optional, HostOnly );
     };
