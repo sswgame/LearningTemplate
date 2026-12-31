@@ -150,13 +150,8 @@ namespace sw
                 const AssetPaths&         assetPaths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
                 const uint64              generation = assetPaths.getDiskDomainGeneration();
                 const optional<AssetGUID> guid       = AssetIndex::resolveGUID( assetID );
-                scoped_lock<mutex>        lock{ _mutex };
-                if ( _bDirty || generation != _builtDiskDomainGeneration )
-                {
-                    vector<string> listDiskDomain;
-                    assetPaths.collectMountedDiskDomains( listDiskDomain );
-                    rebuildLocked( listDiskDomain, generation );
-                }
+                rebuildIfStale( generation );
+                scoped_lock<mutex> lock{ _mutex };
                 if ( guid.has_value() )
                 {
                     const auto found = _mapGUID.find( *guid );
@@ -189,6 +184,10 @@ namespace sw
                     listPackRoot = _listAddedPackRoot;
                     clearPackListsLocked( _packListDiskDomainGeneration );
                 }
+                // 플레이 중 첫 판정이 읽지 않게 여기서 짓는다. 엔진 기동의 첫 호출은 `AssetPaths` 가 스코프에 오르기 전이라 색인을 짓는 호출이 맡는다.
+                const AssetPaths* const pAssetPaths = engine::EngineScopeUtil::findSubsystem<AssetPaths>();
+                if ( pAssetPaths != nullptr )
+                    rebuildIfStale( pAssetPaths->getDiskDomainGeneration() );
                 // 매니페스트를 고치면 다시 짓는다(개발 구성 — 감시 창구가 없으면 걸지 않는다). 팩 목록이 바뀌었을 수 있어 감시를 모두 다시 건다.
                 _listWatch.clear();
                 IDirectoryWatcher* const pWatch = engine::EngineScopeUtil::findSubsystem<IDirectoryWatcher>();
@@ -237,16 +236,48 @@ namespace sw
                 _packListDiskDomainGeneration = diskDomainGeneration;
             }
 
-            /** @brief 팩마다 매니페스트를 읽어 표를 다시 짓습니다(잠금 안). 매니페스트가 없는 팩은 선언한 것이 없다. 두 팩이 같은 GUID 를 선언하면 먼저 읽은 팩이 남고 오류다. */
-            void rebuildLocked( const vector<string>& listDiskDomain, uint64 diskDomainGeneration ) const SW_REQUIRES_LOCK( _mutex )
+            /**
+             * @brief 표가 낡았으면 팩마다 매니페스트를 읽어 다시 짓습니다. 읽기 · 로그는 잠금 밖에서 한다(잠금 안에서 로그를 남기면 단언이다).
+             * @details 읽는 사이 버려졌으면(`_packListEpoch`) 담지 않고 다시 읽는다.
+             */
+            void rebuildIfStale( uint64 diskDomainGeneration ) const
             {
-                _mapGUID.clear();
-                _listFolder.clear();
+                while ( true )
+                {
+                    vector<string> listAddedPackRoot;
+                    uint64         epoch = 0;
+                    {
+                        scoped_lock<mutex> lock{ _mutex };
+                        if ( _bDirty == SW_FALSE && diskDomainGeneration == _builtDiskDomainGeneration )
+                            return;
+                        listAddedPackRoot = _listAddedPackRoot;
+                        epoch             = _packListEpoch;
+                    }
+                    unordered_map<AssetGUID, IAssetTypeSource::Declaration> mapGUID;
+                    vector<pair<string, IAssetTypeSource::Declaration>>     listFolder;
+                    readDeclarations( listAddedPackRoot, mapGUID, listFolder );
+                    scoped_lock<mutex> lock{ _mutex };
+                    if ( epoch != _packListEpoch )
+                        continue;
+                    _mapGUID                   = std::move( mapGUID );
+                    _listFolder                = std::move( listFolder );
+                    _builtDiskDomainGeneration = diskDomainGeneration;
+                    _bDirty                    = SW_FALSE;
+                    return;
+                }
+            }
+
+            /** @brief 콘텐츠 팩 · 붙인 디스크 도메인 · @p listAddedPackRoot 의 매니페스트가 선언한 줄을 모읍니다. 매니페스트가 없는 팩은 선언한 것이 없다. 두 팩이 같은 GUID 를 선언하면 먼저 읽은 팩이 남고 오류다. */
+            static void readDeclarations( const vector<string>& listAddedPackRoot, unordered_map<AssetGUID, IAssetTypeSource::Declaration>& outMapGUID,
+                                          vector<pair<string, IAssetTypeSource::Declaration>>& outListFolder )
+            {
                 vector<string> listPackRoot;
                 if ( ContentPackManifest::collectContentPackRoots( listPackRoot ) == false )
                     SW_LOG_ERROR_ID( "ContentPackTypeSource.PacksUnlisted", "The content packs could not all be listed - their declared types are unknown" );
+                vector<string> listDiskDomain;
+                engine::EngineScopeUtil::getSubsystem<AssetPaths>().collectMountedDiskDomains( listDiskDomain );
                 listPackRoot.insert( listPackRoot.end(), listDiskDomain.begin(), listDiskDomain.end() );
-                listPackRoot.insert( listPackRoot.end(), _listAddedPackRoot.begin(), _listAddedPackRoot.end() );
+                listPackRoot.insert( listPackRoot.end(), listAddedPackRoot.begin(), listAddedPackRoot.end() );
                 for ( const string& packRoot : listPackRoot )
                 {
                     const expected<ContentPackManifest> manifest = ContentPackManifest::load( packRoot );
@@ -261,7 +292,7 @@ namespace sw
                         IAssetTypeSource::Declaration declaration{ packRoot, entry._owner, entry._folderType }; // 파일 줄의 종류는 묻는 에셋의 접미사다(`tryGetDeclaration`)
                         if ( entry._guid.has_value() == false )
                         {
-                            _listFolder.emplace_back( PathUtil::joinPath( PathRules::trimTrailingSlashes( packRoot ), entry._folder ), std::move( declaration ) );
+                            outListFolder.emplace_back( PathUtil::joinPath( PathRules::trimTrailingSlashes( packRoot ), entry._folder ), std::move( declaration ) );
                             continue;
                         }
                         // GUID 로 바로 가리키는 읽기(게임 설정의 guid: 칸)는 makeEntryID 를 지나지 않는다 — 팩 밖 에셋에는 종류를 주지 않아 그 읽기도 멈추게 한다.
@@ -271,12 +302,10 @@ namespace sw
                             SW_LOG_ERROR_ID( "ContentPackTypeSource.AssetOutsidePack", "Pack '%#' lists asset '%#' that lies outside the pack - the line is ignored", packRoot, *assetID );
                             continue;
                         }
-                        if ( _mapGUID.emplace( *entry._guid, std::move( declaration ) ).second == false )
+                        if ( outMapGUID.emplace( *entry._guid, std::move( declaration ) ).second == false )
                             SW_LOG_ERROR_ID( "ContentPackTypeSource.GUIDDeclaredTwice", "Pack '%#' declares asset %# that another pack already declares - the first stays", packRoot, entry._guid->toString() );
                     }
                 }
-                _builtDiskDomainGeneration = diskDomainGeneration;
-                _bDirty                    = SW_FALSE;
             }
 
         private:
