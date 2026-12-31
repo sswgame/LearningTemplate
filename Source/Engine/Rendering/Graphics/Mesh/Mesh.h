@@ -186,16 +186,19 @@ namespace sw
      * @brief 메시 정점(LOD 0)을 위치로 이은 형상(`CharacterMeshUtil::makeWeldedGeometry`)의 번호 표입니다. 피팅이 이음매 양쪽을 같이 움직이는 재료입니다.
      * @details 원본 메시 내용만으로 정해지고 정점마다 이웃 칸을 해시로 찾아 비싸다. 그래서 스킨드 `.mesh` 를 쓸 때 구워 싣고(`MeshAssetFormat`) 실행 중에는 읽기만 한다(언리얼이 스켈레탈 메시의
      *          겹친 정점 표 `FDuplicatedVerticesBuffer` 를 메시 빌드에서 만드는 자리). 차림마다의 결과는 굽지 않는다 — 원본마다 하나라 부품이 늘어도 조합만큼 늘지 않는다.
+     *          원본 하나에서 뜬 실행 중 사본(`CharacterMeshUtil::createBakedMesh`)은 원본의 표를 옮겨 받는다(`Mesh::inheritWeldTable`). 위치를 옮겨도 이어짐은 원본의 것이다. 부품을 합친 메시는 부품 경계를 넘어 이어야 해 표가 없다.
      */
     struct SW_API MeshWeldTable
     {
         vector<uint32>         _listVertexToWelded{};  ///< 메시 정점 → 형상 정점 번호. 위치가 같은 정점은 한 번호이고, 번호는 정점 순서로 처음 나온 위치마다 는다
         vector<vector<uint32>> _listMorphFirstDelta{}; ///< 모프 타깃마다(메시의 타깃 순서) 형상 정점에 처음 닿는 차이의 번호(`MeshMorphTarget::_listDelta` 자리, 오름차순)
 
-        /** @brief 표가 없으면 true 입니다(절차 메시 · 스킨 없는 `.mesh`). */
+        /** @brief 표가 없으면 true 입니다(절차 메시 · 합친 메시 · 스킨 없는 `.mesh`). */
         bool isEmpty() const { return _listVertexToWelded.empty(); }
         /** @brief 정점과 모프 타깃에서 표를 만듭니다(`PositionWelder` 의 기본 허용 오차 10 마이크로미터). */
         [[nodiscard]] static MeshWeldTable make( const vector<MeshVertex>& listVertex, const vector<MeshMorphTarget>& listMorphTarget );
+        /** @brief `_listVertexToWelded`(형상 정점 @p weldedCount 개)에서 `_listMorphFirstDelta` 를 다시 채웁니다. */
+        void collectMorphFirstDeltas( uint32 weldedCount, const vector<MeshMorphTarget>& listMorphTarget );
     };
 
     /**
@@ -506,8 +509,14 @@ namespace sw
         uint32 getMorphTargetCount() const { return static_cast<uint32>( _listMorphTarget.size() ); }
         /** @brief 이름으로 모프 타깃 번호를 찾습니다. 없으면 없음입니다. */
         optional<uint32> findMorphTargetIndex( const hashed_string& name ) const;
-        /** @brief 구워 온 용접 번호 표입니다. 스킨드 `.mesh` 를 읽은 메시만 가지며, 기하나 모프 타깃을 바꾸면 비웁니다(옛 번호가 새 정점과 맞지 않는다). */
+        /** @brief 구워 온 용접 번호 표입니다. 스킨드 `.mesh` 를 읽은 메시와 거기서 뜬 사본(`inheritWeldTable`)만 가지며, 기하나 모프 타깃을 바꾸면 비웁니다(옛 번호가 새 정점과 맞지 않는다). */
         const MeshWeldTable& getWeldTable() const { return _weldTable; }
+        /**
+         * @brief 이 메시의 정점이 모두 @p source 의 정점을 옮겨 온 것일 때 원본의 용접 번호 표를 이 메시의 번호로 옮겨 겁니다. 원본에 표가 없으면 비웁니다.
+         * @details 기하 · 모프를 다 건 뒤에 부른다(둘 다 표를 비운다). 번호는 이 메시의 정점 순서로 다시 매긴다.
+         * @param listNewIndex @p source 의 정점마다 이 메시의 정점 번호입니다. 옮기지 않은 정점은 `constant::InvalidIndex::kUint32` 입니다.
+         */
+        void inheritWeldTable( const Mesh& source, const vector<uint32>& listNewIndex );
 
         /**
          * @brief 정점 애니메이션 테이블(VAT)을 설정합니다. 설정한 메시는 스키닝 대신 정점 셰이더가 테이블을 인스턴스마다의 시각으로 읽습니다(먼 군중). 내용 번호가 바뀝니다.

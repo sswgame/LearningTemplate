@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/scoped_lock.h"
 #include "Core/Hash/Hash.h"
@@ -185,24 +186,56 @@ namespace sw
         {
             table._listVertexToWelded.push_back( welder.weld( vertex.getPosition() ) );
         }
+        table.collectMorphFirstDeltas( welder.getPointCount(), listMorphTarget );
+        return table;
+    }
+
+    void MeshWeldTable::collectMorphFirstDeltas( uint32 weldedCount, const vector<MeshMorphTarget>& listMorphTarget )
+    {
         vector<uint8> listReached; // 형상 정점마다 이 타깃의 차이가 이미 닿았는가
-        table._listMorphFirstDelta.resize( listMorphTarget.size() );
+        _listMorphFirstDelta.assign( listMorphTarget.size(), vector<uint32>{} );
         for ( size_t targetIndex = 0; targetIndex < listMorphTarget.size(); ++targetIndex )
         {
             const vector<MeshMorphTarget::Delta>& listDelta = listMorphTarget[targetIndex]._listDelta;
-            listReached.assign( welder.getPointCount(), SW_FALSE );
+            listReached.assign( weldedCount, SW_FALSE );
             for ( size_t deltaIndex = 0; deltaIndex < listDelta.size(); ++deltaIndex )
             {
-                if ( listDelta[deltaIndex]._vertexIndex >= listVertex.size() )
+                if ( listDelta[deltaIndex]._vertexIndex >= _listVertexToWelded.size() )
                     continue; // 쓰는 파일의 틀린 번호는 읽기가 거절한다
-                uint8& reached = listReached[table._listVertexToWelded[listDelta[deltaIndex]._vertexIndex]];
+                uint8& reached = listReached[_listVertexToWelded[listDelta[deltaIndex]._vertexIndex]];
                 if ( reached == SW_TRUE )
                     continue;
                 reached = SW_TRUE;
-                table._listMorphFirstDelta[targetIndex].push_back( static_cast<uint32>( deltaIndex ) );
+                _listMorphFirstDelta[targetIndex].push_back( static_cast<uint32>( deltaIndex ) );
             }
         }
-        return table;
+    }
+
+    void Mesh::inheritWeldTable( const Mesh& source, const vector<uint32>& listNewIndex )
+    {
+        _weldTable                             = MeshWeldTable{};
+        const vector<uint32>& listSourceWelded = source._weldTable._listVertexToWelded;
+        if ( listSourceWelded.empty() )
+            return;
+        SW_ASSERT( listNewIndex.size() == listSourceWelded.size() );
+        vector<uint32> listVertexToWelded( getVertexCount(), constant::InvalidIndex::kUint32 );
+        for ( size_t sourceVertex = 0; sourceVertex < listNewIndex.size(); ++sourceVertex )
+        {
+            if ( listNewIndex[sourceVertex] != constant::InvalidIndex::kUint32 )
+                listVertexToWelded[listNewIndex[sourceVertex]] = listSourceWelded[sourceVertex];
+        }
+        // 번호를 이 메시의 정점 순서로 처음 나온 차례로 다시 매긴다(`weldMesh` 가 그 순서에 기댄다). 원본 형상 번호는 원본 정점 수보다 작다.
+        vector<uint32> listRenumber( listSourceWelded.size(), constant::InvalidIndex::kUint32 );
+        uint32         weldedCount = 0;
+        for ( uint32& welded : listVertexToWelded )
+        {
+            SW_ASSERT( welded != constant::InvalidIndex::kUint32 ); // 이 메시의 정점은 모두 원본에서 왔다
+            if ( listRenumber[welded] == constant::InvalidIndex::kUint32 )
+                listRenumber[welded] = weldedCount++;
+            welded = listRenumber[welded];
+        }
+        _weldTable._listVertexToWelded = std::move( listVertexToWelded );
+        _weldTable.collectMorphFirstDeltas( weldedCount, _listMorphTarget );
     }
 
     Mesh::CPUVertices::CPUVertices( MeshCPUAccess access, AssetID sourceAsset ) noexcept
