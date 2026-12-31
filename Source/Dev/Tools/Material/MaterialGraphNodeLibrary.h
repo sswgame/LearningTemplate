@@ -1,6 +1,6 @@
 /**
  * @file MaterialGraphNodeLibrary.h
- * @brief 팩이 데이터로 더하는 머티리얼 그래프 노드 종류(`*.matnodes.xml`)와, 그것을 읽어 등록표(`MaterialGraphNodeRegistry`)에 올려 두는 `MaterialGraphNodeLibrary` 입니다.
+ * @brief 팩이 데이터로 더하는 머티리얼 그래프 노드 종류(`*.matnodes.xml`)와, 엔진 등록(`MaterialGraphNodeRegistry`)과 합친 종류 표 `MaterialGraphNodeLibrary` 입니다.
  * @details 선언 글은 `SW_MATERIAL_GRAPH_NODE` 와 같은 문법이다(`docs/agents/Rendering.md "머티리얼 그래프"`). 쿠커가 올리는 모듈은 대상 · 매니페스트마다 달라, C++ 등록 대신 데이터로 둔다.
  *          Godot 은 프로젝트의 `VisualShaderNodeCustom` 스크립트를 훑어 노드를 더하고, 언리얼은 플러그인 모듈의 머티리얼 식 클래스로 더한다(기억에 의존).
  *          개발 전용이다. 팩은 이 파일을 담지 않는다(`Config/Engine/PackConfig.json`) — 런타임은 생성된 셰이더만 읽는다.
@@ -74,8 +74,9 @@ namespace sw
 
     /**
      * @class MaterialGraphNodeLibrary
-     * @brief 읽은 팩 노드 종류를 가진 동안 등록표에 올려 둡니다. 사라지면 내립니다. 그래프를 컴파일하는 쪽(셰이더 쿠킹 전 생성 · 편집기 창)이 그동안 하나를 든다.
-     * @details 같은 파일의 같은 이름이 이미 올라 있으면(다른 소유자가 먼저 읽었다) 다시 올리지 않고 그것을 쓴다. 엔진이나 다른 파일과 겹치면 공용 겹침 오류로 거절한다(`DuplicateNamePolicy::Reject`).
+     * @brief 그래프 하나를 읽는 데 쓰는 노드 종류 표입니다 — 엔진 등록과 읽은 팩 종류. 그래프를 컴파일하는 쪽(셰이더 쿠킹 전 생성 · 편집기 창)이 하나씩 들고 컴파일에 넘긴다.
+     * @details 팩 종류를 전역 등록표에 올리지 않는다. 올리면 편집기 창의 워커 컴파일이 읽는 표를 게임 스레드의 다시 읽기 · 생성물 갱신이 바꾼다. 다 읽은 표는 바뀌지 않으므로 `shared_ptr<const>` 로 워커에 나눠 준다.
+     *          엔진 종류나 먼저 읽은 파일과 이름이 겹치는 종류는 오류를 남기고 거절한다.
      */
     REFLECT( DevReflect )
     class SW_DEV_TOOLS_API MaterialGraphNodeLibrary
@@ -87,14 +88,18 @@ namespace sw
         MaterialGraphNodeLibrary( const MaterialGraphNodeLibrary& )            = delete;
         MaterialGraphNodeLibrary& operator=( const MaterialGraphNodeLibrary& ) = delete;
 
-        /** @brief 이 소유자가 올린 종류를 내리고 @p listAssetID(`MaterialGraphCooker::collectSources`)의 선언 파일을 읽어 올립니다(게임 스레드). 문제가 있는 파일 · 종류는 오류를 남기고 빼며, 하나라도 있으면 false 입니다. */
+        /** @brief 읽은 종류를 비우고 @p listAssetID(`MaterialGraphCooker::collectSources`)의 선언 파일을 읽습니다. 워커에서 불러도 됩니다. 문제가 있는 파일 · 종류는 오류를 남기고 빼며, 하나라도 있으면 false 입니다. */
         [[nodiscard]] bool loadFiles( const vector<string>& listAssetID );
+        /** @brief 이름의 종류입니다(엔진 등록 → 팩). 없으면 nullptr 입니다. 팩 종류의 포인터는 이 표가 사는 동안만 유효하다. */
+        [[nodiscard]] const MaterialGraphNodeType* find( string_view name ) const;
+        /** @brief 종류 목록을 @p outListType 에 담습니다(편집기 메뉴): 엔진은 등록 순서, 팩은 읽은 순서다. */
+        void collectTypes( vector<const MaterialGraphNodeType*>& outListType ) const;
 
     private:
-        /** @brief 선언 파일 하나(@p assetID)를 읽어 올립니다. */
+        /** @brief 선언 파일 하나(@p assetID)를 읽어 더합니다. */
         [[nodiscard]] FUNCTION( TestCallable )
         bool loadFile( string_view assetID );
-        /** @brief 읽은 선언 @p def 를 올립니다. @p sourceID 는 문제 글과 겹침 판정에 쓰는 파일 id 입니다. */
+        /** @brief 읽은 선언 @p def 를 더합니다. @p sourceID 는 문제 글에 쓰는 파일 id 입니다. */
         [[nodiscard]] FUNCTION( TestCallable )
         bool addTypes( const MaterialGraphNodeLibraryDef& def, string_view sourceID );
 

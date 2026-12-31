@@ -8321,6 +8321,11 @@ msgid "Compiled - no problems"
 msgstr "컴파일됨 - 문제 없음"
 
 #: Source/Editor/Panels/Asset/Material/MaterialGraphPanel.cpp
+msgctxt "EditorMaterialGraph.CompilingStatus"
+msgid "Compiling..."
+msgstr "컴파일하는 중..."
+
+#: Source/Editor/Panels/Asset/Material/MaterialGraphPanel.cpp
 msgctxt "EditorMaterialGraph.LoadingNodeTypes"
 msgid "Loading node types..."
 msgstr "노드 종류를 불러오는 중..."

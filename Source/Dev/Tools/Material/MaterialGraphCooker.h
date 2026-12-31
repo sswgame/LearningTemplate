@@ -21,6 +21,7 @@
 namespace sw
 {
     class AssetPaths;
+    class MaterialGraphNodeLibrary;
     struct MaterialGraphCompileResult;
 
     /** @brief 생성물을 맞출 입력입니다(에셋 id). `MaterialGraphCooker::collectSources` 가 콘텐츠 트리를 한 번 훑어 모은다. */
@@ -58,13 +59,12 @@ namespace sw
          */
         [[nodiscard]] static bool writeGenerated( const AssetPaths& assetPaths, string_view graphID, const MaterialGraphCooker& paths, const MaterialGraphCompileResult& result, uint32* pOutWrittenCount );
         /**
-         * @brief @p contentRoot 아래 팩 노드 선언과 그래프의 에셋 id 를 트리 훑기 한 번으로 모읍니다. 등록표를 만지지 않으므로 워커에서 불러도 됩니다.
-         * @details 에디터는 이것을 워커에서, `cookSources` 를 게임 스레드에서 부른다(그리기 · 핫 리로드의 게임 스레드는 트리를 걷지 않는다).
+         * @brief @p contentRoot 아래 팩 노드 선언과 그래프의 에셋 id 를 트리 훑기 한 번으로 모읍니다. 워커에서 불러도 됩니다.
          */
         [[nodiscard]] static MaterialGraphSourceList collectSources( const AbsolutePath& contentRoot );
         /**
          * @brief @p sources 의 모든 그래프를 생성물로 맞춥니다. 하위 그래프가 바뀌면 쓰는 쪽도 달라지므로 늘 전부 봅니다(그래프 수가 적고 바뀌지 않으면 쓰지 않는다).
-         *        노드 등록표를 쓰므로 게임 스레드에서 부릅니다.
+         *        팩 노드 종류를 자기 표에 읽어 전역 상태를 바꾸지 않으므로 워커에서 불러도 됩니다.
          * @param pOutChangedCount 쓴 파일 수(`Apply`)나 낡은 그래프 수(`CheckOnly`)를 더한다.
          * @return 하나라도 실패하면 false 입니다(나머지는 계속 본다). 쿠킹은 이것을 실패로 센다. 낡음은 실패가 아니다(부르는 쪽이 센 값으로 정한다).
          */
@@ -87,11 +87,12 @@ namespace sw
         static bool claimStem( unordered_map<string, string>& inoutMapStemOwner, const MaterialGraphCooker& paths, string_view graphID );
         /**
          * @brief 그래프 하나를 읽고 컴파일해 씁니다(하위 그래프는 혼자 머티리얼이 되지 않아 건너뛴다). 문제는 노드 이름과 함께 오류로 남기고 false 입니다.
+         * @param types 이 갱신이 읽은 노드 종류 표입니다.
          * @param mode `CheckOnly` 면 쓰지 않고, 디스크의 생성물이 쓸 글과 다르면 오류를 남기고 @p pOutChangedCount 에 센다.
          * @param inoutMapStemOwner 이 갱신에서 앞선 그래프가 잡은 줄기(`claimStem`) — 겹치면 쓰지 않고 실패다.
          */
         [[nodiscard]] FUNCTION( TestCallable )
-        static bool cookGraph( const AssetPaths& assetPaths, string_view graphID, WriteMode mode, unordered_map<string, string>& inoutMapStemOwner, uint32* pOutChangedCount );
+        static bool cookGraph( const AssetPaths& assetPaths, const MaterialGraphNodeLibrary& types, string_view graphID, WriteMode mode, unordered_map<string, string>& inoutMapStemOwner, uint32* pOutChangedCount );
     };
 
 } // namespace sw

@@ -3042,6 +3042,7 @@
 		       text="노드 캔버스를 그리지 못했습니다"
 		       sourceHash="06f628928d5048b9" />
 		<entry key="EditorMaterialGraph.CompiledStatus" text="컴파일됨 - 문제 없음" sourceHash="3a5f9e37baf56548" />
+		<entry key="EditorMaterialGraph.CompilingStatus" text="컴파일하는 중..." sourceHash="5f9bdcd1a3ca19ed" />
 		<entry key="EditorMaterialGraph.LoadingNodeTypes"
 		       text="노드 종류를 불러오는 중..."
 		       sourceHash="ade781eb3e14c17a" />

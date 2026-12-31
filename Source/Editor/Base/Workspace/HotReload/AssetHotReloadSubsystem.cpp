@@ -65,10 +65,16 @@ namespace sw::editor
             /** @brief 파일 감시가 콘텐츠 루트 기준으로 만든 경로를 캐시 · 로더에 넘길 에셋 id 로 바꾸는 한 곳입니다(디스크 → id 경계). */
             [[nodiscard]] static AssetID toAssetID( string_view relativePath ) { return AssetID{ relativePath }; }
 
-            /** @brief `GraphRefresh` 의 워커 본문입니다. 훑기에 져도 값을 돌려준다(`MaterialGraphSourceList::_bComplete`) — 값이 없으면 갱신이 대기에 머문다. */
-            [[nodiscard]] static optional<MaterialGraphSourceList> collectGraphSources( const AbsolutePath& contentRoot, const StopToken& /*stopToken*/ )
+            /**
+             * @brief `GraphRefresh` 의 워커 본문입니다. 콘텐츠 트리를 훑고 모든 그래프를 컴파일해 생성물을 맞춥니다. 돌려주는 값은 모두 맞췄는지다(까닭은 컴파일 · 쓰기가 오류로 남긴다).
+             * @details 종료가 시작됐으면 쓰지 않고 빈 값이다 — 갱신이 대기로 남아 다음 인스턴스가 그 파일을 다시 처리한다.
+             */
+            [[nodiscard]] static optional<bool> refreshGraphs( const AssetPaths* const& pAssetPaths, const StopToken& stopToken )
             {
-                return MaterialGraphCooker::collectSources( contentRoot );
+                const MaterialGraphSourceList sources = MaterialGraphCooker::collectSources( pAssetPaths->getRootFolderPath() );
+                if ( stopToken.isStopRequested() )
+                    return nullopt;
+                return MaterialGraphCooker::cookSources( *pAssetPaths, sources, WriteMode::Apply, nullptr );
             }
 
             /** @brief 임포트 대기열의 차례이자 같은 원본의 기준입니다. 대소문자만 다른 경로는 같은 원본이다. */
@@ -1079,10 +1085,10 @@ namespace sw::editor
     // GraphRefresh
     // ------------------------------------------------------------------------------
     AssetHotReloadSubsystem::GraphRefresh::GraphRefresh()
-        : _pJob{ make_unique<EditorBackgroundJob<AbsolutePath, MaterialGraphSourceList>>() }
+        : _pJob{ make_unique<EditorBackgroundJob<const AssetPaths*, bool>>() }
         , _changedPath{}
         , _bRequested{ SW_FALSE }
-        , _bScanning{ SW_FALSE }
+        , _bRunning{ SW_FALSE }
     {
     }
 
@@ -1100,21 +1106,18 @@ namespace sw::editor
 
     void AssetHotReloadSubsystem::GraphRefresh::poll()
     {
-        if ( _bScanning )
+        if ( _bRunning )
         {
-            MaterialGraphSourceList sources{};
-            const AsyncLoadState    state = _pJob->take( sources );
-            if ( state == AsyncLoadState::Pending )
+            bool bAllRefreshed = false;
+            if ( _pJob->take( bAllRefreshed ) == AsyncLoadState::Pending )
                 return;
-            _bScanning = SW_FALSE;
-            if ( state == AsyncLoadState::Ready )
-                (void)MaterialGraphCooker::cookSources( editor::EditorSubsystem::getSubsystem<AssetPaths>(), sources, WriteMode::Apply, nullptr ); // 실패는 컴파일 · 쓰기가 오류로 남긴다
+            _bRunning = SW_FALSE;
         }
         if ( _bRequested == SW_FALSE )
             return;
         _bRequested = SW_FALSE;
-        _bScanning  = SW_TRUE;
-        _pJob->start<&AssetHotReloadSubsystemInternal::collectGraphSources>( "MaterialGraphSources", editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath() );
+        _bRunning   = SW_TRUE;
+        _pJob->start<&AssetHotReloadSubsystemInternal::refreshGraphs>( "MaterialGraphRefresh", &editor::EditorSubsystem::getSubsystem<AssetPaths>() );
     }
 
     // ------------------------------------------------------------------------------

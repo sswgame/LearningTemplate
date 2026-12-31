@@ -13,7 +13,7 @@
 
 namespace sw
 {
-    // 검사는 선언 파일의 모양(모르는 칸 · 판 · 겹친 이름)까지다. 식의 뜻은 종류를 등록표에 올려야 알 수 있어 `MaterialGraphNodeLibrary::addTypes` 가 본다.
+    // 검사는 선언 파일의 모양(모르는 칸 · 판 · 겹친 이름)까지다. 식의 뜻은 종류를 지어야 알 수 있어 `MaterialGraphNodeLibrary::addTypes` 가 본다.
     SW_ASSET_TYPE( MaterialGraphNodeLibrary, MaterialGraphNodeLibraryDef::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<MaterialGraphNodeLibraryDef>() ) );
 
     namespace
@@ -49,7 +49,7 @@ namespace sw
         };
     } // namespace
 
-    /** @brief 선언 하나와 그 글을 가리키는 등록입니다. 종류가 선언보다 먼저 사라져야 해 선언을 앞에 둔다. */
+    /** @brief 선언 하나와 그 글을 가리키는 종류입니다. 종류가 선언보다 먼저 사라져야 해 선언을 앞에 둔다. */
     struct MaterialGraphNodeLibrary::Entry
     {
         MaterialGraphNodeTypeDef          _decl;
@@ -61,7 +61,7 @@ namespace sw
     {
         if ( _formatVersion != kAssetType._formatVersion )
             context.addError( "MaterialGraph.WrongVersion", "formatVersion %# is not the current %#", _formatVersion, kAssetType._formatVersion );
-        // 한 파일 안의 같은 이름은 등록이 가려내지 못한다(`addTypes` 가 같은 파일의 등록은 먼저 읽은 것으로 보고 건넌다). 읽을 때 막는다.
+        // 한 파일 안의 같은 이름은 `addTypes` 도 거절하지만, 카탈로그 편집기의 검사는 읽기만 하므로 여기서도 본다.
         for ( size_t typeIndex = 0; typeIndex < _listType.size(); ++typeIndex )
         {
             for ( size_t otherIndex = 0; otherIndex < typeIndex; ++otherIndex )
@@ -107,11 +107,6 @@ namespace sw
         bool bAllAdded = true;
         for ( const MaterialGraphNodeTypeDef& decl : def._listType )
         {
-            // 다른 소유자(편집기 창)가 같은 파일을 먼저 읽었다 — 그 등록을 쓴다.
-            // shortcut: 그 사이 파일을 고쳤으면 먼저 읽은 선언이 남고, 먼저 읽은 창을 닫으면 그 종류가 내려간다. 창이 선언을 다시 올릴 때(`loadFiles`) 새로 읽는다.
-            const MaterialGraphNodeType* pExisting = MaterialGraphNodeRegistry::find( decl._name );
-            if ( pExisting != nullptr && pExisting->getSourceFile() == sourceID )
-                continue;
             unique_ptr<Entry> pEntry               = make_unique<Entry>();
             pEntry->_decl                          = decl;
             pEntry->_source                        = string{ sourceID };
@@ -119,6 +114,8 @@ namespace sw
             pEntry->_pType                         = make_unique<MaterialGraphNodeType>( stored._name.c_str(), stored._category.c_str(), stored._inputs.c_str(), stored._outputs.c_str(), stored._settings.c_str(), "",
                                                                                          MaterialGraphNodeRole::Snippet, stored._include.isSet() ? stored._include.c_str() : "", pEntry->_source.c_str() );
             const utf8* pProblem                   = pEntry->_pType->findProblem();
+            if ( pProblem == nullptr && find( decl._name ) != nullptr )
+                pProblem = "the type name is already taken by the engine or by another pack file";
             if ( pProblem == nullptr && StringUtil::isIdentifier( decl._name ) == false )
                 pProblem = "the type name is not an identifier";
             if ( pProblem == nullptr && pEntry->_pType->getOutputCount() == 0 )
@@ -129,10 +126,36 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "MaterialGraph.PackTypeRejected", "%#: node type '%#' is rejected: %#", sourceID, decl._name, pProblem );
                 bAllAdded = false;
-                continue; // 지우면 등록에서도 내려간다
+                continue;
             }
             _listEntry.push_back( std::move( pEntry ) );
         }
         return bAllAdded;
+    }
+
+    const MaterialGraphNodeType* MaterialGraphNodeLibrary::find( string_view name ) const
+    {
+        const MaterialGraphNodeType* const pEngineType = MaterialGraphNodeRegistry::find( name );
+        if ( pEngineType != nullptr )
+            return pEngineType;
+        for ( const unique_ptr<Entry>& pEntry : _listEntry )
+        {
+            if ( pEntry->_decl._name == name )
+                return pEntry->_pType.get();
+        }
+        return nullptr;
+    }
+
+    void MaterialGraphNodeLibrary::collectTypes( vector<const MaterialGraphNodeType*>& outListType ) const
+    {
+        outListType.clear();
+        for ( const MaterialGraphNodeType* pType : MaterialGraphNodeType::getEntries().getItems() )
+        {
+            outListType.push_back( pType );
+        }
+        for ( const unique_ptr<Entry>& pEntry : _listEntry )
+        {
+            outListType.push_back( pEntry->_pType.get() );
+        }
     }
 } // namespace sw

@@ -21,6 +21,7 @@ namespace sw
 {
     struct MaterialGraphDef;
     struct MaterialGraphNodeDef;
+    class MaterialGraphNodeLibrary;
 
     /** @struct MaterialGraphLayerLimits @brief 머티리얼 층의 상한입니다. 층마다 칸 · 텍스처 표본 · 섞기 줄이 늘어 셰이더 비용의 상한을 데이터로 둔다. */
     REFLECT()
@@ -78,18 +79,20 @@ namespace sw
 
         /**
          * @brief @p graph 를 컴파일합니다. 순환 · 끊긴 필수 핀 · 형식 불일치 · 모르는 종류 · 없는 노드는 노드 이름과 함께 @p outResult 의 문제가 됩니다.
+         * @details 전역 상태를 바꾸지 않으므로 워커에서 불러도 된다(하위 그래프 · 붙여 넣는 파일은 읽는다).
+         * @param types 그래프가 쓰는 노드 종류 표입니다(엔진 등록 + 읽은 팩 종류).
          * @param sourceName 생성물 머리말에 적을 그래프의 에셋 id 입니다(내용 해시에 든다).
          * @return 문제가 없으면 true 입니다.
          */
-        [[nodiscard]] static bool compile( const MaterialGraphDef& graph, string_view sourceName, MaterialGraphCompileResult& outResult );
+        [[nodiscard]] static bool compile( const MaterialGraphDef& graph, const MaterialGraphNodeLibrary& types, string_view sourceName, MaterialGraphCompileResult& outResult );
         /** @brief @p graph 가 `Output` 없이 `GraphOutput` 만 가지면(하위 그래프) true 입니다. 혼자서는 머티리얼이 되지 않습니다. */
-        [[nodiscard]] static bool isSubgraph( const MaterialGraphDef& graph );
+        [[nodiscard]] static bool isSubgraph( const MaterialGraphDef& graph, const MaterialGraphNodeLibrary& types );
         /** @brief 생성된 베이스 머티리얼의 글입니다(`.gen.material`). */
         [[nodiscard]] static string makeMaterialText( const MaterialGraphCompileResult& result, string_view materialName, string_view shaderPath, string_view sourceName );
         /**
-         * @brief 노드 @p node 의 핀을 모읍니다. 등록표의 선언이고, 하위 그래프 노드는 그 그래프의 `GraphInput` · `GraphOutput` 입니다(그 파일을 읽는다).
+         * @brief 노드 @p node 의 핀을 모읍니다. 종류 표 @p types 의 선언이고, 하위 그래프 노드는 그 그래프의 `GraphInput` · `GraphOutput` 입니다(그 파일을 읽는다).
          * @return 종류를 모르거나 하위 그래프를 읽지 못하면 false 입니다(읽기가 오류를 남긴다).
          */
-        [[nodiscard]] static bool collectNodePins( const MaterialGraphNodeDef& node, vector<MaterialGraphPinInfo>& outListInput, vector<MaterialGraphPinInfo>& outListOutput );
+        [[nodiscard]] static bool collectNodePins( const MaterialGraphNodeDef& node, const MaterialGraphNodeLibrary& types, vector<MaterialGraphPinInfo>& outListInput, vector<MaterialGraphPinInfo>& outListOutput );
     };
 } // namespace sw

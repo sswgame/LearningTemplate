@@ -16,6 +16,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Tools/Material/MaterialGraphDef.h"
+#include "Dev/Tools/Material/MaterialGraphNodeLibrary.h"
 
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
@@ -417,6 +418,7 @@ namespace sw
             /** @brief 컴파일 한 번의 상태와 단계입니다. */
             struct Session
             {
+                const MaterialGraphNodeLibrary*           _pTypes{ nullptr }; ///< 그래프 · 하위 그래프가 쓰는 종류 표(`compile` 이 건다)
                 vector<MaterialGraphCompileResult::Field> _listProperty;
                 vector<MaterialGraphIssue>                _listIssue;
                 vector<string>                            _listGraphStack;     ///< 펼치는 중인 하위 그래프(순환 검사)
@@ -497,7 +499,7 @@ namespace sw
                             report( scope, node._name, "BadName", "node name may hold only letters, digits, space, '_', '-' and '.'" );
                         if ( static_cast<size_t>( graph.findNodeIndex( node._name ).value() ) != nodeIndex ) // 자기 자신이 목록에 있어 늘 찾는다
                             report( scope, node._name, "DuplicateName", "another node has the same name" );
-                        const MaterialGraphNodeType* pType = MaterialGraphNodeRegistry::find( node._type );
+                        const MaterialGraphNodeType* pType = _pTypes->find( node._type );
                         if ( pType == nullptr )
                         {
                             reportFormat( scope, node._name, "UnknownType", "unknown node type '%#'", node._type );
@@ -670,12 +672,12 @@ namespace sw
                 };
 
                 /** @brief 하위 그래프에서 역할이 @p role 인 노드의 핀(`Name` · `Type`)을 파일 차례로 모읍니다. GraphOutput 은 형식 설정이 없어 Any 다(값을 이은 노드가 정한다). */
-                [[nodiscard]] static vector<SubgraphPin> collectSubgraphPins( const MaterialGraphDef& graph, MaterialGraphNodeRole role )
+                [[nodiscard]] static vector<SubgraphPin> collectSubgraphPins( const MaterialGraphDef& graph, const MaterialGraphNodeLibrary& types, MaterialGraphNodeRole role )
                 {
                     vector<SubgraphPin> listPin;
                     for ( const MaterialGraphNodeDef& inner : graph._listNode )
                     {
-                        const MaterialGraphNodeType* pType = MaterialGraphNodeRegistry::find( inner._type );
+                        const MaterialGraphNodeType* pType = types.find( inner._type );
                         if ( pType == nullptr || pType->getRole() != role )
                             continue;
                         const MaterialGraphValueType type = role == MaterialGraphNodeRole::GraphInput ? MaterialGraphNodeRegistry::parseValueType( readSettingText( *pType, inner, "Type" ) ) : MaterialGraphValueType::Any;
@@ -1030,7 +1032,7 @@ namespace sw
                         reportFormat( scope, node._name, "SubgraphUnreadable", "subgraph cannot be read: %#", node._subgraph.path() );
                         return false;
                     }
-                    if ( MaterialGraphCompileResult::isSubgraph( outGraph ) == false )
+                    if ( MaterialGraphCompileResult::isSubgraph( outGraph, *_pTypes ) == false )
                     {
                         reportFormat( scope, node._name, "NotSubgraph", "%# has no GraphOutput node or has an Output node - it is not a subgraph", node._subgraph.path() );
                         return false;
@@ -1050,7 +1052,7 @@ namespace sw
                     vector<NamedValue> listArgument;
                     vector<string>     listPinName;
                     bool               bAllRead = true;
-                    for ( const SubgraphPin& input : collectSubgraphPins( subgraph, MaterialGraphNodeRole::GraphInput ) )
+                    for ( const SubgraphPin& input : collectSubgraphPins( subgraph, *_pTypes, MaterialGraphNodeRole::GraphInput ) )
                     {
                         const string&                pinName = input._pin._name;
                         const MaterialGraphValueType type    = input._pin._type;
@@ -1171,7 +1173,7 @@ namespace sw
 
                     vector<NamedValue> listArgument;
                     bool               bAllRead = true;
-                    for ( const SubgraphPin& input : collectSubgraphPins( layer, MaterialGraphNodeRole::GraphInput ) )
+                    for ( const SubgraphPin& input : collectSubgraphPins( layer, *_pTypes, MaterialGraphNodeRole::GraphInput ) )
                     {
                         const string&         pinName    = input._pin._name;
                         const LayerAttribute* pAttribute = findLayerAttribute( pinName );
@@ -1283,7 +1285,7 @@ namespace sw
                     vector<uint32>              listLayer;
                     for ( uint32 nodeIndex = 0; nodeIndex < static_cast<uint32>( graph._listNode.size() ); ++nodeIndex )
                     {
-                        const MaterialGraphNodeRole role = MaterialGraphNodeRegistry::find( graph._listNode[nodeIndex]._type )->getRole();
+                        const MaterialGraphNodeRole role = _pTypes->find( graph._listNode[nodeIndex]._type )->getRole();
                         if ( role == rootRole )
                             listRoot.push_back( nodeIndex );
                         if ( role == MaterialGraphNodeRole::Layer )
@@ -1328,7 +1330,7 @@ namespace sw
                     for ( const uint32 nodeIndex : order._listOrder )
                     {
                         const MaterialGraphNodeDef&  node     = graph._listNode[nodeIndex];
-                        const MaterialGraphNodeType& nodeType = *MaterialGraphNodeRegistry::find( node._type );
+                        const MaterialGraphNodeType& nodeType = *_pTypes->find( node._type );
                         switch ( nodeType.getRole() )
                         {
                             case MaterialGraphNodeRole::Snippet:
@@ -1421,12 +1423,12 @@ namespace sw
             };
 
             /** @brief @p graph 의 출력 노드가 `PostProcessOutput` 이면 true 입니다 — 후처리 머티리얼(화면 입력을 읽고 풀스크린으로 그린다)이다. */
-            static bool isPostProcessGraph( const MaterialGraphDef& graph )
+            static bool isPostProcessGraph( const MaterialGraphDef& graph, const MaterialGraphNodeLibrary& types )
             {
                 for ( const MaterialGraphNodeDef& node : graph._listNode )
                 {
                     // 출력 노드의 영역이 정한다(종류 이름을 견주지 않는다). 모르는 종류는 검사(`validateNodes`)가 따로 알린다.
-                    const MaterialGraphNodeType* pType   = MaterialGraphNodeRegistry::find( node._type );
+                    const MaterialGraphNodeType* pType   = types.find( node._type );
                     const bool                   bOutput = pType != nullptr && pType->getRole() == MaterialGraphNodeRole::Output;
                     if ( bOutput && pType->getDomain() == MaterialGraphNodeDomain::PostProcess )
                         return true;
@@ -1436,10 +1438,11 @@ namespace sw
         };
     } // namespace
 
-    bool MaterialGraphCompileResult::compile( const MaterialGraphDef& graph, string_view sourceName, MaterialGraphCompileResult& outResult )
+    bool MaterialGraphCompileResult::compile( const MaterialGraphDef& graph, const MaterialGraphNodeLibrary& types, string_view sourceName, MaterialGraphCompileResult& outResult )
     {
         outResult = MaterialGraphCompileResult{};
         MaterialGraphCompileResultInternal::Session session;
+        session._pTypes = &types;
         // 문턱값 칸은 늘 있다 — `alphaMode="Mask"` 는 자식 머티리얼이 적는 칸이고 셰이더는 그때도 같아야 한다(pbr_lit 과 같다).
         Field cutoff;
         cutoff._name         = string( kMaterialStandardProperties._alphaCutoff._name );
@@ -1448,7 +1451,7 @@ namespace sw
         cutoff._defaultValue = "0.5";
         session._listProperty.push_back( std::move( cutoff ) );
 
-        session._bPostProcess = MaterialGraphCompileResultInternal::isPostProcessGraph( graph );
+        session._bPostProcess = MaterialGraphCompileResultInternal::isPostProcessGraph( graph, types );
         vector<MaterialGraphCompileResultInternal::NamedValue>      listUnused;
         const bool                                                  bEmitted    = session.emitGraph( graph, {}, {}, true, listUnused );
         const vector<const MaterialGraphNodeRegistry::VaryingInfo*> listVarying = session.makeUsedVaryingList();
@@ -1521,12 +1524,12 @@ namespace sw
         return true;
     }
 
-    bool MaterialGraphCompileResult::isSubgraph( const MaterialGraphDef& graph )
+    bool MaterialGraphCompileResult::isSubgraph( const MaterialGraphDef& graph, const MaterialGraphNodeLibrary& types )
     {
         bool bGraphOutput = false;
         for ( const MaterialGraphNodeDef& node : graph._listNode )
         {
-            const MaterialGraphNodeType* pType = MaterialGraphNodeRegistry::find( node._type );
+            const MaterialGraphNodeType* pType = types.find( node._type );
             if ( pType == nullptr )
                 continue;
             if ( pType->getRole() == MaterialGraphNodeRole::Output )
@@ -1580,11 +1583,11 @@ namespace sw
         return text;
     }
 
-    bool MaterialGraphCompileResult::collectNodePins( const MaterialGraphNodeDef& node, vector<MaterialGraphPinInfo>& outListInput, vector<MaterialGraphPinInfo>& outListOutput )
+    bool MaterialGraphCompileResult::collectNodePins( const MaterialGraphNodeDef& node, const MaterialGraphNodeLibrary& types, vector<MaterialGraphPinInfo>& outListInput, vector<MaterialGraphPinInfo>& outListOutput )
     {
         outListInput.clear();
         outListOutput.clear();
-        const MaterialGraphNodeType* pType = MaterialGraphNodeRegistry::find( node._type );
+        const MaterialGraphNodeType* pType = types.find( node._type );
         if ( pType == nullptr )
             return false;
         if ( pType->getRole() == MaterialGraphNodeRole::Subgraph )
@@ -1595,11 +1598,11 @@ namespace sw
             if ( subgraph.loadFromAsset( node._subgraph.getAssetID() ) == false )
                 return false;
             using Session = MaterialGraphCompileResultInternal::Session;
-            for ( Session::SubgraphPin& input : Session::collectSubgraphPins( subgraph, MaterialGraphNodeRole::GraphInput ) )
+            for ( Session::SubgraphPin& input : Session::collectSubgraphPins( subgraph, types, MaterialGraphNodeRole::GraphInput ) )
             {
                 outListInput.push_back( std::move( input._pin ) );
             }
-            for ( Session::SubgraphPin& output : Session::collectSubgraphPins( subgraph, MaterialGraphNodeRole::GraphOutput ) )
+            for ( Session::SubgraphPin& output : Session::collectSubgraphPins( subgraph, types, MaterialGraphNodeRole::GraphOutput ) )
             {
                 outListOutput.push_back( std::move( output._pin ) );
             }
