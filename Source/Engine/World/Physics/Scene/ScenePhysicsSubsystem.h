@@ -541,6 +541,8 @@ namespace sw
         void setAsyncStepEnabled( bool bEnabled );
         /** @brief 구독이 살아 있는 동안 스텝을 미루지 않게 합니다(리플레이 기록 · 재생). 이미 미룬 스텝은 이 자리에서 끝내고 그림도 제때로 돌립니다. */
         [[nodiscard]] Subscription requireSyncStep();
+        /** @brief `requireSyncStep` 의 구독이 살아 있으면 true 입니다. 벽시계 예산으로 시뮬레이션에 드는 일(바디 생성)을 다음 프레임으로 넘기는 쪽도 이때는 넘기지 않습니다. */
+        bool isSyncStepRequired() const { return _syncStepTarget.hasSubscription(); }
         /** @brief 미룬 스텝의 상태입니다. 프레임 끝 훅이 어느 두 자세 사이를 그릴지 고릅니다. */
         PhysicsDeferredStep getDeferredStep() const { return _deferredStep; }
         /** @brief 미뤄 둔 스텝을 워커에 넘깁니다(`DestroyPost`). 미룬 것이 없으면 아무것도 하지 않습니다. */

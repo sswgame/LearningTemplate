@@ -71,6 +71,11 @@ namespace sw
          * @details 구간 · 껍질은 굽지 않고 파일에 쓰지 않는다. 워커 여럿이 나란히 불러도 된다(읽는 것은 인자뿐). 3D 물리 백엔드가 올라와 있어야 한다.
          */
         [[nodiscard]] static MeshCollisionAsset makeTriangleMesh( vector<float3> listPoint, vector<uint32> listIndex );
+        /**
+         * @brief 실행 중에 만든 점의 볼록 껍질만 굽습니다(파괴 잎 셰이프). 셰이프의 `_pBuiltMesh` 가 듭니다. 백엔드가 껍질을 못 지으면 `_cookedHull` 이 빕니다.
+         * @details 삼각형이 없어 볼록 껍질 셰이프만 쓴다. 파일에 쓰지 않는 것과 부르는 조건은 `makeTriangleMesh` 와 같다.
+         */
+        [[nodiscard]] static MeshCollisionAsset makeConvexHull( vector<float3> listPoint );
 
         /** @brief 구간 @p section 의 인덱스입니다. 빈 이름이면 전체이고, 그런 구간이 없으면 빈 범위입니다. */
         [[nodiscard]] span<const uint32> findIndices( const hashed_string& section ) const;

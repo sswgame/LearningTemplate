@@ -16,7 +16,7 @@
  *          다시 피해를 받으면 스킨드 메시로 돌아간다.
  *
  *          피해. `applyDamage`(메시 공간), `applyPointDamageAtWorld`, `applyRadialDamageAtWorld`, `applyRaycastDamage` 는 어느 틱에서든 불러도 된다.
- *          요청은 잠금 아래 쌓이고 다음 물리 프레임에 게임 스레드에서 적용된다.
+ *          요청은 잠금 아래 쌓이고 다음 물리 프레임부터 게임 스레드에서 쌓인 차례대로 적용된다. 한 프레임에 몰리면 예산만큼씩 여러 프레임에 나눠 적용한다(`processPendingEvents`).
  *          충돌(막는 접촉 시작 사건 `GameObjectEvents::_collisionBegin` 의 충격량)은 권한이 있을 때(`_bAuthority`)만 사건이 된다.
  *          권한 쪽이 적용한 사건은 `getEventLog()` 에 쌓인다(`EventLog::kMaxEvents` 개까지). 다른 기계가 이 사건을 같은 순서로 `applyDamage` 에 넘기면 같은 상태가 된다.
  *
@@ -224,18 +224,19 @@ namespace sw
 
             /**
              * @brief 배율 @p scale 의 잎 충돌 셰이프(볼록 껍질) 묶음을 나눠 받습니다(`FractureLeafShapeCacheSubsystem` — 같은 에셋 · 배율 · 프로필 값이면 한 벌). 같은 배율로 이미 받았으면 아무것도 하지 않습니다.
-             * @details 껍질 셰이프 생성이 깨지는 프레임 비용의 대부분이고(200 조각 벽 약 11 ms) 상태를 시작할 때 모두 지으면 플레이 첫 프레임이
-             *          파괴물 수에 비례해 길어진다. 그래서 온전한 프레임마다 예산만큼 나눠 짓고(`warmLeafShapes`), 그 전에 깨지면 남은 잎을
-             *          바디를 만들며 짓는다. 깨질 때는 정적 바디와 떨어진 덩어리(`createCompoundShape`)가 만들어 둔 잎 셰이프를 나눠 쓴다.
+             * @details 껍질 셰이프 생성이 깨지는 프레임 비용의 대부분이다(200 조각 벽 약 11 ms). 그래서 온전한 동안 워커가 굽고 프레임마다 예산만큼 물리 씬에 올린다(`warmLeafShapes`).
+             *          깨질 때는 정적 바디와 떨어진 덩어리(`createCompoundShape`)가 만들어 둔 잎 셰이프를 나눠 쓴다.
              * @param pTable 등록된 씬의 잎 셰이프 표입니다. nullptr 이면 받지 않습니다.
              */
             void prepareLeafShapes( FractureLeafShapeCacheSubsystem* pTable, const shared_ptr<const FractureAsset>& asset, const DestructionProfile& profile, float32 scale );
             /**
-             * @brief 온전한 동안 잎 셰이프를 예산(`gv_fractureShapeWarmMicroseconds`) 안에서 미리 짓습니다. 다 짓지 못한 잎은 처음 깨질 때 바디를 만들며 짓습니다.
+             * @brief 온전한 동안 잎 셰이프를 예산(`gv_fractureShapeWarmMicroseconds`) 안에서 미리 짓습니다. 다 짓지 못한 채 깨야 하면(`processPendingEvents`) 바디를 만들며 짓습니다.
              * @details 상태를 시작할 때 한꺼번에 지으면 첫 프레임이 파괴물 수에 비례해 길어지고(쇼케이스 잎 312 개 ~20 ms),
              *          깨질 때까지 미루기만 하면 그 비용이 깨지는 프레임으로 옮겨 간다. 그 사이의 온전한 프레임에 나눠 짓는다.
              */
             void warmLeafShapes();
+            /** @brief 깨질 때 새로 지을 잎 셰이프가 없으면 true 입니다(묶음을 받지 않았어도 true). */
+            bool isLeafShapesReady() const;
 
             /** @brief 오브젝트를 넘겨받습니다. 처음 그룹은 @p pose 에서 온전한 바디의 속도를 이어받아 생깁니다. */
             void activate( const ObjectPose& pose, const float3& linearVelocity, const float3& angularVelocity );
@@ -358,6 +359,8 @@ namespace sw
             void resetPiecePoses( const FractureAsset& asset );
             /** @brief @p asset 의 스킨드 메시를 나눠 받습니다. 처음 받는 에셋이면 워커가 짓기 시작하고, `create` 가 합류합니다. */
             void preparePieceMeshes( const shared_ptr<const FractureAsset>& asset );
+            /** @brief 워커가 스킨드 메시를 다 지어 `create` 가 기다리지 않으면 true 입니다. */
+            bool isPieceMeshesReady() const;
             /**
              * @brief 조각마다 본 하나를 둔 스킨드 메시 컴포넌트를 슬롯마다 @p owner 에 붙입니다. 재질은 안쪽 면이면 @p interiorMaterialPath, 아니면 온전한 메시(@p pIntact)의 것을 씁니다.
              *        슬롯의 삼각형이 없으면 그 슬롯은 만들지 않습니다. `preparePieceMeshes` 뒤에 부릅니다.
@@ -512,7 +515,7 @@ namespace sw
 
         /** @brief 상태를 시작했는지 반환합니다(데이터를 다 읽은 뒤의 물리 프레임부터). 그 전의 사건과 스냅샷은 쌓였다가 시작하면 적용됩니다. */
         bool isStateReady() const { return _bStateReady == SW_TRUE; }
-        /** @brief 아직 적용하지 않은 피해나 스냅샷이 있는지 반환합니다. 해시를 비교하기 전에 확인합니다. */
+        /** @brief 아직 적용하지 않은 피해나 스냅샷이 있는지 반환합니다(다음 프레임으로 넘긴 것 포함). 해시를 비교하기 전에 확인합니다. */
         bool hasPendingDamage() const;
         /** @brief 이 부피(배율을 곱한 세제곱미터)의 떨어진 그룹이 덩어리인지 반환합니다. 프로필의 `keepCollisionVolume` 이상이면 덩어리이고, 서버가 자세를 보냅니다. 그보다 작으면 꾸밈용 파편입니다. */
         bool isChunkVolume( float32 volume ) const { return volume >= getProfile()._debris._keepCollisionVolume; }
@@ -577,7 +580,7 @@ namespace sw
             vector<uint8>          _snapshotBytes{}; ///< Snapshot 의 바이트다.
             FractureGroupPose      _groupPose{};     ///< Mesh 사건이 맞힌 떨어진 그룹의, 보낸 쪽 자세다(`_bHasGroupPose`). 적용 전에 그 그룹을 이 위치로 옮긴다.
             DestructionDamageEvent _event{};         ///< Mesh 면 그대로 쓰고, 아니면 변형, 반경, 충격량만 쓴다.
-            float3                 _worldPoint{};    ///< 월드 중심이다.
+            float3                 _absolutePoint{}; ///< 월드 중심의 절대 자리다 — 여러 프레임 기다리는 동안 월드 원점이 옮겨져도 같은 곳이다(`WorldOrigin`).
             float3                 _worldDirection{};
             PhysicsBodyHandle      _hitBody{};
             Type                   _type{ Type::Mesh };
@@ -593,8 +596,17 @@ namespace sw
         [[nodiscard]] bool initializeState();
         /** @brief 앵커 잎을 오브젝트 자세 @p pose 로 정합니다(모드와 볼륨). */
         void computeAnchors( const ObjectPose& pose, vector<uint8>& outListAnchor ) const;
-        /** @brief 쌓인 사건을 적용하고, 바뀐 그룹의 바디와 렌더링을 고칩니다. */
+        /**
+         * @brief 쌓인 사건을 쌓인 차례대로 적용하고, 바뀐 그룹의 바디와 렌더링을 고칩니다.
+         * @details 예산(`gv_fractureShapeWarmMicroseconds`, 파괴물이 모두 나눠 쓴다)이 다 차면 나머지는 다음 프레임에 잇고, 온전한 것은 워커가 껍질 · 조각 메시를 다 지은 뒤에 깬다
+         *          (Chaos 도 부서짐을 비동기 물리 스레드에서 풀어 몇 프레임 뒤에 보인다). 구조 상태와 해시는 사건 차례만으로 정해져 적용한 프레임과 무관하다.
+         *          바디가 생기는 프레임까지 같아야 하는 결정적 실행과 리플레이 기록 · 재생(`ScenePhysicsSubsystem::isSyncStepRequired`)은 미루지 않고 이 프레임에 모두 적용한다.
+         */
         void processPendingEvents( ScenePhysicsSubsystem& physics );
+        /** @brief 쌓인 것 하나(피해 · 스냅샷)를 지금 적용합니다. */
+        void applyPending( ScenePhysicsSubsystem& physics, const PendingDamage& pending );
+        /** @brief 상태를 시작할 때 맡긴 껍질 · 조각 메시를 워커가 다 지었으면 true 입니다. 이미 깨졌으면 늘 true 입니다. */
+        [[nodiscard]] bool isReadyToFracture() const;
         /** @brief 오브젝트의 지금 자세(월드)를 읽습니다. 배율 축이 0 이면 비어 있습니다(`PhysicsComponent::readWorldPose`). */
         [[nodiscard]] optional<ObjectPose> readObjectPose() const;
         /** @brief 처음 떨어진 조각이 생겼을 때 호출합니다. 오브젝트의 메시와 강체를 넘겨받고 조각 렌더링과 바디를 만듭니다. 오브젝트 자세를 읽지 못하면 false 입니다. */
@@ -660,6 +672,8 @@ namespace sw
         vector<uint8> _restoredSnapshotBytes; ///< 읽었지만 아직 적용하지 않은 부서진 상태(`serializeState`)
         PROPERTY( NoSave )
         LockedSwapQueue<PendingDamage, NetworkSync::kMaxPendingDamage> _pendingDamage; ///< 맞은 사건(물리 콜백 · 네트워크가 쌓고 틱이 가져간다)
+        PROPERTY( NoSave )
+        vector<PendingDamage> _listDeferredDamage; ///< 큐에서 꺼냈지만 예산이 차 다음 프레임으로 넘긴 사건(쌓인 차례)
         PROPERTY( NoSave )
         TComponentHandle<MeshComponent> _intactMesh; ///< 넘겨받아 숨긴 온전한 메시
         PROPERTY( NoSave )

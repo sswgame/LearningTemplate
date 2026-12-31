@@ -101,6 +101,17 @@ namespace sw
         return asset;
     }
 
+    MeshCollisionAsset MeshCollisionAsset::makeConvexHull( vector<float3> listPoint )
+    {
+        MeshCollisionAsset asset;
+        asset._listPoint             = std::move( listPoint );
+        asset._cookVersion           = PhysicsBackend::getShapeCookVersion3D();
+        expected<vector<uint8>> hull = PhysicsBackend::cookShape3D( PhysicsShapeType3D::ConvexHull, span<const float3>{ asset._listPoint.data(), asset._listPoint.size() }, {} );
+        if ( hull.has_value() )
+            asset._cookedHull = std::move( *hull );
+        return asset;
+    }
+
     void MeshCollisionAsset::cookShapes()
     {
         _cookVersion = PhysicsBackend::getShapeCookVersion3D();

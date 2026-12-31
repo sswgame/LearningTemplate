@@ -25,10 +25,14 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
+#include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
+#include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Unit/Core/Diagnostics/CacheStatsHandleTestAccess.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
@@ -235,7 +239,8 @@ SW_TEST_CASE( FractureComponentTest, RestoredStateWaitsForTheFirstPhysicsFrame )
 SW_TEST_CASE( FractureComponentTest, RestingDebrisReleasesItsShapeWithItsBody )
 {
     using namespace sw;
-    GameObjectManager manager;
+    const test::ScopedDeterministicRunPolicy policy{ true }; // 피해를 나누지 않고 다음 프레임에 모두 적용한다
+    GameObjectManager                        manager;
     SW_REQUIRE_NOT_NULL( test::PhysicsTestBodies::addBox2D( *manager.createGameObject( hashed_string( "Floor" ) ), float3{ 0.0f, -0.5f, 0.0f }, float2{ 10.0f, 0.5f },
                                                             PhysicsBodyType::Static, false ) );
     const TypeInfo* pType = engine::EngineScopeUtil::getSubsystem<TypeRegistry>().findType( hashed_string( "sw::Fracture2DComponent" ) );
@@ -299,9 +304,10 @@ SW_TEST_CASE( FractureComponentTest, RestingDebrisReleasesItsShapeWithItsBody )
 SW_TEST_CASE( FractureComponentTest, AppliedSnapshotReportsTheAnchoredShape )
 {
     using namespace sw;
-    GameObjectManager                manager;
-    AnchoredShapeCountTestComponent* pSource   = manager.createGameObject( hashed_string( "Source" ) )->addComponent<AnchoredShapeCountTestComponent>();
-    AnchoredShapeCountTestComponent* pReceiver = manager.createGameObject( hashed_string( "Receiver" ) )->addComponent<AnchoredShapeCountTestComponent>();
+    const test::ScopedDeterministicRunPolicy policy{ true }; // 피해를 나누지 않고 다음 프레임에 모두 적용한다
+    GameObjectManager                        manager;
+    AnchoredShapeCountTestComponent*         pSource   = manager.createGameObject( hashed_string( "Source" ) )->addComponent<AnchoredShapeCountTestComponent>();
+    AnchoredShapeCountTestComponent*         pReceiver =manager.createGameObject( hashed_string( "Receiver" ) )->addComponent<AnchoredShapeCountTestComponent>();
     SW_REQUIRE_NOT_NULL( pSource );
     SW_REQUIRE_NOT_NULL( pReceiver );
     for ( AnchoredShapeCountTestComponent* pWall : { pSource, pReceiver } )
@@ -335,7 +341,8 @@ SW_TEST_CASE( FractureComponentTest, AppliedSnapshotReportsTheAnchoredShape )
 SW_TEST_CASE( FractureComponentTest, SameAssetSharesOneSetOfPieceMeshes )
 {
     using namespace sw;
-    const shared_ptr<const FractureAsset> asset = makeTwoSlotWallAsset();
+    const test::ScopedDeterministicRunPolicy policy{ true }; // 피해를 나누지 않고 다음 프레임에 모두 적용한다
+    const shared_ptr<const FractureAsset>    asset = makeTwoSlotWallAsset();
     SW_REQUIRE_TRUE( asset != nullptr );
     GameObjectManager                            manager;
     vector<AnchoredShapeCountTestComponent*>     listWall;
@@ -405,7 +412,8 @@ SW_TEST_CASE( FractureComponentTest, SameAssetSharesOneSetOfPieceMeshes )
 SW_TEST_CASE( FractureComponentTest, RestingPiecesSwitchToTheMeshBakedAhead )
 {
     using namespace sw;
-    const shared_ptr<const FractureAsset> asset = makeTwoSlotWallAsset();
+    const test::ScopedDeterministicRunPolicy policy{ true }; // 구운 메시로 바꾸는 프레임이 워커에 달리지 않는다
+    const shared_ptr<const FractureAsset>    asset = makeTwoSlotWallAsset();
     SW_REQUIRE_TRUE( asset != nullptr );
     GameObjectManager manager;
     SW_REQUIRE_NOT_NULL( test::PhysicsTestBodies::addBox2D( *manager.createGameObject( hashed_string( "Floor" ) ), float3{ 0.0f, -0.5f, 0.0f }, float2{ 10.0f, 0.5f },
@@ -528,6 +536,117 @@ SW_TEST_CASE( FractureComponentTest, DataIsRequestedBeforeTheFirstPhysicsFrame )
     pFileWall->makeNetworkSnapshot( fileSnapshot );
     pMemoryWall->makeNetworkSnapshot( memorySnapshot );
     SW_EXPECT_TRUE( fileSnapshot.empty() == false && fileSnapshot == memorySnapshot );
+}
+
+/**
+ * @brief [FractureComponentTest] 한 프레임에 몰린 피해는 예산만큼씩 여러 프레임에 나눠 적용되고, 끝 상태의 해시는 한 프레임에 모두 적용한 벽과 같다. 리플레이가 스텝을 붙잡은 동안은 나누지 않는다
+ * @details 음성 대조: `processPendingEvents` 가 예산을 묻지 않으면 첫 프레임에 넷이 모두 적용되고, `isSyncStepRequired` 를 묻지 않으면 셋째 벽이 한 프레임에 끝나지 않는다.
+ */
+SW_TEST_CASE( FractureComponentTest, QueuedDamageIsSpreadOverFrames )
+{
+    using namespace sw;
+    GlobalVariableInfo* const pBudget = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariable( "gv_fractureShapeWarmMicroseconds" );
+    SW_REQUIRE_NOT_NULL( pBudget );
+    const test::ScopedGlobalVariableValue budget{ *pBudget, "1" }; // 사건 하나가 늘 예산을 넘긴다
+    SW_REQUIRE_TRUE( budget.isApplied() );
+    const shared_ptr<const FractureAsset> asset = AnchoredShapeCountTestComponent::makeWallAsset();
+    SW_REQUIRE_TRUE( asset != nullptr );
+
+    constexpr uint32 kEventCount            = 4;
+    const float3     arrCorner[kEventCount] = {
+        float3{  1.0f, 2.0f, 0.0f },
+        float3{ -1.0f, 2.0f, 0.0f },
+        float3{  1.0f, 1.0f, 0.0f },
+        float3{ -1.0f, 1.0f, 0.0f }
+    };
+    // 권한을 끈다 — 조각이 부딪혀 생기는 사건이 섞이면 사건 수와 해시가 물리 프레임에 달린다.
+    const auto addDamagedWall = [&]( GameObjectManager& manager )
+    {
+        AnchoredShapeCountTestComponent* const pWall = manager.createGameObject( hashed_string( "Wall" ) )->addComponent<AnchoredShapeCountTestComponent>();
+        pWall->_sharedAsset                          = asset;
+        pWall->setProfilePath( "engine/destruction/default.destruction.xml" );
+        pWall->setAnchorMode( FractureAnchorMode::Bottom );
+        pWall->setAuthority( false );
+        beginPlayWithReadyState( manager );
+        for ( const float3& corner : arrCorner )
+        {
+            DestructionDamageEvent event;
+            event._position = corner;
+            event._strain   = 100000.0f;
+            event._radius   = 0.6f;
+            event._type     = DestructionDamageType::Radial;
+            pWall->applyDamage( event );
+        }
+        return pWall;
+    };
+
+    GameObjectManager deterministicManager;
+    const FractureBaseComponent* const pDeterministic = addDamagedWall( deterministicManager );
+    {
+        const test::ScopedDeterministicRunPolicy policy{ true };
+        test::PhysicsTestBodies::runFrames( deterministicManager, 1 );
+    }
+    SW_REQUIRE_FALSE( pDeterministic->hasPendingDamage() );
+    SW_REQUIRE_TRUE( pDeterministic->isFractured() );
+    SW_EXPECT_EQUAL( kEventCount, pDeterministic->getState().getEventCount() );
+
+    const test::ScopedDeterministicRunPolicy policy{ false };
+    SW_REQUIRE_TRUE( FrameJob::isBackgroundAvailable() );
+    GameObjectManager                  spreadManager;
+    const FractureBaseComponent* const pSpread        = addDamagedWall( spreadManager );
+    uint32                             mostInOneFrame = 0;
+    uint32                             lastEventCount = 0;
+    SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&]()
+    {
+        test::PhysicsTestBodies::runFrames( spreadManager, 1 );
+        const uint32 eventCount = pSpread->getState().getEventCount();
+        mostInOneFrame          = MathUtil::max( mostInOneFrame, eventCount - lastEventCount );
+        lastEventCount          = eventCount;
+        return pSpread->hasPendingDamage() == false;
+    } ) );
+    SW_EXPECT_EQUAL( 1u, mostInOneFrame );
+    SW_EXPECT_EQUAL( kEventCount, pSpread->getState().getEventCount() );
+    SW_EXPECT_EQUAL( pDeterministic->getState().computeStateHash(), pSpread->getState().computeStateHash() );
+
+    GameObjectManager                  replayManager;
+    const FractureBaseComponent* const pReplay  = addDamagedWall( replayManager );
+    const Subscription                 syncStep = replayManager.getSubsystem<ScenePhysicsSubsystem>().requireSyncStep();
+    test::PhysicsTestBodies::runFrames( replayManager, 1 );
+    SW_EXPECT_FALSE( pReplay->hasPendingDamage() );
+    SW_EXPECT_EQUAL( pDeterministic->getState().computeStateHash(), pReplay->getState().computeStateHash() );
+}
+
+/**
+ * @brief [FractureComponentTest] 결함: 여러 프레임 기다리던 월드 피해가 그동안 옮겨진 월드 원점만큼 어긋난 곳을 맞혔다. 쌓인 피해는 원점이 옮겨져도 벽의 같은 곳을 깬다
+ * @details 음성 대조: 쌓을 때 로컬 자리를 담으면 옮긴 벽에서 100 m 떨어진 곳을 맞혀 깨지지 않는다.
+ */
+SW_TEST_CASE( FractureComponentTest, QueuedWorldDamageSurvivesAnOriginShift )
+{
+    using namespace sw;
+    const test::ScopedDeterministicRunPolicy policy{ true };
+    const shared_ptr<const FractureAsset>    asset = AnchoredShapeCountTestComponent::makeWallAsset();
+    SW_REQUIRE_TRUE( asset != nullptr );
+    uint64 arrHash[2]{};
+    for ( const bool bShift : { false, true } )
+    {
+        GameObjectManager                manager;
+        AnchoredShapeCountTestComponent* pWall = manager.createGameObject( hashed_string( "Wall" ) )->addComponent<AnchoredShapeCountTestComponent>();
+        SW_REQUIRE_NOT_NULL( pWall );
+        pWall->_sharedAsset = asset;
+        pWall->setProfilePath( "engine/destruction/default.destruction.xml" );
+        pWall->setAnchorMode( FractureAnchorMode::Bottom );
+        beginPlayWithReadyState( manager );
+        pWall->applyRadialDamageAtWorld( float3{ 1.0f, 2.0f, 0.0f }, 0.6f, 100000.0f, 0.0f );
+        if ( bShift )
+        {
+            manager.setWorldOrigin( double3{ 100.0, 0.0, 0.0 } );
+            pWall->setLocalPosition( float3{ -100.0f, 0.0f, 0.0f } );
+        }
+        test::PhysicsTestBodies::runFrames( manager, 1 );
+        SW_EXPECT_TRUE( pWall->isFractured() );
+        arrHash[bShift ? 1 : 0] = pWall->getState().computeStateHash();
+    }
+    SW_EXPECT_EQUAL( arrHash[0], arrHash[1] );
 }
 
 SW_TEST_FILE_END()

@@ -226,6 +226,43 @@ SW_TEST_CASE( MeshCollisionAssetTest, CookedShapesAnswerLikeBuiltShapes )
 }
 
 /**
+ * @brief [MeshCollisionAssetTest] 실행 중에 구운 볼록 껍질(파괴 잎 셰이프)은 삼각형이 없어도 셰이프가 되고, 같은 점으로 그 자리에서 지은 껍질과 광선 결과 · 질량이 같다. 못 짓는 점이면 껍질이 빈다
+ * @details 음성 대조: `loadGeometry` 가 볼록 껍질에도 삼각형을 요구하면 구운 껍질의 바디가 만들어지지 않는다.
+ */
+SW_TEST_CASE( MeshCollisionAssetTest, RuntimeHullAnswersLikeBuiltHull )
+{
+    PhysicsShapeDesc3D built;
+    built._type = PhysicsShapeType3D::ConvexHull;
+    for ( uint32 corner = 0; corner < 8; ++corner )
+    {
+        built._listPoint.push_back( float3{ ( corner & 1u ) != 0 ? 3.0f : 0.0f, ( corner & 2u ) != 0 ? 1.0f : 0.0f, ( corner & 4u ) != 0 ? 1.0f : 0.0f } );
+    }
+    PhysicsShapeDesc3D cooked;
+    cooked._type       = PhysicsShapeType3D::ConvexHull;
+    cooked._pBuiltMesh = sw::make_shared<MeshCollisionAsset>( MeshCollisionAsset::makeConvexHull( built._listPoint ) );
+    SW_REQUIRE_FALSE( cooked.loadGeometry()._cooked.empty() );
+
+    vector<PhysicsCastHit3D> listCookedHit;
+    vector<PhysicsCastHit3D> listBuiltHit;
+    float32                  cookedMass = 0.0f;
+    float32                  builtMass  = 0.0f;
+    SW_REQUIRE_TRUE( Util::castGrid( cooked, listCookedHit, cookedMass ) );
+    SW_REQUIRE_TRUE( Util::castGrid( built, listBuiltHit, builtMass ) );
+    SW_EXPECT_EQUAL( builtMass, cookedMass );
+    SW_REQUIRE_EQUAL( listBuiltHit.size(), listCookedHit.size() );
+    uint32 hitCount = 0;
+    for ( size_t index = 0; index < listBuiltHit.size(); ++index )
+    {
+        hitCount += listBuiltHit[index]._fraction >= 0.0f ? 1u : 0u;
+        SW_EXPECT_EQUAL( listBuiltHit[index]._fraction, listCookedHit[index]._fraction );
+        SW_EXPECT_TRUE( listBuiltHit[index]._normal == listCookedHit[index]._normal );
+    }
+    SW_EXPECT_TRUE( hitCount > 0 );
+
+    SW_EXPECT_TRUE( MeshCollisionAsset::makeConvexHull( {} )._cookedHull.empty() );
+}
+
+/**
  * @brief [MeshCollisionAssetTest] 강체 셰이프의 충돌 에셋은 씬 미리 읽기 목록에 들고, 미리 읽은 동안 캐시가 쥐어 셰이프가 파일을 읽지 않는다. 구간이 없으면 오류를 남기고 빈 창이다
  * @details 음성 대조: 칸이 미리 읽기 목록에 없으면 첫 바디가 게임 스레드에서 파일을 읽는다.
  */
