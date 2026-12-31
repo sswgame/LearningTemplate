@@ -14820,6 +14820,8 @@
     "computeCPUInstanceCount": "VFXGPUSimulation — 입자 시뮬레이션은 컴퓨트 하나다. CPU 시뮬레이션 길을 지웠다(2026-12-31)",
     "computeSupportedTargets": "VFXGPUSimulation — 입자 시뮬레이션은 컴퓨트 하나다. CPU 시뮬레이션 길을 지웠다(2026-12-31)",
     "findModuleExcluding": "VFXGPUSimulation — 입자 시뮬레이션은 컴퓨트 하나다. CPU 시뮬레이션 길을 지웠다(2026-12-31)",
+    "resolveQueuedMeshes": "resolveQueuedInputs — 줄에 메시 말고 지형 · 파괴 조각 · 충돌체도 선다",
+    "hasQueuedMeshes": "hasQueuedInputs — 줄에 메시 말고 지형 · 파괴 조각 · 충돌체도 선다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

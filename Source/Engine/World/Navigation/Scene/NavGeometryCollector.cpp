@@ -57,6 +57,24 @@ namespace sw
                 bool  _bIncluded{ false };
             };
 
+            /** @brief 강체 하나의 셰이프(배율을 곱한 사본)입니다. 충돌 에셋의 점은 사본에 들지 않고 `NavMeshGeometry::addPhysicsShape` 가 받는다. */
+            struct BodyInput final : NavGeometryInput
+            {
+                vector<PhysicsShapeDesc3D> _listShape;
+                hashed_string              _ownerName;
+                float4x4                   _world;
+                uint8                      _area{ 0 };
+
+                void addTo( NavMeshGeometry& inoutGeometry ) const override
+                {
+                    for ( const PhysicsShapeDesc3D& shape : _listShape )
+                    {
+                        if ( inoutGeometry.addPhysicsShape( shape, _world, _area ) == false )
+                            NavMeshGeometry::reportLeftOut( _ownerName.view(), "collider shape" );
+                    }
+                }
+            };
+
             /**
              * @brief 오브젝트와 그 조상을 거슬러 올라가며 빼는 규칙 · 영역 수정자를 봅니다(가장 가까운 수정자가 이긴다).
              * @details 움직이는 것(에이전트 · 캐릭터 컨트롤러 · 스킨드 메시 · Static 이 아닌 강체)이 든 계층은 통째로 뺀다 — 베이크하는 순간 그 자리에 있던
@@ -324,12 +342,15 @@ namespace sw
                     float3     scale{};
                     if ( PhysicsComponent::readWorldPose( *pBody, position, rotation, scale ) == false )
                         return; // 배율 0 — 물리도 짓지 않는 바디다
-                    const float4x4 world = float4x4::makeTrs( position, rotation, float3{ 1.0f, 1.0f, 1.0f } );
+                    const shared_ptr<Internal::BodyInput> input = make_shared<Internal::BodyInput>();
                     for ( const PhysicsShapeDesc3D& shape : pBody->getShapes() )
                     {
-                        if ( outGeometry.addPhysicsShape( PhysicsComponent::makeScaledShape( shape, scale ), world, result._area ) == false )
-                            NavMeshGeometry::reportLeftOut( pObject->getName().view(), "collider shape" );
+                        input->_listShape.push_back( PhysicsComponent::makeScaledShape( shape, scale ) );
                     }
+                    input->_ownerName = pObject->getName();
+                    input->_world     = float4x4::makeTrs( position, rotation, float3{ 1.0f, 1.0f, 1.0f } );
+                    input->_area      = result._area;
+                    outGeometry.queueInput( input );
                 } );
             }
         } );

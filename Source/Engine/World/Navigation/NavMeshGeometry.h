@@ -25,6 +25,7 @@ namespace sw
     struct PhysicsShapeDesc3D;
 
     class Mesh;
+    class NavMeshGeometry;
 
     /**
      * @brief 영역을 덮어쓰는 볼록 부피입니다. XZ 다각형(볼록이며 감는 방향은 상관없음) × [최소 Y, 최대 Y] 입니다.
@@ -62,6 +63,18 @@ namespace sw
         AABB computeBounds() const;
     };
 
+    /**
+     * @struct NavGeometryInput
+     * @brief 풀기를 미룬 입력 하나입니다(`NavMeshGeometry::queueInput`). 씬을 훑는 게임 스레드는 값 사본이나 바뀌지 않는 공유 에셋만 담고, 정점 수에 비례하는 일은 `addTo` 가 워커에서 합니다.
+     */
+    struct NavGeometryInput
+    {
+        virtual ~NavGeometryInput() = default;
+
+        /** @brief 입력을 @p inoutGeometry 에 더합니다. 워커에서 불리므로 씬 · 컴포넌트를 읽지 않습니다. */
+        virtual void addTo( NavMeshGeometry& inoutGeometry ) const = 0;
+    };
+
     /** @class NavMeshGeometry @brief 베이크 입력 하나입니다. 파일 머리말 참고. */
     class SW_API NavMeshGeometry
     {
@@ -83,24 +96,26 @@ namespace sw
          */
         [[nodiscard]] bool addTriangles( vector_reference<const MeshVertex> listVertex, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area );
         /**
-         * @brief 메시 @p mesh(번호 삼각형)를 줄에 세웁니다. 정점은 `resolveQueuedMeshes` 가 옮긴다 — 씬을 훑는 게임 스레드가 정점 수에 비례하는 일을 하지 않는다.
+         * @brief 메시 @p mesh(번호 삼각형)를 줄에 세웁니다. 정점은 `resolveQueuedInputs` 가 옮긴다 — 씬을 훑는 게임 스레드가 정점 수에 비례하는 일을 하지 않는다.
          * @details 워커가 정점을 읽으므로 `MeshCPUAccess::Keep` 이고 정점을 제자리에서 바꾸지 않는(`isDynamic` 이 아닌) 메시만 받는다. @p ownerName 은 풀다가 거절됐을 때 알릴 오브젝트다.
          */
         void queueMesh( shared_ptr<const Mesh> mesh, const float4x4& world, uint8 area, const hashed_string& ownerName );
+        /** @brief 메시가 아닌 입력(지형 · 파괴 조각 · 충돌체)을 줄에 세웁니다. `resolveQueuedInputs` 가 `NavGeometryInput::addTo` 를 줄 차례로 부릅니다. */
+        void queueInput( shared_ptr<const NavGeometryInput> input ) { _listQueuedInput.push_back( std::move( input ) ); }
         /**
-         * @brief 줄에 선 메시를 모두 줄 차례로 이미 든 삼각형 뒤에 더합니다(메시마다 나눠 병렬로). 아무 스레드에서 부르고, 줄이 비었으면 할 일이 없습니다.
-         * @details 결과는 그 차례로 `addTriangles` 를 부른 것과 같다. 줄이 남은 채로는 해시 · 색인을 구할 수 없다(단언).
+         * @brief 줄에 선 입력을 모두 이미 든 삼각형 뒤에 더합니다 — `queueInput` 의 것을 줄 차례로, 그 뒤에 메시를 줄 차례로(메시마다 나눠 병렬로). 아무 스레드에서 부르고, 줄이 비었으면 할 일이 없습니다.
+         * @details 결과는 그 차례로 바로 더한 것과 같다. 줄이 남은 채로는 해시 · 색인을 구할 수 없다(단언).
          */
-        void resolveQueuedMeshes();
-        /** @brief 아직 풀지 않은 메시가 줄에 있으면 true 입니다. */
-        bool hasQueuedMeshes() const { return _listQueuedMesh.empty() == false; }
+        void resolveQueuedInputs();
+        /** @brief 아직 풀지 않은 입력 · 메시가 줄에 있으면 true 입니다. */
+        bool hasQueuedInputs() const { return _listQueuedInput.empty() == false || _listQueuedMesh.empty() == false; }
         /** @brief 번호 없는 삼각형 목록(정점 셋이 한 삼각형)을 메시 정점 @p listVertex 의 위치로 더합니다. 셋 미만이면 빈 입력이라 false 다. */
         [[nodiscard]] bool addTriangleList( vector_reference<const MeshVertex> listVertex, const float4x4& world, uint8 area );
         /** @brief 축 상자(로컬 반 크기)를 @p world 로 옮겨 열두 삼각형으로 더합니다. */
         [[nodiscard]] bool addBox( const float3& halfExtents, const float4x4& world, uint8 area );
         /**
          * @brief 물리 셰이프 하나를 추가합니다. 상자와 삼각 메시는 그대로 쓰고, 구, 캡슐, 볼록 껍질은 로컬 경계 상자로 근사합니다(복셀로 베이크하므로 발자국만 맞으면 됩니다).
-         * @details 셰이프의 로컬 자세(`_localPosition`, `_localRotation`)를 @p bodyWorld 앞에 곱한다.
+         * @details 점은 물리 바디와 같이 `PhysicsShapeDesc3D::loadGeometry` 로 받는다 — 충돌 에셋으로 채우는 셰이프도 든다(그 점에는 물리처럼 배율이 들지 않는다). 셰이프의 로컬 자세(`_localPosition`, `_localRotation`)를 @p bodyWorld 앞에 곱한다.
          */
         [[nodiscard]] bool addPhysicsShape( const PhysicsShapeDesc3D& shape, const float4x4& bodyWorld, uint8 area );
         /**
@@ -176,17 +191,18 @@ namespace sw
         [[nodiscard]] bool addTrianglePoints( const void* pFirstPoint, uint32 pointCount, uint32 stride, const uint32* pIndex, uint32 indexCount, const float4x4& world, uint8 area );
 
     private:
-        vector<float3>         _listVertex;
-        vector<uint32>         _listIndex;        ///< 삼각형마다 점 셋을 가진다.
-        vector<uint8>          _listTriangleArea; ///< 삼각형마다 하나를 가진다.
-        vector<NavOffMeshLink> _listLink;
-        vector<QueuedMesh>     _listQueuedMesh;
-        WorldOrigin            _worldOrigin;   ///< 더하는 자리의 원점(`setWorldOrigin`)
-        vector<uint32>         _listCellStart; ///< 셀마다 `_listCellTriangle` 의 시작 위치다(셀 수 + 1).
-        vector<uint32>         _listCellTriangle;
-        AABB                   _bounds;
-        float2                 _indexOrigin;
-        float32                _indexCellSize;
-        GridTopology           _indexGrid; ///< XZ 색인 셀 격자(x 가 X, y 가 Z). 색인이 없으면 0 × 0
+        vector<float3>                             _listVertex;
+        vector<uint32>                             _listIndex;        ///< 삼각형마다 점 셋을 가진다.
+        vector<uint8>                              _listTriangleArea; ///< 삼각형마다 하나를 가진다.
+        vector<NavOffMeshLink>                     _listLink;
+        vector<shared_ptr<const NavGeometryInput>> _listQueuedInput;
+        vector<QueuedMesh>                         _listQueuedMesh;
+        WorldOrigin                                _worldOrigin;   ///< 더하는 자리의 원점(`setWorldOrigin`)
+        vector<uint32>                             _listCellStart; ///< 셀마다 `_listCellTriangle` 의 시작 위치다(셀 수 + 1).
+        vector<uint32>                             _listCellTriangle;
+        AABB                                       _bounds;
+        float2                                     _indexOrigin;
+        float32                                    _indexCellSize;
+        GridTopology                               _indexGrid; ///< XZ 색인 셀 격자(x 가 X, y 가 Z). 색인이 없으면 0 × 0
     };
 } // namespace sw

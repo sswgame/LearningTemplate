@@ -500,6 +500,8 @@ namespace sw
         const DestructionState& getState() const { return _state; }
         const EventLog&         getEventLog() const { return _eventLog; }
         const FractureAsset*    findAsset() const { return _asset.get(); }
+        /** @brief `findAsset` 의 에셋을 함께 쥡니다(컴포넌트보다 오래 읽는 워커 일). 다시 읽어도 제자리에서 바꾸지 않고 떼어 내므로 워커가 읽어도 됩니다. */
+        shared_ptr<const FractureAsset> shareAsset() const { return _asset; }
         /** @brief 잎마다 지금 본 로컬 변환(오브젝트 메시 공간)입니다. */
         const vector<BoneTransform>& getPiecePoses() const { return _renderUnits.getPiecePoses(); }
 

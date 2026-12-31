@@ -104,12 +104,19 @@ namespace sw
 
             /**
              * @brief 베이크 기하를 바꿉니다. 타일은 줄에 넣지 않습니다.
-             * @details 줄에 선 메시(`NavMeshGeometry::queueMesh`)는 워커가 풀고 공간 색인을 지으며, 이 기하로 굽는 일이 그 뒤에 돈다. 게임 스레드에서 기하를 읽는 함수
-             *          (`findGeometry` · `computeInputHash` · `replaceGeometry`)는 스스로 기다린다. 넘긴 뒤에는 넘긴 쪽이 기하를 바로 읽지 않고 `findGeometry` 로 읽는다.
+             * @details 줄에 선 입력(`NavMeshGeometry::queueMesh` · `queueInput`)은 워커가 풀고 공간 색인을 지으며, 이 기하로 굽는 일이 그 뒤에 돈다. 기하를 읽는 함수
+             *          (`findGeometry` · `getTileInputHash`)는 스스로 기다린다 — 기다리지 않으려면 `isGeometryBusy` 를 먼저 본다. 넘긴 뒤에는 넘긴 쪽이 기하를 바로 읽지 않고 `findGeometry` 로 읽는다.
+             *          앞서 넘긴 기하의 일이 아직 돌면 그 끝을 기다린다.
              */
             void setGeometry( shared_ptr<NavMeshGeometry> pGeometry );
-            /** @brief 베이크 기하를 바꾸고, 옛 기하와 영역 해시가 다른 타일만 줄에 넣습니다. */
+            /** @brief `setGeometry` 와 같고, 옛 기하와 영역 해시가 다른 타일을 워커가 찾습니다. 찾은 타일은 `collectChangedTiles` 가 줄에 넣습니다. */
             void replaceGeometry( shared_ptr<NavMeshGeometry> pGeometry );
+            /** @brief `replaceGeometry` 의 견주기가 끝났으면 바뀐 타일을 줄에 넣고 true 입니다. 견주기가 없거나 아직 돌면 false 입니다. */
+            bool collectChangedTiles();
+            /** @brief 넘긴 기하를 워커가 아직 풀고 있거나 견준 결과를 거두지 않았으면 true 입니다. 이때 새 기하를 넘기거나 해시를 읽으면 부른 스레드가 기다린다. */
+            bool isGeometryBusy() const;
+            /** @brief 이 뒤에 넘기는 기하마다 타일 입력 해시를 워커가 함께 잽니다(`getTileInputHash` — 쿠킹본 타일을 올리고 내리는 내비메시). */
+            void enableTileInputHashes() { _bHashesTiles = SW_TRUE; }
             /** @brief 덧칠 부피(다시 베이크 방식의 장애물)를 바꿉니다. */
             void setVolumes( shared_ptr<const vector<NavConvexVolume>> pVolume ) { _pVolume = std::move( pVolume ); }
 
@@ -134,25 +141,28 @@ namespace sw
             void launch( uint32 maxConcurrent );
             /**
              * @brief 끝난 일의 타일을 내비메시에 끼웁니다(질의가 없는 구간에서만). @p streamTiles 에서 내려간 타일은 끼우지 않습니다.
+             * @param inoutInstallBudget 이번 갱신에 더 끼워도 되는 타일 수. 끼울 때마다 줄고 0 이면 남은 것은 다음 갱신이 끼운다
              * @return 끼운 타일 수입니다.
              */
-            uint32 applyFinished( const StreamTileSet& streamTiles, const NavMeshWriteAccess& access );
-            /** @brief 넘긴 베이크가 모두 끝날 때까지 기다립니다. 남은 일이 있을 때만 매니저를 부른다 — 인라인 경로 · 엔진 종료(`waitAll`) 뒤에는 매니저가 없어도 된다. */
+            uint32 applyFinished( const StreamTileSet& streamTiles, const NavMeshWriteAccess& access, uint32& inoutInstallBudget );
+            /** @brief 넘긴 베이크와 `replaceGeometry` 의 견주기가 모두 끝날 때까지 기다립니다. 남은 일이 있을 때만 매니저를 부른다 — 인라인 경로 · 엔진 종료(`waitAll`) 뒤에는 매니저가 없어도 된다. */
             void wait() const;
 
-            /** @brief 지금 기하의 영역 해시(`NavMeshGeometry::computeRegionHash`)입니다. 기하가 없으면 0 입니다. */
-            uint64 computeInputHash( const AABB& region ) const;
+            /** @brief 지금 기하에서 타일 @p tile 영역의 입력 해시(`NavMeshGeometry::computeRegionHash`)입니다. `enableTileInputHashes` 를 부른 내비메시만 묻습니다. 기하가 없으면 0 입니다. */
+            uint64 getTileInputHash( const int2& tile ) const;
             /** @brief 지금 베이크 기하입니다. 아직 받지 않았으면 nullptr 입니다. */
             const NavMeshGeometry* findGeometry() const;
             /** @brief 마지막으로 모든 타일을 끼우거나 구운 때의 통계입니다. */
             const NavMeshBakeStats& getStats() const { return _bakeStats; }
-            /** @brief 줄에 섰거나 굽는 중인 타일 수입니다. */
+            /** @brief 줄에 섰거나 굽는 중인 타일 수입니다. 거두지 않은 견주기는 바뀐 타일 수를 모르므로 하나로 셉니다. */
             uint32 getPendingCount() const;
 
         private:
             struct Job;
             struct IndexJob;
 
+            /** @brief 기하를 바꾸고 색인 일(`IndexJob`)을 워커에 냅니다. @p bCompareTiles 면 옛 기하와 입력이 다른 타일도 찾습니다. */
+            void launchIndex( shared_ptr<NavMeshGeometry> pGeometry, bool bCompareTiles );
             bool isTileInFlight( const int2& tile ) const;
             /** @brief `_pGeometry` 의 색인이 지어질 때까지 기다립니다. 남은 일이 있을 때만 매니저를 부른다(`wait` 과 같다). */
             void waitForIndex() const;
@@ -169,6 +179,7 @@ namespace sw
             TaskGroupHandle                           _indexTaskGroup; ///< 색인 짓기. 굽기와 갈라 두어 색인만 기다린다
             TaskGroupHandle                           _bakeTaskGroup;  ///< 이 줄이 낸 베이크 태스크 전부(일마다 태스크 그룹을 따로 만들지 않는다 — 언리얼 FGraphEventArray 처럼 주인 하나가 묶는다)
             NavMeshBakeStats                          _bakeStats;
+            uint8                                     _bHashesTiles : 1; ///< 기하마다 타일 입력 해시를 잰다(`enableTileInputHashes`)
         };
 
         /**
@@ -201,10 +212,15 @@ namespace sw
             /**
              * @brief 타일을 씬 셀과 같은 원점 · 반경(@p streaming)으로 올리고 내립니다 — Recast/Detour 의 타일 단위 `addTile` · `removeTile`(`INavMesh::replaceTile`).
              * @details 멀어진 타일은 빼고(군중 · 경로 질의는 빠진 타일을 기존 "경로 없음" 으로 받는다), 다가온 타일은 구간을 비동기로 읽어 다음 갱신 이후에 끼운다. 입력이 쿠킹 때와
-             *          다르거나 끼운 타일에 장애물이 닿으면 @p tileBaker 의 줄에 넣는다. 결정적 실행은 읽기를 그 자리에서 기다린다.
-             * @param listChangedBounds 오르내려 @p tileBaker 의 기하에 이미 들어간 셀들. 그 구역의 타일은 입력 해시를 다시 잰다
+             *          다르거나 끼운 타일에 장애물이 닿으면 @p tileBaker 의 줄에 넣는다. 결정적 실행은 읽기를 그 자리에서 기다린다. `addChangedBounds` 로 받은 구역의 타일은 입력 해시를 다시 견준다.
+             *          타일 입력 해시를 읽으므로 기다리지 않으려면 `TileBaker::isGeometryBusy` 가 false 일 때 부른다.
+             * @param inoutInstallBudget 이번 갱신에 더 끼워도 되는 타일 수(`TileBaker::applyFinished` 와 함께 쓴다)
              */
-            void update( const SceneStreamingSubsystem& streaming, const WorldOrigin& worldOrigin, span<const StreamingCellBounds> listChangedBounds, TileBaker& tileBaker, const NavMeshWriteAccess& access );
+            void update( const SceneStreamingSubsystem& streaming, const WorldOrigin& worldOrigin, TileBaker& tileBaker, const NavMeshWriteAccess& access, uint32& inoutInstallBudget );
+            /** @brief 오르내린 셀을 넣은 기하를 `TileBaker` 에 넘겼습니다 — 그 셀들의 구역을 다음 `update` 까지 쌓아 둡니다. */
+            void addChangedBounds( span<const StreamingCellBounds> listChangedBounds );
+            /** @brief 기하는 넘겼지만 타일이 아직 새 입력과 견주지 않은 구역이 있으면 true 입니다. */
+            bool hasPendingBounds() const;
 
             /**
              * @brief 계층 경로 — 동기 질의(`SceneNavigationSubsystem::findStreamingPath` · 경로 감시 값)와 비동기 요청(`NavPathSolver`)이 함께 지나는 하나뿐인 길입니다.
@@ -245,17 +261,18 @@ namespace sw
             [[nodiscard]] bool startRead( Tile& inoutTile, Priority priority ) const;
             /** @brief 타일의 입력이 쿠킹 때와 같으면 쿠킹본 타일을 읽고, 다르면 그 타일만 지금 기하로 다시 굽게 합니다(이웃 타일은 쿠킹본 그대로). */
             void resolveInput( Tile& inoutTile, uint64 inputHash, Priority priority, TileBaker& tileBaker ) const;
-            /** @brief 읽기가 끝났으면 타일을 끼웁니다. 읽는 동안 입력이 바뀌었거나 장애물이 닿으면 @p tileBaker 의 줄에 넣습니다. */
-            void installRead( Tile& inoutTile, const AABB& region, TileBaker& tileBaker ) const;
+            /** @brief 읽기가 끝났고 @p inoutInstallBudget 이 남았으면 타일을 끼웁니다. 읽는 동안 입력이 바뀌었거나 장애물이 닿으면 @p tileBaker 의 줄에 넣습니다. */
+            void installRead( Tile& inoutTile, TileBaker& tileBaker, uint32& inoutInstallBudget ) const;
             /** @brief 타일을 내비메시에서 빼고 `Idle` 로 돌립니다. */
             void unload( Tile& inoutTile ) const;
 
         private:
             INavMesh*                      _pNavMesh;
-            vector<Tile>                   _listTile;     ///< (Z, X) 순
-            NavClusterGraph                _clusterGraph; ///< 오르지 않은 구역을 지나는 먼 경로를 정한다
-            shared_ptr<const NavMeshAsset> _pAsset;       ///< 타일 자리 · 구간을 준 쿠킹본(메모리 쿠킹본이면 타일 바이트도 여기 있다)
-            string                         _assetPath;    ///< 타일을 구간으로 읽는 쿠킹본의 에셋 id
+            vector<Tile>                   _listTile;          ///< (Z, X) 순
+            vector<StreamingCellBounds>    _listPendingBounds; ///< 기하는 넘겼지만 타일이 아직 견주지 않은 구역(`addChangedBounds`)
+            NavClusterGraph                _clusterGraph;      ///< 오르지 않은 구역을 지나는 먼 경로를 정한다
+            shared_ptr<const NavMeshAsset> _pAsset;            ///< 타일 자리 · 구간을 준 쿠킹본(메모리 쿠킹본이면 타일 바이트도 여기 있다)
+            string                         _assetPath;         ///< 타일을 구간으로 읽는 쿠킹본의 에셋 id
         };
 
         /** @class ObstacleCache @brief 장애물 캐시(`NavObstacleMode::TileCache`)에 넣은 장애물들입니다. 다시 베이크 방식의 내비메시에서는 아무 일도 하지 않습니다(그 장애물은 `TileBaker` 의 덧칠 부피다). */
@@ -332,6 +349,10 @@ namespace sw
         /** @brief `writeAgentResult` 가 남긴 게임 스레드 일(군중 목표 풀기 · 링크 종류 찾기)을 합니다. */
         void finishAgentResult( NavMeshAgentComponent& agent, const NavAgentWriteResult& result );
 
+        /** @brief 기하를 바꾼 뒤 워커가 찾은 바뀐 타일을 재베이크 줄에 넣고(`TileBaker::collectChangedTiles`), 그 기하가 경계 밖이면 경고합니다. */
+        void collectChangedTiles();
+        /** @brief `collectChangedTiles` 뒤에 줄의 타일을 워커에 넘깁니다(`TileBaker::launch`). */
+        void launchTileBakes( uint32 maxConcurrent );
         /** @brief 지금 기하가 내비메시 경계 밖이면 경고합니다 — 경계는 마련할 때 정해져 그 밖의 기하는 내비메시에 들지 못한다(표면에 경계 상자를 주면 지금 기하와 무관하게 선다). */
         void warnGeometryOutside( const NavMeshGeometry& geometry ) const;
         /** @brief 지금 내비메시로 쿠킹본 항목(해시 · 경계 · 타일 · 대략 그래프)을 채웁니다. 못 구운 타일이 있으면 false 입니다 — 구멍 난 쿠킹본을 쓰지 않는다. */

@@ -133,14 +133,30 @@ namespace sw
              */
             static void contributeNavGeometry( const Component& component, uint8 area, NavMeshGeometry& outGeometry )
             {
+                /** @brief 높이장 모양의 사본입니다. 높이 편집이 샘플을 제자리에서 바꾸므로 워커가 컴포넌트의 것을 읽을 수 없다. */
+                struct HeightfieldInput final : NavGeometryInput
+                {
+                    TerrainHeightfield _heightfield;
+                    hashed_string      _ownerName;
+                    uint8              _area{ 0 };
+
+                    void addTo( NavMeshGeometry& inoutGeometry ) const override
+                    {
+                        const vector<uint8>& listHoleCell = _heightfield.getHoleCells();
+                        const bool           bAdded       = inoutGeometry.addHeightfield( _heightfield.getHeightSamples().data(), _heightfield.getResolution(), _heightfield.getOrigin(),
+                                                                                          _heightfield.getCellSize(), listHoleCell.empty() ? nullptr : listHoleCell.data(), _area );
+                        if ( bAdded == false )
+                            NavMeshGeometry::reportLeftOut( _ownerName.view(), "terrain heightfield" );
+                    }
+                };
                 const TerrainHeightfield& heightfield = static_cast<const TerrainComponent&>( component ).getHeightfield();
                 if ( heightfield.isValid() == false )
                     return;
-                const vector<uint8>& listHoleCell = heightfield.getHoleCells();
-                const bool           bAdded       = outGeometry.addHeightfield( heightfield.getHeightSamples().data(), heightfield.getResolution(), heightfield.getOrigin(), heightfield.getCellSize(),
-                                                                                listHoleCell.empty() ? nullptr : listHoleCell.data(), area );
-                if ( bAdded == false )
-                    NavMeshGeometry::reportLeftOut( component.getOwnerName().view(), "terrain heightfield" );
+                const shared_ptr<HeightfieldInput> input = make_shared<HeightfieldInput>();
+                input->_heightfield.copyShape( heightfield );
+                input->_ownerName = component.getOwnerName();
+                input->_area      = area;
+                outGeometry.queueInput( input );
             }
         };
     } // namespace

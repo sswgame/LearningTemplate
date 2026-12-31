@@ -21,7 +21,8 @@ namespace sw::test
             NavMeshSettings settings;
             settings._listAgentType.push_back( agentType );
             settings._listArea.push_back( area );
-            settings._defaultAgentType = agentType._name;
+            settings._defaultAgentType         = agentType._name;
+            settings._maxTileInstallsPerUpdate = 64; // 정책 값(코드 기본값 0 은 "끼우지 않음") — 테스트의 타일 수보다 크다
             return settings;
         }
     };

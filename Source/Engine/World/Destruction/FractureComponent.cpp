@@ -88,20 +88,39 @@ namespace sw
 
     void FractureComponent::collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const
     {
-        const FractureAsset* pAsset = findAsset();
-        if ( pAsset == nullptr || isFractured() == false )
-            return;
-        // 붙어 있는 조각은 쪼갤 때의 오브젝트 자세에 정적 바디로 서 있다. 그 자세로 조각 삼각형(메시 공간)을 옮긴다.
-        const float4x4 world = makeFracturedObjectMatrix();
-        for ( uint32 leaf = 0; leaf < pAsset->getPieceCount(); ++leaf )
+        /** @brief 붙어 있는 조각의 번호와 바뀌지 않는 파쇄 에셋입니다. */
+        struct PieceInput final : NavGeometryInput
         {
-            if ( isLeafInAnchoredGroup( leaf ) == false )
-                continue;
-            const vector_reference<const MeshVertex> listVertex = pAsset->getPieceVertices( leaf );
-            if ( listVertex.size() < 3 )
-                continue;
-            if ( outGeometry.addTriangleList( listVertex, world, area ) == false )
-                NavMeshGeometry::reportLeftOut( getOwnerName().view(), "fracture piece" );
+            shared_ptr<const FractureAsset> _asset;
+            vector<uint32>                  _listLeaf;
+            hashed_string                   _ownerName;
+            float4x4                        _world;
+            uint8                           _area{ 0 };
+
+            void addTo( NavMeshGeometry& inoutGeometry ) const override
+            {
+                for ( const uint32 leaf : _listLeaf )
+                {
+                    const vector_reference<const MeshVertex> listVertex = _asset->getPieceVertices( leaf );
+                    if ( listVertex.size() < 3 )
+                        continue;
+                    if ( inoutGeometry.addTriangleList( listVertex, _world, _area ) == false )
+                        NavMeshGeometry::reportLeftOut( _ownerName.view(), "fracture piece" );
+                }
+            }
+        };
+        const shared_ptr<PieceInput> input = make_shared<PieceInput>();
+        input->_asset                      = shareAsset();
+        if ( input->_asset == nullptr || isFractured() == false )
+            return;
+        for ( uint32 leaf = 0; leaf < input->_asset->getPieceCount(); ++leaf )
+        {
+            if ( isLeafInAnchoredGroup( leaf ) )
+                input->_listLeaf.push_back( leaf );
         }
+        input->_ownerName = getOwnerName();
+        input->_world     = makeFracturedObjectMatrix(); // 붙어 있는 조각은 쪼갤 때의 오브젝트 자세에 정적 바디로 서 있다. 그 자세로 조각 삼각형(메시 공간)을 옮긴다
+        input->_area      = area;
+        outGeometry.queueInput( input );
     }
 } // namespace sw

@@ -15,6 +15,8 @@
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetManager.h"
@@ -165,7 +167,7 @@ namespace sw
             const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
             {
                 SW_PROFILE_SCOPE( "Nav.prepareNavMesh" );
-                _pGeometry->resolveQueuedMeshes();
+                _pGeometry->resolveQueuedInputs();
                 _bFailed = prepare() == false;
             }
             _bDone.store( true, std::memory_order_release );
@@ -658,6 +660,8 @@ namespace sw
             return reject( "could not be installed" );
         NavMeshState::TileBaker& tileBaker = _pState->getTileBaker();
         tileBaker.setGeometry( _pGeometry );
+        if ( _bStreamTiles )
+            (void)tileBaker.findGeometry(); // 타일 해시까지 이 워커에서 끝낸다 — 올린 뒤 첫 갱신이 바로 타일을 올린다
         if ( bOtherInput )
         {
             _bOtherInput = true;
@@ -1021,7 +1025,9 @@ namespace sw
 
     uint32 SceneNavigationSubsystem::getPendingTileCount() const
     {
-        return countBakingTiles() + _dirtyAreas.getPendingCount();
+        const uint32 pendingBoundsCount = static_cast<uint32>( ContainerUtil::countIf( _stateTable.getStates(), []( const unique_ptr<NavMeshState>& pState )
+        { return pState->getStreamTiles().hasPendingBounds(); } ) );
+        return countBakingTiles() + _dirtyAreas.getPendingCount() + pendingBoundsCount;
     }
 
     void SceneNavigationSubsystem::update( GameSeconds deltaTime )
@@ -1054,8 +1060,10 @@ namespace sw
         }
         // 순서에 뜻이 있다 — 끝난 타일 끼우기는 읽는 워커가 없는 이 자리(⓪ 의 증표)에서만, 새 일(베이크 · 경로 질의 · 군중)은 끼운 뒤에 넘긴다.
         updateObstacles();
+        uint32 installBudget = ( _bFinishTileJobs == SW_TRUE ? FrameCountLimit{} : FrameCountLimit::fromCount( getSettings()._maxTileInstallsPerUpdate ) ).getMaxCount();
+        // 타일을 먼저 올리고 내린다 — 파괴가 갱신마다 새 기하를 넘기면 워커가 늘 그 기하를 푸는 중이라(`isGeometryBusy`) 뒤에 두면 타일이 오르지 못한다.
+        updateTileStreaming( access, installBudget );
         processDirtyAreas( NavPendingMeshPolicy::Defer );
-        updateTileStreaming( access );
         if ( _bFinishTileJobs == SW_TRUE )
         {
             // 키를 뜨거나 입힌 뒤에는 재베이크 줄과 장애물 캐시 줄을 그 자리에서 비운다(`_bFinishTileJobs`). 메시를 읽느라 마련이 밀렸거나 영역이 남았으면 표시를 두고 다음 갱신이 다시 비운다.
@@ -1064,16 +1072,19 @@ namespace sw
         }
         else
         {
+            const bool bFinishNow = shouldFinishNow( NavPendingMeshPolicy::Defer );
             for ( const unique_ptr<NavMeshState>& pState : _stateTable.getStates() )
             {
-                _rebakedTileCount.add( pState->getTileBaker().applyFinished( pState->getStreamTiles(), access ) );
+                if ( bFinishNow )
+                    pState->getTileBaker().wait(); // 지난 갱신에 넘긴 굽기는 늘 이 갱신에 끼운다
+                _rebakedTileCount.add( pState->getTileBaker().applyFinished( pState->getStreamTiles(), access, installBudget ) );
                 pState->getObstacleCache().update( deltaTime.count(), access ); // 캐시 방식은 장애물 요청을 층에서 바로 짓는다(끼우기와 같은 자리)
             }
         }
         applyLinkStates( access );
         for ( const unique_ptr<NavMeshState>& pState : _stateTable.getStates() )
         {
-            pState->getTileBaker().launch( _settings._maxConcurrentTileBakeCount );
+            pState->launchTileBakes( _settings._maxConcurrentTileBakeCount );
         }
         syncAgentsIntoCrowds();
         launchPathRequests();
@@ -1136,6 +1147,11 @@ namespace sw
                     pState->getTileBaker().setVolumes( pListVolume );
             }
         }
+        if ( batch._bGeometryDirty && shouldDeferGeometry( arrival ) )
+        {
+            _dirtyAreas.restore( batch ); // 앞서 넘긴 기하를 워커가 푸는 중이다 — 그 사이 알린 것과 함께 다음 갱신이 한 번만 모은다
+            return;
+        }
         if ( batch._bGeometryDirty )
         {
             // 정적 기하가 바뀌었다(파괴 · 수정자) — 새 사본을 모은다. 베이크하는 중인 일은 옛 사본을 끝까지 읽는다.
@@ -1173,6 +1189,17 @@ namespace sw
         }
     }
 
+    bool SceneNavigationSubsystem::shouldFinishNow( const NavPendingMeshPolicy arrival ) const
+    {
+        return arrival == NavPendingMeshPolicy::Wait || _bFinishTileJobs == SW_TRUE || DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
+    }
+
+    bool SceneNavigationSubsystem::shouldDeferGeometry( const NavPendingMeshPolicy arrival ) const
+    {
+        return shouldFinishNow( arrival ) == false && ContainerUtil::containsIf( _stateTable.getStates(), []( const unique_ptr<NavMeshState>& pState )
+        { return pState->getTileBaker().isGeometryBusy(); } );
+    }
+
     void SceneNavigationSubsystem::refreshSceneContentGeometry()
     {
         if ( _listPreparation.empty() == false )
@@ -1180,8 +1207,8 @@ namespace sw
         // 셋 다 줄지 않는 번호라 합이 같으면 셋 다 그대로다.
         const uint64 contentSerial = _pManager->getSubsystem<SceneDataLayerSubsystem>().getGroupSerial() + _pManager->getSubsystem<SceneSubLevelSubsystem>().getContentSerial() +
                                      _pManager->getSubsystem<SceneStreamingSubsystem>().getChangeSerial();
-        if ( contentSerial == _contentSerial )
-            return;
+        if ( contentSerial == _contentSerial || shouldDeferGeometry( NavPendingMeshPolicy::Defer ) )
+            return; // 미룬 것이면 번호를 따라가지 않아 다음 갱신이 다시 본다
         SW_PROFILE_SCOPE( "GT.Navigation.contentGeometry" );
         for ( const unique_ptr<NavMeshState>& pState : _stateTable.getStates() )
         {
@@ -1196,12 +1223,15 @@ namespace sw
             }
             NavMeshState::TileBaker& tileBaker = pState->getTileBaker();
             tileBaker.replaceGeometry( std::move( pGeometry ) );
-            pState->warnGeometryOutside( *tileBaker.findGeometry() ); // 경계는 줄에 선 메시를 푼 뒤에야 안다
+            if ( shouldFinishNow( NavPendingMeshPolicy::Defer ) == false )
+                continue; // 견주기가 끝난 뒤의 갱신이 거둔다(`launchTileBakes`)
+            tileBaker.wait();
+            pState->collectChangedTiles();
         }
         _contentSerial = contentSerial;
     }
 
-    void SceneNavigationSubsystem::updateTileStreaming( const NavMeshWriteAccess& access )
+    void SceneNavigationSubsystem::updateTileStreaming( const NavMeshWriteAccess& access, uint32& inoutInstallBudget )
     {
         const bool bPreparing = _listPreparation.empty() == false; // 마련 중인 내비메시도 받아야 할 변경이다(`_listPreparation`)
         if ( _pManager == nullptr || bPreparing )
@@ -1218,14 +1248,23 @@ namespace sw
             streaming.collectBoundsChangedSince( _streamingChangeSerial, listChangedBounds );
         if ( subLevelSerial != _streamingSubLevelSerial ) // 하위 레벨 멤버는 셀에 들지 않아 경계를 모른다 — 모든 타일의 입력 해시를 다시 잰다
             listChangedBounds.push_back( StreamingCellBounds{ -MathUtil::kMaxFloat, -MathUtil::kMaxFloat, MathUtil::kMaxFloat, MathUtil::kMaxFloat } );
-        bool bChangeConsumed = true;
+        // 한 종류라도 앞 기하를 푸는 중이면 모든 종류가 다음에 함께 모은다 — 따로 모으면 서로 엇갈려 번호를 끝내 따라가지 못한다.
+        const bool bFinishNow      = shouldFinishNow( NavPendingMeshPolicy::Defer );
+        const bool bCollect        = listChangedBounds.empty() == false && shouldDeferGeometry( NavPendingMeshPolicy::Defer ) == false;
+        bool       bChangeConsumed = bCollect || listChangedBounds.empty();
         for ( const unique_ptr<NavMeshState>& pState : _stateTable.getStates() )
         {
             NavMeshState::StreamTileSet& streamTiles = pState->getStreamTiles();
-            if ( streamTiles.isEmpty() )
+            NavMeshState::TileBaker&     tileBaker   = pState->getTileBaker();
+            // 타일 해시를 워커가 아직 재는 중이면 이 종류의 타일은 그대로 둔다.
+            const bool bStillBusy = bFinishNow == false && tileBaker.isGeometryBusy();
+            if ( streamTiles.isEmpty() || bStillBusy )
                 continue;
-            span<const StreamingCellBounds> listRefreshedBounds;
-            if ( listChangedBounds.empty() == false )
+            // 지난번에 넘긴 기하가 풀렸다 — 새 기하를 넘기기 앞에 반영한다. 셀이 갱신마다 오르내려도 타일이 밀리지 않는다.
+            const bool bApplyFirst = bFinishNow == false && streamTiles.hasPendingBounds();
+            if ( bApplyFirst )
+                streamTiles.update( streaming, _pManager->getWorldOrigin(), tileBaker, access, inoutInstallBudget );
+            if ( bCollect )
             {
                 uint32                      pendingMeshCount = 0;
                 shared_ptr<NavMeshGeometry> pGeometry        = tryCollectGeometry( pState->findSurface(), NavPendingMeshPolicy::Defer, pendingMeshCount );
@@ -1235,11 +1274,14 @@ namespace sw
                 }
                 else
                 {
-                    pState->getTileBaker().setGeometry( std::move( pGeometry ) );
-                    listRefreshedBounds = listChangedBounds;
+                    tileBaker.setGeometry( std::move( pGeometry ) );
+                    streamTiles.addChangedBounds( listChangedBounds );
                 }
             }
-            streamTiles.update( streaming, _pManager->getWorldOrigin(), listRefreshedBounds, pState->getTileBaker(), access );
+            const bool bApplyLater = bFinishNow == false && tileBaker.isGeometryBusy();
+            if ( bApplyFirst || bApplyLater )
+                continue;
+            streamTiles.update( streaming, _pManager->getWorldOrigin(), tileBaker, access, inoutInstallBudget );
         }
         if ( bChangeConsumed )
         {
@@ -1257,23 +1299,31 @@ namespace sw
             (void)ensureState( agentType, NavPendingMeshPolicy::Wait ); // 그 종류의 마련을 목록에서 뺀다
         }
         updateObstacles();
+        uint32 installBudget = FrameCountLimit{}.getMaxCount();
+        for ( const unique_ptr<NavMeshState>& pState : _stateTable.getStates() )
+        {
+            // 갱신이 기하만 넘기고 타일은 아직 견주지 않은 구역이다 — 견줘야 다시 구울 타일이 줄에 선다.
+            if ( pState->getStreamTiles().hasPendingBounds() )
+                pState->getStreamTiles().update( _pManager->getSubsystem<SceneStreamingSubsystem>(), _pManager->getWorldOrigin(), pState->getTileBaker(), access, installBudget );
+        }
         finishTileJobs( access, NavPendingMeshPolicy::Wait ); // 그 자리에서 끝내는 길이다(테스트 · 쿠킹). 메시를 기다려 영역도 남지 않는다
     }
 
     void SceneNavigationSubsystem::finishTileJobs( const NavMeshWriteAccess& access, NavPendingMeshPolicy arrival )
     {
         processDirtyAreas( arrival );
+        uint32 installBudget = FrameCountLimit{}.getMaxCount();
         // 영역은 세지 않는다. `Defer` 면 메시를 읽는 동안 영역이 남아 반복이 끝나지 않는다(남은 영역은 부른 쪽이 본다).
         while ( countBakingTiles() > 0 )
         {
             for ( const unique_ptr<NavMeshState>& pState : _stateTable.getStates() )
             {
-                pState->getTileBaker().launch( _settings._maxConcurrentTileBakeCount );
+                pState->launchTileBakes( _settings._maxConcurrentTileBakeCount );
             }
             for ( const unique_ptr<NavMeshState>& pState : _stateTable.getStates() )
             {
                 pState->getTileBaker().wait();
-                _rebakedTileCount.add( pState->getTileBaker().applyFinished( pState->getStreamTiles(), access ) );
+                _rebakedTileCount.add( pState->getTileBaker().applyFinished( pState->getStreamTiles(), access, installBudget ) );
             }
             processDirtyAreas( arrival );
         }

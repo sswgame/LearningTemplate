@@ -15,6 +15,8 @@
 #include "Engine/World/Navigation/NavMeshAsset.h"
 #include "Engine/World/Navigation/NavMeshGeometry.h"
 #include "Engine/World/Navigation/NavMeshSettings.h"
+#include "Engine/World/Physics/Collision/MeshCollisionAsset.h"
+#include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Asset/Cook/DerivedDataCacheTestAccess.h"
@@ -630,7 +632,7 @@ SW_TEST_CASE( NavMeshAssetTest, MeshVertexRangeReadsPositionsAndRejectsShortInpu
 }
 
 /**
- * @brief [NavMeshAssetTest] 줄에 세워 병렬로 푼 메시들(`queueMesh` · `resolveQueuedMeshes`)은 같은 차례로 하나씩 더한 것과 입력 해시 · 경계까지 같고, 깨진 메시는 그것만 빠진다
+ * @brief [NavMeshAssetTest] 줄에 세워 병렬로 푼 메시들(`queueMesh` · `resolveQueuedInputs`)은 같은 차례로 하나씩 더한 것과 입력 해시 · 경계까지 같고, 깨진 메시는 그것만 빠진다
  * @details 앞 회는 모두 멀쩡하고, 뒤 회는 가운데 메시의 월드 자리가 NaN 이다. 변이: 거절된 메시를 되돌리지 않으면 뒤 회의 정점 수 · 해시가 다르다.
  */
 SW_TEST_CASE( NavMeshAssetTest, QueuedMeshesResolveToTheSameInputAsDirectAdds )
@@ -673,7 +675,7 @@ SW_TEST_CASE( NavMeshAssetTest, QueuedMeshesResolveToTheSameInputAsDirectAdds )
             SW_REQUIRE_TRUE( mesh->setGeometry( std::move( listVertex ), std::move( listIndex ) ) );
             queued.queueMesh( std::move( mesh ), world, area, hashed_string{ "NavMeshAssetTestQueuedMesh" } );
         }
-        queued.resolveQueuedMeshes();
+        queued.resolveQueuedInputs();
 
         SW_EXPECT_EQUAL( direct.getVertices().size(), queued.getVertices().size() );
         SW_EXPECT_EQUAL( direct.getTriangleCount(), queued.getTriangleCount() );
@@ -681,9 +683,69 @@ SW_TEST_CASE( NavMeshAssetTest, QueuedMeshesResolveToTheSameInputAsDirectAdds )
         SW_EXPECT_NEAR( direct.getBounds()._min._x, queued.getBounds()._min._x, 0.0f );
         SW_EXPECT_NEAR( direct.getBounds()._max._x, queued.getBounds()._max._x, 0.0f );
         SW_EXPECT_NEAR( direct.getBounds()._max._z, queued.getBounds()._max._z, 0.0f );
-        queued.resolveQueuedMeshes(); // 줄이 비었다 — 두 번 더하지 않는다
+        queued.resolveQueuedInputs(); // 줄이 비었다 — 두 번 더하지 않는다
         SW_EXPECT_EQUAL( direct.getTriangleCount(), queued.getTriangleCount() );
     }
+}
+
+/** @brief [NavMeshAssetTest] 줄에 세운 입력(`queueInput`)은 줄 차례로 메시보다 먼저 풀려, 씬을 훑으며 바로 더하던 때와 입력 해시가 같다(전체 해시는 차례에 달린다 — 쿠킹본이 그대로 맞는다) */
+SW_TEST_CASE( NavMeshAssetTest, QueuedInputsResolveInOrderBeforeMeshes )
+{
+    struct BoxInput final : NavGeometryInput
+    {
+        float32 _size{ 1.0f };
+
+        void addTo( NavMeshGeometry& inoutGeometry ) const override { SW_EXPECT_TRUE( inoutGeometry.addBox( float3{ _size, 1.0f, _size }, float4x4{}, 1 ) ); }
+    };
+    vector<MeshVertex> listVertex;
+    for ( const float3& point : { float3{ 0.0f, 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 6.0f }, float3{ 6.0f, 0.0f, 6.0f } } )
+    {
+        listVertex.push_back( MeshVertex::make( point, float3{ 0.0f, 1.0f, 0.0f }, float2{} ) );
+    }
+    vector<uint32>  listIndex{ 0, 1, 2 };
+    NavMeshGeometry direct;
+    NavMeshGeometry queued;
+    for ( const float32 size : { 2.0f, 5.0f } )
+    {
+        SW_REQUIRE_TRUE( direct.addBox( float3{ size, 1.0f, size }, float4x4{}, 1 ) );
+    }
+    SW_REQUIRE_TRUE( direct.addTriangles( listVertex, listIndex.data(), 3, float4x4{}, 0 ) );
+
+    shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+    SW_REQUIRE_TRUE( mesh->setGeometry( std::move( listVertex ), std::move( listIndex ) ) );
+    queued.queueMesh( std::move( mesh ), float4x4{}, 0, hashed_string{ "NavMeshAssetTestQueuedMesh" } );
+    for ( const float32 size : { 2.0f, 5.0f } )
+    {
+        const shared_ptr<BoxInput> input = make_shared<BoxInput>();
+        input->_size                     = size;
+        queued.queueInput( input );
+    }
+    SW_EXPECT_TRUE( queued.isEmpty() );
+    SW_EXPECT_TRUE( queued.hasQueuedInputs() );
+    queued.resolveQueuedInputs();
+    SW_EXPECT_FALSE( queued.hasQueuedInputs() );
+    SW_EXPECT_EQUAL( direct.computeHash(), queued.computeHash() );
+}
+
+/** @brief [NavMeshAssetTest] 결함: 점을 충돌 에셋에서 받는 셰이프(스플라인 길의 충돌)는 제 점 칸이 비어 내비 입력에서 빠졌다 — 물리 바디와 같은 점으로 든다 */
+SW_TEST_CASE( NavMeshAssetTest, ShapeWithCollisionAssetIsAdded )
+{
+    const vector<float3> listPoint{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 6.0f }, float3{ 6.0f, 0.0f, 6.0f } };
+    const vector<uint32> listIndex{ 0, 1, 2 };
+    PhysicsShapeDesc3D   own;
+    own._type      = PhysicsShapeType3D::TriangleMesh;
+    own._listPoint = listPoint;
+    own._listIndex = listIndex;
+    PhysicsShapeDesc3D built;
+    built._type       = PhysicsShapeType3D::TriangleMesh;
+    built._pBuiltMesh = make_shared<const MeshCollisionAsset>( MeshCollisionAsset::makeTriangleMesh( listPoint, listIndex ) );
+
+    NavMeshGeometry ownGeometry;
+    NavMeshGeometry builtGeometry;
+    SW_REQUIRE_TRUE( ownGeometry.addPhysicsShape( own, float4x4{}, 0 ) );
+    SW_REQUIRE_TRUE( builtGeometry.addPhysicsShape( built, float4x4{}, 0 ) );
+    SW_EXPECT_EQUAL( 1u, builtGeometry.getTriangleCount() );
+    SW_EXPECT_EQUAL( ownGeometry.computeHash(), builtGeometry.computeHash() );
 }
 
 /**
