@@ -15,6 +15,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Rendering/Graphics/Material/CachedMaterialInstance.h"
@@ -66,7 +67,7 @@ namespace sw
 
     /**
      * @class IWaterSurfacePreview
-     * @brief 구운 수면이 없는 물의 수면 메시를 그 자리에서 짓는 쪽입니다(소스 실행 · 에디터 미리보기). 게임 스레드에서 부릅니다.
+     * @brief 구운 수면이 없는 물의 수면 메시를 짓는 쪽입니다(소스 실행 · 에디터 미리보기). 워커에서도 부릅니다(그때 물과 지형은 사본이다). 구현은 상태를 두지 않습니다.
      * @details 메시 짓기는 도구의 일이라 개발 전용 폴더(`Dev/Tools/World/WaterSurfaceBuilder`)가 정적 등록으로 하나 건다. 배포는 그 폴더를 짓지 않아 창구가 없고,
      *          쿠킹이 구운 수면(`_bakedSurface`)만 읽는다(`ISplineRoadPreview` 와 같은 갈림).
      */
@@ -106,7 +107,8 @@ namespace sw
      *          지역 효과의 흐름 · 소용돌이 필드는 이 위에 더해진다. 파도 진폭은 런타임 배율(`setWaveAmplitudeScale` — 날씨가 폭풍에 키운다)을 곱해 화면과 질의에 함께 싣는다.
      *          `BuoyancyComponent` 를 붙이지 않은 동적 강체도 물에 닿으면 셰이프 부피와 질량(재질 밀도)으로 뜨거나 가라앉는다 — 켜진 첫 물이 고정 스텝마다 한 번 훑는다
      *          (`applyFloatingBodies`).
-     *          스레드: 질의는 읽기만 한다. 메시 다시 만들기(`rebuildSurface`)는 틱 밖에서만 호출한다.
+     *          스레드: 질의는 읽기만 한다. 메시 다시 만들기(`rebuildSurface`)는 틱 밖에서만 호출한다. 메시는 워커가 읽거나 짓고, 다 되면 씬 프레임의 도착 단계가 배치를 갈아 끼운다.
+     *          그 몇 프레임 동안 화면은 앞 수면(처음이면 없음)이고 질의는 새 모양이다. 결정적 실행은 그 자리에서 끝낸다(`FrameJob::isBackgroundAvailable`).
      */
     REFLECT( Category = "Environment", DisplayName = "Water Body", Tooltip = "Lake or river surface with Gerstner waves and surface queries", Meta = "Icon=Water, IconColor=Environment" )
     class SW_API WaterBodyComponent : public SceneComponent
@@ -243,8 +245,22 @@ namespace sw
         void onOwnerActiveInHierarchyChanged() override;
 
     private:
-        /** @brief 구운 수면(있으면) 또는 미리보기가 지은 수면 메시입니다. 둘 다 없으면 오류를 한 번 남기고 nullptr 입니다. 지형 깊이를 구웠는지(`_bBuiltOnTerrain`)도 정한다. */
-        shared_ptr<Mesh> loadSurfaceMesh();
+        struct SurfaceBuild; ///< 읽거나 짓는 중인 수면 메시 하나(WaterBodyComponent.cpp)
+
+        /** @brief 구운 수면 읽기(있으면) 또는 미리보기 짓기를 넘깁니다. 둘 다 없으면 오류를 한 번 남기고 넘기지 않습니다. 지형 깊이를 구웠는지(`_bBuiltOnTerrain`)도 정한다. */
+        void startSurfaceBuild();
+        /** @brief 지금 모양과 그 아래 지형의 사본으로 미리보기 짓기를 워커에 넘깁니다. 작업 풀이 없으면 그 자리에서 짓습니다. */
+        FUNCTION( TestCallable )
+        void launchPreviewBuild();
+        /** @brief 수면 원점 아래 지형의 높이장입니다. 없으면 nullptr 입니다. 빌린 포인터다. */
+        const TerrainHeightfield* findTerrainUnderSurface() const;
+        /** @brief 지금 모양의 수면 메시를 넘깁니다. 이미 끝났으면(캐시에 있음 · 그 자리에서 지음) 바로 걸고, 아니면 도착을 기다립니다. 아직 기다리면 true 입니다. */
+        bool requestSurfaceMesh();
+        /** @brief 수면 메시를 기다리는 동안 씬 프레임마다 불립니다(`PrimitiveRegistry::addAssetWaiter`). 다 됐으면 걸고, 아직 기다리면 true 입니다. */
+        static bool updateSurfaceBuild( Component& component, GameSeconds deltaTime );
+        /** @brief 넘긴 수면 메시를 받아(짓는 중이면 기다린다) 배치를 갈아 끼웁니다. 넘긴 뒤 모양이 바뀌었으면 다시 넘기고 true 입니다. */
+        FUNCTION( TestCallable )
+        bool finishSurfaceBuild();
         /** @brief 파도를 뺀 수면 바운드 반지름(오너 원점 기준)입니다. 저장된 모양에서 구한다 — 구운 수면도 같은 값이다. */
         float32 computeSurfaceRadius() const;
         /** @brief 호수의 흐름 속도(m/s)입니다. 질의와 머티리얼이 같이 쓴다. */
@@ -271,7 +287,7 @@ namespace sw
          * @details const 매니저의 명령 버퍼로 걸어서 틱(강 경로 원천 `SplineRiverPathComponent::onTick`)에서 불러도 쓰기 가능한 매니저를 꺼내지 않는다.
          */
         void queueRebuild( const GameObjectManager& manager );
-        /** @brief 수면 메시를 다시 만들고(지형 깊이 포함) 머티리얼 값을 싣습니다. 등록 전이면 아무것도 하지 않습니다. */
+        /** @brief 질의의 원점과 색인을 지금 모양으로 고치고 머티리얼 값을 실은 뒤, 수면 메시(지형 깊이 포함)를 다시 넘깁니다. 등록 전이면 메시를 만들지 않습니다. */
         FUNCTION( TestCallable )
         void rebuildSurface();
         /**
@@ -348,7 +364,9 @@ namespace sw
         CachedMaterialInstance _material;
         PROPERTY( NoSave )
         unique_ptr<MeshInstanceBatch> _batch;
-        PrimitiveRegistry*            _pPrimitiveRegistry; ///< 등록된 매니저의 레지스트리(구조 링크라 생포인터)
+        PROPERTY( NoSave )
+        unique_ptr<SurfaceBuild> _pSurfaceBuild;      ///< 읽거나 짓는 중인 수면 메시. 배치에 걸면 비운다
+        PrimitiveRegistry*       _pPrimitiveRegistry; ///< 등록된 매니저의 레지스트리(구조 링크라 생포인터)
         PROPERTY( NoSave )
         float3 _surfaceOrigin; ///< 메시를 만들 때의 오너 월드 위치다.
         PROPERTY( NoSave )
@@ -360,7 +378,7 @@ namespace sw
         PROPERTY( NoSave )
         float32 _boundsWaveScale; ///< 지금 바운드가 든 진폭 배율. 배율이 바뀌면 틱이 바운드를 고친다
         PROPERTY( NoSave )
-        float32 _surfaceBoundsRadius; ///< 파도를 뺀 수면 바운드 반지름(메시를 만들 때)
+        float32 _surfaceBoundsRadius; ///< 파도를 뺀 수면 바운드 반지름(메시를 넘길 때)
         PROPERTY( NoSave )
         float4 _arrShoreCircle[kMaxShoreCircleCount]; ///< 물가 원(x, z, 반지름, 기울기). 반지름 0 은 빈 칸(`setShoreCircle`)
         PROPERTY( NoSave, ReadOnly, Watch = "Water.ShoreCircleCount", Tooltip = "Shore circles the target's water body draws foam around" )
@@ -375,6 +393,8 @@ namespace sw
         uint8 _bBuiltOnTerrain : 1; ///< 마지막 수면이 지형 깊이를 구웠다
         PROPERTY( NoSave )
         uint8 _bRebuildQueued : 1; ///< 다시 만들기가 틱 뒤로 줄 서 있다(`queueRebuild` 가 세우고 `rebuildSurface` 가 지운다)
+        PROPERTY( NoSave )
+        uint8 _bSurfaceStale : 1; ///< 메시를 짓는 사이 모양이 바뀌었다. 받은 다음 다시 넘긴다
         PROPERTY( Category = "Water", DisplayName = "River Path Driven", ReadOnly, Tooltip = "A path adapter (spline) on the same object decides the river points; the list above is read-only" )
         uint8 _bRiverPathDriven : 1;
         PROPERTY( Category = "Underwater", DisplayName = "Underwater Fog", Tooltip = "A camera below this surface gets underwater fog" )

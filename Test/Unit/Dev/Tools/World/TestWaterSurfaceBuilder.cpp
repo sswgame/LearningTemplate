@@ -8,9 +8,12 @@
 
 #include "Dev/Tools/World/WaterSurfaceBuilder.h"
 
-#include "Engine/World/Environment/Water/WaterBodyComponent.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
+#include "Engine/World/Environment/Terrain/TerrainComponent.h"
+#include "Engine/World/Environment/Terrain/TerrainHeightfield.h"
+#include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Scene/Scene.h"
@@ -18,6 +21,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Environment/Terrain/TerrainComponentTestAccess.h"
+#include "Unit/Engine/World/Environment/Terrain/TerrainTestServices.h"
 #include "Unit/Engine/World/Environment/Water/WaterBodyComponentTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 
@@ -183,6 +188,52 @@ SW_TEST_CASE( WaterSurfaceCookTest, IndexedSurfaceMatchesWeldedTriangleList )
         const float3 position = lakeSurface._listVertex[lakeSurface._listIndex[corner]].getPosition();
         SW_EXPECT_NEAR( arrExpected[corner]._x, position._x, 1.0e-5f );
         SW_EXPECT_NEAR( arrExpected[corner]._y, position._z, 1.0e-5f );
+    }
+}
+
+/**
+ * @brief [WaterSurfaceCookTest] 워커에 넘긴 물 · 지형 사본으로 지은 수면은 원본으로 지은 수면과 바이트까지 같다(지형 위 호수 · 둑에 닿은 장애물이 있는 강 · 바다)
+ * @details 변이: 사본에 지형이 빠지면 호수 깊이가, 원점이 빠지면 둑에 닿은 벽 둘레의 강 흐름이, 저작 칸이 빠지면 모양이 갈린다.
+ */
+SW_TEST_CASE( WaterSurfaceCookTest, CopiedInputBuildsTheSameSurface )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    heightfieldID = test::TerrainTestUtil::writeFlatHeightfield( domain, 65, "water.heightfield" );
+    const test::TerrainTestServices services;
+    GameObjectManager               manager{ services.makeServices() };
+    TerrainComponent*               pTerrain = manager.createGameObject( hashed_string( "Terrain" ) )->addComponent<TerrainComponent>();
+    SW_REQUIRE_NOT_NULL( pTerrain );
+    pTerrain->setHeightfieldPath( heightfieldID );
+    SW_REQUIRE_TRUE( TerrainComponentTestAccess::reloadTerrain( *pTerrain ) );
+    const TerrainHeightfield& field  = pTerrain->getHeightfield();
+    const float2              size   = field.getSize();
+    const float3              center = field.getOrigin() + float3{ 0.5f * size._x, field.getSampleHeight( 32, 32 ) + 1.5f, 0.5f * size._y };
+
+    WaterBodyComponent* pWater = manager.createGameObject( hashed_string( "Water" ) )->addComponent<WaterBodyComponent>();
+    SW_REQUIRE_NOT_NULL( pWater );
+    pWater->setLocalPosition( center );
+    pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
+    pWater->setSize( float2{ 12.0f, 8.0f } );
+    pWater->setFlow( 1.0f, 0.0f );
+    pWater->setRiverPath( { float3{ 0.0f, 0.0f, 0.0f }, float3{ 10.0f, 0.0f, 0.0f }, float3{ 10.0f, -1.0f, 8.0f } }, 4.0f );
+    WaterBodyComponentTestAccess::setFlowObstacle( *pWater, WaterFlowObstacle{ float2{ 5.0f, -4.0f }, float2{ 5.0f, 0.0f }, 0.25f } ); // 한 끝이 물 밖이다
+    for ( const WaterBodyShape shape : { WaterBodyShape::Lake, WaterBodyShape::River, WaterBodyShape::Ocean } )
+    {
+        pWater->setShape( shape );
+        WaterBodyComponentTestAccess::rebuildSurface( *pWater ); // 원점을 지금 자리로 맞춘다
+        WaterBodyComponentTestAccess::launchPreviewBuild( *pWater );
+        WaterBodyComponentTestAccess::finishSurfaceBuild( *pWater );
+        const shared_ptr<Mesh> mesh = WaterBodyComponentTestAccess::findSurfaceMesh( *pWater );
+        SW_REQUIRE_TRUE( mesh != nullptr );
+
+        MeshAssetData expected{};
+        SW_REQUIRE_TRUE( WaterSurfaceBuilder::buildSurface( *pWater, center, &field, expected ) );
+        const vector<MeshVertex>& listVertex = mesh->getCPUView().getVertices();
+        SW_EXPECT_TRUE( mesh->getIndices() == expected._listIndex );
+        SW_REQUIRE_EQUAL( expected._listVertex.size(), listVertex.size() );
+        SW_EXPECT_EQUAL( 0, Memory::compare( expected._listVertex.data(), listVertex.data(), listVertex.size() * sizeof( MeshVertex ) ) );
+        if ( shape == WaterBodyShape::Lake )
+            SW_EXPECT_NEAR( 1.5f, listVertex[0]._arrColor[3], 1.0e-3f ); // 열린 물이 아니라 지형에서 잰 깊이다
     }
 }
 
