@@ -137,10 +137,11 @@ SW_TEST_CASE( AudioClipCacheTest, LoadingLibraryDoesNotReadClips )
     event._name = eventName;
     event._bus  = hashed_string( AudioMixerDef::kBusSFX );
     event._listClip.push_back( clip );
-    AudioEventLibrary library;
-    library._listEvent.push_back( event );
+    const shared_ptr<AudioEventLibrary> pLibrary = make_shared<AudioEventLibrary>();
+    pLibrary->_listEvent.push_back( event );
     const int64 beforeTagBytes = Memory::getThreadLiveBytes( AudioClipCache::kMemoryTag );
-    SW_REQUIRE_TRUE( audio.getEngine().loadEventLibrary( hashed_string( "swish.audioevents.xml" ), library ) );
+    SW_REQUIRE_TRUE( audio.getEngine().loadEventLibrary( hashed_string( "swish.audioevents.xml" ), pLibrary ) );
+    SW_EXPECT_TRUE( pLibrary.use_count() > 1 ); // 엔진이 정의를 베끼지 않고 함께 쥔다 — 게임이 다시 설 때마다 사본을 만들지 않는다
     SW_EXPECT_EQUAL( beforeTagBytes, Memory::getThreadLiveBytes( AudioClipCache::kMemoryTag ) );
     SW_EXPECT_FALSE( cache.findLoadState( clip._path.getKey() ).has_value() );
     SW_EXPECT_EQUAL( beforeBytes, cache.getCachedBytes() );

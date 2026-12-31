@@ -137,12 +137,20 @@ namespace sw
             fresh._content = pRead->_database._content; // 베낀다 — 쥐어 둔 것은 읽은 그대로 남아 다음 인스턴스가 다시 받는다
         else
             fresh._content._loadIssues.addError( "Appearance.FolderNotRetained", "%#: 외형 폴더를 읽은 결과를 공유 캐시에서 받지 못했습니다", folder );
+        // 피팅 표는 검사(`collectBodyRegions`)가 읽으므로 검사 앞에서 쥔다 — `load` 만 하면 바로 놓여 게임을 시작할 때마다 게임 스레드에서 다시 읽는다.
+        vector<shared_ptr<const void>> listHeldAsset;
+        for ( const ItemVisualDef& visual : fresh._content._visuals.getVisuals() )
+        {
+            for ( const AppearancePartDef& part : visual._listPart )
+            {
+                AppearanceDatabaseInternal::holdAsset( part._fitTables, listHeldAsset );
+            }
+        }
         if ( applyLoaded( fresh, pRead != nullptr && pRead->_bRead, itemCatalog ) == false )
             return false;
         // 조립은 소켓 · 체형 축 표와 스켈레톤 · 리그 · 스프라이트 클립을 처음 쓰는 자리에서 읽는다(`AppearanceSocketSetCache` · `BodyShape::evaluate` · 컴포넌트의 경로 칸).
         // 게임이 시작할 때 읽어 이 데이터가 쥔다 — 플레이 중 첫 차림이 게임 스레드에서 읽지 않는다. 읽지 못한 것은 로더가 알린다.
         // 공유 캐시의 쥐기에만 맡기지 않는다 — 태그 · 층 바뀜과 도메인 떼기가 그것을 통째로 놓고(`dropRetention`), 남이 먼저 쥔 값은 처음부터 쥐지 않는다.
-        vector<shared_ptr<const void>> listHeldAsset;
         for ( const ItemVisualDef& visual : _content._visuals.getVisuals() )
         {
             for ( const AppearancePartDef& part : visual._listPart )

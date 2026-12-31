@@ -20,6 +20,7 @@ namespace sw
         static constexpr const utf8* kMutexField = "_mutex";
         static constexpr const utf8* kLookupField = "_lookup";
         static constexpr const utf8* kMissingKeysField = "_missingKeys";
+        static constexpr const utf8* kUserLanguageField = "_userLanguage";
         static constexpr const utf8* kSetFallbackLanguage ="setFallbackLanguage";
         static constexpr const utf8* kGetFallbackLanguage = "getFallbackLanguage";
         static constexpr const utf8* kSetStartupLanguage = "setStartupLanguage";
@@ -31,6 +32,8 @@ namespace sw
         }
         /** @brief 지금까지 빠진 키입니다(`MissingKeyTracker::collectKeys`). */
         static vector<string> collectMissingKeys( const LocalizationSubsystem& self ) { return test::ReflectedFieldRead::readReference<LocalizationSubsystem::MissingKeyTracker>( self, kMissingKeysField ).collectKeys(); }
+        /** @brief `setUserLanguage` 가 적어 둔 사용자 언어입니다(빈 값은 게임 기본). */
+        static string getUserLanguage( const LocalizationSubsystem& self ) { return test::ReflectedFieldRead::readReference<string>( self, kUserLanguageField ); }
         static void   setFallbackLanguage( LocalizationSubsystem& self, string_view languageCode ) { test::ReflectedMethod<void( string_view )>::call( self, kSetFallbackLanguage, languageCode ); }
         static string getFallbackLanguage( const LocalizationSubsystem& self ) { return test::ReflectedMethod<string()>::call( self, kGetFallbackLanguage ); }
         static void   setStartupLanguage( LocalizationSubsystem& self, string_view languageCode ) { test::ReflectedMethod<void( string_view )>::call( self, kSetStartupLanguage, languageCode ); }
