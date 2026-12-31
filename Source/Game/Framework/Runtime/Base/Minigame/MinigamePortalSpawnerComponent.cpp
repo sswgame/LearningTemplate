@@ -50,7 +50,8 @@ namespace sw
             return true;
         const MinigameDef definition = std::move( _listPendingPortal.front() );
         VectorUtil::removeAt( _listPendingPortal, 0 );
-        if ( spawnPortal( *pManager, definition ) == false )
+        const bool bValid = definition.validateInGame(); // 진 정의는 까닭을 남기고 빼며, 나머지 입구는 그대로 선다
+        if ( bValid && spawnPortal( *pManager, definition ) == false )
             _listPendingPortal.clear();
         return _listPendingPortal.empty();
     }

@@ -1,6 +1,6 @@
 // MinigameReplicationTest — 서버가 들어간 하위 레벨 미니게임의 목록 복제와 준비 확인: 들어온 연결은 비었어도 목록을 받고, 서버는 월드에 있는 연결이 모두 답할 때까지(떠난 연결 · 한도 제외) 짓지 않으며,
 // 클라이언트는 깨진 목록 · 경로가 될 수 있는 이름을 받지 않는다. 보던 것을 거두어도 기다리던 씬 이동은 남는다(nogpu, 연결 없음 — 가짜 상대).
-// MinigameEnterTest — 맡긴 진입은 그 미니게임 전용 카탈로그를 다 읽은 뒤에 들어간다.
+// MinigameEnterTest — 맡긴 진입은 그 미니게임 전용 카탈로그를 다 읽은 뒤에 들어간다. 입구 모으기는 정의마다 파일을 찾지 않는다.
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
@@ -24,6 +24,7 @@
 #include "Game/Framework/Runtime/Base/Flow/ScreenTransitionSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
+#include "Game/Framework/Runtime/Base/Minigame/MinigameCatalog.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameReplicationClient.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameReplicationServer.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
@@ -372,6 +373,26 @@ SW_TEST_CASE( MinigameEnterTest, RequestedEntryWaitsForItsOwnedCatalog )
     const MinigameDef* const pActive = minigames.findActiveDefinition();
     SW_REQUIRE_NOT_NULL( pActive );
     SW_EXPECT_EQUAL( string_view( "arcade" ), pActive->_name.view() );
+    fixture.shutdown();
+}
+
+/**
+ * @brief [MinigameEnterTest] 입구 모으기는 정의의 맵 · UI 파일이 있는지 보지 않는다 — 맵이 없는 정의도 오류 없이 든다. 검사는 입구를 하나씩 세우는 쪽이 한다
+ * @details 결함: 모으는 자리에서 정의를 모두 검사해 허브의 첫 시작 조각이 7.8 ms 였다. 변이: 모으기가 `validateInGame` 을 부르면 `MinigameDef.MapMissing` 오류가 남고 목록이 비어 진다.
+ */
+SW_TEST_CASE( MinigameEnterTest, CollectingPortalsDoesNotLookForFiles )
+{
+    MinigameFlowFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start() );
+    const string missingMap  = test::ScopedScratchDomain::makeID( "minigame/gone.scene.xml" ).str();
+    const string catalogText = StringBuilder<constant::buffer::kMax512>{}.appendFormat( R"(<Minigames><Minigame name="gone" map="%#" entry="SceneSwitch" portalSlot="0"/></Minigames>)", missingMap ).toString();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( fixture._pack.getDomain().makeDiskPath( MinigameFlowFixture::kCatalogFile ), catalogText ).has_value() );
+    (void)SharedAssetCache<MinigameCatalog>::reloadShared( test::ScopedScratchDomain::makeID( MinigameFlowFixture::kCatalogFile ).str() ); // 아직 읽지 않았으면 할 일이 없다
+
+    vector<MinigameDef> listPortal;
+    fixture._minigames.collectPortals( listPortal );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listPortal.size() );
+    SW_EXPECT_EQUAL( string_view( "gone" ), listPortal[0]._name.view() );
     fixture.shutdown();
 }
 

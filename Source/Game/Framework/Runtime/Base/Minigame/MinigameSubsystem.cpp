@@ -303,7 +303,7 @@ namespace sw
         {
             for ( const MinigameDef& definition : pCatalog->getMinigames() )
             {
-                if ( definition.hasPortal() && definition.validateInGame() ) // 입구 없는 정의는 들어갈 때 검사한다(`loadDefinition`)
+                if ( definition.hasPortal() )
                     MinigameDef::insertPortal( outListPortal, definition );
             }
         }
