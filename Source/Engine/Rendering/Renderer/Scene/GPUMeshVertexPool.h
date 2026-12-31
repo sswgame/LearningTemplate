@@ -116,17 +116,6 @@ namespace sw
          */
         void recordPendingCopies( IRHICommandList& cmd, IRHIDevice& device );
 
-        /** @brief 쌓인 GPU 복사 하나입니다(도착은 그때의 풀 버퍼 — 다시 꾸리면 바뀐다). 테스트가 대기 목록을 `readReference` 로 읽으려고 이름을 쓴다. */
-        struct PendingCopy
-        {
-            RHIBufferHandle _destination{ 0 };
-            uint64          _destinationOffset{ 0 };
-            RHIBufferHandle _source{ 0 };
-            uint64          _sourceOffset{ 0 };
-            uint64          _sizeBytes{ 0 };
-            uint32          _base{ kInvalidPoolBase }; ///< 도착 구간의 시작 정점 — 구간을 돌려줄 때 아직 기록하지 않은 복사를 이 값으로 찾아 버린다
-        };
-
     private:
         /** @brief 풀 정점 버퍼의 용량(정점 수)을 반환합니다. */
         FUNCTION( TestCallable )
@@ -192,7 +181,7 @@ namespace sw
         vector<uint32>              _listScratchIndex;
         vector<RHIBufferCopyRegion> _listScratchIndexRegion;
         PROPERTY( NoSave )
-        vector<PendingCopy>       _listPendingCopy;   ///< 다음 프레임 업로드 단계가 기록할 GPU 복사(쌓인 순서)
+        vector<GPUPendingCopy>    _listPendingCopy;   ///< 다음 프레임 업로드 단계가 기록할 GPU 복사(쌓인 순서)
         vector<RHIGeometryBuffer> _listRetiredBuffer; ///< 다시 꾸려 비운 옛 풀 정점 버퍼 — 그것을 읽는 복사를 기록한 뒤 지연 해제한다
         MeshVertexFormat          _format;
         RHIBusyRetry              _uploadRetry; ///< 갱신이 `Busy` 라 자리를 놓은 메시가 있으면 다음 update 가 집합이 같아도 다시 채운다

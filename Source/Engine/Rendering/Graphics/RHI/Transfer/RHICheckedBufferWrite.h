@@ -9,6 +9,7 @@
 namespace sw
 {
     class IRHIDevice;
+    class RHICheckedBufferFill;
 
     /// @brief 버퍼 구간 갱신 · 버퍼 복사가 받는 오프셋 · 크기 정렬(바이트)입니다. WebGPU 큐 쓰기 · `copyBufferToBuffer` 규칙을 다섯 백엔드에 같이 둔다
     ///        (https://www.w3.org/TR/webgpu/#dom-gpuqueue-writebuffer "bufferOffset ... multiple of 4", "size ... multiple of 4").
@@ -64,6 +65,8 @@ namespace sw
          */
         [[nodiscard]] static RHICheckedBufferRegions check( RHIBufferHandle buffer, uint64 bufferBytes, const void* pBaseSource, uint64 sourceBytes, const RHIBufferCopyRegion* pRegions,
                                                             uint32 regionCount, const utf8* pCaller );
+        /** @brief 검사를 지난 채우기 @p fill 을, 본문이 채운 @p pFilled(`getTotalBytes` 바이트)를 원본으로 하는 구간 갱신으로 옮깁니다. */
+        [[nodiscard]] static RHICheckedBufferRegions fromFill( const RHICheckedBufferFill& fill, const void* pFilled );
 
         bool                       isEmpty() const { return _regionCount == 0; }
         RHIBufferHandle            getBuffer() const { return _buffer; }
@@ -92,21 +95,26 @@ namespace sw
 
     /**
      * @class RHICheckedBufferFill
-     * @brief 버퍼 앞 `getSize` 바이트를 채우는 본문으로 쓰는, 버퍼 안에 드는 갱신입니다(`IRHIDevice::fillBuffer`). `check` 만 만듭니다.
+     * @brief 채우는 본문으로 쓰는, 모든 조각이 버퍼 안에 드는 갱신입니다(`IRHIDevice::fillBufferRegions`). `check` 만 만듭니다.
      */
     class SW_API RHICheckedBufferFill
     {
     public:
         /**
-         * @brief [0, @p size) 가 @p bufferBytes 안이고 @p size 가 `kRHIBufferCopyAlignment` 의 배수이며 @p fill 이 묶였으면 갱신을 만듭니다. 아니면 @p pCaller 이름으로 오류를 남기고 빈 갱신입니다.
-         * @details 핸들 0 · 크기 0 은 할 일이 없는 빈 갱신이다. @p bufferBytes 가 0 이면 놓은 핸들이라 알리지 않는다. @p fill 은 이 갱신보다 오래 살아야 한다.
+         * @brief 조각마다 목적 구간이 @p bufferBytes 안이고 정렬됐으며, `_sourceOffset` 이 앞 조각 크기의 합이고, @p fill 이 묶였으면 갱신을 만듭니다. 하나라도 아니면 @p pCaller 이름으로 오류를 남기고 빈 갱신입니다.
+         * @details 본문은 조각을 빈틈없이 이은 바이트를 채운다. 빈틈이 있으면 본문이 쓴 자리와 백엔드가 복사하는 자리가 어긋나 거절한다.
+         *          핸들 0 · 조각 0 개는 할 일이 없는 빈 갱신이다. @p bufferBytes 가 0 이면 놓은 핸들이라 알리지 않는다. @p pRegions · @p fill 은 이 갱신보다 오래 살아야 한다.
          */
-        [[nodiscard]] static RHICheckedBufferFill check( RHIBufferHandle buffer, uint64 bufferBytes, uint32 size, const RHIBufferFillDelegate& fill, const utf8* pCaller );
+        [[nodiscard]] static RHICheckedBufferFill check( RHIBufferHandle buffer, uint64 bufferBytes, const RHIBufferCopyRegion* pRegions, uint32 regionCount, const RHIBufferFillDelegate& fill,
+                                                         const utf8* pCaller );
 
-        bool            isEmpty() const { return _size == 0; }
-        RHIBufferHandle getBuffer() const { return _buffer; }
-        uint32          getSize() const { return _size; }
-        /** @brief 본문을 불러 @p pDestination 에 `getSize` 바이트를 채웁니다. 잠금을 쥐지 않고 부른다(본문은 병렬 작업을 낼 수 있다). */
+        bool                       isEmpty() const { return _regionCount == 0; }
+        RHIBufferHandle            getBuffer() const { return _buffer; }
+        uint32                     getRegionCount() const { return _regionCount; }
+        const RHIBufferCopyRegion* getRegions() const { return _pRegions; }
+        /** @brief 조각 크기의 합(바이트)이고, 본문이 채우는 크기입니다. */
+        uint64 getTotalBytes() const { return _totalBytes; }
+        /** @brief 본문을 불러 @p pDestination 에 `getTotalBytes` 바이트를 채웁니다. 잠금을 쥐지 않고 부른다(본문은 병렬 작업을 낼 수 있다). */
         void fill( void* pDestination ) const { ( *_pFill )( pDestination ); }
 
     private:
@@ -115,7 +123,9 @@ namespace sw
     private:
         RHIBufferHandle              _buffer{ 0 };
         const RHIBufferFillDelegate* _pFill{ nullptr };
-        uint32                       _size{ 0 };
+        const RHIBufferCopyRegion*   _pRegions{ nullptr };
+        uint64                       _totalBytes{ 0 };
+        uint32                       _regionCount{ 0 };
     };
 
     /**

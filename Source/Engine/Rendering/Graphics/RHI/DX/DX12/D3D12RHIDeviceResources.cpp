@@ -400,7 +400,7 @@ namespace sw
             const ScopedDeferredLog deferredLog; // 스테이징을 못 만들면 `allocateUploadStaging` 이 로그를 남긴다
             scoped_lock<mutex>      uploadLock{ _uploadSlotMutex };
             uint32                  slotIndex{ 0 };
-            if ( allocateUploadStaging( write.getSize(), constant::render::kConstantBufferAlignment, slotIndex, stagingOffset, pMapped ) == false )
+            if ( allocateUploadStaging( write.getTotalBytes(), constant::render::kConstantBufferAlignment, slotIndex, stagingOffset, pMapped ) == false )
                 return RHISubmitResult::Busy;
             stagingHeap    = _arrStructuredUploadSlot[slotIndex]._uploadHeap;
             reservedSerial = _frameFenceRing.getRecordingSerial();
@@ -414,8 +414,8 @@ namespace sw
         if ( reservedSerial != _frameFenceRing.getRecordingSerial() )
             return RHISubmitResult::Busy;
         markFrameStreamCopy( _frameFenceRing.getRecordingSlot() );
-        const RHIBufferCopyRegion region{ 0, 0, write.getSize() };
-        recordStagedCopies( _pActiveFrameList, buffer, pDestinationResource, stagingHeap.Get(), stagingOffset, &region, 1 );
+        // 본문이 조각을 차례로 이어 채웠다. 스테이징 안의 자리도 앞 조각 크기의 합이다(`RHICheckedBufferFill::check`).
+        recordStagedCopies( _pActiveFrameList, buffer, pDestinationResource, stagingHeap.Get(), stagingOffset, write.getRegions(), write.getRegionCount() );
         return RHISubmitResult::Accepted;
     }
 

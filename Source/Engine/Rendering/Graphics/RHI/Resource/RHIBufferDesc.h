@@ -22,7 +22,7 @@ namespace sw
     inline constexpr RHIBufferUsage kRHIStructuredReadWriteUsage = EnumUtil::setFlag( kRHIStructuredReadUsage, RHIBufferUsage::UnorderedAccess );
 
     /**
-     * @brief 버퍼를 채우는 본문입니다(`IRHIDevice::fillBuffer`). 받은 포인터(16 바이트 정렬 이상)에 정한 바이트를 모두 씁니다.
+     * @brief 버퍼를 채우는 본문입니다(`IRHIDevice::fillBufferRegions` · `fillBuffer`). 받은 포인터(16 바이트 정렬 이상)에 정한 바이트를 모두 씁니다.
      * @details 포인터는 쓰기 결합 업로드 메모리일 수 있어 읽지 않는다(https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12resource-map "Simple Usage Models").
      */
     SW_DECLARE_DELEGATE( void, RHIBufferFillDelegate, void* );

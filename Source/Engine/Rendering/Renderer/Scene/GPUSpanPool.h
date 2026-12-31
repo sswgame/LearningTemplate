@@ -30,10 +30,13 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
+#include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 #include "Engine/Rendering/Graphics/Core/SpanAllocator.h"
+#include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 
 namespace sw
 {
+    class IRHICommandList;
     class IRHIDevice;
 
     /**
@@ -81,6 +84,29 @@ namespace sw
 
     /** @brief 구간 풀(정점 · 모프 · 스킨 · VAT)에서 자리를 받지 못한 항목의 시작 값입니다. 셰이더의 kInvalidIndex 와 같아 그 배치는 변형 · 풀 없이 다룬다. */
     inline constexpr uint32 kInvalidPoolBase = constant::InvalidIndex::kUint32;
+
+    /**
+     * @struct GPUPendingCopy
+     * @brief 풀이 쌓아 두고 프레임 업로드 단계에서 기록하는 GPU 복사 하나입니다(렌더 프록시 → 풀, 다시 꾸릴 때 옛 풀 → 새 풀). 정점 풀과 스킨 원본 풀이 함께 씁니다.
+     * @details 쌓인 순서대로 기록해야 한다. 기록하지 못한 프레임 사이에 두 번 다시 꾸리면 A → B 다음에 B → C 가 쌓인다.
+     */
+    struct SW_API GPUPendingCopy
+    {
+        RHIBufferHandle _destination{ 0 }; ///< 쌓을 때의 풀 버퍼(다시 꾸리면 바뀐다)
+        uint64          _destinationOffset{ 0 };
+        RHIBufferHandle _source{ 0 };
+        uint64          _sourceOffset{ 0 };
+        uint64          _sizeBytes{ 0 };
+        uint32          _base{ kInvalidPoolBase }; ///< 도착 구간의 시작 — 구간을 돌려줄 때 `drop` 이 이 값으로 찾는다
+
+        /** @brief @p inoutListCopy 를 순서대로 @p cmd 에 기록하고 비웁니다. 두 버퍼는 복사 뒤 @p stateAfter 로 돌리고, 원본 · 도착이 같은 잇따른 복사는 전이 한 쌍을 나눠 씁니다. */
+        static void record( vector<GPUPendingCopy>& inoutListCopy, IRHICommandList& cmd, RHIBufferState stateAfter );
+        /**
+         * @brief @p destination 의 @p base 구간을 채우려던 복사를 버립니다. 그 구간을 돌려줄 때 부른다 — 남기면 구간을 새로 받은 내용을 뒤늦게 덮는다.
+         * @details 살아 있는 구간은 겹치지 않아 시작 하나가 구간 하나다. 옛 풀을 채우는 복사는 새 풀 복사의 원본이라 도착이 달라 남는다.
+         */
+        static void drop( vector<GPUPendingCopy>& inoutListCopy, RHIBufferHandle destination, uint32 base );
+    };
 
     /**
      * @class GPUSpanPool

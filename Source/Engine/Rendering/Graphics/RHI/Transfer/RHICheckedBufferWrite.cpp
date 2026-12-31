@@ -8,6 +8,28 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 조각의 목적 구간이 버퍼 안이고 정렬됐는지 봅니다. 아니면 @p pCaller 이름으로 오류를 남깁니다(구간 갱신과 채우기가 같은 조건으로 거절한다). */
+        bool validateDestination( const RHIBufferCopyRegion& region, uint32 regionIndex, RHIBufferHandle buffer, uint64 bufferBytes, const utf8* pCaller )
+        {
+            if ( static_cast<uint64>( region._destinationOffset ) + region._sizeBytes > bufferBytes )
+            {
+                SW_LOG_ERROR_ID( "RHI.BufferWriteOutside", "%#: region %# [%#, +%#) is outside the %#-byte buffer %#; the whole update is skipped", pCaller, regionIndex, region._destinationOffset, region._sizeBytes,
+                                 bufferBytes, buffer.getPacked() );
+                return false;
+            }
+            // 정렬 밖 구간을 앞뒤로 넓히면 GPU 쪽의 이웃 바이트를 덮는다. 엔진의 GPU 데이터는 4 바이트 단위라 여기 닿으면 부르는 쪽의 결함이다.
+            if ( region._destinationOffset % kRHIBufferCopyAlignment != 0 || region._sizeBytes % kRHIBufferCopyAlignment != 0 )
+            {
+                SW_LOG_ERROR_ID( "RHI.BufferRegionUnaligned", "%#: region %# [%#, +%#) of buffer %# is not %#-byte aligned; the whole update is skipped", pCaller, regionIndex, region._destinationOffset,
+                                 region._sizeBytes, buffer.getPacked(), kRHIBufferCopyAlignment );
+                return false;
+            }
+            return true;
+        }
+    } // namespace
+
     RHICheckedBufferWrite RHICheckedBufferWrite::check( RHIBufferHandle buffer, uint64 writableBytes, uint32 offset, const void* pData, uint32 size, const utf8* pCaller )
     {
         RHICheckedBufferWrite write;
@@ -59,23 +81,12 @@ namespace sw
         for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
         {
             const RHIBufferCopyRegion& region = pRegions[regionIndex];
-            if ( static_cast<uint64>( region._destinationOffset ) + region._sizeBytes > bufferBytes )
-            {
-                SW_LOG_ERROR_ID( "RHI.BufferWriteOutside", "%#: region %# [%#, +%#) is outside the %#-byte buffer %#; the whole update is skipped", pCaller, regionIndex, region._destinationOffset, region._sizeBytes,
-                                 bufferBytes, buffer.getPacked() );
+            if ( validateDestination( region, regionIndex, buffer, bufferBytes, pCaller ) == false )
                 return regions;
-            }
             if ( static_cast<uint64>( region._sourceOffset ) + region._sizeBytes > sourceBytes )
             {
                 SW_LOG_ERROR_ID( "RHI.BufferWriteSourceOutside", "%#: region %# reads [%#, +%#) past the %#-byte source for buffer %#; the whole update is skipped", pCaller, regionIndex,
                                  region._sourceOffset, region._sizeBytes, sourceBytes, buffer.getPacked() );
-                return regions;
-            }
-            // 정렬 밖 구간을 앞뒤로 넓히면 GPU 쪽의 이웃 바이트를 덮는다. 엔진의 GPU 데이터는 4 바이트 단위라 여기 닿으면 부르는 쪽의 결함이다.
-            if ( region._destinationOffset % kRHIBufferCopyAlignment != 0 || region._sizeBytes % kRHIBufferCopyAlignment != 0 )
-            {
-                SW_LOG_ERROR_ID( "RHI.BufferRegionUnaligned", "%#: region %# [%#, +%#) of buffer %# is not %#-byte aligned; the whole update is skipped", pCaller, regionIndex, region._destinationOffset,
-                                 region._sizeBytes, buffer.getPacked(), kRHIBufferCopyAlignment );
                 return regions;
             }
             totalBytes += region._sizeBytes;
@@ -88,30 +99,48 @@ namespace sw
         return regions;
     }
 
-    RHICheckedBufferFill RHICheckedBufferFill::check( RHIBufferHandle buffer, uint64 bufferBytes, uint32 size, const RHIBufferFillDelegate& fill, const utf8* pCaller )
+    RHICheckedBufferRegions RHICheckedBufferRegions::fromFill( const RHICheckedBufferFill& fill, const void* pFilled )
+    {
+        RHICheckedBufferRegions regions;
+        regions._buffer      = fill.getBuffer();
+        regions._pBaseSource = static_cast<const uint8*>( pFilled );
+        regions._pRegions    = fill.getRegions();
+        regions._totalBytes  = fill.getTotalBytes();
+        regions._regionCount = fill.getRegionCount();
+        return regions;
+    }
+
+    RHICheckedBufferFill RHICheckedBufferFill::check( RHIBufferHandle buffer, uint64 bufferBytes, const RHIBufferCopyRegion* pRegions, uint32 regionCount, const RHIBufferFillDelegate& fill,
+                                                      const utf8* pCaller )
     {
         RHICheckedBufferFill write;
-        const bool           bNothingToWrite = buffer == nullptr || size == 0 || bufferBytes == 0;
+        const bool           bNothingToWrite = buffer == nullptr || pRegions == nullptr || regionCount == 0 || bufferBytes == 0;
         if ( bNothingToWrite )
             return write;
         if ( fill.isBound() == false )
         {
-            SW_LOG_ERROR_ID( "RHI.BufferWriteSourceMissing", "%#: %# bytes for buffer %# without a fill body; skipped", pCaller, size, buffer.getPacked() );
+            SW_LOG_ERROR_ID( "RHI.BufferWriteSourceMissing", "%#: %# regions for buffer %# without a fill body; skipped", pCaller, regionCount, buffer.getPacked() );
             return write;
         }
-        if ( size > bufferBytes )
+        uint64 totalBytes = 0;
+        for ( uint32 regionIndex = 0; regionIndex < regionCount; ++regionIndex )
         {
-            SW_LOG_ERROR_ID( "RHI.BufferWriteOutside", "%#: %# bytes do not fit the %#-byte buffer %#; skipped", pCaller, size, bufferBytes, buffer.getPacked() );
-            return write;
+            const RHIBufferCopyRegion& region = pRegions[regionIndex];
+            if ( validateDestination( region, regionIndex, buffer, bufferBytes, pCaller ) == false )
+                return write;
+            if ( region._sourceOffset != totalBytes )
+            {
+                SW_LOG_ERROR_ID( "RHI.BufferFillSourceGap", "%#: 버퍼 %# 의 조각 %# 는 원본 %# 에서 시작하는데 앞 조각들의 끝은 %# 다. 갱신 전체를 건너뛴다", pCaller, buffer.getPacked(), regionIndex,
+                                 region._sourceOffset, totalBytes );
+                return write;
+            }
+            totalBytes += region._sizeBytes;
         }
-        if ( size % kRHIBufferCopyAlignment != 0 )
-        {
-            SW_LOG_ERROR_ID( "RHI.BufferRegionUnaligned", "%#: %# bytes for buffer %# are not %#-byte aligned; skipped", pCaller, size, buffer.getPacked(), kRHIBufferCopyAlignment );
-            return write;
-        }
-        write._buffer = buffer;
-        write._pFill  = &fill;
-        write._size   = size;
+        write._buffer      = buffer;
+        write._pFill       = &fill;
+        write._pRegions    = pRegions;
+        write._totalBytes  = totalBytes;
+        write._regionCount = regionCount;
         return write;
     }
 

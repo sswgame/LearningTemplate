@@ -3,6 +3,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
+#include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 
 namespace sw::test
@@ -33,6 +34,21 @@ namespace sw::test
             T value{};
             Memory::copy( &value, _mapContent.find( buffer )->second.data() + byteOffset, sizeof( T ) );
             return value;
+        }
+        /** @brief @p list 에 기록된 버퍼 복사를 순서대로 내용에 적용합니다(GPU 가 그 리스트를 실행한 뒤의 내용). 원본에 올린 적이 없는 구간을 읽으면 진다. */
+        void applyCopies( const FakeRHICommandList& list )
+        {
+            for ( const FakeRHICommandList::BufferCopy& copy : list._listBufferCopy )
+            {
+                SW_REQUIRE_TRUE( copy._sourceOffset + copy._sizeBytes <= getContentBytes( copy._source ) );
+                // 도착 칸을 먼저 만든다 — 맵에 새 버퍼가 들어오면 원본 참조가 옮겨질 수 있다.
+                vector<uint8>& listDestination = _mapContent[copy._destination];
+                const size_t   endByte         = static_cast<size_t>( copy._destinationOffset + copy._sizeBytes );
+                if ( listDestination.size() < endByte )
+                    listDestination.resize( endByte );
+                const vector<uint8>& listSource = _mapContent.find( copy._source )->second;
+                Memory::copy( listDestination.data() + copy._destinationOffset, listSource.data() + copy._sourceOffset, static_cast<size_t>( copy._sizeBytes ) );
+            }
         }
 
     protected: // 기반처럼 보호 구역이다

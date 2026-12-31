@@ -47,7 +47,8 @@
  *
  * [스킨 원본의 구간 갱신]
  * 스킨 원본도 같은 구조다. 원본(스킨 데이터 번호)마다 레스트 구간 · 차이 구간(둘 다 레스트 버퍼 `GPUSkinSourcePool::_restBuffer` 안, 원소 하나 = float4 셋)과 가중치 구간(`GPUSkinSourcePool::_weightBuffer`)을
- * 구간 풀(`GPUSpanPool`, 구간 셋 · 할당기 둘)에서 받고, 새로 들어온 원본의 구간만 올린다. 나간 원본의 구간은 펜스 값이 끝난 뒤에 돌려받고, 다 차면 1.5 배로 다시 만들어 전부 올린다.
+ * 구간 풀(`GPUSpanPool`, 구간 셋 · 할당기 둘)에서 받고, 새로 들어온 원본의 구간만 올린다. 올릴 바이트는 워커들이 업로드 메모리에 바로 쓴다(`IRHIDevice::fillBufferRegions`).
+ * 나간 원본의 구간은 펜스 값이 끝난 뒤에 돌려받는다. 다 차면 1.5 배로 다시 만들고, 있던 원본은 옛 버퍼에서 GPU 복사로 옮긴다(`recordPendingCopies`, 프레임 업로드 단계). CPU 정점을 다시 읽는 것은 새 원본뿐이다.
  * 가중치 안의 차이 시작 번호는 원본의 차이 구간 시작에 대한 상대 번호라 다른 원본이 들고 나도 바뀌지 않는다. 구간 시작 셋(가중치 · 레스트 · 차이)은 인스턴스 표 줄이 싣는다.
  * 같은 원본을 쓰는 인스턴스는 한 구간을 나눠 쓰며 표시할 때 센다(`GPUSpanPool::Entry::_markCount`). 언리얼 GPU Skin Cache 가 스켈레탈 메시마다 버퍼 구간을 나누고, 유니티 GPU skinning 이 메시 단위 버퍼 구간을 두는 것과 같은 선이다.
  */
@@ -73,6 +74,7 @@ namespace sw
     struct GPUDynamicMesh;
     struct GPUSkinPalette;
 
+    class IRHICommandList;
     class IRHIDevice;
     class RHIUploadPhase;
     struct MeshVertex;
@@ -247,13 +249,14 @@ namespace sw
         /** @brief 스킨 원본 정책입니다. 스킨 데이터 번호마다 구간 셋이고, 레스트 · 차이는 레스트 버퍼 할당기(0), 가중치는 가중치 버퍼 할당기(1)에서 받는다. */
         struct SpanPolicy
         {
-            using Key = IdentityToken;
-            struct Payload
-            {
-                const Mesh* _pMesh{ nullptr }; ///< 이번 update 에서 본 대표 메시(그 호출 동안만 유효합니다)
-            };
+            using Key                               = IdentityToken;
             static constexpr uint32 kSpanCount      = 3u;
             static constexpr uint32 kAllocatorCount = 2u;
+            struct Payload
+            {
+                const Mesh* _pMesh{ nullptr };         ///< 이번 update 에서 본 대표 메시(그 호출 동안만 유효합니다)
+                uint32      _arrOldBase[kSpanCount]{}; ///< `repack` 안에서만 쓰는 옛 버퍼의 구간 시작. 옛 버퍼에 내용이 없으면 `kInvalidPoolBase`
+            };
             static constexpr uint32 getAllocatorOf( uint32 span ) { return span == kWeightSpan ? 1u : 0u; }
         };
         using SpanPool = GPUSpanPool<SpanPolicy>;
@@ -261,7 +264,9 @@ namespace sw
 
         /** @brief 스킨 원본 집합을 맞춥니다. 새로 들어온 원본의 구간만 올리고, 나간 원본의 구간은 미뤄 돌려받습니다. */
         void update( IRHIDevice* pDevice, const vector<Mesh*>& listSkinMesh, RHIBusyRetry& uploadRetry );
-        /** @brief 버퍼만 놓습니다. 다음 `update` 가 새 버퍼에 모든 원본을 다시 채웁니다(지난 갱신이 `Busy` 였다). */
+        /** @brief 쌓인 옛 버퍼 → 새 버퍼 복사를 @p cmd 에 기록하고 옛 버퍼를 지연 해제합니다(`GPUDeformPool::recordPendingCopies`). */
+        void recordPendingCopies( IRHICommandList& cmd, IRHIDevice& device );
+        /** @brief 버퍼와 쌓인 복사만 놓습니다. 다음 `update` 가 새 버퍼에 모든 원본을 다시 채웁니다(지난 갱신이 `Busy` 였다). */
         void releaseBuffers( IRHIDevice* pDevice );
         /** @brief 버퍼와 집합을 놓습니다. */
         void release( IRHIDevice* pDevice );
@@ -276,19 +281,19 @@ namespace sw
         const RHIStructuredBuffer& getWeightBuffer() const { return _weightBuffer; }
 
     private:
-        /// @brief 올릴 원본 하나를 스크래치에 채우는 일입니다. 위치는 스크래치 안의 원소 번호이고 원본마다 겹치지 않는다. `fillSources` 는 이 일을 정점 구간(`FillChunk`)으로 잘라 병렬로 돌린다.
+        /// @brief 올릴 원본 하나를 업로드 메모리에 채우는 일입니다. 위치는 채우는 본문이 받은 메모리 안의 원소 번호이고 원본마다 겹치지 않는다. `flushUpload` 가 이 일을 정점 구간(`FillChunk`)으로 잘라 병렬로 돌린다.
         struct FillJob
         {
             const Mesh* _pMesh{ nullptr };
             uint32      _vertexCount{ 0 }; ///< LOD 0 정점 수(모프 차이가 가리키는 정점의 범위. 레스트 · 가중치 칸 수는 이 뒤에 낮은 단계 정점이 붙은 그릴 정점 수다)
             uint32      _deltaCount{ 0 };  ///< 모프 차이 수(0 이면 차이 단계를 건너뛴다)
-            uint32      _restFirst{ 0 };   ///< `_listScratchRest` 에서 이 원본의 레스트(LOD 0 뒤에 낮은 단계)가 시작하는 원소
-            uint32      _deltaFirst{ 0 };  ///< 같은 스크래치에서 이 원본의 모프 차이가 시작하는 원소
-            uint32      _weightFirst{ 0 }; ///< `_listScratchWeight` 에서 이 원본의 가중치가 시작하는 원소(정점마다 `kSkinFloat4PerVertex` 개)
-            uint32      _startFirst{ 0 };  ///< `_listScratchDeltaStart` 에서 이 원본의 칸(LOD 0 정점 수 + 1)이 시작하는 원소
+            uint32      _restFirst{ 0 };   ///< 레스트 버퍼로 올릴 메모리에서 이 원본의 레스트(LOD 0 뒤에 낮은 단계)가 시작하는 원소
+            uint32      _deltaFirst{ 0 };  ///< 같은 메모리에서 이 원본의 모프 차이가 시작하는 원소
+            uint32      _weightFirst{ 0 }; ///< 가중치 버퍼로 올릴 메모리에서 이 원본의 가중치가 시작하는 정점(정점마다 float4 `kSkinFloat4PerVertex` 개)
+            uint32      _startFirst{ 0 };  ///< `_listScratchDeltaStart` 에서 이 원본의 칸(LOD 0 정점 수 + 1)이 시작하는 원소. 차이가 없으면 칸도 없다
         };
 
-        /// @brief 채울 일 하나의 그릴 정점 범위 [`_begin`, `_end`) 입니다. 구간끼리 쓰는 스크래치 칸이 겹치지 않는다.
+        /// @brief 채울 일 하나의 그릴 정점 범위 [`_begin`, `_end`) 입니다. 구간끼리 쓰는 칸이 겹치지 않는다.
         struct FillChunk
         {
             uint32 _job{ 0 };
@@ -304,25 +309,31 @@ namespace sw
         static constexpr uint32 kMaxElements = 16u * 1024u * 1024u;
         static constexpr uint32 kMinElements = 4u * 1024u;
 
-        /** @brief 올릴 스크래치와 채울 일 목록을 비웁니다(용량은 남긴다). */
+        /** @brief 구간 @p span 이 든 버퍼입니다(`SpanPolicy::getAllocatorOf` 와 같은 나눔). */
+        const RHIStructuredBuffer& getBufferOf( uint32 span ) const { return span == kWeightSpan ? _weightBuffer : _restBuffer; }
+        /** @brief 올릴 조각과 채울 일 목록을 비웁니다(용량은 남긴다). */
         void clearUploadScratch();
-        /** @brief 원본의 올릴 조각과 스크래치 자리를 정해 채울 일 목록에 올립니다(채우기는 `fillSources`, 올리기는 `flushUpload`). */
+        /** @brief 원본의 올릴 조각과 채울 자리를 정해 채울 일 목록에 올립니다(채우고 올리기는 `flushUpload`). */
         void queueSource( const Entry& source );
-        /** @brief 올려 둔 원본들의 레스트 · 차이 · 가중치를 스크래치에 채웁니다. 정점 구간마다 자리가 겹치지 않아 병렬로 돌고 결과는 순서와 무관하다. */
-        void fillSources();
-        /** @brief 올려 둔 원본을 채워 레스트 · 가중치 버퍼에 올립니다. 못 올리면(`Busy`) 다음 갱신이 처음부터 다시 꾸린다. */
+        /** @brief 채울 원본들의 정점별 모프 차이 시작 번호를 `_listScratchDeltaStart` 에 셉니다. */
+        void computeDeltaStarts();
+        /** @brief 채울 원본의 레스트 · 차이 · 가중치를 두 버퍼에 올립니다. 정점 구간마다 자리가 겹치지 않아 병렬로 채우고 결과는 순서와 무관하다. 못 올리면(`Busy`) 다음 갱신이 처음부터 다시 꾸린다. */
         void flushUpload( IRHIDevice* pDevice, RHIBusyRetry& uploadRetry );
-        /** @brief 원본 구간을 더 큰 새 버퍼로 다시 채웁니다. 살아 있는 원본을 앞에서부터 다시 잇습니다. */
+        /** @brief 원본 구간을 더 큰 새 버퍼에 앞에서부터 다시 잇습니다. 옛 버퍼에 있던 원본은 GPU 복사를 쌓고 나머지만 올립니다. */
         void repack( IRHIDevice* pDevice, RHIBusyRetry& uploadRetry );
+        /** @brief 옛 구간(`Payload::_arrOldBase`)이 있는 원본마다 옛 버퍼 → 지금 버퍼 복사를 쌓습니다. */
+        void queueOldPoolCopies( RHIBufferHandle oldRestBuffer, RHIBufferHandle oldWeightBuffer );
+        /** @brief 다시 꾸려 비운 옛 버퍼를 놓습니다. */
+        void releaseRetiredBuffers( IRHIDevice* pDevice );
 
     private:
         RHIStructuredBuffer _restBuffer;
         RHIStructuredBuffer _weightBuffer;
         /// @brief 풀에 든 스킨 원본(스킨 데이터 번호 → 레스트 · 차이 · 가중치 구간, 단위 = 원소 하나)입니다.
-        SpanPool _spans;
-        /// @brief 올릴 스킨 원본 데이터와 조각입니다(프레임마다 할당하지 않습니다).
-        vector<GPUMorphVertex>      _listScratchRest;
-        vector<float4>              _listScratchWeight;
+        SpanPool                    _spans;
+        vector<GPUPendingCopy>      _listPendingCopy;   ///< 다음 프레임 업로드 단계가 기록할 옛 버퍼 → 새 버퍼 복사(쌓인 순서)
+        vector<RHIStructuredBuffer> _listRetiredBuffer; ///< 다시 꾸려 비운 옛 버퍼. 그것을 읽는 복사를 기록한 뒤 지연 해제한다
+        /// @brief 올릴 스킨 원본의 조각입니다(프레임마다 할당하지 않습니다).
         vector<RHIBufferCopyRegion> _listScratchRestRegion;
         vector<RHIBufferCopyRegion> _listScratchWeightRegion;
         /// @brief 원본마다의 정점별 모프 차이 구간 시작(원본마다 정점 수 + 1 칸, 카운팅 정렬)입니다. 원본이 제 칸을 받아 병렬로 채워도 겹치지 않고, 프레임마다 할당하지 않는다.
@@ -472,6 +483,11 @@ namespace sw
          */
         void update( const RHIUploadPhase& phase, const vector<Mesh*>& listMorphMesh, const vector<Mesh*>& listSkinMesh, const vector<AnimationSkinAllocationKey>& listSkinSlot,
                      const vector<uint32>& listSkinLOD, const vector<uint8>& listSkinOptional, uint32 maxVertexCount );
+        /**
+         * @brief `update` 가 쌓은 스킨 원본 복사(다시 꾸릴 때 옛 버퍼 → 새 버퍼)를 @p cmd 에 기록합니다. 프레임 업로드 단계(첫 리스트 앞)에서 부릅니다.
+         * @details 그리지 않는 프레임은 부르지 않는다. 쌓인 복사는 다음에 그리는 프레임이 순서대로 기록한다.
+         */
+        void recordPendingCopies( IRHICommandList& cmd, IRHIDevice& device ) { _skinSources.recordPendingCopies( cmd, device ); }
         /**
          * @brief 모프 메시의 변형 프로그램(`Mesh::setGPUDeformProgram`)을 프로그램 버퍼에 맞춥니다. 어느 메시의 프로그램 번호도 그대로면 아무것도 하지 않습니다.
          * @details 버퍼 = [모프 메시 칸마다 float4 하나(x = 그 메시 프로그램의 시작 원소, 없으면 -1)][프로그램들]. 레스트 노멀의 w 가 칸 번호 + 1 이라
