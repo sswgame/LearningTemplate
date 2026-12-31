@@ -17,6 +17,9 @@
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/Cache/AssetCache.h"
+#include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
@@ -31,6 +34,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/World/Physics/Component/RigidBody2DComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
@@ -1114,9 +1118,139 @@ namespace sw
 
     // --- RenderUnits ------------------------------------------------------------------------------------------------------------
 
+    /**
+     * @struct FractureBaseComponent::RenderUnits::PieceMeshes
+     * @brief 에셋 하나의 조각 스켈레톤과 슬롯마다의 스킨드 메시 원본입니다. 생성자가 워커에 넘기고 `join` 이 합류합니다.
+     * @details 에셋만으로 정해지는 값이다. 깨질 때 파괴물마다 지으면 삼각형 목록의 정점을 묶는 정렬과 탄젠트 계산이 깨지는 프레임에 몰린다(200 조각 벽 하나와 상자 · 통에 약 26 ms).
+     *          그래서 같은 에셋의 파괴물이 한 벌을 나눠 쓰고, 온전한 동안 워커가 미리 짓는다(Chaos 가 렌더 데이터를 `UGeometryCollection` 에셋에 한 벌 두는 것과 같다).
+     *          그리기에만 쓰는 값이라 구조 상태 · 바디 · 컴포넌트를 붙이는 프레임은 워커가 언제 끝나든 같다.
+     */
+    struct FractureBaseComponent::RenderUnits::PieceMeshes
+    {
+        struct Output
+        {
+            shared_ptr<const Skeleton> _skeleton{};
+            shared_ptr<Mesh>           _arrSkinnedMesh[2]{}; ///< 슬롯(겉면, 안쪽 면)마다의 메시다. 그 슬롯의 삼각형이 없으면 nullptr 이다.
+        };
+
+        /** @brief 에셋마다 한 벌인 표의 정책입니다. 값이 에셋을 쥐므로 칸이 사는 동안 키 주소는 다시 쓰이지 않는다. */
+        struct CachePolicy
+        {
+            using KeyType                                    = const FractureAsset*;
+            using ValueType                                  = PieceMeshes;
+            static constexpr const utf8*      kAssetTypeName = "FracturePieceMeshes";
+            static constexpr AssetCacheSource kSource        = AssetCacheSource::Built;
+            static constexpr MemoryTag        kMemoryTag     = MemoryTag::Mesh;
+        };
+
+        explicit PieceMeshes( const shared_ptr<const FractureAsset>& asset );
+
+        /** @brief 워커를 기다린 뒤 지은 것을 돌려줍니다(게임 스레드). */
+        const Output& join();
+        /** @brief @p asset 의 한 벌을 나눠 받습니다. 쥔 쪽이 없으면 짓기 시작합니다. */
+        static shared_ptr<PieceMeshes> getOrLaunch( const shared_ptr<const FractureAsset>& asset );
+
+    private:
+        /** @brief 워커 본문입니다. */
+        static void build( const shared_ptr<const FractureAsset>& asset, Output& outMeshes );
+        /** @brief 조각마다 루트 본 하나(이름 `piece<번호>`)를 둔 스켈레톤을 만듭니다. */
+        static shared_ptr<Skeleton> createPieceSkeleton( const FractureAsset& asset );
+        /** @brief 슬롯 하나의 삼각형을 조각 본에 가중치 1 로 묶은 스킨드 메시를 만듭니다. 그 슬롯의 삼각형이 없으면 nullptr 를 반환합니다. */
+        static shared_ptr<Mesh> createSkinnedMesh( const FractureAsset& asset, FractureSurfaceSlot slot );
+
+    private:
+        const Output*                                             _pOutput; ///< 합류한 뒤의 `_job` 출력이다(`finish` 는 한 번만 내준다).
+        SnapshotFrameJob<shared_ptr<const FractureAsset>, Output> _job;
+    };
+
+    FractureBaseComponent::RenderUnits::PieceMeshes::PieceMeshes( const shared_ptr<const FractureAsset>& asset )
+        : _pOutput{ nullptr }
+        , _job{ "FracturePieceMeshes", &PieceMeshes::build }
+    {
+        _job.launch( [&asset]( shared_ptr<const FractureAsset>& outInput, Output& )
+        {
+            outInput = asset;
+            return true;
+        } );
+    }
+
+    const FractureBaseComponent::RenderUnits::PieceMeshes::Output& FractureBaseComponent::RenderUnits::PieceMeshes::join()
+    {
+        if ( _pOutput == nullptr )
+            _pOutput = _job.finish();
+        return *_pOutput;
+    }
+
+    shared_ptr<FractureBaseComponent::RenderUnits::PieceMeshes> FractureBaseComponent::RenderUnits::PieceMeshes::getOrLaunch( const shared_ptr<const FractureAsset>& asset )
+    {
+        return engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<AssetCache<CachePolicy>>().getOrCreate( asset.get(), [&asset]( const FractureAsset* )
+        { return sw::make_shared<PieceMeshes>( asset ); } );
+    }
+
+    void FractureBaseComponent::RenderUnits::PieceMeshes::build( const shared_ptr<const FractureAsset>& asset, Output& outMeshes )
+    {
+        const ScopedMemoryTag     memoryScope{ CachePolicy::kMemoryTag }; // 캐시가 건 태그는 부른 스레드의 것이라 워커에서 다시 건다
+        const FractureSurfaceSlot arrSlot[2] = { FractureSurfaceSlot::Outer, FractureSurfaceSlot::Interior };
+        outMeshes._skeleton                  = createPieceSkeleton( *asset );
+        for ( uint32 slot = 0; slot < 2; ++slot )
+        {
+            outMeshes._arrSkinnedMesh[slot] = createSkinnedMesh( *asset, arrSlot[slot] );
+        }
+    }
+
+    shared_ptr<Skeleton> FractureBaseComponent::RenderUnits::PieceMeshes::createPieceSkeleton( const FractureAsset& asset )
+    {
+        shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
+        for ( uint32 piece = 0; piece < asset.getPieceCount(); ++piece )
+        {
+            StringBuilder<constant::buffer::kMax32> name;
+            name.appendFormat( "piece%#", piece );
+            const float3& centroid = asset._graph._listNode[piece]._centroid;
+            BoneTransform reference;
+            reference._translation = centroid;
+            (void)skeleton->addBone( hashed_string( name.c_str() ), FractureBaseComponentInternal::kNoParent, reference );
+        }
+        return skeleton;
+    }
+
+    shared_ptr<Mesh> FractureBaseComponent::RenderUnits::PieceMeshes::createSkinnedMesh( const FractureAsset& asset, FractureSurfaceSlot slot )
+    {
+        vector<MeshVertex>     listVertex;
+        vector<MeshSkinVertex> listSkin;
+        for ( uint32 piece = 0; piece < asset.getPieceCount(); ++piece )
+        {
+            FractureBaseComponentInternal::forEachSlotTriangle( asset, piece, slot, [&]( uint32 firstVertex )
+            {
+                for ( uint32 corner = 0; corner < 3; ++corner )
+                {
+                    listVertex.push_back( asset._listVertex[firstVertex + corner] );
+                    MeshSkinVertex skin;
+                    skin._arrJoint[0] = static_cast<uint16>( piece );
+                    listSkin.push_back( skin );
+                }
+            } );
+        }
+        if ( listVertex.empty() )
+            return nullptr;
+        shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+        mesh->setVertices( std::move( listVertex ) );
+        // 조각 뼈의 레퍼런스가 조각 중심이므로 역 바인드는 중심을 원점으로 옮긴다.
+        MeshSkinBinding skinBinding{};
+        skinBinding._listInverseBind.reserve( asset.getPieceCount() );
+        for ( uint32 piece = 0; piece < asset.getPieceCount(); ++piece )
+        {
+            skinBinding._listInverseBind.push_back( float4x4::makeTranslation( -asset._graph._listNode[piece]._centroid ) );
+        }
+        if ( mesh->setSkin( std::move( listSkin ), std::move( skinBinding ) ) == false )
+            mesh = nullptr;
+        return mesh;
+    }
+
+    SW_BUILT_IN_ASSET_CACHE( FracturePieceMeshesCache, AssetCache<FractureBaseComponent::RenderUnits::PieceMeshes::CachePolicy> );
+
     FractureBaseComponent::RenderUnits::RenderUnits()
         : _listPiecePose{}
-        , _arrSkinnedMesh{}
+        , _pieceMeshes{}
         , _arrSkinnedUnit{}
         , _arrBakedUnit{}
         , _stillFrameCount{ 0 }
@@ -1131,6 +1265,11 @@ namespace sw
         {
             _listPiecePose.push_back( makeBoneTransform( asset._graph._listNode[piece]._centroid, quaternion::Identity, float3{}, 1.0f ) );
         }
+    }
+
+    void FractureBaseComponent::RenderUnits::preparePieceMeshes( const shared_ptr<const FractureAsset>& asset )
+    {
+        _pieceMeshes = PieceMeshes::getOrLaunch( asset );
     }
 
     void FractureBaseComponent::RenderUnits::update( GameObject& owner, const FractureAsset& asset, GroupBodies& bodies, bool bMoved )
@@ -1157,21 +1296,19 @@ namespace sw
         return ( pManager != nullptr && handle.isValid() ) ? pManager->resolveComponent( handle ) : nullptr;
     }
 
-    void FractureBaseComponent::RenderUnits::create( GameObject& owner, const FractureAsset& asset, const MeshComponent* pIntact, const hashed_string& interiorMaterialPath )
+    void FractureBaseComponent::RenderUnits::create( GameObject& owner, const MeshComponent* pIntact, const hashed_string& interiorMaterialPath )
     {
-        shared_ptr<const Skeleton> skeleton   = createPieceSkeleton( asset );
-        const FractureSurfaceSlot  arrSlot[2] = { FractureSurfaceSlot::Outer, FractureSurfaceSlot::Interior };
+        const PieceMeshes::Output& meshes = _pieceMeshes->join();
         for ( uint32 slot = 0; slot < 2; ++slot )
         {
-            _arrSkinnedMesh[slot] = createSkinnedMesh( asset, arrSlot[slot] );
-            if ( _arrSkinnedMesh[slot] == nullptr )
+            if ( meshes._arrSkinnedMesh[slot] == nullptr )
                 continue;
             SkeletalMeshComponent* pUnit = owner.addComponent<SkeletalMeshComponent>();
             if ( pUnit == nullptr )
                 continue;
             pUnit->setTransient( true ); // 부서진 상태에서 다시 세우는 파생 — 저장 · 상태 해시에 넣지 않는다(그 메시는 파일이 아니라 실을 수도 없다)
-            pUnit->setSkeleton( skeleton );
-            pUnit->setMesh( _arrSkinnedMesh[slot] );
+            pUnit->setSkeleton( meshes._skeleton );
+            pUnit->setMesh( meshes._arrSkinnedMesh[slot] );
             pUnit->setVisibilityBasedTickOption( VisibilityBasedAnimationTickOption::AlwaysTickPoseAndRefreshBones );
             const bool bInterior = slot == 1 && interiorMaterialPath.empty() == false;
             if ( bInterior )
@@ -1242,54 +1379,6 @@ namespace sw
             }
         }
         _bBaked = bBaked ? SW_TRUE : SW_FALSE;
-    }
-
-    shared_ptr<Skeleton> FractureBaseComponent::RenderUnits::createPieceSkeleton( const FractureAsset& asset )
-    {
-        shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
-        for ( uint32 piece = 0; piece < asset.getPieceCount(); ++piece )
-        {
-            StringBuilder<constant::buffer::kMax32> name;
-            name.appendFormat( "piece%#", piece );
-            const float3& centroid = asset._graph._listNode[piece]._centroid;
-            BoneTransform reference;
-            reference._translation = centroid;
-            (void)skeleton->addBone( hashed_string( name.c_str() ), FractureBaseComponentInternal::kNoParent, reference );
-        }
-        return skeleton;
-    }
-
-    shared_ptr<Mesh> FractureBaseComponent::RenderUnits::createSkinnedMesh( const FractureAsset& asset, FractureSurfaceSlot slot )
-    {
-        vector<MeshVertex>     listVertex;
-        vector<MeshSkinVertex> listSkin;
-        for ( uint32 piece = 0; piece < asset.getPieceCount(); ++piece )
-        {
-            FractureBaseComponentInternal::forEachSlotTriangle( asset, piece, slot, [&]( uint32 firstVertex )
-            {
-                for ( uint32 corner = 0; corner < 3; ++corner )
-                {
-                    listVertex.push_back( asset._listVertex[firstVertex + corner] );
-                    MeshSkinVertex skin;
-                    skin._arrJoint[0] = static_cast<uint16>( piece );
-                    listSkin.push_back( skin );
-                }
-            } );
-        }
-        if ( listVertex.empty() )
-            return nullptr;
-        shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-        mesh->setVertices( std::move( listVertex ) );
-        // 조각 뼈의 레퍼런스가 조각 중심이므로 역 바인드는 중심을 원점으로 옮긴다.
-        MeshSkinBinding skinBinding{};
-        skinBinding._listInverseBind.reserve( asset.getPieceCount() );
-        for ( uint32 piece = 0; piece < asset.getPieceCount(); ++piece )
-        {
-            skinBinding._listInverseBind.push_back( float4x4::makeTranslation( -asset._graph._listNode[piece]._centroid ) );
-        }
-        if ( mesh->setSkin( std::move( listSkin ), std::move( skinBinding ) ) == false )
-            mesh = nullptr;
-        return mesh;
     }
 
     shared_ptr<Mesh> FractureBaseComponent::RenderUnits::createBakedMesh( const FractureAsset& asset, FractureSurfaceSlot slot, vector_reference<const BoneTransform> listPose )
@@ -1651,6 +1740,7 @@ namespace sw
         _groupBodies.reset( _asset->getPieceCount() );
         _groupBodies.prepareLeafShapes( _pLeafShapeTable, _asset, getProfile(), pose->_scale );
         _renderUnits.resetPiecePoses( *_asset );
+        _renderUnits.preparePieceMeshes( _asset );
         _bStateReady = SW_TRUE;
         return true;
     }
@@ -1738,7 +1828,7 @@ namespace sw
         const uint32 eventIndex = _state.getEventCount();
         bool         bChanged   = false;
         {
-            // 바깥 `fractureApply`(fracture_warm 에서 깨지는 프레임 29.3 ms)를 가르는 안쪽 구간 넷 가운데 첫째: 구조 풀이. 나머지는 `activate` · `GroupBodies::applyChange` 에 있다.
+            // 바깥 `fractureApply` 를 가르는 안쪽 구간 넷 가운데 첫째: 구조 풀이. 나머지는 `activate` · `GroupBodies::applyChange` 에 있다.
             SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fractureApply.solve" );
             bChanged = _state.applyDamage( event, change );
         }
@@ -1809,8 +1899,8 @@ namespace sw
         // 배율이 상태를 시작할 때와 같으면 미리 지은 잎 셰이프를 그대로 쓴다. 남은 잎은 바디를 만들며 짓는다.
         _groupBodies.prepareLeafShapes( _pLeafShapeTable, _asset, getProfile(), pose->_scale );
         {
-            SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fractureApply.renderUnits" ); // 처음 깨질 때 한 번 — 조각 렌더 단위 만들기
-            _renderUnits.create( owner, *_asset, resolveIntactMesh(), _interiorMaterialPath.empty() ? hashed_string{} : hashed_string( _interiorMaterialPath.c_str() ) );
+            SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fractureApply.renderUnits" ); // 처음 깨질 때 한 번 — 조각 렌더 단위 만들기(미리 짓던 메시가 덜 끝났으면 기다림도 든다)
+            _renderUnits.create( owner, resolveIntactMesh(), _interiorMaterialPath.empty() ? hashed_string{} : hashed_string( _interiorMaterialPath.c_str() ) );
         }
         _bFractured = SW_TRUE;
         return true;

@@ -73,7 +73,6 @@ namespace sw
     class Mesh;
     class MeshComponent;
     class SkeletalMeshComponent;
-    class Skeleton;
     class ValidationContext;
 
     /** @brief 어느 조각을 땅에 붙은(앵커) 것으로 볼지 정합니다. 앵커 볼륨(`_listAnchorVolume`)은 항상 추가로 적용합니다. */
@@ -347,15 +346,19 @@ namespace sw
         class SW_API RenderUnits
         {
         public:
+            struct PieceMeshes; ///< 에셋마다 한 벌인 조각 스켈레톤 · 스킨드 메시(워커가 짓는다). 정의는 FractureBaseComponent.cpp
+
             RenderUnits();
 
             /** @brief 잎마다의 자세를 쪼개기 전으로 되돌립니다. */
             void resetPiecePoses( const FractureAsset& asset );
+            /** @brief @p asset 의 스킨드 메시를 나눠 받습니다. 처음 받는 에셋이면 워커가 짓기 시작하고, `create` 가 합류합니다. */
+            void preparePieceMeshes( const shared_ptr<const FractureAsset>& asset );
             /**
              * @brief 조각마다 본 하나를 둔 스킨드 메시 컴포넌트를 슬롯마다 @p owner 에 붙입니다. 재질은 안쪽 면이면 @p interiorMaterialPath, 아니면 온전한 메시(@p pIntact)의 것을 씁니다.
-             *        슬롯의 삼각형이 없으면 그 슬롯은 만들지 않습니다.
+             *        슬롯의 삼각형이 없으면 그 슬롯은 만들지 않습니다. `preparePieceMeshes` 뒤에 부릅니다.
              */
-            void create( GameObject& owner, const FractureAsset& asset, const MeshComponent* pIntact, const hashed_string& interiorMaterialPath );
+            void create( GameObject& owner, const MeshComponent* pIntact, const hashed_string& interiorMaterialPath );
             /** @brief 움직였으면(@p bMoved) 조각 자세를 @p bodies 에서 받아 스킨드 메시에 쓰고, 한동안 멈춰 있으면 정적 메시로 바꿉니다. */
             void update( GameObject& owner, const FractureAsset& asset, GroupBodies& bodies, bool bMoved );
             /** @brief 잎마다 지금 본 로컬 변환(오브젝트 메시 공간)입니다. */
@@ -378,17 +381,13 @@ namespace sw
             void writePoses( const GameObject& owner, const FractureAsset& asset, float32 maxOffset );
             /** @brief 지금 자세를 정적 메시에 베이크해 스킨드 메시를 숨기거나(@p bBaked), 정적 메시를 숨기고 스킨드 메시로 돌아갑니다. */
             void setBaked( GameObject& owner, const FractureAsset& asset, bool bBaked );
-            /** @brief 조각마다 루트 본 하나(이름 `piece<번호>`)를 둔 스켈레톤을 만듭니다. */
-            static shared_ptr<Skeleton> createPieceSkeleton( const FractureAsset& asset );
-            /** @brief 슬롯 하나의 삼각형을 조각 본에 가중치 1 로 묶은 스킨드 메시를 만듭니다. 그 슬롯의 삼각형이 없으면 nullptr 를 반환합니다. */
-            static shared_ptr<Mesh> createSkinnedMesh( const FractureAsset& asset, FractureSurfaceSlot slot );
             /** @brief @p owner 의 매니저로 핸들의 컴포넌트를 찾습니다. 사라졌으면 nullptr 입니다(이 .cpp 안에서만 부르므로 정의도 .cpp 에 둔다). */
             template <typename T>
             static T* findOwnedComponent( const GameObject& owner, TComponentHandle<T> handle );
 
         private:
-            vector<BoneTransform>                   _listPiecePose;     ///< 잎마다 본 로컬 변환이다.
-            shared_ptr<Mesh>                        _arrSkinnedMesh[2]; ///< 슬롯(겉면, 안쪽 면)마다 스킨드 메시 원본이다.
+            vector<BoneTransform>                   _listPiecePose; ///< 잎마다 본 로컬 변환이다.
+            shared_ptr<PieceMeshes>                 _pieceMeshes;   ///< 같은 에셋의 파괴물과 나눠 쓰는 스킨드 메시 원본이다.
             TComponentHandle<SkeletalMeshComponent> _arrSkinnedUnit[2];
             TComponentHandle<MeshComponent>         _arrBakedUnit[2];
             uint32                                  _stillFrameCount; ///< 움직인 것이 없었던 연속 프레임 수다(베이크 판정).

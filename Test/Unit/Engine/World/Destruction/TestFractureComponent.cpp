@@ -4,9 +4,11 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Base/PhysicsHandle.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/World/Destruction/FractureAsset.h"
 #include "Engine/World/Destruction/FractureComponent.h"
 #include "Engine/World/Destruction/FractureSettings.h"
@@ -35,18 +37,15 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        uint32 _changeCount{ 0 }; ///< `onAnchoredShapeChanged` 를 받은 수
+        shared_ptr<const FractureAsset> _sharedAsset{};    ///< 있으면 새로 쪼개지 않고 이 에셋을 쓴다(파일 에셋을 나눠 받은 파괴물)
+        uint32                          _changeCount{ 0 }; ///< `onAnchoredShapeChanged` 를 받은 수
 
         explicit AnchoredShapeCountTestComponent( GameObject& owner )
             : FractureBaseComponent( owner )
         {
         }
 
-    protected:
-        bool uses2DPhysics() const override { return true; }
-        void onAnchoredShapeChanged() override { ++_changeCount; }
-
-        shared_ptr<const FractureAsset> loadFracture() override
+        static shared_ptr<FractureAsset> makeWallAsset()
         {
             const vector<float2> listBorder{
                 float2{-1.0f, 0.0f},
@@ -59,6 +58,12 @@ namespace sw
             shared_ptr<FractureAsset> asset = sw::make_shared<FractureAsset>();
             return PolygonFractureUtil::fracture( listBorder, settings, *asset ).has_value() ? asset : nullptr;
         }
+
+    protected:
+        bool uses2DPhysics() const override { return true; }
+        void onAnchoredShapeChanged() override { ++_changeCount; }
+
+        shared_ptr<const FractureAsset> loadFracture() override { return _sharedAsset != nullptr ? _sharedAsset : makeWallAsset(); }
     };
 } // namespace sw
 
@@ -88,6 +93,28 @@ namespace
         static optional<FractureGroupPose> makeEventGroupPose( const GroupState* pHit, const WorldOrigin& origin ) { return test::ReflectedMethod<optional<FractureGroupPose>( const GroupState*, const WorldOrigin& )>::callStatic<GroupBodies>( kMakeEventGroupPose, pHit, origin ); }
         static optional<uint32>            findGroupOfBody( const FractureBaseComponent& self, PhysicsBodyHandle body ) { return test::ReflectedMethod<optional<uint32>( const DestructionState&, PhysicsBodyHandle )>::call( getGroupBodies( self ), kFindGroupOfBody, self.getState(), body ); }
     };
+
+    /** @brief 겉면과 안쪽 면이 모두 있는 벽 에셋입니다(2D 쪼개기는 겉면만 내므로 삼각형을 번갈아 안쪽 면으로 적는다). */
+    shared_ptr<const FractureAsset> makeTwoSlotWallAsset()
+    {
+        shared_ptr<FractureAsset> asset = AnchoredShapeCountTestComponent::makeWallAsset();
+        if ( asset == nullptr )
+            return nullptr;
+        for ( size_t triangle = 0; triangle < asset->_listTriangleSlot.size(); triangle += 2 )
+        {
+            asset->_listTriangleSlot[triangle] = static_cast<uint8>( FractureSurfaceSlot::Interior );
+        }
+        return asset;
+    }
+
+    /** @brief 정점(탄젠트 포함)과 인덱스가 비트까지 같으면 true 입니다. */
+    bool isSameGeometry( const Mesh& lhs, const Mesh& rhs )
+    {
+        const vector<MeshVertex>& listLeft  = lhs.getCPUView().getVertices();
+        const vector<MeshVertex>& listRight = rhs.getCPUView().getVertices();
+        return listLeft.empty() == false && listLeft.size() == listRight.size() && Memory::compare( listLeft.data(), listRight.data(), listLeft.size() * sizeof( MeshVertex ) ) == 0 &&
+               lhs.getIndices() == rhs.getIndices();
+    }
 } // namespace
 
 // FractureComponentTest — 파괴 컴포넌트의 질의는 엔진(씬 · 물리) 없이 정해진다.
@@ -250,6 +277,77 @@ SW_TEST_CASE( FractureComponentTest, AppliedSnapshotReportsTheAnchoredShape )
     SW_REQUIRE_TRUE( pReceiver->isFractured() );
     SW_EXPECT_EQUAL( pReceiver->_changeCount, 1u );
     SW_EXPECT_EQUAL( FractureBaseComponentTestAccess::countStaticBodies( *pReceiver ), FractureBaseComponentTestAccess::countStaticBodies( *pSource ) );
+}
+
+/**
+ * @brief [FractureComponentTest] 같은 에셋의 파괴물은 미리 지은 조각 메시 한 벌을 나눠 쓰고, 그 내용은 그 자리에서 지은 메시와 비트까지 같다
+ * @details 음성 대조: 깨질 때 파괴물마다 새로 지으면 두 벽의 메시가 다른 객체다.
+ */
+SW_TEST_CASE( FractureComponentTest, SameAssetSharesOneSetOfPieceMeshes )
+{
+    using namespace sw;
+    const shared_ptr<const FractureAsset> asset = makeTwoSlotWallAsset();
+    SW_REQUIRE_TRUE( asset != nullptr );
+    GameObjectManager                            manager;
+    vector<AnchoredShapeCountTestComponent*>     listWall;
+    vector<vector<const SkeletalMeshComponent*>> listWallUnit;
+    for ( const utf8* pName : { "First", "Second" } )
+    {
+        AnchoredShapeCountTestComponent* pWall = manager.createGameObject( hashed_string( pName ) )->addComponent<AnchoredShapeCountTestComponent>();
+        SW_REQUIRE_NOT_NULL( pWall );
+        pWall->_sharedAsset = asset;
+        pWall->setProfilePath( "engine/destruction/default.destruction.xml" );
+        pWall->setAnchorMode( FractureAnchorMode::Bottom );
+        listWall.push_back( pWall );
+    }
+    manager.beginPlay();
+    test::PhysicsTestBodies::runFrames( manager, 2 );
+    for ( AnchoredShapeCountTestComponent* pWall : listWall )
+    {
+        pWall->applyRadialDamageAtWorld( float3{ 1.0f, 2.0f, 0.0f }, 0.6f, 100000.0f, 0.0f );
+    }
+    test::PhysicsTestBodies::runFrames( manager, 1 );
+    for ( const AnchoredShapeCountTestComponent* pWall : listWall )
+    {
+        SW_REQUIRE_TRUE( pWall->isFractured() );
+        vector<const SkeletalMeshComponent*>& listUnit = listWallUnit.emplace_back();
+        pWall->getOwner().forEachComponentOfType<SkeletalMeshComponent>( [&listUnit]( const SkeletalMeshComponent* pUnit ) { listUnit.push_back( pUnit ); } );
+        SW_REQUIRE_TRUE( listUnit.size() == 2 ); // 겉면, 안쪽 면 순서로 붙는다
+    }
+
+    const FractureSurfaceSlot arrSlot[2] = { FractureSurfaceSlot::Outer, FractureSurfaceSlot::Interior };
+    for ( uint32 slot = 0; slot < 2; ++slot )
+    {
+        vector<MeshVertex> listVertex;
+        vector<uint32>     listPiece;
+        for ( uint32 piece = 0; piece < asset->getPieceCount(); ++piece )
+        {
+            const FractureAsset::Piece& range = asset->_listPiece[piece];
+            for ( uint32 vertex = range._firstVertex; vertex < range._firstVertex + range._vertexCount; ++vertex )
+            {
+                if ( asset->_listTriangleSlot[vertex / 3] != static_cast<uint8>( arrSlot[slot] ) )
+                    continue;
+                listVertex.push_back( asset->_listVertex[vertex] );
+                listPiece.push_back( piece );
+            }
+        }
+        const shared_ptr<Mesh> expected = Mesh::create( MeshCPUAccess::Keep );
+        expected->setVertices( std::move( listVertex ) );
+
+        const shared_ptr<Mesh>& mesh = listWallUnit[0][slot]->getMesh();
+        SW_REQUIRE_TRUE( mesh != nullptr );
+        SW_EXPECT_TRUE( mesh == listWallUnit[1][slot]->getMesh() );
+        SW_EXPECT_TRUE( isSameGeometry( *mesh, *expected ) );
+        SW_EXPECT_EQUAL( mesh->getSkinBoneCount(), asset->getPieceCount() );
+        SW_REQUIRE_TRUE( mesh->getSkinVertices().size() == listPiece.size() );
+        uint32 wrongJointCount = 0;
+        for ( size_t vertex = 0; vertex < listPiece.size(); ++vertex )
+        {
+            if ( mesh->getSkinVertices()[vertex]._arrJoint[0] != listPiece[vertex] )
+                ++wrongJointCount;
+        }
+        SW_EXPECT_EQUAL( wrongJointCount, 0u );
+    }
 }
 
 SW_TEST_FILE_END()
