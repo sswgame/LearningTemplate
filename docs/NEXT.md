@@ -12,6 +12,7 @@
 ## 00. 진행 중인 물결
 
 - 새 작업자를 띄우지 않는다(사용자 지시 2026-12-31): 지금 작업자가 끝나면 병합 → 빌드 → 연관 묶음 `code-simplifier` → `preflight` → 부하 측정 → push. push 가 끝나면 이 줄을 지운다.
+- 빗마당 골든(사용자 승인 2027-01-01): `shooter_3d_rainyard` 의 `WaitUntil Surface.RippleTexels` 가변 대기를 고정 `AdvanceSimulation` 으로 바꾸고 0 확인은 시간을 멈춘 뒤에 한다 → `rain_rings_on` 을 네 백엔드로 다시 뜨고 그림을 보인 뒤 커밋한다.
 - 작업자 상한은 8 이다(사용자 결정 2026-12-31, 이 세션 한정. 세션이 끝나면 이 줄을 지운다).
 - 성능을 지금 수준에서 더 줄인다(사용자 지시 2026-12-31). 갈래 `w-perf2-{bake,terrain,vfx,views,edhitch,nav,uihitch}`, 기준 측정은 `LT-wt/notes/perf-par2/budget.log`. 합친 뒤 부하 전체를 다시 잰다.
 - 성능 4 차(사용자 지시 2026-12-31: 게임 · 렌더 스레드의 프레임당 시간이 모두 1 ms 이하. 일 자체가 긴 것은 워커 · 여러 프레임으로): 갈래 `w-perf4-{appearance,skin,world,editor,frame}`, 목록 `LT-wt/notes/perf-par3/over1ms.md`. 장면 적용의 남은 몫(`GT.Scene.transitions.apply` · `GT.Scene.apply.defaults` · `GT.Load.sync`)은 `w-perf3-scene` 이 끝난 뒤에 맡긴다. 끝나면 `Appearance.MeshBuild.merge`(UI 화면 67 → 268 ms)와 가장 긴 프레임이 늘어난 시나리오를 다시 잰다.
