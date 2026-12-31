@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Runtime/Gameplay/Character/CharacterCatalog.h"
 
-#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -16,6 +15,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
@@ -138,7 +138,7 @@ namespace sw
         const NavMeshAgentComponent* const pAgent = pBody->getComponent<NavMeshAgentComponent>();
         if ( pAgent == nullptr )
             return bValid;
-        const NavMeshSettings&       settings = NavMeshSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() );
+        const NavMeshSettings&       settings = NavMeshSettings::getLoaded( GameInstanceSubsystem::getSubsystem<EngineDefaultAssetsSubsystem>() );
         const NavAgentTypeDef* const pType    = settings.findAgentType( pAgent->getAgentType() );
         if ( pType == nullptr )
         {

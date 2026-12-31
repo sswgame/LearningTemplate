@@ -307,7 +307,7 @@ SW_TEST_CASE( AbilityCueSinkTest, FiltersPickTheItemsThatPlay )
     const TagID                 cue     = "AbilityCueSinkTest.Filtered"_tag;
     const TagID                 burning = "AbilityCueSinkTest.Burning"_tag;
     const test::ScopedAssetTags scopedTags{ AssetTagSet{} };
-    CueTestScene                scene{ R"(<AbilityCatalog>
+    CueTestScene                scene{ R"xml(<AbilityCatalog>
   <AbilityCue tag="AbilityCueSinkTest.Filtered">
     <Item type="Sound" event="Cue.Burning" when="tag(AbilityCueSinkTest.Burning)"/>
     <Item type="Sound" event="Cue.Never" chance="0"/>
@@ -315,7 +315,7 @@ SW_TEST_CASE( AbilityCueSinkTest, FiltersPickTheItemsThatPlay )
     <Item type="Sound" event="Cue.Stone" surface="Stone"/>
     <Item type="Sound" event="Cue.Snow" surface="Snow"/>
   </AbilityCue>
-</AbilityCatalog>)" };
+</AbilityCatalog>)xml" };
     AbilityCueSinkTestUtil::addStoneGround( scene._manager );
     scene._manager.beginPlay();
     scene.advance( 1 );

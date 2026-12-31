@@ -19,6 +19,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
+#include "Framework/TestTags.h"
 #include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"

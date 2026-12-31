@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Casual/HideSeek/Component/HideSeekNetSessionComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"

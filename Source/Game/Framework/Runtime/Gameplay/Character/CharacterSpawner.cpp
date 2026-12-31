@@ -41,7 +41,7 @@ namespace sw
             {
                 DeterministicRandom32 random{ DeterministicRandom32::deriveSeed( DeterministicRandom32::deriveSeed( seed, kEquipmentSalt ), static_cast<uint32>( equipment._slot.getHash() ) ) };
                 ItemStackList         items;
-                const bool            bRolled = pLoot != nullptr && pLoot->roll( equipment._loot.key(), random, items );
+                const bool            bRolled = pLoot != nullptr && pLoot->roll( equipment._loot.key(), nullptr, random, items ); // 씨앗만 보는 굴림이라 조건 있는 줄은 표 오류다
                 if ( bRolled == false || items.getTotalCount() > 1 )
                 {
                     SW_LOG_ERROR_ID( "CharacterSpawner.LootNotOneItem", "캐릭터 '%#' 의 칸 '%#': 전리품 표 '%#' 가 없거나 아이템을 하나보다 많이 냈다", def._id.c_str(), equipment._slot.c_str(), equipment._loot.c_str() );

@@ -9,6 +9,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 

@@ -1387,11 +1387,11 @@ SW_TEST_CASE( LootCatalogTest, ClosedLinesAreLeftOutOfRollAndChance )
 {
     const sw::FlagName quest = sw::test::TestRunner::declareTestFlag( "lootTestQuest" );
     sw::LootCatalog    catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<LootCatalog><Table id="chest">
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"xml(<LootCatalog><Table id="chest">
   <Always item="key" when="flag(lootTestQuest)"/>
   <Entry item="gem" weight="1"/>
   <Entry item="relic" weight="3" when="flag(lootTestQuest)"/>
-</Table></LootCatalog>)",
+</Table></LootCatalog>)xml",
                                                    "LootCatalogTest" ) );
     const sw::hashed_string chest{ "chest" };
     sw::GameFlags           flags;
@@ -1426,10 +1426,10 @@ SW_TEST_CASE( LootCatalogTest, ConditionalTableNeedsAContext )
 {
     (void)sw::test::TestRunner::declareTestFlag( "lootTestQuest" );
     sw::LootCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<LootCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"xml(<LootCatalog>
 <Table id="outer"><Always item="coin"/><Entry table="inner"/></Table>
 <Table id="inner"><Entry item="relic" when="flag(lootTestQuest)"/></Table>
-</LootCatalog>)",
+</LootCatalog>)xml",
                                                    "LootCatalogTest" ) );
     SW_EXPECT_LOG( "LootTable.ContextMissing" );
     sw::DeterministicRandom32 random( 3 );

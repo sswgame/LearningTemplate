@@ -97,13 +97,15 @@ namespace sw::test
             {
                 const LayoutFieldDesc& desc     = schema._pField[fieldIndex];
                 const int32            bitCount = measureBits( schema, fieldIndex + 1, pObject );
-                const string           path     = pathHead + listName[fieldIndex];
+                string                 path     = pathHead;
+                path += listName[fieldIndex];
                 if ( desc._type == LayoutFieldType::Dependency && desc._dependencyIndex != LayoutFieldDesc::kSelfDependency )
                 {
                     const LayoutSchema::Dependency& dependency = schema._pDependency[desc._dependencyIndex];
                     const TypeInfo* const           pType      = dependency._cache.find( dependency._fullyQualifiedName );
                     SW_REQUIRE_NOT_NULL( pType );
-                    append( *static_cast<const LayoutSchema*>( pType->_pLayoutSchema ), static_cast<const uint8*>( pObject ) + desc._offset, path + "." );
+                    path += ".";
+                    append( *static_cast<const LayoutSchema*>( pType->_pLayoutSchema ), static_cast<const uint8*>( pObject ) + desc._offset, path );
                 }
                 else
                 {

@@ -45,10 +45,10 @@ SW_TEST_CASE( BarkBoardTest, ConditionLineBeatsGenericAndThenWritesTheFlag )
 {
     test::TestRunner::declareTestFlags( { "barkTestMet" } );
     BarkCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<BarkCatalog>
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"xml(<BarkCatalog>
   <Line event="hit" lineID="generic" cooldown="0" length="0" then="flag.set(barkTestMet)"/>
   <Line event="hit" lineID="again" when="flag(barkTestMet)" cooldown="0" length="0"/>
-</BarkCatalog>)",
+</BarkCatalog>)xml",
                                                    "BarkStateTest" ) );
     GameFlags       flags;
     GameplayContext context;
@@ -77,7 +77,7 @@ SW_TEST_CASE( BarkBoardTest, BrokenWhenOrThenFailsToLoad )
     SW_EXPECT_LOG( "GameAction.Invalid" );
     SW_EXPECT_LOG( "Bark.LineInvalid" );
     BarkCatalog brokenThen;
-    SW_EXPECT_FALSE( brokenThen.loadFromDetachedText( R"(<BarkCatalog><Line event="hit" lineID="a" then="flag.sett(x)"/></BarkCatalog>)", "BarkStateTest" ) );
+    SW_EXPECT_FALSE( brokenThen.loadFromDetachedText( R"xml(<BarkCatalog><Line event="hit" lineID="a" then="flag.sett(x)"/></BarkCatalog>)xml", "BarkStateTest" ) );
 }
 
 /** @brief [BarkBoardTest] 줄이 없는 사건과 아무도 내지 않는 사건의 줄은 시작할 때 오류다 */

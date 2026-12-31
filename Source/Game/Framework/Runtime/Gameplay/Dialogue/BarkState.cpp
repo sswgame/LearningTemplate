@@ -23,12 +23,11 @@ namespace sw
     {
         auto [line, bRead] = XMLFields::readProperties<BarkLineDef>( node, context );
         *this              = std::move( line );
-        const bool bLeaf   = XMLFields::hasOnlyFieldChildren<BarkLineDef>( node, context );
         const bool bWhen   = ConditionExpr::compile( _when, context.getSourceLabel(), _condition, GameFlags::makeNameResolver() );
         const bool bThen   = PlayerConditions::compileCalls( _then, context.getSourceLabel(), _listAction );
         if ( bWhen == false || bThen == false )
             context.addError( "Bark.LineInvalid", "<Line lineID='%#'> has a when or then that does not compile (see the error above)", _lineID.c_str() );
-        return bRead && bLeaf && bWhen && bThen;
+        return bRead && bWhen && bThen;
     }
 
     BarkState::BarkState()
