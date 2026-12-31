@@ -54,14 +54,17 @@ namespace sw
         return write;
     }
 
-    void RHICheckedBufferRegions::packTo( uint8* pDestination ) const
+    void RHICheckedBufferRegions::packRangeTo( uint8* pDestination, uint64 begin, uint64 end ) const
     {
-        uint64 cursor = 0;
-        for ( uint32 regionIndex = 0; regionIndex < _regionCount; ++regionIndex )
+        uint64 regionBegin = 0; // 조각이 모은 바이트에서 시작하는 자리(앞 조각 크기의 합)
+        for ( uint32 regionIndex = 0; regionIndex < _regionCount && regionBegin < end; ++regionIndex )
         {
-            const uint32 sizeBytes = _pRegions[regionIndex]._sizeBytes;
-            Memory::copy( pDestination + cursor, getRegionSource( regionIndex ), sizeBytes );
-            cursor += sizeBytes;
+            const uint64 regionEnd = regionBegin + _pRegions[regionIndex]._sizeBytes;
+            const uint64 copyBegin = MathUtil::max( begin, regionBegin );
+            const uint64 copyEnd   = MathUtil::min( end, regionEnd );
+            if ( copyBegin < copyEnd )
+                Memory::copy( pDestination + copyBegin, getRegionSource( regionIndex ) + ( copyBegin - regionBegin ), static_cast<size_t>( copyEnd - copyBegin ) );
+            regionBegin = regionEnd;
         }
     }
 

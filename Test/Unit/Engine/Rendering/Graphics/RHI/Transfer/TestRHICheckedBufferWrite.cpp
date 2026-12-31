@@ -374,6 +374,35 @@ SW_TEST_CASE( RHICheckedBufferWriteTest, FillRegionsMatchUpdateRegions )
 }
 
 /**
+ * @brief [RHICheckedBufferWriteTest] 큰 갱신을 블록으로 나눠 채워도(`fillFromRegions`) 한 번에 복사한 갱신과 같은 바이트가 같은 자리에 올라간다
+ * @details 조각 경계가 블록 경계와 어긋나고 원본 자리는 조각 차례와 거꾸로다. 변이: 블록이 조각 안의 시작을 빠뜨리거나, 마지막 블록이 총 바이트에서 멈추지 않거나, 원본 자리를 채우기의 자리로 쓰면 진다.
+ */
+SW_TEST_CASE( RHICheckedBufferWriteTest, LargeUpdateFilledInBlocksMatchesOneCopy )
+{
+    test::ContentRecordingRHIDevice device;
+    const RHIBufferHandle           filled = device.makeBuffer();
+    const RHIBufferHandle           copied = device.makeBuffer();
+    vector<uint32>                  listValue( 200u * 1024u );
+    for ( size_t index = 0; index < listValue.size(); ++index )
+    {
+        listValue[index] = static_cast<uint32>( index + 1u );
+    }
+    const uint64                      sourceBytes = listValue.size() * sizeof( uint32 );
+    const vector<RHIBufferCopyRegion> listRegion{
+        {500000,      0, 150004},
+        {     0, 200000,     12},
+        {     4, 300000, 299996}
+    };
+    SW_EXPECT_TRUE( device.updateThroughFill( filled, listValue.data(), sourceBytes, listRegion ) == RHISubmitResult::Accepted );
+    SW_EXPECT_TRUE( device.updateBufferRegions( copied, listValue.data(), sourceBytes, listRegion.data(), static_cast<uint32>( listRegion.size() ) ) == RHISubmitResult::Accepted );
+
+    SW_REQUIRE_EQUAL( size_t{ 599996 }, device.getContentBytes( copied ) );
+    SW_REQUIRE_EQUAL( device.getContentBytes( copied ), device.getContentBytes( filled ) );
+    SW_EXPECT_EQUAL( 0, Memory::compare( device._mapContent.find( copied )->second.data(), device._mapContent.find( filled )->second.data(), device.getContentBytes( copied ) ) );
+    SW_EXPECT_EQUAL( device.getUploadedBytes( copied ), device.getUploadedBytes( filled ) );
+}
+
+/**
  * @brief [RHICheckedBufferWriteTest] 원본 자리가 앞 조각 크기의 합이 아니거나 버퍼를 넘는 조각이 있으면 채움 전체를 거절하고 본문을 부르지 않는다. 조각이 없으면 할 일이 없다
  * @details 변이: 원본 자리를 보지 않으면 DX12 · Vulkan(앞에서부터 이은 자리)과 임시 배열 길(적힌 자리)이 다른 바이트를 올린다.
  */

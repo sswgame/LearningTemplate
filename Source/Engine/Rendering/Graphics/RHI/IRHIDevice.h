@@ -997,6 +997,13 @@ namespace sw
          *          펜스 구간이어야 하고 아니면 `Busy` 다.
          */
         [[nodiscard]] virtual RHISubmitResult fillBufferNative( const RHICheckedBufferFill& write );
+        /// @brief 이 크기 이상의 갱신은 `fillFromRegions` 로 냅니다. 스테이징 복사는 렌더 스레드 하나로 4 GB/s 쯤이라(인스턴스 1 만 개에 524 us) 이보다 작으면 나누는 비용(7~34 us)에 견줘 남는 것이 없다.
+        static constexpr uint64 kParallelUploadBytes = 256u * 1024u;
+        /**
+         * @brief 큰 갱신의 스테이징 복사를 워커에 나눠 냅니다. 같은 조각을 채우기(`fillBufferNative`)로 바꿔 내므로 기록되는 복사 명령 · 배리어는 그대로다.
+         * @details `fillBufferNative` 를 재정의한 백엔드의 `updateBufferRegionsNative` 만, 잠금을 쥐지 않고 부른다. 기본 채우기는 임시 배열을 거쳐 `updateBufferRegionsNative` 로 돌아온다.
+         */
+        [[nodiscard]] RHISubmitResult fillFromRegions( const RHICheckedBufferRegions& regions );
 
         // ------------------------------------------------------------------------------
         // 텍스처 전송 — 백엔드 구현. 부르는 쪽은 공통 입구(`submitTextureUpload` · `submitTextureRegionUpload` · `submitTextureReadback`)이고, 순서 검사는 거기서 했다.

@@ -323,7 +323,10 @@ namespace sw
     RHISubmitResult D3D12RHIDevice::updateBufferRegionsNative( const RHICheckedBufferRegions& regions )
     {
         // 정점 · 인덱스 버퍼도 default 힙이라(정적 자원을 시스템 메모리에서 그리지 않는다) 구조 버퍼와 같은 스테이징 복사다.
-        return recordBufferCopies( regions, isRecordingFrameOnThisThread() ? UploadOrder::FrameStream : UploadOrder::BeforeFrame );
+        const bool bFrameStream = isRecordingFrameOnThisThread();
+        if ( bFrameStream && regions.getTotalBytes() >= kParallelUploadBytes )
+            return fillFromRegions( regions ); // `recordBufferCopies` 는 잠금을 쥐고 복사해 나눌 수 없다. 채우기는 같은 자리(프레임 스트림)에 같은 복사를 기록한다
+        return recordBufferCopies( regions, bFrameStream ? UploadOrder::FrameStream : UploadOrder::BeforeFrame );
     }
 
     RHISubmitResult D3D12RHIDevice::recordBufferCopies( const RHICheckedBufferRegions& regions, UploadOrder order )

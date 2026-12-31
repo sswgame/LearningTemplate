@@ -21,8 +21,10 @@
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/DevCallTable.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Platform/Window/IRenderSurface.h"
@@ -1707,6 +1709,30 @@ namespace sw
             _listFillScratch.swap( listBytes );
         }
         return result;
+    }
+
+    RHISubmitResult IRHIDevice::fillFromRegions( const RHICheckedBufferRegions& regions )
+    {
+        // 채우기의 원본 자리는 앞 조각 크기의 합이다(`RHICheckedBufferFill::check`). 조각 수와 목적 자리는 그대로다.
+        vector<RHIBufferCopyRegion> listRegion;
+        listRegion.reserve( regions.getRegionCount() );
+        uint32 filledBytes = 0;
+        for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
+        {
+            const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
+            listRegion.push_back( RHIBufferCopyRegion{ filledBytes, region._destinationOffset, region._sizeBytes } );
+            filledBytes += region._sizeBytes;
+        }
+        const RHIBufferFillDelegate fill = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [&regions]( void* pDestination )
+        {
+            constexpr uint64 kBlockBytes = kParallelUploadBytes / 4u; // 한 블록이 16 us 쯤이다
+            const uint64     totalBytes  = regions.getTotalBytes();
+            uint8* const     pByte       = static_cast<uint8*>( pDestination );
+            // 읽는 것: 조각 원본. 쓰는 것: 블록의 제 바이트 범위. 공유 쓰기는 없다.
+            EngineThreadAccess::parallelFor( static_cast<uint32>( MathUtil::divideAndRoundUp( totalBytes, kBlockBytes ) ), ParallelSchedule::byCost(), [&regions, totalBytes, pByte]( uint32 start, uint32 end )
+            { regions.packRangeTo( pByte, start * kBlockBytes, MathUtil::min( totalBytes, end * kBlockBytes ) ); } );
+        } );
+        return fillBufferNative( RHICheckedBufferFill::check( regions.getBuffer(), findBufferAccessBytesNative( regions.getBuffer() ), listRegion.data(), static_cast<uint32>( listRegion.size() ), fill, "updateBufferRegions" ) );
     }
 
     IRHIDevice::BufferUploadRoute IRHIDevice::acceptBufferUpload( RHIBufferHandle buffer, const utf8* pWhat )
