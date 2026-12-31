@@ -45,17 +45,22 @@ namespace sw
 
     optional<float32> FloatCurve::evaluate( float32 time ) const
     {
-        if ( _listKey.empty() )
+        return evaluateKeys( _listKey, time );
+    }
+
+    optional<float32> FloatCurve::evaluateKeys( span<const FloatCurveKey> listKey, float32 time )
+    {
+        if ( listKey.empty() )
             return nullopt;
         // `!( time > 첫 키 )` 로 묻는다 — NaN 시간은 어느 비교에도 지므로 `<=` · `>=` 둘을 빠져나가 아래 구간 찾기가 키 하나짜리 커브에서 범위 밖을 읽었다.
-        if ( ( time > _listKey.front()._time ) == false )
-            return _listKey.front()._value;
-        if ( time >= _listKey.back()._time )
-            return _listKey.back()._value;
+        if ( ( time > listKey.front()._time ) == false )
+            return listKey.front()._value;
+        if ( time >= listKey.back()._time )
+            return listKey.back()._value;
         // time 보다 늦은 첫 키 — 그 앞 키와 구간을 이룬다(위 두 줄이 양 끝을 걸렀으므로 [1, 끝-1) 안에 있다).
-        const auto next = std::upper_bound( _listKey.begin() + 1, _listKey.end() - 1, time, []( float32 value, const FloatCurveKey& key )
+        const FloatCurveKey* pNext = std::upper_bound( listKey.begin() + 1, listKey.end() - 1, time, []( float32 value, const FloatCurveKey& key )
         { return value < key._time; } );
-        return ( next - 1 )->interpolateTo( *next, time );
+        return ( pNext - 1 )->interpolateTo( *pNext, time );
     }
 
     bool FloatCurve::isSorted() const

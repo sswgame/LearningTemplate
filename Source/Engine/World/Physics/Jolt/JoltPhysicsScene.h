@@ -457,8 +457,8 @@ namespace sw
                 uint64                    _staticDigest{ 0 };     ///< 그 이동 뒤 닿을 거리 안 정적 바디의 다이제스트(`tryScanSurroundings`)
                 uint64                    _snapshotRevision{ 0 }; ///< 그 이동이 본 캐릭터 사본의 번호(`CharacterSnapshotCollision::getRevision`)
                 float32                   _deltaTime{ 0.0f };     ///< 그 이동의 스텝 길이
-                bool                      _bStill{ false };       ///< 그 이동이 같은 정적 바닥 위 제자리에서 끝났다(`commitMove`)
-                bool                      _bRested{ false };      ///< 이번 이동이 Jolt 를 건너뛰었다(`runMove` 가 적고 일괄 이동이 센다 — `Physics.Character.rested`)
+                bool                      _bStill{ false };       ///< 그 이동이 같은 정적 바닥 위 제자리에서 끝났다(`recordState`)
+                bool                      _bRested{ false };      ///< 이번 이동이 Jolt 를 건너뛰었다(`sweepMove` 가 적고 일괄 이동이 센다 — `Physics.Character.rested`)
             };
 
             struct Record
@@ -472,7 +472,8 @@ namespace sw
                 float3                          _carriedVelocity{}; ///< 이번 이동에 바닥이 실어 준 속도
                 float3                          _moveStart{};       ///< 이번 이동을 시작한 발 자리 — 실제로 난 속도를 셈한다
                 float32                         _groundYawRate{ 0.0f };
-                uint32                          _moveSequence{ 0 }; ///< 마지막으로 든 일괄 이동의 번호(`_batchSequence`) — 같은 캐릭터를 한 일괄에 두 번 들지 않는다
+                uint32                          _moveSequence{ 0 };        ///< 마지막으로 든 일괄 이동의 번호(`_batchSequence`) — 같은 캐릭터를 한 일괄에 두 번 들지 않는다
+                bool                            _bTouchesDynamic{ false }; ///< 이번 이동 끝에 동적 바디에 닿았거나 디뎠다(`recordState`) — 아니면 확정이 줄 힘이 없다
             };
 
             /** @brief 일괄 이동의 한 칸입니다(핸들을 게임 스레드에서 푼 기록). 이동 동안 `_records` 에 넣고 빼지 않으므로 포인터가 산다. */
@@ -486,10 +487,14 @@ namespace sw
             Record*       findRecord( PhysicsCharacterHandle character );
             const Record* findRecord( PhysicsCharacterHandle character ) const;
             /**
-             * @brief 캐릭터 하나를 Jolt 로 옮기기만 합니다 — 청크에서 돈다. 이 캐릭터의 기록 · Jolt 객체만 쓰고, 월드 · 사본은 읽기만 한다.
+             * @brief 캐릭터 하나를 Jolt 로 옮기고 엔진 상태를 적습니다 — 청크에서 돈다. 이 캐릭터의 기록 · Jolt 객체만 쓰고, 월드 · 사본은 읽기만 한다.
              * @details 중력은 넘기지 않는다(Jolt 는 그것으로 디딘 바디를 누른다 — 바디 쓰기다). 누르기와 미는 충격량은 `commitMove` 가 준다.
              */
             void runMove( Record& record, const float3& velocity, float32 deltaTime, JPH::TempAllocator& allocator ) const;
+            /** @brief `runMove` 의 Jolt 이동입니다. 쉬는 캐릭터(`isResting`)는 건너뛴다. */
+            void sweepMove( Record& record, const float3& velocity, float32 deltaTime, JPH::TempAllocator& allocator ) const;
+            /** @brief Jolt 캐릭터의 지금 자리 · 디딤을 엔진 상태로 적고, 다음 이동이 쉴 수 있는지(`Rest`) 적습니다. `runMove` 와 같은 자리에서 돈다. */
+            void recordState( Record& record, float32 deltaTime ) const;
             /**
              * @brief 이번 이동에 Jolt 를 돌리지 않아도 답이 지난 이동과 같으면 true 입니다 — 청크에서 돈다(읽기만 한다).
              * @details 조건은 모두다: 지난 이동이 같은 정적 바닥 위 제자리에서 끝났고(`Rest::_bStill`), 요청(수평 0 · 같은 속도 · 같은 스텝 길이)과 캐릭터(자리 · 위 · 셰이프)가
@@ -502,8 +507,8 @@ namespace sw
              * @return 깨어 있는 바디(움직이는 발판 · 굴러오는 상자 · 천)가 있으면 false. 없으면 true 이고 그 안 정적 바디의 다이제스트를 @p outStaticDigest 에 낸다.
              */
             [[nodiscard]] bool tryScanSurroundings( const Record& record, JPH::AABox& outBounds, uint64& outStaticDigest ) const;
-            /** @brief 옮긴 캐릭터를 확정합니다(게임 스레드, 목록 차례): 바디에 미는 · 누르는 충격량(@p bPushBodies 일 때만), 엔진 상태, 사본 옮기기. */
-            void commitMove( Record& record, float32 deltaTime, bool bPushBodies );
+            /** @brief 상태를 적은(`recordState`) 캐릭터를 확정합니다(게임 스레드, 목록 차례): 바디에 미는 · 누르는 충격량(@p bPushBodies 일 때만), 사본 옮기기. */
+            void commitMove( const Record& record, float32 deltaTime, bool bPushBodies );
             /** @brief 일괄 이동의 청크 [chunkStart, chunkEnd) 를 돕니다(`EngineThreadAccess::parallelFor` 본문). 청크마다 제 임시 블록을 쓴다. */
             void runChunks( uint32 chunkStart, uint32 chunkEnd );
 

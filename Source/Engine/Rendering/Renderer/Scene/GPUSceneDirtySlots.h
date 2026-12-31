@@ -3,6 +3,7 @@
  * @brief 칸 순 GPU 버퍼의 "아직 올리지 않은 바뀐 칸" 장부입니다 — 인스턴스(`GPUSceneSlotBuffer`)와 지난 월드 행렬(`GPUInstanceMotionHistory`)이 함께 씁니다.
  */
 #pragma once
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/EngineMinimal.h"
@@ -21,6 +22,8 @@ namespace sw
         void resize( uint32 slotCount );
         /** @brief 칸 하나를 바뀐 칸으로 적습니다(같은 칸은 한 번). */
         void mark( uint32 slot );
+        /** @brief 칸 여럿을 바뀐 칸으로 적습니다(같은 칸은 한 번). 움직이는 물체는 만 단위라 칸마다 `mark` 로 `vector` 를 거치지 않는다. */
+        void markAll( span<const uint32> listSlot );
         /** @brief 올리지 않은 바뀐 칸 수입니다. */
         uint32 getCount() const { return static_cast<uint32>( _listSlot.size() ); }
         /** @brief 다음 업로드가 전체를 올리게 합니다(버퍼를 새로 만들어 GPU 내용을 모른다). */

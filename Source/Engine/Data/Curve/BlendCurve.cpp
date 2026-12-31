@@ -2,6 +2,7 @@
 
 #include "Engine/Data/Curve/BlendCurve.h"
 
+#include "Core/Container/span.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw
@@ -104,7 +105,7 @@ namespace sw
                 return evaluateBounceArc( time, kBounceCenter3, kBounceFloor3 );
             }
 
-            static float32 evaluateCustom( const vector<BlendCurveKey>& listKey, float32 normalizedTime )
+            static float32 evaluateCustom( span<const BlendCurveKey> listKey, float32 normalizedTime )
             {
                 return listKey.empty() ? normalizedTime : MathUtil::lerpKeys( listKey, normalizedTime );
             }

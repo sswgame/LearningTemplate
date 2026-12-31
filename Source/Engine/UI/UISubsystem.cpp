@@ -51,9 +51,9 @@ SW_EXTERN_GLOBAL_VARIABLE( float32, gv_uiSafeZone );
 
 namespace sw
 {
-    /// 한 프레임에 새 글리프를 만드는 데 쓸 시간(마이크로초, 0=제한 없음)입니다. 글리프 하나가 2 ms 안팎이라(한글, FreeType sdf) 4 ms 면 두 개 안팎이 프레임마다 나옵니다.
-    /// 예산이 차면 나머지 글리프는 다음 프레임에 그립니다(`GlyphCache::getOrCreateGlyph`, 글리프 래스터화 히치).
-    SW_GLOBAL_VARIABLE( int32, gv_uiGlyphRasterBudgetMicros, 4000, "프레임당 새 글리프 래스터화 시간 예산(마이크로초, 0=제한 없음) — 넘으면 글리프가 다음 프레임에 나타난다" );
+    /// 한 프레임에 새 글리프의 윤곽을 읽는 데 쓸 시간(마이크로초, 0=제한 없이 그 자리에서 굽는다)입니다. 굽기(글리프 하나 1 ~ 2 ms)는 배경에서 돌아 세지 않습니다.
+    /// 그리기를 띄우기 전의 칸과 UI 그리기가 함께 쓰므로 프레임 목표 1 ms 의 절반입니다. 차면 나머지 윤곽은 다음 프레임에 읽습니다(`GlyphCache::getOrCreateGlyph`).
+    SW_GLOBAL_VARIABLE( int32, gv_uiGlyphRasterBudgetMicros, 500, "프레임당 새 글리프 윤곽 읽기 시간 예산(마이크로초, 0=제한 없이 그 자리에서 굽는다) — 굽기는 배경에서 돌고 글리프는 몇 프레임 뒤에 나타난다" );
 
     namespace
     {

@@ -91,6 +91,7 @@ namespace sw
         GPUSceneDirtySlots              _dirty;
         vector<uint32>                  _listLastChangedSlot;         ///< 지난 `update` 에서 바뀐 칸 — 이번에 그대로면 지난 행렬을 이번 것으로 맞춘다
         vector<uint32>                  _listChangedScratch;          ///< 이번에 바뀐 칸(오름차순 · 중복 없음)
+        vector<uint32>                  _listDirtyScratch;            ///< 병렬 본문의 표시에서 추린 올릴 칸(`markDirtyResults`)
         unordered_map<uint64, float4x4> _mapReleasedWorld;            ///< 이번에 칸을 떠난 열쇠 → 마지막 행렬
         vector<GPUMotionSlotFlag>       _listSlotResult;              ///< 병렬 본문이 칸마다 남긴 표시
         const vector<GPUInstance>*      _pListJobInstance{ nullptr }; ///< 넘긴 계산이 읽는 인스턴스 배열(빌림)

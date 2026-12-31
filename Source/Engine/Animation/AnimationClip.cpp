@@ -4,6 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Base/ReadResult.h"
+#include "Core/Container/span.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -50,7 +51,9 @@ namespace sw
 
     float32 AnimationClipCurve::evaluate( float32 time ) const
     {
-        return _listKey.empty() ? 0.0f : MathUtil::lerpKeys( _listKey, time );
+        // 클립은 여러 애니메이터의 워커가 함께 읽는다 — 키마다 `vector` 를 거치지 않게 뷰를 한 번 꺼낸다(`FloatCurve::evaluateKeys` 와 같은 까닭).
+        const span<const Key> listKey = _listKey;
+        return listKey.empty() ? 0.0f : MathUtil::lerpKeys( listKey, time );
     }
 
     uint32 AnimationClipCurve::reduceKeys( float32 tolerance )

@@ -3,12 +3,15 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Content/CookJob.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/IShaderBytecodeProvider.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompileSession.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
@@ -533,6 +536,46 @@ SW_TEST_CASE( ShaderCacheTest, LiveProviderHashesEachInputOncePerSession )
     ContentHash::clearCache();
     SW_EXPECT_FALSE( sessionProvider.isCurrent( result, desc ) );
     SW_EXPECT_EQUAL( base + 12, ContentHashCacheSubsystemTestAccess::getHashedByteCount( hashCache ) );
+}
+
+/**
+ * @brief [ShaderCacheTest] 세션은 표에 없는 입력 여럿을 함께 구해도 하나씩 본 것과 같은 답이고(없던 입력은 없는 대로 맞다), 둘째 물음은 파일을 읽지 않는다
+ * @details 변이: 구한 해시를 표에 넣지 않으면 둘째 물음의 바이트 수가, 하나라도 바뀐 입력을 놓치면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( ShaderCacheTest, SessionChecksManyInputsTogether )
+{
+    constexpr uint32     kInputCount = 32;
+    vector<CookInput>    listInput;
+    vector<AbsolutePath> listPath;
+    for ( uint32 inputIndex = 0; inputIndex < kInputCount; ++inputIndex )
+    {
+        StringBuilder<constant::buffer::kMax256> name;
+        name.appendFormat( "SessionInput%#.hlsli", inputIndex );
+        listPath.push_back( test::TestRunner::makeScratchPath( name.view() ) );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( listPath.back(), "aaaa" ).has_value() );
+        CookInput input;
+        input._type        = CookInputType::DiskFile;
+        input._source      = listPath.back().str();
+        input._contentHash = ContentHash::computeBytesHash( { reinterpret_cast<const uint8*>( "aaaa" ), 4 } );
+        listInput.push_back( input );
+    }
+    CookInput absent;
+    absent._type   = CookInputType::DiskFile;
+    absent._source = test::TestRunner::makeScratchPath( "SessionInputAbsent.hlsli" ).str();
+    listInput.push_back( absent );
+
+    const AssetPaths&                assetPaths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
+    const ContentHashCacheSubsystem& hashCache  = engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>();
+    const uint64                     base       = ContentHashCacheSubsystemTestAccess::getHashedByteCount( hashCache );
+    const ShaderCompileSession       session{ assetPaths };
+    SW_EXPECT_TRUE( session.isEveryInputFresh( listInput ) );
+    SW_EXPECT_EQUAL( base + 4 * kInputCount, ContentHashCacheSubsystemTestAccess::getHashedByteCount( hashCache ) );
+    SW_EXPECT_TRUE( session.isEveryInputFresh( listInput ) );
+    SW_EXPECT_EQUAL( base + 4 * kInputCount, ContentHashCacheSubsystemTestAccess::getHashedByteCount( hashCache ) );
+
+    SW_REQUIRE_TRUE( FileUtil::writeFile( listPath.back(), "bbbb" ).has_value() );
+    const ShaderCompileSession later{ assetPaths };
+    SW_EXPECT_FALSE( later.isEveryInputFresh( listInput ) );
 }
 
 /**

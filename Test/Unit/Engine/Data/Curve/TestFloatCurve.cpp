@@ -104,6 +104,26 @@ SW_TEST_CASE( FloatCurveTest, JSONRoundTrip )
     SW_EXPECT_FALSE( parsed._listKey[1]._bAutoTangent );
 }
 
+/** @brief [FloatCurveTest] 키 뷰로 구한 값은 `evaluate` 와 같다 — 가운데 구간의 뷰는 그 키들만으로 잰다(입자 시뮬레이션이 뷰를 한 번 꺼내 되풀이해 부른다) */
+SW_TEST_CASE( FloatCurveTest, KeyViewEvaluatesTheSameValue )
+{
+    FloatCurve curve;
+    curve.addKey( 0.0f, 1.0f, CurveInterpolation::Linear );
+    curve.addKey( 1.0f, 3.0f, CurveInterpolation::Cubic );
+    curve.addKey( 2.0f, 2.0f, CurveInterpolation::Constant );
+    curve.addKey( 4.0f, 6.0f, CurveInterpolation::Linear );
+    const span<const FloatCurveKey> listKey = curve._listKey;
+    for ( const float32 time : { -1.0f, 0.0f, 0.5f, 1.0f, 1.25f, 2.0f, 3.0f, 4.0f, 5.0f } )
+    {
+        const optional<float32> value = FloatCurve::evaluateKeys( listKey, time );
+        SW_REQUIRE_TRUE( value.has_value() );
+        SW_EXPECT_EQUAL( *curve.evaluate( time ), *value );
+    }
+    SW_EXPECT_EQUAL( 2.0f, FloatCurve::evaluateKeys( listKey.first( 2 ), 0.5f ).value() );
+    SW_EXPECT_EQUAL( 3.0f, FloatCurve::evaluateKeys( listKey.first( 2 ), 5.0f ).value() );
+    SW_EXPECT_FALSE( FloatCurve::evaluateKeys( span<const FloatCurveKey>{}, 0.5f ).has_value() );
+}
+
 /** @brief [FloatCurveTest] NaN 시간은 첫 키 값이다 — 키 하나짜리 커브도 범위 밖을 읽지 않는다 */
 SW_TEST_CASE( FloatCurveTest, NaNTimeHoldsTheFirstKey )
 {

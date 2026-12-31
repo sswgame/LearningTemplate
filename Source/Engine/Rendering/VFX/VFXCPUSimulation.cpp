@@ -287,15 +287,21 @@ namespace sw
             VectorUtil::sort( listOrder, [this]( uint32 slotA, uint32 slotB )
             { return _listParticle[slotA]._particleIndex < _listParticle[slotB]._particleIndex; } );
         }
+        // 커브는 같은 효과를 쓰는 모든 방출기가 함께 읽는다 — 뷰를 한 번만 꺼낸다(입자마다 꺼내면 검사 구성에서 워커들이 한 캐시 라인을 다툰다, `FloatCurve::evaluateKeys`).
+        const span<const FloatCurveKey> listSizeKey  = def._sizeOverLife._listKey;
+        const span<const FloatCurveKey> listRedKey   = def._colorOverLife._red._listKey;
+        const span<const FloatCurveKey> listGreenKey = def._colorOverLife._green._listKey;
+        const span<const FloatCurveKey> listBlueKey  = def._colorOverLife._blue._listKey;
+        const span<const FloatCurveKey> listAlphaKey = def._colorOverLife._alpha._listKey;
         for ( uint32 orderIndex = 0; orderIndex < static_cast<uint32>( _listParticle.size() ); ++orderIndex )
         {
             const Particle& particle = _listParticle[bRibbon ? listOrder[orderIndex] : orderIndex];
             // 수명이 다한 입자는 `integrateStep` 이 지우므로 비율은 늘 0..1 이고, 데이터 검증이 커브 키를 보장한다.
             const float32 lifeRatio = particle._age / particle._lifetime;
             GPUParticle   output{};
-            output._positionSize = float4( particle._position, *def._sizeOverLife.evaluate( lifeRatio ) * _userValues._sizeScale );
-            output._color        = float4( *def._colorOverLife._red.evaluate( lifeRatio ) * _userValues._tint._x, *def._colorOverLife._green.evaluate( lifeRatio ) * _userValues._tint._y,
-                                           *def._colorOverLife._blue.evaluate( lifeRatio ) * _userValues._tint._z, *def._colorOverLife._alpha.evaluate( lifeRatio ) * _userValues._tint._w );
+            output._positionSize = float4( particle._position, *FloatCurve::evaluateKeys( listSizeKey, lifeRatio ) * _userValues._sizeScale );
+            output._color        = float4( *FloatCurve::evaluateKeys( listRedKey, lifeRatio ) * _userValues._tint._x, *FloatCurve::evaluateKeys( listGreenKey, lifeRatio ) * _userValues._tint._y,
+                                           *FloatCurve::evaluateKeys( listBlueKey, lifeRatio ) * _userValues._tint._z, *FloatCurve::evaluateKeys( listAlphaKey, lifeRatio ) * _userValues._tint._w );
             output._rotationLife = float4( shadermath::VFXModuleMath::computeRotationAngle( particle._angle, particle._angularVelocity, particle._age ), lifeRatio, 0.0f, 0.0f );
             output._velocity     = float4( particle._velocity, 0.0f );
             outListParticle.push_back( output );

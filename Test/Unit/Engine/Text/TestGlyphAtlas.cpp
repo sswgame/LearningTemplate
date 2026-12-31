@@ -4,7 +4,6 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Text/GlyphAtlas.h"
 #include "Engine/Text/GlyphCache.h"
 
@@ -254,8 +253,8 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheReRasterizesAfterEviction )
 }
 
 /**
- * @brief [GlyphAtlasTest] 프레임당 래스터화 시간 예산이 차면 새 글리프는 `Deferred` 로 미루고 이미 있는 글리프는 그대로 준다 — 프레임마다 하나는 나아가고 다음 프레임에 예산이 되살아난다
- * @details 예산 1 ns 는 첫 글리프가 반드시 넘기는 값이다(경과가 시계 해상도보다 짧아도 1 ns 로 센다). 0 은 제한 없음이다.
+ * @brief [GlyphAtlasTest] 시간 예산이 있으면 새 글리프는 윤곽만 읽고 `Deferred` 로 미루며(예산이 차면 윤곽도 다음 프레임) 이미 있는 글리프는 그대로 준다 — 구운 글리프는 뒤의 `beginFrame` 이 넣는다
+ * @details 예산 1 ns 는 첫 글리프가 반드시 넘기는 값이다(경과가 시계 해상도보다 짧아도 1 ns 로 센다). 0 은 제한 없음이다. 변이: 진행 중인 키를 건너뛰지 않으면 'a' 를 다시 물을 때 윤곽을 또 읽는다.
  */
 SW_TEST_CASE( GlyphAtlasTest, GlyphCacheDefersNewGlyphsOverTheFrameBudget )
 {
@@ -270,22 +269,46 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheDefersNewGlyphsOverTheFrameBudget )
     SW_EXPECT_EQUAL( 4u, rasterizer.getRasterizeCount() );
 
     cache.setRasterBudgetNanoseconds( 1 );
-    const sw::GlyphCache::Lookup first = cache.getOrCreateGlyph( face, 'a', 2 ); // 프레임의 첫 새 글리프는 만든다
-    SW_EXPECT_TRUE( first._status == sw::GlyphLookupStatus::Ready );
-    SW_EXPECT_NOT_NULL( first._pGlyph );
-    const sw::GlyphCache::Lookup second = cache.getOrCreateGlyph( face, 'b', 2 ); // 예산이 찼다
-    SW_EXPECT_TRUE( second._status == sw::GlyphLookupStatus::Deferred );
-    SW_EXPECT_NULL( second._pGlyph );
+    const sw::GlyphCache::Lookup first = cache.getOrCreateGlyph( face, 'a', 2 ); // 프레임의 첫 새 글리프는 윤곽을 읽어 맡긴다
+    SW_EXPECT_TRUE( first._status == sw::GlyphLookupStatus::Deferred );
+    SW_EXPECT_NULL( first._pGlyph );
     SW_EXPECT_EQUAL( 5u, rasterizer.getRasterizeCount() );
+    SW_EXPECT_TRUE( cache.getOrCreateGlyph( face, 'b', 2 )._status == sw::GlyphLookupStatus::Deferred ); // 예산이 찼다 — 윤곽도 읽지 않는다
+    SW_EXPECT_EQUAL( 5u, rasterizer.getRasterizeCount() );
+    SW_EXPECT_TRUE( cache.getOrCreateGlyph( face, 'A', 2 )._status == sw::GlyphLookupStatus::Ready ); // 있는 글리프는 예산과 무관하다
 
-    SW_EXPECT_TRUE( cache.getOrCreateGlyph( face, 'a', 2 )._status == sw::GlyphLookupStatus::Ready ); // 있는 글리프는 예산과 무관하다
-    SW_EXPECT_TRUE( cache.getOrCreateGlyph( face, 'b', 3 )._status == sw::GlyphLookupStatus::Ready ); // 다음 프레임에 예산이 되살아나 미룬 글리프가 만들어진다
+    SW_EXPECT_TRUE( cache.getOrCreateGlyph( face, 'a', 3 )._status == sw::GlyphLookupStatus::Deferred ); // 맡긴 글리프 — 다시 읽지 않는다
+    SW_EXPECT_EQUAL( 5u, rasterizer.getRasterizeCount() );
+    SW_EXPECT_TRUE( cache.getOrCreateGlyph( face, 'b', 3 )._status == sw::GlyphLookupStatus::Deferred ); // 예산이 되살아났다
     SW_EXPECT_EQUAL( 6u, rasterizer.getRasterizeCount() );
+
+    cache.beginFrame(); // 굽기를 낸다
+    cache.waitRasterize();
+    cache.beginFrame(); // 구운 글리프를 넣는다
+    SW_EXPECT_TRUE( cache.findGlyph( face, 'a' )._status == sw::GlyphLookupStatus::Ready );
+    SW_EXPECT_TRUE( cache.findGlyph( face, 'b' )._status == sw::GlyphLookupStatus::Ready );
+    SW_EXPECT_EQUAL( 6u, rasterizer.getRasterizeCount() );
+}
+
+/** @brief [GlyphAtlasTest] 굽기를 낸 채 캐시를 없애도 된다 — 소멸자가 태스크를 기다린다(안 기다리면 태스크가 해제된 묶음에 쓴다) */
+SW_TEST_CASE( GlyphAtlasTest, GlyphCacheDestructorWaitsForBackgroundRasterize )
+{
+    sw::test::FakeFontRasterizer rasterizer;
+    rasterizer.setSDFSize( GlyphAtlasTestUtil::kPageFillSize ); // 채우는 데 걸리는 동안 소멸자에 닿는다
+    const sw::FontFaceID face = rasterizer.loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" );
+    for ( uint32 round = 0; round < 8; ++round )
+    {
+        sw::GlyphCache cache( rasterizer, sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
+        cache.setRasterBudgetNanoseconds( 1 );
+        SW_EXPECT_TRUE( cache.getOrCreateGlyph( face, 'A', 1 )._status == sw::GlyphLookupStatus::Deferred );
+        cache.beginFrame();
+    }
+    SW_EXPECT_EQUAL( 8u, rasterizer.getRasterizeCount() );
 }
 
 /**
  * @brief [GlyphAtlasTest] 예산이 아무리 작아도 글리프 수만큼의 프레임 뒤에는 모든 글리프가 만들어져 있다 — 프레임 시계는 캐시가 쥐고 `beginFrame` 으로만 오른다
- * @details 예산 1 ns 는 프레임마다 새 글리프 하나만 만든다. 변이: `beginFrame` 이 시계를 올리지 않으면(프로파일러가 꺼진 때의 프레임 수처럼 늘 같은 번호) 첫 프레임 뒤 아무 글리프도 안 만들어진다.
+ * @details 예산 1 ns 는 프레임마다 새 글리프 하나의 윤곽만 읽고, 굽기는 배경에서 끝나 두 프레임 뒤에 나타난다. 변이: `beginFrame` 이 시계를 올리지 않으면(프로파일러가 꺼진 때의 프레임 수처럼 늘 같은 번호) 첫 프레임 뒤 아무 글리프도 안 만들어진다.
  */
 SW_TEST_CASE( GlyphAtlasTest, GlyphCacheFrameClockRevivesTheBudgetEveryFrame )
 {
@@ -297,8 +320,9 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheFrameClockRevivesTheBudgetEveryFrame )
 
     constexpr uint32 kGlyphCount = 10;
     uint32           readyCount  = 0;
-    for ( uint32 frame = 1; frame <= kGlyphCount; ++frame )
+    for ( uint32 frame = 1; frame <= kGlyphCount + 2; ++frame )
     {
+        cache.waitRasterize(); // 앞 프레임이 낸 굽기 — 워커가 언제 끝내느냐에 결과가 달리지 않게 한다
         cache.beginFrame();
         SW_REQUIRE_EQUAL( static_cast<uint64>( frame ), cache.getFrameIndex() );
         readyCount = 0;
@@ -307,20 +331,22 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheFrameClockRevivesTheBudgetEveryFrame )
             if ( cache.getOrCreateGlyph( face, 'A' + index, cache.getFrameIndex() )._status == sw::GlyphLookupStatus::Ready )
                 ++readyCount;
         }
-        SW_EXPECT_EQUAL( frame, readyCount ); // 프레임마다 정확히 하나씩 나아간다
-        SW_EXPECT_EQUAL( frame, rasterizer.getRasterizeCount() );
+        SW_EXPECT_EQUAL( frame < kGlyphCount ? frame : kGlyphCount, rasterizer.getRasterizeCount() ); // 프레임마다 정확히 하나씩 나아간다
+        SW_EXPECT_TRUE( readyCount + 2 >= frame );                                                   // 읽은 글리프는 늦어도 두 프레임 뒤에 나타난다
     }
     SW_EXPECT_EQUAL( kGlyphCount, readyCount ); // 다 만들어졌다
 }
 
-/** @brief [GlyphAtlasTest] 한꺼번에 만들어도(굽기는 워커) 하나씩 만든 것과 자리 · 바이트가 같다 — 겹친 요청은 한 번만 굽고, 공백은 사각형 없이 든다 */
+/** @brief [GlyphAtlasTest] 한꺼번에 만들어도(굽기는 워커), 배경에서 구워도 하나씩 만든 것과 자리 · 바이트가 같다 — 겹친 요청은 한 번만 굽고, 공백은 사각형 없이 든다 */
 SW_TEST_CASE( GlyphAtlasTest, GlyphCacheBatchMatchesOneByOne )
 {
+    constexpr int64                          kLargeBudget = 60'000'000'000; // 윤곽 200 개가 한 묶음에 든다
     constexpr uint32                         kGlyphCount = 200;
     sw::vector<sw::GlyphCache::Request>      listRequest;
-    sw::test::FakeFontRasterizer             arrRasterizer[2];
+    sw::test::FakeFontRasterizer             arrRasterizer[3];
     const sw::FontFaceID                     face = arrRasterizer[0].loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" );
     SW_REQUIRE_TRUE( arrRasterizer[1].loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" ) == face );
+    SW_REQUIRE_TRUE( arrRasterizer[2].loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" ) == face );
     for ( sw::test::FakeFontRasterizer& rasterizer : arrRasterizer )
     {
         rasterizer.setSDFSize( GlyphRetainFixture::kGlyphSize );
@@ -340,47 +366,61 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheBatchMatchesOneByOne )
     batch.createGlyphs( sw::span<const sw::GlyphCache::Request>{ listRequest.data(), listRequest.size() }, 1 );
     SW_EXPECT_EQUAL( kGlyphCount, arrRasterizer[1].getRasterizeCount() );
 
+    sw::GlyphCache background( arrRasterizer[2], sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
+    background.setRasterBudgetNanoseconds( kLargeBudget );
+    background.createGlyphs( sw::span<const sw::GlyphCache::Request>{ listRequest.data(), listRequest.size() }, 1 );
+    SW_EXPECT_EQUAL( 0u, GlyphCacheTestAccess::getGlyphCount( background ) ); // 부른 스레드는 굽지 않는다
+    background.beginFrame();
+    background.waitRasterize();
+    background.beginFrame();
+    SW_EXPECT_EQUAL( kGlyphCount, arrRasterizer[2].getRasterizeCount() );
+
     sw::vector<uint8> bytes( static_cast<size_t>( GlyphRetainFixture::kGlyphSize ) * GlyphRetainFixture::kGlyphSize );
-    for ( uint32 index = 0; index < kGlyphCount; ++index )
+    for ( sw::GlyphCache* const pCache : { &batch, &background } )
     {
-        const sw::CachedGlyph* const pExpected = oneByOne.findGlyph( face, ' ' + index )._pGlyph;
-        const sw::CachedGlyph* const pGlyph    = batch.findGlyph( face, ' ' + index )._pGlyph;
-        SW_REQUIRE_NOT_NULL( pExpected );
-        SW_REQUIRE_NOT_NULL( pGlyph );
-        SW_EXPECT_EQUAL( pExpected->_rect._x, pGlyph->_rect._x );
-        SW_EXPECT_EQUAL( pExpected->_rect._y, pGlyph->_rect._y );
-        SW_EXPECT_EQUAL( pExpected->_rect._page, pGlyph->_rect._page );
-        SW_EXPECT_EQUAL( pExpected->_rect._width, pGlyph->_rect._width );
-        SW_EXPECT_EQUAL( pExpected->_advancePx, pGlyph->_advancePx );
-        if ( pGlyph->_rect._width == 0 )
-            continue; // 공백
-        batch.getAtlas().read( pGlyph->_rect, bytes.data() );
-        SW_EXPECT_EQUAL( static_cast<uint8>( ' ' + index ), bytes.front() );
-        SW_EXPECT_EQUAL( static_cast<uint8>( ' ' + index ), bytes.back() );
+        for ( uint32 index = 0; index < kGlyphCount; ++index )
+        {
+            const sw::CachedGlyph* const pExpected = oneByOne.findGlyph( face, ' ' + index )._pGlyph;
+            const sw::CachedGlyph* const pGlyph    = pCache->findGlyph( face, ' ' + index )._pGlyph;
+            SW_REQUIRE_NOT_NULL( pExpected );
+            SW_REQUIRE_NOT_NULL( pGlyph );
+            SW_EXPECT_EQUAL( pExpected->_rect._x, pGlyph->_rect._x );
+            SW_EXPECT_EQUAL( pExpected->_rect._y, pGlyph->_rect._y );
+            SW_EXPECT_EQUAL( pExpected->_rect._page, pGlyph->_rect._page );
+            SW_EXPECT_EQUAL( pExpected->_rect._width, pGlyph->_rect._width );
+            SW_EXPECT_EQUAL( pExpected->_advancePx, pGlyph->_advancePx );
+            if ( pGlyph->_rect._width == 0 )
+                continue; // 공백
+            pCache->getAtlas().read( pGlyph->_rect, bytes.data() );
+            SW_EXPECT_EQUAL( static_cast<uint8>( ' ' + index ), bytes.front() );
+            SW_EXPECT_EQUAL( static_cast<uint8>( ' ' + index ), bytes.back() );
+        }
     }
 }
 
-/** @brief [GlyphAtlasTest] 한꺼번에 만들어도 시간 예산을 지킨다 — 워커 수만큼의 묶음 하나를 굽고 예산이 찼으면 나머지는 미뤄 다음 프레임에 만든다 */
+/** @brief [GlyphAtlasTest] 한꺼번에 청해도 시간 예산을 지킨다 — 예산이 찼으면 나머지 윤곽은 다음 프레임에 읽고, 앞에서 맡긴 글리프는 다시 읽지 않는다 */
 SW_TEST_CASE( GlyphAtlasTest, GlyphCacheBatchStopsAtTheFrameBudget )
 {
     sw::test::FakeFontRasterizer rasterizer;
     const sw::FontFaceID         face = rasterizer.loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" );
     sw::GlyphCache               cache( rasterizer, sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
     cache.setRasterBudgetNanoseconds( 1 );
-    const uint32                        batchSize = sw::EngineThreadAccess::getParallelScratchSlotCount();
+    constexpr uint32                    kGlyphCount = 4;
     sw::vector<sw::GlyphCache::Request> listRequest;
-    for ( uint32 index = 0; index < batchSize * 2; ++index )
+    for ( uint32 index = 0; index < kGlyphCount; ++index )
     {
         listRequest.push_back( sw::GlyphCache::Request{ face, 'A' + index } );
     }
     const sw::span<const sw::GlyphCache::Request> listAll{ listRequest.data(), listRequest.size() };
-    cache.createGlyphs( listAll, 1 );
-    SW_EXPECT_EQUAL( batchSize, rasterizer.getRasterizeCount() );
-    SW_EXPECT_TRUE( cache.findGlyph( face, listRequest.front()._glyphIndex )._status == sw::GlyphLookupStatus::Ready );
-    SW_EXPECT_TRUE( cache.findGlyph( face, listRequest.back()._glyphIndex )._status == sw::GlyphLookupStatus::Deferred );
-    cache.createGlyphs( listAll, 2 );
-    SW_EXPECT_EQUAL( batchSize * 2, rasterizer.getRasterizeCount() );
-    SW_EXPECT_TRUE( cache.findGlyph( face, listRequest.back()._glyphIndex )._status == sw::GlyphLookupStatus::Ready );
+    for ( uint32 frame = 1; frame <= kGlyphCount; ++frame )
+    {
+        cache.createGlyphs( listAll, frame );
+        SW_EXPECT_EQUAL( frame, rasterizer.getRasterizeCount() ); // 예산 1 ns 는 윤곽 하나에 찬다
+    }
+    cache.beginFrame();
+    cache.waitRasterize();
+    cache.beginFrame();
+    SW_EXPECT_EQUAL( kGlyphCount, GlyphCacheTestAccess::getGlyphCount( cache ) );
 }
 
 /** @brief [GlyphAtlasTest] MSDF 아틀라스는 텍셀당 4 바이트다 — 페이지 바이트가 네 배이고, 쓴 구간의 업로드는 행마다 너비 × 4 바이트로 나가며 텍셀당 바이트가 업로드에 실린다 */

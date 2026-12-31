@@ -18,7 +18,7 @@ namespace sw
      * @class ShaderCompileSession
      * @brief 묶음 동안 소스 파일은 바뀌지 않는다고 보고 파일마다 한 번만 읽고 해시합니다. 변형 수만 개가 같은 헤더 25 개와 없는 후보를 저마다 열고 해시하던 일을 파일마다 한 번으로 줄입니다.
      * @details 유니티 캐싱 전처리기(include 를 한 번 읽어 변형이 함께 쓴다)와 언리얼 셰이더 컴파일의 include 글 캐시(`GetShaderFileHash` · `LoadShaderSourceFile`)가 같은 자리다.
-     *          실행 중 컴파일 공급자(`RuntimeShaderBytecodeProvider`)는 세션을 시간 창(`kSessionSpan`) 동안만 들고, 이 프로세스가 파일을 쓰면(`ContentHash::getWriteSerial`) 곧바로 새로 짓는다
+     *          실행 중 컴파일 공급자(`RuntimeShaderBytecodeProvider`)는 세션을 시간 창(`kSessionSpan`) 동안만 들고, 이 프로세스가 파생물이 아닌 파일을 쓰면(`ContentHash::getWriteSerial`) 곧바로 새로 짓는다
      *          — 메모리 적중 판정과 DDC 적중 로드가 쓰고, 컴파일(빗나감)은 세션 없이 디스크를 새로 본다. 여러 워커가 동시에 부른다.
      */
     class SW_API ShaderCompileSession
@@ -36,7 +36,7 @@ namespace sw
         [[nodiscard]] bool validateNoShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outListProblem );
         /** @brief `CookRecord::isFresh` 와 같되(키 판정은 `CookRecord::isKeyCurrent` 그대로) 입력마다 지금 해시를 묶음에서 한 번만 구합니다. */
         [[nodiscard]] bool isRecordFresh( const CookRecord& record, const CookJobDesc& desc ) const;
-        /** @brief 입력 모두가 지금도 기록과 같은 내용이면 true 입니다. */
+        /** @brief 입력 모두가 지금도 기록과 같은 내용이면 true 입니다. 표에 없는 입력은 작업 풀과 나눠 구해 넣습니다. 있는데 읽지 못한 입력은 바뀐 것이고 표에 넣지 않습니다. */
         [[nodiscard]] bool isEveryInputFresh( const vector<CookInput>& listInput ) const;
 
     private:
@@ -46,9 +46,6 @@ namespace sw
             vector<string> _listProblem;
             bool           _bClean{ false };
         };
-
-        /** @brief 입력의 지금 해시입니다(표에 없으면 구해 넣는다). 있는데 읽지 못하면 오류이고 표에 넣지 않는다(`CookInput::computeCurrentHash`). */
-        [[nodiscard]] expected<optional<uint64>> computeInputHash( const CookInput& input ) const;
 
     private:
         shared_ptr<const ShaderSourceResolver>                                _pResolver;

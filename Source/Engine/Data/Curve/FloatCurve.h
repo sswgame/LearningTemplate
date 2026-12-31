@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Data/Curve/BlendCurve.h"
@@ -67,6 +68,12 @@ namespace sw
 
         /** @brief @p time 의 값입니다. 키가 없으면 비어 있습니다 — 호출부가 대체값을 넘기지 않고 "키 없음" 을 직접 다룬다. */
         [[nodiscard]] optional<float32> evaluate( float32 time ) const;
+        /**
+         * @brief 시각 순 키 @p listKey 의 @p time 값입니다(`evaluate` 의 몸통).
+         * @details 여러 워커가 같은 커브를 되풀이해 읽는 반복문은 `_listKey` 의 뷰를 한 번 꺼내 이것을 부른다 — 검사 구성(Release 포함)의 `vector` 는 읽기마다
+         *          공유 원자 값(`RaceDetectContext`)을 두 번 고쳐, 원소마다 `evaluate` 를 부르면 워커들이 그 캐시 라인을 다툰다.
+         */
+        [[nodiscard]] static optional<float32> evaluateKeys( span<const FloatCurveKey> listKey, float32 time );
         /** @brief 키가 시각 순인지입니다. 정렬하지 않는 데이터(실행 중 정렬하지 않는 오디오 곡선)의 검사가 씁니다. */
         [[nodiscard]] bool isSorted() const;
         /** @brief 키를 시각 순 자리에 넣고 자동 접선을 다시 셉니다. 넣은 자리입니다. */
