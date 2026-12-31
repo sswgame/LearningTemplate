@@ -475,7 +475,7 @@ namespace sw
             drop( pipeline.findUniquePass( "Canvas" ) );
     }
 
-    bool FrameViewResources::makeAttachments( FrameViewTarget& view, const RenderGraphAliasPlan& aliasPlan )
+    bool FrameViewResources::makeAttachments( FrameViewTarget& view, const RenderGraphAliasPlan& aliasPlan, uint32 maxNewAttachmentCount )
     {
         using Internal                = FrameViewResourcesInternal;
         TransientAttachmentPool& pool = view._transientPool;
@@ -485,6 +485,7 @@ namespace sw
             placeTransients( pool, aliasPlan );
         const RenderPipelineDesc& pipelineDesc = _pipeline.getDesc();
         bool                      bAllocated   = bNewPool && pool.isEmpty() == false;
+        uint32                    newCount     = bAllocated ? 1u : 0u;
         // 앨리어싱 계획의 별칭은 주인의 텍스처를 함께 쓴다(레벨 수명이 겹치지 않고 서술이 같다) — 주인을 먼저 만든다. 주인이 이번 프레임에 없으면 자기 텍스처로 만든다.
         for ( const bool bAliasTurn : { false, true } )
         {
@@ -503,6 +504,8 @@ namespace sw
                     bAllocated = true;
                     continue;
                 }
+                if ( newCount >= maxNewAttachmentCount )
+                    continue; // 다음 부름이 만든다. 주인이 아직 없는 별칭도 여기서 기다린다(자기 텍스처로 만들지 않는다)
                 const bool              bDepth = RHIFormatInfo::isDepth( attachment._format );
                 const EngineTextureRole role   = attachment._resolvedRole;
                 // 그림자 맵(방향광 · 점광 스폿 아틀라스 둘)은 화면이 아니라 빛의 볼륨을 담는다 — 프레임 크기 대신 정사각 고정 크기로 만든다. 이름이 아니라 역할로 가린다(이름을 바꾼 그림자 첨부도 같다).
@@ -529,6 +532,7 @@ namespace sw
                 else
                     bMade = pool.allocate( _pDevice, name, attachment._format, bDepth, attachment.getOps(), attachment._resolutionSpace, divisor, bCompute, bShareable );
                 bAllocated = bMade || bAllocated;
+                newCount += bMade ? 1u : 0u;
             }
         }
         if ( bAllocated )
@@ -555,7 +559,7 @@ namespace sw
     }
 
     FrameViewResources::PassSelectionResult FrameViewResources::applyViewPassSelection( FrameViewTarget& view, const float4x4& viewProj, const ViewPassSceneState& sceneState,
-                                                                                        const RenderGraphAliasPlan& aliasPlan, vector_reference<const ExtensionFramePass> listExtensionPass )
+                                                                                        const RenderGraphAliasPlan& aliasPlan, vector_reference<const ExtensionFramePass> listExtensionPass, uint32 maxNewAttachmentCount )
     {
         using Internal           = FrameViewResourcesInternal;
         const bool bObjectMotion = sceneState._bObjectMotion == SW_TRUE;
@@ -720,8 +724,13 @@ namespace sw
         view._skyCache.rememberInputs( sceneState._skyLUTInputs, viewProj, sceneState._cloudFarInputs );
         // 첨부는 도는 패스가 쓸 때만 있다 — 패스의 종류 · 실행 방식을 가리지 않는다. 아무 패스도 쓰지 않은 첨부는 읽는 쪽이 걸지 않는다(`FrameGraphExecutor::registerPassTexture`).
         // 빠진 패스의 출력은 이어서 오래(`TransientAttachmentPool::kIdleFramesBeforeRelease`) 빠져 있으면 놓는다. 놓은 GPU 자원은 백엔드 해제 큐가 앞 프레임들이 끝난 뒤에 지운다.
-        const bool bAllocated = makeAttachments( view, aliasPlan );
-        const bool bReleased  = ageAttachments( pool );
+        const bool bAllocated = makeAttachments( view, aliasPlan, maxNewAttachmentCount );
+        if ( bAllocated && maxNewAttachmentCount != UINT32_MAX )
+        {
+            result._bTargetsChanged = SW_TRUE; // 남은 첨부가 있을 수 있다 — 출력을 따르는 기록은 첨부가 다 선 부름이 만든다
+            return result;
+        }
+        const bool bReleased = ageAttachments( pool );
         // 시간 누적 기록 — 도는 뷰만 있고, 오래 쉬어 출력을 놓은 뷰는 기록도 놓는다. 표본 번호(`g_TemporalSample`)는 렌더러의 지터 위상이다(`FrameGraphExecutor::bindOutputHistory`).
         // 셋업에서 만든다 — 패스 콜백(병렬 기록)이 만들고 bindless 에 등록하면 다른 스레드가 같은 레지스트리를 읽는 도중에 레지스트리가 resize 된다.
         for ( FrameAttachmentHistory& attachmentHistory : view._listAttachmentHistory )
@@ -746,6 +755,14 @@ namespace sw
         result._bTargetsRebound = bForwardSet ? SW_TRUE : SW_FALSE;
         result._bTargetsChanged = ( bAllocated || bReleased ) ? SW_TRUE : SW_FALSE;
         return result;
+    }
+
+    bool FrameViewResources::prepareNextAttachment( FrameViewTarget& view, const float4x4& viewProj, const ViewPassSceneState& sceneState, const RenderGraphAliasPlan& aliasPlan )
+    {
+        SW_ASSERT( view._bHasHistory == SW_FALSE );
+        const PassSelectionResult result = applyViewPassSelection( view, viewProj, sceneState, aliasPlan, {}, 1u );
+        view._skyCache._listPassValid.clear(); // 고르기는 하늘 LUT 를 이번에 구웠다고 적는다. 그리지 않았으니 지운다 — 남기면 첫 그림이 빈 LUT 를 읽는다
+        return result._bTargetsChanged == SW_FALSE;
     }
 
     bool FrameViewResources::ensureViewCullBuffers( FrameViewTarget& view )

@@ -220,6 +220,11 @@ namespace sw
          */
         void executePacketWithoutDrawing( IRHIDevice* pDevice, RenderFramePacket& packet );
         /**
+         * @brief 아직 그린 적 없는 렌더러가 @p packet 을 그릴 때 쓸 첨부를 하나 미리 만듭니다. 다 갖췄으면(또는 미리 만들 수 없으면) true 입니다.
+         * @details `executePacketWithoutDrawing` 뒤에 부른다(배치 종류를 그 스냅샷에서 읽는다). 기록 · 제출하지 않고, 그렸다고 적는 상태(그림자 타일 캐시 · 하늘 LUT · 시간 누적)는 건드리지 않는다.
+         */
+        [[nodiscard]] bool prepareNextAttachment( IRHIDevice* pDevice, RenderFramePacket& packet );
+        /**
          * @brief 텍스처 구간 업로드 · 비동기 로드 마무리 · 밉 스트리밍입니다. 프레임을 연 쪽(`RenderThread` · `SceneCapture`)이 `beginFrame` 바로 뒤, 아무것도 기록하기 전에 한 번 부릅니다.
          * @param viewHeightPixels 밉 스트리밍이 화면 크기를 재는 출력 높이입니다. 이번 프레임 값(패킷의 `_viewportHeight`)을 넘긴다. 0 이면 밉을 올리고 내리지 않는다.
          */

@@ -126,9 +126,16 @@ namespace sw
          * @param sceneState 이번 프레임의 씬 상태입니다(`ViewPassSceneState`).
          * @param aliasPlan 새로 만드는 첨부가 나눠 쓸 앨리어싱 계획입니다(풀의 세대와 같은 것).
          * @param listExtensionPass 이번 프레임의 모듈 확장 패스입니다 — 선언한 첨부를 읽고 쓰는 것으로 친다(모듈 구간 밖이면 비어 있다).
+         * @param maxNewAttachmentCount 이번에 새로 만들 첨부 수의 상한입니다. 그리는 프레임은 무제한이다. 상한이 있으면 첨부를 만든 부름은 거기서 돌아온다(`prepareNextAttachment`).
          */
         [[nodiscard]] PassSelectionResult applyViewPassSelection( FrameViewTarget& view, const float4x4& viewProj, const ViewPassSceneState& sceneState, const RenderGraphAliasPlan& aliasPlan,
-                                                                  vector_reference<const ExtensionFramePass> listExtensionPass );
+                                                                  vector_reference<const ExtensionFramePass> listExtensionPass, uint32 maxNewAttachmentCount = UINT32_MAX );
+        /**
+         * @brief 이 뷰가 그릴 때 쓸 첨부 가운데 없는 것 하나를 미리 만듭니다(그리지 않는다). 남은 것이 없으면 기록 텍스처까지 갖추고 true 입니다.
+         * @details 새 뷰의 첫 프레임은 첨부 열 개쯤을 한꺼번에 만들어 렌더 스레드가 몇 ms 선다 — 아직 그리지 않는 뷰가 프레임마다 하나씩 나눠 만든다.
+         *          무엇을 만들지는 그리는 프레임과 같은 고르기가 정한다. 힙에 겹쳐 놓는 묶음은 힙 하나라 한 번에 만든다. 시간 누적 기록이 아직 없는 뷰(`_bHasHistory` 가 0)만 부른다.
+         */
+        [[nodiscard]] bool prepareNextAttachment( FrameViewTarget& view, const float4x4& viewProj, const ViewPassSceneState& sceneState, const RenderGraphAliasPlan& aliasPlan );
         /**
          * @brief 고르기(셋업) 때는 모르고 기록 때 정해지는 두 패스를 뷰 계획에서 뺍니다. 실행기(`FrameGraphExecutor::registerViewResources`)가 계획을 고르기 앞에 부른다.
          * @details 두 패스 모두 컬러 첨부를 쓰지 않아 첨부 할당 · 원본 잇기는 고르기의 결과 그대로다.
@@ -140,9 +147,9 @@ namespace sw
     private:
         /**
          * @brief 이번 프레임에 도는 패스가 쓰는 첨부(`_listScratchWrittenAttachment`) 가운데 없는 것을 만듭니다 — 앨리어싱 계획의 별칭은 주인의 텍스처를 함께 쓴다. 하나라도 만들었으면 true 입니다.
-         * @details 첨부를 따르는 자원(깊이 히스토리 · HZB · 디퍼드 타일)도 그때 만든다.
+         * @details 첨부를 따르는 자원(깊이 히스토리 · HZB · 디퍼드 타일)도 그때 만든다. 새 텍스처는 @p maxNewAttachmentCount 까지 만든다(별칭은 세지 않고, 힙에 겹쳐 놓은 묶음은 하나로 센다).
          */
-        [[nodiscard]] bool makeAttachments( FrameViewTarget& view, const RenderGraphAliasPlan& aliasPlan );
+        [[nodiscard]] bool makeAttachments( FrameViewTarget& view, const RenderGraphAliasPlan& aliasPlan, uint32 maxNewAttachmentCount );
         /** @brief 파이프라인 패스가 쓰는 첨부의 쉰 프레임 수를 나아가게 하고, 오래 쓰지 않은 것을 놓습니다. 하나라도 놓았으면 true 입니다. */
         [[nodiscard]] bool ageAttachments( TransientAttachmentPool& pool );
         /**

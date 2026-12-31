@@ -28,7 +28,7 @@ SW_TEST_CASE( OffscreenSceneRenderersTest, NewPreviewsStartOneStepPerFrame )
         ++frameCount;
     }
     SW_EXPECT_TRUE( first == Stage::Running );
-    SW_EXPECT_EQUAL( frameCount, 6u ); // 세우기 · 업로드 · 그리기 × 둘
+    SW_EXPECT_EQUAL( frameCount, 8u ); // 세우기 · 업로드 · 첨부 · 그리기 × 둘
 }
 
 /** @brief [OffscreenSceneRenderersTest] 상한이 없으면(결정적 실행) 새 렌더러를 만든 프레임에 바로 그린다 */
