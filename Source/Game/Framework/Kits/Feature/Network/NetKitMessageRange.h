@@ -27,7 +27,7 @@ namespace sw
         static constexpr uint8 kPairedAnimation = NetMessageRange::kFramework + 5 * NetMessageRange::kSize; ///< Game_NetPairedAnimation
         static constexpr uint8 kRemoteCall      = NetMessageRange::kFramework + 6 * NetMessageRange::kSize; ///< Game_NetClientServer 의 반사 함수 호출(`RemoteCallServer.h`)
         static constexpr uint8 kHousing         = NetMessageRange::kFramework + 7 * NetMessageRange::kSize; ///< Game_Housing 의 서버 권위 배치(`NetHousingMessage.h`)
-        static constexpr uint8 kSequence        = NetMessageRange::kFramework + 8 * NetMessageRange::kSize; ///< Game_NetSequence 의 컷씬 재생(`SequenceReplicationServer.h`) — 마지막 키트 영역이다
+        static constexpr uint8 kSequence        = NetMessageRange::kFramework + 8 * NetMessageRange::kSize; ///< Game_NetSequence 의 컷씬 재생(`SequenceReplicationServer`) — 마지막 키트 영역이다
 
         static_assert( kSequence + NetMessageRange::kSize <= NetMessageRange::kParty, "network kit message ranges must stay below the runtime ranges" );
         // 첫 바이트는 와이어 형식이다. 값이 바뀌면 다른 빌드와 통신할 수 없으므로, 바꾸려면 프로토콜 버전을 올려야 한다.

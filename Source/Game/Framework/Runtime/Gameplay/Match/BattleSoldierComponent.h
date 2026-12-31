@@ -8,6 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Identity/SlotHandle.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/Duration.h"
@@ -28,6 +29,45 @@ namespace sw
 {
     class GameObject;
     class GameObjectManager;
+
+    /** @brief 부활 판정에 보는 병사 하나입니다. 분대 부활(배틀필드)은 살아 있고 교전 중이 아닌 같은 분대원만 부활 지점이 된다. 씬을 모르는 값 셈이다. */
+    struct SquadSpawnMember
+    {
+        float3 _position{};
+        int32  _team{ 0 };
+        int32  _squad{ 0 };
+        bool   _bAlive{ true };
+
+        /** @brief @p self 가 부활할 수 있는 분대원의 첨자를 @p outListIndex 에 담습니다. */
+        static void collectSpawnCandidates( const vector<SquadSpawnMember>& listSoldier, int32 self, float32 engagedRadius, vector<int32>& outListIndex )
+        {
+            outListIndex.clear();
+            const SquadSpawnMember& selfState = listSoldier[static_cast<size_t>( self )];
+            for ( int32 index = 0; index < static_cast<int32>( listSoldier.size() ); ++index )
+            {
+                const SquadSpawnMember& other      = listSoldier[static_cast<size_t>( index )];
+                const bool              bSameSquad = other._team == selfState._team && other._squad == selfState._squad;
+                const bool              bStanding  = index != self && other._bAlive;
+                const bool              bCandidate = bSameSquad && bStanding;
+                if ( bCandidate && isEngaged( listSoldier, other, engagedRadius ) == false )
+                    outListIndex.push_back( index );
+            }
+        }
+
+    private:
+        /** @brief @p member 의 수평 @p radius 안에 살아 있는 적이 있으면 교전 중입니다. */
+        static bool isEngaged( const vector<SquadSpawnMember>& listSoldier, const SquadSpawnMember& member, float32 radius )
+        {
+            for ( const SquadSpawnMember& other : listSoldier )
+            {
+                if ( other._team == member._team || other._bAlive == false )
+                    continue;
+                if ( float3::getHorizontalDistance( member._position, other._position ) <= radius )
+                    return true;
+            }
+            return false;
+        }
+    };
 
     /** @brief 병과 하나입니다. 총의 세기 · 사거리 · 간격, 이동 속도, 가방에 넣는 아이템이 다릅니다. */
     REFLECT()

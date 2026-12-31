@@ -15,7 +15,6 @@
 #include "Engine/Rendering/Graphics/View/FrameViewports.h"
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 #include "Engine/System/Launch/Engine.h"
-#include "Engine/System/Launch/SteppedFrameEvents.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"

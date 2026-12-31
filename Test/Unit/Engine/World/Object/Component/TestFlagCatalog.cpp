@@ -4,7 +4,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
-#include "Engine/World/Object/Component/FlagCatalog.h"
+#include "Engine/World/Object/Component/DeclarationCatalogSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -43,7 +43,11 @@ SW_TEST_CASE( FlagTableTest, TableDeclaresTheLifetime )
         const utf8*  _pName;
         FlagLifetime _lifetime;
     };
-    for ( const DeclaredLifetime& row : { DeclaredLifetime{ "flagLifeTest.keep", FlagLifetime::Permanent }, DeclaredLifetime{ "flagLifeTest.run", FlagLifetime::Run }, DeclaredLifetime{ "flagLifeTest.room", FlagLifetime::Room } } )
+    for ( const DeclaredLifetime& row : {
+              DeclaredLifetime{"flagLifeTest.keep", FlagLifetime::Permanent},
+              DeclaredLifetime{ "flagLifeTest.run",       FlagLifetime::Run},
+              DeclaredLifetime{"flagLifeTest.room",      FlagLifetime::Room}
+    } )
     {
         const optional<FlagName> flag = FlagRegistry::find( row._pName );
         SW_REQUIRE_TRUE( flag.has_value() );
@@ -88,7 +92,7 @@ SW_TEST_CASE( FlagTableTest, PackTableIsDeclaredAtStartup )
 SW_TEST_CASE( FlagTableTest, PackFlagsAreUndeclared )
 {
     SW_REQUIRE_TRUE( FlagRegistry::declare( hashed_string( "flagTableMod.shared" ) ).has_value() );
-    FlagCatalog        modTable;
+    FlagCatalog      modTable;
     vector<FlagName> listAdded;
     SW_REQUIRE_TRUE( modTable.loadFromDetachedText( R"xml(<Flags><Flag name="flagTableMod.zeta"/><Flag name="flagTableMod.shared"/><Flag name="flagTableMod.alpha"/></Flags>)xml", "mod pack" ) );
     SW_REQUIRE_TRUE( modTable.declareAll( "mod pack", &listAdded ) );

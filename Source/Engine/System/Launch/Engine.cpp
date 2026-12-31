@@ -875,4 +875,29 @@ namespace sw
     // 개발 도구가 구현을 거는 엔진 창구 칸 — 정의는 엔진에 있어 개발 도구를 짓지 않는 구성(배포)에서도 읽는 쪽이 링크되고 칸은 빈다.
     SW_ENGINE_SUBSYSTEM_SLOT( IDebugDrawQueue );
     SW_ENGINE_SUBSYSTEM_SLOT( IVisualLogger );
+
+    SteppedFrameEvents::SteppedFrameEvents()
+        : _bConsumed{ SW_FALSE }
+    {
+    }
+
+    void SteppedFrameEvents::consume( InputSubsystem* pInput, GameTimeScaleSubsystem& timeScale )
+    {
+        if ( _bConsumed != SW_FALSE )
+            return;
+        _bConsumed = SW_TRUE;
+        timeScale.setUnscaledDeltaTime( RealSeconds{} );
+        if ( pInput != nullptr )
+            pInput->hideFrameEdges();
+    }
+
+    void SteppedFrameEvents::restore( InputSubsystem* pInput, GameTimeScaleSubsystem& timeScale, RealSeconds unscaledDelta )
+    {
+        if ( _bConsumed == SW_FALSE )
+            return;
+        _bConsumed = SW_FALSE;
+        timeScale.setUnscaledDeltaTime( unscaledDelta );
+        if ( pInput != nullptr )
+            pInput->restoreFrameEdges();
+    }
 } // namespace sw

@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
+#include "Core/Time/Duration.h"
 
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -375,5 +376,64 @@ namespace sw
         ShooterGameModeComponent* pGameMode = findMutableGameMode<ShooterGameModeComponent>( *pManager );
         if ( pGameMode != nullptr )
             pGameMode->collectBoxes();
+    }
+
+    bool ShooterHackPuzzle::start( const vector<int32>& listTarget, Duration limit )
+    {
+        if ( listTarget.empty() || limit <= Duration::zero() )
+            return false;
+        for ( const int32 target : listTarget )
+        {
+            if ( target < 0 || kPositionCount <= target )
+                return false;
+        }
+        _listTarget = listTarget;
+        _listDial.clear();
+        for ( size_t index = 0; index < listTarget.size(); ++index )
+        {
+            _listDial.push_back( 0 );
+        }
+        _timeLeft.start( limit );
+        _selected = 0;
+        _state    = RunState::Running;
+        return true;
+    }
+
+    void ShooterHackPuzzle::rotate()
+    {
+        if ( _state != RunState::Running )
+            return;
+        int32& dial = _listDial[static_cast<size_t>( _selected )];
+        dial        = ( dial + 1 ) % kPositionCount;
+        if ( _listDial == _listTarget )
+            _state = RunState::Succeeded;
+    }
+
+    void ShooterHackPuzzle::selectNext()
+    {
+        if ( _state == RunState::Running )
+            _selected = ( _selected + 1 ) % getDialCount();
+    }
+
+    bool ShooterHackPuzzle::update( GameSeconds frameTime )
+    {
+        if ( _state != RunState::Running )
+            return false;
+        (void)_timeLeft.update( frameTime );
+        if ( _timeLeft.isActive() )
+            return false;
+        _state = RunState::Failed;
+        return true;
+    }
+
+    bool ShooterWardRules::shouldTurnHostile( float32 distance, float32 aggroRadius, bool bFlashlight )
+    {
+        return distance <= aggroRadius * ( bFlashlight ? kFlashlightAggroScale : 1.0f );
+    }
+
+    int32 ShooterWardRules::computeLitSegments( float32 ratio, int32 segmentCount )
+    {
+        const float32 lit = MathUtil::ceil( MathUtil::saturate( ratio ) * static_cast<float32>( segmentCount ) );
+        return static_cast<int32>( lit );
     }
 } // namespace sw

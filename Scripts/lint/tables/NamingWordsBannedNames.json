@@ -7664,7 +7664,7 @@
     "readAccountDeleted": "다른 키트는 원장 묘비로 탈퇴를 판정하지 않고 판 있는 탈퇴 훅(IAccountDeletionListener)으로 받는다. 묘비 목록은 계정 키트만 Ledger::readDeletedAccounts 로 읽는다",
     "computeID": "TagRegistry::find(Core/String/Name/TagRegistry.h) — 이름 → 태그는 태그 등록 표 조회 하나로만 만든다(선언은 팩마다 *.tags.xml). 이름 해시로 태그를 바로 지으면 오타가 빈 태그로 조용히 읽혔다",
     "TagTableSubsystem": "DeclarationCatalogSubsystem(Engine/World/Object/Component/DeclarationCatalogSubsystem.h) — 태그 · 플래그 선언 표는 마운트된 팩마다 둔다(*.tags.xml · *.flags.xml). 엔진 표 하나에 게임 태그가 들면 층이 어긋났다",
-    "GameFlagDeclaration": "FlagCatalog(Engine/World/Object/Component/FlagCatalog.h) — 플래그 선언은 팩의 *.flags.xml 하나다(GameFlags::makeNameResolver). 실행기마다 둔 선언 칸(<Flags> · <Calendar flags> · 대화 _listFlag)은 명시 호출 flag(x) 를 대조하지 못했다",
+    "GameFlagDeclaration": "FlagCatalog(Engine/World/Object/Component/DeclarationCatalogSubsystem.h) —플래그 선언은 팩의 *.flags.xml 하나다(GameFlags::makeNameResolver). 실행기마다 둔 선언 칸(<Flags> · <Calendar flags> · 대화 _listFlag)은 명시 호출 flag(x) 를 대조하지 못했다",
     "readZoneValue": "ZoneCompiledBehavior.cpp readAttribute( ZoneAttributeArgument ) — 지역 식의 속성 읽기는 `zoneAttribute(Target, 속성)` 이다. 범위는 열거(ZoneValueScope), 속성은 칸 형식 AttributeName 이 어트리뷰트 선언 표와 대조한다(이름 머리 `target.` 를 평가 때마다 가르던 길은 오타를 NaN 으로 삼켰다)",
     "kTargetPrefix": "ZoneValueScope::Target — 대상 범위는 열거자다. 이름 머리 글자로 범위를 가르지 않는다",
     "GPUTimingRow::kScopePrefix": "ProfileStatGroup::kGPUPass — GPU 패스 구간은 이름 앞머리가 아니라 등록할 때 넘긴 그룹으로 가른다(GPUPassTimeline::makePassScopeName 은 표시 라벨만 만든다)",

@@ -19,7 +19,6 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/KillStreak.h"
-#include "Game/Framework/Runtime/Gameplay/Match/SquadSpawnMember.h"
 #include "Game/Framework/Runtime/World/Query/SpatialLayerUtil.h"
 
 namespace sw

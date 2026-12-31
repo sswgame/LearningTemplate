@@ -4,7 +4,7 @@
 
 #include "Core/String/Name/TagRegistry.h"
 
-#include "Engine/World/Object/Component/TagCatalog.h"
+#include "Engine/World/Object/Component/DeclarationCatalogSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
@@ -63,7 +63,7 @@ SW_TEST_CASE( TagTableTest, PackTagsAreUndeclaredInReverse )
     SW_REQUIRE_TRUE( baseTable.loadFromDetachedText( R"xml(<Tags><Tag name="TagTableMod"><Tag name="Base"/></Tag></Tags>)xml", "base pack" ) );
     SW_REQUIRE_TRUE( baseTable.declareAll( "base pack" ) );
 
-    TagCatalog      modTable;
+    TagCatalog    modTable;
     vector<TagID> listAdded;
     SW_REQUIRE_TRUE( modTable.loadFromDetachedText( R"xml(<Tags><Tag name="TagTableMod"><Tag name="Zeta"/><Tag name="Alpha"><Tag name="Leaf"/></Tag></Tag></Tags>)xml", "mod pack" ) );
     SW_REQUIRE_TRUE( modTable.declareAll( "mod pack", &listAdded ) );
@@ -133,8 +133,8 @@ SW_TEST_CASE( TagTableTest, NativeTagsWithTheSameNameHashKeepTheirOwnValues )
 /** @brief [TagTableTest] 기동은 팩마다 표를 읽는다 — 공용 팩의 프레임워크 태그 · 게임 팩의 콘텐츠 태그 · 엔진 팩의 엔진 콘텐츠 태그가 모두 찾아진다 */
 SW_TEST_CASE( TagTableTest, PackTablesAreDeclaredAtStartup )
 {
-    const optional<TagID> gameTag   = TagRegistry::find( "West.Carryable" ); // game/definitions/wild_west/wild_west.tags.xml
-    const optional<TagID> west      = TagRegistry::find( "West" );
+    const optional<TagID> gameTag = TagRegistry::find( "West.Carryable" ); // game/definitions/wild_west/wild_west.tags.xml
+    const optional<TagID> west    = TagRegistry::find( "West" );
     SW_REQUIRE_TRUE( gameTag.has_value() && west.has_value() );
     SW_EXPECT_TRUE( gameTag->isSubtagOf( *west ) );
     SW_EXPECT_TRUE( TagRegistry::find( "State.Dead" ).has_value() );           // common/definitions/catalogs/common.tags.xml

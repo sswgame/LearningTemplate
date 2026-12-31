@@ -16,7 +16,6 @@
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Menu/ConfirmDialogScreen.h"
 #include "Engine/UI/Menu/KeyRebindScreen.h"
-#include "Engine/UI/Menu/SettingsConfirmScreen.h"
 #include "Engine/UI/Overlay/UINotificationSubsystem.h"
 #include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/UISubsystem.h"
@@ -404,5 +403,64 @@ namespace sw
     {
         const UISubsystem* pUI = getUISubsystem();
         return pUI != nullptr && pUI->getScreenStack().findOpenScreen( _promptScreen ) != nullptr;
+    }
+
+    void SettingsConfirmViewModel::setSecondsLeft( float32 secondsLeft )
+    {
+        (void)set( _secondsLeft, secondsLeft );
+    }
+
+    SettingsConfirmScreen::SettingsConfirmScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
+        : UIScreen{ desc, std::move( root ) }
+        , _viewModel{}
+        , _pSettings{ nullptr }
+    {
+        setViewModel( &_viewModel );
+    }
+
+    SettingsConfirmScreen::~SettingsConfirmScreen()
+    {
+        setViewModel( nullptr );
+    }
+
+    UIScreenHandle SettingsConfirmScreen::open( UISubsystem& ui, UserSettingsSubsystem& settings, string_view documentPath )
+    {
+        return ui.openScreen<SettingsConfirmScreen>( documentPath, [&settings]( SettingsConfirmScreen& screen )
+        {
+            screen._pSettings = &settings;
+            screen._viewModel.setSecondsLeft( settings.getConfirmSecondsLeft() );
+            return true;
+        } );
+    }
+
+    void SettingsConfirmScreen::keep()
+    {
+        if ( _pSettings != nullptr )
+            _pSettings->confirmChanges();
+        close();
+    }
+
+    bool SettingsConfirmScreen::onBack()
+    {
+        revert();
+        return true;
+    }
+
+    void SettingsConfirmScreen::onTick( float32 /*deltaSeconds*/ )
+    {
+        // 시간은 매니저가 센다(호스트의 update). 확인 대기가 끝나면(유지, 시간 만료, 다른 곳의 되돌림) 창도 끝난다.
+        if ( _pSettings == nullptr || _pSettings->isAwaitingConfirm() == false )
+        {
+            close();
+            return;
+        }
+        _viewModel.setSecondsLeft( _pSettings->getConfirmSecondsLeft() );
+    }
+
+    void SettingsConfirmScreen::revert()
+    {
+        if ( _pSettings != nullptr )
+            _pSettings->revertChangesNow();
+        close();
     }
 } // namespace sw
