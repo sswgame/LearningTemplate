@@ -10,7 +10,7 @@
  *          싸게 만든다: 모든 메시 칸을 `TextureStreamingDemand::kRoundFrames` 프레임에 나눠 한 바퀴를 돈다(`TextureStreamingRound`, 언리얼 텍스처 스트리머의 단계 분할). 알리는 요구는 지난 바퀴의
  *          값에 이번에 잰 더 큰 값을 합친 것이고 프레임마다 다시 알린다 — 내리기(R6-6)가 알림이 없는 프레임을 안 보인 것으로 세기 때문이다. 결정적 실행은 나누지 않고 상한까지 잰다.
  *          UV 밀도(텍셀 대 화면 픽셀)는 모르므로 화면 크기만 쓴다 — 같은 머티리얼의 텍스처는 같은 우선도를 받는다.
- *          워커 일은 넘길 때 `MeshLODSubsystem` 의 칸 사본에서 베낀 제 몫만 읽고(`SnapshotFrameJob`) 다음 프레임의 `FlushEnd` 앞에서 알린다. 입력이 머티리얼의 소유를 함께 들어,
+ *          워커 일은 넘길 때 `MeshLODSubsystem` 의 칸 사본에서 베낀 제 몫만 읽고(`SnapshotFrameJob`) Low 줄에서 돈다. 끝난 뒤 처음 오는 `FlushEnd` 앞에서 알리고, 그때까지는 지난 요구를 다시 알린다. 입력이 머티리얼의 소유를 함께 들어,
  *          그사이 컴포넌트가 사라지거나 머티리얼을 바꿔도 잰 머티리얼의 요구를 그대로 알린다.
  */
 #include "pch.h"
@@ -62,7 +62,7 @@ namespace sw
         span<const utf8* const> getSubsystemDependencies() const override;
         /** @brief 프레임 단계 `FlushEnd` 에서 메시 칸 한 몫의 화면 크기 재기를 워커에 넘깁니다. */
         void update( GameSeconds deltaTime ) override;
-        /** @brief 넘긴 일을 기다리고 바퀴에 적어 끝난 바퀴의 요구를 `TextureCache` 에 알립니다(다음 프레임의 `FlushEnd` 본문 앞). */
+        /** @brief 넘긴 일을 기다리고 바퀴에 적어 끝난 바퀴의 요구를 `TextureCache` 에 알립니다(일이 끝난 뒤의 `FlushEnd` 본문 앞). */
         void completeFrameJob() override;
         /** @brief 씬을 비우면 넘긴 일을 기다리고 진행 중인 바퀴와 지난 요구를 버립니다. */
         void      onSceneCleared() override;
@@ -93,6 +93,8 @@ namespace sw
 
         /** @brief 넘긴 일의 본문입니다(워커). */
         static void runMeasureJob( const MeasureInput& input, MeasureOutput& outOutput );
+        /** @brief 바퀴의 요구를 `TextureCache` 에 알립니다. 넘긴 일이 있으면 에셋 매니저도 있다(`update`). */
+        void publishDemand();
 
     private:
         GameObjectManager&                            _manager;
@@ -102,7 +104,7 @@ namespace sw
         uint32                                        _viewCutSerial;       ///< 마지막으로 본 뷰 컷(`MeshLODSubsystem::getViewCutSerial`)
     };
 
-    // 재기는 `FlushEnd` 에 워커에 넘겨 다음 프레임의 `FlushEnd` 본문 앞에서 알린다. 일은 사본만 읽어 씬 접근 선언이 비어 있다.
+    // 재기는 `FlushEnd` 에 워커에 넘겨 끝난 뒤의 `FlushEnd` 본문 앞에서 알린다. 일은 사본만 읽어 씬 접근 선언이 비어 있다.
     SW_SCENE_SUBSYSTEM( TextureStreamingSubsystem, FlushEnd, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ), SceneFrameStep::FlushEnd, SceneFrameAccess{} )
 
     TextureStreamingSubsystem::TextureStreamingSubsystem( GameObjectManager& manager )
@@ -128,6 +130,11 @@ namespace sw
 
     void TextureStreamingSubsystem::update( GameSeconds /*deltaTime*/ )
     {
+        if ( _job.getFrameJob()->isRunningInBackground() )
+        {
+            publishDemand(); // 알림이 없는 프레임은 밉 내리기가 안 보인 것으로 센다
+            return;
+        }
         completeFrameJob(); // 앞 몫을 알리지 않고 다시 넘기지 않는다(프레임 단계에서는 이미 알렸다)
         const AssetManager* const pAssets   = _manager.getSceneEngineSubsystems()._pAssetManager;
         const MeshLODSubsystem&   lodSystem = _manager.getSubsystem<MeshLODSubsystem>();
@@ -143,7 +150,7 @@ namespace sw
             _viewCutSerial = lodSystem.getViewCutSerial();
             _round.restart(); // 컷 뒤 첫 몫이 모든 칸을 잰다 — 나눠 재면 새 시점의 밉이 몇 프레임에 걸쳐 온다
         }
-        _job.launch( [this, &lodSystem]( MeasureInput& inoutInput, MeasureOutput& /*inoutOutput*/ )
+        const auto fillInput = [this, &lodSystem]( MeasureInput& inoutInput, MeasureOutput& /*inoutOutput*/ )
         {
             const vector<MeshLODSubsystem::MeshSlotCopy>& listCopy         = lodSystem.getSlotCopies();
             const vector<MeshComponent*>&                 listPrimitive    = _manager.getPrimitiveRegistry().getAll();
@@ -170,7 +177,12 @@ namespace sw
                 outSlot._demand._priority = streaming.computePriorityAt( copy._position );
             }
             return true;
-        } );
+        };
+        // Low 줄이라 프레임 안의 합류(GPU 씬 수집 등)가 이 일을 집어 끝까지 돌지 않는다. 결정적 실행은 다음 프레임에 꼭 알린다.
+        if ( FrameJob::isBackgroundAvailable() )
+            _job.launchBackground( fillInput );
+        else
+            _job.launch( fillInput );
     }
 
     void TextureStreamingSubsystem::runMeasureJob( const MeasureInput& input, MeasureOutput& outOutput )
@@ -218,7 +230,11 @@ namespace sw
             }
         }
         _round.endSlice();
-        // 넘길 때 에셋 매니저가 있었다(`update`).
+        publishDemand();
+    }
+
+    void TextureStreamingSubsystem::publishDemand()
+    {
         _manager.getSceneEngineSubsystems()._pAssetManager->getAssetCache<TextureCache>().recordStreamingDemand( _round._mapPublished );
     }
 } // namespace sw
