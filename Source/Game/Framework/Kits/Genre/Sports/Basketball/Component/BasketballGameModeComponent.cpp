@@ -22,7 +22,6 @@ namespace sw
         : SportsGameModeComponent{ owner }
         , _pCatalog{}
         , _match{}
-        , _listEvent{}
     {
     }
 
@@ -91,10 +90,8 @@ namespace sw
 
     void BasketballGameModeComponent::reportEvents()
     {
-        _listEvent.clear();
-        _match.pollEvents( _listEvent );
         const GameObjectManager* const pManager = findManager();
-        for ( const BasketballEvent& event : _listEvent )
+        for ( const BasketballEvent& event : _match.takeEvents() )
         {
             if ( pManager != nullptr )
                 getSoundQueue().queueEvent( _arrEventSound[event._type], pManager->getWorldOrigin().toLocal( AbsolutePosition{ _match.getBall()._position } ) );

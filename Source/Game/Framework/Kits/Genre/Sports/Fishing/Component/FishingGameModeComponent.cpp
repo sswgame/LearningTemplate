@@ -26,7 +26,6 @@ namespace sw
         , _pCatalog{}
         , _pItemCatalog{}
         , _match{}
-        , _listEvent{}
     {
     }
 
@@ -51,10 +50,15 @@ namespace sw
         return true;
     }
 
+    void FishingGameModeComponent::applyAutoPlay( bool bAutoPlay )
+    {
+        // 끄면 사람이 다음 입력(`setInput`)을 낼 때 버튼이 돌아온다.
+        if ( bAutoPlay )
+            _match.setBot( kLocalPlayer );
+    }
+
     void FishingGameModeComponent::updateMatch( GameSeconds frameTime )
     {
-        if ( isAutoPlayOn() )
-            _match.setBot( kLocalPlayer );
         for ( int32 rival = kLocalPlayer + 1; rival < _match.getMatch().getTeamCount(); ++rival )
         {
             if ( isBotHeld() )
@@ -70,9 +74,7 @@ namespace sw
 
     void FishingGameModeComponent::reportEvents()
     {
-        _listEvent.clear();
-        _match.pollEvents( _listEvent );
-        for ( const FishingEvent& event : _listEvent )
+        for ( const FishingEvent& event : _match.takeEvents() )
         {
             if ( event._player == kLocalPlayer )
                 getSoundQueue().queueEvent( _arrEventSound[event._type] );
@@ -83,15 +85,12 @@ namespace sw
     void FishingGameModeComponent::serializeGameState( StateIO& io )
     {
         io.header( kFishingGameModeStateFormat );
-        if ( io.isOk() == false )
+        // 열리지 않은 판은 카탈로그가 없어 읽을 곳이 없다.
+        if ( io.validate( isStarted() ) == false )
             return;
-        // 열리지 않은 판은 카탈로그가 없어 읽기가 거절한다.
-        const bool bCarried = io.valueInitialized( _match, [this]( FishingMatch& match )
-        {
-            const bool bDataBound = _pCatalog != nullptr && _pItemCatalog != nullptr;
-            return bDataBound && match.initialize( *_pCatalog, *_pItemCatalog, getSeed() );
-        } );
-        if ( bCarried )
-            io.end();
+        if ( io.valueInitialized( _match, [this]( FishingMatch& match )
+        { return match.initialize( *_pCatalog, *_pItemCatalog, getSeed() ); } ) == false )
+            return;
+        io.end();
     }
 } // namespace sw

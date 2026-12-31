@@ -9,7 +9,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
-#include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -65,8 +64,6 @@ namespace sw
         BoundAssetRef<BasketballCatalog> _pCatalog;
         PROPERTY( CustomSave )
         BasketballMatch _match; ///< 같은 카탈로그와 팀으로 준비한 새 판에 읽는다(valueInitialized)
-        PROPERTY( NoSave )
-        vector<BasketballEvent> _listEvent;
         PROPERTY( NoSave )
         EnumArray<BasketballEventType, int32> _arrHomeEventCount{}; ///< 안방 팀의 사건을 종류마다 센 수
     };
