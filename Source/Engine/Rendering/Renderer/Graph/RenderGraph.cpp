@@ -32,7 +32,7 @@ namespace sw
 {
     namespace
     {
-        /// 계획 캐시의 상한입니다. 뷰 종류 · 켠 효과 조합이 이보다 많이 오가면 전체 계획만 남기고 다시 만든다.
+        /// 계획 캐시의 상한입니다. 뷰 종류 · 켠 효과 조합이 이보다 많이 오가면 가장 오래 고르지 않은 계획부터 버린다.
         constexpr size_t kMaxPlanCount = 64;
         /// 병렬 기록의 고정 비용 — 잠든 풀을 깨우는 디스패치(~34 us, 깨어 있으면 ~7 us — `TaskSubsystem.cpp` `kSerialBudget`)와 조각마다의 리스트 열기 · 닫기 ·
         /// 제출(DX12 리스트당 ~7 us — `D3D12RHIDevice::executeCommandListInternal`). 조각 수는 이 둘과 가장 긴 조각의 합이 가장 작은 것을 고른다(`ParallelScratch::selectChunks`, 언리얼
@@ -809,7 +809,11 @@ namespace sw
         {
             if ( _listPlan[planIndex]->_listPassState == listPassState )
             {
-                _activePlanIndex = planIndex;
+                // 고른 계획을 맨 뒤로 옮긴다 — `addPlan` 이 상한에서 앞의 것(가장 오래 고르지 않은 것)을 버린다.
+                shared_ptr<Plan> pPlan = std::move( _listPlan[planIndex] );
+                _listPlan.erase( _listPlan.begin() + static_cast<ptrdiff_t>( planIndex ) );
+                _listPlan.push_back( std::move( pPlan ) );
+                _activePlanIndex = _listPlan.size() - 1;
                 return true;
             }
         }
@@ -820,8 +824,10 @@ namespace sw
     {
         if ( _listPlan.empty() )
             return;
+        SW_PROFILE_COUNT( "RT.Graph.planBuilds", 1 ); // 계획을 새로 지은 수(뷰 · 프레임 그래프) — 처음 보는 켜짐 조합과 상한을 넘겨 버린 조합이 센다
+        // 하나만 버린다 — 모두 비우면 상한을 조금 넘는 조합이 도는 장면에서 쓰던 계획까지 프레임마다 다시 짓는다.
         if ( _listPlan.size() >= kMaxPlanCount )
-            _listPlan.resize( 1 );
+            _listPlan.erase( _listPlan.begin() + 1 );
         Plan plan;
         plan._listPassState = listPassState;
         // 이 레벨에서 이미 놓은 패스들의 접근 — 같은 자원을 다르게 읽거나 쓰는 패스는 다음 작은 레벨로 간다.
@@ -916,6 +922,7 @@ namespace sw
         Plan& plan = *_listPlan[_activePlanIndex];
         if ( plan._listReadAfterGraph != _listReadAfterGraph )
             computeQueuePlan( plan );
+        selectAsyncQueue( plan );
     }
 
     void RenderGraph::recordPassSerial( RenderGraphExecutionContext& context, const PlanPass& pass, BarrierBatch& batch, IRHICommandList* pList ) const
@@ -1170,18 +1177,41 @@ namespace sw
         {
             if ( plan._listQueueStep[passIndex]._queue != RHIQueueType::AsyncCompute )
                 continue;
-            plan._bAsyncBatch = 1;
             for ( const RenderGraphResourceAccess& access : listPass[passIndex]->_listAccess )
             {
                 bImmediateJoin = bImmediateJoin || VectorUtil::contains( _listReadAfterGraph, access._resource );
             }
         }
-        if ( bImmediateJoin == false )
-            return;
-        plan._bAsyncBatch = 0;
         for ( QueueStep& step : plan._listQueueStep )
         {
-            step._queue = RHIQueueType::Graphics;
+            step._bAsyncCandidate = step._queue == RHIQueueType::AsyncCompute && bImmediateJoin == false ? 1 : 0;
+            step._queue           = RHIQueueType::Graphics;
+        }
+        selectAsyncQueue( plan );
+    }
+
+    void RenderGraph::selectAsyncQueue( Plan& plan ) const
+    {
+        uint64 threadCount   = 0;
+        bool   bHasCandidate = false;
+        size_t stepIndex     = 0;
+        for ( const vector<PlanPass>& listLevelPass : plan._listLevel )
+        {
+            for ( const PlanPass& pass : listLevelPass )
+            {
+                if ( plan._listQueueStep[stepIndex++]._bAsyncCandidate == 0 )
+                    continue;
+                bHasCandidate = true;
+                threadCount += _listNode[pass._nodeIndex]._dispatchedThreadCount;
+            }
+        }
+        // 묶음은 포크 · 조인 한 번을 함께 내므로 패스마다가 아니라 묶음의 합으로 고른다.
+        const bool bAsync = bHasCandidate && threadCount >= _minAsyncThreadCount;
+        plan._bAsyncBatch = bAsync ? 1 : 0;
+        for ( QueueStep& step : plan._listQueueStep )
+        {
+            if ( step._bAsyncCandidate != 0 )
+                step._queue = bAsync ? RHIQueueType::AsyncCompute : RHIQueueType::Graphics;
         }
     }
 
@@ -1296,7 +1326,10 @@ namespace sw
                     notifyQueueBoundary( *pAsyncList, RenderGraphQueueBoundary::ComputeBegin );
                     bAsyncOpen = true;
                 }
-                recordPassSerial( context, pass, _barrierBatch, bAsync ? pAsyncList : &graphicsList );
+                IRHICommandList& list              = bAsync ? *pAsyncList : graphicsList;
+                const uint64     threadCountBefore = list.getDispatchedThreadCount();
+                recordPassSerial( context, pass, _barrierBatch, &list );
+                _listNode[pass._nodeIndex]._dispatchedThreadCount = list.getDispatchedThreadCount() - threadCountBefore;
             }
         }
 
