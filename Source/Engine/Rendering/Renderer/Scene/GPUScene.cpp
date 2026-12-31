@@ -287,7 +287,7 @@ namespace sw
                 if ( pool.update( pDevice, _listScratchPoolMesh, meshPoolMaxVertices ) )
                     _bBatchTablesDirty = SW_TRUE;
                 // 정점이 바뀌면 배치 표의 경계도 바뀐다.
-                if ( pool.uploadDynamicVertices( *pDevice, _snapshot._listDynamicMesh ) )
+                if ( pool.uploadDynamicVertices( *pDevice, _snapshot.getDynamicMeshes() ) )
                     _bBatchTablesDirty = SW_TRUE;
             }
         }

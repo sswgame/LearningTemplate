@@ -6,6 +6,7 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DualQuaternion.h"
@@ -102,6 +103,55 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, MembershipPatchMatchesFreshBuild )
     previous = Access::capture( builder );
     (void)Access::populateSlots( builder, pMesh, material, listFirst, false );
     SW_EXPECT_TRUE( Access::isOrderPublishedOver( previous, Access::capture( builder ) ) );
+}
+
+/**
+ * @brief [GPUSceneBuilderPartitionTest] 내보낸 동적 메시 벌은 메시마다 하나이고 배치에 처음 실린 차례이며, 메시로 찾으면 그 원소다. 같은 스냅샷에 다시 내보내도 같다
+ * @details 변이: 이미 실은 메시를 거르지 않으면 개수 단언이 지고, 지난 내보내기의 메시 → 번호 표가 남으면 둘째 내보내기의 목록이 빈다.
+ */
+SW_TEST_CASE( GPUSceneBuilderPartitionTest, ExportedDynamicMeshesAreUniqueInBatchOrderAndFoundByMesh )
+{
+    using Access               = GPUSceneBuilderTestAccess;
+    const auto makeDynamicMesh = []()
+    {
+        shared_ptr<Mesh>   pMesh = Mesh::create( MeshCPUAccess::Keep );
+        vector<MeshVertex> listVertex( 3 );
+        listVertex[1]._arrPosition[0] = 1.0f;
+        listVertex[2]._arrPosition[1] = 1.0f;
+        SW_EXPECT_TRUE( pMesh->setDynamicVertices( std::move( listVertex ) ) );
+        return pMesh;
+    };
+    const shared_ptr<Mesh>     dynamicFirst  = makeDynamicMesh();
+    const shared_ptr<Mesh>     dynamicSecond = makeDynamicMesh();
+    const shared_ptr<Mesh>     staticMesh    = Mesh::create( MeshCPUAccess::Keep );
+    const shared_ptr<Material> material      = Material::create();
+
+    // 칸 3 은 칸 0 과 같은 메시지만 정적 그림자라 다른 배치다 — 한 메시를 두 배치가 쓴다.
+    GPUSceneBuilder builder;
+    Access::populateMeshes( builder, vector<shared_ptr<Mesh>>{ dynamicFirst, staticMesh, dynamicSecond, dynamicFirst }, material, 3u );
+
+    GPUSceneSnapshot snapshot;
+    for ( uint32 exportIndex = 0; exportIndex < 2u; ++exportIndex ) // 패킷처럼 같은 스냅샷 객체에 다시 내보낸다
+    {
+        builder.exportCPUSnapshot( snapshot );
+        SW_REQUIRE_EQUAL( size_t{ 4 }, snapshot.getAllBatches().size() );
+        vector<const Mesh*> listExpected;
+        for ( const GPUMeshBatch& batch : snapshot.getAllBatches() )
+        {
+            if ( batch._mesh->isDynamic() )
+                (void)VectorUtil::addUnique( listExpected, static_cast<const Mesh*>( batch._mesh.get() ) );
+        }
+        const vector<GPUDynamicMesh>& listDynamic = snapshot.getDynamicMeshes();
+        SW_REQUIRE_EQUAL( size_t{ 2 }, listExpected.size() );
+        SW_REQUIRE_EQUAL( size_t{ 2 }, listDynamic.size() );
+        for ( size_t index = 0; index < listDynamic.size(); ++index )
+        {
+            SW_EXPECT_TRUE( listDynamic[index]._pMesh == listExpected[index] );
+            SW_EXPECT_TRUE( listDynamic[index]._pVertices == listExpected[index]->getDynamicVertices() );
+            SW_EXPECT_TRUE( snapshot.findDynamicMesh( listExpected[index] ) == &listDynamic[index] );
+        }
+        SW_EXPECT_TRUE( snapshot.findDynamicMesh( staticMesh.get() ) == nullptr );
+    }
 }
 
 /** @brief [GPUSceneBuilderPartitionTest] 원소 표는 배치마다 원소를 한 번씩만 든다 — 칸 순이라 원소가 번갈아 와도 같다 */

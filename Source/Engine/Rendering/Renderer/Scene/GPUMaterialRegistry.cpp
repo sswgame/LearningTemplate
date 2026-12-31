@@ -271,6 +271,7 @@ namespace sw
 
         // 그룹 목록은 회수할 원소가 있을 때만 고친다(공유 중이면 그때 베낀다). 베끼면 옛 목록은 다른 쪽이 놓을 수 있으므로 참조를 들고 있지 않고 매번 다시 읽는다.
         const size_t groupCount = MathUtil::min( inoutSnapshot.getMaterialGroups().size(), _listMaterialGroupState.size() );
+        _uniqueFreedOwnerScratch.clear();
         for ( size_t groupIndex = 0; groupIndex < groupCount; ++groupIndex )
         {
             MaterialGroupState& state      = _listMaterialGroupState[groupIndex];
@@ -284,10 +285,9 @@ namespace sw
                     continue;
 
                 state._mapEntryToIndex.erase( key );
-                const ElementRef ref{ static_cast<uint32>( groupIndex ), index };
-                unlinkOwner( key._pMaterial, ref );
+                _uniqueFreedOwnerScratch.insert( key._pMaterial );
                 if ( key._pInstance != nullptr )
-                    unlinkOwner( key._pInstance, ref );
+                    _uniqueFreedOwnerScratch.insert( key._pInstance );
                 // 슬롯은 비워 두고 프리리스트로 돌린다. 뒤 원소를 당겨오면 그들의 인덱스가 바뀌어
                 // 이미 인스턴스에 기록된 materialIndex 가 엉뚱한 머티리얼을 가리킨다.
                 inoutSnapshot.getMutableMaterialGroups()[groupIndex]._listEntry[index] = GPUMaterialGroup::Element{};
@@ -297,15 +297,20 @@ namespace sw
                 state._bHasLast = SW_FALSE;
             }
         }
+        // 원소마다 주인 목록을 훑으면 인스턴스가 많은 머티리얼에서 회수 수의 제곱으로 는다 — 주인마다 한 번만 훑는다.
+        for ( const void* pOwner : _uniqueFreedOwnerScratch )
+        {
+            unlinkFreedElements( pOwner );
+        }
     }
 
-    void GPUMaterialRegistry::unlinkOwner( const void* pOwner, const ElementRef& ref )
+    void GPUMaterialRegistry::unlinkFreedElements( const void* pOwner )
     {
         const auto it = _mapOwnerToElement.find( pOwner );
         if ( it == _mapOwnerToElement.end() )
             return;
-        VectorUtil::removeIf( it->second, [&ref]( const ElementRef& item )
-        { return item._group == ref._group && item._index == ref._index; } );
+        VectorUtil::removeIf( it->second, [this]( const ElementRef& item )
+        { return _listMaterialGroupState[item._group]._listEntryRecord[item._index]._material == nullptr; } );
         if ( it->second.empty() )
             _mapOwnerToElement.erase( it );
     }
