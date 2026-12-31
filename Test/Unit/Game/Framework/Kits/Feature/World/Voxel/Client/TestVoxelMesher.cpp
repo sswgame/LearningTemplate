@@ -76,6 +76,18 @@ namespace
 
     struct VoxelMesherTestUtil
     {
+        /** @brief 인덱스를 펼친 삼각형 목록입니다 — 사각형 하나가 정점 여섯이다. */
+        static vector<MeshVertex> expandTriangles( const VoxelChunkMesh::Surface& surface )
+        {
+            vector<MeshVertex> listVertex;
+            listVertex.reserve( surface._listIndex.size() );
+            for ( const uint32 index : surface._listIndex )
+            {
+                listVertex.push_back( surface._listVertex[index] );
+            }
+            return listVertex;
+        }
+
         /** @brief 씨앗 없는 흩뿌림 — 기둥 · 구멍 · 유리가 섞여 그늘이 고르지 않은 면과 청크 경계 면이 생긴다. */
         static void fillScatterScene( VoxelMesherFixture& fixture )
         {
@@ -102,7 +114,7 @@ namespace
          * @brief 블록 한 칸짜리 불투명 사각형의 정점 색을 월드 블록에서 따로 계산한 꼭짓점 그늘과 견줘 어긋난 정점 수를 돌려줍니다.
          *        메셔가 볼륨을 어떻게 읽든(좌표 덧셈 · 인덱스 걸음) 그늘이 같아야 한다는 기준이다. 합친 면과 반투명 면은 건너뛰고 본 사각형 수를 @p outCheckedQuads 에 더한다.
          */
-        static uint32 countWrongOcclusion( const VoxelWorld& world, int32 chunkX, int32 chunkZ, const vector<MeshBuildVertex>& listVertex, uint32& outCheckedQuads )
+        static uint32 countWrongOcclusion( const VoxelWorld& world, int32 chunkX, int32 chunkZ, const VoxelChunkMesh::Surface& surface, uint32& outCheckedQuads )
         {
             const VoxelBlockCatalog& catalog    = *world.getCatalog();
             const auto               isOpaqueAt = [&world, &catalog]( const VoxelCoord& coord )
@@ -110,20 +122,21 @@ namespace
                 const VoxelBlockIndex block = world.getBlock( coord );
                 return block != kVoxelAirBlock && catalog.isOpaque( block );
             };
-            VoxelLight light;
+            const vector<MeshVertex> listVertex = expandTriangles( surface );
+            VoxelLight               light;
             light.compute( world, chunkX * kVoxelChunkSize - 1, chunkZ * kVoxelChunkSize - 1, kVoxelChunkSize + 2, kVoxelChunkSize + 2 );
             uint32 wrongCount = 0;
             for ( size_t first = 0; first + 6 <= listVertex.size(); first += 6 )
             {
-                float3 minPosition = listVertex[first]._position;
+                float3 minPosition = listVertex[first].getPosition();
                 float3 maxPosition = minPosition;
                 for ( size_t index = first; index < first + 6; ++index )
                 {
-                    const float3& position = listVertex[index]._position;
+                    const float3 position = listVertex[index].getPosition();
                     minPosition            = float3{ MathUtil::min( minPosition._x, position._x ), MathUtil::min( minPosition._y, position._y ), MathUtil::min( minPosition._z, position._z ) };
                     maxPosition            = float3{ MathUtil::max( maxPosition._x, position._x ), MathUtil::max( maxPosition._y, position._y ), MathUtil::max( maxPosition._z, position._z ) };
                 }
-                const int32 face = findFace( listVertex[first]._normal );
+                const int32 face = findFace( listVertex[first].getNormal() );
                 if ( face < 0 )
                 {
                     ++wrongCount;
@@ -144,14 +157,14 @@ namespace
                 const VoxelCoord front = cell + normal;
                 for ( size_t index = first; index < first + 6; ++index )
                 {
-                    const MeshBuildVertex& vertex = listVertex[index];
+                    const MeshVertex& vertex = listVertex[index];
                     VoxelCoord             arrSide[2]{};
                     int32                  sideCount = 0;
                     for ( int32 axisIndex = 0; axisIndex < 3; ++axisIndex )
                     {
                         if ( getAxis( normal, axisIndex ) != 0 )
                             continue;
-                        const int32 sign                                                      = getAxis( vertex._position, axisIndex ) > getAxis( minPosition, axisIndex ) ? 1 : -1;
+                        const int32 sign                                                      = getAxis( vertex.getPosition(), axisIndex ) > getAxis( minPosition, axisIndex ) ? 1 : -1;
                         VoxelCoord& step                                                      = arrSide[sideCount++];
                         ( axisIndex == 0 ? step._x : ( axisIndex == 1 ? step._y : step._z ) ) = sign;
                     }
@@ -161,7 +174,7 @@ namespace
                     const int32   level      = ( side1 != 0 && side2 != 0 ) ? 0 : 3 - ( side1 + side2 + corner );
                     const float32 expected   = VoxelMesher::getFaceShade( static_cast<VoxelFace>( face ) ) * VoxelMesher::getOcclusionShade( level ) *
                                              VoxelMesher::getLightShade( light.getLevel( front._x, front._y, front._z ) );
-                    const float32 difference = vertex._color._x - expected;
+                    const float32 difference = vertex._arrColor[0] - expected;
                     if ( difference > 1.0e-5f || difference < -1.0e-5f )
                         ++wrongCount;
                 }
@@ -225,28 +238,29 @@ namespace
          * @brief 메시 사각형(정점 여섯)마다 덮는 면을 펼쳐 @p inoutUniqueFace 에 넣습니다. 겹쳐 덮은 면이 있으면 false 입니다.
          *        타일이 늘어나지 않았는지도 봅니다 — 면 안 블록 좌표의 폭 × 높이가 사각형 넓이와 같아야 하고, 타일 칸이 그 자리 블록의 칸이어야 한다.
          */
-        static bool collectMeshFaces( const VoxelWorld& world, int32 chunkX, int32 chunkZ, const vector<MeshBuildVertex>& listVertex, set<VoxelFaceCell>& inoutUniqueFace,
+        static bool collectMeshFaces( const VoxelWorld& world, int32 chunkX, int32 chunkZ, const VoxelChunkMesh::Surface& surface, set<VoxelFaceCell>& inoutUniqueFace,
                                       uint32& outQuadCount )
         {
-            const VoxelBlockCatalog& catalog = *world.getCatalog();
+            const VoxelBlockCatalog& catalog    = *world.getCatalog();
+            const vector<MeshVertex> listVertex = expandTriangles( surface );
             for ( size_t first = 0; first + 6 <= listVertex.size(); first += 6 )
             {
                 ++outQuadCount;
-                float3 minPosition = listVertex[first]._position;
+                float3 minPosition = listVertex[first].getPosition();
                 float3 maxPosition = minPosition;
-                float2 minUV       = listVertex[first]._uv;
+                float2 minUV       = listVertex[first].getUV();
                 float2 maxUV       = minUV;
                 for ( size_t index = first; index < first + 6; ++index )
                 {
-                    const MeshBuildVertex& vertex = listVertex[index];
-                    minPosition                   = float3{ MathUtil::min( minPosition._x, vertex._position._x ), MathUtil::min( minPosition._y, vertex._position._y ),
-                                          MathUtil::min( minPosition._z, vertex._position._z ) };
-                    maxPosition                   = float3{ MathUtil::max( maxPosition._x, vertex._position._x ), MathUtil::max( maxPosition._y, vertex._position._y ),
-                                          MathUtil::max( maxPosition._z, vertex._position._z ) };
-                    minUV                         = float2{ MathUtil::min( minUV._x, vertex._uv._x ), MathUtil::min( minUV._y, vertex._uv._y ) };
-                    maxUV                         = float2{ MathUtil::max( maxUV._x, vertex._uv._x ), MathUtil::max( maxUV._y, vertex._uv._y ) };
+                    const MeshVertex& vertex = listVertex[index];
+                    minPosition                   = float3{ MathUtil::min( minPosition._x, vertex.getPosition()._x ), MathUtil::min( minPosition._y, vertex.getPosition()._y ),
+                                          MathUtil::min( minPosition._z, vertex.getPosition()._z ) };
+                    maxPosition                   = float3{ MathUtil::max( maxPosition._x, vertex.getPosition()._x ), MathUtil::max( maxPosition._y, vertex.getPosition()._y ),
+                                          MathUtil::max( maxPosition._z, vertex.getPosition()._z ) };
+                    minUV                         = float2{ MathUtil::min( minUV._x, vertex.getUV()._x ), MathUtil::min( minUV._y, vertex.getUV()._y ) };
+                    maxUV                         = float2{ MathUtil::max( maxUV._x, vertex.getUV()._x ), MathUtil::max( maxUV._y, vertex.getUV()._y ) };
                 }
-                const int32 face = findFace( listVertex[first]._normal );
+                const int32 face = findFace( listVertex[first].getNormal() );
                 if ( face < 0 )
                     return false;
                 const VoxelCoord normal = VoxelCoord::getFaceOffset( static_cast<VoxelFace>( face ) );
@@ -293,12 +307,11 @@ SW_TEST_CASE( VoxelMesherTest, GreedyMeshCoversTheSameFacesAsPerBlockFaces )
     {
         for ( int32 chunkX = 0; chunkX < 2; ++chunkX )
         {
-            VoxelChunkMesh mesh;
-            VoxelMesher::fillChunkMesh( fixture._world, chunkX, chunkZ, mesh );
+            const VoxelChunkMesh mesh = VoxelMesher::makeChunkMesh( fixture._world, chunkX, chunkZ );
             set<VoxelFaceCell> uniqueMeshFace;
             uint32             quadCount = 0;
-            SW_REQUIRE_TRUE( VoxelMesherTestUtil::collectMeshFaces( fixture._world, chunkX, chunkZ, mesh._listOpaqueVertex, uniqueMeshFace, quadCount ) );
-            SW_REQUIRE_TRUE( VoxelMesherTestUtil::collectMeshFaces( fixture._world, chunkX, chunkZ, mesh._listTranslucentVertex, uniqueMeshFace, quadCount ) );
+            SW_REQUIRE_TRUE( VoxelMesherTestUtil::collectMeshFaces( fixture._world, chunkX, chunkZ, mesh._opaque, uniqueMeshFace, quadCount ) );
+            SW_REQUIRE_TRUE( VoxelMesherTestUtil::collectMeshFaces( fixture._world, chunkX, chunkZ, mesh._translucent, uniqueMeshFace, quadCount ) );
             const set<VoxelFaceCell> uniqueExpected = VoxelMesherTestUtil::collectExpectedFaces( fixture._world, chunkX, chunkZ );
             SW_EXPECT_EQUAL( uniqueExpected.size(), uniqueMeshFace.size() );
             SW_EXPECT_TRUE( VoxelMesherTestUtil::isSameFaces( uniqueExpected, uniqueMeshFace ) );
@@ -318,9 +331,8 @@ SW_TEST_CASE( VoxelMesherTest, VertexOcclusionMatchesIndependentCount )
     {
         for ( int32 chunkX = 0; chunkX < 2; ++chunkX )
         {
-            VoxelChunkMesh mesh;
-            VoxelMesher::fillChunkMesh( fixture._world, chunkX, chunkZ, mesh );
-            wrongCount += VoxelMesherTestUtil::countWrongOcclusion( fixture._world, chunkX, chunkZ, mesh._listOpaqueVertex, checkedQuads );
+            const VoxelChunkMesh mesh = VoxelMesher::makeChunkMesh( fixture._world, chunkX, chunkZ );
+            wrongCount += VoxelMesherTestUtil::countWrongOcclusion( fixture._world, chunkX, chunkZ, mesh._opaque, checkedQuads );
         }
     }
     SW_EXPECT_TRUE( checkedQuads > 100u ); // 흩뿌린 장면에 그늘이 고르지 않은 한 칸 면이 충분히 있다
@@ -339,18 +351,18 @@ SW_TEST_CASE( VoxelMesherTest, FlatFloorIsOneQuadPerSide )
             SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( fixture._world, x, 0, z, fixture._stone ) );
         }
     }
-    VoxelChunkMesh mesh;
-    VoxelMesher::fillChunkMesh( fixture._world, 0, 0, mesh );
-    SW_EXPECT_EQUAL( size_t( 4 * 6 ), mesh._listOpaqueVertex.size() ); // 위 · 아래 · 월드 끝 -X · -Z
-    SW_EXPECT_TRUE( mesh._listTranslucentVertex.empty() );
+    const VoxelChunkMesh mesh = VoxelMesher::makeChunkMesh( fixture._world, 0, 0 );
+    SW_EXPECT_EQUAL( size_t( 4 * 4 ), mesh._opaque._listVertex.size() ); // 위 · 아래 · 월드 끝 -X · -Z
+    SW_EXPECT_EQUAL( size_t( 4 * 6 ), mesh._opaque._listIndex.size() );
+    SW_EXPECT_TRUE( mesh._translucent._listVertex.empty() );
     // 윗면 사각형의 블록 좌표는 0 ~ 16 이다 — 타일이 16 번 되풀이된다
     bool bFoundTop = false;
-    for ( const MeshBuildVertex& vertex : mesh._listOpaqueVertex )
+    for ( const MeshVertex& vertex : mesh._opaque._listVertex )
     {
-        if ( vertex._normal._y <= 0.5f )
+        if ( vertex.getNormal()._y <= 0.5f )
             continue;
         bFoundTop            = true;
-        const float32 localU = vertex._uv._x - 3.0f * VoxelMesher::kTileUVStride;
+        const float32 localU = vertex.getUV()._x - 3.0f * VoxelMesher::kTileUVStride;
         SW_EXPECT_TRUE( localU == 0.0f || localU == static_cast<float32>( kVoxelChunkSize ) );
     }
     SW_EXPECT_TRUE( bFoundTop );
@@ -370,9 +382,8 @@ SW_TEST_CASE( VoxelMesherTest, MissingNeighborChunkReadsAsAir )
     }
     (void)fixture._world.updateResidency( 0, 0, 0, 1 ); // (0, 0) 만 남는다
     SW_REQUIRE_EQUAL( uint32( 1 ), fixture._world.getResidentChunkCount() );
-    VoxelChunkMesh mesh;
-    VoxelMesher::fillChunkMesh( fixture._world, 0, 0, mesh );
-    SW_EXPECT_EQUAL( size_t( 6 * 6 ), mesh._listOpaqueVertex.size() ); // 위 · 아래 · 네 옆면(+X · +Z 는 내려간 이웃 쪽)
+    const VoxelChunkMesh mesh = VoxelMesher::makeChunkMesh( fixture._world, 0, 0 );
+    SW_EXPECT_EQUAL( size_t( 6 * 6 ), mesh._opaque._listIndex.size() ); // 위 · 아래 · 네 옆면(+X · +Z 는 내려간 이웃 쪽)
 }
 
 /** @brief [VoxelMesherTest] 면 밝기는 위 1, 앞뒤(Z) 0.85, 좌우(X) 0.75, 아래 0.6 이다 — 해가 없어도 블록 모서리가 보인다. 마주 보는 옆면은 같은 밝기다. */

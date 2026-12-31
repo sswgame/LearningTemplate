@@ -148,8 +148,7 @@ namespace sw
 
     /**
      * @struct MeshBuildVertex
-     * @brief 게임 코드가 메시를 지을 때 넘기는 삼각형 목록 정점입니다(위치 · 노멀 · UV · 색, 탄젠트는 메시가 구한다).
-     * @details `MeshVertex` 로 옮기는 일은 `Mesh::setBuildVertices` 가 한다(언리얼 `FDynamicMeshVertex`). 절차 메시(복셀 청크)도 이 형식으로 바로 짓는다.
+     * @brief 도형 생성기가 삼각형을 다루는 동안 위치 · 노멀 · UV · 색을 함께 옮기는 정점입니다(`PrimitiveMeshBuilder`). 메시에 넣을 정점은 `MeshVertex::make` 로 짓는다.
      */
     struct MeshBuildVertex
     {

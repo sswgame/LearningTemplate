@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/atomic.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -53,10 +54,10 @@ namespace
     /** @struct VoxelTerrainRulesTestAccess @brief `VoxelTerrainRules` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct VoxelTerrainRulesTestAccess
     {
-        static constexpr const utf8* kIsCaveCell = "isCaveCell";
+        static constexpr const utf8* kComputeCaveSpan = "computeCaveSpan";
         static constexpr const utf8* kFillChunk = "fillChunk";
 
-        static bool               isCaveCell( int32 x, int32 y, int32 z, int32 surfaceHeight, const VoxelTerrainRules& settings ) { return test::ReflectedMethod<bool( int32, int32, int32, int32, const VoxelTerrainRules& )>::callStatic<VoxelTerrainRules>( kIsCaveCell, x, y, z, surfaceHeight, settings ); }
+        static int2               computeCaveSpan( int32 x, int32 z, int32 surfaceHeight, const VoxelTerrainRules& settings ) { return test::ReflectedMethod<int2( int32, int32, int32, const VoxelTerrainRules& )>::callStatic<VoxelTerrainRules>( kComputeCaveSpan, x, z, surfaceHeight, settings ); }
         static VoxelTerrainReport fillChunk( const VoxelWorld& world, const VoxelTerrainRules& settings, int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock ) { return test::ReflectedMethod<VoxelTerrainReport( const VoxelWorld&, const VoxelTerrainRules&, int32, int32, vector<VoxelBlockIndex>& )>::callStatic<VoxelTerrainRules>( kFillChunk, world, settings, chunkX, chunkZ, outListBlock ); }
     };
 
@@ -690,26 +691,26 @@ SW_TEST_CASE( VoxelWorldTest, OnlyAnUnloadedChunkInsideTheWorldIsAwaited )
 // 내릴 때는 바뀐 청크만 저장본에 남고, 다시 올리면 생성 훅 대신 저장본을 푼다. 세이브에도 바뀐 청크만 실린다.
 SW_TEST_CASE( VoxelWorldTest, UnloadStoresOnlyChangedChunksAndReloadRestoresThem )
 {
-    VoxelFixture fixture;
-    VoxelWorld   world;
-    int32        generatedCount = 0;
+    VoxelFixture  fixture;
+    VoxelWorld    world;
+    atomic<int32> generatedCount{ 0 }; // 생성 훅은 여러 워커가 함께 부른다
     SW_REQUIRE_TRUE( world.initialize( 4, 4, fixture._catalog ) );
     world.setChunkGenerator( [&fixture, &generatedCount]( const VoxelWorld&, int32, int32, vector<VoxelBlockIndex>& outListBlock )
     {
-        ++generatedCount;
+        generatedCount.fetch_add( 1, std::memory_order_relaxed );
         outListBlock[0] = fixture._stone;
     } );
     (void)world.updateResidency( 1, 1, 1, 100 );
-    SW_REQUIRE_EQUAL( 9, generatedCount );
+    SW_REQUIRE_EQUAL( 9, generatedCount.load( std::memory_order_relaxed ) );
     SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( world, 20, 7, 20, fixture._glass ) ); // 청크 (1, 1)
 
     (void)world.updateResidency( 3, 3, 0, 100 ); // 아홉 청크 모두 내린다
     SW_EXPECT_FALSE( VoxelWorldTestAccess::isChunkResident( world, 1, 1 ) );
     SW_EXPECT_EQUAL( uint32( 1 ), world.getStoredChunkCount() );
 
-    generatedCount = 0;
+    generatedCount.store( 0, std::memory_order_relaxed );
     (void)world.updateResidency( 1, 1, 1, 100 );
-    SW_EXPECT_EQUAL( 8, generatedCount ); // (1, 1) 은 저장본에서 왔다
+    SW_EXPECT_EQUAL( 8, generatedCount.load( std::memory_order_relaxed ) ); // (1, 1) 은 저장본에서 왔다
     SW_EXPECT_TRUE( world.getBlock( 20, 7, 20 ) == fixture._glass );
     SW_EXPECT_TRUE( world.getBlock( kVoxelChunkSize, 0, kVoxelChunkSize ) == fixture._stone );
     (void)world.updateResidency( 3, 3, 0, 100 ); // 바뀌지 않은 채 다시 내려도 저장본은 하나 그대로다
@@ -1300,18 +1301,54 @@ SW_TEST_CASE( VoxelTerrainTest, BiomesAndCavesAreDeterministicAndStayDeep )
             const VoxelBiome biome = VoxelTerrainRules::computeBiome( x, z, settings );
             desertCount += biome == VoxelBiome::Desert ? 1u : 0u;
             snowyCount += biome == VoxelBiome::Snowy ? 1u : 0u;
-            for ( int32 y = 0; y < 32; ++y )
-            {
-                if ( VoxelTerrainRulesTestAccess::isCaveCell( x, y, z, 30, settings ) == false )
-                    continue;
-                ++caveCount;
-                SW_EXPECT_TRUE( 2 <= y && y <= 30 - VoxelTerrainRules::kCaveDepth );
-            }
+            const int2 cave = VoxelTerrainRulesTestAccess::computeCaveSpan( x, z, 30, settings );
+            if ( cave._x == cave._y )
+                continue;
+            ++caveCount;
+            SW_EXPECT_TRUE( 2 <= cave._x && cave._y <= 30 - VoxelTerrainRules::kCaveDepth + 1 );
+            SW_EXPECT_TRUE( cave._x < cave._y && cave._y - cave._x <= 3 ); // 굴 높이는 세 칸까지다
+            const int2 shallow = VoxelTerrainRulesTestAccess::computeCaveSpan( x, z, VoxelTerrainRules::kCaveDepth + 1, settings );
+            SW_EXPECT_TRUE( shallow._x == shallow._y ); // 지면이 낮으면 팔 자리가 없다
         }
     }
     SW_EXPECT_TRUE( desertCount > 0 );
     SW_EXPECT_TRUE( snowyCount > 0 );
     SW_EXPECT_TRUE( caveCount > 0 );
+}
+
+/** @brief [VoxelTerrainTest] 한 번에 여러 청크를 올려도 청크마다 하나씩 생성한 블록 · 하나씩 올린 판 번호와 같다 — 워커 도착 순서가 결과에 들지 않는다 */
+SW_TEST_CASE( VoxelTerrainTest, LoadingManyChunksMatchesLoadingOneByOne )
+{
+    constexpr int32   kChunkCount = 6;
+    VoxelTerrainRules settings    = VoxelTerrainTestUtil::makeSettings();
+    settings._caveScale           = 0.05f;
+    settings._caveWidth           = 0.1f;
+    VoxelFixture fixture;
+    VoxelTerrainTestUtil::addTerrainBlocks( fixture );
+    VoxelWorld together;
+    VoxelWorld oneByOne;
+    SW_REQUIRE_TRUE( together.initialize( kChunkCount, kChunkCount, fixture._catalog ) );
+    SW_REQUIRE_TRUE( oneByOne.initialize( kChunkCount, kChunkCount, fixture._catalog ) );
+    together.setChunkGenerator( VoxelTerrainRules::makeChunkGenerator( settings ) );
+    oneByOne.setChunkGenerator( VoxelTerrainRules::makeChunkGenerator( settings ) );
+    SW_EXPECT_EQUAL( uint32( kChunkCount * kChunkCount ), together.updateResidency( 2, 3, kChunkCount, kChunkCount * kChunkCount ) );
+    while ( oneByOne.updateResidency( 2, 3, kChunkCount, 1 ) != 0 )
+    {
+    }
+    for ( int32 chunkZ = 0; chunkZ < kChunkCount; ++chunkZ )
+    {
+        for ( int32 chunkX = 0; chunkX < kChunkCount; ++chunkX )
+        {
+            const VoxelWorld::Chunk* const pTogether = together.findChunk( chunkX, chunkZ );
+            const VoxelWorld::Chunk* const pOneByOne = oneByOne.findChunk( chunkX, chunkZ );
+            SW_REQUIRE_TRUE( pTogether != nullptr && pOneByOne != nullptr );
+            vector<VoxelBlockIndex> listBlock;
+            (void)VoxelTerrainRulesTestAccess::fillChunk( together, settings, chunkX, chunkZ, listBlock );
+            SW_EXPECT_TRUE( pTogether->_listBlock == listBlock );
+            SW_EXPECT_TRUE( pOneByOne->_listBlock == listBlock );
+            SW_EXPECT_EQUAL( pOneByOne->_revision, pTogether->_revision );
+        }
+    }
 }
 
 SW_TEST_CASE( VoxelFluidTest, WaterSpreadsToItsReachAndDriesWithoutASource )
@@ -1560,6 +1597,120 @@ SW_TEST_CASE( VoxelLightTest, RoofedCellsDarkenAndTorchesLight )
     SW_EXPECT_EQUAL( VoxelLight::kNightSkyLevel, light.getLevel( 30, 1, 30 ) );
     SW_EXPECT_EQUAL( uint8( 14 ), light.getLevel( 8, 1, 8 ) );
     SW_EXPECT_EQUAL( VoxelLight::kMaxLevel, VoxelLight::computeSkyLevel( 12.0f ) );
+}
+
+/** @brief [VoxelLightTest] 하늘빛을 경계 칸에서만 번지게 해도 모든 칸의 광량이 "더 밝아지는 칸이 없을 때까지 되풀이" 한 기준과 같다(지붕 · 굴 · 월드 끝 · 횃불 · 불투명 광원, 낮과 밤) */
+SW_TEST_CASE( VoxelLightTest, LevelsMatchTheRelaxedReference )
+{
+    VoxelFixture fixture;
+    const auto   addLight = [&fixture]( const utf8* pID, bool bOpaque, int32 light )
+    {
+        VoxelBlockDef block;
+        block._id      = hashed_string( pID );
+        block._name    = pID;
+        block._bOpaque = bOpaque;
+        block._bSolid  = bOpaque;
+        block._light   = light;
+        return VoxelBlockCatalogTestAccess::addBlock( fixture._catalog, block ).value();
+    };
+    const VoxelBlockIndex torch = addLight( "torch", false, 14 );
+    const VoxelBlockIndex dim   = addLight( "dim", false, 3 ); // 밤 하늘빛보다 어둡다
+    const VoxelBlockIndex lamp  = addLight( "lamp", true, 12 );
+    fixture.layFloor( 0 );
+    for ( int32 z = 0; z < 12; ++z )
+    {
+        for ( int32 x = 0; x < 12; ++x )
+        {
+            const bool bHole = x == 5 && z == 7;
+            SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( fixture._world, x, 5, z, bHole ? kVoxelAirBlock : fixture._stone ) );
+            if ( x == 3 || z == 9 )
+                SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( fixture._world, x, 2, z, fixture._glass ) );
+            if ( ( x * 7 + z * 5 ) % 11 == 0 )
+                SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( fixture._world, x, 1, z, fixture._stone ) );
+        }
+    }
+    SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( fixture._world, 9, 3, 2, torch ) );
+    SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( fixture._world, 14, 1, 4, dim ) );
+    SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( fixture._world, 2, 4, 10, lamp ) );
+    SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( fixture._world, 13, 9, 13, torch ) ); // 가장 높은 블록 — 그 위로도 번진다
+
+    constexpr int32 kSize      = 2 + VoxelLight::kReach * 2; // 결과 상자 2 x 2 와 둘레
+    constexpr int32 kOrigin    = -VoxelLight::kReach;        // 월드 밖도 상자에 든다
+    const auto      toIndex    = []( int32 x, int32 y, int32 z ) { return static_cast<size_t>( ( y * kSize + z ) * kSize + x ); };
+    const uint8     arrSky[]   = { VoxelLight::kMaxLevel, VoxelLight::kNightSkyLevel };
+    constexpr int32 kStep[][3] = {
+        { 1, 0, 0 },
+        { -1, 0, 0 },
+        { 0, 1, 0 },
+        { 0, -1, 0 },
+        { 0, 0, 1 },
+        { 0, 0, -1 }
+    };
+    for ( const uint8 sky : arrSky )
+    {
+        vector<uint8> listExpected( static_cast<size_t>( kSize * kSize * kVoxelChunkHeight ), uint8{} );
+        vector<uint8> listOpaque( listExpected.size(), uint8{} );
+        for ( int32 z = 0; z < kSize; ++z )
+        {
+            for ( int32 x = 0; x < kSize; ++x )
+            {
+                bool bOpen = true;
+                for ( int32 y = kVoxelChunkHeight - 1; y >= 0; --y )
+                {
+                    const VoxelBlockIndex      block   = fixture._world.getBlock( kOrigin + x, y, kOrigin + z );
+                    const VoxelBlockDef* const pBlock  = fixture._catalog.findBlock( block );
+                    const bool                 bOpaque = pBlock != nullptr && pBlock->_bOpaque;
+                    bOpen                              = bOpen && bOpaque == false;
+                    listOpaque[toIndex( x, y, z )]     = bOpaque ? uint8{ 1 } : uint8{};
+                    listExpected[toIndex( x, y, z )]   = MathUtil::max( bOpen ? sky : uint8{}, pBlock != nullptr ? static_cast<uint8>( pBlock->_light ) : uint8{} );
+                }
+            }
+        }
+        for ( bool bChanged = true; bChanged; )
+        {
+            bChanged = false;
+            for ( int32 y = 0; y < kVoxelChunkHeight; ++y )
+            {
+                for ( int32 z = 0; z < kSize; ++z )
+                {
+                    for ( int32 x = 0; x < kSize; ++x )
+                    {
+                        const size_t cell = toIndex( x, y, z );
+                        for ( const auto& step : kStep )
+                        {
+                            const int32 nextX   = x + step[0];
+                            const int32 nextY   = y + step[1];
+                            const int32 nextZ   = z + step[2];
+                            const bool  bInside = 0 <= nextX && nextX < kSize && 0 <= nextZ && nextZ < kSize && 0 <= nextY && nextY < kVoxelChunkHeight;
+                            if ( bInside == false || listOpaque[toIndex( nextX, nextY, nextZ )] != 0 )
+                                continue;
+                            uint8& next = listExpected[toIndex( nextX, nextY, nextZ )];
+                            if ( listExpected[cell] <= next + 1 )
+                                continue;
+                            next     = static_cast<uint8>( listExpected[cell] - 1 );
+                            bChanged = true;
+                        }
+                    }
+                }
+            }
+        }
+
+        VoxelLight light;
+        light.compute( fixture._world, 0, 0, 2, 2, sky );
+        uint32 wrongCount = 0;
+        for ( int32 y = 0; y < kVoxelChunkHeight; ++y )
+        {
+            for ( int32 z = 0; z < kSize; ++z )
+            {
+                for ( int32 x = 0; x < kSize; ++x )
+                {
+                    if ( light.getLevel( kOrigin + x, y, kOrigin + z ) != listExpected[toIndex( x, y, z )] )
+                        ++wrongCount;
+                }
+            }
+        }
+        SW_EXPECT_EQUAL( uint32( 0 ), wrongCount );
+    }
 }
 
 SW_TEST_CASE( VoxelSignalTest, LeverPowersWireAndStickyPistonLiftsTheBlockAbove )

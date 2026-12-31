@@ -470,17 +470,6 @@ namespace sw
         return rigid;
     }
 
-    void Mesh::setBuildVertices( const vector<MeshBuildVertex>& listVertex )
-    {
-        vector<MeshVertex> listConvertedVertex;
-        listConvertedVertex.reserve( listVertex.size() );
-        for ( const MeshBuildVertex& source : listVertex )
-        {
-            listConvertedVertex.push_back( MeshVertex::make( source._position, source._normal, source._uv, source._color ) );
-        }
-        setVertices( std::move( listConvertedVertex ) );
-    }
-
     void Mesh::setVertices( vector<MeshVertex>&& listVertex )
     {
         MeshTangentBuilder::computeTangents( listVertex );

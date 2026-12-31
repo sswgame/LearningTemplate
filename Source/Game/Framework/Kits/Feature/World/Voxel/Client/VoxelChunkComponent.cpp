@@ -8,34 +8,42 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
+#include "Game/Framework/Kits/Feature/World/Voxel/Client/VoxelMesher.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.h"
 
 namespace sw
 {
     namespace
     {
-        /** @brief 메시 컴포넌트 하나에 정점으로 지은 메시를 답니다(비면 숨긴다). GPU 정점 칸으로 옮기는 일은 메시가 한다(`Mesh::setBuildVertices`). */
-        void applyVertices( MeshComponent* pMeshComponent, const vector<MeshBuildVertex>& listVertex )
+        struct VoxelChunkComponentInternal
         {
-            if ( pMeshComponent == nullptr )
-                return;
-            if ( listVertex.empty() )
+            /** @brief 표면 하나를 엔진 메시로 짓습니다(탄젠트 · 경계까지). 면이 없으면 nullptr 입니다. 새 메시만 만지므로 워커에서 부릅니다. */
+            static shared_ptr<Mesh> makeMesh( VoxelChunkMesh::Surface&& surface )
             {
-                pMeshComponent->setVisible( false );
-                return;
+                if ( surface._listIndex.empty() )
+                    return nullptr;
+                shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+                (void)mesh->setGeometry( std::move( surface._listVertex ), std::move( surface._listIndex ) ); // 메셔가 방금 낸 정점 번호라 지지 않는다
+                return mesh;
             }
-            shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-            if ( mesh == nullptr )
-                return;
-            mesh->setBuildVertices( listVertex );
-            pMeshComponent->setMesh( mesh );
-            pMeshComponent->setVisible( true );
-        }
+
+            /** @brief 지은 메시를 답니다. nullptr 이면 숨긴다. */
+            static void applyMesh( MeshComponent* pMeshComponent, shared_ptr<Mesh>&& mesh )
+            {
+                if ( pMeshComponent == nullptr )
+                    return;
+                const bool bVisible = mesh != nullptr;
+                if ( bVisible )
+                    pMeshComponent->setMesh( std::move( mesh ) );
+                pMeshComponent->setVisible( bVisible );
+            }
+        };
     } // namespace
 
     VoxelChunkComponent::VoxelChunkComponent( GameObject& owner )
         : GameComponent{ owner }
-        , _scratchMesh{}
+        , _builtOpaqueMesh{}
+        , _builtWaterMesh{}
         , _requestedRevision{}
         , _bRebuildRequested{ SW_FALSE }
         , _bApplyScheduled{ SW_FALSE }
@@ -61,9 +69,12 @@ namespace sw
         if ( pGameMode == nullptr || pGameMode->isStarted() == false )
             return;
         // 메싱은 월드를 읽기만 하므로 같은 그룹의 다른 청크와 나란히 실행됩니다. 블록은 틱이 끝난 뒤에만 바뀝니다.
-        _bRebuildRequested = SW_FALSE;
-        VoxelMesher::fillChunkMesh( pGameMode->getWorld(), _chunkX, _chunkZ, _scratchMesh );
-        _bApplyScheduled = SW_TRUE;
+        // 엔진 메시까지 여기서 짓는다 — 틱 뒤 게임 스레드는 다 된 메시를 갈아 끼우기만 한다.
+        _bRebuildRequested       = SW_FALSE;
+        VoxelChunkMesh chunkMesh = VoxelMesher::makeChunkMesh( pGameMode->getWorld(), _chunkX, _chunkZ );
+        _builtOpaqueMesh         = VoxelChunkComponentInternal::makeMesh( std::move( chunkMesh._opaque ) );
+        _builtWaterMesh          = VoxelChunkComponentInternal::makeMesh( std::move( chunkMesh._translucent ) );
+        _bApplyScheduled         = SW_TRUE;
         context.deferPostTickOnComponent( *this, []( VoxelChunkComponent& chunk )
         { chunk.applyMeshes(); } );
     }
@@ -82,8 +93,10 @@ namespace sw
         MeshComponent* pOpaque = nullptr;
         MeshComponent* pWater  = nullptr;
         findMeshes( pOpaque, pWater );
-        applyVertices( pOpaque, _scratchMesh._listOpaqueVertex );
-        applyVertices( pWater, _scratchMesh._listTranslucentVertex );
+        VoxelChunkComponentInternal::applyMesh( pOpaque, std::move( _builtOpaqueMesh ) );
+        VoxelChunkComponentInternal::applyMesh( pWater, std::move( _builtWaterMesh ) );
+        _builtOpaqueMesh.reset(); // 달 곳이 없던 메시도 놓는다
+        _builtWaterMesh.reset();
     }
 
     MeshComponent* VoxelChunkComponent::findWaterMesh() const

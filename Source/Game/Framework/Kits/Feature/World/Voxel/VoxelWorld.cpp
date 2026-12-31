@@ -8,6 +8,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -115,16 +116,34 @@ namespace sw
         _land = LandBinding{};
     }
 
-    bool VoxelWorld::fillGeneratedBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock ) const
+    bool VoxelWorld::hasBlockSource( int32 chunkX, int32 chunkZ ) const
     {
-        outListBlock.assign( static_cast<size_t>( kVoxelChunkVolume ), kVoxelAirBlock );
-        if ( _generator.isBound() == false )
+        if ( _generator.isBound() || ContainerUtil::contains( _mapStoredChunk, VoxelWorldInternal::makeChunkKey( chunkX, chunkZ ) ) )
+            return true;
+        SW_LOG_ERROR_ONCE_ID( "VoxelWorld.NoChunkGenerator", "VoxelWorld: chunk (%#, %#) has no saved blocks and the world has no chunk generator", chunkX, chunkZ );
+        return false;
+    }
+
+    void VoxelWorld::fillBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock ) const
+    {
+        const auto storedIt = _mapStoredChunk.find( VoxelWorldInternal::makeChunkKey( chunkX, chunkZ ) );
+        if ( storedIt != _mapStoredChunk.end() )
         {
-            SW_LOG_ERROR_ONCE_ID( "VoxelWorld.NoChunkGenerator", "VoxelWorld: chunk (%#, %#) has no saved blocks and the world has no chunk generator", chunkX, chunkZ );
-            return false;
+            VoxelWorldInternal::expandRuns( storedIt->second, outListBlock ); // 저장본은 남겨 둔다 — 바뀌지 않은 채 내리면 다시 적지 않는다
+            return;
         }
-        _generator( *this, chunkX, chunkZ, outListBlock );
-        return true;
+        outListBlock.assign( static_cast<size_t>( kVoxelChunkVolume ), kVoxelAirBlock );
+        if ( _generator.isBound() )
+            _generator( *this, chunkX, chunkZ, outListBlock );
+    }
+
+    void VoxelWorld::insertLoaded( ChunkLoad&& load )
+    {
+        Chunk chunk;
+        chunk._listBlock = std::move( load._listBlock );
+        chunk._revision  = ++_lastRevision;
+        insertChunk( VoxelWorldInternal::makeChunkKey( load._chunkX, load._chunkZ ), std::move( chunk ) );
+        advanceNeighborRevision( load._chunkX, load._chunkZ );
     }
 
     bool VoxelWorld::loadChunk( int32 chunkX, int32 chunkZ )
@@ -134,15 +153,11 @@ namespace sw
         const uint64 key = VoxelWorldInternal::makeChunkKey( chunkX, chunkZ );
         if ( ContainerUtil::contains( _mapChunk, key ) )
             return true;
-        Chunk      chunk;
-        const auto storedIt = _mapStoredChunk.find( key );
-        if ( storedIt != _mapStoredChunk.end() )
-            VoxelWorldInternal::expandRuns( storedIt->second, chunk._listBlock ); // 저장본은 남겨 둔다 — 바뀌지 않은 채 내리면 다시 적지 않는다
-        else if ( fillGeneratedBlocks( chunkX, chunkZ, chunk._listBlock ) == false )
+        if ( hasBlockSource( chunkX, chunkZ ) == false )
             return false;
-        chunk._revision = ++_lastRevision;
-        insertChunk( key, std::move( chunk ) );
-        advanceNeighborRevision( chunkX, chunkZ );
+        ChunkLoad load{ chunkX, chunkZ };
+        fillBlocks( chunkX, chunkZ, load._listBlock );
+        insertLoaded( std::move( load ) );
         return true;
     }
 
@@ -180,26 +195,35 @@ namespace sw
             unloadChunk( toChunkX( key ), toChunkZ( key ) );
             ++changedCount;
         }
-        int32 loadedCount = 0;
-        bool  bLoadFailed = false;
-        for ( int32 ring = 0; ring <= radius && loadedCount < maxLoads; ++ring )
+        vector<ChunkLoad> listLoad;
+        bool              bLoadFailed  = false;
+        const auto        isBelowLimit = [&listLoad, maxLoads]()
+        { return static_cast<int64>( listLoad.size() ) < maxLoads; };
+        for ( int32 ring = 0; ring <= radius && isBelowLimit(); ++ring )
         {
             forEachRingChunk( centerChunkX, centerChunkZ, ring, [&]( int32 chunkX, int32 chunkZ )
             {
                 if ( isChunkInside( chunkX, chunkZ ) == false || ContainerUtil::contains( _mapChunk, VoxelWorldInternal::makeChunkKey( chunkX, chunkZ ) ) )
                     return true;
-                if ( loadChunk( chunkX, chunkZ ) == false )
+                if ( hasBlockSource( chunkX, chunkZ ) == false )
                 {
                     bLoadFailed = true;
                     return true;
                 }
-                ++loadedCount;
-                ++changedCount;
-                return loadedCount < maxLoads;
+                listLoad.push_back( ChunkLoad{ chunkX, chunkZ } );
+                return isBelowLimit();
             } );
         }
+        // 읽는 것: 저장본 사전 · 생성 훅 · 카탈로그(이 구간에 아무도 쓰지 않는다). 쓰는 것: 제 칸의 블록. 사전과 판 번호는 끝난 뒤 이 스레드가 쓴다.
+        EngineThreadAccess::parallelFor( span<ChunkLoad>( listLoad ), ParallelSchedule::byCost(), [this]( uint32, ChunkLoad& load )
+        { fillBlocks( load._chunkX, load._chunkZ, load._listBlock ); } );
+        for ( ChunkLoad& load : listLoad )
+        {
+            insertLoaded( std::move( load ) );
+        }
+        changedCount += static_cast<uint32>( listLoad.size() );
         // 한도에 닿지 않았고 올리지 못한 청크도 없으면 이 인자 안은 다 올라와 있다. 올리면서 사전을 바꿀 때마다 비워졌으니 여기서 한 번에 적는다.
-        const bool bAllLoaded = loadedCount < maxLoads && bLoadFailed == false;
+        const bool bAllLoaded = isBelowLimit() && bLoadFailed == false;
         if ( bAllLoaded )
             _lastFullTarget = target;
         return changedCount;
@@ -438,12 +462,11 @@ namespace sw
         // 올라와 있던 청크는 읽은 월드로 다시 채운다. 실리지 않은 청크는 바뀌지 않은 청크라 생성 훅이 같은 블록을 낸다.
         for ( auto& entry : _mapChunk )
         {
-            Chunk&     chunk    = entry.second;
-            const auto storedIt = _mapStoredChunk.find( entry.first );
-            if ( storedIt != _mapStoredChunk.end() )
-                VoxelWorldInternal::expandRuns( storedIt->second, chunk._listBlock );
-            else
-                (void)fillGeneratedBlocks( toChunkX( entry.first ), toChunkZ( entry.first ), chunk._listBlock ); // 훅이 없으면 오류를 남기고 공기다
+            Chunk&      chunk  = entry.second;
+            const int32 chunkX = toChunkX( entry.first );
+            const int32 chunkZ = toChunkZ( entry.first );
+            (void)hasBlockSource( chunkX, chunkZ ); // 훅이 없으면 오류를 남기고 공기다
+            fillBlocks( chunkX, chunkZ, chunk._listBlock );
             chunk._bModified = SW_FALSE;
             chunk._revision  = ++_lastRevision; // 이미 만든 메시가 오래된 것이 된다
         }

@@ -315,8 +315,6 @@ namespace sw
          */
         [[nodiscard]] bool setGeometryWithTangents( vector<MeshVertex>&& listVertex, vector<uint32>&& listIndex );
         void               setVertices( vector<MeshVertex>&& listVertex );
-        /** @brief 게임 코드의 정점(`MeshBuildVertex`)으로 `setVertices` 와 같이 설정합니다 — GPU 정점 칸으로 옮기는 일은 여기 하나다. */
-        void setBuildVertices( const vector<MeshBuildVertex>& listVertex );
         /**
          * @brief 삼각형 목록 정점을 탄젠트를 구한 뒤 합쳐(`MeshTangentBuilder::weldTriangleList`) 설정합니다. 정점마다의 스킨 · 모프를 뒤따라 붙이지 않는 생산자(도형 · 지형 · 물)가 씁니다.
          * @details 정점 번호가 바뀌므로, 삼각형 목록 순서로 스킨 · 모프를 만든 생산자는 `setVertices` 를 쓴다.
