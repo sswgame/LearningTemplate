@@ -177,13 +177,21 @@ namespace sw
         _pLocalization = engine::EngineScopeUtil::findSubsystem<LocalizationSubsystem>();
         if ( initialize( AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._fontCatalog.get() } ) == false )
             return SubsystemInitResult::Failed;
-        // 카탈로그의 글꼴 파일은 시작할 때 모두 연다 — 굵기 · 가족을 처음 그리는 프레임이 파일을 읽지 않는다. 시스템 글꼴은 메모리에 비추므로 쓸 때 연다.
+        // 카탈로그의 글꼴 파일은 시작할 때 모두 연다 — 굵기 · 가족을 처음 그리는 프레임이 파일을 읽지 않는다.
         for ( const FontFamilyDef& family : _catalog._listFamily )
         {
             for ( const FontFaceDef& face : family._listFace )
             {
                 (void)openFontFile( face._path.getAssetID(), face._faceIndex, true ); // 못 읽은 까닭은 여는 쪽이 남긴다
             }
+        }
+        // 모든 글이 거치는 대체 사슬(지금 문화권 + 전역 대체)의 시스템 글꼴도 지금 연다 — 쓸 때 열면 글자를 처음 재는 프레임의 레이아웃이 큰 CJK 파일 여럿을 비추고 파싱했다.
+        // 시스템 가족의 파일은 일반 · 굵은 면 둘뿐이라 두 굵기면 모두다. 그 밖의 시스템 가족은 스타일이 이름으로 고를 때 연다.
+        for ( const FontWeight weight : { FontWeight::Regular, FontWeight::Bold } )
+        {
+            FontDesc desc{};
+            desc._weight = weight;
+            (void)getOrCreateFallbackChain( desc );
         }
         return SubsystemInitResult::Succeeded;
     }

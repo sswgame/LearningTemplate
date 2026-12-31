@@ -173,9 +173,10 @@ namespace sw
         PROPERTY( NoSave )
         FontCatalogDef _catalog; ///< 읽은 카탈로그(자막 글꼴 감시 값과 테스트가 읽는다)
         // 아래 세 맵의 키는 해시가 아니라 원문 문자열이다(`FontSubsystemInternal::kKeySeparator` 로 이은 값) — 해시 단독 키는 부딪히면 다른 면을 조용히 돌려준다.
-        unordered_map<string, OpenedFamilyFace>  _mapOpenedFamilyFace; ///< (패밀리, 굵기, 기울기)에서 연 면을 찾는 맵입니다.
-        unordered_map<string, FontFaceID>        _mapOpenedFile;       ///< (경로, 면 번호)에서 연 면을 찾는 맵입니다.
-        unordered_map<string, FontFallbackChain> _mapChain;            ///< (FontDesc, 문화권)에서 연쇄를 찾는 맵입니다.
+        unordered_map<string, OpenedFamilyFace> _mapOpenedFamilyFace; ///< (패밀리, 굵기, 기울기)에서 연 면을 찾는 맵입니다.
+        PROPERTY( NoSave )
+        unordered_map<string, FontFaceID>        _mapOpenedFile; ///< (경로, 면 번호)에서 연 면을 찾는 맵입니다. 테스트가 연 파일 수를 읽는다.
+        unordered_map<string, FontFallbackChain> _mapChain;      ///< (FontDesc, 문화권)에서 연쇄를 찾는 맵입니다.
         PROPERTY( NoSave )
         unordered_map<string, vector<uint8>> _mapMemoryFile; ///< 등록한 메모리 폰트입니다(소문자 경로에서 바이트를 찾습니다).
         PROPERTY( NoSave )

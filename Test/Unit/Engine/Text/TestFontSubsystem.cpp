@@ -83,6 +83,25 @@ SW_TEST_CASE( FontSubsystemTest, CatalogDefaultFamilyOpens )
     SW_EXPECT_NOT_EQUAL( 0u, glyphIndex );
 }
 
+/** @brief [FontSubsystemTest] 기동이 대체 사슬의 글꼴 파일을 모두 연다 — 굵기 · 기울기를 처음 쓰는 레이아웃이 시스템 글꼴 파일을 열지 않는다 */
+SW_TEST_CASE( FontSubsystemTest, StartupOpensTheFallbackChainFiles )
+{
+    sw::FontSubsystem fontService;
+    SW_REQUIRE_TRUE( fontService.initializeSubsystem() == sw::SubsystemInitResult::Succeeded );
+    const size_t openedCount = sw::FontSubsystemTestAccess::getOpenedFileCount( fontService );
+    for ( const sw::FontWeight weight : { sw::FontWeight::Regular, sw::FontWeight::SemiBold, sw::FontWeight::Bold } )
+    {
+        for ( const sw::FontSlant slant : { sw::FontSlant::Upright, sw::FontSlant::Italic } )
+        {
+            sw::FontDesc desc{};
+            desc._weight = weight;
+            desc._slant  = slant;
+            SW_EXPECT_TRUE( fontService.getOrCreateFallbackChain( desc )._faceCount >= 1 );
+        }
+    }
+    SW_EXPECT_EQUAL( openedCount, sw::FontSubsystemTestAccess::getOpenedFileCount( fontService ) );
+}
+
 /** @brief [FontSubsystemTest] 실제 래스터라이저의 글리프 조회는 읽어 둔 값을 다시 내도 같다 — 첫 조회와 둘째 조회의 메트릭, 없는 글자와 범위 밖 글리프 */
 SW_TEST_CASE( FontSubsystemTest, RepeatedGlyphLookupsReturnTheSameValues )
 {
