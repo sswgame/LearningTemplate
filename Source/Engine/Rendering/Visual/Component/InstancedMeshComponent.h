@@ -163,7 +163,8 @@ namespace sw
         unique_ptr<MeshInstanceBatch> _pBatch;
         MeshHandle                    _meshLoad; ///< 읽는 중인 메시(`.mesh` 경로일 때)
         PROPERTY( NoSave )
-        vector<MeshHandle>     _listPartLoad;       ///< 읽는 중인 부품 메시(합치기를 넘기면 놓는다)
+        vector<MeshHandle> _listPartLoad; ///< 읽는 중인 부품 메시(합치기를 넘기면 놓는다)
+        PROPERTY( NoSave )
         shared_ptr<MergeBuild> _mergeBuild;         ///< 합치는 중이거나 합쳐 두고 아직 가져가지 않은 일. 부품이 바뀌면 버린다
         PrimitiveRegistry*     _pPrimitiveRegistry; ///< 등록된 동안의 레지스트리(빌림)
     };

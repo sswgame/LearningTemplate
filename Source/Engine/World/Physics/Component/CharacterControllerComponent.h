@@ -483,7 +483,8 @@ namespace sw
         PROPERTY( Category = "Character", DisplayName = "Significance Move", Tooltip = "Move once per significance frame period (in fixed steps) instead of every step while the Significance component rates this object low" )
         uint8                  _bSignificanceMove : 1;
         [[maybe_unused]] uint8 _reserved          : 1;
-        CharacterMoveSpan      _moveSpan; ///< 지금 이동이 덮는 스텝(`_bSignificanceMove`). 물리 스텝만 쓴다
+        PROPERTY( NoSave )
+        CharacterMoveSpan _moveSpan; ///< 지금 이동이 덮는 스텝(`_bSignificanceMove`). 물리 스텝만 쓴다
         PROPERTY( NoSave )
         Subscription::Target<> _suspensionTarget; ///< `suspend` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
     };
