@@ -114,8 +114,9 @@ namespace sw::editor
         /**
          * @brief 문서 @p documentPath(문서 패널의 열린 경로) · 뷰포트가 바뀌었으면 오프스크린 화면을 다시 열고(크기가 바뀌면 렌더 텍스처 경로도), 이번 프레임의 보기를 겁니다.
          * @details 렌더 텍스처를 바꾸기 전에 `setTargetReleaseListener` 의 함수를 부릅니다.
+         * @return 이번 부름이 화면을 새로 지었으면 true 입니다(지은 트리는 아직 재지 않았다 — 뷰는 내용을 다음 프레임부터 그린다).
          */
-        void syncPreview( string_view documentPath );
+        [[nodiscard]] bool syncPreview( string_view documentPath );
         /** @brief 에디터 범위의 UI 시스템이 서 있으면 true 입니다. UI 시스템은 Model 안에서만 찾는다 — View 는 이 값만 본다(MVVM 계약). */
         [[nodiscard]] static bool isUIRunning();
         /** @brief 고른 언어에 맞는 문화권 관리자 사본을 만들고(게임 텍스트가 바뀌면 다시) 화면에 겁니다. */
