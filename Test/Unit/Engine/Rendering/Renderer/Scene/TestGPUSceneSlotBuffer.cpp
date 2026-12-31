@@ -175,6 +175,32 @@ SW_TEST_CASE( GPUSceneSlotBufferTest, GrownSlotsAndSkippedUploadsAccumulate )
 }
 
 /**
+ * @brief [GPUSceneSlotBufferTest] 칸을 묶어 적어도 하나씩 적은 것과 같다 — 되풀이된 칸 · 이미 적힌 칸은 한 번이고, 비운 뒤에는 다시 적힌다
+ */
+SW_TEST_CASE( GPUSceneSlotBufferTest, MarkAllCountsEverySlotOnce )
+{
+    GPUSceneDirtySlots            dirty;
+    vector<GPUInstanceDirtyRange> listRun;
+    dirty.resize( 8u );
+    dirty.clear(); // 처음의 "전체" 표시를 내린다
+    dirty.mark( 2u );
+    const vector<uint32> listSlot{ 5u, 2u, 3u, 5u };
+    dirty.markAll( listSlot );
+    dirty.markAll( span<const uint32>{} );
+    SW_EXPECT_EQUAL( 3u, dirty.getCount() );
+    SW_REQUIRE_TRUE( dirty.collectRuns( listRun ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listRun.size() );
+    SW_EXPECT_EQUAL( 2u, listRun[0]._start );
+    SW_EXPECT_EQUAL( 2u, listRun[0]._count );
+    SW_EXPECT_EQUAL( 5u, listRun[1]._start );
+    SW_EXPECT_EQUAL( 1u, listRun[1]._count );
+
+    dirty.clear();
+    dirty.markAll( listSlot );
+    SW_EXPECT_EQUAL( 3u, dirty.getCount() );
+}
+
+/**
  * @brief [GPUSceneSlotBufferTest] 같은 칸을 다른 물체가 같은 내용으로 받아도(차례만 다르다) 그 칸을 다시 올린다
  * @details 칸 번호에 묶인 GPU 상태(인스턴스 LOD 전환 — gpu_cull.hlsl 이 상태에 차례를 함께 적는다)가 다시 시작하려면 GPU 의 차례가 바뀌어야 한다.
  */

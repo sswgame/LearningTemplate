@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSlotBuffer.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/span.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
@@ -53,7 +54,11 @@ namespace sw
             }
             block._changedMask = changedMask;
         } );
-        for ( const CompareBlock& block : _listCompareBlock )
+        const span<const CompareBlock> listBlock = _listCompareBlock;
+        const size_t                   oldChange = _listChangedSlot.size();
+        VectorUtil::resizeForOverwrite( _listChangedSlot, oldChange + listBlock.size() * kCompareBlockSlotCount ); // 다 바뀐 만큼 열고 아래에서 줄인다
+        uint32* pWrite = _listChangedSlot.data() + oldChange;
+        for ( const CompareBlock& block : listBlock )
         {
             if ( block._changedMask == 0 )
                 continue;
@@ -61,10 +66,12 @@ namespace sw
             {
                 if ( ( block._changedMask & ( uint64{ 1 } << offset ) ) == 0 )
                     continue;
-                _dirty.mark( block._start + offset );
-                _listChangedSlot.push_back( block._start + offset );
+                *pWrite = block._start + offset;
+                ++pWrite;
             }
         }
+        VectorUtil::resizeForOverwrite( _listChangedSlot, static_cast<size_t>( pWrite - _listChangedSlot.data() ) );
+        _dirty.markAll( span<const uint32>( _listChangedSlot ).subspan( oldChange ) );
     }
 
     void GPUSceneSlotBuffer::collectCompareBlocks( const vector<GPUInstanceDirtyRange>& listDirtyRange, bool bAllDirty, uint32 slotCount )

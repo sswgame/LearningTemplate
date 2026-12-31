@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Renderer/Scene/GPUInstanceMotionHistory.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/span.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
@@ -36,12 +37,17 @@ namespace sw
         wait(); // 앞 계산이 아래 작업 배열을 읽고 쓴다
         const uint32 slotCount = static_cast<uint32>( listInstance.size() );
         // 바뀐 칸은 돌아가기 전에 옮겨 담는다 — 부른 쪽 목록이 계산이 끝날 때까지 살아 있지 않아도 된다.
-        _listChangedScratch.clear();
-        for ( const uint32 slot : listChangedSlot )
+        const span<const uint32> listChanged = listChangedSlot;
+        VectorUtil::resizeForOverwrite( _listChangedScratch, listChanged.size() );
+        uint32* pWrite = _listChangedScratch.data();
+        for ( const uint32 slot : listChanged )
         {
-            if ( slot < slotCount )
-                _listChangedScratch.push_back( slot );
+            if ( slot >= slotCount )
+                continue;
+            *pWrite = slot;
+            ++pWrite;
         }
+        VectorUtil::resizeForOverwrite( _listChangedScratch, static_cast<size_t>( pWrite - _listChangedScratch.data() ) );
         _pListJobInstance = &listInstance;
         _job.launch( SW_DELEGATE_METHOD( Delegate<void()>, &GPUInstanceMotionHistory::runUpdate, this ) );
     }
@@ -115,19 +121,20 @@ namespace sw
         markDirtyResults( _listChangedScratch );
 
         // 4) 열쇠가 바뀐 칸 — 떠나는 열쇠를 모두 적은 뒤에 새 열쇠를 찾는다(칸을 옮긴 물체가 이어받는다). 그리지 않은 물체가 오래된 행렬로 긴 속도를 내지 않게 나머지는 버린다.
-        bool         bAnyMotion   = false;
-        const uint32 changedCount = static_cast<uint32>( _listChangedScratch.size() );
+        bool                                bAnyMotion   = false;
+        const span<const GPUMotionSlotFlag> listResult   = _listSlotResult;
+        const uint32                        changedCount = static_cast<uint32>( listResult.size() );
         for ( uint32 index = 0; index < changedCount; ++index )
         {
-            bAnyMotion = bAnyMotion || EnumUtil::hasAnyFlag( _listSlotResult[index], GPUMotionSlotFlag::Moved );
-            if ( EnumUtil::hasAnyFlag( _listSlotResult[index], GPUMotionSlotFlag::KeyChanged ) )
-                recordReleasedKey( _listChangedScratch[index] );
+            bAnyMotion = bAnyMotion || EnumUtil::hasAnyFlag( listResult[index], GPUMotionSlotFlag::Moved );
+            if ( EnumUtil::hasAnyFlag( listResult[index], GPUMotionSlotFlag::KeyChanged ) )
+                recordReleasedKey( pChangedSlot[index] );
         }
         for ( uint32 index = 0; index < changedCount; ++index )
         {
-            if ( EnumUtil::hasAnyFlag( _listSlotResult[index], GPUMotionSlotFlag::KeyChanged ) == false )
+            if ( EnumUtil::hasAnyFlag( listResult[index], GPUMotionSlotFlag::KeyChanged ) == false )
                 continue;
-            const uint32       slot     = _listChangedScratch[index];
+            const uint32       slot     = pChangedSlot[index];
             const GPUInstance& instance = listInstance[slot];
             const uint64       key      = Internal::computeHistoryKey( instance );
             _listKey[slot]              = key;
@@ -147,12 +154,19 @@ namespace sw
 
     void GPUInstanceMotionHistory::markDirtyResults( const vector<uint32>& listSlot )
     {
-        const uint32 count = static_cast<uint32>( _listSlotResult.size() );
-        for ( uint32 index = 0; index < count; ++index )
+        const span<const GPUMotionSlotFlag> listResult = _listSlotResult;
+        const span<const uint32>            listSource = listSlot;
+        VectorUtil::resizeForOverwrite( _listDirtyScratch, listResult.size() );
+        uint32* pWrite = _listDirtyScratch.data();
+        for ( size_t index = 0; index < listResult.size(); ++index )
         {
-            if ( EnumUtil::hasAnyFlag( _listSlotResult[index], GPUMotionSlotFlag::PreviousChanged ) )
-                _dirty.mark( listSlot[index] );
+            if ( EnumUtil::hasAnyFlag( listResult[index], GPUMotionSlotFlag::PreviousChanged ) == false )
+                continue;
+            *pWrite = listSource[index];
+            ++pWrite;
         }
+        VectorUtil::resizeForOverwrite( _listDirtyScratch, static_cast<size_t>( pWrite - _listDirtyScratch.data() ) );
+        _dirty.markAll( _listDirtyScratch );
     }
 
     void GPUInstanceMotionHistory::recordReleasedKey( uint32 slot )

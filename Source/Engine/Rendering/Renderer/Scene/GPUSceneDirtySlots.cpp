@@ -26,6 +26,25 @@ namespace sw
         _listSlot.push_back( slot );
     }
 
+    void GPUSceneDirtySlots::markAll( span<const uint32> listSlot )
+    {
+        const size_t oldCount  = _listSlot.size();
+        const size_t slotCount = _listFlag.size();
+        VectorUtil::resizeForOverwrite( _listSlot, oldCount + listSlot.size() );
+        uint8* const pFlag  = _listFlag.data();
+        uint32*      pWrite = _listSlot.data() + oldCount;
+        for ( const uint32 slot : listSlot )
+        {
+            SW_ASSERT( slot < slotCount );
+            if ( pFlag[slot] != 0u )
+                continue;
+            pFlag[slot] = 1u;
+            *pWrite     = slot;
+            ++pWrite;
+        }
+        VectorUtil::resizeForOverwrite( _listSlot, static_cast<size_t>( pWrite - _listSlot.data() ) );
+    }
+
     bool GPUSceneDirtySlots::collectRuns( vector<GPUInstanceDirtyRange>& outListRun )
     {
         outListRun.clear();
