@@ -151,4 +151,39 @@ SW_TEST_CASE( RenderViewSchedulerTest, RenderedViewsShareTheBudgetAndNewViewsDra
     SW_EXPECT_FALSE( scheduler.hasRendered( 3 ) );
 }
 
+/**
+ * @brief [RenderViewSchedulerTest] 갱신 주기가 있는 뷰(미리보기 씬 뷰 60 Hz)는 프레임이 빨라도 그 빈도로만, 프레임이 60 fps 근처에서 흔들려도 거르지 않고 그려진다
+ * @details 변이: 그린 시각을 그대로 적으면 흔들리는 프레임에서 절반만 그려 지고, 밀린 주기를 이어 세면 멈췄다 돌아온 뒤 잇따라 그려 진다.
+ */
+SW_TEST_CASE( RenderViewSchedulerTest, RatedViewKeepsItsAverageRateWithoutBursts )
+{
+    static constexpr float32 kRate       = 60.0f;
+    const auto               countDrawn = []( RenderViewScheduler& scheduler, float64& inoutNow, uint32 frameCount, float64 evenDelta, float64 oddDelta ) -> uint32
+    {
+        RenderViewScheduler::Candidate candidate;
+        candidate._viewID     = 1;
+        candidate._updateRate = kRate;
+        uint32 drawnCount     = 0;
+        for ( uint32 frame = 0; frame < frameCount; ++frame )
+        {
+            uint8 bListed = SW_FALSE;
+            uint8 bRender = SW_FALSE;
+            drawnCount += scheduler.schedule( inoutNow, &candidate, 1, RenderViewSchedulerTestUtil::kMaxListed, RenderViewBudget{}, &bListed, &bRender );
+            inoutNow   += ( frame % 2u ) == 0u ? evenDelta : oddDelta;
+        }
+        return drawnCount;
+    };
+
+    RenderViewScheduler fast;
+    float64             fastNow = 0.0;
+    SW_EXPECT_EQUAL( 60u, countDrawn( fast, fastNow, 480u, 1.0 / 480.0, 1.0 / 480.0 ) ); // 480 fps 1 초
+
+    RenderViewScheduler jittered;
+    float64             jitteredNow = 0.0;
+    SW_EXPECT_TRUE( countDrawn( jittered, jitteredNow, 120u, 0.0155, 0.0178 ) >= 110u ); // 평균 60 fps, 짝수 프레임은 주기에 조금 못 미친다
+
+    fastNow += 1.0;
+    SW_EXPECT_EQUAL( 1u, countDrawn( fast, fastNow, 4u, 1.0 / 480.0, 1.0 / 480.0 ) ); // 1 초 멈춘 뒤 — 밀린 60 번을 몰아 그리지 않는다
+}
+
 SW_TEST_FILE_END()

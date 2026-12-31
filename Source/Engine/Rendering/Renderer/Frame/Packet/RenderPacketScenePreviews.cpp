@@ -18,7 +18,7 @@ namespace sw
         : _listEntry{}
         , _viewScheduler{ make_unique<RenderViewScheduler>() }
         , _pDevice{ nullptr }
-        , _scheduledFrameCount{ 0 }
+        , _viewClock{ 0.0 }
     {
     }
 
@@ -56,33 +56,35 @@ namespace sw
         return _listEntry.back();
     }
 
-    void RenderPacketBuilder::ScenePreviews::populate( RenderFramePacket& packet, const FrameViewports& views, const SceneSubsystem& sceneManager, GPUUploadQueue* pUploadQueue )
+    void RenderPacketBuilder::ScenePreviews::populate( RenderFramePacket& packet, const FrameViewports& views, const SceneSubsystem& sceneManager, RealSeconds renderDeltaTime, GPUUploadQueue* pUploadQueue )
     {
+        _viewClock += static_cast<float64>( MathUtil::max( 0.0f, renderDeltaTime.count() ) );
         packet._scenePreviewCount = 0;
         packet._deltas._listRetiredSceneKey.clear();
         if ( _pDevice == nullptr )
             return; // 기동 단계가 디바이스를 주기 전이다(`initialize`)
 
-        // 예산 안에서 돌아가며 그린다. 미룬 뷰는 채우지도 않는다 — 씬의 더티는 레지스트리에 남아 다음에 채울 때 받는다(`GPUSceneBuilder::populateMeshesFromScene` 의 배압과 같은 길).
+        // 갱신 상한과 예산 안에서 돌아가며 그린다. 미룬 뷰는 채우지도 않는다 — 씬의 더티는 레지스트리에 남아 다음에 채울 때 받는다(`GPUSceneBuilder::populateMeshesFromScene` 의 배압과 같은 길).
         // 그리지 않는 패킷(`FrameDrawMode::SimulationOnly`)은 렌더 스레드가 미리보기를 읽지 않아 채우지 않는다.
         const uint32                   requestCount = packet._drawMode == FrameDrawMode::Draw ? MathUtil::min( views._previewViewCount, kMaxPreviewSceneView ) : 0u;
         RenderViewScheduler::Candidate arrCandidate[kMaxPreviewSceneView]{};
         uint8                          arrListed[kMaxPreviewSceneView]{};
         uint8                          arrRender[kMaxPreviewSceneView]{};
-        for ( uint32 requestIndex = 0; requestIndex < requestCount; ++requestIndex )
-        {
-            const PreviewSceneView&         request   = views._arrPreviewView[requestIndex];
-            RenderViewScheduler::Candidate& candidate = arrCandidate[requestIndex];
-            candidate._viewID                         = request._target._renderTarget.getPacked(); // 타깃이 바뀌면 처음 보는 뷰다
-            candidate._bVisible                       = request._target.isValid() && sceneManager.findPreviewScene( request._sceneKey ) != nullptr ? SW_TRUE : SW_FALSE;
-            candidate._bBudgeted                      = _viewScheduler->hasRendered( candidate._viewID ) ? SW_TRUE : SW_FALSE; // 빈 타깃은 예산과 상관없이 이번 프레임에 그린다
-        }
         if ( requestCount > 0 )
         {
+            const RenderSettings& settings = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render;
+            for ( uint32 requestIndex = 0; requestIndex < requestCount; ++requestIndex )
+            {
+                const PreviewSceneView&         request   = views._arrPreviewView[requestIndex];
+                RenderViewScheduler::Candidate& candidate = arrCandidate[requestIndex];
+                candidate._viewID                         = request._target._renderTarget.getPacked(); // 타깃이 바뀌면 처음 보는 뷰다
+                candidate._updateRate                     = settings._maxPreviewUpdateRate;
+                candidate._bVisible                       = request._target.isValid() && sceneManager.findPreviewScene( request._sceneKey ) != nullptr ? SW_TRUE : SW_FALSE;
+                candidate._bBudgeted                      = _viewScheduler->hasRendered( candidate._viewID ) ? SW_TRUE : SW_FALSE; // 빈 타깃은 예산 · 갱신 상한과 상관없이 이번 프레임에 그린다
+            }
             RenderViewBudget budget;
-            budget._maxViewCount = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._maxPreviewViewsPerFrame;
-            // 시계는 초가 아니라 고른 프레임 수다 — 갱신 주기를 쓰지 않으므로 늦은 차례만 정한다.
-            (void)_viewScheduler->schedule( static_cast<float64>( _scheduledFrameCount++ ), arrCandidate, requestCount, kMaxPreviewSceneView, budget, arrListed, arrRender );
+            budget._maxViewCount = settings._maxPreviewViewsPerFrame;
+            (void)_viewScheduler->schedule( _viewClock, arrCandidate, requestCount, kMaxPreviewSceneView, budget, arrListed, arrRender );
         }
 
         for ( uint32 requestIndex = 0; requestIndex < requestCount; ++requestIndex )

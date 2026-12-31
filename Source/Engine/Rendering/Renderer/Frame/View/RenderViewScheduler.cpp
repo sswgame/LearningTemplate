@@ -131,8 +131,13 @@ namespace sw
         {
             if ( pOutRender[index] == SW_FALSE )
                 continue;
-            Entry& entry          = _listEntry[_listScratchEntryIndex[index]];
-            entry._lastRenderTime = now;
+            Entry& entry = _listEntry[_listScratchEntryIndex[index]];
+            // 한 주기 안에서 늦었으면 때가 됐던 시각을 적는다. 그린 시각을 적으면 늦은 만큼이 쌓여, 60 Hz 뷰가 60 fps 근처에서 한 프레임씩 걸러 그려진다.
+            // 한 주기 넘게 늦었으면(처음 본 뷰 포함) 지금부터 다시 센다 — 밀린 몫을 몰아 그리지 않는다.
+            const float32 updateRate = pCandidate[index]._updateRate;
+            const float64 overdue    = _listScratchListOverdue[index];
+            const bool    bOnBeat    = updateRate > 0.0f && overdue < 1.0 / static_cast<float64>( updateRate );
+            entry._lastRenderTime    = bOnBeat ? now - overdue : now;
             ++entry._renderCount;
         }
         // 이번 후보에 없는 뷰(카메라가 사라졌다)는 잊는다.

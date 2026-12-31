@@ -1700,12 +1700,16 @@ namespace sw
             const ScopedDeferredLog deferredLog;
             scoped_lock<mutex>      uploadLock{ _uploadSlotMutex };
             flushPendingUploads( false );
+            SW_PROFILE_SCOPE( "RT.QueueCut.execute" ); // 포크 · 조인마다 드는 제출 — 프레임 끝의 `RT.Present.submit.execute` 와 따로 센다
             if ( _listPendingSubmit.empty() == false )
                 _commandQueue->ExecuteCommandLists( static_cast<UINT>( _listPendingSubmit.size() ), _listPendingSubmit.data() );
             _listPendingSubmit.clear();
         }
         if ( bSegmentHasJobs )
+        {
+            SW_PROFILE_SCOPE( "RT.QueueCut.openSegment" );
             openNextFrameSegment();
+        }
     }
 
     unique_ptr<IRHICommandList> D3D12RHIDevice::createAsyncComputeCommandList()
@@ -1731,6 +1735,7 @@ namespace sw
         // 포크: 지금까지 넘긴 그래픽스 일(프레임 스트림 · 리스트 · 구조 버퍼 복사)을 큐에 내고 그 끝을 신호한다. 컴퓨트 큐는 그 신호를 기다린 뒤 이 리스트를 실행한다.
         // 버퍼는 ExecuteCommandLists 경계에서 COMMON 으로 돌아가므로(상태 감쇠) 큐 사이 소유권 이전이 따로 없다 — 텍스처는 생산자가 컴퓨트에서 쓸 상태로 넘겨 둔다.
         submitFrameJobNow();
+        SW_PROFILE_SCOPE( "RT.QueueCut.computeSubmit" );
         return _asyncComputeQueue.submit( *_commandQueue.Get(), pNative->getNativeCommandList() );
     }
 

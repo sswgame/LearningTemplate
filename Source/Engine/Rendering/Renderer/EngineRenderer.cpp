@@ -484,7 +484,7 @@ namespace sw
             }
             // 미리보기 씬(에디터 툴 창)은 씬마다 자기 스냅샷 · 렌더 타깃으로 — 활성 씬과 섞이지 않는다.
             if ( _pSceneManager != nullptr )
-                packetBuilder.populateScenePreviews( packet, views, *_pSceneManager );
+                packetBuilder.populateScenePreviews( packet, views, *_pSceneManager, renderDeltaTime );
             packetBuilder.populateCanvas( packet, views.isSceneViewMain(), _pUISubsystem, _pFontSubsystem, pRHI );
             packetBuilder.resolveMarkerInstanceSlots( packet, _pUISubsystem, pActiveScene );
 

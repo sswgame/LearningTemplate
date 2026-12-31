@@ -352,7 +352,12 @@ namespace sw
         IRHIDevice* const pDevice = &phase.getDevice();
         // UnorderedAccess 를 함께 요구한다. instance_animation 컴퓨트가 월드 행렬을 고쳐 쓴다. 못 만드는
         // 백엔드 · 드라이버면 슬롯이 SRV 전용으로 한 번 더 시도해 그리기는 그대로 살린다.
-        constexpr uint32           kStride    = static_cast<uint32>( sizeof( GPUInstance ) );
+        constexpr uint32 kStride = static_cast<uint32>( sizeof( GPUInstance ) );
+        BLOCK( "칸 갱신 합류" )
+        {
+            SW_PROFILE_SCOPE( "RT.GPUScene.slotWait" ); // 워커의 칸 갱신(`GPUSceneSlotState`)을 기다린 몫 — 아래 복사와 나눠 본다
+            _slotState.wait();
+        }
         const vector<GPUInstance>& listSlot   = _slotState.getSlots();
         const uint32               slotCount  = static_cast<uint32>( listSlot.size() );
         const uint32               orderCount = _snapshot.getInstanceOrderCount();

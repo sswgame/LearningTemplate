@@ -1735,6 +1735,7 @@ namespace sw
             constexpr uint64 kBlockBytes = kParallelUploadBytes / 4u; // 한 블록이 16 us 쯤이다
             const uint64     totalBytes  = regions.getTotalBytes();
             uint8* const     pByte       = static_cast<uint8*>( pDestination );
+            SW_PROFILE_SCOPE( "RT.Upload.copyBlocks" ); // 나눈 스테이징 복사와 합류 — 스테이징 확보 · 복사 명령 기록은 밖이다
             // 읽는 것: 조각 원본. 쓰는 것: 블록의 제 바이트 범위. 공유 쓰기는 없다.
             EngineThreadAccess::parallelFor( static_cast<uint32>( MathUtil::divideAndRoundUp( totalBytes, kBlockBytes ) ), ParallelSchedule::byCost(), [&regions, totalBytes, pByte]( uint32 start, uint32 end )
             { regions.packRangeTo( pByte, start * kBlockBytes, MathUtil::min( totalBytes, end * kBlockBytes ) ); } );

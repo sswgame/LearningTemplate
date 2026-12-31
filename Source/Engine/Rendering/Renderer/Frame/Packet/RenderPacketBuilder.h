@@ -90,8 +90,9 @@ namespace sw
          * @details 씬마다 스냅샷 빌더를 따로 둔다(빌더의 재구축 판단 캐시가 씬별이기 때문이다). 요청이 끊긴 씬의 빌더는 이 프레임에 해제한다.
          *          미리보기 패킷에는 주 광원, 라이트, 그림자, 카메라, 씬 스냅샷만 싣는다. 추가 뷰, 캔버스, 스크린샷은 주 패킷에만 있다.
          * @param sceneManager 씬 키로 씬을 찾는 곳입니다(`SceneSubsystem::findPreviewScene`). 없는 키는 건너뜁니다.
+         * @param renderDeltaTime 실제 경과입니다 — 미리보기 갱신 상한(`RenderSettings::_maxPreviewUpdateRate`)의 시계.
          */
-        void populateScenePreviews( RenderFramePacket& packet, const FrameViewports& views, const SceneSubsystem& sceneManager );
+        void populateScenePreviews( RenderFramePacket& packet, const FrameViewports& views, const SceneSubsystem& sceneManager, RealSeconds renderDeltaTime );
 
     private:
         /**
@@ -117,12 +118,13 @@ namespace sw
             /**
              * @brief 호스트가 요청한 미리보기 씬 뷰(`FrameViewports::_arrPreviewView`)를 예산 안에서 골라 미리보기 패킷을 하나씩 채워 @p packet 에 붙입니다.
              * @details 미리보기 패킷에는 씬 하나의 채우기(`RenderPacketSceneCollector::fillSceneView` — 주 광원, 라이트, 그림자, 카메라, 씬 스냅샷)만 싣는다. 추가 뷰, 캔버스, 스크린샷은 주 패킷에만 있다.
-             *          한 프레임에 그리는 수는 `RenderSettings::_maxPreviewViewsPerFrame` 까지고, 넘치면 가장 오래 기다린 뷰부터 돌아가며 채운다. 미룬 뷰의 타깃은 지난 그림을 그대로 든다.
+             *          한 프레임에 그리는 수는 `RenderSettings::_maxPreviewViewsPerFrame` 까지고, 넘치면 가장 오래 기다린 뷰부터 돌아가며 채운다. 뷰마다 1 초에 `RenderSettings::_maxPreviewUpdateRate` 번까지만 그린다. 미룬 뷰의 타깃은 지난 그림을 그대로 든다.
              *          사라진 씬(매니저가 더는 찾지 못한다)의 채우기는 내리고 그 키를 `RenderFramePacketDeltas::_listRetiredSceneKey` 에 싣는다 — 요청만 끊긴 씬(창을 가렸다)은 남긴다.
              * @param sceneManager 씬 키로 씬을 찾는 곳입니다(`SceneSubsystem::findPreviewScene`). 없는 키는 건너뜁니다.
+             * @param renderDeltaTime 실제 경과입니다. 그리지 않는 패킷도 시계에는 든다.
              * @param pUploadQueue GPU 업로드 요청을 받을 큐입니다(없으면 요청하지 않는다).
              */
-            void populate( RenderFramePacket& packet, const FrameViewports& views, const SceneSubsystem& sceneManager, GPUUploadQueue* pUploadQueue );
+            void populate( RenderFramePacket& packet, const FrameViewports& views, const SceneSubsystem& sceneManager, RealSeconds renderDeltaTime, GPUUploadQueue* pUploadQueue );
 
         private:
             /** @brief 미리보기 씬 하나의 채우기입니다. 씬 키로 찾습니다. */
@@ -141,8 +143,8 @@ namespace sw
             unique_ptr<RenderViewScheduler> _viewScheduler;
             /** @brief 새 채우기를 맞출 디바이스입니다(`initialize`). 없으면 미리보기를 채우지 않는다. */
             IRHIDevice* _pDevice;
-            /** @brief 지금까지 뷰를 고른 프레임 수입니다(`_viewScheduler` 의 시계). */
-            uint64 _scheduledFrameCount;
+            /** @brief `_viewScheduler` 의 시각(초)입니다. 실제 경과(`populate` 의 renderDeltaTime)의 누적입니다. */
+            float64 _viewClock;
         };
 
         /**
