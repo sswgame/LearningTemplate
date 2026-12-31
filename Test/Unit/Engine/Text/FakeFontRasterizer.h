@@ -86,6 +86,8 @@ namespace sw::test
         const float2& getShapingOffset() const { return _shapingOffset; }
         /** @brief 지금까지 래스터화한 횟수입니다(SDF · MSDF 합). */
         uint32 getRasterizeCount() const { return _rasterizeCount; }
+        /** @brief 지금까지 실제로 구운(`IGlyphOutline::rasterize`) 횟수입니다. 배경 굽기는 윤곽 읽기(`getRasterizeCount`)보다 늦게 오른다. */
+        uint32 getBakedCount() const { return _bakedCount.load( std::memory_order_acquire ); }
         /** @brief 지금까지 MSDF 로 래스터화한 횟수입니다. */
         uint32 getMSDFRasterizeCount() const { return _msdfRasterizeCount; }
         /** @brief 지금까지 연 면 수입니다(같은 파일을 두 번 열지 않는지 본다). */
@@ -167,7 +169,7 @@ namespace sw::test
                 ++_msdfRasterizeCount;
             const bool    bSpace  = glyphIndex == ' ';
             const float32 advance = bSpace ? kSpaceAdvance : kGlyphAdvance;
-            return make_unique<Outline>( bSpace ? 0u : _sdfSize, SDFGlyphBitmap::getFieldBytesPerTexel( type ), advance * static_cast<float32>( params._pixelSize ), _bFillByGlyphIndex ? static_cast<uint8>( glyphIndex ) : kFieldValue );
+            return make_unique<Outline>( bSpace ? 0u : _sdfSize, SDFGlyphBitmap::getFieldBytesPerTexel( type ), advance * static_cast<float32>( params._pixelSize ), _bFillByGlyphIndex ? static_cast<uint8>( glyphIndex ) : kFieldValue, _bakedCount );
         }
         /** @brief 비트맵을 128 대신 글리프 번호의 아래 바이트로 채웁니다(어느 글리프의 바이트가 그 자리에 있는지 보는 테스트). */
         void fillByGlyphIndex() { _bFillByGlyphIndex = true; }
@@ -179,11 +181,12 @@ namespace sw::test
         class Outline final : public IGlyphOutline
         {
         public:
-            Outline( uint32 size, uint32 texelBytes, float32 advancePx, uint8 value )
+            Outline( uint32 size, uint32 texelBytes, float32 advancePx, uint8 value, atomic<uint32>& bakedCount )
                 : _size{ size }
                 , _texelBytes{ texelBytes }
                 , _advancePx{ advancePx }
                 , _value{ value }
+                , _bakedCount{ bakedCount }
             {
             }
 
@@ -194,14 +197,16 @@ namespace sw::test
                 outBitmap._advancePx = _advancePx;
                 outBitmap._width     = _size;
                 outBitmap._height    = _size;
+                _bakedCount.fetch_add( 1, std::memory_order_acq_rel );
                 return true;
             }
 
         private:
-            uint32  _size;
-            uint32  _texelBytes;
-            float32 _advancePx;
-            uint8   _value;
+            uint32          _size;
+            uint32          _texelBytes;
+            float32         _advancePx;
+            uint8           _value;
+            atomic<uint32>& _bakedCount; ///< 래스터라이저의 횟수(굽는 워커가 올린다)
         };
 
         /** @brief 단순 셰이퍼 결과에 래스터라이저의 위치 조정을 얹습니다. */
@@ -236,6 +241,7 @@ namespace sw::test
         uint32                                      _loadCount{ 0 };
         bool                                        _bFillByGlyphIndex{ false }; ///< `fillByGlyphIndex`
         float2                                      _shapingOffset{};
+        atomic<uint32>                              _bakedCount{ 0 };        ///< 윤곽들이 굽는 스레드에서 올린다
         mutable atomic<uint32>                      _kerningQueryCount{ 0 }; ///< 배치기 여럿이 함께 묻는다
     };
 

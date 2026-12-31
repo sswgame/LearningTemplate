@@ -30,21 +30,19 @@ namespace sw
             bool                      _bRasterized{ false };
 
             void rasterize() { _bRasterized = _outline != nullptr && _outline->rasterize( _bitmap ); }
+
+            /** @brief 배경 태스크의 몸입니다. */
+            void rasterizeInBackground()
+            {
+                SW_PROFILE_SCOPE( "Job.Text.RasterizeGlyphs" );
+                const ScopedMemoryTag memoryScope{ kMemoryTag };
+                rasterize();
+            }
         };
 
         vector<Glyph>   _listGlyph{};
-        TaskGroupHandle _taskGroup{}; ///< 굽는 태스크입니다. 부른 스레드가 구웠으면 비어 있다.
-
-        /** @brief 배경 태스크의 몸입니다. 워커 하나로 차례로 굽는다 — 글리프 하나가 1 ms 를 넘어, 나눠 구우면 워커가 모두 묶여 프레임의 병렬 일이 그만큼 기다린다. */
-        void rasterizeInBackground()
-        {
-            SW_PROFILE_SCOPE( "Job.Text.RasterizeGlyphs" );
-            const ScopedMemoryTag memoryScope{ kMemoryTag };
-            for ( Glyph& glyph : _listGlyph )
-            {
-                glyph.rasterize();
-            }
-        }
+        TaskGroupHandle _taskGroup{};      ///< 굽는 태스크들입니다. 부른 스레드가 구웠으면 비어 있다.
+        uint32          _storedCount{ 0 }; ///< 앞에서부터 아틀라스 · 표에 넣은 글리프 수입니다. 프레임 상한에 걸리면 다음 `beginFrame` 이 여기서 잇는다.
     };
 
     GlyphCache::GlyphCache( IFontRasterizer& rasterizer, GlyphFieldType type, const GlyphAtlasLayout& atlasLayout )
@@ -62,6 +60,7 @@ namespace sw
         , _pPreparedBatch{}
         , _listRasterBatch{}
         , _uniquePending{}
+        , _uploadLimit{}
         , _retainFrameCount{ atlasLayout._retainFrameCount }
         , _bCompactRequested{ SW_FALSE }
         , _bAtlasFullWarned{ SW_FALSE }
@@ -102,17 +101,35 @@ namespace sw
             return;
         TaskSubsystem* const pTasks = findRasterizeTasks();
         if ( pTasks != nullptr )
-            (void)pTasks->launchBackground( _pPreparedBatch->_taskGroup, "GlyphRasterize", SW_DELEGATE_METHOD( TaskDelegate, &RasterBatch::rasterizeInBackground, _pPreparedBatch.get() ) );
+        {
+            // 글리프마다 태스크 하나이고 앞 글리프 뒤에 돈다. 묶음을 태스크 하나로 내면 `waitTaskGroup` 으로 기다리는 스레드(Low 줄도 돕는다)가 묶음을 통째로 집어 40 ms 넘게 멈춘다.
+            // 잇지 않으면 1 ms 를 넘는 굽기가 워커를 모두 묶어 프레임의 병렬 일이 그만큼 기다린다.
+            TaskHandle previous{};
+            for ( RasterBatch::Glyph& glyph : _pPreparedBatch->_listGlyph )
+            {
+                TaskHandle task = pTasks->emplaceTask( "GlyphRasterize", SW_DELEGATE_METHOD( TaskDelegate, &RasterBatch::Glyph::rasterizeInBackground, &glyph ) );
+                if ( task.isValid() == false )
+                    break; // 종료 중이다
+                task.setPriority( Priority::Low );
+                if ( previous.isValid() )
+                    (void)task.runAfter( previous ); // 잇지 못해도 윤곽은 서로 독립이라 결과가 같다
+                pTasks->addToTaskGroup( _pPreparedBatch->_taskGroup, task, "GlyphRasterize" );
+                task.submit();
+                previous = std::move( task );
+            }
+        }
         _listRasterBatch.push_back( std::move( _pPreparedBatch ) );
     }
 
     void GlyphCache::storeFinishedBatches()
     {
-        VectorUtil::removeIf( _listRasterBatch, [this]( const unique_ptr<RasterBatch>& batch )
+        uint32 uploadCount = _uploadLimit.getMaxCount();
+        VectorUtil::removeIf( _listRasterBatch, [this, &uploadCount]( const unique_ptr<RasterBatch>& batch )
         {
             if ( batch->_taskGroup.isValid() && engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().isTaskGroupComplete( batch->_taskGroup ) == false )
                 return false;
-            storeBatch( *batch, _frameIndex ); // 자리가 없어 남은 글리프는 버린다. 압축 뒤의 조회가 다시 굽는다
+            if ( storeBatch( *batch, _frameIndex, uploadCount ) == false )
+                return false;
             for ( const RasterBatch::Glyph& glyph : batch->_listGlyph )
             {
                 _uniquePending.erase( glyph._key );
@@ -203,7 +220,8 @@ namespace sw
         // 본문은 제 칸의 윤곽을 읽고 제 칸에만 쓴다. 아틀라스와 표는 끝난 뒤 목록 순서로 고친다.
         EngineThreadAccess::parallelFor( span<RasterBatch::Glyph>( batch._listGlyph ), ParallelSchedule::byCost(), []( uint32 /*index*/, RasterBatch::Glyph& glyph )
         { glyph.rasterize(); } );
-        storeBatch( batch, frameIndex );
+        uint32 uploadCount = FrameCountLimit{}.getMaxCount(); // 이 프레임이 바로 쓴다
+        (void)storeBatch( batch, frameIndex, uploadCount );   // 상한이 없어 남지 않는다
     }
 
     void GlyphCache::prepareRasterize( span<const uint64> listKey )
@@ -252,11 +270,12 @@ namespace sw
         return _rasterizer.loadOutline( face, glyphIndex, _atlas.getFieldType(), _rasterParams );
     }
 
-    void GlyphCache::storeBatch( const RasterBatch& batch, uint64 frameIndex )
+    bool GlyphCache::storeBatch( RasterBatch& batch, uint64 frameIndex, uint32& inoutUploadCount )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        for ( const RasterBatch::Glyph& glyph : batch._listGlyph )
+        for ( ; batch._storedCount < batch._listGlyph.size(); ++batch._storedCount )
         {
+            const RasterBatch::Glyph& glyph = batch._listGlyph[batch._storedCount];
             if ( ContainerUtil::contains( _mapGlyph, glyph._key ) )
                 continue; // 굽는 사이에 예산이 풀려(결정적 실행) 그 자리에서 만들었다
             if ( glyph._bRasterized == false )
@@ -264,13 +283,17 @@ namespace sw
                 rememberFailure( glyph._key );
                 continue;
             }
+            if ( inoutUploadCount == 0 )
+                return false;
+            --inoutUploadCount;
             SW_PROFILE_COUNT( "Text.GlyphsRasterized", 1 );
             if ( addRasterized( glyph._key, glyph._bitmap, frameIndex ) == false )
             {
                 _bCompactRequested = SW_TRUE;
-                return;
+                return true; // 남은 글리프는 버린다. 압축 뒤의 조회가 다시 굽는다
             }
         }
+        return true;
     }
 
     bool GlyphCache::addRasterized( uint64 key, const SDFGlyphBitmap& bitmap, uint64 frameIndex )

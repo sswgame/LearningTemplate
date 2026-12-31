@@ -10,7 +10,7 @@
  *          언리얼 Slate 도 아틀라스가 차면 플러시를 요청해 다음 프레임 첫머리에 비운다 — Slate 는 통째로, 여기서는 최근 글리프를 옮겨 살린다.)
  *
  *          굽기: 거리장 하나가 1 ms 를 넘어, 시간 예산이 있으면(실제 플레이) 프레임은 윤곽만 읽고 굽기를 기다리지 않는다. 읽은 윤곽은 다음 `beginFrame` 이 낮은 줄의
- *          태스크로 내고, 끝난 묶음은 그 뒤의 `beginFrame` 이 아틀라스와 표에 넣는다 — 새 글리프는 두 프레임쯤 뒤에 나타난다. 조회한 자리에서 태스크를 내지 않는 이유는
+ *          태스크(글리프마다 하나, 차례로)로 내고, 끝난 묶음은 그 뒤의 `beginFrame` 이 프레임 상한(`setUploadLimit`)까지 아틀라스와 표에 넣는다 — 새 글리프는 몇 프레임 뒤에 나타난다. 조회한 자리에서 태스크를 내지 않는 이유는
  *          UI 그리기가 태스크라서다: 태스크 안에서 만든 태스크는 그 자식이 되어 그리기의 합류가 굽기까지 기다린다. 예산이 없으면(결정적 실행 · 테스트) 그 자리에서 굽는다.
  */
 #pragma once
@@ -130,6 +130,11 @@ namespace sw
          *          결정적 실행이면 `FrameTimeBudget` 이 이 값을 무시하고 그 프레임에 다 굽는다.
          */
         void setRasterBudgetNanoseconds( int64 budgetNanoseconds ) { _rasterBudgetNanoseconds = budgetNanoseconds; }
+        /**
+         * @brief `beginFrame` 한 번이 아틀라스에 넣는 배경 굽기 글리프 수의 상한입니다(처음은 제한 없음). 넘은 것은 다음 `beginFrame` 이 차례대로 잇고, 그동안 조회는 `Deferred` 입니다.
+         * @details 넣은 글리프마다 업로드 구간이 하나라, 게임 스레드의 복사와 렌더 스레드의 업로드가 함께 묶인다. 그 자리에서 굽는 길(예산 없음)은 세지 않는다.
+         */
+        void setUploadLimit( FrameCountLimit limit ) { _uploadLimit = limit; }
 
         /** @brief 아틀라스입니다(렌더러에 업로드를 넘길 때 `takeUploads`). */
         GlyphAtlas& getAtlas() { return _atlas; }
@@ -155,12 +160,15 @@ namespace sw
         void prepareRasterize( span<const uint64> listKey );
         /** @brief 글리프의 윤곽을 읽습니다. 읽지 못했거나 페이지보다 크면 nullptr 입니다. */
         [[nodiscard]] unique_ptr<IGlyphOutline> loadOutline( uint64 key );
-        /** @brief 쌓아 둔 윤곽을 굽는 태스크를 냅니다(`beginFrame`). */
+        /** @brief 쌓아 둔 윤곽을 굽는 태스크를 글리프마다 하나씩, 차례로 돌게 냅니다(`beginFrame`). */
         void launchPreparedBatch();
-        /** @brief 다 구운 묶음을 넣고 없앱니다(`beginFrame`). */
+        /** @brief 다 구운 묶음을 프레임 상한까지 넣고, 다 넣은 묶음을 없앱니다(`beginFrame`). */
         void storeFinishedBatches();
-        /** @brief 구운 글리프를 차례로 아틀라스와 표에 넣습니다. 자리가 없으면 압축을 요청하고 거기서 멈춥니다. */
-        void storeBatch( const RasterBatch& batch, uint64 frameIndex );
+        /**
+         * @brief 구운 글리프를 `_storedCount` 부터 차례로 @p inoutUploadCount 개까지 아틀라스와 표에 넣고 그 수를 줄입니다. 자리가 없으면 압축을 요청하고 남은 글리프를 버립니다.
+         * @return 묶음이 끝났으면 true, 상한에 걸려 글리프가 남았으면 false 입니다.
+         */
+        [[nodiscard]] bool storeBatch( RasterBatch& batch, uint64 frameIndex, uint32& inoutUploadCount );
         /** @brief 배경 굽기를 맡길 작업 풀입니다. 엔진 밖이거나 워커가 없으면 nullptr 입니다. */
         static TaskSubsystem* findRasterizeTasks();
         /** @brief 구운 비트맵을 아틀라스에 올리고 표에 넣습니다. 자리가 없으면 false 입니다. 페이지보다 크면 실패로 기억하고 true 입니다. */
@@ -193,6 +201,7 @@ namespace sw
         unique_ptr<RasterBatch>            _pPreparedBatch;          ///< 윤곽을 읽었고 아직 굽기를 내지 않은 글리프입니다(없으면 nullptr). 다음 `beginFrame` 이 낸다.
         vector<unique_ptr<RasterBatch>>    _listRasterBatch;         ///< 배경에서 굽는 묶음입니다(낸 순서). 끝난 것은 `beginFrame` 이 넣고 지운다.
         unordered_set<uint64>              _uniquePending;           ///< 위 두 곳에 든 글리프 키입니다. 굽는 동안 다시 물어도 한 번만 굽는다.
+        FrameCountLimit                    _uploadLimit;             ///< `beginFrame` 한 번이 넣는 글리프 수입니다(`setUploadLimit`).
         uint32                             _retainFrameCount;        ///< 최근으로 치는 프레임 수입니다(`GlyphAtlasLayout::_retainFrameCount`).
         uint8                              _bCompactRequested : 1;   ///< 이번 프레임에 아틀라스가 찼다 — 다음 `beginFrame` 이 압축한다.
         uint8                              _bAtlasFullWarned  : 1;   ///< 최근 글리프만으로 찬 아틀라스를 이미 경고했다(압축이 무언가 비우면 되돌린다).
