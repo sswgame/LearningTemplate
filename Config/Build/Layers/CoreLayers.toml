@@ -1,5 +1,5 @@
 # Core 폴더 층 표 — configure 생성기(`Scripts/generators/cmake_tables.py`)가 `CoreLayers.cmake` 로 옮기고 `Source/Core/CMakeLists.txt` 가 그것으로 층마다 OBJECT 부분
-# (`Core_layer<N>_objects`)과 층별 pch 를 짓는다. include 방향은 린트 `layers` 가 생성기와 같은 함수(`Scripts/common/layer_rules.py` 의 `find_core_layer`)로 판정한다.
+# (`Core_layer<N>_objects`)과 층별 pch 를 짓는다. 이 표는 include 를 막지 않는다 — Core 의 include 는 파일 순환만 린트 `layers` 가 막는다.
 # 하위 폴더 층 `[sublayer]` 도 같이 읽는다 — 파일의 층은 가장 긴 키가 정한다.
 
 # 폴더 → 층. 숫자가 큰 쪽이 위다.

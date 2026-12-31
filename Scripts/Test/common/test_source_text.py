@@ -510,11 +510,10 @@ class LayerBoundaryTest(unittest.TestCase):
         self.require_denied("GameFrameworkLayers.layer5", "Source/Game/Framework/Runtime/Base/Fake.cpp", self.pick("GameFrameworkLayers.layer5"))
         self.require_denied("EditorLayers.layer8", "Source/Editor/Base/Fake.cpp", self.pick("EditorLayers.layer8"))
 
-    def test_core_layer_follows_named_headers_but_not_its_generated_pch(self) -> None:
-        header = self.pick("CoreLayers.layer11")
-        through = {"Source/Core/CoreMinimal.h": [header], "Source/Core/pch.h": ["Core/CoreMinimal.h"]}
-        self.require_denied("CoreLayers.layer11", "Source/Core/Base/Fake.cpp", header, "Core/CoreMinimal.h", **through)
-        self.require_passed("Source/Core/Base/Fake.cpp", "pch.h", **through)
+    def test_core_folders_have_no_layer_guard(self) -> None:
+        """Core 의 폴더끼리는 include 를 막지 않는다 — 파일 순환만 린트가 막는다. 위 타깃은 타깃 가드가 그대로 막는다."""
+        self.assertEqual([], [name for name in self.layers.map_guard if name.startswith("CoreLayers.")])
+        self.require_passed("Source/Core/Math/Fake.cpp", "Core/Container/array.h")
 
     def test_foundation_layers_point_down_and_skip_unit_tests(self) -> None:
         """전송이 연결 · 메시지를, 연결이 메시지를 보지 못한다. 테스트는 부분 하나가 지어 층이 없다."""

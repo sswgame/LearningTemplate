@@ -7,6 +7,7 @@ Scripts/lint/rules/layers.py
 from __future__ import annotations
 
 import functools
+import graphlib
 import json
 import posixpath
 import re
@@ -33,8 +34,10 @@ from lint.lint_rule import Baseline, LintRule, RulePart, SourceFile
 
 
 # ------------------------------------------------------------------------------
-# 층 표(`Config/Build/Layers/{Core,Foundation,Engine,GameFramework,Editor}Layers.toml`)와 타깃 표(`TargetLayers.toml`)로 include 의 방향을 본다. 갈래는 같은 include 글을 읽는다.
+# 층 표(`Config/Build/Layers/{Foundation,Engine,GameFramework,Editor}Layers.toml`)와 타깃 표(`TargetLayers.toml`)로 include 의 방향을 본다. 갈래는 같은 include 글을 읽는다.
+# Core 는 폴더 층이 없다 — include 는 파일 순환만 막는다(`filecycles`, Source 전체). `CoreLayers.toml` 은 CMake 의 층별 pch 용이다.
 #
+# 0. 파일 순환(`filecycles`): Source 의 파일이 include 를 따라 자기 자신에 닿는다(`graphlib` 위상 정렬). `#if` 로 막힌 include 도 센다.
 # 1. 폴더 기준 include(`includes`): Source 의 파일이 같은 폴더 기준으로 풀리는 include(`"Foo.h"`)를 쓴다. 다른 갈래는 `Source` 기준 글로 헤더를 찾는다.
 # 2. 같은 층 순환(`cycles`): 엔진 · Foundation 층 표의 같은 층 두 폴더(표의 키)가 서로 include 한다. 같은 층은 한 부분이라 가드가 없다 — 폴더마다 부분을 나누면 층이 수십 개가
 #    되고 층 번호가 폴더 순서를 흉내 낼 뿐이다. 한 방향 include 는 두고 두 방향만 막는다. 아직 순환이 남은 층은 표의 `[sameLayerCycle]`("층 번호" = "까닭")에 적는다.
@@ -111,6 +114,30 @@ def _read_pairs(project_root: Path, module: str, map_layer: dict[str, int]) -> C
                       contribute=lambda path, list_include: [f"{source}\t{target}" for (source, target), count in _count_include_pairs(map_layer, {path[len(head):]: list_include}).items()
                                                             for _ in range(count)])
     return Counter({tuple(token.split("\t")): count for token, count in facts.summary.items()})
+
+
+def _find_include_cycle(edges: Mapping[str, Sequence[str]]) -> list[str]:
+    """@p edges(Source 기준 파일 → include 하는 파일)의 순환 하나를 문제 줄로. 없으면 빈 목록. 여럿이면 고칠 때마다 다음 것이 나온다."""
+    try:
+        graphlib.TopologicalSorter(edges).prepare()
+    except graphlib.CycleError as error:
+        # `args[1]` 은 뒤 노드가 앞 노드를 include 하는 차례다 — 뒤집어 include 방향으로 적는다
+        return [f"include 순환: {' -> '.join(reversed(error.args[1]))} — 한쪽을 전방 선언 · 아래 파일로 끊는다"]
+    return []
+
+
+class FileCyclePart(RulePart):
+    key = "filecycles"
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+        if not scope.whole_repo and not scope.touches((SOURCE_FOLDER,), CPP_LAYERED_SUFFIXES):
+            return []
+        return _find_include_cycle(read_edges(self.root))
+
+    def self_check(self) -> None:
+        assert _find_include_cycle({"a.h": ["b.h"], "b.h": ["c.h"], "c.h": []}) == [], "순환이 없으면 통과한다"
+        list_problem = _find_include_cycle({"a.h": ["b.h"], "b.h": ["c.h"], "c.h": ["a.h"]})
+        assert len(list_problem) == 1 and any(path in list_problem[0] for path in ("a.h -> b.h", "b.h -> c.h", "c.h -> a.h")), list_problem
 
 
 class RelativeIncludePart(RulePart):
@@ -369,7 +396,7 @@ class LayerGridPart(RulePart):
 class LayersRule(LintRule):
     id = "layers"
     group = "경계"
-    blocks = ("아래 층 파일이 위 층 헤더에 include 를 따라 닿음(Core · Foundation · Engine · GameFramework · Editor 층 표) · 에디터 Model ↔ View 경계 · [folderGuard] · 폴더 기준 include · 같은 Engine · Foundation 층의 폴더끼리 서로 include(층 안 순환) · "
+    blocks = ("include 순환(파일이 include 를 따라 자기에 닿음) · 아래 층 파일이 위 층 헤더에 include 를 따라 닿음(Foundation · Engine · GameFramework · Editor 층 표) · 에디터 Model ↔ View 경계 · [folderGuard] · 폴더 기준 include · 같은 Engine · Foundation 층의 폴더끼리 서로 include(층 안 순환) · "
               "타깃 · 모듈 의존(_listDependency) · 개발 전용 · 서버 / 클라이언트 구성이 볼 수 없는 헤더에 include 를 따라 닿음(타깃 가드 표) · "
               "Core · Engine · GameFramework 런타임 · DevTools · Editor 가 위 타깃 클래스를 friend · 전방 선언으로 받음(타깃 가드 표) · "
               "높이(Core → Foundation → Engine → Game → Host)나 종류(Runtime → Dev → Editor)가 더 높은 격자 칸의 헤더를 include 함(지금 어긋남은 기준선)")
@@ -379,8 +406,8 @@ class LayersRule(LintRule):
     exceptions = "Config/Build/Layers/EngineLayers.toml [sameLayerCycle]"
     tables = ("Baseline",)
     # 읽는 표만 적는다. 폴더(`Config/Build/Layers/`)로 적으면 읽지 않는 표가 바뀌어도 저장소 전체를 돈다.
-    inputs = tuple(f"Config/Build/Layers/{module}Layers.toml" for module in layer_rules.MODULE_ROOT_FOLDER) + (TARGET_LAYERS_FILE, TARGET_FOLDER_FILE, GRID_FILE, DEV_FOLDERS_FILE)
-    parts = (RelativeIncludePart, SameLayerCyclePart, UpwardNamePart, TargetIncludePart, LayerGridPart)
+    inputs = tuple(f"Config/Build/Layers/{module}Layers.toml" for module in layer_rules.MODULE_ROOT_FOLDER if module != "Core") + (TARGET_LAYERS_FILE, TARGET_FOLDER_FILE, GRID_FILE, DEV_FOLDERS_FILE)
+    parts = (FileCyclePart, RelativeIncludePart, SameLayerCyclePart, UpwardNamePart, TargetIncludePart, LayerGridPart)
     caches_inspect = True
     baseline_comment = ("층 격자 기준선(layers 의 grid) — 파일 → 격자를 어긴 include → 수. 고친 줄은 `py -3 -m Scripts lint layers --ratchet` 이 뺀다. "
                         "새 어긋남은 받지 않는다(층 격자는 Scripts/common/LayerGrid.toml).")
