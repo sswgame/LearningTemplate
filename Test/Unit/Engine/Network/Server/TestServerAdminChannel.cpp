@@ -162,6 +162,7 @@ SW_TEST_CASE( ServerAdminChannelTest, StatusAndMaintenanceFollowTheServer )
     SW_EXPECT_TRUE( fixture.request( client, "maintenance off" ).has_value() );
     SW_EXPECT_TRUE( fixture.isReady() );
     SW_EXPECT_FALSE( fixture.request( client, "module.reload" ).has_value() ); // 허용 목록 밖
+    SW_EXPECT_FALSE( fixture.request( client, "object.set Player CameraComponent _nearZ 1" ).has_value() ); // 프로퍼티 쓰기는 개발 콘솔에만 있다
 }
 
 /** @brief `shutdown` 은 종료 신호(SIGTERM)와 같은 까닭으로 정상 종료를 요청한다. 프로세스에 하나인 깃발을 세우므로 격리로 돈다. */

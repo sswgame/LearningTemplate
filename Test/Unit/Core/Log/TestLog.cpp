@@ -324,10 +324,10 @@ SW_TEST_CASE( LogTest, WriteLogDeliversEveryLevel )
 
     // 기본 런타임 상세도는 Info 라 Trace 가 버려진다 — 이 테스트는 네 레벨 모두를 보는 것이
     // 목적이므로 잠깐 올렸다가 되돌린다(컴파일 상한과 런타임 상세도는 다른 축이다).
-    const sw::LogLevel previousVerbosity = sw::LoggerTestAccess::getRuntimeVerbosity();
-    sw::LoggerTestAccess::setRuntimeVerbosity( sw::LogLevel::Trace );
+    const sw::LogLevel previousVerbosity = sw::Logger::getRuntimeVerbosity();
+    sw::Logger::setRuntimeVerbosity( sw::LogLevel::Trace );
     const sw::ScopeExit restoreVerbosity{ [previousVerbosity]()
-    { sw::LoggerTestAccess::setRuntimeVerbosity( previousVerbosity ); } };
+    { sw::Logger::setRuntimeVerbosity( previousVerbosity ); } };
 
     SW_LOG_INFO_ID( "TestLog.InfoLevelLog", "[TestLog] Info level log" );
     SW_LOG_WARNING_ID( "Test.LogLevelProbe", "[TestLog] Warning level log" );
@@ -373,12 +373,12 @@ SW_TEST_CASE( LogTest, RuntimeVerbosityDropsLessSevere )
     SW_REQUIRE_TRUE( capture.isAttached() );
     SW_EXPECT_LOG( "Test.LogVerbosityProbe" ); // 남는 Error 줄은 이 테스트가 보려는 대상이다
 
-    const sw::LogLevel  previousVerbosity = sw::LoggerTestAccess::getRuntimeVerbosity();
+    const sw::LogLevel  previousVerbosity = sw::Logger::getRuntimeVerbosity();
     const sw::ScopeExit restoreVerbosity{ [previousVerbosity]()
-    { sw::LoggerTestAccess::setRuntimeVerbosity( previousVerbosity ); } };
+    { sw::Logger::setRuntimeVerbosity( previousVerbosity ); } };
 
     // Error 만 남기게 하면 Warning 아래는 버려져야 한다.
-    sw::LoggerTestAccess::setRuntimeVerbosity( sw::LogLevel::Error );
+    sw::Logger::setRuntimeVerbosity( sw::LogLevel::Error );
     SW_EXPECT_TRUE( sw::Logger::shouldLog( sw::LogLevel::Error ) );
     SW_EXPECT_TRUE( sw::Logger::shouldLog( sw::LogLevel::Warning ) == false );
 
@@ -388,7 +388,7 @@ SW_TEST_CASE( LogTest, RuntimeVerbosityDropsLessSevere )
     SW_EXPECT_EQUAL( 1u, capture.getCount() );
 
     // Warning 까지 올리면 배포본 기본(컴파일 상한 Warning)과 같은 상태가 된다.
-    sw::LoggerTestAccess::setRuntimeVerbosity( sw::LogLevel::Warning );
+    sw::Logger::setRuntimeVerbosity( sw::LogLevel::Warning );
     SW_EXPECT_TRUE( sw::Logger::shouldLog( sw::LogLevel::Warning ) );
     SW_EXPECT_TRUE( sw::Logger::shouldLog( sw::LogLevel::Info ) == false );
 }
@@ -463,10 +463,10 @@ SW_TEST_CASE( LogTest, LogMacrosFormatArguments )
 
     // 기본 런타임 상세도는 Info 라 Trace 가 버려진다 — 이 테스트는 네 레벨 모두를 보는 것이
     // 목적이므로 잠깐 올렸다가 되돌린다(컴파일 상한과 런타임 상세도는 다른 축이다).
-    const sw::LogLevel previousVerbosity = sw::LoggerTestAccess::getRuntimeVerbosity();
-    sw::LoggerTestAccess::setRuntimeVerbosity( sw::LogLevel::Trace );
+    const sw::LogLevel previousVerbosity = sw::Logger::getRuntimeVerbosity();
+    sw::Logger::setRuntimeVerbosity( sw::LogLevel::Trace );
     const sw::ScopeExit restoreVerbosity{ [previousVerbosity]()
-    { sw::LoggerTestAccess::setRuntimeVerbosity( previousVerbosity ); } };
+    { sw::Logger::setRuntimeVerbosity( previousVerbosity ); } };
 
     SW_LOG_INFO_ID( "TestLog.SWLOGINFO", "[TestLog] SW_LOG_INFO %#", 123 );
     SW_LOG_WARNING_ID( "Test.LogFormatProbe", "[TestLog] SW_LOG_WARNING %#", "warning" );

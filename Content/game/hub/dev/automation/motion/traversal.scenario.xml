@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   3D 이동 방식(maps/motion/traversal). 플레이어를 키로 움직인다(Move W/A/S/D · Jump Space · Sprint LeftShift · 로프 Q · 슬라이드 LeftControl · 보드 V).
-  ① 슬라이드 ② 낮은 담 넘기 ③ 벽 타기 → 난간 → 올라서기 ④ 로프 진자 ⑤ 보드 반 바퀴 트릭 · 장비 바꾸기 · 모래 ⑥ 레일 타기 ⑦ 자유 낙하 → 낙하산 → 착지 ⑧ 윈치로 상자 끌기(H) ⑨ 머리 위 레일 타기 ⑩ 모래 비탈 ⑪ 갈고리(당겨 붙기 F).
+  ① 슬라이드 ② 낮은 담 넘기 ③ 벽 타기 → 난간 → 올라서기 ④ 로프 진자 ⑤ 보드 반 바퀴 트릭 · 장비 바꾸기 · 모래 ⑥ 레일 타기 ⑦ 자유 낙하 → 낙하산 → 착지 ⑧ 윈치로 상자 끌기(H) ⑨ 머리 위 레일 타기 ⑩ 모래 비탈 ⑪ 갈고리(당겨 붙기 F) ⑫ 비행 치트(`cheat.noclip`).
   감시 값 Traversal.Mode · Speed · TrickCount 로 판정한다(골든 없음). 실행: App -scenario=dev/game/automation/motion/traversal.scenario.xml -unattended
 -->
-<Scenario name="game.motion.traversal" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.motion.traversal" fixedDelta="0.0166667" timeoutFrames="3960" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstScene" value="guid:f84a6609ebf74507afbc769c3d4afedf"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="60"/>
@@ -167,5 +167,15 @@
 	<WaitUntil watch="Traversal.Mode" target="Player" is="None" timeoutFrames="120"/>
 	<WaitUntil watch="Object.Y" target="Player" atLeast="3.9" timeoutFrames="120"/>
 	<Expect watch="Object.Z" target="Player" atLeast="6"/>
+
+	<!-- ⑫ 비행 치트 — 같은 담(z 6 ~ 10)을 걸어서는 못 지나는 땅 높이에서 곧장 지난다. 끄면 다시 걷는다 -->
+	<DevCommand line="object.place Player 20 0.05 1"/>
+	<DevCommand line="cheat.noclip on"/>
+	<Press slot="Key.W"/>
+	<WaitUntil watch="Object.Z" target="Player" atLeast="11" timeoutFrames="240"/>
+	<Release slot="Key.W"/>
+	<DevCommand line="cheat.noclip off"/>
+	<DevCommand line="object.place Player 0 0.05 0"/>
+	<WaitUntil watch="Character.MovementMode" target="Player" is="Walking" timeoutFrames="120"/>
 	<Pass/>
 </Scenario>
