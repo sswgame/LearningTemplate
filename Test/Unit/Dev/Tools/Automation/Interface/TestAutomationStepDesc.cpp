@@ -49,6 +49,7 @@ SW_TEST_CASE( AutomationStepParamsTest, ParamsReachTheirRegistrationProperties )
     SW_EXPECT_FALSE( plain._bWaitsUntilStable );
     SW_EXPECT_FALSE( plain._bWritesImage );
     SW_EXPECT_FALSE( plain._bImageComparison );
+    SW_EXPECT_FALSE( plain._bReadOnly ); // 적지 않은 단계는 상태를 바꾸는 것으로 본다
     AutomationStep step;
     SW_EXPECT_FALSE( plain.needsRenderStable( step ) ); // 묻는 함수가 없으면 정착을 기다리지 않는다
 
@@ -81,7 +82,8 @@ SW_TEST_CASE( AutomationStepParamsTest, TraitsReachTheirRegistrationProperties )
                                         .withFrameHistory()
                                         .withStableWait()
                                         .withImageOutput()
-                                        .withImageComparison();
+                                        .withImageComparison()
+                                        .withReadOnly();
     const AutomationStepRegistration traits{ desc, "Traits", &Util::run, AutomationStepSchema{},AutomationReadSource::Simulation };
     SW_EXPECT_TRUE( traits._pNeedsRenderStable == &Util::needsStable );
     SW_EXPECT_TRUE( traits._pDeclaredLog == &Util::declaredLog );
@@ -92,6 +94,7 @@ SW_TEST_CASE( AutomationStepParamsTest, TraitsReachTheirRegistrationProperties )
     SW_EXPECT_TRUE( traits._bWaitsUntilStable );
     SW_EXPECT_TRUE( traits._bWritesImage );
     SW_EXPECT_TRUE( traits._bImageComparison );
+    SW_EXPECT_TRUE( traits._bReadOnly );
     SW_EXPECT_TRUE( traits._pPrepare == nullptr );
     SW_EXPECT_FALSE( traits._bBeforeInput );
 

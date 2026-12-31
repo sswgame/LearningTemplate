@@ -136,6 +136,9 @@ namespace sw
         bool _bWritesImage{ false };
         /// `first` · `second` 속성의 두 사진을 견준다 — 두 사진이 렌더 정착 뒤 같은 차례로 찍히는지 시작 검사가 본다
         bool _bImageComparison{ false };
+        /// 읽거나 적기만 하고 게임 · 렌더 상태를 바꾸지 않는다. 이 표시가 없는 단계 뒤에 같은 프레임의 렌더 감시 값을 읽으면 실행기가 한 프레임을 그린 뒤 읽는다(`AutomationRunner::onFrameEnd`).
+        /// 빠뜨려도 한 프레임을 더 그릴 뿐 바뀌기 전 표본을 읽지 않는다
+        bool _bReadOnly{ false };
         /// 판정이 백엔드에 얼마나 달렸는지 — 나눠도 그만큼의 백엔드에서 돈다(`AutomationPerBackend::assignScenarios`)
         AutomationBackendEvaluation _backendEvaluation{ AutomationBackendEvaluation::OneBackend };
 
@@ -175,6 +178,8 @@ namespace sw
         [[nodiscard]] constexpr AutomationStepDesc withImageOutput() const { return withField( &AutomationStepDesc::_bWritesImage, true ); }
         /** @brief `first` · `second` 속성의 두 사진을 견줍니다(`AutomationStepRegistration::_bImageComparison`). */
         [[nodiscard]] constexpr AutomationStepDesc withImageComparison() const { return withField( &AutomationStepDesc::_bImageComparison, true ); }
+        /** @brief 게임 · 렌더 상태를 바꾸지 않습니다(`AutomationStepRegistration::_bReadOnly`). */
+        [[nodiscard]] constexpr AutomationStepDesc withReadOnly() const { return withField( &AutomationStepDesc::_bReadOnly, true ); }
         /** @brief 판정이 백엔드에 달린 단계입니다(`AutomationStepRegistration::_backendEvaluation`). */
         [[nodiscard]] constexpr AutomationStepDesc withBackendEvaluation( AutomationBackendEvaluation evaluation ) const { return withField( &AutomationStepDesc::_backendEvaluation, evaluation ); }
 

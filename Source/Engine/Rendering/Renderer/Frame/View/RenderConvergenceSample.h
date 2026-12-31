@@ -29,7 +29,7 @@ namespace sw
         /// 되읽은 노출 적응의 지금 EV 와 목표 EV 의 차(절댓값, EV — `FrameAutoExposure` 가 GPU 기록을 몇 프레임 늦게 읽는다). 기록을 버린 뒤에도 장면 밝기가 바뀌면 다시 커진다.
         /// `_bExposureAdaptation` 이 꺼져 있으면 값이 아니다. 자동 노출을 걸지 않는 뷰는 0
         float32 _exposureAdaptationEv{ 0.0f };
-        uint8   _bExposureAdaptation{ SW_FALSE };   ///< 지금 노출 기록에서 잰 값이 있다 — 기록을 버린 뒤 다시 되읽기 전과 올린 표본이 없을 때는 꺼진다
+        uint8   _bExposureAdaptation{ SW_FALSE };   ///< 지금 노출 기록에서 잰 값이 있다 — 기록을 버린 뒤 다시 되읽기 전에는 꺼진다
         uint32  _giAccumulatedFrames{ 0 };          ///< 실시간 프로브 GI 기록이 지금 입력에 수렴한 프레임 수(`RealtimeProbeAccumulation`) — 정착 조건의 진척. 실시간 볼륨이 없으면 0
         float32 _giError{ 0.0f };                   ///< 실시간 프로브 GI 기록에 남은 옛 값의 몫(0 이면 다 바뀌었다). 실시간 볼륨이 없으면 0
         uint32  _cameraStillFrameCount{ 0 };        ///< 카메라만 서 있던 이어진 프레임 수(TAA 기록이 쌓인 프레임 — 물체 움직임은 보지 않는다). 시간 누적을 쌓는 뷰들 가운데 가장 짧은 것
@@ -43,9 +43,9 @@ namespace sw
         uint32  _pendingExtraViewCount{ 0 };        ///< 그리라는 요청을 받고 아직 그리지 못한 추가 뷰 수(`FrameViewTarget::isDrawPending`) — 0 이 아니면 그 뷰의 렌더 텍스처는 버리기 전 그림이다
 
         /** @brief 렌더 스레드가 이번 값을 올립니다(엔진 범위 서브시스템 `RenderConvergenceStatusSubsystem` 이 든다). */
-        static void publish( const RenderConvergenceSample& sample );
-        /** @brief 게임 스레드가 마지막으로 올린 값을 읽습니다. */
-        [[nodiscard]] static RenderConvergenceSample readPublished();
+        static void publish( const optional<RenderConvergenceSample>& sample );
+        /** @brief 게임 스레드가 마지막으로 올린 값을 읽습니다. 주 렌더러가 아직 한 프레임도 그리지 않았으면 비어 있습니다 — 기본값의 0 은 "다 적응했다" · "해당 없음" 으로 읽힌다. */
+        [[nodiscard]] static optional<RenderConvergenceSample> readPublished();
         /** @brief (렌더 스레드) 실시간 GI 조건의 문턱입니다 — 갱신기가 "이미 정착했다" 를 조건과 같은 값으로 본다. 시나리오가 문턱을 싣지 않았으면 0 이다(정착을 보는 쪽이 없다). */
         [[nodiscard]] static float32 readMaxGIError();
         /**

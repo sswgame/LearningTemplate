@@ -86,7 +86,7 @@ namespace sw
         uint32                           _drawnProbeHeldFrames;   ///< 그려 보기 전까지 붙잡은 프레임 수(실패 줄에 적는다)
         uint32                           _packedAdvanceFrames;    ///< 지금 `<AdvanceSimulation>` 구간에서 걸음을 묶어 흘릴 남은 시나리오 프레임(이번 프레임 포함. 구간 밖 · 그리는 끝 프레임이면 0)
         uint32                           _advanceDrawnFramesLeft; ///< 그 구간에서 앞으로 더 그릴 호스트 프레임 수. 0 이면 그리지 않는다(재지 않는 부하 실행의 `render="true"` 만 0 이 아니다)
-        /// 붙잡은 `WaitUntil` 을 게임 걸음마다 판정해도 될 때 그 프레임 시한입니다(그리지 않는 대기 + 프레임 · 게임 초 시한). 벽시계 시한이거나 그리며 기다리면 비어 있고, 놓거나 포기하면 지운다
+        /// 붙잡은 `WaitUntil` 의 호스트 프레임에 게임 걸음을 묶어도 될 때 그 프레임 시한입니다(그리지 않고 기다리는 `Simulation` 값이나 그리며 기다리는 게임 시계 값 + 프레임 · 게임 초 시한). 그 밖의 대기는 비어 있고, 놓거나 포기하면 지운다
         optional<uint32> _heldStepTimeoutFrames;
         uint32           _plannedStepCount; ///< 이 호스트 프레임에 실행기가 건 게임 걸음 수(1 = 배속 없음 — `planGameSteps`)
         uint32           _packedStepCount;  ///< 배속으로 호스트 프레임 없이 돈 게임 걸음 수의 합(끝 줄 `Automation.TimeScaleSteps`)
@@ -148,8 +148,8 @@ namespace sw
             return false;
         }
         /**
-         * @brief 다음 호스트 프레임에 돌 게임 걸음 수입니다(1 = 배속 없음). 진행 구간과 그리지 않는 조건 대기에만 1 을 넘습니다.
-         * @details 진행 구간은 남은 프레임을 넘지 않는다(뒤 단계가 도는 프레임이 밀리지 않는다). 조건 대기는 걸음마다 판정해(`recordGameStep`) 조건이 선 걸음에서
+         * @brief 다음 호스트 프레임에 돌 게임 걸음 수입니다(1 = 배속 없음). 진행 구간과 걸음을 묶어도 되는 조건 대기(`_heldStepTimeoutFrames`)에만 1 을 넘습니다.
+         * @details 진행 구간은 남은 프레임을 넘지 않는다(뒤 단계가 도는 프레임이 밀리지 않는다). 조건 대기는 시한을 걸음마다 세고, 그리지 않는 대기는 조건도 걸음마다 판정해(`recordGameStep`) 선 걸음에서
          *          프레임을 닫으므로 배율 그대로 건다. 유니티 플레이 모드 테스트가 `Time.timeScale` 을 올려 한 프레임에 `FixedUpdate` 를 여러 번 돌리는 자리다(걸음 크기는 그대로).
          * @param timeScale 실행의 배속(`gv_scenarioTimeScale`). 1 이하면 늘 1 입니다.
          */
@@ -158,32 +158,29 @@ namespace sw
             if ( timeScale <= 1 )
                 return 1;
             if ( _holdFrameCount > 0 )
-            {
-                const bool bSteppedWait = _bSimulationOnlyWait == SW_TRUE && _heldStepTimeoutFrames.has_value();
-                return bSteppedWait ? timeScale : 1u;
-            }
+                return _heldStepTimeoutFrames.has_value() ? timeScale : 1u;
             if ( _packedAdvanceFrames <= 1 )
                 return 1;
             return timeScale < _packedAdvanceFrames ? timeScale : _packedAdvanceFrames;
         }
         /**
          * @brief 실행기가 건 배속 프레임의 앞 걸음 하나가 씬 진행까지 끝났습니다. 1 배속이면 호스트 프레임 하나가 끝난 자리라, 그 걸음을 시나리오 프레임(진행 구간)이나 붙잡은 프레임(조건 대기)으로 셉니다.
-         * @param bHeldConditionReady 붙잡은 `WaitUntil` 의 조건이 이 걸음 뒤에 참인지(붙잡지 않았으면 읽지 않는다)
+         * @param bEndsFrame 이 걸음에서 프레임을 닫아야 하는지 — 붙잡은 `WaitUntil` 의 조건이 섰거나, 진행 구간의 걸음이 로딩 화면을 열어 다음 걸음부터 게임이 흐르지 않는다
          * @return 남은 걸음을 버리고 프레임을 닫아야 하면 `GameStepFlow::EndFrame` 입니다. 그 걸음은 세지 않는다 — 그 프레임의 `AutomationRunner::onFrameEnd` 가 1 배속의 같은 걸음과 같은 값으로 놓거나 포기하거나 센다.
          */
-        [[nodiscard]] GameStepFlow recordGameStep( bool bHeldConditionReady )
+        [[nodiscard]] GameStepFlow recordGameStep( bool bEndsFrame )
         {
             if ( _holdFrameCount > 0 )
             {
                 const bool bTimedOut = _heldStepTimeoutFrames.has_value() == false || _holdFrameCount >= *_heldStepTimeoutFrames;
-                if ( bHeldConditionReady || bTimedOut )
+                if ( bEndsFrame || bTimedOut )
                     return GameStepFlow::EndFrame;
                 ++_holdFrameCount;
                 ++_packedStepCount;
                 return GameStepFlow::Continue;
             }
             // 이 걸음이 구간의 마지막 그리지 않는 프레임이면 닫는다. 계획(`planGameSteps`)은 넘기지 않지만, 넘긴 걸음이 뒤 단계의 프레임을 지나가게 두지 않는다.
-            if ( _packedAdvanceFrames <= 1 )
+            if ( bEndsFrame || _packedAdvanceFrames <= 1 )
                 return GameStepFlow::EndFrame;
             ++_frameIndex;
             --_packedAdvanceFrames;
@@ -200,6 +197,7 @@ namespace sw
             _drawnProbeHeldFrames = heldFrameCount;
             _bDrawnProbe          = SW_TRUE;
             _bSimulationOnlyWait  = SW_FALSE;
+            _heldStepTimeoutFrames.reset(); // 그려 보는 프레임은 한 걸음이다
         }
         /**
          * @brief 그린 프레임 뒤의 판정입니다. 그리지 않는 동안 그대로였던 값이 그린 프레임에서 조건을 맞췄거나(@p bReadyAfterDraw) 바뀌었으면(@p valueTextAfter)
@@ -294,7 +292,7 @@ namespace sw
         /** @brief `<Screenshot>` 이 요청한 경로를 하나 다음 렌더 패킷에 넘깁니다(그 패킷이 그린 이미지가 찍힙니다). 패킷 하나에 사진 하나라 앞 것이 아직 실리지 않았으면 다음 프레임에 맡깁니다. */
         void forwardPendingScreenshot();
         /**
-         * @brief 이번 프레임 끝 단계가 방금 제출한 패킷의 렌더 결과를 읽어야 하면 true 입니다 — 사진이 남았거나, 차례를 묻는 단계(대기 · 사진 · 렌더 정착)가 이 프레임에 돌 차례다.
+         * @brief 이번 프레임 끝 단계가 방금 제출한 패킷의 렌더 결과를 읽어야 하면 true 입니다 — 사진이 남았거나, 차례를 묻는 단계(대기 · 사진 · 렌더 정착)나 그린 값을 읽는 단계가 이 프레임에 돌 차례다.
          * @details 세션이 단계 앞에서 패킷을 비운다(`AutomationSessionSubsystem::onFrameEnd`). 비우지 않으면 렌더 스레드가 몇 패킷 뒤처졌는지(0 ~ 큐 깊이 − 1)에 따라 정착 조건이
          *          다른 프레임의 값을 읽는다 — 컷 직후에는 컷 전 정지 프레임 수를 읽어 바로 놓았고, 놓는 프레임이 실행마다 달라 사진의 TAA 누적 · 지터 위상이 갈렸다.
          */
@@ -433,7 +431,7 @@ namespace sw
          */
         [[nodiscard]] bool canWaitWithoutDrawing( const AutomationStep& step ) const;
         /**
-         * @brief 시계 잡기 조건(`AutomationBlocker`, 저장 검증 같은 백그라운드 작업)이 참이면 이 프레임을 세지 않고 true 입니다 — 시작 전이면 시작을 미룹니다. 입력 · 진행 구간이 시작하는 프레임은 시작 차단 조건(로딩 화면)도 봅니다.
+         * @brief 시계 잡기 조건(`AutomationBlocker`, 저장 검증 같은 백그라운드 작업)이 참이면 이 프레임을 세지 않고 true 입니다 — 시작 전이면 시작을 미룹니다. 입력이 시작하는 프레임과 진행 구간의 모든 프레임은 시작 차단 조건(로딩 화면)도 봅니다.
          * @details 그 프레임은 단계를 돌리지 않고 뒤의 입력 이벤트를 한 프레임 민다(`WaitUntil` 과 같다). 벽시계로 `kClockHoldTimeout` 을 넘기면 시간 초과로 끝낸다.
          */
         [[nodiscard]] bool holdClockForBlockers( InputSubsystem& input );
@@ -443,6 +441,8 @@ namespace sw
          *          붙잡은 프레임은 그리는 프레임이라 그 패킷이 사진을 싣는다. 처음 할 일이 없는 프레임은 붙잡지 않아 사진 뒤 시나리오 시각이 늘지 않는다.
          */
         [[nodiscard]] bool holdClockForScreenshot( InputSubsystem& input );
+        /** @brief 요청한 사진이 아직 렌더 패킷에 실리지 않았으면 true 입니다 — 다음 프레임은 그려야 한다. 다 써졌는지(`hasPendingScreenshot`)는 렌더 스레드의 속도에 달려, 그것으로 걸음을 묶을지 정하면 실행마다 묶음이 달라진다. */
+        [[nodiscard]] bool isScreenshotWaitingForPacket() const;
         /** @brief 시작 씬(`requireStartScene`)이 아직 활성이 아니면 true 입니다 — 로드를 요청하고 기다린다. 못 열면 결과를 정하고 true 입니다. */
         [[nodiscard]] bool holdForStartScene();
         /** @brief 끝 정리를 합니다. 가상 입력과 로그 수집을 떼고 요약 줄과 보고를 씁니다. 한 번만 돕니다. */
@@ -544,6 +544,11 @@ namespace sw
          */
         void holdGameTimeUntilAssetsReady();
         /**
+         * @brief 앞 단계가 바꾼 상태를 그린 표본을 읽으려고 한 프레임 미룬 동안 게임 시간을 멈춥니다(`_drawnSamplePause`). 다음에 단계를 도는 프레임 끝이 풉니다.
+         * @details 흐르게 두면 읽는 단계가 있는 길만 게임이 한 걸음 앞선다(`game.simulation.advance_simulation` 이 두 길의 변환 해시를 견준다). 부하 측정은 멈추지 않는다.
+         */
+        void holdGameTimeForDrawnSample();
+        /**
          * @brief 활성 씬의 등장 디더(도착한 메시가 `MeshComponent::_appear` 동안 서서히 나타나는 램프)를 끝냅니다 — 에셋 일 0 을 기다리는 대기가 붙잡는 프레임마다 부릅니다.
          * @details 부르는 대기는 렌더 정착(`<Screenshot stability="Render">` · `<WaitRenderStable/>`)과 정착 감시 값(`AutomationWatchRegistration::_bRenderStableOrder`, `Assets.Pending`)의 `<WaitUntil>` 이다.
          *          디더는 다 읽힌 메시의 연출인데 에셋 일(`PrimitiveRegistry::countAssetWaiters`)에 세어, 씬을 열 때마다 그 길이(0.4 초 = 24 프레임)를 그리며 기다렸다. 게임 시간을 멈춘 정착 대기는
@@ -561,6 +566,7 @@ namespace sw
         Subscription                  _startPause;        ///< 시작 전 게임 시간 정지 요청(`holdGameTimeUntilStart`)
         Subscription                  _renderStablePause; ///< 렌더 정착을 기다리는 동안의 게임 시간 정지 요청(`holdGameTimeUntilRenderStable`)
         Subscription                  _assetWaitPause;    ///< 에셋 일 0 을 기다리는 동안의 게임 시간 정지 요청(`holdGameTimeUntilAssetsReady`)
+        Subscription                  _drawnSamplePause;  ///< 그린 표본을 읽으려고 미룬 프레임의 게임 시간 정지 요청(`holdGameTimeForDrawnSample`)
         Subscription                  _virtualInput;      ///< `_inputScript` 의 붙임(`InputSubsystem::attachVirtualInput`). 끝(`endRun`)이나 소멸이 풀고, 이 실행이 부른 재생도 함께 떨어진다
         AutomationEvaluator           _evaluator;         ///< 판정 상태 · 비교(실패 · 미확정 · 로그 게이트 · 감시 값 이력). 시간 · 입력은 모른다
         AutomationStepTimeline        _run;               ///< 진행 상태(프레임 · 단계 순번 · 대기 · 시한 · 스크린샷 대기열). 판정은 읽지 않는다

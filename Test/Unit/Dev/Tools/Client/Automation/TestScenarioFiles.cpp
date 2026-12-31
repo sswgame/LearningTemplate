@@ -28,10 +28,8 @@ namespace
     /** @struct AutomationScenarioTestAccess @brief `AutomationScenario` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct AutomationScenarioTestAccess
     {
-        static constexpr const utf8* kIsAdvanceSimulationFrame = "isAdvanceSimulationFrame";
         static constexpr const utf8* kHasDrawnResultReaderFrom = "hasDrawnResultReaderFrom";
 
-        static bool isAdvanceSimulationFrame( const AutomationScenario& self, uint32 frameIndex ) { return test::ReflectedMethod<bool( uint32 )>::call( self, kIsAdvanceSimulationFrame, frameIndex ); }
         static bool hasDrawnResultReaderFrom( const AutomationScenario& self, size_t firstStepIndex ) { return test::ReflectedMethod<bool( size_t )>::call( self, kHasDrawnResultReaderFrom, firstStepIndex ); }
     };
 } // namespace
@@ -216,10 +214,10 @@ SW_TEST_CASE( ScenarioFilesTest, AdvanceSimulationNeedsAFixedFrameTime )
     SW_REQUIRE_EQUAL( size_t{ 2 }, scenario.getSteps().size() );
     SW_EXPECT_EQUAL( scenario.getSteps()[0]._frameIndex + 3u, scenario.getSteps()[1]._frameIndex );
     // 진행 구간은 단계가 도는 프레임을 빼고 그 사이다 - 판정 · 사진 프레임은 늘 보통 프레임이다.
-    SW_EXPECT_FALSE( AutomationScenarioTestAccess::isAdvanceSimulationFrame( scenario, 0 ) );
-    SW_EXPECT_TRUE( AutomationScenarioTestAccess::isAdvanceSimulationFrame( scenario, 1 ) );
-    SW_EXPECT_TRUE( AutomationScenarioTestAccess::isAdvanceSimulationFrame( scenario, 2 ) );
-    SW_EXPECT_FALSE( AutomationScenarioTestAccess::isAdvanceSimulationFrame( scenario, 3 ) );
+    SW_EXPECT_FALSE( scenario.isAdvanceSimulationFrame( 0 ) );
+    SW_EXPECT_TRUE( scenario.isAdvanceSimulationFrame( 1 ) );
+    SW_EXPECT_TRUE( scenario.isAdvanceSimulationFrame( 2 ) );
+    SW_EXPECT_FALSE( scenario.isAdvanceSimulationFrame( 3 ) );
 }
 
 // 진행 프레임 · 누름 길이의 합이 프레임 번호 끝을 넘으면 읽기 오류다 - uint32 덧셈이 감기면 뒤 단계가 앞 프레임에 섰다(변이: 맨 덧셈으로 되돌리면 두 줄 다 읽힌다).
@@ -252,8 +250,11 @@ SW_TEST_CASE( ScenarioFilesTest, RenderedAdvanceKeepsEveryFrameAndWaitIsGone )
                          .has_value() );
     SW_REQUIRE_EQUAL( size_t{ 3 }, scenario.getSteps().size() );
     SW_EXPECT_EQUAL( scenario.getSteps()[0]._frameIndex + 3u, scenario.getSteps()[1]._frameIndex );
-    SW_EXPECT_FALSE( AutomationScenarioTestAccess::isAdvanceSimulationFrame( scenario, 1 ) );
-    SW_EXPECT_FALSE( AutomationScenarioTestAccess::isAdvanceSimulationFrame( scenario, 2 ) );
+    // 그리는 진행도 구간의 모든 프레임이 진행 프레임이다 - 로딩 화면이 게임 시간을 멈춘 프레임을 세지 않게 실행기가 묻는다. 단계 프레임(0 · 3)은 아니다.
+    SW_EXPECT_FALSE( scenario.isAdvanceSimulationFrame( 0 ) );
+    SW_EXPECT_TRUE( scenario.isAdvanceSimulationFrame( 1 ) );
+    SW_EXPECT_TRUE( scenario.isAdvanceSimulationFrame( 2 ) );
+    SW_EXPECT_FALSE( scenario.isAdvanceSimulationFrame( 3 ) );
     // 재지 않는 부하 실행이 걸음을 묶는 구간은 단계 프레임(0 · 3)을 빼고 따로 나온다.
     SW_EXPECT_EQUAL( 0u, scenario.findAdvanceSimulationFramesStartingAt( 1 ) );
     SW_EXPECT_EQUAL( 2u, scenario.findRenderedAdvanceFramesStartingAt( 1 ) );

@@ -51,6 +51,6 @@ namespace sw
     } // namespace
 
     SW_AUTOMATION_STEP( loadWindowBegin, "BeginLoadWindow", &AutomationFrameStatsSteps::runBeginLoadWindow, AutomationStepSchema::of<AutomationNoParams>(), AutomationStepDesc{}.withLoadWindowBegin(), Simulation );
-    SW_AUTOMATION_STEP( frameStatsBegin, "BeginFrameStats", &AutomationFrameStatsSteps::runBegin, AutomationStepSchema::of<AutomationNoParams>(), AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( frameStatsEnd, "EndFrameStats", &AutomationFrameStatsSteps::runEnd, AutomationStepSchema::of<AutomationFileStepParams>(), AutomationStepDesc{}.withFrameHistory(), Render );
+    SW_AUTOMATION_STEP( frameStatsBegin, "BeginFrameStats", &AutomationFrameStatsSteps::runBegin, AutomationStepSchema::of<AutomationNoParams>(), AutomationStepDesc{}.withReadOnly(), Simulation );
+    SW_AUTOMATION_STEP( frameStatsEnd, "EndFrameStats", &AutomationFrameStatsSteps::runEnd, AutomationStepSchema::of<AutomationFileStepParams>(), AutomationStepDesc{}.withReadOnly().withFrameHistory(), Render );
 } // namespace sw

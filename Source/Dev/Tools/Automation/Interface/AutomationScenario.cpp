@@ -490,10 +490,13 @@ namespace sw
 
     bool AutomationScenario::isAdvanceSimulationFrame( uint32 frameIndex ) const
     {
-        for ( const AdvanceSpan& span : _listAdvanceSpan )
+        for ( const vector<AdvanceSpan>* pListSpan : { &_listAdvanceSpan, &_listRenderedAdvanceSpan } )
         {
-            if ( span._firstFrame <= frameIndex && frameIndex < span._firstFrame + span._frameCount )
-                return true;
+            for ( const AdvanceSpan& span : *pListSpan )
+            {
+                if ( span._firstFrame <= frameIndex && frameIndex < span._firstFrame + span._frameCount )
+                    return true;
+            }
         }
         return false;
     }
