@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Identity/IdentityToken.h"
 
@@ -52,6 +53,13 @@ namespace sw
          * @details @p database 는 `initialize` 에 넘긴 것과 같은 객체여야 한다(`usesDatabase`) — 아니면 오류를 남기고 false 입니다(다른 데이터로 조용히 해석하지 않는다).
          */
         bool update( const AppearanceDatabase& database, const Equipment* pEquipment );
+        /**
+         * @brief 다음 `update` 가 걸 해석을 미리 만듭니다. `getResolved` · 이벤트는 그대로다. 입력이 그대로면 다시 만들지 않고, 이어지는 `update` 는 걸기만 합니다. 새로 해석했으면 true 입니다.
+         * @details 새 차림의 부품을 여러 프레임에 걸쳐 준비하는 동안 지난 해석을 읽는 쪽(소켓 · 표면 · 보임)이 흔들리지 않게 한다.
+         */
+        bool prepare( const AppearanceDatabase& database, const Equipment* pEquipment );
+        /** @brief 미리 만든 해석입니다. 없으면 지금 해석입니다. */
+        const ResolvedAppearance& getNextResolved() const { return _next.has_value() ? *_next : _resolved; }
         /** @brief 쌓인 떨어져 나감 이벤트를 꺼냅니다. */
         void takeDetachEvents( vector<AppearanceDetachEvent>& outListEvent );
 
@@ -68,6 +76,7 @@ namespace sw
     private:
         ExpandedAppearance            _spec;
         ResolvedAppearance            _resolved;
+        optional<ResolvedAppearance>  _next; ///< `prepare` 가 만들었고 아직 걸지 않은 해석. 아래 판 번호는 이것이 있으면 이것의 것이다
         vector<AppearanceDetachEvent> _listPendingEvent;
         IdentityToken                 _databaseID;
         const Equipment*              _pLastEquipment;
@@ -75,7 +84,7 @@ namespace sw
         uint32                        _resolvedSpecRevision;
         uint32                        _resolvedDatabaseRevision;
         uint32                        _resolvedEquipmentRevision;
-        uint32                        _resolveCount;
+        uint32                        _resolveCount; ///< `initialize` 뒤 건 해석 수
         uint32                        _resolvedSerial;
     };
 } // namespace sw

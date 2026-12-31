@@ -52,27 +52,6 @@ namespace
 
 namespace
 {
-    /** @brief 부품 풀의 쉬는 목록을 칸으로 읽습니다(`PROPERTY( NoSave )` 개발 구성 칸). */
-    struct SocketPartPoolTestAccess
-    {
-        static constexpr const utf8* kRestingField = "_mapResting";
-        static constexpr const utf8* kManagerField = "_pManager";
-
-        static uint32 getRestingCount( const SocketPartPoolSubsystem& pool, const hashed_string& assetPath )
-        {
-            const auto& mapResting = test::ReflectedFieldRead::readReference<unordered_map<hashed_string, vector<GameObjectHandle>>>( pool, kRestingField );
-            GameObjectManager* const pManager = test::ReflectedFieldRead::readReference<GameObjectManager*>( pool, kManagerField );
-            const auto found = mapResting.find( assetPath );
-            uint32     count = 0;
-            for ( size_t index = 0; found != mapResting.end() && index < found->second.size(); ++index )
-            {
-                const GameObject* pObject = pManager->resolveGameObject( found->second[index] );
-                count += pObject != nullptr && pObject->isPendingDestroy() == false ? 1u : 0u;
-            }
-            return count;
-        }
-    };
-
     struct SocketBindingTestInternal
     {
         static constexpr uint32  kFallFrameCount = 30;   ///< 떨어지는 것을 보는 프레임 수(반 초)
@@ -247,8 +226,8 @@ SW_TEST_CASE( SocketPartPoolTest, StoresDetachedInactivePartsAndRefusesDroppedOn
     SW_EXPECT_TRUE( fixture._pBinding->getState() == SocketBindingState::ReleasedAnimated );
     SW_EXPECT_TRUE( fixture._pUnitScene->getParent() == nullptr );
     SW_EXPECT_FALSE( fixture._pUnit->isActiveSelf() );
-    SW_EXPECT_EQUAL( 1u, SocketPartPoolTestAccess::getRestingCount( pool, sword ) );
-    SW_EXPECT_EQUAL( 0u, SocketPartPoolTestAccess::getRestingCount( pool, hashed_string( "p/axe.prefab.xml" ) ) );
+    SW_EXPECT_EQUAL( 1u, pool.countResting( sword ) );
+    SW_EXPECT_EQUAL( 0u, pool.countResting( hashed_string( "p/axe.prefab.xml" ) ) );
 
     // 앞 주인이 든 핸들은 쉬는 부품도 다음 주인의 부품도 가리키지 않는다. 옛 주인을 지워도 쉬는 부품은 자식이 아니라 남는다.
     SW_EXPECT_TRUE( fixture._manager.resolveGameObject( unit ) == nullptr );
@@ -273,12 +252,12 @@ SW_TEST_CASE( SocketPartPoolTest, StoresDetachedInactivePartsAndRefusesDroppedOn
     SW_EXPECT_FALSE( dropPool.storePart( *dropRig._pUnit, sword ) );
     SW_EXPECT_TRUE( dropRig._pUnit->isActiveSelf() );
 
-    SW_EXPECT_EQUAL( 0u, SocketPartPoolTestAccess::getRestingCount( dropPool, sword ) );
+    SW_EXPECT_EQUAL( 0u, dropPool.countResting( sword ) );
 
     // 지울 예정인 부품도 받지 않는다(떼어 둔 상태여도).
     fixture._manager.destroyGameObject( pTaken );
     SW_EXPECT_FALSE( pool.storePart( *pTaken, sword ) );
-    SW_EXPECT_EQUAL( 0u, SocketPartPoolTestAccess::getRestingCount( pool, sword ) );
+    SW_EXPECT_EQUAL( 0u, pool.countResting( sword ) );
 }
 
 /**

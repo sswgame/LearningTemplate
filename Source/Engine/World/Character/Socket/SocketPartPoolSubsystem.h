@@ -55,6 +55,9 @@ namespace sw
          */
         [[nodiscard]] bool storePart( GameObject& object, const hashed_string& assetPath );
 
+        /** @brief @p assetPath 의 쉬는 부품 수입니다(쉬는 동안 지워진 것은 뺀다). */
+        uint32 countResting( const hashed_string& assetPath ) const;
+
     private:
         PROPERTY( NoSave )
         GameObjectManager* _pManager;

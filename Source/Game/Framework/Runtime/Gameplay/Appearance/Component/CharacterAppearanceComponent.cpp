@@ -125,7 +125,7 @@ namespace sw
     /**
      * @class AppearanceJobSystem
      * @brief 한 프레임에 몰리는 외형의 게임 스레드 일(조립 · 메시 짓기 내기와 걸기)을 프레임당 시간 상한(`CharacterMeshCacheSettings::_frameBudgetMicroseconds`)으로 나눕니다.
-     * @details 먼저 온 것부터 하고, 기다리는 캐릭터는 지난 차림을 그린다. 처음 입는 것은 지난 차림이 없어 입을 때까지 나타나지 않는다(`isOutfitReady` — 언리얼 Mutable 이 생성 전의 몸을 숨기는 자리). 상한이 있는 동안은 시작한 메시 조립을 걸고 나서 새로 조립한다(`isAssembleHeldByMesh`). 하나가 상한보다 길어도 프레임마다 하나는 한다. 첫 차림은 몸과 부품의 두 걸음이고(`assemble`), 부품이 남은 것은 줄 맨 앞을 지킨다. 결정적 실행이나 설정이 없는 범위는 상한이 없어 요청한 프레임에 모두 한다.
+     * @details 먼저 온 것부터 하고, 기다리는 캐릭터는 지난 차림을 그린다. 처음 입는 것은 지난 차림이 없어 입을 때까지 나타나지 않는다(`isOutfitReady` — 언리얼 Mutable 이 생성 전의 몸을 숨기는 자리). 상한이 있는 동안은 시작한 메시 조립을 걸고 나서 새로 조립한다(`isAssembleHeldByMesh`). 하나가 상한보다 길어도 프레임마다 하나는 한다. 조립 하나는 여러 걸음이고(`assemble`), 걸음이 남은 것은 줄 맨 앞을 지킨다. 결정적 실행이나 설정이 없는 범위는 상한이 없어 요청한 프레임에 모두 한다.
      *          리플레이를 기록하거나 트는 동안도 상한이 없다 — 조립은 부품의 물리 바디를 만들고 지우므로 벽시계가 정한 틱에 하면 기록과 재생이 갈린다. 키를 찍을 때는 남은 줄을 먼저 비운다(`finishPendingJobs`).
      *          첫 외형 컴포넌트의 `onRegister` 가 붙이고 마지막의 `onUnregister` 가 뗀다.
      */
@@ -182,8 +182,8 @@ namespace sw
                 _budget.start();
                 appearance.runScheduledAssemble( bLimited );
                 _budget.stop();
-            } while ( appearance._bBodyAssembled == SW_TRUE && _budget.isExhausted() == false );
-            if ( appearance._bBodyAssembled == SW_TRUE )
+            } while ( appearance._bAssembleSplit == SW_TRUE && _budget.isExhausted() == false );
+            if ( appearance._bAssembleSplit == SW_TRUE )
                 enqueue( appearance );
         }
 
@@ -209,9 +209,9 @@ namespace sw
                 _budget.start();
                 bRanJob = pAppearance->runQueuedJob( manager, _budget.isUnlimited() == false ) || bRanJob;
                 _budget.stop();
-                if ( pAppearance->_bBodyAssembled == SW_TRUE )
+                if ( pAppearance->_bAssembleSplit == SW_TRUE )
                 {
-                    // 부품이 남았다. 자리를 지켜, 시간이 남았으면 바로 잇고 아니면 다음 프레임에 먼저 잇는다.
+                    // 걸음이 남았다. 자리를 지켜, 시간이 남았으면 바로 잇고 아니면 다음 프레임에 먼저 잇는다.
                     pAppearance->_bJobQueued = SW_TRUE;
                     continue;
                 }
@@ -422,7 +422,7 @@ namespace sw
                 return pComponent;
             }
 
-            /** @brief 소켓 부품 프리팹 @p asset 을 파생 오브젝트로 스폰하고 @p material 을 입힙니다(비면 프리팹의 것). 에셋 서비스가 없거나 못 스폰하면 nullptr 입니다. */
+            /** @brief 소켓 부품 프리팹 @p asset 을 파생 오브젝트로 스폰하고 @p material 을 입히고(비면 프리팹의 것) 소켓 바인딩을 답니다. 에셋 서비스가 없거나 못 스폰하면 nullptr 입니다. */
             static GameObject* spawnSocketPrefab( GameObjectManager& manager, const hashed_string& asset, const hashed_string& material, const hashed_string& partName )
             {
                 GameObject* const pObject = PrefabCache::spawnInScene( manager, asset.view(), SpawnLifetime::Derived, partName.c_str() );
@@ -432,6 +432,8 @@ namespace sw
                     forEachMesh( *pObject, [&material]( MeshComponent& mesh )
                     { mesh.setMaterialPath( material.view() ); } );
                 }
+                if ( pObject != nullptr && pObject->getComponent<SocketAttachmentComponent>() == nullptr )
+                    (void)pObject->addComponent<SocketAttachmentComponent>();
                 return pObject;
             }
 
@@ -953,8 +955,6 @@ namespace sw
             }
             pObject->setTransient( true ); // 놓은 부품도 상태(이 컴포넌트)에서 다시 세운다
             SocketAttachmentComponent* pBinding = pObject->getComponent<SocketAttachmentComponent>();
-            if ( pBinding == nullptr )
-                pBinding = pObject->addComponent<SocketAttachmentComponent>();
             if ( pBinding != nullptr && pBinding->resumeReleasedPhysics( released._world ) )
             {
                 released._object = pObject->getHandle();
@@ -1115,6 +1115,8 @@ namespace sw
         , _bSeenInFirstPerson{ SW_FALSE }
         , _bJobQueued{ SW_FALSE }
         , _bBodyAssembled{ SW_FALSE }
+        , _bAssembleSplit{ SW_FALSE }
+        , _bSplitInterrupted{ SW_FALSE }
         , _surface{}
         , _skinBake{}
         , _assembledKey{}
@@ -1226,8 +1228,8 @@ namespace sw
             pManager->getPrimitiveRegistry().removeAssetWaiter( this );
         _meshAssembly.cancel();
         _bAssembleScheduled = SW_FALSE; // 줄에 선 조립은 끝난 오브젝트에 부품을 세우지 않는다
-        _bBodyAssembled     = SW_FALSE;
-        _bStarted           = SW_FALSE;
+        resetAssembleSplit();
+        _bStarted = SW_FALSE;
         _restore.close();
         Component::onEndPlay();
     }
@@ -1248,8 +1250,8 @@ namespace sw
         _meshAssembly.cancel();
         _assembledKey.reset(); // 메시 조립을 버렸다 — 다시 등록한 뒤의 조립은 처음부터 한다
         _firstPersonSubscription.reset();
-        _bJobQueued     = SW_FALSE; // 줄은 매니저의 것이다 — 마지막 컴포넌트가 떠나면 줄도 사라진다
-        _bBodyAssembled = SW_FALSE;
+        _bJobQueued = SW_FALSE; // 줄은 매니저의 것이다 — 마지막 컴포넌트가 떠나면 줄도 사라진다
+        resetAssembleSplit();
         manager.releaseFrameSystem<AppearanceJobSystem>();
         manager.releaseFrameSystem<AppearanceReloadSystem>();
         Component::onUnregister( manager );
@@ -1466,7 +1468,7 @@ namespace sw
         if ( bRestored == false )
             return;
         _assembledKey.reset(); // 복원이 몸 · 부품의 값을 되돌렸을 수 있다
-        _bBodyAssembled                   = SW_FALSE;
+        resetAssembleSplit();
         _bAssembleScheduled               = SW_FALSE; // 줄에 서 있었어도 아래가 새로 예약한다
         GameObjectManager* const pManager = findMutableManager();
         if ( _bStarted == SW_FALSE || pManager == nullptr )
@@ -1631,7 +1633,7 @@ namespace sw
             removeParts( true ); // 풀 반환은 틱 밖이다 — 소켓에서 떼기를 바로 한다
             _bPartsStripped     = _bStarted;
             _bAssembleScheduled = SW_FALSE;
-            _bBodyAssembled     = SW_FALSE;
+            resetAssembleSplit();
             setCanEverTick( true ); // 다시 켜진 첫 틱이 입힌다(`_bPartsStripped`)
         }
         _releasedParts.destroyAll( findMutableManager() );
@@ -1931,7 +1933,7 @@ namespace sw
 
     void CharacterAppearanceComponent::requestAssemble()
     {
-        _bBodyAssembled             = SW_FALSE; // 입력이 바뀌었다. 반만 입은 첫 차림은 새 입력으로 처음부터 한다
+        restartAssembleSplit();
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr || _bAssembleScheduled == SW_TRUE )
             return;
@@ -1943,12 +1945,26 @@ namespace sw
 
     void CharacterAppearanceComponent::requestAssemble( TickContext& context )
     {
-        _bBodyAssembled = SW_FALSE;
+        restartAssembleSplit();
         if ( _bAssembleScheduled == SW_TRUE )
             return;
         _bAssembleScheduled = SW_TRUE;
         context.deferPostTickOnComponent( *this, []( CharacterAppearanceComponent& appearance, GameObjectManager& manager )
         { appearance.startScheduledAssemble( manager, true ); } );
+    }
+
+    void CharacterAppearanceComponent::resetAssembleSplit()
+    {
+        _bBodyAssembled    = SW_FALSE;
+        _bAssembleSplit    = SW_FALSE;
+        _bSplitInterrupted = SW_FALSE;
+    }
+
+    void CharacterAppearanceComponent::restartAssembleSplit()
+    {
+        const bool bInterrupted = _bAssembleSplit == SW_TRUE || _bSplitInterrupted == SW_TRUE;
+        resetAssembleSplit();
+        _bSplitInterrupted = bInterrupted ? SW_TRUE : SW_FALSE;
     }
 
     void CharacterAppearanceComponent::startScheduledAssemble( GameObjectManager& manager, bool bCanWait )
@@ -1988,8 +2004,8 @@ namespace sw
         const bool bAssembled = _bAssembleScheduled == SW_TRUE;
         if ( bAssembled )
             runScheduledAssemble( bLimited );
-        if ( _bBodyAssembled == SW_TRUE )
-            return true; // 부품이 남았다. 아직 요청하지 않은 메시의 걸음은 없다
+        if ( _bAssembleSplit == SW_TRUE )
+            return true; // 걸음이 남았다. 아직 요청하지 않은 메시의 걸음은 없다
         // 차림이 바뀐 조립은 앞의 메시 짓기를 버렸고, 같은 차림이면 짓던 것이 그대로 남아 있다.
         return runMeshAssemblyStep( manager, bLimited ) || bAssembled || bStepped;
     }
@@ -2005,11 +2021,12 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.Appearance.assemble" );
         setCanEverTick( true ); // 표면 · 피부 층 · 걸기 대기를 틱이 본다. 할 일이 없으면 다음 틱이 다시 끈다
         // 일찍 돌아가도(몸 · 데이터 없음) 이 판은 한 번 시도했다 — 적지 않으면 낡은 소켓 때문에 리로드 대조가 매 프레임 다시 조립한다.
-        const uint32 epoch              = SharedAssetCacheLookup::getReloadEpoch();
-        const bool   bBodyReady         = _bBodyAssembled == SW_TRUE && _checkedReloadEpoch == epoch;
-        _checkedReloadEpoch             = epoch;
-        _bPartsStripped                 = SW_FALSE;
-        _bBodyAssembled                 = SW_FALSE;
+        const uint32 epoch      = SharedAssetCacheLookup::getReloadEpoch();
+        const bool   bBodyReady = _bBodyAssembled == SW_TRUE && _checkedReloadEpoch == epoch;
+        const bool   bCanSplit  = bLimited && _bSplitInterrupted == SW_FALSE;
+        _checkedReloadEpoch     = epoch;
+        _bPartsStripped         = SW_FALSE;
+        resetAssembleSplit();
         GameObjectManager*     pManager = findMutableManager();
         SkeletalMeshComponent* pBody    = getOwner().getComponent<SkeletalMeshComponent>();
         // 미리보기 입히기는 창이 준 데이터만, 아니면 게임 서비스만 본다(`previewSelection`) — 한쪽이 없다고 다른 쪽으로 물러서지 않는다.
@@ -2029,15 +2046,16 @@ namespace sw
         const bool                    bResumes = bBodyReady && _taskUnit == TComponentHandle<SkeletalMeshComponent>{ pBody };
         if ( bResumes == false )
         {
-            if ( assembleBody( *pManager, *pBody, *pDatabase, listDetachEvent ) == false )
+            if ( assembleBody( *pManager, *pBody, *pDatabase, bCanSplit, listDetachEvent ) == false )
                 return;
             // 해석이 장비를 벗겨 조립을 다시 부른 것(`_bAssembleScheduled`)은 나누지 않는다. 그 요청이 새 해석을 다시 확인한다.
             const bool bFirstOutfit = _assembledKey.has_value() == false && _listSpawnedPart.empty();
-            const bool bSplits      = bLimited && bFirstOutfit && _bAssembleScheduled == SW_FALSE;
+            const bool bSplits      = bCanSplit && bFirstOutfit && _bAssembleScheduled == SW_FALSE;
             if ( bSplits )
             {
                 registerSocketTask( *pBody ); // 입을 때까지 몸을 숨기는 준비 질의
                 _bBodyAssembled     = SW_TRUE;
+                _bAssembleSplit     = SW_TRUE;
                 _bAssembleScheduled = SW_TRUE;
                 return;
             }
@@ -2045,7 +2063,8 @@ namespace sw
         assembleParts( *pManager, *pBody, listDetachEvent );
     }
 
-    bool CharacterAppearanceComponent::assembleBody( GameObjectManager& manager, SkeletalMeshComponent& body, const AppearanceDatabase& database, vector<AppearanceDetachEvent>& outListDetachEvent )
+    bool CharacterAppearanceComponent::assembleBody( GameObjectManager& manager, SkeletalMeshComponent& body, const AppearanceDatabase& database, bool bCanSplit,
+                                                     vector<AppearanceDetachEvent>& outListDetachEvent )
     {
         {
             SW_PROFILE_SCOPE( "GT.Appearance.assemble.resolve" );
@@ -2058,10 +2077,25 @@ namespace sw
                 pWorn->setCharacterSpec( spec );
             CharacterAppearanceComponentInternal::applySlotOverrides( _listSlotOverride, spec._listSlot );
             // 해석은 외형 상태 하나가 한다 — 장비 덮어쓰기와 떨어져 나감 판정이 같은 길을 지난다. 데이터 서비스가 바뀌었으면(다시 띄움) 처음부터 다시 잡는다.
-            if ( _state.usesDatabase( database ) == false )
+            const bool bKeepsResolved = _state.usesDatabase( database );
+            if ( bKeepsResolved == false )
                 _state.initialize( database, spec );
             else
                 _state.setSpec( spec );
+            // 새 소켓 부품은 바꾸기 전에 하나씩 세워 쉬게 한다. 그동안 지난 해석 · 부품은 그대로라 지난 차림이 보인다.
+            // 데이터가 바뀌어 지난 해석을 비웠으면 남은 부품이 가리킬 해석이 없고, 해석이 조립을 다시 불렀으면 그 요청이 새로 푼다 — 둘 다 준비하지 않고 바로 바꾼다.
+            const bool bLookIntact = bKeepsResolved || _listSpawnedPart.empty();
+            const bool bPrepares   = bCanSplit && bLookIntact && _bAssembleScheduled == SW_FALSE;
+            if ( bPrepares )
+            {
+                (void)_state.prepare( database, _pEquipment );
+                if ( prepareSocketPart( manager ) )
+                {
+                    _bAssembleSplit     = SW_TRUE;
+                    _bAssembleScheduled = SW_TRUE;
+                    return false;
+                }
+            }
             (void)_state.update( database, _pEquipment ); // 바뀐 것이 없으면 지난 해석을 그대로 쓴다
             _state.takeDetachEvents( outListDetachEvent );
         }
@@ -2100,6 +2134,35 @@ namespace sw
         }
         _socketBoneRequirement = body.requireBones( std::move( listSocketBone ) );
         return true;
+    }
+
+    bool CharacterAppearanceComponent::prepareSocketPart( GameObjectManager& manager ) const
+    {
+        using Internal = CharacterAppearanceComponentInternal;
+        SW_PROFILE_SCOPE( "GT.Appearance.prepareSocketPart" );
+        SocketPartPoolSubsystem& pool = manager.getSubsystem<SocketPartPoolSubsystem>();
+        vector<hashed_string>    listNeededKey; // 양손에 같은 단검이면 같은 열쇠가 둘이다
+        for ( const ResolvedPart& part : _state.getNextResolved()._listPart )
+        {
+            if ( part._type != AppearancePartType::SocketPrefab || part._asset.empty() )
+                continue;
+            const bool bWorn = ContainerUtil::containsIf( _listSpawnedPart, [&manager, &part]( const SpawnedPart& spawned )
+            { return Internal::isSamePart( part, spawned._owner, spawned._partName, spawned._asset, spawned._material ) && manager.resolveGameObject( spawned._object ) != nullptr; } );
+            if ( bWorn )
+                continue;
+            const hashed_string poolKey = Internal::makePoolKey( part._asset, part._material );
+            listNeededKey.push_back( poolKey );
+            const int32 neededCount = ContainerUtil::countIf( listNeededKey, [&poolKey]( const hashed_string& key )
+            { return key == poolKey; } );
+            if ( pool.countResting( poolKey ) >= static_cast<uint32>( neededCount ) )
+                continue;
+            GameObject* const pObject = Internal::spawnSocketPrefab( manager, part._asset, part._material, part._partName );
+            if ( pObject != nullptr && pool.storePart( *pObject, poolKey ) )
+                return true;
+            manager.destroyGameObject( pObject ); // 풀이 받지 않으면 바꿀 때 세운다
+            return false;
+        }
+        return false;
     }
 
     void CharacterAppearanceComponent::assembleParts( GameObjectManager& manager, SkeletalMeshComponent& body, const vector<AppearanceDetachEvent>& listDetachEvent )
@@ -2454,8 +2517,6 @@ namespace sw
                 pObject = manager.getSubsystem<SocketPartPoolSubsystem>().takePart( Internal::makePoolKey( part._asset, part._material ) );
                 if ( pObject == nullptr )
                     pObject = Internal::spawnSocketPrefab( manager, part._asset, part._material, part._partName );
-                if ( pObject != nullptr && pObject->getComponent<SocketAttachmentComponent>() == nullptr )
-                    (void)pObject->addComponent<SocketAttachmentComponent>();
                 spawned._bPooled = SW_TRUE;
             }
             else if ( part.isSkinnedFollower() )

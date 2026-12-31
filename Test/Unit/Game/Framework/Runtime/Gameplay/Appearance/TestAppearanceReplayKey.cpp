@@ -15,6 +15,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
+#include "Engine/World/Character/Socket/SocketPartPoolSubsystem.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -905,7 +906,7 @@ SW_TEST_CASE( AppearanceSocketPartTest, FirstOutfitsAreSplitAndHiddenUntilWorn )
     size_t largestStep  = 0;
     size_t wornCount    = Fixture::kCount;
     size_t waitingCount = 0; // 기다리는 몸을 본 수(모든 프레임)
-    for ( size_t frame = 0; frame < 3 * Fixture::kCount && wornCount < crowd._listKnight.size(); ++frame )
+    for ( size_t frame = 0; frame < 6 * Fixture::kCount && wornCount < crowd._listKnight.size(); ++frame )
     {
         crowd.update();
         size_t nowWorn = 0;
@@ -960,7 +961,7 @@ SW_TEST_CASE( AppearanceSocketPartTest, FirstOutfitAssemblesBodyThenParts )
         crowd.spawnKnights();
         SW_REQUIRE_TRUE( crowd._listKnight.size() == 2 * Fixture::kCount );
         CharacterAppearanceComponent& knight = *crowd._listKnight[Fixture::kCount];
-        for ( size_t frame = 0; frame < Fixture::kCount && isBodyAssembled( knight ) == false; ++frame )
+        for ( size_t frame = 0; frame < 2 * Fixture::kCount && isBodyAssembled( knight ) == false; ++frame )
         {
             crowd.update();
         }
@@ -983,7 +984,7 @@ SW_TEST_CASE( AppearanceSocketPartTest, FirstOutfitAssemblesBodyThenParts )
             crowd._pManager->finishFrameSystemJobs();
             SW_EXPECT_EQUAL( 1u, knight.getAssembleCount() );
         }
-        for ( size_t frame = 0; frame < 4 * Fixture::kCount; ++frame )
+        for ( size_t frame = 0; frame < 6 * Fixture::kCount; ++frame )
         {
             crowd.update();
         }
@@ -994,6 +995,79 @@ SW_TEST_CASE( AppearanceSocketPartTest, FirstOutfitAssemblesBodyThenParts )
         SW_EXPECT_TRUE( look._bBoard == ( interruption != Interruption::ChangeSelection ) );
         SW_EXPECT_TRUE( knight.getOwner().getComponent<SkeletalMeshComponent>()->getFadeAlpha() > 0.0f );
     }
+}
+
+/**
+ * @brief [AppearanceSocketPartTest] 결함: 갈아입기는 새 무기의 프리팹 스폰까지 한 걸음이라(약 1.1 ms) 프레임의 시간 상한을 혼자 넘겼다. 새 부품을 먼저 세워 쉬게 하고, 그동안 지난 차림을 그대로 두고, 한 번에 바꾼다.
+ * @details 준비 뒤에 선택을 되돌리면 바꾸지 않고 끝난다. 변이: 준비 걸음을 빼면 방패가 풀에 쉬는 프레임이 없고, 준비 때 해석을 걸면 방패 없이 해석의 부품 수가 바뀐다.
+ */
+SW_TEST_CASE( AppearanceSocketPartTest, OutfitChangePreparesNewPartBeforeSwapping )
+{
+    using Fixture = AppearanceCrowdFixture;
+    SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" ); // 몸 부품이 없는 차림이다(소켓과 부품만 본다)
+    for ( const bool bCancels : { false, true } )
+    {
+        Fixture crowd{ false };
+        SW_REQUIRE_TRUE( crowd._listKnight.size() == Fixture::kCount );
+        CharacterAppearanceComponent& knight   = *crowd._listKnight[0];
+        const hashed_string           partKey  = knight.getResolvedAppearance()._listPart[0]._asset; // 칼과 방패가 같은 프리팹이다
+        SocketPartPoolSubsystem&      partPool = crowd._pManager->getSubsystem<SocketPartPoolSubsystem>();
+        crowd.dropShields();
+        for ( size_t frame = 0; frame < 2 * Fixture::kCount; ++frame )
+        {
+            crowd.update();
+        }
+        SW_REQUIRE_TRUE( crowd.countChanged() == Fixture::kCount );
+        for ( size_t index = 0; index < Fixture::kCount; ++index )
+        {
+            crowd._pManager->destroyGameObject( partPool.takePart( partKey ) ); // 벗은 방패를 비워 새로 세워야 한다
+        }
+        SW_REQUIRE_EQUAL( 0u, partPool.countResting( partKey ) );
+        const uint32           assembleCount = knight.getAssembleCount();
+        const size_t           partCount     = knight.getResolvedAppearance()._listPart.size();
+        const GameObjectHandle blade         = knight.findPartObject( hashed_string( "Blade" ) );
+
+        knight.setSlotItem( hashed_string( "OffHand" ), hashed_string( "shield" ) );
+        for ( size_t frame = 0; frame < Fixture::kCount && partPool.countResting( partKey ) == 0; ++frame )
+        {
+            crowd.update();
+        }
+        SW_EXPECT_EQUAL( 1u, partPool.countResting( partKey ) );
+        SW_EXPECT_EQUAL( assembleCount, knight.getAssembleCount() );
+        SW_EXPECT_EQUAL( partCount, knight.getResolvedAppearance()._listPart.size() );
+        SW_EXPECT_FALSE( crowd.makeLook( knight )._bBoard );
+        SW_EXPECT_TRUE( crowd.makeLook( knight )._bBladeAttached );
+
+        if ( bCancels )
+            knight.setSlotItem( hashed_string( "OffHand" ) );
+        for ( size_t frame = 0; frame < Fixture::kCount; ++frame )
+        {
+            crowd.update();
+        }
+        SW_EXPECT_TRUE( crowd.makeLook( knight )._bBoard == ( bCancels == false ) );
+        SW_EXPECT_TRUE( crowd.makeLook( knight )._bBladeAttached );
+        SW_EXPECT_TRUE( knight.findPartObject( hashed_string( "Blade" ) ) == blade );
+        SW_EXPECT_EQUAL( assembleCount + ( bCancels ? 0u : 1u ), knight.getAssembleCount() );
+        SW_EXPECT_EQUAL( bCancels ? 1u : 0u, partPool.countResting( partKey ) );
+    }
+}
+
+/** @brief [AppearanceSocketPartTest] 결함: 나눠 입는 사이에 입력이 바뀌면 늘 처음부터 다시 나눠, 프레임마다 다시 고르는 첫 차림은 영영 끝나지 않았다. 바뀐 뒤의 조립은 나누지 않는다. */
+SW_TEST_CASE( AppearanceSocketPartTest, FirstOutfitRequestedEveryFrameStillFinishes )
+{
+    using Fixture = AppearanceCrowdFixture;
+    SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" ); // 몸 부품이 없는 차림이다(소켓과 부품만 본다)
+    Fixture crowd{ false };
+    crowd.spawnKnights();
+    SW_REQUIRE_TRUE( crowd._listKnight.size() == 2 * Fixture::kCount );
+    CharacterAppearanceComponent& knight = *crowd._listKnight[Fixture::kCount];
+    for ( size_t frame = 0; frame < 2 * Fixture::kCount && knight.getAssembleCount() == 0; ++frame )
+    {
+        crowd.update();
+        knight.setPreset( hashed_string( "Knight" ) );
+    }
+    SW_EXPECT_TRUE( knight.getAssembleCount() > 0 );
+    SW_EXPECT_TRUE( crowd.makeLook( knight )._bBladeAttached && crowd.makeLook( knight )._bBoard );
 }
 
 /** @brief [AppearanceSocketPartTest] 결함: 첫 조립이 건 본 비율 작업을 같은 조립의 소켓 작업 등록이 풀어, 비율은 두 번째 조립부터야 걸렸다 */
