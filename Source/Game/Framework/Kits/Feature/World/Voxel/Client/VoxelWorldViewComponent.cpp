@@ -54,9 +54,6 @@ namespace sw
         explicit VoxelWorldViewComponent( GameObject& owner );
         ~VoxelWorldViewComponent() override;
 
-        FUNCTION( Watch = "Voxel.PendingMeshes", Tooltip = "Chunks in view that are not loaded yet or whose mesh is older than the world" )
-        int32 getPendingMeshCount() const { return _pendingMeshCount; }
-
     protected:
         /** @brief 플레이가 끝날 때 세운 청크를 모두 걷습니다. 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
         void destroyViews( GameObjectManager& manager ) override;
@@ -92,8 +89,8 @@ namespace sw
         SimulationViewSync<uint32> _cartViews; ///< 칸 0 이 수레다
         PROPERTY( NoSave )
         vector<const VoxelWorld::Chunk*> _listResidentChunk; ///< 이번 프레임 그릴 범위의 올라온 청크(없으면 nullptr, 칸은 z 행 × 한 변 + x). 다시 메싱 차례가 월드를 다시 찾지 않는다(용량 재사용)
-        PROPERTY( NoSave )
-        int32 _pendingMeshCount; ///< 마지막 걸음에 아직 새 메시를 얻지 못한 청크 수
+        PROPERTY( NoSave, ReadOnly, Watch = "Voxel.PendingMeshes", Tooltip = "Chunks in view that are not loaded yet or whose mesh is older than the world" )
+        int32 _pendingMeshCount{ 0 }; ///< 마지막 걸음에 아직 새 메시를 얻지 못한 청크 수
         PROPERTY( NoSave )
         VoxelAtlasGridValidation _atlasGate; ///< 블록 머티리얼 아틀라스 칸 검사(월드당 한 번). 카탈로그가 정본이다
         PROPERTY( NoSave )
@@ -107,7 +104,6 @@ namespace sw
         , _mobViews{}
         , _cartViews{}
         , _listResidentChunk{}
-        , _pendingMeshCount{ 0 }
         , _atlasGate{}
         , _bPrefabInvalid{ SW_FALSE }
         , _reserved{ 0 }

@@ -1,57 +1,13 @@
 #include "pch.h"
 
-#include "Core/Base/Macros.h"
-#include "Core/Base/TypeAliases.h"
+#include "Game/Framework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationNetSessionComponent.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
-#include "Game/Framework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplicationClient.h"
-#include "Game/Framework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplicationServer.h"
-#include "Game/Framework/Runtime/Base/Network/NetSessionComponent.h"
-
-#include "Foundation/Reflection/ReflectionMacros.h"
-
 namespace sw
 {
-    class NetMessageRouter;
-
-    /**
-     * @class PairedAnimationNetSessionComponent
-     * @brief 씬 하나의 페어드 애니메이션 복제를 게임 네트워크 세션에 잇습니다. 자세한 계약은 파일 머리말을 보세요.
-     */
-    REFLECT( Category = "Network", DisplayName = "Paired Animation Net Session", Tooltip = "Replicates this scene's paired animation sessions over the game's network session" )
-    class PairedAnimationNetSessionComponent : public NetSessionComponent
-    {
-    public:
-        REFLECT_BODY();
-
-        static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 세션 갱신(프레임 시스템 단계) 뒤에 보낸다 — 마지막 그룹에서 돈다.
-
-        explicit PairedAnimationNetSessionComponent( GameObject& owner );
-        ~PairedAnimationNetSessionComponent() override = default;
-
-        FUNCTION( Watch = "PairedAnimationNet.Restored", Tooltip = "Server session states this client restored (a late join and a correction count too)" )
-        uint32 getRestoredCount() const { return _client.getStats()._appliedCount; }
-        FUNCTION( Watch = "PairedAnimationNet.Rejected", Tooltip = "Server session states this client could not restore (asset, role count or participant mismatch)" )
-        uint32 getRejectedCount() const { return _client.getStats()._rejectedCount; }
-
-    protected:
-        void onNetSessionBegin( const SceneNetContext& link, GameObjectManager& manager, const SceneIterationKey& key ) override;
-        void updateNetSession( GameObjectManager& manager ) override;
-
-    private:
-        /** @brief 누적 셈을 `paired_animation` 줄로 올립니다(`reportReplicaStats`, Profiler 탭의 `replicas=` 표). */
-        void reportPairedAnimationStats();
-
-    private:
-        PROPERTY( NoSave )
-        PairedAnimationReplicationServer _server;
-        PROPERTY( NoSave )
-        PairedAnimationReplicationClient _client;
-    };
-
     PairedAnimationNetSessionComponent::PairedAnimationNetSessionComponent( GameObject& owner )
         : NetSessionComponent{ owner }
         , _server{}
@@ -81,5 +37,3 @@ namespace sw
         reportPairedAnimationStats();
     }
 } // namespace sw
-
-#include "PairedAnimationNetSessionComponent.cpp.gen.inl"

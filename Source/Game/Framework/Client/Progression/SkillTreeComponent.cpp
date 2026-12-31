@@ -1,13 +1,8 @@
-/**
- * @file SkillTreeComponent.cpp
- * @brief 조작 캐릭터의 스킬 트리 화면을 여는 클라이언트 컴포넌트입니다. 랭크 규칙은 같은 오브젝트의 `CharacterGrowthComponent` 가 판정합니다.
- */
 #include "pch.h"
 
+#include "Game/Framework/Client/Progression/SkillTreeComponent.h"
+
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Macros.h"
-#include "Core/Base/TypeAliases.h"
-#include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -15,68 +10,15 @@
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 
-#include "Game/Framework/Client/Panel/RowPanelComponent.h"
-#include "Game/Framework/Client/Panel/RowPanelScreen.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/CharacterGrowthComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectTypeName.h"
-#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {
-    /**
-     * @class SkillTreeComponent
-     * @brief 트리의 스킬마다 올리기 줄과(랭크가 있으면) 내리기 줄을 보입니다. 올릴 수 없는 줄은 까닭(`SkillResult`)을 적고 끕니다.
-     * @details 진화 분기 · 되돌리기 줄은 프리셋 줄 뒤에 붙습니다. 분기를 고르는 것이 확인이고 화면을 닫으면 취소입니다.
-     */
-    REFLECT( Category = "UI", DisplayName = "Skill Tree", Tooltip = "Opens the skill tree screen of the character on this object" )
-    class SkillTreeComponent : public ButtonRowPanelComponent
-    {
-    public:
-        REFLECT_BODY();
-        SW_REGISTERED_COMPONENT( SkillTreeComponent );
-
-        static constexpr int32 kPresetSlotCount = 2;
-
-        explicit SkillTreeComponent( GameObject& owner );
-        ~SkillTreeComponent() override;
-
-        /** @brief 스킬 트리 화면을 엽니다. 이미 열렸거나 성장 컴포넌트가 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
-        bool openSkillTree();
-        /** @brief 화면의 줄 @p row 를 누릅니다(개발 명령 · 시나리오도 이 길로 고른다). */
-        [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
-        bool pickSkillRow( int32 row );
-
-        FUNCTION( Watch = "SkillTree.Open", Tooltip = "Whether the skill tree screen of the target is open" )
-        bool isScreenOpen() const { return hasOpenScreen(); }
-
-        // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.
-        // @p id 는 스킬 id, @p argument 는 트리 · 프리셋 칸 · 진화 갈래 번호다. 규칙이 거절하면 false 다.
-        FUNCTION( Category = "Skill Tree Row", Tooltip = "Raise the skill id by one rank" )
-        bool rankUp( const hashed_string& id, int32 argument );
-        FUNCTION( Category = "Skill Tree Row", Tooltip = "Lower the skill id by one rank" )
-        bool rankDown( const hashed_string& id, int32 argument );
-        FUNCTION( Category = "Skill Tree Row", Tooltip = "Reset the skill tree of index argument" )
-        bool resetTree( const hashed_string& id, int32 argument );
-        FUNCTION( Category = "Skill Tree Row", Tooltip = "Save the skill ranks to the preset slot argument" )
-        bool savePreset( const hashed_string& id, int32 argument );
-        FUNCTION( Category = "Skill Tree Row", Tooltip = "Apply the preset slot argument" )
-        bool loadPreset( const hashed_string& id, int32 argument );
-        FUNCTION( Category = "Skill Tree Row", Tooltip = "Evolve the skill id along the branch of index argument" )
-        bool evolve( const hashed_string& id, int32 argument );
-        FUNCTION( Category = "Skill Tree Row", Tooltip = "Revert the evolved skill id" )
-        bool devolve( const hashed_string& id, int32 argument );
-
-    private:
-        void openFromButton() override { (void)openSkillTree(); }
-        /** @brief 지금 줄 목록을 만듭니다. 첫 줄은 남은 점수입니다. */
-        void populateRows( vector<PanelRow>& outListRow );
-    };
-
     namespace
     {
         struct SkillTreeComponentInternal
@@ -123,7 +65,7 @@ namespace sw
     {
         UISubsystem* const pUI      = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         const bool         bCanOpen = pUI != nullptr && getOwner().getComponent<CharacterGrowthComponent>() != nullptr;
-        if ( bCanOpen == false || isScreenOpen() )
+        if ( bCanOpen == false || hasOpenScreen() )
             return false;
         return openPanelScreen<&SkillTreeComponent::populateRows>( *pUI, *this );
     }
@@ -216,11 +158,6 @@ namespace sw
         }
     }
 
-    bool SkillTreeComponent::pickSkillRow( int32 row )
-    {
-        return RowPanelScreen::pressRow<&SkillTreeComponent::populateRows>( *this, row );
-    }
-
     bool SkillTreeComponent::rankUp( const hashed_string& id, int32 /*argument*/ )
     {
         CharacterGrowthComponent* const pGrowth = getOwner().getComponent<CharacterGrowthComponent>();
@@ -265,5 +202,3 @@ namespace sw
         return pGrowth != nullptr && pGrowth->devolveSkill( id );
     }
 } // namespace sw
-
-#include "SkillTreeComponent.cpp.gen.inl"

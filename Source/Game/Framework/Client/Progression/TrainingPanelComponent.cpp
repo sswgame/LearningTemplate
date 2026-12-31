@@ -1,12 +1,7 @@
-/**
- * @file TrainingPanelComponent.cpp
- * @brief 조작 캐릭터의 수련 화면을 여는 클라이언트 컴포넌트입니다. 시작 · 비용 · 피로 · 시험 규칙은 같은 오브젝트의 `TrainingComponent` 가 판정합니다.
- */
 #include "pch.h"
 
-#include "Core/Base/Macros.h"
-#include "Core/Base/TypeAliases.h"
-#include "Core/Container/vector.h"
+#include "Game/Framework/Client/Progression/TrainingPanelComponent.h"
+
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -14,57 +9,15 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Client/Panel/RowPanelComponent.h"
-#include "Game/Framework/Client/Panel/RowPanelScreen.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/TrainingComponent.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectTypeName.h"
-#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {
-    /**
-     * @class TrainingPanelComponent
-     * @brief 머리 줄(승급 · 피로 · 진행) 아래에 과정마다 시작 줄과(시험 표적이 있으면) 측정 기록 줄, 반복 전환 줄, 그만두기 줄을 보입니다.
-     *        시작할 수 없는 과정은 까닭(`TrainingResult`)을 적고 끕니다.
-     */
-    REFLECT( Category = "UI", DisplayName = "Training Panel", Tooltip = "Opens the training screen of the character on this object" )
-    class TrainingPanelComponent : public RowPanelComponent
-    {
-    public:
-        REFLECT_BODY();
-        SW_REGISTERED_COMPONENT( TrainingPanelComponent );
-
-        explicit TrainingPanelComponent( GameObject& owner );
-        ~TrainingPanelComponent() override;
-
-        /** @brief 수련 화면을 엽니다. 이미 열렸거나 수련 컴포넌트가 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
-        bool openTraining();
-        /** @brief 화면의 줄 @p row 를 누릅니다(개발 명령 · 시나리오도 이 길로 고른다). */
-        [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
-        bool pickTrainingRow( int32 row );
-
-        FUNCTION( Watch = "Training.Open", Tooltip = "Whether the training screen of the target is open" )
-        bool isScreenOpen() const { return hasOpenScreen(); }
-
-        // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.
-        // @p id 는 훈련 id 다. 규칙이 거절하면 false 다.
-        FUNCTION( Category = "Training Row", Tooltip = "Start the drill id" )
-        bool startDrill( const hashed_string& id, int32 argument );
-        FUNCTION( Category = "Training Row", Tooltip = "Turn the idle repeat of drills on or off" )
-        bool toggleRepeat( const hashed_string& id, int32 argument );
-        FUNCTION( Category = "Training Row", Tooltip = "Cancel the running drill" )
-        bool cancelDrill( const hashed_string& id, int32 argument );
-
-    private:
-        /** @brief 지금 줄 목록을 만듭니다. */
-        void populateRows( vector<PanelRow>& outListRow );
-    };
-
     TrainingPanelComponent::TrainingPanelComponent( GameObject& owner )
         : RowPanelComponent{ owner }
     {
@@ -76,7 +29,7 @@ namespace sw
     {
         UISubsystem* const pUI      = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         const bool         bCanOpen = pUI != nullptr && getOwner().getComponent<TrainingComponent>() != nullptr;
-        if ( bCanOpen == false || isScreenOpen() )
+        if ( bCanOpen == false || hasOpenScreen() )
             return false;
         return openPanelScreen<&TrainingPanelComponent::populateRows>( *pUI, *this );
     }
@@ -128,11 +81,6 @@ namespace sw
         outListRow.push_back( PanelRow{ string( SW_LOCKEYREF( "Training", "Cancel" ) ), hashed_string{}, hashed_string( SW_FUNCTION_NAME_TEXT( TrainingPanelComponent, cancelDrill ) ), 0, pTraining->isTraining() } );
     }
 
-    bool TrainingPanelComponent::pickTrainingRow( int32 row )
-    {
-        return RowPanelScreen::pressRow<&TrainingPanelComponent::populateRows>( *this, row );
-    }
-
     bool TrainingPanelComponent::startDrill( const hashed_string& id, int32 /*argument*/ )
     {
         TrainingComponent* const pTraining = getOwner().getComponent<TrainingComponent>();
@@ -154,5 +102,3 @@ namespace sw
         return pTraining != nullptr && pTraining->cancel();
     }
 } // namespace sw
-
-#include "TrainingPanelComponent.cpp.gen.inl"
