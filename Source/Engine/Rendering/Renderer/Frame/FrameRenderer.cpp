@@ -283,7 +283,8 @@ namespace sw
         // 그래프를 묶어 앨리어싱 계획을 먼저 짓는다 — 풀은 그 세대로 맞춘다.
         _bCallbacksBound = _frameGraphExecutor.registerPassCallbacks() ? SW_TRUE : SW_FALSE;
         updateOutputSize( 0, 0 );
-        if ( _pDevice != nullptr )
+        // 화면 밖 렌더러의 풀 크기는 첫 패킷이 정한다. 화면 크기로 먼저 잡으면 풀을 따르는 자원(노출 기록)을 만들었다가 그 패킷이 놓고 다시 만든다.
+        if ( _pDevice != nullptr && _bOffscreenRenderer == SW_FALSE )
         {
             // 셋업도 그래프 앞이다. 후처리 머티리얼의 원소 버퍼를 여기서 올린다.
             const RHIUploadPhase phase{ *_pDevice, RHIUploadPhaseKey{} };
@@ -484,6 +485,32 @@ namespace sw
             pView->markFrameSkipped();
             pView->_depthHistory._bLastFrameDepthValid = SW_FALSE;
         }
+    }
+
+    bool FrameRenderer::prepareNextAttachment( IRHIDevice* pDevice, RenderFramePacket& packet )
+    {
+        const bool bNoDevice    = isReady() == false || pDevice == nullptr;
+        const bool bNotDrawable = packet._bValid == SW_FALSE || packet._bHasViewProj == SW_FALSE || _bCallbacksBound == SW_FALSE;
+        if ( bNoDevice || bNotDrawable )
+            return true; // 그리는 길이 이유를 알린다
+        SW_PROFILE_SCOPE( "RT.PrepareAttachment" );
+        // 패스 고르기가 읽는 값만 `executePacket` 과 같은 차례로 받는다. 그림자는 있는지만 본다 — 타일 캐시(`applyFrameShadow`)는 그리는 프레임만 나아간다.
+        FrameViewTarget& mainView  = _state.getMainView();
+        _state._outputRenderTarget = packet._outputRenderTarget;
+        mainView._settings         = packet._mainView;
+        std::swap( _state._frameShadow, packet._shadow );
+        _state._sky.applyFrameSky( packet._bHasSky != SW_FALSE, packet._sky, packet._skyLight );
+        if ( _state._sky.hasVolumetricClouds() )
+            _viewResources.setSkyCloudResolutionDivisor( packet._sky._clouds._resolutionDivisor );
+        _fog.applyFrameFog( packet._bHasFog != SW_FALSE, packet._fog );
+        updateOutputSize( packet._viewportWidth, packet._viewportHeight );
+
+        const RHIUploadPhase phase{ *pDevice, RHIUploadPhaseKey{} };
+        ensureTransientResources( phase );
+        const FrameViewResources::ViewPassSceneState sceneState     = prepareViewPassSceneState( phase, packet );
+        FrameViewResources::ViewPassSceneState       mainSceneState = narrowSceneStateToView( sceneState, Frustum::fromViewProjection( packet._viewProj ), mainView._settings._renderLayerMask );
+        mainSceneState._bMainView                                   = SW_TRUE;
+        return _viewResources.prepareNextAttachment( mainView, packet._viewProj, mainSceneState, _state._transientAliasPlan );
     }
 
     void FrameRenderer::uploadGPUScene( const RHIUploadPhase& phase )
