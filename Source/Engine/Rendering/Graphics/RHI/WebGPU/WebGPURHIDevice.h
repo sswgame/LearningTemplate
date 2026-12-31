@@ -557,7 +557,7 @@ namespace sw
         SlotHandleTable<TextureRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHITextureHandle>              _textures;
         SlotHandleTable<WebGPUPipelineRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIPipelineStateHandle> _pipelines;
 
-        /// @brief 세 번호 공간을 지킨다. 등록은 게임 스레드, 읽기는 기록 스레드 · 진단(`isBindlessIndexLive`)이라 읽기는 공유 잠금이다.
+        /// @brief 세 번호 공간을 지킨다. 등록은 게임 스레드, 읽기는 기록 스레드라 읽기는 공유 잠금이다(생존 진단 `isBindlessIndexLive` 는 잠금이 없다).
         RHIBindlessState<RHIBindlessResourceEntry, RHIBindlessResourceEntry, RHIBindlessResourceEntry> _bindless;
 
         WebGPUOwned<WGPUSampler>     _arrStaticSampler[shaderslot::kStaticSamplerArrayCount];

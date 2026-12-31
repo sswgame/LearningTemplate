@@ -63,7 +63,7 @@ namespace sw
 
     /**
      * @brief `-gv_validateBindlessIndex=<수준>`: 셰이더에 넘기기 직전의 bindless 인덱스 검사(Graphics README "함정과 주의").
-     * @details Debug 는 늘 죽은 번호를 검사한다. Release 는 성능 측정에 쓰는 빌드라(검사는 드로우마다 읽기 잠금 하나) 끄고 필요할 때 켠다 — 자동화 체인은 인자로 켠다.
+     * @details Debug 는 늘 죽은 번호를 검사한다. Release 는 성능 측정에 쓰는 빌드라(검사는 드로우의 번호마다 돈다) 끄고 필요할 때 켠다 — 자동화 체인은 인자로 켠다.
      *          TraceAbsent 는 "없음" 번호가 셰이더로 가는 자리도 남긴다 — 드라이버가 디스크립터 읽기를 분기 앞으로 끌어올려 디바이스를 잃었을 때 후보를 고른다.
      */
     SW_TEST_GLOBAL_VARIABLE( BindlessIndexCheck, gv_validateBindlessIndex, kDefaultBindlessIndexCheck,

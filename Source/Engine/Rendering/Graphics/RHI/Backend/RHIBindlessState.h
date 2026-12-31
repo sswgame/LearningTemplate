@@ -13,7 +13,7 @@ namespace sw
 {
     /**
      * @struct RHIBindlessState
-     * @brief 텍스처 SRV · 버퍼 · UAV 등록표 셋과 그것을 지키는 잠금입니다. 등록 · 해제 · 예약은 배타, 읽기(바인딩 · 생존 진단 · 점유)는 공유 잠금이다.
+     * @brief 텍스처 SRV · 버퍼 · UAV 등록표 셋과 그것을 지키는 잠금입니다. 등록 · 해제 · 예약은 배타, 읽기(바인딩 · 점유)는 공유 잠금이고 생존 진단(`isLive`)은 잠금이 없다.
      * @details @p TReuse 는 비운 번호를 다시 내는 때다. 기록 때 번호를 자원으로 푸는 백엔드(DX11 · GL · WebGPU)는 `Immediately`, 디스크립터 힙 · 세트를
      *          GPU 가 읽는 백엔드(DX12 · Vulkan)는 `AfterFence` 다. `AfterFence` 의 해제는 펜스 뒤 회수를 맡는 콜백을 받는 꼴만 컴파일된다 — 콜백 없는
      *          꼴로는 번호를 비울 수 없다. 디스크립터를 쓰는 등록 · 다시 묶기는 백엔드가 `_mutex` 를 직접 쥐고 표를 부른다(쓰기와 표 갱신이 한 임계 구역).
@@ -161,10 +161,13 @@ namespace sw
             unique_lock<RHIBindlessMutex> lock{ _mutex };
             return _texture.reserveIndex();
         }
-        /** @brief @p space 의 @p index 가 산 칸인지 봅니다(`IRHIDevice::isBindlessIndexLive`). */
+        /**
+         * @brief @p space 의 @p index 가 산 칸인지 봅니다(`IRHIDevice::isBindlessIndexLive`). 잠금이 없다 — 병렬 기록 중 드로우마다 묻는 개발 검사가 부른다.
+         * @details 번호를 받아 온 쪽은 등록이 끝난 뒤에 그 번호를 넘겨받았으므로 생존 깃발이 보인다. 해제와 겹친 조회는 앞뒤 어느 값이든 받는데, 잠금이 있어도
+         *          같았다(잠금은 줄만 세우고 드로우와 해제의 차례를 정하지 않았다). 깃발만 읽고 자원은 만지지 않는다.
+         */
         bool isLive( RHIViewableType space, RHIDescriptorIndex index ) const
         {
-            shared_lock<RHIBindlessMutex> lock{ _mutex };
             return space == RHIViewableType::Texture ? _texture.isLive( index ) : _buffer.isLive( index );
         }
         /**

@@ -37,7 +37,7 @@ namespace sw
     /**
      * @class BindlessIndexValidationLayer
      * @brief 바인드 시점의 bindless 인덱스 생존 · 구조 버퍼 원소 크기 검사와 그 보고입니다.
-     * @details 병렬 기록 스레드에서 동시에 불러도 된다(표는 읽기 잠금, 보고 기록은 문제를 찾았을 때만 잠근다).
+     * @details 병렬 기록 스레드에서 동시에 불러도 된다(생존은 잠금 없이 보고, 보고 기록은 문제를 찾았을 때만 잠근다).
      */
     REFLECT( DevReflect )
     class SW_DEV_TOOLS_API BindlessIndexValidationLayer final : public IShaderResourceSink

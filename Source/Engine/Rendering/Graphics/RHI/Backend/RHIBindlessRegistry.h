@@ -10,7 +10,9 @@
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/spin_lock.h"
+#include "Core/Container/PagedArray.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Identity/IDAllocator.h"
@@ -243,6 +245,8 @@ namespace sw
      * @brief 번호 → 값(`TEntry`) 표입니다. `TEntry{}` 와 같은 값이 빈 칸입니다(`==` 로 비교할 수 있어야 한다).
      * @details 칸의 상태는 셋이다: 빈 칸(빈 목록에 있다) · 산 칸(값이 있다) · 해제 대기(값은 비었지만 빈 목록에 아직 없다 — `finishRelease` 가 넣는다).
      *          해제 대기 칸은 아무에게도 다시 나가지 않으므로 GPU 가 아직 읽는 디스크립터를 새 자원이 덮지 않는다.
+     *          생존(`isLive`)만은 잠금 없이 읽는다. 칸은 옮겨지지 않는 청크(`PagedArray`)에 있고 청크는 표가 사는 동안 풀지 않으며, 값을 다 쓴 뒤 생존 깃발을 release 로 켠다.
+     *          읽는 쪽은 깃발만 보고 값은 보지 않는다. 나머지 읽기(`find` · `get`)는 그대로 쓰는 쪽의 잠금 아래다.
      *          산 칸은 주인(`TOwnerOf` 가 값에서 푼 버퍼 · 텍스처 핸들)별 번호 목록에도 오른다. 자원을 부술 때 `unregisterBuffer` · `unregisterTexture` 가 그 자원의
      *          번호만 놓는다 — 칸 전체를 술어로 훑던 순회를 없앤 자리다(레벨 언로드로 1 만 개를 부수면 1 만 × 칸 수 비교가 `_bindless._mutex` 아래에서 돌았다).
      *          언리얼은 뷰가 자기 bindless 핸들(`FRHIDescriptorHandle`)을 들고 해제 때 그 번호만 돌려준다. 여기서는 그 목록을 등록표가 들어, 백엔드마다 자원
@@ -260,14 +264,14 @@ namespace sw
     {
     public:
         /**
-         * @brief [@p firstIndex, @p capacity) 의 번호를 내는 표를 만듭니다(디스크립터 배열 크기 — 없으면 상한 없음). 발급기는 표가 가진다.
+         * @brief [@p firstIndex, @p capacity) 의 번호를 내는 표를 만듭니다(디스크립터 배열 크기 — 없으면 칸 표의 크기 `kSlotCapacity`). 발급기는 표가 가진다.
          * @details @p firstIndex 는 한 번호 공간을 표 둘이 겹치지 않는 구간으로 나눌 때 쓴다(Vulkan UAV: RW 텍스처 배열 칸 수 미만은 텍스처, 그 위는 버퍼).
          */
         explicit RHIBindlessRegistry( uint32 capacity = kInvalidDescriptorIndex, uint32 firstIndex = 0 )
             : _listSlot{}
             , _mapBufferIndex{}
             , _mapTextureIndex{}
-            , _ownAllocator{ capacity, firstIndex }
+            , _ownAllocator{ MathUtil::min( capacity, kSlotCapacity ), firstIndex }
             , _pAllocator{ &_ownAllocator }
             , _firstIndex{ firstIndex }
         {
@@ -288,7 +292,9 @@ namespace sw
         /** @brief 모든 칸을 잊습니다. 자기 발급기면 빈 목록 · 해제 대기도 함께 잊는다(빈 목록만 남으면 다음 장치가 표 밖 번호를 낸다). 나눈 발급기는 주인이 `reset` 한다. */
         void clear()
         {
-            _listSlot.clear();
+            // 청크는 풀지 않는다. 잠금 없이 생존을 묻는 쪽(`isLive`)이 보고 있을 수 있다.
+            _listSlot.forEachElement( []( Slot& slot )
+            { slot.reset(); } );
             _mapBufferIndex.clear();
             _mapTextureIndex.clear();
             ++_changeSerial; // 0 으로 되감지 않는다 — 비우기 앞에 적어 둔 값과 같아지면 바뀐 표를 바뀌지 않았다고 본다
@@ -313,7 +319,8 @@ namespace sw
          */
         bool assign( RHIDescriptorIndex index, const TEntry& entry, RHIBindlessLink link )
         {
-            if ( entry == TEntry{} || isLive( index ) )
+            const bool bTaken = index.getValue() >= kSlotCapacity || isLive( index );
+            if ( entry == TEntry{} || bTaken )
                 return false;
             store( index, entry, link );
             return true;
@@ -328,7 +335,7 @@ namespace sw
         {
             if ( entry == TEntry{} || isLive( index ) == false )
                 return false;
-            const Slot& slot = _listSlot[index];
+            const Slot& slot = requireSlot( index );
             if ( pOutPrevious != nullptr )
                 *pOutPrevious = slot._entry;
             const RHIBindlessLink link = slot._link; // 다시 묶어도 번호의 주인은 그대로다
@@ -354,12 +361,12 @@ namespace sw
         {
             if ( isLive( index ) == false )
                 return false;
-            Slot& slot = _listSlot[index];
+            Slot& slot = requireSlot( index );
             if ( pOutEntry != nullptr )
                 *pOutEntry = slot._entry;
             unlinkOwners( index );
             findOccupancy( slot._entry ).remove();
-            slot = Slot{};
+            slot.reset();
             ++_changeSerial;
             if ( reuse == RHIBindlessReuse::Immediately )
                 _pAllocator->free( index );
@@ -381,12 +388,16 @@ namespace sw
             releaseOwned( _mapTextureIndex, texture, reuse, fnReleased );
         }
 
-        /** @brief @p index 가 산 칸인지 봅니다. */
-        bool isLive( RHIDescriptorIndex index ) const { return index < _listSlot.size() && ( _listSlot[index]._entry == TEntry{} ) == false; }
+        /** @brief @p index 가 산 칸인지 봅니다. 잠금 없이 불러도 됩니다(클래스 주석). */
+        bool isLive( RHIDescriptorIndex index ) const
+        {
+            const Slot* const pSlot = _listSlot.find( index.getValue() );
+            return pSlot != nullptr && pSlot->_bLive.load( std::memory_order_acquire ) != SW_FALSE;
+        }
         /** @brief 산 칸의 값입니다. 산 칸이 아니면 nullptr 입니다. 고쳐 쓰는 길은 두지 않는다 — 값을 바꾸면 주인 목록과 어긋난다. */
-        const TEntry* find( RHIDescriptorIndex index ) const { return isLive( index ) ? &_listSlot[index]._entry : nullptr; }
+        const TEntry* find( RHIDescriptorIndex index ) const { return isLive( index ) ? &_listSlot.find( index.getValue() )->_entry : nullptr; }
         /** @brief 산 칸의 값을 돌려주고, 아니면 빈 값입니다. */
-        TEntry get( RHIDescriptorIndex index ) const { return isLive( index ) ? _listSlot[index]._entry : TEntry{}; }
+        TEntry get( RHIDescriptorIndex index ) const { return isLive( index ) ? _listSlot.find( index.getValue() )->_entry : TEntry{}; }
         /** @brief 칸 값이 바뀐 횟수입니다(넣기 · 다시 묶기 · 비우기마다 오른다). 같으면 그 사이 어느 번호도 다른 자원을 가리키게 되지 않았다 — 기록 쪽 메모가 이것으로 다시 풀지 정한다. */
         uint64 getChangeSerial() const { return _changeSerial; }
         /** @brief 주인 종류별 산 칸 수와 최고 수입니다. 장치가 `_bindless._mutex` 아래에서 읽어 프레임마다 카운터로 낸다(`IRHIDevice::reportResourceCounts`). */
@@ -398,7 +409,23 @@ namespace sw
         {
             TEntry          _entry{};
             RHIBindlessLink _link{ RHIBindlessLink::Owned };
+            atomic<uint8>   _bLive{ SW_FALSE }; ///< 산 칸인가. 잠금 없이 읽는 값은 이것 하나다
+
+            /** @brief 깃발을 먼저 내리고 값을 비웁니다. */
+            void reset()
+            {
+                _bLive.store( SW_FALSE, std::memory_order_release );
+                _entry = TEntry{};
+                _link  = RHIBindlessLink::Owned;
+            }
         };
+        /** @brief 번호 → 칸. 청크 표가 고정이라 다룰 수 있는 번호에 끝이 있다(1024 × 1024). */
+        using SlotArray                       = PagedArray<Slot, PagedArrayIndexed<1024, 1024>>;
+        static constexpr uint32 kSlotCapacity = static_cast<uint32>( SlotArray::kCapacity );
+
+        /** @brief 청크가 선 번호의 칸입니다(`store` 를 지난 번호). */
+        Slot& requireSlot( RHIDescriptorIndex index ) { return *_listSlot.find( index.getValue() ); }
+
         template <typename Handle>
         using OwnerIndexMap = unordered_map<Handle, vector<RHIDescriptorIndex>>;
 
@@ -407,12 +434,14 @@ namespace sw
         void store( RHIDescriptorIndex index, const TEntry& entry, RHIBindlessLink link )
         {
             ++_changeSerial;
-            if ( index >= _listSlot.size() )
-                _listSlot.resize( index + 1 );
+            // 발급기의 상한이 표보다 크면(나눈 발급기) 여기서 멈춘다.
+            Slot& slot = internal::LowLevelReportUtil::requireNonNull( _listSlot.getOrCreate( index.getValue() ), SW_FUNCTION_SIGNATURE );
             if ( isLive( index ) ) // `rebind` 는 산 칸을 덮는다. 옛 값의 종류에서 뺀다
-                findOccupancy( _listSlot[index]._entry ).remove();
+                findOccupancy( slot._entry ).remove();
             findOccupancy( entry ).add();
-            _listSlot[index] = Slot{ entry, link };
+            slot._entry = entry;
+            slot._link  = link;
+            slot._bLive.store( SW_TRUE, std::memory_order_release );
             if ( link == RHIBindlessLink::Borrowed )
                 return; // 빌린 칸은 주인 목록에 오르지 않는다 — 가리키는 자원을 부숴도 놓이지 않는다
             const RHIBindlessOwner owner = TOwnerOf{}( entry );
@@ -424,7 +453,7 @@ namespace sw
         /** @brief 산 칸 @p index 를 옛 값의 주인 목록(버퍼 · 텍스처)에서 뺍니다. 빌린 칸은 목록에 없으므로 건너뜁니다. */
         void unlinkOwners( RHIDescriptorIndex index )
         {
-            const Slot& slot = _listSlot[index];
+            const Slot& slot = requireSlot( index );
             if ( slot._link != RHIBindlessLink::Owned )
                 return;
             const RHIBindlessOwner owner = TOwnerOf{}( slot._entry );
@@ -463,7 +492,7 @@ namespace sw
         }
 
     private:
-        vector<Slot>                    _listSlot;        ///< 번호 → 칸
+        SlotArray                       _listSlot;        ///< 번호 → 칸
         OwnerIndexMap<RHIBufferHandle>  _mapBufferIndex;  ///< 버퍼 → 그 버퍼의 산 칸 번호들
         OwnerIndexMap<RHITextureHandle> _mapTextureIndex; ///< 텍스처 → 그 텍스처의 산 칸 번호들
         RHIBindlessIndexAllocator       _ownAllocator;
