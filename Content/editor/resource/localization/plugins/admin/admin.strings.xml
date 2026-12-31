@@ -337,5 +337,15 @@
 				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="GM Tool" source="GM Tool" context="Editor command name">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolCommands.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Opens the GM tool panel" source="Opens the GM tool panel" context="Editor command tooltip">
+			<origins>
+				<item>Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolCommands.cpp</item>
+			</origins>
+		</entry>
 	</entries>
 </SourceStringTable>

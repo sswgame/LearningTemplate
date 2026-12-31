@@ -183,8 +183,10 @@ namespace sw::editor
 
     SW_EDITOR_PANEL( HierarchyPanel, HierarchyPanel::kPanelID, EditorPanelCategory::Core, Hierarchy );
     // 계층 창이 그리는 오브젝트 메뉴의 하위 메뉴 — 같은 종류(GameObject)의 메뉴라 씬 뷰에서 열어도 나온다(R5). 동작이 있는 명령(이름 바꾸기 · 선택한 것만 보기 · 형제 순서 · 폴더)은 `Model/HierarchyViewModel.cpp` 에 있다.
-    SW_EDITOR_COMMAND( ObjectAddComponent, "scene.object.addComponent", nullptr, &HierarchyCommands::hasSingleTargetObject, SceneUnrecorded, &HierarchyPanelInternal::drawAddComponentSubmenu ); // 하위 메뉴 — 고른 항목이 기록한다
-    SW_EDITOR_COMMAND( ObjectSelectAllWith, "scene.object.selectAllWith", nullptr, &HierarchyCommands::hasSingleTargetObject, NoScene, &HierarchyPanelInternal::drawSelectSameSubmenu );
+    SW_EDITOR_COMMAND( ObjectAddComponent, "scene.object.addComponent", "Add Component", "Adds a component picked from the list to this object",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "Plus" ) ).inContextMenu( EditorCommandTargetType::GameObject, 400 ), nullptr, &HierarchyCommands::hasSingleTargetObject, SceneUnrecorded, &HierarchyPanelInternal::drawAddComponentSubmenu ); // 하위 메뉴 — 고른 항목이 기록한다
+    SW_EDITOR_COMMAND( ObjectSelectAllWith, "scene.object.selectAllWith", "Select All With", "Selects every object that shares a component type or tag with this object",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "GameObject" ) ).inContextMenu( EditorCommandTargetType::GameObject, 410 ), nullptr, &HierarchyCommands::hasSingleTargetObject, NoScene, &HierarchyPanelInternal::drawSelectSameSubmenu );
 
     HierarchyPanel::HierarchyPanel()
         : _viewModel{}
@@ -502,7 +504,7 @@ namespace sw::editor
 
     void HierarchyPanel::handleHierarchyShortcuts()
     {
-        // 복제 · 복사 · 붙여 넣기 · 지우기 · 이름 바꾸기는 명령이다(`editor.input.xml` 의 `Editor.Panel.hierarchy` 레이어 — 이 창이 포커스일 때만 켜진다).
+        // 복제 · 복사 · 붙여 넣기 · 지우기 · 이름 바꾸기는 명령이다(키 범위 `EditorKeyScope::panel( editorpanel::kHierarchy )` — 이 창이 포커스일 때만 켜진다).
         // 여기는 행 목록을 아는 이 창만의 액션(모두 선택 · 위아래 이동)을 읽는다.
         if ( ImGui::IsWindowFocused( ImGuiFocusedFlags_ChildWindows ) == false )
             return;

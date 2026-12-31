@@ -333,5 +333,7 @@ namespace sw::editor
 
     SW_EDITOR_PANEL( AudioGraphPanel, AudioGraphPanel::kPanelID, EditorPanelCategory::Tool, AudioGraph );
     SW_EDITOR_REGISTER( EditorCommandRegistration, AudioGraphOpen,
-                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<AudioGraphPanel>>( "window.audioGraph" ) );
+                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<AudioGraphPanel>>(
+                            "window.audioGraph", "Audio Graph", "Opens the sound graph window (node and link canvas, value editing, save, preview)",
+                            EditorCommandInfo( "Audio", SW_EDITOR_ICON_NAME( "Settings" ) ).inMenu( EditorMenuType::Window, 2232 ) ) );
 } // namespace sw::editor

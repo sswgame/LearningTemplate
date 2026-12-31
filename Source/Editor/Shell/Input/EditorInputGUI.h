@@ -165,7 +165,7 @@ namespace sw::editor
         static constexpr const utf8* kPayloadTypeName = "SW_EDITOR_PAYLOAD";
         /**
          * @brief 칸을 기본값으로 되돌리는 단추입니다(R10 — 휠클릭). 맥락 메뉴의 오른쪽 단추처럼 코드의 한 값이다.
-         * @details 에디터 창 위의 마우스는 ImGui 가 먹어 입력 맵(`editor.input.xml`)이 보지 못한다 — 키 단축키만 재배치 대상이다(언리얼 · 유니티도 마우스 몸짓은 고정이다).
+         * @details 에디터 창 위의 마우스는 ImGui 가 먹어 입력 맵(`EditorShortcutMap`)이 보지 못한다 — 키 단축키만 재배치 대상이다(언리얼 · 유니티도 마우스 몸짓은 고정이다).
          */
         static constexpr MouseButton kResetToDefaultButton = MouseButton::Middle;
 
@@ -272,9 +272,11 @@ namespace sw::editor
         /** @brief 에디터 입력 맵의 액션이 눌려 있으면 true 입니다(`EditorInputActionSubsystem::isActionDown`). */
         static bool isActionDown( EditorInputAction action );
         /**
-         * @brief 몸짓 동안만 켜는 모드 레이어(`Editor.Viewport.Fly` — 오른쪽 단추를 누른 동안의 WASD)를 켜고 끕니다(`EditorShortcutMap::setModeLayerEnabled`).
-         * @details 패널 레이어는 포커스가 정하지만 모드 레이어는 몸짓의 주인(뷰포트)이 정한다. 같은 키(W)를 패널 레이어(기즈모)와 나눠 쓰려면 레이어가 달라야 한다.
+         * @brief 몸짓 동안만 켜는 키 범위(`EditorKeyScope::viewportFlight` — 오른쪽 단추를 누른 동안의 WASD)를 켜고 끕니다(`EditorShortcutMap::setScopeEnabled`).
+         * @details 패널 범위는 포커스가 정하지만 이 범위는 몸짓의 주인(뷰포트)이 정한다. 같은 키(W)를 패널 범위(기즈모)와 나눠 쓰려면 범위가 달라야 한다.
          */
-        static void setModeLayerEnabled( string_view layer, bool bEnabled );
+        static void setScopeEnabled( const EditorKeyScope& scope, bool bEnabled );
+        /** @brief 액션의 지금 키를 단추 · 메뉴 · 툴팁에 붙일 글(`Ctrl+C`)로 만듭니다. 키가 없으면 빈 글입니다. 사용자가 키를 바꾸면 글도 바뀌게 손으로 적지 않는다. */
+        [[nodiscard]] static string makeShortcutLabel( EditorInputAction action );
     };
 } // namespace sw::editor

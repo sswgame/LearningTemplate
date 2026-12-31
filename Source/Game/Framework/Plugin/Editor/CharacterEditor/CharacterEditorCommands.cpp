@@ -23,9 +23,9 @@ namespace sw
 namespace sw::editor
 {
     SW_EDITOR_REGISTER( EditorCommandRegistration, CharacterEditorOpen,
-                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<CharacterEditorPanel>>( "charactereditor.openPanel" ) );
-
-    SW_EDITOR_REGISTER( EditorCommandInfoRegistration, CharacterEditor, { "charactereditor.commands", 0 }, "editor/commands/character_editor.commands.xml" ); // 이 모듈 명령의 표시 · 배치
+                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<CharacterEditorPanel>>(
+                            "charactereditor.openPanel", "Character Editor", "Opens the character editor panel", EditorCommandInfo( "Character", SW_EDITOR_ICON_NAME( "Skeleton" ) ) ) );
     SW_EDITOR_REGISTER( EditorCommandRegistration, PairedAnimationOpen,
-                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<PairedAnimationPanel>>( "charactereditor.openPairedAnimation" ) );
+                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<PairedAnimationPanel>>(
+                            "charactereditor.openPairedAnimation", "Paired Animation", "Opens the paired animation editor (roles on one clock, alignment offsets, shared notifies)", EditorCommandInfo( "Character", SW_EDITOR_ICON_NAME( "Skeleton" ) ) ) );
 } // namespace sw::editor

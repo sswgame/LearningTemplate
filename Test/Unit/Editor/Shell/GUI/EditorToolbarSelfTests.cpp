@@ -62,8 +62,9 @@ namespace sw::editor
     } // namespace
 
     SW_EDITOR_SELF_TEST( toolbar, autoplayButton, &AutoplayTestState::runAutoplayButton )
-    // 등록 항목 커맨드의 예제다. 테이블이 아닌 파일에서 한 줄로 추가한 커맨드가 팔레트에 나온다. 메뉴 경로가 없으면 팔레트와 단축키만 쓴다.
-    SW_EDITOR_COMMAND( SelfTestPing, "selftest.ping", &runPingCommand, nullptr, NoScene, nullptr );
+    // 등록 항목 커맨드의 예제다. 한 줄로 추가한 커맨드가 팔레트에 나온다. 메뉴를 정하지 않으면 팔레트와 단축키만 쓴다.
+    SW_EDITOR_COMMAND( SelfTestPing, "selftest.ping", "Self Test Ping", "A command used by self-tests and scenarios - writes one log line",
+                       EditorCommandInfo( "SelfTest", SW_EDITOR_ICON_NAME( "Bug" ) ), &runPingCommand, nullptr, NoScene, nullptr );
 
     SW_TEST_FILE_END()
 } // namespace sw::editor

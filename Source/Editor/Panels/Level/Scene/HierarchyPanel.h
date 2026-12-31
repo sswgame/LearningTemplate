@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/String/fixed_string.h"
 
+#include "Editor/Base/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Panels/Level/Scene/Model/HierarchyViewModel.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
 
@@ -22,7 +23,7 @@ namespace sw::editor
     public:
         REFLECT_BODY( DevReflect );
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
-        static constexpr const utf8* kPanelID = "hierarchy";
+        static constexpr const utf8* kPanelID = editorpanel::kHierarchy.c_str();
         /** @brief 창 제목입니다(ImGui 창 이름 — 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
         static constexpr const utf8* kPanelTitle = "Hierarchy";
 

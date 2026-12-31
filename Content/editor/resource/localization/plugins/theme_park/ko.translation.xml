@@ -29,5 +29,16 @@
 		<entry key="EdPluginVisualizer.ParkLayoutTip"
 		       text="ThemePark 배치 파일(*.parklayout.xml)의 놀이기구 발자국, 입구, 코스터 트랙"
 		       sourceHash="fdec7a53e1842215" />
+		<entry key="Logs the park ride closest to the point that was clicked and its distance"
+		       text="클릭한 자리에서 가장 가까운 놀이기구와 거리를 로그에 남깁니다"
+		       sourceHash="55dfcd7beb1bb3b5" />
+		<entry key="Logs the park ride closest to this object and its distance"
+		       text="이 오브젝트에서 가장 가까운 놀이기구와 거리를 로그에 남깁니다"
+		       sourceHash="461310041247dc24" />
+		<entry key="Nearest Park Ride" text="가장 가까운 놀이기구" sourceHash="7ce7dbc1d10ae09f" />
+		<entry key="Opens the ride layout panel"
+		       text="놀이기구 배치 패널을 엽니다"
+		       sourceHash="8ac71ce8e7f0d2fb" />
+		<entry key="Park Layout" text="놀이공원 배치" sourceHash="262a3b2ced4126f1" />
 	</entries>
 </TranslationTable>

@@ -5,10 +5,17 @@
 		<entry source="Cost" text="비용" />
 		<entry source="Entrance is inside the footprint" text="입구가 바닥 영역 안에 있음" />
 		<entry source="Focus gate" text="정문 보기" />
+		<entry source="Logs the park ride closest to the point that was clicked and its distance"
+		       text="클릭한 자리에서 가장 가까운 놀이기구와 거리를 로그에 남깁니다" />
+		<entry source="Logs the park ride closest to this object and its distance"
+		       text="이 오브젝트에서 가장 가까운 놀이기구와 거리를 로그에 남깁니다" />
 		<entry source="Move the scene view camera to the park gate"
 		       text="씬 뷰 카메라를 공원 정문으로 옮깁니다" />
+		<entry source="Nearest Park Ride" text="가장 가까운 놀이기구" />
+		<entry source="Opens the ride layout panel" text="놀이기구 배치 패널을 엽니다" />
 		<entry source="Overlaps {name}" text="{name}와 겹침" />
 		<entry source="Park" text="놀이공원" />
+		<entry source="Park Layout" text="놀이공원 배치" />
 		<entry source="Reload" text="다시 불러오기" />
 		<entry source="Ride" text="놀이기구" />
 		<entry source="Ride footprints, entrances and coaster tracks of the ThemePark layout file (*.parklayout.xml)"

@@ -23,7 +23,7 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_EDITOR_COMMAND( AdminToolOpen, "admin.openToolPanel", &openAdminToolPanel, nullptr, NoScene, nullptr );
-
-    SW_EDITOR_REGISTER( EditorCommandInfoRegistration, OnlineAdmin, { "onlineadmin.commands", 0 }, "editor/commands/online_admin.commands.xml" ); // 이 모듈 명령의 표시 · 배치
+    SW_EDITOR_COMMAND( AdminToolOpen, "admin.openToolPanel", "GM Tool", "Opens the GM tool panel",
+                       EditorCommandInfo( "Admin", SW_EDITOR_ICON_NAME( "Settings" ) ),
+                       &openAdminToolPanel, nullptr, NoScene, nullptr );
 } // namespace sw::editor

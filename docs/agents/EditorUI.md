@@ -80,7 +80,13 @@ PNG 를 하나씩 원래 크기로 본다. 결함마다 한 줄: `우선순위 |
 
 ## 입력과 맥락 메뉴
 
-패널은 *무엇*(대상의 명령, 끌어오기 종류)을 선언하고 *언제*는 한 곳에서 정한다. 키 · 버튼 · 제스처는 입력 맵(`Content/editor/resource/input/editor.input.xml`, 레이어 `Editor.Global` 과 초점 패널의 `Editor.Panel.<id>`)이 갖고, `EditorInputGUI` 는 맥락 메뉴 · 끌어놓기 페이로드 · 입력 중 편집 키만 갖는다.
+패널은 *무엇*(대상의 명령, 끌어오기 종류)을 선언하고 *언제*는 한 곳에서 정한다. `EditorInputGUI` 는 맥락 메뉴 · 끌어놓기 페이로드 · 입력 중 편집 키만 갖는다.
+
+- **명령 하나를 더할 때 고치는 곳은 등록 줄 하나다**(사용자 결정 2026-12-26, 언리얼 `UI_COMMAND`): `SW_EDITOR_COMMAND( 이름, id, 라벨, 툴팁, EditorCommandInfo( 분류, 아이콘 ).inMenu( … ).withKey( … ), … )`. 라벨 · 툴팁은 영어 원문 리터럴이고(수집기가 모은다, 번역은 `ko.translation.xml`) 비면 컴파일이 멈춘다. 메뉴 · 팔레트 · 단축키 창 · 도구 모음 · 툴팁이 모두 이 줄에서 나온다. 데이터 파일이나 이름 표를 따로 두지 않는다.
+- **툴팁은 명령 이름을 되풀이하지 않고** 무엇이 어떻게 바뀌는지 한 문장으로 적는다. 여러 명령이 같은 라벨을 쓰면(Delete · Rename) 툴팁이 대상을 말한다.
+- **누르고 있는 키 · 화면 안에서만 뜻이 있는 키**(날기 · 기즈모 전환 · 책갈피)는 명령이 아니라 `EditorInputAction` 의 열거자다. 열거자 한 줄에 이름 · 툴팁 · 범위 · 방아쇠 · 기본 키를 적고 `EditorInputGUI` 로 묻는다.
+- **기본 키는 켜지는 범위(`EditorKeyScope`)와 함께 정한다.** 우선순위는 씬 뷰 날기 → 초점 패널 → 전역이고, 한 범위에서 같은 키를 두 번 쓰면 단위 테스트 `RegisteredCommandsAreDescribedAndDoNotShareKeys` 가 진다. 창 하나에서만 뜻이 있는 키는 `inScope( EditorKeyScope::panel( … ) )` 를 적는다. 전역 키는 게임 뷰에서도 도니 게임 입력 맵이 쓰는 키(F1 등)와 겹치지 않게 고른다.
+- 단축키 글은 `EditorInputGUI::makeShortcutLabel` 로 짓는다. 사용자가 바꾼 키가 그대로 보인다. 키 목록은 `Help > Keyboard Shortcuts`(Ctrl+/)가 범위별로 보여 준다.
 
 | 규칙 | |
 | --- | --- |

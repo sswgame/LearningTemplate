@@ -8,7 +8,6 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
@@ -20,6 +19,7 @@
 #include "Editor/Base/Commands/EditorCommandTarget.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Base/EditorSubsystemRegistration.h"
+#include "Editor/Base/Localization/EditorDataLocalization.h"
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -28,6 +28,8 @@
 #include "Editor/Base/Workspace/View/EditorFrameStepRegistration.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
 
 namespace sw::editor
 {
@@ -38,17 +40,6 @@ namespace sw::editor
     {
         struct EditorCommandSubsystemInternal
         {
-            /** @brief 코드가 경로로 그리는 메뉴(`commandmenu::kArrHostedMenuPath`)면 true 입니다. */
-            static bool isHostedMenuPath( const string& menuPath )
-            {
-                for ( const utf8* pHostedPath : commandmenu::kArrHostedMenuPath )
-                {
-                    if ( menuPath == pHostedPath )
-                        return true;
-                }
-                return false;
-            }
-
             /** @brief 메뉴에 놓인 커맨드의 정렬 기준 — (메뉴 순서, 등록 순서). */
             struct MenuOrderLess
             {
@@ -67,7 +58,7 @@ namespace sw::editor
             /** @brief 같은 메뉴에서 이웃한 두 순서가 다른 그룹이면 true 입니다(사이에 구분선). */
             static bool isGroupBoundary( int32 previousOrder, int32 order )
             {
-                return ( previousOrder / commandmenu::kGroupSpan ) != ( order / commandmenu::kGroupSpan );
+                return ( previousOrder / EditorCommandInfo::kMenuGroupSpan ) != ( order / EditorCommandInfo::kMenuGroupSpan );
             }
 
             static DevCommandResult runEditorCommand( const vector<string>& listArgument )
@@ -107,7 +98,6 @@ namespace sw::editor
         _listCommand.clear();
         _mapCommandIndex.clear();
         _listMenu.clear();
-        _mapMenuIndex.clear();
         ++_commandRevision;
     }
 
@@ -127,21 +117,19 @@ namespace sw::editor
         rebuildMenus();
     }
 
-    const EditorCommandSubsystem::Menu* EditorCommandSubsystem::findMenu( string_view menuPath ) const
+    const EditorCommandSubsystem::Menu* EditorCommandSubsystem::findMenu( EditorMenuType menu ) const
     {
-        const auto itMenu = ContainerUtil::find( _mapMenuIndex, menuPath );
-        return itMenu != _mapMenuIndex.end() ? &_listMenu[itMenu->second] : nullptr;
+        return VectorUtil::findBy<&Menu::_menu>( _listMenu, menu );
     }
 
     void EditorCommandSubsystem::rebuildMenus()
     {
         _listMenu.clear();
-        _mapMenuIndex.clear();
 
         vector<uint32> listPlacedIndex;
         for ( uint32 index = 0; index < static_cast<uint32>( _listCommand.size() ); ++index )
         {
-            if ( _listCommand[index]._menuPath.empty() == false )
+            if ( _listCommand[index]._menu != EditorMenuType::None )
                 listPlacedIndex.push_back( index );
         }
         VectorUtil::sort<SortStability::Stable>( listPlacedIndex, EditorCommandSubsystemInternal::MenuOrderLess{ &_listCommand } );
@@ -149,44 +137,18 @@ namespace sw::editor
         // 순서대로 훑으므로 메뉴는 자기 가장 작은 순서의 항목을 만날 때 생긴다 — 메뉴끼리의 순서가 저절로 맞는다.
         for ( const uint32 commandIndex : listPlacedIndex )
         {
-            const EditorCommandDesc& desc   = _listCommand[commandIndex];
-            const auto               itMenu = _mapMenuIndex.find( desc._menuPath ); // 명령마다 메뉴 목록을 훑으면 명령 수 × 메뉴 수다
-            Menu*                    pMenu  = itMenu != _mapMenuIndex.end() ? &_listMenu[itMenu->second] : nullptr;
+            const EditorCommandDesc& desc  = _listCommand[commandIndex];
+            Menu*                    pMenu = VectorUtil::findBy<&Menu::_menu>( _listMenu, desc._menu );
             if ( pMenu == nullptr )
             {
-                _mapMenuIndex.emplace( desc._menuPath, static_cast<uint32>( _listMenu.size() ) );
-                Menu& menu              = _listMenu.emplace_back();
-                menu._path              = desc._menuPath;
-                const size_t slashIndex = desc._menuPath.rfind( '/' );
-                if ( slashIndex == string::npos )
-                {
-                    menu._name = desc._menuPath;
-                }
-                else
-                {
-                    menu._parentPath = desc._menuPath.substr( 0, slashIndex );
-                    menu._name       = desc._menuPath.substr( slashIndex + 1 );
-                }
-                pMenu = &menu;
+                pMenu        = &_listMenu.emplace_back();
+                pMenu->_menu = desc._menu;
             }
 
             const bool bSeparatorBefore =
                 pMenu->_listItem.empty() == false &&
                 EditorCommandSubsystemInternal::isGroupBoundary( _listCommand[pMenu->_listItem.back()._commandIndex]._menuOrder, desc._menuOrder );
             pMenu->_listItem.push_back( EditorMenuItem{ commandIndex, bSeparatorBefore } );
-        }
-    }
-
-    void EditorCommandSubsystem::applyMenuLabels( const EditorCommandInfoSet& texts )
-    {
-        for ( Menu& menu : _listMenu )
-        {
-            const bool bOnMenuBar = menu._parentPath == commandmenu::kMainMenuBar;
-            if ( texts.tryGetMenuLabel( menu._path, menu._label ) )
-                continue;
-            menu._label = menu._name;
-            if ( bOnMenuBar )
-                SW_LOG_ERROR_ID( "EditorCommand.MenuNoName", "Menu '%#' has no name row (_listMenu) in any *.commands.xml - the path segment is shown", menu._path.c_str() );
         }
     }
 
@@ -404,11 +366,11 @@ namespace sw::editor
                     outReport += "\n";
                 }
 
-                const bool bSameMenuSlot = desc._menuPath.empty() == false && desc._menuPath == other._menuPath && desc._menuOrder == other._menuOrder;
+                const bool bSameMenuSlot = desc._menu != EditorMenuType::None && desc._menu == other._menu && desc._menuOrder == other._menuOrder;
                 if ( bSameMenuSlot )
                 {
                     outReport += "같은 메뉴 순서 ";
-                    outReport += desc._menuPath;
+                    outReport += EnumNameCache::getEnumName( desc._menu );
                     outReport += ": ";
                     outReport += desc._id;
                     outReport += " / ";
@@ -426,34 +388,7 @@ namespace sw::editor
                     outReport += other._id;
                     outReport += "\n";
                 }
-
-                // 한 액션을 두 명령이 부르면 한 번 눌러 둘이 돈다(예전의 같은 조합 두 처리기와 같은 결함).
-                const bool bSharedAction = desc._inputAction.empty() == false && desc._inputAction == other._inputAction;
-                if ( bSharedAction )
-                {
-                    outReport += "같은 입력 액션 ";
-                    outReport += desc._inputAction;
-                    outReport += ": ";
-                    outReport += desc._id;
-                    outReport += " / ";
-                    outReport += other._id;
-                    outReport += "\n";
-                }
             }
-        }
-
-        // 메인 메뉴바는 한 단계 메뉴만 그리고, 그 밖의 메뉴는 코드가 경로로 부를 때만 그려진다 — 둘 다 아니면 그 항목은 어디에도 나오지 않는다.
-        for ( const Menu& menu : _listMenu )
-        {
-            if ( menu._parentPath == commandmenu::kMainMenuBar || EditorCommandSubsystemInternal::isHostedMenuPath( menu._path ) )
-                continue;
-            outReport += "그려지지 않는 메뉴 경로 ";
-            outReport += menu._path;
-            outReport += " (부모가 ";
-            outReport += commandmenu::kMainMenuBar;
-            outReport += " 도 아니고 commandmenu::kArrHostedMenuPath 에도 없다): ";
-            outReport += _listCommand[menu._listItem.front()._commandIndex]._id;
-            outReport += "\n";
         }
 
         return outReport.empty();
@@ -462,15 +397,15 @@ namespace sw::editor
     void EditorCommandSubsystem::formatMenuLabel( const EditorCommandDesc& desc, StringBuilder<constant::buffer::kMax128>& outLabel )
     {
         outLabel.clear();
-        if ( desc._icon.empty() == false )
+        if ( desc._icon.isEmpty() == false )
         {
-            outLabel.append( EditorIconGlyphTable::findGlyphByName( desc._icon.c_str() ) );
+            outLabel.append( EditorIconGlyphTable::findGlyphByName( desc._icon ) );
             outLabel.append( "  " );
         }
         outLabel.append( desc._label.c_str() );
     }
 
-    void EditorCommandSubsystem::appendRegistrations( EditorCommandSubsystem& registry, EditorCommandInfoSet& texts )
+    void EditorCommandSubsystem::appendRegistrations( EditorCommandSubsystem& registry )
     {
         using CommandRegistry = NamedEntryRegistry<EditorCommandRegistration>;
         vector<EditorCommandDesc> listDesc;
@@ -479,9 +414,10 @@ namespace sw::editor
         {
             const EditorCommandRegistration& row = CommandRegistry::getAt( index );
             EditorCommandDesc                desc{};
-            desc._id = row._pID;
-            if ( texts.apply( desc ) == false )
-                continue;
+            static_cast<EditorCommandInfo&>( desc ) = row._info;
+            desc._id                                = row._pID;
+            desc._label                             = EditorDataLocalization::localize( row._pLabel );
+            desc._tooltip                           = EditorDataLocalization::localize( row._pTooltip );
             if ( row._pfnAction != nullptr )
                 desc._action = row._pfnAction;
             if ( row._pfnSceneAction != nullptr )
@@ -495,9 +431,6 @@ namespace sw::editor
         }
         registry.registerCommands( std::move( listDesc ) ); // 메뉴는 끝에 한 번 다시 만든다
     }
-
-    // 에디터 코어의 명령 표시 파일. 코어 파일들의 등록 줄이 쓰고, 확장 모듈은 자기 파일을 등록한다.
-    SW_EDITOR_REGISTER( EditorCommandInfoRegistration, EditorCore, { "editor.commands", 0 }, "editor/commands/editor.commands.xml" );
 
     // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
 

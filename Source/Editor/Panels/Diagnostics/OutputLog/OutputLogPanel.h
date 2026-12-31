@@ -14,6 +14,7 @@
 
 #include "Dev/Tools/Console/DevConsole.h"
 
+#include "Editor/Base/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Base/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Diagnostics/OutputLog/Model/EditorSourceLocation.h"
 #include "Editor/Panels/Diagnostics/OutputLog/Model/OutputLogRows.h"
@@ -35,7 +36,7 @@ namespace sw::editor
     public:
         REFLECT_BODY( DevReflect );
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
-        static constexpr const utf8* kPanelID = "console";
+        static constexpr const utf8* kPanelID = editorpanel::kConsole.c_str();
 
         // ------------------------------------------------------------------------------
         // 1) 수명 주기. 생성할 때 Logger 를 구독하고 shutdown 이나 소멸할 때 해제한다

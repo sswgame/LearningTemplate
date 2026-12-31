@@ -48,13 +48,13 @@ namespace sw::editor
     {
         for ( const EditorCommandDesc& desc : editor::EditorSubsystem::getSubsystem<EditorCommandSubsystem>().getCommands() )
         {
-            if ( desc._bPaletteVisible == false )
+            if ( desc._bPaletteVisible == SW_FALSE )
                 continue;
             EditorSearchItem item{};
             item._source   = EditorSearchSource::Command;
-            item._category = desc._category;
+            item._category = desc._pCategory;
             item._title    = desc._label;
-            item._detail   = desc._detail;
+            item._detail   = desc._tooltip;
             item._key      = desc._id;
             inoutListItem.push_back( std::move( item ) );
         }

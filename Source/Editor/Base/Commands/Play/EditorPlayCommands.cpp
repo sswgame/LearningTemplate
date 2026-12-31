@@ -151,9 +151,15 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_COMMAND( PlayEject, "play.eject", &EditorPlayCommandsInternal::toggleEject, &EditorPlayCommandsInternal::isSessionRunning, NoScene, nullptr );
-    SW_EDITOR_COMMAND( PlayKeepChanges, "play.keepChanges", &EditorPlayCommandsInternal::runKeepChanges, &EditorPlayCommandsInternal::canKeepChanges, SceneDuringPlay, nullptr );
-    SW_EDITOR_COMMAND( PlayStandalone, "play.standalone", &EditorPlayCommandsInternal::runLaunchStandalone, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( PlayEject, "play.eject", "Eject / Possess", "Releases player control while playing and steps out to the scene view editor camera (press again to take control back)",
+                       EditorCommandInfo( "Play", SW_EDITOR_ICON_NAME( "Controller" ) ).inMenu( EditorMenuType::Play, 4100 ).withKey( Key::F8 ),
+                       &EditorPlayCommandsInternal::toggleEject, &EditorPlayCommandsInternal::isSessionRunning, NoScene, nullptr );
+    SW_EDITOR_COMMAND( PlayKeepChanges, "play.keepChanges", "Keep Simulation Changes", "Keeps the current (play) state of the selected objects in the edit scene after Stop (one undo)",
+                       EditorCommandInfo( "Play", SW_EDITOR_ICON_NAME( "Bookmark" ) ).inMenu( EditorMenuType::Play, 4110 ),
+                       &EditorPlayCommandsInternal::runKeepChanges, &EditorPlayCommandsInternal::canKeepChanges, SceneDuringPlay, nullptr );
+    SW_EDITOR_COMMAND( PlayStandalone, "play.standalone", "Play in New Window", "Launches the saved active scene without the editor in a new window (a separate process)",
+                       EditorCommandInfo( "Play", SW_EDITOR_ICON_NAME( "Layout" ) ).inMenu( EditorMenuType::Play, 4120 ),
+                       &EditorPlayCommandsInternal::runLaunchStandalone, nullptr, NoScene, nullptr );
     SW_AUTOMATION_WALL_WATCH( editorStandaloneGameRunning, "Editor.StandaloneGameRunning", "1 while the game Play in New Window started last runs (fails before the first)",
                               &EditorPlayCommandsInternal::tryGetStandaloneGameRunning, nullptr, Simulation );
 

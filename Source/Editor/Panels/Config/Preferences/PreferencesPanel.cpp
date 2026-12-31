@@ -120,5 +120,7 @@ namespace sw::editor
 
     SW_EDITOR_PANEL( PreferencesPanel, PreferencesPanel::kPanelID, EditorPanelCategory::Tool, Preferences );
     SW_EDITOR_REGISTER( EditorCommandRegistration, EditorPreferences,
-                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<PreferencesPanel>>( "editor.preferences" ) );
+                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<PreferencesPanel>>(
+                            "editor.preferences", "Preferences...", "Opens the editor preferences window",
+                            EditorCommandInfo( "Editor", SW_EDITOR_ICON_NAME( "Settings" ) ).inMenu( EditorMenuType::Edit, 2210 ) ) );
 } // namespace sw::editor

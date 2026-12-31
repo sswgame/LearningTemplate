@@ -114,7 +114,9 @@ namespace sw::editor
     } // namespace
 
     // 켜짐 조건은 프로브 베이크와 같다. 편집 상태에서만 켜지는 것(플레이 중 다시 구우면 군중이 내비메시를 잃는다)은 레지스트리가 묻는 편집 허용 답이다(`SceneUnrecorded`).
-    SW_EDITOR_COMMAND( NavigationBake, "navigation.bake", &EditorNavigationBakeCommandsInternal::runBake, &EditorBakeSubsystem::isCommandEnabled, SceneUnrecorded, nullptr ); // 굽기 작업을 시작한다 — 씬 기록이 아니다
+    SW_EDITOR_COMMAND( NavigationBake, "navigation.bake", "Bake Navigation", "Rebakes the navmesh of the active scene for every agent type (the Nav visualizer shows polygon edges)",
+                       EditorCommandInfo( "Navigation", SW_EDITOR_ICON_NAME( "Navigation" ) ).inMenu( EditorMenuType::Build, 3300 ),
+                       &EditorNavigationBakeCommandsInternal::runBake, &EditorBakeSubsystem::isCommandEnabled, SceneUnrecorded, nullptr ); // 굽기 작업을 시작한다 — 씬 기록이 아니다
 
     SW_AUTOMATION_WATCH( editorNavigationBakeCount, "Editor.NavigationBakeCount", "Times the navigation.bake command ran in this editor session",
                          &EditorNavigationBakeCommandsInternal::tryGetBakeRunCount, Simulation );

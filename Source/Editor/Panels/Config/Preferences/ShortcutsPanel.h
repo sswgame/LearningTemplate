@@ -5,17 +5,15 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
-#include "Core/Container/vector.h"
 #include "Core/String/fixed_string.h"
 
+#include "Editor/Base/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Panels/Config/Preferences/Model/ShortcutCaptureViewModel.h"
 #include "Editor/Panels/Config/Preferences/Model/ShortcutsViewModel.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
 
 namespace sw::editor
 {
-    struct EditorCommandDesc;
-
     class EditorShortcutMap;
 
     /**
@@ -24,13 +22,13 @@ namespace sw::editor
      *        같은 범위(입력 맵 레이어)의 다른 액션과 겹치면 두 줄을 빨갛게 하고 바꾸기 · 취소를 묻습니다.
      * @details 키 · 수정 키 · 겹침 규칙 · 저장 형식은 엔진 입력 맵의 것이다. 조합 받기의 상태는 `ShortcutCaptureViewModel` 에 있고 이 창은 눌린 조합을 읽어 넘기고 그리기만 한다.
      *          창을 닫거나 탭이 가려지면 받기를 그만둔다 — 그리지 않는 창은 조합을 받을 수 없고 멈춘 명령 실행을 풀 길도 없다.
-     *          단축키가 있는 명령(입력 액션이 있는 명령)만 줄로 나온다 — 액션이 없는 명령은 `editor.input.xml` 에 액션을 더해야 단축키를 가질 수 있다.
+     *          줄은 키가 켜지는 범위(어느 창에서나 · 그 창에서만)로 묶고 방금 쓰던 창을 맨 위에 둔다. 키를 지정할 수 있는 명령과 코드 액션이 모두 나오고, 이름에 마우스를 올리면 무엇을 하는지 보인다.
      */
     class ShortcutsPanel final : public EditorPanel
     {
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
-        static constexpr const utf8* kPanelID = "shortcuts";
+        static constexpr const utf8* kPanelID = editorpanel::kShortcuts.c_str();
 
         ShortcutsPanel();
 
@@ -49,16 +47,15 @@ namespace sw::editor
         /** @brief 조합을 기다리는 중이면 눌린 조합을 읽어 모델에 넘깁니다. */
         void pollShortcutCapture( IShortcutBindings& bindings );
         /** @brief 충돌을 묻는 줄(바꾸기 · 취소)입니다. */
-        void drawConflictPrompt( IShortcutBindings& bindings );
-        /** @brief 액션이 있는 명령의 조합 표입니다. */
+        void drawConflictPrompt( const EditorShortcutMap& shortcuts, IShortcutBindings& bindings );
+        /** @brief 명령 · 코드 액션의 조합 표입니다. */
         void drawShortcutTable( const EditorShortcutMap& shortcuts, IShortcutBindings& bindings );
         /** @brief 테이블의 한 줄을 그립니다. */
-        void drawShortcutRow( const EditorShortcutMap& shortcuts, IShortcutBindings& bindings, const EditorCommandDesc& desc, const string& shortcutLabel );
+        void drawShortcutRow( const EditorShortcutMap& shortcuts, IShortcutBindings& bindings, const ShortcutRow& row, const string& shortcutLabel );
 
     private:
         fixed_string<constant::buffer::kMax64> _filter;
-        vector<const EditorCommandDesc*>       _listRow; ///< 이번 프레임에 거르기를 지난 명령(프레임마다 다시 채운다 — 저장 공간을 다시 쓴다)
         ShortcutCaptureViewModel               _capture;
-        ShortcutsViewModel                     _viewModel; ///< 입력 맵 · 명령 표를 찾고 조합 받기의 바꾸기를 입력 맵으로 잇는다(MVVM 계약)
+        ShortcutsViewModel                     _viewModel; ///< 줄을 모으고 조합 받기의 바꾸기를 입력 맵으로 잇는다(MVVM 계약)
     };
 } // namespace sw::editor

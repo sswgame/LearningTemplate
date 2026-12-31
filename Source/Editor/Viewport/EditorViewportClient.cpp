@@ -20,6 +20,7 @@
 #include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
 #include "Dev/Tools/Console/Interface/DebugHUDRegistrySubsystem.h"
 
+#include "Editor/Base/Commands/EditorKeyBinding.h"
 #include "Editor/Base/Config/EditorPreferences.h"
 #include "Editor/Base/Config/EditorPreferencesStore.h"
 #include "Editor/Base/EditorSubsystem.h"
@@ -53,9 +54,6 @@ namespace sw::editor
         constexpr float32 kTopViewPitch            = 89.9f; ///< 바로 위(90°)는 위 방향이 무너진다
         constexpr float32 kSideViewYaw             = 90.0f;
         constexpr int32   kViewportGizmoMatrixSize = 16; ///< ImGuizmo 가 받는 4×4 행렬의 실수 수
-
-        /** @brief 오른쪽 단추를 누른 동안 켜는 비행 레이어입니다(`editor.input.xml`). */
-        constexpr string_view kFlyLayer = "Editor.Viewport.Fly";
 
         // 디버그 HUD 상자
         constexpr float32 kBoxCornerRadius = 6.0f;
@@ -147,7 +145,7 @@ namespace sw::editor
         // 비행(오른쪽 단추를 누른 채 WASD)은 모드 레이어다 — 누른 동안만 켜서 같은 W 가 기즈모 모드(패널 레이어)와 겹치지 않는다(우선순위가 높고 아래를 막는다).
         const bool bAlt    = pointer.hasModifier( ModifierKey::Alt );
         const bool bFlying = ( bWindowHovered || bWindowFocused ) && bAlt == false && pointer.isDown( MouseButton::Right );
-        EditorInputGUI::setModeLayerEnabled( kFlyLayer, bFlying );
+        EditorInputGUI::setScopeEnabled( EditorKeyScope::viewportFlight(), bFlying );
         if ( bWindowHovered || bWindowFocused )
         {
             _camera.applyBookmarkRequest( _overlayBars._requestedBookmarkSlot );

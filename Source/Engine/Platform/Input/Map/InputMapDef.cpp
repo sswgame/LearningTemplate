@@ -1220,8 +1220,9 @@ namespace sw
         const ActionBinding* pBinding = getBinding( action, bindIndex );
         if ( pBinding == nullptr )
             return false;
-        const uint32 slotCount = BindingTypes::getConflictSlotCount( pBinding->_type );
-        if ( slotCount == 0 )
+        const uint32 slotCount  = BindingTypes::getConflictSlotCount( pBinding->_type );
+        const bool   bEmptySlot = pBinding->_type == BindingType::SingleSlot && pBinding->_arrSlot[0] == InputKey::fromKey( Key::Unknown ); // 재배치로 채울 빈 키 자리 — 아무 입력도 받지 않는다
+        if ( slotCount == 0 || bEmptySlot )
             return false;
         for ( const ActionDef& otherAction : _listAction )
         {

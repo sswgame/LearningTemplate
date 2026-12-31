@@ -10,6 +10,7 @@
 
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
+#include "Editor/Base/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Panels/Asset/TileMap/Model/TileMapViewModel.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/EditorThumbnailCache.h"
@@ -57,7 +58,7 @@ namespace sw::editor
 
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
-        static constexpr const utf8* kPanelID = "tile_map";
+        static constexpr const utf8* kPanelID = editorpanel::kTileMap.c_str();
 
         /** @brief 타일맵 도구를 생성합니다. */
         TileMapPanel();

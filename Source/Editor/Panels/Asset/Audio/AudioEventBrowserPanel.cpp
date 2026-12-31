@@ -564,5 +564,7 @@ namespace sw::editor
     SW_AUTOMATION_WALL_WATCH( editorAudioEventsPlayed, "Editor.AudioEventsPlayed", "Audio events the audio thread admitted, as it last published (follows the audio thread)",
                               &AudioEventBrowserPanel::tryGetPlayedCount, &AudioEventBrowserPanel::getAudioActivity, Simulation );
     SW_EDITOR_REGISTER( EditorCommandRegistration, AudioEventBrowserOpen,
-                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<AudioEventBrowserPanel>>( "window.audioEvents" ) );
+                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<AudioEventBrowserPanel>>(
+                            "window.audioEvents", "Audio Events", "Opens the audio events window (event properties, playing instances, voice profiler)",
+                            EditorCommandInfo( "Audio", SW_EDITOR_ICON_NAME( "Settings" ) ).inMenu( EditorMenuType::Window, 2231 ) ) );
 } // namespace sw::editor

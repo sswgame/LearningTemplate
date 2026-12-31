@@ -18,6 +18,8 @@
 
 #include "Engine/Text/Localization/LocalizedText.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 #include <imgui.h>
 
 namespace sw::editor
@@ -30,7 +32,7 @@ namespace sw::editor
             static void formatShortcut( const void* pContext, string& outLabel )
             {
                 const EditorCommandDesc& desc = *static_cast<const EditorCommandDesc*>( pContext );
-                EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getShortcuts().formatShortcutLabel( desc._inputAction, outLabel );
+                EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getShortcuts().formatShortcutLabel( desc._id, outLabel );
             }
 
             // ------------------------------------------------------------------------------
@@ -62,21 +64,21 @@ namespace sw::editor
         const EditorCommandSubsystem& registry = EditorSubsystem::getInEditorScope<EditorCommandSubsystem>();
         for ( const EditorCommandSubsystem::Menu& menu : registry.getMenus() )
         {
-            if ( menu._parentPath != commandmenu::kMainMenuBar )
+            if ( EditorCommandInfo::isMenuBarMenu( menu._menu ) == false )
                 continue;
             StringBuilder<constant::buffer::kMax128> menuLabel; // "###" 뒤가 ImGui id 라 자르지 않는다
-            menuLabel.append( menu._label.c_str() );
-            menuLabel.append( "###" ); // 보이는 이름은 언어마다 다르다 — ImGui ID 는 경로 마디로 고정한다
-            menuLabel.append( menu._name.c_str() );
+            menuLabel.append( LocalizedText::findEnum( menu._menu ) );
+            menuLabel.append( "###" ); // 보이는 이름은 언어마다 다르다 — ImGui ID 는 열거자 이름으로 고정한다
+            menuLabel.append( EnumNameCache::getEnumName( menu._menu ) );
             if ( const EditorWidgets::ScopedMenu subMenu = EditorWidgets::beginMenu( menuLabel.c_str() ) )
                 EditorCommandGUIInternal::drawMenu( registry, menu );
         }
     }
 
-    void EditorCommandGUI::drawMenuItems( string_view menuPath )
+    void EditorCommandGUI::drawMenuItems( EditorMenuType menu )
     {
         const EditorCommandSubsystem&       registry = EditorSubsystem::getInEditorScope<EditorCommandSubsystem>();
-        const EditorCommandSubsystem::Menu* pMenu    = registry.findMenu( menuPath );
+        const EditorCommandSubsystem::Menu* pMenu    = registry.findMenu( menu );
         if ( pMenu != nullptr )
             EditorCommandGUIInternal::drawMenu( registry, *pMenu );
     }
@@ -143,40 +145,12 @@ namespace sw::editor
         registry.clear();
         registry.markSynced( NamedEntryRegistry<EditorCommandRegistration>::getList().getGeneration(), EditorDataLocalization::getRevision() );
 
-        // 표시 · 배치는 모듈마다 등록한 표시 파일이 정한다 — 다시 만들 때마다 읽는다(모듈 적재 · 해제로 파일 목록이 바뀐다).
-        EditorCommandInfoSet texts = EditorCommandInfoSet::loadRegistered();
-        EditorCommandSubsystem::appendRegistrations( registry, texts );
-        registry.applyMenuLabels( texts );
-        texts.reportUnused();
+        EditorCommandSubsystem::appendRegistrations( registry );
 
         string report;
         if ( registry.validate( report ) == false )
             SW_LOG_ERROR_ID( "Editor.EditorCommandTableInconsistent", "The editor command table is inconsistent:\n%#", report.c_str() );
-        // 명령이 가리키는 액션이 입력 맵에 없으면 그 단축키는 조용히 없는 것이 된다 — 표 · 등록 줄과 editor.input.xml 이 어긋난 것이다.
-        const InputMap& inputMap = EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getShortcuts().getInputMap();
-        for ( const EditorCommandDesc& desc : registry.getCommands() )
-        {
-            if ( desc._inputAction.empty() == false && inputMap.getDef().hasAction( hashed_string( desc._inputAction.c_str() ) ) == false )
-                SW_LOG_ERROR_ID( "Editor.CommandNamesInputAction", "Command '%#' names input action '%#' that the editor input map does not have", desc._id.c_str(), desc._inputAction.c_str() );
-        }
-        // 단축키 데이터의 액션은 명령의 액션이거나 코드 액션이어야 한다 — 둘 다 아니면 오타 · 지운 명령의 남은 줄이라 그 키가 조용히 아무 일도 하지 않는다.
-        vector<string> listUnknownAction;
-        vector<string> listMissingAction;
-        EditorShortcutMap::collectActionMismatches( inputMap.getDef().getActionNames(), registry.getCommands(), listUnknownAction, listMissingAction );
-        for ( const string& action : listUnknownAction )
-        {
-            SW_LOG_ERROR_ID( "Editor.InputActionNotCommand", "editor.input.xml action '%#' is neither a command's input action nor a code action (EditorInputAction.h)", action.c_str() );
-        }
-        for ( const string& action : listMissingAction )
-        {
-            SW_LOG_ERROR_ID( "Editor.CodeActionNotInInputMap", "Code input action '%#' (EditorInputAction.h) is missing from editor.input.xml", action.c_str() );
-        }
-        // 코드가 그리는 메뉴 경로에 테이블의 항목이 하나도 없으면 그 메뉴(툴바 팝업)가 비어 있는 채로 뜬다.
-        for ( const utf8* pHostedPath : commandmenu::kArrHostedMenuPath )
-        {
-            if ( registry.findMenu( pHostedPath ) == nullptr )
-                SW_LOG_ERROR_ID( "Editor.MenuPathDrawnCode", "Menu path '%#' is drawn by code but no command row uses it - the menu is empty", pHostedPath );
-        }
+        EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().getShortcuts().rebuild( registry.getCommands() );
     }
 
     void EditorCommandGUI::syncWithRegistry()

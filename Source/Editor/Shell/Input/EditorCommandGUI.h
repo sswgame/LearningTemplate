@@ -7,6 +7,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
+#include "Editor/Base/Commands/EditorCommandInfo.h"
+
 namespace sw::editor
 {
     struct EditorCommandDesc;
@@ -16,13 +18,12 @@ namespace sw::editor
      * @class EditorCommandGUI
      * @brief 에디터 커맨드를 등록하고 메뉴 항목을 그립니다.
      * @details 정의는 등록 줄(`SW_EDITOR_COMMAND`) 하나이고, 메뉴바 · 커맨드 팔레트는 그것을 읽기만 합니다. 커맨드를 하나 더하려면 등록 줄 하나를 넣으면
-     *          메뉴 · 팔레트에 함께 나타납니다. 단축키는 그 줄의 입력 액션 이름이 가리키는 `editor.input.xml` 의 액션이 정하고, 메뉴의 단축키 글자도 그 맵에서 만든다 —
-     *          키를 두 곳에 적어 라벨과 실제 처리가 어긋나지 않게.
+     *          메뉴 · 팔레트 · 단축키 창에 함께 나타납니다. 기본 키도 그 줄에 있고(`EditorCommandInfo::withKey`), 메뉴의 단축키 글자는 그 줄로 지은 입력 맵에서 만든다.
      */
     class SW_EDITOR_API EditorCommandGUI
     {
     public:
-        /** @brief 등록 줄을 모두 레지스트리에 다시 올립니다. 중복 id · 같은 액션은 오류로 로그합니다. */
+        /** @brief 등록 줄을 모두 레지스트리에 다시 올리고 입력 맵을 그 줄들의 기본 키로 다시 짓습니다. 중복 id · 겹친 메뉴 자리 · 겹친 키는 오류로 로그합니다. */
         static void registerDefaults();
         /**
          * @brief 커맨드 등록 줄(`SW_EDITOR_COMMAND`)의 세대가 바뀌었으면 등록 줄로 레지스트리를 다시 만들고, 이번 UI 프레임이 읽을 명령 켜짐 값 묶음을 냅니다(`publishEnabledState`).
@@ -32,13 +33,13 @@ namespace sw::editor
          */
         static void syncWithRegistry();
 
-        /** @brief 메뉴 경로의 부모가 `commandmenu::kMainMenuBar` 인 메뉴들을 테이블의 순서대로 메뉴바에 그립니다. */
+        /** @brief 메뉴바의 메뉴(`EditorCommandInfo::isMenuBarMenu`)를 차례대로 그립니다. */
         static void drawMainMenus();
         /**
-         * @brief 커맨드 테이블이 이 경로에 놓은 항목을 순서 · 구분선대로 그립니다. `BeginMenu` · `BeginPopup` 안에서 부릅니다.
-         * @details 그 경로에 놓인 커맨드가 없으면 아무것도 그리지 않습니다. 눌린 항목은 실행합니다.
+         * @brief 메뉴 @p menu 에 놓인 명령을 순서 · 구분선대로 그립니다. `BeginMenu` · `BeginPopup` 안에서 부릅니다.
+         * @details 그 메뉴에 놓인 커맨드가 없으면 아무것도 그리지 않습니다. 눌린 항목은 실행합니다.
          */
-        static void drawMenuItems( string_view menuPath );
+        static void drawMenuItems( EditorMenuType menu );
         /**
          * @brief 명령 @p desc 를 메뉴 항목 하나로 그리고, 눌렸으면 true 입니다(실행은 부르는 쪽이 한다). 꺼진 명령(@p bEnabled 가 false)은 회색이고 늘 false 입니다.
          * @details 메인 메뉴 · 맥락 메뉴 · 행 메뉴가 모두 여기서 이름표(아이콘 + 이름), 단축키 칸, 설명 툴팁을 만든다. 켜짐을 어디서 읽는지만 부르는 쪽마다 다르다

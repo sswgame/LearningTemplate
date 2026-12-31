@@ -269,8 +269,7 @@ namespace sw::editor
                 {
                     ImGui::TextUnformatted( SW_LOCKEY( "EdText", "MultiObjectAlignment" ) );
                     ImGui::Separator();
-                    // 항목 · 구분선은 커맨드 테이블의 메뉴 경로 필드(`commandmenu::kViewportAlign`)에서 나온다.
-                    EditorCommandGUI::drawMenuItems( commandmenu::kViewportAlign );
+                    EditorCommandGUI::drawMenuItems( EditorMenuType::ViewportAlign ); // 항목 · 구분선은 명령의 등록 줄에서 나온다
                 }
             }
 

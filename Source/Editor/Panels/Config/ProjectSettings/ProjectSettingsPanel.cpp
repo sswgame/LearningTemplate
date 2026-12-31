@@ -445,7 +445,9 @@ namespace sw::editor
 
     SW_EDITOR_PANEL( ProjectSettingsPanel, ProjectSettingsPanel::kPanelID, EditorPanelCategory::Tool, ProjectSettings );
     SW_EDITOR_REGISTER( EditorCommandRegistration, ProjectSettingsOpen,
-                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<ProjectSettingsPanel>>( "editor.projectSettings" ) );
+                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<ProjectSettingsPanel>>(
+                            "editor.projectSettings", "Project Settings...", "Opens the project settings window",
+                            EditorCommandInfo( "Editor", SW_EDITOR_ICON_NAME( "Settings" ) ).inMenu( EditorMenuType::Edit, 2220 ) ) );
 
     // 닫힌 창도 읽는다: 목록 · 고른 페이지 · 편집은 창을 닫아도 남는다.
     SW_AUTOMATION_ANY_PANEL_WATCH( editorProjectSettingsPageCount, "Editor.ProjectSettingsPageCount", "Settings files the Project Settings window lists", ProjectSettingsPanel,

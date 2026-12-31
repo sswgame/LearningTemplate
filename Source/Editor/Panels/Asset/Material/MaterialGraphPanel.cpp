@@ -436,5 +436,7 @@ namespace sw::editor
 
     SW_EDITOR_PANEL( MaterialGraphPanel, MaterialGraphPanel::kPanelID, EditorPanelCategory::Tool, MaterialGraph );
     SW_EDITOR_REGISTER( EditorCommandRegistration, MaterialGraphOpen,
-                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<MaterialGraphPanel>>( "window.materialGraph" ) );
+                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<MaterialGraphPanel>>(
+                            "window.materialGraph", "Material Graph", "Opens the material graph window (node canvas, live preview, save)",
+                            EditorCommandInfo( "Rendering", SW_EDITOR_ICON_NAME( "Material" ) ).inMenu( EditorMenuType::Window, 2240 ) ) );
 } // namespace sw::editor

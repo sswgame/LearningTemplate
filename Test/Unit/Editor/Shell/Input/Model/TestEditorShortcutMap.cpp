@@ -1,18 +1,20 @@
 /**
  * @file TestEditorShortcutMap.cpp
- * @brief 단축키 Model(`EditorShortcutMap`)의 발화 판정을 봅니다 — 포커스 패널 레이어의 명령이 같은 누름의 전역 명령보다 앞선다. ImGui · 에디터 없이 지역 입력 매니저로 돈다.
+ * @brief 단축키 Model(`EditorShortcutMap`)의 발화 판정과, 등록된 명령 · 코드 액션이 이름 · 설명을 갖고 기본 키가 겹치지 않는지 봅니다. ImGui · 에디터 없이 지역 입력 매니저로 돈다.
  */
 #include "pch.h"
 
-#include "Core/Algorithm/VectorUtil.h"
-#include "Core/String/fixed_string.h"
-#include "Core/String/FormatString.h"
+#include "Core/Container/EnumArray.h"
 
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Shell/Input/Model/EditorInputAction.h"
 #include "Editor/Shell/Input/Model/EditorShortcutMap.h"
 
 #include "Engine/Platform/Input/InputSubsystem.h"
+
+#include "Foundation/Reflection/EnumNameCache.h"
+#include "Foundation/Reflection/PropertyEditorMetadata.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
@@ -36,12 +38,12 @@ namespace
 
     struct EditorShortcutMapTestInternal
     {
-        /** @brief 입력 액션 @p pAction 을 부르는 명령 @p pID 입니다. */
-        static EditorCommandDesc makeCommand( const utf8* pID, const utf8* pAction )
+        /** @brief 배치 · 기본 키가 @p info 인 명령 @p pID 입니다. */
+        static EditorCommandDesc makeCommand( const utf8* pID, const EditorCommandInfo& info )
         {
             EditorCommandDesc desc;
-            desc._id          = pID;
-            desc._inputAction = pAction;
+            static_cast<EditorCommandInfo&>( desc ) = info;
+            desc._id                                = pID;
             return desc;
         }
 
@@ -73,59 +75,111 @@ SW_TEST_CASE( EditorShortcutMapTest, FocusedPanelCommandWinsOverGlobal )
     InputSubsystem input;
     SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
 
-    EditorShortcutMap                       shortcuts;
-    InputMap&                               map = shortcuts.getInputMap();
-    const hashed_string                     globalLayer{ EditorShortcutMap::kGlobalLayer };
-    fixed_string<constant::buffer::kMax256> layerName;
-    formatstring( layerName, "%#hierarchy", EditorShortcutMap::kPanelLayerPrefix );
-    const hashed_string panelLayer{ layerName.c_str() };
+    EditorShortcutMap   shortcuts;
+    InputMap&           map = shortcuts.getInputMap();
+    const hashed_string panelLayer{ EditorKeyScope::panel( editorpanel::kHierarchy ).getLayerName().c_str() };
     map.setInputSubsystem( &input );
     map.setKeyboardFocusIgnored( true );
-    map.editDef()->registerLayer( globalLayer, 0, true );
-    map.editDef()->registerLayer( panelLayer, 10, false );
-    map.editDef()->createAction( hashed_string( "scene.delete" ) );
-    map.editDef()->bind( hashed_string( "scene.delete" ), Key::Delete, ActionTrigger::Pressed, globalLayer );
-    map.editDef()->createAction( hashed_string( "hierarchy.delete" ) );
-    map.editDef()->bind( hashed_string( "hierarchy.delete" ), Key::Delete, ActionTrigger::Pressed, panelLayer );
 
-    const vector<EditorCommandDesc> listCommand = { Internal::makeCommand( "cmd.globalDelete", "scene.delete" ), Internal::makeCommand( "cmd.panelDelete", "hierarchy.delete" ),
-                                                    Internal::makeCommand( "cmd.noShortcut", "" ) };
+    const vector<EditorCommandDesc> listCommand = {
+        Internal::makeCommand( "test.globalDelete", EditorCommandInfo( "Test" ).withKey( Key::Delete ) ),
+        Internal::makeCommand( "test.panelDelete", EditorCommandInfo( "Test" ).inScope( EditorKeyScope::panel( editorpanel::kHierarchy ) ).withKey( Key::Delete ) ),
+        Internal::makeCommand( "test.noShortcut", EditorCommandInfo( "Test" ) ) };
+    map.setDef( EditorShortcutMap::makeDefaultMapDef( listCommand ) );
 
-    shortcuts.setFocusedPanel( "hierarchy" );
+    shortcuts.setFocusedPanel( editorpanel::kHierarchy.getView() );
     SW_EXPECT_TRUE( EditorShortcutMapTestAccess::getFocusedPanelLayer( shortcuts ) == panelLayer );
     const vector<string> listFocused = Internal::pressDelete( input, shortcuts, listCommand );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listFocused.size() );
-    SW_EXPECT_TRUE( listFocused[0] == "cmd.panelDelete" );
+    SW_EXPECT_TRUE( listFocused[0] == "test.panelDelete" );
 
-    shortcuts.setFocusedPanel( "console" ); // 레이어가 없는 패널 — 패널 레이어를 모두 끈다
+    shortcuts.setFocusedPanel( "history" ); // 제 키가 없는 패널 — 패널 레이어를 모두 끈다
     SW_EXPECT_TRUE( EditorShortcutMapTestAccess::getFocusedPanelLayer( shortcuts ).empty() );
+    SW_EXPECT_TRUE( shortcuts.getRecentPanelLayer() == panelLayer ); // 단축키 창이 방금 쓰던 창을 맨 위에 보인다
     const vector<string> listGlobal = Internal::pressDelete( input, shortcuts, listCommand );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listGlobal.size() );
-    SW_EXPECT_TRUE( listGlobal[0] == "cmd.globalDelete" );
+    SW_EXPECT_TRUE( listGlobal[0] == "test.globalDelete" );
 
     map.setInputSubsystem( nullptr );
     InputSubsystemTestAccess::shutdown( input );
 }
 
-SW_TEST_CASE( EditorShortcutMapTest, ActionMismatchesNameTyposAndMissingCodeActions )
+/**
+ * @brief [EditorShortcutMapTest] 등록된 명령마다 이름 · 툴팁 · 분류가 있고, 기본 키가 같은 범위에서 겹치지 않으며, 패널 범위는 등록된 패널을 가리킨다
+ * @details 이름 · 툴팁이 빈 등록 줄은 컴파일되지 않는다(`SW_EDITOR_COMMAND`). 여기서는 줄끼리의 관계를 본다.
+ */
+SW_TEST_CASE( EditorShortcutMapTest, RegisteredCommandsAreDescribedAndDoNotShareKeys )
 {
-    // 명령의 액션도 코드 액션도 아닌 줄(오타)과, 입력 맵에 없는 코드 액션을 모은다 — 에디터가 명령 표를 맞출 때 오류로 낸다.
-    const utf8* const     pFlyForward = EditorShortcutMap::getActionName( EditorInputAction::ViewportFlyForward );
-    vector<hashed_string> listMapAction{ hashed_string( "cmd.undo" ), hashed_string( "cmd.undoo" ), hashed_string( pFlyForward ) };
-    for ( uint32 slot = 0; slot < editorinput::kViewportBookmarkCount; ++slot )
+    EditorCommandSubsystem registry;
+    EditorCommandSubsystem::appendRegistrations( registry );
+    SW_REQUIRE_TRUE( registry.getCommands().empty() == false );
+    string report;
+    SW_EXPECT_TRUE_MSG( registry.validate( report ), report.c_str() );
+    SW_EXPECT_EQUAL( uint32{ 0 }, EditorShortcutMap::makeDefaultMapDef( registry.getCommands() ).countAllSameLayerInputConflicts( "registered editor commands" ) );
+    for ( const EditorCommandDesc& desc : registry.getCommands() )
     {
-        listMapAction.push_back( hashed_string( EditorShortcutMap::getActionName( EditorShortcutMap::getViewportBookmarkAction( slot ) ) ) );
+        const bool bDescribed = desc._label.empty() == false && desc._tooltip.empty() == false && string_view{ desc._pCategory }.empty() == false;
+        SW_EXPECT_TRUE_MSG( bDescribed, desc._id.c_str() );
+        const bool bKnownPanel = desc._keyScope._type != EditorKeyScopeType::Panel || NamedEntryRegistry<EditorPanelRegistration>::find( desc._keyScope._pName ) != nullptr;
+        SW_EXPECT_TRUE_MSG( bKnownPanel, desc._id.c_str() );
     }
-    const vector<EditorCommandDesc> listCommand{ EditorShortcutMapTestInternal::makeCommand( "edit.undo", "cmd.undo" ) };
+    SW_EXPECT_TRUE( registry.findMenu( EditorMenuType::ViewportAlign ) != nullptr ); // 씬 뷰 도구 모음이 이 메뉴를 제자리에서 그린다
+}
 
-    vector<string> listUnknown;
-    vector<string> listMissing;
-    EditorShortcutMap::collectActionMismatches( listMapAction, listCommand, listUnknown, listMissing );
-    SW_REQUIRE_TRUE( listUnknown.size() == 1 );
-    SW_EXPECT_TRUE( listUnknown[0] == "cmd.undoo" );
-    // 맵에 없는 코드 액션: 비행 앞으로와 북마크 가기 아홉을 뺀 전부
-    SW_EXPECT_TRUE( listMissing.size() == editorinput::kActionCount - 1 - editorinput::kViewportBookmarkCount );
-    SW_EXPECT_TRUE( VectorUtil::contains( listMissing, string{ pFlyForward } ) == false );
+/**
+ * @brief [EditorShortcutMapTest] 코드 액션마다 단축키 창에 보일 이름 · 설명과 기본 키가 있고, 범위의 패널이 등록되어 있다
+ */
+SW_TEST_CASE( EditorShortcutMapTest, CodeActionsAreDescribed )
+{
+    for ( const EditorInputAction action : EnumRange<EditorInputAction>{} )
+    {
+        const EditorInputActionInfo&    info     = EnumNameCache::getEnumData<EditorInputActionInfo>( action );
+        const EnumeratorEditorMetadata& metadata = EnumNameCache::findEnumValueEditorMetadata( EnumNameCache::findEnumInfo<EditorInputAction>(), static_cast<int64>( action ) );
+        const bool                      bNamed   = string_view{ info._pName }.empty() == false && metadata._displayName.empty() == false;
+        SW_EXPECT_TRUE_MSG( bNamed, EnumNameCache::getEnumName( action ) );
+        SW_EXPECT_TRUE_MSG( metadata._tooltip.empty() == false, info._pName );
+        SW_EXPECT_TRUE_MSG( info._arrKey[0].isBound(), info._pName );
+        const bool bKnownPanel = info._keyScope._type != EditorKeyScopeType::Panel || NamedEntryRegistry<EditorPanelRegistration>::find( info._keyScope._pName ) != nullptr;
+        SW_EXPECT_TRUE_MSG( bKnownPanel, info._pName );
+    }
+}
+
+/**
+ * @brief [EditorShortcutMapTest] 기본 키가 없는 명령은 빈 키 자리를 받아 단축키 창에서 키를 줄 수 있고, 대상이 있어야 하는 맥락 메뉴 명령은 자리가 없다
+ */
+SW_TEST_CASE( EditorShortcutMapTest, CommandWithoutDefaultKeyCanBeGivenOne )
+{
+    using Internal = EditorShortcutMapTestInternal;
+
+    const vector<EditorCommandDesc> listCommand = { Internal::makeCommand( "test.noKeyA", EditorCommandInfo( "Test" ) ), Internal::makeCommand( "test.noKeyB", EditorCommandInfo( "Test" ) ),
+                                                    Internal::makeCommand( "test.context", EditorCommandInfo( "Test" ).inContextMenu( EditorCommandTargetType::GameObject, 100 ) ),
+                                                    Internal::makeCommand( "test.bound", EditorCommandInfo( "Test" ).withKey( Key::K, ModifierKey::Ctrl ) ) };
+
+    EditorShortcutMap shortcuts;
+    InputMap&         map = shortcuts.getInputMap();
+    map.setDef( EditorShortcutMap::makeDefaultMapDef( listCommand ) );
+    SW_EXPECT_EQUAL( uint32{ 0 }, map.getDef().countAllSameLayerInputConflicts( "test" ) ); // 빈 자리끼리는 겹치지 않는다
+    SW_EXPECT_TRUE( shortcuts.hasShortcut( "test.noKeyA" ) == false );
+    SW_EXPECT_TRUE( map.getDef().getBindingCount( hashed_string( "test.context" ) ) == 0 );
+    string label;
+    shortcuts.formatShortcutLabel( "test.noKeyA", label );
+    SW_EXPECT_TRUE( label.empty() );
+
+    // 겹친 상대에게 줄 조합이 없으므로 바꾸기는 하지 않는다.
+    hashed_string conflict;
+    SW_EXPECT_TRUE( shortcuts.rebindShortcut( "test.noKeyA", Key::K, ModifierKey::Ctrl, conflict ) == false );
+    SW_EXPECT_TRUE( conflict == hashed_string( "test.bound" ) );
+    SW_EXPECT_TRUE( shortcuts.swapShortcut( "test.noKeyA", "test.bound", Key::K, ModifierKey::Ctrl ) == false );
+    SW_EXPECT_TRUE( shortcuts.hasShortcut( "test.noKeyA" ) == false );
+
+    const hashed_string action( "test.noKeyA" );
+    SW_REQUIRE_TRUE( map.editDef()->rebindKeyShortcut( action, 0, Key::J, ModifierKey::Ctrl ) );
+    SW_EXPECT_TRUE( shortcuts.isShortcutModified( "test.noKeyA" ) );
+    shortcuts.formatShortcutLabel( "test.noKeyA", label );
+    SW_EXPECT_TRUE( label == "Ctrl+J" );
+    SW_REQUIRE_TRUE( map.editDef()->resetActionToDefault( action ) );
+    SW_EXPECT_TRUE( shortcuts.hasShortcut( "test.noKeyA" ) == false );
+    SW_EXPECT_TRUE( shortcuts.isShortcutModified( "test.noKeyA" ) == false );
 }
 
 /**
@@ -138,7 +192,7 @@ SW_TEST_CASE( EditorShortcutMapTest, CodeActionReadsInternedName )
 
     EditorShortcutMap   shortcuts;
     InputMap&           map = shortcuts.getInputMap();
-    const hashed_string globalLayer{ EditorShortcutMap::kGlobalLayer };
+    const hashed_string globalLayer{ EditorKeyScope::global().getLayerName().c_str() };
     map.setInputSubsystem( &input );
     map.setKeyboardFocusIgnored( true );
     map.editDef()->registerLayer( globalLayer, 0, true );

@@ -69,7 +69,7 @@ namespace sw::editor
                     itemText += "-,";
                 itemText += registry.getCommands()[item._commandIndex]._id;
             }
-            SW_LOG_INFO_ID( "EditorExtensionRegistryDump.EditorExtensionRegistryMenu", "EditorExtensionRegistry|menu|%#|%#", menu._path.c_str(), itemText.c_str() );
+            SW_LOG_INFO_ID( "EditorExtensionRegistryDump.EditorExtensionRegistryMenu", "EditorExtensionRegistry|menu|%#|%#", EnumNameCache::getEnumName( menu._menu ), itemText.c_str() );
         }
     }
 } // namespace sw::editor

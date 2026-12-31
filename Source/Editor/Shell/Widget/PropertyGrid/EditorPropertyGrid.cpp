@@ -16,7 +16,6 @@
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorCommandGUI.h"
-#include "Editor/Shell/Input/EditorInputActionSubsystem.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 #include "Editor/Shell/Widget/PropertyGrid/IPropertyDrawer.h"
@@ -549,14 +548,14 @@ namespace sw::editor
             _pendingEdit      = PendingRowEdit::ResetToDefault;
             _pendingEditRowID = row._rowID;
         }
-        const string copyShortcut = findShortcutLabel( kActionCopyValue );
+        const string copyShortcut = EditorInputGUI::makeShortcutLabel( kActionCopyValue );
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "CopyValue" ), false, nullptr, EditorButtonShortcut::ofText( copyShortcut.c_str() ) } ) )
             copyRowValue( row );
         EditorAutomationTags::record( "inspector.menu.copyValue" );
         // 타입 핸들은 선택기만이 입력 길이다. 그 밖은 클립보드 글이 그 칸 타입으로 읽힐 때만 켠다(R13 — 눌러도 아무 일 없는 항목을 켜 두지 않는다).
         const utf8*  pClipboard    = ImGui::GetClipboardText();
         const bool   bPasteAllowed = isPasteAllowed( row, pClipboard );
-        const string pasteShortcut = findShortcutLabel( kActionPasteValue );
+        const string pasteShortcut = EditorInputGUI::makeShortcutLabel( kActionPasteValue );
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "PasteValue" ), false, bPasteAllowed ? nullptr : "", EditorButtonShortcut::ofText( pasteShortcut.c_str() ) } ) )
             requestPaste( row, pClipboard );
         EditorAutomationTags::record( "inspector.menu.pasteValue" );
@@ -621,15 +620,6 @@ namespace sw::editor
             if ( isPasteAllowed( row, pClipboard ) )
                 requestPaste( row, pClipboard );
         }
-    }
-
-    string EditorPropertyGrid::findShortcutLabel( EditorInputAction action )
-    {
-        string                            label;
-        const EditorInputActionSubsystem* pInputActions = EditorSubsystem::findInEditorScope<EditorInputActionSubsystem>();
-        if ( pInputActions != nullptr )
-            pInputActions->getShortcuts().formatShortcutLabel( EditorShortcutMap::getActionName( action ), label );
-        return label;
     }
 
     void EditorPropertyGrid::openRowScope( const PropertyValueRow& row )

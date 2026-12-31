@@ -33,7 +33,9 @@ namespace sw::editor
 
     SW_EDITOR_PANEL( DebugStatsPanel, DebugStatsPanel::kPanelID, EditorPanelCategory::Tool, Profiler );
     SW_EDITOR_REGISTER( EditorCommandRegistration, DebugStatsOpen,
-                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<DebugStatsPanel>>( "window.debugStats" ) );
+                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<DebugStatsPanel>>(
+                            "window.debugStats", "Debug Stats", "Opens the debug statistics window (per system counters, search, map)",
+                            EditorCommandInfo( "Tools", SW_EDITOR_ICON_NAME( "Settings" ) ).inMenu( EditorMenuType::Window, 2250 ) ) );
 
     DebugStatsPanel::DebugStatsPanel()
         : EditorPanel( EditorPanelOpenState::Closed )

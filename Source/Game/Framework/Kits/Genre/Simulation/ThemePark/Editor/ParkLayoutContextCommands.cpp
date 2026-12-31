@@ -83,6 +83,10 @@ namespace sw::editor
     } // namespace
 
     // 오브젝트 메뉴(계층 창 · 씬 뷰의 오브젝트 위)와 뷰포트 메뉴(씬 뷰 빈 곳). 순서 9100 — 코어 항목 아래 구분선 뒤다.
-    SW_EDITOR_COMMAND( ParkNearestRideObject, "themepark.nearestRide.object", &ParkLayoutContextCommandsInternal::logNearestRide, &ParkLayoutContextCommandsInternal::isNearestRideEnabled, NoScene, nullptr );
-    SW_EDITOR_COMMAND( ParkNearestRideViewport, "themepark.nearestRide.viewport", &ParkLayoutContextCommandsInternal::logNearestRide, &ParkLayoutContextCommandsInternal::isNearestRideEnabled, NoScene, nullptr );
+    SW_EDITOR_COMMAND( ParkNearestRideObject, "themepark.nearestRide.object", "Nearest Park Ride", "Logs the park ride closest to this object and its distance",
+                       EditorCommandInfo( "ThemePark" ).inContextMenu( EditorCommandTargetType::GameObject, 9100 ),
+                       &ParkLayoutContextCommandsInternal::logNearestRide, &ParkLayoutContextCommandsInternal::isNearestRideEnabled, NoScene, nullptr );
+    SW_EDITOR_COMMAND( ParkNearestRideViewport, "themepark.nearestRide.viewport", "Nearest Park Ride", "Logs the park ride closest to the point that was clicked and its distance",
+                       EditorCommandInfo( "ThemePark" ).inContextMenu( EditorCommandTargetType::Viewport, 9100 ),
+                       &ParkLayoutContextCommandsInternal::logNearestRide, &ParkLayoutContextCommandsInternal::isNearestRideEnabled, NoScene, nullptr );
 } // namespace sw::editor

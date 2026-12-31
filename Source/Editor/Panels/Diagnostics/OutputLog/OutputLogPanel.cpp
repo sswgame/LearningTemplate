@@ -575,7 +575,8 @@ namespace sw::editor
         }
         fixed_string<constant::buffer::kMax64> copySelectedLabel;
         formatstring( copySelectedLabel, "Copy Selected (%# lines)", _selection.getCount() );
-        if ( EditorWidgets::drawMenuItem( { copySelectedLabel.c_str(), false, _selection.isSet() ? nullptr : "", EditorButtonShortcut::ofText( "Ctrl+C" ) } ) )
+        const string copyShortcut = EditorInputGUI::makeShortcutLabel( EditorInputAction::ConsoleCopySelection );
+        if ( EditorWidgets::drawMenuItem( { copySelectedLabel.c_str(), false, _selection.isSet() ? nullptr : "", EditorButtonShortcut::ofText( copyShortcut.c_str() ) } ) )
             copySelectedRows();
     }
 

@@ -26,7 +26,8 @@ namespace sw::editor
     } // namespace
 
     // [doc:command-register]
-    SW_EDITOR_COMMAND( ParkLayoutOpen, "themepark.openLayoutPanel", &openParkLayoutPanel, nullptr, NoScene, nullptr );
-    SW_EDITOR_REGISTER( EditorCommandInfoRegistration, ThemePark, { "themepark.commands", 0 }, "editor/commands/theme_park.commands.xml" ); // 이 모듈 명령의 표시 · 배치
+    SW_EDITOR_COMMAND( ParkLayoutOpen, "themepark.openLayoutPanel", "Park Layout", "Opens the ride layout panel",
+                       EditorCommandInfo( "ThemePark", SW_EDITOR_ICON_NAME( "Map" ) ),
+                       &openParkLayoutPanel, nullptr, NoScene, nullptr );
     // [/doc:command-register]
 } // namespace sw::editor

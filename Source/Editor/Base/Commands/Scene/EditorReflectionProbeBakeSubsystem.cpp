@@ -193,8 +193,9 @@ namespace sw::editor
      *          커맨드는 베이크 세션을 시작만 한다. 베이크는 에디터 프레임에 프로브 단위로 나눠 돌고(그 규칙은 세션 헤더), 진행은 상태줄에 보인다.
      *          편집 상태에서만 켜진다(레지스트리가 묻는 편집 허용 답). 플레이 중에 구우면 플레이가 움직인 오브젝트를 찍는다.
      */
-    SW_EDITOR_COMMAND( ReflectionProbeBake, "lighting.bakeReflectionProbes", &EditorBakeSubsystem::requestBake<EditorReflectionProbeBakeSubsystem>, &EditorBakeSubsystem::isCommandEnabled,
-                       SceneUnrecorded, nullptr ); // 굽기 작업을 시작한다 — 씬 기록이 아니다
+    SW_EDITOR_COMMAND( ReflectionProbeBake, "lighting.bakeReflectionProbes", "Bake Reflection Probes", "Captures the selected (or every) reflection probe on the GPU (.reflprobe next to the scene)",
+                       EditorCommandInfo( "Lighting", SW_EDITOR_ICON_NAME( "LightGlobal" ) ).inMenu( EditorMenuType::Build, 3320 ),
+                       &EditorBakeSubsystem::requestBake<EditorReflectionProbeBakeSubsystem>, &EditorBakeSubsystem::isCommandEnabled, SceneUnrecorded, nullptr ); // 굽기 작업을 시작한다 — 씬 기록이 아니다
 
     EditorReflectionProbeBakeSubsystem::EditorReflectionProbeBakeSubsystem()
         : EditorBakeSubsystem{

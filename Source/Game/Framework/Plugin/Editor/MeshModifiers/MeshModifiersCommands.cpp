@@ -22,7 +22,6 @@ namespace sw
 namespace sw::editor
 {
     SW_EDITOR_REGISTER( EditorCommandRegistration, MeshModifiersOpen,
-                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<MeshModifiersPanel>>( "meshmodifiers.openPanel" ) );
-
-    SW_EDITOR_REGISTER( EditorCommandInfoRegistration, MeshModifiers, { "meshmodifiers.commands", 0 }, "editor/commands/mesh_modifiers.commands.xml" ); // 이 모듈 명령의 표시 · 배치
+                        EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<MeshModifiersPanel>>(
+                            "meshmodifiers.openPanel", "Mesh Modifiers", "Opens the mesh modifier stack panel", EditorCommandInfo( "Mesh", SW_EDITOR_ICON_NAME( "Cube" ) ) ) );
 } // namespace sw::editor

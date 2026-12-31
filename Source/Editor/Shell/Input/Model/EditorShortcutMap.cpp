@@ -6,19 +6,16 @@
 
 #include "Editor/Shell/Input/Model/EditorShortcutMap.h"
 
-#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/String/FormatString.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
+#include "Editor/Base/Commands/EditorKeyBinding.h"
 #include "Editor/Base/Config/EditorPaths.h"
-#include "Editor/Base/Config/EditorToolDefaults.h"
-#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Shell/Input/Model/EditorInputAction.h"
 
 #include "Engine/Platform/Input/Core/Key.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/InputMapDef.h"
 #include "Engine/Platform/Input/Map/InputRemapSerializer.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -27,35 +24,65 @@ namespace sw::editor
 {
     namespace
     {
-        /** @brief 사용자 재배치 파일 경로입니다(`State/Editor/editorbindings.xml`). */
-        AbsolutePath getUserBindingsPath()
+        struct EditorShortcutMapInternal
         {
-            return EditorPaths::resolveEditorStateFile( EditorShortcutMap::kUserBindingsFileName );
-        }
+            /** @brief 사용자 재배치 파일 경로입니다(`State/Editor/editorbindings.xml`). */
+            static AbsolutePath getUserBindingsPath()
+            {
+                return EditorPaths::resolveEditorStateFile( EditorShortcutMap::kUserBindingsFileName );
+            }
+
+            /** @brief 액션 @p action 을 범위 @p scope 의 레이어에 기본 키 @p arrKey 로 더합니다. 키가 없으면 빈 키 자리 하나를 둡니다. */
+            static void addAction( InputMapDef& def, const hashed_string& action, const EditorKeyScope& scope, ActionTrigger trigger, const EditorKeyBinding ( &arrKey )[kEditorKeyBindingCount] )
+            {
+                const EditorKeyScopeLayerInfo& layerInfo = scope.getLayerInfo();
+                const hashed_string            layer{ scope.getLayerName().c_str() };
+                def.registerLayer( layer, layerInfo._priority, layerInfo._bAlwaysOn, layerInfo._bBlockLower, layerInfo._bAlwaysOn );
+                def.createAction( action );
+                if ( arrKey[0].isBound() == false )
+                    def.bind( action, InputKey::fromKey( Key::Unknown ), trigger, layer );
+                for ( const EditorKeyBinding& key : arrKey )
+                {
+                    if ( key._modifierMask == ModifierKey::None )
+                        def.bind( action, key._key, trigger, layer ); // 빈 칸(`Key::Unknown`)은 더하지 않는다
+                    else
+                        def.bindShortcut( action, key._key, key._modifierMask, trigger, layer );
+                }
+            }
+
+            /** @brief 키보드 단일 키 · 단축키 바인딩이고 키가 들어 있으면 true 입니다(빈 키 자리는 false). */
+            static bool hasKey( const ActionBinding& binding )
+            {
+                const bool bKeyOrShortcut = binding._type == BindingType::SingleSlot || binding._type == BindingType::Shortcut;
+                return bKeyOrShortcut && binding._arrSlot[0]._deviceType == InputDeviceType::Keyboard && binding._arrSlot[0] != InputKey::fromKey( Key::Unknown );
+            }
+        };
     } // namespace
 
     EditorShortcutMap::EditorShortcutMap()
         : _map{}
         , _focusedPanelLayer{}
+        , _recentPanelLayer{}
         , _focusedPanelID{}
         , _arrActionName{}
     {
         for ( uint32 index = 0; index < editorinput::kActionCount; ++index )
         {
-            _arrActionName[index] = hashed_string( editorinput::kArrActionName[index] );
+            _arrActionName[index] = hashed_string( getActionName( static_cast<EditorInputAction>( index ) ) );
         }
     }
 
-    bool EditorShortcutMap::connect( InputSubsystem& input )
+    const utf8* EditorShortcutMap::getActionName( EditorInputAction action )
+    {
+        return EnumNameCache::getEnumData<EditorInputActionInfo>( action )._pName;
+    }
+
+    void EditorShortcutMap::connect( InputSubsystem& input )
     {
         _map.setInputSubsystem( &input );
         // 게임 뷰가 포커스여도(F8 플레이 빠져나오기 · F9 스크린샷) 에디터 도구 창이 포커스여도 키를 본다. 셸 · UI 맵은 도구 포커스 동안 키를 보지 않는다.
         _map.setKeyboardFocusIgnored( true );
         _map.setToolKeyboardReader( true );
-        if ( rebuildMap() )
-            return true;
-        _map.setInputSubsystem( nullptr );
-        return false;
     }
 
     void EditorShortcutMap::disconnect()
@@ -63,37 +90,38 @@ namespace sw::editor
         _map.setInputSubsystem( nullptr );
     }
 
-    bool EditorShortcutMap::rebuildMap()
+    InputMapDef EditorShortcutMap::makeDefaultMapDef( const vector<EditorCommandDesc>& listCommand )
+    {
+        InputMapDef def;
+        for ( uint32 index = 0; index < editorinput::kActionCount; ++index )
+        {
+            const EditorInputActionInfo& info = EnumNameCache::getEnumData<EditorInputActionInfo>( static_cast<EditorInputAction>( index ) );
+            EditorShortcutMapInternal::addAction( def, hashed_string( info._pName ), info._keyScope, info._trigger, info._arrKey );
+        }
+        for ( const EditorCommandDesc& desc : listCommand )
+        {
+            if ( desc.canHaveShortcut() )
+                EditorShortcutMapInternal::addAction( def, hashed_string( desc._id.c_str() ), desc._keyScope, ActionTrigger::Pressed, desc._arrKey );
+        }
+        return def;
+    }
+
+    void EditorShortcutMap::rebuild( const vector<EditorCommandDesc>& listCommand )
     {
         _focusedPanelLayer = {};
         _focusedPanelID.clear(); // 새 레이어 표에서 다음 `setFocusedPanel` 이 다시 찾는다
 
-        const string& basePath = editor::EditorSubsystem::getSubsystem<EditorToolDefaults>()._editorInputMap.get();
-        if ( _map.loadFromAsset( AssetID{ basePath } ) == false )
+        InputMapDef  def           = makeDefaultMapDef( listCommand );
+        const uint32 conflictCount = def.countAllSameLayerInputConflicts( "editor key bindings" ); // 겹친 짝은 이 함수가 적는다
+        if ( conflictCount > 0 )
+            SW_LOG_ERROR_ID( "Editor.EditorInputActionsShareInputLayer", "같은 범위에서 기본 키가 겹친 짝이 %# 개다 - 명령 등록 줄이나 EditorInputAction 의 키를 바꾼다", conflictCount );
+        _map.setDef( std::move( def ) );
+        // 사용자 재배치. 낡은 줄은 경고하고 건너뛴다.
+        if ( InputRemapSerializer::load( _map, EditorShortcutMapInternal::getUserBindingsPath() ) == false )
         {
-            SW_LOG_ERROR_ID( "Editor.EditorInputActionsEditorInputMap", "EditorInputActionSubsystem: the editor input map '%#' could not be read - the editor has no shortcuts", basePath.c_str() );
-            return false;
+            SW_LOG_WARNING_ID( "Editor.EditorInputActionsUserBindingsCould", "EditorInputActionSubsystem: the user bindings '%#' could not be read - the default shortcuts are used",
+                               EditorShortcutMapInternal::getUserBindingsPath().c_str() );
         }
-        bool bValid = true;
-        // 맵 안의 겹침도 데이터 오류다 — 한 번 눌러 두 명령이 돈다.
-        for ( const hashed_string& action : _map.getDef().getActionNames() )
-        {
-            for ( uint32 bindIndex = 0; bindIndex < _map.getDef().getBindingCount( action ); ++bindIndex )
-            {
-                hashed_string other{};
-                if ( _map.getDef().tryGetSameLayerInputConflict( action, bindIndex, other ) == false )
-                    continue;
-                SW_LOG_ERROR_ID( "Editor.EditorInputActionsShareInputLayer", "EditorInputActionSubsystem: '%#' and '%#' share an input in layer '%#' - fix %#", action.c_str(), other.c_str(),
-                                 _map.getDef().findBindingLayer( action, bindIndex ).c_str(), basePath.c_str() );
-                bValid = false;
-            }
-        }
-        if ( bValid == false )
-            return false;
-        // 사용자 재배치(옛 `Shortcuts.json` 은 읽지 않는다). 낡은 줄은 경고하고 건너뛴다.
-        if ( InputRemapSerializer::load( _map, getUserBindingsPath() ) == false )
-            SW_LOG_WARNING_ID( "Editor.EditorInputActionsUserBindingsCould", "EditorInputActionSubsystem: the user bindings '%#' could not be read - the default shortcuts are used", getUserBindingsPath().c_str() );
-        return true;
     }
 
     void EditorShortcutMap::setFocusedPanel( string_view panelID )
@@ -105,9 +133,7 @@ namespace sw::editor
         hashed_string focusedLayer{};
         if ( panelID.empty() == false )
         {
-            StringBuilder<constant::buffer::kMax256> layerName;
-            layerName.appendFormat( "%#%#", kPanelLayerPrefix, panelID );
-            const hashed_string layer( layerName.c_str() );
+            const hashed_string layer( EditorKeyScope::makeLayerName( EditorKeyScopeType::Panel, panelID ).c_str() );
             if ( _map.getDef().hasLayer( layer ) )
                 focusedLayer = layer;
         }
@@ -116,7 +142,10 @@ namespace sw::editor
         if ( _focusedPanelLayer.empty() == false && _map.getDef().hasLayer( _focusedPanelLayer ) )
             _map.editDef()->setLayerEnabled( _focusedPanelLayer, false );
         if ( focusedLayer.empty() == false )
+        {
             _map.editDef()->setLayerEnabled( focusedLayer, true );
+            _recentPanelLayer = focusedLayer;
+        }
         _focusedPanelLayer = focusedLayer;
     }
 
@@ -140,10 +169,8 @@ namespace sw::editor
         vector<string> listOtherCommand;
         for ( const EditorCommandDesc& desc : listCommand )
         {
-            if ( desc._inputAction.empty() )
-                continue;
             const hashed_string* pAction = VectorUtil::findIf( listTriggered, [&desc]( const hashed_string& action )
-            { return hashed_string::isSameNameText( action.view(), string_view{ desc._inputAction } ); } );
+            { return hashed_string::isSameNameText( action.view(), string_view{ desc._id } ); } );
             if ( pAction == nullptr )
                 continue;
             bool bPanelLayer = false;
@@ -157,33 +184,6 @@ namespace sw::editor
             outListCommandID.swap( listOtherCommand );
     }
 
-    void EditorShortcutMap::collectActionMismatches( const vector<hashed_string>& listMapAction, const vector<EditorCommandDesc>& listCommand, vector<string>& outListUnknown,
-                                                     vector<string>& outListMissing )
-    {
-        outListUnknown.clear();
-        outListMissing.clear();
-        vector<string_view> listCodeAction;
-        for ( const utf8* pAction : editorinput::kArrActionName )
-        {
-            listCodeAction.push_back( pAction );
-        }
-        for ( const hashed_string& action : listMapAction )
-        {
-            const string_view name   = action.view();
-            const bool        bKnown = VectorUtil::contains( listCodeAction, name ) || ContainerUtil::containsIf( listCommand, [name]( const EditorCommandDesc& desc )
-            { return desc._inputAction == name; } );
-            if ( bKnown == false )
-                outListUnknown.push_back( string{ name } );
-        }
-        for ( const string_view codeAction : listCodeAction )
-        {
-            const bool bInMap = ContainerUtil::containsIf( listMapAction, [codeAction]( const hashed_string& action )
-            { return action.view() == codeAction; } );
-            if ( bInMap == false )
-                outListMissing.push_back( string{ codeAction } );
-        }
-    }
-
     bool EditorShortcutMap::wasActionTriggered( EditorInputAction action ) const
     {
         return _map.wasActionTriggered( _arrActionName[static_cast<uint32>( action )] );
@@ -194,10 +194,10 @@ namespace sw::editor
         return _map.isActionDown( _arrActionName[static_cast<uint32>( action )] );
     }
 
-    void EditorShortcutMap::setModeLayerEnabled( string_view layer, bool bEnabled )
+    void EditorShortcutMap::setScopeEnabled( const EditorKeyScope& scope, bool bEnabled )
     {
-        const hashed_string layerName( string( layer ).c_str() );
-        SW_ASSERT( _map.getDef().hasLayer( layerName ) ); // 모드 레이어는 editor.input.xml 에 있다 — 없으면 이름을 잘못 적은 것이다
+        const hashed_string layerName( scope.getLayerName().c_str() );
+        SW_ASSERT( _map.getDef().hasLayer( layerName ) ); // 그 범위를 쓰는 명령 · 액션이 없으면 켤 것도 없다
         if ( _map.isLayerEnabled( layerName ) != bEnabled )
             _map.editDef()->setLayerEnabled( layerName, bEnabled );
     }
@@ -210,9 +210,8 @@ namespace sw::editor
         const hashed_string actionName( string( action ).c_str() );
         for ( uint32 bindIndex = 0; bindIndex < _map.getDef().getBindingCount( actionName ); ++bindIndex )
         {
-            const ActionBinding* pBinding       = _map.getDef().getBinding( actionName, bindIndex );
-            const bool           bKeyOrShortcut = pBinding != nullptr && ( pBinding->_type == BindingType::SingleSlot || pBinding->_type == BindingType::Shortcut );
-            if ( bKeyOrShortcut == false || pBinding->_arrSlot[0]._deviceType != InputDeviceType::Keyboard )
+            const ActionBinding* pBinding = _map.getDef().getBinding( actionName, bindIndex );
+            if ( pBinding == nullptr || EditorShortcutMapInternal::hasKey( *pBinding ) == false )
                 continue;
             if ( outLabel.empty() == false )
                 outLabel += " / ";
@@ -252,15 +251,24 @@ namespace sw::editor
         if ( _map.getDef().tryGetSameLayerInputConflict( actionName, bindIndex, outConflictAction ) )
         {
             // 겹치면 바꾸지 않는다 — 창이 바꾸기 · 취소를 묻는다.
-            (void)_map.editDef()->rebindKeyShortcut( actionName, bindIndex, static_cast<Key>( before._arrSlot[0]._controlIndex ), before._modifierMask ); // 방금 있던 조합이라 늘 된다
+            (void)_map.editDef()->setCurrentBinding( actionName, bindIndex, before ); // 방금 있던 바인딩이라 늘 된다(빈 키 자리였어도)
             return false;
         }
         saveUserBindings();
         return true;
     }
 
+    bool EditorShortcutMap::hasShortcut( string_view action ) const
+    {
+        const hashed_string actionName( string( action ).c_str() );
+        uint32              bindIndex = 0;
+        return tryGetKeyboardBinding( actionName, bindIndex ) && EditorShortcutMapInternal::hasKey( *_map.getDef().getBinding( actionName, bindIndex ) );
+    }
+
     bool EditorShortcutMap::swapShortcut( string_view action, string_view otherAction, Key key, ModifierKey modifierMask )
     {
+        if ( hasShortcut( action ) == false )
+            return false; // 겹친 상대에게 줄 조합이 없다
         const hashed_string actionName( string( action ).c_str() );
         const hashed_string otherName( string( otherAction ).c_str() );
         uint32              bindIndex = 0;
@@ -308,7 +316,7 @@ namespace sw::editor
 
     void EditorShortcutMap::saveUserBindings() const
     {
-        if ( InputRemapSerializer::save( _map.getDef(), getUserBindingsPath() ) == false )
-            SW_LOG_WARNING_ID( "Editor.EditorInputActionsUserBindingsCould2", "EditorInputActionSubsystem: the user bindings '%#' could not be written", getUserBindingsPath().c_str() );
+        if ( InputRemapSerializer::save( _map.getDef(), EditorShortcutMapInternal::getUserBindingsPath() ) == false )
+            SW_LOG_WARNING_ID( "Editor.EditorInputActionsUserBindingsCould2", "EditorInputActionSubsystem: the user bindings '%#' could not be written", EditorShortcutMapInternal::getUserBindingsPath().c_str() );
     }
 } // namespace sw::editor
