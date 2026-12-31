@@ -13,6 +13,7 @@
 
 #include "Engine/Base/DevCallTable.h"
 #include "Engine/Base/Frame/FrameTimeBudget.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
@@ -84,6 +85,11 @@ namespace sw
         void begin( const SceneEngineSubsystems& services, string_view path );
         /** @brief 워커가 지은 씬에서 모은 목록으로 세트를 세우고 첫 요청을 냅니다. 여는 씬의 세트가 이미 있거나 목록이 비었으면 아무것도 하지 않습니다. */
         void beginCollected( const SceneEngineSubsystems& services, vector<string> listAsset );
+        /**
+         * @brief 여는 씬의 등록 훅을 불러도 되면 true 입니다 — 세트가 없거나 다 읽었다. 훅이 잡는 프리팹 · 공유 에셋은 캐시에 없으면 게임 스레드가 그 자리에서 읽는다.
+         * @details 셀 · 하위 레벨이 짓기 앞에 기다리는 문(`SceneContentPreload::update`)과 같다(언리얼 심리스 트래블은 패키지의 하드 참조를 다 읽고 들어간다). 결정적 실행은 요청이 그 자리에서 끝나 늘 true 다.
+         */
+        bool isOpeningReady() const;
         /** @brief 세트를 한 프레임 진행하고, 로드(@p bLoadInFlight 가 false)와 세트의 읽기가 모두 끝난 뒤 붙든 프레임이 차면 놓습니다. */
         void update( bool bLoadInFlight );
         /** @brief 여는 씬의 진행(0~1)입니다. 세트가 없으면 false 입니다. */
@@ -209,7 +215,7 @@ namespace sw
         void updateChunkWait();
         /** @brief 워커가 모은 목록(`AsyncSceneLoadState::_listPreloadAsset`)을 꺼내, 대기열이 비었으면 미리 읽기를 세웁니다. */
         void beginCollectedPreload();
-        /** @brief 워커가 지은 씬의 쥔 등록을 이번 프레임 몫만큼 부릅니다(`gv_sceneRegisterComponentsPerFrame` · @p budget). 이제 받아도 되면 true, 남았으면 false 입니다. */
+        /** @brief 여는 씬의 미리 읽기가 끝난 뒤(`ScenePreloadSet::isOpeningReady`) 워커가 지은 씬의 쥔 등록을 이번 프레임 몫만큼 부릅니다(`gv_sceneRegisterComponentsPerFrame` · @p budget). 이제 받아도 되면 true, 남았으면 false 입니다. */
         [[nodiscard]] bool processPendingRegistration( const FrameTimeBudget& budget );
 
     private:
@@ -849,6 +855,14 @@ namespace sw
             _pOpening->update( *pQueue );
     }
 
+    bool ScenePreloadSet::isOpeningReady() const
+    {
+        const bool bAllRead = _pOpening == nullptr || _pOpening->isComplete();
+        if ( bAllRead || DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() )
+            return true;
+        return engine::EngineScopeUtil::findSubsystem<AssetStreamingQueueSubsystem>() == nullptr; // 읽을 큐가 없으면(도구) 세트가 나아가지 않는다
+    }
+
     void ScenePreloadSet::begin( const SceneEngineSubsystems& services, string_view path )
     {
         _heldFrames = 0;
@@ -1003,6 +1017,14 @@ namespace sw
         {
             ScopedTimer collectTimer{ "Scene.load.preloadCollect" };
             newScene->collectPreloadAssetPaths( listPreloadAsset );
+            // 셀로 나눈 씬 오브젝트는 지은 씬에 없다. 쿠킹 목록처럼 씬이 셀의 몫까지 붙든다.
+            for ( const SceneDocument::StreamingCell& cell : doc._listStreamingCell )
+            {
+                vector<string> listCellAsset;
+                SceneContentPreload::collectNodeAssetPaths( cell._listGameObjectNode, listCellAsset );
+                listPreloadAsset.insert( listPreloadAsset.end(), listCellAsset.begin(), listCellAsset.end() );
+            }
+            VectorUtil::sortUnique( listPreloadAsset );
         }
         {
             scoped_lock<mutex> lock{ loadState->_mutex };
@@ -1395,6 +1417,8 @@ namespace sw
             pScene = _asyncLoad->_scene.get();
         }
         const bool bDiscard = pScene == nullptr || bTypeTableChanged || ( _queuedPath.empty() == false && PathUtil::isSameAssetID( pScene->getSourcePath(), _queuedPath ) == false );
+        if ( bDiscard == false && _preloads.isOpeningReady() == false )
+            return false;
         if ( bAllAtOnce || bDiscard )
             return true; // `applyScene` 이 끝낸다
         return pScene->processHeldRegistration( limit.getMaxCount(), budget );

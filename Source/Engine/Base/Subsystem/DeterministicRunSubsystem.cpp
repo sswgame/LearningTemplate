@@ -11,7 +11,6 @@ namespace sw
 {
     DeterministicRunPolicy::DeterministicRunPolicy()
         : _bFinishAssetJobsEachFrame{ SW_FALSE }
-        , _bWaitForAnimationClips{ SW_FALSE }
         , _bFreezeEnvironmentTime{ SW_FALSE }
         , _bSkipLoadingScreenMinimum{ SW_FALSE }
         , _fixedFrameDelta{}

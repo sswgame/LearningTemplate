@@ -10,6 +10,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -22,6 +23,7 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 namespace sw
@@ -298,6 +300,36 @@ SW_TEST_CASE( ScenePreloadTest, PrefabListsWhatItsNestedOverridesName )
 }
 
 /**
+ * @brief [ScenePreloadTest] 짓기 전의 씬 오브젝트 글에서 프리팹과, 바로 놓은 컴포넌트 · 덮어쓰기가 가리키는 에셋을 모은다. 경로 모양의 문장과 없는 파일은 빠진다.
+ *        없으면 소스 실행의 하위 레벨이 배치 데이터 · 프리팹을 등록 프레임에 동기로 읽었다(테마파크)
+ */
+SW_TEST_CASE( ScenePreloadTest, NodeTextNamesWhatItsBuildReads )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    guestID = test::ScopedScratchDomain::makeID( "a_guest.prefab.xml" ).str();
+    const string                    layout  = test::ScopedScratchDomain::makeID( "b_park.layout.xml" ).str();
+    const string                    rideID  = test::ScopedScratchDomain::makeID( "c_ride.prefab.xml" ).str();
+    for ( const utf8* const pName : { "a_guest.prefab.xml", "b_park.layout.xml", "c_ride.prefab.xml" } )
+    {
+        SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( pName ), kPlainPrefabXML ).has_value() );
+    }
+    vector<SceneDocument::GameObjectNode>     listNode( 2 );
+    StringBuilder<constant::buffer::kMax1024> builder;
+    builder.appendFormat( "<GameObject _name=\"Park\"><_listComponent><PreloadRefTestComponent _localID=\"1\" _prefab=\"%#\" _path=\"%#\" _hint=\"left/right. Then go\" "
+                          "_missing=\"%#\" /></_listComponent></GameObject>",
+                          guestID, layout, test::ScopedScratchDomain::makeID( "gone.prefab.xml" ).view() );
+    listNode[0]._embeddedXML = builder.toString();
+    listNode[1]._prefab      = rideID;
+    builder.clear();
+    builder.appendFormat( "<PrefabOverrides><Override key=\"1\"><PreloadRefTestComponent _prefab=\"%#\" /></Override></PrefabOverrides>", guestID );
+    listNode[1]._prefabOverrideXML = builder.toString();
+
+    vector<string> listPath{ "stale" };
+    SceneContentPreload::collectNodeAssetPaths( listNode, listPath );
+    SW_EXPECT_TRUE( ( listPath == vector<string>{ guestID, layout, rideID } ) );
+}
+
+/**
  * @brief [ScenePreloadTest] 셀 · 하위 레벨의 미리 읽기는 씬 오브젝트의 프리팹과 그 프리팹이 가리키는 것까지 캐시에 든 뒤에야 지어도 된다고 답하고, 놓으면 다시 모은다.
  *        없으면 셀을 짓는 프레임이 프리팹 파일을 하나씩 동기로 읽었다
  */
@@ -328,6 +360,42 @@ SW_TEST_CASE( ScenePreloadTest, ContentIsReadyOnlyAfterItsPrefabsAreCached )
     preload.release();
     SW_EXPECT_FALSE( preload.isReady() );
     SW_EXPECT_TRUE( preload.update( listNode, {} ) ); // 이미 캐시에 있다 — 읽을 것이 없으면 그 프레임에 짓는다
+}
+
+/**
+ * @brief [ScenePreloadTest] 메인 씬도 컴포넌트가 가리키는 에셋이 캐시에 든 뒤에야 등록하고 활성화한다.
+ *        없으면 미리 읽기를 걸기만 하고 곧바로 등록해, 훅이 읽는 중인 에셋을 게임 스레드에서 다시 기다렸다(허브 미니게임의 표면 채널 표)
+ */
+SW_TEST_CASE( ScenePreloadTest, SceneRegistersOnlyAfterItsAssetsAreCached )
+{
+    const test::ScopedDeterministicRunPolicy wallClock{ false }; // 결정적 실행은 요청이 그 자리에서 끝나 기다리지 않는다
+    const test::ScopedScratchDomain          domain;
+    const string                             partID = test::ScopedScratchDomain::makeID( "scene_part.prefab.xml" ).str();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "scene_part.prefab.xml" ), kPlainPrefabXML ).has_value() );
+    const PrefabCache& prefabs = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
+    SW_REQUIRE_FALSE( prefabs.isCached( partID ) );
+
+    SceneSubsystem           sceneManager;
+    GameObjectManager* const pAuthored = sceneManager.createEmptyActiveScene( "Held" )->getObjectManager();
+    SW_REQUIRE_TRUE( pAuthored->createGameObject( hashed_string( "Held" ) )->addComponent<PreloadRefTestComponent>()->_prefab.assign( partID ) );
+    pAuthored->mergePendingAdds();
+    SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "held.scene.xml" ) ) );
+    SW_REQUIRE_NOT_NULL( sceneManager.createEmptyActiveScene( "Away" ) );
+
+    const TaskFuture<SceneHandle> travel = sceneManager.loadSceneAsync( test::ScopedScratchDomain::makeID( "held.scene.xml" ).str(), SceneLoadType::Travel );
+    sceneManager.waitForPendingLoad();
+    sceneManager.updateTransitions();
+    SW_EXPECT_FALSE( travel.isReady() ); // 요청을 낸 프레임이다
+    SW_EXPECT_TRUE( sceneManager.isTransitioning() );
+    AssetStreamingQueueSubsystem& queue = engine::EngineScopeUtil::getSubsystem<AssetStreamingQueueSubsystem>();
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&]()
+    {
+        queue.update();
+        sceneManager.updateTransitions();
+        return travel.isReady();
+    } ) );
+    SW_EXPECT_TRUE( sceneManager.readLoadProgress( travel ) == SceneLoadProgress::Active );
+    SW_EXPECT_TRUE( prefabs.isCached( partID ) );
 }
 
 SW_TEST_FILE_END()

@@ -398,7 +398,7 @@ namespace sw
             NeedsHashRecord = 1u << 1, ///< 해시를 직렬 구간에서 기록해야 한다(머티리얼, 인스턴스, 세대 중 하나가 달라졌다).
             KeySame         = 1u << 2, ///< 지난 후보와 배치 키가 같다.
             ContentSame     = 1u << 3, ///< 지난 후보와 내용이 전부 같다.
-            MaterialPending = 1u << 4, ///< 실리지 않았다 — 머티리얼이 아직 초기화되지 않았다(다음 빌드에 그 칸만 다시 본다).
+            MaterialPending = 1u << 4, ///< 머티리얼이 아직 초기화되지 않아 실리지 않았거나 씬 기본 머티리얼로 실렸다(다음 빌드에 그 칸만 다시 본다).
         };
         /** @brief 프리미티브 하나를 후보로 채운 결과입니다. */
         ENUM()
@@ -407,7 +407,12 @@ namespace sw
             Included,        ///< 후보에 실린다
             Excluded,        ///< 그리지 않는다(안 보임 · 비활성 · 메시 없음 · 머티리얼 없음)
             MaterialPending, ///< 머티리얼이 아직 초기화되지 않아 이번에는 싣지 않는다 — 그 칸을 다음 빌드에 다시 본다
+            StandIn,         ///< 머티리얼을 읽는 중이라 씬 기본 머티리얼로 싣는다 — 그 칸을 다음 빌드에 다시 본다
         };
+        /** @brief 후보에 실리는 결과면 true 입니다. */
+        [[nodiscard]] static constexpr bool isDrawn( CandidateFillResult fill ) { return fill == CandidateFillResult::Included || fill == CandidateFillResult::StandIn; }
+        /** @brief 머티리얼이 준비됐는지 다음 빌드가 다시 볼 결과면 true 입니다. */
+        [[nodiscard]] static constexpr bool isAwaitingMaterial( CandidateFillResult fill ) { return fill == CandidateFillResult::MaterialPending || fill == CandidateFillResult::StandIn; }
 
         /** @brief 후보 배열에 실리지 않은 프리미티브의 표시입니다. */
         static constexpr uint32 kInvalidCandidateIndex = constant::InvalidIndex::kUint32;
@@ -868,7 +873,7 @@ namespace sw
         void invalidateBuildCache();
 
         /**
-         * @brief 프리미티브 하나를 후보로 채웁니다. 그릴 수 없으면(안 보임, 비활성, 메시 없음) `Excluded`, 머티리얼이 초기화 전이면 `MaterialPending` 입니다.
+         * @brief 프리미티브 하나를 후보로 채웁니다. 그릴 수 없으면(안 보임, 비활성, 메시 없음) `Excluded`, 머티리얼이 초기화 전이면 `StandIn` 이나 `MaterialPending` 입니다.
          * @details 전체 수집과 부분 수집이 이 함수를 함께 쓴다. 채우는 규칙이 두 곳으로 갈리면
          *          부분 갱신만 낡은 필드를 남기는데, 그 화면은 대부분의 프레임에서 멀쩡해 보인다.
          */
@@ -883,9 +888,10 @@ namespace sw
          *          블렌드 모드는 머티리얼의 속성이다. 언리얼도 블렌드 모드가 머티리얼 에셋에 있고, 그 값이 셰이더
          *          퍼뮤테이션(불투명, 반투명)을 가른다. 메시가 값을 뒤집을 수 있게 두면 불투명으로 컴파일된 머티리얼을 블렌딩으로
          *          그리는 어긋난 상태가 만들어진다. 그래서 메시 컴포넌트에는 블렌드 칸이 없고, 머티리얼(자기 · 인스턴스 부모 · 씬 기본)이 없는 후보는 싣지 않는다.
-         * @return 후보의 머티리얼이 초기화되지 않았으면(`AsyncLoadState` 가 `Ready` 가 아님) `MaterialPending` — 그 후보는 싣지 않습니다. 워커에서 불립니다.
+         * @param bAllowStandIn 읽는 중(`AsyncLoadState::Pending`)인 머티리얼을 씬 기본 머티리얼로 대신 그려도 되면 true 입니다.
+         * @return 후보의 머티리얼이 초기화되지 않았으면(`AsyncLoadState` 가 `Ready` 가 아님) `StandIn`(대신 실음)이나 `MaterialPending`(싣지 않음)입니다. 워커에서 불립니다.
          */
-        [[nodiscard]] CandidateFillResult fillCandidateMaterial( DrawCandidate& candidate, Material* pMaterial, Scene* pScene );
+        [[nodiscard]] CandidateFillResult fillCandidateMaterial( DrawCandidate& candidate, Material* pMaterial, Scene* pScene, bool bAllowStandIn );
         /** @brief 후보를 GPU 인스턴스 LOD 그룹으로 그릴 수 있으면 그 단계 구간을 LOD 0 으로 되돌리고 `_lodContentID` 를 기록합니다(아니면 빈 토큰). 블렌드가 정해진 뒤에 부른다. */
         void applyGPULODGroup( DrawCandidate& candidate ) const;
         /** @brief 후보의 퍼뮤테이션 해시를 기록합니다. 게임 스레드 전용입니다(머티리얼의 지연 캐시를 건드립니다). */
@@ -1053,7 +1059,7 @@ namespace sw
         /** @brief 후보 배열에서 실린 칸 수입니다. 전체 수집이 세고 부분 수집이 들고 남에 따라 더하고 뺀다. 0 이면 스냅샷을 비운다. */
         size_t _includedCount{ 0 };
         /**
-         * @brief 이번 수집에서 초기화가 안 된(`AsyncLoadState` 가 `Ready` 가 아닌) 머티리얼 때문에 싣지 않은 칸입니다(부분 수집이 바로, 전체 수집은 압축이 적는다).
+         * @brief 이번 수집에서 초기화가 안 된(`AsyncLoadState` 가 `Ready` 가 아닌) 머티리얼 때문에 싣지 않았거나 씬 기본 머티리얼로 실은 칸입니다(부분 수집이 바로, 전체 수집은 압축이 적는다).
          * @details 다음 빌드가 `_listMaterialRetrySlot` 으로 넘겨 그 칸만 더티로 다시 본다 — 머티리얼 초기화는 씬에 신호를 남기지 않는다.
          */
         vector<uint32> _listMaterialPendingSlot;

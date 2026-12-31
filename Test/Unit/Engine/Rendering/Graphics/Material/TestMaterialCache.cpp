@@ -1,15 +1,20 @@
 // MaterialCacheTest: 머티리얼 캐시의 키가 한 곳(`AssetIndex::toCacheKey`)을 지나는지(nogpu, 빌리기는 초기화하지 않는다).
 #include "pch.h"
 
+#include "Core/Base/AsyncLoadState.h"
+#include "Core/File/FileUtil.h"
+
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Rendering/Graphics/Material/MaterialTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/Texture/FakeBindlessFactory.h"
 
@@ -115,7 +120,7 @@ SW_TEST_CASE( MaterialCacheTest, DroppedRetentionErasesHeldMaterialOnRelease )
 
 /**
  * @brief [MaterialCacheTest] 장치가 바뀌면 파일을 다시 읽지 않고 메모리의 정의로 되살아나고, 실행 중에 바꾼 값도 남는지 검증
- * @details 파일은 처음부터 없다(글만 넘긴다). 변이: `initRHI` 가 파일을 다시 읽으면(예전 길) 지워진 머티리얼 하나가 백엔드 교체를 실패로 만들어 앱이 끝난다
+ * @details 읽은 뒤 파일을 지운다. 변이: `initRHI` 가 파일을 다시 읽으면(예전 길) 지워진 머티리얼 하나가 백엔드 교체를 실패로 만들어 앱이 끝난다
  *          (시나리오 editor.asset_cascade 뒤의 editor.flow_terrain).
  */
 SW_TEST_CASE( MaterialCacheTest, DeviceChangeRestoresMaterialWithoutItsFile )
@@ -128,10 +133,15 @@ SW_TEST_CASE( MaterialCacheTest, DeviceChangeRestoresMaterialWithoutItsFile )
 	</_properties>
 </MaterialDef>
 )";
+    const test::ScopedScratchDomain domain;
+    const AbsolutePath              diskPath = domain.makeDiskPath( "deleted.material" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( diskPath, kText ).has_value() );
     test::FakeBindlessFactory  device;
     test::FakeBindlessFactory  newDevice;
     const shared_ptr<Material> material = Material::create();
-    SW_REQUIRE_TRUE( material->initialize( &device, AssetID{ "engine/test/device_change/deleted.material" }, string{ kText } ) );
+    material->requestLoad( test::ScopedScratchDomain::makeID( "deleted.material" ), device.getBackendType(), TaskExecutionThread::CallingThread, false );
+    SW_REQUIRE_TRUE( material->finishLoad( &device ) == ReloadResult::Reloaded );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( diskPath ).has_value() );
     SW_REQUIRE_TRUE( MaterialTestAccess::setParameter( *material, hashed_string( "_roughness" ), "0.25" ) );
 
     material->releaseRHI( &device ); // 장치가 내려간다
@@ -154,7 +164,8 @@ SW_TEST_CASE( MaterialCacheTest, DeviceChangeKeepsUnreadableMaterialFailed )
     test::FakeBindlessFactory  device;
     test::FakeBindlessFactory  newDevice;
     const shared_ptr<Material> material = Material::create();
-    SW_REQUIRE_FALSE( material->initialize( &device, AssetID{ "engine/test/device_change/missing.material" }, nullopt ) );
+    material->requestLoad( AssetID{ "engine/test/device_change/missing.material" }, device.getBackendType(), TaskExecutionThread::CallingThread, false );
+    SW_REQUIRE_TRUE( material->finishLoad( &device ) == ReloadResult::Failed );
 
     material->releaseRHI( &device );
     SW_EXPECT_TRUE( material->initRHI( &newDevice ) );

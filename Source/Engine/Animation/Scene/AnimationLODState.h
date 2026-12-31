@@ -22,6 +22,7 @@
 
 namespace sw
 {
+    class EngineDefaultAssetsSubsystem;
     class SkeletonBoneLOD;
     class ValidationContext;
 
@@ -151,6 +152,8 @@ namespace sw
 
         /** @brief 에셋 경로의 파일을 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
+        /** @brief 기동이 읽어 둔 표(`EngineDefaultAssets::_animationLODSettings`)입니다. 못 읽으면 기동이 멈춘다. */
+        [[nodiscard]] static const AnimationLODSettings& getLoaded( const EngineDefaultAssetsSubsystem& startup );
         /** @brief 단계가 비지 않았고, `_minScreenSize` 가 줄어드는 순이며, 마지막이 0 인지 봅니다. 어긋나면 @p context 에 오류를 적습니다. */
         void validate( ValidationContext& context ) const;
         /** @brief 화면 크기의 주기 단계입니다. 표가 비었으면 0 입니다. */

@@ -15,7 +15,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/Component/PlanarSkinComponentTestAccess.h"
-#include "Unit/Engine/Animation/Component/SkeletalAnimatorComponentTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -169,12 +168,15 @@ SW_TEST_CASE( AnimatorSpawnStateResetTest, ReturnWhileLoadingDropsDeferredPlayAn
 
     // 시작 때의 비동기 요청이 아직 안 끝난 상태를 만든다(스켈레탈 메시 없는 시작은 그 자리에서 읽는다).
     PendingClipLoads& loads = test::ReflectedFieldRead::edit<PendingClipLoads>( *pAnimator, "_clipLoads" );
-    loads.request( hashed_string( "Extra" ), test::ScopedScratchDomain::makeID( "wait/extra.animclip" ).view() );
+    const string                           extraPath = test::ScopedScratchDomain::makeID( "wait/extra.animclip" ).str();
+    const SharedAssetHandle<AnimationClip> extra     = SharedAssetCache<AnimationClip>::request( extraPath ); // 같은 요청을 함께 쥐어 도착을 기다린다
+    loads.request( hashed_string( "Extra" ), extraPath );
     SW_REQUIRE_TRUE( loads.startWaiting() );
     SW_EXPECT_TRUE( pAnimator->play( hashed_string( "Run" ), LoopMode::Loop ) ); // 읽는 중이라 미룬다
     SW_EXPECT_TRUE( pAnimator->resetToSpawnState() == SpawnStateReset::Reset );
 
-    SkeletalAnimatorComponentTestAccess::waitForAnimationAssets( *pAnimator );
+    SW_REQUIRE_TRUE( extra.wait() != nullptr );
+    SW_REQUIRE_TRUE( test::ReflectedMethod<bool()>::call( *pAnimator, "finishClipLoadsIfComplete" ) );
     SW_EXPECT_TRUE( pAnimator->getCurrentStateName() == hashed_string( "Idle" ) );
     manager.endPlay();
 }

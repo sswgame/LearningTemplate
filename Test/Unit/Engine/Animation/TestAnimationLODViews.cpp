@@ -2,10 +2,13 @@
 #include "pch.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 #include "Engine/Rendering/Graphics/View/LODView.h"
@@ -17,6 +20,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/File/PlatformFileUtilTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshTestShapes.h"
 #include "Unit/Engine/Rendering/Graphics/View/LODTestView.h"
 
@@ -78,6 +82,25 @@ SW_TEST_CASE( AnimationLODViewsTest, EmptyViewListKeepsLastGrade )
     animation.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_EQUAL( 1u, client._applyCount ); // 이 프레임은 판정을 내지 않았다
     SW_EXPECT_TRUE( client._lastState._bVisible == SW_TRUE );
+}
+
+/**
+ * @brief [AnimationLODViewsTest] LOD 판정의 첫 프레임이 파일을 열지 않는다
+ * @details 표는 기동이 읽어 둔다. 변이: 씬마다 첫 판정 때 표를 읽는 꼴로 되돌리면 연 파일 수가 0 이 아니다(새 씬이 뜬 플레이 프레임마다 게임 스레드가 디스크를 기다렸다).
+ */
+SW_TEST_CASE( AnimationLODViewsTest, FirstUpdateOpensNoFile )
+{
+    GameObjectManager   manager;
+    AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
+    CountingLODClient   client;
+    const Subscription  registration = animation.getLODBudget().registerClient( &client );
+    animation.setLODViews( vector<LODView>{ test::LODTestView::make() } );
+
+    const test::ScopedFileOpenCounter counter;
+    animation.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_EQUAL( 1u, client._applyCount );
+    SW_EXPECT_TRUE( AnimationCrowdSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._variationsPerClip >= 1u );
+    SW_EXPECT_EQUAL( 0u, counter.getOpenCount() );
 }
 
 /** @brief [AnimationLODViewsTest] 게임이 낮게 본 오브젝트의 갱신 주기는 화면 크기가 큰 유닛에도 걸리고, 건너뛴 프레임은 보간한다 */

@@ -14,6 +14,7 @@
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
@@ -23,6 +24,8 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/System/Config/EngineDefaultSettings.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -77,6 +80,12 @@ namespace sw
     bool AnimationCrowdSettings::loadFromAsset( const AssetID& assetID )
     {
         return ReflectedXMLFile::loadDesc( assetID, *this );
+    }
+
+    // 첫 쓰임은 군중 유닛이 처음 나타난 플레이 프레임이다. 거기서 읽으면 게임 스레드가 디스크를 기다린다.
+    const AnimationCrowdSettings& AnimationCrowdSettings::getLoaded( const EngineDefaultAssetsSubsystem& startup )
+    {
+        return startup.getSettings<EngineDefaultSettings<AnimationCrowdSettings, &EngineDefaultAssets::_animationCrowdSettings>>();
     }
 
     AnimationCrowdBucket::AnimationCrowdBucket( AnimationCrowdBucketKey key, shared_ptr<const Skeleton> skeleton, shared_ptr<const AnimationClip> clip,

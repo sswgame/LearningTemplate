@@ -74,10 +74,8 @@ SW_TEST_CASE( DeterministicRunSubsystemTest, FrameBarrierBindsLoadsToFrames )
     ManualFrameBarrier     barrier;
     DeterministicRunPolicy policy;
     SW_EXPECT_FALSE( policy.shouldFinishAssetJobsEachFrame() );
-    SW_EXPECT_FALSE( policy.shouldWaitForAnimationClips() );
     policy.setFrameBarrier( &barrier );
     SW_EXPECT_TRUE( policy.shouldFinishAssetJobsEachFrame() );
-    SW_EXPECT_TRUE( policy.shouldWaitForAnimationClips() );
     policy.setFrameBarrier( nullptr );
     SW_EXPECT_FALSE( policy.shouldFinishAssetJobsEachFrame() );
 }

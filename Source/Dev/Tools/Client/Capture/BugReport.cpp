@@ -28,6 +28,7 @@
 #include "Dev/Tools/World/ReplayRawInputTrack.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
@@ -157,8 +158,11 @@ namespace sw
                     // 답은 `updateTransitions` 가 교체를 끝낼 때 채운다 — 부르지 않고 기다리면 늘 시한까지 간다.
                     const TaskFuture<SceneHandle> future   = sceneManager.loadSceneAsync( report._scenePath, SceneLoadType::Tool );
                     const Deadline                deadline = Deadline::after( ClockReference::realTime(), kSceneLoadTimeout );
+                    AssetStreamingQueueSubsystem* pQueue   = engine::EngineScopeUtil::findSubsystem<AssetStreamingQueueSubsystem>();
                     while ( sceneManager.readLoadProgress( future ) == SceneLoadProgress::Loading && deadline.isExpired() == false )
                     {
+                        if ( pQueue != nullptr )
+                            pQueue->update(); // 씬은 미리 읽기가 끝나야 등록한다 — 한 프레임 안의 루프라 엔진이 대신 돌리지 않는다
                         sceneManager.updateTransitions();
                         (void)future.waitFor( Duration::fromMilliseconds( 1 ) ); // 워커가 읽는 동안 돌며 태우지 않는다
                     }

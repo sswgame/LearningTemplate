@@ -135,8 +135,6 @@ namespace sw
         [[nodiscard]] bool startWaiting();
         /** @brief 아직 읽는 중인 클립이 있으면 true 입니다. */
         bool isAnyLoading() const;
-        /** @brief 요청한 클립을 그 자리에서 기다립니다(이 스레드가 돕는다). */
-        void wait() const;
         /** @brief 기다리기를 끝내고 요청을 넘깁니다. 못 읽은 클립은 비어 있습니다. */
         [[nodiscard]] vector<Request> takeFinished();
         /** @brief 요청을 버리고 기다리기를 끝냅니다. 기다리는 중이었으면 true 이고, 미룬 재생은 남습니다. */
@@ -635,7 +633,8 @@ namespace sw
         /** @brief 클립 하나를 비동기로 요청합니다. 이름이 비었거나 이미 표에 있거나 요청한 클립이면 아무것도 하지 않습니다. */
         void requestClipLoad( const hashed_string& clipName );
         /** @brief 요청한 클립이 다 읽혔으면 표에 넣고 그래프를 지은 뒤 미뤄 둔 재생을 합니다. 아직 읽는 중이면 false 입니다. */
-        [[nodiscard]] bool finishClipLoadsIfComplete();
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool finishClipLoadsIfComplete();
         /**
          * @brief 클립이 다시 읽혔으면 클립을 빌린 것(레이어 · 그래프 플레이어 · 블렌드 스페이스의 날 포인터, 트랙 → 본 표)을 새 판으로 다시 짓습니다(게임 스레드, 단계 앞).
          * @details 셋을 같은 경로로 다시 거는 길(`setAnimationSetPath`)이라 상태와 위상을 잇는다. 옛 판은 다시 읽은 뒤 한 프레임 넘게 살아 있어(`AssetLoadTable::followRefs`) 그 사이 날 포인터가 끊기지 않는다.
@@ -734,9 +733,6 @@ namespace sw
          * @details 시간, 상태 기계, 알림, 루트 모션, 커브는 나눠도 이 애니메이터가 계속 처리한다(시간 단계). 나누는 것은 포즈뿐이다.
          */
         bool describeSharedPose( AnimationSharedPoseRequest& outRequest ) const;
-        /** @brief 시작 때 요청한 클립을 그 자리에서 기다려(같은 로드 블록, 이 스레드가 돕는다) 마무리합니다. 테스트 · 에디터 미리보기처럼 이번 프레임에 포즈가 필요할 때 부릅니다. */
-        FUNCTION( TestCallable )
-        void waitForAnimationAssets();
 
     private:
         PROPERTY( Category = "Animation", DisplayName = "Animation Graph", Tooltip = "State machine graph; nodes name clips" )

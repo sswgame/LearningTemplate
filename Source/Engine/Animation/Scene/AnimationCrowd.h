@@ -33,6 +33,7 @@ namespace sw
     struct MeshVertexAnimation;
 
     class AnimationClip;
+    class EngineDefaultAssetsSubsystem;
     class Mesh;
     class Skeleton;
 
@@ -98,6 +99,8 @@ namespace sw
 
         /** @brief 에셋 경로의 파일을 읽습니다(`ReflectedXMLFile::loadDesc` — LOD 표와 같은 리플렉션 읽기). */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
+        /** @brief 기동이 읽어 둔 표(`EngineDefaultAssets::_animationCrowdSettings`)입니다. 못 읽으면 기동이 멈춘다. */
+        [[nodiscard]] static const AnimationCrowdSettings& getLoaded( const EngineDefaultAssetsSubsystem& startup );
     };
 
     /**

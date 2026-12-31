@@ -10,11 +10,14 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Animation/Rig/RigAsset.h"
+#include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"
 #include "Engine/World/Character/Fit/BodyShapeSet.h"
 #include "Engine/World/Character/Fit/FitTables.h"
 #include "Engine/World/Character/Socket/SocketSet.h"
@@ -66,6 +69,14 @@ namespace sw
             {
                 return ContainerUtil::containsIf( visuals.getVisuals(), [&predicate]( const ItemVisualDef& visual )
                 { return ContainerUtil::containsIf( visual._listPart, predicate ); } );
+            }
+
+            /** @brief @p reference 가 가리키는 에셋을 읽어 공유 캐시가 쥐게 합니다. 빈 참조면 아무것도 하지 않습니다. */
+            template <typename TAsset>
+            static void retain( const AssetRef<TAsset>& reference )
+            {
+                if ( reference.empty() == false )
+                    (void)SharedAssetCache<TAsset>::loadRetained( reference.path() );
             }
         };
     } // namespace
@@ -123,16 +134,22 @@ namespace sw
             fresh._content._loadIssues.addError( "Appearance.FolderNotRetained", "%#: 외형 폴더를 읽은 결과를 공유 캐시에서 받지 못했습니다", folder );
         if ( applyLoaded( fresh, pRead != nullptr && pRead->_bRead, itemCatalog ) == false )
             return false;
-        // 조립은 소켓 · 체형 축 표를 처음 쓰는 자리에서 읽는다(`AppearanceSocketSetCache` · `BodyShape::evaluate`). 게임이 시작할 때 읽어 공유 캐시가 쥐게 해, 플레이 중 첫 차림이
-        // 게임 스레드에서 읽지 않게 한다. 읽지 못한 것은 로더가 알린다.
+        // 조립은 소켓 · 체형 축 표와 스켈레톤 · 리그 · 스프라이트 클립을 처음 쓰는 자리에서 읽는다(`AppearanceSocketSetCache` · `BodyShape::evaluate` · 컴포넌트의 경로 칸).
+        // 게임이 시작할 때 읽어 공유 캐시가 쥐게 해, 플레이 중 첫 차림이 게임 스레드에서 읽지 않게 한다. 읽지 못한 것은 로더가 알린다.
         for ( const ItemVisualDef& visual : _content._visuals.getVisuals() )
         {
             for ( const AppearancePartDef& part : visual._listPart )
             {
-                if ( part._socketSet.empty() == false )
-                    (void)SharedAssetCache<SocketSet>::loadRetained( part._socketSet.getKey().view() );
-                if ( part._bodyShapes.empty() == false )
-                    (void)SharedAssetCache<BodyShapeSet>::loadRetained( part._bodyShapes.getKey().view() );
+                AppearanceDatabaseInternal::retain( part._socketSet );
+                AppearanceDatabaseInternal::retain( part._bodyShapes );
+                AppearanceDatabaseInternal::retain( part._skeleton );
+                AppearanceDatabaseInternal::retain( part._rig );
+                AppearanceDatabaseInternal::retain( part._spriteAsset );
+                for ( const AppearancePartVariantDef& variant : part._listVariant )
+                {
+                    AppearanceDatabaseInternal::retain( variant._skeleton );
+                    AppearanceDatabaseInternal::retain( variant._spriteAsset );
+                }
             }
         }
         return true;

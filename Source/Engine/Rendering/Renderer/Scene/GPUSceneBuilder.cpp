@@ -856,14 +856,16 @@ namespace sw
         const shared_ptr<MaterialInstance>& drawInstance = pMeshComp->getDrawMaterialInstance();
         if ( candidate._instance.get() != drawInstance.get() )
             candidate._instance = drawInstance;
-        const CandidateFillResult materialFill = fillCandidateMaterial( candidate, pMeshComp->getDrawMaterial(), pScene );
-        if ( materialFill != CandidateFillResult::Included )
+        // 스프라이트는 대신 그리지 않는다 — 알파로 모양을 내는 사각형이라 불투명 기본 머티리얼이면 판이 번쩍인다.
+        const bool                bSprite      = pMeshComp->getSpriteFrame() != InstanceSpriteFrame{};
+        const CandidateFillResult materialFill = fillCandidateMaterial( candidate, pMeshComp->getDrawMaterial(), pScene, bSprite == false );
+        if ( isDrawn( materialFill ) == false )
             return materialFill;
         applyGPULODGroup( candidate );
         // 퍼뮤테이션 해시는 여기서 구하지 않는다. 호출하는 쪽이 게임 스레드에서 기록한다(`assignPermutationHash`).
         // 머티리얼의 해시 게터는 더티 플래그를 보고 캐시를 다시 만드는 지연 계산이라, 같은 머티리얼을
         // 나눠 쓰는 프리미티브들을 워커 여럿이 동시에 채우면 그 캐시를 동시에 고쳐 쓰게 된다.
-        return CandidateFillResult::Included;
+        return materialFill;
     }
 
     GPUSceneBuilder::CandidateFillResult GPUSceneBuilder::fillCandidateFromInstanceEntry( const PrimitiveInstanceEntry& entry, Scene* pScene, DrawCandidate& candidate )
@@ -923,7 +925,8 @@ namespace sw
             candidate._mesh = pBatch->getMesh();
         if ( candidate._instance.get() != pBatch->getRawMaterialInstance() )
             candidate._instance = pBatch->getMaterialInstance();
-        const CandidateFillResult materialFill = fillCandidateMaterial( candidate, pBatch->getMaterial(), pScene );
+        // 배치(식생 잎 · 데미지 숫자 · HP 바 · 입자)는 알파로 모양을 내는 것이 많아 대신 그리지 않는다.
+        const CandidateFillResult materialFill = fillCandidateMaterial( candidate, pBatch->getMaterial(), pScene, false );
         if ( materialFill != CandidateFillResult::Included )
             return materialFill;
         applyGPULODGroup( candidate ); // LOD 를 가진 메시의 인스턴스 배치(식생)도 그룹이다 — 항목마다 컬링이 단계를 고른다
@@ -942,7 +945,7 @@ namespace sw
         DrawCandidate candidate{};
         const auto    record = [&]( CandidateFillResult fill, uint64 objectID )
         {
-            if ( fill != CandidateFillResult::Included || ( candidate._instanceFlags & static_cast<uint32>( GPUInstance::Flag::MainPass ) ) == 0u )
+            if ( isDrawn( fill ) == false || ( candidate._instanceFlags & static_cast<uint32>( GPUInstance::Flag::MainPass ) ) == 0u )
                 return;
             pBuilder->assignPermutationHash( candidate );
             const uint32 indexCount = candidate._sectionIndexCount != 0 ? candidate._sectionIndexCount : candidate._mesh->getIndexCount();
@@ -1001,13 +1004,24 @@ namespace sw
         invalidateBuildCache(); // 그룹 여부가 배치 키(`_lodContentID`)를 바꾼다
     }
 
-    GPUSceneBuilder::CandidateFillResult GPUSceneBuilder::fillCandidateMaterial( DrawCandidate& candidate, Material* pMaterial, Scene* pScene )
+    GPUSceneBuilder::CandidateFillResult GPUSceneBuilder::fillCandidateMaterial( DrawCandidate& candidate, Material* pMaterial, Scene* pScene, bool bAllowStandIn )
     {
-        pMaterial = Material::resolveDrawMaterial( pMaterial, candidate._instance.get(), pScene->getMaterial() ); // 복셀러와 같은 한 벌
-        // 초기화가 끝나지 않은 머티리얼(줄에 있음 · 실패)은 그리지 않는다. `Failed` 의 오류는 초기화한 쪽(`MaterialCache::initializePending`)이 한 번 남겼다.
-        // 그 칸은 다음 빌드에 그 칸만 다시 본다(`_listMaterialPendingSlot`) — 초기화는 씬에 신호를 남기지 않는다.
+        Material* const pSceneMaterial = pScene->getMaterial();
+        pMaterial                      = Material::resolveDrawMaterial( pMaterial, candidate._instance.get(), pSceneMaterial ); // 복셀러와 같은 한 벌
+        // 초기화가 끝나지 않은 머티리얼로는 그리지 않는다. 읽는 중이면 씬 기본 머티리얼로 대신 그리고(언리얼의 기본 머티리얼), 실패했으면 싣지 않는다 — `Failed` 의 오류는
+        // 초기화한 쪽(`MaterialCache::initializePending`)이 한 번 남겼다. 어느 쪽이든 다음 빌드에 그 칸만 다시 본다(`_listMaterialPendingSlot`) — 초기화는 씬에 신호를 남기지 않는다.
+        CandidateFillResult fill = CandidateFillResult::Included;
         if ( pMaterial != nullptr && pMaterial->getInitState() != AsyncLoadState::Ready )
-            return CandidateFillResult::MaterialPending;
+        {
+            const bool bStandInReady = pSceneMaterial != nullptr && pSceneMaterial->getInitState() == AsyncLoadState::Ready;
+            const bool bLoading      = pMaterial->getInitState() == AsyncLoadState::Pending;
+            const bool bStandIn      = bAllowStandIn && bLoading && bStandInReady;
+            if ( bStandIn == false )
+                return CandidateFillResult::MaterialPending;
+            pMaterial = pSceneMaterial;
+            candidate._instance.reset(); // 인스턴스의 바이트 · 퍼뮤테이션은 읽는 중인 부모의 것이다
+            fill = CandidateFillResult::StandIn;
+        }
         // 원시 포인터로 먼저 비교하고, 다르면 소유권을 싣는다. 같으면 참조 카운트를 건드리지 않는다.
         if ( candidate._material.get() != pMaterial )
             candidate._material = GPUSceneBuilderInternal::shareMaterial( pMaterial );
@@ -1016,7 +1030,7 @@ namespace sw
         if ( candidate._material == nullptr )
             return CandidateFillResult::Excluded;
         candidate._blendMode = static_cast<uint32>( candidate._material->getBlendMode() );
-        return CandidateFillResult::Included;
+        return fill;
     }
 
     bool GPUSceneBuilder::collectPermutationDirtySlots( uint64 sinceGeneration, uint64 untilGeneration )
@@ -1395,9 +1409,9 @@ namespace sw
             _candidateProbe                = DrawCandidate{};
             const CandidateFillResult fill = ( slot < input._meshCount ) ? fillCandidateFromPrimitive( listPrimitive[slot], input._pScene, _candidateProbe )
                                                                          : fillCandidateFromInstanceEntry( listInstanceEntry[slot - input._meshCount], input._pScene, _candidateProbe );
-            if ( fill == CandidateFillResult::MaterialPending )
+            if ( isAwaitingMaterial( fill ) )
                 _listMaterialPendingSlot.push_back( slot );
-            const bool bIncluded = fill == CandidateFillResult::Included;
+            const bool bIncluded = isDrawn( fill );
             if ( bIncluded )
                 assignPermutationHash( _candidateProbe );
             // 후보 번호는 칸 번호다. 실릴지가 바뀌면(더하기 · 지우기 · 숨김 토글) 그 칸만 채우거나 비우고 배치를 다시 나눈다 — 다른 후보는 자리가 그대로다.
@@ -1537,10 +1551,10 @@ namespace sw
                     CollectFlag               flag      = CollectFlag::None;
                     const CandidateFillResult fill      = ( index < _meshCount ) ? _pBuilder->fillCandidateFromPrimitive( _ppPrimitive[index], _pScene, candidate )
                                                                                  : _pBuilder->fillCandidateFromInstanceEntry( _pEntry[index - _meshCount], _pScene, candidate );
-                    if ( fill == CandidateFillResult::Included )
+                    if ( isDrawn( fill ) )
                         flag = compareWithPrevious( index, candidate );
-                    else if ( fill == CandidateFillResult::MaterialPending )
-                        flag = CollectFlag::MaterialPending;
+                    if ( isAwaitingMaterial( fill ) )
+                        flag = EnumUtil::setFlag( flag, CollectFlag::MaterialPending );
                     outListFlag[index - start] = flag;
                 }
             }
@@ -1611,10 +1625,10 @@ namespace sw
         {
             const CollectFlag flag         = _listCollectFlag[slot];
             const bool        bWasIncluded = _listPrimitiveToCandidate[slot] != kInvalidCandidateIndex; // 쓰기 전에 읽는다. 같은 테이블을 제자리에서 새로 쓴다
+            if ( EnumUtil::hasAnyFlag( flag, CollectFlag::MaterialPending ) )
+                _listMaterialPendingSlot.push_back( slot );
             if ( EnumUtil::hasAnyFlag( flag, CollectFlag::Included ) == false )
             {
-                if ( EnumUtil::hasAnyFlag( flag, CollectFlag::MaterialPending ) )
-                    _listMaterialPendingSlot.push_back( slot );
                 bAllKeySame                     = bAllKeySame && bWasIncluded == false;
                 bAllContentSame                 = bAllContentSame && bWasIncluded == false;
                 _listPrimitiveToCandidate[slot] = kInvalidCandidateIndex;

@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/AnimationPlayer.h"
+#include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationSystem.h"
@@ -17,7 +18,6 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractorComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Animation/Component/SkeletalAnimatorComponentTestAccess.h"
 #include "Unit/Engine/World/Character/PairedAnimation/PairedAnimationSessionTestAccess.h"
 #include "Unit/Engine/World/Character/PairedAnimation/PairedAnimationTestFixture.h"
 
@@ -118,8 +118,6 @@ SW_TEST_CASE( InteractorPairedStateTest, SavedStateMidPairedInteractionContinues
     def._listStep.push_back( step );
     pChest->addComponent<InteractableComponent>()->setDefinition( def );
     manager.beginPlay();
-    SkeletalAnimatorComponentTestAccess::waitForAnimationAssets( *pAttacker );
-    SkeletalAnimatorComponentTestAccess::waitForAnimationAssets( *pVictim );
 
     for ( int32 tickIndex = 0; tickIndex < 6; ++tickIndex )
     {

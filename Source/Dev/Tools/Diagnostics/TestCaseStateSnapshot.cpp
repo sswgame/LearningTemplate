@@ -68,8 +68,8 @@ namespace sw
             /** @brief 결정적 실행 정책 칸 모두의 해시입니다. 케이스 사이에 정책이 새지 않았는지 본다. */
             static uint64 hashPolicy( const DeterministicRunPolicy& policy )
             {
-                const uint64 flags    = uint64{ policy.shouldFinishAssetJobsEachFrame() } | ( uint64{ policy.shouldWaitForAnimationClips() } << 1 ) |
-                                        ( uint64{ policy.shouldFreezeEnvironmentTime() } << 2 ) | ( uint64{ policy.shouldSkipLoadingScreenMinimum() } << 3 );
+                const uint64 flags    = uint64{ policy.shouldFinishAssetJobsEachFrame() } | ( uint64{ policy.shouldFreezeEnvironmentTime() } << 1 ) |
+                                        ( uint64{ policy.shouldSkipLoadingScreenMinimum() } << 2 );
                 const uint64 pointers = Hash::compute<HashAlgorithm::Local>( reinterpret_cast<uintptr_t>( policy.getClock().findBorrowedClock() ),
                                                                              reinterpret_cast<uintptr_t>( policy.getFrameBarrier() ) );
                 const uint64 times    = Hash::compute<HashAlgorithm::Local>( kTestCaseStateField<FixedFrameDelta>.read( policy ).toNanoseconds(),

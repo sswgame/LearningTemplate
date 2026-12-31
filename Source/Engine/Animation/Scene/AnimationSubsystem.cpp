@@ -16,6 +16,7 @@
 #include "Engine/Animation/Skeletal/SkeletonBoneLOD.h"
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -24,7 +25,6 @@
 #include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
 #include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 #include "Engine/Rendering/Visual/Component/SpotLightComponent.h"
-#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
@@ -271,15 +271,6 @@ namespace sw
                 const ComponentList& listComponent = skeletalMesh.getOwner().getComponents();
                 return VectorUtil::findIndex<uint64>( listComponent, static_cast<const Component*>( &skeletalMesh ) ).value_or( listComponent.size() );
             }
-
-            /** @brief 필수 표 @p outSettings 를 @p assetPath 에서 읽습니다. 못 읽으면 단언하고 `Failed` 입니다(@p pWhat 은 로그에 찍는 표 이름). */
-            template <typename TSettings>
-            static AsyncLoadState loadRequiredTable( TSettings& outSettings, const string& assetPath, const utf8* pWhat )
-            {
-                const bool bLoaded = outSettings.loadFromAsset( AssetID{ assetPath } );
-                SW_LOG_ASSERT( bLoaded, "Animation %# settings '%#' could not be loaded", pWhat, assetPath );
-                return bLoaded ? AsyncLoadState::Ready : AsyncLoadState::Failed;
-            }
         };
 
         /** @brief 리플레이 키의 애니메이션 몫입니다(`AnimationSubsystem::writeSimulationState`). 유닛은 (주인 id, 컴포넌트 차례) 차례입니다. */
@@ -463,9 +454,7 @@ namespace sw
         , _listScratchState{}
         , _listScratchBudgetItem{}
         , _listScratchShadowLight{}
-        , _settings{}
         , _expectedEvaluationMicroseconds{ 0.0f }
-        , _settingsState{ AsyncLoadState::Idle }
         , _bApplied{ SW_FALSE }
     {
     }
@@ -533,12 +522,8 @@ namespace sw
         // 메시 LOD · 텍스처 스트리밍과 같은 판정이다(`LODViewSet::hasViewToMeasure`). 화면 크기 0 으로 판정하면 모든 유닛이 화면 밖 등급으로 갔다.
         if ( views.hasViewToMeasure() == false )
             return;
-        // 못 읽으면 모든 유닛이 매 프레임 돈다(LOD 를 판정하지 않는다).
-        if ( _settingsState == AsyncLoadState::Idle )
-            _settingsState = AnimationSubsystemInternal::loadRequiredTable( _settings, engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._animationLODSettings.get(), "LOD" );
-        if ( _settingsState == AsyncLoadState::Failed )
-            return;
-        _bApplied = SW_TRUE;
+        const AnimationLODSettings& settings = AnimationLODSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() );
+        _bApplied                            = SW_TRUE;
 
         // 판정은 워커가 월드 경계를 읽는다. 더티한 채로 두면 `getWorldMatrix` 가 부모 사슬의 캐시를 그 자리에서 쓰므로(병렬 틱 밖) 먼저 한 번에 푼다.
         if ( manager.hasDirtySceneTransforms() )
@@ -550,7 +535,7 @@ namespace sw
         AnimationSubsystemInternal::LODEvaluateJob job{};
         job._ppClient  = listLODClient.data();
         job._pViews    = &views;
-        job._pSettings = &_settings;
+        job._pSettings = &settings;
         job._pState    = _listScratchState.data();
         collectShadowLights( manager, views );
         job._pShadowLight                           = _listScratchShadowLight.data();
@@ -574,8 +559,8 @@ namespace sw
         // 단가는 표의 비용 모형이다 — 측정값을 넣으면 같은 입력이 기계 · 부하마다 다른 주기가 된다. 단가를 고칠 때는 프로파일러의
         // `GT.Animation.phasePose` 시간 ÷ `GT.Animation.poseSkeletalMeshes` 수와 견준다(런타임 칸으로 재지 않는다).
         _expectedEvaluationMicroseconds = AnimationLODState::allocateBudget( _listScratchBudgetItem.data(), static_cast<uint32>( _listScratchBudgetItem.size() ),
-                                                                             _settings._meshCostMicroseconds, _settings._budget,
-                                                                             _settings._maxUpdateRateDivisor );
+                                                                             settings._meshCostMicroseconds, settings._budget,
+                                                                             settings._maxUpdateRateDivisor );
         size_t budgetIndex              = 0;
         // 예산을 칸마다 풀어 두는 단계 — 훅이 없으니 목록이 그대로다. 예산 순번은 여기서만 센다(아래 순회가 해제된 칸을 건너뛰어도 어긋나지 않게).
         for ( size_t clientIndex = 0; clientIndex < clientCount; ++clientIndex )
@@ -757,7 +742,6 @@ namespace sw
         , _poseEvaluatedBoneCount{ 0 }
         , _arrCrowdModeCount{}
         , _bLODViewsSet{ SW_FALSE }
-        , _crowdSettingsState{ AsyncLoadState::Idle }
         , _bCrowdInUse{ SW_FALSE }
     {
         AnimationFrameListenerRegistry::createAll( _listAnimationListener );
@@ -777,15 +761,7 @@ namespace sw
         // 성분 순서(성분 안은 위 유닛이 먼저)로 돈다 — 리더를 따르는 부품은 리더가 먼저 묶음에 가입해 있어야 같은 묶음에 든다(`joinLeaderCrowdBucket`).
         const vector<SkeletalMeshComponent*>& listActive = _componentActive.getSkeletalMeshes();
         SW_PROFILE_SCOPE( "GT.Animation.crowd" );
-        if ( _crowdSettingsState == AsyncLoadState::Idle )
-        {
-            AnimationCrowdSettings settings;
-            _crowdSettingsState = AnimationSubsystemInternal::loadRequiredTable( settings, engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._animationCrowdSettings.get(), "crowd" );
-            if ( _crowdSettingsState == AsyncLoadState::Ready )
-                _crowd.setSettings( settings );
-        }
-        if ( _crowdSettingsState == AsyncLoadState::Failed )
-            return;
+        _crowd.setSettings( AnimationCrowdSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() ) );
         // 묶음 · 사본 · VAT 를 정한다(게임 스레드 — 메시를 갈아 끼운다). 나눈 유닛은 이번 프레임 포즈 단계를 돌지 않는다.
         for ( SkeletalMeshComponent* pSkeletalMesh : listActive )
         {

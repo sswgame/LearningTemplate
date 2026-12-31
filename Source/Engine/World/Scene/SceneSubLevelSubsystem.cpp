@@ -332,14 +332,14 @@ namespace sw
         {
             DocumentContent& content = pRead->getValueToFill();
             makeMemberNodes( doc, name, anchorFileID, content._listNode );
-            content._listCell    = std::move( doc._listStreamingCell );
-            content._settings    = doc._sceneSettings;
-            content._contentPath = doc._sourcePath;
-            // shortcut: 쿠킹 전 소스 씬은 목록이 없어 프리팹만 미리 읽고, 씬에 바로 놓은 컴포넌트의 공유 에셋은 등록 때 읽는다. 소스 실행의 하위 레벨이 끊기면 워커에서 모은다
-            const string listPath  = ScenePreloadList::makeListPath( scenePath );
-            const bool   bHasList  = listPath.empty() == false && AssetIO::hasAsset( AssetID{ listPath } );
-            const bool   bListRead = bHasList == false || ScenePreloadList::read( AssetID{ listPath }, content._listPreloadAsset );
-            if ( bListRead == false )
+            content._listCell     = std::move( doc._listStreamingCell );
+            content._settings     = doc._sceneSettings;
+            content._contentPath  = doc._sourcePath;
+            const string listPath = ScenePreloadList::makeListPath( scenePath );
+            const bool   bHasList = listPath.empty() == false && AssetIO::hasAsset( AssetID{ listPath } );
+            if ( bHasList == false && SceneContentPreload::isEnabled() )
+                SceneContentPreload::collectNodeAssetPaths( content._listNode, content._listPreloadAsset ); // 쿠킹 전 소스 씬이다
+            else if ( bHasList && ScenePreloadList::read( AssetID{ listPath }, content._listPreloadAsset ) == false )
                 content._listPreloadAsset.clear(); // 읽지 못한 이유는 읽기가 남겼다. 짓기는 그대로 간다
         }
         pRead->publish( bUsable ? AsyncLoadState::Ready : AsyncLoadState::Failed );
