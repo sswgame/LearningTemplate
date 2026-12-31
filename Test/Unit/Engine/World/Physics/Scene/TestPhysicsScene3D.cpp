@@ -8,6 +8,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Collision/CollisionLayers.h"
@@ -1013,9 +1014,9 @@ SW_TEST_CASE( PhysicsCharacterTest, VelocityIsWhatActuallyHappened )
 }
 
 /**
- * @brief [PhysicsCharacterTest] 서 있는 캐릭터는 Jolt 이동을 건너뛰어도 상태가 그대로이고, 둘레가 바뀌면 다시 돈다 — 디딘 정적 바닥을 옮기면 떨어지고, 순간이동한 스텝에 바로 움직이고, 깨어 있는 바디가 겹치면 밀어낸다
+ * @brief [PhysicsCharacterTest] 서 있는 캐릭터는 Jolt 이동을 건너뛰어도 상태가 그대로이고, 둘레가 바뀌면 다시 돈다 — 디딘 정적 바닥을 옮기면 떨어지고, 순간이동한 스텝에 바로 움직이고, 새로 놓인 정적 벽 · 깨어 있는 바디가 겹치면 밀어낸다
  * @details 서 있는 캐릭터도 스텝마다 스윕을 돌았다(load/character_move 에서 캐릭터 하나에 20 ~ 24 µs). 건너뛰는 조건(`JoltPhysicsScene::CharacterManager::isResting`)에서
- *          바닥 대조 · 자리 대조 · 깨어 있는 바디 찾기 가운데 하나가 빠지면 여기서 진다. 속 바디를 꺼 두어 상자와 닿는 것은 캐릭터 이동뿐이다.
+ *          정적 바디 다이제스트 · 자리 대조 · 깨어 있는 바디 찾기 가운데 하나가 빠지면 여기서 진다. 속 바디를 꺼 두어 상자와 닿는 것은 캐릭터 이동뿐이다.
  */
 SW_TEST_CASE( PhysicsCharacterTest, RestingCharacterWakesWhenItsSurroundingsChange )
 {
@@ -1078,10 +1079,21 @@ SW_TEST_CASE( PhysicsCharacterTest, RestingCharacterWakesWhenItsSurroundingsChan
     const PhysicsCharacterState3D landed = stand( 90 );
     SW_REQUIRE_TRUE( landed._bGrounded );
 
+    // 쉬는 캐릭터 안에 정적 벽을 새로 놓으면 걷지 않아도 밀려난다(깨어 있는 바디가 아니라 둘레의 정적 바디 다이제스트가 가른다).
+    PhysicsBodyDesc3D wall           = floor;
+    wall._listShape[0]._halfExtents  = float3{ 0.2f, 0.2f, 0.2f };
+    wall._position                   = float3{ landed._position._x - 0.5f * desc._radius - 0.2f, landed._position._y + 0.6f, landed._position._z };
+    const PhysicsBodyHandle wallBody = pScene->createBody( wall );
+    SW_REQUIRE_TRUE( wallBody.isValid() );
+    const PhysicsCharacterState3D walled = stand( 60 );
+    SW_EXPECT_TRUE( walled._position._x > landed._position._x + 0.02f );
+    pScene->destroyBody( wallBody );
+    const PhysicsCharacterState3D beside = stand( 30 );
+
     // 쉬는 캐릭터에 깨어 있는 상자가 겹치면 캐릭터가 물러나거나 상자를 민다.
     PhysicsBodyDesc3D crate           = floor;
     crate._listShape[0]._halfExtents  = float3{ 0.2f, 0.2f, 0.2f };
-    crate._position                   = float3{ landed._position._x + 0.5f * desc._radius + 0.2f, landed._position._y + 0.2f, landed._position._z };
+    crate._position                   = float3{ beside._position._x + 0.5f * desc._radius + 0.2f, beside._position._y + 0.2f, beside._position._z };
     crate._type                       = PhysicsBodyType::Dynamic;
     crate._mass                       = 1.0f;
     const PhysicsBodyHandle crateBody = pScene->createBody( crate );
@@ -1090,7 +1102,70 @@ SW_TEST_CASE( PhysicsCharacterTest, RestingCharacterWakesWhenItsSurroundingsChan
     float3                        cratePosition{};
     quaternion                    crateRotation{};
     SW_REQUIRE_TRUE( pScene->tryGetBodyTransform( crateBody, cratePosition, crateRotation ) );
-    SW_EXPECT_TRUE( MathUtil::abs( pushed._position._x - landed._position._x ) + MathUtil::abs( cratePosition._x - crate._position._x ) > 0.02f );
+    SW_EXPECT_TRUE( MathUtil::abs( pushed._position._x - beside._position._x ) + MathUtil::abs( cratePosition._x - crate._position._x ) > 0.02f );
+}
+
+/**
+ * @brief [PhysicsCharacterTest] 움직이다가 이동 목록에서 빠진 이웃(시간이 멈춘 캐릭터)은 곁의 서 있는 캐릭터를 깨워 두지 않는다
+ * @details 예전에는 이웃 사본의 옮김 깃발이 그 이웃의 다음 확정까지 남아 곁의 캐릭터가 스텝마다 Jolt 이동을 돌았다. 결과는 같아 `Physics.Character.rested` 수로만 보인다.
+ */
+SW_TEST_CASE( PhysicsCharacterTest, StoppedNeighborDoesNotKeepCharacterAwake )
+{
+    using Internal                           = PhysicsScene3DTestInternal;
+    const PhysicsSubsystem&           system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
+    const unique_ptr<IPhysicsScene3D> pScene = system.createScene3D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsBodyDesc3D floor;
+    floor._listShape.push_back( PhysicsShapeDesc3D{} );
+    floor._listShape[0]._type        = PhysicsShapeType3D::Box;
+    floor._listShape[0]._halfExtents = float3{ 20.0f, 0.5f, 20.0f };
+    floor._position                  = float3{ 0.0f, -0.5f, 0.0f };
+    floor._type                      = PhysicsBodyType::Static;
+    SW_REQUIRE_TRUE( pScene->createBody( floor ).isValid() );
+    PhysicsCharacterDesc3D desc;
+    desc._position                        = float3{ 0.0f, 0.05f, 0.0f };
+    desc._bInnerBody                      = false;
+    const PhysicsCharacterHandle standing = pScene->createCharacter( desc );
+    desc._position._x                     = 0.9f; // 닿지 않고(반지름 0.3 둘) 둘레 상자는 겹치는 거리
+    const PhysicsCharacterHandle neighbor = pScene->createCharacter( desc );
+    SW_REQUIRE_TRUE( standing.isValid() && neighbor.isValid() );
+
+    FrameProfilerSubsystem&    profiler   = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
+    const uint32               restedSlot = profiler.registerScope( "Physics.Character.rested" );
+    FrameProfilerEnableRequest request;
+    request.set( profiler, true );
+    // 일괄 이동 한 번에서 Jolt 를 건너뛴 캐릭터 수
+    const auto countRested = [&pScene, &profiler, restedSlot]( span<const PhysicsCharacterMove3D> listMove )
+    {
+        profiler.endFrame(); // 앞선 표본을 비운다
+        pScene->moveCharacters( listMove, Internal::kFrame );
+        pScene->step( Internal::kFrame );
+        profiler.endFrame();
+        return profiler.getLastFrameCount( restedSlot );
+    };
+
+    const PhysicsCharacterMove3D arrBoth[] = {
+        { standing, float3{ 0.0f, -2.0f, 0.0f } },
+        { neighbor, float3{ 0.0f, -2.0f, 0.0f } }
+    };
+    for ( uint32 step = 0; step < 30; ++step )
+    {
+        (void)countRested( arrBoth );
+    }
+    SW_EXPECT_EQUAL( uint64{ 2 }, countRested( arrBoth ) );
+    const PhysicsCharacterMove3D arrWalk[] = {
+        { neighbor, float3{ 0.0f, -2.0f, 1.0f } }
+    };
+    for ( uint32 step = 0; step < 6; ++step )
+    {
+        (void)countRested( arrWalk );
+    }
+    const PhysicsCharacterMove3D arrStand[] = {
+        { standing, float3{ 0.0f, -2.0f, 0.0f } }
+    };
+    SW_EXPECT_EQUAL( uint64{ 0 }, countRested( arrStand ) ); // 이웃이 그 뒤에 걸었다 — 한 번은 Jolt 가 돈다
+    SW_EXPECT_EQUAL( uint64{ 1 }, countRested( arrStand ) ); // 이웃은 이동 목록에 없다
+    request.set( profiler, false );
 }
 
 /** @brief [PhysicsCharacterTest] 천장에 머리를 부딪히면 오르던 속도가 끊겨 바로 떨어진다(2D 와 같다). 예전 3D 는 속도가 요청 그대로라 중력이 다 깎을 때까지 천장에 붙어 있었다 */

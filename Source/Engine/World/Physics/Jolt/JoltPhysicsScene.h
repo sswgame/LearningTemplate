@@ -295,11 +295,13 @@ namespace sw
             /** @brief 사본의 셰이프를 @p character 의 것으로 바꿉니다(겹침 한도 없이). 게임 스레드, 일괄 이동 밖에서만. */
             void commitShape( const JPH::CharacterVirtual& character, const JPH::BroadPhaseLayerFilter& broadPhaseFilter, const JPH::ObjectLayerFilter& objectLayerFilter,
                               const JPH::BodyFilter& bodyFilter, const JPH::ShapeFilter& shapeFilter, JPH::TempAllocator& allocator );
+            /** @brief 사본이 옮겨질 때마다(올리기 · 확정 · 순간이동 · 크기) 오르는 번호입니다. 일괄 이동의 Jolt 이동 동안은 바뀌지 않는다. */
+            uint64 getRevision() const { return _revision; }
             /**
-             * @brief 월드 상자 @p bounds 에 수평으로 걸친 다른 캐릭터 가운데 마지막 확정에 사본이 옮겨진 것이 있으면 true 입니다(레이어는 가리지 않는다). 일괄 이동 중에 청크가 함께 읽는다.
+             * @brief 월드 상자 @p bounds 에 수평으로 걸친 다른 캐릭터 가운데 번호 @p sinceRevision 뒤에 사본이 옮겨진 것이 있으면 true 입니다(레이어는 가리지 않는다). 일괄 이동 중에 청크가 함께 읽는다.
              *        서 있는 캐릭터가 걸어온 캐릭터에 밀리는지 알려면 Jolt 이동을 돌려야 한다(`CharacterManager::isResting`).
              */
-            bool hasMovedNeighbor( const JPH::CharacterVirtual& character, const JPH::AABox& bounds ) const;
+            bool hasMovedNeighbor( const JPH::CharacterVirtual& character, const JPH::AABox& bounds, uint64 sinceRevision ) const;
 
             void CollideCharacter( const JPH::CharacterVirtual* pCharacter, JPH::RMat44Arg centerOfMassTransform, const JPH::CollideShapeSettings& collideShapeSettings,
                                    JPH::RVec3Arg baseOffset, JPH::CollideShapeCollector& ioCollector ) const override;
@@ -313,7 +315,7 @@ namespace sw
                 JPH::Ref<JPH::CharacterVirtual> _pMirror{};             ///< 다른 캐릭터가 보는 사본 — 접촉의 상대 캐릭터로 넘긴다
                 SlotHandle                      _gridHandle{};          ///< 격자 핸들 — 올린 차례의 번호라 핸들 순서가 곧 접촉 수집 차례다
                 uint8                           _layer{ 0 };            ///< 캐릭터의 엔진 레이어(`PhysicsCharacterDesc::_layer`)
-                bool                            _bMoved{ true };        ///< 마지막 확정 · 순간이동 · 크기 바꾸기가 사본을 옮겼다(갓 올린 캐릭터도 옮긴 것으로 센다) — `hasMovedNeighbor`
+                uint64                          _movedRevision{ 0 };    ///< 사본을 마지막으로 옮긴 번호(`_revision`, 올린 것도 옮긴 것이다) — `hasMovedNeighbor`
             };
             /** @brief 질의 하나가 힙 없이 담는 상대 수입니다(여러 셀에 걸친 상대는 셀마다 한 번씩 든다 — 몰린 무리는 수십을 넘는다). 넘치면 힙을 쓴다. */
             static constexpr size_t kInlineCandidateCount = 128;
@@ -339,6 +341,7 @@ namespace sw
             vector<Entry>                                           _listEntry; ///< 올린 차례 = 격자 핸들 순. 내린 캐릭터의 칸은 사본이 빈 채로 남아 있을 수 있다(`remove`)
             unordered_map<const JPH::CharacterVirtual*, SlotHandle> _mapHandle; ///< 캐릭터 → 격자 핸들
             SpatialHashGrid2D                                       _grid;      ///< 사본의 수평(XZ) 상자(패딩을 넓힌 것)
+            uint64                                                  _revision;  ///< `getRevision`
             uint32                                                  _nextSequence;
             uint32                                                  _emptyEntryCount; ///< `_listEntry` 의 빈 칸 수
         };
@@ -416,7 +419,7 @@ namespace sw
             void               refreshContacts( PhysicsCharacterHandle character );
             /** @brief 캐릭터 · 사본 · 상태 자리를 모두 @p delta 만큼 옮깁니다(`IPhysicsScene::applyWorldOffset`). */
             void applyWorldOffset( const float3& delta );
-            /** @brief 서 있는 캐릭터도 다음 이동에는 Jolt 를 돌게 합니다(레이어 표가 바뀌었다 — `isResting` 의 대조는 표를 보지 못한다). */
+            /** @brief 서 있는 캐릭터도 다음 이동에는 Jolt 를 돌게 합니다(레이어 표가 바뀌었다 — `isResting` 의 대조는 캐릭터끼리 새로 막히는 것을 보지 못한다). */
             void wakeResting();
 
             const PhysicsCharacterState3D* findState( PhysicsCharacterHandle character ) const;
@@ -441,22 +444,21 @@ namespace sw
 
         private:
             /**
-             * @brief 서 있는 캐릭터가 Jolt 이동을 건너뛸 수 있는지 가르는 값입니다(`isResting`). 마지막으로 Jolt 로 옮긴 이동의 입력과 그 끝의 바닥을 적어 둔다.
-             * @details 깃발을 지우는 약속 대신 값으로 견준다 — 순간이동 · 크기 · 위 방향 · 바닥의 자리 · 셰이프 · 레이어 가운데 하나라도 달라지면 다음 이동은 Jolt 가 돈다.
+             * @brief 서 있는 캐릭터가 Jolt 이동을 건너뛸 수 있는지 가르는 값입니다(`isResting`). 마지막으로 Jolt 로 옮긴 이동의 입력과 그 끝의 둘레를 적어 둔다.
+             * @details 깃발을 지우는 약속 대신 값으로 견준다 — 순간이동 · 크기 · 위 방향, 닿을 거리 안 정적 바디(디딘 바닥 포함)의 있고 없음 · 자리 · 셰이프,
+             *          다른 캐릭터의 사본 번호 가운데 하나라도 달라지면 다음 이동은 Jolt 가 돈다. 바디를 놓는 · 옮기는 길마다 알리지 않는다.
              */
             struct Rest
             {
-                JPH::RefConst<JPH::Shape> _pShape{};          ///< 캐릭터 셰이프(쥐고 있어 주소가 다시 쓰이지 않는다)
-                JPH::RefConst<JPH::Shape> _pGroundShape{};    ///< 디딘 정적 바디의 셰이프
-                JPH::RVec3                _position{};        ///< 그 이동을 시작한 발 자리(끝 자리와 같아야 쉰다)
-                JPH::RVec3                _groundPosition{};  ///< 디딘 바디의 자리
-                JPH::Quat                 _groundRotation{};  ///< 디딘 바디의 회전
-                JPH::Vec3                 _up{};              ///< 캐릭터의 위 방향
-                JPH::Vec3                 _velocity{};        ///< 그 이동의 요청 속도
-                float32                   _deltaTime{ 0.0f }; ///< 그 이동의 스텝 길이
-                JPH::ObjectLayer          _groundLayer{ 0 };  ///< 디딘 바디의 레이어
-                bool                      _bStill{ false };   ///< 그 이동이 같은 정적 바닥 위 제자리에서 끝났다(`commitMove`)
-                bool                      _bRested{ false };  ///< 이번 이동이 Jolt 를 건너뛰었다(`runMove` 가 적고 일괄 이동이 센다 — `Physics.Character.rested`)
+                JPH::RefConst<JPH::Shape> _pShape{};              ///< 캐릭터 셰이프(쥐고 있어 주소가 다시 쓰이지 않는다)
+                JPH::RVec3                _position{};            ///< 그 이동을 시작한 발 자리(끝 자리와 같아야 쉰다)
+                JPH::Vec3                 _up{};                  ///< 캐릭터의 위 방향
+                JPH::Vec3                 _velocity{};            ///< 그 이동의 요청 속도
+                uint64                    _staticDigest{ 0 };     ///< 그 이동 뒤 닿을 거리 안 정적 바디의 다이제스트(`tryScanSurroundings`)
+                uint64                    _snapshotRevision{ 0 }; ///< 그 이동이 본 캐릭터 사본의 번호(`CharacterSnapshotCollision::getRevision`)
+                float32                   _deltaTime{ 0.0f };     ///< 그 이동의 스텝 길이
+                bool                      _bStill{ false };       ///< 그 이동이 같은 정적 바닥 위 제자리에서 끝났다(`commitMove`)
+                bool                      _bRested{ false };      ///< 이번 이동이 Jolt 를 건너뛰었다(`runMove` 가 적고 일괄 이동이 센다 — `Physics.Character.rested`)
             };
 
             struct Record
@@ -490,12 +492,16 @@ namespace sw
             void runMove( Record& record, const float3& velocity, float32 deltaTime, JPH::TempAllocator& allocator ) const;
             /**
              * @brief 이번 이동에 Jolt 를 돌리지 않아도 답이 지난 이동과 같으면 true 입니다 — 청크에서 돈다(읽기만 한다).
-             * @details 조건은 모두다: 지난 이동이 같은 정적 바닥 위 제자리에서 끝났고(`Rest::_bStill`), 요청(수평 0 · 같은 속도 · 같은 스텝 길이)과 캐릭터(자리 · 위 · 셰이프)와
-             *          그 바닥(자리 · 회전 · 셰이프 · 레이어)이 그대로이며, 닿을 거리 안에 깨어 있는 바디도 지난 확정에 자리를 옮긴 다른 캐릭터도 없다.
-             *          잠든 바디와 정적 바디는 스스로 움직이지 않고, 옮긴 동적 · 키네마틱 바디는 깨어난다(`setBodyTransform`). 캐릭터 안에 새로 놓이거나 옮겨 온 정적 바디(디딘 바닥이 아닌 것)는
-             *          캐릭터가 다음에 움직일 때 밀어낸다(언리얼 캐릭터 이동과 같은 한계).
+             * @details 조건은 모두다: 지난 이동이 같은 정적 바닥 위 제자리에서 끝났고(`Rest::_bStill`), 요청(수평 0 · 같은 속도 · 같은 스텝 길이)과 캐릭터(자리 · 위 · 셰이프)가
+             *          그대로이며, 닿을 거리 안에 깨어 있는 바디가 없고 정적 바디(디딘 바닥 · 새로 놓이거나 옮겨 온 것)가 그때 그대로이며, 그 이동 뒤에 옮겨진 다른 캐릭터가 없다.
+             *          잠든 바디는 스스로 움직이지 않고, 옮긴 동적 · 키네마틱 바디는 깨어난다(`setBodyTransform`).
              */
             bool isResting( const Record& record, JPH::Vec3Arg velocity, float32 deltaTime ) const;
+            /**
+             * @brief 캐릭터에 닿을 거리(`kCharacterRestReach` + 계단 높이) 안을 넓은 단계로만 살핍니다(좁은 단계 스윕 없이) — 청크에서 돈다.
+             * @return 깨어 있는 바디(움직이는 발판 · 굴러오는 상자 · 천)가 있으면 false. 없으면 true 이고 그 안 정적 바디의 다이제스트를 @p outStaticDigest 에 낸다.
+             */
+            [[nodiscard]] bool tryScanSurroundings( const Record& record, JPH::AABox& outBounds, uint64& outStaticDigest ) const;
             /** @brief 옮긴 캐릭터를 확정합니다(게임 스레드, 목록 차례): 바디에 미는 · 누르는 충격량(@p bPushBodies 일 때만), 엔진 상태, 사본 옮기기. */
             void commitMove( Record& record, float32 deltaTime, bool bPushBodies );
             /** @brief 일괄 이동의 청크 [chunkStart, chunkEnd) 를 돕니다(`EngineThreadAccess::parallelFor` 본문). 청크마다 제 임시 블록을 쓴다. */

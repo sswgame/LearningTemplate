@@ -5,6 +5,7 @@
 #include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
@@ -99,7 +100,7 @@ namespace sw
             /** @brief 일괄 이동을 나누는 가장 작은 청크 수입니다 — 청크가 하나면 호출 스레드가 바로 돈다. */
             static constexpr uint32 kCharacterChunkSerialThreshold = 2;
             /**
-             * @brief 서 있는 캐릭터가 둘레의 깨어 있는 바디 · 옮겨진 캐릭터를 살피는 여유(m)입니다(`JoltPhysicsScene::CharacterManager::isResting`). 여기에 계단 높이를 더한다.
+             * @brief 서 있는 캐릭터가 둘레의 깨어 있는 바디 · 정적 바디 · 옮겨진 캐릭터를 살피는 여유(m)입니다(`JoltPhysicsScene::CharacterManager::isResting`). 여기에 계단 높이를 더한다.
              *        Jolt 가 접촉을 미리 잡는 거리(`CharacterVirtualSettings::mPredictiveContactDistance` 0.1)와 패딩(`mCharacterPadding` 0.02)의 합보다 넉넉히 둔다(Jolt 5.7.0 `CharacterVirtual.h`).
              */
             static constexpr float32 kCharacterRestReach = 0.25f;
@@ -239,33 +240,51 @@ namespace sw
             };
 
             /**
-             * @brief 넓은 단계 상자 질의에 걸린 바디 가운데 깨어 있는 것이 있는지 봅니다(하나 찾으면 멈춘다). 캐릭터 속 바디는 세지 않는다 — 캐릭터는 사본 격자가 본다.
-             * @details Jolt 5.7.0 `BroadPhaseQuery::CollideAABox` 가 바디 번호마다 `AddHit` 을 부른다. 잠든 바디와 정적 바디는 `BodyInterface::IsActive` 가 false 다.
+             * @brief 넓은 단계 상자 질의에 걸린 바디를 봅니다: 깨어 있는 것이 있는지(하나 찾으면 멈춘다)와 정적 바디의 다이제스트. 캐릭터 속 바디는 세지 않는다 — 캐릭터는 사본 격자가 본다.
+             * @details Jolt 5.7.0 `BroadPhaseQuery::CollideAABox` 가 바디 번호마다 `AddHit` 을 부른다. 다이제스트는 바디마다 (번호 · 셰이프 · 자리 · 회전 · 경계 크기)의 해시를 더한 값이라
+             *          질의 차례와 관계없다. 경계 크기는 지운 셰이프의 주소가 다른 셰이프에 다시 쓰인 경우를 가른다. 잠든 동적 바디는 어느 쪽에도 세지 않는다.
              */
-            class ActiveBodyCollector final : public JPH::CollideShapeBodyCollector
+            class SurroundingsCollector final : public JPH::CollideShapeBodyCollector
             {
             public:
-                ActiveBodyCollector( const JoltPhysicsScene::BodyTable& bodies, const JPH::BodyInterface& bodyInterface )
+                SurroundingsCollector( const JoltPhysicsScene::BodyTable& bodies, const JPH::BodyLockInterface& bodyLocks )
                     : _bodies{ bodies }
-                    , _bodyInterface{ bodyInterface }
-                    , _bFound{ SW_FALSE }
+                    , _bodyLocks{ bodyLocks }
+                    , _staticDigest{ 0 }
+                    , _bActive{ SW_FALSE }
                 {
                 }
 
                 void AddHit( const JPH::BodyID& bodyID ) override
                 {
-                    if ( _bodies.isCharacterInner( bodyID ) || _bodyInterface.IsActive( bodyID ) == false )
+                    if ( _bodies.isCharacterInner( bodyID ) )
                         return;
-                    _bFound = SW_TRUE;
-                    ForceEarlyOut();
+                    const JPH::Body* const pBody = _bodyLocks.TryGetBody( bodyID );
+                    if ( pBody == nullptr )
+                        return;
+                    if ( pBody->IsActive() )
+                    {
+                        _bActive = SW_TRUE;
+                        ForceEarlyOut();
+                        return;
+                    }
+                    if ( pBody->IsStatic() == false )
+                        return;
+                    const JPH::RVec3 position = pBody->GetPosition();
+                    const JPH::Quat  rotation = pBody->GetRotation();
+                    const JPH::Vec3  size     = pBody->GetWorldSpaceBounds().GetSize();
+                    const uint64     placed   = Hash::compute<HashAlgorithm::Local>( bodyID.GetIndexAndSequenceNumber(), pBody->GetShape(), position.GetX(), position.GetY(), position.GetZ() );
+                    _staticDigest += Hash::compute<HashAlgorithm::Local>( placed, rotation.GetX(), rotation.GetY(), rotation.GetZ(), rotation.GetW(), size.GetX(), size.GetY(), size.GetZ() );
                 }
 
-                bool hasFound() const { return _bFound == SW_TRUE; }
+                bool   hasActive() const { return _bActive == SW_TRUE; }
+                uint64 getStaticDigest() const { return _staticDigest; }
 
             private:
                 const JoltPhysicsScene::BodyTable& _bodies;
-                const JPH::BodyInterface&          _bodyInterface;
-                uint8                              _bFound : 1;
+                const JPH::BodyLockInterface&      _bodyLocks;
+                uint64                             _staticDigest;
+                uint8                              _bActive : 1;
             };
 
             /** @brief @p axis 에 수직인 단위 벡터 하나입니다. */
@@ -1607,6 +1626,7 @@ namespace sw
         , _listEntry{}
         , _mapHandle{}
         , _grid{ kCellSize }
+        , _revision{ 0 }
         , _nextSequence{ 0 }
         , _emptyEntryCount{ 0 }
     {
@@ -1615,7 +1635,7 @@ namespace sw
     void JoltPhysicsScene::CharacterSnapshotCollision::add( const JPH::CharacterVirtual* pCharacter, JPH::Ref<JPH::CharacterVirtual> pMirror, uint8 layer )
     {
         const SlotHandle gridHandle = SlotHandle::make( _nextSequence++, 1 );
-        _listEntry.push_back( Entry{ pCharacter, std::move( pMirror ), gridHandle, layer } );
+        _listEntry.push_back( Entry{ pCharacter, std::move( pMirror ), gridHandle, layer, ++_revision } );
         _mapHandle[pCharacter] = gridHandle;
         refreshGrid( _listEntry.back() );
     }
@@ -1685,11 +1705,11 @@ namespace sw
         mirror.SetLinearVelocity( character.GetLinearVelocity() );
         // 서 있는 캐릭터는 격자 상자가 그대로다 — 다시 셈하지 않는다(셰이프는 `commitShape` 가 따로 맞춘다).
         const bool bStill = mirror.GetPosition() == character.GetPosition() && mirror.GetRotation() == character.GetRotation();
-        pEntry->_bMoved   = bStill == false;
         if ( bStill )
             return;
         mirror.SetPosition( character.GetPosition() );
         mirror.SetRotation( character.GetRotation() );
+        pEntry->_movedRevision = ++_revision;
         refreshGrid( *pEntry );
     }
 
@@ -1700,7 +1720,7 @@ namespace sw
             return;
         JPH::CharacterVirtual& mirror = *pEntry->_pMirror;
         mirror.SetPosition( position );
-        pEntry->_bMoved = true;
+        pEntry->_movedRevision = ++_revision;
         refreshGrid( *pEntry );
     }
 
@@ -1713,18 +1733,18 @@ namespace sw
             return;
         JPH::CharacterVirtual& mirror = *pEntry->_pMirror;
         (void)mirror.SetShape( character.GetShape(), FLT_MAX, broadPhaseFilter, objectLayerFilter, bodyFilter, shapeFilter, allocator );
-        pEntry->_bMoved = true;
+        pEntry->_movedRevision = ++_revision;
         refreshGrid( *pEntry );
     }
 
-    bool JoltPhysicsScene::CharacterSnapshotCollision::hasMovedNeighbor( const JPH::CharacterVirtual& character, const JPH::AABox& bounds ) const
+    bool JoltPhysicsScene::CharacterSnapshotCollision::hasMovedNeighbor( const JPH::CharacterVirtual& character, const JPH::AABox& bounds, uint64 sinceRevision ) const
     {
         CandidateList listCandidate;
         collectCandidates( bounds, listCandidate );
         for ( const SlotHandle candidate : listCandidate )
         {
             const Entry& entry = getEntry( candidate );
-            if ( entry._pCharacter != &character && entry._bMoved )
+            if ( entry._pCharacter != &character && entry._movedRevision > sinceRevision )
                 return true;
         }
         return false;
@@ -3510,9 +3530,10 @@ namespace sw
         record._rest._bRested           = isResting( record, requestVelocity, deltaTime );
         if ( record._rest._bRested )
             return;
-        record._rest._position  = virtualCharacter.GetPosition();
-        record._rest._velocity  = requestVelocity;
-        record._rest._deltaTime = deltaTime;
+        record._rest._position         = virtualCharacter.GetPosition();
+        record._rest._velocity         = requestVelocity;
+        record._rest._deltaTime        = deltaTime;
+        record._rest._snapshotRevision = _snapshot.getRevision();
         // 순간이동(`setCharacterPosition`)이 `_groundBody` 를 비우므로, 옮긴 직후 한 스텝은 옛 바닥의 속도를 싣지 않는다.
         // 정적 바닥의 속도는 늘 0 이라 읽지 않는다 — 읽으면 캐릭터마다 바디 잠금 둘이다.
         const JoltBodyRecord* const pGround       = _bodies.find( record._state._groundBody );
@@ -3550,28 +3571,25 @@ namespace sw
         const bool bSameInput   = rest._bStill && bStanding && bSameRequest && bSamePose;
         if ( bSameInput == false )
             return false;
-        {
-            // 디딘 정적 바디가 그 자리 · 그 셰이프 · 그 레이어로 넓은 단계에 있다(지워졌거나 꺼졌으면 잠금이 실패한다). 청크가 도는 동안 바디를 고치는 쪽이 없어 잠그지 않는다.
-            const JPH::BodyLockRead lock{ _system.GetBodyLockInterfaceNoLock(), virtualCharacter.GetGroundBodyID() };
-            if ( lock.SucceededAndIsInBroadPhase() == false )
-                return false;
-            const JPH::Body& ground      = lock.GetBody();
-            const bool       bSameShape  = ground.IsStatic() && ground.GetShape() == rest._pGroundShape.GetPtr() && ground.GetObjectLayer() == rest._groundLayer;
-            const bool       bSamePlace  = ground.GetPosition() == rest._groundPosition && ground.GetRotation() == rest._groundRotation;
-            const bool       bSameGround = bSameShape && bSamePlace;
-            if ( bSameGround == false )
-                return false;
-        }
-        // 닿을 거리 안에 깨어 있는 바디(움직이는 발판 · 굴러오는 상자 · 천)가 없다 — 넓은 단계만 묻는다(좁은 단계 스윕 없이).
-        JPH::AABox bounds = virtualCharacter.GetShape()->GetWorldSpaceBounds( virtualCharacter.GetCenterOfMassTransform().ToMat44(), JPH::Vec3::sOne() );
-        bounds.ExpandBy( JPH::Vec3::sReplicate( JoltPhysicsSceneInternal::kCharacterRestReach + record._desc._stepHeight ) );
-        const JPH::ObjectLayer                        objectLayer = JoltPhysicsScene::LayerUtil::makeObjectLayer( record._desc._layer, true );
-        JoltPhysicsSceneInternal::ActiveBodyCollector collector{ _bodies, _system.GetBodyInterfaceNoLock() };
-        _system.GetBroadPhaseQuery().CollideAABox( bounds, collector, _system.GetDefaultBroadPhaseLayerFilter( objectLayer ), _system.GetDefaultLayerFilter( objectLayer ) );
-        if ( collector.hasFound() )
+        JPH::AABox bounds;
+        uint64     staticDigest = 0;
+        if ( tryScanSurroundings( record, bounds, staticDigest ) == false || staticDigest != rest._staticDigest )
             return false;
-        // 지난 확정에 자리를 옮긴 다른 캐릭터도 없다 — 걸어온 캐릭터가 이 캐릭터를 미는지는 Jolt 이동이 정한다.
-        return _snapshot.hasMovedNeighbor( virtualCharacter, bounds ) == false;
+        // 그 이동 뒤에 자리를 옮긴 다른 캐릭터도 없다 — 걸어온 캐릭터가 이 캐릭터를 미는지는 Jolt 이동이 정한다.
+        return _snapshot.hasMovedNeighbor( virtualCharacter, bounds, rest._snapshotRevision ) == false;
+    }
+
+    bool JoltPhysicsScene::CharacterManager::tryScanSurroundings( const Record& record, JPH::AABox& outBounds, uint64& outStaticDigest ) const
+    {
+        const JPH::CharacterVirtual& virtualCharacter = *record._pCharacter;
+        outBounds                                     = virtualCharacter.GetShape()->GetWorldSpaceBounds( virtualCharacter.GetCenterOfMassTransform().ToMat44(), JPH::Vec3::sOne() );
+        outBounds.ExpandBy( JPH::Vec3::sReplicate( JoltPhysicsSceneInternal::kCharacterRestReach + record._desc._stepHeight ) );
+        const JPH::ObjectLayer objectLayer = JoltPhysicsScene::LayerUtil::makeObjectLayer( record._desc._layer, true );
+        // 청크가 도는 동안 · 확정 때(게임 스레드) 모두 바디를 고치는 쪽이 없어 잠그지 않는다.
+        JoltPhysicsSceneInternal::SurroundingsCollector collector{ _bodies, _system.GetBodyLockInterfaceNoLock() };
+        _system.GetBroadPhaseQuery().CollideAABox( outBounds, collector, _system.GetDefaultBroadPhaseLayerFilter( objectLayer ), _system.GetDefaultLayerFilter( objectLayer ) );
+        outStaticDigest = collector.getStaticDigest();
+        return collector.hasActive() == false;
     }
 
     void JoltPhysicsScene::CharacterManager::commitMove( Record& record, float32 deltaTime, bool bPushBodies )
@@ -3647,14 +3665,13 @@ namespace sw
         const JPH::BodyLockRead lock{ _system.GetBodyLockInterfaceNoLock(), virtualCharacter.GetGroundBodyID() };
         if ( lock.SucceededAndIsInBroadPhase() == false || lock.GetBody().IsStatic() == false )
             return;
-        const JPH::Body& ground = lock.GetBody();
-        rest._pShape            = virtualCharacter.GetShape();
-        rest._pGroundShape      = ground.GetShape();
-        rest._groundPosition    = ground.GetPosition();
-        rest._groundRotation    = ground.GetRotation();
-        rest._up                = virtualCharacter.GetUp();
-        rest._groundLayer       = ground.GetObjectLayer();
-        rest._bStill            = true;
+        // 쉰 이동은 다이제스트를 방금 견줬다 — Jolt 를 돈 이동만 다시 살핀다. 깨어 있는 바디가 곁에 있으면 다음 이동도 Jolt 가 돈다.
+        JPH::AABox bounds;
+        if ( rest._bRested == false && tryScanSurroundings( record, bounds, rest._staticDigest ) == false )
+            return;
+        rest._pShape = virtualCharacter.GetShape();
+        rest._up     = virtualCharacter.GetUp();
+        rest._bStill = true;
     }
 
     void JoltPhysicsScene::CharacterManager::moveBatch( span<const PhysicsCharacterMove3D> listMove, float32 deltaTime )
