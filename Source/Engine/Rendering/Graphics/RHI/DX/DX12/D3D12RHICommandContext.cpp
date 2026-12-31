@@ -6,6 +6,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/LogOnce.h"
 
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Diagnostics/GPUBreadcrumbs.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIIndirectDrawPath.h"
 #include "Engine/Rendering/Graphics/RHI/DX/DX12/D3D12RHIDevice.h"
@@ -38,9 +39,13 @@ namespace sw
         , _listBarrierScratch{}
         , _entry{ pDevice != nullptr ? pDevice->acquireCommandListEntry( type ) : D3D12RHIDevice::CommandListEntry{} }
         , _ownState{}
+        , _mapTextureState{}
+        , _mapBufferState{}
+        , _swapChainState{}
         , _type{ type }
         , _bCommandList{ SW_TRUE }
         , _bEntryDirty{ SW_FALSE }
+        , _bListStates{ SW_FALSE }
     {
         _pCommandList = _entry._list.Get();
         _pState       = &_ownState;
@@ -86,8 +91,13 @@ namespace sw
             return;
         _ownState.resetForRecording();
         beginRecording();
+        _mapTextureState.clear();
+        _mapBufferState.clear();
+        _swapChainState.reset();
+        _bListStates = SW_FALSE;
         if ( _pDevice == nullptr )
             return;
+        _bListStates = _pDevice->isParallelRecording() ? SW_TRUE : SW_FALSE;
 
         // 리스트 객체는 프레임을 넘어 재사용된다(FrameGraphExecutor::_frameCommand 가 대표적이다). 그런데 그
         // 재사용은 얼로케이터 재사용이기도 해서, 직전 프레임에 제출한 커맨드를 GPU 가 아직 읽는 중에
@@ -454,11 +464,9 @@ namespace sw
         const bool                           bNoResource = pRecord == nullptr || pRecord->_resource == nullptr;
         if ( bNoResource )
             return 0;
-        // 상태 확인과 상태 바꾸기가 한 덩어리여야 한다. RenderGraph::executeParallel 이 같은 레벨의 패스 콜백을 여러 스레드에서 돌리는데,
-        // 둘이 같은 텍스처를 전이하면 둘 다 같은 "이전 상태" 를 보고 각자 배리어를 쏴서 두 번째가 before==after 가 된다(검증 오류 → 디바이스 제거).
-        // 추적 상태가 한 번에 정해 이긴 쪽 하나만 배리어를 낸다(`RHITrackedSubresourceState`). 일부 밉 · 면만 옮기면 서브리소스마다 낸다.
+        // 일부 밉 · 면만 옮기면 서브리소스마다 낸다.
         ID3D12Resource* const pResource = pRecord->_resource.Get();
-        return pRecord->_state.transitionTo( range, newState, [this, pResource, newState]( uint32 subresource, D3D12_RESOURCE_STATES stateBefore )
+        return selectTextureState( texture, *pRecord, range, newState ).transitionTo( range, newState, [this, pResource, newState]( uint32 subresource, D3D12_RESOURCE_STATES stateBefore )
         {
             // kWholeResource == D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES
             _listBarrierScratch.push_back( D3D12RHIResourcePreset::makeTransitionBarrier( pResource, stateBefore, newState, subresource ) );
@@ -471,6 +479,92 @@ namespace sw
             return;
         commandListForRecord()->ResourceBarrier( static_cast<UINT>( _listBarrierScratch.size() ), _listBarrierScratch.data() );
         _listBarrierScratch.clear();
+    }
+
+    RHITrackedSubresourceState<D3D12_RESOURCE_STATES>& D3D12RHICommandContext::selectTextureState( RHITextureHandle texture, D3D12RHIDevice::TextureRecord& record, const RHISubresourceRange& range, D3D12_RESOURCE_STATES desired )
+    {
+        if ( _bListStates == SW_FALSE )
+            return record._state;
+        const auto [itState, bFirst] = _mapTextureState.try_emplace( texture, record._state );
+        if ( bFirst )
+            itState->second.require( range, desired );
+        return itState->second._exit;
+    }
+
+    RHITrackedState<D3D12_RESOURCE_STATES>& D3D12RHICommandContext::selectBufferState( RHIBufferHandle buffer, D3D12RHIDevice::BufferRecord& record, D3D12_RESOURCE_STATES desired )
+    {
+        if ( _bListStates == SW_FALSE )
+            return record._state;
+        const auto [itState, bFirst] = _mapBufferState.try_emplace( buffer, record._state );
+        if ( bFirst )
+            itState->second.require( desired );
+        return itState->second._exit;
+    }
+
+    RHITrackedState<D3D12_RESOURCE_STATES>& D3D12RHICommandContext::selectSwapChainState( D3D12RHISwapChain& swapChain )
+    {
+        if ( _bListStates == SW_FALSE || &swapChain != &_pDevice->_swapChain )
+            return swapChain.getTrackedState();
+        if ( _swapChainState.has_value() == false )
+            _swapChainState.emplace( swapChain.getTrackedState() );
+        return _swapChainState->_exit;
+    }
+
+    void D3D12RHICommandContext::transitionSwapChain( D3D12RHISwapChain& swapChain, D3D12_RESOURCE_STATES stateAfter )
+    {
+        const bool                              bUntouched = _swapChainState.has_value() == false;
+        RHITrackedState<D3D12_RESOURCE_STATES>& state      = selectSwapChainState( swapChain );
+        if ( bUntouched && _swapChainState.has_value() )
+            _swapChainState->require( stateAfter );
+        swapChain.transitionTo( commandListForRecord(), state, stateAfter );
+    }
+
+    void D3D12RHICommandContext::publishListStates( D3D12RHICommandContext& frameStream )
+    {
+        if ( _bListStates == SW_FALSE )
+            return;
+        // 이어지는 ResourceBarrier 의 앞 상태는 앞 전이의 뒤 상태와 같아야 한다("The application must ensure that the before and after states of consecutive calls to ResourceBarrier agree").
+        // 상태가 UAV 로 같으면 전이가 없는 대신 앞 리스트의 UAV 쓰기를 이 리스트가 기다리게 한다. 앞 리스트가 쓰지 않았으면 남는 배리어 하나다.
+        // https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12
+        const auto addEntryBarrier = [&frameStream]( ID3D12Resource* pResource, uint32 subresource, D3D12_RESOURCE_STATES current, D3D12_RESOURCE_STATES entry )
+        {
+            if ( current != entry )
+                frameStream._listBarrierScratch.push_back( D3D12RHIResourcePreset::makeTransitionBarrier( pResource, current, entry, subresource ) );
+            else if ( entry == D3D12_RESOURCE_STATE_UNORDERED_ACCESS )
+                frameStream._listBarrierScratch.push_back( D3D12RHIResourcePreset::makeUAVBarrier( pResource ) );
+        };
+        for ( const auto& [texture, listState] : _mapTextureState )
+        {
+            D3D12RHIDevice::TextureRecord* const pRecord = _pDevice->findTextureRecord( texture );
+            if ( pRecord == nullptr )
+                continue;
+            ID3D12Resource* const pResource = pRecord->_resource.Get();
+            pRecord->_state.publish( listState._entry, listState._exit, [&addEntryBarrier, pResource]( uint32 subresource, D3D12_RESOURCE_STATES current, D3D12_RESOURCE_STATES entry )
+            { addEntryBarrier( pResource, subresource, current, entry ); } );
+        }
+        for ( const auto& [buffer, listState] : _mapBufferState )
+        {
+            D3D12RHIDevice::BufferRecord* const pRecord = _pDevice->findBufferRecord( buffer );
+            if ( pRecord == nullptr )
+                continue;
+            ID3D12Resource* const pResource = pRecord->_resource.Get();
+            pRecord->_state.publish( listState._entry, listState._exit, [&addEntryBarrier, pResource]( D3D12_RESOURCE_STATES current, D3D12_RESOURCE_STATES entry )
+            { addEntryBarrier( pResource, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES, current, entry ); } );
+        }
+        if ( _swapChainState.has_value() )
+        {
+            ID3D12Resource* const pBackBuffer = _pDevice->_swapChain.getCurrentBackBuffer();
+            _pDevice->_swapChain.getTrackedState().publish( _swapChainState->_entry, _swapChainState->_exit, [&addEntryBarrier, pBackBuffer]( D3D12_RESOURCE_STATES current, D3D12_RESOURCE_STATES entry )
+            {
+                if ( pBackBuffer != nullptr )
+                    addEntryBarrier( pBackBuffer, D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES, current, entry );
+            } );
+        }
+        if ( frameStream._listBarrierScratch.empty() )
+            return;
+        SW_PROFILE_COUNT( "RT.Barrier.listEntry", frameStream._listBarrierScratch.size() );
+        frameStream.endRenderPass(); // 네이티브 렌더 패스 안에서는 배리어를 낼 수 없다
+        frameStream.flushBarrierScratch();
     }
 
     void D3D12RHICommandContext::transitionTexture( RHITextureHandle texture, D3D12_RESOURCE_STATES requestedState, const RHISubresourceRange& range )
@@ -519,7 +613,6 @@ namespace sw
     {
         // 배열 하나로 낸다 — ResourceBarrier 는 배열을 원소마다 부른 것처럼 차례대로 처리하고, 묶어 내는 것이 문서의 권장이다
         // (https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12graphicscommandlist-resourcebarrier "Transitions should be batched together").
-        bool bReported = false;
         for ( uint32 index = 0; index < count; ++index )
         {
             const RHITextureTransition& transition = pTransition[index];
@@ -527,17 +620,12 @@ namespace sw
             {
                 // 백버퍼. 뎁스로 쓰이는 일은 없다. 스왑체인은 제 상태를 들고 따로 낸다.
                 if ( transition._state == RHITextureState::RenderTarget )
-                    _pDevice->_swapChain.transitionTo( commandListForRecord(), D3D12_RESOURCE_STATE_RENDER_TARGET );
+                    transitionSwapChain( _pDevice->_swapChain, D3D12_RESOURCE_STATE_RENDER_TARGET );
                 continue;
             }
             D3D12_RESOURCE_STATES state{};
-            if ( tryGetTextureTransitionState( transition, state ) == false || appendTextureBarriers( transition._texture, state, transition._range ) == 0 )
-                continue;
-            if ( bReported == false )
-            {
-                _pDevice->reportBarrierDuringRecording( "transitionTextures" );
-                bReported = true;
-            }
+            if ( tryGetTextureTransitionState( transition, state ) )
+                (void)appendTextureBarriers( transition._texture, state, transition._range );
         }
         flushBarrierScratch();
     }
@@ -555,16 +643,15 @@ namespace sw
             return;
 
         // 스왑체인 백버퍼의 상태는 스왑체인 객체만 바꾼다. 오프스크린은 추적 상태가 서브리소스마다 옮긴다.
-        _pDevice->reportBarrierDuringRecording( "blitTexture" );
-        const D3D12_RESOURCE_STATES backStateBefore  = _pDevice->_swapChain.getState();
+        const D3D12_RESOURCE_STATES backStateBefore  = bSourceBack ? selectSwapChainState( _pDevice->_swapChain ).load() : D3D12_RESOURCE_STATE_PRESENT;
         const D3D12_RESOURCE_STATES sourceState      = blit.isResolve() ? D3D12_RESOURCE_STATE_RESOLVE_SOURCE : D3D12_RESOURCE_STATE_COPY_SOURCE;
         const D3D12_RESOURCE_STATES destinationState = blit.isResolve() ? D3D12_RESOURCE_STATE_RESOLVE_DEST : D3D12_RESOURCE_STATE_COPY_DEST;
         if ( bSourceBack )
-            _pDevice->_swapChain.transitionTo( commandListForRecord(), sourceState );
+            transitionSwapChain( _pDevice->_swapChain, sourceState );
         else
             transitionTexture( source, sourceState );
         if ( bDestinationBack )
-            _pDevice->_swapChain.transitionTo( commandListForRecord(), destinationState );
+            transitionSwapChain( _pDevice->_swapChain, destinationState );
         else
             transitionTexture( destination, destinationState );
 
@@ -584,11 +671,11 @@ namespace sw
 
         // 계약: 원본은 셰이더 읽기(백버퍼는 앞 상태), 대상은 렌더 타깃(백버퍼는 PRESENT)으로 남는다(`IRHIPassCommandList::blitTexture`).
         if ( bSourceBack )
-            _pDevice->_swapChain.transitionTo( commandListForRecord(), backStateBefore );
+            transitionSwapChain( _pDevice->_swapChain, backStateBefore );
         else
             transitionTexture( source, D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE );
         if ( bDestinationBack )
-            _pDevice->_swapChain.transitionTo( commandListForRecord(), D3D12_RESOURCE_STATE_PRESENT );
+            transitionSwapChain( _pDevice->_swapChain, D3D12_RESOURCE_STATE_PRESENT );
         else
             transitionTexture( destination, D3D12_RESOURCE_STATE_RENDER_TARGET );
     }
@@ -724,7 +811,7 @@ namespace sw
                     break;
                 if ( swapChain.isBackBufferReady() == false )
                     return RHIRenderPassBeginResult::NoBackBuffer; // 그릴 백버퍼가 없다(최소화 · 스왑체인 재생성 중) — 이 패스의 드로우는 알리지 않고 버린다
-                swapChain.transitionTo( commandListForRecord(), D3D12_RESOURCE_STATE_RENDER_TARGET );
+                transitionSwapChain( swapChain, D3D12_RESOURCE_STATE_RENDER_TARGET );
                 rtv                                     = swapChain.getCurrentRTV();
                 format                                  = DXGIFormatRow::toNative( swapChain.getFormat() );
                 _pState->_bActiveSwapchainRT            = SW_TRUE;
@@ -742,7 +829,6 @@ namespace sw
                         break;
                     return RHIRenderPassBeginResult::Failed;
                 }
-                _pDevice->reportBarrierDuringRecording( "beginRenderPass(color)" );
                 // 그리는 밉만 옮긴다(면은 전체 — 예전과 같다). 같은 텍스처의 다른 밉을 읽는 다운샘플 체인이 그 밉의 상태를 지킨다.
                 transitionTexture( colorHandle, D3D12_RESOURCE_STATE_RENDER_TARGET, RHISubresourceRange{ static_cast<uint16>( mip ), 1u, 0u, RHISubresourceRange::kAll } );
                 if ( view._bSliceInRange == SW_FALSE )
@@ -779,7 +865,6 @@ namespace sw
             const bool                          bDepthTargetWritable = bDepthFound && depthView._bHasDSV != SW_FALSE && depthView._bSliceInRange != SW_FALSE;
             if ( bDepthTargetWritable )
             {
-                _pDevice->reportBarrierDuringRecording( "beginRenderPass(depth)" );
                 transitionTexture( beginInfo._depthTarget, D3D12_RESOURCE_STATE_DEPTH_WRITE, RHISubresourceRange{ beginInfo._depthTargetMip, 1u, 0u, RHISubresourceRange::kAll } );
                 _pState->_activeDepthTarget = beginInfo._depthTarget;
                 bDepthBound                 = true;
@@ -828,6 +913,10 @@ namespace sw
         ID3D12Resource* pResource = _pDevice->resolveTexture( texture );
         if ( pResource == nullptr )
             return;
+        // 겹쳐 놓은 텍스처의 전이는 앨리어싱 배리어 뒤여야 한다(그 앞에서는 이 리소스가 활성이 아니다) — 첫 전이를 리스트 앞(`publishListStates`)으로 미루지 않게 여기서 상태를 받는다.
+        const D3D12RHIDevice::TextureRecord* const pRecord = _bListStates != SW_FALSE ? _pDevice->findTextureRecord( texture ) : nullptr;
+        if ( pRecord != nullptr )
+            (void)_mapTextureState.try_emplace( texture, pRecord->_state );
         // 앞 리소스를 특정하지 않는 앨리어싱 배리어 — 같은 힙 바이트를 쓴 어떤 placed 리소스의 일도 이 리소스의 쓰기 앞에 끝난다(D3D12 앨리어싱 규칙).
         D3D12_RESOURCE_BARRIER barrier{};
         barrier.Type                     = D3D12_RESOURCE_BARRIER_TYPE_ALIASING;
@@ -850,9 +939,7 @@ namespace sw
     {
         if ( pResource == nullptr )
             return;
-        D3D12_RESOURCE_BARRIER barrier{};
-        barrier.Type          = D3D12_RESOURCE_BARRIER_TYPE_UAV;
-        barrier.UAV.pResource = pResource;
+        const D3D12_RESOURCE_BARRIER barrier = D3D12RHIResourcePreset::makeUAVBarrier( pResource );
         commandListForRecord()->ResourceBarrier( 1, &barrier );
     }
 
@@ -884,7 +971,7 @@ namespace sw
             ID3D12Resource* const       pResource  = pRecord->_resource.Get();
             const D3D12_RESOURCE_STATES stateAfter = toQueueState( D3D12RHICommandContextInternal::kArrD3D12BufferState[pTransition[index]._state] );
             D3D12_RESOURCE_STATES       stateBefore{};
-            if ( pRecord->_state.transitionTo( stateAfter, stateBefore ) == false )
+            if ( selectBufferState( buffer, *pRecord, stateAfter ).transitionTo( stateAfter, stateBefore ) == false )
                 continue;
             // 컴퓨트 큐 리스트는 따로 낸 ExecuteCommandLists 라 버퍼가 COMMON 으로 감쇠해 들어온다. 기록한 상태에 그래픽스 전용 비트가 있으면 COMMON 을 앞 상태로 쓴다
             // (COMMON 또는 승격 가능한 상태를 앞 상태로 쓰는 것이 문서의 허용 범위다 — 그래픽스 전용 비트는 COMPUTE 리스트의 배리어에 적을 수 없다).

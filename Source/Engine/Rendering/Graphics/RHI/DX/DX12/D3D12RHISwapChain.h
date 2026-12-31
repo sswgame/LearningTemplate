@@ -73,21 +73,16 @@ namespace sw
         void selectNextImage();
 
         /**
-         * @brief 현재 백버퍼를 `stateAfter` 로 전이합니다. 이미 그 상태면 아무것도 하지 않습니다.
-         * @details 백버퍼의 리소스 상태는 커맨드 리스트가 아니라 리소스 자체에 속한 전역 상태라
-         *          이 객체가 보관합니다.
+         * @brief 현재 백버퍼를 @p state 의 값에서 `stateAfter` 로 전이합니다. 이미 그 상태면 아무것도 하지 않습니다.
+         * @param state 옮길 추적 상태입니다 — 이 객체의 것(`getTrackedState`)이거나, 병렬로 기록하는 리스트가 든 그 사본(`RHIListTrackedState`)이다.
          */
-        void transitionTo( ID3D12GraphicsCommandList* pCmdList, D3D12_RESOURCE_STATES stateAfter );
+        void transitionTo( ID3D12GraphicsCommandList* pCmdList, RHITrackedState<D3D12_RESOURCE_STATES>& state, D3D12_RESOURCE_STATES stateAfter );
 
         /** @brief 표시 직후의 상태(PRESENT)로 되돌려 기록합니다. Present 뒤 동기화용입니다. */
         void markPresented();
 
-        /**
-         * @brief 병렬 기록 중 배리어 감시자를 붙입니다(디바이스 자신).
-         * @details 스왑체인은 디바이스를 모르는 편이 낫지만, "기록 중에 상태가 바뀌면 알린다" 는
-         *          감시는 디바이스가 맡고 있습니다. 그 한 가지만 포인터로 받습니다.
-         */
-        void setBarrierValidator( const IRHIDevice* pWatcher ) { _pBarrierWatcher = pWatcher; }
+        /** @brief 현재 백버퍼의 추적 상태입니다(텍스처 · 버퍼 레코드와 같은 뜻 — 제출 순서에 넣은 명령 뒤의 상태). */
+        RHITrackedState<D3D12_RESOURCE_STATES>& getTrackedState() { return _state; }
 
         /** @brief 렌더 스레드 역할의 소유자를 맞춥니다(디바이스의 `onRenderThreadRoleChanged`). 빈 id 면 스레드를 확인하지 않습니다. */
         void attachRenderThread( thread::id owner ) { _renderThread.attachToThread( owner ); }
@@ -108,8 +103,6 @@ namespace sw
         /** @brief 현재 백버퍼의 RTV 를 반환합니다. 준비 안 됐으면 `{ 0 }` 입니다. */
         D3D12_CPU_DESCRIPTOR_HANDLE getCurrentRTV() const;
 
-        D3D12_RESOURCE_STATES getState() const;
-
     private:
         SW_DEV_MEMBER( ThreadRole )
         _renderThread; ///< 렌더 스레드 역할 — 백 버퍼 목록 · 인덱스는 프레임 진행(렌더 스레드와 그 병렬 기록 태스크)만 만지고 인덱스는 기록 밖(selectNextImage)에서만 바뀐다(잠금이 아니라 분석용 능력)
@@ -118,15 +111,9 @@ namespace sw
         vector<D3D12_CPU_DESCRIPTOR_HANDLE>                            _listBackBufferRTV;
         Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>                   _ownedRTVHeap; ///< 다른 창의 백버퍼 RTV 힙입니다(`createOwnedRTVHeap`). 메인 창은 비어 있다
 
-        /// @brief 소유하지 않는 감시자입니다(setBarrierValidator 참고).
-        const IRHIDevice* _pBarrierWatcher;
-
         uint32 _backBufferIndex SW_GUARDED_BY( _renderThread ){ 0 };
 
-        /// @brief 현재 백버퍼의 실제 리소스 상태입니다. `transitionTo` 만 이 값을 바꿉니다.
-        /// @details RenderGraph::executeParallel 이 같은 레벨의 패스 콜백을 여러 태스크 스레드에서 동시에 돌리는데, 백버퍼를 타깃으로 하는 패스가
-        ///          둘 이상이면 그 콜백들이 동시에 이 상태를 바꿉니다. `RHITrackedState::transitionTo` 의 비교 교환이 하나에게만 배리어를 맡겨
-        ///          두 번째 배리어가 before==after 가 되지 않습니다(D3D12 검증 오류 → 디바이스 제거). 텍스처 · 버퍼 레코드와 같은 추적 형식이다.
+        /// @brief 현재 백버퍼의 추적 상태입니다(getTrackedState 참고). 텍스처 · 버퍼 레코드와 같은 추적 형식이다.
         RHITrackedState<D3D12_RESOURCE_STATES> _state;
     };
 } // namespace sw

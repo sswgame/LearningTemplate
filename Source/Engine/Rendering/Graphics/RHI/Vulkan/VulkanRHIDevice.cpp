@@ -613,17 +613,6 @@ namespace sw
                 return static_cast<uint32>( VulkanRHIUtil::toVulkanTextureFormat( constant::render::kOffscreenColorFormat ) );
             }
 
-            /** @brief 그래픽스 리스트 @p cmd 에 이미지 배리어를 모아 내는 묶음입니다. 낼 때마다 `RT.Barrier.*` 를 센다(전송 리스트의 `recordTemporaryLayoutTransition` 는 세지 않는다). */
-            static auto makeCountedImageBarrierBatch( VkCommandBuffer cmd )
-            {
-                return VulkanRHIBarrier::makeBatch<VkImageMemoryBarrier>( [cmd]( VkPipelineStageFlags sourceStage, VkPipelineStageFlags destinationStage, const VkImageMemoryBarrier* pBarrier, uint32 barrierCount )
-                {
-                    vkCmdPipelineBarrier( cmd, sourceStage, destinationStage, 0, 0, nullptr, 0, nullptr, barrierCount, pBarrier );
-                    SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
-                    SW_PROFILE_COUNT( "RT.Barrier.transitions", barrierCount );
-                } );
-            }
-
             /** @brief 펜스 하나를 만들어 @p outFence 가 소유하게 합니다(@p bComplete 면 끝난 채로 시작). 실패하면 @p outFence 는 그대로이고 그 VkResult 를 돌려줍니다. */
             [[nodiscard]] static VkResult createOwnedFence( VkDevice device, VulkanOwned<VkFence>& outFence, bool bComplete )
             {
@@ -2692,6 +2681,8 @@ namespace sw
 
         // 지금까지의 프레임 세그먼트를 닫아 제출 순서에 넣고, 그 뒤에 이 리스트의 버퍼를 잇는다.
         _frameStreamContext->endRenderPass(); // 공용 패스 상태와 함께 닫는다(IRHICommandContext)
+        // 병렬로 기록한 리스트면 그 사이 앞 리스트가 옮긴 자원을 맞추는 배리어가 지금 세그먼트의 끝에 들어간다.
+        pList->publishListStates( _activeFrameBuffer );
         VulkanRHIUtil::requireVk( vkEndCommandBuffer( _activeFrameBuffer ), "executeCommandList: vkEndCommandBuffer" );
         _frameSubmitQueue.addBuffer( _activeFrameBuffer );
         _frameSubmitQueue.addBuffer( listBuffer );
@@ -3735,52 +3726,6 @@ namespace sw
         poolSet._cursor = 0;
     }
 
-    void VulkanRHIDevice::transitionTextureLayout( VkCommandBuffer cmd, VulkanTextureRecord& record, uint32 targetLayout, uint32 aspect, const RHISubresourceRange& range )
-    {
-        const VulkanLayoutRequest request{ &record, targetLayout, aspect, range };
-        transitionTextureLayouts( cmd, &request, 1 );
-    }
-
-    void VulkanRHIDevice::transitionTextureLayouts( VkCommandBuffer cmd, const VulkanLayoutRequest* pRequest, uint32 count )
-    {
-        if ( cmd == VK_NULL_HANDLE || pRequest == nullptr )
-            return;
-
-        bool bReported{ false };
-        auto batch = VulkanRHIDeviceInternal::makeCountedImageBarrierBatch( cmd );
-        for ( uint32 index = 0; index < count; ++index )
-        {
-            const VulkanLayoutRequest& request = pRequest[index];
-            VulkanTextureRecord* const pRecord = request._pRecord;
-            if ( pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE )
-                continue;
-            // 프레임 밖 기록이면 바꾸기 전 레이아웃 전체를 떠 둔다(버린 리스트를 다음 프레임이 되돌린다).
-            const bool                         bOutsideFrame = _bFrameStarted == SW_FALSE;
-            RHITrackedSubresourceState<uint32> layoutSnapshot;
-            if ( bOutsideFrame )
-                layoutSnapshot = pRecord->_layout;
-            // 확인과 기록이 한 번이다 — 같은 레벨의 두 워커가 같은 이미지를 옮기면 한쪽만 배리어를 쏜다(`RHITrackedSubresourceState`). 일부 밉 · 면이면 서브리소스마다 쏜다.
-            const uint32 mipLevels = pRecord->_mipLevels > 0 ? pRecord->_mipLevels : 1u;
-            const uint32 emitted   = pRecord->_layout.transitionTo( request._range, request._targetLayout, [&]( uint32 subresource, uint32 layoutBefore )
-            {
-                VulkanRHIBarrier::Transition transition{};
-                VkImageMemoryBarrier         barrier{};
-                fillImageLayoutBarrier( pRecord->_image, layoutBefore, request._targetLayout, request._aspect, barrier, transition._sourceStages, transition._destinationStages );
-                VulkanRHIBarrier::narrowToSubresource( barrier, subresource, mipLevels );
-                batch.add( pRecord->_image, subresource, transition, barrier );
-            } );
-            if ( emitted == 0 )
-                continue;
-            if ( bReported == false )
-            {
-                reportBarrierDuringRecording( "transitionTextureLayouts" );
-                bReported = true;
-            }
-            if ( bOutsideFrame )
-                rememberDroppedFrameLayout( cmd, pRecord->_image, layoutSnapshot );
-        }
-    }
-
     void VulkanRHIDevice::rememberDroppedFrameLayout( VkCommandBuffer cmd, VkImage image, const RHITrackedSubresourceState<uint32>& layoutBefore )
     {
         // 프레임 밖에서 기록한 리스트는 제출되지 않을 수 있다(시작되지 못한 프레임). 리스트마다 처음 바꾸는 이미지의 옛 레이아웃을 적어 두어 다음 프레임이 되돌린다.
@@ -3799,35 +3744,6 @@ namespace sw
             pending._image               = image;
             pending._oldLayout           = layoutBefore;
         }
-    }
-
-    void VulkanRHIDevice::beginImageAlias( VkCommandBuffer cmd, VulkanTextureRecord& record, uint32 aspect )
-    {
-        if ( cmd == VK_NULL_HANDLE || record._image == VK_NULL_HANDLE )
-            return;
-        // 같은 바이트를 쓴 앞 앨리어스가 어느 단계에서 썼는지 추적 상태가 말하지 못한다(다른 자원이다) — 모르는 쓰임에서 출발한다(첨부를 바꾸는 패스 경계에서 프레임에 몇 번뿐이다).
-        // 뒤 쪽도 모르는 쓰임이다. UNDEFINED 로 남는 서브리소스의 다음 전이는 TOP_OF_PIPE(빈 첫 범위)에서 출발하므로 이 배리어가 모든 단계를 막아야 의존이 이어진다.
-        constexpr VulkanRHIBarrier::Transition kAliasMemory = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kUnknownUse, VulkanRHIBarrier::kUnknownUse );
-        VkMemoryBarrier                        memoryBarrier{};
-        memoryBarrier.sType         = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-        memoryBarrier.srcAccessMask = kAliasMemory._sourceAccess;
-        memoryBarrier.dstAccessMask = kAliasMemory._destinationAccess;
-        vkCmdPipelineBarrier( cmd, kAliasMemory._sourceStages, kAliasMemory._destinationStages, 0, 1, &memoryBarrier, 0, nullptr, 0, nullptr );
-        SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
-
-        // 추적 레이아웃(서브리소스마다일 수 있다)으로 UNDEFINED 에서 옮겨 내용을 버린다. UNDEFINED 인 서브리소스는 다음 전이가 이미 거기서 출발한다.
-        auto         batch     = VulkanRHIDeviceInternal::makeCountedImageBarrierBatch( cmd );
-        const uint32 mipLevels = record._mipLevels > 0 ? record._mipLevels : 1u;
-        record._layout.forEachState( [&]( uint32 subresource, uint32 layout )
-        {
-            if ( layout == static_cast<uint32>( VK_IMAGE_LAYOUT_UNDEFINED ) )
-                return;
-            // 앞 쪽은 레이아웃 표의 UNDEFINED(빈 첫 범위)가 아니라 앞 앨리어스다 — 위 메모리 배리어와 같은 모르는 쓰임이다.
-            const VulkanRHIBarrier::Transition transition = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kUnknownUse, VulkanRHIBarrier::requireImageUse( layout ) );
-            VkImageMemoryBarrier               barrier    = VulkanRHIBarrier::makeImageBarrier( record._image, VK_IMAGE_LAYOUT_UNDEFINED, layout, aspect, transition );
-            VulkanRHIBarrier::narrowToSubresource( barrier, subresource, mipLevels );
-            batch.add( record._image, subresource, transition, barrier );
-        } );
     }
 
     void VulkanRHIDevice::recordHostReadBarrier( VkCommandBuffer cmd, VkBuffer readback, uint64 offset, uint64 size )

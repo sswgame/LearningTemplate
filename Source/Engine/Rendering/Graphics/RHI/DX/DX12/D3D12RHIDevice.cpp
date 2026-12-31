@@ -1016,7 +1016,6 @@ namespace sw
         _asyncComputeQueue.initialize( *_device.Get() );
         _transferQueue.createCopyQueue( *_device.Get() );
 
-        _swapChain.setBarrierValidator( this );
         if ( _swapChain.initialize( _factory.Get(), _commandQueue.Get(), desc ) == false )
             return false;
         markInitPhase( "swapchain" );
@@ -1439,8 +1438,7 @@ namespace sw
 
         unique_ptr<D3D12RHISwapChain> pSwapChain = make_unique<D3D12RHISwapChain>();
         ScopedThreadRoleBorrow        borrow{ pSwapChain->getRenderThreadRole() }; // 아직 이 스레드만 아는 객체다. 렌더 스레드 역할은 `attachSwapChainInternal` 이 정한다
-        pSwapChain->setBarrierValidator( this );
-        const bool bCreated = pSwapChain->initialize( _factory.Get(), _commandQueue.Get(), windowDesc ) && pSwapChain->isValid() && pSwapChain->createOwnedRTVHeap( _device.Get() );
+        const bool                    bCreated = pSwapChain->initialize( _factory.Get(), _commandQueue.Get(), windowDesc ) && pSwapChain->isValid() && pSwapChain->createOwnedRTVHeap( _device.Get() );
         if ( bCreated == false )
             return nullptr;
         pSwapChain->createBackBuffers( _device.Get(), pSwapChain->getOwnedRTVHeap(), _rtvDescriptorSize );
@@ -1609,6 +1607,9 @@ namespace sw
             reportCommandListDropped( "the list holds no native command list" );
             return;
         }
+
+        // 병렬로 기록한 리스트면 그 사이 앞 리스트가 옮긴 자원을 맞추는 배리어가 지금 조각의 끝에 들어간다.
+        pNative->publishListStates( *_frameStreamContext );
 
         // 프레임 스트림을 이 지점에서 자르고 [지금까지의 조각][이 리스트] 순서로 모아 endFrame 에서 한 번에
         // 제출한다(Vulkan 과 같다). 같은 큐의 제출 순서가 곧 실행 순서다. 주의: 여기서 곧바로 ExecuteCommandLists 를
@@ -2220,10 +2221,10 @@ namespace sw
         // 열린 렌더 패스는 공용 `IRHIDevice::endFrame` 이 이미 닫았다(아래 Present 전이 · 타임스탬프 Resolve 는 패스 밖의 일이다).
         if ( bPresent )
         {
-            _swapChain.transitionTo( _pActiveFrameList, D3D12_RESOURCE_STATE_PRESENT );
+            _swapChain.transitionTo( _pActiveFrameList, _swapChain.getTrackedState(), D3D12_RESOURCE_STATE_PRESENT );
             for ( D3D12RHISwapChain* pWindow : _windowSwapChains.getFrameList() )
             {
-                pWindow->transitionTo( _pActiveFrameList, D3D12_RESOURCE_STATE_PRESENT );
+                pWindow->transitionTo( _pActiveFrameList, pWindow->getTrackedState(), D3D12_RESOURCE_STATE_PRESENT );
             }
         }
 

@@ -2,8 +2,8 @@
  * @file RHITrackedState.h
  * @brief 텍스처 · 버퍼 레코드의 추적 상태(DX12 리소스 상태 · Vulkan 이미지 레이아웃)를 락 없이 바꾸는 원자값입니다.
  * @details 예전에는 상태를 해시 맵이나 레코드에 두고 배리어마다 디바이스 전역 뮤텍스(DX12 · Vulkan)를 잡았다.
- *          상태가 핸들 테이블 칸에 있으면 찾기가 칸 번호이고, 같은 레벨의 두 패스가 같은 자원을 같은 상태로 옮기려 하면 `transitionTo` 의 비교 교환이
- *          하나에게만 배리어를 맡긴다(락과 같은 보장 — 리스트의 제출 순서는 락도 정하지 않았다). 언리얼은 RDG 가 전이를 모아 내므로 자원마다 락이 없다(기억에 의존한 비교).
+ *          레코드의 값은 "지금까지 제출 순서에 넣은 명령 뒤의 상태" 다. 렌더 스레드가 순서대로 기록하는 리스트는 그 값을 바로 바꾼다. 병렬로 기록하는 리스트는 기록 순서와 제출 순서가
+ *          달라 레코드를 바꾸지 않고 제 사본(`RHIListTrackedState`)에서 움직인 뒤, 렌더 스레드가 제출 순서대로 `publish` 한다(언리얼 D3D12RHI 의 리스트별 상태와 제출 때 푸는 대기 배리어).
  *          핸들 테이블이 칸을 옮기므로(넣기 · 꺼내기, 그동안 다른 스레드는 그 칸을 보지 않는다) 복사는 값을 읽어 옮긴다.
  */
 #pragma once
@@ -58,6 +58,16 @@ namespace sw
             outBefore = current;
             return true;
         }
+        /**
+         * @brief 병렬로 기록한 리스트가 제출 순서에 들어갈 때 @p visit( 지금 상태, @p entry 상태 ) 를 한 번 부르고 상태를 @p exit 로 바꿉니다.
+         *        둘이 다르면 부르는 쪽이 리스트 앞에 맞추는 배리어를 낸다.
+         */
+        template <typename FnVisit>
+        void publish( const RHITrackedState& entry, const RHITrackedState& exit, FnVisit&& visit )
+        {
+            visit( load(), entry.load() );
+            store( exit.load() );
+        }
 
     private:
         atomic<TState> _value;
@@ -68,7 +78,7 @@ namespace sw
      * @brief 텍스처의 추적 상태를 서브리소스(밉 × 면) 단위로 듭니다. 모두 같으면 값 하나, 갈라지면 서브리소스마다 하나입니다.
      * @details 예전 `RHITrackedState` 는 자원 하나에 값 하나라 밉 하나만 렌더 타깃으로 쓰는 다운샘플 체인 · 면 하나에 그리는 큐브는 전체를 옮겨야 했다.
      *          언리얼 `FD3D12ResourceState`(전체 + 필요하면 서브리소스 배열)와 같은 모양이다. 서브리소스 번호는 D3D12 `D3D12CalcSubresource` 와 같은 `mip + slice * mipCount` 다.
-     *          배리어를 낼 쪽 하나만 정하는 보장은 `RHITrackedState` 와 같다 — 비교 교환 대신 칸마다 스핀락이다(같은 자원을 두 워커가 옮기는 일은 드물다).
+     *          확인과 바꾸기를 한 덩어리로 묶는 보장은 `RHITrackedState` 와 같다. 비교 교환 대신 칸마다 스핀락이다(병렬로 기록하는 리스트는 사본을 뜰 때만 잡는다).
      *          핸들 테이블이 칸을 옮기므로 복사는 값을 읽어 옮긴다.
      */
     template <typename TState>
@@ -113,6 +123,42 @@ namespace sw
             scoped_lock<spin_lock> lock{ _lock };
             _whole = state;
             _listState.clear();
+        }
+
+        /** @brief 상태가 @p from 인 서브리소스를 모두 @p to 로 덮어씁니다. */
+        void replace( TState from, TState to )
+        {
+            scoped_lock<spin_lock> lock{ _lock };
+            if ( _whole == from )
+                _whole = to;
+            for ( TState& state : _listState )
+            {
+                if ( state == from )
+                    state = to;
+            }
+            if ( _listState.empty() == false )
+                collapseIfUniform();
+        }
+
+        /**
+         * @brief 병렬로 기록한 리스트가 제출 순서에 들어갈 때 서브리소스마다 @p visit( subresourceIndex, 지금 상태, @p entry 상태 ) 를 부르고 상태를 @p exit 로 바꿉니다.
+         *        둘 다 갈라지지 않았으면 `kWholeResource` 로 한 번이다. 둘이 다르면 부르는 쪽이 리스트 앞에 맞추는 배리어를 낸다.
+         * @details @p entry · @p exit 는 기록을 끝낸 리스트의 사본이라 부른 스레드만 본다.
+         */
+        template <typename FnVisit>
+        void publish( const RHITrackedSubresourceState& entry, const RHITrackedSubresourceState& exit, FnVisit&& visit )
+        {
+            scoped_lock<spin_lock> lock{ _lock };
+            const bool             bWhole = _listState.empty() && entry._listState.empty();
+            const uint32           count  = bWhole ? 1u : static_cast<uint32>( _mipCount ) * _sliceCount;
+            for ( uint32 index = 0; index < count; ++index )
+            {
+                const TState current  = _listState.empty() ? _whole : _listState[index];
+                const TState expected = entry._listState.empty() ? entry._whole : entry._listState[index];
+                visit( bWhole ? kWholeResource : index, current, expected );
+            }
+            _whole     = exit._whole;
+            _listState = exit._listState;
         }
 
         /**
@@ -209,5 +255,43 @@ namespace sw
         uint16            _sliceCount{ 1 };
         TState            _whole{};
         vector<TState>    _listState; ///< 갈라졌을 때만 서브리소스마다 하나(`mip + slice * _mipCount`). 모두 같으면 비운다
+    };
+
+    /**
+     * @struct RHIListTrackedState
+     * @brief 병렬로 기록하는 커맨드 리스트 하나가 든, 자원 하나의 상태 사본(@p TTracked — 위 두 형식)입니다. 리스트가 그 자원을 처음 만질 때 레코드에서 만든다.
+     * @details 기록하는 워커는 앞에 제출될 리스트가 그 자원을 어느 상태로 남기는지 모른다. 그래서 첫 전이는 배리어를 내지 않고 "이 상태로 시작한다" 고만 적고(`require`), 실제 상태에서 그
+     *          상태로 가는 배리어는 제출할 때 `TTracked::publish` 가 알려 리스트 앞에 들어간다. 뒤 전이는 `_exit` 에서 출발한다. 레코드의 값은 병렬 구간 동안 바뀌지 않아 어느 워커가 먼저
+     *          기록해도 같은 배리어가 나온다.
+     */
+    template <typename TTracked>
+    struct RHIListTrackedState
+    {
+        TTracked _entry; ///< 이 리스트의 첫 명령 앞에서 자원이 있어야 하는 상태
+        TTracked _exit;  ///< 지금까지 기록한 배리어 뒤의 상태(제출하면 레코드의 상태가 된다)
+
+        explicit RHIListTrackedState( const TTracked& resource )
+            : _entry{ resource }
+            , _exit{ resource }
+        {
+        }
+        /** @brief 이 리스트가 자원을 @p desired 상태로 받는다고 적습니다(`RHITrackedState`). 만든 직후의 첫 전이가 부릅니다. */
+        template <typename TState>
+        void require( TState desired )
+        {
+            _entry.store( desired );
+            _exit.store( desired );
+        }
+        /**
+         * @brief 이 리스트가 @p range 를 @p desired 상태로 받는다고 적습니다(`RHITrackedSubresourceState`). 만든 직후의 첫 전이가 부릅니다.
+         * @details 범위 밖의 서브리소스는 레코드의 상태로 받는다. 다만 처음 상태(`TState{}`)로는 받지 않는다 — Vulkan UNDEFINED 에서 출발하는 전이는 앞 리스트가 그 사이 쓴 내용을 버린다.
+         */
+        template <typename TState>
+        void require( const RHISubresourceRange& range, TState desired )
+        {
+            _entry.replace( TState{}, desired );
+            _entry.transitionTo( range, desired, []( uint32, TState ) {} );
+            _exit = _entry;
+        }
     };
 } // namespace sw

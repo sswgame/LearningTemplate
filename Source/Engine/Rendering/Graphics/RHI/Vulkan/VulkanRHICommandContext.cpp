@@ -32,13 +32,38 @@ namespace sw
 
     namespace
     {
-        void setVkClearColor( VkClearValue& destination, const float4& clear )
+        struct VulkanRHICommandContextInternal
         {
-            destination.color.float32[0] = clear._x;
-            destination.color.float32[1] = clear._y;
-            destination.color.float32[2] = clear._z;
-            destination.color.float32[3] = clear._w;
-        }
+            static void setVkClearColor( VkClearValue& destination, const float4& clear )
+            {
+                destination.color.float32[0] = clear._x;
+                destination.color.float32[1] = clear._y;
+                destination.color.float32[2] = clear._z;
+                destination.color.float32[3] = clear._w;
+            }
+
+            /** @brief 그래픽스 버퍼 @p cmd 에 이미지 배리어를 모아 내는 묶음입니다. 낼 때마다 `RT.Barrier.*` 를 센다. */
+            static auto makeImageBarrierBatch( VkCommandBuffer cmd )
+            {
+                return VulkanRHIBarrier::makeBatch<VkImageMemoryBarrier>( [cmd]( VkPipelineStageFlags sourceStage, VkPipelineStageFlags destinationStage, const VkImageMemoryBarrier* pBarrier, uint32 barrierCount )
+                {
+                    vkCmdPipelineBarrier( cmd, sourceStage, destinationStage, 0, 0, nullptr, 0, nullptr, barrierCount, pBarrier );
+                    SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
+                    SW_PROFILE_COUNT( "RT.Barrier.transitions", barrierCount );
+                } );
+            }
+
+            /** @brief `makeImageBarrierBatch` 의 버퍼 판입니다. */
+            static auto makeBufferBarrierBatch( VkCommandBuffer cmd )
+            {
+                return VulkanRHIBarrier::makeBatch<VkBufferMemoryBarrier>( [cmd]( VkPipelineStageFlags sourceStage, VkPipelineStageFlags destinationStage, const VkBufferMemoryBarrier* pBarrier, uint32 barrierCount )
+                {
+                    vkCmdPipelineBarrier( cmd, sourceStage, destinationStage, 0, 0, nullptr, barrierCount, pBarrier, 0, nullptr );
+                    SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
+                    SW_PROFILE_COUNT( "RT.Barrier.transitions", barrierCount );
+                } );
+            }
+        };
     } // namespace
 
     VulkanRHICommandContext::VulkanRHICommandContext( VulkanRHIDevice* pDevice, bool bCommandList )
@@ -50,9 +75,12 @@ namespace sw
         , _bCommandList{ bCommandList ? SW_TRUE : SW_FALSE }
         , _bEntryDirty{ SW_FALSE }
         , _bComputeQueueList{ SW_FALSE }
+        , _bListStates{ SW_FALSE }
         , _breadcrumbSlotBase{ 0 }
         , _entry{ bCommandList && pDevice != nullptr ? pDevice->acquireCommandListEntry() : VulkanRHIDevice::CommandListEntry{} }
         , _ownState{}
+        , _mapTextureLayout{}
+        , _mapBufferState{}
     {
         if ( bCommandList == false )
         {
@@ -105,8 +133,12 @@ namespace sw
             return;
         _ownState = VulkanRHIDevice::RecordingState{};
         beginRecording();
+        _mapTextureLayout.clear();
+        _mapBufferState.clear();
+        _bListStates = SW_FALSE;
         if ( _pDevice == nullptr )
             return;
+        _bListStates = _pDevice->isParallelRecording() ? SW_TRUE : SW_FALSE;
 
         // 리스트 객체는 프레임을 넘어 재사용된다(FrameGraphExecutor::_frameCommand). 같은 버퍼를 다시 Reset
         // 하면 직전 프레임 커맨드를 GPU 가 아직 읽는 중일 수 있으므로, 두 번째 기록부터는 쌍을 통째로
@@ -195,13 +227,13 @@ namespace sw
         if ( bSourceBack )
             _pDevice->transitionImageLayout( cmd, backImage, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
         else
-            _pDevice->transitionTextureLayout( cmd, *pSourceRecord, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
+            transitionTextureLayout( blit.getSource(), *pSourceRecord, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
         // 대상 백버퍼의 앞 레이아웃은 UNDEFINED 로 둔다. 복사가 전체를 덮어 내용을 버려도 되고, 아직 한 번도 present 하지 않은 이미지(실제로 UNDEFINED)에도 맞다.
         // PRESENT_SRC 로 못박으면 첫 프레임에 검증 레이어가 "PRESENT_SRC 를 기대했는데 UNDEFINED" 를 찍는다(옛 RenderPassGPUTest.FusedPostChainMatchesStaged 에서 드러났고, 그 테스트는 3f70e665f3 에서 지웠다).
         if ( bDestinationBack )
             _pDevice->transitionImageLayout( cmd, backImage, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
         else
-            _pDevice->transitionTextureLayout( cmd, *pDestination, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
+            transitionTextureLayout( blit.getDestination(), *pDestination, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
 
         // 크기가 같은 밉 0 · 면 0 이다(공용 입구가 맞췄다). 형식이 같으면 복사(vkCmdCopyImage)이고, RGBA8 ↔ BGRA8 이면 형식 변환을 하는 블릿이다 — 장치가 두 형식의
         // BLIT_SRC · BLIT_DST 를 가질 때만 공용 입구가 받는다(`_bBlitChannelSwizzle`). 크기가 같아 NEAREST 가 그대로 옮긴다.
@@ -244,19 +276,158 @@ namespace sw
         if ( bSourceBack )
             _pDevice->transitionImageLayout( cmd, backImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_ASPECT_COLOR_BIT );
         else
-            _pDevice->transitionTextureLayout( cmd, *pSourceRecord, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
+            transitionTextureLayout( blit.getSource(), *pSourceRecord, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
         if ( bDestinationBack )
             _pDevice->transitionImageLayout( cmd, backImage, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_IMAGE_ASPECT_COLOR_BIT );
         else
-            _pDevice->transitionTextureLayout( cmd, *pDestination, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
+            transitionTextureLayout( blit.getDestination(), *pDestination, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_ASPECT_COLOR_BIT );
+    }
+
+    RHITrackedSubresourceState<uint32>& VulkanRHICommandContext::selectTextureLayout( RHITextureHandle texture, VulkanRHIDevice::VulkanTextureRecord& record, const RHISubresourceRange& range, uint32 targetLayout )
+    {
+        if ( _bListStates == SW_FALSE )
+            return record._layout;
+        const auto [itLayout, bFirst] = _mapTextureLayout.try_emplace( texture, record._layout );
+        if ( bFirst )
+            itLayout->second.require( range, targetLayout );
+        return itLayout->second._exit;
+    }
+
+    RHITrackedState<RHIBufferState>& VulkanRHICommandContext::selectBufferState( RHIBufferHandle buffer, VulkanRHIDevice::VulkanBufferRecord& record, RHIBufferState desired )
+    {
+        if ( _bListStates == SW_FALSE )
+            return record._state;
+        const auto [itState, bFirst] = _mapBufferState.try_emplace( buffer, record._state );
+        if ( bFirst )
+            itState->second.require( desired );
+        return itState->second._exit;
+    }
+
+    void VulkanRHICommandContext::publishListStates( VkCommandBuffer frameStream )
+    {
+        if ( _bListStates == SW_FALSE )
+            return;
+        // 전이의 앞 레이아웃은 그 이미지의 실제 레이아웃이어야 한다("oldLayout must be VK_IMAGE_LAYOUT_UNDEFINED or the current layout of the image subresources affected by the barrier").
+        // 상태가 UAV 로 같으면 전이가 없는 대신 앞 리스트의 UAV 쓰기를 이 리스트가 기다리게 한다. 앞 리스트가 쓰지 않았으면 남는 배리어 하나다.
+        // https://docs.vulkan.org/refpages/latest/refpages/source/VkImageMemoryBarrier.html
+        auto imageBatch = VulkanRHICommandContextInternal::makeImageBarrierBatch( frameStream );
+        for ( const auto& [texture, listLayout] : _mapTextureLayout )
+        {
+            VulkanRHIDevice::VulkanTextureRecord* const pRecord = _pDevice->resolveTexture( texture );
+            if ( pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE )
+                continue;
+            const VkImage image     = pRecord->_image;
+            const uint32  mipLevels = pRecord->_mipLevels > 0 ? pRecord->_mipLevels : 1u;
+            const uint32  aspect    = pRecord->_bDepthStencil != SW_FALSE ? _pDevice->depthAspectMask() : static_cast<uint32>( VK_IMAGE_ASPECT_COLOR_BIT );
+            pRecord->_layout.publish( listLayout._entry, listLayout._exit, [&imageBatch, image, mipLevels, aspect]( uint32 subresource, uint32 current, uint32 entry )
+            {
+                // UNDEFINED 로 받는 것은 겹쳐 놓은 텍스처의 시작뿐이고 리스트 안의 배리어가 내용을 버리며 옮긴다(`beginImageAlias`).
+                const bool bNoBarrier = entry == static_cast<uint32>( VK_IMAGE_LAYOUT_UNDEFINED ) || ( current == entry && entry != static_cast<uint32>( VK_IMAGE_LAYOUT_GENERAL ) );
+                if ( bNoBarrier )
+                    return;
+                VulkanRHIBarrier::Transition transition = VulkanRHIBarrier::kUnorderedAccessBarrier;
+                if ( current != entry )
+                    transition = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::requireImageUse( current ), VulkanRHIBarrier::requireImageUse( entry ) );
+                VkImageMemoryBarrier barrier = VulkanRHIBarrier::makeImageBarrier( image, current, entry, aspect, transition );
+                VulkanRHIBarrier::narrowToSubresource( barrier, subresource, mipLevels );
+                imageBatch.add( image, subresource, transition, barrier );
+            } );
+        }
+        auto bufferBatch = VulkanRHICommandContextInternal::makeBufferBarrierBatch( frameStream );
+        for ( const auto& [buffer, listState] : _mapBufferState )
+        {
+            VulkanRHIDevice::VulkanBufferRecord* const pRecord = _pDevice->resolveAllocatedBuffer( buffer );
+            if ( pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE )
+                continue;
+            const VkBuffer nativeBuffer = pRecord->_buffer;
+            pRecord->_state.publish( listState._entry, listState._exit, [&bufferBatch, nativeBuffer]( RHIBufferState current, RHIBufferState entry )
+            {
+                if ( current == entry && entry != RHIBufferState::UnorderedAccess )
+                    return;
+                VulkanRHIBarrier::Transition transition = VulkanRHIBarrier::kUnorderedAccessBarrier;
+                if ( current != entry )
+                    transition = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kArrBufferUse[current], VulkanRHIBarrier::kArrBufferUse[entry] );
+                bufferBatch.add( nativeBuffer, VulkanRHIBarrier::kWholeResource, transition, VulkanRHIBarrier::makeBufferBarrier( nativeBuffer, transition ) );
+            } );
+        }
+    }
+
+    void VulkanRHICommandContext::transitionTextureLayout( RHITextureHandle texture, VulkanRHIDevice::VulkanTextureRecord& record, uint32 targetLayout, uint32 aspect, const RHISubresourceRange& range )
+    {
+        const LayoutRequest request{ texture, &record, targetLayout, aspect, range };
+        transitionTextureLayouts( &request, 1 );
+    }
+
+    void VulkanRHICommandContext::transitionTextureLayouts( const LayoutRequest* pRequest, uint32 count )
+    {
+        const VkCommandBuffer cmd = commandBuffer();
+        if ( cmd == VK_NULL_HANDLE || pRequest == nullptr )
+            return;
+
+        auto batch = VulkanRHICommandContextInternal::makeImageBarrierBatch( cmd );
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            const LayoutRequest&                        request = pRequest[index];
+            VulkanRHIDevice::VulkanTextureRecord* const pRecord = request._pRecord;
+            if ( pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE )
+                continue;
+            // 프레임 밖 기록이면 바꾸기 전 레이아웃 전체를 떠 둔다(버린 리스트를 다음 프레임이 되돌린다). 병렬 리스트는 제출될 때만 레코드를 바꾸므로 되돌릴 것이 없다.
+            const bool                         bOutsideFrame = _pDevice->_bFrameStarted == SW_FALSE && _bListStates == SW_FALSE;
+            RHITrackedSubresourceState<uint32> layoutSnapshot;
+            if ( bOutsideFrame )
+                layoutSnapshot = pRecord->_layout;
+            // 일부 밉 · 면이면 서브리소스마다 쏜다.
+            const uint32 mipLevels = pRecord->_mipLevels > 0 ? pRecord->_mipLevels : 1u;
+            const uint32 emitted   = selectTextureLayout( request._texture, *pRecord, request._range, request._targetLayout ).transitionTo( request._range, request._targetLayout, [&]( uint32 subresource, uint32 layoutBefore )
+            {
+                VulkanRHIBarrier::Transition transition{};
+                VkImageMemoryBarrier         barrier{};
+                VulkanRHIDevice::fillImageLayoutBarrier( pRecord->_image, layoutBefore, request._targetLayout, request._aspect, barrier, transition._sourceStages, transition._destinationStages );
+                VulkanRHIBarrier::narrowToSubresource( barrier, subresource, mipLevels );
+                batch.add( pRecord->_image, subresource, transition, barrier );
+            } );
+            if ( emitted > 0 && bOutsideFrame )
+                _pDevice->rememberDroppedFrameLayout( cmd, pRecord->_image, layoutSnapshot );
+        }
+    }
+
+    void VulkanRHICommandContext::beginImageAlias( RHITextureHandle texture, VulkanRHIDevice::VulkanTextureRecord& record, uint32 aspect )
+    {
+        const VkCommandBuffer cmd = commandBuffer();
+        if ( cmd == VK_NULL_HANDLE || record._image == VK_NULL_HANDLE )
+            return;
+        // 같은 바이트를 쓴 앞 앨리어스가 어느 단계에서 썼는지 추적 상태가 말하지 못한다(다른 자원이다) — 모르는 쓰임에서 출발한다(첨부를 바꾸는 패스 경계에서 프레임에 몇 번뿐이다).
+        // 뒤 쪽도 모르는 쓰임이다. UNDEFINED 로 남는 서브리소스의 다음 전이는 TOP_OF_PIPE(빈 첫 범위)에서 출발하므로 이 배리어가 모든 단계를 막아야 의존이 이어진다.
+        constexpr VulkanRHIBarrier::Transition kAliasMemory = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kUnknownUse, VulkanRHIBarrier::kUnknownUse );
+        VkMemoryBarrier                        memoryBarrier{};
+        memoryBarrier.sType         = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+        memoryBarrier.srcAccessMask = kAliasMemory._sourceAccess;
+        memoryBarrier.dstAccessMask = kAliasMemory._destinationAccess;
+        vkCmdPipelineBarrier( cmd, kAliasMemory._sourceStages, kAliasMemory._destinationStages, 0, 1, &memoryBarrier, 0, nullptr, 0, nullptr );
+        SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
+
+        // 전이는 이 배리어 뒤여야 하므로 첫 전이를 리스트 앞(`publishListStates`)으로 미루지 않게 여기서 레코드의 레이아웃 그대로 받는다.
+        const RHITrackedSubresourceState<uint32>& trackedLayout = _bListStates == SW_FALSE ? record._layout : _mapTextureLayout.try_emplace( texture, record._layout ).first->second._exit;
+        // 추적 레이아웃(서브리소스마다일 수 있다)으로 UNDEFINED 에서 옮겨 내용을 버린다. UNDEFINED 인 서브리소스는 다음 전이가 이미 거기서 출발한다.
+        auto         batch     = VulkanRHICommandContextInternal::makeImageBarrierBatch( cmd );
+        const uint32 mipLevels = record._mipLevels > 0 ? record._mipLevels : 1u;
+        trackedLayout.forEachState( [&]( uint32 subresource, uint32 layout )
+        {
+            if ( layout == static_cast<uint32>( VK_IMAGE_LAYOUT_UNDEFINED ) )
+                return;
+            // 앞 쪽은 레이아웃 표의 UNDEFINED(빈 첫 범위)가 아니라 앞 앨리어스다 — 위 메모리 배리어와 같은 모르는 쓰임이다.
+            const VulkanRHIBarrier::Transition transition = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kUnknownUse, VulkanRHIBarrier::requireImageUse( layout ) );
+            VkImageMemoryBarrier               barrier    = VulkanRHIBarrier::makeImageBarrier( record._image, VK_IMAGE_LAYOUT_UNDEFINED, layout, aspect, transition );
+            VulkanRHIBarrier::narrowToSubresource( barrier, subresource, mipLevels );
+            batch.add( record._image, subresource, transition, barrier );
+        } );
     }
 
     void VulkanRHICommandContext::transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count )
     {
-        VkCommandBuffer                      cmd           = commandBuffer();
-        constexpr uint32                     kRequestChunk = 32;
-        VulkanRHIDevice::VulkanLayoutRequest arrRequest[kRequestChunk]{};
-        uint32                               requestCount = 0;
+        constexpr uint32 kRequestChunk = 32;
+        LayoutRequest    arrRequest[kRequestChunk]{};
+        uint32           requestCount = 0;
         for ( uint32 index = 0; index < count; ++index )
         {
             const RHITextureTransition& transition = pTransition[index];
@@ -268,7 +439,8 @@ namespace sw
             // 스토리지 이미지 디스크립터(writeBindlessStorageImageSlot)가 GENERAL 을 적어 두므로 UAV 는 같은 레이아웃으로 옮긴다. 깊이는 RW 텍스처가 될 수 없다.
             if ( transition._state == RHITextureState::UnorderedAccess && bDepth )
                 continue;
-            VulkanRHIDevice::VulkanLayoutRequest& request      = arrRequest[requestCount];
+            LayoutRequest& request                             = arrRequest[requestCount];
+            request._texture                                   = transition._texture;
             request._pRecord                                   = pResolved;
             request._aspect                                    = bDepth ? _pDevice->depthAspectMask() : static_cast<uint32>( VK_IMAGE_ASPECT_COLOR_BIT );
             request._range                                     = transition._range;
@@ -276,12 +448,12 @@ namespace sw
             request._targetLayout                              = static_cast<uint32>( bDepth ? layout._depth : layout._color );
             if ( ++requestCount == kRequestChunk )
             {
-                _pDevice->transitionTextureLayouts( cmd, arrRequest, requestCount );
+                transitionTextureLayouts( arrRequest, requestCount );
                 requestCount = 0;
             }
         }
         if ( requestCount > 0 )
-            _pDevice->transitionTextureLayouts( cmd, arrRequest, requestCount );
+            transitionTextureLayouts( arrRequest, requestCount );
     }
 
     // 길이 유지(긴 함수 정리 기준): 첨부 전이 · 렌더링 정보 채우기 · 시작 · 뷰포트의 순서가 곧 의미라 나누지 않는다.
@@ -336,7 +508,7 @@ namespace sw
                     return RHIRenderPassBeginResult::Failed;
                 constexpr uint32 aspect = VK_IMAGE_ASPECT_COLOR_BIT;
                 // 그리는 밉만 옮긴다(면은 전체 — 예전과 같다). 다른 밉을 읽는 다운샘플 체인이 그 밉의 레이아웃을 지킨다.
-                _pDevice->transitionTextureLayout( cmd, *pTexture, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, aspect, RHISubresourceRange{ key._arrColorMip[colorIndex], 1u, 0u, RHISubresourceRange::kAll } );
+                transitionTextureLayout( key._arrColor[colorIndex], *pTexture, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, aspect, RHISubresourceRange{ key._arrColorMip[colorIndex], 1u, 0u, RHISubresourceRange::kAll } );
             }
             if ( key._depth != nullptr )
             {
@@ -344,7 +516,7 @@ namespace sw
                 if ( pTexture == nullptr )
                     return RHIRenderPassBeginResult::Failed;
                 const uint32 aspect = _pDevice->depthAspectMask();
-                _pDevice->transitionTextureLayout( cmd, *pTexture, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, aspect, RHISubresourceRange{ key._depthMip, 1u, 0u, RHISubresourceRange::kAll } );
+                transitionTextureLayout( key._depth, *pTexture, VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL, aspect, RHISubresourceRange{ key._depthMip, 1u, 0u, RHISubresourceRange::kAll } );
             }
 
             VulkanRHIRenderPassCache::CompositeRecord composite{};
@@ -357,7 +529,7 @@ namespace sw
 
             for ( uint32 colorIndex = 0; colorIndex < key._colorCount; ++colorIndex )
             {
-                setVkClearColor( arrClearValue[clearCount++], beginInfo._arrClearColor[colorIndex] );
+                VulkanRHICommandContextInternal::setVkClearColor( arrClearValue[clearCount++], beginInfo._arrClearColor[colorIndex] );
             }
             if ( key._depth != nullptr )
             {
@@ -379,7 +551,7 @@ namespace sw
                     return RHIRenderPassBeginResult::Failed;
 
                 constexpr uint32 aspect = VK_IMAGE_ASPECT_COLOR_BIT;
-                _pDevice->transitionTextureLayout( cmd, *pTexture, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, aspect, RHISubresourceRange{ static_cast<uint16>( mip ), 1u, 0u, RHISubresourceRange::kAll } );
+                transitionTextureLayout( colorTarget, *pTexture, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, aspect, RHISubresourceRange{ static_cast<uint16>( mip ), 1u, 0u, RHISubresourceRange::kAll } );
                 renderPass  = pTexture->_renderPass;
                 framebuffer = pTexture->findSliceFramebuffer( beginInfo._arrColorTargetSlice[0], mip );
                 extent      = { MathUtil::getMipExtent( pTexture->_width, mip ), MathUtil::getMipExtent( pTexture->_height, mip ) };
@@ -398,7 +570,7 @@ namespace sw
                 renderPass = beginInfo._arrLoadOp[0] == RHIRenderPassLoadOp::Load ? pSwapChain->getLoadRenderPass() : pSwapChain->getRenderPass();
             }
 
-            setVkClearColor( arrClearValue[0], beginInfo._arrClearColor[0] );
+            VulkanRHICommandContextInternal::setVkClearColor( arrClearValue[0], beginInfo._arrClearColor[0] );
             clearCount = 1;
         }
 
@@ -427,7 +599,6 @@ namespace sw
 
     void VulkanRHICommandContext::beginTextureAliasNative( RHITextureHandle texture )
     {
-        VkCommandBuffer cmd = commandBuffer();
         if ( texture == nullptr )
             return;
         VulkanRHIDevice::VulkanTextureRecord* pResolved = _pDevice->resolveTexture( texture );
@@ -435,7 +606,7 @@ namespace sw
         if ( bNoImage || pResolved->_heapMemory == nullptr )
             return; // 겹쳐 놓지 않은 텍스처는 같은 바이트를 쓴 앞 이미지가 없다
         const uint32 aspect = pResolved->_bDepthStencil != SW_FALSE ? _pDevice->depthAspectMask() : static_cast<uint32>( VK_IMAGE_ASPECT_COLOR_BIT );
-        _pDevice->beginImageAlias( cmd, *pResolved, aspect );
+        beginImageAlias( texture, *pResolved, aspect );
     }
 
     void VulkanRHICommandContext::uavBarrierNative( const RHICheckedUAVBarrier& checked )
@@ -481,23 +652,16 @@ namespace sw
 
     void VulkanRHICommandContext::transitionBuffersNative( const RHIBufferTransition* pTransition, uint32 count )
     {
-        VkCommandBuffer cmd = commandBuffer();
         // 앞 · 뒤 단계 쌍이 같은 전이끼리 vkCmdPipelineBarrier 한 번에 낸다. 단계 마스크는 그 호출의 모든 배리어에 걸리므로 쌍이 다른 전이는 따로 낸다(`VulkanRHIBarrier`).
-        auto batch = VulkanRHIBarrier::makeBatch<VkBufferMemoryBarrier>( [cmd]( VkPipelineStageFlags sourceStage, VkPipelineStageFlags destinationStage, const VkBufferMemoryBarrier* pBarrier, uint32 barrierCount )
-        {
-            vkCmdPipelineBarrier( cmd, sourceStage, destinationStage, 0, 0, nullptr, barrierCount, pBarrier, 0, nullptr );
-            SW_PROFILE_COUNT( "RT.Barrier.vkCalls", 1 );
-            SW_PROFILE_COUNT( "RT.Barrier.transitions", barrierCount );
-        } );
+        auto batch = VulkanRHICommandContextInternal::makeBufferBarrierBatch( commandBuffer() );
         for ( uint32 index = 0; index < count; ++index )
         {
             const RHIBufferState                 newState = pTransition[index]._state;
             VulkanRHIDevice::VulkanBufferRecord* pRecord  = _pDevice->resolveAllocatedBuffer( pTransition[index]._buffer );
             if ( pRecord == nullptr || pRecord->_buffer == VK_NULL_HANDLE )
                 continue;
-            // 확인과 기록이 한 번이다 — 같은 레벨의 두 워커가 같은 버퍼를 같은 상태로 옮기면 한쪽만 배리어를 낸다(`RHITrackedState`, DX12 와 같다).
             RHIBufferState stateBefore{};
-            if ( pRecord->_state.transitionTo( newState, stateBefore ) == false )
+            if ( selectBufferState( pTransition[index]._buffer, *pRecord, newState ).transitionTo( newState, stateBefore ) == false )
                 continue;
             const VulkanRHIBarrier::Transition transition = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kArrBufferUse[stateBefore], VulkanRHIBarrier::kArrBufferUse[newState] );
             batch.add( pRecord->_buffer, VulkanRHIBarrier::kWholeResource, transition, VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, transition ) );

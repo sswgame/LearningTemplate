@@ -409,14 +409,6 @@ namespace sw
             /** @brief 드로우 · 디스패치의 `requirePipeline` 이 함께 쓰는 판정입니다(그래픽스 · 컴퓨트가 같은 칸에 파이프라인을 든다). */
             static bool hasPipeline( const VulkanPipelineStateRecord& record ) { return record._pipeline.isValid(); }
         };
-        /// @brief 텍스처 하나를 옮길 레이아웃 요청입니다(`transitionTextureLayouts` 의 한 원소).
-        struct VulkanLayoutRequest
-        {
-            VulkanTextureRecord* _pRecord{ nullptr };
-            uint32               _targetLayout{ 0 }; ///< VkImageLayout
-            uint32               _aspect{ 0 };       ///< VkImageAspectFlags
-            RHISubresourceRange  _range{};           ///< 옮길 밉 · 면(기본 전체)
-        };
         /// @brief 프레임 밖에서 기록된 리스트가 바꾼 레이아웃의 원래 값입니다.
         struct VulkanPendingLayout
         {
@@ -715,30 +707,6 @@ namespace sw
         }
         /** @brief `recordReadbackCopy` 의 장벽 몸통입니다(TRANSFER_WRITE → HOST_READ). 되읽기 복사는 `recordReadbackCopy` 로만 기록한다. */
         static void recordHostReadBarrier( VkCommandBuffer cmd, VkBuffer readback, uint64 offset, uint64 size );
-        /**
-         * @brief 텍스처를 `targetLayout` 으로 전이합니다. 확인, 배리어, 기록이 한 덩어리입니다.
-         * @details "현재 레이아웃을 읽고, 배리어를 쏘고, 레코드를 갱신" 하는 세 동작을 호출 지점에서 따로 하지 않는다.
-         *          병렬 패스 기록에서 그 셋이 갈라지면 두 스레드가 같은
-         *          "이전 레이아웃" 을 보고 각자 배리어를 쏘거나, 한쪽이 이미 바꿔 놓은 뒤라 실제
-         *          레이아웃과 기록이 어긋난다. `vkQueueSubmit` 이 "이 이미지가 X 레이아웃일 것으로
-         *          기대했는데 아니다" 라며 거부한다.
-         *          세 동작은 `RHITrackedState::transitionTo` 의 비교 교환 하나다 — 이긴 워커만 배리어를 쏜다(락 없음).
-         * @note 이미 그 레이아웃이면 아무것도 하지 않습니다.
-         */
-        void transitionTextureLayout( VkCommandBuffer cmd, VulkanTextureRecord& record, uint32 targetLayout, uint32 aspect, const RHISubresourceRange& range = RHISubresourceRange{} );
-        /**
-         * @brief 여러 텍스처를 옮깁니다(`transitionTextureLayout` 의 묶음 — 단일도 이 길이다). 앞 · 뒤 단계 쌍마다 `vkCmdPipelineBarrier` 한 번이다.
-         * @details 원소마다 레코드 레이아웃을 비교 교환으로 옮기고, 이긴 것의 이미지 배리어만 모은다. 단계 마스크는 호출 하나의 모든 배리어에 걸리므로(명세 vkCmdPipelineBarrier)
-         *          단계가 다른 전이는 따로 낸다(`VulkanRHIBarrier::StagePairBatch`). 이미 그 레이아웃이면 건너뛴다.
-         */
-        void transitionTextureLayouts( VkCommandBuffer cmd, const VulkanLayoutRequest* pRequest, uint32 count );
-        /**
-         * @brief 힙에 겹쳐 놓은 @p record 를 이제부터 쓴다고 기록합니다(`IRHICommandList::beginTextureAlias`). 같은 바이트를 쓴 앞 이미지의 일이 끝난 뒤에 이 이미지를 쓰고, 내용은 버린다.
-         * @details 앨리어스 사이의 쓰기는 메모리 의존으로 갈라야 하고, 다른 앨리어스가 쓴 이미지는 UNDEFINED 에서 옮겨야 한다(Vulkan 명세 Memory Aliasing —
-         *          https://raw.githubusercontent.com/KhronosGroup/Vulkan-Docs/main/chapters/resources.adoc). 추적 레이아웃은 그대로 두고 UNDEFINED → 추적 레이아웃 전이로 내용을 버린다
-         *          (추적이 UNDEFINED 면 다음 전이가 이미 UNDEFINED 에서 출발한다). DX12 는 앞 리소스를 특정하지 않는 앨리어싱 배리어다.
-         */
-        void beginImageAlias( VkCommandBuffer cmd, VulkanTextureRecord& record, uint32 aspect );
         /** @brief 계약 포맷(`constant::render::kOffscreenColorFormat`)의 공용 오프스크린 VkRenderPass 를 확보합니다. */
         [[nodiscard]] bool ensureOffscreenRenderPass();
         /** @brief 오프스크린 텍스처용 프레임버퍼를 만듭니다. */

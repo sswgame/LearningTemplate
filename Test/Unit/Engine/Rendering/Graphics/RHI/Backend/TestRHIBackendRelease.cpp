@@ -885,4 +885,98 @@ SW_TEST_CASE( RHITrackedStateTest, ConcurrentTransitionHasOneWinner )
     SW_EXPECT_EQUAL( 7u, state.load() );
 }
 
+/**
+ * @brief [RHIListTrackedStateTest] 두 리스트를 어느 차례로 기록해도, 제출 순서대로 publish 하면 직렬로 기록했을 때와 같은 배리어가 같은 순서로 나온다
+ * @details 자원 하나를 앞 리스트가 1 → 5 로, 뒤 리스트가 5 → 2 → 5 로 쓴다. 뒤 리스트를 먼저 기록해 레코드가 아직 1 일 때 첫 전이를 만든다.
+ */
+SW_TEST_CASE( RHIListTrackedStateTest, PublishInSubmitOrderMatchesSerial )
+{
+    struct Barrier
+    {
+        uint32 _before;
+        uint32 _after;
+        bool   operator==( const Barrier& other ) const { return _before == other._before && _after == other._after; }
+    };
+    const auto transition = []( RHITrackedState<uint32>& state, uint32 desired, vector<Barrier>& outListBarrier )
+    {
+        uint32 before{ 0 };
+        if ( state.transitionTo( desired, before ) )
+            outListBarrier.push_back( Barrier{ before, desired } );
+    };
+
+    RHITrackedState<uint32> serialRecord;
+    serialRecord.store( 1u );
+    vector<Barrier> listSerial;
+    transition( serialRecord, 5u, listSerial );
+    transition( serialRecord, 5u, listSerial );
+    transition( serialRecord, 2u, listSerial );
+    transition( serialRecord, 5u, listSerial );
+
+    RHITrackedState<uint32> record;
+    record.store( 1u );
+    vector<Barrier>                              listLaterBarrier;
+    RHIListTrackedState<RHITrackedState<uint32>> laterList{ record };
+    laterList.require( 5u );
+    transition( laterList._exit, 5u, listLaterBarrier ); // 첫 전이는 받는 상태로 적혀 배리어가 없다
+    transition( laterList._exit, 2u, listLaterBarrier );
+    transition( laterList._exit, 5u, listLaterBarrier );
+    RHIListTrackedState<RHITrackedState<uint32>> earlierList{ record };
+    earlierList.require( 5u );
+    SW_EXPECT_EQUAL( 1u, record.load() );
+
+    vector<Barrier> listSubmitted;
+    const auto      addEntryBarrier = [&listSubmitted]( uint32 current, uint32 entry )
+    {
+        if ( current != entry )
+            listSubmitted.push_back( Barrier{ current, entry } );
+    };
+    record.publish( earlierList._entry, earlierList._exit, addEntryBarrier );
+    record.publish( laterList._entry, laterList._exit, addEntryBarrier );
+    for ( const Barrier& barrier : listLaterBarrier )
+    {
+        listSubmitted.push_back( barrier );
+    }
+
+    SW_EXPECT_EQUAL( serialRecord.load(), record.load() );
+    SW_REQUIRE_EQUAL( listSerial.size(), listSubmitted.size() );
+    for ( size_t index = 0; index < listSerial.size(); ++index )
+    {
+        SW_EXPECT_TRUE( listSerial[index] == listSubmitted[index] );
+    }
+}
+
+/**
+ * @brief [RHIListTrackedStateTest] 밉 하나를 처음 옮긴 리스트는 그 밉을 옮긴 상태로 받고 나머지는 레코드의 상태로 받는다. 처음 상태(0)로는 받지 않는다
+ */
+SW_TEST_CASE( RHIListTrackedStateTest, PartialRequirePublishesPerSubresource )
+{
+    RHITrackedSubresourceState<uint32> record;
+    record.initialize( 2u, 1u, 3u );
+    RHIListTrackedState<RHITrackedSubresourceState<uint32>> list{ record };
+    list.require( RHISubresourceRangeTestAccess::makeSingle( 1u, 0u ), 5u );
+
+    // 앞에 제출된 리스트가 그 사이 전체를 4 로 옮겼다.
+    record.storeWhole( 4u );
+    vector<uint32> listEntry;
+    record.publish( list._entry, list._exit, [&listEntry]( uint32 subresource, uint32 current, uint32 entry )
+    {
+        SW_EXPECT_EQUAL( static_cast<uint32>( listEntry.size() ), subresource );
+        SW_EXPECT_EQUAL( 4u, current );
+        listEntry.push_back( entry );
+    } );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listEntry.size() );
+    SW_EXPECT_EQUAL( 3u, listEntry[0] );
+    SW_EXPECT_EQUAL( 5u, listEntry[1] );
+    uint32 whole{ 0 };
+    SW_EXPECT_FALSE( record.tryLoadWhole( whole ) );
+
+    // 아직 내용이 없는 자원(처음 상태)이면 나머지 밉도 옮긴 상태로 받는다 — 앞 리스트가 쓴 내용을 버리지 않는다.
+    RHITrackedSubresourceState<uint32> fresh;
+    fresh.initialize( 2u, 1u, 0u );
+    RHIListTrackedState<RHITrackedSubresourceState<uint32>> freshList{ fresh };
+    freshList.require( RHISubresourceRangeTestAccess::makeSingle( 1u, 0u ), 5u );
+    SW_REQUIRE_TRUE( freshList._entry.tryLoadWhole( whole ) );
+    SW_EXPECT_EQUAL( 5u, whole );
+}
+
 SW_TEST_FILE_END()

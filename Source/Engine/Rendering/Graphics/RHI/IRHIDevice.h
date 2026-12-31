@@ -1259,6 +1259,9 @@ namespace sw
          *          그래서 등록은 모두 기록 밖(그래프 셋업, 리소스 로드)에서 끝낸다. 그러면
          *          기록 중 레지스트리는 불변이라 읽기에 락이 필요 없다. 락을 잘 거는 대신 애초에
          *          공유하지 않는 쪽을 택한 것이고, 상용 엔진(UE RDG)도 같은 방식이다.
+         *
+         *          이 구간에서 시작한(`beginCommandList`) 리스트는 자원 상태도 공유하지 않는다. 제 사본에서 배리어를 만들고 `executeCommandList` 가 제출 순서대로 레코드에 옮긴다
+         *          (`RHIListTrackedState` — DX12 · Vulkan). 그래서 기록 순서와 상관없이 같은 배리어가 나온다.
          * @note 이 플래그는 그 규칙을 감시하기 위한 것이다. 디버그 빌드에서 규칙이 깨지면
          *       백엔드가 로그로 알린다. 규칙이 조용히 무너지는 것을 막는 것이 목적이다.
          * @note 값의 출처는 `RenderGraph::executeParallel` 이다. 백엔드는 MODULE DLL 로 따로
@@ -1303,19 +1306,6 @@ namespace sw
         };
         /** @brief 이번 프레임의 업로드 예산을 다 썼는지입니다. 참이면 미룰 수 있는 업로드는 다음 프레임에 낸다. */
         [[nodiscard]] bool isUploadBudgetSpent() const { return _uploadBudget.isSpent(); }
-
-        /**
-         * @brief 병렬 기록 중에 배리어가 나왔음을 진단으로만 남깁니다(디버그 전용, 8회까지).
-         * @details 배리어는 레벨 프롤로그(`RenderGraph::setLevelPrologue`)가 단일 스레드에서 미리
-         *          발행하는 것이 원칙이다. 다만 프롤로그는 그래프가 선언한 입출력만 알 수 있어서
-         *          선언이 빠진 자원(패스 콜백이 직접 바인딩하는 텍스처)은 놓친다. 그래서 이것은 assert 가 아니다 — 패스가 쓰기로 선언한 자원의 패스 안 왕복
-         *          (`RenderGraphPassContext::transition`)도 여기 오는데 그것은 맞는 길이고, RHI 는 둘을 가를 수 없다.
-         *          선언이 빠진 자원의 전이는 안전하지 않다 — 추적 상태의 비교 교환은 배리어를 낼 쪽 하나만 정하고 실행 순서를 정하지 않는다(뒤 리스트가 먼저 기록하면
-         *          앞 리스트가 배리어 없이 먼저 실행된다). 여기 찍히는 이름이 곧 "패스 선언을 채워야 할 항목" 이다.
-         * @note 레지스트리 쪽(`requireRegistryMutableNow`)은 불변식이 확실해서 멈춘다.
-         *       두 감시의 강도가 다른 이유가 이것이다.
-         */
-        void reportBarrierDuringRecording( const utf8* pWhat ) const;
 
         // ------------------------------------------------------------------------------
         // 5) GPU 메모리: 자원 추적기
@@ -1709,7 +1699,6 @@ namespace sw
         RHIReleaseQueue _transferReleaseQueue;
         /// @brief 작은 상수 버퍼 페이지 풀입니다(getConstantBufferPagePool 참고).
         unique_ptr<ConstantBufferPagePool> _pConstantBufferPagePool;
-        mutable atomic<uint32>             _parallelBarrierReportCount; ///< 병렬 기록 중 배리어 진단을 남긴 횟수(장치마다 앞 8 번만 — `reportBarrierDuringRecording`)
         /// @brief 지금 기록하는 렌더러의 셰이더 메시지 링입니다(getGPUMessageUAV 참고).
         RHIUnorderedAccessIndex _gpuMessageUAV{};
         /// @brief 공통 입구의 계약 검사입니다(`getContractValidator`).

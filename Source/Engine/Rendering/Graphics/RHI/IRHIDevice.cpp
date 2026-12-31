@@ -399,30 +399,6 @@ namespace sw
         IRHIDeviceInternal::reportAsyncComputeUnsupported( getBackendName() );
     }
 
-    void IRHIDevice::reportBarrierDuringRecording( [[maybe_unused]] const utf8* pWhat ) const
-    {
-        // 배포가 아닌 구성에서 늘 켠다(시작 선택이 아니다) — 병렬 기록 밖은 relaxed 읽기 하나, 안에서도 앞 8 번 뒤에는 relaxed 읽기 둘이라 값싸다.
-#if defined( SW_DO_CHECKS )
-        if ( _bParallelRecording.load( std::memory_order_relaxed ) == false )
-            return;
-        // 다 쓴 뒤에는 공유 카운터에 쓰지 않는다 — 기록 워커가 배리어마다 같은 캐시 줄을 고쳐 쓰지 않게 한다.
-        if ( _parallelBarrierReportCount.load( std::memory_order_relaxed ) >= 8 )
-            return;
-
-        // 진단이다. 병렬 구간의 배리어는 둘 중 하나다: (1) 패스가 쓰기로 선언한 자원의 패스 안 왕복(`RenderGraphPassContext::transition`) — 쓰기 선언은
-        // 그래프가 레벨 안 독점으로 가르므로 같은 레벨의 다른 리스트가 그 자원을 만지지 않아 맞다. (2) 렌더 패스 · 블릿이 대상 상태를 스스로 옮기는 것 · 선언이 빠진 자원 —
-        // 이것은 안전하지 않다: 추적 상태는 자원마다 값 하나이고 기록 시점의 비교 교환(RHITrackedState)은 "배리어를 낼 쪽 하나" 만 정한다. 같은 레벨의 리스트는 정한
-        // 순서로 실행되는데 기록 순서는 워커 경합이라, 뒤 리스트가 먼저 기록하며 전이를 가져가면 앞 리스트는 배리어 없이 먼저 실행된다(틀린 상태 — 둘의 상태가 다르면
-        // DX12 장치 제거). RHI 는 어느 쪽인지 가를 수 없어 멈추지 않고 이름을 남긴다 — 여기 뜨는 이름이 (2) 라면 그 자원을 패스 선언에 넣는다.
-        if ( _parallelBarrierReportCount.fetch_add( 1, std::memory_order_relaxed ) >= 8 )
-            return;
-        SW_LOG_TRACE_ID( "RHI.IssuedBarrierDuringParallel", "%# issued a barrier during parallel recording - safe only for a resource the pass declared as written "
-                                                            "(an in-pass round trip). For an undeclared resource it is a race: the tracked state is one value per resource, "
-                                                            "so a later list recorded first can take the transition and the earlier list runs without it. Declare the resource.",
-                         pWhat );
-#endif
-    }
-
     void IRHIDevice::requireRegistryMutableNow( const utf8* pWhat ) const
     {
         if ( _bParallelRecording.load( std::memory_order_relaxed ) == false )
@@ -860,7 +836,6 @@ namespace sw
         , _releaseQueue{ *_memoryTracker }
         , _transferReleaseQueue{}
         , _pConstantBufferPagePool{ make_unique<ConstantBufferPagePool>( _frameFenceRing ) }
-        , _parallelBarrierReportCount{ 0 }
         , _gpuMessageUAV{}
         , _pContractValidator{ make_unique<RHIContractValidator>() }
         , _initPhaseTimings{}
