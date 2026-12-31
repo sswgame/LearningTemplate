@@ -1,11 +1,10 @@
 #include "pch.h"
 
 #include "Engine/Audio/Asset/AudioClipData.h"
-#include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/Data/Asset/AssetManager.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 
 SW_TEST_FILE_BEGIN( TestAudioClipCache )
 
@@ -119,16 +118,18 @@ SW_TEST_CASE( AudioClipCacheTest, FileFormatComesFromTheSuffixRow )
 }
 
 /**
- * @brief [AudioClipCacheTest] 이벤트 라이브러리를 올려도 소리를 풀지 않는다 — 처음 낼 때 그 이벤트의 소리만 푼다
- * @details 올릴 때 모두 풀면 허브 라이브러리 하나가 한 번도 내지 않은 소리까지 68 MB 를 상주시킨다. 변이: `loadEventLibrary` 가 `requestClip` 을 부르면 첫 두 기대가 진다.
+ * @brief [AudioClipCacheTest] 이벤트 라이브러리를 올려도 소리를 읽지도 풀지도 않는다 — 처음 낼 때 그 이벤트의 소리만 읽어 푼다
+ * @details 올릴 때 모두 풀면 허브 라이브러리 하나가 한 번도 내지 않은 소리까지 68 MB, 압축 바이트만 읽어도 3.6 MB 를 상주시킨다. 로드 작업을 부른 자리에서 끝내 이 스레드의 Audio 바이트로 본다.
+ *          변이: `loadEventLibrary` 가 `requestClip` 을 부르면 아래 세 기대가 지고, 파일 바이트만 쥐어도 Audio 바이트 기대가 진다.
  */
-SW_TEST_CASE( AudioClipCacheTest, LoadingLibraryDoesNotDecodeClips )
+SW_TEST_CASE( AudioClipCacheTest, LoadingLibraryDoesNotReadClips )
 {
-    const utf8* const         pClipPath = "common/sounds/artisticdude/swishes/swish_07.ogg";
-    const hashed_string       eventName( "test.swish" );
-    test::OfflineAudioEngine  audio;
-    AudioClipCache&           cache       = audio.getEngine().getClipCache();
-    const uint64              beforeBytes = cache.getCachedBytes();
+    const test::ScopedDeterministicRunPolicy policy{ true };
+    const utf8* const                        pClipPath = "common/sounds/artisticdude/swishes/swish_07.ogg";
+    const hashed_string                      eventName( "test.swish" );
+    test::OfflineAudioEngine                 audio;
+    AudioClipCache&                          cache       = audio.getEngine().getClipCache();
+    const uint64                             beforeBytes = cache.getCachedBytes();
 
     AudioClipEntry clip;
     clip._path = pClipPath;
@@ -138,14 +139,13 @@ SW_TEST_CASE( AudioClipCacheTest, LoadingLibraryDoesNotDecodeClips )
     event._listClip.push_back( clip );
     AudioEventLibrary library;
     library._listEvent.push_back( event );
-    AssetManager::LoadJobGroup& loadJobs = engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup();
+    const int64 beforeTagBytes = Memory::getThreadLiveBytes( AudioClipCache::kMemoryTag );
     SW_REQUIRE_TRUE( audio.getEngine().loadEventLibrary( hashed_string( "swish.audioevents.xml" ), library ) );
-    loadJobs.waitLoadTasks( "AudioClipCacheTest" );
+    SW_EXPECT_EQUAL( beforeTagBytes, Memory::getThreadLiveBytes( AudioClipCache::kMemoryTag ) );
     SW_EXPECT_FALSE( cache.findLoadState( clip._path.getKey() ).has_value() );
     SW_EXPECT_EQUAL( beforeBytes, cache.getCachedBytes() );
 
     SW_EXPECT_TRUE( audio.getEngine().postEvent( eventName, AudioEmitterID{} ).isValid() );
-    loadJobs.waitLoadTasks( "AudioClipCacheTest" );
     SW_EXPECT_TRUE( cache.findLoadState( clip._path.getKey() ) == AsyncLoadState::Ready );
     SW_EXPECT_TRUE( cache.getCachedBytes() > beforeBytes );
 }

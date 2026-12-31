@@ -219,7 +219,7 @@ namespace sw
         if ( ValidationContext::validateAndReport( library, sourceName ) == false )
             return false;
 
-        // 잠금 안에서는 검사와 표 갱신만 하고, 오류 로그 · 클립 요청 · 명령은 잠금을 놓은 뒤에 한다.
+        // 잠금 안에서는 검사와 표 갱신만 하고, 오류 로그 · 명령은 잠금을 놓은 뒤에 한다.
         vector<string>                      listError;
         shared_ptr<const AudioEventLibrary> pLibrary;
         {
@@ -233,14 +233,7 @@ namespace sw
         if ( pLibrary == nullptr )
             return false;
 
-        // 뱅크를 로드하듯 짧은 소리의 압축 바이트만 미리 읽는다. 풀어 두면 허브 라이브러리 하나(클립 303 개)가 68 MB 를 상주시키고, 한 판이 내는 소리는 그 일부다. 푸는 것은 `postEvent` 가 요청한다.
-        for ( const AudioEventDef& event : pLibrary->_listEvent )
-        {
-            for ( const AudioClipEntry& clip : event._listClip )
-            {
-                _clipCache.preloadClip( clip._path.getKey() );
-            }
-        }
+        // 클립은 여기서 읽지 않는다. 라이브러리 하나가 게임 전체의 소리(허브는 303 개, 32.6 MB)를 가리키고 한 판이 내는 것은 그 일부다. 읽고 푸는 것은 `postEvent` 가 그 이벤트의 클립만 요청한다.
         Command command   = Command::make( CommandType::SetLibrary );
         command._name     = libraryName;
         command._pLibrary = std::move( pLibrary );
@@ -307,22 +300,11 @@ namespace sw
 
     void AudioEngine::unloadEventLibrary( const hashed_string& libraryName )
     {
-        shared_ptr<const AudioEventLibrary> pLibrary;
         {
             scoped_lock<mutex> lock{ _libraryMutex };
-            const auto         iter = _mapGameLibrary.find( libraryName );
-            if ( iter == _mapGameLibrary.end() )
+            if ( _mapGameLibrary.erase( libraryName ) == 0 )
                 return;
-            pLibrary = iter->second;
-            _mapGameLibrary.erase( iter );
             _libraryGeneration.fetch_add( 1, std::memory_order_release );
-        }
-        for ( const AudioEventDef& event : pLibrary->_listEvent )
-        {
-            for ( const AudioClipEntry& clip : event._listClip )
-            {
-                _clipCache.dropPreload( clip._path.getKey() ); // 다른 라이브러리도 쓰는 소리면 처음 낼 때 읽는다
-            }
         }
         Command command = Command::make( CommandType::SetLibrary );
         command._name   = libraryName;

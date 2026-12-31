@@ -260,13 +260,6 @@ SW_TEST_CASE( AudioSubsystemTest, UnchangedEventLibraryIsLoadedFromTheKeptDefini
 
     sw::AudioSubsystem service{ nullptr }; // 장치 없이 선다
     SW_REQUIRE_TRUE( sw::AudioSubsystemTestAccess::initialize( service, makeOutputConfig() ) );
-    // 이벤트의 클립은 올릴 때 디코드를 청한다 — 같은 열쇠의 가짜 클립을 미리 넣어 워커 디코드가 돌지 않게 한다(경로는 있는 파일이라 참조 검사에 걸리지 않는다).
-    sw::shared_ptr<sw::AudioClipData> pClip = sw::make_shared<sw::AudioClipData>();
-    pClip->_listSample.assign( sw::AudioBlockView::kSampleRate, 0.25f );
-    pClip->_frameCount   = sw::AudioBlockView::kSampleRate;
-    pClip->_sampleRate   = sw::AudioBlockView::kSampleRate;
-    pClip->_channelCount = 1;
-    service.getEngine().getClipCache().addClip( sw::hashed_string( "dev/engine/voice/test_line.wav" ), std::move( pClip ) );
 
     sw::AudioSubsystem::SoundPlayer&    player = service.getSoundPlayer();
     const sw::CacheStatsCounters* const pStats = sw::CacheStatsHandleTestAccess::getCounters( sw::CacheStats::getOrCreate( sw::AudioSubsystem::SoundPlayer::kEventLibraryCacheName ) );

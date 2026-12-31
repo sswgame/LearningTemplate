@@ -2,7 +2,6 @@
 
 #include "Engine/Audio/Asset/AudioClipData.h"
 
-#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
@@ -168,7 +167,6 @@ namespace sw
 
     AudioClipCache::AudioClipCache()
         : _mapPathToEntry{}
-        , _mapPreloadBytes{}
         , _pFallbackDecoder{ nullptr }
         , _streamMin{ kDefaultStreamMinSeconds }
         , _budgetBytes{ 0 }
@@ -254,65 +252,6 @@ namespace sw
         { storeResult( clipPath, decodeClip( clipPath ) ); } ) ); // 이 캐시를 마지막으로 건드리는 줄이다. 본문이 돌아오면 소멸자가 진행할 수 있다
     }
 
-    void AudioClipCache::preloadClip( const hashed_string& path )
-    {
-        const string_view pathView = path.view();
-        if ( StringUtil::endsWith( pathView, AudioGraphDef::kExtension, TextCase::IgnoreCase ) )
-        {
-            requestClip( path );
-            return;
-        }
-        // 워커에서 읽지 못하면(쿠킹 · 테스트) 미리 읽지 않는다 — 낼 때 읽는 결과와 같고 부른 쪽만 기다린다.
-        const bool bSkip = AudioClipAssetType::isDecodable( pathView ) == false || AssetLoadOperation::canLoadOnWorker() == false ||
-                           engine::EngineScopeUtil::getSubsystem<AssetPaths>().isExcludedForHost( pathView );
-        if ( bSkip )
-            return;
-        const ScopedMemoryTag memoryScope{ kMemoryTag }; // 띄우는 읽기도 이 태그를 잇는다
-        {
-            scoped_lock<mutex> lock{ _mutex };
-            const bool         bKnown = _mapPathToEntry.touch( path ) != nullptr || ContainerUtil::contains( _mapPreloadBytes, path );
-            if ( bKnown )
-                return;
-            _mapPreloadBytes.emplace( path, vector<uint8>{} );
-            _bSubmittedDecode = SW_TRUE;
-        }
-        engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().launchLoadJob( "AudioClipPreload", SW_DELEGATE_LAMBDA( TaskDelegate, [this, clipPath = path]()
-        { readPreloadBytes( clipPath ); } ) ); // `requestClip` 과 같이 소멸자가 기다린다
-    }
-
-    void AudioClipCache::dropPreload( const hashed_string& path )
-    {
-        vector<uint8> dropped; // 잠금보다 먼저 선언한다 — 잠금을 놓은 뒤 푼다
-        (void)tryTakePreloadBytes( path, dropped );
-    }
-
-    void AudioClipCache::readPreloadBytes( const hashed_string& path )
-    {
-        const ScopedMemoryTag memoryScope{ kMemoryTag };
-        vector<uint8>         bytes;
-        const bool            bRead     = AssetIO::readBinaryAsset( AssetID{ path.view() }, ByteRange::whole(), bytes ); // 못 읽은 것은 낼 때 다시 읽어 알린다
-        const bool            bStreamed = bRead && Duration::zero() <= _streamMin && AudioStreamSource::tryCreate( path.view(), bytes, _streamMin ) != nullptr;
-        scoped_lock<mutex>    lock{ _mutex };
-        const auto            iter = _mapPreloadBytes.find( path );
-        if ( iter == _mapPreloadBytes.end() )
-            return;
-        if ( bRead && bStreamed == false )
-            iter->second = std::move( bytes );
-        else
-            _mapPreloadBytes.erase( iter );
-    }
-
-    bool AudioClipCache::tryTakePreloadBytes( const hashed_string& path, vector<uint8>& outBytes )
-    {
-        scoped_lock<mutex> lock{ _mutex };
-        const auto         iter = _mapPreloadBytes.find( path );
-        if ( iter == _mapPreloadBytes.end() )
-            return false;
-        outBytes = std::move( iter->second );
-        _mapPreloadBytes.erase( iter ); // 읽는 중이던 것도 뺀다 — 늦게 온 바이트를 아무도 놓지 않는 일이 없다
-        return outBytes.empty() == false;
-    }
-
     bool AudioClipCache::tryGetReadyPath( string_view path, hashed_string& outPath ) const
     {
         scoped_lock<mutex> lock{ _mutex };
@@ -335,11 +274,9 @@ namespace sw
 
     void AudioClipCache::clear()
     {
-        LRUCache<hashed_string, Entry>              retired; // 잠금을 놓은 뒤 푼다
-        unordered_map<hashed_string, vector<uint8>> retiredBytes;
-        scoped_lock<mutex>                          lock{ _mutex };
+        LRUCache<hashed_string, Entry> retired; // 잠금을 놓은 뒤 푼다
+        scoped_lock<mutex>             lock{ _mutex };
         std::swap( retired, _mapPathToEntry );
-        std::swap( retiredBytes, _mapPreloadBytes );
         _cachedBytes = 0;
     }
 
@@ -387,7 +324,7 @@ namespace sw
         return pEntry != nullptr ? *pEntry : _mapPathToEntry.insertOrAssign( path, Entry{} );
     }
 
-    shared_ptr<const AudioClipData> AudioClipCache::decodeClip( const hashed_string& path )
+    shared_ptr<const AudioClipData> AudioClipCache::decodeClip( const hashed_string& path ) const
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         const string_view     pathView = path.view();
@@ -401,7 +338,7 @@ namespace sw
         if ( AudioClipAssetType::isDecodable( pathView ) )
         {
             vector<uint8> bytes;
-            const bool    bRead = tryTakePreloadBytes( path, bytes ) || AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ); // 낱개 파일 허용 정책은 AssetIO 한 곳이 본다
+            const bool    bRead = AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ); // 낱개 파일 허용 정책은 AssetIO 한 곳이 본다
             if ( bRead )
             {
                 // 긴 소리는 풀지 않고 압축 바이트로 스트리밍한다(음수 기준이면 끈다). 짧거나 스트리밍할 수 없는 형식이면 바이트가 그대로 남아 아래에서 통째로 푼다.
@@ -440,7 +377,7 @@ namespace sw
         return pClip;
     }
 
-    shared_ptr<const AudioClipData> AudioClipCache::decodeGraph( const hashed_string& path )
+    shared_ptr<const AudioClipData> AudioClipCache::decodeGraph( const hashed_string& path ) const
     {
         const string_view pathView = path.view();
         const AssetID     assetID{ pathView }; // 캐시 키(그래프 에셋 id)를 로더 id 로 바꾸는 한 곳
@@ -491,12 +428,6 @@ namespace sw
 
     bool AudioClipCache::reloadClip( const hashed_string& path )
     {
-        {
-            // 파일이 바뀌었다 — 이 그래프가 쓰는 소리를 바뀌기 전 바이트로 풀지 않게 미리 읽은 것을 놓는다.
-            unordered_map<hashed_string, vector<uint8>> retiredBytes;
-            scoped_lock<mutex>                          lock{ _mutex };
-            std::swap( retiredBytes, _mapPreloadBytes );
-        }
         shared_ptr<const AudioClipData> pClip = decodeClip( path );
         if ( pClip == nullptr )
         {

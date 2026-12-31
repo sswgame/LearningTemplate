@@ -116,7 +116,7 @@ namespace sw
          */
         [[nodiscard]] bool loadMixer( const AudioMixerDef& mixerDesc );
         /**
-         * @brief 이벤트 라이브러리를 이름(보통 에셋 경로)으로 로드합니다. 같은 이름이 있으면 교체합니다(핫 리로드). 클립 디코드를 요청해 둡니다.
+         * @brief 이벤트 라이브러리를 이름(보통 에셋 경로)으로 로드합니다. 같은 이름이 있으면 교체합니다(핫 리로드). 클립은 읽지 않습니다(처음 낼 때 `postEvent` 가 요청한다).
          * @return 이벤트의 버스나 감쇠가 현재 그래프와 라이브러리에 없거나, 다른 라이브러리와 이벤트나 파라미터 이름이 겹치면 오류를 남기고 false 를 반환합니다.
          */
         [[nodiscard]] bool loadEventLibrary( const hashed_string& libraryName, const AudioEventLibrary& library );
