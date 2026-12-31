@@ -905,7 +905,7 @@ SW_TEST_CASE( AppearanceSocketPartTest, FirstOutfitsAreSplitAndHiddenUntilWorn )
     size_t largestStep  = 0;
     size_t wornCount    = Fixture::kCount;
     size_t waitingCount = 0; // 기다리는 몸을 본 수(모든 프레임)
-    for ( size_t frame = 0; frame < 2 * Fixture::kCount && wornCount < crowd._listKnight.size(); ++frame )
+    for ( size_t frame = 0; frame < 3 * Fixture::kCount && wornCount < crowd._listKnight.size(); ++frame )
     {
         crowd.update();
         size_t nowWorn = 0;
@@ -933,6 +933,66 @@ SW_TEST_CASE( AppearanceSocketPartTest, FirstOutfitsAreSplitAndHiddenUntilWorn )
         SW_EXPECT_TRUE( look._bBladeAttached && look._bBoard );
         SW_EXPECT_EQUAL( 1u, look._assembleCount );
         SW_EXPECT_FALSE( isHidden( *pKnight ) );
+    }
+}
+
+/**
+ * @brief [AppearanceSocketPartTest] 결함: 첫 차림 하나의 조립(kit_round 에서 최대 1.3 ms)은 나뉘지 않아 프레임의 시간 상한을 혼자 넘겼다. 몸과 부품을 다른 프레임에 입고, 그동안 숨는다.
+ *        사이에 선택을 바꾸면 새 선택으로 한 번만 입고, 풀에 돌아가거나 상한이 없어져도 온전한 차림이 된다.
+ */
+SW_TEST_CASE( AppearanceSocketPartTest, FirstOutfitAssemblesBodyThenParts )
+{
+    using Fixture = AppearanceCrowdFixture;
+    SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" ); // 몸 부품이 없는 차림이다(소켓과 부품만 본다)
+    const auto isBodyAssembled = []( const CharacterAppearanceComponent& knight )
+    { return test::ReflectedFieldRead::read<bool>( knight, "_bBodyAssembled" ); };
+    enum class Interruption : uint8
+    {
+        None,
+        ChangeSelection,
+        ReturnToPool,
+        FinishNow
+    };
+    for ( const Interruption interruption : { Interruption::None, Interruption::ChangeSelection, Interruption::ReturnToPool, Interruption::FinishNow } )
+    {
+        Fixture crowd{ false };
+        SW_REQUIRE_TRUE( crowd._listKnight.size() == Fixture::kCount );
+        crowd.spawnKnights();
+        SW_REQUIRE_TRUE( crowd._listKnight.size() == 2 * Fixture::kCount );
+        CharacterAppearanceComponent& knight = *crowd._listKnight[Fixture::kCount];
+        for ( size_t frame = 0; frame < Fixture::kCount && isBodyAssembled( knight ) == false; ++frame )
+        {
+            crowd.update();
+        }
+        SW_REQUIRE_TRUE( isBodyAssembled( knight ) );
+        SW_EXPECT_EQUAL( 0u, knight.getAssembleCount() );
+        SW_EXPECT_FALSE( knight.findPartObject( hashed_string( "Blade" ) ).isValid() );
+        SW_EXPECT_TRUE( knight.getOwner().getComponent<SkeletalMeshComponent>()->getFadeAlpha() <= 0.0f );
+
+        if ( interruption == Interruption::ChangeSelection )
+        {
+            knight.setSlotItem( hashed_string( "OffHand" ) );
+            SW_EXPECT_FALSE( isBodyAssembled( knight ) );
+        }
+        else if ( interruption == Interruption::ReturnToPool )
+        {
+            SW_EXPECT_TRUE( knight.resetToSpawnState() == SpawnStateReset::Reset );
+        }
+        else if ( interruption == Interruption::FinishNow )
+        {
+            crowd._pManager->finishFrameSystemJobs();
+            SW_EXPECT_EQUAL( 1u, knight.getAssembleCount() );
+        }
+        for ( size_t frame = 0; frame < 4 * Fixture::kCount; ++frame )
+        {
+            crowd.update();
+        }
+        const Fixture::Look look = crowd.makeLook( knight );
+        SW_EXPECT_FALSE( isBodyAssembled( knight ) );
+        SW_EXPECT_EQUAL( 1u, look._assembleCount );
+        SW_EXPECT_TRUE( look._bBladeAttached );
+        SW_EXPECT_TRUE( look._bBoard == ( interruption != Interruption::ChangeSelection ) );
+        SW_EXPECT_TRUE( knight.getOwner().getComponent<SkeletalMeshComponent>()->getFadeAlpha() > 0.0f );
     }
 }
 

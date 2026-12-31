@@ -566,8 +566,8 @@ namespace sw
         void requestAssemble( TickContext& context );
         /** @brief 예약된 조립을 `AppearanceJobSystem` 에 넘깁니다(틱 뒤 작업 몸체). @p bCanWait 이고 이번 프레임의 시간이 없으면 줄을 서고(처음 입는 것은 몸을 숨긴다), 아니면 여기서 조립합니다. */
         void startScheduledAssemble( GameObjectManager& manager, bool bCanWait );
-        /** @brief 예약된 조립을 돕니다. */
-        void runScheduledAssemble();
+        /** @brief 예약된 조립을 돕니다. @p bLimited 면 첫 차림은 몸까지만 입히고 돌아올 수 있습니다(`assemble`). */
+        void runScheduledAssemble( bool bLimited );
         /** @brief 예약된 조립이 앞 조립의 메시가 걸리기를 기다려야 하면 true 입니다. 프레임당 시간 상한이 있을 때만 따릅니다. */
         bool isAssembleHeldByMesh() const;
         /**
@@ -575,8 +575,16 @@ namespace sw
          * @param bLimited 프레임당 시간 상한이 있으면 true 입니다. 그때는 짓던 메시를 건 뒤에 조립하고, 그 전이면 예약(`_bAssembleScheduled`)을 남긴 채 돌아갑니다.
          */
         [[nodiscard]] bool runQueuedJob( GameObjectManager& manager, bool bLimited );
-        /** @brief 펼치고, 해석하고, 조립합니다. 게임 스레드의 틱 밖에서 실행합니다. 지난 조립과 입력이 같고 산출물이 그대로면 해석 뒤에 돌아갑니다. */
-        void assemble();
+        /**
+         * @brief 펼치고, 해석하고, 조립합니다. 게임 스레드의 틱 밖에서 실행합니다. 지난 조립과 입력이 같고 산출물이 그대로면 해석 뒤에 돌아갑니다.
+         * @details 첫 차림은 하나가 프레임의 시간보다 길다(약 1.3 ms). @p bLimited 면 몸(`assembleBody`)까지 입히고 예약과 `_bBodyAssembled` 를 남긴 채 돌아가고, 다음 호출이 부품(`assembleParts`)부터 잇는다.
+         *          그동안 몸은 숨어 있다(`isOutfitReady`). 갈아입기는 나누지 않는다. 반만 바뀐 차림이 보인다.
+         */
+        void assemble( bool bLimited );
+        /** @brief 조립의 앞 절반입니다 — 해석하고, 몸 · 체형 · 소켓 표를 맞춥니다. 조립할 것이 없으면(펼치지 못함 · 같은 차림) false 입니다. */
+        [[nodiscard]] bool assembleBody( GameObjectManager& manager, SkeletalMeshComponent& body, const AppearanceDatabase& database, vector<AppearanceDetachEvent>& outListDetachEvent );
+        /** @brief 조립의 뒤 절반입니다 — 부품을 맞추고 붙이고, 머티리얼 · 표면을 올리고, 메시를 요청합니다. */
+        void assembleParts( GameObjectManager& manager, SkeletalMeshComponent& body, const vector<AppearanceDetachEvent>& listDetachEvent );
         /**
          * @brief 조립 결과를 정하는 입력의 키입니다. 지난 조립의 키(`_assembledKey`)와 같으면 같은 차림입니다.
          * @details 여기 빠진 입력은 바뀌어도 낡은 차림이 남는다 — `assemble` 이 읽는 것을 더하면 여기에도 더한다.
@@ -830,6 +838,8 @@ namespace sw
         uint8 _bSeenInFirstPerson : 1; ///< `handleFirstPersonViewChanged`
         PROPERTY( NoSave )
         uint8 _bJobQueued : 1; ///< `AppearanceJobSystem` 의 줄에 서 있다(하나만 선다)
+        PROPERTY( NoSave )
+        uint8 _bBodyAssembled : 1; ///< 예약된 첫 차림의 앞 절반(`assembleBody`)을 마쳤고 부품이 남았다. 입력이 바뀌면(`requestAssemble`) 내려가 처음부터 다시 한다. 예약(`_bAssembleScheduled`)을 거두는 곳은 이것도 내린다
         PROPERTY( NoSave )
         vector<TComponentHandle<MeshSectionComponent>> _listBodySection; ///< 몸 부품의 `<Section>` 중 둘째부터를 그리는 구간 컴포넌트(몸 오브젝트에 붙는다 — `applyBodyPart`)
         PROPERTY( NoSave )
