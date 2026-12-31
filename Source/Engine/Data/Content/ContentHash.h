@@ -67,8 +67,9 @@ namespace sw
         /** @brief 캐시를 비웁니다(수동 리로드의 "전부 다시 본다"). 이 프로세스의 쓰기는 쓰기 관찰자가 이미 받으므로 테스트가 부를 일은 없다. */
         static void clearCache();
         /**
-         * @brief 이 프로세스가 파일을 쓰거나 캐시를 비운(`clearCache`) 횟수입니다(쓰기는 쓰기 관찰자가 센다). 값이 그대로면 이 프로세스가 쓴 파일도, 수동 리로드도 없었다 — 입력 해시를 한동안 기억해 두는 쪽(`ShaderCompileSession`)이 기억을 버릴 때를 정한다.
-         * @details 바깥 도구(git · 외부 편집기)의 쓰기는 보지 못한다. 그 몫은 기억하는 쪽의 시간 창과 수동 리로드(Ctrl+F8 이 `clearCache` 를 부른다)가 막는다.
+         * @brief 이 프로세스가 쿠킹 입력이 될 수 있는 파일을 쓰거나 캐시를 비운(`clearCache`) 횟수입니다(쓰기는 쓰기 관찰자가 센다). 값이 그대로면 이 프로세스가 쓴 입력도, 수동 리로드도 없었다 — 입력 해시를 한동안 기억해 두는 쪽(`ShaderCompileSession`)이 기억을 버릴 때를 정한다.
+         * @details 파생물 폴더(`ProcessRoots::_cache` — DDC · 쿠킹 기록 · 캐시)의 쓰기는 세지 않는다. 입력이 아닌데 세면 구운 파일 하나마다 기억을 모두 버려, 굽는 프레임마다 셰이더 입력의 도장을 다시 본다.
+         *          바깥 도구(git · 외부 편집기)의 쓰기는 보지 못한다. 그 몫은 기억하는 쪽의 시간 창과 수동 리로드(Ctrl+F8 이 `clearCache` 를 부른다)가 막는다.
          */
         [[nodiscard]] static uint64 getWriteSerial();
     };
@@ -131,7 +132,8 @@ namespace sw
 
         mutable mutex                          _mutex;
         unordered_map<string, Entry> _mapEntry SW_GUARDED_BY( _mutex );
-        uint64 _writeSerial                    SW_GUARDED_BY( _mutex ); ///< 자기 쓰기 알림마다 오른다
+        uint64 _writeSerial                    SW_GUARDED_BY( _mutex ); ///< 자기 쓰기 알림마다 오른다(항목의 경합 판정)
+        uint64 _sourceWriteSerial              SW_GUARDED_BY( _mutex ); ///< 파생물 폴더 밖의 자기 쓰기와 비우기마다 오른다(`getWriteSerial`)
         AbsolutePath _cachePath                SW_GUARDED_BY( _mutex ); ///< `load` 가 정한 영속 파일 경로(빈 글이면 `save` 할 곳이 없다)
         PROPERTY( NoSave )
         SW_DEV_MEMBER( DevCounter )

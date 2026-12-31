@@ -2,8 +2,7 @@
 
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompileSession.h"
 
-#include "Core/Algorithm/VectorUtil.h"
-
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
 
 namespace sw
@@ -59,24 +58,41 @@ namespace sw
 
     bool ShaderCompileSession::isEveryInputFresh( const vector<CookInput>& listInput ) const
     {
-        const CookInput* const pChanged = VectorUtil::findIf( listInput, [this]( const CookInput& input )
-        { return input.isChangedFrom( computeInputHash( input ) ); } );
-        return pChanged == nullptr;
-    }
-
-    expected<optional<uint64>> ShaderCompileSession::computeInputHash( const CookInput& input ) const
-    {
-        string key = input.makeSourceKey();
+        struct MissingInput
+        {
+            const CookInput*           _pInput{ nullptr };
+            string                     _key;
+            expected<optional<uint64>> _hash;
+        };
+        vector<MissingInput> listMissing;
         {
             scoped_lock<mutex> lock{ _mutex };
-            const auto         iter = _mapInputHash.find( key );
-            if ( iter != _mapInputHash.end() )
-                return iter->second;
+            for ( const CookInput& input : listInput )
+            {
+                string     key  = input.makeSourceKey();
+                const auto iter = _mapInputHash.find( key );
+                if ( iter == _mapInputHash.end() )
+                    listMissing.push_back( MissingInput{ &input, std::move( key ), {} } );
+                else if ( input.isChangedFrom( iter->second ) )
+                    return false;
+            }
         }
-        expected<optional<uint64>> hash = input.computeCurrentHash();
-        if ( hash.has_value() == false )
-            return hash; // 읽기 실패는 남기지 않는다 — 다음 물음이 다시 읽는다
+        if ( listMissing.empty() )
+            return true;
+
+        // 새 세션의 첫 물음은 입력 수십 개의 도장을 디스크에서 본다 — 프레임 안에서 묻는 쪽이 있어 작업 풀과 나눈다.
+        EngineThreadAccess::parallelFor( span<MissingInput>( listMissing ), ParallelSchedule::byCost(), []( uint32, MissingInput& missing )
+        { missing._hash = missing._pInput->computeCurrentHash(); } );
+
+        bool               bFresh = true;
         scoped_lock<mutex> lock{ _mutex };
-        return _mapInputHash.emplace( std::move( key ), *hash ).first->second;
+        for ( MissingInput& missing : listMissing )
+        {
+            if ( missing._pInput->isChangedFrom( missing._hash ) )
+                bFresh = false;
+            if ( missing._hash.has_value() ) // 읽기 실패는 남기지 않는다 — 다음 물음이 다시 읽는다
+                _mapInputHash.emplace( std::move( missing._key ), *missing._hash );
+        }
+        return bFresh;
     }
 } // namespace sw

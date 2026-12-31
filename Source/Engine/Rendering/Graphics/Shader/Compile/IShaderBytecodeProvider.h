@@ -67,7 +67,7 @@ namespace sw
      * @brief 소스 정책(개발 실행)입니다. 바이트코드는 셰이더 DDC 에 구워 둔 것(`load`)이고 사용자가 고친 소스만 컴파일한다(`compile`). 리플렉션은 그 바이트코드에서 만든다 — 쿠킹본을 읽지 않는다.
      * @details 메모리 캐시 항목은 그 컴파일의 기록(`CookRecord`)이 새것일 때만 맞다(`ShaderCompiler::isResultCurrent`) — 파일을 고치면 다음 요청이 DDC 를 다시 본다.
      *          새것인지 보려고 기록의 include 를 하나씩 찾고 도장을 보는 일(적중 한 번에 약 1 ms)과 DDC 적중 로드가 소스 · 헤더를 다시 읽는 일을 요청마다 하지 않도록,
-     *          요청들이 입력의 지금 해시 · 풀린 소스를 세션(`ShaderCompileSession`) 하나로 함께 본다. 세션은 시간 창(`kSessionSpan`)이 지나거나 이 프로세스가 파일을 쓰면(`ContentHash::getWriteSerial`)
+     *          요청들이 입력의 지금 해시 · 풀린 소스를 세션(`ShaderCompileSession`) 하나로 함께 본다. 세션은 시간 창(`kSessionSpan`)이 지나거나 이 프로세스가 파생물이 아닌 파일을 쓰면(`ContentHash::getWriteSerial`)
      *          새로 짓는다 — 이 프로세스의 쓰기(재컴파일 · 저장)는 바로 보이고, 바깥 편집기가 고친 헤더는 한 창 안에 보인다(핫 리로드의 파일 감시는 이 길과 따로 재컴파일한다).
      *          언리얼 셰이더 컴파일의 include 글 캐시 · 유니티 캐싱 전처리기가 한 묶음 동안 파일을 한 번만 읽는 것과 같은 자리다.
      */

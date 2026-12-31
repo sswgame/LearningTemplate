@@ -2,6 +2,7 @@
 
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Data/Content/ContentHash.h"
@@ -165,6 +166,23 @@ SW_TEST_CASE( ContentHashCacheTest, CacheFromAnotherVersionIsDropped )
     SW_REQUIRE_TRUE( second.load( cachePath ).has_value() );
     SW_EXPECT_EQUAL( second.loadFileHash( path ).value(), ContentHash::computeBytesHash( makeBytes( "versioned" ) ) );
     SW_EXPECT_EQUAL( ContentHashCacheSubsystemTestAccess::getHashedByteCount( second ), uint64( 9 ) );
+}
+
+/**
+ * @brief [ContentHashCacheTest] 파생물 폴더(DDC · 캐시)의 자기 쓰기는 입력을 쓴 횟수에 들지 않고, 그 밖의 쓰기와 비우기는 든다.
+ * @details 이 횟수가 오르면 셰이더 입력 해시의 기억(`ShaderCompileSession`)을 모두 버린다. 변이: 파생물도 세면 첫 단언이 진다.
+ */
+SW_TEST_CASE( ContentHashCacheTest, DerivedDataWritesAreNotSourceWrites )
+{
+    ContentHashCacheSubsystem cache;
+    const uint64              initial = cache.getWriteSerial();
+    cache.recordOwnWrite( ProcessRoots::get()._cache.join( "UnitTest/DerivedDataWritesAreNotSourceWrites.bin" ) ); // 알림만 준다 — 공용 캐시 폴더에 파일을 만들지 않는다
+    SW_EXPECT_EQUAL( initial, cache.getWriteSerial() );
+    cache.recordOwnWrite( test::TestRunner::makeScratchPath( "source.hlsli" ) );
+    const uint64 afterSource = cache.getWriteSerial();
+    SW_EXPECT_NOT_EQUAL( initial, afterSource );
+    cache.clear();
+    SW_EXPECT_NOT_EQUAL( afterSource, cache.getWriteSerial() );
 }
 
 /**
