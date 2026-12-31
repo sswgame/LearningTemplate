@@ -628,6 +628,14 @@ namespace sw
         uint32 _maxExtraViewCount{};
 
         /**
+         * @brief 한 프레임에 그리는 미리보기 씬 뷰(에디터 툴 창)의 수입니다. 0 이면 보이는 뷰를 모두 매 프레임 그린다. 넘치면 가장 오래 기다린 뷰부터 돌아가며 그린다(`RenderPacketBuilder::ScenePreviews`).
+         * @details 미리보기 하나가 주 화면만 한 렌더 스레드 비용이라 창 수만큼 프레임이 길어진다. 언리얼 에디터가 실시간이 아닌 뷰포트를 프레임마다 하나씩 다시 그리는 자리다.
+         *          처음 보인 뷰와 타깃이 바뀐 뷰(창 크기 조절)는 이 수와 상관없이 그 프레임에 그린다 — 빈 타깃이 보이지 않게 한다.
+         */
+        PROPERTY( Required, Min = 0 )
+        uint32 _maxPreviewViewsPerFrame{};
+
+        /**
          * @brief 씬 메시 정점 풀(`GPUMeshVertexPool`)의 정점 상한입니다. 인덱스 상한은 이 값의 세 배다. 넘친 메시는 자기 버퍼로 그린다(멀티 드로우에 묶이지 않는다).
          * @details 4M 정점 × 44 바이트(Packed — 위치 12 + 속성 32) = 176MB, 인덱스 12M × 4 바이트 = 48MB 다. 메모리 태그 예산(`EngineConfig::_memoryBudget`)과 함께 정한다.
          */

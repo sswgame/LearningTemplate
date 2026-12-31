@@ -65,12 +65,11 @@ namespace sw::editor
                 return CaptureReadiness::countPendingSceneJobs( &manager ) > sharedJobCount;
             }
 
-            /** @brief 씬 키 @p sceneKey 를 그린 렌더러가 지난 프레임에 그리지 못하고 버린 배치가 있는지입니다 — 기다려도 대상이 빠진 그림이다. 지난 프레임에 그리지 않았으면 false 입니다. */
-            static bool hasFailedBatch( SceneKey sceneKey )
+            /** @brief 렌더 스레드가 지난 프레임에 씬 키 @p sceneKey 를 그린 결과입니다. 그리지 않았으면(미리보기 예산이 다른 뷰를 골랐다) 없음입니다. */
+            static optional<RenderThread::SceneReadiness> findReadiness( SceneKey sceneKey )
             {
-                const RenderThread* const                    pRenderThread = editor::EditorSubsystem::findSubsystem<RenderThread>();
-                const optional<RenderThread::SceneReadiness> readiness     = pRenderThread != nullptr ? pRenderThread->findSceneReadiness( sceneKey ) : nullopt;
-                return readiness.has_value() && readiness->_failedCount != 0;
+                const RenderThread* const pRenderThread = editor::EditorSubsystem::findSubsystem<RenderThread>();
+                return pRenderThread != nullptr ? pRenderThread->findSceneReadiness( sceneKey ) : nullopt;
             }
         };
     } // namespace
@@ -333,7 +332,9 @@ namespace sw::editor
 
         // 타깃은 청한 다음 프레임에 생긴다 — 그 전에는 낸 뷰가 없다.
         const bool bImageDrawn = _viewport.getRenderTarget() != 0 && _viewport.getSubmittedFrameCount() > 0 && _viewport.isImageReady() && CaptureReadiness::isCompilingShaders( *_viewport.getSceneKey() ) == false;
-        if ( _job->_drawnFrames.record( bImageDrawn, EditorRenderedThumbnailCacheInternal::hasFailedBatch( *_viewport.getSceneKey() ) ) )
+        // 그리지 않은 프레임은 세지도, 처음으로 되돌리지도 않는다 — 다른 미리보기와 번갈아 그리는 동안에는 이어진 프레임이 없다.
+        const optional<RenderThread::SceneReadiness> readiness = EditorRenderedThumbnailCacheInternal::findReadiness( *_viewport.getSceneKey() );
+        if ( readiness.has_value() && _job->_drawnFrames.record( bImageDrawn, readiness->_failedCount != 0 ) )
         {
             finishJob( _job->_drawnFrames._bFailed ? AsyncLoadState::Failed : AsyncLoadState::Ready ); // 버린 배치의 까닭(셰이더 · PSO)은 렌더러가 오류로 남겼다
             return;

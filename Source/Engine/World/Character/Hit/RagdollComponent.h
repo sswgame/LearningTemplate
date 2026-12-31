@@ -141,13 +141,27 @@ namespace sw
 
     protected:
         void onPhysicsFrameBegin( const FixedStepContext& context );
-        void onPrePhysicsStep( const FixedStepContext& context );
-        void onPhysicsFrameEnd( const FixedStepContext& context );
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
         /** @brief 맞음 사건(`GameObjectEvents::_hitReceived`)과 치명 사건(`_fatalHitReceived`)을 구독합니다. */
         void onRegister( GameObjectManager& manager ) override;
 
     private:
+        /** @brief 스텝 앞의 고정 스텝 훅입니다(`FixedStepBatchFunction`) — 첫 스텝의 목표 자세는 래그돌마다 나눠 구하고, 키네마틱 바디는 게임 스레드가 등록 차례로 움직입니다(바디를 깨우는 차례가 직렬과 같다). */
+        static void runPreStepBatch( const FixedStepContext& context, Component* const* ppComponent, uint32 count );
+        /** @brief 프레임 끝의 고정 스텝 훅입니다(`FixedStepBatchFunction`) — 바디 자세 읽기와 가라앉음 판정은 래그돌마다 나눠 돌리고, 저절로 일어서기는 게임 스레드가 등록 차례로 합니다(오브젝트를 옮긴다). */
+        static void runFrameEndBatch( const FixedStepContext& context, Component* const* ppComponent, uint32 count );
+        /**
+         * @brief 묶음의 래그돌마다 @p TMethod 를 한 번 부릅니다. 유닛의 월드 행렬이 깨끗한 래그돌은 워커가, 나머지는 게임 스레드가 부른다(더티 행렬을 읽으면 조상 사슬을 합성해 형제와 겹친다).
+         * @details @p TMethod 는 그 래그돌의 멤버만 쓰고 물리 씬은 읽기만 한다.
+         */
+        template <auto TMethod>
+        static void runOnWorkers( const IPhysicsScene3D& scene, Component* const* ppComponent, uint32 count );
+        /** @brief 이번 프레임의 포즈로 키네마틱 바디의 목표를, 지금 바디 자리로 시작을 정합니다(워커). */
+        void gatherKinematicTargets( const IPhysicsScene3D& scene );
+        /** @brief 키네마틱 바디를 이번 스텝의 몫만큼 목표로 움직입니다. */
+        void moveKinematicBodies( const FixedStepContext& context, IPhysicsScene3D& scene );
+        /** @brief 동적 바디의 자세를 모델 공간으로 읽고 가라앉음을 판정합니다(워커). */
+        void readPhysicsPose( const IPhysicsScene3D& scene );
         /** @brief 맞음 사건을 받습니다. 맞은 바디에 충격을 주고(쓰러진 몸에도), 그 아래에 반응과 가산 움찔을 적용합니다. 한 맞음의 충격은 이 자리에서만 준다. */
         void handleHit( const HitInfo& hit );
         /** @brief 치명 사건을 받습니다. `_bRagdollOnFatalHit` 이면 래그돌로 바꿉니다. 충격은 주지 않는다 — 죽인 맞음은 맞음 사건으로도 온다. */

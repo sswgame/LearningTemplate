@@ -3,9 +3,12 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/GPUUploadQueue.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFramePacket.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderPacketBuilder.h"
+#include "Engine/Rendering/Renderer/Frame/View/RenderViewScheduler.h"
+#include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -13,7 +16,9 @@ namespace sw
 {
     RenderPacketBuilder::ScenePreviews::ScenePreviews()
         : _listEntry{}
+        , _viewScheduler{ make_unique<RenderViewScheduler>() }
         , _pDevice{ nullptr }
+        , _scheduledFrameCount{ 0 }
     {
     }
 
@@ -35,6 +40,7 @@ namespace sw
             entry._collector->shutdown();
         }
         _listEntry.clear();
+        _viewScheduler->clear();
     }
 
     RenderPacketBuilder::ScenePreviews::ScenePreviewEntry& RenderPacketBuilder::ScenePreviews::getOrCreateEntry( SceneKey sceneKey )
@@ -57,14 +63,35 @@ namespace sw
         if ( _pDevice == nullptr )
             return; // 기동 단계가 디바이스를 주기 전이다(`initialize`)
 
-        const uint32 requestCount = MathUtil::min( views._previewViewCount, kMaxPreviewSceneView );
+        // 예산 안에서 돌아가며 그린다. 미룬 뷰는 채우지도 않는다 — 씬의 더티는 레지스트리에 남아 다음에 채울 때 받는다(`GPUSceneBuilder::populateMeshesFromScene` 의 배압과 같은 길).
+        // 그리지 않는 패킷(`FrameDrawMode::SimulationOnly`)은 렌더 스레드가 미리보기를 읽지 않아 채우지 않는다.
+        const uint32                   requestCount = packet._drawMode == FrameDrawMode::Draw ? MathUtil::min( views._previewViewCount, kMaxPreviewSceneView ) : 0u;
+        RenderViewScheduler::Candidate arrCandidate[kMaxPreviewSceneView]{};
+        uint8                          arrListed[kMaxPreviewSceneView]{};
+        uint8                          arrRender[kMaxPreviewSceneView]{};
         for ( uint32 requestIndex = 0; requestIndex < requestCount; ++requestIndex )
         {
-            const PreviewSceneView& request = views._arrPreviewView[requestIndex];
-            Scene* const            pScene  = sceneManager.findPreviewScene( request._sceneKey );
-            if ( pScene == nullptr || request._target.isValid() == false )
+            const PreviewSceneView&         request   = views._arrPreviewView[requestIndex];
+            RenderViewScheduler::Candidate& candidate = arrCandidate[requestIndex];
+            candidate._viewID                         = request._target._renderTarget.getPacked(); // 타깃이 바뀌면 처음 보는 뷰다
+            candidate._bVisible                       = request._target.isValid() && sceneManager.findPreviewScene( request._sceneKey ) != nullptr ? SW_TRUE : SW_FALSE;
+            candidate._bBudgeted                      = _viewScheduler->hasRendered( candidate._viewID ) ? SW_TRUE : SW_FALSE; // 빈 타깃은 예산과 상관없이 이번 프레임에 그린다
+        }
+        if ( requestCount > 0 )
+        {
+            RenderViewBudget budget;
+            budget._maxViewCount = engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._maxPreviewViewsPerFrame;
+            // 시계는 초가 아니라 고른 프레임 수다 — 갱신 주기를 쓰지 않으므로 늦은 차례만 정한다.
+            (void)_viewScheduler->schedule( static_cast<float64>( _scheduledFrameCount++ ), arrCandidate, requestCount, kMaxPreviewSceneView, budget, arrListed, arrRender );
+        }
+
+        for ( uint32 requestIndex = 0; requestIndex < requestCount; ++requestIndex )
+        {
+            if ( arrRender[requestIndex] == SW_FALSE )
                 continue;
-            const SceneKey sceneKey = request._sceneKey; // 찾았으면 미리보기 키다(`findPreviewScene` 이 활성 씬 키를 거른다)
+            const PreviewSceneView& request  = views._arrPreviewView[requestIndex];
+            Scene* const            pScene   = sceneManager.findPreviewScene( request._sceneKey ); // 없는 씬은 위에서 보이지 않는 뷰로 걸렀다
+            const SceneKey          sceneKey = request._sceneKey;                                  // 찾았으면 미리보기 키다(`findPreviewScene` 이 활성 씬 키를 거른다)
 
             // 저장소를 다시 쓴다 — 미리보기 패킷의 스냅샷 · 라이트 목록이 프레임마다 새로 할당되지 않게 한다.
             if ( packet._listScenePreview.size() <= packet._scenePreviewCount )

@@ -102,4 +102,53 @@ SW_TEST_CASE( RenderViewSchedulerTest, StarvedViewsGetSlotsNextFrame )
     }
 }
 
+/** @brief [RenderViewSchedulerTest] 그린 적 없는 뷰만 예산에서 빼면(미리보기 씬 뷰) 처음 본 뷰는 바로 모두 그리고, 그 뒤는 프레임마다 하나씩 번갈아 그린다 */
+SW_TEST_CASE( RenderViewSchedulerTest, RenderedViewsShareTheBudgetAndNewViewsDrawAtOnce )
+{
+    RenderViewScheduler scheduler;
+    RenderViewBudget    budget;
+    budget._maxViewCount = 1;
+    float64    now       = 0.0;
+    const auto drawFrame = [&scheduler, &budget, &now]( const vector<uint64>& listViewID ) -> vector<uint64>
+    {
+        vector<RenderViewScheduler::Candidate> listCandidate( listViewID.size() );
+        for ( size_t index = 0; index < listViewID.size(); ++index )
+        {
+            listCandidate[index]._viewID    = listViewID[index];
+            listCandidate[index]._bBudgeted = scheduler.hasRendered( listViewID[index] ) ? SW_TRUE : SW_FALSE;
+        }
+        vector<uint8> listListed( listViewID.size(), SW_FALSE );
+        vector<uint8> listRender( listViewID.size(), SW_FALSE );
+        (void)scheduler.schedule( now, listCandidate.data(), static_cast<uint32>( listCandidate.size() ), RenderViewSchedulerTestUtil::kMaxListed, budget, listListed.data(), listRender.data() );
+        now += 1.0;
+        vector<uint64> listDrawn;
+        for ( size_t index = 0; index < listViewID.size(); ++index )
+        {
+            if ( listRender[index] != SW_FALSE )
+                listDrawn.push_back( listViewID[index] );
+        }
+        return listDrawn;
+    };
+
+    SW_EXPECT_FALSE( scheduler.hasRendered( 1 ) );
+    SW_EXPECT_EQUAL( size_t{ 2 }, drawFrame( { 1, 2 } ).size() );
+    SW_EXPECT_TRUE( scheduler.hasRendered( 1 ) );
+    const vector<uint64> listFirst  = drawFrame( { 1, 2 } );
+    const vector<uint64> listSecond = drawFrame( { 1, 2 } );
+    const vector<uint64> listThird  = drawFrame( { 1, 2 } );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listFirst.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listSecond.size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listThird.size() );
+    SW_EXPECT_TRUE( listFirst[0] != listSecond[0] );
+    SW_EXPECT_EQUAL( listFirst[0], listThird[0] );
+
+    // 새 뷰는 예산을 쓰지 않는다 — 기다리던 뷰도 같은 프레임에 그린다.
+    SW_EXPECT_EQUAL( size_t{ 2 }, drawFrame( { 1, 2, 3 } ).size() );
+    SW_EXPECT_TRUE( scheduler.hasRendered( 3 ) );
+
+    // 후보에서 빠진 뷰(창을 닫았다)는 잊어, 다시 보이면 처음 본 뷰다.
+    (void)drawFrame( { 1 } );
+    SW_EXPECT_FALSE( scheduler.hasRendered( 3 ) );
+}
+
 SW_TEST_FILE_END()
