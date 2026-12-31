@@ -736,6 +736,15 @@ namespace sw
         void recordPassBody( RenderGraphExecutionContext& context, const Node& node, const vector<RenderGraphResourceAccess>& listAccess, BarrierBatch& batch, IRHICommandList* pCmdList ) const;
         /** @brief 문맥을 비우고 들인 자원 @p listImported 의 버퍼 처음 접근을 심습니다. */
         static void seedImportedAccesses( RenderGraphExecutionContext& context, const vector<RenderGraphResourceAccess>& listImported );
+        /**
+         * @brief 제 리스트에 따로 기록하는 실행(조각 · 굳힌 실행)을 엽니다 — 문맥을 비우고, 리스트 뒤에서 쓸 읽기 접근 들인 버퍼를 들인 접근으로 @p list 에 요청합니다.
+         * @param forEachPass `visit( listAccess, offset )` 를 실행 차례로 리스트의 마지막 패스까지 부른다. offset 은 리스트의 첫 패스에서 0, 앞 패스는 음수다.
+         * @details 병렬 기록 리스트는 첫 전이를 시작 상태로 받는다(`RHIListTrackedState`). 장면을 그리는 패스는 컬링 인자 · 가시 목록을 선언하지 않고 들인 접근에 기대어 그리므로,
+         *          요청하지 않으면 같은 리스트가 뒤에 UAV 로 옮기는 전이가 시작 상태로 삼켜져 앞의 간접 그리기가 UAV 상태에서 돈다.
+         */
+        template <typename FnForEachPass>
+        void beginSeparateList( const vector<RenderGraphResourceAccess>& listImported, RenderGraphExecutionContext& context, BarrierBatch& batch, IRHICommandList& list,
+                                FnForEachPass&& forEachPass ) const;
         /** @brief @p outBatch 를 비우고, 처음 접근과 다른 접근으로 남은 들인 자원 @p listImported 를 되돌리는 전이를 모읍니다(마지막 패스 뒤). */
         static void collectReturnBarriers( RenderGraphExecutionContext& context, const vector<RenderGraphResourceAccess>& listImported, BarrierBatch& outBatch );
         /** @brief 레벨 @p level 의 패스 @p passIndex 가 자원을 읽거나 썼음을 수명 표에 적습니다. 처음 보는 자원이면 항목을 만듭니다. */

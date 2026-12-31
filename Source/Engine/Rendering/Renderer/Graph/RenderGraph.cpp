@@ -281,6 +281,14 @@ namespace sw
             void record()
             {
                 _pCommandList->beginCommandList();
+                _pGraph->beginSeparateList( _pGraph->_listImportedResource, _context, _barrierBatch, *_pCommandList, [this]( auto&& visit )
+                {
+                    const vector<ParallelScratch::PassEntry>& listEntry = _pGraph->_pParallelScratch->_listEntry;
+                    for ( size_t entryIndex = 0; entryIndex < _lastEntry; ++entryIndex )
+                    {
+                        visit( *listEntry[entryIndex]._pListAccess, static_cast<int64>( entryIndex ) - static_cast<int64>( _firstEntry ) );
+                    }
+                } );
                 _pGraph->recordEntries( _firstEntry, _lastEntry, _context, _barrierBatch, *_pCommandList );
                 _closed = _pCommandList->closeCommandList();
             }
@@ -700,6 +708,42 @@ namespace sw
         }
     }
 
+    template <typename FnForEachPass>
+    void RenderGraph::beginSeparateList( const vector<RenderGraphResourceAccess>& listImported, RenderGraphExecutionContext& context, BarrierBatch& batch, IRHICommandList& list,
+                                         FnForEachPass&& forEachPass ) const
+    {
+        context.reset();
+        batch.clear();
+        for ( const RenderGraphResourceAccess& imported : listImported )
+        {
+            // 선언 없이 읽는 패스는 읽기로 들인 버퍼에만 있다. 비동기 컴퓨트가 아직 쓰는 것은 조인 전에 옮기지 않는다.
+            const bool bReadImport = imported._viewable == RHIViewableType::Buffer && RenderGraphResourceAccess::isRenderGraphWriteAccess( imported._access ) == false;
+            const bool bPending    = _pAsyncProducer != nullptr && _pAsyncProducer->isPendingResource( imported._resource );
+            if ( bReadImport == false || bPending )
+                continue;
+            // 이 리스트의 첫 패스 뒤에서 쓰는 패스가 있고, 리스트 앞에서는 아무도 쓰지 않았을 때만 요청한다(앞에서 썼으면 들인 접근에 있다고 볼 수 없다).
+            bool bWrittenBefore = false;
+            bool bWrittenLater  = false;
+            bool bFirstDeclares = false;
+            forEachPass( [&]( const vector<RenderGraphResourceAccess>& listAccess, int64 offset )
+            {
+                for ( const RenderGraphResourceAccess& access : listAccess )
+                {
+                    if ( access._resource != imported._resource )
+                        continue;
+                    const bool bWrite = RenderGraphResourceAccess::isRenderGraphWriteAccess( access._access );
+                    bWrittenBefore    = bWrittenBefore || ( offset < 0 && bWrite );
+                    bFirstDeclares    = bFirstDeclares || offset == 0;
+                    bWrittenLater     = bWrittenLater || ( offset > 0 && bWrite );
+                }
+            } );
+            const bool bNeedsEntryRequest = bWrittenLater && bFirstDeclares == false;
+            if ( bNeedsEntryRequest && bWrittenBefore == false )
+                requestBarrier( context, imported, batch );
+        }
+        issueBarriers( context, batch, &list );
+    }
+
     void RenderGraph::recordPassBody( RenderGraphExecutionContext& context, const Node& node, const vector<RenderGraphResourceAccess>& listAccess, BarrierBatch& batch,
                                       IRHICommandList* pCmdList ) const
     {
@@ -892,7 +936,18 @@ namespace sw
 
     void RenderGraph::recordRun( PreparedRun& run, RenderGraphExecutionContext& context, IRHICommandList& list ) const
     {
-        seedImportedAccesses( context, run._listImportedResource );
+        beginSeparateList( run._listImportedResource, context, run._barrierBatch, list, [&run]( auto&& visit )
+        {
+            int64 offset = 0; // 리스트의 첫 패스에서 0
+            for ( const vector<PlanPass>& listLevelPass : run._pPlan->_listLevel )
+            {
+                for ( const PlanPass& pass : listLevelPass )
+                {
+                    visit( pass._listAccess, offset );
+                    ++offset;
+                }
+            }
+        } );
         recordPlan( *run._pPlan, run._listImportedResource, context, run._barrierBatch, &list, nullptr );
     }
 
@@ -1430,14 +1485,11 @@ namespace sw
         ParallelScratch&                      scratch    = *_pParallelScratch;
         vector<ParallelScratch::RecordChunk>& listChunk  = scratch._listChunk;
         const size_t                          chunkCount = scratch._listChunkFirstEntry.size();
-        beginExecution( listChunk[0]._context );
         scratch._listRecordTask.clear();
         for ( size_t chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
             ParallelScratch::RecordChunk& chunk = listChunk[chunkIndex];
-            if ( chunkIndex > 0 )
-                chunk._context.reset();
-            chunk._context._pUserData = context._pUserData;
+            chunk._context._pUserData           = context._pUserData;
             scratch._listRecordTask.push_back( SW_DELEGATE_METHOD( TaskDelegate, &ParallelScratch::RecordChunk::record, &chunk ) );
         }
         recordOnWorkers( taskManager, device, scratch._listRecordTask );

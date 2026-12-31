@@ -1744,6 +1744,40 @@ SW_TEST_CASE( RenderGraphTest, PreparedRunKeepsItsPlanAfterThePlanCacheIsCleared
 }
 
 /**
+ * @brief [RenderGraphTest] 따로 기록하는 리스트는 뒤에서 쓸 읽기 접근 들인 버퍼를 앞에 요청한다
+ * @details 병렬 기록 리스트는 첫 전이를 시작 상태로 받는다. 요청이 빠지면, 선언 없이 간접 인자로 읽은 버퍼를 같은 리스트가 뒤에 UAV 로 옮길 때 그 전이가 삼켜져
+ *          앞의 간접 그리기가 UAV 상태에서 돈다(DX12 검증 527 · 538). 변이: 요청을 빼면 첫 단언이 진다.
+ */
+SW_TEST_CASE( RenderGraphTest, SeparatelyRecordedListRequestsImportsItWritesLater )
+{
+    const hashed_string args( "CullArgs" );
+    RHIStructuredBuffer buffer{};
+    buffer._buffer           = RHIBufferHandle{ 51 };
+    buffer._elementSize      = 20;
+    buffer._capacityElements = 4;
+    RenderGraphImportedResourceTable table;
+    table.registerBuffer( args, 0, buffer, RenderGraphAccess::IndirectArgs );
+
+    ManualClock clock{ MonotonicMilliseconds{ 0 } };
+    RenderGraph graph;
+    // 첫 패스는 인자 버퍼를 선언하지 않는다 — 장면을 그리는 패스처럼 들인 접근에 기댄다. 둘째는 2 단계 가림의 뒤 단계처럼 쓴다.
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Draw" ), { RenderGraphRenderTarget{ hashed_string( "Color" ) } }, makeTimedPass( clock, kLongPassCost ) ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Late" ), { RenderGraphRenderTarget{ hashed_string( "Color" ) }, RenderGraphBufferUAV{ args } }, makeTimedPass( clock, kLongPassCost ) ) );
+    graph.importResources( table );
+    SW_REQUIRE_TRUE( graph.compile() );
+    recordIssuedBarriers( graph );
+
+    RenderGraph::PreparedRun run;
+    SW_REQUIRE_TRUE( graph.prepareRun( run ) );
+    test::FakeRHICommandList    cmd( 0 );
+    RenderGraphExecutionContext context;
+    graph.recordRun( run, context, cmd );
+    SW_REQUIRE_FALSE( cmd._listNote.empty() );
+    SW_EXPECT_TRUE( cmd._listNote[0]._resource == args );
+    SW_EXPECT_EQUAL( static_cast<uint32>( RenderGraphAccess::IndirectArgs ), cmd._listNote[0]._access );
+}
+
+/**
  * @brief [RenderGraphTest] 이름이 원본으로 바뀌어 한 레벨에서 같은 자원을 다르게 읽게 되면 레벨을 가른다 — 병렬로 기록해도 전이가 패스마다 맞다
  * @details 컴퓨트 패스(UAV 읽기)와 그리기 패스(셰이더 읽기)가 꺼진 효과 뒤에서 같은 원본을 읽는 모양이다. 결함이면 레벨의 전이 하나가 둘 중 하나의 상태만 맞춘다.
  *          변이: 작은 레벨로 가르지 않으면 원본의 UAV 전이가 하나도 나가지 않거나 셰이더 읽기가 빠져 진다.
