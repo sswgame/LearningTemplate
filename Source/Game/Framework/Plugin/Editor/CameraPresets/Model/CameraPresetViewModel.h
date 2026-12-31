@@ -70,7 +70,7 @@ namespace sw::editor
         [[nodiscard]] bool takeViewportPose( const float2& imageSize, ViewportPose& outPose );
 
         /**
-         * @brief 고른 프리셋의 `<View>` 수 칸 @p attribute(`CameraViewDef` 의 `_distance` · `_pitch` · `_yaw` 속성 이름)에 @p value 를 적습니다. `<View>` 가 없으면 더한다.
+         * @brief 고른 프리셋의 `<View>` 수 칸 @p attribute(`CameraViewDef` 의 `_distance` · `_pitch` · `_yaw` · `_referenceHeight` 속성 이름)에 @p value 를 적습니다. `<View>` 가 없으면 더한다.
          * @details 각(pitch · yaw)의 글은 도다. 범위 밖 값(음수 거리)은 로더가 거절해 넣지 않는다. 고른 프리셋이 없으면 false 입니다.
          */
         [[nodiscard]] bool setViewNumber( string_view attribute, float32 value );

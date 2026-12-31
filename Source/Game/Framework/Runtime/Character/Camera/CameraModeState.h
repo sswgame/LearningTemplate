@@ -45,6 +45,14 @@ namespace sw
         PROPERTY( NoSave )
         SplinePath _dollyPath{}; ///< 돌리 레일 곡선. 처음 평가할 때 `<Dolly>` 의 점으로 한 번 만든다
         PROPERTY( RuntimeState )
+        quaternion _springTargetRotation{}; ///< 회전 스프링이 지난 스텝에 따라간 목표
+        PROPERTY( RuntimeState )
+        float3 _springTargetPosition{}; ///< 위치 스프링이 지난 스텝에 따라간 목표(월드)
+        PROPERTY( RuntimeState )
+        float3 _springVelocity{}; ///< 위치 스프링의 속도(월드, m/s)
+        PROPERTY( RuntimeState )
+        float3 _springAngularVelocity{}; ///< 회전 스프링의 속도(월드 회전 벡터, rad/s)
+        PROPERTY( RuntimeState )
         float3 _panOffset{}; ///< 이동 키가 옮긴 초점(월드)
         PROPERTY( RuntimeState )
         float3 _previousFocus{}; ///< 지난 프레임의 대상 초점. look-ahead 가 속도를 구할 때 쓴다
@@ -73,6 +81,8 @@ namespace sw
         PROPERTY( RuntimeState )
         float32 _armLength{ -1.0f }; ///< 스프링 암의 지금 길이. 음수면 아직 없음
         PROPERTY( RuntimeState )
+        float32 _armVelocity{ 0.0f }; ///< 스프링 암 길이가 바뀌는 속도(m/s)
+        PROPERTY( RuntimeState )
         float32 _aimYaw{ 0.0f }; ///< 프레이밍이 정한 조준 요
         PROPERTY( RuntimeState )
         float32 _aimPitch{ 0.0f }; ///< 프레이밍이 정한 조준 피치
@@ -89,6 +99,8 @@ namespace sw
 
         /** @brief 새로 시작합니다. 프리셋을 켤 때 부릅니다. */
         void reset() { *this = CameraModeState{}; }
+        /** @brief 감쇠 스프링을 @p pose 에 멈춘 채로 다시 시작합니다. 화면이 포즈에 바로 붙을 때 부릅니다. */
+        SW_GAME_API void restartDamping( const CameraPose& pose );
 
         // 아래는 상태 @p inoutState 를 마지막 인자로 받는 정적 함수다. 프리셋 · 대상 · 시간이 앞에 오는 계산 순서를 그대로 둔다.
         /**
@@ -106,6 +118,7 @@ namespace sw
          *          계산 순서는 다음과 같다.
          *          줌과 그룹 맞추기, 각(프리셋과 입력과 훑기를 더하고 피치는 제약으로 자름), 피벗(모드별로 look-ahead, 팬, 직교 초점 상자),
          *          위치(피벗에서 거리만큼 뒤), 스프링 암, 프레이밍(조준), 카메라 상자 순이다.
+         *          피벗 오프셋에는 `CameraViewDef::computeOffsetScale`, 원근 거리에는 `computeTargetScale` 을 곱한다.
          */
         [[nodiscard]] SW_GAME_API static CameraPose evaluate( const CameraPresetDef& def, const CameraTarget& target, float32 deltaTime, CameraModeState& inoutState,
                                                               const ICameraCollisionProbe* pProbe );

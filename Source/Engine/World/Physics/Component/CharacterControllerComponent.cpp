@@ -961,6 +961,12 @@ namespace sw
         return 2.0f * ( capsule._halfHeight + capsule._radius );
     }
 
+    float32 CharacterControllerComponent::getScaledStandingHeight() const
+    {
+        const PhysicsShapeScale scale = PhysicsComponent::computeShapeScale3D( _worldScale );
+        return 2.0f * ( _halfHeight * scale._halfHeight + _radius * scale._capsuleRadius );
+    }
+
     void CharacterControllerComponent::releasePhysics( ScenePhysicsSubsystem& physics )
     {
         if ( _character.isValid() == false )

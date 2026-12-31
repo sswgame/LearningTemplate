@@ -27,13 +27,24 @@ namespace sw
         bool _bActive{ true };
     };
 
+    /** @brief `camera.preset` 의 칸입니다(`camera.preset(thirdperson)`). */
+    REFLECT()
+    struct CameraPresetActionParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Camera preset id the view switches to (blended by the catalog's blend table)" )
+        hashed_string _preset{};
+    };
+
     namespace
     {
         /**
-         * @brief 대상을 따라가는 화면 카메라의 상황을 켜거나 끕니다. 안에 있는 동안만 켜는 것은 `CameraContextVolumeComponent` 다.
+         * @brief 대상을 따라가는 화면 카메라마다 @p apply 를 부릅니다. 하나라도 참이면 성공입니다.
          * @details 보이는 것만 바꾸므로 월드마다 한다. 그 월드의 화면이 대상을 따라가지 않으면(원격 플레이어의 폰) 실패다.
          */
-        ActionResult runCameraContext( ActionContext& context, const CameraContextActionParams& params )
+        template <typename TApply>
+        ActionResult applyToViewDirectors( const ActionContext& context, TApply apply )
         {
             const GameObject* const        pTarget  = context._world.find<ActionTargetContextKey>();
             const GameObjectManager* const pManager = pTarget != nullptr ? pTarget->getManager() : nullptr;
@@ -43,13 +54,28 @@ namespace sw
             for ( CameraDirectorComponent* const pDirector : pManager->getComponentRegistry().getAll<CameraDirectorComponent>() )
             {
                 if ( pDirector->isFollowing( pTarget->getHandle() ) && pDirector->isViewDirector( *pManager ) )
-                    bDone = pDirector->setContext( params._context, params._bActive ) || bDone;
+                    bDone = apply( *pDirector ) || bDone;
             }
             return bDone ? ActionResult::Succeeded : ActionResult::Failed;
+        }
+
+        /** @brief 화면 카메라의 상황을 켜거나 끕니다. 안에 있는 동안만 켜는 것은 `CameraContextVolumeComponent` 다. */
+        ActionResult runCameraContext( ActionContext& context, const CameraContextActionParams& params )
+        {
+            return applyToViewDirectors( context, [&params]( CameraDirectorComponent& director )
+            { return director.setContext( params._context, params._bActive ); } );
+        }
+
+        /** @brief 화면 카메라의 선택 프리셋을 바꿉니다(문 · 텔레포트의 진입 동작이 쓴다). 지금 시점 규칙이 허용하지 않으면 실패다. 안에 있는 동안만 바꾸는 것은 `CameraContextVolumeComponent` 다. */
+        ActionResult runCameraPreset( ActionContext& context, const CameraPresetActionParams& params )
+        {
+            return applyToViewDirectors( context, [&params]( CameraDirectorComponent& director )
+            { return director.selectPreset( params._preset ); } );
         }
     } // namespace
 
     SW_GAME_ACTION( CameraContext, "camera.context", CameraContextActionParams, &runCameraContext );
+    SW_GAME_ACTION( CameraPreset, "camera.preset", CameraPresetActionParams, &runCameraPreset );
 } // namespace sw
 
 #include "CameraGameActions.cpp.gen.inl"

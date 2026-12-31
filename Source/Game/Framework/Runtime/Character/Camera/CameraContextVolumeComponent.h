@@ -11,6 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
+#include "Game/Framework/Runtime/Character/Camera/CameraViewRules.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -21,8 +22,9 @@ namespace sw
 
     /**
      * @class CameraContextVolumeComponent
-     * @brief 화면을 모는 디렉터(`CameraDirectorComponent::isViewDirector`)가 따라가는 오브젝트가 들어오면 그 디렉터의 상황 `_context` 를 붙들고(`CameraDirectorComponent::holdContext`), 나가면 놓습니다.
-     * @details 시네머신 트리거 동작 · 언리얼 카메라 볼륨 자리다. 어느 프리셋으로 바꿀지는 카탈로그의 상황 표가 정하고 볼륨은 이름만 붙든다.
+     * @brief 화면을 모는 디렉터(`CameraDirectorComponent::isViewDirector`)가 따라가는 오브젝트가 들어오면 그 디렉터의 상황 `_context` 와 시점 규칙 `_view` 를 붙들고(`CameraDirectorComponent::holdContext`), 나가면 놓습니다.
+     * @details 시네머신 트리거 동작 · 언리얼 카메라 볼륨 자리다. 고른 시점마다 다르게 바꾸려면 상황 이름을(바꿀 프리셋은 카탈로그의 상황 표가 정한다),
+     *          무엇을 골랐든 한 프리셋으로 보이거나 고를 시점을 좁히려면 시점 규칙을 적는다. 둘 다 비면 시작할 때 오류다.
      *          기준이 "로컬 플레이어의 폰" 이 아니라 "디렉터가 따라가는 것" 이라 분할 화면 · 관전 · 자동 플레이가 같은 규칙이다. 안에 선 채 따라가는 대상이 바뀌어도 맞춘다.
      *          붙든 것은 볼륨마다 따로라 같은 상황의 볼륨이 겹치면 마지막 볼륨을 나갈 때 꺼지고(방 둘을 잇는 문턱에서 깜박이지 않는다), 동작(`camera.context`)이 켠 것은 끄지 않는다.
      *          "안" 은 겹침이든 거리든 같은 규칙이다 — 활성자 태그가 맞고 디렉터가 따라가는 것(대상 · 그룹). 안에서 나타난 것도 안에 있는 것이라 `_bIgnoreSpawnInside` 는 진입 동작만 거른다.
@@ -40,6 +42,9 @@ namespace sw
 
         /** @brief 켤 상황 이름을 정합니다. 코드로 만든 볼륨 · 테스트가 씁니다. 씬에 놓은 볼륨은 PROPERTY 가 채웁니다. */
         void setContext( const hashed_string& context ) { _context = context; }
+        /** @brief 안에 있는 동안 걸 시점 규칙을 정합니다. 코드로 만든 볼륨 · 테스트가 씁니다. */
+        void setView( const CameraViewRules& view ) { _view = view; }
+        void onBeginPlay() override;
         void onEndPlay() override;
         /** @brief 안에 무엇이 있거나 붙든 상황이 있으면 틱 뒤에 디렉터를 맞춥니다. */
         void onTick( TickContext& context ) override;
@@ -62,8 +67,10 @@ namespace sw
         void releaseIfInactive();
 
     private:
-        PROPERTY( Required, Category = "Camera", DisplayName = "Context", Tooltip = "Camera context name (<Context> of the preset catalog) kept on while the followed object is inside" )
+        PROPERTY( Category = "Camera", DisplayName = "Context", Tooltip = "Camera context name (<Context> of the preset catalog) kept on while the followed object is inside; empty when only View is used" )
         hashed_string _context{};
+        PROPERTY( Category = "Camera", DisplayName = "View", Tooltip = "Camera preset shown, or the presets the player may choose from, while the followed object is inside" )
+        CameraViewRules _view{};
         PROPERTY( RuntimeState, Category = "Camera", DisplayName = "Occupants", Tooltip = "Bodies inside (runtime)" )
         vector<GameObjectHandle> _listOccupant{};
         PROPERTY( NoSave )

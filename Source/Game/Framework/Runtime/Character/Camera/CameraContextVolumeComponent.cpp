@@ -20,6 +20,13 @@ namespace sw
         setOnce( false ); // 진입 동작도 들어올 때마다 부른다
     }
 
+    void CameraContextVolumeComponent::onBeginPlay()
+    {
+        TriggerComponent::onBeginPlay();
+        if ( _context.empty() && _view.empty() )
+            SW_LOG_ERROR_ID( "CameraContextVolume.NothingToHold", "'%#' 의 카메라 볼륨에 상황(_context)도 시점 규칙(_view)도 없다 - 들어가도 아무 일이 없다", getOwnerName().c_str() );
+    }
+
     void CameraContextVolumeComponent::onEndPlay()
     {
         _listOccupant.clear();
@@ -87,7 +94,7 @@ namespace sw
         {
             if ( containsFollowed( *pDirector, manager ) && pDirector->isViewDirector( manager ) )
             {
-                pDirector->holdContext( getHandle(), _context );
+                pDirector->holdContext( getHandle(), _context, _view );
                 _bHoldsContext = true;
             }
             else

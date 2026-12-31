@@ -17,6 +17,7 @@ namespace sw
 {
     class CameraComponent;
     struct CameraDampingDef;
+    struct CameraModeState;
     struct CameraShakeOffset;
     struct Ray;
 
@@ -86,10 +87,11 @@ namespace sw
          */
         [[nodiscard]] static CameraPose blend( const CameraPose& from, const CameraPose& to, float32 weight );
         /**
-         * @brief @p current 를 @p target 쪽으로 @p deltaTime 만큼 지수 감쇠합니다.
-         * @details 곡선은 1 - e^(-dt/시간 상수)이라서 프레임 수와 상관없이 같다. 위치와 회전만 감쇠하고 렌즈는 @p target 의 것을 쓴다.
+         * @brief @p current 를 스프링으로 @p target 쪽에 @p deltaTime 만큼 옮깁니다. 스프링의 속도와 지난 목표는 @p inoutState 에 있습니다.
+         * @details 프레임 수와 상관없이 같은 궤적이다(`CameraSpringDef`). 위치와 회전만 감쇠하고 렌즈는 @p target 의 것을 쓴다.
+         *          회전은 목표와의 차를 월드 회전 벡터(축 × 각)로 바꿔 위치와 같은 식으로 푼다.
          */
-        [[nodiscard]] static CameraPose damp( const CameraPose& current, const CameraPose& target, const CameraDampingDef& damping, float32 deltaTime );
+        [[nodiscard]] static CameraPose damp( const CameraPose& current, const CameraPose& target, const CameraDampingDef& damping, float32 deltaTime, CameraModeState& inoutState );
         /** @brief 포즈에 흔들림을 더합니다. 위치는 포즈의 축으로 더하고, 회전은 포즈 회전 뒤에(카메라 로컬) 곱합니다. */
         [[nodiscard]] static CameraPose applyShake( const CameraPose& pose, const CameraShakeOffset& offset );
         /**

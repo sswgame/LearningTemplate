@@ -9,6 +9,7 @@
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
@@ -16,6 +17,8 @@
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
 #include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
+#include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
+#include "Game/Framework/Runtime/Character/Camera/CameraViewRules.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/IntentTrackControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -714,6 +717,31 @@ SW_TEST_CASE( VehicleSeatTest, ExitButtonGetsTheDriverOffOnTheAuthority )
         SW_EXPECT_EQUAL( role == NetPeerRole::Server, pSeat->isFree() );
         manager.endPlay();
     }
+}
+
+/** @brief [VehicleSeatTest] 좌석이 가리킨 시점(`_cameraView`)은 탑승자를 따라가는 화면 카메라에 앉아 있는 동안만 걸린다 */
+SW_TEST_CASE( VehicleSeatTest, SeatViewHoldsWhileRiding )
+{
+    VehicleFixture    fixture;
+    GameObject* const pCameraObject = fixture._manager.createGameObject( hashed_string( "GameCamera" ) );
+    pCameraObject->addComponent<CameraComponent>()->setRole( CameraRole::Game );
+    CameraDirectorComponent* const pDirector = pCameraObject->addComponent<CameraDirectorComponent>();
+    pDirector->setTarget( fixture._pRider->getHandle() );
+    CameraViewRules view;
+    view._preset = CatalogKey<CameraPresetDef>( hashed_string( "eye" ) );
+    test::ReflectedFieldRead::edit<CameraViewRules>( *fixture._pSeat, "_cameraView" ) = view;
+    fixture.update();
+
+    const auto isViewFixed = [pDirector]()
+    {
+        (void)test::ReflectedMethod<hashed_string()>::call( *pDirector, "activateNextPreset" ); // 규칙을 지금 다시 접는다(카탈로그가 없어 바꿀 프리셋은 없다)
+        return test::ReflectedFieldRead::readReference<CameraViewSelection>( *pDirector, "_views" ).isFixed();
+    };
+    SW_EXPECT_FALSE( isViewFixed() );
+    SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *fixture._pRiderPawn, *fixture._pSeat ) == MountResult::Mounted );
+    SW_EXPECT_TRUE( isViewFixed() );
+    SW_REQUIRE_TRUE( VehicleSeatComponent::dismount( *fixture._pRiderPawn, false ) );
+    SW_EXPECT_FALSE( isViewFixed() );
 }
 
 // 손잡이 · 발판 자리는 탈것 공간 값이고 좌우로 벌린다. 벌림이 0 이면 그 팔다리는 IK 를 걸지 않는다.

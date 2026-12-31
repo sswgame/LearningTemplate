@@ -103,12 +103,28 @@ namespace sw
         Radians _yaw{};
         PROPERTY( Min = 0.0, Tooltip = "Distance from the pivot to the camera", Units = m )
         float32 _distance{ 10.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Character height this view was framed for; the pivot offset and the distance scale with the target's height (0: same for every size)", Units = m )
+        float32 _referenceHeight{ 0.0f };
         PROPERTY()
         CameraPresetMode _mode{ CameraPresetMode::Orbit };
         PROPERTY( Tooltip = "What a Fixed camera looks at" )
         CameraAimMode _aim{ CameraAimMode::Angles };
         PROPERTY( Tooltip = "Hide the target's head, hair and face parts from this camera (close and inspect views); FirstPerson always hides them" )
         bool _bHideTargetHead{ false };
+
+        /**
+         * @brief 키가 @p targetHeight(m)인 대상에게 거리에 곱할 배율입니다(오프셋은 `computeOffsetScale`). 기준 키를 적지 않았거나 대상의 키를 모르면(0) 1 입니다.
+         * @details 월드 자리로 읽는 오프셋(고정 시점 · 2D 의 카메라 평면 · 레일 없는 돌리)에는 곱하지 않는다. 직교 시점의 거리도 화면 크기를 바꾸지 않아 그대로다.
+         */
+        float32 computeTargetScale( float32 targetHeight ) const { return hasHeightScale( targetHeight ) ? targetHeight / _referenceHeight : 1.0f; }
+        /**
+         * @brief 피벗 오프셋에 곱할 배율입니다. 기준 키를 적은 시점은 키의 비율이고, 적지 않은 시점은 몸 배율 @p bodyScale(`IBodyScaleSource`)이라 큰 몸의 어깨 · 눈높이를 맞춥니다.
+         * @details 키에는 몸 배율이 이미 들어 있어 둘을 함께 곱하지 않는다.
+         */
+        float32 computeOffsetScale( float32 targetHeight, float32 bodyScale ) const { return hasHeightScale( targetHeight ) ? computeTargetScale( targetHeight ) : bodyScale; }
+
+    private:
+        bool hasHeightScale( float32 targetHeight ) const { return _referenceHeight > 0.0f && targetHeight > 0.0f; }
     };
 
     /**
@@ -156,16 +172,50 @@ namespace sw
         void validateRead( ValidationContext& context ) const;
     };
 
-    /** @brief 감쇠 섹션(`<Damping>`)입니다. 값은 시간 상수(초)이며, 남은 차이가 이 시간마다 1/e 로 줄고 0 이면 바로 붙습니다. 렌즈는 감쇠하지 않습니다. */
+    /**
+     * @brief 카메라가 목표를 따라가는 스프링입니다(질량 1). 강성 0 이면 바로 붙습니다.
+     * @details 언리얼 SpringArm 의 Lag Speed · Cinemachine 의 Damping 은 시간 상수 하나라 넘쳤다 돌아오는 움직임을 적지 못한다. 여기서는 강성과 감쇠비로 적는다.
+     *          프레임 동안 목표가 곧게 움직인다고 보고 운동 방정식을 그대로 푼다(적분하지 않는다). 그래서 프레임을 어떻게 나누어도 같은 궤적이고 강성이 커도 터지지 않는다.
+     *          등속 목표에는 `2 × 감쇠비 ÷ √강성` 초만큼 뒤처진다.
+     */
+    REFLECT()
+    struct SW_GAME_API CameraSpringDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0.0, Tooltip = "Pull towards the target per unit of offset (1/s2); 0 snaps" )
+        float32 _stiffness{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "1 is the fastest approach that never overshoots; below 1 it swings past the target, above 1 it creeps in" )
+        float32 _dampingRatio{ 1.0f };
+
+        /** @brief 등속 목표에 @p lag 만큼 뒤처지는 임계 감쇠 스프링입니다. */
+        [[nodiscard]] static CameraSpringDef makeCriticalDamping( Duration lag );
+
+        /**
+         * @brief @p deltaTime 만큼 나아갑니다. 그 사이 목표는 @p targetMove 만큼 옮겨 갔습니다.
+         * @param inoutOffset 들어올 때는 지난 목표에서, 나갈 때는 지금 목표에서 본 어긋남입니다.
+         * @param inoutVelocity 값의 속도(목표의 속도를 빼지 않은 것)입니다.
+         * @details 시간이 흐르지 않았으면 값은 제자리이고 어긋남만 목표가 간 만큼 바뀐다.
+         */
+        void step( float32& inoutOffset, float32& inoutVelocity, float32 targetMove, float32 deltaTime ) const;
+        void step( float3& inoutOffset, float3& inoutVelocity, const float3& targetMove, float32 deltaTime ) const;
+    };
+
+    /**
+     * @brief 감쇠 섹션(`<Damping>`)입니다. 위치와 회전이 저마다의 스프링으로 따라갑니다. 적지 않은 쪽은 바로 붙고, 렌즈는 감쇠하지 않습니다.
+     * @code
+     *     <Damping><position stiffness="100" dampingRatio="1"/><orientation stiffness="400" dampingRatio="1"/></Damping>
+     * @endcode
+     */
     REFLECT()
     struct SW_GAME_API CameraDampingDef
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0.0, Tooltip = "Time constant of the position lag; 0 snaps", Units = s )
-        Duration _positionTime{};
-        PROPERTY( Min = 0.0, Tooltip = "Time constant of the orientation lag; 0 snaps", Units = s )
-        Duration _orientationTime{};
+        PROPERTY( Tooltip = "Spring the camera position follows with" )
+        CameraSpringDef _position{};
+        PROPERTY( Tooltip = "Spring the camera orientation follows with" )
+        CameraSpringDef _orientation{};
     };
 
     /**
@@ -252,8 +302,8 @@ namespace sw
 
     /**
      * @brief 충돌 섹션(`<Collision>`)입니다. 언리얼의 SpringArm 과 Cinemachine 의 Deoccluder 에 해당합니다.
-     * @details 피벗에서 카메라까지 구를 쓸어 막히면 그 앞으로 당기고, 막힘이 풀리면 `recoverTime` 에 걸쳐 천천히 돌아간다.
-     *          당길 때는 바로 당긴다. 벽 안이 한 프레임도 보이지 않게 하려는 것이다.
+     * @details 피벗에서 카메라까지 구를 쓸어 막히면 `<pull>` 스프링으로 그 앞까지 당기고, 막힘이 풀리면 `<recover>` 스프링으로 돌아간다.
+     *          당김은 적지 않으면 바로다. 벽 안이 한 프레임도 보이지 않게 하려는 것이다.
      */
     REFLECT()
     struct SW_GAME_API CameraCollisionDef
@@ -264,8 +314,10 @@ namespace sw
         float32 _radius{ 0.2f };
         PROPERTY( Min = 0.0, Tooltip = "Closest the arm pulls in", Units = m )
         float32 _minDistance{ 0.3f };
-        PROPERTY( Min = 0.0, Tooltip = "Time constant of easing back out once the way is clear", Units = s )
-        Duration _recoverTime{ Duration::fromSeconds( 0.3 ) };
+        PROPERTY( Tooltip = "Spring the arm pulls in with when something blocks it; a stiffness of 0 pulls in at once" )
+        CameraSpringDef _pull{};
+        PROPERTY( Tooltip = "Spring the arm eases back out with once the way is clear" )
+        CameraSpringDef _recover{ CameraSpringDef::makeCriticalDamping( Duration::fromSeconds( 0.3 ) ) };
         PROPERTY( Name = "layers", Tooltip = "Physics layers that block the arm (required, like the SpringArm probe channel)" )
         vector<hashed_string> _listLayer{}; ///< 막는 물리 레이어. `<Collision>` 이 있으면 반드시 적는다(비면 프리셋을 넣지 않는 오류, 감사 G-11)
         PROPERTY( Tooltip = "Sweep the arm against the scene" )
@@ -411,7 +463,7 @@ namespace sw
      *     <Preset id="topdown">
      *         <View mode="OrthoTopDown" pitch="30" yaw="45" distance="250" offset="0,0,0"/>
      *         <Lens orthographic="true" orthoHeight="110" nearPlane="0.1" farPlane="625"/>
-     *         <Damping positionTime="0.2" orientationTime="0.1"/>
+     *         <Damping><position stiffness="100"/><orientation stiffness="400"/></Damping>
      *         <Input zoomStep="0.85" panSpeed="40" rotateStep="90"/>
      *         <Confiner zoomMin="25" zoomMax="220"/>
      *         <BlendIn curve="EaseInOut" duration="0.6"/>
@@ -473,6 +525,7 @@ namespace sw
         float3      _focus{};
         float32     _yaw{ 0.0f };
         float32     _pitch{ 0.0f };
+        float32     _height{ 0.0f };                     ///< 대상 캐릭터가 선 키(m). 0 이면 모른다(그룹 · 캐릭터가 아닌 대상)
         float32     _groupRadius{ 0.0f };                ///< 0 이면 대상 하나
         float32     _scale{ 1.0f };                      ///< 대상의 몸 배율(`IBodyScaleSource`). 대상에서 잰 오프셋에 곱해 큰 몸의 어깨 · 눈높이를 맞춘다
         float32     _aspectRatio{ kDefaultAspectRatio }; ///< 카메라 화면의 가로/세로

@@ -31,6 +31,7 @@ namespace sw
                 float3  _focus{};
                 float3  _pivot{};
                 float3  _hoverPoint{};
+                float3  _offset{}; ///< 대상 크기에 맞춘 피벗 오프셋
                 float32 _yaw{ 0.0f };
                 float32 _pitch{ 0.0f };
                 bool    _bArm{ false };     ///< 피벗에서 물러나는 모드(암이 있다)
@@ -38,7 +39,7 @@ namespace sw
             };
 
             /**
-             * @brief 줌 입력과 그룹 맞추기를 적용하고 원근 거리를 돌려줍니다. 직교면 @p inoutPose 의 화면 높이를 바꿉니다.
+             * @brief 줌 입력과 그룹 맞추기, 대상 크기 배율을 적용하고 원근 거리를 돌려줍니다. 직교면 @p inoutPose 의 화면 높이를 바꿉니다.
              * @details 그룹 맞추기는 그룹이 화면에 들어올 만큼만 늘리고 줄이지 않는다.
              */
             static float32 applyZoom( const CameraPresetDef& def, const CameraTarget& target, const CameraModeState& state, CameraPose& inoutPose );
@@ -98,7 +99,7 @@ namespace sw
                 return aim;
             }
 
-            /** @brief 스프링 암 — 피벗에서 원하는 자리까지 쓸어 막히면 당기고(바로), 풀리면 회복 시간으로 돌아간다. 쓴 길이를 돌려준다. */
+            /** @brief 스프링 암 — 피벗에서 원하는 자리까지 쓸어 막히면 당김 스프링으로, 풀리면 복귀 스프링으로 길이를 옮긴다. 쓴 길이를 돌려준다. */
             static float32 resolveArm( const CameraCollisionDef& collision, const float3& pivot, const float3& backward, float32 distance, float32 deltaTime,
                                        const ICameraCollisionProbe* pProbe, CameraModeState& inoutState )
             {
@@ -113,10 +114,17 @@ namespace sw
                         allowed = MathUtil::clamp( hitDistance, MathUtil::min( collision._minDistance, distance ), distance );
                 }
                 inoutState._bArmBlocked = bHit ? SW_TRUE : SW_FALSE;
-                if ( inoutState._armLength < 0.0f || allowed < inoutState._armLength )
-                    inoutState._armLength = allowed;
-                else
-                    inoutState._armLength += ( allowed - inoutState._armLength ) * CameraPresetCatalog::computeDampingAlpha( collision._recoverTime, deltaTime );
+                if ( inoutState._armLength < 0.0f )
+                {
+                    inoutState._armLength   = allowed;
+                    inoutState._armVelocity = 0.0f;
+                    return allowed;
+                }
+                // 막힘은 계단으로 바뀐다(벽 모서리) — 목표가 움직인 것이 아니라 어긋남이 생긴 것으로 푼다.
+                const CameraSpringDef& spring = allowed < inoutState._armLength ? collision._pull : collision._recover;
+                float32                offset = inoutState._armLength - allowed;
+                spring.step( offset, inoutState._armVelocity, 0.0f, deltaTime );
+                inoutState._armLength = MathUtil::max( 0.0f, allowed + offset ); // 넘치는 스프링도 피벗 앞으로 나가지 않는다(음수는 "아직 없음")
                 return inoutState._armLength;
             }
         };
@@ -129,6 +137,14 @@ namespace sw
             return float2{ 0.0f, 0.0f };
         direction = direction.normalized();
         return float2{ OrientationUtil::computeYaw( direction ), -MathUtil::asin( MathUtil::clamp( direction._y, -1.0f, 1.0f ) ) };
+    }
+
+    void CameraModeState::restartDamping( const CameraPose& pose )
+    {
+        _springTargetPosition  = pose._position;
+        _springTargetRotation  = pose._rotation;
+        _springVelocity        = float3{};
+        _springAngularVelocity = float3{};
     }
 
     void CameraModeState::applyInput( const CameraPresetDef& def, const CameraModeInput& input, float32 deltaTime, CameraModeState& inoutState )
@@ -194,7 +210,7 @@ namespace sw
         if ( bOrtho )
             inoutPose._orthoHeight = clampZoom( confiner, inoutPose._orthoHeight );
         else
-            distance = clampZoom( confiner, distance );
+            distance = clampZoom( confiner, distance ) * def._view.computeTargetScale( target._height ); // 줌과 그 범위는 기준 키의 값이라 자른 뒤에 곱한다
         return distance;
     }
 
@@ -242,7 +258,7 @@ namespace sw
                 inoutRig._yaw       = target._yaw + inoutRig._yaw;
                 inoutRig._pitch     = clampPitch( confiner, target._pitch + inoutRig._pitch );
                 inoutPose._rotation = quaternion::makeFromYawPitchRoll( inoutRig._yaw, inoutRig._pitch, 0.0f );
-                inoutPose._position = target._focus + rotateByYaw( view._offset * target._scale, target._yaw );
+                inoutPose._position = target._focus + rotateByYaw( inoutRig._offset, target._yaw );
                 return true;
             }
             case CameraPresetMode::ThirdPerson:
@@ -250,14 +266,14 @@ namespace sw
                 // 어깨 너머 시점이다. 대상의 시점을 따르고, 피벗(어깨)은 대상 요로 돌린 오프셋이다.
                 inoutRig._yaw   = target._yaw + inoutRig._yaw;
                 inoutRig._pitch = target._pitch + inoutRig._pitch;
-                inoutRig._pivot = target._focus + rotateByYaw( view._offset * target._scale, target._yaw ) + inoutState._lookAhead;
+                inoutRig._pivot = target._focus + rotateByYaw( inoutRig._offset, target._yaw ) + inoutState._lookAhead;
                 inoutRig._bArm  = true;
                 return false;
             }
             case CameraPresetMode::Follow:
             {
                 inoutRig._yaw        = target._yaw + inoutRig._yaw;
-                inoutRig._pivot      = inoutRig._focus + rotateByYaw( view._offset * target._scale, target._yaw );
+                inoutRig._pivot      = inoutRig._focus + rotateByYaw( inoutRig._offset, target._yaw );
                 inoutRig._hoverPoint = inoutRig._pivot;
                 inoutRig._bArm       = true;
                 inoutRig._bCompose   = true;
@@ -382,7 +398,8 @@ namespace sw
         rig._focus      = computeLookAheadFocus( framing, target, elapsed, inoutState );
         rig._yaw        = view._yaw.radians() + inputYaw;
         rig._pitch      = view._pitch.radians() + inoutState._pitchOffset;
-        rig._pivot      = rig._focus + view._offset * target._scale + inoutState._panOffset;
+        rig._offset     = view._offset * view.computeOffsetScale( target._height, target._scale );
+        rig._pivot      = rig._focus + rig._offset + inoutState._panOffset;
         rig._hoverPoint = rig._pivot;
         if ( placeByMode( def, target, inputYaw, inoutState, rig, pose ) )
             return pose;
