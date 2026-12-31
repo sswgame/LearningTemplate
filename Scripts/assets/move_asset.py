@@ -29,7 +29,7 @@ from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
 from assets.asset_guid import (CONTENT_FOLDER, ImportedFolder, LAYOUT, META_EXTENSION, find_asset_id, find_import_source_content_id, is_extracted_source,
                                make_extracted_image_folder, make_extracted_source_guid, make_import_source_id, make_meta_text, make_output_id, make_source_disk_path,
-                               parse_meta)
+                               parse_meta, read_source_bytes)
 from assets.asset_reference_scan import (FieldConfig, REDIRECT_FILE_NAME, RewriteRules, extract_references, find_working_tree_reference_problems, is_referrer,
                                          load_config, rewrite_asset_path, rewrite_config_patterns)
 
@@ -538,7 +538,7 @@ def rewrite_gltf_sources(root: Path, list_move: list[tuple[str, str]]) -> None:
     for path in _list_tree_files(root, (CONTENT_FOLDER,)):
         if not path.endswith(GLTF_SUFFIXES):
             continue
-        data = (root / path).read_bytes()
+        data = read_source_bytes(root / path)
         rewritten = _rewrite_links(map_origin.get(path, path), path, data, map_moved)
         if rewritten != data:
             (root / path).write_bytes(rewritten)
@@ -548,7 +548,7 @@ def rewrite_gltf_sources(root: Path, list_move: list[tuple[str, str]]) -> None:
 def find_gltf_problems(root: Path) -> list[str]:
     """곁 파일이 없는 glTF 원본."""
     return [f"{path}: glTF uri 가 가리키는 '{target}' 가 없다" for path in sorted(_list_tree_files(root, (CONTENT_FOLDER,))) if path.endswith(GLTF_SUFFIXES)
-            for target in _find_missing_targets(path, (root / path).read_bytes(), lambda target: (root / target).is_file())]
+            for target in _find_missing_targets(path, read_source_bytes(root / path), lambda target: (root / target).is_file())]
 
 
 def rewrite_tracked_files(root: Path, config: FieldConfig, plan: MovePlan, dry_run: bool) -> None:

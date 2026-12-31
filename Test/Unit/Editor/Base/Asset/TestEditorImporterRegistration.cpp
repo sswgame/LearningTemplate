@@ -22,7 +22,7 @@ namespace
 /** @brief [EditorImporterRegistrationTest] 명령줄 표가 부르는 id 는 모두 등록돼 있고, 제 id 로 부르는 임포터다(다른 임포터에 잇지 않는다) */
 SW_TEST_CASE( EditorImporterRegistrationTest, CommandLineImportersAreRegistered )
 {
-    for ( const string_view importerID : { string_view{ "Texture" }, string_view{ "TextureVariant" }, string_view{ "Model" }, string_view{ "Heightfield" } } )
+    for ( const string_view importerID : { string_view{ "Texture" }, string_view{ "TextureVariant" }, string_view{ "Model" }, string_view{ "Heightfield" }, string_view{ "SourceCompression" } } )
     {
         const EditorImporterRegistration* const pImporter = ImporterList::find( importerID );
         SW_REQUIRE_NOT_NULL( pImporter );

@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
@@ -76,6 +77,9 @@ namespace sw
                                                   CompressionCodecType                     codecType        = CompressionCodecType::RLE,
                                                   int32                                    compressionLevel = 0,
                                                   const CompressionCodecRegistrySubsystem* pRegistry        = nullptr );
+
+        /** @brief @p bytes 가 이 컨테이너의 매직(`CompressionHeader::kMagic`)으로 시작하면 true 입니다 — 압축본과 날 파일이 섞인 자리가 풀지 말지 가른다. 머리가 성한지는 `decompressBuffer` 가 본다. */
+        [[nodiscard]] static bool isStream( span<const uint8> bytes );
 
         /**
          * @brief 압축 스트림을 풀어 원본 바이트 버퍼를 복원합니다.

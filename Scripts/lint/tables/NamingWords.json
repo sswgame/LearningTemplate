@@ -80,6 +80,8 @@
     "_set_options",
     "SymSetOptions",
     "RequestAdapterOptions",
+    "cgltf_file_options",
+    "cgltf_memory_options",
     "cgltf_options",
     "clang_defaultDiagnosticDisplayOptions",
     "clang_defaultSaveOptions",

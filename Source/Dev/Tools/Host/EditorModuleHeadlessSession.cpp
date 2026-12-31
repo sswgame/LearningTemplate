@@ -203,10 +203,11 @@ namespace sw
         struct EditorModuleCommandletRun
         {
             // 임포트 줄이 부르는 임포터의 id(에디터 모듈의 등록 줄 `EditorImporterRegistration`)다. 글 리터럴은 템플릿 인자가 되지 못해 배열로 둔다. 모르는 id 면 에디터 모듈이 등록된 이름을 대며 실패한다.
-            static constexpr utf8 kArrTextureImporterID[]        = "Texture";
-            static constexpr utf8 kArrTextureVariantImporterID[] = "TextureVariant";
-            static constexpr utf8 kArrModelImporterID[]          = "Model";
-            static constexpr utf8 kArrHeightfieldImporterID[]    = "Heightfield";
+            static constexpr utf8 kArrTextureImporterID[]           = "Texture";
+            static constexpr utf8 kArrTextureVariantImporterID[]    = "TextureVariant";
+            static constexpr utf8 kArrModelImporterID[]             = "Model";
+            static constexpr utf8 kArrHeightfieldImporterID[]       = "Heightfield";
+            static constexpr utf8 kArrSourceCompressionImporterID[] = "SourceCompression";
 
             /** @brief 인자 @p kArgument 가운데 하나라도 주어졌으면 true 입니다(줄의 "청해졌는가"). */
             template <const CommandLineOption&... kArgument>
@@ -356,6 +357,7 @@ namespace sw
             CommandletRun::makeImportTask<CommandletRun::kArrTextureVariantImporterID, DevToolsArguments::kCookTextureVariants, DevToolsArguments::kCheckTextureVariants>(),
             CommandletRun::makeImportTask<CommandletRun::kArrModelImporterID, DevToolsArguments::kImportModels, DevToolsArguments::kCheckModels>(),
             CommandletRun::makeImportTask<CommandletRun::kArrHeightfieldImporterID, DevToolsArguments::kImportHeightfields, DevToolsArguments::kCheckHeightfields>(),
+            CommandletRun::makeImportTask<CommandletRun::kArrSourceCompressionImporterID, DevToolsArguments::kCompressSources, DevToolsArguments::kCheckCompressedSources>(),
         };
 
         /** @brief 엔진 `Headless` 단계에 올리는 줄의 판정 · 본문입니다. */

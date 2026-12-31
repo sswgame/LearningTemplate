@@ -1563,8 +1563,8 @@ namespace sw::editor
         }
         if ( FileUtil::isRegularFile( sourcePath ) )
         {
-            string existing;
-            return FileUtil::readTextFile( sourcePath, existing ).has_value() == false || string_view{ existing } != bytes;
+            vector<uint8> existing;
+            return AssetSourceLocator::readBytes( sourcePath, existing ) == false || StringUtil::viewBytes( existing ) != bytes;
         }
         return FileUtil::isRegularFile( AssetMeta::makePath( sourcePath ) ) && isExtractedSource( sourcePath ) == false;
     }

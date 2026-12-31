@@ -86,6 +86,10 @@ SW_REGISTER_ARGUMENT( CheckTextures, false, "check-textures" )
 SW_REGISTER_ARGUMENT( CookTextureVariants, false, "cook-texture-variants" )
 SW_REGISTER_ARGUMENT( CheckTextureVariants, false, "check-texture-variants" )
 
+// 원본(`Content/<도메인>/raw/`) 가운데 `DevConfig.json` `_sourceStore._listCompressedExtension` 의 파일을 제자리에서 압축한다(이름은 그대로, 임포트가 읽을 때 메모리에서 푼다) · 압축하지 않은 것이 있는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
+SW_REGISTER_ARGUMENT( CompressSources, false, "compress-sources" )
+SW_REGISTER_ARGUMENT( CheckCompressedSources, false, "check-compressed-sources" )
+
 // 모델 원본(`Content/<도메인>/raw/…/models/` 의 glTF)을 `.mesh` 로 임포트한다 · 원본과 `.mesh` 가 맞는지 보기만 한다. 에디터 모듈의 일이라 Dev 빌드에서만 된다.
 SW_REGISTER_ARGUMENT( ImportModels, false, "import-models" )
 SW_REGISTER_ARGUMENT( CheckModels, false, "check-models" )

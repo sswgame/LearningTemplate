@@ -16,6 +16,7 @@
 
 #include "Dev/Tools/Asset/AssetImportRules.h"
 
+#include "Editor/Base/Asset/AssetSourceLocator.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportGeometry.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportMaterial.h"
 #include "Editor/Base/Asset/ModelImport/ModelImporter.h"
@@ -44,6 +45,31 @@ namespace sw::editor
             {
                 if ( pAddress != nullptr )
                     Memory::free( pAddress );
+            }
+
+            /**
+             * @brief cgltf 가 바깥 버퍼(`.bin`)를 여는 자리입니다 — 압축해 둔 원본도 풀리게 `AssetSourceLocator` 로 읽습니다.
+             * @details cgltf 1.15 `cgltf_file_options::read` 의 계약(cgltf.h `cgltf_default_file_read`): `*pSize` 가 0 이면 전체, 아니면 그만큼 읽고 모자라면 io_error 다.
+             *          버퍼는 메모리 옵션으로 잡는다 — 기본 `release` 가 같은 옵션의 `free_func` 로 푼다.
+             */
+            static cgltf_result readFile( const cgltf_memory_options* pMemory, const cgltf_file_options*, const char* pPath, cgltf_size* pSize, void** ppData )
+            {
+                const AbsolutePath path = FileUtil::toDiskPath( pPath );
+                if ( FileUtil::isRegularFile( path ) == false )
+                    return cgltf_result_file_not_found;
+                vector<uint8> bytes;
+                if ( AssetSourceLocator::readBytes( path, bytes ) == false )
+                    return cgltf_result_io_error;
+                const cgltf_size size = *pSize != 0 ? *pSize : bytes.size();
+                if ( bytes.size() < size )
+                    return cgltf_result_io_error;
+                void* const pBuffer = pMemory->alloc_func( pMemory->user_data, size );
+                if ( pBuffer == nullptr )
+                    return cgltf_result_out_of_memory;
+                Memory::copy( pBuffer, bytes.data(), size );
+                *pSize  = size;
+                *ppData = pBuffer;
+                return cgltf_result_success;
             }
 
             /**
@@ -85,6 +111,7 @@ namespace sw::editor
         cgltf_options params{};
         params.memory.alloc_func = &ModelImportUtilInternal::allocate;
         params.memory.free_func  = &ModelImportUtilInternal::free;
+        params.file.read         = &ModelImportUtilInternal::readFile;
         return params;
     }
 
@@ -148,7 +175,7 @@ namespace sw::editor
             if ( path.empty() == false )
                 outListInput.push_back( path );
             vector<uint8> fileBytes;
-            const bool    bRead    = FileUtil::exists( path ) && FileUtil::readFile( path, fileBytes ).has_value();
+            const bool    bRead    = FileUtil::exists( path ) && AssetSourceLocator::readBytes( path, fileBytes );
             const size_t  fileSize = bRead ? fileBytes.size() : 0; // 못 읽은 파일도 길이 0 을 넣어 파일마다 경계가 남는다
             hasher.add( static_cast<uint64>( fileSize ) );
             hasher.add( fileBytes.data(), fileSize );

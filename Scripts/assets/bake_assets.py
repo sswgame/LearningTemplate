@@ -22,7 +22,7 @@ from common.key_tables import SchemaKey, ScriptMember
 from common.project_paths import get_project_root
 from common.run_process import ExitCode
 from common.script_command import Command, CommandError, ScriptContext
-from assets.asset_guid import GUID_REFERENCE_PREFIX, META_EXTENSION, create_guid, make_meta_text, make_output_guid, parse_meta, write_with_identity
+from assets.asset_guid import GUID_REFERENCE_PREFIX, META_EXTENSION, create_guid, make_meta_text, make_output_guid, parse_meta, read_source_bytes, write_with_identity
 
 if TYPE_CHECKING:
     import numpy as np   # 형식 주석만 — 굽는 함수만 numpy 를 들인다. 글만 보는 테스트(프리팹 글 · 인자)는 numpy 없이 돈다
@@ -57,8 +57,8 @@ def rasterize(np: ModuleType, mask: np.ndarray, uv: np.ndarray, triangles: np.nd
 
 def _read_triangles(np: ModuleType, gltf: Path, material_word: str) -> Iterator[tuple[np.ndarray, np.ndarray]]:
     """glTF 에서 머티리얼 이름에 @p material_word 가 든 프리미티브의 (UV Nx2, 삼각형 번호 Mx3)를 차례로 낸다."""
-    document = json.loads(gltf.read_text(encoding="utf-8"))
-    data = (gltf.parent / document["buffers"][0]["uri"]).read_bytes()
+    document = json.loads(read_source_bytes(gltf))
+    data = read_source_bytes(gltf.parent / document["buffers"][0]["uri"])
 
     def read(index: int) -> np.ndarray:
         accessor = document["accessors"][index]
@@ -459,7 +459,7 @@ _LOCAL_ID = re.compile(rf'<SkyComponent {_ComponentField._localID}="(\d+)"')
 def _read_hdr(path: Path) -> np.ndarray:
     """Radiance RGBE(새 RLE 형식)를 (높이, 너비, 3) 선형 float 배열로 읽는다."""
     import numpy as np
-    data = path.read_bytes()
+    data = read_source_bytes(path)
     position = data.index(b"\n\n") + 2
     line_end = data.index(b"\n", position)
     parts = data[position:line_end].split()

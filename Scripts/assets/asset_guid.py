@@ -23,6 +23,7 @@ from __future__ import annotations
 import fnmatch
 import re
 import secrets
+import struct
 import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 from pathlib import Path
@@ -51,6 +52,11 @@ REDIRECT_FILE_NAME = "redirects.xml"   # 런타임 `AssetRedirect::kFileName` �
 MODEL_FOLDER, TEXTURE_FOLDER = "models", "textures"   # C++ `ModelImporter::kImportFolder` · `TextureImporter::kImportFolder`
 GUID_LENGTH = 32
 HEX_DIGITS = frozenset("0123456789abcdef")
+
+# 압축해 둔 원본의 머리(28 바이트) — C++ `CompressionHeader`(매직 · 판 · 코덱 · 깃발 · 원본 크기 · 압축 크기 · 체크섬). 압축은 `App --compress-sources` 가 늘 Zstd 로 한다
+_COMPRESSED_MAGIC = b"SWCS"
+_COMPRESSED_HEADER = struct.Struct("<4sBBHQQI")
+_COMPRESSED_CODEC_ZSTD = 3   # C++ `CompressionCodecType::Zstd`
 
 SKIP, SIDECAR, SOURCE = "skip", "sidecar", "source"
 
@@ -185,6 +191,29 @@ def make_import_source_id(content_id: str) -> str:
 def find_import_source_content_id(source_id: str) -> str:
     """원본 id(`raw/engine/textures/a.png`)의 콘텐츠 쪽 같은 자리. 원본 도메인 아래가 아니면 빈 글 — C++ `AssetIdentityRules::findImportSourceContentID`."""
     return _find_under_domain(source_id, IMPORT_SOURCE_DOMAIN)
+
+
+def read_source_bytes(path: Path) -> bytes:
+    """임포트 원본의 바이트. 압축해 둔 원본(`App --compress-sources`)은 풀어서 준다 — C++ `AssetSourceLocator::readBytes`. 스크립트는 원본을 이것으로만 연다."""
+    data = path.read_bytes()
+    if not data.startswith(_COMPRESSED_MAGIC):
+        return data
+    try:
+        from compression import zstd
+    except ImportError:
+        raise ValueError(f"{path}: 압축해 둔 원본을 풀려면 Python 3.14 이상이 필요하다(표준 라이브러리 compression.zstd)") from None
+    if len(data) < _COMPRESSED_HEADER.size:
+        raise ValueError(f"{path}: 압축해 둔 원본의 머리가 잘렸다")
+    _, _, codec, _, size, compressed_size, _ = _COMPRESSED_HEADER.unpack_from(data)
+    if codec != _COMPRESSED_CODEC_ZSTD:
+        raise ValueError(f"{path}: 압축해 둔 원본의 코덱 {codec} 를 모른다")
+    try:
+        content = zstd.decompress(data[_COMPRESSED_HEADER.size:_COMPRESSED_HEADER.size + compressed_size])
+    except zstd.ZstdError as error:
+        raise ValueError(f"{path}: 압축해 둔 원본이 깨졌다: {error}") from error
+    if len(content) != size:
+        raise ValueError(f"{path}: 압축해 둔 원본이 {len(content)} 바이트로 풀렸다(머리는 {size})")
+    return content
 
 
 def make_source_disk_path(asset_id: str) -> str:
