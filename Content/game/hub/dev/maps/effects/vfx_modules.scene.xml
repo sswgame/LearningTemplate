@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="VfxModules">
-	<!-- 입자 모듈 시나리오(dev/game/automation/effects/vfx_modules)의 무대. 왼쪽은 CPU 방출기(CpuSwirl), 오른쪽은 GPU 방출기(GpuSwirl)이고 모듈 값이 같다
+	<!-- 입자 모듈 시나리오(dev/game/automation/effects/vfx_modules)의 무대. 왼쪽(LeftSwirl) · 오른쪽(RightSwirl) 방출기의 효과가 같다
 	     (구 생성 · 바깥쪽 속도 · 회전 · 항력 · 컬 노이즈 난류). 같은 시드이고 난류는 방출기 공간에서 읽어 두 쪽 입자가 같은 모양으로 선다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />
@@ -54,22 +54,22 @@
 				</_listComponent>
 			</GameObject>
 		</node>
-		<node id="4" name="CpuSwirl">
-			<GameObject _schemaVersion="0" _name="CpuSwirl" _bActive="true">
+		<node id="4" name="LeftSwirl">
+			<GameObject _schemaVersion="0" _name="LeftSwirl" _bActive="true">
 				<_listComponent>
 					<VFXComponent _localID="7647927963071728401" _localPosition="-1.8,1.5,2"
 					              _localRotation="0,0,0"
 					              _localScale="1,1,1"
 					              _attachOwner="None"
 					              _attachComponent="None"
-					              _effectPath="guid:99a86d9f5d0e4c6a93f1e6e69262d19c"
+					              _effectPath="guid:92ba9c3c87ce4174a153180fd6680e66"
 					              _seed="1"
 					              _bPlayOnBegin="true" />
 				</_listComponent>
 			</GameObject>
 		</node>
-		<node id="5" name="GpuSwirl">
-			<GameObject _schemaVersion="0" _name="GpuSwirl" _bActive="true">
+		<node id="5" name="RightSwirl">
+			<GameObject _schemaVersion="0" _name="RightSwirl" _bActive="true">
 				<_listComponent>
 					<VFXComponent _localID="7647927963071728401" _localPosition="1.8,1.5,2"
 					              _localRotation="0,0,0"

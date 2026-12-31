@@ -53,7 +53,7 @@ namespace sw::editor
         uint32 getEmitterCount() const { return static_cast<uint32>( _model.getEmitterRows().size() ); }
 
         /**
-         * @brief 미리보기 효과가 이번 재생에서 만든 입자 수입니다(일정에서 오므로 CPU · GPU 방출기가 같다). 미리보기 씬이 없으면 false 입니다(감시 값 `Editor.VFXPreviewParticleCount`).
+         * @brief 미리보기 효과가 이번 재생에서 만든 입자 수입니다(일정에서 온다). 미리보기 씬이 없으면 false 입니다(감시 값 `Editor.VFXPreviewParticleCount`).
          * @details GPU 방출기의 살아 있는 수는 GPU 버퍼에만 있어 게임 스레드가 모른다 — 그린 것은 감시 값 `Editor.VFXPreviewSceneFrames` 와 캡처로 본다.
          */
         [[nodiscard]] bool tryGetPreviewSpawnedParticleCount( uint64& outCount ) const;
@@ -181,11 +181,11 @@ namespace sw::editor
             _model.stopSubject( getPreviewScene() );
         EditorAutomationTags::record( "vfx.stop" );
         ImGui::SameLine();
-        // GPU 방출기의 살아 있는 입자는 GPU 버퍼에만 있다 — 이번 재생에서 만든 수(일정)와 CPU 방출기의 살아 있는 수를 따로 보인다.
+        // 살아 있는 입자는 GPU 버퍼에만 있다 — 이번 재생에서 만든 수(일정)를 보인다.
         VFXPreviewViewModel::SubjectStats stats;
         (void)_model.tryGetSubjectStats( getPreviewScene(), stats );            // 효과가 없으면 0 으로 보인다
         const uint32 spawnedCount = static_cast<uint32>( stats._spawnedCount ); // 표시용 — 한 재생에 40 억을 넘지 않는다
-        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "SpawnedCPUAlive", TextArgumentList().addInteger( "spawnedCount", static_cast<int64>( spawnedCount ) ).addInteger( "subject", static_cast<int64>( stats._cpuAliveCount ) ) ).c_str() );
+        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "SpawnedParticles", TextArgumentList().addInteger( "spawnedCount", static_cast<int64>( spawnedCount ) ) ).c_str() );
 
         // 방출기 줄마다 격리(Solo) 토글 — 켜면 그 방출기만 돈다(언리얼 Niagara 의 Isolate). 저장되는 효과는 바뀌지 않는다.
         const vector<VFXPreviewViewModel::EmitterRow>& listRow = _model.getEmitterRows();

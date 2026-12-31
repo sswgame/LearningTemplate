@@ -126,7 +126,7 @@ SW_TEST_CASE( DebugSceneStatLinesTest, LightLines )
     SW_EXPECT_EQUAL( sw::string( "2 (10 draws)" ), readValue( writer, "shadow passes" ) );
 }
 
-/** @brief [DebugSceneStatLinesTest] 재생 중인 효과 · 방출기 · CPU 입자 수 */
+/** @brief [DebugSceneStatLinesTest] 재생 중인 효과 · 방출기 · 만든 입자 수 */
 SW_TEST_CASE( DebugSceneStatLinesTest, ParticleLines )
 {
     sw::GlobalVariableInfo* const pScale = sw::engine::EngineScopeUtil::getSubsystem<sw::GlobalVariableManager>().findVariable( "gv_effectsSpawnScale" );
@@ -143,8 +143,7 @@ SW_TEST_CASE( DebugSceneStatLinesTest, ParticleLines )
     emitter._lifetimeMax  = sw::Duration::fromSeconds( 5.0 );
     sw::test::VFXTestCurve::setOverLife( emitter, sw::test::VFXTestCurve::make( 1.0f ) );
     sw::shared_ptr<sw::VFXEffectDef> pEffect = sw::make_shared<sw::VFXEffectDef>();
-    pEffect->_listEmitter.push_back( emitter );            // GPU 가 되는 방출기
-    emitter._collision._mode = sw::VFXCollisionMode::Kill; // 물리 선분 충돌은 CPU 전용
+    pEffect->_listEmitter.push_back( emitter );
     pEffect->_listEmitter.push_back( emitter );
 
     sw::GameObjectManager manager;
@@ -162,10 +161,10 @@ SW_TEST_CASE( DebugSceneStatLinesTest, ParticleLines )
     sw::DebugSceneStatLines::writeParticles( writer, manager );
     SW_EXPECT_EQUAL( sw::string( "1 (1 playing)" ), readValue( writer, "effects" ) );
     SW_EXPECT_EQUAL( sw::string( "2" ), readValue( writer, "emitters" ) );
-    SW_EXPECT_TRUE( pComponent->getCPUAliveParticleCount() > 0u );
+    SW_EXPECT_TRUE( pComponent->getSpawnedParticleCount() > 0u );
     sw::fixed_string<sw::constant::buffer::kMax32> particleText;
-    sw::formatstring( particleText, "%#", pComponent->getCPUAliveParticleCount() );
-    SW_EXPECT_EQUAL( particleText.toString(), readValue( writer, "CPU particles" ) );
+    sw::formatstring( particleText, "%#", pComponent->getSpawnedParticleCount() );
+    SW_EXPECT_EQUAL( particleText.toString(), readValue( writer, "spawned particles" ) );
 }
 
 /** @brief [DebugSceneStatLinesTest] 네트워크 대역 · 복제 셈과 세션이 없을 때 */

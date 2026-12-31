@@ -8,11 +8,11 @@
 #include "shared/lighting/light_data.hlsli"
 
 /**
- * vfx_simulate.hlsl — 입자 시뮬레이션의 GPU 쪽 (컴퓨트). CPU `VFXCPUSimulation` 과 같은 모듈 의미로 돌린다(언리얼 Niagara GPU Compute Sim).
+ * vfx_simulate.hlsl — 입자 시뮬레이션(컴퓨트)이다. 방출기 정의(VFXEmitterDef)의 모듈을 돌린다(언리얼 Niagara GPU Compute Sim).
  *
- * 그룹 하나 = 방출기 하나(디스패치 하나). 디스패치 하나가 이번 프레임의 단계를 차례로 돌고, 단계 하나는 CPU 와 같은 순서다.
+ * 그룹 하나 = 방출기 하나(디스패치 하나). 디스패치 하나가 이번 프레임의 단계를 차례로 돌고, 단계 하나의 순서는 아래와 같다.
  *   1) 생성 — 일정(C++ VFXEmitterClock 이 정한 단계마다의 수와 첫 번호)대로 풀 한도까지 살아 있는 끝에 붙인다. 버린 수는 인자 버퍼에 쌓는다.
- *      난수는 CPU 와 같은 splitmix64 수열이다(64 비트 정수가 없는 SM5 를 위해 uint2 로 흉내 낸다 — x 가 아래 32 비트).
+ *      난수는 splitmix64 수열이다(64 비트 정수가 없는 SM5 를 위해 uint2 로 흉내 낸다 — x 가 아래 32 비트).
  *   2) 적분 · 깊이 충돌 · 수명 제거 — 중력 · 난류 · 항력(VFXForceDef) · 속도 · 나이를 더하고, 깊이 충돌(SW_VFX_FLAG_COLLIDE_*)이면 주 시점의 지난 프레임 깊이와 견줘 튀거나 없앤다.
  *      살아남은 입자를 다른 반쪽에 **안정 압축**한다(덩어리마다 그룹 공유 메모리의 접두사 합). 버퍼는 늘 태어난 순서다 — 띠가 정렬하지 않고 이웃을 잇는다.
  *   인스턴스 칸(dead list) — 새 입자는 빈 칸 스택 꼭대기에서 칸을 꺼내고(생성 k 번째는 꼭대기 - k), 죽은 입자는 같은 접두사 합의 죽은 차례로 꼭대기 위에 돌려준다.
@@ -28,7 +28,7 @@
  * (C++ `IRHIDevice::isValidBufferDesc`). 입자 상태와 렌더 입력은 따로 둔 구조 버퍼라 복사 단계가 필요 없다.
  *
  * 파티클 라이트(VFXLightDef): 렌더 입력을 쓸 때 같은 입자로 라이트 버퍼(씬 라이트 목록과 같은 버퍼 — 라이트 그리드 생산자 light_grid.hlsl 이 이어서 읽는다)의
- * GPU 구간에 점광을 쓴다. 방출기가 받은 슬롯 범위(SW_VFX_PARAM_ROW_LIGHT)의 슬롯 i 는 살아 있는 입자 i 의 빛이고(앞의 슬롯 수 개 — CPU 방출기와 같은 규칙), 입자가 모자란 슬롯은
+ * GPU 구간에 점광을 쓴다. 방출기가 받은 슬롯 범위(SW_VFX_PARAM_ROW_LIGHT)의 슬롯 i 는 살아 있는 입자 i 의 빛이고(앞의 슬롯 수 개), 입자가 모자란 슬롯은
  * 반경 0 의 죽은 점광을 쓴다(그리드에 들지 않는다 — 지난 프레임의 빛이 남지 않는다). 색은 입자 색(rgb), 세기는 방출기 세기 × 입자 알파, 반경은 C++ 가 방출기 배율을 곱해 올린다.
  *
  * 바인딩 계약: 읽기 t0 매개변수(g_VFXParams), 쓰기 u0 입자 상태(풀 크기 × 2 — 두 반쪽), u1 렌더 입력(풀 크기), u2 간접 인자, u3 라이트 버퍼(라이트를 쓰는 방출기만 건다),
@@ -75,7 +75,7 @@ uint deadSlotWord( uint index )
     return SW_VFX_ARGS_WORD_DEAD_FIRST + index;
 }
 
-/** @brief 재생 시작 — 빈 칸 스택을 모든 칸으로 채웁니다. 꼭대기(끝)가 0 번이라 작은 칸부터 나간다(CPU VFXCPUSimulation 과 같다). */
+/** @brief 재생 시작 — 빈 칸 스택을 모든 칸으로 채웁니다. 꼭대기(끝)가 0 번이라 작은 칸부터 나간다. */
 void resetDeadSlots( uint firstIndex, uint stride, uint poolSize )
 {
     for ( uint index = firstIndex; index < poolSize; index += stride )
@@ -158,7 +158,7 @@ uint2 mixUint64( uint2 value )
     return xorShiftRightUint64( value, 31u );
 }
 
-/** @brief 수열의 다음 값을 [0, 1) 로 돌려줍니다 — 위 24 비트(C++ VFXCPUSimulationInternal::nextUnitFloat 와 같다). */
+/** @brief 수열의 다음 값을 [0, 1) 로 돌려줍니다 — 위 24 비트. */
 float nextUnitFloat( inout uint2 inoutState, uint2 goldenRatio )
 {
     inoutState        = addUint64( inoutState, goldenRatio );
@@ -227,7 +227,7 @@ float3 computeTurbulence( float3 position, float4 force )
 }
 
 /**
- * @brief 입자 번호 @p particleIndex 의 처음 상태입니다. 수명 → 속도 x → y → z → 생성 모양 셋 → 각 → 각속도 순으로 난수를 하나씩 쓴다(CPU 와 같은 순서).
+ * @brief 입자 번호 @p particleIndex 의 처음 상태입니다. 수명 → 속도 x → y → z → 생성 모양 셋 → 각 → 각속도 순으로 난수를 하나씩 쓴다.
  * @details 모양은 늘 난수 셋을 쓴다. 원판이 하나를 버려도 회전의 수열이 모양에 따라 바뀌지 않는다.
  */
 VFXParticleState makeParticle( uint2 particleIndex )
@@ -276,7 +276,7 @@ float3 computeDepthWorldPoint( int2 texel, float2 size, uint historyIndex )
 
 /**
  * @brief 입자 하나의 깊이 충돌입니다. 닿지 않았으면 그대로 두고, 없애기면 @p outKilled 를 켜고, 튀기면 위치 · 속도를 고칩니다(시뮬레이션 공간).
- * @details 튀기는 CPU 와 같은 식이다 — 법선 성분을 반발 계수만큼 뒤집고 접선 성분을 마찰만큼 줄인다. 면에서 멀어지는 중이면 튀기지 않는다(같은 면에 다시 걸린다).
+ * @details 튀기 — 법선 성분을 반발 계수만큼 뒤집고 접선 성분을 마찰만큼 줄인다. 면에서 멀어지는 중이면 튀기지 않는다(같은 면에 다시 걸린다).
  */
 void resolveDepthCollision( inout VFXParticleState inoutParticle, uint flags, out bool outKilled )
 {
@@ -354,7 +354,7 @@ VFXForceField loadForceField( uint fieldIndex )
     return field;
 }
 
-/** @brief 바람 · 힘장을 속도에 먹입니다 — CPU VFXCPUSimulation::applyForceEnvironment 와 같은 차례 · 식(월드에서 계산해 시뮬레이션 공간으로 되돌린다). */
+/** @brief 바람 · 힘장을 속도에 먹입니다(월드에서 계산해 시뮬레이션 공간으로 되돌린다). */
 void applyForceEnvironment( inout VFXParticleState inoutParticle, float3 gravity, float stepSeconds )
 {
     const float4 wind       = asfloat( loadParamRow( SW_VFX_PARAM_ROW_WIND ) );
@@ -490,7 +490,7 @@ void passBoids( uint thread, uint group )
     g_VFXStateRW[sourceBase + slot]._particleIndex.z = asuint( steering.z );
 }
 
-/** @brief 입자 하나의 한 단계(중력 · 난류 · 항력 · 속도 · 나이 · 깊이 충돌)와 생존 판정입니다. 두 경로가 같이 쓴다(CPU VFXCPUSimulation::integrateStep 과 같은 순서). */
+/** @brief 입자 하나의 한 단계(중력 · 난류 · 항력 · 속도 · 나이 · 깊이 충돌)와 생존 판정입니다. 두 경로가 같이 쓴다. */
 bool integrateParticle( inout VFXParticleState inoutParticle, float4 gravity, uint flags, bool bCollideDepth )
 {
     const float4 force = asfloat( loadParamRow( SW_VFX_PARAM_ROW_FORCE ) );
@@ -519,7 +519,7 @@ void inclusiveScanGroup( uint thread )
 }
 
 /**
- * @brief 렌더 입력 · 파티클 라이트를 씁니다 — 크기 · 색은 수명 비율의 커브다(CPU VFXCPUSimulation::writeParticles 와 같다).
+ * @brief 렌더 입력 · 파티클 라이트를 씁니다 — 크기 · 색은 수명 비율의 커브다.
  * @param firstIndex 이 스레드의 첫 출력 번호, @p stride 다음 번호까지의 간격(그룹 하나 경로는 스레드 수, 다중 그룹은 그룹 수 x 스레드 수).
  * @details 파티클 라이트 - 슬롯 i 는 입자 i 의 빛이라 같은 반복에서 쓴다(슬롯 수가 살아 있는 수보다 크면 남는 슬롯은 죽은 빛). 슬롯 수 0 이면 반복 범위가 살아 있는 수 그대로다.
  */
@@ -532,7 +532,7 @@ void writeRenderOutput( uint firstIndex, uint stride, uint poolSize, uint aliveC
     const uint4 lightRow       = loadParamRow( SW_VFX_PARAM_ROW_LIGHT );
     const uint  lightCount     = lightRow.y;
     const uint  outputCount    = max( aliveCount, lightCount );
-    // 사용자 파라미터 — 커브가 낸 색 · 크기에 곱한다(VFXCPUSimulation::writeParticles 와 같은 식). 시뮬레이션 상태에는 들어가지 않는다.
+    // 사용자 파라미터 — 커브가 낸 색 · 크기에 곱한다. 시뮬레이션 상태에는 들어가지 않는다.
     const float4 userTint      = asfloat( loadParamRow( SW_VFX_PARAM_ROW_USER_TINT ) );
     const float  userSizeScale = asfloat( loadParamRow( SW_VFX_PARAM_ROW_USER_SIZE ).x );
     for ( uint outputIndex = firstIndex; outputIndex < outputCount; outputIndex += stride )

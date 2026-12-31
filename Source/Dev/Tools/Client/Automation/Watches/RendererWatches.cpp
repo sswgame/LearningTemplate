@@ -1,14 +1,17 @@
 /**
  * @file RendererWatches.cpp
  * @brief 주 렌더러가 올린 값의 자동화 감시 값입니다: 자동 렌더 배율 · 뷰 사각형 · 풀, 2 단계 HZB 가림, PSO 대신 그리기, 패스 빼기, 대기 LUT 굽기, 컬링 통계,
- *        추가 뷰 수집(`RenderView.*`), 볼륨 안개(`Render.FogVolumeState`), GPU 시간(`GPU.FrameMs`), GPU 메시 입자(`VFX.GPUMesh*`).
+ *        추가 뷰 수집(`RenderView.*`), 볼륨 안개(`Render.FogVolumeState`), GPU 시간(`GPU.FrameMs`), GPU 메시 입자(`VFX.GPUMesh*`), 상자 안 입자 수(`VFX.ParticlesInBox`).
  * @details 시나리오 · 통합 측정만 읽는 값이라 렌더러 TU 가 아니라 이 파일에 둔다. 값은 렌더 스레드 · 패킷 빌더가 원자값으로 올린 것이다(`FrameWatchValues` ·
  *          `RenderPacketViewSetup`). 감시 값만 읽는 칸은 getter 없이 `PrivateField` 로 읽는다. 렌더러가 없는 실행(서버 · 테스트)에는 값이 없다. 정착 조건 블록은 `RenderStabilityWatches.cpp` 에 있다.
  */
 #include "pch.h"
 
+#include "Core/Math/MatrixMath.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/StringUtil.h"
 
+#include "Dev/Tools/Automation/Interface/AutomationComponentWatch.h"
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 #include "Dev/Tools/Client/Render/GPUTimingRow.h"
 #include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
@@ -22,6 +25,9 @@
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h"
 #include "Engine/Rendering/Renderer/Frame/View/RealtimeReflectionCapture.h"
 #include "Engine/Rendering/Renderer/VFX/VFXGPUMeshReadback.h"
+#include "Engine/Rendering/Renderer/VFX/VFXParticleReadback.h"
+#include "Engine/Rendering/VFX/VFXComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 namespace sw
 {
@@ -248,6 +254,59 @@ namespace sw
                 outValue = drawn - alive;
                 return true;
             }
+
+            /**
+             * @brief 감시 값 `VFX.ParticlesInBox` 입니다. 대상 효과의 살아 있는 입자 가운데 월드 상자 key("최소 x y z 최대 x y z") 안에 있는 수입니다.
+             * @details 입자는 GPU 에만 있어 물은 재생을 되읽는다(`VFXParticleReadback` — 몇 프레임 늦다). 첫 사본이 오기 전에는 false 다. 재생하지 않는 방출기는 0 이다.
+             */
+            [[nodiscard]] static bool tryGetParticlesInBox( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                const VFXComponent* const pEffect = query.findTargetComponent<VFXComponent>( outValue );
+                if ( pEffect == nullptr )
+                    return false;
+                float32 arrBound[6]{};
+                if ( StringUtil::parseExactFloats( query._key, " ", arrBound, SW_COUNT_OF( arrBound ) ) == false )
+                {
+                    outValue.setText( "key must be 'minX minY minZ maxX maxY maxZ'" );
+                    return false;
+                }
+                const FrameRendererSubsystem* const pSubsystem = engine::EngineScopeUtil::findSubsystem<FrameRendererSubsystem>();
+                if ( pSubsystem == nullptr )
+                {
+                    outValue.setText( "no renderer" );
+                    return false;
+                }
+                const VFXParticleReadback& readback = kRendererWatchField<State>.read( pSubsystem->getFrameRenderer() )._vfxParticleReadback;
+                vector<GPUParticle>        listParticle;
+                uint32                     count  = 0;
+                bool                       bReady = true; // 모든 방출기를 한 번에 물어야 되읽기가 함께 시작한다
+                for ( uint32 emitterIndex = 0; emitterIndex < pEffect->getEmitterCount(); ++emitterIndex )
+                {
+                    const VFXGPUEmitterRequest* const pRequest = pEffect->findEmitterGPURequest( emitterIndex );
+                    if ( pRequest == nullptr )
+                        continue;
+                    if ( readback.tryCopyParticles( pRequest->_pRunToken, listParticle ) == false )
+                    {
+                        bReady = false;
+                        continue;
+                    }
+                    const float4x4 world = pEffect->getEmitterWorldMatrix( emitterIndex );
+                    for ( const GPUParticle& particle : listParticle )
+                    {
+                        const float3 position = float3::transform( float3{ particle._positionSize._x, particle._positionSize._y, particle._positionSize._z }, world );
+                        const bool   bAbove   = position._x >= arrBound[0] && position._y >= arrBound[1] && position._z >= arrBound[2];
+                        const bool   bBelow   = position._x <= arrBound[3] && position._y <= arrBound[4] && position._z <= arrBound[5];
+                        count += bAbove && bBelow ? 1u : 0u;
+                    }
+                }
+                if ( bReady == false )
+                {
+                    outValue.setText( "no particle readback yet" );
+                    return false;
+                }
+                outValue.setNumber( count );
+                return true;
+            }
         };
     } // namespace
 
@@ -340,4 +399,7 @@ namespace sw
                          &RendererWatchesInternal::tryGetMeshDrawn, Render );
     SW_AUTOMATION_WATCH( vfxGPUMeshDrawnOverAlive, "VFX.GPUMeshDrawnOverAlive", "Drawn minus alive from the same GPU readback - above 0 means dead slots were drawn",
                          &RendererWatchesInternal::tryGetMeshDrawnOverAlive, Render );
+    SW_AUTOMATION_QUERY_WATCH( vfxParticlesInBox, "VFX.ParticlesInBox",
+                               "Live particles of the target's effect inside the world box key 'minX minY minZ maxX maxY maxZ' (read back from the GPU a few frames late; no value before the first readback)",
+                               &RendererWatchesInternal::tryGetParticlesInBox, true, true, Render );
 } // namespace sw

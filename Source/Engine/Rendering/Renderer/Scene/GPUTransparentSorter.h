@@ -106,7 +106,7 @@ namespace sw
         }
         /** @brief 깊이를 축 위의 거리로 재면 true 입니다. 축이 영벡터면 눈까지의 거리 제곱을 쓴다(입자 GPU 정렬은 이 판정을 매개변수로 싣는다). */
         static bool usesAxis( const float3& axis ) { return axis.getLengthSquared() > MathUtil::kEpsilon; }
-        /** @brief 투명 정렬의 깊이입니다. 메시 투명 후보와 입자 CPU 정렬이 같은 규칙을 쓴다. 원소마다 부르므로 헤더에 둔다(인라인). */
+        /** @brief 투명 정렬의 깊이입니다. 메시 투명 후보와 방출기가 같은 규칙을 쓴다. 원소마다 부르므로 헤더에 둔다(인라인). */
         static float32 computeDepth( const float3& center, const float3& eye, const float3& axis )
         {
             return usesAxis( axis ) ? ( center - eye ).dot( axis ) : float3::getDistanceSquared( center, eye );

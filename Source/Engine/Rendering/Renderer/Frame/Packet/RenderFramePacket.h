@@ -139,7 +139,7 @@ namespace sw
         vector<GPULight> _listMaskVolume{};
         /** @brief 씬의 표면 변형 층(`SurfaceDeformSubsystem`)과 그 층의 프레임 번호입니다. 렌더러가 그 번호까지의 자국을 컴퓨트로 푼다(`SurfaceDeformLayer`). 비면 층이 없고 셰이더는 정점을 옮기지 않는다(`g_SurfaceDeformParams.z` 가 0). */
         SurfaceDeformBinding _surfaceDeform{};
-        /** @brief 씬의 비 가림 맵 값(`RainOcclusionComponent`)입니다. 해상도가 0 이면 맵이 없다(컴포넌트 없음 · 품질이 껐다). */
+        /** @brief 씬의 비 가림 맵 값(`RainOcclusionComponent`, 없으면 기본값)입니다. 해상도가 0 이면 맵이 없다(품질이 껐다). */
         RainOcclusionSettings _rainOcclusion{};
         /** @brief 이 프레임의 전역 머티리얼 값(날씨 · 환경 시간)입니다(`SceneEnvironmentSubsystem::collectMaterialGlobals` → PassCB `g_MaterialGlobal*`). */
         MaterialGlobals _materialGlobals{};

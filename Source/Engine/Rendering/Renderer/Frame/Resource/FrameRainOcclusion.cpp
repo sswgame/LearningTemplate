@@ -37,15 +37,17 @@ namespace sw
     void FrameRainOcclusion::beginFrame( IRHIDevice* pDevice, const RainOcclusionSettings& settings, const float3& viewPosition, RHIFormat depthFormat, bool bNeeded, bool bParticles )
     {
         // 지난 프레임에 그린 맵이 이번 프레임 강수의 입력이다(그리지 않은 프레임이 끼면 낡은 맵이라 버린다).
-        _bContentValid   = _bDrawn;
-        _contentViewProj = _cullInput._viewProj;
-        _contentEye      = _cullInput._position;
-        _bDrawn          = SW_FALSE;
-        _bActive         = SW_FALSE;
-        _shaderParams    = float4{};
-        if ( pDevice == nullptr || settings.isEnabled() == false )
+        _bContentValid     = _bDrawn;
+        _contentViewProj   = _cullInput._viewProj;
+        _contentEye        = _cullInput._position;
+        _bDrawn            = SW_FALSE;
+        _bActive           = SW_FALSE;
+        _shaderParams      = float4{};
+        const bool bUnused = bNeeded == false && settings._bCoverSurfaces == SW_FALSE; // 강수도 없고 씬이 표면용으로 켜지도 않았다
+        const bool bOff    = settings.isEnabled() == false || bUnused;
+        if ( pDevice == nullptr || bOff )
         {
-            release( pDevice ); // 씬 · 품질이 껐다 — 메모리도 없다
+            release( pDevice ); // 메모리도 없다
             return;
         }
         if ( bNeeded == false || depthFormat == RHIFormat::Unknown )

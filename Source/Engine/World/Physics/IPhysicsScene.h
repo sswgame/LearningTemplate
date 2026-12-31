@@ -434,14 +434,6 @@ namespace sw
         [[nodiscard]] virtual bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData ) = 0;
 
         /**
-         * @brief 선분마다 처음 닿는 바디를 한 번에 찾습니다. 닿은 선분만 번호 오름차순으로 @p outListHit 앞에서부터 쓰고 그 수를 돌려줍니다. 선분마다의 결과는 `raycast` 와 같습니다.
-         * @details 한 곳에 모인 짧은 선분 묶음(입자 충돌)에 쓴다. `raycast` 는 부를 때마다 넓은 단계의 공유 잠금을 잡아, 여러 워커가 광선을 쏟으면 그 한 줄을 서로 뺏는다 —
-         *          이 질의는 묶음에 한 번만 잡는다(유니티 `RaycastCommand.ScheduleBatch` 자리). 길이가 없는 선분은 닿지 않은 것으로 본다.
-         * @param outListHit @p listSegment 보다 짧으면 안 된다.
-         */
-        [[nodiscard]] virtual uint32 raycastSegments( span<const PhysicsSegment3D> listSegment, const PhysicsQueryFilter& filter, span<PhysicsSegmentHit3D> outListHit ) const = 0;
-
-        /**
          * @brief 캐릭터의 위 방향(단위 벡터)을 바꿉니다. 캡슐 · 바닥 판정 · 계단 · 경사 한계가 이 축을 따릅니다. 없는 캐릭터는 아무 일도 하지 않습니다.
          * @details 걸음마다 그 캐릭터를 옮기기 전에 부른다(행성 중력). 서로 다른 캐릭터는 함께 불러도 된다.
          */

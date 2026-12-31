@@ -181,11 +181,10 @@ namespace sw
                 return collision._mode != VFXCollisionMode::None && collision._method == VFXCollisionMethod::RainOcclusion;
             }
 
-            /** @brief 깊이 충돌의 플래그입니다. 깊이 방법이 아니면 0 이다(물리 레이캐스트는 GPU 에 오지 않는다 — 모듈 표가 막는다). */
+            /** @brief 깊이 충돌의 플래그입니다. 충돌을 끈 방출기는 0 이다. */
             static uint32 computeCollisionFlags( const VFXCollisionDef& collision )
             {
-                const bool bSceneDepth = collision._mode != VFXCollisionMode::None && collision._method == VFXCollisionMethod::SceneDepth;
-                if ( bSceneDepth == false && usesRainOcclusionDepth( collision ) == false )
+                if ( collision._mode == VFXCollisionMode::None )
                     return 0u;
                 return collision._mode == VFXCollisionMode::Kill ? SW_VFX_FLAG_COLLIDE_KILL : SW_VFX_FLAG_COLLIDE_BOUNCE;
             }
@@ -259,14 +258,13 @@ namespace sw
         LightAssignment assignment{};
         for ( size_t rangeIndex = 0; rangeIndex < outListRange.size(); ++rangeIndex )
         {
-            const bool                  bBatch   = rangeIndex < batchCount;
-            const VFXGPUEmitterRequest* pRequest = bBatch ? listBatch[rangeIndex].findGPURequest() : &listMeshEmitter[rangeIndex - batchCount]._request;
+            const bool                  bBatch  = rangeIndex < batchCount;
+            const VFXGPUEmitterRequest& request = bBatch ? listBatch[rangeIndex]._request : listMeshEmitter[rangeIndex - batchCount]._request;
             // 메시 방출기는 인스턴스 칸이 있어야 시뮬레이션이 돈다(prepareFrame). 돌지 않는 방출기가 슬롯을 받으면 죽은 슬롯으로 남는다.
-            const bool bDrawn      = bBatch || listMeshEmitter[rangeIndex - batchCount]._pListInstanceSlot != nullptr;
-            const bool bHasRequest = pRequest != nullptr && pRequest->_pDef != nullptr;
-            if ( bHasRequest == false || bDrawn == false )
+            const bool bDrawn = bBatch || listMeshEmitter[rangeIndex - batchCount]._pListInstanceSlot != nullptr;
+            if ( request._pDef == nullptr || bDrawn == false )
                 continue;
-            const uint32 maxLights = pRequest->_pDef->_light._maxLights;
+            const uint32 maxLights = request._pDef->_light._maxLights;
             if ( maxLights == 0 )
                 continue;
             if ( assignment._slotCount + maxLights > GPULightBuffer::kMaxGPULight )
@@ -282,12 +280,9 @@ namespace sw
 
     bool VFXGPUSimulation::usesRainOcclusion( const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter )
     {
-        const auto reads = []( const VFXGPUEmitterRequest* pRequest )
-        { return pRequest != nullptr && pRequest->_pDef != nullptr && VFXGPUSimulationInternal::usesRainOcclusionDepth( pRequest->_pDef->_collision ); };
-        return ContainerUtil::containsIf( listBatch, [&reads]( const GPUParticleBatch& batch )
-        { return reads( batch.findGPURequest() ); } ) ||
-               ContainerUtil::containsIf( listMeshEmitter, [&reads]( const GPUVFXMeshEmitter& emitter )
-        { return reads( &emitter._request ); } );
+        const auto reads = []( const auto& emitter )
+        { return emitter._request._pDef != nullptr && VFXGPUSimulationInternal::usesRainOcclusionDepth( emitter._request._pDef->_collision ); };
+        return ContainerUtil::containsIf( listBatch, reads ) || ContainerUtil::containsIf( listMeshEmitter, reads );
     }
 
     const VFXDepthHistoryInput& VFXGPUSimulation::getCollisionDepth( const VFXCollisionDef& collision ) const
@@ -316,13 +311,8 @@ namespace sw
             pState->_frameSlot  = constant::InvalidIndex::kUint32;
         }
 
-        bool bAnyGPUBatch = listMeshEmitter.empty() == false;
-        for ( const GPUParticleBatch& batch : listBatch )
-        {
-            bAnyGPUBatch = bAnyGPUBatch || batch.findGPURequest() != nullptr;
-        }
-        // 대신 CPU 로 그리지 않는다 — 시뮬레이션 대상은 데이터와 빌드가 정했고, 바꿔 그리면 CPU 와 GPU 를 비교하는 화면이 거짓이 된다.
-        if ( bAnyGPUBatch && input._bSimulationPipelineReady == false )
+        const bool bAnyEmitter = listBatch.empty() == false || listMeshEmitter.empty() == false;
+        if ( bAnyEmitter && input._bSimulationPipelineReady == false )
             SW_LOG_ERROR_ONCE_ID( "VFXGPUSimulation.VFXSimulationComputePSO", "The VFX simulation compute PSO is missing - GPU-simulated emitters are not drawn" );
 
         assignParticleLights( listBatch, listMeshEmitter );
@@ -366,15 +356,14 @@ namespace sw
     {
         for ( uint32 batchIndex = 0; batchIndex < static_cast<uint32>( listBatch.size() ); ++batchIndex )
         {
-            const GPUParticleBatch&     batch    = listBatch[batchIndex];
-            const VFXGPUEmitterRequest* pRequest = batch.findGPURequest();
-            if ( pRequest == nullptr || pRequest->_pDef == nullptr )
+            const GPUParticleBatch& batch = listBatch[batchIndex];
+            if ( batch._request._pDef == nullptr )
                 continue;
-            EmitterState* pState = prepareEmitterState( device, *pRequest );
+            EmitterState* pState = prepareEmitterState( device, batch._request );
             if ( pState == nullptr )
                 continue;
             const VFXGPULightRange lightRange = batchIndex < _listLightRange.size() ? _listLightRange[batchIndex] : VFXGPULightRange{};
-            appendSimulation( *pState, *pRequest, batch._world, batch._bRibbon == SW_TRUE, lightRange );
+            appendSimulation( *pState, batch._request, batch._world, batch._bRibbon == SW_TRUE, lightRange );
             _listBatchDrawSource[batchIndex] = &pState->_drawSource;
             _listBatchState[batchIndex]      = pState;
         }
@@ -625,20 +614,20 @@ namespace sw
             Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_LIGHT, _frameInput._lightBase + lightRange._first, lightRange._count,
                               BitUtil::floatToBits( light._radius * world.getMaximumAxisLength() ), BitUtil::floatToBits( light._intensity ) );
         }
-        // 사용자 값 — 렌더 출력에 곱한다(`VFXCPUSimulation::writeParticles` 와 같은 식).
+        // 사용자 값 — 렌더 출력에 곱한다.
         const VFXEmitterUserValues& userValues = request._userValues;
         Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_USER_TINT, userValues._tint._x, userValues._tint._y, userValues._tint._z, userValues._tint._w );
         Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_USER_SIZE, userValues._sizeScale, 0.0f, 0.0f, 0.0f );
         const VFXSpawnShapeDef& shape = def._shape;
         Internal::setRow( _listParamWord, first, SW_VFX_PARAM_ROW_SPAWN_SHAPE, BitUtil::floatToBits( shape._halfExtents._x ), BitUtil::floatToBits( shape._halfExtents._y ),
                           BitUtil::floatToBits( shape._halfExtents._z ), static_cast<uint32>( shape._type ) );
-        // 새 입자를 시뮬레이션 공간으로(`VFXCPUSimulation::spawnParticles` 와 같은 식).
+        // 새 입자를 시뮬레이션 공간으로.
         Internal::setMatrixRows( _listParamWord, first, SW_VFX_PARAM_ROW_EMITTER_TO_SIMULATION, request._emitterToSimulation );
         Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_SPAWN_RADIUS, shape._radius, shape._radiusThickness, shape._coneAngle, shape._outwardSpeed );
         const VFXRotationDef& rotation = def._rotation;
         Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_ROTATION, rotation._angleMin, rotation._angleMax, rotation._angularVelocityMin, rotation._angularVelocityMax );
         Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_FORCE, def._force._drag, def._force._turbulenceStrength, def._force._turbulenceFrequency, 0.0f );
-        // 바람 · 힘장 — `VFXCPUSimulation::applyForceEnvironment` 와 같은 입력. 배율 0 인 방출기는 개수 · 응답이 0 이라 셰이더가 건너뛴다.
+        // 바람 · 힘장. 배율 0 인 방출기는 개수 · 응답이 0 이라 셰이더가 건너뛴다.
         const VFXForceEnvironment& environment = request._environment;
         const uint32               fieldCount  = def._force.computeFieldCount( MathUtil::min( static_cast<uint32>( environment._listForce.size() ), SW_VFX_MAX_FORCE_FIELD ) );
         Internal::setFloatRow( _listParamWord, first, SW_VFX_PARAM_ROW_WIND, environment._windVelocity._x, environment._windVelocity._y, environment._windVelocity._z,
@@ -735,6 +724,16 @@ namespace sw
             if ( dispatch._firstInstanceSlot != SW_VFX_INVALID_SLOT )
                 outListSource.push_back( MeshProbeSource{ dispatch._pState->_argsBuffer._buffer, dispatch._firstInstanceSlot } );
         }
+    }
+
+    bool VFXGPUSimulation::tryGetParticleProbeSource( const VFXGPURunToken& runToken, ParticleProbeSource& outSource ) const
+    {
+        const auto found = _mapState.find( reinterpret_cast<uint64>( &runToken ) ); // `prepareEmitterState` 의 열쇠
+        if ( found == _mapState.end() || found->second->_bNeedsReset != SW_FALSE )
+            return false;
+        const EmitterState& state = *found->second;
+        outSource                 = ParticleProbeSource{ state._particleBuffer._buffer, state._argsBuffer._buffer, state._particleBuffer._capacityElements };
+        return true;
     }
 
     uint32 VFXGPUSimulation::getGroupCount( const VFXEmitterDef& def )

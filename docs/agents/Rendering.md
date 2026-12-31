@@ -179,7 +179,8 @@ SW_MATERIAL_GRAPH_NODE( ScalarParameter, "Parameter", "", "Out:float=%Parameter"
 - **bindless:** 힙 · 세트 하나 제자리 덮어쓰기, 갱신마다 힙 전체 복사, 셰이더 간접 표, 스파스 텍스처, 텍스처별 세대는 하지 않는다(`rebindBindlessTexture` · `RHIDescriptorRingMirror` 를 쓴다).
 - **텍스처 스트리밍:** 밉 범위 읽기(`TextureMipLayout` · `readAsync` 의 `ByteRange` · `_maxBytesInFlight`)를 쓴다. 파일 꼬리 · 벌크 분리, KTX2, 메모리 맵은 하지 않는다.
 - **자동 렌더 배율:** GPU 타임스탬프(`GPUFrameTimer`)로만 잰다(벽시계 · CPU `RT.Frame` 금지). 타임스탬프 없는 장치는 오류 한 번 뒤 끈다.
-- **입자 정렬:** 뜻 없는 조합(더하기 블렌드 · 띠 · 불투명 메시 + 정렬)과 GPU `ViewDepth` 에서 `_maxParticles` > 512 는 로드 오류다(조용히 건너뛰지 않는다). CPU 입자 방출기는 기능 차이로 남긴다.
+- **입자 정렬:** 뜻 없는 조합(더하기 블렌드 · 띠 · 불투명 메시 + 정렬)과 정렬하는 방출기의 `_maxParticles` > 512 는 로드 오류다(조용히 건너뛰지 않는다).
+- **입자 시뮬레이션:** GPU 하나다(충돌은 `SceneDepth` · `RainOcclusion`). 게임 규칙이 입자를 읽지 않으므로 CPU 시뮬레이션 · 물리 광선 충돌을 다시 두지 않는다. 개발 도구가 입자를 볼 때는 되읽는다(감시 값 `VFX.ParticlesInBox`).
 - **업로드 · 스레드:** 전용 업로드 스레드는 넣지 않는다(대기를 없애려면 "보이는 메시는 그 프레임에 있다" 계약부터 바꾼다). 기록 경로의 잎 락(DX12 `OnlineBlockPool` 의 잠금 · `_commandListPoolMutex`)은 두고 줄무늬 락은 쓰지 않는다. 병렬 구간 임시 멈춤은 넣지 않는다.
 - **업로드 방식은 엔진이 고른다:** 부르는 쪽은 바뀐 칸을 표시하거나 채우는 함수만 넘긴다(사용자 결정 2026-12-23). 부분 · 가까운 구간 합침 · 전체, 매핑한 업로드 메모리에 바로 쓰기 · 임시 배열 경유는 업로드 형식 안에서 정하고 호출처에 분기를 두지 않는다. 사이 칸을 함께 올리는 합침은 원본이 버퍼 전체의 최신 사본이고, GPU 가 그 칸을 고쳐 쓰지 않거나 업로드 뒤 매 프레임 독립한 기준값에서 다시 쓸 때만 한다.
 - **확장:** 기본 씬 수집과 `RenderExtensionRegistrySubsystem` 은 합치지 않는다(같은 기능을 두 번 구현하는 사례가 나올 때만 공통 기여 API). `IEngineRenderer` 경계 · 프로브 revision 캐시 · 머티리얼 변경 감지는 유지한다.

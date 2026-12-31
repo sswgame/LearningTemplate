@@ -4,11 +4,10 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Rendering/VFX/VFXCPUSimulation.h"
 #include "Engine/Rendering/VFX/VFXEmitterClock.h"
+#include "Engine/Rendering/VFX/VFXGPUEmitter.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Rendering/VFX/VFXCPUSimulationTestAccess.h"
 #include "Unit/Engine/Rendering/VFX/VFXTestCurve.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -76,39 +75,30 @@ SW_TEST_CASE( VFXEmitterClockTest, SkipExpiredStepsKeepsScheduleWithinLifetimeWi
     }
 }
 
-/** @brief [VFXEmitterClockTest] 되감은 CPU 시뮬레이션은 같은 단계까지 처음 돌았을 때와 같은 입자를 냅니다. */
-SW_TEST_CASE( VFXEmitterClockTest, RewoundSimulationMatchesTheForwardRun )
+/** @brief [VFXEmitterClockTest] 되감은 방출기는 처음부터 그 단계까지 돈 방출기와 단계 수 · 만든 입자 수가 같고 재생 토큰을 지킵니다(렌더 스레드가 같은 재생을 그 단계까지 다시 돈다). */
+SW_TEST_CASE( VFXEmitterClockTest, RewoundEmitterMatchesTheForwardRun )
 {
     const float32                         step = constant::time::kDefaultFixedStepSeconds;
     const shared_ptr<const VFXEmitterDef> pDef = VFXEmitterClockTestUtil::makeLoopingDef();
-    VFXCPUSimulation                      forward{ pDef, 7u, 1.0f };
-    VFXCPUSimulation                      rewound{ pDef, 7u, 1.0f };
+    VFXGPUEmitter                         forward{ pDef, 7u, 1.0f };
+    VFXGPUEmitter                         rewound{ pDef, 7u, 1.0f };
     for ( int32 index = 0; index < 90; ++index )
     {
-        VFXCPUSimulationTestAccess::step( forward, step, nullptr );
+        forward.update( step );
     }
     for ( int32 index = 0; index < 200; ++index )
     {
-        VFXCPUSimulationTestAccess::step( rewound, step, nullptr );
+        rewound.update( step );
     }
-    rewound.rewind( Duration::fromSeconds( step * 110.5f ), nullptr );
-    SW_EXPECT_EQUAL( rewound.getStepCount(), forward.getStepCount() );
-    SW_EXPECT_EQUAL( rewound.getAliveCount(), forward.getAliveCount() );
-    SW_EXPECT_EQUAL( rewound.getSpawnedCount(), forward.getSpawnedCount() );
-
-    vector<GPUParticle> listExpected;
-    vector<GPUParticle> listActual;
-    forward.writeParticles( listExpected );
-    rewound.writeParticles( listActual );
-    SW_REQUIRE_EQUAL( listExpected.size(), listActual.size() );
-    float32 expectedSum = 0.0f;
-    float32 actualSum   = 0.0f;
-    for ( size_t index = 0; index < listExpected.size(); ++index )
-    {
-        expectedSum += listExpected[index]._positionSize._y;
-        actualSum += listActual[index]._positionSize._y;
-    }
-    SW_EXPECT_NEAR( expectedSum, actualSum, 1.0e-3f ); // 풀 안의 자리는 다를 수 있어 합으로 견준다
+    SW_REQUIRE_EQUAL( uint64{ 200 }, rewound.getStepCount() );
+    VFXGPUEmitterRequest before;
+    rewound.updateRequest( before );
+    rewound.rewind( Duration::fromSeconds( step * 110.5f ) );
+    SW_EXPECT_EQUAL( forward.getStepCount(), rewound.getStepCount() );
+    SW_EXPECT_EQUAL( forward.getSpawnedCount(), rewound.getSpawnedCount() );
+    VFXGPUEmitterRequest after;
+    rewound.updateRequest( after );
+    SW_EXPECT_TRUE( before._pRunToken == after._pRunToken );
 }
 
 /** @brief [VFXEmitterClockTest] 밀린 단계가 수명 창 안이면 건너뛰지 않습니다(처음 실린 재생 · 매 프레임 이어 도는 재생). */

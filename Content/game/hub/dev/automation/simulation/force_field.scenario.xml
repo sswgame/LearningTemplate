@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   힘장 마당(maps/simulation/force_field) — 반중력 · 회오리 · 방사형 충격 · 모래폭풍을 바디 · 캐릭터 · 천 · 입자에서 값으로 본다.
-  ① 드럼통이 3 초 뒤 터져 옆 상자가 바깥으로 밀리고 먼지(CPU)가 흩어진다. 흡인 드럼통은 옆 상자를 안으로 당긴다.
-  ② 반중력: 옮겨 둔 Walker 가 뜨고, 그 안의 먼지(CPU)가 태어난 상자 위로 올라가고, 고정하지 않은 천이 떨어지지 않는다.
+  ① 드럼통이 3 초 뒤 터져 옆 상자가 바깥으로 밀리고 먼지가 흩어진다. 흡인 드럼통은 옆 상자를 안으로 당긴다.
+  ② 반중력: 옮겨 둔 Walker 가 뜨고, 그 안의 먼지가 태어난 상자 위로 올라가고, 고정하지 않은 천이 떨어지지 않는다.
   ③ 회오리: 볼륨이 움직이고 상자가 들리며 천이 날린다.
   ④ 모래폭풍: 풍속 10 m/s, 바람 상자가 밀리고, 모래가 태어난 상자 밖 바람 아래로 흘러간다.
-  ⑤ 군집(GPU): 입자가 GPU 에 있어 값이 없다. 떼를 시야 밖으로 옮겨 가운데 그림이 달라지는지로 그려지는 것만 본다(분리 · 정렬 · 응집 식은 `VFXModulesTest`, 격자는 시나리오 vfx_flock).
+  ⑤ 군집: 떼를 시야 밖으로 옮겨 가운데 그림이 달라지는지로 그려지는 것만 본다(분리 · 정렬 · 응집 식은 `VFXModulesTest`, 격자는 시나리오 vfx_flock).
   실행: App -scenario=dev/game/automation/simulation/force_field.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.simulation.force_field" fixedDelta="0.0166667" timeoutFrames="3600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -13,7 +13,7 @@
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Object.X" target="WindCrate" near="0" tolerance="0.05"/>
 	<Expect watch="Object.X" target="ImplosionCrate" near="8" tolerance="0.05"/>
-	<Expect watch="VFX.ParticlesInBox" target="BlastMotes" key="-1.5 -2 5 12 12 11" atMost="0"/>
+	<WaitUntil watch="VFX.ParticlesInBox" target="BlastMotes" key="-1.5 -2 5 12 12 11" atMost="0" timeoutFrames="60"/>
 
 	<!-- ① 방사형 충격(드럼통, 플레이 시작부터 3 초) -->
 	<WaitUntil watch="Object.X" target="BlastCrate" atMost="-5.2" timeout="8"/>

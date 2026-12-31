@@ -930,9 +930,7 @@
 		<entry key="EdFormat.SmoothDelta"
 		       text="부드러운 변화량: ({smoothDx}, {smoothDy})"
 		       sourceHash="901adee96ac006e7" />
-		<entry key="EdFormat.SpawnedCPUAlive"
-		       text="생성: {spawnedCount}  CPU 살아 있음: {subject}"
-		       sourceHash="ea235214a1f7fe99" />
+		<entry key="EdFormat.SpawnedParticles" text="생성: {spawnedCount}" sourceHash="bb28d897a2ce4db0" />
 		<entry key="EdFormat.SpriteFrame" text="스프라이트 프레임: {spriteFrame}" sourceHash="74c4687529532bbd" />
 		<entry key="EdFormat.StateBuiltBodiesAsleep"
 		       text="상태 {state}  만든 바디 {bodyCount}  안정 {settled, select, yes {예} other {아니오}}"

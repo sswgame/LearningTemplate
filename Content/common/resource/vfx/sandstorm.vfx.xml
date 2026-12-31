@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 모래폭풍 알갱이 — 시점 상자에서 태어나 월드에 남고(_space World) 전역 바람을 따라 흘러간다(_force _windResponse). 세기는 Intensity 의 알파다(PrecipitationComponent).
-     CPU 로 돈다(PhysicsRaycast 충돌, 레이어 0 이라 아무것에도 닿지 않는다). 텍스처는 Kenney 파티클 팩(CC0). -->
+     텍스처는 Kenney 파티클 팩(CC0). -->
 <VFXEffectDef>
 	<_listUserParameter>
 		<VFXUserParameterDef _name="Intensity" _value="1, 1, 1, 1"/>
@@ -11,7 +11,6 @@
 		               _space="World" _velocityMin="0, -0.2, -0.5" _velocityMax="0, 0.2, 0.5" _gravity="0, 0, 0" _tintParameter="Intensity">
 			<_shape _halfExtents="6, 1, 6"/>
 			<_force _windResponse="2"/>
-			<_collision _mode="Bounce" _method="PhysicsRaycast" _layerMask="0"/>
 			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.12" _interpolation="Linear"/></_listKey></_sizeOverLife>
 			<_colorOverLife>
 				<_red><_listKey><FloatCurveKey _time="0" _value="0.85" _interpolation="Linear"/></_listKey></_red>

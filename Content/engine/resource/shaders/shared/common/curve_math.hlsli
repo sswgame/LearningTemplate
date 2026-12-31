@@ -1,6 +1,6 @@
 /**
  * curve_math.hlsli: 커브 구간 하나의 에르미트 식. C++ `FloatCurveKey::interpolateTo`(Engine/Data/Curve/FloatCurve.cpp)와 GPU 입자 수명 커브(vfx_simulate.hlsl `evaluateCurve`)가
- * **같은 파일**을 컴파일한다(shading_math.hlsli 와 같은 길). 두 벌이면 CPU 방출기와 GPU 방출기의 크기 · 색이 갈린다.
+ * **같은 파일**을 컴파일한다(shading_math.hlsli 와 같은 길). 두 벌이면 편집기의 커브와 입자의 크기 · 색이 갈린다.
  * 산술만 쓰고 내장 함수가 없어 C++ 는 다리 헤더 없이 바로 include 한다. 두 언어 갈래는 shader_shared.hlsli 가 고른다.
  * 비교(기억에 의존): 언리얼 FRichCurve 의 큐빅 구간 · 유니티 AnimationCurve 의 에르미트 구간과 같은 기저다.
  */

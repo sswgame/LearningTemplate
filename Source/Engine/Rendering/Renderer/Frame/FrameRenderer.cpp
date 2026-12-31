@@ -1346,12 +1346,13 @@ namespace sw
         // 읽는 것이 있는 프레임만 그린다 — 날씨 값이 모두 0 이고 맵을 읽는 강수도 없으면 비용이 없다.
         const float4& weather    = packet._materialGlobals._arrValue[MaterialGlobal::Weather];
         const bool    bWet       = weather._x > 0.0f || weather._y > 0.0f || weather._z > 0.0f || packet._materialGlobals._arrValue[MaterialGlobal::Rain]._x > 0.0f;
+        const bool    bSurfaces  = bWet && packet._rainOcclusion._bCoverSurfaces != SW_FALSE;
         const bool    bParticles = VFXGPUSimulation::usesRainOcclusion( _state._gpuScene.getParticleBatches(), _state._gpuScene.getVFXMeshEmitters() );
         // 그림자 PSO 로 그린다(깊이만 쓰는 같은 셰이더 · 머티리얼 변형) — 깊이 형식도 그 PSO 의 것이다. 그림자 패스가 없는 파이프라인(2D)은 맵이 없다.
         const RenderGraphPassDesc*   pShadowPass = nullptr;
         const RHIPipelineStateHandle shadowPSO   = FrameRainOcclusion::findShadowPSO( _psoManager, _pipelineResource, pShadowPass );
         const RHIFormat              depthFormat = shadowPSO != nullptr ? _psoManager.getCache().findDepthStencilFormat( shadowPSO ) : RHIFormat::Unknown;
-        _state._rainOcclusion.beginFrame( _pDevice, packet._rainOcclusion, packet._cameraPosition, depthFormat, bWet || bParticles, bParticles );
+        _state._rainOcclusion.beginFrame( _pDevice, packet._rainOcclusion, packet._cameraPosition, depthFormat, bSurfaces || bParticles, bParticles );
     }
 
     void FrameRenderer::prepareVirtualShadow( const RenderFramePacket& packet )
@@ -1770,7 +1771,7 @@ namespace sw
             // 입자 버퍼 · 입자 텍스처 · 입자 PSO 를 기록 전에 갖춘다(투명 패스는 그리기만 한다).
             FrameRenderState& state = renderer._state;
             state._particleRenderer.ensurePSO( renderer._psoManager, state._gpuScene.getParticleBatches().empty() == false );
-            state._particleRenderer.prepareFrame( phase, state._gpuScene.getParticleBatches(), vector_reference<const uint32>( state._gpuScene.getParticleOrder() ), state._gpuScene.getVFXMeshEmitters(),
+            state._particleRenderer.prepareFrame( phase, state._gpuScene.getParticleBatches(), state._gpuScene.getVFXMeshEmitters(),
                                                   vector_reference<const VFXGPUParticleSortJob>( state._gpuScene.getGPUParticleSortJobs() ), state._gpuScene.getGPUParticleOrderCount(),
                                                   renderer._frameGraphExecutor.getFramePassExecutor().makeVFXSimulationInput() );
         }

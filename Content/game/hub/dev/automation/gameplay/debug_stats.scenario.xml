@@ -143,7 +143,7 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] shadow casting lights: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] lights: 0" count="0"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] emitters: " atLeast="1"/>
-	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] CPU particles: " atLeast="1"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] spawned particles: " atLeast="1"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[world] network: off" atLeast="1"/>
 	<DevCommand line="hud.print physics"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[physics] components: " atLeast="1"/>

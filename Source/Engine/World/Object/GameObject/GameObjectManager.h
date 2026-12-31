@@ -68,8 +68,7 @@ namespace sw
     enum class DestroyUndoResult : uint8; ///< 정의는 `Component/IDestroyHandler.h`
     /** @brief `IDestroyHandler.h` 의 `DestroyUndo` 와 같은 선언입니다(헤더 include 를 늘리지 않는 앞 선언 — 어긋나면 컴파일이 안 됩니다). */
     using DestroyUndo = Delegate<DestroyUndoResult( GameObjectManager&, const ObjectRemovalKey& key )>;
-    enum class FixedStepGroup : uint8;  ///< 정의는 `Tick/FixedStepContext.h`
-    enum class SceneLightPhase : uint8; ///< 정의는 `Service/ISceneSubsystem.h`(바탕 형식이 같아야 한다)
+    enum class FixedStepGroup : uint8; ///< 정의는 `Tick/FixedStepContext.h`
 
     /** @brief 메모리 · 오브젝트 풀 하나의 사용량입니다(디버그 통계). */
     struct ObjectPoolUsage
@@ -690,8 +689,8 @@ namespace sw
         void traverseLink( GameObject& traveler, const SceneLinkTransform& link );
         /** @brief 모든 씬 서브시스템에 미리보기 정책을 적용합니다(`ISceneSubsystem::applyPreviewPolicy`). */
         void applyPreviewPolicy( const ScenePreviewPolicy& policy );
-        /** @brief 모든 씬 서브시스템이 @p phase 자리의 라이트 원소를 붙입니다(`ISceneSubsystem::contributeLights`). */
-        void collectSubsystemLights( SceneLightPhase phase, vector<GPULight>& inoutList ) const;
+        /** @brief 모든 씬 서브시스템이 라이트 목록 맨 뒤에 원소를 붙입니다(`ISceneSubsystem::contributeLights`). */
+        void collectSubsystemLights( vector<GPULight>& inoutList ) const;
         /** @brief 모든 씬 서브시스템이 입자 그리기를 냅니다(`ISceneSubsystem::contributeParticles`). */
         void collectServiceParticles( ISceneParticleSink& sink ) const;
         /** @brief 씬 서브시스템을 씬 서브시스템 차례로 @p outListSubsystem 에 채웁니다(`SubsystemSimulationChunks::write` 가 걷고, 선언은 각자의 `getSimulationState` 다). */

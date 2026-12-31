@@ -2,10 +2,10 @@
 // 방출기 하나가 그리기 하나다. 입자 원소는 C++ GPUParticle(Engine/Rendering/VFX/GPUParticle.h)과 같은 배치이고, 좌표는 시뮬레이션 공간이라 루트 상수의 방출기 행렬로 옮긴다.
 // 빌보드: 인스턴스 = 입자. 정렬(C++ VFXSpriteAlignment)은 셋이다. 카메라를 보거나(화면 x · y 축의 월드 방향을 g_InvViewProj 로 입자 깊이에서 되돌려 구한다 — 원근 · 직교 모두),
 //         화면에 비친 속도 방향으로 늘이거나, 월드 위쪽을 보는 바닥 평면이다.
-// 띠: 인스턴스 = 이웃 입자 둘(태어난 순서로 놓여 있다 — VFXCPUSimulation::writeParticles)을 잇는 마디. 폭은 입자 크기이고, 마디 방향과 시선의 외적으로 편다.
+// 띠: 인스턴스 = 이웃 입자 둘(태어난 순서로 놓여 있다 — vfx_simulate.hlsl)을 잇는 마디. 폭은 입자 크기이고, 마디 방향과 시선의 외적으로 편다.
 // 출력은 프리멀티플라이 알파다(PSO _bPremultipliedAlpha — One/InvSourceAlpha). 더하기 블렌드는 알파를 0 으로 내서 같은 PSO 로 그린다.
 // 정렬 모드가 있는 방출기(C++ VFXSortMode)는 순서 목록(g_SwParticleOrder)의 이 뷰 구간으로 입자를 고른다 — 입자 데이터는 옮기지 않는다(언리얼 나이아가라의 정렬 인덱스 버퍼와 같다).
-// 방출기마다의 값(입자 구간 · 플립북 · 소프트 파티클 · 속도 늘임)은 그리기 기록(g_SwParticleDraws)에 있고 루트 상수는 그 번호만 싣는다(언리얼 Niagara 스프라이트 정점 팩토리의 유니폼 버퍼 자리).
+// 방출기마다의 값(입자 수 · 플립북 · 소프트 파티클 · 속도 늘임)은 그리기 기록(g_SwParticleDraws)에 있고 루트 상수는 그 번호만 싣는다(언리얼 Niagara 스프라이트 정점 팩토리의 유니폼 버퍼 자리).
 
 // 이 셰이더는 루트 상수 블록을 직접 선언한다(binding.hlsli 의 그래픽스 블록 g_SwMaterialCount 대신).
 #define SW_OWN_ROOT_CONSTANTS 1
@@ -19,7 +19,7 @@
 #include "shared/effects/vfx_simulate.hlsli" // 입자 원소 GPUParticle · 그리기 기록 ParticleDrawData(C++ 와 함께 컴파일하는 선언)
 
 SW_DECLARE_STRUCTURED_BUFFER( GPUParticle, g_SwParticles, SW_SLOT_PASS_SRV );
-SW_DECLARE_STRUCTURED_BUFFER( uint, g_SwParticleOrder, SW_SLOT_PARTICLE_ORDER_SRV ); // 입자 번호 순서 목록(C++ GPUSceneSnapshot::Particles::_listOrder)
+SW_DECLARE_STRUCTURED_BUFFER( uint, g_SwParticleOrder, SW_SLOT_PARTICLE_ORDER_SRV ); // 입자 번호 순서 목록(vfx_particle_sort.hlsl 이 뷰마다 쓴다)
 // 입자 셰이더는 머티리얼 데이터 버퍼(g_SwMaterials)를 쓰지 않아 그 칸(t5)에 그리기 기록을 건다.
 SW_DECLARE_STRUCTURED_BUFFER( ParticleDrawData, g_SwParticleDraws, SW_SLOT_MATERIAL_BUFFER );
 
@@ -59,7 +59,7 @@ uint getAlignment()
     return ( SW_ROOT( g_Root )._flags >> kParticleAlignmentShift ) & kParticleAlignmentMask;
 }
 
-// 인스턴스 번호 → 이 방출기 구간 안의 입자 번호. 순서 구간이 있으면 그 구간의 칸을, 없으면 인스턴스 번호를 그대로 쓴다.
+// 인스턴스 번호 → 이 방출기의 입자 번호. 순서 구간이 있으면 그 구간의 칸을, 없으면 인스턴스 번호를 그대로 쓴다.
 // 순서 구간은 방출기 입자 수만큼이라 인스턴스 번호가 입자 수 안일 때만 읽는다 — 밖이면 그 번호를 그대로 돌려 loadParticle 이 거른다.
 uint resolveParticleIndex( ParticleDrawData draw, uint instanceID )
 {
@@ -70,7 +70,7 @@ uint resolveParticleIndex( ParticleDrawData draw, uint instanceID )
     return particle;
 }
 
-// 이 방출기 구간의 입자 하나(@p local — 구간 기준 번호). 범위 밖이면 크기 0 입자다(넓이 없는 사각형) — 검사와 읽기가 한 곳이다(DX12 루트 SRV 는 경계 검사가 없다).
+// 이 방출기의 입자 하나(@p local). 범위 밖이면 크기 0 입자다(넓이 없는 사각형) — 검사와 읽기가 한 곳이다(DX12 루트 SRV 는 경계 검사가 없다).
 GPUParticle loadParticle( ParticleDrawData draw, uint local )
 {
     const bool  bValid = local < draw._particleCount;
@@ -80,7 +80,7 @@ GPUParticle loadParticle( ParticleDrawData draw, uint local )
     particle._rotationLife = float4( 0.0f, 0.0f, 0.0f, 0.0f );
     particle._velocity     = float4( 0.0f, 0.0f, 0.0f, 0.0f );
     if ( bValid )
-        particle = g_SwParticles[draw._particleBase + local];
+        particle = g_SwParticles[local];
     return particle;
 }
 

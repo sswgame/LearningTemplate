@@ -31,7 +31,7 @@ namespace sw
         static constexpr PhysicsLayerMask makeEmpty() { return PhysicsLayerMask{ 0u }; }
         /** @brief 모든 층입니다. 캐릭터 · 래그돌 · 파편도 맞으니 땅 · 지붕을 찾는 질의에는 쓰지 않습니다. */
         static constexpr PhysicsLayerMask makeAll() { return PhysicsLayerMask{ ~0u }; }
-        /** @brief 데이터가 든 비트를 그대로 옮깁니다(VFX 충돌 층 · 응답 표의 행). */
+        /** @brief 데이터가 든 비트를 그대로 옮깁니다(응답 표의 행). */
         static constexpr PhysicsLayerMask makeFromBits( uint32 bits ) { return PhysicsLayerMask{ bits }; }
         /** @brief 레이어 하나입니다. 마스크 폭 밖 번호는 아무 층도 아닙니다. */
         static constexpr PhysicsLayerMask makeLayer( uint8 layer ) { return PhysicsLayerMask{ layer < std::numeric_limits<uint32>::digits ? 1u << layer : 0u }; }
@@ -106,18 +106,4 @@ namespace sw
 
     using PhysicsCastHit3D = PhysicsCastHit<PhysicsDimension3D>;
     using PhysicsCastHit2D = PhysicsCastHit<PhysicsDimension2D>;
-
-    /** @brief 일괄 광선 질의(`IPhysicsScene3D::raycastSegments`)의 선분 하나입니다(월드). */
-    struct PhysicsSegment3D
-    {
-        float3 _from{};
-        float3 _to{};
-    };
-
-    /** @brief 일괄 광선 질의에서 무엇인가에 닿은 선분 하나의 결과입니다. */
-    struct PhysicsSegmentHit3D
-    {
-        uint32           _segmentIndex{ 0 }; ///< 질의에 넘긴 목록에서의 번호
-        PhysicsCastHit3D _hit{};
-    };
 } // namespace sw

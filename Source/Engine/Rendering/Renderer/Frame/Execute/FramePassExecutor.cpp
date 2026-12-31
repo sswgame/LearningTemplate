@@ -60,12 +60,14 @@ namespace sw
         _instancePlaceholder.release( _pDevice );
         _state._gpuMessages.shutdown();
         _state._vfxMeshReadback.release( _pDevice );
+        _state._vfxParticleReadback.release( _pDevice );
     }
 
     void FramePassExecutor::beginFrame( IRHICommandList& cmd, RenderGraphImportedResourceTable& table )
     {
         _state._gpuMessages.poll();
         _state._vfxMeshReadback.poll();
+        _state._vfxParticleReadback.poll();
         _state._gpuMessages.transitionForWrite( *_pDevice, cmd ); // 준비 단계의 업로드(`prepareGPUMessageControl`)가 읽기 상태로 남긴다. 패스 몸통은 전이하지 않는다
         // 가닥 머리카락은 그래프 자원이 아니라 상태 버퍼를 스스로 전이하므로, 패스보다 먼저 한 번에 푼다.
         _state._strandHairRenderer.simulate( cmd, _psoManager.getComputePSO( "StrandHairSimulate" ) );
@@ -161,6 +163,7 @@ namespace sw
         // GPU 메시 입자의 살아 있는 수 · 주 시점이 그린 수(자동화 감시 값 `VFX.GPUMesh*`)
         _state._vfxMeshReadback.requestReadback( *_pDevice, cmd, _state._particleRenderer.getGPUSimulation(), _state._gpuScene.getInstances(), _state._gpuScene.getCullArgs()._buffer,
                                                  _gpuCulling.isGPUCullingActive() );
+        _state._vfxParticleReadback.requestReadback( *_pDevice, cmd, _state._particleRenderer.getGPUSimulation() );
         _gpuCulling.requestVisibilityReadback( cmd );
     }
 

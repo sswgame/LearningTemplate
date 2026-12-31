@@ -1,5 +1,5 @@
-// VFXModulesTest — 생성 모양 분포, 회전 · 각속도, 항력, 컬 노이즈 난류의 식(VFXSpawnShapeDef · VFXRotationDef · VFXForceDef). 디바이스 없음(nogpu).
-// VFXModuleMathTest — CPU · GPU 가 함께 컴파일하는 모듈 식(vfx_module_math.hlsli · curve_math.hlsli)이 정해 둔 입력에서 기대값을 낸다.
+// VFXModulesTest — 생성 모양 분포, 바람 · 힘장, 군집, 컬 노이즈 난류의 식과 모듈 데이터 검증. 디바이스 없음(nogpu).
+// VFXModuleMathTest — 시뮬레이션 컴퓨트가 컴파일하는 모듈 식(vfx_module_math.hlsli · curve_math.hlsli)을 C++ 로도 컴파일해 정해 둔 입력에서 기대값을 본다.
 #include "pch.h"
 
 #include "Core/Container/vector.h"
@@ -7,7 +7,6 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Rendering/VFX/GPUParticle.h"
-#include "Engine/Rendering/VFX/VFXCPUSimulation.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 
 #include "shared/common/curve_math.hlsli"
@@ -15,7 +14,6 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Rendering/VFX/VFXCPUSimulationTestAccess.h"
 #include "Unit/Engine/Rendering/VFX/VFXTestCurve.h"
 
 SW_TEST_FILE_BEGIN( TestVFXModules )
@@ -54,16 +52,11 @@ namespace
             return ( value + 1.0f ) * 0.5f;
         }
 
-        static vector<GPUParticle> runSteps( const VFXEmitterDef& emitter, uint32 stepCount )
+        /** @brief @p shape 의 생성 표본입니다. 격자 난수 셋은 @p firstSalt 부터 이어진 소금 셋으로 고릅니다. */
+        static shadermath::VFXSpawnSample sampleShape( const VFXSpawnShapeDef& shape, uint32 index, uint32 firstSalt )
         {
-            VFXCPUSimulation simulation{ make_shared<const VFXEmitterDef>( emitter ), 11u, 1.0f };
-            for ( uint32 step = 0; step < stepCount; ++step )
-            {
-                VFXCPUSimulationTestAccess::step( simulation, kStep, nullptr );
-            }
-            vector<GPUParticle> listParticle;
-            simulation.writeParticles( listParticle );
-            return listParticle;
+            return VFXModuleMath::computeSpawnOffset( static_cast<uint32>( shape._type ), shape._halfExtents, shape._radius, shape._radiusThickness, shape._coneAngle, makeUnit( index, firstSalt ),
+                                                      makeUnit( index, firstSalt + 1u ), makeUnit( index, firstSalt + 2u ) );
         }
 
         /**
@@ -107,12 +100,11 @@ SW_TEST_CASE( VFXModulesTest, SphereFillsItsVolumeOrSurface )
     float32 sumY     = 0.0f;
     for ( uint32 index = 0; index < Util::kSampleCount; ++index )
     {
-        float3       direction{};
-        const float3 offset = shape.computeOffset( Util::makeUnit( index, 1u ), Util::makeUnit( index, 2u ), Util::makeUnit( index, 3u ), direction );
-        SW_EXPECT_NEAR( 1.0f, direction.getLength(), 1.0e-4f );
-        SW_EXPECT_TRUE( offset.getLength() <= 2.0f + 1.0e-4f );
-        sumRatio += offset.getLength() / 2.0f;
-        sumY += direction._y;
+        const shadermath::VFXSpawnSample sample = Util::sampleShape( shape, index, 1u );
+        SW_EXPECT_NEAR( 1.0f, sample._direction.getLength(), 1.0e-4f );
+        SW_EXPECT_TRUE( sample._offset.getLength() <= 2.0f + 1.0e-4f );
+        sumRatio += sample._offset.getLength() / 2.0f;
+        sumY += sample._direction._y;
     }
     // 부피가 고르면 거리 비의 평균은 ∫ 3r³ dr = 3/4 이고, 방향은 치우치지 않는다.
     SW_EXPECT_NEAR( 0.75f, sumRatio / static_cast<float32>( Util::kSampleCount ), 0.02f );
@@ -121,9 +113,7 @@ SW_TEST_CASE( VFXModulesTest, SphereFillsItsVolumeOrSurface )
     shape._radiusThickness = 0.0f;
     for ( uint32 index = 0; index < 64; ++index )
     {
-        float3       direction{};
-        const float3 offset = shape.computeOffset( Util::makeUnit( index, 1u ), Util::makeUnit( index, 2u ), Util::makeUnit( index, 3u ), direction );
-        SW_EXPECT_NEAR( 2.0f, offset.getLength(), 1.0e-4f );
+        SW_EXPECT_NEAR( 2.0f, Util::sampleShape( shape, index, 1u )._offset.getLength(), 1.0e-4f );
     }
 }
 
@@ -141,14 +131,12 @@ SW_TEST_CASE( VFXModulesTest, ConeAndCircleStayInsideTheirShape )
     float32 maximumRadius = 0.0f;
     for ( uint32 index = 0; index < Util::kSampleCount; ++index )
     {
-        float3       coneDirection{};
-        const float3 coneOffset = cone.computeOffset( Util::makeUnit( index, 1u ), Util::makeUnit( index, 2u ), Util::makeUnit( index, 3u ), coneDirection );
-        SW_EXPECT_TRUE( coneDirection._y >= MathUtil::cos( 0.5f ) - 1.0e-5f );
-        SW_EXPECT_TRUE( coneOffset.getLength() <= 1.0f + 1.0e-4f );
-        minimumCosine = MathUtil::min( minimumCosine, coneDirection._y );
+        const shadermath::VFXSpawnSample coneSample = Util::sampleShape( cone, index, 1u );
+        SW_EXPECT_TRUE( coneSample._direction._y >= MathUtil::cos( 0.5f ) - 1.0e-5f );
+        SW_EXPECT_TRUE( coneSample._offset.getLength() <= 1.0f + 1.0e-4f );
+        minimumCosine = MathUtil::min( minimumCosine, coneSample._direction._y );
 
-        float3       circleDirection{};
-        const float3 circleOffset = circle.computeOffset( Util::makeUnit( index, 4u ), Util::makeUnit( index, 5u ), Util::makeUnit( index, 6u ), circleDirection );
+        const float3 circleOffset = Util::sampleShape( circle, index, 4u )._offset;
         SW_EXPECT_EQUAL( 0.0f, circleOffset._y );
         SW_EXPECT_TRUE( circleOffset.getLength() <= 3.0f + 1.0e-4f );
         maximumRadius = MathUtil::max( maximumRadius, circleOffset.getLength() );
@@ -158,67 +146,21 @@ SW_TEST_CASE( VFXModulesTest, ConeAndCircleStayInsideTheirShape )
     SW_EXPECT_TRUE( maximumRadius > 2.9f );
 }
 
-/** @brief [VFXModulesTest] 바깥쪽 속도는 생성 자리에서 멀어지는 쪽이다 — 구에서 태어난 입자가 모두 중심에서 멀어진다 */
-SW_TEST_CASE( VFXModulesTest, OutwardSpeedPushesAwayFromTheEmitter )
+/** @brief [VFXModulesTest] 회전 범위는 최대가 최소보다 작으면 로드를 멈춘다 */
+SW_TEST_CASE( VFXModulesTest, RotationRangeIsChecked )
 {
-    VFXEmitterDef emitter        = Util::makeBurstEmitter( 64 );
-    emitter._shape._type         = VFXSpawnShape::Sphere;
-    emitter._shape._radius       = 1.0f;
-    emitter._shape._outwardSpeed = 4.0f;
-    SW_REQUIRE_TRUE( ValidationContext::validateAndReport( emitter, "test" ) );
-    const vector<GPUParticle> listFirst  = Util::runSteps( emitter, 1 );
-    const vector<GPUParticle> listSecond = Util::runSteps( emitter, 2 );
-    SW_REQUIRE_TRUE( listFirst.size() == 64u && listSecond.size() == 64u );
-    for ( size_t index = 0; index < listFirst.size(); ++index )
-    {
-        const float32 firstDistance  = float3{ listFirst[index]._positionSize._x, listFirst[index]._positionSize._y, listFirst[index]._positionSize._z }.getLength();
-        const float32 secondDistance = float3{ listSecond[index]._positionSize._x, listSecond[index]._positionSize._y, listSecond[index]._positionSize._z }.getLength();
-        SW_EXPECT_NEAR( 4.0f * Util::kStep, secondDistance - firstDistance, 1.0e-3f );
-    }
+    VFXEmitterDef emitter       = Util::makeBurstEmitter( 8 );
+    emitter._rotation._angleMin = 0.25f;
+    emitter._rotation._angleMax = 0.25f;
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( emitter, "test" ) );
+    SW_EXPECT_LOG( "VFXEffectDef.VFXEmitter" );
+    emitter._rotation._angleMax = 0.0f;
+    SW_EXPECT_FALSE( ValidationContext::validateAndReport( emitter, "test" ) );
 }
 
-/** @brief [VFXModulesTest] 그릴 때의 각은 태어날 때의 각 + 각속도 × 나이다 */
-SW_TEST_CASE( VFXModulesTest, RotationAdvancesWithAngularVelocity )
+/** @brief [VFXModulesTest] 바람 · 힘장은 배율이 0 이면 속도를 비트까지 그대로 두고, 켜면 바람 · 필드 쪽으로 민다 */
+SW_TEST_CASE( VFXModulesTest, EnvironmentPushesOnlyWhenScaled )
 {
-    VFXEmitterDef emitter                 = Util::makeBurstEmitter( 8 );
-    emitter._rotation._angleMin           = 0.25f;
-    emitter._rotation._angleMax           = 0.25f;
-    emitter._rotation._angularVelocityMin = 2.0f;
-    emitter._rotation._angularVelocityMax = 2.0f;
-    SW_REQUIRE_TRUE( ValidationContext::validateAndReport( emitter, "test" ) );
-    const vector<GPUParticle> listParticle = Util::runSteps( emitter, 10 );
-    SW_REQUIRE_FALSE( listParticle.empty() );
-    for ( const GPUParticle& particle : listParticle )
-    {
-        SW_EXPECT_NEAR( 0.25f + 2.0f * Util::kStep * 10.0f, particle._rotationLife._x, 1.0e-4f );
-    }
-
-    emitter._rotation._angleMax = 0.0f; // 최대가 최소보다 작다
-    {
-        SW_EXPECT_LOG( "VFXEffectDef.VFXEmitter" );
-        SW_EXPECT_FALSE( ValidationContext::validateAndReport( emitter, "test" ) );
-    }
-}
-
-/** @brief [VFXModulesTest] 항력은 단계마다 속도를 (1 - 항력 × dt) 배로 줄인다 */
-SW_TEST_CASE( VFXModulesTest, DragSlowsParticlesDown )
-{
-    VFXEmitterDef emitter                  = Util::makeBurstEmitter( 1 );
-    emitter._velocityMin                   = float3{ 10.0f, 0.0f, 0.0f };
-    emitter._velocityMax                   = float3{ 10.0f, 0.0f, 0.0f };
-    emitter._force._drag                   = 2.0f;
-    const vector<GPUParticle> listParticle = Util::runSteps( emitter, 3 );
-    SW_REQUIRE_TRUE( listParticle.size() == 1u );
-    const float32 factor   = 1.0f - 2.0f * Util::kStep;
-    const float32 expected = 10.0f * Util::kStep * ( factor + factor * factor + factor * factor * factor );
-    SW_EXPECT_NEAR( expected, listParticle[0]._positionSize._x, 1.0e-4f );
-}
-
-/** @brief [VFXModulesTest] 바람 · 힘장은 배율을 켠 방출기만 읽는다 — 배율 0 이면 입자가 비트까지 같고, 켜면 바람 · 필드 쪽으로 밀린다(로컬 공간 방향은 월드를 거쳐 돌아온다) */
-SW_TEST_CASE( VFXModulesTest, EnvironmentPushesOnlyOptedInEmitters )
-{
-    VFXForceEnvironment environment;
-    environment._windVelocity = float3{ 4.0f, 0.0f, 0.0f };
     shadermath::VFXForceField field{};
     field._direction    = SW_VFX_FIELD_DIRECTION_UNIFORM;
     field._shape        = SW_VFX_FIELD_SHAPE_BOX;
@@ -226,36 +168,20 @@ SW_TEST_CASE( VFXModulesTest, EnvironmentPushesOnlyOptedInEmitters )
     field._axis         = float3{ 0.0f, 1.0f, 0.0f };
     field._strength     = float3{ 6.0f, 6.0f, 6.0f };
     field._gravityScale = 1.0f;
-    environment._listForce.push_back( field );
+    const float3 wind{ 4.0f, 0.0f, 0.0f };
+    const float3 velocity{ 1.0f, 2.0f, 3.0f };
 
-    const auto run = [&environment]( const VFXEmitterDef& emitter, const float4x4& simulationToWorld )
-    {
-        VFXCPUSimulation simulation{ make_shared<const VFXEmitterDef>( emitter ), 11u, 1.0f };
-        simulation.setForceEnvironment( environment, simulationToWorld );
-        VFXCPUSimulationTestAccess::step( simulation, Util::kStep, nullptr );
-        vector<GPUParticle> listParticle;
-        simulation.writeParticles( listParticle );
-        return listParticle;
-    };
-
-    VFXEmitterDef emitter = Util::makeBurstEmitter( 1 );
-    const vector<GPUParticle> listStill = run( emitter, float4x4{} );
-    SW_REQUIRE_TRUE( listStill.size() == 1u );
-    SW_EXPECT_EQUAL( 0.0f, listStill[0]._positionSize._x );
-    SW_EXPECT_EQUAL( 0.0f, listStill[0]._positionSize._y );
-
-    emitter._force._windResponse          = 1.0f / Util::kStep; // 한 단계에 바람 속도
-    const vector<GPUParticle> listPushed = run( emitter, float4x4{} );
-    SW_EXPECT_NEAR( 4.0f * Util::kStep, listPushed[0]._positionSize._x, 1.0e-5f );
-    SW_EXPECT_EQUAL( 0.0f, listPushed[0]._positionSize._y );
-
-    emitter._force._windResponse          = 0.0f;
-    emitter._force._fieldScale            = 1.0f;
-    const vector<GPUParticle> listLifted = run( emitter, float4x4{} );
-    SW_EXPECT_NEAR( 6.0f * Util::kStep * Util::kStep, listLifted[0]._positionSize._y, 1.0e-5f );
+    SW_EXPECT_TRUE( VFXModuleMath::applyWind( velocity, wind, 0.0f, Util::kStep ) == velocity );
+    SW_EXPECT_TRUE( VFXModuleMath::applyField( field, float3{}, velocity, float3{}, 0.0f, Util::kStep ) == velocity );
+    SW_EXPECT_NEAR( 4.0f, VFXModuleMath::applyWind( float3{}, wind, 1.0f / Util::kStep, Util::kStep )._x, 1.0e-5f ); // 한 단계에 바람 속도
+    const float3 lifted = VFXModuleMath::applyField( field, float3{}, float3{}, float3{}, 1.0f, Util::kStep );
+    SW_EXPECT_NEAR( 6.0f * Util::kStep, lifted._y, 1.0e-5f );
+    SW_EXPECT_EQUAL( 0.0f, lifted._x );
+    const float3 outside{ 101.0f, 0.0f, 0.0f };
+    SW_EXPECT_TRUE( VFXModuleMath::applyField( field, outside, velocity, float3{}, 1.0f, Util::kStep ) == velocity );
 }
 
-/** @brief [VFXModulesTest] 바람만 받는 방출기는 환경을 읽되 힘장은 하나도 훑지 않는다 — 두 시뮬레이션이 이 수만큼만 입자마다 깊이를 구한다 */
+/** @brief [VFXModulesTest] 바람만 받는 방출기는 환경을 읽되 힘장은 하나도 훑지 않는다 — 시뮬레이션이 이 수만큼만 입자마다 깊이를 구한다 */
 SW_TEST_CASE( VFXModulesTest, WindOnlyEmitterSkipsForceFieldList )
 {
     VFXForceDef force;
@@ -266,8 +192,8 @@ SW_TEST_CASE( VFXModulesTest, WindOnlyEmitterSkipsForceFieldList )
     SW_EXPECT_EQUAL( 8u, force.computeFieldCount( 8u ) );
 }
 
-/** @brief [VFXModulesTest] 군집 식 — 이웃 반지름 밖 · 자기 자신은 세지 않고, 가까우면 밀고 멀면 모이며 속력은 상한을 넘지 않는다. 켜면 GPU 전용이다 */
-SW_TEST_CASE( VFXModulesTest, BoidsSteerAndRunOnTheGPUOnly )
+/** @brief [VFXModulesTest] 군집 식 — 이웃 반지름 밖 · 자기 자신은 세지 않고, 가까우면 밀고 멀면 모이며 속력은 상한을 넘지 않는다. 분리 반지름이 이웃 반지름을 넘으면 로드를 멈춘다 */
+SW_TEST_CASE( VFXModulesTest, BoidsSteerWithinTheirLimits )
 {
     shadermath::VFXBoidSum sum = VFXModuleMath::makeBoidSum();
     sum = VFXModuleMath::addBoidNeighbor( sum, float3{}, float3{}, float3{ 1.0f, 0.0f, 0.0f }, 2.0f, 0.5f );
@@ -285,8 +211,6 @@ SW_TEST_CASE( VFXModulesTest, BoidsSteerAndRunOnTheGPUOnly )
     emitter._boids._neighborRadius      = 1.0f;
     emitter._boids._separationRadius    = 0.5f;
     SW_EXPECT_TRUE( ValidationContext::validateAndReport( emitter, "test" ) );
-    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorType::GPU ) );
-    SW_EXPECT_FALSE( emitter.computeSupportedTargets().has( ProcessorType::CPU ) );
     emitter._boids._separationRadius = 2.0f;
     {
         SW_EXPECT_LOG( "VFXEffectDef.VFXEmitter" );
@@ -343,27 +267,26 @@ SW_TEST_CASE( VFXModulesTest, BoidGridOrderIgnoresTheLinkOrder )
 /** @brief [VFXModulesTest] 컬 노이즈 난류는 발산이 0 이고(입자가 모이지 않는다) 세기에 비례하며, 격자 해시는 [-1, 1) 안이다 */
 SW_TEST_CASE( VFXModulesTest, TurbulenceIsDivergenceFree )
 {
-    VFXForceDef force;
-    force._turbulenceStrength  = 3.0f;
-    force._turbulenceFrequency = 0.7f;
-    const float32 delta        = 1.0e-3f;
-    float32       sumLength    = 0.0f;
+    constexpr float32 kStrength  = 3.0f;
+    constexpr float32 kFrequency = 0.7f;
+    const auto        sampleAt   = []( const float3& position )
+    { return VFXModuleMath::computeTurbulence( position, kStrength, kFrequency ); };
+    const float32 delta     = 1.0e-3f;
+    float32       sumLength = 0.0f;
     for ( uint32 index = 0; index < 256; ++index )
     {
         const float3  point{ Util::makeUnit( index, 1u ) * 20.0f - 10.0f, Util::makeUnit( index, 2u ) * 20.0f - 10.0f, Util::makeUnit( index, 3u ) * 20.0f - 10.0f };
-        const float32 divergence = ( force.computeTurbulence( point + float3{ delta, 0.0f, 0.0f } )._x - force.computeTurbulence( point - float3{ delta, 0.0f, 0.0f } )._x +
-                                     force.computeTurbulence( point + float3{ 0.0f, delta, 0.0f } )._y - force.computeTurbulence( point - float3{ 0.0f, delta, 0.0f } )._y +
-                                     force.computeTurbulence( point + float3{ 0.0f, 0.0f, delta } )._z - force.computeTurbulence( point - float3{ 0.0f, 0.0f, delta } )._z ) /
+        const float32 divergence = ( sampleAt( point + float3{ delta, 0.0f, 0.0f } )._x - sampleAt( point - float3{ delta, 0.0f, 0.0f } )._x +
+                                     sampleAt( point + float3{ 0.0f, delta, 0.0f } )._y - sampleAt( point - float3{ 0.0f, delta, 0.0f } )._y +
+                                     sampleAt( point + float3{ 0.0f, 0.0f, delta } )._z - sampleAt( point - float3{ 0.0f, 0.0f, delta } )._z ) /
                                    ( 2.0f * delta );
         SW_EXPECT_NEAR( 0.0f, divergence, 0.05f );
-        sumLength += force.computeTurbulence( point ).getLength();
+        sumLength += sampleAt( point ).getLength();
     }
     SW_EXPECT_TRUE( sumLength / 256.0f > 0.1f ); // 0 이 아닌 흐름이다
 
-    VFXForceDef doubled = force;
-    doubled._turbulenceStrength *= 2.0f;
     const float3 point{ 1.3f, -2.7f, 0.4f };
-    SW_EXPECT_NEAR( force.computeTurbulence( point )._x * 2.0f, doubled.computeTurbulence( point )._x, 1.0e-5f );
+    SW_EXPECT_NEAR( sampleAt( point )._x * 2.0f, VFXModuleMath::computeTurbulence( point, kStrength * 2.0f, kFrequency )._x, 1.0e-5f );
     for ( int32 cell = -40; cell < 40; ++cell )
     {
         const float32 value = VFXModuleMath::hashLatticeValue( cell, cell * 3, -cell, 1u );
@@ -459,8 +382,6 @@ SW_TEST_CASE( VFXModulesTest, ShapeValidationRejectsUnusedValues )
     }
     emitter._shape._coneAngle = 0.3f;
     SW_EXPECT_TRUE( ValidationContext::validateAndReport( emitter, "test" ) );
-    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorType::GPU ) );
-    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorType::CPU ) );
 }
 
 SW_TEST_FILE_END()

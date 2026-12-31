@@ -10,7 +10,7 @@
  * 인스턴스 칸(`VFXParticleState::_particleIndex.w`, 0 ~ 풀 - 1)은 입자가 수명 내내 쥔다 — 태어날 때 빈 칸 스택 꼭대기에서 꺼내고 죽으면 돌려준다(언리얼 Niagara GPU 의
  * free ID 목록, 유니티 VFX Graph 의 dead list). 스택 깊이는 늘 풀 - 살아 있는 수라 따로 세지 않고, 꺼내기 · 돌려주기 자리는 압축의 접두사 합으로 정해 원자 연산 없이 결정적이다.
  * 파티클 라이트(VFXLightDef)는 라이트 버퍼(g_VFXLightsRW, u3 — 씬 라이트 목록과 같은 버퍼)의 GPU 구간에 쓴다. 방출기가 받은 슬롯 범위는 SW_VFX_PARAM_ROW_LIGHT 행이 알려 주고,
- * 슬롯 하나가 살아 있는 입자 하나다(앞의 슬롯 수 개 — CPU 방출기와 같은 규칙). 입자가 모자란 슬롯은 반경 0 의 죽은 점광으로 덮어쓴다(그리드에 들지 않는다).
+ * 슬롯 하나가 살아 있는 입자 하나다(앞의 슬롯 수 개). 입자가 모자란 슬롯은 반경 0 의 죽은 점광으로 덮어쓴다(그리드에 들지 않는다).
  */
 
 #ifndef SW_ENGINE_VFXSIMULATE_HLSLI
@@ -22,7 +22,7 @@
 #define SW_VFX_SIMULATE_THREAD_COUNT 256u
 // 메시 인스턴스 쓰기(vfx_mesh_instance.hlsl)의 그룹 크기 — 풀 자리 하나가 스레드 하나다.
 #define SW_VFX_MESH_INSTANCE_THREAD_COUNT 64u
-// 입자 하나(띠는 마디 하나)의 정점 수 — particle.hlsl 이 SV_VertexID 로 모서리 여섯을 만든다. CPU 드로우와 GPU 간접 인자가 같은 값을 쓴다.
+// 입자 하나(띠는 마디 하나)의 정점 수 — particle.hlsl 이 SV_VertexID 로 모서리 여섯을 만든다. 간접 인자의 정점 수다.
 #define SW_VFX_PARTICLE_VERTEX_COUNT 6u
 // 디스패치 하나가 도는 단계의 상한. 렌더 스레드가 늦어 더 밀리면 남은 단계는 다음 프레임에 돈다.
 #define SW_VFX_MAX_STEPS_PER_DISPATCH 32u
@@ -126,7 +126,7 @@
 // 아래 구조체는 C++ 가 같은 선언을 컴파일한다(sw::shadermath). 굽기 크기 표(shaderslot::kArrGPUStructSize)는 C++ sizeof 로 채운다.
 SW_SHADER_SHARED_BEGIN
 
-/** @brief 입자 하나의 렌더 입력입니다(C++ 는 Engine/Rendering/VFX/GPUParticle.h 가 `sw::GPUParticle` 로 꺼낸다). CPU · GPU 시뮬레이션이 쓰고 그리기 · 정렬 · 메시 인스턴스 쓰기가 읽는다. */
+/** @brief 입자 하나의 렌더 입력입니다(C++ 는 Engine/Rendering/VFX/GPUParticle.h 가 `sw::GPUParticle` 로 꺼낸다). 시뮬레이션이 쓰고 그리기 · 정렬 · 메시 인스턴스 쓰기가 읽는다. */
 struct GPUParticle
 {
     float4 _positionSize; // xyz = 시뮬레이션 공간 위치(VFXSimulationSpace, 그리기의 행렬이 월드로 옮긴다), w = 크기(월드 변 길이, 그 행렬의 배율이 곱해진다)
@@ -141,14 +141,13 @@ struct VFXParticleState
     float4 _positionAge;      // xyz 시뮬레이션 공간 위치, w 나이(초)
     float4 _velocityLifetime; // xyz 속도, w 수명(초)
     uint4  _particleIndex;    // xy 입자 번호(64 비트, x 가 아래), z 다중 그룹의 생존 표시, w 인스턴스 칸(빈 칸 스택에서 꺼냈다)
-    float4 _rotation;         // x 태어날 때의 각, y 각속도(그릴 때의 각은 x + y × 나이, CPU VFXCPUSimulation 과 같다), zw 비어 있음
+    float4 _rotation;         // x 태어날 때의 각, y 각속도(그릴 때의 각은 x + y × 나이), zw 비어 있음
 };
 
 /** @brief 방출기 하나의 그리기 기록입니다(particle.hlsl 의 g_SwParticleDraws). C++ VFXParticleRenderer 가 방출기마다 한 칸 채운다. */
 struct ParticleDrawData
 {
-    uint  _particleBase;     // 이 방출기의 첫 입자. D3D 는 SV_InstanceID 에 시작 인스턴스를 더하지 않아 시작을 여기로 받는다. GPU 방출기는 0
-    uint  _particleCount;    // 구간의 입자 수. 범위 밖 입자를 막는다(loadParticle). GPU 방출기는 렌더 입력 버퍼의 원소 수
+    uint  _particleCount;    // 렌더 입력 버퍼의 원소 수. 범위 밖 입자를 막는다(loadParticle)
     uint  _subImageColumns;  // 플립북 열 수(1 = 플립북 없음)
     uint  _subImageRows;     // 플립북 행 수
     float _velocityStretch;  // 속도 늘임(초): 늘어나는 길이 = 속력 × 이 값

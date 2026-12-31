@@ -563,65 +563,6 @@ SW_TEST_CASE( PhysicsScene3DTest, SerialStepMatchesWorkerStep )
 }
 
 /**
- * @brief [PhysicsScene3DTest] 일괄 광선(`raycastSegments`)은 선분마다 쏜 `raycast` 와 같은 바디 · 자리 · 법선을 낸다
- * @details 상자 몇 개(후보를 모아 훑는 길)와 이백 개(볼 층의 막는 상자만 120 개라 후보 상한을 넘어 선분마다 쏘는 길) 둘 다 본다. 층이 다른 상자 · 트리거 · 길이 없는 선분 · 아무것도 닿지 않는 선분이 섞여 있다.
- */
-SW_TEST_CASE( PhysicsScene3DTest, SegmentBatchMatchesSingleRaycasts )
-{
-    constexpr uint32         kSegmentCount = 120;
-    constexpr uint8          kOtherLayer   = 1;
-    const PhysicsQueryFilter filter{ PhysicsLayerMask::makeLayer( 0 ) };
-    for ( const uint32 crateCount : { 6u, 200u } )
-    {
-        const unique_ptr<IPhysicsScene3D> pScene = PhysicsBackend::createScene3D( engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().getSettings() );
-        SW_REQUIRE_NOT_NULL( pScene.get() );
-        PhysicsBodyDesc3D crate;
-        crate._listShape.push_back( PhysicsShapeDesc3D{} );
-        crate._listShape[0]._type        = PhysicsShapeType3D::Box;
-        crate._listShape[0]._halfExtents = float3{ 0.4f, 0.4f, 0.4f };
-        crate._type                      = PhysicsBodyType::Static;
-        for ( uint32 index = 0; index < crateCount; ++index )
-        {
-            crate._position = float3{ static_cast<float32>( index % 10 ), 0.0f, static_cast<float32>( index / 10 ) };
-            crate._layer    = index % 5 == 3 ? kOtherLayer : uint8{ 0 };
-            crate._bTrigger = index % 5 == 4;
-            SW_REQUIRE_TRUE( pScene->createBody( crate ).isValid() );
-        }
-
-        vector<PhysicsSegment3D> listSegment( kSegmentCount );
-        for ( uint32 index = 0; index < kSegmentCount; ++index )
-        {
-            // 위에서 비스듬히 내려온다. 넷에 하나는 상자에 닿기 전에 끝나고, 열에 하나는 길이가 없다.
-            // z 는 첫 줄 · 가운데 · 마지막 줄이라 묶음의 상자가 모든 바디를 싼다.
-            const float3 from{ 0.17f * static_cast<float32>( index % 60 ), 2.0f, 0.5f * static_cast<float32>( index % 3 * ( ( crateCount - 1 ) / 10 ) ) };
-            listSegment[index]._from = from;
-            listSegment[index]._to   = index % 10 == 9 ? from : from + float3{ 0.3f, index % 4 == 0 ? -1.0f : -3.0f, 0.1f };
-        }
-        vector<PhysicsSegmentHit3D> listHit( kSegmentCount );
-        const uint32                hitCount  = pScene->raycastSegments( listSegment, filter, listHit );
-        uint32                      seenCount = 0;
-        for ( uint32 index = 0; index < kSegmentCount; ++index )
-        {
-            const float3     path   = listSegment[index]._to - listSegment[index]._from;
-            const float32    length = path.getLength();
-            PhysicsCastHit3D single;
-            if ( length <= 0.0f || pScene->raycast( listSegment[index]._from, path * ( 1.0f / length ), length, filter, single ) == false )
-                continue;
-            SW_REQUIRE_TRUE( seenCount < hitCount );
-            const PhysicsSegmentHit3D& batched = listHit[seenCount++];
-            SW_EXPECT_EQUAL( index, batched._segmentIndex );
-            SW_EXPECT_TRUE( single._body == batched._hit._body );
-            SW_EXPECT_NEAR( single._distance, batched._hit._distance, 1.0e-4f );
-            SW_EXPECT_NEAR( 0.0f, ( single._point - batched._hit._point ).getLength(), 1.0e-4f );
-            SW_EXPECT_NEAR( 0.0f, ( single._normal - batched._hit._normal ).getLength(), 1.0e-4f );
-        }
-        SW_EXPECT_EQUAL( seenCount, hitCount );
-        SW_EXPECT_TRUE( 0 < hitCount && hitCount < kSegmentCount );
-        SW_EXPECT_EQUAL( 0u, pScene->raycastSegments( listSegment, PhysicsQueryFilter{ PhysicsLayerMask::makeEmpty() }, listHit ) );
-    }
-}
-
-/**
  * @brief [PhysicsCharacterTest] 일괄 이동(`moveCharacters`)은 칸마다 `moveCharacter` 와 같은 결과이고, 청크 수(1 · 4 · 8)와 관계없이 비트까지 같다(감사 S-8)
  * @details 청크는 작업 풀이 나눠 돈다. 캐릭터끼리는 단계 앞 사본을 보고 바디에 주는 힘은 단계 끝에 목록 차례로 주므로, 서로 밀고 상자를 미는 무리도
  *          나누는 방법이 결과를 바꾸지 않는다(예전: 한 스레드로 차례로 돌았다).

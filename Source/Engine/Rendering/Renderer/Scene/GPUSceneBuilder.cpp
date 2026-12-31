@@ -175,8 +175,19 @@ namespace sw
             {
             }
 
-            void addCPUParticles( const shared_ptr<const vector<GPUParticle>>& pListParticle, const BatchDesc& desc ) override { addBatch( GPUParticleBatch::Source{ pListParticle }, desc ); }
-            void addGPUParticles( const VFXGPUEmitterRequest& request, const BatchDesc& desc ) override { addBatch( GPUParticleBatch::Source{ request }, desc ); }
+            void addGPUParticles( const VFXGPUEmitterRequest& request, const BatchDesc& desc ) override
+            {
+                GPUParticleBatch& batch = _particles._listBatch.emplace_back();
+                batch._request          = request;
+                batch._bRibbon          = desc._bRibbon;
+                batch._world            = desc._world;
+                batch._sortPosition     = desc._sortPosition;
+                batch._texturePath      = desc._texturePath;
+                batch._bAdditive        = desc._bAdditive;
+                batch._sortMode         = desc._sortMode;
+                batch._sprite           = desc._sprite;
+                batch._instanceFlags    = GPUSceneBuilder::makeInstanceFlags( desc._renderFlags );
+            }
             void addGPUMeshEmitter( const VFXGPUEmitterRequest& request, const MeshInstanceBatch& batch, const float4x4& world, const float32 meshRadius ) override
             {
                 if ( batch.isRegistered() == false )
@@ -197,21 +208,6 @@ namespace sw
                 emitter._world             = world;
                 emitter._meshRadius        = meshRadius;
                 emitter._sizeScale         = world.getMaximumAxisLength();
-            }
-
-        private:
-            void addBatch( GPUParticleBatch::Source source, const BatchDesc& desc )
-            {
-                GPUParticleBatch& batch = _particles._listBatch.emplace_back();
-                batch._bRibbon          = desc._bRibbon;
-                batch._source           = std::move( source );
-                batch._world            = desc._world;
-                batch._sortPosition     = desc._sortPosition;
-                batch._texturePath      = desc._texturePath;
-                batch._bAdditive        = desc._bAdditive;
-                batch._sortMode         = desc._sortMode;
-                batch._sprite           = desc._sprite;
-                batch._instanceFlags    = GPUSceneBuilder::makeInstanceFlags( desc._renderFlags );
             }
 
         private:
@@ -1927,12 +1923,10 @@ namespace sw
     {
         outParticles._listBatch.clear();
         outParticles._listSlot.clear();
-        outParticles._listOrder.clear();
         outParticles._listGPUSort.clear();
         outParticles._gpuOrderCount = 0;
         outParticles._listMeshEmitter.clear();
         _listAgeOrder.clear();
-        _mainOrderSize     = 0;
         _mainGPUSortCount  = 0;
         _mainGPUOrderCount = 0;
     }
@@ -1955,14 +1949,12 @@ namespace sw
         // 방출기 안 입자의 순서(정렬 모드가 있는 방출기만) — 주 시점의 눈과 축으로.
         _listAgeOrder.assign( inoutParticles._listBatch.size(), VFXParticleOrder{} );
         assignOrders( inoutParticles, inoutParticles._listSlot, eye, axis );
-        _mainOrderSize     = static_cast<uint32>( inoutParticles._listOrder.size() );
         _mainGPUSortCount  = static_cast<uint32>( inoutParticles._listGPUSort.size() );
         _mainGPUOrderCount = inoutParticles._gpuOrderCount;
     }
 
     void GPUSceneBuilder::ParticleSorter::truncateToMain( GPUSceneSnapshot::Particles& inoutParticles ) const
     {
-        inoutParticles._listOrder.resize( _mainOrderSize );
         inoutParticles._listGPUSort.resize( _mainGPUSortCount );
         inoutParticles._gpuOrderCount = _mainGPUOrderCount;
     }
@@ -1982,62 +1974,37 @@ namespace sw
 
     void GPUSceneBuilder::ParticleSorter::assignOrders( GPUSceneSnapshot::Particles& inoutParticles, vector<GPUTransparentParticleSlot>& inoutListSlot, const float3& eye, const float3& axis )
     {
+        SW_PROFILE_SCOPE( "GT.VFX.sortParticles" );
         const vector<GPUParticleBatch>& listBatch = inoutParticles._listBatch;
         for ( GPUTransparentParticleSlot& slot : inoutListSlot )
         {
             const uint32 batchIndex = slot._particleBatchIndex;
             if ( batchIndex >= listBatch.size() || batchIndex >= _listAgeOrder.size() )
                 continue;
-            const GPUParticleBatch&    batch         = listBatch[batchIndex];
-            const vector<GPUParticle>* pListParticle = batch.findCPUParticles();
-            if ( batch._sortMode == VFXSortMode::None )
+            const GPUParticleBatch& batch = listBatch[batchIndex];
+            if ( batch._sortMode == VFXSortMode::None || batch._request._pDef == nullptr )
                 continue;
-            if ( pListParticle == nullptr )
+            // 나이 순서는 뷰와 무관하다 — 방출기마다 일 하나를 뷰들이 함께 쓴다.
+            const bool bAgeOrder = batch._sortMode != VFXSortMode::ViewDepth;
+            if ( bAgeOrder && _listAgeOrder[batchIndex]._first != constant::InvalidIndex::kUint32 )
             {
-                assignGPUOrder( inoutParticles, slot, eye, axis );
+                slot._order = _listAgeOrder[batchIndex];
                 continue;
             }
-            SW_PROFILE_SCOPE( "GT.VFX.sortParticles" );
-            if ( batch._sortMode == VFXSortMode::ViewDepth )
-            {
-                slot._order = VFXParticleOrder::appendViewDepth( vector_reference<const GPUParticle>( *pListParticle ), batch._world, eye, axis, _sortScratch, inoutParticles._listOrder );
-                continue;
-            }
-            // 나이 순서는 뷰와 무관하다 — 방출기마다 한 번 만들고 뷰들이 같은 구간을 쓴다.
-            VFXParticleOrder& ageOrder = _listAgeOrder[batchIndex];
-            if ( ageOrder._first == constant::InvalidIndex::kUint32 )
-                ageOrder = VFXParticleOrder::appendByAge( vector_reference<const GPUParticle>( *pListParticle ), batch._sortMode == VFXSortMode::OldestFirst, _sortScratch, inoutParticles._listOrder );
-            slot._order = ageOrder;
+            // 구간은 풀 크기다(살아 있는 수는 GPU 만 안다 — 그리기는 간접 인자의 살아 있는 수만큼 읽는다). 로드 검사가 풀을 정렬 한도 안으로 막았다.
+            const uint32           count = MathUtil::min( batch._request._pDef->_maxParticles, VFXEmitterDef::kMaxGPUSortedParticles );
+            VFXGPUParticleSortJob& job   = inoutParticles._listGPUSort.emplace_back();
+            job._batchIndex              = batchIndex;
+            job._orderFirst              = inoutParticles._gpuOrderCount;
+            job._sortMode                = batch._sortMode;
+            job._eye                     = eye;
+            job._axis                    = axis;
+            slot._order._first           = job._orderFirst;
+            slot._order._count           = count;
+            inoutParticles._gpuOrderCount += count;
+            if ( bAgeOrder )
+                _listAgeOrder[batchIndex] = slot._order;
         }
-    }
-
-    void GPUSceneBuilder::ParticleSorter::assignGPUOrder( GPUSceneSnapshot::Particles& inoutParticles, GPUTransparentParticleSlot& inoutSlot, const float3& eye, const float3& axis )
-    {
-        const uint32                batchIndex = inoutSlot._particleBatchIndex;
-        const GPUParticleBatch&     batch      = inoutParticles._listBatch[batchIndex];
-        const VFXGPUEmitterRequest* pRequest   = batch.findGPURequest();
-        if ( pRequest == nullptr || pRequest->_pDef == nullptr )
-            return;
-        // 나이 순서는 뷰와 무관하다. 방출기마다 일 하나를 뷰들이 함께 쓴다(CPU 나이 구간과 같은 칸에 기억한다. 한 방출기는 CPU 나 GPU 하나다).
-        const bool bAgeOrder = batch._sortMode != VFXSortMode::ViewDepth;
-        if ( bAgeOrder && _listAgeOrder[batchIndex]._first != constant::InvalidIndex::kUint32 )
-        {
-            inoutSlot._order = _listAgeOrder[batchIndex];
-            return;
-        }
-        // 구간은 풀 크기다(살아 있는 수는 GPU 만 안다 — 그리기는 간접 인자의 살아 있는 수만큼 읽는다). 로드 검사가 풀을 정렬 한도 안으로 막았다.
-        const uint32           count = MathUtil::min( pRequest->_pDef->_maxParticles, VFXEmitterDef::kMaxGPUSortedParticles );
-        VFXGPUParticleSortJob& job   = inoutParticles._listGPUSort.emplace_back();
-        job._batchIndex              = batchIndex;
-        job._orderFirst              = inoutParticles._gpuOrderCount;
-        job._sortMode                = batch._sortMode;
-        job._eye                     = eye;
-        job._axis                    = axis;
-        inoutSlot._order._first      = job._orderFirst;
-        inoutSlot._order._count      = count;
-        inoutParticles._gpuOrderCount += count;
-        if ( bAgeOrder )
-            _listAgeOrder[batchIndex] = inoutSlot._order;
     }
 
     void GPUSceneBuilder::fillMainBatchHeadKeys( const float3& cameraPosition, vector<GPUTransparentSortKey>& outListKey ) const

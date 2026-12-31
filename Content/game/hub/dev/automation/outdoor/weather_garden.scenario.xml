@@ -84,30 +84,30 @@
 	<!-- 이펙트 품질(gv_effectsSpawnScale) — 초당 800 방울 · 수명 1.1 초라 배율 1 은 880, 0.25 는 220 안팎이 떠 있다 -->
 	<Variable name="gv_effectsSpawnScale" value="0.25"/>
 	<AdvanceSimulation frames="90"/> <!-- 앞 배율로 난 비가 다 떨어지는 1.5 초(시간이 내용) -->
-	<Expect watch="VFX.ParticlesInBox" target="Rain" key="-40 -1 -40 40 20 40" atMost="250"/>
+	<WaitUntil watch="VFX.ParticlesInBox" target="Rain" key="-40 -1 -40 40 20 40" atMost="250" timeoutFrames="60"/>
 	<Variable name="gv_effectsSpawnScale" value="1"/>
 	<AdvanceSimulation frames="90"/>
-	<Expect watch="VFX.ParticlesInBox" target="Rain" key="-40 -1 -40 40 20 40" atLeast="500"/>
+	<WaitUntil watch="VFX.ParticlesInBox" target="Rain" key="-40 -1 -40 40 20 40" atLeast="500" timeoutFrames="60"/>
 
 	<!-- ④ 실내 차폐 -->
 	<DevCommand line="object.place GameCamera 12 1.6 0"/>
 	<WaitUntil watch="Weather.SkyOpenness" atMost="0.01" timeoutFrames="10"/>
 	<WaitUntil watch="VFX.ParticlesInBox" target="Rain" key="3 0 -8 8 4 8" atLeast="10" timeout="4"/>
 	<AdvanceSimulation frames="90"/> <!-- 시점을 따라온 상자에서 난 비가 다 떨어지는 1.5 초(일어나지 않음 — 시간이 내용) -->
-	<Expect watch="VFX.ParticlesInBox" target="Rain" key="9.3 0 -2.7 14.7 2.8 2.7" equals="0"/>
+	<WaitUntil watch="VFX.ParticlesInBox" target="Rain" key="9.3 0 -2.7 14.7 2.8 2.7" equals="0" timeoutFrames="60"/>
 
 	<!-- 높은 실내: 지붕(14 m)이 비가 태어나는 높이(11.6 m)보다 높다 -->
 	<DevCommand line="object.place GameCamera -18 1.6 0"/>
 	<WaitUntil watch="VFX.ParticlesInBox" target="Rain" key="-12 0 -8 -9 4 8" atLeast="5" timeout="4"/>
 	<AdvanceSimulation frames="90"/> <!-- 앞 자리에서 난 비가 다 떨어지는 1.5 초(일어나지 않음 — 시간이 내용) -->
-	<Expect watch="VFX.ParticlesInBox" target="Rain" key="-22 0 -4 -14 13 4" equals="0"/>
+	<WaitUntil watch="VFX.ParticlesInBox" target="Rain" key="-22 0 -4 -14 13 4" equals="0" timeoutFrames="60"/>
 
 	<!-- ⑤ 눈 -->
 	<DevCommand line="object.place GameCamera 0 3 -10"/>
 	<DevCommand line="cheat.weather snow"/>
 	<WaitUntil watch="Weather.SoundPlaying" key="Weather.Rain" equals="0" timeoutFrames="10"/>
 	<WaitUntil watch="VFX.ParticlesInBox" target="Snow" key="-12 0 -22 12 8 2" atLeast="20" timeout="10"/>
-	<Expect watch="VFX.ParticlesInBox" target="Rain" key="-40 -1 -40 40 20 40" equals="0"/>
+	<WaitUntil watch="VFX.ParticlesInBox" target="Rain" key="-40 -1 -40 40 20 40" equals="0" timeoutFrames="60"/>
 	<WaitUntil watch="Material.CollectionValue" target="guid:d4a6dcfaefbfafcfd96263788f8a8e54" key="Weather.z" near="1" tolerance="0.001" timeoutFrames="10"/>
 	<WaitUntil watch="DeepGround.RefillSpeed" atLeast="0.05" timeoutFrames="10"/> <!-- 강설이 골을 빨리 덮는다 -->
 	<DevCommand line="cheat.weather clear"/>

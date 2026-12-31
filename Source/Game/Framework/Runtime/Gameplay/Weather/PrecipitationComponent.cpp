@@ -21,11 +21,9 @@ namespace sw
     /**
      * @class PrecipitationComponent
      * @brief 틱마다 씬의 첫 열린 판 상태(`GameStateComponent`)의 날씨 값 `_weatherValue` 를 읽어, 0 보다 크면 같은 오브젝트의 효과를 주 시점 `_height` 위에서 틀고 0 이면 멈춥니다.
-     * @details 세기는 효과의 사용자 파라미터 `_intensityParameter` 의 알파로 건다(1, 1, 1, 값). 입자는 월드 공간에 남고(`VFXSimulationSpace::World`) 물리 바디에 부딪혀 사라지므로
-     *          (`VFXCollisionMode::Kill`) 지붕 아래에는 비가 들지 않는다 — 실내 차폐를 따로 굽지 않는다(언리얼 Niagara 의 충돌 강수, 유니티 VFX Graph 의 깊이 충돌 자리).
-     *          물리 광선이라 화면 밖 지붕도 막는다.
-     *          지붕이 `_height` 보다 높은 실내는 효과가 태어날 때 하늘을 보아 막는다(`VFXCollisionDef::_openSkyDistance`).
-     *          방울이 많은 강수는 비 가림 맵을 읽는 GPU 효과(`VFXCollisionMethod::RainOcclusion` — engine/vfx/precipitation/rain_heavy)를 쓴다.
+     * @details 세기는 효과의 사용자 파라미터 `_intensityParameter` 의 알파로 건다(1, 1, 1, 값). 입자는 월드 공간에 남고(`VFXSimulationSpace::World`), 위에서 내려다본 비 가림 맵보다
+     *          아래면 사라지므로(`VFXCollisionMethod::RainOcclusion` · `VFXCollisionMode::Kill`) 지붕 아래에는 비가 들지 않는다 — 실내 차폐를 따로 굽지 않는다(Godot 의 높이 맵 충돌 강수 자리).
+     *          맵이 위에서 본 깊이라 화면 밖 지붕과 `_height` 보다 높은 지붕(`RainOcclusionSettings::_heightAbove` 까지)도 막는다.
      */
     REFLECT( Category = "Environment", DisplayName = "Precipitation", Tooltip = "Plays the effect on this object above the main view while a weather value is above 0 (rain, snow)" )
     class PrecipitationComponent : public Component
