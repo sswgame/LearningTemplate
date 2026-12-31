@@ -58,8 +58,9 @@ namespace sw::editor
 
             static bool isNearestRideEnabled( const EditorCommandTarget& target )
             {
+                // 대상을 먼저 본다 — 프레임마다 도는 켜짐 묶음(대상 없음)이 미리보기를 읽으면 씬이 바뀐 프레임마다 미니게임 정의를 모두 읽었다. 읽기는 메뉴를 열 때만 한다.
                 float3 position{};
-                return findLoadedPreview() != nullptr && tryGetTargetPosition( target, position );
+                return tryGetTargetPosition( target, position ) && findLoadedPreview() != nullptr;
             }
 
             /** @brief 대상 위치에서 가장 가까운 놀이기구(바닥 평면 거리)를 로그로 알립니다. */

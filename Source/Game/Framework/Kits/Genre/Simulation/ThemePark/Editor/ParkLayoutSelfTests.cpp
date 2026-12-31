@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/EditorSelfTestCase.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
@@ -39,11 +40,22 @@ namespace sw::editor
                 context.expect( drawList._listLine.size() >= preview.getRides().size() * 4u, "every ride should give at least its four footprint edges" );
                 return test::TestStep::Done;
             }
+
+            /** @brief 프레임마다 도는 명령 켜짐 묶음(대상 없음)이 배치 파일을 읽지 않는지 확인합니다. 읽기는 맥락 메뉴를 열 때만 합니다. */
+            static test::TestStep runEnabledStateReadsNoLayout( test::TestStepContext& context )
+            {
+                ParkLayoutPreviewSubsystem& preview = EditorSubsystem::getSubsystem<ParkLayoutPreviewSubsystem>();
+                preview.resetToFreshEditor(); // 패널 · 시각화는 다음 그리기가 다시 읽는다
+                EditorSubsystem::getSubsystem<EditorCommandSubsystem>().publishEnabledState();
+                context.expect( preview.getModel().getState().has_value() == false, "publishing the command enabled state read the park layout" );
+                return test::TestStep::Done;
+            }
         };
     } // namespace
 
     SW_EDITOR_SELF_TEST( themepark, subsystemBound, &ParkLayoutSelfTestsInternal::runSubsystemBound )
     SW_EDITOR_SELF_TEST( themepark, layoutPreviewLoads, &ParkLayoutSelfTestsInternal::runLayoutPreviewLoads )
+    SW_EDITOR_SELF_TEST( themepark, enabledStateReadsNoLayout, &ParkLayoutSelfTestsInternal::runEnabledStateReadsNoLayout )
 
     SW_TEST_FILE_END()
 } // namespace sw::editor
