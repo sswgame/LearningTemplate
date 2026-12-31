@@ -172,9 +172,9 @@ namespace sw
         hashed_string _stateName; ///< 판단의 지금 상태(`setStateName`)
         PROPERTY( CustomSave )
         ControlIntent _pending; ///< 이번 틱에 쌓인 버튼 발동 · 아날로그(아날로그만 싣는다 — 발동은 `_pressedButtonMask` 에서 낸다)
-        PROPERTY( CustomSave, Meta = "Shape=None" )
+        PROPERTY( CustomSave )
         float3 _destination;
-        PROPERTY( CustomSave, Meta = "Shape=None" )
+        PROPERTY( CustomSave )
         float3 _focusPoint;
         PROPERTY( CustomSave )
         uint32 _heldButtonMask; ///< `holdButton` 으로 누르고 있는 버튼

@@ -253,7 +253,7 @@ namespace sw
         NavMeshState*             _pNavMeshState;    ///< 든 군중의 내비메시(`_crowdAgentID` 와 함께 정해지고 비워진다)
         PROPERTY( Category = "Movement", Min = 0.0, Tooltip = "How fast the body turns to face its velocity", Units = "rad/s" )
         float32 _turnRate{ 8.0f };
-        PROPERTY( CustomSave, Meta = "Shape=None" )
+        PROPERTY( CustomSave )
         float3 _destination;
         PROPERTY( NoSave )
         float3 _pendingWarp;

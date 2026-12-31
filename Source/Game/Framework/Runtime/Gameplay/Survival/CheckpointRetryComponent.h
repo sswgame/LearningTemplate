@@ -61,7 +61,7 @@ namespace sw
     private:
         PROPERTY( Category = "Death", DisplayName = "Death Time", Min = 0.0, Units = s, Tooltip = "Time the caught body is held (screen reaction plays) before it restarts; 0 restarts at once" )
         Duration _deathDuration{};
-        PROPERTY( CustomSave, Meta = "Shape=None" )
+        PROPERTY( CustomSave )
         float3 _point{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bHasPoint{ SW_FALSE }; ///< 불러온 지점을 시작이 덮지 않게 한다

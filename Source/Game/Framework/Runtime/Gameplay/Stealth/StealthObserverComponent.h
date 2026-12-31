@@ -111,7 +111,7 @@ namespace sw
         hashed_string _stageName{ "Unaware" }; ///< 감시 · 시나리오가 읽는 단계 이름
         PROPERTY( RuntimeState )
         hashed_string _targetName{}; ///< 지금 보는 대상(없으면 빈 이름)
-        PROPERTY( CustomSave, Meta = "Shape=None" )
+        PROPERTY( CustomSave )
         float3 _homePosition{}; ///< 순찰의 시작점(처음 감지한 자리)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _patrolIndex{ 0 };

@@ -222,7 +222,7 @@ namespace sw
         GameObjectHandle _previousTarget{}; ///< 지난 스텝의 대상(속도를 잴 때 같은 대상인지 본다)
         PROPERTY( NoSave )
         optional<bool> _restoredTeleport{}; ///< 상태가 실어 온 "안 읽은 순간이동" — 되돌린 뒤 첫 스텝이 커서 대신 읽는다
-        PROPERTY( CustomSave, Meta = "Shape=None" )
+        PROPERTY( CustomSave )
         float3 _previousTargetPosition; ///< 지난 스텝의 대상 자리(상태는 `serializeState` 가 절대 자리로 싣는다)
     };
 } // namespace sw

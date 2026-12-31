@@ -216,19 +216,19 @@ namespace sw
         uint8 _bTurned{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _attackCount{ 0 };
-        PROPERTY( CustomSave, Meta = "Shape=None" )
+        PROPERTY( CustomSave )
         float3 _goal{};
         PROPERTY( RuntimeState, Min = 0.0 )
         float32 _cooldownLeft{ 0.0f };
         PROPERTY( RuntimeState, Min = 0.0 )
         float32 _climbLeft{ 0.0f };
-        PROPERTY( CustomSave, Meta = "Shape=None" )
+        PROPERTY( CustomSave )
         float3 _climbTo{}; ///< 벽을 넘어 내릴 자리(기어오르는 중에만 뜻이 있다)
         PROPERTY( RuntimeState, Min = 0.0 )
         float32 _poolLeft{ 0.0f };
         PROPERTY( RuntimeState )
         float32 _poolPulseLeft{ 0.0f };
-        PROPERTY( CustomSave, Meta = "Shape=None" )
+        PROPERTY( CustomSave )
         float3 _poolCenter{}; ///< 웅덩이 자리(남아 있는 동안에만 뜻이 있다)
         PROPERTY( NoSave )
         float32 _frameTime{ 0.0f };
