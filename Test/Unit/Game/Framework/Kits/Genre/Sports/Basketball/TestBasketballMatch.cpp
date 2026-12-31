@@ -74,7 +74,6 @@ namespace
         SportsTeamCatalog                       _teams{};
         BasketballMatch                         _match{};
         EnumArray<BasketballEventType, int32>   _arrEventCount{};
-        vector<BasketballEvent>                 _listEvent{};
 
         [[nodiscard]] bool load( const utf8* pPeriod )
         {
@@ -104,9 +103,7 @@ namespace
             for ( int32 step = 0; step < stepCount; ++step )
             {
                 _match.update( kMatchFrame );
-                _listEvent.clear();
-                _match.pollEvents( _listEvent );
-                for ( const BasketballEvent& event : _listEvent )
+                for ( const BasketballEvent& event : _match.takeEvents() )
                 {
                     ++_arrEventCount[event._type];
                 }

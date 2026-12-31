@@ -9,7 +9,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
-#include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -53,6 +52,7 @@ namespace sw
     protected:
         [[nodiscard]] bool startGame() override;
         void               updateMatch( GameSeconds frameTime ) override;
+        void               applyAutoPlay( bool bAutoPlay ) override;
         void               serializeGameState( StateIO& io ) override;
 
     private:
@@ -69,7 +69,5 @@ namespace sw
         BoundAssetRef<ItemCatalog>    _pItemCatalog;
         PROPERTY( CustomSave )
         FishingMatch _match; ///< 같은 카탈로그로 연 뒤에 읽는다(valueInitialized)
-        PROPERTY( NoSave )
-        vector<FishingEvent> _listEvent; ///< 갱신마다 비워 다시 쓰는 알림 그릇
     };
 } // namespace sw

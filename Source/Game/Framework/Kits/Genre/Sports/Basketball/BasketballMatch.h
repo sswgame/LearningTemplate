@@ -163,7 +163,9 @@ namespace sw
         float32 getShotCharge() const;
         /** @brief 선수 @p player 가 뛰어오른 높이(m)입니다. */
         float32 computeJumpLift( int32 player ) const;
-        void    pollEvents( vector<BasketballEvent>& outListEvent );
+
+        /** @brief 지난 꺼냄 뒤의 사건입니다. 다음 호출까지 유효합니다. */
+        [[nodiscard]] const vector<BasketballEvent>& takeEvents() { return _eventBuffer.takeAll(); }
 
         /**
          * @brief 리플렉션 상태 칸을 쓰고, 읽을 때 선수 · 참가자 수가 이 판과 맞는지 봅니다. 규칙 · 능력치 · 코트는 저장하지 않으므로 같은 카탈로그와 팀으로 `initialize` 한 판에 읽습니다.
@@ -232,6 +234,8 @@ namespace sw
         float3      getRimGround() const;
         GameSeconds getChargeTime() const { return _stepCount.getElapsedSince( _chargeStartStep, _timer.getStep() ); }
         float32     computeRimDistance( int32 player ) const;
+        /** @brief 림에서 선수 @p player 쪽을 보는 수평 방향입니다. 림 바로 밑이면 -Z 다. */
+        float3 computeRimOutward( int32 player ) const;
         /** @brief 가장 가까운 상대까지의 거리와 그 상대의 번호입니다. */
         float32 findNearestOpponent( int32 player, int32& outOpponent ) const;
         /** @brief 방향 @p direction 에 가장 맞는 편입니다. */

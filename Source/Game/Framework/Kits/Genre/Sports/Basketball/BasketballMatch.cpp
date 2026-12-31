@@ -124,11 +124,6 @@ namespace sw
         return handling._jumpHeight * MathUtil::sin( jump.getProgress( handling._jumpTime ) * MathUtil::kPi );
     }
 
-    void BasketballMatch::pollEvents( vector<BasketballEvent>& outListEvent )
-    {
-        _eventBuffer.takeAll( outListEvent );
-    }
-
     void BasketballMatch::serializeState( StateIO& io )
     {
         io.reflected( *this );
@@ -302,9 +297,7 @@ namespace sw
             self._botInput._bPassPressed = SW_TRUE;
             return;
         }
-        const float3 rim    = getRimGround();
-        const float3 away   = ( self._body._position - rim ).getHorizontal().normalizedOr( -float3::UnitZ, MathUtil::kEpsilon );
-        self._order._target = rim + away * ( _pBot->_closeRange * kDriveRatio );
+        self._order._target = getRimGround() + computeRimOutward( player ) * ( _pBot->_closeRange * kDriveRatio );
     }
 
     void BasketballMatch::thinkWithoutBall( int32 player )
@@ -439,11 +432,9 @@ namespace sw
 
     float3 BasketballMatch::computeReleasePoint( int32 player ) const
     {
-        const float3  rim      = getRimGround();
-        const float3  offset   = ( _listPlayer[player]._body._position - rim ).getHorizontal();
-        const float32 distance = MathUtil::max( offset.getLength(), _pCatalog->getShot()._minDistance );
+        const float32 distance = MathUtil::max( computeRimDistance( player ), _pCatalog->getShot()._minDistance );
         const float32 height   = _pCatalog->getHandling()._handHeight + computeJumpLift( player );
-        return rim + offset.normalizedOr( -float3::UnitZ, MathUtil::kEpsilon ) * distance + float3::Up * height;
+        return getRimGround() + computeRimOutward( player ) * distance + float3::Up * height;
     }
 
     void BasketballMatch::shoot( int32 player )
@@ -605,7 +596,7 @@ namespace sw
             if ( float3::isWithinDistance( _ball._position, hand, reach ) == false )
                 continue;
             BallState blocked = _ball;
-            blocked._velocity = ( self._body._position - getRimGround() ).getHorizontal().normalizedOr( -float3::UnitZ, MathUtil::kEpsilon ) * handling._blockSpeed;
+            blocked._velocity = computeRimOutward( player ) * handling._blockSpeed;
             _shotScore        = 0;
             _bShotLive        = SW_FALSE;
             launchBall( player, blocked );
@@ -776,6 +767,11 @@ namespace sw
     float32 BasketballMatch::computeRimDistance( int32 player ) const
     {
         return float3::getHorizontalDistance( _listPlayer[player]._body._position, getRimGround() );
+    }
+
+    float3 BasketballMatch::computeRimOutward( int32 player ) const
+    {
+        return ( _listPlayer[player]._body._position - getRimGround() ).getHorizontal().normalizedOr( -float3::UnitZ, MathUtil::kEpsilon );
     }
 
     float32 BasketballMatch::findNearestOpponent( int32 player, int32& outOpponent ) const

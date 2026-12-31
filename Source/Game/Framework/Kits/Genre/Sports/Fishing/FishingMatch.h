@@ -128,7 +128,8 @@ namespace sw
         void setBot( int32 player );
         /** @brief 프레임 시간을 고정 걸음으로 나눠 진행합니다. 끝난 판은 흐르지 않습니다. */
         void update( GameSeconds frameTime );
-        void pollEvents( vector<FishingEvent>& outListEvent ) { _eventBuffer.takeAll( outListEvent ); }
+        /** @brief 지난 꺼냄 뒤의 사건입니다. 다음 호출까지 유효합니다. */
+        [[nodiscard]] const vector<FishingEvent>& takeEvents() { return _eventBuffer.takeAll(); }
 
         const MatchState& getMatch() const { return _match; }
         bool              isOver() const { return _match.getPhase() == MatchPhase::Ended; }

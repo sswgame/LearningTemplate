@@ -60,7 +60,10 @@ namespace
             {
                 _match.update( GameSeconds{ kStep } );
             }
-            _match.pollEvents( _listEvent );
+            for ( const FishingEvent& event : _match.takeEvents() )
+            {
+                _listEvent.push_back( event );
+            }
         }
 
         const FishingParticipant& getPlayer() const { return _match.getParticipants()[static_cast<size_t>( kPlayer )]; }

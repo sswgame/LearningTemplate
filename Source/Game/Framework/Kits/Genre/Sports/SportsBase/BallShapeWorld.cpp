@@ -8,45 +8,47 @@ namespace sw
 {
     namespace
     {
-        /** @brief @p center 의 굵기 @p radius 겉까지의 거리와 법선입니다. 한가운데면 위로 밀어낸다. */
-        float32 computeRoundDistance( const float3& position, const float3& center, float32 radius, float3& outNormal )
+        /** @struct BallShapeWorldInternal @brief 도형까지의 거리 조각입니다. */
+        struct BallShapeWorldInternal
         {
-            const float3 offset = position - center;
-            outNormal           = offset.normalizedOr( float3::Up, MathUtil::kEpsilon );
-            return offset.getLength() - radius;
-        }
+            /** @brief @p center 의 굵기 @p radius 겉까지의 거리와 법선입니다. 한가운데면 위로 밀어낸다. */
+            static float32 computeRoundDistance( const float3& position, const float3& center, float32 radius, float3& outNormal )
+            {
+                const float3 offset = position - center;
+                outNormal           = offset.normalizedOr( float3::Up, MathUtil::kEpsilon );
+                return offset.getLength() - radius;
+            }
 
-        /** @brief 상자 겉까지의 거리와 법선입니다. 가운데가 안에 들어왔으면 가장 가까운 면으로 밀어낸다. */
-        float32 computeBoxDistance( const float3& position, const float3& minCorner, const float3& maxCorner, float3& outNormal )
-        {
-            const float3  closest{ MathUtil::clamp( position._x, minCorner._x, maxCorner._x ), MathUtil::clamp( position._y, minCorner._y, maxCorner._y ),
-                                   MathUtil::clamp( position._z, minCorner._z, maxCorner._z ) };
-            const float3  offset  = position - closest;
-            const float32 outside = offset.getLength();
-            if ( outside > MathUtil::kEpsilon )
+            /** @brief 상자 겉까지의 거리와 법선입니다. 가운데가 안에 들어왔으면 가장 가까운 면으로 밀어낸다. */
+            static float32 computeBoxDistance( const float3& position, const float3& minCorner, const float3& maxCorner, float3& outNormal )
             {
-                outNormal = offset * ( 1.0f / outside );
-                return outside;
+                const float3  offset  = position - position.clamped( minCorner, maxCorner );
+                const float32 outside = offset.getLength();
+                if ( outside > MathUtil::kEpsilon )
+                {
+                    outNormal = offset * ( 1.0f / outside );
+                    return outside;
+                }
+                const float3  center  = ( minCorner + maxCorner ) * 0.5f;
+                const float3  half    = ( maxCorner - minCorner ) * 0.5f;
+                const float3  local   = position - center;
+                const float32 insideX = half._x - MathUtil::abs( local._x );
+                const float32 insideY = half._y - MathUtil::abs( local._y );
+                const float32 insideZ = half._z - MathUtil::abs( local._z );
+                if ( insideX <= insideY && insideX <= insideZ )
+                {
+                    outNormal = local._x < 0.0f ? -float3::UnitX : float3::UnitX;
+                    return -insideX;
+                }
+                if ( insideY <= insideZ )
+                {
+                    outNormal = local._y < 0.0f ? -float3::UnitY : float3::UnitY;
+                    return -insideY;
+                }
+                outNormal = local._z < 0.0f ? -float3::UnitZ : float3::UnitZ;
+                return -insideZ;
             }
-            const float3  center  = ( minCorner + maxCorner ) * 0.5f;
-            const float3  half    = ( maxCorner - minCorner ) * 0.5f;
-            const float3  local   = position - center;
-            const float32 insideX = half._x - MathUtil::abs( local._x );
-            const float32 insideY = half._y - MathUtil::abs( local._y );
-            const float32 insideZ = half._z - MathUtil::abs( local._z );
-            if ( insideX <= insideY && insideX <= insideZ )
-            {
-                outNormal = local._x < 0.0f ? -float3::UnitX : float3::UnitX;
-                return -insideX;
-            }
-            if ( insideY <= insideZ )
-            {
-                outNormal = local._y < 0.0f ? -float3::UnitY : float3::UnitY;
-                return -insideY;
-            }
-            outNormal = local._z < 0.0f ? -float3::UnitZ : float3::UnitZ;
-            return -insideZ;
-        }
+        };
     } // namespace
 
     BallShapeWorld::BallShapeWorld()
@@ -110,16 +112,16 @@ namespace sw
             }
             case BallShapeType::Box:
             {
-                return computeBoxDistance( position, shape._from, shape._to, outNormal );
+                return BallShapeWorldInternal::computeBoxDistance( position, shape._from, shape._to, outNormal );
             }
             case BallShapeType::Capsule:
             {
-                return computeRoundDistance( position, float3::getClosestPointOnSegment( position, shape._from, shape._to ), shape._radius, outNormal );
+                return BallShapeWorldInternal::computeRoundDistance( position, float3::getClosestPointOnSegment( position, shape._from, shape._to ), shape._radius, outNormal );
             }
             case BallShapeType::Ring:
             {
                 const float3 outward = ( position - shape._from ).getHorizontal().normalizedOr( float3::UnitX, MathUtil::kEpsilon );
-                return computeRoundDistance( position, shape._from + outward * shape._radius, shape._halfThickness, outNormal );
+                return BallShapeWorldInternal::computeRoundDistance( position, shape._from + outward * shape._radius, shape._halfThickness, outNormal );
             }
             case BallShapeType::Count:
             {
