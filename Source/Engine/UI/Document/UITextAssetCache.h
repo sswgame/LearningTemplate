@@ -23,6 +23,10 @@
 namespace sw
 {
     struct AssetComposer;
+    struct AssetTypeDesc;
+
+    /** @brief 프리로드가 텍스트 에셋을 읽어 둔 뒤 그것이 가리키는 에셋을 마저 읽는 칸입니다(인자는 에셋 경로). */
+    using UITextAssetPinnedDelegate = Delegate<void( string_view )>;
 
     /** @brief UI 에셋(문서, 스타일 시트)을 다시 읽어 바꿨다는 알림입니다(인자는 정규화한 경로). 화면 스택 · 오프스크린 화면 · 테마가 받아 화면을 다시 만들거나 맞춥니다. */
     using UIAssetReloadedDelegate = Delegate<void( string_view )>;
@@ -72,6 +76,13 @@ namespace sw
 
         const utf8* getAssetTypeName() const override { return _pAssetTypeName; }
         bool        isCached( string_view relativePath ) const override;
+        /**
+         * @brief 프리로드(`AssetManager` 캐시 레지스트리의 `pinAsset`)를 이 캐시가 맡을 종류입니다. 부르지 않은 캐시는 맡지 않는다(시트를 따로 읽는 위젯 겉모습 캐시).
+         * @param onPinned 읽은 뒤에 부릅니다(문서의 조각 · 시트). 비워도 됩니다.
+         */
+        void setPinType( const AssetTypeDesc& type, UITextAssetPinnedDelegate onPinned );
+        /** @brief 맡은 종류의 경로면 엔진 판을 지금(부른 게임 스레드에서) 읽어 둡니다 — 로드 화면 · 셀 미리 읽기가 치러 처음 여는 프레임이 읽지 않는다. */
+        AssetPin pinAsset( string_view relativePath ) override;
         /** @brief 에셋(엔진 판과 변형)을 다시 읽어 파싱합니다(에디터 핫 리로드 · 태그 다시 읽기). 하나라도 되면 바꾸고 알림을 한 번 부릅니다. 디바이스는 쓰지 않습니다. */
         [[nodiscard]] ReloadResult reload( const AssetID& assetID );
         /** @brief 에셋 태그 · 층이 바뀌어 다시 읽습니다(`AssetManager` 의 합성 다시 읽기 — 배포 구성에도 있다). 들고 있지 않으면 false 입니다. */
@@ -135,6 +146,8 @@ namespace sw
         const utf8*                   _pAssetTypeName;
         const utf8*                   _pAssetLabel;
         UITextAssetParseFunction      _pParse;
+        const AssetTypeDesc*          _pPinType; ///< 프리로드가 맡기는 종류(맡지 않으면 nullptr)
+        UITextAssetPinnedDelegate     _onPinned;
         PROPERTY( NoSave )
         SW_DEV_MEMBER( DevCounter )
         _parseCount;

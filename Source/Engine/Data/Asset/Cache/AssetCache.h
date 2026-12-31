@@ -15,7 +15,7 @@
  *            함수 포인터 칸으로 받지 않는 것은 다른 이미지에서 dllimport 함수의 주소가 상수식이 아니기 때문이다.
  *
  *          적중 경로는 비가상 인라인입니다(해시 조회 하나 + 계측 칸 하나). 가상 함수는 레지스트리가 훑는 진단 · 비우기 · 다시 읽기뿐입니다.
- *          이 템플릿은 표 하나를 동기로 나눠 주는 약한 참조 캐시만 맡습니다. 읽는 길 · 수명이 다른 캐시는 `AssetCacheBase` 를 직접 잇고 표만 공용 템플릿을 씁니다 —
+ *          이 템플릿은 표 하나로 나눠 주는 약한 참조 캐시만 맡습니다(`load` 는 동기, 미리 읽기의 `pinAsset` 만 워커에서 읽는다). 읽는 길 · 수명이 다른 캐시는 `AssetCacheBase` 를 직접 잇고 표만 공용 템플릿을 씁니다 —
  *          공유 에셋 · 메시 · 프리팹 · UI 글은 진행 중 로드 표 `AssetLoadTable<정책>`, 텍스처 · 머티리얼은 참조 횟수 표 `AssetRefCountTable<정책>` 입니다(넣지 않는 까닭은 SharedAssetCache.h 머리말).
  */
 #pragma once
@@ -25,9 +25,11 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Asset/AssetHandle.h"
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Data/Asset/Cache/WeakInternTable.h"
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -126,6 +128,26 @@ namespace sw
         }
 
         const utf8* getAssetTypeName() const override { return kAssetTypeName; }
+        /**
+         * @brief 이 종류의 접미사를 가진 파일이면 워커에서 읽는 로드 작업을 토큰 겸 로드로 내줍니다(`AssetPin::_bWeak`) — 미리 읽기가 첫 사용 전에 읽고 쥔다.
+         *        코드로 짓는 캐시(`Built`)와 다른 종류의 경로는 빈 토큰입니다.
+         */
+        AssetPin pinAsset( [[maybe_unused]] string_view relativePath ) override
+        {
+            if constexpr ( kSource == AssetCacheSource::File )
+            {
+                const AssetTypeRegistry::SuffixMatch match = AssetTypeRegistry::findSuffix( relativePath );
+                if ( match.isMatched() == false || match._pType->_name != kAssetTypeName )
+                    return {};
+                const shared_ptr<LoadOperation> pOperation = sw::make_shared<LoadOperation>( *this, relativePath );
+                AssetLoadOperation::startLoad( pOperation, TaskExecutionThread::Worker );
+                return AssetPin{ pOperation, pOperation, true };
+            }
+            else
+            {
+                return {};
+            }
+        }
         /** @brief 그 경로의 값을 누가 쥐고 있으면 true 입니다. 키가 경로가 아닌 캐시(`Built`)는 늘 false 입니다. */
         bool isCached( [[maybe_unused]] string_view relativePath ) const override
         {
@@ -182,6 +204,31 @@ namespace sw
         }
 
     private:
+        /** @brief `pinAsset` 의 로드 작업입니다. 읽은 값을 쥐어 고정이 있는 동안 표에 남긴다. 캐시는 로드 작업보다 오래 산다(에셋 매니저가 내리기 전에 로드 작업을 기다린다). */
+        class LoadOperation final : public AssetLoadOperation
+        {
+        public:
+            LoadOperation( AssetCache& cache, string_view path )
+                : AssetLoadOperation{ kAssetTypeName, path, kMemoryTag }
+                , _pCache{ &cache }
+                , _pValue{}
+            {
+            }
+
+        protected:
+            [[nodiscard]] expected<void> runLoad() override
+            {
+                _pValue = _pCache->load( AssetID{ getPath() } );
+                if ( _pValue != nullptr )
+                    return {};
+                return unexpected( Error{ Error::Type::InvalidArgument, "the asset could not be read (the loader logged why)", getPath() } );
+            }
+
+        private:
+            AssetCache*           _pCache;
+            shared_ptr<ValueType> _pValue;
+        };
+
         WeakInternTable<KeyType, ValueType> _table;
     };
 } // namespace sw

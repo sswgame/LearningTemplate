@@ -771,7 +771,7 @@ namespace sw
                         // `{` 로 시작하는 값은 UI 문서의 바인딩 식이다(`{bind:_health}`). 텍스트가 아니다.
                         if ( value.empty() || value.front() == '{' )
                             return;
-                        if ( property._metadata->getEditor()._customMeta.find( hashed_string( TextGatherer::kMetaGameActionList ) ) != nullptr )
+                        if ( property._metadata->getEditor()._customMeta.find( hashed_string( GameActionCall::kListMetaName ) ) != nullptr )
                         {
                             gatherActionList( value, originName, gatherer );
                             return;

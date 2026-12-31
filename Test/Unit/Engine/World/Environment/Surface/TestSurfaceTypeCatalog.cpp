@@ -5,7 +5,10 @@
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetHandle.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Rendering/Graphics/Material/MaterialParameterCollection.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 #include "Engine/World/Object/Component/TagContainer.h"
@@ -71,6 +74,8 @@ SW_TEST_CASE( SurfaceTypeTest, ShippedTableListsReactionAssets )
     uint32 assetCount = 0;
     for ( const SurfaceTypeDef& type : pTable->_listType )
     {
+        if ( type.hasZoneProfile() )
+            SW_EXPECT_TRUE_MSG( VectorUtil::contains( listPath, type._zoneProfile.path() ), type._zoneProfile.path().c_str() );
         for ( const SurfaceReactionDef& reaction : type._listReaction )
         {
             if ( reaction._effect.isSet() )
@@ -86,6 +91,26 @@ SW_TEST_CASE( SurfaceTypeTest, ShippedTableListsReactionAssets )
         }
     }
     SW_EXPECT_TRUE( assetCount > 0 );
+}
+
+/**
+ * @brief [SurfaceTypeTest] 표는 젖음 파라미터 묶음도 함께 읽을 에셋으로 적고, 그 캐시는 미리 읽기에 고정을 내준다 — 빠지면 첫 `readGroundWetness` 가 게임 스레드에서 읽었다
+ */
+SW_TEST_CASE( SurfaceTypeTest, WetnessCollectionIsListedAndPinned )
+{
+    const SharedAssetRef<SurfaceTypeCatalog> pTable = SurfaceTypeCatalog::findDefault();
+    SW_REQUIRE_NOT_NULL( pTable );
+    const string   wetnessPath = pTable->_wetnessCollection.get();
+    vector<string> listPath;
+    pTable->collectReferencedAssetPaths( listPath );
+    SW_EXPECT_TRUE( VectorUtil::contains( listPath, wetnessPath ) );
+
+    AssetManager&  assets = engine::EngineScopeUtil::getSubsystem<AssetManager>();
+    const AssetPin pin    = assets.getCacheRegistry().pinAsset( wetnessPath );
+    SW_REQUIRE_TRUE( pin._pLoad != nullptr );
+    pin._pLoad->wait();
+    SW_EXPECT_TRUE( pin._pLoad->getState() == AsyncLoadState::Ready );
+    SW_EXPECT_TRUE( assets.getAssetCache<AssetCache<MaterialParameterCollectionCachePolicy>>().findLive( AssetID{ wetnessPath } ) != nullptr );
 }
 
 /**

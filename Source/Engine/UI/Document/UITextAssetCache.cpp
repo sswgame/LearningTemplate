@@ -7,6 +7,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 
@@ -20,10 +21,30 @@ namespace sw
         , _pAssetTypeName{ pAssetTypeName }
         , _pAssetLabel{ pAssetLabel }
         , _pParse{ pParse }
+        , _pPinType{ nullptr }
+        , _onPinned{}
     {
     }
 
     UITextAssetCache::~UITextAssetCache() = default;
+
+    void UITextAssetCache::setPinType( const AssetTypeDesc& type, UITextAssetPinnedDelegate onPinned )
+    {
+        _pPinType = &type;
+        _onPinned = onPinned;
+    }
+
+    AssetPin UITextAssetCache::pinAsset( string_view relativePath )
+    {
+        if ( _pPinType == nullptr || AssetTypeRegistry::isPathOfType( relativePath, *_pPinType ) == false )
+            return {};
+        const expected<shared_ptr<const void>> asset = loadAsset( relativePath, AssetTagSet{} );
+        if ( asset.has_value() == false )
+            return {}; // 여는 쪽이 같은 오류를 받아 남긴다
+        if ( _onPinned.isBound() )
+            _onPinned( relativePath );
+        return AssetPin{ *asset, {} }; // 읽기가 끝났으므로 기다릴 로드가 없다
+    }
 
     string UITextAssetCache::makeKey( const string& path, const AssetTagSet& tagOverride )
     {

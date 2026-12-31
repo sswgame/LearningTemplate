@@ -84,11 +84,6 @@ namespace sw
         static constexpr const utf8* kMetaLocalizableIf  = "LocalizableIf";
         static constexpr const utf8* kMetaNotLocalizable = "NotLocalizable";
         static constexpr const utf8* kMetaMaxLength      = "MaxLength";
-        /**
-         * @brief 칸 글이 `;` 로 이은 동작 호출 목록(`GameActionCall`)이라는 메타입니다. 호출마다 동작의 칸 구조체(인자 스키마)를 보고 그 `Localizable` 칸 값을 모은다.
-         * @details 언리얼은 블루프린트 노드의 FText 핀 기본값을 에셋 수집이 모은다. 여기서는 동작 칸 구조체의 PROPERTY 가 그 스키마이고, 맥락은 `동작이름.칸이름` 이다.
-         */
-        static constexpr const utf8* kMetaGameActionList = "GameActionList";
         /** @brief 글을 모으며 걷는 XML 원소 깊이 상한입니다(리플렉션 XML · 에셋 규칙 둘 다). 넘는 원소 아래는 모으지 않고 오류로 적는다(`allowsXMLDepth`). */
         static constexpr ReadLimits kXMLLimits = ReadLimits::depthOnly( 64 );
 

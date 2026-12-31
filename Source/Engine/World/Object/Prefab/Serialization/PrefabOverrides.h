@@ -108,9 +108,9 @@ namespace sw
         [[nodiscard]] static bool collectPartOverrides( string_view overrideXML, vector<PrefabPartOverride>& outListPartOverride );
 
         /**
-         * @brief 직렬화한 글 @p stateXML(오브젝트 상태 · 덮어쓴 것) 안에서 프리팹 경로로 보이는 값(`.prefab` 이 든 글)을 @p inoutListPath 끝에 더합니다.
-         * @details 값이 어느 칸인지 묻지 않고 문서의 모든 속성 값 · 원소 글을 본다 — 상태는 직렬화기가 쓴 글이라 칸 구조체가 없다. 비었거나 읽지 못하는 글은 건너뜁니다.
+         * @brief 직렬화한 글 @p stateXML(오브젝트 상태 · 덮어쓴 것)의 모든 속성 값 · 원소 글을 @p inoutListText 끝에 더합니다.
+         * @details 값이 어느 칸인지 묻지 않는다 — 상태는 직렬화기가 쓴 글이라 칸 구조체가 없다. 에셋 참조(`guid:` 포함)를 고르는 일은 부르는 쪽이 한다. 비었거나 읽지 못하는 글은 건너뜁니다.
          */
-        static void collectPrefabPaths( string_view stateXML, vector<string>& inoutListPath );
+        static void collectValueTexts( string_view stateXML, vector<string>& inoutListText );
     };
 } // namespace sw

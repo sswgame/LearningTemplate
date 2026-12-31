@@ -5,6 +5,7 @@
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Animation/UIAnimatedProperty.h"
 #include "Engine/UI/Binding/UIBindingManager.h"
@@ -462,6 +463,29 @@ SW_TEST_CASE( UIDocumentTest, TagOverrideVariantsAreCachedApart )
     SW_REQUIRE_TRUE( wide != nullptr && narrow != nullptr );
     SW_EXPECT_EQUAL( string( "Wide" ), TypeCastUtil::castTo<const TextWidget>( wide.get() )->getText() );
     SW_EXPECT_EQUAL( string( "Narrow" ), TypeCastUtil::castTo<const TextWidget>( narrow.get() )->getText() );
+}
+
+/** @brief [UIDocumentTest] 프리로드: 문서를 고정하면 조각 문서와 시트까지 읽어 둔다. 캐시마다 제 종류만 맡고, 기본 에셋 표의 문서 칸은 시작 때 읽는다 */
+SW_TEST_CASE( UIDocumentTest, PinReadsFragmentsAndSheets )
+{
+    UIDocumentCacheSubsystem cache;
+    UITextAssetCache&        documents = test::ReflectedFieldRead::edit<UITextAssetCache>( cache, "_documents" );
+    UITextAssetCache&        sheets    = test::ReflectedFieldRead::edit<UITextAssetCache>( cache, "_styleSheets" );
+    documents.registerMemoryText( "engine/ui/row.ui.xml", makeDocument( "<_listStyleSheet><item>engine/ui/row.uistyle.xml</item></_listStyleSheet><BoxPanel/>" ) );
+    documents.registerMemoryText( "engine/ui/main.ui.xml", makeDocument( "<UserWidget _document=\"engine/ui/row.ui.xml\"/>" ) );
+    sheets.registerMemoryText( "engine/ui/row.uistyle.xml", R"(<UIStyleSheet _schemaVersion="0"><Rule _selector=".cell" _size="40,20" /></UIStyleSheet>)" );
+
+    SW_EXPECT_TRUE( sheets.pinAsset( "engine/ui/main.ui.xml" )._token == nullptr );
+    SW_EXPECT_TRUE( documents.pinAsset( "engine/ui/row.uistyle.xml" )._token == nullptr );
+    SW_EXPECT_FALSE( documents.isCached( "engine/ui/main.ui.xml" ) );
+
+    SW_EXPECT_TRUE( documents.pinAsset( "engine/ui/main.ui.xml" )._token != nullptr );
+    SW_EXPECT_TRUE( documents.isCached( "engine/ui/row.ui.xml" ) );
+    SW_EXPECT_TRUE( sheets.isCached( "engine/ui/row.uistyle.xml" ) );
+
+    const EngineDefaultAssets& defaults = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>();
+    cache.preloadSettingsDocuments( *EngineDefaultAssets::StaticType(), &defaults );
+    SW_EXPECT_TRUE( documents.isCached( defaults._uiConfirmDialog.get() ) );
 }
 
 /** @brief [UIDocumentTest] 조각: 안의 이름은 `조각.이름` 으로 감싸고, 이름 없는 조각은 바깥 접두를 넘긴다. 자기를 부르면 그 사슬을 알린다 */

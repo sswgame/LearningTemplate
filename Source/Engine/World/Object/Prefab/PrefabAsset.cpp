@@ -11,6 +11,7 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/ScopedAssetLoad.h"
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetReadOrigin.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
@@ -384,6 +385,33 @@ namespace sw
                         if ( isReadBySpawn( path ) )
                             inoutListPath.push_back( PathUtil::normalizeSeparators( path ) );
                     } ) );
+                }
+            }
+
+            /** @brief 직렬화한 글 @p stateXML 의 값마다 가리키는 에셋 경로를 @p outListPath 에 담습니다(`guid:` 는 경로로 푼다). 에셋이 아닌 글도 섞이므로 부르는 쪽이 고릅니다. */
+            static void collectReferencedValues( string_view stateXML, vector<string>& outListPath )
+            {
+                outListPath.clear();
+                vector<string> listText;
+                PrefabOverrides::collectValueTexts( stateXML, listText );
+                for ( const string& text : listText )
+                {
+                    expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( text );
+                    if ( target.has_value() )
+                        outListPath.push_back( std::move( target->_path ) );
+                }
+            }
+
+            /** @brief 중첩 · 물려받은 부품에 덮어쓴 값 @p overrideXML 이 가리키는 에셋 가운데 스폰이 읽을 것을 @p inoutListPath 끝에 덧붙입니다. 덮어쓴 값은 원형에 합쳐지지 않아 글에서 찾습니다. */
+            static void appendOverrideAssetPaths( string_view overrideXML, vector<string>& inoutListPath )
+            {
+                vector<string> listPath;
+                collectReferencedValues( overrideXML, listPath );
+                for ( const string& path : listPath )
+                {
+                    // 덮어쓴 값에는 이름 · 수도 섞인다 — 에셋 경로는 도메인 폴더를 적는다.
+                    if ( path.find( '/' ) != string::npos && isReadBySpawn( path ) )
+                        inoutListPath.push_back( PathUtil::normalizeSeparators( path ) );
                 }
             }
 
@@ -955,9 +983,12 @@ namespace sw
         _listSpawnAssetPath.clear();
         for ( const PrefabInstanceNode& node : _listNestedInstance )
         {
-            if ( node.isResolved() == false )
-                _listSpawnAssetPath.push_back( PathUtil::normalizeSeparators( node._prefabPath ) ); // 스폰이 원본을 스폰한다 — 원본이 쓰는 에셋은 그 프리팹이 적는다
+            if ( node.isResolved() )
+                continue;
+            _listSpawnAssetPath.push_back( PathUtil::normalizeSeparators( node._prefabPath ) ); // 스폰이 원본을 스폰한다 — 원본이 쓰는 에셋은 그 프리팹이 적는다
+            PrefabAssetInternal::appendOverrideAssetPaths( node._overrideXML, _listSpawnAssetPath );
         }
+        PrefabAssetInternal::appendOverrideAssetPaths( _variantOverrideXML, _listSpawnAssetPath );
         VectorUtil::sortUnique( _listSpawnAssetPath );
         const bool bHasState = StringUtil::trim( _stateData ).empty() == false;
         if ( bHasState == false && hasResolvedNestedInstances() == false )
@@ -997,19 +1028,29 @@ namespace sw
     {
         outListPath.clear();
         vector<string> listFound;
+        const auto     appendPrefabValues = [&listFound]( string_view stateXML )
+        {
+            vector<string> listPath;
+            PrefabAssetInternal::collectReferencedValues( stateXML, listPath );
+            for ( string& path : listPath )
+            {
+                if ( StringUtil::contains( path, ".prefab", TextCase::IgnoreCase ) )
+                    listFound.push_back( std::move( path ) );
+            }
+        };
         // 중첩 인스턴스의 원본이 먼저다 — 스폰이 바로 읽는다. 펼친 노드는 원본을 읽지 않으므로 그 안에 적힌 경로만 본다.
         for ( const PrefabInstanceNode& node : _listNestedInstance )
         {
             if ( node.isResolved() )
             {
-                PrefabOverrides::collectPrefabPaths( node._resolvedStateXML, listFound );
+                appendPrefabValues( node._resolvedStateXML );
                 continue;
             }
             listFound.push_back( node._prefabPath );
-            PrefabOverrides::collectPrefabPaths( node._overrideXML, listFound );
+            appendPrefabValues( node._overrideXML );
         }
-        PrefabOverrides::collectPrefabPaths( _variantOverrideXML, listFound ); // 물려받은 부품에 덮어쓴 값(`<Part>`)은 상태에 합쳐지지 않는다
-        PrefabOverrides::collectPrefabPaths( _stateData, listFound );
+        appendPrefabValues( _variantOverrideXML ); // 물려받은 부품에 덮어쓴 값(`<Part>`)은 상태에 합쳐지지 않는다
+        appendPrefabValues( _stateData );
 
         vector<string> listKey;
         for ( const string& path : listFound )

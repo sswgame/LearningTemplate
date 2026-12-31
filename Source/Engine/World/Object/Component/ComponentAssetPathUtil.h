@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -54,6 +55,13 @@ namespace sw
          * @details 연관 컨테이너(맵 · 집합)는 원소가 정렬 키라 제자리에서 고칠 수 없어 내려가지 않는다(인스펙터와 같은 규칙, `allowsInPlaceElementWrite`).
          */
         static void forEachAssetPath( Component& component, const Visitor& visit );
+        /**
+         * @brief 동작 목록 글(`;` 로 이은 호출, `GameActionCall::splitCallList`)의 인자가 가리키는 에셋 경로를 @p inoutListPath 끝에 덧붙입니다(`object.spawn(prefab=…)`).
+         * @details 읽히지 않는 호출 · 호출이 아닌 글은 건너뜁니다 — 오류는 그 칸을 컴파일하는 쪽이 남긴다.
+         */
+        static void appendActionListPaths( string_view actionList, vector<string>& inoutListPath );
+        /** @brief @p component 의 동작 목록 칸(`GameActionCall::kListMetaName`, 중첩 구조체 · 시퀀스 원소 안 포함)마다 `appendActionListPaths` 합니다. */
+        static void appendComponentActionPaths( Component& component, vector<string>& inoutListPath );
 
     private:
         /** @brief 리플렉션 타입 @p type 의 인스턴스 @p pInstance 에 같은 순회를 합니다(컴포넌트가 아닌 데이터 — 맨 위 칸은 그 인스턴스의 칸이다). */
