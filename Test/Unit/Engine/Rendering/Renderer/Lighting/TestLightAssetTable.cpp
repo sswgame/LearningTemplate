@@ -1,20 +1,16 @@
 // LightAssetTableTest — 빛이 가리키는 파일(IES)을 수집이 기다리지 않고 워커가 읽는다: 읽는 동안은 프로필 없음, 도착하면 구운 표가 그대로 붙는다. 디바이스 없음(nogpu).
 #include "pch.h"
 
-#include "Core/Base/atomic.h"
-#include "Core/Concurrency/thread.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Rendering/Graphics/Lighting/IESProfile.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Framework/TestWait.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Rendering/HeldWorkers.h"
 
 SW_TEST_FILE_BEGIN( TestLightAssetTable )
 
@@ -22,42 +18,6 @@ using namespace sw;
 
 namespace
 {
-    /** @struct HeldWorkers @brief 사는 동안 엔진 워커를 모두 붙들어, 그사이 요청한 읽기가 끝나지 않게 합니다. 사라질 때 놓고 남은 태스크를 끝냅니다. */
-    struct HeldWorkers
-    {
-        TaskSubsystem& _taskSubsystem;
-        atomic<uint32> _heldCount{ 0 };
-        atomic<bool>   _bRelease{ false };
-
-        HeldWorkers()
-            : _taskSubsystem{ engine::EngineScopeUtil::getSubsystem<TaskSubsystem>() }
-        {
-            const uint32 workerCount = _taskSubsystem.getWorkerCount();
-            SW_EXPECT_TRUE( workerCount > 0 );
-            for ( uint32 index = 0; index < workerCount; ++index )
-            {
-                TaskHandle holder = _taskSubsystem.emplaceTask( "HoldWorker", SW_DELEGATE_LAMBDA( TaskDelegate, [this]()
-                {
-                    _heldCount.fetch_add( 1, std::memory_order_acq_rel );
-                    while ( _bRelease.load( std::memory_order_acquire ) == false )
-                    {
-                        ThreadUtil::yield();
-                    }
-                } ) );
-                holder.submit();
-            }
-            SW_EXPECT_TRUE( test::TestRunner::waitUntil( [this, workerCount]()
-            { return _heldCount.load( std::memory_order_acquire ) == workerCount; } ) );
-        }
-        ~HeldWorkers()
-        {
-            _bRelease.store( true, std::memory_order_release );
-            _taskSubsystem.waitAll( "LightAssetTableTest" );
-        }
-        HeldWorkers( const HeldWorkers& )            = delete;
-        HeldWorkers& operator=( const HeldWorkers& ) = delete;
-    };
-
     /** @brief @p text 를 임시 도메인의 `.ies` 로 쓰고 그 경로 열쇠를 돌려줍니다. */
     hashed_string writeProfile( const test::ScopedScratchDomain& domain, const utf8* pFileName, string_view text )
     {
@@ -85,7 +45,7 @@ SW_TEST_CASE( LightAssetTableTest, ProfileArrivesFromAWorkerWithTheSameElements 
     const hashed_string             path = writeProfile( domain, "lightassetarrive.ies", "TILT=NONE\n1 1000 1 2 1 1 2 0 0 0\n1 1 50\n0 90\n0\n100 40\n" );
     LightProbeElementBuilder        builder;
     {
-        HeldWorkers held;
+        test::HeldWorkers held;
         SW_EXPECT_TRUE( collectProfile( builder, path ) == shaderslot::kLightNoProfile );
         SW_EXPECT_EQUAL( 1u, builder.countLoadingProfiles() );
         SW_EXPECT_NULL( builder.getElements() );
@@ -110,7 +70,7 @@ SW_TEST_CASE( LightAssetTableTest, ProfileArrivesFromAWorkerWithTheSameElements 
     // 한 수집을 쉰 빛(깜빡임)이 돌아와도 다시 읽지 않는다.
     builder.begin();
     builder.finish();
-    HeldWorkers held;
+    test::HeldWorkers held;
     SW_EXPECT_EQUAL( 0, collectProfile( builder, path ) );
 }
 
@@ -122,11 +82,11 @@ SW_TEST_CASE( LightAssetTableTest, FailedProfileIsRequestedAgainOnlyAfterItWasUn
     LightProbeElementBuilder        builder;
     SW_EXPECT_LOG( "IESProfile.ParseFailed" );
     {
-        HeldWorkers held;
+        test::HeldWorkers held;
         SW_EXPECT_TRUE( collectProfile( builder, path ) == shaderslot::kLightNoProfile );
     }
 
-    HeldWorkers held;
+    test::HeldWorkers held;
     SW_EXPECT_TRUE( collectProfile( builder, path ) == shaderslot::kLightNoProfile );
     SW_EXPECT_EQUAL( 0u, builder.countLoadingProfiles() );
 

@@ -40,11 +40,13 @@ namespace sw
         /** @brief 표의 키입니다. 소문자로 접은 지금 경로라 핫 리로드가 넘긴 철자 · GUID 참조 글도 같은 항목에 닿습니다(`AssetIndex::toCacheKey`). */
         static string                        makeKey( string_view path ) { return AssetIndex::toCacheKey( path ); }
         static shared_ptr<MeshLoadOperation> createOperation( string_view path, MeshCPUAccess cpuAccess ) { return sw::make_shared<MeshLoadOperation>( path, cpuAccess ); }
-        /** @brief 읽는 중인 로드에 붙는 `Keep` 요청은 그 로드의 CPU 정점을 올린다. 로드가 진행 중 표에서 빠질 때 이 값을 본다. */
+        /** @brief 읽는 중인 로드에 붙는 `Keep` 요청은 그 로드의 CPU 정점을, 그리기용 요청은 GPU 버퍼를 올린다. 로드가 메시를 넣기 전과 진행 중 표에서 빠질 때 이 값들을 본다. */
         static void joinLoading( MeshLoadOperation& operation, MeshCPUAccess cpuAccess )
         {
             if ( cpuAccess == MeshCPUAccess::Keep )
                 operation._cpuAccess.store( MeshCPUAccess::Keep, std::memory_order_release );
+            else
+                operation._bDrawRequested.store( true, std::memory_order_release );
         }
         /** @brief 이미 CPU 정점을 놓은 메시에 온 `Keep` 요청은 파일을 다시 읽는 로드로 간다(디스크를 잠금 안에서 기다리지 않는다). */
         static bool acceptLive( Mesh& live, MeshCPUAccess cpuAccess ) { return cpuAccess == MeshCPUAccess::ReleaseAfterUpload || live.tryRetainCPUVertices(); }
@@ -108,6 +110,7 @@ namespace sw
         : AssetLoadOperation{ MeshCache::kAssetTypeName, path, MeshCache::kMemoryTag }
         , _pAsset{}
         , _cpuAccess{ cpuAccess }
+        , _bDrawRequested{ cpuAccess == MeshCPUAccess::ReleaseAfterUpload }
     {
     }
 
@@ -136,8 +139,8 @@ namespace sw
             ScopedAssetLoad loadScope( MeshCache::kAssetTypeName, path );
             if ( MeshAssetFormat::loadFromAsset( AssetID{ path }, data ) )
                 loaded = createFromData( std::move( data ), loadScope );
-            // `Keep` 요청은 정점을 읽으려는 것이라(외형 조립의 원본 · 내비 수집) 그리지 않을 메시의 버퍼를 만들지 않는다.
-            if ( loaded != nullptr && _cpuAccess.load( std::memory_order_acquire ) == MeshCPUAccess::ReleaseAfterUpload )
+            // `Keep` 요청뿐이면 정점을 읽으려는 것이라(외형 조립의 원본 · 내비 수집) 그리지 않을 메시의 버퍼를 만들지 않는다. 그리기용 요청이 하나라도 붙었으면 `Keep` 과 겹쳐도 만든다.
+            if ( loaded != nullptr && _bDrawRequested.load( std::memory_order_acquire ) )
                 MeshCache::initRHIOnWorker( *loaded );
         }
 

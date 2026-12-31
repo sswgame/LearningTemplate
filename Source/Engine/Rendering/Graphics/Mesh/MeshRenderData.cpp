@@ -101,6 +101,7 @@ namespace sw
         // 여기를 비워 놓았으므로, 값이 남아 있다는 것은 곧 살아 있는 디바이스의 것이라는 뜻이다.
         if ( isRHIValid() )
             return true;
+        SW_PROFILE_SCOPE( "Asset.Mesh.initRHI" ); // 로드 워커 · 업로드 큐 · 렌더 스레드가 함께 센다(게임 스레드 몫은 `GT.GPUUpload.flush`)
         releaseBuffers();
 
         // 놓은 메시를 다시 올린다(장치 교체) — 보통은 `prepareRHI` 가 워커에서 이미 읽었다.
@@ -176,6 +177,7 @@ namespace sw
         // meshlet 경계는 CPU 정점이 있는 지금 만든다. 버퍼를 붙이기 전에 채워, 올라갔다고 보이는 메시에는 늘 있다.
         if ( MeshletSet::isEligible( _owner ) )
         {
+            SW_PROFILE_SCOPE( "Asset.Mesh.buildMeshlets" );
             vector<uint32> listBoundary;
             MeshletSet::collectBoundaries( _owner, listBoundary );
             _meshlets.build( listVertex, listLODVertex, listIndex, listLODIndex, listBoundary );

@@ -529,6 +529,7 @@ namespace sw
         /** @brief 앞단으로 PSO 를 만들어 레이아웃을 잇고 패스의 입력 계약을 본다(오류는 남기고 그대로 그린다 — 다른 패스로 대신하지 않는다). 못 만들면 빈 값이고 부르는 쪽이 패스와 함께 알린다. */
         [[nodiscard]] RHIPipelineState createGraphicsPSO( const PreparedGraphicsPSO& prepared, const hashed_string& passType, uint64 readableRoleMask ) const
         {
+            SW_PROFILE_SCOPE( "RT.PSO.create" );
             RHIPipelineState                 pso     = prepared.create( *_pDevice );
             const ShaderBindingLayout* const pLayout = prepared.findLayout( pso );
             if ( pLayout != nullptr )

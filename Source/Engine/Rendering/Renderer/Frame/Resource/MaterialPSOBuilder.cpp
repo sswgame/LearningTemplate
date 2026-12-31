@@ -76,9 +76,12 @@ namespace sw
         }
         prepared._prepared.prepare( *pDevice, prepared._job._desc, _layoutCache );
         if ( prepared._job._bCreateOnCaller )
+        {
             pushPrepared( std::move( prepared ) );
-        else
-            createPrepared( prepared, *pDevice );
+            return;
+        }
+        SW_PROFILE_SCOPE( "Job.PSO.create" ); // 빌더 스레드의 시간이다 — 렌더 스레드 프레임에 들지 않는다
+        createPrepared( prepared, *pDevice );
     }
 
     void MaterialPSOBuilder::prepareAllOnCaller()

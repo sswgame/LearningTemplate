@@ -19,6 +19,7 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshAssetFormatTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Engine/Rendering/HeldWorkers.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestMeshCPUAccess )
@@ -189,6 +190,42 @@ SW_TEST_CASE( MeshCPUAccessTest, WorkerLoadIsResidentWhenReady )
 
         const shared_ptr<Mesh> syncMesh = MeshCache::load( syncPath, MeshCPUAccess::ReleaseAfterUpload );
         SW_EXPECT_TRUE( syncMesh != nullptr && syncMesh->getRenderData().isRHIValid() == false );
+    }
+    engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitAll( "MeshCPUAccessTest" ); // 읽기를 마친 워커 태스크도 제 사본을 놓는다
+    cache.linkDevice( nullptr );                                                           // 놓인 메시의 버퍼를 장치가 살아 있을 때 내린다
+}
+
+/**
+ * @brief [MeshCPUAccessTest] 같은 메시의 그리기용 요청과 `Keep` 요청이 읽는 동안 겹치면(외형 · 인스턴스 부품의 원본과 메시 컴포넌트) 어느 쪽이 먼저든 CPU 정점을 쥐고 GPU 버퍼도 만든다
+ * @details 변이: 버퍼를 만들지를 `_cpuAccess` 로 정하면 두 상주 단언이 진다 — 그 메시는 처음 그리는 프레임에 게임 스레드가 만든다.
+ */
+SW_TEST_CASE( MeshCPUAccessTest, DrawRequestJoiningKeepLoadIsResidentWhenReady )
+{
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 );
+    const test::ScopedScratchDomain domain;
+    const string                    drawFirstPath = writeMesh( domain, "cpuaccessdrawfirst.mesh", makeData() );
+    const string                    keepFirstPath = writeMesh( domain, "cpuaccesskeepfirst.mesh", makeData() );
+    test::FakeRHIDevice             device;
+    device._bThreadSafeBufferCreation = SW_TRUE;
+    MeshCache& cache                  = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MeshCache>();
+    cache.linkDevice( &device );
+    {
+        test::HeldWorkers heldWorkers;
+        const MeshHandle  drawFirst = MeshCache::request( drawFirstPath, MeshCPUAccess::ReleaseAfterUpload );
+        const MeshHandle  keepJoin  = MeshCache::request( drawFirstPath, MeshCPUAccess::Keep );
+        const MeshHandle  keepFirst = MeshCache::request( keepFirstPath, MeshCPUAccess::Keep );
+        const MeshHandle  drawJoin  = MeshCache::request( keepFirstPath, MeshCPUAccess::ReleaseAfterUpload );
+        SW_EXPECT_TRUE( drawFirst.isLoading() && keepFirst.isLoading() );
+        heldWorkers.release();
+        // `wait()` 는 아직 집지 않은 로드를 이 스레드에서 읽는다 — 워커가 읽게 상태만 묻는다.
+        SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&drawFirst, &keepFirst]()
+        { return drawFirst.isReady() && keepFirst.isReady(); } ) );
+        for ( const MeshHandle* pHandle : { &keepJoin, &drawJoin } )
+        {
+            const shared_ptr<Mesh> mesh = pHandle->get();
+            SW_EXPECT_TRUE( mesh != nullptr && mesh->getRenderData().isRHIValid() );
+            SW_EXPECT_TRUE( mesh != nullptr && mesh->getCPUAccess() == MeshCPUAccess::Keep && mesh->getCPUView().getVertices().size() == 3u );
+        }
     }
     engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitAll( "MeshCPUAccessTest" ); // 읽기를 마친 워커 태스크도 제 사본을 놓는다
     cache.linkDevice( nullptr );                                                           // 놓인 메시의 버퍼를 장치가 살아 있을 때 내린다

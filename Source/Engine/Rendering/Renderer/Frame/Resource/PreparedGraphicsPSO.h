@@ -31,7 +31,7 @@ namespace sw
 
         /** @brief 앞단을 짓습니다. 장치 자원 · 공유 상태를 쓰지 않아(캐시는 자기 잠금) 작업 풀 본문에서 서로 다른 칸으로 함께 불러도 된다. */
         void prepare( const IRHIDevice& device, const RHIPipelineStateDesc& desc, ShaderBindingLayoutCache& layoutCache );
-        /** @brief 앞단으로 PSO 를 만듭니다(구간 `RT.PSO.create`). 앞단이 실패했으면 빈 값이다. 한 스레드가 차례로 부른다. */
+        /** @brief 앞단으로 PSO 를 만듭니다. 앞단이 실패했으면 빈 값이다. 한 스레드가 차례로 부른다. 구간은 부르는 쪽이 제 스레드 이름으로 연다(렌더 `RT.PSO.*`, 빌더 `Job.PSO.create`). */
         [[nodiscard]] RHIPipelineState create( IRHIDevice& device ) const;
         /**
          * @brief 첫 컬러 대상의 포맷만 @p format 으로 바꾼 앞단입니다. 바이트코드 · 레이아웃은 대상 포맷과 무관하므로 셰이더를 컴파일하지 않는다.

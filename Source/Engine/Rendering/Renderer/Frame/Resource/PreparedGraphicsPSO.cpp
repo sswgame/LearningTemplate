@@ -2,7 +2,6 @@
 
 #include "Engine/Rendering/Renderer/Frame/Resource/PreparedGraphicsPSO.h"
 
-#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayoutCache.h"
@@ -24,7 +23,6 @@ namespace sw
         RHIPipelineState pso;
         if ( _bCompiled == false )
             return pso;
-        SW_PROFILE_SCOPE( "RT.PSO.create" );
         (void)pso.createGraphics( device, _stages ); // 실패는 부르는 쪽이 쓰임과 함께 알린다
         return pso;
     }
