@@ -105,8 +105,10 @@ namespace sw
         static constexpr uint32 kSlotCount = CommandBase::kSlotCount;
 
         PhysicsBodyHandle _arrBody[kSlotCount];             ///< 칸 주인의 바디(없으면 무효). 움직인 바디 목록의 세대 확인에 쓴다
+        Vector            _arrOlderPosition[kSlotCount];    ///< 앞 스텝의 또 앞 자리. 미룬 스텝을 이미 실은 프레임이 한 스텝 뒤를 그릴 때만 읽는다(`PhysicsDeferredStep::Loaded`)
         Vector            _arrPreviousPosition[kSlotCount]; ///< 보간의 앞 스텝 자리
         Vector            _arrCurrentPosition[kSlotCount];  ///< 마지막 스텝 자리
+        Rotation          _arrOlderRotation[kSlotCount];
         Rotation          _arrPreviousRotation[kSlotCount];
         Rotation          _arrCurrentRotation[kSlotCount];
         Vector            _arrLinearVelocity[kSlotCount];    ///< 마지막 스텝 뒤 선속도
@@ -117,8 +119,10 @@ namespace sw
         void initializeSlot( uint32 pageIndex, PhysicsComponent* pOwner )
         {
             _arrBody[pageIndex]             = PhysicsBodyHandle{};
+            _arrOlderPosition[pageIndex]    = Vector{};
             _arrPreviousPosition[pageIndex] = Vector{};
             _arrCurrentPosition[pageIndex]  = Vector{};
+            _arrOlderRotation[pageIndex]    = Rotation{};
             _arrPreviousRotation[pageIndex] = Rotation{};
             _arrCurrentRotation[pageIndex]  = Rotation{};
             _arrLinearVelocity[pageIndex]   = Vector{};
@@ -141,12 +145,14 @@ namespace sw
         /** @brief 앞뒤 스텝 자리만 @p position 으로 둡니다(회전의 보간은 잇는다). */
         void resetPosition( uint32 pageIndex, const Vector& position )
         {
+            _arrOlderPosition[pageIndex]    = position;
             _arrPreviousPosition[pageIndex] = position;
             _arrCurrentPosition[pageIndex]  = position;
         }
         /** @brief 앞뒤 스텝 회전만 @p rotation 으로 둡니다(자리의 보간은 잇는다). */
         void resetRotation( uint32 pageIndex, const Rotation& rotation )
         {
+            _arrOlderRotation[pageIndex]    = rotation;
             _arrPreviousRotation[pageIndex] = rotation;
             _arrCurrentRotation[pageIndex]  = rotation;
         }
@@ -159,6 +165,8 @@ namespace sw
         /** @brief 이 스텝에 깨어 있던 바디의 자세 · 속도 @p state 를 받습니다(일괄 읽기 워커 구간 — 칸끼리 겹치지 않는다). */
         void applySteppedPose( uint32 pageIndex, const State& state, uint64 stepCount )
         {
+            _arrOlderPosition[pageIndex]    = _arrPreviousPosition[pageIndex];
+            _arrOlderRotation[pageIndex]    = _arrPreviousRotation[pageIndex];
             _arrPreviousPosition[pageIndex] = _arrCurrentPosition[pageIndex];
             _arrPreviousRotation[pageIndex] = _arrCurrentRotation[pageIndex];
             _arrCurrentPosition[pageIndex]  = state._position;

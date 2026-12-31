@@ -416,6 +416,8 @@ namespace sw
         PROPERTY( NoSave )
         float32 _queuedStepSeconds SW_GUARDED_BY( _physicsStep ); ///< 이번 스텝에 넣은 이동의 길이(초). 0 이면 넣지 않았다 — `onPostPhysicsStep` 이 읽고 비운다
         PROPERTY( NoSave )
+        float3 _olderPosition; ///< 앞 스텝의 또 앞 자리. 미룬 스텝이 있는 프레임의 그림이 읽는다(`PhysicsDeferredStep`)
+        PROPERTY( NoSave )
         float3 _previousPosition;
         PROPERTY( NoSave )
         float3 _worldScale; ///< 트랜스폼의 월드 배율(변경 번호가 바뀔 때만 다시 읽는다)

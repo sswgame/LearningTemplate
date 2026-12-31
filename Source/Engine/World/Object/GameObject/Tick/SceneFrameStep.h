@@ -26,6 +26,8 @@ namespace sw
      *            애니메이션 · 물리에 들고, PostPhysics 이후에 쓴 것은 다음 프레임에 듭니다.
      *          - 오브젝트가 없으면 컴포넌트 틱 단계만 건너뜁니다. 적용 · 병합 · 파괴는 늘 돌아서 빈 씬에 넣은 `deferPostTick` 도 돈다.
      *          - 메시 LOD · 텍스처 스트리밍은 `FlushEnd` 에서 사본을 워커에 넘기고 다음 프레임의 `FlushEnd` 본문 앞에서 마칩니다.
+     *          - 그리는 게임의 마지막 3D 고정 스텝은 `Physics` 에서 준비만 하고 `DestroyPost` 뒤에 워커로 넘겨 다음 프레임의 `MainThreadTasks` 본문 앞에서 마칩니다(`ScenePhysicsSubsystem` 의
+     *            "미루는 스텝"). 그 프레임의 PostPhysics 이후 틱과 그림이 보는 자세는 한 스텝 앞이고, 다음 프레임의 틱이 보는 상태는 미루지 않은 것과 같습니다.
      */
     ENUM()
     enum class SceneFrameStep : uint8

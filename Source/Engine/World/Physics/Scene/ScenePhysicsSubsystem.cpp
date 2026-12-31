@@ -13,6 +13,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -27,9 +28,11 @@
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 #include "Engine/World/Physics/Component/PhysicsComponent.h"
@@ -62,6 +65,33 @@ namespace sw
             /** @brief 마지막 물리 프레임의 이벤트를 나눠 줍니다. */
             void update( GameSeconds deltaTime ) override;
             /** @brief 들고 있는 것이 없다 — 남은 이벤트는 `ScenePhysicsSubsystem` 가 든다. */
+            void onSceneCleared() override {}
+
+        private:
+            GameObjectManager& _manager;
+        };
+
+        /**
+         * @class ScenePhysicsStepLaunchSubsystem
+         * @brief 미룬 고정 스텝을 프레임 끝(`DestroyPost`)에 워커로 넘기고 다음 갱신의 첫 단계에서 마치는 씬 서브시스템입니다(`ScenePhysicsSubsystem` 머리말 "미루는 스텝").
+         * @details 넘기는 단계가 물리(`Physics`)가 아니라 끝인 까닭은 그 사이의 PostPhysics 틱 · 구조 변경이 3D 씬을 만지기 때문이다. 끝 단계 뒤에는 게임 스레드가 틱 밖의 일만 한다.
+         */
+        class ScenePhysicsStepLaunchSubsystem final : public ISceneSubsystem
+        {
+        public:
+            static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::derived();
+            SW_SUBSYSTEM_NAME( "ScenePhysicsStepLaunchSubsystem", MemoryTag::Physics );
+            static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
+            /** @brief 물리 서비스(`ScenePhysicsSubsystem`)가 먼저 선다. */
+            span<const utf8* const> getSubsystemDependencies() const override;
+
+            explicit ScenePhysicsStepLaunchSubsystem( GameObjectManager& manager );
+            /** @brief 이번 프레임이 미룬 스텝을 워커에 넘깁니다. */
+            void update( GameSeconds deltaTime ) override;
+            /** @brief 지난 프레임이 넘긴 스텝의 결과를 싣고 이벤트를 나눠 줍니다. */
+            void      completeFrameJob() override;
+            FrameJob* findFrameJob() override;
+            /** @brief 들고 있는 것이 없다 — 미룬 스텝은 `ScenePhysicsSubsystem` 이 들고 버린다. */
             void onSceneCleared() override {}
 
         private:
@@ -298,6 +328,16 @@ namespace sw
     SW_SCENE_SUBSYSTEM( ScenePhysicsSubsystem, Physics, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::Transform }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure } ) )
     // 나눠 줄 이벤트는 `ScenePhysicsSubsystem` 가 든다 — 이 서브시스템은 들고 있는 것이 없다.
     SW_SCENE_SUBSYSTEM( ScenePhysicsEventsSubsystem, FlushPostPhysics, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::Structure, SceneDataType::Transform, SceneDataType::AnimatorState, SceneDataType::Navigation }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{} ) )
+    // 넘긴 일은 물리 씬만 만진다 — 씬 데이터(오브젝트 · 트랜스폼)는 읽지도 쓰지도 않는다. 게임 스레드가 물리 씬을 읽으면 `findScene3D` 가 합류한다.
+    SW_SCENE_SUBSYSTEM( ScenePhysicsStepLaunchSubsystem, DestroyPost, SceneFrameAccess{}, SceneFrameStep::MainThreadTasks, SceneFrameAccess{} )
+
+    struct ScenePhysicsSubsystem::DeferredStep
+    {
+        FrameJob _job{ "ScenePhysicsStep" };
+        float32  _fixedStep{ 0.0f };
+        uint32   _stepIndex{ 0 };          ///< 넘긴 프레임 안에서 몇 번째 스텝인지
+        bool     _bEventsPending{ false }; ///< 실은 스텝의 이벤트를 아직 나눠 주지 않았다
+    };
 
     struct ScenePhysicsSubsystem::ComponentLists
     {
@@ -678,11 +718,17 @@ namespace sw
         return false;
     }
 
+    void PhysicsStepClock::beginStep( uint32 stepIndex )
+    {
+        ++_stepSerial;
+        const bool bWorldStep = stepIndex < _listStepGroup.front()._stepCount; // 첫째가 세계 묶음이다
+        if ( bWorldStep )
+            ++_stepCount;
+    }
+
     void PhysicsStepClock::finishStep( const StepGroup& group )
     {
         *group._pLastStepSerial = _stepSerial;
-        if ( group._clock == SceneTimeClocks::kWorldClock )
-            ++_stepCount;
     }
 
     FixedStepClockGroup PhysicsStepClock::makeClockGroup( const StepGroup& group ) const
@@ -734,7 +780,9 @@ namespace sw
         , _listStayTarget{}
         , _pContactLog{ make_unique<ContactLog>() }
         , _lastStayListenerID{ 0 }
+        , _deliveredEventCount3D{ 0 }
         , _bPending{ SW_FALSE }
+        , _bStayDelivered{ SW_FALSE }
     {
     }
 
@@ -747,7 +795,9 @@ namespace sw
         _listSweptOverlap2D.clear();
         _overlapTracker.clear(); // 씬과 함께 모든 겹침이 사라진다 — 이탈 없이 잊는다(받을 오브젝트도 함께 내려간다)
         _listSpawnedObject.clear();
-        _bPending = SW_FALSE;
+        _deliveredEventCount3D = 0;
+        _bPending              = SW_FALSE;
+        _bStayDelivered        = SW_FALSE;
     }
 
     void PhysicsContactEvents::beginFrame()
@@ -757,6 +807,8 @@ namespace sw
         _listStepEventEnd3D.clear();
         _listStepEventEnd2D.clear();
         _listSweptOverlap2D.clear();
+        _deliveredEventCount3D = 0;
+        _bStayDelivered        = SW_FALSE;
     }
 
     void PhysicsContactEvents::appendStep( const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D )
@@ -841,23 +893,29 @@ namespace sw
     void PhysicsContactEvents::deliver( GameObjectManager& manager, const PhysicsStepClock& clock )
     {
         _bPending = SW_FALSE;
+        // 처리가 링크를 지나면 미룬 스텝이 그 자리에서 돈다(`loadDeferredStep`) — 그 스텝의 나타남 표시는 다음 나눠 주기의 것이라 번호를 먼저 잡는다.
+        const uint64 lastStepSerial = clock.getStepSerial();
         {
             // 유지 사본(`_listStayTarget`)이 듣는 컴포넌트 날 포인터를 든다 — 처리가 지운 컴포넌트는 파괴 단계까지 삭제 대기로 남는다.
             const ScopedStructuralFreeze freeze = manager.freezeComponentDestroy();
             dispatch( manager, clock, freeze );
         }
         // 첫 스텝을 지난 오브젝트의 나타남 표시는 이 나눠 주기로 끝났다 — 스텝이 없던 프레임(높은 프레임률)은 표시를 그대로 둔다.
-        VectorUtil::removeIf( _listSpawnedObject, [lastStepSerial = clock.getStepSerial()]( const SpawnedObject& spawned )
+        VectorUtil::removeIf( _listSpawnedObject, [lastStepSerial]( const SpawnedObject& spawned )
         { return spawned._stepSerial < lastStepSerial; } );
     }
 
     void PhysicsContactEvents::dispatch( GameObjectManager& manager, const PhysicsStepClock& clock, const ScopedStructuralFreeze& /*freeze*/ )
     {
         const uint64 stepSerial = clock.getStepSerial();
-        const bool   bNoEvent   = _listFrameEvent3D.empty() && _listFrameEvent2D.empty() && _listSweptOverlap2D.empty();
-        const bool   bWantStay  = _mapStayListener.empty() == false; // 겹침 유지는 이벤트가 없는 프레임에도 안에 있는 쌍마다 난다
+        const bool   bNoEvent   = _listFrameEvent3D.size() == _deliveredEventCount3D && _listFrameEvent2D.empty() && _listSweptOverlap2D.empty();
+        const bool   bWantStay  = _mapStayListener.empty() == false && _bStayDelivered == SW_FALSE; // 겹침 유지는 이벤트가 없는 프레임에도 안에 있는 쌍마다 난다
         if ( bNoEvent && bWantStay == false )
             return;
+        // 목록은 프레임 끝까지 남는다(`getFrameEvents3D` — 표면 반응 · 디버그가 읽는다). 앞에서 준 몫은 수로 건너뛴다.
+        const size_t firstEvent3D = _deliveredEventCount3D;
+        _deliveredEventCount3D    = _listFrameEvent3D.size();
+        _bStayDelivered           = SW_TRUE;
         // 처리가 바디를 만들거나 지워도(다음 프레임의 이벤트가 된다) 이 프레임의 목록은 그대로 돈다 — 베껴 둔다.
         // 멤버에 베껴 용량을 재사용한다(접촉이 있는 프레임마다 지난다). 이 함수는 `deliver` 에서만 불려 다시 들어오지 않는다.
         _listDispatchEvent3D                             = _listFrameEvent3D;
@@ -881,12 +939,13 @@ namespace sw
         // 알림이 온 스텝 — 쌓은 차례가 스텝 차례라 경계 목록으로 가른다.
         const uint64 firstStep = stepSerial + 1u - static_cast<uint64>( _listStepEventEnd3D.size() );
         // 3D · 2D 접촉 이벤트는 같은 길로 간다 — 2D 의 점 · 법선만 Z 0 으로 넓힌다.
-        const auto dispatchContacts = [&]( const auto& listEvent, const vector<size_t>& listStepEventEnd, bool bIs2D )
+        const auto dispatchContacts = [&]( const auto& listEvent, size_t firstEvent, const vector<size_t>& listStepEventEnd, bool bIs2D )
         {
             size_t stepIndex  = 0;
-            size_t eventIndex = 0;
-            for ( const auto& event : listEvent )
+            size_t eventIndex = firstEvent;
+            while ( eventIndex < listEvent.size() )
             {
+                const auto& event = listEvent[eventIndex];
                 while ( listStepEventEnd[stepIndex] <= eventIndex )
                 {
                     ++stepIndex;
@@ -911,7 +970,7 @@ namespace sw
                               bTriggerA, false, bIs2D, 1.0f, false );
             }
         };
-        dispatchContacts( listEvent3D, _listStepEventEnd3D, false );
+        dispatchContacts( listEvent3D, firstEvent3D, _listStepEventEnd3D, false );
         // 쓸고 지나간 겹침이 먼저다 — 이번 프레임 길 위에서 닿았으므로 지금 자리의 겹침(센서 시작)보다 이르다. 지나쳤으므로 시작과 끝을 함께 센다
         // (그 사이 센서가 같은 쌍의 시작을 내면 쌍은 안에 남아 진입만 난다).
         for ( const SweptOverlap2D& swept : listSwept )
@@ -925,7 +984,7 @@ namespace sw
                 recordOverlap( swept._selfUserData, swept._otherUserData, swept._selfBody, swept._otherBody, swept._bSelfTrigger, swept._bOtherTrigger, true, swept._hitFraction, phase, sweptStep );
             }
         }
-        dispatchContacts( listEvent2D, _listStepEventEnd2D, true );
+        dispatchContacts( listEvent2D, 0, _listStepEventEnd2D, true );
 
         // 겹침 진입 · 이탈(이탈 먼저) → 유지. 처리가 오브젝트를 지우거나 만들어도 결과 목록은 멤버 사본이라 흔들리지 않는다(새 겹침은 다음 프레임 알림이 된다).
         _overlapTracker.flushEvents( _listOverlapTransition, _listOverlapStay, bWantStay );
@@ -1042,7 +1101,12 @@ namespace sw
         , _pFloorHold{ make_unique<StreamingFloorHold>( manager ) }
         , _debrisBudget{}
         , _fixedStepOverride{}
+        , _pDeferredStep{ make_unique<DeferredStep>() }
+        , _deferredStep{ PhysicsDeferredStep::None }
         , _bConfigured{ SW_FALSE }
+        , _bAsyncStepEnabled{ SW_FALSE }
+        , _bFrameEventsBegun{ SW_FALSE }
+        , _syncStepTarget{}
         , _stayListenerSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &ScenePhysicsSubsystem::releaseContactStayListener, this ) }
     {
     }
@@ -1069,6 +1133,8 @@ namespace sw
 
     void ScenePhysicsSubsystem::onWorldOriginShifted( const float3& delta )
     {
+        // 원점을 옮기는 쪽이 루트를 옮기기 전에 미룬 스텝을 끝냈다(`Scene::shiftWorldOrigin`) — 옛 원점의 결과를 새 원점에 싣지 않는다.
+        SW_ASSERT( _deferredStep != PhysicsDeferredStep::Armed && _deferredStep != PhysicsDeferredStep::Launched );
         if ( _pScene3D != nullptr )
             _pScene3D->applyWorldOffset( delta );
         if ( _pScene2D != nullptr )
@@ -1077,6 +1143,7 @@ namespace sw
 
     void ScenePhysicsSubsystem::onSceneCleared()
     {
+        discardDeferredStep(); // 받을 바디 · 오브젝트가 함께 사라진다
         // 남은 컴포넌트가 들고 있는 핸들은 씬과 함께 무효가 된다 — 먼저 놓게 한다.
         for ( const vector<PhysicsComponent*>& listComponent : _pComponents->_arrList )
         {
@@ -1099,6 +1166,12 @@ namespace sw
     bool ScenePhysicsSubsystem::writeSimulationState( vector<uint8>& outBytes ) const
     {
         outBytes.clear();
+        const bool bStepUnfinished = _deferredStep == PhysicsDeferredStep::Armed || _deferredStep == PhysicsDeferredStep::Launched;
+        if ( bStepUnfinished )
+        {
+            SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.SimulationStateDuringDeferredStep", "미룬 물리 스텝을 끝내지 않고 물리 상태를 떴다 - 리플레이 키를 찍는 쪽은 `requireSyncStep` 의 구독을 쥔다" );
+            return false;
+        }
         PhysicsSimulationState state;
         if ( _pScene3D != nullptr && _pScene3D->saveSimulationState( state._bytes3D ) == false )
             return false;
@@ -1125,6 +1198,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ScenePhysicsSubsystem.SimulationStateUnread", "The physics state of the replay key could not be read - the physics is not restored" );
             return false;
         }
+        discardDeferredStep(); // 되돌리기 전 시간선의 스텝이다
         // 컴포넌트의 스텝 상태는 여기서 한 번 입힌다 — 첫 물리 프레임 앞의 틱과 상태 해시가 마지막 걸음의 결과(캐릭터 속도)를 읽는다. 바디가 다시 선 뒤 한 번 더 입힌다(`PendingRestore`).
         // 입력 상태는 여기서만 입힌다 — 이 뒤의 틱이 쌓는 입력을 덮지 않는다.
         steps.apply( _pComponents->_arrList, false, context._mapObjectID, false );
@@ -1225,7 +1299,7 @@ namespace sw
             if ( _pScene3D != nullptr )
                 ScenePhysicsSubsystemInternal::applyStayListeners( *_pScene3D, _contacts.getStayListeners() );
         }
-        return _pScene3D.get();
+        return findScene3D();
     }
 
     unique_ptr<IPhysicsScene3D> ScenePhysicsSubsystem::createStaticScene3D() const
@@ -1286,8 +1360,9 @@ namespace sw
     void ScenePhysicsSubsystem::applyContactStayListener( uint64 objectID, bool bListen )
     {
         // 씬은 처음 쓸 때 만든다 — 없으면 만들 때 `PhysicsContactEvents::getStayListeners` 를 다시 건다(`getScene3D` · `getScene2D`).
-        if ( _pScene3D != nullptr )
-            _pScene3D->setContactStayListener( objectID, bListen );
+        IPhysicsScene3D* const pScene3D = findScene3D();
+        if ( pScene3D != nullptr )
+            pScene3D->setContactStayListener( objectID, bListen );
         if ( _pScene2D != nullptr )
             _pScene2D->setContactStayListener( objectID, bListen );
     }
@@ -1467,6 +1542,109 @@ namespace sw
         return count;
     }
 
+    void ScenePhysicsSubsystem::setAsyncStepEnabled( bool bEnabled )
+    {
+        _bAsyncStepEnabled = bEnabled ? SW_TRUE : SW_FALSE; // 이미 미룬 스텝은 다음 갱신이 그대로 싣는다
+    }
+
+    Subscription ScenePhysicsSubsystem::requireSyncStep()
+    {
+        completeDeferredStep();
+        _deferredStep = PhysicsDeferredStep::None; // 스텝 없는 프레임의 그림도 지금부터 제때다 — 찍은 키로 되돌린 재생은 미룬 적이 없다
+        return _syncStepTarget.makeSubscription();
+    }
+
+    bool ScenePhysicsSubsystem::canDeferStep() const
+    {
+        const bool bAllowed = _bAsyncStepEnabled == SW_TRUE && _syncStepTarget.hasSubscription() == false;
+        // 2D 는 이벤트가 백엔드의 스텝 버퍼에 있고 쓸기와 짝이라 미루지 않는다. 빠른 시계의 추가 걸음은 선 바디를 떠서 되돌리는 구간이 스텝을 감싼다.
+        const bool bWorldOnly    = _pScene3D != nullptr && _pScene2D == nullptr && _stepClock.getGroups().size() == 1;
+        const bool bSceneAllowed = bAllowed && bWorldOnly;
+        if ( bSceneAllowed == false || FrameJob::isBackgroundAvailable() == false )
+            return false;
+        // 넷 월드는 예측 · 재조정이 틱마다 그 틱의 스텝 결과를 견준다.
+        return _manager.getSubsystem<SceneNetContextSubsystem>().isBound() == false;
+    }
+
+    void ScenePhysicsSubsystem::launchDeferredStep()
+    {
+        if ( _deferredStep != PhysicsDeferredStep::Armed )
+            return;
+        _stepClock.beginStep( _pDeferredStep->_stepIndex );
+        _deferredStep = PhysicsDeferredStep::Launched;
+        _pDeferredStep->_job.launch( SW_DELEGATE_METHOD( Delegate<void()>, &ScenePhysicsSubsystem::runDeferredStep, this ) );
+    }
+
+    void ScenePhysicsSubsystem::runDeferredStep()
+    {
+        // 읽는 것: 고정 스텝 길이. 쓰는 것: 3D 씬과 캐릭터 이동 줄(이 일이 도는 동안 게임 스레드는 `findScene3D` 로 합류한 뒤에만 만진다). 공유 쓰기는 없다.
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
+        flushCharacterMoves( _pDeferredStep->_fixedStep );
+        SW_PROFILE_SCOPE( "GT.Physics.stepWorlds" );
+        _pScene3D->step( _pDeferredStep->_fixedStep );
+    }
+
+    void ScenePhysicsSubsystem::waitDeferredStep() const
+    {
+        FrameJob& job = _pDeferredStep->_job;
+        if ( job.isDone() )
+            return;                                                                         // 끝난 뒤에는 어느 스레드가 읽어도 된다
+        SW_ASSERT( engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().isMainThread() ); // 합류는 넘긴 스레드 하나만 한다(`FrameJob`)
+        job.wait();
+    }
+
+    FrameJob* ScenePhysicsSubsystem::getDeferredStepJob()
+    {
+        return &_pDeferredStep->_job;
+    }
+
+    void ScenePhysicsSubsystem::loadDeferredStep()
+    {
+        const uint32 stepIndex = _pDeferredStep->_stepIndex;
+        if ( _deferredStep == PhysicsDeferredStep::Armed )
+        {
+            _stepClock.beginStep( stepIndex );
+            runDeferredStep();
+        }
+        else if ( _deferredStep == PhysicsDeferredStep::Launched )
+        {
+            (void)_pDeferredStep->_job.finish();
+        }
+        else
+        {
+            return;
+        }
+        _deferredStep                             = PhysicsDeferredStep::Loaded;
+        _pDeferredStep->_bEventsPending           = true;
+        const ScopedStructuralFreeze       freeze = _manager.freezeComponentDestroy(); // `step` 과 같다 — 훅 구간이 컴포넌트 날 포인터를 든다
+        const PhysicsStepClock::StepGroup& group  = _stepClock.getGroups().front();    // 세계 묶음 하나뿐이었다(`canDeferStep`). 다음 `prepareGroups` 까지 그대로다
+        _poseReader3D.readMoved( *_pScene3D, _stepClock.getStepSerial() );
+        _stepClock.finishStep( group );
+        (void)_manager.tickFixedStepGroup( FixedStepGroup::PostStep, _stepClock.makeContext( *this, group, _pDeferredStep->_fixedStep, stepIndex, 0.0f ), freeze );
+    }
+
+    void ScenePhysicsSubsystem::completeDeferredStep()
+    {
+        loadDeferredStep();
+        if ( _pDeferredStep->_bEventsPending == false )
+            return;
+        _pDeferredStep->_bEventsPending = false;
+        _contacts.beginFrame();
+        _bFrameEventsBegun = SW_TRUE;
+        _contacts.appendStep( _pScene3D.get(), nullptr );
+        _contacts.markPending();
+        deliverFrameEvents();
+    }
+
+    void ScenePhysicsSubsystem::discardDeferredStep()
+    {
+        (void)_pDeferredStep->_job.finish();
+        _pDeferredStep->_bEventsPending = false;
+        _deferredStep                   = PhysicsDeferredStep::None;
+        _bFrameEventsBegun              = SW_FALSE;
+        _listCharacterMove3D.clear();
+    }
+
     void ScenePhysicsSubsystem::stepWorlds( float32 fixedStep )
     {
         SW_PROFILE_SCOPE( "GT.Physics.stepWorlds" ); // 백엔드 시뮬레이션의 몫이다 — 나머지는 우리 훅 · 자세 옮기기다
@@ -1479,7 +1657,10 @@ namespace sw
 
     void ScenePhysicsSubsystem::step( GameSeconds frameTime )
     {
-        _contacts.beginFrame();
+        completeDeferredStep(); // 매니저의 첫 단계가 이미 실었다 — 단계를 거치지 않고 부른 쪽(테스트)만 여기서 싣는다
+        if ( _bFrameEventsBegun == SW_FALSE )
+            _contacts.beginFrame();
+        _bFrameEventsBegun = SW_FALSE;
         // 물리 컴포넌트도 바디도 없는 씬은 아무것도 하지 않는다(시간도 쌓지 않는다 — 처음 바디가 생긴 프레임이 따라잡느라 여러 스텝을 돌지 않게).
         const bool bHasJobs = getComponentCount() != 0 || _pScene3D != nullptr || _pScene2D != nullptr;
         if ( bHasJobs == false )
@@ -1504,6 +1685,8 @@ namespace sw
 
         const float32 fixedStep    = _stepClock.getTimer().getStep().count();
         const uint32  subStepCount = _stepClock.consumeFrameTime();
+        if ( subStepCount > 0 )
+            _deferredStep = PhysicsDeferredStep::None;
         for ( uint32 stepIndex = 0; stepIndex < subStepCount; ++stepIndex )
         {
             const ClockStepFilter filter{ _manager, _stepClock, stepIndex };
@@ -1518,8 +1701,16 @@ namespace sw
                 if ( stepIndex < group._stepCount )
                     (void)_manager.tickFixedStepGroup( FixedStepGroup::PreStep, _stepClock.makeContext( *this, group, fixedStep, stepIndex, 0.0f ), freeze );
             }
+            if ( stepIndex + 1 == subStepCount && canDeferStep() )
+            {
+                // 이 스텝의 목표는 다 정했다. 나머지(캐릭터 이동 · 월드 스텝)는 프레임 끝에 워커로 넘긴다(파일 머리말 "미루는 스텝").
+                _pDeferredStep->_fixedStep = fixedStep;
+                _pDeferredStep->_stepIndex = stepIndex;
+                _deferredStep              = PhysicsDeferredStep::Armed;
+                break;
+            }
             flushCharacterMoves( fixedStep ); // 캐릭터는 바디 · 관절이 이번 스텝 목표를 정한 뒤, 월드 스텝 앞에 움직인다(예전 차례 그대로)
-            _stepClock.beginStep();
+            _stepClock.beginStep( stepIndex );
             stepWorlds( fixedStep );
             // 자세는 이 스텝에 깨어 있던 바디의 주인만 읽는다 — 정적 · 잠든 바디마다 백엔드 세 번(자세 · 두 속도)을 부르지 않는다.
             if ( _pScene3D != nullptr )
@@ -1580,6 +1771,32 @@ namespace sw
     void ScenePhysicsEventsSubsystem::update( GameSeconds /*deltaTime*/ )
     {
         _manager.getSubsystem<ScenePhysicsSubsystem>().deliverFrameEvents();
+    }
+
+    ScenePhysicsStepLaunchSubsystem::ScenePhysicsStepLaunchSubsystem( GameObjectManager& manager )
+        : _manager{ manager }
+    {
+    }
+
+    span<const utf8* const> ScenePhysicsStepLaunchSubsystem::getSubsystemDependencies() const
+    {
+        static constexpr const utf8* kArrDependency[] = { ScenePhysicsSubsystem::kSubsystemName };
+        return kArrDependency;
+    }
+
+    void ScenePhysicsStepLaunchSubsystem::update( GameSeconds /*deltaTime*/ )
+    {
+        _manager.getSubsystem<ScenePhysicsSubsystem>().launchDeferredStep();
+    }
+
+    void ScenePhysicsStepLaunchSubsystem::completeFrameJob()
+    {
+        _manager.getSubsystem<ScenePhysicsSubsystem>().completeDeferredStep();
+    }
+
+    FrameJob* ScenePhysicsStepLaunchSubsystem::findFrameJob()
+    {
+        return _manager.getSubsystem<ScenePhysicsSubsystem>().getDeferredStepJob();
     }
 
     void ScenePhysicsSubsystem::applyPreviewPolicy( const ScenePreviewPolicy& policy )

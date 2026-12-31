@@ -514,7 +514,11 @@ namespace sw
         if ( page._arrBody[index].isValid() == false || _owner._bodyType != PhysicsBodyType::Dynamic )
             return;
         // 마지막 스텝에 잠들어 있었으면(움직인 바디 목록에 없었다) 보간할 사이가 없다. 그 자세를 한 번 쓴 뒤로는 깰 때까지 트랜스폼을 건드리지 않는다.
-        const bool bMovedLastStep = page._arrMovedStep[index] == context.getClockGroup()._lastStepSerial;
+        // 미룬 스텝을 이미 실은 프레임(그 뒤로 스텝이 없었다)의 그림은 그 앞 스텝에 선다 — 스텝이 있는 프레임과 똑같이 한 스텝 뒤라야 프레임률이 높아도 그림이 앞뒤로 흔들리지 않는다.
+        const uint64 lastStepSerial = context.getClockGroup()._lastStepSerial;
+        const bool   bStepBehind    = physics.getDeferredStep() == PhysicsDeferredStep::Loaded;
+        const bool   bDrawOlder     = bStepBehind && page._arrMovedStep[index] == lastStepSerial; // 칸이 이미 그 스텝까지 밀렸다
+        const bool   bMovedLastStep = bDrawOlder || page._arrMovedStep[index] == ( bStepBehind ? lastStepSerial - 1u : lastStepSerial );
         if ( bMovedLastStep == false )
         {
             page.holdPose( index );
@@ -523,8 +527,12 @@ namespace sw
         }
         // 멈춘 자세는 보간하지 않는다 — 같은 두 자세의 보간도 반올림이 알파를 따라가, 키 복원 뒤 다시 쓴 멈춘 자세가 아랫자리에서 갈려 리플레이가 깨졌다.
         const float32    weight        = _owner._bInterpolate && bMovedLastStep ? context.getAlpha() : 1.0f;
-        const Vector     position      = Vector::lerp( page._arrPreviousPosition[index], page._arrCurrentPosition[index], weight );
-        const Rotation   rotation      = RigidBodyBaseComponentInternal::interpolateRotation( page._arrPreviousRotation[index], page._arrCurrentRotation[index], weight );
+        const Vector&    fromPosition  = bDrawOlder ? page._arrOlderPosition[index] : page._arrPreviousPosition[index];
+        const Vector&    toPosition    = bDrawOlder ? page._arrPreviousPosition[index] : page._arrCurrentPosition[index];
+        const Rotation&  fromRotation  = bDrawOlder ? page._arrOlderRotation[index] : page._arrPreviousRotation[index];
+        const Rotation&  toRotation    = bDrawOlder ? page._arrPreviousRotation[index] : page._arrCurrentRotation[index];
+        const Vector     position      = Vector::lerp( fromPosition, toPosition, weight );
+        const Rotation   rotation      = RigidBodyBaseComponentInternal::interpolateRotation( fromRotation, toRotation, weight );
         const float3     worldPosition = RigidBodyBaseComponentInternal::toWorldPosition( position, _worldPosition );
         const quaternion worldRotation = RigidBodyBaseComponentInternal::toWorldRotation( rotation, _worldRotation );
         _bRestPoseWritten              = bMovedLastStep == false;
@@ -541,6 +549,7 @@ namespace sw
             return;
         Vector shift{};
         RigidBodyBaseComponentInternal::toBodyVector( delta, shift );
+        page._arrOlderPosition[index] += shift;
         page._arrPreviousPosition[index] += shift;
         page._arrCurrentPosition[index] += shift;
         _kinematicStartPosition += shift;

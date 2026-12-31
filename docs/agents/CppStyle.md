@@ -217,7 +217,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 ### 들이지 않는 것
 
-범용 스크립팅 VM(대신 [Gameplay](Gameplay.md) "게임 기능 · 미니게임"), 네이티브 모드 DLL, 원격 명령 서버, 엔진 안 MCP, 런타임 아틀라스, GC, 별도 테스트 프레임워크, taskflow · magic_enum · FidelityFX SDK, 파이버 잡, 범용 할당기 자체 구현, 전면 ECS · Replication Graph, 물리 step 겹침, 컴포넌트 청크 풀, 모션 매칭, 롤백 넷코드, sccache · C++20 모듈 · 분산 빌드, 테스트 자동 재시도, 함수 핫 패치, xxh3(느리면 CRC32C), 해시 표의 Swiss table 교체(넣은 순서 순회 · swap-and-pop 계약). 다시 열려면 조건이 바뀌었는지 먼저 본다.
+범용 스크립팅 VM(대신 [Gameplay](Gameplay.md) "게임 기능 · 미니게임"), 네이티브 모드 DLL, 원격 명령 서버, 엔진 안 MCP, 런타임 아틀라스, GC, 별도 테스트 프레임워크, taskflow · magic_enum · FidelityFX SDK, 파이버 잡, 범용 할당기 자체 구현, 전면 ECS · Replication Graph, 컴포넌트 청크 풀, 모션 매칭, 롤백 넷코드, sccache · C++20 모듈 · 분산 빌드, 테스트 자동 재시도, 함수 핫 패치, xxh3(느리면 CRC32C), 해시 표의 Swiss table 교체(넣은 순서 순회 · swap-and-pop 계약). 다시 열려면 조건이 바뀌었는지 먼저 본다.
 
 ## Reflection
 

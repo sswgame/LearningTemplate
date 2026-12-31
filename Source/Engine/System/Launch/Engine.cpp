@@ -90,6 +90,7 @@
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
+#include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -716,7 +717,12 @@ namespace sw
         // 게임 카메라가 그리는 뷰포트 크기를 틱 전에 적는다 — 픽셀 퍼펙트 카메라가 배율을 고른다(`CameraRegistry::getViewportWidth`).
         Scene* const pTickScene = pSceneManager != nullptr ? pSceneManager->getActiveScene() : nullptr;
         if ( pTickScene != nullptr && pTickScene->getObjectManager() != nullptr )
-            pTickScene->getObjectManager()->getCameraRegistry().setViewportSize( _viewWidth, _viewHeight );
+        {
+            GameObjectManager& objects = *pTickScene->getObjectManager();
+            objects.getCameraRegistry().setViewportSize( _viewWidth, _viewHeight );
+            // 그리는 프레임은 틱 뒤에 패킷 · UI 가 남아 마지막 물리 스텝을 그 사이 워커가 돈다. 그리지 않는 서버는 겹칠 일이 없다.
+            objects.getSubsystem<ScenePhysicsSubsystem>().setAsyncStepEnabled( _borrowed._pEngineRenderer != nullptr );
+        }
         // 입력의 게임 화면도 같은 값이다(포인터 비율 · 가상 커서 영역). 창 안 위치는 주 출력이 그린 이미지의 위치다(ViewportTarget::_windowX · _windowY, 백버퍼면 0).
         if ( _borrowed._pInputSubsystem != nullptr )
         {

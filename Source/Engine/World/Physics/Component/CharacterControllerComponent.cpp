@@ -38,6 +38,7 @@ namespace sw
         , _frameDriveVelocity{}
         , _queuedStepVelocity{}
         , _queuedStepSeconds{ 0.0f }
+        , _olderPosition{}
         , _previousPosition{}
         , _worldScale{ 1.0f, 1.0f, 1.0f }
         , _worldRotation{}
@@ -191,6 +192,7 @@ namespace sw
         if ( bNoCharacter || absorbWorldOriginShift( delta ) == false )
             return;
         _state._position += delta;
+        _olderPosition += delta;
         _previousPosition += delta;
         pScene->setCharacterPosition( _character, _state._position ); // 캐릭터는 바디가 아니라 물리 씬이 옮기지 않는다
     }
@@ -200,6 +202,9 @@ namespace sw
         if ( &traveler != &getOwner() )
             return;
         _physicsStep.assertHeld(); // 게임 스레드, 틱 밖 — 스텝 훅과 겹치지 않는다(`setMotionState` 와 같다)
+        ScenePhysicsSubsystem* const pPhysics = findScenePhysics();
+        if ( pPhysics != nullptr )
+            pPhysics->loadDeferredStep(); // 이번 프레임이 미룬 스텝은 링크 앞 속도로 넣은 이동이다 — 끝낸 결과를 돌린다
 
         // 캡슐은 늘 곧게 선다 — 링크가 돌린 몸 회전에서 요만 남긴다.
         float3     position{};
@@ -232,14 +237,14 @@ namespace sw
             command._pendingLaunch     = link.transformDirection( command._pendingLaunch );
         } );
 
-        ScenePhysicsSubsystem* const pPhysics = findScenePhysics();
-        IPhysicsScene3D* const       pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
+        IPhysicsScene3D* const pScene = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
         if ( pScene == nullptr || _character.isValid() == false )
             return;
         // 물리 프레임 사이(겹침 사건)에 불려도 이번 프레임 끝이 옛 자리를 쓰지 않게 보간하는 두 자리를 함께 놓는다.
         const float3 arrival = getWorldPosition();
         pScene->setCharacterPosition( _character, arrival );
         _state._position     = arrival;
+        _olderPosition       = arrival;
         _previousPosition    = arrival;
         _motionDisplayOffset = float3{};
     }
@@ -416,6 +421,7 @@ namespace sw
             _state            = PhysicsCharacterState3D{};
             _state._bGrounded = _bGrounded;
             _state._position  = position;
+            _olderPosition    = position;
             _previousPosition = position;
             return;
         }
@@ -424,6 +430,7 @@ namespace sw
             return;
         scene.setCharacterPosition( _character, position );
         _state._position     = position;
+        _olderPosition       = position;
         _previousPosition    = position;
         _motionDisplayOffset = float3{};
     }
@@ -442,6 +449,7 @@ namespace sw
         // 씬의 고정 스텝을 나눠 쓰므로 오브젝트 배속은 이 캐릭터의 적분 시간에 곱하고 큐에 넣는 속도에 곱한다. 멈춘 시계(0)는 스텝을 돌지 않고, 입력 칸은
         // 남아 다시 흐를 때 쓴다.
         const float32 timeScale = getOwner().computePhysicsTimeScale();
+        _olderPosition          = _previousPosition;
         if ( timeScale <= 0.0f )
         {
             _previousPosition  = _state._position;
@@ -643,7 +651,11 @@ namespace sw
         const float32          alpha   = bManual ? _motionDisplayAlpha : context.getAlpha();
         if ( _character.isValid() == false )
             return;
-        const float3 position = float3::lerp( _previousPosition, _state._position, alpha ) + ( bManual ? _motionDisplayOffset : float3{} );
+        // 미룬 스텝은 `onPrePhysicsStep` 이 두 자리를 이미 밀었고 결과(`_state`)는 아직 없거나(Armed) 이번 프레임에 스텝이 없다(Loaded) — 어느 쪽이든 그림은 한 스텝 뒤에 선다.
+        const bool    bStepBehind = bManual == false && physics.getDeferredStep() != PhysicsDeferredStep::None;
+        const float3& from        = bStepBehind ? _olderPosition : _previousPosition;
+        const float3& to          = bStepBehind ? _previousPosition : _state._position;
+        const float3  position    = float3::lerp( from, to, alpha ) + ( bManual ? _motionDisplayOffset : float3{} );
         // 회전 · 배율은 트랜스폼의 것이다. 이 프레임 시작 뒤에 누가 옮겼을 때만 다시 읽는다(자리는 아래에서 캐릭터 자리로 덮는다 — 전에도 그랬다).
         float3 current{};
         if ( consumeTransformChange().hasChanged() )

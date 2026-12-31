@@ -17,6 +17,10 @@
  *          나눠 준다(막는 접촉은 바디 쌍마다 `onCollision*`, 트리거나 겹침 전용 바디가 낀 겹침은 `PhysicsOverlapTracker` 가 오브젝트 쌍으로 모은 진입 · 이탈만 `onOverlap*` — 이탈 먼저; 언리얼 Chaos 의
  *          지연 충돌 알림 `DispatchPendingCollisionNotifies` · 유니티 `OnCollision*` 이 시뮬레이션 뒤 한 자리에서 도는 것과 같다). 이벤트의 사용자 값은 오브젝트 id 입니다 — 컴포넌트가 아닌 코드(래그돌 빌더)가
  *          만든 바디도 사용자 값에 오브젝트 id 를 실으면 그 오브젝트가 이벤트를 받습니다.
+ *
+ *          미루는 스텝(`setAsyncStepEnabled`, 언리얼 `bTickPhysicsAsync` · 유니티 DOTS 물리 자리): 프레임의 마지막 스텝은 `onPrePhysicsStep` 까지만 돌고, 캐릭터 이동과 3D 월드 스텝은
+ *          `DestroyPost` 뒤에 워커가 렌더 패킷 · UI 와 겹쳐 돈다. 다음 갱신의 첫 단계(`MainThreadTasks`)가 합류해 자세를 읽고 `onPostPhysicsStep` 과 이벤트를 낸 뒤에 게임이 돈다.
+ *          그래서 다음 틱이 읽는 시뮬레이션 상태는 미루지 않은 것과 같고, 그린 자세만 한 스텝 늦다. 결정적 실행 · 리플레이 기록과 재생 · 넷 월드는 미루지 않는다(`canDeferStep`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -55,6 +59,7 @@ namespace sw
     class Collider2DSweep;
     class Component;
     class DevCounter;
+    class FrameJob;
     class GameObject;
     class GameObjectManager;
     class ScopedStructuralFreeze;
@@ -78,6 +83,16 @@ namespace sw
         float32           _hitFraction{ 1.0f }; ///< 쓸린 길에서 닿은 시점(0..1)
         bool              _bSelfTrigger{ false };
         bool              _bOtherTrigger{ false };
+    };
+
+    /** @brief 이번 프레임의 마지막 고정 스텝을 어디까지 돌았는지입니다(파일 머리말 "미루는 스텝"). */
+    ENUM()
+    enum class PhysicsDeferredStep : uint8
+    {
+        None = 0, ///< 미룬 스텝이 없다. 마지막 스텝까지 그 자리에서 돌았다
+        Armed,    ///< `onPrePhysicsStep` 까지 돌았다. 프레임 끝에 워커로 넘긴다
+        Launched, ///< 워커에 넘겼다. 3D 씬을 읽는 쪽은 합류한다(`findScene3D`)
+        Loaded    ///< 결과를 실었고 그 뒤로 스텝이 없었다. 스텝 없는 프레임의 그림은 여전히 한 스텝 뒤다
     };
 
     class ScenePhysicsSubsystem;
@@ -128,8 +143,8 @@ namespace sw
         uint32 consumeFrameTime();
         /** @brief 스텝 @p stepIndex 에 서 있는 묶음이 있으면 true 입니다(`IPhysicsScene::beginPartialStep`). */
         bool isPartialStep( uint32 stepIndex ) const;
-        /** @brief 고정 스텝 하나를 시작합니다 — 새 일련번호를 매긴다. */
-        void beginStep() { ++_stepSerial; }
+        /** @brief 이번 프레임의 @p stepIndex 번째 고정 스텝을 시작합니다. 새 일련번호를 매기고, 세계 묶음이 도는 스텝이면 스텝 수를 센다. */
+        void beginStep( uint32 stepIndex );
         /** @brief 묶음 @p group 이 지금 스텝을 돌았다고 적습니다. */
         void finishStep( const StepGroup& group );
 
@@ -143,7 +158,7 @@ namespace sw
         const vector<StepGroup>& getGroups() const { return _listStepGroup; }
         /** @brief 세계 묶음의 고정 스텝 누적기입니다. 스텝 크기 · 프레임당 상한은 설정 표에서 옵니다. */
         const FixedStepTimer& getTimer() const { return _timer; }
-        /** @brief 지금까지 세계 시계의 바디가 돈 고정 스텝 수입니다. 빠른 객체 시계만 도는 추가 걸음은 세지 않습니다. */
+        /** @brief 지금까지 세계 시계의 바디가 돈 고정 스텝 수입니다(워커에 넘긴 스텝 포함). 빠른 객체 시계만 도는 추가 걸음은 세지 않습니다. */
         uint64 getStepCount() const { return _stepCount; }
         uint64 getStepSerial() const { return _stepSerial; }
         /** @brief 시계 @p clock 의 오브젝트가 드는 묶음이 마지막으로 돈 고정 스텝의 번호입니다(강체 칸의 깨어 있음 표시와 견준다). 틱 밖에서도 답한다. */
@@ -171,6 +186,7 @@ namespace sw
     /**
      * @class PhysicsContactEvents
      * @brief 씬 물리의 접촉 · 겹침 이벤트입니다 — 스텝마다 모으고(`appendStep`) 프레임 끝에 두 오브젝트의 컴포넌트에 나눠 준다(`deliver`). 유지 듣는 쪽 표 · 겹침 추적 · 접촉 기록도 여기 있다.
+     * @details 미룬 스텝이 있던 프레임은 두 번 나눠 준다(첫 단계에 미룬 스텝의 몫, `FlushPostPhysics` 에 나머지). `deliver` 는 앞에서 준 것 뒤부터만 주고, 겹침 유지는 프레임에 한 번이다.
      */
     class SW_API PhysicsContactEvents
     {
@@ -227,7 +243,7 @@ namespace sw
         /** @brief 이번 프레임의 이벤트를 다 모았습니다 — 다음 `deliver` 가 나눠 준다. */
         void markPending() { _bPending = SW_TRUE; }
         bool hasPending() const { return _bPending == SW_TRUE; }
-        /** @brief 모은 이벤트를 나눠 줍니다. */
+        /** @brief 모은 이벤트 가운데 아직 주지 않은 것을 나눠 줍니다. */
         void deliver( GameObjectManager& manager, const PhysicsStepClock& clock );
 
         /** @brief 유지 듣는 쪽을 올리고 그 번호를 돌려줍니다. 오브젝트가 없거나, 함수가 둘 다 없거나, 이미 올렸으면 오류를 남기고 없음입니다. */
@@ -294,7 +310,9 @@ namespace sw
         vector<StayListenerEntry>     _listStayTarget;        ///< 유지를 나눠 주는 동안의 듣는 쪽 사본(재사용)
         unique_ptr<ContactLog>        _pContactLog;           ///< 시작 · 끝 접촉 고리(진단 — `collectLog`)
         uint64                        _lastStayListenerID;    ///< 마지막으로 준 유지 듣는 쪽 번호(0 은 없음)
-        uint8                         _bPending : 1;          ///< 모은 이벤트를 아직 나눠 주지 않았다
+        size_t                        _deliveredEventCount3D; ///< `_listFrameEvent3D` 앞에서부터 이미 나눠 준 수. 2D · 쓸기는 미루지 않아 늘 한 번에 준다
+        uint8                         _bPending       : 1;    ///< 모은 이벤트를 아직 나눠 주지 않았다
+        uint8                         _bStayDelivered : 1;    ///< 이번 프레임의 겹침 유지를 이미 줬다
     };
 
     /** @class ScenePhysicsSubsystem @brief 씬 하나의 강체 물리입니다. 파일 머리말 참고. */
@@ -398,8 +416,13 @@ namespace sw
         IPhysicsScene3D* getScene3D();
         /** @brief 2D 씬입니다. 처음 부를 때 만듭니다. */
         IPhysicsScene2D* getScene2D();
-        /** @brief 3D 씬이 이미 있으면 그것을, 없으면 nullptr 입니다(만들지 않는다). */
-        IPhysicsScene3D* findScene3D() const { return _pScene3D.get(); }
+        /** @brief 3D 씬이 이미 있으면 그것을, 없으면 nullptr 입니다(만들지 않는다). 워커가 스텝을 도는 중이면 끝나길 기다립니다. */
+        IPhysicsScene3D* findScene3D() const
+        {
+            if ( _deferredStep == PhysicsDeferredStep::Launched )
+                waitDeferredStep();
+            return _pScene3D.get();
+        }
         /** @brief 2D 씬이 이미 있으면 그것을, 없으면 nullptr 입니다. */
         IPhysicsScene2D* findScene2D() const { return _pScene2D.get(); }
         /** @brief 차원 @p TDimension 의 씬입니다(`getScene3D` · `getScene2D`). 두 차원이 함께 쓰는 템플릿 코드가 부릅니다. */
@@ -514,9 +537,32 @@ namespace sw
          */
         DebrisBudget& getDebrisBudget() { return _debrisBudget; }
 
+        /** @brief 마지막 스텝을 워커로 미뤄도 되는지 정합니다. 기본은 끔이고, 그리는 엔진 루프가 활성 씬에 켭니다(그리지 않는 서버 · 테스트는 겹칠 일이 없다). */
+        void setAsyncStepEnabled( bool bEnabled );
+        /** @brief 구독이 살아 있는 동안 스텝을 미루지 않게 합니다(리플레이 기록 · 재생). 이미 미룬 스텝은 이 자리에서 끝내고 그림도 제때로 돌립니다. */
+        [[nodiscard]] Subscription requireSyncStep();
+        /** @brief 미룬 스텝의 상태입니다. 프레임 끝 훅이 어느 두 자세 사이를 그릴지 고릅니다. */
+        PhysicsDeferredStep getDeferredStep() const { return _deferredStep; }
+        /** @brief 미뤄 둔 스텝을 워커에 넘깁니다(`DestroyPost`). 미룬 것이 없으면 아무것도 하지 않습니다. */
+        void launchDeferredStep();
+        /** @brief 미룬 스텝을 끝내고(아직 넘기지 않았으면 이 자리에서 돈다) 자세를 읽어 `onPostPhysicsStep` 을 부릅니다. 이벤트는 남겨 둡니다. 병렬 틱 밖의 게임 스레드에서만 부릅니다. */
+        void loadDeferredStep();
+        /** @brief `loadDeferredStep` 을 하고 그 스텝의 이벤트를 나눠 줍니다(다음 갱신의 첫 단계). */
+        void completeDeferredStep();
+        /** @brief 워커에 넘긴 스텝입니다(매니저가 기다린다). */
+        FrameJob* getDeferredStepJob();
+
     private:
         /** @brief 3D · 2D 월드를 고정 스텝 하나만큼 돌립니다. */
         void stepWorlds( float32 fixedStep );
+        /** @brief 이번 프레임의 마지막 스텝을 미뤄도 되면 true 입니다. */
+        bool canDeferStep() const;
+        /** @brief 미룬 스텝의 워커 본문입니다 — 캐릭터 이동과 3D 월드 스텝. 물리 씬과 `_listCharacterMove3D` 만 만진다. */
+        void runDeferredStep();
+        /** @brief 워커에 넘긴 스텝이 끝나길 기다립니다. 상태는 바꾸지 않습니다. */
+        void waitDeferredStep() const;
+        /** @brief 미룬 스텝과 그 이벤트를 결과를 쓰지 않고 버립니다(씬 비우기 · 키 복원). */
+        void discardDeferredStep();
         /** @brief 유지 듣는 쪽의 구독이 풀렸습니다(`registerContactStayListener`). */
         void releaseContactStayListener( uint64 listenerID );
         /** @brief 설정 표의 스텝 크기 · 상한을 누적기에 한 번 맞춥니다. */
@@ -527,6 +573,8 @@ namespace sw
         class StreamingFloorHold;
         /** @brief 리플레이 키로 되돌린 뒤 바디가 다시 설 때까지 맡아 두는 상태입니다(정의는 .cpp). */
         struct PendingRestore;
+        /** @brief 미룬 스텝의 일과 그 스텝의 값입니다(정의는 .cpp). */
+        struct DeferredStep;
         /** @brief `queueCharacterMove` 로 모은 이동을 3D 씬에 한 번에 넘기고 비웁니다(스텝마다 `onPrePhysicsStep` 뒤). */
         void flushCharacterMoves( float32 fixedDeltaTime );
 
@@ -566,7 +614,12 @@ namespace sw
         unique_ptr<StreamingFloorHold>     _pFloorHold;
         DebrisBudget                       _debrisBudget;
         Duration                           _fixedStepOverride; ///< 0 이면 엔진 설정의 고정 스텝(`setFixedStepOverride`)
-        uint8                              _bConfigured : 1;
+        unique_ptr<DeferredStep>           _pDeferredStep;     ///< 워커 본문이 읽는 멤버보다 뒤다 — 먼저 사라지며 기다린다
+        PhysicsDeferredStep                _deferredStep;
+        uint8                              _bConfigured       : 1;
+        uint8                              _bAsyncStepEnabled : 1;          ///< `setAsyncStepEnabled`
+        uint8                              _bFrameEventsBegun : 1;          ///< 미룬 스텝의 이벤트가 이번 프레임 목록을 이미 열었다(`step` 이 비우지 않는다)
+        Subscription::Target<>             _syncStepTarget;                 ///< `requireSyncStep` 이 낸 구독
         Subscription::Target<uint64>       _stayListenerSubscriptionTarget; ///< 유지 듣는 쪽(`_contacts`)의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
     };
 

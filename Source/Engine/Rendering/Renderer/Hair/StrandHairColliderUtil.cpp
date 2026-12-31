@@ -66,14 +66,15 @@ namespace sw
         GameObjectManager* pObjects = scene.getObjectManager();
         if ( pObjects == nullptr )
             return;
-        const IPhysicsScene3D* pPhysics = pObjects->getSubsystem<ScenePhysicsSubsystem>().findScene3D();
+        const ScenePhysicsSubsystem& scenePhysics = pObjects->getSubsystem<ScenePhysicsSubsystem>();
         for ( const StrandHairComponent* pComponent : pObjects->getComponentRegistry().getAll<StrandHairComponent>() )
         {
             if ( pComponent == nullptr || pComponent->isActiveInHierarchy() == false )
                 continue;
             StrandHairDrawData& data = outList.emplace_back();
             pComponent->writeDrawData( data );
-            if ( pPhysics != nullptr )
+            // 물리 씬은 머리카락이 있을 때만 찾는다 — 워커가 미룬 스텝을 도는 중이면 찾는 것이 기다림이다.
+            if ( const IPhysicsScene3D* const pPhysics = scenePhysics.findScene3D() )
                 gatherNearestRagdoll( pComponent->getOwner(), *pPhysics, data._world.getTranslation(), data );
         }
     }

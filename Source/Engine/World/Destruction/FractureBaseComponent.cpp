@@ -1709,7 +1709,6 @@ namespace sw
     void FractureBaseComponent::onPhysicsFrameBegin( const FixedStepContext& context )
     {
         ScenePhysicsSubsystem& physics = context.getPhysics();
-        _frameSimulatedTime            = 0.0f;
         if ( isSimulated() == false )
         {
             releasePhysics( physics );
@@ -1748,10 +1747,12 @@ namespace sw
     void FractureBaseComponent::onPhysicsFrameEnd( const FixedStepContext& context )
     {
         // 보간하지 않는다 — 조각 자세는 모은 시뮬레이션 시간으로 쓴다(`GroupBodies::update`)
+        // 시작 훅이 아니라 쓰는 자리에서 비운다 — 미룬 스텝의 `onPostPhysicsStep` 은 다음 프레임의 시작 훅보다 먼저 온다.
+        const float32 simulatedTime = std::exchange( _frameSimulatedTime, 0.0f );
         if ( _bFractured == SW_FALSE || _groupBodies.findPhysics() == nullptr )
             return;
         SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fracturePose" ); // 처리 시간은 계측이 잰다(런타임 칸으로 재지 않는다)
-        const bool bMoved = _groupBodies.update( _frameSimulatedTime, getProfile()._debris, context.getPhysics().getDebrisBudget() );
+        const bool bMoved = _groupBodies.update( simulatedTime, getProfile()._debris, context.getPhysics().getDebrisBudget() );
         _renderUnits.update( getOwner(), _asset, _groupBodies, bMoved );
     }
 
