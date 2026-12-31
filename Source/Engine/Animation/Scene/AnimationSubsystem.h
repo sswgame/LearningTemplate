@@ -29,6 +29,8 @@
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
+#include <algorithm>
+
 namespace sw
 {
     class AnimationPlayer;
@@ -55,9 +57,11 @@ namespace sw
     public:
         /**
          * @class OrderedList
-         * @brief 포인터를 등록 순서대로 들고, 등록 · 해제 · 위치 찾기를 O(1) 로 받는 목록입니다(`AnimationSubsystem` 전용 — 유닛 · LOD 클라이언트).
+         * @brief 포인터를 등록 순서대로 들고, 등록은 O(1), 해제 · 위치 찾기는 O(log N) 으로 받는 목록입니다(`AnimationSubsystem` 전용 — 유닛 · LOD 클라이언트).
          * @details 평가 순서(성분 안 · 성분 사이 순서) · 스킨 팔레트 순서 · LOD 예산 순서가 등록 순서라서, 해제가 남은 원소의 상대 순서를 바꾸면 안 된다. 그래서 가운데 원소의 해제는 칸을 비워 두기만 하고
-         *          (O(1)), 비운 칸은 목록을 읽을 때(`getItems` · `findIndex`) 한 번에 접는다 — M 개를 연달아 해제해도 접는 비용은 O(N) 한 번이다. 마지막 칸의 해제는 바로 뺀다.
+         *          비운 칸은 목록을 읽을 때(`getItems` · `findIndex`) 한 번에 접는다 — M 개를 연달아 해제해도 접는 비용은 O(N) 한 번이다. 마지막 칸의 해제는 바로 뺀다.
+         *          해시 표는 위치가 아니라 바뀌지 않는 등록 번호를 든다. 접기는 이어진 배열 둘을 앞으로 당기기만 하고, 위치는 번호 배열의 이분 탐색으로 찾는다 — 위치를 들면
+         *          앞쪽 하나를 해제할 때마다 뒤의 모든 원소를 해시로 찾아 고쳐야 했다(군중 1000 이 하나씩 드나드는 프레임마다 N 번).
          *          읽기 함수가 const 인 채로 접으므로 저장소는 `mutable` 이다. 그래서 읽기도 쓰기다 — 게임 스레드 전용이고(`GPUSkinPaletteCollector` 도 `populateFromScene` 의 게임 스레드에서 읽는다),
          *          병렬 평가 구간에서는 등록 · 해제도 읽기도 없다. 두 스레드가 동시에 접으면 Debug 에서 단언한다(스레드 정체를 모르는 곳에서도 쓸 수 있게 겹침만 본다).
          */
@@ -68,20 +72,21 @@ namespace sw
             /** @brief 원소를 목록 끝에 더합니다. 이미 있으면 false 입니다. */
             [[nodiscard]] bool add( T* pItem )
             {
-                const T*   pKey      = pItem;
-                const bool bInserted = _mapIndex.emplace( pKey, static_cast<uint32>( _listItem.size() ) ).second;
-                if ( bInserted )
-                    _listItem.push_back( pItem );
-                return bInserted;
+                const T* pKey = pItem;
+                if ( _mapSerial.emplace( pKey, _nextSerial ).second == false )
+                    return false;
+                _listItem.push_back( pItem );
+                _listSerial.push_back( _nextSerial++ );
+                return true;
             }
             /** @brief 원소를 뺍니다(남은 원소의 상대 순서는 그대로). 없으면 false 입니다. */
             [[nodiscard]] bool remove( const T* pItem )
             {
-                const auto it = _mapIndex.find( pItem );
-                if ( it == _mapIndex.end() )
+                const auto it = _mapSerial.find( pItem );
+                if ( it == _mapSerial.end() )
                     return false;
-                const size_t index = it->second;
-                (void)_mapIndex.erase( pItem ); // 위에서 찾았으므로 반드시 하나를 지운다
+                const size_t index = findSlot( it->second );
+                (void)_mapSerial.erase( pItem ); // 위에서 찾았으므로 반드시 하나를 지운다
                 // 순회 중(`forEach`)에는 칸을 지우거나 접지 않고 비우기만 한다 — 순회가 칸 위치로 걷기 때문이다. 끝 칸도 예외가 아니다.
                 if ( _iterationDepth == 0 && index + 1 == _listItem.size() )
                 {
@@ -92,6 +97,7 @@ namespace sw
                         _listItem.pop_back();
                         --_removedCount;
                     }
+                    _listSerial.resize( _listItem.size() );
                     return true;
                 }
                 _listItem[index] = nullptr;
@@ -99,7 +105,7 @@ namespace sw
                 return true;
             }
             /** @brief 등록된 원소 수입니다. */
-            uint32 getCount() const { return static_cast<uint32>( _mapIndex.size() ); }
+            uint32 getCount() const { return static_cast<uint32>( _mapSerial.size() ); }
             /** @brief 등록 순서의 원소 전부입니다. 비운 칸은 먼저 접으므로 nullptr 가 없습니다. */
             const vector<T*>& getItems() const
             {
@@ -134,14 +140,21 @@ namespace sw
             {
                 SW_ASSERT( _iterationDepth == 0 );
                 compact();
-                const auto it = _mapIndex.find( pItem );
-                if ( it == _mapIndex.end() )
+                const auto it = _mapSerial.find( pItem );
+                if ( it == _mapSerial.end() )
                     return nullopt;
-                return it->second;
+                return findSlot( it->second );
             }
 
         private:
-            /** @brief 비운 칸을 접고 옮겨진 원소의 위치를 고칩니다. 비운 칸이 없으면 아무 일도 하지 않습니다. */
+            /** @brief 등록 번호 @p serial 이 놓인 칸입니다. 비운 칸도 번호를 남기므로 접기 전에도 번호 배열은 오름차순이다. */
+            uint32 findSlot( uint64 serial ) const
+            {
+                const auto it = std::lower_bound( _listSerial.begin(), _listSerial.end(), serial );
+                SW_ASSERT( it != _listSerial.end() && *it == serial );
+                return static_cast<uint32>( it - _listSerial.begin() );
+            }
+            /** @brief 비운 칸을 접습니다. 비운 칸이 없으면 아무 일도 하지 않습니다. */
             void compact() const
             {
                 if ( _removedCount == 0 )
@@ -155,15 +168,12 @@ namespace sw
                     T* pItem = _listItem[readIndex];
                     if ( pItem == nullptr )
                         continue;
-                    if ( writeIndex != readIndex )
-                    {
-                        const T* pKey         = pItem;
-                        _listItem[writeIndex] = pItem;
-                        _mapIndex[pKey]       = static_cast<uint32>( writeIndex );
-                    }
+                    _listItem[writeIndex]   = pItem;
+                    _listSerial[writeIndex] = _listSerial[readIndex];
                     ++writeIndex;
                 }
                 _listItem.resize( writeIndex );
+                _listSerial.resize( writeIndex );
                 _removedCount = 0;
 #if defined( SW_DO_CHECKS )
                 _compacting.store( false );
@@ -171,10 +181,12 @@ namespace sw
             }
 
         private:
-            mutable vector<T*>                      _listItem;            ///< 등록 순서. 해제한 칸은 nullptr 로 남을 수 있다(`compact` 가 접는다)
-            mutable unordered_map<const T*, uint32> _mapIndex;            ///< 원소 → `_listItem` 안의 위치
-            mutable uint32                          _removedCount{ 0 };   ///< `_listItem` 안의 비운 칸 수
-            uint32                                  _iterationDepth{ 0 }; ///< `forEach` 중첩 깊이(0 보다 크면 해제는 칸만 비우고 접지 않는다)
+            mutable vector<T*>              _listItem;            ///< 등록 순서. 해제한 칸은 nullptr 로 남을 수 있다(`compact` 가 접는다)
+            mutable vector<uint64>          _listSerial;          ///< `_listItem` 칸마다 등록 번호다(오름차순)
+            unordered_map<const T*, uint64> _mapSerial;           ///< 원소 → 등록 번호. 접어도 바뀌지 않는다
+            uint64                          _nextSerial{ 0 };     ///< 다음 등록이 받을 번호다
+            mutable uint32                  _removedCount{ 0 };   ///< `_listItem` 안의 비운 칸 수
+            uint32                          _iterationDepth{ 0 }; ///< `forEach` 중첩 깊이(0 보다 크면 해제는 칸만 비우고 접지 않는다)
 #if defined( SW_DO_CHECKS )
             mutable atomic<bool> _compacting{ false }; ///< Debug: 접는 중인지(동시 접기 탐지)
 #endif
@@ -201,7 +213,7 @@ namespace sw
          * @brief 의존으로 이어진 유닛 묶음(연결 성분)의 목록입니다. 성분 하나가 유닛 구간 하나이고, 구간 안은 위상 순서(위 유닛이 먼저)입니다.
          * @details 성분 사이에는 의존이 없어 서로 병렬로 돌 수 있고, 성분 안은 `DependencyEdge` 의 뜻대로 직렬로 돌면 된다. 성분은 가장 앞선 등록 순서의 유닛이 앞선 것부터 놓인다.
          *          고리에 든 유닛과 그 아래 유닛은 등록 순서로 구간의 뒤에 놓인다(순서를 강제하지 않는다 — 고리는 데이터 오류다). 채우는 길은 둘이다: 간선으로 짓기(`Builder`)와
-         *          이미 지은 것에서 유닛 · 성분을 차례로 더하기(`appendMesh` · `closeComponent` · `appendComponent`).
+         *          이미 지은 것에서 유닛 · 성분을 차례로 더하기(`appendMesh` · `closeComponent` · `appendComponents`).
          */
         class ComponentPartition
         {
@@ -260,14 +272,17 @@ namespace sw
                 _listStart.push_back( end );
                 _maxComponentSize = MathUtil::max( _maxComponentSize, end - start );
             }
-            /** @brief @p source 의 @p componentIndex 성분을 안쪽 순서 그대로 끝에 더합니다. */
-            void appendComponent( const ComponentPartition& source, uint32 componentIndex )
+            /** @brief @p source 의 [@p firstComponent, @p endComponent) 성분을 순서 그대로 끝에 더합니다. */
+            void appendComponents( const ComponentPartition& source, uint32 firstComponent, uint32 endComponent )
             {
-                for ( uint32 slot = source.getComponentStart( componentIndex ); slot < source.getComponentEnd( componentIndex ); ++slot )
+                for ( uint32 componentIndex = firstComponent; componentIndex < endComponent; ++componentIndex )
                 {
-                    appendMesh( source._listSkeletalMesh[slot] );
+                    for ( uint32 slot = source.getComponentStart( componentIndex ); slot < source.getComponentEnd( componentIndex ); ++slot )
+                    {
+                        appendMesh( source._listSkeletalMesh[slot] );
+                    }
+                    closeComponent();
                 }
-                closeComponent();
             }
 
             /** @brief 성분 수입니다. */
@@ -467,6 +482,7 @@ namespace sw
         ComponentPartition                   _componentScratchRebuilt; ///< 마지막으로 다시 지은 성분이다(재사용)
         vector<SkeletalMeshComponent*>       _listScratchMesh;         ///< 다시 지을 유닛이다(등록 순서, 재사용)
         vector<uint32>                       _listScratchIndex;        ///< `_listScratchMesh` 유닛마다 `_skeletalMeshList` 안의 위치다(오름차순, 재사용)
+        vector<const SkeletalMeshComponent*> _listScratchChanged;      ///< `_uniqueChangedMesh` 를 주소순으로 편 것이다(`splitComponents`, 재사용)
         vector<uint8>                        _listScratchActive;       ///< `_componentAll` 칸마다 이번 프레임에 일하는지와 직렬 순회가 물을 것의 비트다(0 이면 쉰다. `collectActiveMeshes`, 재사용)
         vector<uint8>                        _listScratchFinish;       ///< `_componentActive` 칸마다 마무리할 일이 있는지다(포즈 잡의 워커가 캡처 뒤에 적는다, 재사용)
         vector<AnimationCrowdShareInput>     _listScratchCrowdInput;   ///< `_componentActive` 칸마다 워커가 읽어 둔 군중 가입 입력이다(`updateCrowd`, 재사용)

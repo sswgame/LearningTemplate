@@ -9,6 +9,7 @@
 #include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Scene/AnimationCrowd.h"
+#include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Scene/AnimationPhaseTask.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
@@ -278,6 +279,97 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, ParallelCollectAndCrowdReadMatc
     SW_EXPECT_TRUE( parallel._listMode == serial._listMode );
     SW_EXPECT_TRUE( parallel._listSlotRank == serial._listSlotRank );
     SW_EXPECT_EQUAL( serial._sharedCount, parallel._sharedCount );
+}
+
+/**
+ * @brief [AnimationCrowdVertexAnimationTest] 묶음에 그대로 남는 유닛은 클립 소유권을 받지 않고 같은 묶음 · 같은 칸에 세어진다. 상태가 바뀌면 다시 판정한다
+ * @details 변이: 그대로인지를 클립으로만 보면 군중을 끈 유닛이 묶음에 남고, 멤버로 세지 않으면 묶음이 평가되지 않아 군중이 멈춘다.
+ */
+SW_TEST_CASE( AnimationCrowdVertexAnimationTest, KeptUnitStaysInItsBucketUntilItsStateChanges )
+{
+    const AnimationCrowdVertexAnimationFixture fixture;
+    const AnimationCrowdVertexAnimationFixture other; // 다른 클립을 낸다
+    constexpr GameSeconds                      kFrame{ 1.0f / 60.0f };
+    SharedClipTask                             arrTask[2]; // 매니저보다 오래 산다
+    GameObjectManager                          manager;
+    SkeletalMeshComponent*                     arrMesh[2]{};
+    Subscription                               arrRegistration[2];
+    for ( uint32 index = 0; index < 2; ++index )
+    {
+        arrMesh[index] = manager.createGameObject( hashed_string( "CrowdUnit" ) )->addComponent<SkeletalMeshComponent>();
+        SW_REQUIRE_NOT_NULL( arrMesh[index] );
+        arrMesh[index]->setSkeleton( fixture._skeleton );
+        arrMesh[index]->setSkinSourceMesh( fixture._mesh );
+        arrMesh[index]->setShareCrowdPose( true );
+        arrTask[index]._clip   = fixture._clip;
+        arrRegistration[index] = arrMesh[index]->registerAnimationPhaseTask( SharedClipTask::getPlainTable(), arrTask[index] );
+    }
+    manager.mergePendingAdds();
+    AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
+    SW_EXPECT_TRUE( arrMesh[0]->readCrowdShareInput()._bKept == SW_FALSE ); // 아직 묶음이 없다
+    animation.update( kFrame );
+    const uint32 sharedSlot = arrMesh[0]->getSkinSlot();
+    SW_REQUIRE_TRUE( arrMesh[0]->getCrowdMode() == AnimationCrowdMode::Shared );
+    SW_EXPECT_EQUAL( sharedSlot, arrMesh[1]->getSkinSlot() );
+
+    const AnimationCrowdShareInput kept = arrMesh[0]->readCrowdShareInput();
+    SW_EXPECT_TRUE( kept._bKept == SW_TRUE );
+    SW_EXPECT_TRUE( kept._clip == nullptr );
+    const uint64 revision = arrMesh[0]->getModelSpaceRevision();
+    animation.update( kFrame );
+    SW_EXPECT_EQUAL( 2u, animation.getCrowdModeCount( AnimationCrowdMode::Shared ) );
+    SW_EXPECT_EQUAL( sharedSlot, arrMesh[0]->getSkinSlot() );
+    SW_EXPECT_FALSE( arrMesh[0]->isPoseNeededThisFrame() );
+    SW_EXPECT_TRUE( arrMesh[0]->getModelSpaceRevision() != revision ); // 멤버로 세었으니 묶음이 포즈를 다시 만들었다
+
+    arrTask[1]._clip = other._clip;
+    SW_EXPECT_TRUE( arrMesh[1]->readCrowdShareInput()._clip == other._clip );
+    animation.update( kFrame );
+    SW_EXPECT_TRUE( arrMesh[1]->getCrowdMode() == AnimationCrowdMode::Shared );
+    SW_EXPECT_TRUE( arrMesh[1]->getSkinSlot() != sharedSlot );
+
+    // 워커가 읽은 뒤 군중을 껐다 — 읽은 답을 믿지 않는다.
+    const AnimationCrowdShareInput stale = arrMesh[0]->readCrowdShareInput();
+    SW_EXPECT_TRUE( stale._bKept == SW_TRUE );
+    arrMesh[0]->setShareCrowdPose( false );
+    AnimationCrowd unusedCrowd;
+    arrMesh[0]->updateCrowdMembership( unusedCrowd, stale );
+    SW_EXPECT_TRUE( arrMesh[0]->getCrowdMode() == AnimationCrowdMode::Own );
+}
+
+/** @brief [AnimationCrowdVertexAnimationTest] VAT 로 그리는 유닛도 그대로면 다시 묻지 않고, 스켈레톤을 바꾸거나 가까워지면 다시 판정한다 */
+SW_TEST_CASE( AnimationCrowdVertexAnimationTest, KeptVertexAnimationEndsWithSkeletonOrDistance )
+{
+    const test::ScopedDeterministicRunPolicy   finishNow{ true };
+    const AnimationCrowdVertexAnimationFixture fixture;
+    constexpr GameSeconds                      kFrame{ 1.0f / 60.0f };
+    SharedClipTask                             task; // 매니저보다 오래 산다
+    GameObjectManager                          manager;
+    SkeletalMeshComponent* const               pMesh = manager.createGameObject( hashed_string( "CrowdUnit" ) )->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setSkeleton( fixture._skeleton );
+    pMesh->setSkinSourceMesh( fixture._mesh );
+    pMesh->setShareCrowdPose( true );
+    task._clip                    = fixture._clip;
+    const Subscription registration = pMesh->registerAnimationPhaseTask( SharedClipTask::getPlainTable(), task );
+    AnimationLODState  farState{};
+    farState._bVertexAnimation = SW_TRUE;
+    pMesh->applyAnimationLOD( farState );
+    manager.mergePendingAdds();
+    AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
+    animation.update( kFrame );
+    SW_REQUIRE_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::VertexAnimation );
+    SW_EXPECT_TRUE( pMesh->readCrowdShareInput()._bKept == SW_TRUE );
+    animation.update( kFrame );
+    SW_EXPECT_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::VertexAnimation );
+    SW_EXPECT_FALSE( pMesh->isPoseNeededThisFrame() );
+
+    pMesh->applyAnimationLOD( AnimationLODState{} );
+    SW_EXPECT_TRUE( pMesh->readCrowdShareInput()._bKept == SW_FALSE );
+    pMesh->applyAnimationLOD( farState );
+    SW_EXPECT_TRUE( pMesh->readCrowdShareInput()._bKept == SW_TRUE );
+    pMesh->setSkeleton( make_shared<Skeleton>( test::PlayableTestUtil::makeChainSkeleton( 2u ) ) );
+    SW_EXPECT_TRUE( pMesh->readCrowdShareInput()._bKept == SW_FALSE );
 }
 
 SW_TEST_FILE_END()

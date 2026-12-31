@@ -154,6 +154,11 @@ namespace sw
          *        다른 오브젝트의 월드 변환이나 물리 질의처럼 워커에서 읽을 수 없는 것을 여기서 스냅샷으로 저장해 둡니다.
          */
         AnimationPhaseSlot<void, void, SkeletalMeshComponent&, const AnimationFrameContext&> _prepare{};
+        /**
+         * @brief 이번 프레임에 준비 훅(`_prepare`)이 할 일이 있는지 묻습니다(프레임을 시작하는 워커에서 — 주인 상태만 읽는다). 칸이 비면 늘 있음입니다.
+         * @details 준비는 게임 스레드 직렬이다. 드물게만 할 일이 있는 준비(애니메이터의 클립 다시 읽기)는 이 칸으로 유닛 수만큼의 순회에서 빠진다.
+         */
+        AnimationPhaseSlot<const void, bool> _prepareNeeded{};
         /** @brief 동기 그룹에 속하면 그룹 이름과 가중치를 채우고 맞출 플레이어를 반환합니다. 아니면 nullptr 입니다(게임 스레드 · 성분 작업의 워커가 자기 유닛에 부른다). */
         AnimationPhaseSlot<void, AnimationPlayer*, hashed_string&, float32&> _syncPlayer{};
         /** @brief 모든 단계 뒤 게임 스레드에서 불립니다(루트 모션 적용 등). */
@@ -266,6 +271,13 @@ namespace sw
         {
             AnimationPlayer* pPlayer = _pTable->_syncPlayer.call( _pOwner, outGroupName, outWeight );
             return outGroupName.empty() ? nullptr : pPlayer;
+        }
+        /** @brief 준비 훅이 있고 이번 프레임에 할 일이 있으면 true 입니다. 묻는 칸(`_prepareNeeded`)이 비면 준비 훅이 있는 한 늘 true 입니다. */
+        bool isPrepareNeeded() const
+        {
+            if ( _pTable->_prepare.isBound() == false )
+                return false;
+            return _pTable->_prepareNeeded.isBound() == false || _pTable->_prepareNeeded.call( _pOwner );
         }
         /** @brief 마무리 훅이 있고 이번 프레임에 할 일이 있으면 true 입니다. 묻는 칸(`_finishNeeded`)이 비면 마무리 훅이 있는 한 늘 true 입니다. */
         bool isFinishNeeded( const SkeletalMeshComponent& skeletalMesh ) const
