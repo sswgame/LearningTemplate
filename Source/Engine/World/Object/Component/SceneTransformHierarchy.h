@@ -66,7 +66,7 @@ namespace sw
          */
         static constexpr uint32 kParallelFlushRootCount = 2048;
         /**
-         * @brief 쓰기가 이 건수 이상이면 워커에 나눕니다(틱 뒤 적용, 배치 쓰기).
+         * @brief 쓰기가 이 건수 이상이면 워커에 나눕니다(틱 뒤 적용, 같은 대상이 섞일 수 있는 배치 쓰기). 대상이 늘어나는 배치는 비용으로 정합니다(`ParallelSchedule::byCost`).
          * @details 한 건이 핸들 해석, 필드 쓰기, 더티 표시로 약 60 ns 다. 잡 디스패치의 최소 비용(약 34 us)을 넘기려면 천 건은 돼야 한다.
          */
         static constexpr uint32 kParallelWriteCount = 1024;
@@ -140,7 +140,7 @@ namespace sw
          */
         uint32 applyTickWrites( PrimitiveRegistry& registry );
         /**
-         * @brief 바깥에서 준 쓰기 여럿을 적용합니다(`GameObjectManager::applyTransformBatch`). 건수가 임계값을 넘으면 워커에 나눕니다.
+         * @brief 바깥에서 준 쓰기 여럿을 적용합니다(`GameObjectManager::applyTransformBatch`). 일이 크면 워커에 나눕니다(`kParallelWriteCount`).
          * @details 틱 중이면 건마다 세터로 돌린다. 세터가 틱 중 쓰기 경로를 탄다. 배치의 병렬 적용은 구조 변경이 없는 틱 밖에서만 안전하다.
          *          핸들이 씬 컴포넌트가 아니거나 죽었으면 그 건은 건너뛴다. 세대는 끝에 한 번 올린다. 같은 핸들이 여러 번 있으면 배열에서
          *          뒤의 것이 이긴다. 병렬일 때도 그렇도록 건을 대상(componentID) 버킷으로 나눠, 한 대상은 한 워커가 배열 순서대로 쓴다.

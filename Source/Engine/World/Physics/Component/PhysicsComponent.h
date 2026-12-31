@@ -203,6 +203,14 @@ namespace sw
             _bRebuildPending    = false;
             return bRebuild;
         }
+        /**
+         * @brief 다음 물리 프레임이 `consume*` 로 꺼낼 것(다시 만들기 · 순간이동 · 월드 변경 번호)이 있으면 true 입니다. 지우지 않습니다.
+         * @details 트랜스폼이 깨끗하면 읽기만 하므로 워커에서 불러도 됩니다(캐릭터 프레임 시작의 앞 절반).
+         */
+        bool hasPendingPhysicsChange() const
+        {
+            return _bRebuildPending || _bTeleportPending.load( std::memory_order_acquire ) || getWorldTransformVersion() != _syncedTransformVersion;
+        }
         /** @brief 씬의 물리에 등록합니다(바디는 시작한 뒤 첫 물리 프레임에 생긴다). */
         void onRegister( GameObjectManager& manager ) override;
         /** @brief 백엔드 객체를 놓고 등록을 풉니다. */

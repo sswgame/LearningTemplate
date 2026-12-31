@@ -30,6 +30,7 @@
 #include "Unit/Engine/World/Navigation/Scene/NavBoxSourceTestComponent.h"
 #include "Unit/Engine/World/Navigation/Scene/SceneNavigationSubsystemTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestNavSimulationState )
 
@@ -37,6 +38,8 @@ using namespace sw;
 
 namespace
 {
+    constexpr const utf8* kWrittenTransformVersionField = "_writtenTransformVersion"; ///< `NavMeshAgentComponent` 의 비공개 칸
+
     /** @brief 되돌리기 테스트의 바닥 모양입니다. */
     enum class NavRestoreFloor : uint8
     {
@@ -1228,6 +1231,42 @@ SW_TEST_CASE( NavSimulationStateTest, ControllerAgentsReceiveTheirOwnVelocity )
         SW_EXPECT_EQUAL( velocity._x, requested._x );
         SW_EXPECT_EQUAL( velocity._z, requested._z );
         SW_EXPECT_TRUE( requested._z * getDirection( index ) > 0.1f );
+    }
+}
+
+/**
+ * @brief [NavSimulationStateTest] 트랜스폼 방식 에이전트 수백의 자리를 `completeFrameJob` 이 워커로 나눠 써도 저마다 제 군중 자리에 서고 쓴 변경 번호가 남는다
+ * @details 자리 적용(`applyTransformBatch`)과 쓴 번호 적기가 나뉘어 돈다. 하나라도 빠지거나 남의 것을 적으면 다음 갱신이 바깥 이동으로 읽는다.
+ */
+SW_TEST_CASE( NavSimulationStateTest, ManyTransformAgentsAreWrittenAndRecorded )
+{
+    constexpr uint32 kColumnCount = 20;
+    constexpr uint32 kRowCount    = 30;
+    NavRestoreWorld  world;
+    world._maxCrowdAgentCount = kColumnCount * kRowCount;
+    SW_REQUIRE_TRUE( world.prepare() );
+    for ( uint32 index = 0; index < kColumnCount * kRowCount; ++index )
+    {
+        const float3 position{ -7.4f + 0.3f * static_cast<float32>( index % kColumnCount ), 0.5f, -6.0f + 0.4f * static_cast<float32>( index / kColumnCount ) };
+        SW_REQUIRE_NOT_NULL( world.spawnAgent( GameObject::kDefaultName.data(), position, float3{} ) );
+    }
+    world.getObjects().beginPlay();
+    world.step();
+    for ( NavMeshAgentComponent* pAgent : world._listAgent )
+    {
+        pAgent->setDestination( pAgent->getAgentPosition() + float3{ 0.0f, 0.0f, 2.0f } );
+    }
+    for ( uint32 tick = 0; tick < 5; ++tick )
+    {
+        world.step();
+    }
+    for ( const NavMeshAgentComponent* pAgent : world._listAgent )
+    {
+        const SceneComponent* pScene = pAgent->getOwner().getPrimarySceneComponent();
+        SW_REQUIRE_NOT_NULL( pScene );
+        SW_EXPECT_TRUE( pAgent->isOnNavMesh() );
+        SW_EXPECT_TRUE( NavRestoreWorld::isSameBits( pAgent->getAgentPosition(), pScene->getWorldPosition() ) );
+        SW_EXPECT_EQUAL( pScene->getWorldTransformVersion(), test::ReflectedFieldRead::read<uint32>( *pAgent, kWrittenTransformVersionField ) );
     }
 }
 

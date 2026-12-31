@@ -10,6 +10,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
@@ -167,7 +168,7 @@ namespace sw
     void CharacterControllerComponent::onRegister( GameObjectManager& manager )
     {
         PhysicsComponent::onRegister( manager );
-        registerFixedStep<&CharacterControllerComponent::onPhysicsFrameBegin>( manager, FixedStepGroup::FrameBegin );
+        registerFixedStepFunction( manager, FixedStepGroup::FrameBegin, &CharacterControllerComponent::runFrameBeginBatch );
         registerFixedStep<&CharacterControllerComponent::onPrePhysicsStep>( manager, FixedStepGroup::PreStep );
         registerFixedStep<&CharacterControllerComponent::onPostPhysicsStep>( manager, FixedStepGroup::PostStep );
         registerFixedStep<&CharacterControllerComponent::onPhysicsFrameEnd>( manager, FixedStepGroup::FrameEnd );
@@ -257,6 +258,54 @@ namespace sw
         IPhysicsScene3D* pScene = physics.getScene3D();
         if ( pScene == nullptr )
             return;
+        gatherFrameInput( context );
+        if ( isBodySyncPending() )
+            syncCharacterBody( physics, *pScene );
+    }
+
+    void CharacterControllerComponent::runFrameBeginBatch( const FixedStepContext& context, Component* const* ppComponent, uint32 count )
+    {
+        ScenePhysicsSubsystem& physics = context.getPhysics();
+        // 3D 씬이 아직 없으면 모두 `Whole` 로 남는다 — 씬을 만드는 것은 게임 스레드다(`getScene3D`).
+        vector<FrameBeginRemainder> listRemainder( count, FrameBeginRemainder::Whole );
+        if ( physics.findScene3D() != nullptr )
+        {
+            // 작업자는 제 칸의 캐릭터 하나만 만진다 — 읽는 것은 그 캐릭터의 깨끗한 트랜스폼 · 씬의 힘 필드(읽기 전용), 쓰는 것은 그 캐릭터의
+            // 입력 칸(칸마다 잠금) · 프레임 입력 멤버와 `listRemainder[index]` 다.
+            EngineThreadAccess::parallelFor( span<FrameBeginRemainder>( listRemainder ), ParallelSchedule::byCost(), [&context, ppComponent]( uint32 index, FrameBeginRemainder& outRemainder )
+            { outRemainder = static_cast<CharacterControllerComponent*>( ppComponent[index] )->beginFrameOnWorker( context ); } );
+        }
+        // 백엔드 캐릭터를 만들고 놓고 옮기는 일은 게임 스레드가 등록 차례로 한다(직렬과 같은 결과).
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            if ( listRemainder[index] == FrameBeginRemainder::None )
+                continue;
+            CharacterControllerComponent& character = *static_cast<CharacterControllerComponent*>( ppComponent[index] );
+            if ( listRemainder[index] == FrameBeginRemainder::Body )
+                character.syncCharacterBody( physics, *physics.findScene3D() );
+            else
+                character.onPhysicsFrameBegin( context );
+        }
+    }
+
+    CharacterControllerComponent::FrameBeginRemainder CharacterControllerComponent::beginFrameOnWorker( const FixedStepContext& context )
+    {
+        // 시뮬레이션 밖이면 백엔드 객체를 놓고, 더티 트랜스폼을 읽으면 조상 사슬을 합성해 형제와 겹친다 — 둘 다 게임 스레드 몫이다.
+        const bool bOutOfSimulation = isSimulated() == false || isSuspended();
+        if ( bOutOfSimulation || isTransformDirty() )
+            return FrameBeginRemainder::Whole;
+        gatherFrameInput( context );
+        return isBodySyncPending() ? FrameBeginRemainder::Body : FrameBeginRemainder::None;
+    }
+
+    bool CharacterControllerComponent::isBodySyncPending() const
+    {
+        const float32 requestedReduction = MathUtil::max( 0.0f, _requestedHeightReduction.load( std::memory_order_relaxed ) );
+        return _character.isValid() == false || hasPendingPhysicsChange() || requestedReduction != _appliedHeightReduction || isShapeScaleStale( _worldScale );
+    }
+
+    void CharacterControllerComponent::gatherFrameInput( const FixedStepContext& context )
+    {
         _physicsStep.assertHeld(); // 프레임 시작 훅은 스텝 훅과 겹치지 않는다(`onPrePhysicsStep` 과 같은 규칙)
         // 이번 게임 프레임에 모인 필드를 이 물리 프레임의 것으로 옮긴다 — 스텝이 없는 프레임이 끼어도 한 프레임의 필드가 두 번 쌓이지 않는다.
         PhysicsFieldSample field{};
@@ -305,6 +354,10 @@ namespace sw
             _frameRootMotionVelocity   = frameSeconds > 0.0f ? rootMotion * ( 1.0f / frameSeconds ) : float3{}; // 시간이 서면 걸음도 없다
             _reportedMoveScale.store( moveScale, std::memory_order_relaxed );
         }
+    }
+
+    void CharacterControllerComponent::syncCharacterBody( ScenePhysicsSubsystem& physics, IPhysicsScene3D& scene )
+    {
         if ( consumeRebuild() )
             releasePhysics( physics );
 
@@ -332,7 +385,7 @@ namespace sw
         if ( bShapeChanged )
         {
             const PhysicsShapeDesc3D capsule = getScaledCapsule();
-            if ( pScene->setCharacterSize( _character, capsule._radius, capsule._halfHeight ) == false )
+            if ( scene.setCharacterSize( _character, capsule._radius, capsule._halfHeight ) == false )
             {
                 releasePhysics( physics );
                 return;
@@ -355,7 +408,7 @@ namespace sw
             desc._mass          = _mass;
             desc._layer         = *layer;
             desc._bInnerBody    = _bInnerBody;
-            _character          = pScene->createCharacter( desc );
+            _character          = scene.createCharacter( desc );
             if ( _character.isValid() )
                 markBodyCreated();
             markShapeScale( _worldScale );
@@ -369,7 +422,7 @@ namespace sw
         // 회전 · 배율만 바뀌었으면 자리는 시뮬레이션의 것이다 — 그린 자리는 두 스텝 사이(`getAlpha`)라, 그것으로 옮기면 몸을 돌리는 프레임마다 걸은 만큼이 되돌아간다.
         if ( bTeleported == false && change.hasPosition() == false )
             return;
-        pScene->setCharacterPosition( _character, position );
+        scene.setCharacterPosition( _character, position );
         _state._position     = position;
         _previousPosition    = position;
         _motionDisplayOffset = float3{};

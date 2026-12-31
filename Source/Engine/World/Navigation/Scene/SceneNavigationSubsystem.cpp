@@ -1263,6 +1263,7 @@ namespace sw
         _listWrittenAgent.clear();
         // 에이전트마다 독립인 쓰기는 워커로 나눈다 — 본문은 군중(진행이 끝나 읽기만 한다)과 자기 에이전트의 트랜스폼을 읽고, 자기 에이전트 칸 ·
         // 자기 컨트롤러의 잠근 입력 칸(속도)과 `_listAgentWriteResult[index]` 에만 쓴다. 세터 · 군중 쓰기 · 링크 찾기와 쓰기 목록은 아래 반복이 등록 순서로 한다(결과는 직렬과 같다).
+        // 그 반복은 결과 칸만 보고, 할 일(도착 · 링크)이 있는 에이전트만 연다 — 다른 코어가 방금 쓴 에이전트를 모두 다시 읽지 않는다.
         const ComponentRegistry::View<NavMeshAgentComponent> viewAgent = _pManager->getComponentRegistry().getAll<NavMeshAgentComponent>();
         _listAgentWriteResult.resize( viewAgent.size() );
         EngineThreadAccess::parallelFor( span<NavAgentWriteResult>( _listAgentWriteResult ), ParallelSchedule::byCost(), [this, viewAgent]( uint32 index, NavAgentWriteResult& outResult )
@@ -1284,7 +1285,8 @@ namespace sw
                 result = agent._pNavMeshState->writeAgentResult( agent, _crowdDeltaTime );
             if ( result._bWritten == false )
                 continue;
-            agent._pNavMeshState->finishAgentResult( agent, result );
+            if ( result._bArrived || result._bEnteredLink )
+                agent._pNavMeshState->finishAgentResult( agent, result );
             if ( result._write.getValueMask() != SceneTransformPage::LocalValueBit::None )
                 _listAgentTransformWrite.push_back( result._write );
             _listWrittenAgent.push_back( &agent );
@@ -1294,9 +1296,8 @@ namespace sw
             (void)_pManager->applyTransformBatch( _listAgentTransformWrite.data(), static_cast<uint32>( _listAgentTransformWrite.size() ) );
         if ( _listWrittenAgent.empty() == false && _pManager->hasDirtySceneTransforms() )
             _pManager->flushSceneTransforms();
-        for ( NavMeshAgentComponent* pAgent : _listWrittenAgent )
-        {
-            pAgent->recordWrittenTransform();
-        }
+        // 작업자는 제 칸의 에이전트 하나만 만진다 — 읽는 것은 펼친 뒤라 깨끗한 자기 트랜스폼, 쓰는 것은 자기 `_writtenTransformVersion` 이다.
+        EngineThreadAccess::parallelFor( span<NavMeshAgentComponent*>( _listWrittenAgent ), ParallelSchedule::byCost(), []( uint32 /*index*/, NavMeshAgentComponent*& pAgent )
+        { pAgent->recordWrittenTransform(); } );
     }
 } // namespace sw

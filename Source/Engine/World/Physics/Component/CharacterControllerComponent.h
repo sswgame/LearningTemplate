@@ -320,6 +320,27 @@ namespace sw
         void serializeInputState( StateIO& io ) override;
 
     private:
+        /** @brief 작업자가 도는 프레임 시작 앞 절반(`beginFrameOnWorker`) 뒤에 게임 스레드에 남은 일입니다. */
+        ENUM()
+        enum class FrameBeginRemainder : uint8
+        {
+            None = 0, ///< 끝났다
+            Body,     ///< 입력은 옮겼고 백엔드 캐릭터를 맞춘다(`syncCharacterBody`)
+            Whole     ///< 처음부터 게임 스레드가 한다(`onPhysicsFrameBegin`)
+        };
+        /**
+         * @brief 프레임 시작 훅의 일괄 함수입니다 — 입력 옮기기는 워커로 나누고, 백엔드 캐릭터를 만지는 일은 게임 스레드가 등록 차례로 합니다(결과는 직렬과 같다).
+         * @details 걷는 캐릭터는 대부분 입력 옮기기로 끝난다. 언리얼도 캐릭터 이동의 백엔드 갱신은 게임 스레드, 읽기는 태스크로 나눈다.
+         */
+        static void runFrameBeginBatch( const FixedStepContext& context, Component* const* ppComponent, uint32 count );
+        /** @brief 제 입력 칸 · 제 멤버만 쓰는 앞 절반입니다. 더티 트랜스폼 · 시뮬레이션 밖이면 아무것도 하지 않고 `Whole` 입니다. 워커에서 불러도 됩니다. */
+        FrameBeginRemainder beginFrameOnWorker( const FixedStepContext& context );
+        /** @brief 이번 게임 프레임에 모인 입력 · 힘 필드를 이 물리 프레임의 멤버(`_frame*`)로 옮깁니다. 워커에서 불러도 됩니다(자기 것만 씁니다). */
+        void gatherFrameInput( const FixedStepContext& context );
+        /** @brief 백엔드 캐릭터를 만들거나 크기 · 자리를 맞출 것이 있으면 true 입니다(`syncCharacterBody` 가 할 일이 있다). 읽기만 합니다. */
+        bool isBodySyncPending() const;
+        /** @brief 다시 만들기 · 바깥 이동 · 배율 · 줄인 키를 백엔드 캐릭터에 맞춥니다. 게임 스레드. */
+        void syncCharacterBody( ScenePhysicsSubsystem& physics, IPhysicsScene3D& scene );
         /**
          * @brief 한 걸음의 속도를 정합니다 — 요청 @p command 와 이번 프레임의 면 속도 · 루트 모션 · 필드 · 오르기(`_frame*`), 이동 계수 @p moveScale 을 이어받은 운동에 얹는다. 백엔드에 넘길 속도를 돌려준다.
          * @details 물리 고정 스텝(`onPrePhysicsStep`)과 손으로 돌리는 걸음(`simulateMotion`)이 함께 쓴다.

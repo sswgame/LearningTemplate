@@ -594,7 +594,8 @@ namespace sw
         RangeWriteJob job{};
         job._pManager = &manager;
         job._pWrite   = pWrite;
-        EngineThreadAccess::parallelFor( count, ParallelSchedule::serialBelow( kParallelWriteCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &RangeWriteJob::applyRange, &job ) );
+        // 건수 문턱이 아니라 비용으로 정한다 — 건당 값(월드 합성 · 갱신 훅)이 대상마다 달라 천 건 아래도 수십 us 가 된다.
+        EngineThreadAccess::parallelFor( count, ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &RangeWriteJob::applyRange, &job ) );
         return job._changedCount.load( std::memory_order_relaxed );
     }
 
@@ -662,10 +663,10 @@ namespace sw
         // 워커가 올리는 더티 루트는 슬롯별 스크래치로 간다. 앞에서 슬롯 수만큼 잡아 두고, 끝나면 본 목록으로 합친다.
         mergeQueuedDirtyRoots();
         uint32 changedCount = 0;
-        if ( count < kParallelWriteCount )
-            changedCount = applyWriteRange( manager, pWrite, 0, count, false );
-        else if ( SceneTransformHierarchyInternal::hasStrictlyIncreasingTargets( pWrite, count ) )
+        if ( SceneTransformHierarchyInternal::hasStrictlyIncreasingTargets( pWrite, count ) )
             changedCount = applyBatchByRange( manager, pWrite, count );
+        else if ( count < kParallelWriteCount )
+            changedCount = applyWriteRange( manager, pWrite, 0, count, false );
         else
             changedCount = applyBatchByBucket( manager, pWrite, count );
         mergeQueuedDirtyRoots();

@@ -2,6 +2,8 @@
 // 쓰는 쪽: 아무 틱 워커(`setMoveVelocity` · `jump` · `addRootMotionDisplacement` …, 칸의 잠금 아래). 읽는 쪽: 게임 스레드의 물리 프레임(`onPhysicsFrameBegin` · `onPrePhysicsStep`).
 #include "pch.h"
 
+#include "Core/Container/vector.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -439,6 +441,78 @@ SW_TEST_CASE( CharacterCommandStoreTest, SurfaceVelocityDoesNotScaleWithTheFrame
     }
     SW_EXPECT_NEAR( kSurfaceSpeed, arrCarried[0], 0.1f );
     SW_EXPECT_NEAR( arrCarried[0], arrCarried[1], 0.1f );
+}
+
+/**
+ * @brief [CharacterCommandStoreTest] 프레임 시작의 입력 옮기기를 워커로 나눠도 캐릭터마다 걸음이 몇만 세운 세계와 비트까지 같다
+ * @details 수백이면 `byCost` 가 워커로 나누고 여덟이면 부른 스레드가 다 돈다. 서로 10 m 떨어져 닿지 않는다. 중간의 순간이동 · 줄인 키 · 다시 짓기 · 멈춤은 게임 스레드에 남는 길이다.
+ */
+SW_TEST_CASE( CharacterCommandStoreTest, ParallelFrameBeginMatchesSerial )
+{
+    constexpr uint32 kCrowdCount    = 256;
+    const uint32     arrPicked[]    = { 0u, 10u, 20u, 30u, 40u, 105u, 200u, 255u };
+    const auto       getStart       = []( uint32 index )
+    { return float3{ 10.0f * static_cast<float32>( index % 16 ), 50.0f, 10.0f * static_cast<float32>( index / 16 ) }; };
+    GameObjectManager                     crowd;
+    GameObjectManager                     few;
+    vector<CharacterControllerComponent*> listCrowd;
+    vector<CharacterControllerComponent*> listFew;
+    for ( uint32 index = 0; index < kCrowdCount; ++index )
+    {
+        listCrowd.push_back( addCommandStoreCharacter( crowd, "Walker", getStart( index ) ) );
+        SW_REQUIRE_NOT_NULL( listCrowd.back() );
+    }
+    for ( const uint32 index : arrPicked )
+    {
+        listFew.push_back( addCommandStoreCharacter( few, "Walker", getStart( index ) ) );
+        SW_REQUIRE_NOT_NULL( listFew.back() );
+    }
+    crowd.beginPlay();
+    few.beginPlay();
+
+    Subscription crowdSuspension;
+    Subscription fewSuspension;
+    // 입력은 캐릭터 번호만의 함수라 두 세계의 같은 번호가 같은 것을 받는다.
+    const auto drive = [&getStart]( CharacterControllerComponent& character, uint32 index, uint32 frame, Subscription& outSuspension )
+    {
+        character.setMoveVelocity( float3{ 0.2f * static_cast<float32>( index % 7 ), 0.0f, -0.2f * static_cast<float32>( index % 5 ) } );
+        if ( index % 2 == 0 )
+            character.addSurfaceVelocity( float3{ 0.3f, 0.0f, 0.0f } );
+        if ( index % 20 == 0 )
+            character.applyClimbVelocity( float3{ 0.0f, 1.0f, 0.0f } );
+        if ( frame == 5 && index == 10 )
+            character.setWorldPosition( getStart( index ) + float3{ 0.0f, 5.0f, 0.0f } );
+        if ( frame == 6 && index == 20 )
+            character.setHeightReduction( 0.4f );
+        if ( frame == 7 && index == 30 )
+            character.setRadius( 0.4f );
+        if ( frame == 5 && index == 40 )
+            outSuspension = character.suspend();
+        if ( frame == 10 && index == 40 )
+            outSuspension.reset();
+    };
+    for ( uint32 frame = 0; frame < 20; ++frame )
+    {
+        for ( uint32 index = 0; index < kCrowdCount; ++index )
+        {
+            drive( *listCrowd[index], index, frame, crowdSuspension );
+        }
+        for ( size_t picked = 0; picked < listFew.size(); ++picked )
+        {
+            drive( *listFew[picked], arrPicked[picked], frame, fewSuspension );
+        }
+        crowd.update( GameSeconds{ kCommandStoreFrame } );
+        few.update( GameSeconds{ kCommandStoreFrame } );
+        for ( size_t picked = 0; picked < listFew.size(); ++picked )
+        {
+            const float3 expected = listFew[picked]->getSimulatedPosition();
+            const float3 actual   = listCrowd[arrPicked[picked]]->getSimulatedPosition();
+            SW_EXPECT_EQUAL( expected._x, actual._x );
+            SW_EXPECT_EQUAL( expected._y, actual._y );
+            SW_EXPECT_EQUAL( expected._z, actual._z );
+        }
+    }
+    SW_EXPECT_TRUE( listFew[1]->getSimulatedPosition()._y > 53.0f ); // 순간이동이 들었다(번호 10)
 }
 
 SW_TEST_FILE_END()

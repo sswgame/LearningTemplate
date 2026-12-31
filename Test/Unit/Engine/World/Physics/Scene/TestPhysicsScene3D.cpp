@@ -911,7 +911,7 @@ SW_TEST_CASE( PhysicsCharacterTest, HeightReductionShortensTheCapsuleInPlace )
 /**
  * @brief [PhysicsCharacterTest] 걷는 동안 몸(회전)을 돌려도 걸은 만큼 간다 — 회전만 바뀐 트랜스폼을 옮긴 것으로 보지 않는다
  * @details 그린 자리는 두 스텝 사이라(스텝과 프레임이 같으면 지난 스텝 자리), 예전에는 몸을 돌리는 프레임마다 캐릭터가 그린 자리로 되돌아가 도는 동안 제자리였다.
- *          변이: `onPhysicsFrameBegin` 의 같은 자리 검사를 빼면 도는 쪽이 가지 못한다.
+ *          변이: `syncCharacterBody` 의 같은 자리 검사를 빼면 도는 쪽이 가지 못한다.
  */
 SW_TEST_CASE( PhysicsCharacterTest, TurningDoesNotPullTheWalkerBack )
 {
