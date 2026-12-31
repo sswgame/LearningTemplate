@@ -2,6 +2,7 @@
 <!-- game 도메인의 개발 전용 팩 데이터 선언(ContentPackManifest). 자동화 시나리오 · 편집기 테스트 맵만 쓰는 팩이라 automationOnly 다 — 자동화 실행기가 없는 쿠킹과 배포 패키징이 이 팩을 뺀다. -->
 <ContentPack automationOnly="true">
   <Data asset="03d0a103fa865b8bd811cda6faeb90de"/>
+  <Data asset="a08fdf6dfc9313ae751b90aad8889721"/>
   <Data asset="d4d85ff7a8f6e9d7f196e5fcfc31f8c4"/>
   <Data asset="ed3d1c6f19464825a7607cddc5e3716c"/>
   <Data owner="citylife" asset="8883be86de2b45fba6c8d8a372f19020"/>

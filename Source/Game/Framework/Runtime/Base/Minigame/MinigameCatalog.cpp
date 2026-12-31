@@ -128,6 +128,13 @@ namespace sw
         // 표의 `GameCatalog` 칸 읽기는 키가 `_id` 인 정의만 받는다. 미니게임의 키는 `name` 이다.
         const PropertyReadResult<MinigameDef> read     = GameDataXML::readDef<MinigameDef>( node, context );
         const bool                            bNoChild = node.reportUnknownChildren( {}, context ); // 자식 원소는 없다 — 적힌 것은 모두 오타로 알린다
+        // 미니게임은 씬 하나를 통째로 켜고 끈다 — 스트리밍 씬과 데이터 레이어는 월드 표가 연다.
+        const bool bSceneEntry = read._value._entry == SceneEntryMode::SceneSwitch || read._value._entry == SceneEntryMode::SubLevel;
+        if ( read._bValid && bSceneEntry == false )
+        {
+            context.addError( "MinigameCatalog.EntryNotAllowed", "minigame '%#' can only use entry=\"SceneSwitch\" or entry=\"SubLevel\" - open a streaming scene or a data layer with a *.worlds.xml line", read._value._name.c_str() );
+            return false;
+        }
         return bNoChild && read._bValid && GameDataXML::addUnique( read._value, context, _catalog );
     }
 

@@ -47,6 +47,7 @@
 #include "Core/Task/TaskHandle.h"
 #include "Core/Time/Duration.h"
 
+#include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
@@ -107,8 +108,11 @@ namespace sw
         /**
          * @brief `removeSubLevel` 과 같되 상태를 떠 둡니다 — 같은 이름 · 씬 · 자리를 다시 더하면 그 상태로 짓고, 내려가 있던 시간에 @p timeScale 을 곱해 따라잡습니다.
          * @details 실패한 하위 레벨은 떠 둘 것이 없어 그냥 뺀다. 다 짓기 전에 내리면 읽어 둔 것을 버리고, 떠 둔 상태로 짓던 것이면 그 상태를 그대로 다시 듭니다.
+         * @param bSaveHeld false 면 내려가 있는 동안의 상태를 세이브에 싣지 않는다(같은 실행의 스냅숏에는 싣는다).
          */
-        [[nodiscard]] bool stashSubLevel( string_view name, float32 timeScale );
+        [[nodiscard]] bool stashSubLevel( string_view name, float32 timeScale, bool bSaveHeld = true );
+        /** @brief 이름 @p name 으로 떠 둔 상태를 버립니다 — 다음 더하기는 문서로 짓습니다. 서 있는 하위 레벨은 그대로이고, 떠 둔 것이 없으면 할 일이 없습니다. */
+        void discardHeldState( string_view name );
         /** @brief 씬을 내립니다(`Scene::shutdown`) — 하위 레벨을 모두 버립니다. 오브젝트는 씬이 지운다. */
         void endScene();
 
@@ -151,7 +155,8 @@ namespace sw
             vector<SceneDocument::GameObjectNode> _listNode{};
             float32                               _timeScale{ 1.0f }; ///< 내려가 있는 동안의 배속
             bool                                  _bHasCells{ false };
-            SceneStreamingSubsystem::SaveState    _cells{}; ///< 셀 격자의 달라진 상태
+            bool                                  _bSaveHeld{ true }; ///< 내려가 있는 동안의 상태를 세이브에 싣는다(`stashSubLevel`)
+            SceneStreamingSubsystem::SaveState    _cells{};           ///< 셀 격자의 달라진 상태
         };
         /**
          * @brief 세이브에 싣는 하위 레벨 하나입니다.
@@ -173,8 +178,8 @@ namespace sw
 
             SW_DECLARE_STATE_IO();
         };
-        /** @brief 하위 레벨마다 이름 · 씬 · 자리 · 지금 상태를 @p outState 에 채웁니다(비우고 채운다). 실패 · 빼는 중인 하위 레벨은 싣지 않습니다. 바이트로는 세이브 봉투의 씬 몫이 쓴다(`StateIO`). 지은 하위 레벨의 컴포넌트 상태를 못 떴으면 false 이고 @p outState 는 비어 있습니다. */
-        [[nodiscard]] bool captureSaveState( SaveState& outState ) const;
+        /** @brief 하위 레벨마다 이름 · 씬 · 자리 · 지금 상태를 @p outState 에 채웁니다(비우고 채운다). 실패 · 빼는 중인 하위 레벨은 싣지 않습니다. 바이트로는 세이브 봉투의 씬 몫이 쓴다(`StateIO`). 지은 하위 레벨의 컴포넌트 상태를 못 떴으면 false 이고 @p outState 는 비어 있습니다. @p purpose 가 `SaveGame` 이면 세이브에 싣지 않기로 떠 둔 것(`stashSubLevel`)을 뺍니다. */
+        [[nodiscard]] bool captureSaveState( SaveState& outState, SerializePurpose purpose = SerializePurpose::Snapshot ) const;
         /** @brief `SaveState` 를 쓴 바이트를 풉니다(검증 — 씬을 건드리지 않는다). 잘렸거나 자리 · 회전이 유한하지 않으면 오류를 남기고 false 입니다. 씬을 못 푸는 하위 레벨은 오류를 남기고 그것만 뺍니다. */
         [[nodiscard]] static bool readSaveState( const uint8* pData, size_t size, SaveState& outState );
         /** @brief 세이브의 하위 레벨을 @p scene 에 다시 세웁니다(매니저를 비운 뒤). 다음 갱신이 실린 상태로 짓습니다. 이름이 겹치면 오류를 남기고 뒤의 것을 건너뜁니다. */
@@ -220,6 +225,7 @@ namespace sw
             SubLevelState                         _state{ SubLevelState::Queued };
             SubLevelBuildStart                    _start{ SubLevelBuildStart::WhenRead }; ///< `OnRelease` 인 동안 짓지 않는다
             bool                                  _bHold{ false };                        ///< 빼는 중이며 상태를 떠 둔다(`stashSubLevel`)
+            bool                                  _bSaveHeld{ true };                     ///< 떠 둔 상태를 세이브에 싣는다(`SubLevelContent::_bSaveHeld`)
             bool                                  _bKeepNodes{ false };                   ///< `_listNode` 가 떠 둔 상태다 — 읽은 문서에서는 셀만 쓴다
             vector<SceneDocument::StreamingCell>  _listCell;                              ///< 셀을 나눈 씬의 셀(색인)
             SceneSettings                         _cellSettings;

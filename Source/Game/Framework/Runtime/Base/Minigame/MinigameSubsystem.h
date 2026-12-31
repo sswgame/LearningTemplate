@@ -252,7 +252,7 @@ namespace sw
          */
         bool restoreReturnScene( Scene& scene, const FrameTimeBudget& budget );
         /** @brief 나가며 돌아갈 자리가 찍어 둔 씬이면 그 씬입니다. 나가는 중이 아니거나 입구 씬이면 nullptr 입니다. */
-        const MinigameSuspendedScene* findReturningScene() const;
+        const SuspendedScene* findReturningScene() const;
         /** @brief 나가며 돌아갈 씬(찍은 씬 또는 입구)이 섰습니다. 찍어 둔 씬의 복원 결과(`restoreReturnScene`)를 알리고 결과를 넘깁니다. */
         void onReturnLoaded( Scene* pScene );
         /** @brief 씬 로드 받아들임 알림입니다. 이 흐름이 요청하지 않은 게임 이동이면 칸 스택과 미니게임을 비웁니다(`clearForOutsideTravel`). */

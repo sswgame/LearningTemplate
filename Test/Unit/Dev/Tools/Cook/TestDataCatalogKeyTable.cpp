@@ -225,12 +225,45 @@ SW_TEST_CASE( DataCatalogKeyTableTest, ElementRowFindsCatalogDefinitionKeys )
 }
 
 /**
+ * @brief [DataCatalogKeyTableTest] 행동의 키 인자(`world.travel( world, entrance )`)는 글에 차례로 · 이름으로 적었든, 행동을 적은 원소의 속성으로 적었든 대조한다
+ * @details 원소 줄만 보면 퀘스트 · 대화 · 볼륨이 가리키는 없는 월드가 쿠킹을 지나고, 그 문을 밟아야 드러난다. 표는 구운 것을 쓴다 — 행동 줄이 생성기에서 나오는지도 함께 본다.
+ */
+SW_TEST_CASE( DataCatalogKeyTableTest, ActionArgumentsAreKeyUses )
+{
+    const DataCatalogKeyTable table = DataCatalogKeyTable::makeBuilt();
+    constexpr const utf8*     kWorlds = R"(<Worlds><World id="mine" map="testproject/mine.scene.xml" entry="SceneSwitch"><Entrance name="gate" object="Gate"/></World></Worlds>)";
+    DataCatalogKeyCheck       valid( table );
+    addDataText( valid, kWorlds, "worlds" );
+    addDataText( valid, R"(<Quest onStart="flag.set(open); world.travel(mine, gate)"/>)", "positional" );
+    addDataText( valid, R"(<Quest onStart="World.Travel(entrance=gate, world=&quot;mine&quot;)"/>)", "named" );
+    addDataText( valid, R"(<Tree><Action task="world.travel" world="mine"/><item>world.travel(mine)</item></Tree>)", "attribute" );
+    addDataText( valid, R"(<Quest text="We use world.travel here, not world.travelled(nowhere)"/>)", "prose" );
+    SW_EXPECT_TRUE( valid.isMentioned( R"(<Quest onStart="world.travel(mine)"/>)" ) );
+    SW_EXPECT_FALSE( valid.isMentioned( R"(<QuestLine onStart="flag.set(open)"/>)" ) );
+    SW_EXPECT_TRUE( valid.validate() );
+
+    static constexpr const utf8* kArrBroken[] = {
+        R"(<Quest onStart="world.travel(nowhere, gate)"/>)",
+        R"(<Quest onStart="world.travel(mine, entrance=roof)"/>)",
+        R"(<Action task="world.travel" world="nowhere"/>)",
+    };
+    for ( const utf8* const pText : kArrBroken )
+    {
+        DataCatalogKeyCheck broken( table );
+        addDataText( broken, kWorlds, "worlds" );
+        addDataText( broken, pText, "broken" );
+        SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
+        SW_EXPECT_FALSE( broken.validate() );
+    }
+}
+
+/**
  * @brief [DataCatalogKeyTableTest] 빌드가 구운 칸 · 구조체 · 물려받음 줄은 이 실행 파일에 올라온 리플렉션과 같다
  * @details 게이트를 두는 까닭: 쿠커는 대상마다 올리는 모듈이 달라 리플렉션 대신 구운 줄을 읽고, 줄은 파이썬이 선언의 글에서 만든다(`catalog_key_table.py`). 그 글 읽기가 리플렉션 파서와 다르게 읽으면
  *          쿠킹이 그 칸을 보지 않는다. 올라오지 않은 모듈의 줄은 보지 않는다.
  *          - `CatalogKey<Tag>` 칸마다 칸 줄이 있고 종류 이름이 같다. 줄마다 그 칸이 있다.
  *          - 키를 든 구조체가 칸 하나로 들면(원소 이름이 칸 이름) 구조체 줄이 있다.
- *          - 칸 줄의 주인은 쿠커가 원소 이름으로 찾을 수 있다 — 컴포넌트, 목록 원소 구조체, 구조체 줄의 형식, 또는 원소 줄이 이은 카탈로그 정의다.
+ *          - 칸 줄의 주인은 쿠커가 원소 이름으로 찾을 수 있다 — 컴포넌트, 목록 원소 구조체, 구조체 줄의 형식, 행동의 칸 구조체, 또는 원소 줄이 이은 카탈로그 정의다.
  *          - 키를 든 형식을 물려받은 형식마다 물려받음 줄이 있다(쿠커는 가장 아래 형식인 원소 이름에서 이 줄로 바탕의 칸 줄을 따라간다).
  *          - 카탈로그 정의의 칸 줄 속성 이름은 `XMLFields::getAttributeName` 과 같다.
  *          타입 표는 잠근 채 다시 물을 수 없어(공유 잠금은 재귀가 아니다) 먼저 칸을 모으고 잠금 밖에서 본다.
@@ -372,11 +405,13 @@ SW_TEST_CASE( DataCatalogKeyTableTest, FieldTableMatchesReflection )
         const bool                   bStructType = ContainerUtil::containsIf( rows._listStruct, [&row]( const DataCatalogKeyStruct& structRow )
         { return structRow._type == row._owner; } );
         const DataCatalogKeyElement* pElement    = findKeyElement( rows, row._owner );
-        const bool                   bKnownOwner = ContainerUtil::contains( uniqueComponent, row._owner ) || ContainerUtil::contains( uniqueSequenceElement, row._owner ) || bStructType || pElement != nullptr;
+        const bool                   bActionType = ContainerUtil::containsIf( rows._listAction, [&row]( const DataCatalogKeyAction& actionRow )
+        { return actionRow._type == row._owner; } );
+        const bool                   bKnownOwner = ContainerUtil::contains( uniqueComponent, row._owner ) || ContainerUtil::contains( uniqueSequenceElement, row._owner ) || bStructType || bActionType || pElement != nullptr;
         if ( bKnownOwner == false )
         {
             problem.clear();
-            problem.appendFormat( "%# (field %#) is not a component, a list element, a struct row type or an element row type - the cook cannot find it", row._owner, row._field );
+            problem.appendFormat( "%# (field %#) is not a component, a list element, a struct row type, an action row type or an element row type - the cook cannot find it", row._owner, row._field );
             listProblem.push_back( problem.toString() );
         }
         if ( pElement != nullptr && DataCatalogKeyTable::findElementAttribute( row ) != pRecord->_attribute )

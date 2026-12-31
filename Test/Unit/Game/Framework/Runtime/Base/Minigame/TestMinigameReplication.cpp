@@ -100,6 +100,10 @@ namespace
         StateRestoreProgress advanceRestore( const FrameTimeBudget& ) override { return StateRestoreProgress::None; }
         bool                 isInServerWorld() const override { return false; }
         SaveBlockList&       getSaveBlockList() override { return _saveBlockList; }
+        optional<int32>      findGameDay() const override { return nullopt; }
+        bool                 captureCarried( bool, bool ) override { return false; }
+        bool                 applyCarried() override { return false; }
+        bool                 placePlayersAt( const GameObject& ) override { return false; }
 
     private:
         SaveBlockList& _saveBlockList;
@@ -378,7 +382,7 @@ SW_TEST_CASE( MinigameEnterTest, RequestedEntryWaitsForItsOwnedCatalog )
 
 /**
  * @brief [MinigameEnterTest] 입구 모으기는 정의의 맵 · UI 파일이 있는지 보지 않는다 — 맵이 없는 정의도 오류 없이 든다. 검사는 입구를 하나씩 세우는 쪽이 한다
- * @details 결함: 모으는 자리에서 정의를 모두 검사해 허브의 첫 시작 조각이 7.8 ms 였다. 변이: 모으기가 `validateInGame` 을 부르면 `MinigameDef.MapMissing` 오류가 남고 목록이 비어 진다.
+ * @details 결함: 모으는 자리에서 정의를 모두 검사해 허브의 첫 시작 조각이 7.8 ms 였다. 변이: 모으기가 `validateInGame` 을 부르면 `SceneEntryDef.MapMissing` 오류가 남고 목록이 비어 진다.
  */
 SW_TEST_CASE( MinigameEnterTest, CollectingPortalsDoesNotLookForFiles )
 {

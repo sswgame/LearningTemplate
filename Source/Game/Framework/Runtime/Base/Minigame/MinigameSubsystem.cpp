@@ -21,7 +21,6 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
-#include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
@@ -38,6 +37,7 @@
 
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientExtension.h"
+#include "Game/Framework/Runtime/Base/Flow/WorldSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
@@ -330,7 +330,7 @@ namespace sw
 
     bool MinigameSubsystem::validateEntry( const MinigameDef& definition, bool bNetSessionActive )
     {
-        if ( definition._entry != MinigameEntry::SceneSwitch || bNetSessionActive == false )
+        if ( definition._entry != SceneEntryMode::SceneSwitch || bNetSessionActive == false )
             return true;
         // 세션의 피어가 모두 같은 씬을 돌아야 한다 — 한 피어만 씬을 바꾸면 복제가 끊긴다. 세션 이동(서버 이동)은 돌아올 자리 형식에 갈래를 더할 자리다.
         SW_LOG_ERROR_ID( "MinigameSubsystem.SceneSwitchInNetSession", "Minigame '%#' (entry=\"SceneSwitch\") is refused - a net session is open and a scene switch would split the session",
@@ -433,20 +433,15 @@ namespace sw
             outReturnPoint = MinigameEntranceReturn{};
             return true;
         }
-        MinigameSuspendedScene suspended;
-        suspended._scenePath    = pScene->getSourcePath();
-        suspended._bServerWorld = pScene->getObjectManager()->getSubsystem<SceneNetContextSubsystem>().isServerWorld() ? SW_TRUE : SW_FALSE;
         // 안에서 저장하면 덮인 씬도 세이브에 든다 — 스냅숏 목적은 같은 실행 안에서만 쓰므로 세이브 목적의 본문도 함께 찍는다. 지금 저장이 막혔으면(연출 · 덮인 미니게임) 찍지 않고 칸이 막는다.
-        const bool bCaptureSave = definition._bSaveAllowed && _owner.getSaveBlockList().isBlocked() == false;
-        SaveBody   sceneSave;
-        if ( _owner.captureSuspendedScene( suspended._snapshot, bCaptureSave ? &sceneSave : nullptr ) == false )
+        const bool     bCaptureSave = definition._bSaveAllowed && _owner.getSaveBlockList().isBlocked() == false;
+        SaveBody       sceneSave;
+        SuspendedScene suspended;
+        if ( suspended.capture( _owner, *pScene, _gameScope.get<SaveGameSubsystem>().getPlayTime(), bCaptureSave ? &sceneSave : nullptr ) == false )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.SceneNotCaptured", "Minigame '%#': the active scene could not be captured before switching scenes - nothing is entered", pName );
             return false;
         }
-        // 덮인 씬의 세이브 사본은 칸 스택이 비었다(스택은 세이브의 머리가 따로 든다).
-        if ( bCaptureSave )
-            suspended._saveSnapshot = GameStateSnapshot::wrapSaveEnvelope( _gameScope.get<SaveGameSubsystem>().getPlayTime(), vector<uint8>{}, sceneSave )._bytes;
         // 들어가기 직전에 저장을 한 번 맡긴다 — 저장을 막는 미니게임이면 바깥 진행의 마지막 좋은 저장이 여기 남는다. 정책이 없는 게임은 자동 저장이 없다.
         // 맡기지 못했으면(쓰는 중 · 막힘 — 쌓인 진입) 마지막 저장이 그대로 남는다.
         if ( AutosaveController* const pAutosave = GameInstanceSubsystem::findSubsystem<AutosaveController>() )
@@ -462,13 +457,16 @@ namespace sw
             (void)autosave.saveNow( AutosaveTrigger::AreaChanged, label );
             return;
         }
-        vector<uint8> stackBytes;
-        if ( writeSaveState( stackBytes ) == false )
+        vector<uint8>               stackBytes;
+        vector<uint8>               worldBytes;
+        const WorldSubsystem* const pWorlds      = _gameScope.find<WorldSubsystem>(); // 월드 흐름을 걸지 않은 범위(테스트)는 실을 것이 없다
+        const bool                  bWorldsReady = pWorlds == nullptr || pWorlds->writeSaveState( worldBytes );
+        if ( writeSaveState( stackBytes ) == false || bWorldsReady == false )
         {
-            SW_LOG_ERROR_ID( "MinigameSubsystem.SaveStackWriteFailed", "Minigame '%#': the minigame stack could not be written - the autosave before entering is skipped (the last save stays)", label.c_str() );
+            SW_LOG_ERROR_ID( "MinigameSubsystem.SaveStackWriteFailed", "Minigame '%#': the minigame stack or the worlds left behind could not be written - the autosave before entering is skipped (the last save stays)", label.c_str() );
             return;
         }
-        (void)autosave.saveCaptured( AutosaveTrigger::AreaChanged, label, GameStateSnapshot::wrapSaveEnvelope( _gameScope.get<SaveGameSubsystem>().getPlayTime(), stackBytes, *pSceneSave ) );
+        (void)autosave.saveCaptured( AutosaveTrigger::AreaChanged, label, GameStateSnapshot::wrapSaveEnvelope( _gameScope.get<SaveGameSubsystem>().getPlayTime(), stackBytes, worldBytes, *pSceneSave ) );
     }
 
     bool MinigameSubsystem::enter( string_view name, const optional<SubLevelPlacement>& placement )
@@ -530,7 +528,7 @@ namespace sw
         const string                          name{ definition._name.view() }; // 정의를 칸으로 옮긴 뒤에도 쓴다
         Scene* const                          pScene      = MinigameSubsystem::findActivePlayScene();
         const SceneNetContextSubsystem* const pLink       = pScene != nullptr ? &pScene->getObjectManager()->getSubsystem<SceneNetContextSubsystem>() : nullptr;
-        const bool                            bReplicated = definition._entry == MinigameEntry::SubLevel && pLink != nullptr && pLink->isBound();
+        const bool                            bReplicated = definition._entry == SceneEntryMode::SubLevel && pLink != nullptr && pLink->isBound();
         if ( bReplicated && GameInstanceSubsystem::getSubsystem<const MinigameSettings>()._subLevelReady <= Duration::zero() )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.ReadyLimitMissing", "Minigame '%#' is refused - EngineConfig _minigame._subLevelReady must be > 0 (Config/Engine/EngineConfig.json)", name );
@@ -543,7 +541,7 @@ namespace sw
             return false;
         }
         const bool bNoAnchor = pScene == nullptr || placement.has_value() == false;
-        if ( definition._entry == MinigameEntry::SubLevel && bNoAnchor )
+        if ( definition._entry == SceneEntryMode::SubLevel && bNoAnchor )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.SubLevelNeedsAnchor", "Minigame '%#' (entry=\"SubLevel\") is added at the transform of the object that enters it - %#", name,
                              pScene == nullptr ? "there is no active scene" : "no anchor object was given (MinigameTriggerComponent, or minigame.enter <name> <object>)" );
@@ -553,7 +551,7 @@ namespace sw
         // 맵의 컴포넌트가 씬 적용(`beginPlay`) 때 기능 서비스 · 카탈로그를 찾으므로 켜기는 맵 요청 앞이다.
         deactivateScope();
         MinigameReturnPoint returnPoint{ MinigameEntranceReturn{} };
-        if ( definition._entry == MinigameEntry::SubLevel )
+        if ( definition._entry == SceneEntryMode::SubLevel )
         {
             returnPoint = MinigameSubLevelReturn{ pScene->getSourcePath(), definition._name };
         }
@@ -569,7 +567,7 @@ namespace sw
             return false;
         }
         const string mapPath = definition._map.get();
-        const bool   bSub    = definition._entry == MinigameEntry::SubLevel;
+        const bool   bSub    = definition._entry == SceneEntryMode::SubLevel;
         _stack.push( MinigameFrame{ std::move( definition ), std::move( returnPoint ) }, _owner.getSaveBlockList() );
         if ( bSub )
         {
@@ -605,7 +603,7 @@ namespace sw
         if ( _pActivation->loadDefinition( name, definition ) == false || validateEntry( definition, MinigameSubsystemInternal::isNetSessionActive() ) == false )
             return false;
         // 교체는 씬 전환 미니게임끼리다 — 하위 레벨은 얹은 씬이 돌아올 자리라 바꾸면 바탕이 어긋난다(나간 뒤 들어간다).
-        if ( definition._entry != MinigameEntry::SceneSwitch || std::holds_alternative<MinigameSubLevelReturn>( pTop->_returnPoint ) )
+        if ( definition._entry != SceneEntryMode::SceneSwitch || std::holds_alternative<MinigameSubLevelReturn>( pTop->_returnPoint ) )
         {
             SW_LOG_ERROR_ID( "MinigameSubsystem.SwitchNeedsSceneSwitch", "Minigame switch to '%#' is refused - only scene-switch minigames replace each other (leave the sub-level minigame, then enter)", name );
             return false;
@@ -690,7 +688,7 @@ namespace sw
             []( const auto& returnPoint ) -> string
         {
             using T = std::decay_t<decltype( returnPoint )>;
-            if constexpr ( std::is_same_v<T, MinigameSuspendedScene> )
+            if constexpr ( std::is_same_v<T, SuspendedScene> )
             {
                 return returnPoint._scenePath;
             }
@@ -738,7 +736,7 @@ namespace sw
                 return false;
             // 세이브 뒤에 들어가는 방식이 바뀐 정의다 — 돌아올 자리와 어긋난 칸으로 되살리지 않는다.
             const bool bSubLevelFrame = std::holds_alternative<MinigameSubLevelReturn>( frame._returnPoint );
-            if ( bSubLevelFrame != ( definition._entry == MinigameEntry::SubLevel ) )
+            if ( bSubLevelFrame != ( definition._entry == SceneEntryMode::SubLevel ) )
             {
                 SW_LOG_ERROR_ID( "MinigameSubsystem.SavedEntryChanged", "Minigame '%#' is entered in another way than when the save was made - it is not loaded", definition._name.c_str() );
                 return false;
@@ -1075,7 +1073,7 @@ namespace sw
         vector<string> listOwner;
         // 매치는 배정으로만 들어간다 — 혼자 하는 미니게임과 맵을 나눠도 이 씬은 하나로 정해진다
         MinigameCatalog::collectOwnersOfMap( *listCatalog, sceneID, []( const MinigameDef& definition )
-        { return definition._entry == MinigameEntry::SceneSwitch && definition.isMatch() == false; }, listOwner );
+        { return definition._entry == SceneEntryMode::SceneSwitch && definition.isMatch() == false; }, listOwner );
         if ( listOwner.size() > 1 )
         {
             SW_LOG_WARNING_ID( "MinigameSubsystem.SceneOfSeveralMinigames", "Scene '%#' is the map of minigames '%#' and '%#' - the world plays it without a minigame", sceneID.c_str(),
@@ -1131,9 +1129,9 @@ namespace sw
         discardTop(); // 바탕 씬이 그대로 섰다 — 덮였던 미니게임을 다시 켠다
     }
 
-    const MinigameSuspendedScene* MinigameSubsystem::findReturningScene() const
+    const SuspendedScene* MinigameSubsystem::findReturningScene() const
     {
-        return _pReturning != nullptr ? std::get_if<MinigameSuspendedScene>( &_pReturning->_frame._returnPoint ) : nullptr;
+        return _pReturning != nullptr ? std::get_if<SuspendedScene>( &_pReturning->_frame._returnPoint ) : nullptr;
     }
 
     bool MinigameSubsystem::restoreReturnScene( Scene& scene, const FrameTimeBudget& budget )
@@ -1142,25 +1140,21 @@ namespace sw
         StateRestoreProgress progress = _owner.advanceRestore( budget );
         if ( progress == StateRestoreProgress::None )
         {
-            const MinigameSuspendedScene* const pSuspended = findReturningScene();
+            const SuspendedScene* const pSuspended = findReturningScene();
             if ( pSuspended == nullptr )
                 return true; // 물린 나가기(장치 밖 이동이 같은 씬을 열었다)이거나 입구 씬이다 — 연 그대로 시작한다
             // 세이브 불러오기와 같은 길이다 — 찍은 씬이 활성이 된 자리에서 같은 목적의 봉투를 읽는다(`SaveGameSubsystem::restoreLoadedScene`).
-            // 세이브에서 되살린 칸은 이 실행에서 찍은 스냅숏이 없다 — 세이브 목적의 봉투로 되살린다.
-            if ( pSuspended->_snapshot.empty() )
-                _owner.beginRestore( SerializePurpose::SaveGame, pSuspended->_saveSnapshot );
-            else
-                _owner.beginRestore( SerializePurpose::Snapshot, pSuspended->_snapshot );
+            pSuspended->beginRestore( _owner );
             progress = _owner.advanceRestore( budget );
         }
         if ( progress == StateRestoreProgress::InProgress )
             return false;
-        const MinigameSuspendedScene* const pSuspended = findReturningScene();
+        const SuspendedScene* const pSuspended = findReturningScene();
         if ( pSuspended == nullptr )
             return true;
         _pReturning->_bRestored = progress == StateRestoreProgress::Restored;
-        if ( _pReturning->_bRestored && pSuspended->_bServerWorld == SW_TRUE )
-            scene.getObjectManager()->getSubsystem<SceneNetContextSubsystem>().markServerWorld();
+        if ( _pReturning->_bRestored )
+            pSuspended->applyServerWorld( scene );
         return true;
     }
 
@@ -1175,7 +1169,7 @@ namespace sw
             return;
         }
         // 찍은 씬은 활성이 된 자리에서 이미 되살렸다(`restoreReturnScene`). 입구 씬은 새로 연 그대로다.
-        if ( const MinigameSuspendedScene* const pSuspended = std::get_if<MinigameSuspendedScene>( &pReturn->_frame._returnPoint ) )
+        if ( const SuspendedScene* const pSuspended = std::get_if<SuspendedScene>( &pReturn->_frame._returnPoint ) )
         {
             if ( pReturn->_bRestored == false )
             {
@@ -1441,7 +1435,7 @@ namespace sw
         observed._bFailed   = SW_TRUE;
         // 맵은 이 피어의 정의에서 온다 — 선에는 이름뿐이다.
         MinigameDef definition;
-        const bool  bUsable = _activation.loadDefinition( entry._name, definition ) && definition._entry == MinigameEntry::SubLevel && definition.isMatch() == false;
+        const bool  bUsable = _activation.loadDefinition( entry._name, definition ) && definition._entry == SceneEntryMode::SubLevel && definition.isMatch() == false;
         // 서버에서는 이것이 맨 위다. 아래 것은 쓸 수 없는 항목에도 덮이고(같은 서비스를 둘이 걸 수 없다) 이것이 내려갈 때 다시 켜진다(`leaveObserved`).
         _activation.deactivate();
         if ( bUsable == false )

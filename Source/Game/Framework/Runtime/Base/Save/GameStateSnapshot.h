@@ -53,6 +53,7 @@ namespace sw
         {
             string           _sceneID;               ///< 찍은 씬의 지금 에셋 id(씬 없이 찍었으면 빈 글)
             vector<uint8>    _minigameBytes;         ///< 찍을 때의 미니게임 칸 스택 바이트(미니게임 밖이면 빈 바이트)
+            vector<uint8>    _worldBytes;            ///< 찍을 때의 월드 이동 상태 바이트(떠난 월드의 보관분 — `WorldSubsystem::writeSaveState`, 없으면 빈 바이트)
             float64          _playTime{ 0.0 };       ///< 찍을 때까지의 플레이 시간(초)
             UnixMilliseconds _savedTime{ 0 };        ///< 찍은 벽시계 시각(UTC)
             bool             _bSameProcess{ false }; ///< 이 실행이 찍은 세이브다
@@ -149,8 +150,8 @@ namespace sw
          * @param pInOutListObject `writeEnvelope` 과 같다.
          */
         [[nodiscard]] bool writeSaveBody( const TypeInfo* pStateType, const void* pStateInstance, SaveBody& outBody, vector<ObjectWrite>* pInOutListObject = nullptr );
-        /** @brief 세이브 본문 @p body 에 지금 활성 씬 · 콘텐츠 구성 · @p minigameBytes · @p playTime 의 머리를 붙인 세이브 봉투를 만듭니다. 머리 차례는 `writeEnvelope` 와 같은 함수가 쓴다. */
-        [[nodiscard]] static SaveEnvelope wrapSaveEnvelope( float64 playTime, const vector<uint8>& minigameBytes, const SaveBody& body );
+        /** @brief 세이브 본문 @p body 에 지금 활성 씬 · 콘텐츠 구성 · @p minigameBytes · @p worldBytes · @p playTime 의 머리를 붙인 세이브 봉투를 만듭니다. 머리 차례는 `writeEnvelope` 와 같은 함수가 쓴다. */
+        [[nodiscard]] static SaveEnvelope wrapSaveEnvelope( float64 playTime, const vector<uint8>& minigameBytes, const vector<uint8>& worldBytes, const SaveBody& body );
         /**
          * @brief 봉투의 머리만 읽어 이 세이브의 정보를 돌려줍니다. 머리가 없거나 판이 다르거나 잘렸거나 그 씬이 없으면 없음입니다(까닭은 알린다).
          * @details 섹션은 풀지 않는다 — 불러오기가 그 씬을 먼저 열지 정하는 자리다(언리얼 게임이 세이브의 맵 이름을 보고 `OpenLevel` 하는 것과 같다).

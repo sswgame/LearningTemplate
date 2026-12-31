@@ -15,6 +15,8 @@
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerCatalog.h"
+#include "Game/Framework/Runtime/Base/Flow/WorldSubsystem.h"
+#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -196,6 +198,8 @@ namespace sw
     {
         // 빌린 플래그는 나눠 쓴다. 판 수명으로 선언된 것(문 잠금 해제 — 카탈로그가 `Run` 인지 본다)만 지우고 영구 플래그는 남긴다.
         (void)_pFlags->clearLifetime( FlagLifetime::Run );
+        if ( WorldSubsystem* const pWorlds = GameInstanceSubsystem::findSubsystem<WorldSubsystem>() )
+            pWorlds->endRun(); // 판 수명인 월드의 상태도 같은 때에 버린다
         _listGroundScrap.clear();
         _roomCount       = 0;
         _lockedDoorCount = 0;

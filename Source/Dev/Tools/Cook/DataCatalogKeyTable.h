@@ -90,6 +90,17 @@ namespace sw
     };
 
     /**
+     * @struct DataCatalogKeyAction
+     * @brief 키 칸을 받는 행동 한 줄입니다 — 행동의 칸은 원소가 아니라 글(`world.travel(mine, gate)`)이나 행동을 적은 원소의 속성(`<Action task="world.travel" world="mine"/>`)으로 적힌다.
+     */
+    struct DataCatalogKeyAction
+    {
+        string_view _action;    ///< 행동 이름(`SW_GAME_ACTION`)
+        string_view _type;      ///< 칸 구조체 형식 이름(`DataCatalogKeyField::_owner`)
+        string_view _paramText; ///< 칸 구조체의 칸 이름 전부(속성 철자, 선언한 차례, 쉼표로 잇는다) — 이름 없이 차례로 적은 인자의 칸을 찾는다
+    };
+
+    /**
      * @struct DataCatalogKeyRows
      * @brief 카탈로그 키 줄 한 벌입니다. 빌드가 만든 상수 배열(`CatalogKeyTable.gen.h`)을 가리키므로 멤버로 들고 있어도 된다.
      */
@@ -100,6 +111,7 @@ namespace sw
         span<const DataCatalogKeyStruct>  _listStruct;
         span<const DataCatalogKeyElement> _listElement;
         span<const DataCatalogKeyDerived> _listDerived;
+        span<const DataCatalogKeyAction>  _listAction{};
     };
 
     /**
@@ -129,7 +141,7 @@ namespace sw
         static void collectEntryIDs( const XMLNode& root, const DataCatalogKeyTarget& target, vector<string_view>& inoutListID );
         /**
          * @brief 문서 루트 @p root 아래에서 칸 줄(`DataCatalogKeyField`)이 가리키는 키 값을 모두 @p inoutListUse 뒤에 더합니다.
-         * @details 씬 · 프리팹의 칸 주인 원소, 원소 줄이 이은 카탈로그 정의 원소를 보고 물려받음 · 구조체 줄을 따라간다. 빈 키는 적지 않은 것이라 넘기지 않는다.
+         * @details 씬 · 프리팹의 칸 주인 원소, 원소 줄이 이은 카탈로그 정의 원소, 속성 · 글에 적힌 행동의 인자를 보고 물려받음 · 구조체 줄을 따라간다. 빈 키는 적지 않은 것이라 넘기지 않는다.
          *          쿠커의 키 검사(`DataCatalogKeyCheck`)와 쓰는 것만 담는 고르기(`PackDependencySet::Graph`)가 같은 함수로 칸을 찾는다.
          */
         void collectKeyUses( const XMLNode& root, vector<DataCatalogKeyUse>& inoutListUse ) const;
@@ -144,6 +156,8 @@ namespace sw
          * @param bCatalogElement 카탈로그 정의 원소(`DataCatalogKeyElement`)다. 칸은 속성 이름(`findElementAttribute`)으로 찾고 목록은 쉼표 목록이다.
          */
         void collectTypedUses( const XMLNode& node, string_view typeName, bool bCatalogElement, vector<DataCatalogKeyUse>& inoutListUse ) const;
+        /** @brief 원소 @p node 의 값 @p text(속성 하나나 원소 글)에 적힌 행동 목록에서 키 칸의 인자를 모읍니다. 괄호가 없는 행동은 인자를 @p node 의 속성에서 찾는다. */
+        void collectActionUses( const XMLNode& node, string_view text, vector<DataCatalogKeyUse>& inoutListUse ) const;
 
     private:
         DataCatalogKeyRows _rows;
@@ -174,7 +188,7 @@ namespace sw
     public:
         explicit DataCatalogKeyCheck( const DataCatalogKeyTable& table );
 
-        /** @brief 글 @p text 에 항목 종류의 카탈로그 루트나 칸 주인 원소(`<이름`)가 적혔으면 true 입니다 — 파일마다 파싱하지 않고 거르는 앞검사다. */
+        /** @brief 글 @p text 에 항목 종류의 카탈로그 루트나 칸 주인 원소(`<이름`), 키를 받는 행동의 이름이 적혔으면 true 입니다 — 파일마다 파싱하지 않고 거르는 앞검사다. */
         [[nodiscard]] bool isMentioned( string_view text ) const;
         /** @brief 문서 하나를 넘깁니다. 카탈로그 루트면 항목 id 를, 칸 주인 원소면 칸 값을 모은다. */
         void addDocument( const XMLNode& root, string_view sourceName );

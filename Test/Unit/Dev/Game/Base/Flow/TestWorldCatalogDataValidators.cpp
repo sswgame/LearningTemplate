@@ -1,0 +1,62 @@
+// WorldCatalogDataValidatorsTest — 쿠킹의 월드 파일 검사: 맵 씬을 읽어 없는 씬 · 입구 오브젝트를 오류로 막는다(nogpu, 임시 콘텐츠 도메인).
+#include "pch.h"
+
+#include "Core/Base/Constants.h"
+#include "Core/File/FileUtil.h"
+#include "Core/String/StringBuilder.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
+#include "Dev/Tools/Cook/Interface/CookDataValidator.h"
+
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
+
+SW_TEST_FILE_BEGIN( TestWorldCatalogDataValidators )
+
+using namespace sw;
+
+namespace
+{
+    /** @brief 이름 @p name 의 쿠킹 검사입니다. 올라오지 않았으면 nullptr 입니다. */
+    const CookDataValidator* findValidator( string_view name )
+    {
+        for ( const CookDataValidator* const pValidator : CookDataValidator::getEntries().getItems() )
+        {
+            if ( name == pValidator->_pName )
+                return pValidator;
+        }
+        return nullptr;
+    }
+
+    /** @brief 맵 @p pMapFile 과 입구 오브젝트 @p pObject 를 적은 월드 파일을 @p pFile 에 써 검사합니다. 같은 경로는 공유 캐시가 앞 판을 줄 수 있어 케이스마다 다른 이름을 쓴다. */
+    bool validateWorld( const CookDataValidator& validator, const test::ScopedScratchDomain& domain, const utf8* pFile, const utf8* pMapFile, const utf8* pObject )
+    {
+        const string text = StringBuilder<constant::buffer::kMax512>{}.appendFormat( R"(<Worlds><World id="mine" map="%#" entry="SceneSwitch"><Entrance name="gate" object="%#"/></World></Worlds>)",
+                                                                                     test::ScopedScratchDomain::makeID( pMapFile ).str(), pObject )
+                                .toString();
+        const bool   bWritten = FileUtil::writeFile( domain.makeDiskPath( pFile ), text ).has_value();
+        SW_EXPECT_TRUE( bWritten );
+        return validator._pValidate( test::ScopedScratchDomain::makeID( pFile ).view() );
+    }
+} // namespace
+
+/** @brief [WorldCatalogDataValidatorsTest] 맵 씬과 입구 오브젝트가 있는 월드는 지나고, 없는 씬 · 없는 입구 오브젝트는 쿠킹 오류다 */
+SW_TEST_CASE( WorldCatalogDataValidatorsTest, MissingSceneAndEntranceStopTheCook )
+{
+    const CookDataValidator* const pValidator = findValidator( "Worlds" );
+    SW_REQUIRE_NOT_NULL( pValidator );
+    SW_EXPECT_EQUAL( string_view( ".worlds.xml" ), pValidator->_extension );
+    const test::ScopedScratchDomain domain;
+    const string                    sceneText = test::SceneXMLTestUtil::makeGameObjectsXML( "Mine", { R"(<node id="1" name="Gate"><GameObject _schemaVersion="0" _name="Gate" _bActive="true"/></node>)" } );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mine.scene.xml" ), sceneText ).has_value() );
+
+    SW_EXPECT_TRUE( validateWorld( *pValidator, domain, "good.worlds.xml", "mine.scene.xml", "Gate" ) );
+    SW_EXPECT_LOG( "WorldDef.EntranceObjectMissing" );
+    SW_EXPECT_FALSE( validateWorld( *pValidator, domain, "roof.worlds.xml", "mine.scene.xml", "Roof" ) );
+    SW_EXPECT_LOG( "SceneEntryDef.MapMissing" );
+    SW_EXPECT_FALSE( validateWorld( *pValidator, domain, "gone.worlds.xml", "gone.scene.xml", "Gate" ) );
+}
+
+SW_TEST_FILE_END()

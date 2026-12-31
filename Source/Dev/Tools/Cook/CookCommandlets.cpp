@@ -14,6 +14,7 @@
 #include "Dev/Tools/Cook/CookReflectionDigest.h"
 #include "Dev/Tools/Cook/CookStage.h"
 #include "Dev/Tools/Cook/IShaderCookProvider.h"
+#include "Dev/Tools/Cook/Interface/CookDataValidator.h"
 #include "Dev/Tools/Cook/Interface/PackConfig.h"
 #include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackPatchBuilder.h"
@@ -423,6 +424,9 @@ namespace sw
                 const bool                bFeatureCheckFailed = bCooksScenes && ( featureCheck.collectShipped( bCooksPacks ? &uniqueReachedAsset : nullptr ) == false ||
                                                                                   featureCheck.validateDataSources( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath() ) == false );
                 if ( bFeatureCheckFailed )
+                    return false;
+                // 씬을 읽어야 보이는 데이터 오류(월드 표의 없는 입구 …)도 구울 출력이 없어 여기서 본다.
+                if ( CookDataValidator::validateSources( engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath(), bCooksPacks ? &uniqueReachedAsset : nullptr ) == false )
                     return false;
                 // 세션 안에서는 작업(`CookJob`) 밖의 에셋 읽기가 실패한다 — 쿠커가 읽은 것이 모두 그 출력의 입력으로 기록된다.
                 const CookSession cookSession{ engine::EngineScopeUtil::getSubsystem<AssetPaths>(), cookedDir };

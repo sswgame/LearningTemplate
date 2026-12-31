@@ -21,11 +21,12 @@ from generators.generator_output import GeneratorError, add_source_table_argumen
 
 
 # ------------------------------------------------------------------------------
-# 표의 다섯 종류는 모두 C++ 이 이미 말한다.
+# 표의 여섯 종류는 모두 C++ 이 이미 말한다.
 #
 # - 칸(`Field`) · 구조체 칸(`Struct`) · 물려받음(`Derived`): 리플렉션 형식의 `PROPERTY` 칸 `CatalogKey<Tag>` 와 상속 목록.
 # - 항목 종류(`CatalogKey`) · 정의 원소(`Element`): 카탈로그의 루트 읽기(`loadRoot`)가 "원소 이름 → 형식" 으로 적은 읽기 코드. 루트에서 부른 함수를 따라가며
 #   어느 원소 경로에서 어느 형식을 읽는지 모은다.
+# - 행동(`Action`): 키를 든 칸 구조체를 받는 등록 줄(`SW_GAME_ACTION( Id, "이름", 칸 구조체, … )`). 데이터에는 원소가 아니라 글(`world.travel(mine, gate)`)로 적힌다.
 #
 # ReflectionParser 가 아니라 글을 읽는 까닭: 파서는 구성마다 짓는 모듈만 보고(서버는 클라이언트 모듈을 짓지 않는다) .cpp 몸통의 읽기 코드를 모른다. 표는 어느 구성에서나 같아야 한다.
 # 읽기 코드의 새 꼴을 몰라 줄이 조용히 빠지지 않게, 키가 든 정의 · 키가 가리키는 정의를 읽는 곳 가운데 루트에서 닿지 않은 것과 형식 · 경로를 못 푼 것은 자리를 적고 멈춘다.
@@ -47,6 +48,7 @@ ID_ASSIGN = re.compile(r"(?<![\w.])(?P<target>\w+)\._id\s*=\s*(?P<source>\w+)(?:
 TYPED_LOCAL = re.compile(r"(?:\bauto\s*&?\s*\[\s*(?P<binding>\w+)[^\]]*\]|(?P<name>\w+))\s*=\s*[^;=]*?\bread\w*\s*<\s*(?P<type>[^;()&]*?)\s*>\s*\(")
 FRAGMENT = re.compile(r"^\s*SW_STATIC_REGISTRATION\s*\(\s*ItemFragmentRegistration\s*,\s*(\w+)\s*,\s*ItemFragmentRegistration::of<\s*(?:\w+::)*(\w+)\s*>\s*\(\s*\)\s*\)", re.M)
 FRAGMENT_CATALOG, FRAGMENT_PARENT = "ItemCatalog", ("Item",)   # 조각은 아이템 카탈로그가 등록부의 이름으로 `<Item>` 의 자식을 읽는다
+ACTION = re.compile(r"^\s*SW_GAME_ACTION\s*\(\s*\w+\s*,\s*\"([\w.]+)\"\s*,\s*(?:\w+::)*(\w+)\s*,", re.M)
 #: 함수 이름 → (노드 인자, 목적지 인자). 형식 인자가 있으면(`readDef<T>`) 그것이 형식이고 목적지는 보지 않는다.
 TYPED_READ = {"readProperties": (0, None), "readPropertiesAndReport": (0, None), "readDef": (0, None), "readLeafDef": (0, None),
               "overlayProperties": (0, 1), "readInto": (0, 1)}
@@ -69,13 +71,14 @@ Paths = frozenset[tuple[str, ElementPath]]   # (루트 이름, 루트 아래 경
 
 @dataclass
 class CatalogKeyRows:
-    """표의 다섯 목록(정렬돼 있다). 줄의 칸 차례는 엔진의 줄 구조체와 같다."""
+    """표의 여섯 목록(정렬돼 있다). 줄의 칸 차례는 엔진의 줄 구조체와 같다."""
 
     targets: list[tuple[str, str, str, str]] = field(default_factory=list)   # tag, catalog, entry, targetKey
     fields: list[tuple[str, str, str]] = field(default_factory=list)         # owner, field, tag
     structs: list[tuple[str, str, str]] = field(default_factory=list)        # owner, field, type
     elements: list[tuple[str, str, str]] = field(default_factory=list)       # type, catalog, path
     derived: list[tuple[str, str]] = field(default_factory=list)             # type, base
+    actions: list[tuple[str, str, str]] = field(default_factory=list)        # action, type, paramText
 
 
 @dataclass(frozen=True)
@@ -698,7 +701,7 @@ def _find_carriers(schema: Schema, set_owner: set[str]) -> set[str]:
 
 
 def collect_rows(map_source: Mapping[str, str]) -> CatalogKeyRows:
-    """소스 글(저장소 기준 경로 → 글)에서 표의 다섯 목록을 만든다. 읽지 못한 자리가 있으면 `GeneratorError` 다."""
+    """소스 글(저장소 기준 경로 → 글)에서 표의 여섯 목록을 만든다. 읽지 못한 자리가 있으면 `GeneratorError` 다."""
     schema = read_schema(map_source)
     map_field_tag = _find_key_tags(schema)
     set_carrier = _find_carriers(schema, {owner for owner, _ in map_field_tag})
@@ -711,13 +714,20 @@ def collect_rows(map_source: Mapping[str, str]) -> CatalogKeyRows:
     rows.structs = sorted((name, item.name, item.item_type) for name, reflected in schema.types.items() for item in reflected.fields if item.item_type in set_carrier and not item.is_container)
     rows.derived = sorted((name, base) for name, reflected in schema.types.items() for base in reflected.bases if base in set_carrier)
     rows.elements = sorted((name, root, "/".join(parts)) for name, root, parts in tracer.reads if name in set_carrier and parts)
-    # 키를 든 형식은 원소 이름이 형식 이름인 것(컴포넌트 · 목록에 든 구조체) · 구조체 칸 · 카탈로그 원소 가운데 하나다. 어디에도 없으면 읽는 자리를 놓친 것이다.
-    set_placed = {name for name, _, _ in rows.elements} | {item.item_type for reflected in schema.types.values() for item in reflected.fields}
+    rows.actions = sorted((match.group(1), match.group(2), _join_param_names(schema, match.group(2)))
+                          for text in map_source.values() for match in ACTION.finditer(text) if match.group(2) in set_carrier)
+    # 키를 든 형식은 원소 이름이 형식 이름인 것(컴포넌트 · 목록에 든 구조체) · 구조체 칸 · 카탈로그 원소 · 행동의 칸 구조체 가운데 하나다. 어디에도 없으면 읽는 자리를 놓친 것이다.
+    set_placed = {name for name, _, _ in rows.elements} | {name for _, name, _ in rows.actions} | {item.item_type for reflected in schema.types.values() for item in reflected.fields}
     for owner in sorted({owner for owner, _ in map_field_tag} - set_placed):
         if not any(COMPONENT_BASE in reflected.bases for reflected in schema.chain(owner)):
-            raise GeneratorError(schema.types[owner].path, f"{owner} 의 CatalogKey 칸을 적는 데이터를 찾지 못했다 - 컴포넌트도, 다른 형식의 칸도, 카탈로그가 읽는 원소도 아니다")
+            raise GeneratorError(schema.types[owner].path, f"{owner} 의 CatalogKey 칸을 적는 데이터를 찾지 못했다 - 컴포넌트도, 다른 형식의 칸도, 카탈로그가 읽는 원소도, 행동의 칸 구조체도 아니다")
     rows.targets = sorted({_make_target(tracer, schema, tag, owner) for owner, _, tag in rows.fields})
     return rows
+
+
+def _join_param_names(schema: Schema, type_name: str) -> str:
+    """칸 구조체 @p type_name 의 칸 이름(속성 철자)을 선언한 차례로 쉼표로 잇는다. 바탕의 칸이 먼저다(`TypeInfo::getProperties`)."""
+    return ",".join(item.name if item.explicit else make_serialized_name(item.member) for reflected in reversed([*schema.chain(type_name)]) for item in reflected.fields)
 
 
 def _make_target(tracer: ReadTracer, schema: Schema, tag: str, owner: str) -> tuple[str, str, str, str]:
@@ -744,7 +754,7 @@ SOURCE_MARKER = re.compile(r"^#pragma once\b|\bREFLECT\s*\(|\bXML(?:Node|Catalog
 SKIP_SOURCE = re.compile(rf"^{SOURCE_ROOT}(?:{EDITOR_FOLDER}|{DEV_FOLDER})/|/{EDITOR_FOLDER}/")   # 에디터 · 개발 도구의 형식은 배포 데이터에 적히지 않는다(이름이 겹치는 형식을 부른다)
 ARRAYS = (("targets", "DataCatalogKeyTarget", "kArrCatalogKeyTarget"), ("fields", "DataCatalogKeyField", "kArrCatalogKeyField"),
           ("structs", "DataCatalogKeyStruct", "kArrCatalogKeyStruct"), ("elements", "DataCatalogKeyElement", "kArrCatalogKeyElement"),
-          ("derived", "DataCatalogKeyDerived", "kArrCatalogKeyDerived"))   # `CatalogKeyRows` 의 목록 → 줄 구조체 · 배열 이름. 차례는 `DataCatalogKeyRows` 의 칸 차례다
+          ("derived", "DataCatalogKeyDerived", "kArrCatalogKeyDerived"), ("actions", "DataCatalogKeyAction", "kArrCatalogKeyAction"))   # `CatalogKeyRows` 의 목록 → 줄 구조체 · 배열 이름. 차례는 `DataCatalogKeyRows` 의 칸 차례다
 
 
 def is_table_source(relative: str) -> bool:

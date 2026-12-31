@@ -19,25 +19,13 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameDef.h"
+#include "Game/Framework/Runtime/Base/Save/SuspendedScene.h"
 
 #include <variant>
 
 namespace sw
 {
     class SaveBlockList;
-
-    /**
-     * @brief 씬 전환으로 들어간 칸의 돌아올 자리입니다 — 들어갈 때의 활성 씬과 찍은 봉투.
-     * @details 봉투는 둘이다. 이 실행에서 들어간 칸은 `_snapshot` 으로 되살리고(모든 상태), 세이브 파일에는 세이브 목적의 `_saveSnapshot` 을 싣는다(스냅숏 목적은 같은 실행 안에서만 쓴다 —
-     *          `SerializePurpose`). 세이브에서 되살린 칸은 `_saveSnapshot` 만 있다.
-     */
-    struct MinigameSuspendedScene
-    {
-        string        _scenePath;                ///< 다시 열 씬(에셋 id)
-        vector<uint8> _snapshot;                 ///< 찍은 씬(`SerializePurpose::Snapshot`). 세이브에서 되살린 칸이면 비었다
-        vector<uint8> _saveSnapshot;             ///< 찍은 씬(`SerializePurpose::SaveGame`). 저장을 막는 미니게임이면 비었다
-        uint8         _bServerWorld{ SW_FALSE }; ///< 서버의 월드에서 찍었다(`SceneNetContextSubsystem::isServerWorld`) — 돌아온 씬도 서버의 것이다. 서버의 월드에서는 저장이 막혀 세이브에 실리지 않는다
-    };
 
     /** @brief 하위 레벨로 들어간 칸의 돌아올 자리입니다 — 얹은 씬과 하위 레벨 이름(나올 때 뺀다). */
     struct MinigameSubLevelReturn
@@ -51,8 +39,8 @@ namespace sw
     {
     };
 
-    /** @brief 돌아올 자리입니다. 갈래를 더하면 나가기(`MinigameSubsystem::leave`)의 `std::visit` 이 빠진 갈래를 컴파일 오류로 알린다. 갈래 번호는 세이브 형식이다 — 새 갈래는 끝에 더한다. */
-    using MinigameReturnPoint = std::variant<MinigameSuspendedScene, MinigameSubLevelReturn, MinigameEntranceReturn>;
+    /** @brief 돌아올 자리입니다(씬 전환으로 들어간 칸은 찍은 씬 `SuspendedScene`). 갈래를 더하면 나가기(`MinigameSubsystem::leave`)의 `std::visit` 이 빠진 갈래를 컴파일 오류로 알린다. 갈래 번호는 세이브 형식이다 — 새 갈래는 끝에 더한다. */
+    using MinigameReturnPoint = std::variant<SuspendedScene, MinigameSubLevelReturn, MinigameEntranceReturn>;
 
     struct MinigameResultValue;
 

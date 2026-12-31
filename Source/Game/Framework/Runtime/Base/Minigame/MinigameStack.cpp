@@ -5,10 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 
-#include "Game/Framework/Runtime/Base/Save/GameStateSnapshot.h"
 #include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
 
 namespace sw
@@ -21,22 +19,10 @@ namespace sw
             static constexpr uint32 kMinBytesPerResult = sizeof( uint32 ) * 4;                   ///< 씬 · 미니게임 · 결과 이름 길이 + 값 수
             static constexpr uint32 kMinBytesPerValue  = sizeof( uint32 ) * 2 + sizeof( int64 ); ///< 이름 · 받기 이름의 길이 + 수
 
-            /** @brief 씬을 GUID 참조로 놓습니다 — 세이브가 남은 뒤 씬을 옮겨도 풀린다. 읽을 때 풀리지 않거나 빈 씬이면 거절합니다. */
-            static void serializeScene( StateIO& io, string& inoutScenePath )
-            {
-                string reference = io.isWriting() ? AssetIndex::makeIndexedReferenceText( inoutScenePath ) : string{};
-                io.value( reference );
-                if ( io.isWriting() || io.isOk() == false )
-                    return;
-                expected<AssetReferenceTarget> scene = AssetIndex::readReferenceText( reference );
-                if ( io.validate( scene.has_value() && scene->_path.empty() == false ) )
-                    inoutScenePath = std::move( scene->_path );
-            }
-
             /** @brief 넘기지 못한 결과 하나입니다. */
             static void serializeResult( StateIO& io, MinigameStack::PendingResult& inoutPending )
             {
-                serializeScene( io, inoutPending._scenePath );
+                SuspendedScene::serializeScenePath( io, inoutPending._scenePath );
                 io.value( inoutPending._result._minigame );
                 io.value( inoutPending._result._resultName );
                 io.list( inoutPending._result._listValue, kMinBytesPerValue, [&io]( MinigameResultValue& value )
@@ -47,21 +33,10 @@ namespace sw
                 } );
             }
 
-            /** @brief 찍은 씬은 세이브 봉투만 싣는다(스냅숏 목적의 봉투는 같은 실행 안에서만 쓴다). 안에 든 옛 판 봉투는 바깥 봉투처럼 한 번 올린다. */
-            static void serializePoint( StateIO& io, MinigameSuspendedScene& inoutSuspended )
-            {
-                serializeScene( io, inoutSuspended._scenePath );
-                if ( io.isWriting() )
-                {
-                    io.getArchive().writeSection( inoutSuspended._saveSnapshot.data(), inoutSuspended._saveSnapshot.size() );
-                    return;
-                }
-                if ( io.validate( io.getArchive().readSection( inoutSuspended._saveSnapshot ) && inoutSuspended._saveSnapshot.empty() == false ) )
-                    io.validate( GameStateSnapshot::upgradeEnvelope( inoutSuspended._saveSnapshot ) ); // 실패 까닭은 판 올림이 남겼다
-            }
+            static void serializePoint( StateIO& io, SuspendedScene& inoutSuspended ) { inoutSuspended.serializeSaved( io ); }
             static void serializePoint( StateIO& io, MinigameSubLevelReturn& inoutSubLevel )
             {
-                serializeScene( io, inoutSubLevel._scenePath );
+                SuspendedScene::serializeScenePath( io, inoutSubLevel._scenePath );
                 io.value( inoutSubLevel._subLevelName );
                 io.validate( inoutSubLevel._subLevelName.empty() == false );
             }
@@ -99,14 +74,8 @@ namespace sw
             /** @brief 세이브에 싣는 돌아올 자리입니다. 찍은 씬은 스냅숏 목적의 봉투를 빼고 옮긴다(`serializePoint` 가 싣지 않는다). */
             static MinigameReturnPoint makeSavedReturnPoint( const MinigameReturnPoint& returnPoint )
             {
-                const MinigameSuspendedScene* const pSuspended = std::get_if<MinigameSuspendedScene>( &returnPoint );
-                if ( pSuspended == nullptr )
-                    return returnPoint;
-                MinigameSuspendedScene saved;
-                saved._scenePath    = pSuspended->_scenePath;
-                saved._saveSnapshot = pSuspended->_saveSnapshot;
-                saved._bServerWorld = pSuspended->_bServerWorld;
-                return MinigameReturnPoint{ std::move( saved ) };
+                const SuspendedScene* const pSuspended = std::get_if<SuspendedScene>( &returnPoint );
+                return pSuspended != nullptr ? MinigameReturnPoint{ pSuspended->makeSaved() } : returnPoint;
             }
         };
     } // namespace
@@ -129,7 +98,7 @@ namespace sw
     {
         if ( _definition._bSaveAllowed == false )
             return false;
-        const MinigameSuspendedScene* const pSuspended = std::get_if<MinigameSuspendedScene>( &_returnPoint );
+        const SuspendedScene* const pSuspended = std::get_if<SuspendedScene>( &_returnPoint );
         return pSuspended == nullptr || pSuspended->_saveSnapshot.empty() == false;
     }
 

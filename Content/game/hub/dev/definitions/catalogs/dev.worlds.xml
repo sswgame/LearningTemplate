@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 이 팩의 갈 수 있는 곳(WorldCatalog) — 한 줄이 한 곳이고 설명은 그 줄 위에 적는다. id 순이다. id 와, 바꿔 여는 씬(SceneSwitch · Streaming)의 map 은 겹치면 읽기가 실패한다. 칸의 뜻은 WorldDef.h 에 있다. -->
+<Worlds>
+  <!-- 워프 맵의 동굴 — 타일 맵(maps/gameplay/warp_town.tilemap.xml)의 워프로 들어간다. 던전 자리라 파티마다 한 벌이다. 시나리오 automation 의 pixel_town_warp 가 마을과 오간다. -->
+  <World id="warp_cave" map="guid:a29e1c26cf4847899c38a80ba649ecf9" entry="SceneSwitch" sharing="Party" neighbors="warp_town"/>
+  <!-- 워프 맵의 마을 — 모두가 함께 있는 곳이다. -->
+  <World id="warp_town" map="guid:fea4e65b8c97426883b1bdd5c61b3e41" entry="SceneSwitch" sharing="Server" neighbors="warp_cave"/>
+</Worlds>
