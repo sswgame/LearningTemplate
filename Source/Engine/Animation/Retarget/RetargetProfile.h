@@ -22,6 +22,7 @@
 namespace sw
 {
     struct AssetComposer;
+    struct RetargetProfileRootParams;
 
     class Skeleton;
     class ValidationContext;
@@ -128,6 +129,11 @@ namespace sw
 
         /** @brief XML 본문을 읽습니다. 틀리면 false 이고 내용은 부르기 전 그대로입니다(`StagedRead::into`). */
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
+        /**
+         * @brief 되돌리기 스냅샷(`toXML`)을 읽습니다. 반만 고른 루트 · 골반 짝처럼 편집 중인 값도 그대로 담는다. XML 이 아니면 false 이고 내용은 부르기 전 그대로입니다.
+         * @details 파일 검사(필수 칸 · 범위 · 빈 목록)로 거절하면 되돌리기가 멈춘다(`ReflectedXMLFile::restoreAssetFromSnapshotText` 와 같은 규칙). 부모(`_base`)는 스냅샷에 없어 부르는 쪽이 단다.
+         */
+        [[nodiscard]] bool restoreFromSnapshotText( string_view xml, string_view sourceLabel );
         /** @brief 같은 형식의 XML 로 씁니다(`loadFromDetachedText` 이 그대로 다시 읽는다 — 에디터 리타깃 창이 저장한다). 기본값인 선택 키는 쓰지 않습니다. */
         string toXML() const;
         /**
@@ -186,6 +192,8 @@ namespace sw
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<RetargetProfile>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& issues );
+        /** @brief 읽은 루트 칸을 이 프로필로 옮깁니다(파일 읽기와 스냅샷 읽기가 함께 쓴다). */
+        void applyRootParams( RetargetProfileRootParams&& rootParams );
 
     private:
         vector<RetargetChain>    _listChain;

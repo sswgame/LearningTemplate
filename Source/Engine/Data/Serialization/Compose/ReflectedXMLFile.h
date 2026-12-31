@@ -38,6 +38,7 @@ namespace sw
 
         string*               _pOutBaseID{ nullptr }; ///< 읽은 원문의 `_base`(펼치면 지워지는 표시 — 저장이 부모와의 차이로 쓰려고 든다). 실패하면 부르기 전 값 그대로다
         ComposedTextTransform _pTransform{ nullptr }; ///< 합친 글을 읽기 전에 펼치는 함수
+        bool                  _bSnapshot{ false };    ///< 되돌리기 스냅샷이다(`restoreAssetFromSnapshotText` 만 켠다) — 빈 필수 칸 · 범위 밖 값은 고치던 값이라 그대로 읽는다
     };
 
     /** @brief `ReflectedXMLFile::finishAsset` 이 종류의 검사 · 읽은 뒤 단계가 있는지 묻는 형식 특성입니다. 템플릿이 쓰므로 헤더에 둔다. */
@@ -143,7 +144,7 @@ namespace sw
         }
 
         /**
-         * @brief 에디터가 떠 둔 되돌리기 스냅샷 글을 읽습니다. 검사(`validate`)는 돌리지 않고 읽은 뒤 단계(`postLoad`)만 돌린다.
+         * @brief 에디터가 떠 둔 되돌리기 스냅샷 글을 읽습니다. 검사(`validate` · 필수 칸 · 값의 범위)는 거절하지 않고 읽은 뒤 단계(`postLoad`)만 돌린다. 모르는 칸 · 읽지 못한 값은 실패다.
          * @details 스냅샷은 편집 중 상태라 저장 검사를 아직 통과하지 못할 수 있다(입력을 잇기 전의 노드). 검사에 지면 되돌리기가 문서를 잃는다.
          *          언리얼 트랜잭션도 되돌리기에서 에셋 검사를 돌리지 않는다. 저장은 따로 검사한다. 실패하면 @p outAsset 은 부르기 전 값 그대로다.
          */
@@ -152,7 +153,9 @@ namespace sw
         {
             return readStaged( outAsset, params, [text, sourceName]( TAsset& staged, const ReflectedXMLReadParams& stagedParams )
             {
-                const bool bRead = parseDesc( sourceName, AssetID{}, string( text ), &staged, TAsset::StaticType(), stagedParams );
+                ReflectedXMLReadParams snapshotParams = stagedParams;
+                snapshotParams._bSnapshot             = true;
+                const bool bRead                      = parseDesc( sourceName, AssetID{}, string( text ), &staged, TAsset::StaticType(), snapshotParams );
                 if constexpr ( internal::HasPostLoad<TAsset>::value )
                     return bRead && staged.postLoad( sourceName );
                 return bRead;

@@ -331,7 +331,7 @@ namespace sw::editor
         outListIssue = _listIssueCache;
     }
 
-    expected<uint32> BehaviorTreeEditModel::loadNode( const XMLNode& node, uint32 parentID, uint32 depth )
+    expected<uint32> BehaviorTreeEditModel::loadNode( const XMLNode& node, uint32 parentID, uint32 depth, bool bOwnText )
     {
         using Internal = BehaviorTreeEditModelInternal;
         BehaviorNodeType type{};
@@ -349,9 +349,13 @@ namespace sw::editor
         Node              value{};
         ValidationContext context( "BehaviorTreeEditModel" );
         const bool        bRead = BehaviorTreeXML::readNodeProperties( node, type, context, value );
-        (void)context.report();
-        if ( bRead == false )
-            return unexpected( Internal::makeNodeError( node, "The node has a missing, unknown or invalid attribute - see the log" ) );
+        // 방금 고른 동작의 빈 키처럼 편집 중인 칸은 오류여도 값이 들어 있다. 문제는 `validate` 가 노드에 보인다.
+        if ( bOwnText == false )
+        {
+            (void)context.report();
+            if ( bRead == false )
+                return unexpected( Internal::makeNodeError( node, "The node has a missing, unknown or invalid attribute - see the log" ) );
+        }
 
         const expected<uint32> added = addNodeWithoutNotify( parentID, type ); // 읽기는 편집이 아니다 — 알리지 않는다
         if ( added.has_value() == false )
@@ -366,7 +370,7 @@ namespace sw::editor
         }
         for ( const XMLNode child : node.children() )
         {
-            const expected<uint32> loaded = loadNode( child, id, depth + 1 );
+            const expected<uint32> loaded = loadNode( child, id, depth + 1, bOwnText );
             if ( loaded.has_value() == false )
                 return loaded;
         }
@@ -374,6 +378,11 @@ namespace sw::editor
     }
 
     expected<void> BehaviorTreeEditModel::parse( string_view xmlText )
+    {
+        return parseTree( xmlText, false );
+    }
+
+    expected<void> BehaviorTreeEditModel::parseTree( string_view xmlText, bool bOwnText )
     {
         // `_base` 를 펼쳐 연다. 부모 id 는 들고 있다가 저장이 부모와의 차이로 쓴다(`makeSaveText`).
         XMLDocument document;
@@ -392,7 +401,7 @@ namespace sw::editor
         {
             if ( first.findNextSibling().isValid() )
                 return unexpected( Error{ Error::Type::InvalidArgument, "The tree has more than one root node - wrap them in a <Selector> or <Sequence>" } );
-            const expected<uint32> loaded = next.loadNode( first, kNoNode, 0 );
+            const expected<uint32> loaded = next.loadNode( first, kNoNode, 0, bOwnText );
             if ( loaded.has_value() == false )
                 return unexpected( loaded.error() );
         }
@@ -487,7 +496,7 @@ namespace sw::editor
     bool BehaviorTreeEditModel::applyText( const string_view text )
     {
         string               baseID = _baseID; // 되돌리기 글은 펼친 한 벌이라 부모가 없다
-        const expected<void> parsed = parse( text );
+        const expected<void> parsed = parseTree( text, true );
         if ( parsed.has_value() == false )
         {
             // 되돌리기 글은 이 모델이 쓴 XML 이다. 읽지 못하면 결함이므로 알리고 지금 트리를 둔다.
@@ -643,10 +652,10 @@ namespace sw::editor
         return newID;
     }
 
-    expected<uint32> BehaviorTreeEditModel::graftText( uint32 parentID, string_view xmlText, int32 insertIndex )
+    expected<uint32> BehaviorTreeEditModel::graftText( uint32 parentID, string_view xmlText, int32 insertIndex, bool bOwnText )
     {
         BehaviorTreeEditModel pasted;
-        const expected<void>  parsed = pasted.parse( xmlText );
+        const expected<void>  parsed = pasted.parseTree( xmlText, bOwnText );
         if ( parsed.has_value() == false )
             return unexpected( parsed.error() );
         if ( pasted._rootID == kNoNode )
@@ -679,7 +688,7 @@ namespace sw::editor
         const optional<int32> index = VectorUtil::findIndex<int32>( pParent->_listChild, id );
         if ( index.has_value() == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "The node is missing from its parent's child list" } );
-        return graftText( pParent->_id, writeSubtree( id ), *index + 1 );
+        return graftText( pParent->_id, writeSubtree( id ), *index + 1, true );
     }
 
     string BehaviorTreeEditModel::write() const
@@ -745,7 +754,7 @@ namespace sw::editor
     expected<uint32> BehaviorTreeEditModel::pasteSubtree( uint32 parentID, string_view xmlText, int32 insertIndex )
     {
         expected<uint32> added = edit( "Paste Behavior Subtree", [&]
-        { return graftText( parentID, xmlText, insertIndex ); } );
+        { return graftText( parentID, xmlText, insertIndex, false ); } );
         selectAdded( added );
         return added;
     }

@@ -230,13 +230,14 @@ namespace sw
          */
         [[nodiscard]] bool loadSources( const vector<AssetID>& listAsset );
         /**
-         * @brief `InputMapDef::writeSourceText` 로 만든 파일마다의 글을 묶음 차례로 읽습니다 — `loadSources` 와 같은 규칙이고 디스크를 보지 않는다.
-         * @details 에디터 InputMap 패널이 묶음을 고칠 때의 되돌리기 글이다(파일마다 몫을 그대로 돌려야 저장이 같은 파일로 간다). 실패하면 맵을 비운다.
+         * @brief `InputMapDef::writeSourceText` 로 만든 파일마다의 글을 묶음 차례로 읽습니다. 디스크를 보지 않는다.
+         * @details 에디터 InputMap 패널의 되돌리기 글이다(파일마다 몫을 그대로 돌려야 저장이 같은 파일로 간다). 겹침은 보지 않는다 — 패널은 겹친 바인딩을 알리고 고치게 두므로,
+         *          거절하면 되돌리기가 문서를 잃는다. 실패하면 맵은 부르기 전 그대로다.
          */
         [[nodiscard]] bool loadSourceTexts( const vector<InputMapSourceText>& listSource );
         /**
          * @brief `InputMapDef::saveToString` 의 글(맵 파일 하나 — `loadFromAsset` 과 같은 형식)을 읽습니다. 읽은 파일은 @p sourceAssetPath 하나다(묶음이 아니다).
-         * @details 에디터 InputMap 패널의 되돌리기가 쓴다. 실패하면 맵은 부르기 전 그대로다(`loadFromAsset` 과 같다).
+         * @details 파일 없이 글로 맵을 만드는 쪽(테스트)이 쓴다. 가상 커서 겹침도 `loadFromAsset` 처럼 거절하므로 편집 중인 맵의 되돌리기는 `loadSourceTexts` 다. 실패하면 맵은 부르기 전 그대로다(`loadFromAsset` 과 같다).
          */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceAssetPath );
         /** @brief 한 프레임의 입력 상태를 평가하고 델리게이트를 디스패치합니다. */
@@ -460,7 +461,7 @@ namespace sw
 
         /** @brief 새로 읽은 정의의 가상 커서 겹침을 보고 끼웁니다. 겹치면 알리고 false 이며 맵은 그대로입니다. */
         [[nodiscard]] bool applyLoadedDef( InputMapDef&& loaded, string_view sourceName );
-        /** @brief `loadSources` · `loadSourceTexts` 의 끝입니다 — 다 읽은 정의의 겹침을 보고 끼웁니다. 읽기(@p bRead)나 검사가 실패면 알리고 맵을 비웁니다(@p sourceName 은 마지막 파일). */
+        /** @brief `loadSources` 의 끝입니다 — 다 읽은 정의의 겹침을 보고 끼웁니다. 읽기(@p bRead)나 검사가 실패면 알리고 맵을 비웁니다(@p sourceName 은 마지막 파일). */
         [[nodiscard]] bool applySourceList( InputMapDef&& loaded, bool bRead, string_view sourceName );
         /** @brief 정의를 고치고 난 뒤의 정리입니다. 액션이나 바인딩이 바뀌었으면 상태를 맞추고 바인딩 번호를 올립니다. */
         void finishDefEdit();

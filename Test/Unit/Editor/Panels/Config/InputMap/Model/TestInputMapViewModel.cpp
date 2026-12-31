@@ -559,6 +559,27 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListUndoTextRoundTrips )
     SW_EXPECT_TRUE( document.captureText() == before );
 }
 
+/** @brief [InputMapViewModelTest] 겹친 바인딩은 알리고 두므로 되돌리기도 겹친 채로 돌려준다(결함: 묶음은 겹침 검사에 져 디스크의 파일로 돌아가 편집을 잃었다) */
+SW_TEST_CASE( InputMapViewModelTest, SourceListUndoTextKeepsAConflict )
+{
+    SW_EXPECT_LOG( "InputMapViewModel.BindingConflictsSameLayer" );
+    const test::ScopedScratchPack pack;
+    SW_REQUIRE_TRUE( Util::declareSourceList( pack ) );
+    InputMapViewModelTestRecorder recorder;
+    InputMapViewModel             document;
+    document.setDocumentEditRecorder( recorder._recorder );
+    SW_REQUIRE_TRUE( document.loadDocument( test::ScopedScratchDomain::makeID( Util::kSourceListRelative ).str() ) == ReadResult::Read );
+    Util::addKeyBinding( document, "UndoFirst", Key::F9 );
+    Util::addKeyBinding( document, "UndoSecond", Key::F9 );
+    const string conflictText = document.captureText();
+
+    SW_REQUIRE_TRUE( document.deleteAction( hashed_string( "UndoSecond" ) ) );
+    SW_REQUIRE_TRUE( document.applyText( conflictText ) );
+    SW_EXPECT_TRUE( document.getInputMap().getDef().hasAction( hashed_string( "UndoFirst" ) ) );
+    SW_EXPECT_TRUE( document.getInputMap().getDef().hasAction( hashed_string( "UndoSecond" ) ) );
+    SW_EXPECT_EQUAL( conflictText, document.captureText() );
+}
+
 // 결함: 묶음을 열 때 목록 파일만 디스크 기준을 떠, 바깥에서 고친 원본을 저장이 말없이 덮었다.
 SW_TEST_CASE( InputMapViewModelTest, SourceListSaveRefusesASourceChangedOutside )
 {

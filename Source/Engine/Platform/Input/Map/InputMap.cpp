@@ -267,19 +267,15 @@ namespace sw
 
     bool InputMap::loadSourceTexts( const vector<InputMapSourceText>& listSource )
     {
-        if ( listSource.empty() )
-        {
-            InputMapInternal::logEmptySourceList();
-            clear();
-            return false;
-        }
         InputMapDef loaded;
-        bool        bRead = true;
+        bool        bRead = listSource.empty() == false;
         for ( size_t index = 0; index < listSource.size() && bRead; ++index )
         {
             bRead = loaded.appendFromDetachedText( listSource[index]._text, listSource[index]._assetPath );
         }
-        return applySourceList( std::move( loaded ), bRead, listSource.back()._assetPath );
+        if ( bRead )
+            setDef( std::move( loaded ) );
+        return bRead;
     }
 
     bool InputMap::applySourceList( InputMapDef&& loaded, bool bRead, string_view sourceName )

@@ -503,6 +503,24 @@ SW_TEST_CASE( TileMapViewModelTest, SnapshotRoundTripRestoresTheMap )
     SW_EXPECT_TRUE( string_view( document.editName().c_str() ) == "Cave" );
 }
 
+/** @brief [TileMapViewModelTest] 편집 칸이 받는 끝값(빈 이름 · 음수 도착 칸)의 글도 읽기가 받는다 */
+SW_TEST_CASE( TileMapViewModelTest, UndoTextWithExtremeValuesIsReadable )
+{
+    TileMapViewModel document;
+    document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
+    Util::selectLayer( document, TileMapViewModel::PaintLayer::Warp );
+    document.editWarpTarget().clear();
+    document.editWarpTileX() = -1;
+    SW_REQUIRE_TRUE( document.applyToolInput( Util::makeBrushInput( 0, 0 ) ) );
+    document.editName().clear();
+    const string snapshot = document.captureText();
+    document.editName()   = "Other";
+    SW_REQUIRE_TRUE( document.applyText( snapshot ) );
+    SW_EXPECT_TRUE( document.editName().empty() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, document.getMap()._listWarp.size() );
+    SW_EXPECT_EQUAL( -1, document.getMap()._listWarp[0]._targetTileX );
+}
+
 // 옛 번호로 다른 레이어를 칠하지 않는다.
 SW_TEST_CASE( TileMapViewModelTest, SnapshotWithoutTheDataLayerGoesBackToFlags )
 {

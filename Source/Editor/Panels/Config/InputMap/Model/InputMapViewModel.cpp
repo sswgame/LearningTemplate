@@ -384,22 +384,15 @@ namespace sw::editor
 
     bool InputMapViewModel::applyText( string_view text )
     {
-        const auto load = [this]( string_view loadedText )
-        {
-            if ( isSourceListPath( _documentPath ) == false )
-                return _pInputMap->loadFromDetachedText( loadedText, _documentPath.c_str() );
-            vector<InputMapSourceText> listSource;
-            return parseSourceListText( loadedText, listSource ) && _pInputMap->loadSourceTexts( listSource );
-        };
-        // 맵 읽기는 일부만 읽힌 채 질 수 있어 전 글을 잡아 둔다. 실패한 되돌리기는 문서를 그대로 둬야 스택이 위치를 지킨다(`CommandStack::undo`).
-        const string before = captureText();
-        if ( load( text ) == false )
-        {
-            // 스스로 만든 글이라 드물다(이유는 읽기가 남겼다). 전 글도 읽지 못하면 일부만 읽힌 맵을 두지 않고 파일에서 다시 읽는다.
-            if ( before.empty() || load( before ) == false )
-                (void)loadDocument( string{ _documentPath } ); // 다시 읽기가 져도 이 적용은 이미 실패다(아래 false)
+        vector<InputMapSourceText> listSource;
+        bool                       bSplit = true;
+        if ( isSourceListPath( _documentPath ) )
+            bSplit = parseSourceListText( text, listSource );
+        else
+            listSource.push_back( InputMapSourceText{ string{ _documentPath }, string{ text } } );
+        // 읽지 못하면 맵은 그대로다 — 실패한 되돌리기는 문서를 그대로 둬야 스택이 위치를 지킨다(`CommandStack::undo`).
+        if ( bSplit == false || _pInputMap->loadSourceTexts( listSource ) == false )
             return false;
-        }
         cancelKeyCapture();
         if ( _pInputMap->getDef().hasAction( hashed_string( _selectedAction.c_str() ) ) == false )
             _selectedAction.clear();
