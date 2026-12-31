@@ -12,6 +12,7 @@
 ## 00. 진행 중인 물결
 
 - 작업자 상한은 8 이다(사용자 결정 2026-12-31, 이 세션 한정. 세션이 끝나면 이 줄을 지운다).
+- 성능을 지금 수준에서 더 줄인다(사용자 지시 2026-12-31). 갈래 `w-perf2-{bake,terrain,vfx,views,edhitch,nav,uihitch}`, 기준 측정은 `LT-wt/notes/perf-par2/budget.log`. 합친 뒤 부하 전체를 다시 잰다.
 - 배포 배치(Ninja-Shipping)로 잰 칸 순서를 적용한다: 형식 7,781 가운데 65 형식에서 528 B 가 준다(목록 `reports/w-padship.md`). 개발 구성 크기가 늘지 않는 순서만 고른다. 빈 형식이 자리를 차지하는 멤버 15 곳(커밋 2fa093dd8fe 본문)도 `SW_NO_UNIQUE_ADDRESS` 로 줄일 수 있는지 함께 본다.
 - 테스트 틀 개편 뒤 `Scripts/verify/Verify.json` 의 `_jobMegabytes`(컴파일 작업 하나의 메모리)를 다시 잰다. 개편 1 ~ 7 단계의 첫 실행 · 시간 측정 · push 는 끝났다(dcd9dc9226c).
 - 커밋 남긴 일 50 은 확인만 남았다: RenderDoc 을 붙인 무인 시나리오에서 `renderdoc.capture` 가 `.rdc` 를 만드는지 본다(`reports/w-left13.md`).
