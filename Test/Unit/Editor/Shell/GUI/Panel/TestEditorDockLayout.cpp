@@ -55,7 +55,9 @@ namespace
         /** @brief 배치를 바꾸고 ImGui 처럼 저장할 때라고 알립니다. */
         static void moveWindow( string_view position )
         {
-            const string text = string( "[Window][Probe]\n" ) + string( position ) + "\nSize=100,100\n";
+            string text{ "[Window][Probe]\n" };
+            text += position;
+            text += "\nSize=100,100\n";
             ImGui::LoadIniSettingsFromMemory( text.c_str(), text.size() );
             ImGui::GetIO().WantSaveIniSettings = true;
         }

@@ -225,7 +225,7 @@ namespace sw::editor
 
     bool EditorDocumentPanel::prepareContentStep()
     {
-        const bool bHoldsEdit = isDocumentDirty() || isSwitchConfirmPending() || getDocumentCommandStack().isEditOpen();
+        const bool bHoldsEdit = isDocumentDirty() || isSwitchConfirmPending() || getEditorDocument().isEditOpen();
         if ( bHoldsEdit )
             return false;
         updateFocusedDocument();

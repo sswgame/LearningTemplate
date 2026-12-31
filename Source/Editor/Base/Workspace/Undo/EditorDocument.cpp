@@ -40,6 +40,11 @@ namespace sw::editor
     EditorDocument::~EditorDocument() = default;
 
     // 되돌리기 · 미저장
+    bool EditorDocument::isEditOpen() const
+    {
+        return _pStack->isEditOpen();
+    }
+
     bool EditorDocument::isUnsaved() const
     {
         return _pStack->isAtSavePoint() == false || _pTextHistory->isHolding();

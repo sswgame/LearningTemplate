@@ -83,6 +83,8 @@ namespace sw::editor
 
         /** @brief 이 문서의 되돌리기 스택입니다. 창에 포커스가 오면 Ctrl+Z 가 이리 간다(`EditorPanel::findPanelCommandStack`). */
         CommandStack& getStack() { return *_pStack; }
+        /** @brief 스택의 편집(트랜잭션 · 상호작용)이 열려 있으면 true 입니다. 패널(뷰 층)은 스택 헤더를 include 하지 않고 이것으로 묻는다. */
+        bool isEditOpen() const;
         /** @brief 이 문서가 읽은(쓴) 파일의 기준을 든 쓰기 문입니다. */
         AssetWriter&       getWriter() { return _writer; }
         const AssetWriter& getWriter() const { return _writer; }
