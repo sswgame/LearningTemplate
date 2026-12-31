@@ -14,6 +14,7 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"

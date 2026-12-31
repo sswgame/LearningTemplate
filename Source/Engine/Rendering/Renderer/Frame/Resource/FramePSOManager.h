@@ -24,6 +24,7 @@ namespace sw
 {
     struct ExtensionProgramDesc;
     struct RenderGraphPassDesc;
+    struct RenderPassTypeKey;
     struct RHICapabilities;
     struct ShaderCompileDesc;
 
@@ -135,8 +136,9 @@ namespace sw
          * @brief 패스 타입에 해당하는 PSO 입니다. 없으면 0 입니다. 프레임 패스(`RenderPassTypeInfo::isFramePass`)는 이 파이프라인이 선언하지 않았으면 0 입니다.
          * @details 파이프라인이 선언한 그래픽스 뷰 패스 종류면 그 종류의 첫 패스 PSO 다(`getPassPSO`) — 종류로만 묻는 쪽(비 가림 · 입자 원본 · 셋업 로그)의 자리다.
          *          패스를 실행하는 쪽은 `getPassPSO` 로 자기 패스의 것을 받는다(같은 종류가 여럿이면 둘째 패스의 PSO 가 다르다).
+         *          열쇠는 `RenderPassTypeKey` 다 — 글자 상수는 해시가 컴파일 때 정해져 프레임마다 intern 하지 않는다(`getComputePSO` · `findOutputPSO` 도 같다).
          */
-        RHIPipelineStateHandle getEnginePSO( const hashed_string& passType ) const;
+        RHIPipelineStateHandle getEnginePSO( RenderPassTypeKey passType ) const;
         /**
          * @brief 파이프라인 그래픽스 패스 @p pass(이 파이프라인 `_listPass` 의 원소)의 PSO 입니다. 없으면(만들지 않은 종류 · 실패 · 다른 파이프라인의 서술) 0 입니다.
          * @details 열쇠는 패스 이름이다(`RenderGraphPassDesc::_name`). 서술 · 머티리얼 필터가 앞 패스와 같으면 그 패스의 PSO 를 함께 쓴다.
@@ -146,7 +148,7 @@ namespace sw
         /**
          * @brief 컴퓨트 패스 타입의 엔진 PSO 와 그 PSO 에서 풀어 둔 매개변수 표입니다(`ComputeShaderParameters::apply` 가 받는다). 없으면 빈 값입니다. 프레임 패스 규칙은 `getEnginePSO` 와 같다.
          */
-        ComputePipeline getComputePSO( const hashed_string& passType ) const;
+        ComputePipeline getComputePSO( RenderPassTypeKey passType ) const;
         /** @brief 파이프라인 컴퓨트 패스(`Compute` · 풀스크린 패스의 컴퓨트 구현) @p passName 의 PSO 와 매개변수 표입니다. 없으면 빈 값입니다. */
         ComputePipeline findPipelineComputePSO( const hashed_string& passName ) const;
         /**
@@ -154,7 +156,7 @@ namespace sw
          * @details 조회만 한다. 패스 실행(태스크 워커) 중에 불리므로 없다고 만들면 안 된다. 셋업에 없는 포맷이면 대신 그리지 않고 멈춘다(`FatalFormat::reportFatalError`) —
          *          돌려준 PSO 는 0 이 아니다. 언리얼이 PSO 초기화자의 RenderTargetFormats 를 바인딩된 타깃에서 뽑아 PSO 캐시 키로 삼는 것과 같다.
          */
-        RHIPipelineStateHandle findOutputPSO( const hashed_string& passType, RHIFormat targetFormat ) const;
+        RHIPipelineStateHandle findOutputPSO( RenderPassTypeKey passType, RHIFormat targetFormat ) const;
 
         /** @brief 서술체 지문 @p descHash(`RHIPipelineStateDesc::computeHash`)의 PSO 상태와 그릴 핸들입니다(조회만, `RenderPSOCache::findGlobalPSO`). */
         [[nodiscard]] RenderPSOCache::PSOLookup findGlobalPSO( uint64 descHash ) const;

@@ -19,6 +19,7 @@
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameAutoExposure.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameUpscale.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 
 namespace sw
 {

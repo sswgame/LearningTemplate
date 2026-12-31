@@ -919,7 +919,7 @@ namespace sw
         return pipeline;
     }
 
-    RHIPipelineStateHandle FramePSOManager::getEnginePSO( const hashed_string& passType ) const
+    RHIPipelineStateHandle FramePSOManager::getEnginePSO( RenderPassTypeKey passType ) const
     {
         // 프레임 패스는 이 파이프라인이 선언했을 때만 있다 — 함께 쓰는 저장소(미리보기 렌더러)에 주 렌더러가 만든 PSO 가 있어도 0 이다.
         // 그래서 "PSO 가 있으면 준비한다" 고 묻는 모든 곳(간접 인자를 컬링에 맡김 · GPU 라이트 그리드 · 볼륨 안개 · 프로브 · 입자 · 깊이 히스토리)이 선언을 따른다.
@@ -932,7 +932,7 @@ namespace sw
         const RenderGraphPassDesc* pPass           = bUniqueViewType ? _impl->_pipeline.findUniquePass( passType ) : nullptr;
         if ( pPass != nullptr && info.isComputePass() == false )
             return getPassPSO( *pPass );
-        return _impl->_pCache->findEnginePSO( passType );
+        return _impl->_pCache->findEnginePSO( info.getNameKey() );
     }
 
     RHIPipelineStateHandle FramePSOManager::getPassPSO( const RenderGraphPassDesc& pass ) const
@@ -949,25 +949,27 @@ namespace sw
         return _impl->_pCache->tryGetPipelinePassPSO( _impl->_listPassPSOOwner[passIndex], pso ) ? pso : RHIPipelineStateHandle{ 0 };
     }
 
-    ComputePipeline FramePSOManager::getComputePSO( const hashed_string& passType ) const
+    ComputePipeline FramePSOManager::getComputePSO( RenderPassTypeKey passType ) const
     {
         // `getEnginePSO` 와 같은 규칙 — 이 파이프라인이 선언하지 않은 프레임 패스는 빈 값이다.
-        if ( RenderPassTypeInfo::find( passType ).isFramePass() && _impl->_pipeline.hasFramePass( passType ) == false )
+        const RenderPassTypeInfo& info = RenderPassTypeInfo::find( passType );
+        if ( info.isFramePass() && _impl->_pipeline.hasFramePass( passType ) == false )
             return ComputePipeline{};
-        return _impl->_pCache->findEngineComputePSO( passType );
+        return _impl->_pCache->findEngineComputePSO( info.getNameKey() );
     }
 
-    RHIPipelineStateHandle FramePSOManager::findOutputPSO( const hashed_string& passType, RHIFormat targetFormat ) const
+    RHIPipelineStateHandle FramePSOManager::findOutputPSO( RenderPassTypeKey passType, RHIFormat targetFormat ) const
     {
+        const hashed_string& typeName = RenderPassTypeInfo::find( passType ).getNameKey();
         // 조회만 한다. 없다고 여기서 만들면 안 된다 — 이 함수는 패스 실행 중 = 태스크 워커에서
         // 불린다. PSO 생성은 장치의 자원 핸들 표(`SlotHandleTable`, 읽기에 락 없음)와 Vulkan 렌더 패스 캐시(락 없음)를 건드리므로, 같은
         // 레벨의 다른 패스가 드로우하며 그 표를 읽는 중이면 레이스다. requireRegistryMutableNow 는 bindless
         // 레지스트리만 감시해서 이 경우를 못 잡는다. 변종은 `createOutputPSOs` 가 셋업에서 만든다.
         // 셋업에 없는 포맷(장치가 알리지 않은 Unknown 포함)의 대상은 설정 결함이다 — 다른 포맷의 PSO · 복사로 대신 그리지 않고 멈춘다(`collectMissingOutputFormats` 의 목록에 더한다).
         RHIPipelineStateHandle pso{ 0 };
-        const bool             bFound = _impl->_pCache->tryGetOutputPSO( passType, targetFormat, pso ) && pso != nullptr;
+        const bool             bFound = _impl->_pCache->tryGetOutputPSO( typeName, targetFormat, pso ) && pso != nullptr;
         if ( bFound == false )
-            FatalFormat::reportFatalError( "Output pass %# has no PSO for target format %# from setup - add the format to collectMissingOutputFormats", passType, static_cast<uint32>( targetFormat ) );
+            FatalFormat::reportFatalError( "Output pass %# has no PSO for target format %# from setup - add the format to collectMissingOutputFormats", typeName, static_cast<uint32>( targetFormat ) );
         return pso;
     }
 

@@ -148,9 +148,10 @@ namespace sw
             const uint32 width  = pState->_pTexture->getWidth();
             const uint32 height = pState->_pTexture->getHeight();
             // 셋업에 없는 포맷은 등록(`CanvasTextureReferences::prepareTargets`)이 거절하고 알렸다 — 다른 포맷의 PSO 로 대신 그리지 않는다.
-            RHIPipelineStateHandle pso{ 0 };
-            const bool             bHasPSO              = psoCache.tryGetOutputPSO( "Canvas", pState->_pTexture->getFormat(), pso );
-            const bool             bInvalidCanvasTarget = bHasPSO == false || pso == nullptr || width == 0 || height == 0;
+            static const hashed_string s_canvasType( "Canvas" );
+            RHIPipelineStateHandle     pso{ 0 };
+            const bool                 bHasPSO              = psoCache.tryGetOutputPSO( s_canvasType, pState->_pTexture->getFormat(), pso );
+            const bool                 bInvalidCanvasTarget = bHasPSO == false || pso == nullptr || width == 0 || height == 0;
             if ( bInvalidCanvasTarget )
                 continue;
             cmd.beginRenderPass( RHIRenderPassBeginInfo::color( texture, RHIRenderPassLoadOp::Clear, target._clearColor ).setExtent( RHIPhysicalExtent{ width, height } ) );

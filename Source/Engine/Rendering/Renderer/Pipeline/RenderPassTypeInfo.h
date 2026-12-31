@@ -431,6 +431,8 @@ namespace sw
         EngineTextureRole getDefaultHistoryRole() const { return _defaultHistoryRole; }
         /** @brief 이 줄의 종류 이름입니다(파이프라인 XML 의 `_type` 철자, intern 한 글이라 프로그램 내내 산다). */
         const utf8* getName() const { return _name.c_str(); }
+        /** @brief 같은 이름의 intern 된 값입니다 — 이름을 열쇠로 둔 저장소를 다시 intern 하지 않고 찾는다. */
+        const hashed_string& getNameKey() const { return _name; }
         /** @brief 표에서 이 줄의 번호입니다. 종류마다 칸 하나인 배열(파이프라인의 조회 표)의 번호다. 저장하지 않는다 — 줄 차례가 바뀌면 달라진다. */
         uint32 getIndex() const { return _index; }
         /**

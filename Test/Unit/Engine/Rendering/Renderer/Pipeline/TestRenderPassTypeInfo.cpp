@@ -302,6 +302,7 @@ SW_TEST_CASE( RenderPassTypeInfoTest, TypesAreFoundByNameKey )
     {
         SW_EXPECT_TRUE( RenderPassTypeInfo::tryGet( hashed_string{ info.getName() } ) == &info );
         SW_EXPECT_TRUE( &listType[info.getIndex()] == &info );
+        SW_EXPECT_TRUE( info.getNameKey() == hashed_string{ info.getName() } ); // PSO 저장소를 이 값으로 찾는다(`FramePSOManager::getEnginePSO`)
     }
     SW_EXPECT_TRUE( RenderPassTypeInfo::find( "GPUCull" ).isFramePass() );                                               // 리터럴 이름은 컴파일 때 해시가 된다
     SW_EXPECT_TRUE( &RenderPassTypeInfo::find( "GPUCull" ) == &RenderPassTypeInfo::find( hashed_string{ "gpucull" } ) ); // XML 의 철자는 대소문자를 가리지 않는다
