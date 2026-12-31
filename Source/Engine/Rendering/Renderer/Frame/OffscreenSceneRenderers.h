@@ -18,9 +18,12 @@
 
 #include "Engine/Base/SceneKey.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class FrameRenderer;
+    class IRHICommandContext;
     class IRHIDevice;
     struct float4;
     struct RenderFramePacket;
@@ -36,6 +39,23 @@ namespace sw
         /** @brief 캡처 씬 키의 표시 비트입니다. 미리보기 씬 키(`SceneSubsystem::getPreviewSceneKey` — 1 부터 센다)와 겹치지 않는 공간이다. */
         static constexpr uint32 kCaptureSceneKeyBit = 0x80000000u;
 
+        /** @brief 새 렌더러가 첫 그림까지 가는 걸음입니다. 미리보기는 프레임마다 한 걸음씩 나아간다(`executePreview`). */
+        ENUM()
+        enum class StartStage : uint8
+        {
+            NotCreated = 0, ///< 렌더러가 없다
+            Created,        ///< 렌더러 · 패스 자원 · 그래프를 세웠다
+            Uploaded,       ///< 씬을 GPU 버퍼에 올렸다
+            Running,        ///< 그린다
+        };
+
+        /** @brief `executePreview` 의 결과입니다. */
+        struct PreviewResult
+        {
+            FrameRenderer* _pRenderer{ nullptr }; ///< 그린 렌더러. 서는 중이거나 그리지 못했으면 nullptr
+            bool           _bStarting{ false };   ///< 첫 그림이 다음 프레임으로 남았다(실패가 아니다)
+        };
+
         OffscreenSceneRenderers();
         ~OffscreenSceneRenderers();
 
@@ -49,6 +69,18 @@ namespace sw
          * @return 그린 렌더러입니다(캡처가 그 첨부를 읽는다). 그리지 못하면 nullptr 입니다(이유는 로그에 남는다).
          */
         FrameRenderer* execute( FrameRenderer& mainRenderer, IRHIDevice* pDevice, RenderFramePacket& packet, const float4& clearColor, const RenderPipelineRequest* pPipeline = nullptr );
+        /**
+         * @brief 미리보기 패킷을 주 파이프라인으로 그립니다(`execute` 와 같은 길). 새 렌더러는 세우기 · 첫 업로드 · 첫 그리기를 프레임에 나눠 합니다.
+         * @details 셋을 한 프레임에 하면 창 하나를 열 때 렌더 스레드가 20 ms 넘게 서고, 창 셋이 함께 열리면 그 몇 배다. 서는 동안 타깃은 지운 색이다.
+         *          그리지 않은 패킷의 씬 차분은 잃지 않는다 — `GPUScene::applyCPUSnapshot` 이 건너뛴 번호를 보고 전체로 맞춘다.
+         * @param inoutStartStepCount 이번 프레임에 남은 걸음 수입니다. 서는 중인 뷰가 나아가면 1 준다(`advanceStart`).
+         */
+        [[nodiscard]] PreviewResult executePreview( FrameRenderer& mainRenderer, IRHIDevice* pDevice, RenderFramePacket& packet, const float4& clearColor, uint32& inoutStartStepCount );
+        /**
+         * @brief @p stage 에서 이번 프레임에 갈 단계입니다. 남은 걸음이 있으면 한 단계 나아가고 @p inoutStartStepCount 를 1 줄입니다.
+         * @details 이미 그리는 렌더러는 걸음을 쓰지 않는다. 무제한(`UINT32_MAX` — 결정적 실행)이면 바로 `Running` 이다.
+         */
+        [[nodiscard]] static StartStage advanceStart( StartStage stage, uint32& inoutStartStepCount );
         /**
          * @brief 씬 캡처 하나에 새 씬 키를 냅니다(하위 렌더러를 캡처끼리 나누지 않는다 — 씬이 다르다). 어느 스레드에서 불러도 된다.
          * @details 씬 키의 주인은 키로 렌더러를 드는 이 표다(프로세스 전역 발급기를 두지 않는다 — 사용자 지적 2026-11-08). 언리얼 씬 캡처도 자기 `FScene` 을 렌더러 모듈이 든다.
@@ -70,7 +102,12 @@ namespace sw
         {
             unique_ptr<FrameRenderer> _renderer; ///< 파이프라인 판은 렌더러가 든다(`FrameRenderer::getPipeline`)
             SceneKey                  _sceneKey{};
+            StartStage                _stage{ StartStage::Created };
         };
+        /** @brief 화면 밖 패킷을 그릴 수 있으면 출력 타깃을 @p clearColor 로 지우고 프레임 기록 컨텍스트를, 아니면 nullptr 을 돌려줍니다. */
+        static IRHICommandContext* clearOutputTarget( const FrameRenderer& mainRenderer, IRHIDevice* pDevice, const RenderFramePacket& packet, const float4& clearColor );
+        /** @brief 씬 @p sceneKey 를 @p pipeline 판으로 그리는 항목입니다. 없으면 nullptr 입니다. */
+        Entry* findEntry( SceneKey sceneKey, const RenderPipelineRequest& pipeline );
         /** @brief (씬 키, 파이프라인)의 렌더러를 찾고 없으면 만듭니다. 만들지 못했으면(이번이든 앞서든) nullptr 이고, 그 (씬, 판)은 지워질 때까지 다시 짓지 않는다. */
         FrameRenderer* getOrCreate( FrameRenderer& mainRenderer, IRHIDevice* pDevice, SceneKey sceneKey, const RenderPipelineRequest* pPipeline );
         /** @brief 항목을 바꾼 뒤 산 수 · 실패 수를 다른 스레드에 공개합니다. */

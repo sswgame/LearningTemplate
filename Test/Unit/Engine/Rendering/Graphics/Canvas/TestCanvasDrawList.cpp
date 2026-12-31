@@ -338,6 +338,44 @@ SW_TEST_CASE( CanvasDrawListTest, DeferredGlyphIsCountedNotDrawn )
     SW_EXPECT_EQUAL( 1u, painter.getDeferredGlyphCount() );
 }
 
+/** @brief [CanvasDrawListTest] 미리 찾아 둔 글리프로 칠하면 캐시에서 찾아 칠한 것과 같은 목록이다 — 없는 글리프(nullptr)는 미룬 수로 세고, 공백은 사각형 없이 하나를 쓴다 */
+SW_TEST_CASE( CanvasDrawListTest, PreparedGlyphsMatchCacheLookup )
+{
+    sw::test::FakeFontRasterizer              rasterizer;
+    const sw::FontFaceID                      face = rasterizer.loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" );
+    sw::GlyphCache                            cache( rasterizer, sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
+    const sw::vector<sw::GlyphCache::Request> listRequest{ sw::GlyphCache::Request{ face, 'A' }, sw::GlyphCache::Request{ face, ' ' }, sw::GlyphCache::Request{ face, 'B' } };
+    sw::vector<const sw::CachedGlyph*>        listGlyph;
+    cache.createGlyphs( sw::span<const sw::GlyphCache::Request>{ listRequest.data(), listRequest.size() }, 1, listGlyph );
+
+    sw::CanvasPainter::GlyphStyle style{};
+    style._fontSize      = static_cast<float32>( cache.getRasterParams()._pixelSize );
+    const auto paintText = [&cache, &listRequest, &style]( sw::CanvasPainter& painter )
+    {
+        for ( const sw::GlyphCache::Request& request : listRequest )
+        {
+            (void)painter.drawGlyph( sw::float2{ 10.0f, 20.0f }, request._face, request._glyphIndex, style, cache, 1 );
+        }
+    };
+    sw::CanvasDrawList looked{};
+    sw::CanvasPainter  cachePainter( looked, 1.0f );
+    paintText( cachePainter );
+
+    sw::CanvasDrawList prepared{};
+    sw::CanvasPainter  preparedPainter( prepared, 1.0f );
+    preparedPainter.setPreparedGlyphs( sw::span<const sw::CachedGlyph* const>{ listGlyph.data(), listGlyph.size() } );
+    paintText( preparedPainter );
+    SW_EXPECT_EQUAL( size_t{ 2 }, prepared._listQuad.size() );
+    SW_EXPECT_TRUE( prepared.isSameContent( looked ) );
+    SW_EXPECT_EQUAL( 0u, preparedPainter.getDeferredGlyphCount() );
+
+    listGlyph[2] = nullptr;
+    preparedPainter.setPreparedGlyphs( sw::span<const sw::CachedGlyph* const>{ listGlyph.data(), listGlyph.size() } );
+    paintText( preparedPainter );
+    SW_EXPECT_EQUAL( size_t{ 3 }, prepared._listQuad.size() );
+    SW_EXPECT_EQUAL( 1u, preparedPainter.getDeferredGlyphCount() );
+}
+
 /**
  * @brief [CanvasDrawListTest] 따로 칠한 목록(위젯 그림 캐시)을 이어 붙이면 가위가 같고 텍스처 합이 넷 안일 때 한 일괄로 합치고 텍스처 번호를 다시 매긴다 —
  *        가위가 다르면 새 일괄이다. 같은 내용 비교(`isSameContent`)는 텍스처 · 사각형 바이트를 본다
@@ -379,6 +417,47 @@ SW_TEST_CASE( CanvasDrawListTest, AppendMergesBatchesAndRemapsTextures )
     SW_EXPECT_TRUE( copy.isSameContent( frame ) );
     copy._listQuad[0]._color._x = 0.5f;
     SW_EXPECT_FALSE( copy.isSameContent( frame ) );
+}
+
+/**
+ * @brief [CanvasDrawListTest] 여럿을 한 번에 채운 목록은 차례로 이어 붙인 목록과 사각형 바이트 · 일괄까지 같다 — 불투명도, 텍스처 한도(넷), 가위, 빈 목록을 섞고, 지난 내용은 남지 않는다
+ * @details 원본이 4096 개를 넘어 작업 풀이 바로 나눈다. 변이: `adjustQuads` 의 번호 다시 매기기나 불투명도를 빼면 진다.
+ */
+SW_TEST_CASE( CanvasDrawListTest, AssignMatchesSequentialAppend )
+{
+    sw::CanvasDrawList arrPiece[7]{};
+    for ( uint32 index = 0; index < 6; ++index ) // 마지막은 빈 목록으로 둔다
+    {
+        sw::CanvasPainter painter( arrPiece[index], 1.0f );
+        if ( index % 3 == 2 )
+            painter.pushClip( sw::float2{}, sw::float2{ 2.0f, 2.0f }, 0.0f );
+        for ( uint32 quad = 0; quad <= index; ++quad )
+        {
+            sw::CanvasBrush brush = CanvasDrawListTestUtil::makeImageBrush( CanvasDrawListTestUtil::makeTexture() );
+            brush._color._w       = 0.8f;
+            painter.fillRect( sw::float2{ static_cast<float32>( quad ) * 0.1f, 0.0f }, sw::float2{ 4.0f, 4.0f }, brush );
+        }
+        painter.fillRect( sw::float2{}, sw::float2{ 4.0f, 4.0f }, sw::CanvasBrush{} ); // 텍스처 없음
+    }
+
+    constexpr uint32                       kSourceCount = 5000;
+    sw::vector<sw::CanvasDrawList::Source> listSource;
+    sw::CanvasDrawList                     expected{};
+    for ( uint32 index = 0; index < kSourceCount; ++index )
+    {
+        const sw::CanvasDrawList::Source source{ &arrPiece[( index / 2 ) % 7], index % 3 == 0 ? 0.5f : 1.0f };
+        listSource.push_back( source );
+        expected.appendDrawList( *source._pList, source._opacity );
+    }
+    sw::CanvasDrawList                       assigned{};
+    sw::vector<sw::CanvasDrawList::QuadCopy> listScratch;
+    assigned.appendDrawList( expected );
+    assigned.appendDrawList( expected ); // 지난 내용이 더 길다
+    assigned.assignDrawLists( sw::span<const sw::CanvasDrawList::Source>{ listSource.data(), listSource.size() }, listScratch );
+    SW_EXPECT_TRUE( assigned.isSameContent( expected ) );
+    assigned.assignDrawLists( sw::span<const sw::CanvasDrawList::Source>{}, listScratch );
+    SW_EXPECT_TRUE( assigned.isEmpty() );
+    SW_EXPECT_TRUE( assigned._listBatch.empty() );
 }
 
 SW_TEST_FILE_END()

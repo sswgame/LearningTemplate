@@ -12,6 +12,7 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Diagnostics/Profiling/ProfilerBackend.h"
@@ -630,10 +631,19 @@ namespace sw
         if ( bCanDrawPreviews )
         {
             SW_PROFILE_SCOPE( "RT.ScenePreviews" );
+            // 새 렌더러가 서는 걸음도 그리는 뷰와 같은 상한을 쓴다(0 은 무제한). 결정적 실행은 만든 프레임에 바로 그린다.
+            const uint32 maxPreviewCount = packet._scenePreviewCount > 0 ? engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._maxPreviewViewsPerFrame : 0u;
+            uint32       startStepCount  = ( maxPreviewCount > 0 ? FrameCountLimit::fromCount( maxPreviewCount ) : FrameCountLimit{} ).getMaxCount();
             for ( uint32 previewIndex = 0; previewIndex < packet._scenePreviewCount && sceneCount < arrReadiness.size(); ++previewIndex )
             {
-                RenderFramePacket&   preview   = *packet._listScenePreview[previewIndex];
-                FrameRenderer* const pRenderer = _bindings._pOffscreenRenderers->execute( *_bindings._pFrameRenderer, _bindings._pDevice, preview, preview._clearColor );
+                RenderFramePacket&                           preview = *packet._listScenePreview[previewIndex];
+                const OffscreenSceneRenderers::PreviewResult result  = _bindings._pOffscreenRenderers->executePreview( *_bindings._pFrameRenderer, _bindings._pDevice, preview, preview._clearColor, startStepCount );
+                if ( result._bStarting )
+                {
+                    arrReadiness[sceneCount++] = SceneReadiness{ preview._sceneKey, 1u, 0u, 0u }; // 첫 그림이 다음 프레임이다 — 남은 일로 센다
+                    continue;
+                }
+                const FrameRenderer* const pRenderer = result._pRenderer;
                 // 실패는 렌더러가 로그로 남기고 타깃은 클리어 색으로 남는다 — 기다려도 나아지지 않으니 남은 일이 아니라 실패로 센다
                 arrReadiness[sceneCount++] = pRenderer != nullptr ? SceneReadiness{ preview._sceneKey, pRenderer->getLastPendingPSOBatchCount() + preview._pendingAssetCount, pRenderer->getLastBuildingPSOBatchCount(), pRenderer->getLastFailedBatchCount() }
                                                                   : SceneReadiness{ preview._sceneKey, 0u, 0u, 1u };

@@ -2,6 +2,7 @@
 
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 
+#include "Core/Log/FatalFormat.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Rendering/Graphics/2D/SlicedSpriteDef.h"
@@ -89,10 +90,11 @@ namespace sw
         : _pDrawList{ &outCanvas }
         , _listTransform{}
         , _listClip{}
+        , _listPreparedGlyph{}
         , _uiScale{ uiScale }
         , _anchor{ constant::InvalidIndex::kUint32 }
         , _deferredGlyphCount{ 0 }
-        , _bGlyphLookupOnly{ SW_FALSE }
+        , _bPreparedGlyphs{ SW_FALSE }
     {
     }
 
@@ -118,6 +120,12 @@ namespace sw
             _listClip.push_back( *state._clip );
         _uiScale = state._uiScale;
         _anchor  = state._anchor;
+    }
+
+    void CanvasPainter::setPreparedGlyphs( span<const CachedGlyph* const> listGlyph )
+    {
+        _listPreparedGlyph = listGlyph;
+        _bPreparedGlyphs   = SW_TRUE;
     }
 
     void CanvasPainter::fillRect( const float2& position, const float2& size, const CanvasBrush& brush )
@@ -189,11 +197,25 @@ namespace sw
 
     bool CanvasPainter::drawGlyph( const float2& origin, FontFaceID face, uint32 glyphIndex, const GlyphStyle& style, GlyphCache& glyphCache, uint64 frameIndex )
     {
-        const GlyphCache::Lookup lookup = _bGlyphLookupOnly == SW_TRUE ? glyphCache.findGlyph( face, glyphIndex ) : glyphCache.getOrCreateGlyph( face, glyphIndex, frameIndex );
-        if ( lookup._status == GlyphLookupStatus::Deferred )
+        const CachedGlyph* pGlyph    = nullptr;
+        bool               bDeferred = false;
+        if ( _bPreparedGlyphs == SW_TRUE )
+        {
+            if ( _listPreparedGlyph.empty() )
+                FatalFormat::reportFatalError( "CanvasPainter::drawGlyph draws more glyphs than setPreparedGlyphs received - the widget must collect every glyph it draws" );
+            pGlyph             = _listPreparedGlyph[0];
+            _listPreparedGlyph = _listPreparedGlyph.subspan( 1 );
+            bDeferred          = pGlyph == nullptr; // 실패한 글리프는 사각형 없는 항목이라 아래에서 걸린다
+        }
+        else
+        {
+            const GlyphCache::Lookup lookup = glyphCache.getOrCreateGlyph( face, glyphIndex, frameIndex );
+            pGlyph                          = lookup._pGlyph;
+            bDeferred                       = lookup._status == GlyphLookupStatus::Deferred;
+        }
+        if ( bDeferred )
             ++_deferredGlyphCount;
-        const CachedGlyph* pGlyph            = lookup._pGlyph;
-        const bool         bGlyphNotDrawable = pGlyph == nullptr || pGlyph->_rect._width == 0 || pGlyph->_rect._height == 0;
+        const bool bGlyphNotDrawable = pGlyph == nullptr || pGlyph->_rect._width == 0 || pGlyph->_rect._height == 0;
         if ( bGlyphNotDrawable )
             return false;
 

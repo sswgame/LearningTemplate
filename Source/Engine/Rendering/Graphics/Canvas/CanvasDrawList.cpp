@@ -3,7 +3,9 @@
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 
 #include "Core/Memory/Memory.h"
+#include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 namespace sw
@@ -46,6 +48,53 @@ namespace sw
                         return false;
                 }
                 return true;
+            }
+
+            /** @brief @p source 의 일괄 @p sourceBatch 를 @p target 의 일괄 끝에 합치거나 새로 열고, 사각형을 @p firstQuad 자리로 옮기는 일을 돌려줍니다. 사각형은 건드리지 않습니다. */
+            static CanvasDrawList::QuadCopy appendBatch( CanvasDrawList& target, const CanvasDrawList& source, const CanvasDrawList::Batch& sourceBatch, float32 opacity, uint32 firstQuad )
+            {
+                CanvasDrawList::QuadCopy copy{};
+                copy._pSourceQuad = source._listQuad.data() + sourceBatch._firstQuad;
+                copy._firstQuad   = firstQuad;
+                copy._quadCount   = sourceBatch._quadCount;
+                copy._opacity     = opacity;
+                bool bMerged      = false;
+                if ( target._listBatch.empty() == false && target._listBatch.back().hasSameScissor( sourceBatch ) )
+                    bMerged = mergeTextures( target._listBatch.back(), sourceBatch, copy._arrTextureSlot );
+                if ( bMerged )
+                {
+                    copy._bRemapTexture = isIdentitySlotMap( copy._arrTextureSlot, sourceBatch._textureCount ) ? SW_FALSE : SW_TRUE;
+                }
+                else
+                {
+                    CanvasDrawList::Batch& batch = target._listBatch.emplace_back( sourceBatch );
+                    batch._firstQuad             = firstQuad;
+                    batch._quadCount             = 0;
+                }
+                target._listBatch.back()._quadCount += sourceBatch._quadCount;
+                return copy;
+            }
+
+            /** @brief 옮긴 사각형(@p pQuad 부터 @p copy 의 수만큼)의 텍스처 번호와 불투명도를 맞춥니다. */
+            static void adjustQuads( const CanvasDrawList::QuadCopy& copy, CanvasQuad* pQuad )
+            {
+                CanvasQuad* const pEnd = pQuad + copy._quadCount;
+                if ( copy._bRemapTexture == SW_TRUE )
+                {
+                    for ( CanvasQuad* pCurrent = pQuad; pCurrent != pEnd; ++pCurrent )
+                    {
+                        if ( pCurrent->_textureSlot != CanvasQuad::kNoTextureSlot )
+                            pCurrent->_textureSlot = copy._arrTextureSlot[pCurrent->_textureSlot];
+                    }
+                }
+                if ( copy._opacity != 1.0f )
+                {
+                    for ( CanvasQuad* pCurrent = pQuad; pCurrent != pEnd; ++pCurrent )
+                    {
+                        pCurrent->_color._w *= copy._opacity;
+                        pCurrent->_borderColor._w *= copy._opacity;
+                    }
+                }
             }
         };
     } // namespace
@@ -101,43 +150,40 @@ namespace sw
         {
             if ( sourceBatch._quadCount == 0 )
                 continue;
-            uint32 arrSlot[Batch::kMaxTextureCount]{};
-            bool   bMerged = false;
-            if ( _listBatch.empty() == false && _listBatch.back().hasSameScissor( sourceBatch ) )
-                bMerged = CanvasDrawListInternal::mergeTextures( _listBatch.back(), sourceBatch, arrSlot );
-            if ( bMerged == false )
-            {
-                Batch& batch     = _listBatch.emplace_back( sourceBatch );
-                batch._firstQuad = static_cast<uint32>( _listQuad.size() );
-                batch._quadCount = 0;
-                for ( uint32 index = 0; index < Batch::kMaxTextureCount; ++index )
-                {
-                    arrSlot[index] = index;
-                }
-            }
-            // 사각형은 통째로 복사하고, 텍스처 번호가 바뀐 배치만 번호를 다시 매긴다(사각형마다 push_back 하지 않는다).
-            const size_t firstNew = _listQuad.size();
+            // 사각형은 통째로 복사하고, 텍스처 번호 · 불투명도가 바뀌는 일괄만 고친다(사각형마다 push_back 하지 않는다).
+            const size_t   firstNew = _listQuad.size();
+            const QuadCopy copy     = CanvasDrawListInternal::appendBatch( *this, source, sourceBatch, opacity, static_cast<uint32>( firstNew ) );
             _listQuad.insert( _listQuad.end(), source._listQuad.begin() + sourceBatch._firstQuad,
                               source._listQuad.begin() + sourceBatch._firstQuad + sourceBatch._quadCount );
-            if ( CanvasDrawListInternal::isIdentitySlotMap( arrSlot, sourceBatch._textureCount ) == false )
-            {
-                for ( size_t quadIndex = firstNew; quadIndex < _listQuad.size(); ++quadIndex )
-                {
-                    CanvasQuad& quad = _listQuad[quadIndex];
-                    if ( quad._textureSlot != CanvasQuad::kNoTextureSlot )
-                        quad._textureSlot = arrSlot[quad._textureSlot];
-                }
-            }
-            if ( opacity != 1.0f )
-            {
-                for ( size_t quadIndex = firstNew; quadIndex < _listQuad.size(); ++quadIndex )
-                {
-                    _listQuad[quadIndex]._color._w *= opacity;
-                    _listQuad[quadIndex]._borderColor._w *= opacity;
-                }
-            }
-            _listBatch.back()._quadCount += sourceBatch._quadCount;
+            CanvasDrawListInternal::adjustQuads( copy, _listQuad.data() + firstNew );
         }
+    }
+
+    void CanvasDrawList::assignDrawLists( span<const Source> listSource, vector<QuadCopy>& inoutListScratch )
+    {
+        _listBatch.clear();
+        inoutListScratch.clear();
+        uint32 quadCount = 0;
+        for ( const Source& source : listSource )
+        {
+            for ( const Batch& sourceBatch : source._pList->_listBatch )
+            {
+                if ( sourceBatch._quadCount == 0 )
+                    continue;
+                inoutListScratch.push_back( CanvasDrawListInternal::appendBatch( *this, *source._pList, sourceBatch, source._opacity, quadCount ) );
+                quadCount += sourceBatch._quadCount;
+            }
+        }
+        _listQuad.resize( quadCount );
+        // 본문이 읽는 것은 원본 사각형이고, 쓰는 것은 제 구간의 사각형뿐이다. 컨테이너는 넘기지 않는다.
+        CanvasQuad* const pTarget = _listQuad.data();
+        EngineThreadAccess::parallelFor( span<QuadCopy>( inoutListScratch ), ParallelSchedule::byCost(), [pTarget]( uint32 /*index*/, QuadCopy& copy )
+        {
+            CanvasQuad* const pQuad = pTarget + copy._firstQuad;
+            Memory::copy( pQuad, copy._pSourceQuad, copy._quadCount * sizeof( CanvasQuad ) );
+            CanvasDrawListInternal::adjustQuads( copy, pQuad );
+        } );
+        inoutListScratch.clear();
     }
 
     bool CanvasDrawList::isSameContent( const CanvasDrawList& other ) const
