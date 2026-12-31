@@ -36,6 +36,7 @@ namespace sw::editor
     GameViewPanel::GameViewPanel()
         : _model{}
         , _devOverlayImage{ EditorViewImageUse::Overlay }
+        , _pixelProbe{}
     {
     }
 
@@ -117,7 +118,11 @@ namespace sw::editor
             EditorWidgets::dummy( EditorSize::measured( MathUtil::max( imageSize.x, 1.0f ), MathUtil::max( imageSize.y, 1.0f ) ) );
         }
         if ( bCanDrawGameImage )
+        {
+            const bool bImageHovered = ImGui::IsItemHovered();
             drawDevOverlay( float2{ imagePosition.x, imagePosition.y }, float2{ imageSize.x, imageSize.y } );
+            _pixelProbe.draw( float2{ imagePosition.x, imagePosition.y }, float2{ imageSize.x, imageSize.y }, bImageHovered, true ); // 보이는 게임 뷰는 늘 주 시점이다
+        }
         EditorAutomationTags::record( "gameView.canvas" );
 
         // 게임 카메라가 없으면(꺼짐 · 지움) 그릴 눈이 없다 — 지난 이미지 위에 안내를 띄운다(유니티 "No cameras rendering").
@@ -175,6 +180,9 @@ namespace sw::editor
                                               "Debug draw in the game view - lines, spheres and text from DebugDrawQueueSubsystem (authority ghosts too). Sent to net play children" } ) )
                 GameViewModel::setDebugDrawShown( bDebugDrawShown == false );
             EditorAutomationTags::record( "gameView.debugDraw" );
+
+            ImGui::SameLine();
+            _pixelProbe.drawToggle( "gameView.pixelProbe" );
 
             if ( EditorWidgets::drawInlineButton( EditorWidgets::ButtonDesc::labeled( EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Camera" ), "##GameViewScreenshot" ), SW_LOCKEY( "EditorScene", "GameViewScreenshot" ) ) ) )
                 EditorViewSurface::captureScreenshot( EditorViewType::Game );

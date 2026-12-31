@@ -20,6 +20,9 @@ namespace sw
      */
     struct RenderTargetInfo
     {
+        /** @brief 깊이로 붙인 패스의 이름 뒤에 다는 글입니다(`_listProducer`). */
+        static constexpr const utf8* kDepthProducerSuffix = " (depth)";
+
         string           _name;         ///< 파이프라인 XML 의 첨부 이름(검색 키이기도 합니다)
         RHITextureHandle _texture{ 0 }; ///< RHI 텍스처 핸들(generation 이 들어 있어 죽은 핸들은 걸러집니다)
         uint32           _width{ 0 };

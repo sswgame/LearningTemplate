@@ -49,7 +49,7 @@ SW_TEST_CASE( RenderTargetRegistryTest, OnlyPublishedHandlesAreReadable )
 SW_TEST_CASE( RenderTargetRegistryTest, ReadbackWaitsForAFrameThatKeepsTheExtractedTarget )
 {
     RenderTargetRegistrySubsystem registry;
-    SW_EXPECT_TRUE( registry.beginFrame() == hashed_string{} );
+    SW_EXPECT_TRUE( registry.beginFrame()._extractedTarget == hashed_string{} );
 
     registry.setExtractedTarget( "TonemapColor" );
     const uint32     serial = registry.requestReadback( RHITextureHandle{ 7 }, 0 );
@@ -58,15 +58,77 @@ SW_TEST_CASE( RenderTargetRegistryTest, ReadbackWaitsForAFrameThatKeepsTheExtrac
     uint32           takenSerial = 0;
     SW_EXPECT_FALSE( registry.takeReadbackRequest( texture, mip, takenSerial ) );
 
-    SW_EXPECT_TRUE( registry.beginFrame() == hashed_string( "TonemapColor" ) );
+    SW_EXPECT_TRUE( registry.beginFrame()._extractedTarget == hashed_string( "TonemapColor" ) );
     SW_REQUIRE_TRUE( registry.takeReadbackRequest( texture, mip, takenSerial ) );
     SW_EXPECT_EQUAL( serial, takenSerial );
 
     for ( uint32 frame = 1; frame < RenderTargetRegistrySubsystem::kExtractedTargetFrames; ++frame )
     {
-        SW_EXPECT_TRUE( registry.beginFrame() == hashed_string( "TonemapColor" ) );
+        SW_EXPECT_TRUE( registry.beginFrame()._extractedTarget == hashed_string( "TonemapColor" ) );
     }
-    SW_EXPECT_TRUE( registry.beginFrame() == hashed_string{} );
+    SW_EXPECT_TRUE( registry.beginFrame()._extractedTarget == hashed_string{} );
+}
+
+/**
+ * @brief [RenderTargetRegistryTest] 창 둘이 낸 읽기 요청은 온 차례대로 처리되고 저마다 제 번호의 결과를 받으며, 찾아가지 않은 결과는 버려진다
+ * @details 렌더 타깃 창과 씬 뷰의 픽셀 값이 함께 읽는다. 요청 · 결과가 한 칸이면 뒤 요청이 앞 요청을 덮어 앞 창이 끝없이 기다린다.
+ */
+SW_TEST_CASE( RenderTargetRegistryTest, EveryReaderGetsItsOwnReadback )
+{
+    RenderTargetRegistrySubsystem registry;
+    const uint32                  firstSerial  = registry.requestReadback( RHITextureHandle{ 7 }, 0 );
+    const uint32                  secondSerial = registry.requestReadback( RHITextureHandle{ 9 }, 1 );
+    SW_EXPECT_TRUE( registry.beginFrame()._extractedTarget == hashed_string{} );
+
+    RenderTargetReadback received;
+    for ( const uint32 expectedSerial : { firstSerial, secondSerial } )
+    {
+        RenderTargetReadback readback;
+        SW_REQUIRE_TRUE( registry.takeReadbackRequest( readback._texture, readback._mip, readback._serial ) );
+        SW_EXPECT_EQUAL( expectedSerial, readback._serial );
+        SW_EXPECT_TRUE( registry.takeReadback( expectedSerial, received ) == AsyncLoadState::Pending );
+        registry.publishReadback( std::move( readback ) );
+    }
+
+    SW_REQUIRE_TRUE( registry.takeReadback( firstSerial, received ) == AsyncLoadState::Ready );
+    SW_EXPECT_TRUE( received._texture == RHITextureHandle{ 7 } );
+    SW_EXPECT_TRUE( registry.takeReadback( firstSerial, received ) == AsyncLoadState::Failed );
+
+    for ( uint32 frame = 0; frame < RenderTargetRegistrySubsystem::kExtractedTargetFrames; ++frame )
+    {
+        SW_EXPECT_TRUE( registry.beginFrame()._extractedTarget == hashed_string{} );
+    }
+    SW_EXPECT_TRUE( registry.takeReadback( secondSerial, received ) == AsyncLoadState::Failed );
+}
+
+/** @brief [RenderTargetRegistryTest] 패스 사본은 첨부 목록 뒤에 이어지고 첨부를 놓아도 남으며, 이름에서 첨부와 패스를 되찾는다 */
+SW_TEST_CASE( RenderTargetRegistryTest, PassCapturesFollowTheAttachments )
+{
+    RenderTargetRegistrySubsystem registry;
+    vector<RenderTargetInfo>      listTarget( 1 );
+    listTarget[0]._name    = "GBufferNormal";
+    listTarget[0]._texture = RHITextureHandle{ 7 };
+    vector<RenderTargetInfo> listCapture( 1 );
+    listCapture[0]._name    = RenderTargetRegistrySubsystem::CaptureName{ "GBufferNormal", "GBuffer" }.makeText();
+    listCapture[0]._texture = RHITextureHandle{ 9 };
+    registry.publish( listTarget, { "GBuffer" } );
+    registry.publishCaptures( listCapture );
+
+    vector<RenderTargetInfo> listShown;
+    registry.snapshot( listShown );
+    SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listShown.size() ) );
+    const RenderTargetRegistrySubsystem::CaptureName name = RenderTargetRegistrySubsystem::CaptureName::parse( listShown[1]._name );
+    SW_EXPECT_TRUE( name._attachment == "GBufferNormal" );
+    SW_EXPECT_TRUE( name._pass == "GBuffer" );
+    SW_EXPECT_TRUE( RenderTargetRegistrySubsystem::CaptureName::parse( listShown[0]._name )._pass.empty() );
+
+    registry.clear();
+    SW_EXPECT_FALSE( registry.isPublished( RHITextureHandle{ 7 } ) );
+    SW_EXPECT_TRUE( registry.isPublished( RHITextureHandle{ 9 } ) );
+
+    registry.setCapturedPass( "GBuffer" );
+    SW_EXPECT_TRUE( registry.getCapturedPass() == "GBuffer" );
+    SW_EXPECT_TRUE( registry.beginFrame()._capturedPass == hashed_string( "GBuffer" ) );
 }
 
 SW_TEST_FILE_END()

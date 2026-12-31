@@ -825,6 +825,7 @@ namespace sw
             { cbname::kRootConstants, sizeof( shadermath::RHIContractRootConstants ), "engine/shaders/common/rhi_contract.hlsl" },
             // 숫자 줄 — C++ 쪽 static_assert 가 본다(단어 하나 · 단어 배열 패커 · 에디터 셰이더)
             { cbname::kRootConstants, 4, "engine/shaders/post/depth_history.hlsl" }, // FramePassExecutor::drawDepthCopy
+            { cbname::kRootConstants, 4, "engine/shaders/common/stencil_bit.hlsl" }, // PassCapture::record(개발 도구)
             { cbname::kRootConstants, 44, "engine/shaders/post/layer_bake.hlsl" }, // TextureLayerBakeConstants
             { cbname::kRootConstants, 4, "engine/shaders/sprite/canvas_marker.hlsl" }, // CanvasRenderer::MarkerProjection
             { cbname::kRootConstants, 4, "engine/shaders/effects/vfx_particle_sort.hlsl" }, // VFXGPUSimulation::recordSort

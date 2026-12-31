@@ -33,6 +33,18 @@ namespace sw::editor
             EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFitViewTarget( type, width, height ) );
     }
 
+    void* EditorViewSurface::fitPreviewTarget( uint32 targetID, uint32 width, uint32 height )
+    {
+        const EditorRenderViewSubsystem* const pViews = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
+        if ( pViews == nullptr )
+            return nullptr;
+        const EditorRenderViewSubsystem::PreviewTargetState* const pTarget   = pViews->findUIPreviewTargetState( targetID );
+        const bool                                                 bNeedsFit = pTarget == nullptr || EditorViewRect::needsResize( pTarget->_state._requestedWidth, pTarget->_state._requestedHeight, width, height );
+        if ( bNeedsFit )
+            EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFitPreviewTarget( targetID, width, height ) );
+        return pTarget != nullptr ? pTarget->_state._pTextureID : nullptr;
+    }
+
     void EditorViewSurface::markDrawn( EditorViewType type, const float2& imageClientPosition )
     {
         EditorRenderViewSubsystem* const pViews = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();

@@ -9,6 +9,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Panels/Diagnostics/RenderTarget/Model/RenderTargetViewModel.h"
+#include "Editor/Panels/Diagnostics/RenderTarget/PassOutputGrid.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
 
@@ -20,6 +21,7 @@ namespace sw::editor
      * @details "지금 G버퍼에 무엇이 들어 있는지" 를 앱을 다시 띄우지 않고 확인할 수 있다. 앱 밖에서는 `-gv_screenshotAttachment` 로
      *          PPM 을 한 장 찍는다. RGBA 그대로 볼 때는 GPU 텍스처를 그대로 보여 주고, 채널 하나, 깊이(선형화), 픽셀 값은 렌더 스레드가
      *          CPU 로 읽은 스냅샷으로 본다. 스냅샷은 타깃을 고를 때, Refresh 할 때, Auto 일 때 다시 읽는다.
+     *          나눠 보기(`PassOutputGrid`)는 패스 하나의 출력을 한 화면에 늘어놓고, 그림을 누르면 그 타깃 하나를 연다.
      * @note 목록 · 스냅샷 · 텍스처 등록은 `RenderTargetViewModel` 이 맡고 이 창은 `RenderTargetViewState` 만 그린다(MVVM 계약).
      */
     class RenderTargetPanel : public EditorPanel
@@ -62,6 +64,8 @@ namespace sw::editor
         uint32 getHistogramCount() const { return _viewState._bHasHistogram != SW_FALSE ? _viewState._histogram._countedCount : 0u; }
         /** @brief 값 범위를 고정해 보면 true 입니다. */
         bool isValueRangeFixed() const { return _viewState._viewParams._bFixedRange != SW_FALSE; }
+        /** @brief 나눠 보는 패스 출력의 그림 수입니다(감시 값 `Editor.RenderTargetPassOutputCount`). 나눠 보기를 껐으면 0 입니다. */
+        uint32 getPassOutputCount() const { return _bPassOutputsShown != SW_FALSE ? _passOutputGrid.getTileCount() : 0u; }
 
     protected:
         /** @brief 목록, 검색, 미리보기를 그립니다. */
@@ -93,8 +97,10 @@ namespace sw::editor
         RenderTargetViewModel                   _viewModel;
         RenderTargetViewState                   _viewState; ///< 프레임마다 `gather` 가 채운다
         RenderTargetInspectedPixel              _probe;     ///< 툴팁 픽셀 읽기 버퍼(풀어낸 값 목록을 다시 쓴다)
+        PassOutputGrid                          _passOutputGrid;
         fixed_string<constant::buffer::kMax128> _searchFilter;
         /** @brief 미리보기 확대 배율입니다. 0 이면 창에 맞춥니다. */
         float32 _previewZoom;
+        uint8   _bPassOutputsShown : 1; ///< 타깃 하나 대신 패스 하나의 출력을 나눠 본다
     };
 } // namespace sw::editor

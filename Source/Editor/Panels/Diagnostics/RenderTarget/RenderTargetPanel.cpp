@@ -8,6 +8,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
@@ -51,14 +52,17 @@ namespace sw::editor
         , _viewModel{}
         , _viewState{}
         , _probe{}
+        , _passOutputGrid{}
         , _searchFilter{}
         , _previewZoom{ 0.0f } // 0 = 창에 맞춤
+        , _bPassOutputsShown{ SW_FALSE }
     {
     }
 
     void RenderTargetPanel::shutdown()
     {
         _viewModel.shutdown();
+        _passOutputGrid.shutdown();
     }
 
     bool RenderTargetPanel::isSelectedDepth() const
@@ -97,6 +101,15 @@ namespace sw::editor
             _viewModel.setAutoRefresh( bAuto );
         EditorAutomationTags::record( "renderTargets.auto" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorRenderTarget", "AutoRefreshTip" ) );
+
+        EditorChrome::sameLineIfFits( ImGui::GetFrameHeight() );
+        if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##passOutputs", _bPassOutputsShown != SW_FALSE, SW_EDITOR_ICON( "ViewTiles" ), SW_LOCKEY( "EditorRenderTarget", "PassOutputsTip" ) } ) )
+        {
+            _bPassOutputsShown = _bPassOutputsShown != SW_FALSE ? SW_FALSE : SW_TRUE;
+            if ( _bPassOutputsShown == SW_FALSE )
+                _passOutputGrid.shutdown();
+        }
+        EditorAutomationTags::record( "renderTargets.passOutputs" );
     }
 
     void RenderTargetPanel::drawTargetList()
@@ -283,8 +296,8 @@ namespace sw::editor
                 _viewModel.setStopAfterPass( string{} );
             for ( const string& producer : selected._listProducer )
             {
-                // 깊이로 붙인 패스는 이름 끝에 " (depth)" 가 있다 — 멈춤은 패스 이름으로 듣는다.
-                const size_t suffix   = producer.find( " (" );
+                // 깊이로 붙인 패스는 이름 끝에 꼬리가 있다 — 멈춤은 패스 이름으로 듣는다.
+                const size_t suffix   = producer.find( RenderTargetInfo::kDepthProducerSuffix );
                 const string passName = suffix == string::npos ? producer : producer.substr( 0, suffix );
                 if ( EditorWidgets::drawSelectable( { producer.c_str(), bStopped && stop._stopPass == passName } ) )
                     _viewModel.setStopAfterPass( passName );
@@ -445,6 +458,16 @@ namespace sw::editor
         ImGui::Separator();
         drawTargetList();
         ImGui::SameLine();
-        drawPreview();
+        if ( _bPassOutputsShown == SW_FALSE )
+        {
+            drawPreview();
+            return;
+        }
+        if ( const optional<string> clickedTarget = _passOutputGrid.draw() )
+        {
+            _viewModel.selectTarget( *clickedTarget );
+            _bPassOutputsShown = SW_FALSE;
+            _passOutputGrid.shutdown();
+        }
     }
 } // namespace sw::editor

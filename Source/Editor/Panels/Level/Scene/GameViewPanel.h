@@ -7,6 +7,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Base/Workspace/Layout/EditorPanelID.h"
+#include "Editor/Panels/Diagnostics/RenderTarget/PassOutputGrid.h"
 #include "Editor/Panels/Level/Scene/Model/GameViewModel.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
 #include "Editor/Shell/GUI/Panel/EditorViewSurface.h"
@@ -66,5 +67,6 @@ namespace sw::editor
         PROPERTY( NoSave )
         GameViewModel               _model;           ///< 자체 테스트가 개발 구성 칸으로 읽는다
         EditorViewImageRegistration _devOverlayImage; ///< 개발 겹치기 텍스처의 ImGui 등록(이 패널 소유)
+        PassOutputPixelProbe        _pixelProbe;
     };
 } // namespace sw::editor

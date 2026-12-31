@@ -7,16 +7,19 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Tools/Client/DebugDraw/DebugDrawOcclusion.h"
 #include "Dev/Tools/Console/DebugOverlaySubsystem.h"
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/View/EditorCamera.h"
+#include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 
+#include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 
@@ -49,7 +52,11 @@ namespace sw::editor
                 // 펼치는 규칙(구는 축마다 대원 하나, 2D 뷰는 XY 원 하나)은 큐 한 곳에 있다. 게임 뷰 겹치기(DebugDrawCanvasOverlay)와 같은 선분을 그린다.
                 vector<DebugLine>& listDebugLine = args._pTools->getDebugLineScratch();
                 listDebugLine.clear();
-                args._pDebugDrawQueue->appendVisibleSegments( args._cameraDimension, listDebugLine );
+                // 가림 타일은 주 시점 것이다. 게임 뷰가 함께 보이면 씬 뷰는 다른 눈이라 가리지 않는다(`FrameViewports::isSceneViewMain`).
+                const EditorRenderViewSubsystem* const pViews         = editor::EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>();
+                const bool                             bSceneViewMain = pViews != nullptr && pViews->isViewRequested( EditorViewType::Game ) == false;
+                const DebugDrawOcclusion               occlusion( *args._pDebugDrawQueue, bSceneViewMain ? DebugDrawOcclusion::findMainViewSnapshot() : nullptr );
+                occlusion.appendVisibleSegments( args._cameraDimension, listDebugLine );
                 for ( const DebugLine& debugLine : listDebugLine )
                 {
                     EditorVisualizerLine line{};
@@ -61,6 +68,8 @@ namespace sw::editor
                 }
                 for ( const DebugDrawQueueSubsystem::Text& text : args._pDebugDrawQueue->getVisibleTexts() )
                 {
+                    if ( occlusion.isOccluded( text._category, text._position ) )
+                        continue;
                     outDrawList._listText.push_back( EditorVisualizerDrawList::Text{ text._position, text._color, text._text, EditorVisualizerStatSlot::DebugDraw } );
                 }
             }
