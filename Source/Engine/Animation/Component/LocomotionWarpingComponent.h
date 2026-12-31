@@ -106,6 +106,7 @@ namespace sw
         PROPERTY( Category = "Orientation", DisplayName = "Bones", Tooltip = "Bones turned around the character up axis and their share" )
         vector<LocomotionOrientationBone> _listOrientationBone{};
 
+        PROPERTY( NoSave )
         vector<ResolvedBone> _listResolvedBone; ///< `_listOrientationBone` 과 같은 자리
         IdentityToken        _boundSkeletonID;  ///< `_listResolvedBone` 을 푼 스켈레톤의 내용 토큰
 

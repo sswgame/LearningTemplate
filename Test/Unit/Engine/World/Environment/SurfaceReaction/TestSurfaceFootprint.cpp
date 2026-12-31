@@ -272,7 +272,7 @@ SW_TEST_CASE( SurfaceFootprintTest, WetFeetLeaveFadingWetPrintsThatDry )
 
     const vector<SurfaceDeformLayer::Mark> listMark = test::SurfaceDeformSubsystemTestAccess::takeMarks( manager );
     SW_REQUIRE_EQUAL( static_cast<size_t>( pTable->_wetFeetSteps - 1 ), listMark.size() );
-    float32 lastAmount = MathUtil::kMaxFloat32;
+    float32 lastAmount = 2.0f; // 자국의 진하기는 1 이하다
     for ( size_t index = 0; index < listMark.size(); ++index )
     {
         const SurfaceDeformLayer::Mark& print = listMark[index];
