@@ -1,7 +1,7 @@
 /**
  * @file GPUBatchMembershipPatch.h
  * @brief 그리는 차례 목록(`GPUInstanceOrder`)과, 배치 순서를 그대로 두고 배치의 구성원만 바꾸는 한 빌드의 변경(빠지는 칸 · 들어오는 칸)을 그 목록 · 배치 구간에 반영하는 규칙입니다.
- * @details 빌더(`GPUSceneBuilder::patchBatchMembership`)가 불투명 후보가 배치에 드나들기만 한 빌드에서 쓴다 — 다시 나누기(정렬)와 전체 방출 없이
+ * @details 빌더(`GPUSceneBuilder::patchBatchMembership`)가 후보가 배치에 드나들기만 한 빌드에서 쓴다 — 다시 나누기(정렬)와 전체 방출 없이
  *          배치마다 남은 구성원과 들어온 구성원을 칸 순으로 섞는다(언리얼 FScene 의 프리미티브 더하기 · 빼기, 유니티 GPU Resident Drawer 의 배치 인스턴스 목록).
  *          배치 번호가 그대로라 칸 순 인스턴스 배열의 다른 칸(배치 번호)은 바뀌지 않는다(배치가 생기거나 비면 빌더가 이어서 `reorderOpaqueBatches` 로 배치를 줄 세운다). 씬 · 머티리얼을 모르는 규칙만 따로 두어 단위 테스트가 직접 본다.
  */
@@ -87,6 +87,8 @@ namespace sw
         void markLeave( uint32 batchIndex, uint32 slot );
         /** @brief 칸 @p slot 이 배치 @p batchIndex 에 들어갑니다. */
         void addEnter( uint32 batchIndex, uint32 slot );
+        /** @brief 투명 칸 @p slot 이 드나든다고 표시만 합니다. 투명 꼬리는 깊이 순이라 부른 쪽이 다시 붙이므로 `rewriteOrder` 는 이 칸을 보지 않습니다. */
+        void markTransparent( uint32 slot, GPUBatchMemberFlag flag );
         /** @brief 칸마다의 표시(`GPUBatchMemberFlag`)입니다. 칸 수만큼입니다. */
         const vector<GPUBatchMemberFlag>& getFlags() const { return _listFlag; }
         /** @brief 들어오는 칸입니다(`rewriteOrder` 뒤에는 배치 번호 오름차순). */
@@ -108,6 +110,7 @@ namespace sw
         vector<GPUBatchMemberFlag> _listFlag;
         vector<MemberEntry>        _listEnter;
         vector<MemberEntry>        _listLeave;
+        vector<uint32>             _listTransparentSlot; ///< `markTransparent` 가 표시한 칸(다음 `reset` 이 표시를 되돌린다)
         /// @brief `rewriteOrder` 가 새 차례를 짓는 작업 배열과 바뀐 구간입니다(프레임마다 할당하지 않는다).
         vector<uint32>                _listScratchOrder;
         vector<GPUInstanceDirtyRange> _listScratchChanged;
