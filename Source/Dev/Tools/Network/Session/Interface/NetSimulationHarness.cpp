@@ -102,6 +102,7 @@ namespace sw
         , _pSceneSource{ pBorrowedScene != nullptr ? pSceneSource : nullptr }
         , _pScene{ pBorrowedScene != nullptr ? pBorrowedScene : _pOwnedScene.get() }
         , _pSession{}
+        , _preload{}
         , _listEvent{}
         , _worldIndex{ worldIndex }
         , _localTick{ 0 }
@@ -152,8 +153,19 @@ namespace sw
             SW_LOG_ERROR_ID( "NetSimulationHarness.NetSimulationWorldCould", "Net sim world %# could not bind its net link", _worldIndex );
         if ( pGame != nullptr )
             _pSession = pGame->createSession( *this );
+        (void)advanceStart(); // 읽을 것이 남았으면 `NetSimulationHarness::step` 이 잇는다
+    }
+
+    bool NetSimulationWorld::advanceStart()
+    {
+        GameObjectManager& manager = getObjectManager();
+        if ( manager.hasBegunPlay() )
+            return true;
+        if ( _pSceneSource != nullptr && _preload.updateForPlay( *_pScene ) == false )
+            return false;
         // 에디터가 도는 중에 월드 여럿이 한 프레임에 선다 — 효과 풀 채우기 같은 시작 조각은 월드의 틱이 나눠 잇는다.
-        getObjectManager().beginPlayInTicks( getObjectManager().makeStartPieceBudget() );
+        manager.beginPlayInTicks( manager.makeStartPieceBudget() );
+        return true;
     }
 
     void NetSimulationWorld::update( float32 deltaTime )
@@ -189,6 +201,7 @@ namespace sw
             manager.update( GameSeconds{} ); // 끝난 플레이의 물리 바디를 해제한다
         }
         _pSession.reset();
+        _preload.release();
         manager.getSubsystem<SceneNetContextSubsystem>().unlink();
         if ( _pSceneSource != nullptr )
             _pSceneSource->releaseScene( *_pScene );
@@ -411,6 +424,14 @@ namespace sw
     void NetSimulationHarness::step()
     {
         if ( _pServer == nullptr )
+            return;
+        // 한 월드라도 읽는 중이면 모두 기다린다 — 먼저 돌리면 늦은 월드가 들어오는 틱이 읽기 속도에 달려, 같은 시드가 같은 결과를 내지 않는다.
+        bool bEveryWorldStarted = _pServer->advanceStart();
+        for ( unique_ptr<NetSimulationWorld>& pWorld : _listClient )
+        {
+            bEveryWorldStarted = pWorld->advanceStart() && bEveryWorldStarted;
+        }
+        if ( bEveryWorldStarted == false )
             return;
         _bStepping = SW_TRUE;
         ++_tick;

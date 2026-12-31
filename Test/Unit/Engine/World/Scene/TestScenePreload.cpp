@@ -9,9 +9,7 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
-#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
-#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
@@ -22,26 +20,9 @@
 #include "Engine/World/Scene/ScenePreloadList.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-
-namespace sw
-{
-    /** @brief 프리팹을 가리키는 칸을 가진 컴포넌트입니다 — 씬의 미리 읽기 모음(`Scene::collectPreloadAssetPaths`)이 컴포넌트 칸을 보는지 본다. */
-    REFLECT( HideInMenu )
-    struct PreloadRefTestComponent : public Component
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        AssetRef<PrefabAsset> _prefab;
-
-        explicit PreloadRefTestComponent( GameObject& owner )
-            : Component{ owner }
-        {
-        }
-    };
-} // namespace sw
+#include "Unit/Engine/World/Scene/PreloadRefTestComponent.h"
 
 SW_TEST_FILE_BEGIN( TestScenePreload )
 
@@ -49,9 +30,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 아무것도 가리키지 않는 프리팹입니다. */
-    constexpr const utf8* kPlainPrefabXML = "<Prefab formatVersion=\"0\" name=\"Part\"><GameObject _schemaVersion=\"0\" _name=\"Part\" _bActive=\"true\"><_listComponent>"
-                                            "<SceneComponent _localID=\"1\" /></_listComponent></GameObject></Prefab>";
+    constexpr const utf8* kPlainPrefabXML = PreloadRefTestComponent::kPlainPrefabXML;
 } // namespace
 
 /**
@@ -398,6 +377,54 @@ SW_TEST_CASE( ScenePreloadTest, SceneRegistersOnlyAfterItsAssetsAreCached )
     SW_EXPECT_TRUE( prefabs.isCached( partID ) );
 }
 
-SW_TEST_FILE_END()
+/**
+ * @brief [ScenePreloadTest] 이미 열린 씬의 플레이 시작은 그 씬이 쓸 에셋이 캐시에 든 뒤에야 된다고 답하고, 끄면 붙든 것을 놓아 다음 물음이 다시 모은다.
+ *        없으면 에디터 Play 의 `onBeginPlay` 가 애니메이션 그래프를 하나씩 동기로 읽었다(하나당 0.8 ~ 1.45 ms)
+ */
+SW_TEST_CASE( ScenePreloadTest, PlayOfAnOpenSceneWaitsForItsAssets )
+{
+    const test::ScopedDeterministicRunPolicy wallClock{ false };
+    const test::ScopedScratchDomain          domain;
+    const string                             partID = test::ScopedScratchDomain::makeID( "play_part.prefab.xml" ).str();
+    const string                             nextID = test::ScopedScratchDomain::makeID( "play_next.prefab.xml" ).str();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "play_part.prefab.xml" ), kPlainPrefabXML ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "play_next.prefab.xml" ), kPlainPrefabXML ).has_value() );
+    const PrefabCache&            prefabs = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
+    AssetStreamingQueueSubsystem& queue   = engine::EngineScopeUtil::getSubsystem<AssetStreamingQueueSubsystem>();
 
-#include "TestScenePreload.cpp.gen.inl"
+    SceneSubsystem sceneManager;
+    SW_EXPECT_TRUE( sceneManager.prepareScenePlay() ); // 활성 씬이 없으면 읽을 것도 없다
+    GameObjectManager* const pObjects = sceneManager.createEmptyActiveScene( "Open" )->getObjectManager();
+    SW_REQUIRE_TRUE( PreloadRefTestComponent::addObject( *pObjects, partID ) );
+    SW_REQUIRE_FALSE( prefabs.isCached( partID ) );
+    const auto isReady = [&]()
+    {
+        queue.update();
+        return sceneManager.prepareScenePlay();
+    };
+    SW_EXPECT_FALSE( sceneManager.prepareScenePlay() ); // 요청을 낸 프레임이다
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( isReady ) );
+    SW_EXPECT_TRUE( prefabs.isCached( partID ) );
+    sceneManager.setScenePlaying( true );
+    SW_EXPECT_TRUE( pObjects->hasBegunPlay() );
+
+    sceneManager.setScenePlaying( false );
+    SW_REQUIRE_TRUE( PreloadRefTestComponent::addObject( *pObjects, nextID ) );
+    SW_EXPECT_FALSE( sceneManager.prepareScenePlay() ); // 멈춘 뒤 더한 것도 다음 시작이 읽는다
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( isReady ) );
+    SW_EXPECT_TRUE( prefabs.isCached( nextID ) );
+}
+
+/** @brief [ScenePreloadTest] 결정적 실행의 플레이 시작은 기다리지 않는다 — 기다리면 시작 프레임이 읽기 속도에 달린다 */
+SW_TEST_CASE( ScenePreloadTest, DeterministicPlayDoesNotWait )
+{
+    const test::ScopedDeterministicRunPolicy fixedFrames{ true };
+    const test::ScopedScratchDomain          domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "play_fixed.prefab.xml" ), kPlainPrefabXML ).has_value() );
+    SceneSubsystem           sceneManager;
+    GameObjectManager* const pObjects = sceneManager.createEmptyActiveScene( "Open" )->getObjectManager();
+    SW_REQUIRE_TRUE( PreloadRefTestComponent::addObject( *pObjects, test::ScopedScratchDomain::makeID( "play_fixed.prefab.xml" ).str() ) );
+    SW_EXPECT_TRUE( sceneManager.prepareScenePlay() );
+}
+
+SW_TEST_FILE_END()

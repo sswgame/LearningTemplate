@@ -355,7 +355,7 @@ namespace sw::editor
         StateSnapshot state;
         state._state           = _data._state;
         state._bSimulate       = _data._bSimulate == SW_TRUE ? SW_TRUE : SW_FALSE;
-        state._bPendingStep    = _data._pendingStepCount > 0 ? SW_TRUE : SW_FALSE;
+        state._bPendingStep    = _data._pendingStepCount > 0 && _data._state != PlaySessionState::Stopped ? SW_TRUE : SW_FALSE;
         state._bEjected        = _data._bEjected == SW_TRUE ? SW_TRUE : SW_FALSE;
         state._bPlayQueued     = _data._bStartQueued != SW_FALSE ? SW_TRUE : SW_FALSE;
         state._bSceneEditsHeld = _data._sceneEditHoldCount > 0 ? SW_TRUE : SW_FALSE;
@@ -445,15 +445,16 @@ namespace sw::editor
         if ( _data._state == PlaySessionState::Stopped )
         {
             applyState( PlaySessionState::Playing );
-            if ( _data._state == PlaySessionState::Stopped ) // 시작을 미뤘다. 씬을 여는 중이며, 로드가 끝나면 플레이로 시작한다
-                return;
+            const bool bRefused = _data._state == PlaySessionState::Stopped && _data._bStartQueued == SW_FALSE;
+            if ( bRefused )
+                return; // 미룬 시작이면 아래에서 적은 수를 `update` 가 시작한 뒤에 진행한다
         }
         _data._pendingStepCount = frameCount < kMaxStepFrameCount ? frameCount : kMaxStepFrameCount;
     }
 
     void EditorPlaySessionSubsystem::consumePendingStep( const EditorPlaySessionWriteKey& /*key*/ )
     {
-        if ( _data._pendingStepCount == 0 )
+        if ( _data._pendingStepCount == 0 || _data._state == PlaySessionState::Stopped )
             return;
         --_data._pendingStepCount;
         if ( _data._pendingStepCount == 0 && _data._state == PlaySessionState::Playing )
@@ -497,31 +498,47 @@ namespace sw::editor
             _data._bStartMovePending = SW_FALSE;
             (void)EditorPlaySessionSubsystemInternal::moveToStartPosition( _data ); // 옮길 것이 없으면 시작할 때 이미 경고했다
         }
+        advanceQueuedStart();
+    }
+
+    void EditorPlaySessionSubsystem::advanceQueuedStart()
+    {
         if ( _data._bStartQueued == SW_FALSE )
             return;
-        if ( editor::EditorSubsystem::getSubsystem<SceneSubsystem>().isTransitioning() )
-            return;
-        _data._bStartQueued = SW_FALSE;
-        applyState( _data._queuedState );
+        const uint32 stepCount = _data._pendingStepCount; // 정지에서 누른 Step — `applyState` 가 비운다
+        applyState( _data._queuedState );                 // 아직 기다릴 것이 있으면 다시 미룬다
+        const bool bRefused     = _data._state == PlaySessionState::Stopped && _data._bStartQueued == SW_FALSE;
+        _data._pendingStepCount = bRefused ? 0 : stepCount;
     }
 
     void EditorPlaySessionSubsystem::applyState( PlaySessionState state )
     {
         // Stop 은 미룬 시작도 취소한다. 로드가 끝난 뒤 사용자가 멈춘 플레이가 저절로 시작하면 안 된다.
-        if ( state == PlaySessionState::Stopped )
-            _data._bStartQueued = SW_FALSE;
+        if ( state == PlaySessionState::Stopped && _data._bStartQueued == SW_TRUE )
+        {
+            _data._bStartQueued     = SW_FALSE;
+            _data._pendingStepCount = 0;
+            EditorPlaySessionSubsystemInternal::setScenePlaying( false ); // 시작 앞 미리 읽기를 놓는다 — 다음 Play 는 그때의 씬에서 다시 모은다
+        }
         if ( _data._state == state )
             return;
 
         // 씬을 여는 중이면 시작을 미룬다. 언리얼의 RequestPlaySession 처럼 요청을 등록해 두고 로드가 끝난 프레임에 update 가 시작한다. 지금 시작하면
         // 스냅샷은 곧 언로드될 씬을 찍고, 플레이 중에 로드가 끝나 씬이 바뀐다. 그러면 Stop 이 되돌릴 씬이 사용자가 막 연 씬이 아니게 된다.
-        if ( _data._state == PlaySessionState::Stopped && editor::EditorSubsystem::getSubsystem<SceneSubsystem>().isTransitioning() )
+        // 열린 씬도 시작이 읽을 에셋을 다 읽은 뒤에 시작한다(`SceneSubsystem::prepareScenePlay`). 그동안 에디터는 정지 상태로 돌고, 스냅샷은 시작하는 프레임에 찍어 기다리는 동안의 편집도 든다.
+        if ( _data._state == PlaySessionState::Stopped )
         {
-            if ( _data._bStartQueued == SW_FALSE )
-                SW_LOG_INFO_ID( "EditorPlaySessionSubsystem.OpeningScenePlayStarts", "Opening the scene - play starts when loading finishes." );
-            _data._bStartQueued = SW_TRUE;
-            _data._queuedState  = state;
-            return;
+            SceneSubsystem& sceneManager  = editor::EditorSubsystem::getSubsystem<SceneSubsystem>();
+            const bool      bOpeningScene = sceneManager.isTransitioning();
+            if ( bOpeningScene || sceneManager.prepareScenePlay() == false )
+            {
+                if ( bOpeningScene && _data._bStartQueued == SW_FALSE )
+                    SW_LOG_INFO_ID( "EditorPlaySessionSubsystem.OpeningScenePlayStarts", "Opening the scene - play starts when loading finishes." );
+                _data._bStartQueued     = SW_TRUE;
+                _data._queuedState      = state;
+                _data._pendingStepCount = 0; // Play 가 앞서 미룬 Step 을 대신한다
+                return;
+            }
         }
         _data._bStartQueued = SW_FALSE;
 

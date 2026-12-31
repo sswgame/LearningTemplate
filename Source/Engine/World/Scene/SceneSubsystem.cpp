@@ -27,7 +27,6 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
-#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -96,8 +95,16 @@ namespace sw
         [[nodiscard]] bool tryGetProgress( float32& outProgress ) const;
         /** @brief 열기 전에 청한 세트를 모두 놓습니다. */
         void clearAhead() { _listAhead.clear(); }
-        /** @brief 활성 씬이 도는 동안 붙든 공유 에셋(`_pSceneHold`)을 놓습니다. 그 씬을 내린 뒤에 부릅니다. */
-        void releaseSceneHold() { _pSceneHold.reset(); }
+        /** @brief 활성 씬이 도는 동안 붙든 에셋(`_pSceneHold` · `_playStart`)을 놓습니다. 그 씬을 내린 뒤에 부릅니다. */
+        void releaseSceneHold()
+        {
+            _pSceneHold.reset();
+            _playStart.release();
+        }
+        /** @brief 활성 씬 @p scene 의 플레이 시작 앞 미리 읽기를 진행하고, 시작해도 되면 true 입니다(`SceneContentPreload::updateForPlay`). */
+        [[nodiscard]] bool updatePlayStart( const Scene& scene ) { return _playStart.updateForPlay( scene ); }
+        /** @brief 플레이가 끝났거나 시작을 거뒀습니다. 다음 시작은 그때의 씬에서 다시 모읍니다. */
+        void releasePlayStart() { _playStart.release(); }
         /** @brief 붙든 에셋을 모두 놓습니다. */
         void clear();
 
@@ -118,6 +125,7 @@ namespace sw
         unique_ptr<PreloadJob> _pOpening; ///< 로드 중이거나 끝난 지 얼마 안 된 씬의 프리로드. 없으면 nullptr
         /// `_pOpening` 을 놓을 때 이어받은 공유 에셋. 캐시가 약한 참조라 놓으면 플레이 중 스폰 · 첫 접촉이 다시 읽는다 — 씬을 내릴 때까지 쥔다(언리얼 레벨 패키지가 하드 참조를 쥐는 자리)
         unique_ptr<AssetPinSet> _pSceneHold;
+        SceneContentPreload     _playStart;  ///< 이미 열린 활성 씬의 플레이 시작 앞 미리 읽기(`SceneSubsystem::prepareScenePlay`). 플레이가 끝날 때까지 붙든다
         uint32                  _heldFrames; ///< 로드가 끝난 뒤 `_pOpening` 을 붙들고 지난 프레임 수
         vector<Ahead>           _listAhead;  ///< 열기 전에 미리 읽는 씬들
     };
@@ -271,6 +279,7 @@ namespace sw
     ScenePreloadSet::ScenePreloadSet()
         : _pOpening{}
         , _pSceneHold{}
+        , _playStart{}
         , _heldFrames{ 0 }
         , _listAhead{}
     {
@@ -279,7 +288,7 @@ namespace sw
     void ScenePreloadSet::clear()
     {
         _pOpening.reset();
-        _pSceneHold.reset();
+        releaseSceneHold();
         _listAhead.clear();
     }
 
@@ -818,16 +827,8 @@ namespace sw
     {
         if ( listAsset.empty() )
             return nullptr;
-        // 엔진 기본 에셋 표의 경로라 씬 데이터가 가리키지 않는다 — 없으면 첫 발걸음 · 첫 충돌의 프레임이 표면 표와 반응 효과를(31 ms), 첫 말하기가 립싱크 표를, 첫 포토 모드 · 컷씬이 입력 맵을 읽었다.
-        const EngineDefaultAssets* const pDefaultAssets = services._pAssetManager != nullptr ? engine::EngineScopeUtil::findSubsystem<EngineDefaultAssets>() : nullptr;
-        if ( pDefaultAssets != nullptr )
-        {
-            for ( const DataPath* pPath : { &pDefaultAssets->_surfaceTypes, &pDefaultAssets->_lipSyncSettings, &pDefaultAssets->_photoModeInputMap, &pDefaultAssets->_cutsceneInputMap } )
-            {
-                if ( pPath->isSet() )
-                    listAsset.push_back( pPath->get() );
-            }
-        }
+        if ( services._pAssetManager != nullptr )
+            SceneContentPreload::appendDefaultAssetPaths( listAsset );
         return SceneContentPreload::createJob( services._pAssetManager, std::move( listAsset ) );
     }
 
@@ -1794,8 +1795,16 @@ namespace sw
             link.unlink();
     }
 
+    bool SceneSubsystem::prepareScenePlay()
+    {
+        const bool bNothingToRead = _bWorldPlaying || _pActiveScene == nullptr || isTransitioning();
+        return bNothingToRead || _pLoads->getPreloads().updatePlayStart( *_pActiveScene );
+    }
+
     void SceneSubsystem::setScenePlaying( bool bPlaying )
     {
+        if ( bPlaying == false )
+            _pLoads->getPreloads().releasePlayStart();
         if ( _bWorldPlaying == bPlaying )
             return;
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag }; // 호스트 루프 · 에디터가 부르고 월드의 시작 · 끝 콜백이 이 안에서 돈다

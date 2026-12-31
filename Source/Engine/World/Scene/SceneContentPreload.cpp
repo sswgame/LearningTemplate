@@ -6,14 +6,17 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Data/Asset/PreloadJob.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
+#include "Engine/World/Scene/Scene.h"
 
 namespace sw
 {
@@ -92,6 +95,32 @@ namespace sw
         if ( bReading )
             _pJob->update( *pQueue );
         return isReady();
+    }
+
+    bool SceneContentPreload::updateForPlay( const Scene& scene )
+    {
+        vector<string> listAsset;
+        if ( _bStarted == SW_FALSE )
+        {
+            scene.collectPreloadAssetPaths( listAsset );
+            if ( listAsset.empty() == false )
+                appendDefaultAssetPaths( listAsset );
+        }
+        const bool bAllRead = update( {}, listAsset );
+        return bAllRead || DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
+    }
+
+    void SceneContentPreload::appendDefaultAssetPaths( vector<string>& inoutListAsset )
+    {
+        // 씬 데이터가 가리키지 않는 경로다 — 없으면 첫 발걸음 · 첫 충돌의 프레임이 표면 표와 반응 효과를(31 ms), 첫 말하기가 립싱크 표를, 첫 포토 모드 · 컷씬이 입력 맵을 읽었다.
+        const EngineDefaultAssets* const pDefaultAssets = engine::EngineScopeUtil::findSubsystem<EngineDefaultAssets>();
+        if ( pDefaultAssets == nullptr )
+            return;
+        for ( const DataPath* pPath : { &pDefaultAssets->_surfaceTypes, &pDefaultAssets->_lipSyncSettings, &pDefaultAssets->_photoModeInputMap, &pDefaultAssets->_cutsceneInputMap } )
+        {
+            if ( pPath->isSet() )
+                inoutListAsset.push_back( pPath->get() );
+        }
     }
 
     bool SceneContentPreload::isReady() const
