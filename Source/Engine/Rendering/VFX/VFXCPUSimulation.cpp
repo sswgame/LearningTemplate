@@ -7,6 +7,9 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Task/TaskSubsystem.h"
+
+#include "Engine/Base/EngineThreadAccess.h"
 
 #include "shared/effects/vfx_module_math.hlsli"
 
@@ -192,38 +195,50 @@ namespace sw
     void VFXCPUSimulation::integrateStep( float32 stepSeconds, const IVFXCollisionScene* pCollision )
     {
         // 입자마다 같은 값은 한 번만 구한다. GPU 와 같이, 바람 · 힘장에서 받을 것이 없으면 행렬 왕복도 하지 않는다.
-        const VFXEmitterDef& def           = getDef();
-        const float3         gravityDelta  = def._gravity * stepSeconds;
-        const float32        dragFactor    = def._force.computeDragFactor( stepSeconds );
-        const uint32         fieldCount    = def._force.computeFieldCount( static_cast<uint32>( _environment._listForce.size() ) );
-        const bool           bEnvironment  = def._force._windResponse > 0.0f || fieldCount > 0u;
-        const float3         worldGravity  = bEnvironment ? float3::transformVector( def._gravity, _simulationToWorld ) : float3::Zero;
-        const uint32         particleCount = getAliveCount();
-        for ( uint32 firstParticle = 0; firstParticle < particleCount; firstParticle += IVFXCollisionScene::kMaxSegmentCount )
+        const VFXEmitterDef&                        def          = getDef();
+        const float3                                gravityDelta = def._gravity * stepSeconds;
+        const float32                               dragFactor   = def._force.computeDragFactor( stepSeconds );
+        const uint32                                fieldCount   = def._force.computeFieldCount( static_cast<uint32>( _environment._listForce.size() ) );
+        const bool                                  bEnvironment = def._force._windResponse > 0.0f || fieldCount > 0u;
+        const span<const shadermath::VFXForceField> listField{ _environment._listForce.data(), fieldCount };
+        const float3                                worldGravity  = bEnvironment ? float3::transformVector( def._gravity, _simulationToWorld ) : float3::Zero;
+        const uint32                                particleCount = getAliveCount();
+        // 목록의 주소는 한 번만 꺼낸다 — 검사 구성의 `vector` 는 읽기마다 원자 값을 고친다.
+        Particle* const pParticle = _listParticle.data();
+        // 읽는 것: 방출기 정의 · 힘장 · 행렬 · 물리 씬. 쓰는 것: 제 블록의 입자뿐이다. 블록 경계는 입자 수로만 정해져 워커 수와 무관하게 결과가 같다.
+        const uint32 blockTotal = MathUtil::divideAndRoundUp( particleCount, IVFXCollisionScene::kMaxSegmentCount );
+        EngineThreadAccess::parallelFor( blockTotal, ParallelSchedule::byCost(),
+                                         [this, &def, &gravityDelta, &worldGravity, &listField, pParticle, pCollision, particleCount, dragFactor, stepSeconds, bEnvironment]( uint32 start, uint32 end )
         {
-            const uint32                                                             blockCount = MathUtil::min( IVFXCollisionScene::kMaxSegmentCount, particleCount - firstParticle );
-            array<IVFXCollisionScene::Segment, IVFXCollisionScene::kMaxSegmentCount> arrSegment{};
-            for ( uint32 index = 0; index < blockCount; ++index )
+            for ( uint32 blockIndex = start; blockIndex < end; ++blockIndex )
             {
-                Particle& particle      = _listParticle[firstParticle + index];
-                arrSegment[index]._from = particle._position;
-                particle._velocity += gravityDelta;
-                particle._velocity += def._force.computeTurbulence( particle._position ) * stepSeconds;
-                particle._velocity = particle._velocity * dragFactor;
-                if ( bEnvironment )
-                    applyForceEnvironment( particle, worldGravity, fieldCount, stepSeconds );
-                particle._position += particle._velocity * stepSeconds;
-                particle._age += stepSeconds;
-                arrSegment[index]._to = particle._position;
+                const uint32                                                             firstParticle = blockIndex * IVFXCollisionScene::kMaxSegmentCount;
+                const uint32                                                             blockCount    = MathUtil::min( IVFXCollisionScene::kMaxSegmentCount, particleCount - firstParticle );
+                array<IVFXCollisionScene::Segment, IVFXCollisionScene::kMaxSegmentCount> arrSegment{};
+                for ( uint32 index = 0; index < blockCount; ++index )
+                {
+                    Particle& particle      = pParticle[firstParticle + index];
+                    arrSegment[index]._from = particle._position;
+                    particle._velocity += gravityDelta;
+                    particle._velocity += def._force.computeTurbulence( particle._position ) * stepSeconds;
+                    particle._velocity = particle._velocity * dragFactor;
+                    if ( bEnvironment )
+                        applyForceEnvironment( particle, worldGravity, listField, stepSeconds );
+                    particle._position += particle._velocity * stepSeconds;
+                    particle._age += stepSeconds;
+                    arrSegment[index]._to = particle._position;
+                }
+                if ( pCollision != nullptr )
+                    resolveCollisions( span<Particle>{ pParticle + firstParticle, blockCount }, span<const IVFXCollisionScene::Segment>{ arrSegment.data(), blockCount }, *pCollision );
             }
-            if ( pCollision != nullptr )
-                resolveCollisions( span<Particle>{ _listParticle.data() + firstParticle, blockCount }, span<const IVFXCollisionScene::Segment>{ arrSegment.data(), blockCount }, *pCollision );
-        }
+        } );
 
+        // 제거는 풀의 차례와 빈 칸 목록을 바꾸므로 이 스레드가 앞에서부터 한다.
+        uint32 aliveCount    = particleCount;
         uint32 particleIndex = 0;
-        while ( particleIndex < getAliveCount() )
+        while ( particleIndex < aliveCount )
         {
-            Particle& particle = _listParticle[particleIndex];
+            Particle& particle = pParticle[particleIndex];
             if ( particle._age < particle._lifetime )
             {
                 ++particleIndex;
@@ -231,20 +246,21 @@ namespace sw
             }
             // 칸을 빈 칸 목록에 돌려주고 마지막 입자와 바꿔 지운다. 바뀐 입자는 아직 보지 않았으므로 같은 자리를 다시 본다.
             _freeSlot.push( particle._instanceSlot );
-            particle = _listParticle.back();
-            _listParticle.pop_back();
+            --aliveCount;
+            particle = pParticle[aliveCount];
         }
+        _listParticle.resize( aliveCount );
     }
 
-    void VFXCPUSimulation::applyForceEnvironment( Particle& particle, const float3& gravity, uint32 fieldCount, float32 stepSeconds ) const
+    void VFXCPUSimulation::applyForceEnvironment( Particle& particle, const float3& gravity, span<const shadermath::VFXForceField> listField, float32 stepSeconds ) const
     {
         const VFXForceDef& force    = getDef()._force;
         const float3       position = float3::transform( particle._position, _simulationToWorld );
         float3             velocity = float3::transformVector( particle._velocity, _simulationToWorld );
         velocity                    = shadermath::VFXModuleMath::applyWind( velocity, _environment._windVelocity, force._windResponse, stepSeconds );
-        for ( uint32 fieldIndex = 0; fieldIndex < fieldCount; ++fieldIndex )
+        for ( const shadermath::VFXForceField& field : listField )
         {
-            velocity = shadermath::VFXModuleMath::applyField( _environment._listForce[fieldIndex], position, velocity, gravity, force._fieldScale, stepSeconds );
+            velocity = shadermath::VFXModuleMath::applyField( field, position, velocity, gravity, force._fieldScale, stepSeconds );
         }
         particle._velocity = float3::transformVector( velocity, _worldToSimulation );
     }
@@ -271,41 +287,43 @@ namespace sw
 
     void VFXCPUSimulation::writeParticles( vector<GPUParticle>& outListParticle ) const
     {
-        const VFXEmitterDef& def = getDef();
-        outListParticle.clear();
-        outListParticle.reserve( _listParticle.size() );
+        const VFXEmitterDef&  def           = getDef();
+        const uint32          particleCount = getAliveCount();
+        const Particle* const pParticle     = _listParticle.data();
+        outListParticle.resize( particleCount );
         // 띠는 태어난 순서로 잇는다. 풀 안의 자리는 지우기(마지막과 바꾸기)마다 섞이므로 번호로 다시 줄 세운다. 순서 배열은 띠에만 필요하다.
         const bool      bRibbon   = def._renderMode == VFXRenderMode::Ribbon;
         vector<uint32>& listOrder = _listOrderScratch;
         if ( bRibbon )
         {
-            listOrder.resize( _listParticle.size() );
-            for ( uint32 slot = 0; slot < static_cast<uint32>( _listParticle.size() ); ++slot )
+            listOrder.resize( particleCount );
+            for ( uint32 slot = 0; slot < particleCount; ++slot )
             {
                 listOrder[slot] = slot;
             }
-            VectorUtil::sort( listOrder, [this]( uint32 slotA, uint32 slotB )
-            { return _listParticle[slotA]._particleIndex < _listParticle[slotB]._particleIndex; } );
+            VectorUtil::sort( listOrder, [pParticle]( uint32 slotA, uint32 slotB )
+            { return pParticle[slotA]._particleIndex < pParticle[slotB]._particleIndex; } );
         }
+        const uint32* const pOrder = bRibbon ? listOrder.data() : nullptr;
         // 커브는 같은 효과를 쓰는 모든 방출기가 함께 읽는다 — 뷰를 한 번만 꺼낸다(입자마다 꺼내면 검사 구성에서 워커들이 한 캐시 라인을 다툰다, `FloatCurve::evaluateKeys`).
         const span<const FloatCurveKey> listSizeKey  = def._sizeOverLife._listKey;
         const span<const FloatCurveKey> listRedKey   = def._colorOverLife._red._listKey;
         const span<const FloatCurveKey> listGreenKey = def._colorOverLife._green._listKey;
         const span<const FloatCurveKey> listBlueKey  = def._colorOverLife._blue._listKey;
         const span<const FloatCurveKey> listAlphaKey = def._colorOverLife._alpha._listKey;
-        for ( uint32 orderIndex = 0; orderIndex < static_cast<uint32>( _listParticle.size() ); ++orderIndex )
+        // 읽는 것: 입자 · 순서 · 커브 뷰 · 사용자 값. 쓰는 것: 제 출력 칸 하나뿐이다.
+        EngineThreadAccess::parallelFor( span<GPUParticle>( outListParticle ), ParallelSchedule::byCost(),
+                                         [&userValues = _userValues, pParticle, pOrder, listSizeKey, listRedKey, listGreenKey, listBlueKey, listAlphaKey]( uint32 orderIndex, GPUParticle& output )
         {
-            const Particle& particle = _listParticle[bRibbon ? listOrder[orderIndex] : orderIndex];
+            const Particle& particle = pParticle[pOrder != nullptr ? pOrder[orderIndex] : orderIndex];
             // 수명이 다한 입자는 `integrateStep` 이 지우므로 비율은 늘 0..1 이고, 데이터 검증이 커브 키를 보장한다.
             const float32 lifeRatio = particle._age / particle._lifetime;
-            GPUParticle   output{};
-            output._positionSize = float4( particle._position, *FloatCurve::evaluateKeys( listSizeKey, lifeRatio ) * _userValues._sizeScale );
-            output._color        = float4( *FloatCurve::evaluateKeys( listRedKey, lifeRatio ) * _userValues._tint._x, *FloatCurve::evaluateKeys( listGreenKey, lifeRatio ) * _userValues._tint._y,
-                                           *FloatCurve::evaluateKeys( listBlueKey, lifeRatio ) * _userValues._tint._z, *FloatCurve::evaluateKeys( listAlphaKey, lifeRatio ) * _userValues._tint._w );
-            output._rotationLife = float4( shadermath::VFXModuleMath::computeRotationAngle( particle._angle, particle._angularVelocity, particle._age ), lifeRatio, 0.0f, 0.0f );
-            output._velocity     = float4( particle._velocity, 0.0f );
-            outListParticle.push_back( output );
-        }
+            output._positionSize    = float4( particle._position, *FloatCurve::evaluateKeys( listSizeKey, lifeRatio ) * userValues._sizeScale );
+            output._color           = float4( *FloatCurve::evaluateKeys( listRedKey, lifeRatio ) * userValues._tint._x, *FloatCurve::evaluateKeys( listGreenKey, lifeRatio ) * userValues._tint._y,
+                                              *FloatCurve::evaluateKeys( listBlueKey, lifeRatio ) * userValues._tint._z, *FloatCurve::evaluateKeys( listAlphaKey, lifeRatio ) * userValues._tint._w );
+            output._rotationLife    = float4( shadermath::VFXModuleMath::computeRotationAngle( particle._angle, particle._angularVelocity, particle._age ), lifeRatio, 0.0f, 0.0f );
+            output._velocity        = float4( particle._velocity, 0.0f );
+        } );
     }
 
     void VFXCPUSimulation::writeInstanceSlots( vector<uint32>& outListSlot ) const

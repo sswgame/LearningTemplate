@@ -49,6 +49,7 @@ namespace sw
         /**
          * @brief 선분마다 @p layerMask 의 바디에 처음 닿는 곳을 찾습니다. 닿은 선분만 번호 오름차순으로 @p outListHit 앞에서부터 쓰고 그 수를 돌려줍니다.
          * @details 입자마다 묻지 않고 묶어 묻는다 — 물리 씬은 묶음마다 한 번만 잠근다(`IPhysicsScene3D::raycastSegments`).
+         *          입자가 많으면 여러 워커가 묶음을 나눠 함께 부른다. 구현은 공유 상태를 고치지 않는다.
          * @param listSegment `kMaxSegmentCount` 개까지. @p outListHit 는 이보다 짧으면 안 된다.
          */
         [[nodiscard]] virtual uint32 raycastSegments( span<const Segment> listSegment, uint32 layerMask, span<Hit> outListHit ) const = 0;
@@ -159,8 +160,8 @@ namespace sw
         void integrateStep( float32 stepSeconds, const IVFXCollisionScene* pCollision );
         /** @brief 이번 단계에 @p listSegment 만큼 움직인 입자들(같은 번호끼리 짝)의 충돌을 처리합니다. 닿아 사라질 입자는 수명을 다한 것으로 만든다. */
         void resolveCollisions( span<Particle> listParticle, span<const IVFXCollisionScene::Segment> listSegment, const IVFXCollisionScene& collision ) const;
-        /** @brief 바람 · 힘장을 이 입자의 속도에 먹입니다(vfx_simulate.hlsl `applyForceEnvironment` 와 같은 차례 · 식). @p gravity 는 월드의 중력, @p fieldCount 는 볼 힘장 수입니다. */
-        void applyForceEnvironment( Particle& particle, const float3& gravity, uint32 fieldCount, float32 stepSeconds ) const;
+        /** @brief 바람 · 힘장을 이 입자의 속도에 먹입니다(vfx_simulate.hlsl `applyForceEnvironment` 와 같은 차례 · 식). @p gravity 는 월드의 중력, @p listField 는 볼 힘장입니다. */
+        void applyForceEnvironment( Particle& particle, const float3& gravity, span<const shadermath::VFXForceField> listField, float32 stepSeconds ) const;
         /** @brief 단계 하나: 생성, 적분(충돌), 수명 제거. @p stepSeconds 는 0 보다 커야 합니다. */
         FUNCTION( TestCallable )
         void step( float32 stepSeconds, const IVFXCollisionScene* pCollision );
