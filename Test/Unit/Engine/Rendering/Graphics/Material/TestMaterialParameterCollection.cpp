@@ -1,15 +1,21 @@
 #include "pch.h"
 
 #include "Core/Container/string.h"
+#include "Core/File/FileUtil.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialParameterCollection.h"
+#include "Engine/Rendering/Graphics/Material/MaterialRenderProxy.h"
+#include "Engine/Rendering/Graphics/Material/MaterialRenderVersion.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
 #include "Unit/Engine/Rendering/Graphics/Material/MaterialXMLTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -213,6 +219,36 @@ SW_TEST_CASE( MaterialParameterCollectionTest, MaterialPropertyReadsTheBinding )
     SW_REQUIRE_TRUE( MaterialXMLTestAccess::parsePropertyNode( doc.getRoot(), property ) );
     SW_EXPECT_EQUAL( string( "game/x.matparams.xml" ), property._collectionPath );
     SW_EXPECT_EQUAL( string( "Tint" ), property._collectionParameter );
+}
+
+/**
+ * @brief [MaterialParameterCollectionTest] 머티리얼을 글로 다시 읽어도(에디터 편집) 쥔 묶음을 물려받아 파일을 다시 읽지 않는다
+ * @details 변이: 물려받지 않으면 묶음의 마지막 참조가 사라져 다음 맞추기가 게임 스레드에서 파일을 다시 읽는다.
+ */
+SW_TEST_CASE( MaterialParameterCollectionTest, TextReloadKeepsTheHeldCollection )
+{
+    static constexpr const utf8* kMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
+<MaterialDef formatVersion="0" name="Held" surfaceModel="Lit" alphaMode="Opaque">
+ <_properties>
+  <item name="_color" type="Color" defaultValue="1 1 1 1" collection="testproject/held.matparams.xml" collectionParameter="Tint"/>
+ </_properties>
+</MaterialDef>
+)";
+    const test::ScopedScratchDomain domain;
+    const AssetID                   collectionID = test::ScopedScratchDomain::makeID( "held.matparams.xml" );
+    SW_REQUIRE_EQUAL( string( "testproject/held.matparams.xml" ), string( collectionID.view() ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "held.matparams.xml" ), R"(<MaterialParameterCollectionDef><_listParameter>
+        <MaterialParameterCollectionEntryDef _name="Tint" _value="1, 0, 0, 1" />
+    </_listParameter></MaterialParameterCollectionDef>)" )
+                         .has_value() );
+    auto&                      cache    = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<AssetCache<MaterialParameterCollectionCachePolicy>>();
+    const shared_ptr<Material> material = Material::create();
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( kMaterial ) );
+    (void)material->updateRenderBinding( MaterialRenderInputs::capture() ); // 첫 맞추기가 묶음을 읽어 쥔다
+    SW_REQUIRE_TRUE( cache.findLive( collectionID ) != nullptr );
+
+    SW_REQUIRE_TRUE( material->loadFromDetachedText( kMaterial ) );
+    SW_EXPECT_TRUE( cache.findLive( collectionID ) != nullptr );
 }
 
 SW_TEST_FILE_END()

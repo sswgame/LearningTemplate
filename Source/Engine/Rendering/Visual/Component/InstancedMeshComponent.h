@@ -116,14 +116,18 @@ namespace sw
         void onOwnerActiveInHierarchyChanged() override;
 
     private:
+        struct MergeBuild; ///< 부품을 합치는 워커 일. 정의는 InstancedMeshComponent.cpp
+
         /** @brief 배치가 그릴 메시를 @p outMesh 에 얻습니다. 부품이 있으면 부품들을 합친 메시(`loadMergedMesh`), 없으면 `_meshID` 하나입니다. */
         [[nodiscard]] AsyncLoadState loadMesh( shared_ptr<Mesh>& outMesh );
-        /** @brief 부품 메시가 다 왔으면 가장 낮은 LOD 들을 합친 메시를 @p outMesh 에 얻습니다(언리얼 MeshMerge 의 `LowestDetailLOD` — 대리는 로딩 반경 밖에서만 보인다). */
+        /** @brief 워커가 가장 낮은 LOD 들을 합친 메시를 @p outMesh 에 얻습니다(언리얼 MeshMerge 의 `LowestDetailLOD` — 대리는 로딩 반경 밖에서만 보인다). 아직 넘기지 않았으면 넘긴다. */
         [[nodiscard]] AsyncLoadState loadMergedMesh( shared_ptr<Mesh>& outMesh );
-        /** @brief `loadMesh` 가 건 읽기가 아직 끝나지 않았으면 true 입니다. */
+        /** @brief 부품 메시가 다 왔으면 합치는 일을 워커에 넘기고 true 입니다. 읽는 중이면 false 입니다. */
+        [[nodiscard]] bool startMergeBuild();
+        /** @brief `loadMesh` 가 건 읽기나 합치기가 아직 끝나지 않았으면 true 입니다. */
         bool isMeshPending() const;
-        /** @brief 배치를 놓고 다시 짓습니다. 메시가 읽히는 중이면 도착을 기다린다(`updateMeshLoadCompletion`). */
-        void rebuildBatch();
+        /** @brief 배치를 놓고 다시 짓습니다. 메시가 읽히는 중이면 도착을 기다리고(`updateMeshLoadCompletion`) true 입니다. */
+        bool rebuildBatch();
         /** @brief 배치 · 잡은 머티리얼을 놓습니다. */
         void releaseBatch();
         /** @brief 항목마다 월드 행렬(인스턴스 행렬 × 컴포넌트 월드)을 씁니다. */
@@ -159,7 +163,8 @@ namespace sw
         unique_ptr<MeshInstanceBatch> _pBatch;
         MeshHandle                    _meshLoad; ///< 읽는 중인 메시(`.mesh` 경로일 때)
         PROPERTY( NoSave )
-        vector<MeshHandle> _listPartLoad;       ///< 읽는 중인 부품 메시(합친 뒤 놓는다)
-        PrimitiveRegistry* _pPrimitiveRegistry; ///< 등록된 동안의 레지스트리(빌림)
+        vector<MeshHandle>     _listPartLoad;       ///< 읽는 중인 부품 메시(합치기를 넘기면 놓는다)
+        shared_ptr<MergeBuild> _mergeBuild;         ///< 합치는 중이거나 합쳐 두고 아직 가져가지 않은 일. 부품이 바뀌면 버린다
+        PrimitiveRegistry*     _pPrimitiveRegistry; ///< 등록된 동안의 레지스트리(빌림)
     };
 } // namespace sw

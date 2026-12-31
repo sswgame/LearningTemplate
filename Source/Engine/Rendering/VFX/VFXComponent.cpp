@@ -413,11 +413,11 @@ namespace sw
         rebuildMeshEmitters();
     }
 
-    void VFXComponent::rebuildMeshEmitters()
+    bool VFXComponent::rebuildMeshEmitters()
     {
         releaseMeshEmitters();
         if ( _pPrimitiveRegistry == nullptr )
-            return;
+            return false;
         // 메시는 워커가 읽는다 — 게임 스레드가 디스크를 기다리지 않게 다 올 때까지 배치 없이 두고(시뮬레이션은 돈다), 씬 프레임의 도착 단계가 다시 만든다
         // (언리얼 나이아가라 메시 렌더러도 메시가 스트리밍되기 전에는 그리지 않는다). 항목 바운드가 메시 반지름을 쓰므로 메시 없이 미리 만들지 않는다.
         vector<MeshHandle> listReplacedLoad; // 새 핸들을 다 받은 뒤에 놓는다
@@ -429,7 +429,7 @@ namespace sw
         if ( isAnyMeshLoading() )
         {
             _pPrimitiveRegistry->addAssetWaiter( this, &VFXComponent::updateMeshLoadCompletion );
-            return;
+            return true;
         }
         for ( Emitter& emitter : _listEmitter )
         {
@@ -441,6 +441,7 @@ namespace sw
             emitter.updateMeshBatch();
             _pPrimitiveRegistry->addInstanceBatch( pBatch );
         }
+        return false;
     }
 
     bool VFXComponent::isAnyMeshLoading() const
@@ -455,8 +456,7 @@ namespace sw
         VFXComponent& self = static_cast<VFXComponent&>( component );
         if ( self.isAnyMeshLoading() )
             return true;
-        self.rebuildMeshEmitters();
-        return self.isAnyMeshLoading();
+        return self.rebuildMeshEmitters(); // 다시 묻지 않는다 — 그 사이 워커가 끝내면 배치 없이 기다리기를 놓는다
     }
 
     void VFXComponent::releaseMeshEmitters()

@@ -5,11 +5,15 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/Rendering/Visual/MeshInstanceBatch.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
@@ -17,6 +21,7 @@
 #include "Engine/Rendering/Visual/Component/InstancedMeshComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Rendering/Visual/Component/InstancedMeshComponentTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
@@ -214,6 +219,36 @@ SW_TEST_CASE( StreamingHLODCookTest, RareMeshesMergeByMaterial )
     SW_EXPECT_NEAR( 1.5f, InstancedMeshComponentTestAccess::getParts( *pMerged )[1]._position._z, 1e-4f );
     SW_EXPECT_TRUE( Util::findMerged( *pScaled ) == nullptr );
     SW_EXPECT_NOT_NULL( pScaled->getComponent<InstancedMeshComponent>() );
+}
+
+/**
+ * @brief [StreamingHLODCookTest] 합친 대리는 워커가 부품을 합친 뒤 도착 단계에서 배치를 얻고, 그 메시는 부품 둘의 인덱스를 모두 가진다
+ * @details 변이: 합치기를 낸 뒤 기다리기를 걸지 않거나 끝난 결과를 가져가지 않으면 배치가 끝내 나타나지 않는다.
+ */
+SW_TEST_CASE( StreamingHLODCookTest, MergedProxyDrawsAfterWorkerMerge )
+{
+    const shared_ptr<Mesh> cube = PrimitiveMeshBuilder::getOrCreatePrimitive( "Cube" );
+    SW_REQUIRE_NOT_NULL( cube );
+    const test::ScopedScratchDomain domain;
+    Util::writeScene( domain, 2 );
+    SceneDocument doc{};
+    SW_REQUIRE_TRUE( doc.loadFromFile( domain.makeDiskPath( "hlod.scene.xml" ) ) );
+    SW_REQUIRE_TRUE( SceneCellSplitter::split( SceneEngineSubsystems::makeFromBoundEngine(), doc, "hlod.scene.xml" ) );
+
+    const test::ScopedDeterministicRunPolicy liveRun{ false }; // 합치기가 낸 자리에서 끝나지 않고 워커로 간다
+    Scene                                    scene{ "HLODCook" };
+    SW_REQUIRE_TRUE( scene.instantiate( doc ) );
+    PrimitiveRegistry& registry = scene.getObjectManager()->getPrimitiveRegistry();
+    engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().waitLoadTasks( "StreamingHLODCookTest" );
+    registry.updateAssetWaiters( GameSeconds{ 0.0f } );
+
+    bool bMergedDrawn = false;
+    for ( const PrimitiveInstanceEntry& entry : registry.getInstanceEntries() )
+    {
+        const Mesh* const pMesh = entry._pBatch != nullptr ? entry._pBatch->getRawMesh() : nullptr;
+        bMergedDrawn            = bMergedDrawn || ( pMesh != nullptr && pMesh->getIndexCount() == cube->getIndexCount() * 2 );
+    }
+    SW_EXPECT_TRUE( bMergedDrawn );
 }
 
 /** @brief [StreamingHLODCookTest] 부품 합치기 — 정점은 부품 자리로 옮고 노멀은 단위 길이로 남으며, 거울 스케일은 감김을 뒤집는다. 없는 구간은 더하지 않고 알린다 */

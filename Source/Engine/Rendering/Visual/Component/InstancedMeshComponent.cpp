@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Concurrency/AsyncLoadResult.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MatrixMath.h"
@@ -11,6 +12,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
@@ -23,12 +25,56 @@
 
 namespace sw
 {
+    /**
+     * @struct InstancedMeshComponent::MergeBuild
+     * @brief 부품 메시들을 합쳐 대리 메시 하나로 짓는 일입니다. 게임 스레드가 입력을 채워 내고 끝나면 배치가 가져간다(`loadMergedMesh`).
+     * @details 부품 수백 개의 정점 옮기기 · 탄젠트 · GPU 버퍼가 셀을 올린 프레임에 몰리지 않게 워커가 한다. 버려도 태스크가 자기 참조를 쥐어 끝까지 돈다.
+     */
+    struct InstancedMeshComponent::MergeBuild
+    {
+        vector<HLODMeshPart>              _listPart{};
+        vector<shared_ptr<Mesh>>          _listMesh{}; ///< `_listPart` 와 같은 자리의 메시. 얻지 못했으면 nullptr
+        AsyncLoadResult<shared_ptr<Mesh>> _result{};   ///< 합친 메시. 합칠 부품이 하나도 없으면 `Failed`
+
+        void run()
+        {
+            SW_PROFILE_SCOPE( "InstancedMesh.MergeBuild" );
+            vector<MeshVertex> listVertex;
+            vector<uint32>     listIndex;
+            for ( size_t partIndex = 0; partIndex < _listPart.size(); ++partIndex )
+            {
+                const HLODMeshPart& part  = _listPart[partIndex];
+                const Mesh* const   pMesh = _listMesh[partIndex].get();
+                if ( pMesh != nullptr && appendPart( part, *pMesh, listVertex, listIndex ) )
+                    continue;
+                SW_LOG_WARNING_ID( "InstancedMeshComponent.PartNotMerged", "HLOD mesh part '%#' (section '%#') could not be read - it is left out of the merged mesh", part._meshID.path(),
+                                   part._sectionName.c_str() );
+            }
+            _listMesh.clear(); // 합친 것은 사본이다 — 부품 메시를 쥐지 않는다
+            if ( listIndex.empty() )
+            {
+                _result.publish( AsyncLoadState::Failed );
+                return;
+            }
+            shared_ptr<Mesh> merged = Mesh::create( MeshCPUAccess::Keep );
+            if ( merged->setGeometry( std::move( listVertex ), std::move( listIndex ) ) == false )
+            {
+                _result.publish( AsyncLoadState::Failed ); // 까닭은 메시가 남겼다
+                return;
+            }
+            MeshCache::initRHIOnWorker( *merged );
+            _result.getValueToFill() = std::move( merged );
+            _result.publish( AsyncLoadState::Ready );
+        }
+    };
+
     InstancedMeshComponent::InstancedMeshComponent( GameObject& owner )
         : SceneComponent{ owner }
         , _materialHandle{}
         , _pBatch{}
         , _meshLoad{}
         , _listPartLoad{}
+        , _mergeBuild{}
         , _pPrimitiveRegistry{ nullptr }
     {
     }
@@ -53,6 +99,7 @@ namespace sw
     void InstancedMeshComponent::onUnregister( GameObjectManager& manager )
     {
         releaseBatch();
+        _mergeBuild.reset();
         if ( _pPrimitiveRegistry != nullptr )
             _pPrimitiveRegistry->removeAssetWaiter( this );
         _pPrimitiveRegistry = nullptr;
@@ -69,9 +116,13 @@ namespace sw
         if ( bOffMainThread && pManager != nullptr )
         {
             pManager->deferPostTickOnComponent( *this, []( InstancedMeshComponent& self )
-            { self.rebuildBatch(); } );
+            {
+                self._mergeBuild.reset();
+                self.rebuildBatch();
+            } );
             return;
         }
+        _mergeBuild.reset(); // 읽은 부품이 앞의 것과 다를 수 있다
         rebuildBatch();
     }
 
@@ -84,8 +135,10 @@ namespace sw
                 _pBatch->markAllEntriesDirty();
             return;
         }
-        if ( isBatchProperty( propertyName ) )
-            rebuildBatch();
+        if ( isBatchProperty( propertyName ) == false )
+            return;
+        _mergeBuild.reset(); // 바뀐 칸이 부품일 수 있다
+        rebuildBatch();
     }
 
     bool InstancedMeshComponent::isBatchProperty( PropertyName propertyName ) const
@@ -171,22 +224,22 @@ namespace sw
         _materialHandle.reset();
     }
 
-    void InstancedMeshComponent::rebuildBatch()
+    bool InstancedMeshComponent::rebuildBatch()
     {
         releaseBatch();
         const bool bNothingToBatch = _pPrimitiveRegistry == nullptr || _listInstance.empty();
         if ( bNothingToBatch || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
-            return;
+            return false;
         // 메시는 워커가 읽는다 — 다 올 때까지 배치 없이 두고 씬 프레임의 도착 단계가 다시 짓는다(언리얼 ISM 도 메시가 스트리밍되기 전에는 그리지 않는다).
         shared_ptr<Mesh>     mesh;
         const AsyncLoadState arrival = loadMesh( mesh );
         if ( arrival == AsyncLoadState::Pending )
         {
             _pPrimitiveRegistry->addAssetWaiter( this, &InstancedMeshComponent::updateMeshLoadCompletion );
-            return;
+            return true;
         }
         if ( arrival == AsyncLoadState::Failed )
-            return;
+            return false;
 
         _materialHandle = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquire( _materialPath.path(), MaterialCache::AcquireMode::Draw );
         _pBatch         = make_unique<MeshInstanceBatch>( mesh, _materialHandle.get(), shared_ptr<MaterialInstance>{}, static_cast<uint32>( _listInstance.size() ), ProcessorType::CPU );
@@ -194,6 +247,7 @@ namespace sw
         _pBatch->setDrawSection( _sectionName );
         writeEntryWorlds();
         _pPrimitiveRegistry->addInstanceBatch( _pBatch.get() );
+        return false;
     }
 
     bool InstancedMeshComponent::appendPart( const HLODMeshPart& part, const Mesh& mesh, vector<MeshVertex>& inoutListVertex, vector<uint32>& inoutListIndex )
@@ -264,13 +318,26 @@ namespace sw
 
     bool InstancedMeshComponent::isMeshPending() const
     {
-        if ( _meshLoad.isLoading() )
+        const bool bMerging = _mergeBuild != nullptr && _mergeBuild->_result.getState() == AsyncLoadState::Pending;
+        if ( bMerging || _meshLoad.isLoading() )
             return true;
         return ContainerUtil::containsIf( _listPartLoad, []( const MeshHandle& load )
         { return load.isLoading(); } );
     }
 
     AsyncLoadState InstancedMeshComponent::loadMergedMesh( shared_ptr<Mesh>& outMesh )
+    {
+        if ( _mergeBuild == nullptr && startMergeBuild() == false )
+            return AsyncLoadState::Pending;
+        const AsyncLoadState state = _mergeBuild->_result.getState();
+        if ( state == AsyncLoadState::Pending )
+            return state;
+        outMesh = std::move( _mergeBuild->_result.getValue() );
+        _mergeBuild.reset();
+        return state;
+    }
+
+    bool InstancedMeshComponent::startMergeBuild()
     {
         // 부품마다 요청한다 — 이미 쥔 메시는 바로 오고, 하나라도 읽는 중이면 다 올 때까지 합치지 않는다(반쯤 빠진 대리를 그리지 않는다).
         // 앞서 받은 핸들은 새 핸들을 다 받은 뒤에 놓는다 — 캐시는 약한 참조라 먼저 놓으면 막 온 메시를 다시 읽는다.
@@ -283,33 +350,20 @@ namespace sw
         }
         _listPartLoad = std::move( listLoad );
         if ( isMeshPending() )
-            return AsyncLoadState::Pending;
+            return false;
 
-        vector<MeshVertex> listVertex;
-        vector<uint32>     listIndex;
-        uint32             mergedCount = 0;
+        const shared_ptr<MergeBuild> build = make_shared<MergeBuild>();
+        build->_listPart                   = _listPart;
         for ( size_t partIndex = 0; partIndex < _listPart.size(); ++partIndex )
         {
-            const HLODMeshPart& part = _listPart[partIndex];
-            shared_ptr<Mesh>    mesh = MeshCache::resolveRequested( _listPartLoad[partIndex], part._meshID.path() );
-            if ( mesh != nullptr && appendPart( part, *mesh, listVertex, listIndex ) )
-            {
-                ++mergedCount;
-            }
-            else
-            {
-                SW_LOG_WARNING_ID( "InstancedMeshComponent.PartNotMerged", "HLOD mesh part '%#' (section '%#') could not be read - it is left out of the merged mesh", part._meshID.path(),
-                                   part._sectionName.c_str() );
-            }
+            build->_listMesh.push_back( MeshCache::resolveRequested( _listPartLoad[partIndex], _listPart[partIndex]._meshID.path() ) );
         }
-        _listPartLoad.clear(); // 합친 것은 사본이다 — 부품 메시를 쥐지 않는다
-        if ( mergedCount == 0 )
-            return AsyncLoadState::Failed;
-        shared_ptr<Mesh> merged = Mesh::create( MeshCPUAccess::Keep );
-        if ( merged->setGeometry( std::move( listVertex ), std::move( listIndex ) ) == false )
-            return AsyncLoadState::Failed; // 까닭은 메시가 남겼다
-        outMesh = std::move( merged );
-        return AsyncLoadState::Ready;
+        _listPartLoad.clear(); // 이제 짓는 일이 부품 메시를 쥔다
+        _mergeBuild = build;
+        // 파일 메시를 읽으므로 로드 그룹에 넣는다. 핫 리로드가 메시를 제자리에서 바꾸기 전에 이 그룹을 기다린다. 결정적 실행은 낸 자리에서 끝난다.
+        engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().launchLoadJob( "InstancedMeshMerge", SW_DELEGATE_LAMBDA( TaskDelegate, [build]()
+        { build->run(); } ) );
+        return true;
     }
 
     AsyncLoadState InstancedMeshComponent::loadMesh( shared_ptr<Mesh>& outMesh )
@@ -347,7 +401,6 @@ namespace sw
         InstancedMeshComponent& self = static_cast<InstancedMeshComponent&>( component );
         if ( self.isMeshPending() )
             return true;
-        self.rebuildBatch();
-        return self.isMeshPending();
+        return self.rebuildBatch(); // 다시 묻지 않는다 — 그 사이 워커가 끝내면 배치 없이 기다리기를 놓는다
     }
 } // namespace sw

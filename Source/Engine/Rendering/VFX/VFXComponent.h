@@ -192,8 +192,9 @@ namespace sw
          * @brief 메시 방출기마다 인스턴스 배치를 만들어 레지스트리에 올립니다. 등록 전(레지스트리 없음)이면 아무것도 하지 않습니다.
          * @details 방출기 메시를 워커가 아직 읽는 중이면 배치 없이 메시 도착을 기다리고(`PrimitiveRegistry::addAssetWaiter`), 다 오면 씬 프레임의 도착 단계가 다시 만든다.
          *          새 메시 핸들을 다 받은 뒤 옛 핸들을 놓는다 — 먼저 놓으면 약한 참조 캐시의 메시가 사라져 다시 읽는다.
+         * @return 메시 도착을 기다리면 true 입니다.
          */
-        void rebuildMeshEmitters();
+        bool rebuildMeshEmitters();
         /** @brief 아직 읽는 중인 방출기 메시가 있으면 true 입니다. */
         bool isAnyMeshLoading() const;
         /** @brief 메시 도착을 기다리는 동안 씬 프레임마다 불립니다(`PrimitiveRegistry::addAssetWaiter`). 다 왔으면 배치를 만들고, 아직 기다리면 true 입니다. */

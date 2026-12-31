@@ -18,6 +18,7 @@ namespace sw
      *            여러 스레드의 읽기가 줄을 서므로 읽기를 나눠 부른다고 빨라지지 않는다. 대기는 고해상도 마감(`MonotonicClock::sleepUntil`)이라
      *            1 ms 가 Windows 기본 타이머 주기(약 15.6 ms)로 늘지 않는다.
      *          - 읽기 기록(`-gv_ioLogReads=1`): 읽으려고 연 파일마다 경로 · 바이트 · 스레드를 로그로 남긴다(언리얼 `-FileOpenLog` 와 같은 진단).
+     *          - 플레이 중 동기 읽기: 읽기마다 `AssetLoadProfilerSubsystem` 에 알린다. 에셋 계층을 지나지 않는 읽기도 플레이 프레임이면 경고(`AssetLoad.SyncReadInGameplay`)가 난다.
      *          값은 부를 때마다 전역 변수에서 읽는다 — 명령줄이 풀리기 전의 읽기도 같은 길로 지나고, 실행 중에 바꿔도 다음 읽기부터 든다.
      *          언리얼은 같은 일을 개발 모듈의 `IPlatformFile` 장식 층(`FLoggedPlatformFile`)으로 끼운다 — 파일 계층은 관찰자 창구만 갖는다.
      */
