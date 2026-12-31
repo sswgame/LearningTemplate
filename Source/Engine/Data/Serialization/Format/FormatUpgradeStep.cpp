@@ -7,6 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
@@ -17,23 +18,24 @@
 
 namespace sw
 {
-    bool FormatUpgradeStep::runStep( FormatDescUpgradeFunction pStep, vector<uint8>& inoutBody )
+    bool FormatUpgradeStep::runStep( FormatDescUpgradeFunction pStep, vector<uint8>& inoutBytes, size_t headBytes )
     {
         // 본문은 저장소 레코드(비밀 칸)일 수 있어 새 본문을 비밀 아카이브에 쓴다. 단계는 드물게 돌아 지우는 비용은 작다.
-        Archive    oldBody( inoutBody.data(), inoutBody.size() );
-        Archive    newBody     = Archive::makeSecret();
+        Archive oldBody( inoutBytes.data() + headBytes, inoutBytes.size() - headBytes );
+        Archive newBody = Archive::makeSecret();
+        newBody.writeBytes( inoutBytes.data(), headBytes ); // 머리는 그대로 앞에 둔다 — 본문을 따로 떼었다 다시 붙이지 않는다
         const bool bStepFailed = pStep( oldBody, newBody ) == false || oldBody.isError();
         if ( bStepFailed || newBody.isError() )
             return false;
         // 단계가 읽지 않은 꼬리(바깥 형식의 칸)는 그대로 옮긴다.
         const uint64 tailSize = oldBody.getRemainingBytes();
         if ( tailSize > 0 )
-            newBody.writeBytes( inoutBody.data() + oldBody.getOffset(), tailSize );
+            newBody.writeBytes( inoutBytes.data() + headBytes + oldBody.getOffset(), tailSize );
         // `writeData` 는 비운 뒤 덧붙여 옛 본문을 용량에 남기거나 늘리며 놓는다. 먼저 지우고 새 크기를 잡는다.
-        Memory::secureZero( inoutBody.data(), inoutBody.size() );
-        inoutBody.clear();
-        SecretBuffer::grow( inoutBody, static_cast<size_t>( newBody.getSize() ) );
-        newBody.writeData( inoutBody );
+        Memory::secureZero( inoutBytes.data(), inoutBytes.size() );
+        inoutBytes.clear();
+        SecretBuffer::grow( inoutBytes, static_cast<size_t>( newBody.getSize() ) );
+        newBody.writeData( inoutBytes );
         return true;
     }
 
@@ -79,6 +81,14 @@ namespace sw
                 return true;
             }
 
+            /** @brief 바이트 형식의 단계 사슬입니다. @p inoutBytes 앞 @p headBytes 는 단계에 보이지 않고 그대로 남습니다. */
+            static bool runFormatChain( const StateFormatDesc& format, uint32 fromVersion, vector<uint8>& inoutBytes, size_t headBytes )
+            {
+                const fixed_string<constant::buffer::kMax16> tag = format.makeTagText();
+                return runChain( tag.view(), fromVersion, format._version, [&]( uint32 version ) -> StepResult
+                { return FormatUpgradeStep::runStep( format._pSteps[version], inoutBytes, headBytes ) ? StepResult::Done : StepResult::Failed; } ); // 판이 단계 수라 `version` 의 단계는 늘 있다
+            }
+
             static const FormatUpgradeStep* findStep( FormatUpgradeDomain domain, string_view type, uint32 fromVersion )
             {
                 const RegistrationList<const FormatUpgradeStep>& steps = FormatUpgradeStep::getEntries();
@@ -96,10 +106,15 @@ namespace sw
 
     bool FormatUpgradeStep::upgrade( const StateFormatDesc& format, uint32 fromVersion, vector<uint8>& inoutBody )
     {
-        using StepResult                                 = FormatUpgradeStepInternal::StepResult;
-        const fixed_string<constant::buffer::kMax16> tag = format.makeTagText();
-        return FormatUpgradeStepInternal::runChain( tag.view(), fromVersion, format._version, [&]( uint32 version ) -> StepResult
-        { return runStep( format._pSteps[version], inoutBody ) ? StepResult::Done : StepResult::Failed; } ); // 판이 단계 수라 `version` 의 단계는 늘 있다
+        return FormatUpgradeStepInternal::runFormatChain( format, fromVersion, inoutBody, 0 );
+    }
+
+    bool FormatUpgradeStep::upgradeWithHead( const StateFormatDesc& format, uint32 fromVersion, vector<uint8>& inoutBytes )
+    {
+        if ( FormatUpgradeStepInternal::runFormatChain( format, fromVersion, inoutBytes, FormatDesc::kHeadBytes ) == false )
+            return false;
+        ByteWriter{ inoutBytes }.writePodAt( sizeof( uint32 ), format._version ); // 머리의 판 칸(표 다음)
+        return true;
     }
 
     SW_DEFINE_REGISTRY( FormatUpgradeStep::getEntries, RegistrationList<const FormatUpgradeStep>, RegistrationOrder::Insertion )

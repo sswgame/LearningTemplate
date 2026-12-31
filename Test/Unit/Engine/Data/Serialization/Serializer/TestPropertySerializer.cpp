@@ -772,6 +772,12 @@ SW_TEST_CASE( BinarySerializerTest, SchemaLayoutStreamMatchesTheTaggedValues )
     expectSame( first );
     expectSame( second );
 
+    // 아카이브 버퍼에 바로 쓴 바이트는 벡터에 이어 쓴 바이트와 같다.
+    vector<uint8> appended;
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, type, appended, {}, cookContext ) );
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, type, appended ) );
+    SW_EXPECT_TRUE( archive.releaseBytes() == appended );
+
     // 켜지 않은 문맥(세이브 · 메시지 · 스냅샷)은 모르는 버전으로 거절한다 — 값을 하나도 쓰지 않는다.
     SerializerSampleGroup untouched;
     for ( const SerializePurpose purpose : { SerializePurpose::Authoring, SerializePurpose::Snapshot, SerializePurpose::SaveGame } )

@@ -152,6 +152,15 @@ namespace sw
         return view;
     }
 
+    Archive Archive::makeOwnedRead( vector<uint8>&& bytes )
+    {
+        Archive archive;
+        archive._bytes     = std::move( bytes );
+        archive._dataSize  = archive._bytes.size();
+        archive._bReadMode = SW_TRUE;
+        return archive;
+    }
+
     void Archive::copyBorrowedBytes()
     {
         if ( _pBorrowed == nullptr )
@@ -318,6 +327,37 @@ namespace sw
         ( *this ) << *length;
         if ( pData != nullptr && byteSize > 0 )
             writeBytes( pData, byteSize );
+    }
+
+    uint64 Archive::beginSection()
+    {
+        const uint64 lengthOffset = _dataSize;
+        ( *this ) << uint32{ 0 };
+        return lengthOffset;
+    }
+
+    void Archive::endSection( uint64 lengthOffset )
+    {
+        const optional<uint32> length = WriteLimits::narrowLength<uint32>( _dataSize - lengthOffset - sizeof( uint32 ) );
+        if ( length.has_value() == false )
+        {
+            _bError = SW_TRUE;
+            return;
+        }
+        writeBytesAt( lengthOffset, &*length, sizeof( uint32 ) );
+    }
+
+    void Archive::writeBytesAt( uint64 offset, const void* pData, uint64 byteSize )
+    {
+        copyBorrowedBytes();
+        // 뺄셈으로 비교한다(`readBytes` 와 같은 이유).
+        const bool bOutOfRange = offset > _dataSize || byteSize > _dataSize - offset;
+        if ( pData == nullptr || bOutOfRange )
+        {
+            _bError = SW_TRUE;
+            return;
+        }
+        Memory::copy( _bytes.data() + offset, pData, byteSize );
     }
 
     uint32 Archive::readSectionSize()

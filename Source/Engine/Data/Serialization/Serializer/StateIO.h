@@ -581,7 +581,8 @@ namespace sw
 
         /**
          * @brief 표와 판, 길이가 붙은 본문 구간 하나입니다. 자리가 정해진 구간에 씁니다. 본문이 아니라 표나 판이 다르면 거절합니다.
-         * @details 쓸 때는 @p body 를 새 아카이브에 받아 길이를 붙이고, 읽을 때는 구간을 잘라 @p body 에 넘긴다. 본문 안의 거절은 바깥 아카이브에 옮겨진다.
+         * @details 구간의 바이트는 표, 버전, 본문 길이(uint32), 본문 순이다. 쓸 때는 @p body 가 바깥 아카이브에 바로 쓰고 길이를 뒤에 채우며, 읽을 때는 구간을 잘라 @p body 에 넘긴다.
+         *          본문 안의 거절 · 쓰기 실패는 바깥 아카이브에 남는다. 상태 하나에 키트와 기반 상태 여럿을 실을 때 쓴다(키트 여럿을 든 디렉터) — 한 구간의 형식이 바뀌어도 다른 구간은 그대로 읽힌다.
          */
         template <typename TBody>
         void section( const StateFormatDesc& format, TBody&& body )
@@ -604,11 +605,12 @@ namespace sw
                 validate( bBodyRead && sectionBody.isOk() && sectionBody.getRemainingBytes() == 0 );
                 return;
             }
-            Archive sectionBody;
-            sectionBody.setObjectIDRecord( _pSourceArchive->getObjectIDRecord() );
-            StateIO bodyIO( sectionBody );
-            body( bodyIO );
-            writeSection( *_pArchive, format, sectionBody );
+            const uint64 lengthOffset = beginFormatSection( *_pArchive, format );
+            {
+                StateIO bodyIO( *_pArchive );
+                body( bodyIO );
+            }
+            _pArchive->endSection( lengthOffset );
         }
 
         /** @brief @p object 의 `serializeState` 로 씁니다. `serializeState` 는 쓸 때 값을 바꾸지 않으므로 const 를 벗겨도 안전합니다(언리얼 `Serialize` 도 const 가 아닌 함수 하나다). */
@@ -634,7 +636,7 @@ namespace sw
                 outBytes.clear();
                 return false;
             }
-            archive.writeData( outBytes );
+            outBytes = archive.releaseBytes();
             return true;
         }
         /** @brief `writeBytes` 가 쓴 바이트를 빈 값에서 읽습니다. @p pData 가 없거나 끝까지 맞지 않으면 false 이고 @p outObject 는 빈 값입니다(로그는 부르는 쪽이 남긴다). */
@@ -697,7 +699,7 @@ namespace sw
         }
 
         /**
-         * @brief `writeSection` 이 쓴 구간 하나의 머리를 읽고 본문을 자릅니다. 본문은 읽기 전용 보기이며 @p archive 의 바이트를 가리킵니다.
+         * @brief `section` 이 쓴 구간 하나의 머리를 읽고 본문을 자릅니다. 본문은 읽기 전용 보기이며 @p archive 의 바이트를 가리킵니다.
          * @return 머리가 잘렸거나 길이가 남은 바이트를 넘으면 없음이며, @p archive 에 오류를 남긴다. 값으로 돌려줘 실패한 읽기가 부르는 쪽의 칸을 덮지 않는다.
          */
         [[nodiscard]] static optional<Section> readSection( Archive& archive );
@@ -734,12 +736,13 @@ namespace sw
         /** @brief 난수 상태입니다. 0 은 있을 수 없는 상태라 거절합니다. */
         void valueRandom( DeterministicRandom32& inoutRandom );
 
+        /** @brief 구간의 머리(표 · 판)를 쓰고 `Archive::beginSection` 의 길이 자리를 돌려줍니다. 머리의 템플릿이 형식 정의를 끌어오지 않게 템플릿 밖에 둔다. */
+        [[nodiscard]] static uint64 beginFormatSection( Archive& outArchive, const StateFormatDesc& format );
+
         /** @brief 아카이브에서 나머지 바이트를 모두 읽어 @p outBytes 에 담습니다(남은 것이 없으면 빈다). */
         static void readRemainingBytes( Archive& archive, vector<uint8>& outBytes );
-        /** @brief @p bytes 를 제 버퍼로 옮겨 처음부터 읽는 아카이브입니다(판을 올린 본문). */
-        [[nodiscard]] static Archive makeOwnedReadArchive( const vector<uint8>& bytes );
-        /** @brief 판을 올린 @p bytes 를 이 입구가 소유하고 거기서 이어 읽습니다(`header` · `reflectedObject`). */
-        void continueFromBytes( const vector<uint8>& bytes );
+        /** @brief 판을 올린 @p bytes 를 이 입구가 넘겨받고 거기서 이어 읽습니다(`header` · `reflectedObject`). */
+        void continueFromBytes( vector<uint8>&& bytes );
 
         /**
          * @brief 선언 표의 이름(`TagID` · `FlagName`)입니다. 표 철자를 이름 글로 놓고, 읽을 때 그 표에 없는 이름이면 오류를 남기고 읽기를 거절합니다. 빈 이름은 빈 이름입니다.
@@ -794,14 +797,6 @@ namespace sw
         [[nodiscard]] FUNCTION( TestCallable )
         static uint64 computeReflectedLayoutHash( const TypeInfo& type );
         // 아래는 바이트 약속의 낮은 층이다. `serializeState` 는 위의 칸 함수를 쓰고, 이것은 입구 자신과 일부러 꾸민 바이트를 만드는 테스트, 섹션을 표로 갈라 읽는 쪽이 쓴다.
-        /**
-         * @brief 구간 하나를 씁니다. 표, 버전, 본문 길이(uint32), 본문 순입니다. 읽는 쪽은 모르는 표를 길이로 건너뜁니다.
-         * @details 상태 하나에 키트와 기반 상태 여럿을 실을 때 쓴다(키트 여럿을 든 디렉터).
-         *          한 구간의 형식이 바뀌어도 다른 구간은 그대로 읽히고, 빠진 구간은 읽는 쪽이 새 판으로 둔다.
-         *          @p body 는 쓰기 모드로 다 쓴 아카이브이다.
-         */
-        FUNCTION( TestCallable )
-        static void writeSection( Archive& outArchive, const StateFormatDesc& format, const Archive& body );
         /**
          * @brief 형식 @p format 의 구간 하나를 읽어 본문을 @p outBody 로 자릅니다. 다른 표이거나 올릴 수 없는 판이면 false 입니다.
          * @details 자리가 정해진 구간(디렉터가 든 키트 상태)은 이것으로 읽는다 — 표와 버전을 부르는 쪽이 따로 견주면 하나를 빼먹는다(버전을 안 봐 옛 판을 새 판으로 읽었다).

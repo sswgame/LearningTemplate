@@ -76,6 +76,9 @@ namespace sw
          */
         [[nodiscard]] Archive makeReadView() const;
 
+        /** @brief @p bytes 를 복사 없이 넘겨받아 읽는 아카이브를 만듭니다(버퍼 생성자는 빌리기만 한다). */
+        [[nodiscard]] static Archive makeOwnedRead( vector<uint8>&& bytes );
+
         /** @brief 아카이브의 버퍼 데이터를 대상 벡터에 복사합니다. */
         void writeData( vector<uint8>& outListDestination ) const;
         /** @brief 쓴 바이트를 복사 없이 넘겨주고 비웁니다(버퍼째 옮긴다. `BitWriter::releaseBytes` 와 같다). 빌린 바이트면 복사해 넘깁니다. 비밀 아카이브(`makeSecret`)에는 쓸 수 없습니다. */
@@ -171,6 +174,24 @@ namespace sw
 
         /** @brief 크기 헤더(uint32)와 함께 페이로드 바이트 블록을 기록합니다. 크기가 uint32 를 넘으면 아무것도 쓰지 않고 오류를 남깁니다. */
         void writeSection( const void* pData, uint64 byteSize );
+        /**
+         * @brief 섹션을 이 아카이브에 바로 씁니다 — 길이 자리를 비워 두고 그 위치를 돌려줍니다. 본문을 쓴 뒤 `endSection` 에 넘깁니다.
+         * @details 바이트는 `writeSection` 과 같다. 본문을 따로 만든 버퍼에서 한 번 더 복사하지 않는다.
+         */
+        [[nodiscard]] uint64 beginSection();
+        /** @brief `beginSection` 이 비운 길이 자리에 그 뒤로 쓴 바이트 수를 적습니다. 크기가 uint32 를 넘으면 오류를 남깁니다. */
+        void endSection( uint64 lengthOffset );
+        /** @brief 이미 쓴 자리를 덮어씁니다(뒤에야 아는 길이 · 위치 칸). 쓴 범위를 넘으면 아무것도 쓰지 않고 오류를 남깁니다. */
+        void writeBytesAt( uint64 offset, const void* pData, uint64 byteSize );
+        /** @brief 자기 버퍼 뒤에 덧붙이는 쓰개(`vector<uint8>&` 를 받는 직렬화기)에게 버퍼를 빌려줍니다. 덧붙이기만 합니다. 비밀 아카이브에는 쓸 수 없습니다. */
+        template <typename TWrite>
+        void appendWith( TWrite&& write )
+        {
+            SW_ASSERT( _bSecret == 0 && "비밀 아카이브의 버퍼는 지우지 않고 늘리는 쓰개에 빌려주지 않는다" );
+            copyBorrowedBytes();
+            write( _bytes );
+            _dataSize = _bytes.size();
+        }
         /** @brief 크기 헤더를 읽고 그 크기만큼 페이로드 바이트 블록을 읽어 옵니다. */
         [[nodiscard]] bool readSection( vector<uint8>& outBytes );
 

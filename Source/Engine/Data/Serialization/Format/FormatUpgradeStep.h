@@ -127,7 +127,12 @@ namespace sw
          * @return 새 판(내리기) · 단계 실패면 오류를 남기고 false 입니다(@p inoutBody 는 중간 판일 수 있다 — 쓰지 않는다).
          */
         [[nodiscard]] static bool upgrade( const StateFormatDesc& format, uint32 fromVersion, vector<uint8>& inoutBody );
-        /** @brief 단계 하나로 @p inoutBody 의 앞 칸을 다시 쓰고 읽지 않은 나머지를 그대로 붙입니다(`makeTypePatch` 의 단계가 부른다). */
-        [[nodiscard]] static bool runStep( FormatDescUpgradeFunction pStep, vector<uint8>& inoutBody );
+        /**
+         * @brief 머리(`FormatDesc::kHeadBytes`)까지 든 바이트 @p inoutBytes 를 `upgrade` 처럼 올리고 머리의 판 칸을 지금 판으로 적습니다. 머리를 떼었다 다시 붙이는 복사가 없습니다.
+         * @details 부르는 쪽이 표와 판(@p fromVersion)을 먼저 확인한다. 실패 조건은 `upgrade` 와 같고, 실패한 @p inoutBytes 는 쓰지 않는다.
+         */
+        [[nodiscard]] static bool upgradeWithHead( const StateFormatDesc& format, uint32 fromVersion, vector<uint8>& inoutBytes );
+        /** @brief 단계 하나로 @p inoutBytes 의 앞 칸을 다시 쓰고 읽지 않은 나머지를 그대로 붙입니다(`makeTypePatch` 의 단계가 부른다). 앞 @p headBytes 는 단계에 보이지 않고 그대로 남습니다. */
+        [[nodiscard]] static bool runStep( FormatDescUpgradeFunction pStep, vector<uint8>& inoutBytes, size_t headBytes = 0 );
     };
 } // namespace sw

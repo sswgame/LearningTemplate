@@ -849,18 +849,23 @@ namespace sw
             return false;
         }
 
-        // 머리(이름 · 월드 설정 · 늘 올라 있는 씬 오브젝트 · 셀 색인)와 셀 내용을 따로 짓고, 고정 머리에 둘의 길이를 적는다.
-        Archive arch;
-        arch << _name;
-        if ( BinarySerializer::serialize( &_sceneSettings, *SceneSettings::StaticType(), arch ) == false )
+        // 고정 머리 · 머리(이름 · 월드 설정 · 늘 올라 있는 씬 오브젝트 · 셀 색인) · 셀 내용을 아카이브 하나에 차례로 쓴다.
+        // 뒤에야 아는 칸(고정 머리의 두 길이 · 색인의 셀 구간)은 자리를 비워 두고 채운다 — 따로 지어 다시 복사하지 않는다.
+        Archive file;
+        file.writeFormatHeader( kBinFormat );
+        const uint64 lengthOffset = file.getSize();
+        file << uint64{ 0 } << uint64{ 0 };
+        file << _name;
+        if ( BinarySerializer::serialize( &_sceneSettings, *SceneSettings::StaticType(), file ) == false )
         {
             SW_LOG_ERROR_ID( "SceneDocument.SceneWorldSettingsCould2", "Scene '%#' world settings could not be written - not saved", _name );
             return false;
         }
-        SceneDocumentInternal::writeGameObjects( arch, _listGameObjectNode );
+        SceneDocumentInternal::writeGameObjects( file, _listGameObjectNode );
         // 색인 뒤에 셀 내용을 셀마다 잇는다. 색인만 읽은 문서(내용이 파일에 남은 셀)는 다시 쓸 내용이 없다.
-        Archive content;
-        arch << static_cast<uint32>( _listStreamingCell.size() );
+        vector<uint64> listRangeOffset; // 셀마다 구간(시작 · 길이) 칸의 자리
+        listRangeOffset.reserve( _listStreamingCell.size() );
+        file << static_cast<uint32>( _listStreamingCell.size() );
         for ( const StreamingCell& cell : _listStreamingCell )
         {
             if ( cell.hasFileContent() )
@@ -868,16 +873,15 @@ namespace sw
                 SW_LOG_ERROR_ID( "SceneDocument.SceneCellContentNotRead", "Scene '%#' cell (%#, %#) content was not read into memory - not saved", _name, cell._cell._x, cell._cell._z );
                 return false;
             }
-            const uint64 contentOffset = content.getSize();
-            SceneDocumentInternal::writeGameObjects( content, cell._listGameObjectNode );
-            arch << cell._cell._x << cell._cell._z;
-            SceneDocumentInternal::writeTextList( arch, cell._listDataLayer );
-            arch << contentOffset << ( content.getSize() - contentOffset ) << cell._hlodFileID;
-            arch << cell._contentBounds._minX << cell._contentBounds._minZ << cell._contentBounds._maxX << cell._contentBounds._maxZ;
-            arch << static_cast<uint32>( cell._listGameObjectNode.size() );
+            file << cell._cell._x << cell._cell._z;
+            SceneDocumentInternal::writeTextList( file, cell._listDataLayer );
+            listRangeOffset.push_back( file.getSize() );
+            file << uint64{ 0 } << uint64{ 0 } << cell._hlodFileID;
+            file << cell._contentBounds._minX << cell._contentBounds._minZ << cell._contentBounds._maxX << cell._contentBounds._maxZ;
+            file << static_cast<uint32>( cell._listGameObjectNode.size() );
             for ( const GameObjectNode& node : cell._listGameObjectNode )
             {
-                arch << node._fileID;
+                file << node._fileID;
             }
         }
         // 셀 씬 오브젝트의 가장 큰 파일 id — 런타임은 셀 내용을 읽지 않고도 새 파일 id 를 이 위에서 고른다.
@@ -886,12 +890,23 @@ namespace sw
         {
             maxCellFileID = MathUtil::max( maxCellFileID, computeMaxFileID( cell._listGameObjectNode ) );
         }
-        arch << maxCellFileID;
-        Archive file;
-        file.writeFormatHeader( kBinFormat );
-        file << ( SceneDocumentInternal::kFixedHeadBytes + arch.getSize() ) << content.getSize();
-        file.writeBytes( arch.getData(), arch.getSize() );
-        file.writeBytes( content.getData(), content.getSize() );
+        file << maxCellFileID;
+
+        const uint64 headSize = file.getSize();
+        for ( size_t cellIndex = 0; cellIndex < _listStreamingCell.size(); ++cellIndex )
+        {
+            const uint64 contentStart = file.getSize();
+            SceneDocumentInternal::writeGameObjects( file, _listStreamingCell[cellIndex]._listGameObjectNode );
+            const uint64 arrRange[] = { contentStart - headSize, file.getSize() - contentStart };
+            file.writeBytesAt( listRangeOffset[cellIndex], arrRange, sizeof( arrRange ) );
+        }
+        const uint64 arrLength[] = { headSize, file.getSize() - headSize };
+        file.writeBytesAt( lengthOffset, arrLength, sizeof( arrLength ) );
+        if ( file.isError() )
+        {
+            SW_LOG_ERROR_ID( "SceneDocument.SceneOverLimit", "Scene '%#' is over the archive length limit - not saved", _name );
+            return false;
+        }
 
         const bool bOk = file.saveToFile( absPath );
         if ( bOk )
@@ -926,14 +941,12 @@ namespace sw
             SW_LOG_ERROR_ID( "SceneDocument.CellContentOverLimit", "Streaming cell content of %# entities exceeds the archive limit - not written", listNode.size() );
             return false;
         }
-        arch.writeData( outBytes );
+        outBytes = arch.releaseBytes();
         return true;
     }
 
-    bool SceneDocument::writeSavedNodes( const vector<GameObjectNode>& listNode, vector<uint8>& outBytes )
+    bool SceneDocument::writeSavedNodes( const vector<GameObjectNode>& listNode, Archive& arch )
     {
-        outBytes.clear();
-        Archive arch;
         SceneDocumentInternal::writeGameObjects( arch, listNode );
         for ( const GameObjectNode& node : listNode )
         {
@@ -956,7 +969,6 @@ namespace sw
             SW_LOG_ERROR_ID( "SceneDocument.SavedNodesOverLimit", "The saved entity list is over the length limit - it is not written" );
             return false;
         }
-        arch.writeData( outBytes );
         return true;
     }
 
@@ -1004,15 +1016,17 @@ namespace sw
 
     void SceneDocument::serializeSavedNodes( StateIO& io, vector<GameObjectNode>& inoutListNode, string_view sourcePath, const uint64 wideFileID )
     {
-        vector<uint8> bytes;
         if ( io.isWriting() )
         {
-            if ( writeSavedNodes( inoutListNode, bytes ) )
-                io.getArchive().writeSection( bytes.data(), bytes.size() );
+            Archive&     arch          = io.getArchive();
+            const uint64 sectionOffset = arch.beginSection();
+            if ( writeSavedNodes( inoutListNode, arch ) )
+                arch.endSection( sectionOffset );
             else
-                io.getArchive().setError(); // 쓰기 아카이브의 오류가 봉투 쓰기를 실패로 만든다(`StateIO::writeBytes`)
+                arch.setError(); // 쓰기 아카이브의 오류가 봉투 쓰기를 실패로 만든다(`StateIO::writeBytes`)
             return;
         }
+        vector<uint8> bytes;
         if ( io.validate( io.getArchive().readSection( bytes ) ) )
             io.validate( readSavedNodes( bytes.data(), bytes.size(), inoutListNode, sourcePath, wideFileID ) );
     }

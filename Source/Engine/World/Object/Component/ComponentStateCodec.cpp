@@ -100,7 +100,7 @@ namespace sw
                 }
                 if ( arch.isError() )
                     return false;
-                arch.writeData( outBytes );
+                outBytes = arch.releaseBytes();
                 return true;
             }
 
@@ -279,7 +279,7 @@ namespace sw
             return false;
         }
         if ( count > 0 )
-            arch.writeData( outBytes );
+            outBytes = arch.releaseBytes();
         return true;
     }
 
@@ -352,9 +352,7 @@ namespace sw
         {
             Internal::writeCapturedEntry( arch, *pChanged );
         }
-        vector<uint8> changed;
-        arch.writeData( changed );
-        restoreObject( object, changed, pRemap );
+        restoreObject( object, arch.releaseBytes(), pRemap );
     }
 
     void ComponentStateCodec::finishRestore( Component& component, bool bRestored )

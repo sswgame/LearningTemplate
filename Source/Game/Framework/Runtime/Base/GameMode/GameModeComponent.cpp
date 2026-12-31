@@ -57,9 +57,7 @@ namespace sw
             {
                 Archive state;
                 gameMode.writeState( state );
-                vector<uint8> bytes;
-                state.writeData( bytes );
-                return bytes;
+                return state.releaseBytes();
             }
         };
 

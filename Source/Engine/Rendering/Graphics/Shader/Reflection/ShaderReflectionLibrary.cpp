@@ -267,11 +267,10 @@ namespace sw
                 const auto [addressIter, bNewAddress] = mapIndexByAddress.emplace( pEntry->second.get(), 0u );
                 if ( bNewAddress )
                 {
-                    Archive       reflectionArchive;
-                    vector<uint8> reflectionBytes;
+                    Archive reflectionArchive;
                     writeReflectionInternal( reflectionArchive, *pEntry->second );
-                    reflectionArchive.writeData( reflectionBytes );
-                    string bytesKey( StringUtil::viewBytes( reflectionBytes ) );
+                    vector<uint8> reflectionBytes = reflectionArchive.releaseBytes();
+                    string        bytesKey( StringUtil::viewBytes( reflectionBytes ) );
                     const auto [bytesIter, bNewBytes] = mapIndexByBytes.emplace( std::move( bytesKey ), static_cast<uint32>( listReflectionBytes.size() ) );
                     if ( bNewBytes )
                         listReflectionBytes.push_back( std::move( reflectionBytes ) );
@@ -293,7 +292,7 @@ namespace sw
                 archive << string_view( listEntry[entryIndex]->first );
                 archive << listEntryIndex[entryIndex];
             }
-            archive.writeData( outBytes );
+            outBytes = archive.releaseBytes();
             return static_cast<uint32>( listReflectionBytes.size() );
         }
 

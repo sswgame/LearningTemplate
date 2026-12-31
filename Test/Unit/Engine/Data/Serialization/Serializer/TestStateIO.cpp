@@ -588,6 +588,27 @@ SW_TEST_CASE( StateIOTest, SectionChecksTagVersionAndConsumption )
     }
 }
 
+/** @brief [StateIOTest] 구간은 본문을 바깥 아카이브에 바로 쓰고, 바이트는 머리 뒤에 따로 쓴 본문을 `writeSection` 으로 붙인 것과 같다 */
+SW_TEST_CASE( StateIOTest, SectionBytesAreHeaderThenLengthPrefixedBody )
+{
+    constexpr sw::StateFormatDesc kFormat{ "TEST" };
+    sw::Archive                   body;
+    body << int32{ 42 };
+    sw::Archive expected;
+    expected << uint32{ 7 };
+    expected.writeFormatHeader( kFormat );
+    expected.writeSection( body.getData(), body.getSize() );
+
+    sw::Archive outer;
+    outer << uint32{ 7 }; // 앞에 쓴 바이트가 있어도 길이 자리를 제 위치에 적는다
+    sw::StateIO io( outer );
+    int32       value = 42;
+    io.section( kFormat, [&value]( sw::StateIO& bodyIO )
+    { bodyIO.value( value ); } );
+    SW_EXPECT_TRUE( io.isOk() );
+    SW_EXPECT_TRUE( outer.releaseBytes() == expected.releaseBytes() );
+}
+
 /**
  * @brief [StateIOTest] 첫 판(0) 바이트를 머리가 단계 0 → 1 → 2 로 올려 읽는다 — 값이 맞고, 머리 없는 바깥 형식의 뒤 칸도 그대로 읽히며 아카이브는 끝까지 소비된다(감사 A-6)
  */
@@ -646,7 +667,8 @@ SW_TEST_CASE( StateIOTest, SectionUpgradesOldVersionThroughTheChain )
     sw::Archive body;
     body << int16{ 21 };
     sw::Archive outer;
-    StateIOTestAccess::writeSection( outer, sw::StateFormatDesc{ "TUPG" }, body );
+    outer.writeFormatHeader( sw::StateFormatDesc{ "TUPG" } ); // 판 0 구간
+    outer.writeSection( body.getData(), body.getSize() );
 
     sw::Archive reading( outer.getData(), outer.getSize() );
     sw::StateIO io( reading );

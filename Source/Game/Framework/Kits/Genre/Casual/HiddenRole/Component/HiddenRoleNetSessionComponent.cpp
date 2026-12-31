@@ -63,7 +63,7 @@ namespace sw
         archive << ack.getInputKey();
         archive << ack.computeServedTicks();
         pDirector->getRound().makeSeatView( pDirector->getRules(), seat ).writeState( archive );
-        archive.writeData( outBytes );
+        outBytes = archive.releaseBytes();
     }
 
     void HiddenRoleNetSessionComponent::updateClientGame( GameObjectManager& manager, SeatSessionClient& client )

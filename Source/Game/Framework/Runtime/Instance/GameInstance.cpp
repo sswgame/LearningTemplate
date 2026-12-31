@@ -680,10 +680,10 @@ namespace sw
             requestHomeScene();
             return;
         }
-        const vector<uint8> bytes = std::move( _preSessionSave );
+        vector<uint8> bytes = std::move( _preSessionSave );
         _preSessionSave.clear();
         SW_LOG_INFO_ID( "GameInstance.LeaveServerWorld", "Leaving the server's world - returning to the place before the net session" );
-        getSubsystem<SaveGameSubsystem>().applySlot( string( kPreSessionName ), bytes, SW_DELEGATE_LAMBDA( SaveGameSubsystem::AppliedFunction, [this]( bool bRestored )
+        getSubsystem<SaveGameSubsystem>().applySlot( string( kPreSessionName ), std::move( bytes ), SW_DELEGATE_LAMBDA( SaveGameSubsystem::AppliedFunction, [this]( bool bRestored )
         {
             if ( bRestored == false && getSubsystem<GameSceneSubsystem>().isTraveling() == false )
                 requestHomeScene(); // 까닭은 적용 길이 남겼다
@@ -706,12 +706,11 @@ namespace sw
 
     bool GameInstance::deserializeState( const void* pInBuffer, uint32 size )
     {
-        if ( readStateEnvelope( SerializePurpose::Snapshot, pInBuffer, size ).has_value() == false )
+        const expected<GameStateSnapshot::SaveHeader, SnapshotRestoreFailure> header = readStateEnvelope( SerializePurpose::Snapshot, pInBuffer, size );
+        if ( header.has_value() == false )
             return false;
         // 다시 선 인스턴스(핫 리로드 · 백엔드 교체)는 같은 진행이다 — 플레이 시간을 잇는다. 미니게임에서 돌아오는 복원은 이 길이 아니라 시간을 되감지 않는다.
-        const optional<GameStateSnapshot::SaveHeader> info = GameStateSnapshot::readSaveHeader( pInBuffer, size );
-        if ( info.has_value() )
-            getSubsystem<SaveGameSubsystem>().setPlayTime( info->_playTime );
+        getSubsystem<SaveGameSubsystem>().setPlayTime( header->_playTime );
         return true;
     }
 
@@ -776,10 +775,11 @@ namespace sw
         return true;
     }
 
-    expected<void, SnapshotRestoreFailure> GameInstance::readStateEnvelope( SerializePurpose purpose, const void* pInBuffer, uint32 size, unordered_map<uint64, uint64>* pOutMapObjectID )
+    expected<GameStateSnapshot::SaveHeader, SnapshotRestoreFailure> GameInstance::readStateEnvelope( SerializePurpose purpose, const void* pInBuffer, uint32 size,
+                                                                                                     unordered_map<uint64, uint64>* pOutMapObjectID )
     {
         // 순서: 봉투(검증 → 씬 · 리플렉션 상태 교체, 컴포넌트 상태 돌려주기) → 파생 훅 · 모듈이 등록한 부분.
-        expected<void, SnapshotRestoreFailure> result = _stateSnapshot.readEnvelope( purpose, getStateTypeInfo(), getStateInstance(), pInBuffer, size, pOutMapObjectID );
+        expected<GameStateSnapshot::SaveHeader, SnapshotRestoreFailure> result = _stateSnapshot.readEnvelope( purpose, getStateTypeInfo(), getStateInstance(), pInBuffer, size, pOutMapObjectID );
         if ( result.has_value() == false )
         {
             // 교체 중에 졌으면 일부만 선 씬을 세이브에 쓰지 않는다. 검증에서 진 것(씬이 그대로)은 막지 않는다. 간격 저장이 계속 마지막 좋은 상태를 남긴다.

@@ -254,7 +254,7 @@ namespace sw
         }
         if ( archive.isOk() == false )
             return false; // 한도를 넘었거나 작업이 쓰다 실패했다 — 잘린 바이트를 싣지 않는다
-        archive.writeData( outBytes );
+        outBytes = archive.releaseBytes();
         return true;
     }
 

@@ -166,7 +166,7 @@ namespace sw
             io.value( seed );
         }
         world.writeState( archive );
-        archive.writeData( outBytes );
+        outBytes = archive.releaseBytes();
     }
 
     bool VoxelGameModeComponent::readIsland( const vector<uint8>& bytes, uint32 seed, VoxelWorld& inoutWorld )

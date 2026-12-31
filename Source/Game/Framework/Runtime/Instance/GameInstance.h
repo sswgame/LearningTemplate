@@ -253,12 +253,12 @@ namespace sw
         /** @brief 쓰기 앞 단계: 컴포넌트 상태를 뜨고 세운 것을 걷은 뒤 파생 훅을 부릅니다(`captureSnapshot` · `captureSaveBody` 가 본문 쓰기 앞에서 부른다). 컴포넌트 상태를 못 떴으면 훅을 부르지 않고 false 입니다(찍기를 거절한다). */
         [[nodiscard]] bool beginStateCapture();
         /**
-         * @brief `captureSnapshot` 이 같은 목적으로 쓴 봉투를 읽고(`GameStateSnapshot::readEnvelope`) 읽기 훅을 부릅니다.
+         * @brief `captureSnapshot` 이 같은 목적으로 쓴 봉투를 읽고(`GameStateSnapshot::readEnvelope`) 읽기 훅을 부릅니다. 성공하면 읽은 머리를 돌려줍니다.
          * @details 목적과 상관없이(세이브 · 핫 리로드) 교체 중에 졌으면 세이브 막기(`SaveGameSubsystem::notifySceneBroken`)를 걸고, 성공하면 푼다. 검증에서 진 것은 막기를 바꾸지 않는다(씬이 그대로다).
          *          세이브 목적에서 교체가 졌으면 그 씬을 디스크에서 다시 열고, 다시 서면 막기를 푼다.
          */
-        [[nodiscard]] expected<void, SnapshotRestoreFailure> readStateEnvelope( SerializePurpose purpose, const void* pInBuffer, uint32 size,
-                                                                                unordered_map<uint64, uint64>* pOutMapObjectID = nullptr );
+        [[nodiscard]] expected<GameStateSnapshot::SaveHeader, SnapshotRestoreFailure> readStateEnvelope( SerializePurpose purpose, const void* pInBuffer, uint32 size,
+                                                                                                         unordered_map<uint64, uint64>* pOutMapObjectID = nullptr );
 
     private:
         /**

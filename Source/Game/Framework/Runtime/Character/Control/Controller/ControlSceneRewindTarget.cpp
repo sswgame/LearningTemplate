@@ -118,7 +118,7 @@ namespace sw
         key.writeState( arch );
         if ( arch.isOk() == false )
             return false;
-        arch.writeData( outBytes );
+        outBytes = arch.releaseBytes();
         return true;
     }
 

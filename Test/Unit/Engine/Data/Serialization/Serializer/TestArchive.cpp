@@ -138,6 +138,74 @@ SW_TEST_CASE( ArchiveTest, OversizedSectionIsNotTruncated )
 }
 
 /**
+ * @brief [ArchiveTest] 본문을 아카이브에 바로 쓰는 길(`beginSection` · `endSection` · `appendWith`)은 따로 만든 버퍼를 `writeSection` 으로 복사한 것과 같은 바이트를 낸다
+ */
+SW_TEST_CASE( ArchiveTest, InPlaceSectionWritesSameBytesAsCopiedSection )
+{
+    sw::Archive body;
+    body << uint32{ 7 };
+    body.writeBytes( "body", 4 );
+    sw::Archive copied;
+    copied << uint8{ 1 };
+    copied.writeSection( body.getData(), body.getSize() );
+    copied.writeSection( nullptr, 0 );
+    copied << uint8{ 2 };
+
+    sw::Archive direct;
+    direct << uint8{ 1 };
+    const uint64 lengthOffset = direct.beginSection();
+    direct << uint32{ 7 };
+    direct.appendWith( []( sw::vector<uint8>& bytes )
+    {
+        const uint8 arrText[] = { 'b', 'o', 'd', 'y' };
+        bytes.insert( bytes.end(), arrText, arrText + sizeof( arrText ) );
+    } );
+    direct.endSection( lengthOffset );
+    direct.endSection( direct.beginSection() );
+    direct << uint8{ 2 };
+
+    SW_EXPECT_TRUE( direct.isOk() );
+    SW_EXPECT_TRUE( direct.releaseBytes() == copied.releaseBytes() );
+}
+
+/** @brief [ArchiveTest] 쓴 자리 덮어쓰기는 크기를 바꾸지 않고, 쓴 범위를 넘으면 아무것도 쓰지 않은 채 오류다 */
+SW_TEST_CASE( ArchiveTest, WriteBytesAtStaysInsideWrittenRange )
+{
+    sw::Archive writer;
+    writer << uint32{ 1 } << uint32{ 2 };
+    const uint32 patched = 9;
+    writer.writeBytesAt( sizeof( uint32 ), &patched, sizeof( patched ) );
+    SW_EXPECT_TRUE( writer.isOk() );
+    SW_EXPECT_EQUAL( uint64{ 8 }, writer.getSize() );
+
+    writer.writeBytesAt( 5, &patched, sizeof( patched ) );
+    SW_EXPECT_TRUE( writer.isError() );
+
+    sw::Archive reader( writer.getData(), writer.getSize() );
+    uint32      first{ 0 };
+    uint32      second{ 0 };
+    reader >> first >> second;
+    SW_EXPECT_EQUAL( 1u, first );
+    SW_EXPECT_EQUAL( 9u, second );
+}
+
+/** @brief [ArchiveTest] `makeOwnedRead` 는 넘겨받은 버퍼를 복사하지 않고 읽는다 */
+SW_TEST_CASE( ArchiveTest, OwnedReadTakesTheBufferWithoutCopy )
+{
+    sw::Archive writer;
+    writer << uint32{ 41 };
+    sw::vector<uint8> bytes = writer.releaseBytes();
+    const uint8*      pData = bytes.data();
+
+    sw::Archive reader = sw::Archive::makeOwnedRead( std::move( bytes ) );
+    SW_EXPECT_TRUE( reader.getData() == pData );
+    uint32 value{ 0 };
+    reader >> value;
+    SW_EXPECT_EQUAL( 41u, value );
+    SW_EXPECT_TRUE( reader.isOk() );
+}
+
+/**
  * @brief [ArchiveTest] Archive 바이너리 기본 타입 직렬화/역직렬화
  */
 SW_TEST_CASE( ArchiveTest, MemoryArchiveBinarySerialization )

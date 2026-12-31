@@ -2757,7 +2757,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateNotSaved", "saveSimulationState: 상태 목록이 상태 바이트에 담기지 않습니다" );
             return false;
         }
-        archive.writeData( outBytes );
+        outBytes = archive.releaseBytes();
         return true;
     }
 

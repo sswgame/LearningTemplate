@@ -172,7 +172,7 @@ namespace sw
             return;
         Archive archive;
         pDirector->writeState( archive );
-        archive.writeData( outBytes );
+        outBytes = archive.releaseBytes();
     }
 
     void ScavengerNetSessionComponent::updateClientGame( GameObjectManager& /*manager*/, SeatSessionClient& client )

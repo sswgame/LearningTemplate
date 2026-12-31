@@ -42,7 +42,7 @@ namespace sw
         { command.serializeState( io ); } );
         if ( archive.isOk() == false )
             return false;
-        archive.writeData( outBytes );
+        outBytes = archive.releaseBytes();
         return true;
     }
 

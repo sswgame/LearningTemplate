@@ -52,6 +52,7 @@ namespace sw
         string _layers{};
     };
 
+    class Archive;
     class ScopedAssetLoad;
     class AssetReadOrigin;
     class StateIO;
@@ -334,12 +335,12 @@ namespace sw
         [[nodiscard]] FUNCTION( TestCallable )
         SW_API static bool writeStreamingCellContent( const vector<GameObjectNode>& listNode, vector<uint8>& outBytes );
         /**
-         * @brief 세이브에 싣는 씬 오브젝트 목록을 씁니다(비우고 채운다) — 셀 내용 형식에 씬 오브젝트마다 런타임 칸(읽을 목적 `_statePurpose` · 쿠킹 상태 범위 · 월드 원점 · 컴포넌트 상태)을 더한다. 떠 둔 상태(스냅숏)와 문서 내용(저작)이 섞여도 제 목적으로 읽힌다.
+         * @brief 세이브에 싣는 씬 오브젝트 목록을 @p arch 에 덧붙입니다 — 셀 내용 형식에 씬 오브젝트마다 런타임 칸(읽을 목적 `_statePurpose` · 쿠킹 상태 범위 · 월드 원점 · 컴포넌트 상태)을 더한다. 떠 둔 상태(스냅숏)와 문서 내용(저작)이 섞여도 제 목적으로 읽힌다.
          * @details 스트리밍 셀(`SceneStreamingSubsystem::Grid::captureSaveState`)과 데이터 레이어 묶음(`SceneDataLayerSubsystem::captureSaveState`)이 같은 형식을 쓴다.
-         * @return 상태를 잃은 노드(`_bStateLost`)가 있거나 길이 한도를 넘어 아카이브가 오류면 오류를 남기고 false 이며 @p outBytes 는 비어 있다 — 잘린 목록 · 상태가 빠진 노드를 세이브에 싣지 않는다.
+         * @return 상태를 잃은 노드(`_bStateLost`)가 있거나 길이 한도를 넘어 아카이브가 오류면 오류를 남기고 false 입니다 — 부르는 쪽은 @p arch 를 버린다(잘린 목록 · 상태가 빠진 노드를 세이브에 싣지 않는다).
          */
         [[nodiscard]] FUNCTION( TestCallable )
-        SW_API static bool writeSavedNodes( const vector<GameObjectNode>& listNode, vector<uint8>& outBytes );
+        SW_API static bool writeSavedNodes( const vector<GameObjectNode>& listNode, Archive& arch );
         /**
          * @brief `writeSavedNodes` 의 짝입니다. 잘렸거나 목적 수 · 값이 틀리면 오류를 남기고 false 입니다(@p sourcePath 는 로그용).
          * @param wideFileID 파일 id 상한(`kMaxLocalFileID`)을 보지 않는 넓은 id 하나입니다 — 하위 레벨 세이브의 앵커(`SceneSubLevelSubsystem::computeAnchorFileID`). 0 이면 없다.

@@ -438,7 +438,7 @@ namespace sw
         StateIO::writeName( archive, info._label );
         if ( archive.isError() )
             return false;
-        archive.writeData( outBytes );
+        outBytes = archive.releaseBytes();
         return true;
     }
 

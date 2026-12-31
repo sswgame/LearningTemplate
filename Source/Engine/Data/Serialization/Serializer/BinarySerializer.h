@@ -52,7 +52,7 @@ namespace sw
 
         /**
          * @brief Archive 끝에 씁니다. 실패하면 아무것도 싣지 않고 @p outArchive 를 오류 상태로 두며 false 입니다.
-         * @details 실패한 쓰기가 반쯤 쓴 바이트를 남기지 않게 임시 버퍼를 거친다. 비밀 아카이브(`Archive::makeSecret`)면 그 버퍼가 지우는 블록이다(`serializeSecret`, 상한 `kMaxSecretObjectSize`).
+         * @details 아카이브 버퍼에 바로 쓰고, 실패한 쓰기가 반쯤 쓴 바이트는 잘라 낸다. 비밀 아카이브(`Archive::makeSecret`)면 지우는 임시 블록을 거친다(`serializeSecret`, 상한 `kMaxSecretObjectSize`).
          */
         [[nodiscard]] static bool serialize( const void* pInstance, const TypeInfo& typeInfo, Archive& outArchive, const SerializeWriteParams& params = {},
                                              const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );

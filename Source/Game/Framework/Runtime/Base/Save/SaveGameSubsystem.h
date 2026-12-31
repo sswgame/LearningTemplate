@@ -12,6 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -102,6 +103,9 @@ namespace sw
         bool isSaveBlocked() const;
 
     private:
+        /** @brief 읽은 세이브 봉투와, `applySlot` 이 거기서 한 번 푼 머리 · 미니게임 칸입니다(정의는 .cpp). */
+        struct SlotContent;
+
         /** @brief 세이브 슬롯 이름(비면 기본 슬롯)을 정합니다. 없거나 슬롯 이름 규칙을 어기면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool tryResolveSlot( string_view slot, string& outSlot ) const;
         /** @brief 세이브 쓰기 완료입니다 - `SaveGameSavedEvent` 를 냅니다. */
@@ -117,8 +121,8 @@ namespace sw
         void onSaveSceneLoaded( Scene* pScene, uint32 sessionTravel );
         /** @brief 성공한 읽기 수를 세고 `SaveGameLoadedEvent` 를 낸 뒤 @p onApplied 가 묶였으면 부릅니다. */
         void publishSlotLoaded( const string& slot, bool bLoaded, const AppliedFunction& onApplied, uint32 sessionTravel );
-        /** @brief 봉투를 지금 활성 씬에 풀고, 성공하면 그 세이브의 플레이 시간부터 이어 셉니다. */
-        [[nodiscard]] bool restoreSlot( const string& slot, const vector<uint8>& bytes );
+        /** @brief 봉투를 지금 활성 씬에 풀고, 성공하면 그 세이브의 플레이 시간부터 이어 셉니다. 못 넘긴 미니게임 결과는 @p content 에서 꺼내 갑니다. */
+        [[nodiscard]] bool restoreSlot( const string& slot, SlotContent& content );
         /** @brief 교체에서 진 복원 뒤 활성 씬을 그 에셋에서 다시 엽니다. 에셋이 없거나 요청이 실패하면 알리고 막기는 남는다. */
         void reopenBrokenScene();
         /** @brief 깨진 씬이 다시 열린 뒤입니다 — 섰으면 깨진 복원의 세이브 막기를 풉니다. */
@@ -135,11 +139,11 @@ namespace sw
         /** @brief 찍은 씬이 열리기를 기다리는 세이브 하나입니다(`onSlotRead` → `restoreLoadedScene` → `onSaveSceneLoaded`). */
         struct PendingSlotRestore
         {
-            string          _slot;               ///< 읽은 슬롯 이름
-            vector<uint8>   _bytes;              ///< 읽은 봉투 바이트(`restoreLoadedScene` 이 풀며 꺼낸다)
-            uint32          _sessionTravel;      ///< 이 불러오기의 이동 번호(`GameSceneSubsystem::beginSessionTravel`)
-            bool            _bRestored{ false }; ///< 찍은 씬이 활성이 된 자리에서 봉투를 풀었다(`restoreLoadedScene`)
-            AppliedFunction _onApplied;          ///< 적용의 끝을 받을 함수(자동 저장 되돌리기 — 슬롯 불러오기는 묶지 않는다)
+            string                  _slot;               ///< 읽은 슬롯 이름
+            shared_ptr<SlotContent> _pContent;           ///< 읽은 봉투와 푼 머리(`restoreLoadedScene` 이 풀며 꺼낸다)
+            uint32                  _sessionTravel;      ///< 이 불러오기의 이동 번호(`GameSceneSubsystem::beginSessionTravel`)
+            bool                    _bRestored{ false }; ///< 찍은 씬이 활성이 된 자리에서 봉투를 풀었다(`restoreLoadedScene`)
+            AppliedFunction         _onApplied;          ///< 적용의 끝을 받을 함수(자동 저장 되돌리기 — 슬롯 불러오기는 묶지 않는다)
         };
         optional<PendingSlotRestore> _pendingSlotRestore; ///< 씬을 옮기는 중인 세이브(없으면 없음) — 하나만 둔다, 겹친 불러오기는 거절한다
         /**

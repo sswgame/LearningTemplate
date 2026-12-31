@@ -44,6 +44,24 @@ namespace sw
     class SW_GAME_API GameStateSnapshot
     {
     public:
+        /** @brief 봉투 머리에 실린 이 세이브의 정보입니다(불러올 씬 · 미니게임 칸 · 불러오기 목록 · 이어 하기의 플레이 시간). */
+        struct SaveHeader
+        {
+            string           _sceneID;               ///< 찍은 씬의 지금 에셋 id(씬 없이 찍었으면 빈 글)
+            vector<uint8>    _minigameBytes;         ///< 찍을 때의 미니게임 칸 스택 바이트(미니게임 밖이면 빈 바이트)
+            float64          _playTime{ 0.0 };       ///< 찍을 때까지의 플레이 시간(초)
+            UnixMilliseconds _savedTime{ 0 };        ///< 찍은 벽시계 시각(UTC)
+            bool             _bSameProcess{ false }; ///< 이 실행이 찍은 세이브다
+
+            /** @brief @p now 까지 게임이 꺼져 있던 시간입니다. 이 실행이 찍었거나 시각이 없거나 시계가 거꾸로면 0 입니다. */
+            Duration computeAwayTime( UnixMilliseconds now ) const
+            {
+                const int64 milliseconds = now.count() - _savedTime.count();
+                // shortcut: 기기 시계를 믿는다(앞으로 돌리면 방치 보상이 는다). 상한은 쓰는 쪽이 두고, 온라인 저장을 붙이면 서버 시각으로 바꾼다
+                return _bSameProcess || _savedTime.count() == 0 || milliseconds <= 0 ? Duration::zero() : Duration::fromMilliseconds( milliseconds );
+            }
+        };
+
         /** @brief 빈 스냅샷입니다. */
         GameStateSnapshot();
         ~GameStateSnapshot() = default;
@@ -71,7 +89,7 @@ namespace sw
          * @brief 읽기: 같은 목적으로 쓴 봉투를 읽어 씬 오브젝트 · 리플렉션 상태 · 컴포넌트 상태를 되살리고, 코덱이 있는 타입마다 실어 둔 상태를 돌려줍니다.
          * @details 두 단계다. 1) 검증 — 봉투를 끝까지 읽고 씬은 분리된 오브젝트 매니저에, 리플렉션 상태는 새로 만든 사본에 풀어 본다. 지금 씬과 @p pStateInstance 는 건드리지 않는다.
          *          2) 교체 — 검증을 지난 봉투만 활성 씬을 비우고 채운다. 언리얼 `LoadGameFromSlot` 이 별도 `USaveGame` 으로 풀고 월드는 성공 뒤에만 건드리는 나눔이다.
-         *          성공하면 부르는 쪽은 읽기 훅을 부른다. 실패하면 훅을 부르지 않고, 까닭이 `Rejected`(아무것도 바꾸지 않았다)인지
+         *          성공하면 읽은 머리를 돌려주고(부르는 쪽이 `readSaveHeader` 로 다시 풀지 않는다) 부르는 쪽은 읽기 훅을 부른다. 실패하면 훅을 부르지 않고, 까닭이 `Rejected`(아무것도 바꾸지 않았다)인지
          *          `SceneBroken`(교체 중에 졌다 — 세이브를 막아야 한다)인지 돌려준다.
          *          머리의 씬 정체(찍을 때 활성 씬의 에셋 id)가 지금 활성 씬과 다르면 `Rejected` 다 — 그 씬을 연 뒤에 읽는다(`readSaveHeader` 로 먼저 본다).
          *          리플렉션 상태가 있으면 그 타입은 기본 생성할 수 있어야 한다(검증 사본) — 아니면 `Rejected` 다.
@@ -79,11 +97,11 @@ namespace sw
          * @param pOutMapObjectID 있으면 성공 때 씬 섹션 오브젝트의 찍을 때 id → 지금 id 표를 담는다(같은 프로세스면 같은 값). 봉투 밖에서 오브젝트 id 로
          *        짝지은 상태(리플레이 키의 물리 상태)가 이 표로 지금 오브젝트를 찾는다.
          */
-        [[nodiscard]] expected<void, SnapshotRestoreFailure> readEnvelope( SerializePurpose purpose, const TypeInfo* pStateType, void* pStateInstance, const void* pInBuffer,
-                                                                           uint32 size, unordered_map<uint64, uint64>* pOutMapObjectID = nullptr );
+        [[nodiscard]] expected<SaveHeader, SnapshotRestoreFailure> readEnvelope( SerializePurpose purpose, const TypeInfo* pStateType, void* pStateInstance, const void* pInBuffer,
+                                                                                 uint32 size, unordered_map<uint64, uint64>* pOutMapObjectID = nullptr );
         /**
          * @brief 옛 판 봉투 @p inoutBytes 를 이 빌드의 판까지 제자리에서 올립니다(형식의 단계 `StateFormatDesc`) — 슬롯에서 읽은 바이트를 풀기 전에 한 번 부른다. 이 판이면 할 일이 없다.
-         * @return 빠진 단계 · 단계 실패면 오류를 남기고 false 입니다. 머리가 없거나 새 판인 바이트는 true 다(읽기가 까닭을 남기고 거절한다).
+         * @return 빠진 단계 · 단계 실패면 오류를 남기고 false 입니다(@p inoutBytes 는 중간 판일 수 있다 — 쓰지 않는다). 머리가 없거나 새 판인 바이트는 true 다(읽기가 까닭을 남기고 거절한다).
          */
         [[nodiscard]] static bool upgradeEnvelope( vector<uint8>& inoutBytes );
         /**
@@ -94,23 +112,6 @@ namespace sw
         [[nodiscard]] bool writeSaveBody( const TypeInfo* pStateType, const void* pStateInstance, SaveBody& outBody );
         /** @brief 세이브 본문 @p body 에 지금 활성 씬 · 콘텐츠 구성 · @p minigameBytes · @p playTime 의 머리를 붙인 세이브 봉투를 만듭니다. 머리 차례는 `writeEnvelope` 와 같은 함수가 쓴다. */
         [[nodiscard]] static SaveEnvelope wrapSaveEnvelope( float64 playTime, const vector<uint8>& minigameBytes, const SaveBody& body );
-        /** @brief 봉투 머리에 실린 이 세이브의 정보입니다(불러올 씬 · 미니게임 칸 · 불러오기 목록 · 이어 하기의 플레이 시간). */
-        struct SaveHeader
-        {
-            string           _sceneID;               ///< 찍은 씬의 지금 에셋 id(씬 없이 찍었으면 빈 글)
-            vector<uint8>    _minigameBytes;         ///< 찍을 때의 미니게임 칸 스택 바이트(미니게임 밖이면 빈 바이트)
-            float64          _playTime{ 0.0 };       ///< 찍을 때까지의 플레이 시간(초)
-            UnixMilliseconds _savedTime{ 0 };        ///< 찍은 벽시계 시각(UTC)
-            bool             _bSameProcess{ false }; ///< 이 실행이 찍은 세이브다
-
-            /** @brief @p now 까지 게임이 꺼져 있던 시간입니다. 이 실행이 찍었거나 시각이 없거나 시계가 거꾸로면 0 입니다. */
-            Duration computeAwayTime( UnixMilliseconds now ) const
-            {
-                const int64 milliseconds = now.count() - _savedTime.count();
-                // shortcut: 기기 시계를 믿는다(앞으로 돌리면 방치 보상이 는다). 상한은 쓰는 쪽이 두고, 온라인 저장을 붙이면 서버 시각으로 바꾼다
-                return _bSameProcess || _savedTime.count() == 0 || milliseconds <= 0 ? Duration::zero() : Duration::fromMilliseconds( milliseconds );
-            }
-        };
         /**
          * @brief 봉투의 머리만 읽어 이 세이브의 정보를 돌려줍니다. 머리가 없거나 판이 다르거나 잘렸거나 그 씬이 없으면 없음입니다(까닭은 알린다).
          * @details 섹션은 풀지 않는다 — 불러오기가 그 씬을 먼저 열지 정하는 자리다(언리얼 게임이 세이브의 맵 이름을 보고 `OpenLevel` 하는 것과 같다).
@@ -135,12 +136,12 @@ namespace sw
         enum class GameObjectWrite : uint8
         {
             Written,      ///< 씬 섹션을 썼다
-            NoScene,      ///< 활성 씬이나 게임 창구가 없다. 섹션은 비었다
-            ObjectFailed, ///< 오브젝트 하나를 못 썼다(이유는 로그에 있다). 섹션은 비었다
+            NoScene,      ///< 활성 씬이나 게임 창구가 없다. 아무것도 쓰지 않았다
+            ObjectFailed, ///< 오브젝트 하나를 못 썼다(이유는 로그에 있다). 쓰던 바이트는 부르는 쪽이 버린다
         };
 
         /**
-         * @brief 씬 안의 모든 유효 GameObject 를 바이너리로 직렬화합니다. 스트리밍 셀 · 데이터 레이어 묶음 · 하위 레벨에 든 오브젝트는 뺍니다(그 상태로 싣는다 — `Scene::PartMembership`).
+         * @brief 씬 안의 모든 유효 GameObject 를 바이너리로 직렬화해 @p outBytes 뒤에 덧붙입니다. 스트리밍 셀 · 데이터 레이어 묶음 · 하위 레벨에 든 오브젝트는 뺍니다(그 상태로 싣는다 — `Scene::PartMembership`).
          * @details 오브젝트마다 상태 앞에 런타임 id(`ObjectIdentity`)를 싣습니다. 같은 프로세스에서 복원하면(핫 리로드)
          *          `GameObjectHandle` · `ComponentHandle` 이 그 너머로도 이어집니다.
          */

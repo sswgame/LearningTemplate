@@ -417,7 +417,7 @@ namespace sw
             }
 
             /**
-             * @brief 버퍼로 쓴 바이트를 아카이브 끝에 옮깁니다. Archive 판 쓰기가 씁니다.
+             * @brief 버퍼로 쓴 바이트를 아카이브 끝에 옮깁니다. 비밀 아카이브 쓰기가 씁니다.
              * @return @p bWritten 이 거짓이면(버퍼 쓰기가 중간에 멈춤) 아무것도 옮기지 않고 아카이브를 오류 상태로 두며 false 입니다.
              */
             [[nodiscard]] static bool writeBufferToArchive( bool bWritten, const vector<uint8>& buffer, Archive& outArchive )
@@ -636,9 +636,18 @@ namespace sw
             const bool  bWritten = serializeSecret( pInstance, typeInfo, kMaxSecretObjectSize, secret, params, context );
             return BinarySerializerInternal::writeBufferToArchive( bWritten, secret.reveal(), outArchive );
         }
-        vector<uint8> plain;
-        const bool    bWritten = serialize( pInstance, typeInfo, plain, params, context );
-        return BinarySerializerInternal::writeBufferToArchive( bWritten, plain, outArchive );
+        // 아카이브 버퍼에 바로 쓰고, 진 쓰기가 남긴 바이트는 잘라 낸다(임시 버퍼를 거쳐 다시 복사하지 않는다).
+        bool bWritten = false;
+        outArchive.appendWith( [&]( vector<uint8>& bytes )
+        {
+            const size_t start = bytes.size();
+            bWritten           = serialize( pInstance, typeInfo, bytes, params, context );
+            if ( bWritten == false )
+                bytes.resize( start );
+        } );
+        if ( bWritten == false )
+            outArchive.setError();
+        return bWritten;
     }
 
     SerializeRead BinarySerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, Archive& inArchive, const SerializeReadParams& params,

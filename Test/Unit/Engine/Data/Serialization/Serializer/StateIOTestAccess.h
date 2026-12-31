@@ -31,7 +31,6 @@ namespace sw
         static constexpr const utf8* kWriteReflectedHeader = "writeReflectedHeader";
         static constexpr const utf8* kFindReflectedLayoutHash = "findReflectedLayoutHash";
         static constexpr const utf8* kComputeReflectedLayoutHash = "computeReflectedLayoutHash";
-        static constexpr const utf8* kWriteSection = "writeSection";
         static constexpr const utf8* kReadExpectedSection = "readExpectedSection";
         static constexpr const utf8* kUpgradeSectionBody = "upgradeSectionBody";
         static constexpr const utf8* kWriteInt2 = "writeInt2";
@@ -51,7 +50,6 @@ namespace sw
             test::ReflectedMethod<void( const TypeInfo&, uint64, Archive& )>::callStatic<StateIO>( kWriteReflectedHeader, type, test::ReflectedMethod<uint64( const TypeInfo& )>::callStatic<StateIO>( kFindReflectedLayoutHash, type ), outArchive );
         }
         static uint64 computeReflectedLayoutHash( const TypeInfo& type ) { return test::ReflectedMethod<uint64( const TypeInfo& )>::callStatic<StateIO>( kComputeReflectedLayoutHash, type ); }
-        static void   writeSection( Archive& outArchive, const StateFormatDesc& format, const Archive& body ) { test::ReflectedMethod<void( Archive&, const StateFormatDesc&, const Archive& )>::callStatic<StateIO>( kWriteSection, outArchive, format, body ); }
         static bool   readExpectedSection( Archive& archive, const StateFormatDesc& format, Archive& outBody ) { return test::ReflectedMethod<bool( Archive&, const StateFormatDesc&, Archive& )>::callStatic<StateIO>( kReadExpectedSection, archive, format, outBody ); }
         static bool   upgradeSectionBody( const StateFormatDesc& format, uint32 fromVersion, Archive& inoutBody ) { return test::ReflectedMethod<bool( const StateFormatDesc&, uint32, Archive& )>::callStatic<StateIO>( kUpgradeSectionBody, format, fromVersion, inoutBody ); }
         static void   writeInt2( Archive& outArchive, const int2& value ) { test::ReflectedMethod<void( Archive&, const int2& )>::callStatic<StateIO>( kWriteInt2, outArchive, value ); }

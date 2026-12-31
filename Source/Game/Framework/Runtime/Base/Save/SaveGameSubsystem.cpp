@@ -56,6 +56,13 @@ namespace sw
         };
     } // namespace
 
+    struct SaveGameSubsystem::SlotContent
+    {
+        vector<uint8>                 _bytes;         ///< 이 판으로 올린 봉투 바이트
+        GameStateSnapshot::SaveHeader _header;        ///< `_bytes` 의 머리
+        MinigameStack::SavedState     _minigameState; ///< `_header._minigameBytes` 를 푼 것 — 적용 · 이동이 칸 스택과 결과를 꺼내 간다
+    };
+
     SaveGameSubsystem::SaveGameSubsystem( IGameStateHost& owner, SubsystemCollection& gameScope, const GameSettings& settings, SaveBlockList& saveBlockList )
         : _owner{ owner }
         , _gameScope{ gameScope }
@@ -234,15 +241,18 @@ namespace sw
         }
         // 머리만 읽어 찍은 씬과 미니게임을 본다. 같은 씬 · 같은 미니게임(또는 씬 없이 찍은 세이브)이면 바로 적용하고, 아니면 그 미니게임을 켜고 그 씬을 연 뒤 적용한다 —
         // 언리얼 게임이 세이브의 맵 이름으로 `OpenLevel` 한 뒤 적용하는 것과 같다(유니티는 `LoadSceneAsync` 의 완료에서 적용). 미니게임은 URL 로 경험 · 게임 모드를 함께 싣는 자리다.
-        const optional<GameStateSnapshot::SaveHeader> info = GameStateSnapshot::readSaveHeader( bytes.data(), static_cast<uint32>( bytes.size() ) );
-        MinigameStack::SavedState                     minigameState;
-        if ( info.has_value() == false || MinigameStack::readSaveState( info->_minigameBytes, minigameState ) == false )
+        // 여기서 한 번만 푼다. 씬을 여는 동안 기다리는 칸과 `restoreSlot` 이 푼 것을 그대로 받는다.
+        const shared_ptr<SlotContent>           pContent = make_shared<SlotContent>();
+        optional<GameStateSnapshot::SaveHeader> info     = GameStateSnapshot::readSaveHeader( bytes.data(), static_cast<uint32>( bytes.size() ) );
+        if ( info.has_value() == false || MinigameStack::readSaveState( info->_minigameBytes, pContent->_minigameState ) == false )
         {
             publishSlotLoaded( slot, false, onApplied, sessionTravel ); // 머리가 틀린 까닭은 읽기가 남겼다
             return;
         }
-        const string&               savedSceneID = info->_sceneID;
-        vector<MinigameSavedFrame>& listFrame    = minigameState._listFrame;
+        pContent->_bytes                         = std::move( bytes );
+        pContent->_header                        = std::move( *info );
+        const string&               savedSceneID = pContent->_header._sceneID;
+        vector<MinigameSavedFrame>& listFrame    = pContent->_minigameState._listFrame;
         MinigameSubsystem&          minigameFlow = _gameScope.get<MinigameSubsystem>();
         const bool                  bInMinigame  = minigameFlow.isInSavedMinigame( listFrame );
         // 맡긴 이동이 남았으면 활성 씬은 곧 내려간다 — 거기 풀면 성공을 알린 뒤 씬과 함께 사라진다. 세이브의 씬을 다시 요청해 그 이동을 대신한다.
@@ -250,7 +260,7 @@ namespace sw
         const bool bStaysInScene = bInMinigame && sceneFlow.hasPendingSceneLoad() == false && _owner.isInServerWorld() == false && savedSceneID == GameStateSnapshot::findActiveSceneID();
         if ( savedSceneID.empty() || bStaysInScene )
         {
-            const bool bRestored = restoreSlot( slot, bytes );
+            const bool bRestored = restoreSlot( slot, *pContent );
             if ( bRestored && bInMinigame )
                 minigameFlow.applySavedMinigame( std::move( listFrame ) );
             publishSlotLoaded( slot, bRestored, onApplied, sessionTravel );
@@ -263,7 +273,7 @@ namespace sw
             _pendingSlotRestore               = nullopt;
             publishSlotLoaded( previous._slot, false, previous._onApplied, previous._sessionTravel );
         }
-        _pendingSlotRestore = PendingSlotRestore{ slot, std::move( bytes ), sessionTravel, false, onApplied };
+        _pendingSlotRestore = PendingSlotRestore{ slot, pContent, sessionTravel, false, onApplied };
         // 미니게임 밖의 세이브는 장치 밖 이동이다 — 켜진 미니게임이 있으면 흐름이 비운다.
         const GameSceneSubsystem::SceneLoadedFunction onLoaded = SW_DELEGATE_LAMBDA( GameSceneSubsystem::SceneLoadedFunction, [this, sessionTravel]( Scene* pScene )
         { onSaveSceneLoaded( pScene, sessionTravel ); } );
@@ -283,13 +293,14 @@ namespace sw
     void SaveGameSubsystem::restoreLoadedScene( uint32 sessionTravel )
     {
         // 종료가 거뒀거나 뒤 불러오기 · 이동에 물렸으면 풀지 않는다(끝 알림이 실패로 알린다).
-        const bool bWaiting = _pendingSlotRestore.has_value() && _pendingSlotRestore->_sessionTravel == sessionTravel && _gameScope.get<GameSceneSubsystem>().isSessionTravelCurrent( sessionTravel );
+        const bool bWaiting = _pendingSlotRestore.has_value() && _pendingSlotRestore->_sessionTravel == sessionTravel && _pendingSlotRestore->_pContent != nullptr &&
+                              _gameScope.get<GameSceneSubsystem>().isSessionTravelCurrent( sessionTravel );
         if ( bWaiting == false )
             return;
         // 꺼내서 푼다 — 복원 안의 훅이 다른 불러오기를 맡겨 기다리는 칸을 바꿔도 풀던 바이트가 살아 있다.
-        const string        slot      = _pendingSlotRestore->_slot;
-        const vector<uint8> bytes     = std::move( _pendingSlotRestore->_bytes );
-        const bool          bRestored = restoreSlot( slot, bytes );
+        const string                  slot      = _pendingSlotRestore->_slot;
+        const shared_ptr<SlotContent> pContent  = std::move( _pendingSlotRestore->_pContent );
+        const bool                    bRestored = restoreSlot( slot, *pContent );
         if ( _pendingSlotRestore.has_value() && _pendingSlotRestore->_sessionTravel == sessionTravel )
             _pendingSlotRestore->_bRestored = bRestored;
     }
@@ -308,21 +319,16 @@ namespace sw
         publishSlotLoaded( pending._slot, bLoaded, pending._onApplied, sessionTravel );
     }
 
-    bool SaveGameSubsystem::restoreSlot( const string& slot, const vector<uint8>& bytes )
+    bool SaveGameSubsystem::restoreSlot( const string& slot, SlotContent& content )
     {
         _awayTime = Duration::zero();
         // 씬을 여는 사이 세션이 열렸을 수 있다.
-        if ( SaveGameSubsystemInternal::isRestoreRefused( slot ) || _owner.restoreSnapshot( SerializePurpose::SaveGame, bytes, nullptr ) == false )
+        if ( SaveGameSubsystemInternal::isRestoreRefused( slot ) || _owner.restoreSnapshot( SerializePurpose::SaveGame, content._bytes, nullptr ) == false )
             return false;
-        const optional<GameStateSnapshot::SaveHeader> info = GameStateSnapshot::readSaveHeader( bytes.data(), static_cast<uint32>( bytes.size() ) );
-        if ( info.has_value() == false )
-            return true; // 복원이 같은 머리를 읽었다 — 여기 오지 않는다
-        _playTime = info->_playTime;
-        _awayTime = info->computeAwayTime( DeterministicRunUtil::nowUnixMilliseconds() );
+        _playTime = content._header._playTime;
+        _awayTime = content._header.computeAwayTime( DeterministicRunUtil::nowUnixMilliseconds() );
         // 넘기지 못한 결과도 이 세이브의 것이 된다 — 앞 진행이 번 것은 버린다.
-        MinigameStack::SavedState minigameState;
-        if ( MinigameStack::readSaveState( info->_minigameBytes, minigameState ) )
-            _gameScope.get<MinigameSubsystem>().setPendingResults( std::move( minigameState._listResult ) );
+        _gameScope.get<MinigameSubsystem>().setPendingResults( std::move( content._minigameState._listResult ) );
         return true;
     }
 

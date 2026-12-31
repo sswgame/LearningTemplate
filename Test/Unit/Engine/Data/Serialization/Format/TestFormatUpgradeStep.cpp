@@ -6,6 +6,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -47,6 +48,15 @@ namespace
         static bool addRunSpeed( FormatUpgradeStep::Payload& payload )
         {
             FormatUpgradePayloadTestAccess::getRoot( payload ).setAttribute( "runSpeed", "6" );
+            return true;
+        }
+
+        /** @brief 바이트 본문 단계: 앞의 값 하나를 읽어 두 칸으로 쓴다(본문이 늘고 읽지 않은 꼬리가 밀린다). */
+        static bool splitValue( Archive& inOldBody, Archive& outNewBody )
+        {
+            uint32 value{ 0 };
+            inOldBody >> value;
+            outNewBody << value + 1 << value;
             return true;
         }
     };
@@ -127,6 +137,28 @@ SW_TEST_CASE( FormatUpgradeTest, HeadIsWrittenReadAndRefusedInOnePlace )
     SW_EXPECT_LOG( "Format.HeadRefused" );
     SW_EXPECT_FALSE( kFormat.accept( 2, "newer" ) );
     SW_EXPECT_TRUE( kFormat.accept( 1, "current" ) );
+}
+
+/** @brief [FormatUpgradeTest] 머리까지 든 바이트를 올린 결과는 새 판 머리 뒤에 본문만 올린 결과를 붙인 것과 같다 */
+SW_TEST_CASE( FormatUpgradeTest, UpgradeWithHeadMatchesHeadPlusUpgradedBody )
+{
+    static constexpr sw::FormatDescUpgradeFunction kArrStep[] = { &FormatUpgradeTestSteps::splitValue, &FormatUpgradeTestSteps::splitValue };
+    static constexpr sw::StateFormatDesc           kFormat{ "TUPH", kArrStep };
+
+    sw::Archive body;
+    body << uint32{ 5 } << uint8{ 0xAB }; // 끝의 1 바이트는 단계가 읽지 않는 꼬리
+    sw::vector<uint8> bodyBytes = body.releaseBytes();
+    sw::vector<uint8> bytes;
+    sw::FormatDesc{ "TUPH", 0 }.write( bytes );
+    bytes.insert( bytes.end(), bodyBytes.begin(), bodyBytes.end() );
+
+    SW_REQUIRE_TRUE( sw::FormatUpgradeStep::upgrade( kFormat, 0, bodyBytes ) );
+    sw::vector<uint8> expected;
+    kFormat.write( expected );
+    expected.insert( expected.end(), bodyBytes.begin(), bodyBytes.end() );
+
+    SW_REQUIRE_TRUE( sw::FormatUpgradeStep::upgradeWithHead( kFormat, 0, bytes ) );
+    SW_EXPECT_TRUE( bytes == expected );
 }
 
 SW_TEST_FILE_END()

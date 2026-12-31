@@ -435,20 +435,12 @@ namespace sw
         readRemainingBytes( *_pArchive, bytes );
         if ( validate( FormatUpgradeStep::upgrade( format, *readVersion, bytes ) ) == false )
             return;
-        continueFromBytes( bytes ); // 안쪽 형식이 올린 바이트 안에서 또 올렸으면 앞 버퍼는 이미 다 옮겼다
+        continueFromBytes( std::move( bytes ) ); // 안쪽 형식이 올린 바이트 안에서 또 올렸으면 앞 버퍼는 이미 다 옮겼다
     }
 
-    Archive StateIO::makeOwnedReadArchive( const vector<uint8>& bytes )
+    void StateIO::continueFromBytes( vector<uint8>&& bytes )
     {
-        Archive archive;
-        archive.writeBytes( bytes.data(), bytes.size() );
-        archive.setReadModeAndResetPosition( true );
-        return archive;
-    }
-
-    void StateIO::continueFromBytes( const vector<uint8>& bytes )
-    {
-        _pUpgradedArchive = make_unique<Archive>( makeOwnedReadArchive( bytes ) );
+        _pUpgradedArchive = make_unique<Archive>( Archive::makeOwnedRead( std::move( bytes ) ) );
         _pArchive         = _pUpgradedArchive.get();
     }
 
@@ -482,7 +474,7 @@ namespace sw
         readRemainingBytes( body, bytes );
         if ( FormatUpgradeStep::upgrade( format, fromVersion, bytes ) == false )
             return false;
-        inoutBody = makeOwnedReadArchive( bytes );
+        inoutBody = Archive::makeOwnedRead( std::move( bytes ) );
         return true;
     }
 
@@ -511,10 +503,10 @@ namespace sw
         return *count;
     }
 
-    void StateIO::writeSection( Archive& outArchive, const StateFormatDesc& format, const Archive& body )
+    uint64 StateIO::beginFormatSection( Archive& outArchive, const StateFormatDesc& format )
     {
         outArchive.writeFormatHeader( format );
-        outArchive.writeSection( body.getData(), body.getSize() );
+        return outArchive.beginSection();
     }
 
     optional<StateIO::Section> StateIO::readSection( Archive& archive )
@@ -698,7 +690,7 @@ namespace sw
             FormatUpgradeStep::Payload payload = FormatUpgradeStep::Payload::forReflectedType( bytes );
             if ( validate( FormatUpgradeStep::upgrade( type._fullyQualifiedName.c_str(), readVersion, version, payload ) ) == false )
                 return;
-            continueFromBytes( bytes );
+            continueFromBytes( std::move( bytes ) );
         }
         reflectedProperties( type, pObject, true, 0 );
         if ( isOk() )
