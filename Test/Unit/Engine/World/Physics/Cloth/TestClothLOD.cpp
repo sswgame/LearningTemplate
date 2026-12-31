@@ -198,14 +198,28 @@ SW_TEST_CASE( ClothLODTest, RenderMeshTangentsMatchTheFullComputation )
         SW_REQUIRE_TRUE( pVertices != nullptr );
         // 탄젠트는 위치 · 노멀 · UV 만으로 정해진다 — 올린 정점에서 다시 구하면 올린 값 그대로여야 한다.
         vector<MeshVertex> listExpected = pVertices->_listVertex;
-        MeshTangentBuilder::computeTangents( listExpected );
+        MeshTangentBuilder::computeTangents( listExpected, pMesh->getRawMesh()->getIndices() );
         SW_EXPECT_TRUE( Memory::compare( listExpected.data(), pVertices->_listVertex.data(), listExpected.size() * sizeof( MeshVertex ) ) == 0 );
     }
+
+    // 앞 · 뒷면 모두 삼각형의 감김이 가리키는 쪽이 정점 노멀 쪽이다(양면 천, 칸 100 × 삼각형 넷). 감김이 뒤집히면 그 면이 컬링돼 안 보인다.
+    const vector<uint32>&     listIndex   = pMesh->getRawMesh()->getIndices();
+    const vector<MeshVertex>& listCurrent = pMesh->getRawMesh()->getDynamicVertices()->_listVertex;
+    SW_REQUIRE_EQUAL( size_t( 1200 ), listIndex.size() );
+    uint32 flippedCount = 0;
+    for ( size_t corner = 0; corner + 2 < listIndex.size(); corner += 3 )
+    {
+        const MeshVertex& first = listCurrent[listIndex[corner]];
+        const float3      face  = ( listCurrent[listIndex[corner + 1]].getPosition() - first.getPosition() ).cross( listCurrent[listIndex[corner + 2]].getPosition() - first.getPosition() );
+        if ( face.dot( float3{ first._arrNormal[0], first._arrNormal[1], first._arrNormal[2] } ) <= 0.0f )
+            ++flippedCount;
+    }
+    SW_EXPECT_EQUAL( 0u, flippedCount );
 
     // UV — 정점의 위치가 가리키는 격자 정점(행 우선 11 × 11)의 열 · 행이다.
     constexpr uint32          kGridSize    = 11;
     const vector<MeshVertex>& listRendered = pMesh->getRawMesh()->getDynamicVertices()->_listVertex;
-    SW_REQUIRE_EQUAL( size_t( 1200 ), listRendered.size() );
+    SW_REQUIRE_EQUAL( size_t( 242 ), listRendered.size() ); // 격자 11 × 11 의 앞 · 뒷면
     uint32 mismatchCount = 0;
     for ( const MeshVertex& vertex : listRendered )
     {

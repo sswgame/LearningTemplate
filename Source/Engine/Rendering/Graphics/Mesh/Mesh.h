@@ -358,16 +358,16 @@ namespace sw
         bool isGPUMorphEnabled() const { return _bGPUMorph != SW_FALSE; }
 
         /**
-         * @brief 동적 메시(천 같은 시뮬레이션 결과)의 삼각형 목록 정점을 넣습니다(언리얼 `UpdateMeshSection` · 유니티 `Mesh.SetVertices` 자리). 게임 스레드만 부릅니다.
-         * @details 첫 호출은 `setVertices` 로 기하를 만들고 메시를 동적으로 바꾼다. 그 뒤로는 내용 토큰 · 인덱스 · 버퍼를 그대로 두고 정점과 경계만 새 벌(`MeshDynamicVertices`)로
+         * @brief 동적 메시(천 같은 시뮬레이션 결과)의 정점을 넣습니다(언리얼 `UpdateMeshSection` · 유니티 `Mesh.SetVertices` 자리). 게임 스레드만 부릅니다.
+         * @details 첫 호출은 기하를 만들고(@p listFirstIndex 를 비우면 삼각형 목록) 메시를 동적으로 바꾼다. 뒤 호출의 @p listFirstIndex 는 보지 않는다.그 뒤로는 내용 토큰 · 인덱스 · 버퍼를 그대로 두고 정점과 경계만 새 벌(`MeshDynamicVertices`)로
          *          바꿔 끼운다. 렌더 스레드는 Mesh 의 정점을 읽지 않고 스냅샷이 붙든 벌을 정점 풀의 같은 구간(풀 밖이면 자기 정점 버퍼)에 덮어 올린다.
          *          UV 밀도 · 평균 변 길이는 첫 기하의 값이다. 동적 메시는 업로드 큐(`GPUUploadQueue`)에 넣지 않는다.
          *          동적 메시는 `setGeometry` · `setSkin` · `setLODs` 를 거절한다(렌더 스레드가 첫 기하를 읽는다).
          *          탄젠트는 갱신마다 `MeshTangentBuilder::computeTangents` 와 비트까지 같은 값이다. 어느 정점끼리 묶이는지(위상)가 앞 갱신과 같으면 그때 세운 정점 순서를 다시 써 정렬하지 않는다
-         *          (언리얼 · 유니티의 동적 메시가 인덱스 버퍼를 한 번 받고 정점만 갈아 끼우는 자리 — 여기는 삼각형 목록이라 묶음이 그 위상이다).
-         * @return 정점이 삼각형 목록이 아니거나, 이미 동적인 메시와 수가 다르거나, 처음 바꾸는 메시가 `Keep` 이 아니거나 스킨이 있으면 false 이고 메시는 그대로다.
+         *          (언리얼 · 유니티의 동적 메시처럼 인덱스 버퍼는 한 번 받고 정점만 갈아 끼운다).
+         * @return 정점이 비었거나, 첫 호출의 인덱스(비우면 정점 목록)가 온전한 삼각형이 아니거나, 이미 동적인 메시와 수가 다르거나, 처음 바꾸는 메시가 `Keep` 이 아니거나 스킨이 있으면 false 이고 메시는 그대로다.
          */
-        [[nodiscard]] bool setDynamicVertices( vector<MeshVertex>&& listVertex );
+        [[nodiscard]] bool setDynamicVertices( vector<MeshVertex>&& listVertex, vector<uint32>&& listFirstIndex = {} );
         /** @brief 동적 메시(`setDynamicVertices`)면 true 입니다. */
         bool isDynamic() const { return _dynamic.isActive(); }
         /** @brief 지금 벌입니다(동적 메시가 아니면 nullptr). 게임 스레드만 부릅니다. */
@@ -624,7 +624,7 @@ namespace sw
             void start( const vector<MeshVertex>& listVertex, const MeshBounds& bounds );
             /**
              * @brief 새 벌로 바꿔 끼우고 그 경계를 돌려줍니다. 탄젠트를 여기서 구한다 — 묶음이 앞 갱신과 같으면 정렬하지 않는다(`MeshTangentBuilder::computeTangentsAndReuseOrder`).
-             * @param listIndex 첫 기하의 인덱스(0..n-1)입니다. 갱신마다 다시 만들지 않는다.
+             * @param listIndex 첫 기하의 인덱스입니다. 갱신마다 다시 만들지 않는다.
              */
             MeshBounds update( vector<MeshVertex>&& listVertex, const vector<uint32>& listIndex );
 

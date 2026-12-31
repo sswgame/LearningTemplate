@@ -17,7 +17,8 @@ namespace sw
 {
     namespace
     {
-        constexpr int32 kClothVertexReservePerCell = 12;
+        /** @brief 칸 하나의 인덱스 수입니다(양면 삼각형 넷). */
+        constexpr size_t kClothIndexCountPerCell = 12;
     } // namespace
 
     ClothComponent::ClothComponent( GameObject& owner )
@@ -27,6 +28,7 @@ namespace sw
         , _listRenderNormal{}
         , _listPinBoneWorld{}
         , _renderMesh{}
+        , _renderColumnCount{ 0 }
         , _softBody{}
         , _bPinBoneErrorReported{ SW_FALSE }
         , _bSkeletalMeshErrorReported{ SW_FALSE }
@@ -410,37 +412,42 @@ namespace sw
 
         const float32 uStep = 1.0f / static_cast<float32>( _columnCount - 1 );
         const float32 vStep = 1.0f / static_cast<float32>( _rowCount - 1 );
-        outListVertex.reserve( static_cast<size_t>( _columnCount - 1 ) * ( _rowCount - 1 ) * kClothVertexReservePerCell );
-        forEachGridCell( [&]( uint32 topLeft, uint32 bottomLeft, uint32 topRight, uint32 bottomRight )
+        // 앞면 정점은 격자 번호, 뒷면 정점(노멀 반대)은 그 뒤 격자 번호 자리다 — 삼각형은 `makeRenderIndices` 가 잇는다.
+        outListVertex.reserve( vertexCount * 2 );
+        for ( uint32 face = 0; face < 2; ++face )
         {
-            // UV 는 격자 자리에만 달렸다 — 정점마다(칸에 12) 나누지 않고 칸의 네 귀에서 한 번 구한다.
-            const uint32  column          = topLeft % _columnCount;
-            const uint32  row             = topLeft / _columnCount;
-            const float32 arrUValue[2]    = { static_cast<float32>( column ) * uStep, static_cast<float32>( column + 1 ) * uStep };
-            const float32 arrVValue[2]    = { static_cast<float32>( row ) * vStep, static_cast<float32>( row + 1 ) * vStep };
-            const uint32  arrCellIndex[4] = { topLeft, bottomLeft, topRight, bottomRight };
-            const float2  arrCellUV[4]    = {
-                float2{arrUValue[0], arrVValue[0]},
-                float2{arrUValue[0], arrVValue[1]},
-                float2{arrUValue[1], arrVValue[0]},
-                float2{arrUValue[1], arrVValue[1]}
-            };
-            // 앞면은 격자 삼각형 그대로(정면에서 바깥을 향한 감김). 뒷면은 감김과 노멀을 뒤집는다. 값은 칸의 귀 번호(`arrCellIndex` 의 자리)다.
-            const uint32 arrFaceCorner[2][6] = {
-                {0, 1, 2, 2, 1, 3},
-                {0, 2, 1, 2, 3, 1}
-            };
-            const float32 arrFaceSign[2] = { 1.0f, -1.0f };
-            for ( uint32 face = 0; face < 2; ++face )
+            const float32 faceSign = face == 0 ? 1.0f : -1.0f;
+            for ( uint32 row = 0; row < _rowCount; ++row )
             {
-                for ( const uint32 corner : arrFaceCorner[face] )
+                for ( uint32 column = 0; column < _columnCount; ++column )
                 {
-                    const uint32 index = arrCellIndex[corner];
-                    outListVertex.push_back( MeshVertex::make( listPosition[index], listNormal[index] * arrFaceSign[face], arrCellUV[corner] ) );
+                    const uint32 index = row * _columnCount + column;
+                    const float2 uv{ static_cast<float32>( column ) * uStep, static_cast<float32>( row ) * vStep };
+                    outListVertex.push_back( MeshVertex::make( listPosition[index], listNormal[index] * faceSign, uv ) );
                 }
             }
-        } );
+        }
         return true;
+    }
+
+    vector<uint32> ClothComponent::makeRenderIndices() const
+    {
+        const uint32   backOffset = _columnCount * _rowCount;
+        vector<uint32> listIndex;
+        listIndex.reserve( static_cast<size_t>( _columnCount - 1 ) * ( _rowCount - 1 ) * kClothIndexCountPerCell );
+        forEachGridCell( [&listIndex, backOffset]( uint32 topLeft, uint32 bottomLeft, uint32 topRight, uint32 bottomRight )
+        {
+            // 앞면은 격자 삼각형 그대로(정면에서 바깥을 향한 감김), 뒷면은 감김을 뒤집는다.
+            for ( const uint32 index : { topLeft, bottomLeft, topRight, topRight, bottomLeft, bottomRight } )
+            {
+                listIndex.push_back( index );
+            }
+            for ( const uint32 index : { topLeft, topRight, bottomLeft, topRight, bottomRight, bottomLeft } )
+            {
+                listIndex.push_back( backOffset + index );
+            }
+        } );
+        return listIndex;
     }
 
     void ClothComponent::onPhysicsFrameEnd( const FixedStepContext& context )
@@ -497,11 +504,17 @@ namespace sw
             return;
         }
         // 메시는 한 번 만든다. 렌더 스냅샷은 정점 벌을 붙들므로 정점을 바꿔도 앞 프레임이 읽는 값은 그대로다.
-        const bool bReuse = bOwnMesh && _renderMesh->getVertexCount() == listVertex.size();
+        // 인덱스는 만들 때 한 번만 준다 — 정점 수가 같아도 열 수가 다르면 위상이 다르다.
+        const bool     bReuse = bOwnMesh && _renderColumnCount == _columnCount && _renderMesh->getVertexCount() == listVertex.size();
+        vector<uint32> listIndex;
         if ( bReuse == false )
-            _renderMesh = Mesh::create( MeshCPUAccess::Keep );
-        if ( _renderMesh->setDynamicVertices( std::move( listVertex ) ) == false )
-            return; // 양면 삼각형 목록이라 빈 격자가 아니면 지지 않는다
+        {
+            _renderMesh        = Mesh::create( MeshCPUAccess::Keep );
+            _renderColumnCount = _columnCount;
+            listIndex          = makeRenderIndices();
+        }
+        if ( _renderMesh->setDynamicVertices( std::move( listVertex ), std::move( listIndex ) ) == false )
+            return; // 격자 정점과 그 인덱스라 빈 격자가 아니면 지지 않는다
         if ( bReuse )
             pMesh->markMeshGeometryDirty(); // 경계가 바뀌었다
         else

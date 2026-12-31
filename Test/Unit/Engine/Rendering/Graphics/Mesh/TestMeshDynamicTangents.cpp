@@ -18,7 +18,7 @@ using namespace sw;
 namespace
 {
     /**
-     * @brief 천 꼴 격자입니다 — 입자마다 위치 · 노멀 · UV 하나를 두고, 칸마다 삼각형 둘을 면 수만큼 삼각형 목록으로 풉니다(둘째 면은 감김 · 노멀이 반대, `ClothComponent::tryMakeRenderVertices` 의 꼴).
+     * @brief 천 꼴 격자입니다 — 입자마다 위치 · 노멀 · UV 하나를 두고, 칸마다 삼각형 둘을 면 수만큼 삼각형 목록으로 풉니다(둘째 면은 감김 · 노멀이 반대).
      * @details 입자의 x · y 는 열 · 행 번호다. 묶는 키는 바이트로 견주므로(리틀 엔디언 float) x 가 0 · 2 · 3 · 1, y 가 0 · 2 · 1 차례로 선다 —
      *          입자 (0, 0) 의 묶음은 정렬 순서의 맨 앞, (1, 1) 의 묶음은 맨 뒤라 둘은 이웃하지 않는다.
      */
@@ -145,6 +145,38 @@ SW_TEST_CASE( MeshDynamicTangentsTest, WeldsThatAppearAndLeaveAreFollowed )
     merged._listUV[Grid::kFarParticle]       = merged._listUV[Grid::kFirstParticle];
     SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, merged.makeTriangleList( 1 ) ) );
     SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, Grid::makeBent( 3.5f ).makeTriangleList( 1 ) ) );
+}
+
+/**
+ * @brief [MeshDynamicTangentsTest] 인덱스를 받은 동적 메시(고유 정점, 수가 3 의 배수가 아니다)도 갱신 탄젠트가 정렬부터 다시 구한 값과 비트까지 같고 인덱스는 처음 것 그대로다
+ * @details 변이: 갱신이 정점 수를 삼각형 목록으로 검사하면 둘째 갱신이 거절돼 진다.
+ */
+SW_TEST_CASE( MeshDynamicTangentsTest, IndexedTopologyIsKeptAcrossUpdates )
+{
+    const vector<uint32> listIndex = { 0, 2, 1, 1, 2, 3 };
+    const auto           makeQuad  = []( float32 height )
+    {
+        vector<MeshVertex> listVertex;
+        for ( uint32 index = 0; index < 4; ++index )
+        {
+            const float32 x = static_cast<float32>( index % 2 );
+            const float32 y = static_cast<float32>( index / 2 );
+            listVertex.push_back( MeshVertex::make( float3{ x, y, height * x * y }, float3{ 0.0f, 0.0f, 1.0f }, float2{ x, y } ) );
+        }
+        return listVertex;
+    };
+    const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+    SW_EXPECT_FALSE( mesh->setDynamicVertices( makeQuad( 0.0f ), vector<uint32>{ 0, 1, 4 } ) ); // 정점 밖 번호
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( makeQuad( 0.0f ), vector<uint32>( listIndex ) ) );
+    const float32 arrHeight[] = { 0.5f, 1.0f };
+    for ( const float32 height : arrHeight )
+    {
+        vector<MeshVertex> listExpected = makeQuad( height );
+        MeshTangentBuilder::computeTangents( listExpected, listIndex );
+        SW_REQUIRE_TRUE( mesh->setDynamicVertices( makeQuad( height ) ) );
+        SW_EXPECT_EQUAL( 0, Memory::compare( mesh->getDynamicVertices()->_listVertex.data(), listExpected.data(), listExpected.size() * sizeof( MeshVertex ) ) );
+    }
+    SW_EXPECT_EQUAL( 6u, mesh->getIndexCount() );
 }
 
 SW_TEST_FILE_END()

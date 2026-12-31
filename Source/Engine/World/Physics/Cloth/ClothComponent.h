@@ -44,9 +44,9 @@ namespace sw
      *          월드 위치이고 격자 순서(행 우선, 윗줄부터)입니다. 오브젝트 배율은 쓰지 않습니다(크기는 `_width` · `_height`). 2D 물리에는 없습니다.
      *
      *          그리기: 같은 오브젝트에 `MeshComponent` 가 있으면 동적 메시 하나를 만들어 걸고 물리 프레임마다 그 정점만 갱신한다(`Mesh::setDynamicVertices`).
-     *          정점은 양면 삼각형 목록이다(`tryMakeRenderVertices` — 노멀은 격자 이웃 면의 합, UV 는 격자 0..1, 정점 색 1). 머티리얼은 그 메시 컴포넌트가 정한다.
+     *          정점은 격자마다 앞 · 뒷면 하나씩이고 인덱스는 만들 때 한 번 준다(`tryMakeRenderVertices` · `makeRenderIndices` — 노멀은 격자 이웃 면의 합, UV 는 격자 0..1, 정점 색 1). 머티리얼은 그 메시 컴포넌트가 정한다.
      *          격자 크기가 바뀌거나 다른 쪽이 메시를 갈아 끼우면 새로 만든다. 메시 컴포넌트가 없으면 그리지 않는다(물리만 — 물리 디버그 그리기로 보인다).
-     * @note 프레임마다 정점 (열 − 1) × (행 − 1) × 12 개를 같은 구간에 덮어 올린다(기본 11 × 11 은 1200 개).
+     * @note 프레임마다 정점 열 × 행 × 2 개를 같은 구간에 덮어 올린다(기본 11 × 11 은 242 개).
      *
      *          LOD: 조상 스켈레탈 메시의 애니메이션 LOD 등급(`AnimationLODState::_lodGrade` — 그래프 · 리그 노드의 `max_lod` 와 같은 한 축)으로 반복 수를 낮추고
      *          (`_listLODIterationCount`), `_maxLOD` 를 넘으면 천을 내린다. 내린 동안은 고정 자세에 걸린 쉬는 격자(`makeRestVertices`)를 그린다 — 언리얼 Chaos Cloth 가
@@ -118,11 +118,16 @@ namespace sw
          */
         PhysicsSoftBodyDesc makeSoftBodyDesc( const float3& position, const quaternion& rotation, uint8 layer ) const;
         /**
-         * @brief 격자 정점(월드, `getVertices` 순서)으로 그릴 양면 삼각형 목록을 만듭니다. 위치와 노멀은 @p worldToLocal 로 메시 공간에 옮깁니다.
-         * @details 앞면은 격자 삼각형의 감김(윗줄이 위인 정면에서 +Z), 뒷면은 감김과 노멀을 뒤집는다 — 이 엔진의 앞면 규약(바깥을 향한 감김)이다.
+         * @brief 격자 정점(월드, `getVertices` 순서)으로 그릴 양면 정점(앞면 격자 뒤에 뒷면 격자)을 만듭니다. 위치와 노멀은 @p worldToLocal 로 메시 공간에 옮깁니다.
+         * @details 뒷면 정점은 노멀이 반대다.
          * @return 정점 수가 열 × 행이 아니면 false 이고 @p outListVertex 는 비어 있습니다.
          */
         [[nodiscard]] bool tryMakeRenderVertices( const vector<float3>& listWorldVertex, const float4x4& worldToLocal, vector<MeshVertex>& outListVertex );
+        /**
+         * @brief `tryMakeRenderVertices` 정점을 잇는 삼각형 인덱스입니다.
+         * @details 앞면은 격자 삼각형의 감김(윗줄이 위인 정면에서 +Z), 뒷면은 감김을 뒤집는다 — 이 엔진의 앞면 규약(바깥을 향한 감김)이다.
+         */
+        vector<uint32> makeRenderIndices() const;
         /** @brief 격자 정점 (@p row, @p column) 의 쉬는 자리입니다(서술자 로컬 — 윗변 가운데가 원점, 아래로 −Y). 정점 순서는 행 우선이다. */
         float3 computeGridVertex( uint32 row, uint32 column ) const;
 
@@ -199,6 +204,8 @@ namespace sw
         vector<float4x4> _listPinBoneWorld; ///< 스킨 고정이 프레임마다 넘기는 뼈 월드 행렬(`applySkinningPose` 의 임시 — 할당을 재사용한다)
         PROPERTY( NoSave )
         shared_ptr<Mesh> _renderMesh; ///< 메시 컴포넌트에 건 동적 메시(`updateRenderMesh`)
+        PROPERTY( NoSave )
+        uint32 _renderColumnCount; ///< `_renderMesh` 의 인덱스를 만든 열 수
         PROPERTY( NoSave )
         PhysicsSoftBodyHandle _softBody;
         // 지금 소프트 바디에 준 반복 수다(천이 없으면 0). 감시 값만 읽어 getter 없이 올린다.

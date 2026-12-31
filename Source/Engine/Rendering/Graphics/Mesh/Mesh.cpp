@@ -494,21 +494,26 @@ namespace sw
         return setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) );
     }
 
-    bool Mesh::setDynamicVertices( vector<MeshVertex>&& listVertex )
+    bool Mesh::setDynamicVertices( vector<MeshVertex>&& listVertex, vector<uint32>&& listFirstIndex )
     {
-        const bool bFirst         = isDynamic() == false;
-        const bool bTriangleList  = listVertex.empty() == false && listVertex.size() % 3 == 0;
+        const bool bFirst = isDynamic() == false;
+        // 위상은 첫 호출이 정한다 — 인덱스를 주지 않으면 삼각형 목록이다. 뒤 갱신은 정점 수만 본다.
+        const bool bIndexed       = listFirstIndex.empty() == false;
+        const bool bBadTopology   = bFirst && ( bIndexed ? MeshInternal::isTriangleList( listFirstIndex, static_cast<uint32>( listVertex.size() ) ) == false : listVertex.size() % 3 != 0 );
         const bool bCountMismatch = bFirst == false && listVertex.size() != getVertexCount();
         // 놓을 수 있는 CPU 정점 · 스킨 메시는 동적이 될 수 없다 — 렌더 스레드가 LOD 0 정점을 읽고, 모프 풀의 스킨 표는 처음 정점에 맞춘 것이다.
         const bool bStaticOnly        = getCPUAccess() != MeshCPUAccess::Keep || _listSkinVertex.empty() == false;
         const bool bCannotTurnDynamic = bFirst && bStaticOnly;
-        const bool bRefused           = bTriangleList == false || bCountMismatch || bCannotTurnDynamic;
+        const bool bRefused           = listVertex.empty() || bBadTopology || bCountMismatch || bCannotTurnDynamic;
         if ( bRefused )
             return false;
         if ( bFirst )
         {
             // LOD 0 정점 · 인덱스는 여기서 한 번 만들고 다시 바꾸지 않는다 — 렌더 스레드가 읽는 값이다.
-            setVertices( std::move( listVertex ) );
+            if ( bIndexed )
+                (void)setGeometry( std::move( listVertex ), std::move( listFirstIndex ) ); // 위에서 검사한 인덱스라 지지 않는다
+            else
+                setVertices( std::move( listVertex ) );
             _dynamic.start( _cpuVertices.getVertices(), _bounds );
             return true;
         }
