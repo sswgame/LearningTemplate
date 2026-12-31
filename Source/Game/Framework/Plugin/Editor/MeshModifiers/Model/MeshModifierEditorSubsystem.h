@@ -86,6 +86,8 @@ namespace sw::editor
 
         /** @brief 스택이 바뀌었다고 알립니다. 다음 `refreshPreview` 가 다시 겁니다. */
         void markDirty() { _bPreviewDirty = SW_TRUE; }
+        /** @brief 다음 `refreshPreview` 가 스택을 다시 걸면 true 입니다. */
+        bool needsPreviewRefresh() const { return _bPreviewDirty == SW_TRUE && hasTarget(); }
         /**
          * @brief 편집 @p edit 를 되돌리기 한 단계로 감싸고 미리보기를 다시 걸게 합니다. 스택을 바꾸는 길은 이것뿐이다(전 값은 창구가 @p edit 앞에서 잡는다).
          * @details 위젯 · 손잡이를 끄는 동안(`bindWidgetInteraction` · 손잡이 끌기)의 편집은 구간 하나라 놓은 뒤 `flushEdit` 가 한 단계로 올린다.

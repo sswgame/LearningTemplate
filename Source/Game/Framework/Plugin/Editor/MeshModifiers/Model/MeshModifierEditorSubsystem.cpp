@@ -853,7 +853,7 @@ namespace sw::editor
 
     void MeshModifierEditorSubsystem::refreshPreview()
     {
-        if ( _bPreviewDirty == false || hasTarget() == false )
+        if ( needsPreviewRefresh() == false )
             return;
         _bPreviewDirty = SW_FALSE;
         // 구간 이름이 미리보기 비용의 측정 질문이 읽는 자리다: 스택 적용(CPU) → 셰이딩 미리보기 갱신(GPU 프로그램 또는 CPU 결과 메시).
