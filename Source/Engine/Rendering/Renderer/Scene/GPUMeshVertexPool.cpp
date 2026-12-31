@@ -230,7 +230,7 @@ namespace sw
     void GPUMeshVertexPool::repack( IRHIDevice* pDevice, uint32 maxVertexCount )
     {
         SW_PROFILE_SCOPE( "RT.GPUScene.vertexPool.repack" );
-        // 옛 풀 버퍼 둘은 새 풀로 GPU 복사하는 원본이다(CPU 정점 · 인덱스를 다시 읽지 않는다). 그 복사를 프레임 업로드 단계가 기록한 뒤에 지연 해제한다.
+        // 옛 풀 버퍼들은 새 풀로 GPU 복사하는 원본이다(CPU 정점 · 인덱스를 다시 읽지 않는다). 그 복사를 프레임 업로드 단계가 기록한 뒤에 지연 해제한다.
         // 옛 자리(구간 시작)를 먼저 적어 둔다 — 아래에서 새 자리로 덮는다. 내용이 바뀌어 다시 들어온 메시는 옛 자리가 없다(쓸기가 돌려줬다).
         const RHIBufferHandle oldVertexBuffer                      = _vertexBuffer._buffer;
         const RHIBufferHandle arrOldIndexBuffer[kIndexStreamCount] = { getIndexBuffer(), getDepthIndexBuffer() };
@@ -267,12 +267,8 @@ namespace sw
                 return true;
             SW_LOG_ERROR_ID( "GPUMeshVertexPool.FailedCreateVertexPool", "Failed to create the vertex pool buffers (%# vertices, %# indices) - the batches are drawn with their own buffers.",
                              arrCapacity[kVertexSpan], arrCapacity[kIndexSpan] );
-            _vertexBuffer.release( pDevice ); // 인덱스 버퍼만 실패했을 수 있다. 셋은 함께 있거나 함께 없다
-            for ( IndexStream& stream : _arrIndexStream )
-            {
-                stream._buffer.release( pDevice );
-            }
-            return false; // 항목은 남는다 — 내용이 같으면 집합이 바뀐 프레임에만 다시 시도한다(매 프레임 다시 만들며 오류를 쌓지 않는다)
+            releaseBuffers( pDevice ); // 인덱스 버퍼만 실패했을 수 있다. 셋은 함께 있거나 함께 없다
+            return false;              // 항목은 남는다 — 내용이 같으면 집합이 바뀐 프레임에만 다시 시도한다(매 프레임 다시 만들며 오류를 쌓지 않는다)
         };
         const uint32 unplacedCount = _spans.repack( arrMinimum, arrMaximum, create, [&]( const IdentityToken& contentID, const Entry& entry, bool bPlaced )
         {
@@ -389,12 +385,20 @@ namespace sw
         return bChanged;
     }
 
-    void GPUMeshVertexPool::release( IRHIDevice* pDevice )
+    void GPUMeshVertexPool::releaseBuffers( IRHIDevice* pDevice )
     {
         _vertexBuffer.release( pDevice );
         for ( IndexStream& stream : _arrIndexStream )
         {
             stream._buffer.release( pDevice );
+        }
+    }
+
+    void GPUMeshVertexPool::release( IRHIDevice* pDevice )
+    {
+        releaseBuffers( pDevice );
+        for ( IndexStream& stream : _arrIndexStream )
+        {
             stream._listPendingCopy.clear();
         }
         // 기록하지 못한 복사는 버린다(디바이스가 바뀌거나 내려간다) — 옛 풀 버퍼도 함께 놓는다.

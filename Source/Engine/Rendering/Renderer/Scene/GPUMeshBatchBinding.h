@@ -124,6 +124,15 @@ namespace sw
 
         /** @brief 정점 · 인덱스 버퍼가 있어 그릴 수 있으면 true 입니다(둘은 짝이다 — 풀의 둘, 아니면 메시의 둘). */
         bool hasGeometry() const { return _vertexBuffer != nullptr && _indexBuffer != nullptr; }
+        /** @brief 건 정점 · 인덱스 버퍼와 그 안의 시작 위치를 비웁니다. 다음 upload 가 다시 정합니다. */
+        void clearGeometry()
+        {
+            _vertexBuffer     = nullptr;
+            _indexBuffer      = nullptr;
+            _depthIndexBuffer = nullptr;
+            _baseVertex       = 0;
+            _firstIndex       = 0;
+        }
 
         /**
          * @brief 머티리얼 원소 버퍼(g_SwMaterials)를 선언한 셰이더(@p bShaderReadsMaterials)로 이 배치를 그릴 수 있으면 true 입니다. 그 셰이더는 그룹 버퍼가 있어야 그린다.

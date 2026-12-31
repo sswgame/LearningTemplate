@@ -1076,8 +1076,7 @@ namespace sw
         pGroup->_pParent   = nullptr;
         if ( pParent != nullptr )
         {
-            if ( pParent->_pParentTaskGroup != nullptr )
-                pParent->_pParentTaskGroup->removeReady( pGroup->_readyItem ); // 의존을 푼 뒤에는 부모가 끝나 태스크 그룹이 사라질 수 있다
+            pParent->removeFromGroupReady( pGroup->_readyItem ); // 의존을 푼 뒤에는 부모가 끝나 태스크 그룹이 사라질 수 있다
             resolveDependency( pParent, true );
             pParent->release();
         }
@@ -1094,8 +1093,7 @@ namespace sw
         TaskNode* const pParent = pGroup->_pParent;
         if ( pParent != nullptr )
         {
-            if ( pParent->_pParentTaskGroup != nullptr )
-                pParent->_pParentTaskGroup->removeReady( pGroup->_readyItem ); // 돌려준 그룹을 태스크 그룹이 가리키지 않게 한다
+            pParent->removeFromGroupReady( pGroup->_readyItem ); // 돌려준 그룹을 태스크 그룹이 가리키지 않게 한다
             pParent->release();
         }
         _nodePool->freeGroup( pGroup );
@@ -1113,8 +1111,7 @@ namespace sw
         pGroup->_priority = pParent->_priority;
         pGroup->_refCount.store( launch._ticketCount, std::memory_order_relaxed );
         pGroup->_join.addPending( pGroup->_chunkCount );
-        if ( pParent->_pParentTaskGroup != nullptr )
-            pParent->_pParentTaskGroup->addReady( pGroup->_readyItem );
+        pParent->addToGroupReady( pGroup->_readyItem );
         pushGroupTickets( pGroup, launch._ticketCount );
     }
 
@@ -1500,8 +1497,7 @@ namespace sw
             pNode->release(); // 태스크 그룹을 기다리던 스레드가 먼저 돌렸다 — 큐의 참조만 놓는다
             return;
         }
-        if ( pNode->_pParentTaskGroup != nullptr )
-            pNode->_pParentTaskGroup->removeReady( pNode->_readyItem );
+        pNode->removeFromGroupReady( pNode->_readyItem );
         executeTask( pNode, continuationBudget );
     }
 
@@ -1748,8 +1744,7 @@ namespace sw
             return;
         }
 
-        if ( pNode->_pParentTaskGroup != nullptr )
-            pNode->_pParentTaskGroup->addReady( pNode->_readyItem );
+        pNode->addToGroupReady( pNode->_readyItem );
 
         // 큐는 우선순위로 정한다. High · Low 는 워커가 넣어도 자기 데크가 아니라 전역 큐로 간다. 데크는 LIFO 라
         // "먼저" 도 "나중" 도 보장하지 못한다.

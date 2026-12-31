@@ -189,6 +189,8 @@ namespace sw
         void dropPlacement( const Entry& entry );
         /** @brief 더 큰 새 버퍼를 만들고 살아 있는 메시를 모두 앞에서부터 다시 이어 붙입니다. */
         void repack( IRHIDevice* pDevice, uint32 maxVertexCount );
+        /** @brief 풀 정점 버퍼와 인덱스 버퍼들을 놓습니다(쌓인 복사와 구간은 그대로다). */
+        void releaseBuffers( IRHIDevice* pDevice );
         /** @brief 들어온 메시에 구간을 주고 그 메시만 채울 일을 쌓습니다. 자리가 없는 메시가 있으면 false 이고, 부르는 쪽이 다시 채운다(`repack`). */
         [[nodiscard]] bool placeAddedMeshes( IRHIDevice* pDevice );
 
