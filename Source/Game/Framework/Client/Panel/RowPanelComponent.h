@@ -37,6 +37,8 @@ namespace sw
 
         /** @brief 연 화면이 아직 떠 있으면 true 입니다. */
         bool hasOpenScreen() const { return _screen.find() != nullptr; }
+        /** @brief 연 화면의 글 칸에 @p text 를 넣습니다(사람이 친 것과 같은 자리 — 자동화가 씁니다). 화면이 닫혔거나 글 칸이 없으면 false 입니다. */
+        [[nodiscard]] bool setInputText( string_view text );
 
     protected:
         explicit RowPanelComponent( GameObject& owner );
@@ -54,8 +56,6 @@ namespace sw
         RowPanelScreen* findPanelScreen() const;
         /** @brief 연 화면의 글 칸 `Input`(`TextInputWidget`) 글입니다. 화면이 닫혔거나 글 칸이 없는 문서면 빈 글입니다. */
         string getInputText() const;
-        /** @brief 연 화면의 글 칸에 @p text 를 넣습니다(사람이 친 것과 같은 자리 — 자동화가 씁니다). 화면이 닫혔거나 글 칸이 없으면 false 입니다. */
-        [[nodiscard]] bool setInputText( string_view text );
 
     private:
         /** @brief 연 화면의 글 칸입니다. 화면이 없거나 문서에 글 칸이 없으면 nullptr 입니다. */
