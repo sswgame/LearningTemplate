@@ -23,6 +23,7 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/Cache/SharedAssetLoadOperation.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/World/Object/Component/Component.h"
@@ -171,9 +172,11 @@ namespace sw
         SharedAssetRef<FacialRig>       _pRig;     ///< 쥔 얼굴 리그(경로로 받았으면 공유 캐시의 한 벌). 없으면 nullptr
         SharedAssetRef<LipSyncSettings> _pLipSync; ///< 쥔 립싱크 표(공유 캐시의 한 벌). 받지 못했으면 nullptr — 진폭 립싱크를 하지 않는다
         PROPERTY( NoSave )
-        shared_ptr<SpeechDecodeJob>    _pVoiceDecode;  ///< 푸는 중인 음성. 없으면 nullptr
-        SharedAssetHandle<VisemeTrack> _trackLoad;     ///< 읽는 중인 비즘 트랙. 없으면 빈 핸들
-        AssetID                        _speechAssetID; ///< `_trackLoad` 의 음성 — 트랙을 읽지 못하면 이 소리의 PCM 을 푼다
+        shared_ptr<SpeechDecodeJob> _pVoiceDecode; ///< 푸는 중인 음성. 없으면 nullptr
+        PROPERTY( NoSave )
+        SharedAssetHandle<VisemeTrack> _trackLoad; ///< 읽는 중인 비즘 트랙. 없으면 빈 핸들
+        PROPERTY( NoSave )
+        AssetID _speechAssetID; ///< `_trackLoad` 의 음성 — 트랙을 읽지 못하면 이 소리의 PCM 을 푼다
         PROPERTY( NoSave )
         VisemeTrack _speechTrack;
         PROPERTY( NoSave )

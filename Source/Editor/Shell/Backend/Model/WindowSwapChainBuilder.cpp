@@ -49,8 +49,9 @@ namespace sw::editor
             if ( pRenderThread != nullptr && pRenderThread->isAttached() )
             {
                 build._pRenderThread = pRenderThread;
-                pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [desc, pResult = build._pResult]( IRHIDevice& renderDevice )
-                { WindowSwapChainBuild::createOnDevice( renderDevice, desc, *pResult ); } ) );
+                // 서술은 델리게이트 인라인 버퍼보다 커서 힙 사본으로 넘긴다.
+                pRenderThread->enqueueCommand( SW_DELEGATE_LAMBDA( RenderCommandDelegate, [pDesc = make_shared<RHISwapChainDesc>( desc ), pResult = build._pResult]( IRHIDevice& renderDevice )
+                { WindowSwapChainBuild::createOnDevice( renderDevice, *pDesc, *pResult ); } ) );
             }
             else
             {
