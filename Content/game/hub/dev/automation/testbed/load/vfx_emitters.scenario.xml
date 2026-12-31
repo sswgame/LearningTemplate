@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  부하 시나리오 — 입자 방출기 {scale} 쌍(CPU · GPU 하나씩, 둘 다 정렬): 시뮬레이션 · 정렬 · 올리기 · 그리기 비용을 재고, 창 앞에서 방출기를 모두 한 번씩 지우고 만들어 오류와 남는 오브젝트를 본다.
+  부하 시나리오 — 입자 방출기 {scale} 쌍(프리팹 하나에 GPU 방출기 둘, 둘 다 정렬): 시뮬레이션 · 정렬 · 올리기 · 그리기 비용을 재고, 창 앞에서 방출기를 모두 한 번씩 지우고 만들어 오류와 남는 오브젝트를 본다.
   실행: ctest -L ^load$ -R testbed.load.vfx_emitters · App -scenario=dev/game/automation/testbed/load/vfx_emitters.scenario.xml -scenario-scale=128 -memory-tracking -unattended
 -->
 <Scenario name="game.testbed.load.vfx_emitters" fixedDelta="0.0166667" startAfter="ScenePlaying" startTimeoutFrames="1800" input="exclusive">

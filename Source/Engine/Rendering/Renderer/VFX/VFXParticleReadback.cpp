@@ -94,6 +94,8 @@ namespace sw
         for ( uint32 emitterIndex = 0; emitterIndex < meta._emitterCount; ++emitterIndex )
         {
             const VFXGPUSimulation::ParticleProbeSource& source = arrSource[emitterIndex];
+            if ( VectorUtil::findBy<&RHIBufferTransition::_buffer>( _listBefore, source._argsBuffer ) != nullptr )
+                continue; // 방출기들이 버퍼 한 벌을 나눠 쓴다 — 전이는 버퍼마다 한 번이다
             _listBefore.push_back( RHIBufferTransition{ source._argsBuffer, RHIBufferState::CopySource } );
             _listBefore.push_back( RHIBufferTransition{ source._particleBuffer, RHIBufferState::CopySource } );
             _listAfter.push_back( RHIBufferTransition{ source._argsBuffer, RHIBufferState::IndirectArgument } );
@@ -105,8 +107,9 @@ namespace sw
             const VFXGPUSimulation::ParticleProbeSource& source = arrSource[emitterIndex];
             const ReadbackEntry&                         entry  = meta._arrEntry[emitterIndex];
             cmd.copyBufferRegion( _probeBuffer._buffer, static_cast<uint64>( emitterIndex ) * kParticleReadbackWordBytes, source._argsBuffer,
-                                  static_cast<uint64>( SW_VFX_ARGS_WORD_ALIVE ) * kParticleReadbackWordBytes, kParticleReadbackWordBytes );
-            cmd.copyBufferRegion( _probeBuffer._buffer, kParticleReadbackHeadBytes + static_cast<uint64>( entry._firstParticle ) * sizeof( GPUParticle ), source._particleBuffer, 0,
+                                  ( static_cast<uint64>( source._argsFirst ) + SW_VFX_ARGS_WORD_ALIVE ) * kParticleReadbackWordBytes, kParticleReadbackWordBytes );
+            cmd.copyBufferRegion( _probeBuffer._buffer, kParticleReadbackHeadBytes + static_cast<uint64>( entry._firstParticle ) * sizeof( GPUParticle ), source._particleBuffer,
+                                  static_cast<uint64>( source._particleFirst ) * sizeof( GPUParticle ),
                                   static_cast<uint64>( entry._particleCount ) * sizeof( GPUParticle ) );
         }
         cmd.transitionBuffers( _listAfter.data(), static_cast<uint32>( _listAfter.size() ) );

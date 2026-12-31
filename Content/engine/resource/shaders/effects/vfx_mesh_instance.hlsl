@@ -17,7 +17,7 @@
  * 인스턴스 애니메이션과 컬링 **앞에** 돈다 — 컬링이 이 바운드 · 플래그로 거르고 간접 인자를 만든다.
  *
  * 바인딩 계약: 읽기 t0 매개변수(g_VFXParams), t1 렌더 입력(g_VFXParticles), t2 간접 인자(살아 있는 수 · 빈 칸 스택 · 살아 있는 칸 목록, 원시 버퍼), 쓰기 u0 인스턴스(g_VFXInstancesRW).
- * 루트 상수 g_VFXMeshParamBase. C++: VFXGPUSimulation::recordDispatches — 메시 방출기마다 dispatchCompute( 풀 / 64, 1, 1 ).
+ * 루트 상수 g_VFXMeshParamBase. C++: VFXGPUSimulation::recordMeshInstances — 메시 방출기마다 dispatchCompute( 풀 / 64, 1, 1 ).
  */
 
 SW_DECLARE_STRUCTURED_BUFFER( uint4, g_VFXParams, 0 );
@@ -43,9 +43,11 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     const uint  thread   = dispatchThreadID.x;
     if ( thread >= poolSize )
         return;
-    const uint aliveCount = loadArgsWord( SW_VFX_ARGS_WORD_ALIVE );
-    const bool bAlive     = thread < aliveCount;
-    const uint poolSlot   = bAlive ? loadArgsWord( SW_VFX_ARGS_WORD_ALIVE_SLOT_FIRST( poolSize ) + thread ) : loadArgsWord( SW_VFX_ARGS_WORD_DEAD_FIRST + thread - aliveCount );
+    const uint4 bufferRow  = loadMeshRow( SW_VFX_MESH_ROW_BUFFER );
+    const uint  argsFirst  = bufferRow.y;
+    const uint  aliveCount = loadArgsWord( argsFirst, SW_VFX_ARGS_WORD_ALIVE );
+    const bool  bAlive     = thread < aliveCount;
+    const uint  poolSlot   = bAlive ? loadArgsWord( argsFirst, SW_VFX_ARGS_WORD_ALIVE_SLOT_FIRST( poolSize ) + thread ) : loadArgsWord( argsFirst, SW_VFX_ARGS_WORD_DEAD_FIRST + thread - aliveCount );
     if ( poolSlot >= poolSize )
         return; // 칸은 풀 안이다(vfx_simulate.hlsl 이 재생 시작에 스택을 채운다) — 넘으면 쓰지 않는다
     const uint slot = loadMeshRow( SW_VFX_MESH_ROW_FIRST_SLOT + poolSlot / 4u )[poolSlot % 4u];
@@ -59,7 +61,7 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     InstanceData instance = g_VFXInstancesRW[slot];
     if ( bAlive )
     {
-        const GPUParticle particle = g_VFXParticles[thread];
+        const GPUParticle particle = g_VFXParticles[bufferRow.x + thread];
         const float       size     = particle._positionSize.w;
         const float3      local    = particle._positionSize.xyz;
         // 크기 × 이동 × 방출기 행렬(행벡터 규약) — 0~2 행은 축에 크기를 곱한 것, 3 행은 입자 위치를 옮긴 점이다.

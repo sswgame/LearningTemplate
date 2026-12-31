@@ -80,7 +80,7 @@ GPUParticle loadParticle( ParticleDrawData draw, uint local )
     particle._rotationLife = float4( 0.0f, 0.0f, 0.0f, 0.0f );
     particle._velocity     = float4( 0.0f, 0.0f, 0.0f, 0.0f );
     if ( bValid )
-        particle = g_SwParticles[local];
+        particle = g_SwParticles[draw._particleFirst + local];
     return particle;
 }
 
