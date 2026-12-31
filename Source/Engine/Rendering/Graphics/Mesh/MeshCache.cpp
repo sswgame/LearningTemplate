@@ -188,7 +188,9 @@ namespace sw
     shared_ptr<Mesh> MeshCache::load( string_view path, MeshCPUAccess cpuAccess )
     {
         // 기다림이 계약이다 — 호출자(쿠킹 · 도구의 내비 수집 `NavPendingMeshPolicy::Wait` · 사본의 원본 · 에디터 도구)는 메시를 그 자리에서 쓴다. 기다리지 않을 곳은 `request` 핸들을 든다.
-        return requestWith( path, cpuAccess, TaskExecutionThread::CallingThread ).wait();
+        MeshCache&             cache = MeshCacheInternal::getCache();
+        const shared_ptr<Mesh> live  = cache._pState->_table.findRequested( path, cache.getCacheStats(), cpuAccess );
+        return live != nullptr ? live : requestWith( path, cpuAccess, TaskExecutionThread::CallingThread ).wait();
     }
 
     MeshHandle MeshCache::requestAssetPath( string_view meshID, MeshCPUAccess cpuAccess )

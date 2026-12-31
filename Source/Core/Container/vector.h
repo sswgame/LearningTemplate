@@ -118,6 +118,7 @@ namespace sw
          *          세대 칸은 힙 버퍼와 함께 사는 작은 힙 블록이다(MSVC `_Container_proxy` 자리). 벡터 이동 · swap · 바깥 벡터 재할당 때 버퍼와 함께 옮겨 가
          *          std 처럼 반복자가 살아 있고, 벡터가 죽으면 놓아 죽은 벡터의 반복자 사용은 해제 뒤 사용으로 드러난다. 힙 버퍼가 없는 동안(빈 벡터 · 인라인 버퍼)은
          *          벡터 안의 칸을 쓴다. 그때의 원소는 벡터 객체와 함께 옮겨져 이동 뒤 반복자가 어차피 무효다.
+         *          아레나 할당자(프레임 지역 목록)는 늘 벡터 안의 칸을 쓴다 — 힙을 쓰지 않으려고 고른 할당자다. 대신 이동 · swap 뒤 반복자를 무효로 본다.
          * @tparam T 원소 형식. const 가 붙으면 `const_iterator` 다.
          */
         template <typename T>
@@ -398,10 +399,17 @@ namespace sw
     #if defined( SW_DO_CHECKS )
         /**
          * @brief 세대 블록의 할당자입니다. 상태 없는 할당자면 원소와 같은 할당자라, 집계 밖에서 잡는 목록(`MemoryBackendAllocator`)은 검사 구성에서도 집계 밖이다.
-         * @details 상태 있는 할당자(프레임 아레나 · 인라인 버퍼)면 기본 할당자다 — 아레나는 벡터보다 먼저 되감길 수 있어 그 안의 세대 칸에 쓰면 남의 자리를 덮는다.
+         * @details 인라인 버퍼에서 힙으로 넘친 벡터는 기본 할당자다. 아레나 할당자는 세대 블록이 없다(`kUsesHeapGeneration`).
          */
         using GenerationAllocator = std::conditional_t<std::allocator_traits<Allocator>::is_always_equal::value, typename std::allocator_traits<Allocator>::template rebind_alloc<uint32>,
                                                        ContainerAllocator<uint32>>;
+
+        /**
+         * @brief 버퍼를 힙에 잡는 할당자(상태 없는 할당자 · 인라인 버퍼)만 세대 블록을 힙에 둡니다.
+         * @details 아레나 할당자는 벡터 안의 칸만 쓴다. 블록을 힙에 잡으면 프레임 지역 목록이 저마다 4 바이트 할당을 하고(렌더 그래프 배리어만 프레임당 수십 번),
+         *          아레나에 잡으면 벡터보다 먼저 되감긴 자리에 세대를 써서 남의 메모리를 덮는다.
+         */
+        static constexpr bool kUsesHeapGeneration = std::allocator_traits<Allocator>::is_always_equal::value || has_inline_allocator<Allocator>::value;
 
         /** @brief 반복자가 가리킬 세대 칸입니다. 힙 세대 블록이 있으면 그것, 없으면 벡터 안의 칸입니다. */
         uint32*         getIteratorGenerationSlot() const noexcept { return _pHeapGeneration != nullptr ? _pHeapGeneration : &_localGeneration; }
@@ -420,13 +428,28 @@ namespace sw
         /** @brief 힙 버퍼를 처음 잡을 때 세대 블록을 함께 잡습니다. 벡터가 죽을 때까지 두고, 이동 · swap 때 버퍼와 함께 넘긴다. */
         void allocateHeapGenerationInternal()
         {
-            if ( _pHeapGeneration != nullptr )
-                return;
-            _pHeapGeneration  = GenerationAllocator().allocate( 1 );
-            *_pHeapGeneration = 0;
+            if constexpr ( kUsesHeapGeneration )
+            {
+                if ( _pHeapGeneration != nullptr )
+                    return;
+                _pHeapGeneration  = GenerationAllocator().allocate( 1 );
+                *_pHeapGeneration = 0;
+            }
         }
         void freeHeapGenerationInternal() noexcept { GenerationAllocator().deallocate( _pHeapGeneration, 1 ); }
-        void swapHeapGenerationInternal( vector& other ) noexcept { std::swap( _pHeapGeneration, other._pHeapGeneration ); }
+        /** @brief 버퍼를 넘기거나 맞바꿀 때 세대 블록도 맞바꿉니다. 블록이 없는 아레나 벡터는 양쪽 반복자를 무효로 만듭니다. */
+        void swapHeapGenerationInternal( vector& other ) noexcept
+        {
+            if constexpr ( kUsesHeapGeneration )
+            {
+                std::swap( _pHeapGeneration, other._pHeapGeneration );
+            }
+            else
+            {
+                bumpIteratorGeneration();
+                other.bumpIteratorGeneration();
+            }
+        }
     #else
         static iterator       makeIterator( T* pElement ) noexcept { return pElement; }
         static const_iterator makeIterator( const T* pElement ) noexcept { return pElement; }
@@ -446,7 +469,7 @@ namespace sw
         size_t _capacity = 0;
     #if defined( SW_DO_CHECKS )
         uint32*        _pHeapGeneration = nullptr; ///< 힙 버퍼와 함께 옮겨 가는 세대 블록(검사 구성만, 배포 sizeof 는 그대로)
-        mutable uint32 _localGeneration = 0;       ///< 힙 버퍼를 잡기 전(빈 벡터 · 인라인 버퍼)의 세대 칸
+        mutable uint32 _localGeneration = 0;       ///< 힙 세대 블록이 없는 동안(빈 벡터 · 인라인 버퍼 · 아레나 벡터)의 세대 칸
     #endif
     };
 

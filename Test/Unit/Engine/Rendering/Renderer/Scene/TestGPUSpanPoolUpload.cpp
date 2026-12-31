@@ -90,10 +90,10 @@ namespace
             }
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             mesh->enableGPUNormalRebuild();
-            SW_EXPECT_TRUE( mesh->setDynamicVertices( std::move( listVertex ) ) );
+            SW_EXPECT_TRUE( mesh->setDynamicVertices( listVertex ) );
             // 축마다 배율이 다르고 돌고 옮긴 행렬이라 열 하나가 바뀌어도 드러난다.
             const float4x4 sourceToMesh = float4x4::makeTrs( float3{ 5.0f, -3.0f, static_cast<float32>( sourceCount ) }, quaternion{ 0.0f, 0.6f, 0.0f, 0.8f }, float3{ 1.0f, 2.0f, 0.5f } );
-            SW_EXPECT_TRUE( mesh->setDynamicPositions( std::move( listPosition ), sourceToMesh ) );
+            SW_EXPECT_TRUE( mesh->setDynamicPositions( listPosition, sourceToMesh ) );
             return mesh;
         }
 

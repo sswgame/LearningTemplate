@@ -1043,6 +1043,11 @@ namespace sw
         markFirstWrites( fullPlan );
         computeQueuePlan( fullPlan );
         _listPlan.push_back( make_shared<Plan>( std::move( fullPlan ) ) );
+        _listExecutionOrder.reserve( scheduledCount );
+        for ( const vector<hashed_string>& listLevelPass : _listCompiledLevel )
+        {
+            _listExecutionOrder.insert( _listExecutionOrder.end(), listLevelPass.begin(), listLevelPass.end() );
+        }
         return true;
     }
 
@@ -1054,20 +1059,6 @@ namespace sw
             count += listLevelPass.size();
         }
         return static_cast<uint32>( count );
-    }
-
-    vector<hashed_string> RenderGraph::getExecutionOrder() const
-    {
-        vector<hashed_string> listOrder;
-        listOrder.reserve( getCompiledPassCount() );
-        for ( const vector<hashed_string>& listLevelPass : _listCompiledLevel )
-        {
-            for ( const hashed_string& passName : listLevelPass )
-            {
-                listOrder.push_back( passName );
-            }
-        }
-        return listOrder;
     }
 
     bool RenderGraph::validateLevelReadAccesses() const
@@ -1788,6 +1779,7 @@ namespace sw
     void RenderGraph::resetCompiledState()
     {
         _listCompiledLevel.clear();
+        _listExecutionOrder.clear();
         _listPlan.clear();
         _activePlanIndex = 0;
     }

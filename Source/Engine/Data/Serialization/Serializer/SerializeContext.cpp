@@ -2,6 +2,7 @@
 
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/DynamicBitset.h"
@@ -589,7 +590,7 @@ namespace sw
             return nullptr;
         }
 
-        /** @brief 이름 @p typeName 의 처리기를 찾습니다. 내장형 이름은 색인 표를, 그 밖은 이름 맵을 자기 것 먼저 본다. */
+        /** @brief 이름 @p typeName 의 처리기를 찾습니다. 내장형 이름은 색인 표를, 그 밖은 이름 목록을 자기 것 먼저 본다. */
         template <typename TFn>
         static const TFn* findByName( const SerializeContext* pContext, const hashed_string& typeName, TFn HandlerSlot::* pHandler )
         {
@@ -598,10 +599,10 @@ namespace sw
                 return findByIndex( pContext, builtinIndex, pHandler );
             for ( ; pContext != nullptr; pContext = pContext->_pHandlerFallback )
             {
-                const auto it = pContext->_mapHandler.find( typeName );
-                if ( it == pContext->_mapHandler.end() )
+                const NamedHandler* const pNamed = VectorUtil::findBy<&NamedHandler::_typeName>( pContext->_listNamedHandler, typeName );
+                if ( pNamed == nullptr )
                     continue;
-                const TFn& handler = it->second.*pHandler;
+                const TFn& handler = pNamed->_slot.*pHandler;
                 if ( handler.isBound() ) // 칸 넷을 함께 들므로 바이너리만 등록한 이름의 글 칸은 비어 있다
                     return &handler;
             }
@@ -611,10 +612,16 @@ namespace sw
 
     SerializeContext::HandlerSlot& SerializeContext::editHandlerSlot( const hashed_string& typeName )
     {
-        // 내장형은 색인 표에만, 그 밖은 이름 맵에만 둔다(이름 조회가 내장형 이름을 색인으로 바꾼다).
+        // 내장형은 색인 표에만, 그 밖은 이름 목록에만 둔다(이름 조회가 내장형 이름을 색인으로 바꾼다).
         const ReflectBuiltinIndex builtinIndex = BuiltinHandlerTable::findExactIndex( typeName );
         if ( builtinIndex == ReflectBuiltinIndex::kNone )
-            return _mapHandler[typeName];
+        {
+            NamedHandler* const pNamed = VectorUtil::findBy<&NamedHandler::_typeName>( _listNamedHandler, typeName );
+            if ( pNamed != nullptr )
+                return pNamed->_slot;
+            _listNamedHandler.push_back( NamedHandler{ typeName, HandlerSlot{} } );
+            return _listNamedHandler.back()._slot;
+        }
         if ( _pBuiltinHandlers == nullptr )
             _pBuiltinHandlers = make_shared<BuiltinHandlerTable>();
         else if ( _pBuiltinHandlers.use_count() > 1 )

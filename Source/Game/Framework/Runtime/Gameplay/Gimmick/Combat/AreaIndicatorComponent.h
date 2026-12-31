@@ -15,6 +15,7 @@
 #include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObjectHandle.h"
@@ -25,7 +26,6 @@ namespace sw
 {
     class IRaycastQuery;
     class Material;
-    struct MeshVertex;
 
     /** @brief 범위 모양의 종류입니다. */
     ENUM()
@@ -154,6 +154,8 @@ namespace sw
         uint32 _shownFillRow{ kNotShown }; ///< 띠 메시에 마지막으로 쓴 차오름 행 수. 켜져 있지 않으면 `kNotShown`
         PROPERTY( NoSave )
         vector<float3> _listPoint;
+        PROPERTY( NoSave )
+        vector<MeshVertex> _listVertex; ///< 띠를 다시 짓는 작업 목록. 두 띠가 차례로 쓴다
         PROPERTY( NoSave )
         GameObjectHandle _baseObject;
         PROPERTY( NoSave )

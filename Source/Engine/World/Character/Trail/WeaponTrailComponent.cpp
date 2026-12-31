@@ -7,7 +7,6 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
-#include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -19,6 +18,7 @@ namespace sw
     WeaponTrailComponent::WeaponTrailComponent( GameObject& owner )
         : Component{ owner }
         , _listSample{}
+        , _listVertex{}
         , _trailObject{}
         , _mesh{}
         , _bShown{ SW_FALSE }
@@ -145,17 +145,16 @@ namespace sw
         MeshComponent*     pMesh    = pTrail != nullptr ? pTrail->getComponent<MeshComponent>() : nullptr;
         if ( pMesh == nullptr )
             return;
-        vector<MeshVertex> listVertex;
-        if ( rebuildVertices( _listSample, computeMaxSampleCount(), _lifetime.toSecondsFloat32(), listVertex ) == false )
+        if ( rebuildVertices( _listSample, computeMaxSampleCount(), _lifetime.toSecondsFloat32(), _listVertex ) == false )
         {
             pTrail->setActive( false );
             _bShown = SW_FALSE;
             return;
         }
-        const bool bReuse = _mesh != nullptr && pMesh->getRawMesh() == _mesh.get() && _mesh->getVertexCount() == listVertex.size();
+        const bool bReuse = _mesh != nullptr && pMesh->getRawMesh() == _mesh.get() && _mesh->getVertexCount() == _listVertex.size();
         if ( bReuse == false )
             _mesh = Mesh::create( MeshCPUAccess::Keep );
-        if ( _mesh->setDynamicVertices( std::move( listVertex ) ) == false )
+        if ( _mesh->setDynamicVertices( _listVertex ) == false )
             return;
         if ( bReuse )
             pMesh->markMeshGeometryDirty();

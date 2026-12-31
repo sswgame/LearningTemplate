@@ -1046,7 +1046,9 @@ namespace sw
             objects.destroyGameObject( &pComponent->getOwner() );
             ++removedCount;
         }
-        inoutCharacter = BenchCharacter{};
+        // 목록의 용량은 남긴다 — 스폰 · 소멸 부하는 같은 자리에 곧바로 다시 세운다.
+        inoutCharacter._body = ComponentHandle{};
+        inoutCharacter._listPart.clear();
         return removedCount;
     }
 

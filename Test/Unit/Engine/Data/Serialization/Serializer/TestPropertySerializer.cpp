@@ -29,6 +29,7 @@
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
+#include "Framework/ScopedAllocationCount.h"
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
@@ -1005,6 +1006,58 @@ SW_TEST_CASE( SchemaMigrateTest, ThreeFormatsReadTheSameOrphansAndValues )
     }
 }
 
+/**
+ * @brief [SchemaMigrateTest] 안쪽 구조체 세션과 바깥 세션이 되돌릴 바이트를 한 버퍼에 담아도 각자 제 칸만 되돌린다
+ * @details 변이: 안쪽 세션이 버퍼를 처음부터 쓰면 바깥 칸이 안쪽 칸의 바이트로 되돌려진다.
+ */
+SW_TEST_CASE( SchemaMigrateTest, NestedReadsRestoreTheirOwnValues )
+{
+    SerializerSampleGroup group;
+    group._count       = 42;
+    group._part._extra = 2.5f;
+    vector<SchemaOrphanValue> listOrphan;
+    const SerializeReadResult result = XMLSerializer::deserialize( &group, *SerializerSampleGroup::StaticType(), R"(<SerializerSampleGroup _count="x"><_part _count="5" _extra="abc" /></SerializerSampleGroup>)",
+                                                                   SerializeReadParams::soft( listOrphan ) )
+                                           ._result;
+    SW_EXPECT_TRUE( result == SerializeReadResult::Read );
+    SW_EXPECT_EQUAL( 42, group._count );
+    SW_EXPECT_EQUAL( 5, group._part._count );
+    SW_EXPECT_NEAR( 2.5f, group._part._extra, 0.0f );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listOrphan.size() );
+}
+
+/**
+ * @brief [BinarySerializerTest] 읽지 못한 칸을 넘기는 읽기가 되돌리려고 더 하는 할당은 버퍼 하나(블록과 반복자 세대)뿐이다 — 안쪽 구조체가 몇이든 같다
+ * @details 스폰은 컴포넌트마다 이 읽기를 지난다. 변이: 세션마다 버퍼를 두면 안쪽 구조체 하나에 할당이 둘 이상 는다.
+ */
+SW_TEST_CASE( BinarySerializerTest, ContinuingReadAllocatesOneBuffer )
+{
+    SerializerSampleGroup source;
+    source._count      = 3;
+    source._part._name = "part";
+    const TypeInfo& type = *SerializerSampleGroup::StaticType();
+    vector<uint8>   bytes;
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, type, bytes ) );
+    SerializeContext skipContext = SerializeContext::deriveFromDefault( SerializePurpose::Snapshot );
+    skipContext.setAllowUnknownProperties( true );
+    const auto countAllocations = [&]( const SerializeContext& context ) -> uint64
+    {
+        SerializerSampleGroup             read;
+        const test::ScopedAllocationCount allocations;
+        const bool                        bRead = BinarySerializer::deserialize( &read, type, bytes.data(), bytes.size(), {}, context ).isRead();
+        const uint64                      count = allocations.getCount();
+        SW_EXPECT_TRUE( bRead );
+        SW_EXPECT_EQUAL( 3, read._count );
+        return count;
+    };
+    const SerializeContext& strictContext = SerializeContext::getDefault( SerializePurpose::Snapshot );
+    (void)countAllocations( strictContext ); // 형식마다 한 번 찾는 묶음을 먼저 채운다
+    (void)countAllocations( skipContext );
+    const uint64 strictCount = countAllocations( strictContext );
+    const uint64 skipCount   = countAllocations( skipContext );
+    SW_EXPECT_TRUE( skipCount <= strictCount + 2u );
+}
+
 /** @brief [DataPathTest] 만든 직후의 칸은 읽지 않음이고, 데이터 읽기가 앞뒤 공백을 뺀 경로를 넣으며, 빈 글은 칸을 비운다 */
 SW_TEST_CASE( DataPathTest, TextHandlerTrimsAndEmptyTextClears )
 {
@@ -1363,6 +1416,70 @@ SW_TEST_CASE( ValueSerializerTest, BuiltinOverrideShadowsOnlyItsSlot )
     SW_EXPECT_TRUE( copy.findBinaryWriter( float32Index ) != getContext().findBinaryWriter( float32Index ) );
     SW_EXPECT_TRUE( derived.findBinaryWriter( float32Index ) == getContext().findBinaryWriter( float32Index ) );
     SW_EXPECT_TRUE( ( *copy.findTextWriter( int32Index ) )( &value ) == "custom" );
+}
+
+/**
+ * @brief [ValueSerializerTest] 빌린 문맥에 내장형이 아닌 이름 둘의 처리기를 두고 찾는 데 할당이 없다(오브젝트 문맥은 오브젝트마다 선다) — 다시 등록하면 그 칸을 덮고, 사본은 원본과 따로다
+ * @details 변이: 이름 표를 해시 맵으로 두면 문맥마다 노드 · 버킷을 잡아 할당 수가 0 이 아니다.
+ */
+SW_TEST_CASE( ValueSerializerTest, NamedHandlersOfBorrowedContextDoNotAllocate )
+{
+    const hashed_string firstName( "NamedHandlerTestFirst" );
+    const hashed_string secondName( "NamedHandlerTestSecond" );
+    const hashed_string thirdName( "NamedHandlerTestThird" );
+    const auto          registerWriter = []( SerializeContext& context, const hashed_string& typeName, SerializeContext::BinaryWriteFunction writeFn )
+    {
+        context.registerBinaryHandler( typeName, std::move( writeFn ), []( void*, const uint8*, size_t, size_t& )
+        { return false; } );
+    };
+    const auto writeByte = []( const SerializeContext& context, const hashed_string& typeName )
+    {
+        const SerializeContext::BinaryWriteFunction* const pWriter = context.findBinaryWriter( typeName );
+        vector<uint8>                                      listByte;
+        if ( pWriter != nullptr )
+            ( *pWriter )( nullptr, listByte );
+        return listByte.size() == 1 ? listByte[0] : uint8{ 0 };
+    };
+    (void)getContext(); // 빌릴 표를 먼저 세운다
+    uint64 allocationCount = 0;
+    bool   bBothFound      = false;
+    {
+        const test::ScopedAllocationCount allocations;
+        SerializeContext                  context = SerializeContext::deriveFromDefault( SerializePurpose::Authoring );
+        registerWriter( context, firstName, []( const void*, vector<uint8>& outListBuffer )
+        { outListBuffer.push_back( 0x01 ); } );
+        registerWriter( context, secondName, []( const void*, vector<uint8>& outListBuffer )
+        { outListBuffer.push_back( 0x02 ); } );
+        const SerializeContext copy = context; // 되돌리기 전용 문맥이 하는 복사(`setRestoringValueBeforeRead`)
+        bBothFound                  = context.findBinaryWriter( firstName ) != nullptr && copy.findBinaryWriter( secondName ) != nullptr;
+        allocationCount             = allocations.getCount();
+    }
+    SW_EXPECT_TRUE( bBothFound );
+#if !defined( SW_ENABLE_STL_CONTAINER ) // std 구성의 small_vector 는 인라인 버퍼가 없다
+    SW_EXPECT_EQUAL( uint64{ 0 }, allocationCount );
+#endif
+
+    SerializeContext context = SerializeContext::deriveFromDefault( SerializePurpose::Authoring );
+    registerWriter( context, firstName, []( const void*, vector<uint8>& outListBuffer )
+    { outListBuffer.push_back( 0x01 ); } );
+    SerializeContext copy = context;
+    registerWriter( copy, firstName, []( const void*, vector<uint8>& outListBuffer )
+    { outListBuffer.push_back( 0x11 ); } );
+    registerWriter( copy, secondName, []( const void*, vector<uint8>& outListBuffer )
+    { outListBuffer.push_back( 0x12 ); } );
+    registerWriter( copy, thirdName, []( const void*, vector<uint8>& outListBuffer )
+    { outListBuffer.push_back( 0x13 ); } ); // 안에 두는 수를 넘어도 앞 칸은 그대로다
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0x01 ), writeByte( context, firstName ) );
+    SW_EXPECT_TRUE( context.findBinaryWriter( secondName ) == nullptr );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0x11 ), writeByte( copy, firstName ) );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0x12 ), writeByte( copy, secondName ) );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0x13 ), writeByte( copy, thirdName ) );
+    SW_EXPECT_TRUE( copy.findTextWriter( firstName ) == nullptr ); // 이진만 등록한 이름의 글 칸은 비어 있다
+
+    // 덮지 않은 이름은 빌린 표의 처리기다.
+    const hashed_string anyName( "ReflectedAny" );
+    SW_REQUIRE_TRUE( getContext().findBinaryWriter( anyName ) != nullptr );
+    SW_EXPECT_TRUE( copy.findBinaryWriter( anyName ) == getContext().findBinaryWriter( anyName ) );
 }
 
 /** @brief [PropertyConstraintsTest] 이름 값 형식은 정규 이름으로 가른다 — 파서가 모은 `AssetRef` · `CatalogKey` 와 이름 · 경로 형식은 이름 값, 글(`string`)은 아니다 */

@@ -100,19 +100,18 @@ namespace sw::editor
                 }
             }
 
-            /** @brief 원본 정점 @p listSource 에 스택 결과 @p mesh 의 위치 · 법선 · UV · 색을 덮은 정점을 만듭니다(베이크와 CPU 미리보기가 같이 쓴다). */
-            static vector<MeshVertex> makeVertices( const vector<MeshVertex>& listSource, const MeshModifierMesh& mesh )
+            /** @brief 원본 정점 @p listSource 에 스택 결과 @p mesh 의 위치 · 법선 · UV · 색을 덮은 정점을 @p outListVertex 에 채웁니다(베이크와 CPU 미리보기가 같이 쓴다). */
+            static void fillVertices( const vector<MeshVertex>& listSource, const MeshModifierMesh& mesh, vector<MeshVertex>& outListVertex )
             {
-                vector<MeshVertex> listVertex = listSource;
-                for ( size_t index = 0; index < listVertex.size(); ++index )
+                outListVertex = listSource;
+                for ( size_t index = 0; index < outListVertex.size(); ++index )
                 {
-                    MeshVertex& vertex = listVertex[index];
+                    MeshVertex& vertex = outListVertex[index];
                     vertex.setPosition( mesh._listPosition[index] );
                     vertex.setNormal( mesh._listNormal[index] );
                     vertex.setUV( mesh._listUV[index] );
                     vertex.setColor( mesh._listColor[index] );
                 }
-                return listVertex;
             }
 
             /** @brief 켜진 모디파이어(묶음 안 포함) 중 정점 색을 칠하는 것이 있으면 true 입니다. */
@@ -132,15 +131,14 @@ namespace sw::editor
                 return false;
             }
 
-            /** @brief 원본 정점에 스택 결과의 색만 덮은 정점입니다(GPU 가 위치 · 법선을 바꾸므로 나머지는 원본 그대로). */
-            static vector<MeshVertex> makeColoredVertices( const vector<MeshVertex>& listSource, const MeshModifierMesh& mesh )
+            /** @brief 원본 정점에 스택 결과의 색만 덮은 정점을 @p outListVertex 에 채웁니다(GPU 가 위치 · 법선을 바꾸므로 나머지는 원본 그대로). */
+            static void fillColoredVertices( const vector<MeshVertex>& listSource, const MeshModifierMesh& mesh, vector<MeshVertex>& outListVertex )
             {
-                vector<MeshVertex> listVertex = listSource;
-                for ( size_t index = 0; index < listVertex.size() && index < mesh._listColor.size(); ++index )
+                outListVertex = listSource;
+                for ( size_t index = 0; index < outListVertex.size() && index < mesh._listColor.size(); ++index )
                 {
-                    listVertex[index].setColor( mesh._listColor[index] );
+                    outListVertex[index].setColor( mesh._listColor[index] );
                 }
-                return listVertex;
             }
         };
 
@@ -337,6 +335,7 @@ namespace sw::editor
             , _cpuMesh{}
             , _originalMesh{}
             , _listGPUProgram{}
+            , _listVertex{}
             , _gpuBlockingIndex{ constant::InvalidIndex::kInt32 }
             , _bGPUMeshColored{ SW_FALSE }
             , _bEnabled{ SW_TRUE }
@@ -379,6 +378,7 @@ namespace sw::editor
         shared_ptr<Mesh>       _cpuMesh;      ///< CPU 결과 정점(GPU 로 못 옮기는 스택일 때만 있다)
         shared_ptr<Mesh>       _originalMesh; ///< 미리보기를 끼우기 전 대상 컴포넌트의 메시
         vector<float4>         _listGPUProgram;
+        vector<MeshVertex>     _listVertex; ///< 미리보기 메시에 넘길 정점을 채우는 작업 목록(끄는 동안 프레임마다 다시 채운다)
         int32                  _gpuBlockingIndex;
         uint8                  _bGPUMeshColored : 1; ///< GPU 미리보기 메시의 정점 색을 Paint 결과로 덮었다(칠하는 스택이 아니게 되면 원본 색으로 되돌린다)
         uint8                  _bEnabled        : 1;
@@ -405,9 +405,10 @@ namespace sw::editor
             const bool bWriteColors = bFresh || bPaintsColor || _bGPUMeshColored;
             if ( bWriteColors )
             {
-                shared_ptr<Mesh>   gpuMesh    = bFresh ? Mesh::create( MeshCPUAccess::Keep ) : _gpuMesh;
-                vector<MeshVertex> listVertex = bPaintsColor ? MeshModifierEditorSubsystemInternal::makeColoredVertices( listSource, mesh ) : listSource;
-                if ( gpuMesh->setDynamicVertices( std::move( listVertex ) ) == false )
+                shared_ptr<Mesh> gpuMesh = bFresh ? Mesh::create( MeshCPUAccess::Keep ) : _gpuMesh;
+                if ( bPaintsColor )
+                    MeshModifierEditorSubsystemInternal::fillColoredVertices( listSource, mesh, _listVertex );
+                if ( gpuMesh->setDynamicVertices( bPaintsColor ? _listVertex : listSource ) == false )
                     return; // 빈 원본 - 그릴 것이 없다
                 if ( bFresh )
                     gpuMesh->setGPUMorphEnabled( true );
@@ -425,10 +426,10 @@ namespace sw::editor
         // - 끌기 중 프레임마다 메시를 새로 만들지 않는다. 원본이 삼각형 목록이라(`expandToTriangleList`) 인덱스가 그대로 맞는다.
         SW_PROFILE_SCOPE( "Editor.MeshModifiers.CPUMesh" );
         SW_PROFILE_COUNT( "Editor.MeshModifiers.CPUMeshVertices", static_cast<uint32>( mesh._listPosition.size() ) );
-        vector<MeshVertex> listVertex = MeshModifierEditorSubsystemInternal::makeVertices( listSource, mesh );
-        const bool         bReuse     = _cpuMesh != nullptr && _cpuMesh->getVertexCount() == listVertex.size();
-        shared_ptr<Mesh>   cpuMesh    = bReuse ? _cpuMesh : Mesh::create( MeshCPUAccess::Keep );
-        if ( cpuMesh->setDynamicVertices( std::move( listVertex ) ) == false )
+        MeshModifierEditorSubsystemInternal::fillVertices( listSource, mesh, _listVertex );
+        const bool       bReuse  = _cpuMesh != nullptr && _cpuMesh->getVertexCount() == _listVertex.size();
+        shared_ptr<Mesh> cpuMesh = bReuse ? _cpuMesh : Mesh::create( MeshCPUAccess::Keep );
+        if ( cpuMesh->setDynamicVertices( _listVertex ) == false )
             return; // 빈 원본 - 그릴 것이 없다
         if ( pMeshComp->getMesh() == cpuMesh )
             pMeshComp->markMeshGeometryDirty();
@@ -1025,7 +1026,7 @@ namespace sw::editor
         _stack.apply( mesh, makeEvaluation() ); // 스택 입력 위치는 원본 위치라 `fillSourceMesh` 의 위치와 같다
 
         MeshAssetData baked{};
-        baked._listVertex     = MeshModifierEditorSubsystemInternal::makeVertices( _sourceData._listVertex, mesh );
+        MeshModifierEditorSubsystemInternal::fillVertices( _sourceData._listVertex, mesh, baked._listVertex );
         baked._listIndex      = _sourceData._listIndex;
         baked._listSkinVertex = _sourceData._listSkinVertex;
         baked._skinBinding    = _sourceData._skinBinding;
