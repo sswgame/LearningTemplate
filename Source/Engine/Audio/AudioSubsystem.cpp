@@ -783,7 +783,7 @@ namespace sw
         stats.recordMiss();
         unique_ptr<LoadedEvents> pLoaded = make_unique<LoadedEvents>();
         {
-            // 기록은 정의를 읽는 동안만 연다 — 엔진에 올릴 때 거는 클립 디코드 요청(비동기)은 정의가 기댄 파일이 아니다.
+            // 기록은 정의를 읽는 동안만 연다 — 엔진에 올리는 일은 파일을 읽지 않는다.
             AssetReadTrace trace;
             if ( pLoaded->_library.loadFromAsset( assetID ) == false )
                 return false;
