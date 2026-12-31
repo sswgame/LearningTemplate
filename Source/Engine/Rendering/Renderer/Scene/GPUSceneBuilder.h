@@ -389,7 +389,7 @@ namespace sw
          *          해시 기록과 배치 키 비교를 하려고 같은 슬롯들을 다시 지나가지 않는다.
          *          해시는 (머티리얼, 인스턴스, 퍼뮤테이션 세대)의 함수라 셋이 같으면 지난 값이 그대로 맞다.
          *          Release 에서 큐브 8000개가 모두 이동하는 300프레임을 2회 측정한 결과, 빌드 p50 이 786/851 → 720/720µs, 배치 키 비교가
-         *          65~81 → 0 이 되었고 수집은 늘지 않았다(245/262 → 229/245). raw 채우기는 여기 넣지 않는다(`populateFromScene` 본문 주석).
+         *          65~81 → 0 이 되었고 수집은 늘지 않았다(245/262 → 229/245). raw 채우기는 여기 넣지 않는다(`collectAllCandidates` 본문 주석).
          */
         ENUM( Flags )
         enum class CollectFlag : uint8
@@ -856,8 +856,11 @@ namespace sw
          * @return 갱신했으면 true 입니다. 조건이 맞지 않아 전체 재구축이 필요하면 false 입니다.
          */
         bool refreshInstancesInPlace( bool bPartialCollect );
-        /** @brief 전체 제자리 갱신입니다. 접두부를 청크로 나눠 병렬로 고치고(바뀐 투명 순서면 블록 0 이 꼬리) 청크의 더티 구간을 잇습니다. 청크가 실패하면 false 입니다. */
-        [[nodiscard]] bool refreshAllInstancesParallel( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool bTransparentOrderChanged, bool& inoutbTooManyRuns );
+        /** @brief 전체 제자리 갱신입니다. 접두부를 청크로 나눠 병렬로 고치고(바뀐 투명 순서면 블록 0 이 꼬리) 청크의 더티 구간을 잇습니다. @p pSkipFlag 가 선 칸은 이미 쓴 것이라 건드리지 않습니다. 청크가 실패하면 false 입니다. */
+        [[nodiscard]] bool refreshAllInstancesParallel( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool bTransparentOrderChanged, bool& inoutbTooManyRuns,
+                                                        const GPUBatchMemberFlag* pSkipFlag = nullptr );
+        /** @brief 바뀐 칸이 전체의 4분의 1 이상이면 true 입니다. 그때는 발행본을 베낀 뒤 고치는 것보다 모든 칸을 새로 쓰는 편이 싸다(수집의 임계값과 같다). */
+        bool needsFullRefresh() const { return _listDirtyPrimitive.size() * 4 >= _listScratchCandidate.size(); }
         /** @brief 다시 방출한 투명 칸 중 발행본과 다른 칸을 더티 구간에 더합니다(구간 상한을 넘으면 @p inoutbTooManyRuns). */
         void appendTransparentTailRun( const vector<GPUInstance>& listPublishedInstance, bool& inoutbTooManyRuns );
         /**
@@ -867,8 +870,8 @@ namespace sw
         [[nodiscard]] bool refreshDirtyInstances( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool& inoutbTooManyRuns, const GPUBatchMemberFlag* pSkipFlag = nullptr );
         /** @brief 마지막 발행본에서 칸 @p candidateIndex 가 불투명 배치에 실렸으면 true 입니다. */
         bool isInOpaqueBatch( uint32 candidateIndex ) const;
-        /** @brief 칸 @p slot 을 바뀐 칸 구간에 더합니다(직전 구간에 이어지면 늘리고, 구간 상한을 넘으면 @p inoutbTooManyRuns). */
-        void appendDirtySlot( uint32 slot, bool& inoutbTooManyRuns );
+        /** @brief 칸 목록 @p listSlot 을 목록 순서로 바뀐 칸 구간에 더합니다(직전 구간에 이어지면 늘리고, 구간 상한을 넘으면 @p inoutbTooManyRuns). */
+        void appendDirtySlots( span<const uint32> listSlot, bool& inoutbTooManyRuns );
         /**
          * @brief 부분 수집에서 메시만 바뀐 불투명 후보(`_listMeshSwapCandidate`)의 배치를 다시 나누지 않고 그 배치의 메시만 바꿉니다.
          * @details 후보마다 그 배치가 인스턴스 하나뿐이어야 한다(지형 청크는 청크마다 인스턴스 배치 하나다). 같은 메시를 여럿이 쓰는 배치는
@@ -921,8 +924,6 @@ namespace sw
         /** @brief 후보에서 GPU 인스턴스 페이로드(월드, 바운드, 블렌드, 시드, 스프라이트 프레임과 색)를 채웁니다. 배치와 머티리얼 인덱스는 건드리지 않습니다. */
         FUNCTION( TestCallable )
         static void fillPayload( const DrawCandidate& candidate, GPUInstance& outInstance );
-        /** @brief 후보 @p candidateIndex 의 raw 를 채웁니다(`fillPayload` + 칸에 들어온 차례). 전체 · 더티 칸 갈래가 같이 쓴다. */
-        void fillScratchRaw( uint32 candidateIndex );
         /**
          * @brief 월드 행렬만 바뀐 프리미티브(`_listTransformDirtyPrimitive`)의 후보에 트랜스폼 저장소의 행렬과 바운드 중심을 옮깁니다.
          * @details 컴포넌트, 메시, 머티리얼은 읽지 않는다. 부분 수집 안에서만 부르고, 후보 슬롯은 지난 프레임 것 그대로다
@@ -958,10 +959,10 @@ namespace sw
          * @brief 청크 하나의 칸 구간을 갱신합니다(워커에서 돌며 포인터만 만집니다).
          * @details 이전 값은 `pPrevious`(마지막 발행본)에서 읽고 결과는 `pInstances`(이번 쓰기 슬롯)에 쓴다. 두 배열은 다른 메모리다(`GPUInstanceRing`).
          *          칸 순이라 원소 번호가 후보 번호다(raw 도 같은 번호). 배치 번호가 @p skipBatchFrom 이상인 칸(투명 배치 — 불투명 배치 수부터)은 건드리지 않는다
-         *          (꼬리 재방출이 같은 병렬 구간에서 쓴다). 건너뛸 것이 없으면 `kHoleBatchIndex` 다. 배치 구성이 같을 때만 불리므로 지난 발행의 배치 번호가 이번 배치 표와 같다.
+         *          (꼬리 재방출이 같은 병렬 구간에서 쓴다). @p pSkipFlag 가 선 칸(구성원 고치기가 이미 쓴 칸)도 건너뛴다. 건너뛸 것이 없으면 `kHoleBatchIndex` 다. 배치 구성이 같을 때만 불리므로 지난 발행의 배치 번호가 이번 배치 표와 같다.
          */
-        static void refreshInstanceChunk( GPUInstance* pInstances, const GPUInstance* pPrevious, const GPUInstance* pRaw, uint32 rawCount, uint32 skipBatchFrom,
-                                          InstanceRefreshChunk& chunk );
+        static void refreshInstanceChunk( GPUInstance* pInstances, const GPUInstance* pPrevious, const GPUInstance* pRaw, const GPUBatchMemberFlag* pSkipFlag, uint32 rawCount,
+                                          uint32 skipBatchFrom, InstanceRefreshChunk& chunk );
 
         /** @brief 이번 프레임의 쓰기 슬롯을 반환합니다(`GPUInstanceRing::allocateWriteSlot`). */
         vector<GPUInstance>& allocateInstanceWriteSlot() { return _instanceRing.allocateWriteSlot(); }

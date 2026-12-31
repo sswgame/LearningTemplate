@@ -142,14 +142,16 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelPartitionMatchesSerial )
 }
 
 /**
- * @brief [GPUSceneBuilderPartitionTest] 거의 모든 칸이 바뀌면서 구성원이 드나든 프레임에 더티 칸을 워커에 나눠 갱신해도 직렬 · 새로 지은 것과 같다
+ * @brief [GPUSceneBuilderPartitionTest] 구성원이 드나든 프레임에 바뀐 칸을 워커에 나눠 갱신해도 직렬 · 새로 지은 것과 같다 — 모두 바뀌면 모든 칸을 새로 쓰고, 조금 바뀌면 그 칸만 고친다
  * @details 바뀐 칸 사이에 그대로인 칸을 둬 더티 구간이 여럿이다. 변이: 결과를 워커가 끝난 차례로 접으면 구간이 갈리고, 드나든 칸을 건너뛰지 않으면 빠진 칸이 되살아난다.
+ *          모든 칸을 쓰는 길에서 회전 수를 지난 값에 더하거나 들어온 칸의 몫을 빠뜨리면 회전 수가 새로 지은 것과 갈린다(도는 칸 하나가 빠지고 하나가 들어온다).
  */
 SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelDirtyRefreshMatchesSerial )
 {
     using Access                           = GPUSceneBuilderTestAccess;
-    constexpr uint32           kSlotCount  = 3000;
-    constexpr uint32           kLeaveSlot  = 700;
+    constexpr uint32           kSlotCount  = 3001; // 들어오는 칸(3001)과 빠지는 칸(301)이 모두 도는 칸이다
+    constexpr uint32           kLeaveSlot  = 301;
+    constexpr uint32           kFewDirty   = 600; // 4분의 1 미만 — 바뀐 칸만 고치는 길
     constexpr uint32           kStableStep = 97; // 이 간격의 칸은 값이 그대로다
     const shared_ptr<Mesh>     pMesh       = Mesh::create( MeshCPUAccess::Keep );
     const shared_ptr<Material> material    = Material::create();
@@ -161,41 +163,43 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelDirtyRefreshMatchesSerial )
     } );
 
     const vector<uint32> listBefore( kSlotCount, outline );
-    vector<uint32>       listAfter = listBefore;
-    vector<uint32>       listDirty;
-    for ( uint32 slot = 0; slot < kSlotCount; ++slot )
+    for ( const uint32 dirtyCount : { kSlotCount, kFewDirty } )
     {
-        if ( slot % kStableStep != 0u )
-            listAfter[slot] = sense;
-        listDirty.push_back( slot ); // 그대로인 칸도 더티로 온다(신호가 왔다고 값이 달라진 것은 아니다)
-    }
-    listAfter[kLeaveSlot] = Access::kAbsent;
-    listAfter.push_back( sense );
-    listDirty.push_back( kSlotCount );
+        vector<uint32> listAfter = listBefore;
+        vector<uint32> listDirty;
+        for ( uint32 slot = 0; slot < dirtyCount; ++slot )
+        {
+            if ( slot % kStableStep != 0u )
+                listAfter[slot] = sense;
+            listDirty.push_back( slot ); // 그대로인 칸도 더티로 온다(신호가 왔다고 값이 달라진 것은 아니다)
+        }
+        listAfter[kLeaveSlot] = Access::kAbsent;
+        listAfter.push_back( sense );
+        listDirty.push_back( kSlotCount );
 
-    GPUSceneBuilder serialBuilder;
-    GPUSceneBuilder parallelBuilder;
-    Access::populateSlots( serialBuilder, pMesh, material, listBefore, false );
-    Access::populateSlots( parallelBuilder, pMesh, material, listBefore, false );
-    {
-        const ScopedParallelForWrapper wrapper{ &ParallelForTestUtil::runSerially };
-        Access::populateSlots( serialBuilder, pMesh, material, listAfter, true, vector<uint32>{ kSlotCount }, vector<uint32>{ kLeaveSlot }, listDirty );
-    }
-    {
-        const ScopedParallelForWrapper wrapper{ &ParallelForTestUtil::runOnWorkers };
-        Access::populateSlots( parallelBuilder, pMesh, material, listAfter, true, vector<uint32>{ kSlotCount }, vector<uint32>{ kLeaveSlot }, listDirty );
-    }
+        GPUSceneBuilder serialBuilder;
+        GPUSceneBuilder parallelBuilder;
+        Access::populateSlots( serialBuilder, pMesh, material, listBefore, false );
+        Access::populateSlots( parallelBuilder, pMesh, material, listBefore, false );
+        {
+            const ScopedParallelForWrapper wrapper{ &ParallelForTestUtil::runSerially };
+            Access::populateSlots( serialBuilder, pMesh, material, listAfter, true, vector<uint32>{ kSlotCount }, vector<uint32>{ kLeaveSlot }, listDirty );
+        }
+        {
+            const ScopedParallelForWrapper wrapper{ &ParallelForTestUtil::runOnWorkers };
+            Access::populateSlots( parallelBuilder, pMesh, material, listAfter, true, vector<uint32>{ kSlotCount }, vector<uint32>{ kLeaveSlot }, listDirty );
+        }
 
-    SW_EXPECT_TRUE( Access::isPartialUpload( serialBuilder ) );
-    SW_EXPECT_TRUE( Access::isPartialUpload( parallelBuilder ) );
-    SW_EXPECT_TRUE( Access::isSameAsFreshBuild( serialBuilder, pMesh, material, listAfter ) );
-    SW_EXPECT_TRUE( Access::isSameAsFreshBuild( parallelBuilder, pMesh, material, listAfter ) );
-    const GPUSceneSnapshot serial   = Access::capture( serialBuilder );
-    const GPUSceneSnapshot parallel = Access::capture( parallelBuilder );
-    SW_EXPECT_EQUAL( serial._spinInstanceCount, parallel._spinInstanceCount );
-    SW_EXPECT_TRUE( serial._listDirtyInstanceRange.size() > 1u );
-    SW_REQUIRE_EQUAL( serial._listDirtyInstanceRange.size(), parallel._listDirtyInstanceRange.size() );
-    SW_EXPECT_EQUAL( 0, Memory::compare( serial._listDirtyInstanceRange.data(), parallel._listDirtyInstanceRange.data(), serial._listDirtyInstanceRange.size() * sizeof( GPUInstanceDirtyRange ) ) );
+        SW_EXPECT_TRUE( Access::isPartialUpload( serialBuilder ) );
+        SW_EXPECT_TRUE( Access::isPartialUpload( parallelBuilder ) );
+        SW_EXPECT_TRUE( Access::isSameAsFreshBuild( serialBuilder, pMesh, material, listAfter ) );
+        SW_EXPECT_TRUE( Access::isSameAsFreshBuild( parallelBuilder, pMesh, material, listAfter ) );
+        const GPUSceneSnapshot serial   = Access::capture( serialBuilder );
+        const GPUSceneSnapshot parallel = Access::capture( parallelBuilder );
+        SW_EXPECT_TRUE( serial._listDirtyInstanceRange.size() > 1u );
+        SW_REQUIRE_EQUAL( serial._listDirtyInstanceRange.size(), parallel._listDirtyInstanceRange.size() );
+        SW_EXPECT_EQUAL( 0, Memory::compare( serial._listDirtyInstanceRange.data(), parallel._listDirtyInstanceRange.data(), serial._listDirtyInstanceRange.size() * sizeof( GPUInstanceDirtyRange ) ) );
+    }
 }
 
 /**
@@ -479,8 +483,9 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelSkinPalettePublishMatchesSer
 }
 
 /**
- * @brief [GPUSceneBuilderPartitionTest] 정적 그림자 세대는 정적 메시가 들어오고 빠질 때만 오른다
+ * @brief [GPUSceneBuilderPartitionTest] 정적 그림자 세대는 정적 메시가 들어오고 빠지고 움직일 때만 오른다
  * @details 움직이는 메시가 생기고 사라져도 그대로다. 변이: 지난 정적 기록(`_listStaticPrimitive`)을 빼면 정적을 끄거나 지운 칸이 세대를 올리지 않아 진다.
+ *          월드 행렬만 바뀐 칸은 그 기록으로 가른다 — 트랜스폼 목록을 보지 않으면 옮긴 정적 메시의 그림자가 옛 자리에 남는다.
  */
 SW_TEST_CASE( GPUSceneBuilderPartitionTest, StaticShadowGenerationFollowsStaticSlotsOnly )
 {
@@ -490,14 +495,17 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, StaticShadowGenerationFollowsStaticS
     SW_REQUIRE_NOT_NULL( pStaticObject );
     SW_REQUIRE_NOT_NULL( pMovingObject );
     MeshComponent* pStatic = pStaticObject->addComponent<MeshComponent>();
+    MeshComponent* pMoving = pMovingObject->addComponent<MeshComponent>();
     SW_REQUIRE_NOT_NULL( pStatic );
-    SW_REQUIRE_NOT_NULL( pMovingObject->addComponent<MeshComponent>() );
+    SW_REQUIRE_NOT_NULL( pMoving );
     pStatic->setStatic( true );
     manager.mergePendingAdds();
     PrimitiveRegistry& registry = manager.getPrimitiveRegistry();
 
     StaticShadowFixture fixture;
     const uint64        first = fixture.update( registry );
+    registry.markTransformDirty( pMoving->getPrimitiveIndex() );
+    SW_EXPECT_EQUAL( first, fixture.update( registry ) );
     manager.destroyGameObject( pMovingObject );
     manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     SW_EXPECT_EQUAL( first, fixture.update( registry ) );
@@ -506,9 +514,11 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, StaticShadowGenerationFollowsStaticS
     SW_EXPECT_EQUAL( first + 1, fixture.update( registry ) );
     pStatic->setStatic( true );
     SW_EXPECT_EQUAL( first + 2, fixture.update( registry ) );
+    registry.markTransformDirty( pStatic->getPrimitiveIndex() );
+    SW_EXPECT_EQUAL( first + 3, fixture.update( registry ) );
     manager.destroyGameObject( pStaticObject );
     manager.processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
-    SW_EXPECT_EQUAL( first + 3, fixture.update( registry ) );
+    SW_EXPECT_EQUAL( first + 4, fixture.update( registry ) );
 }
 
 /**

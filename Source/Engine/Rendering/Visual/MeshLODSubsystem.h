@@ -262,7 +262,7 @@ namespace sw
         GameObjectManager&                      _manager;
         LODViewSet                              _views;
         vector<uint32>                          _listChangedSlot;     ///< 이번에 맞출 칸(재사용)
-        vector<uint8>                           _listChangedFresh;    ///< `_listChangedSlot` 순서의 "새 칸" 깃발(재사용)
+        vector<uint8>                           _listChangedFlag;     ///< `_listChangedSlot` 순서의 "새 칸 · 스킨 칸이었음 · 스킨 칸임" 깃발(재사용)
         vector<uint32>                          _listFreshSlot;       ///< 이번에 바로 고를 칸(재사용)
         uint64                                  _copyGeneration;      ///< 사본을 맞춘 때의 메시 변경 세대(0 이면 전부 다시)
         uint32                                  _copyReloadEpoch;     ///< 사본을 맞춘 때의 에셋 다시 읽기 판

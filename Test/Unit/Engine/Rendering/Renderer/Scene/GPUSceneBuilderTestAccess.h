@@ -70,6 +70,7 @@ namespace sw
                     candidate._material  = pMaterial;
                     candidate._blendMode = static_cast<uint32>( BlendMode::Opaque );
                     candidate._highlight = listSlot[slot];
+                    candidate._spinSeed  = slot % 3u; // 도는 칸과 돌지 않는 칸이 섞여야 회전 수의 어긋남이 드러난다
                 }
                 candidates.push_back( std::move( candidate ) );
                 primitiveCandidates.push_back( bIncluded ? slot : kAbsent );
@@ -106,7 +107,7 @@ namespace sw
             test::ReflectedMethod<void()>::call( builder, kPublishInstances );
         }
 
-        /** @brief 고친 빌더의 인스턴스 칸 · 차례 · 배치 수 · 강조 비트가 처음부터 지은 빌더와 같으면 true 입니다. */
+        /** @brief 고친 빌더의 인스턴스 칸 · 차례 · 배치 수 · 강조 비트 · 회전 수가 처음부터 지은 빌더와 같으면 true 입니다. */
         static bool isSameAsFreshBuild( GPUSceneBuilder& patched, const shared_ptr<Mesh>& pMesh, const shared_ptr<Material>& pMaterial, const vector<uint32>& listSlot )
         {
             GPUSceneBuilder fresh;
@@ -126,7 +127,8 @@ namespace sw
             const GPUMeshBatch& freshBatch   = freshSnapshot.getAllBatches()[0];
             return Memory::compare( listPatched.data(), listFresh.data(), listFresh.size() * sizeof( GPUInstance ) ) == 0 &&
                  *patchedSnapshot._pListInstanceSlot == *freshSnapshot._pListInstanceSlot && patchedBatch._instanceCount == freshBatch._instanceCount &&
-                   patchedBatch._highlightStyleMask == freshBatch._highlightStyleMask && patchedSnapshot._highlightStyleMask == freshSnapshot._highlightStyleMask;
+                   patchedBatch._highlightStyleMask == freshBatch._highlightStyleMask && patchedSnapshot._highlightStyleMask == freshSnapshot._highlightStyleMask &&
+                   patchedSnapshot._spinInstanceCount == freshSnapshot._spinInstanceCount;
         }
         /** @brief 지금까지 빌드한 결과를 내보낸 스냅샷입니다. 쥐고 있는 동안 그 차례 목록은 다시 쓰이지 않습니다. */
         static GPUSceneSnapshot capture( GPUSceneBuilder& builder )

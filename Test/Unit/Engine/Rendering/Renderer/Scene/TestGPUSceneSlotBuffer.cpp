@@ -245,4 +245,39 @@ SW_TEST_CASE( GPUSceneSlotBufferTest, AppendSlotJudgesContinuityByLastRunEnd )
     SW_EXPECT_EQUAL( size_t( 2 ), listRun.size() );
 }
 
+/**
+ * @brief [GPUSceneSlotBufferTest] 칸을 묶어 붙이면 하나씩 붙인 것과 구간 · 상한 판정이 같고, 섞인 차례로 나눠 적은 바뀐 칸도 오름차순 구간으로 모인다
+ * @details 변이: 묶음의 첫 칸을 끝 구간에 잇지 않으면 구간 수가 갈리고, `collectRuns` 가 정렬을 건너뛰면 나눠 적은 칸이 구간 셋이 된다.
+ */
+SW_TEST_CASE( GPUSceneSlotBufferTest, AppendSlotsMatchesAppendingOneByOne )
+{
+    const vector<uint32> listSlot{ 6u, 7u, 7u, 9u, 10u, 11u, 0u, 1u };
+    for ( const uint32 maxRunCount : { 16u, 3u } )
+    {
+        vector<GPUInstanceDirtyRange> listOneByOne{ GPUInstanceDirtyRange{ 5u, 1u } };
+        vector<GPUInstanceDirtyRange> listBatched = listOneByOne;
+        bool                          bExpected   = true;
+        for ( const uint32 slot : listSlot )
+        {
+            bExpected = bExpected && GPUInstanceDirtyRange::appendSlot( listOneByOne, slot, maxRunCount );
+        }
+        const bool bBatched = GPUInstanceDirtyRange::appendSlots( listBatched, listSlot, maxRunCount );
+        SW_EXPECT_TRUE( bBatched == bExpected );
+        SW_REQUIRE_EQUAL( listOneByOne.size(), listBatched.size() );
+        SW_EXPECT_EQUAL( 0, Memory::compare( listOneByOne.data(), listBatched.data(), listBatched.size() * sizeof( GPUInstanceDirtyRange ) ) );
+    }
+
+    GPUSceneDirtySlots            dirty;
+    vector<GPUInstanceDirtyRange> listRun;
+    dirty.resize( 8u );
+    dirty.clear();
+    dirty.markAll( vector<uint32>{ 4u, 5u } );
+    dirty.markAll( vector<uint32>{ 2u, 3u, 7u } );
+    SW_REQUIRE_TRUE( dirty.collectRuns( listRun ) );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listRun.size() );
+    SW_EXPECT_EQUAL( 2u, listRun[0]._start );
+    SW_EXPECT_EQUAL( 4u, listRun[0]._count );
+    SW_EXPECT_EQUAL( 7u, listRun[1]._start );
+}
+
 SW_TEST_FILE_END()

@@ -437,6 +437,13 @@ namespace sw
         // 번호 공간은 줄지 않는다(지운 칸은 비워 둔다). 공간 밖 비트는 없지만 경계는 그대로 본다.
         const uint32 count     = MathUtil::min( getSlotCount(), _dirtyFlagCapacity );
         const uint32 wordCount = ( count + ( kDirtyWordBits - 1u ) ) / kDirtyWordBits;
+        // 만 칸이 한꺼번에 움직이므로 칸마다 `push_back` 하지 않는다. 칸 수만큼 열고 주소로 적은 뒤 줄인다.
+        VectorUtil::resizeForOverwrite( outListStateSlot, count );
+        VectorUtil::resizeForOverwrite( outListTransformSlot, count );
+        uint32* const pStateSlot     = outListStateSlot.data();
+        uint32* const pTransformSlot = outListTransformSlot.data();
+        uint32        stateCount     = 0;
+        uint32        transformCount = 0;
         for ( uint32 wordIndex = 0; wordIndex < wordCount; ++wordIndex )
         {
             atomic<uint64>& stateWord     = _arrDirtyWord[wordIndex];
@@ -450,15 +457,17 @@ namespace sw
             {
                 const uint32 slot = wordIndex * kDirtyWordBits + bit;
                 if ( slot < count )
-                    outListStateSlot.push_back( slot );
+                    pStateSlot[stateCount++] = slot;
             } );
             MathUtil::forEachSetBit( transformBits, [&]( uint32 bit )
             {
                 const uint32 slot = wordIndex * kDirtyWordBits + bit;
                 if ( slot < count )
-                    outListTransformSlot.push_back( slot );
+                    pTransformSlot[transformCount++] = slot;
             } );
         }
+        VectorUtil::resizeForOverwrite( outListStateSlot, stateCount );
+        VectorUtil::resizeForOverwrite( outListTransformSlot, transformCount );
         ++_meshChangeGeneration;
         recordMeshChanges( outListStateSlot );
         recordMeshChanges( outListTransformSlot );

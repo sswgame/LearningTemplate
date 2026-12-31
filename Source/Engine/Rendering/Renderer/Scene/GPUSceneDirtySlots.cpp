@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include <algorithm>
 #include <limits>
 
 namespace sw
@@ -50,20 +51,22 @@ namespace sw
         outListRun.clear();
         if ( _bFullUploadPending != SW_FALSE )
             return false;
-        VectorUtil::sort( _listSlot );
+        // 한 번에 적은 칸은 이미 오름차순이다(`GPUSceneSlotBuffer::apply` · 지난 행렬 기록). 여러 번 나눠 적힌 때만 정렬한다.
+        uint32* const pSlot     = _listSlot.data();
+        const size_t  slotCount = _listSlot.size();
+        if ( std::is_sorted( pSlot, pSlot + slotCount ) == false )
+            VectorUtil::sortRange( pSlot, pSlot + slotCount );
         // 구간 수는 칸 수를 넘지 않아 실패하지 않는다.
-        for ( const uint32 slot : _listSlot )
-        {
-            (void)GPUInstanceDirtyRange::appendSlot( outListRun, slot, std::numeric_limits<uint32>::max() );
-        }
+        (void)GPUInstanceDirtyRange::appendSlots( outListRun, span<const uint32>( pSlot, slotCount ), std::numeric_limits<uint32>::max() );
         return true;
     }
 
     void GPUSceneDirtySlots::clear()
     {
-        for ( const uint32 slot : _listSlot )
+        uint8* const pFlag = _listFlag.data();
+        for ( const uint32 slot : span<const uint32>( _listSlot ) )
         {
-            _listFlag[slot] = 0u;
+            pFlag[slot] = 0u;
         }
         _listSlot.clear();
         _bFullUploadPending = SW_FALSE;
