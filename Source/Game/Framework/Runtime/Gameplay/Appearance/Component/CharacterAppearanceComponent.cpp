@@ -147,6 +147,18 @@ namespace sw
                 return pUnit->getWorldMatrix() * pPrimary->getWorldMatrix().inverse();
             }
 
+            /** @brief 부품을 붙일 때 바인딩에 적는 소켓 이름(첫 후보)입니다. */
+            static hashed_string getBindSocketName( const ResolvedPart& part )
+            {
+                return part._placement._listSocket.empty() ? hashed_string{} : part._placement._listSocket[0];
+            }
+
+            /** @brief 바인딩이 @p holder 의 소켓 @p socketName 에 붙어 있으면 true 입니다. */
+            static bool isBoundTo( const SocketAttachmentComponent& binding, const GameObjectHandle& holder, const hashed_string& socketName )
+            {
+                return binding.getState() == SocketBindingState::Attached && binding.getHolder() == holder && binding.getSocketName() == socketName;
+            }
+
             static bool isSamePart( const ResolvedPart& part, const hashed_string& owner, const hashed_string& partName, const hashed_string& asset, const hashed_string& material )
             {
                 return part._owner == owner && part._partName == partName && part._asset == asset && part._material == material;
@@ -933,7 +945,7 @@ namespace sw
         , _bSeenInFirstPerson{ SW_FALSE }
         , _surface{}
         , _skinBake{}
-        , _syncedPartsKey{}
+        , _assembledKey{}
     {
     }
 
@@ -1056,6 +1068,7 @@ namespace sw
     {
         manager.getPrimitiveRegistry().removeAssetWaiter( this );
         _meshAssembly.cancel();
+        _assembledKey.reset(); // 메시 조립을 버렸다 — 다시 등록한 뒤의 조립은 처음부터 한다
         _firstPersonSubscription.reset();
         manager.releaseFrameSystem<AppearanceReloadSystem>();
         Component::onUnregister( manager );
@@ -1269,7 +1282,10 @@ namespace sw
 
     void CharacterAppearanceComponent::onStateApplied( bool bRestored )
     {
-        if ( bRestored && _bStarted == SW_TRUE )
+        if ( bRestored == false )
+            return;
+        _assembledKey.reset(); // 복원이 몸 · 부품의 값을 되돌렸을 수 있다
+        if ( _bStarted == SW_TRUE )
             requestAssemble();
     }
 
@@ -1423,6 +1439,7 @@ namespace sw
         }
         _releasedParts.destroyAll( findMutableManager() );
         _surface.getState().clear();
+        _assembledKey.reset(); // 부품이 없어 `removeParts` 를 지나지 않아도 표면은 비웠다
         return SpawnStateReset::Reset;
     }
 
@@ -1442,7 +1459,7 @@ namespace sw
             }
         }
         _listSpawnedPart.clear();
-        _syncedPartsKey.reset(); // 같은 차림을 다시 조립해도 부품을 다시 세운다
+        _assembledKey.reset(); // 같은 차림을 다시 조립해도 부품을 다시 세운다
     }
 
     void CharacterAppearanceComponent::retirePart( GameObjectManager& manager, GameObject& object, const SpawnedPart& spawned, bool bPool ) const
@@ -1775,6 +1792,12 @@ namespace sw
         vector<AppearanceDetachEvent> listDetachEvent;
         _state.takeDetachEvents( listDetachEvent );
 
+        // 같은 차림이면 여기서 끝낸다 — 부품 대조 · 소켓 표 · 머티리얼 · 표면 올리기 · 메시 조립을 다시 하지 않는다. 짓는 중인 메시 조립은 같은 입력의 것이라 그대로 둔다.
+        const bool bSameKey        = _assembledKey.has_value() && *_assembledKey == computeAssemblyKey( *pBody );
+        const bool bNothingFellOff = bSameKey && listDetachEvent.empty();
+        if ( bNothingFellOff && isAssemblyIntact( *pManager, *pBody ) )
+            return;
+
         _bodyPart = applyBodyPart( *pManager, *pBody );
         applyBodyShapes( *pBody );
         _socketPose.rebind( *pBody );
@@ -1797,7 +1820,7 @@ namespace sw
         }
         _socketBoneRequirement = pBody->requireBones( std::move( listSocketBone ) );
 
-        syncParts( *pManager, *pBody, _bodyPart, listDetachEvent );
+        const bool bAllSpawned = syncParts( *pManager, *pBody, _bodyPart, listDetachEvent );
         // 남긴 부품의 리그가 붙은 몸이 바뀌었으면(메시 · 본 비율) 그 시뮬레이션을 새 몸의 포즈에서 다시 시작한다(`restartPartDynamics`). 새 부품은 원래 처음부터다.
         const bool bBodyMoved = string_view( pBody->getMeshID() ) != string_view( _dynamicsBodyMesh ) ||
                                 _bodyShape.getProportion().getEntries() != _listDynamicsProportion;
@@ -1819,6 +1842,64 @@ namespace sw
         registerSocketTask( *pBody );
         ++_assembleCount;
         requestMeshAssembly( *pManager );
+        // 조립이 몸에 건 값까지 담아야 다음 요청과 맞는다. 스폰하지 못한 부품이 있으면 남기지 않는다 — 다음 조립이 다시 스폰한다.
+        if ( bAllSpawned )
+            _assembledKey = computeAssemblyKey( *pBody );
+        else
+            _assembledKey.reset();
+    }
+
+    uint64 CharacterAppearanceComponent::computeAssemblyKey( const SkeletalMeshComponent& body ) const
+    {
+        const PoseModifierComponent* pModifier = getOwner().getComponent<PoseModifierComponent>();
+        Hasher                       hasher;
+        // 선택 · 시드 · 장비 · 손상 · 염색 · 체형 축 · 부품 · 소켓 덮어쓰기
+        hasher.add( _state.getResolved()._hash );
+        // 다시 읽은 소켓 · 체형 · 피팅 · 메시 · 표면 채널 — 조립은 이것들의 사본을 든다
+        hasher.add( SharedAssetCacheLookup::getReloadEpoch() );
+        hasher.add( _pPreviewDatabase != nullptr ).add( _bMergeParts == SW_TRUE );
+        for ( const BodyShapeValue& value : _bodyShape.getRuntimeValues() )
+        {
+            hasher.add( value._axis ).add( value._value );
+        }
+        // 보임
+        hasher.add( _bPartsVisible == SW_TRUE ).add( _bSeenInFirstPerson == SW_TRUE );
+        for ( const vector<hashed_string>* pListSlot : { &_listHiddenSlot, &_listFirstPersonHiddenSlot, &_listViewModelSlot } )
+        {
+            hasher.add( static_cast<uint32>( pListSlot->size() ) );
+            for ( const hashed_string& slot : *pListSlot )
+            {
+                hasher.add( slot );
+            }
+        }
+        hasher.add( _surfaceChannelsPath.path(), TextCase::IgnoreCase );
+        // 몸에 걸린 값(다른 코드가 바꿨으면 다시 입힌다)과 리그를 이을 곳
+        hasher.add( body.getMeshID(), TextCase::IgnoreCase ).add( body.getSkeletonPath(), TextCase::IgnoreCase ).add( body.getMaterialPath() );
+        hasher.add( pModifier != nullptr ? pModifier->getHandle().getComponentID() : uint64{ 0 } );
+        return hasher.finish();
+    }
+
+    bool CharacterAppearanceComponent::isAssemblyIntact( const GameObjectManager& manager, const SkeletalMeshComponent& body ) const
+    {
+        using Internal = CharacterAppearanceComponentInternal;
+        if ( _taskUnit != TComponentHandle<SkeletalMeshComponent>{ &body } )
+            return false; // 몸 유닛이 바뀌었거나 작업을 놓았다
+        for ( const SpawnedPart& spawned : _listSpawnedPart )
+        {
+            if ( spawned._bMerged == SW_TRUE )
+                continue;
+            const GameObject* pObject = manager.resolveGameObject( spawned._object );
+            if ( pObject == nullptr )
+                return false;
+            if ( spawned._bSocketPart == SW_FALSE || spawned._holderUnit == AppearanceSocketRig::kNoUnit )
+                continue;
+            // 게임이 떼어 낸(무장 해제) 부품은 같은 차림을 다시 입히면 다시 붙는다.
+            const SocketAttachmentComponent* pBinding   = pObject->getComponent<SocketAttachmentComponent>();
+            const hashed_string              socketName = Internal::getBindSocketName( _state.getResolved()._listPart[spawned._partIndex] );
+            if ( pBinding == nullptr || Internal::isBoundTo( *pBinding, findUnitHandle( spawned._holderUnit ), socketName ) == false )
+                return false;
+        }
+        return true;
     }
 
     bool CharacterAppearanceComponent::expandSpec( const AppearanceDatabase& database, ExpandedAppearance& outSpec ) const
@@ -2012,22 +2093,13 @@ namespace sw
             pSprite->setOrderInLayer( part._layer );
     }
 
-    void CharacterAppearanceComponent::syncParts( GameObjectManager& manager, SkeletalMeshComponent& body, int32 bodyPart,
+    bool CharacterAppearanceComponent::syncParts( GameObjectManager& manager, SkeletalMeshComponent& body, int32 bodyPart,
                                                   const vector<AppearanceDetachEvent>& listDetachEvent )
     {
         using Internal = CharacterAppearanceComponentInternal;
-        // 같은 차림을 다시 조립하면(에셋을 기다리는 동안의 재조립 · 같은 선택 다시 입히기) 부품 목록은 이미 이 해석과 맞다 — 부품 × 부품 대조와 목록 사본을 건너뛴다.
-        // 해석 해시가 부품의 주인 · 이름 · 에셋 · 머티리얼 · 구간을 모두 담는다(`ResolvedAppearance::computeHash`). 그 밖에 이 함수가 읽는 것은 몸 부품 번호 · 병합 여부 · 부품 오브젝트의 생사다.
-        const uint64 syncKey     = Hasher{}.add( _state.getResolved()._hash ).add( bodyPart ).add( _bMergeParts == SW_TRUE ).finish();
-        const bool   bPartsAlive = VectorUtil::allOf( _listSpawnedPart, [&manager]( const SpawnedPart& spawned )
-        { return spawned._bMerged == SW_TRUE || manager.resolveGameObject( spawned._object ) != nullptr; } );
-        const bool   bSynced     = _syncedPartsKey.has_value() && *_syncedPartsKey == syncKey;
-        if ( bSynced && bPartsAlive )
-            return;
         // 부품을 스폰하는 비용(풀이 내주지 못한 부품)이 이 구간에 든다.
         SW_PROFILE_SCOPE( "GT.Appearance.syncParts" );
-        _partSyncCount.add();
-        _syncedPartsKey = syncKey; // 스폰하지 못한 부품이 있으면 아래에서 비운다 — 다음 조립이 다시 스폰을 시도한다
+        bool bAllSpawned = true;
         // 남길 것을 고르고 없어진 것은 지운다. 같은 부품(주인, 이름, 에셋)은 그 오브젝트를 그대로 쓴다. 그래서 무기를 바꿔도 투구는 그대로 남는다.
         vector<SpawnedPart> listKeep;
         vector<uint8>       listPartCovered( _state.getResolved()._listPart.size(), SW_FALSE );
@@ -2115,7 +2187,7 @@ namespace sw
             if ( pObject == nullptr )
             {
                 SW_LOG_WARNING_ID( "CharacterAppearance.AppearancePartCouldNot", "Appearance '%#' part '%#' (%#) could not be spawned", _presetID.c_str(), part._partName.c_str(), part._asset.c_str() );
-                _syncedPartsKey.reset();
+                bAllSpawned = false;
                 continue;
             }
             pObject->setTransient( true ); // 부품은 프리셋 · 장비에서 다시 세운다 — 세이브 · 상태 해시에 넣지 않는다(`GameObject::setTransient`)
@@ -2123,6 +2195,7 @@ namespace sw
             _listSpawnedPart.push_back( spawned );
         }
         recordDerivedOrder( manager );
+        return bAllSpawned;
     }
 
     void CharacterAppearanceComponent::attachSocketParts( GameObjectManager& manager )
@@ -2147,9 +2220,9 @@ namespace sw
             if ( pHolder == nullptr || pHolder == pObject )
                 continue;
             spawned._holderUnit            = unitIndex;
-            const hashed_string socketName = part._placement._listSocket.empty() ? hashed_string{} : part._placement._listSocket[0];
+            const hashed_string socketName = CharacterAppearanceComponentInternal::getBindSocketName( part );
             // 같은 holder 와 소켓이면 위치만 고친다. 다시 붙이면 되돌아가기 블렌드가 끊기기 때문이다.
-            const bool     bSameSocketBinding = pBinding->getState() == SocketBindingState::Attached && pBinding->getHolder() == pHolder->getHandle() && pBinding->getSocketName() == socketName;
+            const bool     bSameSocketBinding = CharacterAppearanceComponentInternal::isBoundTo( *pBinding, pHolder->getHandle(), socketName );
             const float4x4 inHolder           = inUnit * CharacterAppearanceComponentInternal::makeUnitToHolder( *pHolder );
             if ( bSameSocketBinding )
                 pBinding->updateSocketTransform( inHolder );

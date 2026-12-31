@@ -66,10 +66,6 @@ namespace
 
     struct AppearanceReplayKeyTestUtil
     {
-        static constexpr const utf8* kPartSyncCountField = "_partSyncCount"; ///< `CharacterAppearanceComponent` 가 부품 목록을 해석과 다시 맞춘 횟수
-
-        static uint64 getPartSyncCount( const CharacterAppearanceComponent& appearance ) { return test::ReflectedFieldRead::readReference<DevCounter>( appearance, kPartSyncCountField ).get(); }
-
         /** @brief 상자 셰이프 강체 하나만 든 프리팹 글입니다(소켓 무기 · 방패 자리). */
         static string makeBodyPrefab( const utf8* pName, const utf8* pHalfExtents )
         {
@@ -394,10 +390,10 @@ SW_TEST_CASE( AppearanceSocketPartTest, PartFollowsBodyMeshMovedUnderPrimary )
 }
 
 /**
- * @brief [AppearanceSocketPartTest] 같은 차림을 다시 조립하면 부품 목록을 다시 맞추지 않고, 부품 오브젝트가 지워졌거나 걷혔으면 같은 차림이어도 다시 세운다
- * @details load/appearance_churn 200 명에서 교체 프레임의 조립 200 번 가운데 50 번이 같은 차림이었고 모두 부품 × 부품 대조와 목록 사본을 치렀다(`GT.Appearance.syncParts` 3.78 ms).
+ * @brief [AppearanceSocketPartTest] 같은 차림을 다시 요청하면 조립하지 않고, 입력(슬롯 · 보임)이나 지난 산출물(부품 오브젝트 · 소켓에 붙은 자리)이 바뀌었으면 조립한다
+ * @details load/appearance_churn 200 명에서 교체 프레임의 조립 200 번 가운데 50 번이 같은 차림이었고 모두 조립 전체를 다시 치렀다.
  */
-SW_TEST_CASE( AppearanceSocketPartTest, SameOutfitSyncsPartsOnlyWhenTheyAreGone )
+SW_TEST_CASE( AppearanceSocketPartTest, SameOutfitAssemblesOnlyWhenSomethingChanged )
 {
     using Util = AppearanceReplayKeyTestUtil;
     SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" ); // 몸 부품이 없는 차림이다(소켓과 부품만 본다)
@@ -431,25 +427,45 @@ SW_TEST_CASE( AppearanceSocketPartTest, SameOutfitSyncsPartsOnlyWhenTheyAreGone 
     manager.update( GameSeconds{ kStep } );
     const GameObjectHandle sword = pAppearance->findPartObject( hashed_string( "Blade" ) );
     SW_REQUIRE_NOT_NULL( manager.resolveGameObject( sword ) );
-    const uint64 firstSyncCount = Util::getPartSyncCount( *pAppearance );
-    SW_EXPECT_TRUE( firstSyncCount > 0 );
-
-    // 같은 차림을 다시 입힌다 — 부품은 그대로이고 목록을 다시 맞추지 않는다.
-    pAppearance->setPreset( hashed_string( "Knight" ) );
-    manager.update( GameSeconds{ kStep } );
+    // 같은 차림을 다시 요청한다 — 조립하지 않고 부품은 그대로다.
+    const auto wearAgain = [pAppearance, &manager]
+    {
+        pAppearance->setPreset( hashed_string( "Knight" ) );
+        manager.update( GameSeconds{ 1.0f / 60.0f } );
+        return pAppearance->getAssembleCount();
+    };
+    uint32 assembleCount = pAppearance->getAssembleCount();
+    SW_EXPECT_TRUE( assembleCount > 0u );
+    SW_EXPECT_EQUAL( assembleCount, wearAgain() );
     SW_EXPECT_TRUE( pAppearance->findPartObject( hashed_string( "Blade" ) ).objectID() == sword.objectID() );
-    SW_EXPECT_EQUAL( firstSyncCount, Util::getPartSyncCount( *pAppearance ) );
 
-    // 누가 부품 오브젝트를 지웠으면 같은 차림이어도 다시 세운다.
+    // 칸을 비우면 다른 차림이다.
+    pAppearance->setSlotItem( hashed_string( "OffHand" ) );
+    manager.update( GameSeconds{ kStep } );
+    SW_EXPECT_EQUAL( ++assembleCount, pAppearance->getAssembleCount() );
+    SW_EXPECT_FALSE( pAppearance->findPartObject( hashed_string( "Board" ) ).isValid() );
+    SW_EXPECT_EQUAL( assembleCount, wearAgain() );
+
+    // 보임이 바뀐 뒤의 요청은 한 번 조립한다.
+    pAppearance->setSlotHidden( hashed_string( "MainHand" ), true );
+    SW_EXPECT_EQUAL( ++assembleCount, wearAgain() );
+    SW_EXPECT_EQUAL( assembleCount, wearAgain() );
+
+    // 게임이 떼어 낸 부품은 같은 차림을 다시 입히면 다시 붙는다.
+    SocketAttachmentComponent* const pBinding = manager.resolveGameObject( sword )->getComponent<SocketAttachmentComponent>();
+    SW_REQUIRE_NOT_NULL( pBinding );
+    SW_REQUIRE_TRUE( pBinding->release( SocketReleaseMode::Animated, float3{} ) );
+    SW_EXPECT_EQUAL( ++assembleCount, wearAgain() );
+    SW_EXPECT_TRUE( pBinding->getState() == SocketBindingState::Attached );
+
+    // 누가 부품 오브젝트를 지웠으면 다시 세운다.
     manager.destroyGameObject( manager.resolveGameObject( sword ) );
     manager.update( GameSeconds{ kStep } );
-    pAppearance->setPreset( hashed_string( "Knight" ) );
-    manager.update( GameSeconds{ kStep } );
+    SW_EXPECT_EQUAL( ++assembleCount, wearAgain() );
     const GameObjectHandle respawnedSword = pAppearance->findPartObject( hashed_string( "Blade" ) );
     SW_REQUIRE_NOT_NULL( manager.resolveGameObject( respawnedSword ) );
     SW_EXPECT_TRUE( respawnedSword.objectID() != sword.objectID() );
-    const uint64 respawnSyncCount = Util::getPartSyncCount( *pAppearance );
-    SW_EXPECT_TRUE( respawnSyncCount > firstSyncCount );
+    SW_EXPECT_EQUAL( assembleCount, wearAgain() );
 
     // 풀 반환이 부품을 걷었으면 다시 켜진 틱이 같은 차림을 다시 세운다.
     SW_EXPECT_TRUE( pAppearance->resetToSpawnState() == SpawnStateReset::Reset );
@@ -457,7 +473,7 @@ SW_TEST_CASE( AppearanceSocketPartTest, SameOutfitSyncsPartsOnlyWhenTheyAreGone 
     manager.update( GameSeconds{ kStep } );
     manager.update( GameSeconds{ kStep } );
     SW_EXPECT_NOT_NULL( manager.resolveGameObject( pAppearance->findPartObject( hashed_string( "Blade" ) ) ) );
-    SW_EXPECT_TRUE( Util::getPartSyncCount( *pAppearance ) > respawnSyncCount );
+    SW_EXPECT_EQUAL( ++assembleCount, pAppearance->getAssembleCount() );
     manager.endPlay();
 }
 

@@ -6,7 +6,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -155,6 +154,8 @@ namespace sw
             float32 getFootLift() const { return _footLift; }
             /** @brief 쥔 체형 축 데이터가 다시 읽혔으면 true 입니다(본 비율 · 모프를 다시 풀어야 한다). */
             bool isStale() const { return _shapeSet != nullptr && _reload.isStale(); }
+            /** @brief 플레이 중 상태가 더한 축 값입니다(조립 키에 든다). */
+            const vector<BodyShapeValue>& getRuntimeValues() const { return _listRuntimeValue; }
 
             /** @brief 플레이 중 상태가 더하는 축 값을 둡니다. 값이 바뀌었으면 true 입니다(다음 `evaluate` 가 쓴다). */
             [[nodiscard]] bool setRuntimeValue( const hashed_string& channel, float32 value );
@@ -557,8 +558,15 @@ namespace sw
         void requestAssemble( TickContext& context );
         /** @brief 예약된 조립을 돕니다(틱 뒤 작업 몸체). */
         void runScheduledAssemble();
-        /** @brief 펼치고, 해석하고, 조립합니다. 게임 스레드의 틱 밖에서 실행합니다. */
+        /** @brief 펼치고, 해석하고, 조립합니다. 게임 스레드의 틱 밖에서 실행합니다. 지난 조립과 입력이 같고 산출물이 그대로면 해석 뒤에 돌아갑니다. */
         void assemble();
+        /**
+         * @brief 조립 결과를 정하는 입력의 키입니다. 지난 조립의 키(`_assembledKey`)와 같으면 같은 차림입니다.
+         * @details 여기 빠진 입력은 바뀌어도 낡은 차림이 남는다 — `assemble` 이 읽는 것을 더하면 여기에도 더한다.
+         */
+        uint64 computeAssemblyKey( const SkeletalMeshComponent& body ) const;
+        /** @brief 지난 조립이 세운 것(부품 오브젝트 · 소켓에 붙은 자리 · 몸 유닛의 소켓 작업)이 그대로면 true 입니다. 키가 같을 때만 묻는다. */
+        bool isAssemblyIntact( const GameObjectManager& manager, const SkeletalMeshComponent& body ) const;
         /** @brief 몸 부품을 이 오브젝트의 유닛에 입힙니다. 몸 부품 번호를 반환하고, 없으면 -1 입니다. */
         int32 applyBodyPart( GameObjectManager& manager, SkeletalMeshComponent& body );
         /** @brief 체형 축을 풀고(`BodyShape::evaluate`) 본 비율이 있을 때만 비율 단계 작업을 등록합니다. 몸의 포즈를 다시 만들게 표시합니다. */
@@ -566,8 +574,9 @@ namespace sw
         /**
          * @brief 부품 오브젝트를 해석 결과와 맞춥니다. 같은 것은 그대로 두고, 없어진 것은 지우고, 새로 생긴 것은 스폰합니다.
          * @param listDetachEvent 이번 해석에서 떨어져 나간 부품입니다. 없어진 것 가운데 여기 있는 소켓 부품은 지우지 않고 물리로 뗍니다.
+         * @return 스폰하지 못한 부품이 있으면 false 입니다.
          */
-        void syncParts( GameObjectManager& manager, SkeletalMeshComponent& body, int32 bodyPart, const vector<AppearanceDetachEvent>& listDetachEvent );
+        [[nodiscard]] bool syncParts( GameObjectManager& manager, SkeletalMeshComponent& body, int32 bodyPart, const vector<AppearanceDetachEvent>& listDetachEvent );
         /** @brief 스킨드 부품 오브젝트를 만들어 몸에 잇고 돌려줍니다(`syncParts` 의 일부). @p pBodyScene 이 없으면 붙이지 않습니다. 만든 구간 컴포넌트는 @p outListSection 에 담습니다. */
         GameObject* spawnSkinnedPart( GameObjectManager& manager, SkeletalMeshComponent& body, SceneComponent* pBodyScene, const ResolvedPart& part,
                                       vector<TComponentHandle<MeshSectionComponent>>& outListSection );
@@ -797,11 +806,7 @@ namespace sw
         PROPERTY( NoSave )
         BodySurface _surface;
         PROPERTY( NoSave )
-        SkinLayerBakeBinding _skinBake; ///< 피부 층 굽기와 몸 머티리얼 걸기(번짐 텍스처 · 결과 핸들을 쥔다)
-        PROPERTY( NoSave )
-        optional<uint64> _syncedPartsKey; ///< `syncParts` 가 부품 목록을 마지막으로 맞춘 입력(해석 해시 · 몸 부품 번호 · 병합 여부)의 해시. 부품을 걷었거나 스폰하지 못한 부품이 있으면 비어 다음 조립이 다시 맞춘다
-        PROPERTY( NoSave )
-        SW_DEV_MEMBER( DevCounter )
-        _partSyncCount; ///< 부품 목록을 해석과 다시 맞춘 횟수 — 같은 차림을 다시 조립한 것은 세지 않는다(회귀 테스트가 읽는다)
+        SkinLayerBakeBinding _skinBake;     ///< 피부 층 굽기와 몸 머티리얼 걸기(번짐 텍스처 · 결과 핸들을 쥔다)
+        optional<uint64>     _assembledKey; ///< 마지막으로 끝낸 조립의 키(`computeAssemblyKey`). 산출물을 거뒀거나 스폰하지 못한 부품이 있으면 비어 다음 조립이 다시 한다
     };
 } // namespace sw
