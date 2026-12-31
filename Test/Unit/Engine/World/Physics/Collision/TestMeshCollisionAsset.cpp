@@ -16,6 +16,7 @@
 #include "Engine/World/Scene/SceneContentPreload.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
