@@ -21,16 +21,17 @@ Scripts/assets/asset_guid.py
 from __future__ import annotations
 
 import fnmatch
+import functools
 import re
 import secrets
 import xml.etree.ElementTree as ElementTree
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterator
+from typing import Iterable, Iterator
 
 from common.config_file import escape_xml, require_config, wrap_long_line
 from common.content_layout import LAYOUT
-from common.git import read_blobs, run_git_bytes_or_raise, run_git_in_hook_repository
+from common.git import read_blobs, run_git_bytes_or_raise
 from common.key_tables import ScriptMember
 from common.repo_index import (Facts, LintScope, decode_text, get_dirty_files, get_index_keys, open_facts, read_checkout_changes, read_index_blobs,
                                read_index_keys, read_text)
@@ -304,10 +305,16 @@ def make_output_id(source_id: str, output_name: str, list_imported: tuple[Import
     return None
 
 
+@functools.cache
+def _compile_skip_patterns(list_pattern: tuple[str, ...]) -> re.Pattern[str]:
+    """건너뛰는 패턴(fnmatch) 가운데 하나에 맞는 글 — 색인 하나가 `.meta` 수천 개를 묻는다."""
+    return re.compile("|".join(map(fnmatch.translate, list_pattern)))
+
+
 def classify(asset_id: str, rules: Rules) -> str:
     """정체성 자리 — 건너뛰는 패턴이 먼저다(C++ `AssetIdentityRules::classify`). 산출물인지는 자리가 아니라 정체성 유무와 원본 서술로 가른다(`evaluate_identities`)."""
     lower = asset_id.lower()
-    if any(fnmatch.fnmatchcase(lower, pattern) for pattern in rules.list_skip_pattern):
+    if _compile_skip_patterns(rules.list_skip_pattern).match(lower):
         return SKIP
     if lower.endswith(META_EXTENSION):
         return SIDECAR
@@ -578,6 +585,11 @@ def _pair_of(asset_id: str, rules: Rules) -> str | None:
     return None
 
 
+def _list_sidecars(paths: Iterable[str], rules: Rules) -> list[str]:
+    """저장소 경로 가운데 곁 서술(`.meta`). 접미사를 먼저 본다 — 저장소 경로 4 만 개마다 에셋 id 를 풀지 않는다."""
+    return [path for path in paths if path.lower().endswith(META_EXTENSION) and (asset_id := find_asset_id(path)) is not None and classify(asset_id, rules) == SIDECAR]
+
+
 def _open_index_identities(project_root: Path, rules: Rules, *, every_fact: bool = False, list_want: list[str] | None = None) -> Facts:
     """
     인덱스의 `.meta` 글 색인(`repo_index`). 사실은 `.meta` 글(커밋 훅이 스테이지 밖 짝을 파일 대신 여기서 읽는다), 요약은 GUID → 그 GUID 를 정체성으로 든 파일 수다.
@@ -585,7 +597,7 @@ def _open_index_identities(project_root: Path, rules: Rules, *, every_fact: bool
     `every_fact` 는 겹침이 걸렸을 때 겹친 파일 이름을 내려고 모든 사실을 읽는다.
     """
     map_key = get_index_keys(project_root)
-    list_carrier = [path for path in map_key if (asset_id := find_asset_id(path)) is not None and classify(asset_id, rules) == SIDECAR]
+    list_carrier = _list_sidecars(map_key, rules)
     return open_facts(project_root, "assets-identities", [__file__, str(project_root / RULES_PATH)], list_carrier,
                       lambda path, text: text, map_key=map_key,
                       read_texts=lambda list_path: {path: decode_text(data, "strict") for path, data in read_index_blobs(project_root, list_path).items()},
@@ -606,8 +618,7 @@ def open_index_outputs(project_root: Path, rules: Rules) -> Facts:
     커밋 전 참조 검사는 이 표를 "있는 산출물" 로 친다(산출물을 원본보다 늦게 커밋해도 참조가 풀린다). 원본이 있다는 것만으로 산출물을 치면 원본에서 나오지 않는 이름도 통과했다.
     """
     map_key = get_index_keys(project_root)
-    # 접미사를 먼저 본다 — 곁 서술은 `.meta` 로 끝나므로 같은 결과이고, 저장소 경로 2 만 개마다 건너뛰는 패턴(fnmatch)을 돌리지 않는다.
-    list_meta = [path for path in map_key if path.lower().endswith(META_EXTENSION) and (asset_id := find_asset_id(path)) is not None and classify(asset_id, rules) == SIDECAR]
+    list_meta = _list_sidecars(map_key, rules)
     return open_facts(project_root, "assets-outputs", [__file__, str(project_root / RULES_PATH), str(LAYOUT.table_path)], list_meta,
                       lambda path, text: read_output_ids((find_asset_id(path) or "")[:-len(META_EXTENSION)], text, rules), map_key=map_key,
                       read_texts=lambda list_path: {path: decode_text(data, "strict") for path, data in read_index_blobs(project_root, list_path).items()},
@@ -626,7 +637,7 @@ def _read_guid_rows(asset_id: str, text: str | None, rules: Rules) -> list[list[
 def open_index_guid_rows(project_root: Path, rules: Rules) -> Facts:
     """인덱스의 `.meta` 마다 든 [GUID, 에셋 id] 줄의 색인(`repo_index`) — 참조의 `guid:` 를 에셋 id 로 푸는 지도의 재료다. 사실은 파일마다 줄 목록이다."""
     map_key = get_index_keys(project_root)
-    list_carrier = [path for path in map_key if (asset_id := find_asset_id(path)) is not None and classify(asset_id, rules) == SIDECAR]
+    list_carrier = _list_sidecars(map_key, rules)
     return open_facts(project_root, "assets-guid-rows", [__file__, str(project_root / RULES_PATH), str(LAYOUT.table_path)], list_carrier,
                       lambda path, text: _read_guid_rows(find_asset_id(path) or "", text, rules), map_key=map_key,
                       read_texts=lambda list_path: {path: decode_text(data, "strict") for path, data in read_index_blobs(project_root, list_path).items()},
@@ -659,11 +670,7 @@ def find_staged_asset_guid_problems(project_root: Path, scope: LintScope | None 
     """
     if scope is not None and not any(find_asset_id(path) is not None for path in (*scope.list_file, *scope.list_removed)):
         return None   # 범위에 콘텐츠 뿌리가 없으면 git 을 띄우지 않는다
-    status = run_git_in_hook_repository(["diff", "--cached", "--name-status", "--no-renames"], cwd=project_root)
-    if status.return_code != 0:
-        raise RuntimeError(f"git diff --cached 실패: {status.stderr.strip()}")
-    list_change = [line.split("\t", 1) for line in status.stdout.splitlines() if "\t" in line]
-    list_change = [(code.strip(), path.strip().replace("\\", "/")) for code, path in list_change]
+    list_change = [(code, path) for path, code in read_checkout_changes(project_root).map_staged.items()]   # 다른 규칙과 함께 쓰는 `status` 한 번
     # 범위가 주어지면 그 파일만 본다. 변경 종류(A · M · D)는 인덱스에서 읽고, 판정 대상은 커밋 훅이 넘긴 범위다(범위 밖 스테이지 파일을 읽지 않는다, lint-shape 의 읽기 상한).
     if scope is not None:
         set_scope = {*scope.list_file, *scope.list_removed}

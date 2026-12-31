@@ -768,7 +768,8 @@ class NamingWordsRule(LintRule):
             table.mark_used(section, name)
         list_missing = baseline.list_missing(set(scope.list_file)) if scope.whole_repo else []
         return (_list_problems(list_over) + list_lowered + list_missing + self.names.find_concept_problems() + self.names.find_scope_problems() + table.list_problems(scope.whole_repo)
-                + find_banned_names_end_problem(self.names.banned_names) + find_banned_names_cycle_problem(self.names.banned_names))
+                # 이름 이력 표만 보는 판정이다(표는 규칙의 판에 든다) — 표가 그대로인 커밋은 1 만 2 천 줄을 다시 훑지 않는다
+                + self.remember(scope, "banned-names", (), lambda: find_banned_names_end_problem(self.names.banned_names) + find_banned_names_cycle_problem(self.names.banned_names)))
 
     baseline_comment = BASELINE_COMMENT
 

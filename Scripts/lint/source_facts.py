@@ -18,7 +18,7 @@ from common.cpp_text import CPP_IDENTIFIER, find_param_list_end, get_line_of, ma
 from common.include_graph import QUOTED_INCLUDE
 from common.project_constants import CPP_TEXT_SUFFIXES, ENGINE_CPP_SUFFIXES, SHADER_SOURCE_EXTENSIONS
 from common.project_paths import CODE_ROOTS, SCRIPT_TEST_ROOT, SOURCE_FOLDER, SOURCE_ROOT, TEST_FOLDER, THIRD_PARTY_FOLDER
-from common.repo_index import Facts, LintScope, list_repo_files, open_facts, read_texts
+from common.repo_index import Facts, LintScope, list_folder_files, open_facts, read_texts
 
 
 # ------------------------------------------------------------------------------
@@ -383,21 +383,22 @@ def collect_pch_closure(edges: dict[str, list[str]]) -> set[str]:
     return pch_closure
 
 
-def _list_sources(project_root: Path) -> list[str]:
+def list_sources(project_root: Path) -> list[str]:
     # 마디로 나누는 것은 그 글이 든 경로만 — 경로마다 나누면 C++ 커밋 훅이 이 목록에 9 ms 를 썼다
-    return [path for path in list_repo_files(project_root) if path.startswith(SOURCE_ROOT) and path.endswith(CPP_TEXT_SUFFIXES)
+    return [path for path in list_folder_files(project_root, SOURCE_ROOT) if path.endswith(CPP_TEXT_SUFFIXES)
             and (THIRD_PARTY_FOLDER not in path or THIRD_PARTY_FOLDER not in path.split("/"))]
 
 
+@functools.cache   # 한 번의 린트에 세 규칙(layers · cpp-style · header-include-limits)이 묻는다. 작업 트리 키(`get_working_tree_key`)도 프로세스마다 한 번 낸다
 def open_include_facts(project_root: Path) -> Facts:
     """Source 파일마다의 include 글 요약((파일, include) 토큰). 그래프는 `resolve_edges` 가 푼다 — 지문(`Facts.digest`)만 필요한 쪽은 풀지 않는다."""
-    return open_facts(project_root, "include-edges", [__file__], _list_sources(project_root),
+    return open_facts(project_root, "include-edges", [__file__], list_sources(project_root),
                       lambda _, text: _find_includes(text), errors="replace", contribute=lambda path, list_include: [f"{path[len(SOURCE_ROOT):]}	{include}" for include in list_include])
 
 
 def resolve_edges(project_root: Path, facts: Facts) -> dict[str, list[str]]:
     """`open_include_facts` 의 요약을 include 그래프(Source 기준 경로 → 그 파일이 include 하는 저장소 파일)로 푼다."""
-    map_include: dict[str, list[str]] = {path[len(SOURCE_ROOT):]: [] for path in _list_sources(project_root)}
+    map_include: dict[str, list[str]] = {path[len(SOURCE_ROOT):]: [] for path in list_sources(project_root)}
     for token in facts.summary:
         relative, _, include = token.partition("	")
         if relative in map_include:

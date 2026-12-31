@@ -7,6 +7,7 @@ Scripts/common/repo_index.py
 from __future__ import annotations
 
 import ast
+import bisect
 import collections
 import concurrent.futures
 import contextlib
@@ -61,6 +62,7 @@ class CheckoutChanges:
     set_changed: frozenset[str]     # 작업 트리가 인덱스와 다른 파일(지운 것 포함)
     set_deleted: frozenset[str]     # 인덱스에 있고 작업 트리에서 지운 파일
     set_untracked: frozenset[str]   # 무시되지 않은 새 파일
+    map_staged: Mapping[str, str]   # 인덱스가 HEAD 와 다른 파일 → 변경 종류(`A` · `M` · `D` …). 옮기기는 지우기 + 더하기다
 
 
 @functools.cache
@@ -72,22 +74,40 @@ def read_checkout_changes(project_root: Path) -> CheckoutChanges:
     set_changed: set[str] = set()
     set_deleted: set[str] = set()
     set_untracked: set[str] = set()
+    map_staged: dict[str, str] = {}
     for entry in list_hook_repository_paths(["--no-optional-locks", "status", "--porcelain=v1", "--untracked-files=all", "--no-renames"], cwd=project_root):
-        code, path = entry[:2], entry[3:]   # `XY 경로` — Y 는 작업 트리 쪽
+        code, path = entry[:2], entry[3:]   # `XY 경로` — X 는 인덱스 쪽, Y 는 작업 트리 쪽
         if code == "??":
             set_untracked.add(path)
-        elif code[1] != " ":
+            continue
+        if code[0] != " ":
+            map_staged[path] = code[0]
+        if code[1] != " ":
             set_changed.add(path)
             if code[1] == "D":
                 set_deleted.add(path)
-    return CheckoutChanges(frozenset(set_changed), frozenset(set_deleted), frozenset(set_untracked))
+    return CheckoutChanges(frozenset(set_changed), frozenset(set_deleted), frozenset(set_untracked), map_staged)
 
 
 @functools.cache
 def list_repo_files(project_root: Path) -> tuple[str, ...]:
     """git 이 아는 저장소 파일(추적 + 무시되지 않은 새 파일, 작업 트리에서 지운 것은 뺀다) — 저장소 기준 posix 경로, 정렬."""
     state = read_checkout_changes(project_root)
-    return tuple(sorted((read_index_keys(project_root).keys() - state.set_deleted) | state.set_untracked))
+    # 인덱스는 이미 정렬돼 있다 — 집합으로 섞지 않고 순서대로 거르면 정렬이 거의 공짜다(경로 4 만 개)
+    return tuple(sorted([*(path for path in read_index_keys(project_root) if path not in state.set_deleted), *state.set_untracked]))
+
+
+def list_folder_files(project_root: Path, folder: str) -> tuple[str, ...]:
+    """@p folder(`Source/` 처럼 `/` 로 끝난다) 아래의 저장소 파일, 정렬. 정렬된 목록에서 그 구간만 잘라 규칙마다 저장소 경로 4 만 개를 다시 거르지 않는다."""
+    list_file = list_repo_files(project_root)
+    start = bisect.bisect_left(list_file, folder)
+    return list_file[start:bisect.bisect_left(list_file, folder[:-1] + chr(ord("/") + 1), start)]
+
+
+@functools.cache
+def get_repo_file_set(project_root: Path) -> frozenset[str]:
+    """저장소 파일(`list_repo_files`)의 집합 — 경로 몇 개가 있는지 묻는 판정이 저마다 짓지 않게 한 번만 낸다."""
+    return frozenset(list_repo_files(project_root))
 
 
 @functools.cache
@@ -100,6 +120,12 @@ def list_repo_folders(project_root: Path) -> frozenset[str]:
 def get_repo_digest(project_root: Path) -> str:
     """저장소 파일 목록(`list_repo_files`)의 지문 — 파일이 있는지에 달린 판정을 기억하는 열쇠(`repo_index.remember_result`)에 넣는다."""
     return hashlib.sha1("\n".join(list_repo_files(project_root)).encode("utf-8")).hexdigest()
+
+
+@functools.cache
+def get_index_digest(project_root: Path) -> str:
+    """인덱스의 경로 목록 지문 — 어느 파일이 커밋돼 있는지에 달린 판정을 기억하는 열쇠다(내용만 고친 커밋은 그대로다)."""
+    return hashlib.sha1("\n".join(read_index_keys(project_root)).encode("utf-8")).hexdigest()
 
 
 def is_under(relative: str, roots: Sequence[str]) -> bool:
@@ -178,7 +204,7 @@ def list_files_with_text(project_root: Path, set_text: set[str]) -> list[str]:
                 set_found.add(path)
         if any(item in path for item in set_text):
             set_found.add(path)
-    set_repo = set(list_repo_files(project_root))
+    set_repo = get_repo_file_set(project_root)
     return sorted(path for path in set_found if path in set_repo)
 
 
@@ -192,7 +218,7 @@ def make_staged_scope(project_root: Path) -> LintScope:
     커밋 훅의 첫 물음이라 뒤의 규칙들이 함께 쓸 작업 트리 상태(`read_checkout_changes`)와 인덱스 키(`read_index_keys`)도 지금 것으로 같이 읽는다.
     git 다섯 번이 서로 기다리지 않아 동시에 띄운다(차례로 띄우면 약 0.34 초였다).
     """
-    for cached in (read_checkout_changes, read_index_keys, list_repo_files, list_repo_folders, get_repo_digest):
+    for cached in (read_checkout_changes, read_index_keys, list_repo_files, get_repo_file_set, list_repo_folders, get_repo_digest, get_index_digest):
         cached.cache_clear()
     with concurrent.futures.ThreadPoolExecutor() as pool:
         list_state = [pool.submit(read_checkout_changes, project_root), pool.submit(read_index_keys, project_root)]
@@ -339,19 +365,37 @@ def extract_imports_ast(text: str) -> list[str]:
 
 
 @functools.cache
-def _list_module_files(module_name: str) -> tuple[Path, ...]:
-    """Scripts 안 모듈 이름의 파일(`x.py` · `x/__init__.py`), 밖이면 비었다. 판을 낼 때마다 모듈 수백 번을 다시 묻지 않게 이름마다 한 번만 본다."""
-    base = SCRIPTS_DIR / module_name.replace(".", "/")
-    return tuple(path for path in (base.with_suffix(".py"), base / "__init__.py") if path.is_file())
+def read_modules() -> dict[str, tuple[bytes, tuple[str, ...]]]:
+    """
+    Scripts 의 모듈 파일(저장소 기준) → (내용 sha1, 바로 import 하는 이름들). (mtime, 크기)가 지난번과 같은 파일은 열지 않는다(`file_store.FileDigestCache` 와 같은 판정) —
+    규칙의 판을 내려고 커밋 훅마다 모듈 수십 개를 열고 있는지 수백 번 묻는 데 40 ms 를 넘게 썼다. mtime 은 체크아웃마다 달라 저장은 이 체크아웃의 `build/Cache/Lint` 다.
+    """
+    store = ResultStore(SCRIPTS_DIR.parent / CACHE_FOLDER / "modules", hashlib.sha1(Path(__file__).read_bytes()).hexdigest())
+    map_module: dict[str, tuple[bytes, tuple[str, ...]]] = {}
+    list_pending = [str(SCRIPTS_DIR)]
+    while list_pending:
+        for entry in os.scandir(list_pending.pop()):
+            if entry.is_dir():
+                if entry.name != "__pycache__":
+                    list_pending.append(entry.path)
+            elif entry.name.endswith(".py"):
+                relative = SCRIPTS_DIR.name + entry.path[len(str(SCRIPTS_DIR)):].replace(os.sep, "/")
+                status = entry.stat()
+                key = f"{status.st_mtime_ns}:{status.st_size}"
+                if (found := store.find(relative, key)) is None:
+                    data = Path(entry.path).read_bytes()
+                    found = ((hashlib.sha1(data).digest(), tuple(extract_imports(data.decode("utf-8").replace("\r\n", "\n")))),)
+                    store.record(relative, key, found[0])
+                map_module[relative] = found[0]
+    store.save()
+    return map_module
 
 
 @functools.cache
-def _list_direct_imports(module_name: str) -> tuple[str, ...] | None:
-    """Scripts 안 모듈 하나가 바로 import 하는 이름들(Scripts 밖 모듈이면 None) — 파일마다 한 번만 읽는다(규칙 스물 몇 개가 같은 도우미를 거친다)."""
-    list_file = _list_module_files(module_name)
-    if not list_file:
-        return None
-    return tuple(extract_imports(list_file[0].read_text(encoding="utf-8")))
+def list_module_files(module_name: str) -> tuple[str, ...]:
+    """Scripts 안 모듈 이름의 파일(`x.py` · `x/__init__.py`, 저장소 기준), 밖이면 비었다."""
+    base = f"{SCRIPTS_DIR.name}/{module_name.replace('.', '/')}"
+    return tuple(path for path in (f"{base}.py", f"{base}/__init__.py") if path in read_modules())
 
 
 @functools.cache
@@ -366,13 +410,13 @@ def list_imported_module_files(module_name: str, set_leaf: frozenset[str] = froz
         name = list_pending.pop()
         if name in set_seen:
             continue
-        list_direct = _list_direct_imports(name)
-        if list_direct is None:
+        list_file = list_module_files(name)
+        if not list_file:
             continue   # 표준 · 외부 모듈
         set_seen.add(name)
         if name not in set_leaf:
-            list_pending.extend(list_direct)
-    return tuple(sorted(path.relative_to(SCRIPTS_DIR.parent).as_posix() for name in set_seen for path in _list_module_files(name)))
+            list_pending.extend(read_modules()[list_file[0]][1])
+    return tuple(sorted(path for name in set_seen for path in list_module_files(name)))
 
 
 def get_module_file(module_name: str) -> str:
@@ -509,9 +553,18 @@ def _read_working_tree(project_root: Path, list_relative: list[str], errors: str
 def digest_file(path: Path) -> bytes:
     """
     파일 바이트의 sha1. 판(`compute_version` · `LintRule.result_version`)은 규칙마다 따로 내는데 import 닫힘이 거의 겹쳐, 커밋 훅 하나가 같은 모듈 파일
-    수십 개를 색인 수만큼 다시 읽고 해시했다(색인 하나에 약 80 ms). 한 번의 린트는 프로세스 하나라 파일마다 한 번이면 된다.
+    수십 개를 색인 수만큼 다시 읽고 해시했다(색인 하나에 약 80 ms). 한 번의 린트는 프로세스 하나라 파일마다 한 번이면 된다. Scripts 의 모듈은 열지 않고 `read_modules` 의 것을 준다.
     """
+    text, scripts = str(path), str(SCRIPTS_DIR)
+    if text.startswith(scripts + os.sep) and (module := read_modules().get(SCRIPTS_DIR.name + text[len(scripts):].replace(os.sep, "/"))) is not None:
+        return module[0]
     return hashlib.sha1(path.read_bytes()).digest()
+
+
+@functools.cache
+def _resolve_path(file: str) -> Path:
+    """색인 여럿이 같은 규칙 모듈 · 표를 판에 넣는다. `resolve` 는 파일을 열어(Windows) 부를 때마다 약 1 ms 다."""
+    return Path(file).resolve()
 
 
 def compute_version(list_version_file: Iterable[str]) -> str:
@@ -523,7 +576,7 @@ def compute_version(list_version_file: Iterable[str]) -> str:
 def _compute_version(list_version_file: tuple[str, ...]) -> str:
     set_path: set[Path] = {Path(__file__).resolve()}
     for file in list_version_file:
-        path = Path(file).resolve()
+        path = _resolve_path(file)
         if path.suffix == ".py" and SCRIPTS_DIR in path.parents:
             module_name = path.relative_to(SCRIPTS_DIR).with_suffix("").as_posix().replace("/", ".")
             set_path.update(SCRIPTS_DIR.parent / relative for relative in list_imported_module_files(module_name, FRAMEWORK_MODULES))
@@ -1199,8 +1252,8 @@ class ResultStore:
     `common.file_store.ResultCache`(키마다 파일)와 따로 둔 까닭: 결과 약 3 만 4 천 개를 하나씩 열면 한 번에 약 4 ms 라 얻은 시간을 되잃는다.
     """
 
-    def __init__(self, project_root: Path, name: str, version: str) -> None:
-        self.path = get_cache_root(project_root) / name / f"{version}{RESULT_SUFFIX}"
+    def __init__(self, folder: Path, version: str) -> None:
+        self.path = folder / f"{version}{RESULT_SUFFIX}"
         try:
             self.map_old: dict[str, tuple[str, Any]] = pickle.loads(_read_checked(self.path))
         except (OSError, EOFError, ValueError, TypeError, AttributeError, ImportError, pickle.UnpicklingError):

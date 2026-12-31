@@ -26,8 +26,8 @@ from common.file_store import lock_shared_file
 from common.project_constants import (CONTENT_FOLDERS_FILE, DIR_CONFIG, DIR_RUNTIME_GAME_PRESET, ENGINE_CPP_TABLE_SUFFIXES, FILE_CATALOG_REFERENCE_TABLE, GAME_NAME,
                                       SHADER_SOURCE_EXTENSIONS)
 from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, SOURCE_FOLDER, SOURCE_ROOT, TEST_ROOT, THIRD_PARTY_FOLDER, is_test_path
-from common.repo_index import (Facts, LintScope, compute_version, expand_facts, fold_facts, get_cache_root, get_index_keys, get_repo_digest, list_repo_files, open_facts,
-                               read_staged_renames, read_text, write_json)
+from common.repo_index import (Facts, LintScope, compute_version, digest_file, expand_facts, fold_facts, get_cache_root, get_index_digest, get_index_keys, get_repo_digest,
+                               list_repo_files, open_facts, read_staged_renames, read_text, write_json)
 from assets.asset_guid import (CONTENT_FOLDER, GUID_LENGTH, META_EXTENSION, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_asset_id,
                                find_staged_asset_guid_problems, is_extracted_source, is_guid, iterate_imported_sources, list_worktree_ids, load_rules, make_meta_text,
                                make_output_guid, make_output_id, make_source_disk_path, open_index_guid_rows, open_index_outputs, parse_meta, read_output_ids,
@@ -237,9 +237,16 @@ class ReferencePart(RulePart):
         map_key = get_index_keys(self.root)
         list_index = list(map_key)
         rules = load_rules(self.root)
-        set_output_id = open_index_outputs(self.root, rules).summary
-        assets = make_asset_set(list_index, set_output_id)   # 커밋한 파일에 원본 `.meta` 표에 오른 산출물 이름을 더한다
-        list_referrer = list_referrers(list_index, config, set_output_id, rules)
+        outputs = open_index_outputs(self.root, rules)
+        list_tree_input = [get_index_digest(self.root), outputs.digest, digest_file(table_path)]   # 어느 에셋이 있고 어느 파일을 훑는지는 이것과 규칙의 표로 정해진다
+
+        def list_source_files() -> list[list[str]]:
+            """[참조를 훑는 파일, 패턴 · 경로 칸을 보는 설정 파일]"""
+            list_referrer = list_referrers(list_index, config, outputs.summary, rules)
+            return [list_referrer, sorted(set(list_pattern_files(list_index, config)) | {path for path in list_referrer if is_config_referrer(path, config)})]
+
+        list_referrer, list_config_file = self.rule.remember(scope, "referenceFiles", list_tree_input, list_source_files)
+
         def open_references(**options: Any) -> Facts:
             return open_facts(self.root, "assets-references", [__file__, str(self.root / CONFIG_PATH), str(table_path), str(self.root / RULES_PATH), str(LAYOUT.table_path)], list_referrer,
                              lambda path, text: [[reference.line, reference.field, reference.start, reference.end, reference.path]
@@ -249,20 +256,27 @@ class ReferencePart(RulePart):
                                                                 for token in ((row[4], PATH_MARK + row[4]) if needs_guid_reference(path, row[1], config) else (row[4],))], **options)
 
         # 설정 파일 — 뽑은 패턴과 선언 밖 경로 모양 칸은 색인에 두고, 패턴 판정은 지금 있는 에셋으로 늘 다시 낸다(에셋이 바뀌어도 걸린다).
-        list_config_file = sorted(set(list_pattern_files(list_index, config)) | {path for path in list_referrer if is_config_referrer(path, config)})
         facts = open_facts(self.root, "assets-config", [__file__, str(self.root / CONFIG_PATH), str(table_path), extract_config_patterns.__code__.co_filename, str(LAYOUT.table_path)],
                            list_config_file, lambda path, text: [extract_config_patterns(path, text, config), find_undeclared_path_values(path, text, config)],
                            map_key=map_key, read_texts=lambda list_path: read_staged_texts(self.root, list_path), contribute=fold_facts)
-        map_config = expand_facts(facts.summary)
-        list_problem = (collect_pattern_problems({path: fact[0] for path, fact in map_config.items()}, assets, config)
-                        + collect_undeclared_problems({path: fact[1] for path, fact in map_config.items()}))
+        references = open_references()
+
+        def find_broken() -> list[Any]:
+            """[설정 파일의 문제 줄, 없는 경로를 가리킨 참조가 있는가, 경로로 적은 곁 `.meta` 있는 에셋]"""
+            map_config = expand_facts(facts.summary)
+            assets = make_asset_set(list_index, outputs.summary)
+            set_sidecar = {(find_asset_id(path) or "").lower().removesuffix(META_EXTENSION) for path in list_index if path.endswith(META_EXTENSION)}
+            return [collect_pattern_problems({path: fact[0] for path, fact in map_config.items()}, assets, config)
+                    + collect_undeclared_problems({path: fact[1] for path, fact in map_config.items()}),
+                    any(not token.startswith(PATH_MARK) and is_checked_path(token, config) and not assets.contains(token) for token in references.summary),
+                    sorted({token.removeprefix(PATH_MARK) for token in references.summary if token.startswith(PATH_MARK)} & set_sidecar)]
+
         # 판정은 참조한 경로만으로 난다(없는 경로) — 요약(경로마다 참조 수)으로 거르고, 걸린 것이 있을 때만 사실 전체를 읽어 줄 번호를 낸다.
-        set_token = set(open_references().summary)
-        set_sidecar = {(find_asset_id(path) or "").lower().removesuffix(META_EXTENSION) for path in list_index if path.endswith(META_EXTENSION)}
-        is_missing = any(not token.startswith(PATH_MARK) and is_checked_path(token, config) and not assets.contains(token) for token in set_token)
-        set_path_written = {token.removeprefix(PATH_MARK) for token in set_token if token.startswith(PATH_MARK)} & set_sidecar
-        if not is_missing and not set_path_written:
+        list_problem, is_missing, list_path_written = self.remember(scope, [*list_tree_input, facts.digest, references.digest], find_broken)
+        if not is_missing and not list_path_written:
             return list_problem
+        set_path_written = set(list_path_written)
+        assets = make_asset_set(list_index, outputs.summary)   # 커밋한 파일에 원본 `.meta` 표에 오른 산출물 이름을 더한다
         map_fact = open_references(want=list_referrer).map_fact   # 걸린 때만 — 줄 번호를 내려고 모든 사실을 읽는다
         map_reference = {path: [Reference(*row) for row in list_row] for path, list_row in map_fact.items()}
         map_guid = {asset_id.lower(): guid for list_row in open_index_guid_rows(self.root, rules).map_fact.values() for guid, asset_id in list_row if asset_id.lower() in set_path_written}
@@ -577,10 +591,14 @@ class StructurePart(RulePart):
         list_layout = list_content_layouts(self.root)
         facts = open_facts(self.root, "assets-minigame-folders", [__file__, str(self.root / CONTENT_FOLDERS_FILE)], list_path, lambda path, text: _list_map_tokens(path, text, list_layout),
                            map_key=map_key, read_texts=lambda list_stale: dict(read_staged_texts(self.root, list_stale)), contribute=lambda _, list_token: list_token)
-        table = read_table(self.root, CONTENT_FOLDERS_FILE)
-        # 묶음은 게임마다 따로다. 공용 도메인의 문제는 게임 수만큼 나오므로 한 번씩만 남긴다.
-        return list(dict.fromkeys(problem for layout in list_layout
-                                  for problem in _find_structure_problems(map_key.keys(), _collect_minigame_folders(facts.summary.keys(), layout), table, layout)))
+
+        def find_problems() -> list[str]:
+            table = read_table(self.root, CONTENT_FOLDERS_FILE)
+            # 묶음은 게임마다 따로다. 공용 도메인의 문제는 게임 수만큼 나오므로 한 번씩만 남긴다.
+            return list(dict.fromkeys(problem for layout in list_layout
+                                      for problem in _find_structure_problems(map_key.keys(), _collect_minigame_folders(facts.summary.keys(), layout), table, layout)))
+
+        return self.remember(scope, (get_index_digest(self.root), facts.digest, repr(list_layout)), find_problems)
 
     def self_check(self) -> None:
         table = {"_formatFolders": {".scene.xml": "maps", ".scenario.xml": "automation"}, DEFAULT_FORMAT_FOLDER_KEY: "definitions", "_folders": {"sounds": ""}, "_importFolders": {"textures": "", "models": ""},

@@ -27,7 +27,8 @@ from common.layer_rules import (CMAKE_LISTS, EDITOR_ROOT_LAYER, GRID_FILE, Layer
 from common.module_manifest import MANIFEST_SUFFIX, ModuleManifest, add_default_dependencies
 from common.project_constants import CPP_HEADER_SUFFIXES, CPP_LAYERED_SUFFIXES, CPP_TEXT_SUFFIXES, DEV_FOLDERS_FILE
 from common.project_paths import SKIP_THIRD_PARTY, SOURCE_FOLDER, SOURCE_ROOT, TEST_FOLDER, TEST_ROOT, to_source_form
-from common.repo_index import LintScope, expand_facts, fold_facts, get_repo_digest, list_repo_files, make_whole_scope, open_facts, read_staged_renames
+from common.repo_index import (LintScope, expand_facts, fold_facts, get_repo_digest, get_repo_file_set, list_folder_files, list_repo_files, make_whole_scope, open_facts,
+                               read_staged_renames)
 from common.script_command import CommandError
 from lint.source_facts import collect_pch_closure, compute_closure, open_include_facts, read_edges, resolve_edges
 from lint.lint_rule import Baseline, LintRule, RulePart, SourceFile
@@ -109,7 +110,7 @@ def _count_pairs(map_layer: dict[str, int], module: str, list_source: Iterable[t
 def _read_pairs(project_root: Path, module: str, map_layer: dict[str, int]) -> Counter[tuple[str, str]]:
     """같은 층 키 사이 include 수 — 파일마다의 include 는 색인(`repo_index`)에 두고(바뀐 파일만 다시 뽑는다), 판정은 파일마다 접은 쌍의 수(요약)만 읽는다."""
     head = f"{SOURCE_ROOT}{module}/"
-    list_path = [path for path in list_repo_files(project_root) if path.startswith(head) and path.endswith(CPP_LAYERED_SUFFIXES)]
+    list_path = [path for path in list_folder_files(project_root, head) if path.endswith(CPP_LAYERED_SUFFIXES)]
     facts = open_facts(project_root, f"layers-{module}", [__file__, str(get_layer_table_path(module, project_root))], list_path,
                       lambda _, text: _find_module_includes(module, text), errors="replace",
                       contribute=lambda path, list_include: [f"{source}\t{target}" for (source, target), count in _count_include_pairs(map_layer, {path[len(head):]: list_include}).items()
@@ -133,7 +134,8 @@ class FileCyclePart(RulePart):
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         if not scope.whole_repo and not scope.touches((SOURCE_FOLDER,), CPP_LAYERED_SUFFIXES):
             return []
-        return _find_include_cycle(read_edges(self.root))
+        facts = open_include_facts(self.root)   # include 줄과 파일 목록이 그대로면 그래프를 풀지 않는다(그래프 약 7 천 파일에 200 ms)
+        return self.remember(scope, (facts.digest, get_repo_digest(self.root)), lambda: _find_include_cycle(resolve_edges(self.root, facts)))
 
     def self_check(self) -> None:
         assert _find_include_cycle({"a.h": ["b.h"], "b.h": ["c.h"], "c.h": []}) == [], "순환이 없으면 통과한다"
@@ -155,7 +157,7 @@ class RelativeIncludePart(RulePart):
     def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
         if not found:
             return []   # 볼 C++ 파일이 없으면 저장소 목록(git ls-files, 약 500 ms)을 만들지 않는다
-        return _find_relative_includes(found, set(list_repo_files(self.root)))
+        return _find_relative_includes(found, get_repo_file_set(self.root))
 
     def self_check(self) -> None:
         set_repo = {"Source/Editor/Panels/P.h", "Source/Editor/Panels/Model/M.cpp", "Source/Editor/Panels/Model/N.h", "Source/Editor/Panels/pch.h"}
@@ -191,6 +193,13 @@ class SameLayerCyclePart(RulePart):
         assert _find_cycles(map_layer, _count_pairs(map_layer, "Engine", list_source[:1]), set()) == [], "한 방향은 통과한다"
 
 
+def _extract_target_facts(path: str, text: str) -> list[Any] | None:
+    """C++ 은 [include 글, 내부 가드], `CMakeLists.txt` 는 [없음, 내부 가드], 매니페스트는 매니페스트 사실이다. 색인 하나로 두어 커밋마다 파일 1 만 개의 키를 한 번만 견준다."""
+    if path.endswith(MANIFEST_SUFFIX):
+        return extract_manifest(path, text)
+    return [None if path.endswith(CMAKE_LISTS) else extract_includes(path, text), extract_internal_access(path, text)]
+
+
 class TargetIncludePart(RulePart):
     """타깃 · 모듈 · 층 · View 경계 — include 그래프를 끝까지 따라가 가드가 막는 헤더에 닿는 파일을 낸다(`common/layer_rules.py`).
     한 파일만 바뀌어도 그 파일을 거치는 다른 파일이 걸리므로 저장소 전체 색인(`repo_index`)으로 판정한다."""
@@ -201,23 +210,23 @@ class TargetIncludePart(RulePart):
                                          or scope.touches((SOURCE_FOLDER,), (".module.json", CMAKE_LISTS))):
             return []
         # 판정은 요약(`contribute`)만 읽는다 — 커밋 훅은 스테이지 밖 파일도, 사실 줄도 읽지 않는다.
-        list_file = list_repo_files(self.root)
-        list_path = [path for path in list_file if path.startswith((SOURCE_ROOT, TEST_ROOT)) and path.endswith(CPP_LAYERED_SUFFIXES)]
-        includes = open_facts(self.root, "layers-targets", [__file__, layer_rules.__file__], list_path, extract_includes, errors="replace", contribute=fold_facts)
-        list_manifest = [path for path in list_file if path.startswith(SOURCE_ROOT) and path.endswith(MANIFEST_SUFFIX)]
-        manifests = open_facts(self.root, "layers-target-manifests", [__file__, layer_rules.__file__, module_manifest.__file__], list_manifest, extract_manifest, contribute=fold_facts)
-        list_cmake = [path for path in list_file if path.startswith(SOURCE_ROOT) and path.endswith(CMAKE_LISTS)]
-        access = open_facts(self.root, "layers-target-internal", [__file__, layer_rules.__file__], list_path + list_cmake, extract_internal_access, errors="replace",
-                            contribute=fold_facts)
+        list_source = [path for path in list_folder_files(self.root, SOURCE_ROOT) if path.endswith((*CPP_LAYERED_SUFFIXES, MANIFEST_SUFFIX, CMAKE_LISTS))]
+        list_test = [path for path in list_folder_files(self.root, TEST_ROOT) if path.endswith(CPP_LAYERED_SUFFIXES)]
+        facts = open_facts(self.root, "layers-targets", [__file__, layer_rules.__file__, module_manifest.__file__], list_source + list_test, _extract_target_facts, errors="replace",
+                           contribute=fold_facts)
 
         def find_problems() -> list[str]:
-            list_module = add_default_dependencies([make_manifest(path, *fact) for path, fact in expand_facts(manifests.summary).items()])
+            map_fact = expand_facts(facts.summary)
+            list_module = add_default_dependencies([make_manifest(path, *fact) for path, fact in map_fact.items() if path.endswith(MANIFEST_SUFFIX)])
+            map_code = {path: fact for path, fact in map_fact.items() if not path.endswith(MANIFEST_SUFFIX)}
+            list_path = [path for path in list_source + list_test if path.endswith(CPP_LAYERED_SUFFIXES)]
             layers = read_layer_boundary_rules(self.root, list_path, [module.folder for module in list_module if module.category == "EditorExtension"],
-                                               expand_facts(access.summary))
-            return find_target_problems(expand_facts(includes.summary), read_target_rules(self.root, list_file, list_module), layers)
+                                               {path: access for path, (_, access) in map_code.items() if access is not None})
+            map_include = {path: list_include for path, (list_include, _) in map_code.items() if list_include is not None}
+            return find_target_problems(map_include, read_target_rules(self.root, list_repo_files(self.root), list_module), layers)
 
         # include 글 · 내부 가드 · 매니페스트 · 파일 목록 · 표(규칙의 판)가 그대로면 그래프를 다시 걷지 않는다. 본문만 고친 커밋이 이 갈래에 약 3 초를 썼다.
-        return self.remember(scope, (includes.digest, access.digest, manifests.digest, get_repo_digest(self.root)), find_problems)
+        return self.remember(scope, (facts.digest, get_repo_digest(self.root)), find_problems)
 
 
 NAME_GUARDS = {"Core": "core", "Foundation": "foundation", "Engine": "engine", "Game/Framework/Runtime": "gameframework", "Dev/Tools": "devtools", "Editor": "editor"}   # 볼 타깃(`Source/` 기준 폴더) → 그 타깃의 [guard] 이름
@@ -284,7 +293,7 @@ class UpwardNamePart(RulePart):
         map_guard = {target: map_rule[guard] for target, guard in NAME_GUARDS.items()}
         map_rule_allow = require_value(table, "allow", dict, table_path)
         map_allow = {target: map_rule_allow.get(guard, []) for target, guard in NAME_GUARDS.items()}
-        list_path = [path for path in list_repo_files(self.root) if path.startswith(SOURCE_ROOT) and path.endswith(CPP_LAYERED_SUFFIXES)]
+        list_path = [path for path in list_folder_files(self.root, SOURCE_ROOT) if path.endswith(CPP_LAYERED_SUFFIXES)]
         facts = open_facts(self.root, "layers-names", [__file__], list_path, lambda _, text: _find_type_definitions(text), errors="replace",
                           contribute=lambda path, list_name: [f"{name}\t{path[len(SOURCE_ROOT):]}" for name in list_name])
         set_name = {name for list_name in found.values() for name in list_name}   # 받는 이름의 정의만 — 정의 토큰 약 2 만 4 천 개를 커밋마다 모두 차례 짓지 않는다
@@ -351,14 +360,14 @@ class LayerGridPart(RulePart):
         return QUOTED_INCLUDE.findall(file.text)
 
     def count(self, scope: LintScope, found: Mapping[str, list[str]]) -> dict[str, dict[str, int]]:
-        return _find_grid_violations(self.grid, found, set(list_repo_files(self.root)))[0]
+        return _find_grid_violations(self.grid, found, get_repo_file_set(self.root))[0]
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
         list_path = [path for path in scope.list_file if self.selects(path)]
         list_problem = find_runtime_dev_roots(self.grid, self.dev_folders) if scope.whole_repo else []
         if not list_path:
             return list_problem
-        actual, list_uncovered = _find_grid_violations(self.grid, {path: found.get(path, []) for path in list_path}, set(list_repo_files(self.root)))
+        actual, list_uncovered = _find_grid_violations(self.grid, {path: found.get(path, []) for path in list_path}, get_repo_file_set(self.root))
         baseline = Baseline.load(self.root, self.id)
         for path, include, limit, count in baseline.find_changes(actual, list_path, read_staged_renames(self.root, scope)):
             if count > limit:
@@ -480,7 +489,7 @@ class ModuleDependencyRule(LintRule):
             return self.list_problems(make_whole_scope(self.root))   # 의존이 바뀌면 바뀌지 않은 파일의 판정도 바뀐다
         if not found:
             return []
-        list_path = [path for path in list_repo_files(self.root) if path.startswith(SOURCE_ROOT) and path.endswith(MANIFEST_SUFFIX)]
+        list_path = [path for path in list_folder_files(self.root, SOURCE_ROOT) if path.endswith(MANIFEST_SUFFIX)]
         facts = open_facts(self.root, "module-dependency", [__file__, layer_rules.__file__, module_manifest.__file__], list_path, extract_manifest,
                            contribute=lambda path, fact: [] if fact is None else [json.dumps([path, *fact])])
         return find_dependency_problems(found, add_default_dependencies([make_manifest(*fact) for fact in sorted(json.loads(token) for token in facts.summary)]))
