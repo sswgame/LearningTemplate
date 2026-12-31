@@ -70,6 +70,7 @@
 #include "Engine/World/Character/Fit/CharacterMeshUtil.h"
 #include "Engine/World/Destruction/FractureAsset.h"
 #include "Engine/World/Destruction/FractureSettings.h"
+#include "Engine/World/Physics/Collision/MeshCollisionAsset.h"
 
 namespace sw::editor
 {
@@ -731,6 +732,41 @@ namespace sw::editor
                 return ModelImportGeometry::tryMakeLODLevels( hashCombineBakeSteps( rule, 0 ).makeKey<MeshLODLevel>(), merged, rule, sourcePath.str(), 0, outResult._mesh._listLOD );
             }
 
+            /** @brief `.mesh` 옆에 같은 이름으로 쓰는 파일(파쇄 · 충돌)의 자리들입니다. 규칙에 따라 없을 수 있습니다. */
+            static vector<AbsolutePath> makeCompanionPaths( const AbsolutePath& meshPath )
+            {
+                return { FileUtil::toDiskPath( FractureAsset::makePathForMesh( meshPath.str() ) ), FileUtil::toDiskPath( MeshCollisionAsset::makePathForMesh( meshPath.str() ) ) };
+            }
+
+            /**
+             * @brief 규칙이 `meshCollision` 을 켰으면 `.mesh` 옆에 충돌 기하 `.meshcollision` 을 쓰고, 껐으면 이전 파일을 지웁니다.
+             * @return 스킨드 모델에 켰거나 쓰기 · 지우기에 실패하면 오류를 남기고 false 입니다.
+             */
+            [[nodiscard]] static bool writeCollisionAsset( const ModelImportResult& result, const ModelImportRule& rule, string_view sourcePath, const AbsolutePath& outputPath )
+            {
+                const AbsolutePath collisionPath = FileUtil::toDiskPath( MeshCollisionAsset::makePathForMesh( outputPath.str() ) );
+                if ( rule._bMeshCollision == SW_FALSE )
+                {
+                    if ( FileUtil::exists( collisionPath ) && FileUtil::removeFile( collisionPath ).has_value() == false )
+                    {
+                        SW_LOG_ERROR_ID( "ModelImporter.FailedRemoveStaleCollision", "이전 충돌 에셋 %# 을 지우지 못했다", collisionPath.c_str() );
+                        return false;
+                    }
+                    return true;
+                }
+                if ( result._bSkinned == SW_TRUE )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.CollisionRuleMatchedSkinned", "규칙 '%#' 의 meshCollision 이 스킨드 모델 %# 에 걸렸다 - 스킨 없는 메시만 충돌 에셋을 만든다", rule._name.c_str(), sourcePath );
+                    return false;
+                }
+                if ( MeshCollisionAsset::makeFromMesh( result._mesh ).saveToFile( collisionPath ) == false )
+                {
+                    SW_LOG_ERROR_ID( "ModelImporter.FailedWriteCollisionAsset", "충돌 에셋 %# 을 쓰지 못했다", collisionPath.c_str() );
+                    return false;
+                }
+                return true;
+            }
+
             /**
              * @brief 파쇄는 규칙에 `fracture` 가 있으면 `.mesh` 옆에 `.fracture` 를 쓰고, 없으면 이전 파일을 지웁니다. 규칙에서 빠진 파쇄가 남지 않게 하기 위해서다.
              * @return 스킨드 모델에 파쇄 규칙이 걸렸거나 쓰기 · 지우기에 실패하면 오류를 남기고 false 입니다.
@@ -885,7 +921,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 읽은 모델 @p result 의 산출물(`.mesh` · 임포스터 아틀라스 · 머티리얼 · 파쇄 · 스켈레톤 · 부착 메시 · 클립 · 프리팹)을 씁니다. 하나라도 지면 오류를 남기고 false 입니다(앞 판 되돌리기는 `importModel`).
+             * @brief 읽은 모델 @p result 의 산출물(`.mesh` · 임포스터 아틀라스 · 머티리얼 · 파쇄 · 충돌 · 스켈레톤 · 부착 메시 · 클립 · 프리팹)을 씁니다. 하나라도 지면 오류를 남기고 false 입니다(앞 판 되돌리기는 `importModel`).
              * @details 임포스터는 부르는 쪽이 미리 굽는다(@p impostorBaker). 서술이 `.mesh` 에 든다.
              */
             [[nodiscard]] static bool writeImportedFiles( const AssetPaths& assetPaths, const AbsolutePath& sourcePath, const ModelImportRule& rule, const AbsolutePath& outputPath, ModelImportResult& result,
@@ -904,6 +940,8 @@ namespace sw::editor
                 if ( ModelImportMaterial::writePBRMaterial( result, sourcePath, sideFolder ) == false )
                     return false;
                 if ( writeFractureAsset( result, rule, sourcePath.str(), outputPath ) == false )
+                    return false;
+                if ( writeCollisionAsset( result, rule, sourcePath.str(), outputPath ) == false )
                     return false;
                 const string stem{ PathUtil::removeExtension( PathUtil::getFileNamePart( outputPath.str() ) ) };
                 if ( result._bSkinned == SW_FALSE )
@@ -985,12 +1023,12 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief 결과 파일 @p path 가 @p uniqueStemKey 가운데 한 원본의 것(`.mesh` · `.fracture` · 옆 폴더 안)인지 봅니다. */
+            /** @brief 결과 파일 @p path 가 @p uniqueStemKey 가운데 한 원본의 것(`.mesh` · `.fracture` · `.meshcollision` · 옆 폴더 안)인지 봅니다. */
             static bool matchesStem( const string& path, const unordered_set<string>& uniqueStemKey )
             {
                 const optional<FileEntryType> hit = EditorFileTransaction::findStemMatch( path, uniqueStemKey );
                 if ( hit == FileEntryType::File )
-                    return MeshAssetFormat::isMeshAssetPath( path ) || StringUtil::endsWith( path, FractureAsset::kExtension );
+                    return MeshAssetFormat::isMeshAssetPath( path ) || StringUtil::endsWith( path, FractureAsset::kExtension ) || StringUtil::endsWith( path, MeshCollisionAsset::kExtension );
                 return hit == FileEntryType::Folder;
             }
 
@@ -1388,8 +1426,12 @@ namespace sw::editor
         vector<AbsolutePath> listOldSideFile;
         // 옆 파일 목록이 모자라면 남은 앞 판 파일이 새 판에 섞이고, 하위 모델 자취가 모자라면 그 결과를 치운다 — 임포트하지 않는다.
         bool bSetAside = collectSideFiles( outputPath, listOldSideFile );
-        // `.mesh` · `.fracture` 는 그 자리에 둔 채 백업한다(원자적 바꿔 끼우기로 다시 쓴다 — 도는 동안 요청 로드가 없는 메시를 읽지 않게). 옆 파일은 앞 판에서도 먼저 지웠다.
-        bSetAside = bSetAside && transaction.prepareOverwrite( outputPath ) && transaction.prepareOverwrite( FileUtil::toDiskPath( FractureAsset::makePathForMesh( outputPath.str() ) ) );
+        // `.mesh` 와 곁 파일(`.fracture` · `.meshcollision`)은 그 자리에 둔 채 백업한다(원자적 바꿔 끼우기로 다시 쓴다 — 도는 동안 요청 로드가 없는 메시를 읽지 않게). 옆 파일은 앞 판에서도 먼저 지웠다.
+        bSetAside = bSetAside && transaction.prepareOverwrite( outputPath );
+        for ( const AbsolutePath& companionPath : ModelImporterInternal::makeCompanionPaths( outputPath ) )
+        {
+            bSetAside = bSetAside && transaction.prepareOverwrite( companionPath );
+        }
         for ( size_t index = 0; bSetAside && index < listOldSideFile.size(); ++index )
         {
             bSetAside = transaction.setAside( listOldSideFile[index] );
@@ -1684,12 +1726,14 @@ namespace sw::editor
 
     void ModelImporter::collectImportedFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath )
     {
-        // 메시가 없어도(손으로 지웠다) 남은 옆 폴더 · 파쇄 파일은 이 원본의 결과다.
+        // 메시가 없어도(손으로 지웠다) 남은 옆 폴더 · 곁 파일(파쇄 · 충돌)은 이 원본의 결과다.
         if ( FileUtil::isRegularFile( importedMeshPath ) )
             outListPath.push_back( importedMeshPath );
-        const AbsolutePath fracturePath = FileUtil::toDiskPath( FractureAsset::makePathForMesh( importedMeshPath.str() ) );
-        if ( FileUtil::isRegularFile( fracturePath ) )
-            outListPath.push_back( fracturePath );
+        for ( const AbsolutePath& companionPath : ModelImporterInternal::makeCompanionPaths( importedMeshPath ) )
+        {
+            if ( FileUtil::isRegularFile( companionPath ) )
+                outListPath.push_back( companionPath );
+        }
         vector<AbsolutePath> listFile;
         (void)collectSideFiles( importedMeshPath, listFile );                              // 모자란 목록이면 `hasAllOutputs` 가 false 라 결과 해시가 0 이다 — 다음 대조가 다시 임포트한다
         (void)ModelImporterInternal::collectExtractedImages( importedMeshPath, listFile ); // 빠진 이미지는 결과 해시가 어긋나 다시 임포트한다

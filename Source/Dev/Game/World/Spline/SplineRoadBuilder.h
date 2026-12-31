@@ -2,8 +2,9 @@
  * @file SplineRoadBuilder.h
  * @brief 스플라인 길(`SplineRoadComponent`)의 메시 · 지형 레이어 짓기와, 그것을 쓰는 두 자리(에디터 미리보기 · 씬 쿠킹 변환)입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포 구성에 없다.
  * @details 미리보기는 `ISplineRoadPreview` 로, 쿠킹 변환은 `SceneCookProcessor` 목록(쿠커 `kCookTransform`)으로 이 파일의 .cpp 가 정적 등록한다.
- *          쿠킹 변환은 쿠킹본(씬 · 프리팹)의 길마다 구운 메시의 구간(`makeBakedSectionName`)과 삼각 메시 충돌(`RigidBodyComponent`, 정적)을 적고, 곁 출력 작업이 그 길 전부를
- *          파일 하나(`<씬>.scene.road.mesh` · `<프리팹>.prefab.road.mesh`)로 굽는다. 언리얼 Landscape Spline 을 쿠킹 때 스태틱 메시로 굽는 자리와 같다(HLOD 메시 쿠커와 같은 두 작업 꼴).
+ *          쿠킹 변환은 둘이다. 하나는 쿠킹본(씬 · 프리팹)의 길마다 구운 메시의 구간(`makeBakedSectionName`)을 적고, 다른 하나는 같은 구간의 삼각 메시 충돌(`RigidBodyComponent`, 정적)을 붙인다.
+ *          곁 출력 작업이 그 길 전부를 메시 하나(`<씬>.scene.road.mesh` · `<프리팹>.prefab.road.mesh`)와 충돌 에셋 하나(`….road.meshcollision`)로 굽는다. 변환 하나가 곁 출력 하나라 둘로 나눈다.
+ *          언리얼 Landscape Spline 을 쿠킹 때 스태틱 메시로 굽는 자리와 같다(HLOD 메시 쿠커와 같은 두 작업 꼴).
  *          씬 엔티티로 굽히는 길(프리팹 인스턴스 루트 · 중첩 씬 멤버 포함)은 씬 쿠킹이, 실행 때 쿠킹된 프리팹에서 스폰되는 부품의 길은 프리팹 쿠킹이 굽는다.
  */
 #pragma once
@@ -40,6 +41,10 @@ namespace sw
         static constexpr CookerID kCookTransform = CookerID::SceneSplineRoad;
         /** @brief 쿠킹한 씬 옆 구운 길 메시의 꼬리입니다. */
         static constexpr const utf8* kBakedMeshSuffix = ".road.mesh";
+        /** @brief 길 충돌 쿠킹 변환의 쿠커입니다. */
+        static constexpr CookerID kCollisionCookTransform = CookerID::SceneSplineRoadCollision;
+        /** @brief 쿠킹한 씬 옆 길 충돌 에셋(`MeshCollisionAsset`)의 꼬리입니다. */
+        static constexpr const utf8* kBakedCollisionSuffix = ".road.meshcollision";
 
         /**
          * @brief @p path(메시 로컬)를 따라 길 메시를 @p outData 에 짓습니다. 단면 간격으로 고리를 놓고, 닫힌 곡선은 처음 고리를 끝 거리에 한 번 더 놓아 UV 가 이어집니다.

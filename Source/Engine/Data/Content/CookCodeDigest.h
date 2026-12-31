@@ -18,26 +18,27 @@ namespace sw
      *          `PackDependency`(팩에 담을 파일 고르기)와 `PackGameRules`(게임 쿠킹 규칙 합치기)의 코드 지문은 `Pack` 의 것이다. `Shader` 의 코드 지문 입력은 `ShaderCompiler` 줄이고,
      *          작업 키에는 도구 지문을 쓴다(`CookJobDesc::makeShader`).
      */
-#define SW_COOKER_ID_TABLE( X ) \
-    X( Scene )                  \
-    X( SceneSplineRoad )        \
-    X( SceneTerrainLayers )     \
-    X( SceneWaterSurface )      \
-    X( ScenePreload )           \
-    X( SceneHLODMesh )          \
-    X( Prefab )                 \
-    X( NavMesh )                \
-    X( Localization )           \
-    X( VertexAnimation )        \
-    X( Pack )                   \
-    X( PackDependency )         \
-    X( PackGameRules )          \
-    X( Shader )                 \
-    X( TextureImport )          \
-    X( ModelImport )            \
-    X( HeightfieldImport )      \
-    X( OutfitAtlasImport )      \
-    X( LipSyncImport )          \
+#define SW_COOKER_ID_TABLE( X )   \
+    X( Scene )                    \
+    X( SceneSplineRoad )          \
+    X( SceneSplineRoadCollision ) \
+    X( SceneTerrainLayers )       \
+    X( SceneWaterSurface )        \
+    X( ScenePreload )             \
+    X( SceneHLODMesh )            \
+    X( Prefab )                   \
+    X( NavMesh )                  \
+    X( Localization )             \
+    X( VertexAnimation )          \
+    X( Pack )                     \
+    X( PackDependency )           \
+    X( PackGameRules )            \
+    X( Shader )                   \
+    X( TextureImport )            \
+    X( ModelImport )              \
+    X( HeightfieldImport )        \
+    X( OutfitAtlasImport )        \
+    X( LipSyncImport )            \
     X( GroomImport )
 
 #define SW_COOKER_ID_ENUMERATOR( Name ) Name,

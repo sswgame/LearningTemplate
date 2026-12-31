@@ -431,7 +431,7 @@ SW_TEST_CASE( ImportConfigReadTest, EveryRuleFieldIsInTheImportDigest )
         { "lods", "ModelImportRule::makeLODHashText" }, { "translation", kSource }, { "_recenter", kSource }, { "clips", kAnimation }, { "_animationCodec", kAnimation },
         { "_rootMotionBone", kAnimation }, { "_animationSampleRate", kAnimation }, { "_animationPrecision", kAnimation }, { "_animationShellDistance", kAnimation },
         { "_bodySurface", kAnimation }, { "_bodySurfaceDistance", kAnimation }, { "_bImportAnimations", kAnimation }, { "_bImportAttachments", kAnimation },
-        { "_bImportMaterials", kAnimation }, { "_bPartialSkeleton", kAnimation }, { "_animationKeyFrameStripThreshold", kAnimation },
+        { "_bImportMaterials", kAnimation }, { "_bPartialSkeleton", kAnimation }, { "_bMeshCollision", kAnimation }, { "_animationKeyFrameStripThreshold", kAnimation },
         { "_animationCurveTolerance", kAnimation },
     };
     constexpr const char*   kFracture      = "ModelImportRule::makeFractureHashText";
@@ -468,7 +468,7 @@ SW_TEST_CASE( ImportConfigReadTest, RulesSurviveRewrite )
         R"( "impostor": { "framesPerAxis": 8, "frameResolution": 64 }, "lods": [ { "triangleRatio": 0.25, "maxError": 0.5 } ], "translation": [ 0.5, 1.5, -2.5 ], "clips": [ "run", "walk" ],)"
         R"( "animationCodec": "raw", "rootMotionBone": "root", "animationSampleRate": 60.5, "animationPrecision": 0.25, "animationShellDistance": 0.5, "animationKeyFrameStripThreshold": 0.25,)"
         R"( "animationCurveTolerance": 0.125, "bodySurface": "game/body.mesh", "bodySurfaceDistance": 0.25, "recenter": "BottomCenter", "importAnimations": false, "importAttachments": false,)"
-        R"( "importMaterials": false, "partialSkeleton": true } ] })" );
+        R"( "importMaterials": false, "partialSkeleton": true, "meshCollision": true } ] })" );
     sw::FormatRoundTripTestUtil::expectJSONSurvivesRewrite(
         "sw::editor::TextureImportConfigFile",
         R"({ "types": { "Normal": { "format": "BC5", "swizzle": "BGRA", "generateMips": false, "sRGB": false, "invertGreen": true, "quickCompress": true, "preserveMipCoverage": true,)"

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Control/Controller/IntentTrackControllerComponent.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -24,18 +25,14 @@ namespace sw
     void IntentTrackControllerComponent::onBeginPlay()
     {
         ControllerComponent::onBeginPlay();
-        if ( _trackFile.isSet() == false )
+        if ( _trackFile.empty() )
             return;
-        const PawnComponent* pPawn     = findPawn();
-        const hashed_string  trackName = _trackName.empty() == false ? _trackName : ( pPawn != nullptr ? pPawn->getOwnerName() : hashed_string{} );
-        ControlIntentHistory history;
-        const expected<void> loaded = history.loadFromAsset( AssetID{ _trackFile.get() } );
-        if ( loaded.has_value() == false ) // 씬 데이터의 칸은 에셋이다(작업 폴더 기준 디스크 경로가 아니다)
-        {
-            SW_LOG_ERROR_ID( "IntentTrackControllerComponent.IntentTrackControllerCould", "Intent track controller could not load %#", loaded.error() );
-            return;
-        }
-        if ( loadTrack( history, trackName ) == false )
+        const PawnComponent*                         pPawn     = findPawn();
+        const hashed_string                          trackName = _trackName.empty() == false ? _trackName : ( pPawn != nullptr ? pPawn->getOwnerName() : hashed_string{} );
+        const shared_ptr<const ControlIntentHistory> pHistory  = _trackFile.load().snapshot(); // 씬 · 프리팹의 미리 읽기가 붙들어 두었다
+        if ( pHistory == nullptr )
+            return; // 까닭은 읽기가 남겼다
+        if ( loadTrack( *pHistory, trackName ) == false )
             SW_LOG_ERROR_ID( "IntentTrackControllerComponent.IntentRecordingNoComplete", "Intent recording '%#' has no complete track for pawn '%#'", _trackFile.c_str(), trackName.c_str() );
     }
 

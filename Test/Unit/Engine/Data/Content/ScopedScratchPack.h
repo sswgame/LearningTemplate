@@ -28,6 +28,13 @@ namespace sw::test
     class ScopedScratchPack
     {
     public:
+        /** @brief 미니게임 하나만 쓰는 데이터 한 줄(`<Data owner asset/>`)입니다. */
+        struct OwnedData
+        {
+            string_view _owner;
+            string_view _relativePath;
+        };
+
         ScopedScratchPack()
             : _domain{}
             , _index{}
@@ -39,10 +46,10 @@ namespace sw::test
         [[nodiscard]] const ScopedScratchDomain& getDomain() const { return _domain; }
 
         /**
-         * @brief 도메인 매니페스트(`<도메인>.pack.xml`)를 파일 @p listRelativePath(도메인 폴더 기준, 종류는 접미사)의 데이터 줄로 쓰고, 줄마다 새 GUID 를 색인 사본에 적은 뒤 종류 표를 다시 짓게 합니다. 못 쓰면 false 입니다.
+         * @brief 도메인 매니페스트(`<도메인>.pack.xml`)를 파일 @p listRelativePath(도메인 폴더 기준, 종류는 접미사)와 묶음 전용 @p listOwned 의 데이터 줄로 쓰고, 줄마다 새 GUID 를 색인 사본에 적은 뒤 종류 표를 다시 짓게 합니다. 못 쓰면 false 입니다.
          * @details 데이터 줄은 제 팩의 에셋만 적을 수 있다(`ContentPackManifest::makeEntryID`). 가리키는 파일은 부르는 쪽이 도메인 아래에 쓴다.
          */
-        [[nodiscard]] bool declareData( std::initializer_list<string_view> listRelativePath ) const
+        [[nodiscard]] bool declareData( std::initializer_list<string_view> listRelativePath, std::initializer_list<OwnedData> listOwned = {} ) const
         {
             StringBuilder<constant::buffer::kMax1024> manifest;
             manifest.append( "<ContentPack>" );
@@ -51,6 +58,12 @@ namespace sw::test
                 const AssetGUID guid = AssetGUID::create();
                 manifest.appendFormat( R"(<Data asset="%#"/>)", guid.toString() );
                 AssetIndex::record( guid, ScopedScratchDomain::makeID( relativePath ).str() );
+            }
+            for ( const OwnedData& owned : listOwned )
+            {
+                const AssetGUID guid = AssetGUID::create();
+                manifest.appendFormat( R"(<Data owner="%#" asset="%#"/>)", owned._owner, guid.toString() );
+                AssetIndex::record( guid, ScopedScratchDomain::makeID( owned._relativePath ).str() );
             }
             manifest.append( "</ContentPack>" );
             StringBuilder<constant::buffer::kMax256> manifestName;

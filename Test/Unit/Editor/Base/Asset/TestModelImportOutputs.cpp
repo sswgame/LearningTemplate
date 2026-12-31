@@ -15,6 +15,7 @@
 #include "Editor/Base/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -24,6 +25,7 @@
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
+#include "Engine/World/Physics/Collision/MeshCollisionAsset.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
@@ -295,6 +297,34 @@ SW_TEST_CASE( ModelImportOutputsTest, ReimportClearsRenamedOutputs )
 
     SW_REQUIRE_TRUE( FileUtil::removeFile( model.makeImagePath( "oak.png" ) ).has_value() );
     SW_EXPECT_FALSE( ModelImporter::hasAllOutputs( model._meshPath ) );
+}
+
+/**
+ * @brief [ModelImportOutputsTest] 규칙이 켜면 메시 옆에 미리 합친 충돌 에셋이 나와 결과 목록에 들고, 끄고 다시 임포트하면 사라진다. 켠 규칙만 원본 해시가 다르다
+ * @details 음성 대조: 끈 규칙이 이전 파일을 지우지 않으면 메시와 어긋난 충돌이 남는다.
+ */
+SW_TEST_CASE( ModelImportOutputsTest, MeshCollisionFollowsTheRule )
+{
+    using Util = ModelImportOutputsTestUtil;
+    const Util::ScratchModel model{ "meshcollision" };
+    const AssetPaths&        assetPaths = editor::EditorSubsystem::getSubsystem<AssetPaths>();
+    SW_REQUIRE_TRUE( Util::writeCrate( model._sourcePath, "Bark", "Wood", "Stone" ) );
+    ModelImportRule rule;
+    rule._bMeshCollision = SW_TRUE;
+    SW_EXPECT_NOT_EQUAL( ModelImportRule{}.makeAnimationHashText(), rule.makeAnimationHashText() );
+    SW_REQUIRE_TRUE( ModelImporter::importModel( assetPaths, model._sourcePath, rule, model._meshPath ) );
+
+    const AbsolutePath   collisionPath = FileUtil::toDiskPath( MeshCollisionAsset::makePathForMesh( model._meshPath.str() ) );
+    vector<AbsolutePath> listImported;
+    ModelImporter::collectImportedFiles( model._meshPath, listImported );
+    SW_EXPECT_TRUE( VectorUtil::contains( listImported, collisionPath ) );
+    const shared_ptr<const MeshCollisionAsset> asset = SharedAssetCache<MeshCollisionAsset>::load( "scratch/meshcollision/models/crate.meshcollision" ).snapshot();
+    SW_REQUIRE_NOT_NULL( asset.get() );
+    SW_EXPECT_EQUAL( size_t{ 4 }, asset->_listPoint.size() ); // 삼각형 둘이 변 하나를 나눠 쓴다
+    SW_EXPECT_EQUAL( size_t{ 6 }, asset->_listIndex.size() );
+
+    SW_REQUIRE_TRUE( ModelImporter::importModel( assetPaths, model._sourcePath, ModelImportRule{}, model._meshPath ) );
+    SW_EXPECT_FALSE( FileUtil::exists( collisionPath ) );
 }
 
 /**

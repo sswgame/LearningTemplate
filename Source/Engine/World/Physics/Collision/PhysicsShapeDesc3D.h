@@ -7,10 +7,12 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -20,7 +22,7 @@
 namespace sw
 {
     class IPhysicsDebugRenderer;
-    struct MeshAssetFormat;
+    struct MeshCollisionAsset;
 
     /** @brief 3D 셰이프 종류입니다(Jolt 의 Box, Sphere, Capsule, ConvexHull, Mesh). 종류마다의 성질 · 형상 함수는 `PhysicsShapeDesc3D.cpp` 의 표 한 줄입니다. */
     ENUM()
@@ -29,8 +31,8 @@ namespace sw
         Box = 0,
         Sphere,
         Capsule,      ///< 로컬 Y 축으로 선 캡슐이다. 원기둥 반 높이(`_halfHeight`)와 반지름으로 정한다.
-        ConvexHull,   ///< `_listPoint`(비었으면 `_meshPath` 메시의 정점)를 감싸는 볼록 껍질이다.
-        TriangleMesh, ///< `_listPoint` 와 `_listIndex`(비었으면 `_meshPath` 메시)의 삼각형이다. Static 과 Kinematic 바디만 쓸 수 있다(움직이는 메시 충돌은 백엔드가 막는다).
+        ConvexHull,   ///< `_listPoint`(비었으면 `_meshCollision` 의 점 전부)를 감싸는 볼록 껍질이다.
+        TriangleMesh, ///< `_listPoint` 와 `_listIndex`(비었으면 `_meshCollision`)의 삼각형이다. Static 과 Kinematic 바디만 쓸 수 있다(움직이는 메시 충돌은 백엔드가 막는다).
         Count,
     };
 
@@ -66,6 +68,14 @@ namespace sw
             uint32  _count{ 0 };
         };
 
+        /** @brief 셰이프의 점과 삼각형을 보는 창입니다. 서술자 자신의 것이거나, 충돌 에셋에서 왔으면 그 에셋을 붙들고 가리킵니다. */
+        struct Geometry
+        {
+            span<const float3>                   _listPoint;
+            span<const uint32>                   _listIndex;
+            shared_ptr<const MeshCollisionAsset> _pAsset; ///< 에셋에서 왔을 때만 있다
+        };
+
         PROPERTY( Tooltip = "Shape type" )
         PhysicsShapeType3D _type{ PhysicsShapeType3D::Box };
         PROPERTY( Tooltip = "Box half size", Units = m, Meta = "Shape=Box, ShapeSelector=_type, ShapeCenter=_localPosition, ShapeRotation=_localRotation, ShapeScale=Physics" )
@@ -83,16 +93,16 @@ namespace sw
         vector<float3> _listPoint;
         PROPERTY( Tooltip = "Triangle mesh: three vertex indices per triangle" )
         vector<uint32> _listIndex;
-        /** @brief 볼록 껍질 · 삼각 메시를 채울 메시 에셋입니다. 점을 직접 적지 않았을 때만 쓴다(`PhysicsMeshShapeCache`). 메시 로컬 좌표가 셰이프 로컬이다. */
-        PROPERTY( Tooltip = "Convex hull / triangle mesh: .mesh asset to fill the points from when _listPoint is empty" )
-        AssetRef<MeshAssetFormat> _meshPath;
-        /** @brief `_meshPath` 메시에서 이 이름의 구간 삼각형만 씁니다(비었으면 메시 전체). 오브젝트 여럿의 기하를 파일 하나에 담는 쿠킹 산출물(씬의 구운 길 메시)이 쓴다. */
-        PROPERTY( Tooltip = "Convex hull / triangle mesh: only this mesh section of _meshPath (empty: the whole mesh)" )
+        /** @brief 볼록 껍질 · 삼각 메시를 채울 충돌 에셋입니다(임포트 · 쿠킹이 메시에서 미리 만든다). 점을 직접 적지 않았을 때만 쓴다. 메시 로컬 좌표가 셰이프 로컬이다. */
+        PROPERTY( Tooltip = "Convex hull / triangle mesh: .meshcollision asset to fill the points from when _listPoint is empty" )
+        AssetRef<MeshCollisionAsset> _meshCollision;
+        /** @brief 삼각 메시가 `_meshCollision` 에서 이 이름의 구간 삼각형만 씁니다(비었으면 전체). 오브젝트 여럿의 기하를 파일 하나에 담는 쿠킹 산출물(씬의 구운 길)이 쓴다. 볼록 껍질은 점 전부를 감싼다. */
+        PROPERTY( Tooltip = "Triangle mesh: only this section of _meshCollision (empty: the whole mesh)" )
         hashed_string _meshSection{};
         PROPERTY( Tooltip = "Physics material name (empty: the body's material)", NameSource = PhysicsMaterial )
         hashed_string _material{};
 
-        /// .cpp 에 둔다 — `AssetRef<MeshAssetFormat>` 의 칸이 만들어지는 곳만 메시 형식을 알면 되어(AssetRef.h 머리말) 이 헤더가 메시 헤더 사슬을 끌어오지 않는다.
+        /// .cpp 에 둔다 — `AssetRef<MeshCollisionAsset>` 의 칸이 만들어지는 곳만 충돌 에셋을 알면 되어(AssetRef.h 머리말) 이 헤더가 캐시 헤더 사슬을 끌어오지 않는다.
         PhysicsShapeDesc3D();
 
         /**
@@ -107,6 +117,11 @@ namespace sw
         [[nodiscard]] optional<float32> findCoreHalfLength() const;
         /** @brief 부피와 그 부피를 나눠 받는 점입니다(구는 하나, 캡슐은 위아래 둘, 상자 · 볼록 껍질은 긴 두 축으로 넷, 삼각 메시는 없음). */
         [[nodiscard]] VolumeSamples makeVolumeSamples() const;
+        /**
+         * @brief 점과 삼각형을 받습니다. 점을 직접 적었거나 `_meshCollision` 이 비었으면 자신의 것이고, 아니면 충돌 에셋의 것입니다. 바디를 만드는 백엔드가 부릅니다.
+         * @details 씬 미리 읽기가 에셋을 쥐고 있으면 파일을 읽지 않는다. 읽지 못했거나 구간에 삼각형이 없으면 오류를 남기고 빈 창이다.
+         */
+        [[nodiscard]] Geometry loadGeometry() const;
         /** @brief 셰이프 자세 @p frame 에 와이어프레임 선을 그립니다. */
         void drawWireframe( IPhysicsDebugRenderer& renderer, const RigidTransform& frame, const float4& color ) const;
         /** @brief 부피 없는 삼각형 면인가입니다. 움직이는(Dynamic) 바디와 질의 모양으로 쓰지 못하고, 기하는 `_listIndex` 의 삼각형입니다. */

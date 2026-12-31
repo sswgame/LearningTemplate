@@ -124,19 +124,22 @@ namespace sw::editor
         PROPERTY()
         uint8 _bImportMaterials : 1; ///< glTF 머티리얼을 모델 옆 머티리얼로 옮긴다(VRM 툰 머티리얼은 늘 옮긴다). 끄면 머티리얼 색을 정점에 굽고 머티리얼 파일을 쓰지 않는다
         PROPERTY()
-        uint8                  _bPartialSkeleton : 1; ///< 다른 스켈레톤의 일부인 복장 · 소품 모델이다 — 스켈레톤을 부품으로 선언한다(`Skeleton::isPartial`)
-        [[maybe_unused]] uint8 _reserved         : 4;
+        uint8 _bPartialSkeleton : 1; ///< 다른 스켈레톤의 일부인 복장 · 소품 모델이다 — 스켈레톤을 부품으로 선언한다(`Skeleton::isPartial`)
+        PROPERTY()
+        uint8                  _bMeshCollision : 1; ///< `.mesh` 옆에 충돌 기하 `.meshcollision` 을 쓴다(스킨 없는 메시만 — 셰이프의 `_meshCollision` 이 읽는다)
+        [[maybe_unused]] uint8 _reserved       : 3;
 
         ModelImportRule()
             : _bImportAnimations{ SW_TRUE }
             , _bImportAttachments{ SW_TRUE }
             , _bImportMaterials{ SW_TRUE }
             , _bPartialSkeleton{ SW_FALSE }
+            , _bMeshCollision{ SW_FALSE }
             , _reserved{ 0 }
         {
         }
 
-        /** @brief 원본 해시에 섞을 애니메이션과 부착 규칙의 문자열입니다. 규칙만 바꿔도 다시 임포트하게 합니다. */
+        /** @brief 원본 해시에 섞을 애니메이션 · 부착 · 충돌 규칙의 문자열입니다. 규칙만 바꿔도 다시 임포트하게 합니다. */
         string makeAnimationHashText() const;
         /** @brief 원본 해시에 섞을 파쇄 규칙의 문자열입니다. 파쇄가 없으면 빈 문자열입니다. */
         string makeFractureHashText() const;

@@ -268,7 +268,7 @@ namespace sw::editor
          * @return 이미지 폴더를 훑지 못하면 false 입니다. 모델 원본이 아니거나 이미지 폴더가 그대로면 더할 것이 없다(true).
          */
         [[nodiscard]] static bool collectImageMoves( const AbsolutePath& oldSourcePath, const AbsolutePath& newSourcePath, vector<pair<AbsolutePath, AbsolutePath>>& outListMove );
-        /** @brief 결과 파일(`.mesh` · `.fracture` · 옆 폴더와 형식 폴더의 파일 · 꺼낸 이미지 원본)을 모읍니다(결과 해시 · DDC 덩어리 · 고아 거두기). */
+        /** @brief 결과 파일(`.mesh` · `.fracture` · `.meshcollision` · 옆 폴더와 형식 폴더의 파일 · 꺼낸 이미지 원본)을 모읍니다(결과 해시 · DDC 덩어리 · 고아 거두기). */
         static void collectImportedFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath );
 
     private:

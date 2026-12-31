@@ -22,6 +22,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
+#include "Engine/World/Physics/Collision/MeshCollisionAsset.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
@@ -136,26 +137,37 @@ namespace sw
             }
 
             /**
-             * @brief 쿠킹 변환의 오브젝트 고치기입니다. 길 컴포넌트에 구운 메시 @p outputID 와 구간을 적고, 같은 오브젝트의 스플라인에 정적 삼각 메시 충돌(`SplineRoadCollision`)을 붙입니다.
+             * @brief 쿠킹 변환의 오브젝트 고치기입니다. 길 컴포넌트에 구운 메시 @p outputID 와 구간을 적습니다.
              * @details 메시 컴포넌트의 메시는 적지 않는다 — 쿠킹이 상태를 되읽을 때 아직 없는 파일을 읽게 된다. 길이 시작할 때 건다(`SplineRoadComponent::onBeginPlay`).
              * @return 길이 없으면 `Unchanged`, 스플라인이 없거나 칸을 쓰지 못하면 오류를 남기고 `Failed` 입니다.
              */
             static ChangeResult bakeObject( GameObject& object, uint64 key, string_view outputID )
             {
-                using Internal                   = SplineRoadBuilderInternal;
                 SplineRoadComponent* const pRoad = object.getComponent<SplineRoadComponent>();
                 if ( pRoad == nullptr )
                     return ChangeResult::Unchanged;
-                SplineComponent* const pSpline  = object.getComponent<SplineComponent>();
-                const hashed_string    section  = SplineRoadBuilder::makeBakedSectionName( key );
-                const bool             bWritten = pSpline != nullptr && PropertySerializer::applyPropertyText( *pRoad, hashed_string( "_bakedMesh" ), outputID ) && PropertySerializer::applyPropertyText( *pRoad, hashed_string( "_bakedSection" ), section.view() );
+                const SplineComponent* const pSpline  = object.getComponent<SplineComponent>();
+                const hashed_string          section  = SplineRoadBuilder::makeBakedSectionName( key );
+                const bool                   bWritten = pSpline != nullptr && PropertySerializer::applyPropertyText( *pRoad, hashed_string( "_bakedMesh" ), outputID ) && PropertySerializer::applyPropertyText( *pRoad, hashed_string( "_bakedSection" ), section.view() );
                 if ( bWritten == false )
                 {
                     SW_LOG_ERROR_ID( "SplineRoadBuilder.RoadNotTransformed", "Spline road cook: the road on '%#' has no SplineComponent or its baked fields could not be written", object.getName().c_str() );
                     return ChangeResult::Failed;
                 }
+                return ChangeResult::Changed;
+            }
 
-                // 충돌은 구운 메시의 이 길 구간이다. 길 메시는 스플라인 로컬이라 스플라인에 그대로(로컬 0) 붙인다.
+            /**
+             * @brief 길 충돌 쿠킹 변환의 오브젝트 고치기입니다. 길이 있는 오브젝트의 스플라인에 충돌 에셋 @p outputID 의 이 길 구간을 쓰는 정적 삼각 메시 충돌(`SplineRoadCollision`)을 붙입니다.
+             * @return 길이 없으면 `Unchanged`, 스플라인이 없거나 붙이지 못하면 오류를 남기고 `Failed` 입니다.
+             */
+            static ChangeResult bakeCollisionObject( GameObject& object, uint64 key, string_view outputID )
+            {
+                using Internal = SplineRoadBuilderInternal;
+                if ( object.getComponent<SplineRoadComponent>() == nullptr )
+                    return ChangeResult::Unchanged;
+
+                // 길 메시는 스플라인 로컬이라 스플라인에 그대로(로컬 0) 붙인다.
                 // 변환을 다시 걸면(같은 오브젝트를 두 번 굽기) 앞서 더한 충돌을 고쳐 쓴다. 다른 강체가 이미 있으면 한 오브젝트에 바디가 둘이 되어 거절한다.
                 RigidBodyComponent* pBody      = nullptr;
                 bool                bOtherBody = false;
@@ -181,11 +193,12 @@ namespace sw
                 pBody->setComponentName( hashed_string( Internal::kCollisionComponentName ) );
                 pBody->setBodyType( PhysicsBodyType::Static );
                 PhysicsShapeDesc3D shape;
-                shape._type        = PhysicsShapeType3D::TriangleMesh;
-                shape._meshPath    = AssetRef<MeshAssetFormat>( outputID );
-                shape._meshSection = section;
+                shape._type          = PhysicsShapeType3D::TriangleMesh;
+                shape._meshCollision = AssetRef<MeshCollisionAsset>( outputID );
+                shape._meshSection   = SplineRoadBuilder::makeBakedSectionName( key );
                 pBody->setShapes( { shape } );
-                if ( pBody->attachToComponent( pSpline, AttachRule::KeepRelative ) == false )
+                SplineComponent* const pSpline = object.getComponent<SplineComponent>();
+                if ( pSpline == nullptr || pBody->attachToComponent( pSpline, AttachRule::KeepRelative ) == false )
                 {
                     SW_LOG_ERROR_ID( "SplineRoadBuilder.CollisionNotAttached", "Spline road cook: the road collision of '%#' could not be attached to its spline", object.getName().c_str() );
                     return ChangeResult::Failed;
@@ -193,11 +206,14 @@ namespace sw
                 return ChangeResult::Changed;
             }
 
-            /** @brief 쿠킹 변환의 곁 출력입니다. 쿠킹본 하나의 길을 모두 지어 파일 하나에 씁니다. 길이 없으면 건너뛰고, 지을 수 없는 길이 있으면 오류다. */
-            static CookOutputResult writeBakedMesh( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
+            /**
+             * @brief 쿠킹본 하나의 길을 모두 지어 @p outBaked 하나로 잇습니다. 메시와 충돌의 곁 출력이 함께 부릅니다(같은 메시에서 나와 구간이 어긋나지 않는다).
+             * @return 길이 있으면 `Written`(파일은 부른 쪽이 쓴다), 없으면 `Skipped`, 지을 수 없는 길이 있으면 오류를 남기고 `Failed` 입니다.
+             */
+            static CookOutputResult buildBakedRoads( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath, MeshAssetData& outBaked )
             {
                 using Internal = SplineRoadBuilderInternal;
-                MeshAssetData baked{};
+                outBaked       = MeshAssetData{};
                 for ( const SceneCookObject& object : listObject )
                 {
                     const SplineRoadComponent* const pRoad   = object._pObject->getComponent<SplineRoadComponent>();
@@ -211,10 +227,18 @@ namespace sw
                                          outputPath.str() );
                         return CookOutputResult::Failed;
                     }
-                    Internal::appendRoad( road, SplineRoadBuilder::makeBakedSectionName( object._key ), baked );
+                    Internal::appendRoad( road, SplineRoadBuilder::makeBakedSectionName( object._key ), outBaked );
                 }
-                if ( baked._listSection.empty() )
-                    return CookOutputResult::Skipped;
+                return outBaked._listSection.empty() ? CookOutputResult::Skipped : CookOutputResult::Written;
+            }
+
+            /** @brief 쿠킹 변환의 곁 출력입니다. 쿠킹본의 길 전부를 메시 하나에 씁니다. 길이 없으면 건너뜁니다. */
+            static CookOutputResult writeBakedMesh( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
+            {
+                MeshAssetData          baked{};
+                const CookOutputResult built = buildBakedRoads( listObject, outputPath, baked );
+                if ( built != CookOutputResult::Written )
+                    return built;
                 if ( MeshAssetFormat::saveToFile( outputPath, baked ) == false )
                 {
                     SW_LOG_ERROR_ID( "SplineRoadBuilder.MeshNotWritten", "Spline road cook failed to write '%#'", outputPath.str() );
@@ -222,6 +246,21 @@ namespace sw
                 }
                 SW_LOG_INFO_ID( "SplineRoadBuilder.Baked", "Cooked spline roads '%#' (%# sections, %# triangles)", outputPath.str(), static_cast<uint32>( baked._listSection.size() ),
                                 static_cast<uint32>( baked._listIndex.size() / 3 ) );
+                return CookOutputResult::Written;
+            }
+
+            /** @brief 길 충돌 쿠킹 변환의 곁 출력입니다. 구운 길 메시의 정점을 미리 합쳐 충돌 에셋 하나에 씁니다(첫 바디가 메시를 읽고 합치지 않는다). 길이 없으면 건너뜁니다. */
+            static CookOutputResult writeBakedCollision( const vector<SceneCookObject>& listObject, const AbsolutePath& outputPath )
+            {
+                MeshAssetData          baked{};
+                const CookOutputResult built = buildBakedRoads( listObject, outputPath, baked );
+                if ( built != CookOutputResult::Written )
+                    return built;
+                if ( MeshCollisionAsset::makeFromMesh( baked ).saveToFile( outputPath ) == false )
+                {
+                    SW_LOG_ERROR_ID( "SplineRoadBuilder.CollisionNotWritten", "길 쿠킹이 충돌 에셋 '%#' 을 쓰지 못했다", outputPath.str() );
+                    return CookOutputResult::Failed;
+                }
                 return CookOutputResult::Written;
             }
 
@@ -417,6 +456,8 @@ namespace sw
         const ISplineRoadPreview::AutoRegister s_splineRoadPreviewAutoRegister{ &s_splineRoadPreview };
         const SceneCookProcessorAutoRegister   s_splineRoadCookAutoRegister{ SplineRoadBuilder::kCookTransform, SplineRoadBuilder::kBakedMeshSuffix, "SplineRoadComponent", &SplineRoadBuilderInternal::bakeObject,
                                                                              &SplineRoadBuilderInternal::writeBakedMesh };
+        const SceneCookProcessorAutoRegister   s_splineRoadCollisionCookAutoRegister{ SplineRoadBuilder::kCollisionCookTransform, SplineRoadBuilder::kBakedCollisionSuffix, "SplineRoadComponent",
+                                                                                      &SplineRoadBuilderInternal::bakeCollisionObject, &SplineRoadBuilderInternal::writeBakedCollision };
         // 대상 타입이 길인 까닭: 프리팹 부품은 이 이름이 상태 글에 있을 때만 짓는다. 깎는 길이 없는 지형 부품은 바꿀 것이 없다.
         const SceneCookProcessorAutoRegister s_terrainLayerCookAutoRegister{ SplineRoadBuilder::kTerrainCookTransform, SplineRoadBuilder::kCookedHeightfieldSuffix, "SplineRoadComponent",
                                                                              &SplineRoadBuilderInternal::bakeTerrainObject, &SplineRoadBuilderInternal::writeCookedHeightfield };
