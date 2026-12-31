@@ -6,6 +6,8 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogPolicy.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunner.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
@@ -120,6 +122,48 @@ SW_TEST_CASE( AutomationRunnerStepsTest, AdvanceSimulationWaitsForTheLoadingScre
         SW_EXPECT_TRUE( run.isReady() );
         SW_EXPECT_EQUAL( 1u, run.getRunner().getFrameIndex() );
     }
+}
+
+// 구간 도중에 열린 로딩 화면(씬 전환)의 프레임도 게임이 멈춰 있어 세지 않는다. 변이: 구간의 첫 프레임만 보면 둘째 프레임이 세어진다.
+SW_TEST_CASE( AutomationRunnerStepsTest, LoadingScreenOpenedInsideAnAdvanceIsNotCounted )
+{
+    RunnerUnderLoadingScreen run( "<AdvanceSimulation frames=\"4\" render=\"true\"/><Screenshot file=\"a.ppm\" stability=\"None\"/>" );
+    SW_REQUIRE_TRUE( run.isReady() );
+    (void)run.runFrame( false );
+    (void)run.runFrame( false );
+    SW_REQUIRE_EQUAL( 2u, run.getRunner().getFrameIndex() );
+    (void)run.runFrame( true );
+    (void)run.runFrame( true );
+    SW_EXPECT_EQUAL( 2u, run.getRunner().getFrameIndex() );
+    (void)run.runFrame( false );
+    SW_EXPECT_EQUAL( 3u, run.getRunner().getFrameIndex() );
+}
+
+/**
+ * @brief [AutomationRunnerStepsTest] 상태를 바꾸는 단계와 같은 프레임에 적은 렌더 감시 값은 한 프레임을 그린 뒤 읽고, 그동안 게임 시간은 멈춘다. 읽기만 하는 단계 뒤에서는 바로 읽는다
+ * @details 변이: 바로 읽으면 바뀌기 전 패킷의 표본으로 판정하고, 시간을 멈추지 않으면 그 길만 게임이 한 걸음 앞선다(advance_simulation 의 두 길 해시).
+ */
+SW_TEST_CASE( AutomationRunnerStepsTest, DrawnWatchIsReadAfterTheChangeIsDrawn )
+{
+    const GameTimeScaleSubsystem& timeScale = engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>();
+    {
+        RunnerUnderLoadingScreen run( "<Variable name=\"gv_scenarioWallScale\" value=\"1\"/><Expect watch=\"Render.PresentedFrames\" atLeast=\"0\"/>"
+                                      "<AdvanceSimulation frames=\"2\"/>" );
+        SW_REQUIRE_TRUE( run.isReady() );
+        (void)run.runFrame( false );
+        SW_REQUIRE_TRUE( run.isReady() );
+        SW_EXPECT_EQUAL( 0u, run.getRunner().getFrameIndex() );
+        SW_EXPECT_TRUE( timeScale.isPaused() );
+        SW_EXPECT_TRUE( run.getRunner().needsRenderedFrame() ); // 바뀐 상태를 실은 패킷까지 그린 값을 읽는다
+        (void)run.runFrame( false );
+        SW_EXPECT_EQUAL( 1u, run.getRunner().getFrameIndex() );
+        SW_EXPECT_FALSE( timeScale.isPaused() );
+    }
+    RunnerUnderLoadingScreen readOnly( "<Expect watch=\"Render.PresentedFrames\" atLeast=\"0\"/><AdvanceSimulation frames=\"2\"/>" );
+    SW_REQUIRE_TRUE( readOnly.isReady() );
+    (void)readOnly.runFrame( false );
+    SW_EXPECT_EQUAL( 1u, readOnly.getRunner().getFrameIndex() );
+    SW_EXPECT_FALSE( timeScale.isPaused() );
 }
 
 // 값이 하나도 없는 sequence 는 거칠 값이 없어 실행에서 늘 통과했다. 읽기에서 져야 한다.

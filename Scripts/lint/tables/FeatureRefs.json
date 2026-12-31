@@ -12,8 +12,6 @@
         "Editor.CharacterEditorBodyDataSerializeMicros": "시간 값이라 기기 · 부하에 따라 달라 시나리오 값으로 판정하지 않는다. 몸 데이터 문서를 글로 굳히는 비용(되돌리기 단계 · 저장 때 한 번)은 벤치 BodyDataEditBench.HeldDragCost 가 잰다. character_body_edit 시나리오는 몸 데이터 파일을 고치지 않아 이 값이 0 이다",
         "Editor.CharacterEditorPenetrationMarks": "관통 점은 피팅 데이터가 겹치는 차림에서만 찍힌다(character_editor 시나리오 주석) - 겹치는 데이터가 테스트 팩에 없다",
         "SocketPartPoolSubsystem.TakeHits": "재스폰이 있어야 오른다. 카운터 자체는 단위 테스트(SocketPartPoolTest)가 본다",
-        "Render.StillFrames": "렌더 정착의 진단 값 - 사진 단계가 정착 조건(RenderTemporalAccumulation)을 기다리고, 갱신 규칙은 단위 테스트 RenderConvergenceTest 가 본다",
-        "Render.ExposureErrorEv": "렌더 정착의 진단 값 - 사진 단계가 정착 조건(RenderAutoExposure)을 기다리고, 갱신 규칙은 단위 테스트 RenderConvergenceTest 가 본다",
         "Scene.ComponentTickMs": "시간 값이라 기기 · 부하에 따라 달라 시나리오 값으로 판정하지 않는다. 재료인 프로파일러 구간은 단위 테스트 ComponentTickTimeTest 가 보고, 통합 측정이 틱 주기 등급을 정할 때 읽는다",
         "Scene.ComponentTickShare": "시간 비율이라 기기 · 부하에 따라 달라 시나리오 값으로 판정하지 않는다. 통합 측정이 틱 주기 등급(`Component::kTickInterval`)을 정할 때 읽는다"
     },

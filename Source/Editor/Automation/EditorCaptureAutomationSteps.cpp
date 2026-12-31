@@ -201,7 +201,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_AUTOMATION_STEP( editorCaptureUI, "CaptureEditorUI", &EditorCaptureAutomationStepsInternal::runCapture, AutomationStepSchema::of<EditorCaptureParams>( &EditorScenarioStepValidation::validateCapture ), AutomationStepDesc{}.withStepReadiness( &EditorCaptureAutomationStepsInternal::waitForCapture ).withWallBudget( EditorScenarioStepValidation::kCaptureWallSeconds ), Render );
+    SW_AUTOMATION_STEP( editorCaptureUI, "CaptureEditorUI", &EditorCaptureAutomationStepsInternal::runCapture, AutomationStepSchema::of<EditorCaptureParams>( &EditorScenarioStepValidation::validateCapture ), AutomationStepDesc{}.withReadOnly().withStepReadiness( &EditorCaptureAutomationStepsInternal::waitForCapture ).withWallBudget( EditorScenarioStepValidation::kCaptureWallSeconds ), Render );
 } // namespace sw::editor
 
 namespace sw

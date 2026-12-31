@@ -44,6 +44,7 @@ from verify.golden_review import (REPLAY_SCRIPT, REQUEST_VARIABLE, Region, Rende
                                   find_shot_path, format_report, make_regen_command, make_row, read_golden_source, read_ppm, record_mismatched_goldens, reduce_box,
                                   resolve_golden, run_replay, to_golden_path, write_png)  # noqa: E402
 from verify.verify_record import PARENT_REPORT_NAME, ingest, open_database  # noqa: E402
+from verify import scenario_bisect  # noqa: E402
 from verify.scenario_bisect import SequenceResult, find_determinism_problems, list_stage_output_folders, make_sequence_command, make_stage_runs, takes_compared_photo  # noqa: E402
 from verify.scenario_bisect import (bisect_stages, choose_split_chain_stages, describe_code_change, describe_result, describe_stage_failures, describe_stage_skip,
                                      find_first_bad_step, find_latest_per_backend_folder, list_advance_steps, minimize_stages, read_backend_chain_order,
@@ -344,6 +345,29 @@ class ScenarioDeterminismTest(unittest.TestCase):
         self.assertTrue(takes_compared_photo('<Scenario name="a"><Screenshot file="a.ppm"/></Scenario>'))
         self.assertFalse(takes_compared_photo('<!-- `<Screenshot>` 은 주 출력만 담는다 -->\n<Scenario name="a"><CaptureEditorUI file="a.png"/></Scenario>'))
         self.assertFalse(takes_compared_photo('<Scenario name="a"><ExpectImagesDiffer first="a.png" second="b.png"/></Scenario>'))
+
+    def run_determinism_command(self, scenario_text: str) -> tuple[int, str, int]:
+        """`scenario-bisect <체인> <단계> --determinism` 을 가짜 앱으로 돌린 (종료 코드, 출력, 앱을 띄운 횟수)."""
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            write_fixture_file(root / "stage.scenario.xml", scenario_text)
+            app = FakeApp(root / "out", [b"x", b"x"])
+            output = io.StringIO()
+            with mock.patch.multiple(scenario_bisect, REPO=root, make_scenario_path=lambda path: path, require_preset_build=mock.DEFAULT, make_run_report_folder=mock.DEFAULT,
+                                     make_runner=lambda *arguments: lambda list_stage: app.run(["target"] * len(list_stage))), \
+                 mock.patch.multiple(scenario_bisect.app_run, find_chain_command=lambda *arguments: ["App"], read_chain_stages=lambda command: ["stage.scenario.xml"]), \
+                 redirect_stdout(output):
+                exit_code = scenario_bisect.ScenarioBisectCommand.main(["chain", "stage", "--determinism"])
+            return exit_code, output.getvalue(), app.launches
+
+    def test_command_does_not_launch_a_stage_without_compared_photos(self) -> None:
+        """손으로 부른 판정도 주기 검증처럼 사진 단계로 먼저 가린다 — 견줄 사진이 없는 `ui_capture` 가 "앞 단계에 따라 다르다" 로 졌다."""
+        exit_code, output, launches = self.run_determinism_command('<Scenario name="stage"><CaptureEditorUI file="a.png"/></Scenario>')
+        self.assertEqual((exit_code, launches), (0, 0))
+        self.assertIn("결정성 비교 대상이 아니다", output)
+        self.assertNotIn("앞 단계에 따라 다르다", output)
+        exit_code, output, launches = self.run_determinism_command('<Scenario name="stage"><Screenshot file="a.ppm"/></Scenario>')
+        self.assertEqual((exit_code, launches), (0, 1), output)
 
     def test_skipped_scenario_passes_with_its_reason(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

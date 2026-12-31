@@ -46,6 +46,7 @@ namespace sw
     {
         None,
         Measured,    ///< 시간 · 메모리처럼 실행마다 · 백엔드마다 다른 값. `<Record>` 의 백엔드 비교에서 빠지고 보고 · 이력에만 남는다(언리얼 Gauntlet 도 성능 수치는 판정하지 않고 보고로 낸다)
+        GameClock,   ///< 그린 값이지만 게임 시계가 정한다(`Render.ExposureAdaptation`). 그리며 기다리는 대기에도 배속을 건다 — 그린 프레임 수가 정하는 값에 적으면 기다림만 길어진다
         RenderStable ///< 사진 앞 렌더 정착을 이루는 값(`Assets.Pending`). 시나리오 시작 검사가 이 값을 기다리는 단계를 정착 단계로 센다
     };
 
@@ -191,6 +192,8 @@ namespace sw
         bool                 _bWallClock{};   ///< 값이 엔진 프레임이 아니라 바깥 일(자식 프로세스 · 컴파일러 · OS 파일 감시)을 따라 바뀝니다 — `WaitUntil` 은 `timeoutWall` 만 받는다.
         /// 측정값(시간 · 메모리)이라 실행마다 · 백엔드마다 다르다. `<Record>` 의 `measured` 칸이 참이고 백엔드 비교(`findRecordMismatches`)는 이름만 본다.
         bool _bMeasured{ false };
+        /// 게임 시계가 정하는 그린 값이다(`AutomationWatchTrait::GameClock`) — 이 값의 `<WaitUntil>` 은 호스트 프레임을 그리면서 게임 걸음을 묶는다(`AutomationRunner::shouldHoldForCondition`)
+        bool _bGameClock{ false };
         /// 사진 앞 렌더 정착을 이루는 값이다(`AutomationWatchTrait::RenderStable`, 예 `Assets.Pending`). 이 값을 기다리는 단계를 시작 검사가 정착 차례에 세고, 실행기는 그 대기에서 등장 디더를 끝내고(`AutomationRunner::finishAppearDither`) 게임 시간을 멈춘다(`holdGameTimeUntilAssetsReady`)
         bool _bRenderStableOrder{ false };
 
@@ -204,6 +207,7 @@ namespace sw
         {
             AutomationWatchRegistration registration = makeNamed( pName, pTooltip, source );
             registration._bMeasured                  = trait == AutomationWatchTrait::Measured;
+            registration._bGameClock                 = trait == AutomationWatchTrait::GameClock;
             registration._bRenderStableOrder         = trait == AutomationWatchTrait::RenderStable;
             if constexpr ( std::is_invocable_v<decltype( TFunction ), const SceneIterationKey&, const GameObjectManager*, float64&> ||
                            std::is_invocable_v<decltype( TFunction ), const SceneIterationKey&, const GameObjectManager*, AutomationWatchValue&> )
