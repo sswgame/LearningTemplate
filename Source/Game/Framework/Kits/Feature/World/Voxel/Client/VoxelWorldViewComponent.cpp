@@ -155,7 +155,7 @@ namespace sw
             }
         }
         _chunkViews.endCollect();
-        _chunkViews.flush( manager, [this, &manager, &director]( size_t chunkIndex, int32 shownCountX )
+        _chunkViews.flush( getSpawnBudget(), manager, [this, &manager, &director]( size_t chunkIndex, int32 shownCountX )
         {
             const int32 index = static_cast<int32>( chunkIndex );
             return spawnChunk( manager, director, index % shownCountX, index / shownCountX );
@@ -240,7 +240,7 @@ namespace sw
             _mobViews.show( index, listMob[index]._spawnID );
         }
         _mobViews.endCollect();
-        _mobViews.flush( manager, [this, &manager]( size_t, uint32 )
+        _mobViews.flush( getSpawnBudget(), manager, [this, &manager]( size_t, uint32 )
         {
             GameObject* const pObject = PrefabCache::spawnInScene( manager, _mobPrefab.path(), SpawnLifetime::Derived, "VoxelMob" );
             return pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};
@@ -261,7 +261,7 @@ namespace sw
         if ( cart.isPlaced() )
             _cartViews.show( 0, 1u );
         _cartViews.endCollect();
-        _cartViews.flush( manager, [this, &manager]( size_t, uint32 )
+        _cartViews.flush( getSpawnBudget(), manager, [this, &manager]( size_t, uint32 )
         {
             GameObject* const pObject = PrefabCache::spawnInScene( manager, _cartPrefab.path(), SpawnLifetime::Derived, "VoxelRailCart" );
             return pObject != nullptr ? pObject->getHandle() : GameObjectHandle{};

@@ -235,7 +235,7 @@ namespace sw
          * @details 언리얼 `FPreviewScene` · 유니티 `PreviewRenderUtility` 자리입니다. 씬마다 오브젝트 매니저와 씬 범위
          *          (`GameObjectManager::getSceneScope`)가 따로라 서비스(물리 · 오디오 · 내비)도 월드마다 하나씩입니다.
          *          틱은 `updatePreviewScenes` 가 정책대로 하고, 월드 플레이 상태(`setScenePlaying`)는 따르지 않습니다(`ScenePreviewPolicy::_bPlay` 가 따로 정한다).
-         *          렌더 쪽이 걸려 있으면(`setRenderBinding`) 다른 씬과 같이 `applyScene` · `applySceneDefaults` 가 기본 머티리얼 · 카메라를 겁니다 — 미리보기 창은 곧바로 그리기 때문입니다.
+         *          렌더 쪽이 걸려 있으면(`setRenderBinding`) 다른 씬과 같이 `applyScene` 이 기본 머티리얼 · 카메라를 겁니다. 기본 머티리얼은 렌더러가 프레임마다 제 몫만큼 올리므로 처음 몇 프레임은 그려지지 않을 수 있습니다.
          *          그림은 호스트가 이 씬의 키로 뷰를 요청할 때만 나옵니다(`PreviewSceneView` · `RenderPacketBuilder::populateScenePreviews`).
          * @return 만든 씬. 매니저가 소유하며 `destroyPreviewScene` 이나 `shutdownSubsystem` 이 내립니다.
          */

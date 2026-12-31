@@ -39,5 +39,6 @@ namespace sw
 
     private:
         unordered_map<hashed_string, PrefabViewPool> _mapBatch;
+        GameModeViewComponent*                       _pBudgetView{ nullptr }; ///< 안의 묶음이 스폰 시간을 나눠 쓰는 뷰
     };
 } // namespace sw

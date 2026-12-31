@@ -80,7 +80,7 @@ namespace sw
     private:
         /** @brief 세운 모습을 모두 지웁니다(플레이 끝 · 다시 세울 때). 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
         void despawnViews( GameObjectManager& manager );
-        /** @brief 틱 뒤 게임 스레드: 보일 유닛과 세운 모습을 비교해 바뀐 슬롯만 다시 세웁니다. 처음이면 절벽도 놓습니다. */
+        /** @brief 틱 뒤 게임 스레드: 보일 유닛과 세운 모습을 비교해 바뀐 슬롯만 다시 세우고, 아직 놓지 않은 절벽 · 물을 놓습니다. 모두 이번 프레임의 스폰 예산 안에서 하고 남은 것은 다음 프레임이 잇는다. */
         void updateViews( GameObjectManager& manager, const RTSGameModeComponent& director );
         /** @brief 모델 표를 받아 유닛 카탈로그와 서로 같은 id 를 가지는지 보고, 모델을 워커로 미리 읽게 합니다. 어긋난 것은 모두 오류로 남기고 false 입니다. */
         [[nodiscard]] bool loadUnitModels( const RTSGameModeComponent& director );
@@ -115,10 +115,12 @@ namespace sw
         PROPERTY( NoSave )
         uint8 _bModelsChecked : 1;
         PROPERTY( NoSave )
-        uint8 _bModelsValid : 1;
+        uint8                  _bModelsValid : 1;
+        [[maybe_unused]] uint8 _reserved     : 6;
         PROPERTY( NoSave )
-        uint8                  _bCliffsSpawned : 1;
-        [[maybe_unused]] uint8 _reserved       : 5;
+        int32 _spawnedCliffTileCount; ///< 절벽을 세운 칸 수(y × 너비 + x 차례) — 스폰 예산이 닳은 자리에서 다음 프레임이 잇는다
+        PROPERTY( NoSave )
+        int32 _spawnedWaterTileCount; ///< 물을 세운 칸 수(같은 차례)
         PROPERTY( Required, Category = "Look", DisplayName = "Player Colors", Tooltip = "Tint of each player's units by player number (multiplies the kit's white body); a match needs one for every player" )
         vector<SRGBColor> _listPlayerColor{};
         PROPERTY( Required, Category = "Look", DisplayName = "Neutral Color", Tooltip = "Tint of units no player owns" )

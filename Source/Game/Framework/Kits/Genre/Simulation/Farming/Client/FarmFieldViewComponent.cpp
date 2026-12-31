@@ -129,7 +129,8 @@ namespace sw
         const string& findGrowingModel( const hashed_string& cropID, int32 stage ) const;
         /** @brief 작물 모델 표(씬 데이터)가 디렉터의 카탈로그와 맞는지 봅니다. 다르면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateModels( const FarmGameModeComponent& director ) const;
-        void               spawnField( GameObjectManager& manager, const FarmGameModeComponent& director );
+        /** @brief 아직 세우지 않은 칸을 이번 프레임의 스폰 예산만큼 세웁니다. */
+        void spawnField( GameObjectManager& manager, const FarmGameModeComponent& director );
         /** @brief 프리팹 하나를 스폰하고 걷을 목록에 넣습니다. 프리팹을 읽지 못하면 nullptr 입니다. */
         GameObject* spawnTile( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName );
         /** @brief 흙과 작물 모습 인스턴스, 작물 메시를 미리 로드합니다(뷰가 워커에서 파일을 읽지 않게 합니다). */
@@ -169,7 +170,7 @@ namespace sw
         float32 _soilTop{ 0.08f };
 
         PROPERTY( NoSave )
-        uint8 _bSpawned : 1; ///< 칸 오브젝트가 서 있다
+        uint8 _bSpawned : 1; ///< 표를 검사하고 칸 목록을 만들었다(오브젝트는 `_spawnedTileCount` 까지 섰다)
         PROPERTY( NoSave )
         uint8                  _bRejected : 1; ///< 작물 모델 표가 틀려 세우지 않는다(`validateModels`)
         [[maybe_unused]] uint8 _reserved  : 6;
@@ -177,6 +178,8 @@ namespace sw
         vector<GameObjectHandle> _listTileObject; ///< 세운 칸 오브젝트(흙 · 작물) — 걷을 목록
         PROPERTY( NoSave )
         vector<TileView> _listTileView; ///< 칸 번호(`GridTopology::toIndex`) 차례
+        PROPERTY( NoSave )
+        int32 _spawnedTileCount; ///< 오브젝트를 세운 칸 수(`_listTileView` 차례)
         PROPERTY( NoSave )
         MaterialTintCache _tintCache; ///< 흙과 작물 색(같은 색은 나눠 쓴다).
         PROPERTY( NoSave )
@@ -198,6 +201,7 @@ namespace sw
         , _reserved{ 0 }
         , _listTileObject{}
         , _listTileView{}
+        , _spawnedTileCount{ 0 }
         , _tintCache{}
         , _listCropVisual{}
         , _listCropMesh{}
@@ -214,7 +218,8 @@ namespace sw
         manager.destroyGameObjects( _listTileObject );
         _listTileObject.clear();
         _listTileView.clear();
-        _bSpawned = SW_FALSE;
+        _spawnedTileCount = 0;
+        _bSpawned         = SW_FALSE;
     }
 
     const shared_ptr<MaterialInstance>& FarmFieldViewComponent::findCropVisual( const hashed_string& cropID, bool bWithered, bool bCropColored ) const
@@ -260,9 +265,10 @@ namespace sw
                 _bRejected = SW_TRUE; // 씬 데이터가 틀렸다 — 오류는 한 번 남겼다
                 return;
             }
-            spawnField( manager, director );
+            _listTileView.assign( static_cast<size_t>( director.getField().getTopology().getCellCount() ), TileView{} );
             _bSpawned = SW_TRUE;
         }
+        spawnField( manager, director );
         // 밭이 바뀐 판에만 칸을 맞춘다(칸마다 오브젝트 둘을 풀고 자람 비율을 매 프레임 다시 구하지 않는다). 못 맞춘 칸이 있으면 판을 남겨 다음 프레임에 다시 본다.
         if ( consumeViewRevision( director ) && syncTiles( manager, director ) == false )
             invalidateViewRevision();
@@ -383,31 +389,30 @@ namespace sw
     void FarmFieldViewComponent::spawnField( GameObjectManager& manager, const FarmGameModeComponent& director )
     {
         // 타일마다 흙과 작물을 하나씩 둔다. 모습은 `syncTiles` 가 칸마다 맞춘다.
+        // 밭은 백 칸쯤이라 한 프레임에 다 세우면 30 ms 다 — 스폰 예산이 닳은 칸부터 다음 프레임이 잇는다.
         const FarmField& field = director.getField();
-        _listTileView.assign( static_cast<size_t>( field.getTopology().getCellCount() ), TileView{} );
-        for ( int32 y = 0; y < field.getHeight(); ++y )
+        for ( ; _spawnedTileCount < static_cast<int32>( _listTileView.size() ); ++_spawnedTileCount )
         {
-            for ( int32 x = 0; x < field.getWidth(); ++x )
-            {
-                const int32  tileIndex = field.getTopology().toIndex( x, y );
-                const float3 center    = manager.getWorldOrigin().toLocal( FarmGameModeComponent::computeTileCenter( x, y ) );
-                GameObject*  pSoil     = spawnTile( manager, _soilPrefab, "FarmSoil" );
-                GameObject*  pCrop     = spawnTile( manager, _cropPrefab, "FarmCrop" );
-                if ( pSoil == nullptr || pCrop == nullptr )
-                    continue;
-                MeshComponent* pSoilMesh           = pSoil->getComponent<MeshComponent>();
-                MeshComponent* pCropMesh           = pCrop->getComponent<MeshComponent>();
-                const bool     bShouldPrepareLooks = _arrSoilLook[FarmSoilState::Grass] == nullptr && pSoilMesh != nullptr && pCropMesh != nullptr;
-                if ( bShouldPrepareLooks )
-                    prepareLooks( director, pSoilMesh->getMaterial(), pCropMesh->getMaterial() );
-                if ( pSoilMesh != nullptr )
-                    pSoilMesh->setLocalPosition( center + float3{ 0.0f, pSoilMesh->getLocalScale()._y * 0.5f, 0.0f } );
-                if ( pCropMesh != nullptr )
-                    pCropMesh->setLocalPosition( center );
-                TileView& view = _listTileView[static_cast<size_t>( tileIndex )];
-                view._soil     = pSoil->getHandle();
-                view._crop     = pCrop->getHandle();
-            }
+            if ( tryStartSpawn() == false )
+                return;
+            const int2   cell   = field.getTopology().toCell( _spawnedTileCount );
+            const float3 center = manager.getWorldOrigin().toLocal( FarmGameModeComponent::computeTileCenter( cell._x, cell._y ) );
+            GameObject*  pSoil  = spawnTile( manager, _soilPrefab, "FarmSoil" );
+            GameObject*  pCrop  = spawnTile( manager, _cropPrefab, "FarmCrop" );
+            if ( pSoil == nullptr || pCrop == nullptr )
+                continue;
+            MeshComponent* pSoilMesh           = pSoil->getComponent<MeshComponent>();
+            MeshComponent* pCropMesh           = pCrop->getComponent<MeshComponent>();
+            const bool     bShouldPrepareLooks = _arrSoilLook[FarmSoilState::Grass] == nullptr && pSoilMesh != nullptr && pCropMesh != nullptr;
+            if ( bShouldPrepareLooks )
+                prepareLooks( director, pSoilMesh->getMaterial(), pCropMesh->getMaterial() );
+            if ( pSoilMesh != nullptr )
+                pSoilMesh->setLocalPosition( center + float3{ 0.0f, pSoilMesh->getLocalScale()._y * 0.5f, 0.0f } );
+            if ( pCropMesh != nullptr )
+                pCropMesh->setLocalPosition( center );
+            TileView& view = _listTileView[static_cast<size_t>( _spawnedTileCount )];
+            view._soil     = pSoil->getHandle();
+            view._crop     = pCrop->getHandle();
         }
     }
 

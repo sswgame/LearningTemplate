@@ -37,6 +37,7 @@ namespace sw
 {
     GameModeViewComponent::GameModeViewComponent( GameObject& owner, const GameModeViewBinding& binding )
         : Component{ owner }
+        , _spawnBudget{}
         , _binding{ binding }
         , _gameMode{}
         , _listViewBatch{}
@@ -88,6 +89,14 @@ namespace sw
         }
     }
 
+    bool GameModeViewComponent::tryStartSpawn()
+    {
+        if ( _spawnBudget.isExhausted() )
+            return false;
+        _spawnBudget.start();
+        return true;
+    }
+
     bool GameModeViewComponent::consumeViewRevision( const GameModeComponent& gameMode )
     {
         const uint32 revision = gameMode.getViewRevision();
@@ -120,6 +129,10 @@ namespace sw
         GameModeComponent* const pGameMode = manager.resolveComponent( _gameMode );
         if ( pGameMode == nullptr || pGameMode->isStarted() == false )
             return;
+        // 리플레이를 기록하거나 트는 동안은 벽시계로 스폰을 다른 틱에 미루지 않는다(`ControlSystem::isReplayActive`).
+        const ControlSystem* const pControl      = ControlSystem::find( manager );
+        const bool                 bReplayActive = pControl != nullptr && pControl->isReplayActive();
+        _spawnBudget                             = bReplayActive ? FrameTimeBudget{} : FrameTimeBudget::fromMicroseconds( _spawnBudgetMicroseconds );
         _binding._pUpdate( *this, manager, *pGameMode );
         // 결과 칸을 든 뷰모델과 판 디렉터가 만나면 결과 보임은 여기 한 곳이 넣는다. 키트는 칸도, 넣는 줄도 적지 않는다.
         const bool bShowsResult = _hudViewModel != nullptr && TypeCastUtil::isTypeDerivedFrom( _hudViewModel->getTypeInfo(), MatchHUDViewModel::StaticType() );

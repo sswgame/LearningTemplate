@@ -564,7 +564,8 @@ namespace sw
             _partViews.show( _listPlacementViewSlot[index], PartVisualSettings{ placement._partID, placement._transform, placement._placementID, placement._bSwitchedOn } );
         }
         _partViews.endCollect();
-        _partViews.flush( [&manager]( GameObjectHandle& inoutHandle )
+        FrameTimeBudget unlimited; // 가구는 규칙이 쓰는 오브젝트다(상호작용 · 서버). 배치가 바뀐 틱에 모두 선다
+        _partViews.flush( unlimited, [&manager]( GameObjectHandle& inoutHandle )
         { destroySpawned( manager, inoutHandle ); }, [this, &manager]( size_t /*slot*/, const PartVisualSettings& look )
         { return spawnPart( manager, look._placementID, look ); } );
         syncGhost( manager );

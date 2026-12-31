@@ -6,6 +6,7 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
@@ -142,6 +143,7 @@ namespace sw
             _bRebuildRequested = SW_TRUE;
             return;
         }
+        SW_PROFILE_SCOPE( "GT.Voxel.requestMesh" ); // 게임 스레드 몫은 이웃 사본 뜨기뿐이다. 메싱은 `Voxel.fillChunkMesh`(워커)
         const shared_ptr<VoxelChunkMeshJob> pJob = make_shared<VoxelChunkMeshJob>();
         gameMode.getWorld().copyNeighborChunks( _chunkX, _chunkZ, pJob->_world );
         pJob->_pCatalog = gameMode.getCatalogSnapshot();

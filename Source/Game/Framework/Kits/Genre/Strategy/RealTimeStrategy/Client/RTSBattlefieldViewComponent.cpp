@@ -50,8 +50,9 @@ namespace sw
         : GameModeViewComponent( owner, GameModeViewBinding::of<&RTSBattlefieldViewComponent::updateViews>() )
         , _bModelsChecked{ SW_FALSE }
         , _bModelsValid{ SW_FALSE }
-        , _bCliffsSpawned{ SW_FALSE }
         , _reserved{ 0 }
+        , _spawnedCliffTileCount{ 0 }
+        , _spawnedWaterTileCount{ 0 }
         , _unitModels{}
         , _unitViewPool{}
         , _unitViews{}
@@ -83,7 +84,8 @@ namespace sw
         _unitViewPool.reset();
         _unitViews.clear();
         _listCliff.clear();
-        _bCliffsSpawned = SW_FALSE;
+        _spawnedCliffTileCount = 0;
+        _spawnedWaterTileCount = 0;
     }
 
     const shared_ptr<MaterialInstance>& RTSBattlefieldViewComponent::findUnitVisual( const RTSUnit& unit, bool bSelected ) const
@@ -141,12 +143,6 @@ namespace sw
         { despawnViews( manager ); } );
         const RuleViewCatalog& models = *_unitModels.findViews();
         const RTSSimulation&   world  = director.getWorld();
-        if ( _bCliffsSpawned == SW_FALSE )
-        {
-            spawnCliffs( manager, world );
-            spawnWater( manager, world );
-        }
-
         // 보일 유닛은 사람 쪽 화면이 안 보이는 적을 그리지 않게 정한다(자원은 항상 보인다). 슬롯의 유닛이 바뀌었거나 이번에 못 본 슬롯(죽음, 안개)만 쌓인다.
         const bool  bFog        = director.isLocalPlayerHuman();
         const int32 localPlayer = director.getLocalPlayer();
@@ -160,13 +156,16 @@ namespace sw
             _unitViews.show( static_cast<size_t>( unit._id.index() ), UnitView{ unit._id, unit._pDef } );
         } );
         _unitViews.endCollect();
-        _unitViews.flush( [this, &manager]( GameObjectHandle& inoutHandle )
+        _unitViews.flush( getSpawnBudget(), [this, &manager]( GameObjectHandle& inoutHandle )
         {
             if ( _unitViewPool.has_value() )
                 _unitViewPool->release( manager, inoutHandle ); // 죽음 · 안개로 빠진 유닛 뷰는 풀에 돌려준다
             inoutHandle = GameObjectHandle{};
         }, [this, &manager, &world]( size_t, const UnitView& view )
         { return spawnUnit( manager, world, view._id ); } );
+        // 지형은 남은 스폰 예산으로 세운다 — 수백 칸이라 앞에 두면 그동안 유닛이 서지 않는다.
+        spawnCliffs( manager, world );
+        spawnWater( manager, world );
     }
 
     bool RTSBattlefieldViewComponent::loadUnitModels( const RTSGameModeComponent& director )
@@ -197,32 +196,33 @@ namespace sw
 
     void RTSBattlefieldViewComponent::spawnCliffs( GameObjectManager& manager, const RTSSimulation& world )
     {
-        _bCliffsSpawned = SW_TRUE;
         // 절벽은 타일마다 바위 하나다(바위는 늘이면 모양이 망가져 줄을 상자 하나로 잇지 않는다). 고르기 · 요는 타일 자리의 해시다.
-        const int32 width  = world.getGrid().getWidth();
-        const int32 height = world.getGrid().getHeight();
-        for ( int32 y = 0; y < height; ++y )
+        const int32 width     = world.getGrid().getWidth();
+        const int32 tileCount = width * world.getGrid().getHeight();
+        for ( ; _spawnedCliffTileCount < tileCount; ++_spawnedCliffTileCount )
         {
-            for ( int32 x = 0; x < width; ++x )
+            const int32 x = _spawnedCliffTileCount % width;
+            const int32 y = _spawnedCliffTileCount / width;
+            if ( world.isTerrainBlocked( x, y ) == false )
+                continue;
+            if ( _listCliffPrefab.empty() )
             {
-                if ( world.isTerrainBlocked( x, y ) == false )
-                    continue;
-                if ( _listCliffPrefab.empty() )
-                {
-                    SW_LOG_ERROR_ID( "RTSBattlefieldView.CliffPrefabsEmpty", "RTSBattlefieldViewComponent: the map has blocked terrain but _listCliffPrefab is empty - the scene must give at least one cliff prefab" );
-                    return;
-                }
-                const uint32      hash   = DeterministicRandom32::step( DeterministicRandom32::step( static_cast<uint32>( y * width + x ) + 1u ) );
-                const string&     prefab = _listCliffPrefab[hash % static_cast<uint32>( _listCliffPrefab.size() )].path();
-                GameObject* const pCliff = PrefabCache::spawnInScene( manager, prefab, SpawnLifetime::Derived, "RTSCliff" );
-                SceneComponent*   pRoot  = pCliff != nullptr ? pCliff->getComponent<SceneComponent>() : nullptr;
-                if ( pCliff != nullptr )
-                    _listCliff.push_back( pCliff->getHandle() );
-                if ( pRoot == nullptr )
-                    continue;
-                pRoot->setZeroOriginPosition( float3{ static_cast<float32>( x ) + 0.5f, 0.0f, static_cast<float32>( y ) + 0.5f } ); // RTS 월드는 절대 자리다
-                pRoot->setLocalRotation( float3{ 0.0f, DeterministicRandom32::toUnit24( hash ) * MathUtil::kTwoPi, 0.0f } );
+                SW_LOG_ERROR_ID( "RTSBattlefieldView.CliffPrefabsEmpty", "RTSBattlefieldViewComponent: the map has blocked terrain but _listCliffPrefab is empty - the scene must give at least one cliff prefab" );
+                _spawnedCliffTileCount = tileCount; // 프레임마다 다시 알리지 않는다
+                return;
             }
+            if ( tryStartSpawn() == false )
+                return;
+            const uint32      hash   = DeterministicRandom32::step( DeterministicRandom32::step( static_cast<uint32>( _spawnedCliffTileCount ) + 1u ) );
+            const string&     prefab = _listCliffPrefab[hash % static_cast<uint32>( _listCliffPrefab.size() )].path();
+            GameObject* const pCliff = PrefabCache::spawnInScene( manager, prefab, SpawnLifetime::Derived, "RTSCliff" );
+            SceneComponent*   pRoot  = pCliff != nullptr ? pCliff->getComponent<SceneComponent>() : nullptr;
+            if ( pCliff != nullptr )
+                _listCliff.push_back( pCliff->getHandle() );
+            if ( pRoot == nullptr )
+                continue;
+            pRoot->setZeroOriginPosition( float3{ static_cast<float32>( x ) + 0.5f, 0.0f, static_cast<float32>( y ) + 0.5f } ); // RTS 월드는 절대 자리다
+            pRoot->setLocalRotation( float3{ 0.0f, DeterministicRandom32::toUnit24( hash ) * MathUtil::kTwoPi, 0.0f } );
         }
     }
 
@@ -232,31 +232,33 @@ namespace sw
         static constexpr float32 kWaterHeight  = 0.1f;
         static constexpr float32 kWaterCenterY = -0.04f;
         const int32              width         = world.getGrid().getWidth();
-        const int32              height        = world.getGrid().getHeight();
-        for ( int32 y = 0; y < height; ++y )
+        const int32              tileCount     = width * world.getGrid().getHeight();
+        for ( ; _spawnedWaterTileCount < tileCount; ++_spawnedWaterTileCount )
         {
-            for ( int32 x = 0; x < width; ++x )
+            const int32 x = _spawnedWaterTileCount % width;
+            const int32 y = _spawnedWaterTileCount / width;
+            if ( world.isWater( x, y ) == false )
+                continue;
+            if ( _waterPrefab.empty() )
             {
-                if ( world.isWater( x, y ) == false )
-                    continue;
-                if ( _waterPrefab.empty() )
-                {
-                    SW_LOG_ERROR_ID( "RTSBattlefieldView.WaterPrefabEmpty", "RTSBattlefieldViewComponent: the map has water but _waterPrefab is empty" );
-                    return;
-                }
-                GameObject* const pWater = PrefabCache::spawnInScene( manager, _waterPrefab.path(), SpawnLifetime::Derived, "RTSWater" );
-                if ( pWater == nullptr )
-                    continue;
-                _listCliff.push_back( pWater->getHandle() );
-                MeshComponent* const pMesh = pWater->getComponent<MeshComponent>();
-                if ( pMesh != nullptr && pMesh->getMaterial() != nullptr )
-                    pMesh->setMaterialInstance( _tintCache.getOrCreateInstance( pMesh->getMaterial(), _waterColor ) );
-                SceneComponent* const pRoot = pWater->getComponent<SceneComponent>();
-                if ( pRoot == nullptr )
-                    continue;
-                pRoot->setZeroOriginPosition( float3{ static_cast<float32>( x ) + 0.5f, kWaterCenterY, static_cast<float32>( y ) + 0.5f } );
-                pRoot->setLocalScale( float3{ 1.0f, kWaterHeight, 1.0f } );
+                SW_LOG_ERROR_ID( "RTSBattlefieldView.WaterPrefabEmpty", "RTSBattlefieldViewComponent: the map has water but _waterPrefab is empty" );
+                _spawnedWaterTileCount = tileCount; // 프레임마다 다시 알리지 않는다
+                return;
             }
+            if ( tryStartSpawn() == false )
+                return;
+            GameObject* const pWater = PrefabCache::spawnInScene( manager, _waterPrefab.path(), SpawnLifetime::Derived, "RTSWater" );
+            if ( pWater == nullptr )
+                continue;
+            _listCliff.push_back( pWater->getHandle() );
+            MeshComponent* const pMesh = pWater->getComponent<MeshComponent>();
+            if ( pMesh != nullptr && pMesh->getMaterial() != nullptr )
+                pMesh->setMaterialInstance( _tintCache.getOrCreateInstance( pMesh->getMaterial(), _waterColor ) );
+            SceneComponent* const pRoot = pWater->getComponent<SceneComponent>();
+            if ( pRoot == nullptr )
+                continue;
+            pRoot->setZeroOriginPosition( float3{ static_cast<float32>( x ) + 0.5f, kWaterCenterY, static_cast<float32>( y ) + 0.5f } );
+            pRoot->setLocalScale( float3{ 1.0f, kWaterHeight, 1.0f } );
         }
     }
 

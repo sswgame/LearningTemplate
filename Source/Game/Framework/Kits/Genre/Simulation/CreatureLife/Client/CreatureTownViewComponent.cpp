@@ -133,8 +133,10 @@ namespace sw
         void submitCompanionInput( const GameModeInput& input, const CreatureTownGameModeComponent& director ) const;
         /** @brief 카탈로그의 서식지 오브젝트 · 종이 모두 뷰 표에 있는지 봅니다. 빠진 것마다 오류를 남기고 false 입니다(모습을 세우지 않는다). */
         [[nodiscard]] bool validateViews( const CreatureLifeCatalog& catalog ) const;
-        /** @brief 지금 마을의 오브젝트 · 생물과 세운 모습을 견줘 바뀐 슬롯만 다시 세웁니다. */
-        void syncTown( GameObjectManager& manager, const CreatureTown& town );
+        /** @brief 지금 마을의 오브젝트 · 생물과 세운 모습을 견줘 바뀐 슬롯을 쌓습니다. */
+        void collectTown( const CreatureTown& town );
+        /** @brief 쌓인 슬롯을 이번 프레임의 스폰 예산만큼 다시 세웁니다. 남은 것은 다음 프레임이 잇는다. */
+        void spawnTown( GameObjectManager& manager, const CreatureTown& town );
         /** @brief 생물이 설 자리(마을 격자 좌표)입니다. @p pHabitat 이 없으면 마을 모서리다. */
         [[nodiscard]] static float2 computeCreatureCenter( const CreatureTown& town, const HabitatInstance* pHabitat );
         /** @brief 프리팹을 마을 격자의 @p center 에 세웁니다. 프리팹을 읽지 못했거나 루트가 없으면 빈 핸들이거나 원점에 선 오브젝트의 핸들입니다. */
@@ -226,9 +228,11 @@ namespace sw
             _pValidatedCatalog = director.getCatalogSnapshot();
             _bViewsRejected    = validateViews( *pCatalog ) ? SW_FALSE : SW_TRUE;
         }
-        if ( _bViewsRejected == SW_TRUE || consumeViewRevision( director ) == false )
+        if ( _bViewsRejected == SW_TRUE )
             return;
-        syncTown( manager, director.getTown() );
+        if ( consumeViewRevision( director ) )
+            collectTown( director.getTown() );
+        spawnTown( manager, director.getTown() );
     }
 
     void CreatureTownViewComponent::submitInput( const GameModeInput& input, CreatureTownGameModeComponent& director )
@@ -289,7 +293,7 @@ namespace sw
         return bValid;
     }
 
-    void CreatureTownViewComponent::syncTown( GameObjectManager& manager, const CreatureTown& town )
+    void CreatureTownViewComponent::collectTown( const CreatureTown& town )
     {
         for ( int32 y = 0; y < town.getHeight(); ++y )
         {
@@ -306,7 +310,11 @@ namespace sw
             _creatureViews.show( creatureIndex, CreatureView{ listCreature[creatureIndex]._speciesID, listCreature[creatureIndex]._habitat } );
         }
         _creatureViews.endCollect();
-        _objectViews.flush( manager, [this, &manager, &town]( size_t tileIndex, const hashed_string& object )
+    }
+
+    void CreatureTownViewComponent::spawnTown( GameObjectManager& manager, const CreatureTown& town )
+    {
+        _objectViews.flush( getSpawnBudget(), manager, [this, &manager, &town]( size_t tileIndex, const hashed_string& object )
         {
             const CreatureTownObjectView* const pRow = findView( _listObjectViewDef, object );
             if ( pRow == nullptr )
@@ -321,7 +329,7 @@ namespace sw
                               float2{ static_cast<float32>( tile % town.getWidth() ) + kHalfCell,
                                       static_cast<float32>( tileRow ) + kHalfCell } );
         } );
-        _creatureViews.flush( manager, [this, &manager, &town]( size_t, const CreatureView& view )
+        _creatureViews.flush( getSpawnBudget(), manager, [this, &manager, &town]( size_t, const CreatureView& view )
         {
             const CreatureTownCreatureView* const pRow = findView( _listCreatureViewDef, view._speciesID ); // 검사했다 — 있다
             return pRow != nullptr ? spawnView( manager, pRow->_prefab, computeCreatureCenter( town, town.findHabitat( view._habitat ) ) ) : GameObjectHandle{};

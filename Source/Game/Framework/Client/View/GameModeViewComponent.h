@@ -9,6 +9,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/ComponentHandle.h"
 
@@ -271,6 +272,12 @@ namespace sw
          * @details 등록한 묶음은 플레이가 끝날 때 베이스가 지우고, 묶음 목록 없는 `drawFrame` 이 프레임마다 비우고 끈다 — 묶음 하나를 더할 때 멤버 선언 밖에 적을 곳이 없다.
          */
         void registerViewBatch( const Batch& batch ) { _listViewBatch.push_back( batch ); }
+        /**
+         * @brief 이번 프레임에 뷰 오브젝트를 하나 더 세워도 되면 true 입니다. 여럿을 세우는 루프는 스폰마다 앞에서 묻고, false 면 멈췄다가 다음 갱신에 이어 세웁니다.
+         * @details 프레임마다 새로 채운 스폰 예산(`_spawnBudgetMicroseconds`)을 이 뷰의 모든 스폰이 나눠 쓴다. 첫 물음은 늘 true 라 하나가 예산보다 길어도 프레임마다 하나는 선다.
+         *          결정적 실행과 리플레이 기록 · 재생 중에는 늘 true 다. `PrefabViewPool` 은 스스로 묻고, `SimulationViewSync::flush` 에는 `getSpawnBudget` 을 넘긴다.
+         */
+        [[nodiscard]] bool tryStartSpawn();
 
     protected:
         explicit GameModeViewComponent( GameObject& owner, const GameModeViewBinding& binding );
@@ -283,6 +290,8 @@ namespace sw
 
         /** @brief 갱신 함수 안에서 입력을 넘길 자리에 부릅니다. 이번 틱의 시간이 흐르고 디렉터가 입력을 받으면(`GameModeComponent::isAcceptingInput`) 입력 함수를 부릅니다. */
         void dispatchInput( GameObjectManager& manager, GameModeComponent& gameMode );
+        /** @brief 이번 프레임의 스폰 예산입니다(`tryStartSpawn` 과 같은 예산, `SimulationViewSync::flush` 에 넘긴다). */
+        FrameTimeBudget& getSpawnBudget() { return _spawnBudget; }
         /** @brief 이번 틱의 시간이 흘렀으면 true 입니다(멈춘 프레임에도 갱신은 온다). */
         bool isTimeRunning() const { return _bTimeRunning == SW_TRUE; }
         /**
@@ -362,6 +371,11 @@ namespace sw
         hashed_string makeInputTrackName( uint32 localUser ) const;
 
     private:
+        /** @brief 판을 여는 프레임에 칸 · 건물 수백 개가 한꺼번에 서면 게임 스레드가 수십 ms 멈춘다(농장 192 개 30 ms). 기본값은 외형 줄의 프레임 예산(`CharacterMeshCacheSettings`)과 같다. */
+        PROPERTY( Category = "View", DisplayName = "Spawn Budget", Min = 1, Units = us, Tooltip = "Game thread time per frame for spawning view objects; the rest waits for the next frames" )
+        uint32 _spawnBudgetMicroseconds{ 500 };
+        PROPERTY( NoSave )
+        FrameTimeBudget _spawnBudget; ///< 갱신 함수를 부르기 앞마다 새로 채운다
         PROPERTY( NoSave )
         GameModeViewBinding _binding;
         PROPERTY( NoSave )

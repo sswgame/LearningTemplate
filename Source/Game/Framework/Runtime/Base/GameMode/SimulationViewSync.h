@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 namespace sw
@@ -97,26 +98,38 @@ namespace sw
 
         /**
          * @brief 틱 뒤(게임 스레드): 바뀐 슬롯마다 옛 오브젝트를 @p destroy( GameObjectHandle& ) 로 지우고, 보일 id 가 있으면 @p spawn( index, id ) 가 낸 핸들을 둡니다.
-         * @details 같은 슬롯이 두 번 쌓였어도(플러시 전에 틱이 여럿) 지우고 다시 스폰하므로 오브젝트는 하나다.
+         * @details 스폰은 @p budget 이 닳을 때까지만 하고 남은 슬롯은 빈 채로 다음 `flush` 를 기다린다(언리얼 Mass Representation 의 프레임당 액터 스폰 상한). 지우기는 늘 이번에 다 한다 — 사라진 규칙의 모습이 남지 않는다.
+         *          새로 채운 예산이면 하나는 늘 세운다. 뷰는 `GameModeViewComponent::getSpawnBudget` 을 넘긴다.
+         *          같은 슬롯이 두 번 쌓였어도(플러시 전에 틱이 여럿) 지우고 다시 스폰하므로 오브젝트는 하나다.
+         * @return 다 맞췄으면 true. 세우지 못한 슬롯이 남았으면 false — 다음 프레임에 다시 부른다.
          */
         template <typename TDestroy, typename TSpawn SW_REQUIRES( std::is_invocable_v<TDestroy&, GameObjectHandle&> )>
-        void flush( TDestroy&& destroy, TSpawn&& spawn )
+        bool flush( FrameTimeBudget& budget, TDestroy&& destroy, TSpawn&& spawn )
         {
+            size_t waitingCount = 0;
             for ( const size_t index : _listPending )
             {
                 Slot& slot = _listSlot[index];
                 destroy( slot._object );
-                if ( ( slot._shown == TID{} ) == false )
-                    slot._object = spawn( index, slot._shown );
+                if ( slot._shown == TID{} )
+                    continue;
+                if ( budget.isExhausted() )
+                {
+                    _listPending[waitingCount++] = index; // 이미 지나온 칸에만 쓴다
+                    continue;
+                }
+                budget.start();
+                slot._object = spawn( index, slot._shown );
             }
-            _listPending.clear();
+            _listPending.resize( waitingCount );
+            return waitingCount == 0;
         }
         /** @brief 지우기가 @p manager(`GameObjectManager`)의 `destroyGameObject` 뿐인 쓰는 쪽의 `flush` 입니다. 지운 슬롯의 핸들은 비운다. */
         template <typename TManager, typename TSpawn SW_REQUIRES( std::is_invocable_v<TManager&, GameObjectHandle&> == false )>
-        void flush( TManager& manager, TSpawn&& spawn )
+        bool flush( FrameTimeBudget& budget, TManager& manager, TSpawn&& spawn )
         {
-            flush(
-                [&manager]( GameObjectHandle& inoutHandle )
+            return flush(
+                budget, [&manager]( GameObjectHandle& inoutHandle )
             {
                 manager.destroyGameObject( inoutHandle );
                 inoutHandle = GameObjectHandle{};
