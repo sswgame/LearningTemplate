@@ -202,7 +202,7 @@ namespace sw
         virtual optional<uint32> findMeshLODIndex() const { return nullopt; }
         /** @brief 본 LOD 마스크 단계 수입니다(손 표 또는 메시 LOD 에서 지은 것 — `SkeletalMeshComponent::findBoneLODMask`). 메시 LOD n 은 마스크 단계 n 을 씁니다(마지막을 넘으면 마지막). */
         virtual uint32 getBoneLODMaskCount() const { return 0; }
-        /** @brief 중요도 단계(`SignificanceComponent`)의 갱신 주기(프레임)입니다. 화면 크기가 고른 주기보다 길면 이 값을 씁니다. */
+        /** @brief 중요도 단계(`SignificanceComponent`)의 갱신 주기(프레임)입니다. 화면 크기가 고른 주기보다 길면 이 값을 씁니다. 씬에 그 컴포넌트가 있을 때 보이는 것에만 묻습니다. */
         virtual uint32 getSignificanceFramePeriod() const { return 1; }
         /** @brief 화면 밖에서도 그림자가 화면에 드리워질 수 있는 것(불투명 메시)이면 true 입니다. 그 유닛은 보이는 것으로 칩니다. */
         virtual bool isShadowCaster() const { return false; }

@@ -76,9 +76,14 @@ namespace sw
         {
             _listFlag[entry._slot] = GPUBatchMemberFlag::None;
         }
+        for ( const uint32 slot : _listTransparentSlot )
+        {
+            _listFlag[slot] = GPUBatchMemberFlag::None;
+        }
         _listFlag.resize( slotCount, GPUBatchMemberFlag::None );
         _listEnter.clear();
         _listLeave.clear();
+        _listTransparentSlot.clear();
     }
 
     void GPUBatchMembershipPatch::markLeave( uint32 batchIndex, uint32 slot )
@@ -93,6 +98,13 @@ namespace sw
         SW_ASSERT( slot < _listFlag.size() );
         _listFlag[slot] |= GPUBatchMemberFlag::Enter;
         _listEnter.push_back( MemberEntry{ batchIndex, slot } );
+    }
+
+    void GPUBatchMembershipPatch::markTransparent( uint32 slot, GPUBatchMemberFlag flag )
+    {
+        SW_ASSERT( slot < _listFlag.size() );
+        _listFlag[slot] |= flag;
+        _listTransparentSlot.push_back( slot );
     }
 
     void GPUBatchMembershipPatch::rewriteOrder( GPUMeshBatch* pBatch, uint32 batchCount, uint32 freshBatchBegin, GPUInstanceOrder& inoutOrder )

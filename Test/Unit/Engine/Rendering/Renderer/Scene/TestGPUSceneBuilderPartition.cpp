@@ -206,6 +206,49 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, MembershipPatchMatchesFreshBuild )
 }
 
 /**
+ * @brief [GPUSceneBuilderPartitionTest] 투명이 드나들거나 불투명과 서로 바뀌어도 다시 나누지 않고 고친 결과가 처음부터 지은 것과 같다
+ * @details 더티 칸만 고치는 길과 모든 칸을 새로 쓰는 길을 함께 본다. 변이: 투명 인덱스를 고치지 않으면 빠진 칸이 되살아나고, 들어온 투명 칸을 표시하지 않으면
+ *          전체 재분할로 떨어지며(`isPartialUpload`), 꼬리 몫을 뺄 때 드나든 칸을 건너뛰지 않으면 투명에서 불투명이 된 칸의 회전 수가 사라진다.
+ */
+SW_TEST_CASE( GPUSceneBuilderPartitionTest, TransparentMembershipPatchMatchesFreshBuild )
+{
+    using Access                        = GPUSceneBuilderTestAccess;
+    const shared_ptr<Mesh>     pMesh    = Mesh::create( MeshCPUAccess::Keep );
+    const shared_ptr<Material> material = Material::create();
+    const uint32               outline  = GPUInstanceHighlight::pack( InstanceHighlight{
+        InstanceHighlightStyle::Outline, float3{ 1.0f, 0.5f, 0.0f }
+    } );
+    constexpr uint32           kAbsent  = Access::kAbsent;
+    constexpr uint32           kClear   = Access::kTransparent;
+
+    for ( const bool bSweepAll : { false, true } )
+    {
+        GPUSceneBuilder builder;
+        Access::populateSlots( builder, pMesh, material, vector<uint32>{ 0u, kClear, 0u, kClear, kAbsent }, false );
+        const auto patchSlots = [&]( const vector<uint32>& listSlot, const vector<uint32>& listEnter, const vector<uint32>& listLeave )
+        {
+            vector<uint32> listDirty;
+            for ( uint32 slot = 0; bSweepAll && slot < static_cast<uint32>( listSlot.size() ); ++slot )
+            {
+                listDirty.push_back( slot );
+            }
+            const GPUSceneSnapshot previous = Access::capture( builder );
+            (void)Access::populateSlots( builder, pMesh, material, listSlot, true, listEnter, listLeave, listDirty );
+            SW_EXPECT_TRUE( Access::isPartialUpload( builder ) );
+            SW_EXPECT_TRUE( Access::isSameAsFreshBuild( builder, pMesh, material, listSlot ) );
+            SW_EXPECT_TRUE( Access::isSameAfterDirtyRanges( previous, Access::capture( builder ) ) );
+        };
+
+        patchSlots( vector<uint32>{ 0u, kAbsent, 0u, kClear, kClear }, vector<uint32>{ 4u }, vector<uint32>{ 1u } );                     // 투명 하나가 빠지고 하나가 든다
+        patchSlots( vector<uint32>{ kClear, kAbsent, 0u, outline, kClear }, vector<uint32>{ 0u, 3u }, vector<uint32>{ 0u, 3u } );        // 불투명과 투명이 서로 바뀐다
+        patchSlots( vector<uint32>{ kClear, kClear, 0u, outline, kClear, kClear }, vector<uint32>{ 1u, 5u }, vector<uint32>{} );         // 구멍과 끝에 붙은 칸에 든다
+        patchSlots( vector<uint32>{ kClear, kClear, 0u, outline, kClear, kClear }, vector<uint32>{ 4u }, vector<uint32>{ 4u } );         // 투명인 채로 키만 바뀐다
+        patchSlots( vector<uint32>{ kAbsent, kAbsent, 0u, outline, kAbsent, kAbsent }, vector<uint32>{}, vector<uint32>{ 0u, 1u, 4u, 5u } ); // 꼬리가 빈다
+        patchSlots( vector<uint32>{ kClear, kAbsent, kAbsent, kAbsent, kAbsent, kAbsent }, vector<uint32>{ 0u }, vector<uint32>{ 2u, 3u } ); // 투명만 남는다
+    }
+}
+
+/**
  * @brief [GPUSceneBuilderPartitionTest] 나누기 키와 정렬을 워커에 나눠도 불투명 차례가 직렬과 같다
  * @details 절차 메시라 에셋 해시가 모두 같아 "처음 쓴 칸" 순위가 가른다. 칸 수는 정렬 구간(512) 여럿에 걸치고 나누어떨어지지 않는다.
  *          변이: 순위 매기기를 워커로 옮기거나 합치기가 짝 없는 끝 구간을 빠뜨리면 차례가 갈린다.

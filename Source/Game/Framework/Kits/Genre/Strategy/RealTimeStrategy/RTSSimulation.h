@@ -530,7 +530,7 @@ namespace sw
             /** @brief 이번 걸음의 땅 경로 요청을 워커로 풀고 유닛 순서로 적용합니다(경로를 따라가거나, 갈 수 없으면 걸을 수 있는 칸으로 민다). 걸음마다 유닛 갱신 뒤에 한 번입니다. */
             void applyPathResults();
             /** @brief 땅 격자가 바뀌었으면 쓰고 있는 흐름장을 다시 구합니다. */
-            void refreshFlowField() { _flowParams.refreshStale( _simulation._grid ); }
+            void refreshFlowField();
             void clearFlowField() { _flowParams.clear(); }
             /** @brief 읽어 들인 무리 이동 명령에 흐름장을 다시 빌립니다. */
             void restoreFlowField( RTSOrder& order );

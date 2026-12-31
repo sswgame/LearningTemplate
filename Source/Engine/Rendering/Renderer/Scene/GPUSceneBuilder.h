@@ -356,6 +356,8 @@ namespace sw
             }
             /** @brief operator== 의 부정입니다. */
             bool operator!=( const DrawCandidate& other ) const { return ( *this == other ) == false; }
+            /** @brief 깊이 순 투명 꼬리에 서는 후보면 true 입니다. */
+            bool isTransparent() const { return static_cast<BlendMode>( _blendMode ) == BlendMode::Transparent; }
 
             /**
              * @brief 배치가 묶이는 기준(메시, 머티리얼, 인스턴스, 블렌드, 퍼뮤테이션 해시, 컬 반전)이 같은지 확인합니다. 트랜스폼은 보지 않습니다.
@@ -774,14 +776,17 @@ namespace sw
         FUNCTION( TestCallable )
         void rebuildBatches( const float3& cameraPosition, bool bBatchKeysSame, bool bPartialCollect, bool bTryMembershipPatch );
         /**
-         * @brief 부분 수집에서 불투명 후보가 기존 배치에 드나들기만 했으면 다시 나누지 않고 그 배치의 구성원만 고칩니다(언리얼 FScene 의 프리미티브 더하기 · 빼기, 유니티 GPU Resident Drawer 의 배치 인스턴스 목록).
-         * @details 들어온 칸 · 빠진 칸만 인스턴스 배열에 쓰고 바뀐 칸 구간으로 싣는다. 키가 바뀐 칸은 옛 배치에서 빠지고 새 배치에 들어온다.
+         * @brief 부분 수집에서 후보가 배치에 드나들기만 했으면 다시 나누지 않고 그 배치의 구성원만 고칩니다(언리얼 FScene 의 프리미티브 더하기 · 빼기, 유니티 GPU Resident Drawer 의 배치 인스턴스 목록).
+         * @details 투명 칸은 꼬리(이미 `updateTransparentMembers` 가 고친 차례)만 다시 방출한다. 불투명 배치는 투명이 드나들어도 그대로다.
+         *          들어온 칸 · 빠진 칸만 인스턴스 배열에 쓰고 바뀐 칸 구간으로 싣는다. 키가 바뀐 칸은 옛 배치에서 빠지고 새 배치에 들어온다.
          *          처음 보는 키의 새 배치가 생기거나, 배치가 비거나, 순위로 갈린 주소를 쓰는 칸이 드나들면 배치만 다시 줄 세운다(`reorderOpaqueBatches`) — 인스턴스는 정렬하지 않는다.
          *          그 밖에는 배치 순서 · 번호가 그대로라 다른 칸의 내용(배치 번호)이 바뀌지 않는다. 표가 어긋났으면 false 이고 부르는 쪽이 처음부터 다시 나눈다.
          *          배치 사이에 여유 칸이 없어 드나든 배치 뒤의 차례가 밀린다 — 차례 목록(uint32)을 O(N) 다시 쓰고 GPU 에는 바뀐 구간만 올린다.
          *          차례 복사가 측정에 드러나면 배치마다 여유 칸(유니티 GRD 의 배치 용량)을 둔다.
          */
         [[nodiscard]] bool patchBatchMembership();
+        /** @brief 드나든 칸(`_listMembershipLeave` · `_listMembershipEnter`)만큼 투명 인덱스를 고칩니다. 들어온 칸은 끝에 붙고 뒤따르는 `sortTransparent` 가 제자리에 놓습니다. */
+        void updateTransparentMembers();
         /**
          * @brief 구성원을 고친 불투명 배치를 처음부터 나눈 차례로 다시 줄 세웁니다. 빈 배치를 버리고 새 배치를 제자리에 끼우고 LOD 단계 배치를 다시 붙입니다.
          * @details 배치마다 키 하나와 첫 칸만 본다. 순위는 그 주소를 처음 쓴 칸이고 배치 안은 칸 순이라, 배치의 첫 칸만으로 `rebuildPartitionTables` 와 같은 순위 · 같은 차례가 나온다.
@@ -1168,7 +1173,7 @@ namespace sw
         uint8 _bGPULODActive{ SW_FALSE };
         /// @brief 꼬리를 재방출하는 중이면 true 입니다. `emitBatch` 가 원소를 테이블에서 다시 조회하지 않고 `_listCandidateMaterialElement` 를 읽습니다.
         uint8 _bReuseMaterialElement{ SW_FALSE };
-        /// @brief 이번 부분 수집의 배치 변화가 불투명 구성원 드나듦뿐이면 1 입니다(투명이 드나들거나 컬 반전이 바뀌면 0). `patchBatchMembership` 을 해 볼지 가른다.
+        /// @brief 이번 부분 수집의 배치 변화가 구성원 드나듦뿐이면 1 입니다(트랜스폼으로 컬 반전이 바뀌면 0). `patchBatchMembership` 을 해 볼지 가른다.
         uint8 _bMembershipOnly{ SW_FALSE };
         /// @brief 분할 테이블(`_listScratchOpaqueEntry` · `_listScratchOpaqueIndex`)이 배치와 어긋났으면 1 입니다(구성원 고치기 뒤). 다시 나누기 · 메시 바꾸기 앞에 본다.
         uint8 _bPartitionStale{ SW_FALSE };

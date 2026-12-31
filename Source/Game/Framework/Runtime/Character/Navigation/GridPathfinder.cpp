@@ -71,6 +71,29 @@ namespace sw
         return _minCellCost * ( static_cast<float32>( straight ) + MathUtil::kSqrt2 * static_cast<float32>( diagonal ) );
     }
 
+    float32 GridPathfinder::computeNearestHeuristic( const NavGrid& grid, const PathQuery& query ) const
+    {
+        if ( grid.isInside( query._goal ) == false || grid.isWalkable( query._goal ) )
+            return 0.0f;
+        // 고리 r 의 칸은 휴리스틱이 r 칸보다 작지 않다. 시작 칸은 걸을 수 있으므로 그 값이 첫 상한이다.
+        float32 nearest = computeHeuristic( query._start, query._goal );
+        for ( int32 radius = 1; _minCellCost * static_cast<float32>( radius ) < nearest; ++radius )
+        {
+            for ( int32 dy = -radius; dy <= radius; ++dy )
+            {
+                const bool  bFullRow = MathUtil::abs( dy ) == radius; // 위아래 줄은 모든 칸, 가운데 줄은 양 끝만 고리다
+                const int32 step     = bFullRow ? 1 : 2 * radius;
+                for ( int32 dx = -radius; dx <= radius; dx += step )
+                {
+                    const int2 cell{ query._goal._x + dx, query._goal._y + dy };
+                    if ( grid.isWalkable( cell ) )
+                        nearest = MathUtil::min( nearest, computeHeuristic( cell, query._goal ) );
+                }
+            }
+        }
+        return nearest;
+    }
+
     GridPathResult GridPathfinder::buildPath( const NavGrid& grid, const PathQuery& query, vector<int2>& outListCell )
     {
         outListCell.clear();
@@ -78,6 +101,8 @@ namespace sw
         if ( grid.isWalkable( query._start ) == false )
             return GridPathResult::InvalidStart;
         prepare( grid );
+        // 막힌 목표(광물 · 건물 칸)에는 닿을 수 없어, 끊지 않으면 갈 수 있는 칸을 모두 펼친 뒤에야 부분 경로를 낸다.
+        const float32 nearestHeuristic = computeNearestHeuristic( grid, query );
 
         const int32 width       = grid.getWidth();
         const int32 startIndex  = grid.computeIndex( query._start );
@@ -117,7 +142,9 @@ namespace sw
                 bestIndex     = current._index;
             }
             ++_lastExpansionCount;
-            if ( query._maxExpansions > 0 && _lastExpansionCount >= query._maxExpansions )
+            const bool bBudgetSpent = query._maxExpansions > 0 && _lastExpansionCount >= query._maxExpansions;
+            // 더 가까운 칸은 없다. 고르는 칸은 먼저 닫힌 가장 가까운 칸이고 닫힌 칸의 부모는 바뀌지 않으므로, 끝까지 펼친 것과 같은 경로다.
+            if ( bBudgetSpent || bestHeuristic <= nearestHeuristic )
                 break;
 
             const float32 costSoFar = _listCostSoFar[static_cast<size_t>( current._index )];
