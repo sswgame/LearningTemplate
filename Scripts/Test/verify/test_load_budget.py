@@ -55,6 +55,7 @@ HEADER = {
     "_growth": {"_maxTimeExponent": 1.3, "_minLargeMilliseconds": 0.2, "_listWaitScope": ["RT.wait"], "_minSmallMilliseconds": 0.02, "_maxCountExponent": 1.1, "_minLargeCount": 10.0, "_minLargeBytes": 65536,
                 "_maxOnlineP95Ratio": 3.0, "_minOnlineP95Milliseconds": 50.0},
     "_memorySlope": {"_maxBytesPerRound": 28672, "_maxBlocksPerRound": 10},
+    "_maxUnknownMemoryRatio": 0.001,
     "_slowScopeMilliseconds": 1.0, "_fillRuns": 3,
     "_systemReserveMegabytes": 1000, "_measuredDeviceProfile": "reference",
     "_deviceProfiles": {"minimum": {"_qualityPreset": "low", "_minFramesPerSecond": 25, "_hitchMilliseconds": 80.0, "_hitchMedianRatio": 1.5, "_maxHitchCount": 1, "_deviceMegabytes": 3000},
@@ -64,10 +65,11 @@ HEADER = {
 
 def _make_sample(frame: float = 10.0, p95: float = 12.0, allocations: float = 100.0, scope: float = 1.0, calls: float = 50.0, mesh: float = 100.0, texture: float = 10.0,
                  texture_budget: float = 0.0, slope_bytes: float = 0.0, slope_blocks: float = 0.0, baseline: bool = True, condition: tuple[str, str, str, str] = CONDITION,
-                 segment: SegmentSample | None = None, mean: float = 10.0, worst: tuple[float, ...] = (14.0, 13.0, 12.0), resident: float = 500.0) -> LoadSample:
+                 segment: SegmentSample | None = None, mean: float = 10.0, worst: tuple[float, ...] = (14.0, 13.0, 12.0), resident: float = 500.0, unknown: float = 0.0) -> LoadSample:
     """@p segment 를 주면 구간 `SEGMENT` 의 기록이 있는 표본이다."""
     return LoadSample(condition, frame, p95, mean, worst, resident, allocations, baseline, {SCOPE: ScopeSample(scope, calls)},
-                      {"Mesh": MemorySample(mesh, 0.0, slope_bytes, slope_blocks), "Texture": MemorySample(texture, texture_budget)}, {SEGMENT: segment} if segment else {})
+                      {"Mesh": MemorySample(mesh, 0.0, slope_bytes, slope_blocks), "Texture": MemorySample(texture, texture_budget), "Unknown": MemorySample(unknown)},
+                      {SEGMENT: segment} if segment else {})
 
 
 def _make_table(rows: dict[str, dict] | None = None, measured_on: list[str] | None = None) -> dict:
@@ -323,6 +325,15 @@ class SampleProblemTest(unittest.TestCase):
     def test_memory_needs_baseline(self) -> None:
         """추적이 창에서야 켜진 보고는 태그 값이 0 에 가깝다 — 예산과 견주지 않고 진다."""
         self.assertEqual(self.find(small=_make_sample(baseline=False, mesh=0.0)), [("x50", "할당", ())])
+
+    def test_unknown_memory_ratio(self) -> None:
+        """태그 없는 몫이 CPU 태그 합(GPU 제외)의 0.1 % 를 넘으면 다시 돌리지 않고 진다. 줄이 없는 보고도 진다."""
+        within = _make_sample(mesh=100.0, texture=10.0, unknown=0.11)
+        self.assertEqual(self.find(large=dataclasses.replace(within, memory={**within.memory, "GPU": MemorySample(0.0)})), [], "110.11 MB 의 0.1 % 는 0.110 MB 다")
+        over = _make_sample(mesh=100.0, texture=10.0, unknown=0.12)
+        self.assertEqual(self.find(large=dataclasses.replace(over, memory={**over.memory, "GPU": MemorySample(1000.0)})), [("x200", "Unknown", ())], "GPU 는 분모가 아니다")
+        untracked = _make_sample()
+        self.assertEqual(self.find(large=dataclasses.replace(untracked, memory={tag: row for tag, row in untracked.memory.items() if tag != "Unknown"})), [("x200", "보고에", ())])
 
     def test_memory_slope_inside_window(self) -> None:
         self.assertEqual(self.find(large=_make_sample(slope_bytes=28672, slope_blocks=10)), [], "문턱까지는 통과")

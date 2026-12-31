@@ -228,7 +228,7 @@ namespace sw
          */
         [[nodiscard]] static int64 getThreadLiveBytes( MemoryTag tag );
 
-        /** @brief 현재 스레드의 할당 태그를 설정합니다. 보통은 구조 자리(서브시스템 생성 · 초기화, 에셋 로더, 모듈 경계, 태스크 · 구독 상속)가 `ScopedMemoryTag` 로 겁니다. 스레드 전체에 거는 것은 `sw::thread` 의 진입점뿐이다. */
+        /** @brief 현재 스레드의 할당 태그를 설정합니다. 보통은 구조 자리(서브시스템 생성 · 초기화, 에셋 로더, 모듈 경계, 태스크 · 구독 상속)가 `ScopedMemoryTag` 로 겁니다. 스레드 전체에 거는 것은 `sw::thread` 의 진입점과, 주 스레드를 덮는 호스트 부팅 열(`HostLaunch`)뿐이다. */
         static void setCurrentMemoryTag( MemoryTag tag );
         /** @brief 현재 스레드의 할당 태그를 반환합니다. 태그를 주지 않은 할당이 이 태그로 분류됩니다. */
         static MemoryTag getCurrentMemoryTag();

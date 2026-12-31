@@ -15,7 +15,7 @@ Scripts/verify/load_budget.py
 유니티 Performance Testing 의 중앙값 · 기준선과 같은 자리다. 증가율은 그 둘이 주지 않지만, 제곱 비용이 작은 규모의 예산 안에 숨으므로 본다.
   예산        규모마다 프레임 중앙값 · p95 · 선언한 스코프 · 구간의 시간, 프레임당 할당 수, 메모리 태그 최고치
   증가율      이웃한 두 규모의 지수 k = ln(값 비) / ln(규모 비). 모든 스코프의 시간 · 호출 수와 할당 수
-  메모리      창 안에서 회차마다 늘어난 양(태그마다), 엔진 설정 예산(`_memoryBudget`)
+  메모리      창 안에서 회차마다 늘어난 양(태그마다), 엔진 설정 예산(`_memoryBudget`), CPU 태그 합에서 태그 없는 몫(`Unknown`)의 비율
   사양 층     층(최소 · 권장 · 기준)마다의 최소 fps · 끊김(비정상적으로 긴 프레임) · 프로세스 메모리 상한. 가장 작은 규모(실제 게임 규모)만 본다.
               구간 기록을 둔 시나리오의 끊김은 구간 안의 프레임만 세고, 진 줄에 그 프레임에서 창 중앙값보다 오래 걸린 스코프를 적는다. 창 안에서 씬 · 문서를 여는 프레임은 로드 시간이라 판정하지 않고 표로 찍는다
   온라인      `online.<시나리오>` 줄. 오류 · 버린 도착 0, 동작별 지연
@@ -299,6 +299,7 @@ ENGINE_CONFIG_PATH = Path("Config/Engine/EngineConfig.json")
 SETTINGS_SCHEMA_PATH = Path("Content/engine/resource/settings/engine.settings.xml")
 QUALITY_SETTING = "graphics.quality"    # 품질 프리셋을 고르는 설정 id
 GPU_TAG = "GPU"                         # `RHIMemoryTracker` 의 줄(엔진 설정에 없는 이름, C++ `kGPUMemoryTagName`)
+UNKNOWN_TAG = "Unknown"                 # 태그를 걸지 않은 할당의 줄(C++ `MemoryTag::Unknown`)
 LAST_FAILED_LOG = Path("Testing/Temporary/LastTestsFailed.log")   # ctest 가 진 항목을 `번호:이름` 으로 적는 파일
 ONLINE_TEST = re.compile(rf"^{re.escape(ONLINE_TEST_PREFIX)}(.+)\.x(\d+)$")
 MIN_GROWTH_COUNT = 1.0                  # 증가율에서 작은 규모의 수가 0 에 가까울 때 쓰는 값(지수를 작게 잡는 쪽이다)
@@ -412,13 +413,19 @@ def collect_online_samples(automation_dir: Path, since: float) -> tuple[dict[str
 # 판정 — 예산이 없어도 보는 것
 # ------------------------------------------------------------------------------
 def _find_memory_problems(subject: str, scenario: LoadScenario, sample: LoadSample, tags: Sequence[str], limits: Limits) -> list[Problem]:
-    """기준선 · 태그 줄 · 엔진 예산 · 창 안의 기울기. 기준선이 없으면 나머지 메모리 값은 뜻이 없어 보지 않는다."""
+    """기준선 · 태그 줄 · 태그 없는 몫의 비율 · 엔진 예산 · 창 안의 기울기. 기준선이 없으면 나머지 메모리 값은 뜻이 없어 보지 않는다."""
     if not sample.memory_baseline:
         return [Problem(subject, "할당 추적이 측정 창에서야 켜져 메모리를 견줄 수 없다 - `-memory-tracking` 으로 띄운다")]
     list_problem: list[Problem] = []
-    missing = [tag for tag in tags if tag not in sample.memory]
+    missing = [tag for tag in (*tags, UNKNOWN_TAG) if tag not in sample.memory]
     if missing:
         list_problem.append(Problem(subject, f"보고에 메모리 태그 {', '.join(missing)} 가 없다"))
+    if (unknown := sample.memory.get(UNKNOWN_TAG)) is not None:
+        total = sum(memory.peak_megabytes for tag, memory in sample.memory.items() if tag != GPU_TAG)
+        max_ratio = float(limits.table["_maxUnknownMemoryRatio"])
+        if unknown.peak_megabytes > total * max_ratio:
+            list_problem.append(Problem(subject, f"{UNKNOWN_TAG} 최고치 {unknown.peak_megabytes:.2f} MB 는 CPU 태그 합 {total:.1f} MB 의 {unknown.peak_megabytes / total:.2%} > {max_ratio:.2%}"
+                                                 " - 메모리 태그를 걸지 않은 진입점이 있다"))
     max_bytes, max_blocks = limits.get_slope("_maxBytesPerRound"), limits.get_slope("_maxBlocksPerRound")
     for tag, memory in sample.memory.items():
         if 0 < memory.budget_megabytes < memory.peak_megabytes:

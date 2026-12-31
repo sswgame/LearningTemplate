@@ -58,7 +58,10 @@ namespace sw
             Ready,    ///< 일반 기동이다. 호스트가 이어 간다.
         };
 
-        /** @brief 부팅 열의 할당 태그입니다(모듈 라이브러리 올리기 — `loadModuleLibraries`). 모듈 본체는 모듈 매니저가 그 종류의 태그로 건다. */
+        /**
+         * @brief 부팅 열의 할당 태그입니다. 이 객체가 사는 동안 호스트 주 스레드의 바탕 태그이고, 서브시스템 · 프레임 단계 · 로더의 스코프가 그 위를 덮습니다.
+         * @details 모듈 라이브러리 올리기(`loadModuleLibraries`)도 이 태그입니다. 모듈 본체는 모듈 매니저가 그 종류의 태그로 건다.
+         */
         static constexpr MemoryTag kMemoryTag = MemoryTag::EngineMisc;
 
         HostLaunch();
@@ -145,6 +148,12 @@ namespace sw
         [[nodiscard]] string describeHostSubsystemOrder() const;
 
     private:
+        /**
+         * @brief 주 스레드의 바탕 태그입니다. `sw::thread` 가 만들지 않은 스레드라 진입점이 태그를 걸지 않아, 모든 호스트가 값 멤버로 드는 이 형식이 겁니다.
+         * @details 첫 멤버여야 한다 — 아래 멤버의 생성 · 소멸 할당까지 덮는다. 없으면 서브시스템 · 프레임 단계 밖의 기동 · 종료 할당(자동화 시나리오 읽기, 창 · 콜백 등록, 범위의 목록)이
+         *          Unknown 으로 잡힌다.
+         */
+        ScopedMemoryTag _mainThreadMemoryScope{ kMemoryTag };
         /**
          * @brief 호스트 범위입니다 — 엔진 범위의 부모입니다.
          * @details 모듈 라이브러리 창구(엔진의 `ModuleLoadStage` · `ModuleUnloadStage` 단계가 찾아 부른다)를 듭니다. 개발 도구는 이 범위에 호스트가 직접 넣습니다(호스트 종류 비트를 두지 않는다).

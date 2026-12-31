@@ -8,6 +8,8 @@
  *          - 태스크는 만든 쪽의 태그를 노드에 담아 실행하는 동안 그 태그를 씁니다(`TaskSubsystem`). 워커에서 하는 로드도 같은 줄에 잡힙니다.
  *          - 새 스레드는 만든 스레드의 태그에서 시작합니다(`sw::thread` 의 진입점이 겁니다). 전용 워커의 일(`DedicatedWorker`)과 멀티캐스트 구독도 넣은 쪽 · 구독한 쪽의 태그를
  *            나릅니다. 스레드 함수와 콜백이 태그를 인자로 받아 걸지 않습니다.
+ *          - 주 스레드의 바탕 태그는 호스트 부팅 열(`HostLaunch`)이 `EngineMisc` 로 겁니다. 그래서 Unknown 은 호스트 · `sw::thread` 밖의 스레드(드라이버 · OS 콜백)나 부팅 열을 거치지 않는 호스트의
+ *            몫이고, 부하 예산(`Scripts/verify/LoadBudgets.json` 의 `_maxUnknownMemoryRatio`)이 그 비율의 상한을 봅니다.
  *          - 스코프는 배포본(`SW_SHIPPING`)이 아닌 모든 구성에서 일합니다(TLS 값 하나를 쓰고 되돌린다). 배포본에는 할당 헤더도 프로파일러도 없어 비용이 0 입니다.
  *          - 태그를 붙이는 자리를 옮기면 예산의 태그 줄이 함께 움직인다 — `FrameProfileReport::kInstrumentationVersion` 을 올린다.
  *          - 명시 태그: 스코프 밖에서 용도가 정해진 버퍼는 `Memory::allocate( size, tag )` 로 그 자리에서 태그를 줍니다.
