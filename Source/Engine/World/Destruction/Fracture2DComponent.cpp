@@ -102,7 +102,7 @@ namespace sw
 
     void Fracture2DComponent::onBeginPlay()
     {
-        PhysicsComponent::onBeginPlay();
+        FractureBaseComponent::onBeginPlay();
         ensureFracture();
         GameObject& owner = getOwner();
         if ( _asset2D == nullptr )

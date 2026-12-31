@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Diagnostics/CacheStats.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
@@ -8,6 +9,9 @@
 #include "Engine/Base/PhysicsHandle.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Asset/AssetHandle.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/World/Destruction/FractureAsset.h"
 #include "Engine/World/Destruction/FractureComponent.h"
@@ -24,6 +28,8 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Unit/Core/Diagnostics/CacheStatsHandleTestAccess.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -64,6 +70,21 @@ namespace sw
         void onAnchoredShapeChanged() override { ++_changeCount; }
 
         shared_ptr<const FractureAsset> loadFracture() override { return _sharedAsset != nullptr ? _sharedAsset : makeWallAsset(); }
+    };
+
+    /** @brief `.fracture` 파일을 읽는 길은 3D 그대로이고 물리만 2D 인 테스트 파괴물입니다(파일은 `AnchoredShapeCountTestComponent::makeWallAsset` 의 평평한 벽이다). */
+    REFLECT( HideInMenu )
+    class FileFractureTestComponent : public FractureComponent
+    {
+    public:
+        REFLECT_BODY();
+        explicit FileFractureTestComponent( GameObject& owner )
+            : FractureComponent( owner )
+        {
+        }
+
+    protected:
+        bool uses2DPhysics() const override { return true; }
     };
 } // namespace sw
 
@@ -392,6 +413,59 @@ SW_TEST_CASE( FractureComponentTest, RestingPiecesSwitchToTheMeshBakedAhead )
         SW_EXPECT_TRUE( isSameGeometry( *listBaked[slot]->getMesh(), *expected ) );
     }
     pWall->getOwner().forEachComponentOfType<SkeletalMeshComponent>( []( const SkeletalMeshComponent* pUnit ) { SW_EXPECT_FALSE( pUnit->isVisible() ); } );
+}
+
+/**
+ * @brief [FractureComponentTest] 파쇄 에셋과 프로필은 물리 프레임 전에 미리 요청되고, 상태가 서는 프레임과 그 상태는 파일을 읽지 않는 벽과 같다
+ * @details 음성 대조: 미리 요청하지 않으면 놓침(miss)이 `onPostLoad` 가 아니라 첫 물리 프레임에서 오른다.
+ */
+SW_TEST_CASE( FractureComponentTest, DataIsRequestedBeforeTheFirstPhysicsFrame )
+{
+    using namespace sw;
+    const test::ScopedScratchDomain       domain;
+    const shared_ptr<const FractureAsset> asset = makeTwoSlotWallAsset();
+    SW_REQUIRE_TRUE( asset != nullptr && asset->saveToFile( domain.makeDiskPath( "wall.fracture" ) ) );
+    const CacheStatsCounters* const pStats = CacheStatsHandleTestAccess::getCounters( CacheStats::getOrCreate( SharedAssetCache<FractureAsset>::kAssetTypeName ) );
+    SW_REQUIRE_NOT_NULL( pStats );
+
+    GameObjectManager                manager;
+    FileFractureTestComponent*       pFileWall   = manager.createGameObject( hashed_string( "File" ) )->addComponent<FileFractureTestComponent>();
+    AnchoredShapeCountTestComponent* pMemoryWall = manager.createGameObject( hashed_string( "Memory" ) )->addComponent<AnchoredShapeCountTestComponent>();
+    SW_REQUIRE_NOT_NULL( pFileWall );
+    SW_REQUIRE_NOT_NULL( pMemoryWall );
+    pMemoryWall->_sharedAsset = asset;
+    test::ReflectedFieldRead::edit<AssetRef<FractureAsset>>( *pFileWall, "_fracturePath" ) = test::ScopedScratchDomain::makeID( "wall.fracture" ).str();
+    for ( FractureBaseComponent* pWall : { static_cast<FractureBaseComponent*>( pFileWall ), static_cast<FractureBaseComponent*>( pMemoryWall ) } )
+    {
+        pWall->setProfilePath( "engine/destruction/default.destruction.xml" );
+        pWall->setAnchorMode( FractureAnchorMode::Bottom );
+    }
+
+    const auto countHeldLoads = []( const FractureBaseComponent& wall )
+    {
+        const AssetReadySet& loads = test::ReflectedFieldRead::readReference<AssetReadySet>( wall, "_dataLoads" );
+        return test::ReflectedFieldRead::readReference<vector<shared_ptr<AssetLoadOperation>>>( loads, "_listOperation" ).size();
+    };
+    const uint64 missCount = pStats->getMissCount();
+    pFileWall->onPostLoad();
+    SW_EXPECT_EQUAL( missCount + 1, pStats->getMissCount() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, countHeldLoads( *pFileWall ) ); // 프로필, 파쇄 에셋
+    manager.beginPlay();
+    SW_EXPECT_FALSE( pFileWall->isStateReady() );
+
+    for ( uint32 frame = 0; frame < 2; ++frame )
+    {
+        test::PhysicsTestBodies::runFrames( manager, 1 );
+        SW_EXPECT_EQUAL( pMemoryWall->isStateReady(), pFileWall->isStateReady() );
+    }
+    SW_REQUIRE_TRUE( pFileWall->isStateReady() );
+    SW_EXPECT_EQUAL( missCount + 1, pStats->getMissCount() ); // 물리 프레임은 미리 읽은 것을 받았다
+    SW_EXPECT_EQUAL( size_t{ 0 }, countHeldLoads( *pFileWall ) );
+    vector<uint8> fileSnapshot;
+    vector<uint8> memorySnapshot;
+    pFileWall->makeNetworkSnapshot( fileSnapshot );
+    pMemoryWall->makeNetworkSnapshot( memorySnapshot );
+    SW_EXPECT_TRUE( fileSnapshot.empty() == false && fileSnapshot == memorySnapshot );
 }
 
 SW_TEST_FILE_END()
