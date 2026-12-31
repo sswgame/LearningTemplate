@@ -103,8 +103,11 @@ namespace sw
 
     bool MeshRenderData::initRHI( IRHIDevice* pDevice )
     {
-        if ( pDevice == nullptr || _owner.getIndices().empty() )
+        if ( pDevice == nullptr )
             return false;
+        // 아직 채우지 않은 메시는 올릴 것이 없어 성공이다. 실패로 세면 그런 메시 하나가 살아 있는 동안의 백엔드 교체가 앱을 끝낸다.
+        if ( _owner.getIndices().empty() )
+            return true;
 
         // 워커에서 버퍼를 만들어도 되는지는 백엔드가 알려 준다(`_bThreadSafeBufferCreation`. OpenGL 은 생성을 컨텍스트를 쥔 스레드로 미뤄 참이다).
         // 거짓인 백엔드(WebGPU)에서 워커가 여기 들어왔다면 부른 쪽이 틀린 것이다. GPUUploadQueue 는 그 백엔드에서 요청을 받지 않고 렌더 스레드가 만든다.

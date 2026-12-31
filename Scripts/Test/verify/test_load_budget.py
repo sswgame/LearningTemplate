@@ -300,12 +300,15 @@ class DeviceProfileRunTest(unittest.TestCase):
             make_preset_user_settings(schema, "potato")
 
     def test_repository_wait_scopes_name_real_scopes(self) -> None:
-        """저장소 표의 대기 스코프는 렌더러 코드에 있는 구간 이름이다. 이름이 바뀌면 그 줄이 조용히 죽어 대기가 다시 증가율로 진다(instance_churn 의 GT.Packet.submit 0.03 → 0.98 ms, 지수 2.47)."""
+        """저장소 표의 대기 스코프는 코드에 있는 구간 이름이다. 이름이 바뀌면 그 줄이 조용히 죽어 대기가 다시 증가율로 진다(instance_churn 의 GT.Packet.submit 0.03 → 0.98 ms, 지수 2.47)."""
         list_wait = require_table(REPO_ROOT / BUDGETS_PATH)["_growth"]["_listWaitScope"]
-        self.assertEqual(sorted(list_wait), ["GT.Packet.submit", "RT.BeginFrame"])
-        source = "".join(path.read_text(encoding="utf-8") for path in sorted((REPO_ROOT / "Source/Engine/Rendering/Renderer").glob("*.cpp")))
+        source = "".join(path.read_text(encoding="utf-8") for path in sorted((REPO_ROOT / "Source/Engine").rglob("*.cpp")))
+        service_prefix = "GT.Scene.serviceJob."
         for name in list_wait:
-            self.assertIn(f'SW_PROFILE_SCOPE( "{name}" )', source)
+            # 씬 서브시스템의 마무리 구간은 접두사 + 서브시스템 이름으로 등록된다(SceneSubsystemList).
+            is_service = name.startswith(service_prefix)
+            expected = f'SW_SUBSYSTEM_NAME( "{name[len(service_prefix):]}"' if is_service else f'SW_PROFILE_SCOPE( "{name}" )'
+            self.assertIn(expected, source)
 
 
 class SampleProblemTest(unittest.TestCase):

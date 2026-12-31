@@ -120,9 +120,10 @@ namespace
          * @param pBladeAttributes Blade 부품에 더할 속성 글
          * @param pPresetChildren 프리셋에 더할 원소 글
          * @param pPresetAttributes 프리셋에 더할 속성 글
+         * @param pBodyVisual 같은 외형 카탈로그에 더할 `ItemVisual` 원소 글(몸). 카탈로그는 읽을 때마다 비워 따로 읽으면 사라진다
          */
         static void loadKnight( ItemCatalog& catalog, AppearanceDatabase& database, const string& swordID, const string& shieldID, const utf8* pBladeAttributes,
-                                const utf8* pPresetChildren = "", const utf8* pPresetAttributes = "" )
+                                const utf8* pPresetChildren = "", const utf8* pPresetAttributes = "", const utf8* pBodyVisual = "" )
         {
             SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog>
                 <Item id="sword" category="Armor" slot="MainHand" maxStack="1" weight="1" visual="sword_visual"/>
@@ -135,8 +136,9 @@ namespace
             visualXML.appendFormat( R"(<ItemVisualCatalog>
                 <ItemVisual id="sword_visual"><Part name="Blade" type="SocketPrefab" prefab="%#" socket="Grip" %#/></ItemVisual>
                 <ItemVisual id="shield_visual"><Part name="Board" type="SocketPrefab" prefab="%#" socket="Grip"/></ItemVisual>
+                %#
             </ItemVisualCatalog>)",
-                                    swordID.c_str(), pBladeAttributes, shieldID.c_str() );
+                                    swordID.c_str(), pBladeAttributes, shieldID.c_str(), pBodyVisual );
             SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( visualXML.view(), "test" ) );
             StringBuilder<constant::buffer::kMax1024> presetXML;
             presetXML.appendFormat( R"(<CharacterAppearanceCatalog>
@@ -208,19 +210,18 @@ namespace
             const string      partPrefab  = bLoose ? Util::makeBodyPrefab( "Sword", "0.05,0.5,0.05" ) : string( pPartPrefab );
             SW_REQUIRE_TRUE( FileUtil::writeFile( _domain.makeDiskPath( "sword.prefab.xml" ), partPrefab ).has_value() );
             const string partID = test::ScopedScratchDomain::makeID( "sword.prefab.xml" ).str();
+            StringBuilder<constant::buffer::kMax1024> bodyVisual;
             if ( outfit == Outfit::SkinnedBody )
             {
                 SW_REQUIRE_TRUE( FileUtil::writeFile( _domain.makeDiskPath( "crowdbody.fit.xml" ), R"(<FitTables><Region name="Body" bones="root" minWeight="0.5"/></FitTables>)" ).has_value() );
                 const string meshID = Util::writeSkinnedTriangle( _domain, "crowdbody.mesh" );
                 _bodyMesh           = MeshCache::load( meshID, MeshCPUAccess::Keep );
                 SW_REQUIRE_NOT_NULL( _bodyMesh );
-                StringBuilder<constant::buffer::kMax1024> bodyXML;
-                bodyXML.appendFormat( R"(<ItemVisualCatalog><ItemVisual id="knight_body"><Part name="Body" type="Skinned" mesh="%#" fitTables="%#"/></ItemVisual></ItemVisualCatalog>)",
-                                      meshID.c_str(), test::ScopedScratchDomain::makeID( "crowdbody.fit.xml" ).str().c_str() );
-                SW_REQUIRE_TRUE( _database.loadSectionFromDetachedText( bodyXML.view(), "test" ) );
+                bodyVisual.appendFormat( R"(<ItemVisual id="knight_body"><Part name="Body" type="Skinned" mesh="%#" fitTables="%#"/></ItemVisual>)", meshID.c_str(),
+                                         test::ScopedScratchDomain::makeID( "crowdbody.fit.xml" ).str().c_str() );
             }
             Util::loadKnight( _catalog, _database, partID, partID, "", bLoose ? "" : R"(<SocketOverride name="Grip" parent="root" offset="0 0 1"/>)",
-                              outfit == Outfit::SkinnedBody ? R"(body="knight_body")" : "" );
+                              outfit == Outfit::SkinnedBody ? R"(body="knight_body")" : "", bodyVisual.c_str() );
             _settings._budgetMegabytes         = 1;
             _settings._frameBudgetMicroseconds = 1;
 
@@ -242,6 +243,8 @@ namespace
         {
             if ( _pManager != nullptr )
                 _pManager->endPlay();
+            // 구운 메시 캐시는 게임 인스턴스 상태다 — 경계를 알려 비우지 않으면 다음 케이스가 앞 케이스의 차림을 쓴다.
+            engine::EngineScopeUtil::notifyGameInstanceBoundary( GameInstanceBoundary::Ended );
         }
         AppearanceCrowdFixture( const AppearanceCrowdFixture& )            = delete;
         AppearanceCrowdFixture& operator=( const AppearanceCrowdFixture& ) = delete;
@@ -894,15 +897,14 @@ SW_TEST_CASE( AppearanceSocketPartTest, FirstOutfitKeepsItsBoneProportionTask )
 
     ItemCatalog                               catalog;
     AppearanceDatabase                        database;
-    StringBuilder<constant::buffer::kMax1024> bodyXML;
-    bodyXML.appendFormat( R"(<ItemVisualCatalog><ItemVisual id="tall_body"><Part name="Body" type="Skinned" mesh="%#" bodyShapes="%#"/></ItemVisual></ItemVisualCatalog>)", meshID.c_str(),
+    StringBuilder<constant::buffer::kMax1024> bodyVisual;
+    bodyVisual.appendFormat( R"(<ItemVisual id="tall_body"><Part name="Body" type="Skinned" mesh="%#" bodyShapes="%#"/></ItemVisual>)", meshID.c_str(),
                           test::ScopedScratchDomain::makeID( "tall.bodyshape.xml" ).str().c_str() );
-    SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( bodyXML.view(), "test" ) );
     SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<CustomizationSchemaCatalog>
         <Schema id="Tall"><Slider name="Leg" min="-1" max="1" default="1"><Drive type="BoneProportion" target="Leg.Length"/></Slider></Schema>
     </CustomizationSchemaCatalog>)",
                                                            "test" ) );
-    Util::loadKnight( catalog, database, partID, partID, "", R"(<SocketOverride name="Grip" parent="root" offset="0 0 1"/>)", R"(schema="Tall" body="tall_body")" );
+    Util::loadKnight( catalog, database, partID, partID, "", R"(<SocketOverride name="Grip" parent="root" offset="0 0 1"/>)", R"(schema="Tall" body="tall_body")", bodyVisual.c_str() );
 
     SubsystemCollection scope;
     SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();

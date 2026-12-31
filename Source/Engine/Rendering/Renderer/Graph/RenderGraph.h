@@ -478,6 +478,9 @@ namespace sw
          * @param pOpenList 지금 기록 중인 그래픽스 리스트입니다(닫아 내고 다시 연다). nullptr 이면 그래프의 리스트로 낸다 — 앞서 기록한 리스트를 모두 `executeCommandList` 한 뒤에 부른다.
          */
         void joinPendingAsync( IRHICommandList* pOpenList );
+        /** @brief 조인하지 않고 남겨 둔 비동기 묶음이 있는지입니다(`RenderGraphFinalJoin::Deferred`). */
+        FUNCTION( TestCallable )
+        bool hasPendingAsync() const;
         /** @brief 이 그래프의 실행(`execute` · `executeParallel`)이 @p pProducer 의 남은 비동기 결과를 기다리게 합니다. nullptr 이면 기다리지 않습니다. */
         void setAsyncProducer( RenderGraph* pProducer ) { _pAsyncProducer = pProducer; }
         /** @brief 패스 @p passName 은 앞 그래프의 비동기 결과를 선언 밖으로 읽지 않습니다 — 선언한 접근이 부딪치지 않으면 그 앞에서 조인하지 않는다. 부르지 않은 패스는 늘 조인한다. */
@@ -671,9 +674,6 @@ namespace sw
          */
         FUNCTION( TestCallable )
         void importResource( const hashed_string& name, RHIViewableType type, RenderGraphAccess initialAccess );
-        /** @brief 조인하지 않고 남겨 둔 비동기 묶음이 있는지입니다(`RenderGraphFinalJoin::Deferred`). */
-        FUNCTION( TestCallable )
-        bool hasPendingAsync() const;
         /** @brief 남은 비동기 묶음이 자원 @p name 을 쓰거나 읽는지입니다. */
         FUNCTION( TestCallable )
         bool isPendingResource( const hashed_string& name ) const;

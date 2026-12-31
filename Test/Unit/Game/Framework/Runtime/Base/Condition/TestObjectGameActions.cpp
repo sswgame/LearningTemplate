@@ -62,6 +62,7 @@ SW_TEST_CASE( ObjectGameActionsTest, ActionListsListTheirPrefabs )
     const vector<string> expected{ "game/test/a.prefab.xml" };
 
     vector<string> listPath;
+    SW_EXPECT_LOG( "DeclaredNameRegistry.Undeclared" ); // 플래그 표 없이 동작 글만 읽는다
     ComponentAssetPathUtil::appendActionListPaths( "flag.set(seen, 1); object.spawn(prefab=game/test/a.prefab.xml)", listPath );
     ComponentAssetPathUtil::appendActionListPaths( "0.5", listPath );
     SW_EXPECT_TRUE( listPath == expected );

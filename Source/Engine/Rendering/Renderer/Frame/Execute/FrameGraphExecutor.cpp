@@ -531,7 +531,7 @@ namespace sw
         _state._frameGraph.joinPendingAsync( nullptr );
         // 마지막 패스가 어느 리스트(병렬 조각 · 추가 뷰)에서 끝나든 그 뒤에 제출되는 작은 리스트 하나다(같은 큐는 제출 순서로 실행된다).
         const bool bShowsBufferView   = _pDebugChecks != nullptr && _state._host.isMainRenderer();
-        const bool bNeedsCullReadback = _gpuCulling.needsCullReadbackAfterViews();
+        const bool bNeedsCullReadback = _framePassExecutor.needsCullReadbackAfterViews();
         const bool bCopiesNothing     = bShowsBufferView == false && bNeedsCullReadback == false;
         if ( bCopiesNothing && _state._gpuFrameClock.isWritingFrame() == false )
             return;

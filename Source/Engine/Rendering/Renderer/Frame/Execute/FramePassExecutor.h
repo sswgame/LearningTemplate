@@ -77,6 +77,8 @@ namespace sw
         void endFrame( IRHICommandList& cmd );
         /** @brief 주 시점 컬링 결과(배치마다 그린 수 · 빠진 수 · GPU 메시 입자)의 되읽기 복사를 @p cmd 에 요청합니다. 간접 인자는 등록 접근(간접 인자)이어야 합니다. */
         void requestCullResultReadback( IRHICommandList& cmd );
+        /** @brief `endFrame` 이 컬링 결과 되읽기를 모든 뷰 뒤(비동기 묶음을 조인한 뒤)로 미뤘는지입니다. */
+        bool needsCullReadbackAfterViews() const { return _bCullReadbackAfterViews != SW_FALSE; }
         /** @brief 이번 프레임에 그린 뷰마다 그 뷰-투영과 눈 위치를 적어 둡니다(다음 프레임의 깊이 히스토리가 짝이 된다). 모든 뷰를 그린 뒤 부릅니다. */
         void rememberDepthHistoryViews();
         /**
@@ -143,6 +145,7 @@ namespace sw
         FrameRenderState&  _state;
         FramePSOManager&   _psoManager;
         FrameGPUCulling&   _gpuCulling; ///< 이번 프레임의 GPU 컬링 — 자원 등록 · 되읽기를 프레임의 처음 · 끝에서 부르고, 지은 HZB 를 넘긴다
+        uint8              _bCullReadbackAfterViews{ SW_FALSE };
         /// @brief 인스턴스 칸을 읽는 마커가 없는 프레임의 마커 투영이 바인딩하는 원소 하나짜리 자리 표시 버퍼입니다. 원소 크기가 셰이더의 `InstanceData` 와 같아야 DX11 이 받는다.
         ///        라이트 버퍼가 없는 프레임의 프로브 갱신도 라이트 칸에 이것을 건다(라이트 수 0 이라 읽지 않는다).
         RHIStructuredBuffer _instancePlaceholder{};

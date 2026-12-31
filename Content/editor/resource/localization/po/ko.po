@@ -1626,7 +1626,9 @@ msgctxt "EdCommon.QuickOpenHint"
 msgid "Type to search assets, scenes, game objects (ESC to cancel)..."
 msgstr "에셋 · 씬 · 게임 오브젝트를 검색합니다(ESC 로 취소)..."
 
+#: Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp
 #: Source/Editor/Shell/GUI/Popup/QuickSearchPopup.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EdCommon.QuickOpenIndexing"
 msgid "Indexing assets..."
 msgstr "에셋을 인덱싱하는 중..."
@@ -1647,6 +1649,10 @@ msgid "Switch the RHI with a command-line argument: -dx11 / -dx12 / -vk / -gl"
 msgstr "실행 인수로 RHI 전환: -dx11 / -dx12 / -vk / -gl"
 
 #: Source/Editor/Panels/Asset/Audio/AudioEventBrowserPanel.cpp
+#: Source/Editor/Panels/Asset/Texture/TexturePreviewPanel.cpp
+#: Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp
+#: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
+#: Source/Editor/Shell/GUI/Panel/EditorPanel.cpp
 msgctxt "EdCommon.ReadingDocument"
 msgid "Reading document..."
 msgstr "문서를 읽는 중..."
@@ -6687,7 +6693,9 @@ msgctxt "EditorCatalog.SaveOrRevertFirst"
 msgid "Save or revert the open file first"
 msgstr "열린 파일을 먼저 저장하거나 되돌리세요"
 
+#: Source/Editor/Automation/TestRunnerPanel.cpp
 #: Source/Editor/Panels/Asset/Catalog/CatalogPanel.cpp
+#: Source/Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.cpp
 msgctxt "EditorCatalog.Scanning"
 msgid "Scanning Assets..."
 msgstr "에셋을 훑는 중..."

@@ -82,7 +82,8 @@ namespace sw
         if ( meta._emitterCount == 0 )
             return;
         // 이유는 ensureCapacity · initialize 가 남긴다.
-        if ( _probeBuffer.ensureCapacity( &device, kParticleReadbackWordBytes, kParticleReadbackWordCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )
+        // 원시 버퍼다: 입자(원소 64 바이트)와 머리 단어(4 바이트)를 한 버퍼에 모은다. D3D11 은 원소 크기가 다른 구조 버퍼끼리 복사하지 못한다.
+        if ( _probeBuffer.ensureCapacity( &device, kParticleReadbackWordBytes, kParticleReadbackWordCount, RHIBufferUsage::Raw, false, false, nullptr ) == false )
             return;
         if ( _readback.isInitialized() == false && _readback.initialize( &device, kParticleReadbackWordBytes, kParticleReadbackWordCount ) == false )
             return;

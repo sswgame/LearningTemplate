@@ -69,6 +69,8 @@ SW_TEST_CASE( SurfaceTypeTest, ShippedTableListsReactionAssets )
 {
     const SharedAssetRef<SurfaceTypeCatalog> pTable = SurfaceTypeCatalog::findDefault();
     SW_REQUIRE_NOT_NULL( pTable );
+    if constexpr ( build::kWithClientCode == false )
+        return; // 서버는 효과 · 데칼을 읽지 않아 목록에 없다
     vector<string> listPath;
     pTable->collectReferencedAssetPaths( listPath );
     uint32 assetCount = 0;

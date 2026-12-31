@@ -152,7 +152,9 @@ namespace sw
         // 가림 타일의 되읽기 — 짓기(HZBBuild 패스)와 컬링이 끝난 프레임 끝이다. 컬링이 없는 백엔드(DX11)는 짓지 않는다.
         _gpuCulling.getOcclusion().requestReadback( cmd, _pDevice, _gpuCulling.isOcclusionCullingEnabled(), _state.getMainView() );
         // 2 단계 가림의 뒤 단계는 뷰 그래프에서 개수를 더한다 — 그 프레임의 컬링 결과는 뷰 뒤에 복사한다(`FrameGraphExecutor::recordFrameTail`).
-        if ( _gpuCulling.needsCullReadbackAfterViews() == false )
+        // 조인하지 않은 비동기 묶음이 있는 프레임도 뒤로 미룬다 — 입자 되읽기가 컴퓨트 큐가 아직 쓰는 페이지를 그래픽스 큐에서 복사하면 두 큐가 겹친다(D3D12 id 1047).
+        _bCullReadbackAfterViews = _gpuCulling.needsCullReadbackAfterViews() || _state._frameGraph.hasPendingAsync() ? SW_TRUE : SW_FALSE;
+        if ( _bCullReadbackAfterViews == SW_FALSE )
             requestCullResultReadback( cmd );
     }
 

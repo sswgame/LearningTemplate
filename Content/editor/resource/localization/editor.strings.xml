@@ -1602,7 +1602,9 @@
 		</entry>
 		<entry key="EdCommon.QuickOpenIndexing" source="Indexing assets...">
 			<origins>
+				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp</item>
 				<item>Source/Editor/Shell/GUI/Popup/QuickSearchPopup.cpp</item>
+				<item>Source/Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.QuickOpenNoMatches" source="No matching assets or game objects found.">
@@ -1623,6 +1625,10 @@
 		<entry key="EdCommon.ReadingDocument" source="Reading document...">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Audio/AudioEventBrowserPanel.cpp</item>
+				<item>Source/Editor/Panels/Asset/Texture/TexturePreviewPanel.cpp</item>
+				<item>Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp</item>
+				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
+				<item>Source/Editor/Shell/GUI/Panel/EditorPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdCommon.RecentDocuments" source="Recently opened documents. Pick one to open it again.">
@@ -6826,7 +6832,9 @@
 		</entry>
 		<entry key="EditorCatalog.Scanning" source="Scanning Assets...">
 			<origins>
+				<item>Source/Editor/Automation/TestRunnerPanel.cpp</item>
 				<item>Source/Editor/Panels/Asset/Catalog/CatalogPanel.cpp</item>
+				<item>Source/Editor/Shell/Widget/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorCatalog.UseInherited" source="Use inherited">

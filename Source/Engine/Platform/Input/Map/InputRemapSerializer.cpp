@@ -651,7 +651,7 @@ namespace sw
         // 레이어는 바인딩 → 액션 → 감싼 `<layer>` 차례로 찾는다. 셋 다 빈 바인딩은 그 바인딩을 읽는 자리(`readLeaf`)가 오류로 알린다.
         const hashed_string actionLayer = params._layer.empty() ? inheritedLayer : params._layer;
         if ( actionLayer.empty() == false )
-            def.registerLayer( actionLayer );
+            def.referenceLayer( actionLayer );
 
         // 연속 값 바인딩(`InputMapDef::bind…` 이 Down 으로 고정하는 종류)은 매 프레임 읽는 값이다. 다른 trigger 는 조용히 버리지 않고 경고한다.
         bool bContinuous = false;

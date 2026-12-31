@@ -216,7 +216,8 @@ namespace sw
         uint8                  _bEnabled    : 1;
         uint8                  _bBlockLower : 1; /**< 켜져 있으면 우선순위가 낮거나 스택 아래에 있는 레이어를 비활성화합니다. */
         uint8                  _bAlwaysOn   : 1; /**< 스택이나 enableOnlyLayer 에 영향받지 않고 항상 활성입니다. */
-        [[maybe_unused]] uint8 _reserved    : 5;
+        uint8                  _bImplicit   : 1; /**< 선언 없이 바인딩이 가리켜 생겼습니다. 파일 글에는 쓰지 않습니다 — 읽으면 다시 생깁니다. */
+        [[maybe_unused]] uint8 _reserved    : 4;
 
         LayerDef()
             : _name{}
@@ -226,6 +227,7 @@ namespace sw
             , _bEnabled{ SW_TRUE }
             , _bBlockLower{ SW_FALSE }
             , _bAlwaysOn{ SW_FALSE }
+            , _bImplicit{ SW_FALSE }
             , _reserved{ 0 } {}
     };
 

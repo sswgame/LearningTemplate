@@ -493,13 +493,13 @@ SW_TEST_CASE( SceneTransitionBudgetTest, TickStartSlicesOnlyThePieces )
         Util::populate( manager );
         manager.beginPlayInTicks( Util::makeStartedBudget( 5000 ) );
         // A 의 둘째 조각만 남는다. 줄 끝의 둘은 A · C 의 첫 조각이 세운 오브젝트의 시작이다.
-        SW_EXPECT_TRUE( ( SlowStartTestLog::s_listEvent == vector<string>{ "A:begin", "A:piece", "B:begin", "C:begin", "C:piece", "Piece:begin", "Piece:begin" } ) );
+        SW_EXPECT_TRUE( ( SlowStartTestLog::s_listEvent == vector<string>{ "A:begin", "A:piece", "B:begin", "C:begin", "C:piece", "Piece:begin", "Piece_2:begin" } ) );
 
         SlowStartTestLog::s_listEvent.clear();
         manager.continueTickBeginPlay( Util::makeStartedBudget( 1 ) );
         SW_EXPECT_TRUE( ( SlowStartTestLog::s_listEvent == vector<string>{ "A:piece" } ) );
         manager.dispatchTickBeginPlay( Util::makeStartedBudget( 1 ) ); // 조각이 세운 것은 예산이 짧아도 시작한다
-        SW_EXPECT_TRUE( ( SlowStartTestLog::s_listEvent == vector<string>{ "A:piece", "Piece:begin" } ) );
+        SW_EXPECT_TRUE( ( SlowStartTestLog::s_listEvent == vector<string>{ "A:piece", "Piece_3:begin" } ) ); // 이름은 겹치지 않게 번호가 붙는다
         manager.continueTickBeginPlay( Util::makeStartedBudget( 1 ) );
         SW_EXPECT_EQUAL( size_t{ 2 }, SlowStartTestLog::s_listEvent.size() ); // 끝난 컴포넌트는 다시 부르지 않는다
     }

@@ -281,6 +281,8 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 레이어를 만듭니다. 이미 있으면 그대로 둡니다. */
         void registerLayer( const hashed_string& name, int32 priority = 0, bool bEnabled = true, bool bBlockLower = false, bool bAlwaysOn = false );
+        /** @brief 액션 · 바인딩이 `layer` 로 가리킨 레이어입니다. 없으면 기본값으로 만들고 선언 없는 레이어(`LayerDef::_bImplicit`)로 적어 파일 글에 쓰지 않습니다. */
+        void referenceLayer( const hashed_string& name );
         void setLayerEnabled( const hashed_string& layer, bool bEnabled );
         bool hasLayer( const hashed_string& layer ) const;
         /** @brief 레이어들입니다(등록 순서). `ActionBinding::_cachedLayerIndex` 가 이 줄의 번호다. */

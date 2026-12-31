@@ -297,6 +297,17 @@ SW_TEST_CASE( MeshCPUAccessTest, ViewOfReleasingMeshIsEmptyEvenBeforeUpload )
 }
 
 /**
+ * @brief [MeshCPUAccessTest] 아직 채우지 않은 메시는 올릴 것이 없어 `initRHI` 가 성공한다 — 실패로 세면 백엔드 교체가 앱을 끝낸다
+ */
+SW_TEST_CASE( MeshCPUAccessTest, EmptyMeshIsNotAnUploadFailure )
+{
+    test::FakeRHIDevice    device;
+    const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+    SW_EXPECT_TRUE( mesh->getRenderData().initRHI( &device ) );
+    SW_EXPECT_TRUE( mesh->getRenderData().isRHIValid() == false );
+}
+
+/**
  * @brief [MeshCPUAccessTest] 모프 타깃이 있는 파일은 그리기용으로 요청해도 CPU 정점을 쥔다(휴지 자세를 CPU 정점에서 올린다)
  */
 SW_TEST_CASE( MeshCPUAccessTest, MorphMeshKeepsItsVertices )

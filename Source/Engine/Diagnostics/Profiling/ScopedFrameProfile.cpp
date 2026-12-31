@@ -21,7 +21,10 @@ namespace sw
         /** @brief 단조 시각 @p nanos 까지 워커들이 놀던 시간의 합입니다. 태스크 서비스가 서기 전 · 내린 뒤의 구간은 0 입니다. */
         int64 readIdleWorkerNanos( uint64 nanos ) noexcept
         {
-            const TaskSubsystem* const pTasks = engine::EngineScopeUtil::findSubsystem<TaskSubsystem>();
+            // 조회 창구 대신 칸을 바로 읽는다: 원자 하나를 읽을 뿐이라 태스크 서비스의 초기화에 기대지 않는다. 창구로 물으면 다른 서브시스템의 초기화 안에서 연 계측 구간이
+            // "선언하지 않은 의존" 으로 기동을 멈춘다(계측을 켠 네트워크 플레이의 서버 · 클라이언트).
+            using Slot                        = SubsystemSlotOf<TaskSubsystem>;
+            const TaskSubsystem* const pTasks = static_cast<const Slot::Access*>( Slot::getSlot()._pBound );
             return pTasks != nullptr ? pTasks->getWorkerIdleNanos( MonotonicNanoseconds{ static_cast<int64>( nanos ) } ) : 0;
         }
 #endif

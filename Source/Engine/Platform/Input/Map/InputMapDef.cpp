@@ -489,7 +489,7 @@ namespace sw
 
     void InputMapDef::addBinding( const hashed_string& action, InputActionValueType valueType, const ActionBinding& binding )
     {
-        ensureLayer( binding._layer );
+        referenceLayer( binding._layer );
         BindingDef bindingDef{ binding, binding, ++_revision };
         bindingDef._binding._cachedLayerIndex        = _mapLayer.find( binding._layer )->second;
         bindingDef._defaultBinding._cachedLayerIndex = bindingDef._binding._cachedLayerIndex;
@@ -672,7 +672,13 @@ namespace sw
     // ------------------------------------------------------------------------------
     void InputMapDef::registerLayer( const hashed_string& name, int32 priority, bool bEnabled, bool bBlockLower, bool bAlwaysOn )
     {
-        ensureLayer( name, priority, bEnabled, bBlockLower, bAlwaysOn );
+        ensureLayer( name, priority, bEnabled, bBlockLower, bAlwaysOn )._bImplicit = SW_FALSE;
+    }
+
+    void InputMapDef::referenceLayer( const hashed_string& name )
+    {
+        if ( hasLayer( name ) == false )
+            ensureLayer( name )._bImplicit = SW_TRUE;
     }
 
     void InputMapDef::setLayerEnabled( const hashed_string& layer, bool bEnabled )
@@ -951,7 +957,11 @@ namespace sw
             return false;
         }
         if ( hasLayer( params._name ) == false || pChildName == nullptr )
-            ensureLayer( params._name, params._priority, params._bEnabled, params._bBlockLower, params._bAlwaysOn )._virtualCursor = params._virtualCursor;
+        {
+            LayerDef& layer      = ensureLayer( params._name, params._priority, params._bEnabled, params._bBlockLower, params._bAlwaysOn );
+            layer._virtualCursor = params._virtualCursor;
+            layer._bImplicit     = SW_FALSE;
+        }
         return true;
     }
 
@@ -1165,13 +1175,13 @@ namespace sw
         }
 
         const bool bOwnsLayer = ContainerUtil::containsIf( _listLayer, [sourceIndex]( const LayerDef& layer )
-        { return layer._sourceIndex == sourceIndex; } );
+        { return layer._sourceIndex == sourceIndex && layer._bImplicit == SW_FALSE; } );
         if ( bOwnsLayer )
         {
             const XMLNode layersNode = root.appendChild( "layers" );
             for ( const LayerDef& layer : _listLayer )
             {
-                if ( layer._sourceIndex == sourceIndex )
+                if ( layer._sourceIndex == sourceIndex && layer._bImplicit == SW_FALSE )
                     InputMapDefInternal::writeLayer( layersNode, layer );
             }
         }

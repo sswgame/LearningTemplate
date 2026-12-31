@@ -6,6 +6,7 @@
  *          배포 구성은 `Test/` 를 짓지 않으므로 이 하네스도 여기 둔다.
  */
 #pragma once
+#include "Core/Concurrency/mutex.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -265,6 +266,7 @@ namespace sw::test
         vector<QueueEvent> _listQueueEvent;
         uint64             _asyncSubmitCount{ 0 }; /**< 지금까지 낸 비동기 제출 수(포크 번호) */
         // 자원 몸이 낼 값과 센 수(상수 버퍼만 CPU 메모리에 내용을 받고, 나머지 버퍼는 핸들만 낸다)
+        mutex                          _bufferLock{};        /**< 비동기 읽기의 워커가 버퍼를 만들고 놓는다(실제 장치의 만들기처럼) */
         uint64                         _nextBuffer{ 1 };     /**< 다음에 낼 버퍼 핸들의 packed 값 */
         unordered_set<RHIBufferHandle> _uniqueLiveBuffer;    /**< 만들고 아직 놓지 않은 버퍼 — 놓기가 산 핸들이었는지 답한다(장치의 두 번 해제 단언) */
         vector<RHIBufferHandle>        _listDestroyedBuffer; /**< 백엔드 파괴(`destroyBufferNative`)에 닿은 버퍼(닿은 순서) */
@@ -524,6 +526,7 @@ namespace sw::test
         /** @brief 종류마다 핸들을 내고 센다. 상수 버퍼는 0 으로 채운 CPU 메모리를 든다(렌더러의 엔진 상수 링 · 컴퓨트 상수 버퍼가 선다). */
         RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) override
         {
+            const scoped_lock<mutex> lock{ _bufferLock };
             switch ( desc._type )
             {
                 case RHIBufferType::Constant:
@@ -678,6 +681,7 @@ namespace sw::test
         }
         [[nodiscard]] bool destroyBufferNative( RHIBufferHandle buffer, RHIReleasedResource& ) override
         {
+            const scoped_lock<mutex> lock{ _bufferLock };
             _listDestroyedBuffer.push_back( buffer );
             VectorUtil::removeIf( _listLiveConstantBuffer, [buffer]( const FakeConstantBuffer& constant )
             { return constant._handle == buffer; } );

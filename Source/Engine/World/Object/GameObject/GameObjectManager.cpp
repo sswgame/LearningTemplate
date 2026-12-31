@@ -521,6 +521,11 @@ namespace sw
             _listProcessingBeginPlay.clear();
             _processingBeginPlayCursor = 0;
             _listStartingState.clear();
+        }
+        /** @brief 플레이를 끝내거나 월드를 비울 때 시작하던 것을 버립니다. 틱이 이을 조각도 버린다 — 시작을 마친 것(`discardStarting`)은 조각이 남는다. */
+        void discardPlayStarts()
+        {
+            discardStarting();
             _listContinuingStart.clear();
         }
         /** @brief 오브젝트를 자손과 함께 삭제 대기로 표시하고 지연 삭제 목록에 넣습니다. 파괴를 맡는 컴포넌트에 묻지 않는다. nullptr 이면 할 일이 없습니다. */
@@ -1235,7 +1240,7 @@ namespace sw
         if ( state._listEndingObject.empty() )
         {
             state._beginPlayQueue.stop();
-            state.discardStarting();
+            state.discardPlayStarts();
             getAllGameObjects( SceneIterationKey{}, state._listPlayIteration );
             state._listEndingObject.reserve( state._listPlayIteration.size() );
             for ( const GameObject* pTarget : state._listPlayIteration )
@@ -1753,7 +1758,7 @@ namespace sw
                 state._listProcessingDestroyObject.clear();
                 state._listProcessingDestroyComponent.clear();
                 state._beginPlayQueue.clear();
-                state.discardStarting();
+                state.discardPlayStarts();
                 state._listEndingObject.clear();
                 state._endingObjectCursor = 0;
 
