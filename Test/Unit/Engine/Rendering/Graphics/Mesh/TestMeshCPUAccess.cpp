@@ -1,6 +1,7 @@
 // MeshCPUAccessTest — CPU 정점의 수명: 그리기용으로 요청한 파일 메시는 업로드 뒤 CPU 정점을 놓고, 장치가 바뀌거나 쥐도록 요청하면 `.mesh` 를 다시 읽는다. 디바이스 없음(nogpu).
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/atomic.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -12,6 +13,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
+#include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/GPUUploadQueue.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -273,6 +275,47 @@ SW_TEST_CASE( MeshCPUAccessTest, WorkerBuiltMeshUploadsTheSameBytesAsTheQueue )
         SW_EXPECT_EQUAL( size_t{ 2 }, device._listCreatedByte.size() ); // 정점 하나 · 인덱스 하나
         SW_EXPECT_TRUE( device._listCreatedByte == listQueuedByte );
         queue.requestMesh( built );
+        SW_EXPECT_EQUAL( 0u, queue.flush() );
+    }
+    cache.linkDevice( nullptr ); // 메시가 먼저 사라져 버퍼는 장치가 살아 있을 때 놓였다
+}
+
+/**
+ * @brief [MeshCPUAccessTest] 워커가 모아 쥔 내장 도형은 이름마다 하나이고 이미 GPU 버퍼가 있어, 게임 스레드의 요청이 같은 메시를 받고 업로드 큐가 할 일이 없다
+ * @details 변이: 모으기가 목록을 빠뜨리면 수 단언이, 버퍼를 만들지 않으면 상주 단언이, 캐시를 거치지 않으면 같은 메시 단언이 진다.
+ */
+SW_TEST_CASE( MeshCPUAccessTest, WorkerCollectedPrimitivesAreSharedAndResident )
+{
+    TaskSubsystem& taskSubsystem = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
+    SW_REQUIRE_TRUE( taskSubsystem.getWorkerCount() > 0 );
+    test::FakeRHIDevice device;
+    device._bThreadSafeBufferCreation = SW_TRUE;
+    MeshCache& cache                  = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MeshCache>();
+    cache.linkDevice( &device );
+    {
+        vector<shared_ptr<Mesh>> listShared;
+        atomic<bool>             bDone{ false };
+        TaskHandle               collect = taskSubsystem.emplaceTask( "CollectPrimitives", SW_DELEGATE_LAMBDA( TaskDelegate, [&listShared, &bDone]()
+        {
+            PrimitiveMeshBuilder::collectSharedPrimitives( listShared );
+            bDone.store( true, std::memory_order_release );
+        } ) );
+        collect.submit();
+        // 태스크를 기다리면 이 스레드가 대신 돌 수 있다 — 워커가 짓게 깃발만 묻는다.
+        SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&bDone]()
+        { return bDone.load( std::memory_order_acquire ); } ) );
+        taskSubsystem.waitAll( "MeshCPUAccessTest" );
+        SW_EXPECT_EQUAL( size_t{ SW_COUNT_OF( MeshAssetFormat::kArrBuiltinName ) }, listShared.size() );
+        GPUUploadQueue queue;
+        queue.linkDevice( &device, &taskSubsystem );
+        for ( const string_view name : MeshAssetFormat::kArrBuiltinName )
+        {
+            const shared_ptr<Mesh> requested = PrimitiveMeshBuilder::getOrCreatePrimitive( name );
+            SW_REQUIRE_NOT_NULL( requested.get() );
+            SW_EXPECT_TRUE( requested->getRenderData().isRHIValid() );
+            SW_EXPECT_TRUE( VectorUtil::contains( listShared, requested ) );
+            queue.requestMesh( requested );
+        }
         SW_EXPECT_EQUAL( 0u, queue.flush() );
     }
     cache.linkDevice( nullptr ); // 메시가 먼저 사라져 버퍼는 장치가 살아 있을 때 놓였다

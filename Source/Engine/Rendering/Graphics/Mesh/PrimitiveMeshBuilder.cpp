@@ -660,7 +660,7 @@ namespace sw
         if ( pShape == nullptr )
             return {};
 
-        // 캐시는 약한 참조다. 소유는 쓰는 쪽에 있고, 마지막 사용자가 놓으면 메시도 같이 사라진다.
+        // 캐시는 약한 참조다. 소유는 쓰는 쪽(그리는 실행은 `SceneRHISubsystem` 도)에 있고, 마지막 사용자가 놓으면 메시도 같이 사라진다.
         // 그래서 디바이스가 내려갈 때 이 표가 붙들고 있는 GPU 자원이 없다.
         // 엔진 서비스가 없으면(캐시를 쓸 엔진이 없다) 멈춘다.
         AssetCache<PrimitiveMeshCachePolicy>& cache = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<AssetCache<PrimitiveMeshCachePolicy>>();
@@ -671,6 +671,15 @@ namespace sw
                 MeshCache::initRHIOnWorker( *mesh ); // 아직 표에 넣기 전이다
             return mesh;
         } );
+    }
+
+    void PrimitiveMeshBuilder::collectSharedPrimitives( vector<shared_ptr<Mesh>>& outListMesh )
+    {
+        outListMesh.reserve( outListMesh.size() + SW_COUNT_OF( kArrPrimitiveShape ) );
+        for ( const PrimitiveShape& shape : kArrPrimitiveShape )
+        {
+            outListMesh.push_back( getOrCreatePrimitive( shape._name ) );
+        }
     }
 
     SW_BUILT_IN_ASSET_CACHE( PrimitiveMeshCache, AssetCache<PrimitiveMeshCachePolicy> );

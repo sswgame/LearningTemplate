@@ -10,7 +10,9 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
+#include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
@@ -26,6 +28,7 @@ namespace sw
     SceneRHISubsystem::SceneRHISubsystem( const RHISubsystem& rhiSubsystem )
         : _rhiSubsystem{ rhiSubsystem }
         , _renderBinding{}
+        , _listBuiltinMesh{}
     {
     }
 
@@ -41,7 +44,13 @@ namespace sw
         _renderBinding.linkDevice( pDevice );
         engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().setRenderBinding( &_renderBinding );
         linkAssetCaches( pDevice );
-        engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>().ensurePlaceholderTextures(); // 렌더 스레드의 첫 요청이 디스크를 읽지 않게(TextureCache::ensurePlaceholderTextures)
+        AssetManager& assetManager = engine::EngineScopeUtil::getSubsystem<AssetManager>();
+        assetManager.getAssetCache<TextureCache>().ensurePlaceholderTextures(); // 렌더 스레드의 첫 요청이 디스크를 읽지 않게(TextureCache::ensurePlaceholderTextures)
+        // 내장 도형의 캐시는 약한 참조라 월드가 바뀌면 사라지고, 다음 월드의 게임 스레드가 다시 지어 올렸다. 워커가 한 번 짓고 올려 여기서 쥔다.
+        assetManager.getLoadJobGroup().launchLoadJob( "BuiltinMeshes", SW_DELEGATE_LAMBDA( TaskDelegate, [this]()
+        {
+            PrimitiveMeshBuilder::collectSharedPrimitives( _listBuiltinMesh );
+        } ) );
         return SubsystemInitResult::Succeeded;
     }
 
@@ -59,6 +68,8 @@ namespace sw
     {
         engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().setRenderBinding( nullptr );
         _renderBinding.linkDevice( nullptr );
+        engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().waitLoadTasks( "SceneRHISubsystem::shutdownSubsystem" ); // 내장 도형을 짓는 태스크가 이 객체를 쥔다
+        _listBuiltinMesh = vector<shared_ptr<Mesh>>{};
         linkAssetCaches( nullptr );
     }
 

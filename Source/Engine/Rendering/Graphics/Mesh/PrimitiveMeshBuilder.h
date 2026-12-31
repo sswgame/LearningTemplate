@@ -11,6 +11,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -75,9 +76,14 @@ namespace sw
          *          자기 Mesh 객체를 따로 만들면, 배치 키가 메시 포인터라 같은 큐브 8000개가 배치 8000개로
          *          나뉘고 GPU 정점 버퍼도 8000개가 됩니다.
          *
-         *          캐시는 `weak_ptr` 이라 아무도 안 쓰면 알아서 사라집니다. 수명을 따로 관리하지
-         *          않으므로 디바이스가 종료될 때 보관하고 있는 것이 없습니다. 정점 색은 흰색입니다(`PrimitiveVertexColor::White`).
+         *          캐시는 `weak_ptr` 이라 아무도 안 쓰면 알아서 사라집니다. 그리는 실행은 `SceneRHISubsystem` 이 장치가 붙어 있는 동안
+         *          모두 쥐므로(`collectSharedPrimitives`) 플레이 중에는 이미 올라간 메시를 받습니다. 정점 색은 흰색입니다(`PrimitiveVertexColor::White`).
          */
         static shared_ptr<Mesh> getOrCreatePrimitive( string_view meshID );
+        /**
+         * @brief 내장 도형을 모두 `getOrCreatePrimitive` 로 받아 @p outListMesh 에 더합니다. 워커에서 부르면 GPU 버퍼까지 만듭니다(`MeshCache::initRHIOnWorker`).
+         * @details 받은 쪽이 쥐는 동안 월드가 바뀌어도 사라지지 않는다. 언리얼의 기본 도형도 엔진이 쥔 에셋이라 처음 쓰는 프레임에 짓지 않는다.
+         */
+        static void collectSharedPrimitives( vector<shared_ptr<Mesh>>& outListMesh );
     };
 } // namespace sw
