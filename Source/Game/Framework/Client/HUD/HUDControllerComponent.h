@@ -94,7 +94,8 @@ namespace sw
     private:
         UISubsystem* _pUISubsystem; ///< 화면을 연 UI 시스템(없으면 nullptr)
         PROPERTY( NoSave )
-        UIOwnedScreen             _screen;
+        UIOwnedScreen _screen;
+        PROPERTY( NoSave )
         unique_ptr<UIScreenBuild> _pScreenBuild; ///< 짓는 중인 화면. 다 지으면 `_screen` 으로 넘어간다
         UIViewModel*              _pViewModel;   ///< HUD 문서의 바인딩 소스. 게임이 소유하고 이 컴포넌트와 화면은 빌려 쓴다
         PROPERTY( NoSave )

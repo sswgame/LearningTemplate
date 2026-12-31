@@ -54,7 +54,7 @@ namespace
         EditorFontSetupTestInternal( const EditorFontSetupTestInternal& )            = delete;
         EditorFontSetupTestInternal& operator=( const EditorFontSetupTestInternal& ) = delete;
 
-        static bool loadGlyph( ImFontAtlas* pAtlas, ImFontConfig* pSource, ImFontBaked* pBaked, void* pLoaderData, ImWchar codepoint, ImFontGlyph* pOutGlyph, float* pOutAdvanceX )
+        static bool loadGlyph( ImFontAtlas* pAtlas, ImFontConfig* pSource, ImFontBaked* pBaked, void* pLoaderData, int codepoint, ImFontGlyph* pOutGlyph, float* pOutAdvanceX )
         {
             const bool bLoaded = ImGuiFreeType::GetFontLoader()->FontBakedLoadGlyph( pAtlas, pSource, pBaked, pLoaderData, codepoint, pOutGlyph, pOutAdvanceX );
             if ( bLoaded )
