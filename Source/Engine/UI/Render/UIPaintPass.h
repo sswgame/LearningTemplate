@@ -44,7 +44,7 @@ namespace sw
      * @class UIPaintPass
      * @brief 트리 하나를 그리기 목록으로 냅니다(언리얼 Slate 의 캐시된 요소 목록과 전역 무효화, 유니티 UIR 의 더티 요소 다시 칠하기에 해당).
      * @details 그리기 순서(자식 순서이며, z 순서 패널은 `collectPaintOrder`)로 트리를 순회해 다시 칠할 위젯과 이어 붙일 캐시의 순서를 모은다(직렬).
-     *          그다음 글 배치(병렬) → 글리프 만들기(직렬, 그리기 순서) → 위젯 캐시 다시 칠하기(병렬) → 캐시 이어 붙이기(직렬) 순으로 돈다.
+     *          그다음 글 배치(병렬) → 글리프 만들기(직렬, 그리기 순서) → 위젯 캐시 다시 칠하기(병렬) → 캐시 이어 붙이기(일괄 합치기는 직렬, 사각형 복사는 병렬) 순으로 돈다.
      */
     class SW_API UIPaintPass
     {
@@ -63,7 +63,7 @@ namespace sw
         /**
          * @brief 위젯 하나와 그 아래를 순회해 다시 칠할 위젯과 이어 붙일 캐시를 @p buffers 에 그리기 순서로 담습니다. @p bForce 면 이 위젯과 자손을 모두 다시 칠합니다.
          * @param painter       조상의 자르기 · 앵커를 쌓아 가는 도구입니다(칠하지 않는다). 다시 칠할 위젯마다 그 상태를 떠 둡니다.
-         * @param parentOpacity 조상 불투명도의 곱입니다. 캐시를 이어 붙일 때 곱한다(`CanvasDrawList::appendDrawList`).
+         * @param parentOpacity 조상 불투명도의 곱입니다. 캐시를 이어 붙일 때 곱한다(`CanvasDrawList::assignDrawLists`).
          */
         static void collectWidget( Widget& widget, const UIPaintContext& context, CanvasPainter& painter, UIPaintPassBuffers& buffers, float32 parentOpacity, bool bForce,
                                    bool bAtlasChanged );

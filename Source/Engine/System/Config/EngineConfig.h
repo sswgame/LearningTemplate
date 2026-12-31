@@ -638,6 +638,7 @@ namespace sw
          * @brief 한 프레임에 그리는 미리보기 씬 뷰(에디터 툴 창)의 수입니다. 0 이면 보이는 뷰를 모두 매 프레임 그린다. 넘치면 가장 오래 기다린 뷰부터 돌아가며 그린다(`RenderPacketBuilder::ScenePreviews`).
          * @details 미리보기 하나가 주 화면만 한 렌더 스레드 비용이라 창 수만큼 프레임이 길어진다. 언리얼 에디터가 실시간이 아닌 뷰포트를 프레임마다 하나씩 다시 그리는 자리다.
          *          처음 보인 뷰와 타깃이 바뀐 뷰(창 크기 조절)는 이 수와 상관없이 그 프레임에 그린다 — 빈 타깃이 보이지 않게 한다.
+         *          렌더러를 새로 세우는 미리보기 씬만 첫 그림이 몇 프레임 늦다 — 세우기 · 첫 업로드 · 첫 그리기를 한 프레임에 이 수만큼만 한다(`OffscreenSceneRenderers::executePreview`).
          */
         PROPERTY( Required, Min = 0 )
         uint32 _maxPreviewViewsPerFrame{};
