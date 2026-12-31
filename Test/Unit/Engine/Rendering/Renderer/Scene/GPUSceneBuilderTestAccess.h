@@ -44,8 +44,14 @@ namespace sw
         static constexpr const utf8* kHighlightStale          = "_bBatchHighlightStale";
         static constexpr const utf8* kPublishPalettes         = "publish"; ///< `GPUSkinPaletteCollector`
 
-        /** @brief `populateSlots` 의 칸 값 — 실리지 않은 칸입니다. 그 밖의 값은 그 칸 후보의 `_highlight` 입니다. */
+        static constexpr const utf8* kTransformDirtyPrimitive = "_listTransformDirtyPrimitive";
+        static constexpr const utf8* kScratchRaw              = "_listScratchRaw";
+        static constexpr const utf8* kCopyCandidateTransforms = "copyCandidateTransforms";
+
+        /** @brief `populateSlots` 의 칸 값 — 실리지 않은 칸입니다. 그 밖의 값은 그 칸 후보의 `_highlight` 와 회전 시드입니다(0 이면 둘 다 없다). */
         static constexpr uint32 kAbsent = constant::InvalidIndex::kUint32;
+        /** @brief `populateSlots` 의 칸 값 — 강조 없이 도는 투명 후보입니다. */
+        static constexpr uint32 kTransparent = kAbsent - 1u;
 
         /**
          * @brief 메시 · 머티리얼 하나를 쓰는 후보를 칸마다 싣고 한 빌드를 돌립니다.
@@ -66,10 +72,12 @@ namespace sw
                 GPUSceneBuilder::DrawCandidate candidate;
                 if ( bIncluded )
                 {
-                    candidate._mesh      = pMesh;
-                    candidate._material  = pMaterial;
-                    candidate._blendMode = static_cast<uint32>( BlendMode::Opaque );
-                    candidate._highlight = listSlot[slot];
+                    const bool bTransparent = listSlot[slot] == kTransparent;
+                    candidate._mesh         = pMesh;
+                    candidate._material     = pMaterial;
+                    candidate._blendMode    = static_cast<uint32>( bTransparent ? BlendMode::Transparent : BlendMode::Opaque );
+                    candidate._highlight    = bTransparent ? 0u : listSlot[slot];
+                    candidate._spinSeed     = listSlot[slot];
                 }
                 candidates.push_back( std::move( candidate ) );
                 primitiveCandidates.push_back( bIncluded ? slot : kAbsent );
@@ -106,7 +114,7 @@ namespace sw
             test::ReflectedMethod<void()>::call( builder, kPublishInstances );
         }
 
-        /** @brief 고친 빌더의 인스턴스 칸 · 차례 · 배치 수 · 강조 비트가 처음부터 지은 빌더와 같으면 true 입니다. */
+        /** @brief 고친 빌더의 인스턴스 칸 · 차례 · 배치마다의 수와 강조 비트 · 회전 수가 처음부터 지은 빌더와 같으면 true 입니다. */
         static bool isSameAsFreshBuild( GPUSceneBuilder& patched, const shared_ptr<Mesh>& pMesh, const shared_ptr<Material>& pMaterial, const vector<uint32>& listSlot )
         {
             GPUSceneBuilder fresh;
@@ -118,15 +126,52 @@ namespace sw
 
             const vector<GPUInstance>& listPatched = patchedSnapshot.getInstances();
             const vector<GPUInstance>& listFresh   = freshSnapshot.getInstances();
-            const bool                 bSameSize   = listPatched.size() == listFresh.size() && patchedSnapshot.getAllBatches().size() == 1 && freshSnapshot.getAllBatches().size() == 1;
+            const size_t               batchCount  = freshSnapshot.getAllBatches().size();
+            const bool                 bSameSize   = listPatched.size() == listFresh.size() && batchCount > 0 && patchedSnapshot.getAllBatches().size() == batchCount;
             const bool                 bHasOrder   = patchedSnapshot._pListInstanceSlot != nullptr && freshSnapshot._pListInstanceSlot != nullptr;
             if ( bSameSize == false || bHasOrder == false )
                 return false;
-            const GPUMeshBatch& patchedBatch = patchedSnapshot.getAllBatches()[0];
-            const GPUMeshBatch& freshBatch   = freshSnapshot.getAllBatches()[0];
+            for ( size_t batchIndex = 0; batchIndex < batchCount; ++batchIndex )
+            {
+                const GPUMeshBatch& patchedBatch = patchedSnapshot.getAllBatches()[batchIndex];
+                const GPUMeshBatch& freshBatch   = freshSnapshot.getAllBatches()[batchIndex];
+                const bool          bSameBatch   = patchedBatch._instanceBase == freshBatch._instanceBase && patchedBatch._instanceCount == freshBatch._instanceCount &&
+                                        patchedBatch._highlightStyleMask == freshBatch._highlightStyleMask;
+                if ( bSameBatch == false )
+                    return false;
+            }
             return Memory::compare( listPatched.data(), listFresh.data(), listFresh.size() * sizeof( GPUInstance ) ) == 0 &&
-                 *patchedSnapshot._pListInstanceSlot == *freshSnapshot._pListInstanceSlot && patchedBatch._instanceCount == freshBatch._instanceCount &&
-                   patchedBatch._highlightStyleMask == freshBatch._highlightStyleMask && patchedSnapshot._highlightStyleMask == freshSnapshot._highlightStyleMask;
+                 *patchedSnapshot._pListInstanceSlot == *freshSnapshot._pListInstanceSlot && patchedSnapshot._spinInstanceCount == freshSnapshot._spinInstanceCount &&
+                   patchedSnapshot._highlightStyleMask == freshSnapshot._highlightStyleMask;
+        }
+
+        /**
+         * @brief 칸 @p slot 에만 후보가 있는 빌더에서 @p mover 가 @p moveTransform 으로 움직인 뒤 트랜스폼만 옮깁니다(`copyCandidateTransforms`).
+         * @param outExpected 옮긴 후보로 다시 채운 페이로드입니다(칸 값은 @p outRaw 와 같아야 한다).
+         * @return 컬 반전이 바뀌었으면 true 입니다.
+         */
+        template <class TMove>
+        static bool copyMovedTransform( const PrimitiveRegistry& registry, uint32 slot, TMove&& moveTransform, GPUInstance& outRaw, GPUInstance& outExpected )
+        {
+            GPUSceneBuilder                builder;
+            GPUSceneBuilder::DrawCandidate candidate;
+            candidate._localBoundsCenter = float3{ 0.5f, 0.0f, 0.0f };
+            candidate._spinSeed          = 3u;
+            auto& candidates             = test::ReflectedFieldRead::edit<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField );
+            candidates.resize( slot + 1u );
+            candidates[slot] = candidate;
+            auto& slotMap    = test::ReflectedFieldRead::edit<vector<uint32>>( builder, kPrimitiveToCandidate );
+            slotMap.assign( slot + 1u, kAbsent );
+            slotMap[slot] = slot;
+            test::ReflectedMethod<void( bool, bool )>::call( builder, kFillPayloads, false, true );
+
+            moveTransform();
+            test::ReflectedFieldRead::edit<vector<uint32>>( builder, kTransformDirtyPrimitive ) = vector<uint32>{ slot };
+            const bool bReversed = test::ReflectedMethod<bool( const PrimitiveRegistry& )>::call( builder, kCopyCandidateTransforms, registry );
+            outRaw               = test::ReflectedFieldRead::edit<vector<GPUInstance>>( builder, kScratchRaw )[slot];
+            outExpected          = outRaw;
+            test::ReflectedMethod<void( const GPUSceneBuilder::DrawCandidate&, GPUInstance& )>::callStatic<GPUSceneBuilder>( kFillPayload, candidates[slot], outExpected );
+            return bReversed;
         }
         /** @brief 지금까지 빌드한 결과를 내보낸 스냅샷입니다. 쥐고 있는 동안 그 차례 목록은 다시 쓰이지 않습니다. */
         static GPUSceneSnapshot capture( GPUSceneBuilder& builder )
