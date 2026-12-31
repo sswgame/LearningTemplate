@@ -27,6 +27,7 @@
 #include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
+#include "Editor/Shell/Widget/EditorVirtualList.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
@@ -70,19 +71,29 @@ namespace sw::editor
                 const ScopedEditorTreeNode groupNode = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Node, group._name.c_str(), groupFlags } );
                 if ( groupNode.isOpen() == false )
                     continue;
-                for ( const uint32 index : group._listCaseIndex )
+                EditorVirtualList virtualList( static_cast<int32>( group._listCaseIndex.size() ) );
+                while ( virtualList.step() )
                 {
-                    const string&                            id = selection.getCases()[index];
-                    StringBuilder<constant::buffer::kMax256> label; // `###` 뒤 ID 가 잘리면 줄끼리 ID 가 겹친다
-                    label.appendFormat( "%###%#", EditorTestSelection::findLeafName( id ), id );
-                    bool bSelected = selection.isSelected( id );
-                    if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, label.c_str(), &bSelected } ) )
-                        selection.setSelected( id, bSelected );
-                    EditorWidgets::drawTooltip( id.c_str() );
-                    EditorAutomationTags::recordFormat( "testRunner.select.%#", id );
-                    drawResult( id );
+                    for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
+                    {
+                        drawCaseRow( selection, selection.getCases()[group._listCaseIndex[static_cast<size_t>( row )]], drawResult );
+                    }
                 }
             }
+        }
+
+        /** @brief 케이스 @p id 의 체크 줄 하나와 결과를 그립니다. */
+        template <typename DrawResultFn>
+        static void drawCaseRow( EditorTestSelection& selection, const string& id, DrawResultFn& drawResult )
+        {
+            StringBuilder<constant::buffer::kMax256> label; // `###` 뒤 ID 가 잘리면 줄끼리 ID 가 겹친다
+            label.appendFormat( "%###%#", EditorTestSelection::findLeafName( id ), id );
+            bool bSelected = selection.isSelected( id );
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, label.c_str(), &bSelected } ) )
+                selection.setSelected( id, bSelected );
+            EditorWidgets::drawTooltip( id.c_str() );
+            EditorAutomationTags::recordFormat( "testRunner.select.%#", id );
+            drawResult( id );
         }
 
         /** @brief 이 실행 파일이 있는 폴더(Bin)입니다. 테스트 실행 파일 · 시나리오 실행의 작업 폴더입니다. */
@@ -212,6 +223,8 @@ namespace sw::editor
         {
             _bSelfTestListDirty = SW_FALSE;
             _selfTests.setCases( test::TestRunner::collectMatchingCaseNames( EditorSelfTestCase::kDefaultFilter, EditorSelfTestCase::kSourceFolder ) );
+            drawPreparingContent(); // 등록된 케이스 전부를 거르는 일과 목록의 첫 그리기를 한 프레임에 몰지 않는다
+            return;
         }
 
         constexpr float32 kFilterColumns = 31.0f; ///< 글자 칸 수
@@ -301,10 +314,16 @@ namespace sw::editor
         {
             if ( bScanning && _scenarios.getPaths().empty() )
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorCatalog", "Scanning" ) );
-            for ( const string& path : _scenarios.getPaths() )
+            const vector<string>& listPath = _scenarios.getPaths();
+            EditorVirtualList     virtualList( static_cast<int32>( listPath.size() ) );
+            while ( virtualList.step() )
             {
-                if ( EditorWidgets::drawSelectable( { path.c_str(), _scenarios.getSelectedScenario() == path } ) )
-                    _scenarios.choose( path );
+                for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
+                {
+                    const string& path = listPath[static_cast<size_t>( row )];
+                    if ( EditorWidgets::drawSelectable( { path.c_str(), _scenarios.getSelectedScenario() == path } ) )
+                        _scenarios.choose( path );
+                }
             }
         }
         if ( _externalRunType == ExternalRunType::Scenario )
@@ -356,6 +375,8 @@ namespace sw::editor
         {
             _bUnitTestListDirty = SW_FALSE;
             _unitTests.setCases( test::TestRunner::collectCaseNamesOutside( { "/Editor/" } ) );
+            drawPreparingContent(); // 위 탭과 같다
+            return;
         }
 
         drawRunSelectedCasesButton( _pJob->isPending() );
