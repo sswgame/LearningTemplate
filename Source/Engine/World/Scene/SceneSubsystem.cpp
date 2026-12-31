@@ -26,7 +26,6 @@
 #include "Engine/Data/Content/AssetWriteKey.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
-#include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -1294,11 +1293,8 @@ namespace sw
 
     void SceneSubsystem::updateTransitions( const ClockReference& clock )
     {
-        const ScopedMemoryTag     memoryScope{ kSubsystemMemoryTag };
-        const EngineConfig* const pConfig = ISubsystemLocator::findSubsystemFrom<EngineConfig>( _services._pEngineSubsystems );
-        // 엔진 설정이 없는 범위(도구 · 손으로 묶은 테스트)는 보여 줄 프레임이 없어 나누지 않는다.
-        FrameTimeBudget budget = pConfig != nullptr ? FrameTimeBudget::fromMicroseconds( pConfig->_sceneTransition._activationBudgetMicroseconds, clock ) : FrameTimeBudget{};
-        budget.start();
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
+        const FrameTimeBudget budget = _services.makeActivationBudget( clock );
         if ( _pActivation == nullptr )
         {
             CompletedSceneLoad load{};
@@ -1422,7 +1418,7 @@ namespace sw
             return false;
         if ( bAllAtOnce || bDiscard )
             return true; // `applyScene` 이 끝낸다
-        return pScene->processHeldRegistration( limit.getMaxCount(), budget );
+        return pScene->processHeldRegistration( limit, budget );
     }
 
     /**

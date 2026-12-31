@@ -973,12 +973,12 @@ namespace sw
         _objectManager->endDeferredRegistration();
     }
 
-    bool Scene::processHeldRegistration( uint32 maxCount, const FrameTimeBudget& budget )
+    bool Scene::processHeldRegistration( const FrameCountLimit limit, const FrameTimeBudget& budget )
     {
         if ( _bRegistrationHeld == false )
             return true;
         ScopedTimer registerTimer{ "Scene.load.register" }; // 나눈 프레임마다 하나씩 찍힌다
-        if ( _objectManager->processDeferredRegistration( maxCount, budget ) == false )
+        if ( _objectManager->processDeferredRegistration( limit, budget ) == false )
             return false;
         _bRegistrationHeld = SW_FALSE;
         return true;

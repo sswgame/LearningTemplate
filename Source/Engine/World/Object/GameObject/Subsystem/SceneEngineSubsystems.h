@@ -17,6 +17,8 @@ namespace sw
     struct EngineDefaultAssets;
 
     class AssetManager;
+    class ClockReference;
+    class FrameTimeBudget;
     class ISubsystemLocator;
     class ObjectIDAllocatorSubsystem;
     class TaskSubsystem;
@@ -36,5 +38,11 @@ namespace sw
 
         /** @brief 지금 바인딩된 서브시스템 표에서 만듭니다. 표가 비어 있으면 모든 칸이 nullptr 입니다. */
         static SceneEngineSubsystems makeFromBoundEngine();
+
+        /**
+         * @brief 씬을 여러 프레임에 나눠 받고 시작하는 시간 예산입니다(엔진 설정의 `SceneTransitionSettings::_activationBudgetMicroseconds`, @p clock 으로 재기를 시작한 것).
+         * @details 설정이 없는 범위(도구 · 손으로 묶은 테스트)는 보여 줄 프레임이 없어 무제한입니다. 결정적 실행도 무제한입니다.
+         */
+        FrameTimeBudget makeActivationBudget( const ClockReference& clock ) const;
     };
 } // namespace sw

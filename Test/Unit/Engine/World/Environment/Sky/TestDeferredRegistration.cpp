@@ -29,13 +29,13 @@ SW_TEST_CASE( DeferredRegistrationTest, PollRegistersUpToTheBudgetInOrder )
         pSky = pObject->addComponent<SkyComponent>();
         SW_REQUIRE_NOT_NULL( pSky );
     }
-    SW_EXPECT_FALSE( manager.processDeferredRegistration( 2, FrameTimeBudget{} ) );
+    SW_EXPECT_FALSE( manager.processDeferredRegistration( FrameCountLimit::fromCount( 2 ), FrameTimeBudget{} ) );
     SW_EXPECT_TRUE( arrSky[0]->isRegistered() );
     SW_EXPECT_TRUE( arrSky[1]->isRegistered() );
     SW_EXPECT_FALSE( arrSky[2]->isRegistered() );
 
     // 한도를 다 쓰지 않으면 끝난다 — 미루기가 풀려 새 컴포넌트는 바로 등록된다.
-    SW_EXPECT_TRUE( manager.processDeferredRegistration( 100, FrameTimeBudget{} ) );
+    SW_EXPECT_TRUE( manager.processDeferredRegistration( FrameCountLimit::fromCount( 100 ), FrameTimeBudget{} ) );
     SW_EXPECT_TRUE( arrSky[2]->isRegistered() );
     GameObject* pLate = manager.createGameObject( hashed_string( "Late" ) );
     SW_REQUIRE_NOT_NULL( pLate );
@@ -53,7 +53,7 @@ SW_TEST_CASE( DeferredRegistrationTest, PollRegistersUpToTheBudgetInOrder )
     SkyComponent* pNextSky  = pNext->addComponent<SkyComponent>();
     SW_REQUIRE_NOT_NULL( pFirstSky );
     SW_REQUIRE_NOT_NULL( pNextSky );
-    SW_EXPECT_FALSE( manager.processDeferredRegistration( 1, FrameTimeBudget{} ) );
+    SW_EXPECT_FALSE( manager.processDeferredRegistration( FrameCountLimit::fromCount( 1 ), FrameTimeBudget{} ) );
     SW_EXPECT_FALSE( pNextSky->isRegistered() );
     manager.endDeferredRegistration();
     SW_EXPECT_TRUE( pNextSky->isRegistered() );
@@ -78,10 +78,10 @@ SW_TEST_CASE( DeferredRegistrationTest, ExhaustedBudgetStillRegistersOnePerCall 
     spent.start();
     spent.stop(); // 시계 해상도와 상관없이 1 ns 를 쓴 것으로 센다 — 이미 닳았다
     SW_REQUIRE_TRUE( spent.isExhausted() );
-    SW_EXPECT_FALSE( manager.processDeferredRegistration( 100, spent ) );
+    SW_EXPECT_FALSE( manager.processDeferredRegistration( FrameCountLimit::fromCount( 100 ), spent ) );
     SW_EXPECT_TRUE( arrSky[0]->isRegistered() );
     SW_EXPECT_FALSE( arrSky[1]->isRegistered() );
-    SW_EXPECT_TRUE( manager.processDeferredRegistration( 100, spent ) );
+    SW_EXPECT_TRUE( manager.processDeferredRegistration( FrameCountLimit::fromCount( 100 ), spent ) );
     SW_EXPECT_TRUE( arrSky[1]->isRegistered() );
 }
 

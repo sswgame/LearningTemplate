@@ -142,10 +142,8 @@ namespace sw
 
         void runMain( GameObjectManager& manager, GameSeconds /*deltaTime*/ ) override
         {
-            const CharacterMeshCacheSettings* const pSettings     = GameInstanceSubsystem::findSubsystem<const CharacterMeshCacheSettings>();
-            const ControlSystem* const              pControl      = ControlSystem::find( manager );
-            const bool                              bReplayActive = pControl != nullptr && pControl->isReplayActive();
-            _budget                                               = pSettings != nullptr && bReplayActive == false ? FrameTimeBudget::fromMicroseconds( pSettings->_frameBudgetMicroseconds ) : FrameTimeBudget{};
+            const CharacterMeshCacheSettings* const pSettings = GameInstanceSubsystem::findSubsystem<const CharacterMeshCacheSettings>();
+            _budget                                           = ControlSystem::makeFrameBudget( manager, pSettings != nullptr ? pSettings->_frameBudgetMicroseconds : 0u );
             if ( _listJob.empty() )
                 return;
             manager.deferFrameSystemPass<AppearanceJobSystem>( []( AppearanceJobSystem& system, GameObjectManager& owner )
