@@ -3,6 +3,8 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Dev/Tools/Client/Render/RenderTargetReadback.h"
+
 #include "Editor/Panels/Diagnostics/RenderTarget/Model/GBufferTexelDecoder.h"
 
 #include "shared/surface/shading_math.hlsli"
@@ -84,6 +86,57 @@ SW_TEST_CASE( GBufferTexelDecoderTest, VelocityKeepsTheStoredValue )
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( listValue.size() ) );
     SW_EXPECT_NEAR( 0.125f, listValue[0]._value._x, 1.0e-6f );
     SW_EXPECT_NEAR( -0.25f, listValue[1]._value._x, 1.0e-6f );
+}
+
+/**
+ * @brief [GBufferTexelDecoderTest] 나눠 볼 그림은 명세의 쓰는 채널을 하나도 빠뜨리거나 겹치지 않는다
+ */
+SW_TEST_CASE( GBufferTexelDecoderTest, TilesCoverEveryUsedChannelOnce )
+{
+    vector<GBufferTile> listTile;
+    for ( const GBufferLayout::AttachmentDesc& desc : GBufferLayout::kArrAttachment )
+    {
+        GBufferTexelDecoder::collectTiles( desc, listTile );
+        uint32 coveredMask = 0;
+        for ( const GBufferTile& tile : listTile )
+        {
+            for ( uint32 channel = tile._channel; channel < tile._channel + tile._channelCount; ++channel )
+            {
+                SW_EXPECT_EQUAL( 0u, coveredMask & ( 1u << channel ) );
+                coveredMask |= 1u << channel;
+            }
+        }
+        SW_EXPECT_EQUAL( ( 1u << desc._channelCount ) - 1u, coveredMask );
+    }
+}
+
+/**
+ * @brief [GBufferTexelDecoderTest] 그림은 고른 채널만 담고 폭을 넘지 않게 솎는다. 바이트가 모자라면 만들지 않는다
+ */
+SW_TEST_CASE( GBufferTexelDecoderTest, TileImageShowsTheChannelAtTheRequestedWidth )
+{
+    RenderTargetReadback readback;
+    SW_REQUIRE_TRUE( RHITextureMipSpan::tryComputeLayout( RHIFormat::R8G8B8A8_UNORM, 4, 2, 0, readback._layout ) );
+    for ( uint8 texel = 0; texel < 8; ++texel )
+    {
+        const uint8 arrChannel[4] = { static_cast<uint8>( texel * 10 ), 200, 100, 255 };
+        readback._bytes.insert( readback._bytes.end(), arrChannel, arrChannel + 4 );
+    }
+
+    vector<GBufferTile> listTile;
+    GBufferTexelDecoder::collectTiles( GBufferLayout::kArrAttachment[2], listTile ); // 금속도 · 거칠기 · 반사율 · 가림
+    SW_REQUIRE_EQUAL( size_t{ 4 }, listTile.size() );
+    RenderTargetViewParams::PreviewImage image;
+    SW_REQUIRE_TRUE( GBufferTexelDecoder::tryMakeTileImage( readback, RHIFormat::R8G8B8A8_UNORM, listTile[0], 2, image ) );
+    SW_EXPECT_EQUAL( 2u, image._width );
+    SW_EXPECT_EQUAL( 1u, image._height );
+    SW_REQUIRE_EQUAL( size_t{ 8 }, image._bytes.size() );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( image._bytes[0] ) );
+    SW_EXPECT_EQUAL( 20u, static_cast<uint32>( image._bytes[4] ) ); // 셋째 텍셀의 금속도
+    SW_EXPECT_EQUAL( 20u, static_cast<uint32>( image._bytes[5] ) ); // 값 하나는 회색이다
+
+    readback._bytes.pop_back();
+    SW_EXPECT_FALSE( GBufferTexelDecoder::tryMakeTileImage( readback, RHIFormat::R8G8B8A8_UNORM, listTile[0], 4, image ) );
 }
 
 SW_TEST_FILE_END()

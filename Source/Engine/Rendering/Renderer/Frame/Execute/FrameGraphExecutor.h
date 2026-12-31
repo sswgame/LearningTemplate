@@ -688,6 +688,10 @@ namespace sw
          * @details 장면 캡처가 패킷으로 알린 첨부, `gpu.show` 가 보는 첨부, NaN 감시(모든 패스 출력을 읽는다)다.
          */
         bool isAttachmentExtracted( const FrameViewTarget& view, const hashed_string& name ) const;
+        /** @brief 개발 도구가 주 시점의 패스 @p pass 직후 출력을 사본으로 뜨면 true 입니다(`RenderFrameDevSettings::_capturedPass`). 그 패스의 출력은 버리지 않고 첨부에 그린다. */
+        bool isPassCaptured( const FrameViewTarget& view, const RenderGraphPassDesc& pass ) const;
+        /** @brief 주 시점 @p view 를 기록하기 앞에 고른 패스의 사본을 갖추게 합니다(`IRenderFrameValidator::preparePassCapture`). 추가 뷰면 아무것도 하지 않는다. */
+        void preparePassCapture( const FrameViewTarget& view );
         /** @brief 패스 @p context 가 여는 첨부 @p name 의 저장 동작입니다. 그 패스가 마지막으로 열고 읽는 쪽도 추출도 없으면 DontCare, 아니면 선언 값 @p declared 다. */
         RHIRenderPassStoreOp resolveStoreOp( const FramePassContext& context, const hashed_string& name, RHIRenderPassStoreOp declared ) const;
         /**

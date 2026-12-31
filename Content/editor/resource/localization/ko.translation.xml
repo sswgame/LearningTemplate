@@ -258,6 +258,13 @@
 		<entry key="EdCommon.CommandPaletteHint"
 		       text="명령을 입력하거나 오브젝트를 검색합니다... (Esc 로 닫기)"
 		       sourceHash="e794d7aabc9c57b7" />
+		<entry key="EdCommon.CompareOff" text="끔" sourceHash="302cbb19bf9a174a" />
+		<entry key="EdCommon.CompareSplit"
+		       text="두 보기 모드가 나뉘는 자리입니다(0 이 왼쪽 끝)."
+		       sourceHash="d12d1a8dd56228fb" />
+		<entry key="EdCommon.CompareViewModes"
+		       text="오른쪽에 다른 보기 모드를 나란히 보여 비교합니다"
+		       sourceHash="b6326693f4088464" />
 		<entry key="EdCommon.CompileGame"
 		       text="라이브 코딩: SWGame 모듈을 즉시 컴파일하고 핫리로드합니다 (Ctrl+Alt+F11)"
 		       sourceHash="3991b864eabd1355" />
@@ -3490,12 +3497,28 @@
 		<entry key="EditorRenderTarget.NoFilterMatch"
 		       text="필터에 맞는 타깃이 없습니다."
 		       sourceHash="9e2c0d0a433d3479" />
+		<entry key="EditorRenderTarget.NoPassOutput"
+		       text="이 패스의 출력이 아직 없습니다. 주 시점이 이 패스를 그리면 나타납니다."
+		       sourceHash="338350ffc5f411cb" />
 		<entry key="EditorRenderTarget.NoTargets"
 		       text="렌더러가 아직 타깃을 공개하지 않았습니다."
 		       sourceHash="0b609a4870e33f6b" />
+		<entry key="EditorRenderTarget.PassLabel" text="패스" sourceHash="2e422519ed38f7d8" />
+		<entry key="EditorRenderTarget.PassOutputsTip"
+		       text="한 패스의 출력을 모두 나눠 보입니다. 기본은 G버퍼입니다."
+		       sourceHash="3f73fec4768d1769" />
+		<entry key="EditorRenderTarget.PassTip"
+		       text="이 패스가 끝난 직후의 출력을 복사합니다. 주 시점에서 한 번에 한 패스만 복사합니다."
+		       sourceHash="b360766f66f27ac8" />
 		<entry key="EditorRenderTarget.PickTargetHint"
 		       text="왼쪽에서 렌더 타깃을 고릅니다."
 		       sourceHash="f1ed71875e751d75" />
+		<entry key="EditorRenderTarget.PixelProbeMainViewOnly"
+		       text="픽셀 값은 주 시점에서만 읽습니다. 여기서 읽으려면 게임 뷰를 가리세요."
+		       sourceHash="759d1dd9f9d2f7ab" />
+		<entry key="EditorRenderTarget.PixelProbeTip"
+		       text="커서 아래 픽셀의 값을 보입니다. 렌더 타깃 창에서 고른 패스의 출력을 읽으며, 기본은 G버퍼입니다."
+		       sourceHash="029561c02dcb68de" />
 		<entry key="EditorRenderTarget.Producers" text="쓰는 패스: {passes}" sourceHash="3e9a645599b25e8c" />
 		<entry key="EditorRenderTarget.ReadingTarget" text="타깃을 읽는 중..." sourceHash="fd8a32343bfe23ad" />
 		<entry key="EditorRenderTarget.RefreshTip"
@@ -3563,6 +3586,10 @@
 		<entry key="EditorScene.DebugDrawCategories"
 		       text="DebugDrawQueueSubsystem 카테고리를 켜고 끕니다"
 		       sourceHash="25181ca556c7cd00" />
+		<entry key="EditorScene.DebugDrawOcclude" text="가림" sourceHash="9295ec645abddffc" />
+		<entry key="EditorScene.DebugDrawOccludeTip"
+		       text="이 분류의 도형 가운데 장면에 가려진 부분을 숨깁니다. 주 시점에서 gv_occlusionCulling 이 켜져 있을 때 듣습니다."
+		       sourceHash="3e7a1ba22a462c4f" />
 		<entry key="EditorScene.EditNestedPrefab"
 		       text="이 중첩 프리팹을 격리 모드로 엽니다"
 		       sourceHash="c1687ee0b59f4eca" />

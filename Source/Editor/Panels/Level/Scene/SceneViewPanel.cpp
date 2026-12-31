@@ -29,6 +29,7 @@ namespace sw::editor
     SceneViewPanel::SceneViewPanel()
         : _viewportClient{}
         , _listDebugCategory{}
+        , _pixelProbe{}
     {
     }
 
@@ -84,6 +85,7 @@ namespace sw::editor
                 EditorInputGUI::openPopup( "##DebugDrawCategories" );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "DebugDrawCategories" ) );
             drawDebugCategoryPopup();
+            _pixelProbe.drawToggle( "sceneView.pixelProbe" );
             EditorWidgets::drawToolbarSeparator();
             _viewportClient.drawOverlaysMenu(); // 보기 · 표시 · 도구 · 트랜스폼 바는 씬 뷰 위에 떠 있다(`EditorViewportClient::Overlays`)
         }
@@ -100,6 +102,9 @@ namespace sw::editor
 
         _viewportClient.draw( EditorViewSurface::getTextureID( EditorViewType::Scene ), float2{ size.x, size.y } );
 
+        // 게임 뷰가 보이지 않을 때만 씬 뷰가 주 시점이다(`FrameViewports::isSceneViewMain`). 오버레이 바 위는 이미지가 아니라 빼려고 바를 그리기 전에 본다.
+        const bool bImageHovered = ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect( imagePosition, ImVec2{ imagePosition.x + size.x, imagePosition.y + size.y } );
+        _pixelProbe.draw( float2{ imagePosition.x, imagePosition.y }, float2{ size.x, size.y }, bImageHovered, EditorViewSurface::isViewRequested( EditorViewType::Game ) == false );
         _viewportClient.drawOverlays( float2{ imagePosition.x, imagePosition.y }, float2{ size.x, size.y } );
     }
 
@@ -113,6 +118,13 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "NoDebugDrawYet" ) );
         for ( const SceneViewDebugCategoryRow& row : _listDebugCategory )
         {
+            const ScopedEditorID idScope( row._name.c_str() );
+            bool                 bOccluded = row._bOccluded;
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, SW_LOCKEY( "EditorScene", "DebugDrawOcclude" ), &bOccluded } ) )
+                SceneViewModel::setDebugCategoryOccluded( row._name, bOccluded );
+            EditorAutomationTags::recordFormat( "sceneView.debugDrawOcclude.%#", row._name );
+            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "DebugDrawOccludeTip" ) );
+            ImGui::SameLine();
             bool bEnabled = row._bEnabled;
             if ( EditorWidgets::drawToggle( { EditorToggleType::Checkbox, row._name.c_str(), &bEnabled } ) )
                 SceneViewModel::setDebugCategoryEnabled( row._name, bEnabled );

@@ -879,6 +879,21 @@
 				<item>Source/Editor/Shell/GUI/Popup/QuickSearchPopup.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdCommon.CompareOff" source="Off">
+			<origins>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCommon.CompareSplit" source="Where the two view modes meet (0 is the left edge)">
+			<origins>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EdCommon.CompareViewModes" source="Compare with another view mode on the right side">
+			<origins>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdCommon.CompileGame"
 		       source="Live Coding: compile the SWGame module now and hot-reload it (Ctrl+Alt+F11)">
 			<origins>
@@ -9618,14 +9633,49 @@
 				<item>Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorRenderTarget.NoPassOutput"
+		       source="No output of this pass yet. It appears once the main view draws the pass.">
+			<origins>
+				<item>Source/Editor/Panels/Diagnostics/RenderTarget/PassOutputGrid.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorRenderTarget.NoTargets" source="Renderer has not published any targets yet.">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorRenderTarget.PassLabel" source="Pass">
+			<origins>
+				<item>Source/Editor/Panels/Diagnostics/RenderTarget/PassOutputGrid.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderTarget.PassOutputsTip"
+		       source="Show every output of one pass side by side (the G-buffer by default)">
+			<origins>
+				<item>Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderTarget.PassTip"
+		       source="The pass whose outputs are copied right after it runs. Only one pass is copied at a time, in the main view.">
+			<origins>
+				<item>Source/Editor/Panels/Diagnostics/RenderTarget/PassOutputGrid.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorRenderTarget.PickTargetHint" source="Pick a render target on the left.">
 			<origins>
 				<item>Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderTarget.PixelProbeMainViewOnly"
+		       source="Pixel values come from the main view. Hide the Game view to read them here.">
+			<origins>
+				<item>Source/Editor/Panels/Diagnostics/RenderTarget/PassOutputGrid.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorRenderTarget.PixelProbeTip"
+		       source="Show the values under the cursor from the pass picked in the Render Targets window (the G-buffer by default)">
+			<origins>
+				<item>Source/Editor/Panels/Diagnostics/RenderTarget/PassOutputGrid.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorRenderTarget.Producers" source="Written by: {passes}">
@@ -9777,6 +9827,17 @@
 			</origins>
 		</entry>
 		<entry key="EditorScene.DebugDrawCategories" source="Turn DebugDrawQueueSubsystem categories on or off">
+			<origins>
+				<item>Source/Editor/Panels/Level/Scene/SceneViewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorScene.DebugDrawOcclude" source="Occlude">
+			<origins>
+				<item>Source/Editor/Panels/Level/Scene/SceneViewPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="EditorScene.DebugDrawOccludeTip"
+		       source="Hide the shapes of this category behind the scene. Works in the main view while gv_occlusionCulling is on.">
 			<origins>
 				<item>Source/Editor/Panels/Level/Scene/SceneViewPanel.cpp</item>
 			</origins>

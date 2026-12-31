@@ -7,7 +7,10 @@
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.h"
+#include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorViewStateSubsystem.h"
+#include "Editor/Shell/GUI/Panel/EditorViewSurface.h"
 
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 
@@ -66,5 +69,26 @@ namespace sw::editor
         if ( pRenderer != nullptr )
             pRenderer->setSceneViewMode( *_requestedViewMode );
         _requestedViewMode.reset();
+    }
+
+    void* EditorViewportOverlayBars::updateComparison( const float2& canvasSize )
+    {
+        if ( _comparisonViewMode.has_value() == false )
+        {
+            if ( _comparisonTargetID != 0 )
+                EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFreePreviewTarget( _comparisonTargetID ) );
+            _comparisonTargetID = 0;
+            return nullptr;
+        }
+        if ( canvasSize._x <= 1.0f || canvasSize._y <= 1.0f )
+            return nullptr;
+        EditorRenderViewSubsystem& views = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>();
+        if ( _comparisonTargetID == 0 )
+            _comparisonTargetID = views.allocatePreviewTarget();
+        EditorRenderViewSubsystem::UIFrameOutput::PreviewRequest request; // 씬 키의 기본값이 활성 씬이다 — 눈은 엔진이 씬 뷰 카메라에서 받는다
+        request._id       = _comparisonTargetID;
+        request._viewMode = *_comparisonViewMode;
+        views.submitPreviewView( request );
+        return EditorViewSurface::fitPreviewTarget( _comparisonTargetID, static_cast<uint32>( canvasSize._x ), static_cast<uint32>( canvasSize._y ) );
     }
 } // namespace sw::editor

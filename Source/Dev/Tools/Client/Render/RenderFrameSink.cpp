@@ -29,7 +29,11 @@ namespace sw
             void onFrameBegin( RenderFrameDevSettings& inoutSettings ) const override
             {
                 if ( RenderTargetRegistrySubsystem* const pRenderTargets = engine::EngineScopeUtil::findSubsystem<RenderTargetRegistrySubsystem>() )
-                    inoutSettings._extractedAttachment = pRenderTargets->beginFrame();
+                {
+                    const RenderTargetRegistrySubsystem::FrameRequest request = pRenderTargets->beginFrame();
+                    inoutSettings._extractedAttachment                        = request._extractedTarget;
+                    inoutSettings._capturedPass                               = request._capturedPass;
+                }
                 const GPUPixelInspectorSubsystem* const pInspector = engine::EngineScopeUtil::findSubsystem<GPUPixelInspectorSubsystem>();
                 if ( pInspector == nullptr )
                     return;

@@ -201,9 +201,9 @@ namespace sw::editor
         return VectorUtil::findBy<&EditorPreviewViewTarget::_id>( _listPreviewTarget, id );
     }
 
-    void EditorRenderViewSubsystem::submitPreviewView( uint32 id, SceneKey sceneKey, const float4x4& viewProj, const float3& cameraPosition, bool bBloom )
+    void EditorRenderViewSubsystem::submitPreviewView( const UIFrameOutput::PreviewRequest& request )
     {
-        if ( id == 0 )
+        if ( request._id == 0 )
             return;
         requestAnimationFrame(); // 보인 미리보기 씬은 이번 프레임에 틱한다(`ScenePreviewTick::WhenDrawn`) — 그 움직임을 그리려면 다음 프레임이 곧 와야 한다
         if ( _uiFrame._previewCount >= kMaxPreviewSceneView )
@@ -213,12 +213,7 @@ namespace sw::editor
             _bPreviewOverflowLogged = SW_TRUE;
             return;
         }
-        UIFrameOutput::PreviewRequest& submit = _uiFrame._arrPreview[_uiFrame._previewCount++];
-        submit._id                            = id;
-        submit._sceneKey                      = sceneKey;
-        submit._viewProj                      = viewProj;
-        submit._cameraPosition                = cameraPosition;
-        submit._bBloom                        = bBloom ? SW_TRUE : SW_FALSE;
+        _uiFrame._arrPreview[_uiFrame._previewCount++] = request;
     }
 
     uint32 EditorRenderViewSubsystem::collectSceneViews( const UIFrameOutput& frame, PreviewSceneView* pOutView, uint32 capacity ) const
@@ -237,6 +232,7 @@ namespace sw::editor
             view._viewProj             = submit._viewProj;
             view._cameraPosition       = submit._cameraPosition;
             view._settings._bBloom     = submit._bBloom;
+            view._settings._viewMode   = submit._viewMode;
             view._target._renderTarget = pPreview->_target._renderTarget;
             view._target._width        = pPreview->_target._width;
             view._target._height       = pPreview->_target._height;

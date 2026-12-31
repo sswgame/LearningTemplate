@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Level/Scene/Model/SceneViewModel.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -130,15 +131,21 @@ namespace sw::editor
         const DebugDrawQueueSubsystem& queue = editor::EditorSubsystem::getSubsystem<DebugDrawQueueSubsystem>();
         vector<hashed_string>          listCategory;
         queue.collectCategories( listCategory );
+        const unordered_set<hashed_string> uniqueOccluded = queue.getOccludedCategories();
         for ( const hashed_string& category : listCategory )
         {
-            outListRow.push_back( SceneViewDebugCategoryRow{ category, queue.isCategoryEnabled( category ) } );
+            outListRow.push_back( SceneViewDebugCategoryRow{ category, queue.isCategoryEnabled( category ), ContainerUtil::contains( uniqueOccluded, category ) } );
         }
     }
 
     void SceneViewModel::setDebugCategoryEnabled( const hashed_string& category, bool bEnabled )
     {
         editor::EditorSubsystem::getSubsystem<DebugDrawQueueSubsystem>().setCategoryEnabled( category, bEnabled );
+    }
+
+    void SceneViewModel::setDebugCategoryOccluded( const hashed_string& category, bool bOccluded )
+    {
+        editor::EditorSubsystem::getSubsystem<DebugDrawQueueSubsystem>().setCategoryOccluded( category, bOccluded );
     }
 
     // 오버레이 명령은 배치의 주인(`SceneViewOverlayLayoutSubsystem`)을 바로 고친다 — 씬 뷰 창이 가려져 그리지 않아도 적용된다(언리얼 뷰포트 설정 객체와 같은 선).

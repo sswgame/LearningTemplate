@@ -121,8 +121,14 @@ SW_TEST_CASE( EditorUIFrameOutputTest, PreviewSubmitsTravelAsValues )
     const uint32              targetID = views.allocatePreviewTarget();
 
     views.clearViewDrawnMarks();
-    views.submitPreviewView( 0, SceneKey::makePreview( 7 ), float4x4{}, float3{}, true ); // id 없음 — 싣지 않는다
-    views.submitPreviewView( targetID, SceneKey::makePreview( 7 ), float4x4{}, float3{ 1.0f, 2.0f, 3.0f }, false );
+    EditorRenderViewSubsystem::UIFrameOutput::PreviewRequest request;
+    request._sceneKey       = SceneKey::makePreview( 7 );
+    request._cameraPosition = float3{ 1.0f, 2.0f, 3.0f };
+    request._viewMode       = RenderViewMode::Unlit;
+    request._bBloom         = SW_FALSE;
+    views.submitPreviewView( request ); // id 없음 — 싣지 않는다
+    request._id = targetID;
+    views.submitPreviewView( request );
     SW_EXPECT_TRUE( views.isAnimationRequested() );
     views.publishUIFrame( 0u );
     const EditorRenderViewSubsystem::UIFrameOutput frame = views.getPublishedUIFrame();
@@ -131,6 +137,7 @@ SW_TEST_CASE( EditorUIFrameOutputTest, PreviewSubmitsTravelAsValues )
     SW_EXPECT_EQUAL( 7u, frame._arrPreview[0]._sceneKey.getPreviewKey() );
     SW_EXPECT_NEAR( 2.0f, frame._arrPreview[0]._cameraPosition._y, 0.0001f );
     SW_EXPECT_TRUE( frame._arrPreview[0]._bBloom == SW_FALSE ); // 뷰의 블룸 끔이 그대로 실린다
+    SW_EXPECT_TRUE( frame._arrPreview[0]._viewMode == RenderViewMode::Unlit );
 
     // 다음 UI 프레임의 앞 정리가 그리는 중인 묶음의 미리보기를 비운다.
     views.clearViewDrawnMarks();
@@ -138,7 +145,7 @@ SW_TEST_CASE( EditorUIFrameOutputTest, PreviewSubmitsTravelAsValues )
     SW_EXPECT_LOG( "EditorRenderViewSubsystem.PreviewViewOverflow" );
     for ( uint32 index = 0; index < kMaxPreviewSceneView + 1; ++index )
     {
-        views.submitPreviewView( targetID, SceneKey::makePreview( 7 ), float4x4{}, float3{}, true );
+        views.submitPreviewView( request );
     }
     views.publishUIFrame( 0u );
     SW_EXPECT_EQUAL( kMaxPreviewSceneView, views.getPublishedUIFrame()._previewCount );
@@ -182,7 +189,9 @@ SW_TEST_CASE( EditorUIFrameOutputTest, ResetForgetsDrawnViews )
     EditorRenderViewSubsystem views;
     views.markViewDrawn( EditorViewType::Game, float2{ 1.0f, 2.0f } );
     views.setGameViewFocused( true );
-    views.submitPreviewView( views.allocatePreviewTarget(), SceneKey::makePreview( 1 ), float4x4{}, float3{}, true );
+    EditorRenderViewSubsystem::UIFrameOutput::PreviewRequest request;
+    request._id = views.allocatePreviewTarget();
+    views.submitPreviewView( request );
     views.publishUIFrame( 0x5u );
     views.beginFrameFocus();
     SW_REQUIRE_TRUE( views.isViewRequested( EditorViewType::Game ) );

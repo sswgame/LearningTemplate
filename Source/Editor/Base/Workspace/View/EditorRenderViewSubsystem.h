@@ -25,6 +25,7 @@
 #include "Engine/Base/SceneKey.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
+#include "Engine/Rendering/Graphics/View/RenderViewMode.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -140,11 +141,12 @@ namespace sw::editor
             /** @brief 툴 창이 이번 UI 프레임에 보인 미리보기 뷰 하나의 눈입니다(`submitPreviewView`). */
             struct PreviewRequest
             {
-                float4x4 _viewProj{};
-                float3   _cameraPosition{};
-                uint32   _id{ 0 };           ///< 미리보기 타깃 id(`allocatePreviewTarget`)
-                SceneKey _sceneKey{};        ///< 그릴 미리보기 씬(`SceneSubsystem::getPreviewSceneKey`)
-                uint8    _bBloom{ SW_TRUE }; ///< 이 뷰에 블룸을 건다(`RenderViewSettings::_bBloom`)
+                float4x4       _viewProj{};
+                float3         _cameraPosition{};
+                uint32         _id{ 0 };                         ///< 미리보기 타깃 id(`allocatePreviewTarget`)
+                SceneKey       _sceneKey{};                      ///< 그릴 미리보기 씬(`SceneSubsystem::getPreviewSceneKey`). 활성 씬 키면 씬 뷰의 눈을 `_viewMode` 로 한 번 더 그린다(위의 눈은 읽지 않는다)
+                RenderViewMode _viewMode{ RenderViewMode::Lit }; ///< 이 뷰의 보기 모드
+                uint8          _bBloom{ SW_TRUE };               ///< 이 뷰에 블룸을 건다(`RenderViewSettings::_bBloom`)
             };
 
             EnumArray<EditorViewType, ViewMark> _arrView{};
@@ -295,10 +297,10 @@ namespace sw::editor
          */
         void applyReadyAndPublishTargets();
         /**
-         * @brief 툴 창이 이번 프레임에 그 타깃을 보였고, 이 씬 · 이 눈으로 그려 달라고 알립니다(UI 쪽). 보인 프레임마다 부릅니다.
+         * @brief 툴 창이 이번 프레임에 그 타깃을 보였고, 이 씬 · 이 눈으로 그려 달라고 알립니다(UI 쪽). 보인 프레임마다 부릅니다. id 가 0 이면 무시합니다.
          * @details 한 프레임에 `kMaxPreviewSceneView` 개까지 받는다(호스트가 받는 수) — 넘치면 버리고 오류를 한 번 남긴다.
          */
-        void submitPreviewView( uint32 id, SceneKey sceneKey, const float4x4& viewProj, const float3& cameraPosition, bool bBloom );
+        void submitPreviewView( const UIFrameOutput::PreviewRequest& request );
         /** @brief 게임 스레드 쪽 — 넘긴 UI 프레임 @p frame 이 보인 미리보기 뷰를 호스트 형식으로 씁니다. 쓴 개수를 반환합니다(`ImGuiEditor::getPreviewSceneViews`). */
         uint32 collectSceneViews( const UIFrameOutput& frame, PreviewSceneView* pOutView, uint32 capacity ) const;
 

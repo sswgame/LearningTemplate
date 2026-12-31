@@ -107,6 +107,14 @@ namespace sw
                 inoutCarriedCount = inoutList.size();
             }
 
+            static void setMember( unordered_set<hashed_string>& inoutUniqueSet, const hashed_string& category, bool bMember )
+            {
+                if ( bMember )
+                    inoutUniqueSet.insert( category );
+                else
+                    inoutUniqueSet.erase( category );
+            }
+
             static void shiftItem( DebugLine& line, const float3& delta )
             {
                 line._from = line._from + delta;
@@ -341,12 +349,22 @@ namespace sw
         const hashed_string resolved = registerCategoryLocked( category );
         _uniqueDisabledCategory.edit(
             [&]( unordered_set<hashed_string>& inoutUniqueSet )
-        {
-            if ( bEnabled )
-                inoutUniqueSet.erase( resolved );
-            else
-                inoutUniqueSet.insert( resolved );
-        } );
+        { DebugDrawQueueSubsystemInternal::setMember( inoutUniqueSet, resolved, bEnabled == false ); } );
+    }
+
+    void DebugDrawQueueSubsystem::setCategoryOccluded( const hashed_string& category, bool bOccluded )
+    {
+        scoped_lock<mutex>  lock{ _mutex };
+        const hashed_string resolved = registerCategoryLocked( category );
+        _uniqueOccludedCategory.edit(
+            [&]( unordered_set<hashed_string>& inoutUniqueSet )
+        { DebugDrawQueueSubsystemInternal::setMember( inoutUniqueSet, resolved, bOccluded ); } );
+    }
+
+    unordered_set<hashed_string> DebugDrawQueueSubsystem::getOccludedCategories() const
+    {
+        scoped_lock<mutex> lock{ _mutex };
+        return _uniqueOccludedCategory.get();
     }
 
     bool DebugDrawQueueSubsystem::isCategoryEnabled( const hashed_string& category ) const

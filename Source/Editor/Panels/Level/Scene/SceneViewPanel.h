@@ -7,6 +7,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Base/Workspace/Layout/EditorPanelID.h"
+#include "Editor/Panels/Diagnostics/RenderTarget/PassOutputGrid.h"
 #include "Editor/Panels/Level/Scene/Model/SceneViewModel.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
 #include "Editor/Viewport/EditorViewportClient.h"
@@ -52,5 +53,6 @@ namespace sw::editor
     private:
         EditorViewportClient              _viewportClient;
         vector<SceneViewDebugCategoryRow> _listDebugCategory; ///< 카테고리 팝업 재사용 버퍼
+        PassOutputPixelProbe              _pixelProbe;
     };
 } // namespace sw::editor

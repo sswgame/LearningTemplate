@@ -228,6 +228,34 @@ namespace sw
         return _reflectionCapture->update( *activeScene.getObjectManager(), *pFrameRenderer->getViewCaptureMailbox(), mipCount, outRequest );
     }
 
+    void RenderPacketViewSetup::appendSceneComparisonViews( RenderFramePacket& packet, const FrameViewports& views, const MainView& mainView, uint32 maxCameraViewCount )
+    {
+        const bool bSceneMain = views.isSceneViewMain();
+        if ( mainView._pSceneViewCamera == nullptr || views._scene.isValid() == false )
+            return;
+        // 씬 뷰가 카메라의 컷 표시를 이미 읽어 지웠다 — 같은 눈의 비교 뷰도 같은 프레임에 시간 누적을 버린다.
+        const uint8  bSceneCut    = bSceneMain || packet._listView.empty() ? packet._mainView._bCut : packet._listView.back()._settings._bCut;
+        const uint32 requestCount = MathUtil::min( views._previewViewCount, kMaxPreviewSceneView );
+        for ( uint32 requestIndex = 0; requestIndex < requestCount; ++requestIndex )
+        {
+            const PreviewSceneView& request = views._arrPreviewView[requestIndex];
+            if ( request._sceneKey.isActive() == false )
+                continue;
+            const size_t viewCount = packet._listView.size();
+            if ( viewCount >= maxCameraViewCount )
+            {
+                SW_LOG_WARNING_ONCE_ID( "RenderPacketViewSetup.SceneComparisonNoSlot", "추가 뷰 자리(카메라 뷰 %#)를 다른 뷰가 다 쓰고 있어 씬 뷰의 두 모드 비교를 그리지 못합니다", maxCameraViewCount );
+                return;
+            }
+            RenderViewCollector::appendViewportView( *mainView._pSceneViewCamera, request._target, request._settings._viewMode, maxCameraViewCount, packet._listView );
+            if ( packet._listView.size() == viewCount )
+                continue; // 타깃이 아직 없거나 카메라 배율이 맞지 않는다(그 자리가 오류를 남겼다)
+            RenderViewRequest& view = packet._listView.back();
+            view._viewID            = kSceneComparisonViewID - requestIndex;
+            view._settings._bCut    = bSceneCut;
+        }
+    }
+
     bool RenderPacketViewSetup::collectExtraViews( RenderFramePacket& packet, const FrameViewports& views, Scene& activeScene, const MainView& mainView,
                                                    RealSeconds renderDeltaTime, const FrameRenderer* pFrameRenderer )
     {
@@ -256,6 +284,7 @@ namespace sw
             VectorUtil::removeIf( packet._listView, isScreenRectView );
         else if ( mainView._pSceneViewCamera != nullptr && mainView._pSceneViewCamera != mainView._pCamera )
             RenderViewCollector::appendViewportView( *mainView._pSceneViewCamera, views._scene, mainView._sceneViewMode, maxCameraViewCount, packet._listView );
+        appendSceneComparisonViews( packet, views, mainView, maxCameraViewCount );
         bool bExtraCameraCut = false;
         for ( const RenderViewRequest& request : packet._listView )
         {

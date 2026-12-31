@@ -55,6 +55,8 @@ namespace sw
      *          - 지속 시간: 0 이면 한 프레임, 그보다 크면 그 시간(초) 동안 남습니다. 흐르는 시간은 `endFrame` 의 델타입니다.
      *            씬을 틱하지 않은 프레임(에디터 일시정지)은 델타가 0 이라 보이던 것이 그대로 남습니다.
      *          - 카테고리: 비우면 `Default` 입니다. 끈 카테고리는 보이는 목록에서 빠집니다(남은 시간은 그대로 흐릅니다).
+     *          - 가림: 기본은 장면에 가려진 도형도 보인다. 카테고리마다 가려지게 할 수 있다(`setCategoryOccluded` — 언리얼 `DrawDebugLine` 의 DepthPriority, 유니티 `Debug.DrawLine` 의 depthTest).
+     *            도형마다 받지 않는 까닭은 넣는 코드를 고치지 않고 보는 쪽이 고르게 하려는 것이다.
      *          - 넣기는 어느 스레드에서 해도 됩니다(병렬 onTick). `endFrame` 과 `getVisible*` 는 게임 스레드에서만 부릅니다.
      *          - 자리: `float3` 는 씬 자리(월드 원점 기준 로컬)다. 시뮬레이션 · 격자 · 서버 · 기록의 절대 자리는 `AbsolutePosition` 과 원점을 받는 오버로드로 넣는다 —
      *            큐가 그 자리에서 옮긴다(절대 자리는 `float3` 로 바뀌지 않으므로 원점을 빼는 것을 잊을 수 없다). 남은 도형은 원점이 옮겨질 때 함께 옮긴다(`applyWorldOffset`).
@@ -122,6 +124,10 @@ namespace sw
         void setCategoryEnabled( const hashed_string& category, bool bEnabled );
         /** @brief 카테고리가 켜져 있으면 true 입니다(처음 보는 이름은 켜짐). */
         bool isCategoryEnabled( const hashed_string& category ) const;
+        /** @brief 카테고리의 도형을 장면에 가려지게 할지 정합니다. 처음 보는 이름이면 목록에 더하고, 정하지 않은 카테고리는 가려진 것도 보입니다. */
+        void setCategoryOccluded( const hashed_string& category, bool bOccluded );
+        /** @brief 장면에 가려지게 한 카테고리입니다. 그리는 쪽(`DebugDrawOcclusion`)이 프레임마다 받는다. */
+        unordered_set<hashed_string> getOccludedCategories() const;
         /** @brief 지금까지 본 카테고리 이름을 사전순으로 채웁니다(토글 UI 용). */
         void collectCategories( vector<hashed_string>& outListCategory ) const;
 
@@ -218,6 +224,8 @@ namespace sw
         size_t _carriedTextCount                     SW_GUARDED_BY( _mutex ); ///< 앞 `endFrame` 이 남긴 글자 수
         /// @brief 끈 카테고리 — 씬 뷰 창 · `debugdraw.category` 가 끄는 도구 상태다. 처음 보는 카테고리는 켜져 있다.
         ToolState<unordered_set<hashed_string>> _uniqueDisabledCategory SW_GUARDED_BY( _mutex ){ *this, unordered_set<hashed_string>{}, &_mutex };
+        /// @brief 장면에 가려지게 한 카테고리 — 끈 카테고리와 같은 도구 상태다.
+        ToolState<unordered_set<hashed_string>> _uniqueOccludedCategory SW_GUARDED_BY( _mutex ){ *this, unordered_set<hashed_string>{}, &_mutex };
         EngineDebugDrawQueue                                            _engineDebugDrawQueue{ *this };
 
         SW_SUBSYSTEM_SLOT( DebugDrawQueueSubsystem, Required, GameVisible );

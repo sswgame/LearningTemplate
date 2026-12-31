@@ -139,6 +139,11 @@ namespace sw
         /** @brief 켠 실시간 반사 프로브가 있으면 이번 프레임에 찍을 면을 @p outRequest 에 채우고 true 입니다. */
         bool updateReflectionCapture( Scene& activeScene, const FrameRenderer* pFrameRenderer, RenderViewRequest& outRequest );
         /**
+         * @brief 호스트가 활성 씬 키로 요청한 뷰(`PreviewSceneView`)를 씬 뷰와 같은 눈 · 요청한 보기 모드의 추가 뷰로 싣습니다(에디터 씬 뷰의 두 모드 비교).
+         * @details 씬 뷰를 실은 바로 뒤에 부릅니다. 자리가 없으면 카메라 뷰를 밀어내지 않고 경고를 한 번 남깁니다.
+         */
+        static void appendSceneComparisonViews( RenderFramePacket& packet, const FrameViewports& views, const MainView& mainView, uint32 maxCameraViewCount );
+        /**
          * @brief 주 시점과 추가 뷰의 후처리 블렌더블을 머티리얼로 풀어 뷰 설정에 싣고(`PostProcessMaterialManager`), 이번 프레임에 쓰이지 않은 머티리얼 참조를 놓습니다.
          * @details 뷰 고르기(`populateMainView` · `collectExtraViews`)가 끝난 뒤에 부릅니다 — 블렌더블은 뷰 설정을 만들 때 볼륨을 섞은 값이다.
          */
@@ -161,6 +166,8 @@ namespace sw
     private:
         /** @brief 열 상태를 묻는 프레임 간격입니다. 질의가 바인더 IPC(Android)이고 피부 온도 센서는 초 단위로 바뀌어 60 Hz 에서 1 초쯤이면 된다. */
         static constexpr uint32 kThermalQueryFrameInterval = 60;
+        /** @brief 비교 뷰의 번호(요청 순서만큼 뺀다)입니다. 씬 뷰와 같은 카메라라 카메라 id 를 쓰면 두 뷰의 시간 누적 기록이 섞인다. 맨 끝 값은 `RealtimeReflectionCapture::kViewID` 다. */
+        static constexpr uint64 kSceneComparisonViewID = ~uint64{ 1 };
 
     private:
         /** @brief 추가 뷰(CCTV, 백미러, PiP) 중 이번 프레임에 그릴 것을 고르는 스케줄러(갱신 주기, 예산)입니다. */

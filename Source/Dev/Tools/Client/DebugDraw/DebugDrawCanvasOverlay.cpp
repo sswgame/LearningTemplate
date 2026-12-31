@@ -8,6 +8,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Tools/Client/DebugDraw/DebugDrawOcclusion.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -59,8 +60,9 @@ namespace sw
             {
                 if ( gv_debugDrawGameView == false || context._pViewProj == nullptr )
                     return;
-                const uint32 paintedCount = DebugDrawCanvasOverlay::paint( engine::EngineScopeUtil::getSubsystem<DebugDrawQueueSubsystem>(), *context._pViewProj, context._targetSize, context._pFontSubsystem,
-                                                                           context._glyphFrameIndex, target.getOrCreateDrawList() );
+                const DebugDrawQueueSubsystem& queue        = engine::EngineScopeUtil::getSubsystem<DebugDrawQueueSubsystem>();
+                const uint32                   paintedCount = DebugDrawCanvasOverlay::paint( queue, DebugDrawOcclusion( queue, DebugDrawOcclusion::findMainViewSnapshot() ), *context._pViewProj, context._targetSize, context._pFontSubsystem,
+                                                                                             context._glyphFrameIndex, target.getOrCreateDrawList() );
                 if ( paintedCount > 0 )
                     target.markContentChanged();
             }
@@ -80,12 +82,12 @@ namespace sw
         gv_debugDrawGameView = bEnabled;
     }
 
-    uint32 DebugDrawCanvasOverlay::paint( const DebugDrawQueueSubsystem& queue, const float4x4& viewProj, const float2& targetSize, FontSubsystem* pFontSubsystem, uint64 frameIndex,
+    uint32 DebugDrawCanvasOverlay::paint( const DebugDrawQueueSubsystem& queue, const DebugDrawOcclusion& occlusion, const float4x4& viewProj, const float2& targetSize, FontSubsystem* pFontSubsystem, uint64 frameIndex,
                                           CanvasDrawList& outCanvas )
     {
         // 펼친 선분은 이 부름의 지역 값이다 — 개발 겹치기 한 장이라 프레임마다 잡아도 되고, 정적 재사용 버퍼(감춘 싱글턴)를 두지 않는다.
         vector<DebugLine> listLine;
-        queue.appendVisibleSegments( ViewDimension::Scene3D, listLine ); // 게임 카메라는 3D 로 본다 — 구는 대원 셋
+        occlusion.appendVisibleSegments( ViewDimension::Scene3D, listLine ); // 게임 카메라는 3D 로 본다 — 구는 대원 셋
         CanvasPainter painter( outCanvas, 1.0f );
         uint32        paintedCount = 0;
         for ( const DebugLine& line : listLine )
@@ -101,6 +103,8 @@ namespace sw
             return paintedCount;
         for ( const DebugDrawQueueSubsystem::Text& text : queue.getVisibleTexts() )
         {
+            if ( occlusion.isOccluded( text._category, text._position ) )
+                continue;
             float2 screen;
             if ( SceneViewQuery::projectWorldToScreen( viewProj, text._position, float2{ 0.0f, 0.0f }, targetSize, screen ) == false )
                 continue;

@@ -254,6 +254,15 @@ namespace sw::editor
             EditorWidgets::image( pTextureID, EditorSize::measured( canvasSize._x, canvasSize._y ) );
         else
             EditorWidgets::dummy( EditorSize::measured( canvasSize._x, canvasSize._y ) );
+        if ( void* const pComparisonID = _overlayBars.updateComparison( canvasSize ) ) // 격자 · 기즈모보다 먼저 그려 그 위에 보조선이 양쪽 모두 보인다
+        {
+            const float32     split  = _overlayBars._comparisonSplit;
+            const float32     splitX = imagePosition.x + canvasSize._x * split;
+            const ImVec2      imageMax{ imagePosition.x + canvasSize._x, imagePosition.y + canvasSize._y };
+            ImDrawList* const pDrawList = ImGui::GetWindowDrawList();
+            pDrawList->AddImage( reinterpret_cast<ImTextureID>( pComparisonID ), ImVec2{ splitX, imagePosition.y }, imageMax, ImVec2{ split, 0.0f }, ImVec2{ 1.0f, 1.0f } );
+            pDrawList->AddLine( ImVec2{ splitX, imagePosition.y }, ImVec2{ splitX, imageMax.y }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Highlight" ) ) );
+        }
         EditorAutomationTags::record( "sceneView.canvas" ); // 시나리오가 씬 뷰 가운데를 누른다. 뷰포트 피킹과 카메라 비행에 쓴다
         // 캔버스(이미지)의 호버와 클릭은 지금 읽는다. 뒤에서 시각화가 레이블 위치에 항목을 추가하면(빌보드) "마지막 항목" 이 바뀐다.
         const bool bCanvasHovered = ImGui::IsItemHovered();

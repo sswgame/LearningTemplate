@@ -926,6 +926,21 @@ msgctxt "EdCommon.CommandPaletteHint"
 msgid "Type a command or search objects... (Esc to close)"
 msgstr "명령을 입력하거나 오브젝트를 검색합니다... (Esc 로 닫기)"
 
+#: Source/Editor/Viewport/EditorViewportOverlays.cpp
+msgctxt "EdCommon.CompareOff"
+msgid "Off"
+msgstr "끔"
+
+#: Source/Editor/Viewport/EditorViewportOverlays.cpp
+msgctxt "EdCommon.CompareSplit"
+msgid "Where the two view modes meet (0 is the left edge)"
+msgstr "두 보기 모드가 나뉘는 자리입니다(0 이 왼쪽 끝)."
+
+#: Source/Editor/Viewport/EditorViewportOverlays.cpp
+msgctxt "EdCommon.CompareViewModes"
+msgid "Compare with another view mode on the right side"
+msgstr "오른쪽에 다른 보기 모드를 나란히 보여 비교합니다"
+
 #: Source/Editor/Shell/GUI/EditorMenuBar.cpp
 msgctxt "EdCommon.CompileGame"
 msgid "Live Coding: compile the SWGame module now and hot-reload it (Ctrl+Alt+F11)"
@@ -9301,15 +9316,45 @@ msgctxt "EditorRenderTarget.NoFilterMatch"
 msgid "No target matches the filter."
 msgstr "필터에 맞는 타깃이 없습니다."
 
+#: Source/Editor/Panels/Diagnostics/RenderTarget/PassOutputGrid.cpp
+msgctxt "EditorRenderTarget.NoPassOutput"
+msgid "No output of this pass yet. It appears once the main view draws the pass."
+msgstr "이 패스의 출력이 아직 없습니다. 주 시점이 이 패스를 그리면 나타납니다."
+
 #: Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp
 msgctxt "EditorRenderTarget.NoTargets"
 msgid "Renderer has not published any targets yet."
 msgstr "렌더러가 아직 타깃을 공개하지 않았습니다."
 
+#: Source/Editor/Panels/Diagnostics/RenderTarget/PassOutputGrid.cpp
+msgctxt "EditorRenderTarget.PassLabel"
+msgid "Pass"
+msgstr "패스"
+
+#: Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp
+msgctxt "EditorRenderTarget.PassOutputsTip"
+msgid "Show every output of one pass side by side (the G-buffer by default)"
+msgstr "한 패스의 출력을 모두 나눠 보입니다. 기본은 G버퍼입니다."
+
+#: Source/Editor/Panels/Diagnostics/RenderTarget/PassOutputGrid.cpp
+msgctxt "EditorRenderTarget.PassTip"
+msgid "The pass whose outputs are copied right after it runs. Only one pass is copied at a time, in the main view."
+msgstr "이 패스가 끝난 직후의 출력을 복사합니다. 주 시점에서 한 번에 한 패스만 복사합니다."
+
 #: Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp
 msgctxt "EditorRenderTarget.PickTargetHint"
 msgid "Pick a render target on the left."
 msgstr "왼쪽에서 렌더 타깃을 고릅니다."
+
+#: Source/Editor/Panels/Diagnostics/RenderTarget/PassOutputGrid.cpp
+msgctxt "EditorRenderTarget.PixelProbeMainViewOnly"
+msgid "Pixel values come from the main view. Hide the Game view to read them here."
+msgstr "픽셀 값은 주 시점에서만 읽습니다. 여기서 읽으려면 게임 뷰를 가리세요."
+
+#: Source/Editor/Panels/Diagnostics/RenderTarget/PassOutputGrid.cpp
+msgctxt "EditorRenderTarget.PixelProbeTip"
+msgid "Show the values under the cursor from the pass picked in the Render Targets window (the G-buffer by default)"
+msgstr "커서 아래 픽셀의 값을 보입니다. 렌더 타깃 창에서 고른 패스의 출력을 읽으며, 기본은 G버퍼입니다."
 
 #: Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp
 msgctxt "EditorRenderTarget.Producers"
@@ -9455,6 +9500,16 @@ msgstr "현재 씬의 루트에 새 게임오브젝트를 생성합니다"
 msgctxt "EditorScene.DebugDrawCategories"
 msgid "Turn DebugDrawQueueSubsystem categories on or off"
 msgstr "DebugDrawQueueSubsystem 카테고리를 켜고 끕니다"
+
+#: Source/Editor/Panels/Level/Scene/SceneViewPanel.cpp
+msgctxt "EditorScene.DebugDrawOcclude"
+msgid "Occlude"
+msgstr "가림"
+
+#: Source/Editor/Panels/Level/Scene/SceneViewPanel.cpp
+msgctxt "EditorScene.DebugDrawOccludeTip"
+msgid "Hide the shapes of this category behind the scene. Works in the main view while gv_occlusionCulling is on."
+msgstr "이 분류의 도형 가운데 장면에 가려진 부분을 숨깁니다. 주 시점에서 gv_occlusionCulling 이 켜져 있을 때 듣습니다."
 
 #: Source/Editor/Panels/Level/Scene/PrefabOverridesPanel.cpp
 msgctxt "EditorScene.EditNestedPrefab"

@@ -11,6 +11,7 @@
 #include "Editor/Base/Workspace/Scene/EditorObjectRemoval.h"
 #include "Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
+#include "Editor/Shell/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Shell/Input/Model/EditorShortcutMap.h"
 #include "Editor/Viewport/Model/EditorOrbitMath.h"
 
@@ -203,15 +204,7 @@ namespace sw::editor
         const bool bHasSize = size._x > 1.0f && size._y > 1.0f;
         if ( _targetID == 0 || bHasSize == false )
             return nullptr;
-        EditorRenderViewSubsystem&                           views        = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>();
-        const uint32                                         targetWidth  = static_cast<uint32>( size._x );
-        const uint32                                         targetHeight = static_cast<uint32>( size._y );
-        const EditorRenderViewSubsystem::PreviewTargetState* pTarget      = views.findUIPreviewTargetState( _targetID );
-        // 타깃은 게임 스레드가 만든다 — 크기가 다르거나 아직 없으면 명령을 보내고, 다음 UI 프레임부터 받은 값을 읽는다(같은 크기를 두 번 보내도 적용 쪽이 견준다).
-        const bool bNeedsFit = pTarget == nullptr || EditorViewRect::needsResize( pTarget->_state._requestedWidth, pTarget->_state._requestedHeight, targetWidth, targetHeight );
-        if ( bNeedsFit )
-            EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFitPreviewTarget( _targetID, targetWidth, targetHeight ) );
-        void* const pTextureID = pTarget != nullptr ? pTarget->_state._pTextureID : nullptr;
+        void* const pTextureID = EditorViewSurface::fitPreviewTarget( _targetID, static_cast<uint32>( size._x ), static_cast<uint32>( size._y ) );
         if ( pTextureID == nullptr )
             return nullptr;
         _imagePosition = imagePosition;
@@ -258,11 +251,13 @@ namespace sw::editor
         if ( pTarget == nullptr || _sceneKey.has_value() == false )
             return;
         // 렌더 타깃의 실제 크기로 비율을 잡는다(다시 만들기 전 프레임은 옛 크기다).
-        const float32 aspect = static_cast<float32>( pTarget->_state._width ) / static_cast<float32>( MathUtil::max( 1u, pTarget->_state._height ) );
-        float4x4      viewProj{};
-        float3        eye{};
-        computeViewProjection( aspect, viewProj, eye );
-        views.submitPreviewView( _targetID, *_sceneKey, viewProj, eye, _bBloom );
+        const float32                                            aspect = static_cast<float32>( pTarget->_state._width ) / static_cast<float32>( MathUtil::max( 1u, pTarget->_state._height ) );
+        EditorRenderViewSubsystem::UIFrameOutput::PreviewRequest request;
+        computeViewProjection( aspect, request._viewProj, request._cameraPosition );
+        request._id       = _targetID;
+        request._sceneKey = *_sceneKey;
+        request._bBloom   = _bBloom;
+        views.submitPreviewView( request );
         ++_submittedFrameCount;
     }
 

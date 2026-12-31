@@ -134,6 +134,47 @@ namespace sw::editor
                     ImGui::SameLine();
             }
 
+            /** @brief 보기 모드 항목을 열거(RenderViewMode) 순서로 그리고 이번 프레임에 고른 모드를 돌려줍니다. 자동화 태그는 `<pTagPrefix>.<이름>` 입니다. */
+            static optional<RenderViewMode> drawViewModeItems( const EditorViewportOverlayViewState& state, const optional<RenderViewMode>& currentMode, const utf8* pTagPrefix )
+            {
+                optional<RenderViewMode> pickedMode;
+                for ( uint32 modeIndex = 0; modeIndex < kEnumCount<RenderViewMode>; ++modeIndex )
+                {
+                    const RenderViewMode mode  = static_cast<RenderViewMode>( modeIndex );
+                    const utf8*          pName = EnumNameCache::getEnumName( mode );
+                    // 이 디바이스 · 파이프라인이 그리지 못하는 모드(2D 의 노출 False Color 같은)는 회색으로 끈다. 언리얼도 지원하지 않는 버퍼 보기를 메뉴에서 끈다.
+                    const bool bSupported = ( state._supportedViewModeMask & ( 1u << modeIndex ) ) != 0u;
+                    {
+                        const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bSupported == false );
+                        if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( LocalizedText::findEnum( mode ), pName ), currentMode == mode } ) )
+                            pickedMode = mode;
+                    }
+                    EditorAutomationTags::recordFormat( "%#.%#", pTagPrefix, StringUtil::toLower( pName ) );
+                }
+                return pickedMode;
+            }
+
+            /** @brief 두 보기 모드 비교의 단추와 팝업(모드 고르기 · 나눔 자리)을 그립니다. */
+            static void drawComparisonControls( EditorViewportOverlayBars& overlayBars, const EditorViewportOverlayViewState& state )
+            {
+                const bool bComparisonOn = overlayBars._comparisonViewMode.has_value();
+                if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##compare", bComparisonOn, SW_EDITOR_ICON( "Layers" ), SW_LOCKEY( "EdCommon", "CompareViewModes" ) } ) )
+                    EditorInputGUI::openPopup( "##ViewportComparePopup" );
+                EditorAutomationTags::record( "viewport.compare" );
+                const ScopedEditorPopup popupScope = EditorInputGUI::beginPopup( "##ViewportComparePopup" );
+                if ( popupScope.isOpen() == false )
+                    return;
+                EditorChrome::setNextItemWidthColumns( kViewModeComboColumns );
+                EditorWidgets::sliderFloat( SW_WIDGET_ID( "##CompareSplit" ), &overlayBars._comparisonSplit, 0.0f, 1.0f, "%.2f" );
+                EditorAutomationTags::record( "viewport.compareSplit" );
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CompareSplit" ) );
+                if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdCommon", "CompareOff" ), bComparisonOn == false } ) )
+                    overlayBars._comparisonViewMode.reset();
+                EditorAutomationTags::record( "viewport.compareOff" );
+                if ( const optional<RenderViewMode> pickedMode = drawViewModeItems( state, overlayBars._comparisonViewMode, "viewport.compare" ) )
+                    overlayBars._comparisonViewMode = pickedMode;
+            }
+
             static void drawViewBar( EditorViewportOverlayBars& overlayBars, bool bVertical, const EditorViewportOverlayViewState& state )
             {
                 {
@@ -150,19 +191,9 @@ namespace sw::editor
                         EditorAutomationTags::record( "viewport.viewMode" ); // 시나리오가 콤보를 열고 항목(`viewport.viewMode.<이름>`)을 누른다
                         if ( combo.isOpen() )
                         {
-                            for ( uint32 modeIndex = 0; modeIndex < kEnumCount<RenderViewMode>; ++modeIndex )
-                            {
-                                const RenderViewMode mode  = static_cast<RenderViewMode>( modeIndex );
-                                const utf8*          pName = EnumNameCache::getEnumName( mode );
-                                // 이 디바이스 · 파이프라인이 그리지 못하는 모드(2D 의 노출 False Color 같은)는 회색으로 끈다. 언리얼도 지원하지 않는 버퍼 보기를 메뉴에서 끈다.
-                                const bool bSupported = ( state._supportedViewModeMask & ( 1u << modeIndex ) ) != 0u;
-                                {
-                                    const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( bSupported == false );
-                                    if ( EditorWidgets::drawSelectable( { EditorThemeUtil::makeStableLabel( LocalizedText::findEnum( mode ), pName ), mode == currentMode } ) && bHasRenderer )
-                                        overlayBars._requestedViewMode = mode;
-                                }
-                                EditorAutomationTags::recordFormat( "viewport.viewMode.%#", StringUtil::toLower( pName ) );
-                            }
+                            const optional<RenderViewMode> pickedMode = drawViewModeItems( state, currentMode, "viewport.viewMode" );
+                            if ( pickedMode.has_value() && bHasRenderer )
+                                overlayBars._requestedViewMode = pickedMode;
                         }
                     }
                     const utf8* pViewModeTooltip = SW_LOCKEY( "EdCommon", "ViewModeNoRenderer" );
@@ -170,6 +201,9 @@ namespace sw::editor
                         pViewModeTooltip = SW_LOCKEY( "EdCommon", "ViewMode" );
                     EditorWidgets::drawTooltip( pViewModeTooltip );
                 }
+
+                nextItem( bVertical );
+                drawComparisonControls( overlayBars, state );
 
                 nextItem( bVertical );
                 {

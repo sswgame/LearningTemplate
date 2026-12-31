@@ -515,6 +515,8 @@
 		<entry source="Compare draws the left half with the volume and the right half as plain fog. The slice views show the froxel volume up to one distance slice."
 		       text="비교는 왼쪽 반을 볼륨으로, 오른쪽 반을 평범한 안개로 그립니다. 단면 보기는 거리 조각 하나까지의 froxel 볼륨을 보입니다." />
 		<entry source="Compare with Previous" text="이전과 비교" />
+		<entry source="Compare with another view mode on the right side"
+		       text="오른쪽에 다른 보기 모드를 나란히 보여 비교합니다" />
 		<entry source="Compile" text="컴파일" />
 		<entry source="Compile All Modules" text="모든 모듈 컴파일" />
 		<entry source="Compile Editor (EditorModule)" text="에디터 컴파일(EditorModule)" />
@@ -1043,6 +1045,8 @@
 		<entry source="Held Keys:" text="누른 키:" />
 		<entry source="Hidden in the editor - click to show"
 		       text="에디터에서 숨겨져 있습니다 - 클릭하면 보입니다" />
+		<entry source="Hide the shapes of this category behind the scene. Works in the main view while gv_occlusionCulling is on."
+		       text="이 분류의 도형 가운데 장면에 가려진 부분을 숨깁니다. 주 시점에서 gv_occlusionCulling 이 켜져 있을 때 듣습니다." />
 		<entry source="Hides everything but the selection; run again to restore"
 		       text="선택한 것만 남기고 모두 숨깁니다. 다시 실행하면 되돌립니다" />
 		<entry source="Hierarchy" text="계층" />
@@ -1524,6 +1528,8 @@
 		<entry source="No occlusion tiles. Occlusion culling is off (-gv_occlusionCulling) or this backend has no GPU culling."
 		       text="가림 타일이 없습니다. 가림 컬링이 꺼져 있거나(-gv_occlusionCulling) 이 백엔드에 GPU 컬링이 없습니다." />
 		<entry source="No other modules change." text="다른 모듈은 바뀌지 않습니다." />
+		<entry source="No output of this pass yet. It appears once the main view draws the pass."
+		       text="이 패스의 출력이 아직 없습니다. 주 시점이 이 패스를 그리면 나타납니다." />
 		<entry source="No path from a start node reaches this node - it never runs"
 		       text="시작 노드에서 이 노드로 가는 길이 없어 실행되지 않습니다" />
 		<entry source="No physics settings file yet" text="아직 물리 설정 파일이 없습니다" />
@@ -1620,9 +1626,11 @@
 		<entry source="OK" text="확인" />
 		<entry source="Object not found in the active scene."
 		       text="활성 씬에서 오브젝트를 찾지 못했습니다." />
+		<entry source="Occlude" text="가림" />
 		<entry source="Occluded" text="가려짐" />
 		<entry source="Occlusion and Streaming" text="가림 · 스트리밍" />
 		<entry source="Occlusion tiles" text="가림 타일" />
+		<entry source="Off" text="끔" />
 		<entry source="Off - {reason}" text="꺼짐 — {reason}" />
 		<entry source="Off only" text="꺼진 것만" />
 		<entry source="Off shows only the active game pack; on shows every pack under game/ (default: Preferences > Content Browser)"
@@ -1794,6 +1802,7 @@
 		<entry source="Parent: {parent}" text="부모: {parent}" />
 		<entry source="Park Layout" text="놀이공원 배치" />
 		<entry source="Partial" text="일부" />
+		<entry source="Pass" text="패스" />
 		<entry source="Paste" text="붙여넣기" />
 		<entry source="Paste Component As New" text="컴포넌트를 새로 붙여넣기" />
 		<entry source="Paste Component Values" text="컴포넌트 값 붙여넣기" />
@@ -1860,6 +1869,8 @@
 		       text="픽셀 ({probedTexelX}, {probedTexelY}): 깊이 {probedPixelX}" />
 		<entry source="Pixel ({probedTexelX}, {probedTexelY}): {probedPixelX} {probedPixelY} {probedPixelZ} {probedPixelW}"
 		       text="픽셀 ({probedTexelX}, {probedTexelY}): {probedPixelX} {probedPixelY} {probedPixelZ} {probedPixelW}" />
+		<entry source="Pixel values come from the main view. Hide the Game view to read them here."
+		       text="픽셀 값은 주 시점에서만 읽습니다. 여기서 읽으려면 게임 뷰를 가리세요." />
 		<entry source="Place the body again in its start pose" text="몸을 처음 자세로 다시 놓습니다" />
 		<entry source="Place the body in the preview scene and hang the physics asset on it as a hitbox ragdoll"
 		       text="미리보기 씬에 몸을 놓고 물리 에셋을 히트박스 래그돌로 겁니다" />
@@ -2586,6 +2597,8 @@
 		<entry source="Show assets as square thumbnail cards (tiles)"
 		       text="에셋을 사각형 썸네일 카드(타일) 형태로 표시합니다" />
 		<entry source="Show error rows" text="오류 줄을 보입니다" />
+		<entry source="Show every output of one pass side by side (the G-buffer by default)"
+		       text="한 패스의 출력을 모두 나눠 보입니다. 기본은 G버퍼입니다." />
 		<entry source="Show fewer frames around the current frame. Ctrl+wheel over the key strips zooms at the pointer."
 		       text="현재 프레임 둘레의 프레임을 더 적게 봅니다. 키 띠 위에서 Ctrl+휠은 포인터 자리에서 확대합니다." />
 		<entry source="Show in Content Browser" text="콘텐츠 브라우저에서 보기" />
@@ -2630,6 +2643,8 @@
 		       text="한 프로세스 또는 모든 프로세스의 로그를 보입니다" />
 		<entry source="Show the message types the process queued to send instead of the ones it received (one process shows both directions)"
 		       text="받은 메시지 종류 대신 프로세스가 보내려고 쌓은 종류를 보입니다(한 프로세스가 두 방향을 모두 보입니다)" />
+		<entry source="Show the values under the cursor from the pass picked in the Render Targets window (the G-buffer by default)"
+		       text="커서 아래 픽셀의 값을 보입니다. 렌더 타깃 창에서 고른 패스의 출력을 읽으며, 기본은 G버퍼입니다." />
 		<entry source="Show the whole timeline." text="타임라인 전체를 봅니다." />
 		<entry source="Show this value range as black to white instead of 0..1 (for depth, instead of the auto range). Values outside it are clipped and counted at the histogram ends."
 		       text="0..1 대신 이 값 범위를 검정에서 흰색으로 보입니다(깊이는 자동 범위 대신). 범위 밖 값은 잘리고 히스토그램 양 끝 칸에 셉니다." />
@@ -2937,6 +2952,8 @@
 		<entry source="The network role is a declaration only: calling it here runs it in this process, not over the network"
 		       text="네트워크 역할은 선언일 뿐입니다. 여기서 부르면 네트워크가 아니라 이 프로세스에서 실행됩니다" />
 		<entry source="The node canvas could not be drawn" text="노드 캔버스를 그리지 못했습니다" />
+		<entry source="The pass whose outputs are copied right after it runs. Only one pass is copied at a time, in the main view."
+		       text="이 패스가 끝난 직후의 출력을 복사합니다. 주 시점에서 한 번에 한 패스만 복사합니다." />
 		<entry source="The physics asset could not be read - see the log"
 		       text="피직스 에셋을 읽지 못했습니다 — 로그를 보세요" />
 		<entry source="The physics asset could not be saved - see the log"
@@ -3245,6 +3262,8 @@
 		       text="이 키가 적용되는 시각으로, 클립 시작부터의 초입니다." />
 		<entry source="Where the package runs. Desktop is this computer; Web makes a browser folder and Android a signed debug APK - both are client only and their preset decides the backend"
 		       text="패키지를 돌릴 곳. Desktop 은 이 컴퓨터, Web 은 브라우저 폴더, Android 는 서명한 디버그 APK 를 만든다. 둘은 클라이언트뿐이고 백엔드는 그 프리셋이 정한다" />
+		<entry source="Where the two view modes meet (0 is the left edge)"
+		       text="두 보기 모드가 나뉘는 자리입니다(0 이 왼쪽 끝)." />
 		<entry source="Whether this layer starts enabled. The enabled layer with the highest priority receives input first."
 		       text="이 레이어가 켜진 채 시작할지 정합니다. 켜진 레이어 중 우선순위가 가장 높은 레이어가 입력을 먼저 받습니다." />
 		<entry source="Whether this state's clip repeats. Default keeps the clip's own loop setting."

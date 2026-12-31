@@ -30,6 +30,7 @@ namespace sw
         GPUMessageSelection _messageSelection{};       ///< 셰이더 출력(`SW_GPU_PRINT_TEXT`)을 적을 픽셀 · 스레드 · 정점 · 프리미티브
         hashed_string       _visualizedAttachment;     ///< Present 가 원래 원본 대신 보일 첨부. 비면 바꾸지 않는다
         hashed_string       _extractedAttachment;      ///< 렌더 타깃 창이 보는 첨부. 쓰기를 생략하거나 버리지 않는다(`FrameGraphExecutor::isAttachmentExtracted`). 비면 없다
+        hashed_string       _capturedPass;             ///< 주 시점에서 이 뷰 패스가 끝난 직후의 컬러 출력을 사본으로 남긴다(`IRenderFrameValidator::recordPassCapture`). 비면 없다
         uint8               _bRecordDraws{ SW_FALSE }; ///< 씬 드로우와 그림자 뷰를 알릴지
     };
 

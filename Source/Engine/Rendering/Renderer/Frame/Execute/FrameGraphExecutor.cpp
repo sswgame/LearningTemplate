@@ -833,6 +833,7 @@ namespace sw
         record._passContextSlots.ensureCount( _pipelineResource.getDesc()._listPass.size() + _extensionHost.getPasses().size() );
         record._pView->_transientPool.resetCleared();
         registerViewResources( record );
+        preparePassCapture( *record._pView );
     }
 
     bool FrameGraphExecutor::shouldDrawBatchInPass( const MaterialPassFilter& filter, const GPUMeshBatch& batch, const GPUMeshBatchBinding& binding ) const
@@ -1119,7 +1120,9 @@ namespace sw
     {
         const RenderGraphPassDesc* const pPass       = context._pPassDesc;
         const bool                       bKeptByPass = pPass == nullptr || pPass->canDiscardAttachment( name ) == false;
-        if ( bKeptByPass || isAttachmentExtracted( *context._pView, name ) )
+        if ( bKeptByPass || isPassCaptured( *context._pView, *pPass ) )
+            return declared;
+        if ( isAttachmentExtracted( *context._pView, name ) )
             return declared;
         SW_PROFILE_COUNT( "RT.Frame.discardedAttachments", 1 ); // 버리기로 연 첨부 수 — 앞 패스가 저장하기로 연 렌더 패스를 이으면 실제 끝 동작은 저장이다
         return RHIRenderPassStoreOp::DontCare;
@@ -1184,6 +1187,24 @@ namespace sw
             return;
         }
         registerPassTexture( context, EngineTextureRole::SourceColor, name );
+    }
+
+    bool FrameGraphExecutor::isPassCaptured( const FrameViewTarget& view, const RenderGraphPassDesc& pass ) const
+    {
+        const hashed_string& captured = _state._devSettings._capturedPass;
+        if ( captured.empty() || _pDebugChecks == nullptr )
+            return false;
+        return isExtraView( view ) == false && pass._name == captured;
+    }
+
+    void FrameGraphExecutor::preparePassCapture( const FrameViewTarget& view )
+    {
+        const bool bNoChecks = _pDebugChecks == nullptr || _pDevice == nullptr;
+        if ( bNoChecks || isExtraView( view ) )
+            return;
+        const RenderGraphPassDesc* const pCaptured = VectorUtil::findIf( _pipelineResource.getDesc()._listPass, [&]( const RenderGraphPassDesc& pass )
+        { return isPassCaptured( view, pass ); } );
+        _pDebugChecks->preparePassCapture( *_pDevice, _psoManager, isPassEnabledInView( view, pCaptured ) ? pCaptured : nullptr, view._transientPool );
     }
 
     void FrameGraphExecutor::scanPassOutputsForNan( IRHIDevice* pDevice )
@@ -1630,6 +1651,12 @@ namespace sw
         // 앞 패스가 열어 둔 렌더 패스를 이 패스가 잇지 않았으면(그리지 않고 끝난 패스) 여기서 닫는다 — 열어 둔 패스는 다음 패스 하나까지만 산다.
         if ( passDesc._bSuspendRenderPass == SW_FALSE )
             passContext._pCmd->endRenderPass();
+        // 패스 직후 사본(개발 전용)은 전체 리스트로 뜬다. 다음 패스와 잇는 렌더 패스도 여기서 닫고, 다음 패스는 저장된 내용을 불러 다시 연다.
+        if ( isPassCaptured( *record._pView, passDesc ) && graphContext._pCommandList != nullptr )
+        {
+            passContext._pCmd->endRenderPass();
+            _pDebugChecks->recordPassCapture( *graphContext._pCommandList );
+        }
         passContext._pGraphPass = nullptr; // 문맥은 이 함수의 지역 값이다 — 몸통 밖에서 가리키지 않는다
     }
 
@@ -3365,7 +3392,8 @@ namespace sw
         if ( bNeedsPresent || bNeedsSource )
             return false;
         // 그래프 밖에서 첨부를 읽는 쪽(캡처 · NaN 검사)은 첨부를 써야 하고, gpu.show 는 Present 의 원본을 바꾼다.
-        if ( isAttachmentExtracted( view, output._attachment ) || findVisualizedTarget( view ) != nullptr )
+        const bool bReadOutsideGraph = isPassCaptured( view, *pTonemap ) || isAttachmentExtracted( view, output._attachment );
+        if ( bReadOutsideGraph || findVisualizedTarget( view ) != nullptr )
             return false;
         // 톤맵 출력을 따로 읽거나 그 위에 그리는 패스(파생 파이프라인 · 모듈 확장)가 있으면 첨부가 있어야 한다.
         for ( const RenderGraphPassDesc& pass : _pipelineResource.getDesc()._listPass )

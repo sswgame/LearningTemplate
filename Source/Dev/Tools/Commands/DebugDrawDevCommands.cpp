@@ -46,6 +46,18 @@ namespace sw
                 return DevCommandReply::okFormat( "%# %#", listArgument[0], bOn ? "on" : "off" );
             }
 
+            static DevCommandResult runDebugDrawOcclusion( const vector<string>& listArgument )
+            {
+                DebugDrawQueueSubsystem* const pQueue = engine::EngineScopeUtil::findSubsystem<DebugDrawQueueSubsystem>();
+                if ( pQueue == nullptr )
+                    return DevCommandFailure::make( "debugdraw.occlusion: no debug draw queue" );
+                bool bOn{ false };
+                if ( StringUtil::tryParseBool( listArgument[1], bOn ) == false )
+                    return DevCommandFailure::invalidArguments();
+                pQueue->setCategoryOccluded( hashed_string( listArgument[0] ), bOn );
+                return DevCommandReply::okFormat( "%# %#", listArgument[0], bOn ? "occluded" : "always visible" );
+            }
+
             /** @brief 개발 명령 `visuallog.*` 가 쓰는 로거입니다. 엔진 서비스가 묶이지 않았으면 nullptr 입니다(감시 값은 읽지 못함으로, 명령은 `findLoggerOrFailure` 로 실패). */
             static VisualLoggerSubsystem* findLogger() { return engine::EngineScopeUtil::findSubsystem<VisualLoggerSubsystem>(); }
 
@@ -148,6 +160,8 @@ namespace sw
 
     SW_DEV_COMMAND( DebugDrawCategory, "debugdraw.category", "debugdraw.category [<name> <on|off>]", "List or toggle DebugDrawQueueSubsystem categories",
                     &DebugDrawDevCommandsInternal::runDebugDrawCategory );
+    SW_DEV_COMMAND( DebugDrawOcclusion, "debugdraw.occlusion", "debugdraw.occlusion <name> <on|off>", "Hide the shapes of a DebugDrawQueueSubsystem category behind the scene (main view, needs gv_occlusionCulling)",
+                    &DebugDrawDevCommandsInternal::runDebugDrawOcclusion );
     SW_DEV_COMMAND( VisualLogOn, "visuallog.on", "visuallog.on", "Start recording visual log entries", &DebugDrawDevCommandsInternal::runOn );
     SW_DEV_COMMAND( VisualLogOff, "visuallog.off", "visuallog.off", "Stop recording visual log entries (kept)", &DebugDrawDevCommandsInternal::runOff );
     SW_DEV_COMMAND( VisualLogClear, "visuallog.clear", "visuallog.clear", "Drop every recorded visual log entry", &DebugDrawDevCommandsInternal::runClear );
