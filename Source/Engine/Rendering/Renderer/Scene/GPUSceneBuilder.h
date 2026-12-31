@@ -866,8 +866,15 @@ namespace sw
          * @return 갱신했으면 true 입니다. 조건이 맞지 않아 전체 재구축이 필요하면 false 입니다.
          */
         bool refreshInstancesInPlace( bool bPartialCollect );
-        /** @brief 전체 제자리 갱신입니다. 접두부를 청크로 나눠 병렬로 고치고(바뀐 투명 순서면 블록 0 이 꼬리) 청크의 더티 구간을 잇습니다. 청크가 실패하면 false 입니다. */
-        [[nodiscard]] bool refreshAllInstancesParallel( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool bTransparentOrderChanged, bool& inoutbTooManyRuns );
+        /** @brief 바뀐 칸이 후보 수의 4분의 1 이상이면 true 입니다. 그때는 바뀐 칸만 고치는 것보다 모든 칸을 새로 쓰는 것(`refreshAllInstancesParallel`)이 싸다. */
+        bool shouldRefreshAllInstances() const { return _listDirtyPrimitive.size() * 4 >= _listScratchCandidate.size(); }
+        /**
+         * @brief 전체 제자리 갱신입니다. 접두부를 청크로 나눠 병렬로 고치고(@p bRebuildTail 이면 블록 0 이 투명 꼬리) 청크의 더티 구간을 잇습니다. 청크가 실패하면 false 입니다.
+         * @param publishedOpaqueBatchCount 발행본의 불투명 배치 수입니다. 꼬리를 다시 만들 때 배치 번호가 이 이상인 칸은 꼬리 재방출이 쓴다.
+         * @param pSkipFlag                 구성원 고치기가 이미 쓴 칸의 표시입니다(칸 순). 표시된 칸은 건드리지 않습니다.
+         */
+        [[nodiscard]] bool refreshAllInstancesParallel( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool bRebuildTail, uint32 publishedOpaqueBatchCount,
+                                                        bool& inoutbTooManyRuns, const GPUBatchMemberFlag* pSkipFlag = nullptr );
         /** @brief 다시 방출한 투명 칸 중 발행본과 다른 칸을 더티 구간에 더합니다(구간 상한을 넘으면 @p inoutbTooManyRuns). */
         void appendTransparentTailRun( const vector<GPUInstance>& listPublishedInstance, bool& inoutbTooManyRuns );
         /**
@@ -931,14 +938,17 @@ namespace sw
         /** @brief 후보에서 GPU 인스턴스 페이로드(월드, 바운드, 블렌드, 시드, 스프라이트 프레임과 색)를 채웁니다. 배치와 머티리얼 인덱스는 건드리지 않습니다. */
         FUNCTION( TestCallable )
         static void fillPayload( const DrawCandidate& candidate, GPUInstance& outInstance );
+        /** @brief 페이로드에서 월드 행렬이 정하는 칸(월드 · 바운드)만 채웁니다. 트랜스폼만 바뀐 칸은 이것만 바뀝니다(`copyCandidateTransforms`). */
+        static void fillPayloadTransform( const DrawCandidate& candidate, GPUInstance& outInstance );
         /** @brief 후보 @p candidateIndex 의 raw 를 채웁니다(`fillPayload` + 칸에 들어온 차례). 전체 · 더티 칸 갈래가 같이 쓴다. */
         void fillScratchRaw( uint32 candidateIndex );
         /**
-         * @brief 월드 행렬만 바뀐 프리미티브(`_listTransformDirtyPrimitive`)의 후보에 트랜스폼 저장소의 행렬과 바운드 중심을 옮깁니다.
+         * @brief 월드 행렬만 바뀐 프리미티브(`_listTransformDirtyPrimitive`)의 후보와 raw 에 트랜스폼 저장소의 행렬과 바운드 중심을 옮깁니다.
          * @details 컴포넌트, 메시, 머티리얼은 읽지 않는다. 부분 수집 안에서만 부르고, 후보 슬롯은 지난 프레임 것 그대로다
          *          (후보에 실리지 않았던 것은 부르기 전에 렌더 상태 목록으로 넘긴다). 행렬식의 부호(컬 반전)도 다시 구한다.
          * @return 컬 반전이 바뀐 후보가 있으면 true 입니다. 배치 키가 바뀐 것이므로 호출하는 쪽이 배치를 다시 나눕니다.
          */
+        FUNCTION( TestCallable )
         [[nodiscard]] bool copyCandidateTransforms( const PrimitiveRegistry& primitives );
         /**
          * @brief 월드 행렬만 바뀐 항목 가운데 지난 프레임 후보에 없는 것(메시가 아직 없었거나 인스턴스 항목)을 렌더 상태 목록으로 넘깁니다.
@@ -968,10 +978,10 @@ namespace sw
          * @brief 청크 하나의 칸 구간을 갱신합니다(워커에서 돌며 포인터만 만집니다).
          * @details 이전 값은 `pPrevious`(마지막 발행본)에서 읽고 결과는 `pInstances`(이번 쓰기 슬롯)에 쓴다. 두 배열은 다른 메모리다(`GPUInstanceRing`).
          *          칸 순이라 원소 번호가 후보 번호다(raw 도 같은 번호). 배치 번호가 @p skipBatchFrom 이상인 칸(투명 배치 — 불투명 배치 수부터)은 건드리지 않는다
-         *          (꼬리 재방출이 같은 병렬 구간에서 쓴다). 건너뛸 것이 없으면 `kHoleBatchIndex` 다. 배치 구성이 같을 때만 불리므로 지난 발행의 배치 번호가 이번 배치 표와 같다.
+         *          (꼬리 재방출이 같은 병렬 구간에서 쓴다). 건너뛸 것이 없으면 `kHoleBatchIndex` 다. @p pSkipFlag 로 표시된 칸(구성원 고치기가 쓴 칸)도 건드리지 않는다. 배치 구성이 같을 때만 불리므로 지난 발행의 배치 번호가 이번 배치 표와 같다.
          */
         static void refreshInstanceChunk( GPUInstance* pInstances, const GPUInstance* pPrevious, const GPUInstance* pRaw, uint32 rawCount, uint32 skipBatchFrom,
-                                          InstanceRefreshChunk& chunk );
+                                          const GPUBatchMemberFlag* pSkipFlag, InstanceRefreshChunk& chunk );
 
         /** @brief 이번 프레임의 쓰기 슬롯을 반환합니다(`GPUInstanceRing::allocateWriteSlot`). */
         vector<GPUInstance>& allocateInstanceWriteSlot() { return _instanceRing.allocateWriteSlot(); }
@@ -1037,8 +1047,8 @@ namespace sw
         vector<uint32> _listCandidateMaterialElement;
         /**
          * @brief 이번 프레임에 "바뀌었다" 고 표시된 프리미티브의 레지스트리 인덱스입니다.
-         * @details 레지스트리에서 받을 때는 렌더 상태가 바뀐 것만 들어 있고(다시 모은다), 부분 수집이 끝나면 `_listTransformDirtyPrimitive` 를
-         *          뒤에 이어 붙인다. 채우기와 제자리 갱신은 둘을 구분하지 않는다.
+         * @details 레지스트리에서 받을 때는 렌더 상태가 바뀐 것만 들어 있고(다시 모은다), raw 채우기가 끝나면 `_listTransformDirtyPrimitive` 를
+         *          뒤에 이어 붙인다. 제자리 갱신은 둘을 구분하지 않는다.
          */
         PROPERTY( NoSave )
         vector<uint32> _listDirtyPrimitive;
@@ -1047,6 +1057,7 @@ namespace sw
          * @details 이 프리미티브들은 후보를 다시 채우지 않고 트랜스폼 저장소의 행렬만 옮긴다(`copyCandidateTransforms`). 부분 수집의 임계값(더티가
          *          번호 공간의 4분의 1 미만)에도 이들은 세지 않는다. 큐브 8000개가 모두 움직이는 프레임도 부분 수집이다.
          */
+        PROPERTY( NoSave )
         vector<uint32> _listTransformDirtyPrimitive;
         /** @brief 이번 부분 수집에서 메시만 바뀐 불투명 후보의 인덱스입니다(`swapSingleInstanceBatchMeshes`). 수집마다 비웁니다. */
         vector<uint32> _listMeshSwapCandidate;
@@ -1108,7 +1119,9 @@ namespace sw
         vector<DrawCandidate> _listScratchCandidate;
         /** @brief 마지막으로 반영한 후보 집합입니다. 다음 프레임의 변경 판단 기준이며 scratch 버퍼를 재활용하는 곳이기도 합니다. */
         vector<DrawCandidate> _listBuiltCandidate;
-        vector<GPUInstance>   _listScratchRaw;
+        /** @brief 후보마다의 페이로드입니다(칸 순, 배치 · 원소 번호는 비어 있다). 빌드 사이에 남아, 부분 수집은 바뀐 칸만 다시 씁니다. */
+        PROPERTY( NoSave )
+        vector<GPUInstance> _listScratchRaw;
 
         vector<SortEntry> _listScratchOpaqueEntry;
         vector<SortEntry> _listScratchMergeEntry; ///< 정렬의 합치기가 번갈아 쓰는 작업 배열(`TaskSubsystem::parallelSort`)

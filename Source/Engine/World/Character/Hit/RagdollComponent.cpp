@@ -72,6 +72,17 @@ namespace sw
         updateWeights( unit, _lastDeltaSeconds );
     }
 
+    bool RagdollComponent::isFinishNeeded( const SkeletalMeshComponent& /*unit*/ ) const
+    {
+        if ( isAnimationActive() || _bGettingUp )
+            return true;
+        const auto isWeighted = []( float32 weight )
+        { return weight > 0.0f; };
+        const auto isDynamic = []( uint8 bDynamic )
+        { return bDynamic != SW_FALSE; };
+        return ContainerUtil::containsIf( _listBodyWeight, isWeighted ) || ContainerUtil::containsIf( _listBoneWeight, isWeighted ) || ContainerUtil::containsIf( _listBodyDynamic, isDynamic );
+    }
+
     void RagdollComponent::onAnimationMeshDetached( SkeletalMeshComponent& unit )
     {
         _phaseTaskLink.onMeshDetached( unit );
@@ -289,6 +300,7 @@ namespace sw
         static constexpr AnimationPhaseTaskTable kPhaseTask =
             AnimationPhaseTaskTable::make<&RagdollComponent::isAnimationActive, &RagdollComponent::getPoseAccess, &RagdollComponent::runAnimationPhase>()
                 .with<&AnimationPhaseTaskTable::_finish, &RagdollComponent::finishAnimationFrame>()
+                .with<&AnimationPhaseTaskTable::_finishNeeded, &RagdollComponent::isFinishNeeded>()
                 .with<&AnimationPhaseTaskTable::_meshDetached, &RagdollComponent::onAnimationMeshDetached>();
         _phaseTaskLink.link( pUnit, kPhaseTask, *this );
         if ( pUnit != nullptr )

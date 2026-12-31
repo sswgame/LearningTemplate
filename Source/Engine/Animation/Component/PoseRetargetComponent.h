@@ -74,6 +74,8 @@ namespace sw
         /** @brief 워커 단계가 남긴 묶기 실패를 게임 스레드에서 프로필 꺼짐으로 옮깁니다. */
         FUNCTION( TestCallable )
         void finishAnimationFrame( SkeletalMeshComponent& skeletalMesh );
+        /** @brief 이번 프레임의 묶기가 실패해 마무리가 옮길 것이 있으면 true 입니다(워커 — `AnimationPhaseTaskTable::_finishNeeded`). */
+        bool isFinishNeeded( const SkeletalMeshComponent& /*skeletalMesh*/ ) const { return _bBindFailed != SW_FALSE; }
 
     private:
         PROPERTY( Category = "Retarget", DisplayName = "Profile", Tooltip = "Retarget profile (*.retarget.xml)" )

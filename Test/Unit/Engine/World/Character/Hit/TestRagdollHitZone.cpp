@@ -1,8 +1,10 @@
 // RagdollHitZoneTest: 쉬는 래그돌은 중요도의 간이 단계에서 히트 존 바디를 쥐지 않고, 깨어나거나 가까워지면 다시 쥔다(nogpu, 에셋 없음. 쥘 상태만 본다).
 #include "pch.h"
 
+#include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/World/Character/Hit/RagdollComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -12,6 +14,7 @@
 #include "Engine/World/Significance/SignificanceSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestRagdollHitZone )
@@ -25,7 +28,12 @@ namespace
     {
         static constexpr const utf8* kIsHitZoneActive = "isHitZoneActive";
 
-        static bool isHitZoneActive( const RagdollComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kIsHitZoneActive ); }
+        static constexpr const utf8* kIsFinishNeeded  = "isFinishNeeded";
+        static constexpr const utf8* kListBodyWeight  = "_listBodyWeight";
+
+        static bool             isHitZoneActive( const RagdollComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kIsHitZoneActive ); }
+        static bool             isFinishNeeded( const RagdollComponent& self, const SkeletalMeshComponent& unit ) { return test::ReflectedMethod<bool( const SkeletalMeshComponent& )>::call( self, kIsFinishNeeded, unit ); }
+        static vector<float32>& editBodyWeights( RagdollComponent& self ) { return test::ReflectedFieldRead::edit<vector<float32>>( self, kListBodyWeight ); }
     };
 
     struct RagdollHitZoneTestUtil
@@ -110,6 +118,27 @@ SW_TEST_CASE( RagdollHitZoneTest, RestingRagdollInSimplifiedTierDropsItsHitZone 
     pFar->getOwner().getPrimarySceneComponent()->setLocalPosition( float3{ Util::kNearX, 0.0f, 0.0f } );
     Util::step( manager );
     SW_EXPECT_TRUE( RagdollComponentTestAccess::isHitZoneActive( *pFar ) );
+}
+
+/**
+ * @brief [RagdollHitZoneTest] 서 있는 래그돌은 게임 스레드 마무리를 부르지 않고, 쓰러졌거나 섞임 가중치가 남았으면 부른다
+ * @details 변이: 남은 가중치를 보지 않으면 상태만 서 있음으로 되돌린 몸이 물리 자세를 계속 섞는다.
+ */
+SW_TEST_CASE( RagdollHitZoneTest, RestingRagdollSkipsTheAnimationFinish )
+{
+    GameObjectManager       manager;
+    RagdollComponent* const pRagdoll = Util::createRagdollAt( manager, "Resting", Util::kNearX );
+    const auto* const       pUnit    = pRagdoll->getOwner().addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pUnit );
+    SW_EXPECT_FALSE( RagdollComponentTestAccess::isFinishNeeded( *pRagdoll, *pUnit ) );
+
+    pRagdoll->startRagdoll( float3{}, nullopt );
+    SW_EXPECT_TRUE( RagdollComponentTestAccess::isFinishNeeded( *pRagdoll, *pUnit ) );
+    SW_EXPECT_TRUE( pRagdoll->resetToSpawnState() == SpawnStateReset::Reset );
+    SW_EXPECT_FALSE( RagdollComponentTestAccess::isFinishNeeded( *pRagdoll, *pUnit ) );
+
+    RagdollComponentTestAccess::editBodyWeights( *pRagdoll ) = vector<float32>{ 0.0f, 0.5f };
+    SW_EXPECT_TRUE( RagdollComponentTestAccess::isFinishNeeded( *pRagdoll, *pUnit ) );
 }
 
 SW_TEST_FILE_END()

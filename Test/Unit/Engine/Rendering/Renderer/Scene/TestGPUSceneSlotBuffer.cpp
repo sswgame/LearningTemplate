@@ -201,6 +201,46 @@ SW_TEST_CASE( GPUSceneSlotBufferTest, MarkAllCountsEverySlotOnce )
 }
 
 /**
+ * @brief [GPUSceneSlotBufferTest] 바뀐 칸이 많든 적든 뒤섞인 차례로 적은 칸을 오름차순 구간으로 낸다
+ * @details 많으면 표시를 훑고 적으면 정렬한다. 변이: 훑기가 끝 칸을 빠뜨리거나, 적을 때 정렬을 빼면 구간이 갈린다.
+ */
+SW_TEST_CASE( GPUSceneSlotBufferTest, CollectRunsAscendsForDenseAndSparseSlots )
+{
+    constexpr uint32 kSlotCount = 1000u;
+    for ( const uint32 step : { 3u, 100u } )
+    {
+        // step 칸마다 두 칸(끝 두 칸 포함)을 뒤에서부터 적는다.
+        GPUSceneDirtySlots dirty;
+        dirty.resize( kSlotCount );
+        dirty.clear();
+        vector<uint32> listSlot;
+        uint32         expectedCount = 0;
+        for ( uint32 end = kSlotCount; end >= step; end -= step )
+        {
+            listSlot.push_back( end - 1u );
+            listSlot.push_back( end - 2u );
+            ++expectedCount;
+        }
+        dirty.markAll( listSlot );
+
+        vector<GPUInstanceDirtyRange> listRun;
+        SW_REQUIRE_TRUE( dirty.collectRuns( listRun ) );
+        SW_REQUIRE_EQUAL( static_cast<size_t>( expectedCount ), listRun.size() );
+        uint32 mismatchCount = 0;
+        for ( uint32 index = 0; index < expectedCount; ++index )
+        {
+            const uint32 expectedStart = kSlotCount - ( expectedCount - 1u - index ) * step - 2u;
+            mismatchCount += listRun[index]._start != expectedStart || listRun[index]._count != 2u ? 1u : 0u;
+        }
+        SW_EXPECT_EQUAL( 0u, mismatchCount );
+
+        dirty.clear();
+        SW_REQUIRE_TRUE( dirty.collectRuns( listRun ) );
+        SW_EXPECT_TRUE( listRun.empty() );
+    }
+}
+
+/**
  * @brief [GPUSceneSlotBufferTest] 같은 칸을 다른 물체가 같은 내용으로 받아도(차례만 다르다) 그 칸을 다시 올린다
  * @details 칸 번호에 묶인 GPU 상태(인스턴스 LOD 전환 — gpu_cull.hlsl 이 상태에 차례를 함께 적는다)가 다시 시작하려면 GPU 의 차례가 바뀌어야 한다.
  */
