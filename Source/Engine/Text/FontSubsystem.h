@@ -7,7 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/atomic.h"
+#include "Core/Concurrency/AsyncLoadResult.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
@@ -161,11 +161,9 @@ namespace sw
         /** @brief 워커가 읽는 글꼴 파일 하나입니다. 읽기 작업과 함께 쥐어, 서비스가 먼저 닫혀도 작업이 쓸 자리가 남는다. */
         struct PendingFontFile
         {
-            AssetID       _assetID{};
-            vector<uint8> _bytes{};
-            uint32        _faceIndex{ 0 };
-            bool          _bRead{ false };
-            atomic<uint8> _bDone{ SW_FALSE }; ///< 위 칸을 다 적었으면 SW_TRUE(release 로 올리고 acquire 로 읽는다). NOLINT(sw-bool-flag): 원자 값이다
+            AssetID                        _assetID{};
+            AsyncLoadResult<vector<uint8>> _read{}; ///< 파일 바이트. 못 읽었으면 `Failed`
+            uint32                         _faceIndex{ 0 };
         };
         /**
          * @brief 패밀리 이름으로 면을 엽니다. 저장소 패밀리를 먼저, 시스템 패밀리를 다음으로 봅니다. 못 찾으면 kInvalidFontFaceID 를 반환하고 처음 한 번 경고합니다. 결과(없음 포함)를 캐시합니다.

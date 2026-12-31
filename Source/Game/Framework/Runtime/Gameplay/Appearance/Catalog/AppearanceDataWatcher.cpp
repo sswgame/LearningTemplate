@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDataWatcher.h"
 
-#include "Core/Base/atomic.h"
+#include "Core/Concurrency/AsyncLoadResult.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -13,18 +13,16 @@
 
 namespace sw
 {
-    /** @struct AppearanceDataWatcher::FolderRead @brief 워커가 채우는 새 데이터와 그 읽기 결과입니다. 메인은 `_bDone` 이 오른 뒤에만 읽는다. */
+    /** @struct AppearanceDataWatcher::FolderRead @brief 워커가 채우는 새 데이터와 그 읽기 결과입니다. 메인은 단계가 `Pending` 이 아닐 때만 읽는다. */
     struct AppearanceDataWatcher::FolderRead
     {
-        string             _folder; ///< 읽을 폴더(작업 람다가 글을 캡처하면 인라인 버퍼를 넘어 여기 둔다)
-        AppearanceDatabase _fresh;
-        bool               _bRead{ false }; ///< NOLINT(sw-bool-flag): 워커만 쓰고 `_bDone` 뒤에 메인이 읽는다 — 프리셋을 모두 읽었다
-        atomic<bool>       _bDone{ false };
+        string                              _folder; ///< 읽을 폴더(작업 람다가 글을 캡처하면 인라인 버퍼를 넘어 여기 둔다)
+        AsyncLoadResult<AppearanceDatabase> _fresh;  ///< 프리셋을 모두 읽었으면 `Ready`, 아니면 `Failed`
 
         void run()
         {
-            _bRead = _fresh.readFolder( _folder );
-            _bDone.store( true, std::memory_order_release );
+            const bool bRead = _fresh.getValueToFill().readFolder( _folder );
+            _fresh.publish( bRead ? AsyncLoadState::Ready : AsyncLoadState::Failed );
         }
     };
 
@@ -90,10 +88,11 @@ namespace sw
     {
         if ( _pRead != nullptr )
         {
-            if ( _pRead->_bDone.load( std::memory_order_acquire ) == false )
+            const AsyncLoadState state = _pRead->_fresh.getState();
+            if ( state == AsyncLoadState::Pending )
                 return; // 읽는 동안 바뀐 것은 `_bChanged` 에 남아 끝난 뒤 한 번 더 읽는다
             const shared_ptr<FolderRead>            pRead    = std::move( _pRead );
-            const expected<void, ValidationContext> reloaded = database.applyReloaded( pRead->_fresh, pRead->_bRead, itemCatalog );
+            const expected<void, ValidationContext> reloaded = database.applyReloaded( pRead->_fresh.getValue(), state == AsyncLoadState::Ready, itemCatalog );
             if ( reloaded.has_value() )
             {
                 SW_LOG_INFO_ID( "AppearanceDataWatcher.AppearanceDataReloaded", "Appearance data reloaded from '%#'", _folder.c_str() );

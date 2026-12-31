@@ -75,8 +75,8 @@ namespace sw
     /**
      * @class PreloadJob
      * @brief 에셋 경로 세트를 프레임 예산(동시에 걸어 둘 요청 수) 안에서 스트리밍 큐에 겁니다(언리얼 AssetManager 의 번들 프리로드 · 유니티 Addressables 의 의존 다운로드 자리).
-     * @details `update` 가 빈 자리만큼 다음 경로를 요청하고, 완료 콜백(큐의 `update` 를 부른 스레드)이 끝남 · 실패를 센다. 실패한 경로는 `getFailedAssets` 에 남고
-     *          세트는 실패를 건너뛰고 끝까지 간다(무엇이 빠졌는지 부르는 쪽이 알린다). 세트가 먼저 사라져도 늦게 온 콜백은 공유 상태만 고친다.
+     * @details `update` 가 빈 자리만큼 다음 경로를 요청하고, 완료 콜백(큐의 `update` 를 부른 스레드)이 끝남 · 실패를 센다. 실패한 경로는 `State::_listFailed` 에 남고
+     *          세트는 실패를 건너뛰고 끝까지 간다. 세트가 먼저 사라져도 늦게 온 콜백은 공유 상태만 고친다.
      *          기본은 파일 읽기를 앞당기는 것(OS 캐시 · 팩 압축 해제)뿐이다. `enablePinning` 을 부르면 경로를 그 종류의 캐시에 걸고(`AssetManager::CacheRegistry::pinAsset`)
      *          토큰을 쥔다. 캐시가 약한 참조라 쓰기 전에 사라지는 일을 막는다. 고정하는 종류는 큐로 읽지 않고 캐시의 로드가 곧 읽기다(읽기 한 번, 감사 A-19,
      *          언리얼 `FStreamableHandle` 이 로드한 객체를 핸들이 쥔다). 고정의 비용은 파일 바이트 수(`AssetIO::findAssetSize`)이고,
@@ -93,7 +93,7 @@ namespace sw
          * @param maxInFlight 한 번에 걸어 둘 요청의 상한(1 이상)입니다 — 한 프레임에 IO 를 몰지 않는 예산이다.
          */
         PreloadJob( vector<string> listAssetPath, Priority priority, uint32 maxInFlight );
-        /** @brief 붙든 에셋을 놓습니다. 늦게 온 콜백은 더 붙들지 않습니다. */
+        /** @brief 붙든 에셋을 놓습니다. 걸어 둔 요청은 거두지 않습니다(늦게 온 콜백은 세기만 한다). */
         ~PreloadJob();
         PreloadJob( const PreloadJob& )            = delete;
         PreloadJob& operator=( const PreloadJob& ) = delete;
@@ -133,7 +133,6 @@ namespace sw
             AssetManager*           _pPinManager{ nullptr }; ///< 고정을 켰으면 토큰을 내줄 매니저
             uint32                  _completedCount{ 0 };
             uint32                  _inFlightCount{ 0 };
-            uint8                   _bCancelled{ SW_FALSE };
         };
 
     private:
@@ -149,10 +148,9 @@ namespace sw
         void pollPendingPins();
 
     private:
-        vector<string>           _listAssetPath;
-        vector<StreamingRequest> _listRequest;    ///< 낸 요청(취소가 이 세트의 요청만 거둔다)
-        vector<PendingPin>       _listPendingPin; ///< 캐시의 로드를 기다리는 고정(게임 스레드에서만 고친다)
-        unordered_set<string>    _uniquePath;     ///< `_listAssetPath` 의 접은 경로(`PathUtil::normalizePathInto`). 고정을 켤 때 채운다
+        vector<string>        _listAssetPath;
+        vector<PendingPin>    _listPendingPin; ///< 캐시의 로드를 기다리는 고정(게임 스레드에서만 고친다)
+        unordered_set<string> _uniquePath;     ///< `_listAssetPath` 의 접은 경로(`PathUtil::normalizePathInto`). 고정을 켤 때 채운다
         PROPERTY( NoSave )
         shared_ptr<State> _state;
         size_t            _nextIndex;

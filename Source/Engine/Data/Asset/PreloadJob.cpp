@@ -15,7 +15,6 @@ namespace sw
 {
     PreloadJob::PreloadJob( vector<string> listAssetPath, Priority priority, uint32 maxInFlight )
         : _listAssetPath{ std::move( listAssetPath ) }
-        , _listRequest{}
         , _listPendingPin{}
         , _uniquePath{}
         , _state{ make_shared<State>() }
@@ -28,8 +27,7 @@ namespace sw
 
     PreloadJob::~PreloadJob()
     {
-        // 늦게 온 콜백이 공유 상태에 다시 붙들지 않게 막고, 붙든 것을 지금 놓는다.
-        _state->_bCancelled = SW_TRUE;
+        // 아직 오지 않은 콜백이 공유 상태를 더 쥐므로(콜백은 세기만 한다) 붙든 것은 지금 놓는다.
         _state->_pPins.reset();
         _state->_pWeakPins.reset();
     }
@@ -131,8 +129,6 @@ namespace sw
     void PreloadJob::update( AssetStreamingQueueSubsystem& queue )
     {
         State& state = *_state;
-        if ( state._bCancelled == SW_TRUE )
-            return;
         pollPendingPins();
         // 한 번에 낼 수도 상한이다 — 곧바로 끝나는 고정(머티리얼)이 자리를 차지하지 않아도 한 프레임에 파일 열기를 몰지 않는다.
         for ( uint32 startedCount = 0; startedCount < _maxInFlight && _nextIndex < _listAssetPath.size() && state._inFlightCount < _maxInFlight; ++startedCount )
@@ -147,10 +143,8 @@ namespace sw
                 onAssetRead( *shared, donePath, bSuccess );
             };
             ++state._inFlightCount;
-            StreamingRequest request   = queue.requestAssetData( path, _priority, SW_DELEGATE_LAMBDA( OnStreamingDataCompleteDelegate, onDone ) );
-            const bool       bAccepted = request.isValid();
-            _listRequest.push_back( std::move( request ) );
-            if ( bAccepted == false )
+            const StreamingRequest request = queue.requestAssetData( path, _priority, SW_DELEGATE_LAMBDA( OnStreamingDataCompleteDelegate, onDone ) );
+            if ( request.isValid() == false )
             {
                 // 큐가 받지 않았다(빈 경로) — 실패로 센다. 콜백은 오지 않는다.
                 --state._inFlightCount;

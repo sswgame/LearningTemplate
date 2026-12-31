@@ -70,7 +70,7 @@ namespace sw
     // 개수만으로는 hub_portals 의 등록 한 번이 8 ~ 21 ms 였다(2000 개 안에 다 들었다) — 시간 상한(`SceneTransitionSettings::_activationBudgetMicroseconds`)으로도 끊는다.
     SW_GLOBAL_VARIABLE( int32, gv_sceneRegisterComponentsPerFrame, 2000, "비동기로 지은 씬을 받을 때 프레임마다 부르는 컴포넌트 등록 · 로드 뒤 처리 수 (0 = 한 프레임에 모두)" );
 
-    /** @brief 씬이 쓸 파일을 미리 읽는 세트들입니다 — 여는 씬 하나(`begin`)와 열기 전에 청한 씬들(`request`). 게임 스레드에서만 씁니다. */
+    /** @brief 씬이 쓸 파일을 미리 읽는 세트들입니다 — 여는 씬 하나(`begin`), 열기 전에 청한 씬들(`request`), 활성 씬의 플레이 시작(`updatePlayStart`). 게임 스레드에서만 씁니다. */
     class ScenePreloadSet
     {
     public:

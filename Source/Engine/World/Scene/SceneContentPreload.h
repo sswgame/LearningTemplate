@@ -20,7 +20,7 @@ namespace sw
 
     /**
      * @class SceneContentPreload
-     * @brief 나중에 지을 콘텐츠 한 덩이(셀 · 하위 레벨)의 미리 읽기입니다. 짓는 쪽이 프레임마다 `update` 를 묻고, 다 읽은 프레임에 짓습니다. 게임 스레드에서만 씁니다.
+     * @brief 나중에 짓거나 시작할 콘텐츠 한 덩이(셀 · 하위 레벨 · 플레이 시작 · 게임 기능의 카탈로그)의 미리 읽기입니다. 부르는 쪽이 프레임마다 `update`(플레이 시작은 `updateForPlay`)를 묻고, 다 읽은 프레임에 이어 갑니다. 게임 스레드에서만 씁니다.
      * @details 읽은 것은 이 객체가 사라지거나 `release` 할 때까지 붙든다 — 내렸다 다시 올리는 셀이 다시 읽지 않는다.
      */
     class SW_API SceneContentPreload
@@ -49,7 +49,7 @@ namespace sw
         [[nodiscard]] bool update( const vector<SceneDocument::GameObjectNode>& listNode, const vector<string>& listAsset );
         /**
          * @brief 이미 지은 씬 @p scene 의 플레이 시작 앞 미리 읽기를 한 프레임 진행하고, 시작해도 되면 true 입니다. 첫 부름이 그 씬의 컴포넌트가 가리키는 에셋을 모읍니다.
-         * @details 씬 전환을 거치지 않고 시작하는 월드(에디터 플레이 · 넷 시뮬레이션)가 `beginPlay` 앞에 기다린다. 결정적 실행은 요청만 내고 기다리지 않는다(시작 프레임이 읽기 속도에 달리지 않게).
+         * @details 씬 전환을 거치지 않고 시작하는 월드(에디터 플레이 · 에디터 없는 호스트 · 넷 시뮬레이션)가 `beginPlay` 앞에 기다린다. 결정적 실행은 요청만 내고 기다리지 않는다(시작 프레임이 읽기 속도에 달리지 않게).
          */
         [[nodiscard]] bool updateForPlay( const Scene& scene );
         /** @brief 엔진 기본 에셋 표의 경로 가운데 플레이가 처음 쓸 때 읽을 것을 @p inoutListAsset 끝에 더합니다. */
