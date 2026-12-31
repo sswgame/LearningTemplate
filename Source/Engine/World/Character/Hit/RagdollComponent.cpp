@@ -12,6 +12,7 @@
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -508,8 +509,8 @@ namespace sw
     {
         PhysicsComponent::onRegister( manager );
         registerFixedStep<&RagdollComponent::onPhysicsFrameBegin>( manager, FixedStepGroup::FrameBegin );
-        registerFixedStep<&RagdollComponent::onPrePhysicsStep>( manager, FixedStepGroup::PreStep );
-        registerFixedStep<&RagdollComponent::onPhysicsFrameEnd>( manager, FixedStepGroup::FrameEnd );
+        registerFixedStepFunction( manager, FixedStepGroup::PreStep, &RagdollComponent::runPreStepBatch );
+        registerFixedStepFunction( manager, FixedStepGroup::FrameEnd, &RagdollComponent::runFrameEndBatch );
         _hitSubscription      = GameObjectEvents::listen<&RagdollComponent::handleHit>( *this, &GameObjectEvents::_hitReceived );
         _fatalHitSubscription = GameObjectEvents::listen<&RagdollComponent::handleFatalHit>( *this, &GameObjectEvents::_fatalHitReceived );
     }
@@ -851,54 +852,97 @@ namespace sw
         _bMotorsDriven = false;
     }
 
-    void RagdollComponent::onPrePhysicsStep( const FixedStepContext& context )
+    template <auto TMethod>
+    void RagdollComponent::runOnWorkers( const IPhysicsScene3D& scene, Component* const* ppComponent, uint32 count )
     {
-        ScenePhysicsSubsystem& physics          = context.getPhysics();
-        const float32          fixedDeltaTime   = context.getFixedDeltaTime().count();
-        const uint32           stepIndex        = context.getStepIndex();
-        const uint32           stepCount        = context.getStepCount();
-        IPhysicsScene3D*       pScene           = physics.findScene3D();
-        const bool             bNoRagdollBodies = pScene == nullptr || _ragdoll.isEmpty() || _phaseTaskLink.findSkeletalMesh() == nullptr;
-        if ( bNoRagdollBodies )
-            return;
-        const size_t            bodyCount = _ragdoll._listBody.size();
-        const vector<float4x4>& listModel = _phaseTaskLink.findSkeletalMesh()->getModelSpaceTransforms();
-        if ( stepIndex == 0 )
+        vector<uint8> listDone( count, SW_FALSE );
+        EngineThreadAccess::parallelFor( span<uint8>( listDone ), ParallelSchedule::byCost(), [&scene, ppComponent]( uint32 index, uint8& outDone )
         {
-            // 이번 프레임의 포즈가 키네마틱 바디의 목표다. 현재 바디 위치에서 프레임의 스텝 수로 나눠 간다(밀린 동적 바디가 그 속도를 받는다).
-            const float4x4 unitWorld = _phaseTaskLink.findSkeletalMesh()->getWorldMatrix();
-            for ( size_t body = 0; body < bodyCount; ++body )
-            {
-                const size_t boneIndex = static_cast<size_t>( _ragdoll._listBoneIndex[body] );
-                if ( boneIndex >= listModel.size() )
-                    continue;
-                const RigidTransform target        = RigidTransform::fromMatrix( listModel[boneIndex] * unitWorld );
-                _listKinematicTargetPosition[body] = target._position;
-                _listKinematicTargetRotation[body] = target._rotation;
-                if ( pScene->tryGetBodyTransform( _ragdoll._listBody[body], _listKinematicStartPosition[body], _listKinematicStartRotation[body] ) == false )
-                {
-                    _listKinematicStartPosition[body] = _listKinematicTargetPosition[body];
-                    _listKinematicStartRotation[body] = _listKinematicTargetRotation[body];
-                }
-            }
-        }
-        const float32 fraction = static_cast<float32>( stepIndex + 1 ) / static_cast<float32>( stepCount > 0 ? stepCount : 1 );
-        for ( size_t body = 0; body < bodyCount; ++body )
+            RagdollComponent&                  ragdoll = *static_cast<RagdollComponent*>( ppComponent[index] );
+            const SkeletalMeshComponent* const pUnit   = ragdoll._phaseTaskLink.findSkeletalMesh();
+            if ( pUnit != nullptr && pUnit->isTransformDirty() )
+                return;
+            ( ragdoll.*TMethod )( scene );
+            outDone = SW_TRUE;
+        } );
+        for ( uint32 index = 0; index < count; ++index )
         {
-            if ( _listAppliedDynamic[body] == SW_TRUE || pScene->isBodyEnabled( _ragdoll._listBody[body] ) == false )
-                continue;
-            const float3     position = float3::lerp( _listKinematicStartPosition[body], _listKinematicTargetPosition[body], fraction );
-            const quaternion rotation = quaternion::slerp( _listKinematicStartRotation[body], _listKinematicTargetRotation[body], fraction );
-            pScene->moveKinematic( _ragdoll._listBody[body], position, rotation, fixedDeltaTime );
+            if ( listDone[index] == SW_FALSE )
+                ( static_cast<RagdollComponent*>( ppComponent[index] )->*TMethod )( scene );
         }
     }
 
-    void RagdollComponent::onPhysicsFrameEnd( const FixedStepContext& context )
+    void RagdollComponent::runPreStepBatch( const FixedStepContext& context, Component* const* ppComponent, uint32 count )
     {
-        ScenePhysicsSubsystem& physics                 = context.getPhysics();
-        IPhysicsScene3D*       pScene                  = physics.findScene3D();
-        const bool             bNoRagdollBodiesToBlend = pScene == nullptr || _ragdoll.isEmpty() || _phaseTaskLink.findSkeletalMesh() == nullptr;
-        if ( bNoRagdollBodiesToBlend )
+        IPhysicsScene3D* const pScene = context.getPhysics().findScene3D();
+        if ( pScene == nullptr )
+            return;
+        if ( context.getStepIndex() == 0 )
+            runOnWorkers<&RagdollComponent::gatherKinematicTargets>( *pScene, ppComponent, count );
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            static_cast<RagdollComponent*>( ppComponent[index] )->moveKinematicBodies( context, *pScene );
+        }
+    }
+
+    void RagdollComponent::gatherKinematicTargets( const IPhysicsScene3D& scene )
+    {
+        const SkeletalMeshComponent* const pUnit = _phaseTaskLink.findSkeletalMesh();
+        if ( _ragdoll.isEmpty() || pUnit == nullptr )
+            return;
+        // 이번 프레임의 포즈가 키네마틱 바디의 목표다. 현재 바디 위치에서 프레임의 스텝 수로 나눠 간다(밀린 동적 바디가 그 속도를 받는다).
+        const vector<float4x4>& listModel = pUnit->getModelSpaceTransforms();
+        const float4x4          unitWorld = pUnit->getWorldMatrix();
+        for ( size_t body = 0; body < _ragdoll._listBody.size(); ++body )
+        {
+            const size_t boneIndex = static_cast<size_t>( _ragdoll._listBoneIndex[body] );
+            if ( boneIndex >= listModel.size() )
+                continue;
+            const RigidTransform target        = RigidTransform::fromMatrix( listModel[boneIndex] * unitWorld );
+            _listKinematicTargetPosition[body] = target._position;
+            _listKinematicTargetRotation[body] = target._rotation;
+            if ( scene.tryGetBodyTransform( _ragdoll._listBody[body], _listKinematicStartPosition[body], _listKinematicStartRotation[body] ) == false )
+            {
+                _listKinematicStartPosition[body] = _listKinematicTargetPosition[body];
+                _listKinematicStartRotation[body] = _listKinematicTargetRotation[body];
+            }
+        }
+    }
+
+    void RagdollComponent::moveKinematicBodies( const FixedStepContext& context, IPhysicsScene3D& scene )
+    {
+        if ( _ragdoll.isEmpty() || _phaseTaskLink.findSkeletalMesh() == nullptr )
+            return;
+        const uint32  stepCount = context.getStepCount();
+        const float32 fraction  = static_cast<float32>( context.getStepIndex() + 1 ) / static_cast<float32>( stepCount > 0 ? stepCount : 1 );
+        for ( size_t body = 0; body < _ragdoll._listBody.size(); ++body )
+        {
+            if ( _listAppliedDynamic[body] == SW_TRUE || scene.isBodyEnabled( _ragdoll._listBody[body] ) == false )
+                continue;
+            const float3     position = float3::lerp( _listKinematicStartPosition[body], _listKinematicTargetPosition[body], fraction );
+            const quaternion rotation = quaternion::slerp( _listKinematicStartRotation[body], _listKinematicTargetRotation[body], fraction );
+            scene.moveKinematic( _ragdoll._listBody[body], position, rotation, context.getFixedDeltaTime().count() );
+        }
+    }
+
+    void RagdollComponent::runFrameEndBatch( const FixedStepContext& context, Component* const* ppComponent, uint32 count )
+    {
+        const IPhysicsScene3D* const pScene = context.getPhysics().findScene3D();
+        if ( pScene == nullptr )
+            return;
+        runOnWorkers<&RagdollComponent::readPhysicsPose>( *pScene, ppComponent, count );
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            RagdollComponent& ragdoll = *static_cast<RagdollComponent*>( ppComponent[index] );
+            if ( ragdoll._bAsleep && ragdoll._bAutoGetUp )
+                (void)ragdoll.startGetUp(); // 쓰러진 몸이 아니거나 읽은 자세가 없으면 스스로 물러난다
+        }
+    }
+
+    void RagdollComponent::readPhysicsPose( const IPhysicsScene3D& scene )
+    {
+        const SkeletalMeshComponent* const pUnit = _phaseTaskLink.findSkeletalMesh();
+        if ( _ragdoll.isEmpty() || pUnit == nullptr )
             return;
         // 돌아가는 동안은 시작할 때의 래그돌 자세를 그대로 둔다(바디는 이미 애니메이션을 따른다).
         if ( _state == RagdollState::BlendingBack )
@@ -913,21 +957,18 @@ namespace sw
             _bHasPhysicsPose = false;
             return;
         }
-        _listPhysicsModel.resize( _phaseTaskLink.findSkeletalMesh()->getSkeleton().getBoneCount() );
-        PhysicsRagdoll::readBoneTransforms( *pScene, _ragdoll, makeSkeletonView( *_phaseTaskLink.findSkeletalMesh() ), _phaseTaskLink.findSkeletalMesh()->getWorldMatrix(),
-                                            span<float4x4>{ _listPhysicsModel.data(), _listPhysicsModel.size() } );
+        _listPhysicsModel.resize( pUnit->getSkeleton().getBoneCount() );
+        PhysicsRagdoll::readBoneTransforms( scene, _ragdoll, makeSkeletonView( *pUnit ), pUnit->getWorldMatrix(), span<float4x4>{ _listPhysicsModel.data(), _listPhysicsModel.size() } );
         _bHasPhysicsPose = true;
         if ( _state != RagdollState::Ragdoll )
             return;
         float32 maxSpeed = 0.0f;
         for ( const PhysicsBodyHandle& body : _ragdoll._listBody )
         {
-            maxSpeed = MathUtil::max( maxSpeed, pScene->getLinearVelocity( body ).getLength() );
+            maxSpeed = MathUtil::max( maxSpeed, scene.getLinearVelocity( body ).getLength() );
         }
         _sleepElapsed = maxSpeed < _sleepSpeed ? _sleepElapsed + _lastDeltaSeconds : 0.0f;
         _bAsleep      = _sleepElapsed >= _sleep.toSecondsFloat32();
-        if ( _bAsleep && _bAutoGetUp )
-            (void)startGetUp();
     }
 
     void RagdollComponent::releasePhysics( ScenePhysicsSubsystem& physics )

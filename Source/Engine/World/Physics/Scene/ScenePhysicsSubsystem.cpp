@@ -1469,6 +1469,7 @@ namespace sw
 
     void ScenePhysicsSubsystem::stepWorlds( float32 fixedStep )
     {
+        SW_PROFILE_SCOPE( "GT.Physics.stepWorlds" ); // 백엔드 시뮬레이션의 몫이다 — 나머지는 우리 훅 · 자세 옮기기다
         if ( _pScene3D != nullptr )
             _pScene3D->step( fixedStep );
         if ( _pScene2D != nullptr )
