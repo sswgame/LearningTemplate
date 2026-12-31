@@ -166,7 +166,7 @@ namespace sw
             const uint64        enteredCount = slot._enterCount.load( std::memory_order_acquire );
             while ( slot._exitCount.load( std::memory_order_acquire ) < enteredCount )
             {
-                // 큐에 남은 잡(다른 장벽의 것이어도)을 이 스레드가 먼저 돌린다(Jolt `BarrierImpl::Wait` · 엔진 `waitTaskGroup` 의 돕기와 같은 규칙).
+                // 큐에 남은 잡(다른 장벽의 것이어도)을 이 스레드가 먼저 돌린다(Jolt `BarrierImpl::Wait` 처럼 물리 잡만 돕는다).
                 if ( tryRunQueuedJob() )
                     continue;
                 // 큐가 비면 그 칸의 실행이 나올 때까지 잠든다(Jolt 장벽이 세마포어에서 잠드는 자리). 양보하며 돌면 그 칸의 워커가 선점됐을 때

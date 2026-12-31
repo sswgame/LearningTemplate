@@ -29,10 +29,11 @@ namespace sw
      */
     struct TaskSubsystem::WaitSpinState
     {
-        uint32 _spinCount{ 0 };         ///< 이번 스핀 예산에서 쓴 `pauseCPU` 수
-        uint32 _observedJobEpoch{ 0 };  ///< 마지막으로 큐를 볼 때 읽은 `_jobEpoch`
-        bool   _bHelpsQueue{ true };    ///< false 면 큐의 일을 돕지 않는다(메인 전용 작업은 돌린다) — 워커가 아닌 스레드의 `parallelFor` 합류(`waitForJoin`)
-        bool   _bQueueCheckDue{ true }; ///< 세대와 상관없이 다음 걸음에 큐를 봐야 하면 true(처음 · 일을 하나 한 뒤 · 잠들었다 깬 뒤)
+        TaskGroup* _pTaskGroup{ nullptr };  ///< 기다리는 태스크 그룹. 그 준비 목록의 일은 어느 스레드든 큐보다 먼저 돕는다. 그룹 대기가 아니면 nullptr
+        uint32     _spinCount{ 0 };         ///< 이번 스핀 예산에서 쓴 `pauseCPU` 수
+        uint32     _observedJobEpoch{ 0 };  ///< 마지막으로 큐를 볼 때 읽은 `_jobEpoch`
+        bool       _bHelpsQueue{ true };    ///< false 면 큐에 선 남의 일을 돕지 않는다(메인 전용 작업은 돌린다) — 워커가 아닌 스레드의 `parallelFor` 합류 · 태스크 그룹 대기
+        bool       _bQueueCheckDue{ true }; ///< 세대와 상관없이 다음 걸음에 큐를 봐야 하면 true(처음 · 일을 하나 한 뒤 · 잠들었다 깬 뒤)
     };
 
     /**
@@ -1067,6 +1068,8 @@ namespace sw
         pGroup->_pParent   = nullptr;
         if ( pParent != nullptr )
         {
+            if ( pParent->_pParentTaskGroup != nullptr )
+                pParent->_pParentTaskGroup->removeReady( pGroup->_readyItem ); // 의존을 푼 뒤에는 부모가 끝나 태스크 그룹이 사라질 수 있다
             resolveDependency( pParent, true );
             pParent->release();
         }
@@ -1080,8 +1083,13 @@ namespace sw
         if ( pGroup->_refCount.fetch_sub( 1, std::memory_order_acq_rel ) != 1 )
             return;
         // 부모가 남아 있으면 끝나지 못한 그룹이다(`clear` 가 티켓을 버렸다). 준비시키지 않고 참조만 놓는다.
-        if ( pGroup->_pParent != nullptr )
-            pGroup->_pParent->release();
+        TaskNode* const pParent = pGroup->_pParent;
+        if ( pParent != nullptr )
+        {
+            if ( pParent->_pParentTaskGroup != nullptr )
+                pParent->_pParentTaskGroup->removeReady( pGroup->_readyItem ); // 돌려준 그룹을 태스크 그룹이 가리키지 않게 한다
+            pParent->release();
+        }
         _nodePool->freeGroup( pGroup );
     }
 
@@ -1097,6 +1105,8 @@ namespace sw
         pGroup->_priority = pParent->_priority;
         pGroup->_refCount.store( launch._ticketCount, std::memory_order_relaxed );
         pGroup->_join.addPending( pGroup->_chunkCount );
+        if ( pParent->_pParentTaskGroup != nullptr )
+            pParent->_pParentTaskGroup->addReady( pGroup->_readyItem );
         pushGroupTickets( pGroup, launch._ticketCount );
     }
 
@@ -1171,7 +1181,7 @@ namespace sw
         const TaskProfileListener::Zone zone = ( TaskProfileListener::kCompiled && join.getPending() > 0 )
                                                  ? TaskProfileListener::beginZone( pTaskGroup->_name.c_str(), TaskProfileListener::ZoneType::WaitTaskGroup )
                                                  : TaskProfileListener::Zone{};
-        (void)waitWithProgressReport( owner, nullptr, bHelpLowQueue, [&join]
+        (void)waitWithProgressReport( owner, nullptr, pTaskGroup, bHelpLowQueue, [&join]
         { return join.getPending(); }, [this, pTaskGroup]
         { return _nodePool->describeFirstUnfinished( pTaskGroup ); } ); // 기한이 없으면 남은 수가 0 이 될 때만 돌아온다
         TaskProfileListener::endZone( zone );
@@ -1225,11 +1235,12 @@ namespace sw
         // 세대를 먼저 읽고 큐를 본다(워커 루프와 같은 순서). 읽은 뒤에 들어온 일은 세대를 바꿔 다음 걸음이 보고, 읽기 전에 들어온 일은 바로 아래에서 본다.
         const uint32 jobEpoch      = _jobEpoch.load( std::memory_order_acquire );
         const bool   bQueueChanged = inoutState._bQueueCheckDue || jobEpoch != inoutState._observedJobEpoch;
-        if ( inoutState._bHelpsQueue && bQueueChanged )
+        if ( bQueueChanged )
         {
             inoutState._observedJobEpoch = jobEpoch;
             inoutState._bQueueCheckDue   = false;
-            if ( tryHelpAndExecute( bHelpLowQueue ) )
+            const bool bExecuted         = tryHelpTaskGroup( inoutState._pTaskGroup ) || ( inoutState._bHelpsQueue && tryHelpAndExecute( bHelpLowQueue ) );
+            if ( bExecuted )
             {
                 // 같은 세대에 일이 더 남았을 수 있다(배치 하나에 세대는 한 번 오른다). 다음 걸음도 큐를 본다.
                 inoutState._spinCount      = 0;
@@ -1276,16 +1287,20 @@ namespace sw
     bool TaskSubsystem::waitAllInternal( const string_view owner, const Deadline* pDeadline )
     {
         // 대상이 전체라 대기자 하나를 적어 둘 곳이 없다. 브로드캐스트를 기다리며 잠든다(활성 수 0 · 메인 작업 · clear 가 알린다).
-        return waitWithProgressReport( owner, pDeadline, true, [this]
+        return waitWithProgressReport( owner, pDeadline, nullptr, true, [this]
         { return _activeTaskCount.load( std::memory_order_seq_cst ); }, [this]
         { return describeUnfinishedTask(); } );
     }
 
     template <typename FnPendingCount, typename FnDescribe>
-    bool TaskSubsystem::waitWithProgressReport( const string_view owner, const Deadline* pDeadline, const bool bHelpLowQueue, FnPendingCount&& pendingCount, FnDescribe&& describeUnfinished )
+    bool TaskSubsystem::waitWithProgressReport( const string_view owner, const Deadline* pDeadline, TaskGroup* const pTaskGroup, const bool bHelpLowQueue, FnPendingCount&& pendingCount, FnDescribe&& describeUnfinished )
     {
         Stopwatch     reportWatch;
         WaitSpinState spinState{};
+        // 게임 · 렌더 · 로더 스레드는 기다리는 태스크 그룹의 일만 대신 돈다(언리얼 TaskGraph 의 이름 붙은 스레드도 워커의 일을 집지 않는다). 남의 일을 집으면 그 길이가 프레임에
+        // 얹힌다. 워커는 남의 일도 돕는다 — 모든 워커가 대기에 들면 그룹이 기다리는 자식 · 선행을 돌릴 스레드가 없다. `waitAll` 은 모든 태스크가 제 일이다.
+        spinState._pTaskGroup  = pTaskGroup;
+        spinState._bHelpsQueue = pTaskGroup == nullptr || t_currentWorkerIndex >= 0;
         while ( pendingCount() > 0 )
         {
             if ( pDeadline != nullptr && pDeadline->isExpired() )
@@ -1467,9 +1482,19 @@ namespace sw
         if ( item == 0 )
             return;
         if ( TaskQueueItem::isTicket( item ) )
+        {
             runGroupTicket( TaskQueueItem::toGroup( item ) );
-        else
-            executeTask( TaskQueueItem::toNode( item ), continuationBudget );
+            return;
+        }
+        TaskNode* const pNode = TaskQueueItem::toNode( item );
+        if ( pNode->_bClaimed.exchange( true, std::memory_order_acq_rel ) )
+        {
+            pNode->release(); // 태스크 그룹을 기다리던 스레드가 먼저 돌렸다 — 큐의 참조만 놓는다
+            return;
+        }
+        if ( pNode->_pParentTaskGroup != nullptr )
+            pNode->_pParentTaskGroup->removeReady( pNode->_readyItem );
+        executeTask( pNode, continuationBudget );
     }
 
     void TaskSubsystem::executeTask( TaskNode* pNode, uint32 continuationBudget )
@@ -1668,6 +1693,21 @@ namespace sw
         return true;
     }
 
+    bool TaskSubsystem::tryHelpTaskGroup( TaskGroup* const pTaskGroup )
+    {
+        if ( pTaskGroup == nullptr || ScopedHelpDepth::canHelpQueuedItem() == false )
+            return false;
+        const TaskGroupReadyItem* const pItem = pTaskGroup->tryTakeReady();
+        if ( pItem == nullptr )
+            return false;
+        const ScopedHelpDepth helpScope;
+        if ( pItem->_pParallelGroup != nullptr )
+            runGroupTicket( pItem->_pParallelGroup );
+        else
+            executeTask( pItem->_pNode, 0 );
+        return true;
+    }
+
     void TaskSubsystem::scheduleReadyTask( TaskNode* pNode, bool bWakeWorker, TaskNode** ppContinuation )
     {
         if ( pNode == nullptr )
@@ -1699,6 +1739,9 @@ namespace sw
             *ppContinuation = pNode; // 큐의 참조(위 retain)는 이어 실행하는 `executeTask` 가 놓는다
             return;
         }
+
+        if ( pNode->_pParentTaskGroup != nullptr )
+            pNode->_pParentTaskGroup->addReady( pNode->_readyItem );
 
         // 큐는 우선순위로 정한다. High · Low 는 워커가 넣어도 자기 데크가 아니라 전역 큐로 간다. 데크는 LIFO 라
         // "먼저" 도 "나중" 도 보장하지 못한다.

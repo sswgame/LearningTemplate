@@ -218,7 +218,7 @@ namespace
     /** @brief 깊은 중첩 대기 케이스의 공유 상태입니다. */
     struct DeepNestedWaitTestState
     {
-        static constexpr uint32 kDepth = 48; ///< 돕기 상한(16)의 세 배. 워커 4 + 메인이 상한까지 겹쳐도 담을 수 있는 깊이(4 × 17 + 16) 안이다
+        static constexpr uint32 kDepth = 48; ///< 돕기 상한(16)의 세 배. 워커 4 가 상한까지 겹쳐 담을 수 있는 깊이(4 × 17) 안이다(메인은 제 그룹의 첫 고리만 집을 수 있다)
 
         sw::TaskSubsystem* _pManager{ nullptr };
         sw::atomic<uint32> _maxBodyDepth{ 0 };
@@ -1200,9 +1200,115 @@ SW_TEST_CASE( TaskManagerTest, ParallelForWithHighPriorityRunsBeforeQueuedNormal
 }
 
 /**
- * @brief 워커가 모두 바쁠 때 joinTaskGroup 는 Low 일을 집지 않는다
+ * @brief 워커가 아닌 스레드의 태스크 그룹 대기는 줄 앞에 선 남의 태스크를 건너뛰고 제 그룹의 일만 대신 돈다 — 워커가 하나도 돕지 않아도 끝난다
+ * @details 하나뿐인 워커는 대기가 돌아온 뒤에야 놓아준다. 줄마다 남의 태스크를 먼저 넣고 제 태스크 하나와 병렬 블록 하나를 그 뒤에 넣는다.
+ *          변이: 대기가 큐에서 꺼내면 남의 태스크가 메인에서 돌고, 병렬 블록을 준비 목록에 올리지 않으면 청크를 돌릴 스레드가 없어 붙들린 워커의 시한까지 멈춘다.
+ *          끝에서 줄에 남은 제 태스크의 항목이 나와도 본문은 다시 돌지 않는다.
+ */
+SW_TEST_CASE( TaskManagerTest, TaskGroupWaitOnMainRunsOnlyItsOwnGroup )
+{
+    constexpr uint32  kBlockCount = 64;
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( 1 ) );
+
+    for ( const bool bJoin : { true, false } )
+    {
+        sw::atomic<bool> bHolding{ false };
+        sw::atomic<bool> bRelease{ false };
+        sw::atomic<bool> bHolderTimedOut{ false };
+        sw::TaskHandle   holder = manager.emplaceTask( "HoldWorker", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&bHolding, &bRelease, &bHolderTimedOut]()
+        {
+            bHolding.store( true );
+            if ( sw::test::TestRunner::waitUntil( [&bRelease]()
+            { return bRelease.load(); } ) == false )
+                bHolderTimedOut.store( true );
+        } ) );
+        holder.submit();
+        SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&bHolding]()
+        { return bHolding.load(); } ) );
+
+        sw::atomic<uint32>  foreignCount{ 0 };
+        sw::atomic<uint32>  ownCount{ 0 };
+        sw::atomic<uint32>  blockItemCount{ 0 };
+        sw::TaskGroupHandle taskGroup = manager.createTaskGroup();
+        const sw::Priority  arrPriority[]{ sw::Priority::High, sw::Priority::Normal, sw::Priority::Low };
+        for ( const sw::Priority priority : arrPriority )
+        {
+            sw::TaskHandle foreign = manager.emplaceTask( "ForeignProbe", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&foreignCount]()
+            { foreignCount.fetch_add( 1 ); } ) );
+            foreign.setPriority( priority );
+            foreign.submit();
+
+            sw::TaskHandle own = manager.emplaceTask( "OwnProbe", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&ownCount]()
+            { ownCount.fetch_add( 1 ); } ) );
+            own.setPriority( priority );
+            taskGroup.addTask( own );
+            own.submit();
+        }
+        sw::TaskHandle block = manager.emplaceParallelBlock( 0, kBlockCount, SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&blockItemCount]( uint32 start, uint32 end )
+        { blockItemCount.fetch_add( end - start ); } ) );
+        taskGroup.addTask( block );
+        block.submit();
+
+        if ( bJoin )
+            manager.joinTaskGroup( taskGroup, "TaskManagerTest" );
+        else
+            manager.waitTaskGroup( taskGroup, "TaskManagerTest" );
+        SW_EXPECT_EQUAL( 0u, foreignCount.load() );
+        SW_EXPECT_EQUAL( 3u, ownCount.load() );
+        SW_EXPECT_EQUAL( kBlockCount, blockItemCount.load() );
+        SW_EXPECT_FALSE( bHolderTimedOut.load() );
+
+        bRelease.store( true );
+        manager.waitAll( "TaskManagerTest" );
+        SW_EXPECT_EQUAL( 3u, foreignCount.load() );
+        SW_EXPECT_EQUAL( 3u, ownCount.load() );
+        SW_EXPECT_EQUAL( kBlockCount, blockItemCount.load() );
+    }
+    manager.shutdown();
+}
+
+/**
+ * @brief 큐에서 꺼내는 워커와 준비 목록에서 가져가는 대기 스레드가 겨뤄도 그룹의 태스크는 한 번씩만 돈다
+ * @details 변이: `_bClaimed` 로 가르지 않으면 같은 태스크가 두 번 돌고 남은 수가 어긋난다. 같은 그룹을 이어 쓰므로 준비 목록에 낡은 항목이 남는 것도 여기서 진다.
+ */
+SW_TEST_CASE( TaskManagerTest, TaskGroupWaitRacingWorkersRunsEachTaskOnce )
+{
+    constexpr uint32  kRoundCount = 200;
+    constexpr uint32  kTaskCount  = 64;
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
+
+    sw::vector<sw::atomic<uint32>> listRunCount( kTaskCount );
+    sw::atomic<uint32>*            pRunCount = listRunCount.data();
+    sw::TaskGroupHandle            taskGroup = manager.createTaskGroup();
+    for ( uint32 round = 0; round < kRoundCount; ++round )
+    {
+        for ( uint32 taskIndex = 0; taskIndex < kTaskCount; ++taskIndex )
+        {
+            sw::TaskHandle task = manager.emplaceTask( "RaceProbe", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pRunCount, taskIndex]()
+            { pRunCount[taskIndex].fetch_add( 1, std::memory_order_relaxed ); } ) );
+            taskGroup.addTask( task );
+            task.submit();
+        }
+        manager.joinTaskGroup( taskGroup, "TaskManagerTest" );
+    }
+    uint32 wrongCount = 0;
+    for ( uint32 taskIndex = 0; taskIndex < kTaskCount; ++taskIndex )
+    {
+        if ( pRunCount[taskIndex].load() != kRoundCount )
+            ++wrongCount;
+    }
+    SW_EXPECT_EQUAL( 0u, wrongCount );
+    manager.waitAll( "TaskManagerTest" );
+    SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
+    manager.shutdown();
+}
+
+/**
+ * @brief 워커가 모두 바쁠 때 메인의 joinTaskGroup 는 Low 일을 집지 않는다
  * @details 하나뿐인 워커는 태스크 그룹 태스크에 묶여 있어 Low 일을 돌릴 수 있는 스레드는 합류 중인 메인뿐이다. 태스크는 메인이 합류에 든 뒤에도 잠깐 머문다.
- *          변이: joinTaskGroup 가 Low 를 도우면 메인이 첫 걸음에 Low 를 돌린다. 태스크 그룹 합류로 잠든 메인은 새 일에 깨지 않으므로 일은 합류 전에 넣는다.
+ *          변이: 메인의 합류가 큐의 일을 도우면 첫 걸음에 Low 를 돌린다. 태스크 그룹 합류로 잠든 메인은 새 일에 깨지 않으므로 일은 합류 전에 넣는다.
  */
 SW_TEST_CASE( TaskManagerTest, JoinTaskGroupLeavesLowTasksWhenWorkersAreBusy )
 {
@@ -1249,7 +1355,7 @@ SW_TEST_CASE( TaskManagerTest, JoinTaskGroupLeavesLowTasksWhenWorkersAreBusy )
 
 /**
  * @brief launchBackground 로 낸 일은 프레임 안의 합류(joinTaskGroup)가 집지 않고, 제 그룹의 waitTaskGroup 이 끝까지 기다린다
- * @details 하나뿐인 워커는 합류하는 그룹의 태스크에 묶여 있다. 변이: Low 로 낮추지 않으면 합류 중인 메인이 본문을 돌리고, 그룹에 넣지 않으면 waitTaskGroup 이 바로 돌아온다.
+ * @details 하나뿐인 워커는 합류하는 그룹의 태스크에 묶여 있다. 변이: 메인의 합류가 남의 그룹을 도우면 본문을 돌리고, 그룹에 넣지 않으면 waitTaskGroup 이 바로 돌아온다.
  */
 SW_TEST_CASE( TaskManagerTest, LaunchBackgroundIsLeftByJoinsAndFinishedByItsGroup )
 {

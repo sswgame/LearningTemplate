@@ -1592,7 +1592,7 @@ namespace sw
         device.setParallelRecording( true );
 
         // High 줄이다 — 렌더 스레드가 곧바로 기다리는데 Normal 이면 게임 스레드의 대량 잡(트랜스폼 플러시, 씬 수집) 뒤에 서고, 그 줄이 그대로 프레임 지연이 된다.
-        // 태스크 그룹(`joinTaskGroup`)으로 되돌리지 않는다 — 합류하며 High · Normal 줄의 남의 일(Jolt 잡, 0.4 ms 짜리 오디오 렌더)을 집어 끝까지 돌고 제출이 그만큼 늦었다.
+        // 태스크 그룹(`joinTaskGroup`)으로 되돌리지 않는다 — 일감마다 태스크 노드를 만드는데, 부른 자리에서 바로 합류하므로 그 노드가 사 주는 것이 없다.
         RenderGraphInternal::RecordTaskRun run{ listRecord, ThreadUtil::getCurrentThreadID(), MonotonicClock::now() };
         TaskSubsystem::parallelFor( &taskManager, static_cast<uint32>( listRecord.size() ), ParallelSchedule::serialBelow( 2 ).withPriority( Priority::High ),
                                     SW_DELEGATE_METHOD( ParallelBlockDelegate, &RenderGraphInternal::RecordTaskRun::runRange, &run ) );
