@@ -267,7 +267,7 @@ namespace
             SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_awayTeam", "owls" ) );
             SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_difficulty", "normal" ) );
             SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_resultHold", "0.5" ) );
-            _pGameMode->setSeed( kMatchSeed );
+            SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *_pGameMode, "_seed", "7" ) );
         }
 
         void advanceFrames( int32 frameCount )
