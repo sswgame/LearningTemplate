@@ -9,6 +9,7 @@
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetHandle.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/ScopedAssetLoad.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -116,8 +117,75 @@ namespace sw
             {
                 return MaterialInternal::findSchemaBuffer( reflectionData._listStructuredElement, shaderslot::kArrEngineStructuredBufferName[EngineStructuredBuffer::Materials] ) != nullptr || MaterialInternal::findSchemaBuffer( reflectionData._listConstantBuffer, shaderslot::cbname::kMaterial ) != nullptr;
             }
+
+            /** @brief 머티리얼 셰이더의 픽셀 스테이지 요청입니다. 머티리얼을 읽는 값은 모두 여기 담겨, 받은 쪽은 머티리얼 없이 워커에서 구한다. */
+            static ShaderCompileDesc makeSchemaDesc( const Material& material, RHIBackend targetFormat )
+            {
+                ShaderCompileDesc desc{};
+                desc._source       = ShaderSourceID{ material.getShaderPath() };
+                desc._entryPoint   = ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint;
+                desc._stage        = ShaderStage::Pixel;
+                desc._targetFormat = targetFormat;
+                ShaderMacroDefine::appendParsed( material.getShaderLayoutDefines(), desc._listDefine );
+                return desc;
+            }
+
+            /** @brief 요청 @p desc 의 셰이더에서 머티리얼 스키마가 든 리플렉션을 구합니다(`Material::reflectMaterialSchema` 의 본문). 어느 스레드에서든 부릅니다. */
+            static shared_ptr<const ShaderReflectionData> reflectSchema( const ShaderCompileDesc& desc )
+            {
+                ShaderCacheSubsystem&                  shaderCache = engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>();
+                shared_ptr<const ShaderReflectionData> pReflection = shaderCache.loadReflection( desc );
+                if ( pReflection == nullptr )
+                    return nullptr;
+                // 머티리얼을 정점 셰이더만 읽는 셰이더(바람에 흔드는 식생 · 파도를 옮기는 물)는 픽셀 스테이지에 스키마가 없다 — 정점 스테이지에서 찾는다.
+                // 두 스테이지가 함께 읽는 셰이더는 GL(ARB_gl_spirv)이 링크를 거절하므로 스키마는 한 스테이지에만 있다.
+                if ( MaterialInternal::hasMaterialSchema( *pReflection ) == false )
+                {
+                    ShaderCompileDesc vertexDesc                             = desc;
+                    vertexDesc._entryPoint                                   = ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint;
+                    vertexDesc._stage                                        = ShaderStage::Vertex;
+                    shared_ptr<const ShaderReflectionData> pVertexReflection = shaderCache.loadReflection( vertexDesc );
+                    if ( pVertexReflection != nullptr && MaterialInternal::hasMaterialSchema( *pVertexReflection ) )
+                        return pVertexReflection;
+                }
+                return pReflection;
+            }
         };
     } // namespace
+
+    class Material::LayoutLoad final : public AssetLoadOperation
+    {
+    public:
+        LayoutLoad( string_view materialPath, ShaderCompileDesc&& desc, uint32 reflectionGeneration )
+            : AssetLoadOperation{ "MaterialLayout", materialPath, MemoryTag::Material }
+            , _desc{ std::move( desc ) }
+            , _pReflection{}
+            , _reflectionGeneration{ reflectionGeneration }
+        {
+        }
+
+        /** @brief 끝났고, @p backend 의 지금 셰이더(@p inputs 의 리플렉션 세대)로 구한 결과면 true 입니다. */
+        [[nodiscard]] bool isUsable( RHIBackend backend, const MaterialRenderInputs& inputs ) const
+        {
+            return getState() != AsyncLoadState::Pending && _desc._targetFormat == backend && _reflectionGeneration == inputs._shaderReflectionGeneration;
+        }
+        /** @brief 구한 리플렉션입니다. 못 구했으면 nullptr 입니다. 끝난 뒤에만 읽습니다. */
+        [[nodiscard]] const ShaderReflectionData* findReflection() const { return _pReflection.get(); }
+
+    protected:
+        [[nodiscard]] expected<void> runLoad() override
+        {
+            _pReflection = MaterialInternal::reflectSchema( _desc );
+            if ( _pReflection == nullptr )
+                return unexpected( Error{ Error::Type::NotFound, "the material shader has no reflection", getPath() } );
+            return {};
+        }
+
+    private:
+        ShaderCompileDesc                      _desc;
+        shared_ptr<const ShaderReflectionData> _pReflection;
+        uint32                                 _reflectionGeneration; ///< 요청할 때의 리플렉션 세대 — 그 뒤에 셰이더가 다시 쿠킹됐으면 쓰지 않는다
+    };
 
     MaterialProperty::MaterialProperty() noexcept
         : _min{ 0.0f }
@@ -196,6 +264,7 @@ namespace sw
         , _shaderLayoutCacheGeneration{ 0 }
         , _shaderLayoutBackend{}
         , _pRHIDevice{ nullptr }
+        , _layoutLoad{}
         , _listTextureSlot{}
         , _listCollectionBinding{}
         , _listToggledSwitchName{}
@@ -223,13 +292,16 @@ namespace sw
 
     bool Material::initialize( IRHIDevice* pRHI, const AssetID& assetID, const optional<string>& assetText )
     {
-        const string_view assetRelativePath = assetID.view();
         if ( pRHI == nullptr )
             return false;
+        return loadForInitialize( assetID, assetText ) && bindToDevice( *pRHI );
+    }
 
-        _pRHIDevice  = pRHI;
-        _assetPath   = assetRelativePath;
-        _assetIDHash = assetRelativePath.empty() ? 0u : Hash::compute( assetRelativePath, TextCase::IgnoreCase );
+    bool Material::loadForInitialize( const AssetID& assetID, const optional<string>& assetText )
+    {
+        const string_view assetRelativePath = assetID.view();
+        _assetPath                          = assetRelativePath;
+        _assetIDHash                        = assetRelativePath.empty() ? 0u : Hash::compute( assetRelativePath, TextCase::IgnoreCase );
 
         // 못 읽은 머티리얼은 빈 값으로 올리지 않고 실패한다. 대신 그릴 것(마젠타 `missingmaterial`)은 부르는 쪽 한 곳이 정한다(`MeshComponent::resolveMaterialAsset`).
         ScopedAssetLoad loadScope( kAssetType.getNameText(), assetRelativePath );
@@ -240,12 +312,19 @@ namespace sw
             setInitState( AsyncLoadState::Failed );
             return false;
         }
-        loadScope.beginPhase( AssetLoadPhase::Upload );
-        if ( bindToDevice( *pRHI ) == false )
-            return false;
         loadScope.setBytes( _data._bytes.size() );
         loadScope.setSucceeded();
         return true;
+    }
+
+    shared_ptr<AssetLoadOperation> Material::requestShaderLayout( RHIBackend backend )
+    {
+        _layoutLoad.reset();
+        if ( _desc._shaderPath.empty() )
+            return nullptr;
+        _layoutLoad = sw::make_shared<LayoutLoad>( _assetPath, MaterialInternal::makeSchemaDesc( *this, backend ), MaterialRenderInputs::capture()._shaderReflectionGeneration );
+        AssetLoadOperation::startLoad( _layoutLoad, TaskExecutionThread::Worker );
+        return _layoutLoad;
     }
 
     bool Material::bindToDevice( IRHIDevice& device )
@@ -256,6 +335,9 @@ namespace sw
         const ScopeExit finishInitState{ [this, &bSucceeded]
         { setInitState( bSucceeded ? AsyncLoadState::Ready : AsyncLoadState::Failed ); } };
         _pRHIDevice = &device;
+        // 읽기(`loadForInitialize`)와 따로 적는다 — 그 사이 워커가 셰이더를 기다린 시간은 이 스레드의 것이 아니다(텍스처의 `TextureUpload` 와 같다).
+        ScopedAssetLoad uploadScope( "MaterialUpload", _assetPath );
+        uploadScope.beginPhase( AssetLoadPhase::Upload );
 
         // 상수 버퍼는 RHI 정렬 단위다(D3D12 CBV 256). 파라미터가 없는 머티리얼도 한 단위를 잡는다. 셰이더가 원소 하나를 읽는다.
         const uint32 bufferSize = MathUtil::align( MathUtil::max( static_cast<uint32>( _data._bytes.size() ), 1u ), constant::render::kConstantBufferAlignment );
@@ -269,9 +351,19 @@ namespace sw
         }
 
         // 셰이더 레이아웃도 여기(게임 스레드)서 맞춘다. 결과(레거시 MaterialCB 는 stride 0)는 사본(`updateRenderBinding`)이 실어 간다.
-        (void)ensureShaderLayout( device.getBackendType(), MaterialRenderInputs::capture() );
+        // 워커가 미리 구해 두었으면(`requestShaderLayout`) 그 결과를 쓴다.
+        const RHIBackend             backend    = device.getBackendType();
+        const MaterialRenderInputs   inputs     = MaterialRenderInputs::capture();
+        const shared_ptr<LayoutLoad> layoutLoad = _layoutLoad;
+        _layoutLoad.reset();
+        if ( layoutLoad != nullptr && layoutLoad->isUsable( backend, inputs ) )
+            (void)applyShaderLayout( backend, inputs, layoutLoad->findReflection() );
+        else
+            (void)ensureShaderLayout( backend, inputs );
 
         SW_LOG_INFO_ID( "Material.InitializedBytes", "Initialized '%#' (%# bytes, element stride %#)", _desc._name.c_str(), _data._bytes.size(), _elementStride );
+        uploadScope.setBytes( _data._bytes.size() );
+        uploadScope.setSucceeded();
         bSucceeded = true;
         return true;
     }
@@ -626,28 +718,7 @@ namespace sw
 
     shared_ptr<const ShaderReflectionData> Material::reflectMaterialSchema( RHIBackend targetFormat ) const
     {
-        ShaderCompileDesc desc{};
-        desc._source       = ShaderSourceID{ _desc._shaderPath };
-        desc._entryPoint   = ShaderStageInfo::find( ShaderStage::Pixel )._pEntryPoint;
-        desc._stage        = ShaderStage::Pixel;
-        desc._targetFormat = targetFormat;
-        ShaderMacroDefine::appendParsed( getShaderLayoutDefines(), desc._listDefine );
-        ShaderCacheSubsystem&                  shaderCache = engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>();
-        shared_ptr<const ShaderReflectionData> pReflection = shaderCache.loadReflection( desc );
-        if ( pReflection == nullptr )
-            return nullptr;
-        // 머티리얼을 정점 셰이더만 읽는 셰이더(바람에 흔드는 식생 · 파도를 옮기는 물)는 픽셀 스테이지에 스키마가 없다 — 정점 스테이지에서 찾는다.
-        // 두 스테이지가 함께 읽는 셰이더는 GL(ARB_gl_spirv)이 링크를 거절하므로 스키마는 한 스테이지에만 있다.
-        if ( MaterialInternal::hasMaterialSchema( *pReflection ) == false )
-        {
-            ShaderCompileDesc vertexDesc                             = desc;
-            vertexDesc._entryPoint                                   = ShaderStageInfo::find( ShaderStage::Vertex )._pEntryPoint;
-            vertexDesc._stage                                        = ShaderStage::Vertex;
-            shared_ptr<const ShaderReflectionData> pVertexReflection = shaderCache.loadReflection( vertexDesc );
-            if ( pVertexReflection != nullptr && MaterialInternal::hasMaterialSchema( *pVertexReflection ) )
-                return pVertexReflection;
-        }
-        return pReflection;
+        return MaterialInternal::reflectSchema( MaterialInternal::makeSchemaDesc( *this, targetFormat ) );
     }
 
     bool Material::isShaderLayoutSynced( RHIBackend backend, const MaterialRenderInputs& inputs ) const
@@ -1261,6 +1332,7 @@ namespace sw
         // 표시가 남으면 XML 순서 바이트와 옛 stride 가 함께 GPUScene 에 올라간다(셰이더가 읽는 자리에 다른 프로퍼티 값).
         _bShaderLayoutSynced = SW_FALSE;
         _elementStride       = 0;
+        _layoutLoad.reset(); // 앞 정의의 셰이더로 구하던 것이다
         rebuildCollectionBindings();
         rebuildPackedBuffer();
         // 바이트를 새로 쌓았다 — 렌더 값 변경 기록에 이 머티리얼을 적어 다음 맞추기가 이것과 그 인스턴스의 원소를 다시 맞춘다(레이아웃 맞추기는 그때 `syncRenderState` 가 한다).

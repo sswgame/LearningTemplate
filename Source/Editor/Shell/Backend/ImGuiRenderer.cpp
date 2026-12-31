@@ -918,7 +918,8 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ImGuiRenderer.WindowHandleMissing", "An editor floating window has no Win32 or X11 handle - it is not drawn" );
             return;
         }
-        pRenderer->waitDrawnBeforeWindowChange();
+        // 낸 스냅샷은 새 창을 모르므로 다 그려지기를 기다리지 않는다(크기 변경 · 파괴와 다르다).
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.windowSwapChain" );
         pViewport->RendererUserData = pRenderer->_pDevice->createSwapChain( desc ); // 실패는 디바이스가 남긴다 — 그 창은 그리지 않는다
     }
 
@@ -950,7 +951,7 @@ namespace sw::editor
 
     void ImGuiRenderer::Impl::waitDrawnBeforeWindowChange() const
     {
-        // 렌더 스레드는 낸 스냅샷의 보조 창 스왑체인에 그린다(`renderPlatformWindows`) — 그 스냅샷이 다 그려진 뒤에 바꾼다. 드문 일(창을 띄우고 · 옮기고 · 닫을 때)이다.
+        // 렌더 스레드는 낸 스냅샷의 보조 창 스왑체인에 그린다(`renderPlatformWindows`) — 그 스냅샷이 다 그려진 뒤에 바꾼다. 드문 일(창 크기를 바꾸고 · 닫을 때)이다.
         if ( _pDrawHandoff != nullptr )
             _pDrawHandoff->waitForIdle();
     }

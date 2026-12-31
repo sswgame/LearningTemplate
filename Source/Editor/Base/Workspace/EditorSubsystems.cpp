@@ -36,6 +36,7 @@ namespace sw::editor
         string                            _focusedPanelID;               ///< 앞 포커스 패널의 등록 id(Ctrl+Z 를 그 패널의 지금 스택으로 보낸다). 비면 메인 스택
         EditorSelectionSubsystem*         _pFocusedSelection{ nullptr }; ///< 겨누는 미리보기 선택(목록에 오른 것만 — 그 구독이 풀리면 비운다). nullptr 이면 메인 선택
         vector<EditorSelectionSubsystem*> _listPreviewSelection;         ///< 미리보기 씬에 묶인 선택(빌림 — 구독이 사는 동안만 오른다)
+        vector<EditorPanelCommandStack>   _listPanelStackScratch;        ///< `getFocusedCommandStack` 이 부를 때마다 다시 채우는 버퍼(프레임마다 불린다). 부르는 동안만 유효하다
         /** @brief 미리보기 선택의 등록을 구독으로 내준다. 구독이 풀리면 `releasePreviewSelection` 이 목록 · 대상에서 뺀다. 소멸이 남은 구독을 무효로 만든다. */
         Subscription::Target<EditorSelectionSubsystem> _previewSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<EditorSelectionSubsystem>::ReleaseFunction, &EditorFocusSubsystem::releasePreviewSelection, this ) };
         /** @brief 겨누는 대상을 메인으로 돌립니다. 미리보기 선택 목록은 그 창의 구독이 풀릴 때 빠진다. */
@@ -88,15 +89,14 @@ namespace sw::editor
 
     CommandStack* EditorFocusUtil::getFocusedCommandStack()
     {
-        const EditorFocusSubsystem* const  pFocus  = EditorSubsystem::findSubsystem<EditorFocusSubsystem>();
+        EditorFocusSubsystem* const        pFocus  = EditorSubsystem::findSubsystem<EditorFocusSubsystem>();
         CommandStack* const                pMain   = EditorSubsystem::findSubsystem<CommandStack>();
         const IEditorPanelSubsystem* const pPanels = EditorSubsystem::findSubsystem<IEditorPanelSubsystem>(); // 셸 없는 테스트 호스트에는 패널이 없다
-        if ( pPanels == nullptr )
+        if ( pPanels == nullptr || pFocus == nullptr )
             return pMain;
-        uint32                          focusedWindowID{ 0 };
-        vector<EditorPanelCommandStack> listPanel;
-        pPanels->collectPanelCommandStacks( focusedWindowID, listPanel );
-        return IEditorPanelSubsystem::chooseFocusedCommandStack( focusedWindowID, listPanel, pFocus != nullptr ? string_view( pFocus->_focusedPanelID ) : string_view{}, pMain );
+        uint32 focusedWindowID{ 0 };
+        pPanels->collectPanelCommandStacks( focusedWindowID, pFocus->_listPanelStackScratch );
+        return IEditorPanelSubsystem::chooseFocusedCommandStack( focusedWindowID, pFocus->_listPanelStackScratch, pFocus->_focusedPanelID, pMain );
     }
 
     void EditorFocusUtil::setFocusedPanel( string_view panelID )

@@ -1100,6 +1100,7 @@ namespace sw
         /// @details 텍스처 전송은 이 락을 잡지 않습니다(`D3D12TransferQueue`). 그래서 큰 텍스처의 소스 복사 · 풋프린트 계산 · 리스트 기록이 렌더 스레드의 프레임 제출과 겨루지 않는다.
         mutex _uploadSlotMutex;
 
+        Microsoft::WRL::ComPtr<IDXGIFactory4>              _factory; ///< 기동 때 어댑터를 고르고 메인 스왑체인을 만든 팩터리. 다른 창의 스왑체인도 이것으로 만든다
         Microsoft::WRL::ComPtr<ID3D12Device>               _device;
         Microsoft::WRL::ComPtr<D3D12MA::Allocator>         _allocator; ///< 이 디바이스의 모든 버퍼 · 텍스처 메모리를 준다. 자원이 모두 사라진 뒤 놓는다(`releaseAllocator`).
         Microsoft::WRL::ComPtr<ID3D12CommandQueue>         _commandQueue;

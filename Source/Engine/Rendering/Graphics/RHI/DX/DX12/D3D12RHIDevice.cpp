@@ -910,20 +910,19 @@ namespace sw
             }
         }
 
-        Microsoft::WRL::ComPtr<IDXGIFactory4> factory;
-        if ( FAILED( CreateDXGIFactory1( IID_PPV_ARGS( factory.GetAddressOf() ) ) ) )
+        if ( FAILED( CreateDXGIFactory1( IID_PPV_ARGS( _factory.ReleaseAndGetAddressOf() ) ) ) )
             return false;
 
         // 소프트웨어 어댑터(WARP) — CI 러너와 같은 래스터라이저(_rhi._bSoftwareAdapter).
         Microsoft::WRL::ComPtr<IDXGIAdapter1> softwareAdapter;
-        if ( deviceDesc._bSoftwareAdapter && FAILED( factory->EnumWarpAdapter( IID_PPV_ARGS( softwareAdapter.GetAddressOf() ) ) ) )
+        if ( deviceDesc._bSoftwareAdapter && FAILED( _factory->EnumWarpAdapter( IID_PPV_ARGS( softwareAdapter.GetAddressOf() ) ) ) )
         {
             SW_LOG_ERROR_ID( "D3D12.WARPAdapterNotAvailable", "WARP adapter is not available (_rhi._bSoftwareAdapter)" );
             return false;
         }
 
         // 하드웨어는 고성능 순서의 첫 어댑터다 — nullptr(기본 어댑터)은 하이브리드 노트북에서 내장 GPU 다(RHIDxgiAdapter.h).
-        const Microsoft::WRL::ComPtr<IDXGIAdapter1> adapter = softwareAdapter != nullptr ? softwareAdapter : DXGIAdapterUtil::findPreferredAdapter( factory.Get(), deviceDesc._bPreferMinimumPower );
+        const Microsoft::WRL::ComPtr<IDXGIAdapter1> adapter = softwareAdapter != nullptr ? softwareAdapter : DXGIAdapterUtil::findPreferredAdapter( _factory.Get(), deviceDesc._bPreferMinimumPower );
         if ( adapter == nullptr )
         {
             SW_LOG_ERROR_ID( "D3D12.NoHardwareAdapter", "No hardware DXGI adapter (IDXGIFactory6 high-performance enumeration found none)" );
@@ -1018,7 +1017,7 @@ namespace sw
         _transferQueue.createCopyQueue( *_device.Get() );
 
         _swapChain.setBarrierValidator( this );
-        if ( _swapChain.initialize( factory.Get(), _commandQueue.Get(), desc ) == false )
+        if ( _swapChain.initialize( _factory.Get(), _commandQueue.Get(), desc ) == false )
             return false;
         markInitPhase( "swapchain" );
 
@@ -1412,6 +1411,7 @@ namespace sw
         _validationCallbackCookie = 0;
         infoQueue1.Reset();
         _device.Reset();
+        _factory.Reset();
         _pipelineLibrary.releaseBytes(); // 라이브러리에서 나온 파이프라인이 모두 사라진 뒤다
 
         _frameFenceRing.reset();
@@ -1430,21 +1430,18 @@ namespace sw
 
     IRHISwapChain* D3D12RHIDevice::createSwapChainInternal( const RHISwapChainDesc& desc )
     {
-        // 메인 창과 같은 버퍼 수 · 포맷이어야 같은 PSO · 프레임 링 규칙을 쓴다. 팩터리는 메인 창과 같은 호출로 만든다(스왑체인은 큐에 붙어 어댑터가 정해진다).
+        // 메인 창과 같은 버퍼 수 · 포맷이어야 같은 PSO · 프레임 링 규칙을 쓴다. 팩터리도 메인 창의 것이다. 창마다 새로 만들면 어댑터를 다시 열거하느라 창을 띄운 프레임이 멈춘다.
         // 다른 창(에디터 도구 창)은 주 창이 HDR 이어도 SDR 이다 — 그 창의 UI PSO 는 SDR 포맷 하나다.
         RHISwapChainDesc windowDesc = desc;
         windowDesc._bufferCount     = _swapChain.getBufferCount();
         windowDesc._sdrFormat       = _swapChain.getSDRFormat();
         windowDesc._colorSpace      = RHIColorSpace::SRGBNonLinear;
-        Microsoft::WRL::ComPtr<IDXGIFactory4> factory;
-        if ( D3DInfoQueueUtil::isHrSuccess( CreateDXGIFactory1( IID_PPV_ARGS( factory.GetAddressOf() ) ), "CreateDXGIFactory1 (window)" ) == false )
-            return nullptr;
 
         unique_ptr<D3D12RHISwapChain> pSwapChain = make_unique<D3D12RHISwapChain>();
         pSwapChain->attachRenderThread( _renderThreadLink.getThreadID() );
         ScopedThreadRoleBorrow borrow{ pSwapChain->getRenderThreadRole() };
         pSwapChain->setBarrierValidator( this );
-        const bool bCreated = pSwapChain->initialize( factory.Get(), _commandQueue.Get(), windowDesc ) && pSwapChain->isValid() && pSwapChain->createOwnedRTVHeap( _device.Get() );
+        const bool bCreated = pSwapChain->initialize( _factory.Get(), _commandQueue.Get(), windowDesc ) && pSwapChain->isValid() && pSwapChain->createOwnedRTVHeap( _device.Get() );
         if ( bCreated == false )
             return nullptr;
         pSwapChain->createBackBuffers( _device.Get(), pSwapChain->getOwnedRTVHeap(), _rtvDescriptorSize );

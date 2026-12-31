@@ -3,6 +3,7 @@
 
 #include "Editor/Base/EditorSubsystemRegistration.h"
 
+#include "Framework/ScopedAllocationCount.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Registry/ScopedChainHead.h"
 
@@ -78,7 +79,11 @@ SW_TEST_CASE( EditorSubsystemRegistrationTest, ModuleRowsBuildAMountedScope )
     EditorSubsystem::resetAllToFreshEditor( editorScope );
     SW_EXPECT_EQUAL( 1u, pFirst->_resetCount );
 
-    SW_EXPECT_FALSE( EditorSubsystem::isAnyFrameJobPending( editorScope ) ); // 재정의하지 않은 것은 화면을 깨우지 않는다
+    const test::ScopedAllocationCount allocations;
+    const bool                        bPending = EditorSubsystem::isAnyFrameJobPending( editorScope );
+    if ( test::ScopedAllocationCount::kCountsAreActive )
+        SW_EXPECT_EQUAL( uint64{ 0 }, allocations.getCount() ); // 호스트가 프레임마다 묻는다 — 서브시스템 목록을 만들지 않는다
+    SW_EXPECT_FALSE( bPending );                                // 재정의하지 않은 것은 화면을 깨우지 않는다
     pFirst->_bFrameJob = true;
     SW_EXPECT_TRUE( EditorSubsystem::isAnyFrameJobPending( editorScope ) ); // 확장이 매단 범위의 것도 셸의 물음에 답한다
 

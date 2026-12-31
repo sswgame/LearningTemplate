@@ -500,7 +500,7 @@ namespace sw::editor
         if ( _previewPath == previewPaths._materialPath )
         {
             if ( writtenCount > 0 )
-                (void)editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().reload( AssetID{ _previewPath } ); // 실패는 캐시가 오류로 남기고 미리보기는 이전 판을 그린다
+                editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().requestReload( AssetID{ _previewPath } ); // 워커가 셰이더를 짓는 동안과 실패한 뒤에는 이전 판을 그린다
             return;
         }
         _previewPath = previewPaths._materialPath;

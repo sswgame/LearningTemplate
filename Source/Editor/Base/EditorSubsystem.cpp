@@ -2,7 +2,6 @@
 
 #include "Editor/Base/EditorSubsystem.h"
 
-#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/thread.h"
@@ -61,12 +60,11 @@ namespace sw::editor
 
     bool EditorSubsystem::isAnyFrameJobPending( const SubsystemCollection& scope )
     {
-        vector<Subsystem*> listSubsystem;
-        scope.collectInitializedSubsystems( listSubsystem );
-        return ContainerUtil::containsIf( listSubsystem, []( const Subsystem* pSubsystem )
+        // 호스트가 프레임마다 묻는다 — 목록을 만들지 않는다.
+        return scope.containsInitializedIf( []( const Subsystem& subsystem )
         {
-            SW_ASSERT( pSubsystem->getSubsystemMemoryTag() == MemoryTag::Editor ); // 에디터 범위의 소유물은 모두 EditorSubsystem 이다
-            return static_cast<const EditorSubsystem*>( pSubsystem )->hasPendingFrameJob();
+            SW_ASSERT( subsystem.getSubsystemMemoryTag() == MemoryTag::Editor ); // 에디터 범위의 소유물은 모두 EditorSubsystem 이다
+            return static_cast<const EditorSubsystem&>( subsystem ).hasPendingFrameJob();
         } );
     }
 

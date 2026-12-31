@@ -8,6 +8,7 @@
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
+#include "Framework/ScopedAllocationCount.h"
 #include "Unit/Editor/Shell/Input/EditorAutomationInputTestAccess.h"
 
 #include <imgui.h>
@@ -59,6 +60,11 @@ namespace sw::editor
                 {
                     (void)EditorWidgets::drawButton( { EditorButtonType::Text, "Hover me##SelfTestTooltip" } );
                     EditorAutomationTags::record( "selftest.tooltipButton" );
+                    // 위젯마다 프레임마다 불린다 — 이미 있는 레이블을 다시 적을 때는 키 글을 새로 만들지 않는다(짧은 글 버퍼를 넘는 이름으로 본다).
+                    const test::ScopedAllocationCount allocations;
+                    EditorAutomationTags::record( "selftest.tooltipButton.recordedAgainWithoutNewKeyText" );
+                    const bool bAllocatedAgain = context.getStepIndex() > 0 && allocations.getCount() != 0;
+                    (void)context.expect( bAllocatedAgain == false, "recording an existing mark allocated" );
                     EditorWidgets::drawTooltip( "self-test tooltip" );
                 }
                 const bool bShown = bVisible && isAnyTooltipShown();
