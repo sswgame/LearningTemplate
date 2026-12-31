@@ -18,7 +18,6 @@
 #include "Engine/Data/Asset/ScopedAssetLoad.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
-#include "Engine/Rendering/Graphics/Mesh/IMeshDerivedCache.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
@@ -234,17 +233,9 @@ namespace sw
         _pState->_table.clear();
         _pState->_warned.clear();
         getCacheStats().recordClear();
-        invalidateDerivedCaches();
     }
 
     SW_BUILT_IN_ASSET_CACHE( MeshCache, MeshCache );
-
-    void MeshCache::invalidateDerivedCaches()
-    {
-        IMeshDerivedCache* const pDerived = engine::EngineScopeUtil::findSubsystem<IMeshDerivedCache>();
-        if ( pDerived != nullptr )
-            pDerived->onMeshesInvalidated();
-    }
 
     bool MeshCache::reloadShared( string_view path )
     {
@@ -316,8 +307,8 @@ namespace sw
     {
         const string_view relativePath = assetID.view();
         // 사용 중인 메시가 없으면 다시 읽을 것이 없다. 다음에 읽는 쪽이 새 내용을 읽는다. 읽지 못하면 `reloadShared` 가 오류를 남기고 이전 정점을 지킨다.
-        const ReloadResult result = isCached( relativePath ) == false ? ReloadResult::NotTracked : ( reloadShared( relativePath ) ? ReloadResult::Reloaded : ReloadResult::Failed );
-        invalidateDerivedCaches(); // 메시에서 기하를 만든 위 층 캐시(물리 셰이프)를 비운다. 이미 만든 바디는 이전 기하 그대로다
-        return result;
+        if ( isCached( relativePath ) == false )
+            return ReloadResult::NotTracked;
+        return reloadShared( relativePath ) ? ReloadResult::Reloaded : ReloadResult::Failed;
     }
 } // namespace sw

@@ -108,6 +108,8 @@ namespace sw
             , _gamePack{ gamePack }
             , _leakCount{ leakCount }
             , _pScope{ nullptr }
+            , _pOwnedDataPreload{ make_unique<SceneContentPreload>() }
+            , _preloadMinigame{}
         {
         }
 
@@ -123,6 +125,18 @@ namespace sw
         void deactivate();
         /** @brief 켜진 범위의 다시 읽힌 카탈로그를 새 판으로 겁니다(`ScopedGameFeature::rebindReloadedCatalogs`). */
         void rebindReloadedCatalogs();
+        /** @brief 팩 매니페스트에서 미니게임 @p name 이 소유한 데이터의 미리 읽기를 시작합니다. 이미 그 미니게임의 것이면 그대로 둡니다. 마지막 미니게임의 것만 든다. */
+        void preloadOwnedData( string_view name );
+        /**
+         * @brief 미니게임 @p name 의 전용 데이터를 다 읽었으면 true 입니다 — 아니면 읽기를 걸고 false 이며, 부른 쪽이 다음 프레임에 다시 묻는다.
+         * @details 켜기(`activate`)가 플레이 중에 카탈로그 파일을 게임 스레드에서 읽지 않게 하는 문이다(언리얼 Lyra 가 Experience 의 번들을 비동기로 다 올린 뒤에 켜는 자리).
+         *          결정적 실행은 늘 true 다. 읽을 큐가 없거나 미리 읽기를 껐거나 팩 목록을 읽지 못했으면 기다리지 않는다.
+         */
+        [[nodiscard]] bool prepareOwnedData( string_view name );
+        /** @brief 걸린 미리 읽기를 한 프레임 진행합니다. */
+        void updateOwnedDataPreload();
+        /** @brief 미리 읽은 것을 놓습니다. */
+        void releaseOwnedData();
 
     private:
         /** @brief 입력 맵 레이어를 모든 사용자의 스택에 넣어 켜고(`InputUsers::pushSharedLayer`) 범위가 그 구독을 들어 끌 때 뺍니다. 없는 레이어 · 입력 서비스가 없는 호스트에 적은 레이어는 오류입니다. */
@@ -131,10 +145,12 @@ namespace sw
         [[nodiscard]] static bool openLocalUsers( ScopedGameFeature& scope, const MinigameDef& definition );
 
     private:
-        SubsystemCollection&          _gameScope; ///< 기능이 서비스를 거는 게임 범위
-        const GamePack&               _gamePack;  ///< 미니게임 · 카탈로그 경로의 팩 설정
-        uint32&                       _leakCount; ///< 끈 범위들이 남긴 것의 합
-        unique_ptr<ScopedGameFeature> _pScope;    ///< 켜진 범위(없으면 nullptr)
+        SubsystemCollection&            _gameScope;         ///< 기능이 서비스를 거는 게임 범위
+        const GamePack&                 _gamePack;          ///< 미니게임 · 카탈로그 경로의 팩 설정
+        uint32&                         _leakCount;         ///< 끈 범위들이 남긴 것의 합
+        unique_ptr<ScopedGameFeature>   _pScope;            ///< 켜진 범위(없으면 nullptr)
+        unique_ptr<SceneContentPreload> _pOwnedDataPreload; ///< 미니게임 전용 데이터의 미리 읽기
+        string                          _preloadMinigame;   ///< `_pOwnedDataPreload` 가 읽는 미니게임(비었으면 없음)
     };
 
     /**
@@ -211,8 +227,6 @@ namespace sw
         , _pReplication{ make_unique<Replication>( _stack, *_pActivation ) }
         , _pReturning{ nullptr }
         , _pPreviousStack{ nullptr }
-        , _pOwnedDataPreload{ make_unique<SceneContentPreload>() }
-        , _preloadMinigame{}
         , _pendingEnter{}
         , _pendingPlacement{}
         , _lastLoad{ 0 }
@@ -243,8 +257,7 @@ namespace sw
     {
         _sceneLoadRequested.reset();
         _worldPlayChanged.reset();
-        _pOwnedDataPreload->release();
-        _preloadMinigame.clear();
+        _pActivation->releaseOwnedData();
         _pendingEnter.clear();
         _pendingPlacement = nullopt;
         _pendingLeave     = nullopt;
@@ -851,9 +864,11 @@ namespace sw
 
     void MinigameSubsystem::requestEnter( string_view name, const optional<SubLevelPlacement>& placement )
     {
+        if ( _pendingEnter == name )
+            return; // 데이터를 읽는 동안 다시 닿았다 — 앞의 진입을 그대로 기다린다
         if ( _pendingEnter.empty() == false )
         {
-            SW_LOG_WARNING_ID( "MinigameSubsystem.EnterAlreadyRequested", "Minigame '%#' is dropped - '%#' was requested first in this frame", name, _pendingEnter.c_str() );
+            SW_LOG_WARNING_ID( "MinigameSubsystem.EnterAlreadyRequested", "Minigame '%#' is dropped - '%#' was requested first and is not entered yet", name, _pendingEnter.c_str() );
             return;
         }
         _pendingEnter     = string( name );
@@ -868,11 +883,11 @@ namespace sw
             return false;
         const ScenePreloadResult preloadResult = pSceneManager->preloadScene( definition._map.get() );
         SW_LOG_INFO_ID( "MinigameSubsystem.Preload", "Minigame '%#': %#", definition._name.c_str(), EnumNameCache::getEnumText( preloadResult ) );
-        preloadOwnedData( definition._name.view() );
+        _pActivation->preloadOwnedData( definition._name.view() );
         return true;
     }
 
-    void MinigameSubsystem::preloadOwnedData( string_view name )
+    void MinigameSubsystem::Activation::preloadOwnedData( string_view name )
     {
         if ( _preloadMinigame == name )
             return;
@@ -896,10 +911,32 @@ namespace sw
         (void)_pOwnedDataPreload->update( {}, listPath ); // 첫 부름이 목록을 정한다
     }
 
-    void MinigameSubsystem::update()
+    bool MinigameSubsystem::Activation::prepareOwnedData( string_view name )
+    {
+        if ( DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() )
+            return true;
+        const bool bOtherLoading = _preloadMinigame.empty() == false && _preloadMinigame != name && _pOwnedDataPreload->isReady() == false;
+        if ( bOtherLoading )
+            return false; // 관전과 맡긴 진입이 매 프레임 자리를 바꾸면 둘 다 끝나지 않는다 — 앞의 것을 다 읽고 바꾼다
+        preloadOwnedData( name );
+        return _preloadMinigame != name || _pOwnedDataPreload->isReady();
+    }
+
+    void MinigameSubsystem::Activation::updateOwnedDataPreload()
     {
         if ( _preloadMinigame.empty() == false )
-            (void)_pOwnedDataPreload->update( {}, {} ); // 들어가기는 기다리지 않는다 — 다 읽기 전에 들어가면 그 자리에서 읽는다
+            (void)_pOwnedDataPreload->update( {}, {} ); // 다 읽었는지는 `prepareOwnedData` 가 묻는다
+    }
+
+    void MinigameSubsystem::Activation::releaseOwnedData()
+    {
+        _pOwnedDataPreload->release();
+        _preloadMinigame.clear();
+    }
+
+    void MinigameSubsystem::update()
+    {
+        _pActivation->updateOwnedDataPreload(); // 읽기가 끝난 프레임에 아래의 관전 · 맡긴 진입이 들어간다
         // 되살린 씬의 결과를 먼저 알린다 — 앞 프레임에 되살린 오브젝트가 상태를 받고 시작한 뒤라 보상이 복원 값에 덮이지 않는다.
         deliverPendingResults();
         discardTopIfSubLevelFailed(); // 하위 레벨 맵은 비동기로 읽는다 — 읽지 못했으면 진입을 되돌린다
@@ -915,8 +952,8 @@ namespace sw
             _pendingLeave          = nullopt;
             (void)leave( pending._resultName, std::move( pending._listValue ) ); // 실패는 leave 가 알렸다
         }
-        if ( _pendingEnter.empty() )
-            return;
+        if ( _pendingEnter.empty() || _pActivation->prepareOwnedData( _pendingEnter ) == false )
+            return; // 없거나, 켤 카탈로그를 읽는 중이다
         const string                      name      = std::move( _pendingEnter );
         const optional<SubLevelPlacement> placement = _pendingPlacement;
         _pendingEnter.clear();
@@ -997,7 +1034,9 @@ namespace sw
     void MinigameSubsystem::onSceneLoadRequested( const string& scenePath, SceneLoadType type, const TaskFuture<SceneHandle>& /*future*/ )
     {
         if ( type != SceneLoadType::Travel || _bRequestingScene == SW_TRUE )
-            return; // 도구가 연 씬이거나 이 흐름의 요청이다
+            return;            // 도구가 연 씬이거나 이 흐름의 요청이다
+        _pendingEnter.clear(); // 읽기를 기다리던 진입은 떠나는 씬의 트리거 · 자리다
+        _pendingPlacement      = nullopt;
         const bool bInMinigame = _stack.isEmpty() == false || isLeaving() || isObserving();
         if ( bInMinigame )
             clearForOutsideTravel( scenePath );
@@ -1370,6 +1409,8 @@ namespace sw
             SubLevelState state{ SubLevelState::Loading };
             if ( subLevels.tryGetSubLevelState( listEntry[index]._name, state ) )
                 break; // 같은 이름의 앞 것을 내리는 중이다 — 다음 갱신에 세운다
+            if ( _activation.prepareOwnedData( listEntry[index]._name ) == false )
+                break; // 켤 카탈로그를 읽는 중이다 — 서버는 준비 한도까지 기다린다
             enterObserved( scene, listEntry[index] );
         }
         for ( size_t index = 0; index < _listObserved.size(); ++index )

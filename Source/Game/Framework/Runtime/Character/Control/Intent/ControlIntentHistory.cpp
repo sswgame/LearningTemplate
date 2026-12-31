@@ -9,6 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 #include "Engine/World/Replay/ReplayFile.h"
 
 namespace sw
@@ -168,12 +169,15 @@ namespace sw
         return {};
     }
 
-    expected<void> ControlIntentHistory::loadFromAsset( const AssetID& assetID )
+    bool ControlIntentHistory::loadFromAsset( const AssetID& assetID )
     {
-        vector<uint8> bytes;
-        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) == false )
-            return unexpected( Error{ Error::Type::NotFound, "the intent recording could not be read", assetID.view() } );
-        return loadFromBytes( bytes, assetID.view() );
+        vector<uint8>  bytes;
+        expected<void> loaded = unexpected( Error{ Error::Type::NotFound, "the intent recording could not be read", assetID.view() } );
+        if ( AssetIO::readBinaryAsset( assetID, ByteRange::whole(), bytes ) )
+            loaded = loadFromBytes( bytes, assetID.view() );
+        if ( loaded.has_value() == false )
+            SW_LOG_ERROR_ID( "ControlIntentHistory.NotLoaded", "의도 기록 에셋을 읽지 못했다: %#", loaded.error() );
+        return loaded.has_value();
     }
 
     expected<void> ControlIntentHistory::loadFromBytes( const vector<uint8>& bytes, string_view label )
@@ -232,4 +236,6 @@ namespace sw
         const uint32 ringOldestTick = track._ring.computeOldest();
         return ringOldestTick > track._firstTick ? ringOldestTick : track._firstTick;
     }
+
+    SW_MODULE_SHARED_ASSET_CACHE( ControlIntentHistory, ControlIntentHistory, SW_GAME_API, ControlIntentHistory::kAssetType.withLoader( AssetTypeLoader::of<ControlIntentHistory>( MemoryTag::Game ) ) );
 } // namespace sw

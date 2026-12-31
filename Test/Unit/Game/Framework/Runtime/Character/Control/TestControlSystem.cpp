@@ -1,11 +1,14 @@
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -14,6 +17,8 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Replay/ReplayFile.h"
+#include "Engine/World/Scene/SceneContentPreload.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Character/Control/AutoPlayPossession.h"
@@ -31,6 +36,9 @@
 #include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -1067,6 +1075,40 @@ SW_TEST_CASE( IntentPlaybackTest, UnreadableBytesReportAnError )
     SW_EXPECT_FALSE( loaded.error().message().empty() );
     SW_EXPECT_TRUE( loaded.error().detail().find( "garbage.swintent" ) != string_view::npos );
     SW_EXPECT_EQUAL( 0, history.getTrackCount() );
+}
+
+/**
+ * @brief [IntentPlaybackTest] 조종자의 트랙 칸은 공유 캐시 종류라 미리 읽기가 붙들고, 시작한 조종자가 그 기록을 튼다
+ * @details 음성 대조: 칸이 경로 글(`DataPath`)이던 때는 미리 읽기가 바이트만 읽고 버려, 플레이 중 스폰한 조종자의 `onBeginPlay` 가 게임 스레드에서 다시 읽었다.
+ */
+SW_TEST_CASE( IntentPlaybackTest, PreloadHoldsTheTrackFileOfAController )
+{
+    const test::ScopedScratchDomain       domain;
+    const string                          trackID = test::ScopedScratchDomain::makeID( "hero.swreplay" ).str();
+    ControlIntentHistory                  history;
+    const TComponentHandle<PawnComponent> recordedPawn{};
+    history.record( 0, recordedPawn, hashed_string( "Hero" ), ControlSystemFixture::makeMove( 1.0f ) );
+    ReplayFile file{ 1 };
+    SW_REQUIRE_TRUE( ReplayRecorder::appendIntentHistory( history, file ) );
+    SW_REQUIRE_TRUE( file.writeFile( domain.makeDiskPath( "hero.swreplay" ) ).has_value() );
+
+    const AssetCacheBase* const pCache = engine::EngineScopeUtil::getSubsystem<AssetManager>().getCacheRegistry().findAssetCache( SharedAssetCache<ControlIntentHistory>::kAssetTypeName );
+    SW_REQUIRE_TRUE( pCache != nullptr );
+    SW_REQUIRE_FALSE( pCache->isCached( trackID ) );
+    SceneContentPreload preload;
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&]()
+    { return preload.update( {}, { trackID } ); } ) );
+    SW_EXPECT_TRUE( pCache->isCached( trackID ) );
+
+    GameObjectManager               manager;
+    PawnComponent* const            pPawn       = manager.createGameObject( hashed_string( "Hero" ) )->addComponent<PawnComponent>();
+    IntentTrackControllerComponent* pController = manager.createGameObject( hashed_string( "Track" ) )->addComponent<IntentTrackControllerComponent>();
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pController, "_trackFile", trackID ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pController, "_trackName", "Hero" ) );
+    manager.beginPlay();
+    pController->possess( *pPawn );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_EQUAL( 1.0f, pPawn->getIntent()._move._y );
 }
 
 /** @brief [ControlSystemTest] 바라보던 쪽은 상태에 실리고 다시 빙의한 조종자가 잇는다 — 불러온 플레이어가 늘 같은 쪽을 보지 않는다 */

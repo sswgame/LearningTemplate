@@ -9,7 +9,7 @@
     "*/retargeted/*"
   ],
   "_listImportedFolder": [
-    { "_folder": "models", "_listSourceExtension": [ ".glb", ".gltf", ".vrm" ], "_listOutputSuffix": [ ".mesh", ".material", ".skeleton.xml", ".animset.xml", ".animclip", ".prefab.xml", ".fracture", ".dds" ], "_bGeneratedReferrers": true,
+    { "_folder": "models", "_listSourceExtension": [ ".glb", ".gltf", ".vrm" ], "_listOutputSuffix": [ ".mesh", ".material", ".skeleton.xml", ".animset.xml", ".animclip", ".prefab.xml", ".fracture", ".meshcollision", ".dds" ], "_bGeneratedReferrers": true,
       "_listFormatFolder": [
         { "_suffix": ".animclip", "_folder": "animation" },
         { "_suffix": ".material", "_folder": "materials" },

@@ -23,7 +23,6 @@
 #include "Core/Spatial/SpatialHashGrid2D.h"
 
 #include "Engine/World/Physics/Collision/PhysicsContactTracker.h"
-#include "Engine/World/Physics/Collision/PhysicsMeshShapeCache.h"
 #include "Engine/World/Physics/Collision/PhysicsPairFilter.h"
 #include "Engine/World/Physics/IPhysicsScene.h"
 #include "Engine/World/Physics/Jolt/JoltSoftBodyManager.h"
@@ -50,6 +49,7 @@ namespace sw
 {
     class IPhysicsDebugRenderer;
     class JoltJobManager;
+    struct MeshCollisionAsset;
 
     /** @brief 바디 하나의 엔진 기록입니다(`JoltPhysicsScene` 의 바디 표). */
     struct JoltBodyRecord : PhysicsBodyRecord<PhysicsDimension3D>
@@ -662,8 +662,8 @@ namespace sw
             {
                 Record        _record;
                 hashed_string _material; ///< 셰이프가 재질을 지정하지 않았을 때의 재질
-                /// 셰이프마다 읽은 메시 기하다(점을 직접 적었으면 빈 값). 메시를 다시 읽으면 주소가 달라 새로 쿡하고, 여기서 쥐고 있어 옛 주소가 다시 쓰이지 않는다.
-                vector<shared_ptr<const PhysicsMeshShapeCache::ShapeGeometry::MeshData>> _listMeshData;
+                /// 셰이프마다 읽은 충돌 에셋이다(점을 직접 적었으면 빈 값). 에셋을 다시 읽으면 주소가 달라 새로 쿡하고, 여기서 쥐고 있어 옛 주소가 다시 쓰이지 않는다.
+                vector<shared_ptr<const MeshCollisionAsset>> _listMeshData;
             };
 
             /** @brief 셰이프 하나를 로컬 위치와 회전 없이 만듭니다. */

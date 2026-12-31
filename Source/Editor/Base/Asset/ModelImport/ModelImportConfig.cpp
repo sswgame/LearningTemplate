@@ -21,6 +21,7 @@
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/Data/Serialization/Reference/AssetMeta.h"
 #include "Engine/World/Destruction/FractureSettings.h"
+#include "Engine/World/Physics/Collision/MeshCollisionAsset.h"
 
 #include "sw/config/ConfigConstants.h"
 
@@ -77,6 +78,8 @@ namespace sw::editor
             text += ";materials=0"; // 켠 값(기본)은 섞지 않는다 — 이 칸이 생기기 전의 스탬프가 그대로 맞는다
         if ( _bPartialSkeleton == SW_TRUE )
             text += ";partial=1"; // 끈 값(기본)은 섞지 않는다
+        if ( _bMeshCollision == SW_TRUE )
+            StringBuilder<>::appendFormatTo( text, ";collision=%#", MeshCollisionAsset::kVersion ); // 끈 값(기본)은 섞지 않는다
         text += ";codec=";
         appendHashField( text, _animationCodec );
         text += ";root=";

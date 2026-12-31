@@ -71,6 +71,7 @@ Content/**/*.dds filter=lfs diff=lfs merge=lfs -text
 Content/**/*.mesh filter=lfs diff=lfs merge=lfs -text
 Content/**/*.animclip filter=lfs diff=lfs merge=lfs -text
 Content/**/*.fracture filter=lfs diff=lfs merge=lfs -text
+Content/**/*.meshcollision filter=lfs diff=lfs merge=lfs -text
 Content/**/*.heightfield filter=lfs diff=lfs merge=lfs -text
 Content/**/*.layerweights filter=lfs diff=lfs merge=lfs -text
 Content/**/*.groom filter=lfs diff=lfs merge=lfs -text

@@ -65,8 +65,6 @@ namespace sw
      * @details 캐시는 에셋 매니저가 내장 캐시로 만들어 소유하고(정적 창구는 `engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MeshCache>()` 의 상태를 쓴다) 마지막 사용자가 놓은 메시를 유예 프레임 동안 더 쥡니다(`AssetRetention::Lingering`).
      *          그 뒤 `collectUnused` 가 놓고, 디바이스를 떼거나 바꿀 때는 바로 놓아 GPU 자원이 남지 않습니다. 같은 경로는 같은 `Mesh` 이므로
      *          배치 키(메시 포인터)가 갈라지지 않습니다. 씬 로드 워커에서 불러도 됩니다(내부에서 잠급니다).
-     *
-     *          메시를 다시 읽거나 비우면 엔진 범위의 `IMeshDerivedCache` 를 불러, 메시에서 기하를 만든 위 층 캐시(물리 셰이프)도 비우게 합니다.
      */
     REFLECT( DevReflect )
     class SW_API MeshCache final : public AssetCacheBase
@@ -128,7 +126,7 @@ namespace sw
         const utf8* getAssetTypeName() const override { return kAssetTypeName; }
         /** @brief 그 경로의 메시가 사용 중이면 true 입니다. */
         bool isCached( string_view relativePath ) const override;
-        /** @brief 사용 중이면 제자리에서 다시 읽습니다(`reloadShared`). 물리 셰이프 캐시는 사용 중인 메시가 없어도 비웁니다(다음 셰이프가 새 정점을 읽습니다). */
+        /** @brief 사용 중이면 제자리에서 다시 읽습니다(`reloadShared`). */
         [[nodiscard]] ReloadResult reload( const AssetID& assetID ) const;
         /** @brief 지금 보관 중인 메시 수입니다(놓인 채 유예 중인 것 포함). */
         size_t getCachedCount() const override;
@@ -137,7 +135,7 @@ namespace sw
         void   dropRetention() override;
         /** @brief 쥔 에셋마다 한 줄입니다(`AssetCacheBase::collectMemoryEntries`). */
         void collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const override;
-        /** @brief 캐시와 경고 기록, 물리 셰이프 캐시를 비웁니다. 사용 중인 메시는 그대로이고, 다음 요청은 파일을 새로 읽습니다. */
+        /** @brief 캐시와 경고 기록을 비웁니다. 사용 중인 메시는 그대로이고, 다음 요청은 파일을 새로 읽습니다. */
         void clear() override;
         /** @brief `.mesh` 경로면 `request` 의 로드 작업(곧 메시)을 토큰 겸 로드로 내줍니다. 아니면 빈 토큰입니다. */
         AssetPin pinAsset( string_view relativePath ) override;
@@ -155,8 +153,6 @@ namespace sw
     private:
         /** @brief `request` 와 `load` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(동기 API 는 이 자리에서 읽는다 — `TaskExecutionThread`). */
         static MeshHandle requestWith( string_view path, MeshCPUAccess cpuAccess, TaskExecutionThread placement );
-        /** @brief 메시에서 기하를 만든 위 층 캐시(엔진 범위의 `IMeshDerivedCache`)를 비웁니다. 걸린 것이 없으면(물리 없는 실행) 할 일이 없다. */
-        static void invalidateDerivedCaches();
 
         unique_ptr<State> _pState;
     };
