@@ -9,6 +9,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 
@@ -294,17 +295,28 @@ namespace sw
         const float3 absoluteOrigin = _worldOrigin.toAbsolute( origin );
         const size_t base           = _listVertex.size();
         const uint32 cellPerRow     = resolution - 1;
-        for ( uint32 sampleZ = 0; sampleZ < resolution; ++sampleZ )
+        // 지형 하나가 정점 수십만이다. 크기를 한 번에 잡고 제 칸에 바로 쓴다(`resize` 도 두 배씩 자라 입력 수에 제곱이 되지 않는다).
+        // 본문은 높이(읽기)만 보고 제 정점 칸에만 쓴다.
+        _listVertex.resize( base + static_cast<size_t>( sampleCount ) );
+        EngineThreadAccess::parallelFor( span<float3>( _listVertex ).subspan( base, static_cast<size_t>( sampleCount ) ), ParallelSchedule::byCost(), [&]( uint32 sampleIndex, float3& outVertex )
         {
-            for ( uint32 sampleX = 0; sampleX < resolution; ++sampleX )
-            {
-                _listVertex.push_back( float3{ absoluteOrigin._x + static_cast<float32>( sampleX ) * cellSize._x, pHeight[static_cast<size_t>( sampleZ ) * resolution + sampleX],
-                                               absoluteOrigin._z + static_cast<float32>( sampleZ ) * cellSize._y } );
-            }
-        }
+            outVertex = float3{ absoluteOrigin._x + static_cast<float32>( sampleIndex % resolution ) * cellSize._x, pHeight[sampleIndex],
+                                absoluteOrigin._z + static_cast<float32>( sampleIndex / resolution ) * cellSize._y };
+        } );
         if ( commitVerticesFrom( base, "heightfield" ) == false )
             return false;
-        const uint32 base32 = static_cast<uint32>( base );
+        const uint32 base32    = static_cast<uint32>( base );
+        const size_t cellCount = static_cast<size_t>( cellPerRow ) * cellPerRow;
+        size_t       holeCount = 0;
+        for ( size_t cellIndex = 0; pHoleCell != nullptr && cellIndex < cellCount; ++cellIndex )
+        {
+            holeCount += pHoleCell[cellIndex] != 0 ? 1u : 0u;
+        }
+        const size_t addedTriangleCount = ( cellCount - holeCount ) * 2;
+        const size_t indexBase          = _listIndex.size();
+        VectorUtil::resizeForOverwrite( _listIndex, indexBase + addedTriangleCount * 3 );
+        _listTriangleArea.resize( _listTriangleArea.size() + addedTriangleCount, area );
+        uint32* pIndex = _listIndex.data() + indexBase;
         // 윗면이 +Y 를 보게 감는다(addBox 의 윗면과 같은 순서) — 베이크하는 쪽이 법선으로 경사를 측정한다.
         for ( uint32 cellZ = 0; cellZ < cellPerRow; ++cellZ )
         {
@@ -316,14 +328,13 @@ namespace sw
                 const uint32 corner10 = corner00 + 1;
                 const uint32 corner01 = corner00 + resolution;
                 const uint32 corner11 = corner01 + 1;
-                _listIndex.push_back( corner00 );
-                _listIndex.push_back( corner01 );
-                _listIndex.push_back( corner11 );
-                _listTriangleArea.push_back( area );
-                _listIndex.push_back( corner00 );
-                _listIndex.push_back( corner11 );
-                _listIndex.push_back( corner10 );
-                _listTriangleArea.push_back( area );
+                pIndex[0]             = corner00;
+                pIndex[1]             = corner01;
+                pIndex[2]             = corner11;
+                pIndex[3]             = corner00;
+                pIndex[4]             = corner11;
+                pIndex[5]             = corner10;
+                pIndex += 6;
             }
         }
         return true;

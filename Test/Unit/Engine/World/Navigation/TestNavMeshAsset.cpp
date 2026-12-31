@@ -535,6 +535,52 @@ SW_TEST_CASE( NavMeshAssetTest, NonFiniteOrBadIndexInputIsLeftOut )
     SW_EXPECT_EQUAL( triangleCount, static_cast<uint32>( listTriangle.size() ) );
 }
 
+/** @brief [NavMeshAssetTest] 구멍 있는 높이판을 다른 입력 뒤에 더해도 정점 · 번호 · 영역의 차례가 셀마다 삼각형 둘씩 넣은 것과 같다(쿠킹본의 입력 해시가 이 차례를 본다) */
+SW_TEST_CASE( NavMeshAssetTest, HeightfieldWithHolesKeepsTheCellOrder )
+{
+    constexpr uint32 kResolution = 4;
+    constexpr uint32 kCellPerRow = kResolution - 1;
+    constexpr uint8  kArea       = 2;
+    float32          arrHeight[kResolution * kResolution]{};
+    for ( uint32 sampleIndex = 0; sampleIndex < kResolution * kResolution; ++sampleIndex )
+    {
+        arrHeight[sampleIndex] = static_cast<float32>( sampleIndex ) * 0.25f;
+    }
+    uint8 arrHole[kCellPerRow * kCellPerRow]{};
+    arrHole[0] = 1;
+    arrHole[5] = 1;
+    NavMeshGeometry geometry;
+    SW_REQUIRE_TRUE( geometry.addBox( float3{ 1.0f, 1.0f, 1.0f }, float4x4{}, 0 ) );
+    const size_t   vertexBase = geometry.getVertices().size();
+    vector<uint32> listIndex  = geometry.getIndices();
+    vector<uint8>  listArea   = geometry.getTriangleAreas();
+    SW_REQUIRE_TRUE( geometry.addHeightfield( arrHeight, kResolution, float3{ 10.0f, 0.0f, -4.0f }, float2{ 2.0f, 3.0f }, arrHole, kArea ) );
+
+    SW_REQUIRE_EQUAL( vertexBase + kResolution * kResolution, geometry.getVertices().size() );
+    for ( uint32 sampleIndex = 0; sampleIndex < kResolution * kResolution; ++sampleIndex )
+    {
+        const float3& vertex = geometry.getVertices()[vertexBase + sampleIndex];
+        SW_EXPECT_NEAR( 10.0f + static_cast<float32>( sampleIndex % kResolution ) * 2.0f, vertex._x, 0.0f );
+        SW_EXPECT_NEAR( arrHeight[sampleIndex], vertex._y, 0.0f );
+        SW_EXPECT_NEAR( -4.0f + static_cast<float32>( sampleIndex / kResolution ) * 3.0f, vertex._z, 0.0f );
+    }
+    for ( uint32 cellIndex = 0; cellIndex < kCellPerRow * kCellPerRow; ++cellIndex )
+    {
+        if ( arrHole[cellIndex] != 0 )
+            continue;
+        const uint32 corner00 = static_cast<uint32>( vertexBase ) + cellIndex / kCellPerRow * kResolution + cellIndex % kCellPerRow;
+        const uint32 corner01 = corner00 + kResolution;
+        for ( const uint32 corner : { corner00, corner01, corner01 + 1, corner00, corner01 + 1, corner00 + 1 } )
+        {
+            listIndex.push_back( corner );
+        }
+        listArea.push_back( kArea );
+        listArea.push_back( kArea );
+    }
+    SW_EXPECT_TRUE( listIndex == geometry.getIndices() );
+    SW_EXPECT_TRUE( listArea == geometry.getTriangleAreas() );
+}
+
 /** @brief [NavMeshAssetTest] 메시 정점(위치 뒤에 노멀 · UV · 색이 붙은 구조체)은 건너 읽어 위치만 읽고, 입력을 여럿 이어 더해도 경계가 모든 점을 덮는다 */
 SW_TEST_CASE( NavMeshAssetTest, StridedPointsReadPositionOnly )
 {
