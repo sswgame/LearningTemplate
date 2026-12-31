@@ -2,7 +2,6 @@
 
 #include "Engine/Data/Content/ContentHash.h"
 
-#include "Core/File/ProcessRoots.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
@@ -88,16 +87,17 @@ namespace sw
         engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>().clear();
     }
 
-    uint64 ContentHash::getWriteSerial()
+    uint64 ContentHash::getWriteSerial( string_view extension )
     {
-        return engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>().getWriteSerial();
+        return engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>().getWriteSerial( extension );
     }
 
     ContentHashCacheSubsystem::ContentHashCacheSubsystem()
         : _mutex{}
         , _mapEntry{}
         , _writeSerial{ 0 }
-        , _sourceWriteSerial{ 0 }
+        , _commonWriteSerial{ 0 }
+        , _mapExtensionWriteSerial{}
         , _cachePath{}
         , _writeListener{ this, &ContentHashInternal::recordOwnWrite }
         , _writeListenerRegistration{}
@@ -160,22 +160,25 @@ namespace sw
         return hash;
     }
 
-    uint64 ContentHashCacheSubsystem::getWriteSerial() const
+    uint64 ContentHashCacheSubsystem::getWriteSerial( string_view extension ) const
     {
         scoped_lock<mutex> lock{ _mutex };
-        return _sourceWriteSerial;
+        const auto         iter = _mapExtensionWriteSerial.find( string( extension ) );
+        return _commonWriteSerial + ( iter != _mapExtensionWriteSerial.end() ? iter->second : 0 );
     }
 
     void ContentHashCacheSubsystem::recordOwnWrite( const AbsolutePath& filePath )
     {
         const string       key = makeKey( filePath.str() );
+        string             extension{ PathUtil::getExtension( key ) };
         FileStat           fileStat{};
-        const bool         bFile    = FileUtil::tryGetFileStat( filePath, fileStat );
-        const bool         bDerived = PathUtil::isPathUnderRoot( ProcessRoots::get()._cache.str(), filePath.str(), RootInclusion::IncludeRoot );
+        const bool         bFile = FileUtil::tryGetFileStat( filePath, fileStat );
         scoped_lock<mutex> lock{ _mutex };
         ++_writeSerial;
-        if ( bDerived == false )
-            ++_sourceWriteSerial;
+        if ( extension.empty() )
+            ++_commonWriteSerial;
+        else
+            ++_mapExtensionWriteSerial[std::move( extension )];
         if ( bFile )
             _mapEntry[key] = Entry{ fileStat, 0, _writeSerial }; // 해시는 다음 조회가 읽어 채운다(쓰는 길에서 해시하지 않는다 — 수십 MB 팩도 이 길로 쓴다)
         else
@@ -247,7 +250,7 @@ namespace sw
         scoped_lock<mutex> lock{ _mutex };
         _mapEntry = unordered_map<string, Entry>{};
         ++_writeSerial;
-        ++_sourceWriteSerial; // "전부 다시 본다"(수동 리로드)는 해시를 기억해 둔 쪽(`ShaderCompileSession`)도 버리게 한다 — 바깥 편집기가 고친 헤더를 시간 창 안에서도 곧바로 본다
+        ++_commonWriteSerial; // "전부 다시 본다"(수동 리로드)는 해시를 기억해 둔 쪽(`ShaderCompileSession`)도 버리게 한다 — 바깥 편집기가 고친 헤더는 이때 보인다
     }
 
     // 파일 내용 해시 캐시 — 셰이더 컴파일 · 쿠킹이 워커에서 묻는다.

@@ -18,7 +18,7 @@ namespace sw
      * @class ShaderCompileSession
      * @brief 묶음 동안 소스 파일은 바뀌지 않는다고 보고 파일마다 한 번만 읽고 해시합니다. 변형 수만 개가 같은 헤더 25 개와 없는 후보를 저마다 열고 해시하던 일을 파일마다 한 번으로 줄입니다.
      * @details 유니티 캐싱 전처리기(include 를 한 번 읽어 변형이 함께 쓴다)와 언리얼 셰이더 컴파일의 include 글 캐시(`GetShaderFileHash` · `LoadShaderSourceFile`)가 같은 자리다.
-     *          실행 중 컴파일 공급자(`RuntimeShaderBytecodeProvider`)는 세션을 시간 창(`kSessionSpan`) 동안만 들고, 이 프로세스가 파생물이 아닌 파일을 쓰면(`ContentHash::getWriteSerial`) 곧바로 새로 짓는다
+     *          실행 중 컴파일 공급자(`RuntimeShaderBytecodeProvider`)는 세션을 이 프로세스가 셰이더 소스를 쓰거나 수동 리로드할 때까지 들고, 그때 새로 짓는다(`ContentHash::getWriteSerial`)
      *          — 메모리 적중 판정과 DDC 적중 로드가 쓰고, 컴파일(빗나감)은 세션 없이 디스크를 새로 본다. 여러 워커가 동시에 부른다.
      */
     class SW_API ShaderCompileSession
@@ -30,7 +30,7 @@ namespace sw
 
         /** @brief 소스 해석기입니다(include 를 묶음의 표로 읽는다). include 루트를 풀지 못했으면 nullptr 이고 오류는 만들 때 남았습니다. */
         [[nodiscard]] const shared_ptr<const ShaderSourceResolver>& getResolver() const { return _pResolver; }
-        /** @brief @p source 를 풉니다(`ShaderSourceResolver::resolve` 를 소스마다 한 번). 해석기가 있을 때만 부릅니다. 표가 든 답을 함께 쥐어 돌려준다(변형마다 경로 목록을 복사하지 않는다). */
+        /** @brief @p source 를 풉니다(`ShaderSourceResolver::resolve` 를 소스마다 한 번). 해석기가 있을 때만 부릅니다. 표가 든 답을 함께 쥐어 돌려준다(변형마다 경로 목록을 복사하지 않는다). 찾지 못한 답은 기억하지 않는다. */
         [[nodiscard]] shared_ptr<const expected<ShaderCompileInput>> resolve( const ShaderSourceID& source );
         /** @brief `ShaderIncludeResolver::validateNoShadowedHeaders` 를 폴더마다 한 번 부른 결과입니다. 해석기가 있을 때만 부릅니다. */
         [[nodiscard]] bool validateNoShadowedHeaders( const DiskPath& shadersFolder, vector<string>& outListProblem );

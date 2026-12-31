@@ -9,6 +9,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
+#include "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompileClaims.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompileSession.h"
@@ -27,6 +28,12 @@ namespace sw
             failedResult._bSuccess     = false;
             failedResult._errorMessage = std::move( errorMessage );
             return failedResult;
+        }
+
+        /** @brief 이 프로세스가 셰이더 소스를 쓴 횟수입니다. 셰이더 기록의 입력은 원본과 include 조각뿐이다. */
+        uint64 getShaderSourceWriteSerial()
+        {
+            return ContentHash::getWriteSerial( ShaderSourceAsset::kFileSuffix ) + ContentHash::getWriteSerial( ShaderIncludeAsset::kFileSuffix );
         }
     } // namespace
 
@@ -79,12 +86,10 @@ namespace sw
         return nullptr;
     }
 
-    RuntimeShaderBytecodeProvider::RuntimeShaderBytecodeProvider( Duration sessionSpan )
+    RuntimeShaderBytecodeProvider::RuntimeShaderBytecodeProvider()
         : _pClaims{ make_unique<ShaderCompileClaims>() }
-        , _sessionSpan{ sessionSpan }
         , _sessionMutex{}
         , _pSession{}
-        , _sessionAge{}
         , _sessionWriteSerial{ 0 }
         , _reflectionMutex{}
         , _mapReflectionByBytecode{}
@@ -95,13 +100,13 @@ namespace sw
 
     bool RuntimeShaderBytecodeProvider::isSessionUsable( uint64 writeSerial ) const
     {
-        return _pSession != nullptr && _sessionWriteSerial == writeSerial && _sessionAge.getElapsed() < _sessionSpan;
+        return _pSession != nullptr && _sessionWriteSerial == writeSerial;
     }
 
     shared_ptr<ShaderCompileSession> RuntimeShaderBytecodeProvider::getOrCreateSession() const
     {
         // 쓰기 횟수는 세션을 짓기 전에 읽는다 — 그 뒤의 쓰기는 다음 호출이 낡음으로 본다.
-        const uint64 writeSerial = ContentHash::getWriteSerial();
+        const uint64 writeSerial = getShaderSourceWriteSerial();
         {
             scoped_lock<mutex> lock{ _sessionMutex };
             if ( isSessionUsable( writeSerial ) )
@@ -114,7 +119,6 @@ namespace sw
             return _pSession;
         _pSession           = std::move( pFresh );
         _sessionWriteSerial = writeSerial;
-        _sessionAge.restart();
         return _pSession;
     }
 

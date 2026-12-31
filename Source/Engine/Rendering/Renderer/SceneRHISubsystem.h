@@ -5,6 +5,8 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -14,6 +16,7 @@
 namespace sw
 {
     class IRHIDevice;
+    class Mesh;
     class RHISubsystem;
 
     /**
@@ -61,7 +64,8 @@ namespace sw
         };
 
     private:
-        const RHISubsystem& _rhiSubsystem;
-        SceneRenderBinding  _renderBinding;
+        const RHISubsystem&      _rhiSubsystem;
+        SceneRenderBinding       _renderBinding;
+        vector<shared_ptr<Mesh>> _listBuiltinMesh; ///< 장치가 붙어 있는 동안 쥐는 내장 도형 전부다. 로드 태스크가 채우고, 종료가 그 태스크를 기다린 뒤에만 만진다
     };
 } // namespace sw

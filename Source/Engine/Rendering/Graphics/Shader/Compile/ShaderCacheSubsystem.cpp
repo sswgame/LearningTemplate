@@ -17,6 +17,7 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/IShaderBytecodeProvider.h"
@@ -77,7 +78,7 @@ namespace sw
         _bLiveDebugCodegen      = RenderDiagnostics::get()._bShaderDebugCodegen == SW_TRUE ? SW_TRUE : SW_FALSE;
         const bool bCooked      = AssetIO::getContentSource() == ContentSource::Cooked;
         const bool bInitialized = bCooked ? initializeWithProvider( make_unique<CookedShaderBytecodeProvider>() )
-                                          : initializeWithProvider( make_unique<RuntimeShaderBytecodeProvider>( RuntimeShaderBytecodeProvider::kSessionSpan ) );
+                                          : initializeWithProvider( make_unique<RuntimeShaderBytecodeProvider>() );
         if ( bInitialized == false )
             return false;
         // 셰이더에 들어가는 설정 값은 여기(기동 스레드)와 다시 읽기 알림(게임 스레드)에서만 뜬다 — 컴파일 워커는 요청에 실린 사본만 본다.
@@ -197,7 +198,7 @@ namespace sw
 
     shared_ptr<const ShaderCompileResult> ShaderCacheSubsystem::getOrCompile( const ShaderCompileDesc& desc )
     {
-        // 메모리 적중은 로드 작업을 만들지 않고 이 자리에서 답한다. 판정은 로드 단계와 같다(공급자의 isCurrent). 예전에는 적중에도 작업 생성 · 동기 로드 구간(GT.Load.sync)을 지나
+        // 메모리 적중은 로드 작업을 만들지 않고 이 자리에서 답한다. 판정은 로드 단계와 같다(공급자의 isCurrent). 예전에는 적중에도 작업 생성 · 동기 로드 구간(`*.Load.sync`)을 지나
         // 실시간 정책의 머티리얼 리플렉션마다 Asset.Material.Upload 안에 겹쳐 잡혔다. 빗나가면 아래 로드 작업이 다시 보고 컴파일한다.
         {
             const string                          cacheKey = makeCacheKey( desc );
@@ -212,7 +213,7 @@ namespace sw
                     liveDesc = makeLiveCompileDescLocked( desc );
                 }
             }
-            if ( pCached != nullptr && takeMemoryHit( *pCached, liveDesc ) ) // 이 길은 `GT.Load.sync` 밖이다
+            if ( pCached != nullptr && takeMemoryHit( *pCached, liveDesc ) ) // 이 길은 동기 로드 구간(`*.Load.sync`) 밖이다
                 return pCached;
         }
         const Handle handle = requestWith( desc, TaskExecutionThread::CallingThread );
@@ -229,7 +230,7 @@ namespace sw
 
     bool ShaderCacheSubsystem::takeMemoryHit( const ShaderCompileResult& cached, const ShaderCompileDesc& liveDesc )
     {
-        // 동기 로드(`GT.Load.sync`) 안의 몫을 가른다 — 실행 중 컴파일의 적중 판정은 기록의 include 마다 파일을 찾고 도장을 본다.
+        // 동기 로드(`*.Load.sync`) 안의 몫을 가른다 — 셰이더 소스를 쓰거나 수동 리로드한 뒤의 첫 판정만 디스크를 본다(`RuntimeShaderBytecodeProvider`).
         SW_PROFILE_SCOPE( "Shader.memoryHitCheck" );
         if ( getProvider().isCurrent( cached, liveDesc ) == false )
             return false;
@@ -367,7 +368,8 @@ namespace sw
                 return result;
             // 실패한 컴파일은 DDC 에 남지 않으므로 다시 얻기는 소스를 다시 읽어 컴파일한다(고친 글이 전에 컴파일한 글이면 DDC 에 맞는다).
             SW_LOG_INFO_ID( "ShaderCacheSubsystem.RetryCompile", "Shader '%#' (%#): compiling again (retry)", liveDesc._source.c_str(), liveDesc._entryPoint.c_str() );
-            // 창의 "다시" 는 사용자가 시킨 컴파일이다.
+            // 창의 "다시" 는 사용자가 시킨 컴파일이다. 바깥 편집기에서 고친 글이라 기억해 둔 입력을 버리고 다시 본다(수동 리로드와 같다).
+            ContentHash::clearCache();
             const ShaderCompileKey* const pKey = findEditCompileKey();
             result                             = pKey != nullptr ? provider.compile( *pKey, liveDesc ) : provider.load( liveDesc );
         }

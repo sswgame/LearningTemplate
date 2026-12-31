@@ -4,6 +4,7 @@
 
 #include "Core/Concurrency/Futex.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/DevCallTable.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -111,13 +112,26 @@ namespace sw
         {
             // 동기 로드 공용 진입점이다(프리팹 · 머티리얼 · 텍스처 · 메시 · 셰이더의 `CallingThread` 요청이 모두 여기를 지난다).
             // 서비스가 묶이기 전(도구 · 테스트)에는 기록을 받는 쪽이 없어 계측 없이 읽는다. 플레이 중의 읽기는 바이트를 읽는 입구(`AssetIO`)가 알린다.
-            if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+            // 구간은 도는 스레드로 가른다 — 로드 워커도 머티리얼을 읽으며 셰이더를 이 길로 읽어, 이름 하나로 세면 워커의 시간이 게임 스레드의 멈춤으로 보였다.
+            if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
+            {
+                pOperation->runLoadIfUnclaimed();
+            }
+            else if ( engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().isMainThread() )
             {
                 SW_PROFILE_SCOPE( "GT.Load.sync" );
                 pOperation->runLoadIfUnclaimed();
-                return;
             }
-            pOperation->runLoadIfUnclaimed();
+            else if ( TaskSubsystem::isOnPoolWorkerThread() )
+            {
+                SW_PROFILE_SCOPE( "Job.Load.sync" );
+                pOperation->runLoadIfUnclaimed();
+            }
+            else
+            {
+                SW_PROFILE_SCOPE( "RT.Load.sync" ); // 렌더 스레드와 머티리얼 PSO 빌더 스레드
+                pOperation->runLoadIfUnclaimed();
+            }
             return;
         }
         engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().launchLoadJob( "AssetLoad", SW_DELEGATE_LAMBDA( TaskDelegate, [pOperation]()
