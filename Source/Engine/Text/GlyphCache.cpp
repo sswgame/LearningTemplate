@@ -8,8 +8,8 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -18,18 +18,34 @@
 
 namespace sw
 {
-    namespace
+    /** @brief 함께 굽는 글리프 묶음입니다. 태스크를 낸 뒤 태스크 그룹이 끝날 때까지는 워커만 만진다. */
+    struct GlyphCache::RasterBatch
     {
-        /** @brief 굽는 글리프 하나입니다. 윤곽은 부른 스레드가 채우고, 비트맵과 결과는 그 칸을 맡은 워커 하나만 쓴다. */
-        struct PendingGlyph
+        /** @brief 굽는 글리프 하나입니다. 윤곽은 캐시를 쓰는 스레드가 채우고, 비트맵과 결과는 그 칸을 맡은 워커 하나만 쓴다. */
+        struct Glyph
         {
+            uint64                    _key{ 0 };
             unique_ptr<IGlyphOutline> _outline{}; ///< 읽지 못했거나 페이지보다 크면 없습니다.
             SDFGlyphBitmap            _bitmap{};
             bool                      _bRasterized{ false };
 
             void rasterize() { _bRasterized = _outline != nullptr && _outline->rasterize( _bitmap ); }
         };
-    } // namespace
+
+        vector<Glyph>   _listGlyph{};
+        TaskGroupHandle _taskGroup{}; ///< 굽는 태스크입니다. 부른 스레드가 구웠으면 비어 있다.
+
+        /** @brief 배경 태스크의 몸입니다. 워커 하나로 차례로 굽는다 — 글리프 하나가 1 ms 를 넘어, 나눠 구우면 워커가 모두 묶여 프레임의 병렬 일이 그만큼 기다린다. */
+        void rasterizeInBackground()
+        {
+            SW_PROFILE_SCOPE( "Job.Text.RasterizeGlyphs" );
+            const ScopedMemoryTag memoryScope{ kMemoryTag };
+            for ( Glyph& glyph : _listGlyph )
+            {
+                glyph.rasterize();
+            }
+        }
+    };
 
     GlyphCache::GlyphCache( IFontRasterizer& rasterizer, GlyphFieldType type, const GlyphAtlasLayout& atlasLayout )
         : _rasterizer{ rasterizer }
@@ -43,10 +59,28 @@ namespace sw
         , _rasterBudget{}
         , _budgetFrameIndex{ constant::InvalidIndex::kUint64 }
         , _frameIndex{ 0 }
+        , _pPreparedBatch{}
+        , _listRasterBatch{}
+        , _uniquePending{}
         , _retainFrameCount{ atlasLayout._retainFrameCount }
         , _bCompactRequested{ SW_FALSE }
         , _bAtlasFullWarned{ SW_FALSE }
     {
+    }
+
+    GlyphCache::~GlyphCache()
+    {
+        waitRasterize(); // 태스크가 묶음을 쓴다
+    }
+
+    void GlyphCache::waitRasterize() const
+    {
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
+            return; // 작업 풀이 없으면 태스크도 없다
+        for ( const unique_ptr<RasterBatch>& batch : _listRasterBatch )
+        {
+            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( batch->_taskGroup, "GlyphRasterize" );
+        }
     }
 
     void GlyphCache::beginFrame()
@@ -58,6 +92,45 @@ namespace sw
             _bCompactRequested = SW_FALSE;
             compactStaleGlyphs( _frameIndex );
         }
+        launchPreparedBatch();
+        storeFinishedBatches();
+    }
+
+    void GlyphCache::launchPreparedBatch()
+    {
+        if ( _pPreparedBatch == nullptr )
+            return;
+        TaskSubsystem* const pTasks = findRasterizeTasks();
+        if ( pTasks != nullptr )
+        {
+            // 낮은 줄이라 프레임의 병렬 일이 먼저 돈다.
+            TaskHandle handle = pTasks->emplaceTask( "GlyphRasterize", SW_DELEGATE_METHOD( TaskDelegate, &RasterBatch::rasterizeInBackground, _pPreparedBatch.get() ) );
+            handle.setPriority( Priority::Low );
+            pTasks->addToTaskGroup( _pPreparedBatch->_taskGroup, handle, "GlyphRasterize" ); // 제출 전에 넣는다
+            handle.submit();
+        }
+        _listRasterBatch.push_back( std::move( _pPreparedBatch ) );
+    }
+
+    void GlyphCache::storeFinishedBatches()
+    {
+        VectorUtil::removeIf( _listRasterBatch, [this]( const unique_ptr<RasterBatch>& batch )
+        {
+            if ( batch->_taskGroup.isValid() && engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().isTaskGroupComplete( batch->_taskGroup ) == false )
+                return false;
+            storeBatch( *batch, _frameIndex ); // 자리가 없어 남은 글리프는 버린다. 압축 뒤의 조회가 다시 굽는다
+            for ( const RasterBatch::Glyph& glyph : batch->_listGlyph )
+            {
+                _uniquePending.erase( glyph._key );
+            }
+            return true;
+        } );
+    }
+
+    TaskSubsystem* GlyphCache::findRasterizeTasks()
+    {
+        TaskSubsystem* const pTasks = engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? &engine::EngineScopeUtil::getSubsystem<TaskSubsystem>() : nullptr;
+        return pTasks != nullptr && pTasks->getWorkerCount() > 0 ? pTasks : nullptr;
     }
 
     GlyphCache::Lookup GlyphCache::getOrCreateGlyph( FontFaceID face, uint32 glyphIndex, uint64 frameIndex )
@@ -109,58 +182,96 @@ namespace sw
 
     void GlyphCache::createMissing( span<const uint64> listKey, uint64 frameIndex )
     {
+        // 이번 프레임에 이미 자리가 없었으면 압축(다음 `beginFrame`)까지 래스터화해 봐야 버린다.
+        if ( listKey.empty() || _bCompactRequested == SW_TRUE )
+            return;
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
         if ( frameIndex != _budgetFrameIndex )
         {
             _budgetFrameIndex = frameIndex;
             _rasterBudget     = FrameTimeBudget::fromDuration( Duration::fromNanoseconds( _rasterBudgetNanoseconds ) );
         }
-        // 예산이 있으면 워커마다 하나씩 구울 만큼 끊는다 — 한 번에 넘기는 시간이 글리프 하나 굽는 시간쯤이다.
-        const size_t batchSize = _rasterBudget.isUnlimited() ? listKey.size() : EngineThreadAccess::getParallelScratchSlotCount();
-        for ( size_t start = 0; start < listKey.size(); start += batchSize )
+        if ( _rasterBudget.isUnlimited() )
+            rasterizeNow( listKey, frameIndex );
+        else
+            prepareRasterize( listKey );
+    }
+
+    void GlyphCache::rasterizeNow( span<const uint64> listKey, uint64 frameIndex )
+    {
+        RasterBatch batch{};
+        batch._listGlyph.resize( listKey.size() );
+        for ( size_t index = 0; index < listKey.size(); ++index )
         {
-            // 이번 프레임에 이미 자리가 없었으면 압축(다음 `beginFrame`)까지 래스터화해 봐야 버린다.
-            if ( _bCompactRequested == SW_TRUE || _rasterBudget.isExhausted() )
+            batch._listGlyph[index]._key     = listKey[index];
+            batch._listGlyph[index]._outline = loadOutline( listKey[index] );
+        }
+        // 본문은 제 칸의 윤곽을 읽고 제 칸에만 쓴다. 아틀라스와 표는 끝난 뒤 목록 순서로 고친다.
+        EngineThreadAccess::parallelFor( span<RasterBatch::Glyph>( batch._listGlyph ), ParallelSchedule::byCost(), []( uint32 /*index*/, RasterBatch::Glyph& glyph )
+        { glyph.rasterize(); } );
+        storeBatch( batch, frameIndex );
+    }
+
+    void GlyphCache::prepareRasterize( span<const uint64> listKey )
+    {
+        const bool bHasWorker = findRasterizeTasks() != nullptr;
+        for ( const uint64 key : listKey )
+        {
+            if ( _rasterBudget.isExhausted() )
                 return;
+            if ( ContainerUtil::contains( _uniquePending, key ) )
+                continue;
             _rasterBudget.start();
-            rasterizeAndAdd( listKey.subspan( start, MathUtil::min( batchSize, listKey.size() - start ) ), frameIndex );
+            RasterBatch::Glyph glyph{};
+            glyph._key     = key;
+            glyph._outline = loadOutline( key );
+            if ( glyph._outline == nullptr )
+            {
+                rememberFailure( key );
+            }
+            else
+            {
+                if ( bHasWorker == false )
+                    glyph.rasterize(); // 맡길 워커가 없다 — 굽는 시간도 예산에 센다
+                if ( _pPreparedBatch == nullptr )
+                    _pPreparedBatch = make_unique<RasterBatch>();
+                _pPreparedBatch->_listGlyph.push_back( std::move( glyph ) );
+                _uniquePending.insert( key );
+            }
             _rasterBudget.stop();
         }
     }
 
-    void GlyphCache::rasterizeAndAdd( span<const uint64> listKey, uint64 frameIndex )
+    unique_ptr<IGlyphOutline> GlyphCache::loadOutline( uint64 key )
+    {
+        const FontFaceID face{ static_cast<uint32>( key >> 32 ) };
+        const uint32     glyphIndex = static_cast<uint32>( key );
+        const uint32     margin     = ( _rasterParams._spreadPx + GlyphAtlas::kPadding ) * 2;
+        // 페이지에 들어가지 못할 윤곽은 굽기 전에 거른다. 윤곽 상자 + 거리 폭은 구운 비트맵보다 크지 않으므로(굽기는 화소로 올림한다) 여기서 걸리는 글리프는 `addRasterized` 의 검사에서도 걸린다.
+        const optional<float2> oversized = _rasterizer.findOversizedOutline( face, glyphIndex, _rasterParams._pixelSize, margin, _atlas.getPageSize() );
+        if ( oversized.has_value() )
+        {
+            SW_LOG_WARNING_ID( "GlyphCache.GlyphOutlineLargerThanAtlasPage", "[Text] 면 %# 의 글리프 %# 는 윤곽(%# x %# 래스터 픽셀)이 글리프 아틀라스 페이지(%#)보다 크다 - 굽지 않고 그리지 않는다",
+                               face.getValue(), glyphIndex, oversized->_x, oversized->_y, _atlas.getPageSize() );
+            return nullptr;
+        }
+        return _rasterizer.loadOutline( face, glyphIndex, _atlas.getFieldType(), _rasterParams );
+    }
+
+    void GlyphCache::storeBatch( const RasterBatch& batch, uint64 frameIndex )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
-        vector<PendingGlyph>  listPending;
-        listPending.resize( listKey.size() );
-        const uint32 margin = ( _rasterParams._spreadPx + GlyphAtlas::kPadding ) * 2;
-        for ( size_t index = 0; index < listKey.size(); ++index )
+        for ( const RasterBatch::Glyph& glyph : batch._listGlyph )
         {
-            const FontFaceID face{ static_cast<uint32>( listKey[index] >> 32 ) };
-            const uint32     glyphIndex = static_cast<uint32>( listKey[index] );
-            // 페이지에 들어가지 못할 윤곽은 굽기 전에 거른다. 윤곽 상자 + 거리 폭은 구운 비트맵보다 크지 않으므로(굽기는 화소로 올림한다) 여기서 걸리는 글리프는 `addRasterized` 의 검사에서도 걸린다.
-            const optional<float2> oversized = _rasterizer.findOversizedOutline( face, glyphIndex, _rasterParams._pixelSize, margin, _atlas.getPageSize() );
-            if ( oversized.has_value() )
+            if ( ContainerUtil::contains( _mapGlyph, glyph._key ) )
+                continue; // 굽는 사이에 예산이 풀려(결정적 실행) 그 자리에서 만들었다
+            if ( glyph._bRasterized == false )
             {
-                SW_LOG_WARNING_ID( "GlyphCache.GlyphOutlineLargerThanAtlasPage", "[Text] 면 %# 의 글리프 %# 는 윤곽(%# x %# 래스터 픽셀)이 글리프 아틀라스 페이지(%#)보다 크다 - 굽지 않고 그리지 않는다",
-                                   face.getValue(), glyphIndex, oversized->_x, oversized->_y, _atlas.getPageSize() );
-                continue;
-            }
-            listPending[index]._outline = _rasterizer.loadOutline( face, glyphIndex, _atlas.getFieldType(), _rasterParams );
-        }
-
-        // 본문은 제 칸의 윤곽을 읽고 제 칸에만 쓴다. 아틀라스와 표는 끝난 뒤 아래에서 목록 순서로 고친다.
-        EngineThreadAccess::parallelFor( span<PendingGlyph>( listPending ), ParallelSchedule::byCost(), []( uint32 /*index*/, PendingGlyph& pending )
-        { pending.rasterize(); } );
-
-        for ( size_t index = 0; index < listKey.size(); ++index )
-        {
-            if ( listPending[index]._bRasterized == false )
-            {
-                rememberFailure( listKey[index] );
+                rememberFailure( glyph._key );
                 continue;
             }
             SW_PROFILE_COUNT( "Text.GlyphsRasterized", 1 );
-            if ( addRasterized( listKey[index], listPending[index]._bitmap, frameIndex ) == false )
+            if ( addRasterized( glyph._key, glyph._bitmap, frameIndex ) == false )
             {
                 _bCompactRequested = SW_TRUE;
                 return;

@@ -8,14 +8,20 @@
  *          (감사 RN-14: 예전에는 이번 프레임에 아직 안 찾은 페이지를 프레임 중간에 통째로 비워, 지난 프레임에 쓰고 이번 프레임 뒤쪽에 다시 쓸 글리프까지
  *          매 프레임 다시 래스터화했다 — 한글처럼 글자 수가 많은 글에서 폭주. 페이지 중간 압축은 이번 프레임 보호가 페이지마다 번져 더 나빴다.
  *          언리얼 Slate 도 아틀라스가 차면 플러시를 요청해 다음 프레임 첫머리에 비운다 — Slate 는 통째로, 여기서는 최근 글리프를 옮겨 살린다.)
+ *
+ *          굽기: 거리장 하나가 1 ms 를 넘어, 시간 예산이 있으면(실제 플레이) 프레임은 윤곽만 읽고 굽기를 기다리지 않는다. 읽은 윤곽은 다음 `beginFrame` 이 낮은 줄의
+ *          태스크로 내고, 끝난 묶음은 그 뒤의 `beginFrame` 이 아틀라스와 표에 넣는다 — 새 글리프는 두 프레임쯤 뒤에 나타난다. 조회한 자리에서 태스크를 내지 않는 이유는
+ *          UI 그리기가 태스크라서다: 태스크 안에서 만든 태스크는 그 자식이 되어 그리기의 합류가 굽기까지 기다린다. 예산이 없으면(결정적 실행 · 테스트) 그 자리에서 굽는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryTag.h"
 
 #include "Engine/Base/Frame/FrameTimeBudget.h"
@@ -28,6 +34,8 @@
 namespace sw
 {
     class IFontRasterizer;
+    class IGlyphOutline;
+    class TaskSubsystem;
 
     /** @brief 아틀라스에 올린 글리프 하나입니다. */
     struct CachedGlyph
@@ -40,12 +48,12 @@ namespace sw
         uint64         _lastUsedFrame{ 0 };   ///< 마지막으로 찾은 프레임입니다(압축 때 옮겨 살릴지의 근거).
     };
 
-    /** @brief `GlyphCache::getOrCreateGlyph` 의 결과 상태입니다. 실패와 미룸을 가르는 것이 이유입니다 — 미룬 글리프는 다음 프레임에 다시 부르면 만들어지지만 실패는 그렇지 않습니다. */
+    /** @brief `GlyphCache::getOrCreateGlyph` 의 결과 상태입니다. 실패와 미룸을 가르는 것이 이유입니다 — 미룬 글리프는 다음 프레임들에 다시 부르면 나타나지만 실패는 그렇지 않습니다. */
     ENUM()
     enum class GlyphLookupStatus : uint8
     {
         Ready,    ///< 글리프가 표에 있다(`_pGlyph` 가 있다)
-        Deferred, ///< 이번 프레임의 래스터화 예산이 다 찼거나 아틀라스가 차 다음 프레임 첫머리에 압축한다. 글리프는 아직 없다 — 부른 쪽이 다음 프레임에 다시 그려야 한다
+        Deferred, ///< 배경에서 굽는 중이거나, 이번 프레임의 예산이 다 찼거나, 아틀라스가 차 다음 프레임 첫머리에 압축한다. 글리프는 아직 없다 — 부른 쪽이 다음 프레임에 다시 그려야 한다
         Failed,   ///< 래스터화 실패나 글리프가 아틀라스 페이지보다 크다(다시 불러도 같은 결과다)
     };
 
@@ -77,6 +85,8 @@ namespace sw
 
         /** @brief @p type 의 거리장으로 글리프를 만들어 @p atlasLayout 모양의 아틀라스에 올립니다(종류 · 모양은 만들 때 정해 바뀌지 않는다). */
         GlyphCache( IFontRasterizer& rasterizer, GlyphFieldType type, const GlyphAtlasLayout& atlasLayout );
+        /** @brief 배경에서 굽는 일을 기다립니다. 래스터라이저보다 먼저 없앤다. */
+        ~GlyphCache();
 
         GlyphCache( const GlyphCache& )            = delete;
         GlyphCache& operator=( const GlyphCache& ) = delete;
@@ -85,9 +95,11 @@ namespace sw
          * @brief 프레임 시계를 하나 올립니다. 엔진이 게임 프레임마다 정확히 한 번 부릅니다(`Engine::Frame::beginGlyphFrame`).
          * @details 래스터화 예산과 아틀라스 페이지 사용 표시가 쓰는 프레임 번호의 유일한 출처다. 프로파일러의 프레임 수는 프로파일러가 꺼지면 늘 0 이라
          *          예산이 되살아나지 않아 새 글리프가 영영 안 만들어졌다 — 켜고 끄는 시계에서 번호를 가져오지 않는다.
-         *          지난 프레임에 아틀라스가 찼으면 여기서 압축한다(파일 머리 참고).
+         *          지난 프레임에 아틀라스가 찼으면 여기서 압축하고, 읽어 둔 윤곽의 굽기를 내고, 다 구운 글리프를 넣는다(파일 머리 참고).
          */
         void beginFrame();
+        /** @brief 배경에서 굽는 일이 끝날 때까지 기다립니다. 구운 글리프는 다음 `beginFrame` 이 넣는다(소멸자 · 테스트). */
+        void waitRasterize() const;
         /** @brief 지금 프레임 번호입니다(`beginFrame` 을 부를 때마다 하나 오르며 처음은 0 입니다). `getOrCreateGlyph` 의 `frameIndex` 로 넘깁니다. */
         uint64 getFrameIndex() const { return _frameIndex; }
 
@@ -96,15 +108,15 @@ namespace sw
          * @details 아틀라스가 가득 차면 최근 글리프가 없는 페이지를 비워 자리를 내고, 그런 페이지가 없으면 `Deferred` 를 반환하고 다음 `beginFrame` 에 압축한다
          *          (그 프레임의 나머지 새 글리프도 래스터화하지 않고 `Deferred` — 파일 머리 참고). 압축해도 비울 것이 없으면(최근 글리프만으로 아틀라스가 찬다) 한 번 경고한다.
          *          래스터화가 실패하거나 글리프가 페이지보다 크면 `Failed` 이고, 그 실패를 표에 남겨 면을 닫을 때(`removeFace`)까지 다시 굽거나 경고하지 않는다.
-         *          프레임마다의 래스터화 시간 예산(`setRasterBudgetNanoseconds`)이 이미 찼으면 새 글리프를 만들지 않고 `Deferred` 를 반환한다.
-         *          프레임의 첫 새 글리프는 예산이 0 보다 크면 늘 만든다(글리프 하나가 예산을 넘겨도 프레임마다 하나씩은 나아간다).
+         *          시간 예산(`setRasterBudgetNanoseconds`)이 있으면 새 글리프는 윤곽만 읽어 배경 굽기에 맡기고 `Deferred` 를 반환한다. 예산이 이미 찼으면 윤곽도 다음 프레임에 읽는다.
+         *          프레임의 첫 새 글리프는 늘 읽는다(윤곽 하나가 예산을 넘겨도 프레임마다 하나씩은 나아간다).
          *          돌려준 포인터는 다음 `getOrCreateGlyph` 까지만 유효하다(테이블이 늘어나면 위치가 옮겨진다).
          */
         [[nodiscard]] Lookup getOrCreateGlyph( FontFaceID face, uint32 glyphIndex, uint64 frameIndex );
         /**
          * @brief 그릴 글리프를 모두 사용 표시하고, 없는 것을 한꺼번에 만듭니다. 결과는 `findGlyph` 로 읽습니다(미룸 · 실패의 뜻은 `getOrCreateGlyph` 와 같다).
          * @details 거리장은 워커에 나눠 굽고, 윤곽 읽기 · 자리 잡기 · 표 쓰기는 이 스레드가 @p listRequest 순서로 한다 — 워커 수와 무관하게 하나씩 만든 것과 같은 자리 · 같은 바이트다.
-         *          시간 예산이 있으면 워커 수만큼씩 끊어 굽고 그 사이에 예산을 본다(흐른 시간으로 센다). 있는 글리프를 먼저 모두 표시하므로, 새 글리프의 자리를 내느라 이 목록의 글리프를 비우지 않는다.
+         *          시간 예산이 있으면 예산 안에서 윤곽만 읽고 굽기는 배경에 맡긴다. 있는 글리프를 먼저 모두 표시하므로, 새 글리프의 자리를 내느라 이 목록의 글리프를 비우지 않는다.
          */
         void createGlyphs( span<const Request> listRequest, uint64 frameIndex );
         /**
@@ -113,8 +125,8 @@ namespace sw
          */
         [[nodiscard]] Lookup findGlyph( FontFaceID face, uint32 glyphIndex ) const;
         /**
-         * @brief 한 프레임에 새 글리프를 만드는 데 쓸 수 있는 시간(나노초)입니다. 0 이면 제한이 없습니다(테스트 · 벤치).
-         * @details 프레임은 `getOrCreateGlyph` 의 `frameIndex` 로 가른다. 값의 정본은 데이터이며 부르는 쪽(`UISubsystem`)이 `gv_uiGlyphRasterBudgetMicros` 에서 넣는다.
+         * @brief 한 프레임에 새 글리프의 윤곽을 읽는 데 쓸 수 있는 시간(나노초)입니다. 0 이면 제한 없이 그 자리에서 굽습니다(테스트 · 벤치).
+         * @details 굽기는 배경에서 돌아 세지 않는다. 맡길 워커가 없으면(스레드 없는 플랫폼) 굽기까지 이 예산에 센다. 프레임은 `getOrCreateGlyph` 의 `frameIndex` 로 가른다. 값의 정본은 데이터이며 부르는 쪽(`UISubsystem`)이 `gv_uiGlyphRasterBudgetMicros` 에서 넣는다.
          *          결정적 실행이면 `FrameTimeBudget` 이 이 값을 무시하고 그 프레임에 다 굽는다.
          */
         void setRasterBudgetNanoseconds( int64 budgetNanoseconds ) { _rasterBudgetNanoseconds = budgetNanoseconds; }
@@ -127,16 +139,30 @@ namespace sw
         GlyphFieldType getFieldType() const { return _atlas.getFieldType(); }
 
     private:
+        struct RasterBatch;
+
         /** @brief 테이블 키는 (면 << 32) | 글리프입니다. */
         static uint64 makeKey( FontFaceID face, uint32 glyphIndex ) { return ( static_cast<uint64>( face.getValue() ) << 32 ) | glyphIndex; }
         /** @brief 표의 글리프(실패 기억 포함)를 찾아 @p frameIndex 에 썼다고 적습니다. 없으면 nullptr 입니다. */
         const CachedGlyph* markUsed( uint64 key, uint64 frameIndex );
         /** @brief 표의 줄을 결과로 바꿉니다. */
         static Lookup makeLookup( const CachedGlyph& glyph );
-        /** @brief 표에 없는 글리프(@p listKey, 겹치지 않는다)를 예산 안에서 만듭니다. 못 만든 것은 표에 없다(미룸). */
+        /** @brief 표에 없는 글리프(@p listKey, 겹치지 않는다)를 만듭니다. 예산이 있으면 배경 굽기에 맡긴다. 아직 못 만든 것은 표에 없다(미룸). */
         void createMissing( span<const uint64> listKey, uint64 frameIndex );
-        /** @brief @p listKey 를 모두 구워 차례로 아틀라스와 표에 넣습니다. 자리가 없으면 압축을 요청하고 거기서 멈춥니다. */
-        void rasterizeAndAdd( span<const uint64> listKey, uint64 frameIndex );
+        /** @brief @p listKey 를 이 자리에서 모두 굽고(워커와 나눈다) 아틀라스와 표에 넣습니다. */
+        void rasterizeNow( span<const uint64> listKey, uint64 frameIndex );
+        /** @brief @p listKey 의 윤곽을 예산 안에서 읽어 `_pPreparedBatch` 에 쌓습니다. 이미 맡긴 글리프는 건너뛴다. */
+        void prepareRasterize( span<const uint64> listKey );
+        /** @brief 글리프의 윤곽을 읽습니다. 읽지 못했거나 페이지보다 크면 nullptr 입니다. */
+        [[nodiscard]] unique_ptr<IGlyphOutline> loadOutline( uint64 key );
+        /** @brief 쌓아 둔 윤곽을 굽는 태스크를 냅니다(`beginFrame`). */
+        void launchPreparedBatch();
+        /** @brief 다 구운 묶음을 넣고 없앱니다(`beginFrame`). */
+        void storeFinishedBatches();
+        /** @brief 구운 글리프를 차례로 아틀라스와 표에 넣습니다. 자리가 없으면 압축을 요청하고 거기서 멈춥니다. */
+        void storeBatch( const RasterBatch& batch, uint64 frameIndex );
+        /** @brief 배경 굽기를 맡길 작업 풀입니다. 엔진 밖이거나 워커가 없으면 nullptr 입니다. */
+        static TaskSubsystem* findRasterizeTasks();
         /** @brief 구운 비트맵을 아틀라스에 올리고 표에 넣습니다. 자리가 없으면 false 입니다. 페이지보다 크면 실패로 기억하고 true 입니다. */
         [[nodiscard]] bool addRasterized( uint64 key, const SDFGlyphBitmap& bitmap, uint64 frameIndex );
         /** @brief 만들 수 없는 글리프를 사각형 없는 항목으로 기억합니다. 면을 닫을 때까지 다시 굽거나 경고하지 않는다(페이지 비우기 · 압축은 건드리지 않는다). */
@@ -164,6 +190,9 @@ namespace sw
         FrameTimeBudget                    _rasterBudget;            ///< `_budgetFrameIndex` 프레임의 예산과 새 글리프에 쓴 시간입니다(결정적 실행이면 무제한).
         uint64                             _budgetFrameIndex;        ///< `_rasterBudget` 이 센 프레임입니다(다른 프레임 번호가 오면 새로 정합니다).
         uint64                             _frameIndex;              ///< 프레임 시계입니다(`beginFrame` 이 올린다).
+        unique_ptr<RasterBatch>            _pPreparedBatch;          ///< 윤곽을 읽었고 아직 굽기를 내지 않은 글리프입니다(없으면 nullptr). 다음 `beginFrame` 이 낸다.
+        vector<unique_ptr<RasterBatch>>    _listRasterBatch;         ///< 배경에서 굽는 묶음입니다(낸 순서). 끝난 것은 `beginFrame` 이 넣고 지운다.
+        unordered_set<uint64>              _uniquePending;           ///< 위 두 곳에 든 글리프 키입니다. 굽는 동안 다시 물어도 한 번만 굽는다.
         uint32                             _retainFrameCount;        ///< 최근으로 치는 프레임 수입니다(`GlyphAtlasLayout::_retainFrameCount`).
         uint8                              _bCompactRequested : 1;   ///< 이번 프레임에 아틀라스가 찼다 — 다음 `beginFrame` 이 압축한다.
         uint8                              _bAtlasFullWarned  : 1;   ///< 최근 글리프만으로 찬 아틀라스를 이미 경고했다(압축이 무언가 비우면 되돌린다).

@@ -314,23 +314,27 @@ SW_TEST_CASE( CanvasDrawListTest, GlyphQuadUsesAtlasRect )
     SW_EXPECT_EQUAL( 0u, painter.getDeferredGlyphCount() );
 }
 
-/** @brief [CanvasDrawListTest] 래스터화 예산이 찬 프레임의 새 글리프는 그리지 않고 미룬 수로 센다 — 그리기 순회가 그 위젯을 다음 프레임에 다시 칠한다 */
+/** @brief [CanvasDrawListTest] 배경에서 굽는 새 글리프는 그리지 않고 미룬 수로 센다 — 그리기 순회가 그 위젯을 다음 프레임에 다시 칠한다 */
 SW_TEST_CASE( CanvasDrawListTest, DeferredGlyphIsCountedNotDrawn )
 {
     sw::test::FakeFontRasterizer rasterizer;
     const sw::FontFaceID         face = rasterizer.loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" );
     sw::GlyphCache               cache( rasterizer, sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
-    cache.setRasterBudgetNanoseconds( 1 ); // 프레임의 첫 새 글리프가 예산을 채운다
+    SW_EXPECT_TRUE( cache.getOrCreateGlyph( face, 'A', 1 )._status == sw::GlyphLookupStatus::Ready ); // 예산 없이 그 자리에서 굽는다
+    cache.setRasterBudgetNanoseconds( 1 );                                                            // 아래 첫 새 글리프부터 배경에서 굽는다
 
     sw::CanvasDrawList   list{};
     sw::CanvasPainter    painter( list, 1.0f );
     sw::CanvasPainter::GlyphStyle style{};
     style._fontSize = static_cast<float32>( cache.getRasterParams()._pixelSize );
-    SW_EXPECT_TRUE( painter.drawGlyph( sw::float2{ 10.0f, 20.0f }, face, 'A', style, cache, 1 ) );
-    SW_EXPECT_FALSE( painter.drawGlyph( sw::float2{ 30.0f, 20.0f }, face, 'B', style, cache, 1 ) );
+    SW_EXPECT_TRUE( painter.drawGlyph( sw::float2{ 10.0f, 20.0f }, face, 'A', style, cache, 2 ) );
+    SW_EXPECT_FALSE( painter.drawGlyph( sw::float2{ 30.0f, 20.0f }, face, 'B', style, cache, 2 ) );
     SW_EXPECT_EQUAL( 1u, painter.getDeferredGlyphCount() );
     SW_EXPECT_EQUAL( size_t{ 1 }, list._listQuad.size() );
-    SW_EXPECT_TRUE( painter.drawGlyph( sw::float2{ 30.0f, 20.0f }, face, 'B', style, cache, 2 ) ); // 다음 프레임에 그려진다
+    cache.beginFrame(); // 굽기를 낸다
+    cache.waitRasterize();
+    cache.beginFrame(); // 구운 글리프를 넣는다
+    SW_EXPECT_TRUE( painter.drawGlyph( sw::float2{ 30.0f, 20.0f }, face, 'B', style, cache, 3 ) );
     SW_EXPECT_EQUAL( 1u, painter.getDeferredGlyphCount() );
 }
 

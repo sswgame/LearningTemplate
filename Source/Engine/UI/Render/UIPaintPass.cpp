@@ -269,7 +269,7 @@ namespace sw
         painter.setDrawList( outCanvas );
         outCanvas.appendDrawList( output );
         state._bOutputStale = SW_FALSE;
-        // 글리프 래스터화 예산이 차서 글리프를 미룬 위젯은 다음 프레임에 다시 칠한다. 위에서 내린 뒤에 무효화해야 트리의 "바뀜" 표시가 남는다.
+        // 아직 굽지 못해 글리프를 미룬 위젯은 다음 프레임에 다시 칠한다. 위에서 내린 뒤에 무효화해야 트리의 "바뀜" 표시가 남는다.
         for ( const UIPaintRepaintItem& item : buffers._listRepaint )
         {
             if ( item._deferredGlyphCount == 0 )
