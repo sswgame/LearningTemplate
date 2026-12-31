@@ -541,7 +541,8 @@ def find_latest_capture(main_root: Path, preset: str | None) -> Path:
 
 def run_replay(qrenderdoc: Path, capture: Path, png: Path | None, vertices: bool, timeout_seconds: float) -> dict[str, Any]:
     """qrenderdoc 내장 파이썬으로 캡처를 읽은 결과. 스크립트가 결과를 남기지 못했거나 오류를 적었으면 멈춘다."""
-    with tempfile.TemporaryDirectory(prefix="render-doc-inspect-") as folder:
+    # qrenderdoc 이 남긴 자식이 작업 폴더를 아직 쥘 수 있다(Windows). 지우기에 져도 읽은 결과는 살린다.
+    with tempfile.TemporaryDirectory(prefix="render-doc-inspect-", ignore_cleanup_errors=True) as folder:
         work = Path(folder)
         script = work / "replay.py"
         script.write_text(REPLAY_SCRIPT, encoding="utf-8")
