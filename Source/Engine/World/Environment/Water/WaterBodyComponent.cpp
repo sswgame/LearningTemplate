@@ -745,6 +745,8 @@ namespace sw
 
     const TerrainHeightfield* WaterBodyComponent::findTerrainUnderSurface() const
     {
+        if ( _shape == WaterBodyShape::Ocean )
+            return nullptr; // 바다 격자는 지형 깊이를 굽지 않는다. 쓰지 않는 높이장 사본을 게임 스레드에서 뜨지 않는다
         const GameObjectManager* const pManager = findManager();
         const TerrainComponent* const  pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, _surfaceOrigin._x, _surfaceOrigin._z ) : nullptr;
         return pTerrain != nullptr ? &pTerrain->getHeightfield() : nullptr;
