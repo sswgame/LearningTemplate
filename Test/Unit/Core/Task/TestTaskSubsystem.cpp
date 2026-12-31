@@ -1086,61 +1086,64 @@ SW_TEST_CASE( TaskManagerTest, RunParallelInsideWorkerTaskCoversEveryIndex )
 }
 
 /**
- * @brief `parallelFor` 의 합류를 기다리는 스레드는 Low 줄(백그라운드 I/O)을 돕지 않는다
- * @details 합류가 기다리는 것은 자기 티켓(Normal 줄)과 다른 스레드가 돌고 있는 청크뿐이다. 그 사이 Low 태스크(에셋 파싱 · 파일 완료, 수 ms)를 집으면
- *          그 태스크가 끝날 때까지 합류가 늦어진다 — 로딩 중 게임 스레드의 병렬 틱이 그만큼 는다.
- *          Low 태스크는 워커의 첫 청크 안에서 넣는다. 먼저 넣으면 깨어난 워커가 그것부터 집어 티켓을 가져갈 워커가 없다(호출 스레드가 자기 티켓을 다 가져가
- *          합류가 바로 끝나 재현되지 않는다). Low 를 넣은 청크는 호출 스레드가 합류 대기에 들 때까지(대기 구간 훅) 끝나지 않고 그 뒤 10 ms 를 더 붙들어,
- *          부하와 무관하게 호출 스레드가 기다리는 동안 Low 줄에 일이 있게 한다.
+ * @brief 메인 스레드의 `parallelFor` 합류는 어느 줄의 일도 돕지 않는다
+ * @details 합류가 기다리는 것은 다른 스레드가 돌고 있는 청크뿐이다. 그 사이 남의 태스크(Low 는 에셋 파싱, Normal 은 오디오 렌더, High 는 물리 스텝의 Jolt 잡)를 집으면
+ *          그 태스크가 끝날 때까지 합류가 늦어진다 — 게임 스레드의 짧은 병렬 구간에 남의 시간이 섞인다.
+ *          태스크는 워커의 첫 청크 안에서 넣는다. 먼저 넣으면 깨어난 워커가 그것부터 집어 티켓을 가져갈 워커가 없다(호출 스레드가 자기 청크를 다 가져가
+ *          합류가 바로 끝나 재현되지 않는다). 태스크를 넣은 청크는 호출 스레드가 합류 대기에 들 때까지(대기 구간 훅) 끝나지 않고 그 뒤 10 ms 를 더 붙들어,
+ *          부하와 무관하게 호출 스레드가 기다리는 동안 줄에 일이 있게 한다.
  */
-SW_TEST_CASE( TaskManagerTest, RunParallelJoinDoesNotHelpLowPriorityTasks )
+SW_TEST_CASE( TaskManagerTest, RunParallelJoinOnMainDoesNotHelpQueuedTasks )
 {
-    constexpr uint32 kRoundCount   = 5;
-    constexpr uint32 kLowTaskCount = 8;
-    constexpr uint32 kChunkCount   = 12;
+    constexpr uint32 kRoundCount      = 5;
+    constexpr uint32 kQueuedTaskCount = 8;
+    constexpr uint32 kChunkCount      = 12;
 
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( 2 ) );
 
-    sw::atomic<uint32>     lowOnJoiningThreadCount{ 0 };
-    sw::atomic<bool>       bJoining{ false };
     const sw::Subscription probe = sw::TaskProfileListener::bind( &kZoneStartProbe );
-    for ( uint32 round = 0; round < kRoundCount; ++round )
+    const sw::Priority     arrPriority[]{ sw::Priority::Low, sw::Priority::Normal, sw::Priority::High };
+    for ( const sw::Priority priority : arrPriority )
     {
-        sw::atomic<bool> bLowSubmitted{ false };
-        s_startedZoneTypeMask.store( 0, std::memory_order_relaxed );
-        bJoining.store( true, std::memory_order_release );
-        sw::TaskSubsystem::parallelFor( &manager, kChunkCount, sw::ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&manager, &bLowSubmitted, &bJoining, &lowOnJoiningThreadCount]( uint32, uint32 )
+        sw::atomic<uint32> queuedOnJoiningThreadCount{ 0 };
+        sw::atomic<bool>   bJoining{ false };
+        for ( uint32 round = 0; round < kRoundCount; ++round )
         {
-            if ( manager.isMainThread() )
+            sw::atomic<bool> bQueuedSubmitted{ false };
+            s_startedZoneTypeMask.store( 0, std::memory_order_relaxed );
+            bJoining.store( true, std::memory_order_release );
+            sw::TaskSubsystem::parallelFor( &manager, kChunkCount, sw::ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&manager, &bQueuedSubmitted, &bJoining, &queuedOnJoiningThreadCount, priority]( uint32, uint32 )
             {
-                sw::MonotonicClock::sleep( sw::Duration::fromMilliseconds( 1 ) );
-                return;
-            }
-            if ( bLowSubmitted.exchange( true ) == false )
-            {
-                for ( uint32 lowIndex = 0; lowIndex < kLowTaskCount; ++lowIndex )
+                if ( manager.isMainThread() )
                 {
-                    sw::TaskHandle low = manager.emplaceTask( "BackgroundIOProbe", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &bJoining, &lowOnJoiningThreadCount]()
-                    {
-                        if ( manager.isMainThread() && bJoining.load( std::memory_order_acquire ) )
-                            lowOnJoiningThreadCount.fetch_add( 1, std::memory_order_relaxed );
-                        sw::MonotonicClock::sleep( sw::Duration::fromMilliseconds( 3 ) );
-                    } ) );
-                    low.setPriority( sw::Priority::Low );
-                    low.submit();
+                    sw::MonotonicClock::sleep( sw::Duration::fromMilliseconds( 1 ) );
+                    return;
                 }
-                // 호출 스레드가 합류 대기에 들 때까지(사건 — 대기 구간 훅) 이 청크를 붙든다. 그 뒤 잠은 대기 중인 호출 스레드 앞에 Low 일을 놓아 두는 창이다.
-                waitUntilZoneStarted( sw::TaskProfileListener::ZoneType::WaitJoin );
-            }
-            sw::MonotonicClock::sleep( sw::Duration::fromMilliseconds( 10 ) );
-        } ) );
-        bJoining.store( false, std::memory_order_release );
-        manager.waitAll( "TaskManagerTest" );
-        SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
+                if ( bQueuedSubmitted.exchange( true ) == false )
+                {
+                    for ( uint32 queuedIndex = 0; queuedIndex < kQueuedTaskCount; ++queuedIndex )
+                    {
+                        sw::TaskHandle queued = manager.emplaceTask( "QueuedProbe", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &bJoining, &queuedOnJoiningThreadCount]()
+                        {
+                            if ( manager.isMainThread() && bJoining.load( std::memory_order_acquire ) )
+                                queuedOnJoiningThreadCount.fetch_add( 1, std::memory_order_relaxed );
+                            sw::MonotonicClock::sleep( sw::Duration::fromMilliseconds( 3 ) );
+                        } ) );
+                        queued.setPriority( priority );
+                        queued.submit();
+                    }
+                    // 호출 스레드가 합류 대기에 들 때까지(사건 — 대기 구간 훅) 이 청크를 붙든다. 그 뒤 잠은 대기 중인 호출 스레드 앞에 일을 놓아 두는 창이다.
+                    waitUntilZoneStarted( sw::TaskProfileListener::ZoneType::WaitJoin );
+                }
+                sw::MonotonicClock::sleep( sw::Duration::fromMilliseconds( 10 ) );
+            } ) );
+            bJoining.store( false, std::memory_order_release );
+            manager.waitAll( "TaskManagerTest" );
+            SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
+        }
+        SW_EXPECT_EQUAL( 0u, queuedOnJoiningThreadCount.load() );
     }
-
-    SW_EXPECT_EQUAL( 0u, lowOnJoiningThreadCount.load() );
     manager.shutdown();
 }
 
@@ -2233,7 +2236,7 @@ SW_TEST_CASE( TaskManagerTest, SubmitBatchPastQueueCapacityFinishes )
 
 /**
  * @brief `parallelFor` 의 합류는 아무도 집지 않은 티켓을 기다리지 않는다 — 워커가 모두 다른 일에 붙들려 있어도 호출 스레드가 혼자 끝내고, 줄 앞에 선 남의 태스크를 대신 돌지 않는다
- * @details 예전에는 합류가 티켓을 세어, 호출 스레드가 자기 티켓이 나올 때까지 앞에 선 태스크(여기서는 표식을 켜는 태스크)를 돌았다. 워커는 합류가 돌아온 뒤에야 놓아준다.
+ * @details 예전에는 합류가 티켓을 세어, 호출 스레드가 자기 티켓이 나올 때까지 앞에 선 태스크를 돌았고, 메인도 청크 사이마다 High 줄(물리 스텝의 Jolt 잡)을 비웠다. 워커는 합류가 돌아온 뒤에야 놓아준다.
  */
 SW_TEST_CASE( TaskManagerTest, RunParallelDoesNotWaitForUnclaimedTickets )
 {
@@ -2256,12 +2259,17 @@ SW_TEST_CASE( TaskManagerTest, RunParallelDoesNotWaitForUnclaimedTickets )
         sw::ThreadUtil::yield();
     }
 
-    sw::atomic<bool> bQueuedTaskRan{ false };
-    sw::TaskHandle   queued = manager.emplaceTask( "QueuedAhead", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&bQueuedTaskRan]()
+    sw::atomic<uint32> queuedRanCount{ 0 };
+    const sw::Priority arrPriority[]{ sw::Priority::Normal, sw::Priority::High };
+    for ( const sw::Priority priority : arrPriority )
     {
-        bQueuedTaskRan.store( true, std::memory_order_release );
-    } ) );
-    queued.submit(); // 티켓보다 앞에 선다
+        sw::TaskHandle queued = manager.emplaceTask( "QueuedAhead", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&queuedRanCount]()
+        {
+            queuedRanCount.fetch_add( 1, std::memory_order_acq_rel );
+        } ) );
+        queued.setPriority( priority );
+        queued.submit(); // 티켓보다 앞에 선다
+    }
 
     sw::atomic<uint32> coveredCount{ 0 };
     sw::TaskSubsystem::parallelFor( &manager, 64, sw::ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&coveredCount]( uint32 start, uint32 end )
@@ -2269,11 +2277,11 @@ SW_TEST_CASE( TaskManagerTest, RunParallelDoesNotWaitForUnclaimedTickets )
         coveredCount.fetch_add( end - start, std::memory_order_relaxed );
     } ) );
     SW_EXPECT_EQUAL( 64u, coveredCount.load() );
-    SW_EXPECT_FALSE( bQueuedTaskRan.load( std::memory_order_acquire ) );
+    SW_EXPECT_EQUAL( 0u, queuedRanCount.load( std::memory_order_acquire ) );
 
     bReleaseWorker.store( true, std::memory_order_release );
     manager.waitAll( "TaskManagerTest" );
-    SW_EXPECT_TRUE( bQueuedTaskRan.load( std::memory_order_acquire ) );
+    SW_EXPECT_EQUAL( 2u, queuedRanCount.load( std::memory_order_acquire ) );
     SW_EXPECT_EQUAL( 0u, manager.getActiveTaskCount() );
     manager.shutdown(); // 남은 티켓은 그룹 참조만 놓는다 — 풀 단언(나간 그룹 0)이 지킨다
 }
