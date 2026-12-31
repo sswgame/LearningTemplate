@@ -36,9 +36,9 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/AssetStreamingQueueSubsystem.h"
 #include "Engine/Data/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Data/Asset/ScopedAssetLoad.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
+#include "Engine/Data/Content/ScopedGameplayFrame.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Diagnostics/Profiling/MemoryBudgetSubsystem.h"
@@ -141,7 +141,9 @@ namespace sw
         void updateAssetStreaming();
         void updateSceneTransitions();
         void processEvents();
-        /** @brief 활성 씬을 한 걸음 틱합니다. 그동안 에셋 로드 관찰자에게 씬 갱신 중임을 알립니다. */
+        /** @brief 이 프레임의 게임 단계가 동기 읽기 없이 돌아야 하는지입니다(`ScopedGameplayFrame`). */
+        bool isGameplayRunning() const;
+        /** @brief 활성 씬을 한 걸음 틱합니다. */
         void         tickActiveScene();
         void         tickGameStepScene();
         GameStepFlow finishGameStep();
@@ -629,6 +631,7 @@ namespace sw
         if ( _borrowed._pSceneManager != nullptr && _borrowed._pSceneManager->isStartingActiveScene() )
             return; // 큐는 남는다 — 씬의 컴포넌트가 모두 시작한 프레임에 나른다
         SW_PROFILE_SCOPE( "GT.Event.process" );
+        const ScopedGameplayFrame gameplayFrame{ isGameplayRunning() };
         _borrowed._pEventDispatcher->processEvents();
     }
 
@@ -636,12 +639,13 @@ namespace sw
     {
         if ( _borrowed._pSceneManager == nullptr )
             return;
-        IAssetLoadListener* const pLoadListener = engine::EngineScopeUtil::findSubsystem<IAssetLoadListener>();
-        if ( pLoadListener != nullptr )
-            pLoadListener->setSceneUpdateActive( true );
+        const ScopedGameplayFrame gameplayFrame{ isGameplayRunning() };
         _borrowed._pSceneManager->update( _deltaTime );
-        if ( pLoadListener != nullptr )
-            pLoadListener->setSceneUpdateActive( false );
+    }
+
+    bool Engine::Frame::isGameplayRunning() const
+    {
+        return _borrowed._pSceneManager != nullptr && _borrowed._pSceneManager->isGameplayRunning();
     }
 
     void Engine::Frame::tickGameStepScene()
@@ -691,6 +695,7 @@ namespace sw
         if ( _borrowed._pEngineAudio == nullptr )
             return;
         SW_PROFILE_SCOPE( "GT.Audio.update" );
+        const ScopedGameplayFrame gameplayFrame{ isGameplayRunning() };
         _borrowed._pEngineAudio->setGamePaused( _timing._bGamePaused );
         _borrowed._pEngineAudio->update( _timing._unscaledDeltaTime ); // 장치는 게임이 멈춰도 돈다 — 장치 없는 렌더도 같아야 정지 · 에디터에서 오디오 상태가 움직인다
     }
@@ -768,6 +773,7 @@ namespace sw
         frame._safeInsets        = bWholeWindow ? pMainWindow->getSafeAreaInsets() : float4{};
         frame._unscaledDeltaTime = engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime();
         frame._bGamePaused       = _timing._bGamePaused;
+        const ScopedGameplayFrame gameplayFrame{ isGameplayRunning() };
         _borrowed._pEngineUI->updateFrame( frame );
     }
 
@@ -778,6 +784,7 @@ namespace sw
         // 그리지 않고 진행하는 고정 걸음(`FrameSkipSubsystem` — 시나리오 `<AdvanceSimulation>`)이면 패킷은 짓되 그리지 않는다. 고정 프레임 시간이 없으면 서비스가 거절한다.
         FrameSkipSubsystem* const pSimulationOnly = engine::EngineScopeUtil::findSubsystem<FrameSkipSubsystem>();
         const FrameDrawMode       drawMode        = pSimulationOnly != nullptr ? pSimulationOnly->beginFrame( DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() ) : FrameDrawMode::Draw;
+        const ScopedGameplayFrame gameplayFrame{ isGameplayRunning() };
         // 렌더 쪽 시계(추가 뷰 갱신 주기)는 실제 경과로 돈다. 게임 시간이면 정지 · 사진 앞 렌더 정착 동안 버린 추가 뷰를 다시 그리지 못한다.
         _borrowed._pEngineRenderer->submitFrame( engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime(), *_pViews, *_pSceneViewCameraProvider, drawMode );
     }

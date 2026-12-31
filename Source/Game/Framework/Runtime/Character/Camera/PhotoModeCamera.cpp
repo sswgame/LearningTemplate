@@ -7,7 +7,7 @@
 #include "Core/Math/OrientationUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
@@ -64,13 +64,15 @@ namespace sw
             SW_LOG_ERROR_ID( "PhotoModeControls.NeedsEngine", "Photo mode controls need the engine default assets for their input map" );
             return false;
         }
-        const string_view    mapPath  = pDefaultAssets->_photoModeInputMap.get();
-        unique_ptr<InputMap> inputMap = make_unique<InputMap>();
-        if ( inputMap->loadFromAsset( AssetID{ mapPath } ) == false )
+        const string_view                mapPath = pDefaultAssets->_photoModeInputMap.get();
+        const shared_ptr<const InputMap> pShared = SharedAssetCache<InputMap>::load( mapPath ).snapshot(); // 씬 전환이 붙들어 둔 맵이다(`ScenePreloadSet`)
+        if ( pShared == nullptr )
         {
             SW_LOG_ERROR_ID( "PhotoModeControls.MapNotRead", "Photo mode input map '%#' could not be read", mapPath );
             return false;
         }
+        unique_ptr<InputMap> inputMap = make_unique<InputMap>();
+        inputMap->setDef( pShared->getDef() );
         if ( hasActions( *inputMap, mapPath ) == false )
             return false;
         InputSubsystem* const pInput = GameInstanceSubsystem::findSubsystem<InputSubsystem>();

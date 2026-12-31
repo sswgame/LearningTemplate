@@ -28,6 +28,7 @@
 #include "Engine/Data/Content/IAssetTypeSource.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
+#include "Engine/Data/Content/ScopedGameplayFrame.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
@@ -95,6 +96,7 @@ namespace sw
         // shortcut: 한 프레임에 낸 로드를 나란히 읽지 않는다. 시나리오 벽시계가 문제 되면 도착을 프레임 경계에서만 드러내는 판으로 바꾼다.
         if ( DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() )
         {
+            const ScopedSyncReadAllowance allowance; // 요청은 비동기다 — 이 자리의 읽기는 결정적 실행에만 있다
             job();
             return;
         }

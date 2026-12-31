@@ -89,6 +89,7 @@ namespace sw
         // 실시간 입력은 게임 스레드에서 표정 순서대로 옮겨 둔다 — 워커의 얼굴 단계는 이 값만 읽는다.
         const vector<FacialPose>& listExpression = getFacialRig().getExpressions();
         _listLiveWeight.assign( listExpression.size(), 0.0f );
+        applyLoadedTrack();
         applyDecodedVoice();
         if ( _pLiveSource == nullptr )
             return;
@@ -144,6 +145,8 @@ namespace sw
         , _pRig{}
         , _pLipSync{}
         , _pVoiceDecode{}
+        , _trackLoad{}
+        , _speechAssetID{}
         , _speechTrack{}
         , _listSpeechSample{}
         , _listExpressionWeight{}
@@ -333,25 +336,21 @@ namespace sw
         }
         // 임포트가 만든 비즘 트랙이 먼저다. 없으면 PCM 을 풀어 진폭으로 입을 연다.
         // 트랙은 에셋 id 로 읽는다 — 글을 읽어 글 입구로 넘기면 덮어쓰기 층 · 다시 읽기 기록을 받지 못한다. 트랙이 없는 것은 오류가 아니다.
-        const string  trackPath = VisemeTrack::makePathForAudio( audioPath ); // `voice/` 밖의 소리는 트랙이 없다
-        const AssetID trackID{ trackPath };
-        VisemeTrack   track;
-        bool          bStarted     = false;
-        const bool    bTrackExists = trackPath.empty() == false && AssetIO::hasAsset( trackID );
-        if ( bTrackExists && track.loadFromAsset( trackID ) )
+        const string trackPath = VisemeTrack::makePathForAudio( audioPath ); // `voice/` 밖의 소리는 트랙이 없다
+        if ( trackPath.empty() == false && AssetIO::hasAsset( AssetID{ trackPath } ) )
         {
-            speakTrack( track );
-            bStarted = true;
+            _speechAssetID = assetID;
+            _trackLoad     = SharedAssetCache<VisemeTrack>::request( trackPath );
+            _speechTime    = 0.0f;
+            _bSpeaking     = SW_TRUE;
+            applyLoadedTrack(); // 이미 읽어 둔 트랙 · 결정적 실행(요청이 그 자리에서 끝난다)은 이 프레임부터 움직인다
         }
         else
         {
-            bStarted = startVoiceDecode( assetID );
+            (void)startVoiceDecode( assetID );
         }
-        if ( bStarted == false )
-        {
-            SW_LOG_ERROR_ID( "FacialAnimation.NeitherVisemeTrackNor", "'%#': neither a viseme track nor decodable audio", string( audioPath ).c_str() );
-            return false;
-        }
+        if ( _bSpeaking == SW_FALSE )
+            return false; // 까닭은 `startVoiceDecode` 가 남겼다
         // 소리는 이 오브젝트가 속한 씬이 받은 엔진 범위의 소리 창구로 낸다(`SceneEngineSubsystems::_pEngineSubsystems` — 전역 표를 다시 찾지 않는다).
         ISoundPlayer* pSound = findSoundPlayer();
         if ( pSound != nullptr )
@@ -368,21 +367,25 @@ namespace sw
     bool FacialAnimationComponent::startVoiceDecode( const AssetID& assetID )
     {
         // 음성 디코드는 오디오의 창구다 — 오디오를 짓지 않는 구성(전용 서버)은 트랙만 쓴다.
-        IMonoAudioDecoder* pDecoder = IMonoAudioDecoder::find();
-        if ( pDecoder == nullptr || AssetIO::hasAsset( assetID ) == false )
-            return false;
+        IMonoAudioDecoder*          pDecoder = IMonoAudioDecoder::find();
+        shared_ptr<SpeechDecodeJob> pJob     = make_shared<SpeechDecodeJob>();
+        pJob->_assetID                       = assetID;
+        TaskHandle task;
         // 음성 클립 하나의 디코드는 수 ms 라 게임 스레드에서 풀지 않는다(언리얼 `FAsyncAudioDecompress`)
-        shared_ptr<SpeechDecodeJob> pJob = make_shared<SpeechDecodeJob>();
-        pJob->_assetID                   = assetID;
-        TaskHandle task                  = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().emplaceTask( "VoiceDecode", SW_DELEGATE_LAMBDA( TaskDelegate, [pDecoder, pJob]()
+        if ( pDecoder != nullptr && AssetIO::hasAsset( assetID ) )
         {
-            pJob->_bDecoded = pDecoder->decodeMono( pJob->_assetID, pJob->_listSample, pJob->_sampleRate );
-            pJob->_bDone.store( true, std::memory_order_release );
-        } ) );
+            task = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().emplaceTask( "VoiceDecode", SW_DELEGATE_LAMBDA( TaskDelegate, [pDecoder, pJob]()
+            {
+                pJob->_bDecoded = pDecoder->decodeMono( pJob->_assetID, pJob->_listSample, pJob->_sampleRate );
+                pJob->_bDone.store( true, std::memory_order_release );
+            } ) );
+        }
         if ( task.isValid() == false )
+        {
+            SW_LOG_ERROR_ID( "FacialAnimation.NeitherVisemeTrackNor", "'%#': neither a viseme track nor decodable audio", string( assetID.view() ).c_str() );
             return false;
-        // 디코드가 끝날 때까지 말하는 중으로 둔다 — 소리는 바로 나가고, 입은 지난 시간 자리에서 따라붙는다.
-        stopSpeaking();
+        }
+        // 디코드가 끝날 때까지 말하는 중으로 둔다 — 소리는 바로 나가고, 입은 지난 시간 자리에서 따라붙는다. 지난 말은 부른 쪽이 멈췄다.
         _speechSampleRate = 0;
         _speechTime       = 0.0f;
         _bSpeaking        = SW_TRUE;
@@ -392,6 +395,21 @@ namespace sw
         if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
             _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
         return true;
+    }
+
+    void FacialAnimationComponent::applyLoadedTrack()
+    {
+        if ( _trackLoad.isValid() == false || _trackLoad.isLoading() )
+            return;
+        const SharedAssetHandle<VisemeTrack> load    = std::move( _trackLoad );
+        const shared_ptr<const VisemeTrack>  pTrack  = load.get();
+        const float32                        elapsed = _speechTime;
+        _trackLoad.reset();
+        if ( pTrack != nullptr )
+            speakTrack( *pTrack );
+        else if ( startVoiceDecode( _speechAssetID ) == false ) // 트랙을 읽지 못한 까닭은 읽기가 남겼다
+            _bSpeaking = SW_FALSE;
+        _speechTime = elapsed;
     }
 
     void FacialAnimationComponent::applyDecodedVoice()
@@ -413,6 +431,7 @@ namespace sw
     void FacialAnimationComponent::speakTrack( const VisemeTrack& track )
     {
         _pVoiceDecode.reset();
+        _trackLoad.reset();
         _speechTrack = track;
         _listSpeechSample.clear();
         _speechSampleRate = 0;
@@ -443,6 +462,7 @@ namespace sw
     void FacialAnimationComponent::speakSamples( vector<float32> listSample, uint32 sampleRate )
     {
         _pVoiceDecode.reset();
+        _trackLoad.reset();
         _speechTrack      = VisemeTrack{};
         _listSpeechSample = std::move( listSample );
         _speechSampleRate = sampleRate;
@@ -465,8 +485,10 @@ namespace sw
             pSound->stop( _voicePlayingID, ISoundPlayer::kEventFade );
         _voicePlayingID = SoundPlayingID{};
         _pVoiceDecode.reset();
-        _bSpeaking   = SW_FALSE;
-        _speechTrack = VisemeTrack{};
+        _trackLoad.reset();
+        _bSpeaking        = SW_FALSE;
+        _speechSampleRate = 0;
+        _speechTrack      = VisemeTrack{};
         _listSpeechSample.clear();
     }
 
@@ -522,7 +544,8 @@ namespace sw
             _speechTime += deltaSeconds;
             const float32 duration = _speechSampleRate > 0 ? static_cast<float32>( _listSpeechSample.size() ) / static_cast<float32>( _speechSampleRate )
                                                            : _speechTrack.getDuration().toSecondsFloat32();
-            if ( _pVoiceDecode == nullptr && _speechTime >= duration )
+            const bool    bReading = _pVoiceDecode != nullptr || _trackLoad.isValid(); // 길이를 아직 모른다
+            if ( bReading == false && _speechTime >= duration )
                 _bSpeaking = SW_FALSE;
         }
     }

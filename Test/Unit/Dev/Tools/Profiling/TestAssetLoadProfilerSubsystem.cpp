@@ -1,15 +1,21 @@
 #include "pch.h"
 
-#include "Core/Concurrency/scoped_lock.h"
+#include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
 #include "Dev/Tools/Profiling/AssetLoadProfilerSubsystem.h"
 
+#include "Engine/Animation/Facial/VisemeTrack.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/ScopedGameplayFrame.h"
 
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Framework/ThreadTestAccess.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestAssetLoadProfilerSubsystem )
@@ -23,34 +29,25 @@ namespace
     /** @struct AssetLoadProfilerSubsystemTestAccess @brief `AssetLoadProfilerSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct AssetLoadProfilerSubsystemTestAccess
     {
-        static constexpr const utf8* kMutexField = "_mutex";
-        static constexpr const utf8* kListTypeField = "_listType";
-        static constexpr const utf8* kListSlowestField = "_listSlowest";
-        static constexpr const utf8* kSyncLoadTotalField = "_syncLoadTotal";
-        static constexpr const utf8* kUniqueSyncLoadPathField = "_uniqueSyncLoadPath";
         static constexpr const utf8* kIsEnabled = "isEnabled";
-        static constexpr const utf8* kSetSceneUpdateActive = "setSceneUpdateActive";
-        static constexpr const utf8* kRecordSyncLoad = "recordSyncLoad";
-        static constexpr const utf8* kGetSceneUpdateSyncLoads = "getSceneUpdateSyncLoads";
 
-        static void reset( AssetLoadProfilerSubsystem& self )
+        static bool isEnabled( const AssetLoadProfilerSubsystem& self ) { return test::ReflectedMethod<bool()>::call( self, kIsEnabled ); }
+    };
+
+    /** @struct GameplayReadTestUtil @brief 임시 도메인의 파일을 읽고 엔진 기록부가 센 동기 읽기 수를 봅니다. */
+    struct GameplayReadTestUtil
+    {
+        static uint32 getCount()
         {
-            scoped_lock<mutex> lock{ test::ReflectedFieldRead::edit<mutex>( self, kMutexField ) };
-            // 프레임 프로파일러 구간 번호는 그대로 둔다(같은 이름은 같은 번호다) — 누적만 비운다.
-            for ( AssetLoadProfilerSubsystem::TypeEntry& entry : test::ReflectedFieldRead::edit<vector<AssetLoadProfilerSubsystem::TypeEntry>>( self, kListTypeField ) )
-            {
-                const hashed_string type = entry._summary._type;
-                entry._summary           = AssetLoadTypeSummary{};
-                entry._summary._type     = type;
-            }
-            test::ReflectedFieldRead::edit<vector<AssetLoadRecord>>( self, kListSlowestField ).clear();
-            test::ReflectedFieldRead::edit<AssetLoadProfilerSubsystem::SyncLoadTotal>( self, kSyncLoadTotalField ) = AssetLoadProfilerSubsystem::SyncLoadTotal{};
-            test::ReflectedFieldRead::edit<unordered_set<string>>( self, kUniqueSyncLoadPathField ).clear();
+            const AssetLoadProfilerSubsystem* const pProfiler = engine::EngineScopeUtil::findSubsystem<AssetLoadProfilerSubsystem>();
+            return pProfiler != nullptr ? pProfiler->getSyncReadTotal()._count : 0;
         }
-        static bool                                      isEnabled( const AssetLoadProfilerSubsystem& self ) { return test::ReflectedMethod<bool()>::call( self, kIsEnabled ); }
-        static void                                      setSceneUpdateActive( AssetLoadProfilerSubsystem& self, bool bActive ) { test::ReflectedMethod<void( bool )>::call( self, kSetSceneUpdateActive, bActive ); }
-        static void                                      recordSyncLoad( AssetLoadProfilerSubsystem& self, const utf8* pType, string_view path, uint64 elapsedNanoseconds ) { test::ReflectedMethod<void( const utf8*, string_view, uint64 )>::call( self, kRecordSyncLoad, pType, path, elapsedNanoseconds ); }
-        static AssetLoadProfilerSubsystem::SyncLoadTotal getSceneUpdateSyncLoads( const AssetLoadProfilerSubsystem& self ) { return test::ReflectedMethod<AssetLoadProfilerSubsystem::SyncLoadTotal()>::call( self, kGetSceneUpdateSyncLoads ); }
+        static bool writeFile( const test::ScopedScratchDomain& domain, const utf8* pName ) { return FileUtil::writeFile( domain.makeDiskPath( pName ), "<A/>" ).has_value(); }
+        static bool readFile( const utf8* pName )
+        {
+            string text;
+            return AssetIO::readTextAsset( test::ScopedScratchDomain::makeID( pName ), text );
+        }
     };
 } // namespace
 
@@ -76,24 +73,61 @@ SW_TEST_CASE( AssetLoadProfilerTest, OtherThreadsReadTheRefreshedCopy )
     SW_EXPECT_FALSE( AssetLoadProfilerSubsystemTestAccess::isEnabled( profiler ) );
 }
 
-/** @brief [AssetLoadProfilerTest] 씬 갱신 안의 동기 로드만 세고 비우면 처음으로 돌아간다 */
-SW_TEST_CASE( AssetLoadProfilerTest, SyncLoadsCountOnlyInsideTheSceneUpdate )
+/**
+ * @brief [AssetLoadProfilerTest] 플레이 프레임 안에서 게임 스레드가 파일을 읽으면 세고 경고한다
+ * @details 변이: `AssetIO` 입구의 `SW_DEV_CALL` 이나 구현의 등록 줄을 빼면 수와 로그 기대가 진다.
+ */
+SW_TEST_CASE( AssetLoadProfilerTest, GameplayReadIsReported )
 {
-    AssetLoadProfilerSubsystem profiler;
-    AssetLoadProfilerSubsystemTestAccess::recordSyncLoad( profiler, "Mesh", "a.mesh", AssetLoadProfilerSubsystem::kSyncLoadLogNanoseconds );
-    SW_EXPECT_EQUAL( 0u, AssetLoadProfilerSubsystemTestAccess::getSceneUpdateSyncLoads( profiler )._count );
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy liveRun{ false };
+    SW_REQUIRE_TRUE( GameplayReadTestUtil::writeFile( domain, "gameplay_read.xml" ) );
+    const uint32 before = GameplayReadTestUtil::getCount();
+    SW_EXPECT_LOG( "AssetLoad.SyncReadInGameplay" );
+    {
+        const ScopedGameplayFrame gameplayFrame{ true };
+        SW_EXPECT_TRUE( GameplayReadTestUtil::readFile( "gameplay_read.xml" ) );
+    }
+    SW_EXPECT_EQUAL( before + 1, GameplayReadTestUtil::getCount() );
+}
 
-    AssetLoadProfilerSubsystemTestAccess::setSceneUpdateActive( profiler, true );
-    AssetLoadProfilerSubsystemTestAccess::recordSyncLoad( profiler, "Mesh", "a.mesh", AssetLoadProfilerSubsystem::kSyncLoadLogNanoseconds );
-    AssetLoadProfilerSubsystemTestAccess::recordSyncLoad( profiler, "Mesh", "a.mesh", AssetLoadProfilerSubsystem::kSyncLoadLogNanoseconds );
-    AssetLoadProfilerSubsystemTestAccess::recordSyncLoad( profiler, "Mesh", "b.mesh", AssetLoadProfilerSubsystem::kSyncLoadLogNanoseconds - 1 ); // 문턱 아래라 알리지 않는다
-    AssetLoadProfilerSubsystemTestAccess::setSceneUpdateActive( profiler, false );
-    AssetLoadProfilerSubsystemTestAccess::recordSyncLoad( profiler, "Mesh", "c.mesh", AssetLoadProfilerSubsystem::kSyncLoadLogNanoseconds );
-    const AssetLoadProfilerSubsystem::SyncLoadTotal total = AssetLoadProfilerSubsystemTestAccess::getSceneUpdateSyncLoads( profiler );
-    SW_EXPECT_EQUAL( 3u, total._count );
-    SW_EXPECT_EQUAL( AssetLoadProfilerSubsystem::kSyncLoadLogNanoseconds * 3 - 1, total._nanoseconds );
-    AssetLoadProfilerSubsystemTestAccess::reset( profiler );
-    SW_EXPECT_EQUAL( 0u, AssetLoadProfilerSubsystemTestAccess::getSceneUpdateSyncLoads( profiler )._count );
+/** @brief [AssetLoadProfilerTest] 플레이 프레임 밖 · 허용 구간(로딩 화면) · 워커의 읽기는 세지 않는다. 경고가 나면 케이스가 진다 */
+SW_TEST_CASE( AssetLoadProfilerTest, ReadsOutsideGameplayAreNotReported )
+{
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy liveRun{ false };
+    SW_REQUIRE_TRUE( GameplayReadTestUtil::writeFile( domain, "loading_read.xml" ) );
+    const uint32 before = GameplayReadTestUtil::getCount();
+    {
+        const ScopedGameplayFrame notPlaying{ false };
+        SW_EXPECT_TRUE( GameplayReadTestUtil::readFile( "loading_read.xml" ) );
+    }
+    const ScopedGameplayFrame gameplayFrame{ true };
+    {
+        const ScopedSyncReadAllowance loadingScreen;
+        SW_EXPECT_TRUE( GameplayReadTestUtil::readFile( "loading_read.xml" ) );
+    }
+    bool   bWorkerRead = false;
+    thread worker{ ThreadTestAccess::getKey(), "TestWorker", [&bWorkerRead]()
+    { bWorkerRead = GameplayReadTestUtil::readFile( "loading_read.xml" ); } };
+    worker.join();
+    SW_EXPECT_TRUE( bWorkerRead );
+    SW_EXPECT_EQUAL( before, GameplayReadTestUtil::getCount() );
+}
+
+/** @brief [AssetLoadProfilerTest] 미리 읽어 쥔 에셋을 플레이 프레임에서 얻는 것은 읽기가 아니다 */
+SW_TEST_CASE( AssetLoadProfilerTest, PreloadedAssetIsNotReported )
+{
+    static constexpr string_view             kPath = "engine/animation/lip_sync.xml";
+    const test::ScopedDeterministicRunPolicy liveRun{ false };
+    const shared_ptr<const LipSyncSettings>  pHeld     =SharedAssetCache<LipSyncSettings>::load( kPath ).snapshot();
+    const uint32                             before    = GameplayReadTestUtil::getCount();
+    {
+        const ScopedGameplayFrame gameplayFrame{ true };
+        SW_EXPECT_TRUE( SharedAssetCache<LipSyncSettings>::load( kPath ).snapshot() == pHeld );
+    }
+    SW_EXPECT_NOT_NULL( pHeld.get() );
+    SW_EXPECT_EQUAL( before, GameplayReadTestUtil::getCount() );
 }
 
 SW_TEST_FILE_END()

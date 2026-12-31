@@ -814,10 +814,16 @@ namespace sw
     {
         if ( listAsset.empty() )
             return nullptr;
-        // 표면 종류 표는 씬 데이터가 가리키지 않는다(엔진 기본 에셋 표의 경로) — 없으면 첫 발걸음 · 첫 충돌의 프레임이 표와 반응 효과를 읽었다(31 ms).
+        // 엔진 기본 에셋 표의 경로라 씬 데이터가 가리키지 않는다 — 없으면 첫 발걸음 · 첫 충돌의 프레임이 표면 표와 반응 효과를(31 ms), 첫 말하기가 립싱크 표를, 첫 포토 모드 · 컷씬이 입력 맵을 읽었다.
         const EngineDefaultAssets* const pDefaultAssets = services._pAssetManager != nullptr ? engine::EngineScopeUtil::findSubsystem<EngineDefaultAssets>() : nullptr;
-        if ( pDefaultAssets != nullptr && pDefaultAssets->_surfaceTypes.isSet() )
-            listAsset.push_back( pDefaultAssets->_surfaceTypes.get() );
+        if ( pDefaultAssets != nullptr )
+        {
+            for ( const DataPath* pPath : { &pDefaultAssets->_surfaceTypes, &pDefaultAssets->_lipSyncSettings, &pDefaultAssets->_photoModeInputMap, &pDefaultAssets->_cutsceneInputMap } )
+            {
+                if ( pPath->isSet() )
+                    listAsset.push_back( pPath->get() );
+            }
+        }
         return SceneContentPreload::createJob( services._pAssetManager, std::move( listAsset ) );
     }
 

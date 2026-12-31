@@ -17,6 +17,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -82,7 +83,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".livelinkface.xml", AssetSuffixRole::Plain },
         };
-        /** @brief 이 에셋 종류입니다(등록은 `LiveLinkFaceLayout.cpp` 의 `SW_ASSET_TYPE`). */
+        /** @brief 이 에셋 종류입니다(등록은 `LiveLinkFaceLayout.cpp` 의 `SW_SHARED_ASSET_CACHE`). */
         static constexpr AssetTypeDesc kAssetType{ "LiveLinkFaceMapping", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         PROPERTY( Tooltip = "Packet layout this mapping reads (LiveLinkFaceLayout, e.g. engine/animation/live_link_face.xml) - required" )
@@ -101,6 +102,9 @@ namespace sw
     private:
         LiveLinkFaceLayout _layout; ///< `postLoad` 가 채운다(칸이 아니다)
     };
+
+    /** @brief 연결 표를 경로마다 한 벌 나눠 줍니다("LiveLinkFaceMapping", 인스턴스화는 `LiveLinkFaceLayout.cpp`). 씬 미리 읽기가 배치 표까지 함께 붙든다. */
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, LiveLinkFaceMapping );
 
     /** @struct LiveLinkFaceFrame @brief 패킷 하나를 푼 값입니다. */
     struct SW_API LiveLinkFaceFrame

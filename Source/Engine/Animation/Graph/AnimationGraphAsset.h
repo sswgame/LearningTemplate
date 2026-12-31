@@ -19,6 +19,7 @@
 #include "Engine/Animation/Graph/AnimationBoneMaskDef.h"
 #include "Engine/Animation/Graph/BlendSpace.h"
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/GraphCommentBox.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
@@ -268,7 +269,7 @@ namespace sw
     class SW_API AnimationGraphAsset
     {
     public:
-        /** @brief 읽는 동안의 할당 태그입니다 — 그래프는 공유 캐시 로더 없이 컴포넌트 · 에디터가 직접 읽는다. */
+        /** @brief 읽는 동안의 할당 태그입니다 — 공유 캐시 로더와 직접 읽는 에디터 문서가 같은 값을 쓴다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Animation;
         /** @brief 애니메이션 그래프 파일의 접미사입니다. 에디터 종류 등록(`Editor/AssetTypeActions`)이 이 값을 씁니다. */
         static constexpr string_view kExtension = ".animgraph.xml";
@@ -291,7 +292,7 @@ namespace sw
         /** @brief 진입 노드 이름입니다(루트 XML "entry"). 노드가 있으면 필수이고 있는 노드를 가리켜야 한다(언리얼 AnimGraph Entry · Godot AnimationTree start node 자리). */
         string _entryNode;
         string _baseID; /**< 부모 그래프의 에셋 id 입니다(XML "_base"). 목록은 펼친 값이고, 저장이 부모와 다른 칸만 쓴다. */
-        /** @brief 이 에셋 종류입니다(등록은 `AnimationGraphAsset.cpp` 의 `SW_ASSET_TYPE`). */
+        /** @brief 이 에셋 종류입니다(등록은 `AnimationGraphAsset.cpp` 의 `SW_SHARED_ASSET_CACHE`). */
         static constexpr AssetTypeDesc kAssetType{ "AnimationGraphAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         /** @brief 빈 그래프를 만듭니다. */
@@ -408,4 +409,10 @@ namespace sw
         /** @brief 노드에 포즈 노드를 둡니다. 모르는 종류면 @p context 에 오류를 적고 false 입니다. 종류가 요구하는 값은 종류의 계약이 알린다. */
         [[nodiscard]] static bool assignPoseNode( const AnimationGraphPoseNodeDef& def, AnimationGraphNode& inoutNode, ValidationContext& context );
     };
+
+    /**
+     * @brief 그래프를 경로마다 한 벌 나눠 줍니다("AnimationGraphAsset", 인스턴스화는 `AnimationGraphAsset.cpp`). 스폰마다 다시 읽지 않고, 씬 미리 읽기가 붙든다.
+     * @details 쥐는 쪽(애니메이터)은 상태 기계 · 블렌드 스페이스 상태가 노드의 주소를 빌리므로 스냅숏(`SharedAssetRef::snapshot`)으로 쥐고, 핫 리로드 알림(`onPropertyChanged`)에서 새 판을 다시 받는다.
+     */
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, AnimationGraphAsset );
 } // namespace sw

@@ -3,12 +3,14 @@
 #include "Engine/Rendering/Graphics/Lighting/ReflectionProbeAsset.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 
 #include "shared/binding/binding_slots.hlsli"
@@ -163,6 +165,16 @@ namespace sw
                 }
             };
         };
+
+        /** @brief 공유 캐시의 로더입니다 — 읽지 못한 까닭을 남깁니다. */
+        template <typename TAsset>
+        [[nodiscard]] bool loadSharedProbeAsset( const AssetID& assetID, TAsset& outAsset )
+        {
+            const expected<void> loaded = outAsset.loadFromAsset( assetID );
+            if ( loaded.has_value() == false )
+                SW_LOG_ERROR_ID( "ReflectionProbeAsset.LoadFailed", "반사 데이터 '%#' 를 읽지 못했습니다(%#)", assetID.view(), loaded.error() );
+            return loaded.has_value();
+        }
     } // namespace
 
     float32 ReflectionProbeAsset::computeLevelRoughness( uint32 level ) const
@@ -506,4 +518,7 @@ namespace sw
         return AssetIO::readWholeBinaryAsset( assetID, "원본 밉 지도", [this]( const vector<uint8>& bytes )
         { return readFromBytes( bytes.data(), bytes.size() ); } );
     }
+
+    SW_SHARED_ASSET_CACHE( RadianceMap, OctahedralRadianceMap, OctahedralRadianceMap::kAssetType.withLoader( AssetTypeLoader::with<OctahedralRadianceMap, &loadSharedProbeAsset<OctahedralRadianceMap>>( MemoryTag::RenderCPU ) ) );
+    SW_SHARED_ASSET_CACHE( ReflectionProbe, ReflectionProbeAsset, ReflectionProbeAsset::kAssetType.withLoader( AssetTypeLoader::with<ReflectionProbeAsset, &loadSharedProbeAsset<ReflectionProbeAsset>>( MemoryTag::RenderCPU ) ) );
 } // namespace sw

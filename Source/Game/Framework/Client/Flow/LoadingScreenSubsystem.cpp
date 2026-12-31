@@ -10,6 +10,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Content/ScopedGameplayFrame.h"
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -58,6 +59,7 @@ namespace sw
         public:
             LoadingScreen( const UIScreenDef& desc, unique_ptr<Widget> root )
                 : UIScreen{ makePausingDesc( desc ), std::move( root ) }
+                , _syncReadAllowance{}
             {
             }
 
@@ -70,6 +72,9 @@ namespace sw
                 pausing._bPausesGame = true;
                 return pausing;
             }
+
+        private:
+            ScopedSyncReadAllowance _syncReadAllowance; ///< 화면이 가려져 있고 월드가 서 있어 읽기가 프레임을 멈춰도 보이지 않는다
         };
 
         /** @struct TipList @brief 팁 파일의 표 읽기 대상입니다(`XMLElementReadResult`, 모르는 원소도 읽기 오류다). */

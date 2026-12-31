@@ -4,12 +4,12 @@
 
 #include "Core/Concurrency/Futex.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Base/DevCallTable.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
-#include "Engine/Data/Asset/ScopedAssetLoad.h"
 #include "Engine/Data/Content/CookJob.h"
+#include "Engine/Data/Content/IGameplayReadListener.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
 namespace sw
@@ -63,7 +63,11 @@ namespace sw
             // 다른 스레드가 이 단계를 실행 중이다 — 그 스레드는 일하는 중이므로 끝나면 단계 워드를 바꾸고 깨운다.
             const bool bOtherThreadRunning = phase == kPhaseLoading || phase == kPhaseCompleting;
             if ( bOtherThreadRunning )
+            {
+                SW_DEV_CALL( _gameplayRead, onSyncReadStarted() );
                 Futex::wait( _phase, phase );
+                SW_DEV_CALL( _gameplayRead, onSyncReadFinished( _path ) );
+            }
         }
     }
 
@@ -106,15 +110,11 @@ namespace sw
         if ( placement == TaskExecutionThread::CallingThread || canLoadOnWorker() == false )
         {
             // 동기 로드 공용 진입점이다(프리팹 · 머티리얼 · 텍스처 · 메시 · 셰이더의 `CallingThread` 요청이 모두 여기를 지난다).
-            // 서비스가 묶이기 전(도구 · 테스트)에는 기록을 받는 쪽이 없어 계측 없이 읽는다.
+            // 서비스가 묶이기 전(도구 · 테스트)에는 기록을 받는 쪽이 없어 계측 없이 읽는다. 플레이 중의 읽기는 바이트를 읽는 입구(`AssetIO`)가 알린다.
             if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
             {
                 SW_PROFILE_SCOPE( "GT.Load.sync" );
-                const Stopwatch watch;
                 pOperation->runLoadIfUnclaimed();
-                IAssetLoadListener* const pLoadListener = engine::EngineScopeUtil::findSubsystem<IAssetLoadListener>();
-                if ( pLoadListener != nullptr && placement == TaskExecutionThread::CallingThread )
-                    pLoadListener->recordSyncLoad( pOperation->getTypeName(), pOperation->getPath(), static_cast<uint64>( watch.getElapsed().toNanoseconds() ) );
                 return;
             }
             pOperation->runLoadIfUnclaimed();

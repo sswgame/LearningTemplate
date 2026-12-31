@@ -5,6 +5,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
@@ -36,11 +37,16 @@ namespace sw
             SW_LOG_ERROR_ID( "LiveLinkFace.LiveLinkFaceNeeds", "Live Link Face on '%#' needs a FacialAnimationComponent on the same object", getOwnerName().c_str() );
             return;
         }
-        LiveLinkFaceMapping mapping;
-        if ( mapping.loadFromAsset( _mappingPath.getAssetID() ) == false )
+        if ( _mappingPath.empty() )
+        {
+            SW_LOG_ERROR_ID( "LiveLinkFace.MappingMissing", "'%#' 의 Live Link Face 에 연결 표(_mappingPath)가 없다", getOwnerName().c_str() );
+            return;
+        }
+        const shared_ptr<const LiveLinkFaceMapping> pMapping = _mappingPath.load().snapshot();
+        if ( pMapping == nullptr )
             return; // 읽기가 까닭을 알렸다(연결 표가 고른 패킷 배치 표까지)
-        _layout = mapping.getLayout();
-        _source.initialize( _layout, mapping );
+        _layout = pMapping->getLayout();
+        _source.initialize( _layout, *pMapping );
         _bReportedError = SW_FALSE;
         _sender         = NetAddress{};
         // 데이터(씬 파일)의 값은 인스펙터 범위를 거치지 않는다 — uint16 으로 잘리면 다른 포트가 열린다.

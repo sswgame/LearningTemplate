@@ -32,6 +32,7 @@ namespace sw
     struct DevCallTable
     {
         Subscription::Target<build::PresentInDev<const class IAnimationPoseValidator>, Subscription::Capacity::Single> _animationPose{ "AnimationPose" };
+        Subscription::Target<build::PresentInDev<const class IGameplayReadListener>, Subscription::Capacity::Single>   _gameplayRead{ "GameplayRead" };
         Subscription::Target<build::PresentInDev<class IObjectPoolListener>, Subscription::Capacity::Single>           _objectPool{ "ObjectPool" };
         Subscription::Target<build::PresentInDev<class ISceneLoadListener>, Subscription::Capacity::Single>            _sceneLoad{ "SceneLoad" };
         Subscription::Target<build::PresentInDev<class ISequencePlaybackListener>, Subscription::Capacity::Single>     _sequencePlayback{ "SequencePlayback" };

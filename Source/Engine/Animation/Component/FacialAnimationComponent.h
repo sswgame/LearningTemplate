@@ -22,7 +22,9 @@
 #include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Content/AssetID.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/ComponentHandle.h"
 
@@ -82,8 +84,8 @@ namespace sw
         void setLookAtTarget( const float3& worldPosition );
         /**
          * @brief 음성을 말합니다 — 비즘 트랙이 있으면 그것, 없으면 PCM 진폭으로 입을 엽니다. 오디오가 있으면 소리도 냅니다.
-         * @details PCM 은 워커가 푼다. 그 동안 말하는 중이고, 다 풀린 프레임부터 지난 시간 자리에서 입이 움직인다. 디코드가 실패하면 그때 오류를 남기고 멈춘다.
-         * @return 트랙을 읽지 못했고 PCM 을 풀 수도 없으면(오디오 없는 구성 · 없는 에셋) false 입니다.
+         * @details 트랙은 워커가 읽고 PCM 은 워커가 푼다. 그 동안 말하는 중이고, 끝난 프레임부터 지난 시간 자리에서 입이 움직인다. 둘 다 실패하면 그때 오류를 남기고 멈춘다.
+         * @return 트랙이 없고 PCM 을 풀 수도 없으면(오디오 없는 구성 · 없는 에셋) false 입니다.
          */
         bool speak( const AssetID& assetID );
         /** @brief 비즘 트랙을 직접 말합니다(테스트 · 절차 생성 — 소리는 내지 않는다). */
@@ -112,8 +114,10 @@ namespace sw
         void linkToUnit();
         /** @brief 리그를 경로에서 다시 읽습니다. */
         void loadRig();
-        /** @brief 음성 PCM 을 푸는 작업을 워커에 겁니다. 창구나 에셋이 없으면 false 입니다. */
+        /** @brief 음성 PCM 을 푸는 작업을 워커에 겁니다. 창구나 에셋이 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool startVoiceDecode( const AssetID& assetID );
+        /** @brief 게임 스레드 — 비즘 트랙을 다 읽었으면 트랙 말하기로 바꿉니다. 읽지 못했으면 PCM 을 푼다. */
+        void applyLoadedTrack();
         /** @brief 이 오브젝트가 속한 씬의 소리 창구입니다. 오디오를 짓지 않는 구성은 nullptr 입니다. */
         ISoundPlayer* findSoundPlayer() const;
         /** @brief 게임 스레드 — 워커가 다 푼 음성이 있으면 표본 말하기로 바꿉니다. */
@@ -167,7 +171,9 @@ namespace sw
         SharedAssetRef<FacialRig>       _pRig;     ///< 쥔 얼굴 리그(경로로 받았으면 공유 캐시의 한 벌). 없으면 nullptr
         SharedAssetRef<LipSyncSettings> _pLipSync; ///< 쥔 립싱크 표(공유 캐시의 한 벌). 받지 못했으면 nullptr — 진폭 립싱크를 하지 않는다
         PROPERTY( NoSave )
-        shared_ptr<SpeechDecodeJob> _pVoiceDecode; ///< 푸는 중인 음성. 없으면 nullptr
+        shared_ptr<SpeechDecodeJob>    _pVoiceDecode;  ///< 푸는 중인 음성. 없으면 nullptr
+        SharedAssetHandle<VisemeTrack> _trackLoad;     ///< 읽는 중인 비즘 트랙. 없으면 빈 핸들
+        AssetID                        _speechAssetID; ///< `_trackLoad` 의 음성 — 트랙을 읽지 못하면 이 소리의 PCM 을 푼다
         PROPERTY( NoSave )
         VisemeTrack _speechTrack;
         PROPERTY( NoSave )

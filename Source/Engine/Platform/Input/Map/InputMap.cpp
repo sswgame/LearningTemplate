@@ -8,7 +8,7 @@
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Data/Content/AssetTypeAutoRegister.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Platform/Input/Core/GamepadButton.h"
 #include "Engine/Platform/Input/Core/Key.h"
 #include "Engine/Platform/Input/IInputDevice.h"
@@ -214,11 +214,14 @@ namespace sw
         return true;
     }
 
-    bool InputMap::appendFromAsset( const AssetID& assetID )
+    bool InputMap::appendMap( const InputMap& added )
     {
+        string text;
+        if ( added._def.getSourceCount() != 1 || added._def.writeSourceText( 0, text ) == false )
+            return false;
         InputMapDef   extended = _def;
-        const string& source   = assetID.str();
-        const bool    bUsable  = extended.appendFromAsset( assetID ) && extended.countVirtualCursorConflicts( source, _layerStack ) == 0 && extended.countLastSourceInputConflicts( source ) == 0;
+        const string& source   = added._def.getSourceAssetPath( 0 );
+        const bool    bUsable  = extended.appendFromDetachedText( text, source ) && extended.countVirtualCursorConflicts( source, _layerStack ) == 0 && extended.countLastSourceInputConflicts( source ) == 0;
         if ( bUsable == false )
             return false;
         _def = std::move( extended ); // 앞 액션의 번호 · 바인딩 번호가 그대로라 콜백과 눌림 상태가 이어진다
@@ -465,8 +468,8 @@ namespace sw
         return skippedCount;
     }
 
-    /** @brief 입력 맵 에셋 종류입니다(스키마 테스트 · 종류 판정이 이 줄로 파일을 가르고 읽는다). */
-    SW_ASSET_TYPE( InputMap, InputMap::kAssetType.withLoader( AssetTypeLoader::of<InputMap>() ) );
+    /** @brief 입력 맵 에셋 종류와 그 공유 캐시입니다(스키마 테스트 · 종류 판정도 이 줄로 파일을 가르고 읽는다). */
+    SW_SHARED_ASSET_CACHE( InputMap, InputMap, InputMap::kAssetType.withLoader( AssetTypeLoader::of<InputMap>() ) );
 
     // ------------------------------------------------------------------------------
     // 평가기 · 상태 조회 — update() 가 매 프레임 도는 상태 머신

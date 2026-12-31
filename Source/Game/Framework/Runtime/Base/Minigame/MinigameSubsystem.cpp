@@ -19,6 +19,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
@@ -31,6 +32,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneContentPreload.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -209,6 +211,8 @@ namespace sw
         , _pReplication{ make_unique<Replication>( _stack, *_pActivation ) }
         , _pReturning{ nullptr }
         , _pPreviousStack{ nullptr }
+        , _pOwnedDataPreload{ make_unique<SceneContentPreload>() }
+        , _preloadMinigame{}
         , _pendingEnter{}
         , _pendingPlacement{}
         , _lastLoad{ 0 }
@@ -239,6 +243,8 @@ namespace sw
     {
         _sceneLoadRequested.reset();
         _worldPlayChanged.reset();
+        _pOwnedDataPreload->release();
+        _preloadMinigame.clear();
         _pendingEnter.clear();
         _pendingPlacement = nullopt;
         _pendingLeave     = nullopt;
@@ -862,11 +868,38 @@ namespace sw
             return false;
         const ScenePreloadResult preloadResult = pSceneManager->preloadScene( definition._map.get() );
         SW_LOG_INFO_ID( "MinigameSubsystem.Preload", "Minigame '%#': %#", definition._name.c_str(), EnumNameCache::getEnumText( preloadResult ) );
+        preloadOwnedData( definition._name.view() );
         return true;
+    }
+
+    void MinigameSubsystem::preloadOwnedData( string_view name )
+    {
+        if ( _preloadMinigame == name )
+            return;
+        const expected<shared_ptr<const ContentPackList>> packs = ContentPackList::loadCached( _gamePack._packRoot.get() );
+        if ( packs.has_value() == false )
+            return; // 정의를 이 목록에서 찾았다 — 못 읽은 까닭은 그쪽이 알린다
+        vector<string> listPath;
+        for ( const ContentPackList::Entry& pack : ( *packs )->getPacks() )
+        {
+            for ( const ContentPackEntry& entry : pack._manifest.getEntries() )
+            {
+                if ( entry._owner != name )
+                    continue;
+                expected<string> assetID = ContentPackManifest::makeEntryID( pack._packRoot, entry, entry._guid.and_then( AssetIndex::resolve ) );
+                if ( assetID.has_value() ) // 풀지 못한 줄은 카탈로그를 거는 쪽이 오류로 알린다
+                    listPath.push_back( std::move( *assetID ) );
+            }
+        }
+        _pOwnedDataPreload->release();
+        _preloadMinigame = name;
+        (void)_pOwnedDataPreload->update( {}, listPath ); // 첫 부름이 목록을 정한다
     }
 
     void MinigameSubsystem::update()
     {
+        if ( _preloadMinigame.empty() == false )
+            (void)_pOwnedDataPreload->update( {}, {} ); // 들어가기는 기다리지 않는다 — 다 읽기 전에 들어가면 그 자리에서 읽는다
         // 되살린 씬의 결과를 먼저 알린다 — 앞 프레임에 되살린 오브젝트가 상태를 받고 시작한 뒤라 보상이 복원 값에 덮이지 않는다.
         deliverPendingResults();
         discardTopIfSubLevelFailed(); // 하위 레벨 맵은 비동기로 읽는다 — 읽지 못했으면 진입을 되돌린다

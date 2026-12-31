@@ -8,10 +8,9 @@
 
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioMath.h"
-#include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Audio/Mix/AudioMixerDef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 
@@ -103,6 +102,6 @@ namespace sw
         return MathUtil::roundToInt<uint64>( frames );
     }
 
-    /** @brief 오디오 음악 데이터 파일 종류입니다(스키마 테스트가 이 줄로 파일을 읽어 본다). */
-    SW_ASSET_TYPE( AudioMusic, AssetTypeDesc::makeDataFile( "audiomusic", AssetTypeDesc::PathRule{ {}, {}, AudioMusicAsset::kExtension }, AssetTypeLoader::of<AudioMusicDef>() ) );
+    /** @brief 오디오 음악 데이터 파일 종류와 그 공유 캐시입니다(스키마 테스트가 이 줄로 파일을 읽어 본다). */
+    SW_SHARED_ASSET_CACHE( AudioMusic, AudioMusicDef, AudioMusicDef::kAssetType.withLoader( AssetTypeLoader::of<AudioMusicDef>( MemoryTag::Audio ) ) );
 } // namespace sw

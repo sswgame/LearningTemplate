@@ -287,6 +287,8 @@ namespace sw
         void setScenePlaying( bool bPlaying );
         /** @brief 월드가 플레이 중이면 true 입니다. */
         bool isWorldPlaying() const { return _bWorldPlaying; }
+        /** @brief 활성 씬이 플레이 중이고 전환이 없으면 true 입니다. 이동안 게임 스레드는 파일을 읽지 않는다(`ScopedGameplayFrame`). */
+        bool isGameplayRunning() const { return _bWorldPlaying && getActiveScene() != nullptr && isTransitioning() == false; }
         /** @brief 월드의 플레이가 바뀔 때 부를 함수 목록입니다(언리얼 `FWorldDelegates::OnWorldBeginPlay` · `FEditorDelegates::EndPIE` 자리) — 씬의 컴포넌트가 시작하기 앞 · 끝난 뒤에 범위를 켜고 끈다. */
         WorldPlayChangedDelegate& onWorldPlayChanged() { return _onWorldPlayChanged; }
         /** @brief 씬이 활성이 될 때 부를 함수 목록입니다(`SceneActivatedDelegate`) — 그 씬의 내용이 시작하기 앞이다. 구독은 돌려받은 `Subscription` 이 풉니다. */

@@ -18,6 +18,7 @@
 #include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/GraphCommentBox.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Gameplay/Behavior/FlagName.h"
@@ -282,7 +283,7 @@ namespace sw
     public:
         REFLECT_BODY();
 
-        /** @brief 읽는 동안의 할당 태그입니다 — 대사 그래프는 공유 캐시 로더 없이 컴포넌트 · 에디터가 직접 읽는다. */
+        /** @brief 읽는 동안의 할당 태그입니다 — 공유 캐시 로더와 직접 읽는 에디터 문서가 같은 값을 쓴다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::Script;
 
         /** @brief 대화 그래프 파일의 접미사입니다. 에디터 종류 등록(`Editor/AssetTypeActions`)이 이 값을 씁니다. */
@@ -291,7 +292,7 @@ namespace sw
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
-        /** @brief 이 에셋 종류입니다(등록은 `DialogueGraphAsset.cpp` 의 `SW_ASSET_TYPE`). */
+        /** @brief 이 에셋 종류입니다(등록은 `DialogueGraphAsset.cpp` 의 `SW_SHARED_ASSET_CACHE`). */
         static constexpr AssetTypeDesc kAssetType{ "DialogueGraphAsset", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
 
         /** @brief 노드 타입의 특성 줄입니다. 범위 밖 값이면 nullptr 입니다. */
@@ -402,4 +403,7 @@ namespace sw
         /** @brief 노드 · 링크 · 화자 id 가 1 이상이고 겹치지 않는지, 링크 끝이 있는 노드의 있는 핀인지(출력 핀마다 링크 하나), 기다림 없는 고리가 없는지, 노드의 화자가 목록에 있는지 봅니다. 어긋난 줄마다 오류를 남깁니다. */
         void validate( ValidationContext& context ) const;
     };
+
+    /** @brief 그래프를 경로마다 한 번 읽어 나눠 줍니다("DialogueGraphAsset", 인스턴스화는 `DialogueGraphAsset.cpp`). 씬 · 셀의 미리 읽기가 러너의 `AssetRef` 칸으로 붙든다. */
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, DialogueGraphAsset );
 } // namespace sw

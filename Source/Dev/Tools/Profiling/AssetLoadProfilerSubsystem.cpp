@@ -3,6 +3,7 @@
 #include "Dev/Tools/Profiling/AssetLoadProfilerSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Math/MathUtil.h"
@@ -10,8 +11,11 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Base/DevCallTable.h"
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Content/IGameplayReadListener.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
@@ -51,16 +55,57 @@ namespace sw
          * @details 익명 이름공간이다 — 로드 워커 · 렌더 스레드(업로드 구간)는 이 변수를 보지 못하고 게임 스레드가 뜬 사본(`AssetLoadProfilerSubsystem::_bEnabled`)만 읽는다.
          */
         SW_TEST_GLOBAL_VARIABLE( int32, gv_assetLoadProfile, 1, "에셋 로드 시간 · 바이트 기록 (0=끄기)" );
+
+        /** @brief 스레드마다의 구간 깊이와 도는 읽기의 시작입니다. 게임 스레드만 구간을 열므로 워커의 읽기는 저절로 빠진다. */
+        struct GameplayReadThreadState
+        {
+            uint32               _gameplayDepth{ 0 };
+            uint32               _allowanceDepth{ 0 };
+            MonotonicNanoseconds _readStart{};
+        };
+        thread_local GameplayReadThreadState t_gameplayRead{};
+
+        /** @class GameplayReadRecorder @brief 허용하지 않은 플레이 프레임의 읽기만 재어 기록부에 넘깁니다. 상태는 스레드의 것이라 잠금이 없다. */
+        class GameplayReadRecorder final : public IGameplayReadListener
+        {
+        public:
+            void onGameplayFrameChanged( bool bEntered ) const override { changeDepth( t_gameplayRead._gameplayDepth, bEntered ); }
+            void onSyncReadAllowanceChanged( bool bEntered ) const override { changeDepth( t_gameplayRead._allowanceDepth, bEntered ); }
+            void onSyncReadStarted() const override
+            {
+                if ( isWatching() )
+                    t_gameplayRead._readStart = MonotonicClock::now();
+            }
+            void onSyncReadFinished( string_view path ) const override
+            {
+                if ( isWatching() == false )
+                    return;
+                const uint64                      elapsed   = static_cast<uint64>( ( MonotonicClock::now() - t_gameplayRead._readStart ).toNanoseconds() );
+                AssetLoadProfilerSubsystem* const pProfiler = engine::EngineScopeUtil::findSubsystem<AssetLoadProfilerSubsystem>();
+                if ( pProfiler != nullptr )
+                    pProfiler->recordSyncRead( path, elapsed );
+            }
+
+        private:
+            static bool isWatching() { return t_gameplayRead._gameplayDepth != 0 && t_gameplayRead._allowanceDepth == 0; }
+            static void changeDepth( uint32& depth, bool bEntered )
+            {
+                SW_ASSERT( bEntered || depth != 0 ); // 구간을 연 스레드가 닫아야 한다
+                depth = bEntered ? depth + 1 : depth - 1;
+            }
+        };
+
+        const GameplayReadRecorder                                            s_gameplayReadRecorder{};
+        const DevCallRegistration<&DevCallTable::_gameplayRead>::AutoRegister s_gameplayReadRecorderAutoRegister{ &s_gameplayReadRecorder };
     } // namespace
 
     AssetLoadProfilerSubsystem::AssetLoadProfilerSubsystem()
         : _mutex{}
         , _listType{}
         , _listSlowest{}
-        , _syncLoadTotal{}
-        , _uniqueSyncLoadPath{}
+        , _syncReadTotal{}
+        , _uniqueSyncReadPath{}
         , _bEnabled{ SW_TRUE }
-        , _bSceneUpdateActive{ SW_FALSE }
         , _assetLoadListener{ *this }
     {
     }
@@ -85,37 +130,27 @@ namespace sw
         _bEnabled.store( gv_assetLoadProfile != 0 ? SW_TRUE : SW_FALSE, std::memory_order_relaxed );
     }
 
-    void AssetLoadProfilerSubsystem::setSceneUpdateActive( bool bActive )
+    void AssetLoadProfilerSubsystem::recordSyncRead( string_view path, uint64 elapsedNanoseconds )
     {
-        _bSceneUpdateActive.store( bActive ? SW_TRUE : SW_FALSE, std::memory_order_relaxed );
-    }
-
-    void AssetLoadProfilerSubsystem::recordSyncLoad( const utf8* pType, string_view path, uint64 elapsedNanoseconds )
-    {
-        if ( isEnabled() == false || _bSceneUpdateActive.load( std::memory_order_relaxed ) == SW_FALSE )
+        if ( isEnabled() == false )
             return;
-        // 워커의 동기 로드(씬 로드 잡 · 병렬 틱)는 게임 스레드를 멈추지 않는다.
-        const TaskSubsystem* const pTasks = engine::EngineScopeUtil::findSubsystem<TaskSubsystem>();
-        if ( pTasks != nullptr && pTasks->isMainThread() == false )
-            return;
-        bool bReport = false;
         {
             scoped_lock<mutex> lock{ _mutex };
-            ++_syncLoadTotal._count;
-            _syncLoadTotal._nanoseconds += elapsedNanoseconds;
-            bReport = elapsedNanoseconds >= kSyncLoadLogNanoseconds && _uniqueSyncLoadPath.insert( string( path ) ).second;
+            ++_syncReadTotal._count;
+            _syncReadTotal._nanoseconds += elapsedNanoseconds;
+            if ( _uniqueSyncReadPath.insert( string( path ) ).second == false )
+                return;
         }
-        if ( bReport )
-        {
-            SW_LOG_INFO_ID( "AssetLoad.SyncInSceneUpdate", "[AssetLoad] %# '%#' was loaded synchronously on the game thread during the scene update (%# ms) - request it ahead (preload list) or asynchronously",
-                            pType, path, toMillis( elapsedNanoseconds ) );
-        }
+        if ( DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() )
+            SW_LOG_INFO_ID( "AssetLoad.SyncReadInDeterministicRun", "[AssetLoad] 결정적 실행의 플레이 프레임에서 '%#' 를 동기로 읽었다(%# ms)", path, toMillis( elapsedNanoseconds ) );
+        else
+            SW_LOG_WARNING_ID( "AssetLoad.SyncReadInGameplay", "[AssetLoad] 플레이 중 게임 스레드가 '%#' 를 동기로 읽었다(%# ms) - 미리 읽거나 비동기로 요청한다", path, toMillis( elapsedNanoseconds ) );
     }
 
-    AssetLoadProfilerSubsystem::SyncLoadTotal AssetLoadProfilerSubsystem::getSceneUpdateSyncLoads() const
+    AssetLoadProfilerSubsystem::SyncReadTotal AssetLoadProfilerSubsystem::getSyncReadTotal() const
     {
         scoped_lock<mutex> lock{ _mutex };
-        return _syncLoadTotal;
+        return _syncReadTotal;
     }
 
     void AssetLoadProfilerSubsystem::submit( const AssetLoadRecord& record )
@@ -228,8 +263,8 @@ namespace sw
                             toMillis( summary._arrPhaseNanos[AssetLoadPhase::IO] ), toMillis( summary._arrPhaseNanos[AssetLoadPhase::Decode] ),
                             toMillis( summary._arrPhaseNanos[AssetLoadPhase::Upload] ), toMillis( summary._maxTotalNanos ) );
         }
-        const SyncLoadTotal syncLoads = getSceneUpdateSyncLoads();
-        SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SceneUpdateSyncLoads", "[AssetLoad] sync loads during scene updates: %# (%# ms)", syncLoads._count, toMillis( syncLoads._nanoseconds ) );
+        const SyncReadTotal syncReads = getSyncReadTotal();
+        SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.GameplaySyncReads", "[AssetLoad] 플레이 프레임의 동기 읽기: %# (%# ms)", syncReads._count, toMillis( syncReads._nanoseconds ) );
         SW_LOG_INFO_ID( "AssetLoadProfilerSubsystem.SlowestTotalMsIo", "[AssetLoad] slowest — total_ms io_ms decode_ms upload_ms bytes async type path" );
         for ( const AssetLoadRecord& record : listSlowest )
         {

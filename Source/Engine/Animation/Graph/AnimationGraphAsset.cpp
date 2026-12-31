@@ -9,8 +9,8 @@
 
 #include "Engine/Animation/Graph/AnimationGraphParams.h"
 #include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
@@ -636,5 +636,5 @@ namespace sw
         { return link._fromNode == fromNodeID && link._condition == AnimationConditionType::None; } );
     }
 
-    SW_ASSET_TYPE( AnimationGraphAsset, AnimationGraphAsset::kAssetType );
+    SW_SHARED_ASSET_CACHE( AnimationGraphAsset, AnimationGraphAsset, AnimationGraphAsset::kAssetType.withLoader( AssetTypeLoader::of<AnimationGraphAsset>( AnimationGraphAsset::kMemoryTag ) ) );
 } // namespace sw

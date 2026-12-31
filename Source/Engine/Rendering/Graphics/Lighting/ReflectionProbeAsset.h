@@ -20,6 +20,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
@@ -43,7 +44,7 @@ namespace sw
     {
         REFLECT_BODY( DevReflect );
         static constexpr string_view kExtension = ".radiancemap";
-        /** @brief 참조(`AssetRef<OctahedralRadianceMap>`)의 대상 종류입니다. 공유 캐시가 없어 표에 올리지 않고 참조의 검사에만 쓴다. */
+        /** @brief 이 에셋 종류입니다(등록은 `ReflectionProbeAsset.cpp` 의 `SW_SHARED_ASSET_CACHE`). */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
@@ -110,7 +111,7 @@ namespace sw
         };
 
         static constexpr string_view kExtension = ".reflprobe";
-        /** @brief 참조(`AssetRef<ReflectionProbeAsset>`)의 대상 종류입니다. 공유 캐시가 없어 표에 올리지 않고 참조의 검사에만 쓴다. */
+        /** @brief 이 에셋 종류입니다(등록은 `ReflectionProbeAsset.cpp` 의 `SW_SHARED_ASSET_CACHE`). */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },
         };
@@ -195,4 +196,8 @@ namespace sw
         [[nodiscard]] FUNCTION( TestCallable )
         expected<void> readFromBytes( const uint8* pData, size_t size );
     };
+
+    // 씬 · 셀의 미리 읽기가 하늘과 프로브의 `AssetRef` 칸으로 붙든다 — 하늘을 처음 그리는 프레임(`SkyLightCache`)과 플레이 중에 짓는 셀이 파일을 읽지 않는다.
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, OctahedralRadianceMap );
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, ReflectionProbeAsset );
 } // namespace sw

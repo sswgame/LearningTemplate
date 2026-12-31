@@ -3,11 +3,12 @@
 #include "Engine/Rendering/Graphics/Lighting/LightProbeGrid.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Log/Logger.h"
 #include "Core/Serialization/ByteReader.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
-#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -20,6 +21,15 @@ namespace sw
         constexpr size_t     kLightProbeGridHeaderBytes = sizeof( uint32 ) * 2 + sizeof( float32 ) * 6 + sizeof( uint32 ) * 3;
         /// @brief 프로브 하나의 바이트 수입니다.
         constexpr size_t kProbeBytes = sizeof( float32 ) * SH9Color::kCoefficientCount;
+
+        /** @brief 공유 캐시의 로더입니다 — 읽지 못한 까닭을 남깁니다. */
+        [[nodiscard]] bool loadSharedLightProbeGrid( const AssetID& assetID, LightProbeGrid& outGrid )
+        {
+            const expected<void> loaded = outGrid.loadFromAsset( assetID );
+            if ( loaded.has_value() == false )
+                SW_LOG_ERROR_ID( "LightProbeGrid.LoadFailed", "라이트 프로브 격자 '%#' 를 읽지 못했습니다(%#)", assetID.view(), loaded.error() );
+            return loaded.has_value();
+        }
     } // namespace
 
     uint32 LightProbeGridLayout::getProbeCount() const
@@ -136,5 +146,5 @@ namespace sw
         { return readFromBytes( bytes.data(), bytes.size() ); } );
     }
 
-    SW_ASSET_TYPE( LightProbeGrid, LightProbeGrid::kAssetType );
+    SW_SHARED_ASSET_CACHE( LightProbeGrid, LightProbeGrid, LightProbeGrid::kAssetType.withLoader( AssetTypeLoader::with<LightProbeGrid, &loadSharedLightProbeGrid>( MemoryTag::RenderCPU ) ) );
 } // namespace sw

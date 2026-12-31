@@ -175,7 +175,17 @@ namespace sw
     {
         // 의존 서비스는 시작할 때 한 번 받는다(언리얼 `InitializeDependency`) — 연쇄를 고를 때마다 전역 표를 찾지 않는다. 문화권 표는 서비스 범위에 먼저 묶인다.
         _pLocalization = engine::EngineScopeUtil::findSubsystem<LocalizationSubsystem>();
-        return initialize( AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._fontCatalog.get() } ) ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed;
+        if ( initialize( AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._fontCatalog.get() } ) == false )
+            return SubsystemInitResult::Failed;
+        // 카탈로그의 글꼴 파일은 시작할 때 모두 연다 — 굵기 · 가족을 처음 그리는 프레임이 파일을 읽지 않는다. 시스템 글꼴은 메모리에 비추므로 쓸 때 연다.
+        for ( const FontFamilyDef& family : _catalog._listFamily )
+        {
+            for ( const FontFaceDef& face : family._listFace )
+            {
+                (void)openFontFile( face._path.getAssetID(), face._faceIndex, true ); // 못 읽은 까닭은 여는 쪽이 남긴다
+            }
+        }
+        return SubsystemInitResult::Succeeded;
     }
 
     void FontSubsystem::shutdown()
