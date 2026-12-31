@@ -4,11 +4,13 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/World/Character/Fit/CharacterLODSettings.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Task/ParallelForTestUtil.h"
 
 #include <meshoptimizer.h>
 
@@ -494,10 +496,15 @@ SW_TEST_CASE( CharacterMeshLODTest, RangeVerticesMatchWholeMeshSimplification )
         {
             const vector<CharacterLODSectionRule> listUsedRule = bRuled ? listRule : vector<CharacterLODSectionRule>{};
             const shared_ptr<Mesh>                whole        = Internal::makeSharedSeamMesh();
-            const shared_ptr<Mesh>                ranged       = Internal::makeSharedSeamMesh();
             SW_REQUIRE_TRUE( Internal::makeReferenceLODs( *whole, *pSettings, listUsedRule ) );
-            SW_REQUIRE_TRUE( CharacterLODSettings::populateLODs( *ranged, *pSettings, listUsedRule ) );
-            Internal::expectSameLODs( *whole, *ranged );
+            // 단계 × 구간을 워커에 나눠도 같아야 한다.
+            for ( const ParallelForWrapFunction pWrapper : { ParallelForWrapFunction{ nullptr }, ParallelForWrapFunction{ &ParallelForTestUtil::runOnWorkers } } )
+            {
+                const ScopedParallelForWrapper wrapper{ pWrapper };
+                const shared_ptr<Mesh>         ranged = Internal::makeSharedSeamMesh();
+                SW_REQUIRE_TRUE( CharacterLODSettings::populateLODs( *ranged, *pSettings, listUsedRule ) );
+                Internal::expectSameLODs( *whole, *ranged );
+            }
         }
     }
 }
