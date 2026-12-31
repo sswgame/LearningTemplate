@@ -34,6 +34,21 @@ namespace sw
             static constexpr float32 kMinLengthPixels = 0.01f;
             /** @brief 글자 그림자 색입니다(밝은 배경에서도 읽히게 — 에디터 씬 뷰와 같은 값). */
             static constexpr float4 kTextShadow{ 0.0f, 0.0f, 0.0f, 0.78f };
+            /** @brief 화면 고정 메시지의 왼쪽 여백(픽셀)입니다. */
+            static constexpr float32 kScreenMessageLeft = 16.0f;
+            /** @brief 첫 메시지의 높이(화면 높이의 비율)입니다. 모서리에는 디버그 HUD 패널이 선다. */
+            static constexpr float32 kScreenMessageTopRatio = 0.25f;
+
+            /** @brief 그림자를 깐 글 한 줄을 칠합니다. */
+            static void paintShadowedText( CanvasPainter& painter, FontSubsystem& fontService, string_view text, const float2& origin, const float4& color, uint64 frameIndex )
+            {
+                CanvasPainter::GlyphStyle style{};
+                style._fontSize = DebugDrawCanvasOverlay::kTextFontSize;
+                style._color    = kTextShadow;
+                DebugDrawCanvasOverlay::drawTextLine( painter, fontService, text, float2{ origin._x + 1.0f, origin._y + 1.0f }, style, frameIndex );
+                style._color = color;
+                DebugDrawCanvasOverlay::drawTextLine( painter, fontService, text, origin, style, frameIndex );
+            }
 
             /** @brief 화면 선분 하나를 두께 있는 사각형으로 칠합니다 — 선 방향을 X 축으로 둔 변환 아래의 사각형이다. */
             static void fillSegment( CanvasPainter& painter, const float2& from, const float2& to, const float4& color )
@@ -54,13 +69,18 @@ namespace sw
                 painter.popTransform();
             }
 
-            /** @brief 캔버스 겹치기: 켜져 있고 주 시점이 카메라에서 왔으면 큐의 도형을 칠한다. 칠한 것이 있으면 내용 번호 없이 올린다(도형은 프레임마다 바뀐다). */
+            /**
+             * @brief 캔버스 겹치기: 화면 고정 메시지는 있으면 늘, 큐의 도형은 켜져 있고 주 시점이 카메라에서 왔을 때 칠한다. 칠한 것이 있으면 내용 번호 없이 올린다(도형은 프레임마다 바뀐다).
+             */
             static void paintOverlay( const CanvasOverlayContext& context, CanvasOverlayTarget& target )
             {
-                if ( gv_debugDrawGameView == false || context._pViewProj == nullptr )
-                    return;
-                const uint32 paintedCount = DebugDrawCanvasOverlay::paint( engine::EngineScopeUtil::getSubsystem<DebugDrawQueueSubsystem>(), *context._pViewProj, context._targetSize, context._pFontSubsystem,
-                                                                           context._glyphFrameIndex, target.getOrCreateDrawList() );
+                const DebugDrawQueueSubsystem& queue        = engine::EngineScopeUtil::getSubsystem<DebugDrawQueueSubsystem>();
+                const bool                     bFontReady   = context._pFontSubsystem != nullptr && context._pFontSubsystem->isInitialized();
+                uint32                         paintedCount = 0;
+                if ( bFontReady && queue.getVisibleScreenMessages().empty() == false )
+                    paintedCount += DebugDrawCanvasOverlay::paintScreenMessages( queue, context._targetSize, *context._pFontSubsystem, context._glyphFrameIndex, target.getOrCreateDrawList() );
+                if ( gv_debugDrawGameView && context._pViewProj != nullptr )
+                    paintedCount += DebugDrawCanvasOverlay::paint( queue, *context._pViewProj, context._targetSize, context._pFontSubsystem, context._glyphFrameIndex, target.getOrCreateDrawList() );
                 if ( paintedCount > 0 )
                     target.markContentChanged();
             }
@@ -104,15 +124,22 @@ namespace sw
             float2 screen;
             if ( SceneViewQuery::projectWorldToScreen( viewProj, text._position, float2{ 0.0f, 0.0f }, targetSize, screen ) == false )
                 continue;
-            CanvasPainter::GlyphStyle style{};
-            style._fontSize = kTextFontSize;
-            style._color    = DebugDrawCanvasOverlayInternal::kTextShadow;
-            drawTextLine( painter, *pFontSubsystem, text._text, float2{ screen._x + 1.0f, screen._y + 1.0f }, style, frameIndex );
-            style._color = text._color;
-            drawTextLine( painter, *pFontSubsystem, text._text, screen, style, frameIndex );
+            DebugDrawCanvasOverlayInternal::paintShadowedText( painter, *pFontSubsystem, text._text, screen, text._color, frameIndex );
             ++paintedCount;
         }
         return paintedCount;
+    }
+
+    uint32 DebugDrawCanvasOverlay::paintScreenMessages( const DebugDrawQueueSubsystem& queue, const float2& targetSize, FontSubsystem& fontService, uint64 frameIndex, CanvasDrawList& outCanvas )
+    {
+        CanvasPainter painter( outCanvas, 1.0f );
+        float2        origin{ DebugDrawCanvasOverlayInternal::kScreenMessageLeft, targetSize._y * DebugDrawCanvasOverlayInternal::kScreenMessageTopRatio };
+        for ( const DebugDrawQueueSubsystem::ScreenMessage& message : queue.getVisibleScreenMessages() )
+        {
+            DebugDrawCanvasOverlayInternal::paintShadowedText( painter, fontService, message._text, origin, message._color, frameIndex );
+            origin._y += kScreenMessageLineHeight;
+        }
+        return static_cast<uint32>( queue.getVisibleScreenMessages().size() );
     }
 
     void DebugDrawCanvasOverlay::drawTextLine( CanvasPainter& painter, FontSubsystem& fontService, string_view text, const float2& origin, const CanvasPainter::GlyphStyle& style, uint64 frameIndex )

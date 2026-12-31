@@ -5,7 +5,7 @@
  *          새 렌더 패스 · 셰이더를 두지 않고, 디버그 HUD 와 같은 개발 겹치기 층(사진 캡처 뒤에 화면에만 합치는 캔버스 목록)에 얇은 사각형으로 싣는다 —
  *          스크린샷 · `<ExpectImage>` 골든에는 들지 않는다. 선분은 게임 스레드에서
  *          주 시점 행렬로 투영하고(근평면에서 자른다), 글자는 캔버스 글리프로 칠한다. 깊이 테스트가 없어 가려진 선도 보인다(디버그 도형의 뜻에 맞다).
- *          켜는 것은 `-gv_debugDrawGameView=1`(에디터 게임 뷰 툴바의 단추)이다. 개발 도구의 캔버스 겹치기(`CanvasOverlayRegistration`)로 붙는다 — 엔진의 패킷 채우기는 이 기능을 모르고,
+ *          켜는 것은 `-gv_debugDrawGameView=1`(에디터 게임 뷰 툴바의 단추)이다. 화면 고정 메시지는 띄운 쪽이 보라고 띄운 글이라 이 스위치와 무관하게 보인다.개발 도구의 캔버스 겹치기(`CanvasOverlayRegistration`)로 붙는다 — 엔진의 패킷 채우기는 이 기능을 모르고,
  *          배포본에는 이 단위가 없다.
  *          언리얼 `DrawDebugLine` 이 게임 뷰포트에 그려지는 자리와 같다(그쪽은 배치 선 렌더러로 깊이를 쓴다).
  */
@@ -36,6 +36,8 @@ namespace sw
         static constexpr float32 kLineWidthPixels = 1.5f;
         /** @brief 글자 크기(픽셀)입니다. */
         static constexpr float32 kTextFontSize = 14.0f;
+        /** @brief 화면 고정 메시지의 줄 사이(픽셀)입니다. */
+        static constexpr float32 kScreenMessageLineHeight = 18.0f;
 
         /** @brief 게임 화면 겹치기가 켜져 있는가입니다(`-gv_debugDrawGameView`). */
         static bool isGameViewOverlayEnabled();
@@ -49,6 +51,9 @@ namespace sw
          */
         static uint32 paint( const DebugDrawQueueSubsystem& queue, const float4x4& viewProj, const float2& targetSize, FontSubsystem* pFontSubsystem, uint64 frameIndex,
                              CanvasDrawList& outCanvas );
+
+        /** @brief 화면 고정 메시지(`DebugDrawQueueSubsystem::showScreenMessage`)를 화면 왼쪽에 위에서 아래로 칠합니다. 반환값은 칠한 줄 수입니다. 카메라가 필요 없고 `gv_debugDrawGameView` 를 보지 않는다. */
+        static uint32 paintScreenMessages( const DebugDrawQueueSubsystem& queue, const float2& targetSize, FontSubsystem& fontService, uint64 frameIndex, CanvasDrawList& outCanvas );
 
         /**
          * @brief 위젯 배치 없이 글 한 줄을 @p origin(기준선 위의 첫 글리프 원점, UI 단위)부터 왼쪽에서 오른쪽으로 칠합니다. 글꼴에 없는 글자는 건너뜁니다.

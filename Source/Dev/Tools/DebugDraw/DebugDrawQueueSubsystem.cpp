@@ -136,14 +136,18 @@ namespace sw
         , _listLine{}
         , _listSphere{}
         , _listText{}
+        , _listScreenMessage{}
         , _listVisibleLine{}
         , _listVisibleSphere{}
         , _listVisibleText{}
+        , _listVisibleScreenMessage{}
         , _uniqueCategory{}
         , _defaultCategory{ kDefaultCategoryName }
+        , _screenMessageCategory{ kScreenMessageCategoryName }
         , _carriedLineCount{ 0 }
         , _carriedSphereCount{ 0 }
         , _carriedTextCount{ 0 }
+        , _carriedScreenMessageCount{ 0 }
     {
     }
 
@@ -153,12 +157,15 @@ namespace sw
         _listLine.clear();
         _listSphere.clear();
         _listText.clear();
+        _listScreenMessage.clear();
         _listVisibleLine.clear();
         _listVisibleSphere.clear();
         _listVisibleText.clear();
-        _carriedLineCount   = 0;
-        _carriedSphereCount = 0;
-        _carriedTextCount   = 0;
+        _listVisibleScreenMessage.clear();
+        _carriedLineCount          = 0;
+        _carriedSphereCount        = 0;
+        _carriedTextCount          = 0;
+        _carriedScreenMessageCount = 0;
     }
 
     void DebugDrawQueueSubsystem::resetGameInstanceState( GameInstanceBoundary boundary )
@@ -170,7 +177,8 @@ namespace sw
     const utf8* DebugDrawQueueSubsystem::findGameInstanceStateName() const
     {
         scoped_lock<mutex> lock{ _mutex };
-        return _listLine.empty() && _listSphere.empty() && _listText.empty() ? nullptr : "debug shapes";
+        const bool         bNoShape = _listLine.empty() && _listSphere.empty() && _listText.empty();
+        return bNoShape && _listScreenMessage.empty() ? nullptr : "debug shapes";
     }
 
     void DebugDrawQueueSubsystem::endFrame( GameSeconds deltaTime )
@@ -181,6 +189,7 @@ namespace sw
         Internal::endTypeFrame( _listLine, _listVisibleLine, _carriedLineCount, deltaTime, uniqueDisabled );
         Internal::endTypeFrame( _listSphere, _listVisibleSphere, _carriedSphereCount, deltaTime, uniqueDisabled );
         Internal::endTypeFrame( _listText, _listVisibleText, _carriedTextCount, deltaTime, uniqueDisabled );
+        Internal::endTypeFrame( _listScreenMessage, _listVisibleScreenMessage, _carriedScreenMessageCount, deltaTime, uniqueDisabled );
     }
 
     void DebugDrawQueueSubsystem::drawLine( const WorldOrigin& origin, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, Duration durationSeconds, const hashed_string& category )
@@ -333,6 +342,30 @@ namespace sw
         item._category = registerCategoryLocked( category );
         item._lifetime.start( durationSeconds );
         _listText.push_back( std::move( item ) );
+    }
+
+    void DebugDrawQueueSubsystem::showScreenMessage( const hashed_string& key, string_view text, const float4& color, Duration durationSeconds )
+    {
+        ScreenMessage message{};
+        message._key   = key;
+        message._color = color;
+        message._text  = string( text ); // 잠금 밖에서 복사한다(`drawText` 와 같다)
+        message._lifetime.start( durationSeconds );
+        scoped_lock<mutex> lock{ _mutex };
+        message._category = registerCategoryLocked( _screenMessageCategory );
+        if ( key.empty() == false )
+        {
+            // 제자리에서 바꾼다 — 갱신 빈도가 다른 줄끼리 자리를 바꾸며 깜박이지 않게.
+            // shortcut: 멈춘 동안 키 없는 한 프레임짜리와 섞으면 키 있는 한 프레임짜리가 한 프레임씩 빠진다. 멈춘 화면에서 둘을 섞어 쓰는 곳이 생기면 다시 띄운 줄을 `dropRefreshedOneFrameItems` 가 알게 한다.
+            for ( ScreenMessage& shown : _listScreenMessage )
+            {
+                if ( shown._key != key )
+                    continue;
+                shown = std::move( message );
+                return;
+            }
+        }
+        _listScreenMessage.push_back( std::move( message ) );
     }
 
     void DebugDrawQueueSubsystem::setCategoryEnabled( const hashed_string& category, bool bEnabled )

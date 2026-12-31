@@ -131,6 +131,29 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, ResetToolStateEnablesCategories )
     SW_EXPECT_TRUE( queue.isCategoryEnabled( "AI" ) );
 }
 
+/** @brief [DebugDrawQueueSubsystemTest] 화면 고정 메시지는 같은 키면 제자리에서 바뀌고 키가 비면 줄이 늘며, 시간이 지나면 사라지고 카테고리로 숨긴다 */
+SW_TEST_CASE( DebugDrawQueueSubsystemTest, ScreenMessagesReplaceTheLineWithTheSameKey )
+{
+    DebugDrawQueueSubsystem queue;
+    queue.getEngineDebugDrawQueue().showScreenMessage( "score", "score 1", kWhite, Duration::fromSeconds( 1.0f ) );
+    queue.showScreenMessage( {}, "saved", kWhite, Duration::fromSeconds( 0.1f ) );
+    queue.showScreenMessage( {}, "saved", kWhite, Duration::fromSeconds( 0.1f ) );
+    queue.showScreenMessage( "score", "score 2", kWhite, Duration::fromSeconds( 1.0f ) );
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{ 0.05f } );
+    SW_REQUIRE_EQUAL( size_t( 3 ), queue.getVisibleScreenMessages().size() );
+    SW_EXPECT_EQUAL( string( "score 2" ), queue.getVisibleScreenMessages()[0]._text );
+
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{ 0.3f } ); // 짧은 두 줄이 이 프레임까지 보이고 지난다
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{ 0.1f } );
+    SW_EXPECT_EQUAL( size_t( 1 ), queue.getVisibleScreenMessages().size() );
+
+    queue.setCategoryEnabled( DebugDrawQueueSubsystem::kScreenMessageCategoryName, false );
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{ 0.1f } );
+    SW_EXPECT_TRUE( queue.getVisibleScreenMessages().empty() );
+    queue.resetGameInstanceState( GameInstanceBoundary::Ended );
+    SW_EXPECT_TRUE( queue.findGameInstanceStateName() == nullptr );
+}
+
 /**
  * @brief [DebugDrawQueueSubsystemTest] 상자는 모서리 열둘, 반 크기 0 인 축이 있으면(2D) 사각형 넷이고 회전을 받는다
  */

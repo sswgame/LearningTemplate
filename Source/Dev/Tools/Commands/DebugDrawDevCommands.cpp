@@ -18,9 +18,24 @@ namespace sw
 {
     namespace
     {
-        /** @brief 디버그 드로우 · 비주얼 로그의 개발 명령(`debugdraw.*` · `visuallog.*`)입니다. */
+        /** @brief 디버그 드로우 · 비주얼 로그의 개발 명령(`debugdraw.*` · `screen.message` · `visuallog.*`)입니다. */
         struct DebugDrawDevCommandsInternal
         {
+            /** @brief `screen.message` 가 시간을 받지 않았을 때 글을 두는 시간입니다. */
+            static constexpr Duration kDefaultScreenMessageDuration = Duration::fromSeconds( 5 );
+            /** @brief `screen.message` 의 글 색(노랑)입니다. */
+            static constexpr float4 kScreenMessageColor{ 1.0f, 0.9f, 0.2f, 1.0f };
+
+            /** @brief `screen.message <text> [seconds]` — 게임 화면에 글 한 줄을 띄웁니다. 빈칸이 든 글은 따옴표로 묶는다. 원격 조종이 화면을 보는 사람에게 알린다. */
+            static DevCommandResult runScreenMessage( const vector<string>& listArgument )
+            {
+                float32 seconds = kDefaultScreenMessageDuration.toSecondsFloat32();
+                if ( listArgument.size() == 2 && DevCommandRegistrySubsystem::readPositiveFloatArgument( listArgument[1], seconds ) == false )
+                    return DevCommandFailure::invalidArguments();
+                engine::EngineScopeUtil::getSubsystem<DebugDrawQueueSubsystem>().showScreenMessage( {}, listArgument[0], kScreenMessageColor, Duration::fromSeconds( seconds ) );
+                return DevCommandReply::okFormat( "showing for %# s", seconds );
+            }
+
             static DevCommandResult runDebugDrawCategory( const vector<string>& listArgument )
             {
                 DebugDrawQueueSubsystem* const pQueue = engine::EngineScopeUtil::findSubsystem<DebugDrawQueueSubsystem>();
@@ -148,6 +163,7 @@ namespace sw
 
     SW_DEV_COMMAND( DebugDrawCategory, "debugdraw.category", "debugdraw.category [<name> <on|off>]", "List or toggle DebugDrawQueueSubsystem categories",
                     &DebugDrawDevCommandsInternal::runDebugDrawCategory );
+    SW_DEV_COMMAND( ScreenMessage, "screen.message", "screen.message <text> [seconds]", "Show a line of text on the game screen (quote text with spaces)", &DebugDrawDevCommandsInternal::runScreenMessage );
     SW_DEV_COMMAND( VisualLogOn, "visuallog.on", "visuallog.on", "Start recording visual log entries", &DebugDrawDevCommandsInternal::runOn );
     SW_DEV_COMMAND( VisualLogOff, "visuallog.off", "visuallog.off", "Stop recording visual log entries (kept)", &DebugDrawDevCommandsInternal::runOff );
     SW_DEV_COMMAND( VisualLogClear, "visuallog.clear", "visuallog.clear", "Drop every recorded visual log entry", &DebugDrawDevCommandsInternal::runClear );

@@ -74,6 +74,16 @@ namespace sw
             Countdown     _lifetime{}; ///< 남은 시간(장면 시간 — 멈추면 선다)
         };
 
+        /// @brief 게임 화면에 고정된 글 한 줄입니다.
+        struct ScreenMessage
+        {
+            float4        _color{ 1.0f, 1.0f, 1.0f, 1.0f };
+            string        _text{};
+            hashed_string _key{}; ///< 같은 키로 다시 띄우면 이 줄을 바꾼다. 비면 늘 새 줄이다
+            hashed_string _category{};
+            Countdown     _lifetime{}; ///< 남은 시간(장면 시간 — 멈추면 선다)
+        };
+
         REFLECT_BODY( DevReflect );
         static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 디버그 그리기
         /** @brief 서브시스템 이름입니다. 초기화하거나 종료할 것이 없고, 수명만 컬렉션이 정합니다. 서비스 범위는 엔진 범위보다 먼저 생성되고 나중에 사라집니다. */
@@ -84,6 +94,8 @@ namespace sw
 
         /** @brief 카테고리를 주지 않은 도형의 카테고리 이름입니다. */
         static constexpr const utf8* kDefaultCategoryName = "Default";
+        /** @brief 화면 고정 메시지의 카테고리 이름입니다. 끄면 메시지가 모두 숨는다. */
+        static constexpr const utf8* kScreenMessageCategoryName = "ScreenMessage";
         /** @brief 화살표 머리 길이가 화살표 길이에서 차지하는 비율입니다. */
         static constexpr float32 kArrowHeadRatio = 0.2f;
         /** @brief 구 하나를 그리는 원(XY, XZ, YZ 대원) 하나의 선분 수입니다. */
@@ -103,6 +115,11 @@ namespace sw
         void drawArrow( const float3& from, const float3& to, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
         /** @brief 월드 위치에 글자를 예약합니다. */
         void drawText( const float3& position, string_view text, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
+        /**
+         * @brief 게임 화면 왼쪽에 고정된 글 한 줄을 띄웁니다. 도형과 달리 `gv_debugDrawGameView` 가 꺼져 있어도 보입니다(`DebugDrawCanvasOverlay`).
+         * @param key 같은 키의 줄이 남아 있으면 글 · 색 · 시간을 바꿉니다(프레임마다 띄워도 한 줄). 비면 늘 새 줄입니다.
+         */
+        void showScreenMessage( const hashed_string& key, string_view text, const float4& color, Duration durationSeconds );
 
         /** @brief 절대 자리의 선을 @p origin 으로 옮겨 예약합니다. */
         void drawLine( const WorldOrigin& origin, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, Duration durationSeconds = Duration::zero(), const hashed_string& category = {} );
@@ -127,6 +144,8 @@ namespace sw
 
         /** @brief 지난 `endFrame` 이 확정한 글자 목록입니다. */
         const vector<Text>& getVisibleTexts() const { return _listVisibleText; }
+        /** @brief 지난 `endFrame` 이 확정한 화면 고정 메시지입니다. 띄운 차례이고, 바꾼 줄은 제자리에 있다. */
+        const vector<ScreenMessage>& getVisibleScreenMessages() const { return _listVisibleScreenMessage; }
         /**
          * @brief 보이는 선과 구를 선분으로 이어 붙입니다. 구는 축마다 대원 하나(`kSphereCircleSegmentCount` 개의 선분), 2D 뷰(@p dimension 이 `Flat2D`)면 XY 원 하나입니다.
          * @details 에디터 씬 뷰(`debug_draw` 시각화)와 게임 뷰 겹치기(`DebugDrawCanvasOverlay`)가 이 한 규칙으로 그린다. @p outListLine 을 비우지 않고 뒤에 붙인다.
@@ -165,6 +184,10 @@ namespace sw
             {
                 _owner.drawText( position, text, color, durationSeconds, category );
             }
+            void showScreenMessage( const hashed_string& key, string_view text, const float4& color, Duration durationSeconds ) override
+            {
+                _owner.showScreenMessage( key, text, color, durationSeconds );
+            }
             void endFrame( GameSeconds deltaTime ) override { _owner.endFrame( deltaTime ); }
             void applyWorldOffset( const float3& delta ) override { _owner.applyWorldOffset( delta ); }
 
@@ -202,20 +225,24 @@ namespace sw
         void clear();
 
     private:
-        mutable mutex                   _mutex;
-        vector<DebugLine> _listLine     SW_GUARDED_BY( _mutex );
-        vector<DebugSphere> _listSphere SW_GUARDED_BY( _mutex );
-        vector<Text> _listText          SW_GUARDED_BY( _mutex );
+        mutable mutex                            _mutex;
+        vector<DebugLine> _listLine              SW_GUARDED_BY( _mutex );
+        vector<DebugSphere> _listSphere          SW_GUARDED_BY( _mutex );
+        vector<Text> _listText                   SW_GUARDED_BY( _mutex );
+        vector<ScreenMessage> _listScreenMessage SW_GUARDED_BY( _mutex );
         PROPERTY( NoSave )
         vector<DebugLine> _listVisibleLine;
         PROPERTY( NoSave )
         vector<DebugSphere>                          _listVisibleSphere;
         vector<Text>                                 _listVisibleText;
+        vector<ScreenMessage>                        _listVisibleScreenMessage;
         unordered_set<hashed_string> _uniqueCategory SW_GUARDED_BY( _mutex ); ///< 본 카테고리(토글 UI 목록)
         const hashed_string                          _defaultCategory;        ///< `kDefaultCategoryName` 을 한 번 intern 한 이름이다(그리기 호출마다 intern 표를 찾지 않는다)
+        const hashed_string                          _screenMessageCategory;  ///< `kScreenMessageCategoryName` 을 한 번 intern 한 이름이다
         size_t _carriedLineCount                     SW_GUARDED_BY( _mutex ); ///< 앞 `endFrame` 이 남긴 선 수 — 그 뒤 항목이 이번 프레임에 넣은 것이다(멈춘 프레임의 한 프레임짜리 교체)
         size_t _carriedSphereCount                   SW_GUARDED_BY( _mutex ); ///< 앞 `endFrame` 이 남긴 구 수
         size_t _carriedTextCount                     SW_GUARDED_BY( _mutex ); ///< 앞 `endFrame` 이 남긴 글자 수
+        size_t _carriedScreenMessageCount            SW_GUARDED_BY( _mutex ); ///< 앞 `endFrame` 이 남긴 화면 고정 메시지 수
         /// @brief 끈 카테고리 — 씬 뷰 창 · `debugdraw.category` 가 끄는 도구 상태다. 처음 보는 카테고리는 켜져 있다.
         ToolState<unordered_set<hashed_string>> _uniqueDisabledCategory SW_GUARDED_BY( _mutex ){ *this, unordered_set<hashed_string>{}, &_mutex };
         EngineDebugDrawQueue                                            _engineDebugDrawQueue{ *this };
