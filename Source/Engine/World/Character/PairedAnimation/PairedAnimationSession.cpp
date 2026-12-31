@@ -159,8 +159,10 @@ namespace sw
         const hashed_string ownerName = pAnimator->getOwnerName();
         if ( roleDef._skeletonPath.empty() == false )
         {
-            const SkeletalMeshComponent* pMesh         = pAnimator->getOwner().getComponent<SkeletalMeshComponent>();
-            const bool                   bSameSkeleton = pMesh != nullptr && roleDef._skeletonPath == pMesh->getSkeletonPath();
+            const SkeletalMeshComponent* pMesh = pAnimator->getOwner().getComponent<SkeletalMeshComponent>();
+            if ( pMesh != nullptr && pMesh->hasDataSkeleton() == false )
+                return PairedAnimationStartResult::ParticipantNotReady; // 외형을 입기 전이라 견줄 스켈레톤이 아직 없다
+            const bool bSameSkeleton = pMesh != nullptr && roleDef._skeletonPath == pMesh->getSkeletonPath();
             if ( bSameSkeleton == false )
             {
                 SW_LOG_ERROR_ID( "PairedAnimation.RoleNeedsSkeleton", "'%#': role '%#' needs skeleton '%#'", ownerName.c_str(), roleDef._name.c_str(), roleDef._skeletonPath.c_str() );

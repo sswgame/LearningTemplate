@@ -310,7 +310,14 @@ namespace sw
         quaternion rotation;
         if ( tryGetPinPose( position, rotation ) == false )
         {
-            // 정한 본이 없다 — 오브젝트 자세로 대신 걸면 엉뚱한 자리에서 흔들린다. 천을 내리고 한 번 알린다.
+            // 정한 본이 없다 — 오브젝트 자세로 대신 걸면 엉뚱한 자리에서 흔들린다. 천을 내리고 한 번 알린다(외형을 입기 전이면 본이 아직 없을 뿐이라 알리지 않고 기다린다).
+            const SkeletalMeshComponent* const pSkeletal         = findSkeletalMesh();
+            const bool                         bAwaitingSkeleton = pSkeletal != nullptr && pSkeletal->hasDataSkeleton() == false;
+            if ( bAwaitingSkeleton )
+            {
+                releasePhysics( physics );
+                return;
+            }
             if ( _bPinBoneErrorReported == SW_FALSE )
                 SW_LOG_ERROR_ID( "ClothComponent.ClothPinBonesNamed", "Cloth pin bones (%# named) are not all on this object's skeletal mesh - the cloth is not simulated", static_cast<uint64>( _listPinBone.size() ) );
             _bPinBoneErrorReported = SW_TRUE;

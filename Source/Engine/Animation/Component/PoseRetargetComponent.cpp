@@ -136,6 +136,9 @@ namespace sw
         const SkeletalMeshComponent* pSource = isRetargeting() ? findSource() : nullptr;
         if ( pSource == nullptr )
             return;
+        // 외형을 입기 전의 암묵 스켈레톤에는 묶지 않는다 — 묶기가 늘 실패해 프로필이 꺼지고, 외형을 입은 뒤에도 돌아오지 않는다.
+        if ( pSource->hasDataSkeleton() == false || skeletalMesh.hasDataSkeleton() == false )
+            return;
         const Skeleton& sourceSkeleton = pSource->getSkeleton();
         const Skeleton& targetSkeleton = skeletalMesh.getSkeleton();
         if ( _boundSourceSkeletonID != sourceSkeleton.getContentID() || _boundTargetSkeletonID != targetSkeleton.getContentID() )

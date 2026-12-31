@@ -245,6 +245,8 @@ namespace sw
         const SkeletalMeshComponent* pUnit = getOwner().getComponent<SkeletalMeshComponent>();
         if ( pClip == nullptr || pUnit == nullptr )
             return 0.0f;
+        if ( pUnit->hasDataSkeleton() == false )
+            return 0.0f; // 외형을 입기 전이다 — 발 본이 없는 스켈레톤으로 잰 0 을 캐시에 남기지 않는다
         auto found = _mapClipFootSpeed.find( pClip );
         if ( found == _mapClipFootSpeed.end() )
         {

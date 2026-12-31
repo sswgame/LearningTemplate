@@ -551,6 +551,12 @@ namespace sw
             const bool             bSocketRoot = resolved._bSocketRoot;
             if ( pTargetUnit == nullptr || pTargetUnit == _phaseTaskLink.findSkeletalMesh() )
                 continue; // 아직 없다. linkUnit 이 다시 바인딩한다.
+            if ( bSocketRoot == false && pTargetUnit->hasDataSkeleton() == false )
+            {
+                external._skeletalMesh      = TComponentHandle<SkeletalMeshComponent>{ pTargetUnit };
+                external._bAwaitingSkeleton = SW_TRUE;
+                continue;
+            }
             // 소켓 루트(유닛 원점 기준)는 본이 없다(-1).
             const optional<uint32> targetBone = bSocketRoot ? optional<uint32>{} : pTargetUnit->getSkeleton().findBoneIndex( boneName );
             if ( bSocketRoot == false && targetBone.has_value() == false )
@@ -585,7 +591,8 @@ namespace sw
     {
         vector<RigSpringCollider> listCollider;
         // 물리 에셋은 래그돌과 같은 공유 캐시의 한 벌이다(사본을 읽지 않는다).
-        const bool                           bWanted = _physicsAssetPath.empty() == false && _phaseTaskLink.findSkeletalMesh() != nullptr;
+        // 리그가 묶이기 전(외형을 입기 전)에는 견줄 뼈가 없다 — 묶을 때 `linkRig` 가 다시 부른다.
+        const bool                           bWanted = _physicsAssetPath.empty() == false && _instance.isInitialized();
         const shared_ptr<const PhysicsAsset> pAsset  = bWanted ? SharedAssetCache<PhysicsAsset>::load( _physicsAssetPath ).snapshot() : nullptr;
         if ( bWanted && pAsset == nullptr )
             SW_LOG_ERROR_ID( "PoseModifier.PhysicsAssetCouldNot", "Physics asset '%#' could not be loaded for spring colliders", _physicsAssetPath.c_str() );
@@ -645,6 +652,13 @@ namespace sw
         const float4x4           modelFromWorld = _listExternal.empty() ? float4x4::Identity : _worldFromModel.inverse();
         const GameObjectManager* pManager       = findManager();
         const vector<float4x4>&  listOwnModel   = skeletalMesh.getModelSpaceTransforms(); // 지난 프레임의 최종 포즈
+        const bool               bTargetArrived = pManager != nullptr && ContainerUtil::containsIf( _listExternal, [pManager]( const ExternalTarget& external )
+        {
+            const SkeletalMeshComponent* const pUnit = external._bAwaitingSkeleton == SW_TRUE ? pManager->resolveComponent( external._skeletalMesh ) : nullptr;
+            return pUnit != nullptr && pUnit->hasDataSkeleton();
+        } );
+        if ( bTargetArrived )
+            resolveExternalTargets(); // 대상 유닛이 외형을 입었다
         for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( _listExternal.size() ); ++targetIndex )
         {
             ExternalTarget& external = _listExternal[targetIndex];

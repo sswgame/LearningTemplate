@@ -378,6 +378,8 @@ namespace sw
         const bool bNoFootContact = _table == nullptr || _table->getFootContacts().empty() || is2D();
         if ( bNoFootContact )
             return;
+        if ( getOwner().getComponent<SkeletalMeshComponent>()->hasDataSkeleton() == false )
+            return; // 외형을 입기 전이다 — 발 본은 데이터 스켈레톤과 함께 온다(유닛이 있는 것은 위의 `is2D` 가 봤다)
         const vector<AnimationFootContactDef>& listDef = _table->getFootContacts();
         if ( _pFootContactTable != _table.get() || _listFootContact.size() != listDef.size() )
         {
