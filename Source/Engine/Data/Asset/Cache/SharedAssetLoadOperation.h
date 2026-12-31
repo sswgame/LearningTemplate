@@ -16,6 +16,19 @@
 
 namespace sw
 {
+    /** @brief `SharedAssetLoadOperation` 이 종류가 함께 읽을 에셋을 적는지 묻는 형식 특성입니다. 템플릿이 쓰므로 헤더에 둔다. */
+    namespace internal
+    {
+        template <typename TAsset, typename = void>
+        struct HasReferencedAssetPaths : std::false_type
+        {
+        };
+        template <typename TAsset>
+        struct HasReferencedAssetPaths<TAsset, std::void_t<decltype( std::declval<const TAsset&>().collectReferencedAssetPaths( std::declval<vector<string>&>() ) )>> : std::true_type
+        {
+        };
+    } // namespace internal
+
     /**
      * @class SharedAssetLoadOperation
      * @brief 공유 에셋 로드 하나의 공유 상태입니다. 로드 단계에서 파일을 읽어 표에 넣습니다(완료 단계 없음 — 디바이스를 쓰지 않습니다).
@@ -34,6 +47,19 @@ namespace sw
 
         /** @brief 읽은 에셋입니다. `Ready` 일 때만 값이 있습니다(`AssetHandle::get` 이 상태를 본다). */
         const shared_ptr<const TAsset>& getAsset() const { return _pAsset; }
+        /** @brief 종류가 `collectReferencedAssetPaths( vector<string>& ) const` 를 가지면 그것이 적는 경로입니다. 없는 종류는 적지 않습니다. */
+        void collectReferencedAssetPaths( vector<string>& inoutListPath ) const override
+        {
+            if constexpr ( internal::HasReferencedAssetPaths<TAsset>::value )
+            {
+                if ( _pAsset != nullptr )
+                    _pAsset->collectReferencedAssetPaths( inoutListPath );
+            }
+            else
+            {
+                AssetLoadOperation::collectReferencedAssetPaths( inoutListPath );
+            }
+        }
 
     protected:
         [[nodiscard]] expected<void> runLoad() override

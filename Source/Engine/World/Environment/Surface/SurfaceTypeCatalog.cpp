@@ -3,6 +3,7 @@
 #include "Engine/World/Environment/Surface/SurfaceTypeCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Constants.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/DeterministicRandom32.h"
@@ -105,6 +106,22 @@ namespace sw
             bOk = false;
         }
         return bOk;
+    }
+
+    void SurfaceTypeCatalog::collectReferencedAssetPaths( vector<string>& inoutListPath ) const
+    {
+        if ( build::kWithClientCode == false )
+            return;
+        for ( const SurfaceTypeDef& type : _listType )
+        {
+            for ( const SurfaceReactionDef& reaction : type._listReaction )
+            {
+                if ( reaction._effect.isSet() )
+                    inoutListPath.push_back( reaction._effect.get() );
+                if ( reaction._decal.empty() == false )
+                    inoutListPath.push_back( reaction._decal.path() );
+            }
+        }
     }
 
     const SurfaceTypeDef* SurfaceTypeCatalog::findType( const hashed_string& name ) const

@@ -55,8 +55,9 @@ namespace sw
      */
     struct AssetPin
     {
-        shared_ptr<const void>         _token{}; ///< 사는 동안 에셋을 붙드는 토큰
-        shared_ptr<AssetLoadOperation> _pLoad{}; ///< 그 에셋을 읽는 로드. 비면 읽기는 그 종류의 다른 단계가 한다(머티리얼 — 게임 스레드 초기화)
+        shared_ptr<const void>         _token{};        ///< 사는 동안 에셋을 붙드는 토큰
+        shared_ptr<AssetLoadOperation> _pLoad{};        ///< 그 에셋을 읽는 로드. 비면 읽기는 그 종류의 다른 단계가 한다(머티리얼 — 게임 스레드 초기화)
+        bool                           _bWeak{ false }; ///< 캐시가 약한 참조로만 든다(`AssetRetention::Weak`) — 쓰는 쪽이 없는 동안 토큰을 놓으면 다음에 쓸 때 다시 읽는다
     };
 
     /**
@@ -151,7 +152,7 @@ namespace sw
 
         /**
          * @brief @p relativePath 가 이 캐시가 다루는 종류의 경로면 로드를 걸고(워커), 그 에셋을 붙드는 토큰과 로드를 돌려줍니다. 이 캐시의 종류가 아니면 빈 토큰입니다.
-         * @details 캐시가 약한 참조인 종류(메시 · 프리팹)는 미리 읽은 에셋이 쓰기 전에 사라질 수 있다 — 토큰이 사는 동안 남는다(`AssetPinSet`, 언리얼
+         * @details 캐시가 약한 참조인 종류(공유 에셋 `SharedAssetCache`)는 미리 읽은 에셋이 쓰기 전에 사라질 수 있다 — 토큰이 사는 동안 남는다(`AssetPinSet`, 언리얼
          *          `FStreamableHandle` 의 유지). 로드가 실패해도 토큰은 나온다(실패는 그 종류의 로드가 알린다). 기본은 고정하지 않는 캐시다 —
          *          스스로 수명을 쥐는 표(오디오 · 현지화 다시 읽기)와 디바이스가 있어야 요청하는 텍스처가 그렇다(텍스처는 그것을 쓰는 머티리얼의 고정이 붙든다).
          * @warning 토큰은 캐시(곧 `AssetManager`)보다 먼저 놓습니다.

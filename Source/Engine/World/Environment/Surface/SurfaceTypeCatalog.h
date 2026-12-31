@@ -241,6 +241,11 @@ namespace sw
 
         /** @brief 읽은 뒤 단계입니다(`ReflectedXMLFile::finishAsset`). 이름 색인을 짓고 칸 사이 규칙을 봅니다. 어긋나면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool postLoad( string_view path );
+        /**
+         * @brief 반응 줄이 처음 날 때 읽힐 효과 · 데칼 프리팹의 경로를 @p inoutListPath 끝에 덧붙입니다(`AssetLoadOperation::collectReferencedAssetPaths` — 씬 미리 읽기가 표와 함께 읽는다).
+         * @details 없으면 첫 발걸음 · 첫 충돌의 프레임이 효과와 데칼을 동기로 읽는다. 전용 서버는 반응을 내지 않아 적지 않는다.
+         */
+        void collectReferencedAssetPaths( vector<string>& inoutListPath ) const;
         /** @brief 이름의 종류입니다. 없으면 nullptr 입니다. */
         const SurfaceTypeDef* findType( const hashed_string& name ) const;
         /** @brief 물 종류입니다(읽기가 표에 있는지 검사했다). */

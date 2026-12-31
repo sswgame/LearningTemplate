@@ -35,7 +35,10 @@ namespace sw
          */
         static string makeListPath( string_view scenePath );
 
-        /** @brief @p objects 의 모든 오브젝트 컴포넌트에서 에셋 경로를 모아 @p outListPath 에 오름차순 · 중복 없이 채웁니다(먼저 비운다). */
+        /**
+         * @brief @p objects 의 모든 오브젝트 컴포넌트에서 에셋 경로를 모아 @p outListPath 에 오름차순 · 중복 없이 채웁니다(먼저 비운다).
+         * @details 목록의 에셋이 다시 쓰는 에셋(프리팹이 스폰할 프리팹 · 공유 에셋)은 적지 않는다 — 미리 읽기가 읽은 에셋에서 따라간다(`AssetLoadOperation::collectReferencedAssetPaths`).
+         */
         static void collect( const SceneIterationKey& key, const GameObjectManager& objects, vector<string>& outListPath );
 
         /** @brief 목록을 디스크 절대 경로 @p diskPath 에 씁니다(쿠킹 출력). */

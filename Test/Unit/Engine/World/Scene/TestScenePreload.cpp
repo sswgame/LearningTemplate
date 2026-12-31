@@ -11,6 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
+#include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/ScenePreloadList.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
@@ -231,6 +232,32 @@ SW_TEST_CASE( ScenePreloadTest, SceneCollectsComponentAssetReferences )
     vector<string> listPath{ "stale" };
     scene.collectPreloadAssetPaths( listPath );
     SW_EXPECT_TRUE( ( listPath == vector<string>{ "game/a/soil.prefab.xml" } ) );
+}
+
+/**
+ * @brief [ScenePreloadTest] 캐시가 읽은 프리팹은 스폰 때 함께 읽힐 에셋(컴포넌트가 가리키는 프리팹 · 중첩 노드의 원본)을 오름차순으로 낸다 — 미리 읽기가 이 목록으로 닫힌 집합까지 읽는다.
+ *        없으면 플레이 중 스폰의 프레임이 총알 · 데칼 프리팹을 하나씩 동기로 읽었다(8.7 ms)
+ */
+SW_TEST_CASE( ScenePreloadTest, PrefabListsWhatItsSpawnReads )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    shotID  = test::ScopedScratchDomain::makeID( "a_shot.prefab.xml" ).str();
+    const string                    wheelID = test::ScopedScratchDomain::makeID( "b_wheel.prefab.xml" ).str();
+    constexpr const utf8*           kPlain  = "<Prefab formatVersion=\"0\" name=\"Part\"><GameObject _schemaVersion=\"0\" _name=\"Part\" _bActive=\"true\"><_listComponent>"
+                                              "<SceneComponent _localID=\"1\" /></_listComponent></GameObject></Prefab>";
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "a_shot.prefab.xml" ), kPlain ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "b_wheel.prefab.xml" ), kPlain ).has_value() );
+    StringBuilder<constant::buffer::kMax1024> builder;
+    builder.appendFormat( "<Prefab formatVersion=\"0\" name=\"Gun\"><GameObject _schemaVersion=\"0\" _name=\"Gun\" _bActive=\"true\"><_listComponent>"
+                          "<SceneComponent _localID=\"1\" /><PreloadRefTestComponent _localID=\"2\" _prefab=\"%#\" /></_listComponent></GameObject>"
+                          "<PrefabInstance name=\"Wheel\" prefab=\"%#\" localID=\"#0000000000000001\" /></Prefab>",
+                          shotID, wheelID );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "gun.prefab.xml" ), builder.toString() ).has_value() );
+
+    PrefabCache                         cache;
+    const shared_ptr<const PrefabAsset> pAsset = cache.loadPrefab( test::ScopedScratchDomain::makeID( "gun.prefab.xml" ).str() );
+    SW_REQUIRE_NOT_NULL( pAsset.get() );
+    SW_EXPECT_TRUE( ( pAsset->getSpawnAssetPaths() == vector<string>{ shotID, wheelID } ) );
 }
 
 SW_TEST_FILE_END()

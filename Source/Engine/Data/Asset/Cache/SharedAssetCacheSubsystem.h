@@ -182,6 +182,15 @@ namespace sw
     }
 
     template <typename AssetType>
+    AssetPin SharedAssetCache<AssetType>::pinAsset( string_view relativePath )
+    {
+        if ( SharedAssetCacheLookup::isPathOfType( relativePath, AssetType::kAssetType ) == false )
+            return {};
+        const shared_ptr<SharedAssetLoadOperation<AssetType>> pOperation = request( relativePath ).getOperation();
+        return AssetPin{ pOperation, pOperation, true };
+    }
+
+    template <typename AssetType>
     ReloadResult SharedAssetCache<AssetType>::reload( const AssetID& assetID )
     {
         // 아무도 쥐지 않으면 다음 load 가 새로 읽는다. 읽지 못하면 읽는 함수가 오류를 남기고 옛 판을 지킨다(`AssetLoadTable::reloadShared` 는 새 판을 넣기 전에 멈춘다).

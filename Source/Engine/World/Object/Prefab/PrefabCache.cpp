@@ -282,6 +282,14 @@ namespace sw
     {
     }
 
+    void PrefabLoadOperation::collectReferencedAssetPaths( vector<string>& inoutListPath ) const
+    {
+        if ( _pAsset == nullptr )
+            return;
+        const vector<string>& listPath = _pAsset->getSpawnAssetPaths();
+        inoutListPath.insert( inoutListPath.end(), listPath.begin(), listPath.end() );
+    }
+
     expected<void> PrefabLoadOperation::runLoad()
     {
         // 결과가 표에 든 뒤에 진행 중 표에서 빠진다(`AssetLoadTable::finishLoad` — `loadOnCallingThread` 의 끝).

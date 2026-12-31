@@ -308,6 +308,12 @@ namespace sw
          *          먼저 이것을 불러 둘이 겹치지 않게 한다. 짓는 동안 표가 바뀌지 않으니 세대 비교(`_typeTableGeneration`)의 다시 짓기는 기다린 뒤의 등록에서만 일어난다.
          */
         void waitForPendingLoad() const;
+        /**
+         * @brief 씬 미리 읽기가 붙든 에셋을 모두 놓습니다. 도는 에셋 로드가 끝나기를 먼저 기다립니다. 모듈을 내리는 쪽이 그 모듈의 캐시를 걷기 앞에 부릅니다.
+         * @details 붙든 것에 모듈 종류의 공유 에셋(키트 카탈로그 · 행동 트리)이 있다 — 소멸 코드와 로드 작업의 가상 함수가 그 이미지에 있어 이미지보다 오래 살 수 없다.
+         *          놓은 뒤 쓰는 쪽은 그때 다시 읽는다(핫 리로드 — 다음 씬 로드가 다시 미리 읽는다).
+         */
+        void releasePreloads();
         /** @brief 로드된 씬을 모두 반환합니다. */
         const vector<unique_ptr<Scene>>& getLoadedScenes() const { return _listLoadedScene; }
         /**

@@ -17,6 +17,7 @@ namespace sw
         : _listAssetPath{ std::move( listAssetPath ) }
         , _listRequest{}
         , _listPendingPin{}
+        , _uniquePath{}
         , _state{ make_shared<State>() }
         , _nextIndex{ 0 }
         , _maxInFlight{ maxInFlight }
@@ -30,6 +31,7 @@ namespace sw
         // 늦게 온 콜백이 공유 상태에 다시 붙들지 않게 막고, 붙든 것을 지금 놓는다.
         _state->_bCancelled = SW_TRUE;
         _state->_pPins.reset();
+        _state->_pWeakPins.reset();
     }
 
     void PreloadJob::enablePinning( AssetManager& manager, uint64 budgetBytes )
@@ -37,6 +39,18 @@ namespace sw
         SW_ASSERT( _nextIndex == 0 );
         _state->_pPinManager = &manager;
         _state->_pPins       = make_unique<AssetPinSet>( budgetBytes );
+        _state->_pWeakPins   = make_unique<AssetPinSet>( budgetBytes );
+        for ( const string& path : _listAssetPath )
+        {
+            string key;
+            PathUtil::normalizePathInto( path, key );
+            _uniquePath.insert( std::move( key ) );
+        }
+    }
+
+    unique_ptr<AssetPinSet> PreloadJob::takeWeakPins()
+    {
+        return std::move( _state->_pWeakPins );
     }
 
     void PreloadJob::onAssetRead( State& state, string_view path, bool bSuccess )
@@ -57,7 +71,7 @@ namespace sw
         if ( pin._pLoad == nullptr )
         {
             ++state._completedCount; // 읽기는 그 종류의 다른 단계가 한다(머티리얼 초기화) — 있는지만 보고 지금 붙든다
-            finishPin( path, std::move( pin._token ), true );
+            finishPin( path, std::move( pin ), true );
             return true;
         }
         ++state._inFlightCount;
@@ -65,7 +79,7 @@ namespace sw
         return true;
     }
 
-    void PreloadJob::finishPin( const string& path, shared_ptr<const void> token, bool bLoaded )
+    void PreloadJob::finishPin( const string& path, AssetPin pin, bool bLoaded )
     {
         State& state = *_state;
         // 크기는 읽기와 같은 순서로 찾는다(파일을 열기만 한다) — 없으면 예전 큐 읽기도 실패했던 경로다.
@@ -75,7 +89,22 @@ namespace sw
             state._listFailed.push_back( path );
             return;
         }
-        (void)state._pPins->add( path, std::move( token ), *byteCount ); // 예산보다 큰 것은 읽기만 한 것으로 남는다
+        AssetPinSet* const pPins = pin._bWeak ? state._pWeakPins.get() : state._pPins.get();
+        if ( pPins != nullptr )                                            // 약한 쪽은 넘긴 뒤일 수 있다(`takeWeakPins`)
+            (void)pPins->add( path, std::move( pin._token ), *byteCount ); // 예산보다 큰 것은 읽기만 한 것으로 남는다
+    }
+
+    void PreloadJob::appendReferencedPaths( const AssetLoadOperation& load )
+    {
+        vector<string> listPath;
+        load.collectReferencedAssetPaths( listPath );
+        for ( string& path : listPath )
+        {
+            string key;
+            PathUtil::normalizePathInto( path, key );
+            if ( _uniquePath.insert( std::move( key ) ).second )
+                _listAssetPath.push_back( std::move( path ) );
+        }
     }
 
     void PreloadJob::pollPendingPins()
@@ -92,7 +121,9 @@ namespace sw
             }
             --state._inFlightCount;
             ++state._completedCount;
-            finishPin( pending._path, std::move( pending._pin._token ), loadState == AsyncLoadState::Ready );
+            if ( loadState == AsyncLoadState::Ready )
+                appendReferencedPaths( *pending._pin._pLoad );
+            finishPin( pending._path, std::move( pending._pin ), loadState == AsyncLoadState::Ready );
             VectorUtil::removeAtSwap( _listPendingPin, index );
         }
     }
