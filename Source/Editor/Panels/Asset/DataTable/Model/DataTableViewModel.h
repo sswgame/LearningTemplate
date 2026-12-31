@@ -58,7 +58,7 @@ namespace sw::editor
         DataTableViewModel( const DataTableViewModel& )            = delete;
         DataTableViewModel& operator=( const DataTableViewModel& ) = delete;
 
-        /** @brief 백그라운드 읽기 잡의 결과를 받고, 아직 읽지 않은 문서는 읽기를 겁니다. 패널이 그리기마다 부릅니다. 현지화 표를 읽기 앞에 @p writer 에 기준을 뜹니다. */
+        /** @brief 백그라운드 읽기 잡의 결과를 받고, 아직 읽지 않은 문서는 읽기를 겁니다. 패널이 그리기마다 부릅니다. 받은 현지화 표의 기준을 @p writer 에 적습니다. */
         void pollBackgroundJobs( AssetWriter& writer );
 
         /**

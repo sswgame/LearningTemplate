@@ -180,6 +180,7 @@ namespace sw::editor
         if ( _model.getLocalization().isLoaded() == false )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorDataTable", "LoadingLocalization" ) );
+            requestAnimationFrame(); // 끝난 결과를 받을 프레임이 온다(에디터 유휴로 들지 않는다)
             return;
         }
 

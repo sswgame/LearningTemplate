@@ -83,6 +83,10 @@ namespace sw
          * @brief 기본 대상 프로젝트를 절대 경로로 반환합니다. 엔진 · 공용(키트) · 에디터(플러그인) 프로젝트와 활성 게임이 싣는 팩의 `localization` 프로젝트 파일이며, @p bAllGames 이면 활성 게임 대신 게임 도메인(개발 전용 · DLC 포함) 전부입니다.
          */
         static void collectProjectPaths( vector<string>& outListProjectPath, bool bAllGames = false );
+        /** @brief `collectProjectPaths` 의 앞 절반입니다 — 프로젝트 파일과, 프로젝트를 찾을 폴더를 차례대로 돌려줍니다. 에디터 범위를 읽어 게임 스레드에서 부르고 폴더는 훑지 않는다. 풀지 못한 프로젝트 파일은 빈 경로로 남는다. */
+        [[nodiscard]] static vector<DiskPath> collectProjectRoots( bool bAllGames = false );
+        /** @brief `collectProjectPaths` 의 뒤 절반입니다 — @p listRoot(`collectProjectRoots`)의 폴더를 훑어 프로젝트 파일을 모읍니다. 에디터 범위를 읽지 않아 워커에서 불러도 된다. */
+        static void collectProjectsUnder( const vector<DiskPath>& listRoot, vector<string>& outListProjectPath );
         /**
          * @brief 에셋 파일 하나를 프로젝트 규칙으로 스캔합니다. 대화, 규칙 XML, 리플렉션 XML 이 대상입니다.
          * @details 카탈로그 파일(쿠킹 루트 표의 루트)은 규칙 줄(`assetRules`)이 없는 속성 값이 사람이 읽는 글로 보이면 경고한다 — 확인 모드가 져서 새 카탈로그의 화면 글이 번역 표 밖에 남지 않는다.

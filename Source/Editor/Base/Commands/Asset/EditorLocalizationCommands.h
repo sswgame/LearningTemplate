@@ -20,8 +20,6 @@ namespace sw
 
 namespace sw::editor
 {
-    class AssetWriter;
-
     /**
      * @class EditorLocalizationCommands
      * @brief Data Table 패널의 파일 IO를 ImGui 없이 수행합니다.
@@ -35,8 +33,8 @@ namespace sw::editor
          * @brief 프로젝트 하나를 테이블로 읽습니다. 번역 테이블이 없으면 그 문화권은 빈 항목이고, 있는데 못 읽으면 읽은 데까지 채운 뒤 경고하고 false 입니다.
          */
         [[nodiscard]] static bool loadLocalizationProject( string_view projectPath, LocalizationSheet& outSheet );
-        /** @brief 프로젝트의 원문 · 번역 표 지금 내용을 @p writer 의 기준으로 적습니다. 표를 읽기 바로 앞에 부른다 — 그 뒤 바깥에서 바뀐 표를 저장이 말없이 덮지 않는다. */
-        static void captureLocalizationBaseline( AssetWriter& writer, string_view projectPath );
+        /** @brief 프로젝트의 원문 · 번역 표 지금 내용의 기준(`AssetWriter::acceptRead`)입니다. 표를 읽기 바로 앞에 부른다 — 그 뒤 바깥에서 바뀐 표를 저장이 말없이 덮지 않는다. 프로젝트를 읽지 못하면 빈 목록이다. */
+        [[nodiscard]] static vector<AssetReadBaseline> captureLocalizationBaseline( string_view projectPath );
         /**
          * @brief 고친 줄을 원문 테이블과 번역 테이블에 씁니다. 번역을 고친 항목은 지금 원문의 해시를 받고 검토 표시가 해제됩니다. 원문만 고친 줄의 번역은 낡은 것이 됩니다.
          * @details 표 하나라도 읽지 못했거나 줄 모양(표 번호 · 번역 칸 수)이 어긋나면 아무것도 쓰지 않는다. 깨진 번역 테이블을 덮어쓰면 그 문화권의 번역이 모두 지워진다.
@@ -50,8 +48,8 @@ namespace sw::editor
         /** @brief 활성 게임이 싣는 팩마다의 `data` 폴더 디스크 경로입니다(`EditorPaths::collectGamePackRoots`). 폴더가 없는 팩은 빠진다. */
         static vector<GameDataFolder> collectGameDataFolders();
 
-        /** @brief 워커 본문(`EditorBackgroundJob::start`): 프로젝트 @p projectPath 를 읽습니다. 종료 신호가 오르면 싣지 않는다. 읽지 못한 테이블은 경고로 남고 그 칸만 빈다. */
-        static optional<LocalizationSheet> loadLocalizationJob( const string& projectPath, const StopToken& stopToken );
+        /** @brief 워커 본문(`EditorBackgroundJob::start`): 프로젝트 목록을 모으고 @p request 가 고른 프로젝트의 기준과 표를 읽습니다. 종료 신호가 오르면 싣지 않는다. 읽지 못한 테이블은 경고로 남고 그 칸만 빈다. */
+        static optional<LocalizationLoadResult> loadLocalizationJob( const LocalizationLoadRequest& request, const StopToken& stopToken );
         /** @brief 워커 본문: @p listDataFolder(`collectGameDataFolders`, 게임 스레드가 찾는다)마다 XML 목록을 모아 잇습니다. 종료 신호가 오르면 싣지 않는다. */
         static optional<vector<GameDataFileEntry>> collectGameDataJob( const vector<GameDataFolder>& listDataFolder, const StopToken& stopToken );
 

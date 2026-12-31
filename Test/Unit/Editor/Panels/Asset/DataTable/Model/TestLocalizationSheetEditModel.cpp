@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Concurrency/StopToken.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -408,6 +409,34 @@ SW_TEST_CASE( LocalizationSheetEditModelTest, SaveRefusesATranslationChangedOuts
 
     model.save( writer ); // 알고 다시 저장하면 쓴다
     SW_EXPECT_FALSE( model.isDirty() );
+    (void)FileUtil::removeFolder( folder );
+}
+
+// 결함: 창의 첫 프레임이 게임 스레드에서 프로젝트 폴더를 훑고 표를 모두 해시했다. 지금은 워커 본문이 목록 · 기준 · 표를 함께 만든다.
+SW_TEST_CASE( LocalizationSheetEditModelTest, LoadJobFindsProjectsAndCapturesTheBaseline )
+{
+    const AbsolutePath folder      = test::TestRunner::makeScratchPath( "SwLocalizationSheetJob" );
+    const AbsolutePath projectPath = folder.join( "t.locproject.xml" );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( projectPath, "<LocalizationProject name=\"t\" sourceCulture=\"en\"><cultures><item>ko</item></cultures><stringTables><item>t.strings.xml</item></stringTables></LocalizationProject>" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "t.strings.xml" ), "<SourceStringTable culture=\"en\"><entries><entry key=\"a\" source=\"Old\" /></entries></SourceStringTable>" ).has_value() );
+
+    // 프로젝트 파일과 그 폴더를 함께 주어도 한 번만 든다. 목록 밖의 번호는 첫 프로젝트다.
+    const LocalizationLoadRequest          request{ { DiskPath{ projectPath }, DiskPath{ folder } }, 7 };
+    const optional<LocalizationLoadResult> result = EditorLocalizationCommands::loadLocalizationJob( request, StopToken{} );
+    SW_REQUIRE_TRUE( result.has_value() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, result->_listProjectPath.size() );
+    SW_EXPECT_EQUAL( 0, result->_projectIndex );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, result->_sheet._listRecord.size() );
+    SW_EXPECT_EQUAL( string( "Old" ), result->_sheet._listRecord[0]._source );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, result->_listBaseline.size() ); // 원문 표와 ko 번역 표
+    SW_EXPECT_TRUE( result->_listBaseline[0].getHash() != 0 );
+    SW_EXPECT_TRUE( result->_listBaseline[1].getHash() == 0 ); // 아직 없는 번역 표는 기준이 없다
+
+    const optional<LocalizationLoadResult> empty = EditorLocalizationCommands::loadLocalizationJob( LocalizationLoadRequest{}, StopToken{} );
+    SW_REQUIRE_TRUE( empty.has_value() );
+    SW_EXPECT_TRUE( empty->_listProjectPath.empty() );
+    SW_EXPECT_TRUE( empty->_sheet._listRecord.empty() );
     (void)FileUtil::removeFolder( folder );
 }
 

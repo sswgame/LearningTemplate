@@ -10,6 +10,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Editor/Base/Asset/AssetWriter.h"
+
 #include "Engine/Text/Localization/LocalizationProject.h"
 
 namespace sw::editor
@@ -46,7 +48,23 @@ namespace sw::editor
         vector<string>             _listRemovedKey; ///< 테이블에서 지운 키. 저장할 때 원문 테이블과 번역 테이블에서 지운다
     };
 
-    /** @brief 팩 하나의 데이터 폴더입니다. 팩 이름은 디스크 경로에서 되짚지 않는다(경로의 끝 폴더는 팩이 아니라 종류 `resource` 다). */
+    /** @brief 프로젝트 읽기 잡(`EditorLocalizationCommands::loadLocalizationJob`)의 입력입니다. */
+    struct LocalizationLoadRequest
+    {
+        vector<DiskPath> _listProjectRoot; ///< `LocalizationTools::collectProjectRoots`(게임 스레드가 찾는다)
+        int32            _projectIndex{ 0 };
+    };
+
+    /** @brief 프로젝트 읽기 잡의 결과입니다. 목록 · 기준 · 표가 한 번의 읽기에서 나와 서로 어긋나지 않는다. */
+    struct LocalizationLoadResult
+    {
+        vector<string>            _listProjectPath;
+        vector<AssetReadBaseline> _listBaseline; ///< 표를 읽기 바로 앞에 잰 디스크 내용
+        LocalizationSheet         _sheet;
+        int32                     _projectIndex{ 0 }; ///< 읽은 프로젝트의 번호. 청한 번호가 목록 밖이면 0 이다
+    };
+
+    /** @brief 팩 하나의 데이터 폴더입니다.팩 이름은 디스크 경로에서 되짚지 않는다(경로의 끝 폴더는 팩이 아니라 종류 `resource` 다). */
     struct GameDataFolder
     {
         string   _packRoot; ///< 팩 뿌리 id(`game` · `common`)

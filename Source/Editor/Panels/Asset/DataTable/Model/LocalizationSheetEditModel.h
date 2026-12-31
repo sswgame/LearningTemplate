@@ -67,7 +67,7 @@ namespace sw::editor
         LocalizationSheetEditModel( const LocalizationSheetEditModel& )            = delete;
         LocalizationSheetEditModel& operator=( const LocalizationSheetEditModel& ) = delete;
 
-        /** @brief 도구와 읽기 잡의 결과를 받고, 아직 읽지 않았으면 읽기를 겁니다. 창이 그리기마다 부릅니다. 읽기 앞에 @p writer 에 기준을 뜹니다. */
+        /** @brief 도구와 읽기 잡의 결과를 받고, 아직 읽지 않았으면 읽기를 겁니다. 창이 그리기마다 부릅니다. 받은 표의 기준(워커가 읽기 바로 앞에 쟀다)을 @p writer 에 적습니다. */
         void pollBackgroundJobs( AssetWriter& writer );
         /** @brief 고친 것이 있으면 `save` 가 쓸 파일(프로젝트의 표들, 디스크 경로)을 더합니다. */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const;
@@ -173,20 +173,19 @@ namespace sw::editor
         void collectToolResult();
 
     private:
-        unique_ptr<UndoRecorder>                       _pHistory;
-        unique_ptr<EditorExternalToolJob>              _pToolJob;
-        optional<LocalizationRecord>                   _pendingRecord;      ///< 칸이 활성이 될 때의 값(편집 전)
-        string                                         _pendingRecordLabel; ///< 쥔 편집의 되돌리기 이름(비면 아직 고치지 않았다)
-        Delegate<EditInteraction()>                    _readInteraction;    ///< 생성자의 @p readInteraction
-        string                                         _toolStatus;
-        LocalizationSheet                              _sheet;
-        vector<string>                                 _listProject;
-        EditorBackgroundJob<string, LocalizationSheet> _sheetJob; ///< 프로젝트 읽기(워커, `EditorLocalizationCommands::loadLocalizationJob`)
-        ListSelection                                  _selectedProjectIndex;
-        int32                                          _requestedProjectIndex; ///< 돌고 있는 읽기를 건 때의 프로젝트 번호(`acceptLoadedSheet`)
-        uint32                                         _sheetRevision;         ///< `getSheetRevision`
-        LocalizationTool                               _runningTool;
-        uint8                                          _bLoaded : 1;
-        uint8                                          _bDirty  : 1;
+        unique_ptr<UndoRecorder>                                             _pHistory;
+        unique_ptr<EditorExternalToolJob>                                    _pToolJob;
+        optional<LocalizationRecord>                                         _pendingRecord;      ///< 칸이 활성이 될 때의 값(편집 전)
+        string                                                               _pendingRecordLabel; ///< 쥔 편집의 되돌리기 이름(비면 아직 고치지 않았다)
+        Delegate<EditInteraction()>                                          _readInteraction;    ///< 생성자의 @p readInteraction
+        string                                                               _toolStatus;
+        LocalizationSheet                                                    _sheet;
+        vector<string>                                                       _listProject;
+        EditorBackgroundJob<LocalizationLoadRequest, LocalizationLoadResult> _sheetJob; ///< 프로젝트 목록 · 기준 · 표 읽기(워커, `EditorLocalizationCommands::loadLocalizationJob`)
+        ListSelection                                                        _selectedProjectIndex;
+        uint32                                                               _sheetRevision; ///< `getSheetRevision`
+        LocalizationTool                                                     _runningTool;
+        uint8                                                                _bLoaded : 1;
+        uint8                                                                _bDirty  : 1;
     };
 } // namespace sw::editor

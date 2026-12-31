@@ -269,17 +269,19 @@ namespace sw::editor
         }
     }
 
-    void EditorLocalizationCommands::captureLocalizationBaseline( AssetWriter& writer, string_view projectPathView )
+    vector<AssetReadBaseline> EditorLocalizationCommands::captureLocalizationBaseline( string_view projectPathView )
     {
-        LocalizationSheet sheet;
+        vector<AssetReadBaseline> listBaseline;
+        LocalizationSheet         sheet;
         if ( EditorLocalizationCommandsInternal::readProjectLayout( FileUtil::toDiskPath( projectPathView ), sheet ).has_value() == false )
-            return; // 이어지는 읽기가 이유를 알린다
+            return listBaseline; // 이어지는 읽기가 이유를 알린다
         vector<DiskPath> listPath;
         collectLocalizationFiles( sheet, listPath );
         for ( const DiskPath& path : listPath )
         {
-            writer.acceptRead( AssetReadBaseline{ path } );
+            listBaseline.emplace_back( path );
         }
+        return listBaseline;
     }
 
     bool EditorLocalizationCommands::saveLocalizationProject( AssetWriter& writer, LocalizationSheet& inoutSheet )
@@ -365,15 +367,23 @@ namespace sw::editor
         return bListed;
     }
 
-    optional<LocalizationSheet> EditorLocalizationCommands::loadLocalizationJob( const string& projectPath, const StopToken& stopToken )
+    optional<LocalizationLoadResult> EditorLocalizationCommands::loadLocalizationJob( const LocalizationLoadRequest& request, const StopToken& stopToken )
     {
         if ( stopToken.isStopRequested() )
             return nullopt; // 종료가 시작됐다 — 읽기를 시작하지 않는다
-        LocalizationSheet sheet;
-        (void)loadLocalizationProject( projectPath, sheet ); // 읽지 못한 테이블은 경고로 남고 그 칸만 빈다(저장은 그 파일을 덮지 않는다)
+        LocalizationLoadResult result;
+        LocalizationTools::collectProjectsUnder( request._listProjectRoot, result._listProjectPath );
+        const bool bInRange  = request._projectIndex >= 0 && static_cast<size_t>( request._projectIndex ) < result._listProjectPath.size();
+        result._projectIndex = bInRange ? request._projectIndex : 0;
+        if ( result._listProjectPath.empty() == false )
+        {
+            const string& projectPath = result._listProjectPath[static_cast<size_t>( result._projectIndex )];
+            result._listBaseline      = captureLocalizationBaseline( projectPath );
+            (void)loadLocalizationProject( projectPath, result._sheet ); // 읽지 못한 테이블은 경고로 남고 그 칸만 빈다(저장은 그 파일을 덮지 않는다)
+        }
         if ( stopToken.isStopRequested() )
             return nullopt;
-        return sheet;
+        return result;
     }
 
     optional<vector<GameDataFileEntry>> EditorLocalizationCommands::collectGameDataJob( const vector<GameDataFolder>& listDataFolder, const StopToken& stopToken )

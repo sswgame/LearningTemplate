@@ -33,7 +33,6 @@ namespace sw::editor
         , _listProject{}
         , _sheetJob{}
         , _selectedProjectIndex{}
-        , _requestedProjectIndex{ 0 }
         , _sheetRevision{ 1 }
         , _runningTool{ LocalizationTool::CheckText }
         , _bLoaded{ SW_FALSE }
@@ -271,28 +270,23 @@ namespace sw::editor
     void LocalizationSheetEditModel::pollBackgroundJobs( AssetWriter& writer )
     {
         collectToolResult();
-        LocalizationSheet    loadedSheet;
-        const AsyncLoadState localizationPoll = _sheetJob.take( loadedSheet );
+        LocalizationLoadResult loaded;
+        const AsyncLoadState   localizationPoll = _sheetJob.take( loaded );
         if ( localizationPoll == AsyncLoadState::Ready )
         {
-            (void)acceptLoadedSheet( _requestedProjectIndex, std::move( loadedSheet ) ); // 버렸으면 아직 읽지 않은 상태라 다음 그리기가 고른 프로젝트를 다시 읽는다
+            setProjects( std::move( loaded._listProjectPath ) );
+            // 프로젝트가 없으면 빈 표를 받아 빈 안내를 보인다. 버렸으면 아직 읽지 않은 상태라 다음 그리기가 고른 프로젝트를 다시 읽는다.
+            if ( acceptLoadedSheet( loaded._projectIndex, std::move( loaded._sheet ) ) == false )
+                return;
+            for ( const AssetReadBaseline& baseline : loaded._listBaseline )
+            {
+                writer.acceptRead( baseline );
+            }
         }
         else if ( _bLoaded == false && localizationPoll == AsyncLoadState::Idle )
         {
-            vector<string> listProject;
-            LocalizationTools::collectProjectPaths( listProject ); // 현지화 도구와 같은 목록(엔진 · 에디터 UI · 활성 게임)
-            setProjects( std::move( listProject ) );
-            if ( _listProject.empty() )
-            {
-                _bLoaded = SW_TRUE; // 프로젝트가 없다 — 빈 안내를 보인다
-            }
-            else
-            {
-                _requestedProjectIndex    = _selectedProjectIndex.get();
-                const string& projectPath = _listProject[static_cast<size_t>( _selectedProjectIndex.get() )];
-                EditorLocalizationCommands::captureLocalizationBaseline( writer, projectPath ); // 워커가 읽기 바로 앞이다
-                _sheetJob.start<&EditorLocalizationCommands::loadLocalizationJob>( "EditorLocalizationLoad", projectPath );
-            }
+            // 폴더 훑기 · 해시 · 파싱은 모두 워커다. 목록은 현지화 도구와 같다(엔진 · 에디터 UI · 활성 게임).
+            _sheetJob.start<&EditorLocalizationCommands::loadLocalizationJob>( "EditorLocalizationLoad", LocalizationLoadRequest{ LocalizationTools::collectProjectRoots(), _selectedProjectIndex.get() } );
         }
     }
 
@@ -307,7 +301,10 @@ namespace sw::editor
         if ( _bDirty == false )
             return;
         clearHistory();
-        EditorLocalizationCommands::captureLocalizationBaseline( writer, _sheet._projectPath.str() );
+        for ( const AssetReadBaseline& baseline : EditorLocalizationCommands::captureLocalizationBaseline( _sheet._projectPath.str() ) )
+        {
+            writer.acceptRead( baseline );
+        }
         // 읽지 못한 테이블은 비어 보이고, 저장은 그 파일을 덮지 않는다(`save`).
         if ( EditorLocalizationCommands::loadLocalizationProject( _sheet._projectPath.str(), _sheet ) == false )
             SW_LOG_WARNING_ID( "DataTablePanel.SomeLocalizationFilesCould", "Some localization files could not be read - see the warnings above" );
