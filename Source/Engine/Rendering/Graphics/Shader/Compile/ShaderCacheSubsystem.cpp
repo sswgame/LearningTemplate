@@ -198,7 +198,7 @@ namespace sw
 
     shared_ptr<const ShaderCompileResult> ShaderCacheSubsystem::getOrCompile( const ShaderCompileDesc& desc )
     {
-        // 메모리 적중은 로드 작업을 만들지 않고 이 자리에서 답한다. 판정은 로드 단계와 같다(공급자의 isCurrent). 예전에는 적중에도 작업 생성 · 동기 로드 구간(GT.Load.sync)을 지나
+        // 메모리 적중은 로드 작업을 만들지 않고 이 자리에서 답한다. 판정은 로드 단계와 같다(공급자의 isCurrent). 예전에는 적중에도 작업 생성 · 동기 로드 구간(`*.Load.sync`)을 지나
         // 실시간 정책의 머티리얼 리플렉션마다 Asset.Material.Upload 안에 겹쳐 잡혔다. 빗나가면 아래 로드 작업이 다시 보고 컴파일한다.
         {
             const string                          cacheKey = makeCacheKey( desc );
@@ -213,7 +213,7 @@ namespace sw
                     liveDesc = makeLiveCompileDescLocked( desc );
                 }
             }
-            if ( pCached != nullptr && takeMemoryHit( *pCached, liveDesc ) ) // 이 길은 `GT.Load.sync` 밖이다
+            if ( pCached != nullptr && takeMemoryHit( *pCached, liveDesc ) ) // 이 길은 동기 로드 구간(`*.Load.sync`) 밖이다
                 return pCached;
         }
         const Handle handle = requestWith( desc, TaskExecutionThread::CallingThread );
@@ -230,7 +230,7 @@ namespace sw
 
     bool ShaderCacheSubsystem::takeMemoryHit( const ShaderCompileResult& cached, const ShaderCompileDesc& liveDesc )
     {
-        // 동기 로드(`GT.Load.sync`) 안의 몫을 가른다 — 셰이더 소스를 쓰거나 수동 리로드한 뒤의 첫 판정만 디스크를 본다(`RuntimeShaderBytecodeProvider`).
+        // 동기 로드(`*.Load.sync`) 안의 몫을 가른다 — 셰이더 소스를 쓰거나 수동 리로드한 뒤의 첫 판정만 디스크를 본다(`RuntimeShaderBytecodeProvider`).
         SW_PROFILE_SCOPE( "Shader.memoryHitCheck" );
         if ( getProvider().isCurrent( cached, liveDesc ) == false )
             return false;
