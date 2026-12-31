@@ -19,6 +19,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
+#include "Engine/World/Physics/Component/PhysicsComponent.h"
 
 namespace sw
 {
@@ -392,11 +393,11 @@ namespace sw
 
     NavCrowdAgentParams NavMeshAgentComponent::makeCrowdParams( const NavAgentTypeDef& type ) const
     {
-        const float3        scale  = computeBodyScale();
-        const float32       radius = ( _radius > 0.0f ? _radius : type._radius ) * MathUtil::max( MathUtil::abs( scale._x ), MathUtil::abs( scale._z ) );
-        NavCrowdAgentParams params;
+        const PhysicsShapeScale scale  = PhysicsComponent::computeShapeScale3D( computeBodyScale() ); // 물리 캡슐과 같은 규칙이다
+        const float32           radius = ( _radius > 0.0f ? _radius : type._radius ) * scale._capsuleRadius;
+        NavCrowdAgentParams     params;
         params._radius                = radius;
-        params._height                = type._height * MathUtil::abs( scale._y );
+        params._height                = type._height * scale._halfHeight;
         params._maxSpeed              = _maxSpeed;
         params._maxAcceleration       = _maxAcceleration;
         params._separationWeight      = _separationWeight;
