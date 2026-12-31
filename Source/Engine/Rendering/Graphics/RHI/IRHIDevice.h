@@ -1154,11 +1154,23 @@ namespace sw
         /**
          * @brief 창 하나에 스왑체인을 더 만듭니다(에디터 플로팅 창). 메인 창의 스왑체인은 `initialize` 가 만든다. 실패하면 이유를 남기고 nullptr 입니다.
          * @details 언리얼 `RHICreateViewport` 자리다. 그리기는 `RHIRenderPassInfo::_pSwapChain` 으로 고르고, 그 프레임의 `endFrame` 이 함께 표시한다.
+         *          부른 스레드가 다 지을 때까지 선다 — 기다리지 않는 길은 `buildSwapChain` · `attachSwapChain` 이다.
          *          생성은 렌더 스레드만 비우고(`flushRenderThread`), 크기 변경 · 파괴는 GPU 까지 비운 뒤에 한다(`waitIdle` — 옛 버퍼를 놓는다). 렌더 스레드가 스왑체인 목록을
          *          잠금 없이 읽기 때문이다(목록을 바꾸는 쪽은 프레임을 넘기는 게임 스레드라, 비운 뒤에는 렌더 스레드가 다음 프레임 전까지 쉰다).
          *          @p desc 의 창 핸들 · 디스플레이 · 표면 종류 · 크기를 읽는다. 버퍼 수 · 포맷 · VSync 는 메인 창과 같은 값을 쓴다(같은 렌더 패스 · 파이프라인을 쓴다).
          */
         [[nodiscard]] IRHISwapChain* createSwapChain( const RHISwapChainDesc& desc );
+        /**
+         * @brief @p desc 의 창 스왑체인을 이 스레드에서 짓기만 합니다(능력 `_bThreadSafeSwapChainCreation` 인 장치만). 실패하면 이유를 남기고 nullptr 입니다.
+         * @details OS 가 스왑체인을 만드는 데 수십 ms 가 걸려(DX12 실측 54 ms) 창을 띄운 게임 스레드가 서지 않게 전용 스레드에서 부른다. 렌더 스레드도 비우지 않는다 — 지은 것은
+         *          `attachSwapChain` 까지 이 장치의 목록에 없다. @p desc 는 게임 스레드가 `makeWindowSwapChainDesc` 로 채운다.
+         *          창 메시지를 도는 스레드가 이 호출을 기다리면 그동안 보낸 메시지를 처리해야 한다(`WindowMessageWait` — 드라이버가 그 창에 `SendMessage` 할 수 있다).
+         */
+        [[nodiscard]] unique_ptr<IRHISwapChain> buildSwapChain( const RHISwapChainDesc& desc );
+        /** @brief `buildSwapChain` 이 지은 것을 장치가 넘겨받습니다(게임 스레드. 렌더 스레드가 도는 동안 불러도 된다). 그 뒤로 `createSwapChain` 이 만든 것과 같습니다. */
+        [[nodiscard]] IRHISwapChain* attachSwapChain( unique_ptr<IRHISwapChain> pSwapChain );
+        /** @brief 창 핸들 · 크기를 적은 @p desc 에 다른 창이 메인 창에서 따르는 값(UI 포맷 · SDR · VSync)을 채웁니다. 게임 스레드에서 부릅니다. */
+        [[nodiscard]] RHISwapChainDesc makeWindowSwapChainDesc( const RHISwapChainDesc& desc ) const;
         /**
          * @brief 주 창의 네이티브 표면을 잃었습니다(Android 의 onPause · 창 파괴 — `WindowLifecycleEvent::SurfaceLost`). 렌더 스레드를 비운 뒤 백엔드가 스왑체인 · 표면을 놓습니다.
          * @details 데스크톱 표면은 사라지지 않아 백엔드 기본은 아무것도 하지 않는다. 장치 · 자원은 그대로다 — 언리얼 Android 의 `FAndroidWindow` 표면 교체와 같은 자리다(기억).
@@ -1395,8 +1407,16 @@ namespace sw
         /** @brief 렌더 스레드 역할의 소유자가 바뀌었습니다(`setRenderThreadFlush`). 자기 역할을 따로 든 백엔드 부품(스왑체인)이 같은 소유자로 맞춥니다. 빈 id 면 풀렸다. */
         virtual void onRenderThreadRoleChanged( thread::id /*owner*/ ) {}
 
-        /** @brief `createSwapChain` 의 백엔드 훅입니다. 렌더 스레드는 이미 비었고 GPU 는 앞 프레임을 그리는 중일 수 있습니다. 백엔드가 소유하고 `destroySwapChainInternal` 까지 살립니다. */
-        [[nodiscard]] virtual IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) = 0;
+        /**
+         * @brief `createSwapChain` · `buildSwapChain` 의 백엔드 훅입니다. 짓기만 하고 목록에 올리지 않습니다. GPU 는 앞 프레임을 그리는 중일 수 있습니다.
+         * @details 능력 `_bThreadSafeSwapChainCreation` 이 거짓인 백엔드는 렌더 스레드가 빈 게임 스레드에서만 불린다. 참인 백엔드는 렌더 스레드가 도는 동안 다른 스레드에서도 불리므로
+         *          프레임마다 바뀌는 장치 상태를 읽지 않는다(메인 창에서 따를 값은 @p desc 에 들어 있다).
+         */
+        [[nodiscard]] virtual unique_ptr<IRHISwapChain> buildSwapChainInternal( const RHISwapChainDesc& desc ) = 0;
+        /** @brief `createSwapChain` · `buildSwapChain` 이 함께 쓰는 몸통입니다 — 백엔드 훅을 부르고 실패하면 이유를 남깁니다. */
+        [[nodiscard]] unique_ptr<IRHISwapChain> buildAndReportSwapChain( const RHISwapChainDesc& desc );
+        /** @brief `attachSwapChain` 의 백엔드 훅입니다. 백엔드가 소유하고 `destroySwapChainInternal` 까지 살립니다. 렌더 스레드가 도는 중일 수 있습니다. */
+        [[nodiscard]] virtual IRHISwapChain* attachSwapChainInternal( unique_ptr<IRHISwapChain> pSwapChain ) = 0;
         /** @brief `resizeSwapChain` 의 백엔드 훅입니다. 렌더 스레드와 GPU 는 이미 비었습니다. */
         virtual void resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) = 0;
         /** @brief `destroySwapChain` 의 백엔드 훅입니다. 렌더 스레드와 GPU 는 이미 비었습니다. */

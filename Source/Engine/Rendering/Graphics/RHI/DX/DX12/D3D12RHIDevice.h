@@ -366,13 +366,14 @@ namespace sw
         /** @brief 이미지를 실제 크기로 만들고 DXGI 가 창에 맞춰 늘려 보인다 — 개발 강제 회전을 받는다. */
         [[nodiscard]] bool supportsForcedSurfaceTransform() const override { return true; }
         /** @brief DXGI 는 스왑체인 포맷 · 색 공간을 모니터 능력과 따로 정한다. 그래서 개발 강제 HDR 출력을 받는다. */
-        [[nodiscard]] bool           supportsForcedHDROutput() const override { return true; }
-        [[nodiscard]] bool           setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& metadata ) override;
-        [[nodiscard]] bool           setDisplayMetadataInternal( const RHIDisplayMetadata& metadata ) override { return _swapChain.setDisplayMetadata( metadata ); }
-        [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
-        void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
-        void                         destroySwapChainInternal( IRHISwapChain& swapChain ) override;
-        [[nodiscard]] bool           prepareSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain ).isBackBufferReady(); }
+        [[nodiscard]] bool                      supportsForcedHDROutput() const override { return true; }
+        [[nodiscard]] bool                      setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& metadata ) override;
+        [[nodiscard]] bool                      setDisplayMetadataInternal( const RHIDisplayMetadata& metadata ) override { return _swapChain.setDisplayMetadata( metadata ); }
+        [[nodiscard]] unique_ptr<IRHISwapChain> buildSwapChainInternal( const RHISwapChainDesc& desc ) override;
+        [[nodiscard]] IRHISwapChain*            attachSwapChainInternal( unique_ptr<IRHISwapChain> pSwapChain ) override;
+        void                                    resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
+        void                                    destroySwapChainInternal( IRHISwapChain& swapChain ) override;
+        [[nodiscard]] bool                      prepareSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain ).isBackBufferReady(); }
 
         void executeCommandListInternal( IRHICommandList* pCmdList ) override;
         /** @brief COMPUTE 종류의 리스트를 만듭니다. 컴퓨트 큐가 없으면(만들지 못한 장치) 오류를 남기고 nullptr 입니다. */

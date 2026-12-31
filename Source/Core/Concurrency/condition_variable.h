@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Time/Duration.h"
 
 #include <chrono>
@@ -120,4 +121,29 @@ namespace sw
         }
     };
 #endif
+
+    /**
+     * @struct WindowMessageWait
+     * @brief 창을 가진 스레드가 다른 스레드를 조건 변수로 기다릴 때 씁니다. 기다리는 동안 그 창에 온 보낸 메시지를 처리합니다(`ThreadUtil::dispatchSentWindowMessages`).
+     */
+    struct WindowMessageWait
+    {
+        /** @brief @p predicate 가 true 가 될 때까지 기다립니다. 조건은 @p lock 을 쥔 채, 메시지 처리는 놓은 채 합니다. 알림은 바로 받고, 메시지만 1 ms 마다 본다(조건 변수는 메시지로 깨지 않는다). */
+        template <class TConditionVariable, class TLock, class TPredicate>
+        static void wait( TConditionVariable& conditionVariable, unique_lock<TLock>& lock, TPredicate predicate ) SW_NO_THREAD_SAFETY_ANALYSIS
+        {
+#if defined( SW_PLATFORM_WINDOWS )
+            while ( conditionVariable.wait_for( lock, std::chrono::milliseconds{ 1 }, predicate ) == false )
+            {
+                lock.unlock();
+                ThreadUtil::dispatchSentWindowMessages();
+                lock.lock();
+            }
+#elif defined( SW_PLATFORM_POSIX )
+            conditionVariable.wait( lock, predicate );
+#else
+    #error "Unsupported platform"
+#endif
+        }
+    };
 } // namespace sw

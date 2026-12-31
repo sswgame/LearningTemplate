@@ -129,6 +129,16 @@ namespace sw
          * @details `CrashHandler::uninstall`(마지막 처리기)이 부른 스레드의 것을 정리합니다. 다른 스레드의 것은 그 스레드가 끝날 때 돌려줍니다.
          */
         static SW_API void releaseCurrentThreadCrashStack();
+
+        /**
+         * @brief 다른 스레드가 이 스레드의 창에 보낸(`SendMessage`) 메시지만 처리합니다. 입력 · 타이머처럼 큐에 쌓인 메시지는 건드리지 않습니다. 창이 없는 플랫폼은 할 일이 없습니다.
+         * @details 창을 가진 스레드가 렌더 스레드나 스왑체인을 짓는 스레드를 막고 기다리는 동안 부른다. DXGI · Vulkan 드라이버는 스왑체인을 만들거나 표시할 때 그 창에 메시지를 보낼 수 있고,
+         *          창 스레드가 처리하지 않으면 둘이 서로를 기다린다. 창 처리기는 상태만 적으므로 기다리는 도중에 불려도 된다.
+         *          출처: https://registry.khronos.org/vulkan/specs/latest/man/html/vkCreateWin32SurfaceKHR.html ("make sure their message pump is actively running. Failing to do so may result in deadlocks"),
+         *          https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/d3d10-graphics-programming-guide-dxgi ("Multithread Considerations"),
+         *          https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-peekmessagew (`PM_QS_SENDMESSAGE`)
+         */
+        static SW_API void dispatchSentWindowMessages();
     };
 
     /**

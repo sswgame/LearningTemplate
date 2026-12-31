@@ -199,11 +199,12 @@ namespace sw
         /** @brief 주 창의 백버퍼로 그릴 FBO 입니다. 강제 회전 중인 주 창만 0 이 아니고(`_rotatedBackBufferFbo`), 그 밖에는 창의 기본 프레임버퍼(0)입니다. */
         uint32 getBackBufferFramebuffer( const SwapChain& swapChain ) const { return &swapChain == &_swapChain ? _rotatedBackBufferFbo : 0u; }
         /** @brief 걸린 버퍼(PBO · 간접 인자 · 정점 · 인덱스) 안의 바이트 오프셋을 GL 이 포인터 자리에 받는 인자로 바꿉니다. */
-        [[nodiscard]] static void*   toGlBufferOffset( uint64 offsetBytes ) { return reinterpret_cast<void*>( static_cast<uintptr_t>( offsetBytes ) ); }
-        [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
-        void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
-        void                         destroySwapChainInternal( IRHISwapChain& swapChain ) override;
-        [[nodiscard]] bool           prepareSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain ) != nullptr; }
+        [[nodiscard]] static void*              toGlBufferOffset( uint64 offsetBytes ) { return reinterpret_cast<void*>( static_cast<uintptr_t>( offsetBytes ) ); }
+        [[nodiscard]] unique_ptr<IRHISwapChain> buildSwapChainInternal( const RHISwapChainDesc& desc ) override;
+        [[nodiscard]] IRHISwapChain*            attachSwapChainInternal( unique_ptr<IRHISwapChain> pSwapChain ) override;
+        void                                    resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
+        void                                    destroySwapChainInternal( IRHISwapChain& swapChain ) override;
+        [[nodiscard]] bool                      prepareSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain ) != nullptr; }
         /**
          * @brief 렌더 패스가 고른 창(`RHIRenderPassInfo::_pSwapChain`)에 컨텍스트를 겁니다. nullptr 은 메인 창입니다. 걸지 못하면 nullptr 입니다.
          * @details 다른 창은 `endFrame` 의 표시 목록에 오른다. 프레임 끝에는 메인 창으로 돌아간다(다음 프레임 · 다른 스레드의 바인딩이 메인 창을 본다).

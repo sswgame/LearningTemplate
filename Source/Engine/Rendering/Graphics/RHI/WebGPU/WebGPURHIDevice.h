@@ -286,20 +286,21 @@ namespace sw
         uint32 getTimestampSlotCount() const override;
 
     protected:
-        bool                         waitIdleInternal() override;
-        void                         detachCommandRecordingInternal() override;
-        void*                        getNativeDevice() const override { return _device.get(); }
-        void*                        getNativeContext() const override { return _frameEncoder.get(); }
-        void*                        getNativeCommandQueue() const override { return _queue.get(); }
-        void*                        getNativeTexturePointer( RHITextureHandle texture ) const override;
-        [[nodiscard]] bool           queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget ) override;
-        void                         beginFrameInternal() override;
-        void                         collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const override;
-        void                         endFrameInternal( bool bVsync, bool bPresent ) override;
-        [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
-        void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
-        void                         destroySwapChainInternal( IRHISwapChain& swapChain ) override;
-        [[nodiscard]] bool           prepareSwapChainImageInternal( IRHISwapChain& swapChain ) override;
+        bool                                    waitIdleInternal() override;
+        void                                    detachCommandRecordingInternal() override;
+        void*                                   getNativeDevice() const override { return _device.get(); }
+        void*                                   getNativeContext() const override { return _frameEncoder.get(); }
+        void*                                   getNativeCommandQueue() const override { return _queue.get(); }
+        void*                                   getNativeTexturePointer( RHITextureHandle texture ) const override;
+        [[nodiscard]] bool                      queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget ) override;
+        void                                    beginFrameInternal() override;
+        void                                    collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const override;
+        void                                    endFrameInternal( bool bVsync, bool bPresent ) override;
+        [[nodiscard]] unique_ptr<IRHISwapChain> buildSwapChainInternal( const RHISwapChainDesc& desc ) override;
+        [[nodiscard]] IRHISwapChain*            attachSwapChainInternal( unique_ptr<IRHISwapChain> pSwapChain ) override;
+        void                                    resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
+        void                                    destroySwapChainInternal( IRHISwapChain& swapChain ) override;
+        [[nodiscard]] bool                      prepareSwapChainImageInternal( IRHISwapChain& swapChain ) override;
 
     private:
         /**

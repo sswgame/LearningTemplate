@@ -81,27 +81,28 @@ namespace sw
         static constexpr RHICapabilities makeDirectX12Capabilities()
         {
             RHICapabilities caps{};
-            caps._bBindless                   = SW_TRUE;
-            caps._bNativeBindless             = SW_TRUE; // 후보. 런타임은 Device::getCapabilities()
-            caps._bCompute                    = SW_TRUE;
-            caps._bGPUCulling                 = SW_TRUE;
-            caps._bGPUMeshMorph               = SW_TRUE;
-            caps._bMultiDrawIndirect          = SW_TRUE;
-            caps._bDrawIndirectCount          = SW_TRUE; // ExecuteIndirect 의 개수 버퍼(pCountBuffer)는 코어다
-            caps._bFastIndirectDraw           = SW_TRUE;
-            caps._bParallelCommandRecording   = SW_TRUE;
-            caps._bDedicatedRenderThread      = SW_TRUE;
-            caps._bThreadSafeResourceCreation = SW_TRUE;
-            caps._bThreadSafeBufferCreation   = SW_TRUE;
-            caps._bWireframeFill              = SW_TRUE;
-            caps._bMaterialTessellation       = SW_TRUE; // 루트 시그니처가 모든 스테이지에 보인다(D3D12_SHADER_VISIBILITY_ALL)
-            caps._bGraphicsShaderWrites       = SW_TRUE;
-            caps._bVertexPipelineShaderWrites = SW_TRUE; // 후보. 런타임은 D3D12RHIDevice::getCapabilities 가 기능 수준으로 덮는다
-            caps._bGeometryStage              = SW_TRUE;
-            caps._bTessellationStages         = SW_TRUE;
-            caps._bWaveOperations             = SW_TRUE; // 후보. 런타임은 D3D12RHIDevice::getCapabilities 가 OPTIONS1::WaveOps 로 덮는다
-            caps._deviceFeatures              = ~RHIDeviceFeatureMask{ 0 };
-            caps._limits                      = kD3DLimits;
+            caps._bBindless                    = SW_TRUE;
+            caps._bNativeBindless              = SW_TRUE; // 후보. 런타임은 Device::getCapabilities()
+            caps._bCompute                     = SW_TRUE;
+            caps._bGPUCulling                  = SW_TRUE;
+            caps._bGPUMeshMorph                = SW_TRUE;
+            caps._bMultiDrawIndirect           = SW_TRUE;
+            caps._bDrawIndirectCount           = SW_TRUE; // ExecuteIndirect 의 개수 버퍼(pCountBuffer)는 코어다
+            caps._bFastIndirectDraw            = SW_TRUE;
+            caps._bParallelCommandRecording    = SW_TRUE;
+            caps._bDedicatedRenderThread       = SW_TRUE;
+            caps._bThreadSafeResourceCreation  = SW_TRUE;
+            caps._bThreadSafeBufferCreation    = SW_TRUE;
+            caps._bThreadSafeSwapChainCreation = SW_TRUE;
+            caps._bWireframeFill               = SW_TRUE;
+            caps._bMaterialTessellation        = SW_TRUE; // 루트 시그니처가 모든 스테이지에 보인다(D3D12_SHADER_VISIBILITY_ALL)
+            caps._bGraphicsShaderWrites        = SW_TRUE;
+            caps._bVertexPipelineShaderWrites  = SW_TRUE; // 후보. 런타임은 D3D12RHIDevice::getCapabilities 가 기능 수준으로 덮는다
+            caps._bGeometryStage               = SW_TRUE;
+            caps._bTessellationStages          = SW_TRUE;
+            caps._bWaveOperations              = SW_TRUE; // 후보. 런타임은 D3D12RHIDevice::getCapabilities 가 OPTIONS1::WaveOps 로 덮는다
+            caps._deviceFeatures               = ~RHIDeviceFeatureMask{ 0 };
+            caps._limits                       = kD3DLimits;
             return caps;
         }
 
@@ -122,18 +123,19 @@ namespace sw
             // 리스트가 자기 VkCommandPool + VkCommandBuffer + 기록 상태를 소유한다.
             // 풀이 리스트마다 따로여야 하는 이유는 VkCommandPool 이 외부 동기화 대상이기
             // 때문이다. DX12 의 커맨드 얼로케이터와 같은 제약이다.
-            caps._bParallelCommandRecording   = SW_TRUE;
-            caps._bDedicatedRenderThread      = SW_TRUE;
-            caps._bThreadSafeResourceCreation = SW_TRUE;
-            caps._bThreadSafeBufferCreation   = SW_TRUE;
-            caps._bWireframeFill              = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 fillModeNonSolid 로 덮는다
-            caps._bMaterialTessellation       = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 tessellationShader 로 덮는다
-            caps._bGraphicsShaderWrites       = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 fragmentStoresAndAtomics 로 덮는다
-            caps._bVertexPipelineShaderWrites = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 vertexPipelineStoresAndAtomics 로 덮는다
-            caps._bGeometryStage              = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 장치 기능으로 덮는다
-            caps._bTessellationStages         = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 장치 기능으로 덮는다
-            caps._bWaveOperations             = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 서브그룹 속성으로 덮는다
-            caps._deviceFeatures              = ~RHIDeviceFeatureMask{ 0 }; // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 표로 켠 기능으로 덮는다
+            caps._bParallelCommandRecording    = SW_TRUE;
+            caps._bDedicatedRenderThread       = SW_TRUE;
+            caps._bThreadSafeResourceCreation  = SW_TRUE;
+            caps._bThreadSafeBufferCreation    = SW_TRUE;
+            caps._bThreadSafeSwapChainCreation = SW_TRUE;
+            caps._bWireframeFill               = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 fillModeNonSolid 로 덮는다
+            caps._bMaterialTessellation        = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 tessellationShader 로 덮는다
+            caps._bGraphicsShaderWrites        = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 fragmentStoresAndAtomics 로 덮는다
+            caps._bVertexPipelineShaderWrites  = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 vertexPipelineStoresAndAtomics 로 덮는다
+            caps._bGeometryStage               = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 장치 기능으로 덮는다
+            caps._bTessellationStages          = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 장치 기능으로 덮는다
+            caps._bWaveOperations              = SW_TRUE;                    // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 서브그룹 속성으로 덮는다
+            caps._deviceFeatures               = ~RHIDeviceFeatureMask{ 0 }; // 후보. 런타임은 VulkanRHIDevice::getCapabilities 가 표로 켠 기능으로 덮는다
             return caps;
         }
 

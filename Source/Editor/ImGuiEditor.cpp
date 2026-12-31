@@ -902,12 +902,14 @@ namespace sw::editor
         _panelDump.dumpIfRequested();
 
         // 텍스처 갱신과 그리기(메인 · 캡처 · 보조 창)는 렌더 스레드가 present 훅에서 한다(`render`). 여기서는 OS 창만 갱신한다 — 보조 창의 스왑체인 생성 · 크기 · 파괴는
-        // ImGui 가 이 안에서 렌더러 훅으로 부르고, 디바이스가 렌더 스레드를 비운 뒤에(크기 변경 · 파괴는 GPU 까지) 한다(`ImGuiRenderer::createWindowSwapChain`).
+        // ImGui 가 이 안에서 렌더러 훅으로 부른다. 크기 변경 · 파괴는 렌더 스레드와 GPU 를 비운 뒤에 하고, 생성은 전용 스레드에 맡겨 다 지은 프레임에 건다(`ImGuiRenderer`).
         ImGuiIO& io = ImGui::GetIO();
         if ( io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable )
         {
             SW_EDITOR_PROFILE_SCOPE( "GT.Editor.platformWindows" );
             ImGui::UpdatePlatformWindows();
+            if ( _renderer != nullptr )
+                _renderer->attachBuiltWindowSwapChains();
         }
 
         _drawFrames.publish( _pUICapture, _renderer != nullptr ? &_renderer->getDrawReleaseQueue() : nullptr );
