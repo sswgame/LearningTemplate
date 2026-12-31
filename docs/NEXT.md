@@ -14,7 +14,7 @@
 - 작업자 상한은 8 이다(사용자 결정 2026-12-31, 이 세션 한정. 세션이 끝나면 이 줄을 지운다).
 - 성능을 지금 수준에서 더 줄인다(사용자 지시 2026-12-31). 갈래 `w-perf2-{bake,terrain,vfx,views,edhitch,nav,uihitch}`, 기준 측정은 `LT-wt/notes/perf-par2/budget.log`. 합친 뒤 부하 전체를 다시 잰다.
 - 성능 4 차(사용자 지시 2026-12-31: 게임 · 렌더 스레드의 프레임당 시간이 모두 1 ms 이하. 일 자체가 긴 것은 워커 · 여러 프레임으로): 갈래 `w-perf4-{appearance,skin,world,editor,frame}`, 목록 `LT-wt/notes/perf-par3/over1ms.md`. 장면 적용의 남은 몫(`GT.Scene.transitions.apply` · `GT.Scene.apply.defaults` · `GT.Load.sync`)은 `w-perf3-scene` 이 끝난 뒤에 맡긴다. 끝나면 `Appearance.MeshBuild.merge`(UI 화면 67 → 268 ms)와 가장 긴 프레임이 늘어난 시나리오를 다시 잰다.
-- 성능 작업자는 자리가 빌 때마다 1 ms 넘는 다음 항목에 띄운다(사용자 지시 2026-12-31, 승인을 다시 묻지 않는다). 검증은 다 끝난 뒤 한 번에 한다(빌드 · 단위 · 에디터 테스트 · 시나리오 · 부하 전체). 아직 맡기지 않은 것: 장면 적용의 남은 몫, 렌더 제출(`RT.ScenePreviews` · `RT.Submit.mainGraph` · `RT.Graph.executeParallel`), 섞인 장면의 객체 틱(`GT.Scene.tick`).
+- 성능 작업자는 자리가 빌 때마다 1 ms 넘는 다음 항목에 띄운다(사용자 지시 2026-12-31, 승인을 다시 묻지 않는다). 검증은 다 끝난 뒤 한 번에 한다(빌드 · 단위 · 에디터 테스트 · 시나리오 · 부하 전체).
 - 용접 굽기 병합 뒤 검증에서 할 일: `py -3 -m Scripts import-assets --models` → `App --check-models` → `.mesh` · `import.stamp` 커밋(그 전에는 push 하지 않는다, `LT-wt/notes/perf-par3/weld.md`). 절단(`SkeletalDismembermentComponent`)의 실행 중 용접도 구운 표로 바꿀지 본다.
 - 성능 3 차(사용자 결정 2026-12-31: 상용 엔진 방식으로): 갈래 `w-perf3-scene`(장면 전환의 객체 생성을 프레임 상한으로 나눔) · `w-perf3-weld`(용접 번호 표를 임포트 때 부품마다 굽기, 메시 형식 판 올림) · `w-perf3-bloom`(추가 화면의 블룸을 화면별 설정으로). 추가 화면의 명령 기록 병렬화는 블룸을 합친 뒤 기록 시간을 다시 재서 값이 남을 때만 한다(지금 구조는 안전하지 않다, `LT-wt/notes/perf-par3/viewrec.md`).
 - 배포 배치(Ninja-Shipping)로 잰 칸 순서를 적용한다: 형식 7,781 가운데 65 형식에서 528 B 가 준다(목록 `reports/w-padship.md`). 개발 구성 크기가 늘지 않는 순서만 고른다. 빈 형식이 자리를 차지하는 멤버 15 곳(커밋 2fa093dd8fe 본문)도 `SW_NO_UNIQUE_ADDRESS` 로 줄일 수 있는지 함께 본다.
