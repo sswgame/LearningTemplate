@@ -499,7 +499,7 @@ namespace sw
     {
         // 결과를 읽은 뷰가 없어도(뷰 그래프 없음 · 실패) 프레임 그래프의 비동기 묶음은 여기서 반드시 조인한다.
         _state._frameGraph.joinPendingAsync( nullptr );
-        // 마지막 패스가 어느 리스트(병렬 레벨 · 추가 뷰)에서 끝나든 그 뒤에 제출되는 작은 리스트 하나다(같은 큐는 제출 순서로 실행된다).
+        // 마지막 패스가 어느 리스트(병렬 조각 · 추가 뷰)에서 끝나든 그 뒤에 제출되는 작은 리스트 하나다(같은 큐는 제출 순서로 실행된다).
         const bool bShowsBufferView   = _pDebugChecks != nullptr && _state._host.isMainRenderer();
         const bool bNeedsCullReadback = _gpuCulling.needsCullReadbackAfterViews();
         const bool bCopiesNothing     = bShowsBufferView == false && bNeedsCullReadback == false;
@@ -541,7 +541,7 @@ namespace sw
     uint32 FrameGraphExecutor::renderExtraViewsOfType( IRHIDevice* pDevice, RenderViewOutputType outputType )
     {
         // 이어지는 뷰들은 리스트 하나에 차례로 기록하고 한 번 낸다 — 뷰는 텍스처를 나눠 써(`SharedTransientTexturePool`) 어차피 GPU 에서 차례로 돌고, 리스트를 뷰마다 두면 열기 · 닫기 · 제출이 뷰 수만큼 든다
-        // (`RenderGraph::executeParallel` 이 작은 레벨을 잇는 까닭과 같다 — 언리얼 RDG 가 작은 패스를 한 리스트에 묶는 자리).
+        // (`RenderGraph::executeParallel` 이 작은 패스를 한 조각에 묶는 까닭과 같다).
         uint32           renderedCount = 0;
         IRHICommandList* pCmd          = nullptr;
         for ( size_t viewIndex = FrameRenderState::kFirstExtraViewIndex; viewIndex < _state._listView.size(); ++viewIndex )
@@ -572,7 +572,7 @@ namespace sw
 
     void FrameGraphExecutor::prepareShadowCacheLayerResource()
     {
-        // 그림자 캐시 층은 기록 전에 만든다 — 패스 기록(병렬 레벨) 안에서 텍스처를 등록하면 자원 표를 바꿔 디바이스가 멈춘다(`requireRegistryMutableNow`).
+        // 그림자 캐시 층은 기록 전에 만든다 — 패스 기록(병렬 구간) 안에서 텍스처를 등록하면 자원 표를 바꿔 디바이스가 멈춘다(`requireRegistryMutableNow`).
         // 아틀라스는 점광 · 스폿 그림자 패스(깊이 첨부가 LocalShadowMap 역할)의 깊이 첨부다(첨부 풀이 이미 잡았다). 같은 형식 · 크기면 아무것도 하지 않는다.
         ShadowCache& cache = _state._shadowCache;
         if ( cache.usesCacheLayer() == false )
@@ -591,7 +591,7 @@ namespace sw
         registerViewResources( _state.getMainView() );
         _state._engineCbRing.beginView(); // 주 시점의 첫 패스가 제 ViewCB 를 올린다(앞서 그린 추가 뷰의 것을 쓰지 않는다)
         const IRHIDevice::ScopedPassRecording recordingScope{ *pDevice };
-        // 병렬 기록이 가능하면(백엔드 capability, TaskSubsystem, 레벨이 나올 만큼 컴파일된 그래프) 레벨마다 여러 리스트로 기록한다.
+        // 병렬 기록이 가능하면(백엔드 capability, TaskSubsystem, 나눌 만큼 컴파일된 그래프) 실행 차례를 조각으로 나눠 여러 리스트로 기록한다.
         // 첫 프레임처럼 그래프가 아직 컴파일되지 않았으면(getCompiledPassCount() 가 0 이면) 직렬 경로로 간다.
         // 상수 슬롯 수를 아직 재지 않았어도 직렬이다 — 병렬 기록은 슬롯을 늘릴 수 없어 잰 수의 두 배를 미리 붙여 두고 그린다(`EngineConstantRing::reserveForRecording`).
         const bool bCanRunParallel = _state._pTaskManager != nullptr &&
@@ -1115,6 +1115,8 @@ namespace sw
                                    index );
             if ( RenderPassTypeInfo::find( pass._type ).overlapsAsyncCompute() )
                 _state._graph.allowAsyncOverlap( pass._name );
+            if ( pass._bSuspendRenderPass != SW_FALSE )
+                _state._graph.keepListWithNextPass( pass._name );
         }
 
         addModulePassesAt( listPass.size() ); // 자리를 못 찾은 단계(출력 패스가 없는 파이프라인)는 끝에 붙는다

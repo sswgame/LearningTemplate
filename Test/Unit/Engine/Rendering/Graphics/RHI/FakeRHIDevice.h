@@ -82,6 +82,14 @@ namespace sw
 
 namespace sw::test
 {
+    /** @brief 렌더 그래프 콜백이 리스트에 적는 것 하나입니다 — 패스가 자원 하나를 쓴다(`_pass` 가 있다)이거나 자원 하나의 배리어(`_pass` 가 없다)다. */
+    struct FakeCommandNote
+    {
+        hashed_string _pass{};
+        hashed_string _resource{};
+        uint32        _access{ 0 }; /**< `RenderGraphAccess` 값 — 이 헤더는 렌더 그래프를 모른다 */
+    };
+
     /**
      * @brief 아무것도 그리지 않고 기록 범위(열기 · 닫기)만 세는 커맨드 리스트입니다. 어느 패스가 기록했는지는 패스 콜백이 `_passName` 에 적습니다.
      */
@@ -93,7 +101,7 @@ namespace sw::test
         uint32                       _endCount{ 0 };             /**< `endCommandList` 횟수 */
         uint8                        _bOpen : 1;                 /**< 열려 있는가(닫지 않고 제출하면 실제 백엔드는 실패한다) */
         hashed_string                _passName;                  /**< 이 리스트에 기록한 패스 — 테스트의 패스 콜백이 적는다 */
-        vector<hashed_string>        _listPassName;              /**< 이 기록 범위에 기록한 패스 전부(기록 차례) — 콜백이 적고 다시 열면 비운다 */
+        vector<FakeCommandNote>      _listNote;                  /**< 이 기록 범위의 패스 · 배리어(기록 차례) — 콜백이 적고 다시 열면 비운다. 기록하는 스레드 하나만 쓴다 */
         uint32                       _transitionBatchCount{ 0 }; /**< `transitionBuffers` 호출 수 */
         uint32                       _transitionCount{ 0 };      /**< `transitionBuffers` 로 받은 전이 수의 합 */
         uint32                       _uavBarrierCount{ 0 };      /**< `uavBarrier` 호출 수 */
@@ -132,7 +140,7 @@ namespace sw::test
         {
             ++_beginCount;
             _bOpen = SW_TRUE;
-            _listPassName.clear();
+            _listNote.clear();
         }
         void setViewport( const RHIViewport& ) override {}
         void setScissorRect( const RHIScissorRect& ) override {}
@@ -220,7 +228,8 @@ namespace sw::test
         using IRHIDevice::_frameFenceRing;                                                                                             /**< 가짜 펜스 — 재사용 테스트가 시리얼을 내고 끝낸다 */
         uint32                            _maxCreatable{ 0xFFFFFFFFu };                                                                /**< 이만큼 만든 뒤로는 만들지 못한다 */
         uint32                            _createdCount{ 0 };                                                                          /**< 지금까지 만든 리스트 수 */
-        vector<FakeRHICommandList*>       _listExecuted;                                                                               /**< 제출된 순서 그대로의 리스트 */
+        vector<FakeRHICommandList*>       _listExecuted;                                                                               /**< 제출된 순서 그대로의 리스트(다시 열어 또 낸 리스트는 두 번 든다) */
+        vector<FakeCommandNote>           _listSubmittedNote;                                                                          /**< 제출한 리스트의 `_listNote` 를 제출 순서로 이은 것 — GPU 가 보는 차례다 */
         vector<const utf8*>               _listShutdownStep;                                                                           /**< 불린 종료 단계 훅 이름(부른 순서) — 테스트 자원의 `releaseRHI` 도 여기 적는다 */
         void*                             _pNativeDevice{ nullptr };                                                                   /**< `getNativeDevice` 가 돌려줄 값 */
         mutable uint32                    _nativeHandleQueryCount{ 0 };                                                                /**< 백엔드 훅 `queryNativeHandlesInternal` 이 불린 횟수 */
@@ -406,7 +415,9 @@ namespace sw::test
     protected:
         void executeCommandListInternal( IRHICommandList* pCmdList ) override
         {
-            _listExecuted.push_back( static_cast<FakeRHICommandList*>( pCmdList ) );
+            FakeRHICommandList* const pList = static_cast<FakeRHICommandList*>( pCmdList );
+            _listExecuted.push_back( pList );
+            _listSubmittedNote.insert( _listSubmittedNote.end(), pList->_listNote.begin(), pList->_listNote.end() );
             _listQueueEvent.push_back( QueueEvent{ 'G', 0 } );
         }
 

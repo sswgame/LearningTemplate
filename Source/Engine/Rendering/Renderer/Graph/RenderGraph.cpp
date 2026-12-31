@@ -31,9 +31,9 @@ namespace sw
     {
         /// 계획 캐시의 상한입니다. 뷰 종류 · 켠 효과 조합이 이보다 많이 오가면 전체 계획만 남기고 다시 만든다.
         constexpr size_t kMaxPlanCount = 64;
-        /// 병렬 기록 레벨의 고정 비용 — 잠든 풀을 깨우는 디스패치(~34 us, 깨어 있으면 ~7 us — `TaskSubsystem.cpp` `kSerialBudget`)와, 이어 기록할 때는 없는 패스 리스트마다의
-        /// 열기 · 닫기 · 제출(DX12 리스트당 ~7 us — `D3D12RHIDevice::executeCommandListInternal`). 병렬이 줄이는 시간(패스 비용 합 − 가장 긴 패스)이 이 합을 넘는 레벨만 병렬로 기록한다(언리얼 `r.RHICmdMinDrawsPerParallelCmdList`
-        /// 자리 — 그리기 수 대신 잰 시간을 쓴다. 캔버스 · 모듈 패스도 표 없이 같은 자로 잰다).
+        /// 병렬 기록의 고정 비용 — 잠든 풀을 깨우는 디스패치(~34 us, 깨어 있으면 ~7 us — `TaskSubsystem.cpp` `kSerialBudget`)와 조각마다의 리스트 열기 · 닫기 ·
+        /// 제출(DX12 리스트당 ~7 us — `D3D12RHIDevice::executeCommandListInternal`). 조각 수는 이 둘과 가장 긴 조각의 합이 가장 작은 것을 고른다(`ParallelScratch::selectChunks`, 언리얼
+        /// `r.RHICmdMinDrawsPerParallelCmdList` 자리 — 그리기 수 대신 잰 시간을 쓴다. 캔버스 · 모듈 패스도 표 없이 같은 자로 잰다).
         /// shortcut: DX12 에서 본 값을 모든 백엔드에 쓴다, 백엔드마다 손익 분기가 갈리면 디바이스가 값을 내게 한다.
         constexpr Duration kParallelDispatchCost = Duration::fromNanoseconds( 34000 );
         constexpr Duration kParallelListCost     = Duration::fromNanoseconds( 7000 );
@@ -268,79 +268,108 @@ namespace sw
         };
     } // namespace
 
-    /**
-     * @brief `executeParallel` 이 기록하는 레벨의 패스와 그것을 기록할 리스트입니다(몸통이 묶인 노드만). 리스트는 노드가 가지고 있는 것을 빌립니다(소유하지 않습니다).
-     * @details 태스크는 이 엔트리의 메서드에 묶인다(`record`). 메서드 델리게이트는 포인터 둘이라 힙도 노드 팽창도 없다.
-     *          주의: `TaskArgs::make` 로 인자를 실으면 패스마다 프레임마다 힙 할당이 생기고, 인자를 노드 안에 인라인으로 넣으면 노드가 두 배로
-     *          부풀어 렌더 그래프 기록이 122µs 에서 196µs 로 느려진다.
-     *          엔트리 목록은 태스크를 넣기 전에 모두 채우므로 기록 중에 옮겨지지 않는다.
-     */
-    struct ParallelPassEntry
-    {
-        RenderGraph::Node*                       _pNode{ nullptr };
-        IRHICommandList*                         _pPassCommandList{ nullptr };
-        const vector<RenderGraphResourceAccess>* _pListAccess{ nullptr }; ///< 이번 계획의 접근
-        /// @brief 렌더 스레드가 이미 열고 레벨 배리어를 기록한 리스트인지 나타냅니다(레벨의 첫 엔트리입니다).
-        bool                             _bAlreadyBegun{ false };
-        RHIClosedCommandList             _closed{};                            ///< 기록을 닫은 값(기록하지 못했으면 빈 값)
-        RenderGraph::PassBarrierFunction _pfnPassBarrier{ nullptr };           ///< 패스 앞에 부른다(`RenderGraph::setPassBarrier`)
-        optional<Duration>*              _pRecordCost{ nullptr };              ///< 이 패스의 지난 기록 시간 칸 — 목록은 `prepareParallelCommandLists` 가 크기를 맞춰 기록 중에 옮겨지지 않는다
-        ClockReference                   _clock{ ClockReference::realTime() }; ///< 기록 시간을 재는 시계
-
-        /** @brief 열린 리스트 @p cmdList 에 패스 몸통을 기록하고 걸린 시간을 적습니다. */
-        void recordBody( IRHICommandList& cmdList ) const
-        {
-            const MonotonicNanoseconds start = _clock.now();
-            recordPassBody( *_pNode, *_pListAccess, &cmdList, _pfnPassBarrier );
-            *_pRecordCost = _clock.now() - start;
-        }
-
-        /** @brief 병렬 레벨의 패스를 제 리스트에 기록해 닫습니다(태스크 몸통). */
-        void record()
-        {
-            // 레벨의 첫 리스트는 렌더 스레드가 이미 열어 배리어를 앞머리에 기록해 뒀다. 이어서 기록한다.
-            if ( _bAlreadyBegun == false )
-                _pPassCommandList->beginCommandList();
-            recordBody( *_pPassCommandList );
-            _closed = _pPassCommandList->closeCommandList();
-        }
-    };
-
     struct RenderGraph::ParallelScratch
     {
-        vector<ParallelPassEntry> _listPassEntry;
-        /// @brief 노드 인덱스에서 그 패스가 프레임마다 다시 여는 커맨드 리스트를 찾는 목록입니다. 처음 쓸 때 만들고 그 뒤로 다시 씁니다.
-        vector<unique_ptr<IRHICommandList>> _listNodeCommandList;
+        /** @brief 이번 실행의 패스 하나입니다(고른 계획을 실행 차례로 편 것). 몸통이 묶이지 않은 패스도 배리어는 내므로 함께 든다. */
+        struct PassEntry
+        {
+            Node*                                    _pNode{ nullptr };
+            const vector<RenderGraphResourceAccess>* _pListAccess{ nullptr }; ///< 이번 계획의 접근
+            optional<Duration>*                      _pRecordCost{ nullptr }; ///< 지난 기록 시간 칸(`_listNodeRecordCost`) — 기록 중에는 이 패스를 기록하는 스레드만 쓴다
+            uint32                                   _level{ 0 };             ///< 계획의 레벨 번호 — 같은 레벨의 배리어는 한 번에 낸다
+        };
+
+        /**
+         * @brief 이어진 패스 묶음 하나와 그것을 기록할 리스트 · 상태입니다. 한 스레드가 조각 하나를 처음부터 끝까지 기록한다.
+         * @details 태스크는 이 조각의 메서드에 묶인다(`record`). 메서드 델리게이트는 포인터 둘이라 힙도 노드 팽창도 없다.
+         *          주의: `TaskArgs::make` 로 인자를 실으면 태스크마다 프레임마다 힙 할당이 생기고, 인자를 노드 안에 인라인으로 넣으면 노드가 두 배로
+         *          부풀어 렌더 그래프 기록이 122µs 에서 196µs 로 느려진다.
+         */
+        struct RecordChunk
+        {
+            const RenderGraph*          _pGraph{ nullptr };
+            size_t                      _firstEntry{ 0 };
+            size_t                      _lastEntry{ 0 }; ///< 마지막 다음
+            RenderGraphExecutionContext _context;        ///< 이 조각 안의 추적 상태. 첫 조각이 아니면 빈 채로 시작해 자원의 첫 사용마다 전이를 낸다(앞 조각이 남긴 상태는 RHI 가 제출할 때 맞춘다)
+            BarrierBatch                _barrierBatch;
+            unique_ptr<IRHICommandList> _pCommandList;
+            RHIClosedCommandList        _closed{};
+
+            /** @brief 조각의 패스를 제 리스트에 기록해 닫습니다(태스크 몸통). 그래프와 편 패스 목록은 읽기만 하고, 쓰는 것은 이 조각과 제 패스의 칸뿐이다. */
+            void record()
+            {
+                _pCommandList->beginCommandList();
+                _pGraph->recordEntries( _firstEntry, _lastEntry, _context, _barrierBatch, *_pCommandList );
+                _closed = _pCommandList->closeCommandList();
+            }
+        };
+
+        vector<PassEntry> _listEntry;                  ///< 이번 실행의 패스(실행 차례)
+        size_t            _joinEntry{ 0 };             ///< 앞 그래프의 비동기 결과를 이 패스 앞에서 기다린다. 기다릴 것이 없으면 패스 수
+        vector<size_t>    _listChunkFirstEntry;        ///< 고른 조각마다의 첫 패스(`selectChunks`)
+        vector<size_t>    _listScratchChunkFirstEntry; ///< 견주는 중인 조각들
+        /// @brief 조각의 저장소입니다. 이번 실행이 쓰는 것은 앞의 `_listChunkFirstEntry.size()` 개이고, 리스트 · 용량을 다시 쓰려고 줄이지 않는다.
+        vector<RecordChunk> _listChunk;
         /// @brief 노드 인덱스마다 `executeParallel` 이 마지막으로 잰 몸통 기록 시간입니다(아직 안 잰 패스는 빈 값). 추가 뷰의 `execute` 는 적지 않는다 — 주 시점의 판정이 흐려진다.
         vector<optional<Duration>> _listNodeRecordCost;
         ClockReference             _clock{ ClockReference::realTime() }; ///< 이번 실행이 기록 시간을 재는 시계
-        /// @brief 마지막 레벨이 병렬이라 이어 기록하던 리스트가 없을 때, 들인 자원을 되돌리는 전이를 기록하는 리스트입니다.
-        unique_ptr<IRHICommandList> _pReturnCommandList;
         /// @brief 리스트를 만든 디바이스입니다. 다른 디바이스가 오면 먼저 해제합니다(백엔드 교체).
         IRHIDevice* _pCommandListDevice{ nullptr };
 
+        /** @brief 패스 @p entry 의 지난 기록 시간입니다. 아직 재지 않았으면 0 이다 — 처음 도는 실행은 이어 기록하며 잰다. */
+        static Duration getRecordCost( const PassEntry& entry ) { return entry._pRecordCost->has_value() ? **entry._pRecordCost : Duration::zero(); }
+
         /**
-         * @brief 모은 레벨(`_listPassEntry`)을 병렬로 기록할 값이 있는지입니다 — 줄어드는 시간(비용 합 − 가장 긴 패스)이 병렬의 고정 비용보다 커야 합니다.
-         * @details 패스 하나는 나눌 것이 없고, 아직 재지 않은 패스가 있는 레벨은 병렬이다. 판정이 어느 쪽이든 레벨 순서 · 배리어 · 패스 차례는 같아 GPU 순서는 그대로다.
+         * @brief 비용 합 @p total 을 @p chunkCount 등분에 가깝게 가른 조각들의 첫 패스를 @p outListFirstEntry 에 적고, 가장 긴 조각의 비용을 돌려줍니다.
+         * @details 다음 패스의 절반을 더해 등분을 넘으면 그 앞에서 가른다. 비동기 결과를 기다리는 자리는 늘 가르고, 다음 패스와 리스트를 나눠 쓰는 패스(`keepListWithNextPass`) 뒤는 가르지 않는다.
          */
-        bool isWorthRecordingInParallel() const
+        Duration splitEntries( size_t chunkCount, Duration total, vector<size_t>& outListFirstEntry ) const
         {
-            if ( _listPassEntry.size() < 2 )
-                return false;
-            Duration total   = Duration::zero();
-            Duration longest = Duration::zero();
-            for ( const ParallelPassEntry& entry : _listPassEntry )
+            outListFirstEntry.clear();
+            Duration longest   = Duration::zero();
+            Duration chunkCost = Duration::zero();
+            for ( size_t entryIndex = 0; entryIndex < _listEntry.size(); ++entryIndex )
             {
-                const optional<Duration>& cost = *entry._pRecordCost;
-                if ( cost.has_value() == false )
-                    return true;
-                total = total + *cost;
-                if ( *cost > longest )
-                    longest = *cost;
+                const Duration cost       = getRecordCost( _listEntry[entryIndex] );
+                const bool     bMustSplit = entryIndex == 0 || entryIndex == _joinEntry;
+                const bool     bCanSplit  = bMustSplit || _listEntry[entryIndex - 1]._pNode->_bSharesListWithNext == 0;
+                const bool     bFull      = ( chunkCost + cost / 2 ) * static_cast<int64>( chunkCount ) > total;
+                const bool     bSplit     = bCanSplit && bFull;
+                if ( bMustSplit || bSplit )
+                {
+                    outListFirstEntry.push_back( entryIndex );
+                    chunkCost = Duration::zero();
+                }
+                chunkCost += cost;
+                if ( chunkCost > longest )
+                    longest = chunkCost;
             }
-            // 패스마다 리스트 하나에 더해, 둘러싼 이어 기록 리스트가 레벨 앞뒤 둘로 갈린다(그래프 양 끝에서는 한두 개 넉넉히 센다).
-            const int64 extraListCount = static_cast<int64>( _listPassEntry.size() + 1 );
-            return total - longest > kParallelDispatchCost + kParallelListCost * extraListCount;
+            return longest;
+        }
+
+        /**
+         * @brief 이번 실행의 조각을 `_listChunkFirstEntry` 에 고릅니다 — 하나로 이어 기록하는 것부터 @p maxChunkCount 개까지 견줘 끝나는 때가 가장 이른 것.
+         * @details 끝나는 때는 나누는 고정 비용과 가장 긴 조각의 합이다. 무엇을 골라도 패스 차례와 상태 전이는 같아 GPU 결과는 그대로다.
+         */
+        void selectChunks( size_t maxChunkCount )
+        {
+            _listChunkFirstEntry.assign( 1, size_t{ 0 } );
+            Duration total = Duration::zero();
+            for ( const PassEntry& entry : _listEntry )
+            {
+                total += getRecordCost( entry );
+            }
+            Duration best = total + kParallelListCost;
+            for ( size_t chunkCount = 2; chunkCount <= maxChunkCount; ++chunkCount )
+            {
+                const Duration longest    = splitEntries( chunkCount, total, _listScratchChunkFirstEntry );
+                const size_t   splitCount = _listScratchChunkFirstEntry.size();
+                const Duration estimated  = kParallelDispatchCost + kParallelListCost * static_cast<int64>( splitCount ) + longest;
+                if ( splitCount > maxChunkCount || estimated >= best )
+                    continue;
+                best = estimated;
+                _listChunkFirstEntry.swap( _listScratchChunkFirstEntry );
+            }
         }
     };
 
@@ -439,10 +468,9 @@ namespace sw
 
     void RenderGraph::releaseDeviceResources()
     {
-        _pParallelScratch->_listNodeCommandList.clear();
+        _pParallelScratch->_listEntry.clear();
+        _pParallelScratch->_listChunk.clear();
         _pParallelScratch->_listNodeRecordCost.clear(); // `clear()` 가 여기를 지난다 — 다음 그래프의 노드 번호는 다른 패스다
-        _pParallelScratch->_pReturnCommandList.reset();
-        _pParallelScratch->_listPassEntry.clear();
         _pParallelScratch->_pCommandListDevice = nullptr;
         _pBufferPool->releaseSlots();
         _pBufferPool->_listRequest.clear();
@@ -816,18 +844,12 @@ namespace sw
             computeQueuePlan( plan );
     }
 
-    void RenderGraph::clearLevelBarriers()
-    {
-        _listLevelBarrier.clear();
-        _mapLevelBarrierIndex.clear();
-    }
-
     void RenderGraph::recordPassSerial( RenderGraphExecutionContext& context, Node& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pList )
     {
         // 직렬 경로도 병렬과 같은 배리어 추론을 쓴다. 상태만 기록하고 배리어를 내지 않으면 전이가 패스 콜백 안 여기저기에서 즉흥적으로 일어난다.
-        clearLevelBarriers();
-        appendPassBarriers( context, listAccess );
-        issueBarriers( pList );
+        _barrierBatch.clear();
+        appendPassBarriers( context, listAccess, _barrierBatch );
+        issueBarriers( _barrierBatch, pList );
         // 패스 문맥은 병렬 실행과 같은 함수가 만든다(`recordPassBody`) — 리스트를 빠뜨린 사본을 두지 않는다.
         if ( node._execute.isBound() == false )
             return;
@@ -835,14 +857,14 @@ namespace sw
         applyExitAccesses( context, node );
     }
 
-    void RenderGraph::collectReturnBarriers( RenderGraphExecutionContext& context )
+    void RenderGraph::collectReturnBarriers( RenderGraphExecutionContext& context, BarrierBatch& outBatch ) const
     {
-        clearLevelBarriers();
+        outBatch.clear();
         for ( const RenderGraphResourceAccess& imported : _listImportedResource )
         {
             const optional<RenderGraphAccess> lastAccess = context.findAccess( imported._resource );
             if ( lastAccess.has_value() && *lastAccess != imported._access )
-                requestBarrier( context, imported );
+                requestBarrier( context, imported, outBatch );
         }
     }
 
@@ -1064,6 +1086,15 @@ namespace sw
         }
     }
 
+    void RenderGraph::keepListWithNextPass( const hashed_string& passName )
+    {
+        for ( Node& node : _listNode )
+        {
+            if ( node._name == passName )
+                node._bSharesListWithNext = 1;
+        }
+    }
+
     bool RenderGraph::needsAsyncJoin( const PlanPass& planPass ) const
     {
         if ( _pAsyncProducer == nullptr || _pAsyncProducer->hasPendingAsync() == false )
@@ -1103,9 +1134,9 @@ namespace sw
         }
         state._listJoinPoint = state._listPendingPoint;
         joinSyncPoints( *state._pDevice, *pList );
-        clearLevelBarriers();
-        _listLevelBarrier = state._listPendingBarrier;
-        issueBarriers( pList );
+        _barrierBatch.clear();
+        _barrierBatch._listBarrier = state._listPendingBarrier;
+        issueBarriers( _barrierBatch, pList );
         if ( pOpenList == nullptr )
             state._pDevice->executeCommandList( pList->closeCommandList() );
         state.clearPending();
@@ -1176,7 +1207,7 @@ namespace sw
         }
         if ( bHasFinalJoin && bDeferJoin == false )
             joinSyncPoints( device, graphicsList );
-        collectReturnBarriers( context );
+        collectReturnBarriers( context, _barrierBatch );
         if ( bDeferJoin )
         {
             state._listPendingPoint = state._listJoinPoint;
@@ -1190,15 +1221,15 @@ namespace sw
                 }
             }
             // 컴퓨트가 아직 쓰는 자원의 되돌림 전이는 조인 뒤에 낸다.
-            for ( const RenderGraphBarrier& barrier : _listLevelBarrier )
+            for ( const RenderGraphBarrier& barrier : _barrierBatch._listBarrier )
             {
                 if ( isPendingResource( barrier._resource ) )
                     state._listPendingBarrier.push_back( barrier );
             }
-            VectorUtil::removeIf( _listLevelBarrier, [this]( const RenderGraphBarrier& barrier )
+            VectorUtil::removeIf( _barrierBatch._listBarrier, [this]( const RenderGraphBarrier& barrier )
             { return isPendingResource( barrier._resource ); } );
         }
-        issueBarriers( &graphicsList );
+        issueBarriers( _barrierBatch, &graphicsList );
         return true;
     }
 
@@ -1221,8 +1252,8 @@ namespace sw
                 recordPassSerial( context, _listNode[pass._nodeIndex], pass._listAccess, pCmdList );
             }
         }
-        collectReturnBarriers( context );
-        issueBarriers( pCmdList );
+        collectReturnBarriers( context, _barrierBatch );
+        issueBarriers( _barrierBatch, pCmdList );
         return true;
     }
 
@@ -1233,208 +1264,162 @@ namespace sw
         if ( isCompiled() == false && compile() == false )
             return false;
 
-        _pParallelScratch->_clock = clock;
+        ParallelScratch& scratch = *_pParallelScratch;
+        scratch._clock           = clock;
         beginExecution( context );
-        if ( prepareParallelCommandLists( device ) == false )
-            return false;
-        // 병렬 기록을 못 하는 디바이스는 모든 레벨을 아래 이어 기록하는 길로 낸다 — 리스트 없는 `execute` 로 빠지면 패스가 리스트를 받지 못해 조용히 그려지지 않는다.
-        const bool bParallelRecording = device.getCapabilities()._bParallelCommandRecording != SW_FALSE;
+        collectPassEntries();
+        if ( scratch._listEntry.empty() )
+            return true;
 
-        // 의존성 레벨 단위로 처리한다. 같은 레벨의 패스들만 동시에 병렬 기록하고,
-        // 레벨 경계마다 태스크를 기다린 뒤 그 레벨의 커맨드 리스트를 먼저 GPU 큐에 제출한다.
-        // 그래야 레벨 N+1 이 참조할 수도 있는 레벨 N 의 출력(예: DepthPrepass → ForwardOpaque)이
-        // 커맨드 기록 순서와 무관하게 GPU 타임라인에서도 먼저 끝난다(같은 큐에 대한
-        // ExecuteCommandLists 호출 순서가 곧 실행 순서다). 패스 콜백이 참조하는 FrameRenderer 쪽 프레임
-        // 공유 상태(예: "직전 패스가 이 리소스를 이미 클리어했는가")도 이 순서 보장 덕에 안전하다.
-        // 같은 자원을 놓고 경합하는 두 패스는 compile() 의 Write-after-Write/Read-after-Write 엣지로
-        // 이미 서로 다른 레벨에 배치되어 있다.
-        //
-        // 일이 작은 레벨이 이어지면 렌더 스레드가 리스트 하나에 레벨마다 배리어 → 패스 순으로 이어 기록하고 한 번 제출한다(언리얼 RDG 가 작은 패스를 한
-        // 리스트에 묶는 자리). 레벨마다 리스트를 열고 · 태스크로 넘겨 기다리고 · 제출하는 고정 비용이 작은 패스 본문(대개 수 µs)보다 크다 — 빈 씬
-        // 14 패스에서 그래프 400 µs 중 300 µs. 같은 리스트 안의 기록 순서와 레벨마다의 배리어가 레벨 순서를 지키므로 GPU 순서는 그대로다. 병렬이 고정
-        // 비용보다 많이 줄이는 레벨(`ParallelScratch::isWorthRecordingInParallel`)만 병렬로 기록하고, 그 앞에서 이어 기록하던 리스트를 먼저 제출한다.
-        IRHICommandList* pSerialList      = nullptr;
-        auto             submitSerialList = [&device, &pSerialList]
-        {
-            if ( pSerialList == nullptr )
-                return;
-            device.executeCommandList( pSerialList->closeCommandList() );
-            pSerialList = nullptr;
-        };
-        const auto openSerialList = [&pSerialList]( IRHICommandList* pList )
-        {
-            pSerialList = pList;
-            pSerialList->beginCommandList();
-        };
-        // 레벨 폭 계측: 병렬로 기록한 레벨 · 패스 수, 이어 기록한 패스 수, 가장 넓은 레벨. 병렬 레벨의 시간은 `RT.Graph.parallelLevel`(기록 · 합류 · 제출)이다.
-        size_t parallelLevelCount = 0;
-        size_t parallelPassCount  = 0;
-        size_t serialPassCount    = 0;
-        size_t maxLevelWidth      = 0;
-        for ( const vector<PlanPass>& listLevel : _listPlan[_activePlanIndex]._listLevel )
-        {
-            const bool bJoinAsync = ContainerUtil::containsIf( listLevel, [this]( const PlanPass& pass )
-            { return needsAsyncJoin( pass ); } );
-            collectLevelPasses( context, listLevel );
-            const vector<ParallelPassEntry>& listPassEntry   = _pParallelScratch->_listPassEntry;
-            const bool                       bRecordSerially = bParallelRecording == false || _pParallelScratch->isWorthRecordingInParallel() == false;
-            // 이어 기록하는 동안 다른 패스의 리스트는 이 프레임에 쓰이지 않는다 — 첫 패스의 것을 연다.
-            const bool bNoPass         = listPassEntry.empty();
-            const bool bOpenSerialList = pSerialList == nullptr && bRecordSerially && bNoPass == false;
-            if ( bOpenSerialList )
-                openSerialList( listPassEntry[0]._pPassCommandList );
-            // 열린 리스트를 넘기면 그 리스트를 잘라 내고 기다린 뒤 이어 쓴다(앞서 기록한 것이 먼저 큐에 가 대기는 그 뒤의 일에만 걸린다). 열린 것이 없을 때만
-            // 앞 그래프가 제 리스트로 낸다 — 그 길은 배리어만 든 리스트가 큐에 하나 더 나간다.
-            if ( bJoinAsync )
-                _pAsyncProducer->joinPendingAsync( pSerialList );
-            if ( bNoPass )
-                continue;
-            maxLevelWidth = MathUtil::max( maxLevelWidth, listPassEntry.size() );
-            if ( bRecordSerially )
-            {
-                serialPassCount += listPassEntry.size();
-                // 레벨의 배리어를 먼저 한 번, 그 뒤 패스를 레벨 순서대로 — 같은 리스트 안의 기록 순서가 GPU 순서다.
-                issueBarriers( pSerialList );
-                for ( const ParallelPassEntry& entry : listPassEntry )
-                {
-                    entry.recordBody( *pSerialList );
-                    applyExitAccesses( context, *entry._pNode );
-                }
-                continue;
-            }
-            submitSerialList();
-            ++parallelLevelCount;
-            parallelPassCount += listPassEntry.size();
-            SW_PROFILE_SCOPE( "RT.Graph.parallelLevel" );
-            recordAndSubmitParallelLevel( taskManager, device );
-            for ( const ParallelPassEntry& entry : listPassEntry )
-            {
-                applyExitAccesses( context, *entry._pNode );
-            }
-        }
-        collectReturnBarriers( context );
-        if ( _listLevelBarrier.empty() == false )
-        {
-            if ( pSerialList == nullptr )
-                openSerialList( _pParallelScratch->_pReturnCommandList.get() );
-            issueBarriers( pSerialList );
-        }
-        submitSerialList();
-        SW_PROFILE_COUNT( "RT.Graph.parallelLevels", parallelLevelCount );
-        SW_PROFILE_COUNT( "RT.Graph.parallelPasses", parallelPassCount );
-        SW_PROFILE_COUNT( "RT.Graph.serialPasses", serialPassCount );
-        SW_PROFILE_COUNT( "RT.Graph.maxLevelWidth", maxLevelWidth );
+        // 리스트 하나마다 스레드 하나다. 병렬 기록을 못 하는 디바이스는 조각 하나로 낸다 — 리스트 없는 `execute` 로 빠지면 패스가 리스트를 받지 못해 조용히 그려지지 않는다.
+        const bool   bParallelRecording = device.getCapabilities()._bParallelCommandRecording != SW_FALSE;
+        const size_t threadCount        = size_t{ 1 } + taskManager.getWorkerCount();
+        scratch.selectChunks( bParallelRecording ? MathUtil::min( threadCount, scratch._listEntry.size() ) : size_t{ 1 } );
+        if ( prepareRecordChunks( device ) == false )
+            return false;
+
+        // 패스 하나의 본문은 대개 수 µs 라 레벨 안에서만 나누면 고정 비용(리스트 · 깨우기)이 이득을 먹는다. 실행 차례를 이어진 조각 몇 개로 잘라 조각을 통째로 나눠 준다.
+        // 같은 큐에 대한 제출 순서가 곧 실행 순서라, 기록이 어느 순서로 끝나든 조각 차례대로 내면 GPU 순서는 직렬과 같다.
+        if ( scratch._listChunkFirstEntry.size() == 1 )
+            recordAndSubmitSerial( context, device );
+        else
+            recordAndSubmitChunks( context, taskManager, device );
+        SW_PROFILE_COUNT( "RT.Graph.recordChunks", scratch._listChunkFirstEntry.size() ); // 1 이면 이어 기록했다
+        SW_PROFILE_COUNT( "RT.Graph.recordPasses", scratch._listEntry.size() );
         return true;
     }
 
-    bool RenderGraph::prepareParallelCommandLists( IRHIDevice& device )
+    void RenderGraph::collectPassEntries()
     {
-        // 엔트리 목록과 노드별 커맨드 리스트는 프레임을 넘어 다시 쓴다(`ParallelScratch`, 완전한 타입은 이 파일에만 있다).
-        // 패스마다 프레임마다 새로 만들면 래퍼 하나에 백엔드 할당까지 프레임당 패스 수의 몇 배가 된다.
-        if ( _pParallelScratch->_pCommandListDevice != &device )
+        ParallelScratch& scratch = *_pParallelScratch;
+        if ( scratch._listNodeRecordCost.size() < _listNode.size() )
+            scratch._listNodeRecordCost.resize( _listNode.size() ); // 아래 엔트리가 칸을 가리키므로 먼저 맞춘다
+        scratch._listEntry.clear();
+        optional<size_t> joinEntry;
+        uint32           level = 0;
+        for ( const vector<PlanPass>& listLevelPass : _listPlan[_activePlanIndex]._listLevel )
+        {
+            // 레벨의 배리어는 레벨 앞에 모이므로 기다리는 자리도 레벨의 첫 패스 앞이다.
+            const bool bJoinAsync = ContainerUtil::containsIf( listLevelPass, [this]( const PlanPass& pass )
+            { return needsAsyncJoin( pass ); } );
+            if ( bJoinAsync && joinEntry.has_value() == false )
+                joinEntry = scratch._listEntry.size();
+            for ( const PlanPass& pass : listLevelPass )
+            {
+                scratch._listEntry.push_back( ParallelScratch::PassEntry{ &_listNode[pass._nodeIndex], &pass._listAccess, &scratch._listNodeRecordCost[pass._nodeIndex], level } );
+            }
+            ++level;
+        }
+        scratch._joinEntry = joinEntry.has_value() ? *joinEntry : scratch._listEntry.size();
+    }
+
+    bool RenderGraph::prepareRecordChunks( IRHIDevice& device )
+    {
+        ParallelScratch& scratch = *_pParallelScratch;
+        if ( scratch._pCommandListDevice != &device )
         {
             // 지난 디바이스의 리스트만 버린다 — 그래프가 만든 버퍼는 이번 실행 앞에서 `allocateBuffers` 가 이 디바이스로 마련해 표에 적었다(디바이스가 바뀌면 그쪽이 다시 만든다).
             // 예전에는 버퍼 풀까지 놓아, 그래프가 처음 병렬로 도는 프레임(앞 디바이스 없음)에 방금 적은 UAV · SRV 번호가 풀린 채 패스가 걸었다(디퍼드 전환 뒤 타일 분류).
-            _pParallelScratch->_listNodeCommandList.clear();
-            _pParallelScratch->_pReturnCommandList.reset();
-            _pParallelScratch->_listPassEntry.clear();
-            _pParallelScratch->_pCommandListDevice = &device;
+            scratch._listChunk.clear();
+            scratch._pCommandListDevice = &device;
         }
-        ParallelScratch& scratch = *_pParallelScratch;
-        if ( scratch._listNodeCommandList.size() < _listNode.size() )
-            scratch._listNodeCommandList.resize( _listNode.size() );
-        if ( scratch._listNodeRecordCost.size() < _listNode.size() )
-            scratch._listNodeRecordCost.resize( _listNode.size() );
+        const size_t chunkCount = scratch._listChunkFirstEntry.size();
+        if ( scratch._listChunk.size() < chunkCount )
+            scratch._listChunk.resize( chunkCount );
 
-        // 모든 레벨의 커맨드 리스트를 기록과 제출 전에 마련한다. 만들 수 없으면 아무것도 내지 않고 이 프레임을 실패로 돌려준다.
-        // 주의: 레벨을 돌며 만들다 실패했을 때 직렬 `execute` 로 넘어가면, 앞 레벨이 이미 기록과 제출을 마친 뒤라 그 패스들이 두 번 돌고
-        // 직렬 경로는 커맨드 리스트 없이 기록한다(호출하는 쪽 `FrameRenderer` 가 병렬로 오기 전에 프레임 리스트를 닫아 제출했다).
-        for ( const vector<PlanPass>& listLevel : _listPlan[_activePlanIndex]._listLevel )
+        // 모든 조각의 커맨드 리스트를 기록과 제출 전에 마련한다. 만들 수 없으면 아무것도 내지 않고 이 프레임을 실패로 돌려준다.
+        // 주의: 기록하다 실패해 직렬 `execute` 로 넘어가면 이미 낸 패스들이 두 번 돌고, 직렬 경로는 커맨드 리스트 없이 기록한다(호출하는 쪽이 병렬로 오기 전에 프레임 리스트를 닫아 제출했다).
+        for ( size_t chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
-            for ( const PlanPass& pass : listLevel )
+            ParallelScratch::RecordChunk& chunk = scratch._listChunk[chunkIndex];
+            chunk._pGraph                       = this;
+            chunk._firstEntry                   = scratch._listChunkFirstEntry[chunkIndex];
+            chunk._lastEntry                    = chunkIndex + 1 < chunkCount ? scratch._listChunkFirstEntry[chunkIndex + 1] : scratch._listEntry.size();
+            if ( chunk._pCommandList == nullptr )
+                chunk._pCommandList = device.createCommandList();
+            if ( chunk._pCommandList == nullptr )
             {
-                const Node& node = _listNode[pass._nodeIndex];
-                if ( node._execute.isBound() == false )
-                    continue;
-
-                unique_ptr<IRHICommandList>& passCommand = scratch._listNodeCommandList[pass._nodeIndex];
-                if ( passCommand == nullptr )
-                    passCommand = device.createCommandList();
-                if ( passCommand == nullptr )
-                {
-                    // 디바이스가 죽으면 매 프레임 여기로 온다. 같은 오류를 끝없이 되풀이하지 않는다(프로세스에 한 번).
-                    SW_LOG_ERROR_ONCE_ID( "Renderer.GraphCommandListUnavailable", "executeParallel: could not create a command list for pass '%#' - nothing was recorded or submitted this frame",
-                                          node._name.c_str() );
-                    return false;
-                }
+                // 디바이스가 죽으면 매 프레임 여기로 온다. 같은 오류를 끝없이 되풀이하지 않는다(프로세스에 한 번).
+                SW_LOG_ERROR_ONCE_ID( "Renderer.GraphCommandListUnavailable", "executeParallel: 패스 '%#' 부터 기록할 커맨드 리스트를 만들지 못했다 - 이 프레임은 아무것도 기록하거나 제출하지 않는다",
+                                      scratch._listEntry[chunk._firstEntry]._pNode->_name.c_str() );
+                return false;
             }
-        }
-        // 되돌릴 자원이 있을 수 있으면 그 전이를 담을 리스트도 미리 만든다(마지막 레벨이 병렬이면 이어 기록하던 리스트가 없다).
-        if ( _listImportedResource.empty() )
-            return true;
-        if ( scratch._pReturnCommandList == nullptr )
-            scratch._pReturnCommandList = device.createCommandList();
-        if ( scratch._pReturnCommandList == nullptr )
-        {
-            SW_LOG_ERROR_ONCE_ID( "Renderer.GraphReturnListUnavailable", "executeParallel: could not create a command list for the final transitions - nothing was recorded or submitted this frame" );
-            return false;
         }
         return true;
     }
 
-    void RenderGraph::collectLevelPasses( RenderGraphExecutionContext& context, const vector<PlanPass>& listLevelPass )
+    void RenderGraph::recordEntries( size_t firstEntry, size_t lastEntry, RenderGraphExecutionContext& context, BarrierBatch& batch, IRHICommandList& list ) const
     {
-        ParallelScratch&           scratch       = *_pParallelScratch;
-        vector<ParallelPassEntry>& listPassEntry = scratch._listPassEntry;
-        listPassEntry.clear();
-        listPassEntry.reserve( listLevelPass.size() );
-        clearLevelBarriers();
-
-        for ( const PlanPass& pass : listLevelPass )
+        const ParallelScratch&                    scratch    = *_pParallelScratch;
+        const vector<ParallelScratch::PassEntry>& listEntry  = scratch._listEntry;
+        size_t                                    levelBegin = firstEntry;
+        while ( levelBegin < lastEntry )
         {
-            Node& node = _listNode[pass._nodeIndex];
-            appendPassBarriers( context, pass._listAccess );
-
-            if ( node._execute.isBound() == false )
-                continue;
-
-            // 리스트는 `prepareParallelCommandLists` 가 모두 마련했다.
-            listPassEntry.push_back( ParallelPassEntry{ &node, scratch._listNodeCommandList[pass._nodeIndex].get(), &pass._listAccess } );
-            listPassEntry.back()._pfnPassBarrier = _pfnPassBarrier;
-            listPassEntry.back()._pRecordCost    = &scratch._listNodeRecordCost[pass._nodeIndex];
-            listPassEntry.back()._clock          = scratch._clock;
+            // 레벨의 배리어를 먼저 한 번, 그 뒤 패스를 차례대로 — 같은 리스트 안의 기록 순서가 GPU 순서다. 레벨이 조각 사이에서 갈리면 뒤 조각은 제 패스가 쓰는 자원만 다시 요구한다.
+            batch.clear();
+            size_t levelEnd = levelBegin;
+            while ( levelEnd < lastEntry && listEntry[levelEnd]._level == listEntry[levelBegin]._level )
+            {
+                appendPassBarriers( context, *listEntry[levelEnd]._pListAccess, batch );
+                ++levelEnd;
+            }
+            issueBarriers( batch, &list );
+            for ( size_t entryIndex = levelBegin; entryIndex < levelEnd; ++entryIndex )
+            {
+                const ParallelScratch::PassEntry& entry = listEntry[entryIndex];
+                if ( entry._pNode->_execute.isBound() == false )
+                    continue;
+                const MonotonicNanoseconds start = scratch._clock.now();
+                recordPassBody( *entry._pNode, *entry._pListAccess, &list, _pfnPassBarrier );
+                *entry._pRecordCost = scratch._clock.now() - start;
+                applyExitAccesses( context, *entry._pNode );
+            }
+            levelBegin = levelEnd;
         }
     }
 
-    void RenderGraph::recordAndSubmitParallelLevel( TaskSubsystem& taskManager, IRHIDevice& device )
+    void RenderGraph::recordAndSubmitSerial( RenderGraphExecutionContext& context, IRHIDevice& device )
     {
-        vector<ParallelPassEntry>& listPassEntry = _pParallelScratch->_listPassEntry;
+        const ParallelScratch& scratch    = *_pParallelScratch;
+        IRHICommandList&       list       = *scratch._listChunk[0]._pCommandList;
+        const size_t           entryCount = scratch._listEntry.size();
+        list.beginCommandList();
+        recordEntries( 0, scratch._joinEntry, context, _barrierBatch, list );
+        if ( scratch._joinEntry < entryCount )
+        {
+            // 열린 리스트를 잘라 내고 기다린 뒤 이어 쓴다(앞서 기록한 것이 먼저 큐에 가 대기는 그 뒤의 일에만 걸린다).
+            _pAsyncProducer->joinPendingAsync( &list );
+            recordEntries( scratch._joinEntry, entryCount, context, _barrierBatch, list );
+        }
+        collectReturnBarriers( context, _barrierBatch );
+        issueBarriers( _barrierBatch, &list );
+        device.executeCommandList( list.closeCommandList() );
+    }
 
-        // 이 레벨이 만질 자원의 배리어를 여기서 미리, 레벨 첫 패스 리스트의 앞머리에 발행한다
-        // (언리얼 RDG 가 패스 리스트 앞머리에 배리어를 두는 방식이다). 판단과 기록 모두 렌더 스레드가 병렬 기록
-        // 전에 끝내므로 패스 콜백은 이미 맞는 상태를 보고, 기록 중에 리소스 상태를 바꾸지 않는다. 배리어를
-        // 병렬 기록 스레드가 정하던 구조는 실제로 여러 번 깨졌다. 같은 레벨의 다른 리스트는 큐 순서상 첫
-        // 리스트 뒤에 실행되므로 배리어가 앞선다.
-        //
-        // 프레임 스트림에 기록하면 레벨마다 스트림을 잘라야 하고, 잘린 조각이 큐에 리스트 하나로 나간다
-        // (DX12 에서 리스트당 제출 약 7µs).
-        ParallelPassEntry& firstEntry = listPassEntry[0];
-        firstEntry._pPassCommandList->beginCommandList();
-        firstEntry._bAlreadyBegun = true;
-        issueBarriers( firstEntry._pPassCommandList );
+    void RenderGraph::recordAndSubmitChunks( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device )
+    {
+        SW_PROFILE_SCOPE( "RT.Graph.recordParallel" ); // 기록 · 합류 · 제출
+        ParallelScratch&                      scratch    = *_pParallelScratch;
+        vector<ParallelScratch::RecordChunk>& listChunk  = scratch._listChunk;
+        const size_t                          chunkCount = scratch._listChunkFirstEntry.size();
+        beginExecution( listChunk[0]._context );
+        for ( size_t chunkIndex = 1; chunkIndex < chunkCount; ++chunkIndex )
+        {
+            listChunk[chunkIndex]._context.reset();
+        }
 
-        // 이 구간 동안 bindless 레지스트리는 불변이어야 한다. 기록 중 등록과 해제가 일어나면
-        // 읽는 쪽이 dangling 을 잡는다. 디바이스가 규칙 위반을 감시할 수 있게 알려 준다.
+        // 이 구간 동안 bindless 레지스트리는 불변이고(기록 중 등록과 해제가 일어나면 읽는 쪽이 dangling 을 잡는다), 여기서 연 리스트는 자원 상태를 제 사본에서 움직인다.
         device.setParallelRecording( true );
 
         // `parallelFor` 로 바꾸지 않는다 — 그 티켓은 Normal 큐로 가는데 렌더 스레드가 곧바로 기다리는 기록은 High 레인이어야 한다(아래). 태스크 그룹은 이미 TaskSubsystem 의 것이다.
-        TaskGroupHandle taskGroup = taskManager.createTaskGroup( "RenderGraphLevel" );
-        BLOCK( "Submit pass record tasks" )
+        TaskGroupHandle taskGroup = taskManager.createTaskGroup( "RenderGraphRecord" );
+        BLOCK( "Submit chunk record tasks" )
         {
-            TaskSubsystem::SubmitBatch batch{ taskManager }; // 레벨의 패스를 모두 넣은 뒤 한 번만 깨운다. 패스마다 깨우면 그 시그널이 기록 시간의 대부분이었다.
-            for ( ParallelPassEntry& entry : listPassEntry )
+            TaskSubsystem::SubmitBatch batch{ taskManager }; // 조각을 모두 넣은 뒤 한 번만 깨운다. 조각마다 깨우면 그 시그널이 기록 시간의 대부분이었다.
+            for ( size_t chunkIndex = 1; chunkIndex < chunkCount; ++chunkIndex )
             {
-                TaskHandle handle = taskManager.emplaceTask( "RenderPassRecord", SW_DELEGATE_METHOD( TaskDelegate, &ParallelPassEntry::record, &entry ) );
+                ParallelScratch::RecordChunk& chunk  = listChunk[chunkIndex];
+                TaskHandle                    handle = taskManager.emplaceTask( "RenderGraphRecord", SW_DELEGATE_METHOD( TaskDelegate, &ParallelScratch::RecordChunk::record, &chunk ) );
                 if ( handle.isValid() )
                 {
                     // 렌더 스레드는 이 태스크 그룹을 곧바로 기다린다. 게임 스레드의 대량 잡(트랜스폼 플러시, 씬 수집)
@@ -1445,31 +1430,44 @@ namespace sw
                 }
                 else
                 {
-                    // 작업을 넣지 못했다(풀이 바닥났거나 종료 중이다). 여기서(렌더 스레드) 직접 기록한다. 그냥 넘어가면 그 리스트가 기록 없이
-                    // 아래에서 제출된다. 레벨의 첫 리스트는 열린 채로, 나머지는 지난 프레임의 명령 그대로 제출된다.
-                    entry.record();
+                    chunk.record(); // 작업을 넣지 못했다(풀이 바닥났거나 종료 중이다). 그냥 넘어가면 그 조각의 패스가 빠진 채 제출된다.
                 }
             }
         }
-
+        listChunk[0].record();                                 // 렌더 스레드도 조각 하나를 맡는다
         taskManager.joinTaskGroup( taskGroup, "RenderGraph" ); // 프레임 안 합류는 Low 태스크를 돕지 않는다
         device.setParallelRecording( false );
 
-        for ( ParallelPassEntry& entry : listPassEntry )
+        for ( size_t chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
-            device.executeCommandList( std::move( entry._closed ) ); // 기록하지 못한 패스는 빈 값이다
+            ParallelScratch::RecordChunk& chunk = listChunk[chunkIndex];
+            if ( chunk._firstEntry == scratch._joinEntry )
+                _pAsyncProducer->joinPendingAsync( nullptr ); // 앞 조각은 모두 냈다. 열린 리스트가 없어 앞 그래프의 리스트로 낸다
+            device.executeCommandList( std::move( chunk._closed ) );
+            for ( const auto& [resource, access] : chunk._context._listResourceState )
+            {
+                context.seedAccess( resource, access );
+            }
+            context._lastTransitionCount += chunk._context._lastTransitionCount;
         }
+        collectReturnBarriers( context, _barrierBatch );
+        if ( _barrierBatch._listBarrier.empty() )
+            return;
+        IRHICommandList& returnList = *listChunk[0]._pCommandList; // 이미 냈다. 리스트는 프레임 안 재사용을 받는다(`joinSyncPoints` 와 같다)
+        returnList.beginCommandList();
+        issueBarriers( _barrierBatch, &returnList );
+        device.executeCommandList( returnList.closeCommandList() );
     }
 
-    void RenderGraph::appendPassBarriers( RenderGraphExecutionContext& context, const vector<RenderGraphResourceAccess>& listAccess )
+    void RenderGraph::appendPassBarriers( RenderGraphExecutionContext& context, const vector<RenderGraphResourceAccess>& listAccess, BarrierBatch& inoutBatch )
     {
         for ( const RenderGraphResourceAccess& access : listAccess )
         {
-            requestBarrier( context, access );
+            requestBarrier( context, access, inoutBatch );
         }
     }
 
-    void RenderGraph::requestBarrier( RenderGraphExecutionContext& context, const RenderGraphResourceAccess& access )
+    void RenderGraph::requestBarrier( RenderGraphExecutionContext& context, const RenderGraphResourceAccess& access, BarrierBatch& inoutBatch )
     {
         // 같은 자원을 여러 패스가 요구하면 한 번만 낸다(SceneDepth 처럼 여러 패스가 읽는 자원이 레벨마다 읽기 전이를
         // 여러 번 받지 않게 한다).
@@ -1481,15 +1479,15 @@ namespace sw
         if ( bSameAccess && bUAVChain == false )
             return; // 이미 그 상태다. 낼 배리어가 없다.
 
-        const auto it = _mapLevelBarrierIndex.find( access._resource );
-        if ( it != _mapLevelBarrierIndex.end() )
+        const auto it = inoutBatch._mapBarrierIndex.find( access._resource );
+        if ( it != inoutBatch._mapBarrierIndex.end() )
         {
             // 같은 레벨에서 읽기와 쓰기를 함께 요구하는 일은 compile() 이 갈라 놓아 생기지 않는다.
             // 그래도 들어오면 더 강한 쪽(쓰기)을 남긴다.
             if ( RenderGraphResourceAccess::isRenderGraphWriteAccess( access._access ) )
             {
-                _listLevelBarrier[it->second]._access      = access._access;
-                _listLevelBarrier[it->second]._bFirstWrite = access._bFirstWrite;
+                inoutBatch._listBarrier[it->second]._access      = access._access;
+                inoutBatch._listBarrier[it->second]._bFirstWrite = access._bFirstWrite;
             }
             return;
         }
@@ -1501,19 +1499,19 @@ namespace sw
         barrier._viewable    = access._viewable;
         barrier._bUAVBarrier = bUAVChain ? 1 : 0;
         barrier._bFirstWrite = access._bFirstWrite;
-        _mapLevelBarrierIndex.emplace( access._resource, _listLevelBarrier.size() );
-        _listLevelBarrier.push_back( barrier );
+        inoutBatch._mapBarrierIndex.emplace( access._resource, inoutBatch._listBarrier.size() );
+        inoutBatch._listBarrier.push_back( barrier );
     }
 
-    void RenderGraph::issueBarriers( IRHICommandList* pCmdList )
+    void RenderGraph::issueBarriers( const BarrierBatch& batch, IRHICommandList* pCmdList ) const
     {
         // 커맨드 리스트가 없어도 콜백은 부른다. 기록할 수 있는지는 받는 쪽의 사정이고, 그래프의 일은
         // "무엇을 바꿔야 하는가" 를 내는 데까지다. GPU 없는 테스트가 추론만 따로 볼 수 있게 하는 이유이기도 하다.
-        if ( _listLevelBarrier.empty() || _levelPrologue.isBound() == false )
+        if ( batch._listBarrier.empty() || _levelPrologue.isBound() == false )
             return;
 
         RenderGraphLevelContext levelContext;
-        levelContext._pListBarrier = &_listLevelBarrier;
+        levelContext._pListBarrier = &batch._listBarrier;
         levelContext._pCommandList = pCmdList;
         _levelPrologue( levelContext );
     }

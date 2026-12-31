@@ -189,7 +189,7 @@ namespace sw
      * @details 프레임 수명주기(beginFrame/endFrame/resize), 커맨드 리스트 생성과 제출, 능력 조회, 네이티브 핸들을
      *          담당한다. 리소스 생성 · 전송 · bindless 등록도 이 장치의 멤버이고(언리얼 `FDynamicRHI` · Godot `RenderingDevice` 와 같은 자리), 파괴는 `releaseHandle` 이 담당한다.
      *          기록 스트림은 두 가지다. 하나는 디바이스가 소유한 프레임 스트림(`getFrameStreamContext`)이고,
-     *          다른 하나는 패스마다 만드는 커맨드 리스트(`createCommandList`)다.
+     *          다른 하나는 기록하는 쪽이 만드는 커맨드 리스트(`createCommandList`)다.
      *
      *          완료 · 동기화 계약 — 다섯 백엔드가 모두 같은 약속을 지킨다. 한 백엔드만 약하면 그 백엔드에서만 되읽기가 실패하거나 자원이 일찍 풀린다.
      *          각 줄을 `RHIDeviceTest` 의 다섯 백엔드 테스트가 건다(괄호 안).

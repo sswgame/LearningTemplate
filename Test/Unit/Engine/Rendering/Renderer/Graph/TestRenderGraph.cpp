@@ -4,6 +4,8 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/atomic.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/IClock.h"
@@ -140,6 +142,79 @@ namespace
                 return true;
         }
         return false;
+    }
+
+    /// 조각을 나누는 고정 비용보다 훨씬 긴 패스 하나의 기록 시간입니다(잰 값이 이만하면 패스마다 조각이 된다).
+    constexpr Duration kLongPassCost = Duration::fromNanoseconds( 1000000 );
+
+    /** @brief 받은 가짜 리스트에 제 이름과 선언한 자원을 적고, 기록에 @p passCost 가 걸린 것처럼 손시계를 미는 콜백입니다. 워커가 부르므로 바깥은 읽기만 하고 시계는 원자다. */
+    RenderGraphPassExecuteFunction makeTimedPass( ManualClock& clock, const Duration& passCost )
+    {
+        return SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&clock, &passCost]( const RenderGraphPassContext& context )
+        {
+            test::FakeRHICommandList* const pList = static_cast<test::FakeRHICommandList*>( context.getCommandList() );
+            for ( const RenderGraphResourceAccess& access : *context._pListAccess )
+            {
+                pList->_listNote.push_back( test::FakeCommandNote{ context._passName, access._resource, static_cast<uint32>( access._access ) } );
+            }
+            clock.advance( passCost );
+        } );
+    }
+
+    /** @brief 레벨 콜백이 받은 배리어를 그 배리어를 기록할 가짜 리스트에 적게 합니다(리스트는 한 스레드만 기록해 병렬 기록에서도 안전하다). */
+    void recordIssuedBarriers( RenderGraph& graph )
+    {
+        graph.setLevelPrologue( RenderGraphLevelPrologueFunction( []( const RenderGraphLevelContext& levelContext )
+        {
+            test::FakeRHICommandList* const pList = static_cast<test::FakeRHICommandList*>( levelContext._pCommandList );
+            for ( const RenderGraphBarrier& barrier : *levelContext._pListBarrier )
+            {
+                pList->_listNote.push_back( test::FakeCommandNote{ hashed_string{}, barrier._resource, static_cast<uint32>( barrier._access ) } );
+            }
+        } ) );
+    }
+
+    /** @struct ObservedUse @brief 패스 하나가 자원 하나를 쓸 때 GPU 가 보는 것입니다 — 그때의 접근 상태와 그 자원이 그때까지 받은 배리어 수. */
+    struct ObservedUse
+    {
+        hashed_string _pass; ///< 그래프가 끝난 뒤의 상태면 빈 이름
+        hashed_string _resource;
+        uint32        _access;
+        uint32        _barrierCount;
+    };
+
+    /**
+     * @brief 제출 순서로 이은 기록 @p listNote 를 재생해 패스마다 자원마다의 상태를 모읍니다. 끝에 @p imported 의 마지막 상태를 더합니다.
+     * @details 이미 그 접근인 자원을 다시 요구한 배리어는 세지 않는다 — 앞 조각을 모르는 조각은 첫 사용마다 전이를 요구하고 RHI 가 제출할 때 거른다(`RHIListTrackedState::publish`). UAV 는 앞 쓰기를 기다리는 배리어라 센다.
+     */
+    vector<ObservedUse> replayNotes( const vector<test::FakeCommandNote>& listNote, const hashed_string& imported, RenderGraphAccess importedAccess )
+    {
+        vector<ObservedUse> listState{ ObservedUse{ hashed_string{}, imported, static_cast<uint32>( importedAccess ), 0u } };
+        vector<ObservedUse> listUse;
+        for ( const test::FakeCommandNote& note : listNote )
+        {
+            ObservedUse* const pState = VectorUtil::findIf( listState, [&note]( const ObservedUse& state )
+            { return state._resource == note._resource; } );
+            if ( note._pass.empty() == false )
+            {
+                const bool bReady = pState != nullptr && pState->_access == note._access;
+                SW_EXPECT_TRUE( bReady ); // 배리어가 앞서 나가 선언한 접근 그대로 본다
+                if ( bReady )
+                    listUse.push_back( ObservedUse{ note._pass, note._resource, note._access, pState->_barrierCount } );
+                continue;
+            }
+            if ( pState == nullptr )
+            {
+                listState.push_back( ObservedUse{ hashed_string{}, note._resource, note._access, 1u } );
+                continue;
+            }
+            const bool bUAV = note._access == static_cast<uint32>( RenderGraphAccess::UnorderedAccess );
+            if ( pState->_access != note._access || bUAV )
+                ++pState->_barrierCount;
+            pState->_access = note._access;
+        }
+        listUse.push_back( listState[0] );
+        return listUse;
     }
 } // namespace
 
@@ -343,9 +418,9 @@ SW_TEST_CASE( RenderGraphTest, CycleNamesThePassesThatWaitOnEachOther )
 }
 
 /**
- * @brief [RenderGraphTest] 병렬 기록은 패스마다 한 번 기록하고, 레벨 순서로 닫힌 리스트를 제출한다(가짜 디바이스 — GPU 불필요)
+ * @brief [RenderGraphTest] 처음 도는 실행은 잰 값이 없어 모든 패스를 리스트 하나에 레벨 순서로 이어 기록한다 — 패스마다 한 번이다(가짜 디바이스, GPU 불필요)
  */
-SW_TEST_CASE( RenderGraphTest, ParallelExecutionRecordsEachPassOnceInLevelOrder )
+SW_TEST_CASE( RenderGraphTest, FirstParallelExecutionRecordsOneListInLevelOrder )
 {
     atomic<int32> countA{ 0 };
     atomic<int32> countB{ 0 };
@@ -361,112 +436,102 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionRecordsEachPassOnceInLevelOrder 
     SW_EXPECT_EQUAL( 1, countA.load() );
     SW_EXPECT_EQUAL( 1, countB.load() );
     SW_EXPECT_EQUAL( 1, countC.load() );
-    SW_REQUIRE_EQUAL( size_t( 3 ), device._listExecuted.size() );
-    SW_EXPECT_TRUE( device._listExecuted[2]->_passName == hashed_string( "B" ) ); // 레벨 0 의 둘 다음
-    for ( const test::FakeRHICommandList* pList : device._listExecuted )
-    {
-        SW_EXPECT_EQUAL( 1u, pList->_beginCount );
-        SW_EXPECT_EQUAL( 1u, pList->_endCount );
-        SW_EXPECT_TRUE( pList->_bOpen == SW_FALSE );
-    }
+    SW_REQUIRE_EQUAL( size_t( 1 ), device._listExecuted.size() );
+    const test::FakeRHICommandList& list = *device._listExecuted[0];
+    SW_EXPECT_TRUE( list._passName == hashed_string( "B" ) ); // 레벨 0 의 둘 다음
+    SW_EXPECT_EQUAL( 1u, list._beginCount );
+    SW_EXPECT_EQUAL( 1u, list._endCount );
+    SW_EXPECT_TRUE( list._bOpen == SW_FALSE );
 }
 
 /**
- * @brief [RenderGraphTest] 패스 하나짜리 레벨이 이어지면 리스트 하나에 이어 기록해 한 번 제출하고, 패스가 둘인 레벨을 만나면 그 리스트를 먼저 제출한다
- * @details 레벨마다 리스트를 열고 태스크로 넘기고 제출하는 고정 비용이 패스 본문보다 컸다(`RenderGraph::executeParallel`). 제출 순서가 곧 GPU 순서다.
+ * @brief [RenderGraphTest] 다음 패스와 리스트를 나눠 쓴다고 적은 패스(`keepListWithNextPass`) 뒤에서는 조각을 가르지 않는다
+ * @details 렌더 패스를 멈춰 둔 채 다음 패스가 잇는 자리(타일 GPU 의 메모리 없는 첨부)라, 리스트가 갈리면 첨부 내용이 사라진다. 변이: `splitEntries` 가 표시를 보지 않으면 리스트 수와 같은 리스트 단언이 진다.
  */
-SW_TEST_CASE( RenderGraphTest, ParallelExecutionChainsSinglePassLevelsIntoOneList )
+SW_TEST_CASE( RenderGraphTest, ChunksKeepPassesThatShareAList )
 {
-    atomic<int32> countA{ 0 };
-    atomic<int32> countB{ 0 };
-    atomic<int32> countC{ 0 };
-    atomic<int32> countD{ 0 };
-    atomic<int32> countE{ 0 };
-    RenderGraph   graph;
-    // 레벨 0 { A } → 레벨 1 { B } → 레벨 2 { C, D } → 레벨 3 { E }
-    graph.addPass( hashed_string( "A" ), { RenderGraphRenderTarget{ hashed_string( "OutA" ) } }, makeCountingPass( countA ) );
-    graph.addPass( hashed_string( "B" ), { RenderGraphTextureSRV{ hashed_string( "OutA" ) }, RenderGraphRenderTarget{ hashed_string( "OutB" ) } }, makeCountingPass( countB ) );
-    graph.addPass( hashed_string( "C" ), { RenderGraphTextureSRV{ hashed_string( "OutB" ) }, RenderGraphRenderTarget{ hashed_string( "OutC" ) } }, makeCountingPass( countC ) );
-    graph.addPass( hashed_string( "D" ), { RenderGraphTextureSRV{ hashed_string( "OutB" ) }, RenderGraphRenderTarget{ hashed_string( "OutD" ) } }, makeCountingPass( countD ) );
-    graph.addPass( hashed_string( "E" ), { RenderGraphTextureSRV{ hashed_string( "OutC" ) }, RenderGraphTextureSRV{ hashed_string( "OutD" ) }, RenderGraphRenderTarget{ hashed_string( "OutE" ) } }, makeCountingPass( countE ) );
+    const hashed_string arrPass[] = { hashed_string( "A" ), hashed_string( "B" ), hashed_string( "C" ), hashed_string( "D" ) };
+    ManualClock         clock{ MonotonicMilliseconds{ 0 } };
+    RenderGraph         graph;
+    for ( const hashed_string& pass : arrPass )
+    {
+        SW_REQUIRE_TRUE( graph.addPass( pass, { RenderGraphRenderTarget{ hashed_string( "Color" ) } }, makeTimedPass( clock, kLongPassCost ) ) );
+    }
+    graph.keepListWithNextPass( arrPass[1] );
     SW_REQUIRE_TRUE( graph.compile() );
 
+    TaskSubsystem taskManager;
+    SW_REQUIRE_TRUE( taskManager.initialize( 4 ) );
     test::FakeRHIDevice         device;
     RenderGraphExecutionContext context;
-    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), device ) );
-
-    for ( const atomic<int32>* pCount : { &countA, &countB, &countC, &countD, &countE } )
-    {
-        SW_EXPECT_EQUAL( 1, pCount->load() );
-    }
-    // A · B 를 이은 리스트 → C · D 의 리스트 둘 → E 의 리스트.
-    SW_REQUIRE_EQUAL( size_t( 4 ), device._listExecuted.size() );
-    SW_EXPECT_TRUE( device._listExecuted[0]->_passName == hashed_string( "B" ) ); // 같은 리스트에 A 다음 B 를 기록했다
-    SW_EXPECT_TRUE( device._listExecuted[3]->_passName == hashed_string( "E" ) );
+    SW_REQUIRE_TRUE( graph.executeParallel( context, taskManager, device, clock ) ); // 재기만 한다
+    device._listExecuted.clear();
+    SW_REQUIRE_TRUE( graph.executeParallel( context, taskManager, device, clock ) );
+    SW_REQUIRE_EQUAL( size_t( 3 ), device._listExecuted.size() ); // A | B C | D
     for ( const test::FakeRHICommandList* pList : device._listExecuted )
     {
-        SW_EXPECT_EQUAL( 1u, pList->_beginCount );
-        SW_EXPECT_EQUAL( 1u, pList->_endCount );
-        SW_EXPECT_TRUE( pList->_bOpen == SW_FALSE );
+        const auto hasPass = [pList]( const hashed_string& pass ) -> bool
+        {
+            return ContainerUtil::containsIf( pList->_listNote, [&pass]( const test::FakeCommandNote& note )
+            { return note._pass == pass; } );
+        };
+        SW_EXPECT_TRUE( hasPass( arrPass[1] ) == hasPass( arrPass[2] ) );
     }
 }
 
 /**
- * @brief [RenderGraphTest] 커맨드 리스트를 만들 수 없으면 병렬 기록은 아무것도 기록 · 제출하지 않고 실패한다 — 앞 레벨을 두 번 돌리지 않는다
- * @details 레벨을 돌며 리스트를 만들다 실패할 때 직렬 `execute` 로 넘어가면, 앞 레벨은 이미 기록 · 제출된 뒤라 그 패스들이 두 번 돌고(같은
+ * @brief [RenderGraphTest] 조각의 커맨드 리스트를 다 만들 수 없으면 병렬 기록은 아무것도 기록 · 제출하지 않고 실패한다 — 앞 조각을 두 번 돌리지 않는다
+ * @details 기록하며 리스트를 만들다 실패할 때 직렬 `execute` 로 넘어가면, 앞 조각은 이미 기록 · 제출된 뒤라 그 패스들이 두 번 돌고(같은
  *          프레임에 두 번 그린다), 직렬 경로는 리스트 없이 기록한다(부르는 쪽은 프레임 리스트를 이미 닫았다).
  */
 SW_TEST_CASE( RenderGraphTest, ParallelExecutionSubmitsNothingWhenACommandListCannotBeMade )
 {
     SW_EXPECT_LOG( "Renderer.GraphCommandListUnavailable" );
-    atomic<int32> countA{ 0 };
-    atomic<int32> countB{ 0 };
-    atomic<int32> countC{ 0 };
-    RenderGraph   graph;
-    addLevelGraph( graph, countA, countB, countC );
+    ManualClock clock{ MonotonicMilliseconds{ 0 } };
+    RenderGraph graph;
+    for ( const hashed_string& pass : { hashed_string( "A" ), hashed_string( "B" ), hashed_string( "C" ) } )
+    {
+        SW_REQUIRE_TRUE( graph.addPass( pass, { RenderGraphRenderTarget{ hashed_string( "Color" ) } }, makeTimedPass( clock, kLongPassCost ) ) );
+    }
     SW_REQUIRE_TRUE( graph.compile() );
 
+    TaskSubsystem taskManager;
+    SW_REQUIRE_TRUE( taskManager.initialize( 4 ) );
     test::FakeRHIDevice device;
-    device._maxCreatable = 2; // 레벨 0 의 둘은 만들고, 레벨 1 의 B 에서 실패한다
+    device._maxCreatable = 2; // 이어 기록하는 첫 실행은 되고, 패스마다 조각이 되는 둘째 실행은 셋째 리스트에서 실패한다
     RenderGraphExecutionContext context;
-    SW_EXPECT_FALSE( graph.executeParallel( context, engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), device ) );
-    SW_EXPECT_EQUAL( size_t( 0 ), device._listExecuted.size() );
-    SW_EXPECT_EQUAL( 0, countA.load() );
-    SW_EXPECT_EQUAL( 0, countB.load() );
-    SW_EXPECT_EQUAL( 0, countC.load() );
+    SW_REQUIRE_TRUE( graph.executeParallel( context, taskManager, device, clock ) );
+    SW_REQUIRE_EQUAL( size_t( 1 ), device._listExecuted.size() );
+    const MonotonicNanoseconds before = clock.now();
+    SW_EXPECT_FALSE( graph.executeParallel( context, taskManager, device, clock ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), device._listExecuted.size() );
+    SW_EXPECT_TRUE( clock.now() == before ); // 패스 몸통이 하나도 돌지 않았다
 }
 
 /**
- * @brief [RenderGraphTest] 태스크를 넣지 못하면(풀이 내리는 중) 병렬 기록은 그 패스를 렌더 스레드에서 기록한다 — 기록 없이 제출하지 않는다
- * @details 그냥 넘어가면 레벨의 첫 리스트는 배리어만 든 채 열린 채로, 나머지는 지난 프레임의 명령 그대로 제출된다.
+ * @brief [RenderGraphTest] 워커가 없으면(내린 풀) 잰 값이 커도 렌더 스레드가 리스트 하나에 이어 기록한다 — 기록 없이 제출하지 않는다
  */
-SW_TEST_CASE( RenderGraphTest, ParallelExecutionRecordsInlineWhenTasksCannotBeQueued )
+SW_TEST_CASE( RenderGraphTest, ParallelExecutionRecordsOneListWithoutWorkers )
 {
-    SW_EXPECT_LOG( "Task.EmplaceRefused" );
-    atomic<int32> countA{ 0 };
-    atomic<int32> countB{ 0 };
-    atomic<int32> countC{ 0 };
-    RenderGraph   graph;
-    addLevelGraph( graph, countA, countB, countC );
+    ManualClock clock{ MonotonicMilliseconds{ 0 } };
+    RenderGraph graph;
+    for ( const hashed_string& pass : { hashed_string( "A" ), hashed_string( "B" ), hashed_string( "C" ) } )
+    {
+        SW_REQUIRE_TRUE( graph.addPass( pass, { RenderGraphRenderTarget{ hashed_string( "Color" ) } }, makeTimedPass( clock, kLongPassCost ) ) );
+    }
     SW_REQUIRE_TRUE( graph.compile() );
 
-    // 내린 풀 — emplaceTask 가 무효 핸들을 돌려준다.
     TaskSubsystem stoppedTaskManager;
     SW_REQUIRE_TRUE( stoppedTaskManager.initialize( 1 ) );
     stoppedTaskManager.shutdown();
-
     test::FakeRHIDevice         device;
     RenderGraphExecutionContext context;
-    SW_REQUIRE_TRUE( graph.executeParallel( context, stoppedTaskManager, device ) );
-    SW_EXPECT_EQUAL( 1, countA.load() );
-    SW_EXPECT_EQUAL( 1, countB.load() );
-    SW_EXPECT_EQUAL( 1, countC.load() );
-    SW_REQUIRE_EQUAL( size_t( 3 ), device._listExecuted.size() );
-    for ( const test::FakeRHICommandList* pList : device._listExecuted )
+    for ( size_t run = 1; run <= 2; ++run ) // 둘째 실행은 잰 값이 있다
     {
-        SW_EXPECT_EQUAL( 1u, pList->_beginCount );
-        SW_EXPECT_EQUAL( 1u, pList->_endCount );
-        SW_EXPECT_TRUE( pList->_bOpen == SW_FALSE );
+        device._listSubmittedNote.clear();
+        SW_REQUIRE_TRUE( graph.executeParallel( context, stoppedTaskManager, device, clock ) );
+        SW_EXPECT_EQUAL( run, device._listExecuted.size() );
+        SW_EXPECT_EQUAL( size_t( 3 ), device._listSubmittedNote.size() );
     }
 }
 
@@ -832,7 +897,8 @@ SW_TEST_CASE( RenderGraphTest, DeferredJoinWaitsForTheFirstConsumer )
 }
 
 /**
- * @brief [RenderGraphTest] 겹침을 허락한 패스도 남은 묶음의 자원을 선언해 부딪치면 앞에서 조인하고, 병렬 실행은 그 레벨 앞에서 그래프의 리스트로 조인한다
+ * @brief [RenderGraphTest] 겹침을 허락한 패스도 남은 묶음의 자원을 선언해 부딪치면 앞에서 조인한다 — 이어 기록하면 열린 리스트를 잘라서, 조각으로 나누면 그 레벨 앞에서 갈라 앞 그래프의 리스트로
+ * @details 변이: 조인하는 자리에서 조각을 가르지 않으면 둘째 실행의 큐 차례 단언이 진다(읽는 패스가 기다리지 않은 리스트에 든다).
  */
 SW_TEST_CASE( RenderGraphTest, DeferredJoinFollowsDeclaredHazardsInParallelExecution )
 {
@@ -868,6 +934,28 @@ SW_TEST_CASE( RenderGraphTest, DeferredJoinFollowsDeclaredHazardsInParallelExecu
     SW_EXPECT_FALSE( bPendingAtReader );
     // 프레임 G F, 그림자까지 이어 기록한 리스트 G, 조인 J, 같은 리스트에 이어 기록한 읽는 패스 G — 조인이 따로 낸 빈 리스트가 없다.
     SW_EXPECT_EQUAL( string( "GFGJG" ), joinQueueTypes( device ) );
+
+    // 잰 값이 큰 그래프는 조각으로 나눈다.
+    ManualClock clock{ MonotonicMilliseconds{ 0 } };
+    RenderGraph chunkView;
+    chunkView.addPass( hashed_string( "Shadow" ), { RenderGraphRenderTarget{ hashed_string( "ShadowMap" ) } }, makeTimedPass( clock, kLongPassCost ) );
+    chunkView.addPass( hashed_string( "Reader" ), { RenderGraphTextureSRV{ hashed_string( "ShadowMap" ) }, RenderGraphBufferSRV{ lightGrid }, RenderGraphRenderTarget{ hashed_string( "SceneColor" ) } }, makeTimedPass( clock, kLongPassCost ) );
+    chunkView.allowAsyncOverlap( hashed_string( "Shadow" ) );
+    chunkView.allowAsyncOverlap( hashed_string( "Reader" ) );
+    chunkView.setAsyncProducer( &frame );
+    chunkView.declareResource( lightGrid, RenderGraphResourceType::External );
+    SW_REQUIRE_TRUE( chunkView.compile() );
+    TaskSubsystem taskManager;
+    SW_REQUIRE_TRUE( taskManager.initialize( 2 ) );
+    // 첫 실행은 이어 기록하며 잰다. 둘째는 그림자 조각 G, 앞 그래프의 리스트로 낸 조인 G J G, 읽는 조각 G 다.
+    for ( const utf8* const pExpected : { "GFGJG", "GFGGJGG" } )
+    {
+        device._listQueueEvent.clear();
+        SW_REQUIRE_TRUE( frame.executeOnQueues( frameContext, device, *pGraphics, pAsync.get(), RenderGraphFinalJoin::Deferred ) );
+        SW_REQUIRE_TRUE( chunkView.executeParallel( viewContext, taskManager, device, clock ) );
+        SW_EXPECT_EQUAL( string( pExpected ), joinQueueTypes( device ) );
+        SW_EXPECT_FALSE( RenderGraphTestAccess::hasPendingAsync( frame ) );
+    }
 }
 
 /**
@@ -1076,11 +1164,11 @@ SW_TEST_CASE( RenderGraphTest, InPassTransitionBecomesTheTrackedAccess )
 }
 
 /**
- * @brief [RenderGraphTest] 마지막 레벨이 병렬이면 들인 자원의 되돌림은 따로 연 리스트로 마지막에 낸다 — 첨부 등록(`registerAttachment`)은 들이지 않아 되돌리지 않는다
- * @details 결함이면 되돌림 전이가 앞 레벨의 닫힌 리스트에 들어가거나(기록 오류) 사라져 다음 프레임의 사용자가 다른 상태를 본다.
+ * @brief [RenderGraphTest] 조각으로 나눠 기록하면 들인 자원의 되돌림은 첫 조각의 리스트를 다시 열어 마지막에 낸다 — 첨부 등록(`registerAttachment`)은 들이지 않아 되돌리지 않는다
+ * @details 결함이면 되돌림 전이가 이미 닫은 리스트에 들어가거나(기록 오류) 사라져 다음 프레임의 사용자가 다른 상태를 본다.
  *          변이: 되돌림 리스트를 제출하지 않으면 제출 수 단언이, 첨부를 들이면 되돌림 수 단언이 진다.
  */
-SW_TEST_CASE( RenderGraphTest, ParallelExecutionReturnsImportsAfterAParallelLevel )
+SW_TEST_CASE( RenderGraphTest, ParallelExecutionReturnsImportsAfterTheLastChunk )
 {
     const hashed_string grid( "LightGrid" );
     const hashed_string depth( "SceneDepth" );
@@ -1092,24 +1180,38 @@ SW_TEST_CASE( RenderGraphTest, ParallelExecutionReturnsImportsAfterAParallelLeve
     table.registerBuffer( grid, 0, buffer, RenderGraphAccess::ShaderRead );
     table.registerAttachment( depth, RHITextureHandle{ 22 } );
 
-    atomic<int32> countA{ 0 };
-    atomic<int32> countB{ 0 };
-    RenderGraph   graph;
-    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "A" ), { RenderGraphBufferUAV{ grid }, RenderGraphDepthWrite{ depth } }, makeCountingPass( countA ) ) );
-    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "B" ), { RenderGraphRenderTarget{ hashed_string( "OutB" ) } }, makeCountingPass( countB ) ) );
+    ManualClock clock{ MonotonicMilliseconds{ 0 } };
+    RenderGraph graph;
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "A" ), { RenderGraphBufferUAV{ grid }, RenderGraphDepthWrite{ depth } }, makeTimedPass( clock, kLongPassCost ) ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "B" ), { RenderGraphRenderTarget{ hashed_string( "OutB" ) } }, makeTimedPass( clock, kLongPassCost ) ) );
     graph.importResources( table );
     SW_REQUIRE_TRUE( graph.compile() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, graph.getExecutionLevels().size() );
-    vector<RenderGraphBarrier> listBarrier;
-    collectIssuedBarriers( graph, listBarrier );
+    recordIssuedBarriers( graph );
+    TaskSubsystem taskManager;
+    SW_REQUIRE_TRUE( taskManager.initialize( 2 ) );
     test::FakeRHIDevice         device;
     RenderGraphExecutionContext context;
-    SW_REQUIRE_TRUE( graph.executeParallel( context, engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), device ) );
-    SW_EXPECT_EQUAL( size_t( 3 ), device._listExecuted.size() ); // A · B · 되돌림
-    const vector<RenderGraphBarrier> listGrid = findBarriersFor( listBarrier, grid );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, listGrid.size() );
-    SW_EXPECT_TRUE( listGrid[1]._access == RenderGraphAccess::ShaderRead );
-    SW_EXPECT_EQUAL( size_t{ 1 }, findBarriersFor( listBarrier, depth ).size() ); // 첨부 — 첫 쓰기만
+    SW_REQUIRE_TRUE( graph.executeParallel( context, taskManager, device, clock ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), device._listExecuted.size() ); // 이어 기록 — 되돌림도 같은 리스트다
+    device._listExecuted.clear();
+    device._listSubmittedNote.clear();
+    SW_REQUIRE_TRUE( graph.executeParallel( context, taskManager, device, clock ) );
+    SW_REQUIRE_EQUAL( size_t( 3 ), device._listExecuted.size() ); // A · B · 되돌림
+    SW_EXPECT_TRUE( device._listExecuted[2] == device._listExecuted[0] );
+    vector<uint32> listGridAccess;
+    uint32         depthBarrierCount = 0;
+    for ( const test::FakeCommandNote& note : device._listSubmittedNote )
+    {
+        if ( note._pass.empty() && note._resource == grid )
+            listGridAccess.push_back( note._access );
+        if ( note._pass.empty() && note._resource == depth )
+            ++depthBarrierCount;
+    }
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listGridAccess.size() );
+    SW_EXPECT_EQUAL( static_cast<uint32>( RenderGraphAccess::ShaderRead ), listGridAccess[1] );
+    SW_EXPECT_TRUE( device._listSubmittedNote.back()._resource == grid ); // 되돌림이 맨 뒤다
+    SW_EXPECT_EQUAL( 1u, depthBarrierCount );                             // 첨부 — 첫 쓰기만
     for ( const test::FakeRHICommandList* pList : device._listExecuted )
     {
         SW_EXPECT_TRUE( pList->_bOpen == SW_FALSE );
@@ -1142,69 +1244,72 @@ SW_TEST_CASE( RenderGraphTest, ExecuteParallelWithoutParallelRecordingChainsOneL
 }
 
 /**
- * @brief [RenderGraphTest] 일이 작은 레벨은 패스가 여럿이어도 한 리스트에 이어 기록하고, 큰 레벨은 다시 병렬로 기록한다 — 어느 쪽이든 제출한 패스 차례와 배리어는 같다
- * @details 첫 실행은 잰 값이 없어 병렬이고, 그 뒤는 지난 실행이 잰 기록 시간이 정한다. 시간은 패스 콜백이 손시계를 밀어 정한다.
- *          변이: 판정을 폭으로 되돌리면 둘째 실행의 리스트 수 단언이, 이어 기록의 패스 차례를 바꾸면 차례 단언이 진다.
+ * @brief [RenderGraphTest] 일이 작으면 한 리스트에 이어 기록하고, 크면 레벨을 넘는 조각으로 나눠 병렬로 기록한다 — 어느 쪽이든 제출한 패스 차례와, 패스마다 앞서 나간 배리어 · 자원 상태가 같다
+ * @details 조각 수는 지난 실행이 잰 기록 시간이 정한다. 시간은 패스 콜백이 손시계를 밀어 정하고, 견주는 기준은 첫 실행(이어 기록)이다. 들인 버퍼의 UAV 사슬(A → B → E)과 끝의 되돌림, 한 레벨이 조각 사이에서 갈리는 자리(B | C)가 함께 든다.
+ *          변이: 둘째 조각부터 앞 조각의 끝 상태로 심지 않은 채 "이미 그 상태" 로 보면(첫 사용의 전이를 빼면) 배리어 단언이, 끝난 차례대로 제출하면 패스 차례 단언이 진다.
  */
 SW_TEST_CASE( RenderGraphTest, ParallelExecutionFollowsMeasuredCostAndKeepsSubmitOrder )
 {
+    const hashed_string grid( "LightGrid" );
+    RHIStructuredBuffer buffer{};
+    buffer._buffer           = RHIBufferHandle{ 31 };
+    buffer._elementSize      = 8;
+    buffer._capacityElements = 16;
+    RenderGraphImportedResourceTable table;
+    table.registerBuffer( grid, 0, buffer, RenderGraphAccess::ShaderRead );
+
     ManualClock clock{ MonotonicMilliseconds{ 0 } };
     Duration    passCost = Duration::fromNanoseconds( 1000 );
     RenderGraph graph;
     const auto  addTimedPass = [&graph, &clock, &passCost]( const utf8* pName, vector<RenderGraphResourceAccess> listAccess )
     {
-        graph.addPass( hashed_string( pName ), std::move( listAccess ), SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&clock, &passCost]( const RenderGraphPassContext& context )
-        {
-            static_cast<test::FakeRHICommandList*>( context.getCommandList() )->_listPassName.push_back( context._passName );
-            clock.advance( passCost );
-        } ) );
+        SW_EXPECT_TRUE( graph.addPass( hashed_string( pName ), std::move( listAccess ), makeTimedPass( clock, passCost ) ) );
     };
-    // 레벨 0 { A } → 레벨 1 { B, C } → 레벨 2 { D }
-    addTimedPass( "A", { RenderGraphRenderTarget{ hashed_string( "OutA" ) } } );
-    addTimedPass( "B", { RenderGraphTextureSRV{ hashed_string( "OutA" ) }, RenderGraphRenderTarget{ hashed_string( "OutB" ) } } );
+    // 레벨 0 { A } → 레벨 1 { B, C } → 레벨 2 { D } → 레벨 3 { E }
+    addTimedPass( "A", { RenderGraphRenderTarget{ hashed_string( "OutA" ) }, RenderGraphBufferUAV{ grid } } );
+    addTimedPass( "B", { RenderGraphTextureSRV{ hashed_string( "OutA" ) }, RenderGraphBufferUAV{ grid }, RenderGraphRenderTarget{ hashed_string( "OutB" ) } } );
     addTimedPass( "C", { RenderGraphTextureSRV{ hashed_string( "OutA" ) }, RenderGraphRenderTarget{ hashed_string( "OutC" ) } } );
-    addTimedPass( "D", { RenderGraphTextureSRV{ hashed_string( "OutB" ) }, RenderGraphTextureSRV{ hashed_string( "OutC" ) }, RenderGraphRenderTarget{ hashed_string( "OutD" ) } } );
+    addTimedPass( "D", { RenderGraphTextureSRV{ hashed_string( "OutB" ) }, RenderGraphTextureSRV{ hashed_string( "OutC" ) }, RenderGraphBufferSRV{ grid }, RenderGraphRenderTarget{ hashed_string( "OutD" ) } } );
+    addTimedPass( "E", { RenderGraphTextureSRV{ hashed_string( "OutD" ) }, RenderGraphBufferUAV{ grid }, RenderGraphRenderTarget{ hashed_string( "OutA" ) } } );
+    graph.importResources( table );
     SW_REQUIRE_TRUE( graph.compile() );
-    vector<RenderGraphBarrier> listBarrier;
-    collectIssuedBarriers( graph, listBarrier );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, graph.getExecutionLevels().size() );
+    recordIssuedBarriers( graph );
 
+    TaskSubsystem taskManager;
+    SW_REQUIRE_TRUE( taskManager.initialize( 4 ) );
     test::FakeRHIDevice         device;
     RenderGraphExecutionContext context;
-    vector<RenderGraphBarrier>  listFirstBarrier;
-    const vector<hashed_string> listExpectedOrder{ hashed_string( "A" ), hashed_string( "B" ), hashed_string( "C" ), hashed_string( "D" ) };
-    // 한 실행의 제출 수를 견주고, 제출 차례로 편 패스 차례와 배리어가 늘 같은지 본다.
+    vector<ObservedUse>         listFirstUse;
+    // 한 실행의 제출 수를 견주고, 제출 차례로 재생한 패스 차례 · 배리어가 첫 실행과 같은지 본다.
     const auto runAndCheck = [&]( size_t expectedListCount )
     {
         device._listExecuted.clear();
-        listBarrier.clear();
-        SW_REQUIRE_TRUE( graph.executeParallel( context, engine::EngineScopeUtil::getSubsystem<TaskSubsystem>(), device, clock ) );
+        device._listSubmittedNote.clear();
+        SW_REQUIRE_TRUE( graph.executeParallel( context, taskManager, device, clock ) );
         SW_EXPECT_EQUAL( expectedListCount, device._listExecuted.size() );
-        vector<hashed_string> listOrder;
-        for ( const test::FakeRHICommandList* pList : device._listExecuted )
+        const vector<ObservedUse> listUse = replayNotes( device._listSubmittedNote, grid, RenderGraphAccess::ShaderRead );
+        SW_REQUIRE_EQUAL( size_t{ 15 }, listUse.size() ); // 패스의 접근 14 + 들인 버퍼의 마지막 상태
+        SW_EXPECT_EQUAL( static_cast<uint32>( RenderGraphAccess::ShaderRead ), listUse.back()._access );
+        SW_EXPECT_TRUE( context.findAccess( grid ) == RenderGraphAccess::ShaderRead );
+        if ( listFirstUse.empty() )
+            listFirstUse = listUse;
+        for ( size_t index = 0; index < listUse.size(); ++index )
         {
-            listOrder.insert( listOrder.end(), pList->_listPassName.begin(), pList->_listPassName.end() );
-        }
-        SW_REQUIRE_EQUAL( listExpectedOrder.size(), listOrder.size() );
-        for ( size_t index = 0; index < listOrder.size(); ++index )
-        {
-            SW_EXPECT_TRUE( listOrder[index] == listExpectedOrder[index] );
-        }
-        if ( listFirstBarrier.empty() )
-            listFirstBarrier = listBarrier;
-        SW_REQUIRE_FALSE( listBarrier.empty() );
-        SW_REQUIRE_EQUAL( listFirstBarrier.size(), listBarrier.size() );
-        for ( size_t index = 0; index < listBarrier.size(); ++index )
-        {
-            SW_EXPECT_TRUE( listFirstBarrier[index]._resource == listBarrier[index]._resource );
-            SW_EXPECT_TRUE( listFirstBarrier[index]._access == listBarrier[index]._access );
+            SW_EXPECT_TRUE( listFirstUse[index]._pass == listUse[index]._pass );
+            SW_EXPECT_TRUE( listFirstUse[index]._resource == listUse[index]._resource );
+            SW_EXPECT_EQUAL( listFirstUse[index]._access, listUse[index]._access );
+            SW_EXPECT_EQUAL( listFirstUse[index]._barrierCount, listUse[index]._barrierCount );
         }
     };
 
-    runAndCheck( 4 ); // 잰 값이 없다 — A · B · C · D 리스트
-    runAndCheck( 1 ); // 1 us 패스 둘은 고정 비용보다 적게 줄인다
-    passCost = Duration::fromNanoseconds( 1000000 );
+    runAndCheck( 1 ); // 잰 값이 없다
+    runAndCheck( 1 ); // 1 us 패스 다섯은 고정 비용보다 적게 줄인다
+    passCost = kLongPassCost;
     runAndCheck( 1 ); // 판정은 지난 값(1 us)이고 이번에 1 ms 를 잰다
-    runAndCheck( 4 ); // 1 ms 패스 둘 — 병렬
+    passCost = Duration::fromNanoseconds( 1000 );
+    runAndCheck( 6 ); // 1 ms 패스 다섯 — 패스마다 조각이고 되돌림 하나
+    runAndCheck( 1 ); // 다시 1 us(겹친 워커의 몫이 섞여도 고정 비용 아래다)
 }
 
 /**

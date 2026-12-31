@@ -18,7 +18,7 @@ namespace sw
      * @class D3D12RHICommandContext
      * @brief 실제 D3D12 API 호출을 내는 구현체입니다. 디바이스의 프레임 스트림과 커맨드 리스트(`createCommandList`)가 같은 형식입니다.
      * @details 프레임 스트림은 디바이스의 (리스트, 기록 상태) 쌍에 기록한다. 리스트는 자기 `ID3D12GraphicsCommandList` · 전용 얼로케이터 쌍과 기록 상태를 가진다.
-     *          얼로케이터가 리스트마다 전용인 것은 `RenderGraph::executeParallel` 이 패스마다 리스트를 만들어 동시에 기록하기 때문이다. 여러 리스트가 한 얼로케이터를
+     *          얼로케이터가 리스트마다 전용인 것은 `RenderGraph::executeParallel` 이 조각마다 리스트를 만들어 동시에 기록하기 때문이다. 여러 리스트가 한 얼로케이터를
      *          나누면 D3D12 계약 위반(기록 중 Reset, 동시 기록)이라 커맨드 메모리가 서로 덮어써지고 PageFault/DEVICE_HUNG 으로 이어진다. 그래서 디바이스 풀에서 쌍을 빌리고
      *          다 쓰면 GPU 펜스 통과 후 돌려준다. 리스트가 프레임을 넘어 재사용되면(`FrameGraphExecutor::_frameCommand`) 같은 쌍을 다시 Reset 하지 않고 `beginCommandList` 마다 쌍을 바꾼다.
      *          언리얼 `FD3D12CommandContext` 처럼 백엔드 기록 형식은 하나다(감싸는 리스트 형식은 넘기기만 했다).
