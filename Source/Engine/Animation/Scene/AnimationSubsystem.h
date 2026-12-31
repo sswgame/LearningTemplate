@@ -318,6 +318,7 @@ namespace sw
                 float3  _direction;             ///< 스포트 원뿔 축
                 float32 _radius{ 0.0f };        ///< 빛이 닿는 거리 — 그림자도 여기까지다
                 float32 _coneHalfAngle{ 0.0f }; ///< 스포트 바깥 원뿔 반각(라디안). 점광은 π 라 모든 방향이다
+                bool    _bInGameView{ false };  ///< 닿는 구가 게임 걸음이 정하는 뷰에도 걸린다. 아니면 판정 유닛은 이 빛을 보지 않는다
             };
 
             LODBudget();
@@ -342,6 +343,7 @@ namespace sw
             vector<AnimationLODState>        _listScratchState;               ///< 판정 중 클라이언트별 상태다(재사용)
             vector<AnimationBudgetItem>      _listScratchBudgetItem;          ///< 예산 배분 입력(재사용)
             vector<ShadowLight>              _listScratchShadowLight;         ///< 어느 뷰에든 닿는 그림자 점광 · 스포트(재사용)
+            LODViewSet                       _scratchGameViews;               ///< 호스트가 정하는 뷰를 뺀 뷰들 — 판정 유닛이 본다(재사용)
             float32                          _expectedEvaluationMicroseconds; ///< 지난 판정에서 예산 배분 뒤의 예상 비용(개발 HUD 가 읽는다)
             uint8                            _bApplied;                       ///< 지난 프레임에 판정을 적용했다. 꺼질 때 한 번 되돌린다
 
@@ -389,7 +391,7 @@ namespace sw
         LODBudget&       getLODBudget() { return _lodBudget; }
         const LODBudget& getLODBudget() const { return _lodBudget; }
         /**
-         * @brief 다음 평가가 쓸 뷰 목록입니다(주 시점과 추가 뷰). 엔진 루프가 프레임마다 넣습니다. 한 번도 넣지 않았으면 LOD 는 꺼져 있습니다
+         * @brief 다음 평가가 쓸 뷰 목록입니다(주 시점과 추가 뷰). 엔진 루프가 게임 걸음마다 넣습니다. 한 번도 넣지 않았으면 LOD 는 꺼져 있습니다
          *        (모든 클라이언트가 보이고 매 프레임 평가합니다. 테스트, 서버, 뷰가 없는 실행이 그렇습니다).
          *        넣었는데 목록이 비면(카메라를 지운 프레임 · 대기 뷰도 없음) 그 프레임은 판정하지 않고 지난 등급을 둔다(`LODViewSet::hasViewToMeasure`).
          */

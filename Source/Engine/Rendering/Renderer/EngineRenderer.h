@@ -136,6 +136,7 @@ namespace sw
         void                              flushSubmittedPackets() override;
         void                              waitRenderThreadIdle( RHIWaitIdleReason reason ) override;
         void                              submitFrame( RealSeconds renderDeltaTime, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, FrameDrawMode drawMode ) override;
+        void                              onGameStepEnded( Scene& activeScene ) override;
         [[nodiscard]] bool                hasPendingBackendChange() const override;
         [[nodiscard]] BackendChangeResult applyPendingBackendChange() override;
         void                              resetViewTargets() override;

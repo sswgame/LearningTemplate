@@ -77,6 +77,11 @@ namespace sw
         return _owner.getRenderFlags()._bCastShadow;
     }
 
+    bool SkeletalMeshComponent::LODClient::shouldUpdateBonesWhenNotRendered() const
+    {
+        return _owner.shouldUpdateBonesWhenNotRendered();
+    }
+
     const SkeletonBoneLOD* SkeletalMeshComponent::LODClient::findBoneLOD() const
     {
         return _owner.findBoneLOD();

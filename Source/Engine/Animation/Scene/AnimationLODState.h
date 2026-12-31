@@ -2,7 +2,7 @@
  * @file AnimationLODState.h
  * @brief 애니메이션 LOD — 뷰(카메라 절두체) 가시성 · 화면 크기별 갱신 주기(URO) · 본 LOD · 중요도 예산(언리얼 Animation Budget Allocator)의 데이터와 식입니다.
  * @details 판정은 `AnimationSubsystem::LODBudget::update` 가 게임 스레드에서 프레임마다 한 번 합니다. 뷰는 엔진 루프가 주 시점 + 추가 뷰(화면 사각형 · 렌더 텍스처)로
- *          넣습니다(`AnimationSubsystem::setLODViews`). 표(단계 · 예산)는 데이터(`engine/animation/animation_lod.xml`)입니다.
+ *          넣습니다(`AnimationSubsystem::setLODViews` — 배속 프레임은 게임 걸음마다). 표(단계 · 예산)는 데이터(`engine/animation/animation_lod.xml`)입니다.
  *          등급(`AnimationLODState::_lodGrade`)은 한 축이다 — 주기 단계와 예산이 정하고, 그래프 레이어 · 블렌드 스페이스 · 리그 노드(IK · 룩앳 · 스프링 본)가
  *          데이터의 `max_lod` 로 그 등급에서 꺼진다(`AnimationLODFade` 로 잇는다).
  */
@@ -206,6 +206,11 @@ namespace sw
         virtual uint32 getSignificanceFramePeriod() const { return 1; }
         /** @brief 화면 밖에서도 그림자가 화면에 드리워질 수 있는 것(불투명 메시)이면 true 입니다. 그 유닛은 보이는 것으로 칩니다. */
         virtual bool isShadowCaster() const { return false; }
+        /**
+         * @brief 그려지지 않아도 본을 갱신하는 판정 유닛(히트박스 · 소켓 · 래그돌)이면 true 입니다. 판정은 호스트가 정하는 뷰(`LODView::_bHostDriven`)를 세지 않습니다.
+         * @details 화면 밖에서도 프레임마다 포즈가 있어 그 뷰가 더 요구할 것이 없다. 세면 CCTV 가 그리는 프레임에만 주기가 달라져 포즈와 히트박스가 실제 시간을 따라 갈린다.
+         */
+        virtual bool shouldUpdateBonesWhenNotRendered() const { return false; }
         /** @brief 이번 프레임의 판정을 받습니다(워커). 제 상태에만 씁니다. */
         virtual void applyAnimationLOD( const AnimationLODState& state ) = 0;
     };
