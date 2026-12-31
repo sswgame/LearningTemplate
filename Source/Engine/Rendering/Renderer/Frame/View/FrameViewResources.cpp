@@ -6,6 +6,7 @@
 
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewResources.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Log/LogOnce.h"
@@ -13,7 +14,6 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
@@ -42,7 +42,6 @@
 
 namespace sw
 {
-    // 줄 밖에 둔다: 새 값과 맞바꾸면 직렬 명령 목록(`unique_ptr<IRHICommandList>`)의 소멸자가 돌아, 헤더만 읽는 TU 에서는 형식이 완전하지 않다.
     void FrameViewTarget::resetState()
     {
         static_cast<FrameViewState&>( *this ) = FrameViewState{};
@@ -102,6 +101,13 @@ namespace sw
                     outListWritten[outputIndex] = SW_TRUE;
                 }
                 setFlag( pass._resolvedDepthIndex, outListWritten );
+            }
+
+            /** @brief 선언한 첨부 @p attachmentIndex 가 남은 출력을 다시 읽는 패스(`RenderPassTypeInfo::getCacheInputs`)의 출력이면 true 입니다. 첨부를 만들 때만 묻는다. */
+            static bool isCachedPassOutput( const RenderPipelineDesc& pipelineDesc, uint32 attachmentIndex )
+            {
+                return ContainerUtil::containsIf( pipelineDesc._listPass, [attachmentIndex]( const RenderGraphPassDesc& pass )
+                { return RenderPassTypeInfo::find( pass._type ).getCacheInputs() != RenderPassCacheInputs::None && VectorUtil::contains( pass._listResolvedOutputIndex, attachmentIndex ); } );
             }
 
             /** @brief 패스의 원본(SourceColor 입력)입니다. 없으면 nullptr 입니다(꺼지면 원본을 가리키는 타입은 로드가 막는다). */
@@ -469,6 +475,7 @@ namespace sw
 
     bool FrameViewResources::makeAttachments( FrameViewTarget& view, const RenderGraphAliasPlan& aliasPlan )
     {
+        using Internal                = FrameViewResourcesInternal;
         TransientAttachmentPool& pool = view._transientPool;
         // 새 풀의 첫 묶음만 힙에 겹쳐 놓는다 — 힙 하나의 자리는 한 번에 정해진다. 뒤에 처음 도는 패스의 출력은 자기 텍스처다.
         const bool bNewPool = pool.isEmpty();
@@ -502,8 +509,10 @@ namespace sw
                 const bool   bSkyClouds = role == EngineTextureRole::SkyClouds;
                 const uint32 divisor    = bSkyClouds ? view._skyCloudResolutionDivisor : attachment._resolutionDivisor;
                 SW_ASSERT( divisor > 0 );
-                const bool bCompute   = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getDesc()._listPass, attachment._name, _pDevice->supportsNativeBindlessSampling() );
-                const bool bShareable = name != AttachmentNames::getBuiltin()._sceneDepth; // 장면 깊이는 다음 프레임의 깊이 기록이 읽는다
+                const bool bCompute = RenderGraphPassDesc::isUnorderedAccessAttachment( _pipeline.getDesc()._listPass, attachment._name, _pDevice->supportsNativeBindlessSampling() );
+                // 프레임을 넘어 읽는 첨부는 다른 뷰와 나누지 않는다 — 장면 깊이(다음 프레임의 깊이 기록)와 남은 출력을 다시 읽는 패스의 출력(대기 LUT — 나누면 뒤 뷰가 덮어 뷰마다 매 프레임 다시 굽는다).
+                const bool bKeptAcrossFrames = name == AttachmentNames::getBuiltin()._sceneDepth || Internal::isCachedPassOutput( pipelineDesc, static_cast<uint32>( attachmentIndex ) );
+                const bool bShareable        = bKeptAcrossFrames == false;
                 // 한 렌더 패스 묶음 안에서만 사는 첨부는 타일 GPU 에서 메모리 없는 텍스처다(별칭 계획은 이 첨부를 넣지 않았다, `FrameGraphExecutor::rebuildTransientAliasPlan`).
                 const bool bCaptured   = view._captureSerial != 0; // 되읽을 그림이라 메모리에 남아야 한다
                 const bool bMemoryless = attachment.isMemoryless( _pDevice->getCapabilities()._bLazilyAllocatedMemory != SW_FALSE ) && bShadowAtlas == false && bSkyClouds == false &&
@@ -599,7 +608,8 @@ namespace sw
         const bool bRefractionHidden = isHiddenType( RenderPassVisibility::Refraction );
         // 남은 출력을 다시 읽는 패스(대기 LUT) — 읽는 값이 지난번과 같으면 패스는 기록하지 않고(빠진 패스 목록) 첨부는 도는 패스처럼 쥐어 읽는 쪽이 남은 내용을 건다.
         // 칸은 패스마다 읽고 바로 내린다. 아래에서 돌거나 다시 읽힌 패스만 올린다.
-        const RenderPassCacheInputs unchangedInputs = pool.hasSharedPool() ? RenderPassCacheInputs::None : view._skyCache.findUnchangedInputs( sceneState._skyLUTInputs, viewProj ); // 나눠 쓰는 풀은 다른 뷰가 같은 텍스처에 굽는다
+        // 추가 뷰도 같다 — 이 패스들의 출력은 다른 뷰와 나누지 않는다(`makeAttachments`).
+        const RenderPassCacheInputs unchangedInputs = view._skyCache.findUnchangedInputs( sceneState._skyLUTInputs, viewProj );
         view._skyCache.markCloudFarChange( sceneState._cloudFarInputs );
         vector<uint8>& listCacheValid = view._skyCache._listPassValid;
         if ( listCacheValid.size() != listPass.size() )
@@ -607,19 +617,17 @@ namespace sw
         // 뒤에서부터 본다 — 패스가 돌지는 뒤의 패스가 그 출력을 읽는지로 정해진다(읽는 쪽은 늘 쓰는 쪽보다 뒤에 선언한다).
         for ( size_t passIndex = listPass.size(); passIndex-- > 0; )
         {
-            const RenderGraphPassDesc&  pass        = listPass[passIndex];
-            const RenderPassTypeInfo&   info        = RenderPassTypeInfo::find( pass._type );
-            const RenderPassCacheInputs cacheInputs = info.getCacheInputs();
-            // 나눠 쓰는 풀(추가 뷰)은 맵을 남기지 못해 매번 구워야 한다 — 그 뷰는 굽지 않고 구름 패스가 끝까지 걷는다.
-            const bool bNeverCached   = cacheInputs == RenderPassCacheInputs::CloudLayer && pool.hasSharedPool();
-            const bool bEffectOff     = bNeverCached || Internal::isPassEnabledInView( pass, view._settings, _frameSettings, sceneState, bMotionStill ) == false;
-            const bool bTypeHidden    = bEffectOff == false && isHiddenType( info.getRequiredVisibleBatches() );
-            const bool bTransparent   = info.usesTransparentBatch();
-            const bool bSkipCopies    = bTransparent && sceneState._bRefractionBatches == SW_FALSE;
-            const bool bSameInputs    = cacheInputs == RenderPassCacheInputs::CloudLayer ? view._skyCache._cloudFarPendingSlices == 0 : cacheInputs <= unchangedInputs;
-            const bool bHadOutput     = listCacheValid[passIndex] == SW_TRUE;
-            const bool bCacheValid    = listCacheValid[passIndex] == SW_TRUE && cacheInputs != RenderPassCacheInputs::None && bSameInputs;
-            listCacheValid[passIndex] = SW_FALSE;
+            const RenderGraphPassDesc&  pass         = listPass[passIndex];
+            const RenderPassTypeInfo&   info         = RenderPassTypeInfo::find( pass._type );
+            const RenderPassCacheInputs cacheInputs  = info.getCacheInputs();
+            const bool                  bEffectOff   = Internal::isPassEnabledInView( pass, view._settings, _frameSettings, sceneState, bMotionStill ) == false;
+            const bool                  bTypeHidden  = bEffectOff == false && isHiddenType( info.getRequiredVisibleBatches() );
+            const bool                  bTransparent = info.usesTransparentBatch();
+            const bool                  bSkipCopies  = bTransparent && sceneState._bRefractionBatches == SW_FALSE;
+            const bool                  bSameInputs  = cacheInputs == RenderPassCacheInputs::CloudLayer ? view._skyCache._cloudFarPendingSlices == 0 : cacheInputs <= unchangedInputs;
+            const bool                  bHadOutput   = listCacheValid[passIndex] == SW_TRUE;
+            const bool                  bCacheValid  = listCacheValid[passIndex] == SW_TRUE && cacheInputs != RenderPassCacheInputs::None && bSameInputs;
+            listCacheValid[passIndex]                = SW_FALSE;
             if ( pass._bSelectable == SW_FALSE )
             {
                 // 비활성인 덧그리는 패스는 출력이 그대로라 입력을 필요로 하지 않는다 — 그것만 읽는 사본이 아래에서 빠진다.
@@ -702,8 +710,6 @@ namespace sw
             Internal::addWrites( pass, _listScratchWrittenAttachment );
         }
         // 구웠거나 남은 내용을 읽은 패스만 이번 값으로 맞다. 빠진 패스의 첨부는 곧 놓일 수 있어 칸이 내린 채다(다시 켜지는 프레임에 굽는다).
-        if ( pool.hasSharedPool() )
-            listCacheValid.assign( listPass.size(), SW_FALSE );
         view._skyCache.rememberInputs( sceneState._skyLUTInputs, viewProj, sceneState._cloudFarInputs );
         // 첨부는 도는 패스가 쓸 때만 있다 — 패스의 종류 · 실행 방식을 가리지 않는다. 아무 패스도 쓰지 않은 첨부는 읽는 쪽이 걸지 않는다(`FrameGraphExecutor::registerPassTexture`).
         // 빠진 패스의 출력은 이어서 오래(`TransientAttachmentPool::kIdleFramesBeforeRelease`) 빠져 있으면 놓는다. 놓은 GPU 자원은 백엔드 해제 큐가 앞 프레임들이 끝난 뒤에 지운다.
@@ -761,7 +767,6 @@ namespace sw
     {
         releaseViewTransients( view );
         releaseViewDrawInputs( view );
-        view._commandList.reset();
         view._output.releaseTexture();
     }
 

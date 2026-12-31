@@ -186,9 +186,8 @@ namespace sw
             _state._gpuScene.releaseGPU( _pDevice );
         _state._gpuScene.clear();
 
-        // 추가 뷰는 통째로 해제한다(빌린 렌더 텍스처, 컬링 상수 버퍼, 리스트). 주 시점의 리스트도 이 디바이스의 것이다.
+        // 추가 뷰는 통째로 해제한다(빌린 렌더 텍스처, 컬링 상수 버퍼).
         releaseExtraViews();
-        _state.getMainView()._commandList.reset();
         releaseTransientResources();
         releasePassResources();
         _psoManager.release(); // 빌더 스레드가 디바이스를 쓴다 — 놓기 전에 합류한다

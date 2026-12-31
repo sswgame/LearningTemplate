@@ -12,6 +12,7 @@
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameAutoExposure.h"
 #include "Engine/Rendering/Renderer/Frame/PostProcess/FrameUpscale.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/SharedTransientTexturePool.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewCapture.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewResources.h"
 #include "Engine/Rendering/Renderer/Frame/View/FrameViewTarget.h"
@@ -551,6 +552,47 @@ SW_TEST_CASE( FrameViewResourcesTest, SkyLUTsBakeOnlyWhenInputsChange )
     SW_EXPECT_EQUAL( fixture.selectSkyLUTBakeCount( sceneState ), 0u );
     sceneState._bSkyAtmosphere = SW_TRUE;
     SW_EXPECT_EQUAL( fixture.selectSkyLUTBakeCount( sceneState ), firstBaked );
+}
+
+/**
+ * @brief [FrameViewResourcesTest] 첨부 텍스처를 나눠 쓰는 추가 뷰들도 대기 LUT 를 뷰마다 한 번만 굽는다 — LUT 는 자기 텍스처라 다른 뷰가 덮지 않고, 다시 읽지 않는 첨부(G버퍼)는 그대로 나눈다
+ * @details 변이: `makeAttachments` 가 캐시하는 패스의 출력도 나누게 하면 두 뷰의 LUT 텍스처가 같아져 진다. 나눠 쓰는 풀이면 늘 굽게 하면 둘째 프레임의 굽는 수가 0 이 아니어서 진다.
+ */
+SW_TEST_CASE( FrameViewResourcesTest, SharedPoolViewsKeepTheirSkyLUTs )
+{
+    SharedTransientTexturePool sharedPool;
+    ViewSelectionFixture       fixture;
+    SW_REQUIRE_TRUE( fixture.load() );
+    FrameViewTarget otherView;
+    otherView._transientPool.setSize( 64, 64, 64, 64 );
+    otherView._shadowMapResolution       = fixture._view._shadowMapResolution;
+    otherView._skyCloudResolutionDivisor = fixture._view._skyCloudResolutionDivisor;
+    fixture._view._transientPool.setSharedPool( &sharedPool );
+    otherView._transientPool.setSharedPool( &sharedPool );
+
+    FrameViewResources::ViewPassSceneState sceneState{};
+    sceneState._bSky                           = SW_TRUE;
+    sceneState._bSkyAtmosphere                 = SW_TRUE;
+    sceneState._skyLUTInputs._arrAtmosphere[0] = float4{ 0.0058f, 0.0135f, 0.0331f, 1.0f };
+    sceneState._skyLUTInputs._toLight          = float4{ 0.0f, -1.0f, 0.0f, 0.0f };
+    const float4x4 otherViewProj               = float4x4::makeRotationY( 1.0f );
+    const auto     selectOther                 = [&]
+    { return fixture._viewResources.applyViewPassSelection( otherView, otherViewProj, sceneState, fixture._aliasPlan, {} )._skyLUTBakedCount; };
+
+    SW_EXPECT_TRUE( fixture.selectSkyLUTBakeCount( sceneState ) >= 3u );
+    SW_EXPECT_TRUE( selectOther() >= 3u );
+    SW_EXPECT_EQUAL( fixture.selectSkyLUTBakeCount( sceneState ), 0u ); // 사이에 다른 뷰가 구웠어도 이 뷰의 것은 남아 있다
+    SW_EXPECT_EQUAL( selectOther(), 0u );
+
+    const auto isSameTexture = [&]( const utf8* pName )
+    {
+        const hashed_string name{ pName };
+        return fixture._view._transientPool.find( name )._texture == otherView._transientPool.find( name )._texture;
+    };
+    SW_EXPECT_FALSE( isSameTexture( "SkyTransmittanceLUT" ) );
+    SW_EXPECT_FALSE( isSameTexture( "SkyViewLUT" ) );
+    SW_EXPECT_TRUE( isSameTexture( "GBufferAlbedo" ) );
+    fixture._viewResources.releaseViewTransients( otherView );
 }
 
 /**
