@@ -129,6 +129,19 @@ SW_TEST_CASE( BehaviorTreeVariantTest, SubTreeExpandsAndSlotsFill )
     SW_EXPECT_EQUAL( 1, slotFlags.getFlag( sw::test::TestRunner::declareTestFlag( "fought" ) ) );
 }
 
+/** @brief [BehaviorTreeVariantTest] 잎과 `<SubTree tree>` 아래에 적은 노드는 돌지 않으므로 읽기 오류다. 결함: `<SubTree tree>` 는 펼친 트리만 읽고 적힌 자식을 말없이 버렸다 */
+SW_TEST_CASE( BehaviorTreeVariantTest, LeavesRefuseChildNodes )
+{
+    XTestUtil::declareFlags();
+    SW_EXPECT_LOG( "Xml.UnknownElement" );
+    test::MapDataInheritanceSource source;
+    source.add( "rest.bt.xml", R"(<BehaviorTree><Action task="flag.set" flag="rested"/></BehaviorTree>)" );
+    BehaviorTreeAsset leaf;
+    SW_EXPECT_FALSE( BehaviorTreeAssetTestAccess::loadFromDetachedText( leaf, R"(<BehaviorTree><Wait duration="1"><Action task="flag.set" flag="rested"/></Wait></BehaviorTree>)", "leaf.bt.xml", source ) );
+    BehaviorTreeAsset subTree;
+    SW_EXPECT_FALSE( BehaviorTreeAssetTestAccess::loadFromDetachedText( subTree, R"(<BehaviorTree><SubTree tree="rest.bt.xml"><Wait duration="1"/></SubTree></BehaviorTree>)", "subtree.bt.xml", source ) );
+}
+
 /**
  * @brief [BehaviorTreeVariantTest] 종류마다 읽고 쓰는 칸 구조체는 종류 목록의 칸에서 온다 — 시간 칸을 쓰는 셋은 같은 구조체, 칸이 없는 종류는 빈 구조체
  * @details 변이: `BehaviorNodeType` 열거자 값의 칸 구조체가 바뀌면 그 종류의 칸을 찾지 못한다.

@@ -17,7 +17,7 @@ namespace sw
 
     XMLElementReadResult LaneBattleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        auto [rules, bRulesRead] = root.readProperties<LaneRulesDef>( context );
+        auto [rules, bRulesRead] = root.readProperties<LaneRulesDef>( context, &XMLFields::isChildReadByCaller );
         if ( bRulesRead == false )
             return XMLElementReadResult::makeFailed();
         _rules = rules;

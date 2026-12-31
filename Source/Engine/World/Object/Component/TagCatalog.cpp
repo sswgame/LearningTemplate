@@ -63,7 +63,7 @@ namespace sw
                 context.addError( "TagCatalog.UnknownElement", "unknown element <%#> (only <Tag name=\"...\">)", child.getName() );
                 continue;
             }
-            auto [params, bParamsRead] = XMLFields::readProperties<TagCatalogEntryParams>( child, context );
+            auto [params, bParamsRead] = XMLFields::readProperties<TagCatalogEntryParams>( child, context, nullptr, &XMLFields::isChildReadByCaller );
             if ( bParamsRead == false )
                 continue;
             if ( params._name.empty() || string_view( params._name ).find( '.' ) != string_view::npos )

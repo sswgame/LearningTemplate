@@ -1,9 +1,10 @@
-// StatBlockTest — 속성 읽기(`readAttributes`)는 모든 속성이 유한한 숫자여야 한다.
+// StatBlockTest — 속성 읽기(`XMLFields`)는 모든 속성이 유한한 숫자여야 한다.
 #define SW_TEST_INTERNAL // 읽기 검증에 엔진의 타입 표를 넘긴다
 #include "pch.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 
@@ -22,9 +23,9 @@ SW_TEST_CASE( StatBlockTest, ReadAttributesAddsEveryAttribute )
 {
     XMLDocument document;
     SW_REQUIRE_TRUE( document.parse( R"(<Cost gold="10" wood="-2.5"/>)" ) );
-    StatBlock         stats;
     ValidationContext context( "test" );
-    SW_EXPECT_TRUE( stats.readAttributes( document.getRoot( "Cost" ), context ) );
+    const auto [stats, bRead] = XMLFields::readProperties<StatBlock>( document.getRoot( "Cost" ), context );
+    SW_EXPECT_TRUE( bRead );
     SW_EXPECT_FALSE( context.hasError() );
     SW_EXPECT_EQUAL( size_t( 2 ), stats.getCount() );
     SW_EXPECT_EQUAL( 10.0f, stats.getValue( hashed_string( "gold" ) ) );
@@ -37,9 +38,9 @@ SW_TEST_CASE( StatBlockTest, ReadAttributesRejectsNonNumbers )
     SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     XMLDocument document;
     SW_REQUIRE_TRUE( document.parse( R"(<Cost gold="1O" wood="inf" stone="3"/>)" ) );
-    StatBlock         stats;
     ValidationContext context( "test" );
-    SW_EXPECT_FALSE( stats.readAttributes( document.getRoot( "Cost" ), context ) );
+    const auto [stats, bRead] = XMLFields::readProperties<StatBlock>( document.getRoot( "Cost" ), context );
+    SW_EXPECT_FALSE( bRead );
     SW_EXPECT_EQUAL( 2u, ValidationContextTestAccess::countWithLogID( context, "XMLFields.ValueUnreadable" ) );
     (void)context.report();
     SW_EXPECT_EQUAL( size_t( 1 ), stats.getCount() );

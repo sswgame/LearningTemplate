@@ -22,7 +22,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0, Required )
+        PROPERTY( Min = 0, Required, InheritKey )
         int32 _belowAge{ 0 };
         PROPERTY()
         int32 _maxValue{ 0 };

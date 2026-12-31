@@ -127,13 +127,18 @@ namespace sw
                 return true;
             }
 
-            /** @brief `<PrefabInstance>` 원소들(@p parent 의 자식)을 읽어 끝에 더합니다. 안에 둔 `<PrefabInstance>` 는 그 노드에 붙는 노드입니다. */
+            /** @brief `<PrefabInstance>` 가 받는 자식 원소 이름이면 true 입니다(붙은 노드 · 덮어쓰기). 이름으로 골라 읽으므로 읽기가 다른 이름을 알리게 한다. */
+            static bool isNodeChildName( const utf8* pName ) { return XMLNode::isSameName( pName, kNestedInstance ) || XMLNode::isSameName( pName, PrefabOverrides::kRootName ); }
+            /** @brief 루트 `<Prefab>` 이 받는 자식 원소 이름이면 true 입니다. */
+            static bool isRootChildName( const utf8* pName ) { return isNodeChildName( pName ) || XMLNode::isSameName( pName, kGameObject ); }
+
+            /** @brief `<PrefabInstance>` 원소들(@p parent 의 자식)을 읽어 끝에 더합니다.안에 둔 `<PrefabInstance>` 는 그 노드에 붙는 노드입니다. */
             [[nodiscard]] static bool readNodesFromXML( const XMLNode& parent, int32 parentIndex, vector<PrefabInstanceNode>& inoutListNode, ValidationContext& context )
             {
                 for ( const XMLNode element : parent.children( kNestedInstance ) )
                 {
-                    auto [params, bParamsRead] = XMLFields::readProperties<PrefabInstanceParams>( element, context );
-                    if ( bParamsRead == false )
+                    auto [params, bParamsRead] = XMLFields::readProperties<PrefabInstanceParams>( element, context, nullptr, &isNodeChildName );
+                    if ( bParamsRead == false || element.reportRepeatedChild( PrefabOverrides::kRootName, context ) == false )
                         return false;
                     PrefabInstanceNode node{};
                     node._name        = std::move( params._name );
@@ -543,8 +548,9 @@ namespace sw
         // 루트 칸과 배치 노드의 판정은 문맥 하나에 적고 둘을 다 읽은 자리에서 낸다.
         ValidationContext          context( sourceName );
         vector<PrefabInstanceNode> listNode;
-        auto [rootParams, bRootRead] = XMLFields::readProperties<PrefabRootParams>( root, context );
-        const bool bNodesRead        = bRootRead && PrefabAssetInternal::readNodesFromXML( root, constant::InvalidIndex::kInt32, listNode, context ) &&
+        auto [rootParams, bRootRead] = XMLFields::readProperties<PrefabRootParams>( root, context, nullptr, &PrefabAssetInternal::isRootChildName );
+        const bool bRootOnce         = root.reportRepeatedChild( PrefabAssetInternal::kGameObject, context ) && root.reportRepeatedChild( PrefabOverrides::kRootName, context );
+        const bool bNodesRead        = bRootRead && bRootOnce && PrefabAssetInternal::readNodesFromXML( root, constant::InvalidIndex::kInt32, listNode, context ) &&
                                        PrefabAssetInternal::isEveryNodeWellFormed( listNode, sourceName );
         (void)context.report();
         if ( bNodesRead == false )

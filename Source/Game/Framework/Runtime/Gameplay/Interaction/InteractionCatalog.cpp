@@ -25,13 +25,6 @@ namespace sw
             static bool isStepField( const utf8* pName ) { return XMLFields::isFieldName<InteractionStepDef>( pName ); }
             static bool isInteractionField( const utf8* pName ) { return XMLFields::isFieldName<InteractionDef>( pName ); }
 
-            /** @brief 단계 속성(mode, prompt, montage, duration, presses, decay, maxParticipants, pairedAnimation, interactorRole, interactableRole)을 읽습니다. 빠진 속성은 @p inoutStep 의 값을 그대로 둡니다. */
-            [[nodiscard]] static bool readStep( const XMLNode& node, InteractionStepDef& inoutStep, ValidationContext& context, XMLFields::AcceptAttributeFunction pfnOtherField )
-            {
-                // 칸은 InteractionStepDef 의 PROPERTY(적지 않은 칸은 @p inoutStep 의 값 그대로).
-                return XMLFields::overlayProperties( node, inoutStep, context, pfnOtherField );
-            }
-
             /** @brief 반응 단계의 때 범위는 뒤집히지 않아야 하고, 페어드 애니메이션을 쓰는 단계는 두 역할이 있어야 하고, 몽타주와 함께 쓰지 않습니다(둘 다 하는 쪽의 애니메이터를 재생한다). */
             [[nodiscard]] static bool validateStep( const InteractionStepDef& step, const hashed_string& interactionID, ValidationContext& context )
             {
@@ -66,7 +59,7 @@ namespace sw
                 bool readStepElement( const XMLNode& node, ValidationContext& context )
                 {
                     InteractionStepDef step  = _rootStep;
-                    const bool         bRead = readStep( node, step, context, nullptr );
+                    const bool         bRead = XMLFields::overlayProperties( node, step, context );
                     _def._listStep.push_back( step );
                     return bRead;
                 }
@@ -111,10 +104,10 @@ namespace sw
     {
         using Internal = InteractionCatalogInternal;
         // 적지 않은 칸은 InteractionDef 의 초기값이다. 각은 도로 적는다(`Radians`). 범위 밖 값은 자르지 않고 오류다(PROPERTY 가 본다).
-        auto [def, bValid] = XMLFields::readProperties<InteractionDef>( node, context, &Internal::isStepField );
+        auto [def, bValid] = XMLFields::readProperties<InteractionDef>( node, context, &Internal::isStepField, &XMLFields::isChildReadByCaller );
 
         InteractionStepDef rootStep;
-        bValid = Internal::readStep( node, rootStep, context, &Internal::isInteractionField ) && bValid;
+        bValid = XMLFields::overlayProperties( node, rootStep, context, &Internal::isInteractionField, &XMLFields::isChildReadByCaller ) && bValid;
 
         using Element                          = XMLCatalogElement<Internal::InteractionReader>;
         static constexpr Element kArrElement[] = {

@@ -54,7 +54,7 @@ namespace sw
 
     bool LawCatalog::loadPursuit( const XMLNode& node, ValidationContext& context )
     {
-        auto [def, bValid] = GameDataXML::readLeafDef<LawPursuitDef>( node, context );
+        auto [def, bValid] = GameDataXML::readDef<LawPursuitDef>( node, context );
         if ( bValid && VectorUtil::findBy<&LawPursuitDef::_level>( _listPursuit, def._level ) != nullptr )
         {
             context.addError( "LawCatalog.DuplicatePursuit", "<Pursuit level=\"%#\"> is written twice", def._level );
@@ -78,7 +78,7 @@ namespace sw
 
     XMLElementReadResult LawCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        auto [rootDef, bRootDefRead] = root.readProperties<LawCatalogRootParams>( context );
+        auto [rootDef, bRootDefRead] = root.readProperties<LawCatalogRootParams>( context, &XMLFields::isChildReadByCaller );
         if ( bRootDefRead )
             _currency = rootDef._currency;
         using Element                          = XMLCatalogElement<LawCatalog>;

@@ -360,7 +360,7 @@ SW_TEST_CASE( AIPatternBrainTest, WalkDeltaStopsAtThePlayer )
 SW_TEST_CASE( AIPatternBrainTest, ReadXMLRejectsBrokenPatterns )
 {
     SW_EXPECT_LOG( "AIPatternDef.NoState" );
-    SW_EXPECT_LOG( "AIPatternDef.DuplicateState" );
+    SW_EXPECT_LOG( "XMLFields.RepeatedKey" );
     SW_EXPECT_LOG( "AIPatternDef.PhaseOrder" );
     SW_EXPECT_LOG( "AIPatternDef.AttackRepeatsSelf" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" ); // 상태가 없는 패턴의 start 는 가리킬 것도 없다

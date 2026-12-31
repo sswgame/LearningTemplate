@@ -42,7 +42,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         RespawnPolicyType _type{ RespawnPolicyType::LastCheckpoint };
         PROPERTY()
         bool _bRequestOnly{ false }; ///< 저절로 시도하지 않고 플레이어 요청(`PlayerChoice` 단계)으로만 쓴다 — MMO 의 "제자리에서 부활(비용)" 단추

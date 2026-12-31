@@ -150,14 +150,6 @@ namespace sw
         if ( weapon._name.empty() )
             weapon._name = pID;
         bValid = weapon.compileAccepts( context.getSourceLabel() ) && bValid;
-        // 방아쇠 하나에 줄 하나다 — 둘이면 어느 쪽이 걸리는지 줄 차례에 달린다
-        const size_t effectCount  = weapon._listTriggerEffect.size();
-        const bool   bSameTrigger = effectCount == 2 && weapon._listTriggerEffect[0]._trigger == weapon._listTriggerEffect[1]._trigger;
-        if ( effectCount > 2 || bSameTrigger )
-        {
-            context.addError( "Weapon.TriggerEffectRepeated", "weapon '%#' has more than one <TriggerEffect> for the same trigger", pID );
-            bValid = false;
-        }
         for ( const TriggerEffectDef& effect : weapon._listTriggerEffect )
         {
             // 패드가 아무 힘도 내지 않는 값이다. 끄려면 mode="Off" 로 적는다

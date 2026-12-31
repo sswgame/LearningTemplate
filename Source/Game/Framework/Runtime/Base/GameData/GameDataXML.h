@@ -102,59 +102,36 @@ namespace sw
                 return XMLFields::readProperties<TDef>( node, context );
             }
         }
-        /**
-         * @brief 자식 원소를 받는 곳이 없는 줄(잎)을 @p TDef 로 읽습니다 — `readDef` 에 더해, 칸이 아닌 자식 원소가 있으면 오류를 적고 결과를 무효로 합니다(`hasOnlyDefChildren`).
-         * @details 읽은 뒤 그 줄의 자식을 제 표로 읽는 곳(표가 모르는 자식을 알린다)만 `readDef` 를 쓴다. 손으로 읽는 줄이 `readDef` 만 부르고 자식을 보지 않으면 오타 난 자식 원소가 조용히 사라진다.
-         */
-        template <typename TDef>
-        [[nodiscard]] static PropertyReadResult<TDef> readLeafDef( const XMLNode& node, ValidationContext& context )
-        {
-            PropertyReadResult<TDef> result = readDef<TDef>( node, context );
-            result._bValid                  = hasOnlyDefChildren<TDef>( node, context ) && result._bValid;
-            return result;
-        }
         /** @brief 속성을 갖지 않는 루트 @p root 에 적힌 속성마다 오류(`Xml.UnknownAttribute`)를 적습니다. 오류는 `relayIssues` 처럼 @p source 의 경로를 단다. */
         static void reportRootAttributes( const XMLNode& root, const XMLSourceText& source, ValidationContext& context );
-        /** @brief `readDef` 의 다른 파일 판입니다. 오류는 `relayIssues` 처럼 @p source 의 경로를 단다. */
+        /**
+         * @brief `readDef` 의 다른 파일 판입니다. 오류는 `relayIssues` 처럼 @p source 의 경로를 단다.
+         * @param pfnOtherChild 줄의 자식 원소를 이어 읽는 곳만 밝힌다(`XMLFields::isChildReadByCaller`). 밝히지 않으면 칸이 아닌 자식은 오류다. 스스로 읽는 정의에는 쓰지 않는다(제 읽기가 자식을 본다).
+         */
         template <typename TDef>
-        [[nodiscard]] static PropertyReadResult<TDef> readDef( const XMLNode& node, const XMLSourceText& source, ValidationContext& context )
+        [[nodiscard]] static PropertyReadResult<TDef> readDef( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, XMLFields::AcceptAttributeFunction pfnOtherChild = nullptr )
         {
             PropertyReadResult<TDef> result{};
             (void)relayIssues( source, node, context, [&]( ValidationContext& issues )
             {
-                result = readDef<TDef>( node, issues );
-                return result._bValid;
-            } ); // 성공 여부는 result 에 있다
-            return result;
-        }
-        /** @brief `readLeafDef` 의 다른 파일 판입니다. 오류는 `relayIssues` 처럼 @p source 의 경로를 단다. */
-        template <typename TDef>
-        [[nodiscard]] static PropertyReadResult<TDef> readLeafDef( const XMLNode& node, const XMLSourceText& source, ValidationContext& context )
-        {
-            PropertyReadResult<TDef> result{};
-            (void)relayIssues( source, node, context, [&]( ValidationContext& issues )
-            {
-                result = readLeafDef<TDef>( node, issues );
+                result = pfnOtherChild != nullptr ? XMLFields::readProperties<TDef>( node, issues, nullptr, pfnOtherChild ) : readDef<TDef>( node, issues );
                 return result._bValid;
             } ); // 성공 여부는 result 에 있다
             return result;
         }
         /** @brief `XMLFields::overlayProperties`(적지 않은 칸은 @p inoutDef 의 지금 값을 둔다)의 다른 파일 판입니다. 오류는 `relayIssues` 처럼 @p source 의 경로를 단다. */
         template <typename TDef>
-        [[nodiscard]] static bool overlayProperties( const XMLNode& node, TDef& inoutDef, const XMLSourceText& source, ValidationContext& context )
+        [[nodiscard]] static bool overlayProperties( const XMLNode& node, TDef& inoutDef, const XMLSourceText& source, ValidationContext& context, XMLFields::AcceptAttributeFunction pfnOtherChild = nullptr )
         {
             return relayIssues( source, node, context, [&]( ValidationContext& issues )
-            { return XMLFields::overlayProperties( node, inoutDef, issues ); } );
+            { return XMLFields::overlayProperties( node, inoutDef, issues, nullptr, pfnOtherChild ); } );
         }
 
-        /**
-         * @brief 원소 하나를 스키마 @p TDef 로 읽어 카탈로그에 더합니다. 스키마 오류 · 칸이 아닌 자식 원소 · 겹친 id 면 더하지 않고 false 입니다(오타 하나가 앞 정의를 말없이 덮어쓰지 않게 한다).
-         * @details 줄은 여기서 카탈로그에 들어가 읽은 뒤 자식을 받는 곳이 없다 — 잎으로 읽는다(`readLeafDef`).
-         */
+        /** @brief 원소 하나를 스키마 @p TDef 로 읽어 카탈로그에 더합니다. 스키마 오류 · 칸이 아닌 자식 원소 · 겹친 id 면 더하지 않고 false 입니다(오타 하나가 앞 정의를 말없이 덮어쓰지 않게 한다). */
         template <typename TDef, typename TBase, auto TKeyMember>
         [[nodiscard]] static bool readInto( const XMLNode& node, ValidationContext& context, GameCatalog<TDef, TBase, TKeyMember>& outCatalog )
         {
-            auto [def, bValid] = readLeafDef<TDef>( node, context );
+            auto [def, bValid] = readDef<TDef>( node, context );
             if ( bValid == false )
                 return false;
             return addUnique( def, context, outCatalog );
@@ -220,11 +197,11 @@ namespace sw
             reportAddFailed( context, added.error() );
             return false;
         }
-        /** @brief 원소 하나를 스키마 @p TDef 로 읽어 목록에 더합니다. 스키마 오류나 칸이 아닌 자식 원소가 있으면 더하지 않고 false 입니다(잎으로 읽는다, `readLeafDef`). */
+        /** @brief 원소 하나를 스키마 @p TDef 로 읽어 목록에 더합니다. 스키마 오류나 칸이 아닌 자식 원소가 있으면 더하지 않고 false 입니다. */
         template <typename TDef>
         [[nodiscard]] static bool readInto( const XMLNode& node, ValidationContext& context, vector<TDef>& outList )
         {
-            auto [def, bValid] = readLeafDef<TDef>( node, context );
+            auto [def, bValid] = readDef<TDef>( node, context );
             if ( bValid == false )
                 return false;
             outList.push_back( std::move( def ) );
@@ -251,19 +228,6 @@ namespace sw
                 return entry.*TKeyMember;
             else
                 return entry;
-        }
-
-        /**
-         * @brief 정의 줄 @p node 에 @p TDef 의 칸이 아닌 자식 원소가 없으면 true 입니다. 있으면 하나마다 오류(`Xml.UnknownElement`)를 적습니다.
-         * @details 스키마 읽기(`XMLFields::readProperties`)는 속성과 자식 칸만 보아, 오타 난 자식 원소가 말없이 버려진다. 스스로 읽는 정의(`load` 멤버)는 제 읽기가 자식을 본다.
-         */
-        template <typename TDef>
-        [[nodiscard]] static bool hasOnlyDefChildren( const XMLNode& node, ValidationContext& context )
-        {
-            if constexpr ( XMLElementValueRead::HasOwnRead<TDef>::value )
-                return true;
-            else
-                return XMLFields::hasOnlyFieldChildren<TDef>( node, context );
         }
 
         /**

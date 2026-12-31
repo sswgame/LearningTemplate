@@ -343,7 +343,7 @@ namespace sw
         if ( root.isValid() == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "the pack manifest has no <ContentPack> root", sourceName } );
 
-        auto [head, bHeadRead] = XMLFields::readPropertiesAndReport<ContentPackParams>( root, sourceName );
+        auto [head, bHeadRead] = XMLFields::readPropertiesAndReport<ContentPackParams>( root, sourceName, nullptr, &XMLFields::isChildReadByCaller );
         if ( bHeadRead == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "the <ContentPack> root of the pack manifest takes only automationOnly=\"true|false\" and dlcAppID=\"<number>\"", sourceName } );
         ContentPackManifest manifest;

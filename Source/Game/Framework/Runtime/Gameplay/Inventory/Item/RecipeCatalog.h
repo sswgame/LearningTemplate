@@ -40,7 +40,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         TagID _tag{}; ///< 하위 태그의 아이템도 받는다
         PROPERTY( Min = 0 )
         int32 _minQuality{ 0 };

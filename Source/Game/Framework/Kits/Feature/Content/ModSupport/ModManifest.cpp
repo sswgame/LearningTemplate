@@ -157,7 +157,7 @@ namespace sw
             }
 
             // 속성은 리플렉션 필수 칸이다 — 빠진 칸(XMLFields.RequiredFieldMissing) · 숫자가 아닌 글(XMLFields.ValueUnreadable) · 모르는 속성을 이름과 함께 알린다.
-            auto [rootDef, bRootDefRead] = XMLFields::readProperties<ModManifestRootDef>( root, context );
+            auto [rootDef, bRootDefRead] = XMLFields::readProperties<ModManifestRootDef>( root, context, nullptr, &XMLFields::isChildReadByCaller );
             if ( bRootDefRead == false )
                 return false;
             ModManifest manifest;

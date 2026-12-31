@@ -52,7 +52,8 @@ namespace sw
         PROPERTY( Required )
         string _name{};
         PROPERTY( Required )
-        FlagName  _flag{}; ///< 얻으면 켜는 플래그(다른 키트의 같은 id 와 겹치지 않게 `ability.<id>` 처럼 적는다)
+        FlagName _flag{}; ///< 얻으면 켜는 플래그(다른 키트의 같은 id 와 겹치지 않게 `ability.<id>` 처럼 적는다)
+        PROPERTY( Name = "Motor" )
         StatBlock _motor{};
     };
 

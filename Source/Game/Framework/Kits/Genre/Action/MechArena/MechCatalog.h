@@ -74,7 +74,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
         PROPERTY( Name = "weapon" )
         CatalogKey<WeaponDef> _weaponID{}; ///< Shot 일 때 `WeaponCatalog` 의 id
@@ -106,7 +106,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
         PROPERTY( XMLForm = Repeated, Name = "Weapon" )
         vector<MechWeaponSlotDef> _listWeapon{};

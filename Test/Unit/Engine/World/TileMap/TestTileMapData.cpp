@@ -231,10 +231,10 @@ SW_TEST_CASE( TileMapXMLTest, MissingOrNegativeSizeIsALoadError )
 }
 
 /**
- * @brief [TileMapXMLTest] 선언한 칸 수보다 많은 `<t>` 가 와도 그만큼만 읽는다
- * @details 손으로 고친 맵이나 크기를 줄이고 저장하다 만 파일이 이 모양이 된다.
+ * @brief [TileMapXMLTest] 선언한 칸 수보다 많은 `<t>` 는 읽기 오류다 — 배열 밖에 쓰지도, 넘친 줄을 조용히 버리지도 않는다
+ * @details 손으로 고친 맵이나 크기를 줄이고 저장하다 만 파일이 이 모양이 된다. 한 줄이라도 넘치면 앞의 칸들도 밀려 있기 쉽다.
  */
-SW_TEST_CASE( TileMapXMLTest, ExtraTilesBeyondTheDeclaredCountAreIgnored )
+SW_TEST_CASE( TileMapXMLTest, ExtraTilesBeyondTheDeclaredCountAreALoadError )
 {
     sw::string xml = "<TileMap width=\"2\" height=\"1\"><tiles>";
     for ( uint32 tileIndex = 0; tileIndex < 10; ++tileIndex )
@@ -243,12 +243,19 @@ SW_TEST_CASE( TileMapXMLTest, ExtraTilesBeyondTheDeclaredCountAreIgnored )
     }
     xml += "</tiles></TileMap>";
 
+    SW_EXPECT_LOG( "TileMap.TooManyTiles" );
+    SW_EXPECT_LOG( "TileMap.InvalidAttributes" );
     sw::TileMapData loaded;
-    SW_REQUIRE_TRUE( loaded.loadFromDetachedText( xml ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), loaded.getFlagLayer( sw::TileFlagLayer::Walkable ).size() );
-    SW_EXPECT_EQUAL( size_t( 2 ), loaded._listVisual.size() );
-    SW_EXPECT_EQUAL( uint32( 0 ), uint32( loaded.getFlagLayer( sw::TileFlagLayer::Walkable )[0] ) );
-    SW_EXPECT_EQUAL( uint32( 3 ), uint32( loaded._listVisual[1]._height ) );
+    SW_EXPECT_FALSE( loaded.loadFromDetachedText( xml ) );
+    SW_EXPECT_TRUE( loaded._listVisual.empty() );
+}
+
+/** @brief [TileMapXMLTest] 하나만 집어 읽는 자식(`<cells>`)을 두 번 적으면 읽기 오류다. 결함: 둘째 원소를 말없이 버렸다 */
+SW_TEST_CASE( TileMapXMLTest, RepeatedCellsAreALoadError )
+{
+    SW_EXPECT_LOG( "Xml.RepeatedElement" );
+    sw::TileMapData loaded;
+    SW_EXPECT_FALSE( loaded.loadFromDetachedText( R"(<TileMap width="1" height="1"><tileLayer><cells>0</cells><cells>0</cells></tileLayer></TileMap>)" ) );
 }
 
 /**

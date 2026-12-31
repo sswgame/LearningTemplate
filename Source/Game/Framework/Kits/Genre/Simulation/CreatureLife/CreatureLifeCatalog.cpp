@@ -19,7 +19,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         string _symbol{}; ///< 한 글자(`.` 제외)
         PROPERTY( Name = "object" )
         string _id{}; ///< 마을 오브젝트의 이름 — `CatalogKey<HabitatKeyParams>` 가 가리킨다. `empty` 나 빈 값은 빈 셀이다
@@ -191,8 +191,8 @@ namespace sw
 
     bool CreatureLifeCatalog::loadHabitat( const XMLNode& node, ValidationContext& context )
     {
-        auto [habitat, bValid] = XMLFields::readProperties<HabitatDef>( node, context );
-        // 속성은 위의 머리 읽기가 보았다 — 패턴 읽기는 자식만 본다.
+        auto [habitat, bValid] = XMLFields::readProperties<HabitatDef>( node, context, nullptr, &XMLFields::isChildReadByCaller );
+        // 속성은 위의 머리 읽기가 보았다 — 패턴 읽기는 자식만 본다(모르는 자식도 여기서 알린다).
         const auto [pattern, bPatternRead] = XMLFields::readProperties<HabitatPatternParams>( node, context, []( const utf8* )
         { return true; } );
         bValid                             = bValid && bPatternRead && CreatureLifeCatalogInternal::parsePattern( pattern, context, habitat._id.c_str(), habitat );

@@ -60,7 +60,7 @@ namespace sw
 
     XMLElementReadResult DispatchCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        auto [rootParams, bRootParamsRead] = root.readProperties<DispatchCatalogRootParams>( context );
+        auto [rootParams, bRootParamsRead] = root.readProperties<DispatchCatalogRootParams>( context, &XMLFields::isChildReadByCaller );
         if ( bRootParamsRead == false )
             return XMLElementReadResult::makeFailed();
         _params                                = rootParams;

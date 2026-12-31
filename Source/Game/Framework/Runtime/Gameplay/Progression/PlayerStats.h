@@ -62,7 +62,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _statID{}; ///< 문턱을 보는 통계 id
         PROPERTY( Min = 0.0 )
         float64 _threshold{ 0.0 };

@@ -24,7 +24,7 @@ namespace sw
 
     XMLElementReadResult BossRaidCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        auto [rules, bRulesRead] = root.readProperties<BossRaidRules>( context );
+        auto [rules, bRulesRead] = root.readProperties<BossRaidRules>( context, &XMLFields::isChildReadByCaller );
         if ( bRulesRead == false )
             return XMLElementReadResult::makeFailed();
         _rules = rules;

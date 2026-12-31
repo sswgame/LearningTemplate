@@ -90,7 +90,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         DefenseType _type{ DefenseType::Hit };
         PROPERTY( Min = 0.0 )
         float32 _shake{ 0.0f }; ///< 카메라 흔들림 크기(m)

@@ -111,7 +111,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         string _value{}; ///< 저장하고 비교하는 이름입니다.
         PROPERTY( Name = "text" )
         string _textKey{}; ///< 메뉴에 보일 로컬라이제이션 키(비면 `_value` 를 그대로 보입니다)
@@ -198,7 +198,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "setting", Required )
+        PROPERTY( Name = "setting", Required, InheritKey )
         hashed_string _settingID{};
         PROPERTY()
         string _value{};
@@ -210,7 +210,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _name{}; ///< 번들 설정(`graphics.quality`)의 선택지 이름입니다.
         PROPERTY( XMLForm = Repeated, Name = "Value" )
         vector<ScalabilityPresetValue> _listValue{};

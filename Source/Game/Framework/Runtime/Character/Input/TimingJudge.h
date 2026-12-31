@@ -20,7 +20,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _grade{};
         PROPERTY( Name = "early", Min = 0, Units = s )
         Duration _earlyWidth{ Duration::fromMilliseconds( 50 ) }; ///< 목표보다 이만큼 이르게까지

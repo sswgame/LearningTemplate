@@ -105,7 +105,7 @@ namespace sw
             /** @brief `<Weapon>` 하나를 읽어 @p fighter 에 더합니다. 오류면 false 이고 더하지 않습니다. 진입 기술이 이 캐릭터의 것인지는 참조 표가 본다. */
             [[nodiscard]] static bool readWeapon( const XMLNode& node, const XMLSourceText& source, ValidationContext& context, FighterDef& fighter )
             {
-                const auto [weapon, bWeaponRead] = GameDataXML::readLeafDef<FighterWeaponDef>( node, context );
+                const auto [weapon, bWeaponRead] = GameDataXML::readDef<FighterWeaponDef>( node, context );
                 if ( bWeaponRead == false )
                     return false;
                 const bool bStyle = weapon._switchMove.empty(); // 진입 기술이 없는 장비는 대전 앞에서 고르는 스타일이다
@@ -190,7 +190,7 @@ namespace sw
 
     XMLElementReadResult FighterCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        auto [params, bParamsRead] = root.readProperties<FighterCatalogRootParams>( context );
+        auto [params, bParamsRead] = root.readProperties<FighterCatalogRootParams>( context, &XMLFields::isChildReadByCaller );
         if ( bParamsRead == false )
             return XMLElementReadResult::makeFailed();
         InputCommandParser parser;
@@ -214,7 +214,7 @@ namespace sw
                 using Internal = FighterCatalogInternal;
                 // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
                 // 캐릭터 하나의 판정은 문맥에 적고 캐릭터를 끝내는 자리에서 낸다.
-                auto [fighter, bValid] = XMLFields::readProperties<FighterDef>( node, context );
+                auto [fighter, bValid] = XMLFields::readProperties<FighterDef>( node, context, nullptr, &XMLFields::isChildReadByCaller );
                 // 자식은 아래에서 손으로 읽는다 — 겹친 id 오류에 뒤 줄의 원문 줄 번호를 달려면 그 줄의 원소가 필요하다(`GameDataXML::addUnique`).
                 static constexpr const utf8* kArrChildName[] = { MoveCatalog::kMoveElement, "Weapon" };
                 bValid                                       = node.reportUnknownChildren( kArrChildName, context ) && bValid;

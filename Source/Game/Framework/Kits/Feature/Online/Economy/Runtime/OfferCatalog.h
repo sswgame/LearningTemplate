@@ -36,7 +36,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "store", Required )
+        PROPERTY( Name = "store", Required, InheritKey )
         string _storeName{};
         PROPERTY( Name = "id", Required )
         string _productID{};

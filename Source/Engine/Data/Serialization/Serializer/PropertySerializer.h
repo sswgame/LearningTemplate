@@ -177,14 +177,21 @@ namespace sw
             return false;
         }
 
+        /** @brief 칸이 목록 원소의 열쇠(`PROPERTY( InheritKey )`)이면 true 입니다. 글 목록 칸의 `InheritKey` 는 그 목록 안의 열쇠라 원소의 열쇠 칸이 아니다. */
+        static bool isListKey( const PropertyInfo& prop )
+        {
+            return prop._bIsContainer == SW_FALSE && prop._metadata->hasFlag( PropertyMetadataFlag::InheritKey );
+        }
+        /** @brief 목록 원소 형식 @p elementType 의 열쇠 칸입니다. 없으면 nullptr 입니다. `_base` 합치기와 겹친 줄 검사(`XMLFields`)가 함께 쓴다. */
+        [[nodiscard]] SW_API static const PropertyInfo* findListKey( const TypeInfo& elementType );
+
         /**
          * @brief 기본값을 빼는 쓰기(`SerializeWriteParams::withoutDefaults` · `PrefabOverrides::omitDefaultValues`)도 늘 쓰는 칸이면 true 입니다.
          * @details 필수 칸은 없으면 읽기 오류이고, 목록 원소의 열쇠 칸(`InheritKey`)은 `_base` 합치기가 글에서 찾는다. 접근자 칸은 다른 칸을 읽는 동안 값이 바뀔 수 있어, 빼면 다시 읽은 값이 기본값이라는 보장이 없다.
          */
         static bool isAlwaysWritten( const PropertyInfo& prop )
         {
-            const bool bListKey = prop._bIsContainer == SW_FALSE && prop._metadata->hasFlag( PropertyMetadataFlag::InheritKey );
-            return bListKey || prop.hasValueAccessor() || prop._metadata->hasFlag( PropertyMetadataFlag::Required );
+            return isListKey( prop ) || prop.hasValueAccessor() || prop._metadata->hasFlag( PropertyMetadataFlag::Required );
         }
 
         /**

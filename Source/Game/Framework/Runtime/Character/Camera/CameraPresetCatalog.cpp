@@ -434,7 +434,7 @@ namespace sw
 
     bool CameraPresetCatalog::loadPreset( const XMLNode& node, const XMLSourceText& source, ValidationContext& context )
     {
-        auto [head, bHeadRead] = XMLFields::readProperties<CameraPresetHeadParams>( node, context );
+        auto [head, bHeadRead] = XMLFields::readProperties<CameraPresetHeadParams>( node, context, nullptr, &XMLFields::isChildReadByCaller );
         if ( bHeadRead == false )
             return false;
         const utf8* const pID = head._id.c_str();

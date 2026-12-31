@@ -37,7 +37,7 @@ namespace sw
             template <typename TDef>
             const TDef* readKeyed( const XMLNode& node, ValidationContext& context, vector<TDef>& outList ) const
             {
-                const auto [def, bRead] = GameDataXML::readLeafDef<TDef>( node, context );
+                const auto [def, bRead] = GameDataXML::readDef<TDef>( node, context );
                 const bool bAdded       = bRead && GameDataXML::addUnique<&TDef::_id>( def, node, XMLSourceText{}, context, outList, _region._id.view() );
                 return bAdded ? &outList.back() : nullptr;
             }
@@ -137,7 +137,7 @@ namespace sw
     {
         // 속성은 리플렉션 칸이다 — 빠진 경계 · 일어설 자리는 XMLFields.RequiredFieldMissing, 깨진 `x,z` 는 XMLFields.ValueUnreadable 로 이름과 함께 알린다.
         // 이 지역의 결과는 글에 지역 id 를 단다(출처 이름은 파일이다).
-        PropertyReadResult<AdventureRegionDef> read   = XMLFields::readProperties<AdventureRegionDef>( node, context ); // 아래 람다가 잡으므로 구조적 바인딩으로 받지 않는다
+        PropertyReadResult<AdventureRegionDef> read   = XMLFields::readProperties<AdventureRegionDef>( node, context, nullptr, &XMLFields::isChildReadByCaller ); // 아래 람다가 잡으므로 구조적 바인딩으로 받지 않는다
         AdventureRegionDef&                    region = read._value;
         bool                                   bValid = read._bValid;
         const utf8* const                      pID    = region._id.c_str();

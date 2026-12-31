@@ -46,7 +46,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _name{};
         PROPERTY()
         int32 _order{ 0 };
@@ -58,7 +58,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _name{};
         PROPERTY()
         hashed_string _group{};
@@ -78,7 +78,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _name{};
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _rigidity{ 0.0f };
@@ -98,7 +98,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( InheritKey )
         hashed_string _name{};
         PROPERTY()
         float32 _value{ 0.0f };

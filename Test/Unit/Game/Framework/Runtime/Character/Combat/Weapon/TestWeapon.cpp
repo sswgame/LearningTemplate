@@ -582,7 +582,7 @@ SW_TEST_CASE( WeaponTest, TriggerEffectRowsReadPerTrigger )
 /** @brief [WeaponTest] 한 방아쇠에 `<TriggerEffect>` 줄이 둘이면 어느 쪽이 걸릴지 줄 차례에 달리므로 오류를 남기고 파일째 거절한다 */
 SW_TEST_CASE( WeaponTest, TriggerEffectRowsRefuseRepeats )
 {
-    SW_EXPECT_LOG( "Weapon.TriggerEffectRepeated" );
+    SW_EXPECT_LOG( "XMLFields.RepeatedKey" );
     SW_EXPECT_LOG( "Weapon.WeaponInvalidFieldsSkipped" );
     WeaponCatalog repeated;
     SW_EXPECT_FALSE( repeated.loadFromDetachedText( R"xml(<WeaponCatalog>

@@ -126,7 +126,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _name{};
         PROPERTY( Name = "min", Required )
         float32 _minScore{ 0.0f };

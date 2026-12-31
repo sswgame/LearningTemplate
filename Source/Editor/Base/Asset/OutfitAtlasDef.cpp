@@ -49,44 +49,6 @@ namespace sw::editor
     {
         struct OutfitAtlasDefInternal
         {
-            static OutfitAtlasMapDef readMap( const XMLNode& node, CharacterDataReader& reader )
-            {
-                OutfitAtlasMapDef outMap = reader.readProperties<OutfitAtlasMapDef>( node )._value; // 칸은 OutfitAtlasMapDef 의 PROPERTY — 오류는 읽개의 목록에 쌓인다
-                for ( const XMLNode child : node.children() )
-                {
-                    if ( child.isNamed( "Source" ) == false )
-                    {
-                        reader.reportUnknownElement( child );
-                        continue;
-                    }
-                    OutfitAtlasSourceDef source = reader.readProperties<OutfitAtlasSourceDef>( child )._value;
-                    outMap._listSource.push_back( std::move( source ) );
-                }
-                return outMap;
-            }
-
-            static OutfitAtlasDef readRoot( const XMLNode& root, CharacterDataReader& reader )
-            {
-                OutfitAtlasDef outDef = reader.readProperties<OutfitAtlasDef>( root )._value;
-                for ( const XMLNode child : root.children() )
-                {
-                    if ( child.isNamed( "Part" ) )
-                    {
-                        OutfitAtlasPartDef part = reader.readProperties<OutfitAtlasPartDef>( child )._value;
-                        outDef._listPart.push_back( std::move( part ) );
-                    }
-                    else if ( child.isNamed( "Map" ) )
-                    {
-                        outDef._listMap.push_back( readMap( child, reader ) );
-                    }
-                    else
-                    {
-                        reader.reportUnknownElement( child );
-                    }
-                }
-                return outDef;
-            }
-
             /** @brief 맵 이름이 옆 폴더의 파일 이름 하나로 쓸 수 있는 글이면 true 입니다(영숫자 · `_` · `-`). 구분자 · `.` 이 들면 파일이 옆 폴더 밖이나 하위 폴더로 간다. */
             static bool isValidMapName( string_view name )
             {
@@ -506,7 +468,7 @@ namespace sw::editor
             /** @brief 글 입구와 에셋 입구가 찾은 루트를 읽고 검사합니다(`CharacterDataReader::loadStaged` 의 읽기 함수). */
             static void readLoaded( OutfitAtlasDef& staged, const XMLNode& root, CharacterDataReader& reader )
             {
-                staged = readRoot( root, reader );
+                staged = reader.readProperties<OutfitAtlasDef>( root )._value; // 칸은 OutfitAtlasDef 의 PROPERTY — 오류는 읽개의 목록에 쌓인다
                 validateDef( staged, reader );
             }
 

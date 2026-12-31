@@ -94,7 +94,7 @@ namespace sw
         UnixMilliseconds _start{}; ///< 0 이상이고 끝보다 앞서야 하며 `LeaderboardDef::describeRuleErrors` 가 본다
         PROPERTY( Name = "endMs" )
         UnixMilliseconds _end{};
-        PROPERTY( Name = "id", Required, Min = 1 )
+        PROPERTY( Name = "id", Required, InheritKey, Min = 1 )
         uint32 _seasonID{ 0 }; ///< 1부터 시작하며 보드 안에서 유일하다
     };
 

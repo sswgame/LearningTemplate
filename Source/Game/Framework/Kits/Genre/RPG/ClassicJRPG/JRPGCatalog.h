@@ -101,7 +101,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "spell", Required )
+        PROPERTY( Name = "spell", Required, InheritKey )
         hashed_string _spellID{};
         PROPERTY( Min = 1 )
         int32 _level{ 1 };
@@ -241,7 +241,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "technique", Required )
+        PROPERTY( Name = "technique", Required, InheritKey )
         hashed_string _techniqueID{};
         PROPERTY( Min = 0 )
         int32 _proficiency{ 0 };

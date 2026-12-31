@@ -35,7 +35,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _name{};
         PROPERTY( Name = "min" )
         optional<int32> _minValue{}; ///< 적지 않으면 관계의 하한이다 — 범위 안인지는 읽기가 본다
@@ -47,7 +47,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
         PROPERTY( Name = "points", Required )
         int32 _points{ 0 };

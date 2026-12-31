@@ -62,6 +62,8 @@
   | JSON 의 이름 → 객체 표, 없을 수 있는 객체 | `map<string, TDef>` · `optional<TDef>`. 다른 읽기에 넘길 JSON 원문은 `RawJSONText` |
   | 적었는지가 뜻인 칸 | `optional<T>`. 실행 형식을 그대로 읽는 곳만 `PropertyWrittenSet` |
   | 한 원소를 구조체 둘이 읽음 | 서로의 `XMLFields::isFieldName<TOther>` 를 `pfnOtherSchema` 로 넘긴다 |
+  | 칸이 아닌 자식 원소를 부르는 쪽이 이어 읽음 | `pfnOtherChild` 로 `&XMLFields::isChildReadByCaller` 를 넘기고, 이어 읽는 쪽이 모르는 이름을 알린다. 넘기지 않으면 칸이 아닌 자식은 모두 오류(`Xml.UnknownElement`)다 |
+  | 되풀이하는 줄(`XMLForm = Repeated`)이 하나씩만 있어야 하는 id · 이름 | 줄 형식의 그 칸에 `InheritKey`. 겹치면 읽기 오류(`XMLFields.RepeatedKey`)라 카탈로그가 다시 검사하지 않는다 |
 
 - 새 XML 형식은 견본 한 줄을 `TestXMLFormatRoundTrip.cpp` 의 표에 더한다(읽고 쓴 꼴이 견본과 같고 다시 읽은 값이 같다). JSON 형식과 엔진 밖 모듈의 형식은 그 모듈의 테스트에서 `FormatRoundTripTestUtil` 에 모든 칸을 적은 견본을 넘긴다. 설정 표가 서기 전에 엔진 설정이 필요하면 `BakedEngineConfig::readSection<T>` 로 그 섹션만 읽는다.
 - 실행 상태 저장 · 복원(세이브 몫 · 리플레이 키 · 되감기 키 포함)은 값 형식의 `SW_DECLARE_STATE_IO()` + `serializeState( StateIO& io )` 하나다. 이름과 상관없이 상태 바이트 함수가 칸을 손으로 맞추면 린트 `code-patterns` `statePair` 가 막는다.

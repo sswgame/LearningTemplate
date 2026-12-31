@@ -177,7 +177,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
         PROPERTY()
         string _name{}; ///< 보여 줄 이름(적지 않으면 비어 있다)
@@ -232,7 +232,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         AsymmetricHorrorScoreAction _action{ AsymmetricHorrorScoreAction::Repair };
         PROPERTY( Required )
         hashed_string _category{};
@@ -246,7 +246,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
         PROPERTY( Required, Min = 0.0 )
         float32 _cap{ 0.0f }; ///< 0 이면 상한이 없다

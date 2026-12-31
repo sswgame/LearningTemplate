@@ -63,7 +63,7 @@ namespace sw
 
     bool RunMapInternal::readRules( const XMLDocument& document, const XMLNode& root, ValidationContext& context, RunMapRules& outSettings )
     {
-        auto [settings, bValid] = XMLFields::readProperties<RunMapRules>( root, context );
+        auto [settings, bValid] = XMLFields::readProperties<RunMapRules>( root, context, nullptr, &XMLFields::isChildReadByCaller );
         if ( bValid == false )
             return false; // 범위 밖 층 수(음수)로 아래 표를 만들면 터무니없는 크기를 할당한다
         /** 설정은 끝까지 읽혀야 바깥으로 나가므로 지역 값을 든 읽는 쪽을 둔다. */

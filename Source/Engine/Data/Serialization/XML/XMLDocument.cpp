@@ -722,6 +722,14 @@ namespace sw
         return false;
     }
 
+    bool XMLNode::reportRepeatedChild( const utf8* pName, ValidationContext& context ) const
+    {
+        if ( findChild( pName ).findNextSibling( pName ).isValid() == false )
+            return true;
+        context.addError( "Xml.RepeatedElement", "<%#> has <%#> more than once", getName(), pName );
+        return false;
+    }
+
     bool XMLNode::acceptRead( ReadResult read, const utf8* pType, const utf8* pName, Requirement requirement, ValidationContext& context ) const
     {
         if ( read != ReadResult::Missing )
