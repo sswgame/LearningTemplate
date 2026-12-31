@@ -144,9 +144,14 @@ namespace sw
 
     bool GameFlags::evaluate( const ConditionExpr& expression ) const
     {
+        return expression.evaluate( makeContext() );
+    }
+
+    GameplayContext GameFlags::makeContext() const
+    {
         GameplayContext context;
         context.set<GameFlagsContextKey>( this );
-        return expression.evaluate( context );
+        return context;
     }
 
     void GameFlags::fillEntries( vector<GameFlagEntry>& outListEntry ) const

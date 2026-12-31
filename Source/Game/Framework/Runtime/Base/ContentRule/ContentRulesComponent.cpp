@@ -188,8 +188,7 @@ namespace sw
 
     void ContentRulesComponent::mirrorFlags()
     {
-        IGameFlagsOwner* const pOwner = _bRoomDraft ? nullptr : IGameFlagsOwner::findWritableOwner( getOwner().getManager() );
-        GameFlags* const       pFlags = pOwner != nullptr ? pOwner->findOpenFlags( FlagScope::World, nullptr ) : nullptr;
+        GameFlags* const pFlags = _bRoomDraft ? nullptr : IGameFlagsOwner::findWritableWorldFlags( getOwner().getManager() );
         if ( pFlags == nullptr )
             return;
         for ( const ContentRuleDef& rule : getRules() )

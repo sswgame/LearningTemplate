@@ -49,6 +49,8 @@ namespace sw
         [[nodiscard]] static IGameFlagsOwner* findOpenOwner( const GameObjectManager* pManager );
         /** @brief 플래그를 쓸 소유자입니다. 넷 클라이언트의 월드면 nullptr 입니다 — 플래그는 서버가 정하고, 코드가 플래그를 쓰는 자리는 이것으로 찾는다. */
         [[nodiscard]] static IGameFlagsOwner* findWritableOwner( const GameObjectManager* pManager );
+        /** @brief `findWritableOwner` 의 월드 플래그입니다. 그 소유자가 없으면 nullptr 입니다. */
+        [[nodiscard]] static GameFlags* findWritableWorldFlags( const GameObjectManager* pManager );
     };
 
     /**

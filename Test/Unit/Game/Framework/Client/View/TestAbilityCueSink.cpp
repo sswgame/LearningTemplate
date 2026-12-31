@@ -21,12 +21,15 @@
 #include "Engine/World/Object/GameObject/Registry/CameraShakeChannel.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCueItemDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/Interface/IAbilityCueSink.h"
+#include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 #include "Framework/TestTags.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Compose/ScopedAssetTags.h"
@@ -332,6 +335,25 @@ SW_TEST_CASE( AbilityCueSinkTest, FiltersPickTheItemsThatPlay )
     SW_EXPECT_EQUAL( 2, scene._soundPlayer.countPosted( "Cue.Stone" ) );
     SW_EXPECT_EQUAL( 0, scene._soundPlayer.countPosted( "Cue.Never" ) );
     SW_EXPECT_EQUAL( 0, scene._soundPlayer.countPosted( "Cue.Snow" ) );
+}
+
+/** @brief [AbilityCueSinkTest] 지연을 기다리는 사이 대상이 사라진 원샷도 조건의 월드 플래그는 읽는다 */
+SW_TEST_CASE( AbilityCueSinkTest, DeadTargetOneShotStillReadsWorldFlags )
+{
+    const FlagName flag = test::TestRunner::declareTestFlag( "abilityCueSinkTest.gore" );
+    const TagID    cue  = "AbilityCueSinkTest.Flagged"_tag;
+    CueTestScene   scene{ R"xml(<AbilityCatalog>
+  <AbilityCue tag="AbilityCueSinkTest.Flagged"><Item type="Sound" event="Cue.Gore" delay="0.1" when="flag(abilityCueSinkTest.gore)"/></AbilityCue>
+</AbilityCatalog>)xml" };
+    GameStateComponent* const pState = scene._manager.createGameObject( hashed_string( "Town" ) )->addComponent<GameStateComponent>();
+    SW_REQUIRE_NOT_NULL( pState );
+    SW_REQUIRE_TRUE( pState->initialize( GameStateDesc{} ) == GameStateInitResult::Fresh );
+    pState->findOpenFlags( FlagScope::World, nullptr )->setFlag( flag );
+    scene._manager.beginPlay();
+    scene.present( cue );
+    scene._manager.destroyGameObject( scene._pOwner );
+    scene.advance( 12 );
+    SW_EXPECT_EQUAL( 1, scene._soundPlayer.countPosted( "Cue.Gore" ) );
 }
 
 /** @brief [AbilityCueSinkTest] 붙은 항목은 대상과 소켓을 따라 움직이고, 대상이 사라지면 함께 멈춘다 */

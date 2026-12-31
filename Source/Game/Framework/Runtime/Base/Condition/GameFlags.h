@@ -24,6 +24,7 @@ namespace sw
 {
     class Archive;
     class ConditionExpr;
+    class GameplayContext;
     struct ConditionNameResolver;
 
     /** @brief 세이브용 플래그 하나입니다. 세이브 타입이 `vector<GameFlagEntry>` PROPERTY 로 싣고, `GameFlags::fillEntries` 가 이름 순으로 채웁니다. */
@@ -92,6 +93,8 @@ namespace sw
 
         /** @brief 컴파일된 조건식을 이 플래그로 평가합니다. 빈 식은 참입니다. */
         bool evaluate( const ConditionExpr& expression ) const;
+        /** @brief 이 표를 넣은 조건 문맥입니다. 자기 표를 든 실행기(키트)가 데이터의 `when` 을 이 플래그로 볼 때 씁니다. 씬의 플래그는 `GameConditions::fillFlags` 가 채웁니다. */
+        [[nodiscard]] GameplayContext makeContext() const;
 
         /** @brief 세이브용 목록을 이름 순(대소문자 무시 사전순)으로 채웁니다. */
         void fillEntries( vector<GameFlagEntry>& outListEntry ) const;

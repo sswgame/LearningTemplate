@@ -18,7 +18,6 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaSoulRule.h"
-#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
@@ -533,9 +532,8 @@ namespace sw
             const optional<int32> part  = enemy._strike.findCarvePart( rules, bDead );
             if ( part.has_value() == false || _pLootCatalog.get() == nullptr )
                 continue;
-            ItemStackList   drops;
-            GameplayContext context;
-            context.set<GameFlagsContextKey>( &_flags );                                                                                        // 줄 조건은 판의 플래그로 본다
+            ItemStackList         drops;
+            const GameplayContext context = _flags.makeContext();                                                                               // 줄 조건은 판의 플래그로 본다
             if ( _pLootCatalog->roll( rules._listPart[static_cast<size_t>( *part )]._carveTable, &context, _random, drops, _wallet ) == false ) // 표 이름이 틀리면 false 다
                 continue;
             enemy._strike.consumeCarve( *part );

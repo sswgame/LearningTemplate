@@ -711,8 +711,7 @@ namespace sw
     {
         if ( _listFlagBinding.empty() )
             return;
-        IGameFlagsOwner* const pOwner = IGameFlagsOwner::findWritableOwner( &manager );
-        GameFlags* const       pFlags = pOwner != nullptr ? pOwner->findOpenFlags( FlagScope::World, nullptr ) : nullptr;
+        GameFlags* const pFlags = IGameFlagsOwner::findWritableWorldFlags( &manager );
         if ( pFlags == nullptr )
         {
             const bool bReport = bReportMissingOwner && _bFlagOwnerMissingReported == SW_FALSE;

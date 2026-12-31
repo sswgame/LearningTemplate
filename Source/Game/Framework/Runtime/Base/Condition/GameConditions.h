@@ -26,7 +26,7 @@ namespace sw
     class TagContainer;
     struct IGameFlagsOwner;
 
-    /** @brief 조건이 읽는 월드 플래그입니다. 자기 표를 든 실행기(키트 · 스케줄)는 그 표를 바로 넣고, 씬의 플래그는 `GameConditions::fillFlags` 가 채운다. */
+    /** @brief 조건이 읽는 월드 플래그입니다. 자기 표를 든 실행기는 그 표를 넣고(`GameFlags::makeContext`, 채울 문맥이 따로 있으면 칸에 바로), 씬의 플래그는 `GameConditions::fillFlags` 가 채운다. */
     struct GameFlagsContextKey
     {
         using Type                      = const GameFlags;
