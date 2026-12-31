@@ -17,6 +17,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Task/ParallelForTestUtil.h"
+#include "Unit/Engine/Rendering/Graphics/Mesh/MeshAssetFormatTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAppearanceMeshAssembly )
 
@@ -73,16 +74,14 @@ namespace
             vector<shared_ptr<Mesh>> _listMesh{};
             FitResult                _fit{};
             string                   _report{};
-            vector<AppearanceMeshPart> _listPart{}; ///< 조립이 용접 번호 표를 채운 부품들
-            bool                       _bSucceeded{ false };
+            bool                     _bSucceeded{ false };
         };
 
         static Assembled assemble( const ResolvedAppearance& resolved, const vector<AppearanceMeshPart>& listPart, const FitTables& tables, ParallelForWrapFunction pWrapper )
         {
             const ScopedParallelForWrapper wrapper{ pWrapper };
             Assembled                      result;
-            result._listPart   = listPart;
-            result._bSucceeded = AppearanceMeshPart::assemble( nullptr, resolved, result._listPart, &tables, CharacterBoneArray{}, result._listMesh, result._report, &result._fit );
+            result._bSucceeded = AppearanceMeshPart::assemble( nullptr, resolved, listPart, &tables, CharacterBoneArray{}, result._listMesh, result._report, &result._fit );
             return result;
         }
 
@@ -180,7 +179,7 @@ SW_TEST_CASE( AppearanceMeshAssemblyTest, BakesBodyShapeThenMergesPartsIntoOneMe
 }
 
 /**
- * @brief [AppearanceMeshAssemblyTest] 부품 · 정점을 워커에 나눠, 또는 앞 조립의 용접 번호 표를 받아 피팅 · 베이크한 결과가 한 스레드의 처음 결과와 바이트 단위로 같은지 검증
+ * @brief [AppearanceMeshAssemblyTest] 부품 · 정점을 워커에 나눠 피팅 · 베이크한 결과가 한 스레드의 결과와 바이트 단위로 같고, 용접 번호 표를 굽지 않은 메시는 피팅하지 않고 까닭을 알리는지 검증
  */
 SW_TEST_CASE( AppearanceMeshAssemblyTest, ParallelAssembleMatchesSerialBytes )
 {
@@ -203,15 +202,17 @@ SW_TEST_CASE( AppearanceMeshAssemblyTest, ParallelAssembleMatchesSerialBytes )
 
     // 옷은 안쪽 겹의 삼각형 안, 조금 아래에 두어 밀어내기가 정점을 옮기게 한다(옮긴 겹의 트리를 다시 짓는다).
     // 사각형의 둘째 삼각형은 뒤집혀 첫째와 겹친다(y = x/3 ~ x/2). 첫 정점을 그 띠 밖에 둔다.
-    const shared_ptr<Mesh> body  = Internal::makeQuads( 2u );
-    const shared_ptr<Mesh> shirt = Internal::makeQuads( 1u, float3{ 0.7f, 0.2f, -0.001f } );
-    const shared_ptr<Mesh> coat  = Internal::makeQuads( 1u, float3{ 1.0f, 0.25f, -0.002f } );
+    const shared_ptr<Mesh> rawBody = Internal::makeQuads( 2u );
+    const shared_ptr<Mesh> shirt   = MeshAssetFormatTestAccess::makeLoadedCopy( *Internal::makeQuads( 1u, float3{ 0.7f, 0.2f, -0.001f } ) );
+    const shared_ptr<Mesh> coat    = MeshAssetFormatTestAccess::makeLoadedCopy( *Internal::makeQuads( 1u, float3{ 1.0f, 0.25f, -0.002f } ) );
     MeshMorphTarget        heavy{ hashed_string( "Heavy" ), {} };
     heavy._listDelta.push_back( MeshMorphTarget::Delta{
         4u, float3{ 0.0f, 0.0f, 2.0f },
         float3{}
     } );
-    SW_REQUIRE_TRUE( body->setMorphTargets( { heavy } ) );
+    SW_REQUIRE_TRUE( rawBody->setMorphTargets( { heavy } ) );
+    const shared_ptr<Mesh> body = MeshAssetFormatTestAccess::makeLoadedCopy( *rawBody );
+    SW_REQUIRE_TRUE( body != nullptr && shirt != nullptr && coat != nullptr );
     ResolvedAppearance resolved;
     resolved._listMorph.push_back( ResolvedAppearance::Morph{ hashed_string{}, hashed_string( "Heavy" ), 0.5f } );
 
@@ -226,14 +227,13 @@ SW_TEST_CASE( AppearanceMeshAssemblyTest, ParallelAssembleMatchesSerialBytes )
     SW_REQUIRE_EQUAL( size_t( 3 ), serial._fit._listPart.size() );
     SW_REQUIRE_EQUAL( size_t( 3 ), serial._listMesh.size() );
     Internal::expectSameAssembly( serial, parallel );
-    // 앞 조립이 채운 용접 번호 표를 들고 다시 구워도(다음 차림이 같은 원본을 쓴다) 같다. 표는 새로 만들지 않는다.
-    const Internal::Assembled reused = Internal::assemble( resolved, serial._listPart, tables, nullptr );
-    Internal::expectSameAssembly( serial, reused );
-    for ( size_t index = 0; index < 3; ++index )
-    {
-        SW_EXPECT_TRUE( serial._listPart[index]._listWeldMap != nullptr );
-        SW_EXPECT_TRUE( serial._listPart[index]._listWeldMap == reused._listPart[index]._listWeldMap );
-    }
+    // 코드가 지은 메시는 구운 용접 번호 표가 없다 — 실행 중에 만들지 않고 부품 이름과 함께 진다.
+    vector<AppearanceMeshPart> listRawPart = listPart;
+    listRawPart[0]._pMesh                  = rawBody.get();
+    const Internal::Assembled refused      = Internal::assemble( resolved, listRawPart, tables, nullptr );
+    SW_EXPECT_FALSE( refused._bSucceeded );
+    SW_EXPECT_TRUE( refused._listMesh.empty() );
+    SW_EXPECT_TRUE( refused._report.find( "Body" ) != string::npos );
     // 음성 대조: 옷 두 겹이 모두 움직여야 겹 트리를 다시 짓는 길을 탄 것이다.
     for ( size_t index = 1; index < 3; ++index )
     {

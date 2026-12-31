@@ -11,6 +11,7 @@
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
+#include "Core/Spatial/PositionWelder.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
@@ -151,18 +152,42 @@ namespace sw
         {
             box = box.unionWith( vertex.getPosition() );
         }
-        const float3 center = box.getCenter();
-        return MeshBounds{ center, box._min, box._max, computeRadius( listVertex, center ) };
-    }
-
-    float32 MeshBounds::computeRadius( const vector<MeshVertex>& listVertex, const float3& center )
-    {
-        float32 maxLengthSquared = 0.0f;
+        const float3 center           = box.getCenter();
+        float32      maxLengthSquared = 0.0f;
         for ( const MeshVertex& vertex : listVertex )
         {
             maxLengthSquared = MathUtil::max( maxLengthSquared, ( vertex.getPosition() - center ).getLengthSquared() );
         }
-        return MathUtil::sqrt( maxLengthSquared );
+        return MeshBounds{ center, box._min, box._max, MathUtil::sqrt( maxLengthSquared ) };
+    }
+
+    MeshWeldTable MeshWeldTable::make( const vector<MeshVertex>& listVertex, const vector<MeshMorphTarget>& listMorphTarget )
+    {
+        MeshWeldTable  table;
+        PositionWelder welder;
+        table._listVertexToWelded.reserve( listVertex.size() );
+        for ( const MeshVertex& vertex : listVertex )
+        {
+            table._listVertexToWelded.push_back( welder.weld( vertex.getPosition() ) );
+        }
+        vector<uint8> listReached; // 형상 정점마다 이 타깃의 차이가 이미 닿았는가
+        table._listMorphFirstDelta.resize( listMorphTarget.size() );
+        for ( size_t targetIndex = 0; targetIndex < listMorphTarget.size(); ++targetIndex )
+        {
+            const vector<MeshMorphTarget::Delta>& listDelta = listMorphTarget[targetIndex]._listDelta;
+            listReached.assign( welder.getPointCount(), SW_FALSE );
+            for ( size_t deltaIndex = 0; deltaIndex < listDelta.size(); ++deltaIndex )
+            {
+                if ( listDelta[deltaIndex]._vertexIndex >= listVertex.size() )
+                    continue; // 쓰는 파일의 틀린 번호는 읽기가 거절한다
+                uint8& reached = listReached[table._listVertexToWelded[listDelta[deltaIndex]._vertexIndex]];
+                if ( reached == SW_TRUE )
+                    continue;
+                reached = SW_TRUE;
+                table._listMorphFirstDelta[targetIndex].push_back( static_cast<uint32>( deltaIndex ) );
+            }
+        }
+        return table;
     }
 
     Mesh::CPUVertices::CPUVertices( MeshCPUAccess access, AssetID sourceAsset ) noexcept
@@ -438,6 +463,7 @@ namespace sw
         const bool bGeometry = setGeometryWithTangents( std::move( data._listVertex ), std::move( data._listIndex ) );
         const bool bSkin     = setSkin( std::move( data._listSkinVertex ), std::move( data._skinBinding ) );
         const bool bMorph    = setMorphTargets( std::move( data._listMorphTarget ) );
+        _weldTable           = std::move( data._weldTable ); // 기하 · 모프 설정이 표를 비우므로 그 뒤에 건다
         setImpostor( data._impostor );
         return bGeometry && bSkin && bMorph && setSections( std::move( data._listSection ) ) && setLODs( std::move( data._listLOD ) );
     }
@@ -518,6 +544,7 @@ namespace sw
         _renderData->releaseBuffers();
         // 낮은 단계는 옛 LOD 0 에서 만든 것이다 — 정점이 바뀌면 맞지 않으므로 뗀다(읽기는 정점 뒤에 `setLODs` 로 다시 건다).
         clearLODs();
+        _weldTable               = MeshWeldTable{};
         _contentID               = IdentityToken::make();
         const uint32 vertexCount = static_cast<uint32>( listVertex.size() );
         const bool   bValid      = MeshInternal::isTriangleList( listIndex, vertexCount );
@@ -796,6 +823,7 @@ namespace sw
     bool Mesh::setMorphTargets( vector<MeshMorphTarget> listTarget )
     {
         _contentID = IdentityToken::make();
+        _weldTable = MeshWeldTable{};
         _listMorphTarget.clear();
         if ( listTarget.empty() )
             return true;

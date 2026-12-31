@@ -390,7 +390,7 @@ namespace sw
         if ( _report.empty() && _bBakeCached == false )
         {
             SW_PROFILE_SCOPE( "Appearance.MeshBuild.assemble" );
-            _bBakeBuilt = AppearanceMeshPart::assemble( _pTasks, _resolved, span<AppearanceMeshPart>( _listPart ), _tables.get(), _bindBones, _listBaked, _report, _bPreview ? &_fitResult : nullptr );
+            _bBakeBuilt = AppearanceMeshPart::assemble( _pTasks, _resolved, _listPart, _tables.get(), _bindBones, _listBaked, _report, _bPreview ? &_fitResult : nullptr );
         }
         if ( _listBaked.size() != _listPart.size() )
         {
@@ -716,12 +716,6 @@ namespace sw
             _build = std::move( inFlight );
             return;
         }
-        // 처음 굽는 차림도 원본(몸 · 옷)은 앞서 구운 차림과 겹친다 — 원본만으로 정해지는 용접 번호 표는 다시 구하지 않는다.
-        for ( size_t index = 0; index < job._listPart.size() && job._bBakeCached == false; ++index )
-        {
-            if ( job._listPart[index]._pFitData != nullptr )
-                job._listPart[index]._listWeldMap = AppearanceBakedMeshCache::findWeldMap( job._listSourceContent[index] );
-        }
         job._bodyPart     = bodyPart;
         job._pLODSettings = &CharacterLODSettings::getLoaded( GameInstanceSubsystem::getSubsystem<EngineDefaultAssetsSubsystem>() ); // 엔진 서브시스템을 읽으므로 게임 스레드에서 한 번
         _build            = build;
@@ -766,10 +760,10 @@ namespace sw
         }
         else if ( job._bBakeBuilt )
         {
-            AppearanceBakedMeshCache::store( job._bakeKey, job._listBaked, job._listSource, job._listSourceContent, job._listPart );
+            AppearanceBakedMeshCache::store( job._bakeKey, job._listBaked, job._listSource, job._listSourceContent );
         }
         if ( job._bMergeBuilt )
-            AppearanceBakedMeshCache::store( job._mergedKey, { job._merged }, job._listSource, job._listSourceContent, job._listPart ); // 구운 항목이 먼저 빠져도 용접 번호 표가 남는다
+            AppearanceBakedMeshCache::store( job._mergedKey, { job._merged }, job._listSource, job._listSourceContent );
         return build;
     }
 

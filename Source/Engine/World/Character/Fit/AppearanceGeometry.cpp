@@ -8,8 +8,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Spatial/PositionWelder.h"
 
-#include "Engine/World/Character/Fit/BodyShapeSet.h"
-
 namespace sw
 {
     namespace
@@ -282,37 +280,6 @@ namespace sw
         for ( float3& normal : outListNormal )
         {
             normal = makeUnitOr( normal, float3::UnitY );
-        }
-    }
-
-    void AppearanceGeometry::applyMorphs( vector_reference<const RigNamedWeight> listMorphWeight )
-    {
-        const uint32 vertexCount     = getVertexCount();
-        bool         bNormalsChanged = false;
-        for ( const RigNamedWeight& morphWeight : listMorphWeight )
-        {
-            const MorphTarget* pMorph     = findMorph( morphWeight._name );
-            const bool         bSkipMorph = pMorph == nullptr || pMorph->_listPositionDelta.size() != vertexCount || morphWeight._weight == 0.0f;
-            if ( bSkipMorph )
-                continue;
-            for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
-            {
-                _listPosition[vertex] += pMorph->_listPositionDelta[vertex] * morphWeight._weight;
-            }
-            if ( pMorph->_listNormalDelta.size() == vertexCount && _listNormal.size() == vertexCount )
-            {
-                for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
-                {
-                    _listNormal[vertex] += pMorph->_listNormalDelta[vertex] * morphWeight._weight;
-                }
-                bNormalsChanged = true;
-            }
-        }
-        if ( bNormalsChanged == false )
-            return;
-        for ( float3& normal : _listNormal )
-        {
-            normal = CharacterGeometryUtil::makeUnitOr( normal, float3::UnitY );
         }
     }
 

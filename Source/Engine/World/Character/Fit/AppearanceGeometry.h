@@ -21,7 +21,6 @@
 namespace sw
 {
     struct CharacterBoneArray;
-    struct RigNamedWeight;
 
     /**
      * @brief 외형 계산의 형상입니다. 바인드 공간(유닛 루트 기준)의 위치, 법선, UV, 삼각형 인덱스와 선택 필드들을 담습니다.
@@ -67,8 +66,6 @@ namespace sw
         optional<uint16> findGroup( const hashed_string& name ) const;
         /** @brief 이름의 모프 대상입니다. 없으면 nullptr 입니다. */
         const MorphTarget* findMorph( const hashed_string& name ) const;
-        /** @brief 체형의 모프 가중치를 위치(와 법선)에 겁니다. 형상에 없는 모프는 건너뜁니다. GPU 모프 풀과 같은 일을 CPU 에서 해 피팅 · 소켓 보정이 체형을 본다. */
-        void applyMorphs( vector_reference<const RigNamedWeight> listMorphWeight );
         /** @brief 정점과 삼각형을 모두 비웁니다. */
         void clear();
 

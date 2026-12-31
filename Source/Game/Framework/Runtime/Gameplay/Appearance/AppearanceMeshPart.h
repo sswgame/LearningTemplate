@@ -1,7 +1,7 @@
 /**
  * @file AppearanceMeshPart.h
  * @brief 외형의 스킨드 부품(몸 · 옷)을 피팅하고 체형 모프와 함께 베이크한 메시 사본으로 만듭니다. 씬 · 컴포넌트를 모르는 함수라 테스트에서 그대로 돌린다.
- * @details 순서: 부품 메시를 위치로 이은 형상으로 바꾸고(`CharacterMeshUtil::makeWeldedGeometry`) 체형 모프를 CPU 에 걸어, 피팅 표 · 부품 피팅 데이터로 푼다(`FitSolver`).
+ * @details 순서: 부품 메시를 위치로 이은 형상으로 바꾸고 체형 모프를 CPU 에 걸어(`CharacterMeshUtil::tryMakeMorphedWeldedGeometry` — 번호 표는 `.mesh` 가 구워 온다), 피팅 표 · 부품 피팅 데이터로 푼다(`FitSolver`).
  *          몸은 해석의 숨김 영역(`ResolvedAppearance::_listHiddenRegion`)도 뺀다. 결과는 부품마다 베이크한 사본이다(`CharacterMeshUtil::createBakedMesh` — 덮인 삼각형을 빼고
  *          피팅 델타와 체형 모프를 레스트에 베이크한다). 그 위의 병합(`makeMergePart` · `mergeParts` — 구간 있는 메시 하나와 낮은 상세 단계)도 여기 있다.
  *          언리얼 Mutable 의 런타임 조립(부품 → 체형 → 병합 → LOD, 결과 캐시)과 같은 단계이고, 외형 컴포넌트는 입력을 모아 워커에 넘기고 결과를 걸기만 한다.
@@ -41,20 +41,18 @@ namespace sw
         hashed_string     _owner{};             ///< 해석의 주인(슬롯 · 꾸미기 매개변수). 비어 있으면 몸이다
         const Mesh*       _pMesh{ nullptr };    ///< 읽은 원본 메시(CPU 정점 · 스킨 · 모프)
         const FitPartDef* _pFitData{ nullptr }; ///< 피팅 데이터. 없으면 피팅하지 않고 체형 모프만 베이크한다
-        /** @brief 원본 메시의 용접 번호 표입니다(`CharacterMeshUtil::makeWeldMap`). 피팅하는 부품인데 비어 있으면 `assemble` 이 만들어 채웁니다. 다음 차림은 `AppearanceBakedMeshCache::findWeldMap` 으로 받습니다. */
-        shared_ptr<vector<uint32>> _listWeldMap{};
 
         // 스킨드 부품의 베이크한 메시를 만듭니다(전부 static).
         /**
          * @brief 부품마다 베이크한 메시를 @p outListMesh(부품 순서)에 냅니다. 바꿀 것이 없는 부품(걸 모프 · 피팅 없음)은 nullptr — 원본을 그대로 그린다.
          * @param pTasks 부품마다 하는 용접 · 검증 · 베이크를 나눠 돌릴 작업 풀입니다. nullptr 이면 부른 스레드가 차례로 돈다(결과는 같다).
-         * @param inoutListPart 부품들입니다. 새로 구한 용접 번호 표(`_listWeldMap`)만 채웁니다.
+         * @param listPart 부품들입니다. 피팅하는 부품의 메시는 용접 번호 표를 구워 온 것(`Mesh::getWeldTable` — 스킨드 `.mesh`)이어야 합니다.
          * @param pTables 피팅 표입니다. nullptr 이면 피팅하지 않습니다(피팅 데이터를 가진 부품이 있으면 오류).
          * @param bindBones 몸 스켈레톤의 바인드 본입니다. 조임 고리 · 영역이 본 이름으로 찾습니다.
          * @param pOutFitResult 있으면 푼 피팅 결과(부품 순서는 피팅 데이터를 가진 부품만, 보고 포함)를 담습니다 — 캐릭터 편집 창의 피팅 확인이 읽는다. 풀 것이 없으면 빈 결과입니다.
-         * @return 이름이 표에 없거나 피팅을 풀 수 없으면 까닭을 @p outReport 에 담고 false 입니다(그때 @p outListMesh 는 비어 있다).
+         * @return 이름이 표에 없거나, 피팅하는 메시에 구운 용접 번호 표가 없거나, 피팅을 풀 수 없으면 까닭을 @p outReport 에 담고 false 입니다(그때 @p outListMesh 는 비어 있다).
          */
-        [[nodiscard]] static bool assemble( TaskSubsystem* pTasks, const ResolvedAppearance& resolved, span<AppearanceMeshPart> inoutListPart, const FitTables* pTables,
+        [[nodiscard]] static bool assemble( TaskSubsystem* pTasks, const ResolvedAppearance& resolved, vector_reference<const AppearanceMeshPart> listPart, const FitTables* pTables,
                                             const CharacterBoneArray& bindBones, vector<shared_ptr<Mesh>>& outListMesh, string& outReport, FitResult* pOutFitResult = nullptr );
 
         /**
@@ -113,18 +111,11 @@ namespace sw
         /** @brief 키의 항목이 있고 원본이 구울 때 그대로면 @p outListMesh 에 채우고 true 입니다(원본을 그리는 부품은 nullptr). 원본이 다시 읽혔으면 항목을 치우고 false 입니다. */
         [[nodiscard]] static bool tryGet( uint64 key, vector<shared_ptr<Mesh>>& outListMesh );
         /**
-         * @brief 내용 토큰이 @p sourceContent 인 원본의 용접 번호 표입니다. 그 원본으로 구운 항목이 하나도 없으면 nullptr 입니다.
-         * @details 차림이 달라 구운 메시는 나누지 못해도 몸 · 옷의 원본은 겹친다. 표의 수명은 그 표로 구운 항목들이다.
-         */
-        [[nodiscard]] static shared_ptr<vector<uint32>> findWeldMap( const IdentityToken& sourceContent );
-        /**
          * @brief 키의 베이크한 메시들을 남깁니다. 예산을 넘으면 이때 뺀다.
          * @param listSource 키에 섞은 원본 메시들(@p listSourceContent 와 같은 순서 · 개수) — 항목이 쥐어 다음 씬도 같은 원본 객체를 받는다
          * @param listSourceContent 키에 섞은 원본 내용 토큰들 — 원본이 다시 읽혀 토큰이 바뀌면 그 항목은 낡았다(`tryGet` 이 치운다)
-         * @param listPart 구운 부품들(@p listSource 와 같은 순서)입니다. 용접 번호 표(`_listWeldMap`, 있는 것만)를 원본마다 남긴다
          */
-        static void store( uint64 key, const vector<shared_ptr<Mesh>>& listMesh, const vector<shared_ptr<Mesh>>& listSource, const vector<IdentityToken>& listSourceContent,
-                           vector_reference<const AppearanceMeshPart> listPart );
+        static void store( uint64 key, const vector<shared_ptr<Mesh>>& listMesh, const vector<shared_ptr<Mesh>>& listSource, const vector<IdentityToken>& listSourceContent );
         /** @brief 적중 · 항목 수 · 바이트입니다(감시 값 — 같은 차림으로 되돌리면 적중하는지, 교체를 반복해도 자라지 않는지). 표가 없는 실행은 모두 0 입니다. */
         [[nodiscard]] static Counters readCounters();
     };

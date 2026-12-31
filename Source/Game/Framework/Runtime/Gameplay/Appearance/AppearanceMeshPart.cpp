@@ -15,7 +15,6 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
-#include "Engine/Data/Asset/Cache/WeakInternTable.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/System/Config/EngineConfig.h"
@@ -45,9 +44,7 @@ namespace sw
                 vector<shared_ptr<Mesh>> _listMesh{};          ///< 구운 메시. 원본을 그리는 부품은 nullptr
                 vector<shared_ptr<Mesh>> _listSource{};        ///< 키에 섞은 원본 메시 — 쥐어 두어 다음 씬도 같은 원본 객체(같은 내용 토큰 → 같은 키)를 받는다
                 vector<IdentityToken>    _listSourceContent{}; ///< 구울 때의 원본 내용 토큰 — 원본이 다시 읽혀(핫 리로드) 토큰이 바뀌면 낡은 항목이다
-                uint64                   _byteCount{ 0 };      ///< 구운 메시와 쥔 원본의 정점 · 인덱스 바이트, 용접 번호 표의 바이트(예산 계산 — 원본을 여러 항목이 나누면 겹쳐 센다)
-                /** @brief 원본마다의 용접 번호 표. `AppearanceBakedMeshSubsystem::_weldMapTable` 은 약한 참조라 항목들이 쥐는 동안만 찾힌다 — 항목이 빠지면 표도 함께 놓인다. */
-                vector<shared_ptr<vector<uint32>>> _listSourceWeldMap{};
+                uint64                   _byteCount{ 0 };      ///< 구운 메시와 쥔 원본의 정점 · 인덱스 바이트(예산 계산 — 원본을 여러 항목이 나누면 겹쳐 센다)
             };
 
             /** @brief 원본마다 지금 내용 토큰이 구울 때와 같으면 true 입니다(다시 읽힌 원본의 낡은 결과를 내주지 않는다). */
@@ -165,13 +162,12 @@ namespace sw
             /** @brief 부품 하나의 조립 작업 칸입니다. 병렬 본문은 제 부품의 칸만 쓴다. */
             struct PartJob
             {
-                vector<RigNamedWeight>     _listWeight{};                                ///< 이 부품에 거는 모프 가중치
-                AppearanceGeometry         _morphed{};                                   ///< 체형 모프를 건 용접 형상(피팅 데이터를 가진 부품만)
-                string                     _report{};                                    ///< 피팅에 넣지 못하는 까닭(비면 통과)
-                shared_ptr<Mesh>           _baked{};                                     ///< 베이크한 사본(원본을 그리면 nullptr)
-                shared_ptr<vector<uint32>> _listWeldMap{};                               ///< 부품이 가져온 것이거나 새로 구한 용접 번호 표(용접하지 않았으면 nullptr)
-                uint32                     _fitIndex{ constant::InvalidIndex::kUint32 }; ///< 피팅 입력 번호(피팅하지 않으면 InvalidIndex)
-                uint8                      _bBakeFailed{ SW_FALSE };
+                vector<RigNamedWeight> _listWeight{};                                ///< 이 부품에 거는 모프 가중치
+                AppearanceGeometry     _morphed{};                                   ///< 체형 모프를 건 용접 형상(피팅 데이터를 가진 부품만)
+                string                 _report{};                                    ///< 피팅에 넣지 못하는 까닭(비면 통과)
+                shared_ptr<Mesh>       _baked{};                                     ///< 베이크한 사본(원본을 그리면 nullptr)
+                uint32                 _fitIndex{ constant::InvalidIndex::kUint32 }; ///< 피팅 입력 번호(피팅하지 않으면 InvalidIndex)
+                uint8                  _bBakeFailed{ SW_FALSE };
             };
 
             /**
@@ -202,9 +198,11 @@ namespace sw
                 }
                 {
                     SW_PROFILE_SCOPE( "Appearance.Assemble.weld" );
-                    outJob._listWeldMap = part._listWeldMap != nullptr ? part._listWeldMap : sw::make_shared<vector<uint32>>( CharacterMeshUtil::makeWeldMap( *part._pMesh ) );
-                    CharacterMeshUtil::makeMorphedWeldedGeometry( *part._pMesh, *outJob._listWeldMap, vector_reference<const RigNamedWeight>( outJob._listWeight.data(), outJob._listWeight.size() ),
-                                                                  outJob._morphed );
+                    if ( CharacterMeshUtil::tryMakeMorphedWeldedGeometry( *part._pMesh, vector_reference<const RigNamedWeight>( outJob._listWeight.data(), outJob._listWeight.size() ), outJob._morphed ) == false )
+                    {
+                        AppearanceMeshPart::appendReport( outJob._report, "부품 '%#' 의 메시에 구운 용접 번호 표가 없어 피팅하지 못한다 - 스킨드 모델로 다시 임포트한다", part._name.c_str() );
+                        return;
+                    }
                 }
                 // 고리 본과 보정 정점은 이 캐릭터의 본 · 이 부품의 형상에서만 판정할 수 있다
                 ValidationContext fitIssues;
@@ -255,10 +253,9 @@ namespace sw
 
             using EntryMap = LRUCache<uint64, AppearanceMeshPartInternal::BakedEntry>;
 
-            mutable mutex                                  _mutex;
-            EntryMap _mapEntry                             SW_GUARDED_BY( _mutex );              ///< 쓴 순서를 함께 든다 — 넣기 · 꺼내기가 가장 최근으로 옮긴다
-            uint64 _cachedBytes                            SW_GUARDED_BY( _mutex ){ 0 };         ///< 항목 바이트의 합
-            WeakInternTable<IdentityToken, vector<uint32>> _weldMapTable{ kSubsystemMemoryTag }; ///< 원본 내용 → 용접 번호 표. 쥐는 쪽은 `_mapEntry` 의 항목이다(제 잠금을 가진다)
+            mutable mutex       _mutex;
+            EntryMap _mapEntry  SW_GUARDED_BY( _mutex );      ///< 쓴 순서를 함께 든다 — 넣기 · 꺼내기가 가장 최근으로 옮긴다
+            uint64 _cachedBytes SW_GUARDED_BY( _mutex ){ 0 }; ///< 항목 바이트의 합
             SW_DEV_MEMBER( DevCounter )
             _hitCount; ///< `tryGet` 이 내준 횟수(감시 값만 읽는 개발 전용 칸 — 원자라 잠금 밖에서도 된다)
 
@@ -323,13 +320,12 @@ namespace sw
         inoutReport += line;
     }
 
-    bool AppearanceMeshPart::assemble( TaskSubsystem* pTasks, const ResolvedAppearance& resolved, span<AppearanceMeshPart> inoutListPart, const FitTables* pTables,
+    bool AppearanceMeshPart::assemble( TaskSubsystem* pTasks, const ResolvedAppearance& resolved, vector_reference<const AppearanceMeshPart> listPart, const FitTables* pTables,
                                        const CharacterBoneArray& bindBones, vector<shared_ptr<Mesh>>& outListMesh, string& outReport, FitResult* pOutFitResult )
     {
         using Internal = AppearanceMeshPartInternal;
         outListMesh.clear();
-        const vector_reference<const AppearanceMeshPart> listPart  = inoutListPart; // 병렬 본문은 읽기만 한다
-        const size_t                                     partCount = listPart.size();
+        const size_t partCount = listPart.size();
 
         // 부품끼리 독립인 일(용접 · 검증, 베이크)은 나눠 돌린다. 보고 · 피팅 입력 · 결과는 합류 뒤 부품 순서로 모아 직렬과 같은 문장 · 같은 바이트다.
         vector<Internal::PartJob> listJob( partCount );
@@ -346,8 +342,6 @@ namespace sw
         {
             const AppearanceMeshPart& part = listPart[partIndex];
             Internal::PartJob&        job  = listJob[partIndex];
-            if ( job._listWeldMap != nullptr )
-                inoutListPart[partIndex]._listWeldMap = std::move( job._listWeldMap );
             if ( job._report.empty() == false )
             {
                 appendReportLine( outReport, job._report );
@@ -475,14 +469,7 @@ namespace sw
         return true;
     }
 
-    shared_ptr<vector<uint32>> AppearanceBakedMeshCache::findWeldMap( const IdentityToken& sourceContent )
-    {
-        const AppearanceBakedMeshSubsystem* const pTable = GameInstanceSubsystem::findSubsystem<AppearanceBakedMeshSubsystem>();
-        return pTable != nullptr ? pTable->_weldMapTable.findLive( sourceContent ) : nullptr;
-    }
-
-    void AppearanceBakedMeshCache::store( uint64 key, const vector<shared_ptr<Mesh>>& listMesh, const vector<shared_ptr<Mesh>>& listSource, const vector<IdentityToken>& listSourceContent,
-                                          vector_reference<const AppearanceMeshPart> listPart )
+    void AppearanceBakedMeshCache::store( uint64 key, const vector<shared_ptr<Mesh>>& listMesh, const vector<shared_ptr<Mesh>>& listSource, const vector<IdentityToken>& listSourceContent )
     {
         using Internal                             = AppearanceMeshPartInternal;
         AppearanceBakedMeshSubsystem* const pTable = GameInstanceSubsystem::findSubsystem<AppearanceBakedMeshSubsystem>();
@@ -507,14 +494,6 @@ namespace sw
         for ( const shared_ptr<Mesh>& source : listSource )
         {
             entry._byteCount += Internal::computeMeshBytes( source.get() );
-        }
-        SW_ASSERT( listPart.size() == listSource.size() );
-        for ( size_t index = 0; index < listPart.size(); ++index )
-        {
-            if ( listPart[index]._listWeldMap == nullptr )
-                continue;
-            entry._listSourceWeldMap.push_back( pTable->_weldMapTable.insertOrGetLive( listSourceContent[index], listPart[index]._listWeldMap ) );
-            entry._byteCount += static_cast<uint64>( entry._listSourceWeldMap.back()->size() ) * sizeof( uint32 );
         }
         entry._listSource        = listSource;
         entry._listSourceContent = listSourceContent;

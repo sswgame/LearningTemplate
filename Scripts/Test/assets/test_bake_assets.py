@@ -82,14 +82,14 @@ def _value(texels: bytes, u: float, v: float) -> int:
 
 
 def _read_vertices(name: str) -> list[tuple[tuple[float, ...], tuple[float, ...]]]:
-    """SWMS 압축 정점(32 B)의 위치와 UV(16 비트 정규화)다. 첫 정점은 파일 44 바이트 자리다."""
+    """SWMS 압축 정점(32 B)의 위치와 UV(16 비트 정규화)다. 첫 정점은 파일 40 바이트 자리다(`MeshAssetFormat::kHeaderSize`)."""
     data = (_COMMON / "resource" / _CHARACTERS / f"{name}.mesh").read_bytes()
     count, stride = struct.unpack_from("<I", data, 8)[0], struct.unpack_from("<I", data, 16)[0]
     if data[:4] != b"SWMS" or stride != 32:
         raise AssertionError(f"{name}.mesh 의 형식이 바뀌었다(git lfs pull 도 확인한다)")
     vertices = []
     for index in range(count):
-        start = 44 + stride * index
+        start = 40 + stride * index
         uv = tuple(value / 65535 for value in struct.unpack_from("<2H", data, start + 20))
         vertices.append((struct.unpack_from("<3f", data, start), uv))
     return vertices
