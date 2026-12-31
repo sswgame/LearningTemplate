@@ -8,13 +8,16 @@
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsVariables.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
@@ -32,6 +35,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshAssetFormatTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -96,8 +100,8 @@ namespace
             return mesh;
         }
 
-        /** @brief 몸 삼각형 하나(본 0)와 닫힌 손 상자(본 1, 0.2 m)의 스킨 메시입니다. 손을 자르면 조각이 부피 있는 볼록 껍질이 된다. */
-        static shared_ptr<Mesh> makeBoxHandMesh()
+        /** @brief 몸 삼각형 하나(본 0)와 닫힌 상자(0.2 m) @p limbCount 개(본 1 부터 차례로, 1 m 간격)의 스킨 메시입니다. 상자를 자르면 조각이 부피 있는 볼록 껍질이 된다. */
+        static shared_ptr<Mesh> makeBoxHandMesh( uint16 limbCount = 1 )
         {
             vector<MeshVertex>     listVertex;
             vector<MeshSkinVertex> listSkin;
@@ -122,14 +126,133 @@ namespace
                 arrCorner[corner] = float3{ ( corner & 1u ) != 0 ? kHalf : -kHalf, ( corner & 2u ) != 0 ? kHalf : -kHalf, ( corner & 4u ) != 0 ? kHalf : -kHalf };
             }
             constexpr uint32 kArrBoxIndex[36] = { 0, 2, 1, 1, 2, 3, 4, 5, 6, 5, 7, 6, 0, 1, 4, 1, 5, 4, 2, 6, 3, 3, 6, 7, 0, 4, 2, 2, 4, 6, 1, 3, 5, 3, 7, 5 };
-            for ( const uint32 index : kArrBoxIndex )
+            for ( uint16 limb = 0; limb < limbCount; ++limb )
             {
-                addCorner( arrCorner[index], 1 );
+                for ( const uint32 index : kArrBoxIndex )
+                {
+                    addCorner( arrCorner[index] + float3{ static_cast<float32>( limb ), 0.0f, 0.0f }, static_cast<uint16>( limb + 1u ) );
+                }
             }
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             mesh->setVertices( std::move( listVertex ) );
-            SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) ) );
+            SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( limbCount + 1u ) ) );
             return mesh;
+        }
+
+        /** @brief 손 · 발 상자가 달린 몸에 LOD 0 과 같은 낮은 단계 하나를 붙인 것입니다. */
+        static shared_ptr<Mesh> makeTwoLimbMeshWithLOD()
+        {
+            shared_ptr<Mesh> mesh = makeBoxHandMesh( 2 );
+            MeshLODLevel     level;
+            level._listVertex     = mesh->getCPUView().getVertices();
+            level._listIndex      = mesh->getIndices();
+            level._listSkinVertex = mesh->getSkinVertices();
+            level._error          = 0.1f;
+            SW_EXPECT_TRUE( mesh->setLODs( vector<MeshLODLevel>{ level } ) );
+            return mesh;
+        }
+
+        template <typename T>
+        static bool isSameBytes( const vector<T>& lhs, const vector<T>& rhs )
+        {
+            return lhs.size() == rhs.size() && Memory::compare( lhs.data(), rhs.data(), lhs.size() * sizeof( T ) ) == 0;
+        }
+
+        /** @brief 두 메시의 정점 · 인덱스 · 스킨이 낮은 단계까지 비트로 같으면 true 입니다. */
+        static bool isSameMesh( const Mesh& lhs, const Mesh& rhs )
+        {
+            const bool bSameVertex = isSameBytes( lhs.getCPUView().getVertices(), rhs.getCPUView().getVertices() ) && isSameBytes( lhs.getCPUView().getLODVertices(), rhs.getCPUView().getLODVertices() );
+            const bool bSameIndex  = isSameBytes( lhs.getIndices(), rhs.getIndices() ) && isSameBytes( lhs.getLODIndices(), rhs.getLODIndices() );
+            const bool bSameSkin   = isSameBytes( lhs.getSkinVertices(), rhs.getSkinVertices() ) && isSameBytes( lhs.getLODSkinVertices(), rhs.getLODSkinVertices() );
+            return bSameVertex && bSameIndex && bSameSkin;
+        }
+
+        /** @brief 손 · 발 영역 표를 쓰고 그 에셋 id 를 돌려줍니다. */
+        static string writeTwoLimbTable( const test::ScopedScratchDomain& domain )
+        {
+            SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.fit.xml" ), R"(<FitTables><Region name="Hand" bones="hand" minWeight="0.5"/><Region name="Foot" bones="foot" minWeight="0.5"/></FitTables>)" ).has_value() );
+            return test::ScopedScratchDomain::makeID( "body.fit.xml" ).str();
+        }
+
+        /** @brief @p manager 에 몸을 세우고 시작해 @p whole 을 입힙니다. */
+        static SkeletalDismembermentComponent* makeBody( GameObjectManager& manager, const string& tableID, const shared_ptr<Mesh>& whole )
+        {
+            shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
+            (void)skeleton->addBone( hashed_string( "spine" ), -1, BoneTransform{} );
+            (void)skeleton->addBone( hashed_string( "hand" ), 0, BoneTransform{} );
+            (void)skeleton->addBone( hashed_string( "foot" ), 0, BoneTransform{} );
+            GameObject*                     pBody = manager.createGameObject( hashed_string( "Body" ) );
+            SkeletalMeshComponent*          pUnit = pBody->addComponent<SkeletalMeshComponent>();
+            SkeletalDismembermentComponent* pCut  = pBody->addComponent<SkeletalDismembermentComponent>();
+            fillSeveredChannel( *pCut );
+            pCut->setRegionTablePath( tableID );
+            manager.beginPlay();
+            pUnit->setSkeleton( skeleton );
+            pUnit->setSkinSourceMesh( whole );
+            return pCut;
+        }
+
+        /** @brief 자른 뒤의 몸 · 조각 메시(자른 차례)와 조각의 값입니다. */
+        struct SeveredBodyResult
+        {
+            shared_ptr<Mesh>                                     _body{};
+            vector<shared_ptr<Mesh>>                             _listPieceMesh{};
+            vector<SkeletalDismembermentComponent::SeveredPiece> _listPiece{};
+        };
+
+        /**
+         * @brief @p listRegion 을 차례로 자르고 메시가 다 걸린 결과입니다.
+         * @param bFinishNow true 면 결정적 실행이라 그 자리에서 짓고, false 면 워커가 자르기 계획과 메시를 짓는다.
+         */
+        static SeveredBodyResult sever( const string& tableID, const shared_ptr<Mesh>& whole, const vector<hashed_string>& listRegion, bool bFinishNow )
+        {
+            const test::ScopedDeterministicRunPolicy  policy{ bFinishNow };
+            const AssetManager::LoadJobGroup&         loadJobs = GameInstanceSubsystem::getSubsystem<AssetManager>().getLoadJobGroup();
+            GameObjectManager                         manager;
+            SkeletalDismembermentComponent* const     pCut  = makeBody( manager, tableID, whole );
+            const SkeletalMeshComponent* const        pUnit = pCut->getOwner().getComponent<SkeletalMeshComponent>();
+            SW_EXPECT_EQUAL( bFinishNow == false, FrameJob::isBackgroundAvailable() );
+            loadJobs.finishPendingAssetJobs(); // 워커 갈래는 미리 구한 계획으로 자른다
+            for ( const hashed_string& region : listRegion )
+            {
+                SW_EXPECT_TRUE( pCut->severRegion( region, float3{} ) );
+            }
+            if ( bFinishNow == false )
+            {
+                SW_EXPECT_EQUAL( listRegion.size() == 1, pUnit->getMesh() == whole ); // 앞 절단은 다음 절단이 걸고, 마지막 것은 틱이 건다
+                SW_EXPECT_FALSE( findPieceDraw( manager, pCut->getPieces().back() )->isVisible() );
+                loadJobs.finishPendingAssetJobs();
+                manager.update( GameSeconds{ 1.0f / 60.0f } );
+            }
+            SeveredBodyResult result;
+            result._body      = pUnit->getMesh();
+            result._listPiece = pCut->getPieces();
+            for ( const SkeletalDismembermentComponent::SeveredPiece& piece : result._listPiece )
+            {
+                const MeshComponent* const pDraw = findPieceDraw( manager, piece );
+                SW_EXPECT_TRUE( pDraw->isVisible() );
+                result._listPieceMesh.push_back( pDraw->getMesh() );
+            }
+            manager.endPlay();
+            return result;
+        }
+
+        /** @brief 두 결과의 몸 · 조각이 비트로 같은지 봅니다. */
+        static void expectSameResult( const SeveredBodyResult& expected, const SeveredBodyResult& actual )
+        {
+            SW_EXPECT_TRUE( isSameMesh( *expected._body, *actual._body ) );
+            SW_EXPECT_EQUAL( expected._listPiece.size(), actual._listPiece.size() );
+            for ( size_t pieceIndex = 0; pieceIndex < expected._listPiece.size() && pieceIndex < actual._listPiece.size(); ++pieceIndex )
+            {
+                SW_EXPECT_TRUE( isSameMesh( *expected._listPieceMesh[pieceIndex], *actual._listPieceMesh[pieceIndex] ) );
+                SW_EXPECT_TRUE( Memory::compare( &expected._listPiece[pieceIndex]._center, &actual._listPiece[pieceIndex]._center, sizeof( float3 ) ) == 0 );
+                SW_EXPECT_TRUE( isSameBytes( expected._listPiece[pieceIndex]._listHullPoint, actual._listPiece[pieceIndex]._listHullPoint ) );
+            }
+        }
+
+        static const MeshComponent* findPieceDraw( const GameObjectManager& manager, const SkeletalDismembermentComponent::SeveredPiece& piece )
+        {
+            return manager.resolveGameObject( piece._object )->getComponent<MeshComponent>();
         }
 
         /** @brief @p mesh 를 임시 도메인의 `.mesh` 로 쓰고 그 에셋 id 를 돌려줍니다. */
@@ -200,9 +323,62 @@ SW_TEST_CASE( SkeletalDismembermentTest, IntactBodyIsUnchangedBySpawnStateReset 
     SW_EXPECT_TRUE( pCut->getPieces().empty() );
 }
 
+/** @brief [SkeletalDismembermentTest] 워커가 지은 몸(낮은 상세 단계 포함) · 조각 메시와 조각의 껍질 · 중심이 그 자리에서 지은 것과 비트로 같다. 걸리기 전에는 온전한 몸을 그리고 조각은 숨어 있다 */
+SW_TEST_CASE( SkeletalDismembermentTest, WorkerBuiltMeshesMatchTheInlineOnes )
+{
+    using Util = SkeletalDismembermentTestUtil;
+    SW_EXPECT_LOG( "SkeletalDismemberment.AppearanceSurfaceMissing" ); // 외형 없는 몸이다
+    const test::ScopedScratchDomain domain;
+    const string                    tableID = Util::writeTwoLimbTable( domain );
+    const shared_ptr<Mesh>          whole   = Util::makeTwoLimbMeshWithLOD();
+    const vector<hashed_string>     listRegion{ hashed_string( "Hand" ) };
+
+    const Util::SeveredBodyResult inlineBuilt = Util::sever( tableID, whole, listRegion, true );
+    SW_REQUIRE_TRUE( inlineBuilt._body != whole );
+    SW_EXPECT_EQUAL( whole->getIndexCount() - 36u, inlineBuilt._body->getIndexCount() ); // 손 상자의 삼각형 12 개
+    SW_EXPECT_EQUAL( size_t{ 1 }, inlineBuilt._body->getLODs().size() );
+    Util::expectSameResult( inlineBuilt, Util::sever( tableID, whole, listRegion, false ) );
+}
+
+/** @brief [SkeletalDismembermentTest] 앞 절단의 메시가 걸리기 전에 다른 영역을 잘라도(한 폭발이 팔과 다리를 함께 뗀다) 차례로 그 자리에서 자른 것과 비트로 같다 */
+SW_TEST_CASE( SkeletalDismembermentTest, SecondSeverBeforeTheFirstIsShownMatchesInline )
+{
+    using Util = SkeletalDismembermentTestUtil;
+    SW_EXPECT_LOG( "SkeletalDismemberment.AppearanceSurfaceMissing" ); // 외형 없는 몸이다
+    const test::ScopedScratchDomain domain;
+    const string                    tableID = Util::writeTwoLimbTable( domain );
+    const shared_ptr<Mesh>          whole   = Util::makeTwoLimbMeshWithLOD();
+    const vector<hashed_string>     listRegion{ hashed_string( "Hand" ), hashed_string( "Foot" ) };
+
+    const Util::SeveredBodyResult inlineBuilt = Util::sever( tableID, whole, listRegion, true );
+    SW_EXPECT_EQUAL( 3u, inlineBuilt._body->getIndexCount() ); // 몸 삼각형 하나만 남는다
+    Util::expectSameResult( inlineBuilt, Util::sever( tableID, whole, listRegion, false ) );
+}
+
+/** @brief [SkeletalDismembermentTest] 메시를 짓는 중에 풀로 돌아간 몸은 뒤늦게 끝난 결과를 받지 않는다 — 온전한 몸 그대로다 */
+SW_TEST_CASE( SkeletalDismembermentTest, ResetWhileBuildingKeepsTheWholeBody )
+{
+    using Util = SkeletalDismembermentTestUtil;
+    SW_EXPECT_LOG( "SkeletalDismemberment.AppearanceSurfaceMissing" ); // 외형 없는 몸이다
+    const test::ScopedDeterministicRunPolicy policy{ false };
+    const test::ScopedScratchDomain          domain;
+    const string                             tableID = Util::writeTwoLimbTable( domain );
+    const shared_ptr<Mesh>                   whole   = Util::makeTwoLimbMeshWithLOD();
+    GameObjectManager                        manager;
+    SkeletalDismembermentComponent* const    pCut = Util::makeBody( manager, tableID, whole );
+    SW_REQUIRE_TRUE( pCut->severRegion( hashed_string( "Hand" ), float3{} ) );
+    SW_EXPECT_TRUE( pCut->resetToSpawnState() == SpawnStateReset::Reset );
+    GameInstanceSubsystem::getSubsystem<AssetManager>().getLoadJobGroup().finishPendingAssetJobs();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( pCut->getOwner().getComponent<SkeletalMeshComponent>()->getMesh() == whole );
+    SW_EXPECT_TRUE( pCut->getPieces().empty() );
+    manager.endPlay();
+}
+
 /** @brief [SkeletalDismembermentTest] 결함: 자른 뒤 외형이 몸 메시를 다시 조립하면(옷 갈아입기) 잘린 팔이 되살아나고, 풀 반환이 옛 외형의 메시를 걸었다 — 새 메시에서도 잘려 있고, 되돌리면 새 메시다 */
 SW_TEST_CASE( SkeletalDismembermentTest, NewBodyMeshStaysSevered )
 {
+    const test::ScopedDeterministicRunPolicy deterministic{ true }; // 자른 호출에서 메시가 걸린다
     SW_EXPECT_LOG( "SkeletalDismemberment.AppearanceSurfaceMissing" ); // 외형 없는 몸이다(피는 이 테스트의 일이 아니다)
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.fit.xml" ), R"(<FitTables><Region name="Hand" bones="hand" minWeight="0.5"/></FitTables>)" ).has_value() );
@@ -241,6 +417,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, NewBodyMeshStaysSevered )
  */
 SW_TEST_CASE( SkeletalDismembermentTest, MeshIDChangeStaysSevered )
 {
+    const test::ScopedDeterministicRunPolicy deterministic{ true }; // 자른 호출에서 메시가 걸린다
     SW_EXPECT_LOG( "SkeletalDismemberment.AppearanceSurfaceMissing" ); // 외형 없는 몸이다(피는 이 테스트의 일이 아니다)
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.fit.xml" ), R"(<FitTables><Region name="Hand" bones="hand" minWeight="0.5"/></FitTables>)" ).has_value() );
@@ -276,6 +453,7 @@ SW_TEST_CASE( SkeletalDismembermentTest, MeshIDChangeStaysSevered )
 /** @brief [SkeletalDismembermentTest] 잘린 영역은 오브젝트 상태에 실리고, 다시 지은 몸은 메시가 서는 대로 잘려 있다. 조각은 오브젝트 상태가 아니라 컴포넌트 상태(코덱)에 실려 여기서는 없다 */
 SW_TEST_CASE( SkeletalDismembermentTest, RestoredBodyIsSeveredAgain )
 {
+    const test::ScopedDeterministicRunPolicy deterministic{ true }; // 자른 호출에서 메시가 걸린다
     SW_EXPECT_LOG( "SkeletalDismemberment.AppearanceSurfaceMissing" ); // 외형 없는 몸이다(피는 이 테스트의 일이 아니다)
     const test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "body.fit.xml" ), R"(<FitTables><Region name="Hand" bones="hand" minWeight="0.5"/></FitTables>)" ).has_value() );
@@ -393,6 +571,14 @@ SW_TEST_CASE( SkeletalDismembermentTest, SeveredPieceKeyReplaysExactly )
         world.stepTick();
         SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( test::ReplayBodyTestUtil::readPosition( manager.resolveGameObject( restoredPiece ) ), listRecorded[step] ) );
     }
+    // 되돌린 조각은 몸 메시가 설 때까지 숨어 있다가 그 영역의 메시를 받는다. 메시가 비었는지로 가르면 머티리얼과 함께 걸린 기본 도형(큐브)을 메시로 보아 영영 큐브로 남았다.
+    SW_EXPECT_FALSE( SkeletalDismembermentTestUtil::findPieceDraw( manager, pRestoredCut->getPieces()[0] )->isVisible() );
+    SkeletalMeshComponent* const pRestoredUnit = pRestoredBody->getComponent<SkeletalMeshComponent>();
+    pRestoredUnit->setSkeleton( skeleton );
+    pRestoredUnit->setSkinSourceMesh( SkeletalDismembermentTestUtil::makeBoxHandMesh() );
+    const MeshComponent* const pRestoredDraw = SkeletalDismembermentTestUtil::findPieceDraw( manager, pRestoredCut->getPieces()[0] );
+    SW_EXPECT_TRUE( pRestoredDraw->isVisible() );
+    SW_EXPECT_EQUAL( 36u, pRestoredDraw->getMesh()->getVertexCount() );
     manager.endPlay();
 }
 

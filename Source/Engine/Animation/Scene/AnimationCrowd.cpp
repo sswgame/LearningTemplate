@@ -21,6 +21,7 @@
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -353,13 +354,15 @@ namespace sw
     void AnimationCrowd::VertexAnimationBake::run()
     {
         SW_PROFILE_SCOPE( "Task.Animation.bakeVertexAnimation" );
-        const bool bCookedBinaryFound = _cookedPath.empty() == false && AssetIO::hasAsset( AssetID{ _cookedPath } ) && _animation->loadFromAsset( AssetID{ _cookedPath } );
+        shared_ptr<MeshVertexAnimation> animation          = make_shared<MeshVertexAnimation>();
+        const bool                      bCookedBinaryFound = _cookedPath.empty() == false && AssetIO::hasAsset( AssetID{ _cookedPath } ) && animation->loadFromAsset( AssetID{ _cookedPath } );
         // 쿠킹본은 같은 조건(정점 수 · 루트 묶기)일 때만 쓴다 — 아니면 베이크한다.
-        const bool bCookedUsable = bCookedBinaryFound && _animation->_vertexCount == _skinMesh->getVertexCount() && _animation->_bAnchorRootMotion == _bAnchorRootMotion;
-        if ( bCookedUsable )
-            _bReady = SW_TRUE;
-        else
-            _bReady = MeshVertexAnimationBaker::bake( *_skinMesh, *_skeleton, *_clip, _framesPerSecond, _bAnchorRootMotion == SW_TRUE, *_animation ) ? SW_TRUE : SW_FALSE;
+        const bool bCookedUsable = bCookedBinaryFound && animation->_vertexCount == _skinMesh->getVertexCount() && animation->_bAnchorRootMotion == _bAnchorRootMotion;
+        if ( bCookedUsable == false && MeshVertexAnimationBaker::bake( *_skinMesh, *_skeleton, *_clip, _framesPerSecond, _bAnchorRootMotion == SW_TRUE, *animation ) == false )
+            return;
+        _mesh = AnimationCrowdInternal::createGeometryCopy( *_skinMesh );
+        _mesh->setVertexAnimation( std::move( animation ) );
+        MeshCache::initRHIOnWorker( *_mesh );
     }
 
     shared_ptr<Mesh> AnimationCrowd::getOrCreateVertexAnimationMesh( const shared_ptr<Mesh>& sourceMesh, const shared_ptr<const Skeleton>& skeleton, const shared_ptr<const AnimationClip>& clip,
@@ -392,7 +395,6 @@ namespace sw
         bake._cookedPath          = MeshVertexAnimation::makeCookedPath( meshPath, clip->getName() );
         bake._framesPerSecond     = _settings._vertexAnimationFramesPerSecond;
         bake._bAnchorRootMotion   = key._bAnchorRootMotion;
-        bake._animation           = make_shared<MeshVertexAnimation>();
         // 원본에서 이미 검사한 정점 · 인덱스 · 스킨이다. 정점 순서가 원본과 같아 VAT 표(정점 번호)와 구간(인덱스 범위)도 그대로다.
         bake._skinMesh = AnimationCrowdInternal::createGeometryCopy( *sourceMesh );
         (void)bake._skinMesh->setSkin( sourceMesh->getSkinVertices(), sourceMesh->getSkinBinding() );
@@ -414,14 +416,13 @@ namespace sw
     void AnimationCrowd::finishVertexAnimation( VertexAnimationEntry& inoutEntry )
     {
         const unique_ptr<VertexAnimationBake> bake = std::move( inoutEntry._bake );
-        if ( bake->_bReady == SW_FALSE )
+        if ( bake->_mesh == nullptr )
         {
             // 이 조합은 다시 굽지 않는다 — 먼 유닛은 계속 묶음 포즈로 그린다. 까닭은 베이커가 남겼다.
             SW_LOG_WARNING_ID( "AnimationCrowd.VertexAnimationUnavailable", "Vertex animation for clip '%#' could not be made - distant units keep the shared pose", inoutEntry._clip->getName().c_str() );
             return;
         }
-        inoutEntry._mesh = AnimationCrowdInternal::createGeometryCopy( *bake->_skinMesh );
-        inoutEntry._mesh->setVertexAnimation( std::move( bake->_animation ) );
+        inoutEntry._mesh = std::move( bake->_mesh );
         SW_LOG_INFO_ID( "AnimationCrowd.VertexAnimationReadyFrames", "Vertex animation '%#' ready (%# frames x %# vertices)", inoutEntry._clip->getName().c_str(),
                         inoutEntry._mesh->findVertexAnimation()->_frameCount, inoutEntry._mesh->getVertexCount() );
     }

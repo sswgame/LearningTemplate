@@ -12,6 +12,8 @@
  *             `_regionTablePath` 와 같은 표여야 하고, 외형에 표면 상태가 없거나 영역 수가 다르면 오류로 알린다(데이터를 채운다 — 폴백 없음).
  *          조각은 `Debris` 층이라 움직이는 바디 · 래그돌과 부딪혀 시뮬레이션을 바꾼다. 그래서 상태(`serializeState`)에 셰이프와 자른 순간의 포즈를 싣고, 복원이 그 자리에서
  *          자른 차례로 다시 세운다(`Component::recordSpawnedChild` — 리플레이 키의 물리 상태가 그 바디를 (이 컴포넌트, 조각 칸 번호)로 짝짓는다). 조각 메시는 몸 메시가 선 뒤 같은 포즈로 다시 만든다.
+ *          조각 바디 · 래그돌 · 피는 자른 그 호출에서 정해지고, 남은 몸과 조각의 메시는 워커에서 지어 몇 프레임 뒤에 함께 바꾼다(그동안은 자르기 전의 몸이 보인다). 결정적 실행은 그 자리에서 짓는다.
+ *          1 의 용접 · 영역 매기기는 몸 메시가 정해질 때 워커가 영역마다 미리 해 둔다(`SkeletalDismembermentCutPlan`).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -37,6 +39,8 @@
 namespace sw
 {
     struct HitInfo;
+    struct SkeletalDismembermentCutPlan;
+    struct SkeletalDismembermentSeverBuild;
     class SpawnedChildKey;
     class Mesh;
     class SkeletalMeshComponent;
@@ -71,7 +75,7 @@ namespace sw
         SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
         void onBeginPlay() override;
-        /** @brief 되돌린 잘린 영역(`_listSeveredRegion`)이 있으면 몸 메시가 서는 대로 다시 자르고, 되돌린 조각의 메시를 만듭니다. 그 뒤로는 할 일이 없습니다. */
+        /** @brief 되돌린 잘린 영역(`_listSeveredRegion`)이 있으면 몸 메시가 서는 대로 다시 자르고, 되돌린 조각의 메시를 만듭니다. 워커가 지은 메시가 끝났으면 겁니다. 그 밖에는 돌지 않습니다. */
         void onTick( TickContext& context ) override;
         /** @brief 떨어뜨린 조각을 지웁니다. 조각은 몸(시체)과 함께 사라진다 — 적을 걷는 게임(웨이브)에서 조각이 쌓이지 않는다(언리얼 고어 조각의 수명을 시체에 묶는 자리). */
         void onEndPlay() override;
@@ -85,7 +89,7 @@ namespace sw
         /** @brief 몸 영역 테이블 경로를 바꾸고 다시 읽습니다. */
         void setRegionTablePath( string_view path );
         /**
-         * @brief 영역 하나를 자릅니다(게임 스레드, 틱 밖). 떨어진 조각에 @p impulse 를 줍니다.
+         * @brief 영역 하나를 자릅니다(게임 스레드, 틱 밖). 떨어진 조각에 @p impulse 를 줍니다. 몸과 조각의 메시는 뒤 프레임에 바뀝니다.
          * @return 자른 삼각형이 없거나(이미 잘렸거나 영역이 비었음) 유닛, 메시, 테이블이 없으면 false 를 반환합니다.
          */
         bool severRegion( const hashed_string& region, const float3& impulse );
@@ -102,10 +106,16 @@ namespace sw
         /** @brief 치명 사건(`GameObjectEvents::_fatalHitReceived`)의 맞음이 잘라 낼 수 있는 영역의 뼈에 들면 그 영역을 자릅니다. */
         void handleFatalHit( const HitInfo& hit );
         /**
-         * @brief 조각 @p inoutPiece 의 오브젝트(강체 · 메시)를 세우고 `_object` 에 적습니다. @p mesh 가 없으면 메시는 몸 메시가 선 뒤 `severCurrentMesh` 가 채운다.
+         * @brief 조각 @p inoutPiece 의 오브젝트(강체 · 숨긴 메시 컴포넌트)를 세우고 `_object` 에 적습니다. 메시는 `finishSeverBuild` 가, 되돌린 조각이면 몸 메시가 선 뒤 `severCurrentMesh` 가 걸고 보인다.
          * @details @p key 는 `_listPiece` 의 칸 번호다(리플레이 키의 짝 열쇠, `Component::recordSpawnedChild`).
          */
-        void spawnPiece( SeveredPiece& inoutPiece, SpawnedChildKey key, shared_ptr<Mesh> mesh, const float3& impulse );
+        void spawnPiece( SeveredPiece& inoutPiece, SpawnedChildKey key, const float3& impulse );
+        /** @brief 유닛의 지금 몸을 영역마다 어떻게 자를지 워커에서 구하게 합니다(같은 몸의 계획이 있으면 나눠 쓴다). 결정적 실행이면 계획을 두지 않습니다. */
+        void prepareCutPlan();
+        /** @brief 걸리지 않은 절단의 메시를 유닛과 조각에 겁니다. 워커가 아직 짓고 있으면 그 자리에서 짓습니다. 없으면 아무것도 하지 않습니다. */
+        void finishSeverBuild();
+        /** @brief 되돌릴 영역이나 짓는 메시가 있을 때만 틱을 켭니다. */
+        void refreshTicking();
         /**
          * @brief 유닛이 그릴 메시를 다시 정했습니다(의상 · 외형 조립) — 이미 자른(되돌린 것도) 영역을 새 메시에서도 자릅니다. 조각은 다시 띄우지 않습니다.
          * @details 자르기 전의 몸 메시(`_pIntactMesh`)도 새 메시가 된다 — 풀 반환이 옛 외형을 되돌려 걸지 않는다.
@@ -156,6 +166,8 @@ namespace sw
         PROPERTY( NoSave )
         shared_ptr<Mesh> _pIntactMesh; ///< 자르기 전의 지금 몸 메시(자른 적이 없거나 되돌린 영역을 아직 자르지 않았으면 nullptr) — 풀 반환이 다시 건다
         PROPERTY( NoSave )
-        shared_ptr<Mesh> _pSeveredMesh; ///< 이 컴포넌트가 건 잘린 메시(유닛이 이것을 그리면 다시 자를 것이 없다)
+        shared_ptr<Mesh>                            _pSeveredMesh; ///< 이 컴포넌트가 건 잘린 메시(유닛이 이것을 그리면 다시 자를 것이 없다)
+        shared_ptr<SkeletalDismembermentCutPlan>    _pCutPlan;     ///< 지금 몸의 자르기 계획. 몸이 바뀌면 다시 구한다
+        shared_ptr<SkeletalDismembermentSeverBuild> _pSeverBuild;  ///< 짓는 중이거나 걸기를 기다리는 절단(하나뿐 — 다음 절단이 먼저 건다)
     };
 } // namespace sw

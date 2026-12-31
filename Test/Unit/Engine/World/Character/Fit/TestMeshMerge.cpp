@@ -385,6 +385,16 @@ SW_TEST_CASE( MeshMergeTest, WeldMapNumbersPositionsInFirstSeenOrder )
     SW_REQUIRE_EQUAL( 6u, geometry.getVertexCount() );
     SW_EXPECT_TRUE( geometry._listIndex == vector<uint32>( { 0u, 1u, 2u, 0u, 2u, 3u, 1u, 0u, 4u, 1u, 4u, 5u } ) );
     SW_EXPECT_NEAR( 6.0f, geometry._listPosition[4]._x, 1e-6f ); // 메시 정점 6
+
+    // 이은 형상은 구운 표가 있으면 그것을, 없으면 그 자리에서 지은 표를 쓴다 — 둘이 같다.
+    SW_REQUIRE_TRUE( source->getWeldTable()._listVertexToWelded.empty() );
+    AppearanceGeometry fromBakedTable;
+    AppearanceGeometry fromBuiltTable;
+    CharacterMeshUtil::makeWeldedGeometry( *mesh, fromBakedTable );
+    CharacterMeshUtil::makeWeldedGeometry( *source, fromBuiltTable );
+    SW_EXPECT_TRUE( fromBakedTable._listIndex == fromBuiltTable._listIndex );
+    SW_REQUIRE_EQUAL( fromBuiltTable.getVertexCount(), fromBakedTable.getVertexCount() );
+    SW_EXPECT_TRUE( Memory::compare( fromBuiltTable._listPosition.data(), fromBakedTable._listPosition.data(), fromBuiltTable._listPosition.size() * sizeof( float3 ) ) == 0 );
 }
 
 SW_TEST_FILE_END()

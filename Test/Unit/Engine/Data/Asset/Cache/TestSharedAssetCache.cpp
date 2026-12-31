@@ -421,4 +421,15 @@ SW_TEST_CASE( SharedAssetRefTest, BorrowedSnapshotPointsAtTheBorrowedValue )
     SW_EXPECT_EQUAL( 0L, held.use_count() ); // 소유권 없는 별칭이다
 }
 
+/** @brief [SharedAssetRefTest] 결함: 캐시에서 오지 않은 값을 소유한 참조의 스냅숏이 소유하지 않는 별칭이라, 참조를 놓으면 스냅숏을 쥔 워커 일감이 지워진 값을 읽었다 */
+SW_TEST_CASE( SharedAssetRefTest, OwnedSnapshotOutlivesTheReference )
+{
+    sw::SharedAssetRef<int32>         ref{ sw::make_shared<int32>( 7 ), nullptr };
+    const sw::shared_ptr<const int32> held = ref.snapshot();
+    SW_EXPECT_EQUAL( 2L, held.use_count() );
+    ref.reset();
+    SW_REQUIRE_EQUAL( 1L, held.use_count() );
+    SW_EXPECT_EQUAL( 7, *held );
+}
+
 SW_TEST_FILE_END()

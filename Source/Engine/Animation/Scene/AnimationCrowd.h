@@ -304,12 +304,11 @@ namespace sw
             shared_ptr<Mesh>                _skinMesh; ///< 스킨이 든 원본의 사본(게임 스레드가 뜬다)
             shared_ptr<const Skeleton>      _skeleton;
             shared_ptr<const AnimationClip> _clip;
-            shared_ptr<MeshVertexAnimation> _animation; ///< 워커가 채운다
+            shared_ptr<Mesh>                _mesh; ///< 워커가 짓는 VAT 메시. 태스크가 끝난 뒤 게임 스레드가 읽고, 굽지 못했으면 nullptr
             string                          _cookedPath;
             TaskHandle                      _task;
             float32                         _framesPerSecond{ 0.0f };
             uint8                           _bAnchorRootMotion{ SW_FALSE };
-            uint8                           _bReady{ SW_FALSE }; ///< 워커가 쓰고, 태스크가 끝난 뒤 게임 스레드가 읽는다
 
             void run();
         };
@@ -321,7 +320,7 @@ namespace sw
             shared_ptr<Mesh>                _mesh; ///< 끝났고 성공했을 때만 있다
             unique_ptr<VertexAnimationBake> _bake; ///< 굽는 중일 때만 있다
         };
-        /** @brief 끝난 일의 결과로 VAT 메시를 만들고 일을 놓습니다(게임 스레드). */
+        /** @brief 끝난 일이 지은 VAT 메시를 받고 일을 놓습니다(게임 스레드). */
         static void finishVertexAnimation( VertexAnimationEntry& inoutEntry );
         /** @brief 굽는 중인 일이 끝나기를 기다립니다(게임 스레드 — 비우기 · 해제). */
         void waitForVertexAnimations();

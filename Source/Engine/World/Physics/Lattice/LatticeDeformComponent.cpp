@@ -2,17 +2,24 @@
 
 #include "Engine/World/Physics/Lattice/LatticeDeformComponent.h"
 
+#include "Core/Base/atomic.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/LatticeDeform.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshDeformProgram.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
 
@@ -33,6 +40,41 @@ namespace sw
         }
     } // namespace
 
+    /**
+     * @struct LatticeDeformMeshBuild
+     * @brief 원본 메시를 복사해 GPU 변형용 메시로 짓는 일 하나입니다. 게임 스레드가 원본을 채워 내고 끝나면 건다(`attachMesh`).
+     * @details 놓은 CPU 정점은 파일을 다시 읽어 되돌리므로 워커에서 한다. 버려도 태스크가 자기 참조를 쥐어 끝까지 돈다.
+     */
+    struct LatticeDeformMeshBuild
+    {
+        shared_ptr<Mesh> _sourceMesh{};
+        shared_ptr<Mesh> _mesh{}; ///< 변형용 메시. 원본의 정점을 읽지 못했으면 nullptr
+        atomic<bool>     _bDone{ false };
+
+        void run()
+        {
+            SW_PROFILE_SCOPE( "LatticeDeform.MeshBuild" );
+            _mesh = makeCopy( *_sourceMesh );
+            if ( _mesh != nullptr )
+                MeshCache::initRHIOnWorker( *_mesh );
+            _bDone.store( true, std::memory_order_release );
+        }
+
+    private:
+        static shared_ptr<Mesh> makeCopy( Mesh& source )
+        {
+            if ( source.retainCPUVertices() == false )
+                return nullptr;
+            vector<MeshVertex> listVertex = source.getCPUView().getVertices();
+            vector<uint32>     listIndex  = source.getIndices();
+            shared_ptr<Mesh>   copy       = Mesh::create( MeshCPUAccess::Keep );
+            if ( copy->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) ) == false || copy->setSections( source.getSections() ) == false )
+                return nullptr;
+            copy->setGPUMorphEnabled( true );
+            return copy;
+        }
+    };
+
     LatticeDeformComponent::LatticeDeformComponent( GameObject& owner )
         : Component{ owner }
         , _bLoopSquash{ SW_FALSE }
@@ -46,6 +88,7 @@ namespace sw
         , _listAcceleration{}
         , _sourceMesh{}
         , _deformMesh{}
+        , _meshBuild{}
     {
     }
 
@@ -67,6 +110,7 @@ namespace sw
         }
         _deformMesh.reset();
         _sourceMesh.reset();
+        _meshBuild.reset();
         Component::onEndPlay();
     }
 
@@ -278,36 +322,49 @@ namespace sw
         if ( source == nullptr )
             return false; // 아직 읽는 중
         const bool bUnsupported = source->hasSkin() || source->getSections().size() > 1;
-        if ( bUnsupported || source->retainCPUVertices() == false )
+        if ( bUnsupported )
         {
             SW_LOG_ERROR_ID( "LatticeDeform.MeshUnsupported", "격자 변형은 스킨 없고 구간이 하나 이하인 메시만 받습니다: %#", getOwner().getName().c_str() );
             _bRejected = SW_TRUE;
             return false;
         }
-        vector<MeshVertex> listVertex = source->getCPUView().getVertices();
-        vector<uint32>     listIndex  = source->getIndices();
-        AABB               box        = AABB::empty();
-        for ( const MeshVertex& vertex : listVertex )
+        if ( _meshBuild == nullptr || _meshBuild->_sourceMesh != source )
+            startMeshBuild( source );
+        if ( _meshBuild->_bDone.load( std::memory_order_acquire ) == false )
+            return false; // 걸 때까지 원본을 그린다. 틱마다 다시 묻는다
+        const shared_ptr<Mesh> copy = _meshBuild->_mesh;
+        _meshBuild.reset();
+        if ( copy == nullptr )
         {
-            box = box.unionWith( vertex.getPosition() );
-        }
-        shared_ptr<Mesh> copy = Mesh::create( MeshCPUAccess::Keep );
-        if ( copy->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) ) == false || copy->setSections( source->getSections() ) == false )
-        {
+            SW_LOG_ERROR_ID( "LatticeDeform.MeshUnreadable", "격자 변형이 원본 메시의 정점을 복사하지 못했습니다: %#", getOwner().getName().c_str() );
             _bRejected = SW_TRUE;
             return false;
         }
-        copy->setGPUMorphEnabled( true );
 
-        _boxMin             = box._min;
-        _boxMax             = box._max;
+        _boxMin             = copy->getLocalBoundsMin();
+        _boxMax             = copy->getLocalBoundsMax();
         _sourceMesh         = source;
         _deformMesh         = copy;
         _sourceBoundsRadius = meshComponent.getBoundsRadius();
         meshComponent.setMesh( copy );
         // 컬링은 CPU 가 아는 휴지 모양을 보므로 최대 변위만큼 넓힌다
-        meshComponent.setBoundsRadius( _sourceBoundsRadius + _maxOffset * box.getSize().getLength() );
+        meshComponent.setBoundsRadius( _sourceBoundsRadius + _maxOffset * ( _boxMax - _boxMin ).getLength() );
         return true;
+    }
+
+    void LatticeDeformComponent::startMeshBuild( const shared_ptr<Mesh>& source )
+    {
+        const shared_ptr<LatticeDeformMeshBuild> build = make_shared<LatticeDeformMeshBuild>();
+        build->_sourceMesh                             = source;
+        _meshBuild                                     = build;
+        if ( FrameJob::isBackgroundAvailable() == false )
+        {
+            build->run(); // 결정적 실행 · 워커 없음: 그 자리에서 짓는다
+            return;
+        }
+        // 파일 메시를 읽으므로 로드 그룹에 넣는다. 핫 리로드가 메시를 제자리에서 바꾸기 전에 이 그룹을 기다린다.
+        engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().launchLoadJob( "LatticeDeformMeshBuild", SW_DELEGATE_LAMBDA( TaskDelegate, [build]()
+        { build->run(); } ) );
     }
 
     bool LatticeDeformComponent::collectAcceleration( vector<float3>& outListAcceleration ) const
