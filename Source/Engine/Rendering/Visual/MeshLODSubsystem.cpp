@@ -415,6 +415,18 @@ namespace sw
         // 고정 단계는 비교용이라 예산으로 바꾸지 않는다(넘치면 풀이 빼고 오류를 남긴다).
         if ( input._forcedLOD < 0 )
             fitSelectedSkinLODs( input, outOutput );
+        // 적용(게임 스레드)은 컴포넌트를 건드리므로 바뀌는 칸만 넘긴다. 스킨 칸은 단계가 같아도 화면 밖 표시(`setSkinResultOptional` — 사본에 없다)를 적어야 한다.
+        outOutput._listApplySlot.clear();
+        for ( uint32 slot = 0; slot < static_cast<uint32>( outOutput._listPicked.size() ); ++slot )
+        {
+            const uint32 picked = outOutput._listPicked[slot]._lodIndex;
+            if ( picked == kKeepLOD )
+                continue;
+            const MeshSlotCopy& copy    = input._listSlot[slot];
+            const uint32        clamped = MathUtil::min( picked, static_cast<uint32>( copy._levels._listError.size() ) ); // `setLODIndex` 가 자르는 값
+            if ( clamped != copy._lodIndex || copy._skinSlot != constant::InvalidIndex::kUint32 )
+                outOutput._listApplySlot.push_back( slot );
+        }
     }
 
     void MeshLODSubsystem::completeFrameJob()
@@ -426,7 +438,7 @@ namespace sw
         // 적용을 일에 두지 않는 까닭은 `setLODIndex` 가 오너의 구간 컴포넌트 단계를 함께 쓰기 때문이다. 구간을 쓰는 것은 구간이 따르는 주 메시 하나라 적용 차례는 결과에 닿지 않는다.
         // 사본의 지금 단계는 여기서 고치지 않는다 — 단계를 바꾼 칸은 더티라 다음 `update` 가 다시 베낀다.
         const vector<MeshSlotCopy>& listSlot = _job.getInput()._listSlot;
-        for ( uint32 slot = 0; slot < static_cast<uint32>( pOutput->_listPicked.size() ); ++slot )
+        for ( const uint32 slot : pOutput->_listApplySlot )
         {
             (void)applySelection( slot, listSlot[slot], pOutput->_listPicked[slot] );
         }

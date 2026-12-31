@@ -101,7 +101,7 @@ namespace sw
 
         /** @brief 프레임 단계 `FlushEnd` 에서 바뀐 칸의 사본을 맞추고, 새 칸은 바로 고르고, 나머지의 고르기를 워커에 넘깁니다. */
         void update( GameSeconds deltaTime ) override;
-        /** @brief 넘긴 고르기를 기다리고 고른 단계를 적용합니다(다음 프레임의 `FlushEnd` 본문 앞). 그사이 사라졌거나 바뀐 칸은 버립니다. */
+        /** @brief 넘긴 고르기를 기다리고 단계가 바뀌는 칸(과 스킨 칸)만 적용합니다(다음 프레임의 `FlushEnd` 본문 앞). 그사이 사라졌거나 바뀐 칸은 버립니다. */
         void completeFrameJob() override;
         /** @brief 넘긴 고르기를 기다리고 결과와 사본을 버립니다. 뷰는 다음 씬에서도 씁니다. */
         void      onSceneCleared() override;
@@ -236,6 +236,7 @@ namespace sw
             vector<LODSelection>        _listPicked;            ///< 메시 칸 순서의 고른 단계(재사용)
             vector<SkinBudgetCandidate> _listSkinCandidate;     ///< 스킨 예산 후보(재사용)
             vector<uint32>              _listSkinCandidatePick; ///< 후보마다 `_listPicked` 의 칸 번호(재사용)
+            vector<uint32>              _listApplySlot;         ///< 게임 스레드가 적용할 칸 — 단계가 바뀌는 칸과 스킨 칸(재사용)
         };
 
         /** @brief 칸 사본 하나에 줄 단계입니다. */

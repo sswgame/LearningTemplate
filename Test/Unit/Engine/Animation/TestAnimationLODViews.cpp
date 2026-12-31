@@ -1,16 +1,23 @@
 // AnimationLODViewsTest — 애니메이션 LOD 의 뷰 입력: 뷰를 받은 뒤 뷰가 0 개인 프레임은 판정하지 않고 지난 등급을 둔다(메시 LOD · 텍스처 스트리밍과 같은 `LODViewSet::hasViewToMeasure`, nogpu).
 #include "pch.h"
 
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
+#include "Engine/Animation/Skeletal/Pose.h"
+#include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 #include "Engine/Rendering/Graphics/View/LODView.h"
 #include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
 #include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 #include "Engine/Rendering/Visual/Component/SpotLightComponent.h"
+#include "Engine/Rendering/Visual/MeshLODSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Mesh/MeshTestShapes.h"
 #include "Unit/Engine/Rendering/Graphics/View/LODTestView.h"
 
 SW_TEST_FILE_BEGIN( TestAnimationLODViews )
@@ -168,6 +175,65 @@ SW_TEST_CASE( AnimationLODViewsTest, LocalShadowWidensWithDistance )
 
     animation.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( caster._lastState._bVisible == SW_TRUE );
+}
+
+/**
+ * @brief [AnimationLODViewsTest] 스킨 메시는 메시 LOD 단계가 그대로여도 다음 합류에서 화면 밖 표시(`setSkinResultOptional`)를 받는다
+ * @details 메시 LOD 적용은 바뀌는 칸만 하는데 표시는 단계와 따로 바뀐다. 두 거친 단계의 오차를 아주 작게 둬 화면 안에서도 가장 거친 단계라, 뷰 밖으로 옮겨도 단계가 같다.
+ *          변이: 적용 목록에서 스킨 칸을 빼면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( AnimationLODViewsTest, SkinnedMeshGetsTheOutOfViewMarkWithoutALevelChange )
+{
+    shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+    SW_REQUIRE_TRUE( mesh->setGeometry( test::MeshTestShapes::makeQuadVertices(), vector<uint32>{ 0, 1, 2, 0, 2, 3 } ) );
+    vector<MeshSkinVertex> listSkin( mesh->getVertexCount() );
+    for ( MeshSkinVertex& skin : listSkin )
+    {
+        skin._arrWeight[0] = 1.0f;
+    }
+    SW_REQUIRE_TRUE( mesh->setSkin( listSkin, MeshSkinBinding::makeIdentity( 2u ) ) );
+    vector<MeshLODLevel> listLevel;
+    for ( const float32 error : { 1.0e-7f, 2.0e-7f } )
+    {
+        MeshLODLevel level{};
+        level._listVertex = test::MeshTestShapes::makeQuadVertices();
+        level._listVertex.resize( 3 );
+        MeshTangentBuilder::computeTangents( level._listVertex );
+        level._listSkinVertex = listSkin;
+        level._listSkinVertex.resize( 3 );
+        level._listIndex = vector<uint32>{ 0, 1, 2 };
+        level._error     = error;
+        listLevel.push_back( std::move( level ) );
+    }
+    SW_REQUIRE_TRUE( mesh->setLODs( std::move( listLevel ) ) );
+
+    shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
+    (void)skeleton->addBone( hashed_string( "root" ), -1, BoneTransform{} );
+    (void)skeleton->addBone( hashed_string( "arm" ), 0, BoneTransform{} );
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "LODSkin" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SkeletalMeshComponent* pMesh = pObject->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setSkeleton( skeleton );
+    pMesh->setSkinSourceMesh( mesh );
+    manager.mergePendingAdds();
+    manager.flushSceneTransforms();
+    SW_REQUIRE_TRUE( pMesh->getSkinSlot() != constant::InvalidIndex::kUint32 );
+
+    MeshLODSubsystem& lodSystem = manager.getSubsystem<MeshLODSubsystem>();
+    lodSystem.setViews( vector<LODView>{ test::LODTestView::make() } );
+    lodSystem.update( GameSeconds{ 0.0f } );
+    lodSystem.completeFrameJob();
+    SW_REQUIRE_EQUAL( 2u, pMesh->getLODIndex() );
+    SW_REQUIRE_FALSE( pMesh->isSkinResultOptional() );
+
+    pMesh->setWorldPosition( float3{ 0.0f, 0.0f, -200.0f } ); // 눈(0, 0, -10) 뒤. 순간이동이 아니라 다음 합류에서 적용한다
+    manager.flushSceneTransforms();
+    lodSystem.update( GameSeconds{ 0.0f } );
+    lodSystem.completeFrameJob();
+    SW_EXPECT_EQUAL( 2u, pMesh->getLODIndex() );
+    SW_EXPECT_TRUE( pMesh->isSkinResultOptional() );
 }
 
 /** @brief [AnimationLODViewsTest] 스포트는 원뿔 안의 유닛만 그림자를 드리운다 */
