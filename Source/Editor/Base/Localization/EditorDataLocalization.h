@@ -1,6 +1,6 @@
 /**
  * @file EditorDataLocalization.h
- * @brief 명령 · 패널 등록 줄(`SW_EDITOR_COMMAND` · `SW_EDITOR_PANEL`)과 에디터 데이터 파일(즐겨찾기 이름)이 든 영어 원문을 지금 언어로 풉니다. 원문이 현지화 키다(수집기 `TextGatherer` 가 등록 줄과 `Meta = "Localizable"` 프로퍼티를 모은다).
+ * @brief 명령 · 패널 · 도구 모드 등록 줄(`SW_EDITOR_COMMAND` · `SW_EDITOR_PANEL` · `SW_EDITOR_TOOL_MODE`)과 에디터 데이터 파일(즐겨찾기 이름)이 든 영어 원문을 지금 언어로 풉니다. 원문이 현지화 키다(수집기 `TextGatherer` 가 등록 줄과 `Meta = "Localizable"` 프로퍼티를 모은다).
  * @details 번역이 없으면 원문 그대로다(번역 없는 언어 · 원문 언어). 언어가 바뀌면 부르는 쪽이 현지화 글 판(`EditorDataLocalization::getRevision`)을 보고 다시 푼다.
  */
 #pragma once

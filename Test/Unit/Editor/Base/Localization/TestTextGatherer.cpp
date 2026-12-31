@@ -177,6 +177,23 @@ SW_TEST_CASE( TextGathererTest, EditorPanelRegistrationTextsAreGathered )
 }
 
 /**
+ * @brief [TextGathererTest] 도구 모드 등록 줄의 이름과 툴팁도 같은 길로 모은다
+ */
+SW_TEST_CASE( TextGathererTest, EditorToolModeRegistrationTextsAreGathered )
+{
+    const sw::string_view kSource = R"code(
+        SW_EDITOR_TOOL_MODE( ProbeViewModel, "Probe Mode", "Drags the probe", 100, &process, EditorCommandInfo( "Viewport", SW_EDITOR_ICON_NAME( "Bug" ) ) );
+    )code";
+
+    sw::TextGatherer gatherer;
+    gatherer.gatherCodeText( kSource, "Source/Test/ProbeTool.cpp" );
+
+    SW_EXPECT_EQUAL( size_t( 2 ), sw::TextGathererTestAccess::getTexts( gatherer ).size() );
+    SW_EXPECT_NOT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Probe Mode" ) );
+    SW_EXPECT_NOT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Drags the probe" ) );
+}
+
+/**
  * @brief [TextGathererTest] `ENUM()` 열거형의 `ENUMERATOR( DisplayName · Tooltip )` 을 키 `Enum.<열거형>.<열거자>` 로 모은다 — 값 식 · X 매크로 줄 · 앞 선언은 건너뛴다
  * @details 음성 대조: 스캐너가 열거형 본문을 읽지 않으면 `Enum.GatherStatus.Ok` 가 없어 첫 요구가 지고, 빠진 DisplayName 을 세지 않으면 오류 기대가 진다.
  */

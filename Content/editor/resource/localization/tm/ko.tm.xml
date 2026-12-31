@@ -503,6 +503,7 @@
 		<entry source="Close" text="닫기" />
 		<entry source="Close the editor after unsaved-change confirmation"
 		       text="저장하지 않은 변경을 확인한 뒤 에디터를 닫습니다" />
+		<entry source="Closes the holes under the brush" text="붓 아래의 구멍을 메웁니다" />
 		<entry source="Closest distance the camera draws. Geometry nearer than this is clipped; keep it as large as the scene allows to avoid depth fighting."
 		       text="카메라가 그리는 가장 가까운 거리입니다. 이보다 가까운 지오메트리는 잘려 나갑니다. 깊이 충돌(z-fighting)을 피하려면 장면이 허용하는 만큼 크게 두세요." />
 		<entry source="Col" text="충돌" />
@@ -671,6 +672,9 @@
 		       text="현재 그래픽스 RHI 백엔드: {backend} ({fps} FPS)" />
 		<entry source="Curve" text="커브" />
 		<entry source="Curves" text="커브" />
+		<entry source="Cut Hole" text="구멍 내기" />
+		<entry source="Cuts a hole in the terrain, for caves and tunnels"
+		       text="동굴이나 터널을 위해 지형에 구멍을 냅니다" />
 		<entry source="Cutscene Debugger" text="컷씬 디버거" />
 		<entry source="Data" text="데이터" />
 		<entry source="Data Layers" text="데이터 레이어" />
@@ -903,9 +907,11 @@
 		       text="셀을 고를 아틀라스 텍스처를 적으세요." />
 		<entry source="Entry State" text="진입 상태" />
 		<entry source="Erase" text="지우개" />
+		<entry source="Erase Layer" text="레이어 지우기" />
 		<entry source="Evenly space selected objects on X" text="선택한 오브젝트를 X 로 고르게 띄웁니다" />
 		<entry source="Evenly space selected objects on Y" text="선택한 오브젝트를 Y 로 고르게 띄웁니다" />
 		<entry source="Evenly space selected objects on Z" text="선택한 오브젝트를 Z 로 고르게 띄웁니다" />
+		<entry source="Evens out bumps under the brush" text="붓 아래의 울퉁불퉁한 곳을 고르게 합니다" />
 		<entry source="Event" text="이벤트" />
 		<entry source="Event data is edited in its .audioevents.xml file; saving reloads it. Copies the path when no tool opens it"
 		       text="이벤트 데이터는 .audioevents.xml 파일에서 고칩니다. 저장하면 다시 읽습니다. 여는 도구가 없으면 경로를 복사합니다" />
@@ -967,6 +973,7 @@
 		<entry source="File" text="파일" />
 		<entry source="File: {file}" text="파일: {file}" />
 		<entry source="Files in this bundle" text="이 묶음의 파일" />
+		<entry source="Fill Hole" text="구멍 메우기" />
 		<entry source="Fill Tool" text="채우기 도구" />
 		<entry source="Fill Weight" text="채우기 비율" />
 		<entry source="Fill in the required fields to create the item."
@@ -1013,6 +1020,7 @@
 		<entry source="Fix the red line and press Package again. Skip Build and Skip Cook keep the steps that already passed."
 		       text="빨간 줄을 고치고 Package 를 다시 누르세요. Skip Build 와 Skip Cook 은 이미 통과한 단계를 건너뜁니다." />
 		<entry source="Fixed range" text="범위 고정" />
+		<entry source="Flatten" text="평평하게" />
 		<entry source="Flies the camera backward" text="카메라를 뒤로 옮깁니다" />
 		<entry source="Flies the camera down" text="카메라를 아래로 옮깁니다" />
 		<entry source="Flies the camera forward" text="카메라를 앞으로 옮깁니다" />
@@ -1414,6 +1422,8 @@
 		<entry source="Loot Table Editor" text="전리품 테이블 편집기" />
 		<entry source="Loss (%)" text="손실(%)" />
 		<entry source="Low-frequency motor" text="저주파 모터" />
+		<entry source="Lower" text="내리기" />
+		<entry source="Lowers the terrain under the brush" text="붓 아래의 지형을 내립니다" />
 		<entry source="Make a collection - the selected asset goes in. Drop assets on a collection to add them"
 		       text="컬렉션을 만들고 선택한 에셋을 넣습니다. 에셋을 컬렉션 위에 놓으면 더해집니다" />
 		<entry source="Make the paint tools clear cells instead of painting them."
@@ -1536,6 +1546,8 @@
 		<entry source="Moves the camera to bookmark 7" text="카메라를 책갈피 7 로 옮깁니다" />
 		<entry source="Moves the camera to bookmark 8" text="카메라를 책갈피 8 로 옮깁니다" />
 		<entry source="Moves the camera to bookmark 9" text="카메라를 책갈피 9 로 옮깁니다" />
+		<entry source="Moves the rig target picked in the Rig Debug window and saves its offset to the rig file"
+		       text="리그 디버그 창에서 고른 리그 대상을 옮기고 그 오프셋을 리그 파일에 저장합니다" />
 		<entry source="Moves the selected object down one place among its siblings"
 		       text="고른 오브젝트를 형제 사이에서 한 칸 아래로 옮깁니다" />
 		<entry source="Moves the selected object up one place among its siblings"
@@ -1975,6 +1987,7 @@
 		<entry source="Packets this process sends (client to server for a client)"
 		       text="이 프로세스가 보내는 패킷입니다(클라이언트면 클라이언트 → 서버)" />
 		<entry source="Padding" text="여백" />
+		<entry source="Paint Layer" text="레이어 칠하기" />
 		<entry source="Paint bone" text="본만 칠하기" />
 		<entry source="Paint every cell you press and drag over (B)" text="누르고 끄는 칸마다 칠합니다 (B)" />
 		<entry source="Paint every connected cell that has the same value as the pressed cell (G)"
@@ -1984,6 +1997,8 @@
 		       text="끌어서 그린 선을 마우스를 놓을 때 칠합니다 (L)" />
 		<entry source="Paint the rectangle you drag out when you release the mouse (U)"
 		       text="눌러 끈 사각형을 놓을 때 칠합니다 (U)" />
+		<entry source="Paints the picked surface layer and plants the foliage that follows it"
+		       text="고른 표면 레이어를 칠하고 그 레이어를 따르는 풀을 심습니다" />
 		<entry source="Paints tiles one cell at a time" text="타일을 한 칸씩 칠합니다" />
 		<entry source="Paints tiles, layers and objects on a tile map"
 		       text="타일 맵에 타일 · 레이어 · 오브젝트를 칠합니다" />
@@ -2196,6 +2211,8 @@
 		<entry source="Properties" text="속성" />
 		<entry source="Property" text="프로퍼티" />
 		<entry source="Publish cost (avg / peak)" text="게시 비용 (평균 / 최대)" />
+		<entry source="Pulls the terrain to the height where the drag started"
+		       text="끌기를 시작한 자리의 높이로 지형을 맞춥니다" />
 		<entry source="Put every action back to the bindings it was loaded with."
 		       text="모든 액션을 읽어 들였을 때의 바인딩으로 되돌립니다." />
 		<entry source="Put this action's bindings back to the ones it was loaded with."
@@ -2216,6 +2233,8 @@
 		<entry source="Radius (m)" text="반경(m)" />
 		<entry source="Ragdoll" text="래그돌" />
 		<entry source="Ragdoll Preview" text="래그돌 미리보기" />
+		<entry source="Raise" text="올리기" />
+		<entry source="Raises the terrain under the brush" text="붓 아래의 지형을 올립니다" />
 		<entry source="Raw XML" text="원본 XML" />
 		<entry source="Raw text" text="원본 글" />
 		<entry source="Read" text="읽기" />
@@ -2399,6 +2418,8 @@
 		<entry source="Removed" text="뺌" />
 		<entry source="Removes the event from the edited copy; saving writes the library file"
 		       text="고치는 사본에서 이벤트를 지웁니다. 저장하면 라이브러리 파일에 씁니다" />
+		<entry source="Removes the picked surface layer and the foliage that follows it"
+		       text="고른 표면 레이어와 그 레이어를 따르는 풀을 지웁니다" />
 		<entry source="Removes this component from its object" text="이 컴포넌트를 오브젝트에서 뺍니다" />
 		<entry source="Rename" text="이름 바꾸기" />
 		<entry source="Renamed" text="이름 바꿈" />
@@ -2671,6 +2692,7 @@
 		<entry source="Scene" text="씬" />
 		<entry source="Scene Instance" text="씬 인스턴스" />
 		<entry source="Scene View (Right Mouse Held)" text="씬 뷰(오른쪽 단추를 누른 동안)" />
+		<entry source="Scene View Mode" text="씬 뷰 모드" />
 		<entry source="Scene edits locked until Stop." text="Stop 할 때까지 씬 편집이 잠깁니다." />
 		<entry source="Scene has unsaved changes. Create a new scene anyway?"
 		       text="씬에 저장하지 않은 변경이 있습니다. 그래도 새 씬을 만들까요?" />
@@ -2690,6 +2712,8 @@
 		<entry source="Screenshot saved" text="스크린샷을 저장했습니다" />
 		<entry source="Scroll the zoomed view. Shift+wheel over the key strips scrolls too."
 		       text="확대한 보기를 굴립니다. 키 띠 위에서 Shift+휠로도 굴립니다." />
+		<entry source="Sculpts the terrain height, paints its layers and cuts holes by dragging over it"
+		       text="지형 위를 끌어 높이를 깎고 레이어를 칠하고 구멍을 냅니다" />
 		<entry source="Search" text="검색" />
 		<entry source="Search (t:Mesh, tag:Player)..." text="검색 (t:Mesh, tag:Player)..." />
 		<entry source="Search Content" text="콘텐츠 검색" />
@@ -2716,6 +2740,7 @@
 		       text="이 타깃을 쓰는 패스 하나의 끝 시점으로 봅니다. 뒤의 씬 드로우는 건너뜁니다(프레임 디버거). 전체 화면 · 컴퓨트 패스는 그대로 돕니다. 렌더 디버거 창에서 고른 드로우도 여기 보입니다." />
 		<entry source="Seed" text="시드" />
 		<entry source="Sel" text="선택" />
+		<entry source="Select" text="선택" />
 		<entry source="Select All" text="모두 선택" />
 		<entry source="Select All With" text="같은 것 모두 선택" />
 		<entry source="Select Next Row" text="다음 줄 선택" />
@@ -2770,6 +2795,8 @@
 		       text="계층 창에 보이는 오브젝트를 모두 선택합니다" />
 		<entry source="Selects every object that shares a component type or tag with this object"
 		       text="이 오브젝트와 컴포넌트 종류나 태그가 같은 오브젝트를 모두 선택합니다" />
+		<entry source="Selects objects and moves, rotates and scales them with the gizmo"
+		       text="오브젝트를 고르고 기즈모로 옮기고 돌리고 크기를 바꿉니다" />
 		<entry source="Selects the object above in the hierarchy"
 		       text="계층 창에서 위쪽 오브젝트를 선택합니다" />
 		<entry source="Selects the object below in the hierarchy"
@@ -2971,6 +2998,7 @@
 		       text="리소스 팩 쿠킹을 건너뜁니다(빌드를 하면 빌드가 쿠킹한다)" />
 		<entry source="Sky that lights the preview" text="미리보기를 비추는 하늘" />
 		<entry source="Slot" text="슬롯" />
+		<entry source="Smooth" text="부드럽게" />
 		<entry source="Smooth Delta: ({smoothDx}, {smoothDy})" text="부드러운 변화량: ({smoothDx}, {smoothDy})" />
 		<entry source="Snap selected objects onto the ground plane"
 		       text="선택한 오브젝트를 바닥 평면에 붙입니다" />

@@ -24,6 +24,8 @@
 		<entry source="Modifiers" text="모디파이어" />
 		<entry source="Move row down" text="행을 아래로" />
 		<entry source="Move row up" text="행을 위로" />
+		<entry source="Moves and turns the gizmo and the control points of the selected mesh modifier"
+		       text="고른 메시 모디파이어의 기즈모와 조절점을 옮기고 돌립니다" />
 		<entry source="Name" text="이름" />
 		<entry source="Nested Stack" text="하위 스택" />
 		<entry source="No object has component:" text="이 컴포넌트를 가진 오브젝트가 없습니다:" />

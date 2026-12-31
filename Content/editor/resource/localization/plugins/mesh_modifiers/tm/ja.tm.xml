@@ -25,6 +25,8 @@
 		<entry source="Modifiers" text="モディファイア" />
 		<entry source="Move row down" text="行を下へ移動" />
 		<entry source="Move row up" text="行を上へ移動" />
+		<entry source="Moves and turns the gizmo and the control points of the selected mesh modifier"
+		       text="選択したメッシュモディファイアのギズモとコントロールポイントを移動・回転します" />
 		<entry source="Name" text="名前" />
 		<entry source="Nested Stack" text="ネストされたスタック" />
 		<entry source="No object has component:"

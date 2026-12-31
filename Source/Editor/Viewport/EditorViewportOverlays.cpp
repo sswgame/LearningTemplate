@@ -20,9 +20,11 @@
 #include "Editor/Shell/Widget/EditorWidgets.h"
 #include "Editor/Viewport/EditorViewportClient.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
+#include "Editor/Viewport/Model/EditorToolModeRegistration.h"
 #include "Editor/Viewport/Model/EditorViewportCamera.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/Model/EditorViewportOverlaysViewModel.h"
+#include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/SceneViewOverlayLayoutSubsystem.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -233,6 +235,15 @@ namespace sw::editor
 
             static void drawToolsBar( EditorViewportOverlayBars& overlayBars, bool bVertical, const EditorViewportOverlayViewState& state )
             {
+                // 도구 모드 — 하나만 켜진다. 단추는 등록 줄(`SW_EDITOR_TOOL_MODE`)에서 나오므로 모드를 더해도 여기는 그대로다.
+                const EditorViewportToolSubsystem& tools = EditorSubsystem::getInEditorScope<EditorViewportToolSubsystem>();
+                for ( uint32 index = 0; index < NamedEntryRegistry<EditorToolModeRegistration>::getCount(); ++index )
+                {
+                    const utf8* const pModeID = NamedEntryRegistry<EditorToolModeRegistration>::getAt( index )._pID;
+                    EditorCommandGUI::drawCommandIcon( pModeID, tools.isModeActive( pModeID ) );
+                    nextItem( bVertical );
+                }
+
                 if ( EditorWidgets::drawButton( { EditorButtonType::Icon, "##bookmarks", false, SW_EDITOR_ICON( "Bookmark" ), SW_LOCKEY( "EdCommon", "CameraBookmarks" ) } ) )
                     EditorInputGUI::openPopup( "##ViewportBookmarksPopup" );
 

@@ -127,6 +127,8 @@ namespace sw
                             readRegistration( kCommandMacro, 2, "Editor command name", "Editor command tooltip" ); // 앞 두 칸은 이름 · id
                         else if ( identifier == kPanelMacro )
                             readRegistration( kPanelMacro, 1, "Editor panel name", "Editor panel tooltip" ); // 앞 한 칸은 클래스
+                        else if ( identifier == kToolModeMacro )
+                            readRegistration( kToolModeMacro, 1, "Editor tool mode name", "Editor tool mode tooltip" ); // 앞 한 칸은 모드 형식
                         else if ( identifier == kEnumMacro )
                             _bEnumMacroPending = SW_TRUE;
                         else if ( identifier == kEnumKeyword )
@@ -140,6 +142,7 @@ namespace sw
         private:
             static constexpr string_view kCommandMacro    = "SW_EDITOR_COMMAND";
             static constexpr string_view kPanelMacro      = "SW_EDITOR_PANEL";
+            static constexpr string_view kToolModeMacro   = "SW_EDITOR_TOOL_MODE";
             static constexpr string_view kEnumMacro       = "ENUM";
             static constexpr string_view kEnumKeyword     = "enum";
             static constexpr string_view kEnumeratorMacro = "ENUMERATOR";
@@ -431,7 +434,7 @@ namespace sw
             }
 
             /**
-             * @brief 에디터 등록 줄(`SW_EDITOR_COMMAND( 이름, id, 라벨, 툴팁, … )` · `SW_EDITOR_PANEL( 클래스, 이름, 툴팁, … )`)의 이름과 툴팁을 모읍니다. 영어 원문이 키다
+             * @brief 에디터 등록 줄(`SW_EDITOR_COMMAND( 이름, id, 라벨, 툴팁, … )` · `SW_EDITOR_PANEL( 클래스, 이름, 툴팁, … )` · `SW_EDITOR_TOOL_MODE( 형식, 이름, 툴팁, … )`)의 이름과 툴팁을 모읍니다. 영어 원문이 키다
              *        (`EditorDataLocalization::localize`).
              * @details 언리얼 `UI_COMMAND` 의 글을 GatherText 가 모으는 자리다. 글 앞의 칸 @p skippedCount 개는 상수일 수 있어 읽지 않고 건너뛴다.
              */

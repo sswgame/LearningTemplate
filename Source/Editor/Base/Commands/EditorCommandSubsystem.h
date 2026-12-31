@@ -369,6 +369,8 @@ namespace sw::editor
         EditorCommandEnabledFunction     _pfnEnabled;     ///< nullptr 이면 늘 켜져 있다
         EditorCommandEdit                _edit;           ///< 씬을 바꾸는지(필수 — `EditorCommandEdit`)
         EditorCommandActionFunction      _pfnSubmenu;     ///< nullptr 이 아니면 맥락 메뉴의 하위 메뉴를 그린다(`EditorCommandDesc::_submenu`)
+        /** @brief nullptr 이 아니면 이 줄은 명령 여럿을 낸다 — 열거자마다 하나(`EditorEnumCommandFactory::make`). 그때 `_pID` 는 id 의 앞부분이고 이름 · 툴팁 · 키는 열거자에서 온다. */
+        void ( *_pfnAppendCommands )( const EditorCommandRegistration& registration, vector<EditorCommandDesc>& outListDesc ){ nullptr };
     };
 } // namespace sw::editor
 

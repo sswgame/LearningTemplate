@@ -27,12 +27,13 @@ namespace sw::editor
         bool        _bAlwaysOn{ false };   ///< 늘 켜져 있다
     };
 
-    /** @brief 키 범위의 종류입니다. 함께 켜지면 우선순위가 높은 쪽이 이긴다: 비행 → 포커스 패널 → 전역. */
+    /** @brief 키 범위의 종류입니다. 함께 켜지면 우선순위가 높은 쪽이 이긴다: 비행 → 씬 뷰 모드 → 포커스 패널 → 전역. */
     ENUM( Data = "EditorKeyScopeLayerInfo" )
     enum class EditorKeyScopeType : uint8
     {
         Global         ENUMERATOR( DisplayName = "Any Window", Data = { "Editor.Global", 0, false, true } ),                           ///< 어느 창이 포커스여도 켜져 있다
         Panel          ENUMERATOR( DisplayName = "Window", Data = { "Editor.Panel.", 10, false, false } ),                             ///< 그 패널의 창이 포커스일 때만 켜진다
+        Mode           ENUMERATOR( DisplayName = "Scene View Mode", Data = { "Editor.Mode.", 15, false, false } ),                     ///< 씬 뷰가 포커스이고 그 모드(`SW_EDITOR_TOOL_MODE`)가 활성일 때만 켜진다
         ViewportFlight ENUMERATOR( DisplayName = "Scene View (Right Mouse Held)", Data = { "Editor.Viewport.Fly", 20, true, false } ), ///< 뷰포트에서 오른쪽 단추를 누른 동안만 켜지고 그동안 다른 범위를 막는다
         Count,
     };
@@ -45,10 +46,12 @@ namespace sw::editor
     struct EditorKeyScope
     {
         EditorKeyScopeType _type{ EditorKeyScopeType::Global };
-        const utf8*        _pName{ "" }; ///< 패널 범위의 패널 id. 그 밖은 빈 글
+        const utf8*        _pName{ "" }; ///< 패널 범위의 패널 id, 모드 범위의 모드 id. 그 밖은 빈 글
 
         static constexpr EditorKeyScope global() { return EditorKeyScope{ EditorKeyScopeType::Global, "" }; }
         static constexpr EditorKeyScope panel( EditorPanelID panelID ) { return EditorKeyScope{ EditorKeyScopeType::Panel, panelID.c_str() }; }
+        /** @brief 씬 뷰 모드 @p pModeID(그 모드 형식의 `kModeID`)가 활성인 동안의 범위입니다. */
+        static constexpr EditorKeyScope mode( const utf8* pModeID ) { return EditorKeyScope{ EditorKeyScopeType::Mode, pModeID }; }
         static constexpr EditorKeyScope viewportFlight() { return EditorKeyScope{ EditorKeyScopeType::ViewportFlight, "" }; }
 
         const EditorKeyScopeLayerInfo& getLayerInfo() const { return EnumNameCache::getEnumData<EditorKeyScopeLayerInfo>( _type ); }

@@ -80,6 +80,9 @@
 		       text="メッシュモディファイアスタックの変形プレビュー線、ギズモと範囲表示のドラッグ編集、ラティス制御点の選択とドラッグ"
 		       sourceHash="cf2a12185b5ea27c" />
 		<entry key="Mesh Modifiers" text="メッシュモディファイア" sourceHash="bc2dcfa204061802" />
+		<entry key="Moves and turns the gizmo and the control points of the selected mesh modifier"
+		       text="選択したメッシュモディファイアのギズモとコントロールポイントを移動・回転します"
+		       sourceHash="3488f4223d3b0eb8" />
 		<entry key="Opens the mesh modifier stack panel"
 		       text="メッシュモディファイアスタックのパネルを開きます"
 		       sourceHash="8adefd96853140fd" />

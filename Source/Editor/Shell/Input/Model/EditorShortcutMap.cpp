@@ -63,7 +63,9 @@ namespace sw::editor
         : _map{}
         , _focusedPanelLayer{}
         , _recentPanelLayer{}
+        , _toolModeLayer{}
         , _focusedPanelID{}
+        , _toolModeID{}
         , _arrActionName{}
     {
         for ( uint32 index = 0; index < editorinput::kActionCount; ++index )
@@ -108,8 +110,10 @@ namespace sw::editor
 
     void EditorShortcutMap::rebuild( const vector<EditorCommandDesc>& listCommand )
     {
+        // 새 레이어 표에서 다음 `setFocusedPanel` 이 패널 · 모드 레이어를 다시 찾는다. 활성 모드는 표와 상관없어 둔다.
         _focusedPanelLayer = {};
-        _focusedPanelID.clear(); // 새 레이어 표에서 다음 `setFocusedPanel` 이 다시 찾는다
+        _toolModeLayer     = {};
+        _focusedPanelID.clear();
 
         InputMapDef  def           = makeDefaultMapDef( listCommand );
         const uint32 conflictCount = def.countAllSameLayerInputConflicts( "editor key bindings" ); // 겹친 짝은 이 함수가 적는다
@@ -130,23 +134,60 @@ namespace sw::editor
         if ( panelID == string_view{ _focusedPanelID } )
             return;
         _focusedPanelID = string{ panelID };
-        hashed_string focusedLayer{};
-        if ( panelID.empty() == false )
-        {
-            const hashed_string layer( EditorKeyScope::makeLayerName( EditorKeyScopeType::Panel, panelID ).c_str() );
-            if ( _map.getDef().hasLayer( layer ) )
-                focusedLayer = layer;
-        }
-        if ( focusedLayer == _focusedPanelLayer )
+        switchLayer( EditorKeyScopeType::Panel, panelID, _focusedPanelLayer );
+        if ( _focusedPanelLayer.empty() == false )
+            _recentPanelLayer = _focusedPanelLayer;
+        syncToolModeLayer();
+    }
+
+    void EditorShortcutMap::setToolMode( string_view modeID )
+    {
+        // 프레임마다 불린다 — 같은 모드면 레이어 이름을 짓고 intern 하지 않는다.
+        if ( modeID == string_view{ _toolModeID } )
             return;
-        if ( _focusedPanelLayer.empty() == false && _map.getDef().hasLayer( _focusedPanelLayer ) )
-            _map.editDef()->setLayerEnabled( _focusedPanelLayer, false );
-        if ( focusedLayer.empty() == false )
+        _toolModeID = string{ modeID };
+        syncToolModeLayer();
+    }
+
+    void EditorShortcutMap::syncToolModeLayer()
+    {
+        // 모드의 키는 씬 뷰의 것이다 — 다른 창을 쓰는 동안 붓 도구가 바뀌지 않는다(유니티 ShortcutContext, 언리얼 모드 툴킷의 명령 목록).
+        const bool bSceneViewFocused = string_view{ _focusedPanelID } == string_view{ editorpanel::kSceneView.c_str() };
+        switchLayer( EditorKeyScopeType::Mode, bSceneViewFocused ? string_view{ _toolModeID } : string_view{}, _toolModeLayer );
+    }
+
+    void EditorShortcutMap::switchLayer( EditorKeyScopeType type, string_view name, hashed_string& inoutLayer )
+    {
+        hashed_string nextLayer{};
+        if ( name.empty() == false )
         {
-            _map.editDef()->setLayerEnabled( focusedLayer, true );
-            _recentPanelLayer = focusedLayer;
+            const hashed_string layer( EditorKeyScope::makeLayerName( type, name ).c_str() );
+            if ( _map.getDef().hasLayer( layer ) )
+                nextLayer = layer;
         }
-        _focusedPanelLayer = focusedLayer;
+        if ( nextLayer == inoutLayer )
+            return;
+        if ( inoutLayer.empty() == false && _map.getDef().hasLayer( inoutLayer ) )
+            _map.editDef()->setLayerEnabled( inoutLayer, false );
+        if ( nextLayer.empty() == false )
+            _map.editDef()->setLayerEnabled( nextLayer, true );
+        inoutLayer = nextLayer;
+    }
+
+    uint32 EditorShortcutMap::findScopeRank( const hashed_string& action ) const
+    {
+        constexpr uint32 kModeRank  = 2;
+        constexpr uint32 kPanelRank = 1;
+        uint32           rank       = 0;
+        for ( uint32 bindIndex = 0; bindIndex < _map.getDef().getBindingCount( action ); ++bindIndex )
+        {
+            const hashed_string layer = _map.getDef().findBindingLayer( action, bindIndex );
+            if ( _toolModeLayer.empty() == false && layer == _toolModeLayer )
+                return kModeRank;
+            if ( _focusedPanelLayer.empty() == false && layer == _focusedPanelLayer )
+                rank = kPanelRank;
+        }
+        return rank;
     }
 
     void EditorShortcutMap::update( float32 deltaSeconds )
@@ -166,22 +207,21 @@ namespace sw::editor
         }
         if ( listTriggered.empty() )
             return;
-        vector<string> listOtherCommand;
+        uint32 highestRank = 0;
         for ( const EditorCommandDesc& desc : listCommand )
         {
             const hashed_string* pAction = VectorUtil::findIf( listTriggered, [&desc]( const hashed_string& action )
             { return hashed_string::isSameNameText( action.view(), string_view{ desc._id } ); } );
             if ( pAction == nullptr )
                 continue;
-            bool bPanelLayer = false;
-            for ( uint32 bindIndex = 0; _focusedPanelLayer.empty() == false && bindIndex < _map.getDef().getBindingCount( *pAction ); ++bindIndex )
-            {
-                bPanelLayer = bPanelLayer || _map.getDef().findBindingLayer( *pAction, bindIndex ) == _focusedPanelLayer;
-            }
-            ( bPanelLayer ? outListCommandID : listOtherCommand ).push_back( desc._id );
+            const uint32 rank = findScopeRank( *pAction );
+            if ( rank < highestRank )
+                continue;
+            if ( rank > highestRank )
+                outListCommandID.clear(); // 더 좁은 범위의 명령이 있으면 앞에 담은 것은 실행하지 않는다
+            highestRank = rank;
+            outListCommandID.push_back( desc._id );
         }
-        if ( outListCommandID.empty() )
-            outListCommandID.swap( listOtherCommand );
     }
 
     bool EditorShortcutMap::wasActionTriggered( EditorInputAction action ) const

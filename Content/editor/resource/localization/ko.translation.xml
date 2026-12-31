@@ -1865,10 +1865,6 @@
 		<entry key="EdVisualizer.PropertyShapesTip"
 		       text="선택한 오브젝트의 컴포넌트 프로퍼티가 선언한 모양(빛 반경 · 원뿔, 볼륨, 방향)을 표시하고 손잡이로 값을 고칩니다"
 		       sourceHash="a45aa4cdebd8d7e5" />
-		<entry key="EdVisualizer.RigTargetGizmoLabel" text="리그 대상" sourceHash="2918a4befa7e5aae" />
-		<entry key="EdVisualizer.RigTargetGizmoTip"
-		       text="리그 디버그 창에서 고른 리그 대상의 기즈모입니다. 끌기를 놓으면 대상 오프셋을 리그 에셋에 씁니다"
-		       sourceHash="b5627c83eed182af" />
 		<entry key="EdVisualizer.SelectedOnlyLabel" text="선택만" sourceHash="00a84204340a1db4" />
 		<entry key="EdVisualizer.SelectedOnlyTip"
 		       text="본 · AI 디버그 그림을 고른 오브젝트에만 그립니다. 끄면 모든 오브젝트를 그립니다"
@@ -1881,10 +1877,6 @@
 		<entry key="EdVisualizer.SkeletonTip"
 		       text="스켈레탈 유닛의 본과 소켓을 지금 포즈로 표시합니다"
 		       sourceHash="b428e64bcf1e9526" />
-		<entry key="EdVisualizer.TerrainBrushLabel" text="지형" sourceHash="6a63c902245f5e0e" />
-		<entry key="EdVisualizer.TerrainBrushTip"
-		       text="지형 도구: 지형 위를 끌어 깎거나 레이어를 칠합니다(브러시 설정 창, Ctrl+Z 는 한 번의 끌기를 되돌린다)"
-		       sourceHash="093b3b4a44734620" />
 		<entry key="EdWidget.AllProcesses" text="모든 프로세스" sourceHash="9a23fee499e1a22d" />
 		<entry key="EdWidget.Assets" text="에셋" sourceHash="2ea91b543c17d318" />
 		<entry key="EdWidget.Auto" text="자동" sourceHash="db73788b3c975f16" />
@@ -4771,6 +4763,7 @@
 		       text="씬을 위에서 봅니다"
 		       sourceHash="54096a9ce506cd6c" />
 		<entry key="Enum.EditorKeyScopeType.Global" text="모든 창" sourceHash="918a1b4dcb9b7467" />
+		<entry key="Enum.EditorKeyScopeType.Mode" text="씬 뷰 모드" sourceHash="86c57895cc840aff" />
 		<entry key="Enum.EditorKeyScopeType.Panel" text="창" sourceHash="5c49cfa8045bc89d" />
 		<entry key="Enum.EditorKeyScopeType.ViewportFlight"
 		       text="씬 뷰(오른쪽 단추를 누른 동안)"
@@ -4862,6 +4855,38 @@
 		<entry key="Enum.StreamingCellPreviewState.Load" text="불러오기" sourceHash="4f20edb48a6287c9" />
 		<entry key="Enum.StreamingCellPreviewState.NoCamera" text="-" sourceHash="af63a04c86018698" />
 		<entry key="Enum.StreamingCellPreviewState.Unload" text="내리기" sourceHash="5d3714bc882df1b2" />
+		<entry key="Enum.TerrainBrushMode.CutHole" text="구멍 내기" sourceHash="4963646c235b2007" />
+		<entry key="Enum.TerrainBrushMode.CutHole.Tooltip"
+		       text="동굴이나 터널을 위해 지형에 구멍을 냅니다"
+		       sourceHash="426c8aa055a4ec9f" />
+		<entry key="Enum.TerrainBrushMode.EraseLayer" text="레이어 지우기" sourceHash="49e12b4f41c7b1c0" />
+		<entry key="Enum.TerrainBrushMode.EraseLayer.Tooltip"
+		       text="고른 표면 레이어와 그 레이어를 따르는 풀을 지웁니다"
+		       sourceHash="c488caba4a7f8344" />
+		<entry key="Enum.TerrainBrushMode.FillHole" text="구멍 메우기" sourceHash="cf4d938f32dd7c22" />
+		<entry key="Enum.TerrainBrushMode.FillHole.Tooltip"
+		       text="붓 아래의 구멍을 메웁니다"
+		       sourceHash="efa4ca3d3d37fecd" />
+		<entry key="Enum.TerrainBrushMode.Flatten" text="평평하게" sourceHash="975087a831353889" />
+		<entry key="Enum.TerrainBrushMode.Flatten.Tooltip"
+		       text="끌기를 시작한 자리의 높이로 지형을 맞춥니다"
+		       sourceHash="b4f7193ef2926bd7" />
+		<entry key="Enum.TerrainBrushMode.Lower" text="내리기" sourceHash="51b1e8c76ae9fd3a" />
+		<entry key="Enum.TerrainBrushMode.Lower.Tooltip"
+		       text="붓 아래의 지형을 내립니다"
+		       sourceHash="4d8afe03aad0fc84" />
+		<entry key="Enum.TerrainBrushMode.PaintLayer" text="레이어 칠하기" sourceHash="1f2b5f6376710272" />
+		<entry key="Enum.TerrainBrushMode.PaintLayer.Tooltip"
+		       text="고른 표면 레이어를 칠하고 그 레이어를 따르는 풀을 심습니다"
+		       sourceHash="1b48c9654fbc1104" />
+		<entry key="Enum.TerrainBrushMode.Raise" text="올리기" sourceHash="2b8f367832d6a903" />
+		<entry key="Enum.TerrainBrushMode.Raise.Tooltip"
+		       text="붓 아래의 지형을 올립니다"
+		       sourceHash="fc0117ff6f021fe7" />
+		<entry key="Enum.TerrainBrushMode.Smooth" text="부드럽게" sourceHash="579c69f419b6caef" />
+		<entry key="Enum.TerrainBrushMode.Smooth.Tooltip"
+		       text="붓 아래의 울퉁불퉁한 곳을 고르게 합니다"
+		       sourceHash="1466d4cabe10e3aa" />
 		<entry key="Enum.UIPreviewAnchorPreset.BottomCenter" text="아래 가운데" sourceHash="9b4cbeab5759a593" />
 		<entry key="Enum.UIPreviewAnchorPreset.BottomLeft" text="왼쪽 아래" sourceHash="19b1de33204dbe6b" />
 		<entry key="Enum.UIPreviewAnchorPreset.BottomRight" text="오른쪽 아래" sourceHash="8c2558591090d874" />
@@ -4950,6 +4975,9 @@
 		<entry key="Move Down in Hierarchy" text="계층에서 아래로" sourceHash="4f764c55a63b8e98" />
 		<entry key="Move Up" text="위로 옮기기" sourceHash="4e33f21fc24666c1" />
 		<entry key="Move Up in Hierarchy" text="계층에서 위로" sourceHash="b5a666cb7e524dc3" />
+		<entry key="Moves the rig target picked in the Rig Debug window and saves its offset to the rig file"
+		       text="리그 디버그 창에서 고른 리그 대상을 옮기고 그 오프셋을 리그 파일에 저장합니다"
+		       sourceHash="2fb468a2931cb0aa" />
 		<entry key="Moves the selected object down one place among its siblings"
 		       text="고른 오브젝트를 형제 사이에서 한 칸 아래로 옮깁니다"
 		       sourceHash="5f9fff268a7bbf6e" />
@@ -5090,6 +5118,7 @@
 		<entry key="RenderDoc Capture" text="RenderDoc 캡처" sourceHash="1b19e0f7e711a50f" />
 		<entry key="Report Bug (BugReport)" text="버그 보고(BugReport)" sourceHash="1f418bfaa2968a32" />
 		<entry key="Rig Debug" text="리그 디버그" sourceHash="b86d4522288d8f82" />
+		<entry key="Rig Target" text="리그 대상" sourceHash="2918a4befa7e5aae" />
 		<entry key="Runs the registered tests and lists what passed and failed"
 		       text="등록된 테스트를 돌리고 통과와 실패를 보여 줍니다"
 		       sourceHash="244797c74b597443" />
@@ -5111,17 +5140,24 @@
 		<entry key="Scene" text="씬" sourceHash="4a9a31623ab5f213" />
 		<entry key="Scenes" text="씬" sourceHash="79f449e9c32ad920" />
 		<entry key="Screenshot" text="스크린샷" sourceHash="12e9c9d9d9b94cf1" />
+		<entry key="Sculpts the terrain height, paints its layers and cuts holes by dragging over it"
+		       text="지형 위를 끌어 높이를 깎고 레이어를 칠하고 구멍을 냅니다"
+		       sourceHash="cb057ffe1008caf5" />
 		<entry key="Searches and edits the engine global variables and their presets"
 		       text="엔진 전역 변수와 프리셋을 찾아 편집합니다"
 		       sourceHash="76f8eaae978e567b" />
 		<entry key="Searches for and runs editor commands and actions"
 		       text="에디터 명령 및 액션을 검색하여 실행합니다"
 		       sourceHash="8a15cb108295227c" />
+		<entry key="Select" text="선택" sourceHash="fc63e31ac7c956ed" />
 		<entry key="Select All With" text="같은 것 모두 선택" sourceHash="38c5bf72f59d8a52" />
 		<entry key="Select Owner GameObject" text="소유 GameObject 선택" sourceHash="6e636533b44a2e8b" />
 		<entry key="Selects every object that shares a component type or tag with this object"
 		       text="이 오브젝트와 컴포넌트 종류나 태그가 같은 오브젝트를 모두 선택합니다"
 		       sourceHash="0d6e4b1a0d41b505" />
+		<entry key="Selects objects and moves, rotates and scales them with the gizmo"
+		       text="오브젝트를 고르고 기즈모로 옮기고 돌리고 크기를 바꿉니다"
+		       sourceHash="393db2c8d029a6b6" />
 		<entry key="Selects the object that owns this component"
 		       text="이 컴포넌트를 가진 오브젝트를 선택합니다"
 		       sourceHash="b2a2a7299d465a0d" />
@@ -5191,6 +5227,7 @@
 		       text="서버와 추가 클라이언트를 띄워 네트워크 플레이를 테스트합니다"
 		       sourceHash="a92f8ce20c2b722b" />
 		<entry key="Streaming Cells" text="스트리밍 셀" sourceHash="cf45f7e5f679d89e" />
+		<entry key="Terrain" text="지형" sourceHash="6a63c902245f5e0e" />
 		<entry key="Test Runner" text="테스트 실행기" sourceHash="b609ba8e16775cd5" />
 		<entry key="Texture Preview" text="텍스처 미리보기" sourceHash="504d7d2690d8aad8" />
 		<entry key="Textures" text="텍스처" sourceHash="06eaee20d025f545" />

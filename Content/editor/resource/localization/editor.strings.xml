@@ -5669,17 +5669,6 @@
 				<item>Source/Editor/Panels/Level/Scene/PropertyShapeVisualizer.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdVisualizer.RigTargetGizmoLabel" source="Rig Target">
-			<origins>
-				<item>Source/Editor/Viewport/RigTargetGizmoVisualizer.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdVisualizer.RigTargetGizmoTip"
-		       source="Gizmo on the rig target picked in the Rig Debug window; releasing a drag writes the target offset into the rig asset">
-			<origins>
-				<item>Source/Editor/Viewport/RigTargetGizmoVisualizer.cpp</item>
-			</origins>
-		</entry>
 		<entry key="EdVisualizer.SelectedOnlyLabel" source="Selected">
 			<origins>
 				<item>Source/Editor/Viewport/Model/Visualizer/SkeletonVisualizer.cpp</item>
@@ -5710,17 +5699,6 @@
 		<entry key="EdVisualizer.SkeletonTip" source="Shows the bones and sockets of skeletal units in their current pose">
 			<origins>
 				<item>Source/Editor/Viewport/Model/Visualizer/SkeletonVisualizer.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdVisualizer.TerrainBrushLabel" source="Terrain">
-			<origins>
-				<item>Source/Editor/Viewport/TerrainBrushTool.cpp</item>
-			</origins>
-		</entry>
-		<entry key="EdVisualizer.TerrainBrushTip"
-		       source="Terrain tool: drag on the terrain to sculpt or paint layers (brush settings window, Ctrl+Z undoes one drag)">
-			<origins>
-				<item>Source/Editor/Viewport/TerrainBrushTool.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdWidget.AllProcesses" source="All processes">
@@ -12538,6 +12516,11 @@
 				<item>Source/Editor/Base/Commands/EditorKeyBinding.h</item>
 			</origins>
 		</entry>
+		<entry key="Enum.EditorKeyScopeType.Mode" source="Scene View Mode">
+			<origins>
+				<item>Source/Editor/Base/Commands/EditorKeyBinding.h</item>
+			</origins>
+		</entry>
 		<entry key="Enum.EditorKeyScopeType.Panel" source="Window">
 			<origins>
 				<item>Source/Editor/Base/Commands/EditorKeyBinding.h</item>
@@ -12820,6 +12803,88 @@
 		<entry key="Enum.StreamingCellPreviewState.Unload" source="Unload">
 			<origins>
 				<item>Source/Editor/Panels/Level/Scene/Model/StreamingCellsViewModel.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TerrainBrushMode.CutHole" source="Cut Hole">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TerrainBrushMode.CutHole.Tooltip" source="Cuts a hole in the terrain, for caves and tunnels">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TerrainBrushMode.EraseLayer" source="Erase Layer">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TerrainBrushMode.EraseLayer.Tooltip"
+		       source="Removes the picked surface layer and the foliage that follows it">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TerrainBrushMode.FillHole" source="Fill Hole">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TerrainBrushMode.FillHole.Tooltip" source="Closes the holes under the brush">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TerrainBrushMode.Flatten" source="Flatten">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TerrainBrushMode.Flatten.Tooltip" source="Pulls the terrain to the height where the drag started">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TerrainBrushMode.Lower" source="Lower">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TerrainBrushMode.Lower.Tooltip" source="Lowers the terrain under the brush">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TerrainBrushMode.PaintLayer" source="Paint Layer">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TerrainBrushMode.PaintLayer.Tooltip"
+		       source="Paints the picked surface layer and plants the foliage that follows it">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TerrainBrushMode.Raise" source="Raise">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TerrainBrushMode.Raise.Tooltip" source="Raises the terrain under the brush">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TerrainBrushMode.Smooth" source="Smooth">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h</item>
+			</origins>
+		</entry>
+		<entry key="Enum.TerrainBrushMode.Smooth.Tooltip" source="Evens out bumps under the brush">
+			<origins>
+				<item>Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h</item>
 			</origins>
 		</entry>
 		<entry key="Enum.UIPreviewAnchorPreset.BottomCenter" source="Bottom Center">
@@ -13125,6 +13190,13 @@
 		<entry key="Move Up in Hierarchy" source="Move Up in Hierarchy" context="Editor command name">
 			<origins>
 				<item>Source/Editor/Panels/Level/Scene/Model/HierarchyViewModel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Moves the rig target picked in the Rig Debug window and saves its offset to the rig file"
+		       source="Moves the rig target picked in the Rig Debug window and saves its offset to the rig file"
+		       context="Editor tool mode tooltip">
+			<origins>
+				<item>Source/Editor/Viewport/RigTargetGizmoVisualizer.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Moves the selected object down one place among its siblings"
@@ -13539,6 +13611,11 @@
 				<item>Source/Editor/Panels/Asset/Animation/RigDebugPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Rig Target" source="Rig Target" context="Editor tool mode name">
+			<origins>
+				<item>Source/Editor/Viewport/RigTargetGizmoVisualizer.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Runs the registered tests and lists what passed and failed"
 		       source="Runs the registered tests and lists what passed and failed"
 		       context="Editor panel tooltip">
@@ -13602,6 +13679,13 @@
 				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Sculpts the terrain height, paints its layers and cuts holes by dragging over it"
+		       source="Sculpts the terrain height, paints its layers and cuts holes by dragging over it"
+		       context="Editor tool mode tooltip">
+			<origins>
+				<item>Source/Editor/Viewport/TerrainBrushTool.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Searches and edits the engine global variables and their presets"
 		       source="Searches and edits the engine global variables and their presets"
 		       context="Editor panel tooltip">
@@ -13614,6 +13698,11 @@
 		       context="Editor command tooltip">
 			<origins>
 				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Select" source="Select" context="Editor tool mode name">
+			<origins>
+				<item>Source/Editor/Viewport/EditorViewportClient.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Select All With" source="Select All With" context="Editor command name">
@@ -13631,6 +13720,13 @@
 		       context="Editor command tooltip">
 			<origins>
 				<item>Source/Editor/Panels/Level/Scene/HierarchyPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Selects objects and moves, rotates and scales them with the gizmo"
+		       source="Selects objects and moves, rotates and scales them with the gizmo"
+		       context="Editor tool mode tooltip">
+			<origins>
+				<item>Source/Editor/Viewport/EditorViewportClient.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Selects the object that owns this component"
@@ -13816,6 +13912,11 @@
 		<entry key="Streaming Cells" source="Streaming Cells" context="Editor panel name">
 			<origins>
 				<item>Source/Editor/Panels/Level/Scene/StreamingCellsPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Terrain" source="Terrain" context="Editor tool mode name">
+			<origins>
+				<item>Source/Editor/Viewport/TerrainBrushTool.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Test Runner" source="Test Runner" context="Editor panel name">

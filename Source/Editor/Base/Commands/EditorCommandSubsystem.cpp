@@ -413,7 +413,12 @@ namespace sw::editor
         for ( uint32 index = 0; index < CommandRegistry::getCount(); ++index )
         {
             const EditorCommandRegistration& row = CommandRegistry::getAt( index );
-            EditorCommandDesc                desc{};
+            if ( row._pfnAppendCommands != nullptr )
+            {
+                row._pfnAppendCommands( row, listDesc );
+                continue;
+            }
+            EditorCommandDesc desc{};
             static_cast<EditorCommandInfo&>( desc ) = row._info;
             desc._id                                = row._pID;
             desc._label                             = EditorDataLocalization::localize( row._pLabel );

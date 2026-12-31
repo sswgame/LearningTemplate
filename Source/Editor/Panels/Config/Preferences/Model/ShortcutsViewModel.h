@@ -54,10 +54,10 @@ namespace sw::editor
 
         /**
          * @brief @p filter(비면 모두)를 지난 줄을 범위별로 묶어 돌려줍니다. 줄이 하나도 남지 않은 범위는 머리줄도 없습니다.
-         * @details 방금 쓰던 창의 범위가 맨 위, 다음이 전역, 나머지는 등록 차례다. 이름 · 설명 · 액션 이름 · 분류 · 지금 키를 견준다.
+         * @details 방금 쓰던 창의 범위가 맨 위(씬 뷰면 그 위에 활성 모드), 다음이 전역, 나머지는 등록 차례다.이름 · 설명 · 액션 이름 · 분류 · 지금 키를 견준다.
          */
         const vector<ShortcutVisibleRow>& gatherVisibleRows( string_view filter );
-        /** @brief 범위의 보이는 이름입니다. 패널 범위면 그 창의 이름(탭과 같은 글)이다. */
+        /** @brief 범위의 보이는 이름입니다. 패널 범위면 그 창의 이름(탭과 같은 글), 모드 범위면 그 모드의 이름이다. */
         [[nodiscard]] static string makeScopeLabel( const EditorKeyScope& scope );
 
         // IShortcutBindings
@@ -73,6 +73,8 @@ namespace sw::editor
         void rebuildGroups( const EditorCommandSubsystem& registry );
         /** @brief 범위 @p scope 의 묶음에 줄을 더합니다. 묶음이 없으면 만듭니다. */
         void addRow( const EditorKeyScope& scope, ShortcutRow row );
+        /** @brief 레이어 이름이 @p layerName 인 묶음입니다. 없으면(그 범위에 키를 지정할 명령이 없다) nullptr 입니다. */
+        const ShortcutScopeGroup* findGroup( string_view layerName ) const;
         /** @brief 묶음 @p group 의 줄 가운데 거르기를 지난 것을 머리줄과 함께 `_listVisibleRow` 에 더합니다. */
         void appendVisibleRows( const ShortcutScopeGroup& group, string_view filter );
 

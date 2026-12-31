@@ -123,7 +123,7 @@ namespace sw::editor
         void removeNode( uint32 nodeIndex );
         /** @brief 노드 @p nodeIndex 의 칸 @p key 를 @p value 로 고쳐 리그 파일에 씁니다(대상 본 고르기, 되돌리기 한 단계). 빈 값 · 규칙에 맞지 않는 값 · 묶이지 않는 본은 쓰지 않는다. */
         void setNodeAttribute( uint32 nodeIndex, string_view key, string_view value );
-        /** @brief 대상 @p targetIndex 에 뷰포트 기즈모를 놓거나 거둡니다. */
+        /** @brief 대상 @p targetIndex 에 뷰포트 기즈모를 놓거나 거둡니다. 놓으면 씬 뷰가 리그 타깃 모드로, 거두면 선택 모드로 갑니다. */
         void setTargetGizmo( uint32 targetIndex, bool bOn ) const;
         /** @brief 고른 노드가 쓰는 본마다 구와 이름을 이번 프레임 디버그 드로우로 냅니다(`debugdraw.category RigDebug off` 로 끈다). */
         void submitBoneMarkers( const float4& color );

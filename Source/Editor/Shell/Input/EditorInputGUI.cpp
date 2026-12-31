@@ -389,6 +389,11 @@ namespace sw::editor
         editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().getShortcuts().setScopeEnabled( scope, bEnabled );
     }
 
+    void EditorInputGUI::setToolMode( string_view modeID )
+    {
+        editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().getShortcuts().setToolMode( modeID );
+    }
+
     string EditorInputGUI::makeShortcutLabel( EditorInputAction action )
     {
         string label;

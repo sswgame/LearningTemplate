@@ -20,6 +20,8 @@
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
+#include "Editor/Viewport/Model/EditorToolModeRegistration.h"
+#include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Data/Curve/FloatCurve.h"
@@ -27,6 +29,7 @@
 #include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierEditorSubsystem.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/MeshModifierHandle.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifier/GroupModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifier/LatticeModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamUtil.h"
@@ -320,6 +323,8 @@ namespace sw::editor
             const expected<void> picked = session.setTargetFromSelection(); // 메인 씬의 선택(위 `UseSelectionForParam` 과 같다)
             if ( picked.has_value() == false )
                 SW_LOG_WARNING_ID( "MeshModifiersPanel.MeshModifiersNeedObject", "Mesh modifiers could not take the selection: %#", picked.error() );
+            // 대상을 고르면 그 손잡이를 쓰는 모드로, 고르지 못해 대상이 비면 선택 모드로 간다.
+            EditorToolModeRegistration::activate( session.hasTarget() ? MeshModifierHandleCommand::kModeID : EditorGizmoViewModel::kModeID );
         }
         ImGui::SameLine();
         if ( session.hasTarget() )

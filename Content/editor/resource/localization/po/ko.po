@@ -5558,16 +5558,6 @@ msgctxt "EdVisualizer.PropertyShapesTip"
 msgid "Shows the shapes that component properties declare (light radius and cone, volumes, directions) on the selected objects, with handles that edit the values"
 msgstr "선택한 오브젝트의 컴포넌트 프로퍼티가 선언한 모양(빛 반경 · 원뿔, 볼륨, 방향)을 표시하고 손잡이로 값을 고칩니다"
 
-#: Source/Editor/Viewport/RigTargetGizmoVisualizer.cpp
-msgctxt "EdVisualizer.RigTargetGizmoLabel"
-msgid "Rig Target"
-msgstr "리그 대상"
-
-#: Source/Editor/Viewport/RigTargetGizmoVisualizer.cpp
-msgctxt "EdVisualizer.RigTargetGizmoTip"
-msgid "Gizmo on the rig target picked in the Rig Debug window; releasing a drag writes the target offset into the rig asset"
-msgstr "리그 디버그 창에서 고른 리그 대상의 기즈모입니다. 끌기를 놓으면 대상 오프셋을 리그 에셋에 씁니다"
-
 #: Source/Editor/Viewport/Model/Visualizer/SkeletonVisualizer.cpp
 msgctxt "EdVisualizer.SelectedOnlyLabel"
 msgid "Selected"
@@ -5597,16 +5587,6 @@ msgstr "본"
 msgctxt "EdVisualizer.SkeletonTip"
 msgid "Shows the bones and sockets of skeletal units in their current pose"
 msgstr "스켈레탈 유닛의 본과 소켓을 지금 포즈로 표시합니다"
-
-#: Source/Editor/Viewport/TerrainBrushTool.cpp
-msgctxt "EdVisualizer.TerrainBrushLabel"
-msgid "Terrain"
-msgstr "지형"
-
-#: Source/Editor/Viewport/TerrainBrushTool.cpp
-msgctxt "EdVisualizer.TerrainBrushTip"
-msgid "Terrain tool: drag on the terrain to sculpt or paint layers (brush settings window, Ctrl+Z undoes one drag)"
-msgstr "지형 도구: 지형 위를 끌어 깎거나 레이어를 칠합니다(브러시 설정 창, Ctrl+Z 는 한 번의 끌기를 되돌린다)"
 
 #: Source/Editor/Panels/Session/Multiplayer/MultiplayerSessionTab.cpp
 msgctxt "EdWidget.AllProcesses"
@@ -12051,6 +12031,11 @@ msgid "Any Window"
 msgstr "모든 창"
 
 #: Source/Editor/Base/Commands/EditorKeyBinding.h
+msgctxt "Enum.EditorKeyScopeType.Mode"
+msgid "Scene View Mode"
+msgstr "씬 뷰 모드"
+
+#: Source/Editor/Base/Commands/EditorKeyBinding.h
 msgctxt "Enum.EditorKeyScopeType.Panel"
 msgid "Window"
 msgstr "창"
@@ -12324,6 +12309,86 @@ msgstr "-"
 msgctxt "Enum.StreamingCellPreviewState.Unload"
 msgid "Unload"
 msgstr "내리기"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.CutHole"
+msgid "Cut Hole"
+msgstr "구멍 내기"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.CutHole.Tooltip"
+msgid "Cuts a hole in the terrain, for caves and tunnels"
+msgstr "동굴이나 터널을 위해 지형에 구멍을 냅니다"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.EraseLayer"
+msgid "Erase Layer"
+msgstr "레이어 지우기"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.EraseLayer.Tooltip"
+msgid "Removes the picked surface layer and the foliage that follows it"
+msgstr "고른 표면 레이어와 그 레이어를 따르는 풀을 지웁니다"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.FillHole"
+msgid "Fill Hole"
+msgstr "구멍 메우기"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.FillHole.Tooltip"
+msgid "Closes the holes under the brush"
+msgstr "붓 아래의 구멍을 메웁니다"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.Flatten"
+msgid "Flatten"
+msgstr "평평하게"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.Flatten.Tooltip"
+msgid "Pulls the terrain to the height where the drag started"
+msgstr "끌기를 시작한 자리의 높이로 지형을 맞춥니다"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.Lower"
+msgid "Lower"
+msgstr "내리기"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.Lower.Tooltip"
+msgid "Lowers the terrain under the brush"
+msgstr "붓 아래의 지형을 내립니다"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.PaintLayer"
+msgid "Paint Layer"
+msgstr "레이어 칠하기"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.PaintLayer.Tooltip"
+msgid "Paints the picked surface layer and plants the foliage that follows it"
+msgstr "고른 표면 레이어를 칠하고 그 레이어를 따르는 풀을 심습니다"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.Raise"
+msgid "Raise"
+msgstr "올리기"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.Raise.Tooltip"
+msgid "Raises the terrain under the brush"
+msgstr "붓 아래의 지형을 올립니다"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.Smooth"
+msgid "Smooth"
+msgstr "부드럽게"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.Smooth.Tooltip"
+msgid "Evens out bumps under the brush"
+msgstr "붓 아래의 울퉁불퉁한 곳을 고르게 합니다"
 
 #: Source/Editor/Panels/Asset/UIPreview/Model/UIPreviewLogic.h
 msgctxt "Enum.UIPreviewAnchorPreset.BottomCenter"
@@ -12637,6 +12702,12 @@ msgstr "위로 옮기기"
 msgctxt "Move Up in Hierarchy"
 msgid "Move Up in Hierarchy"
 msgstr "계층에서 위로"
+
+#. Context: Editor tool mode tooltip
+#: Source/Editor/Viewport/RigTargetGizmoVisualizer.cpp
+msgctxt "Moves the rig target picked in the Rig Debug window and saves its offset to the rig file"
+msgid "Moves the rig target picked in the Rig Debug window and saves its offset to the rig file"
+msgstr "리그 디버그 창에서 고른 리그 대상을 옮기고 그 오프셋을 리그 파일에 저장합니다"
 
 #. Context: Editor command tooltip
 #: Source/Editor/Panels/Level/Scene/Model/HierarchyViewModel.cpp
@@ -13048,6 +13119,12 @@ msgctxt "Rig Debug"
 msgid "Rig Debug"
 msgstr "리그 디버그"
 
+#. Context: Editor tool mode name
+#: Source/Editor/Viewport/RigTargetGizmoVisualizer.cpp
+msgctxt "Rig Target"
+msgid "Rig Target"
+msgstr "리그 대상"
+
 #. Context: Editor panel tooltip
 #: Source/Editor/Automation/TestRunnerPanel.cpp
 msgctxt "Runs the registered tests and lists what passed and failed"
@@ -13114,6 +13191,12 @@ msgctxt "Screenshot"
 msgid "Screenshot"
 msgstr "스크린샷"
 
+#. Context: Editor tool mode tooltip
+#: Source/Editor/Viewport/TerrainBrushTool.cpp
+msgctxt "Sculpts the terrain height, paints its layers and cuts holes by dragging over it"
+msgid "Sculpts the terrain height, paints its layers and cuts holes by dragging over it"
+msgstr "지형 위를 끌어 높이를 깎고 레이어를 칠하고 구멍을 냅니다"
+
 #. Context: Editor panel tooltip
 #: Source/Editor/Panels/Config/GlobalVariables/GlobalVariablesPanel.cpp
 msgctxt "Searches and edits the engine global variables and their presets"
@@ -13125,6 +13208,12 @@ msgstr "엔진 전역 변수와 프리셋을 찾아 편집합니다"
 msgctxt "Searches for and runs editor commands and actions"
 msgid "Searches for and runs editor commands and actions"
 msgstr "에디터 명령 및 액션을 검색하여 실행합니다"
+
+#. Context: Editor tool mode name
+#: Source/Editor/Viewport/EditorViewportClient.cpp
+msgctxt "Select"
+msgid "Select"
+msgstr "선택"
 
 #. Context: Editor command name
 #: Source/Editor/Panels/Level/Scene/HierarchyPanel.cpp
@@ -13143,6 +13232,12 @@ msgstr "소유 GameObject 선택"
 msgctxt "Selects every object that shares a component type or tag with this object"
 msgid "Selects every object that shares a component type or tag with this object"
 msgstr "이 오브젝트와 컴포넌트 종류나 태그가 같은 오브젝트를 모두 선택합니다"
+
+#. Context: Editor tool mode tooltip
+#: Source/Editor/Viewport/EditorViewportClient.cpp
+msgctxt "Selects objects and moves, rotates and scales them with the gizmo"
+msgid "Selects objects and moves, rotates and scales them with the gizmo"
+msgstr "오브젝트를 고르고 기즈모로 옮기고 돌리고 크기를 바꿉니다"
 
 #. Context: Editor command tooltip
 #: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
@@ -13317,6 +13412,12 @@ msgstr "서버와 추가 클라이언트를 띄워 네트워크 플레이를 테
 msgctxt "Streaming Cells"
 msgid "Streaming Cells"
 msgstr "스트리밍 셀"
+
+#. Context: Editor tool mode name
+#: Source/Editor/Viewport/TerrainBrushTool.cpp
+msgctxt "Terrain"
+msgid "Terrain"
+msgstr "지형"
 
 #. Context: Editor panel name
 #: Source/Editor/Automation/TestRunnerPanel.cpp

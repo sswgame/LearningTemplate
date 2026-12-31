@@ -276,6 +276,8 @@ namespace sw::editor
          * @details 패널 범위는 포커스가 정하지만 이 범위는 몸짓의 주인(뷰포트)이 정한다. 같은 키(W)를 패널 범위(기즈모)와 나눠 쓰려면 범위가 달라야 한다.
          */
         static void setScopeEnabled( const EditorKeyScope& scope, bool bEnabled );
+        /** @brief 씬 뷰의 활성 모드를 키 범위에 알립니다(`EditorShortcutMap::setToolMode`). 모드의 주인은 `EditorViewportToolSubsystem` 이고 씬 뷰가 프레임마다 넘긴다(이 층은 Viewport 를 모른다). */
+        static void setToolMode( string_view modeID );
         /** @brief 액션의 지금 키를 단추 · 메뉴 · 툴팁에 붙일 글(`Ctrl+C`)로 만듭니다. 키가 없으면 빈 글입니다. 사용자가 키를 바꾸면 글도 바뀌게 손으로 적지 않는다. */
         [[nodiscard]] static string makeShortcutLabel( EditorInputAction action );
     };

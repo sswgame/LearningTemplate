@@ -63,13 +63,14 @@ namespace sw::editor
 
     struct EditorCommandDesc;
     struct EditorKeyScope;
+    enum class EditorKeyScopeType : uint8;
 
     /**
      * @class EditorShortcutMap
      * @brief 에디터 입력 맵과 그 판정입니다. 파일 머리말 참고.
      * @details 기본 키는 명령의 등록 줄(`EditorCommandInfo::withKey`)과 코드 액션의 열거자(`EditorInputActionInfo`)에 있고 맵은 그 둘에서 짓는다 — 데이터 파일이 없어 어긋날 짝이 없다.
-     *          레이어는 키 범위(`EditorKeyScope`)마다 하나다: 전역은 늘 켜져 있고, 패널 범위는 그 패널 창이 포커스일 때만 켜진다(`setFocusedPanel`).
-     *          같은 누름으로 포커스 패널 레이어의 액션과 전역 액션이 함께 발화하면 패널 쪽만 실행한다(`collectTriggeredCommands`).
+     *          레이어는 키 범위(`EditorKeyScope`)마다 하나다: 전역은 늘 켜져 있고, 패널 범위는 그 패널 창이 포커스일 때만(`setFocusedPanel`), 모드 범위는 씬 뷰가 포커스이고 그 모드가 활성일 때만(`setToolMode`) 켜진다.
+     *          같은 누름으로 여러 범위의 액션이 함께 발화하면 가장 좁은 범위(모드 → 포커스 패널 → 전역)만 실행한다(`collectTriggeredCommands`).
      */
     REFLECT( DevReflect )
     class SW_EDITOR_API EditorShortcutMap
@@ -97,13 +98,17 @@ namespace sw::editor
         [[nodiscard]] static InputMapDef makeDefaultMapDef( const vector<EditorCommandDesc>& listCommand );
         /** @brief 포커스 패널 @p panelID(비면 없음)의 레이어만 켭니다. 그 패널에 레이어가 없으면 패널 레이어를 모두 끈다. 바뀌었을 때만 레이어를 건드립니다. */
         void setFocusedPanel( string_view panelID );
+        /** @brief 씬 뷰의 활성 모드를 @p modeID 로 알립니다. 씬 뷰가 포커스인 동안 그 모드의 레이어만 켭니다(그 모드에 키가 없으면 모드 레이어를 모두 끈다). 바뀌었을 때만 레이어를 건드립니다. */
+        void setToolMode( string_view modeID );
         /** @brief 마지막으로 포커스를 받은, 제 키가 있는 패널의 레이어 이름입니다(없으면 빈 이름). 단축키 창이 포커스를 가져간 뒤에도 방금 쓰던 창의 키를 맨 위에 보이는 데 쓴다. */
         const hashed_string& getRecentPanelLayer() const { return _recentPanelLayer; }
         /** @brief 맵을 한 프레임 갱신합니다(입력 매니저의 `beginFrame` 뒤). */
         void update( float32 deltaSeconds );
+        /** @brief 지금 켠 모드 레이어의 이름입니다(씬 뷰가 포커스가 아니거나 그 모드에 키가 없으면 빈 이름). */
+        const hashed_string& getToolModeLayer() const { return _toolModeLayer; }
         /**
-         * @brief 이번 프레임에 발화한 액션의 명령 id 를 @p outListCommandID 에 담습니다. 포커스 패널 레이어의 명령이 있으면 그것만 담는다(포커스 창 → 전역).
-         * @details 한 액션이 여러 패널 레이어에 바인딩을 가질 수 있다(Delete 가 계층 창 · 씬 뷰에 각자) — 포커스 레이어의 바인딩이 하나라도 있으면 패널 쪽이다.
+         * @brief 이번 프레임에 발화한 액션의 명령 id 를 @p outListCommandID 에 담습니다. 가장 좁은 범위의 명령만 담는다(활성 모드 → 포커스 창 → 전역).
+         * @details 한 액션이 여러 레이어에 바인딩을 가질 수 있다(Delete 가 계층 창 · 씬 뷰에 각자) — 켜진 레이어의 바인딩 가운데 가장 좁은 것이 그 명령의 범위다.
          */
         void collectTriggeredCommands( const vector<EditorCommandDesc>& listCommand, vector<string>& outListCommandID ) const;
 
@@ -157,13 +162,21 @@ namespace sw::editor
         [[nodiscard]] bool tryGetKeyboardBinding( const hashed_string& action, uint32& outBindIndex ) const;
         /** @brief 사용자 재배치 파일을 씁니다. 실패는 경고로 남깁니다. */
         void saveUserBindings() const;
+        /** @brief 범위 종류 @p type 의 레이어를 이름 @p name 의 것으로 바꿔 켭니다. 이름이 비었거나 그런 레이어가 없으면 끄기만 합니다. @p inoutLayer 는 지금 켠 레이어다. */
+        void switchLayer( EditorKeyScopeType type, string_view name, hashed_string& inoutLayer );
+        /** @brief 모드 레이어를 포커스 패널 · 활성 모드에 맞춥니다. */
+        void syncToolModeLayer();
+        /** @brief 액션 @p action 이 가진 켜진 레이어 가운데 가장 좁은 범위의 순위입니다(모드 2 · 포커스 패널 1 · 그 밖 0). */
+        uint32 findScopeRank( const hashed_string& action ) const;
 
     private:
         InputMap _map;
         PROPERTY( NoSave )
         hashed_string _focusedPanelLayer;                        ///< 지금 켠 패널 레이어(없으면 빈 이름)
         hashed_string _recentPanelLayer;                         ///< 마지막으로 켰던 패널 레이어(포커스가 떠나도 남는다)
+        hashed_string _toolModeLayer;                            ///< 지금 켠 모드 레이어(없으면 빈 이름)
         string        _focusedPanelID;                           ///<`_focusedPanelLayer` 를 정할 때의 패널 id. 같은 id 가 다시 오면 레이어를 다시 찾지 않는다(레이어 표는 `rebuild` 만 바꾼다)
+        string        _toolModeID;                               ///< 씬 뷰의 활성 모드 id. 씬 뷰가 포커스를 잃어도 남는다
         hashed_string _arrActionName[editorinput::kActionCount]; ///< 코드 액션 이름(열거자 차례). 만들 때 한 번 intern 한다 — 이름 풀이 선 뒤라 정적 상수로 둘 수 없다
     };
 

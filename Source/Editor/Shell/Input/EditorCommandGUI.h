@@ -57,5 +57,7 @@ namespace sw::editor
          * @details 도구줄의 상자 없는 아이콘은 빈 패널 한가운데서 단추로 읽히지 않는다(ui_audit — Ability Debugger 의 Play).
          */
         static bool drawCommandButton( string_view commandID );
+        /** @brief 명령 하나를 정사각 아이콘 단추로 그립니다(씬 뷰의 모드 막대). @p bOn 이면 켜진 바탕이다. 동작 · 툴팁(이름 · 설명 · 단축키) · 표식은 `drawCommandButton` 과 같습니다. */
+        static bool drawCommandIcon( string_view commandID, bool bOn );
     };
 } // namespace sw::editor

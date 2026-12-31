@@ -12,6 +12,8 @@
 #include "Editor/Shell/Input/EditorInputActionSubsystem.h"
 #include "Editor/Shell/Input/Model/EditorInputAction.h"
 #include "Editor/Shell/Widget/Model/EditorListFilter.h"
+#include "Editor/Viewport/Model/EditorToolModeRegistration.h"
+#include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 
@@ -43,25 +45,41 @@ namespace sw::editor
             rebuildGroups( registry );
 
         _listVisibleRow.clear();
-        const hashed_string&      recentLayer  = getShortcuts().getRecentPanelLayer();
-        const ShortcutScopeGroup* pRecentGroup = nullptr;
-        for ( const ShortcutScopeGroup& group : _listGroup )
-        {
-            if ( recentLayer.empty() == false && group._scope.getLayerName() == recentLayer.c_str() )
-                pRecentGroup = &group;
-        }
+        const string              recentLayer  = getShortcuts().getRecentPanelLayer().c_str();
+        const ShortcutScopeGroup* pRecentGroup = findGroup( recentLayer );
+        // 방금 쓰던 창이 씬 뷰면 켜 둔 모드의 키가 더 가깝다 — 이 창이 포커스를 가져가 모드 레이어는 꺼져 있으므로 활성 모드에서 찾는다.
+        const ShortcutScopeGroup* pModeGroup = nullptr;
+        if ( recentLayer == EditorKeyScope::panel( editorpanel::kSceneView ).getLayerName() )
+            pModeGroup = findGroup( EditorKeyScope::mode( editor::EditorSubsystem::getSubsystem<EditorViewportToolSubsystem>().getActiveModeID().c_str() ).getLayerName() );
+        if ( pModeGroup != nullptr )
+            appendVisibleRows( *pModeGroup, filter );
         if ( pRecentGroup != nullptr )
             appendVisibleRows( *pRecentGroup, filter );
         for ( const ShortcutScopeGroup& group : _listGroup )
         {
-            if ( &group != pRecentGroup )
+            if ( &group != pRecentGroup && &group != pModeGroup )
                 appendVisibleRows( group, filter );
         }
         return _listVisibleRow;
     }
 
+    const ShortcutScopeGroup* ShortcutsViewModel::findGroup( string_view layerName ) const
+    {
+        for ( const ShortcutScopeGroup& group : _listGroup )
+        {
+            if ( layerName == string_view{ group._scope.getLayerName() } )
+                return &group;
+        }
+        return nullptr;
+    }
+
     string ShortcutsViewModel::makeScopeLabel( const EditorKeyScope& scope )
     {
+        if ( scope._type == EditorKeyScopeType::Mode )
+        {
+            const EditorToolModeRegistration* const pMode = NamedEntryRegistry<EditorToolModeRegistration>::find( scope._pName );
+            return pMode != nullptr ? EditorDataLocalization::localize( pMode->_pTitle ) : scope._pName; // 등록이 없으면 그 모드의 모듈이 내려갔다
+        }
         if ( scope._type != EditorKeyScopeType::Panel )
             return LocalizedText::findEnum( scope._type );
         EditorPanelCollectionSubsystem& panels = editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>();

@@ -1230,7 +1230,7 @@
     "_testVibRight": "_testVibrationRight — 줄임말 금지",
     "openInIde": "openInIDE — 약어는 모두 대문자(Acronyms.json IDE)",
     "openEntryInIde": "openEntryInIDE — 약어는 모두 대문자(Acronyms.json IDE)",
-    "SW_EDITOR_VISUALIZER": "SW_EDITOR_REGISTER( EditorVisualizerRegistration, … )(모으기만, Model) · SW_EDITOR_VISUALIZER_TOOL(화면 도구, View 번역 단위에서만 컴파일)",
+    "SW_EDITOR_VISUALIZER": "SW_EDITOR_REGISTER( EditorVisualizerRegistration, … )(모으기만, Model) · SW_EDITOR_VISUALIZER_TOOL(선택한 것의 손잡이, View 번역 단위에서만 컴파일) · SW_EDITOR_TOOL_MODE(도구 모드)",
     "gv_rhiBackBufferFormat": "EngineConfig _rhi._backBufferFormat — 장치 생성 전에 한 번 읽혀 실행 중에 바꿔도 효과가 없던 개발 변수",
     "gv_rhiStagingRingMegabytes": "EngineConfig _rhi._stagingRingMegabytes — 장치 생성 전에 한 번 읽혀 실행 중에 바꿔도 효과가 없던 개발 변수",
     "gv_rhiReadbackRingMegabytes": "EngineConfig _rhi._readbackRingMegabytes — 장치 생성 전에 한 번 읽혀 실행 중에 바꿔도 효과가 없던 개발 변수",

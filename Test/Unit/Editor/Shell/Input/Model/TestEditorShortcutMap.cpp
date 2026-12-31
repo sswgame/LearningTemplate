@@ -105,7 +105,52 @@ SW_TEST_CASE( EditorShortcutMapTest, FocusedPanelCommandWinsOverGlobal )
 }
 
 /**
- * @brief [EditorShortcutMapTest] 등록된 명령마다 이름 · 툴팁 · 분류가 있고, 기본 키가 같은 범위에서 겹치지 않으며, 패널 범위는 등록된 패널을 가리킨다
+ * @brief [EditorShortcutMapTest] 모드 범위의 키는 씬 뷰가 포커스이고 그 모드가 활성일 때만 켜지며, 같은 키의 씬 뷰 명령보다 앞선다
+ * @details 음성 대조: 모드 레이어를 포커스와 상관없이 켜면 다른 창에서 누른 키가 붓을 바꾼다 — 마지막 기대가 진다.
+ */
+SW_TEST_CASE( EditorShortcutMapTest, ToolModeCommandWinsOnlyWhileTheSceneViewIsFocused )
+{
+    using Internal = EditorShortcutMapTestInternal;
+
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
+
+    EditorShortcutMap shortcuts;
+    InputMap&         map = shortcuts.getInputMap();
+    map.setInputSubsystem( &input );
+    map.setKeyboardFocusIgnored( true );
+
+    const vector<EditorCommandDesc> listCommand = {
+        Internal::makeCommand( "test.globalDelete", EditorCommandInfo( "Test" ).withKey( Key::Delete ) ),
+        Internal::makeCommand( "test.sceneDelete", EditorCommandInfo( "Test" ).inScope( EditorKeyScope::panel( editorpanel::kSceneView ) ).withKey( Key::Delete ) ),
+        Internal::makeCommand( "test.modeDelete", EditorCommandInfo( "Test" ).inScope( EditorKeyScope::mode( "test.mode" ) ).withKey( Key::Delete ) ) };
+    map.setDef( EditorShortcutMap::makeDefaultMapDef( listCommand ) );
+
+    shortcuts.setFocusedPanel( editorpanel::kSceneView.getView() );
+    shortcuts.setToolMode( "test.mode" );
+    const vector<string> listInMode = Internal::pressDelete( input, shortcuts, listCommand );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listInMode.size() );
+    SW_EXPECT_TRUE( listInMode[0] == "test.modeDelete" );
+
+    shortcuts.setToolMode( "test.otherMode" ); // 제 키가 없는 모드
+    SW_EXPECT_TRUE( shortcuts.getToolModeLayer().empty() );
+    const vector<string> listOtherMode = Internal::pressDelete( input, shortcuts, listCommand );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listOtherMode.size() );
+    SW_EXPECT_TRUE( listOtherMode[0] == "test.sceneDelete" );
+
+    shortcuts.setToolMode( "test.mode" );
+    shortcuts.setFocusedPanel( "history" ); // 모드는 켜 둔 채 다른 창으로 옮겼다
+    SW_EXPECT_TRUE( shortcuts.getToolModeLayer().empty() );
+    const vector<string> listElsewhere = Internal::pressDelete( input, shortcuts, listCommand );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listElsewhere.size() );
+    SW_EXPECT_TRUE( listElsewhere[0] == "test.globalDelete" );
+
+    map.setInputSubsystem( nullptr );
+    InputSubsystemTestAccess::shutdown( input );
+}
+
+/**
+ * @brief [EditorShortcutMapTest] 등록된 명령마다 이름 · 툴팁 · 분류가 있고, 기본 키가 같은 범위에서 겹치지 않으며, 패널 범위는 등록된 패널을 가리킨다(모드 범위는 층이 위라 `EditorToolModeTest` 가 본다)
  * @details 이름 · 툴팁이 빈 등록 줄은 컴파일되지 않는다(`SW_EDITOR_COMMAND`). 여기서는 줄끼리의 관계를 본다.
  */
 SW_TEST_CASE( EditorShortcutMapTest, RegisteredCommandsAreDescribedAndDoNotShareKeys )
