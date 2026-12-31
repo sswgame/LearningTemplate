@@ -171,7 +171,7 @@ namespace sw
 
     void FunctionDescGenerator::emitMethodList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const
     {
-        // 메서드는 상수 초기화되는 서술자 표 하나다(프로퍼티의 `kArrProperty` 와 같은 모양). 인자 표를 먼저 쓴다. 개발 명령의 줄은 개발 구성에만 들고, 모든 줄이 그러면 표 전체를 감싼다(빈 배열을 만들지 않는다).
+        // 메서드는 상수 초기화되는 서술자 표 하나다(프로퍼티의 `kArrProperty` 와 같은 모양). 인자 표를 먼저 쓴다. 개발 도구만 부르는 줄(`ParsedFunctionInfo::isDevOnlyRow`)은 개발 구성에만 들고, 모든 줄이 그러면 표 전체를 감싼다(빈 배열을 만들지 않는다).
         const bool bDevOnlyTable = isDevOnlyMethodTable( typeInfo );
         if ( bDevOnlyTable )
             emit.line( emitdirective::kIfNotShipping );

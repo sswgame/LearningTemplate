@@ -101,4 +101,4 @@ App --test --test-run-disabled              # 꺼 둔 케이스도
 
 ## 리플렉션 파서
 
-`ReflectionParser` 는 Engine 을 링크하지 못해 위 틀 밖이다. `Test/Integration/ReflectionParser/Fixtures/<이름>.h` 하나가 `ReflectionParser.<이름>` 하나이고(`ctest -L nogpu`), 실제 실행 파일을 빌드와 같은 인자로 돌려 헤더 맨 앞의 기대 줄(`// EXPECT-ERROR:` · `EXPECT-GEN:` · `EXPECT-NOT-GEN:` · `EXPECT-TYPE:`)과 대조한다(형식은 `RunParserFixture.cmake`). 잘못된 입력을 일부러 담으므로 린트 범위(`Source/`) 밖에 둔다.
+`ReflectionParser` 는 Engine 을 링크하지 못해 위 틀 밖이다. `Test/Integration/ReflectionParser/Fixtures/<이름>.h` 하나가 `ReflectionParser.<이름>` 하나이고(`ctest -L nogpu`), 실제 실행 파일을 빌드와 같은 인자로 돌려 헤더 맨 앞의 기대 줄(`// EXPECT-ERROR:` · `EXPECT-GEN:` · `EXPECT-NOT-GEN:` · `EXPECT-NOT-SHIPPING:` · `EXPECT-TYPE:`)과 대조한다(형식은 `RunParserFixture.cmake`). 잘못된 입력을 일부러 담으므로 린트 범위(`Source/`) 밖에 둔다.

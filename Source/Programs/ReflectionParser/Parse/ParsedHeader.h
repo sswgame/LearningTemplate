@@ -350,11 +350,15 @@ namespace sw
         bool isWatch() const noexcept { return _watch.empty() == false || _wallWatch.empty() == false; }
         /** @brief 이름을 적은 개발 명령(`DevCommand = "…"`)이면 true 입니다. */
         bool hasDevCommandName() const noexcept { return _devCommand.has_value() && _devCommand->empty() == false; }
-        /** @brief 메서드 표의 줄이 개발 구성에만 드는지입니다. 배포에서도 이름으로 부르는 메서드(리플레이 명령 `Command` · 원격 호출)는 개발 명령이어도 배포에 남습니다. */
+        /**
+         * @brief 메서드 표의 줄이 개발 구성에만 드는지입니다. 부르는 쪽이 개발 도구 · 에디터뿐인 표지(`DevCommand` · `Watch` · `WallWatch` · `EditorPreview`)를 단 메서드입니다.
+         * @details 배포에서도 이름으로 부르는 메서드(리플레이 명령 `Command` · 원격 호출)는 그 표지가 있어도 배포에 남습니다. `CallInEditor` 는 인스펙터 버튼을 더할 뿐 배포의 호출을 막는 뜻이 아니라 세지 않습니다(언리얼과 같다).
+         */
         bool isDevOnlyRow() const noexcept
         {
+            const bool bCalledByDevTool  = _devCommand.has_value() || isWatch() || _editorPreview.empty() == false;
             const bool bCalledInShipping = _bCommand || _netRole != FunctionNetRole::Local;
-            return _devCommand.has_value() && bCalledInShipping == false;
+            return bCalledByDevTool && bCalledInShipping == false;
         }
     };
 
