@@ -22,6 +22,8 @@ namespace sw
         constexpr PrivateField<&AsymmetricHorrorGameModeComponent::_killerRelease> kAsymmetricHorrorField<struct KillerRelease>{};
         template <>
         constexpr PrivateField<&AsymmetricHorrorGameModeComponent::_bKillerFrozen> kAsymmetricHorrorField<struct KillerFrozen>{};
+        template <>
+        constexpr PrivateField<&AsymmetricHorrorGameModeComponent::_session> kAsymmetricHorrorField<struct NetSession>{};
 
         constexpr int32 kCompanion = 1;  ///< 감시 값이 동료로 읽는 생존자
         constexpr int32 kKiller    = -1; ///< 개발 명령이 살인마를 가리키는 번호(판의 이벤트와 같다)
@@ -103,6 +105,13 @@ namespace sw
         optional<bool> findKillerStunned() const { return getMatch().transformWith( *this, &AsymmetricHorrorGameModeDevEntries::isKillerStunned ); }
         FUNCTION( Watch = "AsymmetricHorror.KillerTargets", Tooltip = "Survivors the killer remembers seeing or hearing" )
         int32 getKillerTargetCount() const { return kAsymmetricHorrorField<Bot>.read( getTarget() ).getPerceivedCount(); }
+        /** @brief 서버가 보낸 마지막 스냅샷의 틱입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
+        FUNCTION( Watch = "AsymmetricHorrorNet.SnapshotTick", Tooltip = "Tick of the last match snapshot received from the host (no value on the host or in a solo match)" )
+        optional<int32> findNetSnapshotTick() const
+        {
+            const AsymmetricHorrorSnapshot* const pSnapshot = kAsymmetricHorrorField<NetSession>.read( getTarget() ).findRemote();
+            return pSnapshot != nullptr ? optional<int32>{ static_cast<int32>( pSnapshot->_tick ) } : nullopt;
+        }
 
         // ---- 판 만들기(시나리오 · 개발 명령) ----
         [[nodiscard]] FUNCTION( DevCommand = "asymhorror.freezekiller", Tooltip = "Stop (1) or release (0) the killer bot; releasing also ends its head start" )

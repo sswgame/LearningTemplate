@@ -25,8 +25,6 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/SceneViewSet.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
-#include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraManagerComponent.h"
@@ -134,15 +132,6 @@ namespace sw
     bool CameraDirectorComponent::isFollowing( GameObjectHandle object ) const
     {
         return _target == object || VectorUtil::contains( _listGroupTarget, object );
-    }
-
-    optional<bool> CameraDirectorComponent::findViewDirectorPhotoMode()
-    {
-        const GameObjectManager* const       pManager  = engine::ActiveSceneUtil::findActiveObjectManager();
-        const CameraDirectorComponent* const pDirector = pManager != nullptr ? findViewDirector( *pManager ) : nullptr;
-        if ( pDirector == nullptr )
-            return nullopt;
-        return pDirector->photoMode().isActive();
     }
 
     void CameraDirectorComponent::onUnregister( GameObjectManager& manager )

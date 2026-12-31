@@ -32,6 +32,8 @@ namespace sw
         constexpr PrivateField<&BattleRoyaleGameModeComponent::_playerSpeed> kBattleRoyaleField<struct PlayerSpeed>{};
         template <>
         constexpr PrivateField<&BattleRoyaleGameModeComponent::_squadSize> kBattleRoyaleField<struct SquadSize>{};
+        template <>
+        constexpr PrivateField<&BattleRoyaleGameModeComponent::_session> kBattleRoyaleField<struct NetSession>{};
     } // namespace
 
     /**
@@ -223,6 +225,13 @@ namespace sw
         {
             return getMatch().transform( []( const BattleRoyaleMatch& match )
             { return match.getZone().getNextCenter()._y; } );
+        }
+        /** @brief 서버가 보낸 마지막 자기장의 반지름(m)입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
+        FUNCTION( Watch = "BattleRoyaleNet.ZoneRadius", Tooltip = "Radius of the zone last received from the host (m; no value on the host or in a solo match)" )
+        optional<float32> findNetZoneRadius() const
+        {
+            const BattleRoyaleZoneState* const pState = kBattleRoyaleField<NetSession>.read( getTarget() ).findRemote();
+            return pState != nullptr ? optional<float32>{ pState->_radius } : nullopt;
         }
 
     private:

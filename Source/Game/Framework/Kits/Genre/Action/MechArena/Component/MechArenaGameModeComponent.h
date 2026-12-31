@@ -116,9 +116,6 @@ namespace sw
         int32                    getPlayerGauge() const { return requireSimulation().getTeamGauge( kPlayerTeam ); }
         /** @brief 플레이어가 지금 탄 기체에 입힌 도색입니다. 판이 없거나 고르지 않았거나 도색 표에 없는 id 면 nullptr 입니다. */
         const LiveryDef* findPlayerLivery() const;
-        /** @brief 서버가 보낸 마지막 스냅샷의 틱입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
-        FUNCTION( Watch = "MechArenaNet.SnapshotTick", Tooltip = "Tick of the last match snapshot received from the host (no value on the host or in a solo match)" )
-        optional<int32> findNetSnapshotTick() const;
 
     protected:
         [[nodiscard]] bool startGame() override;

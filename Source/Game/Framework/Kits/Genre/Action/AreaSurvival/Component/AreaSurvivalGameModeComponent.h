@@ -46,9 +46,6 @@ namespace sw
 
         FUNCTION( Watch = "AreaSurvival.PlayerRank", Tooltip = "Final rank of the player team, 0 while it still stands" )
         int32 getPlayerRank() const { return _match.getSurvivors().empty() ? 0 : _match.getTeamRank( _match.getSurvivors()[static_cast<size_t>( getLocalPlayer() )]._team ); }
-        /** @brief 넷 판에서 원격 플레이어의 명령이 판에 들어간 수입니다(서버 · 클라이언트 같다). */
-        FUNCTION( Watch = "AreaSurvivalNet.RemoteCommands", Tooltip = "Commands of the remote players the match accepted" )
-        int32 countRemoteCommands() const { return AreaSurvivalNetSession::countRemoteCommands( _match ); }
 
     protected:
         [[nodiscard]] bool startGame() override;

@@ -18,6 +18,8 @@ namespace sw
         constexpr PrivateField<&SeaVoyageGameModeComponent::_sailTrim> kSeaVoyageField<struct SailTrim>{};
         template <>
         constexpr PrivateField<&SeaVoyageGameModeComponent::_simulation> kSeaVoyageField<struct Simulation>{};
+        template <>
+        constexpr PrivateField<&SeaVoyageGameModeComponent::_session> kSeaVoyageField<struct NetSession>{};
     } // namespace
 
     /**
@@ -149,6 +151,13 @@ namespace sw
             if ( getTarget().isStarted() == false )
                 return nullopt;
             return optional<int32>{ getTarget().getSimulation().isDiving() ? 1 : 0 };
+        }
+        /** @brief 서버가 보낸 마지막 배 상태의 걸음 번호입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
+        FUNCTION( Watch = "SeaVoyageNet.SnapshotTick", Tooltip = "Tick of the last ship state received from the host (no value on the host or in a solo match)" )
+        optional<int32> findNetSnapshotTick() const
+        {
+            const SeaVoyageSnapshot* const pSnapshot = kSeaVoyageField<NetSession>.read( getTarget() ).findRemote();
+            return pSnapshot != nullptr ? optional<int32>{ static_cast<int32>( pSnapshot->_tick ) } : nullopt;
         }
         [[nodiscard]] FUNCTION( DevCommand = "seavoyage.flood", Tooltip = "Fill every section of the player ship with water (0..1)" )
         bool devFlood( float32 water )

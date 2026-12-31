@@ -83,9 +83,6 @@ namespace sw
         const SeaVoyageSimulation& getSimulation() const { return _simulation; }
         /** @brief 배 @p ship 의 지금 기준 틀입니다. 배 오브젝트가 없으면 비어 있습니다. */
         optional<ShipFrame> findShipFrame( const GameObjectManager& manager, int32 ship ) const;
-        /** @brief 서버가 보낸 마지막 배 상태의 걸음 번호입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
-        FUNCTION( Watch = "SeaVoyageNet.SnapshotTick", Tooltip = "Tick of the last ship state received from the host (no value on the host or in a solo match)" )
-        optional<int32> findNetSnapshotTick() const;
 
         // ---- 그릴 자세(호스트를 따르는 판은 받은 표본 사이를 이은 값이고 플레이어는 내 걷기를 예측한 값, 스스로 돌리는 판은 규칙의 값 그대로) ----
         SeaFighter makeShownPlayer() const;

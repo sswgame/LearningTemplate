@@ -48,6 +48,9 @@ namespace sw
             }
             return nullopt;
         }
+        /** @brief 넷 판에서 원격 플레이어의 명령이 판에 들어간 수입니다(서버 · 클라이언트 같다). */
+        FUNCTION( Watch = "AreaSurvivalNet.RemoteCommands", Tooltip = "Commands of the remote players the match accepted" )
+        int32 countRemoteCommands() const { return AreaSurvivalNetSession::countRemoteCommands( getTarget().getMatch() ); }
 
         // ---- 개발 명령(자동화 시나리오가 상황을 만든다) ----
         [[nodiscard]] FUNCTION( DevCommand = "areasurvival.give", Tooltip = "Put items in the player survivor's bag" )
