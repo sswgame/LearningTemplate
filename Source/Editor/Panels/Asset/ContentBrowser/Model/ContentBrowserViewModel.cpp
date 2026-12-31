@@ -11,6 +11,7 @@
 
 #include "Editor/Base/Commands/Asset/EditorAssetCommands.h"
 #include "Editor/Base/Commands/Asset/EditorAssetFileCommands.h"
+#include "Editor/Base/Commands/Asset/EditorAssetSubsystem.h"
 #include "Editor/Base/Commands/Asset/EditorFolderListing.h"
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Config/EditorToolDefaults.h"
@@ -367,8 +368,12 @@ namespace sw::editor
             _bFolderDirty      = SW_TRUE;
         }
 
+        // 창을 여는 프레임은 루트만 푼다(매니페스트 · 도메인 폴더 읽기) — 컬렉션 파일 둘은 다음 프레임에 읽어 한 프레임에 몰리지 않게 한다.
         if ( _bRootsDirty )
             refreshRoots();
+        else
+            _collectionBrowser.load();
+        _folderCache.applyScans();
         processPendingImports();
         syncWithContentChanges();
         // 색인이 마지막 변경을 따라온 때에만 번호를 바꾼다 — 그때 창이 색인에서 고른 썸네일 이미지를 다시 고른다(스캔 도중에는 지난 그림을 쓴다).
@@ -504,7 +509,14 @@ namespace sw::editor
             return;
         _seenContentChangeSerial = serial;
         _bFolderDirty            = SW_TRUE;
-        _folderCache.clear();
+        _folderCache.invalidate();
+    }
+
+    void ContentBrowserViewModel::startFolderTreeScans()
+    {
+        const uint32 folderCount = _folderCache.startScans();
+        if ( folderCount > 0 )
+            editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().add( folderCount );
     }
 
     void ContentBrowserViewModel::openFolder( const AbsolutePath& absolutePath )
@@ -738,7 +750,7 @@ namespace sw::editor
         // 감시도 같은 변경을 알리지만 한두 프레임 늦다. 결과를 아는 위치에서 바로 다시 읽는다.
         _selectedAssetAbs = absolutePath;
         _bFolderDirty     = SW_TRUE;
-        _folderCache.clear();
+        _folderCache.invalidate();
         // 이 변경 전에 시작한 스캔은 이동이 고친 색인을 오래된 결과로 덮어쓴다. 그 결과를 버리고 새로 스캔한다.
         ContentBrowserViewModelInternal::getHotReload().restartPendingReferenceScan();
     }
@@ -869,7 +881,7 @@ namespace sw::editor
         // 지운 파일이 목록과 선택에 남지 않도록 지금 폴더를 다시 읽는다. 파일 감시도 같은 변경을 알리지만 한두 프레임 늦다.
         _selectedAssetAbs = {};
         _bFolderDirty     = SW_TRUE;
-        _folderCache.clear();
+        _folderCache.invalidate();
         return true;
     }
 

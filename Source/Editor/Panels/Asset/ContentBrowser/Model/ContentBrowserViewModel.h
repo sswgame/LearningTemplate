@@ -261,9 +261,13 @@ namespace sw::editor
         const vector<AssetEntry>&               getEntries() const { return _listEntry; }
         const AbsolutePath&                     getSelectedFolderPath() const { return _selectedFolderAbs; }
         const vector<ContentBrowserBreadcrumb>& getBreadcrumbs() const { return _listBreadcrumb; }
-        /** @brief 폴더 트리 노드의 값입니다. 하위 폴더는 처음 볼 때 한 번 디스크에서 읽는다. 참조는 재귀 중에도 유효하다. */
-        ContentBrowserFolder& loadFolder( const AbsolutePath& folderAbs ) { return _folderCache.loadFolder( folderAbs ); }
-        /** @brief 폴더 트리 캐시를 비웁니다. 다음 그리기에서 디스크를 다시 읽는다. */
+        /** @brief 폴더 트리 노드의 값입니다. 처음 보는 폴더면 하위 폴더 읽기를 청하고 빈 목록을 돌려준다. 참조는 재귀 중에도 유효하다. */
+        ContentBrowserFolder& requestFolder( const AbsolutePath& folderAbs ) { return _folderCache.requestFolder( folderAbs ); }
+        /** @brief 이번 그리기가 청한 폴더의 읽기를 워커에 냅니다. 트리를 다 그린 뒤 부릅니다. */
+        void startFolderTreeScans();
+        /** @brief 폴더 트리에 읽는 중인 폴더가 있으면 true 입니다. 그동안 창은 연속 프레임을 청한다(워커가 끝내도 창 메시지는 오지 않는다). */
+        bool isFolderTreePending() const { return _folderCache.isPending(); }
+        /** @brief 폴더 트리 캐시를 비웁니다. 다음 그리기가 다시 읽기를 청한다. */
         void clearFolderTreeCache() { _folderCache.clear(); }
         /** @brief 폴더 목록을 다시 읽도록 예약했거나 읽는 중이면 true 입니다. */
         bool isFolderRefreshPending() const { return _bFolderDirty || _folderJob.isPending(); }
@@ -552,7 +556,7 @@ namespace sw::editor
         ImportQueue                                                                     _importQueue;             /**< 파일 대화상자가 고른 임포트 경로. 메인 스레드가 꺼내 임포트한다 */
         TypeFilter                                                                      _typeFilter;              /**< 종류 필터 목록과 고른 필터. 종류 등록이 바뀌면 다시 만든다 */
         EditorBackgroundJob<EditorFolderListingInput, vector<EditorFolderListingEntry>> _folderJob;               /**< 고른 폴더의 항목 읽기(워커, `EditorFolderListingInput::collect`) */
-        ContentBrowserFolderCache                                                       _folderCache;             /**< 폴더 트리의 하위 폴더. 그릴 때마다 디스크를 읽지 않도록 캐시한다 */
+        ContentBrowserFolderCache                                                       _folderCache;             /**< 폴더 트리의 하위 폴더. 워커가 읽고 그리기는 캐시만 본다 */
         uint64                                                                          _seenContentChangeSerial; /**< 마지막으로 반영한 `AssetHotReloadSubsystem::getContentChangeSerial` */
         uint64                                                                          _visibleInputRevision;    /**< `_listEntry` 나 `_listExpandedSourceID` 가 바뀔 때마다 오른다(1 부터). 둘을 바꾸는 곳(`refreshAll` · `applyFolderListing` · `toggleSubAssets` · `expandSubAssets`)이 올린다 */
         uint64                                                                          _previewSourceRevision;   /**< `getPreviewSourceRevision` — 색인이 따라온 마지막 `Content/` 변경 번호 + 1(0 = 아직 색인 없음) */

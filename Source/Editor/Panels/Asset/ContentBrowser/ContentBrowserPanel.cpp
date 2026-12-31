@@ -436,8 +436,7 @@ namespace sw::editor
     void ContentBrowserPanel::drawCollectionsSection()
     {
         ContentBrowserViewModel::CollectionBrowser& collections = _model.getCollectionBrowser();
-        collections.load();
-        const ContentBrowserCollectionStore& store = collections.getStore();
+        const ContentBrowserCollectionStore&        store       = collections.getStore();
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EditorContentBrowser", "Collections" ) );
 
         // 저장 검색 — 누르면 검색 글과 종류 필터를 다시 건다(하위 폴더까지 찾는다)
@@ -1044,6 +1043,9 @@ namespace sw::editor
         {
             drawFolderTreeNode( root._absolutePath, root._displayName, 0 );
         }
+        _model.startFolderTreeScans();
+        if ( _model.isFolderTreePending() )
+            requestAnimationFrame();
 
         if ( _model.getRoots().empty() )
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorContentBrowser", "NoContentRoots" ) );
@@ -1056,8 +1058,8 @@ namespace sw::editor
 
         const bool bDefaultOpen = depth == 0;
 
-        // 하위 폴더는 처음 그릴 때 한 번만 디스크에서 읽는다. Refresh 와 파일 감시가 캐시를 비운다. 참조는 재귀 중에도 유효하다.
-        ContentBrowserFolder& folder        = _model.loadFolder( absPath );
+        // 하위 폴더는 워커가 읽는다. 처음 보는 폴더는 읽을 때까지 잎으로 그린다. 참조는 재귀 중에도 유효하다.
+        ContentBrowserFolder& folder        = _model.requestFolder( absPath );
         const bool            bHasChildDirs = folder._listChild.empty() == false;
 
         const ScopedEditorID idScope( absPath.c_str() );

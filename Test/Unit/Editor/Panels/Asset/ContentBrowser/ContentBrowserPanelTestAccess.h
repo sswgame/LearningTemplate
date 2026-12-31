@@ -24,6 +24,7 @@ namespace sw::editor
         static void   openFolder( ContentBrowserPanel& self, const AbsolutePath& absolutePath ) { test::ReflectedFieldRead::edit<ContentBrowserViewModel>( self, kModelField ).openFolder( absolutePath ); }
         static uint32 getEntryCount( const ContentBrowserPanel& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<ContentBrowserViewModel>( self, kModelField ).getEntries().size() ); }
         static bool   isFolderRefreshPending( const ContentBrowserPanel& self ) { return test::ReflectedFieldRead::readReference<ContentBrowserViewModel>( self, kModelField ).isFolderRefreshPending(); }
+        static bool   isFolderTreePending( const ContentBrowserPanel& self ) { return test::ReflectedFieldRead::readReference<ContentBrowserViewModel>( self, kModelField ).isFolderTreePending(); }
         static void   clearFolderTreeCache( ContentBrowserPanel& self ) { test::ReflectedFieldRead::edit<ContentBrowserViewModel>( self, kModelField ).clearFolderTreeCache(); }
         static bool   hasRoot( const ContentBrowserPanel& self, string_view displayName ) { return test::ReflectedFieldRead::readReference<ContentBrowserViewModel>( self, kModelField ).hasRoot( displayName ); }
         static void   requestDeleteAsset( ContentBrowserPanel& self, const AbsolutePath& absolutePath ) { test::ReflectedMethod<void( const AbsolutePath& )>::call( self, kRequestDeleteAsset, absolutePath ); }

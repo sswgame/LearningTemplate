@@ -10,6 +10,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Editor/Base/Job/EditorBackgroundJob.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
@@ -45,37 +47,74 @@ namespace sw::editor
     /** @brief 폴더 트리 노드 하나가 캐시에 두는 값입니다. */
     struct ContentBrowserFolder
     {
+        vector<AbsolutePath> _listChild;             ///< 정렬한 직속 하위 폴더. 아직 읽지 않았으면 비어 있다
+        string               _assetID;               ///< 이 폴더의 에셋 id. 자동화 표식을 적는 패널이 처음 쓸 때 채운다(노드마다 프레임마다 다시 짓지 않는다)
+        bool                 _bCurrent{ false };     ///< 마지막 `ContentBrowserFolderCache::invalidate` 뒤에 읽었다
+        bool                 _bScanWaiting{ false }; ///< 읽기를 청했고 결과가 아직 오지 않았다
+    };
+
+    /** @brief 워커가 읽은 폴더 하나의 하위 폴더입니다. */
+    struct ContentBrowserFolderScan
+    {
+        AbsolutePath         _folderAbs;
         vector<AbsolutePath> _listChild; ///< 정렬한 직속 하위 폴더
-        string               _assetID;   ///< 이 폴더의 에셋 id. 자동화 표식을 적는 패널이 처음 쓸 때 채운다(노드마다 프레임마다 다시 짓지 않는다)
+    };
+
+    /** @brief 하위 폴더를 읽을 폴더들이고, 읽는 잡 본문의 주인입니다. */
+    struct ContentBrowserFolderScanInput
+    {
+        vector<AbsolutePath>             _listFolder;
+        ContentBrowserFolderScanFunction _pfnScan{ nullptr };
+
+        /** @brief 워커 본문(`EditorBackgroundJob::start`): 폴더마다 하위 폴더를 읽어 정렬합니다. 종료 신호가 오르면 싣지 않는다. */
+        static optional<vector<ContentBrowserFolderScan>> scan( const ContentBrowserFolderScanInput& input, const StopToken& stopToken );
     };
 
     /**
      * @class ContentBrowserFolderCache
-     * @brief 폴더 트리가 그리는 "폴더에서 정렬된 하위 폴더로" 의 대응을 처음 물을 때 한 번만 디스크에서 읽어 둡니다.
-     * @details 트리를 그릴 때마다 보이는 노드마다 하위 폴더를 디스크에서 읽으면 트리가 펼쳐질수록 프레임이 느려진다(Debug 에서 16.8 ms).
-     *          디스크가 바뀌면(Refresh 나 파일 감시의 변경 번호) 호출하는 쪽이 `clear` 한다.
+     * @brief 폴더 트리가 그리는 "폴더에서 정렬된 하위 폴더로" 의 대응을 워커가 한 번 읽어 둡니다.
+     * @details 트리를 그릴 때 보이는 노드마다 하위 폴더를 디스크에서 읽으면 창을 여는 프레임과 `Content/` 가 바뀐 프레임이 노드 수만큼 멈춘다(Release 첫 프레임 12.8 ~ 17 ms).
+     *          그리기는 청하기만 하고(`requestFolder`), 그린 뒤 `startScans` 가 청한 폴더를 잡 하나로 내며, 다음 프레임의 `applyScans` 가 결과를 넣는다.
+     *          디스크가 바뀌면(파일 감시의 변경 번호) 호출하는 쪽이 `invalidate` 한다 — 새로 읽을 때까지 지난 목록을 그대로 그려 트리가 접혔다 펴지지 않는다.
      */
     REFLECT( DevReflect )
     class ContentBrowserFolderCache
     {
     public:
         REFLECT_BODY( DevReflect );
-        /** @brief 디스크를 읽는 함수를 받습니다. 테스트는 호출 횟수를 세는 함수를 넘깁니다. */
+        /** @brief 디스크를 읽는 함수를 받습니다. 워커에서 부른다. 테스트는 호출 횟수를 세는 함수를 넘깁니다. */
         explicit ContentBrowserFolderCache( ContentBrowserFolderScanFunction pfnScan );
 
         /**
-         * @brief 폴더의 값(하위 폴더는 절대 경로로 정렬)을 반환합니다. 처음 묻는 폴더만 디스크를 읽습니다. 경로의 대소문자와 구분자가 달라도 같은 폴더로 봅니다.
+         * @brief 폴더의 값(하위 폴더는 절대 경로로 정렬)을 반환하고, 읽지 않은 폴더면 읽기를 청합니다. 디스크를 읽지 않습니다. 경로의 대소문자와 구분자가 달라도 같은 폴더로 봅니다.
          * @warning 반환한 참조는 `clear` 전까지 유효합니다. 다른 폴더를 물어 테이블이 커져도 옮겨지지 않습니다. 트리를 그릴 때 재귀 중에 이 참조를 보관하기 때문입니다.
          */
-        ContentBrowserFolder& loadFolder( const AbsolutePath& folderAbs );
+        ContentBrowserFolder& requestFolder( const AbsolutePath& folderAbs );
+        /** @brief 청한 폴더의 읽기를 워커에 내고 낸 폴더 수를 반환합니다. 앞 잡이 아직 돌면 다음에 낸다. 트리를 다 그린 뒤 부릅니다. */
+        uint32 startScans();
+        /** @brief 워커가 다 읽은 목록을 넣습니다. 트리를 그리기 전에 부릅니다. */
+        void applyScans();
+        /** @brief 청했거나 읽는 중인 폴더가 있으면 true 입니다. */
+        bool isPending() const { return _bScanning == SW_TRUE || _listRequest.empty() == false; }
+        /** @brief 읽어 둔 목록을 낡은 것으로 표시합니다. 다음에 물으면 다시 읽고, 그때까지는 지난 목록을 돌려줍니다. */
+        void invalidate();
         /** @brief 읽어 둔 것을 모두 버립니다. 다음에 물으면 다시 읽습니다. */
-        void clear() { _mapFolder.clear(); }
+        void clear();
+
+    private:
+        /** @brief 청한 것과 도는 잡의 결과를 버립니다. */
+        void discardScans();
+        /** @brief 조회 키를 `_keyScratch` 에 짓습니다. */
+        void makeKey( const AbsolutePath& folderAbs );
 
     private:
         PROPERTY( NoSave )
-        unordered_map<string, unique_ptr<ContentBrowserFolder>> _mapFolder; ///< 정규화한 폴더 경로에서 폴더 값으로의 대응이다. 값을 힙에 두므로 테이블이 커져도 참조가 유효하다
-        ContentBrowserFolderScanFunction                        _pfnScan;
-        string                                                  _keyScratch; ///< 조회 키를 짓는 자리다. 트리가 보이는 노드마다 프레임마다 묻는다 — 용량을 다시 써 물을 때마다 글을 잡지 않는다
+        unordered_map<string, unique_ptr<ContentBrowserFolder>>                              _mapFolder;   ///< 정규화한 폴더 경로에서 폴더 값으로의 대응이다. 값을 힙에 두므로 테이블이 커져도 참조가 유효하다
+        vector<AbsolutePath>                                                                 _listRequest; ///< 다음 `startScans` 가 낼 폴더
+        EditorBackgroundJob<ContentBrowserFolderScanInput, vector<ContentBrowserFolderScan>> _scanJob;
+        ContentBrowserFolderScanFunction                                                     _pfnScan;
+        string                                                                               _keyScratch;    ///< 조회 키를 짓는 자리다. 트리가 보이는 노드마다 프레임마다 묻는다 — 용량을 다시 써 물을 때마다 글을 잡지 않는다
+        uint8                                                                                _bScanning : 1; ///< 낸 잡의 결과를 아직 넣지 않았다
     };
 
     /**

@@ -49,7 +49,7 @@ namespace sw::editor
         AbsolutePath& getLastTempAssetPath() { return _lastTempAssetPath; }
         /** @brief 거절 시나리오가 잠근 저장 파일입니다. 되돌리기 · 소멸이 쓰기를 푼다. */
         EditorSaveFileLock& getSaveFileLock() { return _saveFileLock; }
-        /** @brief `EditorFolderListing::collectChildFolders` 가 디스크를 읽은 횟수입니다. */
+        /** @brief 콘텐츠 브라우저의 폴더 트리가 디스크에서 읽은 폴더 수입니다(`ContentBrowserViewModel::startFolderTreeScans` 가 센다 — "그릴 때마다 디스크를 읽지 않는다" 확인). */
         DevCounter& getFolderScanCount() { return _folderScanCount; }
         /** @brief 뷰포트 미리보기(`EditorViewportPreview::applyMaterial`)가 빌린 머티리얼입니다. 다른 머티리얼로 바꿀 때는 새 것을 메시에 건 뒤에 옛 것을 놓습니다. */
         MaterialCache::Handle& getPreviewMaterial() { return _previewMaterial; }
