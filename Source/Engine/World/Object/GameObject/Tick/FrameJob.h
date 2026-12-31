@@ -28,7 +28,7 @@ namespace sw
 
         /** @brief @p body 를 워커에 넘깁니다. 작업 풀이 없거나(테스트 · 도구) 태스크를 받지 않으면(종료 중) 그 자리에서 돌립니다. 기다리기 전에 여러 번 부를 수 있습니다. */
         void launch( const Delegate<void()>& body );
-        /** @brief 0 ~ @p count 를 블록으로 나눠 워커에 넘깁니다. 그 자리에서 돌리는 조건은 `launch` 와 같습니다. */
+        /** @brief 0 ~ @p count 를 블록으로 나눠 워커의 High 줄에 넘깁니다(같은 프레임에 합류하는 짧은 블록이 겹쳐 도는 물리 잡 뒤에 서지 않는다). 그 자리에서 돌리는 조건은 `launch` 와 같습니다. */
         void launchParallel( uint32 count, const Delegate<void( uint32, uint32 )>& body );
         /**
          * @brief @p body 를 Low 줄에 넘깁니다. 끝났는지는 `isDone` 으로 묻고 프레임은 기다리지 않습니다. 그 자리에서 돌리는 조건은 `launch` 와 같습니다.
