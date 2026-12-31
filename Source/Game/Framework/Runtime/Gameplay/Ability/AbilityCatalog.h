@@ -17,12 +17,10 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Duration.h"
 
-#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 #include "Engine/World/Object/Component/TagContainer.h"
-#include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
@@ -36,6 +34,7 @@
 namespace sw
 {
     class XMLNode;
+    struct AbilityCueItemDef;
     struct NamedText;
 
     class AbilityCatalog;
@@ -75,21 +74,14 @@ namespace sw
     using AbilityExecutionRegistry = NamedEntryRegistry<AbilityExecutionEntry>;
 
     /**
-     * @brief 게임플레이 큐 하나가 무엇을 보여 줄지입니다(언리얼 `AbilityCueManager` 의 큐 태그 → 큐 노티파이에 해당). XML `<AbilityCue tag=… prefab=… sound=… shake=…/>`.
-     * @details 큐 태그의 가장 가까운 조상 정의가 맡는다("AbilityCue.Hit.Fire" 정의가 없으면 "AbilityCue.Hit"). 프리팹은 대상 자리에 스폰하고 소리는 그 자리에서 내며, 흔들림은 그 자리에서 씬의 흔들림 채널로 낸다
-     *          (카메라가 받는다 — 언리얼 GameplayCue 노티파이의 카메라 셰이크). 셋 다 비어 있는 정의는 로드 오류다. 큐는 연출 전용이라 서버(클라이언트 코드 없음)에서는 실행하지 않는다.
+     * @brief 게임플레이 큐 하나가 무엇을 보여 줄지입니다(언리얼 `AbilityCueManager` 의 큐 태그 → 큐 노티파이에 해당). XML `<AbilityCue tag=…><Item type=… …/></AbilityCue>`.
+     * @details 큐 태그의 가장 가까운 조상 정의가 맡는다("AbilityCue.Hit.Fire" 정의가 없으면 "AbilityCue.Hit"). 이름 하나가 항목 여럿을 함께 낸다 — 항목의 종류와 칸은 `AbilityCueItemDef.h` 에 있다.
+     *          지속 이펙트가 건 큐는 이펙트가 풀리면 항목 전체가 멈춘다. 항목이 없는 정의와 큐끼리의 순환은 로드 오류다. 큐는 연출 전용이라 서버(클라이언트 코드 없음)에서는 내지 않는다.
      */
     struct AbilityCueDef
     {
-        TagID         _cueTag{};
-        hashed_string _prefab{};               ///< 대상 자리에 스폰할 프리팹 에셋 경로(빈 이름이면 없음)
-        hashed_string _soundEvent{};           ///< 대상 자리에서 낼 오디오 이벤트(빈 이름이면 없음)
-        float3        _offset{};               ///< 대상 자리에서 더할 월드 오프셋
-        float32       _shake{ 0.0f };          ///< 카메라 흔들림의 크기(m, 0 이면 없음)
-        Duration      _shakeDuration{};        ///< 흔들림의 길이
-        float32       _shakeRadius{ 0.0f };    ///< 흔들림이 사라지는 반경(m, 0 이면 거리와 무관)
-        uint8         _bPositional{ SW_TRUE }; ///< 소리를 대상 자리에서 낼지, 아니면 2D 로 낼지(`GameSound::postEvent` 의 위치 인자)
-        uint8         _bOnRemoved{ SW_FALSE }; ///< 해제(`Removed`) 순간에도 낼지 여부. 기본은 걸림 · 실행 순간만
+        TagID                                       _cueTag{};
+        vector<shared_ptr<const AbilityCueItemDef>> _listItem{}; ///< 적은 순서대로 낸다
     };
 
     /**
@@ -133,7 +125,7 @@ namespace sw
         hashed_string _id{};
     };
 
-    /** @brief 게임플레이 큐 표현(`<AbilityCue …/>`)의 칸입니다. 프리팹 · 소리 · 흔들림 중 하나는 적는다(읽기가 본다). */
+    /** @brief 게임플레이 큐(`<AbilityCue tag>`)의 머리 칸입니다. 항목 줄(`<Item>`)은 `AbilityCatalog.cpp` 의 파일 형식이 더한다. */
     REFLECT()
     struct SW_GAME_API AbilityCueParams
     {
@@ -141,25 +133,6 @@ namespace sw
 
         PROPERTY( Required )
         string _tag{};
-        /** @brief 표현 프리팹입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`, 같은 이름의 다른 칸과 저장 꼴이 같다). */
-        PROPERTY()
-        AssetRef<PrefabAsset> _prefab;
-        PROPERTY()
-        hashed_string _sound{};
-        PROPERTY( Units = m )
-        float3 _offset{};
-        PROPERTY()
-        bool _bOnRemoved{ AbilityCueDef{}._bOnRemoved != SW_FALSE };
-        PROPERTY()
-        bool _bPositional{ AbilityCueDef{}._bPositional != SW_FALSE };
-        /** @brief 카메라 흔들림의 크기(m)입니다. 0 이면 흔들지 않는다. 적으면 `_shakeDuration` 도 적는다. */
-        PROPERTY( Min = 0, Units = m )
-        float32 _shake{ AbilityCueDef{}._shake };
-        /** @brief 흔들림이 거리로 약해져 사라지는 반경(m)입니다. 0 이면 거리와 무관하다. */
-        PROPERTY( Min = 0, Units = m )
-        float32 _shakeRadius{ AbilityCueDef{}._shakeRadius };
-        PROPERTY( Min = 0, Units = s )
-        Duration _shakeDuration{ AbilityCueDef{}._shakeDuration };
     };
 
     /** @brief 어빌리티(`<Ability id class cost cooldown retrigger activateOnGranted>`)의 칸입니다. */
@@ -381,7 +354,7 @@ namespace sw
 
         uint32 getAbilitySetCount() const { return static_cast<uint32>( _abilitySets.getCount() ); }
         uint32 getCueCount() const { return static_cast<uint32>( _cues.getCount() ); }
-        /** @brief 큐가 스폰할 프리팹의 경로를 더합니다(큐는 연출이라 클라이언트 코드가 있을 때만) — 미리 읽기가 표와 함께 읽는다(`AssetLoadOperation::collectReferencedAssetPaths`). */
+        /** @brief 큐 항목이 읽는 에셋(프리팹 · 이펙트 · 진동)의 경로를 더합니다(큐는 연출이라 클라이언트 코드가 있을 때만) — 미리 읽기가 표와 함께 읽는다(`AssetLoadOperation::collectReferencedAssetPaths`). */
         void collectReferencedAssetPaths( vector<string>& inoutListPath ) const;
 
         /** @brief 루트 원소 이름입니다(`XMLCatalog`). 편집기는 문서가 어빌리티 카탈로그인지를 이 원소로 가른다. */
@@ -394,6 +367,11 @@ namespace sw
         [[nodiscard]] bool   loadAbility( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool   loadAbilitySet( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool   loadCue( const XMLNode& node, ValidationContext& context );
+        /**
+         * @brief 큐 @p cueTag 의 "다른 큐" 항목을 그 정의에 잇습니다. 가리키는 큐부터 먼저 잇는다. 없는 큐이거나 돌아오면(순환) 오류를 남기고 false 입니다.
+         * @param inoutPath 지금 따라가는 큐의 태그들입니다(순환 검사).
+         */
+        [[nodiscard]] bool linkCue( TagID cueTag, vector<TagID>& inoutPath, ValidationContext& context );
         /** @brief `<AbilityEffect>` 하나를 읽습니다. */
         [[nodiscard]] bool readEffect( const XMLNode& node, ValidationContext& context, AbilityEffectDef& outDef ) const;
         /** @brief `<Ability>` 하나를 읽습니다. */

@@ -165,6 +165,8 @@ namespace sw
          * @return 효과가 없거나 장치가 진동을 거절하면 false 입니다.
          */
         bool playHaptic( shared_ptr<const HapticEffectDef> pEffect, float32 scale = 1.0f );
+        /** @brief 재생 중인 @p effect 를 도중에 멈춥니다. 다른 효과는 그대로 흐릅니다(`HapticPlayback::stop`). */
+        void stopHaptic( const HapticEffectDef& effect );
         /**
          * @brief 방아쇠 한쪽의 적응형 효과를 둡니다(DualSense). 다시 둘 때까지 남고, 하드웨어가 다시 붙으면 다시 보냅니다.
          * @details 게임은 이 함수 대신 `InputSubsystem::claimTriggerEffects` 로 건다 — 구독이 풀릴 때 꺼지고, 사용자의 패드를 서브시스템이 고른다.

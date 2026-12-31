@@ -36,6 +36,14 @@ namespace sw
         return true;
     }
 
+    void HapticPlayback::stop( const HapticEffectDef& effect, IInputFeedbackDevice& output )
+    {
+        const size_t removed = VectorUtil::removeIf( _listActive, [&effect]( const ActiveEffect& active )
+        { return active._pEffect.get() == &effect; } );
+        if ( removed > 0 )
+            sendCombined( output );
+    }
+
     void HapticPlayback::advance( float32 deltaSeconds, IInputFeedbackDevice& output )
     {
         if ( _listActive.empty() )
@@ -46,6 +54,11 @@ namespace sw
         }
         VectorUtil::removeIf( _listActive, []( const ActiveEffect& active )
         { return active._pEffect->_loopMode == LoopMode::Once && active._time >= active._pEffect->getDuration().toSecondsFloat32(); } );
+        sendCombined( output );
+    }
+
+    void HapticPlayback::sendCombined( IInputFeedbackDevice& output )
+    {
         if ( _listActive.empty() )
         {
             output.stopVibration();

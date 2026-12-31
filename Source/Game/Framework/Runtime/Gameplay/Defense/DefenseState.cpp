@@ -9,6 +9,7 @@
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityCueItemDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/Interface/IAbilityCueSink.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -36,10 +37,11 @@ namespace sw
             return;
         // 어빌리티 게임플레이 큐와 같은 연출 창구를 쓴다. 소리는 키트의 소리 줄이 낸다.
         AbilityCueDef presentation;
-        presentation._prefab        = pCue->_prefab;
-        presentation._shake         = pCue->_shake;
-        presentation._shakeDuration = pCue->_shakeDuration;
-        pCueSink->presentCue( manager, presentation, position );
+        if ( pCue->_prefab.empty() == false )
+            presentation._listItem.push_back( AbilityCueItemDef::makePrefab( pCue->_prefab ) );
+        if ( pCue->_shake > 0.0f )
+            presentation._listItem.push_back( AbilityCueItemDef::makeCameraShake( pCue->_shake, pCue->_shakeDuration, 0.0f ) );
+        pCueSink->presentCue( manager, presentation, AbilityCueTarget{ GameObjectHandle{}, position, ActiveEffectHandle{} } );
     }
 
     void DefenseState::pressGuard( const DefenseRules& rules, float32 elapsed )

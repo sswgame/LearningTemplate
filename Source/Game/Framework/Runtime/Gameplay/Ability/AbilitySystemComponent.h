@@ -680,10 +680,10 @@ namespace sw
         void onModuleUnloading( string_view moduleName );
         /** @brief 적용된 이펙트들의 지속 시간과 주기를 @p deltaTime 만큼 진행합니다. */
         void updateActiveEffects( float32 deltaTime );
-        /** @brief 이펙트 하나의 큐를 내보냅니다. */
-        void dispatchCues( const AbilityEffectSpec& spec, AbilityCuePhase phase, float32 magnitude );
-        /** @brief 카탈로그의 큐 정의(`<AbilityCue>`)가 있으면 그 연출(프리팹 · 소리)을 틱 뒤에 냅니다. 클라이언트 코드가 없는 빌드에서는 아무것도 하지 않습니다. */
-        void playCueDef( TagID cueTag, AbilityCuePhase phase ) const;
+        /** @brief 이펙트 하나의 큐를 내보냅니다. @p effect 는 걸려 있는 이펙트의 핸들입니다(실행 큐는 풀릴 때가 없어 무효 핸들). */
+        void dispatchCues( const AbilityEffectSpec& spec, ActiveEffectHandle effect, AbilityCuePhase phase, float32 magnitude );
+        /** @brief 카탈로그의 큐 정의(`<AbilityCue>`)가 있으면 그 연출을 틱 뒤에 냅니다. 풀림이면 @p effect 가 낸 연출을 멈춥니다. 클라이언트 코드가 없는 빌드에서는 아무것도 하지 않습니다. */
+        void playCueDef( TagID cueTag, ActiveEffectHandle effect, AbilityCuePhase phase ) const;
         /** @brief 지우라고 표시된 이펙트와 스펙을 실제로 지웁니다. 잠금이 풀렸을 때만 실행합니다. */
         void compactPendingRemovals();
         /** @brief 시간으로 움직일 것(지우는 중이 아닌 기간 · 주기 이펙트, 켜진 어빌리티)이 있으면 true 입니다. */

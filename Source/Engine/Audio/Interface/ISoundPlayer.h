@@ -89,7 +89,7 @@ namespace sw
          *          `postEvent( PostEventDesc )` 와 따로 두는 까닭: 놓을 자리를 버리지 못하게 막는 [[nodiscard]] 는 함수에 붙어, 원샷 호출(돌려받은 값을 버린다)과 한 입구로 합치면 같이 걸 수 없다.
          */
         [[nodiscard]] virtual HeldEmitterID postEventHeld( const hashed_string& eventName, const float3& position, SoundPlayingID& outPlayingID ) = 0;
-        /** @brief 쥔 자리를 @p position 으로 옮기고 그 자리의 파라미터 @p parameter 를 @p value 로 겁니다(이벤트 데이터가 파라미터를 음량 · 음높이 곡선으로 바꾼다). */
+        /** @brief 쥔 자리를 @p position 으로 옮기고 그 자리의 파라미터 @p parameter 를 @p value 로 겁니다(이벤트 데이터가 파라미터를 음량 · 음높이 곡선으로 바꾼다). @p parameter 가 비면 자리만 옮깁니다. */
         virtual void updateHeldEmitter( HeldEmitterID emitterID, const float3& position, const hashed_string& parameter, float32 value ) = 0;
         /** @brief 쥔 자리의 소리 @p playingID 를 @p fadeSeconds 동안 줄여 멈추고 자리를 놓습니다. */
         virtual void releaseHeldEmitter( HeldEmitterID emitterID, SoundPlayingID playingID, Duration fadeSeconds ) = 0;

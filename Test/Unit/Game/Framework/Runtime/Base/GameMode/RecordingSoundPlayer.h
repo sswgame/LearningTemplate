@@ -40,13 +40,14 @@ namespace sw
             outPlayingID = record( eventName, position._x );
             return HeldEmitterID{ _listPosted.size() };
         }
-        void                         updateHeldEmitter( HeldEmitterID, const float3&, const hashed_string&, float32 ) override {}
-        void                         releaseHeldEmitter( HeldEmitterID, SoundPlayingID, Duration ) override {}
+        void                         updateHeldEmitter( HeldEmitterID, const float3& position, const hashed_string&, float32 ) override { _lastX = position._x; }
+        void                         releaseHeldEmitter( HeldEmitterID, SoundPlayingID playingID, Duration ) override { _listStopped.push_back( playingID ); }
         const vector<hashed_string>& getPosted() const { return _listPosted; }
         /** @brief `play` 를 부른 수입니다. */
         uint64 getPlayCount() const { return _playCount; }
         /** @brief 멈춘 재생 번호를 차례로 돌려줍니다. */
         const vector<SoundPlayingID>& getStopped() const { return _listStopped; }
+        /** @brief 마지막으로 내거나 옮긴 소리의 자리입니다. */
         float32                      getLastX() const { return _lastX; }
         /** @brief 마지막으로 건 스냅샷 세기입니다. */
         float32 getSnapshotIntensity() const { return _snapshotIntensity; }

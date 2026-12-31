@@ -23,6 +23,8 @@ namespace sw
         Duration _duration{ Duration::fromSeconds( 0.3 ) };
         float32  _frequency{ 30.0f };
         float32  _falloffRadius{ 0.0f };
+        uint32   _playID{ 0 };    ///< 도중에 멈출 재생의 번호(0 이면 멈출 일이 없다)
+        bool     _bStop{ false }; ///< 새 흔들림이 아니라 `_playID` 의 흔들림을 멈추라는 요청이다
     };
 
     using CameraShakeRequestDelegate = Delegate<void( const CameraShakeRequest& )>;
