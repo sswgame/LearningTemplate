@@ -53,7 +53,7 @@ namespace sw
         FarmInteractionPointType _type{ FarmInteractionPointType::Forage };
         PROPERTY( Required, Category = "Spot", DisplayName = "Spot Id", Tooltip = "Id the rules key on (machine station, animal, project or stall item)" )
         hashed_string _spotID{};
-        PROPERTY( Category = "Spot", DisplayName = "Required Flag", Tooltip = "Game flag that opens the spot; empty means always open" )
+        PROPERTY( FlagUse = "Read", Category = "Spot", DisplayName = "Required Flag", Tooltip = "Game flag that opens the spot; empty means always open" )
         FlagName _requiredFlag{};
     };
 } // namespace sw

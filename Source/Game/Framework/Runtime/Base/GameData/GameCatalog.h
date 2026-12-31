@@ -11,6 +11,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/ClosestName.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
@@ -97,9 +98,14 @@ namespace sw
         [[nodiscard]] expected<const TDef*> validateKey( const CatalogKey<TDef>& key ) const
         {
             const TDef* pDef = key.empty() ? nullptr : find( key.key() );
-            if ( pDef == nullptr )
-                return unexpected( Error{ Error::Type::NotFound, "the catalog key names no entry in this catalog", key.c_str() } );
-            return pDef;
+            if ( pDef != nullptr )
+                return pDef;
+            ClosestName closest( key.empty() ? string_view{} : string_view( key.c_str() ) ); // 빈 키의 글("None")에는 비슷한 이름이 없다
+            for ( const TDef& def : _listDef )
+            {
+                closest.consider( getKey( def ).c_str() );
+            }
+            return unexpected( Error{ Error::Type::NotFound, "the catalog key names no entry in this catalog", key.c_str() }.appendDetail( closest.makeHint() ) );
         }
 
         /** @brief id 의 인덱스입니다. 없으면 비어 있습니다. */

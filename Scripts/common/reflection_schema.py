@@ -32,6 +32,7 @@ ALIAS_NAME = re.compile(r'\bAlias\s*=\s*"([^"]+)"')
 REPEATED_FORM = re.compile(r"\bXMLForm\s*=\s*Repeated\b")
 ITEM_ELEMENT = re.compile(r'\bItemElement\s*=\s*"([^"]+)"')
 INHERIT_KEY = re.compile(r"\bInheritKey\b")
+FLAG_USE = re.compile(r'\bFlagUse\s*=\s*"([^"]*)"')
 PAREN_GROUP = re.compile(r"\([^()]*\)")
 CONTAINER_TYPE = re.compile(r"\b(?:vector|array|deque|list|set|map|unordered_set|unordered_map|\w+Vector|\w+Map)\s*<")
 
@@ -59,6 +60,7 @@ class Field:
     item_element: str = "item"   # 감싼 목록의 줄 이름(`ItemElement`). 부모 아래 바로 되풀이하는 목록(`XMLForm = Repeated`)은 빈 글이다
     inherit_key: bool = False   # `PROPERTY( InheritKey )` — 파일 상속이 목록 원소를 짝짓는 열쇠
     is_array: bool = False   # C 배열 칸(`T _arr[N]`) — `cpp_type` 은 원소 형식이다
+    flag_use: str = ""   # `PROPERTY( FlagUse = "Read" )` — `FlagName` 칸이 코드에서 하는 일(플래그 짝 검사)
 
     @property
     def data_names(self) -> tuple[str, ...]:
@@ -274,8 +276,10 @@ def _read_declared_members(raw: str, code: str, body: tuple[int, int], list_nest
         if declaration is None:
             continue
         member = declaration.group(2)
+        flag_use = FLAG_USE.search(arguments)
         list_field.append(Field(member, named.group(1) if named else member, " ".join(declaration.group(1).split()),
                                 tuple(ALIAS_NAME.findall(arguments)), named is not None,
                                 "" if REPEATED_FORM.search(arguments) else item_element.group(1) if item_element else Field.item_element,
-                                INHERIT_KEY.search(code, match.end(), close) is not None, code.startswith("[", declaration.end())))
+                                INHERIT_KEY.search(code, match.end(), close) is not None, code.startswith("[", declaration.end()),
+                                flag_use.group(1) if flag_use else ""))
     return list_field

@@ -117,7 +117,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY( Required )
+        PROPERTY( Required, FlagUse = "Set" )
         FlagName _flag{};
         PROPERTY( Name = "Need" )
         ItemStackList _needs{}; ///< `<Need item="wood" count="3"/>`
@@ -190,7 +190,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY( Required )
+        PROPERTY( Required, FlagUse = "Read" )
         FlagName _flag{};
         PROPERTY( Required )
         CatalogKey<ItemDef> _item{};
@@ -218,7 +218,7 @@ namespace sw
         int32 _toHour{ 24 };
         PROPERTY( Min = 0 )
         int32 _minQuality{ 1 };
-        PROPERTY( Required )
+        PROPERTY( Required, FlagUse = "ReadSet" )
         FlagName _flag{};
         PROPERTY( Required )
         CatalogKey<ItemDef> _reward{};

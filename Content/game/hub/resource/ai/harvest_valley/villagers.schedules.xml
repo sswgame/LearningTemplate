@@ -68,7 +68,10 @@
   <NPC id="linus" archetype="villager" home="linus_tent" speed="8" idle="StayHome">
     <Routine id="forage">
       <Block start="8:00" end="12:00" activity="Wander" place="river" every="40"/>
-      <Block start="18:00" end="21:00" activity="Wander" place="town_square" every="20" flags="metLinus"/>
+    </Routine>
+    <!-- 친해지면(호감 단계 1) 저녁에 광장에 나온다. -->
+    <Routine id="friend_square" minAffinity="1">
+      <Block start="18:00" end="21:00" activity="Wander" place="town_square" every="20"/>
     </Routine>
   </NPC>
 

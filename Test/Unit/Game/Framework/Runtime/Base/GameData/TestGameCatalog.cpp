@@ -33,6 +33,9 @@ SW_TEST_CASE( GameCatalogTest, KeyLookupAndRequire )
     const expected<const GameCatalogTestDef*> missing = catalog.validateKey( CatalogKey<GameCatalogTestDef>( hashed_string( "ice" ) ) );
     SW_REQUIRE_FALSE( missing.has_value() );
     SW_EXPECT_TRUE( missing.error().type() == Error::Type::NotFound );
+    const expected<const GameCatalogTestDef*> typo = catalog.validateKey( CatalogKey<GameCatalogTestDef>( hashed_string( "fier" ) ) );
+    SW_REQUIRE_FALSE( typo.has_value() );
+    SW_EXPECT_TRUE( typo.error().detail() == "fier - 비슷한 이름: 'fire'" );
     SW_EXPECT_FALSE( catalog.validateKey( CatalogKey<GameCatalogTestDef>{} ).has_value() );
 }
 

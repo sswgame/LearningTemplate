@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/ClosestName.h"
 #include "Core/String/FormatString.h"
 
 #include "Engine/Data/Content/AssetID.h"
@@ -349,7 +350,7 @@ namespace sw
                 continue;
             if ( propIndex >= listProperty.size() )
             {
-                SW_LOG_ERROR_ID( "JSONFields.UnknownField", "%#: '%#' is not a field of %#", sourceName, key, typeInfo._name.c_str() );
+                SW_LOG_ERROR_ID( "JSONFields.UnknownField", "%#: '%#' is not a field of %#%#", sourceName, key, typeInfo._name.c_str(), ClosestName::makeHintFrom( key, listKeyName ) );
                 bOk = false;
                 continue;
             }

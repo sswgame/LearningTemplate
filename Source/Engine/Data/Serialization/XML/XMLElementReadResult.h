@@ -87,10 +87,10 @@ namespace sw
                                                                  const XMLSourceText& source );
         template <typename TReader, typename TValueRead>
         static void addResult( XMLElementReadResult& inoutResult, const XMLElementRow<TReader, TValueRead>& element, bool bRead );
-        /** @brief @p parent 아래 표에 없는 원소 @p node 를 @p context 에 오류로 적습니다(`Xml.UnknownElement`, 줄은 @p node 의 줄). */
-        static void reportUnknown( ValidationContext& context, const XMLSourceText& source, const XMLNode& parent, const XMLNode& node );
+        /** @brief @p parent 아래 표에 없는 원소 @p node 를 @p context 에 오류로 적습니다(`Xml.UnknownElement`, 줄은 @p node 의 줄). @p hint 는 글 끝에 붙는 비슷한 이름이다. */
+        static void reportUnknown( ValidationContext& context, const XMLSourceText& source, const XMLNode& parent, const XMLNode& node, string_view hint );
         /** @brief 부모 없이 받은 원소 @p node 가 표에 없다고 @p context 에 오류로 적습니다(`Xml.UnknownElement`). */
-        static void reportUnknownRoot( ValidationContext& context, const XMLSourceText& source, const XMLNode& node );
+        static void reportUnknownRoot( ValidationContext& context, const XMLSourceText& source, const XMLNode& node, string_view hint );
         /**
          * @brief 한 번만 적는 줄에 맞는 원소 @p first · @p second 가 둘 다 있다고 @p second 의 줄로 @p context 에 오류로 적습니다(`Xml.RepeatedElement`). 둘째 것이 앞의 값을 말없이 덮지 않게 한다.
          * @details 받는 함수 줄(`accepting`)은 이름이 다른 두 원소가 맞을 수 있어 두 이름을 함께 적는다.

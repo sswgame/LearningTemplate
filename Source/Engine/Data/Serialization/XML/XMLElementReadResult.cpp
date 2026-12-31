@@ -21,14 +21,14 @@ namespace sw
             context.addError( "Xml.ElementReadFailed", "원소 %# 개를 읽지 못했는데 까닭이 적히지 않았다", _failedCount );
     }
 
-    void XMLElementReadResult::reportUnknown( ValidationContext& context, const XMLSourceText& source, const XMLNode& parent, const XMLNode& node )
+    void XMLElementReadResult::reportUnknown( ValidationContext& context, const XMLSourceText& source, const XMLNode& parent, const XMLNode& node, string_view hint )
     {
-        (void)source.addErrorFormat( context, "Xml.UnknownElement", node, "<%#> has unknown element <%#>", parent.getName(), node.getName() );
+        (void)source.addErrorFormat( context, "Xml.UnknownElement", node, "<%#> has unknown element <%#>%#", parent.getName(), node.getName(), hint );
     }
 
-    void XMLElementReadResult::reportUnknownRoot( ValidationContext& context, const XMLSourceText& source, const XMLNode& node )
+    void XMLElementReadResult::reportUnknownRoot( ValidationContext& context, const XMLSourceText& source, const XMLNode& node, string_view hint )
     {
-        (void)source.addErrorFormat( context, "Xml.UnknownElement", node, "unknown element <%#>", node.getName() );
+        (void)source.addErrorFormat( context, "Xml.UnknownElement", node, "unknown element <%#>%#", node.getName(), hint );
     }
 
     void XMLElementReadResult::reportRepeated( ValidationContext& context, const XMLSourceText& source, const XMLNode& parent, const XMLNode& first, const XMLNode& second )

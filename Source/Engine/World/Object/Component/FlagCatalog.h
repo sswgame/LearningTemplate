@@ -19,7 +19,7 @@ namespace sw
     class ValidationContext;
     class XMLNode;
 
-    /** @brief `<Flag name lifetime>` 입니다. */
+    /** @brief `<Flag name lifetime codeUse>` 입니다. */
     REFLECT()
     struct SW_API FlagCatalogEntryParams
     {
@@ -29,6 +29,8 @@ namespace sw
         hashed_string _name{};
         PROPERTY()
         FlagLifetime _lifetime{ FlagLifetime::Permanent }; ///< 적지 않으면 지우지 않는 플래그다
+        PROPERTY()
+        hashed_string _codeUse{}; ///< 코드가 이름 글자로 세우거나 읽는 플래그만 적는다(`Read` · `Set` · `ReadSet`). 런타임은 쓰지 않고 짝 검사(`lint feature-refs`)가 읽는다
     };
 
     /**

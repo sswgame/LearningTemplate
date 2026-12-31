@@ -141,7 +141,7 @@ namespace sw
         float2 _position{ 0.0f, 0.0f };
         PROPERTY( Min = 0.1, Units = m )
         float32 _radius{ 1.0f };
-        PROPERTY( Required )
+        PROPERTY( Required, FlagUse = "ReadSet" )
         FlagName _flag{};
         PROPERTY( Min = 0 )
         int32 _gold{ 0 };
@@ -149,7 +149,7 @@ namespace sw
         bool _bHigh{ false }; ///< 천장 위의 발판 — 오른 플레이어만 누른다
         PROPERTY()
         AdventurePuzzleType _type{ AdventurePuzzleType::Weight };
-        PROPERTY( Name = "tool" )
+        PROPERTY( Name = "tool", FlagUse = "Set" )
         FlagName _toolFlag{}; ///< 풀면 얻는 도구의 플래그(`<Barrier needs>` 가 본다). 비면 도구가 없다
         PROPERTY( Name = "end" )
         float2 _end{ 0.0f, 0.0f }; ///< 달리기의 끝 자리

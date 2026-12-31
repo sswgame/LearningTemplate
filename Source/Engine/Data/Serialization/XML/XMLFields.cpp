@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
+#include "Core/String/ClosestName.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -648,7 +649,13 @@ namespace sw
             const bool bOtherReader = child.isElement() == false || ( pfnOtherChild != nullptr && pfnOtherChild( child.getName() ) );
             if ( bOtherReader || isChildField( child.getName() ) )
                 continue;
-            context.addError( "Xml.UnknownElement", "<%#> has unknown element <%#>", node.getName(), child.getName() );
+            ClosestName closest( child.getName() );
+            for ( const PropertyInfo& prop : typeInfo.getProperties() )
+            {
+                if ( XMLFieldsInternal::isElementField( prop, serializeContext ) )
+                    closest.consider( getAttributeName( prop ) );
+            }
+            context.addError( "Xml.UnknownElement", "<%#> has unknown element <%#>%#", node.getName(), child.getName(), closest.makeHint() );
             bKnown = false;
         }
         return bKnown;
@@ -780,7 +787,8 @@ namespace sw
                 continue;
             if ( pFound == nullptr )
             {
-                context.addError( "XMLFields.UnknownField", "<%# %#=...> is not a field of %#", pElement, attributeName, typeInfo._name.c_str() );
+                context.addError( "XMLFields.UnknownField", "<%# %#=...> is not a field of %#%#", pElement, attributeName, typeInfo._name.c_str(),
+                                  ClosestName::makeHintFrom( attributeName, listAttributeName ) );
                 bOk = false;
                 continue;
             }

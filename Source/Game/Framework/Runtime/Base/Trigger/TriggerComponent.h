@@ -199,7 +199,7 @@ namespace sw
         float32 _radius{ 0.0f };
         PROPERTY( RuntimeState, Category = "Volume", DisplayName = "Fire Count", Tooltip = "Runtime" )
         int32 _fireCount{ 0 };
-        PROPERTY( Category = "Volume", DisplayName = "Progress Flag", Tooltip = "Session flag that records the activation (saved with the session, shared by volumes with the same flag, read by conditions); empty: this volume's fire count" )
+        PROPERTY( FlagUse = "ReadSet", Category = "Volume", DisplayName = "Progress Flag", Tooltip = "Session flag that records the activation (saved with the session, shared by volumes with the same flag, read by conditions); empty: this volume's fire count" )
         FlagName _progressFlag{};
         PROPERTY( NoSave )
         TriggerSpawnInterval _spawnInterval; ///< 나타남 판정(`_bIgnoreSpawnInside` 가 참일 때 쓴다)

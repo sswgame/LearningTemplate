@@ -31,7 +31,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( FlagUse = "ReadSet" )
         FlagName _name{}; ///< 선언 표의 플래그(세이브 글은 표 철자, 표에 없는 이름은 상태 읽기가 경고하고 버린다 — `GameFlags::serializeState`)
         PROPERTY()
         int32 _value{ 0 };

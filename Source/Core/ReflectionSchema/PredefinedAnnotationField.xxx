@@ -217,6 +217,9 @@ REGISTER_PROPERTY_FLAG( RuntimeState, _bRuntimeState )
 // 이 키는 반사로 못 싣는 값(정의 포인터 ↔ id, 여러 비트 필드, 주인이 다시 초기화한 뒤 읽는 칸)에만 쓴다.
 // 혼자 적고 리플렉션 칸을 만들지 않는다. 다른 키와 함께 쓰거나 손 직렬화 함수가 없으면 파서 오류
 REGISTER_PROPERTY_FIELD( CustomSave, Flag, _bCustomSave, Manual )
+// `FlagName` 칸에 코드가 그 플래그로 하는 일을 적는다: FlagUse = "Read" | "Set" | "ReadSet". 플래그의 세움 · 읽음 짝 검사(`lint feature-refs`, `Scripts/lint/rules/flag_pairs.py`)만 읽고,
+// 적지 않은 `FlagName` 칸은 그 검사가 막는다(읽기만 하고 아무도 세우지 않는 플래그는 조건이 영원히 거짓이다)
+REGISTER_PROPERTY_FIELD( FlagUse, Text, _flagUse, Manual )
 // 시퀀서 값 트랙이 섞을 수 있다 — 실수 · 정수 · float2/3/4 · quaternion 만(그 밖의 타입은 파서 오류)
 REGISTER_PROPERTY_FLAG( Interp, _bInterp )
 // 위젯 스타일 필드(`WidgetStyle`)의 성질 셋이다(WPF `FrameworkPropertyMetadataOptions` 의 AffectsMeasure · AffectsRender · Inherits 자리). 읽는 곳은 `UIStyleFieldTable::hasFlag` 다.

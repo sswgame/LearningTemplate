@@ -33,9 +33,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Flag that records the choice" )
+        PROPERTY( FlagUse = "Read", Tooltip = "Flag that records the choice" )
         FlagName _trigger{};
-        PROPERTY( Tooltip = "Flag that keeps the schedule in the save: 0 none, due day + 1, -1 delivered" )
+        PROPERTY( FlagUse = "ReadSet", Tooltip = "Flag that keeps the schedule in the save: 0 none, due day + 1, -1 delivered" )
         FlagName _state{};
         PROPERTY( Min = 0, Tooltip = "Game days between the choice and the result" )
         int32 _delayDays{ 1 };

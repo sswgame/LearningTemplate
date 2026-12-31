@@ -94,9 +94,9 @@ namespace sw
         int32 _drainQuarters{ 1 };
         PROPERTY( Min = 0.1, Units = s )
         Duration _drainInterval{ Duration::fromSeconds( 2 ) };
-        PROPERTY( Tooltip = "Flag of the charm that keeps the true form in the shadow world; unset: nobody is transformed" )
+        PROPERTY( FlagUse = "ReadSet", Tooltip = "Flag of the charm that keeps the true form in the shadow world; unset: nobody is transformed" )
         FlagName _charmFlag{};
-        PROPERTY( Tooltip = "Flag held while the player is in the shadow world (content swaps the look on it); unset: none" )
+        PROPERTY( FlagUse = "ReadSet", Tooltip = "Flag held while the player is in the shadow world (content swaps the look on it); unset: none" )
         FlagName _shadowFlag{};
 
         /** @brief 겹 @p layer 에만 선 벽 안이면 true 입니다. */

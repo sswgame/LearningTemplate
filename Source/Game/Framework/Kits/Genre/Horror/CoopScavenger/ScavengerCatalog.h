@@ -112,7 +112,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "unlockFlags" )
+        PROPERTY( Name = "unlockFlags", FlagUse = "ReadSet" )
         vector<FlagName> _listUnlockFlag{}; ///< 방 1 번부터 차례로 그 방으로 들어가는 잠긴 문을 여는 플래그다(0 번 방은 정문이라 잠기지 않는다)
         PROPERTY( Min = 0.0, Max = 1.0 )
         float32 _lockedChance{ 0.0f }; ///< 방으로 들어가는 문이 잠겨 있을 확률. 0 보다 크면 `_listUnlockFlag` 가 모든 방을 덮어야 한다

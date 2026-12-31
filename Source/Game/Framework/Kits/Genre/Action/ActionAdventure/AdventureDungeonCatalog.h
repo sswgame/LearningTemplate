@@ -48,7 +48,7 @@ namespace sw
         hashed_string _area{}; ///< 상자가 놓인 방(나침반이 지도에 표시한다)
         PROPERTY( Required )
         hashed_string _item{};
-        PROPERTY( Required )
+        PROPERTY( Required, FlagUse = "ReadSet" )
         FlagName _flag{}; ///< 열린 상자 플래그
         PROPERTY( Min = 1 )
         int32 _count{ 1 };
@@ -67,7 +67,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required, Name = "at" )
         float2 _position{ 0.0f, 0.0f }; ///< 평면 (x, z)
-        PROPERTY( Name = "needs" )
+        PROPERTY( Name = "needs", FlagUse = "Read" )
         FlagName _toolFlag{}; ///< 이 플래그(얻은 도구)가 있어야 움직인다. 비면 맨손으로 움직인다
     };
 

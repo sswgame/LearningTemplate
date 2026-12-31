@@ -87,7 +87,7 @@ namespace sw
         hashed_string _fromForm{};
         PROPERTY( Required, Tooltip = "Condition (raisingStat(x) >= n, reputation(x), flags)", Meta = "NotLocalizable" )
         string _when{};
-        PROPERTY( Tooltip = "Progress flag set when reached (opens events and endings); empty is none" )
+        PROPERTY( FlagUse = "Set", Tooltip = "Progress flag set when reached (opens events and endings); empty is none" )
         FlagName _flag{};
     };
 

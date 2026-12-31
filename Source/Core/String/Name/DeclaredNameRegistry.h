@@ -13,6 +13,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/ClosestName.h"
 #include "Core/String/Name/DeclaredName.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
@@ -97,7 +98,15 @@ namespace sw
             const optional<TName> declared = find( name );
             if ( declared.has_value() )
                 return *declared;
-            SW_LOG_ERROR_ID( "DeclaredNameRegistry.Undeclared", "%#: %# '%#' 는 선언되지 않았다 - %#에 더하거나 철자를 고친다", sourceName, TName::kTypeName, name, TName::kDeclaredIn );
+            vector<TName> listDeclared;
+            collectAll( listDeclared );
+            ClosestName closest( name );
+            for ( const TName& declaredName : listDeclared )
+            {
+                closest.consider( declaredName.getString() );
+            }
+            SW_LOG_ERROR_ID( "DeclaredNameRegistry.Undeclared", "%#: %# '%#' 는 선언되지 않았다 - %#에 더하거나 철자를 고친다%#", sourceName, TName::kTypeName, name, TName::kDeclaredIn,
+                             closest.makeHint() );
             return unexpected( Error{ Error::Type::NotFound, "the name is not declared", name } );
         }
 
