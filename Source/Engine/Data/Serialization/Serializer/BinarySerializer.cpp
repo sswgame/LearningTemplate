@@ -530,6 +530,9 @@ namespace sw
                              typeInfo._name.c_str(), static_cast<uint32>( listUnknown.size() ) );
             return false;
         }
+        bool* const pOutPurposeDependent = context.findPurposeDependentOutput();
+        if ( pOutPurposeDependent != nullptr && typeInfo.hasSaveGameProperty() )
+            *pOutPurposeDependent = true;
         uint32 propCount{ static_cast<uint32>( listUnknown.size() ) };
         // 칸 차례(기반부터)는 걷기 한 곳이 정한다(`ReflectPropertyVisitor`) — 세는 걸음과 쓰는 걸음이 같은 칸을 같은 차례로 본다.
         const ReflectPropertyVisitor propertyVisitor{ ReflectVisitParams{} };

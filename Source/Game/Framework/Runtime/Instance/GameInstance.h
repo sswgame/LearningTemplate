@@ -267,10 +267,10 @@ namespace sw
     private:
         /** @brief 지금 씬과 게임 상태를 세이브 목적으로 한 번 찍어 봉투 본문만 돌려줍니다(`captureSaveEnvelope` 가 칸 스택으로 감싼다). 세이브가 막혔거나 찍지 못하면 false 입니다. */
         [[nodiscard]] bool captureSaveBody( SaveBody& outBody );
-        /** @brief 미니게임이 덮을 씬을 스냅숏과 세이브 본문으로 함께 찍습니다(`IGameStateHost::captureSuspendedScene`). 컴포넌트 상태는 한 번만 뜬다. */
+        /** @brief 미니게임이 덮을 씬을 스냅숏과 세이브 본문으로 함께 찍습니다(`IGameStateHost::captureSuspendedScene`). 컴포넌트 상태는 한 번만 뜨고, 씬 오브젝트는 목적에 따라 달라지는 것만 두 번 쓴다. */
         [[nodiscard]] bool captureSuspendedScene( vector<uint8>& outSnapshot, SaveBody* pOutSaveBody );
-        /** @brief `beginStateCapture` 가 뜬 상태로 미니게임 칸 스택 없는 @p purpose 봉투를 씁니다(세이브가 아닌 목적). */
-        [[nodiscard]] bool writeSnapshotEnvelope( SerializePurpose purpose, vector<uint8>& outBytes );
+        /** @brief `beginStateCapture` 가 뜬 상태로 미니게임 칸 스택 없는 @p purpose 봉투를 씁니다(세이브가 아닌 목적). @p pInOutListObject 는 `GameStateSnapshot::writeEnvelope` 과 같습니다. */
+        [[nodiscard]] bool writeSnapshotEnvelope( SerializePurpose purpose, vector<uint8>& outBytes, vector<GameStateSnapshot::ObjectWrite>* pInOutListObject );
         /** @brief 활성 씬이 서버의 월드이면(클라이언트로 붙어 있거나 붙어 있던 씬) true 입니다. */
         [[nodiscard]] bool isInServerWorld() const;
         /** @brief 아래 층 서브시스템(세이브 슬롯 · 미니게임 흐름 · 리플레이 · 되감기 세계)에 넘기는 이 인스턴스의 상태 스냅샷 창구입니다. 인스턴스와 수명이 같다. */

@@ -67,6 +67,11 @@ namespace sw
          */
         vector<uint64>* _pOutListReferencedID{ nullptr };
         /**
+         * @brief 있으면 바이너리 상태에 스냅숏과 세이브가 다르게 쓰는 값이 있을 때 true 로 켭니다. 켜지지 않은 바이트는 두 목적이 같다 — 같은 틱의 둘째 봉투가 다시 직렬화하지 않는다(`GameStateSnapshot`).
+         * @details 다른 값은 둘이다: `SaveGame` 필드를 가진 형식(`SerializeContext::setPurposeDependentOutput`)과 비지 않은 컴포넌트 핸들(세이브만 파일 형태로 적는다).
+         */
+        bool* _pOutPurposeDependent{ nullptr };
+        /**
          * @brief 0 이 아니면 이 런타임 id 의 오브젝트로의 부착을 적지 않습니다. 씬 인스턴스 앵커가 그 멤버 루트에 쓴다 — 앵커에 붙는 것은 인스턴스가 정하는 자리라 내부 씬의 상태에 없고, 덮어쓴 것으로 적으면 안 된다.
          * @details `_bOmitExternalParent` 와 달리 다른 부착과 핸들은 그대로 적는다.
          */

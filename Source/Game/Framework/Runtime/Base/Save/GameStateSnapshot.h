@@ -66,6 +66,18 @@ namespace sw
             }
         };
 
+        /**
+         * @brief 씬 섹션에 쓴 오브젝트 하나의 바이트(정체 + 반사 상태)입니다. 목적이 다른 봉투를 잇달아 쓰는 쪽이 목록을 들고 두 쓰기에 넘긴다(`writeEnvelope` → `writeSaveBody`).
+         * @details 둘째 쓰기는 목적에 따라 달라지는 오브젝트만 다시 직렬화하고 나머지는 이 바이트를 잇는다. 오브젝트를 가리키므로 씬이 바뀌기 전(같은 호출 안)에만 쓴다.
+         */
+        struct ObjectWrite
+        {
+            const GameObject* _pObject{ nullptr };
+            vector<uint8>     _bytes{};
+            bool              _bWritten{ false };
+            bool              _bPurposeDependent{ false }; ///< 스냅숏과 세이브의 바이트가 다르다(`ObjectSaveParams::_pOutPurposeDependent`)
+        };
+
         /** @brief 빈 스냅샷입니다. */
         GameStateSnapshot();
         /** @brief 남은 읽기(`RestoreProgress`, .cpp 의 형식)를 함께 버립니다. */
@@ -92,8 +104,10 @@ namespace sw
          * @param minigameBytes 찍은 미니게임 칸 스택(`MinigameStack::writeSaveState`) — 머리에 실어 불러오기가 씬을 열기 전에 읽는다. 미니게임 밖이거나 세이브가 아니면 빈 바이트다.
          * @details 씬이 없는 것은 실패가 아니다(빈 섹션). 씬 오브젝트나 리플렉션 상태를 하나라도 싣지 못하면 false 입니다(이유는 직렬화기가 알린다).
          *          @p pStateType 이나 @p pStateInstance 가 없으면 리플렉션 섹션은 비었다.
+         * @param pInOutListObject 있으면 쓴 오브젝트 바이트를 담아 둔다 — 같은 틱에 바로 이어 쓰는 `writeSaveBody` 에 넘긴다. 담긴 목록을 주면 목적에 따라 달라지는 오브젝트만 다시 쓴다.
          */
-        [[nodiscard]] bool writeEnvelope( SerializePurpose purpose, const TypeInfo* pStateType, const void* pStateInstance, float64 playTime, const vector<uint8>& minigameBytes, vector<uint8>& outBytes );
+        [[nodiscard]] bool writeEnvelope( SerializePurpose purpose, const TypeInfo* pStateType, const void* pStateInstance, float64 playTime, const vector<uint8>& minigameBytes, vector<uint8>& outBytes,
+                                          vector<ObjectWrite>* pInOutListObject = nullptr );
         /**
          * @brief 읽기: 같은 목적으로 쓴 봉투를 읽어 씬 오브젝트 · 리플렉션 상태 · 컴포넌트 상태를 되살리고, 코덱이 있는 타입마다 실어 둔 상태를 돌려줍니다.
          * @details 두 단계다. 1) 검증 — 봉투를 끝까지 읽고 씬은 분리된 오브젝트 매니저에, 리플렉션 상태는 새로 만든 사본에 풀어 본다. 지금 씬과 @p pStateInstance 는 건드리지 않는다.
@@ -132,8 +146,9 @@ namespace sw
          * @brief 세이브 목적(`SaveGame`)의 본문(머리 뒤 섹션)만 @p outBody 에 한 번 직렬화합니다. `beginCapture` 뒤에 부른다. 실패 조건은 `writeEnvelope` 와 같다.
          * @details 같은 틱에 찍는 두 세이브 봉투는 미니게임 칸 스택만 다르다 — 미니게임에 들어가기 직전의 자동 저장(바깥 칸 스택)과 덮인 씬의 세이브 사본(빈 칸 스택).
          *          씬을 두 번 직렬화하지 않고 본문 하나를 `wrapSaveEnvelope` 로 칸 스택만 달리 감싼다. 목적이 `SaveGame` 으로 고정이라 다른 목적의 본문이 세이브로 나갈 길이 없다.
+         * @param pInOutListObject `writeEnvelope` 과 같다.
          */
-        [[nodiscard]] bool writeSaveBody( const TypeInfo* pStateType, const void* pStateInstance, SaveBody& outBody );
+        [[nodiscard]] bool writeSaveBody( const TypeInfo* pStateType, const void* pStateInstance, SaveBody& outBody, vector<ObjectWrite>* pInOutListObject = nullptr );
         /** @brief 세이브 본문 @p body 에 지금 활성 씬 · 콘텐츠 구성 · @p minigameBytes · @p playTime 의 머리를 붙인 세이브 봉투를 만듭니다. 머리 차례는 `writeEnvelope` 와 같은 함수가 쓴다. */
         [[nodiscard]] static SaveEnvelope wrapSaveEnvelope( float64 playTime, const vector<uint8>& minigameBytes, const SaveBody& body );
         /**
@@ -188,13 +203,14 @@ namespace sw
          * @brief 씬 안의 모든 유효 GameObject 를 바이너리로 직렬화해 @p outBytes 뒤에 덧붙입니다. 스트리밍 셀 · 데이터 레이어 묶음 · 하위 레벨에 든 오브젝트는 뺍니다(그 상태로 싣는다 — `Scene::PartMembership`).
          * @details 오브젝트마다 상태 앞에 런타임 id(`ObjectIdentity`)를 싣습니다. 같은 프로세스에서 복원하면(핫 리로드)
          *          `GameObjectHandle` · `ComponentHandle` 이 그 너머로도 이어집니다.
+         *          @p inoutListObject 가 비었으면 씬에서 모으고, 담겼으면 목적에 따라 달라지는 것만 다시 쓴다.
          */
-        [[nodiscard]] GameObjectWrite serializeGameObjects( SerializePurpose purpose, vector<uint8>& outBytes ) const;
+        [[nodiscard]] GameObjectWrite serializeGameObjects( SerializePurpose purpose, vector<ObjectWrite>& inoutListObject, vector<uint8>& outBytes ) const;
         /**
          * @brief 봉투 머리 뒤의 섹션 셋(씬 오브젝트 · 파생의 리플렉션 상태 · 씬 몫)을 @p arch 에 덧붙입니다. `writeEnvelope` 와 `writeSaveBody` 가 같은 몸통을 쓴다.
          * @details `beginCapture` 가 뜬 상태를 읽기만 한다. 씬 오브젝트나 리플렉션 상태를 하나라도 싣지 못하면 false 입니다.
          */
-        [[nodiscard]] bool writeBody( SerializePurpose purpose, const TypeInfo* pStateType, const void* pStateInstance, Archive& arch );
+        [[nodiscard]] bool writeBody( SerializePurpose purpose, const TypeInfo* pStateType, const void* pStateInstance, vector<ObjectWrite>* pInOutListObject, Archive& arch );
         /** @brief `beginCapture` 가 뜬 오브젝트 하나의 컴포넌트 상태입니다. 오브젝트마다 제 칸이라 여럿을 나눠 뜬다. */
         struct CapturedState
         {

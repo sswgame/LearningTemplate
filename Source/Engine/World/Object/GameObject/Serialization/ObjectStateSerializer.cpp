@@ -581,6 +581,9 @@ namespace sw
                 {
                     ComponentHandle written = *static_cast<const ComponentHandle*>( pValue );
                     string          key;
+                    // 빈 핸들은 두 형태의 바이트가 같다(0 두 칸).
+                    if ( _pParams->_pOutPurposeDependent != nullptr && written != ComponentHandle{} )
+                        *_pParams->_pOutPurposeDependent = true;
                     if ( writesFileForm() )
                     {
                         ComponentReference reference = computeComponentReference( pValue );
@@ -628,6 +631,7 @@ namespace sw
                                                        SW_DELEGATE_METHOD( SerializeContext::BinaryWriteFunction, &ReferenceWriter::writeComponentBinary, &_writer ), nullptr, {} ) }
                 {
                     _context.setSchemaLayout( params._bSchemaLayout == SW_TRUE );
+                    _context.setPurposeDependentOutput( params._pOutPurposeDependent );
                     // 읽기는 비운다 — 처리기가 없는 쪽은 값 형식의 함수 표(`ReflectValueOps`)가 읽는다.
                     _context.registerTextHandler( getObjectHandleTypeName(), SW_DELEGATE_METHOD( SerializeContext::TextWriteFunction, &ReferenceWriter::write, &_writer ), {} );
                     _context.registerBinaryHandler( getObjectHandleTypeName(), SW_DELEGATE_METHOD( SerializeContext::BinaryWriteFunction, &ReferenceWriter::writeBinary, &_writer ), {} );
