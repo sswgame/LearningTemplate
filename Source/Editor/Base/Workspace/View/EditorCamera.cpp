@@ -5,6 +5,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Base/ScopedEditorProfile.h"
+
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -49,6 +51,7 @@ namespace sw::editor
         if ( pObjectManager == nullptr )
             return nullptr;
 
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.createCamera" ); // 씬이 바뀐 뒤 처음 묻는 프레임에만 돈다
         pObjectManager->flushSceneTransforms();
         CameraComponent* pCreated = createEditorCamera( pObjectManager );
         pObjectManager->flushSceneTransforms();

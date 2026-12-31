@@ -51,7 +51,7 @@ namespace sw::editor
         }
     } // namespace
 
-    bool EditorFontSetup::apply( const EditorIconGlyphTable& iconTable, FontSubsystem& fonts, const string& themeName )
+    bool EditorFontSetup::apply( const EditorIconGlyphTable& iconTable, FontSubsystem& fonts, const string& themeName, const ImFontLoader& fontLoader )
     {
         ImGuiIO& io = ImGui::GetIO();
         io.Fonts->Clear();
@@ -59,7 +59,7 @@ namespace sw::editor
         io.Fonts->TexMinHeight = kAtlasMinSide;
 
         // FreeType 폰트 로더를 연결한다(앤티에일리어싱 · 힌팅 품질)
-        io.Fonts->SetFontLoader( ImGuiFreeType::GetFontLoader() );
+        io.Fonts->SetFontLoader( &fontLoader );
         io.Fonts->FontLoaderFlags = ImGuiFreeTypeLoaderFlags_LightHinting;
 
         float32 fontSize{ 0.0f };

@@ -16,6 +16,7 @@
 #include "Editor/Shell/GUI/Theme/EditorFontSetup.h"
 
 struct ImDrawData;
+struct ImFontLoader; // imgui_internal.h
 
 namespace sw
 {
@@ -204,6 +205,7 @@ namespace sw::editor
         unique_ptr<IImGuiPlatformBackend> _platformBackend;
         unique_ptr<ImGuiRenderer>         _renderer;
         unique_ptr<EditorData>            _editorData; ///< 에디터 데이터 — 에디터 데이터 단계가 읽고, 범위에 빌려 건다
+        unique_ptr<ImFontLoader>          _fontLoader; ///< 굽기를 재는 FreeType 로더. 글꼴 아틀라스가 가리키므로 ImGui 컨텍스트를 지운 뒤에 버린다
         EditorFontSetup                   _fontSetup;  ///< ImGui 글꼴 구성 — 에디터 범위에 빌려 건다
         /// @brief 에디터 범위입니다. 에디터 서브시스템(`EditorSubsystem`)을 소유하고 의존 순서로 세우고 역순으로 내린다(언리얼 `UEditorEngine` 의 서브시스템 컬렉션 자리). 단계 `EditorScope` 가 만들고 지운다.
         unique_ptr<SubsystemCollection> _editorScope;

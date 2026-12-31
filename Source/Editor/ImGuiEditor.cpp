@@ -83,6 +83,7 @@
 
 #include <imgui.h>
 #include <ImGuizmo.h>
+#include <imgui_freetype.h>
 #include <imgui_internal.h>
 #include <implot.h>
 
@@ -217,6 +218,21 @@ namespace sw::editor
                 SW_EDITOR_PROFILE_SCOPE( "GT.Editor.showPlatformWindow" );
                 if ( s_pMainWindow == nullptr || s_pMainWindow->isVisibleRequested() )
                     s_pfnShowPlatformWindow( pViewport );
+            }
+
+            /** @brief 글자 하나를 굽는 시간을 재고 FreeType 로더에 넘깁니다. ImGui 는 글자를 크기마다 처음 그리는 프레임에 굽는다 — 그 값이 패널 구간 안에 숨는다. */
+            static bool loadGlyph( ImFontAtlas* pAtlas, ImFontConfig* pSource, ImFontBaked* pBaked, void* pLoaderData, int glyphIndex, ImFontGlyph* pOutGlyph, float* pOutAdvanceX )
+            {
+                SW_EDITOR_PROFILE_SCOPE( "GT.Editor.glyphBake" );
+                return ImGuiFreeType::GetFontLoader()->FontBakedLoadGlyph( pAtlas, pSource, pBaked, pLoaderData, glyphIndex, pOutGlyph, pOutAdvanceX );
+            }
+
+            /** @brief 굽기를 재는 FreeType 로더입니다(`loadGlyph` 만 바꾼 사본). */
+            static unique_ptr<ImFontLoader> makeFontLoader()
+            {
+                unique_ptr<ImFontLoader> pLoader = make_unique<ImFontLoader>( *ImGuiFreeType::GetFontLoader() );
+                pLoader->FontBakedLoadGlyph      = &loadGlyph;
+                return pLoader;
             }
 
             /**
@@ -443,6 +459,7 @@ namespace sw::editor
         , _platformBackend{ nullptr }
         , _renderer{ nullptr }
         , _editorData{ nullptr }
+        , _fontLoader{ nullptr }
         , _fontSetup{}
         , _editorScope{ nullptr }
         , _dockLayout{}
@@ -563,8 +580,10 @@ namespace sw::editor
             _dockLayout.initializePersistencePaths();
         _dockLayout.loadImGuiLayout();
 
+        _fontLoader = ImGuiEditorInternal::makeFontLoader();
         // 글꼴은 `SystemFontLocator` 후보 표와 테마 글자 크기에서 온다. 못 찾으면 이유를 남겼고 기동을 멈춘다.
-        if ( _fontSetup.apply( _editorData->_iconGlyphs, EditorSubsystem::getSubsystem<FontSubsystem>(), _editorData->_preferences.get<EditorAppearanceConfig>()._themeName ) == false )
+        if ( _fontSetup.apply( _editorData->_iconGlyphs, EditorSubsystem::getSubsystem<FontSubsystem>(), _editorData->_preferences.get<EditorAppearanceConfig>()._themeName,
+                               *_fontLoader ) == false )
         {
             shutdownImGuiContext();
             return false;
@@ -580,6 +599,7 @@ namespace sw::editor
             ImPlot::DestroyContext();
         if ( ImGui::GetCurrentContext() != nullptr )
             ImGui::DestroyContext();
+        _fontLoader.reset();
     }
 
     bool ImGuiEditor::initializePlatformBackend()
