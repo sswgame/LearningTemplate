@@ -278,7 +278,15 @@ namespace sw
                 // `-shader-request-dir` 는 모든 퍼뮤테이션 대신 실행이 굽지 않아 진 요청의 기록만 컴파일해 셰이더 DDC 를 채운다 — 쿠킹본(스테이징 · 매니페스트 · 스탬프)은 쓰지 않는다.
                 AbsolutePath requestDir;
                 if ( commandLine.tryGetArgument( DevToolsArguments::kShaderRequestDir, requestDir ) )
+                {
+                    // 둘은 굽는 목록이 다르다. 하나를 조용히 버리면 다 구운 줄 알고 실행이 `ShaderNotBaked` 로 진다.
+                    if ( commandLine.isFlagGiven( DevToolsArguments::kCookDevelopmentShaders ) )
+                    {
+                        SW_LOG_ERROR_ID( "Headless.CookShadersConflict", "-shader-request-dir 와 -cook-development-shaders 는 함께 줄 수 없습니다. 하나만 주십시오." );
+                        return false;
+                    }
                     return ShaderRequestLog::warmFromFolder( makeKey(), requestDir );
+                }
                 // `-cook-development-shaders` 는 개발 실행이 쓰는 변형을 열거해 같은 DDC 를 채운다. 실행은 캐시 미스를 컴파일하지 않으므로 검증이 시작에 한 번 돌린다.
                 if ( commandLine.isFlagGiven( DevToolsArguments::kCookDevelopmentShaders ) )
                 {
