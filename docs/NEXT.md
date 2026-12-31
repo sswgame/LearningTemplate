@@ -71,7 +71,6 @@
 - 오픈소스 조사에서 채택한 구조를 넣는다(사용자 지시 2027-01-01, `LT-wt/notes/game/catalog-opensource.md`): 틀 전용 카탈로그 항목 → 사물 광고형 자율 행동, 플래그 세움/읽음 짝 검사, 모르는 이름의 비슷한 이름 제안. 작업자 자리가 나면 띄운다. 참고 게임 조사의 적용 차례는 `catalog-reference.md` 다. 상업적으로 성공한 명작 게임의 자료도 더 찾아 설계에 잇는다(사용자 지시 2027-01-01, `catalog-goat.md`). 캐릭터 정의는 공통 캐릭터 카탈로그에 두고 키트 정의가 `CatalogKey` 로 가리킨다(상속하지 않는다).
 - 카탈로그 · 씬 · 전환 · 상황 동작 · 멀티플레이는 종합 설계(`LT-wt/notes/game/catalog-plan.md`)의 갈래와 차례로 넣는다: D(월드 표) · F1(플래그 범위) → A · B · C · H2 · H4 · J → E · F2 · G · H3 → I → K(키트 옮기기). 결정은 그 5 절의 권고값으로 한다. D 와 H3 은 병합 전에 독립 검토를 받는다. 함께 고칠 결함 후보: AsymmetricHorror 몸부림 단계(`AsymmetricHorrorMatch.cpp:121` 과 데이터 `stages="2"`), HideSeek `_maxCloneCount` 상한(`w-silent-caps` 가 고쳤는지 병합 뒤 확인).
 - 명작 게임에서 채택한 것을 넣는다(`LT-wt/notes/game/catalog-goat.md`): 상황 대사의 조건 · 되쓰기 → 전리품 줄의 조건 → 공격 차례표 → 동행 자리 고르기(캐릭터 카탈로그 뒤) → 플레이 버릇 적응(특허 법무 확인 뒤, 사용자에게 묻는다). 소환 전투의 닌텐도 특허(US12403397B2)도 법무 확인 거리다.
-- 의상 손상(스타킹 찢어짐) · 가슴 모핑과 흔들림 · 치마 프릴을 화면에서 보이게 한다(사용자 지시 2027-01-01). 있는 것: 옷 찢김 마스크(`CharacterBodyDynamicsComponent`, 부품당 상한) · 피해 단계(`AppearancePartDef`) · `Bust` 흔들림 묶음과 몸 채널(`appearance.bodyprofiles.xml`) · VRM 스프링 본. 남은 것은 스타킹 · 치마를 입은 시연 캐릭터, 끄기와 세기 설정, 골든이다. 성인 캐릭터에만 적용하고 그 표시가 없으면 로드 오류다. 성인용 게임에서는 캐릭터 만들기(슬라이더 · 프리셋 저장 · 공유) · 옷 층과 층별 손상 · 흔들림 설정 · 사진 모드 같은 비성적인 기능만 참고한다.
 - 병합 뒤 `hub_portals` 로 허브 복귀 시간을 재고, 남으면 문서 내용 짓기 · 등록까지 건너뛴다. `hub.scenario.xml` 에 복귀 한 번의 게임 모드 시작 수 단언(`WesternGameMode.Opened` 1 줄)을 넣는다. 단언은 갈래 `w-mainwork` 의 커밋 `dc259ddacaa` 에 적어 두었고 한 번도 돌리지 않았다.
 - 처음 보는 셰이더를 쓰는 맵의 첫 진입 시간을 단독 실행으로 잰다(`Automation.Timeline` 에 느린 프레임의 상위 구간을 싣고, 로딩 화면이 PSO 준비를 기다리게 할지 정한다).
 - 미니게임 열하나(지하 등불 · 종루 · 철갑 전선 · 골짜기 · 가라앉은 사원 · 가면 릴레이 · 별길 순례 · 마지막 야영지 · 고철 원정 · 달빛 결투 · 항구 심부름꾼)에 전용 모델 · 그림을 넣는다(메인 폴더의 임포트 작업. 음악은 이었다).
@@ -126,8 +125,8 @@
 - 1 ms 넘는 구간을 줄인다: 내비 군중 · 에디터 그리기 스냅숏 · 패널 · 캐릭터 이동 · 애니메이션 평가 · `submitGraph` · `PrepareDelegate` · 외형 틱 · `updateUI` · GPUScene.
 - load 가 밟지 않는 키트 · 에디터 패널 · 온라인 · UI 를 잰다.
 - `TickDispatchOrderBench` · `TickRegistryBench`(게임 스레드 서브틱을 더한 뒤 — 칸 길에 서브틱 항목마다 목록 훑기 하나) · `BodyDataEditBench` · `ui_widgets` 의 `Job.UI.Paint` 를 잰다.
-- 계산이 많은데 컴퓨트 셰이더를 안 쓰는 곳을 전수로 찾아 모두 옮긴다(사용자 지시 2026-12-31: "계산이 많은 건 compute shader 쓰라고 했는데 미적용된 부분들은 다 바꿔"). 옮긴 것마다 모든 백엔드에서 확인하고 전 · 후 값을 커밋에 적는다.
-  - 전수 결과(기준선 `b3759c926be` 의 부하 보고에서 0.2 ms 넘는 CPU 구간). 옮길 후보, 큰 것부터: (1) 칸 사본 맞추기 `GT.MeshLOD.refreshCopy` 1.34 ms(tick_movers x10000, 2.9 ms 에서 줄였다 — 계산이 아니라 컴포넌트를 읽어 베끼는 비용이라 셰이더로 옮길 것이 아니다. 더 줄이려면 LOD · 텍스처 스트리밍이 칸 값을 트랜스폼 저장소에서 바로 읽게 한다) (2) 표면 변형 층은 칸 계산을 컴퓨트로 옮겼다(`surface_stamps` 를 다시 재고 예산을 다시 적는다. 물결이 이는 동안 창 전체를 걷는 GPU 시간을 본다) (3) 물 표면 다시 짓기 105 ms(kit_round_action, 한 번) (4) 복셀 메시 만들기 242 ms(kit_round 로드, 충돌이 CPU 메시를 읽는다) CPU 에 남기는 것: 물리 · 내비 · 캐릭터 이동(게임플레이가 같은 프레임에 읽는다). VFX 는 모듈이 허락하면 이미 GPU 다. 부하에 안 잡힌 동적 메시(`WeaponTrailComponent` · `AreaIndicatorComponent`)는 정점 수가 작아 재고 정한다.
+- 컴퓨트로 옮긴 것의 전 · 후를 네 백엔드에서 잰다(사용자 지시 2026-12-31 의 전수 이전은 끝났다. 후보마다의 판정은 `LT-wt/notes/perf8/computemove.md`): 스킨 팔레트의 `Job.Animation.*` CPU 합과 `GPU.SkinPalette`, 피 · 흙이 마르는 캐릭터의 게임 스레드 시간, `surface_stamps`(물결이 이는 동안 창 전체를 걷는 GPU 시간). 이득이 없으면 되돌리고, 값을 커밋과 `LoadBudgets.json` 에 적는다.
+- 칸 사본 맞추기 `GT.MeshLOD.refreshCopy` 1.34 ms(tick_movers x10000)를 줄인다. 계산이 아니라 컴포넌트를 읽어 베끼는 비용이라, LOD · 텍스처 스트리밍이 칸 값을 트랜스폼 저장소에서 바로 읽게 한다.
 - `GT.Animation.collect` 를 줄인다(유닛 1000 에서 0.6 ms. `rebuild` 는 증분으로 바꿔 0.49 → 0.25 ms 이고 `collect` 는 조금 늘었다). 바뀐 프레임의 유닛 수 비례 훑기 비용을 잰다.
 - 끊김을 없앤다: 내비메시의 게임 스레드 남은 몫 · 새 차림의 첫 굽기 `Appearance.MeshBuild.assemble`(100 ~ 240 ms).
 - 차림 첫 굽기의 남은 것: 원본을 처음 굽는 차림의 용접(없애려면 `MeshAssetFormat` 판 올림과 다시 임포트) · 모프 타깃 용접 · `merge` 합치기. 첫 굽기 커밋 넷(LOD 합류 · 용접 표 · BVH 지연 · 영역 배정)은 `ui_screens` 를 세 번씩, 규모를 키워서도 재서 어느 규모에서도 잡음 안인 것은 되돌린다.
@@ -139,7 +138,6 @@
 - LightGrid: cloth x16 의 그래픽스 패스와 겹치지 않은 55 us 의 원인을 가린다(instance_churn 몫은 `1f0d4b4b12d` 로 끝났다).
 - instance_churn · locomotion_2d · townsfolk 의 GPU 패스 비용을 줄인다. instance_churn x200000 은 보이는 수 = 후보 수 200010 · 삼각형 240 만이라 컬링이 빼는 것이 없다.
 - 깊이 · 그림자 패스의 정점 바이트와 프레임 시간을 dx12 에서 잰다.
-- 컴퓨트 후보를 옮기고 잰다: 인스턴스 LOD 고르기(먼 캐릭터 애니메이션 평가는 옮기지 않는다 — 먼 유닛은 이미 구운 텍스처를 정점 셰이더가 읽고, 게임플레이가 같은 프레임에 본을 읽어 평가가 두 벌이 된다).
 - Vulkan `GPU.DepthPrepass` 가 DX12 보다 느린 원인을 가린다.
 - 캐릭터 8000 을 재고 팔레트 · 스키닝 · 화면 밖 그림자를 줄인다. 래그돌 다시 세우기 시나리오를 만든다.
 - `gv_cloudFarBake` 기본값을 정한다.
