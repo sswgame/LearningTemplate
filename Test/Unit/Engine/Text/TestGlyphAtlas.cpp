@@ -3,12 +3,15 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Container/vector.h"
+#include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Text/GlyphAtlas.h"
 #include "Engine/Text/GlyphCache.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/Subsystem/HeldWorkers.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -437,6 +440,98 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheBatchStopsAtTheFrameBudget )
     SW_EXPECT_EQUAL( kGlyphCount, GlyphCacheTestAccess::getGlyphCount( cache ) );
 }
 
+/**
+ * @brief [GlyphAtlasTest] 결함: 배경 굽기가 묶음 하나에 태스크 하나라, 다른 태스크 그룹을 기다리며 Low 줄을 돕는 게임 스레드가 묶음 전체(글리프 25 개에 42 ms)를 집을 수 있었다.
+ *        프레임 안의 합류(`joinTaskGroup`)는 하나도 굽지 않고, `waitTaskGroup` 으로 기다리는 스레드는 많아야 글리프 하나를 굽는다
+ * @details 워커를 모두 붙들어 Low 줄은 이 스레드만 돌린다. 굽기 뒤에 넣은 제 태스크에 닿으려면 줄 앞의 글리프 하나를 지난다. 변이: 묶음을 태스크 하나로 내면 구운 수가 8 이고,
+ *          굽기를 Normal 로 내면 합류가 줄 앞의 글리프를 먼저 굽는다.
+ */
+SW_TEST_CASE( GlyphAtlasTest, WaitingThreadRasterizesAtMostOneBackgroundGlyph )
+{
+    constexpr uint32                    kGlyphCount  = 8;
+    constexpr int64                     kLargeBudget = 60'000'000'000; // 윤곽이 모두 한 묶음에 든다
+    sw::TaskSubsystem&                  tasks        = sw::engine::EngineScopeUtil::getSubsystem<sw::TaskSubsystem>();
+    sw::test::FakeFontRasterizer        rasterizer;
+    const sw::FontFaceID                face = rasterizer.loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" );
+    sw::GlyphCache                      cache( rasterizer, sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
+    sw::vector<sw::GlyphCache::Request> listRequest;
+    for ( uint32 index = 0; index < kGlyphCount; ++index )
+    {
+        listRequest.push_back( sw::GlyphCache::Request{ face, 'A' + index } );
+    }
+    cache.setRasterBudgetNanoseconds( kLargeBudget );
+    tasks.waitAll( "GlyphAtlasTest" ); // 앞 케이스가 남긴 Low 일이 줄 앞에 서지 않게 한다
+    {
+        const sw::test::HeldWorkers heldWorkers;
+        cache.createGlyphs( sw::span<const sw::GlyphCache::Request>{ listRequest.data(), listRequest.size() }, 1 );
+        cache.beginFrame(); // 굽기를 낸다
+        SW_EXPECT_EQUAL( 0u, rasterizer.getBakedCount() );
+
+        sw::TaskGroupHandle frameTaskGroup;
+        sw::TaskHandle      frameTask = tasks.emplaceTask( "GlyphAtlasTestFrame", SW_DELEGATE_LAMBDA( sw::TaskDelegate, []() {} ) );
+        SW_REQUIRE_TRUE( frameTask.isValid() );
+        tasks.addToTaskGroup( frameTaskGroup, frameTask, "GlyphAtlasTestFrame" );
+        frameTask.submit();
+        tasks.joinTaskGroup( frameTaskGroup, "GlyphAtlasTest" );
+        SW_EXPECT_EQUAL( 0u, rasterizer.getBakedCount() ); // 프레임 합류는 Low 줄을 돕지 않는다
+
+        sw::TaskGroupHandle  ownTaskGroup;
+        const sw::TaskHandle own = tasks.launchBackground( ownTaskGroup, "GlyphAtlasTestOwn", SW_DELEGATE_LAMBDA( sw::TaskDelegate, []() {} ) );
+        SW_EXPECT_TRUE( own.isValid() );
+        tasks.waitTaskGroup( ownTaskGroup, "GlyphAtlasTest" );
+        SW_EXPECT_EQUAL( 1u, rasterizer.getBakedCount() );
+    }
+    cache.waitRasterize();
+    cache.beginFrame();
+    SW_EXPECT_EQUAL( kGlyphCount, rasterizer.getBakedCount() );
+    SW_EXPECT_EQUAL( kGlyphCount, GlyphCacheTestAccess::getGlyphCount( cache ) );
+}
+
+/**
+ * @brief [GlyphAtlasTest] 한꺼번에 구운 글리프는 프레임 상한만큼씩 아틀라스에 올라간다 — 남은 글리프는 미룸이고, 다시 물어도 새로 굽지 않으며, 다음 `beginFrame` 이 차례대로 잇는다
+ * @details 변이: 상한을 세지 않으면 첫 프레임에 10 개가 모두 들어간다. 이은 자리를 기억하지 않으면 묶음이 끝나지 않거나 같은 글리프를 다시 센다.
+ */
+SW_TEST_CASE( GlyphAtlasTest, BackgroundGlyphsUploadWithinTheFrameLimit )
+{
+    constexpr uint32                    kGlyphCount  = 10;
+    constexpr uint32                    kUploadLimit = 4;
+    constexpr int64                     kLargeBudget = 60'000'000'000; // 윤곽이 모두 한 묶음에 든다
+    sw::test::FakeFontRasterizer        rasterizer;
+    const sw::FontFaceID                face = rasterizer.loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" );
+    sw::GlyphCache                      cache( rasterizer, sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
+    sw::vector<sw::GlyphCache::Request> listRequest;
+    for ( uint32 index = 0; index < kGlyphCount; ++index )
+    {
+        listRequest.push_back( sw::GlyphCache::Request{ face, 'A' + index } );
+    }
+    const sw::span<const sw::GlyphCache::Request> listAll{ listRequest.data(), listRequest.size() };
+    cache.setRasterBudgetNanoseconds( kLargeBudget );
+    cache.setUploadLimit( sw::FrameCountLimit::fromCount( kUploadLimit ) );
+    cache.createGlyphs( listAll, cache.getFrameIndex() );
+    cache.beginFrame(); // 굽기를 낸다
+    cache.waitRasterize();
+
+    const uint32                     arrExpectedCount[] = { 4, 8, 10 };
+    uint32                           previousCount      = 0;
+    sw::vector<sw::GlyphAtlasUpload> listUpload;
+    for ( const uint32 expectedCount : arrExpectedCount )
+    {
+        cache.beginFrame();
+        SW_EXPECT_EQUAL( expectedCount, GlyphCacheTestAccess::getGlyphCount( cache ) );
+        listUpload.clear();
+        cache.getAtlas().takeUploads( listUpload );
+        SW_EXPECT_EQUAL( previousCount == 0 ? 1u : expectedCount - previousCount, static_cast<uint32>( listUpload.size() ) ); // 첫 프레임은 새 페이지 전체 한 건이다
+        previousCount = expectedCount;
+
+        cache.createGlyphs( listAll, cache.getFrameIndex() ); // 화면은 미룬 글자를 프레임마다 다시 묻는다
+        for ( uint32 index = 0; index < kGlyphCount; ++index )
+        {
+            SW_EXPECT_TRUE( cache.findGlyph( face, 'A' + index )._status == ( index < expectedCount ? sw::GlyphLookupStatus::Ready : sw::GlyphLookupStatus::Deferred ) );
+        }
+        SW_EXPECT_EQUAL( kGlyphCount, rasterizer.getRasterizeCount() );
+    }
+}
+
 /** @brief [GlyphAtlasTest] MSDF 아틀라스는 텍셀당 4 바이트다 — 페이지 바이트가 네 배이고, 쓴 구간의 업로드는 행마다 너비 × 4 바이트로 나가며 텍셀당 바이트가 업로드에 실린다 */
 SW_TEST_CASE( GlyphAtlasTest, MSDFAtlasStoresFourBytesPerTexel )
 {
@@ -578,6 +673,50 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheEvictsOnlyStaleGlyphsAndRelocatesRecentO
 
     SW_EXPECT_TRUE( fixture.findRect( 'A' )._width > 0 ); // 버린 오래된 글리프는 다시 래스터화된다
     SW_EXPECT_EQUAL( rasterizedBefore + 2, fixture._rasterizer.getRasterizeCount() );
+}
+
+/**
+ * @brief [GlyphAtlasTest] 결함: 압축이 오래된 글리프가 있는 페이지를 한 프레임에 모두 비워, 페이지 수만큼의 전체 업로드(복사 · GPU 전송)가 한 프레임에 몰렸다.
+ *        압축은 프레임마다 한 페이지만 비우고 전체 업로드도 하나다
+ * @details 두 페이지(64², 페이지마다 16 개)에 프레임 1 에 32 개를 넣고 프레임 5 에 페이지마다 뒤 8 개만 다시 쓴다. 변이: 섞인 페이지를 모두 비우면 세대가 2 오르고 업로드가 2 건이다.
+ */
+SW_TEST_CASE( GlyphAtlasTest, CompactionReuploadsOnePagePerFrame )
+{
+    constexpr uint32               kGlyphsPerPage = GlyphRetainFixture::kGlyphsPerPage;
+    constexpr uint32               kPageCount     = 2;
+    const sw::GlyphAtlasLayout     layout{ 64, kPageCount, GlyphRetainFixture::kRetainFrameCount };
+    sw::test::FakeFontRasterizer   rasterizer;
+    const sw::FontFaceID           face = rasterizer.loadFace( sw::FontFaceBytes{ sw::vector<uint8>( 1, static_cast<uint8>( 1 ) ) }, "fake" );
+    rasterizer.setSDFSize( GlyphRetainFixture::kGlyphSize );
+    sw::GlyphCache cache( rasterizer, sw::GlyphFieldType::Sdf, layout );
+
+    cache.beginFrame();
+    for ( uint32 index = 0; index < kGlyphsPerPage * kPageCount; ++index )
+    {
+        SW_REQUIRE_NOT_NULL( cache.getOrCreateGlyph( face, 'A' + index, cache.getFrameIndex() )._pGlyph );
+    }
+    while ( cache.getFrameIndex() < 5 )
+    {
+        cache.beginFrame();
+    }
+    for ( uint32 index = 0; index < kGlyphsPerPage * kPageCount; ++index )
+    {
+        if ( index % kGlyphsPerPage >= kGlyphsPerPage / 2 )
+            SW_REQUIRE_NOT_NULL( cache.getOrCreateGlyph( face, 'A' + index, cache.getFrameIndex() )._pGlyph );
+    }
+    SW_EXPECT_TRUE( cache.getOrCreateGlyph( face, 'a', cache.getFrameIndex() )._status == sw::GlyphLookupStatus::Deferred ); // 두 페이지가 찼다
+    sw::vector<sw::GlyphAtlasUpload> listUpload;
+    cache.getAtlas().takeUploads( listUpload );
+    listUpload.clear();
+    const uint32 generationBefore = cache.getAtlas().getGeneration();
+
+    cache.beginFrame(); // 압축
+    SW_EXPECT_EQUAL( generationBefore + 1, cache.getAtlas().getGeneration() );
+    SW_EXPECT_EQUAL( kGlyphsPerPage * kPageCount - kGlyphsPerPage / 2, GlyphCacheTestAccess::getGlyphCount( cache ) ); // 한 페이지의 오래된 8 개만 빠졌다
+    cache.getAtlas().takeUploads( listUpload );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listUpload.size() ) );
+    SW_EXPECT_EQUAL( static_cast<uint8>( SW_TRUE ), listUpload[0]._bWholePage );
+    SW_EXPECT_TRUE( cache.getOrCreateGlyph( face, 'a', cache.getFrameIndex() )._status == sw::GlyphLookupStatus::Ready );
 }
 
 /**

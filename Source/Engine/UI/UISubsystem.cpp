@@ -54,6 +54,8 @@ namespace sw
     /// 한 프레임에 새 글리프의 윤곽을 읽는 데 쓸 시간(마이크로초, 0=제한 없이 그 자리에서 굽는다)입니다. 굽기(글리프 하나 1 ~ 2 ms)는 배경에서 돌아 세지 않습니다.
     /// 그리기를 띄우기 전의 칸과 UI 그리기가 함께 쓰므로 프레임 목표 1 ms 의 절반입니다. 차면 나머지 윤곽은 다음 프레임에 읽습니다(`GlyphCache::getOrCreateGlyph`).
     SW_GLOBAL_VARIABLE( int32, gv_uiGlyphRasterBudgetMicros, 500, "프레임당 새 글리프 윤곽 읽기 시간 예산(마이크로초, 0=제한 없이 그 자리에서 굽는다) — 굽기는 배경에서 돌고 글리프는 몇 프레임 뒤에 나타난다" );
+    /// 한 프레임에 아틀라스로 올리는 새 글리프 수(0=제한 없음)입니다. 32 개는 60 x 60 텍셀 MSDF 로 약 460 KB 이고, 한 화면이 새로 쓰는 글자 200 자가 7 프레임에 다 나타납니다.
+    SW_GLOBAL_VARIABLE( int32, gv_uiGlyphUploadsPerFrame, 32, "프레임당 아틀라스에 올리는 새 글리프 수(0=제한 없음) — 배경에서 구운 글리프가 이 수를 넘으면 다음 프레임에 이어 올린다" );
 
     namespace
     {
@@ -438,6 +440,7 @@ namespace sw
             context._frameIndex  = context._pGlyphCache->getFrameIndex(); // 글리프 캐시의 시계다(프로파일러 프레임 수는 꺼지면 늘 0 이라 예산이 되살아나지 않는다)
             // 결정적 실행이면 글리프 캐시의 `FrameTimeBudget` 이 이 예산을 무제한으로 바꾼다.
             context._pGlyphCache->setRasterBudgetNanoseconds( static_cast<int64>( gv_uiGlyphRasterBudgetMicros ) * constant::time::kNanosecondsPerMicrosecond );
+            context._pGlyphCache->setUploadLimit( gv_uiGlyphUploadsPerFrame <= 0 ? FrameCountLimit{} : FrameCountLimit::fromCount( static_cast<uint32>( gv_uiGlyphUploadsPerFrame ) ) );
             context._atlasGeneration = context._pGlyphCache->getAtlas().getGeneration();
         }
         return context;

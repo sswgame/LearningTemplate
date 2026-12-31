@@ -10,7 +10,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-#include "Unit/Engine/Rendering/Graphics/HeldWorkers.h"
+#include "Unit/Engine/Base/Subsystem/HeldWorkers.h"
 
 SW_TEST_FILE_BEGIN( TestLightAssetTable )
 
