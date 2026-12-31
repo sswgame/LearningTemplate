@@ -1,10 +1,16 @@
 #include "pch.h"
 
+#include "Core/Container/vector.h"
+
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Framework/ScopedAllocationCount.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/TickModeMoverTestComponent.h"
 
 SW_TEST_FILE_BEGIN( TestDeferredSetters )
@@ -135,6 +141,49 @@ SW_TEST_CASE( DeferredSettersTest, SmallLocalStepsAccumulate )
     fixture.runInTick( Delegate<void( Component& )>( [pChildScene]( Component& /*self*/ )
     { pChildScene->setLocalPosition( pChildScene->getLocalPosition() + float3{ 0.0f, 0.0f, kStep } ); } ) );
     SW_EXPECT_NEAR( kStep, fixture._pChildScene->getLocalPosition()._z, 1.0e-7f );
+}
+
+/**
+ * @brief [DeferredSettersTest] 한 스레드가 틱 중에 올린 만큼을 다음 틱에 다른 스레드가 올려도 할당하지 않는다. 어느 워커가 몇 건을 맡는지는 틱마다 달라진다
+ * @details 변이: 틱을 시작할 때 슬롯의 용량을 맞추지 않으면, 처음 많이 맡은 스레드의 목록이 그 자리에서 자라 할당 수가 0 이 아니다.
+ */
+SW_TEST_CASE( DeferredSettersTest, TickWriteListsDoNotGrowWhenAnotherThreadWrites )
+{
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::isEveryEngineSubsystemBound() ); // 아니면 스레드마다의 슬롯이 없다
+    constexpr uint32      kWriteCount = 300;
+    DeferredSetterFixture fixture;
+    SceneComponent&       target    = *fixture._pChildScene;
+    const auto            queueWrites = []( SceneTransformHierarchy& hierarchy, SceneComponent& component )
+    {
+        vector<uint32>* const pListPending = hierarchy.findPendingSlotList();
+        bool                  bQueued      = pListPending != nullptr;
+        for ( uint32 index = 0; bQueued && index < kWriteCount; ++index )
+        {
+            pListPending->push_back( index );
+            bQueued = hierarchy.queueTeleportParallel( component, TeleportType::TeleportPhysics );
+        }
+        return bQueued;
+    };
+    SceneTransformHierarchy hierarchy;
+    hierarchy.beginTickWrites();
+    SW_REQUIRE_TRUE( queueWrites( hierarchy, target ) );
+    hierarchy.beginTickWrites();
+    vector<uint32>* const pMainList       = hierarchy.findPendingSlotList();
+    bool                  bQueued         = false;
+    bool                  bOtherSlot      = false;
+    uint64                allocationCount = 0;
+    {
+        thread worker( ThreadTestAccess::getKey(), "TestWorker", [&]()
+        {
+            bOtherSlot = hierarchy.findPendingSlotList() != pMainList; // 스레드가 슬롯을 처음 받는 일은 세지 않는다
+            const test::ScopedAllocationCount allocations;
+            bQueued         = queueWrites( hierarchy, target );
+            allocationCount = allocations.getCount();
+        } );
+    } // 소멸자가 합류한다
+    SW_EXPECT_TRUE( bOtherSlot );
+    SW_EXPECT_TRUE( bQueued );
+    SW_EXPECT_EQUAL( uint64{ 0 }, allocationCount );
 }
 
 SW_TEST_FILE_END()

@@ -15,6 +15,7 @@
 #include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
@@ -24,7 +25,6 @@ namespace sw
 {
     class Material;
     class Mesh;
-    struct MeshVertex;
 
     /** @brief 궤적 표본 하나입니다(월드 공간). */
     struct WeaponTrailSample
@@ -85,6 +85,8 @@ namespace sw
         uint32 _sampleTotal{ 0 };
         PROPERTY( NoSave )
         vector<WeaponTrailSample> _listSample;
+        PROPERTY( NoSave )
+        vector<MeshVertex> _listVertex; ///< 띠를 다시 짓는 작업 목록. 그리는 동안 프레임마다 다시 채운다
         PROPERTY( NoSave )
         GameObjectHandle _trailObject;
         PROPERTY( NoSave )

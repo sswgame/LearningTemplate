@@ -396,7 +396,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, DynamicMeshesFillTheirSpansInOneUpload 
             nextValue += 1.0f;
         }
         const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-        SW_REQUIRE_TRUE( mesh->setDynamicVertices( std::move( listVertex ) ) );
+        SW_REQUIRE_TRUE( mesh->setDynamicVertices( listVertex ) );
         listOwned.push_back( mesh );
         listMesh.push_back( mesh.get() );
         listDynamic.push_back( GPUDynamicMesh{ mesh.get(), mesh->getDynamicVertices() } );
@@ -446,9 +446,9 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, DynamicMeshKeepsItsFirstGeometry )
 {
     const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
     vector<MeshVertex>     listVertex( 3 );
-    SW_REQUIRE_TRUE( mesh->setDynamicVertices( vector<MeshVertex>( listVertex ) ) );
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( listVertex ) );
     listVertex[0].setPosition( float3{ 1.0f, 0.0f, 0.0f } );
-    SW_REQUIRE_TRUE( mesh->setDynamicVertices( std::move( listVertex ) ) );
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( listVertex ) );
     SW_EXPECT_NEAR( 0.0f, mesh->getCPUView().getVertices()[0]._arrPosition[0], 1.0e-6f );
     vector<MeshVertex> listScratch;
     SW_EXPECT_NEAR( 1.0f, mesh->getCPUView().getCurrentVertices( listScratch )[0]._arrPosition[0], 1.0e-6f );

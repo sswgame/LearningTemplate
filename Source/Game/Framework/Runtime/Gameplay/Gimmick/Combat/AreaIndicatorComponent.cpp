@@ -7,7 +7,6 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
-#include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -65,6 +64,7 @@ namespace sw
         , _bPlaying{ SW_FALSE }
         , _reserved{ 0 }
         , _listPoint{}
+        , _listVertex{}
         , _baseObject{}
         , _fillObject{}
     {
@@ -324,25 +324,25 @@ namespace sw
         MeshComponent* pMesh  = pLayer != nullptr ? pLayer->getComponent<MeshComponent>() : nullptr;
         if ( pMesh == nullptr )
             return;
-        vector<MeshVertex> listVertex;
+        _listVertex.clear();
         if ( rowCount > 0 )
-            rebuildVertices( _listPoint, rowCount, listVertex );
-        if ( listVertex.empty() )
+            rebuildVertices( _listPoint, rowCount, _listVertex );
+        if ( _listVertex.empty() )
         {
             pLayer->setActive( false );
             return;
         }
         if ( alphaScale >= 1.0f )
         {
-            for ( MeshVertex& vertex : listVertex )
+            for ( MeshVertex& vertex : _listVertex )
             {
                 vertex.setPosition( vertex.getPosition() + float3{ 0.0f, kLayerLift, 0.0f } );
             }
         }
         // 메시는 띠마다 한 번 만든다(정점 수 고정).
-        const bool       bReuse = pMesh->getRawMesh() != nullptr && pMesh->getRawMesh()->getVertexCount() == listVertex.size();
+        const bool       bReuse = pMesh->getRawMesh() != nullptr && pMesh->getRawMesh()->getVertexCount() == _listVertex.size();
         shared_ptr<Mesh> mesh   = bReuse ? pMesh->getMesh() : Mesh::create( MeshCPUAccess::Keep );
-        if ( mesh->setDynamicVertices( std::move( listVertex ) ) == false )
+        if ( mesh->setDynamicVertices( _listVertex ) == false )
             return;
         if ( bReuse )
             pMesh->markMeshGeometryDirty();

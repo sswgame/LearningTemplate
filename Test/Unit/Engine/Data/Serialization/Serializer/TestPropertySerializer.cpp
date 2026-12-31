@@ -1418,6 +1418,70 @@ SW_TEST_CASE( ValueSerializerTest, BuiltinOverrideShadowsOnlyItsSlot )
     SW_EXPECT_TRUE( ( *copy.findTextWriter( int32Index ) )( &value ) == "custom" );
 }
 
+/**
+ * @brief [ValueSerializerTest] 빌린 문맥에 내장형이 아닌 이름 둘의 처리기를 두고 찾는 데 할당이 없다(오브젝트 문맥은 오브젝트마다 선다) — 다시 등록하면 그 칸을 덮고, 사본은 원본과 따로다
+ * @details 변이: 이름 표를 해시 맵으로 두면 문맥마다 노드 · 버킷을 잡아 할당 수가 0 이 아니다.
+ */
+SW_TEST_CASE( ValueSerializerTest, NamedHandlersOfBorrowedContextDoNotAllocate )
+{
+    const hashed_string firstName( "NamedHandlerTestFirst" );
+    const hashed_string secondName( "NamedHandlerTestSecond" );
+    const hashed_string thirdName( "NamedHandlerTestThird" );
+    const auto          registerWriter = []( SerializeContext& context, const hashed_string& typeName, SerializeContext::BinaryWriteFunction writeFn )
+    {
+        context.registerBinaryHandler( typeName, std::move( writeFn ), []( void*, const uint8*, size_t, size_t& )
+        { return false; } );
+    };
+    const auto writeByte = []( const SerializeContext& context, const hashed_string& typeName )
+    {
+        const SerializeContext::BinaryWriteFunction* const pWriter = context.findBinaryWriter( typeName );
+        vector<uint8>                                      listByte;
+        if ( pWriter != nullptr )
+            ( *pWriter )( nullptr, listByte );
+        return listByte.size() == 1 ? listByte[0] : uint8{ 0 };
+    };
+    (void)getContext(); // 빌릴 표를 먼저 세운다
+    uint64 allocationCount = 0;
+    bool   bBothFound      = false;
+    {
+        const test::ScopedAllocationCount allocations;
+        SerializeContext                  context = SerializeContext::deriveFromDefault( SerializePurpose::Authoring );
+        registerWriter( context, firstName, []( const void*, vector<uint8>& outListBuffer )
+        { outListBuffer.push_back( 0x01 ); } );
+        registerWriter( context, secondName, []( const void*, vector<uint8>& outListBuffer )
+        { outListBuffer.push_back( 0x02 ); } );
+        const SerializeContext copy = context; // 되돌리기 전용 문맥이 하는 복사(`setRestoringValueBeforeRead`)
+        bBothFound                  = context.findBinaryWriter( firstName ) != nullptr && copy.findBinaryWriter( secondName ) != nullptr;
+        allocationCount             = allocations.getCount();
+    }
+    SW_EXPECT_TRUE( bBothFound );
+#if !defined( SW_ENABLE_STL_CONTAINER ) // std 구성의 small_vector 는 인라인 버퍼가 없다
+    SW_EXPECT_EQUAL( uint64{ 0 }, allocationCount );
+#endif
+
+    SerializeContext context = SerializeContext::deriveFromDefault( SerializePurpose::Authoring );
+    registerWriter( context, firstName, []( const void*, vector<uint8>& outListBuffer )
+    { outListBuffer.push_back( 0x01 ); } );
+    SerializeContext copy = context;
+    registerWriter( copy, firstName, []( const void*, vector<uint8>& outListBuffer )
+    { outListBuffer.push_back( 0x11 ); } );
+    registerWriter( copy, secondName, []( const void*, vector<uint8>& outListBuffer )
+    { outListBuffer.push_back( 0x12 ); } );
+    registerWriter( copy, thirdName, []( const void*, vector<uint8>& outListBuffer )
+    { outListBuffer.push_back( 0x13 ); } ); // 안에 두는 수를 넘어도 앞 칸은 그대로다
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0x01 ), writeByte( context, firstName ) );
+    SW_EXPECT_TRUE( context.findBinaryWriter( secondName ) == nullptr );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0x11 ), writeByte( copy, firstName ) );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0x12 ), writeByte( copy, secondName ) );
+    SW_EXPECT_EQUAL( static_cast<uint8>( 0x13 ), writeByte( copy, thirdName ) );
+    SW_EXPECT_TRUE( copy.findTextWriter( firstName ) == nullptr ); // 이진만 등록한 이름의 글 칸은 비어 있다
+
+    // 덮지 않은 이름은 빌린 표의 처리기다.
+    const hashed_string anyName( "ReflectedAny" );
+    SW_REQUIRE_TRUE( getContext().findBinaryWriter( anyName ) != nullptr );
+    SW_EXPECT_TRUE( copy.findBinaryWriter( anyName ) == getContext().findBinaryWriter( anyName ) );
+}
+
 /** @brief [PropertyConstraintsTest] 이름 값 형식은 정규 이름으로 가른다 — 파서가 모은 `AssetRef` · `CatalogKey` 와 이름 · 경로 형식은 이름 값, 글(`string`)은 아니다 */
 SW_TEST_CASE( PropertyConstraintsTest, NameValueTypeByCanonicalName )
 {

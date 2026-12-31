@@ -84,11 +84,11 @@ namespace
     };
 
     /** @brief @p vertices 로 한 번 갱신하고, 메시가 든 정점이 같은 입력을 정렬부터 다시 구한 값(`MeshTangentBuilder::computeTangents`)과 비트까지 같은가입니다. */
-    bool updateMatchesFullTangents( Mesh& mesh, vector<MeshVertex> listVertex )
+    bool updateMatchesFullTangents( Mesh& mesh, const vector<MeshVertex>& listVertex )
     {
         vector<MeshVertex> listExpected = listVertex;
         MeshTangentBuilder::computeTangents( listExpected );
-        if ( mesh.setDynamicVertices( std::move( listVertex ) ) == false )
+        if ( mesh.setDynamicVertices( listVertex ) == false )
             return false;
         const vector<MeshVertex>& listActual = mesh.getDynamicVertices()->_listVertex;
         return listActual.size() == listExpected.size() && Memory::compare( listActual.data(), listExpected.data(), listExpected.size() * sizeof( MeshVertex ) ) == 0;
@@ -286,6 +286,85 @@ SW_TEST_CASE( MeshDynamicTangentsTest, PositionUpdatesReuseReleasedVertices )
     SW_EXPECT_NEAR( 1.0f, pHeld->getVertexPosition( 0 )._x, 0.0f );
     SW_EXPECT_NEAR( 17.0f, mesh->getDynamicVertices()->getVertexPosition( 0 )._x, 0.0f );
     SW_EXPECT_NEAR( 17.0f, mesh->getLocalBoundsMax()._x, 0.0f );
+}
+
+/**
+ * @brief [MeshDynamicTangentsTest] 정점 갱신도 놓인 벌을 되쓰고, 렌더가 쥔 벌은 덮지 않는다. 부르는 쪽의 정점 목록은 그대로 남아 다시 채워 쓸 수 있다
+ * @details 갱신이 워커에서 돌아 이 스레드의 할당 수로는 보이지 않으므로, 놓은 벌이 사라지지 않았는지를 약한 참조로 본다. 변이: 갱신마다 벌을 새로 만들면 놓은 벌이 만료된다.
+ */
+SW_TEST_CASE( MeshDynamicTangentsTest, VertexUpdatesReuseReleasedVertices )
+{
+    using Grid                  = TangentTestGrid;
+    const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( Grid::makeBent( 0.0f ).makeTriangleList( 2 ) ) );
+    const vector<MeshVertex> listHeldSource = Grid::makeBent( 0.5f ).makeTriangleList( 2 );
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( listHeldSource ) );
+    SW_EXPECT_EQUAL( mesh->getVertexCount(), static_cast<uint32>( listHeldSource.size() ) );
+    const shared_ptr<const MeshDynamicVertices> pHeld = mesh->getDynamicVertices(); // 렌더 스냅샷이 쥔 벌
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( Grid::makeBent( 1.0f ).makeTriangleList( 2 ) ) );
+    const weak_ptr<const MeshDynamicVertices> pReleased = mesh->getDynamicVertices();
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( Grid::makeBent( 1.5f ).makeTriangleList( 2 ) ) );
+    SW_EXPECT_TRUE( mesh->getDynamicVertices() != pReleased.lock() );
+    SW_EXPECT_FALSE( pReleased.expired() );
+
+    // 놓은 벌이 다음 갱신의 벌이다. 값은 새로 구한 것과 같고 쥔 벌은 그대로다.
+    SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, Grid::makeBent( 2.0f ).makeTriangleList( 2 ) ) );
+    SW_EXPECT_TRUE( mesh->getDynamicVertices() == pReleased.lock() );
+    vector<MeshVertex> listHeldExpected = listHeldSource;
+    MeshTangentBuilder::computeTangents( listHeldExpected );
+    SW_REQUIRE_EQUAL( listHeldExpected.size(), pHeld->_listVertex.size() );
+    SW_EXPECT_EQUAL( 0, Memory::compare( pHeld->_listVertex.data(), listHeldExpected.data(), listHeldExpected.size() * sizeof( MeshVertex ) ) );
+}
+
+/**
+ * @brief [MeshDynamicTangentsTest] 위치 갱신과 정점 갱신이 벌을 나눠 써도 벌은 마지막에 넣은 한 가지만 든다
+ * @details 변이: 되쓴 벌의 원천 위치를 비우지 않으면 정점 갱신 뒤에도 옛 위치가 읽힌다.
+ */
+SW_TEST_CASE( MeshDynamicTangentsTest, ReusedVerticesHoldOnlyTheLastKindOfUpdate )
+{
+    const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+    mesh->enableGPUNormalRebuild();
+    vector<MeshVertex> listVertex( 6 );
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( listVertex ) );
+    const vector<float3> listPosition( 3, float3{ 1.0f, 2.0f, 3.0f } );
+    SW_REQUIRE_TRUE( mesh->setDynamicPositions( listPosition, float4x4::Identity ) );
+    SW_REQUIRE_TRUE( mesh->setDynamicPositions( listPosition, float4x4::Identity ) ); // 벌 둘이 모두 위치를 들었다
+    listVertex[0].setPosition( float3{ 9.0f, 0.0f, 0.0f } );
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( listVertex ) );
+    SW_EXPECT_FALSE( mesh->getDynamicVertices()->hasSourcePositions() );
+    SW_EXPECT_NEAR( 9.0f, mesh->getDynamicVertices()->getVertexPosition( 0 )._x, 0.0f );
+    SW_EXPECT_NEAR( 9.0f, mesh->getLocalBoundsMax()._x, 0.0f );
+    SW_REQUIRE_TRUE( mesh->setDynamicPositions( listPosition, float4x4::Identity ) );
+    SW_REQUIRE_TRUE( mesh->setDynamicPositions( listPosition, float4x4::Identity ) ); // 정점을 들었던 벌이다
+    SW_EXPECT_TRUE( mesh->getDynamicVertices()->_listVertex.empty() );
+    SW_EXPECT_NEAR( 1.0f, mesh->getDynamicVertices()->getVertexPosition( 0 )._x, 0.0f );
+}
+
+/**
+ * @brief [MeshDynamicTangentsTest] 정점 순서를 다시 쓰는 탄젠트 계산은 작업 목록이 자란 뒤 할당하지 않는다. 정렬을 다시 하는 갱신도 같다
+ * @details 변이: 작업 목록 하나라도 계산 안의 지역 목록으로 두면 할당 수가 0 이 아니다.
+ */
+SW_TEST_CASE( MeshDynamicTangentsTest, TangentScratchStopsAllocating )
+{
+    using Grid = TangentTestGrid;
+    MeshTangentBuilder::Scratch scratch;
+    vector<MeshVertex>          listVertex = Grid::makeBent( 0.0f ).makeTriangleList( 2 );
+    const vector<uint32>        listIndex  = MeshTangentBuilder::makeTriangleListIndices( static_cast<uint32>( listVertex.size() ) );
+    MeshTangentBuilder::computeTangentsAndReuseOrder( listVertex, listIndex, scratch ); // 순서를 세운다
+    MeshTangentBuilder::computeTangentsAndReuseOrder( listVertex, listIndex, scratch ); // 순서를 다시 쓴다
+
+    vector<MeshVertex> listMoved           = Grid::makeBent( 1.0f ).makeTriangleList( 2 );
+    Grid               folded              = Grid::makeBent( 2.0f );
+    folded._listNormal[Grid::kFarParticle] = float3{ 0.0f, 0.0f, 0.0f }; // 앞 · 뒷면이 한 묶음이 되어 다시 정렬한다
+    vector<MeshVertex> listFolded          = folded.makeTriangleList( 2 );
+    uint64             allocationCount     = 0;
+    {
+        const test::ScopedAllocationCount allocations;
+        MeshTangentBuilder::computeTangentsAndReuseOrder( listMoved, listIndex, scratch );
+        MeshTangentBuilder::computeTangentsAndReuseOrder( listFolded, listIndex, scratch );
+        allocationCount = allocations.getCount();
+    }
+    SW_EXPECT_EQUAL( uint64{ 0 }, allocationCount );
 }
 
 SW_TEST_FILE_END()

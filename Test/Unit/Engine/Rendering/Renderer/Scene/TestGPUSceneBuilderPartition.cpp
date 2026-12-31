@@ -211,7 +211,7 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, ExportedDynamicMeshesAreUniqueInBatc
         vector<MeshVertex> listVertex( 3 );
         listVertex[1]._arrPosition[0] = 1.0f;
         listVertex[2]._arrPosition[1] = 1.0f;
-        SW_EXPECT_TRUE( pMesh->setDynamicVertices( std::move( listVertex ) ) );
+        SW_EXPECT_TRUE( pMesh->setDynamicVertices( listVertex ) );
         return pMesh;
     };
     const shared_ptr<Mesh>     dynamicFirst  = makeDynamicMesh();

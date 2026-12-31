@@ -393,8 +393,9 @@ namespace sw
 
         /**
          * @brief 동적 메시(천 같은 시뮬레이션 결과)의 정점을 넣습니다(언리얼 `UpdateMeshSection` · 유니티 `Mesh.SetVertices` 자리). 게임 스레드만 부릅니다.
-         * @details 첫 호출은 기하를 만들고(@p listFirstIndex 를 비우면 삼각형 목록) 메시를 동적으로 바꾼다. 뒤 호출의 @p listFirstIndex 는 보지 않는다. 그 뒤로는 내용 토큰 · 인덱스 · 버퍼를 그대로 두고 정점과 경계만 새 벌(`MeshDynamicVertices`)로
-         *          바꿔 끼운다. 렌더 스레드는 Mesh 의 정점을 읽지 않고 스냅샷이 붙든 벌을 정점 풀의 같은 구간(풀 밖이면 자기 정점 버퍼)에 덮어 올린다.
+         * @details 첫 호출은 기하를 만들고(@p listFirstIndex 를 비우면 삼각형 목록) 메시를 동적으로 바꾼다. 뒤 호출의 @p listFirstIndex 는 보지 않는다. 그 뒤로는 내용 토큰 · 인덱스 · 버퍼를 그대로 두고 정점과 경계만 다른 벌(`MeshDynamicVertices`)로
+         *          바꿔 끼운다. @p listVertex 는 벌에 베끼고 벌은 아무도 쥐지 않은 것을 되쓴다 — 되풀이해 부르는 쪽은 목록을 멤버로 두고 다시 채우면 갱신에 할당이 없다.
+         *          렌더 스레드는 Mesh 의 정점을 읽지 않고 스냅샷이 붙든 벌을 정점 풀의 같은 구간(풀 밖이면 자기 정점 버퍼)에 덮어 올린다.
          *          UV 밀도 · 평균 변 길이는 첫 기하의 값이다. 동적 메시는 업로드 큐(`GPUUploadQueue`)에 넣지 않는다.
          *          동적 메시는 `setGeometry` · `setSkin` · `setLODs` 를 거절한다(렌더 스레드가 첫 기하를 읽는다).
          *          탄젠트는 갱신마다 `MeshTangentBuilder::computeTangents` 와 비트까지 같은 값이다. 어느 정점끼리 묶이는지(위상)가 앞 갱신과 같으면 그때 세운 정점 순서를 다시 써 정렬하지 않는다
@@ -403,7 +404,7 @@ namespace sw
          *          갱신(첫 호출 밖)의 탄젠트 · 경계 계산은 워커에 넘기고 돌아온다. 결과를 읽는 함수(`getDynamicVertices` · 경계 · `CPUView::getCurrentVertices`)가 스스로 기다린다.
          * @return 정점이 비었거나, 첫 호출의 인덱스(비우면 정점 목록)가 온전한 삼각형이 아니거나, 이미 동적인 메시와 수가 다르거나, 처음 바꾸는 메시가 `Keep` 이 아니거나 스킨이 있으면 false 이고 메시는 그대로다.
          */
-        [[nodiscard]] bool setDynamicVertices( vector<MeshVertex>&& listVertex, vector<uint32>&& listFirstIndex = {} );
+        [[nodiscard]] bool setDynamicVertices( const vector<MeshVertex>& listVertex, vector<uint32>&& listFirstIndex = {} );
         /**
          * @brief 이미 동적인 메시(`enableGPUNormalRebuild`)의 갱신을 시뮬레이션이 낸 위치만으로 합니다. 정점으로 펴기(메시 공간으로 옮기기 · 노멀 · 탄젠트)는 모프 컴퓨트가 한다. UV · 색은 첫 기하의 값이다.
          * @details 정점 i 의 위치는 `listPosition[i % 수]` 를 @p positionToMesh 로 옮긴 것이다(양면 천은 앞 · 뒷면이 격자 하나를 나눠 쓴다). GPU 에는 이 위치만 올라간다.
@@ -677,36 +678,28 @@ namespace sw
 
             /** @brief 동적으로 바꾸고 첫 벌을 @p listVertex(메시의 첫 기하)의 사본으로 둡니다. */
             void start( const vector<MeshVertex>& listVertex, const MeshBounds& bounds );
-            /** @brief 갱신 하나의 입력입니다. */
-            struct UpdateInput
-            {
-                vector<MeshVertex>    _listVertex{};
-                const vector<uint32>* _pListIndex{ nullptr }; ///< 첫 기하의 인덱스. 동적이 된 뒤 바뀌지 않으므로 빌려 읽는다
-                uint8                 _bComputeTangents{ SW_FALSE };
-            };
             /**
-             * @brief 새 벌을 만들어 바꿔 끼우는 일을 워커에 넘깁니다(작업 풀이 없으면 그 자리에서 한다). 앞 갱신이 돌고 있으면 먼저 기다립니다.
+             * @brief 정점을 벌에 베낀 뒤 탄젠트 · 경계를 구해 바꿔 끼우는 일을 워커에 넘깁니다(작업 풀이 없으면 그 자리에서 한다). 앞 갱신이 돌고 있으면 먼저 기다립니다.
              * @details 탄젠트는 묶음이 앞 갱신과 같으면 정렬하지 않는다(`MeshTangentBuilder::computeTangentsAndReuseOrder`).
+             * @param listIndex 첫 기하의 인덱스입니다. 넘긴 일이 빌려 읽으므로 메시와 수명이 같아야 한다.
              */
-            void launchUpdate( UpdateInput&& input );
-            /**
-             * @brief 원천 위치만 든 벌을 부른 스레드에서 채워 바꿔 끼웁니다. 넘긴 앞 갱신이 돌고 있으면 먼저 기다립니다.
-             * @details 벌은 아무도 쥐지 않은 것을 되쓴다(정착하면 할당이 없다). 렌더 스냅샷 · 풀이 쥔 벌은 덮지 않는다.
-             */
+            void launchUpdate( const vector<MeshVertex>& listVertex, const vector<uint32>& listIndex, bool bComputeTangents );
+            /** @brief 원천 위치만 든 벌을 부른 스레드에서 채워 바꿔 끼웁니다. 넘긴 앞 갱신이 돌고 있으면 먼저 기다립니다. */
             void updatePositions( const vector<float3>& listPosition, const float4x4& sourceToMesh );
 
         private:
-            struct UpdateJob; ///< 태스크 그룹과 입력. 정의는 Mesh.cpp(헤더가 TaskHandle.h 를 끌지 않는다)
+            struct UpdateJob; ///< 태스크 그룹 · 넘긴 벌 · 작업 목록. 정의는 Mesh.cpp(헤더가 TaskHandle.h 를 끌지 않는다)
 
             void wait() const;
-            /** @brief 넘긴 갱신의 몸통입니다(워커, 작업 풀이 없으면 넘긴 스레드). 읽는 것은 넘긴 입력과 첫 기하의 인덱스, 쓰는 것은 이 형식의 벌 · 정점 순서뿐이다. */
+            /** @brief 채울 벌입니다. 아무도 쥐지 않은 것을 되쓰고(정착하면 할당이 없다) 없으면 만듭니다. 렌더 스냅샷 · 풀이 쥔 벌은 내지 않는다. 앞 내용이 남아 있다. */
+            const shared_ptr<MeshDynamicVertices>& getOrCreateReusableVertices();
+            /** @brief 넘긴 갱신의 몸통입니다(워커, 작업 풀이 없으면 넘긴 스레드). 읽는 것은 넘긴 입력과 첫 기하의 인덱스, 쓰는 것은 넘긴 벌 · 작업 목록 · 지금 벌뿐이다. */
             void runUpdate();
 
         private:
             unique_ptr<UpdateJob>                   _job; ///< 동적으로 바꿀 때 만든다. 정적 메시는 널이다
             shared_ptr<const MeshDynamicVertices>   _pVertices;
-            vector<shared_ptr<MeshDynamicVertices>> _listPositionVertices; ///< `updatePositions` 가 되쓰는 벌. 동시에 쥔 벌 수(패킷 깊이 + 지금 벌)만큼 머문다
-            vector<uint32>                          _listVertexOrder;      ///< 갱신이 마지막으로 정렬해 세운 정점 순서
+            vector<shared_ptr<MeshDynamicVertices>> _listReusableVertices; ///< 갱신이 되쓰는 벌. 동시에 쥔 벌 수(패킷 깊이 + 지금 벌)만큼 머문다
             uint8                                   _bActive{ SW_FALSE };
         };
 

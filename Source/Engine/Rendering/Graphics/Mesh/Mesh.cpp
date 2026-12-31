@@ -370,9 +370,12 @@ namespace sw
     {
         static constexpr const utf8* kName = "Mesh.updateDynamicVertices";
 
-        TaskGroupHandle _taskGroup{};
-        UpdateInput     _input{};
-        atomic<uint8>   _bRunning{ SW_FALSE }; ///< 넘긴 갱신이 아직 벌을 바꾸지 않았다. 워커가 맨 끝에 내린다
+        TaskGroupHandle                 _taskGroup{};
+        shared_ptr<MeshDynamicVertices> _pTarget{};             ///< 정점을 채워 넘긴 벌. 워커가 탄젠트 · 경계를 구해 지금 벌로 끼운다
+        const vector<uint32>*           _pListIndex{ nullptr }; ///< 첫 기하의 인덱스. 동적이 된 뒤 바뀌지 않으므로 빌려 읽는다
+        MeshTangentBuilder::Scratch     _tangentScratch{};
+        uint8                           _bComputeTangents{ SW_FALSE };
+        atomic<uint8>                   _bRunning{ SW_FALSE }; ///< 넘긴 갱신이 아직 벌을 바꾸지 않았다. 워커가 맨 끝에 내린다
     };
 
     Mesh::DynamicGeometry::DynamicGeometry() = default;
@@ -399,10 +402,28 @@ namespace sw
         _bActive   = SW_TRUE;
     }
 
-    void Mesh::DynamicGeometry::launchUpdate( UpdateInput&& input )
+    const shared_ptr<MeshDynamicVertices>& Mesh::DynamicGeometry::getOrCreateReusableVertices()
     {
-        wait(); // 앞 갱신이 벌과 정점 순서를 쓴다
-        _job->_input = std::move( input );
+        size_t slot = 0;
+        while ( slot < _listReusableVertices.size() && _listReusableVertices[slot].use_count() != 1 )
+        {
+            ++slot;
+        }
+        if ( slot == _listReusableVertices.size() )
+            _listReusableVertices.push_back( sw::make_shared<MeshDynamicVertices>() );
+        // 이 목록만 쥐었으니 더 늘어날 수 없다. 렌더 스레드가 놓기 전에 읽은 것과 순서를 맞춘다(`SharedVectorPool` 과 같다).
+        std::atomic_thread_fence( std::memory_order_acquire );
+        return _listReusableVertices[slot];
+    }
+
+    void Mesh::DynamicGeometry::launchUpdate( const vector<MeshVertex>& listVertex, const vector<uint32>& listIndex, const bool bComputeTangents )
+    {
+        wait(); // 앞 갱신이 벌과 작업 목록을 쓴다
+        _job->_pTarget              = getOrCreateReusableVertices();
+        _job->_pTarget->_listVertex = listVertex;
+        _job->_pTarget->_listSourcePosition.clear(); // 위치 갱신이 쓰던 벌일 수 있다
+        _job->_pListIndex       = &listIndex;
+        _job->_bComputeTangents = bComputeTangents ? SW_TRUE : SW_FALSE;
         _job->_bRunning.store( SW_TRUE, std::memory_order_relaxed ); // 제출이 앞 쓰기를 워커에 보인다
         if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
         {
@@ -421,16 +442,8 @@ namespace sw
     void Mesh::DynamicGeometry::updatePositions( const vector<float3>& listPosition, const float4x4& sourceToMesh )
     {
         wait(); // 앞 갱신이 벌을 쓴다
-        size_t slot = 0;
-        while ( slot < _listPositionVertices.size() && _listPositionVertices[slot].use_count() != 1 )
-        {
-            ++slot;
-        }
-        if ( slot == _listPositionVertices.size() )
-            _listPositionVertices.push_back( sw::make_shared<MeshDynamicVertices>() );
-        // 이 목록만 쥐었으니 더 늘어날 수 없다. 렌더 스레드가 놓기 전에 읽은 것과 순서를 맞춘다(`SharedVectorPool` 과 같다).
-        std::atomic_thread_fence( std::memory_order_acquire );
-        const shared_ptr<MeshDynamicVertices>& pVertices = _listPositionVertices[slot];
+        const shared_ptr<MeshDynamicVertices>& pVertices = getOrCreateReusableVertices();
+        pVertices->_listVertex.clear(); // 정점 갱신이 쓰던 벌일 수 있다
         // 경계만은 CPU 가 구한다 — 게임 스레드의 컬링 · LOD · 레이 피킹이 같은 프레임에 읽는다(`Mesh::setDynamicPositions`).
         pVertices->_bounds             = MeshBounds::compute( listPosition, sourceToMesh );
         pVertices->_listSourcePosition = listPosition;
@@ -440,11 +453,11 @@ namespace sw
 
     void Mesh::DynamicGeometry::runUpdate()
     {
-        UpdateInput input = std::move( _job->_input );
-        if ( input._bComputeTangents == SW_TRUE )
-            MeshTangentBuilder::computeTangentsAndReuseOrder( input._listVertex, *input._pListIndex, _listVertexOrder );
-        const MeshBounds bounds = MeshBounds::compute( input._listVertex );
-        _pVertices              = sw::make_shared<MeshDynamicVertices>( MeshDynamicVertices{ std::move( input._listVertex ), bounds, {}, {} } );
+        MeshDynamicVertices& vertices = *_job->_pTarget;
+        if ( _job->_bComputeTangents == SW_TRUE )
+            MeshTangentBuilder::computeTangentsAndReuseOrder( vertices._listVertex, *_job->_pListIndex, _job->_tangentScratch );
+        vertices._bounds = MeshBounds::compute( vertices._listVertex );
+        _pVertices       = std::move( _job->_pTarget );
         _job->_bRunning.store( SW_FALSE, std::memory_order_release ); // 맨 끝이다. 이 뒤로 메시를 만지지 않는다
     }
 
@@ -610,7 +623,7 @@ namespace sw
         return setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) );
     }
 
-    bool Mesh::setDynamicVertices( vector<MeshVertex>&& listVertex, vector<uint32>&& listFirstIndex )
+    bool Mesh::setDynamicVertices( const vector<MeshVertex>& listVertex, vector<uint32>&& listFirstIndex )
     {
         const bool bFirst = isDynamic() == false;
         // 위상은 첫 호출이 정한다 — 인덱스를 주지 않으면 삼각형 목록이다. 뒤 갱신은 정점 수만 본다.
@@ -627,14 +640,13 @@ namespace sw
         {
             // LOD 0 정점 · 인덱스는 여기서 한 번 만들고 다시 바꾸지 않는다 — 렌더 스레드가 읽는 값이다.
             if ( bIndexed )
-                (void)setGeometry( std::move( listVertex ), std::move( listFirstIndex ) ); // 위에서 검사한 인덱스라 지지 않는다
+                (void)setGeometry( vector<MeshVertex>( listVertex ), std::move( listFirstIndex ) ); // 위에서 검사한 인덱스라 지지 않는다
             else
-                setVertices( std::move( listVertex ) );
+                setVertices( vector<MeshVertex>( listVertex ) );
             _dynamic.start( _cpuVertices.getVertices(), _bounds );
             return true;
         }
-        const uint8 bComputeTangents = _bGPUNormalRebuild == SW_FALSE ? SW_TRUE : SW_FALSE;
-        _dynamic.launchUpdate( DynamicGeometry::UpdateInput{ std::move( listVertex ), &_listIndex, bComputeTangents } );
+        _dynamic.launchUpdate( listVertex, _listIndex, _bGPUNormalRebuild == SW_FALSE );
         return true;
     }
 

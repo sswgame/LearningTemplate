@@ -23,12 +23,12 @@ namespace sw
 
             /** @brief 탄젠트 합이 이보다 짧으면 UV 기울기가 없는 정점으로 본다(합은 각도로 가중한 단위 벡터라 크기가 1 근처다). */
             static constexpr float32 kMinTangentLengthSquared = 1e-12f;
-            /**
-             * @brief 묶는 키(위치 · 노멀 · UV)의 바이트 수입니다. 세 멤버가 정점 앞쪽에 붙어 있어 키는 정점의 앞 32 바이트 그대로다(복사 없이 비교한다).
-             */
-            static constexpr size_t kWeldKeyBytes = SW_OFFSET_OF( MeshVertex, _arrColor );
+
+            using WeldItem                        = MeshTangentBuilder::WeldItem;
+            using Scratch                         = MeshTangentBuilder::Scratch;
+            static constexpr size_t kWeldKeyBytes = MeshTangentBuilder::kWeldKeyBytes;
             static_assert( SW_OFFSET_OF( MeshVertex, _arrPosition ) == 0 && SW_OFFSET_OF( MeshVertex, _arrNormal ) == sizeof( float32 ) * 3 &&
-                               SW_OFFSET_OF( MeshVertex, _arrUV ) == sizeof( float32 ) * 6 && kWeldKeyBytes == sizeof( float32 ) * 8,
+                               SW_OFFSET_OF( MeshVertex, _arrUV ) == sizeof( float32 ) * 6 && SW_OFFSET_OF( MeshVertex, _arrColor ) == kWeldKeyBytes,
                            "탄젠트 묶기 키는 MeshVertex 앞쪽의 위치 · 노멀 · UV 다 — 멤버 순서를 바꾸면 키를 다시 정한다" );
 
             /** @brief 묶는 키의 앞쪽 — 위치만의 바이트 수입니다. */
@@ -56,13 +56,6 @@ namespace sw
                 }
             }
 
-            /** @brief 정렬 한 칸 — 묶는 키 사본과 정점 번호입니다. 키를 옆에 두어 비교가 정점 배열을 다시 읽지 않는다(캐시 미스가 정렬 비용의 대부분이다). */
-            struct WeldItem
-            {
-                uint8  _arrKey[kWeldKeyBytes];
-                uint32 _vertexIndex;
-            };
-
             /** @brief 키(바이트) 순서, 같은 키 안에서는 번호 순입니다 — 정렬 결과가 결정적이다. */
             static bool isWeldItemLess( const WeldItem& lhs, const WeldItem& rhs )
             {
@@ -76,20 +69,19 @@ namespace sw
             static bool isSameWeldKey( const WeldItem& lhs, const WeldItem& rhs ) { return Memory::compare( lhs._arrKey, rhs._arrKey, kWeldKeyBytes ) == 0; }
 
             /**
-             * @brief 키의 0 부호를 맞춘 뒤(`normalizeSignedZeros`) 정점을 묶는 키 순서로 세운 목록입니다(칸마다 키 사본과 정점 번호). 탄젠트 · 이음매 계산이 같이 쓴다.
+             * @brief 키의 0 부호를 맞춘 뒤(`normalizeSignedZeros`) 정점을 묶는 키 순서로 세워 @p outListItem 에 채웁니다(칸마다 키 사본과 정점 번호). 탄젠트 · 이음매 계산이 같이 쓴다.
              * @details 묶음 경계도 이 목록의 이웃한 키 사본으로 판정한다(정렬 순서로 정점 배열을 다시 읽으면 비교마다 캐시 미스다). 뒤 계산은 탄젠트만 쓰고 키(위치 · 노멀 · UV)는 바꾸지 않는다.
              */
-            static vector<WeldItem> makeWeldOrder( vector<MeshVertex>& inoutListVertex )
+            static void buildWeldOrder( vector<MeshVertex>& inoutListVertex, vector<WeldItem>& outListItem )
             {
                 normalizeSignedZeros( inoutListVertex );
-                vector<WeldItem> listItem( inoutListVertex.size() );
-                for ( uint32 vertexIndex = 0; vertexIndex < static_cast<uint32>( listItem.size() ); ++vertexIndex )
+                outListItem.resize( inoutListVertex.size() );
+                for ( uint32 vertexIndex = 0; vertexIndex < static_cast<uint32>( outListItem.size() ); ++vertexIndex )
                 {
-                    Memory::copy( listItem[vertexIndex]._arrKey, &inoutListVertex[vertexIndex], kWeldKeyBytes );
-                    listItem[vertexIndex]._vertexIndex = vertexIndex;
+                    Memory::copy( outListItem[vertexIndex]._arrKey, &inoutListVertex[vertexIndex], kWeldKeyBytes );
+                    outListItem[vertexIndex]._vertexIndex = vertexIndex;
                 }
-                VectorUtil::sort( listItem, isWeldItemLess );
-                return listItem;
+                VectorUtil::sort( outListItem, isWeldItemLess );
             }
 
             /** @brief 키 앞쪽 @p wordCount 낱말(32 비트)의 해시입니다. 같은 키가 같은 값을 내면 되는 프로세스 안 해시다(`tryReuseWeldOrder`). */
@@ -106,19 +98,22 @@ namespace sw
             }
 
             /**
-             * @brief 앞선 정렬의 정점 순서 @p listVertexOrder 를 새 정점 값에 그대로 써도 되면 그 순서의 목록을 @p outListItem 에 채우고 true 입니다(동적 메시의 갱신 — 정렬을 뺀다).
+             * @brief 앞선 정렬의 정점 순서(`Scratch::_listVertexOrder`)를 새 정점 값에 그대로 써도 되면 그 순서의 목록을 `_listWeldItem` 에 채우고 true 입니다(동적 메시의 갱신 — 정렬을 뺀다).
              * @details `computeTangentsOrdered` 가 순서에서 읽는 것은 셋이다: 같은 키가 이웃한다, 묶음 안은 번호 순이다(합의 차례), 같은 위치가 이웃한다. 셋이 맞으면 결과가
              *          새로 정렬한 것과 비트까지 같다(묶음 사이의 차례는 결과에 들지 않는다). 떨어진 두 무리가 같은 키 · 위치인지는 무리마다의 해시가 겹치는지로 본다 —
              *          같은 키는 늘 같은 해시라 놓치지 않고, 다른 키의 해시가 겹치면 정렬로 돌아갈 뿐이다. @p listVertex 는 0 부호를 맞춘 뒤다(`normalizeSignedZeros`).
              */
-            static bool tryReuseWeldOrder( const vector<MeshVertex>& listVertex, const vector<uint32>& listVertexOrder, vector<WeldItem>& outListItem )
+            static bool tryReuseWeldOrder( const vector<MeshVertex>& listVertex, Scratch& inoutScratch )
             {
+                const vector<uint32>& listVertexOrder = inoutScratch._listVertexOrder;
+                vector<WeldItem>&     outListItem     = inoutScratch._listWeldItem;
                 if ( listVertexOrder.size() != listVertex.size() )
                     return false; // 아직 정렬한 적이 없다
                 outListItem.resize( listVertex.size() );
                 // 묶음마다 키 해시, 위치 무리마다 위치 해시를 한 목록에 모아 겹침을 함께 본다(둘은 넣은 낱말 수가 달라 서로는 해시 충돌로만 겹친다).
-                vector<uint64> listRunHash;
-                listRunHash.reserve( listVertex.size() * 2 ); // 한 번에 잡는다 — 늘어날 때마다의 할당이 갱신마다 든다
+                vector<uint64>& listRunHash = inoutScratch._listRunHash;
+                listRunHash.clear();
+                listRunHash.reserve( listVertex.size() * 2 ); // 한 번에 잡는다 — 묶음 수가 늘어도 다시 할당하지 않는다
                 for ( size_t orderIndex = 0; orderIndex < outListItem.size(); ++orderIndex )
                 {
                     WeldItem& item    = outListItem[orderIndex];
@@ -204,14 +199,20 @@ namespace sw
                 inoutVertex._arrTangent[3] = handedness;
             }
 
-            /** @brief `computeTangents` 의 몸통입니다. @p listOrder 는 `makeWeldOrder` 가 같은 정점들로 세운 순서입니다(탄젠트는 키 밖이라 이 계산 뒤에도 유효해 `refineSeamEdges` 와 나눠 쓴다). */
-            static void computeTangentsOrdered( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex, const vector<WeldItem>& listOrder )
+            /**
+             * @brief `computeTangents` 의 몸통입니다. `Scratch::_listWeldItem` 은 `buildWeldOrder` 가 같은 정점들로 세운 순서이고 바꾸지 않습니다
+             *        (탄젠트는 키 밖이라 이 계산 뒤에도 유효해 `refineSeamEdges` 와 나눠 쓴다).
+             */
+            static void computeTangentsOrdered( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex, Scratch& inoutScratch )
             {
                 // 1) 의 면 계산은 키를 바꾸지 않으므로 2) · 3) 이 같은 정렬 순서를 쓴다.
-                const uint32   vertexCount = static_cast<uint32>( inoutListVertex.size() );
-                const uint32   indexCount  = static_cast<uint32>( listIndex.size() );
-                vector<float3> listTangent( vertexCount, float3{} );
-                vector<float3> listBitangent( vertexCount, float3{} );
+                const vector<WeldItem>& listOrder     = inoutScratch._listWeldItem;
+                const uint32            vertexCount   = static_cast<uint32>( inoutListVertex.size() );
+                const uint32            indexCount    = static_cast<uint32>( listIndex.size() );
+                vector<float3>&         listTangent   = inoutScratch._listTangent;
+                vector<float3>&         listBitangent = inoutScratch._listBitangent;
+                listTangent.assign( vertexCount, float3{} );
+                listBitangent.assign( vertexCount, float3{} );
 
                 // 1) 면마다 UV 기울기 → 탄젠트 · 바이탄젠트(정규화)를 모서리 각도로 가중해 그 정점에 더한다.
                 for ( uint32 triangleStart = 0; triangleStart + 2 < indexCount; triangleStart += 3 )
@@ -258,8 +259,9 @@ namespace sw
 
                 // 2) 위치 · 노멀 · UV 가 비트까지 같은 정점끼리 묶어 합친다(삼각형 목록 정점이나 색 · 스킨만 다른 정점은 이웃 면의 같은 정점이 따로 있다).
                 // 손잡이는 묶음 합 · 적기가 함께 읽으므로 정점마다 한 번 구해 둔다(정렬 순서 칸).
-                vector<uint8> listSide( vertexCount );
-                uint32        groupStart = 0;
+                vector<uint8>& listSide = inoutScratch._listSide;
+                listSide.resize( vertexCount );
+                uint32 groupStart = 0;
                 while ( groupStart < vertexCount )
                 {
                     uint32 groupEnd = groupStart + 1;
@@ -439,7 +441,9 @@ namespace sw
 
     void MeshTangentBuilder::computeTangents( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex )
     {
-        MeshTangentBuilderInternal::computeTangentsOrdered( inoutListVertex, listIndex, MeshTangentBuilderInternal::makeWeldOrder( inoutListVertex ) );
+        Scratch scratch;
+        MeshTangentBuilderInternal::buildWeldOrder( inoutListVertex, scratch._listWeldItem );
+        MeshTangentBuilderInternal::computeTangentsOrdered( inoutListVertex, listIndex, scratch );
     }
 
     void MeshTangentBuilder::computeTangents( vector<MeshVertex>& inoutListVertex )
@@ -447,35 +451,38 @@ namespace sw
         computeTangents( inoutListVertex, makeTriangleListIndices( static_cast<uint32>( inoutListVertex.size() ) ) );
     }
 
-    void MeshTangentBuilder::computeTangentsAndReuseOrder( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex, vector<uint32>& inoutListVertexOrder )
+    void MeshTangentBuilder::computeTangentsAndReuseOrder( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex, Scratch& inoutScratch )
     {
         SW_PROFILE_SCOPE( "Job.Mesh.dynamicTangents" ); // 여러 동적 메시는 작업자에서 함께 짓는다
         using Internal = MeshTangentBuilderInternal;
         Internal::normalizeSignedZeros( inoutListVertex );
-        vector<Internal::WeldItem> listOrder;
-        if ( Internal::tryReuseWeldOrder( inoutListVertex, inoutListVertexOrder, listOrder ) == false )
+        if ( Internal::tryReuseWeldOrder( inoutListVertex, inoutScratch ) == false )
         {
             SW_PROFILE_COUNT( "GT.Mesh.dynamicWeldSorts", 1 ); // 묶음이 바뀐 갱신의 수 — 위상이 그대로인 메시(천)는 처음 한 번뿐이어야 한다
-            listOrder = Internal::makeWeldOrder( inoutListVertex );
-            inoutListVertexOrder.resize( listOrder.size() );
+            const vector<WeldItem>& listOrder = inoutScratch._listWeldItem;
+            Internal::buildWeldOrder( inoutListVertex, inoutScratch._listWeldItem );
+            inoutScratch._listVertexOrder.resize( listOrder.size() );
             for ( size_t orderIndex = 0; orderIndex < listOrder.size(); ++orderIndex )
             {
-                inoutListVertexOrder[orderIndex] = listOrder[orderIndex]._vertexIndex;
+                inoutScratch._listVertexOrder[orderIndex] = listOrder[orderIndex]._vertexIndex;
             }
         }
-        Internal::computeTangentsOrdered( inoutListVertex, listIndex, listOrder );
+        Internal::computeTangentsOrdered( inoutListVertex, listIndex, inoutScratch );
     }
 
     void MeshTangentBuilder::refineSeamEdges( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex )
     {
-        MeshTangentBuilderInternal::refineSeamEdgesOrdered( inoutListVertex, listIndex, MeshTangentBuilderInternal::makeWeldOrder( inoutListVertex ) );
+        vector<WeldItem> listOrder;
+        MeshTangentBuilderInternal::buildWeldOrder( inoutListVertex, listOrder );
+        MeshTangentBuilderInternal::refineSeamEdgesOrdered( inoutListVertex, listIndex, listOrder );
     }
 
     void MeshTangentBuilder::computeTangentsAndRefineSeamEdges( vector<MeshVertex>& inoutListVertex, const vector<uint32>& listIndex )
     {
-        const vector<MeshTangentBuilderInternal::WeldItem> listOrder = MeshTangentBuilderInternal::makeWeldOrder( inoutListVertex ); // 정렬 한 번을 둘이 나눠 쓴다
-        MeshTangentBuilderInternal::computeTangentsOrdered( inoutListVertex, listIndex, listOrder );
-        MeshTangentBuilderInternal::refineSeamEdgesOrdered( inoutListVertex, listIndex, listOrder );
+        Scratch scratch;
+        MeshTangentBuilderInternal::buildWeldOrder( inoutListVertex, scratch._listWeldItem ); // 정렬 한 번을 둘이 나눠 쓴다
+        MeshTangentBuilderInternal::computeTangentsOrdered( inoutListVertex, listIndex, scratch );
+        MeshTangentBuilderInternal::refineSeamEdgesOrdered( inoutListVertex, listIndex, scratch._listWeldItem );
     }
 
     vector<uint32> MeshTangentBuilder::makeTriangleListIndices( uint32 vertexCount )
