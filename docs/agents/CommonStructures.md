@@ -89,7 +89,7 @@
 | 쓰임마다 다른 128 비트 id 와 글 표기 | `ID128<TTag>`(`create` · `tryParse` · `writeText`, 예 `LogTraceID` · `NetIdempotencyKey`) | Core/Hash/ID128.h | 앞 · 뒤 64 비트 구조체 사본, 하이픈 · 대문자 표기 |
 | 프로파일러 구간 시간 · 카운터를 다른 화면이 읽기 | 이름은 `ProfileKey` 상수, 밀리초는 `FrameProfilerSubsystem::getLastFrameMilliseconds`, 감시 값은 `AutomationWatchUtil::tryGetScopeMilliseconds` · `readCounterActivity<TCounter>`, 텍스처 스트리밍 묶음은 `TextureStreamingCounters::read` | Engine/Diagnostics/Profiling/ProfileKey.h · FrameProfilerSubsystem.h · Dev/Tools/Automation/Interface/AutomationWatchRegistration.h | 이름을 글자로 두 번 적기, 나노초를 손으로 나누기 |
 | 표본 백분위(p50 · p99) | `SampleStats::findNearestRankPercentile` · `getNearestRank` | Core/Diagnostics/SampleStats.h | 손 `size * 0.99` 번호(빈 표본 · 올림이 갈린다) |
-| 2D 셀 격자의 번호 · 이웃 · 너비 우선 표시 | `GridTopology`(`toIndex` · `findIndex` · `getNeighbor` · `forEachCellInRect`) · `GridSearchScratch` | Core/Spatial/GridTopology.h | 손 `y * width + x` · 경계 검사 |
+| 2D 셀 격자의 번호 · 이웃 · 너비 우선 표시 · 비용 순 열린 목록 | `GridTopology`(`toIndex` · `findIndex` · `getNeighbor` · `forEachCellInRect`) · `GridSearchScratch` · `GridOpenEntry<TCost>::push` · `pop` | Core/Spatial/GridTopology.h | 손 `y * width + x` · 경계 검사 · 격자의 손 `push_heap` |
 | 엔진 층 밑의 공간 색인 · 절두체 판정 | `SpatialHashGrid2D`(`queryAABB` · `queryCircle` · `queryRay`) · `BVHTree3D` · `Frustum` | Core/Spatial · Core/Math/Frustum.h | 키트마다 셀 맵 |
 | 오차 안 위치 합치기 · 다각형 삼각 분할 | `PositionWelder::weld`(결정적), `PolygonTriangulationUtil::triangulate` | Core/Spatial/PositionWelder.h · PolygonTriangulationUtil.h | 정렬 뒤 손 합치기, 손 귀 자르기 |
 
