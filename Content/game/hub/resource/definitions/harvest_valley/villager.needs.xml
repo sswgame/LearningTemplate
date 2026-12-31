@@ -2,6 +2,7 @@
   허브 농장 주민의 욕구 표다. 시간 단위는 게임 시간 1 시간(농장 하루 144 초 → 6 초)이다.
   채워 넣은 게임 요소: 심즈의 욕구(배고픔 · 용변 · 위생 · 재미 · 사교 · 기력), 좀보이드의 지루함 → 기분, 레드 데드의 과식 → 체중,
   킹덤 컴의 음식 신선도 · 잠, 마인크래프트의 포만도(여분).
+  자리(farm.scene.xml 의 NeedStationComponent)에서 하는 행동은 timeUnits 동안 슬롯을 차지하고, distanceFalloff 로 가까운 자리를 고른다.
 -->
 <NeedCatalog>
 	<Need id="hunger" max="100" startRatio="0.36" rate="-6" bufferMax="20">
@@ -58,7 +59,7 @@
 		<Change need="hunger" amount="15"/>
 		<Change need="mood" amount="-15"/>
 	</Action>
-	<Action id="eat.stew">
+	<Action id="eat.stew" timeUnits="0.5" distanceFalloff="0.05">
 		<Change need="hunger" amount="50" buffer="15"/>
 		<Change need="warmth" amount="15"/>
 		<Change need="mood" amount="5"/>
@@ -67,7 +68,7 @@
 		<Change need="thirst" amount="60"/>
 		<Change need="bladder" amount="-10"/>
 	</Action>
-	<Action id="sleep.bed">
+	<Action id="sleep.bed" timeUnits="0.5" distanceFalloff="0.05" stationRequired="true">
 		<Change need="energy" amount="80"/>
 		<Change need="hunger" amount="-10"/>
 	</Action>
@@ -78,7 +79,7 @@
 	<Action id="use.outhouse">
 		<Change need="bladder" amount="100"/>
 	</Action>
-	<Action id="play.cards">
+	<Action id="play.cards" timeUnits="0.5" distanceFalloff="0.05" stationRequired="true">
 		<Change need="fun" amount="40"/>
 		<Change need="social" amount="10"/>
 	</Action>

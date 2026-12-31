@@ -3,7 +3,8 @@
  * @brief 욕구 수치를 가진 캐릭터(주민 · 손님 · 생존자)의 컴포넌트입니다. 시간 · 환경을 흘리고, 단계의 `AbilityEffect` 를 걸고 풀며, 자율 행동을 고릅니다.
  * @details 정의는 `NeedCatalog`(`*.needs.xml`), 값은 상태 칸 `NeedSet` 이다. 단계 효과는 같은 오브젝트의 `AbilitySystemComponent` 에 걸고, 값에서 바로 다시 맞추므로
  *          세이브를 읽은 뒤에도 겹쳐 걸리지 않는다. 그래서 단계 효과는 지속(Infinite) 이펙트이고 욕구 단계만 쓰는 id 여야 한다.
- *          자율 행동은 같은 오브젝트에 내비메시 에이전트(`NavMeshAgentComponent`)가 있으면 그 행동의 자리까지 걸어가서 한다(심즈). 에이전트를 부리는 다른 조종자(AI)와 함께 두지 않는다.
+ *          자율 행동은 사물(`NeedStationComponent`)이 내놓는 행동을 점수와 거리로 골라 그 슬롯(`SmartObjectComponent`)을 차지하고 한다(심즈). 같은 오브젝트에
+ *          내비메시 에이전트(`NavMeshAgentComponent`)가 있으면 자리까지 걸어간다. 에이전트를 부리는 다른 조종자(AI)와 함께 두지 않는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -15,6 +16,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/ITimeCatchUp.h"
+#include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
 #include "Game/Framework/Runtime/Character/Movement/IMovementConstraintSource.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
@@ -67,12 +69,20 @@ namespace sw
     private:
         FUNCTION( TestCallable )
         const NeedCatalog* findUsableCatalog() const;
-        /** @brief 하던 행동의 남은 시간을 흘리고, 한가하면 자율 행동을 고릅니다. */
+        /** @brief 하던 행동의 남은 시간을 흘리고, 한가하면 틱 뒤에 자율 행동을 고릅니다. */
         void updateAutonomy( const NeedCatalog& catalog, float32 units, TickContext& context );
+        /**
+         * @brief 후보 (행동, 자리) 가운데 점수(행동 점수 / (1 + 행동의 거리 감쇠 × 거리))가 가장 높은 것을 고르고, 자리의 슬롯을 차지해 시작합니다(게임 스레드, 틱 뒤).
+         * @details 자리(`NeedStationComponent`)는 조건이 맞는 공짜 줄만 봅니다. 그 행동을 하는 닿을 수 있는 자리가 없고 행동이 자리를 요구하지 않으면 선 자리에서 합니다
+         *          (차 있는 자리만 있으면 선 자리에서 하지 않는다). 걷지 못하는 캐릭터는 `_stationReach` 안의 자리만 닿습니다.
+         */
+        void chooseAction( GameObjectManager& manager );
         /** @brief 고른 행동의 자리로 걸어가는 동안을 봅니다. 닿으면 행동을 시작하고, 닿을 수 없으면 그만둡니다. */
         void updateWalk( TickContext& context );
-        /** @brief 고른 행동을 하는 가장 가까운 자리(`NeedStationComponent`)를 목적지로 겁니다. 그런 자리가 씬에 없으면 선 자리에서 합니다. */
-        void walkToStation( const GameObjectManager& manager );
+        /** @brief 차지한 슬롯(슬롯이 없으면 자리)을 목적지로 겁니다. 자리가 사라졌으면 그만둡니다. */
+        void walkToStation( GameObjectManager& manager );
+        /** @brief 차지한 슬롯을 비우고 자리의 연출을 되돌립니다(게임 스레드, 틱 뒤). */
+        void leaveStation( GameObjectManager& manager );
         /** @brief 지금 켜진 단계의 이펙트만 걸려 있게 맞춥니다. */
         void refreshStageEffects( const NeedCatalog& catalog );
         /** @brief 표의 `<BodyChannel>` 값을 같은 오브젝트의 `CharacterAppearanceComponent` 에 넘깁니다(없으면 아무것도 하지 않는다). */
@@ -88,7 +98,7 @@ namespace sw
         float32 _secondsPerUnit{ 60.0f };
         PROPERTY( Category = "Needs", Min = 0.0, Max = 1.0, Tooltip = "Autonomy acts while the lowest need ratio is below this", Units = ratio )
         float32 _autonomyThreshold{ 0.35f };
-        PROPERTY( Category = "Needs", Min = 0.1, Units = m, Tooltip = "With a navmesh agent on the same object autonomy walks to the nearest Need Station of the action and does it this close" )
+        PROPERTY( Category = "Needs", Min = 0.1, Units = m, Tooltip = "How close autonomy has to be to a Need Station to use it; without a navmesh agent only stations this close are used" )
         float32 _stationReach{ 1.5f };
         PROPERTY( Category = "Needs", Tooltip = "Needs keep flowing while the object is streamed out (applied when it comes back)" )
         uint8 _bCatchUp{ SW_FALSE };
@@ -110,6 +120,12 @@ namespace sw
         hashed_string _busyAction{}; ///< 자율 행동이 하는 중인 행동(비었으면 한가하다)
         PROPERTY( RuntimeState )
         float32 _busyUnits{ 0.0f }; ///< 그 행동이 끝날 때까지 남은 시간 단위
+        PROPERTY( RuntimeState )
+        GameObjectHandle _busyStation{}; ///< 그 행동을 하려고 고른 자리(없으면 선 자리)
+        PROPERTY( RuntimeState )
+        hashed_string _busyMontage{}; ///< 그 자리에 닿으면 트는 연출
+        PROPERTY( RuntimeState )
+        hashed_string _resumeState{}; ///< 연출 전의 애니메이터 상태(연출 중일 때만)
 
         SharedAssetRef<NeedCatalog> _pCatalog;                   ///< `_catalog` 을 읽은 판
         const AbilityCatalog*       _pCheckedEffects{ nullptr }; ///< 단계 이펙트를 검사한 어빌리티 표

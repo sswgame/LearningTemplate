@@ -60,7 +60,9 @@ namespace sw
         /** @brief 그 쪽이 차지한 슬롯을 비웁니다. */
         bool            releaseSlot( const GameObject& claimant );
         optional<int32> findSlotOf( const GameObject& claimant ) const;
-        int32           getSlotCount() const;
+        /** @brief @p claimant 가 이미 차지했거나 빈 슬롯이 있으면 true 입니다(사라진 쪽의 슬롯은 빈 것). 차지하지 않고 후보를 거를 때 씁니다. */
+        bool  isClaimableBy( const GameObject& claimant ) const;
+        int32 getSlotCount() const;
         /** @brief 슬롯의 월드 위치와 방향(요, 라디안)입니다. 앉거나 숨을 위치로 걸어가서 맞출 때 씁니다. */
         bool tryComputeSlotTransform( int32 slot, float3& outPosition, float32& outYaw ) const;
 
