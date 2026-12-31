@@ -11,6 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/LinearAllocator.h"
 
+#include "Framework/ScopedAllocationCount.h"
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
@@ -779,6 +780,25 @@ SW_TEST_CASE( VectorTest, FrameVectorGrowsInArenaAndReusesAfterReset )
     vector<int32, FrameAllocator<int32>> listEmpty{ FrameAllocator<int32>{ arena } };
     listEmpty.reserve( 0 );
     SW_EXPECT_TRUE( listEmpty.empty() );
+
+    // 검사 구성의 반복자 세대도 힙을 쓰지 않는다. 자라기 · 이동 · swap 모두 그렇다.
+    const test::ScopedAllocationCount    counter;
+    vector<int32, FrameAllocator<int32>> listGrown{ FrameAllocator<int32>{ arena } };
+    for ( int32 index = 0; index < 100; ++index )
+    {
+        listGrown.push_back( index );
+    }
+    vector<int32, FrameAllocator<int32>> listMoved{ std::move( listGrown ) };
+    listMoved.swap( listEmpty );
+    const uint64 allocationCount = counter.getCount();
+    int32        sum             = 0;
+    for ( const int32 value : listEmpty )
+    {
+        sum += value;
+    }
+    SW_EXPECT_EQUAL( 4950, sum );
+    if constexpr ( test::ScopedAllocationCount::kCountsAreActive && kUsesStdContainers == false )
+        SW_EXPECT_EQUAL( uint64{ 0 }, allocationCount );
 }
 
 /**

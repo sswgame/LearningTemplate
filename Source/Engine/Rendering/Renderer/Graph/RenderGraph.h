@@ -613,9 +613,9 @@ namespace sw
         /** @brief 실행 시작에 문맥을 비우고 들인 버퍼의 처음 접근을 심습니다. 실행 밖에서 전이를 세는 쪽(`RenderGraphSnapshot`)도 같은 시작점을 쓴다. */
         void beginExecution( RenderGraphExecutionContext& context ) const;
 
-        /** @brief 컴파일된 위상 정렬 패스의 실행 순서입니다(레벨을 차례로 편 사본 — 순서의 원본은 `getExecutionLevels` 하나다). 컴파일 전이면 비어 있습니다. */
-        vector<hashed_string> getExecutionOrder() const;
-        /** @brief 컴파일된 패스 수입니다(`getExecutionOrder().size()` 와 같고 사본을 만들지 않는다). 컴파일 전이면 0 입니다. */
+        /** @brief 컴파일된 위상 정렬 패스의 실행 순서입니다(컴파일이 레벨을 차례로 편 것 — 순서의 원본은 `getExecutionLevels` 하나다). 컴파일 전이면 비어 있습니다. */
+        const vector<hashed_string>& getExecutionOrder() const { return _listExecutionOrder; }
+        /** @brief 컴파일된 패스 수입니다(`getExecutionOrder().size()` 와 같다). 컴파일 전이면 0 입니다. */
         uint32 getCompiledPassCount() const;
 
         /**
@@ -791,8 +791,10 @@ namespace sw
 
     private:
         vector<Node> _listNode;
-        /** @brief 컴파일한 실행 순서입니다 — 의존성 레벨 단위로 묶었고 레벨을 차례로 이은 것이 실행 순서입니다(순서를 따로 들지 않는다). */
+        /** @brief 컴파일한 실행 순서입니다 — 의존성 레벨 단위로 묶었고 레벨을 차례로 이은 것이 실행 순서입니다. */
         vector<vector<hashed_string>> _listCompiledLevel;
+        /** @brief `_listCompiledLevel` 을 편 것입니다. 컴파일이 끝에서 한 번 적는다 — 프레임마다 읽는 쪽(개발 기록)이 사본을 만들지 않는다. */
+        vector<hashed_string> _listExecutionOrder;
 
         /// @brief 실행 계획들입니다. 0 번이 전체 계획(컴파일 결과)이고 나머지는 `addPlan` 이 더한다. 컴파일 · 비우기가 버린다. 굳힌 실행(`PreparedRun`)이 함께 쥐어, 상한을 넘겨 비워도 기록 중인 계획은 산다.
         vector<shared_ptr<Plan>> _listPlan;

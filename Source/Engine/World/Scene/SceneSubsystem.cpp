@@ -175,8 +175,8 @@ namespace sw
         void close();
         /** @brief `SceneSubsystem::loadSceneAsync` 의 본문입니다. 받아들인 요청은 @p onRequested 로 알립니다. */
         TaskFuture<SceneHandle> request( string_view path, SceneLoadType type, SceneLoadRequestedDelegate& onRequested );
-        /** @brief 한 프레임 진행합니다. 나눈 등록은 @p budget 까지만 한다. 활성으로 바꿀 씬이 나왔으면 @p outLoad 에 채우고 true 입니다. */
-        [[nodiscard]] bool update( const FrameTimeBudget& budget, CompletedSceneLoad& outLoad );
+        /** @brief 한 프레임 진행합니다. 나눈 등록은 @p budget 까지만 한다. 활성으로 바꿀 씬이 나왔으면 그것이고 아니면 nullopt 입니다(약속은 만들 때 공유 상태를 힙에 잡으므로 빈 것을 미리 만들지 않는다). */
+        [[nodiscard]] optional<CompletedSceneLoad> update( const FrameTimeBudget& budget );
         /** @brief 로드가 도는 중 · 받기 앞 · 대기열이 있으면 true 입니다. */
         bool isBusy() const;
         /** @brief 워커에서 짓는 중인 로드가 끝날 때까지 기다립니다. @p pReason 은 오래 걸릴 때의 진단 글입니다. */
@@ -1307,16 +1307,16 @@ namespace sw
         const FrameTimeBudget budget = _services.makeActivationBudget( clock );
         if ( _pActivation == nullptr )
         {
-            CompletedSceneLoad load{};
-            if ( _pLoads->update( budget, load ) == false )
+            optional<CompletedSceneLoad> load = _pLoads->update( budget );
+            if ( load.has_value() == false )
                 return;
             _pActivation        = make_unique<SceneActivation>();
-            _pActivation->_load = std::move( load );
+            _pActivation->_load = std::move( *load );
         }
         continueActivation( budget );
     }
 
-    bool SceneLoadQueue::update( const FrameTimeBudget& budget, CompletedSceneLoad& outLoad )
+    optional<CompletedSceneLoad> SceneLoadQueue::update( const FrameTimeBudget& budget )
     {
         // 하위 구간은 `GT.Scene.transitions` 의 평균(미리 읽기 · 나눈 등록)과 봉우리(씬 교체)를 갈라 보게 한다.
         {
@@ -1326,10 +1326,10 @@ namespace sw
         if ( _chunkWaitPath.empty() == false )
         {
             updateChunkWait();
-            return false;
+            return nullopt;
         }
         if ( _asyncLoad->_bReady.load( std::memory_order_acquire ) == false )
-            return false;
+            return nullopt;
         {
             SW_PROFILE_SCOPE( "GT.Scene.transitions.collectedPreload" );
             beginCollectedPreload();
@@ -1340,7 +1340,7 @@ namespace sw
             bRegistrationDone = processPendingRegistration( budget );
         }
         if ( bRegistrationDone == false )
-            return false; // 남은 등록은 다음 프레임에 — 그동안 로드는 진행 중으로 보인다(`isTransitioning`)
+            return nullopt; // 남은 등록은 다음 프레임에 — 그동안 로드는 진행 중으로 보인다(`isTransitioning`)
 
         unique_ptr<Scene> pendingScene;
         {
@@ -1367,7 +1367,7 @@ namespace sw
             SW_LOG_INFO_ID( "SceneSubsystem.ReflectedTypesChangedWhile", "Modules or reflected types changed while '%#' was loading — loading it again", loadedPath );
             pendingScene.reset();
             dispatch( loadedPath, std::move( _asyncLoad->_promise ), _inFlightType );
-            return false;
+            return nullopt;
         }
 
         // 씬 전환 요청이 대기열에 있으면 이번 로드 결과를 버리고 다음 요청을 바로 띄운다
@@ -1389,7 +1389,7 @@ namespace sw
                 // 대기열 요청자의 약속을 그대로 들고 간다. `loadSceneAsync` 를 다시 불러 약속을 새로 만들면
                 // 대기열에 넣은 쪽이 쥔 future 는 바로 위에서 nullptr 로 닫힌 것이 되어, 자기 씬이 활성이 되는데도 실패를 받는다.
                 dispatch( nextPath, std::move( _queuedPromise ), _queuedType );
-                return false;
+                return nullopt;
             }
         }
 
@@ -1399,16 +1399,15 @@ namespace sw
             _asyncLoad->_promise.setValue( SceneHandle{} );
             if ( bQueuedSatisfiedByThisLoad )
                 _queuedPromise.setValue( SceneHandle{} );
-            return false;
+            return nullopt;
         }
 
         // 약속은 교체 앞에 넘긴다(복사해도 같은 약속) — 교체 안의 알림(`onSceneActivated` 의 깨진 복원 뒤 다시 열기 · 컴포넌트 시작)이 새 로드를 맡기면 칸의 약속이 그 로드의 것으로 바뀐다.
-        outLoad._scene   = std::move( pendingScene );
-        outLoad._promise = _asyncLoad->_promise;
+        CompletedSceneLoad load{ std::move( pendingScene ), _asyncLoad->_promise, nullopt };
         if ( bQueuedSatisfiedByThisLoad )
-            outLoad._queuedPromise = _queuedPromise;
-        SW_DEV_CALL( _sceneLoad, onSceneBuilt( *this, *outLoad._scene ) );
-        return true;
+            load._queuedPromise = _queuedPromise;
+        SW_DEV_CALL( _sceneLoad, onSceneBuilt( *this, *load._scene ) );
+        return load;
     }
 
     bool SceneLoadQueue::processPendingRegistration( const FrameTimeBudget& budget )

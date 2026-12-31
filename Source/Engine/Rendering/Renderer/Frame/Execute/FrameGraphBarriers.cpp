@@ -20,8 +20,9 @@ namespace sw
 {
     void FrameGraphBarriers::issue( const RenderGraphLevelContext& levelContext, const RenderGraphImportedResourceTable& table, const TransientAttachmentPool& pool, LinearAllocator& frameArena )
     {
-        if ( levelContext._pCommandList == nullptr || levelContext._pListBarrier == nullptr )
-            return;
+        const bool bHasBarrier = levelContext._pListBarrier != nullptr && levelContext._pListBarrier->empty() == false;
+        if ( levelContext._pCommandList == nullptr || bHasBarrier == false )
+            return; // 전이가 없는 레벨이 대부분이다 — 아래 목록을 잡지 않는다
 
         // 그래프가 실제로 바뀌는 전이만 추려서 준다. 여기서는 이름으로 텍스처를 찾아 레벨의 전이를 한 묶음으로 낸다(`IRHICommandList::transitionTextures` —
         // DX12 ResourceBarrier · Vulkan vkCmdPipelineBarrier 한 번, 언리얼 RDG 의 패스 앞 전이 배치와 같은 자리). 같은 자원을 여러 패스가 읽어도, 이미 맞는 상태여도 다시 내지 않는다.
