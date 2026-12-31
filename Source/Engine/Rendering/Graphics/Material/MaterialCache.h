@@ -156,6 +156,8 @@ namespace sw
          *          스튜디오 · 베이커처럼 프레임 없이 한 번에 올리는 호출처는 기본값(무제한)을 씁니다. 돌아올 때 줄의 머티리얼이 모두 `Ready` 나 `Failed` 다.
          */
         void initializePending( IRHIDevice* pDevice, FrameCountLimit limit = {} );
+        /** @brief 초기화 줄이나 셰이더 레이아웃을 기다리는 머티리얼이 있으면 true 입니다(`initializePending` 을 더 불러야 한다). 게임 스레드가 부릅니다. */
+        bool hasPendingInitialize() const;
         /** @brief 놓인 지 오래된(`AssetCacheBase::collectUnused`) 머티리얼을 지웁니다. 게임 스레드가 부릅니다. */
         size_t collectUnused( uint32 graceFrames ) override;
         void   dropRetention() override;

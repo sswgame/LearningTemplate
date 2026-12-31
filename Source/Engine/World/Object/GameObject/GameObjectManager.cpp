@@ -398,9 +398,16 @@ namespace sw
         vector<GameObject*>      _listPlayIteration;    ///< beginPlay 와 endPlay 가 잠금 없이 순회할 오브젝트 목록이다(할당 재사용)
         vector<GameObjectHandle> _listStartingObject;   ///< 나눠 시작하는(`beginPlay( budget )`) 오브젝트들. 비어 있지 않으면 시작이 남았다 — 프레임 사이에 파괴될 수 있어 핸들이다
         size_t                   _startingObjectCursor; ///< `_listStartingObject` 에서 다음에 시작할 자리
+        vector<GameObjectHandle> _listEndingObject;     ///< 나눠 끝내는(`endPlay( budget )`) 오브젝트들. 비어 있지 않으면 끝내기가 남았다
+        size_t                   _endingObjectCursor;   ///< `_listEndingObject` 에서 다음에 끝낼 자리
+        vector<GameObject*>      _listClearingObject;   ///< 나눠 비우는(`clear( key, budget )`) 이번 바퀴의 오브젝트들. 목록 · id 표에서는 이미 빠졌다
+        size_t                   _clearingObjectCursor; ///< `_listClearingObject` 에서 다음에 해체할 자리
+        uint32                   _clearRound;           ///< 이번 비우기가 거둔 횟수(`kMaxClearRounds`)
         ComponentBeginPlayQueue  _beginPlayQueue;
         vector<ComponentHandle>  _listProcessingBeginPlay;   ///< `startPendingComponents` 가 도는 목록이다(게임 스레드만, 할당 재사용). 비어 있지 않으면 예산이 닳아 남았다
         size_t                   _processingBeginPlayCursor; ///< `_listProcessingBeginPlay` 에서 다음에 시작할 자리
+        /** @brief 이번 시작 단계(`dispatchPendingBeginPlay`)의 머리에서 입힌 파생 몸 상태입니다. 시작이 다 끝난 뒤 바뀐 칸을 다시 입히고 비웁니다. */
+        vector<SpawnedChildRegistry::MatchedState> _listStartingState;
         /**
          * @brief 구조 세대입니다(`getStructureGeneration`). 읽기는 잠금이 없습니다.
          * @details 시작 값은 매니저마다 한 번 받는 오브젝트 id 를 위 비트(`kStructureGenerationShift`)에 둔 값이다. id 는 번호 공간(`ObjectIDAllocatorSubsystem` — 엔진 범위)에서 한 번만 나오므로
@@ -409,6 +416,7 @@ namespace sw
          */
         atomic<uint64>            _structureGeneration;
         uint8                     _bProcessingDestruction : 1; ///< 지연 파괴를 처리하는 중이다. 소멸자에서 다시 들어오면 단언한다
+        uint8                     _bClearing              : 1; ///< 나눠 비우는 중이다. 다음 `clear` 가 거기서 잇는다
         SceneSubsystemList        _sceneSubsystems;            ///< 기능 서비스. 저장소보다 먼저 내려간다
         SceneViewSet              _views;                      ///< 화면 뷰 · 시점(`getViews`)
         DeferredRegistrationQueue _deferredRegistrations;      ///< 미룬 등록 · 로드 뒤 처리(`beginDeferredRegistration`)
@@ -448,11 +456,18 @@ namespace sw
             , _listPlayIteration{}
             , _listStartingObject{}
             , _startingObjectCursor{ 0 }
+            , _listEndingObject{}
+            , _endingObjectCursor{ 0 }
+            , _listClearingObject{}
+            , _clearingObjectCursor{ 0 }
+            , _clearRound{ 0 }
             , _beginPlayQueue{}
             , _listProcessingBeginPlay{}
             , _processingBeginPlayCursor{ 0 }
+            , _listStartingState{}
             , _structureGeneration{ manager._pObjectIDAllocator->allocateObjectID() << kStructureGenerationShift }
             , _bProcessingDestruction{ SW_FALSE }
+            , _bClearing{ SW_FALSE }
             , _sceneSubsystems{ services._pEngineSubsystems }
             , _views{ manager }
             , _deferredRegistrations{}
@@ -487,13 +502,14 @@ namespace sw
          * @details @p budget 이 닳으면 남은 것을 `_listProcessingBeginPlay` 에 두고 돌아온다. 다음 호출이 거기서 잇는다.
          */
         bool startPendingComponents( const FrameTimeBudget& budget );
-        /** @brief 나눠 하던 시작(`beginPlay( budget )`)의 남은 목록을 버립니다. */
+        /** @brief 나눠 하던 시작(`beginPlay( budget )` · `dispatchPendingBeginPlay( budget, … )`)의 남은 목록을 버립니다. */
         void discardStarting()
         {
             _listStartingObject.clear();
             _startingObjectCursor = 0;
             _listProcessingBeginPlay.clear();
             _processingBeginPlayCursor = 0;
+            _listStartingState.clear();
         }
         /** @brief 오브젝트를 자손과 함께 삭제 대기로 표시하고 지연 삭제 목록에 넣습니다. 파괴를 맡는 컴포넌트에 묻지 않는다. nullptr 이면 할 일이 없습니다. */
         void queueDestruction( GameObject* pTarget );
@@ -1172,16 +1188,38 @@ namespace sw
 
     void GameObjectManager::endPlay()
     {
+        (void)endPlay( FrameTimeBudget{} ); // 무제한 예산은 늘 한 번에 끝난다
+    }
+
+    bool GameObjectManager::endPlay( const FrameTimeBudget& budget )
+    {
         State& state = *_pState;
-        state._beginPlayQueue.stop();
-        state.discardStarting();
-        getAllGameObjects( SceneIterationKey{}, state._listPlayIteration );
-        for ( GameObject* pTarget : state._listPlayIteration )
+        if ( state._listEndingObject.empty() )
         {
-            if ( pTarget != nullptr && pTarget->isPendingDestroy() == false )
-                pTarget->endPlay();
+            state._beginPlayQueue.stop();
+            state.discardStarting();
+            getAllGameObjects( SceneIterationKey{}, state._listPlayIteration );
+            state._listEndingObject.reserve( state._listPlayIteration.size() );
+            for ( const GameObject* pTarget : state._listPlayIteration )
+            {
+                if ( pTarget != nullptr )
+                    state._listEndingObject.push_back( pTarget->getHandle() );
+            }
+            state._listPlayIteration.clear();
         }
-        state._listPlayIteration.clear();
+        while ( state._endingObjectCursor < state._listEndingObject.size() )
+        {
+            GameObject* const pTarget = state.findObjectByHandle( state._listEndingObject[state._endingObjectCursor] ); // 삭제 대기면 찾히지 않는다
+            ++state._endingObjectCursor;
+            if ( pTarget != nullptr )
+                pTarget->endPlay();
+            const bool bRemains = state._endingObjectCursor < state._listEndingObject.size();
+            if ( bRemains && budget.isExhausted() )
+                return false;
+        }
+        state._listEndingObject.clear();
+        state._endingObjectCursor = 0;
+        return true;
     }
 
     void GameObjectManager::setPersistentStartHandler( const Delegate<void( GameObject* )>& handler )
@@ -1435,18 +1473,31 @@ namespace sw
 
     bool GameObjectManager::dispatchPendingBeginPlay()
     {
+        bool bStarted = false;
+        (void)dispatchPendingBeginPlay( FrameTimeBudget{}, bStarted ); // 무제한 예산은 늘 한 번에 끝난다
+        return bStarted;
+    }
+
+    bool GameObjectManager::dispatchPendingBeginPlay( const FrameTimeBudget& budget, bool& outStarted )
+    {
         State& state = *_pState;
-        // 주인이 다시 세운 파생 몸에 읽은 상태를 입힌다. 이 단계 앞의 일(틱 뒤 큐 · 상태 복원)이 몸을 세우고 꾸민 뒤라, 그 꾸미기가 입힌 칸을 덮지 못한다.
-        // 언리얼 리플레이가 스폰한 액터에 스트림 상태를 `PostNetInit` 앞, 스폰 코드가 끝난 뒤에 넣는 자리다.
-        vector<SpawnedChildRegistry::MatchedState> listApply;
-        state._derivedSpawns.takeMatchedStates( listApply );
-        for ( const SpawnedChildRegistry::MatchedState& restored : listApply )
+        if ( state._listProcessingBeginPlay.empty() )
         {
-            GameObject* const pObject = resolveGameObject( restored._object );
-            if ( pObject != nullptr && pObject->isPendingDestroy() == false )
-                ComponentStateCodec::restoreObject( *pObject, restored._state._bytes, restored._state._pRemap );
+            // 주인이 다시 세운 파생 몸에 읽은 상태를 입힌다. 이 단계 앞의 일(틱 뒤 큐 · 상태 복원)이 몸을 세우고 꾸민 뒤라, 그 꾸미기가 입힌 칸을 덮지 못한다.
+            // 언리얼 리플레이가 스폰한 액터에 스트림 상태를 `PostNetInit` 앞, 스폰 코드가 끝난 뒤에 넣는 자리다.
+            state._derivedSpawns.takeMatchedStates( state._listStartingState );
+            for ( const SpawnedChildRegistry::MatchedState& restored : state._listStartingState )
+            {
+                GameObject* const pObject = resolveGameObject( restored._object );
+                if ( pObject != nullptr && pObject->isPendingDestroy() == false )
+                    ComponentStateCodec::restoreObject( *pObject, restored._state._bytes, restored._state._pRemap );
+            }
         }
-        const bool bStarted = state.startPendingComponents( FrameTimeBudget{} );
+        outStarted = state.startPendingComponents( budget ) || outStarted;
+        if ( state._listProcessingBeginPlay.empty() == false )
+            return false;
+        vector<SpawnedChildRegistry::MatchedState> listApply;
+        listApply.swap( state._listStartingState );
         // 시작(onBeginPlay)의 스폰 초기화(시작 자리 · 시작 값 · 빙의)가 입힌 칸을 바꿨으면 그 칸만 다시 입힌다. 읽은 상태가 이긴다.
         // 언리얼 리플레이에서 스폰한 액터도 BeginPlay 뒤에 오는 스트림 값이 스폰 값을 덮는다. 컴포넌트마다 "되살린 것인가" 를 묻게 하지 않는다(28cd5c50e6 에서 지운 깃발).
         vector<uint8> bytesAfter;
@@ -1462,7 +1513,8 @@ namespace sw
             if ( restored._state._pRemap == nullptr ) // 옮긴 id 는 저장 바이트와 달라 견줄 수 없다
                 SW_DEV_CALL( _stateRestore, onDerivedStateRestored( *pObject, restored._state._bytes ) );
         }
-        return bStarted || listApply.empty() == false; // 입힌 상태가 또 파생을 세웠을 수 있다 — 상태 복원은 false 가 될 때까지 부른다
+        outStarted = outStarted || listApply.empty() == false; // 입힌 상태가 또 파생을 세웠을 수 있다 — 상태 복원은 시작한 것이 없을 때까지 부른다
+        return true;
     }
 
     void GameObjectManager::recordSpawnedChildKey( GameObject& derived, const Component& spawner, SpawnedChildKey key )
@@ -1580,24 +1632,44 @@ namespace sw
         _pState->_tickScheduler.getTickRegistry().markAllDirty();
     }
 
-    void GameObjectManager::clear( const ObjectDestructionKey& /*key*/ )
+    void GameObjectManager::clear( const ObjectDestructionKey& key )
+    {
+        (void)clear( key, FrameTimeBudget{} ); // 무제한 예산은 늘 한 번에 끝난다
+    }
+
+    bool GameObjectManager::clear( const ObjectDestructionKey& /*key*/, const FrameTimeBudget& budget )
     {
         State& state = *_pState;
-        state._sceneSubsystems.waitJobs(); // 넘긴 일이 지울 컴포넌트를 읽는다
-        // 프레임 시스템이 먼저다 — 지울 컴포넌트를 가리킬 수 있다. 컴포넌트의 해제는 시스템이 없으면 할 일이 없다.
-        state._frameSystems.clear();
-        // 저장소가 오브젝트를 지우기 전에 미룬 일 · 루트 목록을 버린다 — 지울 오브젝트를 가리킨다.
-        _structuralChangeBuffer.clear();
-        state._transformHierarchy.clear();
-        // 지연 파괴가 도는 목록을 여기서 비우면 그 루프가 풀린 메모리를 읽는다.
-        SW_ASSERT( state._bProcessingDestruction == false );
+        if ( state._bClearing == SW_FALSE )
+        {
+            state._sceneSubsystems.waitJobs(); // 넘긴 일이 지울 컴포넌트를 읽는다
+            // 프레임 시스템이 먼저다 — 지울 컴포넌트를 가리킬 수 있다. 컴포넌트의 해제는 시스템이 없으면 할 일이 없다.
+            state._frameSystems.clear();
+            // 저장소가 오브젝트를 지우기 전에 미룬 일 · 루트 목록을 버린다 — 지울 오브젝트를 가리킨다.
+            _structuralChangeBuffer.clear();
+            state._transformHierarchy.clear();
+            // 지연 파괴가 도는 목록을 여기서 비우면 그 루프가 풀린 메모리를 읽는다.
+            SW_ASSERT( state._bProcessingDestruction == false );
+            state._clearRound = 0;
+            state._bClearing  = SW_TRUE;
+        }
         // 해체 콜백(onDestroy · onEndPlay)이 새 오브젝트를 만들 수 있다(죽을 때 남기는 파편 · 드롭). 한 번만 거두면 그것들이 대기 목록에 남은 채 아래에서
         // 풀이 비워져, 대기 목록 · 이름 색인이 풀린 메모리를 가리켰다. 거둘 것이 없어질 때까지 다시 거둔다(고정점). 언리얼은 월드 정리 중 생성을 막는다 —
         // 여기서는 막지 않고 함께 거둔다(생성 경로마다 실패를 받게 하지 않는다).
-        uint32 round = 0;
+        vector<GameObject*>& listToDestroy = state._listClearingObject;
         for ( ;; )
         {
-            vector<GameObject*> listToDestroy;
+            while ( state._clearingObjectCursor < listToDestroy.size() )
+            {
+                GameObject* const pTarget = listToDestroy[state._clearingObjectCursor];
+                ++state._clearingObjectCursor;
+                if ( pTarget != nullptr )
+                    state._poolGameObject.destroy( pTarget );
+                if ( budget.isExhausted() )
+                    return false;
+            }
+            listToDestroy.clear();
+            state._clearingObjectCursor = 0;
             {
                 unique_lock<spin_lock> lock{ state._mutex };
 
@@ -1612,6 +1684,8 @@ namespace sw
                 state._listProcessingDestroyComponent.clear();
                 state._beginPlayQueue.clear();
                 state.discardStarting();
+                state._listEndingObject.clear();
+                state._endingObjectCursor = 0;
 
                 state._listGameObject.clear();
                 state._listPendingAdd.clear();
@@ -1622,17 +1696,12 @@ namespace sw
             if ( listToDestroy.empty() )
                 break;
             // 해체가 해체를 끝없이 낳는 콘텐츠 결함이다. 남은 것을 두고 풀을 비우면 소멸자 없이 메모리만 놓여 포인터가 매달리므로 멈춘다.
-            if ( round >= kMaxClearRounds )
-                FatalFormat::reportFatalError( "GameObjectManager::clear: teardown callbacks kept creating objects for %# rounds (%# left)", round, listToDestroy.size() );
-            notifyStructureChanged(); // 아래에서 해체한다 — 포인터를 캐시한 쪽이 세대로 알아챈다
-
-            for ( GameObject* pTarget : listToDestroy )
-            {
-                if ( pTarget != nullptr )
-                    state._poolGameObject.destroy( pTarget );
-            }
-            ++round;
+            if ( state._clearRound >= kMaxClearRounds )
+                FatalFormat::reportFatalError( "GameObjectManager::clear: teardown callbacks kept creating objects for %# rounds (%# left)", state._clearRound, listToDestroy.size() );
+            notifyStructureChanged(); // 다음 바퀴의 머리에서 해체한다 — 포인터를 캐시한 쪽이 세대로 알아챈다
+            ++state._clearRound;
         }
+        state._bClearing = SW_FALSE;
 
         {
             unique_lock<spin_lock> lock{ state._mutex };
@@ -1645,6 +1714,7 @@ namespace sw
         // 컴포넌트가 바디 · 등록을 놓았다 — 서비스가 남은 것을 버린다(물리는 빈 씬과 쌓인 시간을 버리고 다음 씬은 처음 쓸 때 새로 만든다).
         state._sceneSubsystems.forEach( []( ISceneSubsystem& service )
         { service.onSceneCleared(); } );
+        return true;
     }
 
     void GameObjectManager::notifySceneLoading( const string_view sourcePath )

@@ -10,6 +10,7 @@
 #include "Core/Math/SecureRandom.h"
 #include "Core/Serialization/ByteReader.h"
 
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -1009,6 +1010,8 @@ namespace sw
         , _mapSavedNameToEntry{}
         , _mapComponentKeyText{}
         , _externalResolver{}
+        , _finishCursor{ 0 }
+        , _finishPass{ FinishPass::Name }
         , _idSpace{ idSpace }
         , _bFinished{ SW_FALSE }
         , _bReferencesResolved{ SW_TRUE }
@@ -1067,72 +1070,110 @@ namespace sw
 
     bool ObjectStateBatch::finish()
     {
-        if ( _bFinished )
-            return _bReferencesResolved;
+        (void)advanceFinish( FrameTimeBudget{} ); // 무제한 예산은 늘 한 번에 끝난다. 이미 끝났거나 버린 배치면 할 일이 없다
+        return _bReferencesResolved;
+    }
+
+    bool ObjectStateBatch::advanceFinish( const FrameTimeBudget& budget )
+    {
         _bFinished = SW_TRUE;
-
-        // 1) 이름. 읽는 동안 다른 오브젝트가 잠시 차지하고 있던 저장된 이름이 이제 비었으면 되찾는다. 플레이 중 이름을 서로 바꾼 오브젝트를
-        //    되돌리면 앞의 것이 뒤의 것 이름을 잠시 차지하고 있어서, 이 단계가 없으면 앞의 것이 영영 `Left_2` 로 남는다. 아직 차지한 오브젝트가 있으면 그대로 둔다.
-        for ( const Entry& entry : _listEntry )
+        while ( _finishPass != FinishPass::Done )
         {
-            GameObject* pObject = entry._pObject;
-            // 상태 읽기는 형제 순서(`_siblingOrder` PROPERTY)를 세터 없이 쓴다(리플렉션 쓰기라 형식으로 막지 못한다). 구조 세대를 여기서 올린다.
-            if ( pObject->getManager() != nullptr )
-                pObject->getMutableManager()->notifyStructureChanged();
-            const bool bSkipRename = pObject->getManager() == nullptr || pObject->isPendingDestroy() || entry._savedName.empty() || pObject->getName() == entry._savedName;
-            if ( bSkipRename )
-                continue;
-            pObject->setName( entry._savedName ); // 아직 다른 오브젝트가 사용 중이면 매니저가 현재 이름(번호)을 그대로 둔다
-        }
-
-        // 2) 부착. 모든 오브젝트가 생긴 뒤라 자식이 부모보다 먼저 읽혔어도 부모를 찾는다.
-        for ( const Entry& entry : _listEntry )
-        {
-            if ( entry._loadedPurpose.has_value() ) // 가리킴 대상으로만 기록한 오브젝트는 읽은 배치가 이미 이었다
-                resolveEntry( entry );
-        }
-
-        // 3) 핸들 PROPERTY. 부착과 같은 규칙으로 저장된 id 를 이 실행의 오브젝트로 옮긴다. 가리키던 오브젝트가 나중에 읽혔어도 찾는다.
-        for ( const Entry& entry : _listEntry )
-        {
-            if ( entry._loadedPurpose.has_value() )
-                _bReferencesResolved = resolveObjectReferences( entry ) && _bReferencesResolved;
-        }
-
-        // 4) 값을 다 읽고 연결했다. 컴포넌트가 값을 에셋으로 바꾼다(`Component::onPostLoad`, 편집 중에도). 부착과 핸들이 해석된 뒤라 그것을 읽어도
-        //    이 실행의 오브젝트다(언리얼의 `PostLoad` 도 패키지의 오브젝트를 모두 읽고 연결한 뒤에 온다). 상태를 읽지 않은 항목(가리킴 대상)은 건너뛴다.
-        for ( const Entry& entry : _listEntry )
-        {
-            if ( entry._loadedPurpose.has_value() == false || entry._pObject->isPendingDestroy() )
-                continue;
-            // 읽은 태그를 색인에 넣는다(비었으면 읽기 전에 이미 뺐다 — `GameObject::clearState`). 정렬 · 유일은 읽기 끝이 세웠다(`TagContainer` 의 `SW_SERIALIZE_POST_READ`).
-            const bool bIndexTags = entry._pObject->getManager() != nullptr && entry._pObject->getTags().getTagCount() != 0;
-            if ( bIndexTags )
-                entry._pObject->getMutableManager()->registerObjectTags( *entry._pObject );
-            for ( Component* pComp : entry._pObject->getComponents() )
+            while ( _finishCursor < _listEntry.size() )
             {
-                if ( pComp == nullptr || pComp->isPendingDestroy() )
-                    continue;
-                GameObjectManager* pManager = entry._pObject->getMutableManager();
-                if ( pManager != nullptr )
-                    pManager->postLoadComponent( *pComp ); // 씬을 짓는 배치 안이면 등록과 함께 배치 끝까지 미룬다
-                else
-                    pComp->dispatchPostLoad();
+                finishEntry( _listEntry[_finishCursor] );
+                ++_finishCursor;
+                if ( budget.isExhausted() )
+                    return false;
+            }
+            _finishCursor = 0;
+            _finishPass   = static_cast<FinishPass>( static_cast<uint8>( _finishPass ) + 1 );
+        }
+        return true;
+    }
+
+    void ObjectStateBatch::finishEntry( const Entry& entry )
+    {
+        const bool bStateLoaded = entry._loadedPurpose.has_value(); // 가리킴 대상으로만 기록한 오브젝트는 읽은 배치가 이미 이었다
+        switch ( _finishPass )
+        {
+            case FinishPass::Name:
+            {
+                restoreEntryName( entry );
+                break;
+            }
+            case FinishPass::Attach:
+            {
+                // 모든 오브젝트가 생긴 뒤라 자식이 부모보다 먼저 읽혔어도 부모를 찾는다.
+                if ( bStateLoaded )
+                    resolveEntry( entry );
+                break;
+            }
+            case FinishPass::Reference:
+            {
+                // 부착과 같은 규칙으로 저장된 id 를 이 실행의 오브젝트로 옮긴다. 가리키던 오브젝트가 나중에 읽혔어도 찾는다.
+                if ( bStateLoaded )
+                    _bReferencesResolved = resolveObjectReferences( entry ) && _bReferencesResolved;
+                break;
+            }
+            case FinishPass::PostLoad:
+            {
+                if ( bStateLoaded )
+                    postLoadEntry( entry );
+                break;
+            }
+            case FinishPass::Validate:
+            {
+                // 결과는 `SceneValidationIssuesSubsystem` 로 간다(맵 검사, `ReflectionValidation`). 값을 고치거나 로드를 멈추지 않는다.
+                // 씬 밖 매니저(복원 검증 · 프리팹 원형 · 기본값 견본)는 건너뛴다. 결과 표는 그 매니저와 함께 버려지고, 같은 상태를 받는 산 오브젝트의 배치가
+                // 다시 검증한다 — 남기면 같은 경고가 두 번 찍히고 복원마다 검증을 두 번 돈다.
+                const GameObjectManager* pManager       = entry._pObject->getManager();
+                const bool               bScratchObject = pManager != nullptr && pManager->isTransient();
+                const bool               bValidate      = bStateLoaded && entry._pObject->isPendingDestroy() == false && bScratchObject == false;
+                if ( bValidate )
+                    (void)ObjectValidation::reportGameObject( *entry._pObject, true );
+                break;
+            }
+            case FinishPass::Done:
+            {
+                break;
             }
         }
+    }
 
-        // 5) 읽은 값을 검증한다(`ReflectionValidation`). 결과는 `SceneValidationIssuesSubsystem` 로 간다(맵 검사). 값을 고치거나 로드를 멈추지 않는다.
-        //    씬 밖 매니저(복원 검증 · 프리팹 원형 · 기본값 견본)는 건너뛴다. 결과 표는 그 매니저와 함께 버려지고, 같은 상태를 받는 산 오브젝트의 배치가
-        //    다시 검증한다 — 남기면 같은 경고가 두 번 찍히고 복원마다 검증을 두 번 돈다.
-        for ( const Entry& entry : _listEntry )
+    void ObjectStateBatch::restoreEntryName( const Entry& entry )
+    {
+        // 읽는 동안 다른 오브젝트가 잠시 차지하고 있던 저장된 이름이 이제 비었으면 되찾는다. 플레이 중 이름을 서로 바꾼 오브젝트를 되돌리면 앞의 것이 뒤의 것 이름을
+        // 잠시 차지하고 있어서, 이 단계가 없으면 앞의 것이 영영 `Left_2` 로 남는다. 아직 차지한 오브젝트가 있으면 그대로 둔다.
+        GameObject* pObject = entry._pObject;
+        // 상태 읽기는 형제 순서(`_siblingOrder` PROPERTY)를 세터 없이 쓴다(리플렉션 쓰기라 형식으로 막지 못한다). 구조 세대를 여기서 올린다.
+        if ( pObject->getManager() != nullptr )
+            pObject->getMutableManager()->notifyStructureChanged();
+        const bool bSkipRename = pObject->getManager() == nullptr || pObject->isPendingDestroy() || entry._savedName.empty() || pObject->getName() == entry._savedName;
+        if ( bSkipRename == false )
+            pObject->setName( entry._savedName ); // 아직 다른 오브젝트가 사용 중이면 매니저가 현재 이름(번호)을 그대로 둔다
+    }
+
+    void ObjectStateBatch::postLoadEntry( const Entry& entry )
+    {
+        // 값을 다 읽고 연결했다. 컴포넌트가 값을 에셋으로 바꾼다(`Component::onPostLoad`, 편집 중에도). 부착과 핸들이 해석된 뒤라 그것을 읽어도
+        // 이 실행의 오브젝트다(언리얼의 `PostLoad` 도 패키지의 오브젝트를 모두 읽고 연결한 뒤에 온다).
+        if ( entry._pObject->isPendingDestroy() )
+            return;
+        // 읽은 태그를 색인에 넣는다(비었으면 읽기 전에 이미 뺐다 — `GameObject::clearState`). 정렬 · 유일은 읽기 끝이 세웠다(`TagContainer` 의 `SW_SERIALIZE_POST_READ`).
+        const bool bIndexTags = entry._pObject->getManager() != nullptr && entry._pObject->getTags().getTagCount() != 0;
+        if ( bIndexTags )
+            entry._pObject->getMutableManager()->registerObjectTags( *entry._pObject );
+        for ( Component* pComp : entry._pObject->getComponents() )
         {
-            const GameObjectManager* pManager       = entry._pObject->getManager();
-            const bool               bScratchObject = pManager != nullptr && pManager->isTransient();
-            const bool               bValidate      = entry._loadedPurpose.has_value() && entry._pObject->isPendingDestroy() == false && bScratchObject == false;
-            if ( bValidate )
-                (void)ObjectValidation::reportGameObject( *entry._pObject, true );
+            if ( pComp == nullptr || pComp->isPendingDestroy() )
+                continue;
+            GameObjectManager* pManager = entry._pObject->getMutableManager();
+            if ( pManager != nullptr )
+                pManager->postLoadComponent( *pComp ); // 씬을 짓는 배치 안이면 등록과 함께 배치 끝까지 미룬다
+            else
+                pComp->dispatchPostLoad();
         }
-        return _bReferencesResolved;
     }
 
     void ObjectStateBatch::finishLive()

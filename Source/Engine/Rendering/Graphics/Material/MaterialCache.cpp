@@ -566,7 +566,7 @@ namespace sw
         {
             (void)reload( assetID ); // 실패는 다시 로드가 남기고 이전 판을 그린다
         }
-        if ( _impl->_pendingCount.load( std::memory_order_acquire ) == 0 && _impl->_listLayoutWait.empty() )
+        if ( hasPendingInitialize() == false )
             return;
 
         // 호출처는 모두 게임 스레드다(엔진 프레임 · 초상 스튜디오 · 프로브 베이커) — 다른 스레드가 쥐었으면 구간이 오류로 멈춘다.
@@ -634,6 +634,11 @@ namespace sw
             _impl->_listPendingKey.insert( _impl->_listPendingKey.begin(), listKey.begin() + static_cast<std::ptrdiff_t>( processed ), listKey.end() );
             _impl->_pendingCount.store( static_cast<uint32>( _impl->_listPendingKey.size() ), std::memory_order_release );
         }
+    }
+
+    bool MaterialCache::hasPendingInitialize() const
+    {
+        return _impl->_pendingCount.load( std::memory_order_acquire ) != 0 || _impl->_listLayoutWait.empty() == false;
     }
 
     bool MaterialCache::isCached( string_view relativePath ) const

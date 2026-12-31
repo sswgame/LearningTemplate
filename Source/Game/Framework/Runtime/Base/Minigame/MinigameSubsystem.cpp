@@ -360,7 +360,8 @@ namespace sw
         return true;
     }
 
-    bool MinigameSubsystem::requestScene( const string& scenePath, const Delegate<void( Scene* pScene )>& onLoaded, uint32 sessionTravel, const Delegate<void( Scene& scene )>& onActivated )
+    bool MinigameSubsystem::requestScene( const string& scenePath, const Delegate<void( Scene* pScene )>& onLoaded, uint32 sessionTravel,
+                                          const Delegate<bool( Scene& scene, const FrameTimeBudget& budget )>& onActivated )
     {
         // 받아들임 알림은 요청 안에서 동기로 온다 — 그동안만 이 흐름의 요청으로 표시해 장치 밖 이동으로 보지 않게 한다.
         _bRequestingScene   = SW_TRUE;
@@ -370,7 +371,7 @@ namespace sw
     }
 
     bool MinigameSubsystem::requestAwaitedScene( const string& scenePath, void ( MinigameSubsystem::*pHandler )( Scene* pScene ), const Delegate<void( Scene* pScene )>& onLoaded, uint32 sessionTravel,
-                                                 const Delegate<void( Scene& scene )>& onActivated )
+                                                 const Delegate<bool( Scene& scene, const FrameTimeBudget& budget )>& onActivated )
     {
         // 로드마다 번호가 다르다 — 장치 밖 이동에 밀려난 로드의 끝(nullptr)이 그 뒤에 맡긴 로드의 것으로 오인되지 않게 한다.
         // 멤버 함수 포인터와 델리게이트를 값으로 캡처하면 인라인 버퍼(40 B)를 넘어 한 묶음을 공유한다.
@@ -705,7 +706,7 @@ namespace sw
     }
 
     bool MinigameSubsystem::travelToSavedMinigame( vector<MinigameSavedFrame> listFrame, const string& scenePath, const Delegate<void( Scene* pScene )>& onLoaded, uint32 sessionTravel,
-                                                   const Delegate<void( Scene& scene )>& onActivated )
+                                                   const Delegate<bool( Scene& scene, const FrameTimeBudget& budget )>& onActivated )
     {
         SW_ASSERT( listFrame.empty() == false );
         if ( rejectIfLoadPending( "load" ) )
@@ -1060,17 +1061,37 @@ namespace sw
         discardTop(); // 바탕 씬이 그대로 섰다 — 덮였던 미니게임을 다시 켠다
     }
 
-    void MinigameSubsystem::restoreReturnScene( Scene& scene )
+    const MinigameSuspendedScene* MinigameSubsystem::findReturningScene() const
     {
-        const MinigameSuspendedScene* const pSuspended = _pReturning != nullptr ? std::get_if<MinigameSuspendedScene>( &_pReturning->_frame._returnPoint ) : nullptr;
+        return _pReturning != nullptr ? std::get_if<MinigameSuspendedScene>( &_pReturning->_frame._returnPoint ) : nullptr;
+    }
+
+    bool MinigameSubsystem::restoreReturnScene( Scene& scene, const FrameTimeBudget& budget )
+    {
+        // 하던 복원을 먼저 잇는다 — 나누는 사이 나가기가 물렸어도(장치 밖 이동) 반쯤 선 씬으로 두지 않고 끝까지 세운다.
+        StateRestoreProgress progress = _owner.advanceRestore( budget );
+        if ( progress == StateRestoreProgress::None )
+        {
+            const MinigameSuspendedScene* const pSuspended = findReturningScene();
+            if ( pSuspended == nullptr )
+                return true; // 물린 나가기(장치 밖 이동이 같은 씬을 열었다)이거나 입구 씬이다 — 연 그대로 시작한다
+            // 세이브 불러오기와 같은 길이다 — 찍은 씬이 활성이 된 자리에서 같은 목적의 봉투를 읽는다(`SaveGameSubsystem::restoreLoadedScene`).
+            // 세이브에서 되살린 칸은 이 실행에서 찍은 스냅숏이 없다 — 세이브 목적의 봉투로 되살린다.
+            if ( pSuspended->_snapshot.empty() )
+                _owner.beginRestore( SerializePurpose::SaveGame, pSuspended->_saveSnapshot );
+            else
+                _owner.beginRestore( SerializePurpose::Snapshot, pSuspended->_snapshot );
+            progress = _owner.advanceRestore( budget );
+        }
+        if ( progress == StateRestoreProgress::InProgress )
+            return false;
+        const MinigameSuspendedScene* const pSuspended = findReturningScene();
         if ( pSuspended == nullptr )
-            return; // 물린 나가기(장치 밖 이동이 같은 씬을 열었다)이거나 입구 씬이다 — 연 그대로 시작한다
-        // 세이브 불러오기와 같은 길이다 — 찍은 씬이 활성이 된 자리에서 같은 목적의 봉투를 읽는다(`SaveGameSubsystem::restoreLoadedScene`).
-        // 세이브에서 되살린 칸은 이 실행에서 찍은 스냅숏이 없다 — 세이브 목적의 봉투로 되살린다.
-        _pReturning->_bRestored = pSuspended->_snapshot.empty() ? _owner.restoreSnapshot( SerializePurpose::SaveGame, pSuspended->_saveSnapshot, nullptr )
-                                                                : _owner.restoreSnapshot( SerializePurpose::Snapshot, pSuspended->_snapshot, nullptr );
+            return true;
+        _pReturning->_bRestored = progress == StateRestoreProgress::Restored;
         if ( _pReturning->_bRestored && pSuspended->_bServerWorld == SW_TRUE )
             scene.getObjectManager()->getSubsystem<SceneNetContextSubsystem>().markServerWorld();
+        return true;
     }
 
     void MinigameSubsystem::onReturnLoaded( Scene* pScene )

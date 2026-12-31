@@ -18,6 +18,7 @@ namespace sw
 {
     struct GameSettings;
 
+    class FrameTimeBudget;
     class ILoadingScreen;
     class SaveBlockList;
     class Scene;
@@ -46,8 +47,9 @@ namespace sw
         /**
          * @brief 맡긴 씬이 활성이 된 자리에서 부르는 함수입니다 — 문서 내용이 시작하기 앞이라(`SceneSubsystem::onSceneActivated`) 그 내용을 갈아 끼우는 쪽(스냅숏 복원)이 쓴다.
          * @details 끝 알림(`SceneLoadedFunction`)에서 갈아 끼우면 문서 내용이 한 번 시작해 한 프레임 돈 뒤 지워지고 되살린 내용이 또 시작한다. 결과는 맡긴 쪽이 적어 두고 끝 알림에서 알린다.
+         *          다 했으면 true 다. 시작한 예산이 닳아 일이 남았으면 false 이고 다음 프레임에 같은 씬으로 다시 불린다.
          */
-        using SceneActivatedFunction = Delegate<void( Scene& scene )>;
+        using SceneActivatedFunction = Delegate<bool( Scene& scene, const FrameTimeBudget& budget )>;
 
         /**
          * @brief @p settings 는 게임 인스턴스의 gamesettings 이고 이 서브시스템보다 오래 산다. 화면 전환 · 로딩 화면은 같은 게임 범위의 형제다(먼저 선다). 로딩 화면은 없을 수 있다(전용 서버 — `IGameInstanceClientExtension` 이 없다).
@@ -146,7 +148,8 @@ namespace sw
             Subscription            _saveBlock;       ///< 로드가 끝날 때까지 세이브를 막는다 — 반쯤 선 씬 · 옛 씬을 새 씬 이름으로 쓰지 않게 한다(목록에서 빠지면 풀린다)
             uint32                  _sessionTravel{}; ///< 이 로드가 닫을 플레이어의 이동(`kGameplayTravel` 이면 없음)
             SceneLoadedFunction     _onLoaded;        ///< 끝을 받을 함수(`requestSceneLoad`) — 묶이지 않았으면 이벤트만 낸다
-            SceneActivatedFunction  _onActivated;     ///< 활성이 된 자리에서 내용을 갈아 끼울 함수(`requestSceneLoad`) — 묶이지 않았으면 문서 내용 그대로다
+            SceneActivatedFunction  _onActivated;     ///< 활성이 된 자리에서 내용을 갈아 끼울 함수(`requestSceneLoad`) — 묶이지 않았거나 다 갈아 끼웠으면 비었다
+            uint64                  _lastSceneSerial; ///< 맡길 때 이미 올라 있던 마지막 씬의 핸들 번호다. 활성화가 여러 프레임에 걸치므로, 그 도중에 맡긴 같은 경로의 요청을 앞 씬에 부르지 않게 견준다
         };
 
         /**
@@ -156,8 +159,8 @@ namespace sw
         [[nodiscard]] bool requestLoadScene( const string& scenePath, const utf8* pWhich, uint32 sessionTravel );
         /** @brief 씬 로드 받아들임 알림입니다. 게임 이동(`SceneLoadType::Travel`)이면 대기 목록에 넣고 로딩 화면을 띄웁니다. */
         void onSceneLoadRequested( const string& scenePath, SceneLoadType type, const TaskFuture<SceneHandle>& future );
-        /** @brief 씬이 활성이 됐다는 알림입니다 — 이 활성화가 답인 맡긴 로드(같은 경로 · 아직 답이 없다)의 내용 갈아 끼우기를 맡긴 순서로 부릅니다. */
-        void onSceneActivated( Scene& scene );
+        /** @brief 씬이 활성이 됐다는 알림입니다 — 이 활성화가 답인 맡긴 로드(같은 경로 · 이 씬보다 먼저 맡겼다 · 아직 답이 없다)의 내용 갈아 끼우기를 맡긴 순서로 부릅니다. 남았으면 @p outPending 을 켭니다. */
+        void onSceneActivated( Scene& scene, const FrameTimeBudget& budget, bool& outPending );
         /** @brief 활성 씬 @p scenePath 가 타이틀 씬이면 세이브를 막고, 아니면 풉니다 — 타이틀은 게임 진행이 아니라 저장하면 이어 하기가 타이틀을 연다. */
         void updateTitleSaveBlock( const string& scenePath );
         /** @brief 하던 진행을 잊게 합니다 — 타이틀로 · 시작이 부른다(`AutosaveController::beginNewGame`). */

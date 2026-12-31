@@ -9,6 +9,7 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
@@ -96,10 +97,10 @@ namespace sw
             SW_DECLARE_STATE_IO();
         };
 
-        /** @brief 검증을 지난 스냅샷을 채우기 전에 씬을 비웁니다(프레임 밖). */
+        /** @brief 검증을 지난 스냅샷을 채우기 전에 씬을, 풀어 본 뒤에 검증 매니저를 비웁니다(프레임 밖). 다 비웠으면 true 입니다. */
         struct SnapshotSceneDestruction : private PassKeyAccess<ObjectDestructionKey>
         {
-            static void run( GameObjectManager& manager ) { manager.clear( makeKey() ); }
+            [[nodiscard]] static bool run( GameObjectManager& manager, const FrameTimeBudget& budget ) { return manager.clear( makeKey(), budget ); }
         };
 
         struct GameStateSnapshotInternal
@@ -462,10 +463,527 @@ namespace sw
 
     } // namespace
 
+    /**
+     * @brief 씬 섹션을 오브젝트 매니저 하나에 오브젝트마다 나눠 만들고 읽는 읽기입니다.
+     * @details 매니저를 비우지 않는다 — 검증은 분리된 매니저에, 교체는 부르는 쪽이 비운 활성 매니저에 푼다. 바이트와 매니저는 다 읽을 때까지 살아 있어야 한다.
+     */
+    struct GameStateSnapshot::ObjectRead
+    {
+        ByteReader                    _reader;
+        ObjectStateBatch              _batch;
+        vector<RestoredState>         _listState;   ///< 오브젝트마다 실린 컴포넌트 상태 — 모두 선 뒤 부르는 쪽이 돌려준다(`ComponentStateCodec::restoreObject`)
+        unordered_map<uint64, uint64> _mapObjectID; ///< 저장된 오브젝트 id → 다시 만든 오브젝트 id(복원하면 같은 값 — 씬 몫의 파일 id 를 다시 붙인다)
+        GameObjectManager&            _manager;
+        uint32                        _count;       ///< 섹션이 말한 오브젝트 수
+        uint32                        _objectIndex; ///< 다음에 읽을 차례
+        SerializePurpose              _purpose;
+        GameObjectFormat              _format;
+        uint8                         _bFailed : 1; ///< 하나라도 읽거나 잇지 못했다. 나머지는 읽지 않는다
+
+        ObjectRead( SerializePurpose purpose, const vector<uint8>& bytes, GameObjectFormat format, GameObjectManager& manager )
+            : _reader{ bytes.data(), bytes.size() }
+            , _batch{ format == GameObjectFormat::RestoreIdentity ? ObjectIDSpace::Live : ObjectIDSpace::Saved }
+            , _listState{}
+            , _mapObjectID{}
+            , _manager{ manager }
+            , _count{ _reader.readUint32() }
+            , _objectIndex{ 0 }
+            , _purpose{ purpose }
+            , _format{ format }
+            , _bFailed{ SW_FALSE }
+        {
+            if ( _reader.hasFailed() )
+                _bFailed = SW_TRUE;
+            // 파일이 말한 개수를 그대로 잡아 두지 않는다. 오브젝트 하나는 적어도 길이 4바이트를
+            // 쓰므로, 남은 바이트 / 4 보다 많은 오브젝트는 어떤 스냅샷에도 있을 수 없다. 읽기는
+            // 잘린 데이터에서 어차피 멈추지만, 그 전에 이 `reserve` 가 먼저 터진다. `count` 가
+            // 40억이면 이 한 줄이 수십 기가를 요구한다. `SceneDocument::readBinary` 가 같은 이유로
+            // 같은 계산을 한다.
+            constexpr size_t kMinBytesPerObject  = sizeof( uint32 );
+            const size_t     maxPossibleObject   = _reader.getRemainingByteCount() / kMinBytesPerObject;
+            const size_t     reservedObjectCount = MathUtil::min( static_cast<size_t>( _count ), maxPossibleObject );
+            _mapObjectID.reserve( reservedObjectCount ); // 오브젝트마다 맵 칸을 늘리며 다시 해시하지 않는다
+            _listState.reserve( reservedObjectCount );
+        }
+        /** @brief 다 잇지 못한 채 버려지면(활성 씬이 바뀜 · 인스턴스가 내려감) 배치도 버립니다. 다 이은 배치에는 할 일이 없습니다. */
+        ~ObjectRead() { _batch.abandon(); }
+
+        ObjectRead( const ObjectRead& )            = delete;
+        ObjectRead& operator=( const ObjectRead& ) = delete;
+
+        /** @brief 시작한 @p budget 이 닳을 때까지 읽고 잇습니다. 다 했거나 졌으면 true 이고(`_bFailed` 를 본다) 남았으면 false 입니다. */
+        [[nodiscard]] bool advance( const FrameTimeBudget& budget )
+        {
+            // 모든 게임오브젝트를 만들고 읽은 뒤에 묶음이 계층을 한 번에 잇는다.
+            // 같은 프로세스의 스냅샷이면 원래 id 로 만들고 컴포넌트 id 도 복원한다.
+            // 부착은 상태의 부착 필드(부모의 id 와 컴포넌트 키)로 잇는다. 부모 이름으로 찾아 부모의 primary 에 붙이면
+            // 부모보다 먼저 읽힌 소켓 자식(손에 든 무기)이 몸통으로 옮겨 가므로 깨진다.
+            // 다른 실행의 세이브는 id 를 복원하지 않고, 스트림에 적힌 그때의 id 로 묶음 안에서 부모를 찾는다.
+            // 하나라도 못 읽으면 실패다. 읽기를 멈추고도 이어 가면 검증이 지나가 활성 씬이 못 읽은 오브젝트부터 뒤가 사라진 채 교체된다.
+            while ( _bFailed == SW_FALSE && _objectIndex < _count )
+            {
+                if ( readObject() )
+                    ++_objectIndex;
+                else
+                    _bFailed = SW_TRUE;
+                if ( budget.isExhausted() )
+                    return false;
+            }
+            // 씬 계층 구조(부모와 소켓)를 한 번에 잇는다. 자식이 부모보다 먼저 읽혔어도 부모를 찾을 수 있다.
+            // 옮기지 못한 핸들 PROPERTY(다른 실행의 세이브)는 로드 오류다 — 비우고 이어 가면 값이 조용히 사라진다.
+            if ( _batch.advanceFinish( budget ) == false )
+                return false;
+            if ( _batch.finish() == false )
+                _bFailed = SW_TRUE;
+
+            // 복원된 모든 오브젝트의 월드 매트릭스를 강제로 동기화한다.
+            _manager.flushSceneTransforms();
+            if ( _bFailed == SW_TRUE )
+                SW_LOG_ERROR_ID( "GameStateSnapshot.SceneRestoreStoppedAfter", "Scene restore stopped after %# of %# objects", _objectIndex, _count );
+            return true;
+        }
+
+    private:
+        /** @brief 오브젝트 하나를 만들고 정체 · 반사 상태 · 컴포넌트 상태를 읽습니다. 못 읽으면 까닭을 남기고 false 입니다. */
+        [[nodiscard]] bool readObject()
+        {
+            const bool     bRestoreIdentity = _format == GameObjectFormat::RestoreIdentity;
+            ObjectIdentity identity;
+            // 오브젝트 직렬화기는 바이트 자리를 받아 읽은 수를 돌려준다 — 지금 자리를 넘기고 읽은 만큼 건너뛴다.
+            const size_t identityBytes = ObjectStateSerializer::readIdentity( _reader.readView( 0 ), _reader.getRemainingByteCount(), identity );
+            if ( identityBytes == 0 )
+            {
+                SW_LOG_ERROR_ID( "GameStateSnapshot.FailedReadObjectIdentity", "Failed to read object identity at index %#", _objectIndex );
+                return false;
+            }
+            (void)_reader.readView( identityBytes ); // 위에서 읽은 만큼 건너뛴다
+
+            GameObject* const pSavedObject = bRestoreIdentity ? _manager.createGameObjectWithID( hashed_string( GameObject::kDefaultName ), identity._objectID )
+                                                              : _manager.createGameObject( hashed_string( GameObject::kDefaultName ) );
+            ObjectLoadContext context{ _purpose, bRestoreIdentity ? &identity : nullptr };
+            context._pBatch        = &_batch;
+            context._savedID       = identity._objectID;
+            const size_t readBytes = ObjectStateSerializer::load( pSavedObject, _reader.readView( 0 ), _reader.getRemainingByteCount(), context );
+            if ( readBytes == 0 )
+            {
+                SW_LOG_ERROR_ID( "GameStateSnapshot.FailedLoadBinaryObject", "Failed to load binary object state at index %#", _objectIndex );
+                _manager.destroyGameObject( pSavedObject ); // 읽지 못한 자리에 빈 오브젝트를 남기지 않는다.
+                return false;
+            }
+            _mapObjectID[identity._objectID] = pSavedObject->getObjectID();
+            (void)_reader.readView( readBytes ); // 읽은 만큼 건너뛴다 — 넘치면 아래 `hasFailed` 가 본다
+            vector<uint8> state = _reader.readByteVector();
+            if ( _reader.hasFailed() )
+            {
+                SW_LOG_ERROR_ID( "GameStateSnapshot.FailedReadComponentStates", "Failed to read component states at index %#", _objectIndex );
+                return false;
+            }
+            if ( state.empty() == false )
+                _listState.push_back( RestoredState{ pSavedObject->getObjectID(), std::move( state ) } );
+            return true;
+        }
+    };
+
+    /**
+     * @brief 봉투 읽기 하나의 진행입니다. 한 번에 읽기(`readEnvelope`)와 나눠 읽기(`advanceRestore`)가 같은 단계를 돕니다.
+     * @details 두 단계다. 검증(`RestoreStep::Replace` 앞)은 분리된 사본에 풀어 보고, 교체는 검증을 지난 봉투만 씬을 비우고 채운다. 같은 바이트 · 같은 코드라 교체에서 지는 것은 검증이 못 본 결함이다 — 씬이 깨졌다고 알린다.
+     *          구간 `GT.Game.restore.*` 은 허브 복귀(미니게임 나오기)의 복원 봉우리를 검증 · 교체 · 상태 · 시작으로 가른다.
+     */
+    struct GameStateSnapshot::RestoreProgress
+    {
+        GameStateSnapshotInternal::Header _header;
+        ScenePart                         _scenePart;
+        vector<uint8>                     _sceneBytes;    ///< 씬 섹션(없으면 씬 없이 찍은 봉투)
+        vector<uint8>                     _stateBytes;    ///< 파생의 리플렉션 상태 섹션
+        unique_ptr<GameObjectManager>     _pProbeManager; ///< 씬 섹션을 풀어 보는 분리된 매니저
+        unique_ptr<ObjectRead>            _pObjectRead;   ///< 지금 읽는 씬 오브젝트. 매니저를 빌리므로 `_pProbeManager` 보다 먼저 진다
+        vector<RestoredState>             _listState;     ///< 활성 씬에 다시 선 오브젝트에 돌려줄 컴포넌트 상태
+        unordered_map<uint64, uint64>     _mapObjectID;   ///< 찍은 오브젝트 id → 이번 id
+        shared_ptr<ObjectIDRemap>         _pRemap;        ///< 다른 실행의 세이브면 컴포넌트 상태 바이트의 id 를 옮길 표
+        const TypeInfo*                   _pStateType;
+        void*                             _pStateInstance;
+        Scene*                            _pPartScene;  ///< 씬 몫을 얹은 활성 씬. 활성 씬이 바뀌면 잇지 않는다(`findRestorePurpose`)
+        size_t                            _stateCursor; ///< 다음에 돌려줄 `_listState` 자리
+        uint64                            _sceneSerial; ///< 시작할 때 활성 씬의 핸들 번호(씬이 없으면 0)
+        optional<SnapshotRestoreFailure>  _failure;     ///< 졌으면 그 까닭
+        SerializePurpose                  _purpose;
+        RestoreStep                       _step;
+        uint8                             _bSameProcess : 1; ///< 이 실행이 찍은 봉투다. 원래 id 를 되살린다
+        uint8                             _bDispatching : 1; ///< 시작 바퀴 하나를 도는 중이다. 대기 오브젝트 병합은 바퀴 머리에서만 한다
+        uint8                             _bStarted     : 1; ///< 이번 시작 바퀴가 하나라도 시작했다. 그러면 한 바퀴 더 돈다
+
+        RestoreProgress( SerializePurpose purpose, const TypeInfo* pStateType, void* pStateInstance )
+            : _header{}
+            , _scenePart{}
+            , _sceneBytes{}
+            , _stateBytes{}
+            , _pProbeManager{}
+            , _pObjectRead{}
+            , _listState{}
+            , _mapObjectID{}
+            , _pRemap{}
+            , _pStateType{ pStateType }
+            , _pStateInstance{ pStateInstance }
+            , _pPartScene{ nullptr }
+            , _stateCursor{ 0 }
+            , _sceneSerial{ findActiveSceneSerial() }
+            , _failure{}
+            , _purpose{ purpose }
+            , _step{ RestoreStep::ProbeObjects }
+            , _bSameProcess{ SW_FALSE }
+            , _bDispatching{ SW_FALSE }
+            , _bStarted{ SW_FALSE }
+        {
+        }
+
+        /** @brief 활성 씬의 핸들 번호입니다. 씬이 없으면 0 입니다. */
+        static uint64 findActiveSceneSerial()
+        {
+            const Scene* const pScene = game::ActiveSceneUtil::findActiveScene();
+            return pScene != nullptr ? pScene->getHandleSerial() : 0;
+        }
+
+        /** @brief 봉투의 머리와 섹션을 모두 읽습니다. 못 읽었거나 지금 씬 · 콘텐츠와 맞지 않으면 바로 졌다고 적습니다. */
+        void open( const void* pInBuffer, uint32 size )
+        {
+            if ( readSections( pInBuffer, size ) == false )
+                fail( SnapshotRestoreFailure::Rejected );
+        }
+
+        /** @brief 시작한 @p budget 이 닳을 때까지 단계를 돕니다. 끝났거나 졌으면 true 입니다(`_failure` 를 본다). */
+        [[nodiscard]] bool advance( const FrameTimeBudget& budget )
+        {
+            while ( _step != RestoreStep::Done )
+            {
+                if ( advanceStep( budget ) == false )
+                    return false;
+                if ( _step != RestoreStep::Done && budget.isExhausted() )
+                    return false;
+            }
+            return true;
+        }
+
+    private:
+        void fail( SnapshotRestoreFailure failure )
+        {
+            _failure = failure;
+            _step    = RestoreStep::Done;
+        }
+
+        bool hasReflectedState() const { return _stateBytes.empty() == false && _pStateType != nullptr && _pStateInstance != nullptr; }
+
+        /** @brief 섹션 셋(씬 오브젝트 · 파생의 리플렉션 상태 · 씬 몫)을 모두 읽습니다. 푸는 것은 그 뒤다 — 끝이 잘린 봉투가 씬을 비운 뒤에 지지 않게 한다. */
+        [[nodiscard]] bool readSections( const void* pInBuffer, uint32 size )
+        {
+            Archive arch( static_cast<const uint8*>( pInBuffer ), size );
+            if ( GameStateSnapshotInternal::readHeader( pInBuffer, size, arch, _header ) == false )
+                return false;
+            if ( GameStateSnapshotInternal::validateContent( _header._contentText ) == false ||
+                 GameStateSnapshotInternal::validateScene( _header._sceneID, findActiveSceneID() ) == false )
+                return false;
+            _bSameProcess = _header._processToken == ObjectStateSerializer::getProcessToken() ? SW_TRUE : SW_FALSE;
+
+            vector<uint8> bytesScenePart;
+            const bool    bSectionsRead = arch.readSection( _sceneBytes ) && arch.readSection( _stateBytes ) && arch.readSection( bytesScenePart ) && arch.isError() == false;
+            if ( bSectionsRead == false )
+                return false;
+            if ( bytesScenePart.empty() || GameStateSnapshotInternal::read( bytesScenePart, _scenePart ) )
+                return true;
+            SW_LOG_ERROR_ID( "GameStateSnapshot.ScenePartNotRead", "State snapshot scene part (file ids, streaming cells) could not be read - the save is not used" );
+            return false;
+        }
+
+        /** @brief 지금 단계를 잇습니다. 다 했으면 다음 단계로 옮기고 true, 예산이 닳아 남았으면 false 입니다. */
+        [[nodiscard]] bool advanceStep( const FrameTimeBudget& budget )
+        {
+            switch ( _step )
+            {
+                case RestoreStep::ProbeObjects:
+                {
+                    return probeObjects( budget );
+                }
+                case RestoreStep::ReleaseProbe:
+                {
+                    return releaseProbe( budget );
+                }
+                case RestoreStep::ProbeState:
+                {
+                    probeState();
+                    break;
+                }
+                case RestoreStep::Replace:
+                {
+                    replaceScene();
+                    break;
+                }
+                case RestoreStep::Objects:
+                {
+                    return readObjects( budget );
+                }
+                case RestoreStep::ScenePart:
+                {
+                    applyScenePart();
+                    break;
+                }
+                case RestoreStep::ReflectedState:
+                {
+                    readReflectedState();
+                    break;
+                }
+                case RestoreStep::ComponentStates:
+                {
+                    return restoreComponentStates( budget );
+                }
+                case RestoreStep::HeldContent:
+                {
+                    restoreHeldContent();
+                    break;
+                }
+                case RestoreStep::BeginPlay:
+                {
+                    return beginPlay( budget );
+                }
+                case RestoreStep::Derived:
+                {
+                    if ( _pPartScene != nullptr )
+                        GameStateSnapshotInternal::mapDerived( *_pPartScene->getObjectManager(), _scenePart._listDerived, _mapObjectID );
+                    _step = RestoreStep::Done;
+                    break;
+                }
+                case RestoreStep::Done:
+                {
+                    break;
+                }
+            }
+            return true;
+        }
+
+        [[nodiscard]] bool probeObjects( const FrameTimeBudget& budget )
+        {
+            if ( _sceneBytes.empty() )
+            {
+                _step = RestoreStep::ProbeState;
+                return true;
+            }
+            // 분리된 매니저 — 같은 엔진 서비스를 받되 활성 씬과 오브젝트를 나누지 않는다(프리팹 원형이 쓰는 손수 만든 매니저와 같다). 풀어 본 것은 다음 단계가 버린다.
+            SW_PROFILE_SCOPE( "GT.Game.restore.probe" );
+            // 씬 밖 매니저(훅 없음)라 풀어 본 오브젝트의 등록 · 로드 뒤 처리 훅(메시 · 머티리얼 요청, 물리 · 내비 등록)을 부르지 않는다 — 버릴 사본이 그 일을 두 번 하게 하지 않는다.
+            // 하위 구간은 짓기(씬 서브시스템 생성 · 시작) · 풀기 · 버리기를 가른다. 매니저는 오브젝트 풀 · id 표를 매니저마다 들어 산 매니저로 옮기지 못한다(`GameObjectManager::State`).
+            if ( _pProbeManager == nullptr )
+            {
+                SW_PROFILE_SCOPE( "GT.Game.restore.probe.manager" );
+                GameObjectManager* const pLiveManager = game::ActiveSceneUtil::findActiveObjectManager();
+                if ( pLiveManager == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "GameStateSnapshot.NoActiveSceneForObjects", "State snapshot carries scene objects but there is no active scene to restore them into" );
+                    fail( SnapshotRestoreFailure::Rejected );
+                    return true;
+                }
+                _pProbeManager = make_unique<GameObjectManager>( pLiveManager->getSceneEngineSubsystems(), GameObjectManager::TransientTag{} );
+                _pObjectRead   = makeObjectRead( *_pProbeManager );
+                if ( budget.isExhausted() )
+                    return false;
+            }
+            SW_PROFILE_SCOPE( "GT.Game.restore.probe.read" );
+            if ( _pObjectRead->advance( budget ) == false )
+                return false;
+            _step = RestoreStep::ReleaseProbe;
+            return true;
+        }
+
+        [[nodiscard]] bool releaseProbe( const FrameTimeBudget& budget )
+        {
+            SW_PROFILE_SCOPE( "GT.Game.restore.probe" );
+            SW_PROFILE_SCOPE( "GT.Game.restore.probe.release" );
+            if ( SnapshotSceneDestruction::run( *_pProbeManager, budget ) == false )
+                return false;
+            const bool bProbeFailed = _pObjectRead->_bFailed == SW_TRUE;
+            _pObjectRead.reset();
+            _pProbeManager.reset();
+            _step = RestoreStep::ProbeState;
+            if ( bProbeFailed )
+                fail( SnapshotRestoreFailure::Rejected );
+            return true;
+        }
+
+        void probeState()
+        {
+            _step = RestoreStep::Replace;
+            if ( hasReflectedState() == false )
+                return;
+            // 상태 인스턴스에 바로 풀면 반쯤 덮인 채 진다 — 새 사본에 먼저 풀어 본다.
+            const ReflectedInstance probe = ReflectedInstance::create( *_pStateType );
+            if ( probe.isValid() == false )
+            {
+                SW_LOG_ERROR_ID( "GameStateSnapshot.StateTypeNotConstructible", "State type '%#' cannot be default-constructed, so the save cannot be checked before it is applied",
+                                 _pStateType->_name.c_str() );
+                fail( SnapshotRestoreFailure::Rejected );
+                return;
+            }
+            if ( deserializeState( probe.get() ) == false )
+                fail( SnapshotRestoreFailure::Rejected );
+        }
+
+        void replaceScene()
+        {
+            if ( _sceneBytes.empty() )
+            {
+                _step = RestoreStep::ReflectedState;
+                return;
+            }
+            SW_PROFILE_SCOPE( "GT.Game.restore.objects" );
+            GameObjectManager& liveManager = *game::ActiveSceneUtil::findActiveObjectManager();
+            // 비우면 스트리밍 셀이 문서 내용으로 돌아간다(월드는 남는다). 오브젝트를 다시 만든 뒤 씬 몫을 얹고, 찍을 때 올라 있던 셀은 `restoreHeldContent` 가 세이브의 상태로 짓는다.
+            // shortcut: 활성 씬은 한 번에 비운다. 비우기의 첫머리가 계층 · 프레임 시스템 · id 표를 비우는데 이 씬은 그려지고 있어, 나누면 반쯤 비운 씬을 그린다. 이 봉우리가 재서 1 ms 를 넘으면 복원할 씬의 문서 오브젝트를 짓지 않고 여는 길을 만든다.
+            (void)SnapshotSceneDestruction::run( liveManager, FrameTimeBudget{} );
+            Scene* const pActiveScene = game::ActiveSceneUtil::findActiveScene();
+            const bool   bActiveScene = pActiveScene != nullptr && pActiveScene->getObjectManager() == &liveManager;
+            // 씬이 활성이 된 자리(`SceneSubsystem::onSceneActivated`)에서 부른 복원은 그 씬이 시작하기 앞이다 — 비운 매니저를 여기서 시작시켜 되살린 컴포넌트가 아래 시작 줄에 서게 한다.
+            // 문서 내용은 시작한 적 없이 지워졌다. 씬 매니저가 뒤에 시작시키면 파생 몸이 읽은 상태(`GameObjectManager::dispatchPendingBeginPlay`)를 받지 못한다.
+            const SceneSubsystem* const pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
+            const bool                  bStartEmptied = bActiveScene && pSceneManager != nullptr && pSceneManager->isWorldPlaying() && liveManager.hasBegunPlay() == false;
+            if ( bStartEmptied )
+                liveManager.beginPlay();
+            // 씬 섹션의 오브젝트는 저장 때의 원점 기준 자리다 — 만들기 전에 그 원점으로 돌린다. 뒤에 돌리면 등록하며 절대 자리를 재는 컴포넌트(내비 장애물 · 링크)가 지금 원점으로 잰다.
+            if ( bActiveScene )
+            {
+                pActiveScene->restoreWorldOrigin( _scenePart._worldOrigin );
+                _pPartScene = pActiveScene;
+            }
+            if ( GameStateSnapshotInternal::shouldBreakReplace() )
+            {
+                fail( SnapshotRestoreFailure::SceneBroken );
+                return;
+            }
+            _pObjectRead = makeObjectRead( liveManager );
+            _step        = RestoreStep::Objects;
+        }
+
+        [[nodiscard]] bool readObjects( const FrameTimeBudget& budget )
+        {
+            SW_PROFILE_SCOPE( "GT.Game.restore.objects" );
+            if ( _pObjectRead->advance( budget ) == false )
+                return false;
+            if ( _pObjectRead->_bFailed == SW_TRUE )
+            {
+                fail( SnapshotRestoreFailure::SceneBroken );
+                return true;
+            }
+            _listState   = std::move( _pObjectRead->_listState );
+            _mapObjectID = std::move( _pObjectRead->_mapObjectID );
+            _pObjectRead.reset();
+            _step = RestoreStep::ScenePart;
+            return true;
+        }
+
+        void applyScenePart()
+        {
+            SW_PROFILE_SCOPE( "GT.Game.restore.objects" );
+            if ( _pPartScene != nullptr )
+                GameStateSnapshotInternal::apply( *_pPartScene, _scenePart, _mapObjectID );
+            _step = RestoreStep::ReflectedState;
+        }
+
+        void readReflectedState()
+        {
+            _step = RestoreStep::ComponentStates;
+            if ( hasReflectedState() && deserializeState( _pStateInstance ) == false )
+                fail( SnapshotRestoreFailure::SceneBroken );
+        }
+
+        /** @brief 모든 오브젝트와 씬 몫이 선 뒤 컴포넌트 상태를 돌려줍니다 — 코덱이 셀 · 레이어 · 씬 전환과 같은 길로 짝짓는다(지역 id 키라 다른 실행의 세이브도 그대로다). */
+        [[nodiscard]] bool restoreComponentStates( const FrameTimeBudget& budget )
+        {
+            SW_PROFILE_SCOPE( "GT.Game.restore.state" );
+            // 다른 실행의 세이브는 id 가 새로 매겨져, 컴포넌트 상태 바이트의 raw 오브젝트 id 를 지금 id 로 옮긴다.
+            // shortcut: 여기 표는 씬 섹션 오브젝트만 짝이 있어, 그 상태가 가리키던 셀 · 레이어 · 파생 오브젝트 참조는 0 이 된다. 필요해지면 씬 섹션 상태도 대상의 파일 id 를 함께 싣는다.
+            //           셀 · 레이어 · 하위 레벨 오브젝트의 상태는 씬 오브젝트마다 제 표를 든다(`Scene::restoreComponentStates`).
+            if ( _bSameProcess == SW_FALSE && _pRemap == nullptr )
+            {
+                _pRemap               = make_shared<ObjectIDRemap>();
+                _pRemap->_mapObjectID = _mapObjectID;
+            }
+            while ( _stateCursor < _listState.size() )
+            {
+                const RestoredState& state   = _listState[_stateCursor];
+                GameObject* const    pObject = game::ActiveSceneUtil::findActiveObjectManager()->findGameObjectByID( state._objectID );
+                ++_stateCursor;
+                if ( pObject != nullptr )
+                    ComponentStateCodec::restoreObject( *pObject, state._bytes, _pRemap );
+                if ( budget.isExhausted() )
+                    return false;
+            }
+            _step = RestoreStep::HeldContent;
+            return true;
+        }
+
+        void restoreHeldContent()
+        {
+            SW_PROFILE_SCOPE( "GT.Game.restore.state" );
+            // 셀 · 레이어 · 하위 레벨 오브젝트는 씬 섹션 오브젝트의 상태까지 선 뒤에 짓는다(다음 갱신이 짓던 차례와 같다).
+            if ( _pPartScene != nullptr )
+                GameStateSnapshotInternal::restoreHeldContent( *_pPartScene, _scenePart._listFileID, _mapObjectID );
+            _step = RestoreStep::BeginPlay;
+        }
+
+        /**
+         * @brief 다시 세운 컴포넌트를 다음 프레임의 시작 단계(병합 → onBeginPlay)를 기다리지 않고 시작합니다.
+         * @details 시작에서 파생 오브젝트를 세우는 주인(외형 부품 · 미니게임 포털)이 상태를 받은 뒤 바로 세워야 `mapDerived` 가 짝짓는다. 뒤에 서면 리플레이 키의 물리 상태가 그 바디를 찾지 못한다.
+         *          시작이 세운 파생의 컴포넌트도 줄을 선다(플레이어가 세운 몸 → 그 몸의 외형이 세운 부품). 시작할 것이 없을 때까지 돈다.
+         */
+        [[nodiscard]] bool beginPlay( const FrameTimeBudget& budget )
+        {
+            if ( _sceneBytes.empty() )
+            {
+                _step = RestoreStep::Derived;
+                return true;
+            }
+            SW_PROFILE_SCOPE( "GT.Game.restore.beginPlay" ); // 입구 스포너가 다시 세우는 몫이 여기 든다
+            // 하위 구간: 병합(계층 활성 맞추기)과 시작(onBeginPlay · 파생 스폰 · 동기 프리팹 로드)을 가른다 — 고칠 몫을 재고 고른다.
+            GameObjectManager& liveManager = *game::ActiveSceneUtil::findActiveObjectManager();
+            if ( _bDispatching == SW_FALSE )
+            {
+                SW_PROFILE_SCOPE( "GT.Game.restore.beginPlay.merge" );
+                liveManager.mergePendingAdds();
+                _bDispatching = SW_TRUE;
+                _bStarted     = SW_FALSE;
+            }
+            {
+                SW_PROFILE_SCOPE( "GT.Game.restore.beginPlay.dispatch" );
+                bool       bStarted    = _bStarted == SW_TRUE;
+                const bool bDispatched = liveManager.dispatchPendingBeginPlay( budget, bStarted );
+                _bStarted              = bStarted ? SW_TRUE : SW_FALSE;
+                if ( bDispatched == false )
+                    return false;
+            }
+            _bDispatching = SW_FALSE;
+            if ( _bStarted == SW_TRUE )
+                return true; // 단계를 바꾸지 않는다 — 한 바퀴 더 돈다
+            // 다시 만든 컴포넌트는 기본 자리로 공간 색인에 먼저 올랐다 — 되돌린 자리로 맞춰야 다음 프레임의 첫 질의(감각 · 이웃)가 기록과 같은 것을 고른다.
+            liveManager.getSubsystem<SceneSpatialGridSubsystem>().refreshFrontBuffer();
+            _step = RestoreStep::Derived;
+            return true;
+        }
+
+        unique_ptr<ObjectRead> makeObjectRead( GameObjectManager& manager ) const
+        {
+            const GameObjectFormat format = _bSameProcess == SW_TRUE ? GameObjectFormat::RestoreIdentity : GameObjectFormat::WithIdentity;
+            return make_unique<ObjectRead>( _purpose, _sceneBytes, format, manager );
+        }
+
+        [[nodiscard]] bool deserializeState( void* pInstance ) const
+        {
+            return BinarySerializer::deserialize( pInstance, *_pStateType, _stateBytes.data(), _stateBytes.size(), {}, SerializeContext::getDefault( _purpose ) ).isRead();
+        }
+    };
+
     GameStateSnapshot::GameStateSnapshot()
         : _listCapturedState{}
+        , _pRestore{}
     {
     }
+
+    GameStateSnapshot::~GameStateSnapshot() = default;
 
     bool GameStateSnapshot::beginCapture()
     {
@@ -616,160 +1134,44 @@ namespace sw
                                                                                                      const void* pInBuffer, uint32 size,
                                                                                                      unordered_map<uint64, uint64>* pOutMapObjectID )
     {
-        const unexpected<SnapshotRestoreFailure> rejected{ SnapshotRestoreFailure::Rejected };
-
-        // ---- 1 단계: 검증. 봉투를 끝까지 읽고 분리된 사본에 풀어 본다 — 지금 씬과 상태 인스턴스는 건드리지 않는다. ----
-        Archive                           arch( static_cast<const uint8*>( pInBuffer ), size );
-        GameStateSnapshotInternal::Header header;
-        if ( GameStateSnapshotInternal::readHeader( pInBuffer, size, arch, header ) == false )
-            return rejected;
-        if ( GameStateSnapshotInternal::validateContent( header._contentText ) == false ||
-             GameStateSnapshotInternal::validateScene( header._sceneID, findActiveSceneID() ) == false )
-            return rejected;
-        const bool             bSameProcess = ( header._processToken == ObjectStateSerializer::getProcessToken() );
-        const GameObjectFormat format       = bSameProcess ? GameObjectFormat::RestoreIdentity : GameObjectFormat::WithIdentity;
-
-        // 섹션 셋(씬 오브젝트 · 파생의 리플렉션 상태 · 씬 몫)을 모두 읽은 뒤에 푼다 — 끝이 잘린 봉투가 씬을 비운 뒤에 지지 않게 한다.
-        vector<uint8> bytesScene;
-        vector<uint8> bytesState;
-        vector<uint8> bytesScenePart;
-        const bool    bSectionsRead = arch.readSection( bytesScene ) && arch.readSection( bytesState ) && arch.readSection( bytesScenePart ) && arch.isError() == false;
-        if ( bSectionsRead == false )
-            return rejected;
-        ScenePart scenePart;
-        if ( bytesScenePart.empty() == false && GameStateSnapshotInternal::read( bytesScenePart, scenePart ) == false )
-        {
-            SW_LOG_ERROR_ID( "GameStateSnapshot.ScenePartNotRead", "State snapshot scene part (file ids, streaming cells) could not be read - the save is not used" );
-            return rejected;
-        }
-
-        GameObjectManager* const pLiveManager = game::ActiveSceneUtil::findActiveObjectManager();
-        if ( bytesScene.empty() == false )
-        {
-            if ( pLiveManager == nullptr )
-            {
-                SW_LOG_ERROR_ID( "GameStateSnapshot.NoActiveSceneForObjects", "State snapshot carries scene objects but there is no active scene to restore them into" );
-                return rejected;
-            }
-            // 분리된 매니저 — 같은 엔진 서비스를 받되 활성 씬과 오브젝트를 나누지 않는다(프리팹 원형이 쓰는 손수 만든 매니저와 같다). 풀어 본 것은 여기서 버린다.
-            // 구간 `GT.Game.restore.*` 은 허브 복귀(미니게임 나오기)의 복원 봉우리를 검증 · 교체 · 상태 · 시작으로 가른다.
-            SW_PROFILE_SCOPE( "GT.Game.restore.probe" );
-            // 씬 밖 매니저(훅 없음)라 풀어 본 오브젝트의 등록 · 로드 뒤 처리 훅(메시 · 머티리얼 요청, 물리 · 내비 등록)을 부르지 않는다 — 버릴 사본이 그 일을 두 번 하게 하지 않는다.
-            // 하위 구간은 짓기(씬 서브시스템 생성 · 시작) · 풀기 · 버리기를 가른다. 매니저는 오브젝트 풀 · id 표를 매니저마다 들어 산 매니저로 옮기지 못한다(`GameObjectManager::State`).
-            unique_ptr<GameObjectManager> pProbeManager;
-            {
-                SW_PROFILE_SCOPE( "GT.Game.restore.probe.manager" );
-                pProbeManager = make_unique<GameObjectManager>( pLiveManager->getSceneEngineSubsystems(), GameObjectManager::TransientTag{} );
-            }
-            bool bProbeRead = false;
-            {
-                SW_PROFILE_SCOPE( "GT.Game.restore.probe.read" );
-                vector<RestoredState>         listProbeState;
-                unordered_map<uint64, uint64> mapProbeObjectID;
-                bProbeRead = deserializeGameObjects( purpose, bytesScene.data(), bytesScene.size(), format, *pProbeManager, listProbeState, mapProbeObjectID );
-            }
-            {
-                SW_PROFILE_SCOPE( "GT.Game.restore.probe.release" );
-                pProbeManager.reset();
-            }
-            if ( bProbeRead == false )
-                return rejected;
-        }
-
-        const bool bHasState = bytesState.empty() == false && pStateType != nullptr && pStateInstance != nullptr;
-        if ( bHasState )
-        {
-            // 상태 인스턴스에 바로 풀면 반쯤 덮인 채 진다 — 새 사본에 먼저 풀어 본다.
-            const ReflectedInstance probeState = ReflectedInstance::create( *pStateType );
-            if ( probeState.isValid() == false )
-            {
-                SW_LOG_ERROR_ID( "GameStateSnapshot.StateTypeNotConstructible", "State type '%#' cannot be default-constructed, so the save cannot be checked before it is applied",
-                                 pStateType->_name.c_str() );
-                return rejected;
-            }
-            if ( BinarySerializer::deserialize( probeState.get(), *pStateType, bytesState.data(), bytesState.size(), {}, SerializeContext::getDefault( purpose ) ).isRead() == false )
-                return rejected;
-        }
-
-        // ---- 2 단계: 교체. 검증을 지난 봉투만 씬을 비우고 채운다. 같은 바이트 · 같은 코드라 여기서 지는 것은 검증이 못 본 결함이다 — 씬이 깨졌다고 알린다. ----
-        const unexpected<SnapshotRestoreFailure> broken{ SnapshotRestoreFailure::SceneBroken };
-        vector<RestoredState>                    listState;
-        unordered_map<uint64, uint64>            mapObjectID;
-        Scene*                                   pPartScene = nullptr;
-        if ( bytesScene.empty() == false )
-        {
-            SW_PROFILE_SCOPE( "GT.Game.restore.objects" );
-            // 비우면 스트리밍 셀이 문서 내용으로 돌아간다(월드는 남는다). 오브젝트를 다시 만든 뒤 씬 몫을 얹고, 찍을 때 올라 있던 셀은 아래 `restoreHeldContent` 가 세이브의 상태로 짓는다.
-            SnapshotSceneDestruction::run( *pLiveManager );
-            Scene* const pActiveScene = game::ActiveSceneUtil::findActiveScene();
-            const bool   bActiveScene = pActiveScene != nullptr && pActiveScene->getObjectManager() == pLiveManager;
-            // 씬이 활성이 된 자리(`SceneSubsystem::onSceneActivated`)에서 부른 복원은 그 씬이 시작하기 앞이다 — 비운 매니저를 여기서 시작시켜 되살린 컴포넌트가 아래 시작 줄에 서게 한다.
-            // 문서 내용은 시작한 적 없이 지워졌다. 씬 매니저가 뒤에 시작시키면 파생 몸이 읽은 상태(`GameObjectManager::dispatchPendingBeginPlay`)를 받지 못한다.
-            const SceneSubsystem* const pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
-            const bool                  bStartEmptied = bActiveScene && pSceneManager != nullptr && pSceneManager->isWorldPlaying() && pLiveManager->hasBegunPlay() == false;
-            if ( bStartEmptied )
-                pLiveManager->beginPlay();
-            // 씬 섹션의 오브젝트는 저장 때의 원점 기준 자리다 — 만들기 전에 그 원점으로 돌린다. 뒤에 돌리면 등록하며 절대 자리를 재는 컴포넌트(내비 장애물 · 링크)가 지금 원점으로 잰다.
-            if ( bActiveScene )
-                pActiveScene->restoreWorldOrigin( scenePart._worldOrigin );
-            if ( GameStateSnapshotInternal::shouldBreakReplace() ||
-                 deserializeGameObjects( purpose, bytesScene.data(), bytesScene.size(), format, *pLiveManager, listState, mapObjectID ) == false )
-                return broken;
-            if ( bActiveScene )
-            {
-                GameStateSnapshotInternal::apply( *pActiveScene, scenePart, mapObjectID );
-                pPartScene = pActiveScene;
-            }
-        }
-        if ( bHasState && BinarySerializer::deserialize( pStateInstance, *pStateType, bytesState.data(), bytesState.size(), {}, SerializeContext::getDefault( purpose ) ).isRead() == false )
-            return broken;
-        // 모든 오브젝트와 씬 몫이 선 뒤 컴포넌트 상태를 돌려준다 — 코덱이 셀 · 레이어 · 씬 전환과 같은 길로 짝짓는다(지역 id 키라 다른 실행의 세이브도 그대로다).
-        {
-            SW_PROFILE_SCOPE( "GT.Game.restore.state" );
-            // 다른 실행의 세이브는 id 가 새로 매겨져, 컴포넌트 상태 바이트의 raw 오브젝트 id 를 지금 id 로 옮긴다.
-            // shortcut: 여기 표는 씬 섹션 오브젝트만 짝이 있어, 그 상태가 가리키던 셀 · 레이어 · 파생 오브젝트 참조는 0 이 된다. 필요해지면 씬 섹션 상태도 대상의 파일 id 를 함께 싣는다.
-            //           셀 · 레이어 · 하위 레벨 오브젝트의 상태는 씬 오브젝트마다 제 표를 든다(`Scene::restoreComponentStates`).
-            shared_ptr<ObjectIDRemap> pRemap;
-            if ( bSameProcess == false )
-            {
-                pRemap               = make_shared<ObjectIDRemap>();
-                pRemap->_mapObjectID = mapObjectID;
-            }
-            for ( const RestoredState& state : listState )
-            {
-                GameObject* const pObject = pLiveManager->findGameObjectByID( state._objectID );
-                if ( pObject != nullptr )
-                    ComponentStateCodec::restoreObject( *pObject, state._bytes, pRemap );
-            }
-            // 셀 · 레이어 · 하위 레벨 오브젝트는 씬 섹션 오브젝트의 상태까지 선 뒤에 짓는다(다음 갱신이 짓던 차례와 같다).
-            if ( pPartScene != nullptr )
-                GameStateSnapshotInternal::restoreHeldContent( *pPartScene, scenePart._listFileID, mapObjectID );
-        }
-        // 다시 세운 컴포넌트를 다음 프레임의 시작 단계(병합 → onBeginPlay)를 기다리지 않고 지금 시작한다. 시작에서 파생 오브젝트를 세우는 주인(외형 부품 · 미니게임 포털)이
-        // 상태를 받은 뒤 바로 세워야 `mapDerived` 가 짝짓는다. 다음 프레임에 서면 리플레이 키의 물리 상태가 그 바디를 찾지 못한다.
-        // 시작이 세운 파생의 컴포넌트도 줄을 선다(플레이어가 세운 몸 → 그 몸의 외형이 세운 부품). 시작할 것이 없을 때까지 돈다.
-        if ( bytesScene.empty() == false )
-        {
-            SW_PROFILE_SCOPE( "GT.Game.restore.beginPlay" ); // 입구 스포너가 다시 세우는 몫이 여기 든다
-            // 하위 구간: 병합(계층 활성 맞추기)과 시작(onBeginPlay · 파생 스폰 · 동기 프리팹 로드)을 가른다 — 고칠 몫을 재고 고른다.
-            bool bStarted = true;
-            while ( bStarted )
-            {
-                {
-                    SW_PROFILE_SCOPE( "GT.Game.restore.beginPlay.merge" );
-                    pLiveManager->mergePendingAdds();
-                }
-                SW_PROFILE_SCOPE( "GT.Game.restore.beginPlay.dispatch" );
-                bStarted = pLiveManager->dispatchPendingBeginPlay();
-            }
-            // 다시 만든 컴포넌트는 기본 자리로 공간 색인에 먼저 올랐다 — 되돌린 자리로 맞춰야 다음 프레임의 첫 질의(감각 · 이웃)가 기록과 같은 것을 고른다.
-            pLiveManager->getSubsystem<SceneSpatialGridSubsystem>().refreshFrontBuffer();
-        }
-        if ( pPartScene != nullptr )
-            GameStateSnapshotInternal::mapDerived( *pLiveManager, scenePart._listDerived, mapObjectID );
+        RestoreProgress progress{ purpose, pStateType, pStateInstance };
+        progress.open( pInBuffer, size );
+        (void)progress.advance( FrameTimeBudget{} ); // 무제한 예산은 늘 한 번에 끝난다
+        if ( progress._failure.has_value() )
+            return unexpected<SnapshotRestoreFailure>{ *progress._failure };
         if ( pOutMapObjectID != nullptr )
-            *pOutMapObjectID = std::move( mapObjectID );
-        return GameStateSnapshotInternal::makeSaveHeader( std::move( header ) ); // 읽기 훅(`onAfterStateDeserialize`)은 부르는 쪽이 이 뒤에 부른다
+            *pOutMapObjectID = std::move( progress._mapObjectID );
+        return GameStateSnapshotInternal::makeSaveHeader( std::move( progress._header ) ); // 읽기 훅(`onAfterStateDeserialize`)은 부르는 쪽이 이 뒤에 부른다
+    }
+
+    void GameStateSnapshot::beginRestore( SerializePurpose purpose, const TypeInfo* pStateType, void* pStateInstance, const void* pInBuffer, uint32 size )
+    {
+        _pRestore = make_unique<RestoreProgress>( purpose, pStateType, pStateInstance );
+        _pRestore->open( pInBuffer, size );
+    }
+
+    expected<bool, SnapshotRestoreFailure> GameStateSnapshot::advanceRestore( const FrameTimeBudget& budget )
+    {
+        SW_ASSERT( _pRestore != nullptr );
+        if ( _pRestore->advance( budget ) == false )
+            return false;
+        const optional<SnapshotRestoreFailure> failure = _pRestore->_failure;
+        _pRestore.reset();
+        if ( failure.has_value() )
+            return unexpected<SnapshotRestoreFailure>{ *failure };
+        return true;
+    }
+
+    optional<SerializePurpose> GameStateSnapshot::findRestorePurpose() const
+    {
+        if ( _pRestore == nullptr || _pRestore->_sceneSerial != RestoreProgress::findActiveSceneSerial() )
+            return nullopt;
+        return _pRestore->_purpose;
+    }
+
+    void GameStateSnapshot::discardRestore()
+    {
+        _pRestore.reset();
     }
 
     bool GameStateSnapshot::upgradeEnvelope( vector<uint8>& inoutBytes )
@@ -844,97 +1246,5 @@ namespace sw
         }
 
         return GameObjectWrite::Written;
-    }
-
-    bool GameStateSnapshot::deserializeGameObjects( SerializePurpose purpose, const uint8* pData, size_t size, GameObjectFormat format, GameObjectManager& manager,
-                                                    vector<RestoredState>& outListState, unordered_map<uint64, uint64>& outMapObjectID )
-    {
-        outListState.clear();
-        outMapObjectID.clear();
-        if ( pData == nullptr || size < sizeof( uint32 ) )
-            return false;
-
-        GameObjectManager* const pObjectManager = &manager;
-
-        ByteReader   reader{ pData, size };
-        const uint32 count = reader.readUint32();
-
-        vector<GameObject*> listRestoredObject;
-
-        // 파일이 말한 개수를 그대로 잡아 두지 않는다. 오브젝트 하나는 적어도 길이 4바이트를
-        // 쓰므로, 남은 바이트 / 4 보다 많은 오브젝트는 어떤 스냅샷에도 있을 수 없다. 아래 읽기는
-        // 잘린 데이터에서 어차피 멈추지만, 그 전에 이 `reserve` 가 먼저 터진다. `count` 가
-        // 40억이면 이 한 줄이 수십 기가를 요구한다. `SceneDocument::readBinary` 가 같은 이유로
-        // 같은 계산을 한다.
-        constexpr size_t kMinBytesPerObject  = sizeof( uint32 );
-        const size_t     maxPossibleObject   = reader.getRemainingByteCount() / kMinBytesPerObject;
-        const size_t     reservedObjectCount = MathUtil::min( static_cast<size_t>( count ), maxPossibleObject );
-        listRestoredObject.reserve( reservedObjectCount );
-        outMapObjectID.reserve( reservedObjectCount ); // 오브젝트마다 맵 칸을 늘리며 다시 해시하지 않는다
-        outListState.reserve( reservedObjectCount );
-
-        // 모든 게임오브젝트를 만들고 읽은 뒤에 묶음이 계층을 한 번에 잇는다.
-        // 같은 프로세스의 스냅샷이면 원래 id 로 만들고 컴포넌트 id 도 복원한다.
-        // 부착은 상태의 부착 필드(부모의 id 와 컴포넌트 키)로 잇는다. 부모 이름으로 찾아 부모의 primary 에 붙이면
-        // 부모보다 먼저 읽힌 소켓 자식(손에 든 무기)이 몸통으로 옮겨 가므로 깨진다.
-        // 다른 실행의 세이브는 id 를 복원하지 않고, 스트림에 적힌 그때의 id 로 묶음 안에서 부모를 찾는다.
-        // 하나라도 못 읽으면 실패다. 읽기를 멈추고도 true 를 돌려주면 검증이 지나가 활성 씬이 못 읽은 오브젝트부터 뒤가 사라진 채 교체된다.
-        const bool       bRestoreIdentity = ( format == GameObjectFormat::RestoreIdentity );
-        bool             bComplete        = true;
-        ObjectStateBatch batch( bRestoreIdentity ? ObjectIDSpace::Live : ObjectIDSpace::Saved );
-        for ( uint32 objectIndex = 0; objectIndex < count; ++objectIndex )
-        {
-            ObjectIdentity identity;
-            // 오브젝트 직렬화기는 바이트 자리를 받아 읽은 수를 돌려준다 — 지금 자리를 넘기고 읽은 만큼 건너뛴다.
-            const size_t identityBytes = ObjectStateSerializer::readIdentity( reader.readView( 0 ), reader.getRemainingByteCount(), identity );
-            if ( identityBytes == 0 )
-            {
-                SW_LOG_ERROR_ID( "GameStateSnapshot.FailedReadObjectIdentity", "Failed to read object identity at index %#", objectIndex );
-                bComplete = false;
-                break;
-            }
-            (void)reader.readView( identityBytes ); // 위에서 읽은 만큼 건너뛴다
-
-            GameObject*       pSavedObject = bRestoreIdentity ? pObjectManager->createGameObjectWithID( hashed_string( GameObject::kDefaultName ), identity._objectID )
-                                                              : pObjectManager->createGameObject( hashed_string( GameObject::kDefaultName ) );
-            ObjectLoadContext context{ purpose, bRestoreIdentity ? &identity : nullptr };
-            context._pBatch        = &batch;
-            context._savedID       = identity._objectID;
-            const size_t readBytes = ObjectStateSerializer::load( pSavedObject, reader.readView( 0 ), reader.getRemainingByteCount(), context );
-            if ( readBytes == 0 )
-            {
-                SW_LOG_ERROR_ID( "GameStateSnapshot.FailedLoadBinaryObject", "Failed to load binary object state at index %#", objectIndex );
-                pObjectManager->destroyGameObject( pSavedObject ); // 읽지 못한 자리에 빈 오브젝트를 남기지 않는다.
-                bComplete = false;
-                break;
-            }
-            listRestoredObject.push_back( pSavedObject );
-            outMapObjectID[identity._objectID] = pSavedObject->getObjectID();
-            (void)reader.readView( readBytes ); // 읽은 만큼 건너뛴다 — 넘치면 아래 `hasFailed` 가 본다
-            vector<uint8> state = reader.readByteVector();
-            if ( reader.hasFailed() )
-            {
-                SW_LOG_ERROR_ID( "GameStateSnapshot.FailedReadComponentStates", "Failed to read component states at index %#", objectIndex );
-                bComplete = false;
-                break;
-            }
-            if ( state.empty() == false )
-                outListState.push_back( RestoredState{ pSavedObject->getObjectID(), std::move( state ) } );
-        }
-
-        // 씬 계층 구조(부모와 소켓)를 한 번에 잇는다. 자식이 부모보다 먼저 읽혔어도 부모를 찾을 수 있다.
-        // 옮기지 못한 핸들 PROPERTY(다른 실행의 세이브)는 로드 오류다 — 비우고 이어 가면 값이 조용히 사라진다.
-        bComplete = batch.finish() && bComplete;
-
-        // 복원된 모든 오브젝트의 월드 매트릭스를 강제로 동기화한다.
-        pObjectManager->flushSceneTransforms();
-
-        if ( bComplete == false )
-        {
-            SW_LOG_ERROR_ID( "GameStateSnapshot.SceneRestoreStoppedAfter", "Scene restore stopped after %# of %# objects",
-                             static_cast<uint32>( listRestoredObject.size() ), count );
-            return false;
-        }
-        return true;
     }
 } // namespace sw

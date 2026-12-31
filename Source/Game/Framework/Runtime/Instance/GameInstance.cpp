@@ -106,8 +106,10 @@ namespace sw
         {
             return _owner.restoreSnapshot( purpose, inBytes, pOutMapObjectID );
         }
-        bool           isInServerWorld() const override { return _owner.isInServerWorld(); }
-        SaveBlockList& getSaveBlockList() override { return _owner.getSaveBlockList(); }
+        void                 beginRestore( SerializePurpose purpose, const vector<uint8>& inBytes ) override { _owner.beginRestore( purpose, inBytes ); }
+        StateRestoreProgress advanceRestore( const FrameTimeBudget& budget ) override { return _owner.advanceRestore( budget ); }
+        bool                 isInServerWorld() const override { return _owner.isInServerWorld(); }
+        SaveBlockList&       getSaveBlockList() override { return _owner.getSaveBlockList(); }
     };
 
     GameInstance::GameInstance()
@@ -389,6 +391,7 @@ namespace sw
         _netClientSaveBlock.reset();
         _clientSessionOpening.reset();
         _preSessionSave.clear();
+        _stateSnapshot.discardRestore();                                // 나눠 하던 복원은 씬 전환과 함께 버려진다
         getSubsystem<GameSceneSubsystem>().unregisterSessionCommands(); // 걸지 않았으면(창이 없는 호스트 · 타이틀 씬 없음 · 되감기) 빈 구독이다
         // 게임이 세운 것을 보던 부분이라 파생보다 먼저 진다(남길 기록은 그 종료가 쓴다). 서다 멈춘 인스턴스는 매단 것이 없어 할 일이 없다.
         if ( ModuleRegistrationHostSubsystem* const pModuleHost = GameInstanceSubsystem::findSubsystem<ModuleRegistrationHostSubsystem>() )
@@ -619,7 +622,13 @@ namespace sw
             ContentRatingSubsystem* const pRating = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>(); // 전용 서버에는 없다
             if ( pRating != nullptr )
                 pRating->update(); // 연령 기록 읽기 · 이용 시간
-            GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>().update();
+            // 클라이언트는 나눠 하는 씬 교체가 끝날 때까지 받은 메시지를 큐에 둔다 — 한 번에 교체할 때처럼 반쯤 시작한 씬에 닿지 않는다. 연결 유지는 네트워크 스레드가 하고 큐 상한은 채널마다 1 MB 다.
+            // 서버는 미루지 않는다 — 몰아 꺼내면 정상 연결도 한 번에 받는 요청 상한(`NetMessageRouter` 의 poll 당 수)을 넘어 끊긴다.
+            NetSessionSubsystem&        netSession    = GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>();
+            const SceneSubsystem* const pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
+            const bool                  bHoldsMessage = netSession.getRole() == NetSessionRole::Client && pSceneManager != nullptr && pSceneManager->isStartingActiveScene();
+            if ( bHoldsMessage == false )
+                netSession.update();
             updateNetSaveBlock();
             getSubsystem<OnlineSessionSubsystem>().update(); // 키트 응답 · 알림을 게임 프레임 앞에서 처리기에 넘긴다
             getSubsystem<PlayerStatsSubsystem>().update();   // 플랫폼에 모아 둔 업적 · 통계 쓰기를 내보낸다(통계가 없는 게임은 바로 돌아온다)
@@ -793,18 +802,51 @@ namespace sw
     {
         // 순서: 봉투(검증 → 씬 · 리플렉션 상태 교체, 컴포넌트 상태 돌려주기) → 파생 훅 · 모듈이 등록한 부분.
         expected<GameStateSnapshot::SaveHeader, SnapshotRestoreFailure> result = _stateSnapshot.readEnvelope( purpose, getStateTypeInfo(), getStateInstance(), pInBuffer, size, pOutMapObjectID );
-        if ( result.has_value() == false )
-        {
-            // 교체 중에 졌으면 일부만 선 씬을 세이브에 쓰지 않는다. 검증에서 진 것(씬이 그대로)은 막지 않는다. 간격 저장이 계속 마지막 좋은 상태를 남긴다.
-            if ( result.error() == SnapshotRestoreFailure::SceneBroken )
-                getSubsystem<SaveGameSubsystem>().notifySceneBroken( purpose );
-            return result;
-        }
+        if ( result.has_value() )
+            onStateRestored();
+        else
+            onStateRestoreFailed( purpose, result.error() );
+        return result;
+    }
+
+    void GameInstance::onStateRestored()
+    {
         getSubsystem<SaveGameSubsystem>().notifySceneRestored(); // 성공한 복원이 깨진 씬을 덮었다
         onAfterStateDeserialize();
         visitTickableSubsystems( []( TickableGameInstanceSubsystem& subsystem )
         { subsystem.onAfterStateDeserialize(); } );
-        return result;
+    }
+
+    void GameInstance::onStateRestoreFailed( SerializePurpose purpose, SnapshotRestoreFailure failure )
+    {
+        // 교체 중에 졌으면 일부만 선 씬을 세이브에 쓰지 않는다. 검증에서 진 것(씬이 그대로)은 막지 않는다. 간격 저장이 계속 마지막 좋은 상태를 남긴다.
+        if ( failure == SnapshotRestoreFailure::SceneBroken )
+            getSubsystem<SaveGameSubsystem>().notifySceneBroken( purpose );
+    }
+
+    void GameInstance::beginRestore( SerializePurpose purpose, const vector<uint8>& inBytes )
+    {
+        _stateSnapshot.beginRestore( purpose, getStateTypeInfo(), getStateInstance(), inBytes.data(), static_cast<uint32>( inBytes.size() ) );
+    }
+
+    StateRestoreProgress GameInstance::advanceRestore( const FrameTimeBudget& budget )
+    {
+        const optional<SerializePurpose> purpose = _stateSnapshot.findRestorePurpose();
+        if ( purpose.has_value() == false )
+        {
+            _stateSnapshot.discardRestore(); // 씬이 바뀌어 이을 수 없는 읽기가 남았을 수 있다
+            return StateRestoreProgress::None;
+        }
+        const expected<bool, SnapshotRestoreFailure> advanced = _stateSnapshot.advanceRestore( budget );
+        if ( advanced.has_value() == false )
+        {
+            onStateRestoreFailed( *purpose, advanced.error() );
+            return StateRestoreProgress::Failed;
+        }
+        if ( *advanced == false )
+            return StateRestoreProgress::InProgress;
+        onStateRestored();
+        return StateRestoreProgress::Restored;
     }
 
     bool GameInstance::restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes, unordered_map<uint64, uint64>* pOutMapObjectID )

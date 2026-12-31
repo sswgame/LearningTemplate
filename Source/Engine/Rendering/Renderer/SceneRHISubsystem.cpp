@@ -2,6 +2,7 @@
 
 #include "Engine/Rendering/Renderer/SceneRHISubsystem.h"
 
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/SceneIterationKey.h"
 #include "Engine/Base/Subsystem/EngineScopeUtil.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
@@ -66,26 +67,45 @@ namespace sw
         _pDevice->flushRenderThread();
     }
 
-    void SceneRHISubsystem::SceneRenderBinding::applySceneDefaults( Scene& scene )
+    bool SceneRHISubsystem::SceneRenderBinding::applySceneDefaults( Scene& scene, SceneDefaultsProgress& progress, const FrameTimeBudget& budget )
     {
         GameObjectManager* const pObjectManager = scene.getObjectManager();
         if ( pObjectManager == nullptr )
-            return;
-        Material* const pDefaultMaterial = scene.getMaterial();
-        // 모든 오브젝트에 메시 컴포넌트를 묻지 않고 메시 컴포넌트의 타입 버킷만 돈다. 오브젝트의 첫 메시 컴포넌트만 받는 것은 전과 같다(총 메시 · 물 메시처럼 여럿 붙은 오브젝트의 나머지는 자기 시작에서 푼다).
-        pObjectManager->forEachComponentOfType<MeshComponent>( SceneIterationKey{}, [&]( MeshComponent* pMeshComp )
+            return true;
+        if ( progress._bCollected == false )
         {
-            if ( pMeshComp->getOwner().getComponent<MeshComponent>() != pMeshComp )
-                return;
-            pMeshComp->resolveRenderAssets();
-            // 인스턴스가 붙은 메시는 건너뛴다. 그 메시의 머티리얼은 인스턴스의 부모이고, GPUSceneBuilder 가 그렇게 고른다.
-            // 여기서 씬 기본을 넣으면 배치가 기본 머티리얼(그룹, 텍스처)과 인스턴스(원소 바이트, 퍼뮤테이션)로 섞인다.
-            const bool bNeedsDefaultMaterial = pMeshComp->getMaterial() == nullptr && pMeshComp->getRawMaterialInstance() == nullptr && pDefaultMaterial != nullptr;
-            if ( bNeedsDefaultMaterial )
-                pMeshComp->setMaterial( pDefaultMaterial );
-        } );
-        engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().initializePending( _pDevice );
+            // 모든 오브젝트에 메시 컴포넌트를 묻지 않고 메시 컴포넌트의 타입 버킷만 돈다. 오브젝트의 첫 메시 컴포넌트만 받는 것은 전과 같다(총 메시 · 물 메시처럼 여럿 붙은 오브젝트의 나머지는 자기 시작에서 푼다).
+            pObjectManager->forEachComponentOfType<MeshComponent>( SceneIterationKey{}, [&progress]( MeshComponent* pMeshComp )
+            {
+                if ( pMeshComp->getOwner().getComponent<MeshComponent>() == pMeshComp )
+                    progress._listMesh.push_back( pMeshComp->getHandle() );
+            } );
+            progress._bCollected = true;
+        }
+        Material* const pDefaultMaterial = scene.getMaterial();
+        while ( progress._meshCursor < progress._listMesh.size() )
+        {
+            MeshComponent* const pMeshComp = static_cast<MeshComponent*>( pObjectManager->resolveComponent( progress._listMesh[progress._meshCursor] ) ); // 메시 버킷에서 모은 핸들이다
+            ++progress._meshCursor;
+            if ( pMeshComp != nullptr )
+            {
+                pMeshComp->resolveRenderAssets();
+                // 인스턴스가 붙은 메시는 건너뛴다. 그 메시의 머티리얼은 인스턴스의 부모이고, GPUSceneBuilder 가 그렇게 고른다.
+                // 여기서 씬 기본을 넣으면 배치가 기본 머티리얼(그룹, 텍스처)과 인스턴스(원소 바이트, 퍼뮤테이션)로 섞인다.
+                const bool bNeedsDefaultMaterial = pMeshComp->getMaterial() == nullptr && pMeshComp->getRawMaterialInstance() == nullptr && pDefaultMaterial != nullptr;
+                if ( bNeedsDefaultMaterial )
+                    pMeshComp->setMaterial( pDefaultMaterial );
+            }
+            if ( budget.isExhausted() )
+                return false;
+        }
+        MaterialCache& materialCache = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
+        const bool     bSliced       = budget.isUnlimited() == false;
+        materialCache.initializePending( _pDevice, bSliced ? FrameCountLimit::fromCount( 1 ) : FrameCountLimit{} );
+        if ( bSliced && materialCache.hasPendingInitialize() )
+            return false; // 덜 올린 머티리얼의 메시는 그려지지 않는다 — 그 채로 씬을 드러내지 않는다
         pObjectManager->flushSceneTransforms();
+        return true;
     }
 
     span<const utf8* const> SceneRHISubsystem::getSubsystemDependencies() const

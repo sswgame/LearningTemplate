@@ -53,7 +53,7 @@
         "_maxChunkMeshRebuildsPerFrame": 4
     },
     "_sceneTransition": {
-        "_activationBudgetMicroseconds": 5000
+        "_activationBudgetMicroseconds": 1000
     },
     "_subtitles": {
         "_maxVisibleLineCount": 2,

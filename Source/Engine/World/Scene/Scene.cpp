@@ -535,6 +535,7 @@ namespace sw
         , _mapPrefabSource{}
         , _bRegistrationHeld{ SW_FALSE }
         , _bBuildAllDataLayers{ SW_FALSE }
+        , _bShutDown{ SW_FALSE }
         , _activeGameCamera{}
         , _gameCameraOverride{}
     {
@@ -544,6 +545,12 @@ namespace sw
     {
         shutdown();
         SW_DEV_CALL( _sceneLoad, onSceneDestroyed( *this ) );
+    }
+
+    bool Scene::unload( const FrameTimeBudget& budget )
+    {
+        shutdown();
+        return _objectManager->clear( ObjectDestructionKey{}, budget );
     }
 
     /**
@@ -1827,6 +1834,9 @@ namespace sw
      */
     void Scene::shutdown()
     {
+        if ( _bShutDown == SW_TRUE )
+            return;
+        _bShutDown = SW_TRUE;
         _defaultMaterial->_handle.reset();
         // 셀을 버린다 — 내린 씬에 다음 갱신이 셀을 다시 짓지 않게.
         _objectManager->getSubsystem<SceneStreamingSubsystem>().endScene();

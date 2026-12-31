@@ -25,6 +25,7 @@ namespace sw
     struct ObjectIdentity;
     struct PropertyInfo;
 
+    class FrameTimeBudget;
     class GameObject;
     class ObjectStateBatch;
     class TypeRegistry;
@@ -284,17 +285,23 @@ namespace sw
          */
         [[nodiscard]] bool finish();
         /**
+         * @brief `finish` 의 일을 시작한 @p budget 이 닳을 때까지 오브젝트마다 나눠 합니다. 다 했으면 true 이고 결과는 `finish` 가 돌려줍니다. 남았으면 false 이고 다음에 불러 잇습니다.
+         * @details 잇는 차례와 결과는 한 번에 한 것과 같다. 첫 호출 뒤에는 오브젝트를 더하지 않는다. 남은 동안 이 배치의 오브젝트를 틱하거나 지우지 않는다.
+         */
+        [[nodiscard]] bool advanceFinish( const FrameTimeBudget& budget );
+        /**
          * @brief `Live` 배치를 `finish` 로 닫고 결과를 보지 않습니다. 같은 실행의 상태라 런타임 id 를 옮기지 못한 핸들은 없다.
          * @details 남는 실패(핸들이 대상 형식이 아닌 컴포넌트를 가리킴)는 `finish` 가 오류 로그로 남기고 그 핸들을 비운 채 읽은 값은 그대로 둔다. 부르는 쪽이 되돌릴 일이 아니다.
          */
         void finishLive();
         /**
-         * @brief 기록한 오브젝트를 연결하지 않고 버립니다. 부르는 쪽이 그 오브젝트들을 지울 때(중간에 멈춘 비동기 씬 로드 — `Scene::instantiateNodes`) 부릅니다.
+         * @brief 기록한 오브젝트를 (남은 만큼) 연결하지 않고 버립니다. 부르는 쪽이 그 오브젝트들을 지울 때(중간에 멈춘 비동기 씬 로드 — `Scene::instantiateNodes`) 부릅니다.
          * @details 소멸자의 "finish 를 빠뜨렸다" 단언은 이것을 부르지 않고 놓친 길만 잡는다 — 멈춤은 의도한 길이라 단언이 아니다.
          */
         void abandon()
         {
             _bFinished           = SW_TRUE;
+            _finishPass          = FinishPass::Done;
             _bReferencesResolved = SW_FALSE;
         }
 
@@ -313,8 +320,26 @@ namespace sw
             hashed_string              _sourceName{};      ///< 상태가 온 파일(없으면 "memory")이다. 연결은 읽기가 끝난 한참 뒤(프레임을 나눈 셀 짓기)라 뷰로 들지 않는다
         };
 
+        /** @brief `advanceFinish` 가 모든 항목을 한 바퀴씩 도는 차례입니다. 앞 바퀴가 모든 항목에서 끝난 뒤에 다음 바퀴를 돕니다. */
+        ENUM()
+        enum class FinishPass : uint8
+        {
+            Name,      ///< 읽는 동안 번호를 받은 이름을 저장된 이름으로 되돌린다
+            Attach,    ///< 부착을 잇는다
+            Reference, ///< 핸들 PROPERTY 를 이 실행의 오브젝트로 옮긴다
+            PostLoad,  ///< 태그를 색인에 넣고 컴포넌트에 `onPostLoad` 를 부른다
+            Validate,  ///< 읽은 값을 검증한다
+            Done,      ///< 다 했다
+        };
+
         /** @brief `addReferenceTarget` 와 `addLoadedState` 의 본체입니다. */
         void addEntry( const Entry& entry );
+        /** @brief 지금 바퀴(`_finishPass`)의 일을 항목 하나에 합니다. */
+        void finishEntry( const Entry& entry );
+        /** @brief 이름 바퀴: 저장된 이름이 비었으면 되찾습니다. */
+        static void restoreEntryName( const Entry& entry );
+        /** @brief 로드 뒤 바퀴: 상태를 읽은 항목의 태그를 색인에 넣고 컴포넌트마다 로드 뒤 처리를 부릅니다. */
+        static void postLoadEntry( const Entry& entry );
 
         /** @brief 항목 하나의 씬 컴포넌트마다 부모를 찾아 붙이고, 못 찾으면 참조를 남깁니다. */
         void resolveEntry( const Entry& entry ) const;
@@ -346,8 +371,10 @@ namespace sw
         unordered_map<hashed_string, uint32> _mapSavedNameToEntry;
         ComponentKeyTextMap                  _mapComponentKeyText; ///< 읽은 핸들의 키 글이다(`addComponentKeyTexts`)
         SavedObjectResolver                  _externalResolver;    ///< 이 배치에 없는 오브젝트를 묻는다(비었으면 배치 안에서만 찾는다)
+        size_t                               _finishCursor;        ///< `_finishPass` 바퀴에서 다음에 할 항목
+        FinishPass                           _finishPass;          ///< `advanceFinish` 가 도는 바퀴
         ObjectIDSpace                        _idSpace;
-        uint8                                _bFinished           : 1;
+        uint8                                _bFinished           : 1; ///< 잇기를 시작했거나 버렸다. 오브젝트를 더 받지 않는다
         uint8                                _bReferencesResolved : 1; ///< `finish` 의 결과다. 두 번째 호출이 그대로 돌려준다
     };
 
