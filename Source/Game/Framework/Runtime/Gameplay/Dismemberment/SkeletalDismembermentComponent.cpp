@@ -11,7 +11,6 @@
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -218,8 +217,8 @@ namespace sw
                                               const float4x4& unitWorld, PhysicsShapeDesc3D& outHull )
             {
                 // 본문은 스킨 · 팔레트를 읽기만 하고 제 구간의 정점에만 쓴다.
-                EngineThreadAccess::parallelFor(
-                    static_cast<uint32>( inoutListPieceVertex.size() ), ParallelSchedule::byCost(),
+                TaskSubsystem::parallelFor(
+                    GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), static_cast<uint32>( inoutListPieceVertex.size() ), ParallelSchedule::byCost(),
                     [&listPieceSkin, &listPalette, &unitWorld]( uint32 start, uint32 end, span<MeshVertex> outListVertex )
                 {
                     for ( uint32 vertexIndex = start; vertexIndex < end; ++vertexIndex )

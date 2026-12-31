@@ -404,7 +404,7 @@ namespace sw
         const float32 speed         = rules._enemySpeed * ( 1.0f + _stats.getValue( s_enemySpeedStat ) );
         const float32 contactSquare = rules._contactRadius * rules._contactRadius;
         int32         contactCount  = 0;
-        // shortcut: 한 스레드 반복. 적이 만 단위가 되면 자리 갱신을 `EngineThreadAccess::parallelFor` 로 나눈다(쓰는 것은 제 칸뿐).
+        // shortcut: 한 스레드 반복. 적이 만 단위가 되면 자리 갱신을 `TaskSubsystem::parallelFor` 로 나눈다(쓰는 것은 제 칸뿐).
         for ( SurvivorsEnemy& enemy : _listEnemy )
         {
             enemy._position = float2::moveToward( enemy._position, _playerPosition, speed * kStepSeconds );

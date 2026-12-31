@@ -123,7 +123,8 @@ namespace sw
         PROPERTY( NoSave )
         shared_ptr<Mesh> _sourceMesh;
         PROPERTY( NoSave )
-        shared_ptr<Mesh>                   _deformMesh;
+        shared_ptr<Mesh> _deformMesh;
+        PROPERTY( NoSave )
         shared_ptr<LatticeDeformMeshBuild> _meshBuild; ///< 짓는 중이거나 걸기를 기다리는 변형용 메시
         PROPERTY( NoSave, ReadOnly, Tooltip = "Largest control point offset seen so far" )
         float32 _peakOffset{ 0.0f };

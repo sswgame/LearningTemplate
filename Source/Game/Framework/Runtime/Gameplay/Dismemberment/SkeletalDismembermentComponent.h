@@ -166,8 +166,10 @@ namespace sw
         PROPERTY( NoSave )
         shared_ptr<Mesh> _pIntactMesh; ///< 자르기 전의 지금 몸 메시(자른 적이 없거나 되돌린 영역을 아직 자르지 않았으면 nullptr) — 풀 반환이 다시 건다
         PROPERTY( NoSave )
-        shared_ptr<Mesh>                            _pSeveredMesh; ///< 이 컴포넌트가 건 잘린 메시(유닛이 이것을 그리면 다시 자를 것이 없다)
-        shared_ptr<SkeletalDismembermentCutPlan>    _pCutPlan;     ///< 지금 몸의 자르기 계획. 몸이 바뀌면 다시 구한다
-        shared_ptr<SkeletalDismembermentSeverBuild> _pSeverBuild;  ///< 짓는 중이거나 걸기를 기다리는 절단(하나뿐 — 다음 절단이 먼저 건다)
+        shared_ptr<Mesh> _pSeveredMesh; ///< 이 컴포넌트가 건 잘린 메시(유닛이 이것을 그리면 다시 자를 것이 없다)
+        PROPERTY( NoSave )
+        shared_ptr<SkeletalDismembermentCutPlan> _pCutPlan; ///< 지금 몸의 자르기 계획. 몸이 바뀌면 다시 구한다
+        PROPERTY( NoSave )
+        shared_ptr<SkeletalDismembermentSeverBuild> _pSeverBuild; ///< 짓는 중이거나 걸기를 기다리는 절단(하나뿐 — 다음 절단이 먼저 건다)
     };
 } // namespace sw
