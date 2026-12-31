@@ -120,6 +120,7 @@
 - load 가 밟지 않는 키트 · 에디터 패널 · 온라인 · UI 를 잰다.
 - `TickDispatchOrderBench` · `TickRegistryBench`(게임 스레드 서브틱을 더한 뒤 — 칸 길에 서브틱 항목마다 목록 훑기 하나) · `BodyDataEditBench` · `ui_widgets` 의 `Job.UI.Paint` 를 잰다.
 - 계산이 많은데 컴퓨트 셰이더를 안 쓰는 곳을 전수로 찾아 모두 옮긴다(사용자 지시 2026-12-31: "계산이 많은 건 compute shader 쓰라고 했는데 미적용된 부분들은 다 바꿔"). 옮긴 것마다 모든 백엔드에서 확인하고 전 · 후 값을 커밋에 적는다.
+  - 전수 결과(기준선 `b3759c926be` 의 부하 보고에서 0.2 ms 넘는 CPU 구간). 옮길 후보, 큰 것부터: (1) 인스턴스 LOD 고르기 `GT.MeshLOD.refreshCopy` 2.9 ms(tick_movers x10000) (2) 표면 도장 `SurfaceDeformSubsystem` 2.0 ms(surface_stamps x512, 게임플레이가 높이를 읽는지 먼저 본다) (3) 물 표면 다시 짓기 105 ms(kit_round_action, 한 번) (4) 복셀 메시 만들기 242 ms(kit_round 로드, 충돌이 CPU 메시를 읽는다) (5) 먼 캐릭터 애니메이션 평가 `GT.Animation.evaluate` 3.0 ms. CPU 에 남기는 것: 물리 · 내비 · 캐릭터 이동(게임플레이가 같은 프레임에 읽는다). VFX 는 모듈이 허락하면 이미 GPU 다. 부하에 안 잡힌 동적 메시(`WeaponTrailComponent` · `AreaIndicatorComponent`)는 정점 수가 작아 재고 정한다.
 - `WeaponTrailComponent::rebuildVertices` 가 UV 의 u 를 정점마다 나눗셈으로 구하는 것을 줄인다.
 - 보간 프레임에서 모델 공간 행렬을 바로 섞어 본 섞기 + 모델 공간 재구성을 뺀다(골든을 다시 본다).
 - 외형 조립에서 같은 차림을 조립 입구에서 통째로 건너뛴다(appearance_churn x200 의 교체 프레임 29.4 ms — 소켓 캐시 · 체형 · 표면 상태 · 보임 · 굽기 낡음을 함께 본다).
