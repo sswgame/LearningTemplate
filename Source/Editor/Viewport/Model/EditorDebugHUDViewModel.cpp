@@ -7,6 +7,7 @@
 #include "Dev/Tools/Console/Interface/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/World/Interface/DevSceneIterationAccess.h"
 
+#include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 
@@ -25,6 +26,7 @@ namespace sw::editor
         : _listSlot{}
         , _registryRevision{ UINT64_MAX }
         , _refreshTimer{}
+        , _refreshIndex{ 0 }
         , _skippedProfilerSectionCount{ 0 }
         , _followedSelectionRevision{ UINT64_MAX }
     {
@@ -40,11 +42,13 @@ namespace sw::editor
             _refreshTimer = Duration::zero();
         }
         _refreshTimer -= Duration::fromSeconds( deltaSeconds );
-        if ( _refreshTimer <= Duration::zero() )
+        const bool bRoundDone = _refreshIndex >= _listSlot.size();
+        if ( bRoundDone && _refreshTimer <= Duration::zero() )
         {
-            refresh();
+            beginRefresh();
             _refreshTimer = kEditorDebugHUDViewModelRefreshInterval;
         }
+        refreshNextSection();
     }
 
     void EditorDebugHUDViewModel::rebuildSlots()
@@ -64,6 +68,7 @@ namespace sw::editor
                 slot._pWriter = make_unique<DebugHUDSectionWriter>( DevSceneIterationAccess::getKey() );
             _listSlot.push_back( std::move( slot ) );
         }
+        _refreshIndex     = _listSlot.size(); // 돌던 바퀴는 버린다 — 새 목록의 바퀴를 처음부터 연다
         _registryRevision = editor::EditorSubsystem::getSubsystem<DebugHUDRegistrySubsystem>().getRevision();
     }
 
@@ -78,22 +83,37 @@ namespace sw::editor
             editor::EditorSubsystem::getSubsystem<DebugHUDRegistrySubsystem>().setTarget( pSelected->getHandle() );
     }
 
-    void EditorDebugHUDViewModel::refresh()
+    void EditorDebugHUDViewModel::beginRefresh()
     {
         followSelection();
-        const bool bProfilerOn       = editor::EditorSubsystem::getSubsystem<FrameProfilerSubsystem>().isEnabled();
+        _refreshIndex                = 0;
         _skippedProfilerSectionCount = 0;
         for ( SectionSlot& slot : _listSlot )
         {
+            const bool bShown = DebugHUDSubsystem::isSectionShown( *slot._pRegistration );
+            if ( bShown && canWrite( *slot._pRegistration ) )
+                continue; // 새 줄을 쓸 때까지 앞 줄을 보인다
             slot._pWriter->reset();
-            if ( DebugHUDSubsystem::isSectionShown( *slot._pRegistration ) == false )
-                continue;
-            if ( slot._pRegistration->hasFlag( DebugHUDSectionFlag::UsesFrameProfiler ) && bProfilerOn == false )
-            {
-                ++_skippedProfilerSectionCount;
-                continue;
-            }
-            DebugHUDSectionLines::write( *slot._pRegistration, *slot._pWriter );
+            _skippedProfilerSectionCount += bShown ? 1u : 0u;
         }
+    }
+
+    void EditorDebugHUDViewModel::refreshNextSection()
+    {
+        while ( _refreshIndex < _listSlot.size() )
+        {
+            SectionSlot& slot = _listSlot[_refreshIndex++];
+            if ( DebugHUDSubsystem::isSectionShown( *slot._pRegistration ) == false || canWrite( *slot._pRegistration ) == false )
+                continue;
+            SW_EDITOR_PROFILE_SCOPE( "GT.Editor.sceneView.hudSection" ); // 프레임에 섹션 하나라 최댓값이 가장 비싼 섹션이다
+            slot._pWriter->reset();
+            DebugHUDSectionLines::write( *slot._pRegistration, *slot._pWriter );
+            return;
+        }
+    }
+
+    bool EditorDebugHUDViewModel::canWrite( const DebugHUDSectionRegistration& registration )
+    {
+        return registration.hasFlag( DebugHUDSectionFlag::UsesFrameProfiler ) == false || editor::EditorSubsystem::getSubsystem<FrameProfilerSubsystem>().isEnabled();
     }
 } // namespace sw::editor
