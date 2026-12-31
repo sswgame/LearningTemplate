@@ -1,7 +1,7 @@
 /**
  * @file GameStateSnapshot.h
  * @brief 게임 상태 스냅샷 봉투(씬 오브젝트 · 파생의 리플렉션 상태 · 컴포넌트 상태)를 쓰고 읽습니다.
- * @details `GameInstance` 가 값으로 들고 수명주기 훅(`onBeforeStateSerialize` · `onAfterStateDeserialize`)을 그 사이에 끼워 부른다.
+ * @details `GameInstance` 가 값으로 들고 읽은 뒤 복원 훅(`onAfterStateDeserialize`)을 부른다.
  *          봉투 형식과 씬 오브젝트 직렬화가 게임 인스턴스의 흐름(팩 설정 · 씬 흐름 · 세션)과 섞이지 않게 따로 섰다(언리얼 `USaveGame` 직렬화 도우미 자리).
  *          게임 범위 서비스가 아닌 까닭: 봉투는 그 인스턴스의 훅과 함께만 뜻이 있다 — 찾아 쓰는 다른 쪽이 없다.
  *          스레드: 게임 스레드에서만 쓴다.
@@ -41,7 +41,7 @@ namespace sw
     /**
      * @class GameStateSnapshot
      * @brief 상태 스냅샷 봉투 하나의 형식입니다. 실을 컴포넌트 타입은 정의한 쪽이 코덱 표(`ComponentStateCodec`)에 올린다.
-     * @details 쓰기: `beginCapture`(저장소를 비우고 코덱이 있는 타입의 상태를 싣는다) → 부르는 쪽 훅 → `writeEnvelope`.
+     * @details 쓰기: `beginCapture`(저장소를 비우고 코덱이 있는 타입의 상태를 싣는다) → `writeEnvelope`.
      *          읽기: `readEnvelope`(씬 · 리플렉션 상태 · 컴포넌트 상태를 되살리고 코덱이 있는 타입에 상태를 돌려준다) → 부르는 쪽 훅.
      *          씬 활성화처럼 프레임에 나눠 읽는 자리는 `beginRestore` → `advanceRestore` 를 쓴다.
      */
@@ -75,13 +75,13 @@ namespace sw
         GameStateSnapshot& operator=( const GameStateSnapshot& ) = delete;
 
         /**
-         * @brief 쓰기 1 단계: 코덱이 있는 컴포넌트의 상태를 씬 섹션에 실을 오브젝트마다 뜹니다. 부르는 쪽은 그 뒤 쓰기 훅을 부르고 `writeEnvelope` 로 잇는다.
+         * @brief 쓰기 1 단계: 코덱이 있는 컴포넌트의 상태를 씬 섹션에 실을 오브젝트마다 뜹니다. 부르는 쪽은 그 뒤 `writeEnvelope` 로 잇는다.
          * @details 상태에서 다시 세운 오브젝트는 걷지 않는다. 파생으로 적혀 씬 섹션에 실리지 않고, 씬 몫이 (주인, 세운 컴포넌트 차례, 차례 열쇠)를 실어 복원이 짝짓는다(`Component::recordSpawnedChild`).
          *          파생 몸의 상태는 주인의 기록에, 셀 · 레이어 · 하위 레벨 오브젝트의 상태는 씬 몫에 실리므로 여기서 따로 뜨지 않는다.
          *          뜬 상태는 목적을 가리지 않고 다음 `beginCapture` 까지 남는다. 같은 틱에 목적이 다른 봉투를 둘 쓰는 쪽(미니게임이 덮는 씬)은 한 번만 뜬다.
          *          앞 틱이 워커에 넘긴 일(물리 스텝)은 여기서 합류한다. 워커가 읽는 동안 씬이 바뀌지 않는다.
          *          오브젝트를 워커에 나눠 뜬다. 코덱의 쓰기(`serializeState`)는 값을 바꾸지 않고, 파생 몸은 주인만 뜨므로 한 컴포넌트를 두 스레드가 쓰지 않는다.
-         * @return 오브젝트마다 상태를 떴으면 true 입니다. 하나라도 못 떴으면(`ComponentStateCodec::captureObject` 가 false) 뜬 것을 모두 버리고 false 이다 — 부르는 쪽은 쓰기 훅 · `writeEnvelope` 로 잇지 않고 찍기를 거절한다.
+         * @return 오브젝트마다 상태를 떴으면 true 입니다. 하나라도 못 떴으면(`ComponentStateCodec::captureObject` 가 false) 뜬 것을 모두 버리고 false 이다 — 부르는 쪽은 `writeEnvelope` 로 잇지 않고 찍기를 거절한다.
          */
         [[nodiscard]] bool beginCapture();
         /**
@@ -129,7 +129,7 @@ namespace sw
          */
         [[nodiscard]] static bool upgradeEnvelope( vector<uint8>& inoutBytes );
         /**
-         * @brief 세이브 목적(`SaveGame`)의 본문(머리 뒤 섹션)만 @p outBody 에 한 번 직렬화합니다. `beginCapture` 와 쓰기 훅 뒤에 부른다. 실패 조건은 `writeEnvelope` 와 같다.
+         * @brief 세이브 목적(`SaveGame`)의 본문(머리 뒤 섹션)만 @p outBody 에 한 번 직렬화합니다. `beginCapture` 뒤에 부른다. 실패 조건은 `writeEnvelope` 와 같다.
          * @details 같은 틱에 찍는 두 세이브 봉투는 미니게임 칸 스택만 다르다 — 미니게임에 들어가기 직전의 자동 저장(바깥 칸 스택)과 덮인 씬의 세이브 사본(빈 칸 스택).
          *          씬을 두 번 직렬화하지 않고 본문 하나를 `wrapSaveEnvelope` 로 칸 스택만 달리 감싼다. 목적이 `SaveGame` 으로 고정이라 다른 목적의 본문이 세이브로 나갈 길이 없다.
          */

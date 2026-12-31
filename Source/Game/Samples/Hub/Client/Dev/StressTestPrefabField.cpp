@@ -99,7 +99,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax64> nameBuilder;
         nameBuilder.append( "StressTestPrefab_" ).append( index );
-        GameObject*     pObject = PrefabCache::spawnInScene( objects, _prefabPath, SpawnLifetime::Persistent, nameBuilder.c_str() );
+        GameObject*     pObject = PrefabCache::spawnInScene( objects, _prefabPath, SpawnLifetime::Derived, nameBuilder.c_str() );
         SceneComponent* pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
         if ( pRoot == nullptr )
         {

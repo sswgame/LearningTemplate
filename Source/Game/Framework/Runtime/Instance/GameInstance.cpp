@@ -803,17 +803,10 @@ namespace sw
 
     bool GameInstance::beginStateCapture()
     {
-        // 순서: 컴포넌트 상태를 뜨고 세운 것을 걷기 → 파생 훅 · 모듈이 등록한 부분 → 봉투(파생의 리플렉션 상태 포함).
-        if ( _stateSnapshot.beginCapture() == false )
-        {
-            SW_LOG_ERROR_ID( "GameInstance.StateCaptureFailed", "The component state could not be captured - the snapshot is not taken" );
-            return false;
-        }
-        SW_PROFILE_SCOPE( "GT.StateCapture.beforeSerialize" );
-        onBeforeStateSerialize();
-        visitTickableSubsystems( []( TickableGameInstanceSubsystem& subsystem )
-        { subsystem.onBeforeStateSerialize(); } );
-        return true;
+        if ( _stateSnapshot.beginCapture() )
+            return true;
+        SW_LOG_ERROR_ID( "GameInstance.StateCaptureFailed", "The component state could not be captured - the snapshot is not taken" );
+        return false;
     }
 
     expected<GameStateSnapshot::SaveHeader, SnapshotRestoreFailure> GameInstance::readStateEnvelope( SerializePurpose purpose, const void* pInBuffer, uint32 size,

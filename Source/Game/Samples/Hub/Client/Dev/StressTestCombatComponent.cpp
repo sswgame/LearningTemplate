@@ -19,6 +19,7 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Scene/Scene.h"
 
+#include "Game/Samples/Hub/Client/Dev/StressTestScene.h"
 #include "Game/Samples/Hub/Client/Dev/StressTestSceneSettings.h"
 
 namespace sw
@@ -61,7 +62,7 @@ namespace sw
                                                        const float3& position )
     {
         // 적에게 필요한 컴포넌트를 붙입니다. 유닛, 애니메이터(걷기와 발소리 알림), 알림 디스패치, 소켓 테이블, 래그돌(히트 존, 움찔, 기상)입니다.
-        GameObject* pEnemy = objects.createGameObject( name );
+        GameObject* pEnemy = StressTestScene::createBenchObject( objects, name );
         if ( pEnemy == nullptr )
             return nullptr;
         SkeletalMeshComponent*     pUnit     = pEnemy->addComponent<SkeletalMeshComponent>();
@@ -94,7 +95,7 @@ namespace sw
             return;
 
         // 바닥은 정적 강체(재질 Stone, 발소리가 고르는 바닥 종류)와 화면에 보이는 평면으로 구성합니다.
-        GameObject*         pFloor     = pObjects->createGameObject( hashed_string( "CombatFloor" ) );
+        GameObject*         pFloor     = StressTestScene::createBenchObject( *pObjects, hashed_string( "CombatFloor" ) );
         RigidBodyComponent* pFloorBody = pFloor->addComponent<RigidBodyComponent>();
         MeshComponent*      pFloorMesh = pFloor->addComponent<MeshComponent>();
         PhysicsShapeDesc3D  floorBox;
@@ -114,7 +115,7 @@ namespace sw
         outListObject.push_back( pEnemy->getHandle() );
 
         // 칼은 강체(손을 따라갈 때는 키네마틱, 손에서 떨어지면 동적)와 메시, 소켓 부착으로 구성합니다.
-        GameObject*         pSword     = pObjects->createGameObject( hashed_string( "CombatSword" ) );
+        GameObject*         pSword     = StressTestScene::createBenchObject( *pObjects, hashed_string( "CombatSword" ) );
         RigidBodyComponent* pSwordBody = pSword->addComponent<RigidBodyComponent>();
         MeshComponent*      pSwordMesh = pSword->addComponent<MeshComponent>();
         pSword->addComponent<SocketAttachmentComponent>();
@@ -130,7 +131,7 @@ namespace sw
         outListObject.push_back( pSword->getHandle() );
 
         // 연출 오브젝트가 프레임 순서대로 전투 연출을 진행합니다.
-        GameObject*                pGameMode = pObjects->createGameObject( hashed_string( "CombatDirector" ) );
+        GameObject*                pGameMode = StressTestScene::createBenchObject( *pObjects, hashed_string( "CombatDirector" ) );
         StressTestCombatComponent* pCombat   = pGameMode->addComponent<StressTestCombatComponent>();
         pCombat->_enemy                      = pEnemy->getHandle();
         pCombat->_sword                      = pSword->getHandle();

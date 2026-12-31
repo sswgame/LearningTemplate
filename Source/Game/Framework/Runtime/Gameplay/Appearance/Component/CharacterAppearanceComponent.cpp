@@ -125,7 +125,7 @@ namespace sw
     /**
      * @class AppearanceJobSystem
      * @brief 한 프레임에 몰리는 외형의 게임 스레드 일(이미 입은 캐릭터의 다시 조립 · 메시 짓기 내기와 걸기)을 프레임당 시간 상한(`CharacterMeshCacheSettings::_frameBudgetMicroseconds`)으로 나눕니다.
-     * @details 먼저 온 것부터 하고, 기다리는 캐릭터는 지난 차림을 그린다. 하나가 상한보다 길어도 프레임마다 하나는 한다. 결정적 실행이나 설정이 없는 범위는 상한이 없어 요청한 프레임에 모두 한다.
+     * @details 먼저 온 것부터 하고, 기다리는 캐릭터는 지난 차림을 그린다. 상한이 있는 동안은 시작한 메시 조립을 걸고 나서 새로 조립한다(`isAssembleHeldByMesh`). 하나가 상한보다 길어도 프레임마다 하나는 한다. 결정적 실행이나 설정이 없는 범위는 상한이 없어 요청한 프레임에 모두 한다.
      *          리플레이를 기록하거나 트는 동안도 상한이 없다 — 조립은 부품의 물리 바디를 만들고 지우므로 벽시계가 정한 틱에 하면 기록과 재생이 갈린다. 키를 찍을 때는 남은 줄을 먼저 비운다(`finishPendingJobs`).
      *          첫 외형 컴포넌트의 `onRegister` 가 붙이고 마지막의 `onUnregister` 가 뗀다.
      */
@@ -160,13 +160,19 @@ namespace sw
             runFramePass( manager );
         }
 
-        /** @brief @p appearance 를 줄 끝에 세웁니다. 차례가 오면 `runQueuedJob` 가 그때 남은 일을 하므로, 두 번 서도 두 번째는 할 일이 없다. */
-        void enqueue( const CharacterAppearanceComponent& appearance ) { _listJob.push_back( TComponentHandle<CharacterAppearanceComponent>{ &appearance } ); }
+        /** @brief @p appearance 를 줄 끝에 세웁니다. 이미 서 있으면 그대로 둔다 — 차례가 오면 `runQueuedJob` 가 그때 남은 일을 한다. */
+        void enqueue( CharacterAppearanceComponent& appearance )
+        {
+            if ( appearance._bJobQueued == SW_TRUE )
+                return;
+            appearance._bJobQueued = SW_TRUE;
+            _listJob.push_back( TComponentHandle<CharacterAppearanceComponent>{ &appearance } );
+        }
 
-        /** @brief 예약된 조립을 지금 합니다. @p bCanWait 이면 앞에 선 것이 없고 이번 프레임의 시간이 남았을 때만 하고, 아니면 줄을 세웁니다. */
+        /** @brief 예약된 조립을 지금 합니다. @p bCanWait 이면 앞에 선 것이 없고, 이번 프레임의 시간이 남았고, 짓는 메시를 기다리지 않을 때만 하고, 아니면 줄을 세웁니다. */
         void assembleOrEnqueue( CharacterAppearanceComponent& appearance, bool bCanWait )
         {
-            const bool bHasTime = _budget.isUnlimited() || ( _listJob.empty() && _budget.isExhausted() == false );
+            const bool bHasTime = _budget.isUnlimited() || ( _listJob.empty() && _budget.isExhausted() == false && appearance.isAssembleHeldByMesh() == false );
             if ( bCanWait && bHasTime == false )
             {
                 enqueue( appearance );
@@ -181,7 +187,7 @@ namespace sw
         void runFramePass( GameObjectManager& manager )
         {
             SW_PROFILE_SCOPE( "GT.Appearance.frameJobs" );
-            // 도는 동안 선 것(조립이 다시 부른 조립)은 다음 프레임의 몫이다.
+            // 도는 동안 선 것(조립이 다시 부른 조립 · 메시를 기다려 다시 선 조립)은 다음 프레임의 몫이다.
             const size_t jobCount  = _listJob.size();
             size_t       doneCount = 0;
             bool         bRanJob   = false;
@@ -193,9 +199,12 @@ namespace sw
                 ++doneCount;
                 if ( pAppearance == nullptr || pAppearance->isPendingDestroy() )
                     continue;
+                pAppearance->_bJobQueued = SW_FALSE;
                 _budget.start();
-                bRanJob = pAppearance->runQueuedJob( manager ) || bRanJob;
+                bRanJob = pAppearance->runQueuedJob( manager, _budget.isUnlimited() == false ) || bRanJob;
                 _budget.stop();
+                if ( pAppearance->_bAssembleScheduled == SW_TRUE )
+                    enqueue( *pAppearance );
             }
             _listJob.erase( _listJob.begin(), _listJob.begin() + static_cast<ptrdiff_t>( doneCount ) );
         }
@@ -1066,6 +1075,7 @@ namespace sw
         , _bPartsStripped{ SW_FALSE }
         , _bSelectionSet{ SW_FALSE }
         , _bSeenInFirstPerson{ SW_FALSE }
+        , _bJobQueued{ SW_FALSE }
         , _surface{}
         , _skinBake{}
         , _assembledKey{}
@@ -1197,6 +1207,7 @@ namespace sw
         _meshAssembly.cancel();
         _assembledKey.reset(); // 메시 조립을 버렸다 — 다시 등록한 뒤의 조립은 처음부터 한다
         _firstPersonSubscription.reset();
+        _bJobQueued = SW_FALSE; // 줄은 매니저의 것이다 — 마지막 컴포넌트가 떠나면 줄도 사라진다
         manager.releaseFrameSystem<AppearanceJobSystem>();
         manager.releaseFrameSystem<AppearanceReloadSystem>();
         Component::onUnregister( manager );
@@ -1896,13 +1907,25 @@ namespace sw
             runScheduledAssemble();
     }
 
-    bool CharacterAppearanceComponent::runQueuedJob( GameObjectManager& manager )
+    bool CharacterAppearanceComponent::isAssembleHeldByMesh() const
     {
+        // 온전히 입은 캐릭터만 기다린다. 아직 한 번도 그리지 않은 몸(첫 병합)은 곧 바뀔 차림을 보이지 않게 앞의 것을 버리고 새로 입는다.
+        return _bAssembleScheduled == SW_TRUE && _assembledKey.has_value() && _meshAssembly.isAwaiting() && isAwaitingMergedMesh() == false;
+    }
+
+    bool CharacterAppearanceComponent::runQueuedJob( GameObjectManager& manager, bool bLimited )
+    {
+        // 새 조립은 짓던 메시를 버린다. 줄이 밀린 동안 새 조립을 늘 먼저 하면, 갈아입기가 줄 한 바퀴보다 잦은 캐릭터는 메시를 영영 걸지 못한다.
+        // 그래서 시작한 것을 걸고 나서 그때의 마지막 선택으로 한 번 조립한다(그 사이 요청은 예약 하나로 합쳐진다).
+        const bool bHeld    = bLimited && isAssembleHeldByMesh();
+        const bool bStepped = bHeld && runMeshAssemblyStep( manager );
+        if ( bHeld && isAssembleHeldByMesh() )
+            return bStepped;
         const bool bAssembled = _bAssembleScheduled == SW_TRUE;
         if ( bAssembled )
             runScheduledAssemble();
         // 차림이 바뀐 조립은 앞의 메시 짓기를 버렸고, 같은 차림이면 짓던 것이 그대로 남아 있다.
-        return runMeshAssemblyStep( manager ) || bAssembled;
+        return runMeshAssemblyStep( manager ) || bAssembled || bStepped;
     }
 
     void CharacterAppearanceComponent::runScheduledAssemble()

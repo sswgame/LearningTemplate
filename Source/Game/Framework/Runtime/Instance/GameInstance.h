@@ -173,12 +173,6 @@ namespace sw
         virtual const void* getStateInstance() const { return nullptr; }
 
         /**
-         * @brief 상태 스냅샷 직렬화 직전에 부르는 준비 훅입니다.
-         * @details 컴포넌트 상태를 뜨고 세운 것을 걷은 뒤다. PROPERTY 밖의 상태는 컴포넌트가 코덱으로 싣는다(`SW_COMPONENT_STATE_CODEC`) — 여기서 싣지 않는다.
-         *          파생이 세운 것 가운데 걷기에 걸리지 않는 것만 걷는다.
-         */
-        virtual void onBeforeStateSerialize() {}
-        /**
          * @brief 상태 스냅샷 역직렬화 직후에 부르는 복원 훅입니다.
          * @details 씬 오브젝트가 다시 서고 코덱이 있는 컴포넌트가 상태를 돌려받은 뒤에 불린다.
          */
@@ -252,7 +246,7 @@ namespace sw
 
         /** @brief 세이브 봉투 하나를 찍습니다 — 본문(`captureSaveBody`)에 지금 미니게임 칸 스택을 머리로 붙인다. `captureSnapshot( SaveGame )` 과 넷 세션 앞 저장이 쓴다. */
         [[nodiscard]] bool captureSaveEnvelope( SaveEnvelope& outEnvelope );
-        /** @brief 쓰기 앞 단계: 컴포넌트 상태를 뜨고 세운 것을 걷은 뒤 파생 훅을 부릅니다(`captureSnapshot` · `captureSaveBody` · `captureSuspendedScene` 이 본문 쓰기 앞에서 한 번 부른다). 컴포넌트 상태를 못 떴으면 훅을 부르지 않고 false 입니다(찍기를 거절한다). */
+        /** @brief 쓰기 앞 단계: 컴포넌트 상태를 뜹니다(`captureSnapshot` · `captureSaveBody` · `captureSuspendedScene` 이 본문 쓰기 앞에서 한 번 부른다). 못 떴으면 오류를 남기고 false 입니다(찍기를 거절한다). 씬은 바꾸지 않습니다. */
         [[nodiscard]] bool beginStateCapture();
         /**
          * @brief `captureSnapshot` 이 같은 목적으로 쓴 봉투를 읽고(`GameStateSnapshot::readEnvelope`) 읽기 훅을 부릅니다. 성공하면 읽은 머리를 돌려줍니다.

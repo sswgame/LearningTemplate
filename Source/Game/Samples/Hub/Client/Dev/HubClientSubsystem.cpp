@@ -63,22 +63,17 @@ namespace sw
                 _benchScene->update( deltaTime );
         }
 
-        void onBeforeStateSerialize() override
-        {
-            // 벤치는 절차적으로 생성한 오브젝트입니다. 스냅샷에 실으면 복원된 오브젝트가 기존 핸들과 다른 오브젝트가 되고 메시도 없습니다.
-            // 미리 정리해 두면(pending destroy 상태는 스냅샷이 건너뜁니다) 복원한 뒤 onAfterStateDeserialize 가 다시 만듭니다.
-            if ( _benchScene != nullptr )
-                _benchScene->despawn();
-        }
-
         void onAfterStateDeserialize() override
         {
             // 모듈 리로드나 RHI 교체는 새 인스턴스를 만들고(초기화가 벤치를 한 번 만듭니다) 곧바로 상태를 복원합니다.
             // 무대를 기다리는 벤치는 아직 세운 것이 없으니 다음 update 가 복원된 씬에 세운다.
             if ( _stageScenePath.empty() == false )
                 return;
-            // 복원은 씬을 지우고 스냅샷대로 다시 만드는데, 벤치는 스냅샷에 없고 방금 만든 벤치는 지워집니다. 그래서 여기서 다시 만듭니다.
-            if ( _benchScene != nullptr && _benchScene->spawnFromGlobals() == false )
+            if ( _benchScene == nullptr )
+                return;
+            // 복원은 씬을 지우고 스냅샷대로 다시 만드는데, 벤치는 스냅샷에 없고 방금 만든 벤치는 지워집니다. 그래서 옛 목록을 비우고 여기서 다시 만듭니다.
+            _benchScene->despawn();
+            if ( _benchScene->spawnFromGlobals() == false )
                 _benchScene.reset();
         }
 

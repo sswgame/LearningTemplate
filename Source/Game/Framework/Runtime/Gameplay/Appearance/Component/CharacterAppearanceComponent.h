@@ -566,8 +566,13 @@ namespace sw
         void startScheduledAssemble( GameObjectManager& manager );
         /** @brief 예약된 조립을 돕니다. */
         void runScheduledAssemble();
-        /** @brief `AppearanceJobSystem` 의 줄에서 차례가 왔습니다 — 예약된 조립이나 메시 조립의 다음 걸음을 합니다. 할 일이 없었으면(그 사이 끝났거나 버렸다) false 입니다. */
-        [[nodiscard]] bool runQueuedJob( GameObjectManager& manager );
+        /** @brief 예약된 조립이 앞 조립의 메시가 걸리기를 기다려야 하면 true 입니다. 프레임당 시간 상한이 있을 때만 따릅니다. */
+        bool isAssembleHeldByMesh() const;
+        /**
+         * @brief `AppearanceJobSystem` 의 줄에서 차례가 왔습니다 — 예약된 조립이나 메시 조립의 다음 걸음을 합니다. 할 일이 없었으면(그 사이 끝났거나 버렸거나 메시를 기다린다) false 입니다.
+         * @param bLimited 프레임당 시간 상한이 있으면 true 입니다. 그때는 짓던 메시를 건 뒤에 조립하고, 그 전이면 예약(`_bAssembleScheduled`)을 남긴 채 돌아갑니다.
+         */
+        [[nodiscard]] bool runQueuedJob( GameObjectManager& manager, bool bLimited );
         /** @brief 펼치고, 해석하고, 조립합니다. 게임 스레드의 틱 밖에서 실행합니다. 지난 조립과 입력이 같고 산출물이 그대로면 해석 뒤에 돌아갑니다. */
         void assemble();
         /**
@@ -812,6 +817,8 @@ namespace sw
         uint8 _bSelectionSet : 1; ///< 프리셋 id 대신 `_selection` 으로 입힌다(`applySelection` · `previewSelection`, `setPreset` 이 푼다)
         PROPERTY( NoSave )
         uint8 _bSeenInFirstPerson : 1; ///< `handleFirstPersonViewChanged`
+        PROPERTY( NoSave )
+        uint8 _bJobQueued : 1; ///< `AppearanceJobSystem` 의 줄에 서 있다(하나만 선다)
         PROPERTY( NoSave )
         vector<TComponentHandle<MeshSectionComponent>> _listBodySection; ///< 몸 부품의 `<Section>` 중 둘째부터를 그리는 구간 컴포넌트(몸 오브젝트에 붙는다 — `applyBodyPart`)
         PROPERTY( NoSave )
