@@ -596,6 +596,8 @@ class LayerBoundaryTest(unittest.TestCase):
     def test_internal_access_is_read_from_guards_defines_and_cmake(self) -> None:
         guard = '#if !defined( SW_B_INTERNAL ) && !defined(SW_A_INTERNAL)\n    #error "x"\n#endif\n'
         self.assertEqual([["SW_A_INTERNAL", "SW_B_INTERNAL"], []], extract_internal_access("Source/Engine/Fake.h", guard))
+        for text in ('#ifndef SW_A_INTERNAL\n#error "x"\n#endif\n', '#if !defined( SW_A_INTERNAL ) \\\n    && !defined( SW_B_INTERNAL )\n#error "x"\n#endif\n'):
+            self.assertIn("SW_A_INTERNAL", extract_internal_access("Source/Engine/Fake.h", text)[0], text)
         self.assertEqual([[], ["SW_A_INTERNAL"]], extract_internal_access("Test/Unit/Fake.cpp", "#define SW_A_INTERNAL // 까닭\n"))
         self.assertEqual([[], ["SW_A_INTERNAL"]], extract_internal_access("Source/Engine/CMakeLists.txt", "DEFINITIONS SW_A_INTERNAL # SW_B_INTERNAL 은 주석\n"))
         for text in ('#if !defined( SW_LIMIT )\n#error "x"\n#endif\n', "#if !defined( SW_A_INTERNAL )\n    #define X\n#endif\n", "// SW_A_INTERNAL\n"):

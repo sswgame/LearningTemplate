@@ -206,7 +206,7 @@ IMGUI_HEADER_NODE = "<ImGui>"
 IMGUI_INCLUDE = re.compile(r"(?:^|/)(?:imgui|implot|imguizmo|imnodes|imconfig|imstb)[^/]*$", re.IGNORECASE)
 CMAKE_LISTS = "CMakeLists.txt"
 INTERNAL_MACRO = r"SW_\w+_INTERNAL"
-INTERNAL_GUARD = re.compile(rf"^[ \t]*#[ \t]*if((?:[ \t]*(?:&&[ \t]*)?![ \t]*defined[ \t]*\([ \t]*{INTERNAL_MACRO}[ \t]*\))+)[ \t]*\r?\n\s*#[ \t]*error\b", re.MULTILINE)
+INTERNAL_GUARD = re.compile(rf"^[ \t]*#[ \t]*if(ndef[ \t]+{INTERNAL_MACRO}|(?:[ \t]*(?:&&[ \t]*)?![ \t]*defined[ \t]*\([ \t]*{INTERNAL_MACRO}[ \t]*\))+)[ \t]*\r?\n\s*#[ \t]*error\b", re.MULTILINE)
 INTERNAL_DEFINE = re.compile(rf"^[ \t]*#[ \t]*define[ \t]+({INTERNAL_MACRO})\b", re.MULTILINE)
 
 
@@ -218,7 +218,7 @@ def extract_internal_access(path: str, text: str) -> list[list[str]] | None:
         guard = None
         list_granted = re.findall(rf"\b{INTERNAL_MACRO}\b", re.sub(r"#.*", "", text))
     else:
-        guard = INTERNAL_GUARD.search(text)
+        guard = INTERNAL_GUARD.search(re.sub(r"\\\r?\n", " ", text))   # 줄 잇기(`\`)로 나눈 조건도 한 줄로 읽는다
         list_granted = INTERNAL_DEFINE.findall(text)
     list_allowed = re.findall(INTERNAL_MACRO, guard.group(1)) if guard else []
     return [sorted(set(list_allowed)), sorted(set(list_granted))] if list_allowed or list_granted else None
