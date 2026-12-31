@@ -52,7 +52,7 @@ namespace sw
         /** @brief 이 플레이어가 값을 치르고 보상을 받는 게임 안 통화입니다. 통화를 따로 적지 않는 비용(강화 · 스킬 초기화 · 수련)과 보상이 모두 이것을 쓴다. */
         const hashed_string& getCurrency() const { return _currency; }
         /** @brief @p object 가 값을 치를 지갑입니다. 폰을 쥔 조종자 오브젝트의 것이고, 조종자가 없거나(NPC · 무대) 조종자에 지갑이 없으면 자기 것입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] static WalletComponent* findForObject( const GameObjectManager* pManager, GameObject& object );
+        [[nodiscard]] static WalletComponent* findForObject( const GameObjectManager* pManager, const GameObject& object );
 
     private:
         PROPERTY( Required, Category = "Wallet", DisplayName = "Currency", Tooltip = "Currency the player pays costs and receives rewards in when the cost or reward names none" )

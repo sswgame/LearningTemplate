@@ -33,7 +33,7 @@ namespace sw
         io.end();
     }
 
-    WalletComponent* WalletComponent::findForObject( const GameObjectManager* pManager, GameObject& object )
+    WalletComponent* WalletComponent::findForObject( const GameObjectManager* pManager, const GameObject& object )
     {
         GameObject* const      pController = pManager != nullptr ? PawnComponent::findControllerObject( *pManager, object ) : nullptr;
         WalletComponent* const pWallet     = pController != nullptr ? pController->getComponent<WalletComponent>() : nullptr;

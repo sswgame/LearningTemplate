@@ -36,4 +36,9 @@ namespace sw
     {
         return pBag != nullptr && pBag->addStack( stack ) ? ItemGrantResult::Granted : ItemGrantResult::NoRoom;
     }
+
+    ItemGrantResult IItemCollector::addStacksToBag( Inventory* pBag, const vector<InventorySlot>& listStack )
+    {
+        return pBag != nullptr && pBag->addStacks( listStack ) ? ItemGrantResult::Granted : ItemGrantResult::NoRoom;
+    }
 } // namespace sw

@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEventData.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
@@ -81,8 +82,13 @@ namespace sw
         if ( pReputation != nullptr && pReputation->isOpen() )
         {
             world.set<ReputationContextKey>( &pReputation->requireReputation() );
-            world.set<ReputationWriteContextKey>( &pReputation->requireReputation() );
+            if ( pManager != nullptr && GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager ) )
+                world.set<ReputationWriteContextKey>( &pReputation->requireReputation() );
         }
+        // 보상 동작(`item.give` · `money.add` · `loot.grant` · `quest.start`)은 일지 주인에게 한다
+        GameObjectManager* const pTargetManager = pPlayer != nullptr ? pPlayer->getMutableManager() : nullptr;
+        if ( pTargetManager != nullptr )
+            world.set<ActionTargetContextKey>( pTargetManager->resolveGameObject( pPlayer->getHandle() ) );
         log.setActionContext( world );
     }
 
