@@ -85,7 +85,7 @@ namespace sw
          * @brief 청크 (x, z) 를 LOD @p lod 로 만듭니다. @p arrNeighborLOD 는 `TerrainChunkSide` 순서의 이웃 LOD 이고, 지형 가장자리 변은
          *        자기 LOD 를 넣습니다. 구멍 셀을 덮는 사각형은 만들지 않습니다.
          * @details 정점은 위치(청크 이동 기준), 노멀(샘플 중앙 차분), UV(지형 정규 좌표 u = 샘플 x / (N-1)), 색(흰색)을 가진다. 격자 점마다 정점 하나이고 @p outListIndex 가 삼각형을
-         *          잇는다. 번호는 처음 쓰는 차례라 삼각형 목록으로 펼쳐 용접(`MeshTangentBuilder::weldTriangleList`)한 결과와 바이트까지 같고, 펼치기 · 정렬이 없다.
+         *          잇는다. 번호는 처음 쓰는 차례이고 펼치기 · 정렬이 없다. 손잡이는 격자점에서 합친 뒤 정한다(평면 투영 UV 라 거울 이음매가 없다).
          */
         static void makeChunkVertices( const TerrainHeightfield& heightfield, const TerrainChunkLayout& layout, uint32 chunkX, uint32 chunkZ, uint32 lod,
                                        const uint32 ( &arrNeighborLOD )[static_cast<uint32>( TerrainChunkSide::Count )], vector<MeshVertex>& outListVertex,

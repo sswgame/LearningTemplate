@@ -166,7 +166,8 @@ SW_TEST_CASE( TerrainGeomorphTest, MorphRangeFollowsTheLODAndTheCoarsestLODNever
 }
 
 /**
- * @brief [TerrainMeshBuilderTest] 격자 번호로 바로 이은 청크 메시는 삼각형 목록으로 펼쳐 탄젠트를 구하고 용접한 메시와 정점 · 인덱스가 바이트까지 같다(구멍 · 더 거친 이웃 포함)
+ * @brief [TerrainMeshBuilderTest] 격자 번호로 바로 이은 청크 메시는 삼각형 목록으로 용접한 메시와, 손잡이 때문에 갈라진 격자점을 빼면 정점이 바이트까지 같다(구멍 · 더 거친 이웃 포함)
+ * @details 삼각형 목록은 모서리마다 손잡이를 따로 정해 가파른 곳의 격자점을 둘로 가를 수 있다. 지형 UV 는 평면 투영이라 거울 이음매가 아니므로 격자점마다 정점 하나로 둔다.
  */
 SW_TEST_CASE( TerrainMeshBuilderTest, IndexedChunkMatchesTheWeldedTriangleList )
 {
@@ -194,15 +195,31 @@ SW_TEST_CASE( TerrainMeshBuilderTest, IndexedChunkMatchesTheWeldedTriangleList )
         vector<uint32>     listWeldedIndex;
         MeshTangentBuilder::weldTriangleList( listTriangleVertex, listWeldedVertex, listWeldedIndex );
 
-        SW_REQUIRE_EQUAL( listWeldedVertex.size(), listVertex.size() );
         SW_REQUIRE_EQUAL( listWeldedIndex.size(), listIndex.size() );
+        vector<uint32> listFirstWelded( listVertex.size(), constant::InvalidIndex::kUint32 );
+        vector<uint8>  listSplit( listVertex.size(), uint8{ 0 } );
         for ( size_t index = 0; index < listIndex.size(); ++index )
         {
-            SW_REQUIRE_EQUAL( listWeldedIndex[index], listIndex[index] );
+            uint32& firstWelded = listFirstWelded[listIndex[index]];
+            if ( firstWelded == constant::InvalidIndex::kUint32 )
+            {
+                firstWelded = listWeldedIndex[index];
+            }
+            else if ( firstWelded != listWeldedIndex[index] )
+            {
+                SW_REQUIRE_TRUE( listWeldedVertex[firstWelded]._arrTangent[3] != listWeldedVertex[listWeldedIndex[index]]._arrTangent[3] );
+                listSplit[listIndex[index]] = 1;
+            }
         }
-        for ( size_t index = 0; index < listVertex.size(); ++index )
+        for ( size_t index = 0; index < listIndex.size(); ++index )
         {
-            SW_REQUIRE_EQUAL( int32( 0 ), Memory::compare( &listWeldedVertex[index], &listVertex[index], sizeof( MeshVertex ) ) );
+            const MeshVertex& welded  = listWeldedVertex[listWeldedIndex[index]];
+            const MeshVertex& indexed = listVertex[listIndex[index]];
+            SW_REQUIRE_EQUAL( int32( 0 ), Memory::compare( welded._arrPosition, indexed._arrPosition, sizeof( indexed._arrPosition ) ) );
+            SW_REQUIRE_EQUAL( int32( 0 ), Memory::compare( welded._arrNormal, indexed._arrNormal, sizeof( indexed._arrNormal ) ) );
+            SW_REQUIRE_EQUAL( int32( 0 ), Memory::compare( welded._arrUV, indexed._arrUV, sizeof( indexed._arrUV ) ) );
+            if ( listSplit[listIndex[index]] == 0 )
+                SW_REQUIRE_EQUAL( int32( 0 ), Memory::compare( &welded, &indexed, sizeof( MeshVertex ) ) );
         }
     }
 }
