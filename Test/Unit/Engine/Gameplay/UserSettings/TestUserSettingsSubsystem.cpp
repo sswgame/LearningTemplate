@@ -1,10 +1,13 @@
 // UserSettingsSubsystem — 확인 대기의 되돌릴 값, 설정 하나만 확정하기, 언어 설정 빈 값("게임 기본")으로 돌아가기, 핸들러 레지스트리 콜백이 자기 줄을 지울 때(nogpu).
 #include "pch.h"
 
+#include "Core/File/FileUtil.h"
+
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestRunner.h"
 #include "Unit/Engine/Gameplay/UserSettings/UserSettingsSubsystemTestAccess.h"
 #include "Unit/Engine/Text/Localization/LocalizationSubsystemTestAccess.h"
 
@@ -152,6 +155,30 @@ SW_TEST_CASE( UserSettingsApplyValueTest, AppliesOnlyThatSetting )
 
     SW_EXPECT_TRUE( manager.applyValue( hashed_string( "test.handled" ), "chosen" ) == UserSettingSetResult::Unchanged );
     SW_EXPECT_TRUE( manager.applyValue( hashed_string( "test.missing" ), "x" ) == UserSettingSetResult::Unknown );
+}
+
+/** @brief [UserSettingsSaveTest] 저장은 다른 스레드가 쓰지만 종료가 남은 쓰기를 마치고, 잇따른 저장은 맡긴 차례를 지켜 마지막 값이 파일에 남는다 */
+SW_TEST_CASE( UserSettingsSaveTest, ShutdownFinishesQueuedWritesInOrder )
+{
+    const AbsolutePath    path = test::TestRunner::makeScratchPath( "usersettings.json" );
+    const hashed_string   settingID( "test.mode" );
+    UserSettingsSubsystem manager;
+    SW_REQUIRE_TRUE( UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( manager, kConfirmSchemaXML, "test" ) );
+    manager.setUserFilePath( path );
+    for ( const utf8* pValue : { "b", "c" } )
+    {
+        SW_EXPECT_TRUE( manager.setPendingValue( settingID, pValue ) == UserSettingSetResult::Accepted );
+        (void)manager.applyPending(); // 확인 전이라 옛 값을 쓴다
+        manager.confirmChanges();     // 새 값을 쓴다
+    }
+    UserSettingsSubsystemTestAccess::shutdown( manager );
+
+    string text;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
+    UserSettingsSubsystem reloaded;
+    SW_REQUIRE_TRUE( UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( reloaded, kConfirmSchemaXML, "test" ) );
+    SW_EXPECT_TRUE( UserSettingsSubsystemTestAccess::loadUserFromDetachedText( reloaded, text, "test" ) == UserSettingsFileReadResult::Read );
+    SW_EXPECT_TRUE( reloaded.getAppliedValue( settingID ) == "c" );
 }
 
 /**

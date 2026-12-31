@@ -12,12 +12,13 @@
 #include "Core/Path/PathRules.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Task/DedicatedWorker.h"
 
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/PackEngineSettingsSubsystem.h"
-#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Gameplay/UserSettings/HardwareDetectionResult.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsFileContent.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsVariables.h"
@@ -188,29 +189,54 @@ namespace sw
             SW_LOG_ERROR_ID( "UserSettings.FileUnreadable", "User settings '%#' could not be read - %# and starting from a fresh file", _path.str(), movedText.view() );
     }
 
-    bool UserSettingsSubsystem::UserFile::write( const UserSettingsSchema& schema, const vector<UserSettingsFileEntry::WriteEntry>& listEntry ) const
+    optional<string> UserSettingsSubsystem::UserFile::makeText( const UserSettingsSchema& schema, const vector<UserSettingsFileEntry::WriteEntry>& listEntry ) const
     {
-        const expected<string> text = _carried.makeJSON( schema, listEntry );
-        if ( text.has_value() == false )
-        {
-            SW_LOG_WARNING_ID( "UserSettings.UserSettingsNotWritable", "User settings '%#' were not written: %#", _path.str(), text.error() );
-            return false;
-        }
-        // 로컬 저장 슬롯(GameFramework)이 아니라 FileUtil 의 원자 쓰기다. Engine 이 GameFramework 를 볼 수 없고, 사람이 고치는 평문 JSON 이다(언리얼 GameUserSettings.ini 자리).
-        // 교체 재시도 sleep 이 이 안에 있다(`FileUtil::writeAtomically`, Core 라 프로파일러를 못 쓴다). 서비스가 묶이기 전 호출은 계측 없이 쓴다.
-        const auto writeText = [this, &text]
-        { return FileUtil::writeFile( _path, *text, FileUtil::WriteParams{ FileUtil::WriteParams::SyncMode::Durable } ).has_value(); };
-        const bool bWritten = [&writeText]
-        {
-            if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
-                return writeText();
-            SW_PROFILE_SCOPE( "GT.Settings.save" ); // 범위 객체라 갈래 안에서만 건다
-            return writeText();
-        }();
-        if ( bWritten == false )
-            SW_LOG_WARNING_ID( "UserSettings.FailedWriteUserSettings", "Failed to write user settings '%#'", _path.str() );
-        return bWritten;
+        expected<string> text = _carried.makeJSON( schema, listEntry );
+        if ( text.has_value() )
+            return std::move( *text );
+        SW_LOG_WARNING_ID( "UserSettings.UserSettingsNotWritable", "User settings '%#' were not written: %#", _path.str(), text.error() );
+        return nullopt;
     }
+
+    class UserSettingsSubsystem::FileWriter
+    {
+    public:
+        FileWriter()
+            : _worker{}
+        {
+            _worker.start( EngineThreadAccess::getKey(), "UserSettingsFile", SW_DELEGATE_METHOD( DedicatedWorker<Job>::ProcessDelegate, &FileWriter::processJob, this ) );
+        }
+
+        ~FileWriter() { _worker.stop(); }
+
+        FileWriter( const FileWriter& )            = delete;
+        FileWriter& operator=( const FileWriter& ) = delete;
+
+        void submit( const AbsolutePath& path, string text )
+        {
+            Job                         job{ path, std::move( text ) };
+            [[maybe_unused]] const bool bAccepted = _worker.submit( job );
+            SW_ASSERT( bAccepted ); // 받지 않는 것은 멈춘 뒤뿐이고, 멈추는 곳은 소멸자다
+        }
+
+    private:
+        struct Job
+        {
+            AbsolutePath _path{};
+            string       _text{};
+        };
+
+        /** @brief 멈추는 중에 꺼낸 일도 쓴다(@p bStopping 을 보지 않는다) — 끄기 직전에 바꾼 설정을 잃지 않는다. */
+        void processJob( Job& job, bool )
+        {
+            // 로컬 저장 슬롯(GameFramework)이 아니라 FileUtil 의 원자 쓰기다. Engine 이 GameFramework 를 볼 수 없고, 사람이 고치는 평문 JSON 이다(언리얼 GameUserSettings.ini 자리).
+            if ( FileUtil::writeFile( job._path, job._text, FileUtil::WriteParams{ FileUtil::WriteParams::SyncMode::Durable } ).has_value() == false )
+                SW_LOG_WARNING_ID( "UserSettings.FailedWriteUserSettings", "Failed to write user settings '%#'", job._path.str() );
+        }
+
+    private:
+        DedicatedWorker<Job> _worker;
+    };
 
     // ------------------------------------------------------------------------------
     // 서브시스템
@@ -221,6 +247,7 @@ namespace sw
         , _engineHandlers{}
         , _valueTable{}
         , _userFile{}
+        , _pFileWriter{}
         , _confirm{}
         , _onEvent{}
         , _bStartupApplied{ SW_FALSE }
@@ -237,6 +264,7 @@ namespace sw
 
     void UserSettingsSubsystem::shutdown()
     {
+        _pFileWriter.reset(); // 맡긴 쓰기를 마친다
         _engineHandlers.shutdown();
         _registry.clear();
         _schema.clear();
@@ -415,10 +443,10 @@ namespace sw
         return UserSettingsFileReadResult::Read;
     }
 
-    bool UserSettingsSubsystem::saveIfPathSet() const
+    void UserSettingsSubsystem::saveIfPathSet()
     {
         if ( _userFile._path.empty() )
-            return false;
+            return;
         const vector<UserSettingDef>&             listSetting = _schema.getSettings();
         vector<UserSettingsFileEntry::WriteEntry> listEntry;
         for ( uint32 settingIndex = 0; settingIndex < _valueTable.getCount(); ++settingIndex )
@@ -428,7 +456,12 @@ namespace sw
             if ( value != _valueTable.getDefault( settingIndex ) )
                 listEntry.push_back( UserSettingsFileEntry::WriteEntry{ listSetting[settingIndex], value } );
         }
-        return _userFile.write( _schema, listEntry );
+        optional<string> text = _userFile.makeText( _schema, listEntry );
+        if ( text.has_value() == false )
+            return;
+        if ( _pFileWriter == nullptr )
+            _pFileWriter = make_unique<FileWriter>();
+        _pFileWriter->submit( _userFile._path, std::move( *text ) );
     }
 
     // ------------------------------------------------------------------------------
@@ -655,7 +688,7 @@ namespace sw
         if ( def._applyTiming != UserSettingApplyTiming::NeedsRestart && applyToTarget( settingIndex, normalized, false ) == false )
             SW_LOG_WARNING_ID( "UserSettings.TargetRejected", "User setting '%#' = '%#' was rejected by its target '%#'", def._id.c_str(), normalized.c_str(), def._targetName.c_str() );
         broadcast( def._id, UserSettingEventType::Applied );
-        (void)saveIfPathSet(); // 경로가 없으면 저장하지 않는 실행이며, 쓰기 실패는 UserFile::write 가 경고로 남긴다
+        saveIfPathSet();
         return checked;
     }
 
@@ -747,7 +780,7 @@ namespace sw
             result._bAwaitingConfirm = true;
             broadcast( {}, UserSettingEventType::ConfirmStarted );
         }
-        result._bSaved = saveIfPathSet();
+        saveIfPathSet();
         return result;
     }
 
@@ -785,7 +818,7 @@ namespace sw
         if ( _confirm.isActive() == false )
             return;
         _confirm = {};
-        (void)saveIfPathSet(); // 경로가 없으면 저장하지 않는 실행이며, 쓰기 실패는 UserFile::write 가 경고로 남긴다
+        saveIfPathSet();
         broadcast( {}, UserSettingEventType::Confirmed );
     }
 
@@ -809,7 +842,7 @@ namespace sw
             (void)applyToTarget( held._settingIndex, held._value, false ); // 확인 전 값으로 되돌린다. 대상이 없는 설정은 건너뛴다
         }
         SW_LOG_INFO_ID( "UserSettings.DisplayChangeNotConfirmed", "Display change was not confirmed - reverted" );
-        (void)saveIfPathSet(); // 경로가 없으면 저장하지 않는 실행이며, 쓰기 실패는 UserFile::write 가 경고로 남긴다
+        saveIfPathSet();
         broadcast( {}, UserSettingEventType::ConfirmTimedOut );
     }
 

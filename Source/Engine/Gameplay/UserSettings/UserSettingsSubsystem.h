@@ -14,6 +14,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -101,7 +102,6 @@ namespace sw
             uint32 _failedCount{ 0 };          ///< 핸들러가 거절한 개수입니다.
             bool   _bNeedsRestart{ false };    ///< 다음 실행에 반영되는 값이 있는지 나타냅니다.
             bool   _bAwaitingConfirm{ false }; ///< 확인 대기(카운트다운)가 시작됐는지 나타냅니다.
-            bool   _bSaved{ false };           ///< 사용자 파일에 썼는지 나타냅니다.
         };
 
         /**
@@ -375,9 +375,12 @@ namespace sw
              *          새 판 파일을 읽은 값에 옛 판 번호를 붙여 다시 쓰면 새 빌드가 멱등이 아닌 올림(`Scale`)을 또 돌린다.
              */
             void moveAside( UserSettingsFileReadResult reason ) const;
-            /** @brief @p listEntry 와 보관분을 파일에 씁니다. 글을 못 만들면(잘못된 UTF-8 값) 있던 파일을 덮지 않습니다. 실패는 경고로 남기고 false 입니다. */
-            [[nodiscard]] bool write( const UserSettingsSchema& schema, const vector<UserSettingsFileEntry::WriteEntry>& listEntry ) const;
+            /** @brief @p listEntry 와 보관분으로 파일에 쓸 글을 만듭니다. 못 만들면(잘못된 UTF-8 값) 경고로 남기고 비었습니다 — 있던 파일을 덮지 않습니다. */
+            [[nodiscard]] optional<string> makeText( const UserSettingsSchema& schema, const vector<UserSettingsFileEntry::WriteEntry>& listEntry ) const;
         };
+
+        /** @brief 사용자 파일을 제 스레드에서 맡긴 차례로 씁니다. 사라질 때 맡은 쓰기를 모두 마칩니다. */
+        class FileWriter;
 
         /** @brief 키 바인딩 대상 맵의 구독이 풀렸습니다. 맵을 뗍니다(주소로만 찾는다 — 역참조하지 않는다). */
         void releaseKeyBindingInputMap( const InputMap* pInputMap );
@@ -422,8 +425,11 @@ namespace sw
         /** @brief 두 키 바인딩 설정이 한 번의 누름에 함께 발화할 수 있으면(같은 문맥이거나 함께 켜진 레이어) true 입니다. 재배치 겹침이 이것으로 본다. */
         [[nodiscard]] bool isSameBindingContext( uint32 settingIndexA, uint32 settingIndexB ) const;
         void               broadcast( const hashed_string& settingID, UserSettingEventType type );
-        /** @brief 기본값과 다른 확정 값만 사용자 파일에 씁니다(경로가 비면 쓰지 않고 false). 확인 대기 중인 설정은 되돌릴 값(옛 값)을 씁니다 — 확인 전에 꺼지면 다음 실행은 확인된 화면으로 뜬다. */
-        [[nodiscard]] bool saveIfPathSet() const;
+        /**
+         * @brief 기본값과 다른 확정 값만 사용자 파일에 쓰도록 맡깁니다(경로가 비면 쓰지 않는다). 확인 대기 중인 설정은 되돌릴 값(옛 값)을 씁니다 — 확인 전에 꺼지면 다음 실행은 확인된 화면으로 뜬다.
+         * @details 글은 지금 값으로 여기서 만들고 디스크 쓰기(저장 장치까지 내리는 fsync 와 교체 재시도)는 `FileWriter` 가 한다 — 게임 스레드가 디스크를 기다리지 않는다. 쓰기 실패는 경고로 남는다.
+         */
+        void saveIfPathSet();
         /** @brief 확인받지 못한 값을 확인 전 값으로 되돌려 적용 · 저장하고 시간 만료 알림을 보냅니다(`update` 의 만료 · `revertChangesNow`). */
         void revertUnconfirmedChanges();
         /** @brief 스키마 XML 을 덧붙이고 검사합니다. 실패하면 덧붙인 것을 버리고 false 입니다. 새 설정은 기본값으로 시작합니다. */
@@ -467,6 +473,7 @@ namespace sw
         PROPERTY( NoSave )
         ValueTable                              _valueTable;
         UserFile                                _userFile;
+        unique_ptr<FileWriter>                  _pFileWriter; ///< 처음 저장할 때 만들고 `shutdown` 이 남은 쓰기를 마치고 내린다
         ConfirmCountdown                        _confirm;
         UserSettingEventDelegate                _onEvent;
         uint8                                   _bStartupApplied : 1;   ///< 첫 `reapplyAll`(기동 적용)이 지났는지 나타냅니다. 그 뒤로 `NeedsRestart` 값은 바뀌지 않습니다.
