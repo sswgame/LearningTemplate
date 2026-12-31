@@ -228,6 +228,56 @@ SW_TEST_CASE( FrameViewResourcesTest, AttachmentsExistOnlyWhenWritten )
 }
 
 /**
+ * @brief [FrameViewResourcesTest] 블룸을 끈 뷰 · 후처리를 끈 뷰에는 피라미드 · 합성 패스와 그 타깃이 없다. 합성이 품질로 빠진 디퍼드도 피라미드를 만들지 않고, 톤맵 체인이 블룸을 읽는 포워드는 품질과 무관하게 만든다.
+ * @details 변이: 표 XML 의 BloomDownsample · BloomUpsample 줄에서 `_viewCondition` 을 지우면 포워드 블룸 끔의 단언이, `CullWhenUnconsumed` 를 지우면 품질 0 디퍼드의 단언이 진다.
+ */
+SW_TEST_CASE( FrameViewResourcesTest, BloomOffViewBuildsNoBloomPasses )
+{
+    constexpr const utf8* kForwardPipeline = "engine/pipelines/forward/forward_pipeline.xml";
+
+    struct Case
+    {
+        const utf8* _pName;
+        const utf8* _pPipelinePath;
+        uint8       _bBloom;
+        uint8       _bPostProcess;
+        int32       _postQuality;
+        bool        _bBuilt;
+    };
+    constexpr Case kCase[] = {
+        {      "deferred", kDeferredPipeline,  SW_TRUE,  SW_TRUE, 2,  true},
+        {     "bloom off", kDeferredPipeline, SW_FALSE,  SW_TRUE, 2, false},
+        {      "post off", kDeferredPipeline,  SW_TRUE, SW_FALSE, 2, false},
+        {   "low quality", kDeferredPipeline,  SW_TRUE,  SW_TRUE, 0, false},
+        {   "forward low",  kForwardPipeline,  SW_TRUE,  SW_TRUE, 0,  true},
+        {"forward bloom off",  kForwardPipeline, SW_FALSE,  SW_TRUE, 2, false},
+    };
+    // 한 경우마다 함수 하나 — 픽스처 여섯을 한 스택 틀에 쌓지 않는다.
+    const auto expectCase = []( const Case& input )
+    {
+        ViewSelectionFixture fixture;
+        SW_REQUIRE_TRUE( fixture.load( input._pPipelinePath ) );
+        fixture._view._settings._bBloom       = input._bBloom;
+        fixture._view._settings._bPostProcess = input._bPostProcess;
+        fixture._settings._postQuality        = input._postQuality;
+        (void)fixture.select( FrameViewResources::ViewPassSceneState{} );
+        for ( const utf8* pPassName : { "BloomDownsample", "BloomDown2", "BloomDown3", "BloomDown4", "BloomDown5", "BloomDown6",
+                                        "BloomUp5", "BloomUp4", "BloomUp3", "BloomUp2", "BloomUp1" } )
+        {
+            SW_EXPECT_TRUE_MSG( input._bBuilt ? fixture.isRunning( pPassName ) : fixture.isDropped( pPassName ), input._pName );
+        }
+        SW_EXPECT_TRUE_MSG( fixture.has( "BloomBright" ) == input._bBuilt, input._pName );
+        SW_EXPECT_TRUE_MSG( fixture.has( "BloomMip6" ) == input._bBuilt, input._pName );
+        // 합성 패스는 디퍼드에만 있다(포워드는 톤맵 체인이 합성한다).
+        SW_EXPECT_TRUE_MSG( fixture.isRunning( "PostBloom" ) == ( input._bBuilt && input._pPipelinePath == kDeferredPipeline ), input._pName );
+    };
+    for ( const Case& input : kCase )
+    {
+        expectCase( input );
+    }
+}
+
+/**
  * @brief [FrameViewResourcesTest] 그림자 모멘트 맵은 지수 · 분산 필터일 때만 있고, 크기는 화면이 아니라 그림자 맵의 한 변이다
  * @details 변이: `isPassEnabledInView` 가 ShadowMoment 를 늘 켜면 기본 필터(PCF)에서도 RG32F 2048 정사각 둘이 생긴다.
  */

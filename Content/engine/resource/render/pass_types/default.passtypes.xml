@@ -180,8 +180,8 @@
 			</_listRequiredInput>
 		</RenderPassTypeInfo>
 		<!-- BloomBright(반해상도 밝은 부분)를 선언하면 그것을 업샘플해 더하고, 없으면 원본에서 밝은 부분을 직접 구한다.
-		     꺼지면 출력이 원본을 가리킨다(AO 적용도 함께 빠진다). 그때 BloomBright · AO 를 읽는 패스가 없으면 그 패스들도 돌지 않는다(applyViewPassSelection). -->
-		<RenderPassTypeInfo _name="Bloom" _scope="View" _defaultShader="_shaderPostBloom" _flags="HasInputContract | GenericFullscreen | BypassesToSource">
+		     블룸을 끈 뷰(`_viewCondition="Bloom"` — `RenderViewSettings::usesBloom`)와 품질이 낮은 패스는 출력이 원본을 가리킨다. 다운 · 업 줄도 같은 조건이라 끈 뷰는 피라미드와 그 타깃을 만들지 않는다. -->
+		<RenderPassTypeInfo _name="Bloom" _scope="View" _defaultShader="_shaderPostBloom" _viewCondition="Bloom" _flags="HasInputContract | GenericFullscreen | BypassesToSource">
 			<_listRequiredInput>
 				<item>SourceColor</item>
 			</_listRequiredInput>
@@ -191,7 +191,7 @@
 		</RenderPassTypeInfo>
 		<!-- 블룸 피라미드의 다운 단계입니다(post_bloom.hlsl 의 `SW_PASS_BLOOM_DOWNSAMPLE`). 첫 단계는 원본에서 밝은 부분(문턱 · 무릎 · 세기)을 `BloomBright` 에 구한다.
 		     XML 퍼뮤테이션 `SW_BLOOM_PYRAMID_DOWN=1` 단계는 앞 단계를 13 탭 필터(Jimenez 2014)로 반씩 줄인다. 앞 단계는 원본 역할로 걸린다(둘째 단계의 `BloomBright` 는 `_listInputRole` 로).
-		     출력은 낮춘 해상도 첨부다(파이프라인이 `_resolutionDivisor` 로 정한다). 읽는 블룸이 꺼진 뷰에서는 읽는 패스가 없어 돌지 않는다(applyViewPassSelection).
+		     출력은 낮춘 해상도 첨부다(파이프라인이 `_resolutionDivisor` 로 정한다). 블룸을 끈 뷰, 그리고 읽는 합성이 빠진 뷰(품질이 낮은 디퍼드)에서는 돌지 않는다(applyViewPassSelection).
 		     피라미드 단계마다 패스 하나라 여러 번 둔다(언리얼 · URP 블룸 체인도 단계가 패스다). PSO 와 실행은 패스 서술로 고른다(`getPassPSO` · 이름의 컴퓨트 PSO).
 		     블룸 다운샘플 패스가 블룸 셰이더(post_bloom.hlsl)에 추가하는 define 입니다. 합성 대신 반해상도의 밝은 부분만 내는 퍼뮤테이션을 고릅니다.
 		     언리얼의 블룸 셋업과 다운샘플 체인처럼 밝은 부분은 낮은 해상도에서 구하고, Bloom 패스가 원래 해상도에서 업샘플해 더합니다. -->
@@ -201,7 +201,8 @@
 		                    _defaultShader="_shaderPostBloom"
 		                    _computeImplementationConstant="BloomParams"
 		                    _passDefine="SW_PASS_BLOOM_DOWNSAMPLE=1"
-		                    _flags="HasInputContract | GenericFullscreen">
+		                    _viewCondition="Bloom"
+		                    _flags="HasInputContract | GenericFullscreen | CullWhenUnconsumed">
 			<_listRequiredInput>
 				<item>SourceColor</item>
 			</_listRequiredInput>
@@ -215,7 +216,8 @@
 		                    _scope="RepeatableView"
 		                    _defaultShader="_shaderPostBloom"
 		                    _passDefine="SW_PASS_BLOOM_UPSAMPLE=1"
-		                    _flags="HasInputContract | GenericFullscreen">
+		                    _viewCondition="Bloom"
+		                    _flags="HasInputContract | GenericFullscreen | CullWhenUnconsumed">
 			<_listRequiredInput>
 				<item>SourceColor</item>
 			</_listRequiredInput>

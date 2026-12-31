@@ -711,7 +711,8 @@ namespace sw
         const PostProcessSettings& post = view._settings._postProcess;
         float4                     bloomParams{ kDefaultBloomParams };
         bloomParams._x = MathUtil::max( 0.0f, post._bloomThreshold );
-        bloomParams._y *= MathUtil::max( 0.0f, post._bloomScale );
+        // 블룸을 끈 뷰는 세기 0 이다 — 합친 후처리 체인(post_chain.hlsl)은 패스가 빠져도 셰이더에 남아, 세기 0 이면 블룸을 건너뛴다.
+        bloomParams._y *= view._settings.usesBloom() ? MathUtil::max( 0.0f, post._bloomScale ) : 0.0f;
         bloomParams._w = MathUtil::clamp( post._bloomScatter, 0.0f, 1.0f );
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::BloomParams ), bloomParams );
         // 노출 배율 = 보정 2^EV × (자동 노출을 재지 않는 카메라의 고정 노출 2^-EV). 측정하는 카메라는 셰이더가 이번 EV(`g_AutoExposureIndex`)를 더 곱한다.
@@ -795,8 +796,8 @@ namespace sw
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::LensParams ), float4{ MathUtil::max( 0.0f, post._chromaticAberrationIntensity ), MathUtil::saturate( post._chromaticAberrationStart ),
                                                                                                                     MathUtil::clamp( post._lensDistortion, -1.0f, 1.0f ), MathUtil::max( 0.0f, post._sharpen ) } );
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::GrainParams ), float4{ MathUtil::saturate( post._filmGrainIntensity ), MathUtil::max( 1.0f, post._filmGrainSize ), 0.0f, 0.0f } );
-        // 블룸 렌즈(post_bloom.hlsli) — 먼지 마스크는 LUT 와 같이 세기가 있는 후처리 뷰만 묻고, 읽힌 마스크가 없으면 세기를 0 으로 보낸다(셰이더가 읽지 않는다).
-        const bool       bWantsDirt       = view._settings.usesPostProcess() && post._bloomDirtMaskIntensity > 0.0f;
+        // 블룸 렌즈(post_bloom.hlsli) — 먼지 마스크는 세기가 있는 블룸 뷰만 묻고, 읽힌 마스크가 없으면 세기를 0 으로 보낸다(셰이더가 읽지 않는다).
+        const bool       bWantsDirt       = view._settings.usesBloom() && post._bloomDirtMaskIntensity > 0.0f;
         const Texture2D* pDirt            = bWantsDirt ? _state._pathTextures.requestReady( post._bloomDirtMask, "bloom dirt mask" ) : nullptr;
         view._postProcess._pBloomDirtMask = pDirt;
         context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::BloomLens ), float4{ pDirt != nullptr ? post._bloomDirtMaskIntensity : 0.0f, MathUtil::max( 0.0f, post._lensFlareIntensity ),

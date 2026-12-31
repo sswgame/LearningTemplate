@@ -9,6 +9,7 @@
         "guid:4cdbb1ad9948dbc583745327d9e5c673"
     ],
     "_clearColor": "0.12,0.15,0.18,1.0",
+    "_bThumbnailBloom": false,
     "_undoMaxCommandCount": 128,
     "_undoBufferMegabytes": 32,
     "_documentAutosave": 60,

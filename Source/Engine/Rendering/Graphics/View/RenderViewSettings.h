@@ -62,6 +62,7 @@ namespace sw
         float32 _projectionScaleY{ 0.0f };
         uint8   _bShadows{ SW_TRUE };     ///< 그림자를 그린다(끄면 그림자 맵을 지우기만 하므로 모두 밝다).
         uint8   _bPostProcess{ SW_TRUE }; ///< 후처리(블룸, 외곽선, 톤맵, TAA)를 적용한다.
+        uint8   _bBloom{ SW_TRUE };       ///< 블룸(렌즈 플레어 · 먼지 마스크 포함)을 건다. 끄면 피라미드 · 합성 패스와 그 타깃을 만들지 않는다(`usesBloom`).
         uint8   _bCut{ SW_FALSE };        ///< 이번 프레임에 화면이 끊겼다(언리얼 `bCameraCut`). 시간 누적 기록(TAA · 모션 블러 · 자동 노출)을 버린다(`FrameViewTarget::_bHistoryReset`).
         /// 이번 프레임은 자동 노출 기록만 버려 측정값으로 바로 맞춘다(TAA 기록은 잇는다). 렌더 정착 사진의 패킷이 세운다(`PacketScreenshotExposure::Instant`)
         uint8          _bInstantExposure{ SW_FALSE };
@@ -93,6 +94,8 @@ namespace sw
         bool isFullRect() const { return _screenRect._x <= 0.0f && _screenRect._y <= 0.0f && _screenRect._z >= 1.0f && _screenRect._w >= 1.0f; }
         /** @brief 효과 후처리(블룸, 외곽선, SSAO, TAA)를 적용하는지 나타냅니다. 끈 뷰와 표면 값을 보이는 보기 모드는 원본을 넘깁니다. */
         bool usesPostProcess() const { return _bPostProcess == SW_TRUE && RenderViewModeInfo::find( _viewMode )._bShowsBuffer == false; }
+        /** @brief 블룸을 거는지 나타냅니다. 후처리를 끈 뷰는 블룸도 없습니다. */
+        bool usesBloom() const { return usesPostProcess() && _bBloom == SW_TRUE; }
         /** @brief 톤맵을 적용하는지 나타냅니다. 표면 값을 보이는 보기 모드(Normals, Depth, Overdraw)는 색을 바꾸지 않습니다. */
         bool usesTonemap() const { return RenderViewModeInfo::find( _viewMode )._bShowsBuffer == false; }
         /** @brief @p location 자리에 그릴 후처리 머티리얼이 있는지 나타냅니다. 후처리를 끈 뷰는 없다고 답한다(효과 패스와 같은 규칙). */

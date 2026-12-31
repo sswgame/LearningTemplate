@@ -11,6 +11,7 @@
 #include "Dev/Tools/Client/Shader/ShaderRecompiler.h"
 
 #include "Editor/Base/Asset/EditorAssetIndex.h"
+#include "Editor/Base/Config/EditorToolDefaults.h"
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/Asset/IEditorAssetTypeActions.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
@@ -40,11 +41,12 @@ namespace sw::editor
         {
             static constexpr const utf8* kSceneName = "AssetThumbnail";
 
-            /** @brief 바닥 없는 스튜디오입니다 — 대상만 남아야 작은 카드에서 읽힌다. */
+            /** @brief 바닥 없는 스튜디오입니다 — 대상만 남아야 작은 카드에서 읽힌다. 블룸은 에디터 설정(`_bThumbnailBloom`)이 정한다. */
             static EditorPreviewEnvironment makeEnvironment()
             {
                 EditorPreviewEnvironment environment;
                 environment._bFloor = false;
+                environment._bBloom = editor::EditorSubsystem::getSubsystem<EditorToolDefaults>()._bThumbnailBloom;
                 return environment;
             }
 
