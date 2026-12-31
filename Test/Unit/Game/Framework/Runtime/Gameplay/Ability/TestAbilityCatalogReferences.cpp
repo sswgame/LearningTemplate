@@ -147,6 +147,27 @@ SW_TEST_CASE( AbilityCatalogTest, CueCycleIsRejected )
     }
 }
 
+/** @brief [AbilityCatalogTest] 끝 효과가 돌아오는 순환 · 없는 대상 · 즉시 이펙트의 끝 효과 · 빠진 `reason` · 틀린 조건식은 카탈로그를 파일째 거절한다 */
+SW_TEST_CASE( AbilityCatalogTest, BrokenEndEffectsAreRejected )
+{
+    SW_EXPECT_LOG( "AbilityCatalog.EffectEndCycle" ); // 둘 — 같은 id 의 선언 하나가 모두 센다
+    SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
+    SW_EXPECT_LOG( "AbilityCatalog.EffectInstantButGrantAbility" );
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
+    SW_EXPECT_LOG( "AbilityCatalog.EffectInvalidFieldsSkipped" );
+    SW_EXPECT_LOG( "AbilityCatalog.InvalidCondition" );
+    for ( const utf8* pXML : { R"(<AbilityCatalog><AbilityEffect id="GE_Self" durationPolicy="HasDuration" duration="1"><OnEnd id="GE_Self" reason="Expired"/></AbilityEffect></AbilityCatalog>)",
+                               R"(<AbilityCatalog><AbilityEffect id="GE_A" durationPolicy="HasDuration" duration="1"><OnEnd id="GE_B" reason="Expired"/></AbilityEffect><AbilityEffect id="GE_B" durationPolicy="Infinite"><OnEnd id="GE_A" reason="Removed"/></AbilityEffect></AbilityCatalog>)",
+                               R"(<AbilityCatalog><AbilityEffect id="GE_A" durationPolicy="Infinite"><OnEnd id="GE_Missing" reason="Removed"/></AbilityEffect></AbilityCatalog>)",
+                               R"(<AbilityCatalog><AbilityEffect id="GE_A" durationPolicy="Instant"><OnEnd id="GE_B" reason="Expired"/></AbilityEffect><AbilityEffect id="GE_B" durationPolicy="Infinite"/></AbilityCatalog>)",
+                               R"(<AbilityCatalog><AbilityEffect id="GE_A" durationPolicy="Infinite"><OnEnd id="GE_B"/></AbilityEffect><AbilityEffect id="GE_B" durationPolicy="Infinite"/></AbilityCatalog>)",
+                               R"(<AbilityCatalog><AbilityEffect id="GE_A" durationPolicy="Infinite"><OnEnd id="GE_B" reason="Removed" when="tag("/></AbilityEffect><AbilityEffect id="GE_B" durationPolicy="Infinite"/></AbilityCatalog>)" } )
+    {
+        AbilityCatalog catalog;
+        SW_EXPECT_FALSE( catalog.loadFromDetachedText( pXML, "AbilityCatalogTest" ) );
+    }
+}
+
 /** @brief [AbilityCatalogTest] 정의가 없는 큐를 부르는 항목은 읽기 오류다 */
 SW_TEST_CASE( AbilityCatalogTest, CueLinkWithoutADefinitionIsRejected )
 {

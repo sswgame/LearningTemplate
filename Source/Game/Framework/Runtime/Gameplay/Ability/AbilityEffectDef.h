@@ -15,6 +15,7 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/Duration.h"
 
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectHandle.h"
@@ -113,6 +114,25 @@ namespace sw
         float32 evaluate( float32 baseValue ) const;
     };
 
+    /** @brief 끝 효과(`AbilityEndEffect`)가 걸리는 끝입니다. */
+    ENUM()
+    enum class EffectEndReason : uint8
+    {
+        Expired = 0, ///< 지속 시간이 끝났다
+        Removed,     ///< 지웠다(핸들 · 태그 · 출처 · 어빌리티를 거둠)
+    };
+
+    /**
+     * @brief 이펙트가 끝나면 같은 대상에게 거는 이펙트 하나입니다(언리얼 GAS 의 `ExpirationEffects` · 제거 이벤트 자리). XML `<OnEnd id reason when/>`.
+     * @details 원래 스펙의 컨텍스트 · 레벨 · SetByCaller · 쏜 쪽 스냅샷을 이어받는다. 상태 되살림 · 리셋 · 소멸 · 모듈 내림으로 걷을 때는 걸지 않는다.
+     */
+    struct AbilityEndEffect
+    {
+        hashed_string   _effectID{}; ///< 걸 이펙트의 카탈로그 id
+        ConditionExpr   _when{};     ///< 끝나는 순간의 조건. 비면 늘 건다. `tag()` 는 대상의 어빌리티 태그를 본다
+        EffectEndReason _reason{ EffectEndReason::Expired };
+    };
+
     // ------------------------------------------------------------------------------
     // 2) 정의. 데이터입니다(언리얼의 `UGameplayEffect` 에 해당). 스펙이 공유 포인터로 참조한다
     // ------------------------------------------------------------------------------
@@ -150,6 +170,7 @@ namespace sw
         TagContainer                                      _cueTags{};
         TagContainer                                      _ongoingRequiredTags{};
         vector<hashed_string>                             _listGrantedAbility{}; ///< 걸린 동안 주는 어빌리티 id(지속 · 무한 이펙트만)
+        vector<AbilityEndEffect>                          _listEndEffect{};      ///< 끝나면 거는 이펙트(지속 · 무한 이펙트만). 순환은 로드 오류다
 
         /** @brief 주기 이펙트이면 true 입니다. 즉시 이펙트는 주기를 갖지 않습니다. */
         bool isPeriodic() const { return _period > Duration::zero() && _durationPolicy != EffectDurationPolicy::Instant; }

@@ -14,6 +14,7 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Base/EngineConstants.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -26,6 +27,7 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/InteractorComponent.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -492,7 +494,12 @@ namespace sw
             return;
 
         AbilitySystemComponent* pAbilitySystem = getAbilitySystem();
-        const hashed_string     selfEffect     = getNameParameter( "selfEffect" );
+        if ( pAbilitySystem != nullptr )
+        {
+            hashed_string resumeState; // 한 번 트는 상태는 그래프 전환이 내보낸다 — 되돌리지 않는다
+            InteractorComponent::playMontage( pAbilitySystem->getOwner(), getDef()._montage, LoopMode::Once, resumeState );
+        }
+        const hashed_string selfEffect = getNameParameter( "selfEffect" );
         if ( pAbilitySystem != nullptr && selfEffect.empty() == false )
             (void)applyEffectSpecToOwner( makeOutgoingSpec( selfEffect ) ); // 대상 태그에 막혀도 어빌리티는 끝난다
 

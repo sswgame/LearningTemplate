@@ -135,7 +135,7 @@ namespace sw
         string _tag{};
     };
 
-    /** @brief 어빌리티(`<Ability id class cost cooldown retrigger activateOnGranted>`)의 칸입니다. */
+    /** @brief 어빌리티(`<Ability id class cost cooldown retrigger activateOnGranted when montage>`)의 칸입니다. */
     REFLECT()
     struct SW_GAME_API AbilityParams
     {
@@ -153,6 +153,10 @@ namespace sw
         bool _bRetrigger{ false };
         PROPERTY()
         bool _bActivateOnGranted{ false };
+        PROPERTY()
+        string _when{}; ///< 발동 조건식(`AbilityDef::_when`)
+        PROPERTY()
+        hashed_string _montage{};
     };
 
     /** @brief 어빌리티 매개변수(`<Param name text|value/>`)의 칸입니다. `text` 가 없으면 `value` 를 반드시 적는다(읽기가 본다). */
@@ -372,6 +376,11 @@ namespace sw
          * @param inoutPath 지금 따라가는 큐의 태그들입니다(순환 검사).
          */
         [[nodiscard]] bool linkCue( TagID cueTag, vector<TagID>& inoutPath, ValidationContext& context );
+        /**
+         * @brief 이펙트 @p effectID 의 끝 효과를 따라가 자기로 돌아오면(순환) 오류를 남기고 false 입니다. 없는 이펙트 id 는 참조 표가 알린다.
+         * @param inoutPath 지금 따라가는 이펙트 id 들입니다.
+         */
+        [[nodiscard]] bool validateEndEffectCycle( const hashed_string& effectID, vector<hashed_string>& inoutPath, ValidationContext& context ) const;
         /** @brief `<AbilityEffect>` 하나를 읽습니다. */
         [[nodiscard]] bool readEffect( const XMLNode& node, ValidationContext& context, AbilityEffectDef& outDef ) const;
         /** @brief `<Ability>` 하나를 읽습니다. */

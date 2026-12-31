@@ -56,6 +56,7 @@ namespace sw
         MissingRequiredTag, ///< 주인에게 필요한 태그가 없다
         BlockedByTag,       ///< 주인의 태그나 다른 어빌리티가 막았다
         RejectedByAbility,  ///< 어빌리티의 `canActivateAbility` 가 거절했다
+        ConditionNotMet,    ///< 정의의 발동 조건(`when`)이 거짓이다
     };
 
     struct AbilityCueEvent;
@@ -655,6 +656,10 @@ namespace sw
         ActiveEffectHandle applyDurationSpec( const AbilityEffectSpec& spec );
         /** @brief 적용된 이펙트를 활성 목록에서 해제합니다. 태그, 집계, 큐, 알림을 함께 정리합니다. */
         void removeActiveEffectInternal( ActiveEffect& activeEffect, AbilityEffectLogType cause );
+        /** @brief 막 지운 @p activeEffect 의 끝 효과(`<OnEnd>`) 가운데 @p cause 에 맞고 조건이 참인 것을 이 컴포넌트에 겁니다. 상태를 통째로 걷는 중이면 걸지 않습니다. */
+        void applyEndEffects( const ActiveEffect& activeEffect, AbilityEffectLogType cause );
+        /** @brief 주인을 주체로 @p condition 을 봅니다. 빈 식은 참입니다. `tag()` 는 주인의 어빌리티 태그를 보고, @p rollKey 가 다르면 `chance` 굴림이 다릅니다. */
+        [[nodiscard]] bool isConditionMet( const ConditionExpr& condition, uint32 rollKey ) const;
         /** @brief 지우는 중이 아닌 걸린 이펙트 가운데 @p shouldRemove 가 true 인 것을 @p cause 로 지우고 그 수를 돌려줍니다. 잠근 채 처음 수만 돈다(알림이 목록을 늘려도 된다). */
         template <typename TPredicate>
         int32 removeActiveEffectsIf( AbilityEffectLogType cause, TPredicate shouldRemove )
@@ -816,6 +821,10 @@ namespace sw
         uint8 _bRefreshingOngoingTags; ///< `refreshOngoingTagRequirements` 안이다 — 그 안에서 바뀐 태그로 다시 들어가지 않는다
         PROPERTY( NoSave )
         uint8 _bRestoringState; ///< `applySaveState` 안이다 — 집계 · 태그 반응 · 피해 숫자를 미룬다
+        PROPERTY( NoSave )
+        uint8 _bDiscardingState; ///< 리셋 · 소멸로 상태를 통째로 걷는 중이다 — 끝 효과를 걸지 않는다
+        PROPERTY( NoSave )
+        uint32 _activationAttemptCount; ///< 발동을 시도한 횟수. 발동 조건의 `chance` 를 시도마다 새로 굴린다
         PROPERTY( NoSave )
         uint8 _bWantsTick; ///< 마지막으로 요청한 주 틱 — 틱 중 요청은 미뤄져 `canEverTick` 이 늦게 바뀌므로 요청 값과 견준다
         PROPERTY( CustomSave )
