@@ -12,6 +12,7 @@
 #include "Core/CoreFwd.h"
 #include "Core/Identity/IdentityToken.h"
 #include "Core/Math/MatrixMath.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Retarget/RetargetProfile.h"
@@ -296,22 +297,27 @@ namespace sw
          */
         [[nodiscard]] static bool mergeVariantText( string_view text, string_view sourceName, DataInheritanceSource& source, string& outText );
         /**
-         * @brief 파일을 지금 읽어 이 객체를 채웁니다(공유 캐시를 거치지 않는 사본). 쿠킹 작업 · 임포트 굽기 전용이다.
+         * @brief 파일을 지금 읽어 이 객체를 채웁니다(공유 캐시를 거치지 않는 사본). 쿠킹 작업 · 임포트 굽기 전용이고 곁 파일은 읽지 않는다.
          * @details 쿠킹 작업(`CookJob`)은 범위 안의 에셋 읽기를 입력으로 기록하므로 캐시가 쥔 한 벌을 쓰면 입력이 빠진다. 임포트 굽기(리타깃)는 캐시가 방금 다시 쓴 파일보다 낡을 수 있어 사본을 읽는다.
          *          런타임 · 에디터의 쓰는 쪽은 `SharedAssetCache<Skeleton>::load` 로 한 벌을 쥔다.
          */
-        [[nodiscard]] bool loadCopyFromAsset( const AssetID& assetID ) { return loadFromAsset( assetID ); }
+        [[nodiscard]] bool loadCopyFromAsset( const AssetID& assetID );
         /**
          * @brief 스켈레톤 경로 옆에 손으로 두는 데이터(본 LOD · 미러 표)의 경로입니다. 임포트가 다시 써도 지워지지 않는 자리다.
          * @details `a/knight/knight.skeleton.xml`(임포트한 모델의 리그 폴더, 폴더 이름 = 파일 이름)은 `a/knight<확장자>`, `a/b.skeleton.xml` 은 `a/b<확장자>` 입니다. 스켈레톤 확장자가 아니면 빈 문자열입니다.
          *          손 파일은 곁 `.meta` 를 가진 보통 에셋이라 임포터가 제 산출물로 보지 않는다(`AssetIdentityRules::hasOwnIdentity`).
          */
         static string makeSidePath( string_view skeletonPath, string_view extension );
+        /**
+         * @brief 이 스켈레톤이 쓰는 곁 파일의 경로입니다. @p pfnMakePath 가 @p skeletonPath 에서 곁 경로를 만들고, 그 파일이 없으면 변형의 부모(`getBasePaths`) 곁을 차례로 봅니다.
+         *        어디에도 없으면 빈 문자열입니다(곁 파일은 선택이다). 본 LOD · 미러 표가 같은 규칙을 쓰고, 로더가 미리 읽는 파일도 이것으로 정한다.
+         */
+        string findSidePath( string_view skeletonPath, string ( *pfnMakePath )( string_view ) ) const;
 
     private:
         /** @brief 합성 문맥을 받는 읽기의 본문입니다. `loadFromAsset` 은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘깁니다(덮어쓰기 층 · 다시 읽기 기록 · 접속 대조는 id 로 읽을 때만 받는다). */
         [[nodiscard]] bool loadComposed( string_view xml, string_view sourceLabel, const AssetComposer& context );
-        /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<Skeleton>::load` 로 한 벌을 쥔다. */
+        /** @brief 에셋 경로의 파일과 그 곁 파일(본 LOD · 미러 표)을 읽습니다(워커). 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<Skeleton>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 읽은 본과 부착을 검증하며 다시 쌓습니다(부모가 앞에 있는지, 부착 · 소켓 본이 있는지). `_listParentIndex` 도 여기서 채웁니다. */
         [[nodiscard]] bool rebuildFromLoaded( string_view sourceLabel );
@@ -352,6 +358,8 @@ namespace sw
         vector<SkeletonClipRule> _listClipRule;
         /** @brief 변형의 부모 경로입니다(`getBasePaths`). */
         vector<string> _listBasePath;
+        /** @brief 곁 파일(본 LOD · 미러 표)의 에셋입니다(`loadFromAsset` 만 채운다). 캐시의 표가 약한 참조라 쥐고만 있다 — 스켈레톤이 준비됐으면 컴포넌트가 곁 파일을 게임 스레드에서 읽지 않는다. */
+        vector<shared_ptr<const void>> _listHeldSideAsset;
         /** @brief 내용 토큰입니다(`getContentID`). 내용을 바꾸는 함수가 새로 받습니다. */
         IdentityToken _contentID;
         /** @brief 변형이 붙인 첫 본의 번호입니다(`isAddedBone`). 붙인 본이 없으면 어느 번호보다 큽니다. */

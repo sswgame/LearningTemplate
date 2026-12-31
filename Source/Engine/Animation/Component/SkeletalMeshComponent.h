@@ -333,14 +333,9 @@ namespace sw
         void runTasks( AnimationPhase phase );
         /** @brief 매니저의 시스템이 순서를 다시 만들게 합니다. */
         void notifyOrderChanged();
-        /**
-         * @brief 스켈레톤 옆 파일의 경로입니다. @p pfnMakePath 가 스켈레톤 경로에서 곁 경로를 만들고, 그 파일이 없으면 변형의 부모(`Skeleton::getBasePaths`) 곁을 차례로 봅니다.
-         *        어디에도 없으면 빈 문자열입니다(곁 파일은 선택이다). 본 LOD · 미러 표가 같은 규칙을 쓴다.
-         */
-        string findSidePath( string ( *pfnMakePath )( string_view ) ) const;
-        /** @brief 스켈레톤 옆의 본 LOD 파일을 읽습니다(없으면 본 LOD 없음). */
+        /** @brief 스켈레톤 옆의 본 LOD 를 받습니다(없으면 본 LOD 없음). 파일은 스켈레톤 로더가 함께 읽어 쥔 것이다(`Skeleton::findSidePath`). */
         void resolveBoneLOD();
-        /** @brief 스켈레톤 옆의 미러 표를 읽습니다(없으면 표 없음 — 포즈 노드 `Mirror` 가 쓸 때 오류다). */
+        /** @brief 스켈레톤 옆의 미러 표를 받습니다. 파일은 본 LOD 처럼 스켈레톤 로더가 읽어 쥔 것이다(없으면 표 없음 — 포즈 노드 `Mirror` 가 쓸 때 오류다). */
         void resolveMirrorTable();
         /** @brief 본 LOD 테이블 · 스켈레톤 · 스킨 원본 메시 · 핵심 본이 바뀌었으면 단계별 마스크를 다시 만듭니다. */
         void refreshBoneLODMasks();

@@ -915,6 +915,11 @@ namespace sw
         return _preloadMinigame != name || _pOwnedDataPreload->isReady();
     }
 
+    bool MinigameSubsystem::prepareMatch( string_view name )
+    {
+        return _pActivation->prepareOwnedData( name );
+    }
+
     void MinigameSubsystem::Activation::updateOwnedDataPreload()
     {
         if ( _preloadMinigame.empty() == false )

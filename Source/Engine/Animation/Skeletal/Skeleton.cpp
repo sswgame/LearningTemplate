@@ -13,7 +13,10 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Animation/Skeletal/SkeletonBoneLOD.h"
+#include "Engine/Animation/Skeletal/SkeletonMirrorTable.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Compose/ReflectedXMLFile.h"
@@ -49,6 +52,7 @@ namespace sw
         , _listHierarchyHash{}
         , _listClipRule{}
         , _listBasePath{}
+        , _listHeldSideAsset{}
         , _contentID{ IdentityToken::make() }
         , _firstAddedBone{ constant::InvalidIndex::kUint32 }
         , _translationRatio{ 1.0f }
@@ -143,6 +147,7 @@ namespace sw
         _listVariantState.clear();
         _listClipRule.clear();
         _listBasePath.clear();
+        _listHeldSideAsset.clear();
         _firstAddedBone   = constant::InvalidIndex::kUint32;
         _translationRatio = 1.0f;
         _bPartial         = SW_FALSE;
@@ -354,13 +359,27 @@ namespace sw
         return ConfigReader::readConfigXMLDocument( this, *StaticType(), xml, label.c_str() ) && rebuildFromLoaded( sourceLabel );
     }
 
-    bool Skeleton::loadFromAsset( const AssetID& assetID )
+    bool Skeleton::loadCopyFromAsset( const AssetID& assetID )
     {
         const string_view path = assetID.view();
         string            text;
         if ( AssetIO::readTextAssetOrLog( assetID, "스켈레톤", text ) == false )
             return false;
         return loadComposed( text, path, AssetComposer::forMerge( &Skeleton::mergeVariantText ).withAsset( assetID ) );
+    }
+
+    bool Skeleton::loadFromAsset( const AssetID& assetID )
+    {
+        if ( loadCopyFromAsset( assetID ) == false )
+            return false;
+        // 곁 파일은 이름 규칙으로 찾아 참조를 따라가는 미리 읽기가 모른다. 못 읽으면 그 종류의 로더가 오류를 남기고 스켈레톤은 남는다.
+        const string boneLODPath = findSidePath( assetID.view(), &SkeletonBoneLOD::makePathForSkeleton );
+        if ( boneLODPath.empty() == false )
+            _listHeldSideAsset.push_back( SharedAssetCache<SkeletonBoneLOD>::load( boneLODPath ).snapshot() );
+        const string mirrorTablePath = findSidePath( assetID.view(), &SkeletonMirrorTable::makePathForSkeleton );
+        if ( mirrorTablePath.empty() == false )
+            _listHeldSideAsset.push_back( SharedAssetCache<SkeletonMirrorTable>::load( mirrorTablePath ).snapshot() );
+        return true;
     }
 
     bool Skeleton::rebuildFromLoaded( string_view sourceLabel )
@@ -427,6 +446,21 @@ namespace sw
         // 임포트 옆 폴더(폴더 이름 = 파일 이름)는 다시 임포트할 때 지워진다. 그 밖의 메시 옆에 둔다.
         string path = ( folder.empty() == false && folderName == stem ) ? string{ folder } : string{ stemPath };
         path.append( extension.data(), extension.size() );
+        return path;
+    }
+
+    string Skeleton::findSidePath( string_view skeletonPath, string ( *pfnMakePath )( string_view ) ) const
+    {
+        // 변형은 곁에 없으면 부모의 것을 쓴다(본 이름으로 찾으므로 그대로 맞는다).
+        string path = pfnMakePath( skeletonPath );
+        for ( const string& basePath : _listBasePath )
+        {
+            if ( path.empty() == false && AssetIO::hasAsset( AssetID{ path } ) )
+                break;
+            path = pfnMakePath( basePath );
+        }
+        if ( path.empty() || AssetIO::hasAsset( AssetID{ path } ) == false )
+            return string{};
         return path;
     }
 

@@ -366,17 +366,22 @@ namespace sw
         if ( _matchState != HubMatchState::MatchConnect )
             return;
         NetSessionSubsystem& netSession = GameInstanceSubsystem::getSubsystem<NetSessionSubsystem>();
+        MinigameSubsystem&   minigames  = GameInstanceSubsystem::getSubsystem<MinigameSubsystem>();
+        const bool           bPrepared  = minigames.prepareMatch( _matchMinigame.view() ); // 붙는 동안 카탈로그를 읽는다 — 들어가는 프레임에 게임 스레드가 읽지 않게
         if ( netSession.getConnectedCount() == 0 )
         {
-            if ( netSession.hasConnectFailed() == false )
-                return; // 붙는 중이다
+            const bool bConnecting = netSession.hasConnectFailed() == false && netSession.getLostReason().has_value() == false; // 붙은 뒤 카탈로그를 기다리다 서버를 잃었을 수 있다
+            if ( bConnecting )
+                return;
             SW_LOG_WARNING_ID( "Hub.MatchNotConnected", "[Hub] the server of match %# could not be reached - returning to the hub", _assignment._matchID );
             reconnectHub( session );
             return;
         }
+        if ( bPrepared == false )
+            return;                                                                                            // 붙었고 카탈로그를 읽는 중이다
         GameInstanceSubsystem::getSubsystem<SceneSubsystem>().setNextSceneNetLink( netSession.makeNetLink() ); // 매치 씬이 받는다
         _matchState = HubMatchState::Playing;
-        if ( GameInstanceSubsystem::getSubsystem<MinigameSubsystem>().enterMatch( _matchMinigame.view(), _assignment._matchID ) )
+        if ( minigames.enterMatch( _matchMinigame.view(), _assignment._matchID ) )
             return;
         SW_LOG_ERROR_ID( "Hub.MatchNotEntered", "[Hub] match %# could not be entered (see the messages above) - returning to the hub session", _assignment._matchID );
         reconnectHub( session );

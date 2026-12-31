@@ -8,6 +8,8 @@
 #include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Animation/Skeletal/SkeletonBoneLOD.h"
+#include "Engine/Animation/Skeletal/SkeletonMirrorTable.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
@@ -353,6 +355,37 @@ SW_TEST_CASE( SkeletonVariantTest, ChainStacksThroughCommonBase )
 
     SW_EXPECT_LOG( "DataInheritance.Cycle" );
     SW_EXPECT_TRUE( SharedAssetCache<Skeleton>::load( idLoop ).snapshot() == nullptr );
+}
+
+/**
+ * @brief [SkeletonVariantTest] 캐시로 받은 스켈레톤을 쥔 동안 곁 파일(본 LOD · 미러 표)은 캐시에 있다 — 변형은 부모의 것을 쥐고, 파일을 지운 뒤에도 컴포넌트가 받는다
+ * @details 결함: 곁 파일은 이름 규칙으로 찾아 미리 읽기가 몰랐고, 스켈레톤을 거는 컴포넌트가 게임 스레드에서 읽었다. 변이: `Skeleton::loadFromAsset` 이 곁 파일을 쥐지 않으면 지운 파일을 읽으려다 진다.
+ */
+SW_TEST_CASE( SkeletonVariantTest, CachedSkeletonHoldsItsSideFiles )
+{
+    using Util = SkeletonVariantTestUtil;
+    const test::ScopedScratchDomain domain;
+    const string                    baseID       = test::ScopedScratchDomain::makeID( "side_base.skeleton.xml" ).str();
+    const string                    leafID       = test::ScopedScratchDomain::makeID( "side_leaf.skeleton.xml" ).str();
+    const string                    boneLODID    = test::ScopedScratchDomain::makeID( "side_base.bonelod.xml" ).str();
+    const string                    mirrorID     = test::ScopedScratchDomain::makeID( "side_base.mirrortable.xml" ).str();
+    SkeletonVariant                 variant{};
+    variant._base = baseID;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "side_base.skeleton.xml" ), SkeletonTestAccess::toXML( Util::makeBase() ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "side_leaf.skeleton.xml" ), SkeletonVariantTestAccess::toXML( variant ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "side_base.bonelod.xml" ), R"(<SkeletonBoneLOD><coreBones><bone name="bone0"/></coreBones></SkeletonBoneLOD>)" ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "side_base.mirrortable.xml" ),
+                                          R"(<SkeletonMirrorTable><_listPair><SkeletonMirrorPair _bone="bone1" _mirroredBone="bone2" /></_listPair></SkeletonMirrorTable>)" )
+                         .has_value() );
+
+    const shared_ptr<const Skeleton> pLeaf = SharedAssetCache<Skeleton>::load( leafID ).snapshot();
+    SW_REQUIRE_TRUE( pLeaf != nullptr );
+    SW_EXPECT_EQUAL( boneLODID, pLeaf->findSidePath( leafID, &SkeletonBoneLOD::makePathForSkeleton ) );
+    SW_EXPECT_EQUAL( mirrorID, pLeaf->findSidePath( leafID, &SkeletonMirrorTable::makePathForSkeleton ) );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( domain.makeDiskPath( "side_base.bonelod.xml" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( domain.makeDiskPath( "side_base.mirrortable.xml" ) ).has_value() );
+    SW_EXPECT_TRUE( SharedAssetCache<SkeletonBoneLOD>::load( boneLODID ).snapshot() != nullptr );
+    SW_EXPECT_TRUE( SharedAssetCache<SkeletonMirrorTable>::load( mirrorID ).snapshot() != nullptr );
 }
 
 /**

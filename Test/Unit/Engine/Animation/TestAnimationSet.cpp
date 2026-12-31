@@ -4,10 +4,13 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/AnimationSet.h"
+#include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Animation/TestPlayable.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestAnimationSet )
@@ -32,6 +35,18 @@ namespace
             animationSet.setClip( "Idle", "common/animation/aaaa.animclip" );
             animationSet.setClip( "walk", "common/animation/bbbb.animclip" );
             SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFileName ), animationSet.saveToString() ).has_value() );
+            return test::ScopedScratchDomain::makeID( pFileName ).str();
+        }
+
+        /** @brief 두 본의 1 초 클립 파일을 씁니다. 에셋 경로를 돌려줍니다. */
+        static string writeClip( const test::ScopedScratchDomain& domain, const utf8* pFileName )
+        {
+            const IAnimationCodec* const pCodec = AnimationCodecRegistry::findCodecByName( "raw" );
+            AnimationClip                clip;
+            const bool                   bWritten = pCodec != nullptr &&
+                                  clip.compressFrom( test::PlayableTestUtil::makeChainRawClip( test::PlayableTestUtil::makeChainSkeleton( 2u ), 31u, 30.0f, 0.5f ), *pCodec, AnimationCodecSettings{}, nullptr ) &&
+                                  clip.saveToFile( domain.makeDiskPath( pFileName ) );
+            SW_EXPECT_TRUE( bWritten );
             return test::ScopedScratchDomain::makeID( pFileName ).str();
         }
     };
@@ -163,6 +178,7 @@ SW_TEST_CASE( AnimationSetTest, LoopsStopWithAnError )
 SW_TEST_CASE( AnimationSetTest, WideSetChainReadsEachFileOnce )
 {
     const test::ScopedScratchDomain domain;
+    const string                    clipID      = AnimationSetTestUtil::writeClip( domain, "wide.animclip" ); // 캐시로 읽는 셋은 클립도 읽는다 — 있는 클립을 가리킨다
     constexpr uint32                kLayerCount = 7;
     constexpr uint32                kLineCount  = 6;
     StringBuilder<constant::buffer::kMax64> leafName;
@@ -172,7 +188,7 @@ SW_TEST_CASE( AnimationSetTest, WideSetChainReadsEachFileOnce )
     {
         StringBuilder<constant::buffer::kMax64> clipName;
         clipName.appendFormat( "c%#", line );
-        leaf.setClip( clipName.view(), "common/animation/aaaa.animclip" );
+        leaf.setClip( clipName.view(), clipID );
     }
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( leafName.c_str() ), leaf.saveToString() ).has_value() );
     for ( uint32 layer = kLayerCount; layer-- > 0; )
@@ -195,6 +211,41 @@ SW_TEST_CASE( AnimationSetTest, WideSetChainReadsEachFileOnce )
     const shared_ptr<const AnimationSet> pRoot = root.snapshot();
     SW_REQUIRE_TRUE( pRoot != nullptr );
     SW_EXPECT_EQUAL( size_t{ kLineCount }, pRoot->getEntries().size() );
+}
+
+/**
+ * @brief [AnimationSetTest] 캐시로 받은 셋을 쥔 동안 그 클립은 캐시에 있다 — 클립 파일을 지운 뒤에도 이름으로 트는 클립을 받는다(플레이 중에 파일을 읽지 않는다)
+ * @details 결함: 그래프에 없는 클립은 처음 트는 프레임에 게임 스레드가 읽었다(페어드 · 래그돌 · 레이어 · 시퀀서).
+ *          변이: `AnimationSet::loadFromAsset` 이 클립을 쥐지 않으면 지운 파일을 읽으려다 진다.
+ */
+SW_TEST_CASE( AnimationSetTest, CachedSetHoldsItsClips )
+{
+    const test::ScopedScratchDomain domain;
+    AnimationSet                    written;
+    written.setClip( "flinch", AnimationSetTestUtil::writeClip( domain, "held_flinch.animclip" ) );
+    written.setClip( "getup", AnimationSetTestUtil::writeClip( domain, "held_getup.animclip" ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "held.animset.xml" ), written.saveToString() ).has_value() );
+    const shared_ptr<const AnimationSet> pSet = SharedAssetCache<AnimationSet>::load( test::ScopedScratchDomain::makeID( "held.animset.xml" ).view() ).snapshot();
+    SW_REQUIRE_TRUE( pSet != nullptr );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, pSet->getEntries().size() );
+    for ( const utf8* pFile : { "held_flinch.animclip", "held_getup.animclip" } )
+    {
+        SW_REQUIRE_TRUE( FileUtil::removeFile( domain.makeDiskPath( pFile ) ).has_value() );
+    }
+    for ( const AnimationSet::Entry& entry : pSet->getEntries() )
+    {
+        SW_EXPECT_TRUE( SharedAssetCache<AnimationClip>::load( entry._clipPath ).snapshot() != nullptr );
+    }
+}
+
+/** @brief [AnimationSetTest] 쿠킹 · 가져오기의 사본 읽기는 클립을 읽지 않는다 — 아직 굽지 않은 클립을 가리켜도 오류가 없다 */
+SW_TEST_CASE( AnimationSetTest, CopyDoesNotReadClips )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    base = AnimationSetTestUtil::writeBaseSet( domain, "copy.animset.xml" ); // 없는 클립 둘
+    AnimationSet                    animationSet;
+    SW_REQUIRE_TRUE( animationSet.loadCopyFromAsset( AssetID{ base } ) );
+    SW_EXPECT_EQUAL( size_t{ 2 }, animationSet.getEntries().size() );
 }
 
 /**
