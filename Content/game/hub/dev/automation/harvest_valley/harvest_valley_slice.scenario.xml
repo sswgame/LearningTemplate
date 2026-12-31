@@ -2,8 +2,9 @@
 <!--
   장르 수직 슬라이스 — 시작 → 목표(harvest_valley_actions.scenario.xml 의 단계 그대로) → 결과 → 저장 · 복원 해시 동일.
   목표 단계는 그 시나리오가 정본이다 — 거기를 고치면 이 파일도 맞춘다. 저장 슬롯은 harvestvalley/slice.
+  이웃의 사물 고르기(점수 · 점유 · 반환 · 조건별 줄)도 여기서 본다.
 -->
-<Scenario name="game.harvest_valley.harvest_valley_slice" fixedDelta="0.0166667" timeoutFrames="1200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.harvest_valley.harvest_valley_slice" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
 	<Launch variable="gv_firstMinigame" value="harvestvalley"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Farm.FarmerControllerType" is="Player" timeoutFrames="60"/>
@@ -30,9 +31,26 @@
 	<Action name="Farm.Use"/>
 	<WaitUntil watch="Farm.TilledCount" equals="1" timeoutFrames="60"/>
 	<Expect watch="Farm.Stamina" near="96" tolerance="0.01"/> <!-- 괭이 기력 4 -->
-	<!-- 옆 주민(Neighbor)은 배고픔 36% 로 시작해 게임 1 시간(6 초) 안에 35% 아래로 가고 스스로 먹는다. -->
+	<!-- 옆 주민(Neighbor)은 배고픔 36% 로 시작해 게임 1 시간(6 초) 안에 35% 아래로 가고, 마당의 사물을 골라 걸어가 먹는다(X -16 에서 가까운 식탁 -12.5 쪽). -->
 	<WaitUntil watch="Needs.ActionCount" target="Neighbor" atLeast="1" timeout="10"/>
 	<WaitUntil watch="Needs.LowestRatio" target="Neighbor" atLeast="0.35" timeout="10"/>
+	<Expect watch="Object.X" target="Neighbor" atLeast="-15.3"/>
+	<WaitUntil watch="SmartObject.FreeSlots" target="NeighborTable" equals="2" timeoutFrames="60"/>
+	<!-- 식탁이 차면 먼 냄비(-21)의 슬롯을 차지하고 간다 -->
+	<DevCommand line="smartobject.claim Sun NeighborTable Activity.Sit"/>
+	<DevCommand line="smartobject.claim Meadow NeighborTable Activity.Sit"/>
+	<DevCommand line="needs.set Neighbor hunger 0.1"/>
+	<WaitUntil watch="SmartObject.SlotOf" target="NeighborStewPot" key="Neighbor" equals="0" timeout="5"/>
+	<WaitUntil watch="Needs.ActionCount" target="Neighbor" atLeast="2" timeout="10"/>
+	<Expect watch="Object.X" target="Neighbor" atMost="-18"/>
+	<WaitUntil watch="SmartObject.FreeSlots" target="NeighborStewPot" equals="2" timeoutFrames="60"/>
+	<DevCommand line="smartobject.release Sun NeighborTable"/>
+	<DevCommand line="smartobject.release Meadow NeighborTable"/>
+	<!-- 낮의 벤치는 카드를 내놓는다(밤에는 같은 자리가 잠을 내놓는다). 끝나면 자리를 비운다 -->
+	<DevCommand line="needs.set Neighbor fun 0.1"/>
+	<WaitUntil watch="SmartObject.SlotOf" target="NeighborBench" key="Neighbor" equals="0" timeout="5"/>
+	<WaitUntil watch="Needs.Ratio" target="Neighbor" key="fun" atLeast="0.45" timeout="10"/>
+	<WaitUntil watch="SmartObject.FreeSlots" target="NeighborBench" equals="2" timeoutFrames="60"/>
 	<Record watch="Farm.FarmerX"/>
 	<Record watch="Object.Z" target="Farmer"/>
 	<Record watch="Farm.TilledCount"/>

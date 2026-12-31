@@ -1137,6 +1137,31 @@ SW_TEST_CASE( CatalogDocumentTest, ShowsInheritedValues )
     SW_EXPECT_TRUE( document.findInheritedValue( Util::findRow( document, "a" ).value(), "category" ) == nullptr ); // 부모가 없다
 }
 
+/** @brief [CatalogDocumentTest] 틀 항목(`_abstract`)도 표의 행이고 자식에 물려받은 값이 보인다 - 같은 파일 · 다른 파일의 틀 모두. 틀 표시는 물려받은 칸이 아니다 */
+SW_TEST_CASE( CatalogDocumentTest, ShowsValuesInheritedFromAbstractEntries )
+{
+    using Util = CatalogInheritanceTestUtil;
+    test::MapDataInheritanceSource source;
+    source.add( "common/definitions/catalogs/common.items.xml", R"(<ItemCatalog><Item id="far" _abstract="true" slot="Head" /></ItemCatalog>)" );
+    CommandStack    documentStack{ kTestLimit };
+    CatalogDocument document{ documentStack };
+    document.setInheritanceSource( &source );
+    SW_REQUIRE_TRUE( document.load( R"(<ItemCatalog>
+	<Item id="t" _abstract="true" category="Armor"/>
+	<Item id="b" _base="t" name="B"/>
+	<Item id="c" _base="common/definitions/catalogs/common.items.xml#far"/>
+</ItemCatalog>)" ) );
+    SW_EXPECT_TRUE( document.getInheritanceError().empty() );
+    SW_EXPECT_TRUE( Util::findRow( document, "t" ).has_value() );
+    const int32 b = Util::findRow( document, "b" ).value();
+    SW_REQUIRE_TRUE( document.findInheritedValue( b, "category" ) != nullptr );
+    SW_EXPECT_EQUAL( string( "Armor" ), string( document.findInheritedValue( b, "category" ) ) );
+    SW_EXPECT_TRUE( document.findInheritedValue( b, "_abstract" ) == nullptr );
+    const int32 c = Util::findRow( document, "c" ).value();
+    SW_REQUIRE_TRUE( document.findInheritedValue( c, "slot" ) != nullptr );
+    SW_EXPECT_EQUAL( string( "Head" ), string( document.findInheritedValue( c, "slot" ) ) );
+}
+
 /** @brief [CatalogDocumentTest] 항목 상속의 왕복 저장 - 다른 값은 적고, 부모와 같은 값을 적으면 칸을 지우며, 부모를 고치면 적지 않은 칸이 따라간다 */
 SW_TEST_CASE( CatalogDocumentTest, SavesOnlyDifferences )
 {

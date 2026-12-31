@@ -174,6 +174,30 @@ SW_TEST_CASE( DataCatalogKeyTableTest, SingleEntryFileDefinesItsEntry )
     SW_EXPECT_EQUAL( size_t( 1 ), listID.size() );
 }
 
+/** @brief [DataCatalogKeyTableTest] 틀 항목(`_abstract`)을 가리키는 키는 오류다 — 실행 중에 없는 항목이다. 틀에서 물려받은 항목은 된다. 펼치지 않은 원문을 넘겨도 틀의 id 는 모이지 않는다 */
+SW_TEST_CASE( DataCatalogKeyTableTest, AbstractEntryIsNotAKeyTarget )
+{
+    constexpr const utf8*     kItems = R"(<ItemCatalog><Item id="template" _abstract="true"/><Item id="real" _base="template"/></ItemCatalog>)";
+    const DataCatalogKeyTable table( kLootRows );
+    DataCatalogKeyCheck       realCheck( table );
+    addDataText( realCheck, kItems, "game/data/test/items.xml" );
+    addDataText( realCheck, R"(<Scene><LootComponent _item="real"/></Scene>)", "game/maps/test/loot.scene.xml" );
+    SW_EXPECT_TRUE( realCheck.validate() );
+
+    DataCatalogKeyCheck templateCheck( table );
+    addDataText( templateCheck, kItems, "game/data/test/items.xml" );
+    addDataText( templateCheck, R"(<Scene><LootComponent _item="template"/></Scene>)", "game/maps/test/loot.scene.xml" );
+    SW_EXPECT_LOG( "DataCatalogKey.UnknownEntry" );
+    SW_EXPECT_FALSE( templateCheck.validate() );
+
+    XMLDocument rawDoc;
+    SW_REQUIRE_TRUE( rawDoc.parse( kItems, "test" ) );
+    vector<string_view> listID;
+    DataCatalogKeyTable::collectEntryIDs( rawDoc.getRoot(), *table.findKeyTarget( "ItemDef" ), listID );
+    SW_REQUIRE_EQUAL( size_t( 1 ), listID.size() );
+    SW_EXPECT_EQUAL( string( "real" ), string( listID[0] ) );
+}
+
 /**
  * @brief [DataCatalogKeyTableTest] 구조체 칸 하나(`DataCatalogKeyStruct`)는 칸 이름의 원소로 적혀도 그 형식의 키 칸으로 본다 — 예전에는 원소 이름이 형식 이름이 아니라 놓쳤다
  */

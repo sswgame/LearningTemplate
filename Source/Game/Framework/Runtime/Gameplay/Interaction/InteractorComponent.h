@@ -24,6 +24,7 @@
 namespace sw
 {
     class InteractableComponent;
+    enum class LoopMode : uint8;
 
     /**
      * @class InteractorComponent
@@ -75,6 +76,14 @@ namespace sw
         float32                   getKeepDistanceScale() const { return _keepDistanceScale; }
         bool                      isInteracting() const { return _session.isActive(); }
         const InteractionSession& getSession() const { return _session; }
+
+        /**
+         * @brief @p subject 의 애니메이터가 몽타주(상태 · 클립 이름)를 틉니다. 이름이 비었거나 애니메이터가 없으면 아무것도 하지 않고, 처음 틀 때 그 전 상태를 @p inoutResumeState 에 적습니다.
+         * @details 한 번만 트는(`Once`) 상태는 그래프에서 끝나면 나가는 전환을 가져야 합니다. 되돌리기는 `restoreMontage` 입니다. 상호작용 단계와 욕구의 자리 연출이 씁니다.
+         */
+        static void playMontage( GameObject& subject, const hashed_string& montage, LoopMode loopMode, hashed_string& inoutResumeState );
+        /** @brief `playMontage` 로 튼 몽타주를 끊고 그 전 상태로 돌아갑니다. 튼 적이 없으면 아무것도 하지 않습니다. */
+        static void restoreMontage( GameObject& subject, hashed_string& inoutResumeState );
 
         /**
          * @brief 상호작용 진행(`InteractionSession` · 몽타주 단계 · 누름 가장자리)과 이 하는 쪽이 연 페어드 애니메이션 세션의 진행을 씁니다(상태 코덱).

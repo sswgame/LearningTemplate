@@ -17,7 +17,7 @@
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
-#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
+#include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 
 namespace sw
@@ -62,7 +62,7 @@ namespace sw
             /**
              * @brief 작업이 읽은 입력 @p listInput 가운데 대상(쿠킹 축 태그 · 호스트)에 따라 달리 읽히는 것이 있으면 true 입니다. 확인하지 못한 입력도 true 다(태그를 키에 남긴다).
              * @details 합성기가 손대지 않는 글만 대상과 무관하다고 본다. 쿠킹 작업 안에서 데이터가 태그를 묻는 길은 조건 원소(`_when`)뿐이고(경로 교체는 작업 안에서 꺼져 있다 —
-             *          `AssetIO` 의 `remapForRead`), 부모(`_base`)를 펼치는 규칙 표는 작업 밖에서 읽힌 것일 수 있어 입력에 남지 않는다. 합성기는 두 글자가 없는 글을 그대로 넘긴다
+             *          `AssetIO` 의 `remapForRead`), 부모(`_base`) · 틀(`_abstract`)을 펼치는 규칙 표는 작업 밖에서 읽힌 것일 수 있어 입력에 남지 않는다. 합성기는 그 이름들이 없는 글을 그대로 넘긴다
              *          (`AssetComposer::compose` 의 첫 검사와 같은 글자 찾기라, 주석에만 있어도 기대는 쪽으로 센다).
              *          호스트가 읽지 않는 종류(전용 서버의 텍스처 · 오디오)는 서버에서 없는 입력으로 읽힌다(`AssetPaths::isExcludedForHost`).
              */
@@ -83,7 +83,7 @@ namespace sw
                     if ( bRecordedBytes == false )
                         return true;
                     const string_view text = StringUtil::viewBytes( bytes );
-                    if ( text.find( DataInheritance::kWhenElement ) != string_view::npos || text.find( AssetXMLFormat::kBaseAttribute ) != string_view::npos )
+                    if ( text.find( DataInheritance::kWhenElement ) != string_view::npos || DataCatalogInheritance::isInheritanceMentioned( text ) )
                         return true;
                 }
                 return false;

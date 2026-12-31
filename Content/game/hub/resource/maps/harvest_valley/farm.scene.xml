@@ -1789,7 +1789,7 @@
 		<node id="900" name="Neighbor">
 			<GameObject _schemaVersion="0" _name="Neighbor" _bActive="true">
 				<_listComponent>
-					<!-- 체중(욕구 "weight")이 체형을 바꾸는 것을 보이는 이웃. 몸은 villager.prefab.xml 과 같은 구성이다 -->
+					<!-- 체중(욕구 "weight")이 체형을 바꾸는 것을 보이는 이웃. 몸은 villager.prefab.xml 과 같은 구성이다. 모자란 욕구는 마당의 자리(node 903~905)를 골라 걸어가서 채운다 -->
 					<SkeletalMeshComponent _localID="7310452964017823002" _componentName="SkeletalMeshComponent" _bActive="true"
 					                       _localPosition="-16,0,-20" _localRotation="0,0,0" _localScale="0.6,0.6,0.6"
 					                       _boundsRadius="2" _bVisible="true" _visibilityBasedTickOption="AlwaysTickPose" />
@@ -1800,6 +1800,83 @@
 					                              _presetID="TownsfolkMale" _bMergeParts="true" />
 					<NeedsComponent _localID="7310452964017823001" _componentName="NeedsComponent" _bActive="true"
 					                _catalog="guid:c8a1974153cc4aa1ab600a3ba368587c" _secondsPerUnit="6" _bAutonomy="1" />
+					<NavMeshAgentComponent _localID="7310452964017823005" _agentType="Humanoid" _maxSpeed="3" />
+					<MoveAnimationComponent _localID="7310452964017823006" _speedParameter="Speed" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 이웃집 마당 — 걸을 바닥(내비메시)과 욕구를 내놓는 자리. 마을 걷기 격자 · 카메라 밖이다. -->
+		<node id="901" name="NeighborYard">
+			<GameObject _schemaVersion="0" _name="NeighborYard" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7310452964017823101" _localPosition="-16,-0.25,-20" _bodyType="Static" _layer="Static" _material="None" _mass="0">
+						<_listShape>
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="7,0.25,5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="None">
+								<_listPoint />
+								<_listIndex />
+							</PhysicsShapeDesc3D>
+						</_listShape>
+					</RigidBodyComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="902" name="NeighborNavigation">
+			<GameObject _schemaVersion="0" _name="NeighborNavigation" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="7310452964017823102" _localPosition="-16,0,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<NavMeshSurfaceComponent _localID="7310452964017823103" _geometrySource="PhysicsColliders" _boundsHalfExtents="8,4,6">
+						<_listAgentType>
+							<item>Humanoid</item>
+						</_listAgentType>
+						<_listExcludeTag />
+					</NavMeshSurfaceComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="903" name="NeighborTable">
+			<GameObject _schemaVersion="0" _name="NeighborTable" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="7310452964017823104" _localPosition="-12.5,0,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SmartObjectComponent _localID="7310452964017823105" _smartObjectID="Bench" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f">
+						<_listClaimant />
+					</SmartObjectComponent>
+					<NeedStationComponent _localID="7310452964017823106">
+						<_listOffer>
+							<NeedStationOffer _action="eat.stew" />
+						</_listOffer>
+					</NeedStationComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="904" name="NeighborStewPot">
+			<GameObject _schemaVersion="0" _name="NeighborStewPot" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="7310452964017823107" _localPosition="-21,0,-20" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SmartObjectComponent _localID="7310452964017823108" _smartObjectID="Bench" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f">
+						<_listClaimant />
+					</SmartObjectComponent>
+					<NeedStationComponent _localID="7310452964017823109">
+						<_listOffer>
+							<NeedStationOffer _action="eat.stew" />
+						</_listOffer>
+					</NeedStationComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 한 자리의 조건별 연출: 낮에는 카드를 치고 밤에는 잔다 -->
+		<node id="905" name="NeighborBench">
+			<GameObject _schemaVersion="0" _name="NeighborBench" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="7310452964017823110" _localPosition="-16,0,-17" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<SmartObjectComponent _localID="7310452964017823111" _smartObjectID="Bench" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f">
+						<_listClaimant />
+					</SmartObjectComponent>
+					<NeedStationComponent _localID="7310452964017823112">
+						<_listOffer>
+							<NeedStationOffer _action="play.cards" _when="phase(Dawn, Day, Dusk)" _montage="sitting_talking_loop" />
+							<NeedStationOffer _action="sleep.bed" _when="phase(Night)" _montage="sitting_idle_loop" />
+						</_listOffer>
+					</NeedStationComponent>
 				</_listComponent>
 			</GameObject>
 		</node>

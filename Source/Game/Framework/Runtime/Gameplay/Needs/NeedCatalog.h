@@ -140,6 +140,10 @@ namespace sw
         hashed_string _spoiled{};
         PROPERTY( Min = 0.0, Tooltip = "Time units an autonomous character spends on the action before it takes effect (0 = at once)" )
         float32 _timeUnits{ 0.0f };
+        PROPERTY( Min = 0.0, Tooltip = "Autonomy divides the score of a station by (1 + this x distance in m); 0 keeps distance as the tie break only" )
+        float32 _distanceFalloff{ 0.0f };
+        PROPERTY( Tooltip = "Autonomy does the action at a Need Station only, never on the spot" )
+        bool _bStationRequired{ false };
 
         PROPERTY( XMLForm = Repeated, Name = "Change" )
         vector<NeedChangeDef> _listChange;
