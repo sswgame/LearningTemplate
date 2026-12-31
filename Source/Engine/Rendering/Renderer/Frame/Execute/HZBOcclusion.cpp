@@ -55,28 +55,27 @@ namespace sw
         table.registerBuffer( ViewGraphResource::getOcclusionTiles()._name, viewSlot, target._depthHistory._occlusionTiles, RenderGraphAccess::ShaderRead );
     }
 
-    bool HZBOcclusion::record( const RenderGraphPassContext& graphContext, uint32 viewSlot, const ComputePipeline& pipeline, uint32 depthWidth, uint32 depthHeight,
-                               const float4x4& viewProj, bool bWriteTiles, FrameViewTarget& target ) const
+    HZBPyramid HZBOcclusion::record( const RenderGraphPassContext& graphContext, uint32 viewSlot, const ComputePipeline& pipeline, uint32 depthWidth, uint32 depthHeight,
+                                     const float4x4& viewProj, bool bWriteTiles, const FrameViewTarget& target ) const
     {
-        target._depthHistory._bHZBValid = SW_FALSE;
         // 버퍼가 없는 뷰는 등록하지 않았다(`registerFrameResources`) 짓지 않는다. 있는데 선언 · 등록이 없으면 그래프가 전이를 내지 않았으므로 짓지 않는다(오류는 문맥이 남겼다).
         // 프레임 패스는 파이프라인 XML 의 `HZBBuild` 가, 뷰 패스는 부르는 패스 종류가 두 이름을 UAV 로 선언한다.
         const RenderGraphBufferUAV pyramid     = ViewGraphResource::getHZB();
         const bool                 bHasBuffers = target._depthHistory.hasHZB();
         const bool                 bDeclared   = bHasBuffers && graphContext.getBuffer( pyramid, viewSlot ) != nullptr && graphContext.getBuffer( ViewGraphResource::getOcclusionTiles(), viewSlot ) != nullptr;
         if ( graphContext.getCommandList() == nullptr || bDeclared == false )
-            return false;
+            return HZBPyramid{};
         IRHIPassCommandList& cmd    = *graphContext.getCommandList();
         const HZBLayout      layout = HZBLayout::make( depthWidth, depthHeight );
         const bool           bReady = pipeline.isValid() && target._depthHistory._copy.isValid();
         if ( bReady == false || layout._mipCount == 0 )
-            return false;
+            return HZBPyramid{};
         if ( layout._texelCount > target._depthHistory._hzb._capacityElements )
         {
             // 버퍼는 풀(텍스처) 크기의 배치로 만든다(`FrameViewResources::ensureHZB`) — 사각형은 그보다 크지 않다. 여기 오면 두 곳의 크기가 어긋났다.
             SW_LOG_ERROR_ONCE_ID( "HZBOcclusion.PyramidOverCapacity", "HZB pyramid for %#x%# needs %# texels but the buffer holds %# - this view builds no HZB", depthWidth, depthHeight,
                                   layout._texelCount, target._depthHistory._hzb._capacityElements );
-            return false;
+            return HZBPyramid{};
         }
 
         // 깊이 사본은 방금 RT 로 썼고 복사 풀스크린이 끝에 RW 텍스처 상태로 넘겨 두었다(`FramePassExecutor::recordDepthHistory` · `recordSceneDepthHZB` — 짓는 세 자리 모두 그 복사 뒤다).
@@ -84,7 +83,7 @@ namespace sw
         parameters._hzb        = target._depthHistory._hzb._uav;
         parameters._tileDepths = target._depthHistory._occlusionTiles._uav;
         if ( parameters.apply( cmd, pipeline ) == false )
-            return false;
+            return HZBPyramid{};
         shadermath::HZBBuildRootConstants constants{};
         constants._depthIndex  = cmd.bindComputeRWTexture( HZBBuildShader::kDepthHistorySlot, target._depthHistory._copy._uav );
         constants._depthWidth  = depthWidth;
@@ -104,10 +103,7 @@ namespace sw
             cmd.setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
             cmd.dispatchThreads( countX, countY, 1 );
         }
-        target._depthHistory._hzbLayout   = layout;
-        target._depthHistory._hzbViewProj = viewProj;
-        target._depthHistory._bHZBValid   = SW_TRUE;
-        return true;
+        return HZBPyramid{ layout, viewProj, target._depthHistory._hzb._srv };
     }
 
     shared_ptr<OcclusionTileSnapshot> HZBOcclusion::allocateSnapshot()
@@ -190,32 +186,27 @@ namespace sw
             return; // 만들지 못했다 — 이유는 initialize 가 남겼다. 가림을 보지 않는 채로 둔다.
 
         ReadbackMeta meta{};
-        meta._viewProj    = view._depthHistory._hzbViewProj;
+        meta._viewProj    = view._depthHistory._framePyramid._viewProj;
         meta._columns     = view._depthHistory._occlusionColumns;
         meta._rows        = view._depthHistory._occlusionRows;
-        meta._depthWidth  = static_cast<float32>( view._depthHistory._hzbLayout._depthWidth ); // 타일을 지은 사각형과 같다(지난 사각형)
-        meta._depthHeight = static_cast<float32>( view._depthHistory._hzbLayout._depthHeight );
+        meta._depthWidth  = static_cast<float32>( view._depthHistory._framePyramid._layout._depthWidth ); // 타일을 지은 사각형과 같다(지난 사각형)
+        meta._depthHeight = static_cast<float32>( view._depthHistory._framePyramid._layout._depthHeight );
         meta._bValid      = view._bHistoryReset == SW_FALSE ? SW_TRUE : SW_FALSE;
         // 프레임 그래프가 끝나 타일은 등록 접근(셰이더 읽기, `registerFrameResources`)이다. 복사 뒤에도 그 상태로 되돌린다.
         if ( _readback.request( cmd, view._depthHistory._occlusionTiles._buffer, RHIBufferState::ShaderResource, meta ) == false )
             return; // 읽기 버퍼가 모두 쓰이는 중이다. 이 프레임은 건너뛰고 다음 프레임이 다시 요청한다(기다리지 않는다).
     }
 
-    bool HZBOcclusion::usesOcclusion( const FrameViewTarget& view )
+    void HZBOcclusion::fillCullParams( const HZBPyramid& pyramid, const OcclusionCullingSettings& config, shadermath::GPUCullView& inoutParams )
     {
-        return view._depthHistory._bHZBValid == SW_TRUE && view._depthHistory._hzbLayout._mipCount > 0;
-    }
-
-    void HZBOcclusion::fillCullParams( const FrameViewTarget& view, const OcclusionCullingSettings& config, shadermath::GPUCullView& inoutParams )
-    {
-        const bool bOccludes       = usesOcclusion( view );
+        const bool bOccludes       = pyramid.isValid();
         inoutParams._hzbControl[3] = bOccludes ? config._footprintTexels : 0u;
         if ( bOccludes == false )
             return;
-        inoutParams._hzbViewProj   = view._depthHistory._hzbViewProj;
-        inoutParams._hzbControl[0] = view._depthHistory._hzbLayout._depthWidth;
-        inoutParams._hzbControl[1] = view._depthHistory._hzbLayout._depthHeight;
-        inoutParams._hzbControl[2] = view._depthHistory._hzbLayout._mipCount;
+        inoutParams._hzbViewProj   = pyramid._viewProj;
+        inoutParams._hzbControl[0] = pyramid._layout._depthWidth;
+        inoutParams._hzbControl[1] = pyramid._layout._depthHeight;
+        inoutParams._hzbControl[2] = pyramid._layout._mipCount;
         inoutParams._hzbDepthBias  = config._depthBias;
     }
 } // namespace sw

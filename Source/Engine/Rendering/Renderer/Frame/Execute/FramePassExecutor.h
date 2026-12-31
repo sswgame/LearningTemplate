@@ -35,6 +35,7 @@ namespace sw
     struct PassExecutorBody;
     struct FrameRenderState;
     struct FrameViewTarget;
+    struct HZBPyramid;
     struct RHITextureSlot;
     struct VFXSimulationFrameInput;
 
@@ -87,12 +88,12 @@ namespace sw
          */
         [[nodiscard]] bool registerViewGraphResources( RenderGraphImportedResourceTable& table, const FrameViewTarget& view, bool bBuildsSceneDepthHZB );
         /**
-         * @brief 뷰 @p view 의 이번 프레임 장면 깊이로 HZB 를 짓습니다(화면 공간 반사의 hi-z trace 앞 · 2 단계 가림의 뒤 단계). 지었으면 true 입니다.
+         * @brief 뷰 @p view 의 이번 프레임 장면 깊이로 HZB 를 짓습니다(화면 공간 반사의 hi-z trace 앞 · 2 단계 가림의 뒤 단계). 지은 피라미드를 돌려주고, 못 지었으면 비어 있습니다.
          * @details 깊이 히스토리 텍스처에 장면 깊이를 옮긴 뒤 짓는다 — 그 텍스처는 프레임 처음 프레임 패스(입자 · HZB)가 다 읽었고 다음 프레임 처음에 다시 채운다.
          *          깊이 사본 · HZB · 가림 타일은 부르는 패스가 선언했고 장면 깊이는 셰이더 읽기다(`ViewGraphResource`) — 등록이 없으면 짓지 않는다.
          *          깊이 사본은 패스 안에서 렌더 타깃 → RW 텍스처로, 피라미드는 끝에 셰이더 읽기로 옮긴다(`RenderGraphPassContext::transition`).
          */
-        [[nodiscard]] bool recordSceneDepthHZB( const RenderGraphPassContext& graphContext, FrameViewTarget& view ) const;
+        [[nodiscard]] HZBPyramid recordSceneDepthHZB( const RenderGraphPassContext& graphContext, const FrameViewTarget& view ) const;
         /**
          * @brief 프레임 그래프 바로 뒤의 그리기가 선언 없이 읽는 자원입니다(`RenderGraph::setReadsAfterGraph`). `beginFrame` 뒤에 부릅니다.
          * @details 인스턴스 · 변형 정점(메시 드로우)은 늘, 라이트 버퍼(그림자 · 비 가림 맵)는 입자 라이트가 쓰는 프레임에만 든다 — 읽기만 하는 프레임의 라이트 그리드는 겹쳐 돈다.

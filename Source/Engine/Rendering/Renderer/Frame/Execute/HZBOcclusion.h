@@ -6,7 +6,7 @@
  *             몇 프레임 늦게 CPU 로 되읽는다(`requestReadback` · `getSnapshot` — 게임 스레드의 가림 질의).
  *          2) 깊이 프리패스 뒤(2 단계 가림의 뒤 단계 패스 `LateOcclusion`, `FramePassExecutor::recordSceneDepthHZB`) — 이번 프레임에 앞 단계가 그린 깊이. 뒤 단계 컬링이 읽는다.
  *          3) 화면 공간 반사 앞(`FramePassExecutor::recordSceneDepthHZB`) — 이번 프레임 불투명을 다 그린 깊이. hi-z trace 가 최소 깊이를 읽는다.
- *          버퍼는 뷰마다 하나이고 짓는 때마다 덮는다 — 읽는 쪽은 늘 바로 앞에 지은 것을 읽는다(그래서 무엇을 그린 깊이인지 · 배치를 뷰가 함께 든다: `FrameViewDepthHistory::_hzbLayout`).
+ *          버퍼는 뷰마다 하나이고 짓는 때마다 덮는다 — 읽는 쪽은 늘 바로 앞에 지은 것을 읽는다(무엇을 그린 깊이인지 · 배치는 지은 쪽이 값 `HZBPyramid` 로 넘긴다. 뷰에 남는 것은 1) 뿐이다: `FrameViewDepthHistory::_framePyramid`).
  *          명령 리스트 · 디바이스 · PSO 는 짓는 쪽(`FramePassExecutor` 와 그 원형)이 넘긴다 — 이 객체는 되읽기 고리 · 우편함 · 자리표만 든다.
  */
 #pragma once
@@ -28,6 +28,7 @@ namespace sw
     class IRHICommandList;
     class IRHIDevice;
     struct FrameViewTarget;
+    struct HZBPyramid;
 
     namespace shadermath
     {
@@ -57,7 +58,7 @@ namespace sw
         static void registerFrameResources( RenderGraphImportedResourceTable& table, uint32 viewSlot, const FrameViewTarget& target );
 
         /**
-         * @brief 뷰 @p target 의 깊이 사본(이미 채운 `FrameViewDepthHistory::_copy`)으로 피라미드를 짓는 디스패치를 기록하고, 지은 배치 · 뷰-투영을 뷰에 적습니다(`_bHZBValid`).
+         * @brief 뷰 @p target 의 깊이 사본(이미 채운 `FrameViewDepthHistory::_copy`)으로 피라미드를 짓는 디스패치를 기록하고 지은 것을 돌려줍니다. 뷰에는 적지 않습니다(뷰 그래프의 두 패스가 함께 기록된다).
          * @details 프레임 패스 `HZBBuild` 와 뷰 그래프 패스(2 단계 가림의 뒤 단계 · 화면 공간 반사 앞, 칸 0)가 함께 부른다. 앞 UAV 전이는 그래프 레벨 콜백이 냈고,
          *          밉 사이 의존은 선언한 UAV 핸들의 `uavBarrier` 다. 같은 뷰 패스가 피라미드를 읽으면 부르는 쪽이 끝에 셰이더 읽기로 `transition` 한다.
          *          깊이 사본은 생산자(`FramePassExecutor::recordDepthHistory` · `recordSceneDepthHZB`)가 RW 텍스처 상태로 넘겨 둔다.
@@ -67,10 +68,10 @@ namespace sw
          * @param depthWidth · depthHeight 깊이 사본에서 읽을 사각형(px) — 자동 렌더 배율이면 텍스처보다 작다.
          * @param viewProj 그 깊이를 그린 뷰-투영(행 벡터 규약)입니다.
          * @param bWriteTiles 16 px 밉의 최대 깊이를 가림 타일 버퍼에도 쓸지입니다(프레임 처음 주 시점 — 되읽기).
-         * @return 지었으면 true. 버퍼 · 사본 · PSO 가 없거나 용량이 모자라면 false 이고 `_bHZBValid` 를 내린다.
+         * @return 지은 피라미드입니다. 버퍼 · 사본 · PSO 가 없거나 용량이 모자라면 비어 있다(`HZBPyramid::isValid`).
          */
-        bool record( const RenderGraphPassContext& graphContext, uint32 viewSlot, const ComputePipeline& pipeline, uint32 depthWidth, uint32 depthHeight,
-                     const float4x4& viewProj, bool bWriteTiles, FrameViewTarget& target ) const;
+        [[nodiscard]] HZBPyramid record( const RenderGraphPassContext& graphContext, uint32 viewSlot, const ComputePipeline& pipeline, uint32 depthWidth, uint32 depthHeight,
+                                         const float4x4& viewProj, bool bWriteTiles, const FrameViewTarget& target ) const;
         /**
          * @brief 주 시점 가림 타일을 되읽는 복사를 프레임 그래프 리스트에 넣고, 이미 도착한 사본이 있으면 우편함에 올립니다(`getSnapshot`).
          * @details 프레임 그래프가 끝난 뒤(`FramePassExecutor::endFrame`) 부른다. 이번 프레임에 타일을 짓지 않았거나 기록을 버리는 프레임이면 우편함을 비운다(그 타일은 지난 장면의 것이라 맞지 않는다).
@@ -78,13 +79,11 @@ namespace sw
          */
         void requestReadback( IRHICommandList& cmd, IRHIDevice* pDevice, bool bEnabled, const FrameViewTarget& view );
         /**
-         * @brief 컬링 상수에 뷰 @p view 의 지금 피라미드로 가림 판정 값을 채웁니다. 피라미드가 없으면(`_bHZBValid` 가 아님) 판정을 끈다(발자국 0).
+         * @brief 컬링 상수에 피라미드 @p pyramid 로 가림 판정 값을 채웁니다. 비어 있으면 판정을 끈다(발자국 0).
          * @details 프레임 처음 피라미드는 지난 프레임 깊이로 이번 경계를 보므로 그 사이에 드러난 물체는 한 프레임 늦게 나온다 — 2 단계 가림의 뒤 단계가 그것을 이번 프레임 깊이로
          *          다시 본다(`FrameGPUCulling::recordLateOcclusion`). 컷 프레임은 프레임 처음 피라미드를 짓지 않는다(지난 깊이가 다른 장면이다).
          */
-        static void fillCullParams( const FrameViewTarget& view, const OcclusionCullingSettings& config, shadermath::GPUCullView& inoutParams );
-        /** @brief 뷰 @p view 의 컬링이 지금 피라미드로 가림을 판정하는지입니다(`fillCullParams` 가 켜는 조건). 가림을 보는 슬롯은 자기 피라미드를 걸어야 해 다른 슬롯과 한 디스패치로 묶이지 않는다. */
-        static bool usesOcclusion( const FrameViewTarget& view );
+        static void fillCullParams( const HZBPyramid& pyramid, const OcclusionCullingSettings& config, shadermath::GPUCullView& inoutParams );
 
         /** @brief 가림 판정을 보지 않는 컬링이 t2 에 묶는 자리표의 SRV 입니다. */
         RHIBufferSRVIndex getPlaceholderSRV() const { return _placeholder._srv; }

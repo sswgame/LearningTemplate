@@ -19,6 +19,21 @@ namespace sw
     struct RenderView;
 
     /**
+     * @struct HZBPyramid
+     * @brief 방금 지은 HZB 피라미드 하나입니다 — 버퍼의 SRV · 배치 · 그 깊이를 그린 뷰-투영. 짓지 못했으면 비어 있다(`isValid`).
+     * @details 짓는 쪽(`HZBOcclusion::record`)이 값으로 돌려준다. 뷰 그래프 패스는 자기가 지은 값을 바로 쓰고 뷰에 적지 않는다 — 두 패스가 다른 워커에서 함께 기록된다.
+     */
+    struct HZBPyramid
+    {
+        HZBLayout         _layout{};
+        float4x4          _viewProj{};
+        RHIBufferSRVIndex _srv{ kInvalidDescriptorIndex };
+
+        /** @brief 지은 피라미드면 true 입니다. */
+        bool isValid() const { return _layout._mipCount > 0; }
+    };
+
+    /**
      * @struct FrameViewDepthHistory
      * @brief 뷰가 프레임을 넘어 유지하는 깊이입니다. 크기를 정해 만드는 일은 `FrameViewResources` 가, 채우고 짓는 일은 깊이 히스토리 · HZB 패스가 한다.
      */
@@ -36,11 +51,10 @@ namespace sw
         /**
          * @brief HZB 피라미드 — 깊이 사본에서 지은 최소 · 최대 깊이 밉 사슬의 구조 버퍼(float2, SRV + UAV, 배치는 `HZBLayout`)입니다. 컬링의 가림 판정(t2)과 화면 공간 반사(t11)가 읽는다.
          * @details 풀(텍스처) 크기의 배치로 만든다(`FrameViewResources::ensureHZB`). 한 프레임에 여러 번 덮어 짓는다(`HZBOcclusion` 머리말) —
-         *          `_hzbLayout` · `_hzbViewProj` 는 지금 버퍼의 것(지은 깊이 사각형 · 그 깊이를 그린 뷰-투영)이고, `_bHZBValid` 는 이번 프레임에 지어 읽을 수 있는지다.
+         *          `_framePyramid` 는 프레임 처음(프레임 패스 `HZBBuild`)에 지은 것이다(짓지 않은 프레임은 비어 있다). 뷰 그래프의 두 패스가 지은 것은 그 패스 안에만 있다.
          */
         RHIStructuredBuffer _hzb;
-        HZBLayout           _hzbLayout{};
-        float4x4            _hzbViewProj{};
+        HZBPyramid          _framePyramid{};
         /**
          * @brief 가림 타일 — HZB 의 16 px 밉(`HZBLayout::kTileMip`)의 최소 · 최대 깊이를 타일 격자(`HZBLayout::kOcclusionTileSize` px, 텍스처 크기 기준)로 옮긴 구조 버퍼(float2, SRV + UAV)입니다.
          * @details 주 시점의 것을 게임 스레드가 몇 프레임 늦게 되읽는다(`HZBOcclusion::requestReadback`). `_bOcclusionTilesThisFrame` 은 이번 프레임 처음 짓기에서 타일을 썼는지다.
@@ -49,7 +63,6 @@ namespace sw
         uint32              _occlusionColumns{ 0 };
         uint32              _occlusionRows{ 0 };
         uint8               _bLastFrameDepthValid{ SW_FALSE }; ///< 장면 깊이 첨부에 이 뷰가 그린 깊이가 남아 있다(풀을 새로 만들면 내린다)
-        uint8               _bHZBValid{ SW_FALSE };
         uint8               _bOcclusionTilesThisFrame{ SW_FALSE };
 
         /** @brief HZB 와 가림 타일 버퍼가 모두 있으면 true 입니다(둘은 함께 만든다). */

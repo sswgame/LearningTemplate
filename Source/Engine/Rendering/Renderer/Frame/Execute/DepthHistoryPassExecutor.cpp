@@ -71,8 +71,10 @@ namespace sw
                 if ( executor.shouldBuildFrameHZB( view ) == false )
                     return false;
                 const TransientAttachmentPool::Attachment& depth = view.findSceneDepth();
-                return executor._gpuCulling.getOcclusion().record( graphContext, viewSlot, pipeline, view.scaleToPreviousRect( depth._width, true ), view.scaleToPreviousRect( depth._height, false ),
-                                                                   view._depthHistory._viewProj, bWriteTiles, view );
+                view._depthHistory._framePyramid =
+                    executor._gpuCulling.getOcclusion().record( graphContext, viewSlot, pipeline, view.scaleToPreviousRect( depth._width, true ),
+                                                                view.scaleToPreviousRect( depth._height, false ), view._depthHistory._viewProj, bWriteTiles, view );
+                return view._depthHistory._framePyramid.isValid();
             };
             // 주 시점만 가림 타일(16 px 밉)도 쓴다 — 게임 스레드의 가림 질의가 되읽는다(복사는 그래프 뒤 `endFrame`).
             for ( uint32 viewIndex = 0; viewIndex < static_cast<uint32>( executor._state._listView.size() ); ++viewIndex )
