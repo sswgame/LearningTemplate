@@ -6,7 +6,7 @@
  *          소유 규칙(shared_ptr 로 소유권을 함께 싣는다)은 `GPUSceneSnapshot` 주석을 참고한다.
  */
 #pragma once
-#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
@@ -575,8 +575,6 @@ namespace sw
         };
         Particles _particles;
 
-        /** @brief 배치에 실린 동적 메시의 이 프레임 정점입니다(`exportCPUSnapshot` 이 내보낼 때마다 채운다 — 전체 상태). */
-        vector<GPUDynamicMesh> _listDynamicMesh;
         /// @brief 마지막 populateFromScene 이 내용을 바꿨는지 나타냅니다. RT 는 0이면 인스턴스 재업로드를 생략합니다.
         uint8 _bCPUDirty{ SW_TRUE };
         /**
@@ -598,8 +596,20 @@ namespace sw
          */
         uint8 _bAllInstancesDirty{ SW_TRUE };
 
-        /** @brief @p pMesh 의 이 프레임 벌입니다. 동적 메시가 아니면 nullptr 입니다. */
-        const GPUDynamicMesh* findDynamicMesh( const Mesh* pMesh ) const { return VectorUtil::findBy<&GPUDynamicMesh::_pMesh>( _listDynamicMesh, pMesh ); }
+        /** @brief 배치에 실린 동적 메시의 이 프레임 정점입니다(처음 실린 차례 — `exportCPUSnapshot` 이 내보낼 때마다 채운다. 전체 상태). */
+        const vector<GPUDynamicMesh>& getDynamicMeshes() const { return _listDynamicMesh; }
+        /** @brief @p pMesh 의 이 프레임 벌 @p pVertices 를 싣습니다. 여러 배치가 한 메시를 쓰므로 이미 실은 메시는 건너뜁니다. */
+        void addDynamicMesh( const Mesh* pMesh, const shared_ptr<const MeshDynamicVertices>& pVertices )
+        {
+            if ( _mapDynamicMeshIndex.try_emplace( pMesh, static_cast<uint32>( _listDynamicMesh.size() ) ).second )
+                _listDynamicMesh.push_back( GPUDynamicMesh{ pMesh, pVertices } );
+        }
+        /** @brief @p pMesh 의 이 프레임 벌입니다. 동적 메시가 아니면 nullptr 입니다. 배치마다 부르므로 상수 시간입니다. */
+        const GPUDynamicMesh* findDynamicMesh( const Mesh* pMesh ) const
+        {
+            const auto it = _mapDynamicMeshIndex.find( pMesh );
+            return it != _mapDynamicMeshIndex.end() ? &_listDynamicMesh[it->second] : nullptr;
+        }
 
         /** @brief 셰이더 타입별 머티리얼 원소 목록입니다(배치의 `_materialGroup` 이 가리킨다). 아직 없으면 빈 목록입니다. */
         const vector<GPUMaterialGroup>& getMaterialGroups() const
@@ -758,5 +768,9 @@ namespace sw
         shared_ptr<vector<GPUMeshBatch>> _pListBatch;
         /** @brief 셰이더 타입별 머티리얼 원소 목록입니다(공유 값, `getMaterialGroups` · `getMutableMaterialGroups`). */
         shared_ptr<vector<GPUMaterialGroup>> _pListMaterialGroup;
+        /** @brief 동적 메시의 이 프레임 벌입니다(`getDynamicMeshes`). 넣는 길은 `addDynamicMesh` 하나라 아래 표와 어긋나지 않는다. */
+        vector<GPUDynamicMesh> _listDynamicMesh;
+        /** @brief 메시 → `_listDynamicMesh` 의 번호입니다. */
+        unordered_map<const Mesh*, uint32> _mapDynamicMeshIndex;
     };
 } // namespace sw

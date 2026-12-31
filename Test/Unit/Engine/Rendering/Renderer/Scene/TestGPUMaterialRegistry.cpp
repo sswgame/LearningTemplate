@@ -1,9 +1,12 @@
 #include "pch.h"
 
+#include "Core/Container/vector.h"
+
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
+#include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMaterialRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -35,6 +38,52 @@ SW_TEST_CASE( GPUMaterialRegistryTest, MissingMaterialGivesInvalidElement )
     GPUSceneSnapshot    snapshot;
     SW_EXPECT_LOG( "GPUMaterialRegistry.InvalidMaterialGroup" );
     SW_EXPECT_EQUAL( kInvalidMaterialElement, registry.assignMaterialElement( shared_ptr<Material>{}, shared_ptr<MaterialInstance>{}, 0u, snapshot ) );
+}
+
+/**
+ * @brief [GPUMaterialRegistryTest] 한 머티리얼의 원소 여럿이 한 번에 회수되면 쓰는 원소만 남고, 회수한 칸은 다시 나간다
+ * @details 변이: 회수가 쓰는 원소까지 비우면 남는 원소 단언이 지고, 비운 칸을 돌려주지 않으면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( GPUMaterialRegistryTest, UnusedElementsOfOneMaterialAreFreedTogether )
+{
+    constexpr uint32           kInstanceCount = 4;
+    constexpr uint32           kKept          = 1;
+    GPUMaterialRegistry        registry;
+    GPUSceneSnapshot           snapshot;
+    const shared_ptr<Material> material   = Material::create();
+    const uint32               groupIndex = registry.getOrCreateMaterialGroup( material.get(), snapshot );
+
+    vector<shared_ptr<MaterialInstance>> listInstance;
+    registry.beginBuild();
+    for ( uint32 index = 0; index < kInstanceCount; ++index )
+    {
+        listInstance.push_back( MaterialInstance::create( material.get() ) );
+        SW_REQUIRE_EQUAL( index, registry.assignMaterialElement( material, listInstance[index], groupIndex, snapshot ) );
+    }
+
+    // 원소 1 만 계속 쓰는 빌드를 회수 지연(렌더 큐 깊이)보다 많이 돌린다.
+    vector<GPUMeshBatch> listBatch( 1 );
+    listBatch[0]._materialGroup = groupIndex;
+    const vector<GPUInstanceDirtyRange> listRange{
+        GPUInstanceDirtyRange{ 0u, 1u }
+    };
+    const vector<uint32> listElement{ kKept };
+    for ( uint32 build = 0; build <= constant::render::kRenderFrameQueueDepth; ++build )
+    {
+        registry.markBatchElements( listBatch, listRange, listElement );
+    }
+    registry.freeUnusedMaterialElements( snapshot );
+
+    for ( uint32 index = 0; index < kInstanceCount; ++index )
+    {
+        const GPUMaterialElementKey& key = snapshot.getMaterialGroups()[groupIndex]._listEntry[index]._key;
+        if ( index == kKept )
+            SW_EXPECT_TRUE( key._pInstance == listInstance[kKept].get() );
+        else
+            SW_EXPECT_TRUE( key._pMaterial == nullptr );
+    }
+    const uint32 reused = registry.assignMaterialElement( material, listInstance[0], groupIndex, snapshot );
+    SW_EXPECT_TRUE( reused < kInstanceCount && reused != kKept );
 }
 
 /**

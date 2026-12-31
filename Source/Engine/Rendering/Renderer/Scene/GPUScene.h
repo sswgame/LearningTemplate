@@ -303,7 +303,7 @@ namespace sw
         /** @brief 이번 프레임 스킨 팔레트 행입니다. 없으면 nullptr 입니다. */
         const vector<float4>* findSkinPaletteRows() const { return _snapshot._pListSkinPaletteRow.get(); }
         /** @brief 배치에 실린 동적 메시와 이 프레임의 정점 벌입니다. */
-        const vector<GPUDynamicMesh>& getDynamicMeshes() const { return _snapshot._listDynamicMesh; }
+        const vector<GPUDynamicMesh>& getDynamicMeshes() const { return _snapshot.getDynamicMeshes(); }
         /** @brief 이번 프레임 모프 가중치입니다. 없으면 nullptr 입니다. */
         const vector<float32>* findMorphWeights() const { return _snapshot._pListMorphWeight.get(); }
         /** @brief 모든 배치(불투명 다음 투명)를 반환합니다. 간접 슬롯 순서와 같으며, 모프 풀 구성이 이 목록을 봅니다. */

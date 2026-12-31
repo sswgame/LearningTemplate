@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Identity/IDAllocator.h"
 
@@ -89,8 +90,8 @@ namespace sw
         uint32 addBasePermutation( const Material& material, uint64 hash, vector<GPUShaderPermutation>& inoutList );
         /** @brief 원소 하나의 (프록시, 사본)을 지금 값으로 맞춥니다. 사본이 바뀐 원소만 그룹 목록을 고친다(공유 중이면 그때 베낀다). @return 고쳤으면 true. */
         bool refreshElement( GPUSceneSnapshot& inoutSnapshot, const ElementRef& ref, const MaterialRenderInputs& inputs ) const;
-        /** @brief 주인 @p pOwner(머티리얼 · 인스턴스) → 원소 목록에서 @p ref 를 뺍니다. */
-        void unlinkOwner( const void* pOwner, const ElementRef& ref );
+        /** @brief 주인 @p pOwner(머티리얼 · 인스턴스) → 원소 목록에서 회수한 원소(기록이 빈 것)를 모두 뺍니다. 남은 것의 순서는 그대로입니다. */
+        void unlinkFreedElements( const void* pOwner );
         /**
          * @brief (머티리얼, 인스턴스)의 셰이더 퍼뮤테이션(경로 · define · 해시)을 만듭니다. 머티리얼이 있어야 합니다.
          * @details 배치의 퍼뮤테이션 표(`getOrCreateShaderPermutation`)와 고정한 머티리얼의 PSO 미리 만들기(`FramePSOManager::warmPinnedMaterialPSOs`)가 같은 정의를 쓴다 —
@@ -140,6 +141,8 @@ namespace sw
         unordered_map<const void*, vector<ElementRef>> _mapOwnerToElement;
         /// @brief 맞추기가 변경 기록에서 꺼낸 주인입니다(작업 배열).
         vector<const void*> _listChangedOwnerScratch;
+        /// @brief 이번 회수에서 원소를 잃은 주인입니다(작업 집합 — `freeUnusedMaterialElements` 마다 비운다).
+        unordered_set<const void*> _uniqueFreedOwnerScratch;
         /// @brief 전체 맞추기가 리플렉션을 한꺼번에 구하려고 모으는 머티리얼입니다(작업 배열 — 호출마다 비운다).
         vector<Material*> _listMaterialScratch;
     };

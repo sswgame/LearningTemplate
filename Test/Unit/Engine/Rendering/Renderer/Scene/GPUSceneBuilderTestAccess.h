@@ -81,6 +81,28 @@ namespace sw
             return bHighlightStale;
         }
 
+        /** @brief 칸마다 그 메시의 불투명 후보(머티리얼 하나)를 싣고 한 빌드를 돌립니다. @p staticCasterSlot 칸은 정적 그림자 후보라 같은 메시여도 다른 배치입니다. */
+        static void populateMeshes( GPUSceneBuilder& builder, const vector<shared_ptr<Mesh>>& listMeshPerSlot, const shared_ptr<Material>& pMaterial, uint32 staticCasterSlot )
+        {
+            auto& candidates          = test::ReflectedFieldRead::edit<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField );
+            auto& primitiveCandidates = test::ReflectedFieldRead::edit<vector<uint32>>( builder, kPrimitiveToCandidate );
+            candidates.clear();
+            primitiveCandidates.clear();
+            for ( uint32 slot = 0; slot < static_cast<uint32>( listMeshPerSlot.size() ); ++slot )
+            {
+                GPUSceneBuilder::DrawCandidate candidate;
+                candidate._mesh                = listMeshPerSlot[slot];
+                candidate._material            = pMaterial;
+                candidate._blendMode           = static_cast<uint32>( BlendMode::Opaque );
+                candidate._bStaticShadowCaster = slot == staticCasterSlot ? SW_TRUE : SW_FALSE;
+                candidates.push_back( std::move( candidate ) );
+                primitiveCandidates.push_back( slot );
+            }
+            test::ReflectedMethod<void( bool, bool )>::call( builder, kFillPayloads, false, false );
+            test::ReflectedMethod<void( const float3&, bool, bool, bool )>::call( builder, kRebuildBatches, float3{}, false, false, false );
+            test::ReflectedMethod<void()>::call( builder, kPublishInstances );
+        }
+
         /** @brief 고친 빌더의 인스턴스 칸 · 차례 · 배치 수 · 강조 비트가 처음부터 지은 빌더와 같으면 true 입니다. */
         static bool isSameAsFreshBuild( GPUSceneBuilder& patched, const shared_ptr<Mesh>& pMesh, const shared_ptr<Material>& pMaterial, const vector<uint32>& listSlot )
         {

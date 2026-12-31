@@ -1799,7 +1799,7 @@ namespace sw
         // 배치가 메시의 소유권을 가지고 있으므로(스냅샷 소유 규칙) 큐에 넘겨도 워커가 도는 동안 사라지지 않는다.
         for ( const GPUMeshBatch& batch : _snapshot.getAllBatches() )
         {
-            // 동적 메시(예: 천)는 렌더 스레드가 스냅샷의 정점 벌(`GPUSceneSnapshot::_listDynamicMesh`)에서 올린다 — 정점 풀의 구간에, 풀을 끈 구성에서는
+            // 동적 메시(예: 천)는 렌더 스레드가 스냅샷의 정점 벌(`GPUSceneSnapshot::getDynamicMeshes`)에서 올린다 — 정점 풀의 구간에, 풀을 끈 구성에서는
             // 렌더 스레드가 만드는 자기 버퍼에(`GPUScene::upload`). 게임 스레드의 업로드 큐가 만들 것은 없다.
             if ( batch._mesh != nullptr && batch._mesh->isDynamic() )
                 continue;
@@ -1870,14 +1870,12 @@ namespace sw
         ++_snapshot._exportSerial;
         outSnapshot          = _snapshot;
         _snapshot._bCPUDirty = SW_FALSE;
-        // 동적 메시의 지금 정점 벌을 싣는다 — 배치가 그대로인 프레임에도 정점은 바뀐다.
-        outSnapshot._listDynamicMesh.clear();
+        // 동적 메시의 지금 정점 벌을 싣는다 — 배치가 그대로인 프레임에도 정점은 바뀐다. 빌더의 `_snapshot` 에는 싣지 않으므로 위 대입이 지난 벌을 비웠다.
         for ( const GPUMeshBatch& batch : outSnapshot.getAllBatches() )
         {
-            const Mesh* pMesh    = batch._mesh.get();
-            const bool  bDynamic = pMesh != nullptr && pMesh->isDynamic();
-            if ( bDynamic && outSnapshot.findDynamicMesh( pMesh ) == nullptr )
-                outSnapshot._listDynamicMesh.push_back( GPUDynamicMesh{ pMesh, pMesh->getDynamicVertices() } );
+            const Mesh* pMesh = batch._mesh.get();
+            if ( pMesh != nullptr && pMesh->isDynamic() )
+                outSnapshot.addDynamicMesh( pMesh, pMesh->getDynamicVertices() );
         }
     }
 
