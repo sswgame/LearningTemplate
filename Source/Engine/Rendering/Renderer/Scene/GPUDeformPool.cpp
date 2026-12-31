@@ -36,14 +36,17 @@ namespace sw
             {
                 const bool    bRebuildNormals = mesh.isGPUNormalRebuild();         // 부르는 곳이 정하지 않는다 — 올리는 길이 셋이라 하나가 어긋나면 노멀 자리에 UV 가 실린다
                 const float32 slotTag         = static_cast<float32>( slot + 1u ); // float 로 정확한 정수(2^24 미만) - 비트 재해석은 비정규 수로 지워질 수 있다
+                // 여러 워커가 같은 목록을 읽는다. 정점마다 `[]` 를 부르면 레이스 검사의 원자 값을 워커끼리 주고받는다.
+                const MeshVertex* const pVertex     = listVertex.data();
+                const size_t            vertexCount = listVertex.size();
                 for ( uint32 index = begin; index < end; ++index )
                 {
-                    if ( index >= listVertex.size() )
+                    if ( index >= vertexCount )
                     {
                         pRest[index] = GPUMorphVertex{};
                         continue;
                     }
-                    const MeshVertex& vertex     = listVertex[index];
+                    const MeshVertex& vertex     = pVertex[index];
                     GPUMorphVertex    restVertex = GPUMorphVertex::fromVertex( vertex );
                     if ( bRebuildNormals )
                     {
@@ -80,17 +83,19 @@ namespace sw
             static void writeDynamicPositions( const MeshDynamicVertices& vertices, float4* pOut )
             {
                 static_assert( shaderslot::kDynamicPositionHeaderFloat4 == 4u, "머리는 행렬의 세 열과 위치 수다" );
-                const bool     bSource      = vertices.hasSourcePositions();
-                const float4x4 sourceToMesh = bSource ? vertices._sourceToMesh : float4x4::Identity;
-                const uint32   count        = getPositionCount( vertices );
-                pOut[0]                     = sourceToMesh.getColumn( 0 );
-                pOut[1]                     = sourceToMesh.getColumn( 1 );
-                pOut[2]                     = sourceToMesh.getColumn( 2 );
-                pOut[3]                     = float4{ static_cast<float32>( count ), 0.0f, 0.0f, 0.0f }; // float 로 정확한 정수(2^24 미만)
-                float4* const pPosition     = pOut + shaderslot::kDynamicPositionHeaderFloat4;
+                const bool     bSource            = vertices.hasSourcePositions();
+                const float4x4 sourceToMesh       = bSource ? vertices._sourceToMesh : float4x4::Identity;
+                const uint32   count              = getPositionCount( vertices );
+                pOut[0]                           = sourceToMesh.getColumn( 0 );
+                pOut[1]                           = sourceToMesh.getColumn( 1 );
+                pOut[2]                           = sourceToMesh.getColumn( 2 );
+                pOut[3]                           = float4{ static_cast<float32>( count ), 0.0f, 0.0f, 0.0f }; // float 로 정확한 정수(2^24 미만)
+                float4* const           pPosition = pOut + shaderslot::kDynamicPositionHeaderFloat4;
+                const float3* const     pSource   = vertices._listSourcePosition.data();
+                const MeshVertex* const pVertex   = vertices._listVertex.data();
                 for ( uint32 index = 0; index < count; ++index )
                 {
-                    pPosition[index] = float4{ bSource ? vertices._listSourcePosition[index] : vertices._listVertex[index].getPosition(), 0.0f };
+                    pPosition[index] = float4{ bSource ? pSource[index] : pVertex[index].getPosition(), 0.0f };
                 }
             }
 
@@ -175,18 +180,22 @@ namespace sw
             if ( isSource( pMesh ) == false )
                 continue;
             // 새 원본의 내용은 렌더 프록시 버퍼에만 있다. 프록시를 못 만든 메시는 풀에 넣지 않아 그리지 않고, 만들어지면 `isMissingSourceReady` 가 다시 부르게 한다.
-            if ( findPlaced( *pMesh ) == nullptr && pMesh->getRenderData().isRHIValid() == false )
+            const Entry* const pPlaced = findPlaced( *pMesh );
+            if ( pPlaced == nullptr && pMesh->getRenderData().isRHIValid() == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "GPUDeformPool.SkinSourceNotCreated", "A skinned mesh has no render proxy buffers to copy its skin source from - it is not drawn until they are created" );
                 _bSourceMissing = SW_TRUE;
                 continue;
             }
             uint32 arrCount[SpanPolicy::kSpanCount]{};
-            arrCount[kRestSpan]   = pMesh->getDrawVertexCount();
-            arrCount[kWeightSpan] = pMesh->getDrawVertexCount();
-            for ( const MeshMorphTarget& target : pMesh->getMorphTargets() )
+            if ( pPlaced == nullptr ) // 크기는 새 원본에만 쓰인다(`GPUSpanPool::mark`). 같은 메시를 그리는 인스턴스마다 모프 타깃을 다시 세지 않는다
             {
-                arrCount[kDeltaSpan] += static_cast<uint32>( target._listDelta.size() );
+                arrCount[kRestSpan]   = pMesh->getDrawVertexCount();
+                arrCount[kWeightSpan] = pMesh->getDrawVertexCount();
+                for ( const MeshMorphTarget& target : pMesh->getMorphTargets() )
+                {
+                    arrCount[kDeltaSpan] += static_cast<uint32>( target._listDelta.size() );
+                }
             }
             Entry& source          = _spans.mark( pMesh->getContentID(), arrCount );
             source._payload._pMesh = pMesh;
@@ -533,15 +542,19 @@ namespace sw
         const uint32 groupCount   = ( skinVertexCount + shaderslot::kSkinVerticesPerGroup - 1u ) / shaderslot::kSkinVerticesPerGroup;
         outListWord.resize( rowWordCount + ( static_cast<size_t>( groupCount ) + 3u ) / 4u * 4u, 0u ); // 버퍼 원소가 uint4 라 표도 넷씩이다
         Memory::copy( outListWord.data(), listRow.data(), rowWordCount * sizeof( uint32 ) );
-        size_t rowIndex = 0;
+        // 묶음은 정점 수에 비례해 수천 개다. 묶음마다 `[]` 를 부르면 레이스 검사가 비용의 대부분이라 포인터를 한 번만 뜬다.
+        const GPUSkinInstanceRow* const pRow     = listRow.data();
+        const size_t                    rowCount = listRow.size();
+        uint32* const                   pRowOf   = outListWord.data() + rowWordCount;
+        size_t                          rowIndex = 0;
         for ( uint32 groupIndex = 0; groupIndex < groupCount; ++groupIndex )
         {
             const uint32 firstVertex = groupIndex * shaderslot::kSkinVerticesPerGroup;
-            while ( rowIndex + 1u < listRow.size() && listRow[rowIndex + 1u]._resultOffset <= firstVertex )
+            while ( rowIndex + 1u < rowCount && pRow[rowIndex + 1u]._resultOffset <= firstVertex )
             {
                 ++rowIndex;
             }
-            outListWord[rowWordCount + groupIndex] = static_cast<uint32>( rowIndex );
+            pRowOf[groupIndex] = static_cast<uint32>( rowIndex );
         }
     }
 
@@ -799,6 +812,7 @@ namespace sw
         if ( bSame )
             return;
 
+        SW_PROFILE_SCOPE( "RT.Deform.rebuildPrograms" ); // 모프 집합이나 프로그램이 바뀐 프레임에만 찍힌다(이웃 표 짓기 · 업로드)
         _listProgramGeneration.resize( _listMesh.size() );
         _listScratchProgram.assign( _listMesh.size(), float4{ -1.0f, 0.0f, 0.0f, 0.0f } );
         _listSlotPositionBase.assign( _listMesh.size(), 0u );
@@ -874,27 +888,31 @@ namespace sw
         const size_t   tableStart  = inoutListElement.size();
         const size_t   cornerCount = listIndex.size() - listIndex.size() % 3;
         vector<uint32> listCount( vertexCount, 0u );
+        inoutListElement.resize( tableStart + vertexCount + cornerCount, float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
+        // 모서리마다 여러 번 읽고 쓰므로 포인터를 한 번만 뜬다(`[]` 의 레이스 검사가 비용의 대부분이 된다).
+        const uint32* const pIndex = listIndex.data();
+        uint32* const       pCount = listCount.data();
+        float4* const       pTable = inoutListElement.data() + tableStart;
         for ( size_t corner = 0; corner < cornerCount; ++corner )
         {
-            ++listCount[listIndex[corner]]; // 번호는 `Mesh::setGeometry` 가 정점 범위 안임을 확인했다
+            ++pCount[pIndex[corner]]; // 번호는 `Mesh::setGeometry` 가 정점 범위 안임을 확인했다
         }
         uint32 offset = vertexCount;
-        inoutListElement.resize( tableStart + vertexCount + cornerCount, float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
         for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
         {
-            inoutListElement[tableStart + vertex]._x = static_cast<float32>( offset ); // 표 시작에서의 거리
-            offset += listCount[vertex];
+            pTable[vertex]._x = static_cast<float32>( offset ); // 표 시작에서의 거리
+            offset += pCount[vertex];
         }
         // 정점 칸의 y 를 채운 수로 쓰며 모서리를 넣는다 — 다 넣으면 그 정점의 삼각형 수다.
         for ( size_t triangle = 0; triangle < cornerCount; triangle += 3 )
         {
             for ( size_t corner = 0; corner < 3; ++corner )
             {
-                float4&      head    = inoutListElement[tableStart + listIndex[triangle + corner]];
-                const size_t element = tableStart + static_cast<size_t>( head._x + head._y );
+                float4&      head    = pTable[pIndex[triangle + corner]];
+                const size_t element = static_cast<size_t>( head._x + head._y );
                 // 자기를 첫 꼭짓점으로 돌린 나머지 둘(감김 그대로)
-                inoutListElement[element]._x = static_cast<float32>( listIndex[triangle + ( corner + 1 ) % 3] );
-                inoutListElement[element]._y = static_cast<float32>( listIndex[triangle + ( corner + 2 ) % 3] );
+                pTable[element]._x = static_cast<float32>( pIndex[triangle + ( corner + 1 ) % 3] );
+                pTable[element]._y = static_cast<float32>( pIndex[triangle + ( corner + 2 ) % 3] );
                 head._y += 1.0f;
             }
         }
@@ -904,6 +922,7 @@ namespace sw
     {
         if ( _restBuffer.isValid() == false )
             return;
+        SW_PROFILE_SCOPE( "RT.Deform.uploadDynamicRests" );
         _listScratchRegion.clear();
         _listScratchFillChunk.clear();
         _listScratchPositionRegion.clear();

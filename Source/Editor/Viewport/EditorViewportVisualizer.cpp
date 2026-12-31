@@ -49,14 +49,34 @@ namespace sw::editor
                 return EditorColorUtil::toImU32( Color::fromFloat4( value ) );
             }
 
+            /**
+             * @brief 바로 앞에 푼 선과 색 입력이 같으면 그 색을 다시 씁니다. 목록을 한 번 도는 동안만 듭니다(선의 주소를 쥔다).
+             * @details 잇따른 선은 대개 한 시각화의 것이라 색이 같다. 선마다 풀면 수천 개짜리 와이어(변형 미리보기 · 내비메시)에서 테마 표 찾기가 긋기만큼 든다.
+             */
+            struct LineColorMemo
+            {
+                const EditorVisualizerLine* _pResolved{ nullptr };
+                ImU32                       _color{ 0 };
+
+                ImU32 resolve( const EditorVisualizerLine& line )
+                {
+                    const bool bSameRole = _pResolved != nullptr && _pResolved->_colorRole == line._colorRole && _pResolved->_themeKey.c_str() == line._themeKey.c_str();
+                    if ( bSameRole && _pResolved->_color == line._color )
+                        return _color;
+                    _pResolved = &line;
+                    _color     = resolveColor( line._colorRole, line._themeKey, line._color );
+                    return _color;
+                }
+            };
+
             /** @brief 선분 하나를 근평면에서 잘라 긋습니다. 다 잘렸으면 false 입니다. */
-            static bool drawLine( ImDrawList* pDrawList, const float4x4& viewProj, const float2& canvasPosition, const float2& canvasSize, const EditorVisualizerLine& line )
+            static bool drawLine( ImDrawList* pDrawList, const float4x4& viewProj, const float2& canvasPosition, const float2& canvasSize, const EditorVisualizerLine& line, LineColorMemo& inoutColor )
             {
                 ImVec2 screenFrom;
                 ImVec2 screenTo;
                 if ( EditorViewportProjectionUtil::projectSegment( viewProj, line._from, line._to, canvasPosition, canvasSize, screenFrom, screenTo ) == false )
                     return false;
-                pDrawList->AddLine( screenFrom, screenTo, resolveColor( line._colorRole, line._themeKey, line._color ), line._thickness );
+                pDrawList->AddLine( screenFrom, screenTo, inoutColor.resolve( line ), line._thickness );
                 return true;
             }
 
@@ -78,9 +98,10 @@ namespace sw::editor
                 if ( drawList._bDebugDrawGathered )
                     stats._debugDraw._frame = ImGui::GetFrameCount();
 
+                LineColorMemo lineColor;
                 for ( const EditorVisualizerLine& line : drawList._listLine )
                 {
-                    if ( drawLine( args._pDrawList, *args._pViewProj, args._canvasPosition, args._canvasSize, line ) )
+                    if ( drawLine( args._pDrawList, *args._pViewProj, args._canvasPosition, args._canvasSize, line, lineColor ) )
                         count( stats, line._statSlot, false );
                 }
                 for ( const EditorVisualizerDrawList::Text& text : drawList._listText )
@@ -146,10 +167,11 @@ namespace sw::editor
 
     uint32 EditorViewportVisualizer::drawLines( ImDrawList* pDrawList, const float4x4& viewProj, const float2& canvasPosition, const float2& canvasSize, const vector<EditorVisualizerLine>& listLine )
     {
-        uint32 drawnCount = 0;
+        uint32                                          drawnCount = 0;
+        EditorViewportVisualizerInternal::LineColorMemo lineColor;
         for ( const EditorVisualizerLine& line : listLine )
         {
-            if ( EditorViewportVisualizerInternal::drawLine( pDrawList, viewProj, canvasPosition, canvasSize, line ) )
+            if ( EditorViewportVisualizerInternal::drawLine( pDrawList, viewProj, canvasPosition, canvasSize, line, lineColor ) )
                 ++drawnCount;
         }
         return drawnCount;
