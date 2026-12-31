@@ -108,8 +108,7 @@ namespace sw
             vector<float3>       _listDisplacement{}; ///< 이번 반복에 쌓인 변위다.
             vector<uint32>       _listDisplacementCount{};
             vector<uint16>       _listVertexRegion{}; ///< 정점마다 몸 영역 번호(`FitTables` 순서)
-            vector<uint8>        _listCovered{};      ///< 삼각형마다 덮임 표시(덮임 단계)
-            vector<uint8>        _listHidden{};       ///< 삼각형마다 숨김 영역 표시를 가진다.
+            vector<uint8>        _listCovered{};      ///< 삼각형마다 지울 표시(숨김 영역을 먼저 적고 덮임 단계가 더한다)
             vector<float3>       _listFalloffAxis{};  ///< 정점마다 감쇠 축(주 본에서 첫 자식으로 가는 방향)을 가진다. 없으면 0 이다.
             const FitPartInput*  _pInput{ nullptr };
             const FitProfileDef* _pProfile{ nullptr };

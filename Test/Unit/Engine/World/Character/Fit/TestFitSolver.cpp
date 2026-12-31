@@ -28,6 +28,7 @@ namespace
         string_view getName() const override { return "Custom"; }
         FitPhase getPhase() const override { return FitPhase::Validate; }
         bool     canAcceptArgument( const hashed_string& ) const override { return false; }
+        void     collectAskedParts( const FitSolveState&, const PairContext&, vector<uint32>& ) const override {}
         void     execute( FitSolveState& state, const PairContext& ) const override { state._pReport->addMessage( kMessageID, "custom operator ran" ); }
     };
 
@@ -40,6 +41,7 @@ namespace
         string_view getName() const override { return "Moving"; }
         FitPhase getPhase() const override { return FitPhase::Deform; }
         bool     canAcceptArgument( const hashed_string& ) const override { return false; }
+        void     collectAskedParts( const FitSolveState&, const PairContext& pair, vector<uint32>& inoutListPart ) const override { inoutListPart.push_back( pair._outerPart ); }
         void     execute( FitSolveState& state, const PairContext& pair ) const override
         {
             vector<SlotHandle>                       listScratch;

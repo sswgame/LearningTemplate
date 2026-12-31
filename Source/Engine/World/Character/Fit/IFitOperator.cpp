@@ -154,6 +154,13 @@ namespace sw
                 return IFitOperatorInternal::containsName( name, kArrArgument );
             }
 
+            void collectAskedParts( const FitSolveState& state, const IFitOperator::PairContext& pair, vector<uint32>& inoutListPart ) const override
+            {
+                const bool bSoft = state._listPart[pair._innerPart]._pProfile->_rigidity < 1.0f;
+                if ( bSoft && state._listPart[pair._outerPart]._pInput->_pFitData->getRings().empty() )
+                    inoutListPart.push_back( pair._outerPart );
+            }
+
             void execute( FitSolveState& state, const IFitOperator::PairContext& pair ) const override
             {
                 const FitSolveState::PartState& inner    = state._listPart[pair._innerPart];
@@ -258,6 +265,12 @@ namespace sw
                 return IFitOperatorInternal::containsName( name, kArrArgument );
             }
 
+            void collectAskedParts( const FitSolveState& state, const IFitOperator::PairContext& pair, vector<uint32>& inoutListPart ) const override
+            {
+                if ( state._listPart[pair._outerPart]._pProfile->_rigidity < 1.0f )
+                    inoutListPart.push_back( pair._innerPart );
+            }
+
             void execute( FitSolveState& state, const IFitOperator::PairContext& pair ) const override
             {
                 const FitSolveState::PartState& outer    = state._listPart[pair._outerPart];
@@ -316,23 +329,45 @@ namespace sw
                 return IFitOperatorInternal::containsName( name, kArrArgument );
             }
 
+            void collectAskedParts( const FitSolveState& /*state*/, const IFitOperator::PairContext& pair, vector<uint32>& inoutListPart ) const override
+            {
+                inoutListPart.push_back( pair._outerPart );
+            }
+
             void execute( FitSolveState& state, const IFitOperator::PairContext& pair ) const override
             {
-                FitSolveState::PartState&       inner       = state._listPart[pair._innerPart];
+                FitSolveState::PartState& inner    = state._listPart[pair._innerPart];
+                const AppearanceGeometry& geometry = *inner._pInput->_pGeometry;
+                // 이미 지울 삼각형(숨김 영역 · 앞서 건 바깥 부품이 덮은 것)은 다시 판정해도 그대로다 — 남은 삼각형이 쓰는 정점만 묻는다.
+                vector<uint8> listVertexAsked( inner._listPosition.size(), SW_FALSE );
+                bool          bAnyAsked = false;
+                for ( uint32 triangle = 0; triangle < geometry.getTriangleCount(); ++triangle )
+                {
+                    if ( inner._listCovered[triangle] == SW_TRUE )
+                        continue;
+                    bAnyAsked = true;
+                    for ( uint32 corner = 0; corner < 3; ++corner )
+                    {
+                        listVertexAsked[geometry.getCornerVertexIndex( triangle, corner )] = SW_TRUE;
+                    }
+                }
+                if ( bAnyAsked == false )
+                    return;
                 const float32                   distance    = IFitOperatorInternal::findArgumentOr( pair, "distance", inner._pProfile->_coverageDistance );
                 const SurfaceBVH&               surface     = state.updateLayerSurface( pair._outerPart );
-                const AppearanceGeometry&       geometry    = *inner._pInput->_pGeometry;
                 const uint16                    outerFilter = static_cast<uint16>( pair._outerPart );
                 const FitSolveState::PartState& innerRead   = inner;
                 vector<uint8>                   listVertexCovered( inner._listPosition.size(), SW_FALSE );
-                // 정점마다 광선 하나라 구간으로 나눠 돌린다. 본문은 안쪽 부품 · 표면 BVH 를 읽기만 하고, 제 구간의 칸과 구간마다 만든 후보 스크래치에만 쓴다.
+                // 정점마다 광선 하나라 구간으로 나눠 돌린다. 본문은 안쪽 부품 · 물을 정점 표시 · 표면 BVH 를 읽기만 하고, 제 구간의 칸과 구간마다 만든 후보 스크래치에만 쓴다.
                 EngineThreadAccess::parallelFor(
                     static_cast<uint32>( listVertexCovered.size() ), ParallelSchedule::byCost(),
-                    [&innerRead, &surface, distance, outerFilter]( uint32 start, uint32 end, span<uint8> outCovered )
+                    [&innerRead, &surface, &listVertexAsked = std::as_const( listVertexAsked ), distance, outerFilter]( uint32 start, uint32 end, span<uint8> outCovered )
                 {
                     vector<SlotHandle> listScratch;
                     for ( uint32 vertex = start; vertex < end; ++vertex )
                     {
+                        if ( listVertexAsked[vertex] == SW_FALSE )
+                            continue;
                         const float3& normal = innerRead._listNormal[vertex];
                         const float3  origin = innerRead._listPosition[vertex] + normal * IFitOperatorInternal::kRayStartOffset;
                         if ( surface.findNearestHit( origin, normal, distance, listScratch, outerFilter ).has_value() )
@@ -360,6 +395,12 @@ namespace sw
             {
                 static constexpr const utf8* kArrArgument[] = { "tolerance", "searchDistance" };
                 return IFitOperatorInternal::containsName( name, kArrArgument );
+            }
+
+            void collectAskedParts( const FitSolveState& /*state*/, const IFitOperator::PairContext& pair, vector<uint32>& inoutListPart ) const override
+            {
+                inoutListPart.push_back( pair._innerPart );
+                inoutListPart.push_back( pair._outerPart );
             }
 
             void execute( FitSolveState& state, const IFitOperator::PairContext& pair ) const override
