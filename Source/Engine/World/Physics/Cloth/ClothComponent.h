@@ -136,6 +136,7 @@ namespace sw
         PhysicsSoftBodyDesc makeSoftBodyDesc( const float3& position, const quaternion& rotation, uint8 layer ) const;
         /**
          * @brief 새 메시의 첫 기하입니다 — 격자 정점(`_listVertex`)을 메시 공간으로 옮긴 앞면 격자 뒤에 노멀이 반대인 뒷면 격자가 이어진다. UV 는 격자 0..1 이다.
+         *        탄젠트(손잡이 · 이음매 표시)도 채운다 — 비워 두면 `Mesh::setDynamicVertices` 가 정렬부터 구한다.
          */
         vector<MeshVertex> makeFirstVertices( const float4x4& worldToLocal ) const;
         /**

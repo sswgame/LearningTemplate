@@ -11,6 +11,7 @@
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Physics/Cloth/ClothComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -250,6 +251,35 @@ SW_TEST_CASE( ClothLODTest, RenderMeshWindingAndUVFollowTheGrid )
 }
 
 /**
+ * @brief [ClothLODTest] 천이 첫 기하에 적는 탄젠트는 쉬는 격자에서 `MeshTangentBuilder::computeTangents` 가 구하는 값과 같다(손잡이 · 이음매 표시는 비트까지)
+ * @details 변이: 앞 · 뒷면의 부호를 바꾸거나 이음매 표시를 빼면 노멀 맵의 초록이 뒤집히거나 변위가 두 면을 벌리고, 여기서 w 가 어긋난다.
+ */
+SW_TEST_CASE( ClothLODTest, FirstGeometryTangentsMatchTheBuilder )
+{
+    using Util = ClothLODTestUtil;
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Curtain" ) );
+    MeshComponent*    pMesh   = pObject->addComponent<MeshComponent>();
+    ClothComponent*   pCloth  = pObject->addComponent<ClothComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    SW_REQUIRE_NOT_NULL( pCloth );
+    ClothComponentTestAccess::makeRestVertices( *pCloth, float3{}, quaternion{}, test::ReflectedFieldRead::edit<vector<float3>>( *pCloth, "_listVertex" ) );
+    test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
+    SW_REQUIRE_NOT_NULL( pMesh->getRawMesh() );
+    const vector<MeshVertex>& listActual   = pMesh->getRawMesh()->getCPUView().getVertices();
+    vector<MeshVertex>        listExpected = listActual;
+    SW_REQUIRE_EQUAL( size_t( 242 ), listExpected.size() );
+    MeshTangentBuilder::computeTangents( listExpected, pMesh->getRawMesh()->getIndices() );
+    uint32 mismatchCount = 0;
+    for ( size_t index = 0; index < listExpected.size(); ++index )
+    {
+        const bool bSame = listExpected[index]._arrTangent[3] == listActual[index]._arrTangent[3] && Util::isNear( listExpected[index].getTangent(), listActual[index].getTangent() );
+        mismatchCount += bSame ? 0u : 1u;
+    }
+    SW_EXPECT_EQUAL( 0u, mismatchCount );
+}
+
+/**
  * @brief [ClothLODTest] 격자 위치만 넣어 갱신하는 천 메시의 정점 위치 · 경계는 같은 격자로 새로 지은 천 메시와 비트까지 같다. 갱신한 뒤 컴포넌트 값을 바꿔도 메시는 갱신한 때의 값이다
  * @details 변이: 메시가 입력 사본 대신 컴포넌트의 정점을 빌려 읽으면 뒤에 바꾼 값이 섞인다.
  */
@@ -297,7 +327,7 @@ SW_TEST_CASE( ClothLODTest, PositionUpdateMatchesFirstBuild )
         const vector<MeshVertex>& listUpdated = updated.getCPUView().getCurrentVertices( listUpdatedScratch );
         const vector<MeshVertex>& listFresh   = fresh.getCPUView().getCurrentVertices( listFreshScratch );
         SW_REQUIRE_EQUAL( listFresh.size(), listUpdated.size() );
-        // 탄젠트는 견주지 않는다 — 천의 갱신은 탄젠트를 모프 컴퓨트에 맡기고, 첫 기하만 CPU 가 구한다.
+        // 탄젠트는 견주지 않는다 — 방향은 모프 컴퓨트가 구하고, 손잡이 · 이음매 표시는 `FirstGeometryTangentsMatchTheBuilder` 가 본다.
         bool bSame = Memory::compare( &center, &freshCenter, sizeof( float3 ) ) == 0 && updated.getBoundingRadius() == fresh.getBoundingRadius();
         for ( size_t vertexIndex = 0; vertexIndex < listFresh.size(); ++vertexIndex )
         {

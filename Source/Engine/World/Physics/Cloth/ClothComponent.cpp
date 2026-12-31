@@ -413,18 +413,20 @@ namespace sw
         const float32 uStep     = 1.0f / static_cast<float32>( _columnCount - 1 );
         const float32 vStep     = 1.0f / static_cast<float32>( _rowCount - 1 );
         const uint32  gridCount = static_cast<uint32>( _listVertex.size() );
-        // 노멀 · 탄젠트는 모프 컴퓨트가 삼각형 감김에서 구한다. 여기의 노멀은 첫 기하의 자리 값일 뿐이다.
+        // 노멀 · 탄젠트 방향은 모프 컴퓨트가 삼각형 감김에서 구한다. 여기의 값은 쉬는 격자의 것이고 첫 기하의 자리 값일 뿐이다.
+        // 컴퓨트가 구하지 않는 탄젠트 w 는 감김과 UV 만으로 정해진다: u 는 오른쪽 · v 는 아래로 늘어 앞면은 +, 뒷면은 − 이고, 앞 · 뒷면이 한 자리에 있어 모든 정점이 이음매다.
+        // 적어 두면 메시가 `computeTangents`(정렬 · 면마다 acos)를 돌리지 않는다.
         vector<MeshVertex> listVertex;
         listVertex.reserve( static_cast<size_t>( gridCount ) * kClothSideCount );
-        for ( const float3& normal : {
-                  float3{0.0f, 0.0f,  1.0f},
-                  float3{0.0f, 0.0f, -1.0f}
-        } )
+        for ( const float32 side : { 1.0f, -1.0f } )
         {
             for ( uint32 index = 0; index < gridCount; ++index )
             {
                 const float2 uv{ static_cast<float32>( index % _columnCount ) * uStep, static_cast<float32>( index / _columnCount ) * vStep };
-                listVertex.push_back( MeshVertex::make( float3::transform( _listVertex[index], worldToLocal ), normal, uv ) );
+                MeshVertex   vertex = MeshVertex::make( float3::transform( _listVertex[index], worldToLocal ), float3{ 0.0f, 0.0f, side }, uv );
+                vertex.setTangent( float3{ 1.0f, 0.0f, 0.0f } );
+                vertex._arrTangent[3] = MeshVertex::makeSeamTangentW( side, MeshVertex::kSeamEdgeMaskAll );
+                listVertex.push_back( vertex );
             }
         }
         return listVertex;

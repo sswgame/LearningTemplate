@@ -254,4 +254,40 @@ SW_TEST_CASE( MeshDynamicTangentsTest, PositionUpdateNeedsGPUNormalRebuild )
     SW_EXPECT_TRUE( mesh->getDynamicVertices() != pFirst );
 }
 
+/**
+ * @brief [MeshDynamicTangentsTest] 노멀을 GPU 가 구하는 동적 메시는 부르는 쪽이 채운 첫 탄젠트를 그대로 쓴다. 한 정점이라도 비었거나 GPU 가 구하지 않는 메시면 `computeTangents` 의 값이다
+ * @details 변이: 채운 탄젠트를 다시 구하면 일부러 다르게 준 값이 사라지고(천마다 첫 프레임에 정렬이 돈다), 채웠는지 묻지 않으면 빈 w 가 GPU 에 올라가 노멀 맵 부호가 없어진다.
+ */
+SW_TEST_CASE( MeshDynamicTangentsTest, GivenFirstTangentsAreKeptForGPUNormalRebuild )
+{
+    const vector<uint32> listIndex = { 0, 2, 1, 1, 2, 3 };
+    vector<MeshVertex>   listGiven;
+    for ( uint32 index = 0; index < 4; ++index )
+    {
+        const float32 x = static_cast<float32>( index % 2 );
+        const float32 y = static_cast<float32>( index / 2 );
+        listGiven.push_back( MeshVertex::make( float3{ x, y, 0.0f }, float3{ 0.0f, 0.0f, 1.0f }, float2{ x, y } ) );
+        listGiven.back().setTangent( float3{ 0.0f, 1.0f, 0.0f } ); // 구한 값(+X)과 다르다
+        listGiven.back()._arrTangent[3] = MeshVertex::makeSeamTangentW( 1.0f, MeshVertex::kSeamEdgeMaskAll );
+    }
+    vector<MeshVertex> listComputed = listGiven;
+    MeshTangentBuilder::computeTangents( listComputed, listIndex );
+    vector<MeshVertex> listPartial = listGiven;
+    listPartial[2]._arrTangent[3]  = 0.0f;
+
+    const auto isStoredAs = [&listIndex]( bool bGPUNormalRebuild, const vector<MeshVertex>& listInput, const vector<MeshVertex>& listExpected )
+    {
+        const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+        if ( bGPUNormalRebuild )
+            mesh->enableGPUNormalRebuild();
+        if ( mesh->setDynamicVertices( vector<MeshVertex>( listInput ), vector<uint32>( listIndex ) ) == false )
+            return false;
+        const vector<MeshVertex>& listStored = mesh->getCPUView().getVertices();
+        return listStored.size() == listExpected.size() && Memory::compare( listStored.data(), listExpected.data(), listExpected.size() * sizeof( MeshVertex ) ) == 0;
+    };
+    SW_EXPECT_TRUE( isStoredAs( true, listGiven, listGiven ) );
+    SW_EXPECT_TRUE( isStoredAs( true, listPartial, listComputed ) );
+    SW_EXPECT_TRUE( isStoredAs( false, listGiven, listComputed ) );
+}
+
 SW_TEST_FILE_END()

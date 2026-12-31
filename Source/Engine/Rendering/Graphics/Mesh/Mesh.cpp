@@ -615,7 +615,12 @@ namespace sw
         if ( bFirst )
         {
             // LOD 0 정점 · 인덱스는 여기서 한 번 만들고 다시 바꾸지 않는다 — 렌더 스레드가 읽는 값이다.
-            if ( bIndexed )
+            // 탄젠트 방향은 모프 컴퓨트가 다시 구하므로, 손잡이 · 이음매 표시(w, 채우지 않은 정점은 0)를 받은 메시는 구하지 않는다.
+            const bool bTangentGiven = bIndexed && _bGPUNormalRebuild != SW_FALSE && VectorUtil::allOf( listVertex, []( const MeshVertex& vertex )
+            { return vertex._arrTangent[3] != 0.0f; } );
+            if ( bTangentGiven )
+                (void)setGeometryWithTangents( std::move( listVertex ), std::move( listFirstIndex ) ); // 위에서 검사한 인덱스라 지지 않는다
+            else if ( bIndexed )
                 (void)setGeometry( std::move( listVertex ), std::move( listFirstIndex ) ); // 위에서 검사한 인덱스라 지지 않는다
             else
                 setVertices( std::move( listVertex ) );
