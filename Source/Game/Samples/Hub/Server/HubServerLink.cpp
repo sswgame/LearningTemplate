@@ -401,8 +401,11 @@ namespace sw
         }
         if ( _bGroundReady == SW_FALSE )
             return; // 읽는 사이 놓인 것은 바닥이 선 뒤 첫 맞춤이 싣는다
-        const bool                 bGroundChanged = _groundItems.collectChanges( DeterministicRunUtil::nowUnixMilliseconds() );
+        const UnixMilliseconds     now            = DeterministicRunUtil::nowUnixMilliseconds();
+        const bool                 bGroundChanged = _groundItems.collectChanges( now );
         vector<HubExchangeProfile> listProfile;
+        // 이번에 놓인 것까지 수를 맞춘 뒤 적는다. 넘겨 적은 바닥 레코드(`MaxCount`)는 다시 읽을 때 통째로 거절된다
+        _groundItems.removeExpired( now, _world.getRules()._groundItemLifetime, _world.getRules()._groundItemCapacity );
         for ( auto& entry : _mapAgent )
         {
             const HubSimulation::Avatar* const pAvatar = _world.findAvatar( entry.second._pAgent->_avatarID );

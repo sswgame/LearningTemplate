@@ -385,7 +385,7 @@ SW_TEST_CASE( CoopGroupComponentTest, BodiesOverLimitAreRejected )
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
     PartyStateBody crowded;
     crowded._listSeat.resize( 1 );
-    crowded._listSeat[0]._listMember.resize( PartyNetSeat::kMaxMember );
+    crowded._listSeat[0]._listMember.resize( PartyComponent::kMaxMember );
     test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetStateMessage>>( crowded );
     crowded._listSeat[0]._listMember.emplace_back();
     test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetStateMessage>>( crowded );

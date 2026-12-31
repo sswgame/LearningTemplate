@@ -30,7 +30,7 @@
 		       text="계정을 찾으면 잔액과 제재가 보입니다"
 		       sourceHash="5be35335366b396f" />
 		<entry key="EdPlugin.Lookup" text="찾기" sourceHash="3b29e8112bce0f0b" />
-		<entry key="EdPlugin.NextRollbackPage" text="다음 쪽" sourceHash="542ffff558768ea3" />
+		<entry key="EdPlugin.NextPage" text="다음 쪽" sourceHash="542ffff558768ea3" />
 		<entry key="EdPlugin.OpenReports" text="열린 신고" sourceHash="f38f9ccb5aa4a4d2" />
 		<entry key="EdPlugin.PostAnnouncement" text="공지 올리기" sourceHash="37e6931da5f87431" />
 		<entry key="EdPlugin.PreviewRollback" text="롤백 미리 보기" sourceHash="a02e9191dea771ad" />

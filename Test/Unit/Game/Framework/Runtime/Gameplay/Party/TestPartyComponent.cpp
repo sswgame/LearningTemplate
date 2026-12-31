@@ -1,7 +1,10 @@
 // PartyComponentTest — 편성의 영입 · 편성 칸 · 명령 · 이탈 · 세이브 왕복(nogpu, 에셋 없음).
 #include "pch.h"
 
+#include "Core/String/StringBuilder.h"
+
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -329,6 +332,22 @@ SW_TEST_CASE( PartyComponentTest, CoopSkillOpensAtTier )
     (void)pReputation->requireReputation().changeValue( hashed_string( "a" ), 10 );
     SW_EXPECT_TRUE( pParty->isCoopReady( hashed_string( "a" ) ) );
     SW_EXPECT_FALSE( pParty->isCoopReady( hashed_string( "nobody" ) ) );
+}
+
+/** @brief [PartyComponentTest] 일원 정의가 상한을 넘는 데이터는 읽기에서 거절해, 복제가 잘라 보낼 일원이 없다 */
+SW_TEST_CASE( PartyComponentTest, TooManyMemberDefinitionsAreRejectedOnRead )
+{
+    StringBuilder text;
+    text.append( "<PartyComponent><_listDefinition>" );
+    for ( uint32 index = 0; index <= PartyComponent::kMaxMember; ++index )
+    {
+        text.appendFormat( "<PartyMemberDef _id=\"m%#\" />", index );
+    }
+    text.append( "</_listDefinition></PartyComponent>" );
+    GameObjectManager     manager;
+    PartyComponent* const pParty = manager.createGameObject( hashed_string( "Player" ) )->addComponent<PartyComponent>();
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_FALSE( XMLSerializer::deserialize( pParty, *PartyComponent::StaticType(), text.view() ).isRead() );
 }
 
 SW_TEST_FILE_END()

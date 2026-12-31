@@ -1,6 +1,8 @@
 // MarkBoardTest: 표식 규칙(수명 · 상한 · 도배 제한 · 같은 자리 거두기, nogpu).
 #include "pch.h"
 
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
+
 #include "Game/Framework/Runtime/Gameplay/Mark/PingBoard.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -74,6 +76,15 @@ SW_TEST_CASE( MarkBoardTest, TargetMarkFollowsAndDrops )
     SW_EXPECT_TRUE( board.place( PingType::Enemy, float3{ 0.0f, 0.0f, 0.0f }, rules, target ) == MarkResult::Placed );
     SW_EXPECT_TRUE( board.updateTargetPosition( 0, nullopt ) );
     SW_EXPECT_TRUE( board.getMarks().empty() );
+}
+
+/** @brief [MarkBoardTest] 표식판 상한을 넘게 적은 규칙은 읽기에서 거절한다 — 팀 표식 상태 본문의 크기가 이 수에서 나온다 */
+SW_TEST_CASE( MarkBoardTest, RejectsMoreMarksThanTheBoardHolds )
+{
+    MarkRules rules;
+    SW_EXPECT_TRUE( XMLSerializer::deserialize( &rules, *MarkRules::StaticType(), R"(<MarkRules _maxMarks="8"/>)" ).isRead() );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    SW_EXPECT_FALSE( XMLSerializer::deserialize( &rules, *MarkRules::StaticType(), R"(<MarkRules _maxMarks="9"/>)" ).isRead() );
 }
 
 SW_TEST_FILE_END()

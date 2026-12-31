@@ -1127,6 +1127,15 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesBrokenRoot )
     SW_EXPECT_TRUE( catalog.getMechs().empty() );
 }
 
+/** @brief [MechArenaTest] 스킬 슬롯이 상태의 켜짐 마스크 비트 수를 넘는 기체는 읽기에서 거절한다 — 넘는 슬롯의 켜짐이 말없이 빠졌다 */
+SW_TEST_CASE( MechArenaTest, CatalogRefusesMoreSkillSlotsThanTheStateCarries )
+{
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    MechCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MechCatalog><Mech id="a" name="A" skillSlots="33" lockOnBreak="1.2"/></MechCatalog>)", "MechArenaTest" ) );
+}
+
 /**
  * @brief [MechArenaRulesTest] 결정성: 사격 · 특수기 · 근접 · 대시 · 변형 · 스킬을 걸음 번호로 넣으면 두 판의 상태 바이트가 같고, 중간 세이브를 읽어 이어 돌려도 같다
  */
