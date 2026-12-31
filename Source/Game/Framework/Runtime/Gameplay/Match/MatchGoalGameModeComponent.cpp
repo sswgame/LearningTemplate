@@ -36,8 +36,8 @@ namespace sw
             SW_LOG_ERROR_ID( "MatchGoal.NeedsGameState", "'%#' 의 목표 디렉터 앞에 열린 GameStateComponent 가 없다 - 판 상태와 그것을 여는 디렉터 뒤에 붙인다", getOwnerName().c_str() );
             return false;
         }
-        const bool bWinRead  = ConditionExpr::compile( _winWhen, getOwnerName().c_str(), _winCondition, GameFlags::makeNameResolver() );
-        const bool bLoseRead = ConditionExpr::compile( _loseWhen, getOwnerName().c_str(), _loseCondition, GameFlags::makeNameResolver() );
+        const bool bWinRead  = ConditionExpr::compile( _winWhen, getOwnerName().c_str(), _winCondition, GameFlags::makeSubjectNameResolver() );
+        const bool bLoseRead = ConditionExpr::compile( _loseWhen, getOwnerName().c_str(), _loseCondition, GameFlags::makeSubjectNameResolver() );
         if ( bWinRead == false || bLoseRead == false )
             return false; // 까닭은 `compile` 이 남겼다
         if ( _winCondition.isEmpty() == false )

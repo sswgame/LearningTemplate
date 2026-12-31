@@ -47,8 +47,8 @@ namespace sw
          * @details 열린 소유자가 둘 이상이면 오류를 남기고 nullptr 이다 — 어느 플래그에 적을지를 등록 순서로 고르지 않는다(하위 레벨이 둘째 소유자를 연 경우).
          */
         [[nodiscard]] static IGameFlagsOwner* findOpenOwner( const GameObjectManager* pManager );
-        /** @brief `findOpenOwner` 의 월드 플래그(씬에 하나 — 감시 값 `Session.Flag` 와 같은 월드 상태)입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] static GameFlags* findOpen( const GameObjectManager* pManager );
+        /** @brief 플래그를 쓸 소유자입니다. 넷 클라이언트의 월드면 nullptr 입니다 — 플래그는 서버가 정하고, 코드가 플래그를 쓰는 자리는 이것으로 찾는다. */
+        [[nodiscard]] static IGameFlagsOwner* findWritableOwner( const GameObjectManager* pManager );
     };
 
     /**

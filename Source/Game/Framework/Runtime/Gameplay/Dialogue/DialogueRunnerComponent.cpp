@@ -189,7 +189,7 @@ namespace sw
         _listCompiled.clear();
         const string_view           sourceName = _graphPath.empty() ? string_view{ "DialogueRunner" } : string_view{ _graphPath };
         bool                        bValid     = true;
-        const ConditionNameResolver names      = GameFlags::makeNameResolver(); // Branch 는 팩의 플래그 표에 선언된 플래그만 읽는다
+        const ConditionNameResolver names      = GameFlags::makeSubjectNameResolver(); // Branch 는 팩의 플래그 표에 선언된 플래그만 읽는다
         for ( const DialogueAssetNode& node : _graph._listNode )
         {
             const bool bBranch = node._type == DialogueAssetNodeType::Branch;

@@ -157,9 +157,9 @@ namespace sw
         static void fillFlags( const GameObjectManager* pManager, const GameObject* pSubject, GameplayContext& outContext );
         /** @brief `fillFlags` 에 쓰는 칸을 더합니다. 넷 클라이언트의 월드면 쓰는 칸을 비워 `flag.set` · `flag.add` 가 실패합니다(플래그는 서버가 정한다). */
         static void fillWritableFlags( const GameObjectManager* pManager, const GameObject* pSubject, GameplayContext& outContext );
-        /** @brief @p flag 를 읽을 표입니다. 문맥에 플래그가 없거나 주체의 몫이 없으면 nullptr 입니다. */
+        /** @brief @p flag 를 읽을 표입니다. 문맥에 플래그가 없거나 주체의 몫이 없으면(플레이어가 아니다) nullptr 이고, 주체 없이 파티 · 플레이어 플래그를 물으면 오류(`GameConditions.FlagWithoutSubject`)도 남깁니다. */
         [[nodiscard]] static const GameFlags* findFlags( const GameplayContext& context, const FlagName& flag );
-        /** @brief @p flag 를 쓸 표입니다. 쓸 수 없는 문맥이거나 주체의 몫이 없으면 nullptr 입니다. */
+        /** @brief @p flag 를 쓸 표입니다. 쓸 수 없는 문맥이거나 주체의 몫이 없으면 nullptr 입니다. 주체가 없을 때의 오류는 `findFlags` 와 같습니다. */
         [[nodiscard]] static GameFlags* findWritableFlags( const GameplayContext& context, const FlagName& flag );
     };
 } // namespace sw

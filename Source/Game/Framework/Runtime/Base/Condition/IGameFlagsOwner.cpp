@@ -10,6 +10,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
+
 namespace sw
 {
     GameFlags* IGameFlagsOwner::findScopedFlags( const FlagName& flag, const GameObject* pSubject )
@@ -18,10 +20,10 @@ namespace sw
         return scope.has_value() ? findOpenFlags( *scope, pSubject ) : nullptr;
     }
 
-    GameFlags* IGameFlagsOwner::findOpen( const GameObjectManager* pManager )
+    IGameFlagsOwner* IGameFlagsOwner::findWritableOwner( const GameObjectManager* pManager )
     {
-        IGameFlagsOwner* const pOwner = findOpenOwner( pManager );
-        return pOwner != nullptr ? pOwner->findOpenFlags( FlagScope::World, nullptr ) : nullptr;
+        const bool bWritable = pManager != nullptr && GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
+        return bWritable ? findOpenOwner( pManager ) : nullptr;
     }
 
     IGameFlagsOwner* IGameFlagsOwner::findOpenOwner( const GameObjectManager* pManager )

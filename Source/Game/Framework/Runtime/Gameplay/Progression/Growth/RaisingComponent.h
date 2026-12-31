@@ -211,7 +211,7 @@ namespace sw
         void takeOutgoing( vector<RaisingNetRequest>& outListRequest );
         /** @brief 서버: 클라이언트에 보낼 지금 상태입니다. */
         RaisingNetState makeNetState() const;
-        /** @brief 클라이언트: 서버의 상태로 바꿉니다. 어트리뷰트 · 형태 깃발 · 유대도 맞춥니다. */
+        /** @brief 클라이언트: 서버의 상태로 바꿉니다. 어트리뷰트 · 유대도 맞춥니다(형태 플래그는 서버만 쓴다). */
         void applyNetState( const RaisingNetState& state );
         /** @brief @p leader 와 같은 정의(활동 · 형태 · 규칙 값)로 엽니다. 기른 상태는 옮기지 않습니다. 접속이 세운 플레이어의 것을 열 때 씁니다. */
         void initializeLike( const RaisingComponent& leader );

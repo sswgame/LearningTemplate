@@ -283,6 +283,37 @@ SW_TEST_CASE( GameFlagsTest, TableRefusesFlagsOfAnotherScope )
     SW_EXPECT_FALSE( worldFlags.findDeclaredFlag( "gameFlagsTest.scope.player" ).has_value() ); // 0 으로 읽으면 틀린 표를 묻는 시나리오가 조용히 통과한다
 }
 
+/** @brief [GameFlagsTest] 결함: 다른 범위의 표에서 읽으면 조용히 0 이었다. 틀린 표를 읽는 코드가 플래그가 꺼진 것으로 알지 않게 오류를 남긴다 */
+SW_TEST_CASE( GameFlagsTest, ReadingAnotherScopeIsAnError )
+{
+    const FlagName  player = test::TestRunner::declareTestFlag( "gameFlagsTest.scope.player", FlagLifetime::Permanent, FlagScope::Player );
+    const GameFlags worldFlags;
+    SW_EXPECT_LOG( "GameFlags.ScopeMismatch" );
+    SW_EXPECT_EQUAL( 0, worldFlags.getFlag( player ) );
+}
+
+/**
+ * @brief [GameFlagsTest] 결함: 주체를 모르는 실행기(잠금 · 지역 그래프 · 스케줄)의 식이 파티 · 플레이어 플래그를 늘 0 으로 읽었다. 답할 수 없는 플래그를 묻는 식은 컴파일 오류다
+ */
+SW_TEST_CASE( GameFlagsTest, ExpressionAsksOnlyFlagsItsRunnerCanAnswer )
+{
+    (void)test::TestRunner::declareTestFlag( "gameFlagsTest.scope.world" );
+    (void)test::TestRunner::declareTestFlag( "gameFlagsTest.scope.party", FlagLifetime::Permanent, FlagScope::Party );
+    (void)test::TestRunner::declareTestFlag( "gameFlagsTest.scope.player", FlagLifetime::Permanent, FlagScope::Player );
+
+    ConditionExpr expr;
+    for ( const utf8* pText : { "gameFlagsTest.scope.party", "flag(gameFlagsTest.scope.party)", "gameFlagsTest.scope.world && !gameFlagsTest.scope.player", "!flag(gameFlagsTest.scope.player)" } )
+    {
+        SW_EXPECT_FALSE( ConditionExpr::tryCompile( pText, expr, GameFlags::makeNameResolver() ).has_value() );
+        SW_EXPECT_TRUE( ConditionExpr::tryCompile( pText, expr, GameFlags::makeSubjectNameResolver() ).has_value() );
+    }
+    SW_EXPECT_TRUE( ConditionExpr::tryCompile( "gameFlagsTest.scope.world && flag(gameFlagsTest.scope.world)", expr, GameFlags::makeNameResolver() ).has_value() );
+
+    const ConditionNameResolver noFlags = ConditionNameResolver::none( ConditionFlagAccess::None ); // 무기 장착 · 장비 조건처럼 플래그를 넣지 않는 문맥
+    SW_EXPECT_FALSE( ConditionExpr::tryCompile( "flag(gameFlagsTest.scope.world)", expr, noFlags ).has_value() );
+    SW_EXPECT_TRUE( ConditionExpr::tryCompile( "tag(Ammo.Rifle)", expr, noFlags ).has_value() );
+}
+
 /** @brief [GameFlagsTest] 저장한 뒤 선언의 범위가 바뀐 플래그는 읽을 때 그 칸만 경고하고 버린다 — 남의 표에 남아 아무도 읽지 않는 값이 되지 않는다 */
 SW_TEST_CASE( GameFlagsTest, StateDropsTheFlagWhoseScopeMoved )
 {

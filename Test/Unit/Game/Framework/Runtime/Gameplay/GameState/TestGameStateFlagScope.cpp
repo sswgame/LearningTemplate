@@ -8,19 +8,25 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestGameStateFlagScope )
 
@@ -67,7 +73,7 @@ namespace
             GameplayContext world;
             PlayerConditions::fill( player, &_manager, world );
             ConditionExpr expr;
-            return ConditionExpr::compile( pText, "GameStateFlagScopeTest", expr, ConditionNameResolver::none() ) && expr.evaluate( world );
+            return ConditionExpr::compile( pText, "GameStateFlagScopeTest", expr, GameFlags::makeSubjectNameResolver() ) && expr.evaluate( world );
         }
 
         /** @brief 플레이어 @p player 의 문맥에서 게임 데이터의 동작 @p pText 를 부릅니다. */
@@ -214,6 +220,57 @@ SW_TEST_CASE( GameStateFlagScopeTest, ClientWorldCannotWriteFlags )
     SW_EXPECT_TRUE( fixture.invoke( player, "flag.set(flagScopeTest.player, 1)" ) == ActionResult::Succeeded );
 }
 
+/** @brief [GameStateFlagScopeTest] 결함: 콘텐츠 규칙과 논리 회로가 넷 클라이언트의 월드 플래그를 썼다. 둘 다 서버의 월드에서만 쓴다 */
+SW_TEST_CASE( GameStateFlagScopeTest, RulesAndCircuitsWriteFlagsOnlyOnTheServer )
+{
+    FlagScopeFixture             fixture;
+    const FlagName               ruleFlag = test::TestRunner::declareTestFlag( "flagScopeTest.rule" );
+    ContentRulesComponent* const pRules   = fixture._manager.createGameObject( hashed_string( "Rules" ) )->addComponent<ContentRulesComponent>();
+    SW_REQUIRE_NOT_NULL( pRules );
+    ContentRuleDef rule;
+    rule._id           = hashed_string( "flagScopeTest" );
+    rule._defaultValue = 1;
+    rule._flag         = ruleFlag;
+    test::ReflectedFieldRead::edit<vector<ContentRuleDef>>( *pRules, "_listRule" ).push_back( rule );
+
+    GameObject* const pPuzzle = fixture._manager.createGameObject( hashed_string( "Puzzle" ) );
+    pPuzzle->addComponent<GimmickTriggerComponent>(); // Signal 노드가 읽는 컴포넌트
+    GimmickComponent* const pGimmick = pPuzzle->addComponent<GimmickComponent>();
+    SW_REQUIRE_NOT_NULL( pGimmick );
+    pGimmick->addNode( hashed_string( "signal" ), hashed_string( "Signal" ), "" );
+    pGimmick->addNode( hashed_string( "done" ), hashed_string( "Flag" ), "flag=flagScopeTest.world" );
+    pGimmick->addWire( "signal.Active", "done.In" );
+    SW_REQUIRE_TRUE( GimmickComponentTestAccess::rebuild( *pGimmick ) );
+    fixture._manager.beginPlay();
+    {
+        const SceneNetLinkTestBinding client( fixture._manager, NetPeerRole::Client );
+        Gimmick& circuit = pGimmick->getCircuit();
+        circuit.setTriggerValue( circuit.findNode( hashed_string( "signal" ) ).value(), 1.0f );
+        circuit.step();
+        pGimmick->captureCheckpoint();
+        pGimmick->restoreCheckpoint(); // 작동기와 플래그를 다시 적용한다
+        test::ReflectedMethod<void()>::call( *pRules, "mirrorFlags" );
+        SW_EXPECT_EQUAL( size_t{ 0 }, fixture._pState->getFlags().getCount() );
+    }
+    const SceneNetLinkTestBinding server( fixture._manager, NetPeerRole::Server );
+    pGimmick->restoreCheckpoint();
+    test::ReflectedMethod<void()>::call( *pRules, "mirrorFlags" );
+    SW_EXPECT_EQUAL( 1, fixture._pState->getFlags().getFlag( fixture._world ) );
+    SW_EXPECT_EQUAL( 1, fixture._pState->getFlags().getFlag( ruleFlag ) );
+}
+
+/** @brief [GameStateFlagScopeTest] 결함: 주체 없는 문맥에서 파티 · 플레이어 플래그를 물으면 조용히 0 이었다. 오류를 남긴다. 월드 플래그는 주체 없이도 찾힌다 */
+SW_TEST_CASE( GameStateFlagScopeTest, SubjectFlagWithoutASubjectIsAnError )
+{
+    const FlagScopeFixture fixture;
+    SW_EXPECT_LOG( "GameConditions.FlagWithoutSubject" );
+    GameplayContext world;
+    GameConditions::fillWritableFlags( &fixture._manager, nullptr, world );
+    SW_EXPECT_NULL( GameConditions::findFlags( world, fixture._player ) );
+    SW_EXPECT_NULL( GameConditions::findWritableFlags( world, fixture._party ) );
+    SW_EXPECT_TRUE( GameConditions::findWritableFlags( world, fixture._world ) == &fixture._pState->getFlags() );
+}
+
 /** @brief [GameStateFlagScopeTest] 개인 진행 플래그를 적은 볼륨은 플레이어마다 한 번 일하고, 플레이어가 아닌 활성자에는 오류를 남기고 일하지 않는다 */
 SW_TEST_CASE( GameStateFlagScopeTest, PlayerProgressFlagFiresOncePerPlayer )
 {
@@ -222,6 +279,7 @@ SW_TEST_CASE( GameStateFlagScopeTest, PlayerProgressFlagFiresOncePerPlayer )
     TriggerComponent* const pTrigger = fixture._manager.createGameObject( hashed_string( "Gate" ) )->addComponent<TriggerComponent>();
     SW_REQUIRE_NOT_NULL( pTrigger );
     pTrigger->setProgressFlag( fixture._player );
+    SW_EXPECT_FALSE( pTrigger->hasFired() ); // 활성자 없이 묻는 정상 길이라 `FlagWithoutSubject` 오류가 없다
     SW_EXPECT_TRUE( pTrigger->activate( fixture._arrPlayer[0] ) );
     SW_EXPECT_FALSE( pTrigger->activate( fixture._arrPlayer[0] ) );
     SW_EXPECT_TRUE( pTrigger->activate( fixture._arrPlayer[1] ) );

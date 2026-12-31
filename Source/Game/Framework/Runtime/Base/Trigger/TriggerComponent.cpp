@@ -18,6 +18,7 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"
 #include "Game/Framework/Runtime/Base/GameFrameworkOverlapAccess.h"
 
 namespace sw
@@ -288,9 +289,9 @@ namespace sw
             return true;
         if ( _progressFlag.isValid() == false )
             return false;
-        GameplayContext context;
-        GameConditions::fillFlags( findManager(), nullptr, context );
-        const GameFlags* pFlags = GameConditions::findFlags( context, _progressFlag );
+        // 활성자 없이 묻는 자리다. 파티 · 플레이어 플래그는 누구의 몫인지 정해지지 않아 발동 수만 본다.
+        IGameFlagsOwner* const pOwner = IGameFlagsOwner::findOpenOwner( findManager() );
+        const GameFlags* const pFlags = pOwner != nullptr ? pOwner->findScopedFlags( _progressFlag, nullptr ) : nullptr;
         return pFlags != nullptr && pFlags->hasFlag( _progressFlag );
     }
 

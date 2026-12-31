@@ -15,6 +15,7 @@
 #include "Framework/TestFlags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestRaising )
@@ -166,6 +167,33 @@ SW_TEST_CASE( RaisingTest, ContentRuleGatesForm )
     test::ReflectedMethod<void()>::call( *pRules, "mirrorFlags" );
     SW_REQUIRE_TRUE( pSubject->perform( hashed_string( "study" ) ) == RaisingResult::Done );
     SW_EXPECT_TRUE( RaisingComponentTestAccess::isForm( *pSubject, hashed_string( "warrior" ) ) );
+}
+
+/** @brief [RaisingTest] 결함: 서버의 형태를 받은 넷 클라이언트가 형태 플래그를 자기 월드에 세웠다. 형태만 따라가고 플래그는 서버의 월드에서만 선다 */
+SW_TEST_CASE( RaisingTest, OnlyTheServerMarksTheFormFlag )
+{
+    GameObjectManager         manager;
+    const FlagName            reached = test::TestRunner::declareTestFlag( "raisingTest.warrior" );
+    GameStateComponent* const pState  = manager.createGameObject( hashed_string( "Town" ) )->addComponent<GameStateComponent>();
+    SW_REQUIRE_TRUE( pState->initialize( GameStateDesc{} ) == GameStateInitResult::Fresh );
+    RaisingComponent* const pMirror  = Util::spawn( manager, "Mirror" );
+    RaisingComponent* const pTrained = Util::spawn( manager, "Trained" );
+    for ( RaisingComponent* const pSubject : { pMirror, pTrained } )
+    {
+        test::ReflectedFieldRead::edit<vector<RaisingFormDef>>( *pSubject, Util::kFormField )[0]._flag = reached;
+    }
+    manager.beginPlay();
+    {
+        const SceneNetLinkTestBinding client( manager, NetPeerRole::Client );
+        RaisingNetState               state;
+        state._formName = "warrior";
+        pMirror->applyNetState( state );
+        SW_EXPECT_TRUE( RaisingComponentTestAccess::isForm( *pMirror, hashed_string( "warrior" ) ) );
+        SW_EXPECT_FALSE( pState->getFlags().hasFlag( reached ) );
+    }
+    const SceneNetLinkTestBinding server( manager, NetPeerRole::Server );
+    SW_REQUIRE_TRUE( pTrained->perform( hashed_string( "lift" ) ) == RaisingResult::Done );
+    SW_EXPECT_TRUE( pState->getFlags().hasFlag( reached ) );
 }
 
 /** @brief [RaisingTest] 같은 이름의 어트리뷰트에는 기른 만큼이 타고난 값에 얹히고, 계승하면 새 세대의 몫으로 바뀐다 */

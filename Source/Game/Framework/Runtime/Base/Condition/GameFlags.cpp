@@ -25,6 +25,11 @@ namespace sw
         return ConditionNameResolver::declared( kConditionName, &FlagRegistry::isDeclared );
     }
 
+    ConditionNameResolver GameFlags::makeSubjectNameResolver()
+    {
+        return ConditionNameResolver::declared( kConditionName, &FlagRegistry::isDeclared, ConditionFlagAccess::EveryScope );
+    }
+
     GameFlags::GameFlags()
         : GameFlags( FlagScope::World )
     {
@@ -47,6 +52,8 @@ namespace sw
         if ( flag.isValid() == false )
             return;
         const auto mapIter = _mapFlag.find( flag );
+        if ( mapIter == _mapFlag.end() && rejectForeignFlag( flag ) ) // 이미 든 플래그는 들어올 때 보았다
+            return;
         if ( value == 0 )
         {
             if ( mapIter == _mapFlag.end() )
@@ -63,14 +70,6 @@ namespace sw
         }
         else
         {
-            // 새 칸일 때만 본다 — 이미 든 플래그는 들어올 때 보았다. 선언이 빠진 플래그(내린 모드의 것)는 범위를 몰라 그대로 받는다.
-            const optional<FlagScope> scope = FlagRegistry::findScope( flag );
-            if ( scope.has_value() && supportsScope( *scope ) == false )
-            {
-                SW_LOG_ERROR_ID( "GameFlags.ScopeMismatch", "플래그 '%#' 의 범위(FlagScope %#)는 이 표(FlagScope %#)의 것이 아니다 - 값을 넣지 않는다. 선언의 scope 나 쓰는 자리를 고친다", flag.getString(),
-                                 static_cast<uint32>( *scope ), static_cast<uint32>( _scope ) );
-                return;
-            }
             _mapFlag[flag] = value;
         }
         ++_revision;
@@ -78,6 +77,8 @@ namespace sw
 
     int32 GameFlags::addFlag( const FlagName& flag, int32 delta )
     {
+        if ( rejectForeignFlag( flag ) )
+            return 0;
         // int32 넘침은 정의되지 않은 동작이라 범위에서 멈춘다(데이터가 정한 값 · 저장본의 값이 더해진다).
         const int64 sum   = static_cast<int64>( getFlag( flag ) ) + delta;
         const int32 value = static_cast<int32>( MathUtil::clamp( sum, static_cast<int64>( std::numeric_limits<int32>::min() ), static_cast<int64>( std::numeric_limits<int32>::max() ) ) );
@@ -88,7 +89,10 @@ namespace sw
     int32 GameFlags::getFlag( const FlagName& flag ) const
     {
         const auto mapIter = _mapFlag.find( flag );
-        return mapIter != _mapFlag.end() ? mapIter->second : 0;
+        if ( mapIter != _mapFlag.end() )
+            return mapIter->second;
+        (void)rejectForeignFlag( flag ); // 남의 범위를 물은 0 을 "꺼짐" 으로 읽지 않게 오류로 알린다
+        return 0;
     }
 
     optional<int32> GameFlags::findDeclaredFlag( string_view name ) const
@@ -102,7 +106,7 @@ namespace sw
 
     bool GameFlags::hasFlag( const FlagName& flag ) const
     {
-        return ContainerUtil::contains( _mapFlag, flag );
+        return getFlag( flag ) != 0; // 값 0 은 표에 담지 않으므로 든 플래그는 늘 0 이 아니다
     }
 
     bool GameFlags::clearFlag( const FlagName& flag )
@@ -157,6 +161,16 @@ namespace sw
         {
             return StringUtil::compare( lhs._name.getString(), rhs._name.getString(), TextCase::IgnoreCase ) < 0;
         } );
+    }
+
+    bool GameFlags::rejectForeignFlag( const FlagName& flag ) const
+    {
+        const optional<FlagScope> scope = FlagRegistry::findScope( flag );
+        if ( scope.has_value() == false || supportsScope( *scope ) )
+            return false;
+        SW_LOG_ERROR_ID( "GameFlags.ScopeMismatch", "플래그 '%#' 의 범위(FlagScope %#)는 이 표(FlagScope %#)의 것이 아니다 - 읽지도 쓰지도 않는다. 선언의 scope 나 쓰는 자리를 고친다", flag.getString(),
+                         static_cast<uint32>( *scope ), static_cast<uint32>( _scope ) );
+        return true;
     }
 
     void GameFlags::restoreEntries( const vector<GameFlagEntry>& listEntry )

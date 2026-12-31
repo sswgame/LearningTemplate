@@ -1132,7 +1132,7 @@
     "OnAfterReloadDelegate": "IReloadableModuleClient::onAfterReload",
     "OnReloadFaultDelegate": "IReloadableModuleClient::onReloadFault",
     "OnValidateLibraryDelegate": "IReloadableModuleClient::isLibraryUsable",
-    "findFirstOpen": "IGameFlagsOwner::findOpen — 월드 플래그 소유자는 씬에 하나, 열린 것이 둘이면 오류로 nullptr(등록 순서로 고르지 않는다)",
+    "findFirstOpen": "IGameFlagsOwner::findOpenOwner — 월드 플래그 소유자는 씬에 하나, 열린 것이 둘이면 오류로 nullptr(등록 순서로 고르지 않는다)",
     "EditorModuleManager": "EditorHostModule — 배포 게임도 쓰는 클라이언트 호스트의 모듈 관리자, 장치 재생성 순서는 GameHostLoop::applyPendingDeviceChange",
     "reinitializeAfterRHISwap": "GameHostLoop::applyPendingDeviceChange — 장치 교체 순서(DeviceChangeSequence)가 게임 → 호스트 모듈을 다시 세운다",
     "recreateEditorInstance": "EditorHostModule::recreate — IHostModule::suspend 의 짝",

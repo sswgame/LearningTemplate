@@ -71,7 +71,7 @@ namespace sw
 
     void RaisingComponent::compileRules()
     {
-        const ConditionNameResolver names = GameFlags::makeNameResolver();
+        const ConditionNameResolver names = GameFlags::makeSubjectNameResolver();
         _listActivityRule.clear();
         _listActivityValid.clear();
         for ( const RaisingActivityDef& activity : _listActivity )
@@ -246,13 +246,10 @@ namespace sw
             applyToAttribute( statID, stat._value - findStat( statID ) );
             listStat.push_back( RaisingStatValue{ statID, stat._value } );
         }
-        const RaisingFormDef* const pForm = VectorUtil::findIf( _listForm, [&state]( const RaisingFormDef& formDef )
+        const RaisingFormDef* const pForm      = VectorUtil::findIf( _listForm, [&state]( const RaisingFormDef& formDef )
         { return formDef._form.view() == state._formName; } );
-        const hashed_string         form  = pForm != nullptr ? pForm->_form : hashed_string{};
-        if ( pForm != nullptr && form != _form )
-            markForm( *pForm );
         _listStat                              = std::move( listStat );
-        _form                                  = form;
+        _form                                  = pForm != nullptr ? pForm->_form : hashed_string{};
         _fatigue                               = state._fatigue;
         _mood                                  = state._mood;
         _usedSlots                             = state._usedSlots;
@@ -361,8 +358,7 @@ namespace sw
     {
         if ( formDef._flag.isValid() == false )
             return;
-        // 클라이언트는 서버가 정한 형태를 옮겨 적는다(`applyNetState`) — 쓰기 권한을 묻지 않는다.
-        IGameFlagsOwner* const pOwner = IGameFlagsOwner::findOpenOwner( findManager() );
+        IGameFlagsOwner* const pOwner = IGameFlagsOwner::findWritableOwner( findManager() );
         GameFlags* const       pFlags = pOwner != nullptr ? pOwner->findScopedFlags( formDef._flag, &getOwner() ) : nullptr;
         if ( pFlags != nullptr )
             pFlags->setFlag( formDef._flag );

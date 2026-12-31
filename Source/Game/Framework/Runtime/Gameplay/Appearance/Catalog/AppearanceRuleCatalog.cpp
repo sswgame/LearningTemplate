@@ -10,7 +10,6 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearancePartDef.h"
@@ -192,7 +191,7 @@ namespace sw
                 outCondition._question = question.toString();
                 string text{ outCondition._bNegate == SW_TRUE ? "!" : "" };
                 text += outCondition._question;
-                if ( ConditionExpr::compile( text, source._path, outCondition._expr, GameFlags::makeNameResolver() ) == false )
+                if ( ConditionExpr::compile( text, source._path, outCondition._expr, ConditionNameResolver::none( ConditionFlagAccess::None ) ) == false )
                 {
                     context.addError( "Appearance.RuleConditionInvalid", "%#: rule '%#' <When> could not be read", source._path, ruleID.c_str() );
                     return false;

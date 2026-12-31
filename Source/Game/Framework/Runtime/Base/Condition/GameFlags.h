@@ -53,10 +53,12 @@ namespace sw
         static constexpr const utf8*     kConditionName = "flag"; ///< 플래그 값을 읽는 조건(등록은 `GameConditions.cpp`)
 
         /**
-         * @brief 팩의 플래그 표에 선언된 이름을 플래그로 읽는 이름 표입니다. 게임 데이터의 조건식을 컴파일하는 실행기는 모두 이것을 넘긴다.
+         * @brief 팩의 플래그 표에 선언된 월드 플래그를 읽는 이름 표입니다. 게임 데이터의 조건식을 컴파일하는 실행기가 넘긴다. 파티 · 플레이어 플래그를 묻는 식은 컴파일 오류다.
          * @details 선언되지 않은 그냥 이름은 컴파일 오류다(명시 호출 `flag(x)` 는 칸 형식 `FlagName` 이 이름 표와 상관없이 거절한다). 오타가 플래그 0 으로 읽히지 않는다. 표가 하나라 실행기마다 선언 칸을 두지 않는다.
          */
         static ConditionNameResolver makeNameResolver();
+        /** @brief 파티 · 플레이어 플래그도 읽는 `makeNameResolver` 입니다. 평가할 때 주체를 넣는 실행기(`GameConditions::fillFlags` · `PlayerConditions::fill`)만 넘긴다. */
+        static ConditionNameResolver makeSubjectNameResolver();
 
         /** @brief 판의 플래그 표입니다(`FlagScope::World`). */
         GameFlags();
@@ -73,11 +75,11 @@ namespace sw
         void setFlag( const FlagName& flag, int32 value = 1 );
         /** @brief 값을 더하고 새 값을 반환합니다(받지 않는 범위의 플래그면 0). */
         int32 addFlag( const FlagName& flag, int32 delta );
-        /** @brief 값입니다. 0 은 "지움" 과 같은 뜻이라 없는 플래그는 0 입니다(값 0 을 따로 저장하지 않는다). */
+        /** @brief 값입니다. 0 은 "지움" 과 같은 뜻이라 없는 플래그는 0 입니다(값 0 을 따로 저장하지 않는다). 이 표가 받지 않는 범위의 플래그면 `setFlag` 와 같은 오류입니다. */
         int32 getFlag( const FlagName& flag ) const;
         /** @brief 이름이 @p name 인 선언된 플래그의 값입니다(세운 적 없으면 0). 선언되지 않은 이름(`*.flags.xml` 에 없음)이거나 이 표가 받지 않는 범위면 값이 없습니다. */
         optional<int32> findDeclaredFlag( string_view name ) const;
-        /** @brief 0 이 아닌 값이 있으면 true 입니다. */
+        /** @brief 0 이 아닌 값이 있으면 true 입니다. 이 표가 받지 않는 범위의 플래그면 `setFlag` 와 같은 오류입니다. */
         bool hasFlag( const FlagName& flag ) const;
         /** @brief 지웁니다. 있었으면 true 입니다. */
         bool clearFlag( const FlagName& flag );
@@ -106,6 +108,8 @@ namespace sw
         /** @brief 세이브에서 복원합니다. 지금 값은 모두 지웁니다. */
         FUNCTION( TestCallable )
         void restoreEntries( const vector<GameFlagEntry>& listEntry );
+        /** @brief 이 표가 받지 않는 범위의 플래그면 오류(`GameFlags.ScopeMismatch`)를 남기고 true 입니다. 선언이 빠진 플래그(내린 모드의 것)는 범위를 몰라 받습니다. */
+        [[nodiscard]] bool rejectForeignFlag( const FlagName& flag ) const;
 
     private:
         unordered_map<FlagName, int32> _mapFlag;
