@@ -2,6 +2,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Identity/SlotHandle.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
 #include "Engine/World/Character/Fit/FitPartDef.h"
@@ -10,6 +11,7 @@
 #include "Engine/World/Character/Fit/SurfaceBVH.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Task/ParallelForTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestFitSolver )
 
@@ -305,6 +307,12 @@ SW_TEST_CASE( FitSolverTest, AssignRegionsMatchesPerRegionScan )
     vector<uint16> listRegion;
     tables.assignRegions( geometry, bones, listRegion );
     SW_EXPECT_TRUE( listRegion == Internal::assignRegionsPerRegion( tables, geometry, bones ) );
+    {
+        const ScopedParallelForWrapper wrapper{ &ParallelForTestUtil::runOnWorkers };
+        vector<uint16>                 listParallelRegion;
+        tables.assignRegions( geometry, bones, listParallelRegion ); // 정점을 워커에 나눠도 같다
+        SW_EXPECT_TRUE( listParallelRegion == listRegion );
+    }
     // 음성 대조: 입력이 이길 수 있는 영역과 영역 없음을 모두 밟아야 비교가 뜻이 있다.
     for ( const uint16 expectedRegion : { uint16( 0 ), uint16( 1 ), uint16( 2 ), uint16( 4 ), uint16( 6 ), AppearanceGeometry::kNoGroup } )
     {

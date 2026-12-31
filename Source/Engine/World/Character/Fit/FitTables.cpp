@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/World/Character/CharacterDataReader.h"
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
@@ -153,37 +154,44 @@ namespace sw
                     listBoneRegion[*boneIndex].push_back( static_cast<uint16>( regionIndex ) );
             }
         }
-        vector<float32> listRegionWeight( _listRegion.size(), 0.0f ); ///< 이 정점의 영역마다 가중치 합. 정점이 닿은 칸만 쓰고 되돌린다
-        for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
+        // 정점끼리 독립이라 구간으로 나눠 돌린다(정점이 가장 많은 몸이 부품 나누기만으로는 한 스레드에 남는다). 본문은 형상 · 뒤집은 표를 읽기만 하고, 제 구간의 칸과 구간마다 만든 합 칸에만 쓴다.
+        EngineThreadAccess::parallelFor(
+            vertexCount, ParallelSchedule::byCost(),
+            [this, &geometry, &listBoneRegion = std::as_const( listBoneRegion ), &listGroupRegion = std::as_const( listGroupRegion ), bGrouped, bSkinned]( uint32 start, uint32 end, span<uint16> outListRegion )
         {
-            uint16& outRegion = outListVertexRegion[vertex];
-            if ( bGrouped && geometry._listVertexGroup[vertex] < listGroupRegion.size() )
-                outRegion = listGroupRegion[geometry._listVertexGroup[vertex]];
-            if ( bSkinned == false )
-                continue;
-            const MeshSkinVertex& influence = geometry._listSkin[vertex];
-            for ( uint32 slot = 0; slot < MeshSkinVertex::kMaxInfluence; ++slot )
+            vector<float32> listRegionWeight( _listRegion.size(), 0.0f ); ///< 이 정점의 영역마다 가중치 합. 정점이 닿은 칸만 쓰고 되돌린다
+            for ( uint32 vertex = start; vertex < end; ++vertex )
             {
-                if ( influence._arrJoint[slot] >= listBoneRegion.size() )
+                uint16& outRegion = outListRegion[vertex - start];
+                if ( bGrouped && geometry._listVertexGroup[vertex] < listGroupRegion.size() )
+                    outRegion = listGroupRegion[geometry._listVertexGroup[vertex]];
+                if ( bSkinned == false )
                     continue;
-                for ( const uint16 regionIndex : listBoneRegion[influence._arrJoint[slot]] )
+                const MeshSkinVertex& influence = geometry._listSkin[vertex];
+                for ( uint32 slot = 0; slot < MeshSkinVertex::kMaxInfluence; ++slot )
                 {
-                    listRegionWeight[regionIndex] += influence._arrWeight[slot];
+                    if ( influence._arrJoint[slot] >= listBoneRegion.size() )
+                        continue;
+                    for ( const uint16 regionIndex : listBoneRegion[influence._arrJoint[slot]] )
+                    {
+                        listRegionWeight[regionIndex] += influence._arrWeight[slot];
+                    }
+                }
+                for ( uint32 slot = 0; slot < MeshSkinVertex::kMaxInfluence; ++slot )
+                {
+                    if ( influence._arrJoint[slot] >= listBoneRegion.size() )
+                        continue;
+                    for ( const uint16 regionIndex : listBoneRegion[influence._arrJoint[slot]] )
+                    {
+                        const float32 weight          = listRegionWeight[regionIndex]; // 같은 영역을 다시 만나면 0 이라 판정에 걸리지 않는다
+                        listRegionWeight[regionIndex] = 0.0f;
+                        if ( weight >= _listRegion[regionIndex]._minWeight && weight > 0.0f )
+                            outRegion = MathUtil::min( outRegion, regionIndex );
+                    }
                 }
             }
-            for ( uint32 slot = 0; slot < MeshSkinVertex::kMaxInfluence; ++slot )
-            {
-                if ( influence._arrJoint[slot] >= listBoneRegion.size() )
-                    continue;
-                for ( const uint16 regionIndex : listBoneRegion[influence._arrJoint[slot]] )
-                {
-                    const float32 weight          = listRegionWeight[regionIndex]; // 같은 영역을 다시 만나면 0 이라 판정에 걸리지 않는다
-                    listRegionWeight[regionIndex] = 0.0f;
-                    if ( weight >= _listRegion[regionIndex]._minWeight && weight > 0.0f )
-                        outRegion = MathUtil::min( outRegion, regionIndex );
-                }
-            }
-        }
+        },
+            span<uint16>( outListVertexRegion ) );
     }
 } // namespace sw
 
