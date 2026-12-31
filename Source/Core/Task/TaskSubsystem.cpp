@@ -809,46 +809,49 @@ namespace sw
             return;
         }
         // 아래 실행은 모두 이 스레드의 우선순위를 읽어 티켓의 줄 · 본문의 우선순위로 쓴다 — 정한 값이 있으면 이 호출 동안만 갈아 끼운다.
-        const ScopedRollback priorityScope{ t_threadState._runningPriority, schedule._priority.value_or( t_threadState._runningPriority ) };
+        const ScopedRollback   priorityScope{ t_threadState._runningPriority, schedule._priority.value_or( t_threadState._runningPriority ) };
+        const ParallelForSite* pSite = pTasks->_parallelForSiteTable.getOrCreate( schedule._location );
         if ( schedule._split == ParallelSchedule::Split::ByCost )
-            pTasks->runByCost( count, body, schedule._clock );
+            pTasks->runByCost( count, body, schedule._clock, pSite );
         else
-            pTasks->runBelowThreshold( count, schedule._serialThreshold, body );
+            pTasks->runBelowThreshold( count, schedule._serialThreshold, body, pSite );
     }
 
-    void TaskSubsystem::runBelowThreshold( uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body )
+    void TaskSubsystem::runSerially( uint32 start, uint32 end, const ParallelBlockDelegate& body, const ParallelForSite* pSite )
+    {
+        const ScopedParallelTask bodyScope{ t_threadState._runningPriority };
+        ParallelForSite::addChunks( pSite, true, 1 );
+        body( start, end );
+    }
+
+    void TaskSubsystem::runBelowThreshold( uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body, const ParallelForSite* pSite )
     {
         // 임계값 아래이거나 워커가 없으면 이 스레드가 한 번에 실행한다. 나누는 비용이 일보다 크다.
-        // 그래도 병렬 본문이다 — 본문에서 만든 태스크가 최상위인 것이 개수 · 워커 수에 따라 달라지지 않게 한다.
         const uint32 workerCount  = getWorkerCount();
         const bool   bRunSerially = _bInitialized == false || workerCount == 0 || count < serialThreshold;
         if ( bRunSerially )
-        {
-            const ScopedParallelTask bodyScope{ t_threadState._runningPriority };
-            body( 0, count );
-            return;
-        }
-
-        runParallelRange( 0, count, body );
+            runSerially( 0, count, body, pSite );
+        else
+            runParallelRange( 0, count, body, pSite );
     }
 
-    void TaskSubsystem::runByCost( uint32 count, const ParallelBlockDelegate& body, ClockReference clock )
+    void TaskSubsystem::runByCost( uint32 count, const ParallelBlockDelegate& body, ClockReference clock, const ParallelForSite* pSite )
     {
         if ( _bInitialized == false || getWorkerCount() == 0 )
         {
-            const ScopedParallelTask bodyScope{ t_threadState._runningPriority };
-            body( 0, count );
+            runSerially( 0, count, body, pSite );
             return;
         }
 
         if ( count >= kParallelThresholdCount )
         {
-            runParallelRange( 0, count, body );
+            runParallelRange( 0, count, body, pSite );
             return;
         }
 
         uint32 done = 0;
         {
+            ParallelForSite::addChunks( pSite, true, 1 ); // 비용을 재며 직접 도는 앞 구간 하나
             const ScopedParallelTask   bodyScope{ t_threadState._runningPriority };
             const MonotonicNanoseconds start = clock.now();
             uint32                     chunk = 1;
@@ -873,10 +876,10 @@ namespace sw
                 chunk *= 2;
             }
         }
-        runParallelRange( done, count, body );
+        runParallelRange( done, count, body, pSite );
     }
 
-    void TaskSubsystem::runParallelRange( uint32 start, uint32 end, const ParallelBlockDelegate& body )
+    void TaskSubsystem::runParallelRange( uint32 start, uint32 end, const ParallelBlockDelegate& body, const ParallelForSite* pSite )
     {
         const uint32        workerCount = getWorkerCount();
         const Priority      priority    = t_threadState._runningPriority;
@@ -884,8 +887,7 @@ namespace sw
         const uint32        ticketCount = limitTicketCount( priority, split._ticketCount );
         if ( ticketCount == 0 )
         {
-            const ScopedParallelTask bodyScope{ priority };
-            body( start, end );
+            runSerially( start, end, body, pSite );
             return;
         }
 
@@ -893,6 +895,7 @@ namespace sw
         ParallelGroup* pGroup = _nodePool->allocateGroup();
         split.applyTo( *pGroup, start, end );
         pGroup->_pBlockBody = &body;
+        pGroup->_pSite      = pSite;
         pGroup->_priority   = priority;
         pGroup->_refCount.store( ticketCount + 1, std::memory_order_relaxed );
         pGroup->_join.addPending( split._chunkCount );
@@ -902,7 +905,7 @@ namespace sw
         pushGroupTickets( pGroup, ticketCount );
 
         // 워커가 깨어나기를 기다리지 않는다. 이 스레드가 첫 청크부터 가져간다. 아무도 집지 않은 티켓은 기다리지 않는다(합류는 청크를 센다).
-        runGroupChunks( pGroup );
+        runGroupChunks( pGroup, true );
         // 제 청크를 다 돌고도 남의 청크가 남았을 때만 합류 대기다 — 그때만 시계를 읽고 구간을 연다(곧 스핀 · 잠들 자리라 비용이 묻힌다).
         if ( pGroup->_join.getPending() > 0 )
         {
@@ -928,6 +931,8 @@ namespace sw
         stats._joinWaitNanos = _joinWaitNanos.take();
         stats._joinParkCount = _joinParkCount.take();
         stats._idleParkCount = _idleParkCount.take();
+
+        stats._listParallelForSite = _parallelForSiteTable.take();
         return stats;
     }
 
@@ -1014,7 +1019,7 @@ namespace sw
         }
     }
 
-    void TaskSubsystem::runGroupChunks( ParallelGroup* pGroup )
+    void TaskSubsystem::runGroupChunks( ParallelGroup* pGroup, bool bCaller )
     {
         const uint32 end       = pGroup->_rangeEnd;
         const uint32 chunkSize = pGroup->_chunkSize;
@@ -1050,8 +1055,11 @@ namespace sw
             if ( pGroup->_priority != Priority::High && pGroup->_nextChunkStart.load( std::memory_order_relaxed ) < end )
                 runHighQueueBetweenChunks();
         }
-        if ( finishedCount > 0 )
-            finishGroupChunks( pGroup, finishedCount );
+        if ( finishedCount == 0 )
+            return;
+        // 합류에 알리기 전에 센다. 뒤에 세면 `parallelFor` 바로 뒤에 읽는 쪽이 워커의 몫을 놓친다.
+        ParallelForSite::addChunks( pGroup->_pSite, bCaller, finishedCount );
+        finishGroupChunks( pGroup, finishedCount );
     }
 
     void TaskSubsystem::finishGroupChunks( ParallelGroup* pGroup, uint32 chunkCount )
@@ -1112,7 +1120,7 @@ namespace sw
 
     void TaskSubsystem::runGroupTicket( ParallelGroup* pGroup )
     {
-        runGroupChunks( pGroup );
+        runGroupChunks( pGroup, false );
         releaseGroupReference( pGroup );
     }
 

@@ -30,6 +30,7 @@
 
 namespace sw
 {
+    struct ParallelForSite;
     struct ParallelGroup;
     struct TaskNode;
 
@@ -139,6 +140,8 @@ namespace sw
      */
     struct ParallelGroup
     {
+        SW_DEV_MEMBER( build::PresentInDev<const ParallelForSite*> )
+        _pSite{};                         ///< 청크 수를 셀 `parallelFor` 자리. `emplaceParallel*` 은 세지 않아 null
         ParallelBlockDelegate _blockBody; ///< `emplaceParallelBlock` 용 사본
         ParallelTaskDelegate  _indexBody; ///< `emplaceParallel` 용 사본
         /**

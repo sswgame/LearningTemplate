@@ -11,6 +11,7 @@
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Task/TaskArgs.h"
 #include "Core/Task/TaskFuture.h"
 #include "Core/Task/TaskNode.h"
@@ -2685,6 +2686,74 @@ SW_TEST_CASE( TaskManagerTest, JoinWaitIsCountedAndTakeResetsTheStats )
     const sw::TaskSubsystem::WaitStats statsAfterTake = manager.takeWaitStats();
     SW_EXPECT_EQUAL( uint64{ 0 }, statsAfterTake._joinWaitCount );
     SW_EXPECT_EQUAL( uint64{ 0 }, statsAfterTake._joinWaitNanos );
+    manager.shutdown();
+}
+
+/**
+ * @brief 대기 계기는 `parallelFor` 를 부른 자리마다 부른 스레드와 워커가 돈 청크 수를 그대로 내고, 읽으면 비운다
+ * @details 호출 스레드의 청크는 워커가 청크 하나를 잡을 때까지 끝나지 않으므로 부하와 무관하게 두 쪽이 모두 0 이 아니다.
+ */
+SW_TEST_CASE( TaskManagerTest, WaitStatsCountCallerAndWorkerChunksPerSite )
+{
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
+
+    sw::atomic<uint64>   callerChunkCount{ 0 };
+    sw::atomic<uint64>   workerChunkCount{ 0 };
+    const sw::thread::id callerID = sw::ThreadUtil::getCurrentThreadID();
+    sw::TaskSubsystem::parallelFor( &manager, 64, sw::ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&callerChunkCount, &workerChunkCount, callerID]( uint32, uint32 )
+    {
+        if ( sw::ThreadUtil::getCurrentThreadID() != callerID )
+        {
+            workerChunkCount.fetch_add( 1, std::memory_order_acq_rel );
+            return;
+        }
+        callerChunkCount.fetch_add( 1, std::memory_order_relaxed );
+        (void)sw::test::TestRunner::waitUntil( [&workerChunkCount]()
+        { return workerChunkCount.load( std::memory_order_acquire ) != 0; }, kWaitTimeout );
+    } ) );
+
+    const sw::TaskSubsystem::WaitStats stats = manager.takeWaitStats();
+    SW_REQUIRE_TRUE( stats._listParallelForSite.size() == 1 );
+    const sw::ParallelForSiteStats& site = stats._listParallelForSite[0];
+    SW_EXPECT_TRUE( sw::StringUtil::startsWith( site._pName, "TestTaskSubsystem.cpp:" ) );
+    SW_EXPECT_TRUE( workerChunkCount.load() > 0 );
+    SW_EXPECT_EQUAL( workerChunkCount.load(), site._workerChunkCount );
+    SW_EXPECT_EQUAL( callerChunkCount.load(), site._callerChunkCount );
+    SW_EXPECT_TRUE( manager.takeWaitStats()._listParallelForSite.empty() );
+    manager.shutdown();
+}
+
+/**
+ * @brief 나누지 않고 돈 호출은 부른 스레드의 청크 하나로 세고, 같은 자리의 호출은 한 줄에 모이며, `parallelReduce` 는 안쪽이 아니라 부른 자리로 센다
+ */
+SW_TEST_CASE( TaskManagerTest, WaitStatsCountSerialRunsAtTheCallingSite )
+{
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
+
+    constexpr uint32 kItemCount   = 8;
+    constexpr uint32 kRepeatCount = 3;
+    for ( uint32 repeat = 0; repeat < kRepeatCount; ++repeat )
+    {
+        const sw::ParallelSchedule schedule = sw::ParallelSchedule::serialBelow( kItemCount + 1 ).withPriority( sw::Priority::High );
+        sw::TaskSubsystem::parallelFor( &manager, kItemCount, schedule, SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, []( uint32, uint32 ) {} ) );
+    }
+    const sw::TaskSubsystem::WaitStats serialStats = manager.takeWaitStats();
+    SW_REQUIRE_TRUE( serialStats._listParallelForSite.size() == 1 );
+    const uint32 serialSiteIndex = serialStats._listParallelForSite[0]._siteIndex;
+    SW_EXPECT_EQUAL( uint64{ kRepeatCount }, serialStats._listParallelForSite[0]._callerChunkCount );
+    SW_EXPECT_EQUAL( uint64{ 0 }, serialStats._listParallelForSite[0]._workerChunkCount );
+
+    const auto addItem = []( uint32 index, uint32& partial )
+    { partial += index; };
+    const auto combine = []( uint32 lhs, uint32 rhs )
+    { return lhs + rhs; };
+    SW_EXPECT_EQUAL( 28u, sw::TaskSubsystem::parallelReduce( &manager, kItemCount, 1u, 0u, addItem, combine ) );
+    const sw::TaskSubsystem::WaitStats reduceStats = manager.takeWaitStats();
+    SW_REQUIRE_TRUE( reduceStats._listParallelForSite.size() == 1 );
+    SW_EXPECT_TRUE( sw::StringUtil::startsWith( reduceStats._listParallelForSite[0]._pName, "TestTaskSubsystem.cpp:" ) );
+    SW_EXPECT_TRUE( reduceStats._listParallelForSite[0]._siteIndex != serialSiteIndex );
     manager.shutdown();
 }
 

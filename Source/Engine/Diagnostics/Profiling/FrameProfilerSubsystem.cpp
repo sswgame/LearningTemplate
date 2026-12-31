@@ -250,6 +250,33 @@ namespace sw
         pScope->_frameCalls.fetch_add( count, std::memory_order_relaxed );
     }
 
+    void FrameProfilerSubsystem::addParallelForCounts( span<const ParallelForSiteStats> listSite )
+    {
+        if ( isEnabled() == false )
+            return;
+        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
+        for ( const ParallelForSiteStats& site : listSite )
+        {
+            if ( site._siteIndex >= _listParallelForSlots.size() )
+                _listParallelForSlots.resize( static_cast<size_t>( site._siteIndex ) + 1 );
+            ParallelForSlots& slots = _listParallelForSlots[site._siteIndex];
+            if ( StringUtil::equals( slots._siteName.c_str(), site._pName ) == false )
+            {
+                StringBuilder<constant::buffer::kMax128> counterName;
+                counterName.appendFormat( "Task.CallerChunks.%#", site._pName );
+                slots._callerSlot = registerScope( counterName.c_str() );
+                counterName.clear();
+                counterName.appendFormat( "Task.WorkerChunks.%#", site._pName );
+                slots._workerSlot = registerScope( counterName.c_str() );
+                slots._siteName   = site._pName;
+            }
+            if ( site._callerChunkCount > 0 )
+                addCount( slots._callerSlot, site._callerChunkCount );
+            if ( site._workerChunkCount > 0 )
+                addCount( slots._workerSlot, site._workerChunkCount );
+        }
+    }
+
     void FrameProfilerEnableRequest::set( FrameProfilerSubsystem& profiler, bool bHeld )
     {
         profiler.getEnableCount().set( *this, bHeld );

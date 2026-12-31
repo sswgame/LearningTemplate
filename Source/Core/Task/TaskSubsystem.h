@@ -10,6 +10,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Base/source_location.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
@@ -19,6 +20,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
+#include "Core/Task/ParallelForSiteTable.h"
 #include "Core/Task/TaskArgs.h"
 #include "Core/Task/TaskHandle.h"
 #include "Core/Task/WorkStealingDeque.h"
@@ -55,16 +57,33 @@ namespace sw
         uint32             _serialThreshold{ 0 }; ///< `BelowCount` 의 경계
         ClockReference     _clock;                ///< `ByCost` 가 비용을 재는 시계
         optional<Priority> _priority{};           ///< 티켓이 설 줄(`withPriority`). 없으면 지금 실행 중인 태스크의 줄이다
+        SW_DEV_MEMBER( build::PresentInDev<source_location> )
+        _location{}; ///< 방식을 만든 자리. 청크 수를 이 자리로 센다(`WaitStats::_listParallelForSite`)
 
-        /** @brief 일의 수가 @p serialThreshold 보다 적으면 나누지 않습니다. */
-        static ParallelSchedule serialBelow( uint32 serialThreshold ) { return ParallelSchedule{ Split::BelowCount, serialThreshold, ClockReference::realTime(), nullopt }; }
-        /** @brief 잰 비용으로 나눌지 정합니다. 제품은 인자 없이(실제 단조 시계), 테스트는 제 시계를 넣습니다. */
-        static ParallelSchedule byCost( ClockReference clock = ClockReference::realTime() ) { return ParallelSchedule{ Split::ByCost, 0, clock, nullopt }; }
+        /** @brief 일의 수가 @p serialThreshold 보다 적으면 나누지 않습니다. @p location 은 넘기지 않습니다(부른 자리가 들어온다). */
+        static ParallelSchedule serialBelow( uint32 serialThreshold, source_location location = source_location::current() )
+        {
+            ParallelSchedule schedule{ Split::BelowCount, serialThreshold, ClockReference::realTime(), nullopt };
+            schedule._location = location;
+            return schedule;
+        }
+        /** @brief 잰 비용으로 나눌지 정합니다. 제품은 인자 없이(실제 단조 시계), 테스트는 제 시계를 넣습니다. @p location 은 넘기지 않습니다. */
+        static ParallelSchedule byCost( ClockReference clock = ClockReference::realTime(), source_location location = source_location::current() )
+        {
+            ParallelSchedule schedule{ Split::ByCost, 0, clock, nullopt };
+            schedule._location = location;
+            return schedule;
+        }
         /**
          * @brief 같은 방식에 티켓이 설 줄만 @p priority 로 바꾼 값입니다(언리얼 `EParallelForFlags::HighPriority` 자리).
          * @details 태스크 밖의 스레드(렌더 스레드)는 물려받을 우선순위가 없어 Normal 이다. 그 스레드가 곧바로 기다리는 일은 High 로 내야 게임 스레드의 대량 잡 뒤에 서지 않는다.
          */
-        ParallelSchedule withPriority( Priority priority ) const { return ParallelSchedule{ _split, _serialThreshold, _clock, TaskHandle::toQueuePriority( priority ) }; }
+        ParallelSchedule withPriority( Priority priority ) const
+        {
+            ParallelSchedule schedule = *this;
+            schedule._priority        = TaskHandle::toQueuePriority( priority );
+            return schedule;
+        }
     };
 
     /**
@@ -308,17 +327,18 @@ namespace sw
          *        `body( index, T& partial )` 로 항목을 번호 순서로 접은 뒤, 부분값을 블록 순서로 `combine( T, T )` 해 돌려줍니다.
          * @details 블록 경계가 항목 수와 블록 크기로만 정해지므로 워커 수 · 스케줄 · 풀 유무와 무관하게 결과가 같다(부동소수 합도 같은 비트. 원자 더하기나 스레드별 칸은
          *          도착 순서 · 스레드 수에 따라 합 순서가 바뀐다). 직렬로 돌아도 같은 블록 · 같은 순서다. 블록은 비용을 재어 나눈다(`ParallelSchedule::byCost`).
-         *          부분값 칸은 블록 수만큼 한 번 잡는다. 블록 크기는 블록 하나가 디스패치 비용보다 커지게 고른다.
+         *          부분값 칸은 블록 수만큼 한 번 잡는다. 블록 크기는 블록 하나가 디스패치 비용보다 커지게 고른다. @p location 은 넘기지 않는다(청크 수를 부른 자리로 센다).
          */
         template <typename T, typename Body, typename Combine>
-        [[nodiscard]] static T parallelReduce( TaskSubsystem* pTasks, uint32 count, uint32 blockSize, const T& identity, const Body& body, const Combine& combine )
+        [[nodiscard]] static T parallelReduce( TaskSubsystem* pTasks, uint32 count, uint32 blockSize, const T& identity, const Body& body, const Combine& combine,
+                                               source_location location = source_location::current() )
         {
             using Job = ParallelReduceJob<T, Body>;
             SW_ASSERT( blockSize > 0 );
             if ( count == 0 )
                 return identity;
             vector<T> listPartial( Job::computeBlockCount( count, blockSize ), identity );
-            parallelFor( pTasks, span<T>( listPartial ), ParallelSchedule::byCost(), Job{ count, blockSize, &body } );
+            parallelFor( pTasks, span<T>( listPartial ), ParallelSchedule::byCost( ClockReference::realTime(), location ), Job{ count, blockSize, &body } );
             return Job::combineInOrder( listPartial, combine );
         }
 
@@ -327,14 +347,14 @@ namespace sw
          * @details 병렬로 계산하고 순서가 결과인 뒷일(난수 · 알림 · 지우기)은 이 목록을 호출 스레드가 차례로 돈다. `parallelReduce` 위에 있어 블록 규칙이 같다.
          */
         template <typename T, typename Body>
-        [[nodiscard]] static vector<T> parallelCollect( TaskSubsystem* pTasks, uint32 count, uint32 blockSize, const Body& body )
+        [[nodiscard]] static vector<T> parallelCollect( TaskSubsystem* pTasks, uint32 count, uint32 blockSize, const Body& body, source_location location = source_location::current() )
         {
             const auto append = []( vector<T> front, const vector<T>& back )
             {
                 front.insert( front.end(), back.begin(), back.end() );
                 return front;
             };
-            return parallelReduce( pTasks, count, blockSize, vector<T>{}, body, append );
+            return parallelReduce( pTasks, count, blockSize, vector<T>{}, body, append, location );
         }
 
         /**
@@ -389,7 +409,8 @@ namespace sw
          * @param runLength        처음 자르는 구간의 길이입니다. 구간 하나의 정렬이 디스패치 비용보다 커지게 고른다.
          */
         template <typename T, typename Compare>
-        static void parallelSort( TaskSubsystem* pTasks, vector<T>& inoutList, vector<T>& inoutListScratch, uint32 runLength, const Compare& isBefore )
+        static void parallelSort( TaskSubsystem* pTasks, vector<T>& inoutList, vector<T>& inoutListScratch, uint32 runLength, const Compare& isBefore,
+                                  source_location location = source_location::current() )
         {
             SW_ASSERT( runLength > 0 );
             if ( inoutList.size() <= runLength )
@@ -400,7 +421,7 @@ namespace sw
             using Job = ParallelSortJob<T, Compare>;
             inoutListScratch.resize( inoutList.size() );
             // 구간 하나가 이미 디스패치보다 크다. 비용을 재는 동안 호출 스레드 혼자 돌지 않게 바로 나눈다.
-            const ParallelSchedule schedule = ParallelSchedule::serialBelow( 2 );
+            const ParallelSchedule schedule = ParallelSchedule::serialBelow( 2, location );
             Job                    job{ inoutList.data(), inoutListScratch.data(), inoutList.size(), runLength, &isBefore };
             parallelFor( pTasks, job.computeRangeCount( job._runLength ), schedule, SW_DELEGATE_METHOD( ParallelBlockDelegate, &Job::sortRuns, &job ) );
             bool bInScratch = false;
@@ -425,6 +446,8 @@ namespace sw
             uint64 _joinWaitNanos{ 0 }; ///< 그 합류 대기 구간의 합(ns, 기다리며 도운 시간 포함)
             uint64 _joinParkCount{ 0 }; ///< 병렬 그룹의 합류 대기 중 스핀으로 못 끝나 잠든(futex) 횟수
             uint64 _idleParkCount{ 0 }; ///< 할 일이 없어 워커가 잠든 횟수
+            /// `parallelFor` 를 부른 자리마다 부른 스레드 · 워커가 돈 청크 수(그사이 돈 자리만). 다음 `takeWaitStats` 까지 유효하다
+            span<const ParallelForSiteStats> _listParallelForSite;
         };
 
         /**
@@ -659,8 +682,11 @@ namespace sw
         void launchParallelGroup( TaskNode* pParent, const ParallelGroupLaunch& launch );
         /** @brief 띄우지 않은 병렬 그룹이 노드에 남아 있으면 돌려줍니다(취소 · 버려진 부모). */
         void releaseUnlaunchedGroup( TaskNode* pNode );
-        /** @brief 그룹의 청크가 남지 않을 때까지 가져와 실행하고, 실행한 만큼 합류에 알립니다(티켓을 받은 워커와 호출 스레드가 함께 씁니다). 남은 청크가 없으면 아무 일도 없다. */
-        void runGroupChunks( ParallelGroup* pGroup );
+        /**
+         * @brief 그룹의 청크가 남지 않을 때까지 가져와 실행하고, 실행한 만큼 합류에 알립니다(티켓을 받은 워커와 호출 스레드가 함께 씁니다). 남은 청크가 없으면 아무 일도 없다.
+         * @param bCaller `parallelFor` 를 부른 스레드가 제 그룹을 돌면 true, 티켓으로 돌면 false 입니다(자리별 청크 수를 가른다).
+         */
+        void runGroupChunks( ParallelGroup* pGroup, bool bCaller );
         /** @brief 청크 @p chunkCount 개를 끝냈다고 알립니다. 마지막이면 본문을 놓고, 부모의 의존성을 풀고, 기다리는 스레드를 깨웁니다. */
         void finishGroupChunks( ParallelGroup* pGroup, uint32 chunkCount );
         /** @brief 그룹의 참조 하나(티켓 · 호출 스레드)를 놓습니다. 마지막이면 그룹을 돌려줍니다(끝나지 못한 그룹이면 부모의 참조도 놓는다). */
@@ -675,11 +701,13 @@ namespace sw
         /** @brief 잠든 워커 중 @p requestedCount 개만 깨우고 세대를 올립니다. 넣은 일의 수만큼 부릅니다. */
         void wakeSleepingWorkers( uint32 requestedCount );
         /** @brief `ParallelSchedule::serialBelow` 의 몸입니다. 일이 @p serialThreshold 보다 적거나 워커가 없으면 이 스레드가 한 번에 돈다. */
-        void runBelowThreshold( uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body );
-        /** @brief `ParallelSchedule::byCost` 의 몸입니다. 앞 항목을 직접 돌며 @p pClock 으로 잰 비용으로 나눌지 정한다. */
-        void runByCost( uint32 count, const ParallelBlockDelegate& body, ClockReference clock );
+        void runBelowThreshold( uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body, const ParallelForSite* pSite );
+        /** @brief `ParallelSchedule::byCost` 의 몸입니다. 앞 항목을 직접 돌며 @p clock 으로 잰 비용으로 나눌지 정한다. */
+        void runByCost( uint32 count, const ParallelBlockDelegate& body, ClockReference clock, const ParallelForSite* pSite );
         /** @brief [start, end) 를 워커와 나눠 돌고 합류까지 기다립니다(`parallelFor` 의 병렬 부분). 워커가 있어야 합니다. */
-        void runParallelRange( uint32 start, uint32 end, const ParallelBlockDelegate& body );
+        void runParallelRange( uint32 start, uint32 end, const ParallelBlockDelegate& body, const ParallelForSite* pSite );
+        /** @brief [start, end) 를 이 스레드가 한 번에 돕니다. 그래도 병렬 본문이다 — 본문에서 만든 태스크가 최상위인 것이 개수 · 워커 수에 따라 달라지지 않게 한다. */
+        static void runSerially( uint32 start, uint32 end, const ParallelBlockDelegate& body, const ParallelForSite* pSite );
         /** @brief 워커가 청크 사이에 High 큐를 비웁니다. 그룹을 실행하는 동안에도 렌더 패스 기록이 줄을 서지 않게 하기 위해서입니다. 워커가 아닌 스레드는 비우지 않습니다. */
         void runHighQueueBetweenChunks();
         /** @brief 병렬 그룹의 티켓 하나를 처리합니다. 청크가 남아 있는 동안 가져와 실행하고 티켓의 참조를 놓습니다. */
@@ -869,6 +897,8 @@ namespace sw
         _idleParkCount;
         SW_DEV_MEMBER( DevCounter )
         _idleClock; ///< 모든 워커의 노는 시간의 합(`ScopedWorkerIdle`). 일과 일 사이를 쉬지 않고 잇는 워커는 더하지 않는다
+        SW_DEV_MEMBER( build::PresentInDev<ParallelForSiteTable> )
+        _parallelForSiteTable; ///< `parallelFor` 를 부른 자리마다의 청크 수
         /**
          * @brief `clear()` 가 활성 수를 0 으로 놓을 때마다 올리는 세대입니다. 노드는 만들 때의 값을 적어 둡니다(`TaskNode::_clearEpoch`).
          * @details 그 전에 만든 노드가 나중에 버려져도 이미 0 으로 놓은 수를 한 번 더 내리지 않게 가립니다(내리면 0xFFFFFFFF 로 돌아 `waitAll` 이 멈춘다).
