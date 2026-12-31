@@ -193,8 +193,10 @@ SW_TEST_CASE( ClothLODTest, RenderMeshWindingAndUVFollowTheGrid )
     SW_EXPECT_TRUE( pMesh->getRawMesh()->isGPUMorphEnabled() );
     SW_EXPECT_TRUE( pMesh->getRawMesh()->isGPUNormalRebuild() );
 
+    vector<MeshVertex>        listScratch;
     const vector<uint32>&     listIndex   = pMesh->getRawMesh()->getIndices();
-    const vector<MeshVertex>& listCurrent = pMesh->getRawMesh()->getDynamicVertices()->_listVertex;
+    const vector<MeshVertex>& listCurrent = pMesh->getRawMesh()->getCPUView().getCurrentVertices( listScratch );
+    SW_EXPECT_EQUAL( size_t( 121 ), pMesh->getRawMesh()->getDynamicVertices()->_listSourcePosition.size() ); // 갱신은 격자 위치만 넘긴다
     SW_REQUIRE_EQUAL( size_t( 1200 ), listIndex.size() ); // 앞 · 뒷면, 칸 100 × 삼각형 넷
     SW_REQUIRE_EQUAL( size_t( 242 ), listCurrent.size() ); // 격자 11 × 11 의 앞 · 뒷면
     uint32 flippedCount = 0;
@@ -228,7 +230,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshWindingAndUVFollowTheGrid )
 }
 
 /**
- * @brief [ClothLODTest] 워커가 갱신하는 천 메시의 정점 · 경계는 같은 격자로 그 자리에서 새로 지은 천 메시와 비트까지 같다. 넘긴 뒤 컴포넌트 값을 바꿔도 그 갱신은 넘긴 때의 값이다
+ * @brief [ClothLODTest] 격자 위치만 넘겨 갱신하는 천 메시의 정점 위치 · 경계는 같은 격자로 그 자리에서 새로 지은 천 메시와 비트까지 같다. 넘긴 뒤 컴포넌트 값을 바꿔도 그 갱신은 넘긴 때의 값이다
  * @details 변이: 워커가 입력 사본 대신 컴포넌트의 정점을 읽으면 넘긴 뒤 바꾼 값이 섞인다. 바꾸기 전에 읽지 않으므로 아직 도는 일도 걸린다.
  */
 SW_TEST_CASE( ClothLODTest, LaunchedRenderMeshMatchesFirstBuild )
@@ -263,15 +265,17 @@ SW_TEST_CASE( ClothLODTest, LaunchedRenderMeshMatchesFirstBuild )
     {
         pListVertex->assign( pListVertex->size(), float3{ 99.0f, 99.0f, 99.0f } );
     }
-    uint32 mismatchCount = 0;
+    uint32             mismatchCount = 0;
+    vector<MeshVertex> listUpdatedScratch;
+    vector<MeshVertex> listFreshScratch;
     for ( uint32 index = 0; index < kClothCount; ++index )
     {
         const Mesh&               updated     = *listUpdatedMesh[index]->getRawMesh();
         const Mesh&               fresh       = *listFreshMesh[index]->getRawMesh();
         const float3              center      = updated.getLocalBoundsCenter();
         const float3              freshCenter = fresh.getLocalBoundsCenter();
-        const vector<MeshVertex>& listUpdated = updated.getDynamicVertices()->_listVertex;
-        const vector<MeshVertex>& listFresh   = fresh.getDynamicVertices()->_listVertex;
+        const vector<MeshVertex>& listUpdated = updated.getCPUView().getCurrentVertices( listUpdatedScratch );
+        const vector<MeshVertex>& listFresh   = fresh.getCPUView().getCurrentVertices( listFreshScratch );
         SW_REQUIRE_EQUAL( listFresh.size(), listUpdated.size() );
         // 탄젠트는 견주지 않는다 — 천의 갱신은 탄젠트를 모프 컴퓨트에 맡기고, 첫 기하만 CPU 가 구한다.
         bool bSame = Memory::compare( &center, &freshCenter, sizeof( float3 ) ) == 0 && updated.getBoundingRadius() == fresh.getBoundingRadius();

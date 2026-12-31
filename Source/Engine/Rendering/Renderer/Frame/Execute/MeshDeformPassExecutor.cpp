@@ -94,10 +94,12 @@ namespace sw
             if ( morphDiag == MeshMorphDiagMode::SkipDispatch )
                 return;
 
-            const ComputePipeline   morphPipeline    = executor._psoManager.getComputePSO( "MeshMorph" );
-            const RHIBufferSRVIndex programSRV       = pool.getDeformProgramBuffer()._srv;
-            const bool              bMissingResource = morphPipeline.isValid() == false || deform._meshMorphCb.isValid() == false || programSRV == kInvalidDescriptorIndex;
-            if ( bMissingResource )
+            const ComputePipeline   morphPipeline = executor._psoManager.getComputePSO( "MeshMorph" );
+            const RHIBufferSRVIndex programSRV    = pool.getDeformProgramBuffer()._srv;
+            const RHIBufferSRVIndex positionSRV   = pool.getDynamicPositionBuffer()._srv;
+            const bool              bNoPipeline   = morphPipeline.isValid() == false || deform._meshMorphCb.isValid() == false;
+            const bool              bNoBuffer     = programSRV == kInvalidDescriptorIndex || positionSRV == kInvalidDescriptorIndex;
+            if ( bNoPipeline || bNoBuffer )
                 return;
 
             shadermath::GPUMorphParams morphParams{};
@@ -111,10 +113,11 @@ namespace sw
                 return;
             deform._meshMorphCb.update( cmd, &morphParams, sizeof( morphParams ) );
             ComputeShaderParameters<MeshMorphShader> parameters;
-            parameters._morphParams    = deform._meshMorphCb._index;
-            parameters._restVertices   = pool.getRestBuffer()._srv;
-            parameters._deformPrograms = programSRV; // 칸 표 + 변형 프로그램
-            parameters._morphVertices  = pool.getMorphBuffer()._uav;
+            parameters._morphParams      = deform._meshMorphCb._index;
+            parameters._restVertices     = pool.getRestBuffer()._srv;
+            parameters._deformPrograms   = programSRV; // 칸 표 + 변형 프로그램
+            parameters._dynamicPositions = positionSRV;
+            parameters._morphVertices    = pool.getMorphBuffer()._uav;
             if ( parameters.apply( cmd, morphPipeline ) )
                 cmd.dispatchThreads( morphParams._vertexCount, 1, 1 );
         }

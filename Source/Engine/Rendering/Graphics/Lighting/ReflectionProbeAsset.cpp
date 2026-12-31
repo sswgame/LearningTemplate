@@ -13,7 +13,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 
-#include "shared/binding/binding_slots.hlsli"
+#include "shared/lighting/reflection_filter_math.hlsli"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
@@ -23,11 +23,6 @@ namespace sw
     {
         struct ReflectionProbeAssetInternal
         {
-            static constexpr uint32  kEvenBitMask        = 0x55555555u; ///< 비트 뒤집기의 맞바꿈 마스크 — 1 · 2 · 4 · 8 비트 묶음의 짝수 번째
-            static constexpr uint32  kEvenPairMask       = 0x33333333u;
-            static constexpr uint32  kEvenNibbleMask     = 0x0F0F0F0Fu;
-            static constexpr uint32  kEvenByteMask       = 0x00FF00FFu;
-            static constexpr float32 kInverseTwoPow32    = 2.3283064365386963e-10f; ///< 2^-32 — 뒤집은 32 비트를 [0, 1) 로 옮긴다
             static constexpr float32 kNearVerticalNormal = 0.999f;
 
             /// @brief 머리말 바이트 수 — 매직 · 버전 · 찍은 위치 · 한 변 텍셀 수 · 단계 수.
@@ -36,20 +31,8 @@ namespace sw
             static constexpr size_t     kHeaderBytes = sizeof( uint32 ) * 2 + sizeof( float32 ) * 3 + sizeof( uint32 ) * 2;
             /// @brief 텍셀 하나의 바이트 수입니다(float32 RGB).
             static constexpr size_t kTexelBytes = sizeof( float32 ) * 3;
-            /// @brief 거칠기 0 근처의 GGX α 하한 — 셰이더 lighting.hlsli 의 kMinRoughness 와 같은 정의(0.045² 근처에서 표본이 한 점에 모인다).
-            static constexpr float32 kMinRoughness = SW_SURFACE_MIN_ROUGHNESS;
             /// @brief 원본 밉 파일의 머리말 바이트 수 — 매직 · 버전 · 한 변 텍셀 수.
             static constexpr size_t kRadianceMapHeaderBytes = sizeof( uint32 ) * 3;
-            /**
-             * @brief filtered importance sampling 의 밉 치우침입니다. 쌍선형 샘플은 밉 텍셀 둘 너비를 덮으므로 텍셀 너비가 표본 간격의 반인 밉(−1)이면 표본 사이가 메워진다.
-             * @details GPU Gems 3 20.4 는 큐브맵 하드웨어 필터에 +1 을 쓴다. 옥타헤드럴 밉에서 기준 적분과 견주면 +1 은 거친 단계를 너무 흐린다(64² 원본 · 표본 32 ·
-             *          거칠기 1/3 ~ 1 의 평균 오차: +1 은 10 ~ 35 %, −1 은 1 ~ 5 % — ReflectionProbeAssetTest.FilteredImportanceSamplingMatchesTheReference).
-             */
-            static constexpr float32 kFilterLODBias = -1.0f;
-            /// @brief 구 전체의 입체각(sr) — 옥타헤드럴 텍셀의 평균 입체각은 이것 / 텍셀 수다.
-            static constexpr float32 kSphereSolidAngle = 4.0f * MathUtil::kPi;
-            /// @brief N = V 일 때 반사 방향의 pdf 는 하프 벡터 분포 D 의 이만큼이다 — pdf(L) = D · N·H / (4 · V·H), N·H = V·H.
-            static constexpr float32 kReflectedDensityScale = 0.25f;
 
             /** @brief 한 변 텍셀 수와 단계 수가 범위 안인지 봅니다. 텍셀을 잡기 전에 부릅니다 — 범위 밖 값이 큰 할당을 일으키지 않게. */
             [[nodiscard]] static expected<void> validateSizeInRange( uint32 resolution, uint32 levelCount )
@@ -92,50 +75,29 @@ namespace sw
                 return sampleBilinear( face._listPixel, 0, face._size, ( ndcX * 0.5f + 0.5f ) * size - 0.5f, ( 0.5f - ndcY * 0.5f ) * size - 0.5f );
             }
 
-            /** @brief 반 비트 뒤집기(Van der Corput) — 해머슬리 점의 둘째 좌표입니다. */
-            static float32 computeRadicalInverse( uint32 bits )
-            {
-                bits = ( bits << 16u ) | ( bits >> 16u );
-                bits = ( ( bits & kEvenBitMask ) << 1u ) | ( ( bits & ~kEvenBitMask ) >> 1u );
-                bits = ( ( bits & kEvenPairMask ) << 2u ) | ( ( bits & ~kEvenPairMask ) >> 2u );
-                bits = ( ( bits & kEvenNibbleMask ) << 4u ) | ( ( bits & ~kEvenNibbleMask ) >> 4u );
-                bits = ( ( bits & kEvenByteMask ) << 8u ) | ( ( bits & ~kEvenByteMask ) >> 8u );
-                return static_cast<float32>( bits ) * kInverseTwoPow32;
-            }
-
-            /** @brief 원본 @p source 를 GGX 로 걸러 방향 @p normal 의 텍셀 하나를 만듭니다(N = V = R). 표본마다 pdf 로 원본 밉을 고른다(filtered importance sampling). */
+            /** @brief 원본 @p source 를 GGX 로 걸러 방향 @p normal 의 텍셀 하나를 만듭니다(N = V = R). 식은 거르기 컴퓨트(reflection_filter.hlsl)와 나눠 쓴다. */
             static float3 prefilterTexel( const OctahedralRadianceMap& source, const float3& normal, float32 roughness, uint32 sampleCount )
             {
-                const float32 clampedRoughness = MathUtil::max( roughness, kMinRoughness );
-                const float32 alpha            = clampedRoughness * clampedRoughness;
-                const float32 alphaSquared     = alpha * alpha;
+                using Math                     = shadermath::ReflectionFilterMath;
+                const float32 alphaSquared     = Math::computeAlphaSquared( roughness );
                 const float3  up               = MathUtil::abs( normal._y ) < kNearVerticalNormal ? float3{ 0.0f, 1.0f, 0.0f } : float3{ 1.0f, 0.0f, 0.0f };
                 const float3  tangent          = up.cross( normal ).normalized();
                 const float3  bitangent        = normal.cross( tangent );
-                // 옥타헤드럴 텍셀의 평균 입체각 — 밉 고르기의 기준이다(텍셀마다 입체각이 다른 것은 무시한다, 큐브맵 거르기도 면 가운데 텍셀로 셈한다).
                 const float32 sourceResolution = static_cast<float32>( source.getResolution() );
-                const float32 texelSolidAngle  = kSphereSolidAngle / ( sourceResolution * sourceResolution );
                 float3        sum{};
                 float32       weight = 0.0f;
                 for ( uint32 sampleIndex = 0; sampleIndex < sampleCount; ++sampleIndex )
                 {
                     const float32 firstUnit      = ( static_cast<float32>( sampleIndex ) + 0.5f ) / static_cast<float32>( sampleCount );
-                    const float32 secondUnit     = computeRadicalInverse( sampleIndex );
                     const float32 phi            = MathUtil::kTwoPi * firstUnit;
-                    const float32 cosTheta       = MathUtil::sqrt( ( 1.0f - secondUnit ) / ( 1.0f + ( alphaSquared - 1.0f ) * secondUnit ) );
+                    const float32 cosTheta       = Math::computeCosTheta( alphaSquared, Math::computeRadicalInverse( sampleIndex ) );
                     const float32 sinTheta       = MathUtil::sqrt( MathUtil::max( 1.0f - cosTheta * cosTheta, 0.0f ) );
                     const float3  halfway        = tangent * ( sinTheta * MathUtil::cos( phi ) ) + bitangent * ( sinTheta * MathUtil::sin( phi ) ) + normal * cosTheta;
                     const float3  toLight        = halfway * ( 2.0f * normal.dot( halfway ) ) - normal;
                     const float32 normalDotLight = normal.dot( toLight );
                     if ( normalDotLight <= 0.0f )
                         continue;
-                    // N = V 라 pdf(L) = D(H) · N·H / (4 · V·H) = D(H) / 4 이다. 표본 하나가 맡는 입체각이 원본 텍셀 몇 개를 덮는지로 밉을 고른다.
-                    const float32 denominator        = cosTheta * cosTheta * ( alphaSquared - 1.0f ) + 1.0f;
-                    const float32 distribution       = alphaSquared / ( MathUtil::kPi * denominator * denominator );
-                    const float32 probabilityDensity = distribution * kReflectedDensityScale;
-                    const float32 sampleSolidAngle   = 1.0f / ( static_cast<float32>( sampleCount ) * probabilityDensity );
-                    // 텍셀 한 변(입체각의 제곱근)이 표본 간격과 같은 밉이다.
-                    const float32 lod = MathUtil::max( MathUtil::log2( MathUtil::sqrt( sampleSolidAngle / texelSolidAngle ) ) + kFilterLODBias, 0.0f );
+                    const float32 lod = Math::computeSampleLOD( cosTheta, alphaSquared, static_cast<float32>( sampleCount ), sourceResolution );
                     sum += source.sample( toLight.normalized(), lod ) * normalDotLight;
                     weight += normalDotLight;
                 }
@@ -203,6 +165,8 @@ namespace sw
         _resolution      = 0;
         _levelCount      = 0;
         _listTexel.clear();
+        _filterSource.clear();
+        _filterSampleCount = 0;
     }
 
     expected<void> ReflectionProbeAsset::allocate( const float3& capturePosition, uint32 resolution, uint32 levelCount )
@@ -223,9 +187,8 @@ namespace sw
         return OctahedralRadianceMap::computeTexelDirection( _resolution, x, y );
     }
 
-    expected<void> ReflectionProbeAsset::filterRoughnessLevels( const OctahedralRadianceMap& source, uint32 sampleCount )
+    expected<void> ReflectionProbeAsset::fillBaseLevel( const OctahedralRadianceMap& source, uint32 sampleCount )
     {
-        using Internal = ReflectionProbeAssetInternal;
         if ( sampleCount == 0 )
             return unexpected( Error{ Error::Type::InvalidArgument, "reflection probe filter needs at least one sample" } );
         if ( source._listMip.empty() )
@@ -233,7 +196,7 @@ namespace sw
         expected<void> valid = ValidationContext::validateToExpected( *this, {} );
         if ( valid.has_value() == false )
             return valid;
-        // 단계 0 — 원본이 이 데이터보다 크면 한 변이 맞는 밉을 읽는다(텍셀 하나가 원본 텍셀 여럿의 평균이 된다).
+        // 원본이 이 데이터보다 크면 한 변이 맞는 밉을 읽는다(텍셀 하나가 원본 텍셀 여럿의 평균이 된다).
         const float32 baseLOD = MathUtil::max( MathUtil::log2( static_cast<float32>( source.getResolution() ) / static_cast<float32>( _resolution ) ), 0.0f );
         for ( uint32 y = 0; y < _resolution; ++y )
         {
@@ -242,6 +205,25 @@ namespace sw
                 _listTexel[computeTexelIndex( 0, x, y )] = source.sample( computeTexelDirection( x, y ), baseLOD );
             }
         }
+        return {};
+    }
+
+    expected<void> ReflectionProbeAsset::deferRoughnessLevels( OctahedralRadianceMap&& source, uint32 sampleCount )
+    {
+        expected<void> filled = fillBaseLevel( source, sampleCount );
+        if ( filled.has_value() == false )
+            return filled;
+        _filterSource      = std::move( source );
+        _filterSampleCount = sampleCount;
+        return {};
+    }
+
+    expected<void> ReflectionProbeAsset::filterRoughnessLevels( const OctahedralRadianceMap& source, uint32 sampleCount )
+    {
+        using Internal        = ReflectionProbeAssetInternal;
+        expected<void> filled = fillBaseLevel( source, sampleCount );
+        if ( filled.has_value() == false )
+            return filled;
         Internal::FilterJob job{};
         job._pData       = this;
         job._pSource     = &source;
@@ -249,22 +231,29 @@ namespace sw
         // 출력은 단계 1 부터의 텍셀이다(단계 0 은 거르기의 입력). 행 하나가 텍셀 `_resolution` 개 × 표본 `sampleCount` 개라 디스패치 비용보다 크다 — 행이 둘이면 나눈다.
         const vector_reference<float3> listFiltered = vector_reference<float3>( _listTexel ).subspan( computeTexelIndex( 1u, 0, 0 ) );
         EngineThreadAccess::parallelFor( span<float3>( listFiltered ), ParallelSchedule::serialBelow( 2u * _resolution ), job );
+        _filterSource.clear(); // 모든 단계가 찼다. @p source 가 이 원본이어도 여기부터는 읽지 않는다
+        _filterSampleCount = 0;
         return {};
     }
 
-    expected<void> ReflectionProbeAsset::filterOwnRoughnessLevels( uint32 sampleCount, uint32 mipCount )
+    expected<void> ReflectionProbeAsset::makeOwnFilterSource( uint32 mipCount, OctahedralRadianceMap& outSource ) const
     {
         expected<void> valid = ValidationContext::validateToExpected( *this, {} );
         if ( valid.has_value() == false )
             return valid;
-        OctahedralRadianceMap source;
-        const size_t          baseTexelCount = static_cast<size_t>( _resolution ) * _resolution;
-        expected<void>        assigned       = source.assignBase( _resolution, vector<float3>( _listTexel.begin(), _listTexel.begin() + static_cast<ptrdiff_t>( baseTexelCount ) ) );
+        const size_t   baseTexelCount = static_cast<size_t>( _resolution ) * _resolution;
+        expected<void> assigned       = outSource.assignBase( _resolution, vector<float3>( _listTexel.begin(), _listTexel.begin() + static_cast<ptrdiff_t>( baseTexelCount ) ) );
         if ( assigned.has_value() == false )
             return assigned;
-        expected<void> built = source.buildMips( mipCount );
-        if ( built.has_value() == false )
-            return built;
+        return outSource.buildMips( mipCount );
+    }
+
+    expected<void> ReflectionProbeAsset::filterOwnRoughnessLevels( uint32 sampleCount, uint32 mipCount )
+    {
+        OctahedralRadianceMap source;
+        expected<void>        made = makeOwnFilterSource( mipCount, source );
+        if ( made.has_value() == false )
+            return made;
         return filterRoughnessLevels( source, sampleCount );
     }
 
@@ -328,6 +317,7 @@ namespace sw
 
     bool ReflectionProbeAsset::saveToFile( const AbsolutePath& absPath ) const
     {
+        SW_ASSERT( _filterSource._listMip.empty() ); // GPU 가 거를 데이터는 거친 단계가 비어 있다 — 파일에는 다 거른 것만 쓴다
         vector<uint8> bytes;
         makeBytes( bytes );
         return FileUtil::writeFile( absPath, bytes ).has_value();
@@ -353,7 +343,7 @@ namespace sw
     }
 
     expected<void> ReflectionProbeAsset::makeFromFaces( const float3& capturePosition, const Face* pArrFace, uint32 resolution, uint32 levelCount, uint32 sampleCount,
-                                                        uint32 mipCount, ReflectionProbeAsset& outData )
+                                                        uint32 mipCount, ReflectionProbeAsset& outData, ReflectionFilterMode mode )
     {
         using Internal = ReflectionProbeAssetInternal;
         outData.clear();
@@ -379,6 +369,14 @@ namespace sw
             }
         }
         // 단계 1 부터 — 단계 0 의 밉 사슬을 그 단계의 거칠기로 거른다.
+        if ( mode == ReflectionFilterMode::GPU )
+        {
+            OctahedralRadianceMap source;
+            expected<void>        made = outData.makeOwnFilterSource( mipCount, source );
+            if ( made.has_value() == false )
+                return made;
+            return outData.deferRoughnessLevels( std::move( source ), sampleCount );
+        }
         return outData.filterOwnRoughnessLevels( sampleCount, mipCount );
     }
 

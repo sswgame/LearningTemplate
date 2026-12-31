@@ -46,6 +46,12 @@ namespace
             return sky;
         }
 
+        /** @brief GPU 가 거를 거친 단계를 CPU 로 채웁니다 — 데이터는 원본만 쥐고 있다. */
+        [[nodiscard]] static bool filterRoughLevels( SkyLightData& data )
+        {
+            return data._reflection.filterRoughnessLevels( data._reflection._filterSource, data._reflection._filterSampleCount ).has_value();
+        }
+
         static float32 evaluateDiffuse( const SkyLightData& data, const float3& normal ) { return data._ambient.evaluateIrradiance( normal )._x / MathUtil::kPi; }
     };
     using Util = SkyLightTestUtil;
@@ -62,6 +68,7 @@ SW_TEST_CASE( SkyLightTest, UniformSkyGivesTheSameLightEverywhere )
 
     SkyLightData data;
     SW_REQUIRE_TRUE( SkyLightData::make( sky, nullptr, Util::makeConfig(), data ) );
+    SW_REQUIRE_TRUE( Util::filterRoughLevels( data ) );
     SW_EXPECT_TRUE( ValidationContext::validateToExpected( data._reflection, {} ).has_value() );
     SW_EXPECT_EQUAL( 16u, data._reflection._resolution );
     SW_EXPECT_EQUAL( 4u, data._reflection._levelCount );
@@ -94,6 +101,7 @@ SW_TEST_CASE( SkyLightTest, GradientSkyIsFilteredByRoughnessAndProjectedToAmbien
     const SkyGradient sky = Util::makeSky( 1.0f, 1 );
     SkyLightData      data;
     SW_REQUIRE_TRUE( SkyLightData::make( sky, nullptr, Util::makeConfig(), data ) );
+    SW_REQUIRE_TRUE( Util::filterRoughLevels( data ) );
 
     const float3 up{ 0.0f, 1.0f, 0.0f };
     const float3 down{ 0.0f, -1.0f, 0.0f };
@@ -271,6 +279,7 @@ SW_TEST_CASE( SkyLightTest, HdriSkyFiltersTheRadianceMap )
     SW_EXPECT_FALSE( SkyLightData::make( sky, nullptr, Util::makeConfig(), data ) );
     SW_EXPECT_TRUE( data._reflection._listTexel.empty() );
     SW_REQUIRE_TRUE( SkyLightData::make( sky, &radiance, Util::makeConfig(), data ) );
+    SW_REQUIRE_TRUE( Util::filterRoughLevels( data ) );
 
     const float3 front{ 0.0f, 0.0f, 1.0f };
     const float3 back{ 0.0f, 0.0f, -1.0f };

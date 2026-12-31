@@ -126,6 +126,12 @@ namespace sw
             return DynamicUpload::NoBuffer;
         if ( _pUploadedDynamic == pVertices )
             return DynamicUpload::Kept;
+        if ( pVertices->hasSourcePositions() )
+        {
+            // 위치 · 노멀은 모프 결과에서 읽는다. 버퍼에는 initRHI 가 올린 첫 기하(UV · 색)가 그대로 맞는다.
+            _pUploadedDynamic = pVertices;
+            return DynamicUpload::Uploaded;
+        }
         const MeshVertexFormat format = _owner.getVertexFormat();
         const uint32           count  = static_cast<uint32>( pVertices->_listVertex.size() );
         vector<uint8>          listStreamByte( RHIMeshVertexStreams::computeBufferBytes( format, count ) );

@@ -183,14 +183,38 @@ namespace sw
             static_assert( kSkinSourceStride == shaderslot::kSkinFloat4PerVertex * sizeof( float4 ), "가중치 구간의 보폭이 레스트와 다르면 조각 · 복사의 오프셋을 버퍼마다 따로 센다" );
 
             /**
-             * @brief 버퍼의 구간 [@p base, @p base + @p count) 를 채울 조각을 붙입니다(`IRHIDevice::fillBufferRegions`).
+             * @brief 버퍼의 구간 [@p base, @p base + @p count) 를 채울 조각을 붙입니다(`IRHIDevice::fillBufferRegions`). @p stride 는 원소 하나의 바이트이고 목록 하나에는 한 보폭만 담는다.
              * @return 채우는 본문이 그 구간을 쓸 첫 원소 번호입니다(앞 조각들 바로 뒤).
              */
-            static uint32 appendFillRegion( vector<RHIBufferCopyRegion>& inoutListRegion, uint32 base, uint32 count )
+            static uint32 appendFillRegion( vector<RHIBufferCopyRegion>& inoutListRegion, uint32 base, uint32 count, uint32 stride = kSkinSourceStride )
             {
                 const uint32 filledBytes = inoutListRegion.empty() ? 0u : inoutListRegion.back()._sourceOffset + inoutListRegion.back()._sizeBytes;
-                RHIBufferCopyRegion::append( inoutListRegion, RHIBufferCopyRegion{ filledBytes, base * kSkinSourceStride, count * kSkinSourceStride } );
-                return filledBytes / kSkinSourceStride;
+                RHIBufferCopyRegion::append( inoutListRegion, RHIBufferCopyRegion{ filledBytes, base * stride, count * stride } );
+                return filledBytes / stride;
+            }
+
+            /** @brief 동적 메시의 위치 구간에 실을 위치 수입니다. 원천이 있으면 그 수, 없으면 정점 수다. */
+            static uint32 getPositionCount( const MeshDynamicVertices& vertices )
+            {
+                return static_cast<uint32>( vertices.hasSourcePositions() ? vertices._listSourcePosition.size() : vertices._listVertex.size() );
+            }
+
+            /** @brief 동적 메시의 위치 구간 하나(머리 + 위치)를 @p pOut 에 씁니다. 배치는 binding_slots.hlsli `SW_DYNAMIC_POSITION_HEADER_FLOAT4` 설명이다. 원천이 없는 벌은 정점 위치를 단위 행렬과 함께 싣는다. */
+            static void writeDynamicPositions( const MeshDynamicVertices& vertices, float4* pOut )
+            {
+                static_assert( shaderslot::kDynamicPositionHeaderFloat4 == 4u, "머리는 행렬의 세 열과 위치 수다" );
+                const bool     bSource      = vertices.hasSourcePositions();
+                const float4x4 sourceToMesh = bSource ? vertices._sourceToMesh : float4x4::Identity;
+                const uint32   count        = getPositionCount( vertices );
+                pOut[0]                     = sourceToMesh.getColumn( 0 );
+                pOut[1]                     = sourceToMesh.getColumn( 1 );
+                pOut[2]                     = sourceToMesh.getColumn( 2 );
+                pOut[3]                     = float4{ static_cast<float32>( count ), 0.0f, 0.0f, 0.0f }; // float 로 정확한 정수(2^24 미만)
+                float4* const pPosition     = pOut + shaderslot::kDynamicPositionHeaderFloat4;
+                for ( uint32 index = 0; index < count; ++index )
+                {
+                    pPosition[index] = float4{ bSource ? vertices._listSourcePosition[index] : vertices._listVertex[index].getPosition(), 0.0f };
+                }
             }
 
             /** @brief 내용을 담아 용량을 맞추고 올립니다. 결과는 마지막 갱신의 것이다(놓았거나 만들지 못했으면 `Accepted` · `Rejected`). */
@@ -940,6 +964,8 @@ namespace sw
         if ( _listMesh.empty() )
         {
             _programBuffer.release( pDevice );
+            _dynamicPositionBuffer.release( pDevice );
+            _listSlotPositionBase.clear();
             _listProgramGeneration.clear();
             return;
         }
@@ -957,6 +983,8 @@ namespace sw
 
         _listProgramGeneration.resize( _listMesh.size() );
         _listScratchProgram.assign( _listMesh.size(), float4{ -1.0f, 0.0f, 0.0f, 0.0f } );
+        _listSlotPositionBase.assign( _listMesh.size(), 0u );
+        uint32 positionElementCount = 0;
         // 이웃 표는 위상만의 값이라 인덱스가 같은 동적 메시는 한 벌을 나눠 쓴다(같은 격자의 천 여러 벌). 나눠 쓰지 않으면 집합이 바뀌는 프레임마다 모두의 표를 다시 만들어 올린다.
         vector<pair<const Mesh*, float32>> listNeighborTable;
         for ( size_t slot = 0; slot < _listMesh.size(); ++slot )
@@ -996,6 +1024,10 @@ namespace sw
             {
                 // z = 1 이면 "프로그램" 은 이웃 삼각형 표다 — 컴퓨트가 위치에서 노멀 · 탄젠트를 다시 구한다.
                 _listScratchProgram[slot]._z = 1.0f;
+                // w = 이 메시의 원천 위치 구간이 시작하는 원소. 구간은 정점 수만큼 잡는다(원천 수는 그 약수라 넘지 않는다).
+                _listScratchProgram[slot]._w = static_cast<float32>( positionElementCount );
+                _listSlotPositionBase[slot]  = positionElementCount;
+                positionElementCount += shaderslot::kDynamicPositionHeaderFloat4 + pMesh->getVertexCount();
                 if ( pShared == nullptr )
                 {
                     listNeighborTable.emplace_back( pMesh, _listScratchProgram[slot]._x );
@@ -1007,6 +1039,13 @@ namespace sw
                 _listScratchProgram.insert( _listScratchProgram.end(), program->begin(), program->end() );
             }
         }
+        // 동적 메시가 없어도 머리만큼은 만들어 둔다 — 모프 컴퓨트가 늘 이 버퍼를 걸고, 빈 디스크립터를 읽으면 장치가 멈추는 백엔드가 있다.
+        const uint64 positionGeneration = _dynamicPositionBuffer._generation;
+        if ( _dynamicPositionBuffer.ensureCapacity( pDevice, GPUDeformPoolInternal::kElementStride, MathUtil::max( positionElementCount, shaderslot::kDynamicPositionHeaderFloat4 ), kRHIStructuredReadUsage, true, false,
+                                                    nullptr ) == false )
+            SW_LOG_ERROR_ID( "GPUDeformPool.FailedCreateDynamicPosition", "Failed to create the dynamic mesh position buffer (%# float4) - morph meshes are not deformed", positionElementCount );
+        else if ( _dynamicPositionBuffer._generation != positionGeneration )
+            _listSlotUploaded.clear(); // 새 버퍼는 비어 있다 — 지금 벌을 다시 올린다
         // 못 올렸으면 세대 표를 비운다. 다음 호출이 표와 프로그램을 다시 올린다.
         if ( GPUDeformPoolInternal::uploadAll( phase, _programBuffer, _listScratchProgram.data(), static_cast<uint32>( _listScratchProgram.size() ) ) != RHISubmitResult::Accepted )
             _listProgramGeneration.clear();
@@ -1049,6 +1088,8 @@ namespace sw
             return;
         _listScratchRegion.clear();
         _listScratchFillChunk.clear();
+        _listScratchPositionRegion.clear();
+        _listScratchPositionFill.clear();
         _listSlotUploaded.resize( _listMesh.size() );
         for ( const GPUDynamicMesh& dynamicMesh : listDynamicMesh )
         {
@@ -1056,12 +1097,35 @@ namespace sw
             const bool         bHeld  = pEntry != nullptr && pEntry->isPlaced() && pEntry->_payload._slot != kInvalidPoolBase;
             if ( bHeld == false || _listSlotUploaded[pEntry->_payload._slot] == dynamicMesh._pVertices )
                 continue;
-            SW_ASSERT( dynamicMesh._pVertices->_listVertex.size() == pEntry->_arrCount[0] ); // `Mesh::setDynamicVertices` 가 수를 지킨다
-            const uint32 restFirst = GPUDeformPoolInternal::appendFillRegion( _listScratchRegion, pEntry->_arrBase[0], pEntry->_arrCount[0] );
-            queueRests( *dynamicMesh._pMesh, dynamicMesh._pVertices->_listVertex, pEntry->_arrCount[0], pEntry->_payload._slot, restFirst );
-            _listSlotUploaded[pEntry->_payload._slot] = dynamicMesh._pVertices;
+            const MeshDynamicVertices& vertices = *dynamicMesh._pVertices;
+            const uint32               slot     = pEntry->_payload._slot;
+            if ( dynamicMesh._pMesh->isGPUNormalRebuild() && _dynamicPositionBuffer.isValid() )
+            {
+                const uint32 elementCount = shaderslot::kDynamicPositionHeaderFloat4 + GPUDeformPoolInternal::getPositionCount( vertices );
+                const uint32 first        = GPUDeformPoolInternal::appendFillRegion( _listScratchPositionRegion, _listSlotPositionBase[slot], elementCount, GPUDeformPoolInternal::kElementStride );
+                _listScratchPositionFill.push_back( PositionFill{ &vertices, first } );
+            }
+            // 원천 위치만 든 벌은 레스트(UV · 칸 번호)가 첫 기하 그대로다. 정점이 온 벌은 UV · 색도 바뀌었을 수 있다.
+            if ( vertices.hasSourcePositions() == false )
+            {
+                SW_ASSERT( vertices._listVertex.size() == pEntry->_arrCount[0] ); // `Mesh::setDynamicVertices` 가 수를 지킨다
+                const uint32 restFirst = GPUDeformPoolInternal::appendFillRegion( _listScratchRegion, pEntry->_arrBase[0], pEntry->_arrCount[0] );
+                queueRests( *dynamicMesh._pMesh, vertices._listVertex, pEntry->_arrCount[0], slot, restFirst );
+            }
+            _listSlotUploaded[slot] = dynamicMesh._pVertices;
         }
         flushRests( device, uploadRetry );
+        if ( _listScratchPositionFill.empty() )
+            return;
+        const RHIBufferFillDelegate fill = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [this]( void* pDestination )
+        {
+            float4* const pElement = static_cast<float4*>( pDestination );
+            // 읽는 것: 스냅샷이 붙든 벌. 쓰는 것: 업로드 메모리에서 그 메시의 구간. 공유 쓰기는 없다.
+            EngineThreadAccess::parallelFor( span<PositionFill>( _listScratchPositionFill ), ParallelSchedule::byCost(), [pElement]( uint32, PositionFill& positionFill )
+            { GPUDeformPoolInternal::writeDynamicPositions( *positionFill._pVertices, pElement + positionFill._first ); } );
+        } );
+        GPUDeformPoolInternal::recordUploadResult(
+            uploadRetry, device.fillBufferRegions( _dynamicPositionBuffer._buffer, _listScratchPositionRegion.data(), static_cast<uint32>( _listScratchPositionRegion.size() ), fill ) );
     }
 
     uint32 GPUMorphRestPool::findBase( const Mesh& mesh ) const
@@ -1074,6 +1138,8 @@ namespace sw
     {
         _restBuffer.release( pDevice );
         _programBuffer.release( pDevice );
+        _dynamicPositionBuffer.release( pDevice );
+        _listSlotPositionBase.clear();
         _listMesh.clear();
         _listProgramGeneration.clear();
         _listSlotUploaded.clear();

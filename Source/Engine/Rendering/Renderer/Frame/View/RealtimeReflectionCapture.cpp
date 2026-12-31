@@ -32,7 +32,7 @@ namespace sw
 
     void RealtimeReflectionCapture::filterFaces( const FilterInput& input, FilterOutput& outOutput )
     {
-        const expected<void> made = input._faceSet.makeProbeData( outOutput._data );
+        const expected<void> made = input._faceSet.makeProbeData( outOutput._data, ReflectionFilterMode::GPU );
         outOutput._error          = made.has_value() ? string{} : StringUtil::toString( made.error() );
         input._pFinished->store( true );
     }

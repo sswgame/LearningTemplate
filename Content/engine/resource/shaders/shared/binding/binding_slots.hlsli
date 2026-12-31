@@ -377,7 +377,7 @@
 // (언리얼 · 유니티도 뷰 유니폼이다 — 라이트 루프를 돌지 않는 셰이더(물 · 툰)도 읽는다). 원소는 같은 g_SwLightProbes(t13)에 붙는다:
 //       g_SkyLight = (옥타헤드럴 한 변 텍셀 수, 거칠기 단계 수 — 0 이면 스카이 라이트 없음, 첫 원소 번호, 0).
 //       첫 원소부터 텍셀(반사 프로브와 같은 차례 · 같은 거칠기 식). 확산 SH9 원소 SW_LIGHT_PROBE_FLOAT4_COUNT 개는 버퍼가 아니라 FrameCB g_SkyLightAmbient0..6 이다.
-//       읽는 함수는 lighting.hlsli SkyLight 하나다. 쓰는 쪽은 C++ LightProbeElementBuilder::appendSkyLight.
+//       읽는 함수는 lighting.hlsli SkyLight 하나다. 쓰는 쪽은 C++ LightProbeElementBuilder::appendSkyLight 이고, 단계 1 부터의 텍셀은 reflection_filter.hlsl 이 채운다(뒤에 붙은 원본 밉 사슬을 거른다 — 실시간 반사 프로브도 같다).
 // 라이트 그리드가 경계 구로 클러스터에 넣는 타입의 비트(1 << 타입) — 점광 1 · 스폿 2 · 면광원 6 · 반사 프로브 13 · 프로브 볼륨 14. 생산자 둘(C++ LightGrid · light_grid.hlsl)이
 // 이 하나를 본다(타입을 더할 때 두 곳을 고치지 않는다). 값이 위 타입과 맞는지는 ShaderBindingSlots.h 가 확인한다.
 #define SW_LIGHT_GRID_LOCAL_TYPE_MASK 0x6046u
@@ -414,6 +414,8 @@
 // 모프 결과 · 레스트 버퍼 — 정점 하나 = float4 셋([3i] 위치, [3i+1] 노멀, [3i+2] 탄젠트 xyz · w 바이탄젠트 부호). 스킨 원본 레스트 버퍼 안의 차이 구간(인스턴스 줄의 차이 시작부터)은 모프 차이 하나 = float4 셋
 // ([0] 위치 차이 + w 에 타깃 번호, [1] 노멀 차이, [2] 비어 있음 — 탄젠트 차이는 없고 컴퓨트가 변형된 노멀에 다시 직교화한다). 구조체가 아니라 평면 배열인 이유는 binding.hlsli 의 g_SwMorphVertices 주석(GL 이 멤버를 옆 원소에서 읽는다).
 #define SW_MORPH_FLOAT4_PER_VERTEX 3u
+// 동적 메시(천)의 원천 위치 구간(g_DynamicPositions, float4 배열) = [머리 넷: 원천 → 메시 공간 행렬의 열 0..2, x = 위치 수][위치마다 하나, xyz]. 식은 dynamic_position_math.hlsli.
+#define SW_DYNAMIC_POSITION_HEADER_FLOAT4 4u
 // 변형 결과 버퍼(g_SwMorphVertices · 컴퓨트의 g_MorphVerticesRW, uint 배열) — 정점 하나 = 단어 다섯([0..2] 위치 float 비트, [3] 노멀 · [4] 탄젠트 옥타헤드럴 snorm16 둘 — octahedral.hlsli).
 // 탄젠트 부호는 레스트(입력 스트림) 값이라 싣지 않는다. C++ GPUDeformResult 와 같은 배치다.
 #define SW_MORPH_RESULT_WORDS_PER_VERTEX 5u
@@ -590,6 +592,8 @@
 // 실시간 프로브 갱신의 입력 행 배치(probe_update.hlsl · C++ RealtimeProbeUpdater) — 머리 행 1 + 하늘 SH 행 7 뒤에 볼륨마다 행 여덟.
 #define SW_PROBE_UPDATE_HEADER_ROW_COUNT 8u
 #define SW_PROBE_UPDATE_VOLUME_ROW_COUNT 8u
+// 거칠기 거르기 일 하나의 float4 수(reflection_filter.hlsl · C++ ReflectionFilterJob) — asuint( 단계 0 의 첫 원소, 한 변, 단계 수, 표본 수 ) · asuint( 원본의 첫 원소, 원본 한 변, 원본 밉 수, 0 ).
+#define SW_REFLECTION_FILTER_JOB_FLOAT4_COUNT 2u
 // 셰이더끼리 같아야 하는 값 — 하늘(sky.hlsl)과 볼륨 구름(volumetric_clouds.hlsl)의 지평선 구름 사라짐, 모션 블러 두 패스의 흐림 길이 상한(화면 폭 비율),
 // 깊이 클리어 값(아무것도 그리지 않은 픽셀 — 모션 블러 · TAA).
 #define SW_CLOUD_HORIZON_FADE_START 0.02f

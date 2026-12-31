@@ -5,8 +5,8 @@
  *          반사는 반사 프로브 → 스카이 라이트 → 앰비언트 색, 확산은 프로브 볼륨 → 스카이 라이트 → 앰비언트 색. 앰비언트 색은 폴백이 아니라 "하늘 없는 장면" 의 정의다.
  *
  *          데이터는 반사 프로브와 같은 모양(옥타헤드럴, 단계마다 같은 크기 — `ReflectionProbeAsset`)이고 프로브 버퍼(t13)에 같이 올라간다. 큐브맵 · 새 패스 · 새 슬롯이 없어
- *          네 백엔드가 같은 길로 읽는다. 거르기는 CPU 가 원본(`OctahedralRadianceMap`)을 만들어 반사 프로브 베이크와 같은 함수(`ReflectionProbeAsset::filterRoughnessLevels`
- *          — 원본 밉 사슬을 쓰는 filtered importance sampling)로 하므로 GPU 캡처 · 리드백이 없다. 원본은 그러데이션 · 대기 모드면 하늘 식(`SkyGradient::evaluateRadiance`
+ *          네 백엔드가 같은 길로 읽는다. CPU 는 원본(`OctahedralRadianceMap`)과 SH9 만 만들고, 거칠기 단계는 프로브 버퍼에 올린 뒤 컴퓨트가
+ *          거른다(reflection_filter.hlsl — 원본 밉 사슬을 쓰는 filtered importance sampling, 반사 프로브 베이크와 같은 식). GPU 캡처 · 리드백이 없다. 원본은 그러데이션 · 대기 모드면 하늘 식(`SkyGradient::evaluateRadiance`
  *          — sky.hlsl 과 같은 식)을 텍셀마다 센 것이라 구름 층과 해 원반은 들지 않는다(해는 방향광이 따로 비춘다). HDRI 모드면 원본 그림을 옥타헤드럴로 접은
  *          `.radiancemap`(`SkyGradient::_hdriRadianceMap`, 회전을 돌려 읽는다)이다 — CPU 는 BC6H 텍스처를 읽지 않는다. 언리얼 Sky Light 가 HDRI 큐브맵을 걸러 밉에 담는 자리다.
  *
@@ -33,7 +33,7 @@ namespace sw
      */
     struct SW_API SkyLightData
     {
-        ReflectionProbeAsset _reflection; ///< 거칠기 단계마다 거른 하늘(단계 0 은 거르지 않은 하늘). 하늘은 무한히 멀어 찍은 위치는 쓰지 않는다(0)
+        ReflectionProbeAsset _reflection; ///< 거를 하늘(단계 0 은 거르지 않은 하늘, 단계 1 부터는 `_filterSource` 로 GPU 가 거른다). 하늘은 무한히 멀어 찍은 위치는 쓰지 않는다(0)
         SH9Color             _ambient;    ///< 하늘의 SH9(복사휘도) — 셰이더는 조도 / π 로 접은 원소(`SH9Color::makeGPUElement`)를 읽는다
         /// @brief 캐시가 거를 때마다 올리는 번호입니다(`make` 는 건드리지 않는다). 프로브 버퍼가 다시 올릴지 정하는 열쇠다(`LightProbeElementBuilder::appendSkyLight`).
         uint32 _revision{ 0 };
@@ -41,7 +41,7 @@ namespace sw
         /**
          * @brief @p sky 를 @p config 의 크기 · 단계 수 · 표본 수 · 원본 밉 수로 걸러 @p outData 를 만듭니다.
          * @details 원본은 그러데이션 · 대기 모드면 `config._resolution` 한 변에서 센 하늘 식, HDRI 모드면 @p pHdriRadiance 의 한 변에서 회전해 읽은 원본 × 세기다.
-         *          단계 0 은 텍셀 중심 방향의 원본, 단계 1 부터는 GGX 거르기(`ReflectionProbeAsset::filterRoughnessLevels` — 반사 프로브 베이크와 같은 함수)다.
+         *          단계 0 은 텍셀 중심 방향의 원본, 단계 1 부터는 비워 두고 원본을 넘긴다(`ReflectionProbeAsset::deferRoughnessLevels`).
          *          SH9 는 원본 밉 0 텍셀을 입체각 가중치로 투영한다(옥타헤드럴 텍셀의 입체각 ∝ 방향의 L1 길이³ — 난수 없이 결정적이다).
          * @param pHdriRadiance HDRI 모드의 원본(`SkyGradient::_hdriRadianceMap` 을 읽은 것, 밉 0 만 쓴다). 다른 모드는 보지 않는다
          * @return 크기 · 단계 수 · 밉 수가 범위 밖이거나 표본이 0 이거나 HDRI 모드에 원본이 없으면 그 까닭이고 @p outData 는 빈다.

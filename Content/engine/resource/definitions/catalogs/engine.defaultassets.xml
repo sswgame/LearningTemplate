@@ -109,6 +109,7 @@
                      _shaderVolumetricFog="guid:90113102681f281929001abc9d2acc82"
                      _shaderSceneVoxelize="guid:61028bc77b02163f2be4b4287539a889"
                      _shaderProbeUpdate="guid:c44b8f1e3991ada227ec5915367eba32"
+                     _shaderReflectionFilter="guid:af3c795bfc314055bf1918e4b6372969"
                      _shaderCanvasMarker="guid:3d6c1ff846d61660d31589ca179dfdc5"
                      _shaderNanCheck="guid:6aa6d1ec0b672391a14584b10b478cba"
                      _shaderToon="guid:6a49f8df0ae54c2e9ac90cb2dccf2cf2"

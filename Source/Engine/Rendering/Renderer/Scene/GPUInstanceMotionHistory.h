@@ -7,6 +7,7 @@
  *          언리얼은 프리미티브 프록시가 PreviousLocalToWorld 를 들고 GPUScene 이 그것을 올리고, 유니티는 렌더러마다 지난 행렬을 엔진이 들고 있다 — 둘 다 렌더 쪽 기록이다.
  *          물체가 다른 칸으로 옮길 수 있으므로 칸이 바뀐 물체는 열쇠로 찾는다.
  *          씬은 칸 비교와 함께 워커에 넘긴다(`GPUSceneSlotState`).
+ *          컴퓨트로 옮기지 않는 까닭: 하는 일이 계산이 아니라 바뀐 칸의 비교 · 복사이고, 같은 프레임의 뷰 패스 고르기가 "움직인 물체가 있는가" 를 CPU 에서 읽는다(`FrameRenderer`).
  */
 #pragma once
 #include "Core/Container/unordered_map.h"

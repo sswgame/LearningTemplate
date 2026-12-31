@@ -62,6 +62,7 @@ namespace sw
         ComputeShaderConstantBuffer _morphParams{ shaderslot::cbname::kMorph };
         ComputeShaderBuffer         _restVertices{ "g_RestVertices" };
         ComputeShaderBuffer         _deformPrograms{ "g_DeformPrograms" };
+        ComputeShaderBuffer         _dynamicPositions{ "g_DynamicPositions" };
         ComputeShaderUAV            _morphVertices{ "g_MorphVerticesRW" };
     };
 
@@ -168,6 +169,13 @@ namespace sw
         ComputeShaderBuffer _voxelGrid{ "g_ProbeVoxels" };
         ComputeShaderUAV    _history{ "g_ProbeHistoryRW" };
         ComputeShaderUAV    _output{ "g_ProbeOutRW" };
+    };
+
+    /** @brief reflection_filter.hlsl */
+    struct ReflectionFilterShader
+    {
+        ComputeShaderBuffer _jobs{ "g_ReflectionFilterJobs" };
+        ComputeShaderUAV    _output{ "g_ReflectionFilterRW" };
     };
 
     /** @brief canvas_marker.hlsl */

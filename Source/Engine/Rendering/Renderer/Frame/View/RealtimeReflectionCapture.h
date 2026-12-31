@@ -2,8 +2,8 @@
  * @file RealtimeReflectionCapture.h
  * @brief 실시간 반사 프로브(`ReflectionProbeComponent::isRealtime`)의 둘레를 게임이 도는 동안 다시 찍어 데이터를 갈아 끼웁니다(게임 스레드).
  * @details 찍는 뷰는 엔진 전체에 하나이고 한 번에 한 면만 난다. 프로브가 여럿이면 번호 차례로 돌아가며 찍는다 - 프로브 수가 늘어도 프레임마다 드는 비용은 뷰 하나이고, 대신 한 바퀴가 길어진다
- *          (유니티 Realtime 프로브의 Individual Faces, 언리얼 Real Time Capture 의 Time Slice 자리). 면 하나는 그리기 → 되읽기(`FrameViewCapture`) → 다음 면이고, 여섯이 모이면 접기 · 거르기를
- *          워커가 한다(`ReflectionProbeFaceSet::makeProbeData`, 에디터 베이크와 같은 함수). 프레임은 어느 단계도 기다리지 않는다.
+ *          (유니티 Realtime 프로브의 Individual Faces, 언리얼 Real Time Capture 의 Time Slice 자리). 면 하나는 그리기 → 되읽기(`FrameViewCapture`) → 다음 면이고, 여섯이 모이면 접기를
+ *          워커가 한다(`ReflectionProbeFaceSet::makeProbeData`, 에디터 베이크와 같은 함수). 거칠기 단계 거르기는 GPU 다(reflection_filter.hlsl). 프레임은 어느 단계도 기다리지 않는다.
  *          프로브 자신의 지난 반사도 찍힌 그림에 들어 있어 거울끼리의 되비침이 바퀴마다 한 번씩 쌓인다.
  */
 #pragma once

@@ -1014,6 +1014,14 @@
 		     프로브 버퍼(t13)에 쓴다(`RealtimeProbeUpdater`). 라이트 업로드 뒤 · 조명 패스 앞에 한 번 돈다.
 		     구조 버퍼 UAV 와 읽기 버퍼만 쓴다 — 간접 인자 능력과 무관하다(DX11 도 돈다). -->
 		<RenderPassTypeInfo _name="ProbeUpdate" _scope="Frame" _execution="EngineCompute" _executor="ProbeUpdate" _defaultShader="_shaderProbeUpdate" _computeShader="ProbeUpdateShader" />
+		<!-- 스카이 라이트 · 실시간 반사 프로브의 거칠기 단계 거르기 컴퓨트(reflection_filter.hlsl)입니다. 프로브 버퍼(t13)에 올린 원본 밉 사슬을 GGX 로 걸러 단계 1 부터를 채운다.
+		     묶음이 새로 올라간 프레임에만 돈다(`GPULightBuffer::hasPendingReflectionFilter`). 구조 버퍼만 써서 모든 백엔드가 돈다. -->
+		<RenderPassTypeInfo _name="ReflectionFilter"
+		                    _scope="Frame"
+		                    _execution="EngineCompute"
+		                    _executor="ReflectionFilter"
+		                    _defaultShader="_shaderReflectionFilter"
+		                    _computeShader="ReflectionFilterShader" />
 		<!-- HDR10 인코딩 출력입니다(display_encode.hlsl, `SW_DISPLAY_OUTPUT=1`). HDR 출력이면 프레임 끝에 장면 출력 RT(UI 를 합성한 [0,1] 출력 신호)를 nits 로 풀어
 		     BT.2020 + PQ 로 R10G10B10A2 백버퍼에 쓴다(`FrameDisplayEncode`). 백버퍼가 그 포맷일 때만 쓰는 고정 포맷 패스이고, 모니터가 HDR10 을 받을 때만 PSO 가 있다.
 		     백버퍼 포맷 하나에 그리는 고정 포맷 패스다(엔진 PSO) — 백버퍼 포맷이 색 공간에서 정해지므로 출력 패스처럼 포맷마다 만들 까닭이 없다. 원본은 C++ 가 루트 상수 · 엔진 슬롯으로 건다.

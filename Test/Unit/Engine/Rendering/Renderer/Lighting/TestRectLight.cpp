@@ -109,12 +109,12 @@ SW_TEST_CASE( RectLightTest, BuilderAppendsTheTableOnceAndKeepsProbeUnits )
     SW_EXPECT_EQUAL( 0u, first );
     SW_EXPECT_EQUAL( first, again );
     SW_EXPECT_TRUE( volume._probeBase * shaderslot::kLightProbeFloat4Count >= LTCTable::kFloat4Count );
-    const shared_ptr<const vector<float4>> pListElement = builder.getElements();
+    const shared_ptr<const LightProbeElements> pListElement = builder.getElements();
     SW_REQUIRE_NOT_NULL( pListElement );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( volume._probeBase * shaderslot::kLightProbeFloat4Count + LightProbeElementBuilderTestAccess::computeRealtimeElementCount( 1 ) ), pListElement->size() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( volume._probeBase * shaderslot::kLightProbeFloat4Count + LightProbeElementBuilderTestAccess::computeRealtimeElementCount( 1 ) ), pListElement->_listElement.size() );
     const float4 expected = LTCTable::getElement( LTCTable::kFloat4Count - 1u );
-    SW_EXPECT_NEAR( expected._x, ( *pListElement )[LTCTable::kFloat4Count - 1u]._x, 0.0f );
-    SW_EXPECT_NEAR( expected._w, ( *pListElement )[LTCTable::kFloat4Count - 1u]._w, 0.0f );
+    SW_EXPECT_NEAR( expected._x, pListElement->_listElement[LTCTable::kFloat4Count - 1u]._x, 0.0f );
+    SW_EXPECT_NEAR( expected._w, pListElement->_listElement[LTCTable::kFloat4Count - 1u]._w, 0.0f );
 }
 
 /** @brief [RectLightTest] 면광원이 있는 씬만 표를 붙이고, 원소는 binding_slots.hlsli 8 절 배치(경계 구 = 반경 + 반 대각선, 반 크기, 양면, 표 자리)다 */
@@ -155,7 +155,7 @@ SW_TEST_CASE( RectLightTest, CollectWritesTheRectElementAndTheTable )
     SW_EXPECT_NEAR( 0.0f, light._params._w, 0.0f );                                                                                               // 표가 묶음 첫 자리다
     SW_EXPECT_NEAR( 0.0f, light._extra.dot( float4{ light._directionType._x, light._directionType._y, light._directionType._z, 0.0f } ), 1e-5f ); // 너비 축 ⟂ 노멀
     SW_REQUIRE_NOT_NULL( builder.getElements() );
-    SW_EXPECT_TRUE( builder.getElements()->size() >= LTCTable::kFloat4Count );
+    SW_EXPECT_TRUE( builder.getElements()->_listElement.size() >= LTCTable::kFloat4Count );
 }
 
 /** @brief [RectLightTest] 변 무게는 θ / sin θ / 2π 이고 θ → 0 의 이음(테일러)이 끊기지 않는다. 구 근사는 반구 전체에서 1, 머리 위 작은 광원에서 그 길이다 */

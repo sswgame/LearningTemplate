@@ -139,6 +139,26 @@ namespace sw
                     return _triangleCount == 0 ? 0.0f : static_cast<float32>( MathUtil::sqrt( _doubleArea / static_cast<float64>( _triangleCount ) * kEdgeSquaredPerDoubleArea ) );
                 }
             };
+
+            /** @brief @p listPoint 의 원소마다 @p getPosition 이 낸 자리의 경계입니다(`MeshBounds::compute` 둘의 몸통). */
+            template <typename TPoint, typename TGetPosition>
+            static MeshBounds computeBounds( const vector<TPoint>& listPoint, TGetPosition&& getPosition )
+            {
+                if ( listPoint.empty() )
+                    return MeshBounds{};
+                AABB box = AABB::empty();
+                for ( const TPoint& point : listPoint )
+                {
+                    box = box.unionWith( getPosition( point ) );
+                }
+                const float3 center           = box.getCenter();
+                float32      maxLengthSquared = 0.0f;
+                for ( const TPoint& point : listPoint )
+                {
+                    maxLengthSquared = MathUtil::max( maxLengthSquared, ( getPosition( point ) - center ).getLengthSquared() );
+                }
+                return MeshBounds{ center, box._min, box._max, MathUtil::sqrt( maxLengthSquared ) };
+            }
         };
     } // namespace
 
@@ -146,20 +166,14 @@ namespace sw
 
     MeshBounds MeshBounds::compute( const vector<MeshVertex>& listVertex )
     {
-        if ( listVertex.empty() )
-            return MeshBounds{};
-        AABB box = AABB::empty();
-        for ( const MeshVertex& vertex : listVertex )
-        {
-            box = box.unionWith( vertex.getPosition() );
-        }
-        const float3 center           = box.getCenter();
-        float32      maxLengthSquared = 0.0f;
-        for ( const MeshVertex& vertex : listVertex )
-        {
-            maxLengthSquared = MathUtil::max( maxLengthSquared, ( vertex.getPosition() - center ).getLengthSquared() );
-        }
-        return MeshBounds{ center, box._min, box._max, MathUtil::sqrt( maxLengthSquared ) };
+        return MeshInternal::computeBounds( listVertex, []( const MeshVertex& vertex )
+        { return vertex.getPosition(); } );
+    }
+
+    MeshBounds MeshBounds::compute( const vector<float3>& listPosition, const float4x4& positionToMesh )
+    {
+        return MeshInternal::computeBounds( listPosition, [&positionToMesh]( const float3& position )
+        { return float3::transform( position, positionToMesh ); } );
     }
 
     MeshWeldTable MeshWeldTable::make( const vector<MeshVertex>& listVertex, const vector<MeshMorphTarget>& listMorphTarget )
@@ -381,7 +395,7 @@ namespace sw
     void Mesh::DynamicGeometry::start( const vector<MeshVertex>& listVertex, const MeshBounds& bounds )
     {
         _job       = make_unique<UpdateJob>();
-        _pVertices = sw::make_shared<MeshDynamicVertices>( MeshDynamicVertices{ listVertex, bounds } );
+        _pVertices = sw::make_shared<MeshDynamicVertices>( MeshDynamicVertices{ listVertex, bounds, {}, {} } );
         _bActive   = SW_TRUE;
     }
 
@@ -406,14 +420,13 @@ namespace sw
 
     void Mesh::DynamicGeometry::runUpdate()
     {
-        UpdateInput input = std::move( _job->_input ); // 채우는 함수가 쥔 입력을 여기서 함께 놓는다
-        if ( input._fill.isBound() )
-            input._fill( input._listVertex );
-        SW_ASSERT( input._listVertex.size() == input._vertexCount ); // 정점 풀의 구간이 이 수다
+        UpdateInput input = std::move( _job->_input );
         if ( input._bComputeTangents == SW_TRUE )
             MeshTangentBuilder::computeTangentsAndReuseOrder( input._listVertex, *input._pListIndex, _listVertexOrder );
-        const MeshBounds bounds = MeshBounds::compute( input._listVertex );
-        _pVertices              = sw::make_shared<MeshDynamicVertices>( MeshDynamicVertices{ std::move( input._listVertex ), bounds } );
+        // 경계만은 CPU 가 구한다 — 게임 스레드의 컬링 · LOD · 레이 피킹이 같은 프레임에 읽는다(`Mesh::setDynamicPositions`).
+        const bool       bSource = input._listSourcePosition.empty() == false;
+        const MeshBounds bounds  = bSource ? MeshBounds::compute( input._listSourcePosition, input._sourceToMesh ) : MeshBounds::compute( input._listVertex );
+        _pVertices               = sw::make_shared<MeshDynamicVertices>( MeshDynamicVertices{ std::move( input._listVertex ), bounds, std::move( input._listSourcePosition ), input._sourceToMesh } );
         _job->_bRunning.store( SW_FALSE, std::memory_order_release ); // 맨 끝이다. 이 뒤로 메시를 만지지 않는다
     }
 
@@ -477,10 +490,22 @@ namespace sw
         return _pMesh != nullptr ? _pMesh->_cpuVertices.getVertices() : s_listEmpty;
     }
 
-    const vector<MeshVertex>& Mesh::CPUView::getCurrentVertices() const
+    const vector<MeshVertex>& Mesh::CPUView::getCurrentVertices( vector<MeshVertex>& scratch ) const
     {
-        const bool bDynamic = _pMesh != nullptr && _pMesh->getDynamicVertices() != nullptr;
-        return bDynamic ? _pMesh->getDynamicVertices()->_listVertex : getVertices();
+        const MeshDynamicVertices* const pDynamic = _pMesh != nullptr ? _pMesh->getDynamicVertices().get() : nullptr;
+        if ( pDynamic == nullptr )
+            return getVertices();
+        if ( pDynamic->hasSourcePositions() == false )
+            return pDynamic->_listVertex;
+        scratch = getVertices();
+        for ( size_t index = 0; index < scratch.size(); ++index )
+        {
+            const float3 position          = pDynamic->getVertexPosition( index );
+            scratch[index]._arrPosition[0] = position._x;
+            scratch[index]._arrPosition[1] = position._y;
+            scratch[index]._arrPosition[2] = position._z;
+        }
+        return scratch;
     }
 
     const vector<MeshVertex>& Mesh::CPUView::getLODVertices() const
@@ -591,16 +616,17 @@ namespace sw
             return true;
         }
         const uint8 bComputeTangents = _bGPUNormalRebuild == SW_FALSE ? SW_TRUE : SW_FALSE;
-        _dynamic.launchUpdate( DynamicGeometry::UpdateInput{ std::move( listVertex ), {}, &_listIndex, getVertexCount(), bComputeTangents } );
+        _dynamic.launchUpdate( DynamicGeometry::UpdateInput{ std::move( listVertex ), {}, {}, &_listIndex, bComputeTangents } );
         return true;
     }
 
-    bool Mesh::setDynamicVertices( uint32 vertexCount, const Delegate<void( vector<MeshVertex>& )>& fill )
+    bool Mesh::setDynamicPositions( vector<float3>&& listPosition, const float4x4& positionToMesh )
     {
-        if ( isDynamic() == false || vertexCount != getVertexCount() )
+        // 노멀을 GPU 가 구하지 않는 동적 메시는 정점 풀의 정점을 그대로 그린다 — 위치만 받으면 옛 모양이 그려진다.
+        const bool bRefused = isGPUNormalRebuild() == false || listPosition.empty() || getVertexCount() % listPosition.size() != 0;
+        if ( bRefused )
             return false;
-        const uint8 bComputeTangents = _bGPUNormalRebuild == SW_FALSE ? SW_TRUE : SW_FALSE;
-        _dynamic.launchUpdate( DynamicGeometry::UpdateInput{ {}, fill, &_listIndex, vertexCount, bComputeTangents } );
+        _dynamic.launchUpdate( DynamicGeometry::UpdateInput{ {}, std::move( listPosition ), positionToMesh, &_listIndex, SW_FALSE } );
         return true;
     }
 

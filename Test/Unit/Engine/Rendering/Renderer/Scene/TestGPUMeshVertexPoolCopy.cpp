@@ -266,6 +266,33 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, DynamicMeshOverwritesItsSpan )
 }
 
 /**
+ * @brief [GPUMeshVertexPoolCopyTest] 위치만 받은 동적 메시는 정점 풀에 첫 기하를 한 번 올리고, 뒤 갱신은 바이트 없이 벌만 바꿔 배치 표의 경계를 다시 올리게 한다
+ * @details 변이: 갱신마다 정점을 올리면 갱신 수가 늘고, 벌만 바꾼 것을 알리지 않으면 셋째 호출이 false 라 컬링이 옛 경계를 쓴다.
+ */
+SW_TEST_CASE( GPUMeshVertexPoolCopyTest, PositionUpdatesDoNotUploadVertices )
+{
+    test::FakeRHIDevice    device;
+    const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+    mesh->enableGPUNormalRebuild();
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( vector<MeshVertex>( 6 ) ) );
+    SW_REQUIRE_TRUE( mesh->setDynamicPositions( vector<float3>( 3 ), float4x4::Identity ) ); // 처음 올리기 전에 이미 위치만 든 벌이다
+
+    GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
+    SW_REQUIRE_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
+    const uint32           afterPlace = device._bufferUpdateCount;
+    vector<GPUDynamicMesh> listDynamic{ GPUDynamicMesh{ mesh.get(), mesh->getDynamicVertices() } };
+    SW_EXPECT_TRUE( pool.uploadDynamicVertices( device, listDynamic ) );
+    SW_EXPECT_EQUAL( afterPlace + 1u, device._bufferUpdateCount );
+
+    SW_REQUIRE_TRUE( mesh->setDynamicPositions( vector<float3>( 3, float3{ 1.0f, 2.0f, 3.0f } ), float4x4::Identity ) );
+    listDynamic[0]._pVertices = mesh->getDynamicVertices();
+    SW_EXPECT_TRUE( pool.uploadDynamicVertices( device, listDynamic ) );
+    SW_EXPECT_FALSE( pool.uploadDynamicVertices( device, listDynamic ) ); // 같은 벌
+    SW_EXPECT_EQUAL( afterPlace + 1u, device._bufferUpdateCount );
+    pool.release( &device );
+}
+
+/**
  * @brief [GPUMeshVertexPoolCopyTest] 바뀐 동적 메시 여럿은 갱신 한 번에 올라가고, 구간마다의 바이트는 그 메시를 직렬로 한 번에 쓴 스트림과 같다
  * @details 가운데 메시는 채우기 구간 둘로 나뉜다. 변이: 메시 블록의 시작 · 구간의 첫 정점 · 속성 구간의 시작 가운데 하나를 빠뜨리면 바이트가 어긋나고, 메시마다 올리면 갱신 수가 셋이다.
  *          `Busy` 를 보지 않고 올린 벌로 적으면 빈 구간의 자리가 남아 둘째 묶음의 단언이 진다.
@@ -342,7 +369,8 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, DynamicMeshKeepsItsFirstGeometry )
     listVertex[0].setPosition( float3{ 1.0f, 0.0f, 0.0f } );
     SW_REQUIRE_TRUE( mesh->setDynamicVertices( std::move( listVertex ) ) );
     SW_EXPECT_NEAR( 0.0f, mesh->getCPUView().getVertices()[0]._arrPosition[0], 1.0e-6f );
-    SW_EXPECT_NEAR( 1.0f, mesh->getCPUView().getCurrentVertices()[0]._arrPosition[0], 1.0e-6f );
+    vector<MeshVertex> listScratch;
+    SW_EXPECT_NEAR( 1.0f, mesh->getCPUView().getCurrentVertices( listScratch )[0]._arrPosition[0], 1.0e-6f );
 
     SW_EXPECT_LOG( "Mesh.DynamicMeshRefusesChange" );
     const IdentityToken contentID = mesh->getContentID();

@@ -92,7 +92,8 @@ namespace sw
          * @brief 풀에 든 동적 메시의 이번 벌을 그 구간에 덮어 올립니다. `update` 바로 뒤에 부릅니다(동적 메시의 구간은 여기서만 채운다).
          * @details 같은 버퍼에 이미 올린 벌이면 올리지 않는다. 앞 프레임이 읽는 구간을 덮는 순서는 인스턴스 버퍼와 같은 그래픽스 큐 순서가 지킨다
          *          (`fillBufferRegions`). 바뀐 벌을 모두 한 번에 올리며 바이트는 워커가 업로드 메모리에 바로 쓴다. `Busy` 면 다음 프레임에 다시 올리고, 새 구간에 처음 올리는 것이 `Busy` 면 자리를 놓는다.
-         * @return 올렸거나 자리를 놓았으면 true 입니다 — 배치 표의 경계 · 자리를 다시 올려야 합니다.
+         *          원천 위치만 든 벌(`Mesh::setDynamicPositions`)은 구간이 새것일 때 첫 기하(UV · 색)만 올리고, 그 뒤로는 바이트를 올리지 않는다 — 위치는 모프 컴퓨트가 편다.
+         * @return 벌을 바꿨거나 자리를 놓았으면 true 입니다 — 배치 표의 경계 · 자리를 다시 올려야 합니다.
          */
         bool uploadDynamicVertices( IRHIDevice& device, const vector<GPUDynamicMesh>& listDynamicMesh );
 
@@ -144,10 +145,11 @@ namespace sw
         /// @brief 동적 메시 하나의 채울 정점 범위 [`_begin`, `_end`) 입니다(`uploadDynamicVertices`). 구간끼리 쓰는 칸이 겹치지 않는다.
         struct DynamicFillChunk
         {
-            const GPUDynamicMesh* _pDynamicMesh{ nullptr };
-            uint32                _blockOffset{ 0 }; ///< 업로드 메모리에서 이 메시의 블록([위치 구간][속성 구간])이 시작하는 바이트
-            uint32                _begin{ 0 };
-            uint32                _end{ 0 };
+            const GPUDynamicMesh*     _pDynamicMesh{ nullptr };
+            const vector<MeshVertex>* _pListVertex{ nullptr }; ///< 올릴 정점 — 스냅샷이 붙든 벌이거나, 원천 위치만 든 벌이면 메시의 첫 기하
+            uint32                    _blockOffset{ 0 };       ///< 업로드 메모리에서 이 메시의 블록([위치 구간][속성 구간])이 시작하는 바이트
+            uint32                    _begin{ 0 };
+            uint32                    _end{ 0 };
         };
 
         /// @brief 처음 만드는 풀의 최소 용량(정점 수)입니다. 작은 씬에서 메시 하나 들어올 때마다 다시 채우지 않게 합니다.

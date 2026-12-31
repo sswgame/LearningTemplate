@@ -382,7 +382,7 @@ namespace sw
         PROPERTY( Min = 2, Max = 8 )
         uint32 _levelCount{};
 
-        /** @brief 거친 단계의 텍셀 하나를 만드는 GGX 중요도 표본 수입니다(`ReflectionProbeAsset::filterRoughnessLevels`). */
+        /** @brief 거친 단계의 텍셀 하나를 만드는 GGX 중요도 표본 수입니다(거르기 컴퓨트 reflection_filter.hlsl 이 쓴다). */
         PROPERTY( Min = 1 )
         uint32 _filterSampleCount{};
 

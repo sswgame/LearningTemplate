@@ -24,6 +24,7 @@ namespace sw
     SW_COMPUTE_SHADER( VFXMeshInstanceShader );
     SW_COMPUTE_SHADER( SceneVoxelizeShader );
     SW_COMPUTE_SHADER( ProbeUpdateShader );
+    SW_COMPUTE_SHADER( ReflectionFilterShader );
     SW_COMPUTE_SHADER( CanvasMarkerShader );
     SW_COMPUTE_SHADER( DeferredTileClassifyShader );
     SW_COMPUTE_SHADER( GPUNanCheckShader );

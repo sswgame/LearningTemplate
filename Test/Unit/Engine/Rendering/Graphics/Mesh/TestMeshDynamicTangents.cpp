@@ -130,15 +130,16 @@ SW_TEST_CASE( MeshDynamicTangentsTest, WeldsThatAppearAndLeaveAreFollowed )
     {
         SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, Grid::makeBent( phase ).makeTriangleList( 1 ) ) );
     }
-    SW_EXPECT_FALSE( mesh->getCPUView().getCurrentVertices()[0].isOnSeam() );
+    vector<MeshVertex> listScratch;
+    SW_EXPECT_FALSE( mesh->getCPUView().getCurrentVertices( listScratch )[0].isOnSeam() );
 
     // 떨어진 두 입자가 한 자리에 온다 — 노멀 · UV 가 다른 정점이 한 위치에 모여 그 정점들이 이음매가 된다.
     Grid touching                              = Grid::makeBent( 2.0f );
     touching._listPosition[Grid::kFarParticle] = touching._listPosition[Grid::kFirstParticle];
     SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, touching.makeTriangleList( 1 ) ) );
-    SW_EXPECT_TRUE( mesh->getCPUView().getCurrentVertices()[0].isOnSeam() );
+    SW_EXPECT_TRUE( mesh->getCPUView().getCurrentVertices( listScratch )[0].isOnSeam() );
     SW_EXPECT_TRUE( updateMatchesFullTangents( *mesh, Grid::makeBent( 2.5f ).makeTriangleList( 1 ) ) );
-    SW_EXPECT_FALSE( mesh->getCPUView().getCurrentVertices()[0].isOnSeam() );
+    SW_EXPECT_FALSE( mesh->getCPUView().getCurrentVertices( listScratch )[0].isOnSeam() );
 
     // 위치 · 노멀 · UV 가 모두 같아진다 — 두 입자의 정점이 한 묶음으로 더해진다.
     Grid merged                              = Grid::makeBent( 3.0f );
@@ -182,7 +183,7 @@ SW_TEST_CASE( MeshDynamicTangentsTest, IndexedTopologyIsKeptAcrossUpdates )
 }
 
 /**
- * @brief [MeshDynamicTangentsTest] 여러 메시의 갱신을 읽지 않고 잇달아 넘겨도 정점 · 경계가 그 자리에서 구한 값과 비트까지 같다. 정점을 워커가 만드는 갱신도 같다
+ * @brief [MeshDynamicTangentsTest] 여러 메시의 갱신을 읽지 않고 잇달아 넘겨도 정점 · 경계가 그 자리에서 구한 값과 비트까지 같다
  * @details 변이: 읽는 함수가 기다리지 않으면 앞 갱신의 벌을 읽고, 다음 갱신 · 소멸이 기다리지 않으면 도는 계산의 정점 순서를 함께 고친다.
  */
 SW_TEST_CASE( MeshDynamicTangentsTest, LaunchedUpdatesMatchInlineResults )
@@ -199,25 +200,11 @@ SW_TEST_CASE( MeshDynamicTangentsTest, LaunchedUpdatesMatchInlineResults )
         listMesh.push_back( Mesh::create( MeshCPUAccess::Keep ) );
         SW_REQUIRE_TRUE( listMesh.back()->setDynamicVertices( Grid::makeBent( computePhase( meshIndex, 0 ) ).makeTriangleList( 2 ) ) );
     }
-    const uint32 vertexCount = listMesh[0]->getVertexCount();
-    SW_EXPECT_FALSE( listMesh[0]->setDynamicVertices( vertexCount + 3u, []( vector<MeshVertex>& ) {} ) ); // 수가 다르다
-    SW_EXPECT_FALSE( Mesh::create( MeshCPUAccess::Keep )->setDynamicVertices( vertexCount, []( vector<MeshVertex>& ) {} ) ); // 아직 동적이 아니다
     for ( uint32 frame = 1; frame < kFrameCount; ++frame )
     {
         for ( uint32 meshIndex = 0; meshIndex < kMeshCount; ++meshIndex )
         {
-            const float32 phase = computePhase( meshIndex, frame );
-            bool          bAccepted = false;
-            if ( meshIndex % 2 == 0 )
-            {
-                bAccepted = listMesh[meshIndex]->setDynamicVertices( Grid::makeBent( phase ).makeTriangleList( 2 ) );
-            }
-            else
-            {
-                bAccepted = listMesh[meshIndex]->setDynamicVertices( vertexCount, [phase]( vector<MeshVertex>& outListVertex )
-                { outListVertex = Grid::makeBent( phase ).makeTriangleList( 2 ); } );
-            }
-            SW_REQUIRE_TRUE( bAccepted );
+            SW_REQUIRE_TRUE( listMesh[meshIndex]->setDynamicVertices( Grid::makeBent( computePhase( meshIndex, frame ) ).makeTriangleList( 2 ) ) );
         }
     }
     uint32 mismatchCount = 0;
@@ -243,6 +230,28 @@ SW_TEST_CASE( MeshDynamicTangentsTest, LaunchedUpdatesMatchInlineResults )
         SW_EXPECT_TRUE( mesh->setDynamicVertices( Grid::makeBent( 9.0f ).makeTriangleList( 2 ) ) );
     }
     listMesh.clear(); // 띄운 채 소멸한다 — 소멸이 기다린다
+}
+
+/**
+ * @brief [MeshDynamicTangentsTest] 위치만으로 하는 갱신은 노멀을 GPU 가 구하는 동적 메시만, 정점 수가 위치 수의 배수일 때만 받는다. 거절하면 벌은 그대로다
+ * @details 변이: 노멀 재계산을 묻지 않으면 정점 풀의 옛 정점을 그대로 그리는 메시가 위치만 받아 멈춘 모양으로 그려진다.
+ */
+SW_TEST_CASE( MeshDynamicTangentsTest, PositionUpdateNeedsGPUNormalRebuild )
+{
+    const shared_ptr<Mesh> plain = Mesh::create( MeshCPUAccess::Keep );
+    SW_REQUIRE_TRUE( plain->setDynamicVertices( vector<MeshVertex>( 6 ) ) );
+    SW_EXPECT_FALSE( plain->setDynamicPositions( vector<float3>( 3 ), float4x4::Identity ) );
+
+    const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+    mesh->enableGPUNormalRebuild();
+    SW_EXPECT_FALSE( mesh->setDynamicPositions( vector<float3>( 3 ), float4x4::Identity ) ); // 아직 동적이 아니다
+    SW_REQUIRE_TRUE( mesh->setDynamicVertices( vector<MeshVertex>( 6 ) ) );
+    const shared_ptr<const MeshDynamicVertices> pFirst = mesh->getDynamicVertices();
+    SW_EXPECT_FALSE( mesh->setDynamicPositions( vector<float3>{}, float4x4::Identity ) );
+    SW_EXPECT_FALSE( mesh->setDynamicPositions( vector<float3>( 4 ), float4x4::Identity ) );
+    SW_EXPECT_TRUE( mesh->getDynamicVertices() == pFirst );
+    SW_EXPECT_TRUE( mesh->setDynamicPositions( vector<float3>( 3 ), float4x4::Identity ) );
+    SW_EXPECT_TRUE( mesh->getDynamicVertices() != pFirst );
 }
 
 SW_TEST_FILE_END()

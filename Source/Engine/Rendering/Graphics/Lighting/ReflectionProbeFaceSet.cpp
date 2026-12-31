@@ -49,7 +49,7 @@ namespace sw
         return faceSet;
     }
 
-    expected<void> ReflectionProbeFaceSet::makeProbeData( ReflectionProbeAsset& outData ) const
+    expected<void> ReflectionProbeFaceSet::makeProbeData( ReflectionProbeAsset& outData, ReflectionFilterMode mode ) const
     {
         outData.clear();
         ReflectionProbeAsset::Face arrFace[ReflectionProbeAsset::kFaceCount];
@@ -76,6 +76,6 @@ namespace sw
                 }
             }
         }
-        return ReflectionProbeAsset::makeFromFaces( _capturePosition, arrFace, _resolution, kProbeFaceLevelCount, _sampleCount, _mipCount, outData );
+        return ReflectionProbeAsset::makeFromFaces( _capturePosition, arrFace, _resolution, kProbeFaceLevelCount, _sampleCount, _mipCount, outData, mode );
     }
 } // namespace sw

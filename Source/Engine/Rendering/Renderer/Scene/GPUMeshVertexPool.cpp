@@ -294,43 +294,53 @@ namespace sw
         _listScratchDynamicChunk.clear();
         const uint32 attributeStride = constant::render::MeshVertexTable::getMeshAttributeStride( _format );
         uint32       filledBytes     = 0;
+        bool         bChanged        = false;
         for ( const GPUDynamicMesh& dynamicMesh : listDynamicMesh )
         {
             const Entry* const pEntry = _spans.find( dynamicMesh._pMesh->getContentID() );
             if ( pEntry == nullptr || pEntry->isPlaced() == false )
                 continue; // 다른 형식의 풀이 담거나 자리를 받지 못했다
-            if ( hasUploadedVertices( *pEntry ) && pEntry->_payload._pUploaded == dynamicMesh._pVertices )
+            const bool bUploadedBefore = hasUploadedVertices( *pEntry );
+            if ( bUploadedBefore && pEntry->_payload._pUploaded == dynamicMesh._pVertices )
                 continue;
-            const uint32 count = static_cast<uint32>( dynamicMesh._pVertices->_listVertex.size() );
-            const uint32 base  = pEntry->_arrBase[kVertexSpan];
+            // 원천 위치만 든 벌은 여기에 정점을 올리지 않는다 — 위치 · 노멀은 모프 결과에서 읽고, 스트림에서 읽는 UV · 색은 첫 기하 그대로다. 구간이 새것이면 그 첫 기하를 채운다.
+            const bool bSource = dynamicMesh._pVertices->hasSourcePositions();
+            if ( bUploadedBefore && bSource )
+            {
+                _spans.get( dynamicMesh._pMesh->getContentID() )._payload._pUploaded = dynamicMesh._pVertices;
+                bChanged                                                             = true; // 배치 표의 경계가 바뀐다
+                continue;
+            }
+            const vector<MeshVertex>& listVertex = bSource ? dynamicMesh._pMesh->getCPUView().getVertices() : dynamicMesh._pVertices->_listVertex;
+            const uint32              count      = static_cast<uint32>( listVertex.size() );
+            const uint32              base       = pEntry->_arrBase[kVertexSpan];
             SW_ASSERT( count == pEntry->_arrCount[kVertexSpan] ); // `Mesh::setDynamicVertices` 가 수를 지킨다
             const uint32 positionBytes = RHIMeshVertexStreams::computeAttributeOffset( count );
             RHIBufferCopyRegion::append( _listScratchDynamicRegion, RHIBufferCopyRegion{ filledBytes, base * constant::render::kMeshPositionStride, positionBytes } );
             RHIBufferCopyRegion::append( _listScratchDynamicRegion, RHIBufferCopyRegion{ filledBytes + positionBytes, getAttributeOffset() + base * attributeStride, count * attributeStride } );
             for ( uint32 begin = 0; begin < count; begin += kPoolFillChunkVertices )
             {
-                _listScratchDynamicChunk.push_back( DynamicFillChunk{ &dynamicMesh, filledBytes, begin, MathUtil::min( count, begin + kPoolFillChunkVertices ) } );
+                _listScratchDynamicChunk.push_back( DynamicFillChunk{ &dynamicMesh, &listVertex, filledBytes, begin, MathUtil::min( count, begin + kPoolFillChunkVertices ) } );
             }
             filledBytes += RHIMeshVertexStreams::computeBufferBytes( _format, count );
         }
         if ( _listScratchDynamicChunk.empty() )
-            return false;
+            return bChanged;
 
         const MeshVertexFormat       format = _format;
         const span<DynamicFillChunk> listChunk{ _listScratchDynamicChunk };
         const RHIBufferFillDelegate  fill   = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [format, listChunk]( void* pDestination )
         {
             uint8* const pByte = static_cast<uint8*>( pDestination );
-            // 읽는 것: 스냅샷이 붙든 정점 벌. 쓰는 것: 그 메시 블록에서 구간의 제 위치 · 속성 칸. 공유 쓰기는 없다.
+            // 읽는 것: 스냅샷이 붙든 정점 벌 · 바뀌지 않는 첫 기하. 쓰는 것: 그 메시 블록에서 구간의 제 위치 · 속성 칸. 공유 쓰기는 없다.
             EngineThreadAccess::parallelFor( listChunk, ParallelSchedule::byCost(), [format, pByte]( uint32, DynamicFillChunk& chunk )
             {
-                const vector<MeshVertex>& listVertex = chunk._pDynamicMesh->_pVertices->_listVertex;
+                const vector<MeshVertex>& listVertex = *chunk._pListVertex;
                 RHIMeshVertexStreams::write( format, listVertex.data() + chunk._begin, chunk._end - chunk._begin, chunk._begin, static_cast<uint32>( listVertex.size() ), pByte + chunk._blockOffset );
             } );
         } );
         const RHISubmitResult        result = device.fillBufferRegions( _vertexBuffer._buffer, _listScratchDynamicRegion.data(), static_cast<uint32>( _listScratchDynamicRegion.size() ), fill );
 
-        bool bChanged = false;
         for ( const DynamicFillChunk& chunk : _listScratchDynamicChunk )
         {
             if ( chunk._begin != 0 )

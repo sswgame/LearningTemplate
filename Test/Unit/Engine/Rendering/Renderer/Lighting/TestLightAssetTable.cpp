@@ -93,16 +93,16 @@ SW_TEST_CASE( LightAssetTableTest, ProfileArrivesFromAWorkerWithTheSameElements 
 
     SW_EXPECT_EQUAL( 0, collectProfile( builder, path ) );
     SW_EXPECT_EQUAL( 0u, builder.countLoadingProfiles() );
-    const shared_ptr<const vector<float4>> pListElement = builder.getElements();
+    const shared_ptr<const LightProbeElements> pListElement = builder.getElements();
     SW_REQUIRE_NOT_NULL( pListElement );
 
     const shared_ptr<const IESProfile> profile = SharedAssetCache<IESProfile>::load( path.view() ).snapshot();
     SW_REQUIRE_NOT_NULL( profile.get() );
     SW_REQUIRE_EQUAL( static_cast<size_t>( IESProfile::kBakedFloat4Count ) * 4u, profile->_listBakedValue.size() );
-    SW_REQUIRE_TRUE( pListElement->size() >= IESProfile::kBakedFloat4Count );
+    SW_REQUIRE_TRUE( pListElement->_listElement.size() >= IESProfile::kBakedFloat4Count );
     for ( uint32 index = 0; index < IESProfile::kBakedFloat4Count; ++index )
     {
-        const float4& element = ( *pListElement )[index];
+        const float4& element = pListElement->_listElement[index];
         SW_EXPECT_NEAR( profile->_listBakedValue[index * 4u], element._x, 0.0f );
         SW_EXPECT_NEAR( profile->_listBakedValue[index * 4u + 3u], element._w, 0.0f );
     }
