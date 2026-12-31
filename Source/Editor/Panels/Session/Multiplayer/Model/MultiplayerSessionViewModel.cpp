@@ -78,7 +78,10 @@ namespace sw::editor
                 return DevCommandReply::ok( "multiplayer session stopping (done when Editor.NetPlayStopping is 0)" );
             }
 
-            /** @brief `netplay.wait <클라이언트 수> [<초>]`: 그만큼 붙을 때까지 이 프레임을 붙잡습니다(자동화 시나리오용. 시나리오는 프레임 단위라 기동 시간을 모른다). */
+            /**
+             * @brief `netplay.wait <클라이언트 수> [<초>]`: 그만큼 접속해 서버의 월드에 들어올 때까지 이 프레임을 붙잡습니다(자동화 시나리오용. 시나리오는 프레임 단위라 기동 시간을 모른다).
+             * @details 접속만 기다리면 서버가 첫 씬을 읽는 중에 다음 명령이 서버에 물어 졌다. 월드에 들어왔으면 서버 씬이 섰고 클라이언트도 그 씬이다.
+             */
             static DevCommandResult runWait( const vector<string>& listArgument )
             {
                 int32      clientCount             = 0;
@@ -91,8 +94,9 @@ namespace sw::editor
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "no multiplayer session is running" );
                 pSession->updateUntil( Duration::fromSeconds( seconds ), [&]
-                { return pSession->getConnectedClientCount() >= clientCount; } );
-                return DevCommandReply::okOrFailureFormat( pSession->getConnectedClientCount() >= clientCount, "netplay connected clients %# of %#", pSession->getConnectedClientCount(), clientCount ); // 시한 초과
+                { return pSession->getReadyClientCount() >= clientCount; } );
+                return DevCommandReply::okOrFailureFormat( pSession->getReadyClientCount() >= clientCount, "netplay clients in the server world %# of %# (connected %#)", pSession->getReadyClientCount(), clientCount,
+                                                           pSession->getConnectedClientCount() ); // 시한 초과
             }
 
             /** @brief `netplay.server <명령>` — 서버 표준 입력에 한 줄을 보냅니다(`pause` · `step 3` · `resume` · 서버 개발 명령). */
@@ -125,7 +129,7 @@ namespace sw::editor
                     &MultiplayerSessionViewModelInternal::runStart );
     SW_DEV_COMMAND( NetPlayStop, "netplay.stop", "netplay.stop", "Stop every process of the multi-process play session and merge their traces",
                     &MultiplayerSessionViewModelInternal::runStop );
-    SW_DEV_COMMAND( NetPlayWait, "netplay.wait", "netplay.wait <clients> [<seconds>]", "Block until that many clients of the multiplayer session connected",
+    SW_DEV_COMMAND( NetPlayWait, "netplay.wait", "netplay.wait <clients> [<seconds>]", "Block until that many clients connected and entered the session server's world",
                     &MultiplayerSessionViewModelInternal::runWait );
     SW_DEV_COMMAND( NetPlayServer, "netplay.server", "netplay.server <command...>", "Send a console line (pause, step N, resume, dev commands) to the session's server",
                     &MultiplayerSessionViewModelInternal::runServer );

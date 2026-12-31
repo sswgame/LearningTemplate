@@ -1,12 +1,14 @@
 /**
  * @file TestEditorNetPlaySessionStart.cpp
- * @brief 멀티 프로세스 재생 세션의 시작 거절(플레이어 수 상한)과 실패한 시작이 디버그 채널을 내놓는지 봅니다(nogpu — 자식 프로세스는 띄우지 않는다).
+ * @brief 멀티 프로세스 재생 세션의 시작 거절(플레이어 수 상한), 실패한 시작이 디버그 채널을 내놓는지, 클라이언트 줄로 옮기는 준비 상태를 봅니다(nogpu — 자식 프로세스는 띄우지 않는다).
  */
 #include "pch.h"
 
 #include "Core/File/ProcessRoots.h"
 
 #include "Editor/Base/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
+
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -64,6 +66,27 @@ SW_TEST_CASE( EditorNetPlaySessionStartTest, FailedStartReleasesTheDebugChannel 
     SW_EXPECT_FALSE( session.isRunning() );
     SW_EXPECT_EQUAL( uint16{ 0 }, session.getDebugChannelPort() );
     SW_EXPECT_TRUE( session.getDebugChannelToken().empty() );
+}
+
+/**
+ * @brief [EditorNetPlaySessionReadyTest] 결함: `netplay.wait` 가 접속만 기다려, 서버가 첫 씬을 읽기 전에 시나리오가 서버에 물었다(`editor.net_inspector` · `net_conditions`).
+ *        접속한 클라이언트는 서버의 월드에 들어온 줄까지 남겨야 준비된 것이고, 두 줄은 어느 쪽이 먼저여도 된다. 서버를 잃으면 둘 다 풀린다.
+ */
+SW_TEST_CASE( EditorNetPlaySessionReadyTest, ConnectedClientIsNotReadyUntilItEntersTheServerWorld )
+{
+    EditorNetPlayProcessStatus status;
+    status.applyClientLogID( SW_LOG_ID_NET_SESSION_CONNECTED );
+    SW_EXPECT_TRUE( status._bConnected );
+    SW_EXPECT_FALSE( status.isReady() );
+    status.applyClientLogID( SW_LOG_ID_NET_SESSION_WORLD_ENTERED );
+    SW_EXPECT_TRUE( status.isReady() );
+    status.applyClientLogID( SW_LOG_ID_NET_SESSION_LOST_SERVER );
+    SW_EXPECT_FALSE( status._bConnected );
+    SW_EXPECT_FALSE( status.isReady() );
+
+    status.applyClientLogID( SW_LOG_ID_NET_SESSION_WORLD_ENTERED );
+    status.applyClientLogID( SW_LOG_ID_NET_SESSION_CONNECTED );
+    SW_EXPECT_TRUE( status.isReady() );
 }
 
 SW_TEST_FILE_END()
