@@ -319,6 +319,7 @@ namespace sw
          * @details 순서: 렌더 스레드를 기다린다(`IEngineRenderer::waitRenderThreadIdle`) → VSync(`RHI::setVSync`) → 창 방식 · 크기(`GenericWindow::setDisplayMode`). 창 크기 통보는
          *          `Engine::onMainWindowResize` 로 가서 그곳이 스왑체인을 바꾼다 — 스왑체인을 바꾸는 길은 OS 리사이즈와 하나다.
          *          언리얼 `UGameUserSettings::ApplySettings` 가 Engine 모듈에서 해상도 · VSync 를 적용하는 자리다.
+         *          요청이 없어도 모니터가 바뀌었으면 해상도 선택지를 다시 읽는다(`UserSettingsEngineHandlers::refreshResolutions`).
          * @param pEngineRenderer 렌더 창구입니다. 없거나 장치가 서지 않았으면(헤드리스 · 렌더러 없는 구성) 요청을 버립니다.
          */
         void applyDisplayRequest( IEngineRenderer* pEngineRenderer, GenericWindow& window );

@@ -83,6 +83,11 @@ namespace sw
         const DisplaySettingsRequest& getDisplayRequest() const { return _displayRequest; }
         /** @brief 실행 중에 바뀐 화면 요청이 있으면 꺼내고 true 입니다(한 번만). */
         bool consumeDisplayRequest( DisplaySettingsRequest& outRequest );
+        /**
+         * @brief 모니터 세대가 바뀌었으면 주 모니터의 해상도를 다시 읽습니다(`display.resolutions` 의 선택지).
+         * @details 모드 열거는 모니터마다 수백 줄을 OS 에 묻는다. 호스트가 프레임마다 불러 기동 · 모니터 변경 때 치르고, 설정 화면을 여는 프레임은 읽어 둔 목록을 쓴다.
+         */
+        void refreshResolutions( const GenericWindow& window );
 
     private:
         [[nodiscard]] bool applyMouseSensitivity( const UserSettingApplyParams& context ) const;
@@ -108,7 +113,7 @@ namespace sw
         UserSettingsTargets    _targets;
         vector<InputMap*>      _listBindingInputMap; ///< 게임 맵 말고 키 바인딩 설정이 고칠 수 있는 맵(런타임 UI 맵 등)
         DisplaySettingsRequest _displayRequest;
-        vector<int2>           _listDisplayResolution; ///< 주 모니터의 해상도(`collectResolutions` 가 모니터가 바뀔 때만 읽는다)
+        vector<int2>           _listDisplayResolution; ///< 주 모니터의 해상도(`refreshResolutions` 가 모니터가 바뀔 때만 읽는다)
         uint32                 _resolutionGeneration;  ///< `_listDisplayResolution` 을 읽은 때의 `GenericWindow::getMonitorGeneration`
         uint8                  _bDisplayDirty     : 1;
         uint8                  _bResolutionProbed : 1;

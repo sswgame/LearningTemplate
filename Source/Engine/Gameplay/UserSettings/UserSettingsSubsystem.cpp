@@ -959,6 +959,7 @@ namespace sw
 
     void UserSettingsSubsystem::applyDisplayRequest( IEngineRenderer* pEngineRenderer, GenericWindow& window )
     {
+        _engineHandlers.refreshResolutions( window );
         DisplaySettingsRequest request;
         if ( _engineHandlers.consumeDisplayRequest( request ) == false )
             return;
