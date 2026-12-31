@@ -1312,96 +1312,9 @@ float3 SurfacePBR::computeEnvironmentSpecular( float normalDotView )
 }
 
 // ------------------------------------------------------------------------------
-// 표면 BRDF — 빛 하나의 응답과 앰비언트 · 반사 프로브의 가중을 내는 형식. 빛을 도는 고리(SurfaceBRDF::shadeLights)는 아래 한 벌이고,
-// 셰이딩 모델(SW_SHADING_MODEL_LAYERED — shading_model.hlsli)은 같은 이름 · 같은 멤버의 형식을 대신 둔다(코트 · 시엔 · 피부 · 비등방 · 박막 · 머리결 · 투과 엽).
-// 언리얼이 셰이딩 모델마다 BxDF 를 고르고 빛 고리는 하나인 것과 같은 자리다(기억에 의존한 비교). 기본은 금속도 · 거칠기 PBR 그대로다.
+// 표면 BRDF — 빛 하나의 응답과 앰비언트 · 반사 프로브의 가중을 내는 형식(SurfaceBRDF)은 shading_model.hlsli 하나이고, 빛을 도는 고리(SurfaceBRDF::shadeLights)는 아래 한 벌이다.
 // ------------------------------------------------------------------------------
-#if defined( SW_SHADING_MODEL_LAYERED )
-    #include "surface/shading_model.hlsli"
-#else
-/** @brief 기본 표면 BRDF — 금속도 · 거칠기 PBR(SurfacePBR). */
-struct SurfaceBRDF
-{
-    SurfacePBR _pbr;
-    float3     _normal; ///< 월드 노멀(정규화)
-    float3     _toView;
-    float      _normalDotView;
-    float      _occlusion;     ///< 방향 없는 가림(머티리얼 · SSAO) — 앰비언트 · 프로브 빛에만 곱한다(직접광은 그림자가 가린다). 기본 1
-    float      _bentOcclusion; ///< 굽은 노멀 원뿔의 가림(GTAO). 확산에는 _occlusion 과 곱하고, 반사는 원뿔 겹침으로 가린다. 기본 1
-    float3     _bentNormal;    ///< 가리지 않은 방향의 평균(GTAO). 간접 확산을 읽는 방향과 반사 가림의 가시 원뿔 축이다. 기본은 노멀
-
-    static SurfaceBRDF makePBR( float3 albedo, float3 worldPosition, float3 normal, float roughness, float metallic );
-    bool               receivesLight( float normalDotLight );                      // 이 N·L(자르지 않은 값)의 빛이 응답을 내는지
-    float3             evaluateLight( float3 toLight, float normalDotLight );      // 빛 하나의 응답(빛 색 · 감쇠 · 그림자를 곱하기 전)
-    float3             getAmbientDiffuseColor();                                   // 앰비언트 · 라이트 프로브가 곱하는 확산색
-    float3             computeEnvironmentSpecular();                               // 앰비언트 · 반사 프로브가 곱하는 반사 비율(바탕층)
-    float              getReflectionRoughness();                                   // 반사 프로브 단계를 고르는 거칠기(바탕층)
-    float3             getReflectionDirection();                                   // 반사 프로브를 읽는 방향(바탕층)
-    bool               hasCoatLayer();                                             // 둘째 반사층(클리어 코트)이 있는지 — 있으면 프로브를 코트 거칠기로 한 번 더 읽는다
-    float3             computeCoatEnvironmentSpecular();                           // 코트층의 반사 비율(코트 없으면 0)
-    float              getCoatReflectionRoughness();                               // 코트층의 반사 프로브 거칠기
-    float3             shadeLights( float3 worldPosition, uint receiverChannels ); // 모든 빛 — 아래 한 벌. receiverChannels 는 받는 쪽 조명 채널(LightCursor)
-};
-
-static SurfaceBRDF SurfaceBRDF::makePBR( float3 albedo, float3 worldPosition, float3 normal, float roughness, float metallic )
-{
-    SurfaceBRDF brdf;
-    brdf._pbr           = SurfacePBR::make( albedo, roughness, metallic );
-    brdf._normal        = normal;
-    brdf._toView        = View::computeToView( worldPosition );
-    brdf._normalDotView = max( saturate( dot( normal, brdf._toView ) ), 1e-4f );
-    brdf._occlusion     = 1.0f;
-    brdf._bentOcclusion = 1.0f;
-    brdf._bentNormal    = normal;
-    return brdf;
-}
-
-bool SurfaceBRDF::receivesLight( float normalDotLight )
-{
-    return normalDotLight > 0.0f;
-}
-
-float3 SurfaceBRDF::evaluateLight( float3 toLight, float normalDotLight )
-{
-    const float clampedNormalDotLight = saturate( normalDotLight );
-    return _pbr._diffuseColor * clampedNormalDotLight + _pbr.evaluateSpecular( _normal, _toView, toLight, clampedNormalDotLight, _normalDotView );
-}
-
-float3 SurfaceBRDF::getAmbientDiffuseColor()
-{
-    return _pbr._diffuseColor;
-}
-
-float3 SurfaceBRDF::computeEnvironmentSpecular()
-{
-    return _pbr.computeEnvironmentSpecular( _normalDotView );
-}
-
-float SurfaceBRDF::getReflectionRoughness()
-{
-    return _pbr._roughness;
-}
-
-float3 SurfaceBRDF::getReflectionDirection()
-{
-    return reflect( -_toView, _normal );
-}
-
-bool SurfaceBRDF::hasCoatLayer()
-{
-    return false;
-}
-
-float3 SurfaceBRDF::computeCoatEnvironmentSpecular()
-{
-    return float3( 0.0f, 0.0f, 0.0f );
-}
-
-float SurfaceBRDF::getCoatReflectionRoughness()
-{
-    return _pbr._roughness;
-}
-#endif
+#include "surface/shading_model.hlsli"
 
 /**
  * @brief 이 표면을 이 위치를 비추는 **모든 라이트**로 셰이딩합니다. 빛 하나의 응답은 표면 BRDF(기본 PBR 또는 셰이딩 모델)가 낸다.

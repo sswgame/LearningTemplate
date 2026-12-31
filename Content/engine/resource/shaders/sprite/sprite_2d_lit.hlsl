@@ -10,20 +10,10 @@
 
 SW_MATERIAL_BEGIN
 {
-    float4 _color;
-    float4 _uvRect;
-    float4 _swapFrom0; ///< 팔레트 교체: rgb 원본 색 · a 허용 거리
-    float4 _swapFrom1;
-    float4 _swapFrom2;
-    float4 _swapFrom3;
-    float4 _swapTo0; ///< rgb 바꿀 색 · a 가 0 이면 그 칸은 꺼짐
-    float4 _swapTo1;
-    float4 _swapTo2;
-    float4 _swapTo3;
-    uint   _albedoMap;
-    uint   _normalMap;
-    uint   _pointFilter;
-    float  _blurRadius; ///< 프레임 크기의 비율(0 = 끔)
+#include "sprite/sprite_material_params.hlsli"
+    uint  _normalMap;
+    uint  _pointFilter;
+    float _blurRadius; ///< 프레임 크기의 비율(0 = 끔)
 }
 SW_MATERIAL_END
 
