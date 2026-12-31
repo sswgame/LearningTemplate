@@ -391,6 +391,8 @@ namespace sw
         // ------------------------------------------------------------------------------
         /// @brief 모프 · 스킨 레스트 정점 하나의 원소(float4) 수입니다.
         inline constexpr uint32 kMorphFloat4PerVertex = SW_MORPH_FLOAT4_PER_VERTEX;
+        /// @brief 동적 메시 원천 위치 구간의 머리 원소(float4) 수입니다(메시 공간 행렬의 세 열 + 위치 수).
+        inline constexpr uint32 kDynamicPositionHeaderFloat4 = SW_DYNAMIC_POSITION_HEADER_FLOAT4;
         /// @brief 변형 결과 정점 하나의 단어(uint) 수입니다(위치 셋 + 옥타헤드럴 노멀 · 탄젠트).
         inline constexpr uint32 kMorphResultWordsPerVertex = SW_MORPH_RESULT_WORDS_PER_VERTEX;
         /// @brief 스킨 원본 정점 하나의 가중치 버퍼 원소(float4) 수입니다.

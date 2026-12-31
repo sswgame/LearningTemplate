@@ -14,7 +14,7 @@
  * 정점을 CPU 에서 매 프레임 다시 올리면 `Mesh::setVertices` 가 정점 버퍼를 파괴하고 다시 만든다 —
  * 메시마다, 프레임마다. 게다가 그 호출은 게임 스레드라 OpenGL 에서는 컨텍스트가 없다. 그래서 GPU 다.
  *
- * 바인딩 계약(binding_slots.hlsli): 컴퓨트 CB 는 b0, 레스트 읽기는 t0, 결과 쓰기는 u0.
+ * 바인딩 계약(binding_slots.hlsli): 컴퓨트 CB 는 b0, 레스트 읽기는 t0, 프로그램은 t1, 동적 메시의 원천 위치는 t2, 결과 쓰기는 u0.
  * C++: bindComputeConstantBuffer( cb, 0 ) / bindComputeStructuredBuffer( restSRV, 0 ) / bindComputeUAV( morphUAV, 0 ).
  */
 
@@ -23,6 +23,8 @@
 
 // 디스패치 상수(GPUMorphParams)는 C++ 가 함께 컴파일하는 선언 하나다.
 #include "shared/scene/scene_compute_params.hlsli"
+// 동적 메시의 원천 위치 → 메시 공간. C++ 테스트가 같은 식을 돌린다.
+#include "shared/mesh/dynamic_position_math.hlsli"
 
 SW_DECLARE_CBUFFER( MorphParams, SW_SLOT_COMPUTE_CB )
 {
@@ -33,6 +35,8 @@ SW_DECLARE_STRUCTURED_BUFFER( float4, g_RestVertices, 0 );
 // [모프 메시 칸마다 float4 하나(x = 그 메시 변형 프로그램의 시작 원소, 없으면 -1 · y = 그 메시 구간의 풀 안 시작 정점)][프로그램들] — GPUDeformPool::updateDeformPrograms.
 // 레스트 노멀의 w 가 칸 번호 + 1 이다. 프로그램이 있는 메시는 아래 물결 대신 프로그램(mesh_modifier.hlsli)을 건다.
 SW_DECLARE_STRUCTURED_BUFFER( float4, g_DeformPrograms, 1 );
+// 동적 메시(천)가 이번에 받은 원천 위치 — 메시마다 [머리 SW_DYNAMIC_POSITION_HEADER_FLOAT4][위치들]. 구간의 시작은 칸 표의 w 다(GPUMorphRestPool::updatePrograms).
+SW_DECLARE_STRUCTURED_BUFFER( float4, g_DynamicPositions, 2 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( uint, g_MorphVerticesRW, 0 );
 
 #include "mesh/mesh_modifier.hlsli"
@@ -44,18 +48,31 @@ float computeCornerAngle( float3 toNext, float3 toPrevious )
     return lengthProduct > 0.0f ? acos( clamp( dot( toNext, toPrevious ) / lengthProduct, -1.0f, 1.0f ) ) : 0.0f;
 }
 
+/// 동적 메시의 정점 @p localVertex(메시 안 번호)의 메시 공간 위치. @p positionStart 는 그 메시 원천 구간의 시작 원소다.
+float3 loadDynamicPosition( uint positionStart, uint localVertex )
+{
+    const float4 axisX       = g_DynamicPositions[positionStart];
+    const float4 axisY       = g_DynamicPositions[positionStart + 1u];
+    const float4 axisZ       = g_DynamicPositions[positionStart + 2u];
+    const uint   sourceCount = (uint)g_DynamicPositions[positionStart + 3u].x;
+    const uint   source      = positionStart + SW_DYNAMIC_POSITION_HEADER_FLOAT4 + DynamicPositionMath::computeSourceIndex( localVertex, sourceCount );
+    const float3 position    = g_DynamicPositions[source].xyz;
+    return float3( DynamicPositionMath::transformAxis( position.x, position.y, position.z, axisX.x, axisX.y, axisX.z, axisX.w ),
+                   DynamicPositionMath::transformAxis( position.x, position.y, position.z, axisY.x, axisY.y, axisY.z, axisY.w ),
+                   DynamicPositionMath::transformAxis( position.x, position.y, position.z, axisZ.x, axisZ.y, axisZ.z, axisZ.w ) );
+}
+
 /**
  * 동적 메시(천)의 노멀 · 탄젠트를 이웃 삼각형에서 다시 구한다. 표 배치는 GPUMorphRestPool::appendNeighborTable.
- * 노멀은 면 넓이로, 탄젠트는 모서리 각도로 가중한다. 동적 메시의 레스트는 위치 w = u, 노멀 x = v 다.
+ * 노멀은 면 넓이로, 탄젠트는 모서리 각도로 가중한다. 위치는 원천 구간에서, UV 는 레스트(위치 w = u, 노멀 x = v)에서 읽는다.
  */
-void recomputeNormalAndTangent( uint vertexIndex, uint baseVertex, uint tableStart, inout float3 outNormal, inout float3 outTangent )
+void recomputeNormalAndTangent( uint vertexIndex, uint baseVertex, uint tableStart, uint positionStart, float3 position, inout float3 outNormal, inout float3 outTangent )
 {
     const float4 head  = g_DeformPrograms[tableStart + ( vertexIndex - baseVertex )];
     const uint   first = tableStart + (uint)head.x;
     const uint   count = (uint)head.y;
 
     const uint   element    = vertexIndex * SW_MORPH_FLOAT4_PER_VERTEX;
-    const float3 position   = g_RestVertices[element].xyz;
     const float2 uv         = float2( g_RestVertices[element].w, g_RestVertices[element + 1u].x );
     float3       normalSum  = float3( 0.0f, 0.0f, 0.0f );
     float3       tangentSum = float3( 0.0f, 0.0f, 0.0f );
@@ -64,8 +81,8 @@ void recomputeNormalAndTangent( uint vertexIndex, uint baseVertex, uint tableSta
         const float4 corner     = g_DeformPrograms[first + index];
         const uint   nextRest   = ( baseVertex + (uint)corner.x ) * SW_MORPH_FLOAT4_PER_VERTEX;
         const uint   lastRest   = ( baseVertex + (uint)corner.y ) * SW_MORPH_FLOAT4_PER_VERTEX;
-        const float3 toNext     = g_RestVertices[nextRest].xyz - position;
-        const float3 toPrevious = g_RestVertices[lastRest].xyz - position;
+        const float3 toNext     = loadDynamicPosition( positionStart, (uint)corner.x ) - position;
+        const float3 toPrevious = loadDynamicPosition( positionStart, (uint)corner.y ) - position;
         normalSum += cross( toNext, toPrevious );
 
         const float2 toNextUV     = float2( g_RestVertices[nextRest].w, g_RestVertices[nextRest + 1u].x ) - uv;
@@ -138,8 +155,8 @@ void CSMain( uint3 dispatchThreadID : SV_DispatchThreadID )
     float3      restTangentXYZ = g_RestVertices[element + 2u].xyz;
     if ( bDynamic )
     {
-        position = restPosition;
-        recomputeNormalAndTangent( vertexIndex, (uint)slotHead.y, (uint)programStart, normal, restTangentXYZ );
+        position = loadDynamicPosition( (uint)slotHead.w, vertexIndex - (uint)slotHead.y );
+        recomputeNormalAndTangent( vertexIndex, (uint)slotHead.y, (uint)programStart, (uint)slotHead.w, position, normal, restTangentXYZ );
     }
     else if ( programStart >= 0.0f )
     {

@@ -136,7 +136,8 @@ namespace sw::editor
              */
             static bool collectPosedPositions( const MeshComponent& component, const Mesh& mesh, float64 vertexAnimationClock, vector<float3>& outListPosition )
             {
-                const vector<MeshVertex>& listRest = mesh.getCPUView().getCurrentVertices(); // 동적 메시(천)는 지금 모양
+                vector<MeshVertex>        listScratchVertex;
+                const vector<MeshVertex>& listRest = mesh.getCPUView().getCurrentVertices( listScratchVertex ); // 동적 메시(천)는 지금 모양
                 outListPosition.resize( listRest.size() );
                 const MeshVertexAnimation* pAnimation = mesh.findVertexAnimation();
                 if ( pAnimation != nullptr && pAnimation->isEmpty() == false )

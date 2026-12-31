@@ -307,7 +307,8 @@ namespace sw
                         return;
                     }
                     // 정점을 갈아 끼우는 메시의 지금 모양은 게임 스레드만 읽는다(`Mesh::CPUView::getCurrentVertices`).
-                    const bool bAdded = outGeometry.addTriangles( mesh->getCPUView().getCurrentVertices(), mesh->getIndices().data(), mesh->getIndexCount(), pMeshComponent->getWorldMatrix(), result._area );
+                    vector<MeshVertex> listScratchVertex;
+                    const bool         bAdded = outGeometry.addTriangles( mesh->getCPUView().getCurrentVertices( listScratchVertex ), mesh->getIndices().data(), mesh->getIndexCount(), pMeshComponent->getWorldMatrix(), result._area );
                     if ( bAdded == false )
                         NavMeshGeometry::reportLeftOut( pObject->getName().view(), "render mesh" );
                 } );

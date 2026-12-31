@@ -37,7 +37,8 @@
  * 스킨 구간은 모프 용량 뒤에서 시작하므로 모프 메시가 들고 나도 용량이 그대로면 스킨 인스턴스의 시작이 바뀌지 않는다.
  *
  * [동적 메시(천)의 노멀 · 탄젠트]
- * GPU 모프를 켠 동적 메시는 모프 구간에 들고, 새 정점 벌이 온 프레임에 레스트 구간을 그 벌로 덮는다(`uploadDynamicVertices`). 프로그램 자리에는 정점마다의 이웃 삼각형 표를
+ * GPU 모프를 켠 동적 메시는 모프 구간에 들고, 새 벌이 온 프레임에 시뮬레이션이 낸 원천 위치만 위치 버퍼의 제 구간에 올린다(`uploadDynamicVertices` — 정점마다가 아니라 격자 점마다 16 B 다).
+ * 모프 컴퓨트가 그것을 메시 공간의 정점으로 편다. 레스트(UV · 칸 번호)는 첫 기하의 것이고, 정점이 통째로 온 벌(`Mesh::setDynamicVertices`)만 레스트도 덮는다. 프로그램 자리에는 정점마다의 이웃 삼각형 표를
  * 싣고(칸 표의 z = 1) 모프 컴퓨트가 위치에서 노멀 · 탄젠트를 다시 구한다 — 언리얼 GPU Skin Cache 의 "Recompute Tangents" 자리다. 정점을 묶지(용접) 않으므로 면이 정점을 나눠 쓰는 인덱스 메시라야 한다.
  *
  * [스킨 결과의 지난 프레임 — 화면 속도]
@@ -173,7 +174,7 @@ namespace sw
         [[nodiscard]] bool update( const RHIUploadPhase& phase, const vector<Mesh*>& listMorphMesh, uint32 maxVertexCount, bool bRepack, RHIBusyRetry& uploadRetry );
         /** @brief 변형 프로그램을 프로그램 버퍼에 맞춥니다(`GPUDeformPool::updateDeformPrograms`). */
         void updatePrograms( const RHIUploadPhase& phase );
-        /** @brief 동적 메시의 새 정점 벌을 그 메시의 레스트 구간에 덮습니다(벌이 그대로면 아무것도 하지 않습니다). `update` 뒤 프레임마다 부릅니다. */
+        /** @brief 동적 메시의 새 벌을 올립니다(벌이 그대로면 아무것도 하지 않습니다). 노멀을 GPU 가 구하는 메시는 위치를 위치 버퍼에, 정점이 온 벌은 레스트 구간에도 덮는다. `updatePrograms` 뒤 프레임마다 부릅니다(위치 구간을 그쪽이 정한다). */
         void uploadDynamicRests( IRHIDevice& device, const vector<GPUDynamicMesh>& listDynamicMesh, RHIBusyRetry& uploadRetry );
         /**
          * @brief 인덱스 삼각형의 정점-삼각형 이웃 표를 @p inoutListElement 끝에 붙입니다(mesh_morph.hlsl 이 읽는 배치).
@@ -191,6 +192,8 @@ namespace sw
         const RHIStructuredBuffer& getRestBuffer() const { return _restBuffer; }
         /** @brief 변형 프로그램 버퍼입니다. */
         const RHIStructuredBuffer& getProgramBuffer() const { return _programBuffer; }
+        /** @brief 동적 메시의 원천 위치 버퍼입니다(`GPUDeformPool::getDynamicPositionBuffer`). */
+        const RHIStructuredBuffer& getDynamicPositionBuffer() const { return _dynamicPositionBuffer; }
 
     private:
         /** @brief 모프 구간 정책입니다. 메시 내용 토큰마다 레스트 구간 하나(정점 수)입니다. */
@@ -226,6 +229,12 @@ namespace sw
             uint32                    _begin{ 0 };
             uint32                    _end{ 0 };
         };
+        /// @brief 위치 버퍼에 채울 동적 메시 하나입니다. 메시끼리 쓰는 칸이 겹치지 않는다.
+        struct PositionFill
+        {
+            const MeshDynamicVertices* _pVertices{ nullptr }; ///< 이번 벌(스냅샷이 붙든다)
+            uint32                     _first{ 0 };           ///< 받는 메모리에서 이 메시의 구간이 시작하는 원소
+        };
         /** @brief 메시 하나의 레스트(@p vertexCount 칸)를 받는 메모리의 @p restFirst 부터 채울 일을 정점 구간으로 잘라 쌓습니다. */
         void queueRests( const Mesh& mesh, const vector<MeshVertex>& listVertex, uint32 vertexCount, uint32 slot, uint32 restFirst );
         /** @brief 쌓인 구간을 병렬로 @p pRest 에 씁니다. */
@@ -236,14 +245,18 @@ namespace sw
     private:
         RHIStructuredBuffer _restBuffer;
         RHIStructuredBuffer _programBuffer;
+        RHIStructuredBuffer _dynamicPositionBuffer; ///< 노멀을 GPU 가 구하는 동적 메시마다 [머리][원천 위치] 구간(`_listSlotPositionBase`)
         /// @brief 풀에 든 모프 메시(칸 순서)입니다. 레스트 노멀의 w 가 이 번호 + 1 입니다. 나간 메시의 칸은 nullptr 이고 `_freeSlot` 에 있습니다.
         vector<const Mesh*>                           _listMesh;
-        vector<shared_ptr<const MeshDynamicVertices>> _listSlotUploaded; ///< 칸마다 레스트에 올린 동적 정점 벌(동적 메시가 아니면 비어 있다)
+        vector<shared_ptr<const MeshDynamicVertices>> _listSlotUploaded;     ///< 칸마다 올린 동적 정점 벌(동적 메시가 아니면 비어 있다)
+        vector<uint32>                                _listSlotPositionBase; ///< 칸마다 위치 버퍼 구간의 시작 원소(`updatePrograms` 가 정한다)
         IDAllocator<uint32, IDPolicy::Reuse>          _freeSlot;
         SpanPool                                      _spans;           ///< 모프 메시 내용 토큰 → 레스트 구간 · 칸(집합 비교 · 펜스 지연 반납 · 다시 꾸릴 용량)
         vector<GPUMorphVertex>                        _listScratchRest; ///< 다시 꾸릴 때 올릴 레스트 버퍼 전체(빈 자리는 0)
         vector<RHIBufferCopyRegion>                   _listScratchRegion;
         vector<FillChunk>                             _listScratchFillChunk;
+        vector<RHIBufferCopyRegion>                   _listScratchPositionRegion;
+        vector<PositionFill>                          _listScratchPositionFill;
         /// @brief 지난 `updatePrograms` 가 본 칸마다의 프로그램 번호입니다.
         vector<uint64> _listProgramGeneration;
         /// @brief 프로그램 버퍼를 모으는 버퍼입니다(바뀐 프레임에만 쓴다).
@@ -502,11 +515,11 @@ namespace sw
         void recordPendingCopies( IRHICommandList& cmd, IRHIDevice& device ) { _skinSources.recordPendingCopies( cmd, device ); }
         /**
          * @brief 모프 메시의 변형 프로그램(`Mesh::setGPUDeformProgram`)을 프로그램 버퍼에 맞춥니다. 어느 메시의 프로그램 번호도 그대로면 아무것도 하지 않습니다.
-         * @details 버퍼 = [모프 메시 칸마다 float4 하나(x = 그 메시 프로그램의 시작 원소, 없으면 -1)][프로그램들]. 레스트 노멀의 w 가 칸 번호 + 1 이라
+         * @details 버퍼 = [모프 메시 칸마다 float4 하나(x = 그 메시 프로그램의 시작 원소, 없으면 -1 · w = 동적 메시의 위치 구간 시작)][프로그램들]. 레스트 노멀의 w 가 칸 번호 + 1 이라
          *          레스트를 다시 올리지 않고 프로그램만 바꿀 수 있다. `rebuild` 뒤 프레임마다 부릅니다.
          */
         void updateDeformPrograms( const RHIUploadPhase& phase ) { _morphRests.updatePrograms( phase ); }
-        /** @brief 동적 메시의 새 정점을 레스트에 덮습니다(`GPUMorphRestPool::uploadDynamicRests`). `update` 뒤 프레임마다 부릅니다. */
+        /** @brief 동적 메시의 새 벌을 올립니다(`GPUMorphRestPool::uploadDynamicRests`). `updateDeformPrograms` 뒤 프레임마다 부릅니다. */
         void uploadDynamicVertices( IRHIDevice& device, const vector<GPUDynamicMesh>& listDynamicMesh ) { _morphRests.uploadDynamicRests( device, listDynamicMesh, _uploadRetry ); }
         /**
          * @brief 이번 프레임 팔레트를 풀의 스킨 인스턴스 순서로 올립니다. 팔레트가 없는 메시는 단위 행렬(바인드 포즈)을 씁니다.
@@ -539,6 +552,8 @@ namespace sw
         const RHIStructuredBuffer& getRestBuffer() const { return _morphRests.getRestBuffer(); }
         /** @brief 변형 프로그램 버퍼입니다(`updateDeformPrograms`). 모프 컴퓨트가 t1 로 읽습니다. 모프 메시가 없으면 비어 있습니다. */
         const RHIStructuredBuffer& getDeformProgramBuffer() const { return _morphRests.getProgramBuffer(); }
+        /** @brief 동적 메시의 원천 위치 버퍼입니다(float4, 배치는 binding_slots.hlsli `SW_DYNAMIC_POSITION_HEADER_FLOAT4`). 모프 컴퓨트가 t2 로 읽습니다. 동적 메시가 없어도 모프 메시가 있으면 만들어 둔다. */
+        const RHIStructuredBuffer& getDynamicPositionBuffer() const { return _morphRests.getDynamicPositionBuffer(); }
         /** @brief 결과 버퍼의 정점 용량(모프 + 스킨 두 벌)입니다. 정점 셰이더의 범위 검사 값입니다(g_SwMorphVertexCount). */
         uint32 getResultVertexCapacity() const { return _skinVertexBase + getSkinVertexCount() * 2u; }
         /** @brief 모프 구간(앞)의 길이(용량, 빈 자리 포함)입니다. 모프 컴퓨트가 이만큼 돕니다. */

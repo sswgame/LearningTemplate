@@ -20,44 +20,13 @@ namespace sw
     {
         /** @brief 칸 하나의 인덱스 수입니다(양면 삼각형 넷). */
         constexpr size_t kClothIndexCountPerCell = 12;
+        /** @brief 격자 점 하나를 나눠 쓰는 그리는 정점의 수입니다(앞 · 뒷면). */
+        constexpr size_t kClothSideCount = 2;
     } // namespace
-
-    /** @brief 그리는 정점을 만드는 입력의 사본입니다. 만든 뒤 바꾸지 않습니다 — 워커가 컴포넌트를 읽지 않고 이것만 읽는다. */
-    struct ClothRenderInput
-    {
-        vector<float3> _listWorldVertex; ///< 격자 정점(월드, `ClothComponent::getVertices` 순서). 수는 열 × 행이다
-        float4x4       _worldToLocal{};
-        uint32         _columnCount{ 0 };
-        uint32         _rowCount{ 0 };
-
-        /** @brief 그릴 정점 수입니다(앞 · 뒷면). */
-        uint32 getRenderVertexCount() const { return static_cast<uint32>( _listWorldVertex.size() ) * 2u; }
-        /** @brief 양면 정점(앞면 격자 뒤에 뒷면 격자)을 메시 공간으로 옮겨 빈 @p outListVertex 에 담습니다. 뒷면 정점은 노멀이 반대다. */
-        void populateVertices( vector<MeshVertex>& outListVertex ) const
-        {
-            const float32 uStep = 1.0f / static_cast<float32>( _columnCount - 1 );
-            const float32 vStep = 1.0f / static_cast<float32>( _rowCount - 1 );
-            // 앞면 정점은 격자 번호, 뒷면 정점은 그 뒤 격자 번호 자리다 — 삼각형은 `makeRenderIndices` 가 잇는다.
-            // 노멀 · 탄젠트는 모프 컴퓨트가 삼각형 감김에서 구한다. 여기의 노멀은 첫 기하의 자리 값일 뿐이다.
-            const uint32 gridCount = static_cast<uint32>( _listWorldVertex.size() );
-            outListVertex.reserve( getRenderVertexCount() );
-            for ( uint32 index = 0; index < gridCount; ++index )
-            {
-                const float2 uv{ static_cast<float32>( index % _columnCount ) * uStep, static_cast<float32>( index / _columnCount ) * vStep };
-                outListVertex.push_back( MeshVertex::make( float3::transform( _listWorldVertex[index], _worldToLocal ), float3{ 0.0f, 0.0f, 1.0f }, uv ) );
-            }
-            for ( uint32 index = 0; index < gridCount; ++index )
-            {
-                const MeshVertex front = outListVertex[index];
-                outListVertex.push_back( MeshVertex::make( front.getPosition(), float3{ 0.0f, 0.0f, -1.0f }, front.getUV() ) );
-            }
-        }
-    };
 
     ClothComponent::ClothComponent( GameObject& owner )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
         , _listVertex{}
-        , _renderInput{}
         , _listPinBoneWorld{}
         , _renderMesh{}
         , _renderColumnCount{ 0 }
@@ -432,6 +401,28 @@ namespace sw
         return listIndex;
     }
 
+    vector<MeshVertex> ClothComponent::makeFirstVertices( const float4x4& worldToLocal ) const
+    {
+        const float32 uStep     = 1.0f / static_cast<float32>( _columnCount - 1 );
+        const float32 vStep     = 1.0f / static_cast<float32>( _rowCount - 1 );
+        const uint32  gridCount = static_cast<uint32>( _listVertex.size() );
+        // 노멀 · 탄젠트는 모프 컴퓨트가 삼각형 감김에서 구한다. 여기의 노멀은 첫 기하의 자리 값일 뿐이다.
+        vector<MeshVertex> listVertex;
+        listVertex.reserve( static_cast<size_t>( gridCount ) * kClothSideCount );
+        for ( const float3& normal : {
+                  float3{0.0f, 0.0f,  1.0f},
+                  float3{0.0f, 0.0f, -1.0f}
+        } )
+        {
+            for ( uint32 index = 0; index < gridCount; ++index )
+            {
+                const float2 uv{ static_cast<float32>( index % _columnCount ) * uStep, static_cast<float32>( index / _columnCount ) * vStep };
+                listVertex.push_back( MeshVertex::make( float3::transform( _listVertex[index], worldToLocal ), normal, uv ) );
+            }
+        }
+        return listVertex;
+    }
+
     bool ClothComponent::readFrameEndVertices( const FixedStepContext& context )
     {
         if ( _bLODSuspended == SW_TRUE )
@@ -445,8 +436,8 @@ namespace sw
 
     void ClothComponent::runFrameEndBatch( const FixedStepContext& context, Component* const* ppComponent, uint32 count )
     {
-        // 차례: 천마다 읽기 · 준비하고 정점 만들기를 워커에 넘기기 → 새 메시만 나눠 짓기 → 메시 컴포넌트에 걸기(목록 순).
-        // 넘긴 일은 여기서 기다리지 않는다 — 수집이 경계 · 정점을 읽을 때 메시가 기다린다.
+        // 차례: 천마다 읽기 · 준비하고 위치를 메시에 넘기기 → 새 메시만 나눠 짓기 → 메시 컴포넌트에 걸기(목록 순).
+        // 넘긴 일은 여기서 기다리지 않는다 — 수집이 경계를 읽을 때 메시가 기다린다.
         vector<RenderUpdate>  listUpdate;
         vector<RenderUpdate*> listNewMesh;
         listUpdate.reserve( count ); // 아래가 칸의 주소를 담는다
@@ -462,7 +453,7 @@ namespace sw
             else
                 cloth.buildRenderMesh( stored );
         }
-        // 새 메시는 첫 기하(정렬하는 탄젠트 · 인덱스)를 바로 걸어야 해서 기다린다. 작업자는 제 칸의 천 하나만 만진다 — 읽는 것은 그 천의 입력 사본 · 격자 값, 쓰는 것은 그 천의 메시와 칸의 결과다.
+        // 새 메시는 첫 기하(정렬하는 탄젠트 · 인덱스)를 바로 걸어야 해서 기다린다. 작업자는 제 칸의 천 하나만 만진다 — 읽는 것은 그 천의 정점 · 격자 값, 쓰는 것은 그 천의 메시와 칸의 결과다.
         EngineThreadAccess::parallelFor( span<RenderUpdate*>( listNewMesh ), ParallelSchedule::serialBelow( 2 ),
                                          []( uint32 /*updateIndex*/, RenderUpdate*& pUpdate )
         { pUpdate->_pCloth->buildRenderMesh( *pUpdate ); } );
@@ -474,11 +465,12 @@ namespace sw
 
     bool ClothComponent::isRenderPositionCurrent( const float4x4& worldToLocal ) const
     {
-        if ( _renderInput == nullptr || _renderInput->_listWorldVertex.size() != _listVertex.size() )
+        const MeshDynamicVertices* const pVertices = _renderMesh->getDynamicVertices().get();
+        if ( pVertices == nullptr || _renderMesh->getVertexCount() != _listVertex.size() * kClothSideCount )
             return false;
         for ( size_t index = 0; index < _listVertex.size(); ++index )
         {
-            if ( float3::transform( _listVertex[index], worldToLocal ) != float3::transform( _renderInput->_listWorldVertex[index], _renderInput->_worldToLocal ) )
+            if ( float3::transform( _listVertex[index], worldToLocal ) != pVertices->getVertexPosition( index ) )
                 return false; // 움직이는 천은 고정 정점 다음에서 바로 끝난다
         }
         return true;
@@ -521,34 +513,23 @@ namespace sw
         }
         // 메시는 한 번 만든다. 렌더 스냅샷은 정점 벌을 붙들므로 정점을 바꿔도 앞 프레임이 읽는 값은 그대로다.
         // 인덱스는 만들 때 한 번만 준다 — 정점 수가 같아도 열 수가 다르면 위상이 다르다.
-        const bool bNewMesh = bOwnMesh == false || _renderColumnCount != _columnCount || _renderMesh->getVertexCount() != vertexCount * 2;
+        const bool bNewMesh = bOwnMesh == false || _renderColumnCount != _columnCount || _renderMesh->getVertexCount() != vertexCount * kClothSideCount;
         if ( bNewMesh )
         {
             _renderMesh = Mesh::create( MeshCPUAccess::Keep );
             _renderMesh->enableGPUNormalRebuild(); // 노멀 · 탄젠트는 모프 컴퓨트가 구한다
             _renderColumnCount = _columnCount;
         }
-        _renderInput = make_shared<const ClothRenderInput>( ClothRenderInput{ _listVertex, worldToLocal, _columnCount, _rowCount } );
-        outUpdate    = RenderUpdate{ this, pMesh, bNewMesh ? SW_TRUE : SW_FALSE, SW_FALSE };
+        outUpdate = RenderUpdate{ this, pMesh, worldToLocal, bNewMesh ? SW_TRUE : SW_FALSE, SW_FALSE };
         return true;
     }
 
     void ClothComponent::buildRenderMesh( RenderUpdate& inoutUpdate )
     {
-        bool bAccepted = false;
-        if ( inoutUpdate._bNewMesh == SW_TRUE )
-        {
-            vector<MeshVertex> listVertex;
-            _renderInput->populateVertices( listVertex );
-            bAccepted = _renderMesh->setDynamicVertices( std::move( listVertex ), makeRenderIndices() );
-        }
-        else
-        {
-            bAccepted = _renderMesh->setDynamicVertices( _renderInput->getRenderVertexCount(), SW_DELEGATE_LAMBDA( Delegate<void( vector<MeshVertex>& )>,
-                                                                                                                   [input = _renderInput]( vector<MeshVertex>& outListVertex )
-            { input->populateVertices( outListVertex ); } ) );
-        }
-        inoutUpdate._bBuilt = bAccepted ? SW_TRUE : SW_FALSE;
+        // 뒤 갱신은 격자 위치만 넘긴다 — 메시 공간의 앞 · 뒷면 정점으로 펴는 일은 모프 컴퓨트가 한다.
+        const bool bAccepted = inoutUpdate._bNewMesh == SW_TRUE ? _renderMesh->setDynamicVertices( makeFirstVertices( inoutUpdate._worldToLocal ), makeRenderIndices() )
+                                                                : _renderMesh->setDynamicPositions( vector<float3>( _listVertex ), inoutUpdate._worldToLocal );
+        inoutUpdate._bBuilt  = bAccepted ? SW_TRUE : SW_FALSE;
     }
 
     void ClothComponent::commitRenderUpdate( const RenderUpdate& update )

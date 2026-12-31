@@ -9,6 +9,7 @@
 
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/Scene/AnimationSkinAllocation.h"
@@ -28,6 +29,8 @@
 #include "Unit/Engine/Rendering/Graphics/RHI/ContentRecordingRHIDevice.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUMeshVertexPoolTestAccess.h"
+
+#include "shared/mesh/dynamic_position_math.hlsli"
 
 #include <algorithm>
 
@@ -546,6 +549,87 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, MorphRestsLandInTheirOwnSpans )
     pool.uploadDynamicVertices( device, listDynamic );
     SW_EXPECT_EQUAL( updatesBefore + 1u, device._bufferUpdateCount );
     expectRests();
+    pool.release( &device );
+}
+
+/**
+ * @brief [GPUSpanPoolUploadTest] 모프 풀: 위치만 받은 동적 메시(천)는 원천 위치만 한 번에 올라가고, 컴퓨트와 같은 식으로 편 정점이 CPU 가 편 정점(`Mesh::CPUView::getCurrentVertices`)과 같다. 레스트(UV)는 첫 기하 그대로다
+ * @details 변이: 구간 시작을 메시마다 옮기지 않거나, 뒷면 정점의 원천 번호 · 행렬의 열을 틀리게 실으면 위치가 어긋난다. 정점을 통째로 올리면 올린 바이트가 원천 수보다 커진다.
+ */
+SW_TEST_CASE( GPUSpanPoolUploadTest, DynamicPositionsExpandToTheCPUVertices )
+{
+    using PositionMath = shadermath::DynamicPositionMath;
+    ContentRecordingRHIDevice device;
+    const RHIUploadPhase      phase              = RHIUploadPhaseTestAccess::open( device );
+    constexpr uint32          kVerticesPerPoint = 2u; // 앞 · 뒷면이 원천을 나눠 쓴다
+    constexpr uint32          arrSourceCount[3]  = { 3u, 300u, 6u };
+    GPUDeformPool             pool;
+    vector<shared_ptr<Mesh>>  listOwned;
+    vector<GPUDynamicMesh>    listDynamic;
+    uint32                    expectedElementCount = 0;
+    for ( const uint32 sourceCount : arrSourceCount )
+    {
+        vector<MeshVertex> listVertex( static_cast<size_t>( sourceCount ) * kVerticesPerPoint );
+        vector<float3>     listPosition( sourceCount );
+        for ( size_t index = 0; index < listVertex.size(); ++index )
+        {
+            listVertex[index]._arrUV[0] = static_cast<float32>( index );
+        }
+        for ( uint32 index = 0; index < sourceCount; ++index )
+        {
+            const float32 value = static_cast<float32>( index );
+            listPosition[index] = float3{ value, value * 0.5f + 1.0f, 2.0f - value * 0.25f };
+        }
+        const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+        mesh->enableGPUNormalRebuild();
+        SW_REQUIRE_TRUE( mesh->setDynamicVertices( std::move( listVertex ) ) );
+        // 축마다 배율이 다르고 돌고 옮긴 행렬이라 열 하나가 바뀌어도 드러난다.
+        const float4x4 sourceToMesh = float4x4::makeTrs( float3{ 5.0f, -3.0f, static_cast<float32>( sourceCount ) }, quaternion{ 0.0f, 0.6f, 0.0f, 0.8f }, float3{ 1.0f, 2.0f, 0.5f } );
+        SW_REQUIRE_TRUE( mesh->setDynamicPositions( std::move( listPosition ), sourceToMesh ) );
+        listOwned.push_back( mesh );
+        listDynamic.push_back( GPUDynamicMesh{ mesh.get(), mesh->getDynamicVertices() } );
+        expectedElementCount += shaderslot::kDynamicPositionHeaderFloat4 + sourceCount;
+    }
+    Util::updateMorphOnly( pool, phase, Util::toPointers( listOwned ) );
+    pool.updateDeformPrograms( phase );
+    const uint64 bytesBefore   = device._bufferUpdateBytes;
+    const uint32 updatesBefore = device._bufferUpdateCount;
+    pool.uploadDynamicVertices( device, listDynamic );
+    SW_EXPECT_EQUAL( updatesBefore + 1u, device._bufferUpdateCount );
+    SW_EXPECT_EQUAL( static_cast<uint64>( expectedElementCount ) * sizeof( float4 ), device._bufferUpdateBytes - bytesBefore );
+
+    const RHIBufferHandle restBuffer     = pool.getRestBuffer()._buffer;
+    const RHIBufferHandle programBuffer  = pool.getDeformProgramBuffer()._buffer;
+    const RHIBufferHandle positionBuffer = pool.getDynamicPositionBuffer()._buffer;
+    const auto            readPosition   = [&]( uint32 element ) { return device.read<float4>( positionBuffer, static_cast<size_t>( element ) * sizeof( float4 ) ); };
+    uint32                mismatchCount  = 0;
+    vector<MeshVertex>    listScratch;
+    for ( const shared_ptr<Mesh>& mesh : listOwned )
+    {
+        const uint32 base = pool.getBaseOf( mesh.get() );
+        SW_REQUIRE_TRUE( base != kInvalidPoolBase );
+        // mesh_morph.hlsl 의 loadDynamicPosition 과 같은 차례로 읽는다.
+        const uint32              slot        = static_cast<uint32>( device.read<GPUMorphVertex>( restBuffer, static_cast<size_t>( base ) * sizeof( GPUMorphVertex ) )._normal._w ) - 1u;
+        const uint32              start       = static_cast<uint32>( device.read<float4>( programBuffer, static_cast<size_t>( slot ) * sizeof( float4 ) )._w );
+        const float4              arrAxis[3]  = { readPosition( start ), readPosition( start + 1u ), readPosition( start + 2u ) };
+        const uint32              sourceCount = static_cast<uint32>( readPosition( start + 3u )._x );
+        const vector<MeshVertex>& listCurrent = mesh->getCPUView().getCurrentVertices( listScratch );
+        for ( uint32 index = 0; index < static_cast<uint32>( listCurrent.size() ); ++index )
+        {
+            const float4 source = readPosition( start + shaderslot::kDynamicPositionHeaderFloat4 + PositionMath::computeSourceIndex( index, sourceCount ) );
+            bool         bSame  = true;
+            for ( uint32 axis = 0; axis < 3u; ++axis )
+            {
+                const float4& column   = arrAxis[axis];
+                const float32 expanded = PositionMath::transformAxis( source._x, source._y, source._z, column._x, column._y, column._z, column._w );
+                bSame                  = bSame && MathUtil::abs( expanded - listCurrent[index]._arrPosition[axis] ) <= MathUtil::kCoarseEpsilon;
+            }
+            const GPUMorphVertex rest = device.read<GPUMorphVertex>( restBuffer, static_cast<size_t>( base + index ) * sizeof( GPUMorphVertex ) );
+            bSame                     = bSame && rest._position._w == static_cast<float32>( index );
+            mismatchCount += bSame ? 0u : 1u;
+        }
+    }
+    SW_EXPECT_EQUAL( 0u, mismatchCount );
     pool.release( &device );
 }
 

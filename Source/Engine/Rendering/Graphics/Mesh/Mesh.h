@@ -13,7 +13,6 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
-#include "Core/Delegate/Delegate.h"
 #include "Core/Identity/IdentityToken.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -212,16 +211,29 @@ namespace sw
 
         /** @brief 정점의 경계입니다. 정점이 없으면 원점 한 점입니다. */
         [[nodiscard]] static MeshBounds compute( const vector<MeshVertex>& listVertex );
+        /** @brief 위치 @p listPosition 을 @p positionToMesh 로 옮긴 자리의 경계입니다. 옮긴 정점으로 구한 경계와 비트까지 같다. */
+        [[nodiscard]] static MeshBounds compute( const vector<float3>& listPosition, const float4x4& positionToMesh );
     };
 
     /**
      * @struct MeshDynamicVertices
      * @brief 동적 메시의 한 번 갱신분입니다(정점과 경계). 만든 뒤 바꾸지 않습니다 — 게임 스레드가 새 벌을 만들어 바꿔 끼우고, 렌더 스냅샷이 그때의 벌을 붙들어 그립니다.
+     * @details 내용은 둘 중 하나다. 정점 전체(`_listVertex`, `Mesh::setDynamicVertices`)이거나 원천 위치(`_listSourcePosition`, `Mesh::setDynamicPositions` — 정점으로 펴는 일은 모프 컴퓨트가 한다).
      */
     struct MeshDynamicVertices
     {
-        vector<MeshVertex> _listVertex;
+        vector<MeshVertex> _listVertex{};
         MeshBounds         _bounds{};
+        vector<float3>     _listSourcePosition{}; ///< 원천 공간의 위치. 정점 i 의 자리는 원천 `i % 원천 수` 를 `_sourceToMesh` 로 옮긴 것이다
+        float4x4           _sourceToMesh{};       ///< 원천 공간 → 메시 공간
+
+        /** @brief 원천 위치만 든 벌이면 true 입니다(`_listVertex` 가 비어 있다). */
+        bool hasSourcePositions() const { return _listSourcePosition.empty() == false; }
+        /** @brief 정점 @p vertexIndex 의 메시 공간 위치입니다. 정점 번호는 메시의 정점 수 안이어야 한다. */
+        float3 getVertexPosition( size_t vertexIndex ) const
+        {
+            return hasSourcePositions() ? float3::transform( _listSourcePosition[vertexIndex % _listSourcePosition.size()], _sourceToMesh ) : _listVertex[vertexIndex].getPosition();
+        }
     };
 
     /**
@@ -265,8 +277,9 @@ namespace sw
             /**
              * @brief 지금 모양의 LOD 0 정점입니다(피킹 · 내비). 게임 스레드만 부른다 — 동적 메시(`Mesh::setDynamicVertices`)에서는 갈아 끼우는 벌을 읽는다.
              *        동적이 아니면 `getVertices` 와 같다. `getVertices` 는 동적 메시에서도 처음 정점(GPU 모프의 레스트)이라 어느 스레드에서나 읽는다.
+             * @param scratch 원천 위치만 든 벌(`Mesh::setDynamicPositions`)이면 처음 정점에 지금 위치를 넣어 여기에 담고 이것을 돌려준다(노멀 · 탄젠트는 GPU 가 구하므로 처음 값이다). 그 밖에는 건드리지 않는다.
              */
-            const vector<MeshVertex>& getCurrentVertices() const;
+            const vector<MeshVertex>& getCurrentVertices( vector<MeshVertex>& scratch ) const;
             /** @brief LOD 1 이상의 CPU 정점을 단계 순서로 이은 것입니다. GPU 업로드가 LOD 0 뒤에 붙인다. */
             const vector<MeshVertex>& getLODVertices() const;
             /** @brief CPU 정점을 읽을 수 있으면(메시가 `Keep`) true 입니다. */
@@ -380,7 +393,7 @@ namespace sw
 
         /**
          * @brief 동적 메시(천 같은 시뮬레이션 결과)의 정점을 넣습니다(언리얼 `UpdateMeshSection` · 유니티 `Mesh.SetVertices` 자리). 게임 스레드만 부릅니다.
-         * @details 첫 호출은 기하를 만들고(@p listFirstIndex 를 비우면 삼각형 목록) 메시를 동적으로 바꾼다. 뒤 호출의 @p listFirstIndex 는 보지 않는다.그 뒤로는 내용 토큰 · 인덱스 · 버퍼를 그대로 두고 정점과 경계만 새 벌(`MeshDynamicVertices`)로
+         * @details 첫 호출은 기하를 만들고(@p listFirstIndex 를 비우면 삼각형 목록) 메시를 동적으로 바꾼다. 뒤 호출의 @p listFirstIndex 는 보지 않는다. 그 뒤로는 내용 토큰 · 인덱스 · 버퍼를 그대로 두고 정점과 경계만 새 벌(`MeshDynamicVertices`)로
          *          바꿔 끼운다. 렌더 스레드는 Mesh 의 정점을 읽지 않고 스냅샷이 붙든 벌을 정점 풀의 같은 구간(풀 밖이면 자기 정점 버퍼)에 덮어 올린다.
          *          UV 밀도 · 평균 변 길이는 첫 기하의 값이다. 동적 메시는 업로드 큐(`GPUUploadQueue`)에 넣지 않는다.
          *          동적 메시는 `setGeometry` · `setSkin` · `setLODs` 를 거절한다(렌더 스레드가 첫 기하를 읽는다).
@@ -392,12 +405,12 @@ namespace sw
          */
         [[nodiscard]] bool setDynamicVertices( vector<MeshVertex>&& listVertex, vector<uint32>&& listFirstIndex = {} );
         /**
-         * @brief 이미 동적인 메시의 갱신에서 정점 만들기까지 워커에 넘깁니다. 나머지는 위 `setDynamicVertices` 와 같습니다.
-         * @param vertexCount 만들 정점 수입니다.
-         * @param fill 빈 목록에 정점 @p vertexCount 개를 담는 함수입니다. 워커에서 돌므로 입력은 값 · `shared_ptr` 로 담는다(컴포넌트 · 씬을 읽지 않는다). 모듈이 내려가도 돌 수 있게 엔진 코드의 함수만 넘긴다.
-         * @return 동적 메시가 아니거나 정점 수가 다르면 false 이고 @p fill 은 불리지 않습니다.
+         * @brief 이미 동적인 메시(`enableGPUNormalRebuild`)의 갱신을 시뮬레이션이 낸 위치만으로 합니다. 정점으로 펴기(메시 공간으로 옮기기 · 노멀 · 탄젠트)는 모프 컴퓨트가 한다. UV · 색은 첫 기하의 값이다.
+         * @details 정점 i 의 위치는 `listPosition[i % 수]` 를 @p positionToMesh 로 옮긴 것이다(양면 천은 앞 · 뒷면이 격자 하나를 나눠 쓴다). GPU 에는 이 위치만 올라간다.
+         *          경계는 워커가 구한다. 게임 스레드의 컬링 · LOD · 레이 피킹이 같은 프레임에 읽어 GPU 결과를 기다릴 수 없다. 읽는 함수가 기다리는 규칙은 위 `setDynamicVertices` 와 같다.
+         * @return 노멀을 GPU 가 구하는 동적 메시가 아니거나, 위치가 비었거나, 정점 수가 위치 수의 배수가 아니면 false 이고 메시는 그대로다.
          */
-        [[nodiscard]] bool setDynamicVertices( uint32 vertexCount, const Delegate<void( vector<MeshVertex>& )>& fill );
+        [[nodiscard]] bool setDynamicPositions( vector<float3>&& listPosition, const float4x4& positionToMesh );
         /** @brief 동적 메시(`setDynamicVertices`)면 true 입니다. */
         bool isDynamic() const { return _dynamic.isActive(); }
         /** @brief 지금 벌입니다(동적 메시가 아니면 nullptr). 넘긴 갱신이 돌고 있으면 기다립니다. 게임 스레드와 그 병렬 본문만 부릅니다. */
@@ -665,11 +678,11 @@ namespace sw
             /** @brief 갱신 하나의 입력입니다. */
             struct UpdateInput
             {
-                vector<MeshVertex>                    _listVertex{};          ///< 새 정점. `_fill` 이 있으면 비어 있고 워커가 채운다
-                Delegate<void( vector<MeshVertex>& )> _fill{};                ///< 비어 있으면 `_listVertex` 를 그대로 쓴다
-                const vector<uint32>*                 _pListIndex{ nullptr }; ///< 첫 기하의 인덱스. 동적이 된 뒤 바뀌지 않으므로 빌려 읽는다
-                uint32                                _vertexCount{ 0 };
-                uint8                                 _bComputeTangents{ SW_FALSE };
+                vector<MeshVertex>    _listVertex{};          ///< 새 정점. 원천 위치로 갱신하면 비어 있다
+                vector<float3>        _listSourcePosition{};  ///< `MeshDynamicVertices::_listSourcePosition`
+                float4x4              _sourceToMesh{};        ///< `MeshDynamicVertices::_sourceToMesh`
+                const vector<uint32>* _pListIndex{ nullptr }; ///< 첫 기하의 인덱스. 동적이 된 뒤 바뀌지 않으므로 빌려 읽는다
+                uint8                 _bComputeTangents{ SW_FALSE };
             };
             /**
              * @brief 새 벌을 만들어 바꿔 끼우는 일을 워커에 넘깁니다(작업 풀이 없으면 그 자리에서 한다). 앞 갱신이 돌고 있으면 먼저 기다립니다.

@@ -62,6 +62,7 @@ namespace sw
         ComputeShaderConstantBuffer _morphParams{ shaderslot::cbname::kMorph };
         ComputeShaderBuffer         _restVertices{ "g_RestVertices" };
         ComputeShaderBuffer         _deformPrograms{ "g_DeformPrograms" };
+        ComputeShaderBuffer         _dynamicPositions{ "g_DynamicPositions" };
         ComputeShaderUAV            _morphVertices{ "g_MorphVerticesRW" };
     };
 

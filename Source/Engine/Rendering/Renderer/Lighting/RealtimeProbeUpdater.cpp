@@ -497,13 +497,13 @@ namespace sw
             _listPositionScratch.assign( static_cast<size_t>( mesh.getVertexCount() ) * kFloatsPerPosition, 0.0f );
             if ( span._pDynamicVertices != nullptr )
             {
-                const vector<MeshVertex>& listVertex = span._pDynamicVertices->_listVertex;
-                for ( size_t vertexIndex = 0; vertexIndex < listVertex.size(); ++vertexIndex )
+                for ( size_t vertexIndex = 0; vertexIndex < mesh.getVertexCount(); ++vertexIndex )
                 {
-                    for ( uint32 component = 0; component < kFloatsPerPosition; ++component )
-                    {
-                        _listPositionScratch[vertexIndex * kFloatsPerPosition + component] = listVertex[vertexIndex]._arrPosition[component];
-                    }
+                    const float3   position  = span._pDynamicVertices->getVertexPosition( vertexIndex );
+                    float32* const pPosition = _listPositionScratch.data() + vertexIndex * kFloatsPerPosition;
+                    pPosition[0]             = position._x;
+                    pPosition[1]             = position._y;
+                    pPosition[2]             = position._z;
                 }
             }
             else

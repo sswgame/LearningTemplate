@@ -18,7 +18,7 @@
 
 namespace sw
 {
-    struct ClothRenderInput;
+    struct MeshVertex;
     struct PhysicsSoftBodyDesc;
     struct PhysicsSoftBodySkinnedVertex;
 
@@ -44,10 +44,10 @@ namespace sw
      * @details 시작한 뒤 첫 물리 프레임에 소프트 바디를 만들고, 값이 바뀌거나 순간이동하면 다시 만듭니다. 정점 위치(`getVertices`)는 물리 프레임 끝의
      *          월드 위치이고 격자 순서(행 우선, 윗줄부터)입니다. 오브젝트 배율은 쓰지 않습니다(크기는 `_width` · `_height`). 2D 물리에는 없습니다.
      *
-     *          그리기: 같은 오브젝트에 `MeshComponent` 가 있으면 동적 메시 하나를 만들어 걸고 물리 프레임마다 그 정점만 갱신한다(`Mesh::setDynamicVertices` — 정점 만들기는 워커가 하고 메시를 읽는 쪽이 기다린다).
-     *          정점은 격자마다 앞 · 뒷면 하나씩이고 인덱스는 만들 때 한 번 준다(`ClothRenderInput` · `makeRenderIndices` — 노멀은 격자 이웃 면의 합, UV 는 격자 0..1, 정점 색 1). 머티리얼은 그 메시 컴포넌트가 정한다.
+     *          그리기: 같은 오브젝트에 `MeshComponent` 가 있으면 동적 메시 하나를 만들어 걸고 물리 프레임마다 격자 위치만 갱신한다(`Mesh::setDynamicPositions` — 정점으로 펴기 · 노멀은 모프 컴퓨트가 한다).
+     *          정점은 격자마다 앞 · 뒷면 하나씩이고 인덱스는 만들 때 한 번 준다(`makeFirstVertices` · `makeRenderIndices` — 노멀은 격자 이웃 면의 합, UV 는 격자 0..1, 정점 색 1). 머티리얼은 그 메시 컴포넌트가 정한다.
      *          격자 크기가 바뀌거나 다른 쪽이 메시를 갈아 끼우면 새로 만든다. 메시 컴포넌트가 없으면 그리지 않는다(물리만 — 물리 디버그 그리기로 보인다).
-     * @note 프레임마다 정점 열 × 행 × 2 개를 같은 구간에 덮어 올린다(기본 11 × 11 은 242 개).
+     * @note 프레임마다 격자 위치 열 × 행 개를 같은 구간에 덮어 올린다(기본 11 × 11 은 121 개, 개당 16 B).
      *
      *          LOD: 조상 스켈레탈 메시의 애니메이션 LOD 등급(`AnimationLODState::_lodGrade` — 그래프 · 리그 노드의 `max_lod` 와 같은 한 축)으로 반복 수를 낮추고
      *          (`_listLODIterationCount`), `_maxLOD` 를 넘으면 천을 내린다. 내린 동안은 고정 자세에 걸린 쉬는 격자(`makeRestVertices`)를 그린다 — 언리얼 Chaos Cloth 가
@@ -100,17 +100,18 @@ namespace sw
         {
             ClothComponent* _pCloth{ nullptr };
             MeshComponent*  _pMesh{ nullptr };
+            float4x4        _worldToLocal{};       ///< 격자 위치(월드) → 메시 공간
             uint8           _bNewMesh{ SW_FALSE }; ///< 메시를 새로 만들었다(인덱스를 주고 `setMesh`)
             uint8           _bBuilt{ SW_FALSE };   ///< 메시가 정점을 받았다
         };
 
-        /** @brief 프레임 끝의 고정 스텝 훅입니다(`FixedStepBatchFunction`) — 정점을 읽고, 천마다의 정점 만들기를 워커에 넘기고, 메시 컴포넌트에는 차례로 겁니다. 넘긴 일은 기다리지 않는다(메시를 읽는 쪽이 기다린다). */
+        /** @brief 프레임 끝의 고정 스텝 훅입니다(`FixedStepBatchFunction`) — 정점을 읽고, 천마다의 위치를 메시에 넘기고, 메시 컴포넌트에는 차례로 겁니다. 넘긴 일은 기다리지 않는다(메시를 읽는 쪽이 기다린다). */
         static void runFrameEndBatch( const FixedStepContext& context, Component* const* ppComponent, uint32 count );
         /** @brief 스텝이 끝난 정점 위치를 `_listVertex` 에 읽어 둡니다. 그릴 정점이 없으면 false 입니다. */
         [[nodiscard]] bool readFrameEndVertices( const FixedStepContext& context );
         /** @brief 게임 스레드 — 올릴 것이 있으면 메시를 마련해 @p outUpdate 를 채웁니다(`updateRenderMesh` 가 아무것도 하지 않는 경우는 false). */
         [[nodiscard]] bool tryPrepareRenderUpdate( RenderUpdate& outUpdate );
-        /** @brief 준비한 갱신을 동적 메시에 넣습니다. 새 메시는 이 자리에서 짓고(작업자에서 돌 수 있다 — 이 천의 메시만 쓴다), 이미 있는 메시는 정점 만들기를 워커에 넘깁니다(게임 스레드만). */
+        /** @brief 준비한 갱신을 동적 메시에 넣습니다. 새 메시는 이 자리에서 짓고(작업자에서 돌 수 있다 — 이 천의 메시만 쓴다), 이미 있는 메시에는 격자 위치만 넘깁니다(게임 스레드만). */
         void buildRenderMesh( RenderUpdate& inoutUpdate );
         /** @brief 게임 스레드 — 지은 메시를 메시 컴포넌트에 겁니다. */
         void commitRenderUpdate( const RenderUpdate& update );
@@ -124,7 +125,7 @@ namespace sw
         [[nodiscard]] bool tryGetPinBoneWorlds( vector<float4x4>& outListBoneWorld ) const;
         /** @brief 스킨 구속에 이번 뼈 자세를 줍니다. @p bHardSkinAll 이면 스킨 위치에 바로 둡니다(만든 프레임). */
         void applySkinningPose( ScenePhysicsSubsystem& physics, bool bHardSkinAll );
-        /** @brief 이번 정점을 메시 공간으로 옮긴 값이 마지막에 올린 값(`_renderInput`)과 모두 같은지입니다. */
+        /** @brief 이번 정점을 메시 공간으로 옮긴 값이 마지막에 메시에 넣은 위치와 모두 같은지입니다. `_renderMesh` 가 있을 때만 부릅니다. */
         bool isRenderPositionCurrent( const float4x4& worldToLocal ) const;
         /** @brief 같은 오브젝트의 `MeshComponent` 에 건 동적 메시(`_renderMesh`)의 정점을 이번 값으로 바꿉니다(없으면 만들어 겁니다). 메시 컴포넌트나 정점이 없거나 정점이 그대로면 아무것도 하지 않습니다. */
         FUNCTION( TestCallable )
@@ -136,7 +137,11 @@ namespace sw
          */
         PhysicsSoftBodyDesc makeSoftBodyDesc( const float3& position, const quaternion& rotation, uint8 layer ) const;
         /**
-         * @brief 그리는 정점(`ClothRenderInput::populateVertices`)을 잇는 삼각형 인덱스입니다.
+         * @brief 새 메시의 첫 기하입니다 — 격자 정점(`_listVertex`)을 메시 공간으로 옮긴 앞면 격자 뒤에 노멀이 반대인 뒷면 격자가 이어진다. UV 는 격자 0..1 이다.
+         */
+        vector<MeshVertex> makeFirstVertices( const float4x4& worldToLocal ) const;
+        /**
+         * @brief 그리는 정점(`makeFirstVertices`)을 잇는 삼각형 인덱스입니다.
          * @details 앞면은 격자 삼각형의 감김(윗줄이 위인 정면에서 +Z), 뒷면은 감김을 뒤집는다 — 이 엔진의 앞면 규약(바깥을 향한 감김)이다.
          */
         vector<uint32> makeRenderIndices() const;
@@ -208,8 +213,6 @@ namespace sw
 
         PROPERTY( NoSave )
         vector<float3> _listVertex; ///< 마지막 물리 프레임 끝의 정점 월드 위치(게임 스레드가 쓴다). LOD 로 내린 동안은 쉬는 격자다
-        PROPERTY( NoSave )
-        shared_ptr<const ClothRenderInput> _renderInput; ///< 마지막으로 메시에 넣은 정점의 입력(워커와 나눠 읽는다). 그대로면 다시 올리지 않는다
         PROPERTY( NoSave )
         vector<float4x4> _listPinBoneWorld; ///< 스킨 고정이 프레임마다 넘기는 뼈 월드 행렬(`applySkinningPose` 의 임시 — 할당을 재사용한다)
         PROPERTY( NoSave )
