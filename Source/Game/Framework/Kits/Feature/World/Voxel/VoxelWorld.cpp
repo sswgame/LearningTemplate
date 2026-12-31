@@ -21,7 +21,7 @@ namespace sw
     {
         struct VoxelWorldInternal
         {
-            static constexpr int32 kNeighborReach = 1; ///< 청크를 올리고 내릴 때 다시 메싱할 이웃의 거리(여덟 이웃)
+            static constexpr int32 kNeighborReach = 1; ///< 메싱이 읽는 이웃의 거리(여덟 이웃). 광량은 15 칸까지 번져 청크 하나 안쪽이다
 
             /** @brief 블록을 같은 값이 이어지는 구간으로 줄입니다. */
             static void compressRuns( const vector<VoxelBlockIndex>& listBlock, vector<VoxelWorld::BlockRun>& outListRun )
@@ -480,6 +480,23 @@ namespace sw
             return nullptr;
         const auto chunkIt = _mapChunk.find( VoxelWorldInternal::makeChunkKey( chunkX, chunkZ ) );
         return chunkIt != _mapChunk.end() ? &chunkIt->second : nullptr;
+    }
+
+    void VoxelWorld::copyNeighborChunks( int32 chunkX, int32 chunkZ, VoxelWorld& outWorld ) const
+    {
+        SW_ASSERT( outWorld._mapChunk.empty() && outWorld._mapStoredChunk.empty() );
+        outWorld._pCatalog    = _pCatalog;
+        outWorld._chunkCountX = _chunkCountX;
+        outWorld._chunkCountZ = _chunkCountZ;
+        for ( int32 offsetZ = -VoxelWorldInternal::kNeighborReach; offsetZ <= VoxelWorldInternal::kNeighborReach; ++offsetZ )
+        {
+            for ( int32 offsetX = -VoxelWorldInternal::kNeighborReach; offsetX <= VoxelWorldInternal::kNeighborReach; ++offsetX )
+            {
+                const Chunk* const pChunk = findChunk( chunkX + offsetX, chunkZ + offsetZ );
+                if ( pChunk != nullptr )
+                    outWorld.insertChunk( VoxelWorldInternal::makeChunkKey( chunkX + offsetX, chunkZ + offsetZ ), *pChunk );
+            }
+        }
     }
 
     VoxelWorld::Chunk* VoxelWorld::findChunkMutable( int32 chunkX, int32 chunkZ )

@@ -297,9 +297,9 @@ namespace sw
         // GPU 인스턴스 LOD · HZB · TAA 는 뷰의 `_bCut` 이, 텍스처 스트리밍 바퀴는 메시 LOD 의 컷 번호가 맡는다.
         pObjects->flushSceneTransforms();
         pObjects->getSubsystem<MeshLODSubsystem>().selectForViewCut();
-        // 지형 · 식생은 틱이 카메라 갱신 앞에서 옛 시점으로 골랐다.
+        // 지형 · 식생은 틱이 카메라 갱신 앞에서 옛 시점으로 골랐다. 지형은 새로 지을 메시를 워커에 넘기고 다 될 때까지 앞 LOD 를 그린다(결정적 실행은 이 프레임에 짓는다).
         pObjects->forEachActiveRegistered<TerrainComponent>( _listCutScratch, [&packet]( TerrainComponent& terrain )
-        { (void)terrain.updateLODs( packet._cameraPosition, false ); } );
+        { terrain.requestLODs( packet._cameraPosition, false ); } );
         pObjects->forEachActiveRegistered<FoliageComponent>( _listCutScratch, [&packet]( FoliageComponent& foliage )
         { foliage.updateView( packet._cameraPosition, false ); } );
     }

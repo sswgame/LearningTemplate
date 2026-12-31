@@ -44,11 +44,10 @@ namespace
 
     struct WaterTestUtil
     {
-        static constexpr float32     kGravity    = 9.81f; ///< 테스트의 파도 분산 중력(m/s²) — 엔진 설정 표의 기본값과 같다
-        static constexpr const utf8* kBatchField = "_batch";
+        static constexpr float32 kGravity = 9.81f; ///< 테스트의 파도 분산 중력(m/s²) — 엔진 설정 표의 기본값과 같다
 
         /** @brief 수면 배치를 지었는지입니다(개발 구성 칸). */
-        static bool hasSurface( const WaterBodyComponent& water ) { return test::ReflectedFieldRead::readReference<unique_ptr<MeshInstanceBatch>>( water, kBatchField ) != nullptr; }
+        static bool hasSurface( const WaterBodyComponent& water ) { return WaterBodyComponentTestAccess::findSurfaceMesh( water ) != nullptr; }
 
         static void makeWaves( float4 ( &outArrWave )[WaterWaveMath::kMaxWaveCount] )
         {
@@ -460,6 +459,7 @@ SW_TEST_CASE( WaterTest, ShadingPropertyKeepsSurface )
     SW_EXPECT_EQUAL( generation, manager.getPrimitiveRegistry().getSetGeneration() );
 
     pWater->onPropertyChanged( PropertyName::fromData( hashed_string( "_cellSize" ) ) );
+    WaterBodyComponentTestAccess::finishSurfaceBuild( *pWater );
     SW_EXPECT_TRUE( manager.getPrimitiveRegistry().getSetGeneration() != generation );
     SW_EXPECT_TRUE( WaterTestUtil::hasSurface( *pWater ) );
 }

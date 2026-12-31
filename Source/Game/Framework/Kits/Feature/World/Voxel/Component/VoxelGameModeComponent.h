@@ -98,9 +98,11 @@ namespace sw
             return true;
         }
         FUNCTION( Watch = "Voxel.IsNight", Tooltip = "1 from 20:00 until 05:00 on the game clock" )
-        bool                   isNight() const { return VoxelLight::computeSkyLevel( _hourOfDay ) < VoxelLight::kMaxLevel; }
-        const VoxelWorld&      getWorld() const { return _world; }
-        const VoxelMobManager& getMobs() const { return _mobs; }
+        bool              isNight() const { return VoxelLight::computeSkyLevel( _hourOfDay ) < VoxelLight::kMaxLevel; }
+        const VoxelWorld& getWorld() const { return _world; }
+        /** @brief 월드가 빌린 블록 카탈로그의 판을 소유 포인터로 돌려줍니다. 월드 사본을 들고 프레임을 넘기는 메싱이 쥔다. */
+        shared_ptr<const VoxelBlockCatalog> getCatalogSnapshot() const { return _pCatalog.snapshot(); }
+        const VoxelMobManager&              getMobs() const { return _mobs; }
         /** @brief 상주 범위의 가운데 청크(몸이 든 청크)입니다. */
         int32 getCenterChunkX() const { return _centerChunkX; }
         int32 getCenterChunkZ() const { return _centerChunkZ; }

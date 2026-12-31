@@ -110,6 +110,16 @@ namespace sw
         _resolution = 0;
     }
 
+    void TerrainHeightfield::copyShape( const TerrainHeightfield& source )
+    {
+        _listHeight   = source._listHeight;
+        _listHoleCell = source._listHoleCell;
+        _origin       = source._origin;
+        _size         = source._size;
+        _cellSize     = source._cellSize;
+        _resolution   = source._resolution;
+    }
+
     void TerrainHeightfield::setSplat( uint32 width, uint32 height, const vector<uint8>& layerBytes )
     {
         constexpr size_t kTexelBytes = SurfaceLayerWeights::kLayerCount;

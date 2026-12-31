@@ -11,6 +11,7 @@
 #include "Core/Registry/RegistrationUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
@@ -21,6 +22,7 @@
 #include "Engine/World/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/World/Environment/SceneEnvironmentSubsystem.h"
 #include "Engine/World/Environment/Terrain/TerrainComponent.h"
+#include "Engine/World/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/World/Environment/Water/BuoyancyComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -30,6 +32,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepContext.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepTickList.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Physics/Component/WheeledVehicleComponent.h"
@@ -242,10 +245,51 @@ namespace sw
         return RegistrationUtil::bindOrLogError( WaterBodyComponentInternal::getPreviewTarget(), pPreview, "Water surface preview" );
     }
 
+    struct WaterBodyComponent::SurfaceBuild
+    {
+        /** @brief 워커가 읽는 물과 지형의 사본입니다. 짓기가 읽는 칸을 따로 적지 않게 물은 저작 칸을 통째로 옮긴다(`PropertySerializer::copyAuthoredProperties`). */
+        struct PreviewInput
+        {
+            GameObject         _owner{}; ///< 어느 씬에도 들지 않는 오너
+            WaterBodyComponent _water{ _owner };
+            TerrainHeightfield _terrain{}; ///< 모양만 베낀 사본. 지형이 없으면 빈 채다
+        };
+        using PreviewJob = SnapshotFrameJob<PreviewInput, shared_ptr<Mesh>>;
+
+        MeshHandle             _bakedLoad{};   ///< 구운 수면 읽기
+        unique_ptr<PreviewJob> _pPreviewJob{}; ///< 프레임을 넘겨 짓는 미리보기
+        shared_ptr<Mesh>       _builtMesh{};   ///< 그 자리에서 지은 미리보기
+
+        bool isDone() const { return _bakedLoad.isLoading() == false && ( _pPreviewJob == nullptr || _pPreviewJob->isDone() ); }
+        /** @brief 메시입니다. 못 읽었거나 지을 것이 없으면 nullptr 입니다(까닭은 캐시 · 메시가 남겼다). */
+        shared_ptr<Mesh> takeMesh()
+        {
+            if ( _bakedLoad.isValid() )
+                return _bakedLoad.get();
+            const shared_ptr<Mesh>* const pMesh = _pPreviewJob != nullptr ? _pPreviewJob->finish() : &_builtMesh;
+            return pMesh != nullptr ? *pMesh : nullptr;
+        }
+
+        /** @brief 미리보기 수면 메시를 짓습니다. 지을 것이 없으면 nullptr 입니다. */
+        static shared_ptr<Mesh> makePreviewMesh( const WaterBodyComponent& water, const TerrainHeightfield* pTerrain )
+        {
+            const IWaterSurfacePreview* const pPreview = WaterBodyComponentInternal::find();
+            MeshAssetData                     data;
+            if ( pPreview == nullptr || pPreview->buildSurface( water, water._surfaceOrigin, pTerrain, data ) == false )
+                return nullptr;
+            shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+            if ( mesh->setGeometryWithTangents( std::move( data._listVertex ), std::move( data._listIndex ) ) == false )
+                return nullptr; // 까닭은 메시가 남겼다
+            return mesh;
+        }
+        static void runPreview( const PreviewInput& input, shared_ptr<Mesh>& outMesh ) { outMesh = makePreviewMesh( input._water, input._terrain.isValid() ? &input._terrain : nullptr ); }
+    };
+
     WaterBodyComponent::WaterBodyComponent( GameObject& owner )
         : SceneComponent{ owner }
         , _material{}
         , _batch{}
+        , _pSurfaceBuild{}
         , _pPrimitiveRegistry{ nullptr }
         , _surfaceOrigin{}
         , _drawCenter{}
@@ -257,6 +301,7 @@ namespace sw
         , _bOriginDirty{ false }
         , _bBuiltOnTerrain{ SW_FALSE }
         , _bRebuildQueued{ SW_FALSE }
+        , _bSurfaceStale{ SW_FALSE }
         , _bRiverPathDriven{ SW_FALSE }
         , _bUnderwaterFog{ SW_TRUE }
         , _bReportedBakeMissing{ SW_FALSE }
@@ -281,8 +326,12 @@ namespace sw
     void WaterBodyComponent::onUnregister( GameObjectManager& manager )
     {
         (void)manager.getFixedStepTickList().remove( *this );
-        _batch.reset(); // 소멸자가 레지스트리에서 뺀다
+        if ( _pPrimitiveRegistry != nullptr )
+            _pPrimitiveRegistry->removeAssetWaiter( this );
+        _pSurfaceBuild.reset(); // 짓는 중이면 기다린다(미리보기만. 구운 수면 읽기는 핸들을 놓는다)
+        _batch.reset();         // 소멸자가 레지스트리에서 뺀다
         _material.release();
+        _bSurfaceStale                  = false;
         _pPrimitiveRegistry             = nullptr;
         SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
         grid.remove( _spatialEntry );
@@ -400,7 +449,8 @@ namespace sw
     {
         SceneComponent::onWorldTransformUpdated();
         // 원점이 실제로 옮겨 갔을 때만 다시 만든다 — 로드 직후 첫 월드 갱신은 같은 자리를 알린다.
-        if ( _batch != nullptr && getWorldPosition() != _surfaceOrigin )
+        const bool bSurfaceRequested = _batch != nullptr || _pSurfaceBuild != nullptr;
+        if ( bSurfaceRequested && getWorldPosition() != _surfaceOrigin )
             _bOriginDirty.store( true, std::memory_order_relaxed );
     }
 
@@ -597,7 +647,6 @@ namespace sw
     {
         _bRebuildQueued = false;
         SW_PROFILE_SCOPE( "GT.Water.rebuildSurface" );
-        _batch.reset();
         // 질의도 이 원점을 쓴다. 물은 움직이지 않는 것으로 보고, 옮기면 다시 만든다(트랜스폼 변경은 onWorldTransformUpdated 가 알린다).
         _surfaceOrigin              = getWorldPosition();
         _drawCenter                 = _surfaceOrigin;
@@ -607,55 +656,113 @@ namespace sw
         if ( _pPrimitiveRegistry == nullptr )
             return;
 
-        shared_ptr<Mesh> mesh = loadSurfaceMesh();
-        if ( mesh == nullptr )
-            return;
-
         _surfaceBoundsRadius = computeSurfaceRadius();
-        _boundsWaveScale     = _waveAmplitudeScale;
-
         if ( _material.getInstance() == nullptr )
             (void)_material.acquire( _materialPath.path() ); // 필수 칸이 비었으면 읽기가 이미 오류를 남겼다. 못 잡으면 씬 기본 머티리얼로 그린다(경고는 안에서)
-        _batch = sw::make_unique<MeshInstanceBatch>( std::move( mesh ), _material.getMaterial(), _material.getInstance(), 1u, ProcessorType::CPU );
-        if ( _bakedSurface.empty() == false )
-            _batch->setDrawSection( _bakedSection ); // 씬의 물이 파일 하나를 나눠 쓴다
-        _batch->setOwnerComponent( this, _renderFlags );
-        _batch->setWorld( 0, float4x4::makeTranslation( _surfaceOrigin ) );
-        _batch->setLocalBoundsRadius( 0, computeBoundsRadius() );
-        _pPrimitiveRegistry->addInstanceBatch( _batch.get() );
         writeMaterialValues();
+        // 넘긴 것이 있으면 기다리지도 버리지도 않는다. 그것을 한 번 건 다음 지금 모양으로 다시 넘긴다(계속 움직이는 물도 수면이 이어진다).
+        if ( _pSurfaceBuild != nullptr )
+        {
+            _bSurfaceStale = true;
+            return;
+        }
+        if ( requestSurfaceMesh() )
+            _pPrimitiveRegistry->addAssetWaiter( this, &WaterBodyComponent::updateSurfaceBuild );
     }
 
-    shared_ptr<Mesh> WaterBodyComponent::loadSurfaceMesh()
+    bool WaterBodyComponent::requestSurfaceMesh()
     {
-        SW_PROFILE_SCOPE( "GT.Water.loadSurfaceMesh" ); // 다시 짓기 가운데 메시 몫(나머지는 머티리얼 · 배치 등록)
+        _bSurfaceStale = false;
+        startSurfaceBuild();
+        if ( _pSurfaceBuild == nullptr )
+        {
+            _batch.reset();
+            return false;
+        }
+        return _pSurfaceBuild->isDone() == false || finishSurfaceBuild();
+    }
+
+    bool WaterBodyComponent::updateSurfaceBuild( Component& component, GameSeconds /*deltaTime*/ )
+    {
+        // 이 함수를 거는 것은 물 자신뿐이다(`rebuildSurface`).
+        WaterBodyComponent& self      = static_cast<WaterBodyComponent&>( component );
+        const bool          bBuilding = self._pSurfaceBuild != nullptr && self._pSurfaceBuild->isDone() == false;
+        return bBuilding || self.finishSurfaceBuild();
+    }
+
+    bool WaterBodyComponent::finishSurfaceBuild()
+    {
+        if ( _pSurfaceBuild == nullptr )
+            return false;
+        SW_PROFILE_SCOPE( "GT.Water.applySurface" );
+        shared_ptr<Mesh> mesh = _pSurfaceBuild->takeMesh();
+        _pSurfaceBuild.reset();
+        _batch.reset();
+        if ( mesh != nullptr )
+        {
+            _boundsWaveScale = _waveAmplitudeScale;
+            _batch           = sw::make_unique<MeshInstanceBatch>( std::move( mesh ), _material.getMaterial(), _material.getInstance(), 1u, ProcessorType::CPU );
+            if ( _bakedSurface.empty() == false )
+                _batch->setDrawSection( _bakedSection ); // 씬의 물이 파일 하나를 나눠 쓴다
+            _batch->setOwnerComponent( this, _renderFlags );
+            _batch->setWorld( 0, float4x4::makeTranslation( _drawCenter ) ); // 짓는 사이 원점이 옮겨졌을 수 있다(`onWorldOriginShifted`)
+            _batch->setLocalBoundsRadius( 0, computeBoundsRadius() );
+            _pPrimitiveRegistry->addInstanceBatch( _batch.get() );
+        }
+        return _bSurfaceStale && requestSurfaceMesh();
+    }
+
+    void WaterBodyComponent::startSurfaceBuild()
+    {
         // 구운 깊이는 쿠킹 때의 지형이다 — 지형이 뒤에 서도 다시 짓지 않는다(`onBeginPlay`).
         if ( _bakedSurface.empty() == false )
         {
-            _bBuiltOnTerrain = true;
-            return MeshCache::load( _bakedSurface.path(), MeshCPUAccess::ReleaseAfterUpload ); // 못 읽으면 캐시가 경로마다 한 번 경고한다
+            _bBuiltOnTerrain           = true;
+            _pSurfaceBuild             = make_unique<SurfaceBuild>();
+            _pSurfaceBuild->_bakedLoad = MeshCache::request( _bakedSurface.path(), MeshCPUAccess::ReleaseAfterUpload ); // 못 읽으면 캐시가 경로마다 한 번 경고한다
+            return;
         }
-        const IWaterSurfacePreview* const pPreview = WaterBodyComponentInternal::find();
-        if ( pPreview == nullptr )
+        if ( WaterBodyComponentInternal::find() == nullptr )
         {
             if ( _bReportedBakeMissing == false )
             {
                 _bReportedBakeMissing = true;
                 SW_LOG_ERROR_ID( "WaterBodyComponent.NotBaked", "The water on '%#' has no baked surface and this configuration cannot build one - cook the scene", getOwnerName().c_str() );
             }
-            return nullptr;
+            return;
         }
-        const GameObjectManager*  pManager = findManager();
-        const TerrainComponent*   pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, _surfaceOrigin._x, _surfaceOrigin._z ) : nullptr;
-        const TerrainHeightfield* pField   = pTerrain != nullptr ? &pTerrain->getHeightfield() : nullptr;
-        _bBuiltOnTerrain                   = pField != nullptr;
-        MeshAssetData data;
-        if ( pPreview->buildSurface( *this, _surfaceOrigin, pField, data ) == false )
-            return nullptr;
-        shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-        if ( mesh->setGeometryWithTangents( std::move( data._listVertex ), std::move( data._listIndex ) ) == false )
-            return nullptr; // 까닭은 메시가 남겼다
-        return mesh;
+        const TerrainHeightfield* const pField = findTerrainUnderSurface();
+        _bBuiltOnTerrain                       = pField != nullptr;
+        if ( FrameJob::isBackgroundAvailable() )
+        {
+            launchPreviewBuild();
+            return;
+        }
+        _pSurfaceBuild             = make_unique<SurfaceBuild>();
+        _pSurfaceBuild->_builtMesh = SurfaceBuild::makePreviewMesh( *this, pField );
+    }
+
+    const TerrainHeightfield* WaterBodyComponent::findTerrainUnderSurface() const
+    {
+        const GameObjectManager* const pManager = findManager();
+        const TerrainComponent* const  pTerrain = pManager != nullptr ? TerrainComponent::findTerrainAt( *pManager, _surfaceOrigin._x, _surfaceOrigin._z ) : nullptr;
+        return pTerrain != nullptr ? &pTerrain->getHeightfield() : nullptr;
+    }
+
+    void WaterBodyComponent::launchPreviewBuild()
+    {
+        const TerrainHeightfield* const pField = findTerrainUnderSurface();
+        _pSurfaceBuild                         = make_unique<SurfaceBuild>();
+        _pSurfaceBuild->_pPreviewJob           = make_unique<SurfaceBuild::PreviewJob>( "WaterSurfaceBuild", &SurfaceBuild::runPreview );
+        _pSurfaceBuild->_pPreviewJob->launchBackground( [this, pField]( SurfaceBuild::PreviewInput& inoutInput, shared_ptr<Mesh>& /*outMesh*/ )
+        {
+            if ( PropertySerializer::copyAuthoredProperties( *StaticType(), ObjectAddress{ this }, MutableObjectAddress{ &inoutInput._water } ) == false )
+                SW_LOG_ERROR_ID( "WaterBodyComponent.SurfaceCopyFailed", "'%#' 의 물 설정 칸을 수면 짓기의 사본에 옮기지 못했다", getOwnerName().c_str() );
+            inoutInput._water._surfaceOrigin = _surfaceOrigin; // 저작 칸이 아니다. 장애물이 물 밖에 닿는지 볼 때 읽는다(`deflectFlow`)
+            if ( pField != nullptr )
+                inoutInput._terrain.copyShape( *pField );
+            return true;
+        } );
     }
 
     float32 WaterBodyComponent::computeSurfaceRadius() const
