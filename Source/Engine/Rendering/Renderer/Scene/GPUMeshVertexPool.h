@@ -20,6 +20,10 @@
  * 풀 인덱스는 uint16 하나입니다. 프록시가 그릴 정점 65536 개 이하의 메시를 uint16 으로 올려 두므로(`MeshAssetFormat::getIndexBytes`) 폭을 바꾸지 않고 그대로 복사합니다.
  * 그보다 큰 메시는 풀에 들지 않고 자기 정점 · 인덱스 버퍼(uint32)로 그립니다. 드로우 하나가 이미 커서 묶어서 줄일 호출이 없고, 한 멀티 드로우에 두 폭을 섞을 수도 없습니다.
  *
+ * [깊이 전용 인덱스]
+ * 인덱스 버퍼는 둘입니다. 둘째는 위치가 같은 정점을 하나로 바꾼 인덱스(`MeshRenderData::getDepthIndexOffset`)이고 첫째와 자리가 같아, 위치만 쓰는 깊이 · 그림자 패스가 간접 인자를 그대로 쓰면서
+ * 정점 셰이더를 덜 돕니다(큐브 24 → 8). GL 간접 그리기가 인덱스 버퍼 오프셋을 받지 못해 한 버퍼의 뒤쪽이 아니라 버퍼를 따로 둡니다. 프록시가 없는 메시는 그릴 인덱스를 그대로 씁니다.
+ *
  * [부분 갱신]
  * 메시 집합이 바뀌면 바뀐 메시의 구간만 씁니다(정점 · 인덱스 버퍼 같은 길. 스테이징으로 올리는 메시는 스테이징이 모자라 `Busy` 면 그 메시는 자리를 놓고 다음 update 에 다시 채운다). 들어온 메시는 빈 구간을 받아 그
  * 구간만 올리고, 나간 메시의 구간은 돌려받습니다. 예전에는 집합이 바뀔 때마다 모든 메시를 다시 이어 붙여 버퍼 전체를 올렸습니다 — 월드
@@ -111,7 +115,9 @@ namespace sw
         /** @brief 풀 정점 버퍼에서 속성 구간이 시작하는 바이트입니다(용량 × 12 B). 슬롯 2 를 여기서 건다. */
         uint32 getAttributeOffset() const;
         /** @brief 풀 인덱스 버퍼(uint16, `kIndexStride`)를 반환합니다. 정점 버퍼와 함께 만들고 함께 놓습니다. */
-        RHIBufferHandle getIndexBuffer() const { return _indexBuffer._buffer; }
+        RHIBufferHandle getIndexBuffer() const { return _arrIndexStream[kDrawIndexStream]._buffer._buffer; }
+        /** @brief 깊이 전용 인덱스 버퍼(머리말 [깊이 전용 인덱스])를 반환합니다. 폭 · 메시마다의 자리는 `getIndexBuffer` 와 같습니다. */
+        RHIBufferHandle getDepthIndexBuffer() const { return _arrIndexStream[kDepthIndexStream]._buffer._buffer; }
 
         /** @brief 버퍼를 놓습니다. 디바이스가 바뀌거나 내려갈 때 부릅니다. */
         void release( IRHIDevice* pDevice );
@@ -147,6 +153,16 @@ namespace sw
         };
         using SpanPool = GPUSpanPool<SpanPolicy>;
         using Entry    = SpanPool::Entry;
+
+        static constexpr uint32 kDrawIndexStream  = 0u;
+        static constexpr uint32 kDepthIndexStream = 1u;
+        static constexpr uint32 kIndexStreamCount = 2u;
+        /// @brief 인덱스 버퍼 하나와 거기에 쌓인 복사입니다. 돌려놓을 상태가 정점 버퍼와 달라 따로 쌓고, 원본 · 도착이 같은 복사가 잇따르게(전이 한 쌍) 버퍼마다 쌓는다.
+        struct IndexStream
+        {
+            RHIGeometryBuffer      _buffer;
+            vector<GPUPendingCopy> _listPendingCopy;
+        };
 
         /// @brief 동적 메시 하나의 채울 정점 범위 [`_begin`, `_end`) 입니다(`uploadDynamicVertices`). 구간끼리 쓰는 칸이 겹치지 않는다.
         struct DynamicFillChunk
@@ -193,7 +209,7 @@ namespace sw
     private:
         SpanPool          _spans; ///< 메시 내용 토큰 → 정점 · 인덱스 구간(집합 비교 · 펜스 지연 반납 · 다시 꾸릴 용량)
         RHIGeometryBuffer _vertexBuffer;
-        RHIGeometryBuffer _indexBuffer;
+        IndexStream       _arrIndexStream[kIndexStreamCount]; ///< 그릴 인덱스 · 깊이 전용 인덱스(메시마다의 구간이 같다)
         /// @brief `repack` 안에서만 사는 옛 풀의 메시 → 자리입니다. 호출마다 비우고 칸은 다시 쓴다(맵의 메시는 모두 그 update 에서 본 것이라 살아 있다).
         unordered_map<const Mesh*, Placement> _mapScratchOldPlacement;
         /// @brief 올릴 정점 · 인덱스와 조각입니다. 프레임마다 할당하지 않습니다.
@@ -202,9 +218,8 @@ namespace sw
         vector<RHIBufferCopyRegion> _listScratchDynamicRegion;
         vector<DynamicFillChunk>    _listScratchDynamicChunk;
         PROPERTY( NoSave )
-        vector<GPUPendingCopy>    _listPendingCopy;      ///< 다음 프레임 업로드 단계가 기록할 정점 버퍼 복사(쌓인 순서)
-        vector<GPUPendingCopy>    _listPendingIndexCopy; ///< 인덱스 버퍼 복사. 돌려놓을 상태가 달라 따로 쌓는다
-        vector<RHIGeometryBuffer> _listRetiredBuffer;    ///< 다시 꾸려 비운 옛 풀 정점 · 인덱스 버퍼 — 그것을 읽는 복사를 기록한 뒤 지연 해제한다
+        vector<GPUPendingCopy>    _listPendingCopy;   ///< 다음 프레임 업로드 단계가 기록할 정점 버퍼 복사(쌓인 순서)
+        vector<RHIGeometryBuffer> _listRetiredBuffer; ///< 다시 꾸려 비운 옛 풀 정점 · 인덱스 버퍼 — 그것을 읽는 복사를 기록한 뒤 지연 해제한다
         MeshVertexFormat          _format;
         RHIBusyRetry              _uploadRetry; ///< 갱신이 `Busy` 라 자리를 놓은 메시가 있으면 다음 update 가 집합이 같아도 다시 채운다
         PROPERTY( NoSave )

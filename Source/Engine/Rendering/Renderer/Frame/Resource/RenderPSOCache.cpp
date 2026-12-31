@@ -415,6 +415,14 @@ namespace sw
         return true;
     }
 
+    bool RenderPSOCache::hasSameVertexShader( RHIPipelineStateHandle first, RHIPipelineStateHandle second ) const
+    {
+        shared_lock<spin_lock>      lock{ _impl->_layoutMutex };
+        const RHIPipelineStateDesc* pFirst  = Impl::findEntry( _impl->_mapPSODesc, first );
+        const RHIPipelineStateDesc* pSecond = Impl::findEntry( _impl->_mapPSODesc, second );
+        return pFirst != nullptr && pSecond != nullptr && pFirst->_vertexShaderPath == pSecond->_vertexShaderPath;
+    }
+
     RHIFormat RenderPSOCache::findDepthStencilFormat( RHIPipelineStateHandle pso ) const
     {
         shared_lock<spin_lock>      lock{ _impl->_layoutMutex };

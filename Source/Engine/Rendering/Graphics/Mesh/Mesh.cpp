@@ -912,6 +912,8 @@ namespace sw
                 return false;
             }
         }
+        if ( listSection.empty() == false )
+            discardUpload(); // 깊이 전용 인덱스는 구간 안에서만 순서를 바꾼 것이다 — 새 경계로 다시 짓는다
         _listSection = std::move( listSection );
         return true;
     }
@@ -953,6 +955,7 @@ namespace sw
 
     void Mesh::setVertexAnimation( shared_ptr<const MeshVertexAnimation> animation )
     {
+        _renderData->releaseBuffers(); // 깊이 전용 인덱스가 정점 애니메이션이 있는지에 달린다
         _vertexAnimation = std::move( animation );
         _contentID       = IdentityToken::make();
     }
@@ -960,7 +963,19 @@ namespace sw
     void Mesh::setGPUMorphEnabled( bool bEnabled )
     {
         // CPU 정점을 놓은 메시는 모프 풀에 휴지 자세를 올릴 수 없다 — 오류를 남기고 꺼 둔다.
-        _bGPUMorph = bEnabled && _cpuVertices.tryRetainFor( "GPU morphing" ) ? SW_TRUE : SW_FALSE;
+        const uint8 value = bEnabled && _cpuVertices.tryRetainFor( "GPU morphing" ) ? SW_TRUE : SW_FALSE;
+        if ( value == _bGPUMorph )
+            return;
+        discardUpload(); // GPU 가 옮기는 정점은 깊이 전용 인덱스에서 합치지 않는다 — 다시 짓는다
+        _bGPUMorph = value;
+    }
+
+    void Mesh::discardUpload()
+    {
+        if ( _renderData->isRHIValid() == false )
+            return;
+        _renderData->releaseBuffers();
+        _contentID = IdentityToken::make();
     }
 
     void Mesh::enableGPUNormalRebuild()

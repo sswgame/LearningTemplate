@@ -2735,7 +2735,8 @@ namespace sw
         if ( headBinding._vertexBuffer != inoutState._boundVertexBuffer )
         {
             RHIMeshVertexStreams::bind( *context._pCmd, headBinding._vertexBuffer, headBinding._attributeOffset, head._mesh->getVertexFormat() );
-            context._pCmd->setIndexBuffer( headBinding._indexBuffer, headBinding._indexStride, 0 );
+            // 위치만 쓰는 깊이 PSO 는 같은 자리의 깊이 전용 인덱스를 건다. PSO 가 바뀌면 위에서 정점 버퍼를 잊으므로 인덱스 버퍼도 늘 다시 건다.
+            context._pCmd->setIndexBuffer( headPSO._bPositionOnly != SW_FALSE ? headBinding._depthIndexBuffer : headBinding._indexBuffer, headBinding._indexStride, 0 );
             inoutState._boundVertexBuffer = headBinding._vertexBuffer;
         }
 

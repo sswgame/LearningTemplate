@@ -5,11 +5,14 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/array.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
+#include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIMeshVertexStreams.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIVertexAttributeFormat.h"
@@ -32,6 +35,73 @@ namespace
     constexpr uint32 kMaxPoolVertices = 4u * 1024u * 1024u; // 엔진 설정 `_render._meshPoolMaxVertices` 의 값
 
     using Shapes = test::MeshTestShapes;
+
+    /** @brief 정점 풀에 올라간 메시 하나의 그릴 인덱스와 깊이 전용 인덱스입니다. */
+    struct PooledIndices
+    {
+        vector<uint32> _listDraw;
+        vector<uint32> _listDepth;
+    };
+
+    /** @brief @p mesh 를 프록시 → 풀 복사로 올리고 두 인덱스 버퍼의 그 메시 구간을 읽습니다. */
+    PooledIndices readPooledIndices( Mesh& mesh )
+    {
+        test::ContentRecordingRHIDevice device;
+        SW_EXPECT_TRUE( mesh.getRenderData().initRHI( &device ) );
+        GPUMeshVertexPool pool{ mesh.getVertexFormat() };
+        SW_EXPECT_TRUE( pool.update( &device, vector<Mesh*>{ &mesh }, kMaxPoolVertices ) );
+        test::FakeRHICommandList list{ 0 };
+        pool.recordPendingCopies( list, device );
+        device.applyCopies( list );
+        const uint32 firstIndex = pool.getPlacementOf( &mesh )._firstIndex;
+        const auto   readStream = [&]( RHIBufferHandle buffer )
+        {
+            vector<uint32> listIndex;
+            for ( uint32 index = 0; index < mesh.getDrawIndexCount(); ++index )
+            {
+                listIndex.push_back( device.read<uint16>( buffer, static_cast<size_t>( firstIndex + index ) * GPUMeshVertexPool::kIndexStride ) );
+            }
+            return listIndex;
+        };
+        PooledIndices result{ readStream( pool.getIndexBuffer() ), readStream( pool.getDepthIndexBuffer() ) };
+        pool.release( &device );
+        mesh.getRenderData().releaseRHI( &device );
+        return result;
+    }
+
+    size_t countUnique( vector<uint32> listIndex )
+    {
+        VectorUtil::sortUnique( listIndex );
+        return listIndex.size();
+    }
+
+    /** @brief 삼각형마다 모서리 셋의 위치(감는 순서 그대로)를 정렬한 목록입니다. 순서만 바뀐 인덱스끼리 같다. */
+    vector<array<float32, 9>> makeSortedTriangles( const Mesh& mesh, const vector<uint32>& listIndex )
+    {
+        const vector<MeshVertex>& listVertex    = mesh.getCPUView().getVertices();
+        const vector<MeshVertex>& listLODVertex = mesh.getCPUView().getLODVertices();
+        vector<array<float32, 9>> listTriangle( listIndex.size() / 3 );
+        for ( size_t corner = 0; corner < listIndex.size(); ++corner )
+        {
+            const size_t      index  = listIndex[corner];
+            const MeshVertex& vertex = index < listVertex.size() ? listVertex[index] : listLODVertex[index - listVertex.size()];
+            Memory::copy( &listTriangle[corner / 3][corner % 3 * 3], vertex._arrPosition, sizeof( vertex._arrPosition ) );
+        }
+        VectorUtil::sort( listTriangle );
+        return listTriangle;
+    }
+
+    /** @brief 두 삼각형이 정점을 나눠 쓰지 않는 사각형입니다. 정점 3 · 4 는 0 · 2 와 위치만 같고 UV 가 다르다(고유 정점 6, 고유 위치 4). */
+    shared_ptr<Mesh> makeSplitQuad()
+    {
+        const vector<MeshVertex> listQuad = Shapes::makeQuadVertices();
+        vector<MeshVertex>       listVertex{ listQuad[0], listQuad[1], listQuad[2], listQuad[0], listQuad[2], listQuad[3] };
+        listVertex[3]._arrUV[0] += 0.25f;
+        listVertex[4]._arrUV[0] += 0.25f;
+        const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+        SW_EXPECT_TRUE( mesh->setGeometry( std::move( listVertex ), vector<uint32>{ 0u, 1u, 2u, 3u, 4u, 5u } ) );
+        return mesh;
+    }
 } // namespace
 
 /**
@@ -54,7 +124,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, ProxyMeshFillsByGPUCopy )
     test::FakeRHICommandList list{ 0 };
     pool.recordPendingCopies( list, device );
     SW_EXPECT_EQUAL( 0u, GPUMeshVertexPoolTestAccess::getPendingCopyCount( pool ) );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), list._listBufferCopy.size() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 4 ), list._listBufferCopy.size() );
     const GPUMeshVertexPool::Placement          placement = pool.getPlacementOf( mesh.get() );
     const test::FakeRHICommandList::BufferCopy& position  = list._listBufferCopy[0];
     const test::FakeRHICommandList::BufferCopy& attribute = list._listBufferCopy[1];
@@ -71,7 +141,11 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, ProxyMeshFillsByGPUCopy )
     SW_EXPECT_EQUAL( pool.getIndexBuffer(), index._destination );
     SW_EXPECT_EQUAL( static_cast<uint64>( placement._firstIndex ) * GPUMeshVertexPool::kIndexStride, index._destinationOffset );
     SW_EXPECT_EQUAL( uint64{ 4 } * GPUMeshVertexPool::kIndexStride, index._sizeBytes ); // 인덱스 셋을 4 바이트 배수로 올렸다
-    SW_EXPECT_EQUAL( list._transitionCount, 8u ); // 정점 버퍼 쌍과 인덱스 버퍼 쌍마다 앞 둘 + 뒤 둘 — 원본 · 도착이 같은 잇따른 복사 둘이 전이 한 쌍을 나눠 쓴다
+    const test::FakeRHICommandList::BufferCopy& depthIndex = list._listBufferCopy[3]; // 깊이 전용 인덱스 — 같은 프록시 버퍼의 뒤 구간이 같은 자리로 간다
+    SW_EXPECT_EQUAL( pool.getDepthIndexBuffer(), depthIndex._destination );
+    SW_EXPECT_EQUAL( uint64{ 4 } * GPUMeshVertexPool::kIndexStride, depthIndex._sourceOffset );
+    SW_EXPECT_EQUAL( index._destinationOffset, depthIndex._destinationOffset );
+    SW_EXPECT_EQUAL( list._transitionCount, 12u ); // 정점 버퍼 쌍과 두 인덱스 버퍼 쌍마다 앞 둘 + 뒤 둘 — 원본 · 도착이 같은 잇따른 복사 둘이 전이 한 쌍을 나눠 쓴다
     pool.release( &device );
     mesh->getRenderData().releaseRHI( &device );
 }
@@ -96,7 +170,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, CopiesOfARemovedMeshAreDropped )
     SW_EXPECT_EQUAL( 2u, GPUMeshVertexPoolTestAccess::getPendingCopyCount( pool ) );
     test::FakeRHICommandList list{ 0 };
     pool.recordPendingCopies( list, device );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( 3 ), list._listBufferCopy.size() );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( 4 ), list._listBufferCopy.size() );
     for ( const test::FakeRHICommandList::BufferCopy& copy : list._listBufferCopy )
     {
         SW_EXPECT_TRUE( copy._source == meshB->getRenderData().getVertexBuffer() || copy._source == meshB->getRenderData().getIndexBuffer() );
@@ -120,7 +194,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, MeshWithoutProxyUploadsCPUVertices )
     GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
     SW_REQUIRE_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
     SW_EXPECT_EQUAL( 0u, GPUMeshVertexPoolTestAccess::getPendingCopyCount( pool ) );
-    SW_EXPECT_EQUAL( 2u, device._bufferUpdateCount ); // 인덱스 + 정점
+    SW_EXPECT_EQUAL( 3u, device._bufferUpdateCount ); // 인덱스 둘(그릴 · 깊이 전용) + 정점
     pool.release( &device );
 }
 
@@ -201,7 +275,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, NewContentAtSameAddressIsNotACacheHit )
 
     GPUMeshVertexPool pool{ MeshVertexFormat::Packed };
     SW_REQUIRE_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
-    SW_EXPECT_EQUAL( 2u, device._bufferUpdateCount );
+    SW_EXPECT_EQUAL( 3u, device._bufferUpdateCount );
     SW_EXPECT_FALSE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) ); // 같은 내용 — 올릴 것이 없다
 
     const Mesh* const  pAddress = mesh.get();
@@ -211,7 +285,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, NewContentAtSameAddressIsNotACacheHit )
     SW_REQUIRE_TRUE( mesh->setGeometry( std::move( listVertex ), vector<uint32>{ 0, 1, 2 } ) );
     SW_REQUIRE_TRUE( mesh.get() == pAddress );
     SW_EXPECT_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
-    SW_EXPECT_EQUAL( 4u, device._bufferUpdateCount ); // 새 내용을 다시 올렸다(새 자리의 인덱스 + 정점)
+    SW_EXPECT_EQUAL( 6u, device._bufferUpdateCount ); // 새 내용을 다시 올렸다(새 자리의 인덱스 둘 + 정점)
     SW_EXPECT_TRUE( pool.getPlacementOf( mesh.get() )._baseVertex != kInvalidPoolBase );
     SW_EXPECT_EQUAL( 3u, GPUMeshVertexPoolTestAccess::getVertexCount( pool ) ); // 옛 내용의 구간은 돌려받았다
     pool.release( &device );
@@ -491,6 +565,96 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, DynamicMeshOwnBufferReportsUpload )
     SW_EXPECT_TRUE( renderData.updateDynamicRHI( &device, mesh->getDynamicVertices() ) == MeshRenderData::DynamicUpload::Kept );
     device._bufferUpdateResult = RHISubmitResult::Accepted;
     renderData.releaseRHI( &device );
+}
+
+/**
+ * @brief [GPUMeshVertexPoolCopyTest] 깊이 전용 인덱스는 위치가 같은 정점을 하나로 바꾸되 그리는 삼각형은 그대로다 — 큐브의 고유 정점이 24 에서 8 로 준다
+ * @details 풀의 두 인덱스 버퍼는 메시마다의 자리가 같아 간접 인자를 함께 쓴다. 변이: 복사가 프록시의 깊이 구간 대신 그릴 구간을 읽으면 고유 정점이 24 라 진다.
+ */
+SW_TEST_CASE( GPUMeshVertexPoolCopyTest, DepthIndicesShareVerticesAtTheSamePosition )
+{
+    const shared_ptr<Mesh> cube  = PrimitiveMeshBuilder::createBuiltinCube();
+    const PooledIndices    index = readPooledIndices( *cube );
+    SW_REQUIRE_EQUAL( size_t{ 36 }, index._listDepth.size() );
+    SW_EXPECT_EQUAL( size_t{ 24 }, countUnique( index._listDraw ) );
+    SW_EXPECT_EQUAL( size_t{ 8 }, countUnique( index._listDepth ) );
+    SW_EXPECT_TRUE( makeSortedTriangles( *cube, index._listDraw ) == makeSortedTriangles( *cube, index._listDepth ) );
+}
+
+/**
+ * @brief [GPUMeshVertexPoolCopyTest] 위치가 같아도 GPU 가 다르게 옮기는 정점(본 영향이 다르다 · 모프 차이가 닿는다 · GPU 모프)은 깊이 전용 인덱스에서 합치지 않는다
+ * @details 합치면 그림자 · 프리패스의 이음매가 벌어지고 본 패스가 LessEqual 에서 진다. 변이: 키에서 스킨이나 모프 번호를 빼면 고유 정점이 4 가 된다.
+ */
+SW_TEST_CASE( GPUMeshVertexPoolCopyTest, DepthIndicesKeepVerticesThatDeformApart )
+{
+    SW_EXPECT_EQUAL( size_t{ 4 }, countUnique( readPooledIndices( *makeSplitQuad() )._listDepth ) );
+
+    const shared_ptr<Mesh> skinned = makeSplitQuad();
+    vector<MeshSkinVertex> listSkin( 6 );
+    listSkin[3]._arrJoint[0] = 1; // 정점 0 과 위치가 같다
+    SW_REQUIRE_TRUE( skinned->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) ) );
+    SW_EXPECT_EQUAL( size_t{ 5 }, countUnique( readPooledIndices( *skinned )._listDepth ) );
+
+    const shared_ptr<Mesh> morphed = makeSplitQuad();
+    SW_REQUIRE_TRUE( morphed->setSkin( vector<MeshSkinVertex>( 6 ), MeshSkinBinding::makeIdentity( 1u ) ) );
+    vector<MeshMorphTarget> listTarget( 1 );
+    listTarget[0]._name = hashed_string( "Smile" );
+    listTarget[0]._listDelta.push_back( MeshMorphTarget::Delta{ 4u, float3{ 0.0f, 0.0f, 1.0f }, float3{} } ); // 정점 2 와 위치가 같다
+    SW_REQUIRE_TRUE( morphed->setMorphTargets( std::move( listTarget ) ) );
+    SW_EXPECT_EQUAL( size_t{ 5 }, countUnique( readPooledIndices( *morphed )._listDepth ) );
+
+    const shared_ptr<Mesh> gpuMorphed = makeSplitQuad();
+    gpuMorphed->setGPUMorphEnabled( true );
+    const PooledIndices index = readPooledIndices( *gpuMorphed );
+    SW_EXPECT_TRUE( index._listDraw == index._listDepth );
+}
+
+/**
+ * @brief [GPUMeshVertexPoolCopyTest] 깊이 전용 인덱스는 구간 · LOD 범위를 지키고, 올린 뒤 구간을 바꾸거나 GPU 모프를 켜면 새 내용으로 다시 올린다
+ * @details 구간 하나 · 단계 하나만 그리는 간접 인자가 같은 범위를 읽는다. 변이: 범위를 넘어 합치거나 순서를 바꾸면 구간의 삼각형이 달라지거나 LOD 1 이 LOD 0 정점(스키닝하지 않는 정점)을 가리킨다.
+ */
+SW_TEST_CASE( GPUMeshVertexPoolCopyTest, DepthIndicesStayInsideSectionAndLODRanges )
+{
+    const shared_ptr<Mesh> mesh = makeSplitQuad();
+    SW_REQUIRE_TRUE( mesh->setSections( vector<MeshSection>{
+        MeshSection{  hashed_string( "Left" ), 0, 3, MeshViewVisibility::Both },
+        MeshSection{ hashed_string( "Right" ), 3, 3, MeshViewVisibility::Both }
+    } ) );
+    MeshLODLevel level{};
+    level._listVertex = vector<MeshVertex>( mesh->getCPUView().getVertices().begin(), mesh->getCPUView().getVertices().begin() + 3 );
+    level._listIndex  = vector<uint32>{ 0u, 1u, 2u };
+    level._error      = 0.5f;
+    level._listSectionRange.push_back( MeshLODSectionRange{ 0, 3 } );
+    level._listSectionRange.push_back( MeshLODSectionRange{ 3, 0 } );
+    vector<MeshLODLevel> listLevel;
+    listLevel.push_back( std::move( level ) );
+    SW_REQUIRE_TRUE( mesh->setLODs( std::move( listLevel ) ) );
+
+    const PooledIndices index = readPooledIndices( *mesh );
+    SW_REQUIRE_EQUAL( size_t{ 9 }, index._listDepth.size() );
+    for ( size_t first = 0; first < 9; first += 3 )
+    {
+        const vector<uint32> listDraw( index._listDraw.begin() + first, index._listDraw.begin() + first + 3 );
+        const vector<uint32> listDepth( index._listDepth.begin() + first, index._listDepth.begin() + first + 3 );
+        SW_EXPECT_TRUE( makeSortedTriangles( *mesh, listDraw ) == makeSortedTriangles( *mesh, listDepth ) );
+    }
+    for ( size_t corner = 6; corner < 9; ++corner )
+    {
+        SW_EXPECT_TRUE( index._listDepth[corner] >= mesh->getVertexCount() );
+    }
+
+    test::FakeRHIDevice    device;
+    const shared_ptr<Mesh> uploaded = makeSplitQuad();
+    SW_REQUIRE_TRUE( uploaded->getRenderData().initRHI( &device ) );
+    IdentityToken contentID = uploaded->getContentID();
+    SW_REQUIRE_TRUE( uploaded->setSections( vector<MeshSection>{ MeshSection{ hashed_string( "Left" ), 0, 3, MeshViewVisibility::Both } } ) );
+    SW_EXPECT_FALSE( uploaded->getRenderData().isRHIValid() );
+    SW_EXPECT_FALSE( contentID == uploaded->getContentID() );
+    SW_REQUIRE_TRUE( uploaded->getRenderData().initRHI( &device ) );
+    contentID = uploaded->getContentID();
+    uploaded->setGPUMorphEnabled( true );
+    SW_EXPECT_FALSE( uploaded->getRenderData().isRHIValid() );
+    SW_EXPECT_FALSE( contentID == uploaded->getContentID() );
 }
 
 SW_TEST_FILE_END()

@@ -466,7 +466,7 @@ namespace sw
         /**
          * @brief 구간을 설정합니다. 구간은 인덱스 범위 안이고 3 의 배수이며 이름이 겹치지 않아야 합니다 — 아니면 오류를 남기고 구간을 비운 채 false 입니다.
          *        인덱스가 0 인 구간은 이름은 있되 그릴 것이 없는 구간입니다(외형 조립이 덮인 삼각형을 모두 뺀 구간 — 그 구간 컴포넌트는 아무것도 그리지 않는다).
-         * @details 내용 번호는 바꾸지 않는다(정점이 그대로라 정점 · 모프 풀을 다시 올릴 이유가 없다). 그리는 범위는 배치 키라 다음 수집이 다시 나눈다.
+         * @details 올리기 전이면 내용 번호는 바꾸지 않는다. 올린 뒤에 새 구간을 주면 버퍼를 놓고 새 번호를 받는다(깊이 전용 인덱스가 구간 경계를 따른다 — `MeshRenderData::getDepthIndexOffset`). 그리는 범위는 배치 키라 다음 수집이 다시 나눈다.
          *          LOD 가 있으면 빈 목록만 받고, 그때 단계의 구간 범위(`MeshLOD::_listSectionRange`)도 함께 비운다 — 구간 수와 범위 수가 늘 같다.
          */
         [[nodiscard]] bool setSections( vector<MeshSection> listSection );
@@ -714,6 +714,8 @@ namespace sw
         static shared_ptr<Mesh> createRigidSkinSource( const Mesh& source );
         /** @brief 낮은 단계를 뗍니다(정점 · 스킨이 바뀌어 옛 단계가 맞지 않을 때). */
         void clearLODs();
+        /** @brief 올린 버퍼가 있으면 놓고 새 내용 번호를 받습니다 — 다음 올리기가 깊이 전용 인덱스를 지금 값으로 다시 짓고 정점 풀이 다시 채웁니다. 올리기 전이면 아무것도 하지 않습니다. */
+        void discardUpload();
         /** @brief 동적 메시면 @p pWhat 을 걸 수 없다고 남기고 true 입니다. */
         [[nodiscard]] bool rejectDynamicChange( const utf8* pWhat ) const;
         /**

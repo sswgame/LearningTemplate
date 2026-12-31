@@ -39,6 +39,7 @@ namespace sw
                 inoutBinding._vertexBuffer       = renderData.getVertexBuffer();
                 inoutBinding._attributeOffset    = mesh.getAttributeStreamOffset();
                 inoutBinding._indexBuffer        = renderData.getIndexBuffer();
+                inoutBinding._depthIndexBuffer   = inoutBinding._indexBuffer; // 간접 그리기는 인덱스 버퍼를 오프셋 0 으로만 건다
                 inoutBinding._indexStride        = renderData.getIndexStride();
             }
 
@@ -302,19 +303,21 @@ namespace sw
             const GPUMeshVertexPool::Placement placement = pool.getPlacementOf( batch._mesh.get() );
             if ( placement._baseVertex != kInvalidPoolBase && pool.getVertexBuffer() != nullptr )
             {
-                gpu._vertexBuffer    = pool.getVertexBuffer();
-                gpu._attributeOffset = pool.getAttributeOffset();
-                gpu._indexBuffer     = pool.getIndexBuffer();
-                gpu._indexStride     = GPUMeshVertexPool::kIndexStride;
-                gpu._baseVertex      = placement._baseVertex;
-                gpu._firstIndex      = placement._firstIndex + batch._sectionFirstIndex;
+                gpu._vertexBuffer     = pool.getVertexBuffer();
+                gpu._attributeOffset  = pool.getAttributeOffset();
+                gpu._indexBuffer      = pool.getIndexBuffer();
+                gpu._depthIndexBuffer = pool.getDepthIndexBuffer();
+                gpu._indexStride      = GPUMeshVertexPool::kIndexStride;
+                gpu._baseVertex       = placement._baseVertex;
+                gpu._firstIndex       = placement._firstIndex + batch._sectionFirstIndex;
                 continue;
             }
             // 풀 밖(풀을 껐거나 못 든 메시) — 자기 정점 · 인덱스 버퍼로 그린다. 구간의 첫 인덱스부터.
-            gpu._vertexBuffer = nullptr;
-            gpu._indexBuffer  = nullptr;
-            gpu._baseVertex   = 0;
-            gpu._firstIndex   = batch._sectionFirstIndex;
+            gpu._vertexBuffer     = nullptr;
+            gpu._indexBuffer      = nullptr;
+            gpu._depthIndexBuffer = nullptr;
+            gpu._baseVertex       = 0;
+            gpu._firstIndex       = batch._sectionFirstIndex;
             if ( batch._mesh == nullptr )
                 continue;
             // 만드는 쪽은 하나다 — 게임 스레드가 넘기기 전에 만든 스냅샷이면(동적 메시 밖) 여기서 다시 만들지 않는다. 없으면 그 쪽이 실패했다(그쪽이 이미 알렸다).
@@ -993,12 +996,13 @@ namespace sw
         _materialGroupBuffers.release( pDevice );
         for ( GPUMeshBatchBinding& gpu : _listBatchBinding )
         {
-            gpu._materialBuffer = nullptr;
-            gpu._materialSRV    = kInvalidDescriptorIndex;
-            gpu._vertexBuffer   = nullptr; // 아래에서 풀을 놓는다. 다음 upload 가 다시 정한다
-            gpu._indexBuffer    = nullptr;
-            gpu._baseVertex     = 0;
-            gpu._firstIndex     = 0;
+            gpu._materialBuffer   = nullptr;
+            gpu._materialSRV      = kInvalidDescriptorIndex;
+            gpu._vertexBuffer     = nullptr; // 아래에서 풀을 놓는다. 다음 upload 가 다시 정한다
+            gpu._indexBuffer      = nullptr;
+            gpu._depthIndexBuffer = nullptr;
+            gpu._baseVertex       = 0;
+            gpu._firstIndex       = 0;
         }
         // 슬롯이 뷰 등록 해제와 버퍼 파괴를 순서까지 맞춰 처리한다. 손으로 풀어 쓰면 뷰 하나를 빠뜨려도 컴파일은 통과한다.
         _instances.release( pDevice );
