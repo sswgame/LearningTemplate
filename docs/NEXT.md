@@ -16,7 +16,6 @@
 - 전면 재검토 뒤에 맡길 것(겹치는 작업자가 끝난 뒤): 렌더 스레드 고정 바닥 약 1 ms(병렬 기록 대기 · 제출에 스코프부터), 외형 교체 때 GPUScene 배치 전체 재분할, Dev 의 셰이더 캐시 적중 판정과 게임 스레드 동기 로드 끊김, 메시 GPU 생성 끊김, 스코프 밖 시간 · 돈 프레임 수 계측.
 - 자리가 나는 대로 맡길 성능 항목(2027-01-01 재검토 · 작업자의 남긴 것): 씬 전환 직후 병렬 기록 끊김 5~19 ms, 외형 조립 1.14 ms 와 스폰 · 삭제, 미리보기 첫 그리기 12~15 ms, UI 수집 직렬 0.25 ms 와 두 번째 복사, 에디터 UI 갱신 0.8~1.3 ms, star_skirmish 의 RTS 판 규칙 8 ms(`GT.GameMode.updateGame`. 생성 비용이 아니었다, `LT-wt/notes/perf8/spawnposttick.md`. `w-perf8-spawn` 병합 뒤 다시 잰다), kit_round · net_kits · net_simulation · kit_round_action 의 postTick 최대 8~16 ms(원인 조사), 글리프 굽기 42 ms, LOD 중요도 조회.
 - 이번 부하 측정은 네 백엔드(dx11 · dx12 · vk · gl)로 잰다(사용자 지시 2027-01-01). 지금 예산 판정은 DirectX12 하나라 다른 백엔드는 값을 표로 보고한다.
-- 렌더 표시 플래그는 성능 최적화 묶음을 push 한 뒤에 만든다(사용자 지시 2027-01-01): 방향광 · 국소광 그림자, 하늘 앰비언트, 반사, AO, 안개, 후처리를 항목별로 끄는 디버깅 기능. 코드는 Dev, 셰이더 쪽은 개발 셰이더에만 두어 Shipping 에 들지 않는다. 차례: 성능 최적화 push → 구현.
 - 빗마당 사진의 총 아래 검은 선(손 · 소매 가장자리, 네 백엔드 같음)의 원인을 표시 플래그로 마저 좁힌다. 배제: 후처리, 베이스 컬러 · 재질 가림 · 금속성 · 노멀 값, 광원 그림자(끄면 검은 화소 300 개 가운데 291 개가 남는다). LightingOnly 에서도 그 자리만 어둡다.
 - 작업자 상한은 18 이고, 지금 할 수 있는 일이 더 있으면 늘려 배정한다(사용자 결정 2027-01-01, 이 세션 한정. 세션이 끝나면 이 줄을 지운다). 구조 개편 가운데 순수 리팩토링이 아닌 것(Dev 명령 옮기기 · Dev 기능 개편 (4) ~ (5) · 에디터 명령 등록 S1)은 성능 작업과 함께 한다.
 - 원본 에셋을 압축해 보관한다(사용자 지시 2027-01-01): 임포트가 메모리에서 풀어 굽고, 팩은 지금 압축 방식을 쓴다. 압축은 있는 코덱(Zstd)을 파일마다 쓴다. 원본에서 다시 만들 수 있는 `.dds`(827 MB)는 커밋하지 않는 쪽을 조사 결과로 정한다(갈래 `w-perf8-rawzip`).
@@ -30,9 +29,7 @@
 - 부하 재측정(`preflight.sh --from load --until load`)은 셰이더를 굽지 않는다. 먼저 `App --cook-shaders -cook-development-shaders` 를 돌린다(2026-12-31: 안 구워 46 건이 시작에서 졌다).
 - 다음 부하 재측정(옛 예산과 견주기)이 끝나면 갈래 `w-perf6-memory` 의 계측 판 올림(`5a5ff2e03b5`)을 합치고 `py -3 -m Scripts load-budget fill --all` 로 예산을 다시 채운다(`LT-wt/notes/perf-par4/memory.md`). 갈래는 그때까지 지우지 않는다.
 - 측정 뒤 1 ms 를 넘으면 맡길 남은 몫(보고 `LT-wt/notes/perf-par3/`): 세이브 찍기 약 3.5 ms 예상(`overlap.md`), 씬 뷰 7.1 ms 원인(새 구간 `GT.Editor.sceneView.*`, `sceneview.md`), RTS 유닛 이동(나누면 게임 결과가 바뀌어 사용자 결정 필요, `kittick.md`), 지형 충돌 걸기의 프레임 예산(`terraincol.md`. 예산은 갈래 `w-terrain-collision`, 남은 것은 첫 짓기가 한 프레임 · 묶음 교체 비용 · 지형마다 따로인 예산).
-- 절단(`SkeletalDismembermentComponent`)의 실행 중 용접도 구운 표로 바꿀지 본다(`LT-wt/notes/perf-par3/weld.md`).
 - 성능 3 차(사용자 결정 2026-12-31: 상용 엔진 방식으로): 갈래 `w-perf3-scene`(장면 전환의 객체 생성을 프레임 상한으로 나눔) · `w-perf3-weld`(용접 번호 표를 임포트 때 부품마다 굽기, 메시 형식 판 올림) · `w-perf3-bloom`(추가 화면의 블룸을 화면별 설정으로). 남은 렌더 · 게임 스레드 몫은 비동기와 워커를 최대로 써서 줄인다(사용자 지시 2026-12-31): 갈래 `w-perf5-renderpar`(상태를 기록 전에 확정하고 패스 병렬 기록, `LT-wt/notes/perf-par3/viewrec.md`) · `w-perf5-tickpar`(객체 틱 병렬).
-- 배포 배치(Ninja-Shipping)로 잰 칸 순서를 적용한다: 형식 7,781 가운데 65 형식에서 528 B 가 준다(목록 `reports/w-padship.md`). 개발 구성 크기가 늘지 않는 순서만 고른다. 빈 형식이 자리를 차지하는 멤버 15 곳(커밋 2fa093dd8fe 본문)도 `SW_NO_UNIQUE_ADDRESS` 로 줄일 수 있는지 함께 본다.
 - 테스트 틀 개편 뒤 `Scripts/verify/Verify.json` 의 `_jobMegabytes`(컴파일 작업 하나의 메모리)를 다시 잰다. 개편 1 ~ 7 단계의 첫 실행 · 시간 측정 · push 는 끝났다(dcd9dc9226c).
 - 커밋 남긴 일 50 은 확인만 남았다: RenderDoc 을 붙인 무인 시나리오에서 `renderdoc.capture` 가 `.rdc` 를 만드는지 본다(`reports/w-left13.md`).
 - 훅 오탐을 고친 뒤(w-toolfail) 하루 기록으로 도구 거절 수(특히 `no-shell-code-exploration` · `no-polling-wait`)를 2026-12-30 값(137 · 40)과 견준다.
@@ -47,17 +44,11 @@
 
 - Dev 쪽을 단일화로 개편하고 기능을 보강한다(사용자 지시 2026-12-31): 같은 일을 하는 등록 · 명령 · 감시 값 · 도구 창구를 정본 하나로 모으고, 상용 엔진의 개발 기능(콘솔 · 통계 · 시간표 · 캡처 · 치트)과 견줘 빠진 것을 더한다. 조사는 `reports/dev-restructure-plan.md` 다. 사용 편의를 함께 올린다(사용자 지시 2026-12-31): 이름을 외우지 않고 찾아 쓰고, 결과가 화면에 바로 보이며, 값 · 배치는 보면서 고친다(WYSIWYG). 선언 하나에서 패널 위젯 · 콘솔 명령 · 검색 목록이 함께 나오게 하고(더할 때 고치는 곳 1), 실행 중 바꾼 값은 저장하거나 되돌릴 수 있게 한다. 화면이 없는 서버 · 자동화를 위해 글 명령은 남긴다. 게임이 도는 중의 상태 추적을 넣는다(사용자 지시 2026-12-31): 고른 오브젝트의 지금 상태(액션 · AI · 애니메이션 섞임 — 섞이는 클립과 가중치, 상체 · 하체 층)와 변경 이력(머티리얼 파라미터 등 — 프레임, 대상, 이전 → 새 값, 바꾼 곳)을 보고, 지난 프레임으로 되감아 본다. 이력 기록 · 표시 틀은 하나로 두고 계통은 기록만 보낸다. 켰을 때만 기록하고 배포에는 남지 않는다. 기존 `AnimationRewindRecorder` · 감시 값 등록부를 넓혀 쓰는 것을 먼저 본다. Dev 기능은 프로그래머 · 기획자 · 아티스트 · 애니메이터 · 사운드 · QA 모두를 대상으로 하고, 직군마다 필요한 보기를 빠짐없이 둔다. 그 가운데 하나로 흐름도도 더한다(사용자 지시 2026-12-31 — 프로그래머만의 기능이 아니다): 렌더 패스와 첨부, 틱 · 작업 순서와 의존, 이벤트 · 구독이 가는 길, 상태 기계 · 행동 트리 · 애니메이션 그래프의 지금 위치를 실행 중 등록 정보에서 자동으로 그리고(손으로 그린 그림은 낡는다), 노드를 누르면 값 · 걸린 시간 · 정의한 자리로 간다. 기존 그래프 패널(`EditorGraphDocumentPanel`)의 그리기 틀을 함께 쓴다. 렌더 디버그를 보강한다(사용자 지시 2026-12-31): 보기 모드 22 개(`RenderViewMode`)에 없는 것(발광 · 머티리얼 AO · 월드 위치 · 스텐실 · 셰이더 복잡도 · 텍셀 밀도), G버퍼 여러 칸을 한 화면에 나눠 보기, 커서 아래 픽셀 값 읽기, 패스별 중간 텍스처 보기, 두 모드 좌우 비교, Debug Draw 의 분류별 켜고 끄기 · 깊이 가림 · 지속 시간 · 글자를 본다. 모드 하나를 더할 때 고치는 곳은 1 로 유지한다. 키트 71(장르 42 · 기능 29)와 공통 · 엔진 기능 모두에 누락 없이 넣는다(사용자 지시 2026-12-31, 대조표 `reports/dev-coverage.md`): 상태 제공 등록이 없는 키트 · 상태 컴포넌트는 테스트가 지게 해 새로 더할 때 빠지지 않게 한다. 볼 상태가 없는 것은 까닭을 선언한다.
   - 차례(조사 `reports/dev-restructure-plan.md`): (1) ~ (3) 은 끝났다. (4) 게임 · 원격 속성 바꾸기(`object.set`, 개발 빌드 · 루프백만 — `DebugChannel.h` 의 "프로퍼티 쓰기 안 연다" 문장을 같은 커밋에서 고친다) · `scene.open` · `prefab.spawn` 을 DevTools 로 · 비행(noclip) (5) 화면 고정 메시지 · 로그 상세 수준 바꾸기 (6) 테스트 틀 개편 뒤 `exec` 문법을 이름 있는 명령으로 합친다(시나리오 59 파일) (7) 대상당 `*DevCommands` · `*Watches` · `*DevEntries` 78 파일을 짝 파일로 합친다. 그 뒤 크래시 보고에 버그 보고 폴더 묶기 · 게임 클라이언트 원격 콘솔(Android · 웹 때).
-  - GameFramework · Hub 헤더의 `FUNCTION( DevCommand / Watch )` 417 줄(136 파일, `.cpp` 안 형식 35 줄은 「런타임 `.cpp` 안 형식」 줄) 가운데 게임이 부르지 않는 메서드를 판정해 Dev 짝 클래스로 옮긴다.
   - 상태 추적 차례(대조 `reports/dev-coverage.md`): (1) 은 끝났다(층별 클립 · 가중치 · 섞임). (2) `CustomSave` 형식에 `DevReflect` 를 파서가 요구하게 해 키트 저장 칸 161 가운데 값이 안 보이는 112 칸을 dump · Inspector 에 낸다 (3) 방문자 · 이력("누가 · 이전 → 이후") · 패널을 하나씩 만든다(키트 코드 0) (4) `MaterialParameterCollection::setValue` 를 변경 추적에 잇는다 (5) 동작 · 블랙보드 이력 (6) 감시 · 명령이 0 인 키트 17 개.
-- 지나치게 나뉜 .h · .cpp · .inl · 함수를 Source(Test 제외)에서 합친다(사용자 지시 2026-12-29 · 2026-12-30). 중점은 개수가 아니라 단일화 · 공통화를 통한 유지보수다: 중복을 정본 하나로 모으는 것이 먼저이고, 성격이 다른 것을 한 파일에 붙이지 않는다. A1 ~ A8 은 끝났다. 남은 몫은 `reports/w-filemerge.md` 의 표 B 19 중 9(16 파일), 표 C 40 중 37(63 파일)(딸린 이름까지 센 수다. 일부러 둔 내부 형식 파일을 빼지 않아 다시 판정한다)이다.
 - code-simplifier 의 남은 몫. 연관된 것끼리 나눈 열셋 묶음은 끝나 합쳤다. 새 헤더 · 파일 분리는 하지 않는다. 다시 보지 않는 것과 두기로 한 까닭 · 묶음마다 덮은 범위는 `git log -S'덮은 묶음' -- docs/NEXT.md` 와 묶음의 병합 커밋에서 찾는다.
   - 렌더 데이터 · 셰이더에 남은 같은 묶음(`reports/w-simplpass.md` 남긴 것 1 ~ 4): (1) `forward_pipeline.xml` 과 `deferred_pipeline.xml` 에 같은 패스가 아직 있다(109 · 74 · 51 · 50 줄: 블룸 피라미드, 피사계 심도 ~ 모션 블러, 사본 · 왜곡, 볼륨 안개 근처). 공통 뼈대를 `scene_view.pipelinebase.xml` 에 두고 고유 패스를 `_before` 로 끼우면 고치는 곳이 1 이 된다. 먼저 장면 색 첨부 이름 `LitColor` · `SceneColor` 를 하나로 해야 하고, `LitColor` 는 C++ 5 파일과 셰이더가 안다. 골든을 돌릴 수 있는 갈래에서 한다. (2) 반투명 누적 · 합성 패스 29 줄이 `forward_order_independent_pipeline.xml` 과 `deferred_pipeline_order_independent.xml` 에 있다(부모가 하나뿐이고 renderfeature 는 뷰 패스를 싣지 않는다 — 실을 수 있게 하면 모인다). (3) `lighting.hlsli` 와 `shading_model.hlsli` 의 `SurfaceBRDF` 선언 · 초기화 27 줄. (4) 빛 커서 고리(`hair_shading.hlsli` · `toon.hlsl`) · 에뮬 바인딩 `switch`(`binding_texture.hlsli`) · 머티리얼 칸 구조체 · DBuffer 첨부 3 줄의 반복. (3) · (4)는 셰이더마다 몸통이나 칸 순서가 달라 모을 수 있는지부터 본다.
   - 열셋 묶음이 줄 단위로 보지 않은 곳을 같은 기준(단일화 / 공통화 · 과설계 · 과분할 · 이름 · 컨벤션 · 헤더와 cpp 합치기 · 어긋난 주석)으로 본다:
     - 에셋 참조가 걸리는 `Source` 829 파일의 주석 · 과설계: 대부분을 아직 전문으로 읽지 않았다(읽은 27 개와 세는 스크립트는 `reports/w-simplwatch.md`). `Engine/Data` 에서는 `AssetIO` 와 `Asset/Cook` · `Asset/Image` 가 남았다.
-- 스키마로 읽는 `XMLForm = Repeated` 목록의 겹친 키(`_id` 행)를 읽기 오류로 멈춘다: 키를 `PROPERTY` 에 밝히는 칸이 있어야 한다. 카탈로그 원소의 겹친 키 10 곳은 막았다. `Source/Engine` 의 카탈로그가 아닌 XML 로더(UI 스타일 · 입력 맵 · 문화 표)도 같은 눈으로 본다(`reports/w-simplcat.md` 남긴 것).
-- `XMLFields::readProperties` 로 읽는 형식에 자식 원소 칸이 없으면 자식을 보지 않아 잎 원소 아래의 오타 원소가 조용히 버려진다. 자식을 이어 읽는 호출(355 곳 가운데)만 `pfnOtherChild` 로 밝히고 나머지는 오류로 멈추게 한다(`reports/w-xmlcat.md` 남긴 것 1).
-- 미니게임 등록에서 남은 것(`reports/w-minigame.md`): `shooter_3d/` 바로 아래 시나리오 8 개는 `chain` 없이 게임 체인에서 돈다: leaking_pane · lens_blood · lens_water 는 게임 체인의 시한에 닿는지 본 뒤 정하고, aim_assist · device_gyro · dressing_mirror · gyro_aim · swap_cancel 은 `shooter3d` 에 넣을지 정한다. 쿠킹이 게임 모듈을 올리기 전에 돈다고 틀리게 적은 주석 16 곳도 고친다(`reports/w-inputmap.md`).
-- 허브 글 원문의 남은 몫(`reports/w-hublang.md`): 개발 도메인의 한글 화면 글 12 줄(`city.dispatch.xml` 9 · `walk_talk.scene.xml` 2 · `voice_log.scene.xml` 1). 이 도메인은 글을 수집하지 않아 영어로만 바꾸면 한국어 표시가 사라진다.
 - 핸들 값 형식 전환의 남은 (7): 정리하고 오브젝트 읽기 · 쓰기 벤치를 잰다(핸들 처리기 찾기가 이름으로 바뀌었다). `TagID` 와 정체 표 두 줄은 2 차로 한다(`b6f64b27ed5`).
 - `Engine/World/Object` 개편의 (7) 폴더 이동을 한다(사용자 결정 2026-12-30, `reports/plan-object.md`): 폴더 세 단을 두 단으로 줄인다. 다른 갈래가 거의 없을 때 한 번에 하고 핸들 이동과 함께 한다. 저장 · 네트워크 바이트는 바꾸지 않고, 틱 · 조회 벤치는 시작 전 값보다 느려지지 않는다. 이동 대상은 다시 센다(`#include "Engine/World/Object/` 를 가진 파일 1,914 은 옮기지 않는 헤더도 든 수다).
 - Engine · Game · Editor 구조 개편의 남은 몫을 한다(사용자 지시 2026-12-30: 파일 정리가 아니라 책임 · 소유 · 형식 관계 · 불필요한 층 · 폴더 구성 개편): Game 2 차(Hub 폴더를 게임 폴더 꼴로), Editor E16 폴더 구성, Engine 의 남은 폴더 이동(`Data/Reflection` · `Serialization/Pack` 상위 합치기, `Renderer/Frame` 은 0 절의 줄).
@@ -66,12 +57,9 @@
   - (7) `Foundation/Reflection` 의 다섯 폴더(선언 매크로 · 서술자와 정보 · 등록 · 값 · 도구) 나누기를 Object 폴더 이동과 한 번에 한다.
 - 리플렉션 파서를 지금보다 2 배 빠르게 한다(사용자 지시 2026-12-30, 계획: `reports/plan-parserperf.md`). ①~④ 뒤 조용한 기계에서 5 회씩 잰 최솟값은 전체 생성 44.8 초 → 22.8 초(1.96 배), GameFramework 헤더 하나 9.7 초 → 4.7 초(2.06 배)다. 생성물은 같다. 판정은 전체 생성과 헤더 수정 둘 다이고(중앙값 23.3 초 > 기준 22.9 초) 전체 생성이 모자라므로, 승인된 기준대로 리플렉션 구조 개편 뒤에 ⑤ 를 한다.
   - ⑤ 큰 타깃의 `.cpp` 가 헤더 AST PCH 를 쓴다. 남은 시간은 거의 Engine 단계(20.8 초)에 있다(`fee50533cb7` 전의 값이라 ⑤ 앞에 다시 잰다).
-- 개발 도구만 부르는 런타임 공개 함수를 판정해 옮긴다(사용자 지적 2026-12-29: 테스트 · 개발 도구만 부르는 함수는 런타임 클래스에 두지 않는다. `REFLECT( DevReflect )` 나 DevTools 모듈로 옮긴다. 게임 기능인데 아직 쓰는 게임이 없어 테스트만 부르는 함수는 남긴다). 남은 범위는 Engine 의 World · Platform · UI · Audio · Gameplay · Animation 과 GameFramework 이고 아직 세지 않았다(렌더 · Core · Foundation · Host · 데이터 · 네트워크 · 진단은 끝: `reports/w-pubrender.md` · `w-pubcore.md`).
-- Engine 헤더에 남은 `FUNCTION( DevCommand / Watch )` 31 줄(26 파일)을 판정해 Dev 짝 클래스로 옮긴다(사용자 지시 · 결정 2026-12-30, `reports/plan-devmove.md`: 엔진에는 연결 창구만 두고 Dev 를 모르게 한다. 패스 · 서브시스템 단위로만 불리는 개발 기능은 런타임의 인터페이스 자리에 Dev 가 등록한다. 위 런타임 공개 함수 줄도 이 구조로 푼다. 키트 몫은 아래 줄).
-- 런타임 `.cpp` 안 형식에 남은 감시 값 · 명령 35 줄(16 파일)을 Dev 로 옮긴다(게임 · 런타임이 부르는 것과 키트 Dev DLL 이 없는 것: `reports/w-watches.md`).
+- 런타임 클래스에 남은 개발 명령 · 테스트 전용 공개 함수 44 개를 정한다(`LT-wt/notes/perf8/devonly-rest.md` 남긴 것): 개발 명령과 테스트가 함께 부르는 상황 만들기 22, 규칙의 비공개 함수를 부르는 개발 명령 10, 개발 명령 · 감시 값 전용 12(옮길 개발 모듈이 없는 것은 `module.json` 을 새로 만든다).
 - 금지 이름 표를 줄인다: 병합 안 된 갈래가 없을 때 개명 이력 줄을 비우고 `CLAUDE.md` · `NamingCpp.md` · `preflight` 문장을 고친다.
 - `build/LocalState` · `build/DerivedData` 와 옛 팩을 지우고 다시 쿠킹한다(`Ninja-Release-ASan` 은 다시 configure 하면 지워진다).
-- 저장 키 · 상태 바이트가 바뀌어 내부 형식으로 옮기지 않은 칸: `ShooterPlayerComponent` 의 투척(저작 6 · RuntimeState 5) · 근접(저작 6 · RuntimeState 4) · 맞음 표시 3, `ActionPlatformerGameModeComponent` 의 저작 `_rogueID` · `_upgradeDataPath` · `_rogueSeed`. 파서가 중첩 구조체의 칸을 바깥 자리에 펼쳐 쓰는 기능이 생기면 옮긴다(`reports/w-splitrest.md`).
 
 ## 3. 게임
 
@@ -95,12 +83,10 @@
 - 임무가 만든 것의 치움 목록을 하나로 모은다(둘째 임무형 미니게임이 생길 때).
 - 무료 상용 모델 · 텍스처 · UI 그림을 더 넣는다(소리는 들였다. 메인 폴더에서 임포트한다. 받아 둔 원본과 손으로 받을 목록은 `reports/assets2.md` 남긴 것 1 ~ 3).
 - DLC: 스토어 SDK 의 소유 조회를 붙인다.
-- 개발 도메인 화면 글의 키가 배포본 hub 문자열 표에 들지 않게 한다(상용 엔진처럼 개발 콘텐츠 글은 배포 현지화에서 뺀다, `LT-wt/notes/perf8/hubdevtext.md`. 갈래 `w-hub-devtext` 병합 뒤).
 
 ## 5. 렌더 · 검증 · 도구
 
 - 비동기 컴퓨트 포크 · 조인 비용(147 ~ 335 us/프레임)을 줄인다 — `-gv_asyncCompute=0/1` 을 맞대어 재고, 일이 작은 프레임은 그래픽스 큐에서 돌리는지 본다.
-- 켜짐 조합이 늘어 `RenderGraph` 의 계획 수(`RT.Graph.planBuilds`)가 얼마나 느는지 본다.
 - 전체 검증을 빌드 시간을 빼고 20 분 안으로 줄인다(사용자 결정 2026-12-29, 어림은 `reports/testspeed2.md` 1 절):
   - 가장 긴 줄 `Scenario.hub.onebackend` 를 나눈다. 이번 큰 묶음(847 커밋, 2026-12-31)은 빌드를 빼고 약 24 분이었다: changed 1 분 15 초 · cpu 38 초 · gpu-release 22 분 24 초(실패 4 건이 있던 실행), 그 가운데 이 줄이 13 분 25 초, `Scenario.hub` 11 분 6 초, `Scenario.hub.shooter3d` 8 분 32 초.
   - 게임 인스턴스가 설 때마다 다시 하는 남은 일을 줄인다: `localizationAndInputMap` 150 ms · `audioAndCharacterData` 123 ms(지난 측정 — gamesettings · 로딩 팁을 뺀 뒤 다시 잰다), 오디오의 엔진 쪽 검사 · 사본 · 클립 요청(`AudioEngine::loadEventLibrary`).
@@ -129,11 +115,9 @@
 
 - 비교 기준(2026-12-31 에 만들었다): `b3759c926be` 의 엔진 코드를 같은 기계 · Release · Windows · DX12 로 세 번 잰 값(원본 `D:/Projects/Personal/LT-wt/notes/perf-baseline-b3759c926be`, 33 ms 넘는 끊김이 세 번 모두 난 항목 12 개, 프레임 평균의 회차 간 폭은 90 % 가 10 % 안). 지금 `LoadBudgets.json` 은 초과 119 건이 있어 기준으로 쓰지 않는다. 목표선은 권장 사양(high) 60 프레임 · 최소 사양(low) 30 프레임 · 33.3 ms 넘는 끊김 0 이고, 고칠 차례는 구간 하나의 1 ms 가 아니라 합으로 정한다(사용자 지적 2026-12-31): 스레드(`GT` · `RT` · `GPU` · `Job`)마다 프레임 시간을 계통별로 묶어 합이 큰 것부터 보고, 묶음의 합이 1 ms 를 넘으면 구간 하나하나가 작아도 대상이다. 보고에 없는 자기 시간(부모에서 자식을 뺀 값)과 어느 구간에도 안 든 나머지를 먼저 더한다. 병렬 작업의 합은 프레임 시간이 아니므로 가장 긴 줄기를 따로 본다. 비용을 줄이는 것과 함께 빈 시간을 쓰는 것도 본다(사용자 지적 2026-12-31): 프레임 시간표에서 게임 · 렌더 스레드의 대기, 워커의 노는 구간, GPU 의 빈 구간을 재고, 가장 긴 줄기 위의 일을 나누거나 겹쳐 그 자리로 옮긴다. 동기화 비용과 입력 지연이 늘면 되돌린다. 메모리도 같은 기준선으로 잰다(사용자 지시 2026-12-31): 태그별 CPU 최고치 · GPU 자원(`RHIMemoryTracker`) · 프레임당 할당 수 · 회차 기울기(누수)를 기기 프로필(최소 8 GB)마다 보고, 큰 것부터 중복 사본 · 형식 압축 · 스트리밍 · 풀 · 칸 순서로 줄인다. 줄인 뒤 프레임 시간이 나빠지면 되돌린다. 배포 빌드에서도 프레임 시간을 잴 수 있는지 확인한다.
 
-- 네트워크 패킷 크기를 재고 줄인다(사용자 질문 2026-12-30): 스냅샷 하나의 바이트를 형식 · 칸별로 잰 뒤, `Step` 이 없는 실수 칸(20 / 79)의 정밀도를 정하고 UDP 스냅샷 압축(지금은 `StreamMessageEndpoint` 만 압축한다)을 견준다. 패딩 재배치는 전송 크기를 바꾸지 않는다.
 - load 초과를 가려 고치거나 예산을 다시 채운다(`bash Scripts/verify/preflight.sh --from load --until load` — 고르면 부하 항목 전부를 재고 초과는 실패로 끝난다. 검증 `0c5f0240298` 에서 초과 119 건 · 재지 않은 항목 37 — 거의 모든 시나리오에 `Audio 최고치 43.1 MB > 예산 0.8 MB` 가 있다. 원인은 보지 않았다. 계측 정의가 바뀐 것인지부터 가린다: 바뀐 것이면 `FrameProfileReport::kInstrumentationVersion` 을 올리고 예산을 다시 채운다. 지금은 보고와 예산이 모두 판 0 이라 119 건이 그대로 나온다).
 - 끊김 · 증가율이 있어 `load-budget fill` 이 채우지 않는 시나리오 4 개를 고친다: kit_round_action(구간 안 kit_nightswarm 60.0 ms — p95 32.5 ms 로 고르게 느리다 · kit_ruintrial 62.0 ms. 빌드 뒤 구간 기록의 `worstFrameScopes` 로 스코프를 얻은 뒤 고친다) · fracture_warm(파괴 적용 29 ms — 안쪽 구간 넷 `fractureApply.solve` · `.renderUnits` · `.groupBodies` · `.staticBodies` 로 가른다. `fractureApply.staticBodies` 는 내비메시 알림을 더는 재지 않아 앞 측정과 그대로 견주지 않는다) · cloth x16(`FrameEnd` 천 하나 0.3 ~ 0.4 ms 를 기대한다) · instance_churn(증가율). kit_round 의 kit_voxelcraft 는 구간 최대 32.7 ms 로 문턱까지 0.6 ms 다.
 - 새 끊김 판정으로 재지 못한 시나리오를 잰다: ui_screens(구간 없이 창 안에서 연다) · kit_round_story · kit_round_strategy.
-- 모든 `parallelFor` 의 부른 스레드 · 워커 청크 수를 `TaskSubsystem::WaitStats` 로 낸다(내보내는 곳은 `Engine.cpp:794-798`).
 - multiplayer 패널의 세션 띄우기 306 ms(약 89 % 가 첫 씬 틱의 동기 내비 굽기)를 내비 타일 디스크 캐시가 든 뒤 다시 잰다.
 - `Renderer/Frame` 아래 폴더 여섯을 `Renderer/` 바로 아래로 옮긴다(렌더 구조 계획 7 번). include 194 파일이 바뀌므로 열린 갈래가 없을 때 `move-source` 로 한다.
 - 렌더 텍스처 뷰(뷰 하나에 542 us)의 빈 패스를 뺀 뒤 뷰 패스 시간을 load 로 다시 잰다.
@@ -144,7 +128,6 @@
 - `TickDispatchOrderBench` · `TickRegistryBench`(게임 스레드 서브틱을 더한 뒤 — 칸 길에 서브틱 항목마다 목록 훑기 하나) · `BodyDataEditBench` · `ui_widgets` 의 `Job.UI.Paint` 를 잰다.
 - 계산이 많은데 컴퓨트 셰이더를 안 쓰는 곳을 전수로 찾아 모두 옮긴다(사용자 지시 2026-12-31: "계산이 많은 건 compute shader 쓰라고 했는데 미적용된 부분들은 다 바꿔"). 옮긴 것마다 모든 백엔드에서 확인하고 전 · 후 값을 커밋에 적는다.
   - 전수 결과(기준선 `b3759c926be` 의 부하 보고에서 0.2 ms 넘는 CPU 구간). 옮길 후보, 큰 것부터: (1) 칸 사본 맞추기 `GT.MeshLOD.refreshCopy` 1.34 ms(tick_movers x10000, 2.9 ms 에서 줄였다 — 계산이 아니라 컴포넌트를 읽어 베끼는 비용이라 셰이더로 옮길 것이 아니다. 더 줄이려면 LOD · 텍스처 스트리밍이 칸 값을 트랜스폼 저장소에서 바로 읽게 한다) (2) 표면 변형 층은 칸 계산을 컴퓨트로 옮겼다(`surface_stamps` 를 다시 재고 예산을 다시 적는다. 물결이 이는 동안 창 전체를 걷는 GPU 시간을 본다) (3) 물 표면 다시 짓기 105 ms(kit_round_action, 한 번) (4) 복셀 메시 만들기 242 ms(kit_round 로드, 충돌이 CPU 메시를 읽는다) CPU 에 남기는 것: 물리 · 내비 · 캐릭터 이동(게임플레이가 같은 프레임에 읽는다). VFX 는 모듈이 허락하면 이미 GPU 다. 부하에 안 잡힌 동적 메시(`WeaponTrailComponent` · `AreaIndicatorComponent`)는 정점 수가 작아 재고 정한다.
-- 보간 프레임에서 모델 공간 행렬을 바로 섞어 본 섞기 + 모델 공간 재구성을 뺀다(골든을 다시 본다).
 - `GT.Animation.collect` 를 줄인다(유닛 1000 에서 0.6 ms. `rebuild` 는 증분으로 바꿔 0.49 → 0.25 ms 이고 `collect` 는 조금 늘었다). 바뀐 프레임의 유닛 수 비례 훑기 비용을 잰다.
 - 끊김을 없앤다: 내비메시의 게임 스레드 남은 몫 · 새 차림의 첫 굽기 `Appearance.MeshBuild.assemble`(100 ~ 240 ms).
 - 차림 첫 굽기의 남은 것: 원본을 처음 굽는 차림의 용접(없애려면 `MeshAssetFormat` 판 올림과 다시 임포트) · 모프 타깃 용접 · `merge` 합치기. 첫 굽기 커밋 넷(LOD 합류 · 용접 표 · BVH 지연 · 영역 배정)은 `ui_screens` 를 세 번씩, 규모를 키워서도 재서 어느 규모에서도 잡음 안인 것은 되돌린다.
@@ -173,7 +156,6 @@
 - `-scenario-backends=all -rhi-validation` 으로 시나리오 전체를 돌려 장치 소실 · `RHI.AllocationLeak` 0 을 본다(묶음 검증의 로그에서 `Serialization.*` · `XMLFields.DefaultUnrestored` · `Xml.ElementReadFailed` 는 일부러 틀린 입력을 넣는 테스트의 것뿐이다).
 - 결정성 비교에서 다시 진 세 건의 원인을 고친다(dx12 · `d10942ed239`, 견준 19 건 가운데 15 통과. 명령: `py -3 -m Scripts scenario-bisect <체인> <단계> --determinism --backend dx12 --preset Ninja-Release`, 값은 `reports/verify11.md`): (1) `auto_exposure` — 혼자와 두 번 이어가 `exposure_first` 6,221 · `exposure_adapted` 21,317 화소에서 1 다르고 `exposure_settled` 는 같다. 재지 않은 적응값을 보고 바로 지나가던 기다림은 이 시나리오에서 막았으니 `--determinism` 으로 다시 견준다. 실행기의 모든 렌더 감시 값은 같은 프레임의 바뀌기 전 표본을 읽을 수 있다 — 명령 뒤에 잰 표본만 읽게 실행기에서 막는다(그 전에는 `Render.ExposureErrorEv` 도 올린 표본이 없으면 0 이다). (2) `shooter_3d_enemy_death` — 먼 적 둘레(x 331 ~ 367 · y 77 ~ 96)의 3 ~ 38 화소가 1 ~ 2 다르다. 뷰 기록 시작 프레임을 고친 뒤에도 남았으니 원인이 그것만은 아니다. (3) `character_surface` — `clean` 의 머리카락 가장자리 한 화소(1049, 235)가 1 다르다. 함께 고칠 것: 견줄 사진 단계가 없는 `ui_capture` 를 손으로 `--determinism` 으로 부르면 "앞 단계에 따라 다르다" 로 진다 — 주기 검증처럼 `takes_compared_photo` 로 먼저 가린다.
 - `shooter_3d_enemy_death` 의 `death_e` 가 가끔 지는 원인을 고친다. 실행기가 게임 걸음 여덟을 호스트 프레임 하나에 묶는데 LOD 의 뷰는 호스트 프레임마다 바뀌어, 포즈 갱신 주기와 래그돌 시작 자세가 실행마다 갈린다. 갈래 `w-mainwork` 의 커밋 `20a003b6b4b`(23 파일, 미완 — 빌드가 한 번 졌고 다시 짓지 않았다)를 빌드 → 단위 테스트 → `scenario-bisect hub.shooter3d shooter_3d_enemy_death --determinism --backend dx12` → 네 백엔드로 끝낸다. 그 전까지 지더라도 골든을 다시 뜨지 않는다(`reports/w-mainwork.md`).
-- 진행 구간 도중에 열리는 씬 전환의 멈춘 프레임을 세지 않게 한다: 실행기는 구간이 시작하는 프레임의 로딩 화면만 본다(`AutomationRunner::holdClockForBlockers`). 구간을 쪼개야 한다(`reports/w-cardpress.md`).
 - 저장소 밖에 둔 서버 설정에 새 필수 칸 넷을 적는다(`reports/w-onlineleft.md`, 없으면 서버가 뜨지 않는다): 경제 `_policy` 의 `_maxPendingReceiptPerAccount` · `_maxPendingReceiptCount`, 라이브 운영의 `_eventReloadPeriod` · `_eventStartGrace`.
 - 렌더 스레드를 Debug 앱에서 세우고 풀 때 `ThreadRole` 단언이 나지 않는지 본다(`reports/w-simplserver.md`). 운영 서버의 금칙어 파일이 UTF-8 인지 확인한다 — CP949 면 이제 채팅 서버가 서지 않는다.
 - Linux-Fuzz 에서 `Fuzz.SaveHeader.Smoke` 를 돌리고, 빈 `Tools` 에서 `setup --install` 을 돌려 `extracted_archive` 로 모은 압축 풀기를 본다(`reports/w-simpldata.md`).
@@ -182,8 +164,6 @@
 - Blender 애드온을 Blender 안에서 한 번 돌린다(`reports/w-convention.md`): 모듈 파일과 이름이 snake_case 로 바뀐 뒤 bpy 를 쓰지 않는 모듈만 불러 봤다.
 - Android · 웹 · Wayland(넷) · AT-SPI(`-DSW_ENABLE_ATSPI=ON`) · XTest · Fuzz(`FuzzJSONDocument.cpp` · `FuzzEngineScope.cpp`)를 처음 컴파일하고(웹은 `Web-Release` 링크까지), 개명 · 구조 개편 뒤 Linux 기본 구성(Release · 서버 Debug)을 한 번 더 짓는다.
 - `knight` · `ubc_player_body` 리그에 `LookAt` 눈 오프셋과 `bend_direction` · `soft_ratio` 를 적고 골든을 다시 뜬다. 얼굴 클립 임포트 규칙에 허용 오차(`animationCurveTolerance`)를 주고 다시 임포트한다.
-- 되돌리기 글을 저장 검사로 읽는 후보 5 곳을 테스트로 확인한다(`reports/w-ede3.md`): 저장할 수 없는 중간 상태의 글이 검사에 지면 되돌리기가 멈춘다. `SpriteClipViewModel.cpp` · `SequencerPanel.cpp` · `AudioEventEditModel.cpp` · `TileMapViewModel.cpp` · 리타깃 프로필(`RetargetProfileEditModel.cpp`).
-- `AnimationGraphPanel.cpp` 의 파라미터 탭 글을 현지화 키로 옮기고 `App --gather-text` 로 표를 다시 짓는다.
 - 하나씩 도는 체인을 본다: 범위 실행에서 건너뜀(13)으로 끝나는 체인 항목의 단계 표시, `scenario-bisect --chain` · `golden-review` 를 `.onebackend` 이름으로 돌려 본다.
 - `SW_ENABLE_COMPLEX_TEXT=ON` 으로 한 번 짓는다(기본이 꺼져 있어 `Text/Backend` 의 HarfBuzz · SheenBidi 두 .cpp 와 `SW_TEXT_COMPLEX_SHAPING` 테스트 갈래가 컴파일되지 않는다).
 - 전체 tidy 를 끝까지 돌려 결과를 본다: 시작 줄 `[tidy] 진단 N 건 가운데 K 건은 <sha> 뒤 바뀐 파일의 것이라 가린다` 와 `STALE` 결과.
