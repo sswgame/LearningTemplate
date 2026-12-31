@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Engine/Audio/Asset/AudioClipData.h"
+#include "Engine/Audio/Asset/AudioPCM.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"
@@ -12,11 +13,11 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 모노 샘플 @p frameCount 개짜리 클립입니다(바이트는 frameCount × 4). */
+    /** @brief 모노 샘플 @p frameCount 개짜리 클립입니다(바이트는 frameCount × 2). */
     shared_ptr<const AudioClipData> makeClip( uint32 frameCount )
     {
         shared_ptr<AudioClipData> pClip = make_shared<AudioClipData>();
-        pClip->_listSample.assign( frameCount, 0.0f );
+        pClip->_listSample.assign( frameCount, int16{ 0 } );
         pClip->_frameCount   = frameCount;
         pClip->_sampleRate   = 48000;
         pClip->_channelCount = 1;
@@ -32,10 +33,10 @@ SW_TEST_CASE( AudioClipCacheTest, EvictsUnreferencedClipsOverBudget )
 {
     AudioClipCache cache;
     cache.setBudgetBytes( 1000 );
-    cache.addClip( hashed_string( "a.wav" ), makeClip( 100 ) ); // 400 바이트
-    cache.addClip( hashed_string( "b.wav" ), makeClip( 100 ) );
+    cache.addClip( hashed_string( "a.wav" ), makeClip( 200 ) ); // 400 바이트
+    cache.addClip( hashed_string( "b.wav" ), makeClip( 200 ) );
     SW_EXPECT_TRUE( cache.findClip( hashed_string( "a.wav" ) ) != nullptr ); // a 를 썼다 — 이제 b 가 가장 오래 안 쓴 것이다
-    cache.addClip( hashed_string( "c.wav" ), makeClip( 100 ) );              // 1200 > 1000
+    cache.addClip( hashed_string( "c.wav" ), makeClip( 200 ) );              // 1200 > 1000
 
     SW_EXPECT_FALSE( cache.findLoadState( hashed_string( "b.wav" ) ).has_value() );
     SW_EXPECT_TRUE( cache.findClip( hashed_string( "a.wav" ) ) != nullptr );
@@ -48,11 +49,11 @@ SW_TEST_CASE( AudioClipCacheTest, PlayingClipIsNotEvicted )
 {
     AudioClipCache cache;
     cache.setBudgetBytes( 1000 );
-    cache.addClip( hashed_string( "a.wav" ), makeClip( 100 ) );
+    cache.addClip( hashed_string( "a.wav" ), makeClip( 200 ) );
     const shared_ptr<const AudioClipData> pPlayingA = cache.findClip( hashed_string( "a.wav" ) ); // 보이스가 재생 중이다
-    cache.addClip( hashed_string( "b.wav" ), makeClip( 100 ) );
+    cache.addClip( hashed_string( "b.wav" ), makeClip( 200 ) );
     const shared_ptr<const AudioClipData> pPlayingB = cache.findClip( hashed_string( "b.wav" ) );
-    cache.addClip( hashed_string( "c.wav" ), makeClip( 100 ) ); // 넘었지만 a · b 는 재생 중, c 는 방금 넣었다
+    cache.addClip( hashed_string( "c.wav" ), makeClip( 200 ) ); // 넘었지만 a · b 는 재생 중, c 는 방금 넣었다
 
     SW_EXPECT_TRUE( cache.findLoadState( hashed_string( "a.wav" ) ).has_value() );
     SW_EXPECT_TRUE( cache.findLoadState( hashed_string( "b.wav" ) ).has_value() );
@@ -60,7 +61,7 @@ SW_TEST_CASE( AudioClipCacheTest, PlayingClipIsNotEvicted )
     SW_EXPECT_EQUAL( uint64{ 1200 }, cache.getCachedBytes() );
 
     // 다음 넣기는 잡히지 않은 c 만 뺄 수 있다 — a · b 가 c 보다 오래됐어도 재생 중이라 남는다.
-    cache.addClip( hashed_string( "d.wav" ), makeClip( 25 ) ); // 100 바이트, 1300 > 1000
+    cache.addClip( hashed_string( "d.wav" ), makeClip( 50 ) ); // 100 바이트, 1300 > 1000
     SW_EXPECT_FALSE( cache.findLoadState( hashed_string( "c.wav" ) ).has_value() );
     SW_EXPECT_TRUE( cache.findLoadState( hashed_string( "a.wav" ) ).has_value() );
     SW_EXPECT_EQUAL( uint64{ 900 }, cache.getCachedBytes() );
@@ -71,8 +72,8 @@ SW_TEST_CASE( AudioClipCacheTest, ReplacingClipKeepsByteCountExact )
 {
     AudioClipCache cache;
     cache.setBudgetBytes( 1000 );
+    cache.addClip( hashed_string( "a.wav" ), makeClip( 200 ) );
     cache.addClip( hashed_string( "a.wav" ), makeClip( 100 ) );
-    cache.addClip( hashed_string( "a.wav" ), makeClip( 50 ) );
     SW_EXPECT_EQUAL( uint64{ 200 }, cache.getCachedBytes() );
     cache.clear();
     SW_EXPECT_EQUAL( uint64{ 0 }, cache.getCachedBytes() );
@@ -86,23 +87,48 @@ SW_TEST_CASE( AudioClipCacheTest, EvictionWalksRecencyOrderSkippingPlaying )
 {
     AudioClipCache cache;
     cache.setBudgetBytes( 1000 );
-    cache.addClip( hashed_string( "a.wav" ), makeClip( 50 ) ); // 200 바이트
+    cache.addClip( hashed_string( "a.wav" ), makeClip( 100 ) ); // 200 바이트
     const shared_ptr<const AudioClipData> pPlayingA = cache.findClip( hashed_string( "a.wav" ) );
-    cache.addClip( hashed_string( "b.wav" ), makeClip( 50 ) );
-    cache.addClip( hashed_string( "c.wav" ), makeClip( 50 ) );
-    cache.addClip( hashed_string( "d.wav" ), makeClip( 50 ) );
+    cache.addClip( hashed_string( "b.wav" ), makeClip( 100 ) );
+    cache.addClip( hashed_string( "c.wav" ), makeClip( 100 ) );
+    cache.addClip( hashed_string( "d.wav" ), makeClip( 100 ) );
     SW_EXPECT_TRUE( cache.findLoadState( hashed_string( "c.wav" ) ).has_value() ); // 순서: a b d c
 
-    cache.addClip( hashed_string( "e.wav" ), makeClip( 100 ) ); // 1200 > 1000 — a 는 재생 중, 그다음 b 를 뺀다
+    cache.addClip( hashed_string( "e.wav" ), makeClip( 200 ) ); // 1200 > 1000 — a 는 재생 중, 그다음 b 를 뺀다
     SW_EXPECT_TRUE( cache.findLoadState( hashed_string( "a.wav" ) ).has_value() );
     SW_EXPECT_FALSE( cache.findLoadState( hashed_string( "b.wav" ) ).has_value() );
     SW_EXPECT_EQUAL( uint64{ 1000 }, cache.getCachedBytes() );
 
     // 위에서 a 를 다시 물어 순서가 d c e a 다 — 다음 퇴출은 d 를 뺀다(c 는 d 보다 늦게 물었다).
-    cache.addClip( hashed_string( "f.wav" ), makeClip( 50 ) );
+    cache.addClip( hashed_string( "f.wav" ), makeClip( 100 ) );
     SW_EXPECT_FALSE( cache.findLoadState( hashed_string( "d.wav" ) ).has_value() );
     SW_EXPECT_TRUE( cache.findLoadState( hashed_string( "c.wav" ) ).has_value() );
     SW_EXPECT_EQUAL( uint64{ 1000 }, cache.getCachedBytes() );
+}
+
+/**
+ * @brief [AudioClipCacheTest] 푼 클립은 샘플마다 2 바이트이고, 16 비트 원본의 값이 양 끝까지 그대로 남는다
+ * @details float 로 두면 같은 소리가 두 배를 상주시킨다(허브의 푼 소리 8.9 MB). 변이: `_listSample` 을 float32 로 되돌리면 바이트 기대가, 배율을 32767 로 바꾸면 값 기대가 진다.
+ */
+SW_TEST_CASE( AudioClipCacheTest, DecodedClipKeepsSixteenBitSamples )
+{
+    const vector<int16> listSource{ std::numeric_limits<int16>::min(), -12345, -1, 0, 1, 12345, std::numeric_limits<int16>::max(), 7 };
+    AudioPCM            pcm;
+    pcm._sampleRate    = 48000;
+    pcm._channelCount  = 2;
+    pcm._bitsPerSample = 16;
+    for ( const int16 sample : listSource )
+    {
+        pcm._listData.push_back( static_cast<uint8>( static_cast<uint16>( sample ) & 0xffu ) );
+        pcm._listData.push_back( static_cast<uint8>( static_cast<uint16>( sample ) >> 8 ) );
+    }
+    AudioClipData clip;
+    SW_REQUIRE_TRUE( AudioClipData::convertPCM( pcm, clip ) );
+    SW_EXPECT_TRUE( clip._listSample == listSource );
+    SW_EXPECT_EQUAL( pcm._listData.size(), clip.getByteCount() );
+
+    SW_EXPECT_EQUAL( std::numeric_limits<int16>::max(), AudioPCM::toInt16Sample( 1.5f ) ); // 범위 밖은 감기지 않고 잘린다
+    SW_EXPECT_EQUAL( std::numeric_limits<int16>::min(), AudioPCM::toInt16Sample( -1.5f ) );
 }
 
 /**

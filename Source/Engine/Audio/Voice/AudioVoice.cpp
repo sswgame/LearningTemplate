@@ -2,6 +2,7 @@
 
 #include "Engine/Audio/Voice/AudioVoice.h"
 
+#include "Engine/Audio/Asset/AudioPCM.h"
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/Graph/AudioGraph.h"
@@ -17,23 +18,31 @@ namespace sw
         /** @brief 메모리에 통째로 푼 클립에서 보간 샘플을 읽습니다. */
         struct AudioVoiceMemorySampler
         {
-            const float32* _pSample;
-            bool           _bStereo;
+            const int16* _pSample;
+            bool         _bStereo;
 
             void sample( uint32 index, uint32 next, float32 fraction, float32& outLeft, float32& outRight ) const
             {
                 if ( _bStereo )
                 {
                     // 클립은 교차 저장이다(스테레오 클립의 프레임 간격).
-                    constexpr uint32 kStride = AudioChannelLayoutInfo::kStereoChannelCount;
-                    outLeft                  = _pSample[static_cast<size_t>( index ) * kStride] + ( _pSample[static_cast<size_t>( next ) * kStride] - _pSample[static_cast<size_t>( index ) * kStride] ) * fraction;
-                    outRight                 = _pSample[static_cast<size_t>( index ) * kStride + 1] + ( _pSample[static_cast<size_t>( next ) * kStride + 1] - _pSample[static_cast<size_t>( index ) * kStride + 1] ) * fraction;
+                    constexpr size_t kStride = AudioChannelLayoutInfo::kStereoChannelCount;
+                    outLeft                  = interpolate( index * kStride, next * kStride, fraction );
+                    outRight                 = interpolate( index * kStride + 1, next * kStride + 1, fraction );
                 }
                 else
                 {
-                    outLeft  = _pSample[index] + ( _pSample[next] - _pSample[index] ) * fraction;
+                    outLeft  = interpolate( index, next, fraction );
                     outRight = outLeft;
                 }
+            }
+
+        private:
+            float32 interpolate( size_t from, size_t to, float32 fraction ) const
+            {
+                const float32 sampleA = AudioPCM::toFloatSample( _pSample[from] );
+                const float32 sampleB = AudioPCM::toFloatSample( _pSample[to] );
+                return sampleA + ( sampleB - sampleA ) * fraction;
             }
         };
 

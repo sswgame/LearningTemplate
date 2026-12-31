@@ -206,8 +206,8 @@ SW_TEST_CASE( AudioSurroundTest, MultichannelClipKeepsTheCenterChannel )
     sw::AudioClipData clip;
     SW_REQUIRE_TRUE( sw::AudioClipData::convertPCM( pcm, clip ) );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( clip._channelCount ) );
-    SW_EXPECT_NEAR( 0.5f * sw::MathUtil::kInvSqrt2, clip._listSample[0], 1e-6f );
-    SW_EXPECT_NEAR( 0.5f * sw::MathUtil::kInvSqrt2, clip._listSample[1], 1e-6f );
+    SW_EXPECT_NEAR( 0.5f * sw::MathUtil::kInvSqrt2, sw::AudioPCM::toFloatSample( clip._listSample[0] ), sw::MathUtil::kLooseEpsilon );
+    SW_EXPECT_NEAR( 0.5f * sw::MathUtil::kInvSqrt2, sw::AudioPCM::toFloatSample( clip._listSample[1] ), sw::MathUtil::kLooseEpsilon );
 }
 
 /**

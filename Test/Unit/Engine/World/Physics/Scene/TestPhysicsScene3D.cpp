@@ -3,6 +3,7 @@
 
 #include "Core/Base/BuildConfig.h"
 #include "Core/Container/vector.h"
+#include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -693,6 +694,47 @@ SW_TEST_CASE( PhysicsCharacterTest, BatchMoveEqualsOneByOne )
     SW_REQUIRE_TRUE( pSingle->tryGetCharacterState( singleB, single ) );
     SW_REQUIRE_TRUE( pBatch->tryGetCharacterState( batchB, batch ) );
     SW_EXPECT_TRUE( single._position == batch._position );
+}
+
+/**
+ * @brief [PhysicsCharacterTest] 일괄 이동의 임시 블록은 함께 도는 구간 수만큼만 생긴다 — 프레임마다 다른 워커가 집어도 늘지 않는다
+ * @details 청크 2 개면 많아야 둘이다. 예전에는 블록이 스레드마다 하나라 캐릭터가 몇 명뿐인 씬도 워커 수만큼(약 3.6 MB) 쌓였다. 변이: 빌린 블록을 돌려놓지 않거나 스레드마다 두면 진다.
+ */
+SW_TEST_CASE( PhysicsCharacterTest, BatchMoveBlocksFollowConcurrencyNotWorkers )
+{
+    using Internal            = PhysicsScene3DTestInternal;
+    MemoryProfiler* pProfiler = test::TestRunner::findRunMemoryProfiler();
+    SW_REQUIRE_NOT_NULL( pProfiler );
+    constexpr uint32 kCharacterCount = 8;
+    constexpr uint32 kBlockBytes     = static_cast<uint32>( 4 * constant::memory::kBytesPerMegabyte ); // 씬의 다른 할당에 묻히지 않는 크기
+    PhysicsSettings  settings        = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().getSettings();
+    settings._characterChunkCount     = 2;
+    settings._characterChunkTempBytes = kBlockBytes;
+    const ScopedMemoryTag             memoryScope{ MemoryTag::Physics }; // 병렬 본문도 이 태그를 잇는다
+    const unique_ptr<IPhysicsScene3D> pScene = PhysicsBackend::createScene3D( settings );
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    vector<PhysicsCharacterMove3D> listMove;
+    for ( uint32 index = 0; index < kCharacterCount; ++index )
+    {
+        PhysicsCharacterDesc3D desc;
+        desc._position                         = float3{ 3.0f * static_cast<float32>( index ), 0.0f, 0.0f };
+        const PhysicsCharacterHandle character = pScene->createCharacter( desc );
+        SW_REQUIRE_TRUE( character.isValid() );
+        listMove.push_back( PhysicsCharacterMove3D{
+            character, float3{ 0.0f, 0.0f, 1.0f }
+        } );
+    }
+    const bool bWasTracking = pProfiler->isTrackingEnabled();
+    pProfiler->setTrackingEnabled( true );
+    const uint64 bytesBefore = pProfiler->getStats( MemoryTag::Physics )._currentAllocatedBytes;
+    for ( uint32 step = 0; step < 200; ++step )
+    {
+        pScene->moveCharacters( listMove, Internal::kFrame );
+    }
+    const uint64 bytesAfter = pProfiler->getStats( MemoryTag::Physics )._currentAllocatedBytes;
+    pProfiler->setTrackingEnabled( bWasTracking );
+    SW_EXPECT_TRUE( bytesAfter >= bytesBefore + kBlockBytes ); // 블록을 이 태그로 세고 있다
+    SW_EXPECT_TRUE( bytesAfter < bytesBefore + 3u * uint64{ kBlockBytes } );
 }
 
 /**

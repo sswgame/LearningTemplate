@@ -88,7 +88,7 @@ namespace sw
             struct Stream
             {
                 unique_ptr<VoiceChatDecoder> _decoder{};
-                vector<float32>              _listSample{};
+                vector<int16>                _listSample{};
                 MonotonicNanoseconds         _lastPush{};
                 float32                      _gain{ 0.0f };
                 uint32                       _nextSlot{ 0 };
