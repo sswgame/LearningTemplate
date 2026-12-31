@@ -16,6 +16,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeAsset.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -132,11 +133,7 @@ namespace sw
             _pBehaviorTree = nullptr;
             return false;
         }
-        // 트리의 동작 · 조건이 이 조종자를 칸으로 찾는다(`AIControllerSlot`). 블랙보드 칸과 씨앗은 실행기가 틱마다 얹는다.
-        GameplayContext world;
-        world.set<AIControllerSlot>( this );
         _runner.initialize( &_pBehaviorTree->getTree() );
-        _runner.setGameplayContext( world );
         return true;
     }
 
@@ -155,6 +152,12 @@ namespace sw
         if ( _thinkSchedule.advance( context, _thinkInterval, static_cast<uint32>( pawn.getOwnerName().getHash() ), thinkContext._deltaTime ) == false )
             return;
         updateBlackboard( thinkContext, pawn );
+        // 트리의 동작 · 조건이 찾는 이 조종자(`AIControllerSlot`)와 월드 플래그다. 블랙보드 칸과 씨앗은 실행기가 틱마다 얹는다.
+        // 플래그의 주인(판 상태)은 조종자보다 늦게 열리거나 다시 설 수 있어 판단마다 찾는다. 트리의 이름 표가 파티 · 플레이어 플래그를 컴파일에서 거절하므로 주체는 없다.
+        GameplayContext world;
+        world.set<AIControllerSlot>( this );
+        GameConditions::fillWritableFlags( findManager(), nullptr, world );
+        _runner.setGameplayContext( world );
         (void)_runner.tick( _blackboard, this, thinkContext._deltaTime.count() ); // 루트의 결과는 쓰지 않는다 — 잎이 이미 목표를 정했다
         logDecision( *this, pawn );
     }

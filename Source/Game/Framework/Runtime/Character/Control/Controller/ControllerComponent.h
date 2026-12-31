@@ -6,6 +6,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/World/Object/Component/Component.h"
@@ -91,6 +92,8 @@ namespace sw
          */
         bool isSpawnedForPawn() const { return _bSpawnedForPawn == SW_TRUE; }
         void setSpawnedForPawn( bool bSpawned ) { _bSpawnedForPawn = bSpawned ? SW_TRUE : SW_FALSE; }
+        /** @brief 이 조종자의 의도를 내는 네트워크 연결 id 입니다(폰의 `PawnComponent::findInputConnection` 과 같은 값, 폰이 없어도 답한다). 로컬이거나 연결이 떠났으면 없음입니다. */
+        optional<int32> findInputConnection() const { return _inputPeer != 0 ? optional<int32>{ static_cast<int32>( _inputPeer - 1u ) } : optional<int32>{}; }
 
         /**
          * @brief 이번 틱의 의도를 씁니다. 조종 시스템만 부릅니다.
@@ -105,6 +108,8 @@ namespace sw
          *          묻는 정본 길(`PawnComponent::findInputConnection`)의 원천이다. 음수 id 는 오류를 남기고 거절한다.
          */
         void setInputConnection( int32 connectionID );
+        /** @brief 떠난 연결을 놓습니다(입력 피어 0). 연결 id 는 다음 사람이 다시 쓰므로, 남겨 두면 "이 연결의 플레이어" 를 찾는 쪽이 앞사람을 준다. 쥔 폰은 그대로 쥔다. */
+        void clearInputConnection() { setInputPeer( 0 ); }
         /** @brief 폰을 쥔 직후에 불립니다. */
         virtual void onPossessed( PawnComponent& /*pawn*/ ) {}
         /** @brief 폰을 놓은 직후에 불립니다. 다른 폰으로 바꾸는 중이면 `isSwitchingPawn` 이 true 입니다. */
@@ -119,7 +124,7 @@ namespace sw
         uint32 getInputPeer() const { return _inputPeer; }
 
     private:
-        /** @brief 입력 피어를 바꾸고 쥔 폰에도 옮깁니다. `setInputConnection` 만 부른다 — 바깥은 `RemoteControllerComponent::spawnForConnection` · `transferToConnection` 으로만 연결을 정한다(연결 id + 1 해석이 한 곳). */
+        /** @brief 입력 피어를 바꾸고 쥔 폰에도 옮깁니다. `setInputConnection` · `clearInputConnection` 만 부른다 — 바깥은 `RemoteControllerComponent::spawnForConnection` · `transferToConnection` 으로만 연결을 정한다(연결 id + 1 해석이 한 곳). */
         void setInputPeer( uint32 inputPeer );
         /** @brief 오브젝트 @p pawnObject 의 폰을 쥡니다. 오브젝트나 폰이 없으면 아무것도 하지 않습니다(`onBeginPlay` · `requestPossess`). */
         void possessObject( GameObjectManager& manager, const GameObjectHandle& pawnObject );

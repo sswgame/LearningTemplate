@@ -17,6 +17,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
@@ -24,6 +25,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/GameState/GameFlagsReplication.h"
 #include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
@@ -36,6 +38,7 @@ namespace sw
     GameStateComponent::GameStateComponent( GameObject& owner )
         : Component{ owner }
         , _partyFlagsMutex{}
+        , _pFlagsReplication{}
         , _weatherCatalog{}
         , _weather{}
         , _weatherMaterial{}
@@ -157,6 +160,17 @@ namespace sw
     {
         Component::onTick( context );
         _listClockEvent.clear();
+        // 열리기 전에도 건다 — 서버의 판이 먼저 열려 보낸 플래그를 받을 처리기가 있어야 한다
+        const bool bLinked = _bRefusedInScene == SW_FALSE && SceneNetContextSubsystem::findBoundFor( *this ) != nullptr;
+        if ( bLinked )
+        {
+            context.deferPostTickOnComponent( *this, []( GameStateComponent& state, GameObjectManager& manager )
+            {
+                if ( state._pFlagsReplication == nullptr )
+                    state._pFlagsReplication = make_unique<GameFlagsReplication>();
+                state._pFlagsReplication->update( state, manager );
+            } );
+        }
         if ( _restore.isOpen() == false )
             return;
         // 콘텐츠 규칙(마인크래프트 doDaylightCycle · doWeatherCycle 자리): 0 이면 시각 · 날씨가 바뀌지 않는다
@@ -205,6 +219,7 @@ namespace sw
 
     void GameStateComponent::onEndPlay()
     {
+        _pFlagsReplication.reset();
         _weatherMaterial.close();
         _weatherScene.close( findMutableManager() );
         Component::onEndPlay();

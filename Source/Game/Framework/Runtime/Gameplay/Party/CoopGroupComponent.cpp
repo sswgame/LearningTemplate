@@ -322,7 +322,7 @@ namespace sw
         const GameObject* const          pPlayer  = pManager != nullptr ? pManager->resolveGameObject( findPlayerHandle( *seat ) ) : nullptr;
         RemoteControllerComponent* const pRemote  = pPlayer != nullptr ? pPlayer->getComponent<RemoteControllerComponent>() : nullptr;
         if ( pRemote != nullptr )
-            pRemote->clearReceived(); // 떠난 연결의 의도를 되풀이하지 않는다
+            pRemote->releaseConnection(); // 떠난 연결의 의도를 되풀이하지 않고, 같은 번호로 온 다음 사람에게 이 자리의 몫이 가지 않는다
         _listSeat[*seat]._connectionID = kNoConnection;
         _listSeat[*seat]._marks        = PingBoard{};
         SW_LOG_INFO_ID( "Coop.Left", "연결 %#이(가) 협동 파티 자리 %#을(를) 비웠습니다", connectionID, *seat );

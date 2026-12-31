@@ -33,6 +33,7 @@
 namespace sw
 {
     class Archive;
+    class GameFlagsReplication;
     class GameObject;
     class GameObjectManager;
     class WeatherCatalog;
@@ -72,6 +73,7 @@ namespace sw
      *            `isFreshGame()` 일 때만 넣는다. 복원한 판 위에 시작값이 중복으로 쌓이지 않게 하기 위해서다.
      *          - 세이브: 플래그 · 시계 · 땅은 `PROPERTY( RuntimeState )` 칸이라 `io.reflected` 가 싣고, 날씨(카탈로그 id 로 다시 찾는다)와 파티 플래그(파티의 오브젝트 id 를 옮긴다)는 손 줄이다. 하나라도 읽지 못하면 로드 전체가 실패하고 상태는 앞 판으로 돌아간다(조용히 새 판으로 두지 않는다).
      *            정의한 .cpp 가 `SW_COMPONENT_STATE_CODEC` 으로 모든 게임의 스냅샷에 올린다(게임마다 적던 줄을 빠뜨린 게임은 시계 · 날씨 · 플래그를 조용히 잃었다) — 게임의 디렉터보다 먼저 복원 바이트를 받는다.
+     *          - 넷: 넷 링크가 오른 월드면 플래그를 틱 뒤에 복제한다(`GameFlagsReplication`). 서버는 연결마다 그 플레이어가 보는 몫을 보내고, 클라이언트의 표는 그 사본이다.
      */
     REFLECT( Category = "Framework", DisplayName = "Game State", Tooltip = "World state, one per scene (flags, clock, weather, land) used by the kit directors on the same object" )
     class SW_GAME_API GameStateComponent : public Component
@@ -103,7 +105,7 @@ namespace sw
          * @details 날씨가 머티리얼 칸을 적은 카탈로그면 틱 뒤 게임 스레드에서 그 값을 묶음에 쓴다(`WeatherMaterialWriter`) — 장면마다 따로 놓지 않는다.
          */
         void onTick( TickContext& context ) override;
-        /** @brief 날씨가 쓴 머티리얼 칸과 씬 배율을 되돌리고 날씨 소리를 멈춥니다. */
+        /** @brief 플래그 복제를 멈추고, 날씨가 쓴 머티리얼 칸과 씬 배율을 되돌리고 날씨 소리를 멈춥니다. */
         void onEndPlay() override;
 
         /** @brief 플래그 · 시계 · 땅(반사 칸)과 날씨 · 파티 플래그를 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. 열리기 전이면 보관하고 있던 바이트를 그대로 씁니다. */
@@ -183,6 +185,8 @@ namespace sw
         unordered_map<uint64, unique_ptr<GameFlags>> _mapPartyFlags SW_GUARDED_BY( _partyFlagsMutex ){}; ///< 파티의 오브젝트 id 마다 표 하나(표 안의 값은 월드 플래그와 같은 규칙으로 쓴다)
         PROPERTY( NoSave )
         mutable mutex _partyFlagsMutex;
+        PROPERTY( NoSave )
+        unique_ptr<GameFlagsReplication> _pFlagsReplication; ///< 플래그의 넷 복제. 넷 링크가 오른 월드의 첫 틱이 세운다(혼자 하는 판에는 없다)
         PROPERTY( RuntimeState )
         WorldClock                         _clock{};
         SharedAssetBinding<WeatherCatalog> _weatherCatalog; ///< 날씨를 연 카탈로그와 날씨가 가리키는 판(다시 읽기 정리가 놓아도 날씨의 항목 포인터가 끊기지 않는다). 없으면 날씨가 없다

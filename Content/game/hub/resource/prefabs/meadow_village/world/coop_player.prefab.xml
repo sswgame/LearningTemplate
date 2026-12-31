@@ -3,6 +3,7 @@
 <Prefab formatVersion="0" name="CoopPlayer">
 	<GameObject _schemaVersion="0" _name="CoopPlayer" _bActive="true">
 		<_listComponent>
+			<PlayerStateComponent _localID="7402215839506623511" _componentName="PlayerStateComponent" _bActive="true" />
 			<QuestLogComponent _localID="6142667033349566712" _componentName="QuestLogComponent" _bActive="true" />
 			<InventoryComponent _localID="5318702264519837113" _componentName="InventoryComponent" _bActive="true" />
 			<ReputationComponent _localID="7241694008514979401" _componentName="ReputationComponent" _bActive="true" />
