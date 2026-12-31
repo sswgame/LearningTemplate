@@ -20,6 +20,7 @@ namespace sw
 {
     class Mesh;
     class MeshComponent;
+    struct LatticeDeformMeshBuild;
 
     /** @class LatticeDeformComponent @brief 격자 변형입니다. 파일 머리말 참고. */
     REFLECT( Category = "Rendering 3D", DisplayName = "Lattice Deform", Tooltip = "Squashes and wobbles the mesh of this object by a lattice driven by force fields, hits and a curve" )
@@ -47,8 +48,10 @@ namespace sw
         int32 getCountZ() const;
         /** @brief 메시 컴포넌트가 지금 변형용 메시를 그리면 true 입니다. */
         bool isAttached( const MeshComponent& meshComponent ) const;
-        /** @brief 원본 메시의 CPU 정점을 복사해 GPU 변형용 메시로 바꿔 끼웁니다. 아직 읽는 중이거나 받지 않는 메시면 false 입니다. */
+        /** @brief 원본 메시를 복사한 GPU 변형용 메시로 바꿔 끼웁니다. 복사는 워커가 하고(`startMeshBuild`), 아직 읽거나 짓는 중이거나 받지 않는 메시면 false 입니다. */
         [[nodiscard]] bool attachMesh( MeshComponent& meshComponent );
+        /** @brief @p source 의 변형용 메시를 워커에서 짓게 합니다. 결정적 실행이면 그 자리에서 짓습니다. */
+        void startMeshBuild( const shared_ptr<Mesh>& source );
         /** @brief 힘장에서 제어점마다의 가속을 구합니다. 미는 힘이 하나도 없으면 false 입니다(목록은 비었거나 모두 0). */
         [[nodiscard]] bool collectAcceleration( vector<float3>& outListAcceleration ) const;
         /** @brief 지금 제어점으로 프로그램을 다시 겁니다(틱 뒤 게임 스레드). */
@@ -120,7 +123,8 @@ namespace sw
         PROPERTY( NoSave )
         shared_ptr<Mesh> _sourceMesh;
         PROPERTY( NoSave )
-        shared_ptr<Mesh> _deformMesh;
+        shared_ptr<Mesh>                   _deformMesh;
+        shared_ptr<LatticeDeformMeshBuild> _meshBuild; ///< 짓는 중이거나 걸기를 기다리는 변형용 메시
         PROPERTY( NoSave, ReadOnly, Tooltip = "Largest control point offset seen so far" )
         float32 _peakOffset{ 0.0f };
         PROPERTY( NoSave )

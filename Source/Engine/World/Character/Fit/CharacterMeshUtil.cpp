@@ -383,7 +383,9 @@ namespace sw
     void CharacterMeshUtil::makeWeldedGeometry( const Mesh& mesh, AppearanceGeometry& outGeometry )
     {
         const vector<MeshMorphTarget>& listTarget = mesh.getMorphTargets();
-        const MeshWeldTable            weldTable  = MeshWeldTable::make( mesh.getCPUView().getVertices(), listTarget );
+        const MeshWeldTable&           bakedTable = mesh.getWeldTable();
+        const MeshWeldTable            builtTable = bakedTable.isEmpty() ? MeshWeldTable::make( mesh.getCPUView().getVertices(), listTarget ) : MeshWeldTable{};
+        const MeshWeldTable&           weldTable  = bakedTable.isEmpty() ? builtTable : bakedTable;
         CharacterMeshUtilInternal::weldMesh( mesh, weldTable._listVertexToWelded, outGeometry );
         // 모프 타깃 — 메시는 움직이는 정점만 담는다(희소). 형상 정점 수만큼 편다.
         const uint32 weldedCount = outGeometry.getVertexCount();

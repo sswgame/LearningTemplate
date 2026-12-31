@@ -109,7 +109,7 @@ namespace sw
          * @brief 메시의 삼각형을 위치로 이은 형상으로 만듭니다. 위치가 10 마이크로미터 안으로 같은 정점은 한 형상 정점이 됩니다(UV · 노멀 이음매를 넘어 잇는다).
          * @details 삼각형 i 는 메시의 삼각형 i 이고 `_listIndex[c]` 가 메시 모서리 c(인덱스 c 의 정점)의 형상 정점이다. 형상 정점은 메시 정점 순서로 처음 나온 위치마다 하나이고 노멀 · UV · 스킨은 그 정점 것이며, 모프 타깃은
          *          이름마다 형상 정점의 첫 정점 델타다. 피팅 연산이 이음매 양쪽을 같이 움직여 틈이 생기지 않는다. 결과는 결정적이라 보정 조각의 정점 번호가 이 형상을 가리킨다.
-         *          번호 표(`MeshWeldTable`)를 그 자리에서 만든다 — 구운 표가 없는 메시(임포트 중인 몸 · 합친 메시)의 길이다. 피팅은 `tryMakeMorphedWeldedGeometry` 를 쓴다.
+         *          번호 표(`MeshWeldTable`)는 메시가 구워 온 것을 쓰고, 없는 메시(임포트 중인 몸 · 합친 메시)만 그 자리에서 만든다. 피팅은 `tryMakeMorphedWeldedGeometry` 를 쓴다.
          */
         static void makeWeldedGeometry( const Mesh& mesh, AppearanceGeometry& outGeometry );
         /**

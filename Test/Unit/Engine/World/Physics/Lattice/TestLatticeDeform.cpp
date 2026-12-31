@@ -8,15 +8,20 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Rendering/Graphics/Mesh/LatticeDeform.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshDeformProgram.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 #include "Engine/World/Physics/Lattice/LatticeDeformComponent.h"
 
 #include "shared/binding/binding_slots.hlsli"
 #include "shared/mesh/mesh_modifier_math.hlsli"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -105,6 +110,50 @@ SW_TEST_CASE( LatticeDeformTest, WorldVectorBecomesBoxRatioThroughRotationAndSca
     SW_EXPECT_NEAR( ratio._x, 0.5f, kTolerance );
     SW_EXPECT_NEAR( ratio._y, 0.0f, kTolerance );
     SW_EXPECT_NEAR( ratio._z, 0.0f, kTolerance );
+}
+
+/** @brief [LatticeDeformTest] 워커가 복사한 변형용 메시가 그 자리에서 복사한 것과 정점 · 인덱스 · 상자 · 컬링 반지름까지 같다 */
+SW_TEST_CASE( LatticeDeformTest, WorkerBuiltMeshMatchesTheInlineOne )
+{
+    const sw::shared_ptr<sw::Mesh> source = sw::Mesh::create( sw::MeshCPUAccess::Keep );
+    sw::vector<sw::MeshVertex>     listVertex;
+    for ( const sw::float3& position : { sw::float3{ -1.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 2.0f, 0.5f }, sw::float3{ 1.0f, 0.0f, 3.0f } } )
+    {
+        listVertex.push_back( sw::MeshVertex::make( position, sw::float3{ 0.0f, 0.0f, -1.0f }, sw::float2{ position._x, position._y } ) );
+    }
+    source->setVertices( std::move( listVertex ) );
+
+    sw::shared_ptr<sw::Mesh> arrBuilt[2];
+    float32                  arrRadius[2]{ 0.0f, 0.0f };
+    for ( uint32 pass = 0; pass < 2; ++pass )
+    {
+        const sw::test::ScopedDeterministicRunPolicy policy{ pass == 0 }; // 0: 그 자리, 1: 워커
+        SW_EXPECT_EQUAL( pass == 1, sw::FrameJob::isBackgroundAvailable() );
+        sw::GameObjectManager manager;
+        sw::GameObject*       pObject = manager.createGameObject( sw::hashed_string( "Jelly" ) );
+        sw::MeshComponent*    pMesh   = pObject->addComponent<sw::MeshComponent>();
+        SW_REQUIRE_TRUE( pMesh != nullptr && pObject->addComponent<sw::LatticeDeformComponent>() != nullptr );
+        pMesh->setMesh( source );
+        manager.beginPlay();
+        SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&manager, pMesh, &source]()
+        {
+            manager.update( sw::GameSeconds{ kStepSeconds } );
+            return pMesh->getMesh() != source;
+        } ) );
+        arrBuilt[pass]  = pMesh->getMesh();
+        arrRadius[pass] = pMesh->getBoundsRadius();
+        manager.endPlay();
+        SW_EXPECT_TRUE( pMesh->getMesh() == source ); // 끝나면 원본을 돌려준다
+    }
+
+    const sw::vector<sw::MeshVertex>& listInline = arrBuilt[0]->getCPUView().getVertices();
+    const sw::vector<sw::MeshVertex>& listWorker = arrBuilt[1]->getCPUView().getVertices();
+    SW_REQUIRE_EQUAL( listInline.size(), listWorker.size() );
+    SW_EXPECT_TRUE( sw::Memory::compare( listInline.data(), listWorker.data(), listInline.size() * sizeof( sw::MeshVertex ) ) == 0 );
+    SW_EXPECT_TRUE( arrBuilt[0]->getIndices() == arrBuilt[1]->getIndices() );
+    SW_EXPECT_TRUE( arrBuilt[0]->getLocalBoundsMin() == arrBuilt[1]->getLocalBoundsMin() );
+    SW_EXPECT_TRUE( arrBuilt[0]->getLocalBoundsMax() == arrBuilt[1]->getLocalBoundsMax() );
+    SW_EXPECT_TRUE( arrRadius[0] == arrRadius[1] );
 }
 
 SW_TEST_FILE_END()
