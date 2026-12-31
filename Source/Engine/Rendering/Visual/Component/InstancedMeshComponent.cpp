@@ -277,7 +277,9 @@ namespace sw
         vector<MeshHandle> listLoad( _listPart.size() );
         for ( size_t partIndex = 0; partIndex < _listPart.size(); ++partIndex )
         {
-            listLoad[partIndex] = MeshCache::requestAssetPath( _listPart[partIndex]._meshID.path(), MeshCPUAccess::Keep );
+            const string& meshID = _listPart[partIndex]._meshID.path();
+            if ( MeshAssetFormat::isMeshAssetPath( meshID ) )
+                listLoad[partIndex] = MeshCache::requestDrawnSource( meshID ); // 대리가 물러나면 셀이 같은 메시를 그린다
         }
         _listPartLoad = std::move( listLoad );
         if ( isMeshPending() )

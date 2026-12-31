@@ -34,7 +34,7 @@ namespace sw
         virtual void flushRenderThread() = 0;
         /**
          * @brief @p scene 의 메시에 렌더 에셋과 씬 기본 머티리얼을 걸고 잡은 머티리얼을 올리는 일을, 시작한 @p budget 이 닳을 때까지 합니다. 다 했으면 true, 남았으면 false 이고 다음 프레임에 다시 불러 잇습니다.
-         * @details 결과는 한 번에 한 것과 같다. 메시 하나마다 예산을 보고, 머티리얼은 줄이 빌 때까지 프레임마다 하나씩 올린다(렌더러도 프레임마다 제 몫을 올린다). 예산이 무제한이면 모두 올린 뒤 돌아온다.
+         * @details 결과는 한 번에 한 것과 같다. 메시 하나마다 예산을 보고, 머티리얼은 줄이 빌 때까지 프레임마다 하나씩 올린다(렌더러도 프레임마다 제 몫을 올린다). 예산이 무제한이면 메시에 모두 건 뒤 돌아오고, 남은 머티리얼은 기다리지 않는다(렌더러가 이어 올린다).
          */
         [[nodiscard]] virtual bool applySceneDefaults( Scene& scene, SceneDefaultsProgress& progress, const FrameTimeBudget& budget ) = 0;
     };

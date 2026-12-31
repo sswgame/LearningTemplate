@@ -271,20 +271,9 @@ namespace sw
     void MechArenaViewComponent::syncProjectiles( GameObjectManager& manager, const MechArenaGameModeComponent& director )
     {
         const vector<ProjectileState>& listProjectile = director.getSimulation().getProjectiles();
-        while ( _listProjectileView.size() > listProjectile.size() )
-        {
-            _projectilePool.release( manager, _listProjectileView.back() );
-            _listProjectileView.pop_back();
-        }
-        while ( _listProjectileView.size() < listProjectile.size() )
-        {
-            GameObject* const pObject = _projectilePool.acquire( manager, "MechArenaProjectile" );
-            if ( pObject == nullptr )
-                return; // 프리팹을 읽지 못했다(오류는 풀이 남긴다) — 탄은 보이지 않아도 난다
-            _listProjectileView.push_back( pObject->getHandle() );
-        }
+        (void)resizePooledViews( manager, _projectilePool, listProjectile.size(), "MechArenaProjectile", _listProjectileView ); // 덜 선 탄은 보이지 않아도 날고, 다음 프레임이 이어 세운다
         const LiveryDef* const pLivery = director.findPlayerLivery();
-        for ( size_t index = 0; index < listProjectile.size(); ++index )
+        for ( size_t index = 0; index < _listProjectileView.size(); ++index )
         {
             GameObject* const     pObject = manager.resolveGameObject( _listProjectileView[index] );
             SceneComponent* const pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;

@@ -32,6 +32,7 @@ namespace sw
     class GameObjectManager;
     class InputSubsystem;
     class MeshComponent;
+    class PrefabPool;
     struct AbsolutePosition;
     struct TypeInfo;
     class UIViewModel;
@@ -278,6 +279,8 @@ namespace sw
          *          결정적 실행과 리플레이 기록 · 재생 중에는 늘 true 다. `PrefabViewPool` 은 스스로 묻고, `SimulationViewSync::flush` 에는 `getSpawnBudget` 을 넘긴다.
          */
         [[nodiscard]] bool tryStartSpawn();
+        /** @brief 풀 @p pool 에서 하나 꺼내도 되면 true 입니다. 쉬는 인스턴스를 켜는 일은 예산을 묻지 않고, 새로 만들 때만 위의 예산을 묻습니다. `PrefabPool::acquire` 를 도는 뷰는 꺼내기마다 앞에서 부릅니다. */
+        [[nodiscard]] bool tryStartSpawn( const PrefabPool& pool );
 
     protected:
         explicit GameModeViewComponent( GameObject& owner, const GameModeViewBinding& binding );
@@ -292,6 +295,11 @@ namespace sw
         void dispatchInput( GameObjectManager& manager, GameModeComponent& gameMode );
         /** @brief 이번 프레임의 스폰 예산입니다(`tryStartSpawn` 과 같은 예산, `SimulationViewSync::flush` 에 넘긴다). */
         FrameTimeBudget& getSpawnBudget() { return _spawnBudget; }
+        /**
+         * @brief 풀 @p pool 에서 꺼낸 모습 목록 @p inoutListView 를 @p count 개로 맞춥니다. 남으면 뒤에서 돌려주고, 모자라면 스폰 예산 안에서 @p pInstanceName 으로 꺼냅니다. 지워진 모습은 목록에서 빼고 다시 꺼냅니다.
+         * @return 예산이 닳아 모자란 채 멈췄으면 false 입니다(다음 갱신에 다시 부른다). 프리팹을 세울 수 없으면 모자라도 true 입니다 — 다시 불러도 같다(오류는 풀이 남긴다).
+         */
+        [[nodiscard]] bool resizePooledViews( GameObjectManager& manager, PrefabPool& pool, size_t count, const utf8* pInstanceName, vector<GameObjectHandle>& inoutListView );
         /** @brief 이번 틱의 시간이 흘렀으면 true 입니다(멈춘 프레임에도 갱신은 온다). */
         bool isTimeRunning() const { return _bTimeRunning == SW_TRUE; }
         /**

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -25,6 +26,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/Interface/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchHUDViewModel.h"
+#include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
@@ -94,6 +96,32 @@ namespace sw
         if ( _spawnBudget.isExhausted() )
             return false;
         _spawnBudget.start();
+        return true;
+    }
+
+    bool GameModeViewComponent::tryStartSpawn( const PrefabPool& pool )
+    {
+        return pool.hasIdle() || tryStartSpawn();
+    }
+
+    bool GameModeViewComponent::resizePooledViews( GameObjectManager& manager, PrefabPool& pool, size_t count, const utf8* pInstanceName, vector<GameObjectHandle>& inoutListView )
+    {
+        VectorUtil::removeIf( inoutListView, [&manager]( const GameObjectHandle& view )
+        { return manager.resolveGameObject( view ) == nullptr; } );
+        while ( inoutListView.size() > count )
+        {
+            pool.release( manager, inoutListView.back() );
+            inoutListView.pop_back();
+        }
+        while ( inoutListView.size() < count )
+        {
+            if ( tryStartSpawn( pool ) == false )
+                return false;
+            const GameObject* const pObject = pool.acquire( manager, pInstanceName );
+            if ( pObject == nullptr )
+                return true;
+            inoutListView.push_back( pObject->getHandle() );
+        }
         return true;
     }
 
