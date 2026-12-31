@@ -371,6 +371,22 @@ namespace sw::editor
         EditorCommandActionFunction      _pfnSubmenu;     ///< nullptr 이 아니면 맥락 메뉴의 하위 메뉴를 그린다(`EditorCommandDesc::_submenu`)
         /** @brief nullptr 이 아니면 이 줄은 명령 여럿을 낸다 — 열거자마다 하나(`EditorEnumCommandFactory::make`). 그때 `_pID` 는 id 의 앞부분이고 이름 · 툴팁 · 키는 열거자에서 온다. */
         void ( *_pfnAppendCommands )( const EditorCommandRegistration& registration, vector<EditorCommandDesc>& outListDesc ){ nullptr };
+
+        /** @brief 보기만 바꾸는 명령(패널 창 열기 · 도구 모드 켜기)의 줄입니다 — 늘 켜져 있고 씬을 안 고치며 하위 메뉴가 없다. 패널 · 모드 등록 매크로가 함께 올린다. */
+        [[nodiscard]] static constexpr EditorCommandRegistration makeViewCommand( const utf8* pID, const utf8* pLabel, const utf8* pTooltip, const EditorCommandInfo& info, EditorCommandActionFunction pfnAction )
+        {
+            return EditorCommandRegistration{
+                { pID, 0 },
+                pLabel,
+                pTooltip,
+                info,
+                pfnAction,
+                nullptr,
+                nullptr,
+                EditorCommandEdit::NoScene,
+                nullptr
+            };
+        }
     };
 } // namespace sw::editor
 

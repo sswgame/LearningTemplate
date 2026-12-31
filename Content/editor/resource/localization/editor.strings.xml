@@ -13162,7 +13162,6 @@
 		<entry key="Keyboard Shortcuts" source="Keyboard Shortcuts" context="Editor panel name">
 			<origins>
 				<item>Source/Editor/Panels/Config/Preferences/ShortcutsPanel.cpp</item>
-				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Launches the saved active scene without the editor in a new window (a separate process)"
@@ -13177,18 +13176,11 @@
 				<item>Source/Editor/Panels/Asset/LensFlare/LensFlarePanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="Lists every editor command with its keys and changes the keys"
-		       source="Lists every editor command with its keys and changes the keys"
+		<entry key="Lists every shortcut by the window it works in, and lets you change it"
+		       source="Lists every shortcut by the window it works in, and lets you change it"
 		       context="Editor panel tooltip">
 			<origins>
 				<item>Source/Editor/Panels/Config/Preferences/ShortcutsPanel.cpp</item>
-			</origins>
-		</entry>
-		<entry key="Lists every shortcut by the window it works in, and lets you change it"
-		       source="Lists every shortcut by the window it works in, and lets you change it"
-		       context="Editor command tooltip">
-			<origins>
-				<item>Source/Editor/Shell/Input/EditorDefaultCommands.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Lists the assets and scenes that use this asset"

@@ -7,7 +7,6 @@
 #include "Core/Container/string.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Base/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Panels/Config/Preferences/Model/ShortcutCaptureViewModel.h"
 #include "Editor/Panels/Config/Preferences/Model/ShortcutsViewModel.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
@@ -28,7 +27,7 @@ namespace sw::editor
     {
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
-        static constexpr const utf8* kPanelID = editorpanel::kShortcuts.c_str();
+        static constexpr const utf8* kPanelID = "shortcuts";
 
         ShortcutsPanel();
 

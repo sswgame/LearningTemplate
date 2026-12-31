@@ -41,17 +41,7 @@ namespace sw::editor
         template <typename TMode>
         [[nodiscard]] static constexpr EditorCommandRegistration makeActivateCommand( const utf8* pTitle, const utf8* pTooltip, const EditorCommandInfo& info )
         {
-            return EditorCommandRegistration{
-                { TMode::kModeID, 0 },
-                pTitle,
-                pTooltip,
-                info,
-                EditorCommandSubsystem::toAction<&EditorToolModeRegistration::runActivateCommand<TMode>>(),
-                nullptr,
-                nullptr,
-                EditorCommandEdit::NoScene,
-                nullptr
-            };
+            return EditorCommandRegistration::makeViewCommand( TMode::kModeID, pTitle, pTooltip, info, EditorCommandSubsystem::toAction<&EditorToolModeRegistration::runActivateCommand<TMode>>() );
         }
         /** @brief 모드를 켜는 명령의 동작입니다(`makeActivateCommand` 가 쓴다). */
         template <typename TMode>

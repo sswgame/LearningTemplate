@@ -204,17 +204,7 @@ namespace sw::editor
         template <typename TPanel>
         [[nodiscard]] static constexpr EditorCommandRegistration makeOpenCommand( const utf8* pTitle, const utf8* pTooltip, const EditorCommandInfo& info )
         {
-            return EditorCommandRegistration{
-                { TPanel::kPanelID, 0 },
-                pTitle,
-                pTooltip,
-                info,
-                EditorCommandSubsystem::toAction<&EditorPanelCollectionSubsystem::runOpenCommand<TPanel>>(),
-                nullptr,
-                nullptr,
-                EditorCommandEdit::NoScene,
-                nullptr
-            };
+            return EditorCommandRegistration::makeViewCommand( TPanel::kPanelID, pTitle, pTooltip, info, EditorCommandSubsystem::toAction<&EditorPanelCollectionSubsystem::runOpenCommand<TPanel>>() );
         }
 
     private:

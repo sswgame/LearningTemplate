@@ -24,8 +24,6 @@
 #include "Editor/Base/Localization/EditorDataLocalization.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/IEditorPanelSubsystem.h"
-#include "Editor/Base/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
@@ -145,9 +143,6 @@ namespace sw::editor
                 if ( pCompiler != nullptr )
                     pCompiler->cancel();
             }
-
-            /** @brief 단축키 창을 엽니다. 창은 방금 쓰던 창의 키를 맨 위에 보인다. */
-            static void runOpenShortcuts() { (void)editor::EditorSubsystem::getSubsystem<IEditorPanelSubsystem>().focusPanel( editorpanel::kShortcuts ); }
 
             /** @brief 전역 명령이 고칠 오브젝트 — 겨누는 창의 선택의 주 오브젝트입니다(언리얼은 포커스된 툴킷의 명령 목록이 받는다). */
             static GameObject* getPrimaryObject()
@@ -415,7 +410,7 @@ namespace sw::editor
     SW_EDITOR_COMMAND( DefaultThemeSettings, "editor.themeSettings", "Theme & Look and Feel...", "Sets the editor theme preset, accent color and corner rounding",
                        EditorCommandInfo( "Editor", SW_EDITOR_ICON_NAME( "Palette" ) ).inMenu( EditorMenuType::Edit, 2200 ),
                        &EditorMenuBar::openThemeDialog, nullptr, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultCompileGame, "build.compileGame", "Compile Game (SWGame)", "Recompiles the game module (SWGame) right away with live coding",
+    SW_EDITOR_COMMAND( DefaultCompileGame, EditorCommandIDs::kBuildCompileGame, "Compile Game (SWGame)", "Recompiles the game module (SWGame) right away with live coding",
                        EditorCommandInfo( "Build", SW_EDITOR_ICON_NAME( "Hammer" ) ).inMenu( EditorMenuType::Build, 3100 ).withKey( Key::F11, ModifierKey::Ctrl | ModifierKey::Alt ).withKey( Key::F7 ),
                        &EditorDefaultCommandsInternal::runCompileGame, &EditorDefaultCommandsInternal::isCompilerIdle, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultCompileEditor, "build.compileEditor", "Compile Editor (EditorModule)", "Recompiles the editor module (EditorModule) with live coding",
@@ -424,14 +419,10 @@ namespace sw::editor
     SW_EDITOR_COMMAND( DefaultCompileAll, EditorCommandIDs::kBuildCompileAll, "Compile All Modules", "Builds the engine and every game and editor module",
                        EditorCommandInfo( "Build", SW_EDITOR_ICON_NAME( "BuildAll" ) ).inMenu( EditorMenuType::Build, 3120 ).withKey( Key::B, ModifierKey::Ctrl | ModifierKey::Shift ),
                        &EditorDefaultCommandsInternal::runCompileAll, &EditorDefaultCommandsInternal::isCompilerIdle, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultCancelBuild, "build.cancel", "Cancel Build", "Cancels the compile in progress",
+    SW_EDITOR_COMMAND( DefaultCancelBuild, EditorCommandIDs::kBuildCancel, "Cancel Build", "Cancels the compile in progress",
                        EditorCommandInfo( "Build", SW_EDITOR_ICON_NAME( "Cancel" ) ).inMenu( EditorMenuType::Build, 3200 ),
                        &EditorDefaultCommandsInternal::runCancelBuild, &EditorDefaultCommandsInternal::isCompilerBusy, NoScene, nullptr );
     SW_AUTOMATION_WATCH( editorModuleCompiling, "Editor.ModuleCompiling", "1 while a module build started by the editor runs", &EditorDefaultCommandsInternal::tryGetModuleCompiling, Simulation );
-    // F1 은 게임(공용 입력 맵의 현황 창)이 쓰고 에디터 전역 키는 게임 창이 포커스여도 돌아 겹친다. Ctrl+/ 는 웹 편집기들이 단축키 도움말에 쓰는 키다.
-    SW_EDITOR_COMMAND( DefaultShortcuts, "help.shortcuts", "Keyboard Shortcuts", "Lists every shortcut by the window it works in, and lets you change it",
-                       EditorCommandInfo( "Editor", SW_EDITOR_ICON_NAME( "Keyboard" ) ).inMenu( EditorMenuType::Help, 9100 ).withKey( Key::Slash, ModifierKey::Ctrl ),
-                       &EditorDefaultCommandsInternal::runOpenShortcuts, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( DefaultScreenshot, "viewport.screenshot", "Screenshot", "Saves the focused view (game view or scene view) as PNG",
                        EditorCommandInfo( "Viewport", SW_EDITOR_ICON_NAME( "Camera" ) ).withKey( Key::F9 ),
                        &EditorScreenshotCommands::captureFocusedView, nullptr, NoScene, nullptr );

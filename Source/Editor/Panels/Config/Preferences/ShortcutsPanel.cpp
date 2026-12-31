@@ -158,5 +158,7 @@ namespace sw::editor
         _capture.cancel( _viewModel );
     }
 
-    SW_EDITOR_PANEL( ShortcutsPanel, "Keyboard Shortcuts", "Lists every editor command with its keys and changes the keys", EditorPanelCategory::Config, 420, SW_EDITOR_ICON_NAME( "Keyboard" ) );
+    // F1 은 게임(공용 입력 맵의 현황 창)이 쓰고 에디터 전역 키는 게임 창이 포커스여도 돌아 겹친다. Ctrl+/ 는 웹 편집기들이 단축키 도움말에 쓰는 키다.
+    SW_EDITOR_PANEL( ShortcutsPanel, "Keyboard Shortcuts", "Lists every shortcut by the window it works in, and lets you change it", EditorPanelCategory::Config, 420,
+                     EditorCommandInfo( "Panel", SW_EDITOR_ICON_NAME( "Keyboard" ) ).inMenu( EditorMenuType::Help, 9100 ).withKey( Key::Slash, ModifierKey::Ctrl ) );
 } // namespace sw::editor

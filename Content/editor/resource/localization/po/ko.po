@@ -12661,7 +12661,6 @@ msgstr "고른 오브젝트의 지금(플레이 중) 상태를 Stop 뒤 편집 �
 
 #. Context: Editor panel name
 #: Source/Editor/Panels/Config/Preferences/ShortcutsPanel.cpp
-#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Keyboard Shortcuts"
 msgid "Keyboard Shortcuts"
 msgstr "단축키"
@@ -12680,12 +12679,6 @@ msgstr "렌즈 플레어"
 
 #. Context: Editor panel tooltip
 #: Source/Editor/Panels/Config/Preferences/ShortcutsPanel.cpp
-msgctxt "Lists every editor command with its keys and changes the keys"
-msgid "Lists every editor command with its keys and changes the keys"
-msgstr "모든 에디터 명령을 키와 함께 보여 주고 키를 바꿉니다"
-
-#. Context: Editor command tooltip
-#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Lists every shortcut by the window it works in, and lets you change it"
 msgid "Lists every shortcut by the window it works in, and lets you change it"
 msgstr "모든 단축키를 쓰는 창별로 보여 주고, 바꿀 수 있게 합니다"

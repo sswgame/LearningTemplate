@@ -8,6 +8,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
+#include "Editor/Base/Commands/EditorCommandIDs.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
@@ -22,6 +23,7 @@
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Shell/Input/EditorCommandGUI.h"
+#include "Editor/Shell/Input/EditorInputActionSubsystem.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
@@ -190,14 +192,14 @@ namespace sw::editor
                     {ImGuiCol_ButtonHovered, SW_THEME_COLOR( "Signal",   "Error" )}
                 };
                 fixed_string<constant::buffer::kMax64> label;
-                formatstring( label, "%# Compiling (%.1fs)", SW_EDITOR_ICON( "Spinner" ), static_cast<float64>( elapsed ) );
+                formatstring( label, "%# Compiling (%.1fs)###statusCompiling", SW_EDITOR_ICON( "Spinner" ), static_cast<float64>( elapsed ) ); // id 를 고정한다 — 글의 시간이 바뀌면 누른 채로 놓칠 때 클릭이 사라진다
                 if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, label.c_str() } ) )
-                    pCompiler->cancel();
+                    EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().queueCommand( EditorCommandIDs::kBuildCancel, EditorCommandTarget::none() );
             }
             else
             {
                 if ( EditorWidgets::drawButton( { EditorButtonType::SmallText, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Hammer" ), SW_LOCKEY( "EdButton", "Compile" ), "Compile" ) } ) )
-                    pCompiler->compileModule( IModuleCompiler::kGameModuleName );
+                    EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>().queueCommand( EditorCommandIDs::kBuildCompileGame, EditorCommandTarget::none() );
 
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "CompileGame" ) );
             }
