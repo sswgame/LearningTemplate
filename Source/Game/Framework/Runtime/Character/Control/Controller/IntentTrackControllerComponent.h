@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Data/Serialization/Reference/DataPath.h"
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/World/Object/GameObject/ComponentHandle.h"
 
 #include "Game/Framework/Runtime/Character/Control/Controller/ControllerComponent.h"
@@ -54,7 +54,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Track", DisplayName = "Track File", Tooltip = "Intent recording (.swreplay) to play when play starts; empty: a script or scenario fills the track" )
-        DataPath _trackFile{};
+        AssetRef<ControlIntentHistory> _trackFile;
         PROPERTY( Category = "Track", DisplayName = "Track Name", Tooltip = "Pawn name of the track to play; empty: the possessed pawn's object name" )
         hashed_string _trackName{};
 

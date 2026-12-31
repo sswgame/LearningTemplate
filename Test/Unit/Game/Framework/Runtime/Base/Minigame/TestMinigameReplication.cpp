@@ -1,5 +1,6 @@
 // MinigameReplicationTest — 서버가 들어간 하위 레벨 미니게임의 목록 복제와 준비 확인: 들어온 연결은 비었어도 목록을 받고, 서버는 월드에 있는 연결이 모두 답할 때까지(떠난 연결 · 한도 제외) 짓지 않으며,
 // 클라이언트는 깨진 목록 · 경로가 될 수 있는 이름을 받지 않는다. 보던 것을 거두어도 기다리던 씬 이동은 남는다(nogpu, 연결 없음 — 가짜 상대).
+// MinigameEnterTest — 맡긴 진입은 그 미니게임 전용 카탈로그를 다 읽은 뒤에 들어간다.
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
@@ -11,11 +12,14 @@
 #include "Framework/TestWait.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 팩 픽스처(`ScopedScratchPack`)가 엔진 서비스를 직접 쓴다
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
+#include "Game/Framework/Runtime/Base/ContentRule/ContentRuleCatalog.h"
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/ScreenTransitionSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
@@ -98,6 +102,71 @@ namespace
 
     private:
         SaveBlockList& _saveBlockList;
+    };
+
+    /** @brief 씬 전환 미니게임 `arcade` 하나(맵 · 전용 상호작용 카탈로그)를 가진 임시 팩과, 빈 허브 씬 위에 선 미니게임 흐름입니다. */
+    struct MinigameFlowFixture
+    {
+        static constexpr const utf8* kCatalogFile = "definitions/arcade.minigames.xml";
+        static constexpr const utf8* kMapFile     = "minigame/arcade.scene.xml";
+        static constexpr const utf8* kOwnedFile   = "minigame/arcade.contentrules.xml";
+
+        const test::ScopedScratchPack _pack;
+        SceneSubsystem                _sceneManager;
+        GameTimeScaleSubsystem        _timeScale;
+        GameFeatureSubsystem          _features;
+        MinigameSettings              _minigameSettings;
+        SubsystemCollection           _scope;
+        const game::ScopedGameScope   _scopedGame{ _scope };
+        GameSettings                  _settings;
+        ScreenTransitionSubsystem     _transition;
+        SaveBlockList                 _saveBlockList;
+        GameSceneSubsystem            _flow{ _settings, _transition, nullptr, _saveBlockList };
+        GamePack                      _gamePack;
+        SaveBlockOnlyStateHost        _stateHost{ _saveBlockList };
+        MinigameSubsystem             _minigames{ _scope, _gamePack, _stateHost };
+        string                        _mapPath{ test::ScopedScratchDomain::makeID( kMapFile ).str() };
+
+        /** @brief 파일을 쓰고 서브시스템을 세웁니다. 하나라도 지면 false 입니다. */
+        [[nodiscard]] bool start()
+        {
+            const test::ScopedScratchDomain& domain = _pack.getDomain();
+            (void)domain.makeDiskFolder( "definitions" ); // 못 만들면 픽스처가 케이스를 실패로 알린다
+            (void)domain.makeDiskFolder( "minigame" );
+            const string catalogText = StringBuilder<constant::buffer::kMax512>{}.appendFormat( R"(<Minigames><Minigame name="arcade" map="%#" entry="SceneSwitch"/></Minigames>)", _mapPath ).toString();
+            const bool   bWritten    = _sceneManager.createEmptyActiveScene( "Hub" ) != nullptr && _sceneManager.saveActiveSceneCopy( domain.makeDiskPath( kMapFile ) ) &&
+                                  FileUtil::writeFile( domain.makeDiskPath( kCatalogFile ), catalogText ).has_value() &&
+                                  FileUtil::writeFile( domain.makeDiskPath( kOwnedFile ), R"(<ContentRuleCatalog><Rule id="difficulty" minValue="0" maxValue="2" defaultValue="1" listChoice="Easy, Normal, Hard"/></ContentRuleCatalog>)" ).has_value() &&
+                                  _pack.declareData( { kCatalogFile }, { { "arcade", kOwnedFile } } );
+            if ( bWritten == false )
+                return false;
+            _timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } ); // 프레임의 실제 경과는 엔진이 적는다 — 프레임 없이 부르는 테스트는 제 것을 적는다
+            _minigameSettings._stackDepthLimit = 1;
+            const bool bRegistered             = _scope.registerBorrowed( &_sceneManager ) && _scope.registerBorrowed( &_timeScale ) && _scope.registerBorrowed( &_features ) &&
+                                     _scope.registerBorrowed<const MinigameSettings>( &_minigameSettings );
+            if ( bRegistered == false || _sceneManager.initializeSubsystem() != SubsystemInitResult::Succeeded )
+                return false;
+            return _scope.registerBorrowed( &_flow ) && _flow.initializeSubsystem() == SubsystemInitResult::Succeeded &&
+                   PropertyTestUtil::applyText( _gamePack, "_packRoot", test::ScopedScratchDomain::kDomain ) && _minigames.initializeSubsystem() == SubsystemInitResult::Succeeded;
+        }
+
+        /** @brief 맡긴 씬 로드가 끝날 때까지 씬 전환을 돌립니다. 시한을 넘기면 false 입니다. */
+        [[nodiscard]] bool finishSceneLoad()
+        {
+            return test::TestRunner::waitUntil( [&]()
+            {
+                _sceneManager.updateTransitions();
+                _flow.update();
+                return _flow.hasPendingSceneLoad() == false;
+            } );
+        }
+
+        void shutdown()
+        {
+            _minigames.shutdownSubsystem();
+            _flow.shutdownSubsystem();
+            _sceneManager.shutdownSubsystem();
+        }
     };
 } // namespace
 
@@ -248,53 +317,17 @@ SW_TEST_CASE( MinigameReplicationTest, LosingTheObservedListKeepsTheAwaitedMap )
 {
     SW_EXPECT_LOG( "MinigameSubsystem.NotDeclared" ); // 보는 것은 이 피어에 없는 미니게임이다 — 켤 수 없어도 본 목록에는 든다
     SW_EXPECT_LOG( "MinigameSubsystem.ObservedNotUsable" );
-    constexpr const utf8*            kCatalogFile = "definitions/arcade.minigames.xml";
-    constexpr const utf8*            kMapFile     = "minigame/arcade.scene.xml";
-    const test::ScopedScratchPack    pack;
-    const test::ScopedScratchDomain& domain = pack.getDomain();
-    (void)domain.makeDiskFolder( "definitions" ); // 못 만들면 픽스처가 케이스를 실패로 알린다
-    (void)domain.makeDiskFolder( "minigame" );
-    SceneSubsystem sceneManager;
-    SW_REQUIRE_NOT_NULL( sceneManager.createEmptyActiveScene( "Hub" ) );
-    SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( kMapFile ) ) );
-    const string mapPath = test::ScopedScratchDomain::makeID( kMapFile ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( kCatalogFile ),
-                                          StringBuilder<constant::buffer::kMax512>{}.appendFormat( R"(<Minigames><Minigame name="arcade" map="%#" entry="SceneSwitch"/></Minigames>)", mapPath ).view() )
-                         .has_value() );
-    SW_REQUIRE_TRUE( pack.declareData( { kCatalogFile } ) );
-
-    GameTimeScaleSubsystem timeScale; // 프레임의 실제 경과는 엔진이 적는다 — 프레임 없이 부르는 테스트는 제 것을 적는다
-    timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } );
-    GameFeatureSubsystem features;
-    MinigameSettings     minigameSettings;
-    minigameSettings._stackDepthLimit = 1;
-    SubsystemCollection         scope;
-    const game::ScopedGameScope scopedGame{ scope };
-    SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
-    SW_REQUIRE_TRUE( scope.registerBorrowed( &timeScale ) );
-    SW_REQUIRE_TRUE( scope.registerBorrowed( &features ) );
-    SW_REQUIRE_TRUE( scope.registerBorrowed<const MinigameSettings>( &minigameSettings ) );
-    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
-    GameSettings              settings;
-    ScreenTransitionSubsystem transition;
-    SaveBlockList             saveBlockList;
-    GameSceneSubsystem        flow( settings, transition, nullptr, saveBlockList );
-    SW_REQUIRE_TRUE( scope.registerBorrowed( &flow ) );
-    SW_REQUIRE_TRUE( flow.initializeSubsystem() == SubsystemInitResult::Succeeded );
-    GamePack gamePack;
-    SW_REQUIRE_TRUE( PropertyTestUtil::applyText( gamePack, "_packRoot", test::ScopedScratchDomain::kDomain ) );
-    SaveBlockOnlyStateHost stateHost{ saveBlockList };
-    MinigameSubsystem      minigames( scope, gamePack, stateHost );
-    SW_REQUIRE_TRUE( minigames.initializeSubsystem() == SubsystemInitResult::Succeeded );
-
+    MinigameFlowFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start() );
+    MinigameSubsystem& minigames = fixture._minigames;
     {
-        SceneNetLinkTestBinding link{ *sceneManager.getActiveScene()->getObjectManager(), NetPeerRole::Client };
+        SceneNetLinkTestBinding link{ *fixture._sceneManager.getActiveScene()->getObjectManager(), NetPeerRole::Client };
         minigames.update(); // 처리기를 단다
         SW_REQUIRE_TRUE( link.deliver( Util::makeMessage<MinigameNetStateMessage>( MinigameStateBody{ { Util::makeEntry( "missing", 1, 0.0f ) } } ) ) == NetHandleResult::Handled );
         minigames.update();
         SW_REQUIRE_TRUE( minigames.isObserving() );
 
-        SW_REQUIRE_TRUE( minigames.travelToSavedMinigame( { MinigameSavedFrame{ hashed_string( "arcade" ), MinigameReturnPoint{ MinigameEntranceReturn{} } } }, mapPath, {}, GameSceneSubsystem::kGameplayTravel, {} ) );
+        SW_REQUIRE_TRUE( minigames.travelToSavedMinigame( { MinigameSavedFrame{ hashed_string( "arcade" ), MinigameReturnPoint{ MinigameEntranceReturn{} } } }, fixture._mapPath, {}, GameSceneSubsystem::kGameplayTravel, {} ) );
         SW_REQUIRE_TRUE( minigames.isEntering() );
         link.closeSession();
         minigames.update();
@@ -302,19 +335,44 @@ SW_TEST_CASE( MinigameReplicationTest, LosingTheObservedListKeepsTheAwaitedMap )
         SW_EXPECT_TRUE( minigames.isEntering() );
     } // 링크는 바탕 씬의 매니저를 빌린다 — 씬이 바뀌기 앞에 내린다
 
-    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&]()
-    {
-        sceneManager.updateTransitions();
-        flow.update();
-        return flow.hasPendingSceneLoad() == false;
-    } ) );
+    SW_REQUIRE_TRUE( fixture.finishSceneLoad() );
     SW_EXPECT_FALSE( minigames.isEntering() );
     const MinigameDef* const pActive = minigames.findActiveDefinition();
     SW_REQUIRE_NOT_NULL( pActive );
     SW_EXPECT_EQUAL( string_view( "arcade" ), pActive->_name.view() );
-    minigames.shutdownSubsystem();
-    flow.shutdownSubsystem();
-    sceneManager.shutdownSubsystem();
+    fixture.shutdown();
+}
+
+/**
+ * @brief [MinigameEnterTest] 미리 읽기 볼륨을 지나지 않고 맡긴 진입은 그 미니게임 전용 카탈로그가 공유 캐시에 든 뒤에 들어가고, 읽는 동안 같은 진입을 또 맡겨도 하나다
+ * @details 음성 대조: 맡긴 다음 `update` 가 바로 들어가던 때는 켜기(`ScopedGameFeature::registerCatalog`)가 플레이 중 게임 스레드에서 카탈로그 파일을 읽었다.
+ */
+SW_TEST_CASE( MinigameEnterTest, RequestedEntryWaitsForItsOwnedCatalog )
+{
+    SW_EXPECT_LOG( "MinigameSubsystem.SceneNotSuspendable" ); // 허브는 파일에서 열지 않은 빈 씬이라 돌아올 자리가 입구 씬이다
+    MinigameFlowFixture fixture;
+    SW_REQUIRE_TRUE( fixture.start() );
+    const string                ownedID = test::ScopedScratchDomain::makeID( MinigameFlowFixture::kOwnedFile ).str();
+    const AssetCacheBase* const pCache  = engine::EngineScopeUtil::getSubsystem<AssetManager>().getCacheRegistry().findAssetCache( SharedAssetCache<ContentRuleCatalog>::kAssetTypeName );
+    SW_REQUIRE_TRUE( pCache != nullptr );
+    SW_REQUIRE_FALSE( pCache->isCached( ownedID ) );
+
+    MinigameSubsystem& minigames = fixture._minigames;
+    minigames.requestEnter( "arcade", nullopt );
+    bool bEnteredBeforeRead = false;
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&]()
+    {
+        minigames.requestEnter( "arcade", nullopt ); // 볼륨에 계속 닿아 있다
+        minigames.update();
+        bEnteredBeforeRead = bEnteredBeforeRead || ( minigames.isEntering() && pCache->isCached( ownedID ) == false );
+        return minigames.isEntering();
+    } ) );
+    SW_EXPECT_FALSE( bEnteredBeforeRead );
+    SW_REQUIRE_TRUE( fixture.finishSceneLoad() );
+    const MinigameDef* const pActive = minigames.findActiveDefinition();
+    SW_REQUIRE_NOT_NULL( pActive );
+    SW_EXPECT_EQUAL( string_view( "arcade" ), pActive->_name.view() );
+    fixture.shutdown();
 }
 
 SW_TEST_FILE_END()

@@ -48,8 +48,8 @@ namespace sw::editor
             static bool isSheetSource( string_view path ) { return PathUtil::hasExtension( path, TextureImporter::kHDRSourceExtension ) == false; }
             /** @brief 에디터 테마 토큰 파일입니다. 바뀌면 그 자리에서 테마를 다시 적용한다. */
             static constexpr string_view kArrThemeTokenSuffix[] = { EditorThemeTokens::kExtension };
-            /** @brief 모듈이 로드한 데이터 테이블 캐시입니다(GameFramework 의 상호작용 테이블과 원소 규칙 테이블). 에디터는 GameFramework 를 모른다. */
-            static constexpr string_view kArrModuleDataSuffix[] = { ".interactions.xml", ".elements.xml" };
+            /** @brief 모듈이 로드한 데이터 캐시입니다(GameFramework 의 상호작용 테이블 · 원소 규칙 테이블 · 의도 기록). 에디터는 GameFramework 를 모른다. */
+            static constexpr string_view kArrModuleDataSuffix[] = { ".interactions.xml", ".elements.xml", ".swreplay" };
             /** @brief 가닥 그룸 종류의 차례입니다(파쇄와 UI 문서 사이). */
             static constexpr int32 kStrandGroomOrder = 1850;
 
