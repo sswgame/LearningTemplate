@@ -137,24 +137,41 @@ namespace sw
         return findGlyph( face, glyphIndex );
     }
 
-    void GlyphCache::createGlyphs( span<const Request> listRequest, uint64 frameIndex )
+    void GlyphCache::createGlyphs( span<const Request> listRequest, uint64 frameIndex, vector<const CachedGlyph*>& outListGlyph )
     {
         const ScopedMemoryTag memoryScope{ kMemoryTag };
+        outListGlyph.clear();
+        outListGlyph.reserve( listRequest.size() );
         vector<uint64>        listMissing;
         unordered_set<uint64> uniqueMissing;
         for ( const Request& request : listRequest )
         {
-            const uint64 key = makeKey( request._face, request._glyphIndex );
-            if ( markUsed( key, frameIndex ) == nullptr && uniqueMissing.insert( key ).second )
+            const uint64             key    = makeKey( request._face, request._glyphIndex );
+            const CachedGlyph* const pGlyph = markUsed( key, frameIndex );
+            outListGlyph.push_back( pGlyph );
+            if ( pGlyph == nullptr && uniqueMissing.insert( key ).second )
                 listMissing.push_back( key );
         }
+        if ( listMissing.empty() )
+            return;
         createMissing( span<const uint64>{ listMissing.data(), listMissing.size() }, frameIndex );
+        // 표가 자라면 앞에서 찾은 줄도 옮겨진다 — 모두 다시 찾는다.
+        for ( size_t index = 0; index < listRequest.size(); ++index )
+        {
+            outListGlyph[index] = findEntry( makeKey( listRequest[index]._face, listRequest[index]._glyphIndex ) );
+        }
+    }
+
+    const CachedGlyph* GlyphCache::findEntry( uint64 key ) const
+    {
+        const auto iter = _mapGlyph.find( key );
+        return iter != _mapGlyph.end() ? &iter->second : nullptr;
     }
 
     GlyphCache::Lookup GlyphCache::findGlyph( FontFaceID face, uint32 glyphIndex ) const
     {
-        const auto iter = _mapGlyph.find( makeKey( face, glyphIndex ) );
-        return iter != _mapGlyph.end() ? makeLookup( iter->second ) : Lookup{ nullptr, GlyphLookupStatus::Deferred };
+        const CachedGlyph* const pGlyph = findEntry( makeKey( face, glyphIndex ) );
+        return pGlyph != nullptr ? makeLookup( *pGlyph ) : Lookup{ nullptr, GlyphLookupStatus::Deferred };
     }
 
     GlyphCache::Lookup GlyphCache::makeLookup( const CachedGlyph& glyph )

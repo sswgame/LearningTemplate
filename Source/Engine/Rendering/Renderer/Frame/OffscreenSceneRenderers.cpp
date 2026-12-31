@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandContext.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
@@ -32,7 +33,7 @@ namespace sw
         shutdown();
     }
 
-    FrameRenderer* OffscreenSceneRenderers::execute( FrameRenderer& mainRenderer, IRHIDevice* pDevice, RenderFramePacket& packet, const float4& clearColor, const RenderPipelineRequest* pPipeline )
+    IRHICommandContext* OffscreenSceneRenderers::clearOutputTarget( const FrameRenderer& mainRenderer, IRHIDevice* pDevice, const RenderFramePacket& packet, const float4& clearColor )
     {
         const bool          bCanRender       = mainRenderer.isReady() && pDevice != nullptr && packet._bValid == SW_TRUE;
         const bool          bIsOffscreenView = packet._sceneKey.isActive() == false && packet._outputRenderTarget != nullptr;
@@ -42,12 +43,69 @@ namespace sw
             return nullptr;
 
         // 타깃의 열기 · 읽기 전환은 게임 뷰(`RenderThread::executeFrameBody`)와 같은 규칙이다. 그리지 못해도 타깃은 지운 색 · 읽기 상태로 남는다.
+        pFrameStream->clearRenderTargets( RHIRenderPassBeginInfo::color( packet._outputRenderTarget, RHIRenderPassLoadOp::Clear, clearColor ) );
+        return pFrameStream;
+    }
+
+    FrameRenderer* OffscreenSceneRenderers::execute( FrameRenderer& mainRenderer, IRHIDevice* pDevice, RenderFramePacket& packet, const float4& clearColor, const RenderPipelineRequest* pPipeline )
+    {
+        IRHICommandContext* const pFrameStream = clearOutputTarget( mainRenderer, pDevice, packet, clearColor );
+        if ( pFrameStream == nullptr )
+            return nullptr;
         const RHITextureHandle outputTarget = packet._outputRenderTarget;
-        pFrameStream->clearRenderTargets( RHIRenderPassBeginInfo::color( outputTarget, RHIRenderPassLoadOp::Clear, clearColor ) );
-        FrameRenderer* const pRenderer = getOrCreate( mainRenderer, pDevice, packet._sceneKey, pPipeline );
-        const bool           bDrew     = pRenderer != nullptr && pRenderer->executePacket( pDevice, packet ); // 보기 모드는 패킷의 뷰 설정이 정한다
+        FrameRenderer* const   pRenderer    = getOrCreate( mainRenderer, pDevice, packet._sceneKey, pPipeline );
+        const bool             bDrew        = pRenderer != nullptr && pRenderer->executePacket( pDevice, packet ); // 보기 모드는 패킷의 뷰 설정이 정한다
         pFrameStream->transitionTextureToShaderRead( outputTarget );
         return bDrew ? pRenderer : nullptr;
+    }
+
+    OffscreenSceneRenderers::PreviewResult OffscreenSceneRenderers::executePreview( FrameRenderer& mainRenderer, IRHIDevice* pDevice, RenderFramePacket& packet, const float4& clearColor, uint32& inoutStartStepCount )
+    {
+        const Entry* const pEntry = findEntry( packet._sceneKey, mainRenderer.getPipeline() );
+        const StartStage   before = pEntry != nullptr ? pEntry->_stage : StartStage::NotCreated;
+        const StartStage   stage  = advanceStart( before, inoutStartStepCount );
+
+        PreviewResult result;
+        if ( stage == StartStage::Running )
+        {
+            result._pRenderer = execute( mainRenderer, pDevice, packet, clearColor );
+        }
+        else
+        {
+            IRHICommandContext* const pFrameStream = clearOutputTarget( mainRenderer, pDevice, packet, clearColor );
+            if ( pFrameStream == nullptr )
+                return result;
+            result._bStarting = pEntry == nullptr || pEntry->_renderer->isReady(); // 서지 못한 렌더러는 기다려도 그리지 않는다
+            if ( stage != before )
+            {
+                SW_PROFILE_SCOPE( "RT.ScenePreviews.start" );
+                FrameRenderer* const pRenderer = getOrCreate( mainRenderer, pDevice, packet._sceneKey, nullptr );
+                if ( pRenderer != nullptr && stage == StartStage::Uploaded )
+                    pRenderer->executePacketWithoutDrawing( pDevice, packet );
+                result._bStarting = pRenderer != nullptr;
+            }
+            pFrameStream->transitionTextureToShaderRead( packet._outputRenderTarget );
+        }
+        Entry* const pStarted = findEntry( packet._sceneKey, mainRenderer.getPipeline() ); // 방금 만들었을 수 있다
+        if ( pStarted != nullptr )
+            pStarted->_stage = stage;
+        return result;
+    }
+
+    OffscreenSceneRenderers::StartStage OffscreenSceneRenderers::advanceStart( StartStage stage, uint32& inoutStartStepCount )
+    {
+        if ( stage == StartStage::Running || inoutStartStepCount == UINT32_MAX )
+            return StartStage::Running;
+        if ( inoutStartStepCount == 0 )
+            return stage;
+        --inoutStartStepCount;
+        return static_cast<StartStage>( static_cast<uint8>( stage ) + 1u );
+    }
+
+    OffscreenSceneRenderers::Entry* OffscreenSceneRenderers::findEntry( SceneKey sceneKey, const RenderPipelineRequest& pipeline )
+    {
+        return VectorUtil::findIf( _listEntry, [sceneKey, &pipeline]( const Entry& entry )
+        { return entry._sceneKey == sceneKey && entry._renderer->getPipeline().isSameAs( pipeline ); } );
     }
 
     FrameRenderer* OffscreenSceneRenderers::getOrCreate( FrameRenderer& mainRenderer, IRHIDevice* pDevice, SceneKey sceneKey, const RenderPipelineRequest* pPipeline )
@@ -56,11 +114,8 @@ namespace sw
         const RenderPipelineRequest& wanted        = ( pPipeline == nullptr || pPipeline->_path.empty() ) ? mainRenderer.getPipeline() : *pPipeline;
         const bool                   bMainPipeline = wanted.isSameAs( mainRenderer.getPipeline() );
         // 서지 못한 렌더러도 항목으로 남는다 — 같은 (씬, 판)은 다시 짓지 않고 그리지 않는다(프레임마다 파이프라인을 다시 짓고 오류를 남기지 않게). 씬이 사라지거나(`retire`) 파이프라인이 바뀌면(`shutdown`) 지운다.
-        for ( Entry& entry : _listEntry )
-        {
-            if ( entry._sceneKey == sceneKey && entry._renderer->getPipeline().isSameAs( wanted ) )
-                return entry._renderer->isReady() ? entry._renderer.get() : nullptr;
-        }
+        if ( const Entry* const pFound = findEntry( sceneKey, wanted ) )
+            return pFound->_renderer->isReady() ? pFound->_renderer.get() : nullptr;
         Entry created;
         created._renderer   = make_unique<FrameRenderer>();
         created._sceneKey   = sceneKey;

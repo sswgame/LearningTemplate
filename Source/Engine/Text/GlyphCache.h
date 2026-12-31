@@ -114,14 +114,15 @@ namespace sw
          */
         [[nodiscard]] Lookup getOrCreateGlyph( FontFaceID face, uint32 glyphIndex, uint64 frameIndex );
         /**
-         * @brief 그릴 글리프를 모두 사용 표시하고, 없는 것을 한꺼번에 만듭니다. 결과는 `findGlyph` 로 읽습니다(미룸 · 실패의 뜻은 `getOrCreateGlyph` 와 같다).
+         * @brief 그릴 글리프를 모두 사용 표시하고, 없는 것을 한꺼번에 만듭니다(미룸 · 실패의 뜻은 `getOrCreateGlyph` 와 같다).
+         * @param outListGlyph 요청마다의 결과입니다(@p listRequest 와 같은 순서 · 같은 수). 미룬 글리프는 nullptr, 실패한 글리프는 사각형 없는 항목(`_bFailed`)입니다.
+         *                     캐시를 고치는 다음 호출까지만 유효하다. 나눠 칠하는 스레드는 표를 찾지 않고 이것을 읽는다 — 함께 찾으면 글리프마다 표의 경합 계수기를 같이 적는다.
          * @details 거리장은 워커에 나눠 굽고, 윤곽 읽기 · 자리 잡기 · 표 쓰기는 이 스레드가 @p listRequest 순서로 한다 — 워커 수와 무관하게 하나씩 만든 것과 같은 자리 · 같은 바이트다.
          *          시간 예산이 있으면 예산 안에서 윤곽만 읽고 굽기는 배경에 맡긴다. 있는 글리프를 먼저 모두 표시하므로, 새 글리프의 자리를 내느라 이 목록의 글리프를 비우지 않는다.
          */
-        void createGlyphs( span<const Request> listRequest, uint64 frameIndex );
+        void createGlyphs( span<const Request> listRequest, uint64 frameIndex, vector<const CachedGlyph*>& outListGlyph );
         /**
-         * @brief 만들거나 사용 표시를 하지 않고 찾기만 합니다. 표에 없으면 `Deferred` 입니다.
-         * @details 캐시를 고치는 호출이 없는 동안 여러 스레드가 함께 부를 수 있다. 부르는 쪽은 앞서 `createGlyphs` 로 만들고 표시해 둔다.
+         * @brief 만들거나 사용 표시를 하지 않고 찾기만 합니다. 표에 없으면 `Deferred` 입니다. 나눠 칠할 때는 부르지 않고 `createGlyphs` 의 결과를 읽습니다.
          */
         [[nodiscard]] Lookup findGlyph( FontFaceID face, uint32 glyphIndex ) const;
         /**
@@ -145,6 +146,8 @@ namespace sw
         static uint64 makeKey( FontFaceID face, uint32 glyphIndex ) { return ( static_cast<uint64>( face.getValue() ) << 32 ) | glyphIndex; }
         /** @brief 표의 글리프(실패 기억 포함)를 찾아 @p frameIndex 에 썼다고 적습니다. 없으면 nullptr 입니다. */
         const CachedGlyph* markUsed( uint64 key, uint64 frameIndex );
+        /** @brief 표의 줄(실패 기억 포함)을 찾기만 합니다. 없으면 nullptr 입니다. */
+        const CachedGlyph* findEntry( uint64 key ) const;
         /** @brief 표의 줄을 결과로 바꿉니다. */
         static Lookup makeLookup( const CachedGlyph& glyph );
         /** @brief 표에 없는 글리프(@p listKey, 겹치지 않는다)를 만듭니다. 예산이 있으면 배경 굽기에 맡긴다. 아직 못 만든 것은 표에 없다(미룸). */

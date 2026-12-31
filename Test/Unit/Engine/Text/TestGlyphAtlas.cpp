@@ -363,12 +363,25 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheBatchMatchesOneByOne )
     {
         SW_REQUIRE_TRUE( oneByOne.getOrCreateGlyph( request._face, request._glyphIndex, 1 )._status == sw::GlyphLookupStatus::Ready );
     }
-    batch.createGlyphs( sw::span<const sw::GlyphCache::Request>{ listRequest.data(), listRequest.size() }, 1 );
+    sw::vector<const sw::CachedGlyph*> listGlyph;
+    batch.createGlyphs( sw::span<const sw::GlyphCache::Request>{ listRequest.data(), listRequest.size() }, 1, listGlyph );
     SW_EXPECT_EQUAL( kGlyphCount, arrRasterizer[1].getRasterizeCount() );
+    for ( uint32 round = 0; round < 2; ++round ) // 새로 만든 묶음(표가 자라며 줄이 옮겨진다)과 이미 있는 묶음
+    {
+        SW_REQUIRE_EQUAL( listRequest.size(), listGlyph.size() );
+        for ( size_t index = 0; index < listRequest.size(); ++index )
+        {
+            SW_REQUIRE_NOT_NULL( listGlyph[index] );
+            SW_EXPECT_TRUE( listGlyph[index] == batch.findGlyph( listRequest[index]._face, listRequest[index]._glyphIndex )._pGlyph );
+        }
+        batch.createGlyphs( sw::span<const sw::GlyphCache::Request>{ listRequest.data(), listRequest.size() }, 2, listGlyph );
+    }
 
     sw::GlyphCache background( arrRasterizer[2], sw::GlyphFieldType::Sdf, sw::test::kTestGlyphAtlasLayout );
     background.setRasterBudgetNanoseconds( kLargeBudget );
-    background.createGlyphs( sw::span<const sw::GlyphCache::Request>{ listRequest.data(), listRequest.size() }, 1 );
+    background.createGlyphs( sw::span<const sw::GlyphCache::Request>{ listRequest.data(), listRequest.size() }, 1, listGlyph );
+    SW_REQUIRE_EQUAL( listRequest.size(), listGlyph.size() );
+    SW_EXPECT_NULL( listGlyph.front() ); // 아직 굽지 않았다 — 미룸
     SW_EXPECT_EQUAL( 0u, GlyphCacheTestAccess::getGlyphCount( background ) ); // 부른 스레드는 굽지 않는다
     background.beginFrame();
     background.waitRasterize();
@@ -412,9 +425,10 @@ SW_TEST_CASE( GlyphAtlasTest, GlyphCacheBatchStopsAtTheFrameBudget )
         listRequest.push_back( sw::GlyphCache::Request{ face, 'A' + index } );
     }
     const sw::span<const sw::GlyphCache::Request> listAll{ listRequest.data(), listRequest.size() };
+    sw::vector<const sw::CachedGlyph*>            listGlyph;
     for ( uint32 frame = 1; frame <= kGlyphCount; ++frame )
     {
-        cache.createGlyphs( listAll, frame );
+        cache.createGlyphs( listAll, frame, listGlyph );
         SW_EXPECT_EQUAL( frame, rasterizer.getRasterizeCount() ); // 예산 1 ns 는 윤곽 하나에 찬다
     }
     cache.beginFrame();
