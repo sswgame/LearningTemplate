@@ -1,7 +1,7 @@
 <Scene formatVersion="0" name="TimeCatchUp">
 	<!-- 복귀 따라잡기 시나리오(automation/gameplay/time_catch_up)의 무대 — 10 m 셀 · 15 m 반경. 셀 (0,0) 의 주민 하나만 내려갔다 올라온다.
 	     카메라 · 해는 늘 올라 있다. -->
-	<SceneSettings _bStreaming="true" _unloadMargin="0" _maxCellLoadsPerFrame="8" _addToWorldBudgetMicroseconds="2000">
+	<SceneSettings _bStreaming="true" _unloadMargin="0" _maxCellLoadsPerFrame="8" _addToWorldBudgetMicroseconds="500">
 		<_cellGrid _cellSize="10" _loadingRadius="15" />
 	</SceneSettings>
 	<gameObjects>

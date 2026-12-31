@@ -1,6 +1,6 @@
 <Scene formatVersion="0" name="WorldCellsPanel">
 	<!-- 에디터 시나리오 world_cells_panel 의 무대. 16 m 셀에서 멀리 떨어진 상자 둘이 서로 다른 셀에 든다. -->
-	<SceneSettings _bStreaming="true" _unloadMargin="0" _maxCellLoadsPerFrame="8" _addToWorldBudgetMicroseconds="2000" _bEditorOnly="true">
+	<SceneSettings _bStreaming="true" _unloadMargin="0" _maxCellLoadsPerFrame="8" _addToWorldBudgetMicroseconds="500" _bEditorOnly="true">
 		<_cellGrid _cellSize="16" _loadingRadius="12" />
 	</SceneSettings>
 	<gameObjects>

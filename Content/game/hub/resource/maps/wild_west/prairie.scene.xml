@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="Prairie">
-	<SceneSettings _bStreaming="true" _unloadMargin="8" _maxCellLoadsPerFrame="2" _addToWorldBudgetMicroseconds="2000" _hlodMergeMaxInstanceCount="4">
+	<SceneSettings _bStreaming="true" _unloadMargin="8" _maxCellLoadsPerFrame="2" _addToWorldBudgetMicroseconds="500" _hlodMergeMaxInstanceCount="4">
 		<_cellGrid _cellSize="16" _loadingRadius="32" />
 	</SceneSettings>
 	<gameObjects>

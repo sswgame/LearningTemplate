@@ -1,6 +1,6 @@
 <Scene formatVersion="0" name="SceneLinkCellsAnnex">
 	<!-- 스트리밍하는 별관. 개발 실행의 XML 에는 셀이 없어 모두 상시 멤버다 — 셀 격자의 판정은 SceneSubLevelTest 가 쿠킹본 꼴로 한다 -->
-	<SceneSettings _bStreaming="true" _unloadMargin="0" _maxCellLoadsPerFrame="2" _addToWorldBudgetMicroseconds="2000">
+	<SceneSettings _bStreaming="true" _unloadMargin="0" _maxCellLoadsPerFrame="2" _addToWorldBudgetMicroseconds="500">
 		<_cellGrid _cellSize="16" _loadingRadius="32" />
 	</SceneSettings>
 	<gameObjects>

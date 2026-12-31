@@ -1,7 +1,7 @@
 <Scene formatVersion="0" name="SceneLinkStream">
 	<!-- 같은 씬 안의 먼 곳으로 잇는 링크와 셀 스트리밍 테스트 장소(16 m 셀 · 12 m 반경). 시나리오 automation/world/scene_link_stream 가 쓴다.
 	     Door(z 5, 앞 -Z)는 x 200 의 FarExit 으로 잇는다. FarExit 은 내려가 있으므로 `_exitPosition` 자리에 링크 원천(반경 4 m)을 걸어 셀을 올린 뒤 연다. -->
-	<SceneSettings _bStreaming="true" _unloadMargin="0" _maxCellLoadsPerFrame="8" _addToWorldBudgetMicroseconds="2000">
+	<SceneSettings _bStreaming="true" _unloadMargin="0" _maxCellLoadsPerFrame="8" _addToWorldBudgetMicroseconds="500">
 		<_cellGrid _cellSize="16" _loadingRadius="12" />
 	</SceneSettings>
 	<gameObjects>
