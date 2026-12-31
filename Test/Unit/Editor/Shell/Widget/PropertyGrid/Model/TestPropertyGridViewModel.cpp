@@ -469,6 +469,43 @@ SW_TEST_CASE( PropertyGridViewModelTest, MultiEditWritesOnlyTheEditedValueSpot )
     } );
 }
 
+/**
+ * @brief [PropertyGridViewModelTest] 개발 구성 칸(`PROPERTY( NoSave )` · `PROPERTY( CustomSave )` 단독)은 접힌 "Dev State" 머리 아래에 읽기 전용 글로 나온다
+ * @details 접혀 있으면 값을 걷지 않고, 바뀐 것만 보기에는 없다. 변이: 개발 구성 칸을 모으지 않으면 손으로 싣는 값이 인스펙터에서 사라진다.
+ */
+SW_TEST_CASE( PropertyGridViewModelTest, DevStateShowsPropertiesOutsideTheMergedList )
+{
+    test::EditorTestWorkspace::runWithPreviewSelection( "PropertyGridDevState", []( GameObjectManager& manager, EditorSelectionSubsystem& selection, CommandStack& )
+    {
+        EditorFocusUtil::setFocusedSelection( &selection );
+        GameObject* const pObject = manager.createGameObject( hashed_string( "Viewer" ) );
+        SW_REQUIRE_NOT_NULL( pObject );
+        CameraComponent* const pCamera = pObject->addComponent<CameraComponent>();
+        SW_REQUIRE_NOT_NULL( pCamera );
+        PropertyGridViewModel model;
+        SW_REQUIRE_TRUE( model.beginTarget( EditorPropertyGridTarget::makeSceneTarget( EditorPropertyGridScope::FocusedPreview, pObject->getObjectID(), pCamera->getComponentID() ) ) );
+
+        PropertyGridGatherParams params{};
+        params._window._bSkipOffscreen = SW_FALSE;
+        PropertyGridViewState state;
+        model.gather( params, state );
+        SW_EXPECT_TRUE( findPropertyValueRow( state, "_cutSequence" ) == nullptr ); // 처음에는 접혀 있다
+
+        params._openAllRequest = OpenAllRequest::ExpandAll;
+        model.gather( params, state );
+        const PropertyValueRow* const pRow = findPropertyValueRow( state, "_cutSequence" );
+        SW_REQUIRE_NOT_NULL( pRow );
+        SW_EXPECT_TRUE( pRow->_type == PropertyRowType::Unreadable );
+        SW_EXPECT_TRUE( pRow->_bReadOnly == SW_TRUE );
+        SW_EXPECT_EQUAL( string( "0" ), pRow->_valueText );
+
+        params._bModifiedOnly = SW_TRUE;
+        model.gather( params, state );
+        SW_EXPECT_TRUE( findPropertyValueRow( state, "_cutSequence" ) == nullptr );
+        model.endTarget();
+    } );
+}
+
 // 결함: 카탈로그 키 콤보가 그리는 중에 데이터 XML 을 모두 읽었다 — 읽기는 워커 본문이고 게임 스레드는 결과만 꺼낸다.
 SW_TEST_CASE( PropertyGridViewModelTest, CatalogKeysAreReadByTheWorkerJob )
 {

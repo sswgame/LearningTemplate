@@ -34,9 +34,12 @@ namespace sw
      * @class NPCGuild
      * @brief 플레이어 한 사람의 길드 소속입니다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API NPCGuild
     {
     public:
+        REFLECT_BODY( DevReflect );
+
         /** @brief 길드의 규칙입니다. */
         struct Rules
         {

@@ -590,7 +590,9 @@ namespace sw::editor
 
     void EditorPropertyGrid::copyRowValue( const PropertyValueRow& row ) const
     {
-        ImGui::SetClipboardText( _model.formatPropertyText( row._rowID ).c_str() );
+        // 개발 구성 칸(Dev State)은 값 자리가 없는 행이라 보이는 글을 그대로 복사한다.
+        const string text = _model.formatPropertyText( row._rowID );
+        ImGui::SetClipboardText( text.empty() && row._type == PropertyRowType::Unreadable ? row._valueText.c_str() : text.c_str() );
     }
 
     void EditorPropertyGrid::requestPaste( const PropertyValueRow& row, const utf8* pClipboard )

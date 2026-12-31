@@ -131,8 +131,10 @@ namespace sw
     {
     public:
         /** @brief 씬에 놓인 적 하나입니다. 두뇌는 카탈로그의 패턴을 빌려 돈다. */
+        REFLECT( DevReflect )
         struct Enemy
         {
+            REFLECT_BODY( DevReflect );
             AIPatternBrain _brain;
             hashed_string  _patternID{}; ///< 뷰가 패턴마다의 모습을 고른다
             float2         _position{ 0.0f, 0.0f };
@@ -226,9 +228,11 @@ namespace sw
          * @brief 갈림길 판의 진행(`ActionRogueRun`)과 그 판이 쓰는 강화 표입니다. 진행의 규칙은 늘 이 판의 강화 표와 함께만 부르고, 판을 넘는 계정 진행의 읽기 · 쓰기도 여기서만 한다.
          * @details 상태 바이트는 진행만 싣는다(강화 표는 씬 데이터에서 다시 받는다).
          */
+        REFLECT( DevReflect )
         class SW_KIT_API RogueSession final
         {
         public:
+            REFLECT_BODY( DevReflect );
             RogueSession();
 
             /** @brief 강화 표를 받을 자리입니다(`loadRequired` 가 채운다). */

@@ -88,6 +88,7 @@ namespace sw
         return LevelRange{ *this };
     }
 
+    struct DevValueType;
     struct PropertyAllowedRange;
     struct PropertyDesc;
     struct PropertyValueBindings;
@@ -116,6 +117,8 @@ namespace sw
         PropertyValueAccessor _pValueAccessor;
         /** @brief `RepNotify` 를 부르는 함수입니다. 없으면 nullptr 입니다(`PropertyRoleUtil::callRepNotify`). */
         PropertyRepNotifyFunction _pRepNotify;
+        /** @brief 개발 구성 칸(`TypeInfo::_listDevProperty`)의 값 형식 묶음입니다. 개발 화면이 이것으로 값을 걷는다. 일반 칸 · 비트 필드 · 읽을 수 없는 형식은 nullptr 입니다. */
+        const DevValueType* _pDevValueType;
 
         hashed_string _name;
         hashed_string _typeName;

@@ -310,8 +310,10 @@ namespace sw
 
     public:
         /** @brief 차 한 대의 경기 상태입니다. */
+        REFLECT( DevReflect )
         struct Racer
         {
+            REFLECT_BODY( DevReflect );
             KinematicVehicleMotor    _motor{};
             KartAIDriver             _ai{};
             KinematicVehicleSettings _baseSettings{};

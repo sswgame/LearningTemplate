@@ -526,6 +526,14 @@ namespace sw
             stateValue = b.toString();
         }
 
+        string devValueType( "nullptr" );
+        if ( prop._bDevValueType == SW_TRUE )
+        {
+            StringBuilder<constant::buffer::kMax256> b;
+            b.appendFormat( "&::sw::DevValueTypeOf<decltype( Self::%# )>::kType", prop._memberName );
+            devValueType = b.toString();
+        }
+
         // 칸 차례는 엔진 `PropertyDesc::BindingDesc` 와 같다.
         const string cells = CodeEmit::cellList( {
             {                      CodeEmit::quotedOrNull( prop._handleTargetTypeName ), "nullptr"},
@@ -537,6 +545,7 @@ namespace sw
             {                                                                stateValue, "nullptr"},
             {                                                     aliasCount.toString(),      "0u"},
             {                  string( prop._exactName.empty() == false ? "1u" : "0u" ),      "0u"},
+            {                                                              devValueType, "nullptr"},
         } );
         if ( cells.empty() )
             return string( "nullptr" );

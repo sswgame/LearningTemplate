@@ -296,8 +296,10 @@ namespace sw
 
     private:
         /** @brief 플레이어 하나입니다. 컴퓨터 상대는 사람이 맡은 자리에 없습니다. */
+        REFLECT( DevReflect )
         struct Player
         {
+            REFLECT_BODY( DevReflect );
             Wallet                     _wallet; ///< 광물 · 가스 — 키트 하나만 쓰는 게임이라 매치가 들고 월드에 빌려 준다
             unique_ptr<RTSCommanderAI> _pAI;
             SkirmishPlayerStart        _start;

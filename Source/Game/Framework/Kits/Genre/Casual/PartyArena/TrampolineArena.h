@@ -183,8 +183,10 @@ namespace sw
     {
     public:
         /** @brief 사람 한 명입니다. */
+        REFLECT( DevReflect )
         struct Player
         {
+            REFLECT_BODY( DevReflect );
             float3                        _position{};
             float3                        _velocity{};
             float3                        _facing{ 0.0f, 0.0f, 1.0f };

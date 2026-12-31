@@ -18,7 +18,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemOptionDef.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/EvolutionDef.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -54,14 +54,19 @@ namespace sw
      *          겹침 키는 id 와 품질이다(`isStackOf`). 스타듀 밸리는 같은 작물도 품질이 다르면 다른 칸에 쌓고 언리얼 Lyra 는 아이템 인스턴스마다 값을 들어 인스턴스 단위로 가른다 —
      *          수확 등급은 묶음 전체가 같은 값이라 개체 상태로 두면 한 칸에 하나씩만 들어가므로 키에 넣어 같은 품질끼리만 겹친다.
      */
+    REFLECT( DevReflect )
     struct InventorySlot
     {
+        REFLECT_BODY( DevReflect );
+
         /**
          * @brief 어빌리티 칸에 끼운 아이템 하나입니다. 가방 묶음의 겹침 키(id · 품질)를 지녀, 빼면 끼우기 전과 같은 묶음으로 돌아갑니다.
          * @details 개체 상태는 싣지 않는다 — 개체 상태가 있는 것은 끼우지 못한다(`ItemWorkshop::evaluateSocket`). 칸에 넣고 빼는 길은 `InventorySlot::replaceSocketed` 하나다.
          */
+        REFLECT( DevReflect )
         struct SocketedItem
         {
+            REFLECT_BODY( DevReflect );
             hashed_string _itemID{};
             int32         _quality{ 0 }; ///< 끼우기 전 묶음의 품질(`InventorySlot::_quality`)
 
@@ -193,9 +198,12 @@ namespace sw
      *          넘침 목록(`getOverflow`): 슬롯 수를 줄인 패치 뒤의 세이브처럼 담을 자리가 없는 아이템을 버리지 않고 든다. 세이브에 실리고, 자리가 나면 `moveOverflowToSlots` 가
      *          빈 슬롯으로 돌려받으며, UI 는 `takeOverflow` 로 꺼내 간다 — 게임들이 넘친 보상을 우편함 · 보관함(Destiny Postmaster, WoW 우편)으로 보내는 자리다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API Inventory
     {
     public:
+        REFLECT_BODY( DevReflect );
+
         /** @brief 서버 개체 하나가 로컬에서 닳은 양입니다. 원장에는 아직 적히지 않았다(`Inventory::takeServerWear`). */
         struct ServerWear
         {

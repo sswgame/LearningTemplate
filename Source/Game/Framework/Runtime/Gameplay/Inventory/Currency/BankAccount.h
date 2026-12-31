@@ -35,12 +35,17 @@ namespace sw
      * @class BankAccount
      * @brief 계좌 하나의 예금과 빚입니다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API BankAccount
     {
     public:
+        REFLECT_BODY( DevReflect );
+
         /** @brief 계좌의 통화 · 이율 · 대출 한도입니다. 이율은 하루 만분율(100 = 1%)입니다. */
+        REFLECT( DevReflect )
         struct Rules
         {
+            REFLECT_BODY( DevReflect );
             hashed_string _currency{};
             int64         _loanLimit{ 0 };
             int32         _depositRate{ 0 };

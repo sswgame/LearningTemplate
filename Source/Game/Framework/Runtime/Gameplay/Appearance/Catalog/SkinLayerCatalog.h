@@ -144,9 +144,11 @@ namespace sw
      * @details 합칠 때 층을 (UV − 이동)에서 읽고 불투명도에 (1 − 묽음)을 곱한다 — 원래 층이 옮겨지고 흐려진다(가짜 데칼이 아니다).
      *          세기에는 늘 (1 − 저항)을 곱한다. 격자는 굽기 텍스처보다 성기다(번짐은 부드럽다) — 굽기가 이웃을 보간해 읽는다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API SkinLayerSmearState
     {
     public:
+        REFLECT_BODY( DevReflect );
         SkinLayerSmearState();
 
         /** @brief 해상도 × 해상도 격자를 비웁니다. */

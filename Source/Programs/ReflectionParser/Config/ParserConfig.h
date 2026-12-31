@@ -26,6 +26,8 @@ namespace sw
         vector<string> _listTypeStripPrefix;
         /** @brief 이름 · 경로 칸 기본값과 멤버의 상태 선언을 묻지 않는 헤더 경로 조각입니다(단위 테스트 형식은 기본값 · 선언 없는 값 자체를 시험한다). */
         vector<string> _listCheckSkipPath;
+        /** @brief `CustomSave` 칸의 형식이어도 반사 표지를 요구하지 않는 형식의 헤더 경로 조각입니다(리플렉션을 쓰지 못하는 아래 층). 그 값은 개발 화면에 형식 이름만 보인다. */
+        vector<string> _listDevStateExemptPath;
         /**
          * @brief 실제로 읽은 설정 파일들입니다.
          * @details 설정도 산출물의 입력입니다. 코드젠 표식 · 금지 타입 메시지가 여기서 오므로 증분 판정이 이 파일들의
@@ -62,6 +64,8 @@ namespace sw
 
         /** @brief 헤더 경로 @p headerPath 가 검사를 건너뛰는 경로 조각(`_listCheckSkipPath`)을 가졌는지 봅니다. */
         [[nodiscard]] bool isCheckSkipped( string_view headerPath ) const;
+        /** @brief 헤더 경로 @p headerPath 의 형식이 반사 표지를 달 수 없는 층(`_listDevStateExemptPath`)의 것인지 봅니다. */
+        [[nodiscard]] bool isDevStateExempt( string_view headerPath ) const;
 
     private:
         /** @brief 빈 설정에 문서들을 읽습니다(`load` 가 새 값에 부른다). 실패 규칙은 `load` 와 같다. */

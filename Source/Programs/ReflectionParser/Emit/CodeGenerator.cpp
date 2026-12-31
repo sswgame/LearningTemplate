@@ -116,10 +116,17 @@ namespace sw
         // 개발 메서드 표(`FUNCTION( TestCallable )`)가 있는 산출물만 서명 키 틀을 넣는다.
         const bool bDevMethod = ContainerUtil::containsIf( _header._listType, []( const ParsedTypeInfo& typeInfo )
         { return typeInfo._listDevMethod.empty() == false; } );
-        if ( bDevMethod )
+        // 값 형식 묶음을 묶는 개발 구성 칸이 있는 산출물만 그 틀을 넣는다.
+        const bool bDevValueType = ContainerUtil::containsIf( _header._listType, []( const ParsedTypeInfo& typeInfo )
+        { return ContainerUtil::containsIf( typeInfo._listDevProperty, []( const ParsedPropertyInfo& prop )
+          { return prop._bDevValueType == SW_TRUE; } ); } );
+        if ( bDevMethod || bDevValueType )
         {
             buffer.appendFormat( "%#\n", emitdirective::kIfNotShipping );
-            buffer.append( "#include \"Foundation/Reflection/DevMethodSignature.h\"\n" );
+            if ( bDevMethod )
+                buffer.append( "#include \"Foundation/Reflection/DevMethodSignature.h\"\n" );
+            if ( bDevValueType )
+                buffer.append( "#include \"Foundation/Reflection/DevValueType.h\"\n" );
             buffer.appendFormat( "%#\n\n", emitdirective::kEndif );
         }
         buffer.append( emitdirective::kGeneratedNsOpen );

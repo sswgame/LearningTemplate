@@ -60,8 +60,10 @@ namespace sw
         static constexpr StateFormatDesc kStateFormat{ "SDMP" };
 
         /** @brief 떨어뜨린 조각 하나입니다. 상태 복원이 같은 바디로 다시 세울 값(셰이프 · 자른 순간의 포즈)을 함께 듭니다. */
+        REFLECT( DevReflect )
         struct SeveredPiece
         {
+            REFLECT_BODY( DevReflect );
             GameObjectHandle _object{};        ///< 세운 조각 오브젝트(세우지 못했으면 무효 — 차례는 그대로 둔다)
             hashed_string    _region{};        ///< 잘린 영역
             float3           _center{};        ///< 자른 순간의 무게중심(월드). 바디가 처음 서는 자리다

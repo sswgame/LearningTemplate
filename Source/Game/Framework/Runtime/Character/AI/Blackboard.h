@@ -114,12 +114,17 @@ namespace sw
      *          `BehaviorTree::validateBlackboard` 가 선언과 대조해, 없는 키와 종류가 다른 키를 로드 오류로 낸다.
      *          선언했지만 아직 두지 않은(또는 지운) 값은 읽으면 비어 있다(언리얼 `GetValueAsFloat` 처럼 0 을 돌려주지 않는다, 데이터 주도 계획 7.3).
      */
+    REFLECT( DevReflect )
     class SW_GAME_API Blackboard
     {
     public:
+        REFLECT_BODY( DevReflect );
+
         /** @brief 값 하나입니다. 종류에 맞는 필드만 씁니다. */
+        REFLECT( DevReflect )
         struct SW_GAME_API Value
         {
+            REFLECT_BODY( DevReflect );
             uint64              _object{ 0 };
             float3              _vector{};
             float32             _float{ 0.0f };
@@ -208,8 +213,10 @@ namespace sw
 
     private:
         /** @brief 선언 하나입니다. 값의 종류(`_value._type`)는 두지 않았으면 `None`, 두면 `_type` 다. */
+        REFLECT( DevReflect )
         struct Entry
         {
+            REFLECT_BODY( DevReflect );
             hashed_string       _name{};
             NameHash            _hash{ 0 };
             BlackboardValueType _type{ BlackboardValueType::None };

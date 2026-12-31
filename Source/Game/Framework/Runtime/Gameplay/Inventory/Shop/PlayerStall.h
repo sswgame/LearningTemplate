@@ -27,9 +27,12 @@ namespace sw
      * @class PlayerStall
      * @brief 노점 하나입니다. 카탈로그는 빌립니다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API PlayerStall
     {
     public:
+        REFLECT_BODY( DevReflect );
+
         /** @brief 노점의 규칙입니다. */
         struct Rules
         {
@@ -41,8 +44,10 @@ namespace sw
         };
 
         /** @brief 올린 물건 하나입니다. */
+        REFLECT( DevReflect )
         struct Listing
         {
+            REFLECT_BODY( DevReflect );
             InventorySlot _piece{};
             int64         _askPrice{ 0 }; ///< 묶음 전체의 값
             int32         _id{ 0 };

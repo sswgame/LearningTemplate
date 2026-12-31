@@ -214,8 +214,10 @@ namespace sw
 
     private:
         /** @brief 순서 퍼즐 하나의 걸음 회로입니다. */
+        REFLECT( DevReflect )
         struct SequenceState
         {
+            REFLECT_BODY( DevReflect );
             Gimmick                    _circuit{};
             vector<GimmickFlagBinding> _listFlag{};
             int32                      _orderNode{ 0 }; ///< 결과를 내는 `Sequence` 노드(카탈로그가 하나뿐임을 보았다)

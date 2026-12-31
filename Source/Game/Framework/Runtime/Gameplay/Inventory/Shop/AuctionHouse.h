@@ -27,9 +27,12 @@ namespace sw
      * @class AuctionHouse
      * @brief 거래소 하나입니다. 카탈로그는 빌립니다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API AuctionHouse
     {
     public:
+        REFLECT_BODY( DevReflect );
+
         /** @brief 거래소의 규칙입니다. */
         struct Rules
         {
@@ -43,8 +46,10 @@ namespace sw
         };
 
         /** @brief 올린 물건 하나입니다. */
+        REFLECT( DevReflect )
         struct Listing
         {
+            REFLECT_BODY( DevReflect );
             InventorySlot _piece{};
             hashed_string _seller{};
             hashed_string _bidder{}; ///< 비면 아직 입찰이 없다

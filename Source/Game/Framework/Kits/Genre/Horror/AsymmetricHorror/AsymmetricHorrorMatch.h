@@ -92,8 +92,10 @@ namespace sw
     };
 
     /** @brief 생존자 하나입니다. */
+    REFLECT( DevReflect )
     struct AsymmetricHorrorSurvivor
     {
+        REFLECT_BODY( DevReflect );
         HealthStateMachine  _healthStateMachine{};
         InteractionProgress _healing{}; ///< 이 생존자를 치료하는 진행이다(치료하는 쪽들이 붙는다)
         StatBlock           _score{};   ///< 블러드포인트 범주별 점수이다
@@ -241,8 +243,10 @@ namespace sw
     {
     public:
         /** @brief 발전기 하나입니다. */
+        REFLECT( DevReflect )
         struct GeneratorState
         {
+            REFLECT_BODY( DevReflect );
             InteractionProgress _progress{};
             float3              _position{};
             uint8               _bKicked{ SW_FALSE };  ///< 걷어차여서 아무도 없으면 줄고 있다(누가 다시 붙으면 멈춘다)
@@ -250,15 +254,19 @@ namespace sw
         };
 
         /** @brief 탈출구 하나입니다. */
+        REFLECT( DevReflect )
         struct Gate
         {
+            REFLECT_BODY( DevReflect );
             InteractionProgress _progress{};
             float3              _position{};
         };
 
         /** @brief 창틀 하나입니다. */
+        REFLECT( DevReflect )
         struct Window
         {
+            REFLECT_BODY( DevReflect );
             float3    _position{};
             Countdown _blockedRemaining{};
             int32     _chaseVaultCount{ 0 }; ///< 추격 중 넘은 횟수이다(막히면 0)
@@ -375,15 +383,19 @@ namespace sw
         struct SurvivorActivityOps; ///< 생존자가 하는 일마다의 줄 표(.cpp)
 
         /** @brief 판자 하나입니다. */
+        REFLECT( DevReflect )
         struct Pallet
         {
+            REFLECT_BODY( DevReflect );
             float3      _position{};
             PalletState _state{ PalletState::Upright };
         };
 
         /** @brief 사물함 하나입니다. */
+        REFLECT( DevReflect )
         struct Locker
         {
+            REFLECT_BODY( DevReflect );
             float3 _position{};
             int32  _occupant{ constant::InvalidIndex::kInt32 }; ///< 숨은 생존자(없으면 음수)
         };

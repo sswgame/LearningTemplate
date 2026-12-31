@@ -39,8 +39,10 @@ namespace sw
     class LootCatalog;
 
     /** @brief 한 사람입니다. 번호는 `MatchState` 참가자 번호와 같습니다. */
+    REFLECT( DevReflect )
     struct BattleRoyalePlayer
     {
+        REFLECT_BODY( DevReflect );
         HealthStateMachine  _healthStateMachine{};
         InteractionProgress _revive{}; ///< 이 사람을 살리는 진행(팀원이 붙는다)
         BattleRoyaleLoadout _loadout;

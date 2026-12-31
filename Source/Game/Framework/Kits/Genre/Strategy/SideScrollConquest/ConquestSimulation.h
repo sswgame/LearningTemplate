@@ -123,8 +123,10 @@ namespace sw
     {
     public:
         /** @brief 거점의 현재 상태입니다. */
+        REFLECT( DevReflect )
         struct Site
         {
+            REFLECT_BODY( DevReflect );
             const ConquestSiteDef* _pDef{ nullptr };
             float32                _gateHealth{ 0.0f };
             float32                _wallHealth{ 0.0f };
@@ -134,8 +136,10 @@ namespace sw
         };
 
         /** @brief 지은 건물 하나입니다. */
+        REFLECT( DevReflect )
         struct Building
         {
+            REFLECT_BODY( DevReflect );
             const ConquestBuildingDef* _pDef{ nullptr };
             vector<hashed_string>      _listQueue{}; ///< 훈련 대기열이다(비용은 넣을 때 냈다)
             RateAccumulator            _cycle{};     ///< 생산 주기의 몫(주기 단위, 0 이상 1 미만 — 상태 코덱이 밖의 값 · NaN 을 거절한다)
@@ -145,8 +149,10 @@ namespace sw
         };
 
         /** @brief 병사 하나입니다. */
+        REFLECT( DevReflect )
         struct Unit
         {
+            REFLECT_BODY( DevReflect );
             static constexpr uint32 kNoUnit = 0; ///< 병사 번호 없음. 번호는 1 부터 나간다
 
             const ConquestUnitDef* _pDef{ nullptr };

@@ -11,6 +11,8 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Shop/ShopCatalog.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class Inventory;
@@ -20,9 +22,12 @@ namespace sw
      * @class ShoppingBasket
      * @brief 가게 하나에서 집은 물건의 목록입니다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API ShoppingBasket
     {
     public:
+        REFLECT_BODY( DevReflect );
+
         explicit ShoppingBasket( const hashed_string& shopID );
 
         /** @brief 진열에서 @p count 개를 집습니다. 잠겼거나 진열에 없거나 남은 진열보다 많으면 아무것도 바꾸지 않고 false 입니다. */

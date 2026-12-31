@@ -13,15 +13,19 @@
 
 #include "Engine/World/Object/Component/TagContainer.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
      * @class TagCountContainer
      * @brief 태그마다 개수를 세고, 개수 1 이상인 태그의 목록(`getTags`)을 함께 듭니다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API TagCountContainer
     {
     public:
+        REFLECT_BODY( DevReflect );
         using TagChangedDelegate = Delegate<void( TagID, int32 )>;
 
         /** @brief 태그를 하나 더 주는 개수 변화입니다(어빌리티 발동 · 이펙트 적용). */

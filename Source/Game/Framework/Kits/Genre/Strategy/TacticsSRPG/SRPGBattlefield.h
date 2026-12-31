@@ -122,8 +122,10 @@ namespace sw
         };
 
         /** @brief 전장의 유닛 하나입니다. 번호는 `addUnit` 이 반환한 슬롯이며, 격파되어도 슬롯은 남습니다. */
+        REFLECT( DevReflect )
         struct Unit
         {
+            REFLECT_BODY( DevReflect );
             vector<const SRPGWeaponDef*> _listWeapon{}; ///< 기체 정의의 무기 순서를 따른다
             vector<int32>                _listAmmo{};   ///< 무기마다 남은 탄이다(탄 없는 무기는 0)
             LevelProgress                _pilotLevel{};

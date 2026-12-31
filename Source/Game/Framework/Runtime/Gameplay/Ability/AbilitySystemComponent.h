@@ -199,9 +199,11 @@ namespace sw
          * @brief 걸린 이펙트 목록과 그 조회 · 집계입니다(언리얼 `FActiveGameplayEffectsContainer` 자리). 조회는 모두 지우는 중인 이펙트를 뺀다.
          * @details 걸고 떼는 일은 태그 · 어빌리티 · 큐가 함께 바뀌므로 컴포넌트(`applyEffectSpecToSelf` · `removeActiveEffect`)가 한다. 바깥은 `effects()` 로 읽기만 한다.
          */
+        REFLECT( DevReflect )
         class SW_GAME_API ActiveEffectContainer
         {
         public:
+            REFLECT_BODY( DevReflect );
             ActiveEffectContainer();
             ~ActiveEffectContainer();
             ActiveEffectContainer( const ActiveEffectContainer& )            = delete;
@@ -254,9 +256,11 @@ namespace sw
          * @brief 부여된 어빌리티 목록과 그 조회입니다(언리얼 `FGameplayAbilitySpecContainer` 자리). 조회는 모두 지우는 중인 것을 뺀다.
          * @details 주고 거두고 발동하는 일은 컴포넌트(`giveAbility` · `clearAbility` · `tryActivateAbility`)가 한다. 바깥은 `abilities()` 로 읽기만 한다.
          */
+        REFLECT( DevReflect )
         class SW_GAME_API AbilitySpecContainer
         {
         public:
+            REFLECT_BODY( DevReflect );
             AbilitySpecContainer();
             ~AbilitySpecContainer();
             AbilitySpecContainer( const AbilitySpecContainer& )            = delete;
@@ -298,9 +302,11 @@ namespace sw
          * @brief 붙은 어트리뷰트 세트와 이름으로 찾는 길입니다. 이름이 겹치면 먼저 붙은 세트가 이긴다.
          * @details 값을 바꾸는 일은 이펙트 집계 · 무적 · 알림을 지나야 하므로 컴포넌트(`setAttributeBaseValue`)가 한다. current 값은 감시 값이기도 해서 컴포넌트의 `getAttributeValue` 가 답한다.
          */
+        REFLECT( DevReflect )
         class SW_GAME_API AttributeSetContainer
         {
         public:
+            REFLECT_BODY( DevReflect );
             AttributeSetContainer();
             AttributeSetContainer( const AttributeSetContainer& )            = delete;
             AttributeSetContainer& operator=( const AttributeSetContainer& ) = delete;

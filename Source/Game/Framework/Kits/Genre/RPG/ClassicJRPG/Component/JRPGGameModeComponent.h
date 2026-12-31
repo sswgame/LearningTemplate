@@ -284,8 +284,10 @@ namespace sw
          *          열기 전 값은 디렉터의 `find…` 가 빈 값으로 답하고, 상태 참조(`getParty` 등)는 열린 판에서만 부른다(상용 엔진의 "월드가 있어야 게임 상태가 있다" 와 같다).
          *          전투의 파티 연결은 이 묶음이 옮겨진 뒤에 맺는다(`JRPGBattle::linkParty`).
          */
+        REFLECT( DevReflect )
         struct SW_KIT_API State
         {
+            REFLECT_BODY( DevReflect );
             JRPGParty           _party;
             JRPGRandomEncounter _walker;
             JRPGBattle          _battle;

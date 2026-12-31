@@ -198,8 +198,10 @@ namespace sw
 
     public:
         /** @brief 사람 하나의 몸입니다(체력 · 장비 · 판 자리는 키트 판이 가진다). 번호는 `BattleRoyaleMatch` 의 사람 번호다. */
+        REFLECT( DevReflect )
         struct Person
         {
+            REFLECT_BODY( DevReflect );
             SkydiveBody    _skydiver{};
             WeaponState    _weapon{};
             vector<float2> _listRoute{}; ///< 컴퓨터가 지날 길의 점 — 다음 생각에 다시 구하므로 싣지 않는다(아래도)

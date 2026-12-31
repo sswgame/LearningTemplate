@@ -20,6 +20,7 @@
 
 namespace sw
 {
+    struct DevValueType;
     struct LayoutSchemaBase;
     struct IContainerWrapper;
     struct ReflectEventOps;
@@ -90,7 +91,8 @@ namespace sw
             size_t                    _ownerSize{ 0 };         ///< 비트필드의 주인 타입 크기(`resolveBitField`)
             StateValueFunction        _pStateValue{ nullptr }; ///< 상태 칸의 값 형식이 낸 상태 코덱(`StateIO::findStateValue`)
             uint32                    _aliasCount{ 0 };
-            uint8                     _bExactName{ 0 }; ///< `PROPERTY( Name = … )` 로 직접 적은 이름이다(`PropertyInfo::_bExactName`)
+            uint8                     _bExactName{ 0 };          ///< `PROPERTY( Name = … )` 로 직접 적은 이름이다(`PropertyInfo::_bExactName`)
+            const DevValueType*       _pDevValueType{ nullptr }; ///< 개발 구성 칸의 값 형식 묶음(`DevValueTypeOf<T>::kType`). 배포 구성의 표에는 없다
         };
 
         const utf8*                _pName{};

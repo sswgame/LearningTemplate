@@ -37,8 +37,10 @@ namespace sw
      * @details 차례는 조종 시스템의 틱 번호(`ControlFrameContext::_tick`)로 정한다 — 시간이 멈춘 프레임은 틱이 오르지 않아 차례도 오지 않는다.
      *          @p phase 로 같은 간격의 조종자들을 서로 다른 프레임에 흩는다. 간격 1 은 매 프레임이다(결정성이 필요한 판은 1 을 쓴다).
      */
+    REFLECT( DevReflect )
     struct ControlFrameInterval
     {
+        REFLECT_BODY( DevReflect );
         GameSeconds _elapsed{}; ///< 지난 차례 뒤 모은 프레임 시간
 
         /** @brief 이번 프레임의 시간을 모으고, 차례면 모은 시간을 @p outDeltaTime 에 내고 비운 뒤 true 입니다. */

@@ -9,6 +9,7 @@
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Console/SceneTreeRow.h"
+#include "Dev/Tools/World/Interface/DevStateText.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
@@ -98,6 +99,13 @@ namespace sw
                     {
                         reply.appendFormat( "  %# = %#\n", prop._name.c_str(), PropertySerializer::formatPropertyText( prop, ObjectAddress{ pComponent }, context ) );
                     } );
+                    // 손으로 싣는 값 · 저장하지 않는 값(개발 구성 칸)은 위 목록에 없다.
+                    vector<const PropertyInfo*> listDevProperty;
+                    DevStateText::collectProperties( *pType, listDevProperty );
+                    for ( const PropertyInfo* pProp : listDevProperty )
+                    {
+                        reply.appendFormat( "  %# = %#\n", pProp->_name.c_str(), DevStateText::formatProperty( *pProp, pComponent ) );
+                    }
                 } );
                 return reply;
             }

@@ -334,6 +334,11 @@ namespace sw
 
         /** @brief 사람이 읽는 글입니다. 내장 타입 · 열거형 · 값 형식(`REFLECT( Value )`)만 값이 보이고 나머지는 `<타입 이름>` 입니다. */
         string toText() const;
+        /**
+         * @brief 주소 @p pValue 의 값(정규 이름 @p typeName)을 `toText` 와 같은 규칙으로 글로 바꿉니다. 값을 담지 않고 주소만 아는 자리(개발 화면의 칸 걷기)가 쓴다.
+         * @param pEnumInfo 그 이름의 등록된 열거형. 열거형이 아니면 nullptr
+         */
+        static string formatText( const hashed_string& typeName, const EnumInfo* pEnumInfo, const void* pValue );
 
         /**
          * @brief 담긴 값을 열거형 @p enumTypeName 의 값으로 읽습니다 — 같은 열거형 · 정수(알려진 값만) · 이름 글.

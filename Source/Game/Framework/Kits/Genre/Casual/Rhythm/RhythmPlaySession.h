@@ -168,8 +168,10 @@ namespace sw
 
     private:
         /** @brief 레인 하나의 대기열입니다. */
+        REFLECT( DevReflect )
         struct LaneQueue
         {
+            REFLECT_BODY( DevReflect );
             vector<int32> _listNoteIndex{}; ///< 그 레인의 노트(시각 순)
             size_t        _cursor{ 0 };     ///< 아직 머리를 판정하지 않은 첫 노트이다
             int32         _holdingNote{ constant::InvalidIndex::kInt32 };

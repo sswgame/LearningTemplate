@@ -18,6 +18,8 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class Archive;
@@ -30,9 +32,11 @@ namespace sw
      * @class VoxelSurvivalState
      * @brief 가방 36 칸(앞 9 칸이 핫바)과 고른 칸, 제작 대기열, 고른 레시피, 체력 · 허기를 가집니다. 카탈로그는 빌리며 이 객체보다 오래 살아야 합니다.
      */
+    REFLECT( DevReflect )
     class SW_KIT_API VoxelSurvivalState
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 블록 하나를 지금 든 것으로 캘 때의 값입니다. */
         struct Mining
         {

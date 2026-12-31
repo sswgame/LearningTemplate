@@ -116,8 +116,10 @@ namespace sw
      * @brief 슬롯 하나에 낀 아이템입니다. 부품을 내지 않는 아이템(몸 채널만 바꾸는 굽 신발)도 들고, 숨긴 아이템도 낀 것이다.
      *        해석 결과(`ResolvedAppearance::_listSlotItem`)와 컴포넌트의 슬롯 덮어쓰기(`CharacterAppearanceComponent::setSlotItem`)가 함께 쓴다.
      */
+    REFLECT( DevReflect )
     struct AppearanceSlotItem
     {
+        REFLECT_BODY( DevReflect );
         hashed_string _slot{};
         hashed_string _itemID{};
     };

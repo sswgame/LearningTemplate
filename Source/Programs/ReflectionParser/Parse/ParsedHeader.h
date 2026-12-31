@@ -269,8 +269,10 @@ namespace sw
          * @brief 이름 · 경로 칸(`CursorReader::isNameFieldType`)인데 헤더 초기값에 비어 있지 않은 문자열 리터럴이 있습니다. 선언에서 온 사실이다(애노테이션 줄이 아니다).
          * @details 데이터가 그 칸을 적지 않으면 그 이름이 조용히 쓰인다 — `Required` · `NoSave` · `DefaultName` 이 없으면 `validatePropertyFlags` 가 멈춘다.
          */
-        uint8                  _bHasNameLiteralDefault : 1;
-        [[maybe_unused]] uint8 _reserved               : 2;
+        uint8 _bHasNameLiteralDefault : 1;
+        /** @brief 개발 구성 칸의 값이 원소까지 읽힌다 — 생성 코드가 값 형식 묶음(`DevValueTypeOf`)을 함께 낸다(`MemberCollector::collectDevProperties`). */
+        uint8                  _bDevValueType : 1;
+        [[maybe_unused]] uint8 _reserved      : 1;
 
         ParsedPropertyInfo() noexcept;
 
@@ -386,7 +388,7 @@ namespace sw
         string                     _parentFullyQualifiedName;
         vector<ParsedPropertyInfo> _listProperty;
         /**
-         * @brief 개발 구성에서만 칸이 되는 상태 선언 멤버(`PROPERTY( NoSave )` · `PROPERTY( CustomSave )` 단독)입니다(`MemberCollector::collectDevProperties`).
+         * @brief 개발 구성에서만 칸이 되는 멤버(`PROPERTY( NoSave )` · `PROPERTY( CustomSave )` 단독, 개발 전용 형식의 선언 없는 멤버)입니다(`MemberCollector::collectDevProperties`).
          * @details 생성 코드가 따로 표(`kArrDevProperty` · `withDevProperties`)를 `#if !defined( SW_SHIPPING )` 안에 낸다 — 배포의 칸 · 서술자는 그대로이고, 런타임도 병합 목록에 넣지 않아
          *          직렬화 · 인스펙터 · 되돌리기 같은 칸 걷기가 보지 않는다(`TypeInfo::_listDevProperty`). 일반 칸 목록과 따로 두어 그 목록을 읽는 검사 · 레이아웃 스키마 · 목록 산출물이 바뀌지 않는다.
          */

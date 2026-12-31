@@ -9,6 +9,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class BitReader;
@@ -97,8 +99,10 @@ namespace sw
      *          여러 틱의 의도를 한 프레임에 모아도(`appendTriggers`) 사건은 자기 시선 · 시각 그대로다.
      *          모터마다의 입력 형식(`KinematicVehicleInput`, `PlatformerInput` …)은 폰의 이동 컴포넌트가 이것에서 만드는 변환으로 남습니다.
      */
+    REFLECT( DevReflect )
     struct SW_GAME_API ControlIntent
     {
+        REFLECT_BODY( DevReflect );
         static constexpr int32   kButtonCount         = 32;  ///< 누름 비트 수(`_buttonDown`)
         static constexpr int32   kTriggerIndexCount   = 128; ///< 발동 사건의 번호 수. 게임 모드 입력은 발동 액션마다 한 칸이라 비트 수보다 많이 쓴다(RTS 45)
         static constexpr int32   kAnalogCount         = 4;

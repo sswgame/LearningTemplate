@@ -62,8 +62,10 @@ namespace sw
     struct LockOnCandidate;
 
     /** @brief 이번 프레임에 판을 두는 플레이어 하나입니다. 디렉터가 `PrePhysics` 에서 기록하고 적이 읽습니다. */
+    REFLECT( DevReflect )
     struct ShooterPlayerView
     {
+        REFLECT_BODY( DevReflect );
         GameObjectHandle _object{};
         AbsolutePosition _feet{};
         uint8            _bAlive{ SW_TRUE };
@@ -145,8 +147,10 @@ namespace sw
     {
     public:
         /** @brief 이번 프레임의 살아 있는 적 하나입니다. 디렉터가 `PrePhysics` 에서 기록하고 다른 그룹이 읽습니다. 히트박스는 발에서 `_height` 까지의 캡슐입니다. */
+        REFLECT( DevReflect )
         struct EnemyView
         {
+            REFLECT_BODY( DevReflect );
             GameObjectHandle  _object{};
             AbsolutePosition  _position{}; ///< 발 위치(절대)
             float32           _radius{ 0.45f };
@@ -271,8 +275,10 @@ namespace sw
         };
 
         /** @brief 스폰한 적 하나입니다. 쓰러지면 처치 수와 신호를 한 번 내고 감독에 스폰 ID 를 돌려줍니다. 시체 시간이 지나면 정리합니다. */
+        REFLECT( DevReflect )
         struct EnemyRecord
         {
+            REFLECT_BODY( DevReflect );
             GameObjectHandle _object{};
             uint32           _spawnID{ 0 };
             uint32           _netObjectID{ 0 };

@@ -102,8 +102,11 @@ namespace sw
     };
 
     /** @brief 기억하는 대상입니다. */
+    REFLECT( DevReflect )
     struct AIPerceivedTarget
     {
+        REFLECT_BODY( DevReflect );
+
         float3  _lastKnownPosition{};
         uint64  _id{ 0 };
         float32 _age{ 0.0f };          ///< 마지막으로 감지한 뒤 지난 시간
@@ -119,9 +122,12 @@ namespace sw
      *          자극 원천 등록). 씬이 없는 규칙 키트(순수 시뮬레이션)는 후보 목록 판 `sense` 에 자기 자극을 넘긴다.
      *          격자가 있으면 가림을 셀 시선(`NavGrid::hasLineOfSight`)으로 봅니다. 벽 뒤는 보이지 않고, 소리는 벽을 넘습니다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API AIPerception
     {
     public:
+        REFLECT_BODY( DevReflect );
+
         AIPerception();
 
         void                        setSettings( const AIPerceptionSettings& settings ) { _settings = settings; }

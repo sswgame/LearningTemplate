@@ -18,7 +18,7 @@
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/PartyRoundSeries.h"
 #include "Game/Framework/Runtime/Gameplay/Match/RoundSeries.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -42,9 +42,11 @@ namespace sw
      * @class PartySeriesState
      * @brief 빌린 카탈로그로 연 시리즈 한 판입니다. 복사는 카탈로그 주소를 함께 옮긴다(카탈로그는 공유 캐시 · 디렉터의 `BoundAssetRef` 가 붙든다).
      */
+    REFLECT( DevReflect )
     class SW_KIT_API PartySeriesState
     {
     public:
+        REFLECT_BODY( DevReflect );
         /**
          * @brief @p catalog 를 빌려 2명 이상으로 점수표를 비우고 첫 라운드를 연 시리즈를 만듭니다. 라운드가 없거나 사람이 모자라면 빈 값입니다.
          * @details @p catalog 는 이 진행보다 오래 살아야 한다. 기본 생성자가 없고 만들기가 실패할 수 있어서 `make` 로만 만든다: 카탈로그 없는 시리즈가 형식으로 없으므로 메서드가 널을 검사하지 않는다(상태 읽기가 복사 · 이동 대입을 하므로 참조가 아닌 포인터로 든다).

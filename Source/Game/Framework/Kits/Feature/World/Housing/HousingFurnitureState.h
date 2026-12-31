@@ -35,9 +35,11 @@ namespace sw
      * @class HousingFurnitureState
      * @brief 부지 하나의 가구 상태입니다. 치우면 안 되는 것(내용 있는 보관함 · 앉은 좌석)은 레이아웃에 잠금으로 알립니다.
      */
+    REFLECT( DevReflect )
     class SW_KIT_API HousingFurnitureState
     {
     public:
+        REFLECT_BODY( DevReflect );
         HousingFurnitureState();
 
         void clear();
@@ -65,8 +67,10 @@ namespace sw
 
     private:
         /** @brief 보관함 하나입니다. */
+        REFLECT( DevReflect )
         struct Chest
         {
+            REFLECT_BODY( DevReflect );
             StorageVault _vault;
             uint32       _placementID{ 0 };
         };
