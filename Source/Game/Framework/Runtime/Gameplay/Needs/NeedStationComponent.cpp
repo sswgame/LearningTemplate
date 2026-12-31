@@ -58,7 +58,7 @@ namespace sw
             outContext.set<SubjectTagsSlot>( &user.getTags() ); // 시계가 없는 씬의 시각 조건은 "모름"(거짓)이다
             return;
         }
-        outCalendar.fillFromClock( pState->getClock() );
+        outCalendar.fillFromWorld( pState->getClock(), pState->getWeather() );
         outCalendar._pFlags   = &pState->getFlags();
         outCalendar._pNPCTags = &user.getTags();
         outCalendar.fillGameplayContext( outContext );

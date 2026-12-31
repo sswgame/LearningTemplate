@@ -53,7 +53,7 @@ namespace sw
         if ( pState == nullptr || pPlayer == nullptr )
             return;
         ScheduleConditionContext calendar;
-        calendar.fillFromClock( pState->getClock() );
+        calendar.fillFromWorld( pState->getClock(), pState->getWeather() );
         GameplayContext context;
         calendar.fillGameplayContext( context ); // 플래그 칸도 쓴다(빈 값) — 플레이어 문맥보다 먼저 채운다
         PlayerConditions::fill( *pPlayer, findManager(), context );

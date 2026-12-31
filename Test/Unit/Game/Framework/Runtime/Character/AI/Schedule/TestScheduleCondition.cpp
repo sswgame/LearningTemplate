@@ -6,6 +6,7 @@
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCondition.h"
+#include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -328,24 +329,31 @@ SW_TEST_CASE( ScheduleConditionTest, ShorthandCompilesToSharedConditions )
     SW_EXPECT_TRUE( expr.evaluate( world ) ); // 문맥은 복사가 아니라 주소로 든다
 }
 
-/** @brief [ScheduleConditionTest] 시계에서 채운 문맥은 계절 순서까지 알아 날짜 범위를 판정한다 */
-SW_TEST_CASE( ScheduleConditionTest, ClockContextKnowsTheSeasonOrder )
+/** @brief [ScheduleConditionTest] 판의 시계 · 날씨에서 채운 문맥은 계절 순서까지 알아 날짜 범위를 판정하고, 지금 날씨도 안다 */
+SW_TEST_CASE( ScheduleConditionTest, WorldContextKnowsTheSeasonOrderAndTheWeather )
 {
+    sw::WeatherCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog><Weather id="Rain" minDuration="100" maxDuration="100"/></WeatherCatalog>)", "weather" ) );
+    sw::WeatherState weather;
     sw::WorldClockRules rules;
     rules._listSeason    = getSeasonOrder();
     rules._daysPerSeason = 10;
     sw::WorldClock clock;
     SW_REQUIRE_TRUE( clock.initialize( rules ) );
     const sw::ScheduleCondition deadline = readCondition( R"(fromSeason="Summer" fromDay="3")" );
+    const sw::ScheduleCondition rainy    = readCondition( R"(weathers="Rain")" );
 
     sw::ScheduleConditionContext context;
     SW_REQUIRE_TRUE( sw::WorldClockTestAccess::setTime( clock, 11, 6.0f ) ); // 여름 2 일
-    context.fillFromClock( clock );
+    context.fillFromWorld( clock, weather );
     SW_EXPECT_EQUAL( 2, context._dayOfSeason );
     SW_EXPECT_FALSE( deadline.matches( context ) );
+    SW_EXPECT_FALSE( rainy.matches( context ) ); // 날씨 없이 연 판은 "모름" 이다
     SW_REQUIRE_TRUE( sw::WorldClockTestAccess::setTime( clock, 12, 6.0f ) );
-    context.fillFromClock( clock );
+    weather.initialize( &catalog, 1, clock.getSeasonName() );
+    context.fillFromWorld( clock, weather );
     SW_EXPECT_TRUE( deadline.matches( context ) );
+    SW_EXPECT_TRUE( rainy.matches( context ) );
 }
 
 SW_TEST_FILE_END()
