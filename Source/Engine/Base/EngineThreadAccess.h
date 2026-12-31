@@ -40,8 +40,11 @@ namespace sw
         template <typename... Args>
         static void parallelFor( Args&&... args )
         {
-            TaskSubsystem::parallelFor( engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? &engine::EngineScopeUtil::getSubsystem<TaskSubsystem>() : nullptr, std::forward<Args>( args )... );
+            TaskSubsystem::parallelFor( findTaskPool(), std::forward<Args>( args )... );
         }
+
+        /** @brief 엔진의 작업 풀입니다. 서비스가 연결되지 않았으면 nullptr 입니다. `TaskSubsystem::parallelReduce` · `parallelCollect` · `parallelSort` 에 넘깁니다(널이면 현재 스레드가 돈다). */
+        static TaskSubsystem* findTaskPool() { return engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? &engine::EngineScopeUtil::getSubsystem<TaskSubsystem>() : nullptr; }
 
         /**
          * @brief 병렬 본문이 스레드마다 하나씩 쓰는 스크래치 슬롯의 수입니다. 워커마다 하나, 기다리면서 돕는 워커 아닌 스레드

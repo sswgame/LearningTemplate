@@ -82,6 +82,19 @@ namespace sw
     };
 
     /**
+     * @struct AnimationCrowdShareInput
+     * @brief 유닛 하나의 군중 가입 판정이 쓰는 읽기 결과입니다(`SkeletalMeshComponent::readCrowdShareInput`). 유닛끼리 독립이라 워커가 채우고, 가입은 게임 스레드가 성분 순서로 한다.
+     */
+    struct AnimationCrowdShareInput
+    {
+        AnimationSharedPoseRequest      _request{};
+        shared_ptr<const AnimationClip> _clip;                 ///< `_request._pClip` 의 소유권이다. 나눌 수 없으면 비어 있다
+        shared_ptr<const AnimationClip> _nextClip;             ///< `_request._pNextClip` 의 소유권이다(섞는 중일 때만)
+        uint8                           _bInCrowd{ SW_FALSE }; ///< 군중을 켰거나 쓰는 중이다. 아니면 가입을 판정하지 않는다
+        uint8                           _bOwnTime{ SW_FALSE }; ///< 배속이 세계 시계와 다르다. 혼자 평가한다
+    };
+
+    /**
      * @struct AnimationCrowdSettings
      * @brief 군중 공유 설정입니다(데이터 `engine/animation/animation_crowd.xml`): `<AnimationCrowdSettings variations_per_clip="4" bucketKeep="2" vertex_animation_frames_per_second="15" />`.
      */

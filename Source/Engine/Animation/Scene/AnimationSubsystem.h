@@ -439,7 +439,7 @@ namespace sw
         void mergeComponents();
         /**
          * @brief 이번 프레임에 일하는 유닛만 성분 순서로 `_componentActive` 에 모읍니다(쉬는 유닛은 빠져 단계를 돌지 않는다).
-         * @details `beginAnimationFrame` 은 유닛끼리 병렬이고, 압축과 작업 준비만 직렬이다. 성분 안은 위 유닛이 먼저이므로, 게임 스레드의 순회(`prepareAnimationTasks` · 군중 ·
+         * @details `beginAnimationFrame` 은 유닛끼리 병렬이고, 압축과 준비 훅만 직렬이다(훅이 없는 유닛은 건드리지 않는다). 성분 안은 위 유닛이 먼저이므로, 게임 스레드의 순회(`prepareAnimationTasks` · 군중 ·
          *          동기 그룹 · `finishAnimationFrame` · 되감기 기록)도 이 순서를 따른다 — 아래 유닛이 위 유닛의 결과를 이어 받는다(군중 묶음 가입 등).
          */
         void collectActiveMeshes( float32 deltaSeconds );
@@ -467,8 +467,9 @@ namespace sw
         ComponentPartition                   _componentScratchRebuilt; ///< 마지막으로 다시 지은 성분이다(재사용)
         vector<SkeletalMeshComponent*>       _listScratchMesh;         ///< 다시 지을 유닛이다(등록 순서, 재사용)
         vector<uint32>                       _listScratchIndex;        ///< `_listScratchMesh` 유닛마다 `_skeletalMeshList` 안의 위치다(오름차순, 재사용)
-        vector<uint8>                        _listScratchActive;       ///< `_componentAll` 칸마다 이번 프레임에 일하는지다(`collectActiveMeshes`, 재사용)
+        vector<uint8>                        _listScratchActive;       ///< `_componentAll` 칸마다 이번 프레임에 일하는지와 직렬 순회가 물을 것의 비트다(0 이면 쉰다. `collectActiveMeshes`, 재사용)
         vector<uint8>                        _listScratchFinish;       ///< `_componentActive` 칸마다 마무리할 일이 있는지다(포즈 잡의 워커가 캡처 뒤에 적는다, 재사용)
+        vector<AnimationCrowdShareInput>     _listScratchCrowdInput;   ///< `_componentActive` 칸마다 워커가 읽어 둔 군중 가입 입력이다(`updateCrowd`, 재사용)
         unique_ptr<SkeletonBoneLODMaskCache> _pBoneLODMaskCache;       ///< 유닛이 함께 쓰는 본 LOD 마스크
         ComponentPartition::Builder          _componentBuilder;
         vector<DependencyEdge>               _listScratchEdge; ///< 성분을 지을 때 모은 의존 간선이다(번호는 `_listScratchMesh` 안의 위치, 재사용)

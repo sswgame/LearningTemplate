@@ -8,6 +8,7 @@
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Task/ParallelForTestUtil.h"
 #include "Unit/Engine/Rendering/Renderer/Frame/Execute/FrameGraphExecutorTestAccess.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUSceneBuilderTestAccess.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUTestBatch.h"
@@ -20,11 +21,12 @@ namespace
 {
     struct BatchHighlightTestUtil
     {
-        /** @brief 방식 @p style 로 강조한 인스턴스입니다. */
-        static GPUInstance makeInstance( InstanceHighlightStyle style )
+        /** @brief 배치 @p batchIndex 에 실린, 방식 @p style 로 강조한 인스턴스입니다. */
+        static GPUInstance makeInstance( InstanceHighlightStyle style, uint32 batchIndex )
         {
             GPUInstance instance{};
-            instance._highlight = GPUInstanceHighlight::pack( InstanceHighlight{
+            instance._meshBatchIndex = batchIndex;
+            instance._highlight      =GPUInstanceHighlight::pack( InstanceHighlight{
                 style, float3{ 1.0f, 0.5f, 0.0f }
             } );
             return instance;
@@ -35,7 +37,7 @@ namespace
 
 /**
  * @brief [GPUBatchHighlightMaskTest] 배치 비트는 그 배치 인스턴스의 강조 방식 합이고, LOD 단계 배치는 머리의 비트를 받으며, 강조 없는 배치는 0 이다
- * @details 차례 → 칸 표를 거쳐 읽는다(칸 순 배열). 변이: 단계 배치 상속을 빼면 셋째 배치가 0 이 되어 실루엣이 먼 단계에서 사라진다.
+ * @details 칸 순 배열이라 칸마다 적힌 배치 번호로 모은다. 변이: 단계 배치 상속을 빼면 셋째 배치가 0 이 되어 실루엣이 먼 단계에서 사라진다.
  */
 SW_TEST_CASE( GPUBatchHighlightMaskTest, MaskIsTheOrOfInstanceStylesAndLODLevelsFollowTheHead )
 {
@@ -44,11 +46,10 @@ SW_TEST_CASE( GPUBatchHighlightMaskTest, MaskIsTheOrOfInstanceStylesAndLODLevels
     GPUMeshBatch lodLevel     = test::GPUTestBatch::make( 3u, 0u );
     lodLevel._visibleCapacity = 1u; // 인스턴스 없는 LOD 단계 배치도 가시 칸을 하나 둔다
     const vector<GPUMeshBatch> listBatch{ test::GPUTestBatch::make( 0u, 2u ), test::GPUTestBatch::make( 2u, 1u, 2u ), lodLevel, test::GPUTestBatch::make( 3u, 1u ) };
-    const vector<uint32>       listOrderSlot{ 3u, 1u, 2u, 0u };
-    const vector<GPUInstance>  listInstance{ Util::makeInstance( InstanceHighlightStyle::None ), Util::makeInstance( InstanceHighlightStyle::Outline ),
-                                             Util::makeInstance( InstanceHighlightStyle::OccludedFill ), Util::makeInstance( InstanceHighlightStyle::None ) };
+    const vector<GPUInstance>  listInstance{ Util::makeInstance( InstanceHighlightStyle::None, 3u ), Util::makeInstance( InstanceHighlightStyle::Outline, 0u ),
+                                             Util::makeInstance( InstanceHighlightStyle::OccludedFill, 1u ), Util::makeInstance( InstanceHighlightStyle::None, 0u ) };
     vector<uint8>              listMask;
-    const uint8                sceneMask = GPUSceneBuilderTestAccess::computeBatchHighlightMasks( vector_reference<const GPUMeshBatch>( listBatch ), listOrderSlot, listInstance, listMask );
+    const uint8                sceneMask = GPUSceneBuilderTestAccess::computeBatchHighlightMasks( vector_reference<const GPUMeshBatch>( listBatch ), listInstance, listMask );
 
     SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listMask.size() ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( Util::bit( InstanceHighlightStyle::Outline ) ), static_cast<uint32>( listMask[0] ) );
@@ -56,6 +57,47 @@ SW_TEST_CASE( GPUBatchHighlightMaskTest, MaskIsTheOrOfInstanceStylesAndLODLevels
     SW_EXPECT_EQUAL( static_cast<uint32>( Util::bit( InstanceHighlightStyle::OccludedFill ) ), static_cast<uint32>( listMask[2] ) );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listMask[3] ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( Util::bit( InstanceHighlightStyle::Outline ) | Util::bit( InstanceHighlightStyle::OccludedFill ) ), static_cast<uint32>( sceneMask ) );
+}
+
+/**
+ * @brief [GPUBatchHighlightMaskTest] 강조한 칸 찾기를 워커에 나눠도 배치 비트가 직렬과 같고, 불투명 배치 밖을 가리키는 칸(투명 · 구멍)은 세지 않는다
+ * @details 찾기 블록(4096 칸) 여럿에 걸친다. 변이: 배치 번호 상한 검사를 빼면 투명 배치의 칸이 배열 밖을 쓴다.
+ */
+SW_TEST_CASE( GPUBatchHighlightMaskTest, ParallelScanMatchesSerial )
+{
+    using Util                    = BatchHighlightTestUtil;
+    constexpr uint32 kCount       = 20000;
+    constexpr uint32 kOpaqueCount = 3;
+    constexpr uint32 kPerBatch    = kCount / kOpaqueCount;
+
+    const vector<GPUMeshBatch> listBatch{ test::GPUTestBatch::make( 0u, kPerBatch ), test::GPUTestBatch::make( kPerBatch, kPerBatch ), test::GPUTestBatch::make( kPerBatch * 2u, kPerBatch ) };
+    vector<GPUInstance>        listInstance;
+    for ( uint32 slot = 0; slot < kCount; ++slot )
+    {
+        listInstance.push_back( Util::makeInstance( InstanceHighlightStyle::None, slot % kOpaqueCount ) );
+    }
+    listInstance[9000]  = Util::makeInstance( InstanceHighlightStyle::Outline, 1u );
+    listInstance[19999] = Util::makeInstance( InstanceHighlightStyle::OccludedFill, 1u );
+    listInstance[12000] = Util::makeInstance( InstanceHighlightStyle::Sense, kOpaqueCount ); // 불투명 배치 뒤(투명)
+
+    const vector_reference<const GPUMeshBatch> batches( listBatch );
+    vector<uint8>                              listSerial;
+    vector<uint8>                              listParallel;
+    uint8                                      serialMask   = 0;
+    uint8                                      parallelMask = 0;
+    {
+        const ScopedParallelForWrapper wrapper{ &ParallelForTestUtil::runSerially };
+        serialMask = GPUSceneBuilderTestAccess::computeBatchHighlightMasks( batches, listInstance, listSerial );
+    }
+    {
+        const ScopedParallelForWrapper wrapper{ &ParallelForTestUtil::runOnWorkers };
+        parallelMask = GPUSceneBuilderTestAccess::computeBatchHighlightMasks( batches, listInstance, listParallel );
+    }
+    const uint8 expected = static_cast<uint8>( Util::bit( InstanceHighlightStyle::Outline ) | Util::bit( InstanceHighlightStyle::OccludedFill ) );
+    SW_EXPECT_TRUE( listSerial == ( vector<uint8>{ uint8{ 0 }, expected, uint8{ 0 } } ) );
+    SW_EXPECT_TRUE( listParallel == listSerial );
+    SW_EXPECT_EQUAL( static_cast<uint32>( expected ), static_cast<uint32>( serialMask ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( serialMask ), static_cast<uint32>( parallelMask ) );
 }
 
 /**

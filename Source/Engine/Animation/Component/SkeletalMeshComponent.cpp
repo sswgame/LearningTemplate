@@ -689,18 +689,35 @@ namespace sw
         _crowdMode            = AnimationCrowdMode::Own;
     }
 
-    void SkeletalMeshComponent::updateCrowdMembership( AnimationCrowd& crowd )
+    AnimationCrowdShareInput SkeletalMeshComponent::readCrowdShareInput() const
     {
-        updateCrowdState( crowd );
+        AnimationCrowdShareInput input{};
+        input._bInCrowd = _bShareCrowdPose == SW_TRUE || _crowdMode != AnimationCrowdMode::Own ? SW_TRUE : SW_FALSE;
+        if ( input._bInCrowd == SW_FALSE )
+            return input;
+        // 묶음 · VAT 는 세계 시계 하나로 흐른다 — 배속이 다른 유닛(슬로 · 정지 · 되감기)은 혼자 평가한다.
+        input._bOwnTime = getOwner().computeTimeScale() != 1.0f ? SW_TRUE : SW_FALSE;
+        if ( input._bOwnTime == SW_TRUE || describeSharedPose( input._request ) == false )
+            return input;
+        input._request._skinningMethod    = _skinningMethod; // 묶음은 같은 방식의 유닛끼리만 나눈다
+        const AnimationPhaseTask* pWriter = findSolePoseWriter();
+        input._clip                       = pWriter->call<&AnimationPhaseTaskTable::_findSharedPoseClip>( input._request._pClip );
+        if ( input._request._pNextClip != nullptr )
+            input._nextClip = pWriter->call<&AnimationPhaseTaskTable::_findSharedPoseClip>( input._request._pNextClip );
+        return input;
+    }
+
+    void SkeletalMeshComponent::updateCrowdMembership( AnimationCrowd& crowd, const AnimationCrowdShareInput& input )
+    {
+        updateCrowdState( crowd, input );
         refreshDrawnSkinSlot();
     }
 
-    void SkeletalMeshComponent::updateCrowdState( AnimationCrowd& crowd )
+    void SkeletalMeshComponent::updateCrowdState( AnimationCrowd& crowd, const AnimationCrowdShareInput& input )
     {
-        // 묶음 · VAT 는 세계 시계 하나로 흐른다 — 배속이 다른 유닛(슬로 · 정지 · 되감기)은 혼자 평가한다.
-        const bool bOwnTime     = getOwner().computeTimeScale() != 1.0f;
+        // 깃발 · 원본은 지금 값을 본다 — 앞 유닛이 메시를 갈며 낸 알림이 바꿨을 수 있다.
         const bool bCannotShare = _bShareCrowdPose == SW_FALSE || _skinSourceMesh == nullptr;
-        if ( bCannotShare || bOwnTime )
+        if ( bCannotShare || input._bOwnTime == SW_TRUE )
         {
             // 판정은 입력(공유 깃발)을 바꾸지 않는다 — 원본이 잠시 없어도 다시 오면 다음 평가가 묶는다.
             if ( _crowdMode != AnimationCrowdMode::Own )
@@ -710,17 +727,9 @@ namespace sw
         const bool bVisible = _bVisibleHint == SW_TRUE || shouldUpdateBonesWhenNotRendered();
         if ( _leader.isValid() && joinLeaderCrowdBucket( crowd, bVisible ) )
             return;
-        AnimationSharedPoseRequest      request{};
-        shared_ptr<const AnimationClip> clip;
-        shared_ptr<const AnimationClip> nextClip;
-        if ( describeSharedPose( request ) )
-        {
-            request._skinningMethod           = _skinningMethod; // 묶음은 같은 방식의 유닛끼리만 나눈다
-            const AnimationPhaseTask* pWriter = findSolePoseWriter();
-            clip                              = pWriter->call<&AnimationPhaseTaskTable::_findSharedPoseClip>( request._pClip );
-            if ( request._pNextClip != nullptr )
-                nextClip = pWriter->call<&AnimationPhaseTaskTable::_findSharedPoseClip>( request._pNextClip );
-        }
+        const AnimationSharedPoseRequest&      request  = input._request;
+        const shared_ptr<const AnimationClip>& clip     = input._clip;
+        const shared_ptr<const AnimationClip>& nextClip = input._nextClip;
 
         const bool bBlending = request._pNextClip != nullptr;
         if ( clip != nullptr && bBlending )
@@ -846,6 +855,12 @@ namespace sw
         const bool bInterpolateFrame = _frameContext._bPoseNeeded == SW_FALSE && bInterpolationOn && _poseInterpolation.isReady() && bPeriodPaused == false;
         _bInterpolateFrame           = bInterpolateFrame ? SW_TRUE : SW_FALSE;
         return true;
+    }
+
+    bool SkeletalMeshComponent::hasPrepareTask() const
+    {
+        return ContainerUtil::containsIf( _listTask, []( const AnimationPhaseTask& task )
+        { return task.isBound<&AnimationPhaseTaskTable::_prepare>(); } );
     }
 
     void SkeletalMeshComponent::prepareAnimationTasks()

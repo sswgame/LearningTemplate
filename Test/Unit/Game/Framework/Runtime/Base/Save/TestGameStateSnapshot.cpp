@@ -26,6 +26,7 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Task/ParallelForTestUtil.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/AssetIndexTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
@@ -380,8 +381,7 @@ SW_TEST_CASE( GameStateSnapshotTest, ParallelCaptureMatchesSerialBytes )
     const vector<uint8> parallelBytes = captureEmptyEnvelope( snapshot );
     vector<uint8>       serialBytes;
     {
-        const ScopedParallelForWrapper serial{ []( TaskSubsystem*, uint32 count, const ParallelSchedule&, const ParallelBlockDelegate& body )
-        { body( 0, count ); } };
+        const ScopedParallelForWrapper serial{ &ParallelForTestUtil::runSerially };
         serialBytes = captureEmptyEnvelope( snapshot );
     }
     SW_REQUIRE_FALSE( parallelBytes.empty() );

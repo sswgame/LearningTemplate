@@ -21,6 +21,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/PlatformFileUtilTestAccess.h"
+#include "Unit/Core/Task/ParallelForTestUtil.h"
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshTestShapes.h"
 #include "Unit/Engine/Rendering/Graphics/View/LODTestView.h"
 
@@ -101,6 +102,58 @@ SW_TEST_CASE( AnimationLODViewsTest, FirstUpdateOpensNoFile )
     SW_EXPECT_EQUAL( 1u, client._applyCount );
     SW_EXPECT_TRUE( AnimationCrowdSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._variationsPerClip >= 1u );
     SW_EXPECT_EQUAL( 0u, counter.getOpenCount() );
+}
+
+/**
+ * @brief [AnimationLODViewsTest] 판정과 적용을 워커에 나눠도 클라이언트마다 제 상태를 한 번 받고, 예산이 고른 주기까지 직렬과 같다
+ * @details 화면 밖 유닛을 섞어 예산 순번(보이는 것만 센다)이 칸 번호와 어긋나게 한다. 변이: 적용이 칸 번호 대신 도착 차례로 상태를 고르면 진다.
+ */
+SW_TEST_CASE( AnimationLODViewsTest, ParallelApplyMatchesSerial )
+{
+    constexpr uint32                      kClientCount = 600;
+    vector<vector<AnimationLODState>>     listRun; // [0] 직렬, [1] 병렬
+    for ( const ParallelForWrapFunction pWrapper : { ParallelForWrapFunction{ &ParallelForTestUtil::runSerially }, ParallelForWrapFunction{ &ParallelForTestUtil::runOnWorkers } } )
+    {
+        GameObjectManager                     manager;
+        AnimationSubsystem&                   animation = manager.getSubsystem<AnimationSubsystem>();
+        vector<unique_ptr<CountingLODClient>> listClient;
+        vector<Subscription>                  listRegistration;
+        for ( uint32 index = 0; index < kClientCount; ++index )
+        {
+            listClient.push_back( make_unique<CountingLODClient>() );
+            const float32 depth             = static_cast<float32>( ( index * 7u ) % 90u );
+            listClient.back()->_center      = float3{ 0.0f, 0.0f, index % 3u == 0u ? -30.0f - depth : depth }; // 셋에 하나는 눈(0, 0, -10) 뒤다
+            listRegistration.push_back( animation.getLODBudget().registerClient( listClient.back().get() ) );
+        }
+        animation.setLODViews( vector<LODView>{ test::LODTestView::make() } );
+
+        const ScopedParallelForWrapper wrapper{ pWrapper };
+        animation.update( GameSeconds{ 1.0f / 60.0f } );
+        vector<AnimationLODState> listState;
+        uint32                    wrongCount = 0;
+        for ( const unique_ptr<CountingLODClient>& client : listClient )
+        {
+            wrongCount += client->_applyCount != 1u ? 1u : 0u;
+            listState.push_back( client->_lastState );
+        }
+        SW_EXPECT_EQUAL( 0u, wrongCount );
+        listRun.push_back( std::move( listState ) );
+    }
+
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listRun.size() );
+    uint32 visibleCount  = 0;
+    uint32 mismatchCount = 0;
+    for ( uint32 index = 0; index < kClientCount; ++index )
+    {
+        const AnimationLODState& serial   = listRun[0][index];
+        const AnimationLODState& parallel = listRun[1][index];
+        const bool               bSame    = serial._screenSize == parallel._screenSize && serial._updateRateDivisor == parallel._updateRateDivisor && serial._lodGrade == parallel._lodGrade &&
+                                            serial._bInterpolate == parallel._bInterpolate && serial._bVisible == parallel._bVisible;
+        visibleCount += serial._bVisible == SW_TRUE ? 1u : 0u;
+        mismatchCount += bSame ? 0u : 1u;
+    }
+    SW_EXPECT_EQUAL( 0u, mismatchCount );
+    SW_EXPECT_TRUE( 0u < visibleCount && visibleCount < kClientCount );
 }
 
 /** @brief [AnimationLODViewsTest] 게임이 낮게 본 오브젝트의 갱신 주기는 화면 크기가 큰 유닛에도 걸리고, 건너뛴 프레임은 보간한다 */

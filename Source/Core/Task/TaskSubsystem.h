@@ -4,6 +4,7 @@
  * @details 방향성 비순환 그래프(DAG) 형태의 의존성을 가진 작업 실행을 지원합니다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
@@ -327,6 +328,84 @@ namespace sw
                 return front;
             };
             return parallelReduce( pTasks, count, blockSize, vector<T>{}, body, append );
+        }
+
+        /**
+         * @struct ParallelSortJob
+         * @brief `parallelSort` 의 본문입니다. 구간 하나를 제자리에서 정렬하거나, 정렬된 이웃 구간 둘을 다른 배열의 같은 자리에 합칩니다.
+         * @details 읽는 것은 원본의 제 구간(합치기는 구간 둘)이고 쓰는 것은 그 구간의 자리뿐이다. 구간끼리 겹치지 않아 공유 쓰기가 없다.
+         */
+        template <typename T, typename Compare>
+        struct ParallelSortJob
+        {
+            T*             _pSource{ nullptr };   ///< 정렬할 배열, 합칠 때는 정렬된 구간들이 든 배열
+            T*             _pTarget{ nullptr };   ///< 합친 결과를 쓰는 배열(원본과 다른 메모리)
+            size_t         _count{ 0 };           ///< 전체 원소 수
+            size_t         _runLength{ 1 };       ///< 지금 정렬된 구간 하나의 길이(마지막 구간은 짧을 수 있다)
+            const Compare* _pIsBefore{ nullptr }; ///< 앞에 설 원소인지 판정하는 비교자
+
+            /** @brief 길이 @p length 로 자른 구간의 수입니다. */
+            uint32 computeRangeCount( size_t length ) const { return static_cast<uint32>( _count / length + ( _count % length != 0 ? 1u : 0u ) ); }
+
+            /** @brief @p index 를 원소 수에서 자릅니다(마지막 구간의 끝). */
+            size_t clampToCount( size_t index ) const { return index < _count ? index : _count; }
+
+            /** @brief 구간 [@p start, @p end) 를 저마다 제자리에서 정렬합니다. */
+            void sortRuns( uint32 start, uint32 end ) const
+            {
+                for ( uint32 runIndex = start; runIndex < end; ++runIndex )
+                {
+                    const size_t first = runIndex * _runLength;
+                    VectorUtil::sortRange( _pSource + first, _pSource + clampToCount( first + _runLength ), *_pIsBefore );
+                }
+            }
+
+            /** @brief 구간 짝 [@p start, @p end) 를 저마다 `_pTarget` 에 합칩니다. 짝이 없는 마지막 구간은 그대로 옮깁니다. */
+            void mergeRunPairs( uint32 start, uint32 end ) const
+            {
+                for ( uint32 pairIndex = start; pairIndex < end; ++pairIndex )
+                {
+                    const size_t first  = pairIndex * _runLength * 2;
+                    const size_t middle = clampToCount( first + _runLength );
+                    const size_t last   = clampToCount( middle + _runLength );
+                    std::merge( std::make_move_iterator( _pSource + first ), std::make_move_iterator( _pSource + middle ), std::make_move_iterator( _pSource + middle ),
+                                std::make_move_iterator( _pSource + last ), _pTarget + first, *_pIsBefore );
+                }
+            }
+        };
+
+        /**
+         * @brief 결정적 병렬 정렬입니다. @p runLength 씩 자른 구간을 저마다 정렬하고, 이웃 구간을 짝지어 합치기를 한 구간이 될 때까지 되풀이합니다.
+         * @details @p isBefore 가 전순서(같은 원소가 없다)면 결과는 `VectorUtil::sort` 와 같다. 전순서가 아니어도 구간 경계가 원소 수와 @p runLength 로만 정해져 워커 수 · 풀 유무와
+         *          무관하게 같은 결과다. 비교자는 람다처럼 형식이 곧 함수인 것을 넘긴다(함수 포인터는 비교마다 간접 호출이다). 한 구간 이하면 나누지 않는다.
+         * @param inoutListScratch 합치기가 번갈아 쓰는 작업 배열입니다(크기는 여기서 맞추고 용량이 남는다). 끝난 뒤의 내용에는 뜻이 없다.
+         * @param runLength        처음 자르는 구간의 길이입니다. 구간 하나의 정렬이 디스패치 비용보다 커지게 고른다.
+         */
+        template <typename T, typename Compare>
+        static void parallelSort( TaskSubsystem* pTasks, vector<T>& inoutList, vector<T>& inoutListScratch, uint32 runLength, const Compare& isBefore )
+        {
+            SW_ASSERT( runLength > 0 );
+            if ( inoutList.size() <= runLength )
+            {
+                VectorUtil::sort( inoutList, isBefore );
+                return;
+            }
+            using Job = ParallelSortJob<T, Compare>;
+            inoutListScratch.resize( inoutList.size() );
+            // 구간 하나가 이미 디스패치보다 크다. 비용을 재는 동안 호출 스레드 혼자 돌지 않게 바로 나눈다.
+            const ParallelSchedule schedule = ParallelSchedule::serialBelow( 2 );
+            Job                    job{ inoutList.data(), inoutListScratch.data(), inoutList.size(), runLength, &isBefore };
+            parallelFor( pTasks, job.computeRangeCount( job._runLength ), schedule, SW_DELEGATE_METHOD( ParallelBlockDelegate, &Job::sortRuns, &job ) );
+            bool bInScratch = false;
+            while ( job._runLength < job._count )
+            {
+                parallelFor( pTasks, job.computeRangeCount( job._runLength * 2 ), schedule, SW_DELEGATE_METHOD( ParallelBlockDelegate, &Job::mergeRunPairs, &job ) );
+                std::swap( job._pSource, job._pTarget );
+                job._runLength *= 2;
+                bInScratch = bInScratch == false;
+            }
+            if ( bInScratch )
+                inoutList.swap( inoutListScratch );
         }
 
         /**

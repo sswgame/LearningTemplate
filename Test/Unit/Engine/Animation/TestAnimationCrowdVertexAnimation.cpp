@@ -2,18 +2,22 @@
 // 같은 스킨 메시로 군중 판정의 입력(스킨 원본)이 메시 지정 순서에 기대지 않는지도 본다. nogpu.
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Scene/AnimationCrowd.h"
+#include "Engine/Animation/Scene/AnimationPhaseTask.h"
+#include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Task/ParallelForTestUtil.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 
@@ -61,6 +65,98 @@ namespace
         shared_ptr<Mesh> find( AnimationCrowd& crowd, SkinningMethod skinningMethod = SkinningMethod::Linear ) const
         {
             return crowd.getOrCreateVertexAnimationMesh( _mesh, _skeleton, _clip, false, skinningMethod, string_view{} );
+        }
+    };
+
+    /** @brief 클립 하나를 제 시각으로 도는 유닛의 작업입니다. 준비 훅은 불린 차례를 적는다. */
+    class SharedClipTask final
+    {
+    public:
+        shared_ptr<const AnimationClip> _clip;
+        vector<uint32>*                 _pListPrepared{ nullptr };
+        uint32                          _unitIndex{ 0 };
+        float32                         _time{ 0.0f };
+
+        /** @brief 준비 훅이 없는 표입니다. */
+        static const AnimationPhaseTaskTable& getPlainTable()
+        {
+            static constexpr AnimationPhaseTaskTable kPhaseTask = AnimationPhaseTaskTable::make<&SharedClipTask::isAnimationActive, &SharedClipTask::getPoseAccess, &SharedClipTask::runAnimationPhase>()
+                                                                      .withSharedPose<&SharedClipTask::describeSharedPose, &SharedClipTask::findSharedPoseClip>();
+            return kPhaseTask;
+        }
+        /** @brief 준비 훅까지 이은 표입니다. */
+        static const AnimationPhaseTaskTable& getPreparedTable()
+        {
+            static constexpr AnimationPhaseTaskTable kPhaseTask = AnimationPhaseTaskTable::make<&SharedClipTask::isAnimationActive, &SharedClipTask::getPoseAccess, &SharedClipTask::runAnimationPhase>()
+                                                                      .with<&AnimationPhaseTaskTable::_prepare, &SharedClipTask::prepareAnimationFrame>()
+                                                                      .withSharedPose<&SharedClipTask::describeSharedPose, &SharedClipTask::findSharedPoseClip>();
+            return kPhaseTask;
+        }
+
+        bool                            isAnimationActive() const { return true; }
+        AnimationPoseAccess             getPoseAccess() const { return AnimationPoseAccess::Writes; }
+        void                            runAnimationPhase( AnimationPhase, SkeletalMeshComponent&, const AnimationFrameContext& ) {}
+        void                            prepareAnimationFrame( SkeletalMeshComponent&, const AnimationFrameContext& ) { _pListPrepared->push_back( _unitIndex ); }
+        shared_ptr<const AnimationClip> findSharedPoseClip( const AnimationClip* pClip ) const { return pClip == _clip.get() ? _clip : nullptr; }
+        bool                            describeSharedPose( AnimationSharedPoseRequest& outRequest ) const
+        {
+            outRequest._pClip = _clip.get();
+            outRequest._time  = _time;
+            return true;
+        }
+    };
+
+    /** @brief 군중 장면을 한 프레임 평가한 결과입니다. */
+    struct CrowdFrameResult
+    {
+        vector<uint32>             _listPrepared; ///< 준비 훅이 불린 차례(유닛 번호)
+        vector<AnimationCrowdMode> _listMode;
+        vector<uint32>             _listSlotRank; ///< 유닛이 그리는 스킨 칸을 처음 나온 차례로 센 번호(칸 번호 자체는 실행마다 다르다)
+        uint32                     _sharedCount{ 0 };
+
+        /** @brief 몸 · 몸을 따르는 부품 · 공유를 끈 유닛을 섞어 한 프레임 평가해 담습니다. 병렬 for 는 @p pWrapper 가 돌립니다. */
+        void run( const AnimationCrowdVertexAnimationFixture& fixture, ParallelForWrapFunction pWrapper )
+        {
+            constexpr uint32               kUnitCount = 60;
+            vector<SharedClipTask>         listTask( kUnitCount ); // 매니저보다 오래 산다
+            GameObjectManager              manager;
+            vector<SkeletalMeshComponent*> listMesh;
+            vector<Subscription>           listSubscription;
+            for ( uint32 index = 0; index < kUnitCount; ++index )
+            {
+                SkeletalMeshComponent* pMesh = manager.createGameObject( hashed_string( "CrowdUnit" ) )->addComponent<SkeletalMeshComponent>();
+                SW_REQUIRE_NOT_NULL( pMesh );
+                pMesh->setSkeleton( fixture._skeleton );
+                pMesh->setSkinSourceMesh( fixture._mesh );
+                pMesh->setShareCrowdPose( index % 10u != 9u );
+                listMesh.push_back( pMesh );
+                if ( index % 3u == 2u )
+                {
+                    pMesh->setLeaderPose( listMesh[index - 1u] ); // 부품은 작업이 없다 — 제 포즈를 쓰면 리더의 묶음에 들지 못한다
+                    continue;
+                }
+                SharedClipTask& task = listTask[index];
+                task._clip           = fixture._clip;
+                task._pListPrepared  = &_listPrepared;
+                task._unitIndex      = index;
+                task._time           = 0.25f * static_cast<float32>( index % 4u );
+                listSubscription.push_back( pMesh->registerAnimationPhaseTask( index % 2u == 0u ? SharedClipTask::getPreparedTable() : SharedClipTask::getPlainTable(), task ) );
+            }
+            manager.mergePendingAdds();
+
+            AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
+            {
+                const ScopedParallelForWrapper wrapper{ pWrapper };
+                animation.update( GameSeconds{ 1.0f / 60.0f } );
+            }
+            vector<uint32> listSlot;
+            for ( const SkeletalMeshComponent* pMesh : listMesh )
+            {
+                _listMode.push_back( pMesh->getCrowdMode() );
+                (void)VectorUtil::addUnique( listSlot, pMesh->getSkinSlot() );
+                _listSlotRank.push_back( VectorUtil::findIndex<uint32>( listSlot, pMesh->getSkinSlot() ).value_or( kUnitCount ) );
+            }
+            _sharedCount = animation.getCrowdModeCount( AnimationCrowdMode::Shared );
         }
     };
 } // namespace
@@ -143,22 +239,45 @@ SW_TEST_CASE( AnimationCrowdVertexAnimationTest, LateAssignedMeshBecomesCrowdSki
     pMesh->setSkeleton( fixture._skeleton );
     pMesh->setShareCrowdPose( true );
     AnimationCrowd crowd;
-    pMesh->updateCrowdMembership( crowd );
+    pMesh->updateCrowdMembership( crowd, pMesh->readCrowdShareInput() );
     SW_EXPECT_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::Own ); // 아직 메시가 없다
 
     pMesh->setMesh( fixture._mesh );
     SW_EXPECT_TRUE( pMesh->findSkinSourceMesh() == fixture._mesh );
-    pMesh->updateCrowdMembership( crowd );
+    pMesh->updateCrowdMembership( crowd, pMesh->readCrowdShareInput() );
     SW_EXPECT_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::Solo ); // 나눌 포즈 작업이 없어 혼자지만 공유 판정에 들었다
 
     pMesh->setMesh( nullptr );
     SW_EXPECT_TRUE( pMesh->findSkinSourceMesh() == nullptr );
     SW_EXPECT_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::Own );
-    pMesh->updateCrowdMembership( crowd );
+    pMesh->updateCrowdMembership( crowd, pMesh->readCrowdShareInput() );
     SW_EXPECT_TRUE( pMesh->shouldShareCrowdPose() );
     pMesh->setMesh( fixture._mesh );
-    pMesh->updateCrowdMembership( crowd );
+    pMesh->updateCrowdMembership( crowd, pMesh->readCrowdShareInput() );
     SW_EXPECT_TRUE( pMesh->getCrowdMode() == AnimationCrowdMode::Solo ); // 메시가 다시 오면 다시 판정에 든다
+}
+
+/**
+ * @brief [AnimationCrowdVertexAnimationTest] 시작 · 군중 읽기를 워커에 나눠도 준비 훅의 차례, 유닛마다의 군중 방식과 묶음이 직렬과 같다
+ * @details 준비 훅은 훅을 이은 유닛에만 평가 차례대로 불린다. 변이: 가입까지 워커로 옮기면 리더보다 먼저 온 부품이 혼자가 되고, 준비 비트를 빼면 훅이 불리지 않는다.
+ */
+SW_TEST_CASE( AnimationCrowdVertexAnimationTest, ParallelCollectAndCrowdReadMatchSerial )
+{
+    const AnimationCrowdVertexAnimationFixture fixture;
+    CrowdFrameResult                           serial;
+    CrowdFrameResult                           parallel;
+    serial.run( fixture, &ParallelForTestUtil::runSerially );
+    parallel.run( fixture, &ParallelForTestUtil::runOnWorkers );
+    SW_REQUIRE_EQUAL( size_t{ 60 }, serial._listMode.size() );
+    SW_EXPECT_EQUAL( size_t{ 20 }, serial._listPrepared.size() ); // 60 유닛 가운데 짝수 번호이고 부품이 아닌 것
+    SW_EXPECT_TRUE( serial._listMode[0] == AnimationCrowdMode::Shared );
+    SW_EXPECT_TRUE( serial._listMode[2] == AnimationCrowdMode::Shared ); // 묶음에 든 몸(칸 1)을 따르는 부품
+    SW_EXPECT_TRUE( serial._listMode[9] == AnimationCrowdMode::Own );
+    SW_EXPECT_TRUE( serial._sharedCount > 0u );
+    SW_EXPECT_TRUE( parallel._listPrepared == serial._listPrepared );
+    SW_EXPECT_TRUE( parallel._listMode == serial._listMode );
+    SW_EXPECT_TRUE( parallel._listSlotRank == serial._listSlotRank );
+    SW_EXPECT_EQUAL( serial._sharedCount, parallel._sharedCount );
 }
 
 SW_TEST_FILE_END()

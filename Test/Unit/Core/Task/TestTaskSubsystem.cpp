@@ -2,6 +2,7 @@
 // 케이스마다 지역 매니저를 세운다(엔진의 매니저는 건드리지 않는다). `waitAll( owner )` 은 기한이 없다 — 멈추는 결함은 케이스 시한(`kDefaultCaseTimeout`)이 이름과 함께 끊는다.
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/Futex.h"
@@ -2561,6 +2562,36 @@ SW_TEST_CASE( TaskManagerTest, RunParallelCollectKeepsTheSerialOrder )
     SW_EXPECT_TRUE( listExpected == sw::TaskSubsystem::parallelCollect<uint32>( &manager, kCount, 16u, collect ) );
     SW_EXPECT_TRUE( listExpected == sw::TaskSubsystem::parallelCollect<uint32>( nullptr, kCount, 16u, collect ) );
     SW_EXPECT_TRUE( sw::TaskSubsystem::parallelCollect<uint32>( &manager, 0u, 16u, collect ).empty() );
+    manager.shutdown();
+}
+
+/**
+ * @brief `parallelSort` 는 풀 유무와 무관하게 `VectorUtil::sort` 와 같은 차례를 낸다
+ * @details 구간 길이 64 에 빈 목록 · 구간 하나 · 딱 떨어지는 짝 · 짝 없는 끝 구간 · 토막 끝 구간을 넣는다. 변이: 합친 배열이 작업 배열에 남은 채 돌아오면(홀수 번 합침) 진다.
+ */
+SW_TEST_CASE( TaskManagerTest, RunParallelSortMatchesSerialSort )
+{
+    constexpr uint32 kRunLength = 64;
+    const auto       isBefore   = []( uint32 valueA, uint32 valueB )
+    { return valueA < valueB; };
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
+    sw::vector<uint32> listScratch; // 크기가 다른 정렬이 이어 써도 된다
+    for ( const uint32 count : { 0u, 1u, 64u, 65u, 128u, 192u, 200u, 1024u, 5003u } )
+    {
+        sw::vector<uint32> listValue;
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            listValue.push_back( index * 2654435761u ); // 홀수 곱이라 값이 겹치지 않는다(전순서)
+        }
+        sw::vector<uint32> listExpected = listValue;
+        sw::VectorUtil::sort( listExpected, isBefore );
+        sw::vector<uint32> listSerial = listValue;
+        sw::TaskSubsystem::parallelSort( &manager, listValue, listScratch, kRunLength, isBefore );
+        sw::TaskSubsystem::parallelSort( nullptr, listSerial, listScratch, kRunLength, isBefore );
+        SW_EXPECT_TRUE( listValue == listExpected );
+        SW_EXPECT_TRUE( listSerial == listExpected );
+    }
     manager.shutdown();
 }
 

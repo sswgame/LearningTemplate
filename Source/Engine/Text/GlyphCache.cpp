@@ -123,7 +123,7 @@ namespace sw
 
     TaskSubsystem* GlyphCache::findRasterizeTasks()
     {
-        TaskSubsystem* const pTasks = engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? &engine::EngineScopeUtil::getSubsystem<TaskSubsystem>() : nullptr;
+        TaskSubsystem* const pTasks = EngineThreadAccess::findTaskPool();
         return pTasks != nullptr && pTasks->getWorkerCount() > 0 ? pTasks : nullptr;
     }
 
