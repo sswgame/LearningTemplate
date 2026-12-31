@@ -39,7 +39,7 @@ namespace sw
      * @brief 호스트(에디터 툴 창)가 이번 프레임에 그려 달라고 요청한 미리보기 씬 뷰 하나입니다(언리얼 `FPreviewScene` 의 뷰). 값 타입이며 C ABI 를 넘어갑니다(`EditorAPI::getPreviewSceneViews`).
      * @details 어느 씬(`_sceneKey` — 미리보기 씬 키, `SceneSubsystem::getPreviewSceneKey`. 기본값인 활성 씬 키는 그리지 않는다), 어느 눈(`_viewProj` · `_cameraPosition`), 어느 렌더 타깃(`_target`)인지를 고른다.
      *          씬마다 GT 의 스냅샷 빌더 하나 · RT 의 렌더러 하나가 따로 돌므로 메인 씬과 섞이지 않는다(`RenderPacketBuilder::populateScenePreviews`).
-     *          안 보이는 창은 요청하지 않는다 — 요청이 없는 씬은 그리지 않는다. 요청이 `RenderSettings::_maxPreviewViewsPerFrame` 보다 많으면 돌아가며 그리고, 미룬 타깃은 지난 그림을 든다.
+     *          안 보이는 창은 요청하지 않는다 — 요청이 없는 씬은 그리지 않는다. 요청이 `RenderSettings::_maxPreviewViewsPerFrame` 보다 많으면 돌아가며, 뷰마다 1 초에 `_maxPreviewUpdateRate` 번까지 그리고, 미룬 타깃은 지난 그림을 든다.
      */
     struct PreviewSceneView
     {

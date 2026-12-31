@@ -613,19 +613,27 @@ namespace sw
     void FrameGraphExecutor::renderExtraView( IRHIDevice& device, FrameViewTarget& view, IRHICommandList& cmd )
     {
         // 주 시점의 시드(끝에서 되돌린다)에서 출발해 이 뷰의 것(뷰-투영 · 풀 크기 · 플래그 · 컬링 칸 · 방향광 그림자)만 덮어쓴다. 라이트 목록과 점광 · 스폿 그림자는 프레임 공통이다.
-        _pActiveView = &view;
-        applyViewProjection( _state._frameContext, view, view._cullInput._viewProj );
-        applyViewEngineConstants( _state._frameContext, view );
-        applyViewShadowConstants( _state._frameContext, view._shadow );
-        _state._frameContext._cullViewIndex = view._cullSlot;
-        resetClearedAttachments();
-        prepareShadowCacheLayerResource(); // 주 시점보다 먼저 그리는 뷰도 있다 — 층은 기록 전에
-        registerViewResources( view );
-        _state._engineCbRing.beginView(); // 이 뷰의 첫 패스가 제 ViewCB(뷰-투영 · 카메라 후처리)를 올린다
+        BLOCK( "뷰 준비" )
+        {
+            SW_PROFILE_SCOPE( "RT.View.prepare" ); // 시드 덮어쓰기 · 뷰 자원 등록 · 실행 계획 고르기(뷰마다)
+            _pActiveView = &view;
+            applyViewProjection( _state._frameContext, view, view._cullInput._viewProj );
+            applyViewEngineConstants( _state._frameContext, view );
+            applyViewShadowConstants( _state._frameContext, view._shadow );
+            _state._frameContext._cullViewIndex = view._cullSlot;
+            resetClearedAttachments();
+            prepareShadowCacheLayerResource(); // 주 시점보다 먼저 그리는 뷰도 있다 — 층은 기록 전에
+            registerViewResources( view );
+            _state._engineCbRing.beginView(); // 이 뷰의 첫 패스가 제 ViewCB(뷰-투영 · 카메라 후처리)를 올린다
+        }
 
         const IRHIDevice::ScopedPassRecording recordingScope{ device };
-        if ( _state._graph.execute( _graphContext, &cmd ) == false )
-            SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.RenderGraphCouldNot", "Render graph could not run for an extra view (cycle or compile failure)" );
+        BLOCK( "뷰 기록" )
+        {
+            SW_PROFILE_SCOPE( "RT.View.record" ); // 패스 몸통(`RT.Pass.execute`)과의 차이가 배리어 · 패스 문맥 복사다
+            if ( _state._graph.execute( _graphContext, &cmd ) == false )
+                SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.RenderGraphCouldNot", "Render graph could not run for an extra view (cycle or compile failure)" );
+        }
         // 렌더 텍스처는 이어서 주 시점의 머티리얼이, 호스트 타깃은 에디터 UI 가 읽는다 — 읽기 상태로 돌려 둔다(DX11 은 RTV 슬롯에서 뗀다).
         if ( view._output._type == RenderViewOutputType::RenderTexture && view._output._pTexture != nullptr )
             cmd.transitionTextureToShaderRead( view._output._pTexture->getHandle() );

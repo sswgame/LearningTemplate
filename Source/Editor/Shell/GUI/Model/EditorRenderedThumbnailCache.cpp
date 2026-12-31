@@ -65,7 +65,7 @@ namespace sw::editor
                 return CaptureReadiness::countPendingSceneJobs( &manager ) > sharedJobCount;
             }
 
-            /** @brief 렌더 스레드가 지난 프레임에 씬 키 @p sceneKey 를 그린 결과입니다. 그리지 않았으면(미리보기 예산이 다른 뷰를 골랐다) 없음입니다. */
+            /** @brief 렌더 스레드가 지난 프레임에 씬 키 @p sceneKey 를 그린 결과입니다. 그리지 않았으면(미리보기 예산이 다른 뷰를 골랐거나 갱신 상한에 걸렸다) 없음입니다. */
             static optional<RenderThread::SceneReadiness> findReadiness( SceneKey sceneKey )
             {
                 const RenderThread* const pRenderThread = editor::EditorSubsystem::findSubsystem<RenderThread>();

@@ -117,9 +117,9 @@ namespace sw
         _scene.populateGPUSceneSnapshot( packet, pActiveScene, _gpuUploadQueue.get() );
     }
 
-    void RenderPacketBuilder::populateScenePreviews( RenderFramePacket& packet, const FrameViewports& views, const SceneSubsystem& sceneManager )
+    void RenderPacketBuilder::populateScenePreviews( RenderFramePacket& packet, const FrameViewports& views, const SceneSubsystem& sceneManager, RealSeconds renderDeltaTime )
     {
-        _previews.populate( packet, views, sceneManager, _gpuUploadQueue.get() );
+        _previews.populate( packet, views, sceneManager, renderDeltaTime, _gpuUploadQueue.get() );
     }
 
     void RenderPacketBuilder::resolveMarkerInstanceSlots( RenderFramePacket& packet, const UISubsystem* pUISystem, const Scene* pActiveScene ) const

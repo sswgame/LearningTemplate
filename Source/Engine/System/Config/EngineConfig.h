@@ -643,6 +643,13 @@ namespace sw
         uint32 _maxPreviewViewsPerFrame{};
 
         /**
+         * @brief 미리보기 씬 뷰 하나를 1 초에 그리는 상한(Hz)입니다. 0 이면 상한이 없다. 미룬 프레임의 타깃은 지난 그림을 든다(`RenderPacketBuilder::ScenePreviews`).
+         * @details 주 화면이 이보다 빨리 돌 때 미리보기까지 프레임마다 다시 그리지 않게 한다. 에디터 창의 그림은 화면 갱신률보다 잦아도 보이지 않는다.
+         */
+        PROPERTY( Required, Min = 0.0 )
+        float32 _maxPreviewUpdateRate{};
+
+        /**
          * @brief 씬 메시 정점 풀(`GPUMeshVertexPool`)의 정점 상한입니다. 인덱스 상한은 이 값의 세 배다. 넘친 메시는 자기 버퍼로 그린다(멀티 드로우에 묶이지 않는다).
          * @details 4M 정점 × 44 바이트(Packed — 위치 12 + 속성 32) = 176MB, 인덱스 12M × 4 바이트 = 48MB 다. 메모리 태그 예산(`EngineConfig::_memoryBudget`)과 함께 정한다.
          */
