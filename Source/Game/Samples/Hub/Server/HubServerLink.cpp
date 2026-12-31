@@ -16,11 +16,14 @@
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 #include "Game/Framework/Runtime/Online/Bus/ServerBus.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
@@ -222,10 +225,15 @@ namespace sw
         const string& prefabPath = _world.getRules()._lootPrefab.path();
         for ( const HubHarvest& harvest : _world.takeHarvests() )
         {
+            // 전리품 줄의 조건은 서버가 가진 거둔 사람의 상태로 본다. 그 사람이 나갔으면 빈 문맥이라 조건 줄은 모두 닫힌다.
+            CharacterEquipmentComponent* const pHarvester = findBag( harvest._avatarID );
+            GameplayContext                    context;
+            if ( pHarvester != nullptr )
+                PlayerConditions::fill( pHarvester->getOwner(), pHarvester->getOwner().getManager(), context );
             ItemStackList items;
-            if ( harvest._def._lootTable.empty() || _pLoot->roll( harvest._def._lootTable, _lootRandom, items ) == false )
+            if ( harvest._def._lootTable.empty() || _pLoot->roll( harvest._def._lootTable, &context, _lootRandom, items ) == false )
                 continue;
-            CharacterEquipmentComponent* const pBag = harvest._def._type == HubPlacementType::Herb ? findBag( harvest._avatarID ) : nullptr;
+            CharacterEquipmentComponent* const pBag = harvest._def._type == HubPlacementType::Herb ? pHarvester : nullptr;
             for ( const ItemStack& stack : items.getItems() )
             {
                 if ( pBag == nullptr || pBag->receiveItem( stack._item.key(), stack._count ) != ItemGrantResult::Granted )

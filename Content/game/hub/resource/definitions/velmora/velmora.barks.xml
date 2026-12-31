@@ -1,0 +1,12 @@
+<!-- 벨모라 영웅의 동행과 적의 외침. 화자 · 줄 id 는 자막이 그대로 현지화 키로 푼다. -->
+<BarkCatalog>
+	<Line event="enemy_alert" speaker="Husk Soldier" lineID="There they are!" priority="3" cooldown="4" length="1.2" />
+	<Line event="enemy_body" speaker="Husk Soldier" lineID="Someone got hit." priority="3" cooldown="4" length="1.2" />
+	<Line event="enemy_call" speaker="Husk Soldier" lineID="Over here!" priority="2" cooldown="4" length="1.2" />
+	<Line event="finisher" speaker="Companion" lineID="That was a bit much." priority="4" cooldown="4" length="1.5" />
+	<Line event="assist" speaker="Companion" lineID="I'll hold them!" priority="3" cooldown="2" length="1.2" />
+	<Line event="enraged" speaker="Companion" lineID="Go easy." priority="2" cooldown="4" length="1.2" />
+	<Line event="perfect_catch" speaker="Companion" lineID="Nice catch." priority="1" cooldown="4" length="1" />
+	<Line event="collectible" speaker="Companion" lineID="Found something shiny." priority="1" cooldown="2" length="1.5" />
+	<Line event="puzzle_solved" speaker="Companion" lineID="It's open!" priority="2" cooldown="2" length="1.2" />
+</BarkCatalog>

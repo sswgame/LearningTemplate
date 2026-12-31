@@ -1201,8 +1201,8 @@ msgctxt "Common Soul Gem"
 msgid "Common Soul Gem"
 msgstr "평범한 영혼석"
 
-#. Context: BarkLineDef._speaker
-#: game/maps/velmora/vale.scene.xml
+#. Context: Bark speaker
+#: game/definitions/velmora/velmora.barks.xml
 msgctxt "Companion"
 msgid "Companion"
 msgstr "동행"
@@ -2307,8 +2307,8 @@ msgctxt "Forged Slug"
 msgid "Forged Slug"
 msgstr "단조 탄"
 
-#. Context: BarkLineDef._lineID
-#: game/maps/velmora/vale.scene.xml
+#. Context: Bark line
+#: game/definitions/velmora/velmora.barks.xml
 msgctxt "Found something shiny."
 msgid "Found something shiny."
 msgstr "반짝이는 걸 찾았네."
@@ -2528,8 +2528,8 @@ msgctxt "Gloom"
 msgid "Gloom"
 msgstr "어스름"
 
-#. Context: BarkLineDef._lineID
-#: game/maps/velmora/vale.scene.xml
+#. Context: Bark line
+#: game/definitions/velmora/velmora.barks.xml
 msgctxt "Go easy."
 msgid "Go easy."
 msgstr "살살 해."
@@ -3520,8 +3520,8 @@ msgid "Husk Charm"
 msgstr "껍질 부적"
 
 #. Context: Monster name
+#: game/definitions/velmora/velmora.barks.xml
 #: game/definitions/velmora/velmora.monsters.xml
-#: game/maps/velmora/vale.scene.xml
 msgctxt "Husk Soldier"
 msgid "Husk Soldier"
 msgstr "껍데기 병사"
@@ -3586,8 +3586,8 @@ msgctxt "I spent the whole evening at the fair, watching the lanterns with my ne
 msgid "I spent the whole evening at the fair, watching the lanterns with my neighbours."
 msgstr "나는 저녁 내내 장터에서 이웃들과 등불을 구경했소."
 
-#. Context: BarkLineDef._lineID
-#: game/maps/velmora/vale.scene.xml
+#. Context: Bark line
+#: game/definitions/velmora/velmora.barks.xml
 msgctxt "I'll hold them!"
 msgid "I'll hold them!"
 msgstr "내가 붙잡을게!"
@@ -3734,8 +3734,8 @@ msgctxt "It is too dark to see"
 msgid "It is too dark to see"
 msgstr "너무 어두워 보이지 않습니다"
 
-#. Context: BarkLineDef._lineID
-#: game/maps/velmora/vale.scene.xml
+#. Context: Bark line
+#: game/definitions/velmora/velmora.barks.xml
 msgctxt "It's open!"
 msgid "It's open!"
 msgstr "열렸어!"
@@ -4553,8 +4553,8 @@ msgctxt "Next day (Enter)"
 msgid "Next day (Enter)"
 msgstr "다음 날 (Enter)"
 
-#. Context: BarkLineDef._lineID
-#: game/maps/velmora/vale.scene.xml
+#. Context: Bark line
+#: game/definitions/velmora/velmora.barks.xml
 msgctxt "Nice catch."
 msgid "Nice catch."
 msgstr "잘 받았어."
@@ -4772,8 +4772,8 @@ msgctxt "Outlaw"
 msgid "Outlaw"
 msgstr "무법자"
 
-#. Context: BarkLineDef._lineID
-#: game/maps/velmora/vale.scene.xml
+#. Context: Bark line
+#: game/definitions/velmora/velmora.barks.xml
 msgctxt "Over here!"
 msgid "Over here!"
 msgstr "이쪽이다!"
@@ -6033,8 +6033,8 @@ msgctxt "Social"
 msgid "Social"
 msgstr "소셜"
 
-#. Context: BarkLineDef._lineID
-#: game/maps/velmora/vale.scene.xml
+#. Context: Bark line
+#: game/definitions/velmora/velmora.barks.xml
 msgctxt "Someone got hit."
 msgid "Someone got hit."
 msgstr "누가 당했어."
@@ -6680,8 +6680,8 @@ msgctxt "That means nothing to me."
 msgid "That means nothing to me."
 msgstr "그건 내겐 아무 뜻도 없소."
 
-#. Context: BarkLineDef._lineID
-#: game/maps/velmora/vale.scene.xml
+#. Context: Bark line
+#: game/definitions/velmora/velmora.barks.xml
 msgctxt "That was a bit much."
 msgid "That was a bit much."
 msgstr "그건 좀 심했어."
@@ -6980,8 +6980,8 @@ msgctxt "The witness gives nothing away."
 msgid "The witness gives nothing away."
 msgstr "증인은 아무 빈틈도 보이지 않는다."
 
-#. Context: BarkLineDef._lineID
-#: game/maps/velmora/vale.scene.xml
+#. Context: Bark line
+#: game/definitions/velmora/velmora.barks.xml
 msgctxt "There they are!"
 msgid "There they are!"
 msgstr "저기 있다!"

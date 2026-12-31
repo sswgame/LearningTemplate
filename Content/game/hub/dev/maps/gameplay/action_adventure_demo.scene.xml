@@ -22,22 +22,12 @@
 		<node id="3" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>
-					<CinematicActionDemoComponent _localID="8802144070180012001" _recipePath="guid:b1f1faca8fba4819a9a785236365cd03" _playerName="Hero" _companionName="Pal" _weaponName="Hatchet" _leverName="Lever" _workbenchName="Bench" _workbenchStation="Workbench" _barrelName="Barrel" _cameraName="GameCamera" _upgradeTime="1">
+					<CinematicActionDemoComponent _localID="8802144070180012001" _recipePath="guid:b1f1faca8fba4819a9a785236365cd03" _barkLines="guid:2c967a2f4adb46b5d9fe57247afb7dd9" _playerName="Hero" _companionName="Pal" _weaponName="Hatchet" _leverName="Lever" _workbenchName="Bench" _workbenchStation="Workbench" _barrelName="Barrel" _cameraName="GameCamera" _upgradeTime="1">
 						<_listSurfaceHaptic>
 							<CinematicSurfaceHaptic _surface="flesh" _effect="guid:cef00114765742e28d1503fcbdaf8e5a" />
 							<CinematicSurfaceHaptic _surface="metal" _effect="guid:ed02818e27644e26ac204462a6403172" />
 							<CinematicSurfaceHaptic _surface="wood" _effect="guid:147b415288bc4bfeb1dc93198579f059" />
 						</_listSurfaceHaptic>
-						<_listBarkLine>
-							<BarkLineDef _event="enemy_alert" _speaker="Enemy" _lineID="enemy_spotted" _priority="3" _cooldown="0.5" _length="0.2" />
-							<BarkLineDef _event="enemy_body" _speaker="Enemy" _lineID="enemy_found_body" _priority="3" _cooldown="0.5" _length="0.2" />
-							<BarkLineDef _event="finisher" _speaker="Companion" _lineID="companion_brutal" _priority="4" _cooldown="0.5" _length="0.2" />
-							<BarkLineDef _event="assist" _speaker="Companion" _lineID="companion_got_one" _priority="3" _cooldown="0.5" _length="0.2" />
-							<BarkLineDef _event="enraged" _speaker="Companion" _lineID="companion_easy" _priority="2" _cooldown="0.5" _length="0.2" />
-							<BarkLineDef _event="perfect_catch" _speaker="Companion" _lineID="companion_nice_catch" _priority="1" _cooldown="0.5" _length="0.2" />
-							<BarkLineDef _event="collectible" _speaker="Companion" _lineID="companion_shiny" _priority="1" _cooldown="0.5" _length="0.2" />
-							<BarkLineDef _event="puzzle_solved" _speaker="Companion" _lineID="companion_open" _priority="2" _cooldown="0.5" _length="0.2" />
-						</_listBarkLine>
 						<_listEnemyName>
 							<item>EnemyA</item>
 							<item>EnemyB</item>

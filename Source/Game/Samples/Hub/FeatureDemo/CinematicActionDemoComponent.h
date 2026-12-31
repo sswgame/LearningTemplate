@@ -108,8 +108,8 @@ namespace sw
         AssetRef<RecipeCatalog> _recipePath{};
         PROPERTY( Category = "Data", DisplayName = "Surface Haptics" )
         vector<CinematicSurfaceHaptic> _listSurfaceHaptic{};
-        PROPERTY( Category = "Data", DisplayName = "Bark Lines" )
-        vector<BarkLineDef> _listBarkLine{};
+        PROPERTY( Required, Category = "Data", DisplayName = "Bark Lines" )
+        AssetRef<BarkCatalog> _barkLines{};
         PROPERTY( Category = "Actors", DisplayName = "Player" )
         hashed_string _playerName{};
         PROPERTY( Category = "Actors", DisplayName = "Companion" )
@@ -205,6 +205,7 @@ namespace sw
         PROPERTY( NoSave )
         bool                         _bPuzzleOrdered{ false }; ///< NOLINT(sw-bool-flag): 개발 명령의 짝 클래스가 `PrivateField` 로 써서 주소가 필요하다
         BoundAssetRef<RecipeCatalog> _pRecipes;
+        BoundAssetRef<BarkCatalog>   _pBarkLines;
         // 아래 NoSave 칸은 `startGame` 이 다시 세우고 저장하지 않는다(`serializeGameState` 의 shortcut)
         PROPERTY( NoSave )
         vector<BoundAssetRef<HapticEffectDef>> _listHaptic; ///< `_listSurfaceHaptic` 와 같은 순서

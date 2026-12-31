@@ -44,7 +44,7 @@ namespace sw
         ItemStackList items;
         for ( int32 rollIndex = 0; rollIndex < rollCount; ++rollIndex )
         {
-            (void)lootCatalog.roll( tableID, random, items );
+            (void)lootCatalog.roll( tableID, nullptr, random, items );
         }
         vector<hashed_string> listItemID;
         items.getItemIDs( listItemID );
