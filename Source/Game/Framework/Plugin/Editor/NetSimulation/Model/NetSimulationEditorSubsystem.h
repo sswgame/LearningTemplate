@@ -5,6 +5,7 @@
  *          - 월드의 씬은 `NetSimulationEditorSubsystem::PreviewSceneSource` 가 빌려 준 미리보기 씬이다. 렌더는 씬마다 따로라 활성 씬과 섞이지 않는다.
  *          - 게임은 `NetSimulationGameRegistry` 에 올라온 것만 고른다(키트 세션을 구현한 게임만 — 게임 모듈은 활성 씬 하나를 가정한다).
  *          - 입력은 포커스된 월드 하나만 받는다(`NetSimulationHarness::setInputFocus`). 창이 클릭된 월드를 넘긴다.
+ *          - 월드는 게임 단계(`EditorGameStepRegistration`)에서 돈다. 탭은 그린 프레임의 시간만 요청한다 — 그리는 중에 월드를 돌리면 UI 갱신이 시뮬레이션만큼 길어진다.
  *          - 진행은 고정 스텝이다. 프레임 시간을 모아 스텝 간격마다 `step` 하고, 한 프레임에 `kMaxStepsPerFrame` 을 넘기지 않는다(중단점 뒤 몰아 돌지 않게).
  */
 #pragma once
@@ -72,8 +73,10 @@ namespace sw::editor
         /** @brief 돌고 있는 세션에 클라이언트 하나를 늦게 붙입니다(시작 설정의 회선 조건). 그 월드 번호이고, 돌지 않거나 `kMaxClients` 에 닿았거나 월드가 서지 못하면 그 이유입니다. */
         [[nodiscard]] expected<int32> addClient();
 
-        /** @brief 프레임 시간 @p frameSeconds 를 모아 고정 스텝을 진행합니다. 진행한 스텝 수를 돌려줍니다. */
-        uint32 update( float64 frameSeconds );
+        /** @brief 프레임 시간 @p frameTime 만큼의 진행을 요청합니다. 그 프레임의 게임 단계(`updateRequested`)가 합니다. 돌고 있지 않으면 버립니다. */
+        void requestUpdate( GameSeconds frameTime );
+        /** @brief 요청받은 시간을 모아 고정 스텝을 진행하고 요청을 비웁니다. 요청이 없으면 진행하지 않습니다(탭이 보이지 않는 프레임). 진행한 스텝 수를 돌려줍니다. */
+        uint32 updateRequested();
         /** @brief 입력을 받을 월드를 정합니다(0 = 서버, N = 클라이언트, −1 = 없음). */
         bool  setInputFocus( int32 worldIndex );
         int32 getInputFocus() const;
@@ -130,7 +133,8 @@ namespace sw::editor
         optional<NetSimulationPreviewFraming> _framing; ///< 시작한 게임 항목의 카메라 · 바닥(`NetSimulationGameEntry::_framing`). 월드 뷰포트를 만들 때 쓴다
         unique_ptr<NetSimulationHarness>      _pHarness;
         vector<WorldView>                     _listView;
-        FixedStepTimer                        _stepTimer;  ///< 프레임 시간 → 하니스 틱 간격의 고정 스텝
-        NetSimulationLinkConditions           _conditions; ///< 시작 설정의 회선 조건 — 늦게 붙는 클라이언트도 같은 회선이다
+        FixedStepTimer                        _stepTimer;     ///< 프레임 시간 → 하니스 틱 간격의 고정 스텝
+        GameSeconds                           _requestedTime; ///< 탭이 그린 프레임이 요청한 진행 시간. 게임 단계가 꺼낸다
+        NetSimulationLinkConditions           _conditions;    ///< 시작 설정의 회선 조건 — 늦게 붙는 클라이언트도 같은 회선이다
     };
 } // namespace sw::editor

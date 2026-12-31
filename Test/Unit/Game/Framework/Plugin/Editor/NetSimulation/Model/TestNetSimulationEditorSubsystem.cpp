@@ -36,7 +36,8 @@ SW_TEST_CASE( NetSimulationEditorSubsystemTest, IdleSessionAnswersEmpty )
 {
     NetSimulationEditorSubsystem session;
     SW_EXPECT_FALSE( session.isRunning() );
-    SW_EXPECT_EQUAL( uint32( 0 ), session.update( 1.0 ) );
+    session.requestUpdate( GameSeconds{ 1.0f } );
+    SW_EXPECT_EQUAL( uint32( 0 ), session.updateRequested() );
     SW_EXPECT_FALSE( session.setInputFocus( 1 ) );
     SW_EXPECT_EQUAL( -1, session.getInputFocus() );
     vector<int32> listWorldIndex{ 7 };
@@ -46,6 +47,40 @@ SW_TEST_CASE( NetSimulationEditorSubsystemTest, IdleSessionAnswersEmpty )
     SW_EXPECT_NULL( session.getHarness() );
     SW_EXPECT_EQUAL( 0, session.getViewportCount() );
     session.stop(); // 두 번 내려도 된다
+}
+
+/** @brief 탭은 그리는 동안 시간만 요청하고 월드는 게임 단계가 돌린다. 요청은 한 번만 쓰이고(탭이 보이지 않는 프레임은 진행하지 않는다) 멈추면 사라진다. */
+SW_TEST_CASE( NetSimulationEditorSubsystemTest, TheGameStepRunsOnlyWhatTheTabRequested )
+{
+    /** @brief 세션 없는 게임입니다 — 월드만 돈다. */
+    class WorldOnlyGame final : public INetSimulationGame
+    {
+    public:
+        unique_ptr<INetSimulationSession> createSession( NetSimulationWorld& /*world*/ ) override { return nullptr; }
+    };
+    const NetSimulationGameEntry entry{ "NetSimulationEditorSubsystemTest.WorldOnly", []() -> unique_ptr<INetSimulationGame>
+    { return make_unique<WorldOnlyGame>(); } };
+    const Subscription           registration = NetSimulationGameRegistry::subscribeEntry( &entry );
+    SW_REQUIRE_TRUE( registration.isActive() );
+
+    NetSimulationEditorSubsystem       session;
+    NetSimulationEditorSubsystem::Desc settings;
+    settings._gameName    = entry._name;
+    settings._clientCount = 1;
+    SW_REQUIRE_TRUE( session.start( settings ).has_value() );
+    const GameSeconds tickTime{ session.getHarness()->getTickInterval().toSecondsFloat32() };
+
+    session.requestUpdate( tickTime );
+    SW_EXPECT_EQUAL( uint32( 0 ), session.getHarness()->getTick() ); // 그리는 동안에는 월드가 돌지 않는다
+    SW_EXPECT_EQUAL( uint32( 1 ), session.updateRequested() );
+    SW_EXPECT_EQUAL( uint32( 1 ), session.getHarness()->getTick() );
+    SW_EXPECT_EQUAL( uint32( 0 ), session.updateRequested() ); // 요청이 없는 프레임
+    SW_EXPECT_EQUAL( uint32( 1 ), session.getHarness()->getTick() );
+
+    session.requestUpdate( tickTime );
+    session.stop();
+    SW_REQUIRE_TRUE( session.start( settings ).has_value() );
+    SW_EXPECT_EQUAL( uint32( 0 ), session.updateRequested() ); // 앞 판의 요청이 새 판을 진행시키지 않는다
 }
 
 SW_TEST_CASE( NetSimulationEditorSubsystemTest, StartRefusesWhatCannotRunAndLeavesNothing )

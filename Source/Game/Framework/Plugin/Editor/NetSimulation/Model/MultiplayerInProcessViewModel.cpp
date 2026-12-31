@@ -42,12 +42,6 @@ namespace sw::editor
         outState._maxClientCount                    = NetSimulationEditorSubsystem::kMaxClients;
         outState._bRunning                          = session.isRunning() ? SW_TRUE : SW_FALSE;
         outState._tick                              = session.isRunning() ? static_cast<uint64>( session.getHarness()->getTick() ) : 0;
-        outState._inputFocus                        = session.getInputFocus(); // 월드 목록은 탭이 진행 뒤에 `gatherWorlds` 로 한 번만 모은다(프레임마다 두 번 모으지 않는다)
-    }
-
-    void MultiplayerInProcessViewModel::gatherWorlds( State& outState ) const
-    {
-        const NetSimulationEditorSubsystem& session = getInProcessSession();
         outState._inputFocus                        = session.getInputFocus();
         session.collectWorldIndices( outState._listWorldIndex );
     }
@@ -72,9 +66,9 @@ namespace sw::editor
         getInProcessSession().stop();
     }
 
-    void MultiplayerInProcessViewModel::advance( float64 frameSeconds )
+    void MultiplayerInProcessViewModel::requestUpdate( GameSeconds frameTime )
     {
-        (void)getInProcessSession().update( frameSeconds );
+        getInProcessSession().requestUpdate( frameTime );
     }
 
     void MultiplayerInProcessViewModel::recordGameInputFocused()
