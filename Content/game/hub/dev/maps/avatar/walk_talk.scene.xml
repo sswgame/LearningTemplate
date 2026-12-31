@@ -15,7 +15,7 @@
 				<_listComponent>
 					<SceneComponent _localID="6811245390127734001" _localPosition="-6,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.8,0.6" _attachOwner="None" _attachComponent="#5e86679844949cf1" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
-					<WalkAndTalkComponent _localID="8823014470015530917" _path="3" _speed="4" _waitDistance="3" _lineSpacing="4" _speaker="안내원"><_listLine><item>따라오세요.</item><item>여기서부터는 어둡습니다.</item><item>문 앞에서 기다리죠.</item></_listLine></WalkAndTalkComponent>
+					<WalkAndTalkComponent _localID="8823014470015530917" _path="3" _speed="4" _waitDistance="3" _lineSpacing="4" _speaker="Guide"><_listLine><item>Follow me.</item><item>It gets dark from here.</item><item>I'll wait by the door.</item></_listLine></WalkAndTalkComponent>
 				</_listComponent>
 			</GameObject>
 		</node>
@@ -31,7 +31,7 @@
 				<_listComponent>
 					<SceneComponent _localID="6811245390127734001" _localPosition="-6,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.6,1.8,0.6" _attachOwner="None" _attachComponent="#5e86679844949cf1" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
-					<WalkAndTalkComponent _localID="8823014470015530917" _path="3" _listener="5" _speed="4" _waitDistance="3" _lineSpacing="4" _speaker="안내원"><_listLine><item>따라오세요.</item><item>여기서부터는 어둡습니다.</item><item>문 앞에서 기다리죠.</item></_listLine></WalkAndTalkComponent>
+					<WalkAndTalkComponent _localID="8823014470015530917" _path="3" _listener="5" _speed="4" _waitDistance="3" _lineSpacing="4" _speaker="Guide"><_listLine><item>Follow me.</item><item>It gets dark from here.</item><item>I'll wait by the door.</item></_listLine></WalkAndTalkComponent>
 				</_listComponent>
 			</GameObject>
 		</node>

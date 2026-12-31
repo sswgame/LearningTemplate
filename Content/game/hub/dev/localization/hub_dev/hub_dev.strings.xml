@@ -1,0 +1,97 @@
+<SourceStringTable culture="en">
+	<entries>
+		<entry key="All clear. All units returning." source="All clear. All units returning." context="Dispatch radio line">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+		<entry key="Don't leave your flashlight behind."
+		       source="Don't leave your flashlight behind."
+		       context="VoiceLogComponent._listLine">
+			<origins>
+				<item>dev/game/maps/interface/voice_log.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Follow me." source="Follow me." context="WalkAndTalkComponent._listLine">
+			<origins>
+				<item>dev/game/maps/avatar/walk_talk.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Guide" source="Guide" context="WalkAndTalkComponent._speaker">
+			<origins>
+				<item>dev/game/maps/avatar/walk_talk.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="I'll wait by the door." source="I'll wait by the door." context="WalkAndTalkComponent._listLine">
+			<origins>
+				<item>dev/game/maps/avatar/walk_talk.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Injury report received." source="Injury report received." context="Dispatch radio line">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+		<entry key="It gets dark from here." source="It gets dark from here." context="WalkAndTalkComponent._listLine">
+			<origins>
+				<item>dev/game/maps/avatar/walk_talk.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Radio" source="Radio" context="Dispatch radio speaker">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+		<entry key="Researcher's log" source="Researcher's log" context="VoiceLogComponent._speaker">
+			<origins>
+				<item>dev/game/maps/interface/voice_log.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="The ambulance has arrived at the scene."
+		       source="The ambulance has arrived at the scene."
+		       context="Dispatch radio line">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+		<entry key="The ambulance is heading back." source="The ambulance is heading back." context="Dispatch radio line">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+		<entry key="The ambulance is on its way." source="The ambulance is on its way." context="Dispatch radio line">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+		<entry key="The patrol has arrived at the scene."
+		       source="The patrol has arrived at the scene."
+		       context="Dispatch radio line">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+		<entry key="The patrol is on its way." source="The patrol is on its way." context="Dispatch radio line">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+		<entry key="The quarantine door opened by itself again."
+		       source="The quarantine door opened by itself again."
+		       context="VoiceLogComponent._listLine">
+			<origins>
+				<item>dev/game/maps/interface/voice_log.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="The road is blocked." source="The road is blocked." context="Dispatch radio line">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+		<entry key="Wanted suspect reported." source="Wanted suspect reported." context="Dispatch radio line">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+	</entries>
+</SourceStringTable>
