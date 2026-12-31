@@ -813,7 +813,7 @@ namespace sw
         pBatch->_request                      = std::move( request );
         _impl->collectJobs( *pBatch->_request._pPipeline, *pBatch );
 
-        TaskSubsystem* const pTasks     = engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? &engine::EngineScopeUtil::getSubsystem<TaskSubsystem>() : nullptr;
+        TaskSubsystem* const pTasks     = EngineThreadAccess::findTaskPool();
         const bool           bNoWorker  = pTasks == nullptr || pTasks->getWorkerCount() == 0;
         const bool           bFinishNow = bNoWorker || DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
         if ( bFinishNow )

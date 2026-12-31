@@ -137,7 +137,7 @@ namespace sw
          * @brief 프리미티브가 이 수 이상이면 전체 수집의 채우기를 잡으로 나눕니다.
          * @details 채우기는 프리미티브당 약 12ns 라 8000개가 직렬로 100µs 다. 잡 디스패치 바닥(약 50µs)과 같은
          *          자릿수라 지금은 병렬이 86µs 로 비기는 수준이다. 프리미티브당 일이 늘면(LOD 선택, 스키닝 바운드)
-         *          바로 이득이 나는 구조라 임계값만 두고 유지한다. 부분 수집(더티가 1/4 미만)은 일이 작으므로 직렬로 돈다.
+         *          바로 이득이 나는 구조라 임계값만 두고 유지한다. 부분 수집은 이 값을 보지 않고 더티 칸 채우기를 잰 비용으로 나눈다(`collectDirtyCandidatesInPlace`).
          */
         static constexpr uint32 kParallelCollectPrimitiveCount = 4096;
         /**
@@ -177,6 +177,7 @@ namespace sw
          *       원소당 일이 필드 몇 개 복사라서 디스패치와 대기 비용이 일 자체보다 훨씬 크다
          *       (400개 358µs → 1µs, 20,000개 219µs → 99µs). 다시 나누자고 제안하기 전에 이 측정값을 확인한다.
          *       수집과 전체 제자리 갱신은 임계값을 넘으면 병렬로 돈다(`kParallelCollectPrimitiveCount`, `refreshInstancesInPlace`).
+         *       부분 수집 · 더티 갱신 · 나누기 키와 정렬 · 강조 훑기도 병렬이고, 직렬로 남은 것은 순서가 결과를 정하는 반영과 배치 방출이다.
          *       스킨 팔레트 행 채우기는 워커가 이 함수의 나머지 일과 겹쳐 돌고, 돌아오기 전에 합류한다.
          */
         void populateFromScene( Scene* pScene, const float3& cameraPosition );
@@ -600,6 +601,15 @@ namespace sw
             uint8                 _bHighlightChanged{ SW_FALSE }; ///< 강조 값이 바뀐 칸이 있었다(배치 강조 비트를 다시 센다)
             GPUInstanceDirtyRange _arrRun[GPUInstanceDirtyRange::kMaxRunCount];
         };
+        /** @struct DirtyRefreshResult @brief 부분 제자리 갱신에서 더티 항목 하나가 낸 결과입니다. 워커가 제 칸에 쓰고 게임 스레드가 목록 순서로 접습니다(`refreshDirtyInstances`). */
+        struct DirtyRefreshResult
+        {
+            uint8 _bFailed{ SW_FALSE };           ///< 표와 발행본이 어긋났다(다시 나눈다)
+            uint8 _bChanged{ SW_FALSE };          ///< 인스턴스 값이 발행본과 다르다(올릴 칸)
+            uint8 _bHighlightChanged{ SW_FALSE }; ///< 강조 값이 바뀌었다(배치 강조 비트를 다시 센다)
+            uint8 _bSpinAdded{ SW_FALSE };        ///< 회전 시드가 생겼다
+            uint8 _bSpinRemoved{ SW_FALSE };      ///< 회전 시드가 없어졌다
+        };
         // 투명 꼬리를 자르는 위치(불투명 인스턴스 수 · 원소 항목 수)는 따로 들지 않는다. 경계는 스냅샷의 불투명 배치 수 하나이고
         // 나머지는 그 배치에서 끌어낸다(`GPUSceneSnapshot::getOpaqueInstanceCount`, `BatchElementTable::truncateToBatches`).
 
@@ -774,6 +784,10 @@ namespace sw
         [[nodiscard]] bool patchBatchMembership();
         /** @brief 불투명 후보의 나누기 키입니다(`rebuildPartitionTables` · `patchBatchMembership` 이 같은 규칙을 쓴다). 합치기 대표 맵을 채울 수 있어 게임 스레드 전용이다. */
         SortKey makeOpaqueSortKey( const DrawCandidate& candidate );
+        /** @brief 후보 하나만 읽어 구한 나누기 키입니다. 키의 머티리얼은 아직 후보의 것이다(대표는 `applyBatchKeyMaterial`). 후보마다 독립이라 워커에서 부른다. */
+        static SortKey makeCandidateSortKey( const DrawCandidate& candidate, bool bMergeAcrossMaterials );
+        /** @brief 합치기가 켜져 있으면 키의 머티리얼을 그 퍼뮤테이션의 대표로 바꿉니다(`batchKeyMaterial`). 대표는 처음 만난 머티리얼이라 칸 순서로, 게임 스레드에서만 부른다. */
+        void applyBatchKeyMaterial( SortKey& inoutKey );
         /** @brief 수집한 인스턴스를 배치로 묶습니다. */
         void populateBatches();
         /**
@@ -846,7 +860,10 @@ namespace sw
         [[nodiscard]] bool refreshAllInstancesParallel( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool bTransparentOrderChanged, bool& inoutbTooManyRuns );
         /** @brief 다시 방출한 투명 칸 중 발행본과 다른 칸을 더티 구간에 더합니다(구간 상한을 넘으면 @p inoutbTooManyRuns). */
         void appendTransparentTailRun( const vector<GPUInstance>& listPublishedInstance, bool& inoutbTooManyRuns );
-        /** @brief 부분 제자리 갱신입니다. 더티 프리미티브가 가리키는 인스턴스만 고치고 회전 인스턴스 수를 증감합니다. 매핑이 어긋나면 false 입니다. */
+        /**
+         * @brief 부분 제자리 갱신입니다. 더티 프리미티브가 가리키는 인스턴스만 고치고 회전 인스턴스 수를 증감합니다. 매핑이 어긋나면 false 입니다.
+         * @details 칸 쓰기는 항목마다 독립이라 비용이 크면 워커에 나뉜다. 회전 수 · 더티 구간은 목록 순서로 접으므로 직렬과 결과가 같다. 더티 목록에 같은 칸이 두 번 있으면 안 된다.
+         */
         [[nodiscard]] bool refreshDirtyInstances( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool& inoutbTooManyRuns, const GPUBatchMemberFlag* pSkipFlag = nullptr );
         /** @brief 마지막 발행본에서 칸 @p candidateIndex 가 불투명 배치에 실렸으면 true 입니다. */
         bool isInOpaqueBatch( uint32 candidateIndex ) const;
@@ -956,13 +973,13 @@ namespace sw
 
         /**
          * @brief 불투명 배치마다 그 인스턴스의 강조 방식 비트를 셉니다(`GPUMeshBatch::_highlightStyleMask`). LOD 단계 배치는 머리의 값을 받는다(컬링이 그 단계로 그룹의 인스턴스를 그린다).
-         * @param listOrderSlot 그리는 차례 → 인스턴스 칸(`_instanceOrder`)입니다.
-         * @param outListMask   배치마다의 비트입니다(길이 = 배치 수).
+         * @details 강조한 칸을 워커들이 나눠 찾고, 그 칸의 배치 번호(`GPUInstance::_meshBatchIndex`)에 비트를 더한다. 인스턴스가 하나의 배치에 몰려 있어도 나뉜다.
+         * @param listInstance 칸 순 인스턴스입니다. 배치 번호가 불투명 배치 수 이상인 칸(구멍 · 투명)은 세지 않는다.
+         * @param outListMask  배치마다의 비트입니다(길이 = 배치 수).
          * @return 모든 배치 비트의 합(`GPUSceneSnapshot::_highlightStyleMask`)입니다.
          */
         FUNCTION( TestCallable )
-        static uint8 computeBatchHighlightMasks( vector_reference<const GPUMeshBatch> listOpaqueBatch, const vector<uint32>& listOrderSlot, const vector<GPUInstance>& listInstance,
-                                                 vector<uint8>& outListMask );
+        static uint8 computeBatchHighlightMasks( vector_reference<const GPUMeshBatch> listOpaqueBatch, const vector<GPUInstance>& listInstance, vector<uint8>& outListMask );
 
     private:
         /** @brief 기준 스냅샷입니다. 매 프레임 `exportCPUSnapshot` 이 복사해 내보냅니다. 퍼뮤테이션 테이블과 머티리얼 그룹은 여기서 계속 자랍니다. */
@@ -1013,6 +1030,7 @@ namespace sw
          * @details 레지스트리에서 받을 때는 렌더 상태가 바뀐 것만 들어 있고(다시 모은다), 부분 수집이 끝나면 `_listTransformDirtyPrimitive` 를
          *          뒤에 이어 붙인다. 채우기와 제자리 갱신은 둘을 구분하지 않는다.
          */
+        PROPERTY( NoSave )
         vector<uint32> _listDirtyPrimitive;
         /**
          * @brief 이번 프레임에 월드 행렬만 바뀐 프리미티브의 레지스트리 인덱스입니다(`PrimitiveRegistry::markTransformDirty`).
@@ -1065,8 +1083,9 @@ namespace sw
         vector<uint32> _listMaterialPendingSlot;
         /** @brief 지난 빌드의 머티리얼 대기 칸입니다(이번 빌드가 더티에 더한다). */
         vector<uint32> _listMaterialRetrySlot;
-        /** @brief 부분 수집이 프리미티브 하나를 채워 볼 임시 후보입니다. 프레임마다 할당하지 않습니다. */
-        DrawCandidate _candidateProbe;
+        /** @brief 부분 수집이 더티 칸마다 새로 채운 후보와 그 결과입니다(더티 목록과 나란하다). 늘기만 하고, 소유권은 쓴 빌드 안에서 게임 스레드가 놓습니다. */
+        vector<DrawCandidate>       _listCandidateProbe;
+        vector<CandidateFillResult> _listProbeFill;
 
         PROPERTY( NoSave )
         vector<DrawCandidate> _listScratchCandidate;
@@ -1075,6 +1094,7 @@ namespace sw
         vector<GPUInstance>   _listScratchRaw;
 
         vector<SortEntry> _listScratchOpaqueEntry;
+        vector<SortEntry> _listScratchMergeEntry; ///< 정렬의 합치기가 번갈아 쓰는 작업 배열(`TaskSubsystem::parallelSort`)
         /// @brief 정렬된 불투명 항목의 후보 인덱스만 뽑은 배열입니다. `emitBatch` 가 투명 쪽과 같은 형태로 받습니다.
         PROPERTY( NoSave )
         vector<uint32> _listScratchOpaqueIndex;
@@ -1086,6 +1106,7 @@ namespace sw
         /// @brief 주 투명 배치마다 첫 인스턴스의 키입니다(`fillMainBatchHeadKeys` — 입자 자리 정하기).
         vector<GPUTransparentSortKey> _listScratchBatchHeadKey;
         vector<InstanceRefreshChunk>  _listRefreshChunk;
+        vector<DirtyRefreshResult>    _listRefreshResult; ///< 더티 목록과 나란한 결과 칸(`refreshDirtyInstances`)
 
         /**
          * @brief 인스턴스 배열 링입니다. 되복사 없는 발행과 낡은 슬롯 따라잡기는 `GPUInstanceRing` 이 맡습니다.

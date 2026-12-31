@@ -47,7 +47,7 @@ namespace sw
 
     /**
      * @struct AnimationLODState
-     * @brief LOD 판정의 결과 한 벌입니다. `AnimationSubsystem` 이 게임 스레드에서 쓰고, 클라이언트(유닛 · 스프라이트 애니메이터)가 다음 평가에서 읽습니다.
+     * @brief LOD 판정의 결과 한 벌입니다. `AnimationSubsystem` 이 평가 앞에 정하고, 클라이언트(유닛 · 스프라이트 애니메이터)가 다음 평가에서 읽습니다.
      */
     struct SW_API AnimationLODState
     {
@@ -174,8 +174,8 @@ namespace sw
      * @class IAnimationLODClient
      * @brief LOD 판정을 받는 대상(스켈레탈 유닛, 스프라이트 애니메이터)입니다. `AnimationSubsystem::LODBudget::registerClient` 로 등록합니다.
      * @details 리플렉션 컴포넌트는 기반 클래스 하나만 두므로 컴포넌트가 이 인터페이스를 구현한 작은 객체를 하나 가진다(`SkeletalMeshComponent::LODClient`).
-     *          판정은 평가 앞에 한 번 하고, 읽기 함수(`applyAnimationLOD` 를 뺀 것)는 워커가 클라이언트끼리 함께 부르므로 읽기만 해야 한다(트랜스폼은 판정 앞에 풀어 둔다).
-     *          결과는 게임 스레드에서 `applyAnimationLOD` 로 받는다.
+     *          판정은 평가 앞에 한 번 하고, 모든 함수를 워커가 클라이언트끼리 함께 부른다. 읽기 함수는 읽기만 하고(트랜스폼은 판정 앞에 풀어 둔다),
+     *          결과를 받는 `applyAnimationLOD` 는 제 상태만 쓴다. 등록 · 해제나 다른 오브젝트를 건드리는 반응은 받은 상태를 읽는 게임 스레드 단계에 둔다.
      */
     class SW_API IAnimationLODClient
     {
@@ -206,7 +206,7 @@ namespace sw
         virtual uint32 getSignificanceFramePeriod() const { return 1; }
         /** @brief 화면 밖에서도 그림자가 화면에 드리워질 수 있는 것(불투명 메시)이면 true 입니다. 그 유닛은 보이는 것으로 칩니다. */
         virtual bool isShadowCaster() const { return false; }
-        /** @brief 이번 프레임의 판정을 받습니다(게임 스레드). */
+        /** @brief 이번 프레임의 판정을 받습니다(워커). 제 상태에만 씁니다. */
         virtual void applyAnimationLOD( const AnimationLODState& state ) = 0;
     };
 } // namespace sw

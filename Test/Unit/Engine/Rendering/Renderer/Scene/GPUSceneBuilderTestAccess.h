@@ -40,6 +40,7 @@ namespace sw
         static constexpr const utf8* kPublishInstances        = "publishInstances";
         static constexpr const utf8* kMembershipEnter         = "_listMembershipEnter";
         static constexpr const utf8* kMembershipLeave         = "_listMembershipLeave";
+        static constexpr const utf8* kDirtyPrimitive          = "_listDirtyPrimitive";
         static constexpr const utf8* kHighlightStale          = "_bBatchHighlightStale";
         static constexpr const utf8* kPublishPalettes         = "publish"; ///< `GPUSkinPaletteCollector`
 
@@ -49,10 +50,11 @@ namespace sw
         /**
          * @brief 메시 · 머티리얼 하나를 쓰는 후보를 칸마다 싣고 한 빌드를 돌립니다.
          * @param bPatch 참이면 @p listEnter · @p listLeave 를 드나든 칸으로 알려 구성원 고치기를 해 봅니다.
+         * @param listDirty 값이 바뀐 칸입니다(드나든 칸이 섞여 있어도 된다). 구성원 고치기가 이 칸들을 제자리에서 갱신합니다.
          * @return 발행 직전에 배치 강조 비트를 다시 세야 했으면 true 입니다.
          */
         static bool populateSlots( GPUSceneBuilder& builder, const shared_ptr<Mesh>& pMesh, const shared_ptr<Material>& pMaterial, const vector<uint32>& listSlot, bool bPatch,
-                                   const vector<uint32>& listEnter = {}, const vector<uint32>& listLeave = {} )
+                                   const vector<uint32>& listEnter = {}, const vector<uint32>& listLeave = {}, const vector<uint32>& listDirty = {} )
         {
             auto& candidates          = test::ReflectedFieldRead::edit<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField );
             auto& primitiveCandidates = test::ReflectedFieldRead::edit<vector<uint32>>( builder, kPrimitiveToCandidate );
@@ -74,6 +76,7 @@ namespace sw
             }
             test::ReflectedFieldRead::edit<vector<uint32>>( builder, kMembershipEnter ) = listEnter;
             test::ReflectedFieldRead::edit<vector<uint32>>( builder, kMembershipLeave ) = listLeave;
+            test::ReflectedFieldRead::edit<vector<uint32>>( builder, kDirtyPrimitive )  = listDirty;
             test::ReflectedMethod<void( bool, bool )>::call( builder, kFillPayloads, false, bPatch );
             test::ReflectedMethod<void( const float3&, bool, bool, bool )>::call( builder, kRebuildBatches, float3{}, false, bPatch, bPatch );
             const bool bHighlightStale = test::ReflectedFieldRead::edit<uint8>( builder, kHighlightStale ) != SW_FALSE;
@@ -205,6 +208,6 @@ namespace sw
             outUploadedFlags = uploaded._instanceFlags;
             return before.hasSameBatchKey( after ) && before != after;
         }
-        static uint8 computeBatchHighlightMasks( vector_reference<const GPUMeshBatch> listOpaqueBatch, const vector<uint32>& listOrderSlot, const vector<GPUInstance>& listInstance, vector<uint8>& outMasks ) { return test::ReflectedMethod<uint8( vector_reference<const GPUMeshBatch>, const vector<uint32>&, const vector<GPUInstance>&, vector<uint8>& )>::callStatic<GPUSceneBuilder>( kComputeBatchHighlightMasks, listOpaqueBatch, listOrderSlot, listInstance, outMasks ); }
+        static uint8 computeBatchHighlightMasks( vector_reference<const GPUMeshBatch> listOpaqueBatch, const vector<GPUInstance>& listInstance, vector<uint8>& outMasks ) { return test::ReflectedMethod<uint8( vector_reference<const GPUMeshBatch>, const vector<GPUInstance>&, vector<uint8>& )>::callStatic<GPUSceneBuilder>( kComputeBatchHighlightMasks, listOpaqueBatch, listInstance, outMasks ); }
     };
 } // namespace sw

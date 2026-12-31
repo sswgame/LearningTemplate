@@ -23,5 +23,7 @@ namespace sw
             SW_EXPECT_TRUE( pool.initialize( 4u ) );
             TaskSubsystem::parallelFor( &pool, count, ParallelSchedule::serialBelow( 0 ), body );
         }
+        /** @brief 병렬 for 를 부른 스레드에서 한 구간으로 돌립니다. 엔진 서브시스템이 붙은 실행에서는 훅 없는 쪽도 나뉠 수 있어, 견줄 직렬 결과는 이 훅으로 낸다. */
+        static void runSerially( TaskSubsystem* /*pTasks*/, uint32 count, const ParallelSchedule& /*schedule*/, const ParallelBlockDelegate& body ) { body( 0, count ); }
     };
 } // namespace sw

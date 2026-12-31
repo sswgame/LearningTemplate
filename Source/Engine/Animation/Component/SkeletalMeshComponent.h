@@ -235,8 +235,14 @@ namespace sw
         uint32 getOwnSkinSlot() const { return _skinSlot.get(); }
         /** @brief 자기 칸의 정체성(번호 + 세대)입니다. 팔레트가 싣는다 — 같은 프레임에 놓고 다시 받은 번호를 스킨 결과의 지난 벌이 옛 주인과 가른다. */
         AnimationSkinAllocationKey getOwnSkinSlotKey() const { return _skinSlot.getKey(); }
-        /** @brief 묶음, 혼자 평가, VAT 를 정합니다(게임 스레드, `AnimationSubsystem` 이 시간 단계 뒤에 부릅니다). */
-        void updateCrowdMembership( AnimationCrowd& crowd );
+        /** @brief 가입 판정이 쓰는 값(배속 · 나눌 포즈 · 클립 소유권)을 읽습니다. 자기 유닛만 읽으므로 유닛끼리 워커에서 함께 부릅니다(시간 단계 뒤). */
+        AnimationCrowdShareInput readCrowdShareInput() const;
+        /**
+         * @brief 묶음, 혼자 평가, VAT 를 정합니다(게임 스레드, `AnimationSubsystem` 이 시간 단계 뒤에 부릅니다).
+         * @details 묶음 표와 참조 수를 고치고 메시를 갈아 끼우며, 따르는 유닛은 리더가 이번 프레임에 든 묶음을 읽는다. 그래서 성분 순서의 직렬이다.
+         * @param input 같은 프레임에 이 유닛이 낸 `readCrowdShareInput` 의 답입니다.
+         */
+        void updateCrowdMembership( AnimationCrowd& crowd, const AnimationCrowdShareInput& input );
         /** @brief 이 유닛의 포즈를 읽는 유닛(리더, 부착 의존)이 있는지 정합니다(`AnimationSubsystem` 이 성분을 만들 때 부릅니다). */
         void setHasAnimationDependents( bool bHasDependents ) { _bHasDependents = bHasDependents ? SW_TRUE : SW_FALSE; }
         bool hasAnimationDependents() const { return _bHasDependents == SW_TRUE; }
@@ -249,6 +255,8 @@ namespace sw
          *          작업의 `isAnimationActive` 도 워커에서 부르므로 주인의 상태를 읽기만 해야 한다.
          */
         [[nodiscard]] bool beginAnimationFrame( float32 deltaSeconds, uint64 frameIndex, uint64 updateFrame );
+        /** @brief 준비 훅(`AnimationPhaseTaskTable::_prepare`)을 이은 작업이 있으면 true 입니다(워커가 묻는다). 거짓이면 `prepareAnimationTasks` 가 할 일이 없습니다. */
+        bool hasPrepareTask() const;
         /** @brief 작업들의 `prepareAnimationFrame` 을 등록 순서로 부릅니다(게임 스레드 — 다른 오브젝트를 읽는 스냅샷 자리). */
         void prepareAnimationTasks();
         /** @brief 동기 그룹에 든 플레이어(`AnimationPhaseTaskTable::_syncPlayer`)를 내는 작업이 있으면 true 입니다(시간 단계를 돌린 워커가 이어서 묻는다 — 주인은 읽기만). */
@@ -364,7 +372,7 @@ namespace sw
          */
         void refreshDrawnSkinSlot();
         /** @brief 군중 상태(묶음 · 혼자 · VAT)를 정합니다. `updateCrowdMembership` 이 부르고 칸 변화를 알린다. */
-        void updateCrowdState( AnimationCrowd& crowd );
+        void updateCrowdState( AnimationCrowd& crowd, const AnimationCrowdShareInput& input );
         /** @brief 작업 하나를 등록 순서의 끝에 넣고 구독을 냅니다(`registerAnimationPhaseTask`). */
         [[nodiscard]] Subscription addAnimationPhaseTask( const AnimationPhaseTaskTable& table, void* pOwner );
         /** @brief 등록 번호 @p registrationID 의 작업을 뗍니다. 그 작업의 해제 훅을 부릅니다(작업 구독이 풀릴 때). */

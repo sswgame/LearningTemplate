@@ -1083,7 +1083,7 @@ namespace sw
     void SceneNavigationSubsystem::launchPathRequests()
     {
         // 한 갱신의 경로 일은 설정의 상한까지다 — 몰린 요청이 한 프레임을 붙들지 않고 다음 갱신으로 넘어간다(요청 순서는 그대로).
-        _pathQueue.launch( "NavPathQuery", engine::EngineScopeUtil::isEveryEngineSubsystemBound() ? &engine::EngineScopeUtil::getSubsystem<TaskSubsystem>() : nullptr, getSettings()._maxPathRequestsPerUpdate );
+        _pathQueue.launch( "NavPathQuery", EngineThreadAccess::findTaskPool(), getSettings()._maxPathRequestsPerUpdate );
     }
 
     NavMeshWriteAccess SceneNavigationSubsystem::completeNavMeshReads()

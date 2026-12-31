@@ -170,12 +170,12 @@ namespace sw
          */
         AnimationPhaseSlot<void, void, const SkeletalMeshComponent&> _capture{};
         /**
-         * @brief 이번 프레임 포즈를 군중 묶음과 나눌 수 있으면 요청을 채우고 true 를 반환합니다(시간 단계 뒤, 게임 스레드). `withSharedPose` 로만 잇습니다.
+         * @brief 이번 프레임 포즈를 군중 묶음과 나눌 수 있으면 요청을 채우고 true 를 반환합니다(시간 단계 뒤, 유닛끼리 워커에서 — 자기 유닛만 읽는다). `withSharedPose` 로만 잇습니다.
          * @details 나눌 수 있는 경우는 반복 클립 하나를 블렌드나 레이어, 시퀀서 덮어쓰기 없이 재생 중일 때다. 칸이 비면 나눌 수 없음이다(IK 같은 후처리 작업은 유닛마다 다르다).
          *          유닛은 포즈를 쓰는 작업(`AnimationPoseAccess::Writes`)이 하나뿐일 때 그 작업에만 묻는다. 읽기 작업에는 묻지 않는다.
          */
         DescribeSharedPoseSlot _describeSharedPose{};
-        /** @brief 요청한 클립의 소유권입니다(묶음이 보관하게). 모르는 클립이면 nullptr 입니다. `withSharedPose` 로만 잇습니다. */
+        /** @brief 요청한 클립의 소유권입니다(묶음이 보관하게. `_describeSharedPose` 를 부른 워커가 이어서 부른다). 모르는 클립이면 nullptr 입니다. `withSharedPose` 로만 잇습니다. */
         FindSharedPoseClipSlot _findSharedPoseClip{};
         /** @brief 유닛이 사라지거나 작업이 해제됐을 때 부릅니다. 보관하던 유닛 포인터를 놓습니다. */
         AnimationPhaseSlot<void, void, SkeletalMeshComponent&> _meshDetached{};

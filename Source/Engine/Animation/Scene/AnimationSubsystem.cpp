@@ -58,11 +58,15 @@ namespace sw
             static constexpr AnimationPhase kArrPosePhase[kPosePhaseCount]{ AnimationPhase::BasePose, AnimationPhase::Attachment, AnimationPhase::PostProcess, AnimationPhase::SkinPalette };
 
             /**
-             * @brief 등록된 유닛마다 `beginAnimationFrame` 을 돌리는 잡입니다. 유닛은 자기 칸만 쓰므로 순서가 없고, 일하는지(`_pActive`)를 자기 칸 번호에 적는다.
+             * @brief 등록된 유닛마다 `beginAnimationFrame` 을 돌리는 잡입니다. 유닛은 자기 칸만 쓰므로 순서가 없고, 일하는지와 직렬 순회가 물을 것(아래 비트)을 자기 칸 번호에 적는다.
              *        압축(결정적 순서)은 게임 스레드가 한다. 워커는 포인터만 받습니다.
              */
             struct BeginJob
             {
+                static constexpr uint8 kActive        = 1u << 0u; ///< 이번 프레임에 일한다
+                static constexpr uint8 kPrepareNeeded = 1u << 1u; ///< 게임 스레드 준비 훅이 있다
+                static constexpr uint8 kCrowdInUse    = 1u << 2u; ///< 군중을 켰거나 쓰는 중이다
+
                 SkeletalMeshComponent* const* _ppSkeletalMesh{ nullptr };
                 uint8*                        _pActive{ nullptr };
                 const SceneTimeClocks*        _pClocks{ nullptr };
@@ -76,16 +80,17 @@ namespace sw
                     {
                         SkeletalMeshComponent* pSkeletalMesh = _ppSkeletalMesh[index];
                         const uint16           clock         = pSkeletalMesh->getOwner().getTimeClock();
+                        _pActive[index]                      = 0;
                         if ( _pClocks->isSteppedOut( clock ) )
-                        {
-                            _pActive[index] = SW_FALSE;
                             continue;
-                        }
                         // 프레임 번호는 그 유닛의 시계가 든 걸음만 센다 — 끊기면 포즈 이력을 버리고, 갱신 주기의 차례가 걸음마다 같다.
                         const uint64  extra   = _pClocks->getExtraStepCount( clock );
                         const uint64  skipped = _pClocks->getExtraStepTotal() - extra;
                         const float32 seconds = _pClocks->computeStepDelta( clock, GameSeconds{ _deltaSeconds } ).count();
-                        _pActive[index]       = pSkeletalMesh->beginAnimationFrame( seconds, _frameIndex - skipped, _updateFrame + extra ) ? SW_TRUE : SW_FALSE;
+                        if ( pSkeletalMesh->beginAnimationFrame( seconds, _frameIndex - skipped, _updateFrame + extra ) == false )
+                            continue;
+                        const bool bCrowdInUse = pSkeletalMesh->shouldShareCrowdPose() || pSkeletalMesh->getCrowdMode() != AnimationCrowdMode::Own;
+                        _pActive[index]        = static_cast<uint8>( kActive | ( pSkeletalMesh->hasPrepareTask() ? kPrepareNeeded : 0u ) | ( bCrowdInUse ? kCrowdInUse : 0u ) );
                     }
                 }
             };
@@ -193,6 +198,29 @@ namespace sw
                             state._boneLODLevel = static_cast<uint8>( MathUtil::min( *meshLODIndex, boneMaskCount ) );
                     }
                 }
+            };
+
+            /** @brief 예산까지 정한 LOD 상태를 클라이언트마다 넘기는 잡입니다. 읽는 것은 상태 배열이고 쓰는 것은 클라이언트 자신의 상태뿐이다(`IAnimationLODClient::applyAnimationLOD` 의 약속). */
+            struct LODApplyJob
+            {
+                IAnimationLODClient* const* _ppClient{ nullptr };
+                const AnimationLODState*    _pState{ nullptr };
+
+                void runRange( uint32 start, uint32 end ) const
+                {
+                    for ( uint32 clientIndex = start; clientIndex < end; ++clientIndex )
+                    {
+                        _ppClient[clientIndex]->applyAnimationLOD( _pState[clientIndex] );
+                    }
+                }
+            };
+
+            /** @brief 일하는 유닛마다 군중 가입 판정이 쓸 값을 제 칸에 읽어 두는 잡입니다. 읽는 것은 그 유닛과 그 애니메이터 · 주인의 시계이고 공유 쓰기는 없다(클립 소유권의 참조 수만 원자로 오른다). */
+            struct CrowdReadJob
+            {
+                SkeletalMeshComponent* const* _ppSkeletalMesh{ nullptr };
+
+                void operator()( uint32 index, AnimationCrowdShareInput& outInput ) const { outInput = _ppSkeletalMesh[index]->readCrowdShareInput(); }
             };
 
             /**
@@ -510,7 +538,6 @@ namespace sw
             if ( _bApplied == SW_TRUE )
             {
                 const AnimationLODState fullState{};
-                // 적용 훅이 등록 · 해제를 불러도 안전하도록 `forEach` 로 돈다(해제된 클라이언트는 건너뛴다).
                 _lodClientList.forEach( [&fullState]( uint32, IAnimationLODClient* pClient )
                 { pClient->applyAnimationLOD( fullState ); } );
             }
@@ -528,7 +555,7 @@ namespace sw
         // 판정은 워커가 월드 경계를 읽는다. 더티한 채로 두면 `getWorldMatrix` 가 부모 사슬의 캐시를 그 자리에서 쓰므로(병렬 틱 밖) 먼저 한 번에 푼다.
         if ( manager.hasDirtySceneTransforms() )
             manager.flushSceneTransforms();
-        // 판정 단계는 훅 없이 읽기만 하므로 접힌 목록을 한 번 잡아 쓴다. 적용 훅(등록 · 해제를 부를 수 있음)은 아래에서 `forEach` 로 부른다.
+        // 판정도 적용도 목록을 바꾸지 않으므로(`IAnimationLODClient` 의 약속) 접힌 목록을 한 번 잡아 쓴다.
         const vector<IAnimationLODClient*>& listLODClient = _lodClientList.getItems();
         const size_t                        clientCount   = listLODClient.size();
         _listScratchState.resize( clientCount );
@@ -548,6 +575,7 @@ namespace sw
             job._shadowSweep    = pSun->getLightDirection() * reach;
         }
         EngineThreadAccess::parallelFor( static_cast<uint32>( clientCount ), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSubsystemInternal::LODEvaluateJob::runRange, &job ) );
+        // 예산은 직렬이다. 배분은 덜 중요한 것부터 전체 합이 예산에 들 때까지 늘려 앞 결정이 뒤를 정하고, 순번은 앞 칸에 보이는 것이 몇인지에 달렸다. 이어진 상태 배열만 읽는다(클라이언트를 건드리지 않는다).
         // 예산은 보이는 것만 센다 — 화면 밖은 포즈를 만들지 않거나(0), 판정 캐릭터(`AlwaysTickPoseAndRefreshBones`)라 예산에 밀리면 안 된다. 순번은 클라이언트 순서다.
         _listScratchBudgetItem.clear();
         for ( const AnimationLODState& state : _listScratchState )
@@ -562,7 +590,7 @@ namespace sw
                                                                              settings._meshCostMicroseconds, settings._budget,
                                                                              settings._maxUpdateRateDivisor );
         size_t budgetIndex              = 0;
-        // 예산을 칸마다 풀어 두는 단계 — 훅이 없으니 목록이 그대로다. 예산 순번은 여기서만 센다(아래 순회가 해제된 칸을 건너뛰어도 어긋나지 않게).
+        // 예산을 칸마다 풀어 두는 단계다. 예산 순번은 여기서만 센다(아래 적용은 임의의 구간 순서로 돈다).
         for ( size_t clientIndex = 0; clientIndex < clientCount; ++clientIndex )
         {
             AnimationLODState& state = _listScratchState[clientIndex];
@@ -577,10 +605,11 @@ namespace sw
                 state._nodeFade = Duration::zero();
             }
         }
-        // 적용 단계 — 훅이 등록 · 해제를 불러도 안전하도록 `forEach` 로 돈다. 위치는 위 판정과 같고(접지 않는다), 해제된 칸은 건너뛴다.
-        // 위 `listLODClient` 참조는 여기서 쓰지 않는다 — 훅이 더하면 저장소가 다시 잡힌다.
-        _lodClientList.forEach( [this]( uint32 clientIndex, IAnimationLODClient* pClient )
-        { pClient->applyAnimationLOD( _listScratchState[clientIndex] ); } );
+        // 적용 단계 — 클라이언트마다 흩어진 객체에 상태 하나를 쓴다(캐시 미스가 비용의 거의 전부다). 유닛끼리 독립이라 워커가 나눠 쓴다.
+        AnimationSubsystemInternal::LODApplyJob applyJob{};
+        applyJob._ppClient = listLODClient.data();
+        applyJob._pState   = std::as_const( _listScratchState ).data();
+        EngineThreadAccess::parallelFor( static_cast<uint32>( clientCount ), ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSubsystemInternal::LODApplyJob::runRange, &applyJob ) );
     }
 
     void AnimationSubsystem::GroupSync::synchronize( const vector<SkeletalMeshComponent*>& listActive )
@@ -724,6 +753,7 @@ namespace sw
         , _listScratchIndex{}
         , _listScratchActive{}
         , _listScratchFinish{}
+        , _listScratchCrowdInput{}
         , _pBoneLODMaskCache{ make_unique<SkeletonBoneLODMaskCache>() }
         , _componentBuilder{}
         , _listScratchEdge{}
@@ -762,12 +792,22 @@ namespace sw
         const vector<SkeletalMeshComponent*>& listActive = _componentActive.getSkeletalMeshes();
         SW_PROFILE_SCOPE( "GT.Animation.crowd" );
         _crowd.setSettings( AnimationCrowdSettings::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() ) );
-        // 묶음 · 사본 · VAT 를 정한다(게임 스레드 — 메시를 갈아 끼운다). 나눈 유닛은 이번 프레임 포즈 단계를 돌지 않는다.
-        for ( SkeletalMeshComponent* pSkeletalMesh : listActive )
+        // 유닛마다 독립인 읽기(배속 · 나눌 포즈 · 클립 소유권)는 워커가 먼저 칸에 담는다.
+        _listScratchCrowdInput.resize( listActive.size() );
+        const AnimationSubsystemInternal::CrowdReadJob readJob{ listActive.data() };
+        EngineThreadAccess::parallelFor( span<AnimationCrowdShareInput>( _listScratchCrowdInput ), ParallelSchedule::byCost(), readJob );
+        // 묶음 · 사본 · VAT 를 정한다. 묶음 표와 참조 수를 고치고 메시를 갈아 끼우며(게임 스레드) 처음 온 유닛이 묶음을 만드므로 직렬이다. 나눈 유닛은 이번 프레임 포즈 단계를 돌지 않는다.
+        for ( size_t slot = 0; slot < listActive.size(); ++slot )
         {
-            if ( pSkeletalMesh->shouldShareCrowdPose() || pSkeletalMesh->getCrowdMode() != AnimationCrowdMode::Own )
-                pSkeletalMesh->updateCrowdMembership( _crowd );
-            ++_arrCrowdModeCount[static_cast<uint32>( pSkeletalMesh->getCrowdMode() )];
+            AnimationCrowdShareInput& input = _listScratchCrowdInput[slot];
+            if ( input._bInCrowd == SW_FALSE )
+            {
+                ++_arrCrowdModeCount[static_cast<uint32>( AnimationCrowdMode::Own )];
+                continue;
+            }
+            listActive[slot]->updateCrowdMembership( _crowd, input );
+            ++_arrCrowdModeCount[static_cast<uint32>( listActive[slot]->getCrowdMode() )];
+            input = AnimationCrowdShareInput{}; // 클립의 소유권을 게임 스레드에서 놓는다 — 남기면 쓰지 않는 클립이 다음 프레임까지 살고 워커가 마지막 참조를 놓는다
         }
         _crowd.evaluateBuckets();
         SW_PROFILE_COUNT( "GT.Animation.crowdSharedMeshes", getCrowdModeCount( AnimationCrowdMode::Shared ) );
@@ -957,16 +997,19 @@ namespace sw
         job._frameIndex     = _frameIndex;
         job._updateFrame    = _updateFrame;
         EngineThreadAccess::parallelFor( slotCount, ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSubsystemInternal::BeginJob::runRange, &job ) );
-        // 압축과 작업 준비(게임 스레드 전용 — 다른 오브젝트를 읽는다)는 성분 순서로 직렬이다. 뒤 순회가 할 일이 있는지도 여기서 함께 모은다.
+        // 직렬로 남는 것은 압축(담는 차례가 곧 평가 순서다)과 준비 훅(게임 스레드 전용 — 다른 오브젝트의 변환 · 물리 질의를 읽고, 위 유닛이 먼저다)뿐이다.
+        // 유닛에 물을 것은 위 워커가 비트로 적어 두었으므로 준비 훅이 없는 유닛(외형 부품)은 건드리지 않는다.
         for ( uint32 componentIndex = 0; componentIndex < componentCount; ++componentIndex )
         {
             for ( uint32 slot = _componentAll.getComponentStart( componentIndex ); slot < _componentAll.getComponentEnd( componentIndex ); ++slot )
             {
-                if ( _listScratchActive[slot] == SW_FALSE )
+                const uint8 beginBits = _listScratchActive[slot];
+                if ( beginBits == 0 )
                     continue;
                 SkeletalMeshComponent* pSkeletalMesh = _componentAll.getSkeletalMeshes()[slot];
-                pSkeletalMesh->prepareAnimationTasks();
-                if ( pSkeletalMesh->shouldShareCrowdPose() || pSkeletalMesh->getCrowdMode() != AnimationCrowdMode::Own )
+                if ( ( beginBits & AnimationSubsystemInternal::BeginJob::kPrepareNeeded ) != 0 )
+                    pSkeletalMesh->prepareAnimationTasks();
+                if ( ( beginBits & AnimationSubsystemInternal::BeginJob::kCrowdInUse ) != 0 )
                     _bCrowdInUse = SW_TRUE;
                 _componentActive.appendMesh( pSkeletalMesh );
             }

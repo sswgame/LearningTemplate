@@ -29,6 +29,7 @@
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Task/ParallelForTestUtil.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUSceneBuilderTestAccess.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUTestBatch.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
@@ -103,6 +104,98 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, MembershipPatchMatchesFreshBuild )
     previous = Access::capture( builder );
     (void)Access::populateSlots( builder, pMesh, material, listFirst, false );
     SW_EXPECT_TRUE( Access::isOrderPublishedOver( previous, Access::capture( builder ) ) );
+}
+
+/**
+ * @brief [GPUSceneBuilderPartitionTest] 나누기 키와 정렬을 워커에 나눠도 불투명 차례가 직렬과 같다
+ * @details 절차 메시라 에셋 해시가 모두 같아 "처음 쓴 칸" 순위가 가른다. 칸 수는 정렬 구간(512) 여럿에 걸치고 나누어떨어지지 않는다.
+ *          변이: 순위 매기기를 워커로 옮기거나 합치기가 짝 없는 끝 구간을 빠뜨리면 차례가 갈린다.
+ */
+SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelPartitionMatchesSerial )
+{
+    constexpr uint32         kSlotCount = 3001;
+    vector<shared_ptr<Mesh>> listMesh;
+    for ( uint32 index = 0; index < 7u; ++index )
+    {
+        listMesh.push_back( Mesh::create( MeshCPUAccess::Keep ) );
+    }
+    vector<shared_ptr<Mesh>> listMeshPerSlot;
+    for ( uint32 slot = 0; slot < kSlotCount; ++slot )
+    {
+        listMeshPerSlot.push_back( listMesh[( slot * 5u + slot / 11u ) % 7u] );
+    }
+
+    GPUSceneBuilder serialBuilder;
+    GPUSceneBuilder parallelBuilder;
+    vector<uint32>  listSerial;
+    vector<uint32>  listParallel;
+    {
+        const ScopedParallelForWrapper wrapper{ &ParallelForTestUtil::runSerially };
+        listSerial = GPUSceneBuilderTestAccess::partitionOpaque( serialBuilder, listMeshPerSlot );
+    }
+    {
+        const ScopedParallelForWrapper wrapper{ &ParallelForTestUtil::runOnWorkers };
+        listParallel = GPUSceneBuilderTestAccess::partitionOpaque( parallelBuilder, listMeshPerSlot );
+    }
+    SW_REQUIRE_EQUAL( static_cast<size_t>( kSlotCount ), listSerial.size() );
+    SW_EXPECT_TRUE( listParallel == listSerial );
+}
+
+/**
+ * @brief [GPUSceneBuilderPartitionTest] 거의 모든 칸이 바뀌면서 구성원이 드나든 프레임에 더티 칸을 워커에 나눠 갱신해도 직렬 · 새로 지은 것과 같다
+ * @details 바뀐 칸 사이에 그대로인 칸을 둬 더티 구간이 여럿이다. 변이: 결과를 워커가 끝난 차례로 접으면 구간이 갈리고, 드나든 칸을 건너뛰지 않으면 빠진 칸이 되살아난다.
+ */
+SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParallelDirtyRefreshMatchesSerial )
+{
+    using Access                           = GPUSceneBuilderTestAccess;
+    constexpr uint32           kSlotCount  = 3000;
+    constexpr uint32           kLeaveSlot  = 700;
+    constexpr uint32           kStableStep = 97; // 이 간격의 칸은 값이 그대로다
+    const shared_ptr<Mesh>     pMesh       = Mesh::create( MeshCPUAccess::Keep );
+    const shared_ptr<Material> material    = Material::create();
+    const uint32               outline     = GPUInstanceHighlight::pack( InstanceHighlight{
+        InstanceHighlightStyle::Outline, float3{ 1.0f, 0.5f, 0.0f }
+    } );
+    const uint32               sense       = GPUInstanceHighlight::pack( InstanceHighlight{
+        InstanceHighlightStyle::Sense, float3{ 0.0f, 0.5f, 1.0f }
+    } );
+
+    const vector<uint32> listBefore( kSlotCount, outline );
+    vector<uint32>       listAfter = listBefore;
+    vector<uint32>       listDirty;
+    for ( uint32 slot = 0; slot < kSlotCount; ++slot )
+    {
+        if ( slot % kStableStep != 0u )
+            listAfter[slot] = sense;
+        listDirty.push_back( slot ); // 그대로인 칸도 더티로 온다(신호가 왔다고 값이 달라진 것은 아니다)
+    }
+    listAfter[kLeaveSlot] = Access::kAbsent;
+    listAfter.push_back( sense );
+    listDirty.push_back( kSlotCount );
+
+    GPUSceneBuilder serialBuilder;
+    GPUSceneBuilder parallelBuilder;
+    Access::populateSlots( serialBuilder, pMesh, material, listBefore, false );
+    Access::populateSlots( parallelBuilder, pMesh, material, listBefore, false );
+    {
+        const ScopedParallelForWrapper wrapper{ &ParallelForTestUtil::runSerially };
+        Access::populateSlots( serialBuilder, pMesh, material, listAfter, true, vector<uint32>{ kSlotCount }, vector<uint32>{ kLeaveSlot }, listDirty );
+    }
+    {
+        const ScopedParallelForWrapper wrapper{ &ParallelForTestUtil::runOnWorkers };
+        Access::populateSlots( parallelBuilder, pMesh, material, listAfter, true, vector<uint32>{ kSlotCount }, vector<uint32>{ kLeaveSlot }, listDirty );
+    }
+
+    SW_EXPECT_TRUE( Access::isPartialUpload( serialBuilder ) );
+    SW_EXPECT_TRUE( Access::isPartialUpload( parallelBuilder ) );
+    SW_EXPECT_TRUE( Access::isSameAsFreshBuild( serialBuilder, pMesh, material, listAfter ) );
+    SW_EXPECT_TRUE( Access::isSameAsFreshBuild( parallelBuilder, pMesh, material, listAfter ) );
+    const GPUSceneSnapshot serial   = Access::capture( serialBuilder );
+    const GPUSceneSnapshot parallel = Access::capture( parallelBuilder );
+    SW_EXPECT_EQUAL( serial._spinInstanceCount, parallel._spinInstanceCount );
+    SW_EXPECT_TRUE( serial._listDirtyInstanceRange.size() > 1u );
+    SW_REQUIRE_EQUAL( serial._listDirtyInstanceRange.size(), parallel._listDirtyInstanceRange.size() );
+    SW_EXPECT_EQUAL( 0, Memory::compare( serial._listDirtyInstanceRange.data(), parallel._listDirtyInstanceRange.data(), serial._listDirtyInstanceRange.size() * sizeof( GPUInstanceDirtyRange ) ) );
 }
 
 /**
