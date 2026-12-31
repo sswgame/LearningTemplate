@@ -711,6 +711,63 @@ SW_TEST_CASE( AppearanceSocketPartTest, PartFollowsBodyMeshMovedUnderPrimary )
 }
 
 /**
+ * @brief [AppearanceSocketPartTest] 몸 소켓에 붙은 부품이 없는 캐릭터는 포즈가 바뀌어도 게임 스레드 마무리가 없고, 소켓 자리는 마무리 없이 이번 포즈를 읽는다
+ * @details 변이: 포즈가 바뀌었는지만 보면(예전 모양) 맨손인 마을 사람 200 명이 프레임마다 직렬 마무리를 돈다. 워커의 캡처가 포즈를 넘기지 않으면 소켓이 옛 자리에 남는다.
+ */
+SW_TEST_CASE( AppearanceSocketPartTest, CharacterWithoutSocketPartNeedsNoFinish )
+{
+    using Util = AppearanceReplayKeyTestUtil;
+    SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" ); // 몸 부품이 없는 차림이다(소켓과 부품만 본다)
+    const test::ScopedScratchDomain domain;
+    const utf8* const               pPartPrefab = R"(<Prefab formatVersion="0" name="Sword"><GameObject _schemaVersion="0" _name="Sword" _bActive="true"><_listComponent>)"
+                                                  R"(<SceneComponent _localID="7001"/></_listComponent></GameObject></Prefab>)";
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sword.prefab.xml" ), pPartPrefab ).has_value() );
+    const string partID = test::ScopedScratchDomain::makeID( "sword.prefab.xml" ).str();
+
+    ItemCatalog        catalog;
+    AppearanceDatabase database;
+    Util::loadKnight( catalog, database, partID, partID, "", R"(<SocketOverride name="Grip" parent="root" offset="0 0 1"/>)" );
+
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &database ) );
+    const game::ScopedGameScope scoped{ scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/appearancebarehand.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    GameObjectManager& manager = *pScene->getObjectManager();
+
+    GameObject* const             pKnight     = manager.createGameObject( hashed_string( "Knight" ) );
+    SkeletalMeshComponent* const  pUnit       = pKnight->addComponent<SkeletalMeshComponent>();
+    CharacterAppearanceComponent* pAppearance = pKnight->addComponent<CharacterAppearanceComponent>();
+    SW_REQUIRE_TRUE( pUnit != nullptr && pAppearance != nullptr );
+    pAppearance->setPreset( hashed_string( "Knight" ) );
+    if ( manager.hasBegunPlay() == false )
+        manager.beginPlay();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    pUnit->applyExternalPose(); // 새 포즈 — 모델 공간 번호가 오른다
+    pUnit->captureAnimationResult();
+    SW_EXPECT_TRUE( pUnit->isFinishNeeded() ); // 칼 · 방패를 들었다
+    pUnit->finishAnimationFrame();
+
+    pAppearance->setSlotItem( hashed_string( "MainHand" ) );
+    pAppearance->setSlotItem( hashed_string( "OffHand" ) );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_REQUIRE_FALSE( pAppearance->findPartObject( hashed_string( "Blade" ) ).isValid() );
+    BoneTransform root{};
+    root._translation = float3{ 2.0f, 0.0f, 0.0f };
+    pUnit->getLocalPose().setBoneTransform( 0, root );
+    pUnit->applyExternalPose();
+    pUnit->captureAnimationResult();
+    SW_EXPECT_FALSE( pUnit->isFinishNeeded() );
+    float4x4 grip;
+    SW_REQUIRE_TRUE( pAppearance->tryGetSocketWorldTransform( hashed_string( "Grip" ), grip ) );
+    SW_EXPECT_NEAR( 2.0f, grip.getTranslation()._x, 1e-5f );
+    SW_EXPECT_NEAR( 1.0f, grip.getTranslation()._z, 1e-5f );
+    manager.endPlay();
+}
+
+/**
  * @brief [AppearanceSocketPartTest] 같은 차림을 다시 요청하면 조립하지 않고, 입력(슬롯 · 보임)이나 지난 산출물(부품 오브젝트 · 소켓에 붙은 자리)이 바뀌었으면 조립한다
  * @details load/appearance_churn 200 명에서 교체 프레임의 조립 200 번 가운데 50 번이 같은 차림이었고 모두 조립 전체를 다시 치렀다.
  */

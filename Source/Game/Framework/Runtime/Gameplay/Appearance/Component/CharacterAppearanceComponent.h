@@ -648,12 +648,19 @@ namespace sw
          *        소켓도 비율도 그대로다.
          */
         bool isPhaseTaskRequestingFrame() const { return false; }
-        /** @brief 소켓 작업의 캡처 훅입니다(워커). 마무리 `refreshSocketTransforms` 가 떠 둔 것을 씁니다. */
-        void captureSocketPose( const SkeletalMeshComponent& body ) { _socketPose.capture( body ); }
+        /**
+         * @brief 소켓 작업의 캡처 훅입니다(워커). 몸 소켓에 붙은 부품이 있으면 마무리 `refreshSocketTransforms` 가 떠 둔 것을 씁니다.
+         * @details 붙은 부품이 없으면 게임 스레드가 할 일이 없어 여기서 바로 지난 포즈로 삼는다. 그 캐릭터의 `tryGetSocketWorldTransform` 은 마무리 콜백에서 이번 프레임의 포즈를 읽는다.
+         */
+        void captureSocketPose( const SkeletalMeshComponent& body );
+        /** @brief 몸 유닛의 소켓에 붙은 부품이 하나라도 있으면 true 입니다. */
+        bool hasBodySocketPart() const;
+        /** @brief 포즈가 바뀌었거나(`SocketPose::isStale`), 몸 메시가 주 컴포넌트와 따로라(몸만 움직여도 부품 자리가 바뀐다) 소켓 자리를 다시 잡아야 하면 true 입니다. */
+        bool isSocketPlacementStale( const SkeletalMeshComponent& body ) const;
         /**
          * @brief 마무리(`refreshSocketTransforms`)가 할 일이 있으면 true 입니다(워커, 캡처 뒤 — `AnimationPhaseTaskTable::_finishNeeded`).
-         *        포즈가 바뀌었거나(`SocketPose::isStale`), 몸 메시가 주 컴포넌트와 따로일 때(몸만 움직여도 부품 자리가 바뀐다)입니다.
-         *        몸 메시가 주 컴포넌트이고 본이 그대로인 캐릭터는 직렬 마무리 순회에서 빠진다.
+         *        몸 소켓에 붙은 부품이 있고 그 자리를 다시 잡아야 할 때(`isSocketPlacementStale`)입니다.
+         *        맨손인 캐릭터, 몸 메시가 주 컴포넌트이고 본이 그대로인 캐릭터는 직렬 마무리 순회에서 빠진다.
          */
         bool isSocketRefreshNeeded( const SkeletalMeshComponent& body ) const;
         /** @brief 첫 차림(`isAwaitingFirstOutfit`)이나 합친 메시(`isAwaitingMergedMesh`)를 기다리는 동안 거짓입니다 — 몸 유닛이 그때까지 그리지 않는다. */

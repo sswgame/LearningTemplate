@@ -32,6 +32,7 @@
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
 #include <algorithm>
+#include <functional>
 #include <limits>
 
 namespace sw
@@ -64,7 +65,7 @@ namespace sw
             struct BeginJob
             {
                 static constexpr uint8 kActive        = 1u << 0u; ///< 이번 프레임에 일한다
-                static constexpr uint8 kPrepareNeeded = 1u << 1u; ///< 게임 스레드 준비 훅이 있다
+                static constexpr uint8 kPrepareNeeded = 1u << 1u; ///< 게임 스레드 준비 훅이 할 일이 있다
                 static constexpr uint8 kCrowdInUse    = 1u << 2u; ///< 군중을 켰거나 쓰는 중이다
 
                 SkeletalMeshComponent* const* _ppSkeletalMesh{ nullptr };
@@ -90,7 +91,7 @@ namespace sw
                         if ( pSkeletalMesh->beginAnimationFrame( seconds, _frameIndex - skipped, _updateFrame + extra ) == false )
                             continue;
                         const bool bCrowdInUse = pSkeletalMesh->shouldShareCrowdPose() || pSkeletalMesh->getCrowdMode() != AnimationCrowdMode::Own;
-                        _pActive[index]        = static_cast<uint8>( kActive | ( pSkeletalMesh->hasPrepareTask() ? kPrepareNeeded : 0u ) | ( bCrowdInUse ? kCrowdInUse : 0u ) );
+                        _pActive[index]        = static_cast<uint8>( kActive | ( pSkeletalMesh->isPrepareNeeded() ? kPrepareNeeded : 0u ) | ( bCrowdInUse ? kCrowdInUse : 0u ) );
                     }
                 }
             };
@@ -225,7 +226,7 @@ namespace sw
                 }
             };
 
-            /** @brief 일하는 유닛마다 군중 가입 판정이 쓸 값을 제 칸에 읽어 두는 잡입니다. 읽는 것은 그 유닛과 그 애니메이터 · 주인의 시계이고 공유 쓰기는 없다(클립 소유권의 참조 수만 원자로 오른다). */
+            /** @brief 일하는 유닛마다 군중 가입 판정이 쓸 값을 제 칸에 읽어 두는 잡입니다. 읽는 것은 그 유닛과 그 애니메이터 · 주인의 시계이고 공유 쓰기는 없다(묶음을 옮기는 유닛만 클립 소유권의 참조 수를 원자로 올린다). */
             struct CrowdReadJob
             {
                 SkeletalMeshComponent* const* _ppSkeletalMesh{ nullptr };
@@ -247,6 +248,21 @@ namespace sw
                 atomic<uint32>*                               _pPoseBoneCount{ nullptr }; ///< 그 유닛들이 푼 본 수
                 uint8*                                        _pFinishNeeded{ nullptr };  ///< 일하는 유닛 칸마다 마무리할 일이 있는지(제 칸만 쓴다 — 게임 스레드의 마무리 순회가 읽는다)
 
+                /** @brief 유닛 하나의 포즈 단계 넷을 차례로 돌립니다. 재는 중이면 단계마다 걸린 시간을 @p inoutPhaseTime 에 더합니다(경계의 시계 한 번이 앞 단계의 끝이자 뒤 단계의 시작이다). */
+                void runPhases( SkeletalMeshComponent& skeletalMesh, int64 ( &inoutPhaseTime )[kPosePhaseCount] ) const
+                {
+                    MonotonicNanoseconds phaseStart = _bTiming ? MonotonicClock::now() : MonotonicNanoseconds{};
+                    for ( uint32 phaseIndex = 0; phaseIndex < kPosePhaseCount; ++phaseIndex )
+                    {
+                        skeletalMesh.runAnimationPhase( kArrPosePhase[phaseIndex] );
+                        if ( _bTiming == false )
+                            continue;
+                        const MonotonicNanoseconds phaseEnd = MonotonicClock::now();
+                        inoutPhaseTime[phaseIndex] += ( phaseEnd - phaseStart ).toNanoseconds();
+                        phaseStart = phaseEnd;
+                    }
+                }
+
                 void runRange( uint32 start, uint32 end ) const
                 {
                     int64  arrPhaseTime[kPosePhaseCount]{};
@@ -258,24 +274,15 @@ namespace sw
                         for ( uint32 skeletalMeshSlot = _pComponent->getComponentStart( componentIndex ); skeletalMeshSlot < skeletalMeshEnd; ++skeletalMeshSlot )
                         {
                             SkeletalMeshComponent* pSkeletalMesh = _pComponent->getSkeletalMeshes()[skeletalMeshSlot];
-                            if ( pSkeletalMesh->isPoseNeededThisFrame() )
+                            const bool             bPoseNeeded   = pSkeletalMesh->isPoseNeededThisFrame();
+                            if ( bPoseNeeded )
                             {
                                 ++poseMeshCount;
                                 poseBoneCount += pSkeletalMesh->getEvaluatedBoneCount();
                             }
-                            for ( uint32 phaseIndex = 0; phaseIndex < kPosePhaseCount; ++phaseIndex )
-                            {
-                                if ( _bTiming )
-                                {
-                                    const MonotonicNanoseconds phaseStart = MonotonicClock::now();
-                                    pSkeletalMesh->runAnimationPhase( kArrPosePhase[phaseIndex] );
-                                    arrPhaseTime[phaseIndex] += ( MonotonicClock::now() - phaseStart ).toNanoseconds();
-                                }
-                                else
-                                {
-                                    pSkeletalMesh->runAnimationPhase( kArrPosePhase[phaseIndex] );
-                                }
-                            }
+                            // 포즈도 보간도 없는 유닛(화면 밖 · 군중 묶음 · 주기가 아닌 프레임)은 네 단계가 모두 빈손이다. 시계도 읽지 않는다.
+                            if ( bPoseNeeded || pSkeletalMesh->isPoseInterpolatedThisFrame() )
+                                runPhases( *pSkeletalMesh, arrPhaseTime );
                             pSkeletalMesh->captureAnimationResult();
                             _pFinishNeeded[skeletalMeshSlot] = pSkeletalMesh->isFinishNeeded() ? SW_TRUE : SW_FALSE;
                         }
@@ -761,6 +768,7 @@ namespace sw
         , _componentScratchRebuilt{}
         , _listScratchMesh{}
         , _listScratchIndex{}
+        , _listScratchChanged{}
         , _listScratchActive{}
         , _listScratchFinish{}
         , _listScratchCrowdInput{}
@@ -896,7 +904,9 @@ namespace sw
             _uniqueChangedMesh.insert( pUpstream );
         }
 
-        // 바뀐 유닛이 없는 성분은 그대로 옮기고, 있는 성분의 남은 유닛은 다시 짓는다.
+        // 바뀐 유닛이 없는 성분은 그대로 옮기고, 있는 성분의 남은 유닛은 다시 짓는다. 모든 유닛을 훑으므로 유닛마다 해시로 묻지 않고 짧은 정렬 목록과 견준다.
+        _listScratchChanged.assign( _uniqueChangedMesh.begin(), _uniqueChangedMesh.end() );
+        VectorUtil::sort( _listScratchChanged, std::less<const SkeletalMeshComponent*>{} );
         _componentScratchKept.clear();
         _listScratchIndex.clear();
         const uint32 componentCount = _componentAll.getComponentCount();
@@ -908,11 +918,11 @@ namespace sw
             for ( uint32 slot = start; slot < end && bAffected == false; ++slot )
             {
                 const SkeletalMeshComponent* pKey = _componentAll.getSkeletalMeshes()[slot];
-                bAffected                         = ContainerUtil::contains( _uniqueChangedMesh, pKey );
+                bAffected                         = std::binary_search( _listScratchChanged.begin(), _listScratchChanged.end(), pKey, std::less<const SkeletalMeshComponent*>{} );
             }
             if ( bAffected == false )
             {
-                _componentScratchKept.appendComponent( _componentAll, componentIndex );
+                _componentScratchKept.appendComponents( _componentAll, componentIndex, componentIndex + 1 );
                 continue;
             }
             for ( uint32 slot = start; slot < end; ++slot )
@@ -970,7 +980,7 @@ namespace sw
 
     void AnimationSubsystem::mergeComponents()
     {
-        // 두 목록 모두 성분의 가장 앞선 등록 위치 순이라 한 번의 병합이면 된다
+        // 두 목록 모두 성분의 가장 앞선 등록 위치 순이다. 다시 지은 성분은 몇 개뿐이므로 그 자리만 이분 탐색으로 찾고, 사이의 남긴 성분은 등록 위치를 묻지 않고 구간째 옮긴다.
         const uint32 keptCount    = _componentScratchKept.getComponentCount();
         const uint32 rebuiltCount = _componentScratchRebuilt.getComponentCount();
         uint32       keptIndex    = 0;
@@ -978,16 +988,21 @@ namespace sw
         for ( uint32 rebuiltIndex = 0; rebuiltIndex < rebuiltCount; ++rebuiltIndex )
         {
             const uint32 rebuiltFirst = AnimationSubsystemInternal::computeFirstRegistrationIndex( _componentScratchRebuilt, rebuiltIndex, _skeletalMeshList );
-            while ( keptIndex < keptCount && AnimationSubsystemInternal::computeFirstRegistrationIndex( _componentScratchKept, keptIndex, _skeletalMeshList ) < rebuiltFirst )
+            uint32       low          = keptIndex;
+            uint32       high         = keptCount;
+            while ( low < high )
             {
-                _componentAll.appendComponent( _componentScratchKept, keptIndex++ );
+                const uint32 middle = low + ( high - low ) / 2;
+                if ( AnimationSubsystemInternal::computeFirstRegistrationIndex( _componentScratchKept, middle, _skeletalMeshList ) < rebuiltFirst )
+                    low = middle + 1;
+                else
+                    high = middle;
             }
-            _componentAll.appendComponent( _componentScratchRebuilt, rebuiltIndex );
+            _componentAll.appendComponents( _componentScratchKept, keptIndex, low );
+            _componentAll.appendComponents( _componentScratchRebuilt, rebuiltIndex, rebuiltIndex + 1 );
+            keptIndex = low;
         }
-        while ( keptIndex < keptCount )
-        {
-            _componentAll.appendComponent( _componentScratchKept, keptIndex++ );
-        }
+        _componentAll.appendComponents( _componentScratchKept, keptIndex, keptCount );
     }
 
     void AnimationSubsystem::collectActiveMeshes( float32 deltaSeconds )
@@ -1008,7 +1023,7 @@ namespace sw
         job._updateFrame    = _updateFrame;
         EngineThreadAccess::parallelFor( slotCount, ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSubsystemInternal::BeginJob::runRange, &job ) );
         // 직렬로 남는 것은 압축(담는 차례가 곧 평가 순서다)과 준비 훅(게임 스레드 전용 — 다른 오브젝트의 변환 · 물리 질의를 읽고, 위 유닛이 먼저다)뿐이다.
-        // 유닛에 물을 것은 위 워커가 비트로 적어 두었으므로 준비 훅이 없는 유닛(외형 부품)은 건드리지 않는다.
+        // 유닛에 물을 것은 위 워커가 비트로 적어 두었으므로 준비할 것이 없는 유닛(외형 부품, 클립이 그대로인 애니메이터)은 건드리지 않는다.
         for ( uint32 componentIndex = 0; componentIndex < componentCount; ++componentIndex )
         {
             for ( uint32 slot = _componentAll.getComponentStart( componentIndex ); slot < _componentAll.getComponentEnd( componentIndex ); ++slot )

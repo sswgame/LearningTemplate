@@ -498,9 +498,11 @@ namespace sw
         AnimationPoseAccess getPoseAccess() const { return AnimationPoseAccess::Writes; }
         void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
         void                prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
-        AnimationPlayer*    findSyncPlayer( hashed_string& outGroupName, float32& outWeight );
-        void                captureAnimationResult( const SkeletalMeshComponent& skeletalMesh );
-        void                finishAnimationFrame( SkeletalMeshComponent& skeletalMesh );
+        /** @brief 준비가 할 일(다시 읽힌 클립 받기)이 있으면 true 입니다(워커 — `AnimationPhaseTaskTable::_prepareNeeded`). */
+        bool             isPrepareNeeded() const;
+        AnimationPlayer* findSyncPlayer( hashed_string& outGroupName, float32& outWeight );
+        void             captureAnimationResult( const SkeletalMeshComponent& skeletalMesh );
+        void             finishAnimationFrame( SkeletalMeshComponent& skeletalMesh );
         /** @brief 마무리가 할 일(알림 보내기 · 루트 모션 적용)이 있으면 true 입니다(워커 — `AnimationPhaseTaskTable::_finishNeeded`). 받는 쪽도 루트 모션도 없는 애니메이터는 직렬 마무리 순회에서 빠진다. */
         bool                            isFinishNeeded( const SkeletalMeshComponent& skeletalMesh ) const;
         void                            onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh );
