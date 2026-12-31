@@ -1966,6 +1966,7 @@ namespace sw
         if ( _device == nullptr || pollDeviceLost() )
             return entry;
 
+        SW_PROFILE_SCOPE( "RT.CommandList.create" ); // 풀에 없어 새로 만든다 — 씬 전환 뒤 조각 · 뷰 수가 뛴 프레임의 끊김을 다른 원인과 가른다(기록하는 스레드의 합)
         // HRESULT 를 여기서 남긴다. 부르는 쪽은 "생성 실패" 한 줄만 남기므로 원인(메모리 부족인지 디바이스 제거인지)은 여기서만 보인다.
         // 위 확인 뒤에 제거됐으면 실패는 손실의 결과다. pollDeviceLost 가 손실을 한 입구(reportDeviceLost)로 알리고 여기서는 남기지 않는다.
         const HRESULT allocHr = _device->CreateCommandAllocator( type, IID_PPV_ARGS( entry._allocator.GetAddressOf() ) );

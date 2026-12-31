@@ -255,17 +255,31 @@ namespace sw
             struct RecordTaskRun
             {
                 const vector<TaskDelegate>& _listRecord;
+                const TaskDelegate&         _callerJob; ///< 부른 스레드만 할 수 있는 일(묶이지 않았으면 없다)
                 thread::id                  _callerThreadID;
-                MonotonicNanoseconds        _callerEnd; ///< 부른 스레드가 제 일감을 끝낸 때 — 부른 스레드만 쓰고 읽는다
+                MonotonicNanoseconds        _callerEnd;                 ///< 부른 스레드가 제 일감을 끝낸 때 — 부른 스레드만 쓰고 읽는다
+                uint32                      _callerSlotCount{ 0 };      ///< 앞에 비워 둔 번호 수. 부른 스레드는 대개 0 번부터 집으므로, 제 일을 하는 동안 기록 일감을 쥐고 있지 않게 한다
+                uint8                       _bCallerJobDone{ SW_TRUE }; ///< 부른 스레드만 쓰고 읽는다
+
+                void runCallerJob()
+                {
+                    if ( _bCallerJobDone != SW_FALSE )
+                        return;
+                    _bCallerJobDone = SW_TRUE;
+                    _callerJob();
+                }
 
                 void runRange( uint32 start, uint32 end )
                 {
-                    for ( uint32 recordIndex = start; recordIndex < end; ++recordIndex )
+                    const bool bCaller = ThreadUtil::getCurrentThreadID() == _callerThreadID;
+                    if ( bCaller )
+                        runCallerJob();
+                    for ( uint32 slotIndex = MathUtil::max( start, _callerSlotCount ); slotIndex < end; ++slotIndex )
                     {
                         SW_PROFILE_SCOPE( "RT.Graph.recordTask" ); // 여러 스레드의 합. 안쪽 `RT.Pass.execute` 와의 차이가 리스트 열기 · 닫기와 배리어다
-                        _listRecord[recordIndex]();
+                        _listRecord[slotIndex - _callerSlotCount]();
                     }
-                    if ( ThreadUtil::getCurrentThreadID() == _callerThreadID )
+                    if ( bCaller )
                         _callerEnd = MonotonicClock::now();
                 }
             };
@@ -274,12 +288,36 @@ namespace sw
 
     struct RenderGraph::ParallelScratch
     {
+        /**
+         * @brief 패스 하나의 몸통 기록 시간을 잰 값입니다 — 마지막 두 번 가운데 작은 쪽을 쓴다.
+         * @details 한 프레임만 튄 값(드라이버의 첫 생성 · 스레드가 멈춤)을 그대로 쓰면 다음 프레임이 조각을 스레드 수만큼 늘리고, 그 수의 할당기 · 리스트를 뒤 프레임들이 새로 만든다.
+         *          정말 무거워진 패스는 한 프레임 늦게 나뉜다.
+         */
+        struct RecordCost
+        {
+            optional<Duration> _last{};
+            optional<Duration> _beforeLast{};
+
+            void add( const Duration& cost )
+            {
+                _beforeLast = _last;
+                _last       = cost;
+            }
+            /** @brief 아직 재지 않았으면 0 이다 — 처음 도는 실행은 이어 기록하며 잰다. */
+            Duration estimate() const
+            {
+                if ( _last.has_value() == false )
+                    return Duration::zero();
+                return _beforeLast.has_value() && *_beforeLast < *_last ? *_beforeLast : *_last;
+            }
+        };
+
         /** @brief 이번 실행의 패스 하나입니다(고른 계획을 실행 차례로 편 것). 몸통이 묶이지 않은 패스도 배리어는 내므로 함께 든다. */
         struct PassEntry
         {
             const Node*                              _pNode{ nullptr };
             const vector<RenderGraphResourceAccess>* _pListAccess{ nullptr }; ///< 이번 계획의 접근
-            optional<Duration>*                      _pRecordCost{ nullptr }; ///< 지난 기록 시간 칸(`_listNodeRecordCost`) — 기록 중에는 이 패스를 기록하는 스레드만 쓴다
+            RecordCost*                              _pRecordCost{ nullptr }; ///< 지난 기록 시간 칸(`_listNodeRecordCost`) — 기록 중에는 이 패스를 기록하는 스레드만 쓴다
             uint32                                   _level{ 0 };             ///< 계획의 레벨 번호 — 같은 레벨의 배리어는 한 번에 낸다
         };
 
@@ -323,14 +361,11 @@ namespace sw
         vector<size_t>       _listScratchChunkFirstEntry; ///< 견주는 중인 조각들
         /// @brief 조각의 저장소입니다. 이번 실행이 쓰는 것은 앞의 `_listChunkFirstEntry.size()` 개이고, 리스트 · 용량을 다시 쓰려고 줄이지 않는다.
         vector<RecordChunk> _listChunk;
-        /// @brief 노드 인덱스마다 `executeParallel` 이 마지막으로 잰 몸통 기록 시간입니다(아직 안 잰 패스는 빈 값). 추가 뷰의 `execute` 는 적지 않는다 — 주 시점의 판정이 흐려진다.
-        vector<optional<Duration>> _listNodeRecordCost;
-        ClockReference             _clock{ ClockReference::realTime() }; ///< 이번 실행이 기록 시간을 재는 시계
+        /// @brief 노드 인덱스마다 `executeParallel` 이 잰 몸통 기록 시간입니다. 추가 뷰의 `execute` 는 적지 않는다 — 주 시점의 판정이 흐려진다.
+        vector<RecordCost> _listNodeRecordCost;
+        ClockReference     _clock{ ClockReference::realTime() }; ///< 이번 실행이 기록 시간을 재는 시계
         /// @brief 리스트를 만든 디바이스입니다. 다른 디바이스가 오면 먼저 해제합니다(백엔드 교체).
         IRHIDevice* _pCommandListDevice{ nullptr };
-
-        /** @brief 패스 @p entry 의 지난 기록 시간입니다. 아직 재지 않았으면 0 이다 — 처음 도는 실행은 이어 기록하며 잰다. */
-        static Duration getRecordCost( const PassEntry& entry ) { return entry._pRecordCost->has_value() ? **entry._pRecordCost : Duration::zero(); }
 
         /**
          * @brief 비용 합 @p total 을 @p chunkCount 등분에 가깝게 가른 조각들의 첫 패스를 @p outListFirstEntry 에 적고, 가장 긴 조각의 비용을 돌려줍니다.
@@ -343,7 +378,7 @@ namespace sw
             Duration chunkCost = Duration::zero();
             for ( size_t entryIndex = 0; entryIndex < _listEntry.size(); ++entryIndex )
             {
-                const Duration cost       = getRecordCost( _listEntry[entryIndex] );
+                const Duration cost       = _listEntry[entryIndex]._pRecordCost->estimate();
                 const bool     bMustSplit = entryIndex == 0 || entryIndex == _joinEntry;
                 const bool     bCanSplit  = bMustSplit || _listEntry[entryIndex - 1]._pNode->_bSharesListWithNext == 0;
                 const bool     bFull      = ( chunkCost + cost / 2 ) * static_cast<int64>( chunkCount ) > total;
@@ -370,7 +405,7 @@ namespace sw
             Duration total = Duration::zero();
             for ( const PassEntry& entry : _listEntry )
             {
-                total += getRecordCost( entry );
+                total += entry._pRecordCost->estimate();
             }
             Duration best = total + kParallelListCost;
             for ( size_t chunkCount = 2; chunkCount <= maxChunkCount; ++chunkCount )
@@ -396,19 +431,25 @@ namespace sw
 
     struct RenderGraph::QueueState
     {
-        /// @brief 이번 조인(`joinSyncPoints`)이 기다릴 신호입니다. `executeOnQueues` 가 낸 묶음의 신호이거나 남겨 둔 신호(`joinPendingAsync`)다.
-        vector<RHIQueueSyncPoint> _listJoinPoint;
-        /// @brief 조인하지 않고 남긴 묶음의 신호 · 접근 · 미뤄 둔 되돌림 전이입니다(`joinPendingAsync` 가 비운다).
-        vector<RHIQueueSyncPoint>         _listPendingPoint;
+        /// @brief 낸 묶음의 신호입니다(`submitHeldAsyncBatch`). 제출이 실패했거나 아직 내지 않았으면 빈 지점이다.
+        RHIQueueSyncPoint _batchPoint{};
+        /// @brief 기록은 끝났고 아직 내지 않은 포크입니다 — 포크 앞의 그래픽스 리스트와 묶음 리스트(`submitHeldAsyncBatch` 가 비운다).
+        RHIClosedCommandList _heldGraphics{};
+        RHIClosedCommandList _heldBatch{};
+        /// @brief 조인하지 않고 남긴 묶음의 접근 · 미뤄 둔 되돌림 전이입니다(`joinPendingAsync` 가 비운다).
         vector<RenderGraphResourceAccess> _listPendingAccess;
         vector<RenderGraphBarrier>        _listPendingBarrier;
         /// @brief 열린 리스트 없이 조인할 때(`joinPendingAsync( nullptr )`) 쓰는 리스트와 마지막 큐 실행의 디바이스입니다.
         unique_ptr<IRHICommandList> _pJoinCommandList;
         IRHIDevice*                 _pDevice{ nullptr };
+        uint8                       _bPending{ SW_FALSE }; ///< 조인하지 않은 묶음이 있다 — 아직 내지 않아 신호가 없는 묶음도 든다
 
         void clearPending()
         {
-            _listPendingPoint.clear();
+            _bPending     = SW_FALSE;
+            _batchPoint   = RHIQueueSyncPoint{};
+            _heldGraphics = RHIClosedCommandList{};
+            _heldBatch    = RHIClosedCommandList{};
             _listPendingAccess.clear();
             _listPendingBarrier.clear();
         }
@@ -1187,7 +1228,7 @@ namespace sw
 
     bool RenderGraph::hasPendingAsync() const
     {
-        return _pQueueState->_listPendingPoint.empty() == false;
+        return _pQueueState->_bPending != SW_FALSE;
     }
 
     bool RenderGraph::isPendingResource( const hashed_string& name ) const
@@ -1237,10 +1278,8 @@ namespace sw
         SW_PROFILE_SCOPE( "RT.Graph.asyncJoin" );
         notifyQueueBoundary( graphicsList, RenderGraphQueueBoundary::GraphicsStop );
         device.executeCommandList( graphicsList.closeCommandList() );
-        for ( const RHIQueueSyncPoint& point : _pQueueState->_listJoinPoint )
-        {
-            device.waitForAsyncCompute( point );
-        }
+        if ( _pQueueState->_batchPoint.isValid() )
+            device.waitForAsyncCompute( _pQueueState->_batchPoint );
         graphicsList.beginCommandList();
         notifyQueueBoundary( graphicsList, RenderGraphQueueBoundary::GraphicsResume );
     }
@@ -1248,15 +1287,15 @@ namespace sw
     void RenderGraph::joinPendingAsync( IRHICommandList* pOpenList )
     {
         QueueState& state = *_pQueueState;
-        if ( state._listPendingPoint.empty() )
+        if ( state._bPending == SW_FALSE )
             return;
+        SW_ASSERT( hasHeldAsyncBatch() == false ); // 미뤄 둔 포크와 그 뒤의 그래픽스 리스트를 먼저 낸다(`submitHeldAsyncBatch`)
         IRHICommandList* pList = pOpenList;
         if ( pList == nullptr )
         {
             pList = state._pJoinCommandList.get(); // 남기기 전에 `executeOnQueues` 가 마련했다
             pList->beginCommandList();
         }
-        state._listJoinPoint = state._listPendingPoint;
         joinSyncPoints( *state._pDevice, *pList );
         _barrierBatch.clear();
         _barrierBatch._listBarrier = state._listPendingBarrier;
@@ -1266,11 +1305,27 @@ namespace sw
         state.clearPending();
     }
 
-    bool RenderGraph::executeOnQueues( RenderGraphExecutionContext& context, IRHIDevice& device, IRHICommandList& graphicsList, IRHICommandList* pAsyncList,
-                                       RenderGraphFinalJoin finalJoin )
+    bool RenderGraph::hasHeldAsyncBatch() const
+    {
+        return _pQueueState->_heldBatch.get() != nullptr;
+    }
+
+    void RenderGraph::submitHeldAsyncBatch()
     {
         QueueState& state = *_pQueueState;
-        SW_ASSERT( state._listPendingPoint.empty() ); // 남긴 묶음은 같은 프레임에 조인한다
+        if ( hasHeldAsyncBatch() == false )
+            return;
+        SW_PROFILE_SCOPE( "RT.Graph.asyncFork" );
+        // 포크 지점 — 묶음은 이 그래프의 그래픽스 일이 모두 큐에 나간 뒤에 시작한다. 신호는 큐에 넘긴 일에만 걸리므로 리스트를 잘라 먼저 넘긴다.
+        state._pDevice->executeCommandList( std::move( state._heldGraphics ) );
+        state._batchPoint = state._pDevice->submitAsyncCompute( std::move( state._heldBatch ) );
+    }
+
+    bool RenderGraph::executeOnQueues( RenderGraphExecutionContext& context, IRHIDevice& device, IRHICommandList& graphicsList, IRHICommandList* pAsyncList,
+                                       RenderGraphFinalJoin finalJoin, IRHICommandList* pResumeList )
+    {
+        QueueState& state = *_pQueueState;
+        SW_ASSERT( state._bPending == SW_FALSE ); // 남긴 묶음은 같은 프레임에 조인한다
         beginExecution( context );
         if ( isCompiled() == false && compile() == false )
             return false;
@@ -1300,42 +1355,43 @@ namespace sw
             }
         }
 
-        // 신호가 있을 때만 기다린다(제출이 실패한 묶음의 지점은 비어 있다) — 기다릴 것이 없으면 조인하지 않는다.
-        state._listJoinPoint.clear();
+        if ( state._pDevice != &device )
+        {
+            state._pJoinCommandList.reset(); // 리스트는 만든 디바이스의 것이다
+            state._pDevice = &device;
+        }
+        // 나중 조인이 열린 리스트 없이 올 수 있다(병렬 뷰 그래프) — 리스트를 못 만들면 지금 조인한다.
+        bool bDeferJoin = bAsyncOpen && finalJoin == RenderGraphFinalJoin::Deferred;
+        if ( bDeferJoin && state._pJoinCommandList == nullptr )
+            state._pJoinCommandList = device.createCommandList();
+        bDeferJoin                 = bDeferJoin && state._pJoinCommandList != nullptr;
+        IRHICommandList* pOpenList = &graphicsList;
+        state._batchPoint          = RHIQueueSyncPoint{};
         if ( bAsyncOpen )
         {
-            SW_PROFILE_SCOPE( "RT.Graph.asyncFork" );
             notifyQueueBoundary( *pAsyncList, RenderGraphQueueBoundary::ComputeEnd );
-            RHIClosedCommandList closedBatch = pAsyncList->closeCommandList();
-            // 포크 지점 — 묶음은 이 그래프의 그래픽스 일이 모두 큐에 나간 뒤에 시작한다. 신호는 큐에 넘긴 일에만 걸리므로 리스트를 잘라 먼저 넘긴다.
+            state._heldBatch = pAsyncList->closeCommandList();
             notifyQueueBoundary( graphicsList, RenderGraphQueueBoundary::GraphicsStop );
-            device.executeCommandList( graphicsList.closeCommandList() );
-            graphicsList.beginCommandList();
-            const RHIQueueSyncPoint batchPoint = device.submitAsyncCompute( std::move( closedBatch ) );
-            notifyQueueBoundary( graphicsList, RenderGraphQueueBoundary::GraphicsResume );
-            if ( batchPoint.isValid() )
-                state._listJoinPoint.push_back( batchPoint );
+            state._heldGraphics   = graphicsList.closeCommandList();
+            const bool bHoldBatch = bDeferJoin && pResumeList != nullptr;
+            if ( bHoldBatch )
+                pOpenList = pResumeList;
+            else
+                submitHeldAsyncBatch();
+            pOpenList->beginCommandList();
+            notifyQueueBoundary( *pOpenList, RenderGraphQueueBoundary::GraphicsResume );
         }
 
-        const bool bHasFinalJoin = state._listJoinPoint.empty() == false;
-        bool       bDeferJoin    = bHasFinalJoin && finalJoin == RenderGraphFinalJoin::Deferred;
-        if ( bDeferJoin )
-        {
-            // 나중 조인이 열린 리스트 없이 올 수 있다(병렬 뷰 그래프) — 리스트를 못 만들면 지금 조인한다.
-            if ( state._pDevice != &device )
-                state._pJoinCommandList.reset();
-            state._pDevice = &device;
-            if ( state._pJoinCommandList == nullptr )
-                state._pJoinCommandList = device.createCommandList();
-            bDeferJoin = state._pJoinCommandList != nullptr;
-        }
+        // 신호가 있거나 아직 내지 않았을 때만 기다린다(제출이 실패한 묶음의 지점은 비어 있다) — 기다릴 것이 없으면 조인하지 않는다.
+        const bool bHasFinalJoin = hasHeldAsyncBatch() || state._batchPoint.isValid();
+        bDeferJoin               = bDeferJoin && bHasFinalJoin;
         if ( bHasFinalJoin && bDeferJoin == false )
-            joinSyncPoints( device, graphicsList );
+            joinSyncPoints( device, *pOpenList );
         collectReturnBarriers( context, _listImportedResource, _barrierBatch );
         if ( bDeferJoin )
         {
-            state._listPendingPoint = state._listJoinPoint;
-            size_t stepIndex        = 0;
+            state._bPending  = SW_TRUE;
+            size_t stepIndex = 0;
             for ( const vector<PlanPass>& listLevelPass : plan._listLevel )
             {
                 for ( const PlanPass& pass : listLevelPass )
@@ -1353,7 +1409,7 @@ namespace sw
             VectorUtil::removeIf( _barrierBatch._listBarrier, [this]( const RenderGraphBarrier& barrier )
             { return isPendingResource( barrier._resource ); } );
         }
-        issueBarriers( context, _barrierBatch, &graphicsList );
+        issueBarriers( context, _barrierBatch, pOpenList );
         return true;
     }
 
@@ -1371,7 +1427,7 @@ namespace sw
         return true;
     }
 
-    bool RenderGraph::executeParallel( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device, ClockReference clock )
+    bool RenderGraph::executeParallel( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device, ClockReference clock, const TaskDelegate& callerJob )
     {
         SW_PROFILE_SCOPE( "RT.Graph.executeParallel" );
 
@@ -1385,20 +1441,26 @@ namespace sw
         const bool   bParallelRecording = device.getCapabilities()._bParallelCommandRecording != SW_FALSE;
         const size_t threadCount        = size_t{ 1 } + taskManager.getWorkerCount();
         scratch.selectChunks( bParallelRecording ? MathUtil::min( threadCount, scratch._listEntry.size() ) : size_t{ 1 } );
+        // 부른 스레드가 제 일을 하는 동안 조각 하나라도 워커가 기록한다 — 이어 기록하는 길은 부른 스레드의 두 일을 합으로 만든다.
+        const bool bCallerJob = callerJob.isBound() && bParallelRecording;
+        if ( bCallerJob )
+            scratch.splitAtJoin();
         if ( prepareRecordChunks( device ) == false )
             return false;
 
         // 패스 하나의 본문은 대개 수 µs 라 레벨 안에서만 나누면 고정 비용(리스트 · 깨우기)이 이득을 먹는다. 실행 차례를 이어진 조각 몇 개로 잘라 조각을 통째로 나눠 준다.
         // 같은 큐에 대한 제출 순서가 곧 실행 순서라, 기록이 어느 순서로 끝나든 조각 차례대로 내면 GPU 순서는 직렬과 같다.
-        if ( scratch._listChunkFirstEntry.size() == 1 )
+        if ( scratch._listChunkFirstEntry.size() == 1 && bCallerJob == false )
         {
+            if ( callerJob.isBound() )
+                callerJob();
             recordAndSubmitSerial( context, device );
             return true;
         }
         SW_PROFILE_SCOPE( "RT.Graph.recordParallel" ); // 기록 · 합류 · 제출
         scratch._listRecordTask.clear();
         appendRecordTasks( context, scratch._listRecordTask );
-        recordOnWorkers( taskManager, device, scratch._listRecordTask );
+        recordOnWorkers( taskManager, device, scratch._listRecordTask, callerJob );
         submitParallel( context, device );
         return true;
     }
@@ -1519,7 +1581,7 @@ namespace sw
                     continue;
                 const MonotonicNanoseconds start = scratch._clock.now();
                 recordPassBody( context, *entry._pNode, *entry._pListAccess, batch, &list );
-                *entry._pRecordCost = scratch._clock.now() - start;
+                entry._pRecordCost->add( scratch._clock.now() - start );
             }
             levelBegin = levelEnd;
         }
@@ -1583,22 +1645,32 @@ namespace sw
         device.executeCommandList( returnList.closeCommandList() );
     }
 
-    void RenderGraph::recordOnWorkers( TaskSubsystem& taskManager, IRHIDevice& device, const vector<TaskDelegate>& listRecord )
+    void RenderGraph::recordOnWorkers( TaskSubsystem& taskManager, IRHIDevice& device, const vector<TaskDelegate>& listRecord, const TaskDelegate& callerJob )
     {
         if ( listRecord.empty() )
+        {
+            if ( callerJob.isBound() )
+                callerJob();
             return;
+        }
         SW_PROFILE_SCOPE( "RT.Graph.recordOnWorkers" ); // 기록 · 합류의 벽시계
         // 이 구간 동안 bindless 레지스트리는 불변이고(기록 중 등록과 해제가 일어나면 읽는 쪽이 dangling 을 잡는다), 여기서 연 리스트는 자원 상태를 제 사본에서 움직인다.
         device.setParallelRecording( true );
 
         // High 줄이다 — 렌더 스레드가 곧바로 기다리는데 Normal 이면 게임 스레드의 대량 잡(트랜스폼 플러시, 씬 수집) 뒤에 서고, 그 줄이 그대로 프레임 지연이 된다.
         // 태스크 그룹(`joinTaskGroup`)으로 되돌리지 않는다 — 합류하며 High · Normal 줄의 남의 일(Jolt 잡, 0.4 ms 짜리 오디오 렌더)을 집어 끝까지 돌고 제출이 그만큼 늦었다.
-        RenderGraphInternal::RecordTaskRun run{ listRecord, ThreadUtil::getCurrentThreadID(), MonotonicClock::now() };
-        TaskSubsystem::parallelFor( &taskManager, static_cast<uint32>( listRecord.size() ), ParallelSchedule::serialBelow( 2 ).withPriority( Priority::High ),
+        RenderGraphInternal::RecordTaskRun run{ listRecord, callerJob, ThreadUtil::getCurrentThreadID(), MonotonicClock::now() };
+        if ( callerJob.isBound() )
+        {
+            run._callerSlotCount = 1;
+            run._bCallerJobDone  = SW_FALSE;
+        }
+        TaskSubsystem::parallelFor( &taskManager, static_cast<uint32>( listRecord.size() ) + run._callerSlotCount, ParallelSchedule::serialBelow( 2 ).withPriority( Priority::High ),
                                     SW_DELEGATE_METHOD( ParallelBlockDelegate, &RenderGraphInternal::RecordTaskRun::runRange, &run ) );
         // 이 스레드가 제 몫을 끝내고 남의 일감을 기다린 시간(us). 구간의 벽시계 = 제 몫 + 이 값이다.
         SW_PROFILE_COUNT( "RT.Graph.recordJoinMicros", static_cast<uint64>( ( MonotonicClock::now() - run._callerEnd ).toNanoseconds() ) / static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond ) );
         device.setParallelRecording( false );
+        run.runCallerJob(); // 워커가 일감을 모두 집어 부른 스레드가 하나도 받지 못했으면 아직 남았다
     }
 
     void RenderGraph::appendPassBarriers( RenderGraphExecutionContext& context, const vector<RenderGraphResourceAccess>& listAccess, BarrierBatch& inoutBatch )

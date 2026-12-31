@@ -2612,6 +2612,7 @@ namespace sw
         if ( _device.isValid() == false )
             return entry;
 
+        SW_PROFILE_SCOPE( "RT.CommandList.create" ); // 풀에 없어 새로 만든다 — 씬 전환 뒤 조각 · 뷰 수가 뛴 프레임의 끊김을 다른 원인과 가른다(기록하는 스레드의 합)
         // 풀은 리스트마다 전용이어야 한다. VkCommandPool 은 외부 동기화 대상이라 두 스레드가 같은
         // 풀에서 동시에 기록하면 정의되지 않은 동작이다. 슬롯 세트 풀 묶음도 같은 이유로 쌍마다 전용이다.
         VkCommandPoolCreateInfo poolInfo{};
