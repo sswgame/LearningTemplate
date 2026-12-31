@@ -241,6 +241,8 @@ namespace sw
         [[nodiscard]] bool hasBlockSource( int32 chunkX, int32 chunkZ ) const;
         /** @brief 저장본이 있으면 풀고, 없으면 생성 훅으로 채웁니다. 둘 다 없으면 공기입니다(`hasBlockSource` 가 오류를 남긴다). 월드를 읽기만 하므로 청크마다 다른 스레드가 불러도 된다. */
         void fillBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outListBlock ) const;
+        /** @brief 올릴 청크마다 `fillBlocks` 를 워커에 나눠 부릅니다. */
+        void fillLoads( vector<ChunkLoad>& inoutListLoad ) const;
         /** @brief 채운 청크를 사전에 넣고 제 판 번호와 여덟 이웃의 판 번호를 올립니다. */
         void insertLoaded( ChunkLoad&& load );
         /** @brief `makeChunkKey` 의 거꿀입니다. */

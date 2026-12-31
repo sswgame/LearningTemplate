@@ -41,6 +41,7 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/Rendering/Renderer/RenderThread.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -393,7 +394,7 @@ namespace sw::editor
         task.setPriority( Priority::Low );
         _pTasks->addToTaskGroup( _recompileGroup, task, "EditorUIShaderCompile" ); // 제출 전에 넣는다
         task.submit();
-        if ( _pTasks->getWorkerCount() == 0 || DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() )
+        if ( FrameJob::isBackgroundAvailable() == false )
             _pTasks->waitTaskGroup( _recompileGroup, "EditorUIShaderCompile" );
     }
 

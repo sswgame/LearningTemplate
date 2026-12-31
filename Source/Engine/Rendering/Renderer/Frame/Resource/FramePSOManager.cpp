@@ -13,7 +13,6 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
-#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -47,6 +46,7 @@
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -813,16 +813,13 @@ namespace sw
         pBatch->_request                      = std::move( request );
         _impl->collectJobs( *pBatch->_request._pPipeline, *pBatch );
 
-        TaskSubsystem* const pTasks     = EngineThreadAccess::findTaskPool();
-        const bool           bNoWorker  = pTasks == nullptr || pTasks->getWorkerCount() == 0;
-        const bool           bFinishNow = bNoWorker || DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
-        if ( bFinishNow )
+        if ( FrameJob::isBackgroundAvailable() == false )
         {
             pBatch->prepareAll();
             return pBatch;
         }
         // 태스크가 묶음을 함께 쥔다. 낮은 줄이라 프레임의 병렬 일이 먼저 돌고, 안의 병렬 for 도 같은 줄에 선다(`TaskSubsystem::runParallelRange`).
-        (void)pTasks->launchBackground( pBatch->_taskGroup, "PassPSOPrepare", SW_DELEGATE_LAMBDA( TaskDelegate, [pBatch]()
+        (void)engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().launchBackground( pBatch->_taskGroup, "PassPSOPrepare", SW_DELEGATE_LAMBDA( TaskDelegate, [pBatch]()
         { pBatch->prepareAll(); } ) );
         return pBatch;
     }

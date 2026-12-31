@@ -5,7 +5,6 @@
 #include "Core/Concurrency/AsyncLoadResult.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
@@ -13,6 +12,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/Client/VoxelMesher.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.h"
@@ -134,11 +134,9 @@ namespace sw
     void VoxelChunkComponent::requestRebuild( const VoxelGameModeComponent& gameMode, uint32 revision )
     {
         SW_ASSERT( isBuilding() == false );
-        _requestedRevision                      = revision;
-        const bool           bFinishThisFrame   = DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame();
-        TaskSubsystem* const pTasks             = bFinishThisFrame ? nullptr : GameInstanceSubsystem::findSubsystem<TaskSubsystem>();
-        const bool           bBackgroundWorkers = pTasks != nullptr && pTasks->getWorkerCount() > 0;
-        if ( bBackgroundWorkers == false )
+        _requestedRevision          = revision;
+        TaskSubsystem* const pTasks = FrameJob::isBackgroundAvailable() ? GameInstanceSubsystem::findSubsystem<TaskSubsystem>() : nullptr;
+        if ( pTasks == nullptr )
         {
             _bRebuildRequested = SW_TRUE;
             return;

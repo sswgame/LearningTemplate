@@ -585,8 +585,8 @@ namespace sw
     bool FrameGraphExecutor::canRecordViewsOnWorkers( const IRHIDevice& device ) const
     {
         // 뷰 하나를 일감 하나로 통째로 기록한다. 뷰 하나의 기록(0.2 ~ 0.3 ms)은 워커를 깨우고 합치는 비용(`RenderGraph` 의 조각 고르기가 쓰는 34 us)보다 훨씬 커서 둘부터 나눈다.
-        const bool bNoWorker = _state._pTaskManager == nullptr || device.getCapabilities()._bParallelCommandRecording == SW_FALSE;
-        if ( bNoWorker || _listScratchView.size() < 2 )
+        const bool bNoParallelRecording = _state._pTaskManager == nullptr || device.getCapabilities()._bParallelCommandRecording == SW_FALSE;
+        if ( bNoParallelRecording || _listScratchView.size() < 2 )
             return false;
         // 모듈 확장 패스는 게임 모듈의 실행 콜백이다 — 같은 콜백을 두 스레드가 함께 부르지 않는다. 컴파일하지 못한 그래프는 직렬 경로가 알린다.
         if ( _extensionHost.getPasses().empty() == false || _state._graph.getCompiledPassCount() == 0 )

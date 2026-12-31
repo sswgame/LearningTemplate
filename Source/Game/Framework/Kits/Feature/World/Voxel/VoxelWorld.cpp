@@ -88,9 +88,7 @@ namespace sw
             source._pCatalog    = input._pCatalog.get();
             source._generator   = input._generator;
             output._pListLoad   = sw::make_shared<vector<ChunkLoad>>( input._listMissing );
-            // 읽는 것: 이 함수의 `source`(아무도 쓰지 않는다). 쓰는 것: 제 칸의 블록.
-            TaskSubsystem::parallelFor( GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), span<ChunkLoad>( *output._pListLoad ), ParallelSchedule::byCost(), [&source]( uint32, ChunkLoad& load )
-            { source.fillBlocks( load._chunkX, load._chunkZ, load._listBlock ); } );
+            source.fillLoads( *output._pListLoad );
         }
     };
 
@@ -184,6 +182,13 @@ namespace sw
             _generator( *this, chunkX, chunkZ, outListBlock );
     }
 
+    void VoxelWorld::fillLoads( vector<ChunkLoad>& inoutListLoad ) const
+    {
+        // 읽는 것: 저장본 사전 · 생성 훅 · 카탈로그(이 구간에 아무도 쓰지 않는다). 쓰는 것: 제 칸의 블록.
+        TaskSubsystem::parallelFor( GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), span<ChunkLoad>( inoutListLoad ), ParallelSchedule::byCost(), [this]( uint32, ChunkLoad& load )
+        { fillBlocks( load._chunkX, load._chunkZ, load._listBlock ); } );
+    }
+
     void VoxelWorld::insertLoaded( ChunkLoad&& load )
     {
         Chunk chunk;
@@ -246,9 +251,7 @@ namespace sw
         }
         vector<ChunkLoad> listLoad;
         const bool        bAllHaveSource = collectMissingChunks( target, maxLoads, listLoad );
-        // 읽는 것: 저장본 사전 · 생성 훅 · 카탈로그(이 구간에 아무도 쓰지 않는다). 쓰는 것: 제 칸의 블록. 사전과 판 번호는 끝난 뒤 이 스레드가 쓴다.
-        TaskSubsystem::parallelFor( GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), span<ChunkLoad>( listLoad ), ParallelSchedule::byCost(), [this]( uint32, ChunkLoad& load )
-        { fillBlocks( load._chunkX, load._chunkZ, load._listBlock ); } );
+        fillLoads( listLoad ); // 사전과 판 번호는 끝난 뒤 이 스레드가 쓴다
         for ( ChunkLoad& load : listLoad )
         {
             insertLoaded( std::move( load ) );
