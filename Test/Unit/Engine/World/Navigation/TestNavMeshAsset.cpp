@@ -686,4 +686,121 @@ SW_TEST_CASE( NavMeshAssetTest, QueuedMeshesResolveToTheSameInputAsDirectAdds )
     }
 }
 
+/**
+ * @brief [NavMeshAssetTest] 색인으로 모은 삼각형은 번호 차례로 한 번씩이고, 상자에 닿는 것은 모두 들며 셀 하나보다 먼 것은 들지 않는다
+ * @details 촘촘한 면(번호가 이어진다)의 상자는 표시를 훑는 길, 목록의 처음과 끝에만 있는 먼 삼각형 둘의 상자는 정렬하는 길을 지난다. 변이: 어느 길이든 중복을 남기거나 끝 번호를 빠뜨리면 진다.
+ */
+SW_TEST_CASE( NavMeshAssetTest, CollectedTrianglesAreSortedUniqueAndComplete )
+{
+    constexpr uint32   kQuadPerRow = 64;
+    constexpr float32  kQuadSize   = 0.25f;
+    constexpr float32  kCellSize   = 2.0f;
+    constexpr float32  kFarX       = 100.0f;
+    vector<MeshVertex> listVertex;
+    const auto         addTriangle = [&listVertex]( const float3& a, const float3& b, const float3& c )
+    {
+        for ( const float3& point : { a, b, c } )
+        {
+            listVertex.push_back( MeshVertex::make( point, float3{ 0.0f, 1.0f, 0.0f }, float2{} ) );
+        }
+    };
+    addTriangle( float3{ kFarX, 0.0f, 0.0f }, float3{ kFarX, 0.0f, 3.0f }, float3{ kFarX + 3.0f, 0.0f, 3.0f } );
+    for ( uint32 quadIndex = 0; quadIndex < kQuadPerRow * kQuadPerRow; ++quadIndex )
+    {
+        const float32 x = static_cast<float32>( quadIndex % kQuadPerRow ) * kQuadSize;
+        const float32 z = static_cast<float32>( quadIndex / kQuadPerRow ) * kQuadSize;
+        addTriangle( float3{ x, 0.0f, z }, float3{ x, 0.0f, z + kQuadSize }, float3{ x + kQuadSize, 0.0f, z + kQuadSize } );
+        addTriangle( float3{ x, 0.0f, z }, float3{ x + kQuadSize, 0.0f, z + kQuadSize }, float3{ x + kQuadSize, 0.0f, z } );
+    }
+    addTriangle( float3{ kFarX, 0.0f, 0.0f }, float3{ kFarX + 3.0f, 0.0f, 3.0f }, float3{ kFarX + 3.0f, 0.0f, 0.0f } );
+    NavMeshGeometry geometry;
+    SW_REQUIRE_TRUE( geometry.addTriangleList( listVertex, float4x4{}, 0 ) );
+    geometry.rebuildSpatialIndex( kCellSize );
+
+    const float2 arrMin[4]           = { float2{ 0.0f, 0.0f }, float2{ 3.1f, 4.3f }, float2{ 1.9f, 0.1f }, float2{ kFarX + 1.0f, 1.0f } };
+    const float2 arrMax[4]           = { float2{ kFarX + 3.0f, 16.0f }, float2{ 6.3f, 5.1f }, float2{ 2.1f, 15.9f }, float2{ kFarX + 2.0f, 2.0f } };
+    const bool   arrFarTriangleOnly[4] = { false, false, false, true };
+    for ( size_t caseIndex = 0; caseIndex < 4; ++caseIndex )
+    {
+        const float2&  min = arrMin[caseIndex];
+        const float2&  max = arrMax[caseIndex];
+        vector<uint32> listTriangle;
+        geometry.collectTriangles( min, max, listTriangle );
+        SW_REQUIRE_TRUE( listTriangle.empty() == false );
+        if ( arrFarTriangleOnly[caseIndex] )
+        {
+            SW_REQUIRE_EQUAL( size_t{ 2 }, listTriangle.size() );
+            SW_EXPECT_EQUAL( 0u, listTriangle[0] );
+            SW_EXPECT_EQUAL( geometry.getTriangleCount() - 1, listTriangle[1] );
+        }
+
+        uint32        unorderedCount = 0;
+        uint32        missingCount   = 0;
+        uint32        tooFarCount    = 0;
+        vector<uint8> listCollected( geometry.getTriangleCount() );
+        for ( size_t slot = 0; slot < listTriangle.size(); ++slot )
+        {
+            SW_REQUIRE_TRUE( listTriangle[slot] < geometry.getTriangleCount() );
+            listCollected[listTriangle[slot]] = 1;
+            if ( slot > 0 && listTriangle[slot] <= listTriangle[slot - 1] )
+                ++unorderedCount;
+        }
+        for ( uint32 triangleIndex = 0; triangleIndex < geometry.getTriangleCount(); ++triangleIndex )
+        {
+            AABB box = AABB::empty();
+            for ( uint32 cornerIndex = 0; cornerIndex < 3; ++cornerIndex )
+            {
+                box = box.unionWith( geometry.getVertices()[geometry.getIndices()[triangleIndex * 3 + cornerIndex]] );
+            }
+            const bool bCollected = listCollected[triangleIndex] != 0;
+            const bool bTouches   = box._min._x <= max._x && min._x <= box._max._x && box._min._z <= max._y && min._y <= box._max._z;
+            const bool bNearX     = box._min._x <= max._x + kCellSize && min._x - kCellSize <= box._max._x;
+            const bool bNearZ     = box._min._z <= max._y + kCellSize && min._y - kCellSize <= box._max._z;
+            const bool bNear      = bNearX && bNearZ;
+            if ( bTouches && bCollected == false )
+                ++missingCount;
+            if ( bCollected && bNear == false )
+                ++tooFarCount;
+        }
+        SW_EXPECT_EQUAL( 0u, unorderedCount );
+        SW_EXPECT_EQUAL( 0u, missingCount );
+        SW_EXPECT_EQUAL( 0u, tooFarCount );
+    }
+}
+
+/**
+ * @brief [NavMeshAssetTest] 입력 해시는 같은 입력이면 같고, 조각(원소 4096 개)의 어느 자리 하나가 달라도 다르다
+ * @details 해시는 조각마다 병렬로 재어 차례로 섞는다. 변이: 끝의 덜 찬 조각을 빠뜨리거나 조각의 시작을 밀면 경계의 한 원소를 바꾼 입력이 같은 해시를 낸다.
+ */
+SW_TEST_CASE( NavMeshAssetTest, InputHashSeesEveryBlockElement )
+{
+    constexpr uint32   kPointCount = 9999; // 조각 둘과 덜 찬 조각 하나
+    vector<MeshVertex> listVertex;
+    vector<uint32>     listIndex;
+    for ( uint32 pointIndex = 0; pointIndex < kPointCount; ++pointIndex )
+    {
+        const float32 offset = static_cast<float32>( pointIndex );
+        listVertex.push_back( MeshVertex::make( float3{ offset, 0.5f, -offset }, float3{ 0.0f, 1.0f, 0.0f }, float2{} ) );
+        listIndex.push_back( pointIndex );
+    }
+    const auto computeHash = []( const vector<MeshVertex>& listPoint, const vector<uint32>& listCorner, uint8 area )
+    {
+        NavMeshGeometry geometry;
+        SW_EXPECT_TRUE( geometry.addTriangles( listPoint, listCorner.data(), static_cast<uint32>( listCorner.size() ), float4x4{}, area ) );
+        return geometry.computeHash();
+    };
+    const uint64 hash = computeHash( listVertex, listIndex, 0 );
+    SW_EXPECT_EQUAL( hash, computeHash( listVertex, listIndex, 0 ) );
+    SW_EXPECT_NOT_EQUAL( hash, computeHash( listVertex, listIndex, 1 ) );
+    for ( const uint32 changedIndex : { 0u, 4095u, 4096u, 8191u, 8192u, kPointCount - 1 } )
+    {
+        vector<MeshVertex> listMoved = listVertex;
+        listMoved[changedIndex]._arrPosition[1] += 1.0f;
+        SW_EXPECT_NOT_EQUAL( hash, computeHash( listMoved, listIndex, 0 ) );
+        vector<uint32> listOtherCorner = listIndex;
+        listOtherCorner[changedIndex]  = ( changedIndex + 1 ) % kPointCount;
+        SW_EXPECT_NOT_EQUAL( hash, computeHash( listVertex, listOtherCorner, 0 ) );
+    }
+}
+
 SW_TEST_FILE_END()

@@ -136,7 +136,7 @@ namespace sw
     // 그 일이 만지는 씬 데이터는 내비게이션(군중 · 에이전트 이동 상태)뿐이다. 오브젝트 자리 · 컨트롤러 속도는 ⑥ 이 게임 스레드에서 쓴다.
     SW_SCENE_SUBSYSTEM( SceneNavigationSubsystem, Navigation, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::Navigation, SceneDataType::Transform }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure } ), SceneFrameStep::FlushPostAnimation, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::Navigation }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{} ) )
 
-    // 게임 스레드가 `ensureState` 에서 채우고, `run` 을 맡은 스레드 하나가 끝(`_bDone`)까지 혼자 쓴다. 끝난 뒤 게임 스레드가 `finishPreparation` 으로 거둔다.
+    // 게임 스레드가 `ensureState` 에서 채우고, `run` 을 맡은 스레드 하나가 끝(`_bDone`)까지 혼자 쓴다. 끝난 뒤 게임 스레드가 `finishPreparation` 으로 거두고 그 스레드는 DDC 쓰기만 잇는다.
     // 씬 · 표면 컴포넌트를 읽지 않으므로 도는 동안 씬을 비워도 기다리지 않는다 — 놓인 마련은 제 사본으로 끝나고 버려진다.
     struct SceneNavigationSubsystem::MeshPreparation
     {
@@ -153,16 +153,27 @@ namespace sw
         bool                                      _bIgnoreCooked{ false };
         bool                                      _bFailed{ false };     ///< 마련하지 못했다(까닭은 남겼다)
         bool                                      _bOtherInput{ false }; ///< 쿠킹 때와 입력이 다른 쿠킹본을 끼웠다
+        optional<NavMeshAssetEntry>               _bakedEntryToStore;    ///< DDC 에 남길 구운 타일. `_bDone` 뒤에도 `run` 을 맡은 스레드만 만진다
         atomic<bool>                              _bDone{ false };
 
-        /** @brief 내비메시를 마련하고 `_bDone` 을 세웁니다. 아무 스레드에서 한 번 부릅니다. */
+        /**
+         * @brief 내비메시를 마련하고 `_bDone` 을 세운 뒤, 구운 타일이 있으면 DDC 에 남깁니다. 아무 스레드에서 한 번 부릅니다.
+         * @details `_bDone` 뒤에는 게임 스레드가 `_pState` · `_pGeometry` 를 가져가므로 `_bakedEntryToStore` 와 바뀌지 않는 입력(`_agentType` · `_pBakeCache`)만 읽는다.
+         */
         void run()
         {
             const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
-            SW_PROFILE_SCOPE( "Nav.prepareNavMesh" );
-            _pGeometry->resolveQueuedMeshes();
-            _bFailed = prepare() == false;
+            {
+                SW_PROFILE_SCOPE( "Nav.prepareNavMesh" );
+                _pGeometry->resolveQueuedMeshes();
+                _bFailed = prepare() == false;
+            }
             _bDone.store( true, std::memory_order_release );
+            if ( _bakedEntryToStore.has_value() == false )
+                return;
+            SW_PROFILE_SCOPE( "Nav.storeBakedTiles" );
+            if ( NavMeshAsset::storeBakedTiles( *_pBakeCache, std::move( *_bakedEntryToStore ) ) == false )
+                SW_LOG_WARNING_ID( "SceneNavigationSubsystem.BakedTilesNotStored", "내비메시 '%#' 의 구운 타일을 DDC 에 남기지 못했습니다 - 다음 실행이 다시 굽습니다", _agentType._name.c_str() );
         }
 
         /** @brief 쿠킹본을 끼우거나 굽고 군중을 답니다. 마련하지 못했으면 false 입니다. */
@@ -696,9 +707,8 @@ namespace sw
         // 몇 타일이 졌는지는 `NavMeshAsset::bakeAllTiles` 가 남기고 통계(`_failedTileCount`)에 든다. 쿠킹은 구멍 난 내비를 쓰지 않는다(`tryMakeCookedEntry`). 진 타일이 있으면 남기지 않아 다음에 다시 굽는다.
         bakedEntry._listTile.clear();
         const bool bAllBaked = tileBaker.bakeAllTiles( _pGeometry, _pBakeCache != nullptr ? &bakedEntry._listTile : nullptr );
-        const bool bCanStore = bAllBaked && _pBakeCache != nullptr;
-        if ( bCanStore && NavMeshAsset::storeBakedTiles( *_pBakeCache, std::move( bakedEntry ) ) == false )
-            SW_LOG_WARNING_ID( "SceneNavigationSubsystem.BakedTilesNotStored", "내비메시 '%#' 의 구운 타일을 DDC 에 남기지 못했습니다 - 다음 실행이 다시 굽습니다", _agentType._name.c_str() );
+        if ( bAllBaked && _pBakeCache != nullptr )
+            _bakedEntryToStore = std::move( bakedEntry ); // 파일 쓰기는 `run` 이 끝을 알린 뒤에 한다
         // 빈 타일(삼각형 · 걸을 곳이 없어 바이트가 빈 것)은 실패가 아니다. 전체 수만 적으면 빈 타일이 진 타일로 읽힌다.
         const uint32 emptyCount = stats._tileCount - stats._filledTileCount - stats._failedTileCount;
         SW_LOG_INFO_ID( "SceneNavigationSubsystem.NavmeshBakedTilesPolygons", "Navmesh '%#' baked: %# tiles (%# with polygons, %# empty, %# failed), %# polygons, %# triangles in, %# ms", _agentType._name.c_str(),
@@ -736,8 +746,6 @@ namespace sw
         outPendingMeshCount                   = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, pSurface, _settings, arrival, *pGeometry );
         if ( outPendingMeshCount != 0 )
             pGeometry = nullptr;
-        else
-            pGeometry->resolveQueuedMeshes();
         return pGeometry;
     }
 
@@ -1186,8 +1194,9 @@ namespace sw
                 _waitingMeshCount += pendingMeshCount; // 오른 것의 메시를 아직 읽는 중이다. 번호를 따라가지 않아 다음 갱신이 다시 모은다
                 return;
             }
-            pState->warnGeometryOutside( *pGeometry );
-            pState->getTileBaker().replaceGeometry( std::move( pGeometry ) );
+            NavMeshState::TileBaker& tileBaker = pState->getTileBaker();
+            tileBaker.replaceGeometry( std::move( pGeometry ) );
+            pState->warnGeometryOutside( *tileBaker.findGeometry() ); // 경계는 줄에 선 메시를 푼 뒤에야 안다
         }
         _contentSerial = contentSerial;
     }

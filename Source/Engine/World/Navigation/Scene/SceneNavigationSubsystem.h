@@ -268,7 +268,7 @@ namespace sw
          *          워커가 없는 실행 · 결정적 실행은 그 자리에서 마친다.
          */
         NavMeshState* ensureState( const hashed_string& agentType, NavPendingMeshPolicy arrival );
-        /** @brief 이미 마련한 내비메시에 줄 베이크 기하를 표면의 규칙으로 모아 바로 쓸 수 있게 풉니다. 메시를 아직 읽는 중이면(@p arrival 이 `Defer`) nullptr 이고 @p outPendingMeshCount 가 그 수입니다 — 덜 모인 기하로 굽거나 견주지 않는다. */
+        /** @brief 이미 마련한 내비메시에 줄 베이크 기하를 표면의 규칙으로 모읍니다. 메시는 줄에만 서 있다 — 받는 `TileBaker` 가 워커에서 푼다. 메시를 아직 읽는 중이면(@p arrival 이 `Defer`) nullptr 이고 @p outPendingMeshCount 가 그 수입니다 — 덜 모인 기하로 굽거나 견주지 않는다. */
         shared_ptr<NavMeshGeometry> tryCollectGeometry( const NavMeshSurfaceComponent* pSurface, NavPendingMeshPolicy arrival, uint32& outPendingMeshCount ) const;
         /** @brief 뚫고 있는 장애물의 덧칠 부피를 모읍니다. */
         shared_ptr<const vector<NavConvexVolume>> collectObstacleVolumes() const;

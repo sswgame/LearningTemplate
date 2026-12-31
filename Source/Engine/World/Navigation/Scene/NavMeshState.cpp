@@ -12,9 +12,11 @@
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/World/Navigation/Component/NavMeshLinkComponent.h"
@@ -58,6 +60,29 @@ namespace sw
             {
                 const float32 size = MathUtil::max( grid._tileWorldSize, MathUtil::kLooseEpsilon );
                 return int2{ GridTopology::floorToCoordinate( ( position._x - grid._origin._x ) / size ), GridTopology::floorToCoordinate( ( position._z - grid._origin._z ) / size ) };
+            }
+
+            /**
+             * @brief 격자의 타일 가운데 `predicate( const int2& tile )` 이 true 인 것을 (Z, X) 차례로 모읍니다.
+             * @details @p predicate 는 워커 여럿이 같이 부른다 — 타일마다 두 기하의 영역 해시를 재는 일이라 읽기만 해야 한다. 차례는 워커 수와 상관없다.
+             */
+            template <typename TPredicate>
+            static vector<int2> collectTilesIf( const NavTileGrid& grid, const TPredicate& predicate )
+            {
+                const uint32 tileCountX = static_cast<uint32>( grid._tileCountX );
+                const auto   toTile     = [tileCountX]( const uint32 tileIndex )
+                { return int2{ static_cast<int32>( tileIndex % tileCountX ), static_cast<int32>( tileIndex / tileCountX ) }; };
+                vector<uint8> listMatched( static_cast<size_t>( grid.getTileCount() ) );
+                // 본문은 @p predicate 가 읽는 것(기하 · 격자)을 읽고 제 타일의 칸에만 쓴다.
+                EngineThreadAccess::parallelFor( span<uint8>( listMatched ), ParallelSchedule::byCost(), [&predicate, &toTile]( uint32 tileIndex, uint8& outMatched )
+                { outMatched = predicate( toTile( tileIndex ) ) ? SW_TRUE : SW_FALSE; } );
+                vector<int2> listTile;
+                for ( uint32 tileIndex = 0; tileIndex < listMatched.size(); ++tileIndex )
+                {
+                    if ( listMatched[tileIndex] == SW_TRUE )
+                        listTile.push_back( toTile( tileIndex ) );
+                }
+                return listTile;
             }
 
             static bool overlapsAnyCell( span<const StreamingCellBounds> listCellBounds, const AABB& region )
@@ -104,14 +129,18 @@ namespace sw
         }
     };
 
-    /** @brief 기하 하나의 공간 색인을 짓는 일입니다. 색인 칸만 쓰므로 그 사이 게임 스레드가 삼각형 · 경계를 읽어도 된다. */
+    /** @brief 기하 하나의 줄에 선 메시를 풀고 공간 색인을 짓는 일입니다. 끝날 때까지 이 일이 기하를 혼자 만진다 — 줄이 비어 있던 기하면 색인 칸만 쓰므로 그 사이 삼각형 · 경계를 읽어도 된다. */
     struct NavMeshState::TileBaker::IndexJob
     {
         shared_ptr<NavMeshGeometry> _pGeometry;
         TaskHandle                  _task; ///< 비어 있으면 인라인으로 이미 지었다
         float32                     _cellSize{ 0.0f };
 
-        void run() { _pGeometry->rebuildSpatialIndex( _cellSize ); }
+        void run()
+        {
+            _pGeometry->resolveQueuedMeshes();
+            _pGeometry->rebuildSpatialIndex( _cellSize );
+        }
     };
 
     NavMeshState::TileBaker::TileBaker( INavMesh& navMesh )
@@ -148,8 +177,24 @@ namespace sw
         }
         if ( _pIndexJob->_task.isValid() )
         {
-            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().addToTaskGroup( _indexTaskGroup, _pIndexJob->_task, "NavGeometryIndex" );
+            TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
+            taskManager.addToTaskGroup( _indexTaskGroup, _pIndexJob->_task, "NavGeometryIndex" );
+            // 메시 정점을 읽는 일이면 에셋 일 묶음도 그 끝을 기다린다 — 메시를 제자리에서 바꾸는 핫 리로드(`MeshCache`)가 그 묶음을 기다린다. 태스크는 묶음 하나에만 들므로 뒤에 빈 태스크를 잇는다.
+            TaskHandle meshReadEnd;
+            bool       bReadGuarded = true;
+            if ( pGeometry->hasQueuedMeshes() )
+            {
+                meshReadEnd  = taskManager.emplaceTask( "NavGeometryMeshRead", TaskDelegate{} );
+                bReadGuarded = meshReadEnd.runAfter( _pIndexJob->_task );
+            }
+            if ( meshReadEnd.isValid() )
+            {
+                engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().addLoadTask( meshReadEnd );
+                meshReadEnd.submit();
+            }
             _pIndexJob->_task.submit();
+            if ( bReadGuarded == false )
+                waitForIndex(); // 잇지 못했다 — 읽기가 이 자리를 넘지 않게 한다
         }
         else
         {
@@ -162,17 +207,17 @@ namespace sw
     {
         const shared_ptr<const NavMeshGeometry> pOldGeometry = _pGeometry;
         setGeometry( std::move( pGeometry ) );
-        waitForIndex(); // 아래가 두 기하의 색인을 타일마다 읽는다(옛 것은 `setGeometry` 가 기다렸다)
-        const NavTileGrid& grid = _pNavMesh->getTileGrid();
-        for ( int32 tileZ = 0; tileZ < grid._tileCountZ; ++tileZ )
+        // 두 기하의 색인을 타일마다 읽는다(옛 것은 `setGeometry` 가 기다렸다).
+        const NavMeshGeometry* const pNewGeometry = findGeometry();
+        // 입력이 그대로인 타일은 굽지 않는다(스트리밍 타일의 `_geometryHash` 견주기와 같은 판정).
+        const vector<int2> listChangedTile = NavMeshStateInternal::collectTilesIf( _pNavMesh->getTileGrid(), [this, &pOldGeometry, pNewGeometry]( const int2& tile )
         {
-            for ( int32 tileX = 0; tileX < grid._tileCountX; ++tileX )
-            {
-                // 입력이 그대로인 타일은 굽지 않는다(스트리밍 타일의 `_geometryHash` 견주기와 같은 판정).
-                const AABB region = _pNavMesh->computeTileBakeRegion( tileX, tileZ );
-                if ( pOldGeometry == nullptr || pOldGeometry->computeRegionHash( region ) != _pGeometry->computeRegionHash( region ) )
-                    addTile( int2{ tileX, tileZ } );
-            }
+            const AABB region = _pNavMesh->computeTileBakeRegion( tile._x, tile._y );
+            return pOldGeometry == nullptr || pOldGeometry->computeRegionHash( region ) != pNewGeometry->computeRegionHash( region );
+        } );
+        for ( const int2& tile : listChangedTile )
+        {
+            addTile( tile );
         }
     }
 
@@ -193,18 +238,19 @@ namespace sw
 
     void NavMeshState::TileBaker::addTilesWithOtherInput( const NavMeshAssetEntry& entry )
     {
-        const NavTileGrid& grid      = _pNavMesh->getTileGrid();
-        const uint64       emptyHash = NavMeshGeometry{}.computeRegionHash( AABB{} );
-        for ( int32 tileZ = 0; tileZ < grid._tileCountZ; ++tileZ )
+        const uint64                 emptyHash = NavMeshGeometry{}.computeRegionHash( AABB{} );
+        const NavMeshGeometry* const pGeometry = findGeometry();
+        const vector<int2>           listTile  = NavMeshStateInternal::collectTilesIf( _pNavMesh->getTileGrid(), [this, &entry, emptyHash, pGeometry]( const int2& tile )
         {
-            for ( int32 tileX = 0; tileX < grid._tileCountX; ++tileX )
-            {
-                const NavTileData* pTile      = VectorUtil::findIf( entry._listTile, [tileX, tileZ]( const NavTileData& tile )
-                { return tile._tileX == tileX && tile._tileZ == tileZ; } );
-                const uint64       cookedHash = pTile != nullptr ? entry._listTileInputHash[static_cast<size_t>( pTile - entry._listTile.data() )] : emptyHash;
-                if ( computeInputHash( _pNavMesh->computeTileBakeRegion( tileX, tileZ ) ) != cookedHash )
-                    addTile( int2{ tileX, tileZ } );
-            }
+            const NavTileData* pCooked    = VectorUtil::findIf( entry._listTile, [&tile]( const NavTileData& cooked )
+            { return cooked._tileX == tile._x && cooked._tileZ == tile._y; } );
+            const uint64       cookedHash = pCooked != nullptr ? entry._listTileInputHash[static_cast<size_t>( pCooked - entry._listTile.data() )] : emptyHash;
+            const uint64       inputHash  = pGeometry != nullptr ? pGeometry->computeRegionHash( _pNavMesh->computeTileBakeRegion( tile._x, tile._y ) ) : 0;
+            return inputHash != cookedHash;
+        } );
+        for ( const int2& tile : listTile )
+        {
+            addTile( tile );
         }
     }
 

@@ -104,7 +104,8 @@ namespace sw
 
             /**
              * @brief 베이크 기하를 바꿉니다. 타일은 줄에 넣지 않습니다.
-             * @details 공간 색인은 워커가 짓고 이 기하로 굽는 일이 그 뒤에 돈다. 게임 스레드에서 색인을 읽는 함수(`findGeometry` · `computeInputHash` · `replaceGeometry`)는 스스로 기다린다.
+             * @details 줄에 선 메시(`NavMeshGeometry::queueMesh`)는 워커가 풀고 공간 색인을 지으며, 이 기하로 굽는 일이 그 뒤에 돈다. 게임 스레드에서 기하를 읽는 함수
+             *          (`findGeometry` · `computeInputHash` · `replaceGeometry`)는 스스로 기다린다. 넘긴 뒤에는 넘긴 쪽이 기하를 바로 읽지 않고 `findGeometry` 로 읽는다.
              */
             void setGeometry( shared_ptr<NavMeshGeometry> pGeometry );
             /** @brief 베이크 기하를 바꾸고, 옛 기하와 영역 해시가 다른 타일만 줄에 넣습니다. */

@@ -1,8 +1,14 @@
 // 씬 내비게이션 조각의 순수 로직 — 베이크 경계 자르기, 재베이크 줄 중복 거절, 알린 영역 모으기. 엔진 없이 부른다.
 #include "pch.h"
 
+#include "Core/Container/vector.h"
 #include "Core/Math/AABB.h"
+#include "Core/Math/MatrixMath.h"
+#include "Core/Memory/Memory.h"
+#include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 #include "Engine/World/Navigation/INavMesh.h"
 #include "Engine/World/Navigation/NavMeshGeometry.h"
 #include "Engine/World/Navigation/NavMeshSettings.h"
@@ -78,6 +84,70 @@ SW_TEST_CASE( NavMeshRebakeQueueTest, DirtyTileIsQueuedOnceAndInFlightTileWaits 
     tileBaker.launch( 4 ); // (1, 0) 만 넘어간다
     tileBaker.addTile( int2{ 0, 1 } );
     SW_EXPECT_EQUAL( 3u, tileBaker.getPendingCount() ); // 넘어갔다면 줄이 비어 하나 더 선다
+}
+
+/** @brief [NavMeshRebakeQueueTest] 줄에 선 메시를 풀지 않은 기하를 넘겨도 읽는 함수는 푼 뒤의 기하를 본다 — 바로 더한 기하와 영역 해시가 같다 */
+SW_TEST_CASE( NavMeshRebakeQueueTest, GeometryWithQueuedMeshIsResolvedBeforeReads )
+{
+    const NavMeshSettings      settings = test::NavTestSettings::makeSingleAgent();
+    const unique_ptr<INavMesh> pNavMesh = NavMeshBackend::createNavMesh();
+    SW_REQUIRE_TRUE( pNavMesh->initialize( settings._listAgentType[0], settings, AABB{ float3{ -20.0f, -1.0f, -20.0f }, float3{ 20.0f, 3.0f, 20.0f } } ) );
+    vector<MeshVertex> listVertex;
+    for ( const float3& point : { float3{ 0.0f, 0.0f, 0.0f }, float3{ 0.0f, 0.0f, 6.0f }, float3{ 6.0f, 0.0f, 6.0f } } )
+    {
+        listVertex.push_back( MeshVertex::make( point, float3{ 0.0f, 1.0f, 0.0f }, float2{} ) );
+    }
+    vector<uint32>  listIndex{ 0, 1, 2 };
+    NavMeshGeometry direct;
+    SW_REQUIRE_TRUE( direct.addTriangles( listVertex, listIndex.data(), 3, float4x4{}, 0 ) );
+    shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+    SW_REQUIRE_TRUE( mesh->setGeometry( std::move( listVertex ), std::move( listIndex ) ) );
+    shared_ptr<NavMeshGeometry> pQueued = make_shared<NavMeshGeometry>();
+    pQueued->queueMesh( std::move( mesh ), float4x4{}, 0, hashed_string{ "NavMeshRebakeQueueTestMesh" } );
+    SW_EXPECT_TRUE( pQueued->hasQueuedMeshes() );
+
+    NavMeshState::TileBaker tileBaker{ *pNavMesh };
+    tileBaker.setGeometry( std::move( pQueued ) );
+    const NavMeshGeometry* pGeometry = tileBaker.findGeometry();
+    SW_REQUIRE_NOT_NULL( pGeometry );
+    SW_EXPECT_FALSE( pGeometry->hasQueuedMeshes() );
+    SW_EXPECT_EQUAL( 1u, pGeometry->getTriangleCount() );
+    const AABB region{ float3{ -1.0f, -1.0f, -1.0f }, float3{ 7.0f, 1.0f, 7.0f } };
+    SW_EXPECT_EQUAL( direct.computeRegionHash( region ), tileBaker.computeInputHash( region ) );
+}
+
+/** @brief [NavMeshRebakeQueueTest] 기하를 바꾸면 영역 해시가 달라진 타일만 줄에 선다 — 내용이 같은 기하면 하나도 서지 않는다 */
+SW_TEST_CASE( NavMeshRebakeQueueTest, ReplacedGeometryQueuesOnlyChangedTiles )
+{
+    const NavMeshSettings      settings = test::NavTestSettings::makeSingleAgent();
+    const unique_ptr<INavMesh> pNavMesh = NavMeshBackend::createNavMesh();
+    SW_REQUIRE_TRUE( pNavMesh->initialize( settings._listAgentType[0], settings, AABB{ float3{ -20.0f, -1.0f, -20.0f }, float3{ 20.0f, 3.0f, 20.0f } } ) );
+    const auto makeGeometry = []( bool bExtraBox )
+    {
+        shared_ptr<NavMeshGeometry> pGeometry = make_shared<NavMeshGeometry>();
+        SW_EXPECT_TRUE( pGeometry->addBox( float3{ 20.0f, 0.5f, 20.0f }, float4x4{}, 0 ) );
+        if ( bExtraBox )
+            SW_EXPECT_TRUE( pGeometry->addBox( float3{ 0.5f, 1.0f, 0.5f }, float4x4::makeTranslation( float3{ -15.0f, 1.0f, -15.0f } ), 0 ) );
+        return pGeometry;
+    };
+    NavMeshState::TileBaker tileBaker{ *pNavMesh };
+    tileBaker.setGeometry( makeGeometry( false ) );
+    tileBaker.replaceGeometry( makeGeometry( false ) );
+    SW_EXPECT_EQUAL( 0u, tileBaker.getPendingCount() );
+
+    const shared_ptr<NavMeshGeometry> pBefore       = makeGeometry( false );
+    const shared_ptr<NavMeshGeometry> pAfter        = makeGeometry( true );
+    const NavTileGrid&                grid          = pNavMesh->getTileGrid();
+    uint32                            expectedCount = 0;
+    for ( int32 tileIndex = 0; tileIndex < grid.getTileCount(); ++tileIndex )
+    {
+        const AABB region = pNavMesh->computeTileBakeRegion( tileIndex % grid._tileCountX, tileIndex / grid._tileCountX );
+        if ( pBefore->computeRegionHash( region ) != pAfter->computeRegionHash( region ) )
+            ++expectedCount;
+    }
+    SW_REQUIRE_TRUE( 0u < expectedCount && expectedCount < static_cast<uint32>( grid.getTileCount() ) );
+    tileBaker.replaceGeometry( makeGeometry( true ) );
+    SW_EXPECT_EQUAL( expectedCount, tileBaker.getPendingCount() );
 }
 
 SW_TEST_CASE( NavMeshRebakeQueueTest, InvalidatedAreasAreCountedUntilCleared )
