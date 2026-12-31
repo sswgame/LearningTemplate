@@ -292,7 +292,7 @@ namespace sw
 
     void SkeletalMeshComponent::resolveBoneLOD()
     {
-        const string path = _skeleton->findSidePath( _skeletonPath.path(), &SkeletonBoneLOD::makePathForSkeleton );
+        const string& path = _skeleton->getBoneLODPath();
         if ( path.empty() )
         {
             _boneLODMasks.setTable( nullptr ); // 없으면 조용히 본 LOD 없이 간다
@@ -308,7 +308,7 @@ namespace sw
 
     void SkeletalMeshComponent::resolveMirrorTable()
     {
-        const string                          path  = _skeleton->findSidePath( _skeletonPath.path(), &SkeletonMirrorTable::makePathForSkeleton );
+        const string&                         path  = _skeleton->getMirrorTablePath();
         shared_ptr<const SkeletonMirrorTable> table = path.empty() ? nullptr : SharedAssetCache<SkeletonMirrorTable>::load( path ).snapshot(); // 못 읽으면 읽는 쪽이 오류를 남겼다
         if ( table.get() != _mirrorBoneMap.findTable() )
             _mirrorBoneMap.setTable( std::move( table ) );

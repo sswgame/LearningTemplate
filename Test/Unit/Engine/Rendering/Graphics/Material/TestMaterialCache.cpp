@@ -77,6 +77,23 @@ SW_TEST_CASE( MaterialCacheTest, DrawLeaseSkipsMissingFileAndReleasesOnDestroy )
 }
 
 /**
+ * @brief [MaterialCacheTest] 올라온 머티리얼은 그릴 때(`AcquireMode::Draw`) 파일이 있는지 디스크에 다시 묻지 않는지 검증
+ * @details 결함: 캐시에 있어도 컴포넌트 · 구간마다 디스크의 존재를 확인했다. 파일 없이 올라온 항목을 쓰므로 변이(늘 확인)면 체커나 빈 값을 받아 진다.
+ */
+SW_TEST_CASE( MaterialCacheTest, DrawLeaseOfReadyMaterialSkipsTheDisk )
+{
+    MaterialCache& cache = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
+    const string   path  = "engine/test/ready/no_file.material.xml";
+
+    const MaterialCache::Handle loaded = cache.acquire( path, MaterialCache::AcquireMode::EntryOnly );
+    SW_REQUIRE_TRUE( loaded.get() != nullptr );
+    loaded.get()->setInitState( AsyncLoadState::Ready ); // 디바이스 없이 올라온 것으로 둔다
+    const MaterialCache::Handle drawn = cache.acquire( path, MaterialCache::AcquireMode::Draw );
+    SW_EXPECT_TRUE( drawn.get() == loaded.get() );
+    cache.dropRetention(); // 놓으면 바로 지워진다(뒤 테스트의 수에 섞이지 않게)
+}
+
+/**
  * @brief [MaterialCacheTest] 올라온 머티리얼은 놓고 곧 다시 받으면 같은 객체이고(다시 초기화하지 않는다), 유예 프레임이 지나면 지워지는지 검증
  */
 SW_TEST_CASE( MaterialCacheTest, ReleasedMaterialIsReusedWithinGrace )

@@ -309,16 +309,23 @@ namespace sw
          */
         static string makeSidePath( string_view skeletonPath, string_view extension );
         /**
-         * @brief 이 스켈레톤이 쓰는 곁 파일의 경로입니다. @p pfnMakePath 가 @p skeletonPath 에서 곁 경로를 만들고, 그 파일이 없으면 변형의 부모(`getBasePaths`) 곁을 차례로 봅니다.
-         *        어디에도 없으면 빈 문자열입니다(곁 파일은 선택이다). 본 LOD · 미러 표가 같은 규칙을 쓰고, 로더가 미리 읽는 파일도 이것으로 정한다.
+         * @brief 이 스켈레톤이 쓰는 본 LOD 파일의 경로입니다. 없으면 빈 문자열입니다(곁 파일은 선택이다).
+         * @details 로더(`loadFromAsset`)가 한 번 정한다 — 거는 컴포넌트마다 디스크에 파일이 있는지 묻지 않는다. 그래서 켜진 채 새로 만든 곁 파일은 스켈레톤을 다시 읽을 때 보인다.
          */
-        string findSidePath( string_view skeletonPath, string ( *pfnMakePath )( string_view ) ) const;
+        const string& getBoneLODPath() const { return _boneLODPath; }
+        /** @brief 이 스켈레톤이 쓰는 미러 표 파일의 경로입니다. `getBoneLODPath` 와 같은 규칙입니다. */
+        const string& getMirrorTablePath() const { return _mirrorTablePath; }
 
     private:
         /** @brief 합성 문맥을 받는 읽기의 본문입니다. `loadFromAsset` 은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘깁니다(덮어쓰기 층 · 다시 읽기 기록 · 접속 대조는 id 로 읽을 때만 받는다). */
         [[nodiscard]] bool loadComposed( string_view xml, string_view sourceLabel, const AssetComposer& context );
         /** @brief 에셋 경로의 파일과 그 곁 파일(본 LOD · 미러 표)을 읽습니다(워커). 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<Skeleton>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
+        /**
+         * @brief 곁 파일의 경로를 디스크에서 찾습니다(로더만 부른다). @p pfnMakePath 가 @p skeletonPath 에서 곁 경로를 만들고, 그 파일이 없으면 변형의 부모(`getBasePaths`) 곁을 차례로 봅니다.
+         *        어디에도 없으면 빈 문자열입니다. 본 LOD · 미러 표가 같은 규칙을 쓴다.
+         */
+        string findSidePath( string_view skeletonPath, string ( *pfnMakePath )( string_view ) ) const;
         /** @brief 읽은 본과 부착을 검증하며 다시 쌓습니다(부모가 앞에 있는지, 부착 · 소켓 본이 있는지). `_listParentIndex` 도 여기서 채웁니다. */
         [[nodiscard]] bool rebuildFromLoaded( string_view sourceLabel );
         /** @brief 평평한 `<Skeleton>` 문서를 읽습니다. 사슬의 맨 위 층입니다. 칸을 지운 읽기에 자기를 넘기므로 새 스켈레톤에만 부르고, 지면 부른 쪽이 그 값을 버립니다. */
@@ -358,6 +365,10 @@ namespace sw
         vector<SkeletonClipRule> _listClipRule;
         /** @brief 변형의 부모 경로입니다(`getBasePaths`). */
         vector<string> _listBasePath;
+        /** @brief 로더가 정한 본 LOD 경로입니다(`getBoneLODPath`). */
+        string _boneLODPath;
+        /** @brief 로더가 정한 미러 표 경로입니다(`getMirrorTablePath`). */
+        string _mirrorTablePath;
         /** @brief 곁 파일(본 LOD · 미러 표)의 에셋입니다(`loadFromAsset` 만 채운다). 캐시의 표가 약한 참조라 쥐고만 있다 — 스켈레톤이 준비됐으면 컴포넌트가 곁 파일을 게임 스레드에서 읽지 않는다. */
         vector<shared_ptr<const void>> _listHeldSideAsset;
         /** @brief 내용 토큰입니다(`getContentID`). 내용을 바꾸는 함수가 새로 받습니다. */

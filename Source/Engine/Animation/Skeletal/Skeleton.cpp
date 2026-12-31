@@ -52,6 +52,8 @@ namespace sw
         , _listHierarchyHash{}
         , _listClipRule{}
         , _listBasePath{}
+        , _boneLODPath{}
+        , _mirrorTablePath{}
         , _listHeldSideAsset{}
         , _contentID{ IdentityToken::make() }
         , _firstAddedBone{ constant::InvalidIndex::kUint32 }
@@ -147,6 +149,8 @@ namespace sw
         _listVariantState.clear();
         _listClipRule.clear();
         _listBasePath.clear();
+        _boneLODPath.clear();
+        _mirrorTablePath.clear();
         _listHeldSideAsset.clear();
         _firstAddedBone   = constant::InvalidIndex::kUint32;
         _translationRatio = 1.0f;
@@ -373,12 +377,12 @@ namespace sw
         if ( loadCopyFromAsset( assetID ) == false )
             return false;
         // 곁 파일은 이름 규칙으로 찾아 참조를 따라가는 미리 읽기가 모른다. 못 읽으면 그 종류의 로더가 오류를 남기고 스켈레톤은 남는다.
-        const string boneLODPath = findSidePath( assetID.view(), &SkeletonBoneLOD::makePathForSkeleton );
-        if ( boneLODPath.empty() == false )
-            _listHeldSideAsset.push_back( SharedAssetCache<SkeletonBoneLOD>::load( boneLODPath ).snapshot() );
-        const string mirrorTablePath = findSidePath( assetID.view(), &SkeletonMirrorTable::makePathForSkeleton );
-        if ( mirrorTablePath.empty() == false )
-            _listHeldSideAsset.push_back( SharedAssetCache<SkeletonMirrorTable>::load( mirrorTablePath ).snapshot() );
+        _boneLODPath = findSidePath( assetID.view(), &SkeletonBoneLOD::makePathForSkeleton );
+        if ( _boneLODPath.empty() == false )
+            _listHeldSideAsset.push_back( SharedAssetCache<SkeletonBoneLOD>::load( _boneLODPath ).snapshot() );
+        _mirrorTablePath = findSidePath( assetID.view(), &SkeletonMirrorTable::makePathForSkeleton );
+        if ( _mirrorTablePath.empty() == false )
+            _listHeldSideAsset.push_back( SharedAssetCache<SkeletonMirrorTable>::load( _mirrorTablePath ).snapshot() );
         return true;
     }
 

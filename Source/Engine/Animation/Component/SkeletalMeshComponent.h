@@ -333,7 +333,7 @@ namespace sw
         void runTasks( AnimationPhase phase );
         /** @brief 매니저의 시스템이 순서를 다시 만들게 합니다. */
         void notifyOrderChanged();
-        /** @brief 스켈레톤 옆의 본 LOD 를 받습니다(없으면 본 LOD 없음). 파일은 스켈레톤 로더가 함께 읽어 쥔 것이다(`Skeleton::findSidePath`). */
+        /** @brief 스켈레톤 옆의 본 LOD 를 받습니다(없으면 본 LOD 없음). 파일은 스켈레톤 로더가 함께 읽어 쥔 것이다(`Skeleton::getBoneLODPath`). */
         void resolveBoneLOD();
         /** @brief 스켈레톤 옆의 미러 표를 받습니다. 파일은 본 LOD 처럼 스켈레톤 로더가 읽어 쥔 것이다(없으면 표 없음 — 포즈 노드 `Mirror` 가 쓸 때 오류다). */
         void resolveMirrorTable();
