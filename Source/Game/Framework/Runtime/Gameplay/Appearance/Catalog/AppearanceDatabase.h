@@ -124,6 +124,11 @@ namespace sw
         const CustomizationSchemaDef* findVisualSchema( const ItemVisualDef* pVisual ) const;
         /** @brief 아이템 @p itemID 의 외형이 쓰는 꾸미기 스키마입니다(아이템 → 외형 → 스키마). 어느 하나라도 없으면 nullptr 입니다. */
         const CustomizationSchemaDef* findItemSchema( const hashed_string& itemID ) const { return findVisualSchema( findItemVisual( itemID ) ); }
+        /**
+         * @brief 아이템 외형의 소켓 부품(변형 포함)이 가리키는 프리팹을 처음 나온 순서로 중복 없이 모읍니다. 게임이 시작할 때 미리 요청해, 처음 그 무기를 든 프레임이 디스크를 읽지 않게 합니다.
+         * @details 꾸미기 부착(`CustomizationParamDef::OptionDef::_asset`)은 담지 않는다 — 조립이 부착을 스폰하지 않는다.
+         */
+        void collectSocketPrefabs( vector<hashed_string>& outListPrefab ) const;
 
     private:
         /** @brief 파일 하나(@p document, 출처 이름 @p sourceName)를 루트 이름의 카탈로그로 읽습니다. 여러 파일이 한 문맥에 쌓이므로 표에는 경로와 그 문서의 원문을 함께 넘긴다. */

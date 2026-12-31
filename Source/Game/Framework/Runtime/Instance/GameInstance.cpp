@@ -8,6 +8,7 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
@@ -19,6 +20,7 @@
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -559,6 +561,17 @@ namespace sw
         } );
         if ( bLoaded == false )
             return false;
+        // 소켓 부품 프리팹을 워커에 미리 읽힌다 — 조립은 스폰할 때 프리팹이 있어야 해, 처음 그 무기를 든 프레임이 게임 스레드에서 읽었다. 캐시가 강하게 쥐므로 핸들은 두지 않는다.
+        PrefabCache* const pPrefabs = AssetManager::findAssetCache<PrefabCache>( GameInstanceSubsystem::findSubsystem<AssetManager>() );
+        if ( pPrefabs != nullptr )
+        {
+            vector<hashed_string> listPrefab;
+            _pAppearanceDatabase->collectSocketPrefabs( listPrefab );
+            for ( const hashed_string& prefab : listPrefab )
+            {
+                (void)pPrefabs->request( prefab.view() ); // 읽지 못한 것은 스폰이 알린다
+            }
+        }
         return registerScopedSubsystem( _pAppearanceDatabase.get() );
     }
 

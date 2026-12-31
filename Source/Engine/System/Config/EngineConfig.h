@@ -256,7 +256,7 @@ namespace sw
 
     /**
      * @struct CharacterMeshCacheSettings
-     * @brief 캐릭터 외형이 구운 · 합친 메시 캐시(`AppearanceBakedMeshCache`)의 설정입니다. 넘으면 그리는 쪽이 없는 차림을 가장 오래 안 쓴 것부터 뺀다.
+     * @brief 캐릭터 외형의 정책 값입니다 — 구운 · 합친 메시 캐시(`AppearanceBakedMeshCache`)의 크기와, 갈아입기에 한 프레임에 쓰는 시간. 캐시가 넘으면 그리는 쪽이 없는 차림을 가장 오래 안 쓴 것부터 뺀다.
      * @details `EngineConfig` 는 호스트 전용 서비스라 게임 모듈(GameFramework)이 못 본다 — 이 조각만 게임에 보이는 서비스로 따로 건다(`ConfigSubsystem`, 자리는 `EngineConfig::_characterMeshCache`).
      *          메모리 태그 예산(`EngineConfig::_memoryBudget` 의 Mesh)보다 작게 둔다. 캐시가 원본 메시도 쥐어 씬을 바꿔도 같은 차림을 다시 짓지 않는다 — 언리얼 Mutable 결과 캐시 · DDC 자리다.
      */
@@ -267,6 +267,12 @@ namespace sw
 
         PROPERTY( Min = 1, Meta = "Units=MB" )
         uint32 _budgetMegabytes{}; ///< 캐시 예산(MB). 0 이면(키가 없다) 캐시가 처음 남길 때 오류로 멈춘다
+        /**
+         * @brief 이미 입은 캐릭터의 다시 조립과 지은 메시 걸기에 게임 스레드가 한 프레임에 쓰는 시간입니다. 넘으면 남은 캐릭터는 지난 차림을 그린 채 다음 프레임을 기다린다.
+         * @details 언리얼 Mutable 도 캐릭터 갱신을 줄 세워 여러 프레임에 나눠 건다. 하나가 이보다 길어도 프레임마다 하나는 한다. 결정적 실행(시나리오)은 한 프레임에 모두 한다.
+         */
+        PROPERTY( Required, Min = 1, Units = us )
+        uint32 _frameBudgetMicroseconds{};
 
         SW_SUBSYSTEM_SLOT_WITH( CharacterMeshCacheSettings, const CharacterMeshCacheSettings, SubsystemSlot, Required, GameVisible );
     };
@@ -1092,7 +1098,7 @@ namespace sw
         SequencerSettings _sequencer{}; ///< 시퀀스 재생(컷씬) 정책 값 — 빨리감기 배율
 
         PROPERTY()
-        CharacterMeshCacheSettings _characterMeshCache{}; ///< 캐릭터 외형이 구운 · 합친 메시 캐시의 예산(게임 모듈이 보는 조각)
+        CharacterMeshCacheSettings _characterMeshCache{}; ///< 캐릭터 외형의 메시 캐시 크기와 프레임당 시간(게임 모듈이 보는 조각)
 
         PROPERTY()
         MinigameSettings _minigame{}; ///< 미니게임 흐름의 정책 값 — 쌓기 깊이 한도(게임 모듈이 보는 조각)

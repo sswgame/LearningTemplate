@@ -52,6 +52,7 @@ namespace sw
     struct FitResult;
 
     class AppearanceDatabase;
+    class AppearanceJobSystem;
     class AppearanceReloadSystem;
     class Equipment;
     class FitPartDef;
@@ -89,6 +90,8 @@ namespace sw
      *            장비 · 데이터 · 입력의 버전이 그대로이면 다시 해석하지 않는다. 지난 해석에 붙어 있다가 떨어져 나간 소켓 부품은 지우지 않고 물리로 뗀다
      *            (`SocketAttachmentComponent::release( Physics )`, 해석의 충격 힌트가 시작 속도). 물리 바디가 없는 부품은 알리고 지운다.
      *          - 틱 안 호출: 구조를 바꾸는 일(스폰, 부착)은 틱 뒤로 미룬다. 그래서 바꾸는 함수는 언제 불러도 된다.
+     *          - 여럿이 한꺼번에 갈아입기: 이미 온전히 입은 캐릭터의 다시 조립과 메시 걸기는 프레임당 시간 상한(`AppearanceJobSystem`)을 넘으면 다음 프레임으로 미룬다.
+     *            그동안 지난 차림을 그린다(언리얼 Mutable 도 캐릭터 갱신을 줄 세워 나눠 건다). 바꾼 직후의 부품 · 해석은 아직 지난 차림일 수 있다.
      *          - 스폰한 부품과 조립이 붙인 구간 컴포넌트는 상태의 파생이라 세이브 · 스냅숏에 싣지 않는다(`setTransient`). 불러오면 받은 상태로 다시 조립한다.
      */
     REFLECT( Category = "Character", DisplayName = "Character Appearance", Tooltip = "Assembles an appearance preset: body mesh, equipment on sockets and dye" )
@@ -180,7 +183,7 @@ namespace sw
 
         /**
          * @class MeshAssembly
-         * @brief 베이크한 메시(체형 · 피팅 · 병합)의 재료를 읽고 워커에서 짓는 차례입니다 — `request` → `isLoading` → `startBuild` → `tryQueueApply` → `takeBuild`. 유닛에 거는 일은 컴포넌트가 합니다.
+         * @brief 베이크한 메시(체형 · 피팅 · 병합)의 재료를 읽고 워커에서 짓는 차례입니다 — `request` → (다 읽음) `tryQueueStep` · `takeQueuedStep` → `startBuild` → (다 지음) `tryQueueStep` · `takeQueuedStep` → `takeBuild`. 유닛에 거는 일은 컴포넌트가 합니다.
          * @details 새 `request` 는 앞의 것을 버린다. 원본 내용 id 는 짓기를 시작할 때 적으므로, 그 전(`isAwaiting`)에는 낡음을 판정하지 않는다.
          */
         class MeshAssembly
@@ -188,10 +191,8 @@ namespace sw
         public:
             MeshAssembly();
 
-            /** @brief 재료나 짓기를 기다리는 중이면(씬의 에셋 대기 목록에 걸려 있다) true 입니다. */
-            bool isPending() const { return _bPending == SW_TRUE; }
-            /** @brief 재료 · 짓기를 기다리거나, 다 지은 것의 걸기가 예약돼 있으면 true 입니다. */
-            bool isAwaiting() const { return _bPending == SW_TRUE || _bApplyQueued == SW_TRUE; }
+            /** @brief 재료 · 짓기 · 걸 차례를 기다리는 중이면(씬의 에셋 대기 목록에 걸려 있다) true 입니다. */
+            bool isAwaiting() const { return _bPending == SW_TRUE; }
             /** @brief 요청한 것 가운데 아직 읽는 것이 있으면 true 입니다. */
             bool isLoading() const;
             /** @brief 베이크한 메시의 재료(원본 메시 · 피팅 표 · 피팅 데이터)가 다시 읽혔으면 true 입니다. */
@@ -222,9 +223,11 @@ namespace sw
              */
             void startBuild( const ResolvedAppearance& resolved, int32 bodyPart, const vector<RigNamedWeight>& listShapeMorph, const CharacterBoneArray& bindBones,
                              const vector<uint32>& listMergePart, bool bPreview, const CatalogKey<CharacterAppearanceDef>& presetID );
-            /** @brief 다 지었으면 기다림을 끝내고 걸기 예약으로 넘어가 true 입니다. 아직 짓는 중이면 false 입니다. */
-            [[nodiscard]] bool tryQueueApply();
-            /** @brief 다 지은 것을 꺼내고 캐시(미리보기면 피팅 결과)에 남깁니다. 예약한 뒤 새 요청이 들어왔으면 nullptr 입니다 — 새 것이 다시 예약한다. */
+            /** @brief 게임 스레드의 다음 걸음(다 읽은 것의 짓기 내기 · 다 지은 것의 걸기)이 준비됐으면 한 번 true 입니다. 부른 쪽이 줄을 세우고, `takeQueuedStep` 이 꺼낼 때까지 false 입니다. */
+            [[nodiscard]] bool tryQueueStep();
+            /** @brief 줄에 선 걸음을 꺼냅니다. 줄에 선 뒤 새 요청이 들어왔거나 버렸으면 false 입니다 — 새 요청이 다시 줄을 선다. */
+            [[nodiscard]] bool takeQueuedStep();
+            /** @brief 다 지은 것을 꺼내 기다림을 끝내고 캐시(미리보기면 피팅 결과)에 남깁니다. 짓기를 낸 뒤(`isBuildStarted`)의 걸음에서만 부릅니다. */
             [[nodiscard]] shared_ptr<CharacterAppearanceMeshBuild> takeBuild();
 
         private:
@@ -246,7 +249,7 @@ namespace sw
             AssetReloadWatch<FitPartDef>             _partReload;    ///< 마지막으로 구울 때 본 피팅 데이터 캐시의 다시 읽기(굽기 키에 든다)
             uint32                                   _fitResultRevision;
             uint8                                    _bPending       : 1;
-            uint8                                    _bApplyQueued   : 1;
+            uint8                                    _bStepQueued    : 1; ///< 다음 걸음이 `AppearanceJobSystem` 의 줄에 서 있다
             uint8                                    _bBakedApplied  : 1;
             uint8                                    _bMergedApplied : 1;
             [[maybe_unused]] uint8                   _reservedFlags  : 4;
@@ -315,7 +318,7 @@ namespace sw
         bool removeSkinLayer( const hashed_string& layer );
         /**
          * @brief 지금 입히려는 모습을 전체 선택으로 담습니다(저장 · 공유 코드 · 편집의 입력). 선택 길이면 요청한 선택 위에 슬롯 덮어쓰기를 얹은 것이라 조립 전에도 맞고,
-         *        프리셋 길이면 지난 조립의 펼친 프리셋(덮어쓰기 포함)이라 아직 조립하지 않았으면 빈 선택입니다.
+         *        프리셋 길이면 지난 조립의 펼친 프리셋(덮어쓰기 포함)입니다. 조립이 예약돼 있으면 지금 프리셋을 다시 펼쳐 담고, 조립한 적도 예약한 적도 없으면 빈 선택입니다.
          */
         void captureSelection( AppearanceSelection& outSelection ) const;
         /** @brief 고른 목소리의 타자음 이벤트(고르기 항목의 `voiceSound`)입니다. 스키마에 그런 항목이 없거나 고르지 않았으면 비어 있습니다. */
@@ -417,13 +420,14 @@ namespace sw
         GameObjectHandle findPartObject( const hashed_string& partName ) const;
 
     protected:
-        /** @brief 핫 리로드를 대조하는 프레임 시스템을 붙입니다. */
+        /** @brief 핫 리로드 대조와 한꺼번에 몰린 일 나누기의 프레임 시스템을 붙입니다. */
         void onRegister( GameObjectManager& manager ) override;
-        /** @brief 씬의 에셋 대기 목록에서 빠지고(`PrimitiveRegistry::addAssetWaiter`), 마지막 컴포넌트면 리로드 시스템을 뗍니다. */
+        /** @brief 씬의 에셋 대기 목록에서 빠지고(`PrimitiveRegistry::addAssetWaiter`), 마지막 컴포넌트면 프레임 시스템을 뗍니다. */
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
         friend class AppearanceReloadSystem; // 핫 리로드 대조(`updateReloadedAssets`)를 부른다
+        friend class AppearanceJobSystem;    // 줄에 선 일(`runScheduledAssemble` · `runQueuedJob`)을 부른다
 
         /** @brief 꾸미기 값 하나를 스키마에 맞춰 지금 선택에 넣고 입힙니다. 매개변수의 값 꼴이 @p valueType 가 아니면 알리고 false 입니다. */
         [[nodiscard]] bool applyCustomization( const CustomizationValue& value, CustomizationValueType valueType );
@@ -558,8 +562,12 @@ namespace sw
         void requestAssemble();
         /** @brief 틱 안에서 조립을 틱 뒤로 예약합니다(쓰기 가능한 매니저를 꺼내지 않는다 — `TickContext`). */
         void requestAssemble( TickContext& context );
-        /** @brief 예약된 조립을 돕니다(틱 뒤 작업 몸체). */
+        /** @brief 예약된 조립을 `AppearanceJobSystem` 에 넘깁니다(틱 뒤 작업 몸체). 온전히 입은 캐릭터는 이번 프레임의 시간이 없으면 줄을 서고, 아니면 여기서 조립합니다. */
+        void startScheduledAssemble( GameObjectManager& manager );
+        /** @brief 예약된 조립을 돕니다. */
         void runScheduledAssemble();
+        /** @brief `AppearanceJobSystem` 의 줄에서 차례가 왔습니다 — 예약된 조립이나 메시 조립의 다음 걸음을 합니다. 할 일이 없었으면(그 사이 끝났거나 버렸다) false 입니다. */
+        [[nodiscard]] bool runQueuedJob( GameObjectManager& manager );
         /** @brief 펼치고, 해석하고, 조립합니다. 게임 스레드의 틱 밖에서 실행합니다. 지난 조립과 입력이 같고 산출물이 그대로면 해석 뒤에 돌아갑니다. */
         void assemble();
         /**
@@ -662,17 +670,18 @@ namespace sw
         void onAppearanceDataReloaded();
         /**
          * @brief 베이크한 메시에 필요한 원본 메시 · 피팅 표 · 피팅 데이터를 요청합니다(조립 끝). 구울 것이 없고 지난번에도 베이크하지 않았으면 아무것도 하지 않습니다.
-         * @details 씬의 에셋 대기 목록(`waitMeshAssembly`)에 걸고, 다 읽히면 그 프레임의 틱 뒤에 `applyMeshAssembly` 가 유닛에 건다(미리보기 씬도 플레이 · 틱한다 — 이 자리에서 기다리지 않는다).
+         * @details 씬의 에셋 대기 목록(`waitMeshAssembly`)에 걸고, 다 읽히면 틱 뒤에 `runMeshAssemblyStep` 이 짓기를 내고, 다 지으면 유닛에 건다(미리보기 씬도 플레이 · 틱한다 — 이 자리에서 기다리지 않는다).
          */
         void requestMeshAssembly( GameObjectManager& manager );
         /**
-         * @brief 베이크한 메시의 재료와 짓기를 기다리는 동안 씬 프레임의 도착 단계가 부릅니다(`PrimitiveRegistry::addAssetWaiter`). 다 읽히면 워커에 짓기를 내고(`MeshAssembly::startBuild`),
-         *        다 지었으면 걸기를 틱 뒤 큐에 넣고 false 입니다.
+         * @brief 베이크한 메시의 재료와 짓기를 기다리는 동안 씬 프레임의 도착 단계가 부릅니다(`PrimitiveRegistry::addAssetWaiter`). 다 읽었거나 다 지었으면 다음 걸음을 `AppearanceJobSystem` 의 줄에 세웁니다.
          * @details 대기 목록에 있는 동안 자동화의 "에셋 일 0" 이 이 조립을 센다 — 틱이 따로 기다리면 그 프레임이 캡처 판정에 보이지 않았다.
          */
         static bool waitMeshAssembly( Component& component, GameSeconds deltaTime );
+        /** @brief 줄에 선 메시 조립의 걸음을 합니다 — 짓기를 아직 안 냈으면 워커에 내고(`MeshAssembly::startBuild`), 다 지었으면 겁니다(`applyMeshAssembly`). 줄에 선 걸음이 없으면 false 입니다. */
+        [[nodiscard]] bool runMeshAssemblyStep( GameObjectManager& manager );
         /** @brief 워커가 지은 메시를 몸과 스킨드 부품 유닛의 스킨 원본으로 겁니다(바꿀 것이 없는 부품은 원본). 틱 밖, 게임 스레드입니다. */
-        void applyMeshAssembly();
+        void applyMeshAssembly( GameObjectManager& manager );
         /**
          * @brief 합치지 않은 부품의 유닛마다 베이크한 사본(없으면 원본)을 스킨 원본으로 걸고 부품의 베이크 여부를 적습니다. `applyMeshAssembly` 의 일부입니다.
          * @param bMerged 합친 메시를 이미 몸 유닛에 걸었으면 true — 합친 부품은 건너뜁니다.
@@ -792,7 +801,7 @@ namespace sw
                   Tooltip = "Merge the body and the skinned parts that follow it into one sectioned mesh: one skinning unit and one pose, each part still drawn with its own material" )
         uint8 _bMergeParts : 1;
         PROPERTY( NoSave )
-        uint8 _bAssembleScheduled : 1;
+        uint8 _bAssembleScheduled : 1; ///< 조립을 예약했고 아직 하지 않았다(줄에 서 있는 동안도)
         PROPERTY( NoSave )
         uint8 _bStarted : 1;
         PROPERTY( NoSave )

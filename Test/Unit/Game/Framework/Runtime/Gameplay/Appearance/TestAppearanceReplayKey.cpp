@@ -9,6 +9,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -34,6 +35,7 @@
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
@@ -106,6 +108,139 @@ namespace
                                     pPresetChildren );
             SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( presetXML.view(), "test" ) );
             SW_REQUIRE_TRUE( AppearanceDatabaseTestAccess::finishLoad( database, catalog ) );
+        }
+    };
+
+    /**
+     * @brief 칼과 방패를 든 기사 여럿이 선 씬입니다. 갈아입기의 프레임당 시간은 1 us 라 조립 하나가 늘 넘고, @p bOneFrame 이면 결정적 실행이라 상한이 없습니다.
+     * @details 만들다 멈추면(케이스 실패) `_listKnight` 가 `kCount` 보다 짧다 — 쓰는 케이스가 먼저 그 수를 본다.
+     */
+    struct AppearanceCrowdFixture
+    {
+        /** @brief 기사 하나의 끝난 모습입니다. */
+        struct Look
+        {
+            float3 _bladePosition{};
+            uint32 _assembleCount{ 0 };
+            bool   _bBladeAttached{ false };
+            bool   _bBoard{ false };
+        };
+
+        static constexpr size_t kCount = 4;
+
+        test::ScopedDeterministicRunPolicy    _policy;
+        test::ScopedScratchDomain             _domain;
+        CharacterMeshCacheSettings            _settings;
+        ItemCatalog                           _catalog;
+        AppearanceDatabase                    _database;
+        SubsystemCollection                   _scope;
+        optional<game::ScopedGameScope>       _scopedGame;
+        vector<CharacterAppearanceComponent*> _listKnight;
+        GameObjectManager*                    _pManager;
+
+        explicit AppearanceCrowdFixture( bool bOneFrame )
+            : _policy{ bOneFrame }
+            , _domain{}
+            , _settings{}
+            , _catalog{}
+            , _database{}
+            , _scope{}
+            , _scopedGame{}
+            , _listKnight{}
+            , _pManager{ nullptr }
+        {
+            const utf8* const pPartPrefab = R"(<Prefab formatVersion="0" name="Sword"><GameObject _schemaVersion="0" _name="Sword" _bActive="true"><_listComponent>)"
+                                            R"(<SceneComponent _localID="7001"/></_listComponent></GameObject></Prefab>)";
+            SW_REQUIRE_TRUE( FileUtil::writeFile( _domain.makeDiskPath( "sword.prefab.xml" ), pPartPrefab ).has_value() );
+            const string partID = test::ScopedScratchDomain::makeID( "sword.prefab.xml" ).str();
+            AppearanceReplayKeyTestUtil::loadKnight( _catalog, _database, partID, partID, "", R"(<SocketOverride name="Grip" parent="root" offset="0 0 1"/>)" );
+            _settings._budgetMegabytes         = 1;
+            _settings._frameBudgetMicroseconds = 1;
+
+            SceneSubsystem& sceneManager = _scope.emplaceSubsystem<SceneSubsystem>();
+            SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+            SW_REQUIRE_TRUE( _scope.registerBorrowed( &_database ) );
+            SW_REQUIRE_TRUE( _scope.registerBorrowed( &_settings ) );
+            _scopedGame.emplace( _scope );
+            Scene* const pScene = sceneManager.createEmptyActiveScene( "scenes/appearancecrowd.scene" );
+            SW_REQUIRE_NOT_NULL( pScene );
+            _pManager = pScene->getObjectManager();
+            for ( size_t index = 0; index < kCount; ++index )
+            {
+                GameObject* const                   pKnight     = _pManager->createGameObject( hashed_string( "Knight" ) );
+                SkeletalMeshComponent* const        pUnit       = pKnight->addComponent<SkeletalMeshComponent>();
+                CharacterAppearanceComponent* const pAppearance = pKnight->addComponent<CharacterAppearanceComponent>();
+                SW_REQUIRE_TRUE( pUnit != nullptr && pAppearance != nullptr );
+                pAppearance->setPreset( hashed_string( "Knight" ) );
+                _listKnight.push_back( pAppearance );
+            }
+            if ( _pManager->hasBegunPlay() == false )
+                _pManager->beginPlay();
+            update();
+        }
+        ~AppearanceCrowdFixture()
+        {
+            if ( _pManager != nullptr )
+                _pManager->endPlay();
+        }
+        AppearanceCrowdFixture( const AppearanceCrowdFixture& )            = delete;
+        AppearanceCrowdFixture& operator=( const AppearanceCrowdFixture& ) = delete;
+
+        void update() { _pManager->update( GameSeconds{ 1.0f / 60.0f } ); }
+        /** @brief 모두 방패를 놓게 합니다(다른 차림). */
+        void dropShields()
+        {
+            for ( CharacterAppearanceComponent* const pKnight : _listKnight )
+            {
+                pKnight->setSlotItem( hashed_string( "OffHand" ) );
+            }
+        }
+        /** @brief 방패가 사라진(갈아입기를 끝낸) 기사 수입니다. */
+        size_t countChanged() const
+        {
+            size_t changedCount = 0;
+            for ( const CharacterAppearanceComponent* const pKnight : _listKnight )
+            {
+                if ( pKnight->findPartObject( hashed_string( "Board" ) ).isValid() == false )
+                    ++changedCount;
+            }
+            return changedCount;
+        }
+        Look makeLook( const CharacterAppearanceComponent& knight ) const
+        {
+            Look                                   look;
+            const GameObject* const                pBlade   = _pManager->resolveGameObject( knight.findPartObject( hashed_string( "Blade" ) ) );
+            const SocketAttachmentComponent* const pBinding = pBlade != nullptr ? pBlade->getComponent<SocketAttachmentComponent>() : nullptr;
+            const SceneComponent* const            pScene   = pBlade != nullptr ? pBlade->getPrimarySceneComponent() : nullptr;
+            look._bladePosition                             = pScene != nullptr ? pScene->getLocalPosition() : float3{};
+            look._assembleCount                             = knight.getAssembleCount();
+            look._bBladeAttached                            = pBinding != nullptr && pBinding->getState() == SocketBindingState::Attached;
+            look._bBoard                                    = knight.findPartObject( hashed_string( "Board" ) ).isValid();
+            return look;
+        }
+
+        /** @brief 모두 한꺼번에 방패를 놓고 끝날 때까지 프레임을 돌려, 기사마다의 모습과 걸린 프레임 수를 담습니다. */
+        static void changeOutfits( bool bOneFrame, vector<Look>& outListLook, size_t& outFrameCount )
+        {
+            AppearanceCrowdFixture crowd{ bOneFrame };
+            SW_REQUIRE_TRUE( crowd._listKnight.size() == kCount );
+            SW_REQUIRE_TRUE( crowd.countChanged() == 0 );
+            crowd.dropShields();
+            size_t changedCount = crowd.countChanged();
+            outFrameCount       = 0;
+            while ( changedCount < kCount && outFrameCount < kCount )
+            {
+                crowd.update();
+                ++outFrameCount;
+                const size_t previousCount = changedCount;
+                changedCount               = crowd.countChanged();
+                SW_EXPECT_TRUE( changedCount > previousCount ); // 상한보다 긴 조립도 프레임마다 하나는 끝난다
+            }
+            SW_EXPECT_TRUE( changedCount == kCount );
+            for ( const CharacterAppearanceComponent* const pKnight : crowd._listKnight )
+            {
+                outListLook.push_back( crowd.makeLook( *pKnight ) );
+            }
         }
     };
 
@@ -477,6 +612,93 @@ SW_TEST_CASE( AppearanceSocketPartTest, SameOutfitAssemblesOnlyWhenSomethingChan
     SW_EXPECT_NOT_NULL( manager.resolveGameObject( pAppearance->findPartObject( hashed_string( "Blade" ) ) ) );
     SW_EXPECT_EQUAL( ++assembleCount, pAppearance->getAssembleCount() );
     manager.endPlay();
+}
+
+/**
+ * @brief [AppearanceSocketPartTest] 여럿이 한꺼번에 갈아입으면 프레임당 시간 상한만큼씩 나눠 조립하고, 끝난 모습과 조립 수는 한 프레임에 모두 한 것과 같다
+ * @details load/appearance_churn 의 200 명 동시 교체는 한 프레임에 부품 대조만 평균 3.2 ms 였다.
+ */
+SW_TEST_CASE( AppearanceSocketPartTest, OutfitChangeSplitAcrossFramesMatchesOneFrame )
+{
+    using Fixture = AppearanceCrowdFixture;
+    SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" ); // 몸 부품이 없는 차림이다(소켓과 부품만 본다)
+    vector<Fixture::Look> listOneFrame;
+    vector<Fixture::Look> listSplit;
+    size_t                oneFrameCount = 0;
+    size_t                splitCount    = 0;
+    Fixture::changeOutfits( true, listOneFrame, oneFrameCount );
+    Fixture::changeOutfits( false, listSplit, splitCount );
+    SW_EXPECT_TRUE( oneFrameCount == 0 ); // 상한이 없으면 요청한 자리에서 모두 끝난다
+    SW_EXPECT_TRUE( splitCount > 0 );
+    SW_REQUIRE_TRUE( listOneFrame.size() == Fixture::kCount && listSplit.size() == Fixture::kCount );
+    for ( size_t index = 0; index < Fixture::kCount; ++index )
+    {
+        const Fixture::Look& expected = listOneFrame[index];
+        const Fixture::Look& actual   = listSplit[index];
+        SW_EXPECT_TRUE( expected._bBladeAttached );
+        SW_EXPECT_FALSE( expected._bBoard );
+        SW_EXPECT_EQUAL( expected._assembleCount, actual._assembleCount );
+        SW_EXPECT_TRUE( expected._bBladeAttached == actual._bBladeAttached );
+        SW_EXPECT_TRUE( expected._bBoard == actual._bBoard );
+        SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( expected._bladePosition, actual._bladePosition ) );
+    }
+}
+
+/** @brief [AppearanceSocketPartTest] 줄에 선 갈아입기는 지난 차림을 그리며 새 선택을 답하고, 거듭 요청해도 한 번만 조립하며, 그 사이 풀에 돌아가거나 지워져도 안전하다 */
+SW_TEST_CASE( AppearanceSocketPartTest, WaitingOutfitChangeFollowsItsCharacter )
+{
+    SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" ); // 몸 부품이 없는 차림이다(소켓과 부품만 본다)
+    AppearanceCrowdFixture crowd{ false };
+    SW_REQUIRE_TRUE( crowd._listKnight.size() == AppearanceCrowdFixture::kCount );
+    CharacterAppearanceComponent& pooled    = *crowd._listKnight[1];
+    CharacterAppearanceComponent& destroyed = *crowd._listKnight[2];
+    CharacterAppearanceComponent& waiting   = *crowd._listKnight[3];
+    const uint32                  before    = waiting.getAssembleCount();
+    crowd.dropShields();
+    SW_REQUIRE_TRUE( pooled.findPartObject( hashed_string( "Board" ) ).isValid() ); // 첫 기사가 이번 프레임의 시간을 다 썼다
+    SW_REQUIRE_TRUE( destroyed.findPartObject( hashed_string( "Board" ) ).isValid() );
+    SW_REQUIRE_TRUE( waiting.findPartObject( hashed_string( "Board" ) ).isValid() );
+
+    AppearanceSelection selection;
+    waiting.captureSelection( selection );
+    const AppearanceSlotRequest* const pOffHand = VectorUtil::findBy<&AppearanceSlotRequest::_slot>( selection._listSlot, hashed_string( "OffHand" ) );
+    SW_REQUIRE_NOT_NULL( pOffHand );
+    SW_EXPECT_TRUE( pOffHand->_itemID.empty() ); // 그리는 것은 지난 차림이어도 선택은 새것이다 — 이것을 고쳐 입혀도 방패가 돌아오지 않는다
+    waiting.setPreset( hashed_string( "Knight" ) );
+    waiting.setPreset( hashed_string( "Knight" ) );
+
+    SW_EXPECT_TRUE( pooled.resetToSpawnState() == SpawnStateReset::Reset );
+    SW_EXPECT_FALSE( pooled.findPartObject( hashed_string( "Blade" ) ).isValid() );
+    crowd._pManager->destroyGameObject( &destroyed.getOwner() );
+    crowd._listKnight.erase( crowd._listKnight.begin() + 2 );
+    for ( size_t frame = 0; frame < 2 * AppearanceCrowdFixture::kCount; ++frame )
+    {
+        crowd.update();
+    }
+    for ( const CharacterAppearanceComponent* const pKnight : crowd._listKnight )
+    {
+        const AppearanceCrowdFixture::Look look = crowd.makeLook( *pKnight );
+        SW_EXPECT_TRUE( look._bBladeAttached );
+        SW_EXPECT_FALSE( look._bBoard );
+        SW_EXPECT_EQUAL( before + 1u, look._assembleCount );
+    }
+}
+
+/** @brief [AppearanceSocketPartTest] 미리 읽을 소켓 프리팹은 부품과 변형의 프리팹을 처음 나온 순서로 한 번씩만 담고, 다른 종류의 부품은 담지 않는다 */
+SW_TEST_CASE( AppearanceSocketPartTest, SocketPrefabsAreCollectedOnce )
+{
+    AppearanceDatabase database;
+    SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<ItemVisualCatalog>
+        <ItemVisual id="gun"><Part name="Gun" type="SocketPrefab" prefab="rifle.prefab" socket="Grip"><Variant name="Long" prefab="rifle_long.prefab"/></Part></ItemVisual>
+        <ItemVisual id="copy"><Part name="Gun" type="SocketPrefab" prefab="rifle.prefab" socket="Grip"/></ItemVisual>
+        <ItemVisual id="cap"><Part name="Cap" type="Sprite" sprite="cap.sprite.xml" socket="Grip"/></ItemVisual>
+    </ItemVisualCatalog>)",
+                                                           "test" ) );
+    vector<hashed_string> listPrefab;
+    database.collectSocketPrefabs( listPrefab );
+    SW_REQUIRE_TRUE( listPrefab.size() == 2 );
+    SW_EXPECT_TRUE( listPrefab[0] == hashed_string( "rifle.prefab" ) );
+    SW_EXPECT_TRUE( listPrefab[1] == hashed_string( "rifle_long.prefab" ) );
 }
 
 /** @brief [AppearanceReplayKeyTest] 결함: 쓰는 아이템은 소비만 되고 `useEffect` 를 거는 곳이 없었다. 쓰면 캐릭터에 이펙트가 걸리고, 걸 수 없으면 아이템이 남는다. */

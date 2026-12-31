@@ -12,6 +12,7 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
@@ -23,6 +24,7 @@
 #include "Engine/Rendering/Visual/2D/SpriteRenderUtil.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/Rendering/Visual/Component/MeshSectionComponent.h"
+#include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Character/Fit/BodyShapeSet.h"
 #include "Engine/World/Character/Fit/BodySurfacePick.h"
 #include "Engine/World/Character/Fit/CharacterLODSettings.h"
@@ -116,6 +118,80 @@ namespace sw
     private:
         vector<ComponentHandle> _listHandleScratch;
         uint32                  _checkedEpoch; ///< 모든 컴포넌트가 대조를 마친 다시 읽기 판
+    };
+
+    /**
+     * @class AppearanceJobSystem
+     * @brief 한 프레임에 몰리는 외형의 게임 스레드 일(이미 입은 캐릭터의 다시 조립 · 메시 짓기 내기와 걸기)을 프레임당 시간 상한(`CharacterMeshCacheSettings::_frameBudgetMicroseconds`)으로 나눕니다.
+     * @details 먼저 온 것부터 하고, 기다리는 캐릭터는 지난 차림을 그린다. 하나가 상한보다 길어도 프레임마다 하나는 한다. 결정적 실행이나 설정이 없는 범위는 상한이 없어 요청한 프레임에 모두 한다.
+     *          첫 외형 컴포넌트의 `onRegister` 가 붙이고 마지막의 `onUnregister` 가 뗀다.
+     */
+    class AppearanceJobSystem final : public ISceneMainFrameSystem
+    {
+    public:
+        static constexpr const utf8* kFrameSystemKey = "AppearanceJobSystem";
+
+        AppearanceJobSystem()
+            : _listJob{}
+            , _budget{}
+        {
+        }
+
+        void runMain( GameObjectManager& manager, GameSeconds /*deltaTime*/ ) override
+        {
+            const CharacterMeshCacheSettings* pSettings = GameInstanceSubsystem::findSubsystem<const CharacterMeshCacheSettings>();
+            _budget                                     = pSettings != nullptr ? FrameTimeBudget::fromMicroseconds( pSettings->_frameBudgetMicroseconds ) : FrameTimeBudget{};
+            if ( _listJob.empty() )
+                return;
+            manager.deferFrameSystemPass<AppearanceJobSystem>( []( AppearanceJobSystem& system, GameObjectManager& owner )
+            { system.runFramePass( owner ); } );
+        }
+        /** @brief 틱 뒤 큐에 일을 넣기만 한다. */
+        SceneFrameAccess getFrameAccess() const override { return SceneFrameAccess{}; }
+
+        /** @brief @p appearance 를 줄 끝에 세웁니다. 차례가 오면 `runQueuedJob` 가 그때 남은 일을 하므로, 두 번 서도 두 번째는 할 일이 없다. */
+        void enqueue( const CharacterAppearanceComponent& appearance ) { _listJob.push_back( TComponentHandle<CharacterAppearanceComponent>{ &appearance } ); }
+
+        /** @brief 예약된 조립을 지금 합니다. @p bCanWait 이면 앞에 선 것이 없고 이번 프레임의 시간이 남았을 때만 하고, 아니면 줄을 세웁니다. */
+        void assembleOrEnqueue( CharacterAppearanceComponent& appearance, bool bCanWait )
+        {
+            const bool bHasTime = _budget.isUnlimited() || ( _listJob.empty() && _budget.isExhausted() == false );
+            if ( bCanWait && bHasTime == false )
+            {
+                enqueue( appearance );
+                return;
+            }
+            _budget.start();
+            appearance.runScheduledAssemble();
+            _budget.stop();
+        }
+
+    private:
+        void runFramePass( GameObjectManager& manager )
+        {
+            SW_PROFILE_SCOPE( "GT.Appearance.frameJobs" );
+            // 도는 동안 선 것(조립이 다시 부른 조립)은 다음 프레임의 몫이다.
+            const size_t jobCount  = _listJob.size();
+            size_t       doneCount = 0;
+            bool         bRanJob   = false;
+            while ( doneCount < jobCount )
+            {
+                if ( bRanJob && _budget.isExhausted() )
+                    break;
+                CharacterAppearanceComponent* pAppearance = manager.resolveComponent( _listJob[doneCount] );
+                ++doneCount;
+                if ( pAppearance == nullptr || pAppearance->isPendingDestroy() )
+                    continue;
+                _budget.start();
+                bRanJob = pAppearance->runQueuedJob( manager ) || bRanJob;
+                _budget.stop();
+            }
+            _listJob.erase( _listJob.begin(), _listJob.begin() + static_cast<ptrdiff_t>( doneCount ) );
+        }
+
+    private:
+        vector<TComponentHandle<CharacterAppearanceComponent>> _listJob; ///< 할 일이 있는 외형 컴포넌트(먼저 온 것부터)
+        FrameTimeBudget                                        _budget;  ///< 이번 프레임의 시간. 첫 `runMain` 전에는 상한이 없다
     };
 
     namespace
@@ -571,7 +647,7 @@ namespace sw
         , _partReload{}
         , _fitResultRevision{ 0 }
         , _bPending{ SW_FALSE }
-        , _bApplyQueued{ SW_FALSE }
+        , _bStepQueued{ SW_FALSE }
         , _bBakedApplied{ SW_FALSE }
         , _bMergedApplied{ SW_FALSE }
         , _reservedFlags{ 0 }
@@ -600,7 +676,8 @@ namespace sw
         _listLoad.clear();
         _tablesLoad.reset();
         _build.reset();
-        _bPending = SW_FALSE;
+        _bPending    = SW_FALSE;
+        _bStepQueued = SW_FALSE;
     }
 
     void CharacterAppearanceComponent::MeshAssembly::request( const ResolvedAppearance& resolved, int32 bodyPart, const vector<uint32>& listPartIndex, const CatalogKey<CharacterAppearanceDef>& presetID )
@@ -736,20 +813,26 @@ namespace sw
         } ) );
     }
 
-    bool CharacterAppearanceComponent::MeshAssembly::tryQueueApply()
+    bool CharacterAppearanceComponent::MeshAssembly::tryQueueStep()
     {
-        if ( _build->_bDone.load( std::memory_order_acquire ) == false )
+        if ( _bPending == SW_FALSE || _bStepQueued == SW_TRUE )
             return false;
-        _bPending     = SW_FALSE;
-        _bApplyQueued = SW_TRUE;
-        return true;
+        const bool bReady = _build != nullptr ? _build->_bDone.load( std::memory_order_acquire ) : isLoading() == false;
+        if ( bReady )
+            _bStepQueued = SW_TRUE;
+        return bReady;
+    }
+
+    bool CharacterAppearanceComponent::MeshAssembly::takeQueuedStep()
+    {
+        const bool bQueued = _bStepQueued == SW_TRUE;
+        _bStepQueued       = SW_FALSE;
+        return bQueued;
     }
 
     shared_ptr<CharacterAppearanceMeshBuild> CharacterAppearanceComponent::MeshAssembly::takeBuild()
     {
-        _bApplyQueued = SW_FALSE;
-        if ( _bPending == SW_TRUE || _build == nullptr )
-            return nullptr;
+        _bPending                                      = SW_FALSE;
         shared_ptr<CharacterAppearanceMeshBuild> build = std::move( _build );
         CharacterAppearanceMeshBuild&            job   = *build;
         // 캐시는 게임 스레드에서 채운다(워커는 서브시스템을 보지 않는다).
@@ -1060,7 +1143,8 @@ namespace sw
         if ( pManager != nullptr )
             pManager->getPrimitiveRegistry().removeAssetWaiter( this );
         _meshAssembly.cancel();
-        _bStarted = SW_FALSE;
+        _bAssembleScheduled = SW_FALSE; // 줄에 선 조립은 끝난 오브젝트에 부품을 세우지 않는다
+        _bStarted           = SW_FALSE;
         _restore.close();
         Component::onEndPlay();
     }
@@ -1069,6 +1153,9 @@ namespace sw
     {
         Component::onRegister( manager );
         manager.acquireFrameSystem<AppearanceReloadSystem>();
+        AppearanceJobSystem& jobs = manager.acquireFrameSystem<AppearanceJobSystem>();
+        if ( _bAssembleScheduled == SW_TRUE )
+            jobs.enqueue( *this ); // 앞 매니저의 줄에 선 채 옮겨 왔다
         _firstPersonSubscription = GameObjectEvents::listen<&CharacterAppearanceComponent::handleFirstPersonViewChanged>( *this, &GameObjectEvents::_firstPersonViewChanged );
     }
 
@@ -1078,6 +1165,7 @@ namespace sw
         _meshAssembly.cancel();
         _assembledKey.reset(); // 메시 조립을 버렸다 — 다시 등록한 뒤의 조립은 처음부터 한다
         _firstPersonSubscription.reset();
+        manager.releaseFrameSystem<AppearanceJobSystem>();
         manager.releaseFrameSystem<AppearanceReloadSystem>();
         Component::onUnregister( manager );
     }
@@ -1292,7 +1380,8 @@ namespace sw
     {
         if ( bRestored == false )
             return;
-        _assembledKey.reset(); // 복원이 몸 · 부품의 값을 되돌렸을 수 있다
+        _assembledKey.reset();          // 복원이 몸 · 부품의 값을 되돌렸을 수 있다
+        _bAssembleScheduled = SW_FALSE; // 줄에 서 있었어도 되돌린 부품은 복원 안에서 선다(키가 없어 아래 요청은 줄을 서지 않는다)
         if ( _bStarted == SW_TRUE )
             requestAssemble();
     }
@@ -1302,7 +1391,13 @@ namespace sw
         // 선택 길은 요청한 선택이 정본이다 — 아직 조립하지 않은 같은 프레임의 둘째 편집이 첫 편집을 잃지 않는다. 프리셋 길은 지난 조립의 펼친 프리셋이다.
         if ( _bSelectionSet == SW_FALSE )
         {
-            AppearanceSelection::captureSelection( _state.getSpec(), outSelection );
+            // 조립이 줄에 서 있으면 지난 조립은 옛 프리셋이다 — 그것을 고쳐 입히면 새 프리셋을 잃는다.
+            const AppearanceDatabase* pDatabase = _bAssembleScheduled == SW_TRUE ? findDatabase() : nullptr;
+            ExpandedAppearance        waiting;
+            const bool                bWaiting = pDatabase != nullptr && expandSpec( *pDatabase, waiting );
+            if ( bWaiting )
+                CharacterAppearanceComponentInternal::applySlotOverrides( _listSlotOverride, waiting._listSlot );
+            AppearanceSelection::captureSelection( bWaiting ? waiting : _state.getSpec(), outSelection );
             return;
         }
         outSelection = _selection;
@@ -1439,10 +1534,12 @@ namespace sw
 
     SpawnStateReset CharacterAppearanceComponent::resetToSpawnState()
     {
-        if ( _listSpawnedPart.empty() == false )
+        // 줄에 선 조립은 버린다 — 꺼진 풀 오브젝트를 입히지 않고, 다시 켜진 뒤에 지금 프리셋으로 입힌다.
+        if ( _listSpawnedPart.empty() == false || _bAssembleScheduled == SW_TRUE )
         {
             removeParts( true ); // 풀 반환은 틱 밖이다 — 소켓에서 떼기를 바로 한다
-            _bPartsStripped = _bStarted;
+            _bPartsStripped     = _bStarted;
+            _bAssembleScheduled = SW_FALSE;
             setCanEverTick( true ); // 다시 켜진 첫 틱이 입힌다(`_bPartsStripped`)
         }
         _releasedParts.destroyAll( findMutableManager() );
@@ -1742,8 +1839,8 @@ namespace sw
             return;
         // 조립은 사건(시작 · 선택 · 장비 · 데이터 다시 읽기)마다 한 번이고 깃발로 합친다 — 매 프레임 일(표면 감쇠)은 자기 상태라 틱에 남는다.
         _bAssembleScheduled = SW_TRUE;
-        pManager->executeOrDeferPostTickOnComponent( *this, []( CharacterAppearanceComponent& appearance )
-        { appearance.runScheduledAssemble(); } );
+        pManager->executeOrDeferPostTickOnComponent( *this, []( CharacterAppearanceComponent& appearance, GameObjectManager& manager )
+        { appearance.startScheduledAssemble( manager ); } );
     }
 
     void CharacterAppearanceComponent::requestAssemble( TickContext& context )
@@ -1751,8 +1848,29 @@ namespace sw
         if ( _bAssembleScheduled == SW_TRUE )
             return;
         _bAssembleScheduled = SW_TRUE;
-        context.deferPostTickOnComponent( *this, []( CharacterAppearanceComponent& appearance )
-        { appearance.runScheduledAssemble(); } );
+        context.deferPostTickOnComponent( *this, []( CharacterAppearanceComponent& appearance, GameObjectManager& manager )
+        { appearance.startScheduledAssemble( manager ); } );
+    }
+
+    void CharacterAppearanceComponent::startScheduledAssemble( GameObjectManager& manager )
+    {
+        if ( _bAssembleScheduled == SW_FALSE )
+            return; // 걸어 둔 사이에 이미 조립했거나 끝났다
+        AppearanceJobSystem* pJobs = manager.findFrameSystem<AppearanceJobSystem>();
+        // 온전히 입은 캐릭터만 지난 차림으로 기다린다 — 처음 입거나 부품을 걷은 것은 기다리는 동안 맨몸이다.
+        if ( pJobs != nullptr )
+            pJobs->assembleOrEnqueue( *this, _assembledKey.has_value() );
+        else
+            runScheduledAssemble();
+    }
+
+    bool CharacterAppearanceComponent::runQueuedJob( GameObjectManager& manager )
+    {
+        const bool bAssembled = _bAssembleScheduled == SW_TRUE;
+        if ( bAssembled )
+            runScheduledAssemble();
+        // 차림이 바뀐 조립은 앞의 메시 짓기를 버렸고, 같은 차림이면 짓던 것이 그대로 남아 있다.
+        return runMeshAssemblyStep( manager ) || bAssembled;
     }
 
     void CharacterAppearanceComponent::runScheduledAssemble()
@@ -2483,31 +2601,36 @@ namespace sw
         // 이 함수를 거는 것은 외형 컴포넌트 자신뿐이다(`requestMeshAssembly`).
         CharacterAppearanceComponent& self     = static_cast<CharacterAppearanceComponent&>( component );
         GameObjectManager*            pManager = self.findMutableManager();
-        MeshAssembly&                 assembly = self._meshAssembly;
-        if ( assembly.isPending() == false || pManager == nullptr )
+        AppearanceJobSystem*          pJobs    = pManager != nullptr ? pManager->findFrameSystem<AppearanceJobSystem>() : nullptr;
+        if ( pJobs == nullptr || self._meshAssembly.isAwaiting() == false )
             return false;
-        if ( assembly.isLoading() )
-            return true;
-        // 다 읽었으면 워커에서 짓고, 지은 것을 기다린다 — 그동안도 대기 목록에 남아 "에셋 일 0" 이 이 조립을 센다.
-        if ( assembly.isBuildStarted() == false )
+        // 걸음은 같은 프레임의 틱 뒤 큐(`ApplyPrePhysics`)가 예산 안에서 한다 — 유닛의 메시 · 구간 컴포넌트를 바꾸는 일은 대기 목록을 도는 중에 하지 않는다.
+        // 걸 때까지 대기 목록에 남아 "에셋 일 0" 이 이 조립을 센다.
+        if ( self._meshAssembly.tryQueueStep() )
+            pJobs->enqueue( self );
+        return true;
+    }
+
+    bool CharacterAppearanceComponent::runMeshAssemblyStep( GameObjectManager& manager )
+    {
+        if ( _meshAssembly.takeQueuedStep() == false )
+            return false;
+        if ( _meshAssembly.isBuildStarted() )
         {
-            vector<uint32> listMergePart; // 합칠 부품은 몸과 스폰한 합친 부품이다. 합친 부품이 없으면 몸도 합치지 않는다
-            for ( const SpawnedPart& spawned : self._listSpawnedPart )
-            {
-                if ( spawned._bMerged == SW_TRUE )
-                    listMergePart.push_back( spawned._partIndex );
-            }
-            if ( listMergePart.empty() == false )
-                listMergePart.push_back( static_cast<uint32>( self._bodyPart ) );
-            assembly.startBuild( self._state.getResolved(), self._bodyPart, self._bodyShape.getMorphs(), self._socketPose.getBindBones(), listMergePart, self._pPreviewDatabase != nullptr, self._presetID );
+            manager.getPrimitiveRegistry().removeAssetWaiter( this );
+            applyMeshAssembly( manager );
             return true;
         }
-        if ( assembly.tryQueueApply() == false )
-            return true;
-        // 유닛의 메시 · 구간 컴포넌트를 바꾸는 일은 대기 목록을 도는 중에 하지 않는다 — 같은 프레임의 틱 뒤 큐(`ApplyPrePhysics`)가 건다.
-        pManager->deferPostTickOnComponent( self, []( CharacterAppearanceComponent& appearance )
-        { appearance.applyMeshAssembly(); } );
-        return false;
+        vector<uint32> listMergePart; // 합칠 부품은 몸과 스폰한 합친 부품이다. 합친 부품이 없으면 몸도 합치지 않는다
+        for ( const SpawnedPart& spawned : _listSpawnedPart )
+        {
+            if ( spawned._bMerged == SW_TRUE )
+                listMergePart.push_back( spawned._partIndex );
+        }
+        if ( listMergePart.empty() == false )
+            listMergePart.push_back( static_cast<uint32>( _bodyPart ) );
+        _meshAssembly.startBuild( _state.getResolved(), _bodyPart, _bodyShape.getMorphs(), _socketPose.getBindBones(), listMergePart, _pPreviewDatabase != nullptr, _presetID );
+        return true;
     }
 
     bool CharacterAppearanceComponent::applyUnitMeshes( GameObjectManager& manager, SkeletalMeshComponent* pBodyUnit, bool bMerged, const CharacterAppearanceMeshBuild& build )
@@ -2546,22 +2669,19 @@ namespace sw
         return bAnyBaked;
     }
 
-    void CharacterAppearanceComponent::applyMeshAssembly()
+    void CharacterAppearanceComponent::applyMeshAssembly( GameObjectManager& manager )
     {
-        const shared_ptr<CharacterAppearanceMeshBuild> build    = _meshAssembly.takeBuild();
-        GameObjectManager*                             pManager = findMutableManager();
-        if ( pManager == nullptr || build == nullptr )
-            return;
-        const CharacterAppearanceMeshBuild& job = *build;
+        const shared_ptr<CharacterAppearanceMeshBuild> build = _meshAssembly.takeBuild();
+        const CharacterAppearanceMeshBuild&            job   = *build;
         // 합친 메시가 있으면 몸 유닛에 건다. 합치지 못했으면(오류는 워커가 남겼다) 몸 원본만 그려지고 아래 부품별 길로 간다.
-        SkeletalMeshComponent* pBodyUnit = _bodyPart >= 0 ? findSkinnedUnit( *pManager, static_cast<uint32>( _bodyPart ) ) : nullptr;
-        const bool             bMerged   = job._merged != nullptr && job._listMergePart.empty() == false && pBodyUnit != nullptr && applyMergedMeshes( *pManager, *pBodyUnit, job );
-        const bool             bAnyBaked = applyUnitMeshes( *pManager, pBodyUnit, bMerged, job ) || bMerged;
+        SkeletalMeshComponent* pBodyUnit = _bodyPart >= 0 ? findSkinnedUnit( manager, static_cast<uint32>( _bodyPart ) ) : nullptr;
+        const bool             bMerged   = job._merged != nullptr && job._listMergePart.empty() == false && pBodyUnit != nullptr && applyMergedMeshes( manager, *pBodyUnit, job );
+        const bool             bAnyBaked = applyUnitMeshes( manager, pBodyUnit, bMerged, job ) || bMerged;
         _meshAssembly.setBakedApplied( bAnyBaked );
-        applyVisibility( *pManager );
+        applyVisibility( manager );
         // 영역 수는 피팅 표의 영역 수다(표가 없으면 영역이 없다). 합친 구간 컴포넌트가 이제 생겼으니 표면도 다시 올린다.
         rebuildSurface( job._tables != nullptr ? static_cast<uint32>( job._tables->getRegions().size() ) : 0 );
-        applySurface( *pManager, true );
+        applySurface( manager, true );
     }
 
     bool CharacterAppearanceComponent::applyMergedMeshes( GameObjectManager& manager, SkeletalMeshComponent& body, const CharacterAppearanceMeshBuild& build )
