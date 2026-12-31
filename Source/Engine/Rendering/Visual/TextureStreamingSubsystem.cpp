@@ -23,7 +23,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -87,7 +86,6 @@ namespace sw
         /** @brief 넘긴 일의 출력입니다. */
         struct MeasureOutput
         {
-            vector<TextureStreamingDemand>                         _listMeshDemand;    ///< 이번 몫의 칸 순서 요구(재사용)
             unordered_map<const Material*, TextureStreamingDemand> _mapMaterialDemand; ///< 머티리얼별 합친 요구(재사용). 키의 머티리얼은 입력이 살려 둔다
         };
 
@@ -188,24 +186,19 @@ namespace sw
     void TextureStreamingSubsystem::runMeasureJob( const MeasureInput& input, MeasureOutput& outOutput )
     {
         SW_PROFILE_SCOPE( "Job.TextureStreaming.recordScreenSize" );
-        outOutput._listMeshDemand.resize( input._listSlot.size() );
-        // 화면 크기 재기는 메시마다 독립이라 워커로 나눈다 — 본문은 일의 입력을 읽고 자기 칸에만 쓴다.
-        EngineThreadAccess::parallelFor( span<TextureStreamingDemand>( outOutput._listMeshDemand ), ParallelSchedule::byCost(),
-                                         [&input, pSlot = input._listSlot.data()]( uint32 sliceIndex, TextureStreamingDemand& outDemand )
+        // 워커 하나가 끝까지 잰다(언리얼 텍스처 스트리머의 비동기 작업과 같다). 한 몫은 `TextureStreamingRound` 가 묶어 짧고 기다리는 곳이 없다. 다시 나누면 Low 줄의 몫 사이에
+        // High 줄의 일(물리 · 렌더 기록)이 끼어들어, 합류하는 워커가 그 일이 끝날 때까지 잡힌다.
+        outOutput._mapMaterialDemand.clear();
+        for ( const MeasureSlot& slot : input._listSlot )
         {
-            const MeasureSlot& slot = pSlot[sliceIndex];
+            const Material* const pMaterial = slot._material.get();
+            if ( pMaterial == nullptr )
+                continue;
             // 화면 크기 × UV 밀도 / 반지름 — 화면에서 UV 한 단위가 덮는 픽셀의 대리값이다(배율은 밀도 · 반지름에 같이 들어 지워진다). 같은 화면 크기라도
             // UV 를 촘촘히 펼친 메시가 위쪽 밉을 먼저 받는다(언리얼 텍스처 스트리밍의 UV density). UV 가 없는 메시는 0 이라 알리지 않는다.
-            outDemand             = slot._demand;
-            outDemand._screenSize = input._views.computeScreenSize( slot._center, slot._radius ) * slot._uvDensity;
-        } );
-        // 머티리얼별 최댓값 모으기는 일 하나가 목록 순서로 한다(맵은 공유 쓰기다). 최댓값 규칙이라 결과는 나누는 방법과 무관하다.
-        outOutput._mapMaterialDemand.clear();
-        for ( uint32 sliceIndex = 0; sliceIndex < static_cast<uint32>( input._listSlot.size() ); ++sliceIndex )
-        {
-            const Material* const         pMaterial = input._listSlot[sliceIndex]._material.get();
-            const TextureStreamingDemand& demand    = outOutput._listMeshDemand[sliceIndex];
-            if ( demand._screenSize <= 0.0f || pMaterial == nullptr )
+            TextureStreamingDemand demand = slot._demand;
+            demand._screenSize            = input._views.computeScreenSize( slot._center, slot._radius ) * slot._uvDensity;
+            if ( demand._screenSize <= 0.0f )
                 continue;
             const auto [it, bInserted] = outOutput._mapMaterialDemand.emplace( pMaterial, demand );
             if ( bInserted == false )
