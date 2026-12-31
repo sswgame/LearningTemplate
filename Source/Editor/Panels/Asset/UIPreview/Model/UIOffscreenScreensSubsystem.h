@@ -69,9 +69,10 @@ namespace sw::editor
         /**
          * @brief 문서 @p documentPath 를 화면 스택 밖에서 생성해 렌더 텍스처 @p targetPath(`rendertarget/...`)에 그립니다. 입력과 포커스가 없고 게임 UI 와 섞이지 않습니다.
          * @details 스타일, 테마, 핫 리로드는 스택의 화면과 같은 경로로 처리한다(문서를 고치면 미리보기도 다시 생성한다). 뷰포트는 `setView` 전까지 비어 있어 그리지 않는다.
+         * @param viewport 곧 `setView` 로 걸 뷰포트입니다. 그 화면 태그의 문서 변형으로 처음부터 짓습니다(엔진 판을 지었다가 다시 짓지 않는다).
          * @return 생성하지 못하면 무효 핸들입니다(오류는 로그에 남깁니다).
          */
-        UIScreenHandle open( string_view documentPath, string_view targetPath );
+        UIScreenHandle open( string_view documentPath, string_view targetPath, const UIViewport& viewport );
         /** @brief 핸들 @p handle 의 화면을 지웁니다. 없으면 아무것도 하지 않습니다. */
         void remove( UIScreenHandle handle );
         /** @brief 핸들 @p handle 의 화면입니다. 없으면 nullptr 입니다. */

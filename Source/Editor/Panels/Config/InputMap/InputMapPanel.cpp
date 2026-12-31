@@ -113,6 +113,11 @@ namespace sw::editor
         updateFocusedDocument();
         ensureDocumentLoaded();
         _model.update( ImGui::GetIO().DeltaTime );
+        if ( isDocumentLoaded() == false )
+        {
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "ReadingDocument" ) );
+            return;
+        }
 
         // 탭은 셋이다. 편집(Mappings), 들여다보기(Debug), 녹화와 주입(Replay & Inject)이다. 언리얼의 Enhanced Input 은 액션, 매핑, 트리거를 한 화면에서 편집한다.
         if ( const EditorWidgets::ScopedTab tabBar = EditorWidgets::beginTabBar( "InputEditorTabs" ) )

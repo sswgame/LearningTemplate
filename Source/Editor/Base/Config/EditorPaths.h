@@ -27,14 +27,10 @@ namespace sw::editor
          *        이웃 파일 이름을 정하면 그 설정 파일을 찾는 경로가 순환한다. 임포트 설정 둘만 `Config/Editor`(사람이 쓴다)에 있고, 나머지는 `State/Editor`(앱이 쓴다)에 있다.
          */
         static constexpr const utf8* kImguiINIFileName               = "imgui.ini";
-        static constexpr const utf8* kPanelVisibilityFileName        = "windows.json";             ///< 패널 가시성(`EditorPanelVisibility`, 리플렉션 JSON)
-        static constexpr const utf8* kAnimationGraphCanvasFileName   = "AnimationGraph.json";      ///< 노드 에디터 캔버스 상태
-        static constexpr const utf8* kDialogueGraphCanvasFileName    = "DialogueGraphEditor.json"; ///< 노드 에디터 캔버스 상태
-        static constexpr const utf8* kAudioGraphCanvasFileName       = "AudioGraphEditor.json";    ///< 소리 그래프 캔버스 상태(노드 위치는 그래프 데이터에 있다)
-        static constexpr const utf8* kMaterialGraphCanvasFileName    = "MaterialGraphEditor.json"; ///< 머티리얼 그래프 캔버스 상태(노드 위치는 그래프 데이터에 있다)
-        static constexpr const utf8* kAnimationGraphDocumentFileName = "AnimationGraphData.xml";   ///< 경로가 없는 애니메이션 그래프 문서
-        static constexpr const utf8* kDialogueGraphDocumentFileName  = "DialogueGraphData.xml";    ///< 경로가 없는 대화 그래프 문서
-        static constexpr const utf8* kSpriteClipDocumentFileName     = "SpriteClip.xml";           ///< 경로가 없는 스프라이트 클립 문서
+        static constexpr const utf8* kPanelVisibilityFileName        = "windows.json";           ///< 패널 가시성(`EditorPanelVisibility`, 리플렉션 JSON)
+        static constexpr const utf8* kAnimationGraphDocumentFileName = "AnimationGraphData.xml"; ///< 경로가 없는 애니메이션 그래프 문서
+        static constexpr const utf8* kDialogueGraphDocumentFileName  = "DialogueGraphData.xml";  ///< 경로가 없는 대화 그래프 문서
+        static constexpr const utf8* kSpriteClipDocumentFileName     = "SpriteClip.xml";         ///< 경로가 없는 스프라이트 클립 문서
         static constexpr const utf8* kTextureImportConfigFileName    = "TextureImportConfig.json";
         static constexpr const utf8* kModelImportConfigFileName      = "ModelImportConfig.json";
         /** @brief 에디터 팩(`constant::path::kEditorPack`) 안의 글꼴 폴더 이름입니다. */
@@ -82,7 +78,7 @@ namespace sw::editor
 
         /**
          * @brief 에디터가 쓰는 상태 폴더 <Project>/build/State/Editor 를 반환합니다. 없으면 만듭니다. `-gv_editorStateDir=<폴더>` 를 주면 그 폴더를 씁니다.
-         * @details 도킹(`imgui.ini`, `windows.json`), 이름 붙인 레이아웃, 노드 캔버스, 경로가 없는 도구 문서, 환경설정(테마 포함 `EditorPreferences.json`), gv 프리셋이
+         * @details 도킹(`imgui.ini`, `windows.json`), 이름 붙인 레이아웃, 경로가 없는 도구 문서, 환경설정(테마 포함 `EditorPreferences.json`), gv 프리셋이
          *          여기에 있다. 사람이 고쳐서 커밋하는 `Config/` 와 나눈다. 언리얼의 `Saved/`, 유니티의 `UserSettings/` 와 같다.
          * @return 디스크 경로 형식입니다(I/O 에 그대로 넘기고 `join` 으로 잇는다).
          */

@@ -13,7 +13,6 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Panels/Asset/Dialogue/Model/DialogueGraphEditModel.h"
 #include "Editor/Panels/Asset/Dialogue/Model/DialogueGraphPreviewViewModel.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
@@ -269,7 +268,7 @@ namespace sw::editor
         canvasDesc._flags              = editor::EditorSectionFlags::NoScrollbar | editor::EditorSectionFlags::NoScrollWithMouse;
         const ScopedEditorChild canvas = EditorChrome::beginSection( canvasDesc );
 
-        if ( _nodeGraph.beginCanvas( "DialogueGraphCanvas", EditorPaths::kDialogueGraphCanvasFileName, "dialogueGraph" ) == false )
+        if ( _nodeGraph.beginCanvas( "DialogueGraphCanvas", "dialogueGraph" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
                 ImGui::TextUnformatted( SW_LOCKEY( "EditorDialogueGraph", "ContextCreateFailed" ) );

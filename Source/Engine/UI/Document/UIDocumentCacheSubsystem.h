@@ -32,7 +32,7 @@ namespace sw
      * @details 엔진 범위 서브시스템 `UIDocuments` 다(`engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>()`) — 화면 스택(`UISubsystem`) · 오프스크린 화면 · 알림 · 옵션 메뉴 · 테마 · 에디터 미리보기가
      *          같은 캐시를 읽으므로 화면 스택의 값 멤버가 아니다(언리얼 에셋 레지스트리 · Godot `ResourceLoader` 캐시처럼 화면과 수명이 따로다).
      *          문서와 시트는 시작 · 정지 · 의존 · 호스트가 같아 서브시스템 하나가 캐시 둘을 든다. 기동이 둘 다 에셋 캐시 레지스트리(`AssetManager`)에 올린다(종료 · 진단 · 핫 리로드가 다른 캐시와 같은 길이다).
-     *          찾는 순서, 실패, 다시 읽기 규칙은 `UITextAssetCache` 를 따른다. 게임 스레드에서만 쓴다.
+     *          찾는 순서, 실패, 다시 읽기 규칙은 `UITextAssetCache` 를 따른다. 읽기(`loadDocument` · `loadStyleSheet` · `collectDocumentChain`)는 워커에서도 부르고, 나머지는 게임 스레드에서만 쓴다.
      *          캐시는 상속하지 않고 값 멤버로 가진다(`SharedAssetCacheSubsystem` 과 같은 모양 — 레지스트리에는 멤버를 올린다).
      */
     REFLECT( DevReflect )

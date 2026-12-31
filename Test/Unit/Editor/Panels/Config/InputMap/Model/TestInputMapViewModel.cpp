@@ -5,14 +5,17 @@
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Workspace/Undo/EditorDocument.h"
 #include "Editor/Panels/Config/InputMap/Model/InputMapViewModel.h"
 #include "Editor/Shell/Widget/Model/EditorListFilter.h"
 
 #include "Engine/Base/EngineConstants.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 
 #define SW_TEST_INTERNAL // 임시 팩 픽스처(`ScopedScratchPack`)가 엔진 서비스를 직접 쓴다
+#include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
 #include "Unit/Editor/Panels/Config/InputMap/Model/InputMapViewModelTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchPack.h"
 
@@ -604,6 +607,32 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListSaveRefusesASourceChangedOutside 
     SW_EXPECT_TRUE( document.saveDocument( writer ) ); // 알고 다시 저장하면 쓴다
     SW_REQUIRE_TRUE( FileUtil::readTextFile( commonPath, commonAfter ).has_value() );
     SW_EXPECT_TRUE( commonBefore != commonAfter );
+}
+
+/** @brief [InputMapViewModelTest] 워커가 읽어 둔 맵으로 문서를 열고(게임 스레드는 파일을 다시 읽지 않는다), 그다음 읽기는 디스크를 다시 읽는다 */
+SW_TEST_CASE( InputMapViewModelTest, PreparedReadIsWhatTheDocumentOpens )
+{
+    const test::EditorScratchDomain domain;
+    const string                    documentID = test::EditorScratchDomain::makeID( "prepared.input.xml" );
+    const AbsolutePath              path       = domain.makeDiskPath( "prepared.input.xml" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, R"(<InputMap><action name="Game.Jump" layer="Gameplay" trigger="Pressed"><bind source="Keyboard" code="Space"/></action></InputMap>)" ).has_value() );
+
+    InputMapViewModel          document;
+    EditorDocumentPreparedRead prepared;
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&document, &documentID, &prepared]()
+    { return document.prepareRead( documentID, prepared ); } ) );
+    SW_REQUIRE_TRUE( prepared._baseline.has_value() );
+    SW_EXPECT_TRUE( prepared._baseline->getHash() != 0 ); // 저장이 견줄 기준은 워커가 읽기 앞에 잰다
+
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, R"(<InputMap><action name="Game.Fire" layer="Gameplay" trigger="Pressed"><bind source="Keyboard" code="F"/></action></InputMap>)" ).has_value() );
+    SW_REQUIRE_TRUE( document.loadDocument( documentID ) == ReadResult::Read );
+    SW_EXPECT_TRUE( document.getInputMap().getDef().hasAction( hashed_string( "Game.Jump" ) ) );
+    SW_REQUIRE_TRUE( prepared._text.has_value() );
+    SW_EXPECT_EQUAL( document.captureText(), *prepared._text ); // 되돌리기 기준으로 쓰는 글이다
+
+    SW_REQUIRE_TRUE( document.loadDocument( documentID ) == ReadResult::Read );
+    SW_EXPECT_FALSE( document.getInputMap().getDef().hasAction( hashed_string( "Game.Jump" ) ) );
+    SW_EXPECT_TRUE( document.getInputMap().getDef().hasAction( hashed_string( "Game.Fire" ) ) );
 }
 
 /** @brief [InputMapViewModelTest] 깨진 묶음 글(바이트 수가 글보다 길다 · 빈 글)은 나누지 않는다 */

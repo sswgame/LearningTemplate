@@ -16,9 +16,12 @@
 
 #include "Dev/Tools/Client/UI/UIResolutionPresetTable.h"
 
+#include "Editor/Base/Job/EditorDocumentReadJob.h"
 #include "Editor/Panels/Asset/UIPreview/Model/UIPreviewLogic.h"
 
+#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
+#include "Engine/UI/Layout/UIScaleSettings.h"
 #include "Engine/UI/Screen/UIScreenDef.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
 #include "Engine/UI/WidgetTree/UIPointerState.h"
@@ -33,6 +36,7 @@ namespace sw
     class DataPath;
     class LocalizationSubsystem;
     class UIAnimationPlayer;
+    class UIDocumentCacheSubsystem;
     class UIScreen;
     class UISubsystem;
     class UIThemeSubsystem;
@@ -102,6 +106,12 @@ namespace sw::editor
          */
         void openDocument();
         /**
+         * @brief 문서 @p path 와 그 조각 · 스타일 시트 · 고른 테마의 시트, 해상도 견본 표를 워커에서 읽어 둡니다. 다 읽었으면(또는 읽을 것이 없으면) true 입니다.
+         * @details 문서 패널의 `prepareDocumentRead` 가 그리기마다 묻는다. 읽은 문서와 시트는 UI 문서 캐시(`UIDocumentCacheSubsystem`)에 남아 다음 `syncPreview` 가 파일을 읽지 않고 트리만 짓는다.
+         *          워커가 읽지 못한 것은 짓기가 다시 읽어 까닭을 알린다.
+         */
+        [[nodiscard]] bool prepareRead( string_view path );
+        /**
          * @brief 문서 @p documentPath(문서 패널의 열린 경로) · 뷰포트가 바뀌었으면 오프스크린 화면을 다시 열고(크기가 바뀌면 렌더 텍스처 경로도), 이번 프레임의 보기를 겁니다.
          * @details 렌더 텍스처를 바꾸기 전에 `setTargetReleaseListener` 의 함수를 부릅니다.
          */
@@ -131,7 +141,7 @@ namespace sw::editor
 
         // --- 보기 설정 ---------------------------------------------------------------
         /** @brief 고른 해상도 견본입니다. 테이블을 처음 쓸 때 읽고, 읽지 못했으면 nullptr 입니다. */
-        const UIResolutionPreset*      loadSelectedResolution() { return _viewParams.loadResolution(); }
+        const UIResolutionPreset*      loadSelectedResolution();
         const UIResolutionPresetTable& getResolutionTable() const { return _viewParams.getResolutionTable(); }
         uint32                         getResolutionIndex() const { return _viewParams.getResolutionIndex(); }
         void                           setResolutionIndex( uint32 index ) { _viewParams.setResolutionIndex( index ); }
@@ -278,8 +288,12 @@ namespace sw::editor
         public:
             ViewParams();
 
-            /** @brief 고른 해상도 견본입니다. 테이블을 처음 쓸 때 읽고, 읽지 못했으면 nullptr 입니다. */
-            const UIResolutionPreset* loadResolution();
+            /** @brief 해상도 견본 표 @p tableID 를 한 번 읽고 기본 견본을 고릅니다. 이미 읽어 봤으면(실패도) 아무것도 하지 않습니다. 워커가 사본에 부르기도 한다. */
+            void loadResolutionTable( const AssetID& tableID );
+            /** @brief 표를 읽어 봤으면(실패 포함) true 입니다. */
+            bool isResolutionTableAttempted() const { return _bResolutionTableAttempted == SW_TRUE; }
+            /** @brief 고른 해상도 견본입니다. 표를 읽지 못했으면 nullptr 입니다. */
+            const UIResolutionPreset* findResolution() const;
             /** @brief 배율 규칙 @p scaleRule 와 견본 @p resolution 으로 이 설정의 뷰포트를 만듭니다. */
             UIViewport makeViewport( const UIScaleSettings& scaleRule, const UIResolutionPreset& resolution ) const;
 
@@ -338,8 +352,31 @@ namespace sw::editor
             uint8         _bPaused : 1;
         };
 
-        void setDirty( bool bDirty );
-        void notifyTargetReleasing();
+        /** @brief 워커에 넘기는 읽을 문서입니다. 서비스에서 찾을 것은 게임 스레드가 채운다. */
+        struct ReadRequest
+        {
+            string                    _path{};
+            vector<string>            _listThemeSheet{};      ///< 고른 테마의 스타일 시트
+            AssetID                   _resolutionTable{};     ///< 해상도 견본 표(에디터 기본 에셋)
+            UIScaleSettings           _uiScale{};             ///< 게임의 UI 배율 규칙 — 화면 태그를 정한다
+            ViewParams                _viewParams{};          ///< 지금 보기 설정
+            UIDocumentCacheSubsystem* _pDocuments{ nullptr }; ///< 엔진 범위라 에디터 잡보다 오래 산다(에디터 종료가 잡을 기다린다)
+        };
+        /** @brief 워커가 읽어 둔 것입니다. 문서와 시트는 캐시에 있고 여기에는 해상도 견본 표가 든 보기 설정만 온다. */
+        struct PreparedRead
+        {
+            string     _path{};
+            ViewParams _viewParams{};
+        };
+
+        using ReadJob = EditorDocumentReadJob<ReadRequest, PreparedRead>;
+
+        /** @brief 워커 본문(`EditorDocumentReadJob::prepare`)입니다. 미리보기가 지을 화면 태그 변형으로 문서 연쇄와 시트를 캐시에 읽는다. */
+        static optional<PreparedRead> readInBackground( const ReadRequest& request, const StopToken& stopToken );
+        /** @brief 해상도 견본 표의 에셋입니다(에디터 기본 에셋 표가 원본이다). */
+        static AssetID getResolutionTableID();
+        void           setDirty( bool bDirty );
+        void           notifyTargetReleasing();
         /** @brief 입력 흉내나 애니메이션이 트리 값을 바꿨음을 기록합니다(저장을 막고 Reload 로 되찾게 합니다). */
         void markPreviewMutated() { _bMutated = SW_TRUE; }
         void setNavigationMode( bool bNavigation );
@@ -384,6 +421,7 @@ namespace sw::editor
         string                            _error;               ///< 마지막으로 열지 못한 까닭
         string                            _language;            ///< 고른 언어 코드. 빈 값 = 게임 언어 그대로
         ViewParams                        _viewParams;
+        ReadJob                           _readJob; ///< 창의 첫 프레임이 파일을 기다리지 않게 하는 미리 읽기(`prepareRead`)
         AnimationPlayback                 _animation;
         UIPointerState                    _pointer; ///< 입력 흉내의 포인터 상태(미리보기 트리 하나만 본다)
         UIViewport                        _viewport;

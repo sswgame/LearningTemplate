@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Editor/Base/Job/EditorBackgroundJob.h"
 #include "Editor/Base/Workspace/Layout/EditorPanelVisibility.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -40,8 +41,13 @@ namespace sw::editor
 
         /** @brief State/Editor 아래의 imgui.ini 와 windows.json 경로를 정합니다. */
         void initializePersistencePaths();
-        /** @brief 정한 imgui.ini 경로를 ImGui IO 에 연결합니다. */
-        void applyINIFilename() const;
+        /**
+         * @brief 저장된 imgui.ini 를 읽고 ImGui 의 자동 파일 저장을 끕니다. 첫 `NewFrame` 앞에서 한 번 부릅니다.
+         * @details ImGui 에 파일 이름을 주면 창을 옮기거나 여닫은 뒤 `IniSavingRate`(5 초)마다 `NewFrame` 안에서 파일을 쓴다. 쓰기는 `saveChangedImGuiLayout` 이 워커에 낸다.
+         */
+        void loadImGuiLayout() const;
+        /** @brief ImGui 가 배치를 저장할 때라고 알렸으면(`WantSaveIniSettings`) 그 글을 워커 잡으로 imgui.ini 에 씁니다. `NewFrame` 뒤에 프레임마다 부릅니다. */
+        void saveChangedImGuiLayout();
         /** @brief windows.json 에서 패널 열림 상태를 복원합니다. */
         void loadPanelVisibility();
         /** @brief 패널 가시성과 ImGui 도크 레이아웃을 저장합니다. */
@@ -81,6 +87,17 @@ namespace sw::editor
         static void collectVisibleLeaves( const ImGuiDockNode* pNode, vector<const ImGuiDockNode*>& outListLeaf );
 
     private:
+        /** @brief imgui.ini 한 번 쓰기의 입력입니다. 글은 UI 스레드가 뜬 사본이라 워커가 ImGui 를 보지 않는다. */
+        struct ImGuiLayoutWrite
+        {
+            AbsolutePath _path{};
+            string       _text{};
+        };
+
+        /** @brief 워커 잡의 본문이자 종료 저장의 쓰기입니다. 종료 신호가 와도 쓴다(쓰지 않으면 마지막 배치를 잃는다). */
+        [[nodiscard]] static optional<bool> writeImGuiLayout( const ImGuiLayoutWrite& write, const StopToken& stopToken );
+        /** @brief 저장된 배치를 읽고 쓰는 실행이면 true 입니다. 헤드리스(경로 없음)와 `isPanelOverrideActive` 는 아니다. */
+        [[nodiscard]] bool isImGuiLayoutPersistent() const;
         /** @brief 지금 패널 가시성과 ImGui 설정 글 @p imguiINIText 를 이름 붙인 레이아웃으로 씁니다(`saveNamedLayout` 의 파일 절반). */
         [[nodiscard]] bool storeNamedLayout( string_view name, const AbsolutePath& folder, string_view imguiINIText ) const;
         /** @brief 패널 가시성을 windows.json 에 씁니다(`save` 의 절반). 시작 스위치가 정한 가시성은 쓰지 않는다. */
@@ -107,17 +124,19 @@ namespace sw::editor
         static optional<EditorDefaultDockSplit> computeDefaultDockSplit( const float2& dockspaceSize, const float2& textCellSize );
 
     private:
-        string                 _imguiINIPath;
-        AbsolutePath           _panelVisibilityPath;
-        string                 _pendingLayoutINI; ///< 다음 프레임 시작에 적용할 레이아웃의 ImGui 설정 문자열
-        EditorPanelVisibility  _pendingLayoutVisibility;
-        float32                _lastDockspaceWidth;  ///< 마지막으로 비율을 맞춘 도크스페이스 크기다. 0 이면 다음 프레임이 저장된 크기에서 시작한다
-        float32                _lastDockspaceHeight; ///< 위와 같다(세로)
-        uint8                  _frontTabFrameCount;  ///< 기본 배치 뒤에 영역마다의 앞 탭(Scene · Output Log)을 앞으로 가져오려고 포커스를 준 프레임 수
-        uint8                  _bLayoutPending   : 1;
-        uint8                  _bApplied         : 1;
-        uint8                  _bResetDefault    : 1; ///< 다음 적용이 저장된 배치가 있어도 기본 배치로 다시 만든다(Reset Default Layout)
-        uint8                  _bFrontTabPending : 1; ///< 기본 배치를 만들었고 영역마다의 앞 탭이 아직 선택되지 않았다(`updateDefaultTabSelection`)
-        [[maybe_unused]] uint8 _reserved         : 4;
+        PROPERTY( NoSave )
+        AbsolutePath                                _imguiINIPath;
+        AbsolutePath                                _panelVisibilityPath;
+        string                                      _pendingLayoutINI; ///< 다음 프레임 시작에 적용할 레이아웃의 ImGui 설정 문자열
+        EditorPanelVisibility                       _pendingLayoutVisibility;
+        EditorBackgroundJob<ImGuiLayoutWrite, bool> _layoutWriteJob;      ///< 도는 imgui.ini 쓰기. 하나가 끝나야 다음을 낸다(같은 파일)
+        float32                                     _lastDockspaceWidth;  ///< 마지막으로 비율을 맞춘 도크스페이스 크기다. 0 이면 다음 프레임이 저장된 크기에서 시작한다
+        float32                                     _lastDockspaceHeight; ///< 위와 같다(세로)
+        uint8                                       _frontTabFrameCount;  ///< 기본 배치 뒤에 영역마다의 앞 탭(Scene · Output Log)을 앞으로 가져오려고 포커스를 준 프레임 수
+        uint8                                       _bLayoutPending   : 1;
+        uint8                                       _bApplied         : 1;
+        uint8                                       _bResetDefault    : 1; ///< 다음 적용이 저장된 배치가 있어도 기본 배치로 다시 만든다(Reset Default Layout)
+        uint8                                       _bFrontTabPending : 1; ///< 기본 배치를 만들었고 영역마다의 앞 탭이 아직 선택되지 않았다(`updateDefaultTabSelection`)
+        [[maybe_unused]] uint8                      _reserved         : 4;
     };
 } // namespace sw::editor

@@ -255,7 +255,7 @@ namespace sw::editor
     {
         const RenderDebuggerState&              state  = *_pState;
         const RenderDebuggerState::GraphLayout& layout = state._graphLayout;
-        if ( _nodeGraph.beginCanvas( "RenderGraphCanvas", "", "renderDebugger.graph" ) == false )
+        if ( _nodeGraph.beginCanvas( "RenderGraphCanvas", "renderDebugger.graph" ) == false )
             return;
 
         // 배치가 바뀌면(새 사본 · 다른 그래프) 노드를 다시 놓고 화면에 맞춘다. 사본은 읽기 전용이라 사람이 옮긴 자리는 다음 사본까지만 남는다.

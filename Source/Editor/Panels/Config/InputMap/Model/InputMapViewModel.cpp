@@ -13,9 +13,11 @@
 #include "Dev/Tools/World/ReplayRawInputTrack.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Config/EditorToolDefaults.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Workspace/Undo/EditorDocument.h"
 #include "Editor/Shell/Widget/Model/EditorListFilter.h"
 #include "Editor/Viewport/Model/ViewportInputOverlayState.h"
 
@@ -50,6 +52,7 @@ namespace sw::editor
         , _capturingBindIndex{ 0 }
         , _conflictRevision{ 0 }
         , _mapActionGlyph{}
+        , _readJob{}
         , _glyphRevision{ 0 }
         , _pendingCaptureModifier{ Key::Unknown }
         , _bCapturingKey{ SW_FALSE }
@@ -154,13 +157,52 @@ namespace sw::editor
         return EditorSubsystem::getSubsystem<const EngineDefaultAssets>()._debugKeyInputMap.get(); // 경로의 원본은 *.defaultassets.xml
     }
 
+    bool InputMapViewModel::prepareRead( string_view path, EditorDocumentPreparedRead& outPrepared )
+    {
+        if ( path.empty() || isSourceListPath( path ) )
+            return true;
+        const PreparedRead* const pRead = _readJob.prepare<&InputMapViewModel::readInBackground>( "Editor.InputMap.Read", ReadRequest{ string{ path }, EditorPaths::resolveWritePath( path ) } );
+        if ( pRead == nullptr )
+            return false;
+        outPrepared._baseline = pRead->_baseline;
+        if ( pRead->_pInputMap != nullptr )
+            outPrepared._text = pRead->_text;
+        return true;
+    }
+
+    optional<InputMapViewModel::PreparedRead> InputMapViewModel::readInBackground( const ReadRequest& request, const StopToken& /*stopToken*/ )
+    {
+        PreparedRead read{};
+        read._path = request._path;
+        if ( request._diskPath.has_value() )
+            read._baseline.emplace( *request._diskPath ); // 읽기 앞에 잰다(`AssetReadBaseline`)
+        unique_ptr<InputMap> inputMap = make_unique<InputMap>();
+        if ( inputMap->loadFromAsset( AssetID{ request._path } ) == false )
+            return read;
+        if ( inputMap->getDef().saveToString( read._text ) == false )
+            read._text.clear(); // `captureText` 와 같다
+        read._pInputMap = std::move( inputMap );
+        return read;
+    }
+
     expected<ReadResult, string> InputMapViewModel::readDocument( string_view path, unique_ptr<InputMap>& outStaged, string& /*outStatus*/ ) const
     {
         const string  pathText{ path };
         const AssetID assetID{ pathText };
-        outStaged          = make_unique<InputMap>();
-        const bool bLoaded = isSourceListPath( path ) ? InputMapSourceList::validateSettings( assetID ) && InputMapSourceList::loadFromSettings( *outStaged, assetID )
-                                                      : outStaged->loadFromAsset( assetID );
+        bool          bLoaded = false;
+        // 워커가 읽어 둔 것이 있으면(`prepareRead`) 그것이 그 파일이다.
+        optional<PreparedRead> prepared = _readJob.take( path );
+        if ( prepared.has_value() )
+        {
+            bLoaded   = prepared->_pInputMap != nullptr;
+            outStaged = std::move( prepared->_pInputMap );
+        }
+        else
+        {
+            outStaged = make_unique<InputMap>();
+            bLoaded   = isSourceListPath( path ) ? InputMapSourceList::validateSettings( assetID ) && InputMapSourceList::loadFromSettings( *outStaged, assetID )
+                                                 : outStaged->loadFromAsset( assetID );
+        }
         if ( bLoaded == false )
         {
             SW_LOG_ERROR_ID( "InputMapViewModel.CouldNotReloadInputMap", "Could not reload InputMap from %# - keeping the edited bindings", pathText.c_str() );

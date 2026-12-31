@@ -102,7 +102,7 @@ namespace sw::editor
          *          `hasContext` 로 구분한다. 캔버스가 창의 첫 그리기여도 배경과 노드가 잘리지 않도록 같은 색의 배경을 먼저 그린다(구현 주석).
          * @param pMarkScope 레이블(`<scope>.canvas` · `<scope>.addNode.search`) 앞부분입니다. 패널마다 다르다 — 그래프 패널 둘이 나란히 보이면 같은 레이블이 두 자리에 남는다.
          */
-        bool beginCanvas( const utf8* pCanvasID, const utf8* pStateFileName, const utf8* pMarkScope );
+        bool beginCanvas( const utf8* pCanvasID, const utf8* pMarkScope );
         /** @brief 노드 편집기 컨텍스트가 있는지 확인합니다. `beginCanvas` 가 false 일 때 실패인지, 아직 그릴 영역이 없는 것인지 구분하는 데 씁니다. */
         bool hasContext() const { return _pEditor != nullptr; }
         /** @brief 캔버스 프레임의 끝을 한 번에 합니다: 보기 맞춤(`applyContentFitIfNeeded`) → 노드 수 기록(`EditorWidgetStateSubsystem::GraphDrawnRecord::recordNodeCount`) → `endCanvas`. */
@@ -338,7 +338,7 @@ namespace sw::editor
          */
         bool takeAutoLink( const Delegate<bool( uint32, EditorGraphPinInfo& )>& findPin, uint32& outFromPin, uint32& outToPin );
 
-        void ensureContext( const utf8* pStateFileName );
+        void ensureContext();
         /**
          * @brief beginCanvas() 와 짝입니다. 캔버스를 닫기 전에 보기 요청(맞춤 · 정렬 · 미니맵 이동)을 반영하고, 닫은 뒤 캔버스 위에 보기 막대와 미니맵을 얹습니다.
          * @details 막대와 미니맵은 캔버스를 연 창의 자식 창이다 — 캔버스는 자기 자식 영역(`EditorChrome::beginSection`)에 두어야 한다(뒤에 오는 항목이 없어야 커서를 되돌리지 않아도 된다).
@@ -362,8 +362,7 @@ namespace sw::editor
     private:
         struct MinimapScratch; // .cpp 에서 정의한다
         ax::NodeEditor::EditorContext*         _pEditor;
-        ModuleBindFunction                     _bindModuleCopy; ///< 캔버스를 가진 패널 모듈의 사본에 편집기를 거는 함수(beginCanvas 가 걸고 endCanvas 가 푼다)
-        string                                 _stateFilePath;
+        ModuleBindFunction                     _bindModuleCopy;       ///< 캔버스를 가진 패널 모듈의 사본에 편집기를 거는 함수(beginCanvas 가 걸고 endCanvas 가 푼다)
         string                                 _markScope;            ///< 이번 캔버스의 레이블 앞부분(beginCanvas 가 정한다)
         float2                                 _previousCanvasSize;   ///< 앞 프레임의 캔버스 크기(beginCanvas 가 측정한다)
         float2                                 _canvasSize;           ///< 이번 프레임의 캔버스 크기

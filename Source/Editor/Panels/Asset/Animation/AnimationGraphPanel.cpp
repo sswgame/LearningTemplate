@@ -209,7 +209,7 @@ namespace sw::editor
 
     void AnimationGraphPanel::drawAnimationCanvas()
     {
-        if ( _nodeGraph.beginCanvas( "AnimationGraphCanvas", EditorPaths::kAnimationGraphCanvasFileName, "animGraph" ) == false )
+        if ( _nodeGraph.beginCanvas( "AnimationGraphCanvas", "animGraph" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
                 ImGui::TextUnformatted( SW_LOCKEY( "EditorAnimationGraph", "ContextCreateFailed" ) );

@@ -18,6 +18,8 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Editor/Base/Asset/AssetWriter.h"
+#include "Editor/Base/Job/EditorDocumentReadJob.h"
 #include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Shell/Widget/Model/EditableAssetPath.h"
 
@@ -53,11 +55,9 @@ namespace sw::editor
         uint32        _otherBindIndex{ 0 }; ///< 상대 액션의 바인딩 번호
     };
 
-    class AssetWriter;
-    enum class AssetWriteResult : uint8; // AssetWriter.h
-
     class EditorListFilter;
 
+    struct EditorDocumentPreparedRead;
     struct ViewportInputOverlayConfig;
 
     /**
@@ -166,6 +166,12 @@ namespace sw::editor
          * @details 읽기는 기반의 `loadDocument( path )` 다. 새 맵에 읽어 다 읽었을 때만 바꾸므로, 읽지 못하면 편집 중인 바인딩이 그대로다.
          */
         [[nodiscard]] ReadResult openDocument( AssetWriter& writer, string_view path );
+        /**
+         * @brief 맵 파일 @p path 를 워커에서 읽어 둡니다. 다 읽었으면 true 이고, 이어 부르는 `openDocument` 가 읽어 둔 맵을 가져갑니다. 읽지 못한 것도 true 다(`openDocument` 가 `Invalid` 로 답한다).
+         * @details 묶음(게임 설정 파일)은 바로 true 다 — 원본마다 디스크 기준을 읽기 바로 앞에 떠야 해서 `openDocument` 가 게임 스레드에서 읽는다.
+         * @param outPrepared 워커가 읽기 앞에 잰 디스크 기준과, 읽은 맵의 글(`captureText` 와 같다)
+         */
+        [[nodiscard]] bool prepareRead( string_view path, EditorDocumentPreparedRead& outPrepared );
         /**
          * @brief 연 문서에 에셋의 기본 바인딩(`<InputMap>`)을 씁니다.
          * @details 경로가 게임 설정 파일(`*.gamesettings.xml`)이면 입력 맵 묶음을 고치는 중이다. 액션은 그것을 마지막으로 정한 파일로 돌아가고, 고치지 않은 파일은 쓰지 않습니다.
@@ -328,6 +334,26 @@ namespace sw::editor
         void loadReplay();
 
     private:
+        /** @brief 워커에 넘기는 읽을 문서입니다. 디스크 자리는 게임 스레드가 푼다. */
+        struct ReadRequest
+        {
+            string             _path{};
+            optional<DiskPath> _diskPath{};
+        };
+        /** @brief 워커가 읽어 둔 문서입니다. */
+        struct PreparedRead
+        {
+            string                      _path{};
+            optional<AssetReadBaseline> _baseline{};
+            unique_ptr<InputMap>        _pInputMap{}; ///< 읽지 못했으면 nullptr
+            string                      _text{};      ///< `_pInputMap` 을 저장과 같은 글로 쓴 것(`captureText`)
+        };
+
+        using ReadJob = EditorDocumentReadJob<ReadRequest, PreparedRead>;
+
+        /** @brief 워커 본문(`EditorDocumentReadJob::prepare`)입니다. 디스크 기준을 잰 뒤 맵을 읽고 되돌리기 기준 글을 만든다. */
+        static optional<PreparedRead> readInBackground( const ReadRequest& request, const StopToken& stopToken );
+
         /** @brief 호스트의 입력 매니저입니다. 에디터가 서 있을 때만 부른다 — 없으면 멈춘다. 모델 안에서만 쓴다(패널은 쥐지 않는다). */
         static InputSubsystem& getInputSubsystem();
         /** @brief 이번 프레임의 스틱 · 트리거 · 마우스 변화량을 그래프 고리 버퍼에 담습니다. */
@@ -375,6 +401,7 @@ namespace sw::editor
         uint32                          _conflictRevision;        ///< `_listConflict` 를 모은 때의 `InputMap::getBindingRevision`(`_bConflictsFresh` 일 때만 의미가 있다)
         /** @brief 액션마다 표기 종류별 글입니다(빈 글은 아직 만들지 않은 칸 — 표기는 늘 `[ … ]` 다). */
         unordered_map<hashed_string, array<string, 4>> _mapActionGlyph;
+        mutable ReadJob                                _readJob;                ///< `readDocument` 는 연 문서를 바꾸지 않는 const 이지만 읽어 둔 것은 거기서 가져간다
         uint32                                         _glyphRevision;          ///< `_mapActionGlyph` 를 만든 바인딩 번호
         Key                                            _pendingCaptureModifier; ///< 키 잡기 중 혼자 눌린 수식 키. 없으면 `Key::Unknown`
         uint8                                          _bCapturingKey      : 1;

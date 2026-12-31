@@ -9,7 +9,6 @@
 #include "Dev/Tools/Material/MaterialGraphNodeRegistry.h"
 
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
-#include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Panels/Asset/Material/Model/MaterialGraphViewModel.h"
 #include "Editor/Panels/Asset/Material/Model/MaterialPreviewInputs.h"
 #include "Editor/Panels/Asset/Material/Model/MaterialViewModel.h"
@@ -254,7 +253,7 @@ namespace sw::editor
         if ( _typeGeneration != MaterialGraphNodeRegistry::getRemovalGeneration() || _packTypeGeneration != _model.getPackTypeGeneration() )
             rebuildTypeMenu();
         const ScopedEditorChild childScope = EditorWidgets::beginChild( "##MaterialGraphCanvasRegion", EditorSize{ EditorWidth::measured( canvasWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders, ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse );
-        if ( _nodeGraph.beginCanvas( "MaterialGraphCanvas", EditorPaths::kMaterialGraphCanvasFileName, "materialGraph" ) == false )
+        if ( _nodeGraph.beginCanvas( "MaterialGraphCanvas", "materialGraph" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
                 ImGui::TextUnformatted( SW_LOCKEY( "EditorMaterialGraph", "CanvasFailed" ) );

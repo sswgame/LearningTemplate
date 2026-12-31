@@ -66,17 +66,19 @@ namespace sw
 
         /**
          * @brief 문서 @p documentPath 로 화면 클래스 @p ScreenType 을 짓습니다. 어디에도 걸지 않은 화면이라 핸들과 스타일은 스택에 올리거나(`UISubsystem::pushScreen`) 스택 밖 화면으로 걸 때(`registerExternalScreen`) 받는다.
+         * @param tagOverride 문서 변형의 태그입니다(`setAssetTagOverride` 와 같은 것 — 처음부터 그 변형으로 지어 엔진 판을 지었다가 버리지 않는다). 빈 집합이면 엔진 판입니다.
          * @details 생성자는 `( const UIScreenDef&, unique_ptr<Widget> )` 형태입니다. 문서 애니메이션은 등록만 한다 — `Open` 은 스택에 올릴 때 튼다.
          * @return 읽지 못하거나 지을 수 없으면(모르는 타입, 속성, 값) nullptr 이며, 오류(파일, 줄)를 로그에 남깁니다.
          */
         template <typename ScreenType>
-        [[nodiscard]] unique_ptr<ScreenType> createScreen( string_view documentPath )
+        [[nodiscard]] unique_ptr<ScreenType> createScreen( string_view documentPath, const AssetTagSet& tagOverride = AssetTagSet{} )
         {
-            optional<UIScreenContent> content = instantiate( documentPath, AssetTagSet{} );
+            optional<UIScreenContent> content = instantiate( documentPath, tagOverride );
             if ( content.has_value() == false )
                 return nullptr;
             unique_ptr<ScreenType> screen = sw::make_unique<ScreenType>( content->_desc, std::move( content->_root ) );
             screen->assignContent( std::move( *content ) );
+            screen->_assetTagOverride = tagOverride;
             return screen;
         }
         /** @brief 화면 @p screen 의 스타일 세트를 화면의 테마(정하지 않았으면 지금 테마) 시트, 문서 시트 순서로 다시 세웁니다. 읽지 못한 시트는 오류를 남기고 뺀다. */

@@ -106,12 +106,11 @@ namespace sw::editor
 
         struct BehaviorTreePanelInternal
         {
-            static constexpr int32            kMoveUp             = -1;                                        ///< 자식 목록에서 한 칸 위로
-            static constexpr EditorTextExtent kInitialSize        = EditorTextExtent::ofText( 147.0f, 37.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr const utf8*      kCanvasID           = "BehaviorTreeCanvas";
-            static constexpr string_view      kClipboardType      = "BehaviorTree"; ///< 그래프 복사 버퍼의 종류 열쇠 — 다른 그래프에는 붙지 않는다
-            static constexpr const utf8*      kCanvasSettingsFile = "BehaviorTreeCanvas.json";
-            static constexpr float32          kSidePanelColumns   = 49.0f; ///< 글자 칸 수
+            static constexpr int32            kMoveUp           = -1;                                        ///< 자식 목록에서 한 칸 위로
+            static constexpr EditorTextExtent kInitialSize      = EditorTextExtent::ofText( 147.0f, 37.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr const utf8*      kCanvasID         = "BehaviorTreeCanvas";
+            static constexpr string_view      kClipboardType    = "BehaviorTree"; ///< 그래프 복사 버퍼의 종류 열쇠 — 다른 그래프에는 붙지 않는다
+            static constexpr float32          kSidePanelColumns = 49.0f;          ///< 글자 칸 수
 
             static ImVec4 getTypeColor( BehaviorNodeType type ) { return EditorColorUtil::toImVec4( EditorThemeUtil::findEnumColor( BehaviorTree::getCategory( type ) ) ); }
 
@@ -254,7 +253,7 @@ namespace sw::editor
         if ( liveRunnerName.empty() == false )
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "Live", TextArgumentList().addText( "liveRunnerName", liveRunnerName.c_str() ) ).c_str() );
 
-        if ( _nodeGraph.beginCanvas( BehaviorTreePanelInternal::kCanvasID, BehaviorTreePanelInternal::kCanvasSettingsFile, "behaviorTree" ) == false )
+        if ( _nodeGraph.beginCanvas( BehaviorTreePanelInternal::kCanvasID, "behaviorTree" ) == false )
         {
             if ( _nodeGraph.hasContext() == false )
                 ImGui::TextUnformatted( SW_LOCKEY( "EdPlugin", "TheNodeEditorCouldNotBeCreated" ) );

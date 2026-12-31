@@ -3,6 +3,7 @@
 
 #include "Editor/Shell/GUI/Panel/EditorDockLayout.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -131,6 +132,7 @@ namespace sw::editor
         , _panelVisibilityPath{}
         , _pendingLayoutINI{}
         , _pendingLayoutVisibility{}
+        , _layoutWriteJob{}
         , _lastDockspaceWidth{ 0.0f }
         , _lastDockspaceHeight{ 0.0f }
         , _frontTabFrameCount{ 0 }
@@ -182,19 +184,39 @@ namespace sw::editor
         _pendingLayoutVisibility._mapOpen.clear();
     }
 
-    void EditorDockLayout::applyINIFilename() const
+    bool EditorDockLayout::isImGuiLayoutPersistent() const
     {
-        ImGuiIO& io = ImGui::GetIO();
-
         // 진단 스위치가 켜져 있으면 저장된 레이아웃을 읽지도 쓰지도 않는다. 도킹된 패널은 같은 노드에
         // 탭으로 쌓여 앞의 하나만 그려지므로, 모두 열어도 뒤의 것은 여전히 확인되지 않는다.
         // 레이아웃을 비우면 모두 떠 있는 창이 되어 한 프레임에 전부 그려진다.
         // 하나만 열 때도 같은 이유로 레이아웃을 비운다. 저장된 도킹으로 복원되면 그 패널이
         // 탭 뒤에 숨어서 결국 보이지 않는다.
-        if ( _imguiINIPath.empty() == false && isPanelOverrideActive() == false )
-            io.IniFilename = _imguiINIPath.c_str();
-        else
-            io.IniFilename = nullptr;
+        return _imguiINIPath.empty() == false && isPanelOverrideActive() == false;
+    }
+
+    void EditorDockLayout::loadImGuiLayout() const
+    {
+        ImGui::GetIO().IniFilename = nullptr;
+        if ( isImGuiLayoutPersistent() )
+            ImGui::LoadIniSettingsFromDisk( _imguiINIPath.c_str() ); // 파일이 없으면(첫 실행) 아무것도 하지 않는다
+    }
+
+    void EditorDockLayout::saveChangedImGuiLayout()
+    {
+        ImGuiIO& io = ImGui::GetIO();
+        if ( io.WantSaveIniSettings == false || _layoutWriteJob.isPending() ) // 앞 쓰기가 돌면 깃발을 남겨 끝난 뒤의 프레임이 가장 늦은 배치를 쓴다
+            return;
+        io.WantSaveIniSettings = false;
+        if ( isImGuiLayoutPersistent() == false )
+            return;
+        size_t            iniSize  = 0;
+        const utf8* const pINIText = ImGui::SaveIniSettingsToMemory( &iniSize );
+        _layoutWriteJob.start<&EditorDockLayout::writeImGuiLayout>( "EditorImGuiLayoutWrite", ImGuiLayoutWrite{ _imguiINIPath, string( string_view( pINIText, iniSize ) ) } );
+    }
+
+    optional<bool> EditorDockLayout::writeImGuiLayout( const ImGuiLayoutWrite& write, const StopToken& /*stopToken*/ )
+    {
+        return FileUtil::writeFile( write._path, write._text ).has_value(); // 실패의 까닭은 쓰기가 로그로 남긴다
     }
 
     void EditorDockLayout::save()
@@ -202,12 +224,15 @@ namespace sw::editor
         savePanelVisibility();
 
         // 도킹 레이아웃도 같다. 스위치가 만든 배치(전부 떠 있는 창, 기본 배치)를 사용자의 imgui.ini 에 쓰지 않는다.
-        const bool bCanSaveImguiLayout = _imguiINIPath.empty() == false && isPanelOverrideActive() == false && ImGui::GetCurrentContext() != nullptr;
-        if ( bCanSaveImguiLayout )
-        {
-            ImGui::SaveIniSettingsToDisk( _imguiINIPath.c_str() );
+        if ( isImGuiLayoutPersistent() == false || ImGui::GetCurrentContext() == nullptr )
+            return;
+        // 도는 쓰기가 끝난 뒤에 쓴다 — 나란히 쓰면 앞 배치가 나중에 끝나 마지막 배치를 덮을 수 있다.
+        bool bWritten = false;
+        (void)_layoutWriteJob.waitAndTake( bWritten );
+        size_t            iniSize  = 0;
+        const utf8* const pINIText = ImGui::SaveIniSettingsToMemory( &iniSize );
+        if ( writeImGuiLayout( ImGuiLayoutWrite{ _imguiINIPath, string( string_view( pINIText, iniSize ) ) }, StopToken{} ).value_or( false ) )
             SW_LOG_TRACE_ID( "EditorDockLayout.SavedImGuiLayout", "Saved ImGui layout to %#", _imguiINIPath.c_str() );
-        }
     }
 
     void EditorDockLayout::beginDockspace()
@@ -227,7 +252,7 @@ namespace sw::editor
 
         if ( _bApplied == SW_FALSE && isOpeningAllPanels() )
         {
-            // 기본 도킹 배치를 적용하지 않는다(위 applyINIFilename 참고). 모두 떠 있는 창으로 둔다.
+            // 기본 도킹 배치를 적용하지 않는다(위 isImGuiLayoutPersistent 참고). 모두 떠 있는 창으로 둔다.
             _bApplied = SW_TRUE;
         }
         else if ( _bApplied == SW_FALSE )
@@ -478,7 +503,7 @@ namespace sw::editor
 
     void EditorDockLayout::initializePersistencePaths()
     {
-        _imguiINIPath.clear();
+        _imguiINIPath        = {};
         _panelVisibilityPath = {};
 
         const AbsolutePath imguiPath   = EditorPaths::resolveEditorStateFile( EditorPaths::kImguiINIFileName );
@@ -489,7 +514,7 @@ namespace sw::editor
             return;
         }
 
-        _imguiINIPath        = imguiPath.str();
+        _imguiINIPath        = imguiPath;
         _panelVisibilityPath = windowsPath;
         SW_LOG_TRACE_ID( "EditorDockLayout.LayoutPersistenceDir", "Layout persistence dir: %#", imguiPath.getParent().c_str() );
     }
