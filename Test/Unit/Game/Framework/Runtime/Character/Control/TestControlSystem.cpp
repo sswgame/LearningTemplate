@@ -19,6 +19,7 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Replay/ReplayFile.h"
 #include "Engine/World/Scene/SceneContentPreload.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Character/Control/AutoPlayPossession.h"
