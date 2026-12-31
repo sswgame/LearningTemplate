@@ -1318,6 +1318,8 @@ namespace sw
             if ( pLayer != nullptr && pLayer->_virtualCursor != nullopt )
                 cursor = pLayer->_virtualCursor;
         }
+        if ( cursor == nullopt )
+            return true; // 겹칠 커서가 없다 — 허브는 시작할 때 미니게임마다 묻는데 바인딩을 모두 훑을 까닭이 없다
         uint32 conflictCount = 0;
         for ( const ActionDef& action : _listAction )
         {
