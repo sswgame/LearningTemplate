@@ -4,6 +4,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/World/Object/Component/ComponentAssetPathUtil.h"
@@ -13,6 +14,9 @@
 #include "Engine/World/Physics/Collision/MeshCollisionAsset.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Physics/IPhysicsScene.h"
+#include "Engine/World/Physics/PhysicsSettings.h"
+#include "Engine/World/Physics/PhysicsSubsystem.h"
 #include "Engine/World/Scene/SceneContentPreload.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -63,6 +67,41 @@ namespace
             section._indexCount = indexCount;
             return section;
         }
+
+        /**
+         * @brief @p shape 바디 하나만 있는 씬에 위에서 격자로 광선을 쏩니다. 맞지 않은 광선은 `_fraction` 이 음수입니다.
+         * @details 면 셰이프는 정적, 부피 셰이프는 동적 바디다 — @p outMass 로 되살린 껍질의 밀도까지 견준다.
+         */
+        static bool castGrid( const PhysicsShapeDesc3D& shape, vector<PhysicsCastHit3D>& outListHit, float32& outMass )
+        {
+            const PhysicsSubsystem&             system = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>();
+            const unique_ptr<IPhysicsScene3D>   pScene = PhysicsBackend::createScene3D( system.getSettings() );
+            if ( pScene == nullptr )
+                return false;
+            PhysicsBodyDesc3D desc;
+            desc._listShape.push_back( shape );
+            desc._type                   = shape.isTriangleSurface() ? PhysicsBodyType::Static : PhysicsBodyType::Dynamic;
+            const PhysicsBodyHandle body = pScene->createBody( desc );
+            if ( body.isValid() == false )
+                return false;
+            outMass = pScene->getBodyMass( body );
+            constexpr float32 kStep   = 0.25f;
+            constexpr uint32  kCountX = 26; // x -0.125 ~ 6.125 — 바닥 사각형과 계단 삼각형을 덮는다
+            constexpr uint32  kCountZ = 5;
+            outListHit.clear();
+            for ( uint32 x = 0; x < kCountX; ++x )
+            {
+                for ( uint32 z = 0; z < kCountZ; ++z )
+                {
+                    const float3     origin{ static_cast<float32>( x ) * kStep - 0.125f, 5.0f, static_cast<float32>( z ) * kStep - 0.125f };
+                    PhysicsCastHit3D hit;
+                    if ( pScene->raycast( origin, float3{ 0.0f, -1.0f, 0.0f }, 10.0f, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, hit ) == false )
+                        hit._fraction = -1.0f;
+                    outListHit.push_back( hit );
+                }
+            }
+            return true;
+        }
     };
     using Util = MeshCollisionTestUtil;
 } // namespace
@@ -109,6 +148,80 @@ SW_TEST_CASE( MeshCollisionAssetTest, BytesRoundTripAndRejectDamage )
     SW_EXPECT_LOG( "MeshCollisionAsset.Malformed" );
     SW_EXPECT_FALSE( MeshCollisionAssetTestAccess::readFromBytes( reread, bytes.data(), bytes.size() ) );
     SW_EXPECT_TRUE( reread._listIndex == asset._listIndex );
+
+    // 다른 물리 라이브러리 판으로 구운 파일은 읽지 않는다.
+    MeshCollisionAsset stale = asset;
+    ++stale._cookVersion;
+    MeshCollisionAssetTestAccess::makeBytes( stale, bytes );
+    SW_EXPECT_LOG( "MeshCollisionAsset.Malformed" );
+    SW_EXPECT_FALSE( MeshCollisionAssetTestAccess::readFromBytes( reread, bytes.data(), bytes.size() ) );
+
+    // 깨진 구운 바이트는 백엔드에 넘기기 전에 거절한다(Jolt 는 검사하지 않고 죽는다).
+    MeshCollisionAsset corrupt = asset;
+    SW_REQUIRE_FALSE( corrupt._cookedMesh.empty() );
+    corrupt._cookedMesh[0] = static_cast<uint8>( corrupt._cookedMesh[0] ^ 0xFFu );
+    MeshCollisionAssetTestAccess::makeBytes( corrupt, bytes );
+    SW_EXPECT_LOG( "MeshCollisionAsset.Malformed" );
+    SW_EXPECT_FALSE( MeshCollisionAssetTestAccess::readFromBytes( reread, bytes.data(), bytes.size() ) );
+}
+
+/**
+ * @brief [MeshCollisionAssetTest] 쿠킹은 같은 메시면 같은 바이트이고, 되살린 셰이프(삼각 메시 전체 · 구간 · 볼록 껍질)는 같은 점으로 그 자리에서 지은 셰이프와 광선 결과 · 재질 · 질량이 같다
+ */
+SW_TEST_CASE( MeshCollisionAssetTest, CookedShapesAnswerLikeBuiltShapes )
+{
+    const test::ScopedScratchDomain domain;
+    const string                    collisionID = test::ScopedScratchDomain::makeID( "cooked.meshcollision" ).str();
+    const MeshCollisionAsset        asset       = MeshCollisionAsset::makeFromMesh( Util::makeMesh() );
+    vector<uint8>                   bytes;
+    vector<uint8>                   bytesAgain;
+    MeshCollisionAssetTestAccess::makeBytes( asset, bytes );
+    MeshCollisionAssetTestAccess::makeBytes( MeshCollisionAsset::makeFromMesh( Util::makeMesh() ), bytesAgain );
+    SW_EXPECT_TRUE( bytes == bytesAgain );
+    SW_REQUIRE_TRUE( asset.saveToFile( domain.makeDiskPath( "cooked.meshcollision" ) ) );
+
+    struct Case
+    {
+        PhysicsShapeType3D _type;
+        const utf8*        _pSection;
+    };
+    const Case arrCase[] = {
+        { PhysicsShapeType3D::TriangleMesh,     ""},
+        { PhysicsShapeType3D::TriangleMesh, "step"},
+        {   PhysicsShapeType3D::ConvexHull,     ""},
+    };
+    for ( const Case& testCase : arrCase )
+    {
+        PhysicsShapeDesc3D cooked;
+        cooked._type          = testCase._type;
+        cooked._meshCollision = AssetRef<MeshCollisionAsset>( collisionID );
+        cooked._meshSection   = hashed_string( testCase._pSection );
+        PhysicsShapeDesc3D built;
+        built._type                        = testCase._type;
+        built._listPoint                   = asset._listPoint;
+        const span<const uint32> listIndex = asset.findIndices( hashed_string( testCase._pSection ) );
+        built._listIndex.assign( listIndex.begin(), listIndex.end() );
+        SW_REQUIRE_FALSE( cooked.loadGeometry()._cooked.empty() );
+        SW_REQUIRE_TRUE( built.loadGeometry()._cooked.empty() );
+
+        vector<PhysicsCastHit3D> listCookedHit;
+        vector<PhysicsCastHit3D> listBuiltHit;
+        float32                  cookedMass = 0.0f;
+        float32                  builtMass  = 0.0f;
+        SW_REQUIRE_TRUE( Util::castGrid( cooked, listCookedHit, cookedMass ) );
+        SW_REQUIRE_TRUE( Util::castGrid( built, listBuiltHit, builtMass ) );
+        SW_EXPECT_EQUAL( builtMass, cookedMass );
+        SW_REQUIRE_EQUAL( listBuiltHit.size(), listCookedHit.size() );
+        uint32 hitCount = 0;
+        for ( size_t index = 0; index < listBuiltHit.size(); ++index )
+        {
+            hitCount += listBuiltHit[index]._fraction >= 0.0f ? 1u : 0u;
+            SW_EXPECT_EQUAL( listBuiltHit[index]._fraction, listCookedHit[index]._fraction );
+            SW_EXPECT_TRUE( listBuiltHit[index]._normal == listCookedHit[index]._normal );
+            SW_EXPECT_TRUE( listBuiltHit[index]._material == listCookedHit[index]._material );
+        }
+        SW_EXPECT_TRUE( hitCount > 0 );
+    }
 }
 
 /**

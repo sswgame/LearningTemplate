@@ -6,6 +6,7 @@
 #include "Core/Base/ReadResult.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/Spatial/PositionWelder.h"
 
@@ -13,11 +14,27 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/World/Physics/IPhysicsScene.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 삼각형 @p listIndex 의 삼각 메시를 굽습니다. 못 구우면 빈 바이트이고(`validate` 가 거절한다) 까닭을 남깁니다. */
+        vector<uint8> cookMeshOrLog( span<const float3> listPoint, span<const uint32> listIndex, const hashed_string& section )
+        {
+            expected<vector<uint8>> cooked = PhysicsBackend::cookShape3D( PhysicsShapeType3D::TriangleMesh, listPoint, listIndex );
+            if ( cooked.has_value() == false )
+            {
+                SW_LOG_ERROR_ID( "MeshCollisionAsset.MeshNotCooked", "삼각 메시(구간 '%#')를 굽지 못했다: %#", section.c_str(), cooked.error() );
+                return {};
+            }
+            return std::move( *cooked );
+        }
+    } // namespace
+
     /** 이미 만든 바디는 옛 기하를 쥔 채 남고(`JoltPhysicsScene::ShapeTable`), 다음에 만드는 바디가 새 판을 받는다. */
     SW_SHARED_ASSET_CACHE( MeshCollisionAsset, MeshCollisionAsset, MeshCollisionAsset::kAssetType.withLoader( AssetTypeLoader::of<MeshCollisionAsset>( MemoryTag::Physics ) ) );
 
@@ -68,7 +85,43 @@ namespace sw
             section._indexCount = ( endKept - firstKept ) * 3;
             asset._listSection.push_back( section );
         }
+        asset.cookShapes();
         return asset;
+    }
+
+    void MeshCollisionAsset::cookShapes()
+    {
+        _cookVersion = PhysicsBackend::getShapeCookVersion3D();
+        if ( _listIndex.empty() )
+            return; // `validate` 가 거절한다
+        const span<const float3> listPoint{ _listPoint.data(), _listPoint.size() };
+        _cookedMesh = cookMeshOrLog( listPoint, span<const uint32>{ _listIndex.data(), _listIndex.size() }, hashed_string{} );
+        for ( Section& section : _listSection )
+        {
+            // 전체와 같은 구간 · 빈 구간은 따로 굽지 않는다(`findCookedMesh`).
+            if ( section._indexCount == 0 || section._indexCount == _listIndex.size() )
+                continue;
+            section._cookedMesh = cookMeshOrLog( listPoint, span<const uint32>{ _listIndex.data() + section._firstIndex, section._indexCount }, section._name );
+        }
+
+        // 껍질은 평평하거나 넓은 메시에서 수치 오차로 못 지을 수 있다. 삼각 메시로만 쓰는 에셋(길)까지 막지 않는다.
+        expected<vector<uint8>> hull = PhysicsBackend::cookShape3D( PhysicsShapeType3D::ConvexHull, listPoint, {} );
+        if ( hull.has_value() )
+            _cookedHull = std::move( *hull );
+        else
+            SW_LOG_WARNING_ID( "MeshCollisionAsset.HullNotCooked", "볼록 껍질을 굽지 못했다(삼각 메시로는 쓴다): %#", hull.error() );
+        _cookedHash = computeCookedHash();
+    }
+
+    uint64 MeshCollisionAsset::computeCookedHash() const
+    {
+        Hasher hasher;
+        hasher.add( _cookedMesh.data(), _cookedMesh.size() ).add( _cookedHull.data(), _cookedHull.size() );
+        for ( const Section& section : _listSection )
+        {
+            hasher.add( section._cookedMesh.data(), section._cookedMesh.size() );
+        }
+        return hasher.finish();
     }
 
     span<const uint32> MeshCollisionAsset::findIndices( const hashed_string& section ) const
@@ -79,6 +132,19 @@ namespace sw
         {
             if ( entry._name == section )
                 return span<const uint32>{ _listIndex.data() + entry._firstIndex, entry._indexCount };
+        }
+        return {};
+    }
+
+    span<const uint8> MeshCollisionAsset::findCookedMesh( const hashed_string& section ) const
+    {
+        const span<const uint8> whole{ _cookedMesh.data(), _cookedMesh.size() };
+        if ( section.empty() )
+            return whole;
+        for ( const Section& entry : _listSection )
+        {
+            if ( entry._name == section )
+                return entry._indexCount == _listIndex.size() ? whole : span<const uint8>{ entry._cookedMesh.data(), entry._cookedMesh.size() };
         }
         return {};
     }
@@ -112,10 +178,26 @@ namespace sw
                 return;
             }
         }
+        if ( _cookVersion != PhysicsBackend::getShapeCookVersion3D() )
+        {
+            context.addError( "MeshCollisionAsset.Invalid", "셰이프를 구운 물리 라이브러리 판이 지금과 다르다 - 다시 임포트 · 쿠킹한다" );
+            return;
+        }
+        const size_t indexCount      = _listIndex.size();
+        const bool   bSectionMissing = ContainerUtil::containsIf( _listSection, [indexCount]( const Section& section )
+        { return section._indexCount != 0 && section._indexCount != indexCount && section._cookedMesh.empty(); } );
+        if ( _cookedMesh.empty() || bSectionMissing )
+        {
+            context.addError( "MeshCollisionAsset.Invalid", "구운 삼각 메시가 없다" );
+            return;
+        }
+        if ( _cookedHash != computeCookedHash() )
+            context.addError( "MeshCollisionAsset.Invalid", "구운 셰이프 바이트가 깨졌다" );
     }
 
     void MeshCollisionAsset::serializeBody( StateIO& io )
     {
+        io.value( _cookVersion );
         io.list( _listPoint );
         io.list( _listIndex );
         io.list( _listSection, []( StateIO& entryIO, Section& section )
@@ -123,7 +205,11 @@ namespace sw
             entryIO.value( section._name );
             entryIO.value( section._firstIndex );
             entryIO.value( section._indexCount );
+            entryIO.value( section._cookedMesh );
         } );
+        io.value( _cookedMesh );
+        io.value( _cookedHull );
+        io.value( _cookedHash );
     }
 
     void MeshCollisionAsset::makeBytes( vector<uint8>& outBytes ) const

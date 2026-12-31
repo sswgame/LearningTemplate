@@ -21,6 +21,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -527,6 +528,13 @@ namespace sw
         [[nodiscard]] static bool initialize3D();
         /** @brief 3D 백엔드의 전역 상태를 내립니다. 모든 3D 씬이 먼저 사라져 있어야 합니다. */
         static void shutdown3D();
+        /**
+         * @brief 점 기하의 3D 셰이프(`ConvexHull` · `TriangleMesh`)를 지어 백엔드 바이너리로 냅니다(임포트 · 쿠킹). 같은 입력이면 같은 바이트입니다.
+         * @details 플레이 중에는 이 바이트를 되살리기만 한다(언리얼 `UBodySetup` 의 쿠킹 데이터 · 유니티 `Physics.BakeMesh` 자리). 바이트는 `getShapeCookVersion3D` 판에서만 읽힌다. 3D 백엔드가 올라와 있어야 한다.
+         */
+        [[nodiscard]] static expected<vector<uint8>> cookShape3D( PhysicsShapeType3D type, span<const float3> listPoint, span<const uint32> listIndex );
+        /** @brief `cookShape3D` 바이트의 판(백엔드 라이브러리 판)입니다. */
+        [[nodiscard]] static uint32 getShapeCookVersion3D();
         /** @brief 설정(중력, 레이어 테이블, 재질)으로 3D 씬 하나를 만듭니다. 올라와 있지 않으면 nullptr 입니다. */
         static unique_ptr<IPhysicsScene3D> createScene3D( const PhysicsSettings& settings );
         /** @brief 2D 백엔드의 할당을 엔진 할당기로 돌립니다. 첫 2D 씬보다 먼저 부릅니다(씬이 있는 동안 바꾸면 남의 힙을 푼다). 다른 전역 상태는 없어 내릴 것이 없다. */
