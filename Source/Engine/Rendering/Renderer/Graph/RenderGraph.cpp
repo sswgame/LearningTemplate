@@ -362,6 +362,14 @@ namespace sw
                 _listChunkFirstEntry.swap( _listScratchChunkFirstEntry );
             }
         }
+
+        /** @brief 조각이 하나뿐이면 비동기 결과를 기다리는 자리에서 가릅니다 — 워커가 기록하는 조각은 리스트를 잘라 기다릴 수 없어 조각 사이에서만 조인한다. */
+        void splitAtJoin()
+        {
+            const bool bJoinsInside = _listChunkFirstEntry.size() == 1 && 0 < _joinEntry && _joinEntry < _listEntry.size();
+            if ( bJoinsInside )
+                _listChunkFirstEntry.push_back( _joinEntry );
+        }
     };
 
     struct RenderGraph::QueueState
@@ -1345,13 +1353,9 @@ namespace sw
     {
         SW_PROFILE_SCOPE( "RT.Graph.executeParallel" );
 
-        if ( isCompiled() == false && compile() == false )
+        if ( beginParallel( context, clock ) == false )
             return false;
-
         ParallelScratch& scratch = *_pParallelScratch;
-        scratch._clock           = clock;
-        beginExecution( context );
-        collectPassEntries();
         if ( scratch._listEntry.empty() )
             return true;
 
@@ -1365,11 +1369,47 @@ namespace sw
         // 패스 하나의 본문은 대개 수 µs 라 레벨 안에서만 나누면 고정 비용(리스트 · 깨우기)이 이득을 먹는다. 실행 차례를 이어진 조각 몇 개로 잘라 조각을 통째로 나눠 준다.
         // 같은 큐에 대한 제출 순서가 곧 실행 순서라, 기록이 어느 순서로 끝나든 조각 차례대로 내면 GPU 순서는 직렬과 같다.
         if ( scratch._listChunkFirstEntry.size() == 1 )
+        {
             recordAndSubmitSerial( context, device );
-        else
-            recordAndSubmitChunks( context, taskManager, device );
-        SW_PROFILE_COUNT( "RT.Graph.recordChunks", scratch._listChunkFirstEntry.size() ); // 1 이면 이어 기록했다
-        SW_PROFILE_COUNT( "RT.Graph.recordPasses", scratch._listEntry.size() );
+            return true;
+        }
+        SW_PROFILE_SCOPE( "RT.Graph.recordParallel" ); // 기록 · 합류 · 제출
+        scratch._listRecordTask.clear();
+        appendRecordTasks( context, scratch._listRecordTask );
+        recordOnWorkers( taskManager, device, scratch._listRecordTask );
+        submitParallel( context, device );
+        return true;
+    }
+
+    bool RenderGraph::prepareParallel( RenderGraphExecutionContext& context, const TaskSubsystem& taskManager, IRHIDevice& device, vector<TaskDelegate>& inoutListRecord, ClockReference clock )
+    {
+        SW_ASSERT( device.getCapabilities()._bParallelCommandRecording != SW_FALSE );
+        if ( beginParallel( context, clock ) == false )
+            return false;
+        ParallelScratch& scratch = *_pParallelScratch;
+        if ( scratch._listEntry.empty() )
+        {
+            scratch._listChunkFirstEntry.clear(); // 낼 조각이 없다(`submitParallel`)
+            return true;
+        }
+        // 스레드마다 일감 하나다. 먼저 든 일감이 스레드를 다 쓰면 조각을 나눠도 줄만 선다.
+        const size_t threadCount = size_t{ 1 } + taskManager.getWorkerCount();
+        const size_t freeCount   = threadCount > inoutListRecord.size() ? threadCount - inoutListRecord.size() : size_t{ 1 };
+        scratch.selectChunks( MathUtil::min( freeCount, scratch._listEntry.size() ) );
+        scratch.splitAtJoin();
+        if ( prepareRecordChunks( device ) == false )
+            return false;
+        appendRecordTasks( context, inoutListRecord );
+        return true;
+    }
+
+    bool RenderGraph::beginParallel( RenderGraphExecutionContext& context, ClockReference clock )
+    {
+        if ( isCompiled() == false && compile() == false )
+            return false;
+        _pParallelScratch->_clock = clock;
+        beginExecution( context );
+        collectPassEntries();
         return true;
     }
 
@@ -1429,6 +1469,8 @@ namespace sw
                 return false;
             }
         }
+        SW_PROFILE_COUNT( "RT.Graph.recordChunks", chunkCount ); // 1 이면 이어 기록한다
+        SW_PROFILE_COUNT( "RT.Graph.recordPasses", scratch._listEntry.size() );
         return true;
     }
 
@@ -1479,21 +1521,24 @@ namespace sw
         device.executeCommandList( list.closeCommandList() );
     }
 
-    void RenderGraph::recordAndSubmitChunks( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device )
+    void RenderGraph::appendRecordTasks( const RenderGraphExecutionContext& context, vector<TaskDelegate>& inoutListRecord )
     {
-        SW_PROFILE_SCOPE( "RT.Graph.recordParallel" ); // 기록 · 합류 · 제출
+        ParallelScratch& scratch = *_pParallelScratch;
+        for ( size_t chunkIndex = 0; chunkIndex < scratch._listChunkFirstEntry.size(); ++chunkIndex )
+        {
+            ParallelScratch::RecordChunk& chunk = scratch._listChunk[chunkIndex];
+            chunk._context._pUserData           = context._pUserData;
+            inoutListRecord.push_back( SW_DELEGATE_METHOD( TaskDelegate, &ParallelScratch::RecordChunk::record, &chunk ) );
+        }
+    }
+
+    void RenderGraph::submitParallel( RenderGraphExecutionContext& context, IRHIDevice& device )
+    {
         ParallelScratch&                      scratch    = *_pParallelScratch;
         vector<ParallelScratch::RecordChunk>& listChunk  = scratch._listChunk;
         const size_t                          chunkCount = scratch._listChunkFirstEntry.size();
-        scratch._listRecordTask.clear();
-        for ( size_t chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
-        {
-            ParallelScratch::RecordChunk& chunk = listChunk[chunkIndex];
-            chunk._context._pUserData           = context._pUserData;
-            scratch._listRecordTask.push_back( SW_DELEGATE_METHOD( TaskDelegate, &ParallelScratch::RecordChunk::record, &chunk ) );
-        }
-        recordOnWorkers( taskManager, device, scratch._listRecordTask );
-
+        if ( chunkCount == 0 )
+            return;
         for ( size_t chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
             ParallelScratch::RecordChunk& chunk = listChunk[chunkIndex];
