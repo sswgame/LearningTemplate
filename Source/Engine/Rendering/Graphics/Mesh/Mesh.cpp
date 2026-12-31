@@ -518,7 +518,7 @@ namespace sw
             _dynamic.start( _cpuVertices.getVertices(), _bounds );
             return true;
         }
-        _bounds = _dynamic.update( std::move( listVertex ), _listIndex, isGPUMorphEnabled() == false );
+        _bounds = _dynamic.update( std::move( listVertex ), _listIndex, _bGPUNormalRebuild == SW_FALSE );
         return true;
     }
 
@@ -842,6 +842,12 @@ namespace sw
     {
         // CPU 정점을 놓은 메시는 모프 풀에 휴지 자세를 올릴 수 없다 — 오류를 남기고 꺼 둔다.
         _bGPUMorph = bEnabled && _cpuVertices.tryRetainFor( "GPU morphing" ) ? SW_TRUE : SW_FALSE;
+    }
+
+    void Mesh::enableGPUNormalRebuild()
+    {
+        setGPUMorphEnabled( true );
+        _bGPUNormalRebuild = _bGPUMorph;
     }
 
     void Mesh::setGPUDeformProgram( const vector<float4>& listProgram )

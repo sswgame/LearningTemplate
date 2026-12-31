@@ -191,6 +191,7 @@ SW_TEST_CASE( ClothLODTest, RenderMeshWindingAndUVFollowTheGrid )
     test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" );
     SW_REQUIRE_NOT_NULL( pMesh->getRawMesh() );
     SW_EXPECT_TRUE( pMesh->getRawMesh()->isGPUMorphEnabled() );
+    SW_EXPECT_TRUE( pMesh->getRawMesh()->isGPUNormalRebuild() );
 
     const vector<uint32>&     listIndex   = pMesh->getRawMesh()->getIndices();
     const vector<MeshVertex>& listCurrent = pMesh->getRawMesh()->getDynamicVertices()->_listVertex;

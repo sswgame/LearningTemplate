@@ -40,15 +40,16 @@ namespace sw
 
             /**
              * @brief 정점 @p listVertex 를 레스트 배치로 @p pOut 부터 씁니다. 레스트 노멀의 w 는 칸 번호 + 1 이다 — 컴퓨트가 프로그램 버퍼의 칸 표에서 그 메시의 변형 프로그램을 찾는다(updateDeformPrograms).
-             * @details 동적 메시(@p bDynamic)는 컴퓨트가 노멀 · 탄젠트를 위치에서 다시 구하므로 노멀 자리에 UV 를 싣는다(위치 w = u, 노멀 x = v).
+             * @details @p mesh 가 `isGPUNormalRebuild` 면 컴퓨트가 노멀 · 탄젠트를 위치에서 다시 구하므로 노멀 자리에 UV 를 싣는다(위치 w = u, 노멀 x = v).
              */
-            static void writeRestVertices( const vector<MeshVertex>& listVertex, bool bDynamic, uint32 slot, GPUMorphVertex* pOut )
+            static void writeRestVertices( const Mesh& mesh, const vector<MeshVertex>& listVertex, uint32 slot, GPUMorphVertex* pOut )
             {
-                const float32 slotTag = static_cast<float32>( slot + 1u ); // float 로 정확한 정수(2^24 미만) - 비트 재해석은 비정규 수로 지워질 수 있다
+                const bool    bRebuildNormals = mesh.isGPUNormalRebuild();         // 부르는 곳이 정하지 않는다 — 올리는 길이 셋이라 하나가 어긋나면 노멀 자리에 UV 가 실린다
+                const float32 slotTag         = static_cast<float32>( slot + 1u ); // float 로 정확한 정수(2^24 미만) - 비트 재해석은 비정규 수로 지워질 수 있다
                 for ( const MeshVertex& vertex : listVertex )
                 {
                     GPUMorphVertex restVertex = makeRestVertex( vertex );
-                    if ( bDynamic )
+                    if ( bRebuildNormals )
                     {
                         restVertex._position._w = vertex._arrUV[0];
                         restVertex._normal      = float4{ vertex._arrUV[1], 0.0f, 0.0f, 0.0f };
@@ -829,7 +830,7 @@ namespace sw
             const Mesh* const pMesh = entry._payload._pMesh;
             if ( entry._payload._slot == kInvalidPoolBase )
                 entry._payload._slot = _freeSlot.allocate( _listMesh, pMesh );
-            GPUDeformPoolInternal::writeRestVertices( pMesh->getCPUView().getVertices(), pMesh->isDynamic(), entry._payload._slot, _listScratchRest.data() + entry._arrBase[0] );
+            GPUDeformPoolInternal::writeRestVertices( *pMesh, pMesh->getCPUView().getVertices(), entry._payload._slot, _listScratchRest.data() + entry._arrBase[0] );
         } );
         if ( unplacedCount > 0 )
             SW_LOG_ERROR_ID( "GPUDeformPool.MeshDeformPoolLimit2", "Mesh deform pool limit exceeded (%# vertices) - the remaining morph meshes are not drawn", maxVertexCount );
@@ -844,7 +845,7 @@ namespace sw
     {
         const size_t first = _listScratchRest.size();
         _listScratchRest.resize( first + mesh.getVertexCount() );
-        GPUDeformPoolInternal::writeRestVertices( mesh.getCPUView().getVertices(), mesh.isDynamic(), slot, _listScratchRest.data() + first );
+        GPUDeformPoolInternal::writeRestVertices( mesh, mesh.getCPUView().getVertices(), slot, _listScratchRest.data() + first );
     }
 
     void GPUMorphRestPool::updatePrograms( const RHIUploadPhase& phase )
@@ -883,10 +884,10 @@ namespace sw
             _listProgramGeneration[slot]                      = pMesh->getGPUDeformProgramGeneration(); // 사본보다 먼저 읽는다 - 사이에 바뀌면 다음 프레임에 다시 올린다
             const shared_ptr<const vector<float4>> program    = pMesh->getGPUDeformProgram();
             const bool                             bNoProgram = program == nullptr || program->empty();
-            if ( pMesh->isDynamic() == false && bNoProgram )
+            if ( pMesh->isGPUNormalRebuild() == false && bNoProgram )
                 continue;
             const Mesh* pShared = nullptr;
-            if ( pMesh->isDynamic() )
+            if ( pMesh->isGPUNormalRebuild() )
             {
                 for ( const auto& [pOther, tableStart] : listNeighborTable )
                 {
@@ -905,7 +906,7 @@ namespace sw
             const Entry* const pEntry = _spans.find( pMesh->getContentID() );
             if ( pEntry != nullptr && pEntry->isPlaced() )
                 _listScratchProgram[slot]._y = static_cast<float32>( pEntry->_arrBase[0] );
-            if ( pMesh->isDynamic() )
+            if ( pMesh->isGPUNormalRebuild() )
             {
                 // z = 1 이면 "프로그램" 은 이웃 삼각형 표다 — 컴퓨트가 위치에서 노멀 · 탄젠트를 다시 구한다.
                 _listScratchProgram[slot]._z = 1.0f;
@@ -977,7 +978,7 @@ namespace sw
             const size_t first = _listScratchRest.size();
             _listScratchRest.resize( first + pEntry->_arrCount[0] );
             SW_ASSERT( dynamicMesh._pVertices->_listVertex.size() == pEntry->_arrCount[0] ); // `Mesh::setDynamicVertices` 가 수를 지킨다
-            GPUDeformPoolInternal::writeRestVertices( dynamicMesh._pVertices->_listVertex, true, pEntry->_payload._slot, _listScratchRest.data() + first );
+            GPUDeformPoolInternal::writeRestVertices( *dynamicMesh._pMesh, dynamicMesh._pVertices->_listVertex, pEntry->_payload._slot, _listScratchRest.data() + first );
             _listSlotUploaded[pEntry->_payload._slot] = dynamicMesh._pVertices;
         }
         if ( _listScratchRegion.empty() )

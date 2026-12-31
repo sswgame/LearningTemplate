@@ -356,6 +356,13 @@ namespace sw
         void setGPUMorphEnabled( bool bEnabled );
         /** @brief GPU 모프를 요청했는지 반환합니다. */
         bool isGPUMorphEnabled() const { return _bGPUMorph != SW_FALSE; }
+        /**
+         * @brief 모프 컴퓨트가 위치에서 노멀 · 탄젠트를 다시 구하게 합니다(천). GPU 모프도 함께 켭니다. 첫 `setDynamicVertices` 앞에서 부릅니다.
+         * @details 동적 메시라고 다 그런 것은 아니다 — 모디파이어 미리보기는 정점 색만 갱신하는 동적 메시이고 노멀은 변형 프로그램이 만든다.
+         */
+        void enableGPUNormalRebuild();
+        /** @brief `enableGPUNormalRebuild` 를 부른 동적 메시면 true 입니다. */
+        bool isGPUNormalRebuild() const { return _bGPUNormalRebuild != SW_FALSE && isDynamic(); }
 
         /**
          * @brief 동적 메시(천 같은 시뮬레이션 결과)의 정점을 넣습니다(언리얼 `UpdateMeshSection` · 유니티 `Mesh.SetVertices` 자리). 게임 스레드만 부릅니다.
@@ -365,7 +372,7 @@ namespace sw
          *          동적 메시는 `setGeometry` · `setSkin` · `setLODs` 를 거절한다(렌더 스레드가 첫 기하를 읽는다).
          *          탄젠트는 갱신마다 `MeshTangentBuilder::computeTangents` 와 비트까지 같은 값이다. 어느 정점끼리 묶이는지(위상)가 앞 갱신과 같으면 그때 세운 정점 순서를 다시 써 정렬하지 않는다
          *          (언리얼 · 유니티의 동적 메시처럼 인덱스 버퍼는 한 번 받고 정점만 갈아 끼운다).
-         *          GPU 모프(`setGPUMorphEnabled`)를 켠 동적 메시는 여기서 탄젠트를 구하지 않는다 — 모프 컴퓨트가 위치에서 노멀 · 탄젠트를 다시 구한다(`GPUDeformPool` "동적 메시"). 면이 정점을 나눠 쓰는 인덱스 메시라야 한다.
+         *          `enableGPUNormalRebuild` 를 부른 동적 메시는 여기서 탄젠트를 구하지 않는다 — 모프 컴퓨트가 위치에서 노멀 · 탄젠트를 다시 구한다(`GPUDeformPool` "동적 메시"). 면이 정점을 나눠 쓰는 인덱스 메시라야 한다.
          * @return 정점이 비었거나, 첫 호출의 인덱스(비우면 정점 목록)가 온전한 삼각형이 아니거나, 이미 동적인 메시와 수가 다르거나, 처음 바꾸는 메시가 `Keep` 이 아니거나 스킨이 있으면 false 이고 메시는 그대로다.
          */
         [[nodiscard]] bool setDynamicVertices( vector<MeshVertex>&& listVertex, vector<uint32>&& listFirstIndex = {} );
@@ -681,6 +688,8 @@ namespace sw
         DynamicGeometry _dynamic;
         /// @brief setGPUMorphEnabled 를 참고하세요. 이 메시가 모프 풀에 들어갈지 여부입니다.
         uint8 _bGPUMorph{ SW_FALSE };
+        /// @brief enableGPUNormalRebuild 를 참고하세요.
+        uint8 _bGPUNormalRebuild{ SW_FALSE };
         /// @brief setVertexFormat 을 참고하세요.
         MeshVertexFormat _vertexFormat{ MeshVertexFormat::Packed };
         /// @brief setGPUDeformProgram 을 참고하세요. 잠금(`_deformProgramMutex`) 안에서만 읽고 씁니다.

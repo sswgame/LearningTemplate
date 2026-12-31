@@ -522,7 +522,7 @@ namespace sw
         if ( bNewMesh )
         {
             _renderMesh = Mesh::create( MeshCPUAccess::Keep );
-            _renderMesh->setGPUMorphEnabled( true ); // 노멀 · 탄젠트는 모프 컴퓨트가 구한다
+            _renderMesh->enableGPUNormalRebuild(); // 노멀 · 탄젠트는 모프 컴퓨트가 구한다
             _renderColumnCount = _columnCount;
         }
         outUpdate = RenderUpdate{ this, pMesh, worldToLocal, bNewMesh ? SW_TRUE : SW_FALSE, SW_FALSE };

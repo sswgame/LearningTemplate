@@ -711,6 +711,8 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, PaintedGPUPreviewKeepsOneMesh )
     SW_REQUIRE_TRUE( session.isGPUPreviewActive() );
     const shared_ptr<Mesh> preview = pMeshComp->getMesh();
     SW_REQUIRE_TRUE( preview != original && preview->isDynamic() && preview->isGPUMorphEnabled() );
+    // 동적이지만 천이 아니다 — 켜지면 모프 풀이 변형 프로그램 대신 이웃 삼각형 표를 올려 모디파이어가 화면에서 사라진다.
+    SW_EXPECT_FALSE( preview->isGPUNormalRebuild() );
     const IdentityToken                         contentID = preview->getContentID();
     const shared_ptr<const MeshDynamicVertices> pFirst    = preview->getDynamicVertices();
 
