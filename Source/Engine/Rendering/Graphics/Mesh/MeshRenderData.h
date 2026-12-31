@@ -2,7 +2,7 @@
  * @file MeshRenderData.h
  * @brief 메시 한 벌의 GPU 정점 · 인덱스 버퍼(렌더 쪽 프록시)입니다. 렌더러 · 업로드 큐만 include 한다 — 게임이 보는 `Mesh.h` 는 CPU 데이터만 든다.
  * @details 언리얼 `UStaticMesh` ↔ `FStaticMeshRenderData` 와 같은 갈림이다. 수명은 메시에 묶인다 — 메시가 만들 때 함께 만들고 소멸할 때 함께 놓으며,
- *          정점이 바뀌면(`Mesh::setGeometry` · `setLODs`) 메시가 `releaseBuffers` 로 버퍼를 놓아 다음 `initRHI` 가 새 내용을 올린다.
+ *          정점 · 스킨 · 모프가 바뀌면(`Mesh::setGeometry` · `setLODs` · `setSkin` · `setMorphTargets`) 메시가 `releaseBuffers` 로 버퍼를 놓아 다음 `initRHI` 가 새 내용을 올린다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -57,6 +57,7 @@ namespace sw
         /**
          * @brief 메시의 CPU 정점을 디바이스에 업로드(또는 재업로드)합니다. 같은 디바이스면 여러 번 불러도 결과가 같습니다.
          * @details 올린 뒤 `MeshCPUAccess::ReleaseAfterUpload` 메시의 CPU 정점을 놓는다. 놓은 뒤 다시 올려야 하면(장치 교체) 원본 파일을 다시 읽는다.
+         *          스킨 메시는 스키닝 원본(`getSkinRestBuffer` · `getSkinWeightBuffer`)도 여기서 한 번 올린다.
          */
         [[nodiscard]] bool initRHI( IRHIDevice* pDevice ) override;
         /**
@@ -68,7 +69,7 @@ namespace sw
         /** @brief (RHIRenderResource) 장치 교체의 워커 준비 — 버퍼가 없고 CPU 정점을 놓은 메시의 원본 파일을 다시 읽습니다. */
         void prepareRHI() override;
 
-        /** @brief 정점 · 인덱스 버퍼를 실제로 해제합니다. 살아 있는 디바이스면 반환하고, 아니면 버립니다. 메시 내용이 바뀔 때 메시가 부릅니다. */
+        /** @brief 버퍼를 모두 실제로 해제합니다. 살아 있는 디바이스면 반환하고, 아니면 버립니다. 메시 내용이 바뀔 때 메시가 부릅니다. */
         void releaseBuffers();
 
         /** @brief GPU 정점 버퍼 핸들을 반환합니다(그릴 정점 흐름 — LOD 0 뒤에 낮은 단계). */
@@ -77,6 +78,13 @@ namespace sw
         RHIBufferHandle getIndexBuffer() const { return _index._buffer; }
         /** @brief 올린 인덱스 버퍼 한 칸의 바이트입니다(그릴 정점이 65536 개 이하면 2, 아니면 4 — `MeshAssetFormat::getIndexBytes`). 거는 쪽은 이 값으로 건다. */
         uint32 getIndexStride() const { return _indexStride; }
+        /**
+         * @brief 스킨 메시의 레스트 버퍼 핸들입니다. 배치는 [그릴 정점의 레스트][모프 차이] 이고 원소는 `GPUMorphVertex` 다. 스킨이 없으면 무효입니다.
+         * @details 스키닝 풀(`GPUSkinSourcePool`)이 제 구간으로 GPU 복사하는 원본이다. 차이는 정점별로 모여 있고 정점 안에서는 타깃 번호 · 차이 번호 차례이며 위치 w 가 타깃 번호다.
+         */
+        RHIBufferHandle getSkinRestBuffer() const { return _skinRest._buffer; }
+        /** @brief 스킨 메시의 가중치 버퍼 핸들입니다. 그릴 정점마다 float4 셋(가중치 · 본 번호 · 이 메시의 차이 안 시작과 수)입니다. 스킨이 없으면 무효입니다. */
+        RHIBufferHandle getSkinWeightBuffer() const { return _skinWeight._buffer; }
         /** @brief 올린 메시의 meshlet 입니다. 대상이 아니면(`MeshletSet::isEligible`) 비어 있습니다. */
         const MeshletSet& getMeshlets() const { return _meshlets; }
         /**
@@ -118,10 +126,16 @@ namespace sw
             IRHIDevice* getLiveDevice() const { return isResident() ? _pDevice : nullptr; }
         };
 
+        /** @brief 스킨 메시의 레스트 · 가중치 버퍼를 만듭니다. 못 만들면 오류를 남기고 둘 다 놓은 뒤 false 입니다. */
+        [[nodiscard]] bool createSkinBuffers( IRHIDevice* pDevice );
+
+    private:
         Mesh& _owner;
-        /** @brief 정점 · 인덱스 버퍼입니다. 어느 디바이스의 것인지를 함께 가지고 있습니다(DeviceBuffer). 둘은 함께 만들고 함께 놓는다. */
+        /** @brief 정점 · 인덱스 버퍼와 스킨 메시의 레스트 · 가중치 버퍼입니다. 어느 디바이스의 것인지를 함께 가지고 있습니다(DeviceBuffer). 함께 만들고 함께 놓는다. */
         DeviceBuffer _vertex;
         DeviceBuffer _index;
+        DeviceBuffer _skinRest;
+        DeviceBuffer _skinWeight;
         uint32       _indexStride{ sizeof( uint32 ) }; ///< 올릴 때 정한 인덱스 폭(바이트)
         /// @brief `_vertex` 에 올라간 동적 벌입니다(`updateDynamicRHI`). 버퍼를 놓으면 비웁니다.
         shared_ptr<const MeshDynamicVertices> _pUploadedDynamic;

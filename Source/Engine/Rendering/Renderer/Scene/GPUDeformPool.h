@@ -48,8 +48,9 @@
  *
  * [스킨 원본의 구간 갱신]
  * 스킨 원본도 같은 구조다. 원본(스킨 데이터 번호)마다 레스트 구간 · 차이 구간(둘 다 레스트 버퍼 `GPUSkinSourcePool::_restBuffer` 안, 원소 하나 = float4 셋)과 가중치 구간(`GPUSkinSourcePool::_weightBuffer`)을
- * 구간 풀(`GPUSpanPool`, 구간 셋 · 할당기 둘)에서 받고, 새로 들어온 원본의 구간만 올린다. 올릴 바이트는 워커들이 업로드 메모리에 바로 쓴다(`IRHIDevice::fillBufferRegions`).
- * 나간 원본의 구간은 펜스 값이 끝난 뒤에 돌려받는다. 다 차면 1.5 배로 다시 만들고, 있던 원본은 옛 버퍼에서 GPU 복사로 옮긴다(`recordPendingCopies`, 프레임 업로드 단계). CPU 정점을 다시 읽는 것은 새 원본뿐이다.
+ * 구간 풀(`GPUSpanPool`, 구간 셋 · 할당기 둘)에서 받고, 새로 들어온 원본의 구간만 채운다. 내용은 메시의 렌더 프록시(`MeshRenderData::getSkinRestBuffer` · `getSkinWeightBuffer`)가 만들 때 한 번 올렸고
+ * 풀은 거기서 GPU 복사만 쌓는다(`recordPendingCopies`, 프레임 업로드 단계). 프록시는 메시를 읽거나 조립한 워커가 만들어 렌더 스레드는 CPU 정점을 읽지 않는다(언리얼이 `FSkeletalMeshRenderData` 의 버퍼를 로드 때 올리는 것과 같다).
+ * 나간 원본의 구간은 펜스 값이 끝난 뒤에 돌려받는다. 다 차면 1.5 배로 다시 만들고, 있던 원본은 옛 버퍼에서 GPU 복사로 옮긴다.
  * 가중치 안의 차이 시작 번호는 원본의 차이 구간 시작에 대한 상대 번호라 다른 원본이 들고 나도 바뀌지 않는다. 구간 시작 셋(가중치 · 레스트 · 차이)은 인스턴스 표 줄이 싣는다.
  * 같은 원본을 쓰는 인스턴스는 한 구간을 나눠 쓰며 표시할 때 센다(`GPUSpanPool::Entry::_markCount`). 언리얼 GPU Skin Cache 가 스켈레탈 메시마다 버퍼 구간을 나누고, 유니티 GPU skinning 이 메시 단위 버퍼 구간을 두는 것과 같은 선이다.
  */
@@ -66,6 +67,7 @@
 
 #include "Engine/Animation/Scene/AnimationSkinAllocation.h"
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSpanPool.h"
@@ -78,24 +80,8 @@ namespace sw
     class IRHICommandList;
     class IRHIDevice;
     class RHIUploadPhase;
-    struct MeshVertex;
     struct MeshDynamicVertices;
     class Mesh;
-
-    /**
-     * @struct GPUMorphVertex
-     * @brief 모프 · 스킨 레스트 정점 하나입니다. GPU 에서는 float4 셋(위치 · 노멀 · 탄젠트)으로 보입니다(`g_RestVertices`, mesh_morph · mesh_skin.hlsl). 결과는 `GPUDeformResult` 다.
-     * @details 셰이더 쪽은 구조체가 아니라 `StructuredBuffer<float4>` 다. 주의: 구조체로 선언하면 레이아웃이 네 백엔드에서
-     *          같아도 OpenGL 만 같은 원소의 두 멤버를 다른 원소에서 읽는다. 그래서 버퍼의 원소는 float4 이고 정점당
-     *          `shaderslot::kMorphFloat4PerVertex` 개다.
-     *          이 구조체는 CPU 가 채우는 형태일 뿐이며, 바이트 배치는 float4 셋과 같다.
-     */
-    struct GPUMorphVertex
-    {
-        float4 _position{}; ///< w 는 쓰지 않습니다(정렬용).
-        float4 _normal{};   ///< 변형된 노멀입니다. 컴퓨트가 위치와 같이 다시 만듭니다. w 는 쓰지 않습니다.
-        float4 _tangent{};  ///< 변형된 탄젠트(xyz)입니다. 노멀과 같이 돌립니다 — 없으면 노멀 맵이 레스트 탄젠트로 칠해진다. w 는 레스트의 바이탄젠트 부호입니다.
-    };
 
     /**
      * @struct GPUDeformResult
@@ -289,12 +275,15 @@ namespace sw
         using SpanPool = GPUSpanPool<SpanPolicy>;
         using Entry    = SpanPool::Entry;
 
-        /** @brief 스킨 원본 집합을 맞춥니다. 새로 들어온 원본의 구간만 올리고, 나간 원본의 구간은 미뤄 돌려받습니다. */
-        void update( IRHIDevice* pDevice, const vector<Mesh*>& listSkinMesh, RHIBusyRetry& uploadRetry );
-        /** @brief 쌓인 옛 버퍼 → 새 버퍼 복사를 @p cmd 에 기록하고 옛 버퍼를 지연 해제합니다(`GPUDeformPool::recordPendingCopies`). */
+        /**
+         * @brief 스킨 원본 집합을 맞춥니다. 새로 들어온 원본은 렌더 프록시에서 제 구간으로 가는 GPU 복사를 쌓고, 나간 원본의 구간은 미뤄 돌려받습니다.
+         * @details 프록시(`MeshRenderData::isRHIValid`)가 없는 새 메시는 넣지 않는다. 오류를 한 번 남기고 그 메시는 그리지 않는다.
+         */
+        void update( IRHIDevice* pDevice, const vector<Mesh*>& listSkinMesh );
+        /** @brief 지난 `update` 가 프록시가 없어 넣지 못한 메시 가운데 이제 넣을 수 있는 것이 있으면 true 입니다. 목록이 그대로여도 `update` 를 다시 부릅니다. */
+        [[nodiscard]] bool isMissingSourceReady( const vector<Mesh*>& listSkinMesh ) const;
+        /** @brief 쌓인 복사(프록시 → 풀, 옛 버퍼 → 새 버퍼)를 @p cmd 에 기록하고 옛 버퍼를 지연 해제합니다(`GPUDeformPool::recordPendingCopies`). */
         void recordPendingCopies( IRHICommandList& cmd, IRHIDevice& device );
-        /** @brief 버퍼와 쌓인 복사만 놓습니다. 다음 `update` 가 새 버퍼에 모든 원본을 다시 채웁니다(지난 갱신이 `Busy` 였다). */
-        void releaseBuffers( IRHIDevice* pDevice );
         /** @brief 버퍼와 집합을 놓습니다. */
         void release( IRHIDevice* pDevice );
 
@@ -308,44 +297,20 @@ namespace sw
         const RHIStructuredBuffer& getWeightBuffer() const { return _weightBuffer; }
 
     private:
-        /// @brief 올릴 원본 하나를 업로드 메모리에 채우는 일입니다. 위치는 채우는 본문이 받은 메모리 안의 원소 번호이고 원본마다 겹치지 않는다. `flushUpload` 가 이 일을 정점 구간(`FillChunk`)으로 잘라 병렬로 돌린다.
-        struct FillJob
-        {
-            const Mesh* _pMesh{ nullptr };
-            uint32      _vertexCount{ 0 }; ///< LOD 0 정점 수(모프 차이가 가리키는 정점의 범위. 레스트 · 가중치 칸 수는 이 뒤에 낮은 단계 정점이 붙은 그릴 정점 수다)
-            uint32      _deltaCount{ 0 };  ///< 모프 차이 수(0 이면 차이 단계를 건너뛴다)
-            uint32      _restFirst{ 0 };   ///< 레스트 버퍼로 올릴 메모리에서 이 원본의 레스트(LOD 0 뒤에 낮은 단계)가 시작하는 원소
-            uint32      _deltaFirst{ 0 };  ///< 같은 메모리에서 이 원본의 모프 차이가 시작하는 원소
-            uint32      _weightFirst{ 0 }; ///< 가중치 버퍼로 올릴 메모리에서 이 원본의 가중치가 시작하는 정점(정점마다 float4 `kSkinFloat4PerVertex` 개)
-            uint32      _startFirst{ 0 };  ///< `_listScratchDeltaStart` 에서 이 원본의 칸(LOD 0 정점 수 + 1)이 시작하는 원소. 차이가 없으면 칸도 없다
-        };
-
-        /// @brief 채울 일 하나의 그릴 정점 범위 [`_begin`, `_end`) 입니다. 구간끼리 쓰는 칸이 겹치지 않는다.
-        struct FillChunk
-        {
-            uint32 _job{ 0 };
-            uint32 _begin{ 0 };
-            uint32 _end{ 0 };
-        };
-        /// @brief 원본 하나를 자르는 구간 수의 상한입니다. 차이 세기 · 쓰기는 구간마다 모든 차이를 훑어 제 정점 것만 고르므로 훑는 양이 이 수 배를 넘지 않게 묶는다.
-        static constexpr uint32 kFillMaxChunks = 32u;
-
         /// @brief 스킨 원본 버퍼 상한과 최소 용량(원소 수, 하나 = 48바이트)입니다. 상한을 넘는 원본은 오류를 남기고 그 메시는 그리지 않습니다.
         static constexpr uint32 kMaxElements = 16u * 1024u * 1024u;
         static constexpr uint32 kMinElements = 4u * 1024u;
 
         /** @brief 구간 @p span 이 든 버퍼입니다(`SpanPolicy::getAllocatorOf` 와 같은 나눔). */
         const RHIStructuredBuffer& getBufferOf( uint32 span ) const { return span == kWeightSpan ? _weightBuffer : _restBuffer; }
-        /** @brief 올릴 조각과 채울 일 목록을 비웁니다(용량은 남긴다). */
-        void clearUploadScratch();
-        /** @brief 원본의 올릴 조각과 채울 자리를 정해 채울 일 목록에 올립니다(채우고 올리기는 `flushUpload`). */
+        /** @brief 풀이 담는 메시(스킨과 정점이 있다)면 true 입니다. */
+        static bool isSource( const Mesh* pMesh );
+        /** @brief 원본의 프록시 버퍼에서 받은 구간으로 가는 복사(레스트 · 차이 · 가중치)를 쌓습니다. */
         void queueSource( const Entry& source );
-        /** @brief 채울 원본들의 정점별 모프 차이 시작 번호를 `_listScratchDeltaStart` 에 셉니다. */
-        void computeDeltaStarts();
-        /** @brief 채울 원본의 레스트 · 차이 · 가중치를 두 버퍼에 올립니다. 정점 구간마다 자리가 겹치지 않아 병렬로 채우고 결과는 순서와 무관하다. 못 올리면(`Busy`) 다음 갱신이 처음부터 다시 꾸린다. */
-        void flushUpload( IRHIDevice* pDevice, RHIBusyRetry& uploadRetry );
-        /** @brief 원본 구간을 더 큰 새 버퍼에 앞에서부터 다시 잇습니다. 옛 버퍼에 있던 원본은 GPU 복사를 쌓고 나머지만 올립니다. */
-        void repack( IRHIDevice* pDevice, RHIBusyRetry& uploadRetry );
+        /** @brief 버퍼와 쌓인 복사를 놓습니다. */
+        void releaseBuffers( IRHIDevice* pDevice );
+        /** @brief 원본 구간을 더 큰 새 버퍼에 앞에서부터 다시 잇습니다. 옛 버퍼에 있던 원본은 옛 버퍼에서, 나머지는 프록시에서 복사합니다. */
+        void repack( IRHIDevice* pDevice );
         /** @brief 옛 구간(`Payload::_arrOldBase`)이 있는 원본마다 옛 버퍼 → 지금 버퍼 복사를 쌓습니다. */
         void queueOldPoolCopies( RHIBufferHandle oldRestBuffer, RHIBufferHandle oldWeightBuffer );
         /** @brief 다시 꾸려 비운 옛 버퍼를 놓습니다. */
@@ -356,16 +321,10 @@ namespace sw
         RHIStructuredBuffer _weightBuffer;
         /// @brief 풀에 든 스킨 원본(스킨 데이터 번호 → 레스트 · 차이 · 가중치 구간, 단위 = 원소 하나)입니다.
         SpanPool                    _spans;
-        vector<GPUPendingCopy>      _listPendingCopy;   ///< 다음 프레임 업로드 단계가 기록할 옛 버퍼 → 새 버퍼 복사(쌓인 순서)
-        vector<RHIStructuredBuffer> _listRetiredBuffer; ///< 다시 꾸려 비운 옛 버퍼. 그것을 읽는 복사를 기록한 뒤 지연 해제한다
-        /// @brief 올릴 스킨 원본의 조각입니다(프레임마다 할당하지 않습니다).
-        vector<RHIBufferCopyRegion> _listScratchRestRegion;
-        vector<RHIBufferCopyRegion> _listScratchWeightRegion;
-        /// @brief 원본마다의 정점별 모프 차이 구간 시작(원본마다 정점 수 + 1 칸, 카운팅 정렬)입니다. 원본이 제 칸을 받아 병렬로 채워도 겹치지 않고, 프레임마다 할당하지 않는다.
-        vector<uint32>    _listScratchDeltaStart;
-        vector<FillJob>   _listScratchFillJob;
-        vector<FillChunk> _listScratchFillChunk;
-        uint32            _vertexCount{ 0 }; ///< 자리를 받은 원본의 정점 수 합
+        vector<GPUPendingCopy>      _listPendingCopy;            ///< 다음 프레임 업로드 단계가 기록할 복사(프록시 → 풀, 옛 버퍼 → 새 버퍼, 쌓인 순서)
+        vector<RHIStructuredBuffer> _listRetiredBuffer;          ///< 다시 꾸려 비운 옛 버퍼. 그것을 읽는 복사를 기록한 뒤 지연 해제한다
+        uint32                      _vertexCount{ 0 };           ///< 자리를 받은 원본의 정점 수 합
+        uint8                       _bSourceMissing{ SW_FALSE }; ///< 지난 `update` 에 프록시가 없어 넣지 못한 메시가 있다
     };
 
     /**
@@ -509,7 +468,7 @@ namespace sw
         void update( const RHIUploadPhase& phase, const vector<Mesh*>& listMorphMesh, const vector<Mesh*>& listSkinMesh, const vector<AnimationSkinAllocationKey>& listSkinSlot,
                      const vector<uint32>& listSkinLOD, const vector<uint8>& listSkinOptional, uint32 maxVertexCount );
         /**
-         * @brief `update` 가 쌓은 스킨 원본 복사(다시 꾸릴 때 옛 버퍼 → 새 버퍼)를 @p cmd 에 기록합니다. 프레임 업로드 단계(첫 리스트 앞)에서 부릅니다.
+         * @brief `update` 가 쌓은 스킨 원본 복사(새 원본은 프록시에서, 다시 꾸릴 때는 옛 버퍼에서)를 @p cmd 에 기록합니다. 프레임 업로드 단계(첫 리스트 앞)에서 부릅니다.
          * @details 그리지 않는 프레임은 부르지 않는다. 쌓인 복사는 다음에 그리는 프레임이 순서대로 기록한다.
          */
         void recordPendingCopies( IRHICommandList& cmd, IRHIDevice& device ) { _skinSources.recordPendingCopies( cmd, device ); }

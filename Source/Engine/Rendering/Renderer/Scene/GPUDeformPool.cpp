@@ -12,6 +12,7 @@
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHIUploadPhase.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -26,22 +27,10 @@ namespace sw
             /// @brief 버퍼 원소는 float4 / uint4 다. 셰이더 선언과 stride 가 같아야 DX11 이 SRV 를 받는다.
             static constexpr uint32 kElementStride = static_cast<uint32>( sizeof( float4 ) );
 
-            /** @brief 정점의 위치 · 노멀 · 탄젠트를 float4 셋으로 담습니다(레스트). */
-            static GPUMorphVertex makeRestVertex( const MeshVertex& vertex )
-            {
-                GPUMorphVertex restVertex{};
-                restVertex._position = float4{ vertex.getPosition(), 1.0f };
-                // 레스트 노멀도 함께 올린다. 컴퓨트가 변형된 노멀을 만들려면 원래 노멀이 있어야 한다.
-                restVertex._normal = float4{ vertex.getNormal(), 0.0f };
-                // 탄젠트도 — 컴퓨트가 노멀과 같은 행렬로 돌린다. w(바이탄젠트 부호)는 변형으로 바뀌지 않는다.
-                restVertex._tangent = float4{ vertex._arrTangent[0], vertex._arrTangent[1], vertex._arrTangent[2], vertex._arrTangent[3] };
-                return restVertex;
-            }
-
             /**
              * @brief 정점 구간 [begin, end) 를 레스트 배치로 @p pRest 의 같은 번호에 씁니다. 레스트 노멀의 w 는 칸 번호 + 1 이다 — 컴퓨트가 프로그램 버퍼의 칸 표에서 그 메시의 변형 프로그램을 찾는다(updateDeformPrograms).
              * @details @p mesh 가 `isGPUNormalRebuild` 면 컴퓨트가 노멀 · 탄젠트를 위치에서 다시 구하므로 노멀 자리에 UV 를 싣는다(위치 w = u, 노멀 x = v).
-             *          목록에 없는 칸은 0 을 쓴다(`fillSkinRests` 와 같은 까닭 — 받는 메모리가 비어 있지 않다).
+             *          목록에 없는 칸은 0 을 쓴다(받는 메모리가 업로드 메모리라 비어 있지 않다).
              */
             static void writeRestVertices( const Mesh& mesh, const vector<MeshVertex>& listVertex, uint32 begin, uint32 end, uint32 slot, GPUMorphVertex* pRest )
             {
@@ -55,7 +44,7 @@ namespace sw
                         continue;
                     }
                     const MeshVertex& vertex     = listVertex[index];
-                    GPUMorphVertex    restVertex = makeRestVertex( vertex );
+                    GPUMorphVertex    restVertex = GPUMorphVertex::fromVertex( vertex );
                     if ( bRebuildNormals )
                     {
                         restVertex._position._w = vertex._arrUV[0];
@@ -63,118 +52,6 @@ namespace sw
                     }
                     restVertex._normal._w = slotTag;
                     pRest[index]          = restVertex;
-                }
-            }
-
-            /** @brief 스킨 정점 하나의 가중치 원소 셋(가중치 · 본 번호 · 모프 차이 구간 시작과 수)을 @p pOut 부터 씁니다(mesh_skin.hlsl 와 같은 차례). */
-            static void writeSkinWeight( const MeshSkinVertex& skin, uint32 deltaStart, uint32 deltaCount, float4* pOut )
-            {
-                pOut[0] = float4{ skin._arrWeight[0], skin._arrWeight[1], skin._arrWeight[2], skin._arrWeight[3] };
-                pOut[1] = float4{ static_cast<float32>( skin._arrJoint[0] ), static_cast<float32>( skin._arrJoint[1] ), static_cast<float32>( skin._arrJoint[2] ),
-                                  static_cast<float32>( skin._arrJoint[3] ) };
-                pOut[2] = float4{ static_cast<float32>( deltaStart ), static_cast<float32>( deltaCount ), 0.0f, 0.0f };
-            }
-
-            /**
-             * @brief 스킨 원본의 모프 차이를 정점별로 모으는 카운팅 정렬의 1 단계입니다. 그릴 정점 구간 [begin, end) 의 차이 수를 `pStart[정점 + 1]` 에 셉니다.
-             * @details 구간마다 제 정점의 칸만 쓰므로 구간끼리 병렬로 돌려도 된다. 구간은 모든 차이를 훑고 제 정점 것만 센다(구간 수가 `GPUSkinSourcePool::kFillMaxChunks` 이하라 훑는 양이 그 배를 넘지 않는다).
-             * @param pStart 정점 수 + 1 칸이고 0 으로 채워져 있어야 한다.
-             */
-            static void countSkinDeltas( const Mesh& mesh, uint32 begin, uint32 end, uint32* pStart )
-            {
-                if ( begin >= mesh.getVertexCount() )
-                    return;
-                for ( const MeshMorphTarget& target : mesh.getMorphTargets() )
-                {
-                    for ( const MeshMorphTarget::Delta& delta : target._listDelta )
-                    {
-                        if ( begin <= delta._vertexIndex && delta._vertexIndex < end )
-                            ++pStart[delta._vertexIndex + 1u];
-                    }
-                }
-            }
-
-            /** @brief 2 단계: 센 수를 정점별 시작 번호로 누적합합니다. 앞 정점의 합이 필요해 원본 하나를 한 스레드가 돈다(정점마다 덧셈 하나라 레스트 · 가중치 쓰기보다 한참 싸다). */
-            static void computeSkinDeltaPrefixSum( uint32 vertexCount, uint32* pStart )
-            {
-                for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
-                {
-                    pStart[vertexIndex + 1u] += pStart[vertexIndex];
-                }
-            }
-
-            /**
-             * @brief 3 단계(누적합 뒤): 그릴 정점 구간 [begin, end)(LOD 0 뒤에 낮은 단계 정점이 이어진 흐름의 번호)의 가중치를 @p pWeight 에 씁니다. 구간끼리 쓰는 칸이 겹치지 않는다.
-             * @details 셋째 원소는 이 정점의 차이 구간이다. `pStart` 는 아직 밀리지 않은 시작 번호라 `[v]` 가 시작, `[v + 1] - [v]` 가 수다(원본의 차이 구간 시작에 대한 상대 번호라 다른 원본이 들고 나도 바뀌지 않는다).
-             *          차이가 없는 원본(@p pStart 가 nullptr)과 낮은 단계(모프와 LOD 는 같이 둘 수 없다, `Mesh::setLODs`)는 시작 0 · 수 0 이다. 본 번호는 원본 스켈레톤의 번호 그대로다(팔레트 시작은 인스턴스 표가 더한다).
-             *          받는 메모리는 업로드 메모리라 0 으로 비어 있지 않다. 칸 수는 메시가 센 정점 수라 목록보다 길 수 있고, 목록에 없는 칸은 0 을 쓴다.
-             */
-            static void fillSkinWeights( const Mesh& mesh, uint32 begin, uint32 end, const uint32* pStart, float4* pWeight )
-            {
-                static_assert( shaderslot::kSkinFloat4PerVertex == 3, "아래 가중치 쓰기는 정점마다 float4 셋(가중치 · 본 번호 · 차이 구간)을 쓴다 — 상수를 바꾸면 쓰기도 함께 바꾼다" );
-                const uint32 vertexCount = mesh.getVertexCount();
-                for ( uint32 index = begin; index < end; ++index )
-                {
-                    const bool                    bLOD0      = index < vertexCount;
-                    const vector<MeshSkinVertex>& listSkin   = bLOD0 ? mesh.getSkinVertices() : mesh.getLODSkinVertices();
-                    const uint32                  listIndex  = bLOD0 ? index : index - vertexCount;
-                    const bool                    bHasDelta  = bLOD0 && pStart != nullptr;
-                    const uint32                  deltaStart = bHasDelta ? pStart[index] : 0u;
-                    const uint32                  deltaCount = bHasDelta ? pStart[index + 1u] - deltaStart : 0u;
-                    float4* const                 pOut       = pWeight + static_cast<size_t>( index ) * shaderslot::kSkinFloat4PerVertex;
-                    if ( listIndex < listSkin.size() )
-                    {
-                        writeSkinWeight( listSkin[listIndex], deltaStart, deltaCount, pOut );
-                        continue;
-                    }
-                    for ( uint32 element = 0; element < shaderslot::kSkinFloat4PerVertex; ++element )
-                    {
-                        pOut[element] = float4{};
-                    }
-                }
-            }
-
-            /**
-             * @brief 그릴 정점 구간 [begin, end) 의 레스트를 @p pRest 에 씁니다. 구간끼리 쓰는 칸이 겹치지 않는다.
-             * @details 놓은 메시(`MeshCPUAccess` 가 Keep 아님)는 정점 목록이 비어 있다(`getCPUView` 가 오류를 남겼다). 목록에 없는 칸은 0 을 쓴다(`fillSkinWeights` 와 같은 까닭).
-             */
-            static void fillSkinRests( const Mesh& mesh, uint32 begin, uint32 end, GPUMorphVertex* pRest )
-            {
-                const Mesh::CPUView       cpuView        = mesh.getCPUView();
-                const vector<MeshVertex>& listVertexLOD0 = cpuView.getVertices();
-                const vector<MeshVertex>& listVertexLow  = cpuView.getLODVertices();
-                const uint32              vertexCount    = mesh.getVertexCount();
-                for ( uint32 index = begin; index < end; ++index )
-                {
-                    const bool                bLOD0      = index < vertexCount;
-                    const vector<MeshVertex>& listVertex = bLOD0 ? listVertexLOD0 : listVertexLow;
-                    const uint32              listIndex  = bLOD0 ? index : index - vertexCount;
-                    pRest[index]                         = listIndex < listVertex.size() ? makeRestVertex( listVertex[listIndex] ) : GPUMorphVertex{};
-                }
-            }
-
-            /**
-             * @brief 4 단계: 정점 구간 [begin, end) 의 차이를 제자리에 씁니다(타깃 → 차이 순으로 돌아 정점 안 순서는 타깃 번호 · 차이 번호 차례). 쓰고 나면 `pStart[v]` 는 정점 v 의 끝이다.
-             * @details 3 단계가 끝난 뒤에 돌아야 한다(3 단계는 밀리기 전 시작 번호를 읽는다). 구간마다 제 정점의 시작 칸만 밀어 겹치지 않는다. 차이의 정점 번호는 `Mesh::setMorphTargets` 가 봤으므로 차이 칸은 모두 한 번씩 쓰인다.
-             */
-            static void scatterSkinDeltas( const Mesh& mesh, uint32 begin, uint32 end, GPUMorphVertex* pDelta, uint32* pStart )
-            {
-                if ( begin >= mesh.getVertexCount() )
-                    return;
-                const vector<MeshMorphTarget>& listTarget = mesh.getMorphTargets();
-                for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( listTarget.size() ); ++targetIndex )
-                {
-                    for ( const MeshMorphTarget::Delta& delta : listTarget[targetIndex]._listDelta )
-                    {
-                        if ( delta._vertexIndex < begin || end <= delta._vertexIndex )
-                            continue;
-                        // 차이의 탄젠트 칸은 0 이다(탄젠트 차이는 없다). 받는 메모리가 업로드 메모리라 0 도 함께 쓴다.
-                        GPUMorphVertex packed{};
-                        packed._position                   = float4{ delta._position._x, delta._position._y, delta._position._z, static_cast<float32>( targetIndex ) };
-                        packed._normal                     = float4{ delta._normal._x, delta._normal._y, delta._normal._z, 0.0f };
-                        pDelta[pStart[delta._vertexIndex]] = packed;
-                        ++pStart[delta._vertexIndex];
-                    }
                 }
             }
 
@@ -237,7 +114,7 @@ namespace sw
             }
 
             /**
-             * @brief 갱신 결과를 @p uploadRetry 에 적습니다. `Busy` 면 다음 `GPUDeformPool::update` 가 모프 · 스킨 원본 구간을 처음부터 다시 꾸려 통째로 올린다. 어느 구간을 못 올렸는지는 따로 들지 않는다.
+             * @brief 갱신 결과를 @p uploadRetry 에 적습니다. `Busy` 면 다음 `GPUDeformPool::update` 가 모프 구간과 인스턴스 표를 처음부터 다시 꾸려 통째로 올린다. 어느 구간을 못 올렸는지는 따로 들지 않는다.
              * @details `Rejected` 는 오류를 한 번 남기고 다시 꾸리지 않는다. 같은 요청은 다시 내도 거절된다(`RHISubmitResult`). 다시 꾸리면 프레임마다 버퍼를 새로 만든다.
              */
             static void recordUploadResult( RHIBusyRetry& uploadRetry, RHISubmitResult result )
@@ -269,16 +146,41 @@ namespace sw
         return bHasTarget && bSourceReadable && _skinInstances.isReadable();
     }
 
-    void GPUSkinSourcePool::update( IRHIDevice* pDevice, const vector<Mesh*>& listSkinMesh, RHIBusyRetry& uploadRetry )
+    bool GPUSkinSourcePool::isSource( const Mesh* pMesh )
+    {
+        return pMesh != nullptr && pMesh->hasSkin() && pMesh->getVertexCount() > 0;
+    }
+
+    bool GPUSkinSourcePool::isMissingSourceReady( const vector<Mesh*>& listSkinMesh ) const
+    {
+        if ( _bSourceMissing == SW_FALSE )
+            return false;
+        for ( const Mesh* pMesh : listSkinMesh )
+        {
+            const bool bMissing = isSource( pMesh ) && _spans.find( pMesh->getContentID() ) == nullptr;
+            if ( bMissing && pMesh->getRenderData().isRHIValid() )
+                return true;
+        }
+        return false;
+    }
+
+    void GPUSkinSourcePool::update( IRHIDevice* pDevice, const vector<Mesh*>& listSkinMesh )
     {
         // 원본 = 스킨 데이터 번호. 같은 메시를 그리는 칸들은 구간 한 벌을 나눠 쓴다(`_markCount` 가 나눠 쓰는 수).
         // 이번 목록에 없는 원본은 구간을 미뤄 돌려준다. 앞 프레임들이 아직 읽는 중일 수 있어 이번 갱신의 펜스 값이 끝나야 다시 나간다.
         _spans.beginUpdate( *pDevice );
+        _bSourceMissing = SW_FALSE;
         for ( Mesh* pMesh : listSkinMesh )
         {
-            const bool bSkipSkinMesh = pMesh == nullptr || pMesh->hasSkin() == false || pMesh->getVertexCount() == 0;
-            if ( bSkipSkinMesh )
+            if ( isSource( pMesh ) == false )
                 continue;
+            // 새 원본의 내용은 렌더 프록시 버퍼에만 있다. 프록시를 못 만든 메시는 풀에 넣지 않아 그리지 않고, 만들어지면 `isMissingSourceReady` 가 다시 부르게 한다.
+            if ( findPlaced( *pMesh ) == nullptr && pMesh->getRenderData().isRHIValid() == false )
+            {
+                SW_LOG_ERROR_ONCE_ID( "GPUDeformPool.SkinSourceNotCreated", "A skinned mesh has no render proxy buffers to copy its skin source from - it is not drawn until they are created" );
+                _bSourceMissing = SW_TRUE;
+                continue;
+            }
             uint32 arrCount[SpanPolicy::kSpanCount]{};
             arrCount[kRestSpan]   = pMesh->getDrawVertexCount();
             arrCount[kWeightSpan] = pMesh->getDrawVertexCount();
@@ -312,13 +214,14 @@ namespace sw
 
         // 구간 갱신 구간이다. 이 시간이 이 풀의 스킨 원본 갱신 비용이다(집합이 바뀐 프레임에만 찍힌다). 예산 때문에 못 들어간 원본도 여기서만 다시 시도한다(`placeAdded`).
         SW_PROFILE_SCOPE( "RT.Deform.rebuildSkinSources" );
-        clearUploadScratch();
-        const bool bPlaced = bBuffersReady && _spans.placeAdded( [this]( const IdentityToken&, const Entry& source )
+        const size_t pendingCount = _listPendingCopy.size();
+        const bool   bPlaced      = bBuffersReady && _spans.placeAdded( [this]( const IdentityToken&, const Entry& source )
         { queueSource( source ); } );
-        if ( bPlaced )
-            flushUpload( pDevice, uploadRetry );
-        else
-            repack( pDevice, uploadRetry );
+        if ( bPlaced == false )
+        {
+            _listPendingCopy.resize( pendingCount ); // 자리가 모자라 지워진 구간의 복사다. 다시 꾸리며 새 버퍼로 쌓는다
+            repack( pDevice );
+        }
 
         _vertexCount = 0;
         for ( const auto& [dataID, source] : _spans.getEntries() )
@@ -328,101 +231,17 @@ namespace sw
         }
     }
 
-    void GPUSkinSourcePool::clearUploadScratch()
-    {
-        _listScratchRestRegion.clear();
-        _listScratchWeightRegion.clear();
-        _listScratchDeltaStart.clear();
-        _listScratchFillJob.clear();
-        _listScratchFillChunk.clear();
-    }
-
     void GPUSkinSourcePool::queueSource( const Entry& source )
     {
-        const Mesh&  mesh       = *source._payload._pMesh;
-        const uint32 restCount  = source._arrCount[kRestSpan];
-        const uint32 deltaCount = source._arrCount[kDeltaSpan];
-        FillJob      job{};
-        job._pMesh       = &mesh;
-        job._vertexCount = mesh.getVertexCount();
-        job._deltaCount  = deltaCount;
-        // 레스트 구간: LOD 0 뒤에 낮은 상세 단계 정점이 이어진다(그릴 정점 흐름과 같은 순서라 단계의 범위가 그대로 변형 결과의 범위다).
-        job._restFirst   = GPUDeformPoolInternal::appendFillRegion( _listScratchRestRegion, source._arrBase[kRestSpan], restCount );
-        job._weightFirst = GPUDeformPoolInternal::appendFillRegion( _listScratchWeightRegion, source._arrBase[kWeightSpan], restCount );
-        if ( deltaCount > 0 )
-        {
-            // 차이 시작 칸은 정점 수 + 1 개다(카운팅 정렬). 세기가 0 에서 시작한다.
-            job._deltaFirst = GPUDeformPoolInternal::appendFillRegion( _listScratchRestRegion, source._arrBase[kDeltaSpan], deltaCount );
-            job._startFirst = static_cast<uint32>( _listScratchDeltaStart.size() );
-            _listScratchDeltaStart.resize( job._startFirst + job._vertexCount + 1u );
-        }
-        // 원본 하나를 그릴 정점 구간으로 자른다. 거대 원본 하나가 한 프레임에 몰려도 워커가 나눠 채운다. 구간 크기는 원본 크기로만 정해 워커 수와 무관하다(결과 · 순서가 같다).
-        const uint32 chunkSize = MathUtil::max( kPoolFillChunkVertices, MathUtil::divideAndRoundUp( restCount, kFillMaxChunks ) );
-        const uint32 jobIndex  = static_cast<uint32>( _listScratchFillJob.size() );
-        for ( uint32 begin = 0; begin < restCount; begin += chunkSize )
-        {
-            _listScratchFillChunk.push_back( FillChunk{ jobIndex, begin, MathUtil::min( restCount, begin + chunkSize ) } );
-        }
-        _listScratchFillJob.push_back( job );
-    }
-
-    void GPUSkinSourcePool::computeDeltaStarts()
-    {
-        if ( _listScratchDeltaStart.empty() )
-            return; // 차이가 있는 원본이 없다
-        uint32* const        pStart = _listScratchDeltaStart.data();
-        const FillJob* const pJob   = _listScratchFillJob.data();
-        // 읽는 것: 일 목록 · 메시의 모프 차이. 쓰는 것: 구간의 제 정점 시작 칸(구간끼리 겹치지 않는다). 공유 쓰기는 없다.
-        EngineThreadAccess::parallelFor( span<FillChunk>( _listScratchFillChunk ), ParallelSchedule::byCost(), [pJob, pStart]( uint32, FillChunk& chunk )
-        {
-            const FillJob& job = pJob[chunk._job];
-            if ( job._deltaCount > 0 )
-                GPUDeformPoolInternal::countSkinDeltas( *job._pMesh, chunk._begin, chunk._end, pStart + job._startFirst );
-        } );
-        // 쓰는 것: 원본의 제 시작 칸. 공유 쓰기는 없다.
-        EngineThreadAccess::parallelFor( span<FillJob>( _listScratchFillJob ), ParallelSchedule::byCost(), [pStart]( uint32, FillJob& job )
-        {
-            if ( job._deltaCount > 0 )
-                GPUDeformPoolInternal::computeSkinDeltaPrefixSum( job._vertexCount, pStart + job._startFirst );
-        } );
-    }
-
-    void GPUSkinSourcePool::flushUpload( IRHIDevice* pDevice, RHIBusyRetry& uploadRetry )
-    {
-        if ( _listScratchFillJob.empty() )
-            return;
-        // 채우기는 정점 구간 단위로 병렬이고(구간 = `queueSource` 가 자른 원본의 그릴 정점 범위) 업로드 메모리에 바로 쓴다. 메인 메모리에 모았다가 렌더 스레드가 다시 복사하지 않는다.
-        // 차이가 있으면 카운팅 정렬이라 단계 사이에 막이 있다: 세기 → 누적합 → 가중치 → 레스트 · 차이. 가중치가 밀리기 전 시작 번호를 읽어서 차이를 쓰는 레스트 버퍼가 뒤다.
-        // `byCost` 는 앞 구간을 직접 재어 남은 일이 디스패치보다 싸면 직렬로 돈다. 구간 하나가 디스패치보다 커서(`kPoolFillChunkVertices`) 거대 원본 하나도 구간 수만큼 나뉜다.
-        computeDeltaStarts();
-        uint32* const               pStart = _listScratchDeltaStart.data();
-        const FillJob* const        pJob   = _listScratchFillJob.data();
-        const span<FillChunk>       listChunk{ _listScratchFillChunk };
-        const RHIBufferFillDelegate fillWeight = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [pJob, pStart, listChunk]( void* pDestination )
-        {
-            float4* const pWeight = static_cast<float4*>( pDestination );
-            // 읽는 것: 일 목록 · 메시의 스킨 정점 · 차이 시작. 쓰는 것: 구간의 제 가중치 칸. 공유 쓰기는 없다.
-            EngineThreadAccess::parallelFor( listChunk, ParallelSchedule::byCost(), [pJob, pStart, pWeight]( uint32, FillChunk& chunk )
-            {
-                const FillJob&      job       = pJob[chunk._job];
-                const uint32* const pJobStart = job._deltaCount > 0 ? pStart + job._startFirst : nullptr;
-                GPUDeformPoolInternal::fillSkinWeights( *job._pMesh, chunk._begin, chunk._end, pJobStart, pWeight + static_cast<size_t>( job._weightFirst ) * shaderslot::kSkinFloat4PerVertex );
-            } );
-        } );
-        const RHIBufferFillDelegate fillRest   = SW_DELEGATE_LAMBDA( RHIBufferFillDelegate, [pJob, pStart, listChunk]( void* pDestination )
-        {
-            GPUMorphVertex* const pRest = static_cast<GPUMorphVertex*>( pDestination );
-            // 읽는 것: 일 목록 · 메시의 정점과 모프 차이. 쓰는 것: 구간의 제 레스트 칸 · 제 정점의 차이 칸 · 제 정점의 시작 칸. 공유 쓰기는 없다.
-            EngineThreadAccess::parallelFor( listChunk, ParallelSchedule::byCost(), [pJob, pStart, pRest]( uint32, FillChunk& chunk )
-            {
-                const FillJob& job = pJob[chunk._job];
-                GPUDeformPoolInternal::fillSkinRests( *job._pMesh, chunk._begin, chunk._end, pRest + job._restFirst );
-                if ( job._deltaCount > 0 )
-                    GPUDeformPoolInternal::scatterSkinDeltas( *job._pMesh, chunk._begin, chunk._end, pRest + job._deltaFirst, pStart + job._startFirst );
-            } );
-        } );
-        GPUDeformPoolInternal::recordUploadResult( uploadRetry, pDevice->fillBufferRegions( _weightBuffer._buffer, _listScratchWeightRegion.data(), static_cast<uint32>( _listScratchWeightRegion.size() ), fillWeight ) );
-        GPUDeformPoolInternal::recordUploadResult( uploadRetry, pDevice->fillBufferRegions( _restBuffer._buffer, _listScratchRestRegion.data(), static_cast<uint32>( _listScratchRestRegion.size() ), fillRest ) );
+        constexpr uint64      kStride = GPUDeformPoolInternal::kSkinSourceStride;
+        const MeshRenderData& proxy   = source._payload._pMesh->getRenderData();
+        // 프록시의 레스트 버퍼는 [그릴 정점의 레스트][모프 차이] 다. 레스트 구간은 LOD 0 뒤에 낮은 단계라 단계의 범위가 그대로 변형 결과의 범위다.
+        const uint64 restBytes  = source._arrCount[kRestSpan] * kStride;
+        const uint64 deltaBytes = source._arrCount[kDeltaSpan] * kStride;
+        _listPendingCopy.push_back( GPUPendingCopy{ _restBuffer._buffer, source._arrBase[kRestSpan] * kStride, proxy.getSkinRestBuffer(), 0, restBytes, source._arrBase[kRestSpan] } );
+        if ( deltaBytes > 0 )
+            _listPendingCopy.push_back( GPUPendingCopy{ _restBuffer._buffer, source._arrBase[kDeltaSpan] * kStride, proxy.getSkinRestBuffer(), restBytes, deltaBytes, source._arrBase[kDeltaSpan] } );
+        _listPendingCopy.push_back( GPUPendingCopy{ _weightBuffer._buffer, source._arrBase[kWeightSpan] * kStride, proxy.getSkinWeightBuffer(), 0, source._arrCount[kWeightSpan] * kStride, source._arrBase[kWeightSpan] } );
     }
 
     void GPUSkinSourcePool::queueOldPoolCopies( RHIBufferHandle oldRestBuffer, RHIBufferHandle oldWeightBuffer )
@@ -449,7 +268,7 @@ namespace sw
         releaseRetiredBuffers( &device ); // 옛 버퍼를 읽는 복사를 방금 기록했다. 장치가 이 프레임이 끝난 뒤에 놓는다
     }
 
-    void GPUSkinSourcePool::repack( IRHIDevice* pDevice, RHIBusyRetry& uploadRetry )
+    void GPUSkinSourcePool::repack( IRHIDevice* pDevice )
     {
         // 새 버퍼는 아무 프레임도 읽지 않는다 — 구간 풀이 대기 중인 반납까지 버리고 살아 있는 원본을 앞에서부터 잇는다. 두 할당기(레스트 · 가중치)의 최소 · 상한은 같다.
         constexpr uint32 kRestAllocator                          = SpanPolicy::getAllocatorOf( kRestSpan );
@@ -457,7 +276,7 @@ namespace sw
         constexpr uint32 arrMinimum[SpanPolicy::kAllocatorCount] = { kMinElements, kMinElements };
         constexpr uint32 arrMaximum[SpanPolicy::kAllocatorCount] = { kMaxElements, kMaxElements };
 
-        // 옛 버퍼에 내용이 있는 원본은 CPU 정점을 다시 읽지 않고 새 버퍼로 GPU 복사한다(정점 풀 `GPUMeshVertexPool::repack` 과 같다). 올리는 것은 새 원본뿐이다.
+        // 옛 버퍼에 내용이 있는 원본은 새 버퍼로 GPU 복사한다(정점 풀 `GPUMeshVertexPool::repack` 과 같다). 새 원본은 프록시 버퍼에서 복사한다.
         // 가중치 안의 차이 시작은 원본 안 상대 번호라 자리가 옮겨도 바이트가 그대로다. 옛 자리는 아래에서 새 자리로 덮이므로 먼저 적어 둔다.
         const RHIBufferHandle oldRestBuffer   = _restBuffer._buffer;
         const RHIBufferHandle oldWeightBuffer = _weightBuffer._buffer;
@@ -471,6 +290,8 @@ namespace sw
         }
         const auto create = [&]( const uint32( &arrCapacity )[SpanPolicy::kAllocatorCount] )
         {
+            // 풀이 자란 프레임에 렌더 스레드에 남는 비용이다(기본 힙 버퍼 둘).
+            SW_PROFILE_SCOPE( "RT.Deform.rebuildSkinSources.createBuffers" );
             const uint32 restCapacity   = arrCapacity[kRestAllocator];
             const uint32 weightCapacity = arrCapacity[kWeightAllocator];
             if ( bHasOldPool )
@@ -495,7 +316,6 @@ namespace sw
             return false;
         };
 
-        clearUploadScratch();
         const uint32 unplacedCount = _spans.repack( arrMinimum, arrMaximum, create, [&]( const IdentityToken&, const Entry& source, bool bPlaced )
         {
             if ( bPlaced && source._payload._arrOldBase[kRestSpan] == kInvalidPoolBase )
@@ -507,7 +327,6 @@ namespace sw
         // 상한 초과는 오류다 — 그 원본은 풀에 없고(그 인스턴스는 getBaseOf = kInvalidPoolBase) 그 배치는 그리지 않는다(바인드 포즈로 대신 그리지 않는다).
         if ( unplacedCount > 0 )
             SW_LOG_ERROR_ID( "GPUDeformPool.SkinSourceBufferLimit", "Skin source buffer limit exceeded (%# elements) - the remaining skinned meshes are not drawn", kMaxElements );
-        flushUpload( pDevice, uploadRetry );
     }
 
     void GPUSkinSourcePool::releaseBuffers( IRHIDevice* pDevice )
@@ -545,13 +364,10 @@ namespace sw
     {
         IRHIDevice* const pDevice = &phase.getDevice();
 
-        // 지난 update 의 갱신이 `Busy` 였다. 모프는 처음부터 다시 꾸리고, 스킨 원본은 버퍼를 놓아 다시 꾸리게 하고, 인스턴스 표는 집합 비교를 지워 다시 짓는다.
+        // 지난 update 의 갱신이 `Busy` 였다. 모프는 처음부터 다시 꾸리고, 인스턴스 표는 집합 비교를 지워 다시 짓는다. 스킨 원본은 올리지 않고 GPU 복사만 쌓으므로 `Busy` 가 없다.
         const bool bRepack = _uploadRetry.consumeRetry();
         if ( bRepack )
-        {
-            _skinSources.releaseBuffers( pDevice );
             _skinInstances.invalidateRequest();
-        }
 
         // 모프 구간은 바뀐 메시만 올린다. 레스트 포즈 · 스킨 가중치는 변하지 않으므로 한 번만 올린다 — 매 프레임 올리면 이 클래스가 없애려던
         // 바로 그 비용(정점 재업로드)을 다시 치르게 된다.
@@ -561,7 +377,8 @@ namespace sw
             bMorphChanged = _morphRests.update( phase, listMorphMesh, maxVertexCount, bRepack, _uploadRetry );
         }
         const GPUSkinInstanceTable::Request request{ listSkinMesh, listSkinSlot, listSkinLOD, listSkinOptional };
-        if ( bMorphChanged == false && _skinInstances.isSameRequest( request ) )
+        const bool                          bSameSkin = _skinInstances.isSameRequest( request ) && _skinSources.isMissingSourceReady( listSkinMesh ) == false;
+        if ( bMorphChanged == false && bSameSkin )
             return;
         // 여기부터는 배치가 바뀐 프레임뿐이다. 안쪽 `RT.Deform.rebuildSkinSources` 와의 차이가 인스턴스 표 · 결과 버퍼 몫이다(캐릭터 하나의 LOD 만 바뀌어도 온다).
         SW_PROFILE_SCOPE( "RT.Deform.rebuildSkinLayout" );
@@ -569,8 +386,8 @@ namespace sw
         // 스킨 구간은 모프 용량 뒤에서 시작한다 — 모프 메시가 들고 나도 용량이 그대로면 스킨 인스턴스의 시작이 그대로다.
         _skinVertexBase = _morphRests.getCapacity();
 
-        // 스킨 원본(바뀐 때만 올린다)과 인스턴스 — 인스턴스는 칸마다 하나이고 결과 구간 · 원본 구간 · 팔레트 시작을 표에 한 줄씩 갖는다.
-        _skinSources.update( pDevice, listSkinMesh, _uploadRetry );
+        // 스킨 원본(새로 들어온 것만 복사한다)과 인스턴스 — 인스턴스는 칸마다 하나이고 결과 구간 · 원본 구간 · 팔레트 시작을 표에 한 줄씩 갖는다.
+        _skinSources.update( pDevice, listSkinMesh );
         _skinInstances.rebuild( request, _skinSources, _morphRests, _skinVertexBase, maxVertexCount );
 
         if ( _skinVertexBase + getSkinVertexCount() == 0 )
@@ -787,6 +604,7 @@ namespace sw
 
     void GPUDeformPool::ensureDeformBuffers( const RHIUploadPhase& phase )
     {
+        SW_PROFILE_SCOPE( "RT.Deform.rebuildSkinLayout.ensureBuffers" );
         IRHIDevice* const pDevice = &phase.getDevice();
         // 결과는 컴퓨트가 채우므로 초기값이 필요 없어 구간이 바뀌어도 올릴 것이 없다(용량만 맞춘다). 스킨 구간은 두 벌이다(지난 프레임 결과, 머리말 참고).
         const bool bMorphBuffer = _morph.ensureCapacity( pDevice, static_cast<uint32>( sizeof( uint32 ) ), getResultVertexCapacity() * shaderslot::kMorphResultWordsPerVertex,

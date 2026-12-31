@@ -1801,6 +1801,11 @@ namespace sw
                 continue;
             queue.requestMesh( batch._mesh );
         }
+        // 스키닝 원본은 팔레트의 메시에서 복사한다(`GPUSkinSourcePool`). 배치의 메시와 다를 수 있어 따로 넣는다(같으면 큐가 거른다).
+        for ( const GPUSkinPalette& palette : _snapshot._listSkinPalette )
+        {
+            queue.requestMesh( palette._mesh );
+        }
     }
 
     void GPUSceneBuilder::StaticShadowTracker::updatePrimitives( const PrimitiveRegistry& primitives, const vector<uint32>& listDirtySlot, const vector<uint32>& listTransformDirtySlot,

@@ -852,6 +852,7 @@ namespace sw
     {
         if ( rejectDynamicChange( "a skin" ) )
             return false;
+        _renderData->releaseBuffers(); // 프록시가 스킨 원본도 든다
         // 낮은 단계는 옛 스킨(뼈 번호 · 있고 없음)에 맞춘 것이다 — 스킨을 바꾸면 뗀다(읽기는 스킨 뒤에 `setLODs` 로 다시 건다).
         clearLODs();
         _contentID = IdentityToken::make();
@@ -867,7 +868,7 @@ namespace sw
                              static_cast<uint32>( listSkinVertex.size() ), getVertexCount(), boneCount );
             return false;
         }
-        if ( _cpuVertices.tryRetainFor( "skinning" ) == false ) // 휴지 자세를 CPU 정점에서 올린다(모프 풀)
+        if ( _cpuVertices.tryRetainFor( "skinning" ) == false ) // 렌더 프록시가 휴지 자세를 CPU 정점에서 올린다
             return false;
         _listSkinVertex = std::move( listSkinVertex );
         _skinBinding    = std::move( skinBinding );
@@ -915,6 +916,7 @@ namespace sw
 
     bool Mesh::setMorphTargets( vector<MeshMorphTarget> listTarget )
     {
+        _renderData->releaseBuffers(); // 스킨 메시의 프록시는 모프 차이도 든다
         _contentID = IdentityToken::make();
         _weldTable = MeshWeldTable{};
         _listMorphTarget.clear();

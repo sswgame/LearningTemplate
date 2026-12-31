@@ -11,6 +11,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHIUploadPhase.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -109,6 +110,14 @@ namespace sw
                 _listScratchMorphMesh.push_back( pMesh );
         }
         collectSkinInstances( gpuScene );
+        // 스킨 원본은 렌더 프록시에서 복사한다. 업로드 큐가 만들지 않는 백엔드(WebGPU)는 정점 풀보다 먼저 여기서 만든다(만드는 쪽은 하나다, `GPUScene::updateVertexPool`).
+        if ( gpuScene.isEveryMeshCreatedBeforeHandoff() == false )
+        {
+            for ( Mesh* pMesh : _listScratchSkinMesh )
+            {
+                (void)pMesh->getRenderData().initRHI( &phase.getDevice() ); // 있으면 그대로다. 실패는 메시가 알리고 풀이 그 메시를 뺀다
+            }
+        }
         // 중복 제거의 규모다. 배치 수 대비 고유 메시 수를 보면 이 루프가 무엇에 비례하는지 안다.
         SW_PROFILE_COUNT( "RT.Deform.batches", listBatch.size() );
         SW_PROFILE_COUNT( "RT.Deform.uniqueMeshes", _uniqueScratchSeenMesh.size() );

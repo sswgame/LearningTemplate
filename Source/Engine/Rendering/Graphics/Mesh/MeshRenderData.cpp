@@ -6,6 +6,7 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
@@ -14,6 +15,68 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 스킨 정점 하나의 가중치 원소 셋입니다(mesh_skin.hlsl 과 같은 차례). */
+        struct GPUSkinWeight
+        {
+            float4 _weight{};
+            float4 _joint{};      ///< 원본 스켈레톤의 본 번호 그대로다(팔레트 시작은 인스턴스 표가 더한다)
+            float4 _deltaRange{}; ///< 이 정점의 모프 차이 (시작, 수). 시작은 이 메시의 차이 안 상대 번호라 풀의 어느 구간으로 옮겨도 그대로다
+        };
+        static_assert( sizeof( GPUSkinWeight ) == SW_SKIN_FLOAT4_PER_VERTEX * sizeof( float4 ), "가중치는 정점마다 float4 SW_SKIN_FLOAT4_PER_VERTEX 개다(mesh_skin.hlsl)" );
+
+        struct MeshRenderDataInternal
+        {
+            /** @brief 정점 흐름의 한 부분(LOD 0 또는 낮은 단계)의 레스트와 가중치를 @p firstVertex 칸부터 씁니다. */
+            static void writeSkinVertices( const vector<MeshVertex>& listVertex, const vector<MeshSkinVertex>& listSkin, uint32 firstVertex, vector<GPUMorphVertex>& inoutListRest,
+                                           vector<GPUSkinWeight>& inoutListWeight )
+            {
+                SW_ASSERT( listVertex.size() == listSkin.size() && firstVertex + listVertex.size() <= inoutListWeight.size() ); // `Mesh::setSkin` · `setLODs` 가 수를 맞춘다
+                for ( size_t index = 0; index < listVertex.size(); ++index )
+                {
+                    inoutListRest[firstVertex + index] = GPUMorphVertex::fromVertex( listVertex[index] );
+                    const MeshSkinVertex& skin         = listSkin[index];
+                    GPUSkinWeight&        weight       = inoutListWeight[firstVertex + index];
+                    weight._weight                     = float4{ skin._arrWeight[0], skin._arrWeight[1], skin._arrWeight[2], skin._arrWeight[3] };
+                    weight._joint                      = float4{ static_cast<float32>( skin._arrJoint[0] ), static_cast<float32>( skin._arrJoint[1] ), static_cast<float32>( skin._arrJoint[2] ), static_cast<float32>( skin._arrJoint[3] ) };
+                }
+            }
+
+            /** @brief 모프 차이를 정점별로 모아 @p pDelta 에 쓰고 정점마다의 (시작, 수)를 가중치에 적습니다. 카운팅 정렬이라 차이를 두 번만 훑는다. */
+            static void writeSkinDeltas( const Mesh& mesh, GPUMorphVertex* pDelta, vector<GPUSkinWeight>& inoutListWeight )
+            {
+                const vector<MeshMorphTarget>& listTarget  = mesh.getMorphTargets();
+                const uint32                   vertexCount = mesh.getVertexCount();
+                vector<uint32>                 listNext( vertexCount, 0u ); // 정점마다 차이 수, 이어서 다음에 쓸 칸
+                for ( const MeshMorphTarget& target : listTarget )
+                {
+                    for ( const MeshMorphTarget::Delta& delta : target._listDelta )
+                    {
+                        ++listNext[delta._vertexIndex]; // 번호는 `Mesh::setMorphTargets` 가 정점 범위 안임을 확인했다
+                    }
+                }
+                uint32 start = 0;
+                for ( uint32 vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex )
+                {
+                    const uint32 count                       = listNext[vertexIndex];
+                    inoutListWeight[vertexIndex]._deltaRange = float4{ static_cast<float32>( start ), static_cast<float32>( count ), 0.0f, 0.0f };
+                    listNext[vertexIndex]                    = start;
+                    start += count;
+                }
+                for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( listTarget.size() ); ++targetIndex )
+                {
+                    for ( const MeshMorphTarget::Delta& delta : listTarget[targetIndex]._listDelta )
+                    {
+                        GPUMorphVertex& packed = pDelta[listNext[delta._vertexIndex]++];
+                        packed._position       = float4{ delta._position, static_cast<float32>( targetIndex ) };
+                        packed._normal         = float4{ delta._normal, 0.0f }; // 탄젠트 차이는 없다
+                    }
+                }
+            }
+        };
+    } // namespace
+
     MeshRenderData::~MeshRenderData()
     {
         releaseBuffers();
@@ -86,6 +149,8 @@ namespace sw
             listDrawIndex.insert( listDrawIndex.end(), listLODIndex.begin(), listLODIndex.end() );
             pIndexBytes = listDrawIndex.data();
         }
+        if ( _owner.hasSkin() && createSkinBuffers( pDevice ) == false )
+            return false;
         const uint32  indexBytes = indexCount * indexStride;
         RHIBufferDesc vertexDesc{};
         vertexDesc._type         = RHIBufferType::Vertex;
@@ -104,6 +169,8 @@ namespace sw
                 pDevice->releaseHandle( vertexBuffer );
             if ( indexBuffer != nullptr )
                 pDevice->releaseHandle( indexBuffer );
+            _skinRest.release();
+            _skinWeight.release();
             return false;
         }
         // meshlet 경계는 CPU 정점이 있는 지금 만든다. 버퍼를 붙이기 전에 채워, 올라갔다고 보이는 메시에는 늘 있다.
@@ -118,6 +185,43 @@ namespace sw
         _indexStride = indexStride;
         _owner._cpuVertices.release(); // 팩토리가 초기 내용을 이미 옮겼다(스테이징 · 업로드 큐)
         return true;
+    }
+
+    bool MeshRenderData::createSkinBuffers( IRHIDevice* pDevice )
+    {
+        // 메시를 읽거나 조립한 워커에서 돈다. 스키닝 풀은 여기서 올린 버퍼를 GPU 복사만 하므로 렌더 스레드가 CPU 정점 · 모프 차이를 읽지 않는다.
+        SW_PROFILE_SCOPE( "Mesh.createSkinBuffers" );
+        const uint32 drawVertexCount = _owner.getDrawVertexCount();
+        size_t       deltaCount      = 0;
+        for ( const MeshMorphTarget& target : _owner.getMorphTargets() )
+        {
+            deltaCount += target._listDelta.size();
+        }
+        const uint32           vertexCount = _owner.getVertexCount();
+        vector<GPUMorphVertex> listRest( drawVertexCount + deltaCount );
+        vector<GPUSkinWeight>  listWeight( drawVertexCount );
+        MeshRenderDataInternal::writeSkinVertices( _owner._cpuVertices.getVertices(), _owner.getSkinVertices(), 0, listRest, listWeight );
+        MeshRenderDataInternal::writeSkinVertices( _owner._cpuVertices.getLODVertices(), _owner.getLODSkinVertices(), vertexCount, listRest, listWeight );
+        if ( deltaCount > 0 )
+            MeshRenderDataInternal::writeSkinDeltas( _owner, listRest.data() + drawVertexCount, listWeight );
+
+        // 정점 버퍼 종류로 만든다. 첫 내용이 제출 맨 앞에서 올라가 같은 프레임의 복사가 읽고, 다섯 백엔드가 복사 원본으로 받는다(정점 풀이 정점 버퍼를 복사하는 길과 같다).
+        RHIBufferDesc restDesc{};
+        restDesc._type         = RHIBufferType::Vertex;
+        restDesc._sizeBytes    = static_cast<uint32>( listRest.size() * sizeof( GPUMorphVertex ) );
+        restDesc._pInitialData = listRest.data();
+        RHIBufferDesc weightDesc{};
+        weightDesc._type         = RHIBufferType::Vertex;
+        weightDesc._sizeBytes    = static_cast<uint32>( listWeight.size() * sizeof( GPUSkinWeight ) );
+        weightDesc._pInitialData = listWeight.data();
+        _skinRest.attach( pDevice, pDevice->createBuffer( RHIResourceCreateKey{}, restDesc ) );
+        _skinWeight.attach( pDevice, pDevice->createBuffer( RHIResourceCreateKey{}, weightDesc ) );
+        if ( _skinRest.isResident() && _skinWeight.isResident() )
+            return true;
+        SW_LOG_ERROR_ID( "Mesh.CreateSkinBufferFailed", "createBuffer(skin rest / weight) failed (%# verts, %# morph deltas)", drawVertexCount, deltaCount );
+        _skinRest.release();
+        _skinWeight.release();
+        return false;
     }
 
     MeshRenderData::DynamicUpload MeshRenderData::updateDynamicRHI( IRHIDevice* pDevice, const shared_ptr<const MeshDynamicVertices>& pVertices )
@@ -158,6 +262,8 @@ namespace sw
         // 디바이스가 이미 없다. 버퍼는 그와 함께 갔다. destroy 하면 해제 후 사용이다.
         _vertex.clear();
         _index.clear();
+        _skinRest.clear();
+        _skinWeight.clear();
         _pUploadedDynamic.reset();
     }
 
@@ -169,6 +275,8 @@ namespace sw
         // 미룬다. 팩터리를 직접 부르면 기록이 읽는 백엔드 테이블(DX11 버퍼 SRV, 기록 상태에 바인딩된 정점 버퍼)을 기록과 동시에 바꾸게 된다.
         _vertex.release();
         _index.release();
+        _skinRest.release();
+        _skinWeight.release();
         _pUploadedDynamic.reset();
         _meshlets._listMeshlet.clear();
     }

@@ -3,7 +3,7 @@
  * @brief GPU 구간 풀을 쓰는 곳 넷(정점 풀 · 모프 풀의 모프 구간과 스킨 원본 · 정점 애니메이션 풀)이 같은 입력열에서 올리는 바이트와 다시 꾸리는 횟수입니다.
  * @details 기대 값은 구간 풀을 하나로 합치기 전 코드에서 손으로 셌다(용량 = 살아 있는 양 × 1.5 를 최소 · 상한으로 자른 값, 펜스는 끝내지 않아 돌려준 구간은 대기에 남는다).
  *          합친 뒤에도 같아야 한다. 디바이스는 가짜(`test::FakeRHIDevice`)이고 바이트는 받아들인 `updateBufferRegions` 의 합이다.
- *          메시는 프록시가 없어 정점 풀은 CPU 정점을 스테이징으로 올린다. 인덱스 버퍼의 첫 내용은 만들기에 실려 바이트에 들지 않는다.
+ *          정점 풀 테스트의 메시는 프록시가 없어 CPU 정점을 스테이징으로 올린다. 스킨 원본은 프록시에서 GPU 복사라 먼저 프록시를 만들고, 내용을 보려면 복사를 적용한다. 인덱스 버퍼의 첫 내용은 만들기에 실려 바이트에 들지 않는다.
  */
 #include "pch.h"
 
@@ -14,6 +14,7 @@
 
 #include "Engine/Animation/Scene/AnimationSkinAllocation.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
 #include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
@@ -70,6 +71,24 @@ namespace
         static void updateMorphOnly( GPUDeformPool& pool, const RHIUploadPhase& phase, const vector<Mesh*>& listMesh )
         {
             pool.update( phase, listMesh, vector<Mesh*>{}, vector<AnimationSkinAllocationKey>{}, vector<uint32>{}, vector<uint8>{}, kMaxPoolVertices );
+        }
+
+        /** @brief 메시마다 렌더 프록시를 @p device 에 만듭니다(스킨 원본은 거기서 복사한다). 이미 있으면 그대로다. */
+        static void createProxies( IRHIDevice& device, const vector<Mesh*>& listMesh )
+        {
+            for ( Mesh* pMesh : listMesh )
+            {
+                SW_EXPECT_TRUE( pMesh->getRenderData().initRHI( &device ) );
+            }
+        }
+
+        /** @brief 풀에 쌓인 복사를 기록하고 @p device 의 내용에 적용합니다. @return 기록한 복사 수입니다. */
+        static size_t applyPendingCopies( GPUDeformPool& pool, test::ContentRecordingRHIDevice& device )
+        {
+            test::FakeRHICommandList list{ 0 };
+            pool.recordPendingCopies( list, device );
+            device.applyCopies( list );
+            return list._listBufferCopy.size();
         }
 
         /** @brief 메시 하나의 정점 애니메이션 테이블 단어 수(머리 + 원소)입니다. */
@@ -213,7 +232,7 @@ namespace
             }
         }
 
-        /** @brief 메시 목록을 한 갱신에 올리고 줄 i 가 메시 i 의 값과 같은지 봅니다(구간이 한 프레임 안에서 병렬로 채워진다). */
+        /** @brief 메시 목록을 한 갱신에 올리고 줄 i 가 메시 i 의 값과 같은지 봅니다. */
         static void expectFilledTogether( const vector<shared_ptr<Mesh>>& listOwned )
         {
             ContentRecordingRHIDevice    device;
@@ -227,8 +246,10 @@ namespace
                 listSlot.push_back( AnimationSkinAllocationKey{ index, 0u } );
                 listLOD.push_back( kInvalidPoolBase );
             }
+            Util::createProxies( device, listMesh );
             GPUDeformPool pool;
-            pool.update( phase, vector<Mesh*>{}, listMesh, listSlot, listLOD, vector<uint8>( listMesh.size(), SW_FALSE ), GPUSpanPoolUploadTestUtil::kMaxPoolVertices );
+            pool.update( phase, vector<Mesh*>{}, listMesh, listSlot, listLOD, vector<uint8>( listMesh.size(), SW_FALSE ), Util::kMaxPoolVertices );
+            (void)Util::applyPendingCopies( pool, device );
             const RHIBufferHandle restBuffer     = pool.getSkinRestBuffer()._buffer;
             const RHIBufferHandle weightBuffer   = pool.getSkinWeightBuffer()._buffer;
             const RHIBufferHandle instanceBuffer = pool.getSkinInstanceBuffer()._buffer;
@@ -256,18 +277,14 @@ namespace
             {
                 listSlot.push_back( AnimationSkinAllocationKey{ index, 0u } );
             }
-            _pool.update( phase, vector<Mesh*>{}, Util::toPointers( listOwned ), listSlot, vector<uint32>( listOwned.size(), kInvalidPoolBase ), vector<uint8>( listOwned.size(), SW_FALSE ),
+            const vector<Mesh*> listMesh = Util::toPointers( listOwned );
+            Util::createProxies( _device, listMesh );
+            _pool.update( phase, vector<Mesh*>{}, listMesh, listSlot, vector<uint32>( listOwned.size(), kInvalidPoolBase ), vector<uint8>( listOwned.size(), SW_FALSE ),
                           Util::kMaxPoolVertices );
         }
 
         /** @brief 쌓인 복사를 기록하고 내용에 적용합니다. @return 기록한 복사 수입니다. */
-        size_t recordCopies()
-        {
-            test::FakeRHICommandList list{ 0 };
-            _pool.recordPendingCopies( list, _device );
-            _device.applyCopies( list );
-            return list._listBufferCopy.size();
-        }
+        size_t recordCopies() { return Util::applyPendingCopies( _pool, _device ); }
 
         /** @brief 구간 하나의 바이트가 두 풀에서 같은지 봅니다. */
         static void expectSameBytes( const GrowingSkinPool& first, RHIBufferHandle firstBuffer, uint32 firstBase, const GrowingSkinPool& second, RHIBufferHandle secondBuffer, uint32 secondBase,
@@ -282,11 +299,16 @@ namespace
             SW_EXPECT_TRUE( std::equal( pFirst, pFirst + sizeBytes, second._device._mapContent.find( secondBuffer )->second.data() + secondStart ) );
         }
 
-        /** @brief 원본마다의 레스트 · 차이 · 가중치 바이트가 새 풀에 한 번에 올린 것과 같은지 봅니다. */
-        void expectSameAsFreshPool( const vector<shared_ptr<Mesh>>& listOwned ) const
+        /** @brief 원본마다의 레스트 · 차이 · 가중치 바이트가 새 풀에 한 번에 올린 것과 같은지 봅니다. 프록시는 한 장치의 것이라 새 장치로 옮긴다(다음 `update` 가 다시 만든다). */
+        void expectSameAsFreshPool( const vector<shared_ptr<Mesh>>& listOwned )
         {
+            for ( const shared_ptr<Mesh>& mesh : listOwned )
+            {
+                mesh->getRenderData().releaseRHI( &_device );
+            }
             GrowingSkinPool fresh;
             fresh.update( listOwned );
+            (void)fresh.recordCopies();
             for ( uint32 index = 0; index < static_cast<uint32>( listOwned.size() ); ++index )
             {
                 const Mesh&              mesh     = *listOwned[index];
@@ -336,6 +358,7 @@ namespace
 
         void update( GPUDeformPool& pool, const RHIUploadPhase& phase, const vector<uint8>& listOptional, uint32 budgetVertices ) const
         {
+            Util::createProxies( phase.getDevice(), _listMesh );
             pool.update( phase, vector<Mesh*>{}, _listMesh, _listSlot, _listLOD, listOptional, budgetVertices );
         }
     };
@@ -723,8 +746,8 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexAnimationPoolRetriesBusyUpload )
 
 /**
  * @brief [GPUSpanPoolUploadTest] 모프 풀 스킨 원본: 스킨드 메시 0 → 150(한 프레임에 하나씩, 칸마다 하나)에서 올린 바이트와 다시 꾸린 횟수
- * @details 메시 하나는 정점 64(LOD · 모프 없음)이고 원본은 레스트 64 × 48 B 와 가중치 64 × 48 B 다. 레스트 · 가중치 할당기는 최소 4096 에서 1.5 배씩 자라
- *          메시 1(버퍼 없음) · 65 · 98 · 148 번째에 다시 꾸린다(넷). 다시 꾸린 프레임도 새 원본만 올린다(있던 원본은 옛 버퍼에서 GPU 복사라 바이트가 없다).
+ * @details 메시 하나는 정점 64(LOD · 모프 없음)이다. 레스트 · 가중치 할당기는 최소 4096 에서 1.5 배씩 자라
+ *          메시 1(버퍼 없음) · 65 · 98 · 148 번째에 다시 꾸린다(넷). 원본은 프록시나 옛 버퍼에서 GPU 복사라 풀이 올리는 바이트가 없다. 변이: 원본을 CPU 에서 채우면 바이트가 는다.
  *          프레임마다 인스턴스 표(인스턴스당 32 B)와 칸 표(칸당 8 B)를 통째로 올린다. 같은 목록의 다음 프레임은 아무것도 올리지 않는다.
  */
 SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceUploadBytesAndRepacks )
@@ -732,7 +755,6 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceUploadBytesAndRepacks )
     test::FakeRHIDevice      device;
     const RHIUploadPhase     phase       = RHIUploadPhaseTestAccess::open( device );
     constexpr uint32         kMeshCount  = 150u;
-    const uint64             sourceBytes = uint64{ Util::kVertexCount } * ( uint64{ sizeof( GPUMorphVertex ) } + shaderslot::kSkinFloat4PerVertex * uint64{ sizeof( float4 ) } );
     const uint64             rowBytes    = uint64{ sizeof( GPUSkinInstanceRow ) } + uint64{ sizeof( GPUSkinResultOffset ) };
     const vector<Mesh*>      listNoMorph = {};
     vector<shared_ptr<Mesh>> listOwned   = Util::makeMeshes( kMeshCount );
@@ -741,6 +763,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceUploadBytesAndRepacks )
         SW_REQUIRE_TRUE( mesh->setSkin( vector<MeshSkinVertex>( Util::kVertexCount ), MeshSkinBinding::makeIdentity( 2u ) ) );
         SW_REQUIRE_TRUE( mesh->hasSkin() );
     }
+    Util::createProxies( device, Util::toPointers( listOwned ) );
 
     vector<Mesh*>                listMesh;
     vector<AnimationSkinAllocationKey> listSlot;
@@ -761,9 +784,8 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceUploadBytesAndRepacks )
     SW_EXPECT_EQUAL( 4u, repackCount );
     SW_EXPECT_EQUAL( kMeshCount * Util::kVertexCount, pool.getSkinSourceVertexCount() );
     SW_EXPECT_EQUAL( kMeshCount, pool.getSkinInstanceCount() );
-    // 원본: 프레임마다 새로 들어온 하나씩(다시 꾸린 프레임 1 · 65 · 98 · 148 도). 표: 프레임 k 에 k 줄.
-    const uint64 sourceUploads = kMeshCount;
-    const uint64 rowUploads    = uint64{ kMeshCount } * ( kMeshCount + 1u ) / 2u;
+    // 표: 프레임 k 에 k 줄.
+    const uint64 rowUploads = uint64{ kMeshCount } * ( kMeshCount + 1u ) / 2u;
     // 표 뒤의 묶음 → 인스턴스 표(uint4 단위).
     uint64 tableBytes = 0;
     for ( uint32 rowCount = 1; rowCount <= kMeshCount; ++rowCount )
@@ -771,7 +793,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceUploadBytesAndRepacks )
         const uint32 groupCount = ( rowCount * Util::kVertexCount + shaderslot::kSkinVerticesPerGroup - 1u ) / shaderslot::kSkinVerticesPerGroup;
         tableBytes += uint64{ ( groupCount + 3u ) / 4u } * sizeof( float4 );
     }
-    SW_EXPECT_EQUAL( sourceUploads * sourceBytes + rowUploads * rowBytes + tableBytes, device._bufferUpdateBytes );
+    SW_EXPECT_EQUAL( rowUploads * rowBytes + tableBytes, device._bufferUpdateBytes );
 
     const uint64 bytesBefore = device._bufferUpdateBytes;
     pool.update( phase, listNoMorph, listMesh, listSlot, listLOD, vector<uint8>( listMesh.size(), SW_FALSE ), Util::kMaxPoolVertices );
@@ -781,7 +803,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceUploadBytesAndRepacks )
 }
 
 /**
- * @brief [GPUSpanPoolUploadTest] 모프 풀 스킨 원본: 자라며 옛 버퍼에서 GPU 복사로 옮긴 내용은 새 풀에 처음부터 올린 내용과 바이트까지 같고, 올린 것은 새 원본뿐이다
+ * @brief [GPUSpanPoolUploadTest] 모프 풀 스킨 원본: 자라며 옛 버퍼에서 GPU 복사로 옮긴 내용은 새 풀에 처음부터 넣은 내용과 바이트까지 같고, 풀은 원본을 CPU 에서 올리지 않는다
  * @details 가중치 할당기가 최소 4096 에서 1.5 배씩 자라 갱신마다 다시 꾸린다(3000 → 4500, +2500 → 8250, +6000 → 17250, +12000).
  *          뒤의 두 갱신은 복사를 기록하지 않고 잇따라 일어난다(그리지 않는 프레임). 쌓인 순서대로 기록해야 둘째 버퍼를 거친 내용이 맞다.
  *          변이: 복사를 거꾸로 기록하거나, 다시 꾸릴 때 쌓인 복사를 버리거나, 차이 구간의 복사를 빠뜨리면 바이트 비교가 진다.
@@ -791,17 +813,17 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceRepackCopiesMatchFreshUpload )
     GrowingSkinPool          growing;
     vector<shared_ptr<Mesh>> listOwned{ SkinFillTestUtil::makeSkinMesh( 1u, 3000u, 0u, 3u ) };
     growing.update( listOwned );
-    SW_EXPECT_EQUAL( size_t{ 0 }, growing.recordCopies() ); // 첫 버퍼에는 옮길 내용이 없다
+    SW_EXPECT_EQUAL( size_t{ 3 }, growing.recordCopies() ); // 프록시의 레스트 · 차이 · 가중치
     const RHIBufferHandle firstRest = growing._pool.getSkinRestBuffer()._buffer;
 
     listOwned.push_back( SkinFillTestUtil::makeSkinMesh( 2u, 2000u, 500u, 0u ) );
     growing.update( listOwned );
     const RHIBufferHandle secondRest = growing._pool.getSkinRestBuffer()._buffer;
     SW_REQUIRE_TRUE( secondRest != firstRest );
-    SW_EXPECT_EQUAL( uint64{ 2500 } * sizeof( GPUMorphVertex ), growing._device.getUploadedBytes( secondRest ) );
-    SW_EXPECT_EQUAL( uint64{ 2500 } * sizeof( GPUMorphVertex ), growing._device.getUploadedBytes( growing._pool.getSkinWeightBuffer()._buffer ) );
+    SW_EXPECT_EQUAL( uint64{ 0 }, growing._device.getUploadedBytes( secondRest ) );
+    SW_EXPECT_EQUAL( uint64{ 0 }, growing._device.getUploadedBytes( growing._pool.getSkinWeightBuffer()._buffer ) );
     SW_EXPECT_TRUE( growing._device._uniqueLiveBuffer.count( firstRest ) != 0 ); // 아직 기록하지 않은 복사가 읽는다
-    SW_EXPECT_EQUAL( size_t{ 3 }, growing.recordCopies() );                      // 첫 원본의 레스트 · 차이 · 가중치
+    SW_EXPECT_EQUAL( size_t{ 3 + 2 }, growing.recordCopies() );                  // 옛 버퍼에서 첫 원본 셋, 프록시에서 새 원본 둘(차이 없음)
     SW_EXPECT_TRUE( growing._device._uniqueLiveBuffer.count( firstRest ) == 0 );
     growing.expectSameAsFreshPool( listOwned );
 
@@ -812,7 +834,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceRepackCopiesMatchFreshUpload )
     listOwned.push_back( SkinFillTestUtil::makeSkinMesh( 4u, 12000u, 0u, 0u ) );
     growing.update( listOwned );
     SW_REQUIRE_TRUE( growing._pool.getSkinRestBuffer()._buffer != thirdRest );
-    SW_EXPECT_EQUAL( size_t{ 5 + 8 }, growing.recordCopies() ); // 원본 둘(차이 있음 3 + 없음 2), 이어서 셋(3 + 2 + 3)
+    SW_EXPECT_EQUAL( size_t{ ( 5 + 3 ) + ( 8 + 2 ) }, growing.recordCopies() ); // (옛 버퍼 + 새 원본): 원본 둘(3 + 2) + 셋째 3, 이어서 셋(3 + 2 + 3) + 넷째 2
     growing.expectSameAsFreshPool( listOwned );
     growing._pool.release( &growing._device );
 }
@@ -820,7 +842,8 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceRepackCopiesMatchFreshUpload )
 /**
  * @brief [GPUSpanPoolUploadTest] 모프 풀 스킨 원본: 복사를 기록하기 전에 나간 원본의 복사만 버리고, 남은 원본의 복사는 모두 남는다
  * @details 나가는 원본은 차이가 없어 차이 구간의 시작이 0 이고, 그 자리는 첫 원본의 레스트 구간이다.
- *          변이: 나간 원본의 복사를 남기면 수가 5 가 되고, 크기 0 인 구간을 거르지 않고 버리면 첫 원본의 레스트 복사까지 사라져 2 가 된다.
+ *          남는 것은 첫 원본 셋(옛 버퍼에서)과 셋째 원본 둘(프록시에서)이다.
+ *          변이: 나간 원본의 복사를 남기면 수가 7 이 되고, 크기 0 인 구간을 거르지 않고 버리면 첫 원본의 레스트 복사까지 사라져 4 가 된다.
  */
 SW_TEST_CASE( GPUSpanPoolUploadTest, RemovedSkinSourceDropsOnlyItsCopies )
 {
@@ -835,7 +858,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, RemovedSkinSourceDropsOnlyItsCopies )
     growing.update( listOwned ); // 다시 꾸린다. 기록하지 않는 프레임이다
     listOwned.erase( listOwned.begin() + 1 );
     growing.update( listOwned ); // 둘째 원본이 나간다
-    SW_EXPECT_EQUAL( size_t{ 3 }, growing.recordCopies() );
+    SW_EXPECT_EQUAL( size_t{ 3 + 2 }, growing.recordCopies() );
     growing.expectSameAsFreshPool( listOwned );
     growing._pool.release( &growing._device );
 }
@@ -864,9 +887,11 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceGroupsMorphDeltasByVertex )
     SW_REQUIRE_TRUE( mesh->setMorphTargets( std::move( listTarget ) ) );
     SW_REQUIRE_TRUE( mesh->hasSkin() );
 
+    Util::createProxies( device, vector<Mesh*>{ mesh.get() } );
     GPUDeformPool pool;
     pool.update( phase, vector<Mesh*>{}, vector<Mesh*>{ mesh.get() }, vector<AnimationSkinAllocationKey>{ AnimationSkinAllocationKey{ 0u, 0u } }, vector<uint32>{ kInvalidPoolBase },
                  vector<uint8>{ SW_FALSE }, Util::kMaxPoolVertices );
+    (void)Util::applyPendingCopies( pool, device );
     const RHIBufferHandle restBuffer     = pool.getSkinRestBuffer()._buffer;
     const RHIBufferHandle weightBuffer   = pool.getSkinWeightBuffer()._buffer;
     const RHIBufferHandle instanceBuffer = pool.getSkinInstanceBuffer()._buffer;
@@ -900,7 +925,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceGroupsMorphDeltasByVertex )
 }
 
 /**
- * @brief [GPUSpanPoolUploadTest] 모프 풀 스킨 원본: 한 갱신에 든 여러 원본은 제 구간에 제 차이 · 가중치를 채웁니다(원본별 병렬 채우기가 구간을 섞지 않는다)
+ * @brief [GPUSpanPoolUploadTest] 모프 풀 스킨 원본: 한 갱신에 든 여러 원본은 제 구간에 제 차이 · 가중치를 받습니다(원본마다의 복사가 구간을 섞지 않는다)
  * @details 원본 24 개(정점 4 개)가 모두 한 프레임에 들어온다. 원본 i 는 타깃 하나가 정점 i % 4 에 차이 하나(위치 x = 10 × (i + 1))를 건다.
  *          인스턴스 표 줄 i 의 차이 시작 · 가중치 시작에서 원본 i 의 차이와 정점별 (상대 시작 · 수)를 읽는다. 원본 사이 칸이 겹치면 값이 섞인다.
  */
@@ -928,8 +953,10 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourcesFilledTogetherKeepTheirOwnRanges
         listLOD.push_back( kInvalidPoolBase );
     }
 
+    Util::createProxies( device, listMesh );
     GPUDeformPool pool;
     pool.update( phase, vector<Mesh*>{}, listMesh, listSlot, listLOD, vector<uint8>( listMesh.size(), SW_FALSE ), Util::kMaxPoolVertices );
+    (void)Util::applyPendingCopies( pool, device );
     const RHIBufferHandle restBuffer     = pool.getSkinRestBuffer()._buffer;
     const RHIBufferHandle weightBuffer   = pool.getSkinWeightBuffer()._buffer;
     const RHIBufferHandle instanceBuffer = pool.getSkinInstanceBuffer()._buffer;
@@ -954,10 +981,10 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourcesFilledTogetherKeepTheirOwnRanges
 }
 
 /**
- * @brief [GPUSpanPoolUploadTest] 모프 풀 스킨 원본: 거대 원본 하나(정점 구간 여럿으로 나뉜다)도 정점별 값 · 차이 모음이 직렬로 센 값과 같습니다
- * @details 정점 20000 · 타깃 셋의 원본이다. 채우기 구간은 4096 정점이라 다섯 구간으로 나뉘고, 차이는 구간 경계를 가로질러 정점별로 모인다(정점 안은 타깃 · 차이 차례).
+ * @brief [GPUSpanPoolUploadTest] 모프 풀 스킨 원본: 정점이 많은 원본 하나도 정점별 값 · 차이 모음이 직렬로 센 값과 같습니다
+ * @details 정점 20000 · 타깃 셋의 원본이다. 타깃마다 정점을 다른 방향으로 훑어도 차이는 정점별로 모인다(정점 안은 타깃 · 차이 차례).
  */
-SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceHugeSourceFilledInChunksMatchesSerial )
+SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceHugeSourceMatchesMesh )
 {
     vector<shared_ptr<Mesh>> listOwned;
     listOwned.push_back( SkinFillTestUtil::makeSkinMesh( 1u, 20000u, 0u, 3u ) );
@@ -966,9 +993,9 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceHugeSourceFilledInChunksMatchesSe
 
 /**
  * @brief [GPUSpanPoolUploadTest] 모프 풀 스킨 원본: 작은 원본 여럿 사이에 낀 거대 원본(모프 · 낮은 단계)도 한 갱신에서 제 구간 값을 지킵니다
- * @details 작은 원본 20 개(정점 50, 짝수 번째만 모프 타깃 둘), 낮은 단계 정점 20 개가 붙은 정점 4090 짜리(그릴 정점 4110 개라 첫 구간 끝 4096 이 낮은 단계 안이다), 모프 정점 9000 짜리가 섞인다.
+ * @details 작은 원본 20 개(정점 50, 짝수 번째만 모프 타깃 둘), 낮은 단계 정점 20 개가 붙은 정점 4090 짜리(그릴 정점 4110 개), 모프 정점 9000 짜리가 섞인다.
  */
-SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceSmallAndHugeSourcesFilledTogetherMatchSerial )
+SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceSmallAndHugeSourcesTogetherMatchMesh )
 {
     vector<shared_ptr<Mesh>> listOwned;
     for ( uint32 index = 0; index < 10u; ++index )
@@ -982,6 +1009,34 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceSmallAndHugeSourcesFilledTogether
     }
     listOwned.push_back( SkinFillTestUtil::makeSkinMesh( 3u, 9000u, 0u, 2u ) );
     SkinFillTestUtil::expectFilledTogether( listOwned );
+}
+
+/**
+ * @brief [GPUSpanPoolUploadTest] 모프 풀 스킨 원본: 렌더 프록시가 없는 메시는 알리고 그리지 않으며, 프록시가 생기면 같은 목록의 다음 갱신이 넣는다
+ * @details 변이: 못 넣은 표시(`isMissingSourceReady`)를 보지 않으면 목록이 같은 둘째 갱신이 일찍 끝나 원본이 0 으로 남는다.
+ */
+SW_TEST_CASE( GPUSpanPoolUploadTest, SkinSourceWaitsForTheRenderProxy )
+{
+    SW_EXPECT_LOG( "GPUDeformPool.SkinSourceNotCreated" );
+    ContentRecordingRHIDevice                device;
+    const RHIUploadPhase                     phase     = RHIUploadPhaseTestAccess::open( device );
+    const vector<shared_ptr<Mesh>>           listOwned = { SkinFillTestUtil::makeSkinMesh( 1u, 50u, 0u, 2u ) };
+    const vector<Mesh*>                      listMesh  = Util::toPointers( listOwned );
+    const vector<AnimationSkinAllocationKey> listSlot  = { AnimationSkinAllocationKey{ 0u, 0u } };
+    GPUDeformPool                            pool;
+    const auto                               update = [&]()
+    { pool.update( phase, vector<Mesh*>{}, listMesh, listSlot, vector<uint32>{ kInvalidPoolBase }, vector<uint8>{ SW_FALSE }, Util::kMaxPoolVertices ); };
+
+    update();
+    SW_EXPECT_EQUAL( 0u, pool.getSkinSourceVertexCount() );
+    SW_EXPECT_EQUAL( 0u, pool.getSkinInstanceCount() );
+
+    Util::createProxies( device, listMesh );
+    update();
+    SW_EXPECT_EQUAL( 50u, pool.getSkinSourceVertexCount() );
+    SW_EXPECT_EQUAL( 1u, pool.getSkinInstanceCount() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, Util::applyPendingCopies( pool, device ) );
+    pool.release( &device );
 }
 
 /**
