@@ -26,7 +26,7 @@
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( RenderTargetPanel, RenderTargetPanel::kPanelID, EditorPanelCategory::Tool, RenderTarget );
+    SW_EDITOR_PANEL( RenderTargetPanel, "Render Targets", "Shows the render targets of the current frame", EditorPanelCategory::Rendering, 90, SW_EDITOR_ICON_NAME( "Texture" ) );
 
     namespace
     {

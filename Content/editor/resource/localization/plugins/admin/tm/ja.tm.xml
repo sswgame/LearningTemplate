@@ -19,6 +19,7 @@
 		<entry source="End maintenance" text="メンテナンス終了" />
 		<entry source="Event JSON" text="イベント JSON" />
 		<entry source="Event id" text="イベント id" />
+		<entry source="GM Tool" text="GM ツール" />
 		<entry source="GM connection failed: {reason}" text="GM 接続に失敗しました: {reason}" />
 		<entry source="GM connection: {stateText}" text="GM 接続: {stateText}" />
 		<entry source="GM password" text="GM パスワード" />
@@ -44,6 +45,7 @@
 		<entry source="Notice seconds (0 = until removed)" text="お知らせ秒(0 = 削除まで)" />
 		<entry source="Notice text" text="お知らせ本文" />
 		<entry source="Open reports" text="未処理の通報" />
+		<entry source="Opens the GM tool panel" text="GM ツールパネルを開きます" />
 		<entry source="Operations rollback" text="運営ロールバック" />
 		<entry source="Post notice" text="お知らせを掲示" />
 		<entry source="Preview rollback" text="ロールバックを確認" />

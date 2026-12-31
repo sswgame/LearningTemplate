@@ -102,6 +102,9 @@ namespace sw::editor
     class SW_EDITOR_API EditorGizmoViewModel
     {
     public:
+        /** @brief 선택 모드(변환 기즈모 · 모양 손잡이)의 id 입니다. 씬 뷰가 처음 켜는 모드이고, 다른 모드가 사라지면 돌아오는 모드다. */
+        static constexpr const utf8* kModeID = "viewport.mode.select";
+
         EditorGizmoViewModel();
         ~EditorGizmoViewModel();
         EditorGizmoViewModel( const EditorGizmoViewModel& )            = delete;

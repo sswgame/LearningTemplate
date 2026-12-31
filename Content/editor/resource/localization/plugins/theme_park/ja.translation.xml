@@ -29,5 +29,16 @@
 		<entry key="EdPluginVisualizer.ParkLayoutTip"
 		       text="ThemePark 配置ファイル(*.parklayout.xml)のアトラクションの足跡、入口、コースターのトラック"
 		       sourceHash="fdec7a53e1842215" />
+		<entry key="Logs the park ride closest to the point that was clicked and its distance"
+		       text="クリックした位置に最も近いアトラクションと距離をログに出力します"
+		       sourceHash="55dfcd7beb1bb3b5" />
+		<entry key="Logs the park ride closest to this object and its distance"
+		       text="このオブジェクトに最も近いアトラクションと距離をログに出力します"
+		       sourceHash="461310041247dc24" />
+		<entry key="Nearest Park Ride" text="最も近いアトラクション" sourceHash="7ce7dbc1d10ae09f" />
+		<entry key="Opens the ride layout panel"
+		       text="アトラクション配置パネルを開きます"
+		       sourceHash="8ac71ce8e7f0d2fb" />
+		<entry key="Park Layout" text="パークレイアウト" sourceHash="262a3b2ced4126f1" />
 	</entries>
 </TranslationTable>

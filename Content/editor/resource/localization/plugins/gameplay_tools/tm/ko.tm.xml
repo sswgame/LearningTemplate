@@ -7,6 +7,8 @@
 		<entry source="(output)" text="(출력)" />
 		<entry source="AI" text="AI" />
 		<entry source="Abilities" text="어빌리티" />
+		<entry source="Ability Catalog" text="어빌리티 카탈로그" />
+		<entry source="Ability Debugger" text="어빌리티 디버거" />
 		<entry source="Ability sets" text="어빌리티 세트" />
 		<entry source="Active" text="지속" />
 		<entry source="Active Effects" text="걸린 이펙트" />
@@ -26,9 +28,11 @@
 		<entry source="Always" text="늘 따로 굴림" />
 		<entry source="An entry other entries use is not removed. Change those references first."
 		       text="다른 항목이 쓰는 항목은 지우지 않습니다. 그 참조를 먼저 바꾸세요." />
+		<entry source="Area Graph Editor" text="지역 그래프 편집기" />
 		<entry source="Attributes" text="어트리뷰트" />
 		<entry source="Auto layout" text="자동 배치" />
 		<entry source="Base" text="기본값" />
+		<entry source="Behavior Tree" text="비헤이비어 트리" />
 		<entry source="Bounds of zones, post-process volumes and reverb zones (blend radius included)"
 		       text="지역 · 후처리 · 리버브 볼륨의 경계 상자(블렌드 반경 포함)" />
 		<entry source="Budget / min" text="분당 예산" />
@@ -69,6 +73,24 @@
 		<entry source="Drop this placement override and use the preset again."
 		       text="이 배치 덮어쓰기를 지우고 프리셋을 다시 씁니다." />
 		<entry source="Duplicate" text="복제" />
+		<entry source="Edits abilities with their costs, cooldowns and effects"
+		       text="어빌리티의 비용 · 재사용 대기 시간 · 효과를 편집합니다" />
+		<entry source="Edits an AI behavior tree and shows which nodes run while playing"
+		       text="AI 비헤이비어 트리를 편집하고 플레이 중 도는 노드를 보여 줍니다" />
+		<entry source="Edits how the areas of the world connect to each other"
+		       text="월드의 지역이 서로 어떻게 이어지는지 편집합니다" />
+		<entry source="Edits quest steps, their order and their conditions"
+		       text="퀘스트 단계와 차례 · 조건을 편집합니다" />
+		<entry source="Edits skill nodes, their requirements and point costs"
+		       text="스킬 노드와 조건 · 포인트 비용을 편집합니다" />
+		<entry source="Edits the startup, active and recovery frames of combat moves"
+		       text="전투 기술의 시작 · 판정 · 회복 프레임을 편집합니다" />
+		<entry source="Edits what drops from chests and enemies and simulates the odds"
+		       text="상자와 적이 떨어뜨리는 것을 편집하고 확률을 시뮬레이션합니다" />
+		<entry source="Edits where characters go and what they do at each time of day"
+		       text="시간대마다 캐릭터가 어디로 가서 무엇을 하는지 편집합니다" />
+		<entry source="Edits which characters spawn, how often and under which conditions"
+		       text="어떤 캐릭터가 얼마나 자주 어떤 조건에서 나오는지 편집합니다" />
 		<entry source="Effects" text="이펙트" />
 		<entry source="Enter an ability catalog file (*.abilities.xml) to edit it."
 		       text="편집할 어빌리티 카탈로그 파일(*.abilities.xml)을 적으세요." />
@@ -78,6 +100,7 @@
 		<entry source="Follow game clock" text="게임 시계 따라가기" />
 		<entry source="From" text="보내는 곳" />
 		<entry source="Game time" text="게임 시각" />
+		<entry source="Gimmick Graph" text="기믹 그래프" />
 		<entry source="Go" text="가기" />
 		<entry source="Granted Abilities" text="부여된 어빌리티" />
 		<entry source="Hitbox" text="히트박스" />
@@ -91,6 +114,10 @@
 		       text="링크는 지울 수 없습니다 — 노드를 지우거나 다른 부모에 이으세요" />
 		<entry source="Live: {liveRunnerName}" text="실행 중: {liveRunnerName}" />
 		<entry source="Loaded" text="읽음" />
+		<entry source="Loot Table Editor" text="전리품 테이블 편집기" />
+		<entry source="Move Frame Data" text="기술 프레임 데이터" />
+		<entry source="NPC Schedule" text="NPC 일정" />
+		<entry source="NPC Schedule Editor" text="NPC 일정 편집기" />
 		<entry source="NPCs" text="NPC 목록" />
 		<entry source="Name" text="이름" />
 		<entry source="Next stage..." text="다음 단계..." />
@@ -127,6 +154,7 @@
 		<entry source="Open an area graph (*.areas.xml) with Open... to place its areas and doors."
 		       text="Open... 으로 지역 그래프(*.areas.xml)를 열면 방과 문을 놓을 수 있습니다." />
 		<entry source="Opened {path}" text="{path} 를 열었습니다" />
+		<entry source="Opens the gimmick graph window" text="기믹 그래프 창을 엽니다" />
 		<entry source="Override zone parameter" text="지역 매개변수 덮어쓰기" />
 		<entry source="Owned Tags" text="소유 태그" />
 		<entry source="Phases" text="구간" />
@@ -143,6 +171,7 @@
 		<entry source="Places" text="장소" />
 		<entry source="Prerequisites" text="선행 스킬" />
 		<entry source="Problems" text="문제" />
+		<entry source="Quest Flow Editor" text="퀘스트 흐름 편집기" />
 		<entry source="Raw timeline" text="타임라인 원문" />
 		<entry source="Recent effects" text="최근 이펙트" />
 		<entry source="Recovery" text="후딜" />
@@ -173,7 +202,13 @@
 		<entry source="Select the parent node first" text="먼저 부모 노드를 고르세요" />
 		<entry source="Shows AI senses, paths and decision states while playing"
 		       text="플레이 중 AI 감각 · 경로 · 판단 상태를 표시합니다" />
+		<entry source="Shows the active abilities, effects and attributes of the selected object while playing"
+		       text="플레이 중 선택한 오브젝트의 어빌리티 · 효과 · 어트리뷰트를 보여 줍니다" />
+		<entry source="Shows what each scheduled character is doing while playing"
+		       text="플레이 중 일정이 있는 캐릭터가 지금 무엇을 하는지 보여 줍니다" />
+		<entry source="Skill Tree Editor" text="스킬 트리 편집기" />
 		<entry source="Source" text="출처" />
+		<entry source="Spawn Table Editor" text="스폰 테이블 편집기" />
 		<entry source="Splines" text="스플라인" />
 		<entry source="Stacks" text="스택" />
 		<entry source="Startup" text="발생" />

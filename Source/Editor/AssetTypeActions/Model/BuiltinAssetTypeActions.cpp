@@ -141,37 +141,37 @@ namespace sw::editor
         };
     } // namespace
 
-    // 필드는 표시 이름, 브라우저 라벨, 패널 제목, 아이콘 이름, 테마 색 키, Other 제외, 임포트, 규칙, 규칙 수, 새 에셋 틀, 동작 순서다.
-    SW_EDITOR_ASSET_TYPE( AnimationGraph, AnimationGraphAsset::kAssetType.getNameText(), 700, "AnimationGraph", "Animation", "Animation Graph", SW_EDITOR_ICON_NAME( "AnimationGraph" ),
+    // 필드는 표시 이름, 브라우저 라벨, 도구 패널 있음, 아이콘 이름, 테마 색 키, Other 제외, 임포트, 규칙, 새 에셋 틀, 동작 순서다.
+    SW_EDITOR_ASSET_TYPE( AnimationGraph, AnimationGraphAsset::kAssetType.getNameText(), 700, "AnimationGraph", "Animation", true, SW_EDITOR_ICON_NAME( "AnimationGraph" ),
                           SW_THEME_COLOR_KEY( "Asset", "AnimationGraph" ), true, true, kArrAnimationGraphRule, nullptr, nullptr );
-    SW_EDITOR_ASSET_TYPE( DialogueGraph, DialogueGraphAsset::kAssetType.getNameText(), 800, "Dialogue", "Dialogue", "Dialogue Graph", SW_EDITOR_ICON_NAME( "Dialogue" ), SW_THEME_COLOR_KEY( "Asset", "DialogueGraph" ), true, true, kArrDialogueGraphRule, nullptr, nullptr );
-    SW_EDITOR_ASSET_TYPE( SpriteClip, SpriteClipAsset::kAssetType.getNameText(), 900, "SpriteClip", "Sprite", "Sprite Clip", SW_EDITOR_ICON_NAME( "Sprite" ), SW_THEME_COLOR_KEY( "Asset", "SpriteClip" ), true,
+    SW_EDITOR_ASSET_TYPE( DialogueGraph, DialogueGraphAsset::kAssetType.getNameText(), 800, "Dialogue", "Dialogue", true, SW_EDITOR_ICON_NAME( "Dialogue" ), SW_THEME_COLOR_KEY( "Asset", "DialogueGraph" ), true, true, kArrDialogueGraphRule, nullptr, nullptr );
+    SW_EDITOR_ASSET_TYPE( SpriteClip, SpriteClipAsset::kAssetType.getNameText(), 900, "SpriteClip", "Sprite", true, SW_EDITOR_ICON_NAME( "Sprite" ), SW_THEME_COLOR_KEY( "Asset", "SpriteClip" ), true,
                           true, kArrSpriteClipRule, nullptr, &s_sheetActions );
-    SW_EDITOR_ASSET_TYPE( TileMap, TileMapData::kAssetType.getNameText(), 1000, "TileMap", "Tile Map", "Tile Map Tool", SW_EDITOR_ICON_NAME( "TileMap" ), SW_THEME_COLOR_KEY( "Asset", "TileMap" ), true,
+    SW_EDITOR_ASSET_TYPE( TileMap, TileMapData::kAssetType.getNameText(), 1000, "TileMap", "Tile Map", true, SW_EDITOR_ICON_NAME( "TileMap" ), SW_THEME_COLOR_KEY( "Asset", "TileMap" ), true,
                           true, kArrTileMapRule, nullptr, nullptr );
-    SW_EDITOR_ASSET_TYPE( TileSet, TileSetAsset::kAssetType.getNameText(), 1050, "TileSet", "Tile Sets", "Tile Set Editor", SW_EDITOR_ICON_NAME( "TileMap" ), SW_THEME_COLOR_KEY( "Asset", "TileMap" ), true,
+    SW_EDITOR_ASSET_TYPE( TileSet, TileSetAsset::kAssetType.getNameText(), 1050, "TileSet", "Tile Sets", true, SW_EDITOR_ICON_NAME( "TileMap" ), SW_THEME_COLOR_KEY( "Asset", "TileMap" ), true,
                           true, kArrTileSetRule, nullptr, &s_sheetActions );
-    SW_EDITOR_ASSET_TYPE( Sequence, SequenceAsset::kAssetType.getNameText(), 1100, "Sequence", "Seq", "Sequencer", SW_EDITOR_ICON_NAME( "Sequence" ), SW_THEME_COLOR_KEY( "Asset", "Sequence" ), true, true,
+    SW_EDITOR_ASSET_TYPE( Sequence, SequenceAsset::kAssetType.getNameText(), 1100, "Sequence", "Seq", true, SW_EDITOR_ICON_NAME( "Sequence" ), SW_THEME_COLOR_KEY( "Asset", "Sequence" ), true, true,
                           kArrSequenceRule, nullptr, nullptr );
-    SW_EDITOR_ASSET_TYPE( Skeleton, Skeleton::kAssetType.getNameText(), 1300, "Skeleton", "Skeletons", nullptr, SW_EDITOR_ICON_NAME( "Skeleton" ), SW_THEME_COLOR_KEY( "Asset", "Skeleton" ), true, true,
+    SW_EDITOR_ASSET_TYPE( Skeleton, Skeleton::kAssetType.getNameText(), 1300, "Skeleton", "Skeletons", false, SW_EDITOR_ICON_NAME( "Skeleton" ), SW_THEME_COLOR_KEY( "Asset", "Skeleton" ), true, true,
                           kArrSkeletonRule, nullptr, nullptr );
-    SW_EDITOR_ASSET_TYPE( AnimationClip, AnimationClip::kAssetType.getNameText(), 1400, "AnimationClip", "Clips", nullptr, SW_EDITOR_ICON_NAME( "AnimationClip" ), SW_THEME_COLOR_KEY( "Asset", "AnimationClip" ),
+    SW_EDITOR_ASSET_TYPE( AnimationClip, AnimationClip::kAssetType.getNameText(), 1400, "AnimationClip", "Clips", false, SW_EDITOR_ICON_NAME( "AnimationClip" ), SW_THEME_COLOR_KEY( "Asset", "AnimationClip" ),
                           true, true, kArrAnimationClipRule, nullptr, nullptr );
-    SW_EDITOR_ASSET_TYPE( AnimationSet, AnimationSet::kAssetType.getNameText(), 1450, "AnimationSet", "Clip Sets", nullptr, SW_EDITOR_ICON_NAME( "AnimationClip" ), SW_THEME_COLOR_KEY( "Asset", "AnimationClip" ),
+    SW_EDITOR_ASSET_TYPE( AnimationSet, AnimationSet::kAssetType.getNameText(), 1450, "AnimationSet", "Clip Sets", false, SW_EDITOR_ICON_NAME( "AnimationClip" ), SW_THEME_COLOR_KEY( "Asset", "AnimationClip" ),
                           true, true, kArrAnimationSetRule, nullptr, nullptr );
-    SW_EDITOR_ASSET_TYPE( SpriteLibrary, SpriteLibrary::kAssetType.getNameText(), 950, "SpriteLibrary", "Sprite Libraries", nullptr, SW_EDITOR_ICON_NAME( "Sprite" ), SW_THEME_COLOR_KEY( "Asset", "SpriteClip" ), true,
+    SW_EDITOR_ASSET_TYPE( SpriteLibrary, SpriteLibrary::kAssetType.getNameText(), 950, "SpriteLibrary", "Sprite Libraries", false, SW_EDITOR_ICON_NAME( "Sprite" ), SW_THEME_COLOR_KEY( "Asset", "SpriteClip" ), true,
                           true, kArrSpriteLibraryRule, nullptr, &s_sheetActions );
-    SW_EDITOR_ASSET_TYPE( Rig, RigAsset::kAssetType.getNameText(), 1500, "Rig", "Rigs", nullptr, SW_EDITOR_ICON_NAME( "Rig" ), SW_THEME_COLOR_KEY( "Asset", "Rig" ), true, true, kArrRigRule, nullptr, nullptr );
-    SW_EDITOR_ASSET_TYPE( Heightfield, HeightfieldAsset::kAssetType.getNameText(), 1600, "Heightfield", "Heightfields", nullptr, SW_EDITOR_ICON_NAME( "Heightfield" ), SW_THEME_COLOR_KEY( "Asset", "Heightfield" ), true, true, kArrHeightfieldRule, nullptr, nullptr );
-    SW_EDITOR_ASSET_TYPE( LayerWeights, LayerWeightsAsset::kAssetType.getNameText(), 1700, "LayerWeights", "Layer Weights", nullptr, SW_EDITOR_ICON_NAME( "Palette" ), SW_THEME_COLOR_KEY( "Asset", "LayerWeights" ), true, false, kArrLayerWeightsRule, nullptr, nullptr );
-    SW_EDITOR_ASSET_TYPE( Fracture, FractureAsset::kAssetType.getNameText(), 1800, "Fracture", "Fractures", nullptr, SW_EDITOR_ICON_NAME( "Fracture" ), SW_THEME_COLOR_KEY( "Asset", "Fracture" ), true, true,
+    SW_EDITOR_ASSET_TYPE( Rig, RigAsset::kAssetType.getNameText(), 1500, "Rig", "Rigs", false, SW_EDITOR_ICON_NAME( "Rig" ), SW_THEME_COLOR_KEY( "Asset", "Rig" ), true, true, kArrRigRule, nullptr, nullptr );
+    SW_EDITOR_ASSET_TYPE( Heightfield, HeightfieldAsset::kAssetType.getNameText(), 1600, "Heightfield", "Heightfields", false, SW_EDITOR_ICON_NAME( "Heightfield" ), SW_THEME_COLOR_KEY( "Asset", "Heightfield" ), true, true, kArrHeightfieldRule, nullptr, nullptr );
+    SW_EDITOR_ASSET_TYPE( LayerWeights, LayerWeightsAsset::kAssetType.getNameText(), 1700, "LayerWeights", "Layer Weights", false, SW_EDITOR_ICON_NAME( "Palette" ), SW_THEME_COLOR_KEY( "Asset", "LayerWeights" ), true, false, kArrLayerWeightsRule, nullptr, nullptr );
+    SW_EDITOR_ASSET_TYPE( Fracture, FractureAsset::kAssetType.getNameText(), 1800, "Fracture", "Fractures", false, SW_EDITOR_ICON_NAME( "Fracture" ), SW_THEME_COLOR_KEY( "Asset", "Fracture" ), true, true,
                           kArrFractureRule, nullptr, nullptr );
-    SW_EDITOR_ASSET_TYPE( MeshCollision, MeshCollisionAsset::kAssetType.getNameText(), 1810, "MeshCollision", "Mesh Collisions", nullptr, SW_EDITOR_ICON_NAME( "Fracture" ), SW_THEME_COLOR_KEY( "Asset", "Fracture" ), true, true,
+    SW_EDITOR_ASSET_TYPE( MeshCollision, MeshCollisionAsset::kAssetType.getNameText(), 1810, "MeshCollision", "Mesh Collisions", false, SW_EDITOR_ICON_NAME( "Fracture" ), SW_THEME_COLOR_KEY( "Asset", "Fracture" ), true, true,
                           kArrMeshCollisionRule, nullptr, nullptr );
-    SW_EDITOR_ASSET_TYPE( StrandGroom, StrandGroomAsset::kAssetType.getNameText(), BuiltinAssetTypeActionsInternal::kStrandGroomOrder, "StrandGroom", "Grooms", nullptr, SW_EDITOR_ICON_NAME( "Rig" ), SW_THEME_COLOR_KEY( "Asset", "Rig" ), true, true,
+    SW_EDITOR_ASSET_TYPE( StrandGroom, StrandGroomAsset::kAssetType.getNameText(), BuiltinAssetTypeActionsInternal::kStrandGroomOrder, "StrandGroom", "Grooms", false, SW_EDITOR_ICON_NAME( "Rig" ), SW_THEME_COLOR_KEY( "Asset", "Rig" ), true, true,
                           kArrStrandGroomRule, nullptr, nullptr );
-    SW_EDITOR_ASSET_TYPE( UIDocument, UIDocumentAsset::kAssetType.getNameText(), 1900, "UIDocument", "UI Documents", "UI Preview", SW_EDITOR_ICON_NAME( "Widget" ), SW_THEME_COLOR_KEY( "Asset", "UIDocument" ),
+    SW_EDITOR_ASSET_TYPE( UIDocument, UIDocumentAsset::kAssetType.getNameText(), 1900, "UIDocument", "UI Documents", true, SW_EDITOR_ICON_NAME( "Widget" ), SW_THEME_COLOR_KEY( "Asset", "UIDocument" ),
                           true, false, kArrUIDocumentRule, nullptr, nullptr );
     // Data 는 맨 뒤다 — 플러그인 종류는 그 앞(< 9000)에 둔다.
-    SW_EDITOR_ASSET_TYPE( Data, EditorAssetTypeIDs::kData, 9000, "Data", "Data", nullptr, SW_EDITOR_ICON_NAME( "Table" ), SW_THEME_COLOR_KEY( "Asset", "Data" ), false, false, kArrDataRule, nullptr, nullptr );
+    SW_EDITOR_ASSET_TYPE( Data, EditorAssetTypeIDs::kData, 9000, "Data", "Data", false, SW_EDITOR_ICON_NAME( "Table" ), SW_THEME_COLOR_KEY( "Asset", "Data" ), false, false, kArrDataRule, nullptr, nullptr );
 } // namespace sw::editor

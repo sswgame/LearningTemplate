@@ -20,6 +20,7 @@
 #include "Dev/Tools/Client/DebugHUD/DebugHUDSubsystem.h"
 #include "Dev/Tools/Console/Interface/DebugHUDRegistrySubsystem.h"
 
+#include "Editor/Base/Commands/EditorKeyBinding.h"
 #include "Editor/Base/Config/EditorPreferences.h"
 #include "Editor/Base/Config/EditorPreferencesStore.h"
 #include "Editor/Base/EditorSubsystem.h"
@@ -33,11 +34,13 @@
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/EditorDebugHUDViewModel.h"
+#include "Editor/Viewport/Model/EditorToolModeRegistration.h"
 #include "Editor/Viewport/Model/EditorViewportClientViewModel.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
 #include "Editor/Viewport/Model/EditorViewportRayPick.h"
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
+#include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
 
 #include "Engine/Platform/Input/RawInputEvent.h"
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -53,9 +56,6 @@ namespace sw::editor
         constexpr float32 kTopViewPitch            = 89.9f; ///< 바로 위(90°)는 위 방향이 무너진다
         constexpr float32 kSideViewYaw             = 90.0f;
         constexpr int32   kViewportGizmoMatrixSize = 16; ///< ImGuizmo 가 받는 4×4 행렬의 실수 수
-
-        /** @brief 오른쪽 단추를 누른 동안 켜는 비행 레이어입니다(`editor.input.xml`). */
-        constexpr string_view kFlyLayer = "Editor.Viewport.Fly";
 
         // 디버그 HUD 상자
         constexpr float32 kBoxCornerRadius = 6.0f;
@@ -89,6 +89,10 @@ namespace sw::editor
             return positiveValue - negativeValue;
         }
     } // namespace
+
+    // 선택 모드 — 변환 기즈모는 이 파일의 `draw` 가 그리므로 도구 함수가 없다.
+    SW_EDITOR_TOOL_MODE( EditorGizmoViewModel, "Select", "Selects objects and moves, rotates and scales them with the gizmo", 100, nullptr,
+                         EditorCommandInfo( "Viewport", SW_EDITOR_ICON_NAME( "Cursor" ) ).inScope( EditorKeyScope::panel( editorpanel::kSceneView ) ).withKey( Key::Digit1, ModifierKey::Shift ) );
 
     EditorViewportClient::EditorViewportClient()
         : _overlayBars{}
@@ -147,14 +151,15 @@ namespace sw::editor
         // 비행(오른쪽 단추를 누른 채 WASD)은 모드 레이어다 — 누른 동안만 켜서 같은 W 가 기즈모 모드(패널 레이어)와 겹치지 않는다(우선순위가 높고 아래를 막는다).
         const bool bAlt    = pointer.hasModifier( ModifierKey::Alt );
         const bool bFlying = ( bWindowHovered || bWindowFocused ) && bAlt == false && pointer.isDown( MouseButton::Right );
-        EditorInputGUI::setModeLayerEnabled( kFlyLayer, bFlying );
+        EditorInputGUI::setScopeEnabled( EditorKeyScope::viewportFlight(), bFlying );
+        EditorInputGUI::setToolMode( EditorSubsystem::getInEditorScope<EditorViewportToolSubsystem>().getActiveModeID() );
         if ( bWindowHovered || bWindowFocused )
         {
             _camera.applyBookmarkRequest( _overlayBars._requestedBookmarkSlot );
 
             // 키는 `Editor.Panel.scene_view` 레이어의 액션이다(씬 뷰가 포커스이고 글을 치는 중이 아닐 때만 발화한다).
             // 1 ~ 9 는 북마크로 가고 Ctrl+1 ~ 9 는 지금 시점을 저장한다(viewport.bookmarkN · viewport.setBookmarkN).
-            // 수정 키는 정확히 맞아야 발화하므로 Shift · Alt 를 누른 숫자는 어느 쪽도 아니다.
+            // 수정 키는 정확히 맞아야 발화하므로 Shift · Alt 를 누른 숫자는 어느 쪽도 아니다 — Shift+숫자는 도구 모드, Alt+숫자는 그 모드의 하위 도구다.
             for ( uint32 slot = 0; slot < editorinput::kViewportBookmarkCount; ++slot )
             {
                 if ( EditorInputGUI::wasActionTriggered( EditorShortcutMap::getViewportSetBookmarkAction( slot ) ) )
@@ -347,8 +352,8 @@ namespace sw::editor
             {
                 SW_EDITOR_PROFILE_SCOPE( "GT.Editor.sceneView.gizmo" );
                 EditorViewportClientViewModel::flushSceneTransforms();
-                // 모양 손잡이나 확장 도구(EditorViewportMouseCapture) 위에서는 기즈모가 마우스를 양보한다 — 손잡이는 기즈모 축 위에 놓인다.
-                const bool bGizmoYields = tools.getMouseCapture().isCaptured();
+                // 변환 기즈모는 선택 모드의 도구다. 그 모드에서도 모양 손잡이나 확장 도구(EditorViewportMouseCapture) 위에서는 마우스를 양보한다 — 손잡이는 기즈모 축 위에 놓인다.
+                const bool bGizmoYields = tools.isModeActive( EditorGizmoViewModel::kModeID ) == false || tools.getMouseCapture().isCaptured();
                 if ( bGizmoYields == false )
                 {
                     // 모으기(Model) → 기즈모(View, 스냅샷만 읽고 명령을 낸다) → 적용 · 되돌리기(Model). 메인 뷰포트는 메인 선택이다.
@@ -381,6 +386,10 @@ namespace sw::editor
             _assetPlacement.process( pCanvasDrawList, canvasPosition, canvasSize, viewProj, _overlayBars );
             pCanvasDrawList->PopClipRect();
         }
+
+        // 모드는 도구 · 기즈모를 모두 그린 뒤, 끄는 중이 아닐 때 바꾼다 — 단추를 놓은 프레임의 놓기 명령(되돌리기 하나)이 사라지지 않는다.
+        if ( EditorInputGUI::getPointerState().isDown( MouseButton::Left ) == false )
+            EditorSubsystem::getInEditorScope<EditorViewportToolSubsystem>().applyRequestedMode();
     }
 
     void EditorViewportClient::processContextMenu( const EditorViewportPickInput& pickInput, bool bCanvasHovered )

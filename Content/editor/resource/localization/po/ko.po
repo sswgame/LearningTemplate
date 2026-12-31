@@ -8,414 +8,393 @@ msgstr ""
 "X-Message-Format: ICU\n"
 "X-Generator: SWEngine LocalizationTools\n"
 
-#. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
-msgctxt "A command used by self-tests and scenarios - writes one log line"
-msgid "A command used by self-tests and scenarios - writes one log line"
-msgstr "자체 테스트과 시나리오가 쓰는 커맨드 — 로그 한 줄을 남깁니다"
-
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Ability Catalog"
-msgid "Ability Catalog"
-msgstr "어빌리티 카탈로그"
-
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Ability Debugger"
-msgid "Ability Debugger"
-msgstr "어빌리티 디버거"
-
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Level/Scene/HierarchyPanel.cpp
 msgctxt "Add Component"
 msgid "Add Component"
 msgstr "컴포넌트 추가"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Add the copied component to the selected object"
-msgid "Add the copied component to the selected object"
+#. Context: Editor command tooltip
+#: Source/Editor/Panels/Level/Scene/HierarchyPanel.cpp
+msgctxt "Adds a component picked from the list to this object"
+msgid "Adds a component picked from the list to this object"
+msgstr "목록에서 고른 컴포넌트를 이 오브젝트에 더합니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+msgctxt "Adds the copied component to the object that owns this component"
+msgid "Adds the copied component to the object that owns this component"
+msgstr "이 컴포넌트를 가진 오브젝트에 복사한 컴포넌트를 더합니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
+msgctxt "Adds the copied component to the selected object"
+msgid "Adds the copied component to the selected object"
 msgstr "복사한 컴포넌트를 선택한 오브젝트에 더합니다"
 
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
+msgctxt "Advances the game by exactly one frame and pauses it"
+msgid "Advances the game by exactly one frame and pauses it"
+msgstr "게임을 정확히 한 프레임 진행하고 멈춥니다"
+
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Align X (Center)"
 msgid "Align X (Center)"
 msgstr "X 정렬(가운데)"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Align Y (Center)"
 msgid "Align Y (Center)"
 msgstr "Y 정렬(가운데)"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Align Z (Center)"
 msgid "Align Z (Center)"
 msgstr "Z 정렬(가운데)"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Align selected objects on X"
-msgid "Align selected objects on X"
-msgstr "선택한 오브젝트를 X 로 정렬합니다"
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
+msgctxt "Aligns the centers of the selected objects on the X axis"
+msgid "Aligns the centers of the selected objects on the X axis"
+msgstr "선택한 오브젝트의 중심을 X 축에 맞춥니다"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Align selected objects on Y"
-msgid "Align selected objects on Y"
-msgstr "선택한 오브젝트를 Y 로 정렬합니다"
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
+msgctxt "Aligns the centers of the selected objects on the Y axis"
+msgid "Aligns the centers of the selected objects on the Y axis"
+msgstr "선택한 오브젝트의 중심을 Y 축에 맞춥니다"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Align selected objects on Z"
-msgid "Align selected objects on Z"
-msgstr "선택한 오브젝트를 Z 로 정렬합니다"
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
+msgctxt "Aligns the centers of the selected objects on the Z axis"
+msgid "Aligns the centers of the selected objects on the Z axis"
+msgstr "선택한 오브젝트의 중심을 Z 축에 맞춥니다"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "Animation Graph"
 msgid "Animation Graph"
 msgstr "애니메이션 그래프"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/Animation/AnimationRewindPanel.cpp
 msgctxt "Animation Rewind"
 msgid "Animation Rewind"
 msgstr "애니메이션 되감기"
 
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
+msgctxt "Applies a .preset.xml file to the selected component"
+msgid "Applies a .preset.xml file to the selected component"
+msgstr "선택한 컴포넌트에 .preset.xml 파일을 적용합니다"
+
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Apply Overrides"
 msgid "Apply Overrides"
 msgstr "덮어쓴 값 적용"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Apply a .preset.xml to the selected component"
-msgid "Apply a .preset.xml to the selected component"
-msgstr "선택한 컴포넌트에 .preset.xml 을 적용합니다"
-
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Area Graph Editor"
-msgid "Area Graph Editor"
-msgstr "지역 그래프 편집기"
-
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
-#: editor/panels/editor.panels.xml
+#: Source/Editor/Panels/Asset/Audio/AudioEventBrowserPanel.cpp
 msgctxt "Audio Events"
 msgid "Audio Events"
 msgstr "오디오 이벤트"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
-#: editor/panels/editor.panels.xml
+#: Source/Editor/Panels/Asset/Audio/AudioGraphPanel.cpp
 msgctxt "Audio Graph"
 msgid "Audio Graph"
 msgstr "오디오 그래프"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
-#: editor/panels/editor.panels.xml
+#: Source/Editor/Panels/Asset/Audio/AudioMixerPanel.cpp
 msgctxt "Audio Mixer"
 msgid "Audio Mixer"
 msgstr "오디오 믹서"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorLightProbeBakeSubsystem.cpp
 msgctxt "Bake Light Probes"
 msgid "Bake Light Probes"
 msgstr "라이트 프로브 굽기"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorNavigationBakeCommands.cpp
 msgctxt "Bake Navigation"
 msgid "Bake Navigation"
 msgstr "내비게이션 굽기"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorReflectionProbeBakeSubsystem.cpp
 msgctxt "Bake Reflection Probes"
 msgid "Bake Reflection Probes"
 msgstr "반사 프로브 굽기"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Bake the navmesh of the active scene"
-msgid "Bake the navmesh of the active scene"
-msgstr "활성 씬의 내비메시를 굽습니다"
-
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Bake the selected (or every) light probe volume of the active scene"
-msgid "Bake the selected (or every) light probe volume of the active scene"
-msgstr "활성 씬의 선택한(없으면 모든) 라이트 프로브 볼륨을 굽습니다"
-
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorLightProbeBakeSubsystem.cpp
 msgctxt "Bakes indirect light for the selected (or every) light probe volume (.probes next to the scene)"
 msgid "Bakes indirect light for the selected (or every) light probe volume (.probes next to the scene)"
 msgstr "선택한(없으면 모든) 라이트 프로브 볼륨의 간접광을 베이크합니다(씬 옆 .probes)"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Behavior Tree"
-msgid "Behavior Tree"
-msgstr "비헤이비어 트리"
-
-#. Context: EditorCommandInfo._label
-#: editor/commands/editor.commands.xml
+#. Context: Editor command name
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
 msgctxt "Browse to Asset"
 msgid "Browse to Asset"
 msgstr "에셋 위치로 이동"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp
+msgctxt "Browses, imports and organizes the content files"
+msgid "Browses, imports and organizes the content files"
+msgstr "콘텐츠 파일을 찾아보고 가져오고 정리합니다"
+
+#. Context: Editor panel name
+#: Source/Editor/Panels/Session/BugReport/BugReportPanel.cpp
 msgctxt "Bug Report"
 msgid "Bug Report"
 msgstr "버그 보고"
 
-#. Context: EditorMenuText._label
-#: editor/commands/editor.commands.xml
-msgctxt "Build"
-msgid "Build"
-msgstr "빌드"
-
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Build the engine and every module"
-msgid "Build the engine and every module"
-msgstr "엔진과 모든 모듈을 빌드합니다"
-
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Builds the engine and every game and editor module"
 msgid "Builds the engine and every game and editor module"
 msgstr "엔진 및 모든 게임/에디터 모듈을 전체 빌드합니다"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Camera Presets"
-msgid "Camera Presets"
-msgstr "카메라 프리셋"
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Session/Packaging/PackagingPanel.cpp
+msgctxt "Builds the shipping package of the game and shows its progress"
+msgid "Builds the shipping package of the game and shows its progress"
+msgstr "게임의 배포 패키지를 만들고 진행을 보여 줍니다"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Cancel Build"
 msgid "Cancel Build"
 msgstr "빌드 취소"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Cancel the running compile"
-msgid "Cancel the running compile"
-msgstr "진행 중인 컴파일을 취소합니다"
-
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Cancels the compile in progress"
 msgid "Cancels the compile in progress"
 msgstr "현재 진행 중인 컴파일 작업을 취소합니다"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Capture the next frame with RenderDoc"
-msgid "Capture the next frame with RenderDoc"
-msgstr "다음 프레임을 RenderDoc 으로 캡처합니다"
-
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Capture the selected (or every) reflection probe of the active scene on the GPU"
-msgid "Capture the selected (or every) reflection probe of the active scene on the GPU"
-msgstr "활성 씬의 선택한(없으면 모든) 반사 프로브를 GPU 로 찍습니다"
-
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Captures the next frame with RenderDoc (RenderDoc/)"
 msgid "Captures the next frame with RenderDoc (RenderDoc/)"
 msgstr "다음 프레임을 RenderDoc 으로 캡처합니다(RenderDoc/)"
 
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorReflectionProbeBakeSubsystem.cpp
 msgctxt "Captures the selected (or every) reflection probe on the GPU (.reflprobe next to the scene)"
 msgid "Captures the selected (or every) reflection probe on the GPU (.reflprobe next to the scene)"
 msgstr "선택한(없으면 모든) 반사 프로브를 GPU 로 찍어 굽습니다(씬 옆 .reflprobe)"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/Catalog/CatalogPanel.cpp
 msgctxt "Catalog Editor"
 msgid "Catalog Editor"
 msgstr "카탈로그 편집기"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Session/SourceControl/SourceControlChangesPanel.cpp
 msgctxt "Changes"
 msgid "Changes"
 msgstr "변경 사항"
 
 #. Context: Editor command name
-#: editor/commands/character_editor.commands.xml
-#: editor/panels/editor.panels.xml
-msgctxt "Character Editor"
-msgid "Character Editor"
-msgstr "캐릭터 편집기"
-
-#. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
 msgctxt "Check Out (Lock)"
 msgid "Check Out (Lock)"
 msgstr "체크아웃(잠금)"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/Animation/AnimationClipPreviewPanel.cpp
 msgctxt "Clip Preview"
 msgid "Clip Preview"
 msgstr "클립 미리보기"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Close the editor after unsaved-change confirmation"
-msgid "Close the editor after unsaved-change confirmation"
-msgstr "저장하지 않은 변경을 확인한 뒤 에디터를 닫습니다"
-
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Collect a bug report folder"
-msgid "Collect a bug report folder"
-msgstr "버그 보고 폴더를 모읍니다"
-
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Diagnostics/EditorBugReportCommands.cpp
 msgctxt "Collects a screenshot, logs, a scene copy, the camera spot and a repro command into BugReports/<time>/ (bugreport.goto returns to that spot)"
 msgid "Collects a screenshot, logs, a scene copy, the camera spot and a repro command into BugReports/<time>/ (bugreport.goto returns to that spot)"
 msgstr "스크린샷 · 로그 · 씬 사본 · 카메라 자리 · 재현 명령을 BugReports/<시각>/ 에 모읍니다(bugreport.goto 로 그 자리에 돌아간다)"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/Physics/CollisionResponsePanel.cpp
 msgctxt "Collision Responses"
 msgid "Collision Responses"
 msgstr "충돌 응답"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Command Palette"
-msgid "Command Palette"
-msgstr "명령 팔레트"
-
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Command Palette..."
 msgid "Command Palette..."
 msgstr "명령 팔레트..."
 
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Level/Scene/PrefabOverridesPanel.cpp
+msgctxt "Compares a prefab instance with its prefab and applies or reverts the differences"
+msgid "Compares a prefab instance with its prefab and applies or reverts the differences"
+msgstr "프리팹 인스턴스를 원본 프리팹과 견주어 다른 점을 적용하거나 되돌립니다"
+
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Compile All Modules"
 msgid "Compile All Modules"
 msgstr "모든 모듈 컴파일"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Compile Editor (EditorModule)"
 msgid "Compile Editor (EditorModule)"
 msgstr "에디터 컴파일(EditorModule)"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Compile Game (SWGame)"
 msgid "Compile Game (SWGame)"
 msgstr "게임 컴파일(SWGame)"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Conquest Map Editor"
-msgid "Conquest Map Editor"
-msgstr "정복 맵 편집기"
-
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.cpp
 msgctxt "Content Browser"
 msgid "Content Browser"
 msgstr "콘텐츠 브라우저"
 
+#. Context: Editor command tooltip
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
+msgctxt "Copies the asset path below the content folder to the clipboard"
+msgid "Copies the asset path below the content folder to the clipboard"
+msgstr "콘텐츠 폴더 아래의 에셋 경로를 클립보드에 복사합니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
+msgctxt "Copies the full disk path of this asset to the clipboard"
+msgid "Copies the full disk path of this asset to the clipboard"
+msgstr "이 에셋의 전체 디스크 경로를 클립보드에 복사합니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+msgctxt "Copies the selected objects to the clipboard"
+msgid "Copies the selected objects to the clipboard"
+msgstr "선택한 오브젝트를 클립보드에 복사합니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+msgctxt "Copies the selected objects with their children and selects the copies"
+msgid "Copies the selected objects with their children and selects the copies"
+msgstr "선택한 오브젝트를 자식까지 복제하고 사본을 선택합니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+msgctxt "Copies this component and its values to the clipboard"
+msgid "Copies this component and its values to the clipboard"
+msgstr "이 컴포넌트를 값까지 클립보드에 복사합니다"
+
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
 msgctxt "Copy"
 msgid "Copy"
 msgstr "복사"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
 msgctxt "Copy Absolute Path"
 msgid "Copy Absolute Path"
 msgstr "절대 경로 복사"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
 msgctxt "Copy Component"
 msgid "Copy Component"
 msgstr "컴포넌트 복사"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
 msgctxt "Copy Relative Path"
 msgid "Copy Relative Path"
 msgstr "상대 경로 복사"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
 msgctxt "Create Child GameObject"
 msgid "Create Child GameObject"
 msgstr "자식 GameObject 만들기"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
 msgctxt "Create Empty Here"
 msgid "Create Empty Here"
 msgstr "여기에 빈 오브젝트 만들기"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+#: Source/Editor/Panels/Level/Scene/Model/HierarchyViewModel.cpp
 msgctxt "Create Folder"
 msgid "Create Folder"
 msgstr "폴더 만들기"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
 msgctxt "Create Folder Inside"
 msgid "Create Folder Inside"
 msgstr "안에 폴더 만들기"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
 msgctxt "Create GameObject"
 msgid "Create GameObject"
 msgstr "GameObject 만들기"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Create an organizing folder under the selection"
-msgid "Create an organizing folder under the selection"
-msgstr "선택 아래에 정리용 폴더를 만듭니다"
-
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Creates a new empty scene"
 msgid "Creates a new empty scene"
 msgstr "새로운 빈 씬을 생성합니다"
 
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+msgctxt "Creates an empty object at the point that was clicked"
+msgid "Creates an empty object at the point that was clicked"
+msgstr "클릭한 자리에 빈 오브젝트를 만듭니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+msgctxt "Creates an empty object at the scene root"
+msgid "Creates an empty object at the scene root"
+msgstr "씬 최상위에 빈 오브젝트를 만듭니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+msgctxt "Creates an empty object under this object"
+msgid "Creates an empty object under this object"
+msgstr "이 오브젝트 아래에 빈 오브젝트를 만듭니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+msgctxt "Creates an organizing folder at the scene root"
+msgid "Creates an organizing folder at the scene root"
+msgstr "씬 최상위에 정리용 폴더를 만듭니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Panels/Level/Scene/Model/HierarchyViewModel.cpp
 msgctxt "Creates an organizing folder under the selected object (or the root)"
 msgid "Creates an organizing folder under the selected object (or the root)"
 msgstr "고른 오브젝트 아래(없으면 루트)에 정리용 폴더를 만듭니다"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor command tooltip
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+msgctxt "Creates an organizing folder under this object"
+msgid "Creates an organizing folder under this object"
+msgstr "이 오브젝트 아래에 정리용 폴더를 만듭니다"
+
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/Animation/SequenceDebuggerPanel.cpp
 msgctxt "Cutscene Debugger"
 msgid "Cutscene Debugger"
 msgstr "컷씬 디버거"
@@ -426,69 +405,81 @@ msgctxt "Data"
 msgid "Data"
 msgstr "데이터"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Level/Scene/DataLayersPanel.cpp
 msgctxt "Data Layers"
 msgid "Data Layers"
 msgstr "데이터 레이어"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/DataTable/DataTablePanel.cpp
 msgctxt "Data Table Editor"
 msgid "Data Table Editor"
 msgstr "데이터 테이블 편집기"
 
-#. Context: EditorPanelTitles._label
-#: editor/commands/editor.commands.xml
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Diagnostics/DebugStats/DebugStatsPanel.cpp
 msgctxt "Debug Stats"
 msgid "Debug Stats"
 msgstr "디버그 통계"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
 msgctxt "Delete"
 msgid "Delete"
 msgstr "삭제"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
 msgctxt "Delete..."
 msgid "Delete..."
 msgstr "삭제..."
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor command tooltip
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+msgctxt "Deletes the selected objects and their children"
+msgid "Deletes the selected objects and their children"
+msgstr "선택한 오브젝트를 자식까지 지웁니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
+msgctxt "Deletes this asset after asking for confirmation"
+msgid "Deletes this asset after asking for confirmation"
+msgstr "확인을 받은 뒤 이 에셋을 지웁니다"
+
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp
 msgctxt "Destruction Preview"
 msgid "Destruction Preview"
 msgstr "파괴 미리 보기"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/Dialogue/DialogueGraphPanel.cpp
 msgctxt "Dialogue Graph"
 msgid "Dialogue Graph"
 msgstr "대화 그래프"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Distribute X Evenly"
 msgid "Distribute X Evenly"
 msgstr "X 고르게 배치"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Distribute Y Evenly"
 msgid "Distribute Y Evenly"
 msgstr "Y 고르게 배치"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Distribute Z Evenly"
 msgid "Distribute Z Evenly"
 msgstr "Z 고르게 배치"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
 msgctxt "Duplicate"
 msgid "Duplicate"
 msgstr "복제"
@@ -595,7 +586,6 @@ msgid "Package"
 msgstr "패키지"
 
 #: Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 msgctxt "EdButton.Pause"
 msgid "Pause"
 msgstr "일시 정지"
@@ -670,13 +660,7 @@ msgctxt "EdButton.SaveSearch"
 msgid "Save Search"
 msgstr "검색 저장"
 
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
-msgctxt "EdButton.Simulate"
-msgid "Simulate"
-msgstr "시뮬레이트"
-
 #: Source/Editor/Panels/Session/Multiplayer/MultiplayerSessionTab.cpp
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 msgctxt "EdButton.Step"
 msgid "Step"
 msgstr "한 프레임"
@@ -1379,16 +1363,6 @@ msgctxt "EdCommon.NotifyPlayNewWindowUnsaved"
 msgid "Unsaved scene edits are not in the new window"
 msgstr "저장하지 않은 씬 편집은 새 창에 없습니다"
 
-#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
-msgctxt "EdCommon.NotifyPlayTitle"
-msgid "Play"
-msgstr "플레이"
-
-#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
-msgctxt "EdCommon.NotifyPlayUnsaved"
-msgid "The scene has unsaved changes. Use Play on the toolbar to confirm."
-msgstr "씬에 저장하지 않은 변경이 있습니다. 툴바의 Play 로 확인하십시오."
-
 #: Source/Editor/Panels/Asset/Prefab/Model/PrefabEditorViewModel.cpp
 msgctxt "EdCommon.NotifyPrefabIsolated"
 msgid "Opened the prefab in the Prefab Window"
@@ -1502,11 +1476,6 @@ msgid "Show or hide the scene view overlay bars, or put them back where they sta
 msgstr "씬 뷰의 오버레이 바를 보이거나 숨기고, 처음 자리로 되돌립니다"
 
 #: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
-msgctxt "EdCommon.PlayPause"
-msgid "Pause the game."
-msgstr "게임 실행을 일시 정지합니다"
-
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 msgctxt "EdCommon.PlayPaused"
 msgid "The game is paused."
 msgstr "게임 일시 정지됨"
@@ -1515,11 +1484,6 @@ msgstr "게임 일시 정지됨"
 msgctxt "EdCommon.PlayRunning"
 msgid "The game is running. The game view draws the game camera, and the scene view lets you look around with the editor camera."
 msgstr "현재 게임 실행 중 — 게임 뷰가 게임 카메라를 그리고, 씬 뷰는 에디터 카메라로 둘러볼 수 있습니다"
-
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
-msgctxt "EdCommon.PlayStart"
-msgid "Start play mode (enables game view input and player control)."
-msgstr "게임 플레이 모드를 시작합니다 (게임 뷰 입력 및 플레이어 컨트롤 활성화)"
 
 #: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 msgctxt "EdCommon.PlayStartAtCamera"
@@ -1540,16 +1504,6 @@ msgstr "'Step N' 이 진행할 프레임 수"
 msgctxt "EdCommon.PlayStepFrames"
 msgid "Advance by the number of frames in the box on the left, then pause."
 msgstr "왼쪽 칸의 프레임 수만큼 진행한 뒤 일시 정지합니다"
-
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
-msgctxt "EdCommon.PlayStepOnce"
-msgid "Advance the game by exactly one frame."
-msgstr "게임을 정확히 1프레임 전진시킵니다"
-
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
-msgctxt "EdCommon.PlayStop"
-msgid "Stop the game and restore the scene to its state before Play."
-msgstr "게임을 중지하고 초기 씬 상태로 복원합니다"
 
 #: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
 msgctxt "EdCommon.PlayTimeScale"
@@ -1754,11 +1708,6 @@ msgstr "노드 검색..."
 msgctxt "EdCommon.SimulateRunning"
 msgid "Only the world is ticking: no game module update and no game input."
 msgstr "월드만 도는 중 — 게임 모듈 업데이트 · 게임 입력 없음"
-
-#: Source/Editor/Shell/GUI/EditorPlayToolbar.cpp
-msgctxt "EdCommon.SimulateStart"
-msgid "Start simulate mode (ticks the scene only: no game module update and no game input)."
-msgstr "시뮬레이션 모드를 시작합니다 (씬만 틱 — 게임 모듈 업데이트 · 게임 입력 없음)"
 
 #: Source/Editor/Viewport/EditorViewportOverlays.cpp
 msgctxt "EdCommon.SurfaceSnap"
@@ -5593,16 +5542,6 @@ msgctxt "EdVisualizer.PropertyShapesTip"
 msgid "Shows the shapes that component properties declare (light radius and cone, volumes, directions) on the selected objects, with handles that edit the values"
 msgstr "선택한 오브젝트의 컴포넌트 프로퍼티가 선언한 모양(빛 반경 · 원뿔, 볼륨, 방향)을 표시하고 손잡이로 값을 고칩니다"
 
-#: Source/Editor/Viewport/RigTargetGizmoVisualizer.cpp
-msgctxt "EdVisualizer.RigTargetGizmoLabel"
-msgid "Rig Target"
-msgstr "리그 대상"
-
-#: Source/Editor/Viewport/RigTargetGizmoVisualizer.cpp
-msgctxt "EdVisualizer.RigTargetGizmoTip"
-msgid "Gizmo on the rig target picked in the Rig Debug window; releasing a drag writes the target offset into the rig asset"
-msgstr "리그 디버그 창에서 고른 리그 대상의 기즈모입니다. 끌기를 놓으면 대상 오프셋을 리그 에셋에 씁니다"
-
 #: Source/Editor/Viewport/Model/Visualizer/SkeletonVisualizer.cpp
 msgctxt "EdVisualizer.SelectedOnlyLabel"
 msgid "Selected"
@@ -5632,16 +5571,6 @@ msgstr "본"
 msgctxt "EdVisualizer.SkeletonTip"
 msgid "Shows the bones and sockets of skeletal units in their current pose"
 msgstr "스켈레탈 유닛의 본과 소켓을 지금 포즈로 표시합니다"
-
-#: Source/Editor/Viewport/TerrainBrushTool.cpp
-msgctxt "EdVisualizer.TerrainBrushLabel"
-msgid "Terrain"
-msgstr "지형"
-
-#: Source/Editor/Viewport/TerrainBrushTool.cpp
-msgctxt "EdVisualizer.TerrainBrushTip"
-msgid "Terrain tool: drag on the terrain to sculpt or paint layers (brush settings window, Ctrl+Z undoes one drag)"
-msgstr "지형 도구: 지형 위를 끌어 깎거나 레이어를 칠합니다(브러시 설정 창, Ctrl+Z 는 한 번의 끌기를 되돌린다)"
 
 #: Source/Editor/Panels/Session/Multiplayer/MultiplayerSessionTab.cpp
 msgctxt "EdWidget.AllProcesses"
@@ -5901,12 +5830,6 @@ msgstr "가중치"
 msgctxt "EdWidget.WeightParam"
 msgid "Weight Param"
 msgstr "가중치 매개변수"
-
-#. Context: EditorMenuText._label
-#: editor/commands/editor.commands.xml
-msgctxt "Edit"
-msgid "Edit"
-msgstr "편집"
 
 #: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
 msgctxt "EditorAnimationGraph.AddBoneMaskTip"
@@ -10382,6 +10305,11 @@ msgid "Press a key combo (Esc cancels, Backspace clears)"
 msgstr "키 조합을 누르세요 (Esc 취소, Backspace 지우기)"
 
 #: Source/Editor/Panels/Config/Preferences/ShortcutsPanel.cpp
+msgctxt "EditorSettings.ReplaceNeedsShortcut"
+msgid "This action has no shortcut to give in exchange - change the other one first"
+msgstr "이 동작에는 맞바꿀 단축키가 없습니다. 상대 단축키를 먼저 바꾸세요"
+
+#: Source/Editor/Panels/Config/Preferences/ShortcutsPanel.cpp
 msgctxt "EditorSettings.ReplaceShortcut"
 msgid "Give this combo to the selected command and remove it from the other command"
 msgstr "이 조합을 고른 명령에 주고 다른 명령에서는 지웁니다"
@@ -11461,11 +11389,131 @@ msgctxt "EditorVolumetricFog.ViewTransmittance"
 msgid "Transmittance slice"
 msgstr "투과율 단면"
 
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/DataTable/DataTablePanel.cpp
+msgctxt "Edits a data file as a table of rows and columns"
+msgid "Edits a data file as a table of rows and columns"
+msgstr "데이터 파일을 행과 열의 표로 편집합니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/Prefab/PrefabEditorPanel.cpp
+msgctxt "Edits a prefab on its own without placing it in the scene"
+msgid "Edits a prefab on its own without placing it in the scene"
+msgstr "프리팹을 씬에 놓지 않고 따로 편집합니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/Animation/AnimationGraphPanel.cpp
+msgctxt "Edits animation states, transitions and blend trees on a node canvas"
+msgid "Edits animation states, transitions and blend trees on a node canvas"
+msgstr "애니메이션 상태 · 전이 · 블렌드 트리를 노드 캔버스에서 편집합니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp
+msgctxt "Edits cutscene tracks and keys on a timeline"
+msgid "Edits cutscene tracks and keys on a timeline"
+msgstr "컷씬의 트랙과 키를 타임라인에서 편집합니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/Dialogue/DialogueGraphPanel.cpp
+msgctxt "Edits dialogue lines, choices and branches on a node canvas"
+msgid "Edits dialogue lines, choices and branches on a node canvas"
+msgstr "대사 · 선택지 · 분기를 노드 캔버스에서 편집합니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/Animation/FacialPanel.cpp
+msgctxt "Edits facial expressions and the controls that drive them"
+msgid "Edits facial expressions and the controls that drive them"
+msgstr "얼굴 표정과 그것을 움직이는 컨트롤을 편집합니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
+msgctxt "Edits input actions and the keys, buttons and gestures bound to them"
+msgid "Edits input actions and the keys, buttons and gestures bound to them"
+msgstr "입력 액션과 거기에 건 키 · 버튼 · 제스처를 편집합니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/Physics/RagdollPreviewPanel.cpp
+msgctxt "Edits ragdoll bodies and joints and simulates them"
+msgid "Edits ragdoll bodies and joints and simulates them"
+msgstr "래그돌의 바디와 조인트를 편집하고 시뮬레이션합니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
+msgctxt "Edits the components and properties of the selection"
+msgid "Edits the components and properties of the selection"
+msgstr "선택한 것의 컴포넌트와 속성을 편집합니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/LensFlare/LensFlarePanel.cpp
+msgctxt "Edits the elements of a lens flare and previews them"
+msgid "Edits the elements of a lens flare and previews them"
+msgstr "렌즈 플레어의 요소를 편집하고 미리 봅니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/VFX/VFXPreviewPanel.cpp
+msgctxt "Edits the emitters of an effect and plays it"
+msgid "Edits the emitters of an effect and plays it"
+msgstr "이펙트의 이미터를 편집하고 재생합니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/Catalog/CatalogPanel.cpp
+msgctxt "Edits the entries of a data catalog as a list and a property grid"
+msgid "Edits the entries of a data catalog as a list and a property grid"
+msgstr "데이터 카탈로그의 항목을 목록과 속성 표로 편집합니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/Animation/SpriteClipPanel.cpp
+msgctxt "Edits the frames and timing of a sprite animation"
+msgid "Edits the frames and timing of a sprite animation"
+msgstr "스프라이트 애니메이션의 프레임과 시간을 편집합니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Panels/Level/Scene/Model/HierarchyViewModel.cpp
+msgctxt "Edits the name of this object in the hierarchy"
+msgid "Edits the name of this object in the hierarchy"
+msgstr "계층 창에서 이 오브젝트의 이름을 고칩니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Config/UserSettings/UserSettingsPanel.cpp
+msgctxt "Edits the options a player changes in the game (video, audio, input)"
+msgid "Edits the options a player changes in the game (video, audio, input)"
+msgstr "플레이어가 게임에서 바꾸는 옵션(화면 · 소리 · 입력)을 편집합니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/Material/MaterialPanel.cpp
+msgctxt "Edits the parameters of a material and previews them"
+msgid "Edits the parameters of a material and previews them"
+msgstr "머티리얼의 파라미터를 편집하고 미리 봅니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp
+msgctxt "Edits the tiles of a tile set, their collision and auto tiling rules"
+msgid "Edits the tiles of a tile set, their collision and auto tiling rules"
+msgstr "타일셋의 타일과 충돌 · 자동 타일 규칙을 편집합니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/Haptic/HapticEffectPanel.cpp
+msgctxt "Edits vibration curves and plays them on the controller"
+msgid "Edits vibration curves and plays them on the controller"
+msgstr "진동 곡선을 편집하고 컨트롤러로 재생합니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/Physics/CollisionResponsePanel.cpp
+msgctxt "Edits which collision channels block, overlap or ignore each other"
+msgid "Edits which collision channels block, overlap or ignore each other"
+msgstr "충돌 채널끼리 막을지 · 겹칠지 · 무시할지 편집합니다"
+
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Play/EditorPlayCommands.cpp
 msgctxt "Eject / Possess"
 msgid "Eject / Possess"
 msgstr "빠져나오기 / 조종"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
+msgctxt "Ends play mode and restores the scene to its state before Play"
+msgid "Ends play mode and restores the scene to its state before Play"
+msgstr "플레이를 끝내고 씬을 플레이 전 상태로 되돌립니다"
 
 #: Source/Editor/Panels/Asset/Animation/Model/BoneMaskHierarchy.h
 msgctxt "Enum.BoneMaskWeightSource.Bone"
@@ -11496,6 +11544,571 @@ msgstr "자유 비율"
 msgctxt "Enum.EditorGameViewAspect.Ratio16x9"
 msgid "16:9"
 msgstr "16:9"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ConsoleCopySelection"
+msgid "Copy Selected Log Lines"
+msgstr "선택한 로그 줄 복사"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ConsoleCopySelection.Tooltip"
+msgid "Copies the selected log lines to the clipboard"
+msgstr "선택한 로그 줄을 클립보드에 복사합니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ContentBrowserNavigateBack"
+msgid "Previous Folder"
+msgstr "이전 폴더"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ContentBrowserNavigateBack.Tooltip"
+msgid "Goes back to the folder shown before"
+msgstr "앞서 보던 폴더로 돌아갑니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ContentBrowserNavigateForward"
+msgid "Next Folder"
+msgstr "다음 폴더"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ContentBrowserNavigateForward.Tooltip"
+msgid "Goes forward to the folder shown after this one"
+msgstr "이 폴더 다음에 보던 폴더로 갑니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.HierarchySelectAll"
+msgid "Select All"
+msgstr "모두 선택"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.HierarchySelectAll.Tooltip"
+msgid "Selects every object shown in the hierarchy"
+msgstr "계층 창에 보이는 오브젝트를 모두 선택합니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.HierarchySelectNext"
+msgid "Select Next Row"
+msgstr "다음 줄 선택"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.HierarchySelectNext.Tooltip"
+msgid "Selects the object below in the hierarchy"
+msgstr "계층 창에서 아래쪽 오브젝트를 선택합니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.HierarchySelectPrevious"
+msgid "Select Previous Row"
+msgstr "이전 줄 선택"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.HierarchySelectPrevious.Tooltip"
+msgid "Selects the object above in the hierarchy"
+msgstr "계층 창에서 위쪽 오브젝트를 선택합니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.PropertyCopyValue"
+msgid "Copy Property Value"
+msgstr "속성 값 복사"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.PropertyCopyValue.Tooltip"
+msgid "Copies the value of the property under the mouse"
+msgstr "마우스 아래 속성의 값을 복사합니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.PropertyPasteValue"
+msgid "Paste Property Value"
+msgstr "속성 값 붙여넣기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.PropertyPasteValue.Tooltip"
+msgid "Pastes the copied value into the property under the mouse"
+msgstr "복사한 값을 마우스 아래 속성에 붙여 넣습니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.TileMapBrush"
+msgid "Brush Tool"
+msgstr "브러시 도구"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.TileMapBrush.Tooltip"
+msgid "Paints tiles one cell at a time"
+msgstr "타일을 한 칸씩 칠합니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.TileMapFill"
+msgid "Fill Tool"
+msgstr "채우기 도구"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.TileMapFill.Tooltip"
+msgid "Fills the connected area with tiles"
+msgstr "이어진 영역을 타일로 채웁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.TileMapLine"
+msgid "Line Tool"
+msgstr "선 도구"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.TileMapLine.Tooltip"
+msgid "Draws a straight line of tiles"
+msgstr "타일을 직선으로 칠합니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.TileMapPicker"
+msgid "Picker Tool"
+msgstr "스포이트 도구"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.TileMapPicker.Tooltip"
+msgid "Picks the tile under the mouse"
+msgstr "마우스 아래의 타일을 고릅니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.TileMapRect"
+msgid "Rectangle Tool"
+msgstr "사각형 도구"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.TileMapRect.Tooltip"
+msgid "Fills a dragged rectangle with tiles"
+msgstr "끌어서 정한 사각형을 타일로 채웁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewFrameHovered"
+msgid "Frame View Under Mouse"
+msgstr "마우스 아래 뷰 맞추기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewFrameHovered.Tooltip"
+msgid "Fits the curve or preview view under the mouse to its content"
+msgstr "마우스 아래의 커브나 미리보기 뷰를 내용에 맞춥니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportBookmark1"
+msgid "Go to Camera Bookmark 1"
+msgstr "카메라 책갈피 1 로 가기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportBookmark1.Tooltip"
+msgid "Moves the camera to bookmark 1"
+msgstr "카메라를 책갈피 1 로 옮깁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportBookmark2"
+msgid "Go to Camera Bookmark 2"
+msgstr "카메라 책갈피 2 로 가기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportBookmark2.Tooltip"
+msgid "Moves the camera to bookmark 2"
+msgstr "카메라를 책갈피 2 로 옮깁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportBookmark3"
+msgid "Go to Camera Bookmark 3"
+msgstr "카메라 책갈피 3 로 가기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportBookmark3.Tooltip"
+msgid "Moves the camera to bookmark 3"
+msgstr "카메라를 책갈피 3 로 옮깁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportBookmark4"
+msgid "Go to Camera Bookmark 4"
+msgstr "카메라 책갈피 4 로 가기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportBookmark4.Tooltip"
+msgid "Moves the camera to bookmark 4"
+msgstr "카메라를 책갈피 4 로 옮깁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportBookmark5"
+msgid "Go to Camera Bookmark 5"
+msgstr "카메라 책갈피 5 로 가기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportBookmark5.Tooltip"
+msgid "Moves the camera to bookmark 5"
+msgstr "카메라를 책갈피 5 로 옮깁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportBookmark6"
+msgid "Go to Camera Bookmark 6"
+msgstr "카메라 책갈피 6 로 가기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportBookmark6.Tooltip"
+msgid "Moves the camera to bookmark 6"
+msgstr "카메라를 책갈피 6 로 옮깁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportBookmark7"
+msgid "Go to Camera Bookmark 7"
+msgstr "카메라 책갈피 7 로 가기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportBookmark7.Tooltip"
+msgid "Moves the camera to bookmark 7"
+msgstr "카메라를 책갈피 7 로 옮깁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportBookmark8"
+msgid "Go to Camera Bookmark 8"
+msgstr "카메라 책갈피 8 로 가기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportBookmark8.Tooltip"
+msgid "Moves the camera to bookmark 8"
+msgstr "카메라를 책갈피 8 로 옮깁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportBookmark9"
+msgid "Go to Camera Bookmark 9"
+msgstr "카메라 책갈피 9 로 가기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportBookmark9.Tooltip"
+msgid "Moves the camera to bookmark 9"
+msgstr "카메라를 책갈피 9 로 옮깁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportFlyBack"
+msgid "Fly Back"
+msgstr "뒤로 날기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportFlyBack.Tooltip"
+msgid "Flies the camera backward"
+msgstr "카메라를 뒤로 옮깁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportFlyDown"
+msgid "Fly Down"
+msgstr "아래로 날기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportFlyDown.Tooltip"
+msgid "Flies the camera down"
+msgstr "카메라를 아래로 옮깁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportFlyForward"
+msgid "Fly Forward"
+msgstr "앞으로 날기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportFlyForward.Tooltip"
+msgid "Flies the camera forward"
+msgstr "카메라를 앞으로 옮깁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportFlyLeft"
+msgid "Fly Left"
+msgstr "왼쪽으로 날기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportFlyLeft.Tooltip"
+msgid "Flies the camera to the left"
+msgstr "카메라를 왼쪽으로 옮깁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportFlyRight"
+msgid "Fly Right"
+msgstr "오른쪽으로 날기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportFlyRight.Tooltip"
+msgid "Flies the camera to the right"
+msgstr "카메라를 오른쪽으로 옮깁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportFlyUp"
+msgid "Fly Up"
+msgstr "위로 날기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportFlyUp.Tooltip"
+msgid "Flies the camera up"
+msgstr "카메라를 위로 옮깁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportFrameSelected"
+msgid "Frame Selected"
+msgstr "선택 맞추기"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportFrameSelected.Tooltip"
+msgid "Moves the camera so the selection fills the view"
+msgstr "선택한 것이 뷰를 채우도록 카메라를 옮깁니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportGizmoCycle"
+msgid "Next Transform Tool"
+msgstr "다음 변환 도구"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportGizmoCycle.Tooltip"
+msgid "Switches the gizmo to the next of move, rotate and scale"
+msgstr "기즈모를 이동 · 회전 · 크기 차례로 바꿉니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportGizmoRotate"
+msgid "Rotate Tool"
+msgstr "회전 도구"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportGizmoRotate.Tooltip"
+msgid "Switches the gizmo to rotating the selection"
+msgstr "기즈모를 회전으로 바꿉니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportGizmoScale"
+msgid "Scale Tool"
+msgstr "크기 도구"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportGizmoScale.Tooltip"
+msgid "Switches the gizmo to scaling the selection"
+msgstr "기즈모를 크기 조절로 바꿉니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportGizmoTranslate"
+msgid "Move Tool"
+msgstr "이동 도구"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportGizmoTranslate.Tooltip"
+msgid "Switches the gizmo to moving the selection"
+msgstr "기즈모를 이동으로 바꿉니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportPlacementRotate"
+msgid "Rotate Dragged Asset"
+msgstr "끌고 있는 에셋 회전"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportPlacementRotate.Tooltip"
+msgid "Turns the asset being dragged into the scene view one step"
+msgstr "씬 뷰로 끌고 있는 에셋을 한 단계 돌립니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportPlacementRotateBack"
+msgid "Rotate Dragged Asset Back"
+msgstr "끌고 있는 에셋 반대로 회전"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportPlacementRotateBack.Tooltip"
+msgid "Turns the asset being dragged into the scene view one step the other way"
+msgstr "씬 뷰로 끌고 있는 에셋을 반대쪽으로 한 단계 돌립니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportRulerHold"
+msgid "Ruler (Hold)"
+msgstr "자(누르고 있기)"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportRulerHold.Tooltip"
+msgid "Measures the distance dragged while held"
+msgstr "누르고 있는 동안 끈 거리를 잽니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportSetBookmark1"
+msgid "Set Camera Bookmark 1"
+msgstr "카메라 책갈피 1 저장"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportSetBookmark1.Tooltip"
+msgid "Stores the camera spot as bookmark 1"
+msgstr "지금 카메라 자리를 책갈피 1 로 저장합니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportSetBookmark2"
+msgid "Set Camera Bookmark 2"
+msgstr "카메라 책갈피 2 저장"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportSetBookmark2.Tooltip"
+msgid "Stores the camera spot as bookmark 2"
+msgstr "지금 카메라 자리를 책갈피 2 로 저장합니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportSetBookmark3"
+msgid "Set Camera Bookmark 3"
+msgstr "카메라 책갈피 3 저장"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportSetBookmark3.Tooltip"
+msgid "Stores the camera spot as bookmark 3"
+msgstr "지금 카메라 자리를 책갈피 3 로 저장합니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportSetBookmark4"
+msgid "Set Camera Bookmark 4"
+msgstr "카메라 책갈피 4 저장"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportSetBookmark4.Tooltip"
+msgid "Stores the camera spot as bookmark 4"
+msgstr "지금 카메라 자리를 책갈피 4 로 저장합니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportSetBookmark5"
+msgid "Set Camera Bookmark 5"
+msgstr "카메라 책갈피 5 저장"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportSetBookmark5.Tooltip"
+msgid "Stores the camera spot as bookmark 5"
+msgstr "지금 카메라 자리를 책갈피 5 로 저장합니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportSetBookmark6"
+msgid "Set Camera Bookmark 6"
+msgstr "카메라 책갈피 6 저장"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportSetBookmark6.Tooltip"
+msgid "Stores the camera spot as bookmark 6"
+msgstr "지금 카메라 자리를 책갈피 6 로 저장합니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportSetBookmark7"
+msgid "Set Camera Bookmark 7"
+msgstr "카메라 책갈피 7 저장"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportSetBookmark7.Tooltip"
+msgid "Stores the camera spot as bookmark 7"
+msgstr "지금 카메라 자리를 책갈피 7 로 저장합니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportSetBookmark8"
+msgid "Set Camera Bookmark 8"
+msgstr "카메라 책갈피 8 저장"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportSetBookmark8.Tooltip"
+msgid "Stores the camera spot as bookmark 8"
+msgstr "지금 카메라 자리를 책갈피 8 로 저장합니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportSetBookmark9"
+msgid "Set Camera Bookmark 9"
+msgstr "카메라 책갈피 9 저장"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportSetBookmark9.Tooltip"
+msgid "Stores the camera spot as bookmark 9"
+msgstr "지금 카메라 자리를 책갈피 9 로 저장합니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportToggleMaximize"
+msgid "Maximize View"
+msgstr "뷰 최대화"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportToggleMaximize.Tooltip"
+msgid "Fills the window with the view, or puts the layout back"
+msgstr "뷰로 창을 채우거나 배치를 되돌립니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportToggleOrthographic"
+msgid "Perspective / Orthographic"
+msgstr "원근 / 직교"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportToggleOrthographic.Tooltip"
+msgid "Switches the view between perspective and orthographic"
+msgstr "뷰를 원근과 직교 사이에서 바꿉니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportViewFront"
+msgid "Front View"
+msgstr "앞쪽 뷰"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportViewFront.Tooltip"
+msgid "Looks at the scene from the front"
+msgstr "씬을 앞에서 봅니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportViewRight"
+msgid "Right View"
+msgstr "오른쪽 뷰"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportViewRight.Tooltip"
+msgid "Looks at the scene from the right"
+msgstr "씬을 오른쪽에서 봅니다"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportViewTop"
+msgid "Top View"
+msgstr "위쪽 뷰"
+
+#: Source/Editor/Shell/Input/Model/EditorInputAction.h
+msgctxt "Enum.EditorInputAction.ViewportViewTop.Tooltip"
+msgid "Looks at the scene from above"
+msgstr "씬을 위에서 봅니다"
+
+#: Source/Editor/Base/Commands/EditorKeyBinding.h
+msgctxt "Enum.EditorKeyScopeType.Global"
+msgid "Any Window"
+msgstr "모든 창"
+
+#: Source/Editor/Base/Commands/EditorKeyBinding.h
+msgctxt "Enum.EditorKeyScopeType.Mode"
+msgid "Scene View Mode"
+msgstr "씬 뷰 모드"
+
+#: Source/Editor/Base/Commands/EditorKeyBinding.h
+msgctxt "Enum.EditorKeyScopeType.Panel"
+msgid "Window"
+msgstr "창"
+
+#: Source/Editor/Base/Commands/EditorKeyBinding.h
+msgctxt "Enum.EditorKeyScopeType.ViewportFlight"
+msgid "Scene View (Right Mouse Held)"
+msgstr "씬 뷰(오른쪽 단추를 누른 동안)"
+
+#: Source/Editor/Base/Commands/EditorCommandInfo.h
+msgctxt "Enum.EditorMenuType.Build"
+msgid "Build"
+msgstr "빌드"
+
+#: Source/Editor/Base/Commands/EditorCommandInfo.h
+msgctxt "Enum.EditorMenuType.Edit"
+msgid "Edit"
+msgstr "편집"
+
+#: Source/Editor/Base/Commands/EditorCommandInfo.h
+msgctxt "Enum.EditorMenuType.File"
+msgid "File"
+msgstr "파일"
+
+#: Source/Editor/Base/Commands/EditorCommandInfo.h
+msgctxt "Enum.EditorMenuType.Help"
+msgid "Help"
+msgstr "도움말"
+
+#: Source/Editor/Base/Commands/EditorCommandInfo.h
+msgctxt "Enum.EditorMenuType.Play"
+msgid "Play"
+msgstr "플레이"
+
+#: Source/Editor/Base/Commands/EditorCommandInfo.h
+msgctxt "Enum.EditorMenuType.ViewportAlign"
+msgid "Align"
+msgstr "정렬"
+
+#: Source/Editor/Base/Commands/EditorCommandInfo.h
+msgctxt "Enum.EditorMenuType.Window"
+msgid "Window"
+msgstr "창"
 
 #: Source/Editor/Base/Workspace/NetPlay/EditorNetPlayParams.h
 msgctxt "Enum.EditorNetMode.DedicatedServer"
@@ -11546,6 +12159,66 @@ msgstr "보낸 바이트 / 초 (최근 1 초, 모든 연결)"
 msgctxt "Enum.EditorNetProfilerChannel.SentPacketsPerSecond"
 msgid "Sent packets per second"
 msgstr "보낸 패킷 / 초"
+
+#: Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h
+msgctxt "Enum.EditorPanelCategory.Animation"
+msgid "Animation"
+msgstr "애니메이션"
+
+#: Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h
+msgctxt "Enum.EditorPanelCategory.Audio"
+msgid "Audio and Haptics"
+msgstr "오디오와 진동"
+
+#: Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h
+msgctxt "Enum.EditorPanelCategory.Config"
+msgid "Settings"
+msgstr "설정"
+
+#: Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h
+msgctxt "Enum.EditorPanelCategory.Data"
+msgid "Data"
+msgstr "데이터"
+
+#: Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h
+msgctxt "Enum.EditorPanelCategory.Diagnostics"
+msgid "Diagnostics"
+msgstr "진단"
+
+#: Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h
+msgctxt "Enum.EditorPanelCategory.Gameplay"
+msgid "Gameplay"
+msgstr "게임플레이"
+
+#: Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h
+msgctxt "Enum.EditorPanelCategory.Level"
+msgid "Level"
+msgstr "레벨"
+
+#: Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h
+msgctxt "Enum.EditorPanelCategory.Online"
+msgid "Online"
+msgstr "온라인"
+
+#: Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h
+msgctxt "Enum.EditorPanelCategory.Physics"
+msgid "Physics"
+msgstr "물리"
+
+#: Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h
+msgctxt "Enum.EditorPanelCategory.Rendering"
+msgid "Rendering"
+msgstr "렌더링"
+
+#: Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h
+msgctxt "Enum.EditorPanelCategory.Session"
+msgid "Session"
+msgstr "세션"
+
+#: Source/Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h
+msgctxt "Enum.EditorPanelCategory.SpriteUI"
+msgid "2D and UI"
+msgstr "2D 와 UI"
 
 #: Source/Editor/Viewport/Model/EditorPlacementDrag.h
 msgctxt "Enum.EditorPlacementSurface.Bounds"
@@ -11667,6 +12340,86 @@ msgctxt "Enum.StreamingCellPreviewState.Unload"
 msgid "Unload"
 msgstr "내리기"
 
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.CutHole"
+msgid "Cut Hole"
+msgstr "구멍 내기"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.CutHole.Tooltip"
+msgid "Cuts a hole in the terrain, for caves and tunnels"
+msgstr "동굴이나 터널을 위해 지형에 구멍을 냅니다"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.EraseLayer"
+msgid "Erase Layer"
+msgstr "레이어 지우기"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.EraseLayer.Tooltip"
+msgid "Removes the picked surface layer and the foliage that follows it"
+msgstr "고른 표면 레이어와 그 레이어를 따르는 풀을 지웁니다"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.FillHole"
+msgid "Fill Hole"
+msgstr "구멍 메우기"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.FillHole.Tooltip"
+msgid "Closes the holes under the brush"
+msgstr "붓 아래의 구멍을 메웁니다"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.Flatten"
+msgid "Flatten"
+msgstr "평평하게"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.Flatten.Tooltip"
+msgid "Pulls the terrain to the height where the drag started"
+msgstr "끌기를 시작한 자리의 높이로 지형을 맞춥니다"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.Lower"
+msgid "Lower"
+msgstr "내리기"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.Lower.Tooltip"
+msgid "Lowers the terrain under the brush"
+msgstr "붓 아래의 지형을 내립니다"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.PaintLayer"
+msgid "Paint Layer"
+msgstr "레이어 칠하기"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.PaintLayer.Tooltip"
+msgid "Paints the picked surface layer and plants the foliage that follows it"
+msgstr "고른 표면 레이어를 칠하고 그 레이어를 따르는 풀을 심습니다"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.Raise"
+msgid "Raise"
+msgstr "올리기"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.Raise.Tooltip"
+msgid "Raises the terrain under the brush"
+msgstr "붓 아래의 지형을 올립니다"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.Smooth"
+msgid "Smooth"
+msgstr "부드럽게"
+
+#: Source/Editor/Viewport/Model/Gizmo/TerrainBrush.h
+msgctxt "Enum.TerrainBrushMode.Smooth.Tooltip"
+msgid "Evens out bumps under the brush"
+msgstr "붓 아래의 울퉁불퉁한 곳을 고르게 합니다"
+
 #: Source/Editor/Panels/Asset/UIPreview/Model/UIPreviewLogic.h
 msgctxt "Enum.UIPreviewAnchorPreset.BottomCenter"
 msgid "Bottom Center"
@@ -11727,590 +12480,484 @@ msgctxt "Enum.UIPreviewAnchorPreset.TopRight"
 msgid "Top Right"
 msgstr "오른쪽 위"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Evenly space selected objects on X"
-msgid "Evenly space selected objects on X"
-msgstr "선택한 오브젝트를 X 로 고르게 띄웁니다"
-
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Evenly space selected objects on Y"
-msgid "Evenly space selected objects on Y"
-msgstr "선택한 오브젝트를 Y 로 고르게 띄웁니다"
-
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Evenly space selected objects on Z"
-msgid "Evenly space selected objects on Z"
-msgstr "선택한 오브젝트를 Z 로 고르게 띄웁니다"
-
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Exit"
 msgid "Exit"
 msgstr "종료"
 
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Exits the editor"
 msgid "Exits the editor"
 msgstr "에디터를 종료합니다"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/Animation/FacialPanel.cpp
 msgctxt "Facial Rig"
 msgid "Facial Rig"
 msgstr "얼굴 리그"
 
-#. Context: EditorMenuText._label
-#: editor/commands/editor.commands.xml
-msgctxt "File"
-msgid "File"
-msgstr "파일"
-
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
 msgctxt "Find References"
 msgid "Find References"
 msgstr "참조 찾기"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Fuzzy-search assets, scenes and scripts"
-msgid "Fuzzy-search assets, scenes and scripts"
-msgstr "에셋 · 씬 · 스크립트를 퍼지 검색합니다"
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/Physics/DestructionPreviewPanel.cpp
+msgctxt "Fractures a mesh and shows its pieces, levels and connections"
+msgid "Fractures a mesh and shows its pieces, levels and connections"
+msgstr "메시를 부수고 조각 · 단계 · 연결을 보여 줍니다"
 
-#. Context: Editor command name
-#: editor/commands/online_admin.commands.xml
-#: editor/panels/editor.panels.xml
-msgctxt "GM Tool"
-msgid "GM Tool"
-msgstr "GM 도구"
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
+msgctxt "Freezes the running game on this frame"
+msgid "Freezes the running game on this frame"
+msgstr "도는 게임을 이 프레임에서 멈춥니다"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Level/Scene/GameViewPanel.cpp
 msgctxt "Game"
 msgid "Game"
 msgstr "게임"
 
-#. Context: Editor command name
-#: editor/commands/gameplay_tools.commands.xml
-#: editor/panels/editor.panels.xml
-msgctxt "Gimmick Graph"
-msgid "Gimmick Graph"
-msgstr "기믹 그래프"
-
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Config/GlobalVariables/GlobalVariablesPanel.cpp
 msgctxt "Global Variables"
 msgid "Global Variables"
 msgstr "전역 변수"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/Haptic/HapticEffectPanel.cpp
 msgctxt "Haptic Effect"
 msgid "Haptic Effect"
 msgstr "진동 효과"
 
-#. Context: EditorCommandInfo._tooltip
-#: editor/commands/editor.commands.xml
+#. Context: Editor command tooltip
+#: Source/Editor/Panels/Level/Scene/Model/HierarchyViewModel.cpp
 msgctxt "Hides everything but the selection; run again to restore"
 msgid "Hides everything but the selection; run again to restore"
 msgstr "선택한 것만 남기고 모두 숨깁니다. 다시 실행하면 되돌립니다"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Level/Scene/HierarchyPanel.cpp
 msgctxt "Hierarchy"
 msgid "Hierarchy"
 msgstr "계층"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Hierarchy / Skeleton View"
-msgid "Hierarchy / Skeleton View"
-msgstr "계층 / 스켈레톤 보기"
-
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Level/Scene/HistoryPanel.cpp
 msgctxt "History"
 msgid "History"
 msgstr "기록"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp
 msgctxt "Input Map Editor"
 msgid "Input Map Editor"
 msgstr "입력 맵 편집기"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
 msgctxt "Inspector"
 msgid "Inspector"
 msgstr "인스펙터"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Kart Item Table Editor"
-msgid "Kart Item Table Editor"
-msgstr "카트 아이템 표 편집기"
-
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Kart Track Editor"
-msgid "Kart Track Editor"
-msgstr "카트 트랙 편집기"
-
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Play/EditorPlayCommands.cpp
 msgctxt "Keep Simulation Changes"
 msgid "Keep Simulation Changes"
 msgstr "시뮬레이션 변경 유지"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Keep the selected objects' play state after Stop"
-msgid "Keep the selected objects' play state after Stop"
-msgstr "선택한 오브젝트의 플레이 상태를 멈춘 뒤에도 남깁니다"
-
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Play/EditorPlayCommands.cpp
 msgctxt "Keeps the current (play) state of the selected objects in the edit scene after Stop (one undo)"
 msgid "Keeps the current (play) state of the selected objects in the edit scene after Stop (one undo)"
 msgstr "고른 오브젝트의 지금(플레이 중) 상태를 Stop 뒤 편집 씬에 남깁니다(되돌리기 한 번)"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Config/Preferences/ShortcutsPanel.cpp
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Keyboard Shortcuts"
 msgid "Keyboard Shortcuts"
 msgstr "단축키"
 
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Play/EditorPlayCommands.cpp
 msgctxt "Launches the saved active scene without the editor in a new window (a separate process)"
 msgid "Launches the saved active scene without the editor in a new window (a separate process)"
 msgstr "저장된 활성 씬을 에디터 없이 새 창(별도 프로세스)으로 띄웁니다"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Leaderboard Editor"
-msgid "Leaderboard Editor"
-msgstr "순위표 편집기"
-
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Leave the player for the scene view while playing, or take it back"
-msgid "Leave the player for the scene view while playing, or take it back"
-msgstr "플레이 중 플레이어를 두고 씬 뷰로 나가거나 다시 조종합니다"
-
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/LensFlare/LensFlarePanel.cpp
 msgctxt "Lens Flare"
 msgid "Lens Flare"
 msgstr "렌즈 플레어"
 
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Config/Preferences/ShortcutsPanel.cpp
+msgctxt "Lists every editor command with its keys and changes the keys"
+msgid "Lists every editor command with its keys and changes the keys"
+msgstr "모든 에디터 명령을 키와 함께 보여 주고 키를 바꿉니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
+msgctxt "Lists every shortcut by the window it works in, and lets you change it"
+msgid "Lists every shortcut by the window it works in, and lets you change it"
+msgstr "모든 단축키를 쓰는 창별로 보여 주고, 바꿀 수 있게 합니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
+msgctxt "Lists the assets and scenes that use this asset"
+msgid "Lists the assets and scenes that use this asset"
+msgstr "이 에셋을 쓰는 에셋과 씬을 보여 줍니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
+msgctxt "Lists the assets that this asset uses"
+msgid "Lists the assets that this asset uses"
+msgstr "이 에셋이 쓰는 에셋을 보여 줍니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Session/Autosave/RecoveredScenePanel.cpp
+msgctxt "Lists the autosaved scenes and documents of a session that did not exit cleanly"
+msgid "Lists the autosaved scenes and documents of a session that did not exit cleanly"
+msgstr "비정상 종료한 세션의 자동 저장 씬과 문서를 보여 줍니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Session/SourceControl/SourceControlChangesPanel.cpp
+msgctxt "Lists the content files changed since the last commit and commits them"
+msgid "Lists the content files changed since the last commit and commits them"
+msgstr "마지막 커밋 뒤 바뀐 콘텐츠 파일을 보여 주고 커밋합니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Level/Scene/HierarchyPanel.cpp
+msgctxt "Lists the objects of the open scenes as a tree"
+msgid "Lists the objects of the open scenes as a tree"
+msgstr "연 씬의 오브젝트를 트리로 보여 줍니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/Animation/SequenceDebuggerPanel.cpp
+msgctxt "Lists the playing cutscenes with their bindings and event log"
+msgid "Lists the playing cutscenes with their bindings and event log"
+msgstr "재생 중인 컷씬과 바인딩 · 이벤트 기록을 보여 줍니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Level/MapCheck/MapCheckPanel.cpp
+msgctxt "Lists the problems found in the scene and selects the object of each"
+msgid "Lists the problems found in the scene and selects the object of each"
+msgstr "씬에서 찾은 문제를 보여 주고 그 오브젝트를 선택합니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Level/Scene/HistoryPanel.cpp
+msgctxt "Lists the undo steps of the focused window and jumps to any of them"
+msgid "Lists the undo steps of the focused window and jumps to any of them"
+msgstr "포커스된 창의 되돌리기 단계를 보여 주고 고른 단계로 갑니다"
+
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Load Component Preset"
 msgid "Load Component Preset"
 msgstr "컴포넌트 프리셋 불러오기"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Loot Table Editor"
-msgid "Loot Table Editor"
-msgstr "전리품 테이블 편집기"
+#. Context: Editor command tooltip
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
+msgctxt "Locks this file in source control so that others cannot change it"
+msgid "Locks this file in source control so that others cannot change it"
+msgstr "다른 사람이 고치지 못하도록 소스 관리에서 이 파일을 잠급니다"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor command tooltip
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
+msgctxt "Makes a copy of this asset in the same folder"
+msgid "Makes a copy of this asset in the same folder"
+msgstr "같은 폴더에 이 에셋의 사본을 만듭니다"
+
+#. Context: Editor panel name
+#: Source/Editor/Panels/Level/MapCheck/MapCheckPanel.cpp
 msgctxt "Map Check"
 msgid "Map Check"
 msgstr "맵 검사"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Match Rule Editor"
-msgid "Match Rule Editor"
-msgstr "매칭 규칙 편집기"
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/Animation/SpriteLibraryPanel.cpp
+msgctxt "Maps sprite names to atlas regions and swaps sprite sets"
+msgid "Maps sprite names to atlas regions and swaps sprite sets"
+msgstr "스프라이트 이름을 아틀라스 영역에 잇고 스프라이트 세트를 바꿉니다"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/Material/MaterialPanel.cpp
 msgctxt "Material"
 msgid "Material"
 msgstr "머티리얼"
 
 #. Context: EditorCommandInfo._label
-#: editor/commands/editor.commands.xml
-#: editor/panels/editor.panels.xml
+#: Source/Editor/Panels/Asset/Material/MaterialGraphPanel.cpp
 msgctxt "Material Graph"
 msgid "Material Graph"
 msgstr "머티리얼 그래프"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Diagnostics/Memory/MemoryPanel.cpp
 msgctxt "Memory"
 msgid "Memory"
 msgstr "메모리"
 
-#. Context: Editor command name
-#: editor/commands/mesh_modifiers.commands.xml
-#: editor/panels/editor.panels.xml
-msgctxt "Mesh Modifiers"
-msgid "Mesh Modifiers"
-msgstr "메시 모디파이어"
-
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/Mesh/MeshPreviewPanel.cpp
 msgctxt "Mesh Preview"
 msgid "Mesh Preview"
 msgstr "메시 미리보기"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Config/Modules/ModulesPanel.cpp
 msgctxt "Modules"
 msgid "Modules"
 msgstr "모듈"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
 msgctxt "Move Down"
 msgid "Move Down"
 msgstr "아래로 옮기기"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Level/Scene/Model/HierarchyViewModel.cpp
 msgctxt "Move Down in Hierarchy"
 msgid "Move Down in Hierarchy"
 msgstr "계층에서 아래로"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Move Frame Data"
-msgid "Move Frame Data"
-msgstr "기술 프레임 데이터"
-
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
 msgctxt "Move Up"
 msgid "Move Up"
 msgstr "위로 옮기기"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Level/Scene/Model/HierarchyViewModel.cpp
 msgctxt "Move Up in Hierarchy"
 msgid "Move Up in Hierarchy"
 msgstr "계층에서 위로"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Move the selected object down among its siblings"
-msgid "Move the selected object down among its siblings"
-msgstr "선택한 오브젝트를 형제 사이에서 아래로 옮깁니다"
-
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Move the selected object up among its siblings"
-msgid "Move the selected object up among its siblings"
-msgstr "선택한 오브젝트를 형제 사이에서 위로 옮깁니다"
+#. Context: Editor tool mode tooltip
+#: Source/Editor/Viewport/RigTargetGizmoVisualizer.cpp
+msgctxt "Moves the rig target picked in the Rig Debug window and saves its offset to the rig file"
+msgid "Moves the rig target picked in the Rig Debug window and saves its offset to the rig file"
+msgstr "리그 디버그 창에서 고른 리그 대상을 옮기고 그 오프셋을 리그 파일에 저장합니다"
 
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Level/Scene/Model/HierarchyViewModel.cpp
 msgctxt "Moves the selected object down one place among its siblings"
 msgid "Moves the selected object down one place among its siblings"
 msgstr "고른 오브젝트를 형제 사이에서 한 칸 아래로 옮깁니다"
 
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Level/Scene/Model/HierarchyViewModel.cpp
 msgctxt "Moves the selected object up one place among its siblings"
 msgid "Moves the selected object up one place among its siblings"
 msgstr "고른 오브젝트를 형제 사이에서 한 칸 위로 옮깁니다"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
+msgctxt "Moves the selected objects onto the ground plane (Y = 0)"
+msgid "Moves the selected objects onto the ground plane (Y = 0)"
+msgstr "선택한 오브젝트를 바닥 평면(Y = 0)으로 옮깁니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+msgctxt "Moves the selected objects out of their parent to the scene root"
+msgid "Moves the selected objects out of their parent to the scene root"
+msgstr "선택한 오브젝트를 부모에서 빼내 씬 최상위로 옮깁니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+msgctxt "Moves this component down in the component list"
+msgid "Moves this component down in the component list"
+msgstr "이 컴포넌트를 목록에서 아래로 옮깁니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+msgctxt "Moves this component up in the component list"
+msgid "Moves this component up in the component list"
+msgstr "이 컴포넌트를 목록에서 위로 옮깁니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+msgctxt "Moves this object down one place among its siblings"
+msgid "Moves this object down one place among its siblings"
+msgstr "이 오브젝트를 형제 가운데 한 칸 아래로 옮깁니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+msgctxt "Moves this object up one place among its siblings"
+msgid "Moves this object up one place among its siblings"
+msgstr "이 오브젝트를 형제 가운데 한 칸 위로 옮깁니다"
+
+#. Context: Editor panel name
+#: Source/Editor/Panels/Session/Multiplayer/MultiplayerPanel.cpp
 msgctxt "Multiplayer"
 msgid "Multiplayer"
 msgstr "멀티플레이어"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "NPC Schedule"
-msgid "NPC Schedule"
-msgstr "NPC 일정"
-
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "NPC Schedule Editor"
-msgid "NPC Schedule Editor"
-msgstr "NPC 일정 편집기"
-
 #. Context: Editor command name
-#: editor/commands/theme_park.commands.xml
-msgctxt "Nearest Park Ride"
-msgid "Nearest Park Ride"
-msgstr "가장 가까운 놀이기구"
-
-#. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "New Scene"
 msgid "New Scene"
 msgstr "새 씬"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Open Scene..."
 msgid "Open Scene..."
 msgstr "씬 열기..."
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Open a .scene.xml from disk"
-msgid "Open a .scene.xml from disk"
-msgstr "디스크에서 .scene.xml 을 엽니다"
-
-#. Context: EditorCommandInfo._detail
-#: editor/commands/editor.commands.xml
-msgctxt "Open debug statistics"
-msgid "Open debug statistics"
-msgstr "디버그 통계 열기"
-
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Open editor preferences"
-msgid "Open editor preferences"
-msgstr "에디터 환경설정을 엽니다"
-
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Open project settings"
-msgid "Open project settings"
-msgstr "프로젝트 설정을 엽니다"
-
-#. Context: Editor command palette detail
-#: editor/commands/online_admin.commands.xml
-msgctxt "Open the GM tool panel"
-msgid "Open the GM tool panel"
-msgstr "GM 도구 패널을 엽니다"
-
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Open the audio event browser"
-msgid "Open the audio event browser"
-msgstr "오디오 이벤트 브라우저를 엽니다"
-
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Open the audio graph editor"
-msgid "Open the audio graph editor"
-msgstr "오디오 그래프 편집기를 엽니다"
-
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Open the audio mixer"
-msgid "Open the audio mixer"
-msgstr "오디오 믹서를 엽니다"
-
-#. Context: Editor command palette detail
-#: editor/commands/character_editor.commands.xml
-msgctxt "Open the character editor panel"
-msgid "Open the character editor panel"
-msgstr "캐릭터 편집 패널을 엽니다"
-
-#. Context: Editor command palette detail
-#: editor/commands/gameplay_tools.commands.xml
-msgctxt "Open the gimmick graph panel"
-msgid "Open the gimmick graph panel"
-msgstr "기믹 그래프 패널을 엽니다"
-
-#. Context: EditorCommandInfo._detail
-#: editor/commands/editor.commands.xml
-msgctxt "Open the material graph editor"
-msgid "Open the material graph editor"
-msgstr "머티리얼 그래프 편집기를 엽니다"
-
-#. Context: Editor command palette detail
-#: editor/commands/mesh_modifiers.commands.xml
-msgctxt "Open the mesh modifier stack panel"
-msgid "Open the mesh modifier stack panel"
-msgstr "메시 모디파이어 스택 패널을 엽니다"
-
-#. Context: Editor command palette detail
-#: editor/commands/character_editor.commands.xml
-msgctxt "Open the paired animation editor (roles on one clock, alignment offsets, shared notifies)"
-msgid "Open the paired animation editor (roles on one clock, alignment offsets, shared notifies)"
-msgstr "페어드 애니메이션 편집기를 엽니다(한 시계의 역할, 맞춤 오프셋, 함께 쓰는 알림)"
-
-#. Context: Editor command palette detail
-#: editor/commands/theme_park.commands.xml
-msgctxt "Open the park layout panel"
-msgid "Open the park layout panel"
-msgstr "놀이공원 배치 패널을 엽니다"
-
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Open the theme settings dialog"
-msgid "Open the theme settings dialog"
-msgstr "테마 설정 창을 엽니다"
-
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Opens an existing scene file (.scene.xml) from disk"
 msgid "Opens an existing scene file (.scene.xml) from disk"
 msgstr "디스크에서 기존 씬 파일(.scene.xml)을 엽니다"
 
 #. Context: Editor command tooltip
-#: editor/commands/online_admin.commands.xml
-msgctxt "Opens the GM tool panel"
-msgid "Opens the GM tool panel"
-msgstr "GM 도구 패널을 엽니다"
-
-#. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Asset/Audio/AudioEventBrowserPanel.cpp
 msgctxt "Opens the audio events window (event properties, playing instances, voice profiler)"
 msgid "Opens the audio events window (event properties, playing instances, voice profiler)"
 msgstr "오디오 이벤트 창을 엽니다(이벤트 속성 · 재생 중 인스턴스 · 보이스 프로파일러)"
 
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Asset/Audio/AudioMixerPanel.cpp
 msgctxt "Opens the audio mixer window (bus meters, mute, solo, volume)"
 msgid "Opens the audio mixer window (bus meters, mute, solo, volume)"
 msgstr "오디오 믹서 창을 엽니다(버스 미터 · 음소거 · 솔로 · 볼륨)"
 
 #. Context: Editor command tooltip
-#: editor/commands/character_editor.commands.xml
-msgctxt "Opens the character editor panel"
-msgid "Opens the character editor panel"
-msgstr "캐릭터 편집 패널을 엽니다"
-
-#. Context: EditorCommandInfo._tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Diagnostics/DebugStats/DebugStatsPanel.cpp
 msgctxt "Opens the debug statistics window (per system counters, search, map)"
 msgid "Opens the debug statistics window (per system counters, search, map)"
 msgstr "디버그 통계 창을 엽니다(시스템별 카운터 · 검색 · 지도)"
 
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Config/Preferences/PreferencesPanel.cpp
 msgctxt "Opens the editor preferences window"
 msgid "Opens the editor preferences window"
 msgstr "에디터 환경설정 창을 엽니다"
 
 #. Context: Editor command tooltip
-#: editor/commands/gameplay_tools.commands.xml
-msgctxt "Opens the gimmick graph window"
-msgid "Opens the gimmick graph window"
-msgstr "기믹 그래프 창을 엽니다"
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
+msgctxt "Opens the folder of this asset in the file explorer"
+msgid "Opens the folder of this asset in the file explorer"
+msgstr "이 에셋의 폴더를 파일 탐색기로 엽니다"
 
-#. Context: EditorCommandInfo._tooltip
-#: editor/commands/editor.commands.xml
+#. Context: Editor command tooltip
+#: Source/Editor/Panels/Asset/Material/MaterialGraphPanel.cpp
 msgctxt "Opens the material graph window (node canvas, live preview, save)"
 msgid "Opens the material graph window (node canvas, live preview, save)"
 msgstr "머티리얼 그래프 창을 엽니다(노드 캔버스, 실시간 미리 보기, 저장)"
 
 #. Context: Editor command tooltip
-#: editor/commands/mesh_modifiers.commands.xml
-msgctxt "Opens the mesh modifier stack panel"
-msgid "Opens the mesh modifier stack panel"
-msgstr "메시 모디파이어 스택 패널을 엽니다"
-
-#. Context: Editor command tooltip
-#: editor/commands/character_editor.commands.xml
-msgctxt "Opens the paired animation editor"
-msgid "Opens the paired animation editor"
-msgstr "페어드 애니메이션 편집 창을 엽니다"
-
-#. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Config/ProjectSettings/ProjectSettingsPanel.cpp
 msgctxt "Opens the project settings window"
 msgid "Opens the project settings window"
 msgstr "프로젝트 설정 창을 엽니다"
 
 #. Context: Editor command tooltip
-#: editor/commands/theme_park.commands.xml
-msgctxt "Opens the ride layout panel"
-msgid "Opens the ride layout panel"
-msgstr "놀이기구 배치 패널을 엽니다"
-
-#. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Asset/Audio/AudioGraphPanel.cpp
 msgctxt "Opens the sound graph window (node and link canvas, value editing, save, preview)"
 msgid "Opens the sound graph window (node and link canvas, value editing, save, preview)"
 msgstr "소리 그래프 창을 엽니다(노드 · 연결 캔버스, 값 편집, 저장, 미리 듣기)"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Diagnostics/OutputLog/OutputLogPanel.cpp
 msgctxt "Output Log"
 msgid "Output Log"
 msgstr "출력 로그"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Overwrite the selected component from the clipboard"
-msgid "Overwrite the selected component from the clipboard"
-msgstr "클립보드의 값으로 선택한 컴포넌트를 덮어씁니다"
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
+msgctxt "Overwrites the selected component with the copied values"
+msgid "Overwrites the selected component with the copied values"
+msgstr "복사한 값으로 선택한 컴포넌트를 덮어씁니다"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor command tooltip
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+msgctxt "Overwrites this component with the copied values"
+msgid "Overwrites this component with the copied values"
+msgstr "복사한 값으로 이 컴포넌트를 덮어씁니다"
+
+#. Context: Editor panel name
+#: Source/Editor/Panels/Session/Packaging/PackagingPanel.cpp
 msgctxt "Packaging"
 msgid "Packaging"
 msgstr "패키징"
 
-#. Context: Editor command name
-#: editor/commands/character_editor.commands.xml
-#: editor/panels/editor.panels.xml
-msgctxt "Paired Animation"
-msgid "Paired Animation"
-msgstr "페어드 애니메이션"
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp
+msgctxt "Paints tiles, layers and objects on a tile map"
+msgid "Paints tiles, layers and objects on a tile map"
+msgstr "타일 맵에 타일 · 레이어 · 오브젝트를 칠합니다"
 
 #. Context: Editor command name
-#: editor/commands/theme_park.commands.xml
-#: editor/panels/editor.panels.xml
-msgctxt "Park Layout"
-msgid "Park Layout"
-msgstr "놀이공원 배치"
-
-#. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
 msgctxt "Paste"
 msgid "Paste"
 msgstr "붙여넣기"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Paste Component As New"
 msgid "Paste Component As New"
 msgstr "컴포넌트를 새로 붙여넣기"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Paste Component Values"
 msgid "Paste Component Values"
 msgstr "컴포넌트 값 붙여넣기"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
 msgctxt "Paste as New Component"
 msgid "Paste as New Component"
 msgstr "새 컴포넌트로 붙여넣기"
 
+#. Context: Editor command tooltip
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+msgctxt "Pastes the copied objects into the scene"
+msgid "Pastes the copied objects into the scene"
+msgstr "복사한 오브젝트를 씬에 붙여 넣습니다"
+
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
+msgctxt "Pause"
+msgid "Pause"
+msgstr "일시 정지"
+
+#. Context: Editor command name
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
 msgctxt "Play"
 msgid "Play"
 msgstr "플레이"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Play/EditorPlayCommands.cpp
 msgctxt "Play in New Window"
 msgid "Play in New Window"
 msgstr "새 창에서 플레이"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/Animation/AnimationClipPreviewPanel.cpp
+msgctxt "Plays an animation clip on a model and edits its notifies"
+msgid "Plays an animation clip on a model and edits its notifies"
+msgstr "애니메이션 클립을 모델에 재생하고 알림을 편집합니다"
+
+#. Context: Editor panel name
+#: Source/Editor/Panels/Level/Scene/PrefabOverridesPanel.cpp
 msgctxt "Prefab Overrides"
 msgid "Prefab Overrides"
 msgstr "프리팹 덮어쓰기"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/Prefab/PrefabEditorPanel.cpp
 msgctxt "Prefab Window"
 msgid "Prefab Window"
 msgstr "프리팹 창"
@@ -12321,284 +12968,255 @@ msgctxt "Prefabs"
 msgid "Prefabs"
 msgstr "프리팹"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Config/Preferences/PreferencesPanel.cpp
 msgctxt "Preferences"
 msgid "Preferences"
 msgstr "환경설정"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
-msgctxt "Preferences..."
-msgid "Preferences..."
-msgstr "환경설정..."
-
-#. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
 msgctxt "Presets"
 msgid "Presets"
 msgstr "프리셋"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp
 msgctxt "Profiler"
 msgid "Profiler"
 msgstr "프로파일러"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Config/ProjectSettings/ProjectSettingsPanel.cpp
 msgctxt "Project Settings"
 msgid "Project Settings"
 msgstr "프로젝트 설정"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
-msgctxt "Project Settings..."
-msgid "Project Settings..."
-msgstr "프로젝트 설정..."
-
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Quest Flow Editor"
-msgid "Quest Flow Editor"
-msgstr "퀘스트 흐름 편집기"
-
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Quick Open"
-msgid "Quick Open"
-msgstr "빠르게 열기"
-
-#. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Quick Open..."
 msgid "Quick Open..."
 msgstr "빠르게 열기..."
 
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Quickly searches for and opens assets, scenes and scripts"
 msgid "Quickly searches for and opens assets, scenes and scripts"
 msgstr "에셋, 씬, 스크립트를 빠르게 검색하여 엽니다"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "RTS Map"
-msgid "RTS Map"
-msgstr "RTS 지도"
-
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/Physics/RagdollPreviewPanel.cpp
 msgctxt "Ragdoll Preview"
 msgid "Ragdoll Preview"
 msgstr "래그돌 미리보기"
 
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
+msgctxt "Reads the source control state of the files again"
+msgid "Reads the source control state of the files again"
+msgstr "파일의 소스 관리 상태를 다시 읽습니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Base/Commands/Scene/EditorNavigationBakeCommands.cpp
 msgctxt "Rebakes the navmesh of the active scene for every agent type (the Nav visualizer shows polygon edges)"
 msgid "Rebakes the navmesh of the active scene for every agent type (the Nav visualizer shows polygon edges)"
 msgstr "활성 씬의 내비메시를 에이전트 종류마다 다시 베이크합니다(Nav 시각화로 폴리곤 테두리를 봅니다)"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Recompile EditorModule"
-msgid "Recompile EditorModule"
-msgstr "EditorModule 을 다시 컴파일합니다"
-
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Recompile and hot-reload SWGame"
-msgid "Recompile and hot-reload SWGame"
-msgstr "SWGame 을 다시 컴파일하고 핫 리로드합니다"
-
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Recompiles the editor module (EditorModule) with live coding"
 msgid "Recompiles the editor module (EditorModule) with live coding"
 msgstr "에디터 모듈(EditorModule)을 라이브 코딩으로 재컴파일합니다"
 
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Recompiles the game module (SWGame) right away with live coding"
 msgid "Recompiles the game module (SWGame) right away with live coding"
 msgstr "게임 모듈(SWGame)을 라이브 코딩으로 즉시 재컴파일합니다"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Play/EditorScenarioRecordSubsystem.cpp
 msgctxt "Record Scenario (Start/Stop)"
 msgid "Record Scenario (Start/Stop)"
 msgstr "시나리오 녹화(시작/멈춤)"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Record input into a scenario file"
-msgid "Record input into a scenario file"
-msgstr "입력을 시나리오 파일로 녹화합니다"
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Diagnostics/Profiler/ProfilerPanel.cpp
+msgctxt "Records CPU and GPU frame times and shows where they go"
+msgid "Records CPU and GPU frame times and shows where they go"
+msgstr "CPU · GPU 프레임 시간을 기록하고 어디에 쓰였는지 보여 줍니다"
 
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Play/EditorScenarioRecordSubsystem.cpp
 msgctxt "Records input while running to Automation/Recorded/recorded.scenario.xml. Press again to stop and write it"
 msgid "Records input while running to Automation/Recorded/recorded.scenario.xml. Press again to stop and write it"
 msgstr "실행 중 입력을 Automation/Recorded/recorded.scenario.xml 로 녹화합니다. 한 번 더 누르면 멈추고 씁니다"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/Animation/AnimationRewindPanel.cpp
+msgctxt "Records the playing animation graph and steps back through its past frames"
+msgid "Records the playing animation graph and steps back through its past frames"
+msgstr "재생 중인 애니메이션 그래프를 기록하고 지난 프레임으로 되감아 봅니다"
+
+#. Context: Editor panel name
+#: Source/Editor/Panels/Session/Autosave/RecoveredScenePanel.cpp
 msgctxt "Recovered Work"
 msgid "Recovered Work"
 msgstr "복구한 작업"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Redo"
 msgid "Redo"
 msgstr "다시 실행"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Redo the last undone edit"
-msgid "Redo the last undone edit"
-msgstr "마지막으로 되돌린 편집을 다시 합니다"
-
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Redoes the edit that was undone"
 msgid "Redoes the edit that was undone"
 msgstr "되돌린 편집 작업을 다시 실행합니다"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
 msgctxt "Refresh Source Control"
 msgid "Refresh Source Control"
 msgstr "소스 관리 새로 고침"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
 msgctxt "Release Lock"
 msgid "Release Lock"
 msgstr "잠금 풀기"
 
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Play/EditorPlayCommands.cpp
 msgctxt "Releases player control while playing and steps out to the scene view editor camera (press again to take control back)"
 msgid "Releases player control while playing and steps out to the scene view editor camera (press again to take control back)"
 msgstr "플레이 중 플레이어 조종을 놓고 씬 뷰 에디터 카메라로 빠져나옵니다(다시 누르면 조종으로 돌아갑니다)"
 
+#. Context: Editor command tooltip
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
+msgctxt "Releases your source control lock on this file"
+msgid "Releases your source control lock on this file"
+msgstr "이 파일에 걸어 둔 소스 관리 잠금을 풉니다"
+
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
 msgctxt "Remove Component"
 msgid "Remove Component"
 msgstr "컴포넌트 제거"
 
+#. Context: Editor command tooltip
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+msgctxt "Removes this component from its object"
+msgid "Removes this component from its object"
+msgstr "이 컴포넌트를 오브젝트에서 뺍니다"
+
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
+#: Source/Editor/Panels/Level/Scene/Model/HierarchyViewModel.cpp
 msgctxt "Rename"
 msgid "Rename"
 msgstr "이름 바꾸기"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor command tooltip
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
+msgctxt "Renames this asset and updates the references to it"
+msgid "Renames this asset and updates the references to it"
+msgstr "이 에셋의 이름을 바꾸고 참조도 함께 고칩니다"
+
+#. Context: Editor panel name
+#: Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp
 msgctxt "Render Debugger"
 msgid "Render Debugger"
 msgstr "렌더 디버거"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp
 msgctxt "Render Targets"
 msgid "Render Targets"
 msgstr "렌더 타깃"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "RenderDoc Capture"
 msgid "RenderDoc Capture"
 msgstr "RenderDoc 캡처"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Replace the active scene with an empty one"
-msgid "Replace the active scene with an empty one"
-msgstr "활성 씬을 빈 씬으로 바꿉니다"
-
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Diagnostics/EditorBugReportCommands.cpp
 msgctxt "Report Bug (BugReport)"
 msgid "Report Bug (BugReport)"
 msgstr "버그 보고(BugReport)"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Retarget Profile"
-msgid "Retarget Profile"
-msgstr "리타깃 프로필"
-
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Rhythm Chart Editor"
-msgid "Rhythm Chart Editor"
-msgstr "리듬 채보 편집기"
-
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/Animation/RigDebugPanel.cpp
 msgctxt "Rig Debug"
 msgid "Rig Debug"
 msgstr "리그 디버그"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Run the saved active scene in a separate game process"
-msgid "Run the saved active scene in a separate game process"
-msgstr "저장한 활성 씬을 별도 게임 프로세스로 실행합니다"
+#. Context: Editor tool mode name
+#: Source/Editor/Viewport/RigTargetGizmoVisualizer.cpp
+msgctxt "Rig Target"
+msgid "Rig Target"
+msgstr "리그 대상"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Automation/TestRunnerPanel.cpp
+msgctxt "Runs the registered tests and lists what passed and failed"
+msgid "Runs the registered tests and lists what passed and failed"
+msgstr "등록된 테스트를 돌리고 통과와 실패를 보여 줍니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
+msgctxt "Runs the scene without a player or game input, so it can be watched from the scene view"
+msgid "Runs the scene without a player or game input, so it can be watched from the scene view"
+msgstr "플레이어와 게임 입력 없이 씬을 돌려 씬 뷰에서 지켜봅니다"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Save"
 msgid "Save"
 msgstr "저장"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Save Component Preset"
 msgid "Save Component Preset"
 msgstr "컴포넌트 프리셋 저장"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Save Scene"
 msgid "Save Scene"
 msgstr "씬 저장"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Save the focused asset, or the active scene"
-msgid "Save the focused asset, or the active scene"
-msgstr "포커스된 에셋이나 활성 씬을 저장합니다"
-
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Save the focused view as PNG under Screenshots"
-msgid "Save the focused view as PNG under Screenshots"
-msgstr "포커스된 뷰를 Screenshots 아래 PNG 로 저장합니다"
-
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Saves the active scene to disk"
 msgid "Saves the active scene to disk"
 msgstr "현재 활성화된 씬을 디스크에 저장합니다"
 
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Saves the focused asset or the active scene"
 msgid "Saves the focused asset or the active scene"
 msgstr "현재 포커스된 에셋 또는 활성 씬을 저장합니다"
 
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Saves the focused view (game view or scene view) as PNG"
 msgid "Saves the focused view (game view or scene view) as PNG"
 msgstr "포커스가 있는 뷰(게임 뷰 · 씬 뷰)를 PNG 로 저장합니다"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor command tooltip
+#: Source/Editor/Panels/Level/Inspector/InspectorPanel.cpp
+msgctxt "Saves this component as a preset or applies a saved one"
+msgid "Saves this component as a preset or applies a saved one"
+msgstr "이 컴포넌트를 프리셋으로 저장하거나 저장한 프리셋을 적용합니다"
+
+#. Context: Editor panel name
+#: Source/Editor/Panels/Level/Scene/SceneViewPanel.cpp
 msgctxt "Scene"
 msgid "Scene"
 msgstr "씬"
@@ -12610,49 +13228,73 @@ msgid "Scenes"
 msgstr "씬"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Screenshot"
 msgid "Screenshot"
 msgstr "스크린샷"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Search and run editor commands"
-msgid "Search and run editor commands"
-msgstr "에디터 명령을 찾아 실행합니다"
+#. Context: Editor tool mode tooltip
+#: Source/Editor/Viewport/TerrainBrushTool.cpp
+msgctxt "Sculpts the terrain height, paints its layers and cuts holes by dragging over it"
+msgid "Sculpts the terrain height, paints its layers and cuts holes by dragging over it"
+msgstr "지형 위를 끌어 높이를 깎고 레이어를 칠하고 구멍을 냅니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Config/GlobalVariables/GlobalVariablesPanel.cpp
+msgctxt "Searches and edits the engine global variables and their presets"
+msgid "Searches and edits the engine global variables and their presets"
+msgstr "엔진 전역 변수와 프리셋을 찾아 편집합니다"
 
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Searches for and runs editor commands and actions"
 msgid "Searches for and runs editor commands and actions"
 msgstr "에디터 명령 및 액션을 검색하여 실행합니다"
 
+#. Context: Editor tool mode name
+#: Source/Editor/Viewport/EditorViewportClient.cpp
+msgctxt "Select"
+msgid "Select"
+msgstr "선택"
+
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Level/Scene/HierarchyPanel.cpp
 msgctxt "Select All With"
 msgid "Select All With"
 msgstr "같은 것 모두 선택"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
 msgctxt "Select Owner GameObject"
 msgid "Select Owner GameObject"
 msgstr "소유 GameObject 선택"
 
-#. Context: Editor command name
-#: editor/commands/editor.commands.xml
-msgctxt "Self Test Ping"
-msgid "Self Test Ping"
-msgstr "자체 테스트 핑"
+#. Context: Editor command tooltip
+#: Source/Editor/Panels/Level/Scene/HierarchyPanel.cpp
+msgctxt "Selects every object that shares a component type or tag with this object"
+msgid "Selects every object that shares a component type or tag with this object"
+msgstr "이 오브젝트와 컴포넌트 종류나 태그가 같은 오브젝트를 모두 선택합니다"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor tool mode tooltip
+#: Source/Editor/Viewport/EditorViewportClient.cpp
+msgctxt "Selects objects and moves, rotates and scales them with the gizmo"
+msgid "Selects objects and moves, rotates and scales them with the gizmo"
+msgstr "오브젝트를 고르고 기즈모로 옮기고 돌리고 크기를 바꿉니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
+msgctxt "Selects the object that owns this component"
+msgid "Selects the object that owns this component"
+msgstr "이 컴포넌트를 가진 오브젝트를 선택합니다"
+
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/Animation/SequencerPanel.cpp
 msgctxt "Sequencer"
 msgid "Sequencer"
 msgstr "시퀀서"
 
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Sets the editor theme preset, accent color and corner rounding"
 msgid "Sets the editor theme preset, accent color and corner rounding"
 msgstr "에디터 테마 프리셋, 액센트 색상 및 모서리 라운딩을 설정합니다"
@@ -12664,91 +13306,193 @@ msgid "Shaders"
 msgstr "셰이더"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
 msgctxt "Show Dependencies"
 msgid "Show Dependencies"
 msgstr "의존 보기"
 
-#. Context: EditorCommandInfo._label
-#: editor/commands/editor.commands.xml
+#. Context: Editor command name
+#: Source/Editor/Panels/Level/Scene/Model/HierarchyViewModel.cpp
 msgctxt "Show Only Selected"
 msgid "Show Only Selected"
 msgstr "선택 항목만 보기"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
 msgctxt "Show in Explorer"
 msgid "Show in Explorer"
 msgstr "탐색기에서 보기"
 
-#. Context: EditorCommandInfo._detail
-#: editor/commands/editor.commands.xml
-msgctxt "Show only the selection (editor visibility, not saved)"
-msgid "Show only the selection (editor visibility, not saved)"
-msgstr "선택한 것만 표시(에디터 표시 상태, 저장하지 않음)"
-
-#. Context: EditorCommandInfo._tooltip
-#: editor/commands/editor.commands.xml
+#. Context: Editor command tooltip
+#: Source/Editor/Panels/Asset/ContentBrowser/Model/ContentBrowserCommands.cpp
 msgctxt "Show the asset in the Content Browser"
 msgid "Show the asset in the Content Browser"
 msgstr "콘텐츠 브라우저에서 에셋을 보입니다"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Skill Tree Editor"
-msgid "Skill Tree Editor"
-msgstr "스킬 트리 편집기"
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp
+msgctxt "Shows a UI document at the screen sizes you pick and edits its widgets"
+msgid "Shows a UI document at the screen sizes you pick and edits its widgets"
+msgstr "고른 화면 크기로 UI 문서를 보여 주고 위젯을 편집합니다"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Snap selected objects onto the ground plane"
-msgid "Snap selected objects onto the ground plane"
-msgstr "선택한 오브젝트를 바닥 평면에 붙입니다"
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/Mesh/MeshPreviewPanel.cpp
+msgctxt "Shows a mesh with its levels of detail and materials"
+msgid "Shows a mesh with its levels of detail and materials"
+msgstr "메시를 LOD 와 머티리얼까지 보여 줍니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Level/Scene/DataLayersPanel.cpp
+msgctxt "Shows and hides the data layers of the scene"
+msgid "Shows and hides the data layers of the scene"
+msgstr "씬의 데이터 레이어를 보이거나 숨깁니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Level/Scene/StreamingCellsPanel.cpp
+msgctxt "Shows how the scene splits into streaming cells and which references cross them"
+msgid "Shows how the scene splits into streaming cells and which references cross them"
+msgstr "씬이 스트리밍 셀로 어떻게 나뉘고 어떤 참조가 셀을 넘는지 보여 줍니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Diagnostics/Memory/MemoryPanel.cpp
+msgctxt "Shows memory use by category and compares snapshots"
+msgid "Shows memory use by category and compares snapshots"
+msgstr "메모리 사용량을 분류별로 보여 주고 스냅숏을 비교합니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/Texture/TexturePreviewPanel.cpp
+msgctxt "Shows one mip and channel of a texture"
+msgid "Shows one mip and channel of a texture"
+msgstr "텍스처의 밉 하나와 채널 하나를 보여 줍니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Asset/Animation/RigDebugPanel.cpp
+msgctxt "Shows the control rig of the selected character while it runs"
+msgid "Shows the control rig of the selected character while it runs"
+msgstr "선택한 캐릭터의 컨트롤 리그가 도는 모습을 보여 줍니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Diagnostics/OutputLog/OutputLogPanel.cpp
+msgctxt "Shows the engine log with level and text filters and a console input line"
+msgid "Shows the engine log with level and text filters and a console input line"
+msgstr "엔진 로그를 수준 · 글 필터와 콘솔 입력 줄과 함께 보여 줍니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Level/Fog/VolumetricFogPanel.cpp
+msgctxt "Shows the fog volume as slices and picks the fog objects of the scene"
+msgid "Shows the fog volume as slices and picks the fog objects of the scene"
+msgstr "안개 볼륨을 단면으로 보여 주고 씬의 안개 오브젝트를 고릅니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Level/Scene/GameViewPanel.cpp
+msgctxt "Shows the game through its own camera"
+msgid "Shows the game through its own camera"
+msgstr "게임 카메라로 본 게임 화면을 보여 줍니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Diagnostics/RenderDebugger/RenderDebuggerPanel.cpp
+msgctxt "Shows the passes and draws of a frame and steps through them"
+msgid "Shows the passes and draws of a frame and steps through them"
+msgstr "한 프레임의 패스와 드로우를 보여 주고 하나씩 넘겨 봅니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Diagnostics/RenderTarget/RenderTargetPanel.cpp
+msgctxt "Shows the render targets of the current frame"
+msgid "Shows the render targets of the current frame"
+msgstr "지금 프레임의 렌더 타깃을 보여 줍니다"
+
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Level/Scene/SceneViewPanel.cpp
+msgctxt "Shows the scene through the editor camera and moves objects with gizmos"
+msgid "Shows the scene through the editor camera and moves objects with gizmos"
+msgstr "에디터 카메라로 씬을 보여 주고 기즈모로 오브젝트를 옮깁니다"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
+msgctxt "Simulate"
+msgid "Simulate"
+msgstr "시뮬레이트"
+
+#. Context: Editor command name
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Snap to Ground (Y=0)"
 msgid "Snap to Ground (Y=0)"
 msgstr "바닥에 붙이기(Y=0)"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
-msgctxt "Spawn Table Editor"
-msgid "Spawn Table Editor"
-msgstr "스폰 테이블 편집기"
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
+msgctxt "Spaces the selected objects evenly along the X axis"
+msgid "Spaces the selected objects evenly along the X axis"
+msgstr "선택한 오브젝트를 X 축을 따라 고르게 벌려 놓습니다"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
+msgctxt "Spaces the selected objects evenly along the Y axis"
+msgid "Spaces the selected objects evenly along the Y axis"
+msgstr "선택한 오브젝트를 Y 축을 따라 고르게 벌려 놓습니다"
+
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
+msgctxt "Spaces the selected objects evenly along the Z axis"
+msgid "Spaces the selected objects evenly along the Z axis"
+msgstr "선택한 오브젝트를 Z 축을 따라 고르게 벌려 놓습니다"
+
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/Animation/SpriteClipPanel.cpp
 msgctxt "Sprite Clip"
 msgid "Sprite Clip"
 msgstr "스프라이트 클립"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/Animation/SpriteLibraryPanel.cpp
 msgctxt "Sprite Library"
 msgid "Sprite Library"
 msgstr "스프라이트 라이브러리"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Start play-in-editor"
-msgid "Start play-in-editor"
-msgstr "에디터 안 플레이를 시작합니다"
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Session/Multiplayer/MultiplayerPanel.cpp
+msgctxt "Starts a server and extra clients to test play over the network"
+msgid "Starts a server and extra clients to test play over the network"
+msgstr "서버와 추가 클라이언트를 띄워 네트워크 플레이를 테스트합니다"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
+msgctxt "Starts play mode with player control, or resumes the paused game"
+msgid "Starts play mode with player control, or resumes the paused game"
+msgstr "플레이어가 조종하는 플레이를 시작하거나 멈춰 둔 게임을 잇습니다"
+
+#. Context: Editor command name
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
+msgctxt "Step"
+msgid "Step"
+msgstr "한 프레임"
+
+#. Context: Editor command name
+#: Source/Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.cpp
+msgctxt "Stop"
+msgid "Stop"
+msgstr "중지"
+
+#. Context: Editor panel name
+#: Source/Editor/Panels/Level/Scene/StreamingCellsPanel.cpp
 msgctxt "Streaming Cells"
 msgid "Streaming Cells"
 msgstr "스트리밍 셀"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor tool mode name
+#: Source/Editor/Viewport/TerrainBrushTool.cpp
+msgctxt "Terrain"
+msgid "Terrain"
+msgstr "지형"
+
+#. Context: Editor panel name
+#: Source/Editor/Automation/TestRunnerPanel.cpp
 msgctxt "Test Runner"
 msgid "Test Runner"
 msgstr "테스트 실행기"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/Texture/TexturePreviewPanel.cpp
 msgctxt "Texture Preview"
 msgid "Texture Preview"
 msgstr "텍스처 미리보기"
@@ -12760,97 +13504,85 @@ msgid "Textures"
 msgstr "텍스처"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Theme & Look and Feel..."
 msgid "Theme & Look and Feel..."
 msgstr "테마 · 모양..."
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/TileMap/TileMapPanel.cpp
 msgctxt "Tile Map Tool"
 msgid "Tile Map Tool"
 msgstr "타일 맵 도구"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/TileMap/TileSetPanel.cpp
 msgctxt "Tile Set Editor"
 msgid "Tile Set Editor"
 msgstr "타일셋 편집기"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Config/Modules/ModulesPanel.cpp
+msgctxt "Turns game and editor modules on and off and shows what depends on them"
+msgid "Turns game and editor modules on and off and shows what depends on them"
+msgstr "게임 · 에디터 모듈을 켜고 끄며 무엇이 그 모듈에 기대는지 보여 줍니다"
+
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/UIPreview/UIPreviewPanel.cpp
 msgctxt "UI Preview"
 msgid "UI Preview"
 msgstr "UI 미리보기"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Undo"
 msgid "Undo"
 msgstr "실행 취소"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Undo the last edit"
-msgid "Undo the last edit"
-msgstr "마지막 편집을 되돌립니다"
-
 #. Context: Editor command tooltip
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
 msgctxt "Undoes the last edit"
 msgid "Undoes the last edit"
 msgstr "마지막 편집 작업을 되돌립니다"
 
 #. Context: Editor command name
-#: editor/commands/editor.commands.xml
+#: Source/Editor/Base/Commands/Scene/EditorGameObjectCommands.cpp
 msgctxt "Unparent"
 msgid "Unparent"
 msgstr "부모에서 떼기"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Config/UserSettings/UserSettingsPanel.cpp
 msgctxt "User Settings"
 msgid "User Settings"
 msgstr "사용자 설정"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Asset/VFX/VFXPreviewPanel.cpp
 msgctxt "VFX Preview"
 msgid "VFX Preview"
 msgstr "VFX 미리보기"
 
-#. Context: EditorPanelTitles._label
-#: editor/panels/editor.panels.xml
+#. Context: Editor panel name
+#: Source/Editor/Panels/Level/Fog/VolumetricFogPanel.cpp
 msgctxt "Volumetric Fog"
 msgid "Volumetric Fog"
 msgstr "볼륨 안개"
 
-#. Context: EditorMenuText._label
-#: editor/commands/editor.commands.xml
-msgctxt "Window"
-msgid "Window"
-msgstr "창"
+#. Context: Editor panel tooltip
+#: Source/Editor/Panels/Session/BugReport/BugReportPanel.cpp
+msgctxt "Writes a bug report with a screenshot, the log and the engine state"
+msgid "Writes a bug report with a screenshot, the log and the engine state"
+msgstr "스크린샷 · 로그 · 엔진 상태를 담은 버그 보고를 씁니다"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Write instance overrides back to the prefab template"
-msgid "Write instance overrides back to the prefab template"
-msgstr "인스턴스의 덮어쓴 값을 프리팹 원본에 다시 씁니다"
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
+msgctxt "Writes the changes of the selected instance back to its prefab"
+msgid "Writes the changes of the selected instance back to its prefab"
+msgstr "선택한 인스턴스에서 바꾼 값을 원본 프리팹에 저장합니다"
 
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Write one log line (self-test)"
-msgid "Write one log line (self-test)"
-msgstr "로그 한 줄을 씁니다(자체 테스트)"
-
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Write the active scene, or prompt Save As if unsaved"
-msgid "Write the active scene, or prompt Save As if unsaved"
-msgstr "활성 씬을 씁니다. 저장한 적이 없으면 다른 이름으로 저장을 묻습니다"
-
-#. Context: Editor command palette detail
-#: editor/commands/editor.commands.xml
-msgctxt "Write the selected component to a preset file"
-msgid "Write the selected component to a preset file"
-msgstr "선택한 컴포넌트를 프리셋 파일로 씁니다"
+#. Context: Editor command tooltip
+#: Source/Editor/Shell/Input/EditorDefaultCommands.cpp
+msgctxt "Writes the selected component to a preset file"
+msgid "Writes the selected component to a preset file"
+msgstr "선택한 컴포넌트를 프리셋 파일로 저장합니다"

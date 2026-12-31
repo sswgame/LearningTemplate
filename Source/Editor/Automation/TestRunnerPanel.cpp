@@ -120,8 +120,6 @@ namespace sw::editor
         TestRunnerPanel();
         ~TestRunnerPanel() override;
 
-        const utf8* getPanelTitle() const override { return "Test Runner"; }
-
     protected:
         void drawContent() override;
 
@@ -172,7 +170,7 @@ namespace sw::editor
         [[maybe_unused]] uint8                  _reserved           : 4;
     };
 
-    SW_EDITOR_PANEL( TestRunnerPanel, TestRunnerPanel::kPanelID, EditorPanelCategory::Tool, TestRunner );
+    SW_EDITOR_PANEL( TestRunnerPanel, "Test Runner", "Runs the registered tests and lists what passed and failed", EditorPanelCategory::Diagnostics, 440, SW_EDITOR_ICON_NAME( "Flask" ) );
 
     TestRunnerPanel::TestRunnerPanel()
         : EditorPanel( EditorPanelOpenState::Closed )

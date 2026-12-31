@@ -30,13 +30,10 @@ namespace sw::editor
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 열기(`EditorPanelCollectionSubsystem::setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "gimmick_graph";
-        /** @brief 창 제목입니다(ImGui 창 이름 — 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
-        static constexpr const utf8* kPanelTitle = "Gimmick Graph";
 
         GimmickGraphPanel();
 
-        const utf8* getPanelTitle() const override { return kPanelTitle; }
-        void        shutdown() override;
+        void shutdown() override;
 
     protected:
         void drawContent() override;

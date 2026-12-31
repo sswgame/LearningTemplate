@@ -31,7 +31,7 @@
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( GameViewPanel, GameViewPanel::kPanelID, EditorPanelCategory::Core, GameView );
+    SW_EDITOR_PANEL( GameViewPanel, "Game", "Shows the game through its own camera", EditorPanelCategory::Core, 30, SW_EDITOR_ICON_NAME( "Controller" ) );
 
     GameViewPanel::GameViewPanel()
         : _model{}

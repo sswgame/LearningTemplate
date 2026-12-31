@@ -24,17 +24,13 @@ namespace sw::editor
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
         static constexpr const utf8* kPanelID = "inspector";
-        /** @brief 창 제목입니다(ImGui 창 이름 — 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
-        static constexpr const utf8* kPanelTitle = "Inspector";
 
         InspectorPanel();
         ~InspectorPanel() override = default;
 
         // ------------------------------------------------------------------------------
-        // 1) EditorPanel: 제목과 그리기
+        // 1) EditorPanel: 도크 자리와 그리기
         // ------------------------------------------------------------------------------
-        /** @brief 패널 제목을 반환합니다. */
-        const utf8*    getPanelTitle() const override { return kPanelTitle; }
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Right; }
         /** @brief 프로퍼티 그리드가 배치 묶음을 새로 지은 횟수입니다(감시 값 `Editor.InspectorLayoutRebuildCount`). */
         uint32 getLayoutRebuildCount() const { return _propertyGrid.getLayoutRebuildCount(); }

@@ -18,5 +18,9 @@
 		<entry key="EdLeaderboard.RewardRank" text="報酬の順位" sourceHash="a1d6e2591ac36efd" />
 		<entry key="EdLeaderboard.Season" text="シーズン" sourceHash="67cda8f167d85ed8" />
 		<entry key="EdLeaderboard.Seasons" text="シーズン" sourceHash="3ad4bd3374a8dc91" />
+		<entry key="Edits the leaderboards, their score rules and seasons"
+		       text="リーダーボードとスコアルール・シーズンを編集します"
+		       sourceHash="95f62de6f4ac5803" />
+		<entry key="Leaderboard Editor" text="リーダーボードエディター" sourceHash="8d6062a7f3864cfd" />
 	</entries>
 </TranslationTable>

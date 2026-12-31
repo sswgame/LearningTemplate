@@ -73,7 +73,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PANEL( MemoryPanel, MemoryPanel::kPanelID, EditorPanelCategory::Tool, Memory );
+    SW_EDITOR_PANEL( MemoryPanel, "Memory", "Shows memory use by category and compares snapshots", EditorPanelCategory::Diagnostics, 510, SW_EDITOR_ICON_NAME( "Memory" ) );
 
     MemoryPanel::MemoryPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다

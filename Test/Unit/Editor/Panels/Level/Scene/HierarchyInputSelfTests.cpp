@@ -219,7 +219,7 @@ namespace sw::editor
                 const bool           bMarked = EditorAutomationTags::tryGet( "hierarchy.activeToggle", mark );
                 if ( bMarked == false && stepIndex < kMaxMarkWaitStep )
                 {
-                    ImGuiWindow* pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( HierarchyPanel::kPanelTitle ).c_str() );
+                    ImGuiWindow* pWindow = ImGui::FindWindowByName( EditorSelfTestUtil::makePanelWindowID( HierarchyPanel::kPanelID ).c_str() );
                     if ( pWindow != nullptr )
                         ImGui::FocusWindow( pWindow );
                     return test::TestStep::Continue;

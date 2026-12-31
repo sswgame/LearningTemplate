@@ -57,7 +57,6 @@ namespace sw::editor
 
             CatalogPanel();
 
-            const utf8*         getPanelTitle() const override { return "Catalog Editor"; }
             EditorDocumentScope getDocumentScope() const override { return EditorDocumentScope::Catalog; }
 
             /** @brief 목록의 파일 수입니다. 찾기가 끝나기 전에는 0 입니다(감시 값). */
@@ -293,7 +292,7 @@ namespace sw::editor
         SW_LOG_INFO_ID( "CatalogPanel.CatalogRestored", "Catalog restored %#", getLoadedAssetPath().c_str() );
     }
 
-    SW_EDITOR_PANEL( CatalogPanel, CatalogPanel::kPanelID, EditorPanelCategory::Tool, Catalog );
+    SW_EDITOR_PANEL( CatalogPanel, "Catalog Editor", "Edits the entries of a data catalog as a list and a property grid", EditorPanelCategory::Data, 370, SW_EDITOR_ICON_NAME( "Database" ) );
 } // namespace sw::editor
 
 namespace sw

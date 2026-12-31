@@ -1,5 +1,10 @@
 <SourceStringTable culture="en">
 	<entries>
+		<entry key="Camera Presets" source="Camera Presets" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CameraPresets/CameraPresetPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdPlugin.CameraPresetLoaded" source="Loaded">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/CameraPresets/Model/CameraPresetViewModel.cpp</item>
@@ -45,6 +50,13 @@
 		</entry>
 		<entry key="EdPluginTip.DirectionTheTargetFacesFollowFirstPersonAnd"
 		       source="Direction the target faces - Follow, FirstPerson and ThirdPerson presets turn with it">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/CameraPresets/CameraPresetPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits camera presets and tries them in the scene view"
+		       source="Edits camera presets and tries them in the scene view"
+		       context="Editor panel tooltip">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/CameraPresets/CameraPresetPanel.cpp</item>
 			</origins>

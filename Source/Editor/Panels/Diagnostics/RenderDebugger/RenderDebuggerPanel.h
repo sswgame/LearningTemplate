@@ -28,7 +28,6 @@ namespace sw::editor
         RenderDebuggerPanel();
         ~RenderDebuggerPanel() override = default;
 
-        const utf8* getPanelTitle() const override { return "Render Debugger"; }
         /** @brief 노드 편집기 문맥을 놓습니다. 프레임 디버거는 끈다 — 창이 닫혀도 렌더러가 드로우를 건너뛰면 안 된다. */
         void shutdown() override;
 

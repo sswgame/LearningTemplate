@@ -271,8 +271,7 @@ namespace sw::editor
 
         RhythmChartPanel();
 
-        void        shutdown() override { _model.stopPreview(); }
-        const utf8* getPanelTitle() const override { return "Rhythm Chart Editor"; }
+        void shutdown() override { _model.stopPreview(); }
 
         /** @brief 연 채보의 노트 수입니다(감시 값 `Editor.RhythmNoteCount`). */
         uint32 getNoteCount() const { return static_cast<uint32>( _model.getNoteRows().size() ); }
@@ -321,7 +320,7 @@ namespace sw::editor
         uint8                _bPreviewRefused : 1; ///< 마지막 듣기 요청이 거절됐다(음악을 읽지 못했다 · 오디오가 없다)
     };
 
-    SW_EDITOR_PANEL( RhythmChartPanel, RhythmChartPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( RhythmChartPanel, "Rhythm Chart Editor", "Places the notes of a song on a beat grid and plays them", EditorPanelCategory::Gameplay, 1000, SW_EDITOR_ICON_NAME( "Audio" ) );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorRhythmNoteCount, "Editor.RhythmNoteCount", "Notes of the chart open in the Rhythm Chart Editor window", RhythmChartPanel, &RhythmChartPanel::getNoteCount,
                                    Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorRhythmLongNoteCount, "Editor.RhythmLongNoteCount", "Long notes of the chart open in the Rhythm Chart Editor window", RhythmChartPanel,

@@ -2,7 +2,10 @@
 	<entries>
 		<entry source="Accepted rating difference by waiting time" text="待ち時間ごとに許す実力差" />
 		<entry source="Add mode" text="モードを追加" />
+		<entry source="Edits the team sizes and rating rules of matchmaking queues"
+		       text="マッチメイキングキューのチーム人数とレーティングルールを編集します" />
 		<entry source="Ignores region after" text="地域を問わなくなるまで" />
+		<entry source="Match Rule Editor" text="マッチルールエディター" />
 		<entry source="Match summary" text="マッチの概要" />
 		<entry source="Open a match mode catalog (*.matchmodes.xml) with Open... to edit its rules."
 		       text="Open... でマッチモードのカタログ(*.matchmodes.xml)を開くとルールを編集できます。" />

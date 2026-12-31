@@ -29,6 +29,7 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/Text/Localization/TextFormatter.h"
 #include "Engine/World/Character/Fit/BodyShapeSet.h"
@@ -48,6 +49,12 @@
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include <imgui.h>
+
+namespace sw
+{
+    // 에디터 확장 CharacterEditor 의 글(에디터 현지화 폴더의 `plugins/character_editor/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 배포 팩에 담지 않는다.
+    SW_STATIC_REGISTRATION( LocalizationModuleProject, EditorPluginCharacterEditorText, "editor/localization/plugins/character_editor/character_editor.locproject.xml" );
+} // namespace sw
 
 namespace sw::editor
 {
@@ -1558,7 +1565,7 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorPreviewViewportOrbitDistance, "Editor.PreviewViewportOrbitDistance",
                          "Orbit distance of the Character Editor preview viewport camera (wheel zoom shrinks it)", &CharacterEditorPanelInternal::readPreviewOrbitDistance, Simulation );
 
-    SW_EDITOR_PANEL( CharacterEditorPanel, CharacterEditorPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( CharacterEditorPanel, "Character Editor", "Opens the character editor panel", EditorPanelCategory::Animation, 1000, SW_EDITOR_ICON_NAME( "Character" ) );
 
     SW_STATIC_REGISTRATION( AutomationBlocker, characterEditorThumbnail, "CharacterEditorThumbnail", &CharacterEditorPanelInternal::readThumbnailCapture, AutomationBlockScope::Finish );
 

@@ -12,7 +12,7 @@
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+Shift+P"/>
 	<EditorWaitStable/>
-	<EditorText value="Open project settings"/>
+	<EditorText value="Opens the project settings window"/>
 	<EditorWaitStable/>
 	<EditorKey key="Enter"/>
 	<EditorWaitStable/>

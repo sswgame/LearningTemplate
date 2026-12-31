@@ -761,10 +761,8 @@ class EditorCheckedNamesGenerator(CodeGenerator):
 # 입력 맵(`*.input.xml`)에 적힌 액션 · 레이어 이름을 C++ 상수로 옮긴다. 이름을 맵 파일과 C++ 에 따로 적지 않는다 — 액션을 더하는 곳은 맵 파일 하나이고,
 # 맵에 없는 이름을 쓴 코드는 컴파일되지 않는다.
 # - sw/config/<구조체>.gen.h: `INPUT_ACTION_TABLES` 의 맵마다 `struct <구조체>`(액션 상수)와 그 안의 `struct Layer`(레이어 상수).
-# - sw/config/EditorInputActions.gen.h: 에디터 맵의 액션 가운데 명령의 액션(`*.commands.xml` 의 `_inputAction`)이 아닌 것, 곧 코드가 열거자로 읽는 액션의
-#   목록 매크로 `SW_EDITOR_INPUT_ACTION_LIST( X )` 와 이름 배열 `editorinput::kArrActionName`. 열거형은 쓰는 쪽(`EditorInputAction.h`)이 펼친다(리플렉션 파서가 그 헤더의 `ENUM()` 을 읽는다).
 # 유니티 Input System 이 `.inputactions` 에서 C# 래퍼를 만드는 것과 같은 자리다. 언리얼은 Native Gameplay Tag 를 C++ 에 선언해 코드가 원본인데,
-# 여기는 키 재배치 · 미니게임 차이 파일이 맵 데이터 위에 얹혀 데이터가 원본이다.
+# 여기는 키 재배치 · 미니게임 차이 파일이 맵 데이터 위에 얹혀 데이터가 원본이다. 에디터 입력은 코드가 원본이라 여기 없다(명령의 등록 줄 · `EditorInputAction` 열거자).
 # ------------------------------------------------------------------------------
 INPUT_ACTION_NAMES_TAG = "InputActionNames"
 NAME_PART_SHAPE = re.compile(r"[A-Za-z][A-Za-z0-9]*")   # `.` · `_` 사이 마디 — C++ 식별자에 그대로 붙인다
@@ -788,10 +786,6 @@ INPUT_ACTION_TABLES = (
     InputActionTable("game/input/harvest_valley/farm.input.xml", "FarmInputActions", ""),
     InputActionTable("game/input/ability_arena/arena.input.xml", "ArenaInputActions", ""),
 )
-EDITOR_INPUT_MAP_ID = "editor/input/editor.input.xml"   # C++ 는 `EditorToolDefaults::_editorInputMap` 으로 읽는다
-EDITOR_COMMAND_FOLDER_ID = "editor/commands"            # 명령의 표시 파일(`EditorCommandInfoTable`) 폴더
-EDITOR_COMMAND_SUFFIX = ".commands.xml"
-EDITOR_INPUT_ACTIONS_HEADER_NAME = "EditorInputActions.gen.h"
 
 
 def _parse_xml(path: Path) -> ElementTree.Element:
@@ -853,35 +847,6 @@ namespace sw
 """)
 
 
-def read_command_input_actions(folder: Path) -> set[str]:
-    """명령 표시 파일 폴더 @p folder 의 명령들이 적은 입력 액션 이름(`_inputAction`, 빈 글은 "없음")."""
-    list_path = sorted(folder.glob(f"*{EDITOR_COMMAND_SUFFIX}"))
-    if not list_path:
-        raise GeneratorError(folder, f"명령 표시 파일(`*{EDITOR_COMMAND_SUFFIX}`)이 없다")
-    return {action for path in list_path for element in _parse_xml(path).iter("EditorCommandInfo") if (action := element.get("_inputAction", ""))}
-
-
-def make_editor_input_actions_header(source: Path, list_code_action: list[str]) -> str:
-    """에디터 코드 액션의 목록 매크로와 이름 배열을 담은 헤더 글. 줄은 이름 차례다 — 번호가 붙은 액션(`viewport.bookmark1` … `9`)이 이어져야 열거자 덧셈으로 칸을 고른다."""
-    if not list_code_action:
-        raise GeneratorError(source, "명령의 액션이 아닌 액션이 하나도 없다")
-    list_row = _make_name_rows(source, sorted(list_code_action))
-    name_lines = "\n".join(f'        "{name}",' for _, name in list_row)
-    return make_generated_header(__file__, f"{describe_path(source)} (명령의 액션은 `{EDITOR_COMMAND_FOLDER_ID}` 의 `*{EDITOR_COMMAND_SUFFIX}`)", f"""#include "Core/Base/TypeAliases.h"
-
-/** @brief 코드가 열거자로 읽는 에디터 입력 액션입니다. X( Enumerator ) — 에디터 입력 맵에 액션을 더하면 줄이 생깁니다. */
-{_emit_macro("SW_EDITOR_INPUT_ACTION_LIST", [identifier for identifier, _ in list_row])}
-
-namespace sw::editor::editorinput
-{{
-    /** @brief 열거자 차례의 데이터 이름입니다(에디터 입력 맵의 액션 이름). */
-    inline constexpr const utf8* kArrActionName[] = {{
-{name_lines}
-    }};
-}} // namespace sw::editor::editorinput
-""")
-
-
 def make_input_action_names_headers(root: Path) -> dict[str, str]:
     """저장소 @p root 의 입력 맵에서 지은 생성 헤더(파일 이름 → 글)."""
     layout = load_content_layout(root)
@@ -889,10 +854,6 @@ def make_input_action_names_headers(root: Path) -> dict[str, str]:
     for table in INPUT_ACTION_TABLES:
         path = root / layout.make_content_path(table.map_id)
         map_header[f"{table.struct_name}.gen.h"] = make_input_action_names_header(path, table, *read_input_map_names(path))
-    editor_path = root / layout.make_content_path(EDITOR_INPUT_MAP_ID)
-    command_actions = read_command_input_actions(root / layout.make_content_path(EDITOR_COMMAND_FOLDER_ID))
-    map_header[EDITOR_INPUT_ACTIONS_HEADER_NAME] = make_editor_input_actions_header(
-        editor_path, [action for action in read_input_map_names(editor_path)[0] if action not in command_actions])
     return map_header
 
 

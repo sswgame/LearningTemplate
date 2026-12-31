@@ -65,7 +65,7 @@ namespace sw::editor
                         const EditorPanelRegistration* pRegistration = NamedEntryRegistry<EditorPanelRegistration>::find( pPanelID );
                         if ( context.expect( pRegistration != nullptr, "a floating tool panel is not registered" ) == false )
                             continue;
-                        const unique_ptr<EditorPanel> pFresh = pRegistration->_pCreate();
+                        const unique_ptr<EditorPanel> pFresh = pRegistration->createPanel();
                         string                        what{ "a floating tool panel starts open: " };
                         what += pPanelID;
                         (void)context.expect( pFresh != nullptr && pFresh->isOpen() == false, what.c_str() );

@@ -1,5 +1,9 @@
 <TranslationTable culture="ko">
 	<entries>
+		<entry key="Ability Catalog" text="어빌리티 카탈로그" sourceHash="c1624bae5aa53bae" />
+		<entry key="Ability Debugger" text="어빌리티 디버거" sourceHash="68caba63f72aba0c" />
+		<entry key="Area Graph Editor" text="지역 그래프 편집기" sourceHash="1875794763a935b9" />
+		<entry key="Behavior Tree" text="비헤이비어 트리" sourceHash="3f6463bb30f6ab55" />
 		<entry key="EdAbilityCatalog.AddAbility" text="어빌리티 더하기" sourceHash="a69e936d44d68d4a" />
 		<entry key="EdAbilityCatalog.AddAbilitySet" text="세트 더하기" sourceHash="1f92efc5fb99ba74" />
 		<entry key="EdAbilityCatalog.AddAbilityToSet" text="어빌리티 더하기" sourceHash="a69e936d44d68d4a" />
@@ -312,6 +316,33 @@
 		<entry key="EditorTip.ZoneRevertParam"
 		       text="이 매개변수에 프리셋 값을 다시 씁니다."
 		       sourceHash="2216bc5d4a3af475" />
+		<entry key="Edits abilities with their costs, cooldowns and effects"
+		       text="어빌리티의 비용 · 재사용 대기 시간 · 효과를 편집합니다"
+		       sourceHash="bad83ec40a100113" />
+		<entry key="Edits an AI behavior tree and shows which nodes run while playing"
+		       text="AI 비헤이비어 트리를 편집하고 플레이 중 도는 노드를 보여 줍니다"
+		       sourceHash="453bb9a8319291a6" />
+		<entry key="Edits how the areas of the world connect to each other"
+		       text="월드의 지역이 서로 어떻게 이어지는지 편집합니다"
+		       sourceHash="7a7e331afd5acb9f" />
+		<entry key="Edits quest steps, their order and their conditions"
+		       text="퀘스트 단계와 차례 · 조건을 편집합니다"
+		       sourceHash="2ef681dc4fd5aef2" />
+		<entry key="Edits skill nodes, their requirements and point costs"
+		       text="스킬 노드와 조건 · 포인트 비용을 편집합니다"
+		       sourceHash="41c738819eda00c3" />
+		<entry key="Edits the startup, active and recovery frames of combat moves"
+		       text="전투 기술의 시작 · 판정 · 회복 프레임을 편집합니다"
+		       sourceHash="114d968ccdbf2db9" />
+		<entry key="Edits what drops from chests and enemies and simulates the odds"
+		       text="상자와 적이 떨어뜨리는 것을 편집하고 확률을 시뮬레이션합니다"
+		       sourceHash="b88a77f0e649f6b6" />
+		<entry key="Edits where characters go and what they do at each time of day"
+		       text="시간대마다 캐릭터가 어디로 가서 무엇을 하는지 편집합니다"
+		       sourceHash="18d9a5dc38c0b2ed" />
+		<entry key="Edits which characters spawn, how often and under which conditions"
+		       text="어떤 캐릭터가 얼마나 자주 어떤 조건에서 나오는지 편집합니다"
+		       sourceHash="92fa289c2178adcc" />
 		<entry key="Enum.AbilityEntryType.Ability" text="어빌리티" sourceHash="9c5c6645f6238fcd" />
 		<entry key="Enum.AbilityEntryType.AbilitySet" text="어빌리티 세트" sourceHash="ff3820b1acda8056" />
 		<entry key="Enum.AbilityEntryType.Effect" text="이펙트" sourceHash="d004bbafa47097e5" />
@@ -321,5 +352,20 @@
 		<entry key="Enum.ZoneBehaviorOrigin.Inherited" text="물려받음" sourceHash="45228ea14dc64581" />
 		<entry key="Enum.ZoneBehaviorOrigin.Removed" text="여기서 뺌" sourceHash="d595b30d28c16df7" />
 		<entry key="Enum.ZoneBehaviorOrigin.Replaced" text="여기서 갈아끼움" sourceHash="821d05431d192019" />
+		<entry key="Gimmick Graph" text="기믹 그래프" sourceHash="8ade24f69ad468e4" />
+		<entry key="Loot Table Editor" text="전리품 테이블 편집기" sourceHash="efcf7e1d3de5f330" />
+		<entry key="Move Frame Data" text="기술 프레임 데이터" sourceHash="bd3136ab2d21f1c3" />
+		<entry key="NPC Schedule" text="NPC 일정" sourceHash="ada9c31ad425db1d" />
+		<entry key="NPC Schedule Editor" text="NPC 일정 편집기" sourceHash="6a10f3dd3984f6da" />
+		<entry key="Opens the gimmick graph window" text="기믹 그래프 창을 엽니다" sourceHash="bf5c5a52dafb8982" />
+		<entry key="Quest Flow Editor" text="퀘스트 흐름 편집기" sourceHash="6e35583ef36180ec" />
+		<entry key="Shows the active abilities, effects and attributes of the selected object while playing"
+		       text="플레이 중 선택한 오브젝트의 어빌리티 · 효과 · 어트리뷰트를 보여 줍니다"
+		       sourceHash="6301da65298176df" />
+		<entry key="Shows what each scheduled character is doing while playing"
+		       text="플레이 중 일정이 있는 캐릭터가 지금 무엇을 하는지 보여 줍니다"
+		       sourceHash="93c106b8e0e16c7e" />
+		<entry key="Skill Tree Editor" text="스킬 트리 편집기" sourceHash="39b290b8e2590e2b" />
+		<entry key="Spawn Table Editor" text="스폰 테이블 편집기" sourceHash="ceb07651bf86311d" />
 	</entries>
 </TranslationTable>

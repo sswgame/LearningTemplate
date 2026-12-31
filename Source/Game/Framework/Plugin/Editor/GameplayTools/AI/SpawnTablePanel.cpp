@@ -183,8 +183,6 @@ namespace sw::editor
 
         SpawnTablePanel();
 
-        const utf8* getPanelTitle() const override { return "Spawn Table Editor"; }
-
         /** @brief 연 표의 항목 수입니다(감시 값 `Editor.SpawnTableEntryCount`). */
         uint32 getEntryCount() const { return static_cast<uint32>( _model.getEntryElements().size() ); }
         /** @brief 고른 항목이 나오기 시작하는 시각(초)입니다(감시 값 `Editor.SpawnTableEntryStart`). 항목이 없으면 false 입니다. */
@@ -211,7 +209,7 @@ namespace sw::editor
         uint32              _selectedEntry; ///< 고른 항목의 번호
     };
 
-    SW_EDITOR_PANEL( SpawnTablePanel, SpawnTablePanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( SpawnTablePanel, "Spawn Table Editor", "Edits which characters spawn, how often and under which conditions", EditorPanelCategory::Gameplay, 1000, SW_EDITOR_ICON_NAME( "Table" ) );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorSpawnTableEntryCount, "Editor.SpawnTableEntryCount", "Entries of the table open in the Spawn Table Editor window", SpawnTablePanel, &SpawnTablePanel::getEntryCount,
                                    Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorSpawnTableEntryStart, "Editor.SpawnTableEntryStart", "Earliest spawn time (s) of the entry selected in the Spawn Table Editor window", SpawnTablePanel,

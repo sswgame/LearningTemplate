@@ -52,8 +52,7 @@ namespace sw::editor
 
         SpriteLibraryPanel();
 
-        void        shutdown() override { _atlasThumbnail.clear(); }
-        const utf8* getPanelTitle() const override { return "Sprite Library"; }
+        void shutdown() override { _atlasThumbnail.clear(); }
 
         /** @brief 부모까지 합친 라벨 수입니다(감시 값 `Editor.SpriteLibraryLabelCount`). */
         uint32 getLabelCount() const { return static_cast<uint32>( _model.getRows().size() ); }
@@ -86,7 +85,7 @@ namespace sw::editor
         int32                  _sliceRows;
     };
 
-    SW_EDITOR_PANEL( SpriteLibraryPanel, SpriteLibraryPanel::kPanelID, EditorPanelCategory::Tool, SpriteLibrary );
+    SW_EDITOR_PANEL( SpriteLibraryPanel, "Sprite Library", "Maps sprite names to atlas regions and swaps sprite sets", EditorPanelCategory::SpriteUI, 330, SW_EDITOR_ICON_NAME( "Sprite" ) );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorSpriteLibraryLabelCount, "Editor.SpriteLibraryLabelCount", "Labels of the library open in the Sprite Library window, inherited ones included", SpriteLibraryPanel,
                                    &SpriteLibraryPanel::getLabelCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorSpriteLibraryOwnLabelCount, "Editor.SpriteLibraryOwnLabelCount", "Labels the file open in the Sprite Library window writes itself", SpriteLibraryPanel,

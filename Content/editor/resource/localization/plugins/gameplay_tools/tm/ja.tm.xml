@@ -7,6 +7,8 @@
 		<entry source="(output)" text="(出力)" />
 		<entry source="AI" text="AI" />
 		<entry source="Abilities" text="アビリティ" />
+		<entry source="Ability Catalog" text="アビリティカタログ" />
+		<entry source="Ability Debugger" text="アビリティデバッガー" />
 		<entry source="Ability sets" text="アビリティセット" />
 		<entry source="Active" text="持続" />
 		<entry source="Active Effects" text="有効なエフェクト" />
@@ -26,9 +28,11 @@
 		<entry source="Always" text="常に個別判定" />
 		<entry source="An entry other entries use is not removed. Change those references first."
 		       text="他の項目が使う項目は削除しません。先にその参照を変えてください。" />
+		<entry source="Area Graph Editor" text="エリアグラフエディター" />
 		<entry source="Attributes" text="アトリビュート" />
 		<entry source="Auto layout" text="自動レイアウト" />
 		<entry source="Base" text="基本値" />
+		<entry source="Behavior Tree" text="ビヘイビアツリー" />
 		<entry source="Bounds of zones, post-process volumes and reverb zones (blend radius included)"
 		       text="ゾーン・ポストプロセス・リバーブの各ボリュームの境界ボックス（ブレンド半径を含む）" />
 		<entry source="Budget / min" text="毎分の予算" />
@@ -70,6 +74,24 @@
 		<entry source="Drop this placement override and use the preset again."
 		       text="この配置の上書きを削除してプリセットを再び使います。" />
 		<entry source="Duplicate" text="複製" />
+		<entry source="Edits abilities with their costs, cooldowns and effects"
+		       text="アビリティのコスト・クールダウン・効果を編集します" />
+		<entry source="Edits an AI behavior tree and shows which nodes run while playing"
+		       text="AI のビヘイビアツリーを編集し、プレイ中に動いているノードを表示します" />
+		<entry source="Edits how the areas of the world connect to each other"
+		       text="ワールドのエリア同士のつながりを編集します" />
+		<entry source="Edits quest steps, their order and their conditions"
+		       text="クエストの段階・順序・条件を編集します" />
+		<entry source="Edits skill nodes, their requirements and point costs"
+		       text="スキルノードと条件・ポイントコストを編集します" />
+		<entry source="Edits the startup, active and recovery frames of combat moves"
+		       text="戦闘技の発生・持続・硬直フレームを編集します" />
+		<entry source="Edits what drops from chests and enemies and simulates the odds"
+		       text="宝箱や敵のドロップを編集し、確率をシミュレーションします" />
+		<entry source="Edits where characters go and what they do at each time of day"
+		       text="時間帯ごとにキャラクターの行き先と行動を編集します" />
+		<entry source="Edits which characters spawn, how often and under which conditions"
+		       text="どのキャラクターが、どの頻度と条件で出現するかを編集します" />
 		<entry source="Effects" text="エフェクト" />
 		<entry source="Enter an ability catalog file (*.abilities.xml) to edit it."
 		       text="編集するアビリティカタログファイル(*.abilities.xml)を入力してください。" />
@@ -79,6 +101,7 @@
 		<entry source="Follow game clock" text="ゲーム時計に合わせる" />
 		<entry source="From" text="送信元" />
 		<entry source="Game time" text="ゲーム時刻" />
+		<entry source="Gimmick Graph" text="ギミックグラフ" />
 		<entry source="Go" text="移動" />
 		<entry source="Granted Abilities" text="付与されたアビリティ" />
 		<entry source="Hitbox" text="ヒットボックス" />
@@ -92,6 +115,10 @@
 		       text="リンクは削除できません — ノードを削除するか、別の親につないでください" />
 		<entry source="Live: {liveRunnerName}" text="実行中: {liveRunnerName}" />
 		<entry source="Loaded" text="読み込み済み" />
+		<entry source="Loot Table Editor" text="ルートテーブルエディター" />
+		<entry source="Move Frame Data" text="技フレームデータ" />
+		<entry source="NPC Schedule" text="NPC スケジュール" />
+		<entry source="NPC Schedule Editor" text="NPC スケジュールエディター" />
 		<entry source="NPCs" text="NPC" />
 		<entry source="Name" text="名前" />
 		<entry source="Next stage..." text="次のステージ..." />
@@ -128,6 +155,7 @@
 		<entry source="Open an area graph (*.areas.xml) with Open... to place its areas and doors."
 		       text="Open... でエリアグラフ(*.areas.xml)を開くと部屋とドアを配置できます。" />
 		<entry source="Opened {path}" text="{path} を開きました" />
+		<entry source="Opens the gimmick graph window" text="ギミックグラフのウィンドウを開きます" />
 		<entry source="Override zone parameter" text="ゾーンパラメーターを上書き" />
 		<entry source="Owned Tags" text="所有タグ" />
 		<entry source="Phases" text="フェーズ" />
@@ -144,6 +172,7 @@
 		<entry source="Places" text="場所" />
 		<entry source="Prerequisites" text="前提スキル" />
 		<entry source="Problems" text="問題" />
+		<entry source="Quest Flow Editor" text="クエストフローエディター" />
 		<entry source="Raw timeline" text="生のタイムライン" />
 		<entry source="Recent effects" text="最近のエフェクト" />
 		<entry source="Recovery" text="硬直" />
@@ -175,7 +204,13 @@
 		<entry source="Select the parent node first" text="先に親ノードを選択してください" />
 		<entry source="Shows AI senses, paths and decision states while playing"
 		       text="プレイ中の AI の感覚・経路・判断状態を表示します" />
+		<entry source="Shows the active abilities, effects and attributes of the selected object while playing"
+		       text="プレイ中、選択したオブジェクトのアビリティ・効果・属性を表示します" />
+		<entry source="Shows what each scheduled character is doing while playing"
+		       text="プレイ中、スケジュールを持つキャラクターの現在の行動を表示します" />
+		<entry source="Skill Tree Editor" text="スキルツリーエディター" />
 		<entry source="Source" text="出典" />
+		<entry source="Spawn Table Editor" text="スポーンテーブルエディター" />
 		<entry source="Splines" text="スプライン" />
 		<entry source="Stacks" text="スタック" />
 		<entry source="Startup" text="発生" />

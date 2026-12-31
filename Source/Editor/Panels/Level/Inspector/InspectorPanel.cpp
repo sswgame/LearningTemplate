@@ -63,9 +63,10 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PANEL( InspectorPanel, InspectorPanel::kPanelID, EditorPanelCategory::Core, Inspector );
+    SW_EDITOR_PANEL( InspectorPanel, "Inspector", "Edits the components and properties of the selection", EditorPanelCategory::Core, 10, SW_EDITOR_ICON_NAME( "Info" ) );
     // 컴포넌트 메뉴의 Presets 하위 메뉴(나머지 항목은 `EditorGameObjectCommands.cpp`).
-    SW_EDITOR_COMMAND( ComponentPresets, "inspector.component.presets", nullptr, &InspectorPanelInternal::canShowPresets, NoScene, &InspectorPanelInternal::drawPresetsSubmenu );
+    SW_EDITOR_COMMAND( ComponentPresets, "inspector.component.presets", "Presets", "Saves this component as a preset or applies a saved one",
+                       EditorCommandInfo( "Scene" ).inContextMenu( EditorCommandTargetType::Component, 400 ), nullptr, &InspectorPanelInternal::canShowPresets, NoScene, &InspectorPanelInternal::drawPresetsSubmenu );
 
     InspectorPanel::InspectorPanel()
         : _propertyGrid{}

@@ -114,8 +114,6 @@ namespace sw::editor
 
         AbilityCatalogPanel();
 
-        const utf8* getPanelTitle() const override { return "Ability Catalog"; }
-
         const AbilityCatalogEditModel& getModel() const { return _model; }
 
     protected:
@@ -162,7 +160,7 @@ namespace sw::editor
         vector<string>                         _listScratchID;
     };
 
-    SW_EDITOR_PANEL( AbilityCatalogPanel, AbilityCatalogPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( AbilityCatalogPanel, "Ability Catalog", "Edits abilities with their costs, cooldowns and effects", EditorPanelCategory::Gameplay, 1000, SW_EDITOR_ICON_NAME( "Ability" ) );
     SW_AUTOMATION_WATCH( editorAbilityCatalogEntryCount, "Editor.AbilityCatalogEntryCount", "Entries (effects, abilities, sets, presentations) of the file open in the Ability Catalog window",
                          &AbilityCatalogPanel::readEntryCount, Simulation );
     SW_AUTOMATION_WATCH( editorAbilityCatalogIssueCount, "Editor.AbilityCatalogIssueCount", "Unresolved references and repeated ids the Ability Catalog window shows",

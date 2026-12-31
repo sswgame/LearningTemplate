@@ -1,6 +1,8 @@
-// EditorPlayToolbarViewModelTest — Step N 칸의 프레임 수는 1 과 세션 상한 사이로 자른다(nogpu).
+// EditorPlayToolbarViewModelTest — Step N 칸의 프레임 수는 1 과 세션 상한 사이로 자르고, 재생 명령은 세션 상태에 따라 켜진다(nogpu).
 #include "pch.h"
 
+#include "Editor/Base/Commands/EditorCommandIDs.h"
+#include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.h"
 
@@ -26,6 +28,28 @@ SW_TEST_CASE( EditorPlayToolbarViewModelTest, StepFrameCountIsClamped )
     model.editUIState()._stepFrameCount = 25;
     model.clampStepFrameCount();
     SW_EXPECT_EQUAL( 25, EditorPlayToolbarViewModelTestAccess::getUIState( model )._stepFrameCount );
+}
+
+/** @brief [EditorPlayToolbarViewModelTest] 멈춰 있을 때 켜진 재생 명령은 시작 · 시뮬레이트 · 한 프레임이고, 일시 정지 · 정지는 꺼진다. 다섯 모두 Play 메뉴에 있다 */
+SW_TEST_CASE( EditorPlayToolbarViewModelTest, PlayCommandsFollowTheStoppedSession )
+{
+    SW_REQUIRE_TRUE( EditorPlaySessionSubsystem::getLiveState().isStopped() );
+    EditorCommandSubsystem registry;
+    EditorCommandSubsystem::appendRegistrations( registry );
+    const auto expectCommand = [&registry]( const utf8* pID, bool bEnabled )
+    {
+        const EditorCommandDesc* const pDesc = registry.find( pID );
+        SW_EXPECT_TRUE_MSG( pDesc != nullptr, pID );
+        if ( pDesc == nullptr )
+            return;
+        SW_EXPECT_TRUE_MSG( pDesc->_menu == EditorMenuType::Play, pID );
+        SW_EXPECT_TRUE_MSG( EditorCommandSubsystem::isEnabled( *pDesc, EditorCommandTarget::none() ) == bEnabled, pID );
+    };
+    expectCommand( EditorCommandIDs::kPlayStart, true );
+    expectCommand( EditorCommandIDs::kPlaySimulate, true );
+    expectCommand( EditorCommandIDs::kPlayStep, true );
+    expectCommand( EditorCommandIDs::kPlayPause, false );
+    expectCommand( EditorCommandIDs::kPlayStop, false );
 }
 
 SW_TEST_FILE_END()

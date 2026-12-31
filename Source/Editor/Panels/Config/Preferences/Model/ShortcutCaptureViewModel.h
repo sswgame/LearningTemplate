@@ -64,6 +64,8 @@ namespace sw::editor
 
         /** @brief @p action 의 조합을 받거나 묻는 중이면 true 입니다. */
         [[nodiscard]] bool isCapturing( const string& action ) const { return action == _captureAction; }
+        /** @brief 조합을 받거나 묻는 중인 액션입니다(없으면 빈 글). */
+        [[nodiscard]] const string& getCaptureAction() const { return _captureAction; }
         /** @brief 겹침을 묻는 중이면 true 입니다. */
         [[nodiscard]] bool hasConflict() const { return _conflictAction.empty() == false; }
         /** @brief @p action 이 지금 묻는 겹침의 한쪽이면(그 줄을 빨갛게 한다) true 입니다. */

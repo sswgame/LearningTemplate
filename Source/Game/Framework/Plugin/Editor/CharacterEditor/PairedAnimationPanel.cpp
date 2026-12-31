@@ -64,7 +64,8 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_EDITOR_PANEL( PairedAnimationPanel, PairedAnimationPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( PairedAnimationPanel, "Paired Animation", "Opens the paired animation editor (roles on one clock, alignment offsets, shared notifies)", EditorPanelCategory::Animation, 1000,
+                     SW_EDITOR_ICON_NAME( "Animation" ) );
     SW_AUTOMATION_WATCH( editorPairedAnimationRoleCount, "Editor.PairedAnimationRoleCount", "Roles in the paired animation file the Paired Animation panel has open (fails while the panel is closed or has no file)",
                          &readRoleCount, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorPairedAnimationSceneFrames, "Editor.PairedAnimationSceneFrames", "Frames the Paired Animation panel asked the renderer to draw its preview scene",

@@ -23,8 +23,8 @@ namespace sw::editor
     ENUM()
     enum class QuickSearchMode : uint8
     {
-        QuickOpen,      ///< 씬 오브젝트 · 에셋을 먼저, 명령 · 창을 뒤에(에셋 색인이 오기 전에는 명령 · 창을 섞지 않는다)
-        CommandPalette, ///< 명령 · 창 · 씬 오브젝트 · 에셋 순서
+        QuickOpen,      ///< 씬 오브젝트 · 에셋을 먼저, 명령을 뒤에(에셋 색인이 오기 전에는 명령을 섞지 않는다)
+        CommandPalette, ///< 명령 · 씬 오브젝트 · 에셋 순서
     };
 
     /**
@@ -32,8 +32,8 @@ namespace sw::editor
      * @brief 에디터의 검색 팝업 하나입니다. Quick Open 과 Command Palette 는 이 팝업의 두 입구(`QuickSearchMode`)다.
      * @details VS Code 의 Quick Open 과 명령 팔레트가 한 위젯인 것처럼 검색 칸 · 선택 · 에셋 색인 · 실행을 한 곳이 쥔다. 항목은 검색 제공자(`EditorSearchItem`)가 모은다.
      *          열린 채로 다른 입구를 누르면 그 입구로 다시 연다. 같은 입구를 다시 누르면 닫는다.
-     *          커맨드를 직접 보관하지 않는다. 열릴 때마다 `EditorCommandSubsystem` 와 패널 목록과 활성 씬을 읽고, 에셋은 워커가 색인한다.
-     *          팔레트에 커맨드를 더하려면 등록 줄(`SW_EDITOR_COMMAND`) 하나를 넣는다. 메뉴와 단축키에도 같이 나타난다.
+     *          커맨드를 직접 보관하지 않는다. 열릴 때마다 `EditorCommandSubsystem` 와 활성 씬을 읽고, 에셋은 워커가 색인한다.
+     *          팔레트에 커맨드를 더하려면 등록 줄(`SW_EDITOR_COMMAND`, 창은 `SW_EDITOR_PANEL`) 하나를 넣는다. 메뉴와 단축키에도 같이 나타난다.
      */
     REFLECT( DevReflect )
     class QuickSearchPopup : public EditorPopup
@@ -47,7 +47,6 @@ namespace sw::editor
         ~QuickSearchPopup() override = default;
 
         const utf8* getPopupID() const override { return kPopupID; }
-        const utf8* getPopupTitle() const override { return _mode == QuickSearchMode::QuickOpen ? "Quick Open" : "Command Palette"; }
 
         /** @brief 명령 등록 줄이 가리키는 인자 없는 입구입니다(`editor.quickOpen` · `editor.commandPalette`). */
         template <QuickSearchMode TMode>
@@ -86,8 +85,8 @@ namespace sw::editor
         static float32 measureBadgeColumn( const vector<EditorSearchItem>& listItem, const vector<EditorSearchItem>& listTailItem );
 
     private:
-        vector<EditorSearchItem>                _listItem;     ///< 먼저 거르는 항목(Quick Open: 씬 오브젝트 · 에셋, Command Palette: 명령 · 창 · 씬 오브젝트 · 에셋). 에셋은 색인이 오면 붙는다
-        vector<EditorSearchItem>                _listTailItem; ///< Quick Open 의 명령 · 창(색인이 온 뒤에만 거른다). Command Palette 에서는 비어 있다
+        vector<EditorSearchItem>                _listItem;     ///< 먼저 거르는 항목(Quick Open: 씬 오브젝트 · 에셋, Command Palette: 명령 · 씬 오브젝트 · 에셋). 에셋은 색인이 오면 붙는다
+        vector<EditorSearchItem>                _listTailItem; ///< Quick Open 의 명령(색인이 온 뒤에만 거른다). Command Palette 에서는 비어 있다
         EditorAssetIndexJob                     _fileIndexJob;
         fixed_string<constant::buffer::kMax128> _searchBuffer;
         uint32                                  _itemGeneration; ///< 항목 목록을 바꿀 때마다 올린다(다시 짓기 · 색인 도착 — 포인터가 낡는다)

@@ -14,6 +14,7 @@
 
 #include "Dev/Tools/Console/DevConsole.h"
 
+#include "Editor/Base/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Base/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Diagnostics/OutputLog/Model/EditorSourceLocation.h"
 #include "Editor/Panels/Diagnostics/OutputLog/Model/OutputLogRows.h"
@@ -35,7 +36,7 @@ namespace sw::editor
     public:
         REFLECT_BODY( DevReflect );
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
-        static constexpr const utf8* kPanelID = "console";
+        static constexpr const utf8* kPanelID = editorpanel::kConsole.c_str();
 
         // ------------------------------------------------------------------------------
         // 1) 수명 주기. 생성할 때 Logger 를 구독하고 shutdown 이나 소멸할 때 해제한다
@@ -46,10 +47,8 @@ namespace sw::editor
         ~OutputLogPanel() override;
 
         // ------------------------------------------------------------------------------
-        // 2) EditorPanel: 제목과 그리기
+        // 2) EditorPanel: 도크 자리와 그리기
         // ------------------------------------------------------------------------------
-        /** @brief 창 제목을 반환합니다. */
-        const utf8*    getPanelTitle() const override { return "Output Log"; }
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::BottomFront; }
         /** @brief 툴바에 보이는 레벨별 줄 수입니다. */
         using LevelCounts = EnumArray<LogLevel, size_t>;

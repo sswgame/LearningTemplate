@@ -88,5 +88,34 @@
 				<item>Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/Model/ParkLayoutVisualizer.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Logs the park ride closest to the point that was clicked and its distance"
+		       source="Logs the park ride closest to the point that was clicked and its distance"
+		       context="Editor command tooltip">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutContextCommands.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Logs the park ride closest to this object and its distance"
+		       source="Logs the park ride closest to this object and its distance"
+		       context="Editor command tooltip">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutContextCommands.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Nearest Park Ride" source="Nearest Park Ride" context="Editor command name">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutContextCommands.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Opens the ride layout panel" source="Opens the ride layout panel" context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Park Layout" source="Park Layout" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutPanel.cpp</item>
+			</origins>
+		</entry>
 	</entries>
 </SourceStringTable>

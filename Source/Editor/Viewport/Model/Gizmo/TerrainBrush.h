@@ -10,24 +10,26 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
+#include "Editor/Base/Commands/EditorKeyBinding.h"
+
 #include "Engine/World/Environment/Placement/SurfaceLayerWeights.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw::editor
 {
-    /** @brief 브러시가 하는 일입니다. 콤보와 `terrain.brush` 명령이 열거자 이름을 그대로 쓴다. */
-    ENUM()
+    /** @brief 브러시가 하는 일입니다. 값은 지형 모드에서 그 하위 도구를 고르는 기본 키다. 콤보 · 고르는 명령 · 단축키 창이 이 줄을 읽고, 콘솔 `terrain.brush` 는 열거자 이름을 쓴다. */
+    ENUM( Data = "EditorKeyBinding" )
     enum class TerrainBrushMode : uint8
     {
-        Raise,      ///< 높이를 올린다
-        Lower,      ///< 높이를 내린다
-        Flatten,    ///< 목표 높이로 당긴다
-        PaintLayer, ///< 레이어 하나의 가중치를 올리고 합을 1 로 맞춘다
-        Smooth,     ///< 높이를 이웃 3 × 3 평균으로 당긴다(언리얼 Smooth)
-        CutHole,    ///< 셀에 구멍을 낸다(언리얼 Visibility 의 칠하기)
-        FillHole,   ///< 셀의 구멍을 메운다
-        EraseLayer, ///< 레이어 하나의 가중치를 내리고 합을 1 로 맞춘다(폴리지 밀도 지우기)
+        Raise      ENUMERATOR( DisplayName = "Raise", Tooltip = "Raises the terrain under the brush", Data = { Key::Digit1, ModifierKey::Alt } ),                                           ///< 높이를 올린다
+        Lower      ENUMERATOR( DisplayName = "Lower", Tooltip = "Lowers the terrain under the brush", Data = { Key::Digit2, ModifierKey::Alt } ),                                           ///< 높이를 내린다
+        Flatten    ENUMERATOR( DisplayName = "Flatten", Tooltip = "Pulls the terrain to the height where the drag started", Data = { Key::Digit3, ModifierKey::Alt } ),                     ///< 목표 높이로 당긴다
+        PaintLayer ENUMERATOR( DisplayName = "Paint Layer", Tooltip = "Paints the picked surface layer and plants the foliage that follows it", Data = { Key::Digit4, ModifierKey::Alt } ), ///< 레이어 하나의 가중치를 올리고 합을 1 로 맞춘다
+        Smooth     ENUMERATOR( DisplayName = "Smooth", Tooltip = "Evens out bumps under the brush", Data = { Key::Digit5, ModifierKey::Alt } ),                                             ///< 높이를 이웃 3 × 3 평균으로 당긴다(언리얼 Smooth)
+        CutHole    ENUMERATOR( DisplayName = "Cut Hole", Tooltip = "Cuts a hole in the terrain, for caves and tunnels", Data = { Key::Digit6, ModifierKey::Alt } ),                         ///< 셀에 구멍을 낸다(언리얼 Visibility 의 칠하기)
+        FillHole   ENUMERATOR( DisplayName = "Fill Hole", Tooltip = "Closes the holes under the brush", Data = { Key::Digit7, ModifierKey::Alt } ),                                         ///< 셀의 구멍을 메운다
+        EraseLayer ENUMERATOR( DisplayName = "Erase Layer", Tooltip = "Removes the picked surface layer and the foliage that follows it", Data = { Key::Digit8, ModifierKey::Alt } ),       ///< 레이어 하나의 가중치를 내리고 합을 1 로 맞춘다(폴리지 밀도 지우기)
         Count,
     };
 

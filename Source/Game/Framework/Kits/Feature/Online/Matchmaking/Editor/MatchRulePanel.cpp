@@ -52,8 +52,6 @@ namespace sw::editor
 
         MatchRulePanel();
 
-        const utf8* getPanelTitle() const override { return "Match Rule Editor"; }
-
         /** @brief 연 카탈로그의 모드 수입니다(감시 값 `Editor.MatchRuleModeCount`). */
         uint32 getModeCount() const { return static_cast<uint32>( _model.getModeElements().size() ); }
         /** @brief 고른 모드의 경기 정원입니다(감시 값 `Editor.MatchRuleCapacity`). 고르지 않았으면 false 입니다. */
@@ -83,7 +81,7 @@ namespace sw::editor
         uint32             _selectedMode; ///< 고른 모드의 번호
     };
 
-    SW_EDITOR_PANEL( MatchRulePanel, MatchRulePanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( MatchRulePanel, "Match Rule Editor", "Edits the team sizes and rating rules of matchmaking queues", EditorPanelCategory::Online, 1000, SW_EDITOR_ICON_NAME( "Users" ) );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorMatchRuleModeCount, "Editor.MatchRuleModeCount", "Modes of the catalog open in the Match Rule Editor window", MatchRulePanel,
                                    &MatchRulePanel::getModeCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorMatchRuleCapacity, "Editor.MatchRuleCapacity", "Players of one match of the mode selected in the Match Rule Editor window", MatchRulePanel,

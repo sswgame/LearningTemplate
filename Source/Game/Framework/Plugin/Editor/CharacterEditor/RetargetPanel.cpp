@@ -152,8 +152,6 @@ namespace sw::editor
 
         RetargetPanel();
 
-        const utf8* getPanelTitle() const override { return "Retarget Profile"; }
-
         const WatchValues& getPublished() const { return _published; }
 
     protected:
@@ -212,7 +210,7 @@ namespace sw::editor
         uint32                    _seenLoadCount; ///< 칸 · 미리보기 · 점검을 맞춘 때의 `RetargetProfileEditModel::getLoadCount`
     };
 
-    SW_EDITOR_PANEL( RetargetPanel, RetargetPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( RetargetPanel, "Retarget Profile", "Maps the bones of one skeleton to another to reuse its animations", EditorPanelCategory::Animation, 1000, SW_EDITOR_ICON_NAME( "Skeleton" ) );
 
     SW_AUTOMATION_WATCH( editorRetargetPoseCount, "Editor.RetargetPoseCount", "Retarget pose rows (target bone turns) in the profile the Retarget Profile window has open",
                          (&EditorPanelWatch::readAnyField<&RetargetPanel::getPublished, &RetargetPanel::WatchValues::_targetPoseCount>), Simulation );

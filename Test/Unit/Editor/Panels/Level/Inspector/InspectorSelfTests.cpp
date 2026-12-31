@@ -69,7 +69,7 @@ namespace sw::editor
                     const expected<string> after = ObjectStateSerializer::save( pObject, SerializeFormat::XML, ObjectSaveParams{ SerializePurpose::Snapshot } );
                     (void)context.expect( after.has_value() && *after == testState._xmlBefore, "drawing the inspector changed the object" );
                 }
-                const ImGuiWindow* pInspector = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( InspectorPanel::kPanelTitle ).c_str() );
+                const ImGuiWindow* pInspector = ImGui::FindWindowByName( EditorSelfTestUtil::makePanelWindowID( InspectorPanel::kPanelID ).c_str() );
                 (void)context.expect( pInspector != nullptr && pInspector->Hidden == false, "the inspector was not drawn" );
                 EditorSelfTestUtil::destroyProbeObject( testState._objectID );
                 return test::TestStep::Done;

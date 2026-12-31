@@ -93,5 +93,7 @@
 		       sourceHash="5e5a0e144b2ad2bd" />
 		<entry key="EdPluginWidget.ScopedType" text="範囲制裁の種類" sourceHash="d1f32c99b8173b1f" />
 		<entry key="EdPluginWidget.SubjectPrefix" text="サブジェクト接頭辞" sourceHash="f5ff56bd51df1f21" />
+		<entry key="GM Tool" text="GM ツール" sourceHash="182c1e31ac2d0a6d" />
+		<entry key="Opens the GM tool panel" text="GM ツールパネルを開きます" sourceHash="f1361ad2ecb8bac9" />
 	</entries>
 </TranslationTable>

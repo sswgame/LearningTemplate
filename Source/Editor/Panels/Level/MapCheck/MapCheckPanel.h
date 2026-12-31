@@ -27,8 +27,6 @@ namespace sw::editor
         /** @brief 맵 검사 창을 만듭니다(닫힌 채 시작한다). */
         MapCheckPanel();
 
-        /** @brief 창 제목입니다. */
-        const utf8* getPanelTitle() const override { return "Map Check"; }
         /** @brief 상태줄 항목이 그릴 무게별 수입니다(`MapCheckViewModel::updateStatusCounts`). 창이 닫혀 있어도 부른다. */
         MapCheckCounts updateStatusCounts() { return _viewModel.updateStatusCounts(); }
         /** @brief 지난 그리기에서 안전한 고침(`ValidationPropertyEdit`)이 있는 줄 수입니다(Fix All 단추의 수, 감시 값 `Editor.MapCheckFixableRows`). */

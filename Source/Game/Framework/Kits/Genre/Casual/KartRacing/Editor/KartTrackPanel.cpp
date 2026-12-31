@@ -212,8 +212,6 @@ namespace sw::editor
 
         KartTrackPanel();
 
-        const utf8* getPanelTitle() const override { return "Kart Track Editor"; }
-
         /** @brief 연 파일의 트랙 수입니다(감시 값 `Editor.KartTrackCount`). */
         uint32 getTrackCount() const { return _model.getTrackCount(); }
         /** @brief 고른 트랙의 중심선 길이(m)입니다(감시 값 `Editor.KartTrackLength`). 고른 트랙이 없으면 false 입니다. */
@@ -276,7 +274,7 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_EDITOR_PANEL( KartTrackPanel, KartTrackPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( KartTrackPanel, "Kart Track Editor", "Edits the road, checkpoints and item boxes of a kart track", EditorPanelCategory::Gameplay, 1000, SW_EDITOR_ICON_NAME( "Vehicle" ) );
     SW_EDITOR_REGISTER( EditorVisualizerRegistration, KartTrack, { "kartracing.track", kKartTrackVisualizerOrder }, SW_EDITOR_ICON_NAME( "Map" ), true,
                         SW_LOCKEYREF( "EdKartTrack", "VisualizerLabel" ), SW_LOCKEYREF( "EdKartTrack", "VisualizerTip" ), &gatherViewport );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorKartTrackCount, "Editor.KartTrackCount", "Tracks of the file open in the Kart Track Editor window", KartTrackPanel, &KartTrackPanel::getTrackCount, Simulation );

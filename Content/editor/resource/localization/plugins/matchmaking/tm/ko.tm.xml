@@ -2,7 +2,10 @@
 	<entries>
 		<entry source="Accepted rating difference by waiting time" text="기다린 시간마다 받는 실력 차이" />
 		<entry source="Add mode" text="모드 더하기" />
+		<entry source="Edits the team sizes and rating rules of matchmaking queues"
+		       text="매칭 대기열의 팀 크기와 레이팅 규칙을 편집합니다" />
 		<entry source="Ignores region after" text="지역을 따지지 않는 때" />
+		<entry source="Match Rule Editor" text="매칭 규칙 편집기" />
 		<entry source="Match summary" text="경기 요약" />
 		<entry source="Open a match mode catalog (*.matchmodes.xml) with Open... to edit its rules."
 		       text="Open... 으로 매칭 모드 카탈로그(*.matchmodes.xml)를 열면 규칙을 고칠 수 있습니다." />

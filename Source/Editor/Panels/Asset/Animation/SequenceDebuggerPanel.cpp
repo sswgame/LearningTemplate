@@ -42,7 +42,6 @@ namespace sw::editor
         SequenceDebuggerPanel();
         ~SequenceDebuggerPanel() override = default;
 
-        const utf8* getPanelTitle() const override { return "Cutscene Debugger"; }
         /** @brief 마지막으로 그린 바인딩 · 기록 줄 수의 합입니다. */
         size_t getRowCount() const { return _viewState._listBinding.size() + _viewState._listHistory.size(); }
 
@@ -60,7 +59,7 @@ namespace sw::editor
         SequenceDebuggerViewModel::State _viewState; ///< 프레임마다 다시 채운다
     };
 
-    SW_EDITOR_PANEL( SequenceDebuggerPanel, SequenceDebuggerPanel::kPanelID, EditorPanelCategory::Tool, SequenceDebugger );
+    SW_EDITOR_PANEL( SequenceDebuggerPanel, "Cutscene Debugger", "Lists the playing cutscenes with their bindings and event log", EditorPanelCategory::Animation, 140, SW_EDITOR_ICON_NAME( "Sequence" ) );
     SW_AUTOMATION_PANEL_WATCH( editorSequenceDebuggerRows, "Editor.SequenceDebuggerRows", "Binding and history rows the Cutscene Debugger lists for the watched player (fails while the panel is closed)", SequenceDebuggerPanel,
                                &SequenceDebuggerPanel::getRowCount, Simulation );
     SequenceDebuggerPanel::SequenceDebuggerPanel()

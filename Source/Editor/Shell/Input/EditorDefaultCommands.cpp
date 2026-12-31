@@ -1,7 +1,6 @@
 /**
  * @file EditorDefaultCommands.cpp
- * @brief 기본 커맨드의 등록 줄(동작 · 활성 조건)입니다. 씬 · 선택 · 작업 공간을 보는 쪽이다 — 메뉴 · 단추 그리기(`EditorCommandGUI.cpp`)는 이 파일을 보지 않는다.
- * @details 등록 줄은 명령의 동작만 든다. 표시 · 배치는 `editor/commands/editor.commands.xml` 의 같은 id 줄이다(`EditorCommandInfoSet`).
+ * @brief 기본 커맨드의 등록 줄(이름 · 툴팁 · 메뉴 · 기본 키 · 동작 · 활성 조건)입니다. 씬 · 선택 · 작업 공간을 보는 쪽이다 — 메뉴 · 단추 그리기(`EditorCommandGUI.cpp`)는 이 파일을 보지 않는다.
  */
 #include "pch.h"
 
@@ -25,13 +24,14 @@
 #include "Editor/Base/Localization/EditorDataLocalization.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Base/Workspace/IEditorPanelSubsystem.h"
+#include "Editor/Base/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Scene/EditorSceneSessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/ObjectClipboardSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
-#include "Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorUndoCommands.h"
 #include "Editor/Shell/Backend/Model/FileDialog.h"
 #include "Editor/Shell/GUI/EditorMenuBar.h"
@@ -146,18 +146,8 @@ namespace sw::editor
                     pCompiler->cancel();
             }
 
-            static void runPlay()
-            {
-                const bool bWarnUnsavedBeforePlay = editor::EditorSubsystem::getSubsystem<EditorSceneSessionSubsystem>().isSceneUnsaved() && EditorPlaySessionSubsystem::getUIState().isStopped();
-                if ( bWarnUnsavedBeforePlay )
-                {
-                    editor::EditorSubsystem::getSubsystem<EditorNotificationSubsystem>().push( { SW_LOCKEY( "EdCommon", "NotifyPlayTitle" ), SW_LOCKEY( "EdCommon", "NotifyPlayUnsaved" ),
-                                                                                                 NotificationType::Warning } );
-                    return;
-                }
-                // 이 UI 프레임 뒤 게임 틱 시작에 적용된다(UI 출력 계약). 단축키 Play 는 카메라에서 시작을 쓰지 않으므로 앞 툴바 세션이 남긴 시작 위치를 지운다(언리얼 Play 도 "Play From Here" 가 아니면 기본 시작점).
-                EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeStart( EditorPlaySessionMode::Play, false ) );
-            }
+            /** @brief 단축키 창을 엽니다. 창은 방금 쓰던 창의 키를 맨 위에 보인다. */
+            static void runOpenShortcuts() { (void)editor::EditorSubsystem::getSubsystem<IEditorPanelSubsystem>().focusPanel( editorpanel::kShortcuts ); }
 
             /** @brief 전역 명령이 고칠 오브젝트 — 겨누는 창의 선택의 주 오브젝트입니다(언리얼은 포커스된 툴킷의 명령 목록이 받는다). */
             static GameObject* getPrimaryObject()
@@ -394,37 +384,96 @@ namespace sw::editor
     } // namespace
 
     // 기본 명령도 확장 · 다른 파일과 같은 등록 줄(`SW_EDITOR_COMMAND`)로 올린다. 언리얼 `FUICommandInfo` 처럼 명령을 정의하는 길은 하나다.
-    // 툴팁 · 메뉴에 단축키를 손으로 적지 않는다(`drawCommandItem` 이 입력 맵 바인딩으로 붙인다). Exit 는 단축키가 없다(Alt+F4 는 OS 가 창 닫기로 먼저 가로챈다).
-    SW_EDITOR_COMMAND( DefaultSceneNew, EditorCommandIDs::kSceneNew, &EditorDefaultCommandsInternal::runNewScene, nullptr, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultSceneOpen, EditorCommandIDs::kSceneOpen, &EditorDefaultCommandsInternal::runOpenScene, nullptr, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultAssetSave, "asset.save", &EditorSceneFileCommands::saveFocusedOrScene, nullptr, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultSceneSave, "scene.saveScene", &EditorSceneFileCommands::saveActiveSceneOrPrompt, nullptr, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultQuickOpen, "editor.quickOpen", &QuickSearchPopup::toggleMode<QuickSearchMode::QuickOpen>, nullptr, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultCommandPalette, "editor.commandPalette", &QuickSearchPopup::toggleMode<QuickSearchMode::CommandPalette>, nullptr, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultExit, "editor.exit", &EditorSceneFileCommands::requestExit, nullptr, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultUndo, EditorCommandIDs::kEditUndo, &EditorDefaultCommandsInternal::runUndo, nullptr, History, nullptr );
-    SW_EDITOR_COMMAND( DefaultRedo, EditorCommandIDs::kEditRedo, &EditorDefaultCommandsInternal::runRedo, nullptr, History, nullptr );
-    SW_EDITOR_COMMAND( DefaultThemeSettings, "editor.themeSettings", &EditorMenuBar::openThemeDialog, nullptr, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultCompileGame, "build.compileGame", &EditorDefaultCommandsInternal::runCompileGame, &EditorDefaultCommandsInternal::isCompilerIdle, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultCompileEditor, "build.compileEditor", &EditorDefaultCommandsInternal::runCompileEditor, &EditorDefaultCommandsInternal::isCompilerIdle, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultCompileAll, EditorCommandIDs::kBuildCompileAll, &EditorDefaultCommandsInternal::runCompileAll, &EditorDefaultCommandsInternal::isCompilerIdle, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultCancelBuild, "build.cancel", &EditorDefaultCommandsInternal::runCancelBuild, &EditorDefaultCommandsInternal::isCompilerBusy, NoScene, nullptr );
+    // 툴팁 글에 단축키를 적지 않는다(`drawCommandItem` 이 지금 키로 붙인다). Exit 는 단축키가 없다(Alt+F4 는 OS 가 창 닫기로 먼저 가로챈다).
+    SW_EDITOR_COMMAND( DefaultSceneNew, EditorCommandIDs::kSceneNew, "New Scene", "Creates a new empty scene",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "File" ) ).inMenu( EditorMenuType::File, 1100 ),
+                       &EditorDefaultCommandsInternal::runNewScene, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultSceneOpen, EditorCommandIDs::kSceneOpen, "Open Scene...", "Opens an existing scene file (.scene.xml) from disk",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "FolderOpen" ) ).inMenu( EditorMenuType::File, 1110 ).withKey( Key::O, ModifierKey::Ctrl ),
+                       &EditorDefaultCommandsInternal::runOpenScene, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultAssetSave, "asset.save", "Save", "Saves the focused asset or the active scene",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "Save" ) ).inMenu( EditorMenuType::File, 1120 ).withKey( Key::S, ModifierKey::Ctrl ),
+                       &EditorSceneFileCommands::saveFocusedOrScene, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultSceneSave, "scene.saveScene", "Save Scene", "Saves the active scene to disk",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "Save" ) ).inMenu( EditorMenuType::File, 1130 ),
+                       &EditorSceneFileCommands::saveActiveSceneOrPrompt, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultQuickOpen, "editor.quickOpen", "Quick Open...", "Quickly searches for and opens assets, scenes and scripts",
+                       EditorCommandInfo( "Editor", SW_EDITOR_ICON_NAME( "Search" ) ).inMenu( EditorMenuType::File, 1200 ).hiddenInPalette().withKey( Key::P, ModifierKey::Ctrl ),
+                       &QuickSearchPopup::toggleMode<QuickSearchMode::QuickOpen>, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultCommandPalette, "editor.commandPalette", "Command Palette...", "Searches for and runs editor commands and actions",
+                       EditorCommandInfo( "Editor", SW_EDITOR_ICON_NAME( "Terminal" ) ).inMenu( EditorMenuType::File, 1210 ).hiddenInPalette().withKey( Key::P, ModifierKey::Ctrl | ModifierKey::Shift ).withKey( Key::Space, ModifierKey::Ctrl ),
+                       &QuickSearchPopup::toggleMode<QuickSearchMode::CommandPalette>, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultExit, "editor.exit", "Exit", "Exits the editor",
+                       EditorCommandInfo( "File", SW_EDITOR_ICON_NAME( "Exit" ) ).inMenu( EditorMenuType::File, 1300 ),
+                       &EditorSceneFileCommands::requestExit, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultUndo, EditorCommandIDs::kEditUndo, "Undo", "Undoes the last edit",
+                       EditorCommandInfo( "Edit", SW_EDITOR_ICON_NAME( "Undo" ) ).inMenu( EditorMenuType::Edit, 2100 ).withKey( Key::Z, ModifierKey::Ctrl ),
+                       &EditorDefaultCommandsInternal::runUndo, nullptr, History, nullptr );
+    SW_EDITOR_COMMAND( DefaultRedo, EditorCommandIDs::kEditRedo, "Redo", "Redoes the edit that was undone",
+                       EditorCommandInfo( "Edit", SW_EDITOR_ICON_NAME( "Redo" ) ).inMenu( EditorMenuType::Edit, 2110 ).withKey( Key::Y, ModifierKey::Ctrl ).withKey( Key::Z, ModifierKey::Ctrl | ModifierKey::Shift ),
+                       &EditorDefaultCommandsInternal::runRedo, nullptr, History, nullptr );
+    SW_EDITOR_COMMAND( DefaultThemeSettings, "editor.themeSettings", "Theme & Look and Feel...", "Sets the editor theme preset, accent color and corner rounding",
+                       EditorCommandInfo( "Editor", SW_EDITOR_ICON_NAME( "Palette" ) ).inMenu( EditorMenuType::Edit, 2200 ),
+                       &EditorMenuBar::openThemeDialog, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultCompileGame, "build.compileGame", "Compile Game (SWGame)", "Recompiles the game module (SWGame) right away with live coding",
+                       EditorCommandInfo( "Build", SW_EDITOR_ICON_NAME( "Hammer" ) ).inMenu( EditorMenuType::Build, 3100 ).withKey( Key::F11, ModifierKey::Ctrl | ModifierKey::Alt ).withKey( Key::F7 ),
+                       &EditorDefaultCommandsInternal::runCompileGame, &EditorDefaultCommandsInternal::isCompilerIdle, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultCompileEditor, "build.compileEditor", "Compile Editor (EditorModule)", "Recompiles the editor module (EditorModule) with live coding",
+                       EditorCommandInfo( "Build", SW_EDITOR_ICON_NAME( "Wrench" ) ).inMenu( EditorMenuType::Build, 3110 ),
+                       &EditorDefaultCommandsInternal::runCompileEditor, &EditorDefaultCommandsInternal::isCompilerIdle, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultCompileAll, EditorCommandIDs::kBuildCompileAll, "Compile All Modules", "Builds the engine and every game and editor module",
+                       EditorCommandInfo( "Build", SW_EDITOR_ICON_NAME( "BuildAll" ) ).inMenu( EditorMenuType::Build, 3120 ).withKey( Key::B, ModifierKey::Ctrl | ModifierKey::Shift ),
+                       &EditorDefaultCommandsInternal::runCompileAll, &EditorDefaultCommandsInternal::isCompilerIdle, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultCancelBuild, "build.cancel", "Cancel Build", "Cancels the compile in progress",
+                       EditorCommandInfo( "Build", SW_EDITOR_ICON_NAME( "Cancel" ) ).inMenu( EditorMenuType::Build, 3200 ),
+                       &EditorDefaultCommandsInternal::runCancelBuild, &EditorDefaultCommandsInternal::isCompilerBusy, NoScene, nullptr );
     SW_AUTOMATION_WATCH( editorModuleCompiling, "Editor.ModuleCompiling", "1 while a module build started by the editor runs", &EditorDefaultCommandsInternal::tryGetModuleCompiling, Simulation );
-    SW_EDITOR_COMMAND( DefaultPlayStart, EditorCommandIDs::kPlayStart, &EditorDefaultCommandsInternal::runPlay, nullptr, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultScreenshot, "viewport.screenshot", &EditorScreenshotCommands::captureFocusedView, nullptr, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultRenderDocCapture, "viewport.renderDocCapture", &EditorDefaultCommandsInternal::runRenderDocCapture, &EditorDefaultCommandsInternal::isRenderDocAvailable, NoScene, nullptr );
-    SW_EDITOR_COMMAND( DefaultLoadComponentPreset, "preset.loadComponent", &EditorDefaultCommandsInternal::runLoadComponentPreset, nullptr, SceneUnrecorded, nullptr ); // 파일 창을 열고, 고르면 그때 기록한다
-    SW_EDITOR_COMMAND( DefaultSaveComponentPreset, "preset.saveComponent", &EditorDefaultCommandsInternal::runSaveComponentPreset, nullptr, NoScene, nullptr );
+    // F1 은 게임(공용 입력 맵의 현황 창)이 쓰고 에디터 전역 키는 게임 창이 포커스여도 돌아 겹친다. Ctrl+/ 는 웹 편집기들이 단축키 도움말에 쓰는 키다.
+    SW_EDITOR_COMMAND( DefaultShortcuts, "help.shortcuts", "Keyboard Shortcuts", "Lists every shortcut by the window it works in, and lets you change it",
+                       EditorCommandInfo( "Editor", SW_EDITOR_ICON_NAME( "Keyboard" ) ).inMenu( EditorMenuType::Help, 9100 ).withKey( Key::Slash, ModifierKey::Ctrl ),
+                       &EditorDefaultCommandsInternal::runOpenShortcuts, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultScreenshot, "viewport.screenshot", "Screenshot", "Saves the focused view (game view or scene view) as PNG",
+                       EditorCommandInfo( "Viewport", SW_EDITOR_ICON_NAME( "Camera" ) ).withKey( Key::F9 ),
+                       &EditorScreenshotCommands::captureFocusedView, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultRenderDocCapture, "viewport.renderDocCapture", "RenderDoc Capture", "Captures the next frame with RenderDoc (RenderDoc/)",
+                       EditorCommandInfo( "Viewport", SW_EDITOR_ICON_NAME( "Bug" ) ).withKey( Key::F12, ModifierKey::Ctrl ),
+                       &EditorDefaultCommandsInternal::runRenderDocCapture, &EditorDefaultCommandsInternal::isRenderDocAvailable, NoScene, nullptr );
+    SW_EDITOR_COMMAND( DefaultLoadComponentPreset, "preset.loadComponent", "Load Component Preset", "Applies a .preset.xml file to the selected component",
+                       EditorCommandInfo( "Preset", SW_EDITOR_ICON_NAME( "FolderOpen" ) ),
+                       &EditorDefaultCommandsInternal::runLoadComponentPreset, nullptr, SceneUnrecorded, nullptr ); // 파일 창을 열고, 고르면 그때 기록한다
+    SW_EDITOR_COMMAND( DefaultSaveComponentPreset, "preset.saveComponent", "Save Component Preset", "Writes the selected component to a preset file",
+                       EditorCommandInfo( "Preset", SW_EDITOR_ICON_NAME( "Save" ) ),
+                       &EditorDefaultCommandsInternal::runSaveComponentPreset, nullptr, NoScene, nullptr );
 
     // 씬을 바꾸는 명령은 한 번 실행이 되돌리기 한 단계다(`EditorCommandSubsystem::executeDesc` 가 거래를 연다).
-    SW_EDITOR_COMMAND( DefaultPasteComponentValues, "clipboard.pasteComponentValues", &EditorDefaultCommandsInternal::runPasteComponentValues, nullptr, Scene, nullptr );
-    SW_EDITOR_COMMAND( DefaultPasteComponentAsNew, "clipboard.pasteComponentAsNew", &EditorDefaultCommandsInternal::runPasteComponentAsNew, nullptr, Scene, nullptr );
-    SW_EDITOR_COMMAND( DefaultSnapToGround, "transform.snapToGround", &EditorDefaultCommandsInternal::runSnapToGround, &EditorDefaultCommandsInternal::hasSelection, Scene, nullptr );
-    SW_EDITOR_COMMAND( DefaultAlignX, "transform.alignX", &EditorDefaultCommandsInternal::runAlign<CoordinateAxis::X>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
-    SW_EDITOR_COMMAND( DefaultAlignY, "transform.alignY", &EditorDefaultCommandsInternal::runAlign<CoordinateAxis::Y>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
-    SW_EDITOR_COMMAND( DefaultAlignZ, "transform.alignZ", &EditorDefaultCommandsInternal::runAlign<CoordinateAxis::Z>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
-    SW_EDITOR_COMMAND( DefaultDistributeX, "transform.distributeX", &EditorDefaultCommandsInternal::runDistribute<CoordinateAxis::X>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
-    SW_EDITOR_COMMAND( DefaultDistributeY, "transform.distributeY", &EditorDefaultCommandsInternal::runDistribute<CoordinateAxis::Y>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
-    SW_EDITOR_COMMAND( DefaultDistributeZ, "transform.distributeZ", &EditorDefaultCommandsInternal::runDistribute<CoordinateAxis::Z>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
-    SW_EDITOR_COMMAND( DefaultApplyPrefabOverrides, "prefab.applyOverrides", &EditorDefaultCommandsInternal::runApplyPrefabOverrides, &EditorDefaultCommandsInternal::hasPrefabInstanceSelected, Scene, nullptr ); // 프리팹 파일을 쓰고 놓인 인스턴스를 갱신 · 기록한다
+    SW_EDITOR_COMMAND( DefaultPasteComponentValues, "clipboard.pasteComponentValues", "Paste Component Values", "Overwrites the selected component with the copied values",
+                       EditorCommandInfo( "Clipboard", SW_EDITOR_ICON_NAME( "Copy" ) ),
+                       &EditorDefaultCommandsInternal::runPasteComponentValues, nullptr, Scene, nullptr );
+    SW_EDITOR_COMMAND( DefaultPasteComponentAsNew, "clipboard.pasteComponentAsNew", "Paste Component As New", "Adds the copied component to the selected object",
+                       EditorCommandInfo( "Clipboard", SW_EDITOR_ICON_NAME( "Plus" ) ),
+                       &EditorDefaultCommandsInternal::runPasteComponentAsNew, nullptr, Scene, nullptr );
+    SW_EDITOR_COMMAND( DefaultSnapToGround, "transform.snapToGround", "Snap to Ground (Y=0)", "Moves the selected objects onto the ground plane (Y = 0)",
+                       EditorCommandInfo( "Transform", SW_EDITOR_ICON_NAME( "Magnet" ) ).inMenu( EditorMenuType::ViewportAlign, 100 ),
+                       &EditorDefaultCommandsInternal::runSnapToGround, &EditorDefaultCommandsInternal::hasSelection, Scene, nullptr );
+    SW_EDITOR_COMMAND( DefaultAlignX, "transform.alignX", "Align X (Center)", "Aligns the centers of the selected objects on the X axis",
+                       EditorCommandInfo( "Transform", SW_EDITOR_ICON_NAME( "Align" ) ).inMenu( EditorMenuType::ViewportAlign, 200 ),
+                       &EditorDefaultCommandsInternal::runAlign<CoordinateAxis::X>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
+    SW_EDITOR_COMMAND( DefaultAlignY, "transform.alignY", "Align Y (Center)", "Aligns the centers of the selected objects on the Y axis",
+                       EditorCommandInfo( "Transform", SW_EDITOR_ICON_NAME( "Align" ) ).inMenu( EditorMenuType::ViewportAlign, 210 ),
+                       &EditorDefaultCommandsInternal::runAlign<CoordinateAxis::Y>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
+    SW_EDITOR_COMMAND( DefaultAlignZ, "transform.alignZ", "Align Z (Center)", "Aligns the centers of the selected objects on the Z axis",
+                       EditorCommandInfo( "Transform", SW_EDITOR_ICON_NAME( "Align" ) ).inMenu( EditorMenuType::ViewportAlign, 220 ),
+                       &EditorDefaultCommandsInternal::runAlign<CoordinateAxis::Z>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
+    SW_EDITOR_COMMAND( DefaultDistributeX, "transform.distributeX", "Distribute X Evenly", "Spaces the selected objects evenly along the X axis",
+                       EditorCommandInfo( "Transform", SW_EDITOR_ICON_NAME( "Align" ) ).inMenu( EditorMenuType::ViewportAlign, 300 ),
+                       &EditorDefaultCommandsInternal::runDistribute<CoordinateAxis::X>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
+    SW_EDITOR_COMMAND( DefaultDistributeY, "transform.distributeY", "Distribute Y Evenly", "Spaces the selected objects evenly along the Y axis",
+                       EditorCommandInfo( "Transform", SW_EDITOR_ICON_NAME( "Align" ) ).inMenu( EditorMenuType::ViewportAlign, 310 ),
+                       &EditorDefaultCommandsInternal::runDistribute<CoordinateAxis::Y>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
+    SW_EDITOR_COMMAND( DefaultDistributeZ, "transform.distributeZ", "Distribute Z Evenly", "Spaces the selected objects evenly along the Z axis",
+                       EditorCommandInfo( "Transform", SW_EDITOR_ICON_NAME( "Align" ) ).inMenu( EditorMenuType::ViewportAlign, 320 ),
+                       &EditorDefaultCommandsInternal::runDistribute<CoordinateAxis::Z>, &EditorDefaultCommandsInternal::hasMultiSelection, Scene, nullptr );
+    SW_EDITOR_COMMAND( DefaultApplyPrefabOverrides, "prefab.applyOverrides", "Apply Overrides", "Writes the changes of the selected instance back to its prefab",
+                       EditorCommandInfo( "Prefab", SW_EDITOR_ICON_NAME( "Prefab" ) ),
+                       &EditorDefaultCommandsInternal::runApplyPrefabOverrides, &EditorDefaultCommandsInternal::hasPrefabInstanceSelected, Scene, nullptr ); // 프리팹 파일을 쓰고 놓인 인스턴스를 갱신 · 기록한다
 } // namespace sw::editor

@@ -91,9 +91,6 @@ namespace sw::editor
         /** @brief 창을 만듭니다(닫힌 채 시작한다). */
         SourceControlChangesPanel();
 
-        /** @brief 창 제목입니다. */
-        const utf8* getPanelTitle() const override { return "Changes"; }
-
     protected:
         /** @brief 툴바 · 표 · 상세를 그립니다. */
         void drawContent() override;
@@ -112,7 +109,7 @@ namespace sw::editor
         [[maybe_unused]] uint8 _reserved   : 7;
     };
 
-    SW_EDITOR_PANEL( SourceControlChangesPanel, SourceControlChangesPanel::kPanelID, EditorPanelCategory::Tool, SourceControlChanges );
+    SW_EDITOR_PANEL( SourceControlChangesPanel, "Changes", "Lists the content files changed since the last commit and commits them", EditorPanelCategory::Session, 520, SW_EDITOR_ICON_NAME( "SourceControl" ) );
     SW_AUTOMATION_WATCH( editorSourceControlChangeCount, "Editor.SourceControlChangeCount", "Files the Changes window lists (-1 before the first listing)",
                          &SourceControlChangesPanel::tryGetChangeCount, Simulation );
     SW_AUTOMATION_WATCH( editorSourceControlTracksChanges, "Editor.SourceControlTracksChanges", "1 when the source control provider lists changes (git found)",

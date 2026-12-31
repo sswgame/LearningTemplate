@@ -1,7 +1,7 @@
 /**
  * @file MeshModifiersVisualizer.cpp
- * @brief 뷰포트 시각화 meshmodifiers.preview(툴바 "Modifiers")의 화면 도구 View 입니다 — 고른 모디파이어의 범위 · 기즈모 손잡이 · 격자 제어점 값을 그리고 마우스를 명령으로 냅니다.
- * @details 값 모으기 · 집기 판정 · 명령 순서 · 적용(끌기 하나가 되돌리기 하나)은 Model `MeshModifierHandle.h`(파일 머리말 참고), 변형 결과 선은 모으기(`MeshModifierPreviewGatherer`)가
+ * @brief 메시 변형 모드(`MeshModifierHandleCommand::kModeID`)의 화면 도구 View 입니다 — 고른 모디파이어의 범위 · 기즈모 손잡이 · 격자 제어점 값을 그리고 마우스를 명령으로 냅니다.
+ * @details 값 모으기 · 집기 판정 · 명령 순서 · 적용(끌기 하나가 되돌리기 하나)은 Model `MeshModifierHandle.h`(파일 머리말 참고). 변형 결과 선은 시각화 meshmodifiers.preview(툴바 "Modifiers")의 모으기(`MeshModifierPreviewGatherer`)가
  *          도형 값으로 내고 `EditorViewportVisualizer::drawAll` 이 그린다(실시간 GPU 미리보기는 2 단계 — 컴퓨트 셰이더).
  *          meshmodifiers.stage(툴바 "Stage")는 고른 모디파이어까지만 건 결과를 다른 색으로 겹쳐 그린다(변형 영향 미리보기).
  *          뷰포트는 시각화를 그린 뒤에 클릭 선택을 처리하므로 잡기 명령이 같은 프레임에 마우스를 가져가 첫 클릭도 새지 않는다(`EditorViewportMouseCapture` 헤더의 프레임 순서 계약).
@@ -18,6 +18,7 @@
 #include "Editor/Shell/Input/EditorInputGUI.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
+#include "Editor/Viewport/Model/EditorToolModeRegistration.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 
@@ -208,7 +209,7 @@ namespace sw::editor
                 }
             }
 
-            /** @brief 모으기 → 끄는 중의 명령 → 적용 → 집기 · 누름 명령 → 적용 → 범위 · 손잡이 · 제어점 그리기(`meshmodifiers.preview` 의 화면 도구). */
+            /** @brief 모으기 → 끄는 중의 명령 → 적용 → 집기 · 누름 명령 → 적용 → 범위 · 손잡이 · 제어점 그리기(메시 변형 모드의 화면 도구). */
             static void process( const EditorViewportVisualizerArgs& args )
             {
                 MeshModifierHandleCommand::ViewState state;
@@ -262,9 +263,10 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_VISUALIZER_TOOL( MeshModifiers, "meshmodifiers.preview", 910, SW_EDITOR_ICON_NAME( "Cube" ), SW_LOCKEYREF( "EdPluginVisualizer", "MeshModifiersLabel" ),
-                               SW_LOCKEYREF( "EdPluginVisualizer", "MeshModifiersTip" ), true, &MeshModifiersVisualizerInternal::process,
-                               &MeshModifierPreviewGatherer::gatherPreview );
+    SW_EDITOR_TOOL_MODE( MeshModifierHandleCommand, "Mesh Modifiers", "Moves and turns the gizmo and the control points of the selected mesh modifier", 300, &MeshModifiersVisualizerInternal::process,
+                         EditorCommandInfo( "Viewport", SW_EDITOR_ICON_NAME( "Fracture" ) ).inScope( EditorKeyScope::panel( editorpanel::kSceneView ) ).withKey( Key::Digit3, ModifierKey::Shift ) );
+    SW_EDITOR_REGISTER( EditorVisualizerRegistration, MeshModifiers, { "meshmodifiers.preview", 910 }, SW_EDITOR_ICON_NAME( "Cube" ), true,
+                        SW_LOCKEYREF( "EdPluginVisualizer", "MeshModifiersLabel" ), SW_LOCKEYREF( "EdPluginVisualizer", "MeshModifiersTip" ), &MeshModifierPreviewGatherer::gatherPreview );
     SW_EDITOR_REGISTER( EditorVisualizerRegistration, MeshModifiersStage, { "meshmodifiers.stage", 911 }, ::sw::editor::EditorIconName{}, false,
                         SW_LOCKEYREF( "EdPluginVisualizer", "MeshModifiersStageLabel" ), SW_LOCKEYREF( "EdPluginVisualizer", "MeshModifiersStageTip" ), &MeshModifierPreviewGatherer::gatherStage );
 } // namespace sw::editor

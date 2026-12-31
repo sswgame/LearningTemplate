@@ -132,6 +132,68 @@ SW_TEST_CASE( TextGathererTest, CodeScannerReadsLiteralMacroCalls )
 }
 
 /**
+ * @brief [TextGathererTest] 에디터 명령 등록 줄의 라벨과 툴팁을 원문 그대로 키로 모은다 — id 가 상수여도 읽고, 리터럴이 아닌 글은 오류로 알린다
+ */
+SW_TEST_CASE( TextGathererTest, EditorCommandRegistrationTextsAreGathered )
+{
+    const sw::string_view kSource = R"code(
+        SW_EDITOR_COMMAND( Probe, "probe.run", "Run Probe", "Runs the " "probe",
+                           EditorCommandInfo( "Test", SW_EDITOR_ICON_NAME( "Bug" ) ), &run, nullptr, NoScene, nullptr );
+        SW_EDITOR_COMMAND( ProbeUndo, EditorCommandIDs::kEditUndo, "Undo Probe", "Undoes the probe", EditorCommandInfo( "Test" ), &run, nullptr, NoScene, nullptr );
+        SW_EDITOR_COMMAND( ProbeBad, "probe.bad", kLabel, "Has no literal label", EditorCommandInfo( "Test" ), &run, nullptr, NoScene, nullptr );
+    )code";
+
+    sw::TextGatherer gatherer;
+    gatherer.gatherCodeText( kSource, "Source/Test/ProbeCommands.cpp" );
+
+    SW_EXPECT_EQUAL( size_t( 4 ), sw::TextGathererTestAccess::getTexts( gatherer ).size() );
+    const sw::GatheredText* pLabel = TextGathererTestInternal::tryGetText( gatherer, "Run Probe" );
+    SW_REQUIRE_NOT_NULL( pLabel );
+    SW_EXPECT_TRUE( pLabel->_type == sw::GatheredTextType::TextOrKey );
+    SW_EXPECT_NOT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Runs the probe" ) );
+    SW_EXPECT_NOT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Undo Probe" ) );
+    SW_EXPECT_NOT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Undoes the probe" ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( sw::TextGathererTestAccess::getIssues( gatherer ), "ProbeCommands.cpp:5", sw::LogLevel::Error ) );
+}
+
+/**
+ * @brief [TextGathererTest] 에디터 패널 등록 줄의 이름과 툴팁도 같은 길로 모은다 — 매크로를 정의하는 줄은 읽지 않고, 리터럴이 아닌 글은 오류로 알린다
+ */
+SW_TEST_CASE( TextGathererTest, EditorPanelRegistrationTextsAreGathered )
+{
+    const sw::string_view kSource = R"code(
+#define SW_EDITOR_PANEL( TPanel, pTitle, pTooltip, category, order, info )
+        SW_EDITOR_PANEL( ProbePanel, "Probe Window", "Shows the probe", EditorPanelCategory::Level, 10, SW_EDITOR_ICON_NAME( "Bug" ) );
+        SW_EDITOR_PANEL( ProbeBadPanel, kTitle, "Has no literal title", EditorPanelCategory::Level, 20, SW_EDITOR_ICON_NAME( "Bug" ) );
+    )code";
+
+    sw::TextGatherer gatherer;
+    gatherer.gatherCodeText( kSource, "Source/Test/ProbePanel.cpp" );
+
+    SW_EXPECT_EQUAL( size_t( 2 ), sw::TextGathererTestAccess::getTexts( gatherer ).size() );
+    SW_EXPECT_NOT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Probe Window" ) );
+    SW_EXPECT_NOT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Shows the probe" ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( sw::TextGathererTestAccess::getIssues( gatherer ), "ProbePanel.cpp:4", sw::LogLevel::Error ) );
+}
+
+/**
+ * @brief [TextGathererTest] 도구 모드 등록 줄의 이름과 툴팁도 같은 길로 모은다
+ */
+SW_TEST_CASE( TextGathererTest, EditorToolModeRegistrationTextsAreGathered )
+{
+    const sw::string_view kSource = R"code(
+        SW_EDITOR_TOOL_MODE( ProbeViewModel, "Probe Mode", "Drags the probe", 100, &process, EditorCommandInfo( "Viewport", SW_EDITOR_ICON_NAME( "Bug" ) ) );
+    )code";
+
+    sw::TextGatherer gatherer;
+    gatherer.gatherCodeText( kSource, "Source/Test/ProbeTool.cpp" );
+
+    SW_EXPECT_EQUAL( size_t( 2 ), sw::TextGathererTestAccess::getTexts( gatherer ).size() );
+    SW_EXPECT_NOT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Probe Mode" ) );
+    SW_EXPECT_NOT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Drags the probe" ) );
+}
+
+/**
  * @brief [TextGathererTest] `ENUM()` 열거형의 `ENUMERATOR( DisplayName · Tooltip )` 을 키 `Enum.<열거형>.<열거자>` 로 모은다 — 값 식 · X 매크로 줄 · 앞 선언은 건너뛴다
  * @details 음성 대조: 스캐너가 열거형 본문을 읽지 않으면 `Enum.GatherStatus.Ok` 가 없어 첫 요구가 지고, 빠진 DisplayName 을 세지 않으면 오류 기대가 진다.
  */

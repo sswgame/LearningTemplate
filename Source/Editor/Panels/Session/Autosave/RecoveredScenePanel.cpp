@@ -127,9 +127,6 @@ namespace sw::editor
         /** @brief 창을 만듭니다(닫힌 채 시작한다 — 후보가 있을 때 자동 저장이 연다). */
         RecoveredScenePanel();
 
-        /** @brief 창 제목입니다. */
-        const utf8* getPanelTitle() const override { return "Recovered Work"; }
-
     protected:
         /** @brief 후보 표를 그립니다 — 씬 줄, 그 아래 문서 줄(감사 E-1). */
         void drawContent() override;
@@ -138,7 +135,7 @@ namespace sw::editor
         RecoveredSceneViewModel::State _viewState; ///< 프레임마다 다시 채운다
     };
 
-    SW_EDITOR_PANEL( RecoveredScenePanel, RecoveredScenePanel::kPanelID, EditorPanelCategory::Tool, RecoveredScene );
+    SW_EDITOR_PANEL( RecoveredScenePanel, "Recovered Work", "Lists the autosaved scenes and documents of a session that did not exit cleanly", EditorPanelCategory::Session, 500, SW_EDITOR_ICON_NAME( "Save" ) );
 
     RecoveredScenePanel::RecoveredScenePanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 후보가 있을 때 자동 저장이 연다

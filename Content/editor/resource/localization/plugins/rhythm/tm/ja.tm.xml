@@ -15,8 +15,11 @@
 		<entry source="Notes" text="ノート" />
 		<entry source="Open a rhythm chart (*.chart.xml) with Open... to place its notes."
 		       text="Open... でリズム譜面(*.chart.xml)を開くとノートを配置できます。" />
+		<entry source="Places the notes of a song on a beat grid and plays them"
+		       text="曲のノーツを拍の格子に置いて再生します" />
 		<entry source="Remove marker" text="マーカーを削除" />
 		<entry source="Remove note" text="ノートを削除" />
+		<entry source="Rhythm Chart Editor" text="リズム譜面エディター" />
 		<entry source="Snap" text="スナップ" />
 		<entry source="Stop" text="停止" />
 		<entry source="Tap note" text="タップノートに" />

@@ -122,7 +122,10 @@ namespace sw::editor
 
     SW_EDITOR_REGISTER( EditorFrameStepRegistration, ScenarioRecord, { "scenarioRecord", EditorFrameStepOrder::kCommands - 50 }, &EditorScenarioRecordSubsystemInternal::runFrame );
 
-    SW_EDITOR_COMMAND( ToggleScenarioRecord, "automation.toggleScenarioRecord", &EditorScenarioRecordSubsystemInternal::runToggle, nullptr, NoScene, nullptr );
+    SW_EDITOR_COMMAND( ToggleScenarioRecord, "automation.toggleScenarioRecord", "Record Scenario (Start/Stop)",
+                       "Records input while running to Automation/Recorded/recorded.scenario.xml. Press again to stop and write it",
+                       EditorCommandInfo( "Editor", SW_EDITOR_ICON_NAME( "Camera" ) ).inMenu( EditorMenuType::Edit, 2910 ),
+                       &EditorScenarioRecordSubsystemInternal::runToggle, nullptr, NoScene, nullptr );
 
     EditorScenarioRecordSubsystem::EditorScenarioRecordSubsystem()
         : _pRecorder{ make_unique<ScenarioRecorder>() }

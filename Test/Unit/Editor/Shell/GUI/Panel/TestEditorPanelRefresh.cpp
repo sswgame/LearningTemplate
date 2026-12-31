@@ -22,7 +22,7 @@ using namespace sw::editor;
 
 namespace
 {
-    constexpr const utf8* kPanelTitle   = "Hierarchy"; ///< 패널 표에 줄이 있는 이름을 빌린다
+    constexpr const utf8* kPanelTitle   = "Hierarchy"; ///< 등록된 패널의 이름을 빌린다
     constexpr uint32      kDockspaceID  = 1;
     constexpr uint32      kWarmUpFrames = 4; ///< 도킹한 창이 숨은 프레임을 지나 보일 때까지
 
@@ -34,11 +34,11 @@ namespace
             : _drawCount{ 0 }
             , _bChildAppeared{ SW_FALSE }
         {
+            setPanelTitle( kPanelTitle );
         }
 
-        const utf8* getPanelTitle() const override { return kPanelTitle; }
-        uint32      getDrawCount() const { return _drawCount; }
-        bool        hasChildAppeared() const { return _bChildAppeared; }
+        uint32 getDrawCount() const { return _drawCount; }
+        bool   hasChildAppeared() const { return _bChildAppeared; }
 
     protected:
         void drawContent() override
@@ -137,7 +137,7 @@ SW_TEST_CASE( EditorPanelRefreshTest, ADockedPanelKeepsItsPictureUntilSomethingC
     SW_REQUIRE_TRUE( longWindow.isApplied() );
 
     const Util          imgui;
-    RefreshTestPanel panel;
+    RefreshTestPanel    panel;
     EditorRefreshBudget refresh;
     ImGui::DockBuilderDockWindow( EditorPanelTitles::makeWindowID( kPanelTitle ).c_str(), kDockspaceID );
     for ( uint32 frame = 0; frame < kWarmUpFrames; ++frame )

@@ -384,8 +384,20 @@ namespace sw::editor
         return editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().isActionDown( action );
     }
 
-    void EditorInputGUI::setModeLayerEnabled( string_view layer, bool bEnabled )
+    void EditorInputGUI::setScopeEnabled( const EditorKeyScope& scope, bool bEnabled )
     {
-        editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().getShortcuts().setModeLayerEnabled( layer, bEnabled );
+        editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().getShortcuts().setScopeEnabled( scope, bEnabled );
+    }
+
+    void EditorInputGUI::setToolMode( string_view modeID )
+    {
+        editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().getShortcuts().setToolMode( modeID );
+    }
+
+    string EditorInputGUI::makeShortcutLabel( EditorInputAction action )
+    {
+        string label;
+        editor::EditorSubsystem::getSubsystem<EditorInputActionSubsystem>().getShortcuts().formatShortcutLabel( EditorShortcutMap::getActionName( action ), label );
+        return label;
     }
 } // namespace sw::editor

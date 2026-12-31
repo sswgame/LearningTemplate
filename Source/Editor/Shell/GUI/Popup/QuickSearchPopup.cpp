@@ -268,7 +268,7 @@ namespace sw::editor
 
     void QuickSearchPopup::rebuildIndex()
     {
-        // 입구마다 제공자 순서만 다르다. Quick Open: 씬 오브젝트 → 에셋(색인이 오면 붙는다) → 명령 → 창. Command Palette: 명령 → 창 → 씬 오브젝트 → 에셋.
+        // 입구마다 제공자 순서만 다르다. Quick Open: 씬 오브젝트 → 에셋(색인이 오면 붙는다) → 명령. Command Palette: 명령 → 씬 오브젝트 → 에셋. 창 열기는 명령이다(`SW_EDITOR_PANEL`).
         _listItem.clear();
         _listTailItem.clear();
         ++_itemGeneration;
@@ -276,12 +276,10 @@ namespace sw::editor
         {
             EditorSearchItem::appendGameObjects( _listItem );
             EditorSearchItem::appendCommands( _listTailItem );
-            EditorSearchItem::appendPanels( _listTailItem );
         }
         else
         {
             EditorSearchItem::appendCommands( _listItem );
-            EditorSearchItem::appendPanels( _listItem );
             EditorSearchItem::appendGameObjects( _listItem );
         }
         _badgeFontSize = 0.0f;
@@ -404,7 +402,7 @@ namespace sw::editor
             else
                 EditorWidgets::drawSearchField( "##PaletteSearch", _searchBuffer, SW_LOCKEY( "EdCommon", "CommandPaletteHint" ), EditorWidth::fill(), false );
 
-            // 에셋 색인이 오기 전에는 Quick Open 의 명령 · 창을 섞지 않는다. 파일 이름을 치고 바로 누른 Enter 가 명령을 실행하지 않고 색인을 기다린다(`resolvePendingExecute`).
+            // 에셋 색인이 오기 전에는 Quick Open 의 명령을 섞지 않는다. 파일 이름을 치고 바로 누른 Enter 가 명령을 실행하지 않고 색인을 기다린다(`resolvePendingExecute`).
             // 후보는 에셋 전부(수천)라 검색어 · 항목 · 꼬리 포함이 바뀐 프레임에만 다시 거른다(VS Code Quick Open 도 입력이 바뀔 때만 거른다).
             const bool bWithTail = bIndexOutstanding == false;
             const bool bStale    = _filteredGeneration != _itemGeneration || ( _bFilteredWithTail == SW_TRUE ) != bWithTail || string_view( _filteredPattern ) != _searchBuffer.view();

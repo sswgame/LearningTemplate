@@ -6,6 +6,9 @@
 		<entry source="Add reward tier" text="報酬区間を追加" />
 		<entry source="Add season" text="シーズンを追加" />
 		<entry source="Boards" text="ボード" />
+		<entry source="Edits the leaderboards, their score rules and seasons"
+		       text="リーダーボードとスコアルール・シーズンを編集します" />
+		<entry source="Leaderboard Editor" text="リーダーボードエディター" />
 		<entry source="Open a leaderboard catalog (*.leaderboards.xml) with Open... to edit its boards."
 		       text="Open... でリーダーボードのカタログ(*.leaderboards.xml)を開くとボードを編集できます。" />
 		<entry source="Pick a board or an achievement from the list."

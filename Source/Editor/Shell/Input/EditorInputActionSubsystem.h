@@ -129,7 +129,7 @@ namespace sw::editor
         }
 
         span<const utf8* const> getSubsystemDependencies() const override;
-        /** @brief Model 맵을 엔진 입력 매니저에 붙이고 `editor.input.xml` · 확장 맵 · 사용자 재배치를 읽습니다. 못 읽으면 실패입니다(단축키 없는 에디터로 서지 않는다). */
+        /** @brief Model 맵을 엔진 입력 매니저에 붙입니다. 액션 · 키는 명령을 등록할 때 채운다(`EditorCommandGUI::registerDefaults`). */
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
 

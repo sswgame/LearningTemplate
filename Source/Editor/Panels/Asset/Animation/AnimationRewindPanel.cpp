@@ -28,7 +28,7 @@ namespace sw::editor
         constexpr float32  kMinRewindHistory    = 0.001f; ///< 0 으로 나누지 않게 하는 기록 길이의 아래 끝(초)
     } // namespace
 
-    SW_EDITOR_PANEL( AnimationRewindPanel, AnimationRewindPanel::kPanelID, EditorPanelCategory::Tool, AnimationRewind );
+    SW_EDITOR_PANEL( AnimationRewindPanel, "Animation Rewind", "Records the playing animation graph and steps back through its past frames", EditorPanelCategory::Animation, 340, SW_EDITOR_ICON_NAME( "History" ) );
 
     AnimationRewindPanel::AnimationRewindPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다

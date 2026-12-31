@@ -40,6 +40,7 @@
 		<entry source="Bone scale" text="뼈 크기" />
 		<entry source="Bone translation" text="뼈 이동" />
 		<entry source="Chains" text="체인" />
+		<entry source="Character Editor" text="캐릭터 편집기" />
 		<entry source="Character editor data has no path: {reason}"
 		       text="캐릭터 편집 데이터의 경로가 없습니다: {reason}" />
 		<entry source="Check" text="검사" />
@@ -102,6 +103,8 @@
 		<entry source="Makeup smear" text="화장 번짐" />
 		<entry source="Map" text="축 더하기" />
 		<entry source="Map same names" text="같은 이름끼리 잇기" />
+		<entry source="Maps the bones of one skeleton to another to reuse its animations"
+		       text="한 스켈레톤의 본을 다른 스켈레톤에 이어 애니메이션을 함께 씁니다" />
 		<entry source="Mirror" text="대칭" />
 		<entry source="Mirror bone" text="뼈 대칭" />
 		<entry source="New" text="새로" />
@@ -133,7 +136,11 @@
 		       text=".pairedanim.xml 을 열어 역할을 한 시계로 훑고 맞춤 오프셋을 옮기고 공유 알림을 편집합니다." />
 		<entry source="Open a .retarget.xml, or type a new path and press New, to pair the chains of two skeletons and check how they bind."
 		       text=".retarget.xml 을 열거나 새 경로를 적고 새로를 눌러 두 스켈레톤의 사슬을 짝짓고 묶임을 확인합니다." />
+		<entry source="Opens the character editor panel" text="캐릭터 편집 패널을 엽니다" />
+		<entry source="Opens the paired animation editor (roles on one clock, alignment offsets, shared notifies)"
+		       text="페어드 애니메이션 에디터를 엽니다(한 시계의 역할 · 정렬 오프셋 · 함께 쓰는 알림)" />
 		<entry source="Options" text="옵션" />
+		<entry source="Paired Animation" text="페어드 애니메이션" />
 		<entry source="Parent" text="부모" />
 		<entry source="Penetration {partA} / {partB}: {vertexCount} points, depth {maxDepth}"
 		       text="뚫음 {partA} / {partB}: 점 {vertexCount}개, 깊이 {maxDepth}" />
@@ -175,6 +182,7 @@
 		<entry source="Remove point" text="점 빼기" />
 		<entry source="Rename" text="이름 바꾸기" />
 		<entry source="Reset bone" text="뼈 초기화" />
+		<entry source="Retarget Profile" text="리타깃 프로필" />
 		<entry source="Retarget pose" text="리타깃 포즈" />
 		<entry source="Role clip ''{clip}'' is not in the prefab's clip folder"
 		       text="역할 클립 ''{clip}'' 이 프리팹의 클립 폴더에 없습니다" />
