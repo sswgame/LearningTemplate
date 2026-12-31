@@ -40,6 +40,7 @@ namespace
         float3            _center{};
         uint32            _significancePeriod{ 1 };
         bool              _bShadowCaster{ false };
+        bool              _bBonesWhenNotRendered{ false };
 
         bool tryGetAnimationLODBounds( float3& outCenter, float32& outRadius ) const override
         {
@@ -50,6 +51,7 @@ namespace
         bool   isRendered() const override { return true; }
         uint32 getSignificanceFramePeriod() const override { return _significancePeriod; }
         bool   isShadowCaster() const override { return _bShadowCaster; }
+        bool   shouldUpdateBonesWhenNotRendered() const override { return _bBonesWhenNotRendered; }
         void applyAnimationLOD( const AnimationLODState& state ) override
         {
             _lastState = state;
@@ -336,6 +338,31 @@ SW_TEST_CASE( AnimationLODViewsTest, SpotLightShadowNeedsCasterInsideCone )
     pSpot->setLocalLightDirection( float3{ 0.0f, 0.0f, -1.0f } );
     animation.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_TRUE( caster._lastState._bVisible == SW_FALSE );
+}
+
+/** @brief [AnimationLODViewsTest] 호스트가 정하는 뷰(CCTV)는 그 뷰에만 보이는 유닛을 보이게 하지만, 판정 유닛의 주기는 바꾸지 않는다 — 포즈와 히트박스가 CCTV 가 그리는 프레임을 따라가지 않는다 */
+SW_TEST_CASE( AnimationLODViewsTest, HostDrivenViewDoesNotChangeAlwaysRefreshedUnits )
+{
+    GameObjectManager   manager;
+    AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
+    CountingLODClient   boneClient;
+    CountingLODClient   drawnOnly;
+    boneClient._bBonesWhenNotRendered    = true;
+    const Subscription boneRegistration  = animation.getLODBudget().registerClient( &boneClient );
+    const Subscription drawnRegistration = animation.getLODBudget().registerClient( &drawnOnly );
+
+    LODView view      = test::LODTestView::make();
+    view._bHostDriven = SW_TRUE;
+    animation.setLODViews( vector<LODView>{ view } );
+    animation.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_REQUIRE_EQUAL( 1u, boneClient._applyCount );
+    SW_EXPECT_TRUE( boneClient._lastState._bVisible == SW_FALSE );
+    SW_EXPECT_TRUE( drawnOnly._lastState._bVisible == SW_TRUE );
+
+    view._bHostDriven = SW_FALSE;
+    animation.setLODViews( vector<LODView>{ view } );
+    animation.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( boneClient._lastState._bVisible == SW_TRUE );
 }
 
 SW_TEST_FILE_END()

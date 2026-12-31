@@ -54,6 +54,9 @@ namespace sw
                 return PostProcessVolumeComponent::resolveAt( pManager->getComponentRegistry(), camera.getWorldPosition(), camera.getPostProcess() );
             }
 
+            /** @brief 상한을 넘지 않는 정수 업스케일 배율입니다(0 = 끔). */
+            static uint8 getUpscaleZoom( const CameraRenderOutput& output ) { return static_cast<uint8>( MathUtil::min( output._upscaleZoom, CameraRenderOutput::kMaxUpscaleZoom ) ); }
+
             /**
              * @brief 카메라 하나의 뷰 설정입니다 — 출력 설정, 후처리 값, 피사계 심도 렌즈 값, 컷 표시(읽고 지운다).
              * @details 세 뷰(주 시점 · 추가 뷰 · 호스트 뷰)가 모두 이 함수로 만든다. 카메라에서 뷰로 가는 값이 늘면 여기 한 곳에만 더한다.
@@ -70,7 +73,7 @@ namespace sw
                 settings._occlusionHole    = camera.getOcclusionHole();
                 const bool bPerspective    = camera.isOrthographic() == false && camera.getFieldOfViewY() > 0.0f;
                 settings._projectionScaleY = bPerspective ? 1.0f / MathUtil::tan( camera.getFieldOfViewY() * 0.5f ) : 0.0f;
-                settings._upscaleZoom      = static_cast<uint8>( MathUtil::min( output._upscaleZoom, CameraRenderOutput::kMaxUpscaleZoom ) );
+                settings._upscaleZoom      = getUpscaleZoom( output );
                 settings._bShadows         = output._bShadows ? SW_TRUE : SW_FALSE;
                 settings._bPostProcess     = output._bPostProcess ? SW_TRUE : SW_FALSE;
                 settings._bBloom           = output._bBloom ? SW_TRUE : SW_FALSE;
@@ -115,6 +118,25 @@ namespace sw
                     height = static_cast<float32>( RenderViewSettings::computeViewPoolExtent( height, 1.0f, zoom ) );
                 }
                 return ( width > 0.0f && height > 0.0f ) ? width / height : kFallbackAspectRatio;
+            }
+
+            /** @brief 주 시점 말고 따로 그릴 수 있는 카메라입니다(켜져 있고 에디터 카메라가 아니며 출력이 화면 사각형이나 렌더 텍스처다). */
+            static bool isExtraViewCamera( const CameraComponent* pCamera, const CameraComponent* pMainCamera )
+            {
+                const bool bCandidate = pCamera != pMainCamera && CameraRegistry::isUsableCamera( pCamera ) && pCamera->getRole() != CameraRole::Viewport;
+                return bCandidate && pCamera->getRenderOutput()._target != CameraOutputTarget::MainView;
+            }
+
+            /** @brief 갱신 주기 · 보임 · 예산을 보지 않고 프레임마다 그리는 출력입니다(분할 화면). 뷰의 시점을 게임 걸음이 정한다. */
+            static bool isDrawnEveryFrame( const CameraRenderOutput& output )
+            {
+                return output._target == CameraOutputTarget::ScreenRect && output._updateRate <= 0.0f && output._visibilityObject.isValid() == false;
+            }
+
+            /** @brief 출력 크기 @p outputSize 안에서 화면 사각형의 한 변(비율 @p rectSize)이 차지하는 픽셀 수입니다(1 이상). */
+            static uint32 computeScreenRectPixels( uint32 outputSize, float32 rectSize )
+            {
+                return MathUtil::max( 1u, MathUtil::roundToInt<uint32>( static_cast<float32>( outputSize ) * rectSize ) );
             }
 
             /** @brief 카메라 @p camera 의 뷰 번호 · 투영(화면비 @p aspect) · 위치 · 투명 정렬 축을 @p request 에 채웁니다(추가 뷰 · 호스트 뷰가 함께 쓴다). */
@@ -178,10 +200,32 @@ namespace sw
         return settings;
     }
 
-    float32 RenderViewCollector::computeAspect( const RenderViewSettings& settings, uint32 outputWidth, uint32 outputHeight )
+    float32 RenderViewCollector::computeAspect( const CameraComponent& camera, uint32 outputWidth, uint32 outputHeight )
     {
-        return RenderViewCollectorInternal::computeDrawnAspect( static_cast<float32>( outputWidth ) * settings._screenRect._z, static_cast<float32>( outputHeight ) * settings._screenRect._w,
-                                                                settings._upscaleZoom );
+        const CameraRenderOutput& output = camera.getRenderOutput();
+        return RenderViewCollectorInternal::computeDrawnAspect( static_cast<float32>( outputWidth ) * output._screenRect._z, static_cast<float32>( outputHeight ) * output._screenRect._w,
+                                                                RenderViewCollectorInternal::getUpscaleZoom( output ) );
+    }
+
+    void RenderViewCollector::appendSteppedLODViews( const GameObjectManager& manager, CameraComponent& mainCamera, uint32 outputWidth, uint32 outputHeight, vector<LODView>& inoutListView )
+    {
+        const auto appendView = [&inoutListView]( CameraComponent& camera, float32 aspect )
+        {
+            camera.setDrawnAspect( aspect ); // 게임 쪽이 같은 비로 투영하게 적는다(대기 뷰 LOD)
+            inoutListView.push_back( LODView::make( camera.getViewProjectionMatrix( aspect ), camera.getCameraPosition() ) );
+        };
+        appendView( mainCamera, computeAspect( mainCamera, outputWidth, outputHeight ) );
+        for ( CameraComponent* pCamera : manager.getCameraRegistry().getAll() )
+        {
+            if ( RenderViewCollectorInternal::isExtraViewCamera( pCamera, &mainCamera ) == false )
+                continue;
+            const CameraRenderOutput& output = pCamera->getRenderOutput();
+            if ( RenderViewCollectorInternal::isDrawnEveryFrame( output ) == false )
+                continue;
+            const float32 width  = static_cast<float32>( RenderViewCollectorInternal::computeScreenRectPixels( outputWidth, output._screenRect._z ) );
+            const float32 height = static_cast<float32>( RenderViewCollectorInternal::computeScreenRectPixels( outputHeight, output._screenRect._w ) );
+            appendView( *pCamera, RenderViewCollectorInternal::computeDrawnAspect( width, height, RenderViewCollectorInternal::getUpscaleZoom( output ) ) );
+        }
     }
 
     uint32 RenderViewCollector::getMaxExtraViewCount()
@@ -212,14 +256,12 @@ namespace sw
         listCameraOutput.clear();
         for ( CameraComponent* pCamera : manager.getCameraRegistry().getAll() )
         {
-            const bool bNotExtraViewCamera = pCamera == pMainCamera || CameraRegistry::isUsableCamera( pCamera ) == false || pCamera->getRole() == CameraRole::Viewport;
-            if ( bNotExtraViewCamera )
+            if ( RenderViewCollectorInternal::isExtraViewCamera( pCamera, pMainCamera ) == false )
                 continue;
             const CameraRenderOutput& output = pCamera->getRenderOutput();
-            if ( output._target == CameraOutputTarget::MainView )
-                continue;
-            RenderViewRequest request;
-            request._settings = RenderViewCollectorInternal::consumeViewSettings( *pCamera );
+            RenderViewRequest         request;
+            request._settings    = RenderViewCollectorInternal::consumeViewSettings( *pCamera );
+            request._bHostDriven = RenderViewCollectorInternal::isDrawnEveryFrame( output ) ? SW_FALSE : SW_TRUE;
             if ( output._target == CameraOutputTarget::RenderTexture )
             {
                 if ( output._renderTexture.empty() )
@@ -240,8 +282,8 @@ namespace sw
                 request._outputType                = RenderViewOutputType::ScreenRect;
                 request._settings._resolutionScale = RenderViewCollectorInternal::applyScreenRenderScale( output._resolutionScale );
                 request._settings._rectScale       = autoScale;
-                request._outputWidth               = MathUtil::max( 1u, MathUtil::roundToInt<uint32>( static_cast<float32>( outputWidth ) * output._screenRect._z ) );
-                request._outputHeight              = MathUtil::max( 1u, MathUtil::roundToInt<uint32>( static_cast<float32>( outputHeight ) * output._screenRect._w ) );
+                request._outputWidth               = RenderViewCollectorInternal::computeScreenRectPixels( outputWidth, output._screenRect._z );
+                request._outputHeight              = RenderViewCollectorInternal::computeScreenRectPixels( outputHeight, output._screenRect._w );
             }
             const uint32  zoom   = request._settings._upscaleZoom;
             const float32 aspect = RenderViewCollectorInternal::computeDrawnAspect( static_cast<float32>( request._outputWidth ), static_cast<float32>( request._outputHeight ), zoom );

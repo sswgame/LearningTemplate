@@ -10,6 +10,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Platform/Window/PlatformThermal.h"
+#include "Engine/Rendering/Graphics/View/LODView.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFramePacket.h"
 #include "Engine/Rendering/Renderer/Frame/View/DynamicResolutionController.h"
@@ -47,6 +48,8 @@ namespace sw
         , _thermalQueryCountdown{ 0 }
         , _lastMainCameraID{ 0 }
         , _lastWorldOrigin{}
+        , _lastGameOutputWidth{ 0 }
+        , _lastGameOutputHeight{ 0 }
     {
     }
 
@@ -176,6 +179,8 @@ namespace sw
         // 주 출력의 크기 — 게임 뷰 RT 면 그 크기, 백버퍼 경로면 스왑체인 크기다(`RenderPacketBuilder::populateScene` 이 풀어 두었다). 화면 사각형 뷰 · 주 시점 사각형의 비율이 이것을 본다.
         const uint32 outputWidth  = packet._viewportWidth;
         const uint32 outputHeight = packet._viewportHeight;
+        _lastGameOutputWidth      = bSceneMain ? 0u : outputWidth;
+        _lastGameOutputHeight     = bSceneMain ? 0u : outputHeight;
         // 화면에 나가는 뷰(주 시점 · 화면 사각형)가 같은 값을 쓴다. 주 시점이 없는 프레임에도 화면 사각형 뷰는 실리므로 카메라와 상관없이 프레임마다 한 번 갱신한다.
         const float32 autoRenderScale = updateDynamicResolution( pFrameRenderer );
         packet._bWantsGPUFrameTime    = _bAutoRenderScaleActive;
@@ -189,7 +194,7 @@ namespace sw
             _bOriginShifted          = _lastMainCameraID == pCam->getComponentID() && _lastWorldOrigin != activeScene.getWorldOrigin() ? SW_TRUE : SW_FALSE;
             _lastMainCameraID        = pCam->getComponentID();
             _lastWorldOrigin         = activeScene.getWorldOrigin();
-            const float32 mainAspect = RenderViewCollector::computeAspect( packet._mainView, outputWidth, outputHeight );
+            const float32 mainAspect = RenderViewCollector::computeAspect( *pCam, outputWidth, outputHeight );
             packet.setMainView( pCam->getViewProjectionMatrix( mainAspect ), pCam->getCameraPosition() );
             pCam->setDrawnAspect( mainAspect ); // 게임 쪽이 같은 비로 투영하게 적는다(대기 뷰 LOD)
             _bMissingCameraReported = SW_FALSE;
@@ -211,6 +216,22 @@ namespace sw
         mainView._autoRenderScale  = autoRenderScale;
         mainView._sceneViewMode    = sceneViewMode;
         return mainView;
+    }
+
+    bool RenderPacketViewSetup::updateSteppedLODViews( Scene& activeScene, vector<LODView>& inoutListView ) const
+    {
+        const GameObjectManager* const pObjects    = activeScene.getObjectManager();
+        const bool                     bGameOutput = _lastGameOutputWidth > 0 && _lastGameOutputHeight > 0;
+        if ( pObjects == nullptr || bGameOutput == false )
+            return false;
+        activeScene.resolveActiveGameCamera();
+        CameraComponent* const pCamera = activeScene.getActiveGameCamera();
+        if ( pCamera == nullptr )
+            return false;
+        VectorUtil::removeIf( inoutListView, []( const LODView& view )
+        { return view._bHostDriven == SW_FALSE; } );
+        RenderViewCollector::appendSteppedLODViews( *pObjects, *pCamera, _lastGameOutputWidth, _lastGameOutputHeight, inoutListView );
+        return true;
     }
 
     void RenderPacketViewSetup::restartViewSchedule()

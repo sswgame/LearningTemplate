@@ -15,6 +15,7 @@
 
 namespace sw
 {
+    struct LODView;
     struct OcclusionTileSnapshot;
     struct RenderViewBudget;
     class RenderViewScheduler;
@@ -50,8 +51,13 @@ namespace sw
 
         /** @brief 주 시점 카메라의 출력 설정입니다(사각형, 배율, 끌 기능). @p autoScale 은 자동 렌더 배율(`DynamicResolutionController`, 꺼졌거나 쓰지 않는 경로는 1)이다. 컷 표시는 여기서 읽고 지웁니다(`CameraComponent::consumeCut`). nullptr 이면 기본값입니다. */
         static RenderViewSettings makeMainSettings( CameraComponent* pMainCamera, float32 autoScale );
-        /** @brief 출력 크기와 사각형의 화면 비율입니다(크기를 모르면 16:9). */
-        static float32 computeAspect( const RenderViewSettings& settings, uint32 outputWidth, uint32 outputHeight );
+        /** @brief 출력 크기 안에서 @p camera 가 그리는 사각형의 화면 비율입니다(크기를 모르면 16:9). */
+        static float32 computeAspect( const CameraComponent& camera, uint32 outputWidth, uint32 outputHeight );
+        /**
+         * @brief 게임 걸음이 시점을 정하는 화면 뷰를 지금 카메라로 지어 @p inoutListView 끝에 더합니다 — 주 시점 @p mainCamera 와 매 프레임 그리는 화면 사각형(갱신 주기 · 보임 오브젝트가 없는 분할 화면 · PiP)입니다.
+         * @details 카메라 고르기 · 화면비 · 그려진 화면비 적기는 패킷(`collectExtraViews`)과 같다. 컷 표시는 읽지 않는다(이 호스트 프레임의 패킷이 읽는다). 추가 뷰 자리 수(`getMaxExtraViewCount`)는 보지 않는다.
+         */
+        static void appendSteppedLODViews( const GameObjectManager& manager, CameraComponent& mainCamera, uint32 outputWidth, uint32 outputHeight, vector<LODView>& inoutListView );
         /** @brief 렌더 텍스처 뷰의 한 프레임 예산입니다(`-gv_renderViewBudget` 뷰 수, `-gv_renderViewMegapixelBudget` 픽셀 합). */
         static RenderViewBudget getDefaultBudget();
         /** @brief 추가 뷰 자리 수입니다(`EngineConfig::_render._maxExtraViewCount`). 범위 밖이면 멈춘다(폴백 없음). 게임 스레드(수집)와 렌더 스레드(뷰 자원)가 같은 값을 쓴다. */

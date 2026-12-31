@@ -57,7 +57,8 @@ namespace sw
         uint32               _outputWidth{ 0 };    ///< 출력 크기(렌더 텍스처 크기이며, 화면 사각형이면 그 픽셀 크기)
         uint32               _outputHeight{ 0 };
         RenderViewOutputType _outputType{ RenderViewOutputType::RenderTexture };
-        uint8                _bRender{ SW_TRUE }; ///< 이번 프레임에 그린다(갱신 주기, 가시 여부, 예산이 정한다).
+        uint8                _bRender{ SW_TRUE };     ///< 이번 프레임에 그린다(갱신 주기, 가시 여부, 예산이 정한다).
+        uint8                _bHostDriven{ SW_TRUE }; ///< 그릴 프레임이나 시점을 게임 걸음이 아니라 호스트가 정한다(`LODView::_bHostDriven`). 매 프레임 그리는 화면 사각형만 0 이다.
         /// @brief 이 뷰의 카메라에 맞춘 방향광 그림자입니다(그리는 뷰만 채운다). 비어 있으면 주 시점의 것을 쓴다.
         ViewShadowData _shadow{};
 

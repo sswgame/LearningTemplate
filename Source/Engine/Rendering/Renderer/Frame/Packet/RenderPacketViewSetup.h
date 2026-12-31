@@ -21,6 +21,7 @@ namespace sw
 {
     struct RenderViewSettings;
     struct FrameViewports;
+    struct LODView;
     struct RenderFramePacket;
     struct RenderViewRequest;
 
@@ -73,6 +74,12 @@ namespace sw
          */
         MainView populateMainView( RenderFramePacket& packet, const FrameViewports& views, const ViewCameraProviderDelegate& sceneViewCameraProvider, Scene& activeScene,
                                    const FrameRenderer* pFrameRenderer );
+        /**
+         * @brief 지난 패킷의 LOD 뷰 @p inoutListView 를 게임 걸음 하나를 마친 활성 씬이 1 배속에서 냈을 뷰로 바꿉니다. 호스트가 정하는 뷰(`LODView::_bHostDriven`)만 남기고 나머지를 지금 카메라로 다시 짓습니다.
+         * @details 카메라 고르기는 `populateMainView` 와 같다(`RenderViewCollector::appendSteppedLODViews`).
+         * @return 바꿨으면 true 입니다. 지난 패킷의 주 출력이 씬 뷰였거나 아직 패킷이 없거나 쓸 게임 카메라가 없으면 그대로 두고 false 입니다.
+         */
+        [[nodiscard]] bool updateSteppedLODViews( Scene& activeScene, vector<LODView>& inoutListView ) const;
         /**
          * @brief 추가 뷰(캡처 카메라 · 화면 사각형) 중 이번 프레임에 그릴 것을 갱신 주기 · 보이는가 · 예산으로 고르고(쉬는 뷰도 실린다), 씬 뷰를 주 출력 여부에 맞춰 넣거나 뺍니다.
          * @details 주 시점 그림자가 정해진 뒤에 부릅니다(추가 뷰의 그림자는 그 뒤 `RenderPacketSceneCollector::populateViewShadows`).
@@ -195,5 +202,10 @@ namespace sw
         uint64 _lastMainCameraID;
         /** @brief 지난 프레임 활성 씬의 월드 원점입니다. */
         double3 _lastWorldOrigin;
+        /** @brief 지난 패킷에서 게임 카메라가 그린 주 출력의 픽셀 크기입니다. 씬 뷰가 주 출력이었거나 패킷이 없었으면 0 입니다(`updateSteppedLODViews`). */
+        PROPERTY( NoSave )
+        uint32 _lastGameOutputWidth;
+        PROPERTY( NoSave )
+        uint32 _lastGameOutputHeight;
     };
 } // namespace sw

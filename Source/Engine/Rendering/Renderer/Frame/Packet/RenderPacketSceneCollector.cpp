@@ -265,6 +265,12 @@ namespace sw
         }
     }
 
+    void RenderPacketSceneCollector::setLODViews( GameObjectManager& objects, const vector<LODView>& listView )
+    {
+        objects.getSubsystem<AnimationSubsystem>().setLODViews( listView );
+        objects.getSubsystem<MeshLODSubsystem>().setViews( listView );
+    }
+
     void RenderPacketSceneCollector::updateLODViews( const RenderFramePacket& packet, Scene& activeScene, bool bViewCut )
     {
         // 애니메이션 LOD · 메시 LOD 의 뷰 — 주 시점과 이번 프레임에 그리는 추가 뷰(CCTV · 분할 화면). 다음 프레임 판정이 이것으로 가시성 · 화면 크기를 본다.
@@ -277,11 +283,12 @@ namespace sw
             _listLODView.push_back( LODView::make( packet._viewProj, packet._cameraPosition ) );
         for ( const RenderViewRequest& view : packet._listView )
         {
-            if ( view._bRender == SW_TRUE )
-                _listLODView.push_back( LODView::make( view._viewProj, view._position ) );
+            if ( view._bRender == SW_FALSE )
+                continue;
+            LODView& lodView     = _listLODView.emplace_back( LODView::make( view._viewProj, view._position ) );
+            lodView._bHostDriven = view._bHostDriven;
         }
-        pObjects->getSubsystem<AnimationSubsystem>().setLODViews( _listLODView );
-        pObjects->getSubsystem<MeshLODSubsystem>().setViews( _listLODView );
+        setLODViews( *pObjects, _listLODView );
         if ( bViewCut == false || packet._bHasViewProj == SW_FALSE )
         {
             // 새로 읽은 지형은 여기서 첫 LOD 를 고르고, 백그라운드로 다 지은 청크를 스냅샷 앞에서 등록한다(틱하지 않는 편집 모드 · 미리보기 씬도 그렇다).

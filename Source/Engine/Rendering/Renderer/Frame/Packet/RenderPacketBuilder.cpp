@@ -15,10 +15,12 @@
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFramePacket.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
+#include "Engine/Rendering/Visual/MeshLODSubsystem.h"
 #include "Engine/Text/FontSubsystem.h"
 #include "Engine/Text/GlyphCache.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/World/UIWidgetComponentSubsystem.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
 
 namespace sw
@@ -29,6 +31,7 @@ namespace sw
         , _scene{}
         , _views{}
         , _previews{}
+        , _listSteppedLODView{}
     {
     }
 
@@ -115,6 +118,17 @@ namespace sw
         _scene.populateViewShadows( packet, lights );
         _scene.updateLODViews( packet, *pActiveScene, mainView._bCameraCut || bExtraCameraCut );
         _scene.populateGPUSceneSnapshot( packet, pActiveScene, _gpuUploadQueue.get() );
+    }
+
+    void RenderPacketBuilder::advanceLODViews( Scene& activeScene )
+    {
+        GameObjectManager* const pObjects = activeScene.getObjectManager();
+        if ( pObjects == nullptr )
+            return;
+        // 지난 패킷이 넣은 뷰는 씬마다 다르다 — 사본을 따로 들지 않고 그 씬이 쥔 것에서 시작한다.
+        _listSteppedLODView = pObjects->getSubsystem<MeshLODSubsystem>().getViews()._listView;
+        if ( _views.updateSteppedLODViews( activeScene, _listSteppedLODView ) )
+            RenderPacketSceneCollector::setLODViews( *pObjects, _listSteppedLODView );
     }
 
     void RenderPacketBuilder::populateScenePreviews( RenderFramePacket& packet, const FrameViewports& views, const SceneSubsystem& sceneManager, RealSeconds renderDeltaTime )

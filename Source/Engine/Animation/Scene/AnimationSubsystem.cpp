@@ -133,29 +133,33 @@ namespace sw
             {
                 IAnimationLODClient* const*                       _ppClient{ nullptr };
                 const LODViewSet*                                 _pViews{ nullptr };
+                const LODViewSet*                                 _pGameViews{ nullptr }; ///< 호스트가 정하는 뷰를 뺀 것 — 판정 유닛이 본다
                 const AnimationLODSettings*                       _pSettings{ nullptr };
                 AnimationLODState*                                _pState{ nullptr };
                 float3                                            _shadowSweep{}; ///< 그림자를 드리우는 방향광이 가는 벡터(길이 = 그림자 거리). 0 이면 방향광 그림자가 없다
                 uint32                                            _shadowLightCount{ 0 };
                 const AnimationSubsystem::LODBudget::ShadowLight* _pShadowLight{ nullptr }; ///< 그림자 점광 · 스포트
 
-                /** @brief 화면 밖 유닛의 그림자가 어느 빛으로든 화면에 닿으면 그 유닛의 화면 크기, 아니면 0 입니다. */
-                float32 computeShadowScreenSize( const float3& center, float32 radius ) const
+                /** @brief 화면 밖 유닛의 그림자가 어느 빛으로든 화면에 닿으면 그 유닛의 화면 크기, 아니면 0 입니다. @p bGameViewsOnly 면 판정 유닛이 보는 뷰(`_pGameViews`)만 봅니다. */
+                float32 computeShadowScreenSize( const float3& center, float32 radius, bool bGameViewsOnly ) const
                 {
-                    float32 screenSize = 0.0f;
+                    const LODViewSet& views      = bGameViewsOnly ? *_pGameViews : *_pViews;
+                    float32           screenSize = 0.0f;
                     if ( _shadowSweep.getLengthSquared() > 0.0f )
-                        screenSize = _pViews->computeShadowScreenSize( center, radius, center + _shadowSweep, radius );
+                        screenSize = views.computeShadowScreenSize( center, radius, center + _shadowSweep, radius );
                     for ( uint32 lightIndex = 0; lightIndex < _shadowLightCount && screenSize <= 0.0f; ++lightIndex )
                     {
-                        const AnimationSubsystem::LODBudget::ShadowLight& light    = _pShadowLight[lightIndex];
-                        const float3                                      toCaster = center - light._position;
-                        const float32                                     distance = toCaster.getLength();
+                        const AnimationSubsystem::LODBudget::ShadowLight& light = _pShadowLight[lightIndex];
+                        if ( bGameViewsOnly && light._bInGameView == false )
+                            continue;
+                        const float3  toCaster = center - light._position;
+                        const float32 distance = toCaster.getLength();
                         if ( distance >= light._radius + radius )
                             continue;
                         if ( distance <= radius )
                         {
                             // 빛이 유닛 안이면 빛이 닿는 어디든 그림자가 진다
-                            screenSize = _pViews->computeShadowScreenSize( center, radius, light._position, light._radius );
+                            screenSize = views.computeShadowScreenSize( center, radius, light._position, light._radius );
                             continue;
                         }
                         const float32 offAxis = MathUtil::acos( toCaster.dot( light._direction ) / distance );
@@ -163,7 +167,7 @@ namespace sw
                             continue;
                         // 그림자는 빛 반대쪽으로 빛의 반지름까지 뻗고, 거리에 비례해 넓어진다
                         const float3 shadowEnd = light._position + toCaster * ( light._radius / distance );
-                        screenSize             = _pViews->computeShadowScreenSize( center, radius, shadowEnd, radius * light._radius / distance );
+                        screenSize             = views.computeShadowScreenSize( center, radius, shadowEnd, radius * light._radius / distance );
                     }
                     return screenSize;
                 }
@@ -185,10 +189,12 @@ namespace sw
                         }
                         else if ( pClient->tryGetAnimationLODBounds( center, radius ) )
                         {
-                            screenSize = _pViews->computeScreenSize( center, radius );
+                            // 판정 유닛은 게임 걸음이 정하는 뷰만 본다 — CCTV 가 그리는 프레임(실제 시간)에 주기가 따라가면 히트박스가 실행마다 갈린다.
+                            const bool bGameViewsOnly = pClient->shouldUpdateBonesWhenNotRendered();
+                            screenSize                = ( bGameViewsOnly ? *_pGameViews : *_pViews ).computeScreenSize( center, radius );
                             // 화면 밖이어도 그림자가 화면에 드리우면 보이는 것이다 — 아니면 `AlwaysTickPose` 유닛의 그림자가 멈춘 포즈로 남는다.
                             if ( screenSize <= 0.0f && pClient->isShadowCaster() )
-                                screenSize = computeShadowScreenSize( center, radius );
+                                screenSize = computeShadowScreenSize( center, radius, bGameViewsOnly );
                             bVisible = screenSize > 0.0f;
                         }
                         AnimationLODState& state = _pState[clientIndex];
@@ -499,6 +505,7 @@ namespace sw
         , _listScratchState{}
         , _listScratchBudgetItem{}
         , _listScratchShadowLight{}
+        , _scratchGameViews{}
         , _expectedEvaluationMicroseconds{ 0.0f }
         , _bApplied{ SW_FALSE }
     {
@@ -527,7 +534,8 @@ namespace sw
             // 그림자는 빛이 닿는 구 안에만 진다 — 그 구가 어느 뷰에도 없는 빛은 보지 않는다
             if ( views.computeScreenSize( position, radius ) <= 0.0f )
                 return;
-            _listScratchShadowLight.push_back( ShadowLight{ position, light.getLightDirection(), radius, coneHalfAngle } );
+            const bool bInGameView = _scratchGameViews.computeScreenSize( position, radius ) > 0.0f;
+            _listScratchShadowLight.push_back( ShadowLight{ position, light.getLightDirection(), radius, coneHalfAngle, bInGameView } );
         };
         for ( const LightComponent* pLight : manager.getComponentRegistry().getAll<LightComponent>( shaderslot::kLightTypePoint ) )
         {
@@ -576,11 +584,15 @@ namespace sw
         const vector<IAnimationLODClient*>& listLODClient = _lodClientList.getItems();
         const size_t                        clientCount   = listLODClient.size();
         _listScratchState.resize( clientCount );
+        _scratchGameViews = views;
+        VectorUtil::removeIf( _scratchGameViews._listView, []( const LODView& view )
+        { return view._bHostDriven != SW_FALSE; } );
         AnimationSubsystemInternal::LODEvaluateJob job{};
-        job._ppClient  = listLODClient.data();
-        job._pViews    = &views;
-        job._pSettings = &settings;
-        job._pState    = _listScratchState.data();
+        job._ppClient   = listLODClient.data();
+        job._pViews     = &views;
+        job._pGameViews = &_scratchGameViews;
+        job._pSettings  = &settings;
+        job._pState     = _listScratchState.data();
         collectShadowLights( manager, views );
         job._pShadowLight                           = _listScratchShadowLight.data();
         job._shadowLightCount                       = static_cast<uint32>( _listScratchShadowLight.size() );

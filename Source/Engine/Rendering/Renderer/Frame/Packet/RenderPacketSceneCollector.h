@@ -26,6 +26,7 @@ namespace sw
 
     class CameraComponent;
     class DirectionalLightComponent;
+    class GameObjectManager;
     class GPUSceneBuilder;
     class GPUUploadQueue;
     class IRHIDevice;
@@ -95,6 +96,8 @@ namespace sw
          * @param bViewCut 이번 프레임에 뷰가 컷했으면 true — 메시 · 지형 · 식생 LOD 를 지난 단계 없이 지금 골라 이 프레임의 스냅샷에 싣는다. 게임 스레드, 틱 밖에서 부른다.
          */
         void updateLODViews( const RenderFramePacket& packet, Scene& activeScene, bool bViewCut );
+        /** @brief 뷰 목록 하나를 그 씬의 LOD 둘(애니메이션 · 메시)에 넣습니다. 둘은 늘 같은 뷰를 본다. */
+        static void setLODViews( GameObjectManager& objects, const vector<LODView>& listView );
         /** @brief GPUScene 을 씬에서 채우고 추가 뷰의 투명 순서 · GPU 업로드 요청(@p pUploadQueue 가 있으면)을 만든 뒤 CPU 스냅샷을 패킷에 내보냅니다. */
         void populateGPUSceneSnapshot( RenderFramePacket& packet, Scene* pActiveScene, GPUUploadQueue* pUploadQueue );
         /**

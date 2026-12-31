@@ -668,7 +668,11 @@ namespace sw
             return GameStepFlow::EndFrame;
         Scene* const pScene = _borrowed._pSceneManager != nullptr ? _borrowed._pSceneManager->getActiveScene() : nullptr;
         if ( pScene != nullptr && pScene->getObjectManager() != nullptr )
+        {
+            if ( _borrowed._pEngineRenderer != nullptr )
+                _borrowed._pEngineRenderer->onGameStepEnded( *pScene );
             pScene->getObjectManager()->continueFrame(); // 다음 걸음은 같은 호스트 프레임이다(카메라 컷)
+        }
         return GameStepFlow::Continue;
     }
 
