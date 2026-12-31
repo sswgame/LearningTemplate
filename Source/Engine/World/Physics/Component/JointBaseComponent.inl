@@ -11,14 +11,6 @@
 namespace sw
 {
     template <typename TDimension>
-    float32 JointBaseComponent::getSceneJointPosition() const
-    {
-        const ScenePhysicsSubsystem* const      pPhysics = findScenePhysics();
-        const typename TDimension::Scene* const pScene   = pPhysics != nullptr ? pPhysics->findScene<TDimension>() : nullptr;
-        return pScene != nullptr ? pScene->getJointPosition( _joint ) : 0.0f;
-    }
-
-    template <typename TDimension>
     void JointBaseComponent::destroyJoint( ScenePhysicsSubsystem& physics )
     {
         if ( _joint.isValid() )

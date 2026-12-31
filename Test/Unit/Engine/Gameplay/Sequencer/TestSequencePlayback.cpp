@@ -56,9 +56,13 @@ namespace
 
     // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다).
     constexpr const utf8* kRemoteDrivenField = "_bRemoteDriven";
+    constexpr const utf8* kPlayerField       = "_player";
 
     struct SequencePlaybackTestUtil
     {
+        /** @brief 컴포넌트의 재생이 지금 거꾸로 진행하는지입니다. */
+        static bool isReversed( const SequencePlayerComponent& component ) { return test::ReflectedFieldRead::readReference<SequencePlayer>( component, kPlayerField ).isReversed(); }
+
         /** @brief 바인딩 Hero(1) 의 위치 X 를 0 프레임 5, 10 프레임 5 로 키 찍고, 같은 Hero 를 0..10 동안 켜는 클립이 있는 10 프레임 시퀀스입니다. */
         static SequenceAsset makeMoveSequence( SequenceFinishPolicy policy )
         {
@@ -1104,7 +1108,7 @@ SW_TEST_CASE( SequencePlaybackTest, SavedStateMidCutsceneContinuesTheSamePlaybac
     {
         Util::update( recordManager, *pRecord, 0.1f ); // 15 프레임을 지나 끝에서 꺾여 돌아오는 중이다
     }
-    SW_REQUIRE_TRUE( pRecord->isPlaying() && pRecord->isReversed() );
+    SW_REQUIRE_TRUE( pRecord->isPlaying() && Util::isReversed( *pRecord ) );
     Archive archive;
     StateIO::writeObject( *pRecord, archive );
     vector<uint8> bytes;
@@ -1121,7 +1125,7 @@ SW_TEST_CASE( SequencePlaybackTest, SavedStateMidCutsceneContinuesTheSamePlaybac
     resumeManager.beginPlay();
     SW_REQUIRE_TRUE( pResume->isPlaying() );
     SW_EXPECT_EQUAL( pRecord->getCurrentFrame(), pResume->getCurrentFrame() );
-    SW_EXPECT_TRUE( pResume->isReversed() );
+    SW_EXPECT_TRUE( Util::isReversed( *pResume ) );
     SW_EXPECT_EQUAL( 0u, history.countOfType( *pResume, SequenceHistoryType::Started ) ); // 스스로 틀지 않았다
     SW_EXPECT_NEAR( Util::readX( *pRecordHero ), Util::readX( *pResumeHero ), 1e-5f );
     SW_EXPECT_TRUE( pResumeHero->isActiveSelf() );
@@ -1131,7 +1135,7 @@ SW_TEST_CASE( SequencePlaybackTest, SavedStateMidCutsceneContinuesTheSamePlaybac
         Util::update( recordManager, *pRecord, 0.07f );
         Util::update( resumeManager, *pResume, 0.07f );
         SW_EXPECT_EQUAL( pRecord->getCurrentFrame(), pResume->getCurrentFrame() );
-        SW_EXPECT_EQUAL( pRecord->isReversed(), pResume->isReversed() );
+        SW_EXPECT_EQUAL( Util::isReversed( *pRecord ), Util::isReversed( *pResume ) );
         SW_EXPECT_NEAR( Util::readX( *pRecordHero ), Util::readX( *pResumeHero ), 1e-5f );
     }
 

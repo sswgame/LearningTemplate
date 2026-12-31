@@ -89,7 +89,6 @@ namespace sw
         /** @brief 만든 바디들을 반환합니다(시작 전이거나 에셋이 없으면 비어 있습니다). */
         const PhysicsRagdoll& getRagdoll() const { return _ragdoll; }
         /** @brief 지금 상태입니다. */
-        FUNCTION( Watch = "Ragdoll.State", Tooltip = "Ragdoll state of the object on target (Animated, Ragdoll, Partial, BlendingBack)" )
         RagdollState getState() const { return _state; }
         /** @brief 기상 클립(누움, 엎드림)과 끝난 뒤 상태를 정합니다(코드와 테스트용이며, 보통은 PROPERTY 데이터입니다). */
         void setGetUpClips( const hashed_string& faceUpClip, const hashed_string& faceDownClip, const hashed_string& exitState );

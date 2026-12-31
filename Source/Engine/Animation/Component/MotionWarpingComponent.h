@@ -77,9 +77,6 @@ namespace sw
         [[nodiscard]] bool beginWindow( const WarpWindow& window );
         /** @brief 창을 닫습니다(구간 끝). 이번 프레임의 루트 모션까지는 휘고 닫습니다 — 알림이 루트 모션보다 먼저 처리된다. */
         void endWindow( const hashed_string& target, const IAnimationPlayable* pClip );
-        /** @brief 열린 창 수입니다. */
-        FUNCTION( Watch = "MotionWarping.OpenWindows", Tooltip = "Warp windows open on the first motion warping component" )
-        uint32 getOpenWindowCount() const { return static_cast<uint32>( _listWindow.size() ); }
 
     private:
         /** @class RootMotionModifier @brief 애니메이터에 보이는 얼굴입니다(리플렉션 컴포넌트는 기반 하나). */

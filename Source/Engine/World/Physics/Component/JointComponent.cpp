@@ -15,11 +15,6 @@ namespace sw
         constexpr float32 kMinNormalAxisLength = MathUtil::kCoarseEpsilon;
     } // namespace
 
-    float32 JointComponent::getJointPosition() const
-    {
-        return getSceneJointPosition<PhysicsDimension3D>();
-    }
-
     void JointComponent::setSwingLimits( float32 swingLimitNormal, float32 swingLimitPlane )
     {
         _swingLimitNormal = Radians::fromRadians( swingLimitNormal );

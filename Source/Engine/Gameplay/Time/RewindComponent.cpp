@@ -211,7 +211,6 @@ namespace sw
             ++_newestSerial;
             _sinceRecord = Duration::zero();
         }
-        _recordedTime = _history.getLength() + _sinceRecord;
     }
 
     void RewindComponent::stepBackward( Duration rewound )
@@ -281,7 +280,6 @@ namespace sw
             ++_restoredFrameCount;
             _lastRestoredSerial = _newestSerial;
         }
-        _recordedTime = _history.getLength() + _sinceRecord;
     }
 
     bool RewindComponent::isBlocked( const vector<uint8>& frame ) const
@@ -329,7 +327,6 @@ namespace sw
         _history.clear();
         _sinceRecord   = Duration::zero();
         _pendingRewind = Duration::zero();
-        _recordedTime  = Duration::zero();
         _spentBudget   = Duration::zero();
         _destroyHold.clear();
     }

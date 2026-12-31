@@ -80,9 +80,6 @@ namespace sw
         void setDriveModifier( const VehicleDriveModifier& modifier ) { _driveModifier = modifier; }
         /** @brief 마지막 물리 프레임의 상태입니다(차가 없으면 0). */
         PhysicsVehicleState getVehicleState() const;
-        /** @brief 마지막 물리 프레임의 변속 단입니다(0 중립, 음수 후진). */
-        FUNCTION( Watch = "Vehicle.Gear", Tooltip = "Gear of the physics car on target (0 neutral, negative reverse)" )
-        int32 getGear() const { return _state._gear; }
 
     protected:
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
