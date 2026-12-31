@@ -28,7 +28,7 @@ namespace sw
             FrameGraphExecutor& executor = input._executor;
             // 읽는 패스가 이번 뷰에 모두 비활성이면 뷰 패스 고르기가 출력을 빼고 이 패스를 비활성으로 적는다(`CullWhenUnconsumed`) — 실행 입구가 거르지만 출력이 없는 경우도 지킨다
             // (풀 해상도 HDR 복사 한 번이 매 프레임 0.27 ms 였다).
-            if ( executor.getActivePool().isForwarded( input._listDeclaredColor[0]._attachment ) )
+            if ( input._context._pView->_transientPool.isForwarded( input._listDeclaredColor[0]._attachment ) )
                 return;
             const RenderGraphPassDesc::ResolvedAttachment* pSourceInput = input._passDesc.findInputByRole( EngineTextureRole::SourceColor );
             SW_ASSERT( pSourceInput != nullptr );

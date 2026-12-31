@@ -3,7 +3,7 @@
  * @brief 한 프레임의 기록과 제출입니다 — 프레임 그래프(변형 · 컬링 · 라이트 그리드 · 깊이 히스토리 · HZB), 그래프 패스 콜백과 패스별 실행, 드로우, 뷰별 커맨드 리스트 제출.
  * @details 렌더러(`FrameRenderer`)가 셋업(스냅샷 받기 · 업로드 · 뷰 준비 · PSO 준비)을 끝낸 뒤 `submitGraph` 를 부르면 여기서 기록이 시작된다.
  *          프레임 데이터(`FrameRenderState`)는 렌더러가 소유하고 이 객체는 참조로 읽는다. 언리얼 `FSceneRenderer::Render` 가 뷰마다 RDG 패스(람다)를 더하고
- *          실행하는 자리와 같다 — 패스는 패스 컨텍스트(`FramePassContext`)와 지금 그리는 뷰(`FrameViewTarget`)만 본다.
+ *          실행하는 자리와 같다 — 패스는 패스 컨텍스트(`FramePassContext`)와 그것이 가리키는 뷰(`FramePassContext::_pView`)만 본다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -95,8 +95,8 @@ namespace sw
      * @class FrameGraphExecutor
      * @brief 렌더러가 소유하는 패스 실행기입니다. 프레임 데이터와 협력 객체(PSO · 후처리 · 확장 · 캡처)를 참조로 받고, 기록에만 쓰는 상태(커맨드 리스트 · 패스 컨텍스트 슬롯 ·
      *        래치 · GPU assert · NaN 감시)를 가집니다.
-     * @details 디바이스는 렌더러의 `_pDevice` 변수를 참조한다(다른 협력 객체와 같다). 그래프 콜백은 `RenderGraphPassContext` 만 받으므로 지금 그리는 뷰는
-     *          이 객체가 기억한다(`_pActiveView` — 프레임 밖에서는 늘 주 시점). 뷰를 바꾸는 곳은 `renderExtraView` 하나다.
+     * @details 디바이스는 렌더러의 `_pDevice` 변수를 참조한다(다른 협력 객체와 같다). "지금 그리는 뷰" 를 이 객체가 기억하지 않는다 —
+     *          뷰들을 워커가 동시에 기록하므로 뷰마다 바뀌는 것은 모두 `ViewRecord` 에 있고, 그래프 콜백은 문맥의 `_pUserData` 로, 패스 몸통은 `FramePassContext::_pView` 로 제 뷰를 받는다.
      *          셋업이 쓰는 뷰 상수(`applyViewEngineConstants` · `applyViewProjection`)는 뷰를 인자로 받는다.
      */
     REFLECT( DevReflect )
@@ -139,10 +139,10 @@ namespace sw
         /** @brief 이번 프레임 한 뷰의 그림자 패스가 그리는 타일 수입니다(상수 버퍼 링 용량 산정). */
         uint32 computeShadowTileCountPerView() const;
         /**
-         * @brief 파이프라인 패스 @p pPass(`RenderPipelineAsset::findUniquePass( 종류 )` 의 답)가 이번 뷰에서 켜져 있으면 true 입니다. nullptr(그 종류를 선언하지 않음)이면 false 다.
+         * @brief 파이프라인 패스 @p pPass(`RenderPipelineAsset::findUniquePass( 종류 )` 의 답)가 뷰 @p view 에서 켜져 있으면 true 입니다. nullptr(그 종류를 선언하지 않음)이면 false 다.
          * @details 종류를 받지 않고 패스를 받는다 — 여러 번 둘 수 있는 종류는 `findUniquePass` 가 오류를 남기고 거절한다.
          */
-        bool isPassEnabledInView( const RenderGraphPassDesc* pPass ) const;
+        bool isPassEnabledInView( const FrameViewTarget& view, const RenderGraphPassDesc* pPass ) const;
 
         // ------------------------------------------------------------------------------
         // 3) 뷰 엔진 상수(셋업의 주 시점 시드와 추가 뷰 기록이 함께 쓴다)
@@ -157,8 +157,6 @@ namespace sw
          *          지난 프레임의 카메라를 가리키고, 증상은 "빛이 한 프레임 늦게 따라온다" 로 나타난다.
          */
         void applyViewProjection( FramePassContext& context, FrameViewTarget& view, const float4x4& viewProj );
-        /** @brief 주 시점의 이번 프레임 기록 상태(첨부 클리어 기록)를 비웁니다. 셋업이 프레임 시작에 부릅니다. */
-        void resetViewRecordState();
 
         // ------------------------------------------------------------------------------
         // 4) 커맨드 리스트와 그래프 제출
@@ -216,28 +214,29 @@ namespace sw
         };
         struct DrawGroup;
         struct BatchDrawState;
+        struct ViewRecord;
 
         // ------------------------------------------------------------------------------
         // 그래프 콜백과 패스별 실행
         // ------------------------------------------------------------------------------
         /**
          * @brief 뷰 그래프가 패스를 실행할 때 부르는 콜백입니다. 패스 번호는 문맥의 `_payload` 다(파이프라인 패스는 차례, 모듈 확장 패스는 그 뒤 — 이름으로 다시 찾지 않는다).
-         * @details 이번 뷰에서 꺼진 패스는 실행 계획에 없어 오지 않는다(`selectGraphPlan`). 패스 몸통은 뷰 자원 표(`_viewResourceTable`)를 실은 그래프 문맥을 받는다.
+         * @details 이번 뷰에서 꺼진 패스는 실행 계획에 없어 오지 않는다(`selectGraphPlan`). 패스 몸통은 뷰 자원 표(`ViewRecord::_resourceTable`)를 실은 그래프 문맥을 받는다.
          */
         void onGraphPassExecute( const RenderGraphPassContext& context );
         /** @brief 프레임 그래프가 프레임 패스를 실행할 때 부르는 콜백입니다. 패스 번호(`_payload`)의 서술 종류로 `FramePassExecutor::executePass` 를 부릅니다. */
         void onFrameGraphPassExecute( const RenderGraphPassContext& context );
         /**
-         * @brief 뷰 @p view 의 그래프 엔진 자원(`ViewGraphResource` — 자동 노출 기록 · FSR 중간 RT · 그림자 캐시 층 · 후처리 사본 · 깊이 사본 · HZB · 주 시점 컬링 버퍼)을
-         *        뷰 자원 표 `_viewResourceTable` 의 칸 0 으로 다시 채웁니다. 뷰 그래프를 그 뷰로 돌리기 직전에 부른다.
+         * @brief @p record 가 기록할 뷰의 그래프 엔진 자원(`ViewGraphResource` — 자동 노출 기록 · FSR 중간 RT · 그림자 캐시 층 · 후처리 사본 · 깊이 사본 · HZB · 주 시점 컬링 버퍼)을
+         *        그 자원 표의 칸 0 으로 다시 채우고 실행 계획을 고릅니다. 그래프에 자원을 들이므로 뷰마다 차례로 부른다(기록 밖).
          * @details 그 프레임 · 뷰에 일하는 자원만 등록한다 — 등록이 없으면 레벨 콜백이 전이를 내지 않고 패스 몸통은 그 일을 건너뛴다(등록 조건이 곧 실행 조건).
          */
-        void registerViewResources( FrameViewTarget& view );
+        void registerViewResources( ViewRecord& record );
         /**
-         * @brief 지금 뷰에서 빠진 패스(`FrameViewTarget::_listPassDisabled`)를 뺀 실행 계획을 뷰 그래프에서 고릅니다(없으면 만든다 — `RenderGraph::selectPlan` · `addPlan`).
+         * @brief 뷰 @p view 에서 빠진 패스(`FrameViewTarget::_listPassDisabled`)를 뺀 실행 계획을 뷰 그래프에서 고릅니다(없으면 만든다 — `RenderGraph::selectPlan` · `addPlan`).
          * @details 빠진 패스는 전이도 기록도 없다. 꺼진 효과의 출력을 읽는 패스는 가리키는 원본 이름을 읽는다(`TransientAttachmentPool::resolveName`).
          */
-        void selectGraphPlan();
+        void selectGraphPlan( const FrameViewTarget& view );
         /**
          * @brief 컴파일한 뷰 그래프의 수명(레벨)으로 트랜지언트 앨리어싱 계획을 세워 `FrameRenderState::_transientAliasPlan` 에 두고 세대를 올립니다.
          * @details 깊이 · `Load` 첨부 · 꺼지면 원본으로 우회하는 패스의 기록 출력(TAA)은 나누지 않고, 꺼지면 원본을 가리키는 효과(`BypassesToSource`)는 원본과 출력을 한 구간으로 묶는다. NaN 감시를 켠 실행은 나누지 않는다.
@@ -255,7 +254,7 @@ namespace sw
         void recordFrameGraph( IRHIDevice* pDevice );
         /**
          * @brief 레벨을 기록하기 직전에 그 레벨이 만질 자원의 배리어를 미리 발행합니다. 직렬 경로에서는 패스마다 발행합니다.
-         * @details 등록한 프레임 자원(`RenderGraphImportedResourceTable`, 이름의 모든 뷰 칸)의 버퍼 전이는 `transitionBuffers` 한 번, UAV → UAV 는 UAV 배리어로 낸다. 이것은 뷰 그래프 판이다(등록 자원 = 지금 뷰의 `_viewResourceTable`). 프레임 그래프는 `onFrameGraphLevelPrologue`.
+         * @details 등록한 프레임 자원(`RenderGraphImportedResourceTable`, 이름의 모든 뷰 칸)의 버퍼 전이는 `transitionBuffers` 한 번, UAV → UAV 는 UAV 배리어로 낸다. 이것은 뷰 그래프 판이다(등록 자원 = 기록하는 뷰의 `ViewRecord::_resourceTable`). 프레임 그래프는 `onFrameGraphLevelPrologue`.
          *          자원 이름으로 실제 텍스처를 찾아 읽기 · 렌더 타깃 전이를 한 묶음(`IRHICommandList::transitionTextures`)으로
          *          레벨 첫 패스 리스트의 앞머리에 기록한다(직렬 경로에서는
          *          그 패스의 리스트). 같은 레벨의 다른 리스트는 큐 순서상 그 뒤에 실행되므로 GPU 타임라인에서도 배리어가 앞선다.
@@ -278,12 +277,12 @@ namespace sw
          */
         bool shouldDrawBatchInPass( const MaterialPassFilter& filter, const GPUMeshBatch& batch, const GPUMeshBatchBinding& binding ) const;
         /**
-         * @brief 파이프라인 패스 번호 @p passIndex(`RenderPipelineDesc::_listPass` 의 차례)가 이번 뷰에서 비활성이면 true 입니다(꺼진 효과 · 그릴 것 없는 덧그리기 · 읽는 쪽이 없는 패스)
+         * @brief 파이프라인 패스 번호 @p passIndex(`RenderPipelineDesc::_listPass` 의 차례)가 뷰 @p view 에서 비활성이면 true 입니다(꺼진 효과 · 그릴 것 없는 덧그리기 · 읽는 쪽이 없는 패스)
          *        — 뷰 패스 고르기의 결과(`FrameViewTarget::_listPassDisabled`)를 그대로 읽는다.
          * @details 덧그리는 패스(SSR · 왜곡 누적 · 왜곡 적용)의 실행이 따로 판정하지 않는다 — 판정이 둘이면 고르기가 뺀 사본을 실행이 읽거나, 실행이 쉬는데 사본을 만든다.
          *          실행 계획(`selectGraphPlan`)이 이 판정으로 패스를 뺀다.
          */
-        bool isPassDisabledInView( uint32 passIndex ) const;
+        bool isPassDisabledInView( const FrameViewTarget& view, uint32 passIndex ) const;
         /**
          * @brief 패스의 강조 방식 비트(@p passHighlightStyles, `RenderPassTypeInfo::getHighlightStyleMask`)가 이 배치를 그리게 하면 true 입니다. 0 이면 강조 패스가 아니라 늘 그린다.
          * @details 그 방식의 인스턴스가 없는 배치는 간접 인자를 내지 않는다(`GPUMeshBatch::_highlightStyleMask`). GPU 컬링 길과 CPU 개수 길이 같은 드로우 루프라 둘 다 이 판정으로 거른다.
@@ -430,10 +429,10 @@ namespace sw
         void drawShadowTiles( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentBatch, vector_reference<const ShadowTileRef> listTile );
         /** @brief 타일 @p listTile 을 묶어 그릴 수 있으면 true 입니다 — 그리기 묶기가 켜졌고, GPU 컬링이 슬롯마다의 가시 구간을 만들었고, 표가 올라갔고, 그림자 패스 셰이더가 표를 읽는다(단계 저장 버퍼 한도 8 인 형식은 선언하지 않는다 — 리플렉션으로 본다). */
         bool canMergeShadowTiles( RHIPipelineStateHandle pso, vector_reference<const ShadowTileRef> listTile ) const;
-        /** @brief 그림자 캐시 층을 그래프 기록 전에 만듭니다(점광 · 스폿 아틀라스와 같은 형식 · 크기). 기록 중에는 자원을 만들 수 없다. */
-        void prepareShadowCacheLayerResource();
+        /** @brief 그림자 캐시 층을 그래프 기록 전에 만듭니다(점광 · 스폿 아틀라스와 같은 형식 · 크기). 기록 중에는 자원을 만들 수 없다. 뷰 @p view 의 그림자 패스가 층을 쓸 수 있으면 true 입니다. */
+        [[nodiscard]] bool ensureShadowCacheLayer( const FrameViewTarget& view );
         /**
-         * @brief 그림자 캐시 층을 이번 프레임에 씁니다 — 층(기록 전에 `prepareShadowCacheLayerResource` 가 만든다)이 아틀라스(@p atlasName)와 맞으면, 다시 그릴 프레임이면 정적 배치만 그리고, 셰이더 읽기로 돌린다.
+         * @brief 그림자 캐시 층을 이번 프레임에 씁니다 — 층(기록 전에 `ensureShadowCacheLayer` 가 만든다)이 아틀라스(@p atlasName)와 맞으면, 이 뷰가 다시 그리기를 맡았을 때 정적 배치만 그리고, 셰이더 읽기로 돌린다.
          * @details 아틀라스 렌더 패스를 열기 전에 부른다(다른 깊이 대상 · 상태 전환). 캐시를 쓰지 않는 프레임 · 복원 PSO 가 없을 때는 false 이고 그림자 패스는 지금처럼 다 그린다.
          */
         [[nodiscard]] bool prepareShadowCacheLayer( FramePassContext& context, const hashed_string& atlasName, bool bTransparentBatch );
@@ -462,11 +461,11 @@ namespace sw
         /** @brief 에뮬 백엔드(DX11 · GL · WebGPU)의 엔진 텍스처 칸(t32..)에 이 패스가 이름으로 건 텍스처를 겁니다. 네이티브 bindless 는 셰이더가 번호로 읽어 할 일이 없습니다. PSO 를 건 뒤 `bindForDraw` 가 부릅니다. */
         void bindEngineTextures( FramePassContext& context );
         /**
-         * @brief 지금 뷰의 주 출력 대상을 고릅니다. 렌더 텍스처 뷰는 자기 텍스처를, 주 시점과 화면 사각형 뷰는 주 출력(백버퍼 또는 게임 뷰 RT)을 씁니다.
+         * @brief 뷰 @p view 의 주 출력 대상을 고릅니다. 렌더 텍스처 뷰는 자기 텍스처를, 주 시점과 화면 사각형 뷰는 주 출력(백버퍼 또는 게임 뷰 RT)을 씁니다.
          *        스크린샷 실행이면 캡처 텍스처를 씁니다. Present 와 Canvas 가 같은 판단을 씁니다.
          * @param bSceneLayer Present(장면)면 true 다 — HDR 출력이면 화면 대신 장면 출력 RT 에 쓴다(`FrameDisplayEncode`). Canvas 는 false(화면 = HDR 이면 UI RT)다.
          */
-        PresentTarget resolvePresentTarget( bool bSceneLayer ) const;
+        PresentTarget resolvePresentTarget( const FrameViewTarget& view, bool bSceneLayer ) const;
         /**
          * @brief 톤맵 뒤에 덧그릴 것이 없어 Tonemap 패스가 @p view 의 주 출력에 바로 그릴 수 있으면 true 입니다(톤맵 출력 → Present 복사의 왕복을 뺀다).
          * @details 후처리 머티리얼(톤맵 대신 · 뒤) · 업스케일 · 배율 · 화면 사각형 · GPU 메시지 · gpu.show · 첨부 캡처 · NaN 검사 · 컴퓨트 구현 · 그 첨부를 읽거나 쓰는 다른 패스가 있으면 왕복한다.
@@ -540,7 +539,7 @@ namespace sw
         void drawSceneMeshes( FramePassContext& context, RHIPipelineStateHandle pso, bool bTransparentPass );
         /**
          * @brief GPUScene 배치를 간접 드로우로 그립니다.
-         * @param pListParticleSlot 투명 패스의 입자 자리(`findActiveParticleSlots`). 주면 배치 순서의 그 자리마다 입자를 끼우고 멀티 드로우 묶음을 그 자리에서 끊으며,
+         * @param pListParticleSlot 투명 패스의 입자 자리(`findParticleSlots`). 주면 배치 순서의 그 자리마다 입자를 끼우고 멀티 드로우 묶음을 그 자리에서 끊으며,
          *                      남은 입자는 모든 배치 뒤에 그린다. 투명 큐가 아닌 패스(외곽선 · 그림자 등)는 nullptr 이다.
          * @param listShadowTile 묶어 그리는 그림자 타일(`drawShadowTiles`). 비었으면 이 패스의 컬링 슬롯(`FramePassContext::_cullViewIndex`) 하나로 그린다.
          */
@@ -553,7 +552,7 @@ namespace sw
         /** @brief @p otherIndex 배치가 @p headIndex 배치와 같은 멀티 드로우 묶음에 들지 못하는 까닭입니다(그릴 수 있고 PSO · 정점 버퍼 · 머티리얼 바인딩이 같으면 `None`). */
         DrawGroupBreak findDrawGroupBreak( const BatchDrawState& state, uint32 headIndex, uint32 otherIndex ) const;
         /** @brief 이번 프레임의 씬 드로우 · 그림자 뷰를 개발 도구에 알릴지입니다. 렌더 타깃 창이 보는 풀이 주 시점의 것이라 주 시점만 알린다. */
-        bool isRecordingDraws() const;
+        bool isRecordingDraws( const FramePassContext& context ) const;
         /**
          * @brief 묶음 하나를 그립니다 — 바뀐 배치 PSO 를 걸고(그때 정점 슬롯이 비므로 인스턴스 슬롯 스트림 · 메시 스트림도 다시 건다), 바뀐 정점 버퍼만 다시 걸고,
          *        머티리얼 바인딩 뒤 배치 @p headIndex 의 간접 인자부터 @p groupCount 개를 부릅니다.
@@ -566,8 +565,8 @@ namespace sw
         void drawGroupArgs( FramePassContext& context, RHIBufferHandle argsBuffer, uint32 argsBase, uint32 firstArgument, uint32 groupCount ) const;
         /** @brief 투명 큐(메시 투명 배치와 입자 그리기를 한 순서로)를 지금 열린 투명 패스에 그립니다. */
         void drawTransparentQueue( FramePassContext& context, RHIPipelineStateHandle pso );
-        /** @brief 지금 그리는 뷰의 입자 자리입니다. 추가 뷰는 자기 순서가 있으면 그것, 없으면 주 시점의 것(그 뷰도 주 배치 순서로 그린다)입니다. */
-        const vector<GPUTransparentParticleSlot>& findActiveParticleSlots() const;
+        /** @brief 뷰 @p view 의 입자 자리입니다. 추가 뷰는 자기 순서가 있으면 그것, 없으면 주 시점의 것(그 뷰도 주 배치 순서로 그린다)입니다. */
+        const vector<GPUTransparentParticleSlot>& findParticleSlots( const FrameViewTarget& view ) const;
         /**
          * @brief 풀스크린 삼각형을 그립니다. @p quarterTurns 는 미리 돌린 화면에 쓸 때의 회전 수다(`RHISurfaceRotation::getQuarterTurns`, 루트 상수 g_SwSurfaceQuarterTurns 로 싣는다 — fullscreen.hlsli).
          * @p pMaterialTextureSRV 는 `bindForDraw` 에 그대로 넘긴다. 회전을 앞에 둔 것은 포인터가 정수로 바뀌지 않아 인자를 잘못 넘기면 컴파일 오류가 나서다.
@@ -629,10 +628,27 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 뷰와 첨부(FrameGraphExecutor.cpp)
         // ------------------------------------------------------------------------------
-        /** @brief 이번 프레임에 그릴 추가 뷰가 하나라도 있으면 true 입니다(프레임 그래프 기록 뒤에 정해진다 — 컬링이 못 돌린 뷰는 `_bRenderThisFrame` 이 내려간다). */
-        bool hasExtraViewToRender() const;
-        /** @brief 이번 프레임에 그릴 추가 뷰 가운데 출력 종류가 @p outputType 인 것을 리스트 하나에 이어 그려 내고, 그린 수를 돌려줍니다. */
-        uint32 renderExtraViewsOfType( IRHIDevice* pDevice, RenderViewOutputType outputType );
+        /** @brief 이번 프레임에 그릴 추가 뷰 가운데 출력 종류가 @p outputType 인 것을 뷰 차례대로 그려 냅니다 — 나눌 수 있으면 뷰마다 워커가(`recordViewsOnWorkers`), 아니면 리스트 하나에 이어(`recordViewsInOrder`). */
+        void renderExtraViewsOfType( IRHIDevice* pDevice, RenderViewOutputType outputType );
+        /** @brief 모은 뷰(`_listScratchView`)를 워커가 나눠 기록해도 되면 true 입니다 — 백엔드 능력 · 워커 · 뷰 둘 이상 · 컴파일된 그래프 · 모듈 패스 없음 · 상수 슬롯 수를 잰 뷰들. */
+        bool canRecordViewsOnWorkers( const IRHIDevice& device ) const;
+        /** @brief 모은 뷰마다 제 커맨드 리스트를 둡니다(있으면 그대로). 하나라도 못 만들면 false 이고 부르는 쪽은 직렬로 기록한다. */
+        [[nodiscard]] bool ensureViewCommandLists( IRHIDevice& device );
+        /**
+         * @brief 모은 뷰를 뷰마다 제 리스트에 워커가 나눠 기록하고 뷰 차례대로 냅니다. 준비(그래프 · 디바이스를 바꾸는 일)는 부른 스레드가 차례로 한다.
+         * @details 결과는 `recordViewsInOrder` 와 같다 — 패스 차례 · 배리어는 같은 함수가 정하고(`RenderGraph::recordRun`), 제출 차례가 GPU 차례다.
+         */
+        void recordViewsOnWorkers( IRHIDevice& device );
+        /** @brief 모은 뷰를 리스트 하나에 뷰마다 준비 · 기록해 한 번 냅니다. 상수 슬롯 수를 뷰마다 정확히 잰다. */
+        void recordViewsInOrder( IRHIDevice& device );
+        /** @brief 추가 뷰 @p view 의 기록을 준비합니다 — 주 시점의 시드를 베껴 이 뷰의 값을 덮고 `beginViewRecord` 를 부릅니다. */
+        void prepareExtraViewRecord( ViewRecord& record, FrameViewTarget& view );
+        /** @brief 뷰 하나의 기록을 시작합니다(주 시점 · 추가 뷰 공통). 뷰마다의 표 · 클리어 기록을 비우고 패스 칸을 맞추고 뷰 자원을 등록합니다. 기록 밖에서만 부릅니다. */
+        void beginViewRecord( ViewRecord& record );
+        /** @brief @p firstSlot 뒤로 받은 상수 슬롯 수를 @p view 의 잰 값(`FrameViewState::_constantSlotCount`)에 올립니다. 다음 프레임의 예약이 읽는다. */
+        void measureConstantSlots( FrameViewTarget& view, uint32 firstSlot ) const;
+        /** @brief 다른 쪽이 이어서 읽는 출력(렌더 텍스처 · 호스트 타깃)을 셰이더 읽기로 옮깁니다. 그 뷰의 마지막 기록이다. */
+        static void transitionViewOutputToRead( const FrameViewTarget& view, IRHICommandList& cmd );
         /** @brief 모든 뷰를 낸 뒤의 마무리입니다 — 남은 비동기 묶음을 조인하고 버퍼 보기 · 프레임 끝 타임스탬프를 자기 리스트에 써서 제출합니다. */
         void recordFrameTail( IRHIDevice* pDevice );
         /** @brief 프레임 그래프의 큐 경계 함수입니다(`RenderGraph::setQueueBoundary`) — GPU 시계가 조각 사이의 빈 구간을 적는다. */
@@ -641,8 +657,6 @@ namespace sw
         [[nodiscard]] bool executeMainGraph( IRHIDevice* pDevice );
         /** @brief 뷰를 직렬로 기록할 리스트를 엽니다(없으면 만든다). 만들지 못하면 nullptr 입니다. 닫고 내는 것은 부르는 쪽이다. */
         [[nodiscard]] IRHICommandList* beginSerialViewList( IRHIDevice& device );
-        /** @brief 추가 뷰 하나를 그래프로 열린 리스트 @p cmd 에 이어 기록합니다(직렬). 지금 뷰를 그 뷰로 바꿨다가 주 시점으로 되돌립니다. */
-        void renderExtraView( IRHIDevice& device, FrameViewTarget& view, IRHICommandList& cmd );
         /**
          * @brief 이번 프레임의 패스 상수 버퍼 슬롯을 하나 골라 context 에 붙입니다.
          * @details 커맨드 기록은 지연되고 상수 버퍼 쓰기는 즉시 일어난다. 그래서 올릴 때마다 새 슬롯에 써야
@@ -650,43 +664,31 @@ namespace sw
          *          병렬 기록에서도 안전하다. 늘 칸을 받는다(`EngineConstantRing::allocate` — 앞 슬롯을 공유하지 않고 그리기를 건너뛰지 않는다).
          */
         void allocatePassCb( FramePassContext& context );
-        /** @brief 이번 프레임의 클리어 기록을 비웁니다. 프레임 시작에 부릅니다. */
-        void resetClearedAttachments();
         /**
-         * @brief 트랜지언트 텍스처와 그 SRV 를 한 번의 조회로 찾습니다. 없으면 빈 값입니다.
-         * @details 이름 하나로 둘 다 필요한 곳(registerPassTexture)이 패스마다 여러 번 돈다. 조회를 한 번만 하므로 해시도 한 번이다.
-         */
-        const TransientAttachmentPool::Attachment& findTransientAttachment( const hashed_string& name ) const;
-        /**
-         * @brief 이번 프레임에 그래프 밖의 누가 @p name 의 내용을 읽으면 true 입니다(언리얼 RDG `QueueTextureExtraction` 자리). 상시 엔진 읽기는 로드가 이미 뺐다(`_listDiscardedAttachment`).
+         * @brief 이번 프레임에 그래프 밖의 누가 뷰 @p view 의 첨부 @p name 의 내용을 읽으면 true 입니다(언리얼 RDG `QueueTextureExtraction` 자리). 상시 엔진 읽기는 로드가 이미 뺐다(`_listDiscardedAttachment`).
          * @details 장면 캡처가 패킷으로 알린 첨부, `gpu.show` 가 보는 첨부, NaN 감시(모든 패스 출력을 읽는다)다.
          */
-        bool isAttachmentExtracted( const hashed_string& name ) const;
+        bool isAttachmentExtracted( const FrameViewTarget& view, const hashed_string& name ) const;
         /** @brief 패스 @p context 가 여는 첨부 @p name 의 저장 동작입니다. 그 패스가 마지막으로 열고 읽는 쪽도 추출도 없으면 DontCare, 아니면 선언 값 @p declared 다. */
         RHIRenderPassStoreOp resolveStoreOp( const FramePassContext& context, const hashed_string& name, RHIRenderPassStoreOp declared ) const;
-        /** @brief 트랜지언트 텍스처 핸들을 찾습니다. 없으면 0 입니다. */
-        RHITextureHandle findTransient( const hashed_string& name ) const;
         /**
-         * @brief Present 소스 어태치먼트 이름(Present 의 SourceColor 입력)입니다. 없거나 이번 프레임에 텍스처가 없으면 빈 이름입니다.
+         * @brief Present 소스 어태치먼트 이름(Present 의 SourceColor 입력)입니다. 없거나 뷰 @p view 에 텍스처가 없으면 빈 이름입니다.
          */
-        hashed_string resolvePresentSource() const;
+        hashed_string resolvePresentSource( const FrameViewTarget& view ) const;
         /** @brief 개발 보기 `gpu.show <첨부>`(`RenderFrameDevSettings::_visualizedAttachment`)가 켜져 있으면 주 시점 Present 의 SourceColor 를 그 첨부로 다시 등록합니다. 선언한 입력 등록 뒤에 부릅니다. */
         void registerVisualizedAttachment( FramePassContext& context );
         /**
          * @brief 개발 보기 `gpu.show <첨부>` 가 켜져 있으면 그 첨부를 @p cmd(주 시점 Present 패스의 리스트)에서 셰이더 읽기로 옮깁니다 — Present 가 선언하지 않은 첨부를 읽는 유일한 길이다.
          * @details 패스 몸통은 텍스처를 옮길 수 없어(`IRHIPassCommandList`) 실행기가 몸통 앞에서 부른다(`onGraphPassExecute`). 개발 전용이다.
          */
-        void prepareVisualizedAttachment( IRHICommandList& cmd ) const;
+        void prepareVisualizedAttachment( const FrameViewTarget& view, IRHICommandList& cmd ) const;
         /**
-         * @brief 주 시점에서 `gpu.show` 가 고른 첨부를 찾습니다. 보기가 꺼졌거나 추가 뷰면 nullptr 입니다.
+         * @brief `gpu.show` 가 고른 첨부를 @p view 의 풀에서 찾습니다. 보기가 꺼졌거나 추가 뷰면 nullptr 입니다.
          * @details 이 뷰 풀에 없는 이름이면 텍스처가 빈 첨부입니다(부르는 쪽이 알린다).
          */
-        [[nodiscard]] const TransientAttachmentPool::Attachment* findVisualizedTarget() const;
-        /** @brief 지금 그리는 뷰의 트랜지언트 풀입니다. */
-        TransientAttachmentPool&       getActivePool() { return _pActiveView->_transientPool; }
-        const TransientAttachmentPool& getActivePool() const { return _pActiveView->_transientPool; }
-        /** @brief 지금 그리는 뷰가 추가 뷰면 true 입니다. */
-        bool isRenderingExtraView() const { return _pActiveView != _pMainView; }
+        [[nodiscard]] const TransientAttachmentPool::Attachment* findVisualizedTarget( const FrameViewTarget& view ) const;
+        /** @brief @p view 가 주 시점이 아니면 true 입니다. */
+        bool isExtraView( const FrameViewTarget& view ) const { return &view != _pMainView; }
 
     private:
         IRHIDevice* const&         _pDevice; ///< 렌더러의 `_pDevice` 변수를 참조합니다(생성자 참고)
@@ -706,20 +708,13 @@ namespace sw
         RenderGraphExecutionContext _frameGraphContext;
         /// @brief 프레임 그래프 자원(이름 · 뷰 칸) → RHI 핸들입니다. `recordFrameGraph` 가 프레임마다 비우고 주인이 다시 등록한다(`FramePassExecutor::beginFrame`).
         RenderGraphImportedResourceTable _importedResourceTable;
-        /**
-         * @brief 뷰 그래프 엔진 자원(`ViewGraphResource`)의 지금 뷰 핸들입니다(칸 0). 뷰를 돌릴 때마다 `registerViewResources` 가 비우고 다시 채운다.
-         * @details 병렬 기록 중에는 읽기만 한다(등록은 그 뷰 그래프 앞에 끝났다). 첨부는 넣지 않는다 — 첨부는 풀(`getActivePool`)이 이름으로 준다.
-         */
-        RenderGraphImportedResourceTable _viewResourceTable;
-        /// @brief 지금 뷰의 패스 상태입니다(`selectGraphPlan` 의 실행 계획 열쇠). 용량을 뷰 · 프레임 사이에 다시 쓴다.
+        /// @brief 준비하는 뷰의 패스 상태입니다(`selectGraphPlan` 의 실행 계획 열쇠). 기록 밖에서만 쓰고 용량을 뷰 · 프레임 사이에 다시 쓴다.
         vector<uint8> _listScratchPassState;
         /// @brief 개발 검사입니다(NaN 감시, 주 렌더러는 우편함 요청의 정점 대조 · RHI 계약 · 버퍼 보기 — `IRenderFrameValidator`). 만들 때 하나 받는다. 개발 도구가 없는 구성은 비어 있다.
         unique_ptr<IRenderFrameValidator> _pDebugChecks;
         /// @brief 두 그래프의 레벨 콜백이 내는 전이입니다.
         FrameGraphBarriers _graphBarriers;
-        /// @brief 지금 그리는 뷰입니다. 프레임 밖에서는 항상 주 시점(`FrameRenderState::getMainView`)입니다. 바꾸는 곳은 `renderExtraView` 하나다.
-        FrameViewTarget* _pActiveView;
-        /// @brief 주 시점(`FrameRenderState::getMainView`)입니다 — 인라인 판정(`isRenderingExtraView`)이 FrameRenderState.h 없이 견준다.
+        /// @brief 주 시점(`FrameRenderState::getMainView`)입니다 — 인라인 판정(`isExtraView`)이 FrameRenderState.h 없이 견준다.
         FrameViewTarget* const _pMainView;
         /// @brief 프레임 그래프 리스트와 그것을 만든 디바이스입니다. `_pCmd` 는 프리패스를 기록하는 동안만 그 리스트를 가리킨다.
         IRHIDevice*                 _pCommandOwnerDevice;
@@ -727,18 +722,17 @@ namespace sw
         /// @brief 프레임 그래프의 비동기 컴퓨트 묶음을 기록하는 리스트입니다(능력이 있고 묶음이 있을 때 처음 만든다). 프레임 리스트와 같은 디바이스의 것이다.
         unique_ptr<IRHICommandList> _asyncComputeCommand;
         IRHICommandList*            _pCmd;
-        /**
-         * @brief 패스 슬롯별 컨텍스트입니다. 프레임마다 `_frameContext` 를 대입해 씁니다. 용량이 남아 있어 힙을 건드리지 않습니다.
-         * @details 패스마다 지역 복사본을 만들면 상수 값 목록과 레지스트리 맵이 프레임마다 패스 수만큼 새로 늘어난다. 크기는 병렬 기록 전(`submitGraph`)에 맞춘다.
-         *          칸 번호는 그래프 패스 번호(`RenderGraphPassContext::_payload`)다 — 파이프라인 패스 차례, 그 뒤가 모듈 확장 패스다.
-         */
-        FramePassContextSlots _passContextSlots;
+        /// @brief 주 시점의 기록 상태입니다. 그래프 상태는 디바이스가 바뀌면 비운다(`clearDevice`).
+        unique_ptr<ViewRecord> _pMainRecord;
+        /// @brief 추가 뷰의 기록 상태입니다. 함께 기록하는 뷰마다 하나이고(직렬이면 하나를 다시 쓴다) 뷰에 묶이지 않는다 — 용량 · 리스트를 프레임 사이에 다시 쓴다.
+        vector<unique_ptr<ViewRecord>> _listExtraRecord;
+        /// @brief `renderExtraViewsOfType` 이 이번에 그릴 뷰(뷰 차례)와, 뷰마다의 기록 일감입니다.
+        vector<FrameViewTarget*> _listScratchView;
+        vector<Delegate<void()>> _listScratchRecordTask;
         /// @brief 그래프 밖 그리기(비 가림 맵 · 빛 쿠키 아틀라스)가 프레임 시드를 대입해 쓰는 컨텍스트입니다. 지역 복사본은 값 목록 · 레지스트리 맵을 프레임마다 새로 늘린다.
         ///        두 그리기는 `submitGraph` 의 기록 스레드에서 차례로 돌아 하나를 같이 쓴다.
         FramePassContext _scratchPassContext;
-        /// @brief 그래프 실행 상태(이름별 리소스 상태 추적)입니다. 디바이스가 바뀌면 버린다(`clearDevice`).
-        RenderGraphExecutionContext _graphContext;
-        /// @brief 뷰를 직렬로 기록하는 리스트입니다(추가 뷰들, 병렬 기록을 못 하는 프레임의 주 시점). 프레임 안에서 닫아 낸 뒤 다시 연다.
+        /// @brief 뷰를 직렬로 기록하는 리스트입니다(병렬로 나누지 못한 추가 뷰들 · 주 시점). 프레임 안에서 닫아 낸 뒤 다시 연다.
         unique_ptr<IRHICommandList> _serialViewCommandList;
         /// @brief 프레임의 마무리(`recordFrameTail`)를 기록하는 리스트입니다. 모든 뷰를 낸 뒤에 제출한다.
         unique_ptr<IRHICommandList> _frameEndCommandList;

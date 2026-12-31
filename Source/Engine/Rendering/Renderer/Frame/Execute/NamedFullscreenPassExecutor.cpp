@@ -47,9 +47,10 @@ namespace sw
                 return;
             }
             // 출력에 섞는 패스는 읽을 것이 하나도 없으면(앞 패스가 이 뷰에서 모두 빠졌다) 얹을 것이 없다 — 출력이 그대로 답이다.
-            const bool bAnyInput      = ContainerUtil::containsIf( passDesc._listResolvedInput, [&executor]( const RenderGraphPassDesc::ResolvedAttachment& sourceInput )
-            { return executor.findTransientAttachment( sourceInput._attachment )._texture != nullptr; } );
-            const bool bMissingInputs = bAnyInput == false && passDesc._listResolvedInput.empty() == false;
+            const TransientAttachmentPool& pool           = context._pView->_transientPool;
+            const bool                     bAnyInput      = ContainerUtil::containsIf( passDesc._listResolvedInput, [&pool]( const RenderGraphPassDesc::ResolvedAttachment& sourceInput )
+            { return pool.find( sourceInput._attachment )._texture != nullptr; } );
+            const bool                     bMissingInputs = bAnyInput == false && passDesc._listResolvedInput.empty() == false;
             if ( bMissingInputs && passDesc._resolvedRenderState.isAnyBlendEnabled() )
                 return;
             RHITextureSRVIndex arrNamedSRV[shaderslot::kMaterialTextureCount]{}; // 기본값이 무효 번호다
@@ -65,7 +66,7 @@ namespace sw
             };
             for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : passDesc._listResolvedInput )
             {
-                const TransientAttachmentPool::Attachment& source = executor.findTransientAttachment( sourceInput._attachment );
+                const TransientAttachmentPool::Attachment& source = pool.find( sourceInput._attachment );
                 bindNamed( sourceInput._indexConstant, source._texture != nullptr ? source._srv : RHITextureSRVIndex{} );
             }
             if ( target._historyResource.empty() == false )

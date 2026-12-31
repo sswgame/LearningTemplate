@@ -37,7 +37,7 @@ namespace sw
             const RenderGraphPassContext& graphContext = *input._context._pGraphPass;
             if ( graphContext.isRegistered( ViewGraphResource::getOccludedOrders() ) == false || graphContext.getCommandList() == nullptr )
                 return;
-            const FrameViewTarget&      view = *executor._pActiveView;
+            const FrameViewTarget&      view = *input._context._pView;
             const RenderGraphDepthWrite sceneDepth{ AttachmentNames::getBuiltin()._sceneDepth };
             // 못 지으면 판정 없이(발자국 0) 돌아 적힌 차례를 모두 그린다 — 빠뜨리는 것보다 더 그리는 쪽이다.
             // 장면 깊이는 이 패스가 깊이 쓰기로 선언했다 — 복사 동안만 셰이더 읽기로 옮기고 끝나면 되돌려 그래프가 아는 상태(깊이 쓰기)와 맞춘다. 뒤 단계가 돌지 않는 프레임에는 전이가 없다.

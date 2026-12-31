@@ -60,7 +60,7 @@ namespace sw
                 const bool bNativeBindless = executor._pDevice->supportsNativeBindlessSampling();
                 context._resourceRegistry.registerBuffer( EngineStructuredBuffer::Decals, decalBuffer );
                 context._passValues.setUint( EngineConstantNames::getBuiltin().get( EngineConstant::DecalCount ), decalCount );
-                const uint32 viewLayerMask = executor._pActiveView->_settings._renderLayerMask;
+                const uint32 viewLayerMask = context._pView->_settings._renderLayerMask;
                 uint32       first         = 0;
                 while ( first < decalCount )
                 {

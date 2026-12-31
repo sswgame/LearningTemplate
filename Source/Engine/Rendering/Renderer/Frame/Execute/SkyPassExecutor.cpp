@@ -76,9 +76,10 @@ namespace sw
             const hashed_string&         target = input._listDeclaredColor[0]._attachment;
             const RHIPipelineStateHandle pso    = executor._psoManager.getPassPSO( input._passDesc );
             // 먼 구름 맵은 이번 프레임의 열 묶음만 가위로 칠한다(첨부가 Load 라 나머지 열은 남는다). 통째로 굽는 프레임은 아래 길이다.
-            if ( executor._pActiveView->_skyCache._cloudFarDrawSlice < CloudFarInputs::kColumnSliceCount )
+            const uint32 drawSlice = input._context._pView->_skyCache._cloudFarDrawSlice;
+            if ( drawSlice < CloudFarInputs::kColumnSliceCount )
             {
-                executeFullscreenColumnSlice( executor, input._context, pso, target, executor._pActiveView->_skyCache._cloudFarDrawSlice, CloudFarInputs::kColumnSliceCount );
+                executeFullscreenColumnSlice( executor, input._context, pso, target, drawSlice, CloudFarInputs::kColumnSliceCount );
                 return;
             }
             executor.executeFullscreenInto( input._context, pso, target );
@@ -87,7 +88,7 @@ namespace sw
         /** @brief @p targetName 의 열 묶음 @p slice(폭을 @p sliceCount 로 나눈 것) 하나에만 풀스크린 삼각형을 그립니다. 첨부는 Load 라 나머지 열은 남습니다. */
         static void executeFullscreenColumnSlice( FrameGraphExecutor& executor, FramePassContext& context, RHIPipelineStateHandle pso, const hashed_string& targetName, uint32 slice, uint32 sliceCount )
         {
-            const TransientAttachmentPool::Attachment& target     = executor.findTransientAttachment( targetName );
+            const TransientAttachmentPool::Attachment& target     = context._pView->_transientPool.find( targetName );
             const uint32                               sliceWidth = ( target._width + sliceCount - 1 ) / sliceCount;
             const uint32                               height     = target._height;
             if ( executor.beginColorPass( context, targetName, hashed_string{} ) == false )

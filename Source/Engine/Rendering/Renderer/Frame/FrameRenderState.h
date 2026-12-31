@@ -160,12 +160,10 @@ namespace sw
         /// @brief 이번 프레임의 컬링 슬롯(번호 · 패스 · 레이어 · 그림자 타일의 컬링 입력)입니다. `FrameRenderer::assignCullSlots` 가 정하고 기록은 읽는다.
         CullSlots _cullSlots{};
         /**
-         * @brief 프레임 단위 패스 상태입니다. 직렬 경로에서 쓰며 병렬 패스의 시드가 됩니다.
-         * @details 병렬 기록에서는 패스마다 이것을 복사해 각자의 커맨드 리스트와 상수 버퍼를 붙인다.
+         * @brief 주 시점의 패스 시드입니다. 패스마다 이것을 복사해 각자의 커맨드 리스트와 상수 버퍼를 붙입니다.
+         * @details 셋업이 채우고 기록은 읽기만 한다. 추가 뷰는 이것을 베껴 자기 값(뷰 행렬, 플래그, 컬링 슬롯)을 덮은 시드를 따로 가진다(`FrameGraphExecutor::prepareExtraViewRecord`).
          */
         FramePassContext _frameContext{};
-        /// @brief 주 시점의 패스 시드입니다. 추가 뷰는 이것에서 출발해 자기 값(뷰 행렬, 플래그, 컬링 슬롯)만 덮어씁니다. 프레임마다 대입하므로 용량이 남습니다.
-        FramePassContext _mainSeedScratch{};
         /// @brief 패스와 드로우별 상수 버퍼 슬롯 링입니다. 병렬 기록에서 드로우마다 하나씩 가져갑니다.
         EngineConstantRing _engineCbRing{};
         /// @brief 정점 변형(인스턴스 애니메이션, 모프, 스킨, VAT) 컴퓨트의 상수 버퍼, 풀, 스크래치, 시계입니다.

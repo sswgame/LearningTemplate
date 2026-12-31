@@ -21,10 +21,12 @@
 
 namespace sw
 {
+    struct FrameViewTarget;
     class IRHIPassCommandList;
     struct RenderGraphPassContext;
     class RHIRenderPassBeginInfo;
     class ShaderBindingLayout;
+    class SharedConstantBufferTable;
 
     /** @brief 그림자 패스가 그릴 배치를 정적 여부(`GPUMeshBatch::_bStaticShadowCaster`)로 거르는 방식입니다. 그림자 캐시가 쓴다(`FrameGraphExecutor::drawLocalShadowTiles`). */
     ENUM()
@@ -86,6 +88,10 @@ namespace sw
         IRHIPassCommandList* _pCmd{ nullptr };
         /** @brief 이 패스의 그래프 문맥입니다(선언한 접근 · 뷰 자원 표 · 리스트) — 뷰 그래프 패스를 기록하는 동안만 가리킨다(`FrameGraphExecutor::onGraphPassExecute`). 그 밖에서는 nullptr 이다. */
         const RenderGraphPassContext* _pGraphPass{ nullptr };
+        /** @brief 이 패스가 그리는 뷰입니다. 뷰의 시드가 싣고 패스 문맥이 베껴 받는다 — 여러 뷰가 동시에 기록되므로 "지금 뷰" 를 문맥 밖에 두지 않는다. */
+        FrameViewTarget* _pView{ nullptr };
+        /** @brief 그 뷰가 한 번 올린 ViewCB 의 슬롯 표입니다. 뷰와 함께 시드가 싣는다. */
+        SharedConstantBufferTable* _pViewCbTable{ nullptr };
         /** @brief 엔진 상수 버퍼(FrameCB · ViewCB · PassCB) 값입니다(이름 기반). ShaderParameterBinder 가 리플렉션 오프셋에 기록합니다. */
         EngineConstantValues _passValues{};
         RHIBufferSlice       _passCb{};                               ///< 이 패스의 PassCB 링 칸(덩어리 버퍼의 구간)

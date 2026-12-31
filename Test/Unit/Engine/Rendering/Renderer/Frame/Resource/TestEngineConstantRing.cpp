@@ -49,7 +49,7 @@ namespace
 
 /**
  * @brief [EngineConstantRingTest] 뷰가 둘인 프레임(CCTV 렌더 텍스처 뒤 주 시점): 두 뷰는 서로 다른 ViewCB 슬롯을 받고, 한 뷰 안의 패스들은 같은 슬롯을 다시 쓴다. FrameCB 는 프레임 내내 하나다
- * @details 변이: `beginView` 가 뷰 표를 비우지 않으면 주 시점이 CCTV 의 뷰-투영으로 그려져 둘째 단언이, 표가 칸을 남기지 않으면 패스마다 슬롯을 새로 잡아 첫 단언이 진다.
+ * @details 뷰마다 제 표를 가진다(`FrameGraphExecutor::ViewRecord` — 뷰들을 워커가 동시에 기록한다). 표가 칸을 남기지 않으면 패스마다 슬롯을 새로 잡아 첫 단언이 진다.
  */
 SW_TEST_CASE( EngineConstantRingTest, EachViewGetsItsOwnViewConstantBuffer )
 {
@@ -62,25 +62,28 @@ SW_TEST_CASE( EngineConstantRingTest, EachViewGetsItsOwnViewConstantBuffer )
     uint32 makeCount = 0;
 
     // CCTV 뷰 — 패스 셋이 ViewCB 를 찾는다
-    ring.beginView();
-    const uint32                           extraViewGeneration = ring.getViewTable().getGeneration();
-    const SharedConstantBufferTable::Entry extraViewFirst      = Util::find( ring.getViewTable(), kViewLayout, next, makeCount );
-    const SharedConstantBufferTable::Entry extraViewSecond     = Util::find( ring.getViewTable(), kViewLayout, next, makeCount );
-    const SharedConstantBufferTable::Entry extraViewThird      = Util::find( ring.getViewTable(), kViewLayout, next, makeCount );
+    SharedConstantBufferTable              extraViewTable;
+    const SharedConstantBufferTable::Entry extraViewFirst  = Util::find( extraViewTable, kViewLayout, next, makeCount );
+    const SharedConstantBufferTable::Entry extraViewSecond = Util::find( extraViewTable, kViewLayout, next, makeCount );
+    const SharedConstantBufferTable::Entry extraViewThird  = Util::find( extraViewTable, kViewLayout, next, makeCount );
     SW_EXPECT_EQUAL( 1u, makeCount );
     SW_EXPECT_TRUE( extraViewFirst._index == extraViewSecond._index && extraViewSecond._index == extraViewThird._index );
     const SharedConstantBufferTable::Entry frameInExtraView = Util::find( ring.getFrameTable(), kFrameLayout, next, makeCount );
 
     // 주 시점 — 같은 배치라도 제 ViewCB 를 새로 올린다. FrameCB 는 그대로다
-    ring.beginView();
-    SW_EXPECT_TRUE( ring.getViewTable().getGeneration() != extraViewGeneration ); // 패스 문맥이 기억한 CCTV 슬롯은 무효다
+    SharedConstantBufferTable              mainViewTable;
     const uint32                           makeCountBeforeMain = makeCount;
-    const SharedConstantBufferTable::Entry mainView            = Util::find( ring.getViewTable(), kViewLayout, next, makeCount );
+    const SharedConstantBufferTable::Entry mainView            = Util::find( mainViewTable, kViewLayout, next, makeCount );
     SW_EXPECT_EQUAL( makeCountBeforeMain + 1u, makeCount );
     SW_EXPECT_TRUE( mainView._index != extraViewFirst._index );
     const SharedConstantBufferTable::Entry frameInMain = Util::find( ring.getFrameTable(), kFrameLayout, next, makeCount );
     SW_EXPECT_EQUAL( makeCountBeforeMain + 1u, makeCount );
     SW_EXPECT_TRUE( frameInMain._index == frameInExtraView._index );
+
+    // 기록 상태를 다음 뷰가 다시 쓰면(`beginViewRecord`) 표를 비운다 — 패스 문맥이 기억한 앞 뷰의 슬롯은 무효다
+    const uint32 extraViewGeneration = extraViewTable.getGeneration();
+    extraViewTable.reset();
+    SW_EXPECT_TRUE( extraViewTable.getGeneration() != extraViewGeneration );
 
     // 다음 프레임은 링이 되감겨 FrameCB 도 다시 올린다
     ring.beginFrame();
@@ -93,10 +96,7 @@ SW_TEST_CASE( EngineConstantRingTest, EachViewGetsItsOwnViewConstantBuffer )
  */
 SW_TEST_CASE( EngineConstantRingTest, FailedMakeIsNotRememberedAndLayoutsAreSeparate )
 {
-    EngineConstantRing ring;
-    ring.beginFrame();
-    SharedConstantBufferTable& table = ring.getViewTable();
-
+    SharedConstantBufferTable table;
     const SharedConstantBufferTable::Entry failed = table.getOrCreate( 1u, []()
     { return SharedConstantBufferTable::Entry{}; } );
     SW_EXPECT_TRUE( failed._index == kInvalidDescriptorIndex );
@@ -112,17 +112,14 @@ SW_TEST_CASE( EngineConstantRingTest, FailedMakeIsNotRememberedAndLayoutsAreSepa
 }
 
 /**
- * @brief [EngineConstantRingTest] 올린 칸은 올린 패스의 값 번호와 함께 찾힌다: 같은 뷰의 뒤 패스가 번호를 견줘 바이트를 다시 만들지 않고 그 슬롯을 건다. 다른 배치 · 다음 뷰에는 없다
- * @details 변이: 칸이 값 번호를 남기지 않으면 첫 단언이(패스마다 ViewCB 를 다시 채운다), `beginView` 뒤에도 찾히면 셋째 단언이 진다(앞 뷰의 뷰-투영을 건다).
+ * @brief [EngineConstantRingTest] 올린 칸은 올린 패스의 값 번호와 함께 찾힌다: 같은 뷰의 뒤 패스가 번호를 견줘 바이트를 다시 만들지 않고 그 슬롯을 건다. 다른 배치 · 비운 표에는 없다
+ * @details 변이: 칸이 값 번호를 남기지 않으면 첫 단언이(패스마다 ViewCB 를 다시 채운다), `reset` 뒤에도 찾히면 셋째 단언이 진다(앞 뷰의 뷰-투영을 건다).
  */
 SW_TEST_CASE( EngineConstantRingTest, UploadedEntryIsFoundWithItsValuesVersion )
 {
-    constexpr uint64   kViewLayout    = 0x1234u;
-    constexpr uint32   kValuesVersion = 5u;
-    EngineConstantRing ring;
-    ring.beginFrame();
-    ring.beginView();
-    SharedConstantBufferTable& table = ring.getViewTable();
+    constexpr uint64          kViewLayout    = 0x1234u;
+    constexpr uint32          kValuesVersion = 5u;
+    SharedConstantBufferTable table;
     SW_EXPECT_FALSE( table.find( kViewLayout ).has_value() );
 
     const SharedConstantBufferTable::Entry made = table.getOrCreate( kViewLayout, []()
@@ -137,7 +134,7 @@ SW_TEST_CASE( EngineConstantRingTest, UploadedEntryIsFoundWithItsValuesVersion )
     SW_EXPECT_TRUE( found->_index == made._index && found->_valuesVersion == kValuesVersion );
     SW_EXPECT_FALSE( table.find( kViewLayout + 1u ).has_value() );
 
-    ring.beginView();
+    table.reset();
     SW_EXPECT_FALSE( table.find( kViewLayout ).has_value() );
 }
 
@@ -171,15 +168,15 @@ SW_TEST_CASE( EngineConstantRingTest, SlotsAreAlignedSlicesOfSharedChunks )
 }
 
 /**
- * @brief [EngineConstantRingTest] 링은 고갈되지 않는다: 직렬 기록에서 몫을 넘긴 슬롯은 덩어리를 붙여 새 칸으로 주고(앞 슬롯을 나눠 주지 않는다), 다음 프레임 예약은 잰 최고 수위의 두 배를 붙인다
- * @details 변이: 몫을 넘긴 `allocate` 가 앞 칸을 다시 주면 칸이 겹쳐 첫 단언이, 예약이 최고 수위를 보지 않으면 둘째 단언이, 첫 프레임을 잰 것으로 치면 셋째 단언이 진다.
+ * @brief [EngineConstantRingTest] 링은 고갈되지 않는다: 직렬 기록에서 몫을 넘긴 슬롯은 덩어리를 붙여 새 칸으로 주고(앞 슬롯을 나눠 주지 않는다), 병렬 기록 앞의 예약은 이미 나눠 준 슬롯 뒤로 잰 수의 두 배를 남긴다
+ * @details 예약이 프레임 머리의 용량만 보면, 그 프레임에 늘어난 뷰들이 앞에서 다 쓰고 뒤의 병렬 기록이 멈춘다. 변이: 몫을 넘긴 `allocate` 가 앞 칸을 다시 주면 칸이 겹쳐 첫 단언이,
+ *          예약이 커서를 보지 않으면 마지막 단언이 진다.
  */
 SW_TEST_CASE( EngineConstantRingTest, AcquirePastCapacityGrowsInsteadOfSkipping )
 {
     test::FakeRHIDevice device;
     EngineConstantRing  ring;
     SW_REQUIRE_TRUE( ring.initialize( &device ) );
-    SW_EXPECT_FALSE( ring.hasMeasuredFrame() ); // 잰 프레임이 없으면 병렬로 기록하지 않는다
     ring.beginFrame();
 
     // 첫 프레임: 처음 몫(64 칸)의 세 배를 받는다 — 칸마다 서로 다른 디스크립터 · 구간이다
@@ -200,15 +197,18 @@ SW_TEST_CASE( EngineConstantRingTest, AcquirePastCapacityGrowsInsteadOfSkipping 
     }
     SW_EXPECT_TRUE( bAllDistinct );
     SW_EXPECT_TRUE( EngineConstantRingTestAccess::getSlotCount( ring ) >= requestCount );
-    const auto readHighWater = [&ring]() // `PROPERTY( NoSave )` 개발 구성 칸
-    { return test::ReflectedFieldRead::readReference<atomic<uint32>>( ring, "_highWater" ).load(); };
-    SW_EXPECT_EQUAL( requestCount, readHighWater() );
+    const uint32 measuredSlotCount = ring.getAllocatedSlotCount();
+    SW_EXPECT_EQUAL( requestCount, measuredSlotCount );
 
-    // 다음 프레임: 잰 수가 있다 — 예약은 그 두 배를 붙여 병렬 기록이 늘리지 않게 한다
+    // 다음 프레임: 앞서 기록한 뷰들이 용량을 거의 다 썼어도 뒤 기록의 몫(잰 수의 두 배)이 남는다
     ring.beginFrame();
-    SW_EXPECT_TRUE( ring.hasMeasuredFrame() );
-    ring.reserveForRecording();
-    SW_EXPECT_TRUE( EngineConstantRingTestAccess::getSlotCount( ring ) >= readHighWater() * 2u );
+    SW_EXPECT_EQUAL( 0u, ring.getAllocatedSlotCount() );
+    for ( uint32 index = 0; index < requestCount; ++index )
+    {
+        (void)ring.allocate();
+    }
+    ring.reserveForRecording( measuredSlotCount );
+    SW_EXPECT_TRUE( EngineConstantRingTestAccess::getSlotCount( ring ) >= requestCount + measuredSlotCount * 2u );
     ring.release( &device );
 }
 

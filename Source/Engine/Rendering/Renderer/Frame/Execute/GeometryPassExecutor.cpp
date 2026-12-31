@@ -63,7 +63,7 @@ namespace sw
                 return;
             executor.drawSceneMeshes( context, executor._psoManager.getPassPSO( input._passDesc ), input._bTransparentBatch );
             // 색 패스가 가닥을 그리는 주 시점만 깊이를 미리 적는다.
-            if ( passType.shouldDrawStrandHairDepth() && executor._pActiveView == executor._pMainView )
+            if ( passType.shouldDrawStrandHairDepth() && executor.isExtraView( *context._pView ) == false )
                 (void)executor.drawStrandHairDepth( context, 0.0f );
             context.endRenderPass();
         }
@@ -85,8 +85,8 @@ namespace sw
             // 프리패스가 돌았는지는 뷰 패스 고르기의 답이다 — 이 뷰에서 켜진 프리패스는 이 패스보다 앞서 깊이를 썼다(일반 원형은 켜진 패스의 타깃을 늘 연다).
             const RenderGraphPassDesc* const pPrepass          = executor._pipelineResource.findUniquePass( "DepthPrepass" );
             const bool                       bSameDepth        = pPrepass != nullptr && pPrepass->_depthAttachment == input._passDepth;
-            const bool                       bNoLateInstances  = executor._pActiveView != executor._pMainView || executor._gpuCulling.hasLatePhaseRun() == false;
-            const bool                       bPrepassRan       = executor.isPassEnabledInView( pPrepass ) && bSameDepth;
+            const bool                       bNoLateInstances  = executor.isExtraView( *context._pView ) || executor._gpuCulling.hasLatePhaseRun() == false;
+            const bool                       bPrepassRan       = executor.isPassEnabledInView( *context._pView, pPrepass ) && bSameDepth;
             const bool                       bPrepassCoversAll = bPrepassRan && bNoLateInstances;
             // 깊이를 쓰지 않는 슬롯은 종류 표가 고른다(이 종류를 대신 그리는 내부 슬롯 — `RenderPassTypeInfo::getDepthPrimedSlot`). 슬롯이 없는 종류는 늘 자기 PSO 로 그린다.
             const RenderPassTypeInfo&    passType        = RenderPassTypeInfo::find( input._passType );
@@ -94,7 +94,7 @@ namespace sw
             const RHIPipelineStateHandle psoNoDepthWrite = bUsePrimedSlot ? executor._psoManager.getEnginePSO( passType.getDepthPrimedSlot() ) : nullptr;
             const RHIPipelineStateHandle psoForward      = psoNoDepthWrite != nullptr ? psoNoDepthWrite : executor._psoManager.getPassPSO( input._passDesc );
             executor.drawSceneMeshes( context, psoForward, input._bTransparentBatch );
-            if ( passType.shouldDrawStrandHairColor() && executor._pActiveView == executor._pMainView )
+            if ( passType.shouldDrawStrandHairColor() && executor.isExtraView( *context._pView ) == false )
                 drawStrandHair( executor, context );
             context.endRenderPass();
         }
@@ -123,13 +123,14 @@ namespace sw
             const hashed_string* pNormalTarget   = pickColorOutput( input._listDeclaredColor, EngineTextureRole::GBufferNormal, 1, pAlbedoTarget );
             const hashed_string* pMaterialTarget = pickColorOutput( input._listDeclaredColor, EngineTextureRole::GBufferMaterial, 2, pNormalTarget );
             // 화면 속도는 명세의 넷째 슬롯이다(GBufferLayout::kVelocitySlot — 셰이더 SV_TARGET3). 사용자 칸 · 장면 색(자체 발광)이 뒤를 잇는다(SV_TARGET4 · 5).
-            const hashed_string*         pVelocityTarget = pickColorOutput( input._listDeclaredColor, EngineTextureRole::Velocity, GBufferLayout::kVelocitySlot, pMaterialTarget );
-            const hashed_string*         pCustomTarget   = pickColorOutput( input._listDeclaredColor, EngineTextureRole::GBufferCustomData, GBufferLayout::kVelocitySlot + 1, pVelocityTarget );
-            const hashed_string*         pSceneTarget    = pickColorOutput( input._listDeclaredColor, EngineTextureRole::SourceColor, GBufferLayout::kVelocitySlot + 2, pCustomTarget );
-            const bool                   bHasTargets     = pAlbedoTarget != nullptr && pNormalTarget != nullptr && executor.findTransient( *pNormalTarget ) != nullptr &&
-                                                           pMaterialTarget != nullptr && executor.findTransient( *pMaterialTarget ) != nullptr && pVelocityTarget != nullptr && executor.findTransient( *pVelocityTarget ) != nullptr &&
-                                                           pCustomTarget != nullptr && executor.findTransient( *pCustomTarget ) != nullptr && pSceneTarget != nullptr && executor.findTransient( *pSceneTarget ) != nullptr;
-            const RHIPipelineStateHandle psoGBuffer      = executor._psoManager.getPassPSO( input._passDesc );
+            const hashed_string*           pVelocityTarget = pickColorOutput( input._listDeclaredColor, EngineTextureRole::Velocity, GBufferLayout::kVelocitySlot, pMaterialTarget );
+            const hashed_string*           pCustomTarget   = pickColorOutput( input._listDeclaredColor, EngineTextureRole::GBufferCustomData, GBufferLayout::kVelocitySlot + 1, pVelocityTarget );
+            const hashed_string*           pSceneTarget    = pickColorOutput( input._listDeclaredColor, EngineTextureRole::SourceColor, GBufferLayout::kVelocitySlot + 2, pCustomTarget );
+            const TransientAttachmentPool& pool            = context._pView->_transientPool;
+            const bool                     bHasTargets     = pAlbedoTarget != nullptr && pNormalTarget != nullptr && pool.findTexture( *pNormalTarget ) != nullptr &&
+                                                             pMaterialTarget != nullptr && pool.findTexture( *pMaterialTarget ) != nullptr && pVelocityTarget != nullptr && pool.findTexture( *pVelocityTarget ) != nullptr &&
+                                                             pCustomTarget != nullptr && pool.findTexture( *pCustomTarget ) != nullptr && pSceneTarget != nullptr && pool.findTexture( *pSceneTarget ) != nullptr;
+            const RHIPipelineStateHandle   psoGBuffer      = executor._psoManager.getPassPSO( input._passDesc );
             if ( bHasTargets == false || psoGBuffer == nullptr )
                 return;
             const hashed_string arrName[] = { *pAlbedoTarget, *pNormalTarget, *pMaterialTarget, *pVelocityTarget, *pCustomTarget, *pSceneTarget };

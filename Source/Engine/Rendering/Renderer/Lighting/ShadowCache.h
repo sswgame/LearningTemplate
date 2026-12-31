@@ -66,7 +66,7 @@ namespace sw
         bool needsRebuild() const { return _bNeedsRebuild == SW_TRUE; }
         /** @brief 캐시 층을 쓰는 타일(Rebuild · Reuse)이 있으면 true 입니다. 없으면 그림자 패스는 캐시 없이 지금처럼 그린다. */
         bool usesCacheLayer() const { return _bUsesLayer == SW_TRUE; }
-        /** @brief 이번 프레임에 캐시 층을 이미 다시 그렸음을 적습니다. 추가 뷰가 같은 프레임에 다시 그리지 않는다(타일은 모든 뷰가 같다). */
+        /** @brief 이번 프레임에 캐시 층을 다시 그리는 일을 한 뷰가 맡았음을 적습니다. 다른 뷰가 같은 프레임에 다시 그리지 않는다(타일은 모든 뷰가 같다). 기록 밖에서만 부릅니다. */
         void markRebuilt() { _bNeedsRebuild = SW_FALSE; }
         /**
          * @brief 이번 프레임에 다시 그린 층에 빠진 정적 배치가 있다고 적습니다(머티리얼 PSO 를 만드는 중) — 층은 이 프레임에만 쓰고 다음 `update` 가 다시 그린다.

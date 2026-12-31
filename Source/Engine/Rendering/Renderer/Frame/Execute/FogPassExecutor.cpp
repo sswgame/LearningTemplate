@@ -35,18 +35,19 @@ namespace sw
             // 씬에 안개도 대기 모드도 없거나 장면 효과를 빼는 보기 모드인 뷰는 뷰 패스 고르기가 뺐다(`RenderPassViewCondition::Fog`). 후처리를 끈 뷰(CCTV)도 안개는 그린다(장면의 일이다).
             // 출력이 곧 입력의 위(블렌드)라 출력 위 그리기 길(`executeFullscreenOverOutput`)을 탄다.
             // 공중 원근(대기 LUT)만 있는 뷰도 그린다 — 안개 상수가 0 이면 안개 몫은 0 이고 공중 원근만 덮는다(fog.hlsl). 그 LUT 를 만들지 못한 뷰는 덮을 것이 없다.
+            FramePassContext&                              context      = input._context;
+            const TransientAttachmentPool&                 pool         = context._pView->_transientPool;
             const RHIPipelineStateHandle                   pso          = executor._psoManager.getPassPSO( input._passDesc );
             const RenderGraphPassDesc::ResolvedAttachment* pAerialInput = input._passDesc.findInputByRole( EngineTextureRole::SkyAerialPerspective );
-            const bool                                     bAerial      = pAerialInput != nullptr && executor.findTransient( pAerialInput->_attachment ) != nullptr;
+            const bool                                     bAerial      = pAerialInput != nullptr && pool.findTexture( pAerialInput->_attachment ) != nullptr;
             const bool                                     bDraws       = ( executor._fog.hasFrameFog() || bAerial ) && pso != nullptr;
             if ( bDraws == false )
                 return;
 
-            FramePassContext& context = input._context;
             // 볼륨은 이 뷰에서 froxel 패스가 돈 프레임에만 읽는다 — 선언한 FogVolume 입력이 걸렸는지가 그 판정이다(빠진 패스의 출력은 걸리지 않는다, `registerPassTexture`).
             // 추가 뷰는 볼륨을 계산하지 않는다(`prepareExtraView`). 상수는 이 패스의 복사본에만 쓴다.
             const RenderGraphPassDesc::ResolvedAttachment* pVolumeInput = input._passDesc.findInputByRole( EngineTextureRole::FogVolume );
-            const bool                                     bVolume      = pVolumeInput != nullptr && executor.isPassEnabledInView( executor._pipelineResource.findUniquePass( "VolumetricFogIntegrate" ) ) && executor.findTransient( pVolumeInput->_attachment ) != nullptr;
+            const bool                                     bVolume      = pVolumeInput != nullptr && executor.isPassEnabledInView( *context._pView, executor._pipelineResource.findUniquePass( "VolumetricFogIntegrate" ) ) && pool.findTexture( pVolumeInput->_attachment ) != nullptr;
             float4                                         volumeParams = executor._fog.getFrameFog()._volumeParams;
             volumeParams._x                                             = bVolume ? 1.0f : 0.0f;
             context._passValues.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::FogVolumeParams ), volumeParams );

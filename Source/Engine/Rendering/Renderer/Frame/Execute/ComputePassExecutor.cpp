@@ -56,14 +56,14 @@ namespace sw
             // 출력 · 입력은 컴퓨트 패스 셰이더의 RW 칸이다(Bindless::storeRwTexture2D · loadRwTexture2D).
             // 출력은 UAV, 입력은 UAV 읽기로 이 패스가 선언했다 — 레벨 콜백이 RW 텍스처 상태로 옮기고, 앞 컴퓨트의 쓰기 뒤면 텍스처 UAV 배리어로 기다린다(`registerPassCallbacks`).
             RootConstants constants{};
-            constants._width  = executor._pActiveView->scaleToRect( output, true ); // 사각형 밖은 디스패치하지 않는다
-            constants._height = executor._pActiveView->scaleToRect( output, false );
+            constants._width  = context._pView->scaleToRect( output, true ); // 사각형 밖은 디스패치하지 않는다
+            constants._height = context._pView->scaleToRect( output, false );
             static_assert( SW_COUNT_OF( ComputePassShader::kArrInputSlot ) == SW_COUNT_OF( constants._arrInputIndex ), "compute pass inputs and RW slots differ" );
             const TransientAttachmentPool::Attachment* arrSource[SW_COUNT_OF( constants._arrInputIndex )]{};
             const size_t                               inputCount = passDesc._listResolvedInput.size();
             for ( uint32 inputIndex = 0; inputIndex < inputCount; ++inputIndex )
             {
-                arrSource[inputIndex] = &executor.getActivePool().find( passDesc._listResolvedInput[inputIndex]._attachment );
+                arrSource[inputIndex] = &context._pView->_transientPool.find( passDesc._listResolvedInput[inputIndex]._attachment );
                 if ( arrSource[inputIndex]->_uav == kInvalidDescriptorIndex )
                 {
                     SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.ComputePassInputNotReady", "Compute pass '%#' input %# has no RW view - it does not run", passDesc._name, inputIndex );
@@ -99,9 +99,9 @@ namespace sw
                     arrWord[wordCount++] = word;
             };
             IRHIPassCommandList& cmd = *context._pCmd;
-            cmd.setComputePipelineState( pipeline._pso );                             // 칸은 PSO 뒤에 건다
-            const uint32 width  = executor._pActiveView->scaleToRect( output, true ); // 사각형 밖은 디스패치하지 않는다
-            const uint32 height = executor._pActiveView->scaleToRect( output, false );
+            cmd.setComputePipelineState( pipeline._pso );                      // 칸은 PSO 뒤에 건다
+            const uint32 width  = context._pView->scaleToRect( output, true ); // 사각형 밖은 디스패치하지 않는다
+            const uint32 height = context._pView->scaleToRect( output, false );
             push( width );
             push( height );
             push( cmd.bindComputeRWTexture( ComputePassShader::kOutputSlot, output._uav ) );
@@ -120,7 +120,7 @@ namespace sw
             }
             for ( const RenderGraphPassDesc::ResolvedAttachment& sourceInput : passDesc._listResolvedInput )
             {
-                const TransientAttachmentPool::Attachment& source = executor.getActivePool().find( sourceInput._attachment );
+                const TransientAttachmentPool::Attachment& source = context._pView->_transientPool.find( sourceInput._attachment );
                 pushNamed( source._texture != nullptr, source._srv );
             }
             for ( const RenderPassValue& value : passDesc._listValue )
