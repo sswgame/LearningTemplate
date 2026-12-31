@@ -227,4 +227,64 @@ SW_TEST_CASE( ClothLODTest, RenderMeshWindingAndUVFollowTheGrid )
     SW_EXPECT_EQUAL( 0u, mismatchCount );
 }
 
+/**
+ * @brief [ClothLODTest] 워커가 갱신하는 천 메시의 정점 · 경계는 같은 격자로 그 자리에서 새로 지은 천 메시와 비트까지 같다. 넘긴 뒤 컴포넌트 값을 바꿔도 그 갱신은 넘긴 때의 값이다
+ * @details 변이: 워커가 입력 사본 대신 컴포넌트의 정점을 읽으면 넘긴 뒤 바꾼 값이 섞인다. 바꾸기 전에 읽지 않으므로 아직 도는 일도 걸린다.
+ */
+SW_TEST_CASE( ClothLODTest, LaunchedRenderMeshMatchesFirstBuild )
+{
+    GameObjectManager       manager;
+    vector<MeshComponent*>  listUpdatedMesh;
+    vector<MeshComponent*>  listFreshMesh;
+    vector<vector<float3>*> listUpdatedVertex;
+    constexpr uint32        kClothCount = 16;
+    for ( uint32 index = 0; index < kClothCount * 2; ++index )
+    {
+        const bool      bUpdated = index < kClothCount;
+        GameObject*     pObject  = manager.createGameObject( hashed_string( "Curtain" ) );
+        MeshComponent*  pMesh    = pObject->addComponent<MeshComponent>();
+        ClothComponent* pCloth   = pObject->addComponent<ClothComponent>();
+        SW_REQUIRE_NOT_NULL( pMesh );
+        SW_REQUIRE_NOT_NULL( pCloth );
+        vector<float3>& listVertex = test::ReflectedFieldRead::edit<vector<float3>>( *pCloth, "_listVertex" );
+        ClothComponentTestAccess::makeRestVertices( *pCloth, float3{}, quaternion{}, listVertex );
+        if ( bUpdated )
+            test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" ); // 첫 기하
+        for ( float3& vertex : listVertex )
+        {
+            vertex._z = vertex._x * vertex._x + static_cast<float32>( index % kClothCount );
+        }
+        test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" ); // 위 절반은 워커 갱신, 나머지는 첫 기하
+        ( bUpdated ? listUpdatedMesh : listFreshMesh ).push_back( pMesh );
+        if ( bUpdated )
+            listUpdatedVertex.push_back( &listVertex );
+    }
+    for ( vector<float3>* pListVertex : listUpdatedVertex )
+    {
+        pListVertex->assign( pListVertex->size(), float3{ 99.0f, 99.0f, 99.0f } );
+    }
+    uint32 mismatchCount = 0;
+    for ( uint32 index = 0; index < kClothCount; ++index )
+    {
+        const Mesh&               updated     = *listUpdatedMesh[index]->getRawMesh();
+        const Mesh&               fresh       = *listFreshMesh[index]->getRawMesh();
+        const float3              center      = updated.getLocalBoundsCenter();
+        const float3              freshCenter = fresh.getLocalBoundsCenter();
+        const vector<MeshVertex>& listUpdated = updated.getDynamicVertices()->_listVertex;
+        const vector<MeshVertex>& listFresh   = fresh.getDynamicVertices()->_listVertex;
+        SW_REQUIRE_EQUAL( listFresh.size(), listUpdated.size() );
+        // 탄젠트는 견주지 않는다 — 천의 갱신은 탄젠트를 모프 컴퓨트에 맡기고, 첫 기하만 CPU 가 구한다.
+        bool bSame = Memory::compare( &center, &freshCenter, sizeof( float3 ) ) == 0 && updated.getBoundingRadius() == fresh.getBoundingRadius();
+        for ( size_t vertexIndex = 0; vertexIndex < listFresh.size(); ++vertexIndex )
+        {
+            const float3 position      = listUpdated[vertexIndex].getPosition();
+            const float3 freshPosition = listFresh[vertexIndex].getPosition();
+            bSame                      = bSame && Memory::compare( &position, &freshPosition, sizeof( float3 ) ) == 0 &&
+                    Memory::compare( listUpdated[vertexIndex]._arrUV, listFresh[vertexIndex]._arrUV, sizeof( listFresh[vertexIndex]._arrUV ) ) == 0;
+        }
+        mismatchCount += bSame ? 0u : 1u;
+    }
+    SW_EXPECT_EQUAL( 0u, mismatchCount );
+}
+
 SW_TEST_FILE_END()

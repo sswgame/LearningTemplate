@@ -4,7 +4,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
@@ -177,6 +179,70 @@ SW_TEST_CASE( MeshDynamicTangentsTest, IndexedTopologyIsKeptAcrossUpdates )
         SW_EXPECT_EQUAL( 0, Memory::compare( mesh->getDynamicVertices()->_listVertex.data(), listExpected.data(), listExpected.size() * sizeof( MeshVertex ) ) );
     }
     SW_EXPECT_EQUAL( 6u, mesh->getIndexCount() );
+}
+
+/**
+ * @brief [MeshDynamicTangentsTest] 여러 메시의 갱신을 읽지 않고 잇달아 넘겨도 정점 · 경계가 그 자리에서 구한 값과 비트까지 같다. 정점을 워커가 만드는 갱신도 같다
+ * @details 변이: 읽는 함수가 기다리지 않으면 앞 갱신의 벌을 읽고, 다음 갱신 · 소멸이 기다리지 않으면 도는 계산의 정점 순서를 함께 고친다.
+ */
+SW_TEST_CASE( MeshDynamicTangentsTest, LaunchedUpdatesMatchInlineResults )
+{
+    using Grid = TangentTestGrid;
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::isEveryEngineSubsystemBound() ); // 아니면 그 자리에서 돌아, 기다림이 없어도 통과한다
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 );
+    constexpr uint32         kMeshCount  = 32;
+    constexpr uint32         kFrameCount = 4;
+    const auto               computePhase = []( uint32 meshIndex, uint32 frame ) { return static_cast<float32>( frame ) + static_cast<float32>( meshIndex ) * 0.03125f; };
+    vector<shared_ptr<Mesh>> listMesh;
+    for ( uint32 meshIndex = 0; meshIndex < kMeshCount; ++meshIndex )
+    {
+        listMesh.push_back( Mesh::create( MeshCPUAccess::Keep ) );
+        SW_REQUIRE_TRUE( listMesh.back()->setDynamicVertices( Grid::makeBent( computePhase( meshIndex, 0 ) ).makeTriangleList( 2 ) ) );
+    }
+    const uint32 vertexCount = listMesh[0]->getVertexCount();
+    SW_EXPECT_FALSE( listMesh[0]->setDynamicVertices( vertexCount + 3u, []( vector<MeshVertex>& ) {} ) ); // 수가 다르다
+    SW_EXPECT_FALSE( Mesh::create( MeshCPUAccess::Keep )->setDynamicVertices( vertexCount, []( vector<MeshVertex>& ) {} ) ); // 아직 동적이 아니다
+    for ( uint32 frame = 1; frame < kFrameCount; ++frame )
+    {
+        for ( uint32 meshIndex = 0; meshIndex < kMeshCount; ++meshIndex )
+        {
+            const float32 phase = computePhase( meshIndex, frame );
+            bool          bAccepted = false;
+            if ( meshIndex % 2 == 0 )
+            {
+                bAccepted = listMesh[meshIndex]->setDynamicVertices( Grid::makeBent( phase ).makeTriangleList( 2 ) );
+            }
+            else
+            {
+                bAccepted = listMesh[meshIndex]->setDynamicVertices( vertexCount, [phase]( vector<MeshVertex>& outListVertex )
+                { outListVertex = Grid::makeBent( phase ).makeTriangleList( 2 ); } );
+            }
+            SW_REQUIRE_TRUE( bAccepted );
+        }
+    }
+    uint32 mismatchCount = 0;
+    for ( uint32 meshIndex = 0; meshIndex < kMeshCount; ++meshIndex )
+    {
+        const Mesh&        mesh         = *listMesh[meshIndex];
+        vector<MeshVertex> listExpected = Grid::makeBent( computePhase( meshIndex, kFrameCount - 1 ) ).makeTriangleList( 2 );
+        MeshTangentBuilder::computeTangents( listExpected );
+        const MeshBounds expectedBounds = MeshBounds::compute( listExpected );
+        // 메시마다 처음 부르는 접근자를 바꾼다 — 경계도 벌도 스스로 기다린다.
+        const bool                bBoundsFirst = meshIndex % 3 == 0 && Memory::compare( &mesh.getLocalBoundsMax(), &expectedBounds._max, sizeof( float3 ) ) != 0;
+        const vector<MeshVertex>& listActual   = mesh.getDynamicVertices()->_listVertex;
+        const float3              center       = mesh.getLocalBoundsCenter();
+        const float32             radius       = mesh.getBoundingRadius();
+        const bool                bSameBounds  = Memory::compare( &center, &expectedBounds._center, sizeof( float3 ) ) == 0 && Memory::compare( &radius, &expectedBounds._radius, sizeof( float32 ) ) == 0;
+        const bool                bSameVertex  = listActual.size() == listExpected.size() && Memory::compare( listActual.data(), listExpected.data(), listExpected.size() * sizeof( MeshVertex ) ) == 0;
+        mismatchCount += bBoundsFirst || bSameBounds == false || bSameVertex == false ? 1u : 0u;
+    }
+    SW_EXPECT_EQUAL( 0u, mismatchCount );
+
+    for ( const shared_ptr<Mesh>& mesh : listMesh )
+    {
+        SW_EXPECT_TRUE( mesh->setDynamicVertices( Grid::makeBent( 9.0f ).makeTriangleList( 2 ) ) );
+    }
+    listMesh.clear(); // 띄운 채 소멸한다 — 소멸이 기다린다
 }
 
 SW_TEST_FILE_END()

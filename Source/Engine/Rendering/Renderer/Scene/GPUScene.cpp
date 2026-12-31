@@ -84,15 +84,14 @@ namespace sw
 
     void GPUScene::clear()
     {
+        // 넘긴 칸 비교 · 움직임 계산이 스냅샷을 빌려 읽는다 — 스냅샷을 놓기 전에 기다려 비운다. 움직임 기록도 버린다(다음 씬의 첫 프레임은 카메라 움직임뿐이다).
+        _slotState.reset();
         // 스냅샷이 든 소유(메시 · 머티리얼 · 인스턴스)를 여기서 놓는다. 디바이스보다 먼저 불러야 한다.
         _snapshot = GPUSceneSnapshot{};
         resetBatchBindings();
         _listMultiPassSortBatch.clear();
         _indirectCommandCount = 0;
         _bBatchTablesDirty    = SW_TRUE;
-        // 씬을 비우면 움직임 기록도 버린다 — 다음 씬의 첫 프레임은 카메라 움직임뿐이다.
-        _motionHistory.reset();
-        _slotBuffer.reset();
         _pUploadedInstanceOrder.reset();
         _bInstanceOrderUploadPending = SW_TRUE;
         _bDistortionBatches          = SW_FALSE;
@@ -348,25 +347,13 @@ namespace sw
         }
     }
 
-    void GPUScene::syncSlotInstances()
-    {
-        SW_PROFILE_SCOPE( "RT.GPUScene.slotInstances" );
-        // 지난 움직임 계산이 칸 순 사본을 읽는다 — 결과를 읽은 쪽이 없던 프레임(빈 씬의 `upload` 는 일찍 돌아온다)에는 아직 돌고 있을 수 있다.
-        _motionHistory.wait();
-        // 스냅샷이 칸 순이다 — 바뀐 칸 구간만 견주어 받는다(배치를 다시 나눈 빌드는 "전체" 라 모든 칸을 견주되 내용이 같은 칸은 올리지 않는다).
-        _slotBuffer.apply( _snapshot.getInstances(), _snapshot._listDirtyInstanceRange, _snapshot._bAllInstancesDirty != SW_FALSE );
-        // 차례 목록은 공유 목록이라 포인터가 같으면 그대로다.
-        if ( _pUploadedInstanceOrder != _snapshot._pListInstanceSlot )
-            _bInstanceOrderUploadPending = SW_TRUE;
-    }
-
     void GPUScene::uploadInstanceAndVisibleBuffers( const RHIUploadPhase& phase )
     {
         IRHIDevice* const pDevice = &phase.getDevice();
         // UnorderedAccess 를 함께 요구한다. instance_animation 컴퓨트가 월드 행렬을 고쳐 쓴다. 못 만드는
         // 백엔드 · 드라이버면 슬롯이 SRV 전용으로 한 번 더 시도해 그리기는 그대로 살린다.
         constexpr uint32           kStride    = static_cast<uint32>( sizeof( GPUInstance ) );
-        const vector<GPUInstance>& listSlot   = _slotBuffer.getSlots();
+        const vector<GPUInstance>& listSlot   = _slotState.getSlots();
         const uint32               slotCount  = static_cast<uint32>( listSlot.size() );
         const uint32               orderCount = _snapshot.getInstanceOrderCount();
         RHISubmitResult            slotResult = RHISubmitResult::Accepted;
@@ -375,7 +362,7 @@ namespace sw
             // 칸 순 버퍼다 — 원소 번호가 GPUScene 칸이다. 새로 만든 버퍼에는 아직 아무것도 없으므로 전체를 올린다(핸들이 바뀌었으면 다시 만들어진 것이다).
             const uint64 generationBefore = _instances._generation; // 다시 만들었는지는 핸들이 아니라 세대 번호로 본다 — 다시 만든 버퍼가 같은 핸들 번호를 받을 수 있다
             if ( _instances.ensureCapacity( pDevice, kStride, slotCount, kRHIStructuredReadWriteUsage, true, true, nullptr ) )
-                slotResult = uploadDirtySlots( phase, _slotBuffer.getDirtySlots(), _instances, listSlot.data(), kStride, slotCount, generationBefore );
+                slotResult = uploadDirtySlots( phase, _slotState.getDirtySlots(), _instances, listSlot.data(), kStride, slotCount, generationBefore );
         }
         const RHISubmitResult orderResult = uploadInstanceOrder( phase );
         const bool            bBusy       = slotResult == RHISubmitResult::Busy || orderResult == RHISubmitResult::Busy;
@@ -558,19 +545,12 @@ namespace sw
         return false;
     }
 
-    void GPUScene::advanceMotionHistory()
-    {
-        // 칸 순이다 — 정점 셰이더가 칸 번호로 지난 행렬을 읽는다(binding.hlsli `InstanceData::loadPreviousWorld`). 구멍은 열쇠가 0 이라 기록이 없다.
-        _slotBuffer.takeChangedSlots( _listScratchChangedSlot );
-        _motionHistory.update( _slotBuffer.getSlots(), _listScratchChangedSlot );
-    }
-
     void GPUScene::uploadMotionHistory( const RHIUploadPhase& phase )
     {
         IRHIDevice* const pDevice = &phase.getDevice();
         SW_PROFILE_SCOPE( "RT.GPUScene.motionHistoryUpload" );
         constexpr uint32        kStride           = static_cast<uint32>( sizeof( float4x4 ) );
-        const vector<float4x4>& listPreviousWorld = _motionHistory.getPreviousWorlds();
+        const vector<float4x4>& listPreviousWorld = _slotState.getMotionHistory().getPreviousWorlds();
         const uint32            count             = static_cast<uint32>( listPreviousWorld.size() );
         const uint64            generationBefore  = _previousInstanceWorlds._generation; // 세대 번호로 본다 — 다시 만든 버퍼가 같은 핸들 번호를 받을 수 있다
         if ( _previousInstanceWorlds.ensureCapacity( pDevice, kStride, count, kRHIStructuredReadUsage, true, false, nullptr ) == false )
@@ -581,7 +561,7 @@ namespace sw
             return;
         }
         // 결과를 보지 않는다 — 이 함수는 `upload` 마다 돌아, 못 올린 칸은 다음 호출이 다시 낸다.
-        (void)uploadDirtySlots( phase, _motionHistory.getDirtySlots(), _previousInstanceWorlds, listPreviousWorld.data(), kStride, count, generationBefore );
+        (void)uploadDirtySlots( phase, _slotState.getMotionHistory().getDirtySlots(), _previousInstanceWorlds, listPreviousWorld.data(), kStride, count, generationBefore );
         _previousInstanceWorldCount = count;
     }
 
@@ -1018,15 +998,15 @@ namespace sw
         // 슬롯이 뷰 등록 해제와 버퍼 파괴를 순서까지 맞춰 처리한다. 손으로 풀어 쓰면 뷰 하나를 빠뜨려도 컴파일은 통과한다.
         _instances.release( pDevice );
         _instanceOrder.release( pDevice );
-        _slotBuffer.getDirtySlots().markFullUpload(); // 버퍼를 다시 만들면 전체를 올린다
-        _bInstanceOrderUploadPending = SW_TRUE;       // 차례 목록도 다시 올린다
+        _slotState.getDirtySlots().markFullUpload(); // 버퍼를 다시 만들면 전체를 올린다
+        _bInstanceOrderUploadPending = SW_TRUE;      // 차례 목록도 다시 올린다
         _pUploadedInstanceOrder.reset();
         _batchInfo.release( pDevice );
         _meshletBuffer.release( pDevice );
         _meshletCulling.clear();
         _bMeshletPending = SW_FALSE;
         _previousInstanceWorlds.release( pDevice );
-        _motionHistory.getDirtySlots().markFullUpload(); // 버퍼를 다시 만들면 전체를 올린다
+        _slotState.getMotionHistory().getDirtySlots().markFullUpload(); // 버퍼를 다시 만들면 전체를 올린다
         _previousInstanceWorldCount = 0;
         for ( GPUMeshVertexPool& pool : _arrVertexPool )
         {
@@ -1052,6 +1032,8 @@ namespace sw
 
     void GPUScene::applyCPUSnapshot( GPUSceneSnapshot& snapshot )
     {
+        // 앞 프레임의 계산이 지난 스냅샷을 빌려 읽는다 — 결과를 읽은 쪽이 없던 프레임(빈 씬의 `upload` 는 일찍 돌아온다)에는 아직 돌고 있을 수 있다.
+        _slotState.wait();
         // 바꿔치기다. 지난 스냅샷의 저장소가 패킷 자리로 돌아가 다음 프레임에 재사용된다(GPUScene.h 참고).
         std::swap( _snapshot, snapshot );
         // 차분(내용 바뀜 · 바뀐 칸)은 지난 스냅샷 기준이다 — 번호가 건너뛰었으면(받지 못한 스냅샷이 있다) 전체로 맞춘다. 칸 사본은 비교만 하므로 같은 칸은 올리지 않는다.
@@ -1063,14 +1045,16 @@ namespace sw
         _appliedExportSerial = _snapshot._exportSerial;
         resetBatchBindings();
         // 뷰 패스 고르기가 이번 프레임 값을 보도록 업로드 전에 정한다(업로드는 컬링 칸 수가 정해진 뒤 — 고르기 뒤에 돈다). CPU 내용이 그대로면 지난 값이 맞다.
-        // 새 스냅샷이면 바뀐 칸을 칸 순 사본에 받는다 — 움직임 기록이 칸 순 사본을 읽으므로 그 앞이다.
-        if ( _snapshot._bCPUDirty != SW_FALSE )
+        const bool bContentChanged = _snapshot._bCPUDirty != SW_FALSE;
+        if ( bContentChanged )
         {
             refreshScreenEffectBatches();
-            syncSlotInstances();
+            // 차례 목록은 공유 목록이라 포인터가 같으면 그대로다.
+            if ( _pUploadedInstanceOrder != _snapshot._pListInstanceSlot )
+                _bInstanceOrderUploadPending = SW_TRUE;
         }
         // 움직임 기록은 스냅샷이 그대로인 프레임에도 나아간다(멈춘 물체의 지난 행렬이 이번 것이 되어야 속도가 0 이다).
-        advanceMotionHistory();
+        _slotState.launchUpdate( _snapshot, bContentChanged );
     }
 
     void GPUScene::resetBatchBindings()

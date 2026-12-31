@@ -18,11 +18,10 @@
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
 #include "Engine/Rendering/Renderer/Interface/InstanceHighlight.h"
-#include "Engine/Rendering/Renderer/Scene/GPUInstanceMotionHistory.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMeshBatchBinding.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMeshVertexPool.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMeshletCulling.h"
-#include "Engine/Rendering/Renderer/Scene/GPUSceneSlotBuffer.h"
+#include "Engine/Rendering/Renderer/Scene/GPUSceneSlotState.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
 #include "shared/binding/binding_slots.hlsli"
@@ -236,7 +235,7 @@ namespace sw
         GPUScene()  = default;
         ~GPUScene() = default;
 
-        GPUScene( GPUScene&& )            = delete; ///< 워커가 멤버를 빌려 계산한다(`_motionHistory`) — 옮기지 않는다
+        GPUScene( GPUScene&& )            = delete; ///< 워커가 멤버를 빌려 계산한다(`_slotState`) — 옮기지 않는다
         GPUScene& operator=( GPUScene&& ) = delete;
 
         GPUScene( const GPUScene& )            = delete;
@@ -455,7 +454,7 @@ namespace sw
         /** @brief 지난 월드 행렬 버퍼의 원소 수(인스턴스 수)입니다. */
         uint32 getPreviousInstanceWorldCount() const { return _previousInstanceWorldCount; }
         /** @brief 지금 스냅샷(`applyCPUSnapshot`)에서 기록이 있는 물체가 하나라도 움직였으면 true 입니다. 카메라가 서 있어도 모션 블러를 끄지 않는 근거다(`FrameViewResources::applyViewPassSelection`). 움직임 계산이 돌고 있으면 기다립니다. */
-        bool hasObjectMotion() const { return _motionHistory.hasObjectMotion(); }
+        bool hasObjectMotion() const { return _slotState.getMotionHistory().hasObjectMotion(); }
         /**
          * @brief 배치 가운데 화면 왜곡 머티리얼(`kMaterialDistortionDefine`)이 있으면 true 입니다. 없으면 왜곡 누적 · 적용 패스가 비활성이다(쓰지 않을 때 비용이 없다).
          * @details 스냅샷을 적용할 때 정한다(`applyCPUSnapshot`) — 뷰 패스 고르기가 업로드보다 먼저 돌아, 업로드에서 정하면 왜곡이 처음 나타나는 프레임에 한 프레임 늦었다.
@@ -563,8 +562,6 @@ namespace sw
         void updateVertexPool( IRHIDevice* pDevice, uint32 meshPoolMaxVertices );
         /** @brief 칸 순 인스턴스 버퍼를 확보해 바뀐 칸만(처음 · 다시 만든 버퍼는 전체) 올리고, 차례 → 칸 목록과 뷰마다의 가시 인스턴스 ID 버퍼를 확보합니다. */
         void uploadInstanceAndVisibleBuffers( const RHIUploadPhase& phase );
-        /** @brief 스냅샷의 바뀐 칸을 칸 순 사본에 받습니다(CPU 만 — 올리기는 `uploadInstanceAndVisibleBuffers`). 새 스냅샷마다 한 번 부른다. */
-        void syncSlotInstances();
         /**
          * @brief 차례 → 칸 목록 버퍼를 확보하고, 목록이 바뀌었으면 바뀐 구간만(버퍼를 새로 만들었으면 전체) 올립니다.
          * @return 올릴 것이 없으면 `Accepted`, 버퍼를 못 만들었으면 `Rejected`, 그 밖에는 업로드 결과입니다.
@@ -601,10 +598,6 @@ namespace sw
         bool isMeshletBatch( uint32 batchIndex ) const;
         /** @brief 한 슬롯의 인자(`_listScratchIndirectCommand`)를 슬롯 수만큼 이어 `_listScratchSlotArgument` 에 깝니다. GPU 가 개수를 채우면 시작 인스턴스에 슬롯의 가시 구간 시작을 더한다. */
         void fillSlotArgs();
-        /**
-         * @brief 움직임 기록을 한 걸음 나아가게 합니다(CPU 만, 올리기는 `uploadMotionHistory`). 스냅샷마다 한 번 부른다(내용이 그대로여도). 멈춘 물체의 지난 행렬이 이번 것이 되어야 속도가 0 이 된다.
-         */
-        void advanceMotionHistory();
         /** @brief 지난 월드 행렬 버퍼를 올립니다. 내용이 지난번 올린 것과 같으면(모두 멈춘 씬의 두 번째 프레임부터) 올리지 않는다. */
         void uploadMotionHistory( const RHIUploadPhase& phase );
         /**
@@ -670,11 +663,11 @@ namespace sw
         vector<GPUInstanceDirtyRange> _listScratchSlotRun;
 
         /**
-         * @brief 칸 순 인스턴스 버퍼(`_instances`)의 CPU 사본과 바뀐 칸입니다. 원소 번호가 GPUScene 칸이고, 그리는 순서는 `_instanceOrder` 가 정한다.
+         * @brief 칸 순 인스턴스 버퍼(`_instances`)의 CPU 사본 · 바뀐 칸과, 열쇠 → 지난번 그린 월드 행렬의 기록입니다(RT 소유 — 패킷이 버려져도 실제로 그린 프레임 기준이다). 원소 번호가 GPUScene 칸이고, 그리는 순서는 `_instanceOrder` 가 정한다.
          * @details 언리얼 GPUScene 의 인스턴스 데이터 버퍼처럼 칸이 고정이라, 배치를 다시 나눠 차례가 바뀐 프레임에도 내용이 바뀐 칸만 흩어 올린다.
-         *          스냅샷이 칸 순 배열과 바뀐 칸 구간을 싣고, 이 사본은 그 구간만 비교해 받는다.
+         *          스냅샷이 칸 순 배열과 바뀐 칸 구간을 싣고, 이 사본은 그 구간만 비교해 받는다. 비교와 기록은 워커에서 돌고 읽는 접근자가 기다린다(`GPUSceneSlotState`).
          */
-        GPUSceneSlotBuffer _slotBuffer;
+        GPUSceneSlotState _slotState;
         /// @brief 차례 → 칸 목록 버퍼입니다(`getInstanceOrderBuffer`).
         RHIStructuredBuffer _instanceOrder;
         /// @brief 마지막으로 GPU 에 올린 차례 목록입니다(공유 목록의 포인터로 바뀌었는지 보고, 바뀐 구간만 올린다).
@@ -742,12 +735,8 @@ namespace sw
         uint8 _bHasCompactSegments{ SW_FALSE }; ///< 압축 구간이 하나라도 있다 — 간접 인자 버퍼가 세 구간(원래 · 모은 인자 · 개수)이다
         /// @brief 마지막 upload() 가 올린 간접 인자 개수입니다. 스냅샷에 없으므로 GT 가 덮어쓸 수 없습니다.
         uint32 _indirectCommandCount{ 0 };
-        /// @brief 열쇠 → 지난번 그린 월드 행렬의 기록입니다(RT 소유 — 패킷이 버려져도 실제로 그린 프레임 기준이다).
-        GPUInstanceMotionHistory _motionHistory;
         /// @brief 지난 월드 행렬 버퍼(t15)입니다.
         RHIStructuredBuffer _previousInstanceWorlds;
-        /// @brief 지난 업로드 뒤 바뀐 칸입니다(스크래치 — `GPUSceneSlotBuffer::takeChangedSlots`).
-        vector<uint32> _listScratchChangedSlot;
         /// @brief `_previousInstanceWorlds` 에 올려 둔 원소 수입니다(만들지 못했으면 0).
         uint32 _previousInstanceWorldCount{ 0 };
         /// @brief 배치에 화면 왜곡 머티리얼이 있는지입니다(`hasDistortionBatches`).

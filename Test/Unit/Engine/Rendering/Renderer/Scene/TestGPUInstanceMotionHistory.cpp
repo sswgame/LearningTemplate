@@ -42,7 +42,7 @@ namespace
             slots.apply( listInstance, {}, true );
             slots.takeChangedSlots( listChanged );
             history.update( slots.getSlots(), listChanged );
-            return history.hasObjectMotion(); // 기다린다
+            return history.hasObjectMotion();
         }
     };
 } // namespace
@@ -320,52 +320,6 @@ SW_TEST_CASE( GPUInstanceMotionHistoryTest, ParallelSizedFramesMatchPerKeyRefere
                 mapDrawn.insert_or_assign( instance.getMotionKey(), instance._world );
         }
     }
-}
-
-/**
- * @brief [GPUInstanceMotionHistoryTest] `update` 는 워커에서 돌고, 결과를 읽는 · 버리는 함수가 스스로 기다린다
- * @details 변이: 접근자가 기다리지 않으면 덜 끝난 올릴 칸 수를 읽고, 다음 `applyCPUSnapshot` 이 기다리지 않으면 도는 계산이 읽는 칸 순 사본을 덮는다.
- */
-SW_TEST_CASE( GPUInstanceMotionHistoryTest, AccessorsJoinTheLaunchedUpdate )
-{
-    SW_REQUIRE_TRUE( engine::EngineScopeUtil::isEveryEngineSubsystemBound() ); // 아니면 그 자리에서 돌아, 기다림이 없어도 통과한다
-    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 );
-    using Util                  = MotionHistoryTestUtil;
-    constexpr uint32 kSlotCount = 20000u;
-    vector<GPUInstance> listInstance;
-    for ( uint32 index = 0; index < kSlotCount; ++index )
-    {
-        listInstance.push_back( Util::makeInstance( static_cast<uint64>( index + 1u ) << 16, static_cast<float32>( index ) ) );
-    }
-
-    GPUInstanceMotionHistory history;
-    const vector<uint32>     listNoChange;
-    history.update( listInstance, listNoChange );
-    SW_EXPECT_EQUAL( kSlotCount, history.getDirtySlots().getCount() ); // 띄우자마자 읽는다 — 새 칸 전부
-    history.update( listInstance, listNoChange );
-    SW_EXPECT_EQUAL( static_cast<size_t>( kSlotCount ), history.getPreviousWorlds().size() );
-    history.update( listInstance, listNoChange );
-    history.reset();
-    SW_EXPECT_TRUE( history.getPreviousWorlds().empty() );
-    SW_EXPECT_FALSE( history.hasObjectMotion() );
-
-    // 읽지 않고 스냅샷을 잇달아 받는다 — 받는 쪽이 앞 계산을 기다린 뒤 칸 순 사본을 고친다.
-    GPUScene scene;
-    uint64   exportSerial{ 0 };
-    for ( uint32 frame = 0; frame < 4u; ++frame )
-    {
-        for ( GPUInstance& instance : listInstance )
-        {
-            instance._world._41 += 1.0f;
-        }
-        GPUSceneSnapshot snapshot{};
-        snapshot._pListInstance = make_shared<const vector<GPUInstance>>( listInstance );
-        snapshot._exportSerial  = ++exportSerial;
-        scene.applyCPUSnapshot( snapshot );
-    }
-    SW_EXPECT_TRUE( scene.hasObjectMotion() );
-
-    history.update( listInstance, listNoChange ); // 띄운 채 소멸한다 — 소멸이 기다린다
 }
 
 /**
