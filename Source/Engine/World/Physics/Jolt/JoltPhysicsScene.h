@@ -558,6 +558,8 @@ namespace sw
         uint32 getBodyCount() const override;
         void   setBodyEnabled( PhysicsBodyHandle body, bool bEnabled ) override;
 
+        [[nodiscard]] bool setBodySharedShape( PhysicsBodyHandle body, PhysicsShapeHandle shape, const hashed_string& material, float32 mass ) override;
+
         const vector<PhysicsBodyHandle>& getMovedBodies() const override { return _listMovedBody; }
 
         bool tryGetBodyTransform( PhysicsBodyHandle body, float3& outPosition, quaternion& outRotation ) const override;
@@ -900,7 +902,9 @@ namespace sw
 
         PhysicsSoftBodyHandle createSoftBodyImpl( const PhysicsSoftBodyDesc& desc ) override;
         /** @brief 바디 하나를 Jolt 에 만들기만 합니다(넣지 않는다). 실패하면 무효 핸들입니다. */
-        PhysicsBodyHandle              createBodyUnadded( const PhysicsBodyDesc3D& desc );
+        PhysicsBodyHandle createBodyUnadded( const PhysicsBodyDesc3D& desc );
+        /** @brief 지은 셰이프 @p shape 를 바디 @p record 에 겁니다(`setBodyShape` · `setBodySharedShape` 의 공통 몸통 — 둘레 깨우기 · 질량). 재질이 없으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool             applyBodyShape( JoltBodyRecord& record, const ShapeTable::Record& shape, const hashed_string& material, float32 mass );
         const JoltBodyRecord*          findBody( PhysicsBodyHandle body ) const override;
         JoltBodyRecord*                findBody( PhysicsBodyHandle body );
         const PhysicsCharacterState3D* findCharacterState( PhysicsCharacterHandle character ) const override;

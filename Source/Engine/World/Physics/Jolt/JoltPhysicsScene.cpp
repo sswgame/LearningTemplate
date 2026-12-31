@@ -1368,36 +1368,55 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.SetBodyShapeStaleBody", "setBodyShape: the body handle is stale" );
             return false;
         }
-        ShapeTable::Record              built  = _shapes.acquireBodyShape( listShape, material, pRecord->_type != PhysicsBodyType::Dynamic );
-        const JPH::RefConst<JPH::Shape> pShape = built._pShape;
-        if ( pShape == nullptr )
+        const ShapeTable::Record built = _shapes.acquireBodyShape( listShape, material, pRecord->_type != PhysicsBodyType::Dynamic );
+        return built._pShape != nullptr && applyBodyShape( *pRecord, built, material, mass );
+    }
+
+    bool JoltPhysicsScene::setBodySharedShape( PhysicsBodyHandle body, PhysicsShapeHandle shape, const hashed_string& material, float32 mass )
+    {
+        JoltBodyRecord* const           pRecord = findBody( body );
+        const ShapeTable::Record* const pShape  = _shapes.find( shape );
+        if ( pRecord == nullptr || pShape == nullptr )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.SetBodySharedShapeStaleHandle", "setBodySharedShape: the body or shape handle is stale" );
             return false;
+        }
+        if ( pRecord->_type == PhysicsBodyType::Dynamic && pShape->_pShape->MustBeStatic() )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.SetBodySharedShapeDynamicBody", "setBodySharedShape: a Dynamic body cannot use a triangle mesh shape" );
+            return false;
+        }
+        return applyBodyShape( *pRecord, *pShape, material, mass );
+    }
+
+    bool JoltPhysicsScene::applyBodyShape( JoltBodyRecord& record, const ShapeTable::Record& shape, const hashed_string& material, float32 mass )
+    {
         const PhysicsMaterialDef* pMaterialDef = _settings.resolveMaterial( material, hashed_string{} );
         if ( pMaterialDef == nullptr )
             return false;
         // 바디 id 가 그대로라 접촉 쌍도 그대로다 — Jolt 는 옛 셰이프 쌍의 제거와 새 쌍의 추가를 같은 step 에 짝지어 알리고(같은 서브 셰이프 쌍이면 유지),
         // 추적기는 바디 쌍의 셰이프 쌍 수가 0 이 되지 않는 한 끝 · 시작을 내지 않는다.
-        const bool             bStatic    = pRecord->_type == PhysicsBodyType::Static;
+        const bool             bStatic    = record._type == PhysicsBodyType::Static;
         const JPH::EActivation activation = bStatic ? JPH::EActivation::DontActivate : JPH::EActivation::Activate;
         JPH::BodyInterface&    bodies     = _system.GetBodyInterface();
-        JPH::AABox             bounds     = bStatic ? bodies.GetTransformedShape( pRecord->_bodyID ).GetWorldSpaceBounds() : JPH::AABox{};
-        bodies.SetShape( pRecord->_bodyID, pShape.GetPtr(), false, activation );
+        JPH::AABox             bounds     = bStatic ? bodies.GetTransformedShape( record._bodyID ).GetWorldSpaceBounds() : JPH::AABox{};
+        bodies.SetShape( record._bodyID, shape._pShape.GetPtr(), false, activation );
         if ( bStatic )
         {
             // 정적 바디의 셰이프가 바뀌면 그 위에서 자던 바디가 받침을 잃거나 묻힌다 — Jolt 는 깨우지 않으므로 옛 · 새 경계 안 바디를 깨운다(`setBodyTransform` 과 같다).
-            bounds.Encapsulate( bodies.GetTransformedShape( pRecord->_bodyID ).GetWorldSpaceBounds() );
+            bounds.Encapsulate( bodies.GetTransformedShape( record._bodyID ).GetWorldSpaceBounds() );
             bodies.ActivateBodiesInAABox( bounds, JPH::BroadPhaseLayerFilter{}, JPH::ObjectLayerFilter{} );
         }
         {
             // `SetShape` 의 질량 갱신은 셰이프 질량만 쓴다 — 만들 때와 같이 지정 질량 · 메시 상자 질량을 맞춘다. 움직임 정보가 없는 정적 바디는 질량이 없다.
-            const JPH::BodyLockWrite lock{ _system.GetBodyLockInterface(), pRecord->_bodyID };
+            const JPH::BodyLockWrite lock{ _system.GetBodyLockInterface(), record._bodyID };
             if ( lock.Succeeded() && lock.GetBody().GetMotionPropertiesUnchecked() != nullptr )
             {
                 JPH::MotionProperties& motion = *lock.GetBody().GetMotionPropertiesUnchecked();
-                motion.SetMassProperties( motion.GetAllowedDOFs(), JoltPhysicsSceneInternal::computeMassProperties( *pShape, pMaterialDef->_density, mass ) );
+                motion.SetMassProperties( motion.GetAllowedDOFs(), JoltPhysicsSceneInternal::computeMassProperties( *shape._pShape, pMaterialDef->_density, mass ) );
             }
         }
-        pRecord->_pListShape = std::move( built._pListShape );
+        record._pListShape = shape._pListShape;
         _shapes.releaseUnusedBodyShapes();
         return true;
     }

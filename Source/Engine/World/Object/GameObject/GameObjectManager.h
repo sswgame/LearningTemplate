@@ -283,7 +283,7 @@ namespace sw
          * @details `beginPlay( budget )` 와 달리 끝날 때까지 틱을 막지 않는다. 화면 뒤에 숨길 수 없는 월드(넷 시뮬레이션의 두 월드)가 쓴다.
          */
         void beginPlayInTicks( const FrameTimeBudget& pieceBudget );
-        /** @brief 조각 예산입니다(`SceneEngineSubsystems::makeActivationBudget`, 벽시계). 프레임 시스템이 `needsWholeFrameJobs` 면 무제한입니다. */
+        /** @brief 도는 씬의 게임 스레드가 프레임마다 나눠 하는 일(시작 조각 · 지형 충돌 걸기 · 식생 셀 만들기)의 예산입니다(`SceneEngineSubsystems::makeActivationBudget`, 벽시계). 프레임 시스템이 `needsWholeFrameJobs` 면 무제한입니다. */
         FrameTimeBudget makeStartPieceBudget() const;
 
         /** @brief 씬 전환을 넘는 오브젝트(`GameObject::isPersistentAcrossScenes`)가 플레이를 시작할 때 받을 곳을 겁니다. 씬을 받아들이는 `SceneSubsystem` 이 겁니다. 없으면 알리지 않습니다. */

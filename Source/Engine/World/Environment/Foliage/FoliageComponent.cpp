@@ -15,6 +15,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -309,8 +310,27 @@ namespace sw
         };
         using Output = vector<PlacementLayer>;
 
+        /** @brief 레이어 하나의 새 셀을 만드는 진행입니다(`prepareCells`). 프레임을 넘겨 잇고, 다 걸면 비운다. */
+        struct PreparedLayer
+        {
+            vector<shared_ptr<Mesh>> _listMesh{}; ///< 레이어 메시마다(얻지 못했으면 nullptr)
+            vector<float32>          _listMeshRadius{};
+            map<CellKey, uint32>     _mapKeyToCell{};  ///< 이 레이어의 지금 셀 번호
+            vector<Cell>             _listAddedCell{}; ///< 만들었지만 아직 레지스트리에 넣지 않은 셀
+            size_t                   _nextGroup{ 0 };  ///< 다음에 볼 `PlacementLayer::_listCell` 번호
+
+            // 셀 배치를 혼자 가지므로 옮기기만 한다(목록이 자랄 때 복사를 고르지 않게 적어 둔다).
+            PreparedLayer()                                  = default;
+            PreparedLayer( PreparedLayer&& )                 = default;
+            PreparedLayer& operator=( PreparedLayer&& )      = default;
+            PreparedLayer( const PreparedLayer& )            = delete;
+            PreparedLayer& operator=( const PreparedLayer& ) = delete;
+        };
+
         SnapshotFrameJob<Input, Output> _job{ "FoliagePlacement", &PlacementBuild::build };
-        Stopwatch                       _stopwatch{}; ///< 넘긴 뒤 셀에 걸 때까지(로그)
+        const Output*                   _pListReady{ nullptr }; ///< 받은 배치(`_job` 의 출력). 셀을 준비하는 중이 아니면 nullptr
+        vector<PreparedLayer>           _listPrepared{};        ///< 레이어 차례로 준비한 셀
+        Stopwatch                       _stopwatch{};           ///< 넘긴 뒤 셀에 걸 때까지(로그)
 
         static void build( const Input& input, Output& inoutListLayer ) { compute( input, input._heightfield.isValid() ? &input._heightfield : nullptr, inoutListLayer ); }
 
@@ -819,7 +839,7 @@ namespace sw
             LayerMaterials materials;
             materials._layer = FoliageComponentInternal::createLayerMaterial( layer._materialPath.path(), layer._tint ); // 필수 칸이라 빈 값은 읽기가 막는다
             materials._listMeshSection.resize( layer._listMesh.size() );
-            materials._listMeshImpostor.resize( layer._listMesh.size() ); // 메시가 와야 임포스터 유무를 안다 — 칸은 `applyLayerPlacement` 가 채운다
+            materials._listMeshImpostor.resize( layer._listMesh.size() ); // 메시가 와야 임포스터 유무를 안다 — 칸은 `beginPrepareLayer` 가 채운다
             materials._listImpostorCard.resize( layer._listMesh.size() );
             materials._listBuiltImpostor.resize( layer._listMesh.size() );
             const size_t layerIndex = _listLayerMaterial.size();
@@ -829,7 +849,7 @@ namespace sw
                 {
                     materials._listMeshSection[meshIndex].push_back( FoliageComponentInternal::createLayerMaterial( section._materialPath, layer._tint ) );
                 }
-                // 카드 · 머티리얼은 `applyLayerPlacement` 가 같은 로드의 메시로 만든다 — 견줄 값도 같은 로드에서 읽는다.
+                // 카드 · 머티리얼은 `beginPrepareLayer` 가 같은 로드의 메시로 만든다 — 견줄 값도 같은 로드에서 읽는다.
                 if ( meshIndex < _listLayerMeshLoad[layerIndex].size() )
                     materials._listBuiltImpostor[meshIndex] = FoliageComponentInternal::findLoadedImpostor( _listLayerMeshLoad[layerIndex][meshIndex] );
             }
@@ -843,8 +863,10 @@ namespace sw
         using Internal = FoliageComponentInternal;
         if ( _pPlacementBuild == nullptr )
             _pPlacementBuild = make_unique<PlacementBuild>();
-        _pPlacementBuild->_stopwatch = Stopwatch{};
-        const bool bDefer            = bBackground && FrameJob::isBackgroundAvailable();
+        _pPlacementBuild->_stopwatch  = Stopwatch{};
+        _pPlacementBuild->_pListReady = nullptr; // 앞 배치로 준비하던 셀은 버린다
+        _pPlacementBuild->_listPrepared.clear();
+        const bool bDefer = bBackground && FrameJob::isBackgroundAvailable();
         _pPlacementBuild->_job.launchBackground( [&]( PlacementBuild::Input& outInput, PlacementBuild::Output& inoutListLayer )
         {
             outInput._listLayer.clear();
@@ -863,7 +885,8 @@ namespace sw
             {
                 // 그 자리에서 끝낸다. 지형을 고칠 스레드가 여기 있으므로 사본이 필요 없다.
                 PlacementBuild::compute( outInput, pTerrain != nullptr ? &pTerrain->getHeightfield() : nullptr, inoutListLayer );
-                applyPlacement( inoutListLayer );
+                if ( prepareCells( inoutListLayer, FrameTimeBudget{} ) ) // 예산이 없어 늘 다 만든다
+                    applyPlacement( inoutListLayer );
                 PlacementBuild::keepOnlyCandidates( outInput, inoutListLayer );
                 return false;
             }
@@ -874,18 +897,27 @@ namespace sw
     }
 
     bool FoliageComponent::isPlacementBuilding() const
-    { return _pPlacementBuild != nullptr && _pPlacementBuild->_job.getFrameJob()->isPending(); }
+    { return _pPlacementBuild != nullptr && ( _pPlacementBuild->_pListReady != nullptr || _pPlacementBuild->_job.getFrameJob()->isPending() ); }
 
     bool FoliageComponent::tryFinishPlacement()
+    { return continuePlacement( FrameTimeBudget{} ); }
+
+    bool FoliageComponent::continuePlacement( const FrameTimeBudget& budget )
     {
         if ( isPlacementBuilding() == false )
             return true;
-        if ( _pPlacementBuild->_job.isDone() == false )
+        PlacementBuild& build = *_pPlacementBuild;
+        if ( build._pListReady == nullptr )
+        {
+            if ( build._job.isDone() == false )
+                return false;
+            build._pListReady = build._job.finish(); // 넘긴 일이 있으므로(`isPlacementBuilding`) 비지 않는다
+        }
+        if ( prepareCells( *build._pListReady, budget ) == false )
             return false;
-        const PlacementBuild::Output* const pListLayer = _pPlacementBuild->_job.finish();
-        if ( pListLayer != nullptr )
-            applyPlacement( *pListLayer );
-        _pPlacementBuild->_job.launchBackground( []( PlacementBuild::Input& inoutInput, PlacementBuild::Output& inoutListLayer )
+        applyPlacement( *build._pListReady );
+        build._pListReady = nullptr;
+        build._job.launchBackground( []( PlacementBuild::Input& inoutInput, PlacementBuild::Output& inoutListLayer )
         {
             PlacementBuild::keepOnlyCandidates( inoutInput, inoutListLayer );
             return false;
@@ -898,8 +930,40 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.Foliage.apply" );
         for ( uint32 layerIndex = 0; layerIndex < listLayer.size(); ++layerIndex )
         {
-            applyLayerPlacement( layerIndex, listLayer[layerIndex] );
+            if ( listLayer[layerIndex]._bCellOutOfRange )
+            {
+                SW_LOG_ERROR_ID( "FoliageComponent.FoliageCellOutOfRange", "Foliage layer '%#' is not built - an instance lies outside the int32 cell range", _listLayer[layerIndex]._name.c_str() );
+                continue;
+            }
+            vector<Cell>& listAddedCell = _pPlacementBuild->_listPrepared[layerIndex]._listAddedCell;
+            for ( Cell& cell : listAddedCell )
+            {
+                // 준비하는 사이 바뀔 수 있는 값은 걸 때 싣는다.
+                for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
+                {
+                    pBatch->setOwnerComponent( this, _renderFlags );
+                }
+                if ( _listCutArea.empty() == false )
+                    applyCuts( cell ); // 지형 편집 · 다시 읽기로 다시 만든 셀도 벤 자리는 벤 채다
+                for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
+                {
+                    _pPrimitiveRegistry->addInstanceBatch( pBatch.get() );
+                }
+            }
+            releaseLayerCells( layerIndex );
+            for ( Cell& cell : listAddedCell )
+            {
+                _lastRebuiltBatchCount += static_cast<uint32>( cell._listBatch.size() );
+                _listCell.push_back( std::move( cell ) );
+            }
         }
+        _pPlacementBuild->_listPrepared.clear();
+        _instanceCount = 0;
+        for ( const Cell& cell : _listCell )
+        {
+            _instanceCount += cell._instanceCount;
+        }
+        updateCutInstanceCount();
         const int64 elapsedMicros = _pPlacementBuild->_stopwatch.getElapsed().toMicroseconds();
         if ( _pPlacementBuild->_job.getInput()._bRefresh )
         {
@@ -941,12 +1005,48 @@ namespace sw
         return listExclusion;
     }
 
-    void FoliageComponent::applyLayerPlacement( uint32 layerIndex, const PlacementLayer& placement )
+    bool FoliageComponent::prepareCells( const vector<PlacementLayer>& listLayer, const FrameTimeBudget& budget )
     {
-        using Internal = FoliageComponentInternal;
+        SW_PROFILE_SCOPE( "GT.Foliage.prepareCells" );
+        vector<PlacementBuild::PreparedLayer>& listPrepared = _pPlacementBuild->_listPrepared;
+        bool                                   bAdvanced{ false }; // 셀을 하나는 만들었다
+        for ( size_t layerIndex = listPrepared.empty() ? 0 : listPrepared.size() - 1; layerIndex < listLayer.size(); ++layerIndex )
+        {
+            const uint32 layerNumber = static_cast<uint32>( layerIndex );
+            if ( layerIndex == listPrepared.size() )
+                beginPrepareLayer( layerNumber );
+            const PlacementLayer&          placement = listLayer[layerIndex];
+            PlacementBuild::PreparedLayer& prepared  = listPrepared[layerIndex];
+            for ( ; prepared._nextGroup < placement._listCell.size(); ++prepared._nextGroup )
+            {
+                if ( bAdvanced && budget.isExhausted() )
+                    return false;
+                const PlacementLayer::CellGroup& group     = placement._listCell[prepared._nextGroup];
+                const uint32                     meshIndex = group._key._meshIndex;
+                if ( meshIndex >= prepared._listMesh.size() || prepared._listMesh[meshIndex] == nullptr )
+                    continue; // 얻지 못한 메시의 인스턴스는 그리지 않는다
+                // 내용 해시가 같은 셀은 그대로 두고(레지스트리도 그대로), 다른 셀만 새 배치로 바꾼다.
+                const auto iter       = prepared._mapKeyToCell.find( group._key );
+                const bool bUnchanged = iter != prepared._mapKeyToCell.end() && _listCell[iter->second]._contentHash == group._contentHash;
+                if ( bUnchanged )
+                {
+                    _listCell[iter->second]._bKeep = SW_TRUE;
+                    continue;
+                }
+                prepared._listAddedCell.push_back( makeCell( layerNumber, group._key, group._contentHash, placement._listInstance, group._listInstanceIndex, prepared._listMesh[meshIndex],
+                                                             prepared._listMeshRadius[meshIndex] ) );
+                bAdvanced = true;
+            }
+        }
+        return true;
+    }
 
-        vector<shared_ptr<Mesh>> listMesh;
-        vector<float32>          listMeshRadius;
+    void FoliageComponent::beginPrepareLayer( uint32 layerIndex )
+    {
+        using Internal                                = FoliageComponentInternal;
+        PlacementBuild::PreparedLayer& prepared       = _pPlacementBuild->_listPrepared.emplace_back();
+        vector<shared_ptr<Mesh>>&      listMesh       = prepared._listMesh;
+        vector<float32>&               listMeshRadius = prepared._listMeshRadius;
         // 레이어 목록이 짓기 뒤에 바뀌었으면(편집 — 그때는 `onPropertyChanged` 가 다시 짓는다) 로드가 없다. 내장 도형만 얻고 나머지는 경고로 건너뛴다.
         const vector<MeshHandle> listNoLoad{};
         Internal::resolveLayerMeshes( _listLayer[layerIndex], layerIndex < _listLayerMeshLoad.size() ? _listLayerMeshLoad[layerIndex] : listNoLoad, listMesh, listMeshRadius );
@@ -966,49 +1066,15 @@ namespace sw
                     materials._listMeshImpostor[meshIndex] = Internal::createImpostorMaterial( layer, pMesh->getImpostor(), layer._listMesh[meshIndex]._meshID.path() );
             }
         }
-        if ( placement._bCellOutOfRange )
-        {
-            SW_LOG_ERROR_ID( "FoliageComponent.FoliageCellOutOfRange", "Foliage layer '%#' is not built - an instance lies outside the int32 cell range", layer._name.c_str() );
-            return;
-        }
-
-        // 이 레이어의 지금 셀을 키로 찾는다. 내용 해시가 같은 셀은 그대로 두고(레지스트리도 그대로), 다른 셀만 새 배치로 바꾼다.
-        map<CellKey, uint32> mapKeyToCell;
+        // 이 레이어의 지금 셀을 키로 찾는다. 셀 목록은 다 준비해 걸 때까지 그대로라 번호가 남는다.
         for ( uint32 cellIndex = 0; cellIndex < _listCell.size(); ++cellIndex )
         {
-            if ( _listCell[cellIndex]._layerIndex == layerIndex )
-                mapKeyToCell.emplace( _listCell[cellIndex]._key, cellIndex );
-        }
-        vector<uint8> listKeep( _listCell.size(), SW_FALSE );
-
-        vector<Cell> listAddedCell;
-        for ( const PlacementLayer::CellGroup& group : placement._listCell )
-        {
-            const uint32 meshIndex = group._key._meshIndex;
-            if ( meshIndex >= listMesh.size() || listMesh[meshIndex] == nullptr )
-                continue; // 얻지 못한 메시의 인스턴스는 그리지 않는다
-            const auto iter       = mapKeyToCell.find( group._key );
-            const bool bUnchanged = iter != mapKeyToCell.end() && _listCell[iter->second]._contentHash == group._contentHash;
-            if ( bUnchanged )
-            {
-                listKeep[iter->second] = SW_TRUE;
+            Cell& cell = _listCell[cellIndex];
+            if ( cell._layerIndex != layerIndex )
                 continue;
-            }
-            listAddedCell.push_back( makeCell( layerIndex, group._key, group._contentHash, placement._listInstance, group._listInstanceIndex, listMesh[meshIndex], listMeshRadius[meshIndex] ) );
+            cell._bKeep = SW_FALSE;
+            prepared._mapKeyToCell.emplace( cell._key, cellIndex );
         }
-
-        releaseLayerCells( layerIndex, listKeep );
-        for ( Cell& cell : listAddedCell )
-        {
-            _lastRebuiltBatchCount += static_cast<uint32>( cell._listBatch.size() );
-            _listCell.push_back( std::move( cell ) );
-        }
-        _instanceCount = 0;
-        for ( const Cell& cell : _listCell )
-        {
-            _instanceCount += cell._instanceCount;
-        }
-        updateCutInstanceCount();
     }
 
     bool FoliageComponent::isTouchedByCut( const float3& root, float32 height, const float3& center, float32 radius )
@@ -1188,10 +1254,6 @@ namespace sw
             cell._listBatch.back()->setVisible( false );
             cell._bHasImpostor = SW_TRUE;
         }
-        for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
-        {
-            pBatch->setOwnerComponent( this, _renderFlags );
-        }
         AABB    bounds = AABB::empty();
         float32 maxScale{ 0.0f };
         for ( uint32 entry = 0; entry < entryCount; ++entry )
@@ -1215,23 +1277,17 @@ namespace sw
         }
         cell._center = bounds.getCenter();
         cell._radius = bounds.getExtents().getLength() + meshRadius * maxScale;
-        if ( _listCutArea.empty() == false )
-            applyCuts( cell ); // 지형 편집 · 다시 읽기로 다시 만든 셀도 벤 자리는 벤 채다
-        for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
-        {
-            _pPrimitiveRegistry->addInstanceBatch( pBatch.get() );
-        }
         return cell;
     }
 
-    void FoliageComponent::releaseLayerCells( uint32 layerIndex, const vector<uint8>& listKeep )
+    void FoliageComponent::releaseLayerCells( uint32 layerIndex )
     {
         if ( _pPrimitiveRegistry != nullptr )
         {
             vector<PrimitiveBatch*> listRemoved;
             for ( size_t cellIndex = 0; cellIndex < _listCell.size(); ++cellIndex )
             {
-                if ( _listCell[cellIndex]._layerIndex != layerIndex || listKeep[cellIndex] == SW_TRUE )
+                if ( _listCell[cellIndex]._layerIndex != layerIndex || _listCell[cellIndex]._bKeep == SW_TRUE )
                     continue;
                 for ( const unique_ptr<MeshInstanceBatch>& pBatch : _listCell[cellIndex]._listBatch )
                 {
@@ -1243,7 +1299,7 @@ namespace sw
         size_t keptCount{ 0 };
         for ( size_t cellIndex = 0; cellIndex < _listCell.size(); ++cellIndex )
         {
-            const bool bKeep = _listCell[cellIndex]._layerIndex != layerIndex || listKeep[cellIndex] == SW_TRUE;
+            const bool bKeep = _listCell[cellIndex]._layerIndex != layerIndex || _listCell[cellIndex]._bKeep == SW_TRUE;
             if ( bKeep == false )
                 continue;
             if ( keptCount != cellIndex )
