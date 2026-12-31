@@ -9,6 +9,7 @@
 
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/System/Config/Network/NetSendThrottleSettings.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -415,11 +416,18 @@ namespace sw
         ++_tick;
         _time                   = MonotonicNanoseconds{} + _settings._tickInterval * static_cast<int64>( _tick ); // 틱 수에서 셈해 흘림이 쌓이지 않는다
         const float32 deltaTime = _settings._tickInterval.toSecondsFloat32();
-        _pServer->update( deltaTime );
-        for ( unique_ptr<NetSimulationWorld>& pWorld : _listClient )
         {
-            pWorld->update( deltaTime );
+            SW_PROFILE_SCOPE( "GT.NetSimulation.serverWorld" );
+            _pServer->update( deltaTime );
         }
+        {
+            SW_PROFILE_SCOPE( "GT.NetSimulation.clientWorlds" );
+            for ( unique_ptr<NetSimulationWorld>& pWorld : _listClient )
+            {
+                pWorld->update( deltaTime );
+            }
+        }
+        SW_PROFILE_SCOPE( "GT.NetSimulation.network" );
         updateNetwork();
         _bStepping = SW_FALSE;
     }

@@ -2,6 +2,7 @@
 
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridLayoutCache.h"
 
+#include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridFavorites.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -45,6 +46,7 @@ namespace sw::editor
                 return pSlot->_listGroup;
         }
 
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.propertyGrid.buildLayout" ); // 처음 보는 타입 · 검색 글에만 돈다
         if ( bMayEvict && _listSlot.size() >= kMaxSlotCount )
             _listSlot.clear();
         ++_rebuildCount;

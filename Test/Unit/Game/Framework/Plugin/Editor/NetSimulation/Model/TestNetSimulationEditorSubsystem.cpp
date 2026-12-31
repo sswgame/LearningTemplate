@@ -5,6 +5,9 @@
 #include "Dev/Tools/Network/Session/Interface/NetSimulationGameRegistry.h"
 #include "Dev/Tools/Network/Session/Interface/NetSimulationHarness.h"
 
+#include "Editor/Base/EditorSubsystem.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorPreviewViewport.h"
+
 #include "Game/Framework/Plugin/Editor/NetSimulation/Model/MultiplayerInProcessViewModel.h"
 #include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimulationEditorSubsystem.h"
 
@@ -16,6 +19,16 @@ SW_TEST_FILE_BEGIN( TestNetSimulationEditorSubsystem )
 
 using namespace sw;
 using namespace sw::editor;
+
+namespace
+{
+    /** @brief 세션 없는 게임입니다 — 월드만 돈다. */
+    class WorldOnlyGame final : public INetSimulationGame
+    {
+    public:
+        unique_ptr<INetSimulationSession> createSession( NetSimulationWorld& /*world*/ ) override { return nullptr; }
+    };
+} // namespace
 
 SW_TEST_CASE( MultiplayerInProcessViewModelTest, ViewSizeSplitsTheWidthAndKeepsAMinimumHeight )
 {
@@ -52,12 +65,6 @@ SW_TEST_CASE( NetSimulationEditorSubsystemTest, IdleSessionAnswersEmpty )
 /** @brief 탭은 그리는 동안 시간만 요청하고 월드는 게임 단계가 돌린다. 요청은 한 번만 쓰이고(탭이 보이지 않는 프레임은 진행하지 않는다) 멈추면 사라진다. */
 SW_TEST_CASE( NetSimulationEditorSubsystemTest, TheGameStepRunsOnlyWhatTheTabRequested )
 {
-    /** @brief 세션 없는 게임입니다 — 월드만 돈다. */
-    class WorldOnlyGame final : public INetSimulationGame
-    {
-    public:
-        unique_ptr<INetSimulationSession> createSession( NetSimulationWorld& /*world*/ ) override { return nullptr; }
-    };
     const NetSimulationGameEntry entry{ "NetSimulationEditorSubsystemTest.WorldOnly", []() -> unique_ptr<INetSimulationGame>
     { return make_unique<WorldOnlyGame>(); } };
     const Subscription           registration = NetSimulationGameRegistry::subscribeEntry( &entry );
@@ -81,6 +88,37 @@ SW_TEST_CASE( NetSimulationEditorSubsystemTest, TheGameStepRunsOnlyWhatTheTabReq
     session.stop();
     SW_REQUIRE_TRUE( session.start( settings ).has_value() );
     SW_EXPECT_EQUAL( uint32( 0 ), session.updateRequested() ); // 앞 판의 요청이 새 판을 진행시키지 않는다
+}
+
+/** @brief 월드 뷰포트는 탭이 그린 프레임마다 하나씩 붙는다 — 결함: 재생을 시작한 UI 프레임이 모든 월드의 뷰포트 · 조명 환경을 한꺼번에 세워 13 ms 까지 멈췄다. */
+SW_TEST_CASE( NetSimulationEditorSubsystemTest, OneWorldViewportAttachesPerDrawnFrame )
+{
+    SW_REQUIRE_NOT_NULL( EditorSubsystem::findEditorScope() ); // 뷰포트는 에디터의 미리보기 타깃을 받는다
+    const NetSimulationGameEntry entry{ "NetSimulationEditorSubsystemTest.Viewports", []() -> unique_ptr<INetSimulationGame>
+    { return make_unique<WorldOnlyGame>(); } };
+    const Subscription           registration = NetSimulationGameRegistry::subscribeEntry( &entry );
+    SW_REQUIRE_TRUE( registration.isActive() );
+
+    NetSimulationEditorSubsystem       session;
+    NetSimulationEditorSubsystem::Desc settings;
+    settings._gameName    = entry._name;
+    settings._clientCount = 1;
+    SW_REQUIRE_TRUE( session.start( settings ).has_value() );
+
+    session.requestUpdate( GameSeconds{} );
+    const EditorPreviewViewport* const pServerView = session.findViewport( 0 );
+    SW_REQUIRE_NOT_NULL( pServerView );
+    SW_EXPECT_NULL( session.findViewport( 1 ) );
+    SW_EXPECT_EQUAL( 1, session.getViewportCount() );
+
+    session.requestUpdate( GameSeconds{} );
+    SW_EXPECT_TRUE( session.findViewport( 0 ) == pServerView ); // 붙은 것을 다시 묻는 일은 이 프레임의 몫을 쓰지 않는다
+    SW_EXPECT_NOT_NULL( session.findViewport( 1 ) );
+    SW_EXPECT_EQUAL( 2, session.getViewportCount() );
+
+    session.stop();
+    SW_REQUIRE_TRUE( session.start( settings ).has_value() );
+    SW_EXPECT_NOT_NULL( session.findViewport( 1 ) ); // 앞 판이 쓴 몫이 새 판에 남지 않는다
 }
 
 SW_TEST_CASE( NetSimulationEditorSubsystemTest, StartRefusesWhatCannotRunAndLeavesNothing )

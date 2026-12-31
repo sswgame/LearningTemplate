@@ -19,6 +19,7 @@
 
 #include <imgui.h>
 #include <imgui_freetype.h>
+#include <imgui_internal.h>
 
 namespace sw::editor
 {
@@ -158,8 +159,35 @@ namespace sw::editor
             _monoFontIndex = io.Fonts->Fonts.index_from_ptr( io.Fonts->Fonts.find( pMonoFont ) ); // 병합 글꼴은 이 글꼴에 더해진다 — 번호는 그대로다
         }
 
+        analyzeFontSources( *io.Fonts );
         io.FontDefault = pBaseFont;
         return true;
+    }
+
+    void EditorFontSetup::analyzeFontSources( ImFontAtlas& atlas )
+    {
+        // 라틴 · 한글 · 가나 · 한자 — 힌터는 글자 체계마다 한 번 더 분석한다. 아이콘 글꼴처럼 넷 다 없는 글꼴은 제 범위의 첫 글자를 읽는다.
+        static constexpr ImWchar kArrScriptSample[] = { 0x0041, 0xAC00, 0x3042, 0x6F22 };
+        for ( ImFont* const pFont : atlas.Fonts )
+        {
+            ImFontBaked* const pBaked      = pFont->GetFontBaked( pFont->LegacySize );
+            uint8*             pLoaderData = static_cast<uint8*>( pBaked->FontLoaderDatas ); // 소스 차례로 로더 크기만큼씩 이어져 있다
+            for ( ImFontConfig* const pSource : pFont->Sources )
+            {
+                const ImFontLoader& loader  = pSource->FontLoader != nullptr ? *pSource->FontLoader : *atlas.FontLoader;
+                const auto          analyze = [&]( ImWchar codepoint )
+                {
+                    float32 advance = 0.0f; // 너비만 청하면 글리프를 읽고 힌팅하되 아틀라스에는 굽지 않는다
+                    (void)loader.FontBakedLoadGlyph( &atlas, pSource, pBaked, pLoaderData, codepoint, nullptr, &advance );
+                };
+                for ( const ImWchar codepoint : kArrScriptSample )
+                {
+                    analyze( codepoint );
+                }
+                analyze( pSource->GlyphRanges[0] );
+                pLoaderData += loader.FontBakedSrcLoaderDataSize;
+            }
+        }
     }
 
     EditorFontSetup::EditorFontSetup()

@@ -35,6 +35,7 @@
 #include "Engine/Diagnostics/Profiling/ProfileKey.h"
 #include "Engine/Diagnostics/Profiling/ProfileScopeID.h"
 #include "Engine/Diagnostics/Profiling/ProfilerBackend.h"
+#include "Engine/Diagnostics/Profiling/ScopedFrameProfile.h"
 
 namespace sw
 {
@@ -238,31 +239,6 @@ namespace sw
 
         SW_SUBSYSTEM_SLOT( FrameProfilerSubsystem, Required, GameVisible );
     };
-
-    /**
-     * @class ScopedFrameProfile
-     * @brief 스코프 경과를 FrameProfilerSubsystem 에 더하는 RAII 도우미입니다.
-     */
-    class SW_API ScopedFrameProfile final
-    {
-    public:
-        /** @brief 계측이 켜져 있을 때만 시작 시각을 읽고, 외부 출력이 있으면 그 구간을 엽니다. */
-        explicit ScopedFrameProfile( const ProfileScopeID& scopeID ) noexcept;
-        /** @brief 경과를 슬롯에 더하고 외부 구간을 닫습니다. */
-        ~ScopedFrameProfile() noexcept;
-
-        ScopedFrameProfile( const ScopedFrameProfile& )            = delete;
-        ScopedFrameProfile& operator=( const ScopedFrameProfile& ) = delete;
-
-    private:
-        uint64 _startNanos;
-#if SW_PROFILER_BACKEND_COMPILED
-        IProfilerBackend* _pBackend;  ///< 구간을 연 출력(닫을 때 같은 출력으로 닫는다). 없으면 nullptr
-        uint64            _zoneToken; ///< 그 출력이 돌려준 구간 값
-#endif
-        uint32 _slot;
-        uint16 _depth; ///< 이 스레드에서 이 구간을 감싼 계측 구간 수(타임라인의 겹)
-    };
 } // namespace sw
 
 /**
@@ -272,14 +248,6 @@ namespace sw
  *          되도록 이 이름 하나만 봅니다.
  */
 #define SW_PROFILE_COMPILED SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
-
-// 엔진 · 에디터 구간 매크로가 함께 펼치는 몸통이다. 지점을 등록하는 함수만 다르다(에디터 모듈은 엔진 내부 서비스 테이블을 못 부른다, `ScopedEditorProfile.h`).
-#define SW_PROFILE_SCOPE_INTERNAL( registerSite, name )                                             \
-    static const ::sw::ProfileScopeID SW_CONCAT( swProfileSlot_, __LINE__ ) = registerSite( name ); \
-    ::sw::ScopedFrameProfile          SW_CONCAT( swProfileScope_, __LINE__ )                        \
-    {                                                                                               \
-        SW_CONCAT( swProfileSlot_, __LINE__ )                                                       \
-    }
 
 /**
  * @brief 이 스코프의 CPU 시간을 name 구간에 누적하고, 외부 프로파일러(Tracy)가 켜져 있으면 같은 이름의 구간을 남깁니다.

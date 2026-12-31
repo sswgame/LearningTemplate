@@ -30,15 +30,6 @@ namespace sw
         [[maybe_unused]] constexpr int32 kScopeNameColumnWidth = 32;
         [[maybe_unused]] constexpr int32 kProfileTenthScale    = 10; ///< 소수 첫째 자리까지 정수로 든다
 
-        /** @brief 이 스레드에서 지금 열린 계측 구간 수입니다(타임라인의 겹). */
-        thread_local uint16 t_profileScopeDepth = 0;
-
-        /** @brief 단조 시계의 현재 나노초입니다. */
-        uint64 nowNanos() noexcept
-        {
-            return static_cast<uint64>( MonotonicClock::now().count() );
-        }
-
         /** @brief 값이 들어갈 칸입니다. 옥타브 = floor(log2) 이고, 그 안을 상위 비트로 등분합니다. 한 옥타브 미만은 값 그대로입니다. */
         uint32 getBucketOf( uint64 nanos )
         {
@@ -275,7 +266,7 @@ namespace sw
         // 타임라인의 프레임 경계만 남긴다(기록 중일 때).
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         if ( isEnabled() )
-            _timeline.recordFrameBegin( nowNanos() );
+            _timeline.recordFrameBegin( static_cast<uint64>( MonotonicClock::now().count() ) );
     }
 
     void FrameProfilerSubsystem::endFrame()
@@ -430,52 +421,6 @@ namespace sw
             scope._pPlotName.store( pPlotName, std::memory_order_release );
         }
         backend.plotValue( pPlotName, static_cast<float64>( value ) );
-    }
-
-    ScopedFrameProfile::ScopedFrameProfile( const ProfileScopeID& scopeID ) noexcept
-        : _startNanos{ 0 }
-#if SW_PROFILER_BACKEND_COMPILED
-        , _pBackend{ nullptr }
-        , _zoneToken{ 0 }
-#endif
-        , _slot{ scopeID._slot }
-        , _depth{ 0 }
-    {
-#if SW_PROFILER_BACKEND_COMPILED
-        // 외부 구간을 먼저 연다 — 닫을 때는 역순(시간 누적 뒤)이라 외부 구간이 이 표의 측정을 감싼다.
-        IProfilerBackend* pBackend = ProfilerBackend::getActiveBackend();
-        if ( pBackend != nullptr && scopeID._pSite != nullptr )
-        {
-            _pBackend  = pBackend;
-            _zoneToken = pBackend->beginZone( *scopeID._pSite );
-        }
-#endif
-        if ( _slot < FrameProfilerSubsystem::kMaxScope && engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>().isEnabled() )
-        {
-            _depth      = t_profileScopeDepth++;
-            _startNanos = nowNanos();
-        }
-        else
-        {
-            _slot = FrameProfilerSubsystem::kInvalidSlot;
-        }
-    }
-
-    ScopedFrameProfile::~ScopedFrameProfile() noexcept
-    {
-        if ( _slot < FrameProfilerSubsystem::kMaxScope )
-        {
-            const uint64            endNanos = nowNanos();
-            FrameProfilerSubsystem& profiler = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
-            profiler.addSample( _slot, endNanos - _startNanos );
-            --t_profileScopeDepth;
-            // 타임라인은 켤 때만 남긴다 — 꺼져 있으면 bool 하나 읽기다.
-            profiler.getTimeline().recordEvent( _slot, _startNanos, endNanos, _depth );
-        }
-#if SW_PROFILER_BACKEND_COMPILED
-        if ( _pBackend != nullptr )
-            _pBackend->endZone( _zoneToken );
-#endif
     }
 
     // 외부 프로파일러 출력(`ProfilerBackend`)은 프레임 프로파일러 바로 앞에, 엔진 범위가 모두 사라진 뒤에 내린다 — 할당 관찰을 떼고 출력을 비운다.

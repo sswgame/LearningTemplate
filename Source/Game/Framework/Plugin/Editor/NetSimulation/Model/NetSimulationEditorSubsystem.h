@@ -83,7 +83,10 @@ namespace sw::editor
 
         /** @brief 그릴 월드 번호입니다(서버 0 다음 클라이언트 들어온 순서). */
         void collectWorldIndices( vector<int32>& outListWorldIndex ) const;
-        /** @brief @p worldIndex 월드의 뷰포트입니다. 처음 부를 때 그 월드의 씬을 붙입니다. 월드가 없으면 nullptr 입니다. */
+        /**
+         * @brief @p worldIndex 월드의 뷰포트입니다. 처음 부를 때 그 월드의 씬을 붙입니다. 월드가 없거나 이 프레임에 다른 월드를 이미 붙였으면 nullptr 입니다(다음 프레임에 붙는다).
+         * @details 붙이기(렌더 타깃 · 조명 환경 스폰)는 월드마다 몇 ms 라 탭이 그린 프레임(`requestUpdate`)마다 하나씩 한다.
+         */
         EditorPreviewViewport* findViewport( int32 worldIndex );
         /** @brief 하니스입니다. 돌고 있지 않으면 nullptr 입니다. */
         NetSimulationHarness* getHarness() const { return _pHarness.get(); }
@@ -136,5 +139,6 @@ namespace sw::editor
         FixedStepTimer                        _stepTimer;     ///< 프레임 시간 → 하니스 틱 간격의 고정 스텝
         GameSeconds                           _requestedTime; ///< 탭이 그린 프레임이 요청한 진행 시간. 게임 단계가 꺼낸다
         NetSimulationLinkConditions           _conditions;    ///< 시작 설정의 회선 조건 — 늦게 붙는 클라이언트도 같은 회선이다
+        uint8                                 _bViewAttached; ///< 이 프레임에 뷰포트 하나를 붙였다. `requestUpdate` 가 푼다
     };
 } // namespace sw::editor

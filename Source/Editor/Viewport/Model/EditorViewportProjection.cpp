@@ -65,4 +65,13 @@ namespace sw::editor
     {
         return point._x >= canvasPosition._x && point._y >= canvasPosition._y && point._x <= canvasPosition._x + canvasSize._x && point._y <= canvasPosition._y + canvasSize._y;
     }
+
+    bool EditorViewportProjection::isSegmentOffCanvas( const float2& screenA, const float2& screenB, const float2& canvasPosition, const float2& canvasSize, float32 thickness )
+    {
+        const float2 canvasMin{ canvasPosition._x - thickness, canvasPosition._y - thickness };
+        const float2 canvasMax{ canvasPosition._x + canvasSize._x + thickness, canvasPosition._y + canvasSize._y + thickness };
+        const bool   bOffX = ( screenA._x < canvasMin._x && screenB._x < canvasMin._x ) || ( screenA._x > canvasMax._x && screenB._x > canvasMax._x );
+        const bool   bOffY = ( screenA._y < canvasMin._y && screenB._y < canvasMin._y ) || ( screenA._y > canvasMax._y && screenB._y > canvasMax._y );
+        return bOffX || bOffY;
+    }
 } // namespace sw::editor

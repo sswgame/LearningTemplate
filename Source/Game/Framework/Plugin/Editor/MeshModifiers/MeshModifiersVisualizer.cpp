@@ -65,10 +65,7 @@ namespace sw::editor
 
             static void drawSegment( const EditorViewportVisualizerArgs& args, const float3& from, const float3& to, ImU32 color, float32 thickness )
             {
-                ImVec2 screenFrom;
-                ImVec2 screenTo;
-                if ( EditorViewportProjectionUtil::projectSegment( *args._pViewProj, from, to, args._canvasPosition, args._canvasSize, screenFrom, screenTo ) )
-                    args._pDrawList->AddLine( screenFrom, screenTo, color, thickness );
+                (void)EditorViewportProjectionUtil::drawSegment( args._pDrawList, *args._pViewProj, from, to, args._canvasPosition, args._canvasSize, color, thickness ); // 카메라 뒤면 그릴 것이 없다
             }
 
             /** @brief 화살표(선 + 화면 공간 머리)를 그립니다. */

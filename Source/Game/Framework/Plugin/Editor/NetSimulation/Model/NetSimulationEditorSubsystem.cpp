@@ -40,6 +40,7 @@ namespace sw::editor
         , _stepTimer{}
         , _requestedTime{}
         , _conditions{}
+        , _bViewAttached{ SW_FALSE }
     {
     }
 
@@ -128,10 +129,12 @@ namespace sw::editor
         _pSceneSource.reset();
         _stepTimer.reset();
         _requestedTime = GameSeconds{};
+        _bViewAttached = SW_FALSE;
     }
 
     void NetSimulationEditorSubsystem::requestUpdate( GameSeconds frameTime )
     {
+        _bViewAttached = SW_FALSE;
         if ( _pHarness != nullptr )
             _requestedTime += frameTime;
     }
@@ -172,8 +175,9 @@ namespace sw::editor
         if ( pView != nullptr )
             return pView->_pViewport.get();
         NetSimulationWorld* pWorld = _pHarness->findWorld( worldIndex );
-        if ( pWorld == nullptr )
+        if ( pWorld == nullptr || _bViewAttached == SW_TRUE )
             return nullptr;
+        _bViewAttached                              = SW_TRUE; // 실패한 시도도 이 프레임의 몫을 쓴다
         unique_ptr<EditorPreviewViewport> pViewport = make_unique<EditorPreviewViewport>();
         const optional<SceneKey>          sceneKey  = _pSceneSource->findSceneKey( worldIndex );
         if ( sceneKey.has_value() == false || pViewport->attachScene( pWorld->getScene(), *sceneKey ) == false )

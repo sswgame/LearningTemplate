@@ -36,6 +36,7 @@
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 

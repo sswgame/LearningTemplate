@@ -208,15 +208,19 @@ namespace sw::editor
                     const bool                          bOn        = overlayBars._visualizerToggles.isOn( visualizer );
 
                     nextItem( bVertical );
-                    const ScopedEditorID                    idScope( visualizer._pID );
-                    fixed_string<constant::buffer::kMax256> tooltip;
+                    const ScopedEditorID idScope( visualizer._pID );
                     // 등록은 키(`SW_LOCKEYREF`)를 든다 — 지금 언어로 풀어 보이고, 버튼 ID 는 시각화 id 로 고정한다.
                     const utf8* const pLabel = LocalizedText::find( visualizer._pToggleLabel, visualizer._pToggleLabel );
-                    formatstring( tooltip, "%#: %#", pLabel, LocalizedText::find( visualizer._pTooltip, visualizer._pTooltip ) );
-                    const bool bPressed =
+                    const bool        bPressed =
                         visualizer._pIconName.isEmpty() == false
-                            ? EditorWidgets::drawButton( { EditorButtonType::Icon, "##visualizer", bOn, EditorIconGlyphTable::findGlyphByName( visualizer._pIconName ), tooltip.c_str() } )
-                            : EditorWidgets::drawButton( { EditorButtonType::Chip, EditorThemeUtil::makeStableLabel( pLabel, visualizer._pID ), bOn, nullptr, tooltip.c_str() } );
+                            ? EditorWidgets::drawButton( { EditorButtonType::Icon, "##visualizer", bOn, EditorIconGlyphTable::findGlyphByName( visualizer._pIconName ) } )
+                            : EditorWidgets::drawButton( { EditorButtonType::Chip, EditorThemeUtil::makeStableLabel( pLabel, visualizer._pID ), bOn } );
+                    if ( EditorWidgets::isTooltipHovered() ) // 글은 머문 프레임에만 짓는다(단추가 시각화 수만큼이다)
+                    {
+                        fixed_string<constant::buffer::kMax256> tooltip;
+                        formatstring( tooltip, "%#: %#", pLabel, LocalizedText::find( visualizer._pTooltip, visualizer._pTooltip ) );
+                        EditorWidgets::drawTooltip( tooltip.c_str() );
+                    }
                     if ( bPressed )
                         overlayBars._visualizerToggles.setOn( visualizer, bOn == false );
                     EditorAutomationTags::recordFormat( "viewport.visualizer.%#", visualizer._pID );

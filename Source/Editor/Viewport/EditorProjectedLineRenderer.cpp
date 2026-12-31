@@ -27,11 +27,8 @@ namespace sw::editor
 
     void EditorProjectedLineRenderer::drawLine( const float3& from, const float3& to, const float4& color )
     {
-        ImVec2 screenFrom;
-        ImVec2 screenTo;
-        if ( EditorViewportProjectionUtil::projectSegment( _viewProjection, from, to, _canvasPosition, _canvasSize, screenFrom, screenTo ) == false )
-            return;
-        _pDrawList->AddLine( screenFrom, screenTo, EditorColorUtil::toImU32( Color::fromFloat4( color ) ), kEditorProjectedLineRendererLineThickness );
-        ++_drawnSegmentCount;
+        const ImU32 lineColor = EditorColorUtil::toImU32( Color::fromFloat4( color ) );
+        if ( EditorViewportProjectionUtil::drawSegment( _pDrawList, _viewProjection, from, to, _canvasPosition, _canvasSize, lineColor, kEditorProjectedLineRendererLineThickness ) )
+            ++_drawnSegmentCount;
     }
 } // namespace sw::editor
