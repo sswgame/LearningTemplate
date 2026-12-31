@@ -307,7 +307,7 @@ namespace sw
         /** @brief 일시정지 중이면 true 입니다. */
         FUNCTION( Watch = "Skirmish.SpeedPaused", Tooltip = "1 while the match is paused" )
         bool isSpeedPaused() const { return kSkirmishField<Speed>.read( getTarget() ).isPaused(); }
-        /** @brief 컴퓨터가 맡은 플레이어 수입니다.자동 플레이로 열렸으면 지도의 플레이어 수다. */
+        /** @brief 컴퓨터가 맡은 플레이어 수입니다. 자동 플레이로 열렸으면 지도의 플레이어 수다. */
         FUNCTION( Watch = "Skirmish.AIPlayerCount", Tooltip = "Players the AI commander plays - every player of the map when the match opened in autoplay" )
         int32 countAIPlayers() const
         {

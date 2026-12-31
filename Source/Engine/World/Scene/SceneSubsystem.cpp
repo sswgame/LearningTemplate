@@ -1067,7 +1067,7 @@ namespace sw
     void SceneLoadQueue::wait( const utf8* pReason ) const
     {
         // 이 큐가 띄운 로드(`dispatch`)만 기다린다. 로드 잡은 워커에서 파싱 · 인스턴스화만 하고 게임 스레드 일을 기다리지 않는다. 그래도 멈춤이 매달림으로 숨지 않게 시간으로 끊고 알린다.
-        // 기다리는 동안 다른 일을 돕는다(양보 루프가 아니다).
+        // 기다리는 동안 이 큐가 띄운 로드를 대신 돈다(양보 루프가 아니다).
         TaskSubsystem* const pTaskManager = getServices()._pTaskManager;
         if ( pTaskManager != nullptr )
             pTaskManager->waitTaskGroup( _loadTaskGroup, pReason );

@@ -112,7 +112,7 @@ namespace sw
                 return nullopt; // 태그 표에 없는 이름을 0 으로 답하면 철자 실수가 통과한다(`AbilitySystemComponent::findOwnsTag`)
             return Equipment::countWornTag( getEquipmentValue()->getSlots(), getEquipmentValue()->getCatalog(), *tagID );
         }
-        /** @brief 마지막 강화의 결과 이름입니다(`EnhanceResult` —한 적이 없으면 `None`). */
+        /** @brief 마지막 강화의 결과 이름입니다(`EnhanceResult`, 한 적이 없으면 `None`). */
         FUNCTION( Watch = "Equipment.LastEnhance", Tooltip = "Outcome of the last enhancement: None, Success, Kept, Downgraded or Destroyed" )
         string describeLastEnhance() const { return string( EnumNameCache::getEnumName( kCharacterEquipmentField<LastEnhance>.read( getTarget() ) ) ); }
 

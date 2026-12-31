@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Character/Movement/MoveAnimationComponent.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
@@ -9,7 +10,6 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
-#include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 #include "Game/Framework/Runtime/Character/Movement/IBodyScaleSource.h"
 
 namespace sw
@@ -73,6 +73,6 @@ namespace sw
         if ( deltaTime <= 0.0f )
             return previousSpeed;
         const float32 stepSpeed = stepDistance / deltaTime;
-        return previousSpeed + ( stepSpeed - previousSpeed ) * CameraPresetCatalog::computeDampingAlpha( smoothingSeconds, deltaTime );
+        return previousSpeed + ( stepSpeed - previousSpeed ) * MathUtil::computeDampingAlpha( smoothingSeconds, deltaTime );
     }
 } // namespace sw

@@ -22,6 +22,7 @@
 | 헤더가 이름만 쓰는 공용 값 형식의 앞 선언 | `Core/CoreFwd.h`(`AbsolutePath` · `Duration`), `Engine/Base/EngineFwd.h`(`AssetID` · `StateIO`), include 상한에 세지 않는다 | Core/CoreFwd.h · Engine/Base/EngineFwd.h | 헤더마다 손 `class X;` |
 | 형식에 `serializeState( StateIO& )` 가 있나(물려받은 것 포함) | `HasSerializeState<T>`(생성 코드의 `kOverridesSerializeState` 와 함께 본다) | Engine/Base/EngineFwd.h | `void_t` · `declval` 판정 사본 |
 | 유한한 실수인가 | `MathUtil::isFinite` | Core/Math/MathUtil.h | `x - x == 0` · 지수 비트 손 판정 |
+| 시간 상수 τ 로 목표에 다가가는 감쇠 비율 `1 - e^(-dt/τ)`(카메라 · 오디오 더킹 · 동공 · 탈것) | `MathUtil::computeDampingAlpha( Duration, deltaSeconds )` | Core/Math/MathUtil.h | 자리마다 적은 `1 - exp( -dt / τ )`, 프레임률에 닿는 `dt / ( τ + dt )` |
 | 크기를 믿을 수 없는 실수(데이터 · 피해 · 통계)를 정수로 | `MathUtil::roundToIntClamped<TInt>`(버림은 `floor` · `ceil` 뒤에). 믿는 값만 `roundToInt`. `Duration` 단위 생성은 자기 끝값을 둔다 | Core/Math/MathUtil.h | `static_cast<int>( x )` · `x + 0.5`, `clamp` 뒤 캐스트 |
 | 광선과 평면의 교점(바닥 클릭 · 옆 시점 무대 · 기즈모) | `Ray::intersectPlane`, 수평면은 `Ray::intersectHorizontalPlane`. 게임 모드 뷰가 커서 자리를 읽을 때는 `GameModeInput::tryGetCursorPoint`(기록 · 재생을 지난다) | Core/Math/Ray.h · Game/Framework/Client/View/GameModeViewComponent.h | `( planeY - origin._y ) / direction._y` 손 식 · 마우스 바로 읽기 |
 | 스케일 없는 자세(자리 + 회전: 바퀴 · 뼈 자세), 로컬 점 옮기기 · 상대 자세 · 과거 자세의 광선 | `RigidTransform`(`fromMatrix` — 배율을 버린 행렬 분해 · `transformPosition` · `makeRelative` · `compose`, `Math.h` 가 드는 MatrixMath.h 라 pch 안), 광선은 `Ray::moveWithBody` | Core/Math/MatrixMath.h · Ray.h | `{ float3 _position; quaternion _rotation; }` 사본 · 손 변환 |

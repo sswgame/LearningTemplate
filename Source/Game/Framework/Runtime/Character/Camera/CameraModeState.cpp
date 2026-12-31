@@ -218,7 +218,7 @@ namespace sw
         if ( inoutState._bHasPreviousFocus == SW_TRUE && elapsed > 0.0f )
         {
             const float3 velocity = ( target._focus - inoutState._previousFocus ) * ( 1.0f / elapsed );
-            inoutState._lookAhead = float3::lerp( inoutState._lookAhead, velocity * framing._lookAheadTime.toSecondsFloat32(), CameraPresetCatalog::computeDampingAlpha( framing._lookAheadSmoothing, elapsed ) );
+            inoutState._lookAhead = float3::lerp( inoutState._lookAhead, velocity * framing._lookAheadTime.toSecondsFloat32(), MathUtil::computeDampingAlpha( framing._lookAheadSmoothing, elapsed ) );
         }
         inoutState._previousFocus     = target._focus;
         inoutState._bHasPreviousFocus = SW_TRUE;
@@ -360,7 +360,7 @@ namespace sw
         }
         else
         {
-            const float32 alpha  = CameraPresetCatalog::computeDampingAlpha( framing._damping, elapsed );
+            const float32 alpha  = MathUtil::computeDampingAlpha( framing._damping, elapsed );
             inoutState._aimYaw   = composeAxis( inoutState._aimYaw, desiredYaw, computeAtan( framing._deadZone._x * tanHalfX ), computeAtan( framing._softZone._x * tanHalfX ), alpha );
             inoutState._aimPitch = composeAxis( inoutState._aimPitch, desiredPitch, computeAtan( framing._deadZone._y * tanHalfY ), computeAtan( framing._softZone._y * tanHalfY ),
                                                 alpha );
@@ -376,7 +376,7 @@ namespace sw
         const CameraFramingDef&  framing  = def._framing;
         const float32            elapsed  = MathUtil::max( 0.0f, deltaTime );
         inoutState._time += elapsed;
-        inoutState._rotateYawShown += ( inoutState._rotateYaw - inoutState._rotateYawShown ) * CameraPresetCatalog::computeDampingAlpha( def._input._rotateTime, elapsed );
+        inoutState._rotateYawShown += ( inoutState._rotateYaw - inoutState._rotateYawShown ) * MathUtil::computeDampingAlpha( def._input._rotateTime, elapsed );
 
         CameraPose pose;
         pose._fieldOfViewY  = def._lens.computeFieldOfViewY();
@@ -462,7 +462,7 @@ namespace sw
             const float32 speed        = inoutState._bobDistance / deltaTime;
             const float32 targetWeight = MathUtil::saturate( speed / MathUtil::max( MathUtil::kEpsilon, headBob._referenceSpeed ) );
             inoutState._bobDistance    = 0.0f;
-            inoutState._bobWeight += ( targetWeight - inoutState._bobWeight ) * CameraPresetCatalog::computeDampingAlpha( headBob._blendTime, deltaTime );
+            inoutState._bobWeight += ( targetWeight - inoutState._bobWeight ) * MathUtil::computeDampingAlpha( headBob._blendTime, deltaTime );
         }
         // 한 주기(두 걸음)에 위아래는 두 번, 좌우는 한 번 — 발이 땅을 디딜 때마다 내려간다.
         offset._position = float3{ MathUtil::sin( inoutState._bobPhase ) * headBob._lateralAmplitude, MathUtil::sin( inoutState._bobPhase * 2.0f ) * headBob._verticalAmplitude,

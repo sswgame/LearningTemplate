@@ -4,6 +4,7 @@
 
 #include "Core/Container/array.h"
 #include "Core/Math/BitUtil.h"
+#include "Core/Time/Duration.h"
 
 #include <cmath>
 #include <limits>
@@ -186,6 +187,13 @@ namespace sw
             }
         };
     } // namespace
+
+    float32 MathUtil::computeDampingAlpha( Duration timeConstant, float32 deltaSeconds ) noexcept
+    {
+        if ( timeConstant <= Duration::zero() )
+            return 1.0f;
+        return deltaSeconds <= 0.0f ? 0.0f : 1.0f - exp( -deltaSeconds / timeConstant.toSecondsFloat32() );
+    }
 
     float32 MathUtil::sin( float32 radian ) noexcept
     {

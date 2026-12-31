@@ -25,7 +25,6 @@
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
-#include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/ControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -246,7 +245,7 @@ namespace sw
             const float3 acceleration = ( velocity - _lastSeatVelocity ) * ( 1.0f / context.getDeltaTime().count() );
             rawLocal                  = float3{ acceleration.dot( Internal::makeAxis( world, float3{ 1.0f, 0.0f, 0.0f } ) ), acceleration.dot( Internal::makeAxis( world, float3{ 0.0f, 1.0f, 0.0f } ) ),
                                                 acceleration.dot( Internal::makeAxis( world, float3{ 0.0f, 0.0f, 1.0f } ) ) };
-            const float32 blend       = CameraPresetCatalog::computeDampingAlpha( _rideFeel._smoothingTime, context.getDeltaTime().count() );
+            const float32 blend       = MathUtil::computeDampingAlpha( _rideFeel._smoothingTime, context.getDeltaTime().count() );
             _rideAcceleration         = _rideAcceleration + ( rawLocal - _rideAcceleration ) * blend;
         }
         // 달리는 탈것은 지나간 자리의 연막을 밀어낸다. 프레임마다 내면 구멍 상한을 다 쓰므로 일정 거리마다 낸다.
