@@ -104,7 +104,7 @@
 - 끊김 · 증가율이 있어 `load-budget fill` 이 채우지 않는 시나리오 4 개를 고친다: kit_round_action(구간 안 kit_nightswarm 60.0 ms — p95 32.5 ms 로 고르게 느리다 · kit_ruintrial 62.0 ms. 빌드 뒤 구간 기록의 `worstFrameScopes` 로 스코프를 얻은 뒤 고친다) · fracture_warm(파괴 적용 29 ms — 안쪽 구간 넷 `fractureApply.solve` · `.renderUnits` · `.groupBodies` · `.staticBodies` 로 가른다. `fractureApply.staticBodies` 는 내비메시 알림을 더는 재지 않아 앞 측정과 그대로 견주지 않는다) · cloth x16(`FrameEnd` 천 하나 0.3 ~ 0.4 ms 를 기대한다) · instance_churn(증가율). kit_round 의 kit_voxelcraft 는 구간 최대 32.7 ms 로 문턱까지 0.6 ms 다.
 - 바람 · 힘장을 쓰는 GPU 방출기와 GPU 메시 방출기는 틱마다 쓰지 않는 월드 행렬을 하나씩 복사한다(`VFXComponent::Emitter`, `reports/w-vfx.md`). 재고 나서 없앤다.
 - 새 끊김 판정으로 재지 못한 시나리오를 잰다: ui_screens(구간 없이 창 안에서 연다) · kit_round_story · kit_round_strategy.
-- UI 글 배치를 태스크로 나눈 뒤 2.15 → 3.41 ~ 4.19 ms 다: 본문의 잠금 한 곳(문화권 언어 조회)은 고쳤다. push 뒤 재고 손해면 나눈 커밋 둘을 되돌린다. 남은 공유 자리 2(`TextLayoutEngine.cpp` 의 `shapeSegment` · `FontSubsystem.cpp` 의 면 조회).
+- UI 글 배치를 태스크로 나눈 뒤 2.15 → 3.41 ~ 4.19 ms 였다. 본문의 함께 쓰는 자리 6 곳을 없앴으니 `ui_widgets` 를 다시 잰다. `Job.UI.Paint` 가 2.15 ms 를 넘으면 나눈 커밋(d809cbb67d7 · 6c40bea5923) 가운데 진 쪽을 되돌린다(남긴 것은 `reports` 대신 `LT-wt/notes/perf-par/uitext.md`).
 - panels_documents 의 창 내내 이어지는 텍스처 읽기(프레임당 2.6 회)의 원인을 가리고, 자동화 실행에서 폴더 트리 노드마다 `toAssetID` 로 표식 글을 짓는 것(`ContentBrowserPanel.cpp:1083`)과 조회마다 키 글을 새로 짓는 맵 찾기 5 곳(`EditorAssetIndex.cpp` 의 `find`(681) · `findPath`(687) · `AssetHotReloadSubsystem.cpp` · `PreloadJob.cpp` · 옛 `AssetDatabase.cpp`, 지금은 `AssetIdentityRules` · `AssetIdentityScan`)을 없앤다.
 - `ActionRogueRun::getBonus` 가 부를 때마다 `StatBlock` 을 새로 세는 비용을 잰다(`hurt` · `getMaxHealth` · `getMaxMana` 가 부른다. 측정하지 않았다. `reports/w-simplrule.md`).
 - `SurvivorsRun` 의 걸음 · 적 생성이 능력치 키 `hashed_string` 을 매번 만드는 비용을 잰다(측정하지 않았다. `reports/w-simplrule.md`).
