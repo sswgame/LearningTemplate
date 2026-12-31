@@ -2,7 +2,9 @@
 
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/atomic.h"
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
@@ -15,6 +17,7 @@
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
@@ -133,6 +136,47 @@ namespace sw
     // 그 일이 만지는 씬 데이터는 내비게이션(군중 · 에이전트 이동 상태)뿐이다. 오브젝트 자리 · 컨트롤러 속도는 ⑥ 이 게임 스레드에서 쓴다.
     SW_SCENE_SUBSYSTEM( SceneNavigationSubsystem, Navigation, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::Navigation, SceneDataType::Transform }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure } ), SceneFrameStep::FlushPostAnimation, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::Navigation }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{} ) )
 
+    // 게임 스레드가 `ensureState` 에서 채우고, `run` 을 맡은 스레드 하나가 끝(`_bDone`)까지 혼자 쓴다. 끝난 뒤 게임 스레드가 `finishPreparation` 으로 거둔다.
+    // 씬 · 표면 컴포넌트를 읽지 않으므로 도는 동안 씬을 비워도 기다리지 않는다 — 놓인 마련은 제 사본으로 끝나고 버려진다.
+    struct SceneNavigationSubsystem::MeshPreparation
+    {
+        NavMeshSettings                           _settings;
+        NavAgentTypeDef                           _agentType;
+        unique_ptr<NavMeshState>                  _pState;
+        shared_ptr<NavMeshGeometry>               _pGeometry;     ///< 메시는 줄에만 서 있다 — `run` 이 푼다
+        shared_ptr<const vector<NavConvexVolume>> _pListVolume;   ///< 다시 베이크 방식의 덧칠 부피(캐시 방식은 빈 목록)
+        optional<AABB>                            _surfaceBounds; ///< 표면의 경계 상자(절대)
+        shared_ptr<const NavMeshAsset>            _pCookedAsset;  ///< 직접 준 쿠킹본(`setCookedAsset`). 없으면 `_sourcePath` 로 찾는다
+        string                                    _sourcePath;
+        const DerivedDataCache*                   _pBakeCache{ nullptr }; ///< 구운 타일을 읽고 남길 DDC. 없으면 남기지 않는다
+        bool                                      _bStreamTiles{ false };
+        bool                                      _bIgnoreCooked{ false };
+        bool                                      _bFailed{ false };     ///< 마련하지 못했다(까닭은 남겼다)
+        bool                                      _bOtherInput{ false }; ///< 쿠킹 때와 입력이 다른 쿠킹본을 끼웠다
+        atomic<bool>                              _bDone{ false };
+
+        /** @brief 내비메시를 마련하고 `_bDone` 을 세웁니다. 아무 스레드에서 한 번 부릅니다. */
+        void run()
+        {
+            const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
+            SW_PROFILE_SCOPE( "Nav.prepareNavMesh" );
+            _pGeometry->resolveQueuedMeshes();
+            _bFailed = prepare() == false;
+            _bDone.store( true, std::memory_order_release );
+        }
+
+        /** @brief 쿠킹본을 끼우거나 굽고 군중을 답니다. 마련하지 못했으면 false 입니다. */
+        [[nodiscard]] bool prepare();
+        /**
+         * @brief 쿠킹본이 맞으면 그것으로 채웁니다. 낡은 쿠킹본을 받아 굽는 것은 소스 실행뿐이다 — 배포가 매 기동 조용히 느려지지 않게.
+         * @details 기하의 전체 입력 해시는 견줄 항목(스트리밍이 아닌 씬 · 설정이 맞는 항목)이 있을 때만 잰다. 쿠킹본만 읽는 실행에서 전체 해시가 다르면
+         *          타일 입력 해시가 있는 쿠킹본은 끼운 뒤 다른 타일만 재베이크 줄에 넣는다. 채웠으면 `_pGeometry` 가 그 내비메시의 베이크 기하가 된다.
+         */
+        [[nodiscard]] CookedInstall installCooked();
+        /** @brief 앞선 실행이 같은 입력으로 구워 DDC 에 남긴 타일을 끼우고, 없으면 모든 타일을 굽습니다. 격자를 깔지 못했으면 false 입니다. */
+        [[nodiscard]] bool reuseOrBakeTiles();
+    };
+
     SceneNavigationSubsystem::DirtyAreaSet::DirtyAreaSet()
         : _listArea{}
         , _listObstacleArea{}
@@ -198,6 +242,7 @@ namespace sw
         , _listSurfaceAgentTypeScratch{}
         , _listFailedAgentType{}
         , _listAreaCostOverride{}
+        , _listPreparation{}
         , _dirtyAreas{}
         , _pathSolver{ _stateTable }
         , _pathQueue{ _pathSolver }
@@ -226,6 +271,7 @@ namespace sw
         (void)_crowdJob.finish();
         (void)_pathQueue.clear(); // 내비메시를 놓는 것은 아래 줄이다 — 증표 없이 상태 표를 통째로 비운다
         _waitingMeshCount = 0;    // 미룬 마련은 씬과 함께 사라진다 — 남기면 자동화 사진이 영영 기다린다
+        _listPreparation.clear(); // 도는 마련은 기다리지 않는다 — 제 사본만 읽고 끝나면 버려진다
         _stateTable.clear();
         (void)_dirtyAreas.take();
         _listAreaCostOverride.clear(); // 지역 프로필이 정한 비용은 그 씬의 것이다
@@ -419,6 +465,10 @@ namespace sw
         {
             pState->clearSurface( surface );
         }
+        for ( const shared_ptr<MeshPreparation>& preparation : _listPreparation )
+        {
+            preparation->_pState->clearSurface( surface ); // 표면 칸은 게임 스레드만 만진다(`MeshPreparation` 은 떠 둔 상자를 쓴다)
+        }
     }
 
     void SceneNavigationSubsystem::releaseObstacle( NavMeshObstacleComponent& obstacle )
@@ -545,13 +595,11 @@ namespace sw
         return nullptr;
     }
 
-    SceneNavigationSubsystem::CookedInstall SceneNavigationSubsystem::installCooked( NavMeshState& state, const NavAgentTypeDef& agentType, const shared_ptr<NavMeshGeometry>& pGeometry )
+    SceneNavigationSubsystem::CookedInstall SceneNavigationSubsystem::MeshPreparation::installCooked()
     {
-        // 스트리밍 씬은 셀이 반경 안에서만 오르므로 지금 모은 기하가 씬 전체가 아니다 — 전체 입력 해시 대신 타일마다 그 영역의 입력 해시를 타일을 올릴 때 견준다
-        // (`updateTileStreaming`). 머리만 읽어 타일을 원점 둘레로 올리고 내린다(언리얼 World Partition 의 내비 데이터 청크).
-        const bool                     bStreamTiles = _pManager != nullptr && _pManager->getSubsystem<SceneStreamingSubsystem>().getHostGrid().isStreaming();
-        const string                   cookedPath   = _pCookedAsset != nullptr ? string{ "(given)" } : NavMeshAsset::makeCookedPath( _sourcePath );
-        shared_ptr<const NavMeshAsset> pAsset       = _pCookedAsset;
+        const NavAgentTypeDef&         agentType  = _agentType;
+        const string                   cookedPath = _pCookedAsset != nullptr ? string{ "(given)" } : NavMeshAsset::makeCookedPath( _sourcePath );
+        shared_ptr<const NavMeshAsset> pAsset     = _pCookedAsset;
         // 쿠킹본만 읽는 실행은 런타임에 굽지 않는다(언리얼 `RequiresCookedData` 실행도 내비 데이터를 굽지 않는다). 소스 실행만 경고하고 굽는다.
         const auto reject = [&cookedPath, &agentType]( const utf8* pReason ) -> CookedInstall
         {
@@ -570,7 +618,8 @@ namespace sw
             if ( cookedPath.empty() || AssetIO::hasAsset( AssetID{ cookedPath } ) == false )
                 return AssetIO::getContentSource() == ContentSource::Cooked ? reject( "is missing" ) : CookedInstall::Bake;
             shared_ptr<NavMeshAsset> pLoaded = make_shared<NavMeshAsset>();
-            const bool               bLoaded = bStreamTiles ? pLoaded->loadHeadFromAsset( AssetID{ cookedPath } ) : pLoaded->loadFromAsset( AssetID{ cookedPath } );
+            // 스트리밍 씬은 머리만 읽어 타일을 원점 둘레로 올리고 내린다(언리얼 World Partition 의 내비 데이터 청크).
+            const bool bLoaded = _bStreamTiles ? pLoaded->loadHeadFromAsset( AssetID{ cookedPath } ) : pLoaded->loadFromAsset( AssetID{ cookedPath } );
             if ( bLoaded == false )
                 return reject( "could not be read" );
             pAsset = std::move( pLoaded );
@@ -583,27 +632,102 @@ namespace sw
         // 전체 입력 해시는 정점 · 번호를 모두 훑는다 — 쿠킹본이 없거나 설정이 다르거나 스트리밍 씬이면 견줄 것이 없으니 재지 않는다(소스 실행의 매 기동 비용).
         // 세이브가 다른 구성(데이터 레이어 · 하위 레벨)을 얹으면 전체 해시가 다르다. 쿠킹본만 읽는 실행은 타일 해시로 가려 다른 타일만 굽고(스트리밍 타일과 같다), 소스 실행은
         // 지금 기하의 경계로 새로 굽는다 — 쿠킹 뒤에 넓힌 씬이 옛 경계에 잘리지 않게.
+        // 스트리밍 씬은 셀이 반경 안에서만 오르므로 지금 모은 기하가 씬 전체가 아니다 — 타일마다 그 영역의 입력 해시를 타일을 올릴 때 견준다(`updateTileStreaming`).
         bool bOtherInput = false;
-        if ( bStreamTiles == false )
+        if ( _bStreamTiles == false )
         {
             SW_PROFILE_SCOPE( "Nav.inputHash" );
-            bOtherInput = pEntry->_inputHash != pGeometry->computeHash();
+            bOtherInput = pEntry->_inputHash != _pGeometry->computeHash();
         }
         const bool bHasTileInputs = pEntry->_listTileInputHash.empty() == false && pEntry->_listTileInputHash.size() == pEntry->_listTile.size();
         const bool bTileByTile    = bHasTileInputs && AssetIO::getContentSource() == ContentSource::Cooked;
         if ( bOtherInput && bTileByTile == false )
             return reject( "does not match the scene or the settings" );
-        if ( state.installCooked( agentType, _settings, pAsset, *pEntry, cookedPath, bStreamTiles ) == false )
+        if ( _pState->installCooked( agentType, _settings, pAsset, *pEntry, cookedPath, _bStreamTiles ) == false )
             return reject( "could not be installed" );
-        NavMeshState::TileBaker& tileBaker = state.getTileBaker();
-        tileBaker.setGeometry( pGeometry );
+        NavMeshState::TileBaker& tileBaker = _pState->getTileBaker();
+        tileBaker.setGeometry( _pGeometry );
         if ( bOtherInput )
         {
+            _bOtherInput = true;
             tileBaker.addTilesWithOtherInput( *pEntry );
-            state.warnGeometryOutside( *pGeometry );
             SW_LOG_INFO_ID( "SceneNavigationSubsystem.CookedNavmeshTilesRebaked", "내비메시 '%#': 씬 입력이 쿠킹 때와 달라 타일 %# 개를 다시 굽는다", agentType._name.c_str(), tileBaker.getPendingCount() );
         }
         return CookedInstall::Installed;
+    }
+
+    bool SceneNavigationSubsystem::MeshPreparation::reuseOrBakeTiles()
+    {
+        NavMeshState::TileBaker& tileBaker = _pState->getTileBaker();
+        const NavMeshBakeStats&  stats     = tileBaker.getStats();
+        if ( _pGeometry->isEmpty() )
+            SW_LOG_WARNING_ID( "SceneNavigationSubsystem.NavmeshNoGeometryBake", "Navmesh '%#' has no geometry to bake (no visible static meshes or static bodies)", _agentType._name.c_str() );
+        const AABB bounds = NavGeometryCollector::computeBakeBounds( _surfaceBounds, *_pGeometry );
+        if ( _pState->initializeGrid( _agentType, _settings, bounds ) == false )
+            return false;
+        // 앞선 실행이 같은 입력 · 같은 굽기 코드로 구운 타일이 DDC 에 있으면 끼운다. 다시 굽기(`_bIgnoreCooked`)는 남긴 것도 읽지 않는다.
+        NavMeshAssetEntry bakedEntry;
+        bool              bFoundBaked = false;
+        if ( _pBakeCache != nullptr )
+        {
+            SW_PROFILE_SCOPE( "Nav.bakeCache" );
+            bakedEntry._agentType    = _agentType._name;
+            bakedEntry._settingsHash = NavMeshSettings::computeAgentTypeHash( _agentType );
+            bakedEntry._inputHash    = SceneNavigationSubsystemInternal::computeBakeInputHash( _agentType, *_pGeometry, bounds, *_pListVolume );
+            bakedEntry._bounds       = bounds;
+            if ( _bIgnoreCooked == false )
+            {
+                const CacheStatsHandle bakeCacheStats = CacheStats::getOrCreate( "NavMeshBake" );
+                bFoundBaked                           = NavMeshAsset::tryLoadBakedTiles( *_pBakeCache, bakedEntry );
+                if ( bFoundBaked )
+                    bakeCacheStats.recordHit();
+                else
+                    bakeCacheStats.recordMiss();
+            }
+        }
+        if ( bFoundBaked && tileBaker.installTiles( bakedEntry._listTile ) )
+        {
+            tileBaker.setGeometry( _pGeometry );
+            SW_LOG_INFO_ID( "SceneNavigationSubsystem.NavmeshReusedBakedTiles", "내비메시 '%#' 는 앞서 구운 타일을 끼웠습니다: 타일 %#, 다각형 %#, %# ms", _agentType._name.c_str(), stats._filledTileCount,
+                            stats._polygonCount, stats._milliseconds );
+            return true;
+        }
+        // 못 구운 타일은 그 자리만 비운다 — 다시 굽기(`NavMeshState::TileBaker::applyFinished`)와 같은 정책이고 언리얼 · Recast 도 타일 하나의 실패로 내비메시를 버리지 않는다.
+        // 몇 타일이 졌는지는 `NavMeshAsset::bakeAllTiles` 가 남기고 통계(`_failedTileCount`)에 든다. 쿠킹은 구멍 난 내비를 쓰지 않는다(`tryMakeCookedEntry`). 진 타일이 있으면 남기지 않아 다음에 다시 굽는다.
+        bakedEntry._listTile.clear();
+        const bool bAllBaked = tileBaker.bakeAllTiles( _pGeometry, _pBakeCache != nullptr ? &bakedEntry._listTile : nullptr );
+        const bool bCanStore = bAllBaked && _pBakeCache != nullptr;
+        if ( bCanStore && NavMeshAsset::storeBakedTiles( *_pBakeCache, std::move( bakedEntry ) ) == false )
+            SW_LOG_WARNING_ID( "SceneNavigationSubsystem.BakedTilesNotStored", "내비메시 '%#' 의 구운 타일을 DDC 에 남기지 못했습니다 - 다음 실행이 다시 굽습니다", _agentType._name.c_str() );
+        // 빈 타일(삼각형 · 걸을 곳이 없어 바이트가 빈 것)은 실패가 아니다. 전체 수만 적으면 빈 타일이 진 타일로 읽힌다.
+        const uint32 emptyCount = stats._tileCount - stats._filledTileCount - stats._failedTileCount;
+        SW_LOG_INFO_ID( "SceneNavigationSubsystem.NavmeshBakedTilesPolygons", "Navmesh '%#' baked: %# tiles (%# with polygons, %# empty, %# failed), %# polygons, %# triangles in, %# ms", _agentType._name.c_str(),
+                        stats._tileCount, stats._filledTileCount, emptyCount, stats._failedTileCount, stats._polygonCount, _pGeometry->getTriangleCount(), stats._milliseconds );
+        return true;
+    }
+
+    bool SceneNavigationSubsystem::MeshPreparation::prepare()
+    {
+        NavMeshState::TileBaker& tileBaker = _pState->getTileBaker();
+        tileBaker.setVolumes( _pListVolume );
+        const CookedInstall cooked = _bIgnoreCooked == false ? installCooked() : CookedInstall::Bake;
+        if ( cooked == CookedInstall::Refused )
+            return false;
+        if ( cooked == CookedInstall::Bake && reuseOrBakeTiles() == false )
+            return false;
+        if ( cooked == CookedInstall::Installed )
+        {
+            // 쿠킹본에는 장애물이 없다 — 장애물 자리의 타일만 다시 베이크한다.
+            for ( const NavConvexVolume& volume : *_pListVolume )
+            {
+                tileBaker.addTilesOverlapping( volume.computeBounds() );
+            }
+            const NavMeshBakeStats& stats = tileBaker.getStats();
+            SW_LOG_INFO_ID( "SceneNavigationSubsystem.NavmeshLoadedCookedFile", "Navmesh '%#' loaded from the cooked file: %# tiles, %# polygons, %# ms", _agentType._name.c_str(), stats._filledTileCount, stats._polygonCount,
+                            stats._milliseconds );
+        }
+        _pState->setCrowd( _pState->getNavMesh().createCrowd( _agentType._maxCrowdAgentCount, MathUtil::max( 1.0f, _agentType._radius * 2.0f ) ) );
+        return true;
     }
 
     shared_ptr<NavMeshGeometry> SceneNavigationSubsystem::tryCollectGeometry( const NavMeshSurfaceComponent* pSurface, NavPendingMeshPolicy arrival, uint32& outPendingMeshCount ) const
@@ -612,6 +736,8 @@ namespace sw
         outPendingMeshCount                   = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, pSurface, _settings, arrival, *pGeometry );
         if ( outPendingMeshCount != 0 )
             pGeometry = nullptr;
+        else
+            pGeometry->resolveQueuedMeshes();
         return pGeometry;
     }
 
@@ -638,6 +764,15 @@ namespace sw
         const NavAgentTypeDef* pType = resolveAgentType( agentType );
         if ( pType == nullptr || _pManager == nullptr )
             return nullptr;
+        const bool bFinishNow = arrival == NavPendingMeshPolicy::Wait || _bFinishTileJobs == SW_TRUE;
+        const auto isSameType = [pType]( const shared_ptr<MeshPreparation>& preparation )
+        { return preparation->_agentType._name == pType->_name; };
+        const bool bPreparing = ContainerUtil::containsIf( _listPreparation, isSameType );
+        if ( bPreparing && bFinishNow == false )
+            return nullptr; // 끝난 뒤의 갱신이 올린다
+        // 지금 끝내야 하면 워커의 끝을 기다리지 않고 지금 기하로 새로 마련한다. 놓인 마련은 제 사본으로 끝나고 버려진다.
+        if ( bPreparing )
+            (void)VectorUtil::removeIf( _listPreparation, isSameType );
         // 마련하다 실패한 종류는 다시 해 보지 않는다 — 갱신마다 기하를 모으고 오류를 남기게 된다.
         if ( VectorUtil::contains( _listFailedAgentType, pType->_name ) )
             return nullptr;
@@ -651,93 +786,69 @@ namespace sw
             return nullptr;
         }
 
-        uint32                            pendingMeshCount = 0;
-        const shared_ptr<NavMeshGeometry> pGeometry        = tryCollectGeometry( pSurface, arrival, pendingMeshCount );
+        // 지금까지 알린 영역은 아래에서 모으는 기하 · 덧칠 부피에 이미 든다 — 받을 내비메시가 달리 없으면 버린다(남기면 마련한 뒤 기하를 또 모아 다시 굽는다).
+        if ( _stateTable.getStates().empty() && _listPreparation.empty() )
+            (void)_dirtyAreas.take();
+        shared_ptr<NavMeshGeometry> pGeometry        = make_shared<NavMeshGeometry>();
+        const uint32                pendingMeshCount = NavGeometryCollector::collectGeometry( SceneIterationKey{}, *_pManager, pSurface, _settings, arrival, *pGeometry );
         // 메시를 아직 읽는 중이다(쿠킹본의 입력 해시도 맞지 않는다). 실패가 아니라 다음 갱신이 다시 마련한다.
-        if ( pGeometry == nullptr )
+        if ( pendingMeshCount != 0 )
         {
             _waitingMeshCount += pendingMeshCount;
             return nullptr;
         }
-        NavQueryFilter filter = _settings.makeDefaultFilter();
-        applyAreaCostOverrides( pType->_name, filter );
-        unique_ptr<NavMeshState> pState    = make_unique<NavMeshState>( *pType, pSurface, filter );
-        INavMesh&                navMesh   = pState->getNavMesh();
-        NavMeshState::TileBaker& tileBaker = pState->getTileBaker();
+        const shared_ptr<MeshPreparation> preparation = make_shared<MeshPreparation>();
+        preparation->_settings                        = _settings;
+        preparation->_agentType                       = *pType;
+        preparation->_pState                          = make_unique<NavMeshState>( *pType, pSurface, _settings.makeDefaultFilter() );
+        preparation->_pGeometry                       = std::move( pGeometry );
         // 장애물은 종류의 방식(`_obstacleMode`)대로 — 다시 베이크는 덧칠 부피로 타일에 베이크하고, 캐시는 베이크하지 않고 끼운 뒤 캐시 장애물로 넣는다.
-        const bool                                      bObstacleCache = pType->_obstacleMode == NavObstacleMode::TileCache;
-        const shared_ptr<const vector<NavConvexVolume>> pListVolume    = bObstacleCache ? make_shared<vector<NavConvexVolume>>() : collectObstacleVolumes();
-        tileBaker.setVolumes( pListVolume );
-
-        const CookedInstall cooked = _bIgnoreCooked == false ? installCooked( *pState, *pType, pGeometry ) : CookedInstall::Bake;
-        if ( cooked == CookedInstall::Refused )
+        preparation->_pListVolume   = pType->_obstacleMode == NavObstacleMode::TileCache ? make_shared<vector<NavConvexVolume>>() : collectObstacleVolumes();
+        preparation->_surfaceBounds = NavGeometryCollector::findSurfaceBounds( pSurface, _pManager->getWorldOrigin() );
+        preparation->_pCookedAsset  = _pCookedAsset;
+        preparation->_sourcePath    = _sourcePath;
+        preparation->_pBakeCache    = _sourcePath.empty() ? nullptr : SceneNavigationSubsystemInternal::findBakeCache();
+        preparation->_bStreamTiles  = _pManager->getSubsystem<SceneStreamingSubsystem>().getHostGrid().isStreaming();
+        preparation->_bIgnoreCooked = _bIgnoreCooked == SW_TRUE;
+        if ( bFinishNow || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
         {
-            _listFailedAgentType.push_back( pType->_name );
+            preparation->run();
+            return finishPreparation( *preparation );
+        }
+        // 메시 정점을 읽으므로 에셋 일로 낸다 — 메시를 제자리에서 바꾸는 핫 리로드(`MeshCache`)가 이 묶음을 기다린다. 결정적 실행은 이 자리에서 끝난다.
+        engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().launchLoadJob( "NavMeshPreparation", SW_DELEGATE_LAMBDA( TaskDelegate, [preparation]()
+        {
+            preparation->run();
+        } ) );
+        _listPreparation.push_back( preparation );
+        finishReadyPreparations();
+        return _stateTable.find( agentType );
+    }
+
+    void SceneNavigationSubsystem::finishReadyPreparations()
+    {
+        size_t finishedCount = 0;
+        while ( finishedCount < _listPreparation.size() && _listPreparation[finishedCount]->_bDone.load( std::memory_order_acquire ) )
+        {
+            (void)finishPreparation( *_listPreparation[finishedCount] ); // 실패는 종류를 실패로 두었다
+            ++finishedCount;
+        }
+        _listPreparation.erase( _listPreparation.begin(), _listPreparation.begin() + static_cast<ptrdiff_t>( finishedCount ) );
+    }
+
+    NavMeshState* SceneNavigationSubsystem::finishPreparation( MeshPreparation& preparation )
+    {
+        if ( preparation._bFailed )
+        {
+            _listFailedAgentType.push_back( preparation._agentType._name );
             return nullptr;
         }
-        const NavMeshBakeStats& stats = tileBaker.getStats();
-        if ( cooked == CookedInstall::Installed )
-        {
-            // 쿠킹본에는 장애물이 없다 — 장애물 자리의 타일만 다시 베이크한다.
-            for ( const NavConvexVolume& volume : *pListVolume )
-            {
-                tileBaker.addTilesOverlapping( volume.computeBounds() );
-            }
-            SW_LOG_INFO_ID( "SceneNavigationSubsystem.NavmeshLoadedCookedFile", "Navmesh '%#' loaded from the cooked file: %# tiles, %# polygons, %# ms", pType->_name.c_str(), stats._filledTileCount, stats._polygonCount,
-                            stats._milliseconds );
-        }
-        else
-        {
-            if ( pGeometry->isEmpty() )
-                SW_LOG_WARNING_ID( "SceneNavigationSubsystem.NavmeshNoGeometryBake", "Navmesh '%#' has no geometry to bake (no visible static meshes or static bodies)", pType->_name.c_str() );
-            const AABB bounds = NavGeometryCollector::computeBakeBounds( pSurface, *pGeometry );
-            if ( pState->initializeGrid( *pType, _settings, bounds ) == false )
-            {
-                _listFailedAgentType.push_back( pType->_name );
-                return nullptr;
-            }
-            // 앞선 실행이 같은 입력 · 같은 굽기 코드로 구운 타일이 DDC 에 있으면 끼운다. 다시 굽기(`_bIgnoreCooked`)는 남긴 것도 읽지 않는다.
-            const DerivedDataCache* const pBakeCache = _sourcePath.empty() ? nullptr : SceneNavigationSubsystemInternal::findBakeCache();
-            NavMeshAssetEntry             bakedEntry;
-            bool                          bFoundBaked = false;
-            if ( pBakeCache != nullptr )
-            {
-                SW_PROFILE_SCOPE( "Nav.bakeCache" );
-                bakedEntry._agentType    = pType->_name;
-                bakedEntry._settingsHash = NavMeshSettings::computeAgentTypeHash( *pType );
-                bakedEntry._inputHash    = SceneNavigationSubsystemInternal::computeBakeInputHash( *pType, *pGeometry, bounds, *pListVolume );
-                bakedEntry._bounds       = bounds;
-                if ( _bIgnoreCooked == false )
-                {
-                    const CacheStatsHandle bakeCacheStats = CacheStats::getOrCreate( "NavMeshBake" );
-                    bFoundBaked                           = NavMeshAsset::tryLoadBakedTiles( *pBakeCache, bakedEntry );
-                    if ( bFoundBaked )
-                        bakeCacheStats.recordHit();
-                    else
-                        bakeCacheStats.recordMiss();
-                }
-            }
-            if ( bFoundBaked && tileBaker.installTiles( bakedEntry._listTile ) )
-            {
-                tileBaker.setGeometry( pGeometry );
-                SW_LOG_INFO_ID( "SceneNavigationSubsystem.NavmeshReusedBakedTiles", "내비메시 '%#' 는 앞서 구운 타일을 끼웠습니다: 타일 %#, 다각형 %#, %# ms", pType->_name.c_str(), stats._filledTileCount,
-                                stats._polygonCount, stats._milliseconds );
-            }
-            else
-            {
-                // 못 구운 타일은 그 자리만 비운다 — 다시 굽기(`NavMeshState::TileBaker::applyFinished`)와 같은 정책이고 언리얼 · Recast 도 타일 하나의 실패로 내비메시를 버리지 않는다.
-                // 몇 타일이 졌는지는 `NavMeshAsset::bakeAllTiles` 가 남기고 통계(`_failedTileCount`)에 든다. 쿠킹은 구멍 난 내비를 쓰지 않는다(`tryMakeCookedEntry`). 진 타일이 있으면 남기지 않아 다음에 다시 굽는다.
-                bakedEntry._listTile.clear();
-                const bool bAllBaked = tileBaker.bakeAllTiles( pGeometry, pBakeCache != nullptr ? &bakedEntry._listTile : nullptr );
-                const bool bCanStore = bAllBaked && pBakeCache != nullptr;
-                if ( bCanStore && NavMeshAsset::storeBakedTiles( *pBakeCache, std::move( bakedEntry ) ) == false )
-                    SW_LOG_WARNING_ID( "SceneNavigationSubsystem.BakedTilesNotStored", "내비메시 '%#' 의 구운 타일을 DDC 에 남기지 못했습니다 - 다음 실행이 다시 굽습니다", pType->_name.c_str() );
-                // 빈 타일(삼각형 · 걸을 곳이 없어 바이트가 빈 것)은 실패가 아니다. 전체 수만 적으면 빈 타일이 진 타일로 읽힌다.
-                const uint32 emptyCount = stats._tileCount - stats._filledTileCount - stats._failedTileCount;
-                SW_LOG_INFO_ID( "SceneNavigationSubsystem.NavmeshBakedTilesPolygons", "Navmesh '%#' baked: %# tiles (%# with polygons, %# empty, %# failed), %# polygons, %# triangles in, %# ms", pType->_name.c_str(),
-                                stats._tileCount, stats._filledTileCount, emptyCount, stats._failedTileCount, stats._polygonCount, pGeometry->getTriangleCount(), stats._milliseconds );
-            }
-        }
+        unique_ptr<NavMeshState> pState = std::move( preparation._pState );
+        if ( preparation._bOtherInput )
+            pState->warnGeometryOutside( *preparation._pGeometry );
+        NavQueryFilter filter = pState->getFilter();
+        applyAreaCostOverrides( pState->getAgentType(), filter );
+        pState->setFilter( filter );
         // 캐시 방식 — 지금 뚫고 있는 장애물을 캐시에 넣는다(쿠킹본 · 런타임 베이크 모두 장애물 없는 층이다). 다음 갱신이 닿은 타일을 층에서 짓는다.
         for ( const NavMeshObstacleComponent* pObstacle : _pManager->getComponentRegistry().getAll<NavMeshObstacleComponent>() )
         {
@@ -748,9 +859,8 @@ namespace sw
         for ( const NavMeshLinkComponent* pLink : _pManager->getComponentRegistry().getAll<NavMeshLinkComponent>() )
         {
             if ( pLink->_bLinkEnabled == false )
-                navMesh.setOffMeshLinkEnabled( pLink->computeCurrentLinkID(), false );
+                pState->getNavMesh().setOffMeshLinkEnabled( pLink->computeCurrentLinkID(), false );
         }
-        pState->setCrowd( navMesh.createCrowd( pType->_maxCrowdAgentCount, MathUtil::max( 1.0f, pType->_radius * 2.0f ) ) );
         return &_stateTable.add( std::move( pState ) );
     }
 
@@ -910,7 +1020,8 @@ namespace sw
     {
         const ComponentRegistry& registry  = _pManager->getComponentRegistry();
         const bool               bAnything = registry.getAll<NavMeshAgentComponent>().empty() == false || registry.getAll<NavMeshObstacleComponent>().empty() == false ||
-                                             registry.getAll<NavMeshSurfaceComponent>().empty() == false || registry.getAll<NavMeshLinkComponent>().empty() == false || _stateTable.getStates().empty() == false;
+                                             registry.getAll<NavMeshSurfaceComponent>().empty() == false || registry.getAll<NavMeshLinkComponent>().empty() == false || _stateTable.getStates().empty() == false ||
+                                             _listPreparation.empty() == false;
         _waitingMeshCount                  = 0; // 이번 갱신에 미룬 마련만 센다(사라진 표면 · 에이전트의 옛 기다림이 남지 않게)
         SW_PROFILE_SCOPE( "GT.Navigation.tick" );
         // ⓪ 지난 프레임에 넘긴 경로 질의를 수확한다 — 내비메시가 없어도 돈다(요청자는 `Failed` 결과를 받아야 기다림이 끝난다).
@@ -920,6 +1031,7 @@ namespace sw
             launchPathRequests();
             return;
         }
+        finishReadyPreparations(); // 도는 동안 바뀐 입력은 바로 아래부터의 갱신이 반영한다
         // 이미 마련한 내비메시의 입력을 오르내린 것(데이터 레이어 묶음 · 하위 레벨 · 셀)에 맞춘다. 아래에서 새로 마련하는 것은 지금 기하로 서므로 그 앞에 둔다.
         refreshSceneContentGeometry();
         // 플레이 중이면 표면이 맡은 종류를 마련한다(처음 쓸 때 — 쿠킹본이 맞으면 읽고 아니면 베이크한다).
@@ -940,7 +1052,7 @@ namespace sw
         {
             // 키를 뜨거나 입힌 뒤에는 재베이크 줄과 장애물 캐시 줄을 그 자리에서 비운다(`_bFinishTileJobs`). 메시를 읽느라 마련이 밀렸거나 영역이 남았으면 표시를 두고 다음 갱신이 다시 비운다.
             finishTileJobs( access, NavPendingMeshPolicy::Defer );
-            _bFinishTileJobs = _waitingMeshCount > 0 || _dirtyAreas.getPendingCount() > 0 ? SW_TRUE : SW_FALSE;
+            _bFinishTileJobs = getWaitingMeshCount() > 0 || _dirtyAreas.getPendingCount() > 0 ? SW_TRUE : SW_FALSE;
         }
         else
         {
@@ -998,6 +1110,8 @@ namespace sw
 
     void SceneNavigationSubsystem::processDirtyAreas( NavPendingMeshPolicy arrival )
     {
+        if ( _listPreparation.empty() == false )
+            return; // 마련 중인 내비메시도 받아야 할 영역이다(`_listPreparation`)
         const DirtyAreaSet::Batch               batch           = _dirtyAreas.take();
         const vector<unique_ptr<NavMeshState>>& listState       = _stateTable.getStates();
         const bool                              bNothingChanged = batch._listArea.empty() && batch._listObstacleArea.empty() && batch._bObstacleVolumeDirty == false;
@@ -1053,6 +1167,8 @@ namespace sw
 
     void SceneNavigationSubsystem::refreshSceneContentGeometry()
     {
+        if ( _listPreparation.empty() == false )
+            return; // 마련 중인 내비메시도 받아야 할 변경이다(`_listPreparation`)
         // 셋 다 줄지 않는 번호라 합이 같으면 셋 다 그대로다.
         const uint64 contentSerial = _pManager->getSubsystem<SceneDataLayerSubsystem>().getGroupSerial() + _pManager->getSubsystem<SceneSubLevelSubsystem>().getContentSerial() +
                                      _pManager->getSubsystem<SceneStreamingSubsystem>().getChangeSerial();
@@ -1078,7 +1194,8 @@ namespace sw
 
     void SceneNavigationSubsystem::updateTileStreaming( const NavMeshWriteAccess& access )
     {
-        if ( _pManager == nullptr )
+        const bool bPreparing = _listPreparation.empty() == false; // 마련 중인 내비메시도 받아야 할 변경이다(`_listPreparation`)
+        if ( _pManager == nullptr || bPreparing )
             return;
         const SceneStreamingSubsystem& streaming = _pManager->getSubsystem<SceneStreamingSubsystem>();
         if ( streaming.getHostGrid().isStreaming() == false )
@@ -1125,6 +1242,11 @@ namespace sw
     void SceneNavigationSubsystem::flushTileBakes()
     {
         const NavMeshWriteAccess access = completeNavMeshReads();
+        while ( _listPreparation.empty() == false )
+        {
+            const hashed_string agentType = _listPreparation.front()->_agentType._name;
+            (void)ensureState( agentType, NavPendingMeshPolicy::Wait ); // 그 종류의 마련을 목록에서 뺀다
+        }
         updateObstacles();
         finishTileJobs( access, NavPendingMeshPolicy::Wait ); // 그 자리에서 끝내는 길이다(테스트 · 쿠킹). 메시를 기다려 영역도 남지 않는다
     }
@@ -1201,9 +1323,12 @@ namespace sw
             // 에이전트 종류를 바꿨다(코드 · 인스펙터) — 옛 군중에서 빼고 새 종류의 군중에 넣는다.
             if ( agent._pNavMeshState != nullptr && _stateTable.find( agent._agentType ) != agent._pNavMeshState )
                 releaseAgent( &agent );
-            NavMeshState* pState = agent._pNavMeshState != nullptr ? agent._pNavMeshState : ensureState( agent._agentType, NavPendingMeshPolicy::Defer );
-            // 기하의 메시를 아직 읽는 중이라 마련을 미뤘다 — 실패로 두지 않고 다음 갱신에 다시 마련한다(목적지는 그대로 기다린다).
-            if ( pState == nullptr && _waitingMeshCount > 0 )
+            NavMeshState* pState = agent._pNavMeshState != nullptr ? agent._pNavMeshState : _stateTable.find( agent._agentType );
+            // 기다리는 마련이 있으면 묻지 않는다 — 에이전트마다 물으면 그 수만큼 기하를 다시 모은다.
+            if ( pState == nullptr && getWaitingMeshCount() == 0 )
+                pState = ensureState( agent._agentType, NavPendingMeshPolicy::Defer );
+            // 마련을 미뤘다(메시를 읽는 중 · 워커가 마련하는 중) — 실패로 두지 않고 다음 갱신에 다시 본다(목적지는 그대로 기다린다).
+            if ( pState == nullptr && getWaitingMeshCount() > 0 )
                 continue;
             if ( pState == nullptr || pState->findCrowd() == nullptr )
             {

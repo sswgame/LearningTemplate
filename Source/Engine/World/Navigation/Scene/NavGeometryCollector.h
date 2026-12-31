@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Math/AABB.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
@@ -15,6 +16,7 @@
 namespace sw
 {
     struct NavMeshSettings;
+    struct WorldOrigin;
     class SceneIterationKey;
 
     class GameObjectManager;
@@ -40,12 +42,15 @@ namespace sw
          * @details 오브젝트의 컴포넌트가 기하를 대신 내면(`INavGeometrySource`) 그것만 씁니다. 여럿이면 컴포넌트 차례의 첫 소스입니다.
          *          메시 컴포넌트의 메시를 아직 읽는 중이면 @p arrival 이 정한다 — `Wait` 는 그 자리에서 읽고, `Defer` 는 넣지 않고 센다(기하가 덜 모였다).
          *          읽지 못한 메시(로드 실패)는 두 방식 모두 넣지 않는다 — 그리지 않는 메시는 걷는 면도 아니다.
+         *          정점을 옮기는 일은 여기서 하지 않고 줄에 세운다 — 부르는 쪽이 기하를 쓰기 전에 `NavMeshGeometry::resolveQueuedMeshes` 를 부른다(워커에서 불러도 된다).
          * @return `Defer` 에서 아직 읽는 중이라 넣지 못한 메시 수입니다. 0 이 아니면 기하가 덜 모였으므로 부르는 쪽이 쓰지 않고 다음 갱신에 다시 모은다. `Wait` 는 늘 0 입니다.
          */
         [[nodiscard]] static uint32 collectGeometry( const SceneIterationKey& key, GameObjectManager& manager, const NavMeshSurfaceComponent* pSurface, const NavMeshSettings& settings,
                                                      NavPendingMeshPolicy arrival, NavMeshGeometry& outGeometry );
-        /** @brief 베이크 경계 — 표면의 상자(있으면)와 기하 경계의 겹침입니다. */
-        static AABB computeBakeBounds( const NavMeshSurfaceComponent* pSurface, const NavMeshGeometry& geometry );
+        /** @brief 표면의 경계 상자(절대 자리)입니다. 표면이 없거나 상자를 정하지 않았으면 빈 값입니다. 표면을 읽으므로 게임 스레드에서만 부릅니다. */
+        static optional<AABB> findSurfaceBounds( const NavMeshSurfaceComponent* pSurface, const WorldOrigin& origin );
+        /** @brief 베이크 경계 — 표면의 상자 @p surfaceBounds(`findSurfaceBounds`, 있으면)와 기하 경계의 겹침입니다. 아무 스레드에서 불러도 됩니다. */
+        static AABB computeBakeBounds( const optional<AABB>& surfaceBounds, const NavMeshGeometry& geometry );
 
     private:
         /** @brief 기하 경계를 표면 상자로 자릅니다. 둘이 겹치지 않으면 표면 상자입니다. */

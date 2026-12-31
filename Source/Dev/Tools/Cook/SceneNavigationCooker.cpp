@@ -69,7 +69,7 @@ namespace sw
                     }
                     outAsset.setEntry( std::move( entry ) );
                 }
-                // 처음 꺼진 데이터 레이어에만 표면이 있는 종류는 위에서 굽지 않아 쿠킹본에 항목이 없다. 쿠킹 실행은 런타임에 굽지 않으므로(`SceneNavigationSubsystem::installCooked`) 그 레이어를 켜도
+                // 처음 꺼진 데이터 레이어에만 표면이 있는 종류는 위에서 굽지 않아 쿠킹본에 항목이 없다. 쿠킹 실행은 런타임에 굽지 않으므로(`SceneNavigationSubsystem::MeshPreparation`) 그 레이어를 켜도
                 // 그 종류의 내비가 없고 다시 쿠킹해도 같다. 배포본에서 처음 드러나지 않게 쿠킹을 지게 한다. 처음 꺼진 레이어가 없는 씬은 한 번 더 짓지 않는다.
                 if ( VectorUtil::containsBy<&SceneDataLayerDef::_bInitiallyActive>( document._sceneSettings._listDataLayer, false ) == false )
                     return bAll;

@@ -1039,7 +1039,7 @@ namespace sw
 
     void NavMeshState::warnGeometryOutside( const NavMeshGeometry& geometry ) const
     {
-        const AABB wanted   = NavGeometryCollector::computeBakeBounds( _pSurface, geometry );
+        const AABB wanted   = NavGeometryCollector::computeBakeBounds( NavGeometryCollector::findSurfaceBounds( _pSurface, geometry.getWorldOrigin() ), geometry );
         const bool bInsideX = _bounds._min._x <= wanted._min._x && wanted._max._x <= _bounds._max._x;
         const bool bInsideZ = _bounds._min._z <= wanted._min._z && wanted._max._z <= _bounds._max._z;
         const bool bInside  = geometry.isEmpty() || ( bInsideX && bInsideZ );

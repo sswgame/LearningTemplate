@@ -189,13 +189,18 @@ namespace sw
         return clipped.isValid() ? clipped : surfaceBox;
     }
 
-    AABB NavGeometryCollector::computeBakeBounds( const NavMeshSurfaceComponent* pSurface, const NavMeshGeometry& geometry )
+    optional<AABB> NavGeometryCollector::findSurfaceBounds( const NavMeshSurfaceComponent* pSurface, const WorldOrigin& origin )
     {
-        AABB bounds = NavMeshAsset::computeBakeBounds( geometry );
         AABB surfaceBox{};
-        if ( NavGeometryCollectorInternal::tryGetSurfaceBox( pSurface, surfaceBox ) )
-            bounds = clipToSurfaceBox( bounds, geometry.getWorldOrigin().toAbsolute( surfaceBox ) ); // 기하는 절대, 표면 상자는 로컬 월드 자리다
-        return bounds;
+        if ( NavGeometryCollectorInternal::tryGetSurfaceBox( pSurface, surfaceBox ) == false )
+            return nullopt;
+        return origin.toAbsolute( surfaceBox ); // 기하는 절대, 표면 상자는 로컬 월드 자리다
+    }
+
+    AABB NavGeometryCollector::computeBakeBounds( const optional<AABB>& surfaceBounds, const NavMeshGeometry& geometry )
+    {
+        const AABB bounds = NavMeshAsset::computeBakeBounds( geometry );
+        return surfaceBounds.has_value() ? clipToSurfaceBox( bounds, *surfaceBounds ) : bounds;
     }
 
     uint32 NavGeometryCollector::collectGeometry( const SceneIterationKey& key, GameObjectManager& manager, const NavMeshSurfaceComponent* pSurface, const NavMeshSettings& settings,
@@ -296,6 +301,12 @@ namespace sw
                         if ( mesh == nullptr )
                             return; // 파일을 다시 읽지 못했다(캐시가 알렸다)
                     }
+                    if ( mesh->isDynamic() == false )
+                    {
+                        outGeometry.queueMesh( std::move( mesh ), pMeshComponent->getWorldMatrix(), result._area, pObject->getName() );
+                        return;
+                    }
+                    // 정점을 갈아 끼우는 메시의 지금 모양은 게임 스레드만 읽는다(`Mesh::CPUView::getCurrentVertices`).
                     const bool bAdded = outGeometry.addTriangles( mesh->getCPUView().getCurrentVertices(), mesh->getIndices().data(), mesh->getIndexCount(), pMeshComponent->getWorldMatrix(), result._area );
                     if ( bAdded == false )
                         NavMeshGeometry::reportLeftOut( pObject->getName().view(), "render mesh" );

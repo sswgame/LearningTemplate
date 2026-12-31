@@ -9,6 +9,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/Cook/CookRecord.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 #include "Engine/World/Navigation/INavMesh.h"
 #include "Engine/World/Navigation/NavMeshAsset.h"
@@ -580,6 +581,63 @@ SW_TEST_CASE( NavMeshAssetTest, MeshVertexRangeReadsPositionsAndRejectsShortInpu
     SW_EXPECT_NEAR( 3.0f, geometry.getVertices()[2]._z, 0.0f );
     SW_EXPECT_NEAR( -2.0f, geometry.getVertices()[4]._x, 0.0f );
     SW_EXPECT_EQUAL( 2u, geometry.getTriangleCount() );
+}
+
+/**
+ * @brief [NavMeshAssetTest] 줄에 세워 병렬로 푼 메시들(`queueMesh` · `resolveQueuedMeshes`)은 같은 차례로 하나씩 더한 것과 입력 해시 · 경계까지 같고, 깨진 메시는 그것만 빠진다
+ * @details 앞 회는 모두 멀쩡하고, 뒤 회는 가운데 메시의 월드 자리가 NaN 이다. 변이: 거절된 메시를 되돌리지 않으면 뒤 회의 정점 수 · 해시가 다르다.
+ */
+SW_TEST_CASE( NavMeshAssetTest, QueuedMeshesResolveToTheSameInputAsDirectAdds )
+{
+    SW_EXPECT_LOG( "NavMeshGeometry.NonFiniteInput" );
+    SW_EXPECT_LOG( "NavMeshGeometry.InputLeftOut" );
+    constexpr uint32 kMeshCount   = 9;
+    constexpr uint32 kBrokenIndex = 4;
+    for ( const bool bBroken : { false, true } )
+    {
+        NavMeshGeometry direct;
+        NavMeshGeometry queued;
+        for ( NavMeshGeometry* pGeometry : { &direct, &queued } )
+        {
+            pGeometry->setWorldOrigin( WorldOrigin{ double3{ 100.0, 0.0, -200.0 } } );
+            SW_REQUIRE_TRUE( pGeometry->addBox( float3{ 1.0f, 1.0f, 1.0f }, float4x4{}, 0 ) );
+        }
+        for ( uint32 meshIndex = 0; meshIndex < kMeshCount; ++meshIndex )
+        {
+            // 메시마다 정점 · 삼각형 수가 다르다(부채꼴 삼각형).
+            vector<MeshVertex> listVertex;
+            vector<uint32>     listIndex;
+            for ( uint32 pointIndex = 0; pointIndex < meshIndex + 3; ++pointIndex )
+            {
+                const float32 offset = static_cast<float32>( pointIndex );
+                listVertex.push_back( MeshVertex::make( float3{ offset, 0.25f * offset, offset * offset }, float3{ 0.0f, 1.0f, 0.0f }, float2{} ) );
+                if ( pointIndex < 2 )
+                    continue;
+                listIndex.push_back( 0 );
+                listIndex.push_back( pointIndex );
+                listIndex.push_back( pointIndex - 1 );
+            }
+            const bool     bBrokenMesh = bBroken && meshIndex == kBrokenIndex;
+            const float32  distance    = bBrokenMesh ? std::numeric_limits<float32>::quiet_NaN() : static_cast<float32>( meshIndex ) * 10.0f;
+            const float4x4 world       = float4x4::makeTranslation( float3{ distance, 0.0f, 1.0f } );
+            const uint8    area        = static_cast<uint8>( meshIndex );
+            if ( bBrokenMesh == false )
+                SW_REQUIRE_TRUE( direct.addTriangles( listVertex, listIndex.data(), static_cast<uint32>( listIndex.size() ), world, area ) );
+            shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+            SW_REQUIRE_TRUE( mesh->setGeometry( std::move( listVertex ), std::move( listIndex ) ) );
+            queued.queueMesh( std::move( mesh ), world, area, hashed_string{ "NavMeshAssetTestQueuedMesh" } );
+        }
+        queued.resolveQueuedMeshes();
+
+        SW_EXPECT_EQUAL( direct.getVertices().size(), queued.getVertices().size() );
+        SW_EXPECT_EQUAL( direct.getTriangleCount(), queued.getTriangleCount() );
+        SW_EXPECT_EQUAL( direct.computeHash(), queued.computeHash() );
+        SW_EXPECT_NEAR( direct.getBounds()._min._x, queued.getBounds()._min._x, 0.0f );
+        SW_EXPECT_NEAR( direct.getBounds()._max._x, queued.getBounds()._max._x, 0.0f );
+        SW_EXPECT_NEAR( direct.getBounds()._max._z, queued.getBounds()._max._z, 0.0f );
+        queued.resolveQueuedMeshes(); // 줄이 비었다 — 두 번 더하지 않는다
+        SW_EXPECT_EQUAL( direct.getTriangleCount(), queued.getTriangleCount() );
+    }
 }
 
 SW_TEST_FILE_END()
