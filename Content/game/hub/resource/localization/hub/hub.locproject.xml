@@ -15,6 +15,7 @@
 	<assetRoots>
 		<item>game</item> <!-- 허브와 미니게임의 UI · 시퀀스 · 데이터가 모두 이 표를 쓴다 -->
 		<item>common/definitions</item> <!-- 아이템 이름(*.items.xml)은 캐릭터 키트와 함께 common 에 있다 -->
+		<item>dev/game</item> <!-- 개발 전용 데이터의 화면 글도 모은다. 원문은 영어고 한국어는 번역 표다 -->
 	</assetRoots>
 	<assetRules>
 		<rule files=".items.xml" attribute="name" type="Text" context="Item name">
@@ -357,6 +358,11 @@
 		<rule files=".western.xml" attribute="styleCategories" type="NotText">
 			<elements>
 				<item>Store</item>
+			</elements>
+		</rule>
+		<rule files=".shops.xml" attribute="requires" type="NotText">
+			<elements>
+				<item>Discount</item>
 			</elements>
 		</rule>
 	</assetRules>
