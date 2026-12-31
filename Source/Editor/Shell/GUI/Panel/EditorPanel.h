@@ -16,6 +16,7 @@
 namespace sw
 {
     class CommandStack;
+    class FrameTimeBudget;
 } // namespace sw
 
 namespace sw::editor
@@ -109,8 +110,12 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief 패널 제목을 반환합니다. */
         virtual const utf8* getPanelTitle() const = 0;
-        /** @brief 패널 크롬을 열고 drawContent() 를 호출합니다. */
-        void draw();
+        /**
+         * @brief 패널 크롬을 열고 drawContent() 를 호출합니다.
+         * @param pRefreshBudget 조용한 프레임(`EditorPanelIdleCounter::canKeepContent`)에만 받는 이 패널의 창 예산입니다(`EditorRefreshBudget::refillOnce`). 다 찼으면 급하지 않은 패널(`canDeferRefresh`)은
+         *        지난 그림을 그대로 낸다. nullptr 이면 이번 프레임은 반드시 다시 그린다.
+         */
+        void draw( FrameTimeBudget* pRefreshBudget );
         /** @brief 패널을 종료할 때 리소스를 정리합니다. */
         virtual void shutdown() {}
         /** @brief 기본 배치에서 붙을 영역입니다. 기본은 떠 있는 창입니다. */
@@ -236,6 +241,11 @@ namespace sw::editor
 
         /** @brief 패널 본문을 그립니다. Begin 과 End 는 draw() 가 처리합니다. */
         virtual void drawContent() = 0;
+        /**
+         * @brief 조용한 동안 `drawContent` 를 매 프레임 부르지 않고 창(`EditorRefreshBudget`, 초당 10 번)마다 한 번만 불러도 되면 true 입니다.
+         * @details 값을 보여 주기만 하는 패널이 켠다. `drawContent` 에서 프레임마다 할 일(뷰 요청 · 표본 모으기 · 플레이 전이 반응)이 있는 패널은 켜지 않는다.
+         */
+        virtual bool canDeferRefresh() const { return false; }
         /**
          * @brief 패널 전체가 빈 상태일 때의 안내입니다 — 이 패널의 아이콘(패널 표 `editor.panels.xml` 의 `_icon`)을 크게 두고 그 아래에 왜 비었고 다음에 무엇을 할지 한 문장(@p pText)을 놓는다.
          * @details 남은 영역이 좁으면 글만 그린다(`EditorWidgets::drawEmptyState`). 목록 · 절 안의 한 줄 안내는 `EditorWidgets::drawEmptyHint` 를 그대로 쓰고,

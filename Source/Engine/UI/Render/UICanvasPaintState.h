@@ -26,7 +26,7 @@ namespace sw
 
     /**
      * @class UICanvasOutput
-     * @brief 그리기 목록 하나의 공유 출력입니다 — 칠하는 중인 목록, 낸 불변 목록, 그 전 목록(저장소 재사용), 내용 번호를 듭니다.
+     * @brief 그리기 목록 하나의 공유 출력입니다 — 잇는 중인 목록, 낸 불변 목록, 그 전 목록(저장소 재사용), 내용 번호를 듭니다.
      * @details 화면 UI 목록과 오프스크린 화면 목록(`UIOffscreenScreensSubsystem`)이 같은 모양으로 쓴다. 렌더 스레드가 지난 목록을 들고 있을 수 있어 제자리에 쓰지 않는다.
      */
     class SW_API UICanvasOutput
@@ -34,12 +34,13 @@ namespace sw
     public:
         UICanvasOutput();
 
-        /** @brief 칠하는 중인 목록을 비워 대상 크기 @p targetSize 로 돌려줍니다. */
-        CanvasDrawList& beginPaint( const float2& targetSize );
-        /** @brief 칠한 목록이 낸 목록과 다를 때만 새 공유 목록으로 내고(맞바꾼다) 내용 번호를 올립니다. */
-        void endPaint();
         /**
-         * @brief 트리 하나를 칠해 @p targetSize 크기의 목록으로 냅니다(`beginPaint` · `UIPaintPass::paint` · `endPaint`). 칠하기 배율은 @p context 의 것입니다.
+         * @brief @p scratch 에 모인 위젯 캐시(`UIPaintScratch::_listSource`)를 한 번에 이어 대상 크기 @p targetSize 의 목록을 만들고 모은 줄을 비웁니다.
+         *        낸 목록과 다를 때만 새 공유 목록으로 내고(맞바꾼다) 내용 번호를 올립니다.
+         */
+        void publish( UIPaintScratch& scratch, const float2& targetSize );
+        /**
+         * @brief 트리 하나를 칠해 @p targetSize 크기의 목록으로 냅니다(`UIPaintPass::paintSources` · `publish`). 칠하기 배율은 @p context 의 것입니다.
          * @details 방금 다시 잰 위젯이 없고(@p measuredCount 0) 트리가 지난 출력을 그대로 낼 수 있으면 이어 붙이기와 같은 내용 비교를 건너뛴다. 그때 낸 목록은 지난 것 그대로다.
          */
         void paintTree( WidgetTree& tree, uint32 measuredCount, const UIPaintContext& context, const float2& targetSize );
@@ -53,13 +54,13 @@ namespace sw
     private:
         shared_ptr<const CanvasDrawList> _pCanvas;      ///< 낸 목록입니다(늘 있다. 패킷이 함께 쥔다).
         shared_ptr<CanvasDrawList>       _pCanvasSpare; ///< 그 전 목록입니다. 아무도 쥐지 않으면 다음 바뀐 목록의 저장소로 다시 쓴다.
-        CanvasDrawList                   _scratch;      ///< 칠하는 중인 목록입니다(같은 내용이면 버립니다).
+        CanvasDrawList                   _scratch;      ///< 잇는 중인 목록입니다(같은 내용이면 버립니다). 비우지 않고 덮어써 사각형 칸을 다시 초기화하지 않는다.
         uint64                           _revision;     ///< `_pCanvas` 내용의 번호입니다.
     };
 
     /**
      * @class UICanvasPaintState
-     * @brief 이번 프레임 그리기 목록(`_canvas`)과 칠하는 중인 목록, 내용 번호, 지난 그리기의 트리 순서 · 숨긴 레이어를 듭니다.
+     * @brief 이번 프레임 그리기 목록(`_canvas`)과 내용 번호, 지난 그리기의 트리 순서 · 숨긴 레이어를 듭니다.
      * @details 화면 스택 칠하기(`paintScreens`)도 맡는다. "지난 목록을 그대로 쓸 수 있는가" 의 판정 순서(프레임 조건 → 트리마다 `isPaintedTree` →
      *          `UIPaintPass::canReuseOutput`)는 `paintScreens` 본문이 기준이다.
      *          태스크로 띄운 그리기(`launchPaint`)는 이 클래스가 쥔다. 결과를 읽는 접근자는 스스로 기다린다 — 부르는 쪽이 순서를 기억하지 않는다.
@@ -134,19 +135,18 @@ namespace sw
         FUNCTION( TestCallable )
         void markLastCanvasReused() { _deferredGlyphCount = 0; }
         /**
-         * @brief 새로 칠할 준비를 합니다. 지난 트리 순서를 비우고(부르는 쪽이 `addPaintedTree` 로 채운다) 재사용 조건과 숨긴 레이어를 기록한 뒤,
-         *        칠하는 중인 목록을 비워 대상 크기 @p targetSize 로 돌려줍니다.
+         * @brief 새로 칠할 준비를 합니다. 지난 트리 순서를 비우고(부르는 쪽이 `addPaintedTree` 로 채운다) 재사용 조건과 숨긴 레이어를 기록합니다.
          */
         FUNCTION( TestCallable )
-        CanvasDrawList& beginPaint( bool bReusableFrame, UILayerMask hiddenLayers, const float2& targetSize );
+        void beginPaint( bool bReusableFrame, UILayerMask hiddenLayers );
         FUNCTION( TestCallable )
         void addPaintedTree( const WidgetTree& tree ) { _listPaintedTree.push_back( &tree ); }
         /**
-         * @brief 칠하기를 끝냅니다. 칠한 목록이 지난 목록과 내용이 다를 때만 새 공유 목록으로 내고(복사하지 않는다 — 맞바꾼다) 내용 번호를 올립니다.
+         * @brief 칠하기를 끝냅니다. @p scratch 에 모인 위젯 캐시를 이은 목록이 지난 목록과 내용이 다를 때만 새 공유 목록으로 내고(복사하지 않는다 — 맞바꾼다) 내용 번호를 올립니다.
          * @details 렌더 스레드가 지난 목록을 들고 있을 수 있어 제자리에 쓰지 않는다. 아무도 들고 있지 않은 그 전 목록이 있으면 그 저장소를 다시 쓴다.
          */
         FUNCTION( TestCallable )
-        void endPaint( uint32 deferredGlyphCount );
+        void endPaint( UIPaintScratch& scratch, const float2& targetSize, uint32 deferredGlyphCount );
 
     private:
         UICanvasOutput             _canvas;              ///< 화면 UI 의 그리기 목록(사진 캡처가 읽는 출력에 그린다)

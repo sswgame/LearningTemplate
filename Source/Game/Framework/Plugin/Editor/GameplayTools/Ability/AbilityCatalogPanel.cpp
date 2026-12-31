@@ -121,6 +121,8 @@ namespace sw::editor
     protected:
         /** @brief 어빌리티 카탈로그 문서만 받습니다(`AbilityCatalogEditModel::isDocumentPath`). */
         bool canAcceptDocumentPath( string_view assetPath ) const override;
+        /** @brief 읽기를 마친 문서만 미룬다 — 준비 단계는 프레임마다 한 걸음이다. */
+        bool canDeferRefresh() const override { return isDocumentLoaded() && isPreparingContent() == false; }
 
         const CatalogFileSession& getDocumentModel() const override { return _model.getSession(); }
         CatalogFileSession&       editDocumentModel() override { return _model.editSession(); }

@@ -72,6 +72,8 @@ namespace sw::editor
             bool canAcceptDocumentPath( string_view assetPath ) const override;
             /** @brief 파일 목록 훑기를 냅니다(아직 목록이 없을 때만). */
             void onPanelOpened() override;
+            /** @brief 읽기를 마친 문서만 미룬다 — 준비 단계는 프레임마다 한 걸음이다. */
+            bool canDeferRefresh() const override { return isDocumentLoaded() && isPreparingContent() == false; }
 
             const CatalogFileSession& getDocumentModel() const override { return _session; }
             CatalogFileSession&       editDocumentModel() override { return _session; }

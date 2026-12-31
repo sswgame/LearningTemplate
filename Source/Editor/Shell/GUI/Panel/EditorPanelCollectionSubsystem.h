@@ -10,8 +10,10 @@
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Base/EditorExtensionRegistration.h"
+#include "Editor/Base/EditorRefreshBudget.h"
 #include "Editor/Base/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Shell/GUI/Panel/EditorPanel.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorPanelIdleCounter.h"
 
 #include "Engine/Diagnostics/Profiling/ProfileScopeID.h"
 
@@ -140,6 +142,7 @@ namespace sw::editor
             uint64                         _lastDrawNanos{ 0 };      ///< 마지막으로 잰 프레임의 그리기 시간(ns, 모으기 포함 — 감시 값 `Editor.PanelDrawUs`)
             uint64                         _lastGatherNanos{ 0 };    ///< 마지막으로 잰 프레임의 모으기 시간(ns — 감시 값 `Editor.PanelGatherUs`)
             ProfileScopeID                 _profileScopeID{};        ///< 프로파일러 구간 `GT.Editor.panel.<id>`(처음 그릴 때 등록한다)
+            EditorRefreshBudget            _refreshBudget{};         ///< 조용한 동안 내용을 다시 그리는 창 예산(`EditorPanel::draw`)
         };
 
         /** @brief 가장 최근에 그린 미리보기 창의 재생 막대 상태입니다 — 감시 값이 읽는다(창은 RTTI 없이 찾을 수 없다). */
@@ -284,6 +287,7 @@ namespace sw::editor
         unique_ptr<EditorPanelTitleCache>           _pTitleCache;
         unique_ptr<EditorDocumentAutosaveScheduler> _pDocumentAutosave;
         PreviewBarRecord                            _previewBarRecord{};
+        EditorPanelIdleCounter                      _idleCounter{};             ///< 화면이 조용한지 — 급하지 않은 패널이 지난 그림을 내도 되는 프레임을 정한다
         uint32                                      _syncedGeneration;          ///< 마지막으로 맞춘 등록 세대. 맞춘 적이 없으면 kNotSynced 이다
         uint32                                      _panelTimeFrameCount;       ///< 패널 시간을 모은 프레임 수
         uint64                                      _lastPanelsDrawNanos{ 0 };  ///< 마지막으로 잰 프레임의 열린 패널 전체 그리기 시간(ns)

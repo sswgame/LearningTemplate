@@ -34,6 +34,7 @@ namespace sw::editor
 
     protected:
         void drawContent() override;
+        bool canDeferRefresh() const override { return true; }
         void onPanelOpened() override;
 
     private:

@@ -42,6 +42,7 @@ namespace sw::editor
 
     protected:
         void drawContent() override;
+        bool canDeferRefresh() const override { return true; }
 
     private:
         DataLayersViewModel        _viewModel;
