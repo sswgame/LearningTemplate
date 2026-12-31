@@ -15,6 +15,7 @@
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Screen/UIModelScreen.h"
 #include "Engine/UI/Screen/UIScreen.h"
+#include "Engine/UI/Screen/UIScreenDocuments.h"
 #include "Engine/UI/Style/UIStylePass.h"
 #include "Engine/UI/Style/UIStyleResolver.h"
 #include "Engine/UI/Style/UIThemeSubsystem.h"
@@ -522,6 +523,78 @@ SW_TEST_CASE( UIDocumentTest, ScreenIsBuiltOnceForItsTagOverride )
         SW_EXPECT_EQUAL( string( "Narrow" ), pTitle->getText() );
         SW_EXPECT_FALSE( documents.setAssetTagOverride( *screen, tagOverride ) );
         SW_EXPECT_TRUE( screen->getTree().findWidget<TextWidget>( hashed_string( "Title" ) ) == pTitle );
+        UISubsystemTestAccess::shutdown( uiSystem );
+    }
+    InputSubsystemTestAccess::shutdown( input );
+}
+
+/**
+ * @brief [UIDocumentTest] 화면을 조각으로 지으면 조각 하나가 위젯 하나이고 결과는 한 번에 지은 것과 같다. 짓다 버리면 처음부터 다시 짓고, 지을 수 없는 문서와 내려간 UI 는 결과 없이 끝난다
+ * @details 결함: HUD 문서를 한 번에 지어 플레이 시작의 한 프레임에 2 ms 를 넘겼다. 시간은 기계마다 달라 조각 수를 본다. 변이: 한 조각이 트리를 다 만들면 조각 수가 줄어 진다.
+ */
+SW_TEST_CASE( UIDocumentTest, ScreenBuildMakesOneWidgetPerStep )
+{
+    constexpr const utf8*    kPath         = "engine/ui/sliced.ui.xml";
+    constexpr const utf8*    kRecursive    = "engine/ui/self.ui.xml";
+    constexpr uint32         kStepCount    = 5; // 문서 받기, 위젯 셋, 마무리
+    constexpr uint32         kMaxStepCount = 100; // 나아가지 않는 결함이 테스트를 매달지 않게 하는 상한
+    UIDocumentCacheSubsystem cache;
+    UIDocumentCacheSubsystemTestAccess::registerMemoryDocument( cache, kPath, makeDocument( "<BoxPanel _name=\"Root\"><TextWidget _name=\"Title\" _text=\"Hello\"/><TextWidget _name=\"Value\" _text=\"{bind:_health}\"/></BoxPanel>" ) );
+    UIDocumentCacheSubsystemTestAccess::registerMemoryDocument( cache, kRecursive, makeDocument( "<UserWidget _document=\"engine/ui/self.ui.xml\"/>" ) );
+    const auto finish = []( UIScreenBuild& build )
+    {
+        uint32 stepCount = 1;
+        while ( build.step() && stepCount < kMaxStepCount )
+        {
+            ++stepCount;
+        }
+        return stepCount;
+    };
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
+    {
+        UISubsystem uiSystem;
+        SW_REQUIRE_TRUE( UISubsystemTestAccess::initialize( uiSystem, input, nullptr, AssetID{} ) );
+        UIScreenDocuments& documents = uiSystem.getScreenDocuments();
+        const auto         bindCache = [&documents, &cache]()
+        { documents.bind( cache, engine::EngineScopeUtil::getSubsystem<UIWidgetSkinSubsystem>(), engine::EngineScopeUtil::getSubsystem<UIThemeSubsystem>() ); };
+        documents.unbind(); // 엔진 캐시에 테스트 문서를 남기지 않게 제 캐시로 바꾼다
+        bindCache();
+
+        UIScreenBuild build{ documents, kPath, AssetTagSet{} };
+        SW_EXPECT_EQUAL( kStepCount, finish( build ) );
+        optional<UIScreenContent> content = build.takeContent();
+        SW_REQUIRE_TRUE( content.has_value() );
+        SW_EXPECT_EQUAL( size_t{ 1 }, content->_listBinding.size() );
+        const unique_ptr<UIScreen> sliced = documents.createScreen<UIScreen>( std::move( *content ) );
+        const unique_ptr<UIScreen> whole  = documents.createScreen<UIScreen>( kPath );
+        SW_REQUIRE_TRUE( sliced != nullptr && whole != nullptr );
+        for ( const UIScreen* const pScreen : { sliced.get(), whole.get() } )
+        {
+            const TextWidget* const pTitle = pScreen->getTree().findWidget<TextWidget>( hashed_string( "Title" ) );
+            SW_REQUIRE_TRUE( pTitle != nullptr );
+            SW_EXPECT_EQUAL( string( "Hello" ), pTitle->getText() );
+            SW_EXPECT_TRUE( pScreen->getTree().findWidget<TextWidget>( hashed_string( "Value" ) ) != nullptr );
+        }
+
+        UIScreenBuild interrupted{ documents, kPath, AssetTagSet{} };
+        SW_EXPECT_TRUE( interrupted.step() );
+        SW_EXPECT_TRUE( interrupted.step() );
+        documents.restartBuilds(); // 문서가 다시 읽혔거나 위젯 타입의 모듈이 내려간다
+        SW_EXPECT_EQUAL( kStepCount, finish( interrupted ) );
+        SW_EXPECT_TRUE( interrupted.takeContent().has_value() );
+
+        SW_EXPECT_LOG( "UISubsystem.ScreenDocumentCannotBuilt" );
+        UIScreenBuild refused{ documents, kRecursive, AssetTagSet{} };
+        SW_EXPECT_EQUAL( 2u, finish( refused ) );
+        SW_EXPECT_FALSE( refused.takeContent().has_value() );
+
+        UIScreenBuild orphan{ documents, kPath, AssetTagSet{} };
+        SW_EXPECT_TRUE( orphan.step() );
+        documents.unbind(); // UI 가 먼저 내려간다
+        SW_EXPECT_FALSE( orphan.step() );
+        SW_EXPECT_FALSE( orphan.takeContent().has_value() );
+        bindCache();
         UISubsystemTestAccess::shutdown( uiSystem );
     }
     InputSubsystemTestAccess::shutdown( input );

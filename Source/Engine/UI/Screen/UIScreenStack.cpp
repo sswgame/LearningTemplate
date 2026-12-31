@@ -263,6 +263,7 @@ namespace sw
 
     void UIScreenStack::closeScreensOfModule( string_view moduleName )
     {
+        _ui.getScreenDocuments().restartBuilds(); // 짓던 트리에 그 모듈의 위젯이 있을 수 있다 — 소멸자 코드가 있는 지금 지운다
         bool bClosed = false;
         for ( uint32 index = static_cast<uint32>( _listScreen.size() ); index > 0; --index )
         {

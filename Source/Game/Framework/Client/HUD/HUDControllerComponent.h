@@ -8,6 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -22,6 +23,7 @@ namespace sw
 {
     struct UIDocumentAsset;
     class UIScreen;
+    class UIScreenBuild;
     class UISubsystem;
     class Widget;
 
@@ -46,9 +48,14 @@ namespace sw
         explicit HUDControllerComponent( GameObject& owner );
         ~HUDControllerComponent() override;
 
-        /** @brief 엔진의 UI 시스템에 HUD 화면을 엽니다. */
+        /** @brief 엔진의 UI 시스템에 HUD 화면을 짓기 시작합니다. 위젯은 `continueBeginPlay` 가 만든다. */
         void onBeginPlay() override;
-        /** @brief HUD 화면을 닫습니다. */
+        /**
+         * @brief HUD 화면의 위젯을 하나씩 만들고, 다 만들면 화면을 올립니다.
+         * @details HUD 문서 하나를 한 번에 만들면 1.0 ~ 2.7 ms 였다(언리얼도 HUD 위젯은 비동기 로드 뒤 나눠 올린다 — Lyra `UGameFeatureAction_AddWidgets`). 그동안 `findWidget` 은 nullptr 다.
+         */
+        [[nodiscard]] bool continueBeginPlay() override;
+        /** @brief HUD 화면을 닫습니다. 짓던 것은 버립니다. */
         void onEndPlay() override;
 
         /**
@@ -64,13 +71,13 @@ namespace sw
         }
 
     private:
-        /** @brief 묶인 UI 시스템에 화면을 엽니다. 이미 열었거나 문서가 없으면 아무것도 하지 않습니다. */
-        void openScreen();
-        /** @brief 화면을 닫습니다. */
+        /** @brief 묶인 UI 시스템에 화면을 짓기 시작합니다. 이미 열었거나 문서가 없으면 아무것도 하지 않습니다. */
+        void beginScreenBuild();
+        /** @brief 화면을 닫고, 짓던 것이 있으면 버립니다. */
         void closeScreen();
         /** @brief 화면이 떠 있으면 지금 뷰모델을 겁니다. */
         void applyViewModelToScreen();
-        /** @brief 쓸 UI 시스템을 바꿉니다. 이전 UI 시스템의 화면을 닫고 새 쪽에 열며, nullptr 이면 닫기만 합니다. 테스트는 자기 것을 넘깁니다. */
+        /** @brief 쓸 UI 시스템을 바꿉니다. 이전 UI 시스템의 화면을 닫고 새 쪽에 짓기 시작하며, nullptr 이면 닫기만 합니다. */
         void linkUISystem( UISubsystem* pUISystem );
         /** @brief 띄운 HUD 화면을 반환합니다. 없으면 nullptr 입니다. */
         UIScreen* getScreen() const;
@@ -87,8 +94,9 @@ namespace sw
     private:
         UISubsystem* _pUISubsystem; ///< 화면을 연 UI 시스템(없으면 nullptr)
         PROPERTY( NoSave )
-        UIOwnedScreen _screen;
-        UIViewModel*  _pViewModel; ///< HUD 문서의 바인딩 소스. 게임이 소유하고 이 컴포넌트와 화면은 빌려 쓴다
+        UIOwnedScreen             _screen;
+        unique_ptr<UIScreenBuild> _pScreenBuild; ///< 짓는 중인 화면. 다 지으면 `_screen` 으로 넘어간다
+        UIViewModel*              _pViewModel;   ///< HUD 문서의 바인딩 소스. 게임이 소유하고 이 컴포넌트와 화면은 빌려 쓴다
         PROPERTY( NoSave )
         ViewModelWatch _viewModelWatch;
         Subscription   _viewModelSubscription; ///< 뷰모델의 관찰자 등록(뷰모델이 지워지면 `_viewModelWatch` 가 뗀다)

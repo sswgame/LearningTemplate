@@ -183,7 +183,7 @@ namespace sw
     private:
         /** @brief 닫는 중으로 적고 처음이면 `onClosing` 을 부릅니다. `_bClosing` 을 세우는 길은 모두 여기를 지납니다. */
         void markClosing();
-        /** @brief 문서를 지은 결과에서 문서 경로 · 바인딩 식 · 스타일 시트 경로 · 애니메이션을 받습니다. 애니메이션은 등록만 하고, 재생 중이던 것(닫기 포함)과 트윈은 멈춥니다. 트리는 생성자나 `rebuildTree` 가 받는다. */
+        /** @brief 문서를 지은 결과에서 문서 경로 · 변형 태그 · 바인딩 식 · 스타일 시트 경로 · 애니메이션을 받습니다. 애니메이션은 등록만 하고, 재생 중이던 것(닫기 포함)과 트윈은 멈춥니다. 트리는 생성자나 `rebuildTree` 가 받는다. */
         void assignContent( UIScreenContent&& content );
         /** @brief 문서를 다시 지은 결과로 트리를 갈아 끼웁니다. 뷰모델은 그대로 가지고 다음 바인딩 단계가 다시 연결합니다. 화면 서술(`getDesc`)은 바꾸지 않는다 — 스택 순서가 흔들리지 않고, 다음에 열 때 새 서술을 쓴다. */
         void rebuildTree( UIScreenContent&& content );

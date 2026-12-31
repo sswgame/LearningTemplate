@@ -90,7 +90,7 @@ namespace sw
         /**
          * @brief 이 문서에서 위젯 트리를 만듭니다. 조각(`UserWidget`)은 @p cache 에서 찾아 끼우고 그 안의 이름을 `조각.이름` 으로 감쌉니다.
          * @param tagOverride 조각을 찾을 변형의 태그입니다(문서를 읽은 것과 같은 것 — 빈 집합이면 엔진 판, `UIDocumentCacheSubsystem::loadDocument`).
-         * @param outListBinding 문서에서 분리한 바인딩 식을 위젯 번호와 함께 뒤에 붙입니다(실패하면 비웁니다).
+         * @param outListBinding 문서에서 분리한 바인딩 식을 위젯 번호와 함께 뒤에 붙입니다(실패하면 붙이지 않습니다).
          * @param parentDepth 결과를 붙일 패널의 트리 깊이입니다(`Widget::computeTreeDepth`, 트리 루트로 쓰면 0). 그 아래로 조각까지 이은 트리가 `Widget::kTreeLimits` 깊이를 넘으면 거절한다.
          * @return 루트 위젯입니다. 실패하면(모르는 타입, 읽지 못한 값, 조각이 자기를 다시 부르는 경우, 너무 깊은 트리) 그 이유(대상은 `<경로>:<줄>: <까닭>`)입니다.
          */
@@ -101,5 +101,56 @@ namespace sw
          * @details `unique_ptr<Widget>` 의 해제자(`Memory::destroy`)가 가상 소멸자를 부르고 같은 블록을 해제하므로, `make_unique` 로 만든 것과 짝이 맞는다.
          */
         static unique_ptr<Widget> createWidget( const TypeInfo& type );
+    };
+
+    /**
+     * @class UIDocumentBuild
+     * @brief 문서 하나를 위젯 트리로 만드는 일을 위젯 하나씩 나눠 합니다. 한 번에 만드는 `UIDocumentAsset::instantiate` 도 이것을 끝까지 돌린 것입니다.
+     * @details 큰 문서는 위젯마다 만들기 · 속성 읽기가 쌓여 한 번에 만들면 1 ms 를 넘는다. 여러 프레임에 나눌 쪽(`UIScreenBuild`)은 조각마다 예산을 보고 멈춘다.
+     *          만드는 차례는 문서 순서다(부모를 먼저 만들고, 다 만든 자식을 붙인다). 끝나기 전에 지우면 만들던 위젯도 함께 지워진다.
+     *          문서 · 캐시 · 태그는 빌려 쓰므로 이것보다 오래 살아야 한다. 조각 문서는 쓰는 동안 스스로 쥔다.
+     */
+    class SW_API UIDocumentBuild final
+    {
+    public:
+        /** @param parentDepth 결과를 붙일 패널의 트리 깊이입니다(`UIDocumentAsset::instantiate` 와 같다). */
+        UIDocumentBuild( const UIDocumentAsset& document, UIDocumentCacheSubsystem& cache, const AssetTagSet& tagOverride, uint32 parentDepth );
+        ~UIDocumentBuild();
+        UIDocumentBuild( const UIDocumentBuild& )            = delete;
+        UIDocumentBuild& operator=( const UIDocumentBuild& ) = delete;
+
+        /** @brief 위젯 하나를 만듭니다. 끝나지 않은 동안만 부릅니다. 실패하면 그 이유(`UIDocumentAsset::instantiate` 와 같다)이고, 그 뒤로는 부르지 않습니다. */
+        [[nodiscard]] expected<void> step();
+        /** @brief 트리를 다 만들었는지 반환합니다. */
+        bool isFinished() const { return _root != nullptr; }
+        /** @brief 다 만든 트리의 루트를 넘기고, 바인딩 식을 @p outListBinding 뒤에 붙입니다. 끝난 뒤 한 번만 부릅니다. */
+        [[nodiscard]] unique_ptr<Widget> takeRoot( vector<UIBindingDef>& outListBinding );
+
+    private:
+        /** @struct Frame @brief 만들었으나 자식이 남은 위젯 하나입니다(재귀 호출의 스택 프레임 자리). */
+        struct Frame
+        {
+            const UIDocumentAsset*            _pDocument{ nullptr }; ///< 노드가 든 문서
+            shared_ptr<const UIDocumentAsset> _pFragment{};          ///< `UserWidget` 이면 끼울 조각 문서. 자식은 그 루트 하나다
+            unique_ptr<Widget>                _widget{};
+            string                            _childPrefix{}; ///< 자식 이름을 감쌀 접두(조각 밖이면 비어 있다)
+            uint32                            _nodeIndex{ 0 };
+            uint32                            _nextChild{ 0 }; ///< 다음에 만들 자식의 차례
+        };
+
+        /** @brief 노드 @p nodeIndex 의 위젯을 만들어 스택에 올립니다. @p namePrefix 가 있으면(조각 안) 이름을 `접두.이름` 으로 감쌉니다. */
+        [[nodiscard]] expected<void> createNode( const UIDocumentAsset& document, uint32 nodeIndex, const string& namePrefix );
+        /** @brief 자식을 다 만든 위젯을 스택에서 내려 부모에 붙입니다. 마지막 것은 루트가 됩니다. */
+        void attachFinished();
+
+    private:
+        const UIDocumentAsset&    _document;
+        UIDocumentCacheSubsystem& _cache;
+        const AssetTagSet&        _tagOverride; ///< 조각을 찾을 변형의 태그(문서와 같은 것)
+        vector<Frame>             _listFrame;
+        vector<string>            _listFragmentPath; ///< 지금 지나는 조각 연쇄(자기를 다시 부르는지 본다). 0 번은 문서 자신
+        vector<UIBindingDef>      _listBinding;
+        unique_ptr<Widget>        _root;
+        uint32                    _parentDepth;
     };
 } // namespace sw

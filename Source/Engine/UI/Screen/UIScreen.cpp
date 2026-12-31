@@ -99,9 +99,10 @@ namespace sw
 
     void UIScreen::assignContent( UIScreenContent&& content )
     {
-        _documentPath   = std::move( content._documentPath );
-        _listBinding    = std::move( content._listBinding );
-        _listStyleSheet = std::move( content._listStyleSheet );
+        _documentPath     = std::move( content._documentPath );
+        _assetTagOverride = std::move( content._assetTagOverride );
+        _listBinding      = std::move( content._listBinding );
+        _listStyleSheet   = std::move( content._listStyleSheet );
         _bindingManager->markRebind();
         _animationPlayer.stopAll(); // 트윈과 재생 중인 것은 옛 트리의 위젯 번호를 가리킨다
         _animationPlayer.setAnimations( std::move( content._listAnimation ) );
