@@ -9,6 +9,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/World/Character/Fit/BodyShapeSet.h"
@@ -194,23 +195,25 @@ SW_TEST_CASE( AppearanceSelectionTest, RetainedFolderIsCopiedUntilAFileChanges )
 }
 
 /**
- * @brief [AppearanceSelectionTest] 게임이 쓰는 폴더 읽기는 부품의 체형 축 · 소켓 표도 읽어 쥔다 — 첫 조립이 게임 스레드에서 읽지 않는다
+ * @brief [AppearanceSelectionTest] 게임이 쓰는 폴더 읽기는 부품의 체형 축 · 소켓 표와 변형의 스켈레톤도 읽어 쥔다 — 첫 조립이 게임 스레드에서 읽지 않는다
  * @details 음성 대조: 읽어 두지 않으면 아래 `load` 가 캐시에 없어 실패(miss) 수가 오른다.
  */
 SW_TEST_CASE( AppearanceSelectionTest, RetainedFolderLoadHoldsPartTables )
 {
     const test::ScopedScratchDomain domain;
     (void)domain.makeDiskFolder( "appearance" );
-    const string folder    = test::ScopedScratchDomain::makeID( "appearance" ).str();
-    const string shapesID  = test::ScopedScratchDomain::makeID( "appearance/body.bodyshape.xml" ).str();
-    const string socketsID = test::ScopedScratchDomain::makeID( "appearance/body.sockets.xml" ).str();
+    const string folder     = test::ScopedScratchDomain::makeID( "appearance" ).str();
+    const string shapesID   = test::ScopedScratchDomain::makeID( "appearance/body.bodyshape.xml" ).str();
+    const string socketsID  = test::ScopedScratchDomain::makeID( "appearance/body.sockets.xml" ).str();
+    const string skeletonID = test::ScopedScratchDomain::makeID( "appearance/body.skeleton.xml" ).str();
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "appearance/body.bodyshape.xml" ), string_view( R"(<BodyShapeSet><Axis name="Leg.Length" min="-1" max="1" default="0"><Positive><Bone name="leg" scale="1 1.1 1"/></Positive></Axis></BodyShapeSet>)" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "appearance/body.sockets.xml" ), string_view( R"(<SocketSet><Socket name="Grip" translation="0 0 0" type="Attach"/></SocketSet>)" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "appearance/body.skeleton.xml" ), string_view( R"(<Skeleton><_listBone><SkeletonBone _name="root" _parentIndex="-1"><_referencePose _translation="0,0,0" _rotation="0,0,0,1" _scale="1,1,1" /></SkeletonBone></_listBone><_listAttachment /></Skeleton>)" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "appearance/appearance.slots.xml" ), string_view( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)" ) ).has_value() );
     StringBuilder<constant::buffer::kMax1024> visualsXML;
-    visualsXML.appendFormat( R"(<ItemVisualCatalog><ItemVisual id="body_visual"><Part name="Body" type="Skinned" mesh="body.mesh" material="body.material" bodyShapes="%#" sockets="%#"/></ItemVisual></ItemVisualCatalog>)",
-                             shapesID, socketsID );
+    visualsXML.appendFormat( R"(<ItemVisualCatalog><ItemVisual id="body_visual"><Part name="Body" type="Skinned" mesh="body.mesh" material="body.material" bodyShapes="%#" sockets="%#"><Variant name="Slim" skeleton="%#"/></Part></ItemVisual></ItemVisualCatalog>)",
+                             shapesID, socketsID, skeletonID );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "appearance/appearance.itemvisuals.xml" ), string_view( visualsXML.toString() ) ).has_value() );
 
     ItemCatalog        catalog;
@@ -219,13 +222,18 @@ SW_TEST_CASE( AppearanceSelectionTest, RetainedFolderLoadHoldsPartTables )
 
     const CacheStatsCounters* const pShapeStats  = CacheStatsHandleTestAccess::getCounters( CacheStats::getOrCreate( SharedAssetCache<BodyShapeSet>::kAssetTypeName ) );
     const CacheStatsCounters* const pSocketStats = CacheStatsHandleTestAccess::getCounters( CacheStats::getOrCreate( SharedAssetCache<SocketSet>::kAssetTypeName ) );
+    const CacheStatsCounters* const pSkeletonStats = CacheStatsHandleTestAccess::getCounters( CacheStats::getOrCreate( SharedAssetCache<Skeleton>::kAssetTypeName ) );
     SW_REQUIRE_TRUE( pShapeStats != nullptr && pSocketStats != nullptr );
-    const uint64 shapeMissCount  = pShapeStats->getMissCount();
-    const uint64 socketMissCount = pSocketStats->getMissCount();
+    SW_REQUIRE_TRUE( pSkeletonStats != nullptr );
+    const uint64 shapeMissCount    = pShapeStats->getMissCount();
+    const uint64 socketMissCount   = pSocketStats->getMissCount();
+    const uint64 skeletonMissCount = pSkeletonStats->getMissCount();
     SW_EXPECT_TRUE( SharedAssetCache<BodyShapeSet>::load( shapesID ) != nullptr );
     SW_EXPECT_TRUE( SharedAssetCache<SocketSet>::load( socketsID ) != nullptr );
+    SW_EXPECT_TRUE( SharedAssetCache<Skeleton>::load( skeletonID ) != nullptr );
     SW_EXPECT_EQUAL( shapeMissCount, pShapeStats->getMissCount() );
     SW_EXPECT_EQUAL( socketMissCount, pSocketStats->getMissCount() );
+    SW_EXPECT_EQUAL( skeletonMissCount, pSkeletonStats->getMissCount() );
 }
 
 /** @brief [AppearanceSelectionTest] 담기는 모습을 그대로 옮기고, 그것을 펼치면 보고할 것이 없다 */
