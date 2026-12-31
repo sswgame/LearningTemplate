@@ -24,7 +24,7 @@ SW_TEST_CASE( TextureMipLayoutTest, OffsetsMatchWholeFileDecode )
         {                          71, 4,  8}, // BC1_UNORM
         {                          98, 4, 16}, // BC7_UNORM
         {                          28, 1,  4}, // R8G8B8A8_UNORM
-        {DDSFormat::kDXGIASTC4x4Unorm, 4, 16},
+        {DDSFormat::kDXGIFormatASTC4x4Unorm, 4, 16},
     };
     constexpr uint32 kWidth    = 64;
     constexpr uint32 kHeight   = 32;

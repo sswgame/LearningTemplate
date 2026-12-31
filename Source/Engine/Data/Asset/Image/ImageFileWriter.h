@@ -1,6 +1,6 @@
 /**
  * @file ImageFileWriter.h
- * @brief RGBA8 그림을 파일로 씁니다 — DDS(엔진이 텍스처로 다시 읽는다)와 PNG(사람이 본다).
+ * @brief 그림을 파일로 씁니다 — DDS(엔진이 텍스처로 다시 읽는다)와 PNG(사람이 본다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -14,9 +14,9 @@ namespace sw
 {
     /**
      * @struct ImageFileWriter
-     * @brief 빈틈없이 이어진 RGBA8 픽셀(행 = 너비 × 4 바이트, 위 행부터)을 씁니다. 썸네일 · 초상화 베이크가 씁니다.
-     * @details DDS 는 압축하지 않은 `DXGI_FORMAT_R8G8B8A8_UNORM`(DX10 머리말)이라 `DDSLoader` · `Texture2D` 가 그대로 읽습니다. PNG 는 필터 0 의 줄을
-     *          엔진의 zlib 코덱(`CompressionCodecType::Zlib`, 속도 우선 레벨)으로 압축합니다.
+     * @brief 빈틈없이 이어진 픽셀(위 행부터)을 씁니다. DDS 는 `DDSFormat` 표의 형식, PNG 는 RGBA8(행 = 너비 × 4 바이트)입니다.
+     * @details DDS 는 DX10 머리말이라 `DDSLoader` · `Texture2D` 가 그대로 읽습니다. PNG 는 필터 0 의 줄을 엔진의 zlib 코덱(`CompressionCodecType::Zlib`,
+     *          속도 우선 레벨)으로 압축합니다.
      */
     struct SW_API ImageFileWriter
     {

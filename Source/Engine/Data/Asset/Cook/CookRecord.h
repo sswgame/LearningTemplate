@@ -34,6 +34,8 @@ namespace sw
         REFLECT_BODY( DevReflect );
         /** @brief 기록 파일 머리 줄의 앞말입니다. 머리 줄은 `SWCOOKREC <kCookFormat 의 판>` 이다(`makeHeader`). */
         static constexpr string_view kHeaderTag{ "SWCOOKREC" };
+        /** @brief 기록 파일 확장자입니다(출력 표지 `<출력 id>.cookrec`, DDC 의 동작 기록 `<키>.cookrec`). */
+        static constexpr string_view kExtension{ ".cookrec" };
 
         uint64            _key{ 0 };
         uint64            _outputHash{ 0 };
@@ -41,6 +43,8 @@ namespace sw
 
         /** @brief 출력 해시를 이미 구했을 때의 기록 만들기입니다(`CookCache` 가 시간을 재며 한 번만 해시한다 — 바이트를 다시 훑지 않는다). */
         static CookRecord make( const CookJob& job, uint64 outputHash );
+        /** @brief 작업 값 @p desc 와 입력으로 만듭니다. 키는 `CookJob::computeKey( desc, listInput )` 입니다(대상 태그를 더한 값으로 적는 `CookCache` 가 쓴다). */
+        static CookRecord make( const CookJobDesc& desc, const vector<CookInput>& listInput, uint64 outputHash );
 
         /** @brief 기록을 글로 씁니다. */
         [[nodiscard]] bool write( const AbsolutePath& absPath ) const;
@@ -179,7 +183,7 @@ namespace sw
          */
         [[nodiscard]] bool tryGet( uint64 key, string_view keyDescription, vector<uint8>& outBytes ) const;
         /**
-         * @brief `find` 의 파일 꼴입니다 — 본문을 조각으로 흘려 @p outputPath 에 원자적으로 씁니다(부모 폴더를 만든다). 본문 해시가 맞을 때만 바꿔 끼우고 true 입니다.
+         * @brief `tryGet` 의 파일 꼴입니다 — 본문을 조각으로 흘려 @p outputPath 에 원자적으로 씁니다(부모 폴더를 만든다). 본문 해시가 맞을 때만 바꿔 끼우고 true 입니다.
          * @details 출력을 메모리로 들지 않는다(쿠킹 출력 · 큰 팩). 어긋난 항목은 @p outputPath 를 건드리지 않는다.
          */
         [[nodiscard]] bool tryGet( uint64 key, string_view keyDescription, const AbsolutePath& outputPath ) const;
