@@ -206,11 +206,37 @@ namespace sw::editor
         , _type{ type }
         , _pOpenBar{ make_unique<OpenBar>( *this ) }
         , _pDocumentContent{ make_unique<DocumentContent>( *this ) }
+        , _bPreparingContent{ SW_FALSE }
+        , _reserved{ 0 }
     {
         getEditorDocument().linkContent( *_pDocumentContent, loadPolicy == EditorDocumentLoadPolicy::OnOpen );
     }
 
     EditorDocumentPanel::~EditorDocumentPanel() = default;
+
+    void EditorDocumentPanel::drawContent()
+    {
+        _bPreparingContent = prepareContentStep() ? SW_TRUE : SW_FALSE;
+        if ( isPreparingContent() )
+            drawPreparingContent();
+        else
+            drawDocumentContent();
+    }
+
+    bool EditorDocumentPanel::prepareContentStep()
+    {
+        const bool bHoldsEdit = isDocumentDirty() || isSwitchConfirmPending() || getDocumentCommandStack().isEditOpen();
+        if ( bHoldsEdit )
+            return false;
+        updateFocusedDocument();
+        if ( isSwitchConfirmPending() )
+            return true; // 방금 되살린 사본이 미저장이라 확인 창이 떴다 — 본문이 한 번 더 그리면 창이 겹친다
+        if ( isDocumentLoaded() )
+            return false;
+        const string previousPath = getLoadedAssetPath();
+        ensureDocumentLoaded();
+        return isDocumentLoaded() && getLoadedAssetPath() != previousPath;
+    }
 
     void EditorDocumentPanel::drawDocumentOpenBar( const utf8* pMarkPrefix )
     {

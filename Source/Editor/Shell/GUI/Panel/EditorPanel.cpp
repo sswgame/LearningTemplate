@@ -12,6 +12,8 @@
 #include "Editor/Shell/Input/EditorInputGUI.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
 
+#include "Engine/Text/Localization/LocalizedText.h"
+
 #include <imgui.h>
 
 namespace sw::editor
@@ -98,6 +100,12 @@ namespace sw::editor
     void EditorPanel::requestAnimationFrame()
     {
         editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().requestAnimationFrame();
+    }
+
+    void EditorPanel::drawPreparingContent()
+    {
+        EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "ReadingDocument" ) );
+        editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>().requestPreparationFrame();
     }
 
     bool EditorPanel::allowsSceneEdits()

@@ -4,6 +4,9 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
+#include "Core/Registry/RegistrationList.h"
+
+#include "Dev/Tools/Automation/Interface/AutomationStepRegistry.h"
 
 #include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
@@ -40,6 +43,15 @@ namespace sw::editor
                 state._requestedWidth  = target.getRequestedWidth();
                 state._requestedHeight = target.getRequestedHeight();
                 return state;
+            }
+
+            /** @brief 마지막으로 넘긴 UI 프레임에 준비 단계만 한 패널이 있으면 기다림입니다(자동화 차단기 `EditorPanelPreparation`). */
+            static AutomationReadiness getPanelPreparationReadiness()
+            {
+                const EditorRenderViewSubsystem* pRenderView = EditorSubsystem::findSubsystem<EditorRenderViewSubsystem>(); // 선택: 편집기를 켜지 않은 실행에는 없다
+                if ( pRenderView == nullptr )
+                    return AutomationReadiness::notApplicable();
+                return pRenderView->getPublishedUIFrame()._bPreparingContent == SW_TRUE ? AutomationReadiness::waiting( 0, "an editor panel is still preparing its document or preview scene" ) : AutomationReadiness::ready();
             }
         };
     } // namespace
@@ -100,6 +112,7 @@ namespace sw::editor
         }
         _uiFrame._previewCount        = 0;
         _uiFrame._bAnimationRequested = SW_FALSE;
+        _uiFrame._bPreparingContent   = SW_FALSE;
     }
 
     void EditorRenderViewSubsystem::markViewDrawn( EditorViewType type, const float2& imageClientPosition )
@@ -324,3 +337,8 @@ namespace sw::editor
 
     SW_EDITOR_SUBSYSTEM( EditorRenderViewSubsystem );
 } // namespace sw::editor
+
+namespace sw
+{
+    SW_STATIC_REGISTRATION( AutomationBlocker, editorPanelPreparation, "EditorPanelPreparation", &editor::EditorRenderViewSubsystemInternal::getPanelPreparationReadiness, AutomationBlockScope::Finish );
+} // namespace sw

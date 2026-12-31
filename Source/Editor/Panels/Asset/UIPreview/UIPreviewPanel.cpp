@@ -1048,8 +1048,7 @@ namespace sw::editor
         {
             // 짓기 · 첫 레이아웃 · 목록과 팔레트의 첫 그리기를 한 프레임에 몰지 않는다. 트리는 이 프레임 뒤의 UI 갱신이 재고, 내용은 다음 프레임부터 그린다.
             _model.resetWatchValues();
-            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "ReadingDocument" ) );
-            requestAnimationFrame();
+            drawPreparingContent();
             return;
         }
         _image.sync( _model.findTargetTexture() );

@@ -554,6 +554,16 @@ namespace sw::editor
         return EditorDocumentPanel::prepareDocumentForSave();
     }
 
+    bool EditorPreviewPanel::prepareContentStep()
+    {
+        if ( EditorDocumentPanel::prepareContentStep() )
+            return true;
+        if ( _viewport.isInitialized() )
+            return false;
+        beginPreviewFrame();
+        return _viewport.isInitialized(); // 만들지 못하면 본문이 뷰포트 없이 그린다
+    }
+
     ScenePreviewPolicy EditorPreviewPanel::getPreviewPolicy() const
     {
         // 틱은 창이 이번 프레임에 그려질 때만이다(`ScenePreviewTick::WhenDrawn`) — 뒤 탭 · 접힌 창의 씬은 시간이 멈춘다.
