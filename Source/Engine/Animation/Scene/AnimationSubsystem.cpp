@@ -31,6 +31,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
+#include <algorithm>
 #include <limits>
 
 namespace sw
@@ -253,6 +254,17 @@ namespace sw
                 }
             };
 
+            /** @brief @p componentIndex 성분에서 가장 앞선 유닛의 등록 위치입니다. 성분 사이 순서의 기준이고, 성분의 유닛은 모두 등록돼 있어야 합니다. */
+            static uint32 computeFirstRegistrationIndex( const AnimationSubsystem::ComponentPartition& partition, uint32 componentIndex, const AnimationSubsystem::MeshList& skeletalMeshList )
+            {
+                uint32 firstIndex = std::numeric_limits<uint32>::max();
+                for ( uint32 slot = partition.getComponentStart( componentIndex ); slot < partition.getComponentEnd( componentIndex ); ++slot )
+                {
+                    firstIndex = MathUtil::min( firstIndex, *skeletalMeshList.findIndex( partition.getSkeletalMeshes()[slot] ) );
+                }
+                return firstIndex;
+            }
+
             /** @brief 유닛을 키에서 짝짓는 열쇠(주인 오브젝트 id, 주인의 컴포넌트 목록 안 차례)입니다. 스냅숏 복원은 컴포넌트를 같은 차례로 다시 세운다. */
             static uint64 getComponentOrderIndex( const SkeletalMeshComponent& skeletalMesh )
             {
@@ -311,42 +323,6 @@ namespace sw
 
     SW_SCENE_SUBSYSTEM( AnimationSubsystem, Animation, SceneFrameAccess::make( SceneFrameAccess::DataTypeSet{ SceneDataType::AnimatorState, SceneDataType::Transform }, SceneFrameAccess::DataTypeSet{}, SceneFrameAccess::DataTypeSet{ SceneDataType::Structure } ) )
 
-    void AnimationSubsystem::ComponentPartition::removeSingletons( const unordered_set<const SkeletalMeshComponent*>& uniqueRemoval )
-    {
-        const uint32 componentCount = getComponentCount();
-        uint32       writeMesh      = 0;
-        uint32       writeComponent = 0;
-        for ( uint32 componentIndex = 0; componentIndex < componentCount; ++componentIndex )
-        {
-            const uint32 start = _listStart[componentIndex];
-            const uint32 end   = _listStart[componentIndex + 1];
-            if ( end - start == 1 )
-            {
-                const SkeletalMeshComponent* pKey = _listSkeletalMesh[start];
-                if ( ContainerUtil::contains( uniqueRemoval, pKey ) )
-                    continue;
-            }
-            _listStart[writeComponent++] = writeMesh; // 쓰는 자리는 읽은 자리를 앞서지 않으므로 아직 읽지 않은 칸을 덮지 않는다
-            for ( uint32 slot = start; slot < end; ++slot )
-            {
-                _listSkeletalMesh[writeMesh++] = _listSkeletalMesh[slot];
-            }
-        }
-        _listStart[writeComponent] = writeMesh;
-        _listStart.resize( writeComponent + 1 );
-        _listSkeletalMesh.resize( writeMesh );
-        updateMaxComponentSize();
-    }
-
-    void AnimationSubsystem::ComponentPartition::updateMaxComponentSize()
-    {
-        _maxComponentSize = 0;
-        for ( size_t componentIndex = 0; componentIndex + 1 < _listStart.size(); ++componentIndex )
-        {
-            _maxComponentSize = MathUtil::max( _maxComponentSize, _listStart[componentIndex + 1] - _listStart[componentIndex] );
-        }
-    }
-
     void AnimationSubsystem::ComponentPartition::Builder::build( ComponentPartition& outPartition, const vector<SkeletalMeshComponent*>& listSkeletalMesh, const vector<DependencyEdge>& listEdge )
     {
         const uint32 skeletalMeshCount = static_cast<uint32>( listSkeletalMesh.size() );
@@ -354,13 +330,11 @@ namespace sw
         groupEdgesByUpstream( skeletalMeshCount, listEdge );
         // 모든 유닛이 자기 위 유닛보다 뒤에 오는 순서(`_listOrder`)를 만든 뒤 성분으로 묶는다.
         sortMeshesTopologically( skeletalMeshCount );
-        if ( _listOrder.size() != skeletalMeshCount )
-        {
-            outPartition._bCycle = SW_TRUE;
+        const bool bCycle = _listOrder.size() != skeletalMeshCount;
+        if ( bCycle )
             appendCyclicMeshes( listSkeletalMesh );
-        }
         const uint32 componentCount = groupMeshesIntoComponents( skeletalMeshCount, listEdge );
-        placeMeshesInComponents( outPartition, listSkeletalMesh, listEdge, componentCount );
+        placeMeshesInComponents( outPartition, listSkeletalMesh, listEdge, componentCount, bCycle );
     }
 
     void AnimationSubsystem::ComponentPartition::Builder::groupEdgesByUpstream( uint32 skeletalMeshCount, const vector<DependencyEdge>& listEdge )
@@ -441,7 +415,7 @@ namespace sw
         return componentCount;
     }
 
-    void AnimationSubsystem::ComponentPartition::Builder::placeMeshesInComponents( ComponentPartition& outPartition, const vector<SkeletalMeshComponent*>& listSkeletalMesh, [[maybe_unused]] const vector<DependencyEdge>& listEdge, uint32 componentCount )
+    void AnimationSubsystem::ComponentPartition::Builder::placeMeshesInComponents( ComponentPartition& outPartition, const vector<SkeletalMeshComponent*>& listSkeletalMesh, [[maybe_unused]] const vector<DependencyEdge>& listEdge, uint32 componentCount, [[maybe_unused]] bool bCycle )
     {
         const uint32 skeletalMeshCount = static_cast<uint32>( listSkeletalMesh.size() );
         // 성분별 구간(CSR)을 센다.
@@ -453,6 +427,7 @@ namespace sw
         }
         for ( uint32 componentIndex = 0; componentIndex < componentCount; ++componentIndex )
         {
+            outPartition._maxComponentSize = MathUtil::max( outPartition._maxComponentSize, listStart[componentIndex + 1] );
             listStart[componentIndex + 1] += listStart[componentIndex];
         }
 
@@ -471,10 +446,9 @@ namespace sw
             listSlotOfMesh[skeletalMeshIndex] = slot;
 #endif
         }
-        outPartition.updateMaxComponentSize();
 #if defined( SW_DO_CHECKS )
         // 간선의 뜻("위 유닛이 먼저")이 성분 안 순서에 지켜졌는지 본다. 고리가 있으면 그 유닛들은 순서를 강제하지 않는다.
-        if ( outPartition.hasCycle() == false )
+        if ( bCycle == false )
         {
             for ( const DependencyEdge& edge : listEdge )
             {
@@ -755,9 +729,14 @@ namespace sw
 
     AnimationSubsystem::AnimationSubsystem( GameObjectManager& manager )
         : _skeletalMeshList{}
-        , _uniqueSingletonRemoval{}
+        , _uniqueChangedMesh{}
+        , _uniqueUnresolvedMesh{}
         , _componentAll{}
         , _componentActive{}
+        , _componentScratchKept{}
+        , _componentScratchRebuilt{}
+        , _listScratchMesh{}
+        , _listScratchIndex{}
         , _listScratchActive{}
         , _listScratchFinish{}
         , _pBoneLODMaskCache{ make_unique<SkeletonBoneLODMaskCache>() }
@@ -777,7 +756,6 @@ namespace sw
         , _poseEvaluatedMeshCount{ 0 }
         , _poseEvaluatedBoneCount{ 0 }
         , _arrCrowdModeCount{}
-        , _bOrderDirty{ SW_FALSE }
         , _bLODViewsSet{ SW_FALSE }
         , _crowdSettingsState{ AsyncLoadState::Idle }
         , _bCrowdInUse{ SW_FALSE }
@@ -843,75 +821,146 @@ namespace sw
     {
         if ( pSkeletalMesh == nullptr || _skeletalMeshList.add( pSkeletalMesh ) == false )
             return;
-        _bOrderDirty = SW_TRUE;
+        _uniqueChangedMesh.insert( pSkeletalMesh );
     }
 
     void AnimationSubsystem::unregisterMesh( SkeletalMeshComponent* pSkeletalMesh )
     {
         if ( pSkeletalMesh == nullptr || _skeletalMeshList.remove( pSkeletalMesh ) == false )
             return;
-        // 성분이 맞고(더럽지 않고 고리가 없음) 이 유닛이 의존을 가지지도 받지도 않으면 유닛 하나짜리 성분이다 — 다른 유닛의 성분은 그대로이므로 그 성분을 빼는 것으로 끝난다
-        // (전체 재구성과 같은 결과다: 성분은 가장 앞선 등록 순서 순이다). 평가가 시작될 때 모아서 한 번에 뺀다.
-        const bool bIsolated = _bOrderDirty == SW_FALSE && _componentAll.hasCycle() == false && pSkeletalMesh->hasAnimationDependents() == false && pSkeletalMesh->getAnimationDependencies().empty();
-        if ( bIsolated )
-        {
-            _uniqueSingletonRemoval.insert( pSkeletalMesh );
-            return;
-        }
-        _bOrderDirty = SW_TRUE;
-        _uniqueSingletonRemoval.clear();
-        // 지은 성분에 남은 죽은 포인터를 다음 평가 전에 쓰지 않게 바로 비운다.
-        _componentAll.clear();
-    }
-
-    void AnimationSubsystem::flushSingletonRemoval()
-    {
-        if ( _uniqueSingletonRemoval.empty() )
-            return;
-        // 성분을 다시 지을 예정이면(더럽거나 아직 안 지음) 지을 때 해제된 유닛이 빠진다.
-        if ( _bOrderDirty == SW_FALSE && _componentAll.getSkeletalMeshCount() > 0 )
-            _componentAll.removeSingletons( _uniqueSingletonRemoval );
-        _uniqueSingletonRemoval.clear();
+        // 성분에는 주소가 남는다. 다음 `rebuildComponents` 가 그 성분을 다시 지을 때까지 역참조하지 않는다.
+        _uniqueChangedMesh.insert( pSkeletalMesh );
+        (void)_uniqueUnresolvedMesh.erase( pSkeletalMesh );
     }
 
     void AnimationSubsystem::rebuildComponents()
     {
-        _bOrderDirty = SW_FALSE;
-        _uniqueSingletonRemoval.clear();
-        if ( _skeletalMeshList.getCount() == 0 )
-        {
-            _componentAll.clear();
+        if ( _uniqueChangedMesh.empty() )
             return;
-        }
-        // 유닛이 들고 날 때마다 전부 다시 짓는 직렬 구간이다
         SW_PROFILE_SCOPE( "GT.Animation.rebuild" );
+        splitComponents();
         collectDependencyEdges();
-        _componentBuilder.build( _componentAll, _skeletalMeshList.getItems(), _listScratchEdge );
+        _componentBuilder.build( _componentScratchRebuilt, _listScratchMesh, _listScratchEdge );
+        mergeComponents();
+        _uniqueChangedMesh.clear();
+    }
+
+    void AnimationSubsystem::splitComponents()
+    {
+        const vector<SkeletalMeshComponent*>& listSkeletalMesh = _skeletalMeshList.getItems();
+        // 못 찾던 위 유닛이 이번에 들어왔을 수 있다
+        for ( const SkeletalMeshComponent* pUnresolved : _uniqueUnresolvedMesh )
+        {
+            _uniqueChangedMesh.insert( pUnresolved );
+        }
+        // 바뀐 유닛이 읽는 위 유닛의 성분은 그 유닛의 성분과 합쳐진다. 집합을 돌면서 넣지 않게 먼저 모은다.
+        _listScratchMesh.clear();
+        for ( const SkeletalMeshComponent* pChanged : _uniqueChangedMesh )
+        {
+            const optional<uint32> found = _skeletalMeshList.findIndex( pChanged );
+            if ( found.has_value() == false )
+                continue; // 해제됐다
+            for ( const TComponentHandle<SkeletalMeshComponent> handle : listSkeletalMesh[*found]->getAnimationDependencies() )
+            {
+                _listScratchMesh.push_back( _pManager->resolveComponent( handle ) );
+            }
+        }
+        for ( const SkeletalMeshComponent* pUpstream : _listScratchMesh )
+        {
+            _uniqueChangedMesh.insert( pUpstream );
+        }
+
+        // 바뀐 유닛이 없는 성분은 그대로 옮기고, 있는 성분의 남은 유닛은 다시 짓는다.
+        _componentScratchKept.clear();
+        _listScratchIndex.clear();
+        const uint32 componentCount = _componentAll.getComponentCount();
+        for ( uint32 componentIndex = 0; componentIndex < componentCount; ++componentIndex )
+        {
+            const uint32 start     = _componentAll.getComponentStart( componentIndex );
+            const uint32 end       = _componentAll.getComponentEnd( componentIndex );
+            bool         bAffected = false;
+            for ( uint32 slot = start; slot < end && bAffected == false; ++slot )
+            {
+                const SkeletalMeshComponent* pKey = _componentAll.getSkeletalMeshes()[slot];
+                bAffected                         = ContainerUtil::contains( _uniqueChangedMesh, pKey );
+            }
+            if ( bAffected == false )
+            {
+                _componentScratchKept.appendComponent( _componentAll, componentIndex );
+                continue;
+            }
+            for ( uint32 slot = start; slot < end; ++slot )
+            {
+                const optional<uint32> found = _skeletalMeshList.findIndex( _componentAll.getSkeletalMeshes()[slot] );
+                if ( found.has_value() )
+                    _listScratchIndex.push_back( *found );
+            }
+        }
+        // 새로 등록한 유닛은 아직 어느 성분에도 없다
+        for ( const SkeletalMeshComponent* pChanged : _uniqueChangedMesh )
+        {
+            const optional<uint32> found = _skeletalMeshList.findIndex( pChanged );
+            if ( found.has_value() )
+                _listScratchIndex.push_back( *found );
+        }
+        VectorUtil::sortUnique( _listScratchIndex );
+        _listScratchMesh.clear();
+        for ( const uint32 skeletalMeshIndex : _listScratchIndex )
+        {
+            _listScratchMesh.push_back( listSkeletalMesh[skeletalMeshIndex] );
+        }
     }
 
     void AnimationSubsystem::collectDependencyEdges()
     {
-        // 위 유닛의 번호는 `_skeletalMeshList` 의 위치 색인으로 O(1) 에 찾는다.
-        const vector<SkeletalMeshComponent*>& listSkeletalMesh  = _skeletalMeshList.getItems();
-        const size_t                          skeletalMeshCount = listSkeletalMesh.size();
+        const size_t skeletalMeshCount = _listScratchMesh.size();
         _listScratchEdge.clear();
-        for ( SkeletalMeshComponent* pSkeletalMesh : listSkeletalMesh )
+        for ( SkeletalMeshComponent* pSkeletalMesh : _listScratchMesh )
         {
             pSkeletalMesh->setHasAnimationDependents( false );
+            (void)_uniqueUnresolvedMesh.erase( pSkeletalMesh );
         }
-        for ( size_t skeletalMeshIndex = 0; skeletalMeshIndex < skeletalMeshCount; ++skeletalMeshIndex )
+        for ( size_t dependentIndex = 0; dependentIndex < skeletalMeshCount; ++dependentIndex )
         {
-            for ( const TComponentHandle<SkeletalMeshComponent> handle : listSkeletalMesh[skeletalMeshIndex]->getAnimationDependencies() )
+            for ( const TComponentHandle<SkeletalMeshComponent> handle : _listScratchMesh[dependentIndex]->getAnimationDependencies() )
             {
                 const SkeletalMeshComponent* pUpstream     = _pManager->resolveComponent( handle );
                 const optional<uint32>       foundUpstream = _skeletalMeshList.findIndex( pUpstream );
                 if ( foundUpstream.has_value() == false )
-                    continue; // 사라졌거나 다른 씬의 유닛 — 순서를 강제하지 않는다
-                const uint32 upstreamIndex = *foundUpstream;
-                _listScratchEdge.push_back( DependencyEdge{ upstreamIndex, static_cast<uint32>( skeletalMeshIndex ) } );
+                {
+                    _uniqueUnresolvedMesh.insert( _listScratchMesh[dependentIndex] ); // 사라졌거나 다른 씬의 유닛 — 순서를 강제하지 않는다
+                    continue;
+                }
+                // 위 유닛은 같은 성분이었거나 바뀐 유닛이 새로 읽는 유닛이라 함께 모였다
+                const auto it = std::lower_bound( _listScratchIndex.begin(), _listScratchIndex.end(), *foundUpstream );
+                SW_ASSERT( it != _listScratchIndex.end() && *it == *foundUpstream );
+                const uint32 upstreamIndex = static_cast<uint32>( it - _listScratchIndex.begin() );
+                _listScratchEdge.push_back( DependencyEdge{ upstreamIndex, static_cast<uint32>( dependentIndex ) } );
                 // 다른 유닛이 이 유닛의 포즈를 읽는다(리더 · 부착) — VAT 로 넘기면 CPU 포즈가 멈춰 따르는 쪽이 굳는다.
-                listSkeletalMesh[upstreamIndex]->setHasAnimationDependents( true );
+                _listScratchMesh[upstreamIndex]->setHasAnimationDependents( true );
             }
+        }
+    }
+
+    void AnimationSubsystem::mergeComponents()
+    {
+        // 두 목록 모두 성분의 가장 앞선 등록 위치 순이라 한 번의 병합이면 된다
+        const uint32 keptCount    = _componentScratchKept.getComponentCount();
+        const uint32 rebuiltCount = _componentScratchRebuilt.getComponentCount();
+        uint32       keptIndex    = 0;
+        _componentAll.clear();
+        for ( uint32 rebuiltIndex = 0; rebuiltIndex < rebuiltCount; ++rebuiltIndex )
+        {
+            const uint32 rebuiltFirst = AnimationSubsystemInternal::computeFirstRegistrationIndex( _componentScratchRebuilt, rebuiltIndex, _skeletalMeshList );
+            while ( keptIndex < keptCount && AnimationSubsystemInternal::computeFirstRegistrationIndex( _componentScratchKept, keptIndex, _skeletalMeshList ) < rebuiltFirst )
+            {
+                _componentAll.appendComponent( _componentScratchKept, keptIndex++ );
+            }
+            _componentAll.appendComponent( _componentScratchRebuilt, rebuiltIndex );
+        }
+        while ( keptIndex < keptCount )
+        {
+            _componentAll.appendComponent( _componentScratchKept, keptIndex++ );
         }
     }
 
@@ -1010,10 +1059,6 @@ namespace sw
     void AnimationSubsystem::evaluate( float32 deltaSeconds )
     {
         SW_PROFILE_SCOPE( "GT.Animation.evaluate" );
-        {
-            SW_PROFILE_SCOPE( "GT.Animation.flushRemoval" );
-            flushSingletonRemoval();
-        }
         // 관찰자(개발 도구 — 되감기)가 이번 프레임을 대신했으면 평가하지 않는다. 관찰자마다 한 번씩 묻는다(앞의 것이 대신해도 뒤의 것이 자기 프레임 일을 한다).
         bool bReplaced = false;
         {
@@ -1026,9 +1071,7 @@ namespace sw
         if ( bReplaced )
             return;
         _lodBudget.update( *_pManager, _lodViews, _bLODViewsSet == SW_TRUE );
-        const bool bComponentsMissing = _componentAll.getSkeletalMeshCount() == 0 && _skeletalMeshList.getCount() > 0;
-        if ( _bOrderDirty == SW_TRUE || bComponentsMissing )
-            rebuildComponents();
+        rebuildComponents();
         ++_frameIndex;
         if ( deltaSeconds > 0.0f )
             ++_updateFrame;

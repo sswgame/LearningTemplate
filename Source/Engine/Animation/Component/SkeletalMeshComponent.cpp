@@ -812,7 +812,7 @@ namespace sw
     void SkeletalMeshComponent::notifyOrderChanged()
     {
         if ( _pAnimationSystem != nullptr )
-            _pAnimationSystem->markOrderDirty();
+            _pAnimationSystem->markOrderDirty( *this );
     }
 
     bool SkeletalMeshComponent::beginAnimationFrame( float32 deltaSeconds, uint64 frameIndex, uint64 updateFrame )
