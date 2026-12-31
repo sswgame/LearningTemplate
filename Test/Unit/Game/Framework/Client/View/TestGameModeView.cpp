@@ -6,7 +6,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/fixed_string.h"
+#include "Core/Time/IClock.h"
 
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
@@ -16,12 +18,14 @@
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/RunHUDViewModel.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchHUDViewModel.h"
+#include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/GameModeTestComponent.h"
@@ -63,6 +67,8 @@ namespace sw
         }
 
         bool isHoldingHUDViewModel() const { return hasHUDViewModel(); }
+        void setSpawnBudgetForTest( const FrameTimeBudget& budget ) { getSpawnBudget() = budget; }
+        bool resizeForTest( GameObjectManager& manager, PrefabPool& pool, size_t count, vector<GameObjectHandle>& inoutListView ) { return resizePooledViews( manager, pool, count, "Shot", inoutListView ); }
 
     protected:
         void destroyViews( GameObjectManager& manager ) override
@@ -254,6 +260,39 @@ SW_TEST_CASE( GameModeViewTest, DrawnMatchShowsOnlyTheDrawText )
     manager.update( kFrame );
     SW_EXPECT_EQUAL( serial, hud.getChangeSerial() ); // 같은 값은 다시 알리지 않는다
     manager.endPlay();
+}
+
+/**
+ * @brief [GameModeViewTest] 결함: 풀에서 꺼내는 뷰가 모자란 모습을 한 프레임에 모두 새로 세웠다 — 새로 만드는 것만 스폰 예산을 묻고, 쉬는 것은 예산이 닳아도 바로 켠다
+ * @details 세울 때마다 예산(1 ms)보다 긴 2 ms 가 흐르는 시계라 새로 세우기는 갱신마다 하나다. 변이: `resizePooledViews` 의 `tryStartSpawn` 줄을 지우면 첫 갱신이 셋을 모두 세운다.
+ */
+SW_TEST_CASE( GameModeViewTest, PooledViewsSpawnWithinTheBudgetAndReuseWithoutIt )
+{
+    const test::ScopedDeterministicRunPolicy wallClock{ false };
+    ManualClock                              clock{ MonotonicMilliseconds{ 0 } };
+    GameObjectManager                        manager;
+    GameModeViewTestComponent*               pView = manager.createGameObject( hashed_string( "View" ) )->addComponent<GameModeViewTestComponent>();
+    SW_REQUIRE_NOT_NULL( pView );
+    PrefabPool pool{ string{}, 4, SpawnLifetime::Derived };
+    pool.setSpawner( SW_DELEGATE_LAMBDA( PrefabPool::SpawnDelegate, [&clock]( GameObjectManager& target, const utf8* pName )
+    {
+        clock.advance( Duration::fromMilliseconds( 2 ) );
+        return target.createGameObject( hashed_string( pName ) );
+    } ) );
+    const FrameTimeBudget    budget = FrameTimeBudget::fromMicroseconds( 1000, clock );
+    vector<GameObjectHandle> listView;
+    for ( size_t frame = 1; frame <= 3; ++frame )
+    {
+        pView->setSpawnBudgetForTest( budget );
+        SW_EXPECT_EQUAL( frame == 3, pView->resizeForTest( manager, pool, 3, listView ) );
+        SW_EXPECT_EQUAL( frame, listView.size() );
+    }
+    SW_EXPECT_TRUE( pView->resizeForTest( manager, pool, 1, listView ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, listView.size() );
+    SW_EXPECT_FALSE( pView->tryStartSpawn() ); // 마지막 프레임의 예산은 이미 닳았다
+    SW_EXPECT_TRUE( pView->resizeForTest( manager, pool, 3, listView ) );
+    SW_EXPECT_EQUAL( size_t{ 3 }, listView.size() );
+    SW_EXPECT_EQUAL( uint64{ 3 }, pool.getCreatedCount().get() );
 }
 
 /** @brief [GameModeViewTest] 디렉터가 없는 뷰는 플레이가 시작될 때 오류를 남기고 아무것도 하지 않는다 */

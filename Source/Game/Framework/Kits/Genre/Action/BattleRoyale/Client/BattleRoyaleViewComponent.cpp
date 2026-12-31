@@ -188,6 +188,8 @@ namespace sw
         PROPERTY( NoSave )
         PrefabPool _itemPool;
         PROPERTY( NoSave )
+        vector<GameObjectHandle> _listItemView; ///< 꺼낸 무더기 모습(디렉터의 무더기 목록 순서)
+        PROPERTY( NoSave )
         uint32 _shownItemRevision; ///< 세운 무더기 목록의 번호(0 이면 세운 것이 없다 — 디렉터의 번호는 1 부터다)
         PROPERTY( NoSave )
         uint8                  _bKillcamTried : 1;
@@ -197,6 +199,7 @@ namespace sw
     BattleRoyaleViewComponent::BattleRoyaleViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&BattleRoyaleViewComponent::updateView, &BattleRoyaleViewComponent::submitInput>() )
         , _itemPool{ string{}, 0, SpawnLifetime::Derived }
+        , _listItemView{}
         , _shownItemRevision{ 0 }
         , _bKillcamTried{ SW_FALSE }
         , _reserved{ 0 }
@@ -214,6 +217,7 @@ namespace sw
     void BattleRoyaleViewComponent::destroyViews( GameObjectManager& manager )
     {
         _itemPool.destroyAll( manager );
+        _listItemView.clear();
         _shownItemRevision = 0;
     }
 
@@ -349,18 +353,18 @@ namespace sw
     {
         if ( _shownItemRevision == director.getGroundItemRevision() )
             return;
-        _itemPool.releaseIf( manager, []( const GameObject& /*object*/ )
+        // 무더기 모습은 서로 같아 자리만 다시 놓는다. 하나를 주울 때마다 모두 돌려주고 다시 꺼내면 풀 크기를 넘는 몫이 매번 지워졌다 새로 선다.
+        const vector<BattleRoyaleGroundItem>& listItem = director.getGroundItems();
+        const bool                            bResized = resizePooledViews( manager, _itemPool, listItem.size(), "BattleRoyaleItem", _listItemView );
+        for ( size_t index = 0; index < _listItemView.size(); ++index )
         {
-            return true;
-        } );
-        for ( const BattleRoyaleGroundItem& item : director.getGroundItems() )
-        {
-            GameObject* const     pObject = _itemPool.acquire( manager, "BattleRoyaleItem" );
+            GameObject* const     pObject = manager.resolveGameObject( _listItemView[index] );
             SceneComponent* const pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
             if ( pRoot != nullptr )
-                pRoot->setWorldPosition( manager.getWorldOrigin().toLocal( director.toAbsolute( item._position ) + float3( 0.0f, kItemLift, 0.0f ) ) );
+                pRoot->setWorldPosition( manager.getWorldOrigin().toLocal( director.toAbsolute( listItem[index]._position ) + float3( 0.0f, kItemLift, 0.0f ) ) );
         }
-        _shownItemRevision = director.getGroundItemRevision();
+        if ( bResized )
+            _shownItemRevision = director.getGroundItemRevision(); // 덜 섰으면 다음 프레임이 이어 세운다
     }
 
     void BattleRoyaleViewComponent::updateHUD( const BattleRoyaleGameModeComponent& director )

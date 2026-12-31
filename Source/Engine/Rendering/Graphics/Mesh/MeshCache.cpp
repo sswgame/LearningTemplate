@@ -139,7 +139,7 @@ namespace sw
             ScopedAssetLoad loadScope( MeshCache::kAssetTypeName, path );
             if ( MeshAssetFormat::loadFromAsset( AssetID{ path }, data ) )
                 loaded = createFromData( std::move( data ), loadScope );
-            // `Keep` 요청뿐이면 정점을 읽으려는 것이라(외형 조립의 원본 · 내비 수집) 그리지 않을 메시의 버퍼를 만들지 않는다. 그리기용 요청이 하나라도 붙었으면 `Keep` 과 겹쳐도 만든다.
+            // `Keep` 요청뿐이면 정점을 읽으려는 것이라(굽는 외형 원본 · 도구) 그리지 않을 메시의 버퍼를 만들지 않는다. 그리기용 요청이 하나라도 붙었으면 `Keep` 과 겹쳐도 만든다.
             if ( loaded != nullptr && _bDrawRequested.load( std::memory_order_acquire ) )
                 MeshCache::initRHIOnWorker( *loaded );
         }
@@ -171,6 +171,12 @@ namespace sw
     MeshHandle MeshCache::request( string_view path, MeshCPUAccess cpuAccess )
     {
         return requestWith( path, cpuAccess, TaskExecutionThread::Worker );
+    }
+
+    MeshHandle MeshCache::requestDrawnSource( string_view path )
+    {
+        const MeshHandle drawn = request( path, MeshCPUAccess::ReleaseAfterUpload ); // 그리기가 먼저다 — 뒤에 내면 `Keep` 로드가 이미 버퍼 없이 끝났을 수 있다
+        return request( path, MeshCPUAccess::Keep );
     }
 
     MeshHandle MeshCache::requestWith( string_view path, MeshCPUAccess cpuAccess, TaskExecutionThread placement )

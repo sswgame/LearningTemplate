@@ -91,6 +91,11 @@ namespace sw
          * @param cpuAccess CPU 정점을 읽을 것이면 `Keep`, 그리기만 하면 `ReleaseAfterUpload` 입니다. 요청이 갈리면 `Keep` 이고, 이미 놓은 메시의 `Keep` 요청은 파일을 다시 읽는 로드다
          */
         static MeshHandle request( string_view path, MeshCPUAccess cpuAccess );
+        /**
+         * @brief CPU 정점을 읽을 원본(합치기 · 굽기의 재료)이면서 다른 쪽이 그대로 그리기도 하는 메시를 `Keep` 으로 요청합니다. 로드 워커가 GPU 버퍼까지 만든 뒤 캐시에 넣습니다.
+         * @details `request( path, Keep )` 만으로 읽으면 버퍼 없는 메시가 캐시에 남아, 뒤에 그리는 쪽의 첫 프레임이 게임 스레드에서 올린다. 아무도 그리지 않는 원본이면 `request` 를 쓴다(버퍼 메모리를 아낀다).
+         */
+        static MeshHandle requestDrawnSource( string_view path );
 
         /**
          * @brief 경로의 메시를 공유받습니다. `request` 와 같은 로드 작업을 기다립니다 — 아직 아무도 읽지 않았으면 이 스레드가 읽습니다(`TaskExecutionThread::CallingThread`).

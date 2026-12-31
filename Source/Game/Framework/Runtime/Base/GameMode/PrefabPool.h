@@ -105,6 +105,8 @@ namespace sw
         void destroyAll( GameObjectManager& manager );
 
         const string& getPrefabPath() const { return _prefabPath; }
+        /** @brief 쉬는 인스턴스가 있어 다음 `acquire` 가 새로 만들지 않으면 true 입니다. 스폰을 프레임 예산으로 나누는 쪽이 묻는다(밖에서 지워진 핸들만 남았으면 true 여도 새로 만든다). */
+        [[nodiscard]] bool hasIdle() const { return _listIdle.empty() == false; }
         /** @brief 이 풀이 새로 만든 인스턴스 수입니다(재사용은 세지 않는다 — 감시 값 · 테스트만 읽는 개발 전용 칸, 배포는 0). */
         const DevCounter& getCreatedCount() const { return _createdCount; }
 

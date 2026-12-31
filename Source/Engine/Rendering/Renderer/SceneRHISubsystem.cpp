@@ -100,9 +100,9 @@ namespace sw
                 return false;
         }
         MaterialCache& materialCache = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
-        const bool     bSliced       = budget.isUnlimited() == false;
-        materialCache.initializePending( _pDevice, bSliced ? FrameCountLimit::fromCount( 1 ) : FrameCountLimit{} );
-        if ( bSliced && materialCache.hasPendingInitialize() )
+        // 예산이 무제한이어도 하나만 올린다 — 상한 없이 부르면 캐시에 든 모든 셰이더 레이아웃을 게임 스레드가 기다린다. 나머지는 렌더러가 프레임마다 이어 올린다. 결정적 실행은 `fromCount` 가 모두 올린다.
+        materialCache.initializePending( _pDevice, FrameCountLimit::fromCount( 1 ) );
+        if ( budget.isUnlimited() == false && materialCache.hasPendingInitialize() )
             return false; // 덜 올린 머티리얼의 메시는 그려지지 않는다 — 그 채로 씬을 드러내지 않는다
         pObjectManager->flushSceneTransforms();
         return true;

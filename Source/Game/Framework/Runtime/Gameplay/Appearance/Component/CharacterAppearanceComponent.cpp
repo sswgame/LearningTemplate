@@ -480,7 +480,7 @@ namespace sw
         void run();
         /**
          * @brief 이번에 지은 메시 가운데 그릴 것의 GPU 버퍼를 워커에서 만듭니다(`run` 뒤, `_bDone` 앞 — 그 뒤에는 게임 스레드가 메시를 캐시로 나눈다).
-         * @details 캐시에서 받은 메시와 공유 원본은 이미 남이 그리므로 만지지 않는다. 합친 메시에 든 부품은 걸리지 않으므로(`applyUnitMeshes`) 만들지 않는다.
+         * @details 캐시에서 받은 메시는 이미 남이 그리고, 공유 원본은 로드 워커가 표에 넣기 전에 만들었으므로(`MeshAssembly::request`) 만지지 않는다. 합친 메시에 든 부품은 걸리지 않으므로(`applyUnitMeshes`) 만들지 않는다.
          */
         void initMeshRHI() const;
     };
@@ -731,7 +731,8 @@ namespace sw
             const ResolvedPart& part = resolved._listPart[partIndex];
             PartLoad            load;
             load._partIndex = partIndex;
-            load._mesh      = MeshCache::request( part._asset.view(), MeshCPUAccess::Keep ); // 조립이 정점을 굽고 합친다
+            // 조립이 정점을 굽고 합친다. 피팅이 없는 원본은 합치지 않는 캐릭터가 그대로 그리고, 피팅이 있는 원본은 구운 사본만 그린다.
+            load._mesh = part._fit.empty() ? MeshCache::requestDrawnSource( part._asset.view() ) : MeshCache::request( part._asset.view(), MeshCPUAccess::Keep );
             // 피팅은 몸 스켈레톤의 바인드 공간에서 풀므로 다른 스켈레톤의 부품은 피팅하지 않는다(데이터 오류로 알린다).
             const bool bForeignSkeleton = part._skeleton.empty() == false && part._skeleton != body._skeleton;
             if ( part._fit.empty() == false && bForeignSkeleton )

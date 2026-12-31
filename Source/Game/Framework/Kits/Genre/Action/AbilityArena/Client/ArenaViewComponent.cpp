@@ -5,7 +5,6 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/Math.h"
-#include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
@@ -157,15 +156,16 @@ namespace sw
             const ArenaProjectileComponent* pView = object.getComponent<ArenaProjectileComponent>();
             return pView == nullptr || pView->isFinished();
         } );
-        uint32 nextProjectileID = _nextProjectileID;
+        // 탄 목록은 id 순이다(뒤에 더하고 끝난 것만 뺀다). 스폰 예산이 닳으면 그 탄에서 멈추고 다음 프레임이 이어 세운다.
         for ( const ProjectileState& projectile : director.getProjectiles() )
         {
             if ( projectile._id < _nextProjectileID )
                 continue;
-            nextProjectileID = MathUtil::max( nextProjectileID, projectile._id + 1 );
+            if ( tryStartSpawn( _projectilePool ) == false )
+                return;
+            _nextProjectileID = projectile._id + 1;
             showProjectile( manager, director, projectile );
         }
-        _nextProjectileID = nextProjectileID;
     }
 
     void ArenaViewComponent::showProjectile( GameObjectManager& manager, const ArenaGameModeComponent& director, const ProjectileState& projectile )

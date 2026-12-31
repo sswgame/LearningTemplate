@@ -205,6 +205,7 @@ SW_TEST_CASE( MeshCPUAccessTest, DrawRequestJoiningKeepLoadIsResidentWhenReady )
     const test::ScopedScratchDomain domain;
     const string                    drawFirstPath = writeMesh( domain, "cpuaccessdrawfirst.mesh", makeData() );
     const string                    keepFirstPath = writeMesh( domain, "cpuaccesskeepfirst.mesh", makeData() );
+    const string                    sourcePath    = writeMesh( domain, "cpuaccesssource.mesh", makeData() );
     test::FakeRHIDevice             device;
     device._bThreadSafeBufferCreation = SW_TRUE;
     MeshCache& cache                  = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MeshCache>();
@@ -215,12 +216,13 @@ SW_TEST_CASE( MeshCPUAccessTest, DrawRequestJoiningKeepLoadIsResidentWhenReady )
         const MeshHandle  keepJoin  = MeshCache::request( drawFirstPath, MeshCPUAccess::Keep );
         const MeshHandle  keepFirst = MeshCache::request( keepFirstPath, MeshCPUAccess::Keep );
         const MeshHandle  drawJoin  = MeshCache::request( keepFirstPath, MeshCPUAccess::ReleaseAfterUpload );
+        const MeshHandle  source    = MeshCache::requestDrawnSource( sourcePath ); // 두 요청을 한 번에 내는 창구
         SW_EXPECT_TRUE( drawFirst.isLoading() && keepFirst.isLoading() );
         heldWorkers.release();
         // `wait()` 는 아직 집지 않은 로드를 이 스레드에서 읽는다 — 워커가 읽게 상태만 묻는다.
-        SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&drawFirst, &keepFirst]()
-        { return drawFirst.isReady() && keepFirst.isReady(); } ) );
-        for ( const MeshHandle* pHandle : { &keepJoin, &drawJoin } )
+        SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&drawFirst, &keepFirst, &source]()
+        { return drawFirst.isReady() && keepFirst.isReady() && source.isReady(); } ) );
+        for ( const MeshHandle* pHandle : { &keepJoin, &drawJoin, &source } )
         {
             const shared_ptr<Mesh> mesh = pHandle->get();
             SW_EXPECT_TRUE( mesh != nullptr && mesh->getRenderData().isRHIValid() );
