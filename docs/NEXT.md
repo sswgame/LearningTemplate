@@ -144,6 +144,7 @@
 
 ## 1. 통합 빌드에서 할 일(메인 폴더, 시나리오는 `dev/automation` 아래)
 
+- 이 절의 확인은 성능 최적화와 함께 한다(사용자 지시 2026-12-31). 빌드 · 앱을 띄우는 것은 부하 측정과 겹치지 않게 돌린다.
 - w-devname 합친 뒤 검증: 투사체(`ProjectileSimulation`) · 상점(`ShopManager`) · 게임 플래그(`GameFlags`)의 저장 칸 10 개가 개발 구성과 배포 구성에서 똑같이 저장되는지 실행으로 확인한다(개발 구성에서만 빠지던 결함을 `0e9091fbfa6` 에서 고쳤고 실행 확인은 안 됨).
 - 서식 몸통이 헤더 템플릿에서 `FormatString.cpp` 로 간 뒤 `StringBenchTest` 가 10 % 넘게 느려지지 않았는지 잰다(`reports/w-freefnowner.md`, 성능 작업이라 사용자가 지시할 때만. 빌드 · 링크 · 단위 테스트는 통과했다).
 - `-scenario-backends=all -rhi-validation` 으로 시나리오 전체를 돌려 장치 소실 · `RHI.AllocationLeak` 0 을 본다(묶음 검증의 로그에서 `Serialization.*` · `XMLFields.DefaultUnrestored` · `Xml.ElementReadFailed` 는 일부러 틀린 입력을 넣는 테스트의 것뿐이다).
