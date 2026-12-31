@@ -19,6 +19,7 @@
 #include "Dev/Tools/Automation/Interface/AutomationWatchValue.h"
 #include "Dev/Tools/Network/Session/Interface/NetSimulationGameRegistry.h"
 #include "Dev/Tools/Network/Session/Interface/NetSimulationHarness.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/World/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -52,6 +53,11 @@ namespace sw
 
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kShooterNetSimulationField{};
+        template <>
+        constexpr PrivateField<&MeleeSweepHistory::_listRecord> kShooterNetSimulationField<struct ShooterNetMeleeSweepRecords>{};
+
         /**
          * @class ShooterNetSimulationSession
          * @brief 월드 하나의 사격장 세션입니다 — 메시지는 없고, 클라이언트 월드의 몸 이동을 입력 초점에 맞춰 멈추고 푼다.
@@ -135,7 +141,7 @@ namespace sw
             size_t countMeleeSweeps() const
             {
                 const MeleeSweepHistory* pHistory = MeleeSweepHistory::find( *_pManager );
-                return pHistory != nullptr ? pHistory->getRecordCount() : 0u;
+                return pHistory != nullptr ? kShooterNetSimulationField<ShooterNetMeleeSweepRecords>.read( *pHistory ).size() : 0u;
             }
 
             size_t countEnemies( const ShooterPlayerComponent& player ) const

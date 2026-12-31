@@ -202,8 +202,6 @@ namespace sw
         /** @brief 물리 배에서 읽은 자세를 넣습니다. */
         void setPose( int32 ship, const SeaPose& pose ) { _arrShip[ship]._pose = pose; }
         void setAnchorDown( bool bDown ) { _bAnchorDown = bDown ? SW_TRUE : SW_FALSE; }
-        /** @brief 플레이어 배의 모든 칸을 @p water(0..1)만큼 채웁니다(시나리오 · 확인용). */
-        void setPlayerFlood( float32 water );
         /** @brief 규칙을 한 걸음 진행합니다. */
         void step( const SeaVoyageCommand& orders, float32 deltaTime );
         /** @brief 플레이어가 선 갑판에서 @p fighter 를 @p move 로 @p deltaTime 동안 걸립니다(갑판 끝에서 멈춘다). 규칙과 클라이언트의 자기 몸 예측이 함께 씁니다. */

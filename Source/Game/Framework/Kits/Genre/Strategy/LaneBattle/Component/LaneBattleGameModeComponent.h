@@ -44,9 +44,6 @@ namespace sw
         const LaneBattleMatch& getMatch() const { return _match; }
         FUNCTION( Watch = "LaneBattle.Bans", Tooltip = "Champions banned in the draft" )
         int32 getBanCount() const { return static_cast<int32>( _match.getDraft().getBans().size() ); }
-        /** @brief 넷 판에서 원격 플레이어의 명령이 판에 들어간 수입니다(서버 · 클라이언트 같다). */
-        FUNCTION( Watch = "LaneBattleNet.RemoteCommands", Tooltip = "Commands of the remote player the match accepted" )
-        int32 countRemoteCommands() const { return LaneBattleNetSession::countRemoteCommands( _match ); }
 
     protected:
         [[nodiscard]] bool startGame() override;

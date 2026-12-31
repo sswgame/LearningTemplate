@@ -62,8 +62,6 @@ namespace sw
          * @return 이번 프레임에 쓸 스카이 라이트. 하늘이 없거나 거르지 못했으면(설정이 범위 밖 — 오류를 한 번 남긴다) nullptr 입니다.
          */
         [[nodiscard]] const SkyLightData* update( const SkyGradient* pSky, const SkyLightSettings& config );
-        /** @brief 거른 횟수입니다(`SkyLightData::_revision`). 내용이 바뀔 때마다 오른다. */
-        uint32 getRevision() const { return _data._revision; }
 
     private:
         /**

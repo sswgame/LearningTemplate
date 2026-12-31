@@ -434,16 +434,6 @@ namespace sw
         _inputPacer.markSent();
     }
 
-    optional<int32> BossRaidGameModeComponent::findNetSnapshotTick() const
-    {
-        return _seenTick != 0 ? optional<int32>( static_cast<int32>( _seenTick ) ) : nullopt;
-    }
-
-    optional<int32> BossRaidGameModeComponent::findNetLocalMember() const
-    {
-        return _seenTick != 0 ? optional<int32>( getLocalMember() ) : nullopt;
-    }
-
     void BossRaidGameModeComponent::updateEncounter( GameSeconds frameTime )
     {
         const BossRaidPhase before       = _encounter.getPhase();

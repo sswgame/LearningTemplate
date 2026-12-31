@@ -27,10 +27,7 @@ namespace sw
 {
     class AssetPaths;
     class TaskSubsystem;
-    struct BodySurfaceTransfer;
     struct MeshVertex;
-    template <typename TStage>
-    class BakeStepKey; // Engine/Data/Asset/BakeStepList.h
 } // namespace sw
 
 namespace sw::editor

@@ -132,7 +132,6 @@ namespace sw
         void waterTiles( int32 count );
         /** @brief 기력을 @p amount 만큼 채웁니다(최대를 넘지 않는다). */
         void restoreStamina( int32 amount );
-        void setFarmerPosition( const float3& position ) { _playerPosition = position; }
 
     protected:
         /** @brief 작물 카탈로그를 읽고 밭과 출하함을 새로 만들며, 같은 오브젝트의 판 상태와 플레이어 상태(조종자)의 가방 · 지갑을 엽니다(새 판일 때만 시작 돈과 씨앗을 줍니다). */

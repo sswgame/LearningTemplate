@@ -37,8 +37,6 @@ namespace sw
         explicit TagPostProcessComponent( GameObject& owner );
         ~TagPostProcessComponent() override = default;
 
-        /** @brief 지금 화면 가중치(0..1)입니다(감시 값 · 진단). */
-        float32 getWeight() const { return _weight; }
         /** @brief 화면을 거는 태그를 바꿉니다(데이터가 적는 칸 — 코드로 붙인 컴포넌트 · 테스트가 쓴다). */
         void setTag( TagID tag ) { _tag = tag; }
         /** @brief 한 번의 사건(피격)으로 화면을 겁니다. `_pulseHoldTime` 동안 유지한 뒤 `_fadeOutTime` 으로 사라집니다. 다시 부르면 처음부터 다시 잽니다. */

@@ -19,6 +19,8 @@ namespace sw
         constexpr PrivateField<&MechArenaGameModeComponent::_hangar> kMechArenaField<struct Hangar>{};
         template <>
         constexpr PrivateField<&MechArenaGameModeComponent::_listSortie> kMechArenaField<struct Sortie>{};
+        template <>
+        constexpr PrivateField<&MechArenaGameModeComponent::_session> kMechArenaField<struct Session>{};
     } // namespace
 
     /**
@@ -35,6 +37,12 @@ namespace sw
         {
             return getSimulation().transform( []( const MechArenaSimulation& world )
             { return world.getTeamGauge( kEnemyTeam ); } );
+        }
+        FUNCTION( Watch = "MechArenaNet.SnapshotTick", Tooltip = "Tick of the last match snapshot received from the host (no value on the host or in a solo match)" )
+        optional<int32> findNetSnapshotTick() const
+        {
+            const MechArenaSnapshot* const pSnapshot = kMechArenaField<Session>.read( getTarget() ).findRemote();
+            return pSnapshot != nullptr ? optional<int32>{ static_cast<int32>( pSnapshot->_tick ) } : nullopt;
         }
         /** @brief 판이 끝났으면 1 입니다. 판이 열리기 전이면 없음입니다. */
         FUNCTION( Watch = "MechArena.Ended", Tooltip = "1 when the mech arena match is over" )

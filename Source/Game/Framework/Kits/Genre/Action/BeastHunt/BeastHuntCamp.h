@@ -54,8 +54,6 @@ namespace sw
 
         const ItemStackList& getPantry() const { return _pantry; }
         int32                getHuntCount() const { return _huntCount; }
-        /** @brief 마친 사냥 수를 바꿔 계절을 고릅니다(시나리오 · 확인용). */
-        void setHuntCount( int32 count ) { _huntCount = count; }
 
     private:
         ItemStackList _pantry{};

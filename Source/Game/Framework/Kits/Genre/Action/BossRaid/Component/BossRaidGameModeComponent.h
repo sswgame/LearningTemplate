@@ -77,12 +77,6 @@ namespace sw
         void pressSummon() { _command._bSummon = true; }
 
         // ---- 여러 사람(호스트의 판이 정본, `BossRaidSnapshot.h`) ----
-        /** @brief 서버가 보낸 판 가운데 마지막으로 받아 본 것의 차례입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
-        FUNCTION( Watch = "BossRaidNet.SnapshotTick", Tooltip = "Tick of the last raid state received from the host (no value on the host or in a solo raid)" )
-        optional<int32> findNetSnapshotTick() const;
-        /** @brief 호스트가 준 내 공격대원 번호입니다. 호스트의 판을 받은 적이 없으면 값이 없습니다. */
-        FUNCTION( Watch = "BossRaidNet.LocalMember", Tooltip = "Party member the host gave this client (no value on the host or in a solo raid)" )
-        optional<int32> findNetLocalMember() const;
 
         // ---- 읽기 ----
         const BossRaidEncounter& getEncounter() const { return _encounter; }

@@ -14,6 +14,7 @@
 #include "Dev/Tools/Automation/Interface/AutomationComponentWatch.h"
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetManager.h"
@@ -63,6 +64,11 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kShooterDevCommandsField{};
+        template <>
+        constexpr PrivateField<&PoseModifierComponent::_worldFromModel> kShooterDevCommandsField<struct ShooterPreparedWorldMatrix>{};
+
         struct ShooterDevCommandsInternal
         {
             /** @brief 활성 씬의 슈터 플레이어를 모읍니다. 씬이 없거나 하나도 없으면 그 까닭(문장이 명령 답이다)입니다. */
@@ -354,7 +360,7 @@ namespace sw
                 if ( bRigBound == false || pScene == nullptr )
                     return false;
                 const float3 probe{ 0.0f, kHandProbeHeight, kHandProbeAhead };
-                const float3 solved = float3::transform( probe, pRig->getPreparedWorldMatrix() );
+                const float3 solved = float3::transform( probe, kShooterDevCommandsField<ShooterPreparedWorldMatrix>.read( *pRig ) );
                 const float3 drawn  = float3::transform( probe, pScene->getWorldMatrix() );
                 outValue            = static_cast<float64>( float3::getDistance( solved, drawn ) );
                 return true;

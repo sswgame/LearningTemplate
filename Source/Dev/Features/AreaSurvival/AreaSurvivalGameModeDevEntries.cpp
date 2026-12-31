@@ -26,6 +26,8 @@ namespace sw
     {
         REFLECT_BODY();
 
+        FUNCTION( Watch = "AreaSurvivalNet.RemoteCommands", Tooltip = "Commands of the remote players the match accepted" )
+        int32 countRemoteCommands() const { return AreaSurvivalNetSession::countRemoteCommands( getTarget().getMatch() ); }
         FUNCTION( Watch = "AreaSurvival.Alive", Tooltip = "Living survivors" )
         int32 getAliveCount() const { return getTarget().getMatch().countLiving(); }
         FUNCTION( Watch = "AreaSurvival.Restricted", Tooltip = "Areas that are restricted now" )

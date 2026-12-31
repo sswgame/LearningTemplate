@@ -409,16 +409,6 @@ namespace sw
             _listPlayer[static_cast<size_t>( playerIndex )]._position = position;
     }
 
-    void HiddenRoleRound::setSuspect( int32 suspect )
-    {
-        for ( int32 index = kLocalPlayer + 1; index < static_cast<int32>( _listPlayer.size() ); ++index )
-        {
-            HiddenRolePlayer& player = _listPlayer[static_cast<size_t>( index )];
-            if ( player._bAlive && index != suspect )
-                player._suspect = suspect;
-        }
-    }
-
     bool HiddenRoleRound::canSee( const HiddenRoleRules& rules, int32 viewerIndex, const float2& point ) const
     {
         if ( isValidPlayer( viewerIndex ) == false )

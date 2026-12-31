@@ -90,10 +90,12 @@ SW_TEST_CASE( MeleeSweepHistoryTest, DropsRecordsPastTheKeepWindow )
 {
     MeleeSweepHistoryTestFixture fixture;
     fixture.recordSweep();
+    const MeleeHitClaim claim{ MeleeSweepHistoryTestFixture::kStep, 3 };
+    const float3        center{ 0.5f, 0.1f, 0.0f };
     fixture.advance( MeleeSweepHistory::kKeepFrameCount );
-    SW_EXPECT_EQUAL( size_t{ 1 }, fixture._history.getRecordCount() );
+    SW_EXPECT_TRUE( fixture._history.verify( MeleeSweepHistoryTestFixture::kAttackerID, claim, center, 0.4f, nullptr ) == MeleeClaimResult::Confirmed );
     fixture.advance( 1 );
-    SW_EXPECT_EQUAL( size_t{ 0 }, fixture._history.getRecordCount() );
+    SW_EXPECT_TRUE( fixture._history.verify( MeleeSweepHistoryTestFixture::kAttackerID, claim, center, 0.4f, nullptr ) == MeleeClaimResult::NoSweep );
 }
 
 /** @brief [MeleeSweepHistoryTest] 인정되면 표적을 창의 맞힘 목록에 더하고, 이미 있으면 더하지 않는다(창 하나에 한 번). 거절이면 목록은 그대로다. */
