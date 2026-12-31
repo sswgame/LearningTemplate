@@ -31,11 +31,14 @@ namespace sw
      * @class GridPathfinder
      * @brief A* 탐색기 하나입니다. 셀마다의 비용, 부모, 상태 배열을 보관했다가 다음 질의에 다시 씁니다. 질의마다 배열을 비우지 않고 세대 번호로 낡은 값을 가립니다.
      * @details 언리얼 `UNavigationSystemV1::FindPathSync` · 유니티 `NavMesh.CalculatePath` 의 격자판입니다. 스레드 하나에 하나씩 둡니다(배열을 고쳐 쓴다).
+     *          목표 칸이 막혔으면 갈 수 있는 가장 가까운 칸에 닿는 순간 멈춥니다(`computeNearestHeuristic`). 그 칸들이 모두 다른 섬이면 끝까지 펼칩니다.
      *          휴리스틱은 옥타일 거리 × 격자의 가장 작은 셀 값이라 과대평가하지 않습니다(가장 싼 길을 찾는다). 가장 작은 값은 격자(주소 · 리비전)가 바뀔 때만 다시 셉니다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API GridPathfinder
     {
     public:
+        REFLECT_BODY( DevReflect );
         /** @brief 경로 하나를 묻는 셀입니다. */
         struct PathQuery
         {
@@ -61,6 +64,8 @@ namespace sw
         void    prepare( const NavGrid& grid );
         void    smoothPath( const NavGrid& grid, vector<int2>& inoutListCell ) const;
         float32 computeHeuristic( const int2& from, const int2& to ) const;
+        /** @brief 걸을 수 있는 칸이 낼 수 있는 가장 작은 휴리스틱(목표까지)입니다. 목표가 걸을 수 있거나 격자 밖이면 0 입니다. */
+        float32 computeNearestHeuristic( const NavGrid& grid, const PathQuery& query ) const;
 
     private:
         vector<float32>   _listCostSoFar;
@@ -72,7 +77,8 @@ namespace sw
         uint32            _gridRevision;
         int32             _gridCellCount;
         float32           _minCellCost;
-        uint32            _lastExpansionCount;
+        PROPERTY( NoSave )
+        uint32 _lastExpansionCount; ///< 지난 질의가 펼친 칸 수
     };
 
     /**

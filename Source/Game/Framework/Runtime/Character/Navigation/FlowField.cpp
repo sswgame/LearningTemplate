@@ -4,6 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Spatial/GridTopology.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
 
@@ -173,12 +174,15 @@ namespace sw
         }
     }
 
-    void FlowFieldCache::refreshStale( const NavGrid& grid )
+    void FlowFieldCache::refreshStale( const NavGrid& grid, TaskSubsystem* pTasks )
     {
+        vector<Slot*> listStale;
         for ( Slot& slot : _listSlot )
         {
             if ( slot._userCount > 0 && slot._field.isStale( grid ) )
-                (void)slot._field.buildToCell( grid, slot._goal );
+                listStale.push_back( &slot );
         }
+        TaskSubsystem::parallelFor( pTasks, span<Slot*>( listStale ), ParallelSchedule::byCost(), [&grid]( uint32 /*index*/, Slot*& pSlot )
+        { (void)pSlot->_field.buildToCell( grid, pSlot->_goal ); } );
     }
 } // namespace sw

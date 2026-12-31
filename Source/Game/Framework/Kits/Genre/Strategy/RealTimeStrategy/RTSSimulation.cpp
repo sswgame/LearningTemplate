@@ -1598,6 +1598,11 @@ namespace sw
         return issuedCount;
     }
 
+    void RTSSimulation::OrderController::refreshFlowField()
+    {
+        _flowParams.refreshStale( _simulation._grid, GameInstanceSubsystem::findSubsystem<TaskSubsystem>() );
+    }
+
     void RTSSimulation::OrderController::restoreFlowField( RTSOrder& order )
     {
         order._pFlowField = _flowParams.acquire( _simulation._grid, _simulation._grid.computeCell( order._target ) );
