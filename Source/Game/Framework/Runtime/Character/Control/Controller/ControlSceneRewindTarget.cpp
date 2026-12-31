@@ -52,7 +52,7 @@ namespace sw
                 pDispatcher->processEvents();
         }
 
-        /** @brief 키로 되돌린 씬의 지연 파괴를 그 자리에서 끝냅니다(프레임 사이). */
+        /** @brief 키를 찍거나 되돌리는 씬의 지연 파괴를 그 자리에서 끝냅니다(프레임 사이). */
         struct RewindObjectDestruction : private PassKeyAccess<ObjectDestructionKey>
         {
             static void run( GameObjectManager& manager ) { manager.processDeferredDestruction( makeKey() ); }
@@ -107,6 +107,10 @@ namespace sw
         // 키 = [씬 스냅샷 길이 · 씬 스냅샷][씬 · 엔진 · 게임 범위 서브시스템의 시뮬레이션 상태 덩이들]. 덩이는 `carried` 를 고른 서브시스템만 싣는다.
         // 큐에 남은 이벤트는 키에 실을 수 없어(형식이 지워진 값) 먼저 나눈다.
         dispatchQueuedEvents();
+        // 다음 프레임으로 미룬 일도 키에 실리지 않는다. 줄에 선 갈아입기를 두고 찍으면 선택은 새 차림인데 물리에는 옛 부품의 바디가 남아, 새 차림으로 선 복원이 그 바디를 짝짓지 못했다.
+        // 끝낸 일이 지운 부품의 바디도 지연 파괴를 비워야 물리에서 빠진다.
+        _manager.finishFrameSystemJobs();
+        RewindObjectDestruction::run( _manager );
         vector<Subsystem*> listSubsystem;
         collectSimulationStateEntries( _manager, listSubsystem );
         RewindKey key;

@@ -51,6 +51,7 @@
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceMeshPart.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CharacterAppearanceCatalog.h"
@@ -124,6 +125,7 @@ namespace sw
      * @class AppearanceJobSystem
      * @brief 한 프레임에 몰리는 외형의 게임 스레드 일(이미 입은 캐릭터의 다시 조립 · 메시 짓기 내기와 걸기)을 프레임당 시간 상한(`CharacterMeshCacheSettings::_frameBudgetMicroseconds`)으로 나눕니다.
      * @details 먼저 온 것부터 하고, 기다리는 캐릭터는 지난 차림을 그린다. 하나가 상한보다 길어도 프레임마다 하나는 한다. 결정적 실행이나 설정이 없는 범위는 상한이 없어 요청한 프레임에 모두 한다.
+     *          리플레이를 기록하거나 트는 동안도 상한이 없다 — 조립은 부품의 물리 바디를 만들고 지우므로 벽시계가 정한 틱에 하면 기록과 재생이 갈린다. 키를 찍을 때는 남은 줄을 먼저 비운다(`finishPendingJobs`).
      *          첫 외형 컴포넌트의 `onRegister` 가 붙이고 마지막의 `onUnregister` 가 뗀다.
      */
     class AppearanceJobSystem final : public ISceneMainFrameSystem
@@ -139,8 +141,10 @@ namespace sw
 
         void runMain( GameObjectManager& manager, GameSeconds /*deltaTime*/ ) override
         {
-            const CharacterMeshCacheSettings* pSettings = GameInstanceSubsystem::findSubsystem<const CharacterMeshCacheSettings>();
-            _budget                                     = pSettings != nullptr ? FrameTimeBudget::fromMicroseconds( pSettings->_frameBudgetMicroseconds ) : FrameTimeBudget{};
+            const CharacterMeshCacheSettings* const pSettings     = GameInstanceSubsystem::findSubsystem<const CharacterMeshCacheSettings>();
+            const ControlSystem* const              pControl      = ControlSystem::find( manager );
+            const bool                              bReplayActive = pControl != nullptr && pControl->isReplayActive();
+            _budget                                               = pSettings != nullptr && bReplayActive == false ? FrameTimeBudget::fromMicroseconds( pSettings->_frameBudgetMicroseconds ) : FrameTimeBudget{};
             if ( _listJob.empty() )
                 return;
             manager.deferFrameSystemPass<AppearanceJobSystem>( []( AppearanceJobSystem& system, GameObjectManager& owner )
@@ -148,6 +152,12 @@ namespace sw
         }
         /** @brief 틱 뒤 큐에 일을 넣기만 한다. */
         SceneFrameAccess getFrameAccess() const override { return SceneFrameAccess{}; }
+        /** @brief 상한 없이 줄을 비웁니다. 다음 `runMain` 까지 상한이 없어, 상태를 찍은 뒤 첫 틱 앞의 요청도 그 자리에서 한다. */
+        void finishPendingJobs( GameObjectManager& manager ) override
+        {
+            _budget = FrameTimeBudget{};
+            runFramePass( manager );
+        }
 
         /** @brief @p appearance 를 줄 끝에 세웁니다. 차례가 오면 `runQueuedJob` 가 그때 남은 일을 하므로, 두 번 서도 두 번째는 할 일이 없다. */
         void enqueue( const CharacterAppearanceComponent& appearance ) { _listJob.push_back( TComponentHandle<CharacterAppearanceComponent>{ &appearance } ); }

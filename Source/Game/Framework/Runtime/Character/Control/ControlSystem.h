@@ -190,6 +190,8 @@ namespace sw
         /** @brief 재생 세계가 틱을 도는 동안 디렉터 입력을 낼 기록입니다. nullptr 이면 실제 입력을 읽습니다(`ControlSceneRewindTarget::advanceScene` 이 틱 앞뒤로 걸고 푼다). */
         void setPlaybackHistory( const ControlIntentHistory* pHistory ) { _pPlaybackHistory = pHistory; }
         bool isPlayingBack() const { return _pPlaybackHistory != nullptr; }
+        /** @brief 틱을 기록기가 받거나 기록을 트는 중이면 true 입니다. 그동안 씬을 바꾸는 일은 벽시계를 보고 다른 틱으로 미루지 않는다(기록과 재생이 갈린다). */
+        bool isReplayActive() const { return _pReplayRecorder != nullptr || isPlayingBack(); }
         /** @brief 재생 중인 기록에서 디렉터 입력 트랙 @p trackName 의 지금 틱 답입니다. 그 틱에 기록이 없거나 재생 중이 아니면 nullptr 입니다. */
         const ControlIntent* findPlaybackIntent( const hashed_string& trackName ) const;
 

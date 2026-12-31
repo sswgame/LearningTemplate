@@ -78,6 +78,8 @@ namespace sw
         virtual ISceneParallelFrameSystem* findParallelSystem() = 0;
         /** @brief 게임 스레드에서 돕니다. 병렬 시스템은 매니저가 이것을 부르지 않는다. */
         virtual void runMain( GameObjectManager& manager, GameSeconds deltaTime ) = 0;
+        /** @brief 다음 프레임으로 미뤄 둔 일을 지금 모두 끝냅니다(게임 스레드, 틱 밖). 미룬 일은 씬 상태에 실리지 않으므로 상태를 찍기 전에 부릅니다. 프레임을 넘겨 미루는 시스템만 덮습니다. */
+        virtual void finishPendingJobs( GameObjectManager& /*manager*/ ) {}
 
     protected:
         ISceneFrameSystem()

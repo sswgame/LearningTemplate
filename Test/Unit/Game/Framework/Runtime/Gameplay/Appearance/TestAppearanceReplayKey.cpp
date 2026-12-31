@@ -5,10 +5,14 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -24,6 +28,7 @@
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindTarget.h"
+#include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
@@ -35,8 +40,10 @@
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Rendering/Graphics/Mesh/MeshAssetFormatTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
@@ -79,9 +86,43 @@ namespace
             return builder.toString();
         }
 
-        /** @brief 칼(MainHand · 부품 Blade)과 방패(OffHand · 부품 Board)를 든 프리셋 Knight 를 싣습니다. @p pBladeAttributes 는 Blade 부품에 더할 속성 글, @p pPresetChildren 은 프리셋에 더할 원소 글입니다. */
+        /** @brief 본 하나에 붙은 삼각형 하나짜리 스킨 메시를 임시 도메인의 @p pFileName 으로 쓰고 그 에셋 id 를 돌려줍니다. */
+        static string writeSkinnedTriangle( const test::ScopedScratchDomain& domain, const utf8* pFileName )
+        {
+            vector<MeshVertex>     listVertex;
+            vector<MeshSkinVertex> listSkin;
+            for ( const float3& position : { float3{ 0.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }, float3{ 1.0f, 0.0f, 0.0f } } )
+            {
+                MeshVertex vertex{};
+                vertex.setPosition( position );
+                vertex._arrNormal[2] = -1.0f;
+                listVertex.push_back( vertex );
+                MeshSkinVertex skin{};
+                skin._arrWeight[0] = 1.0f;
+                listSkin.push_back( skin );
+            }
+            const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+            mesh->setVertices( std::move( listVertex ) );
+            SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 1u ) ) );
+            MeshAssetData data{};
+            data._listVertex     = mesh->getCPUView().getVertices();
+            data._listIndex      = mesh->getIndices();
+            data._listSkinVertex = mesh->getSkinVertices();
+            data._skinBinding    = mesh->getSkinBinding();
+            vector<uint8> bytes;
+            MeshAssetFormatTestAccess::makeBytes( data, bytes );
+            SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFileName ), bytes ).has_value() );
+            return test::ScopedScratchDomain::makeID( pFileName ).str();
+        }
+
+        /**
+         * @brief 칼(MainHand · 부품 Blade)과 방패(OffHand · 부품 Board)를 든 프리셋 Knight 를 싣습니다.
+         * @param pBladeAttributes Blade 부품에 더할 속성 글
+         * @param pPresetChildren 프리셋에 더할 원소 글
+         * @param pPresetAttributes 프리셋에 더할 속성 글
+         */
         static void loadKnight( ItemCatalog& catalog, AppearanceDatabase& database, const string& swordID, const string& shieldID, const utf8* pBladeAttributes,
-                                const utf8* pPresetChildren = "" )
+                                const utf8* pPresetChildren = "", const utf8* pPresetAttributes = "" )
         {
             SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog>
                 <Item id="sword" category="Armor" slot="MainHand" maxStack="1" weight="1" visual="sword_visual"/>
@@ -99,13 +140,13 @@ namespace
             SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( visualXML.view(), "test" ) );
             StringBuilder<constant::buffer::kMax1024> presetXML;
             presetXML.appendFormat( R"(<CharacterAppearanceCatalog>
-                <CharacterAppearance id="Knight" bodyType="Male" bodyShape="Average">
+                <CharacterAppearance id="Knight" bodyType="Male" bodyShape="Average" %#>
                   <Equip slot="MainHand" item="sword"/>
                   <Equip slot="OffHand" item="shield"/>
                   %#
                 </CharacterAppearance>
             </CharacterAppearanceCatalog>)",
-                                    pPresetChildren );
+                                    pPresetAttributes, pPresetChildren );
             SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( presetXML.view(), "test" ) );
             SW_REQUIRE_TRUE( AppearanceDatabaseTestAccess::finishLoad( database, catalog ) );
         }
@@ -126,10 +167,20 @@ namespace
             bool   _bBoard{ false };
         };
 
-        static constexpr size_t kCount = 4;
+        /** @brief 기사의 차림입니다. */
+        enum class Outfit : uint8
+        {
+            SocketParts, ///< 칼과 방패가 몸 소켓에 붙는다(몸 메시 없음)
+            LooseBodies, ///< 칼과 방패가 강체이고 소켓이 없어 떨어진다(몸 메시 없음)
+            SkinnedBody  ///< 피팅 표가 있는 몸 메시를 입어 조립마다 메시를 짓고 건다
+        };
+
+        static constexpr size_t      kCount           = 4;
+        static constexpr const utf8* kArrName[kCount] = { "Knight0", "Knight1", "Knight2", "Knight3" };
 
         test::ScopedDeterministicRunPolicy    _policy;
         test::ScopedScratchDomain             _domain;
+        shared_ptr<Mesh>                      _bodyMesh; ///< 몸 메시를 쥐어 두어 요청이 바로 준비된다
         CharacterMeshCacheSettings            _settings;
         ItemCatalog                           _catalog;
         AppearanceDatabase                    _database;
@@ -138,9 +189,10 @@ namespace
         vector<CharacterAppearanceComponent*> _listKnight;
         GameObjectManager*                    _pManager;
 
-        explicit AppearanceCrowdFixture( bool bOneFrame )
+        explicit AppearanceCrowdFixture( bool bOneFrame, Outfit outfit = Outfit::SocketParts )
             : _policy{ bOneFrame }
             , _domain{}
+            , _bodyMesh{}
             , _settings{}
             , _catalog{}
             , _database{}
@@ -149,11 +201,26 @@ namespace
             , _listKnight{}
             , _pManager{ nullptr }
         {
+            using Util                    = AppearanceReplayKeyTestUtil;
+            const bool        bLoose      = outfit == Outfit::LooseBodies;
             const utf8* const pPartPrefab = R"(<Prefab formatVersion="0" name="Sword"><GameObject _schemaVersion="0" _name="Sword" _bActive="true"><_listComponent>)"
                                             R"(<SceneComponent _localID="7001"/></_listComponent></GameObject></Prefab>)";
-            SW_REQUIRE_TRUE( FileUtil::writeFile( _domain.makeDiskPath( "sword.prefab.xml" ), pPartPrefab ).has_value() );
+            const string      partPrefab  = bLoose ? Util::makeBodyPrefab( "Sword", "0.05,0.5,0.05" ) : string( pPartPrefab );
+            SW_REQUIRE_TRUE( FileUtil::writeFile( _domain.makeDiskPath( "sword.prefab.xml" ), partPrefab ).has_value() );
             const string partID = test::ScopedScratchDomain::makeID( "sword.prefab.xml" ).str();
-            AppearanceReplayKeyTestUtil::loadKnight( _catalog, _database, partID, partID, "", R"(<SocketOverride name="Grip" parent="root" offset="0 0 1"/>)" );
+            if ( outfit == Outfit::SkinnedBody )
+            {
+                SW_REQUIRE_TRUE( FileUtil::writeFile( _domain.makeDiskPath( "crowdbody.fit.xml" ), R"(<FitTables><Region name="Body" bones="root" minWeight="0.5"/></FitTables>)" ).has_value() );
+                const string meshID = Util::writeSkinnedTriangle( _domain, "crowdbody.mesh" );
+                _bodyMesh           = MeshCache::load( meshID, MeshCPUAccess::Keep );
+                SW_REQUIRE_NOT_NULL( _bodyMesh );
+                StringBuilder<constant::buffer::kMax1024> bodyXML;
+                bodyXML.appendFormat( R"(<ItemVisualCatalog><ItemVisual id="knight_body"><Part name="Body" type="Skinned" mesh="%#" fitTables="%#"/></ItemVisual></ItemVisualCatalog>)",
+                                      meshID.c_str(), test::ScopedScratchDomain::makeID( "crowdbody.fit.xml" ).str().c_str() );
+                SW_REQUIRE_TRUE( _database.loadSectionFromDetachedText( bodyXML.view(), "test" ) );
+            }
+            Util::loadKnight( _catalog, _database, partID, partID, "", bLoose ? "" : R"(<SocketOverride name="Grip" parent="root" offset="0 0 1"/>)",
+                              outfit == Outfit::SkinnedBody ? R"(body="knight_body")" : "" );
             _settings._budgetMegabytes         = 1;
             _settings._frameBudgetMicroseconds = 1;
 
@@ -164,10 +231,11 @@ namespace
             _scopedGame.emplace( _scope );
             Scene* const pScene = sceneManager.createEmptyActiveScene( "scenes/appearancecrowd.scene" );
             SW_REQUIRE_NOT_NULL( pScene );
+            pScene->setSourcePath( "scenes/appearancecrowd.scene" );
             _pManager = pScene->getObjectManager();
-            for ( size_t index = 0; index < kCount; ++index )
+            for ( const utf8* const pName : kArrName )
             {
-                GameObject* const                   pKnight     = _pManager->createGameObject( hashed_string( "Knight" ) );
+                GameObject* const                   pKnight     = _pManager->createGameObject( hashed_string( pName ) );
                 SkeletalMeshComponent* const        pUnit       = pKnight->addComponent<SkeletalMeshComponent>();
                 CharacterAppearanceComponent* const pAppearance = pKnight->addComponent<CharacterAppearanceComponent>();
                 SW_REQUIRE_TRUE( pUnit != nullptr && pAppearance != nullptr );
@@ -187,14 +255,16 @@ namespace
         AppearanceCrowdFixture& operator=( const AppearanceCrowdFixture& ) = delete;
 
         void update() { _pManager->update( GameSeconds{ 1.0f / 60.0f } ); }
-        /** @brief 모두 방패를 놓게 합니다(다른 차림). */
-        void dropShields()
+        /** @brief 모두 방패 칸을 @p itemID 로 바꾸게 합니다(다른 차림). */
+        void changeShields( const hashed_string& itemID )
         {
             for ( CharacterAppearanceComponent* const pKnight : _listKnight )
             {
-                pKnight->setSlotItem( hashed_string( "OffHand" ) );
+                pKnight->setSlotItem( hashed_string( "OffHand" ), itemID );
             }
         }
+        /** @brief 모두 방패를 놓게 합니다. */
+        void dropShields() { changeShields( hashed_string{} ); }
         /** @brief 방패가 사라진(갈아입기를 끝낸) 기사 수입니다. */
         size_t countChanged() const
         {
@@ -217,6 +287,47 @@ namespace
             look._bBladeAttached                            = pBinding != nullptr && pBinding->getState() == SocketBindingState::Attached;
             look._bBoard                                    = knight.findPartObject( hashed_string( "Board" ) ).isValid();
             return look;
+        }
+
+        /** @brief 메시 짓기를 냈거나 이미 건 기사 수입니다. */
+        size_t countMeshBuildStarted() const
+        {
+            size_t startedCount = 0;
+            for ( const CharacterAppearanceComponent* const pKnight : _listKnight )
+            {
+                if ( pKnight->meshAssembly().isBuildStarted() || pKnight->meshAssembly().isAwaiting() == false )
+                    ++startedCount;
+            }
+            return startedCount;
+        }
+        /** @brief 메시가 걸리기를 기다리는 기사가 있으면 true 입니다. */
+        bool isMeshAwaited() const
+        {
+            for ( const CharacterAppearanceComponent* const pKnight : _listKnight )
+            {
+                if ( pKnight->meshAssembly().isAwaiting() )
+                    return true;
+            }
+            return false;
+        }
+
+        /** @brief 몸 메시를 입은 기사들을 세우고 모두 걸릴 때까지 프레임을 돌려, 한 프레임에 낸 메시 짓기의 가장 큰 수를 담습니다. */
+        static void buildBodyMeshes( bool bOneFrame, size_t& outLargestStart )
+        {
+            AppearanceCrowdFixture crowd{ bOneFrame, Outfit::SkinnedBody };
+            SW_REQUIRE_TRUE( crowd._listKnight.size() == kCount );
+            size_t startedCount = crowd.countMeshBuildStarted(); // 만들 때 돈 첫 프레임의 몫
+            outLargestStart     = startedCount;
+            SW_EXPECT_TRUE( crowd.isMeshAwaited() );
+            SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&crowd, &startedCount, &outLargestStart]()
+            {
+                crowd.update();
+                const size_t previousCount = startedCount;
+                startedCount               = crowd.countMeshBuildStarted();
+                outLargestStart            = MathUtil::max( outLargestStart, startedCount - previousCount );
+                return crowd.isMeshAwaited() == false;
+            } ) );
+            SW_EXPECT_TRUE( startedCount == kCount );
         }
 
         /** @brief 모두 한꺼번에 방패를 놓고 끝날 때까지 프레임을 돌려, 기사마다의 모습과 걸린 프레임 수를 담습니다. */
@@ -465,6 +576,73 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
 }
 
 /**
+ * @brief [AppearanceReplayKeyTest] 결함: 프레임당 시간 상한에 걸려 갈아입기가 줄에 선 채 리플레이 키를 찍으면 선택은 새 차림인데 물리에는 옛 방패의 바디가 남아, 새 차림으로 선 복원이
+ *        그 바디를 짝짓지 못하고 되돌리기를 거절했다(`PhysicsScene.SimulationStateBodyCount`). 키는 줄에 선 조립과 그것이 지운 부품의 파괴를 끝낸 뒤에 찍는다.
+ */
+SW_TEST_CASE( AppearanceReplayKeyTest, WaitingOutfitChangeIsFinishedBeforeKey )
+{
+    SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" );   // 몸 부품이 없는 차림이다(부품 바디만 본다)
+    SW_EXPECT_LOG( "CharacterAppearance.AppearancePartNoActive" ); // 소켓이 없어 부품이 붙지 않는다
+    AppearanceCrowdFixture crowd{ false, AppearanceCrowdFixture::Outfit::LooseBodies };
+    SW_REQUIRE_TRUE( crowd._listKnight.size() == AppearanceCrowdFixture::kCount );
+    SW_REQUIRE_TRUE( crowd.countChanged() == 0 );
+    GameObjectManager& manager = *crowd._pManager;
+
+    MemoryLocalStoreBackend  store;
+    AppearanceKeyTestGame    instance{ store };
+    ControlSceneRewindTarget world{ GameInstanceTestAccess::getStateHost( instance ), manager, 1.0f / 60.0f };
+    ControlSystem::getOrCreate( manager ).setTick( 0 );
+    crowd.dropShields();
+    SW_REQUIRE_TRUE( crowd.countChanged() < AppearanceCrowdFixture::kCount ); // 첫 기사가 이번 프레임의 시간을 다 써 나머지는 줄에 섰다
+    vector<uint8> key;
+    SW_REQUIRE_TRUE( world.captureKey( key ) );
+    SW_EXPECT_TRUE( crowd.countChanged() == AppearanceCrowdFixture::kCount );
+    world.stepTick();
+
+    SW_REQUIRE_TRUE( world.restoreKey( 0, key ) ); // 옛 기사는 여기서 사라졌다 — 이름으로 다시 찾는다
+    for ( const utf8* const pName : AppearanceCrowdFixture::kArrName )
+    {
+        const GameObject* const                   pKnight     = manager.findGameObjectByName( hashed_string( pName ) );
+        const CharacterAppearanceComponent* const pAppearance = pKnight != nullptr ? pKnight->getComponent<CharacterAppearanceComponent>() : nullptr;
+        SW_REQUIRE_NOT_NULL( pAppearance );
+        SW_EXPECT_NOT_NULL( manager.resolveGameObject( pAppearance->findPartObject( hashed_string( "Blade" ) ) ) );
+        SW_EXPECT_FALSE( pAppearance->findPartObject( hashed_string( "Board" ) ).isValid() );
+    }
+}
+
+/**
+ * @brief [AppearanceReplayKeyTest] 결함: 리플레이를 기록하거나 트는 틱에도 갈아입기를 벽시계로 나눠, 부품 바디가 바뀌는 틱이 기록과 재생에서 갈렸다. 그동안은 여럿이 갈아입어도 요청한 자리에서 모두 조립한다.
+ */
+SW_TEST_CASE( AppearanceReplayKeyTest, OutfitChangeIsNotSplitWhileReplaying )
+{
+    SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" ); // 몸 부품이 없는 차림이다(소켓과 부품만 본다)
+    constexpr float32      kStep = 1.0f / 60.0f;
+    AppearanceCrowdFixture crowd{ false };
+    SW_REQUIRE_TRUE( crowd._listKnight.size() == AppearanceCrowdFixture::kCount );
+    GameObjectManager& manager = *crowd._pManager;
+
+    MemoryLocalStoreBackend  store;
+    AppearanceKeyTestGame    instance{ store };
+    ControlSceneRewindTarget world{ GameInstanceTestAccess::getStateHost( instance ), manager, kStep };
+    ControlSystem&           control = ControlSystem::getOrCreate( manager );
+    control.setTick( 0 );
+    expected<ReplayRecorder> started = ReplayRecorder::start( 1, world, 60 );
+    SW_REQUIRE_TRUE( started.has_value() );
+    ReplayRecorder& recorder = *started;
+    SW_REQUIRE_TRUE( control.attachReplayRecorder( recorder ) );
+    SW_EXPECT_TRUE( recorder.captureKeyIfDue( GameSeconds{ kStep } ) );
+    crowd.update(); // 첫 키가 푼 상한을 이 프레임이 다시 정한다
+    crowd.dropShields();
+    SW_EXPECT_TRUE( crowd.countChanged() == AppearanceCrowdFixture::kCount );
+    control.detachReplayRecorder();
+
+    crowd.update(); // 기록이 끝나 상한이 돌아왔다
+    world.stepTick();
+    crowd.changeShields( hashed_string( "shield" ) );
+    SW_EXPECT_TRUE( crowd.countChanged() == 0 );
+}
+
+/**
  * @brief [AppearanceSocketPartTest] 결함: 소켓 부품 갱신을 몸의 본 번호로만 건너뛰어, 주 컴포넌트 아래의 몸 메시만 움직이면(본은 그대로) 부품이 옛 자리에 남았다
  * @details 몸 유닛의 마무리는 애니메이션 평가의 게이트(`AnimationSubsystem`)처럼 `isFinishNeeded` 가 참일 때만 부른다. 몸 소켓은 프리셋의 덮어쓰기가 만든다(몸 메시 에셋 없음).
  */
@@ -642,6 +820,17 @@ SW_TEST_CASE( AppearanceSocketPartTest, OutfitChangeSplitAcrossFramesMatchesOneF
         SW_EXPECT_TRUE( expected._bBoard == actual._bBoard );
         SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( expected._bladePosition, actual._bladePosition ) );
     }
+}
+
+/** @brief [AppearanceSocketPartTest] 여럿의 몸 메시가 한꺼번에 준비되면 짓기 내기를 프레임마다 하나씩 나누고(상한보다 길다), 상한이 없으면 한 프레임에 모두 낸다. 어느 쪽이든 모두 걸린다. */
+SW_TEST_CASE( AppearanceSocketPartTest, MeshBuildsAreSplitAcrossFrames )
+{
+    size_t oneFrameStart = 0;
+    size_t splitStart    = 0;
+    AppearanceCrowdFixture::buildBodyMeshes( true, oneFrameStart );
+    AppearanceCrowdFixture::buildBodyMeshes( false, splitStart );
+    SW_EXPECT_TRUE( oneFrameStart == AppearanceCrowdFixture::kCount );
+    SW_EXPECT_TRUE( splitStart == 1 );
 }
 
 /** @brief [AppearanceSocketPartTest] 줄에 선 갈아입기는 지난 차림을 그리며 새 선택을 답하고, 거듭 요청해도 한 번만 조립하며, 그 사이 풀에 돌아가거나 지워져도 안전하다 */

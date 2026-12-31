@@ -91,7 +91,7 @@ namespace sw
      *            (`SocketAttachmentComponent::release( Physics )`, 해석의 충격 힌트가 시작 속도). 물리 바디가 없는 부품은 알리고 지운다.
      *          - 틱 안 호출: 구조를 바꾸는 일(스폰, 부착)은 틱 뒤로 미룬다. 그래서 바꾸는 함수는 언제 불러도 된다.
      *          - 여럿이 한꺼번에 갈아입기: 이미 온전히 입은 캐릭터의 다시 조립과 메시 걸기는 프레임당 시간 상한(`AppearanceJobSystem`)을 넘으면 다음 프레임으로 미룬다.
-     *            그동안 지난 차림을 그린다(언리얼 Mutable 도 캐릭터 갱신을 줄 세워 나눠 건다). 바꾼 직후의 부품 · 해석은 아직 지난 차림일 수 있다.
+     *            그동안 지난 차림을 그린다(언리얼 Mutable 도 캐릭터 갱신을 줄 세워 나눠 건다). 바꾼 직후의 부품 · 해석은 아직 지난 차림일 수 있다. 리플레이를 기록하거나 트는 동안은 미루지 않는다.
      *          - 스폰한 부품과 조립이 붙인 구간 컴포넌트는 상태의 파생이라 세이브 · 스냅숏에 싣지 않는다(`setTransient`). 불러오면 받은 상태로 다시 조립한다.
      */
     REFLECT( Category = "Character", DisplayName = "Character Appearance", Tooltip = "Assembles an appearance preset: body mesh, equipment on sockets and dye" )
