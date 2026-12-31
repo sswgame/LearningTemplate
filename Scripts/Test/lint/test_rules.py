@@ -22,17 +22,17 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scripts
 
+from common import HOOK_GIT_ENVIRONMENT  # noqa: E402
 from common.config_file import ConfigError, require_config  # noqa: E402
 from common.cpp_text import strip_code  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.module_manifest import add_game_kit_dependencies  # noqa: E402
 from common.project_constants import DIR_CACHE, DIR_STATE  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from common.repo_index import FactsStore, LintScope, clear_read_cache  # noqa: E402
+from common.repo_index import FactsStore, LintScope, clear_read_cache, make_staged_scope  # noqa: E402
 from assets.asset_guid import RULES_PATH, find_staged_asset_guid_problems, make_meta_text  # noqa: E402
 from lint.lint import list_blob_reads  # noqa: E402
 from lint.lint_rule import SourceFile, TABLE_FOLDER  # noqa: E402
-from lint.rules import file_rules  # noqa: E402
 from lint.rules.file_rules import (DocsShapeRule, JsonDuplicateKeysRule, MergeConflictMarkerRule, exists_in, find_duplicate_key, find_index_problems, find_marker_lines,
                                    find_reference_problems, scan_document)  # noqa: E402
 from lint.rules.layers import extract_manifest, find_dependency_problems, find_includes, make_manifest  # noqa: E402
@@ -181,11 +181,14 @@ class DocLinkTest(unittest.TestCase):
     def test_commit_hook_checks_unchanged_documents_for_the_change(self) -> None:
         """커밋이 파일을 지우거나 문서 절 이름을 바꾸면, 스테이지 밖 문서의 그 가리킴도 커밋 훅이 본다(다른 가리킴 · 다른 문서는 보지 않는다)."""
         map_text = {"docs/agents/Testing.md": "`Scripts/gone.py` `Scripts/old.py` [NEXT](../NEXT.md) \"결함 수정\"\n", "docs/Other.md": "`Scripts/lint/lint.py`\n"}
-        rule = DocsShapeRule(Path("."))
-        rule.__dict__["table"] = {"_links": {"roots": list(ROOTS), "skip": list(SKIPS), "index": {"document": "AGENTS.md", "folder": "docs/agents/"}}, "_shapes": {}}
-        repo = sorted(["docs/NEXT.md", "docs/agents/Testing.md", "docs/Other.md", "Scripts/lint/lint.py"])
-        with mock.patch.object(file_rules, "list_repo_files", return_value=repo), \
-                mock.patch.object(file_rules, "read_text", side_effect=lambda path: map_text.get(Path(path).as_posix().removeprefix("./"))):
+        table = {"_comment": "t", "_links": {"roots": list(ROOTS), "skip": list(SKIPS), "index": {"document": "AGENTS.md", "folder": "docs/agents/"}}, "_shapes": {}}
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(HOOK_GIT_ENVIRONMENT, clear=True):
+            root = Path(folder)
+            rule = DocsShapeRule(root)
+            run_fixture_git(root, "init", "-q")
+            for path, text in {**map_text, "docs/NEXT.md": "# 할 일\n", "Scripts/lint/lint.py": "", rule.get_table(): json.dumps(table)}.items():
+                write_fixture_file(root / path, text)
+            make_staged_scope(root)   # 목록 캐시를 이 트리로
             list_problem = rule.evaluate(LintScope((), ("Scripts/gone.py",), False), {})
             self.assertEqual(len(list_problem), 1, list_problem)
             self.assertIn("`Scripts/gone.py`", list_problem[0])

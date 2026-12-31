@@ -79,11 +79,11 @@ class ContentLayout:
     dlc_folder: str                        # 게임 폴더 아래 DLC 의 부모 폴더 이름이자 id 첫 마디(`dlc`)
     table_path: Path                       # 읽은 표 파일. 이 배치로 사실을 뽑는 색인이 판에 넣는다
 
-    @property
+    @functools.cached_property
     def source_domain(self) -> str:
         return self.categories[TYPES.index(SOURCE)].domain
 
-    @property
+    @functools.cached_property
     def development_domain(self) -> str:
         return self.categories[TYPES.index(DEVELOPMENT)].domain
 
@@ -130,8 +130,20 @@ class ContentLayout:
             folder.append(self.development_domain)
         return "/".join([*folder, parts.relative] if parts.relative else folder)
 
+    @functools.cached_property
+    def _map_folder_id(self) -> dict[str, str | None]:
+        return {}   # 폴더 → 에셋 id(`find_asset_id` 가 채운다)
+
     def find_asset_id(self, path: str) -> str | None:
         """저장소 기준 경로의 에셋 id — `make_content_path` 의 짝(C++ `AssetPaths::toContentAssetID`). 종류 폴더 밖이면 None."""
+        # 파일의 id 는 폴더의 id + 이름이다. 커밋 훅이 경로 2 만 개를 여러 번 물어 폴더(약 1 천 개)마다 한 번만 푼다. 원본 폴더 바로 아래의 `dev` 만 이름이 아니라 종류 마디다
+        folder, _, name = path.replace("\\", "/").rpartition("/")
+        if folder not in self._map_folder_id:
+            self._map_folder_id[folder] = self._parse_asset_id(folder)
+        folder_id = self._map_folder_id[folder]
+        return self._parse_asset_id(path) if folder_id is None or name.lower() == self.development_domain else f"{folder_id}/{name}"
+
+    def _parse_asset_id(self, path: str) -> str | None:
         # 콘텐츠 뿌리 밖(저장소 파일의 절반 남짓)은 마디를 가르기 전에 거른다 — 커밋마다 저장소 파일 모두를 묻는 규칙이 둘이다(comment-refs · feature-refs)
         root_length = len(self.root_folder)
         if path[:root_length].lower() != self.root_folder.lower() or path[root_length:root_length + 1] not in ("/", "\\"):

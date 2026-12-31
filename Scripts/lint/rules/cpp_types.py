@@ -907,6 +907,16 @@ def _find_forward_declared_names(uses: Mapping, provided: Mapping, closure_names
 UMBRELLA_HEADER_SUFFIXES = ("Minimal.h", "Fwd.h", "pch.h", "Includes.h")   # 이름을 모아 주는 것이 일인 헤더
 
 
+def needs_include_graph(uses: Mapping, provided: Mapping | None) -> bool:
+    """
+    헤더 사실 @p uses 와 직접 include 한 파일의 사실 @p provided 만으로 문제가 없다고 정해지지 않는가 — `find_candidates` · `find_unused_includes` 가 그래프를 보기 전에 거르는 두 조건이다.
+    클래스를 값으로 쓰는 include(거의 모두)는 여기서 끝나, 헤더를 고친 커밋이 저장소 include 그래프를 읽지 않는다.
+    """
+    if provided is None or _find_forward_declared_names(uses, provided, ()):
+        return True
+    return not (set(uses["light"]) | set(uses["heavy"])) & (set(provided["classes"]) | set(provided["others"]))
+
+
 def find_unused_includes(edges: Mapping[str, list[str]], list_pair: Iterable[tuple[str, str]], map_uses: Mapping[str, Mapping],
                          provided_of: Callable[[str], Mapping | None], pch_closure: set[str]) -> list[tuple[str, str]]:
     """

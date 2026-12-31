@@ -69,7 +69,7 @@ def reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
 
 def _parse_object(path: Path) -> dict[str, Any]:
     try:
-        text = path.read_text(encoding="utf-8")
+        text = path.read_bytes().decode("utf-8")   # `read_text` 의 줄 끝 변환은 2 MB 표 하나에 8 ms 다. JSON · TOML 은 CRLF 를 그대로 읽는다
         data = tomllib.loads(text) if path.suffix == ".toml" else json.loads(text, object_pairs_hook=reject_duplicate_keys)
     except (OSError, ValueError) as error:   # TOMLDecodeError 도 ValueError 다
         raise ConfigError(path, f"읽지 못했다({error})") from error
@@ -133,7 +133,7 @@ def read_optional_config(path: Path) -> dict[str, Any] | None:
 
 def read_json(path: Path) -> Any:
     """설정이 아닌 JSON 파일(캐시 · 보고 · 컴파일 DB · 외부 도구 파일)을 읽는다. 오류는 `OSError` · `ValueError` 그대로다 — 깨진 파일을 멈출지 무시할지는 호출부가 고른다."""
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads(path.read_bytes().decode("utf-8"))
 
 
 def require_value(data: Mapping[str, Any], key: str, category: type | tuple[type, ...], path: Path) -> Any:

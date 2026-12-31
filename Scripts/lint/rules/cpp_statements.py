@@ -15,9 +15,9 @@ from typing import Callable, Mapping
 from common.cpp_text import NAMESPACE_OPEN, find_gap_list, find_param_list_end, get_line_of, is_our_cpp, match_body_open, match_brace, strip_code, strip_comments_and_strings
 from common.include_graph import QUOTED_INCLUDE
 from common.project_constants import ONLINE_KIT_ROOT
-from common.project_paths import SOURCE_ROOT, TEST_FRAMEWORK_ROOT, is_test_path, to_source_form
-from common.repo_index import LintScope, get_repo_digest, list_repo_files, open_facts
-from lint.source_facts import collect_classes, collect_pch_closure, open_include_facts, resolve_edges
+from common.project_paths import CODE_ROOTS, SOURCE_ROOT, TEST_FRAMEWORK_ROOT, is_test_path, to_source_form
+from common.repo_index import LintScope, get_repo_digest, get_repo_file_set, list_folder_files, open_facts
+from lint.source_facts import collect_classes, collect_pch_closure, list_sources, open_include_facts, resolve_edges
 from lint.lint_rule import ExceptionTable, LintRule, SourceFile
 from lint.rules import cpp_types
 from lint.rules.cpp_types import (FREE_FUNCTION, Finding, HINT, PROPERTY_CTOR_PENDING, extract_header_property_defaults, find_bit_field_run_problems,
@@ -537,9 +537,8 @@ def find_pending_property_ctor_problems(root: Path, found: Mapping[str, list[Fin
         return []
     # 색인에는 짝 .cpp 가 있는 헤더를 모두 넘긴다. 묻는 헤더만 넘기면 색인이 나머지를 지운 파일로 보고 버려서, 파일 하나만 보는 실행 다음의 lint --all 이 헤더 약 640 개를 다시 뽑는다.
     # 짝 헤더가 없는 .cpp 의 헤더 이름은 넘기지 않는다 — 없는 파일은 키가 없어 실행마다 다시 읽으려고 git 을 두 번 띄웠다.
-    list_repo = list_repo_files(root)
-    set_repo = set(list_repo)
-    list_paired = [path for path in list_repo if path.endswith(".h") and path[:-len(".h")] + ".cpp" in set_repo]
+    set_repo = get_repo_file_set(root)
+    list_paired = [path for folder in CODE_ROOTS for path in list_folder_files(root, folder) if path.endswith(".h") and path[:-len(".h")] + ".cpp" in set_repo]
     # 사실은 걸린 .cpp 의 짝 헤더 것만 읽는다 — 저장소의 헤더를 요약 하나로 접어 읽던 때는 생성자를 고친 커밋마다 토큰 약 1 천 개를 읽고 폈다.
     facts = open_facts(root, "cpp-style-property-defaults", [__file__], list_paired, extract_header_property_defaults,
                        want=[path[:-len(".cpp")] + ".h" for path in map_pending])
@@ -579,23 +578,23 @@ def _find_pending_forward_declaration_problems(root: Path, found: Mapping[str, l
     """
     map_line: dict[tuple[str, str], int] = {}
     map_uses: dict[str, dict] = {}
-    edges: dict[str, list[str]] | None = None
+    map_source: dict[str, str] = {}   # Source 기준 경로 → 저장소 기준 경로(그래프의 노드)
     for path, list_finding in found.items():
         header = path[len(SOURCE_ROOT):]
         list_include = [finding for finding in list_finding if finding[2] == FORWARD_PENDING]
         if not list_include:
             continue
-        edges = edges if edges is not None else read_edges()
+        map_source = map_source or {source[len(SOURCE_ROOT):]: source for source in list_sources(root)}
         map_uses[header] = next(json.loads(finding[1]) for finding in list_finding if finding[2] == FORWARD_USES)
         folder = header.rpartition("/")[0]
         for line, spec, _, _ in list_include:
-            include = spec if spec in edges else f"{folder}/{spec}"
-            if include.endswith(".h") and include != header and include in edges.get(header, ()):
+            include = spec if spec in map_source else f"{folder}/{spec}"
+            if include.endswith(".h") and include != header and include in map_source:
                 map_line.setdefault((header, include), line)
-    if edges is None or not map_line:
+    if not map_line:
         return []
     facts = open_facts(root, "cpp-style-forward-declarations", [__file__, cpp_types.__file__],
-                       [SOURCE_ROOT + path for path in edges if not path.endswith(".cpp")],
+                       [source for source in map_source.values() if not source.endswith(".cpp")],
                        lambda _, text: cpp_types.collect_provided_names(text), errors="replace", contribute=_contribute_provided_names)
     map_token = {token[len(SOURCE_ROOT):token.index("\t")]: token for token in facts.summary}   # 글은 묻는 헤더 것만 자른다(덩어리가 4.7 MB)
     map_provided: dict[str, dict | None] = {}
@@ -605,6 +604,11 @@ def _find_pending_forward_declaration_problems(root: Path, found: Mapping[str, l
             map_provided[path] = json.loads(map_token[path].partition("\t")[2]) if path in map_token else None
         return map_provided[path]
 
+    map_line = {(header, include): line for (header, include), line in map_line.items() if cpp_types.needs_include_graph(map_uses[header], provided_of(include))}
+    if not map_line:
+        return []
+    edges = read_edges()
+    map_line = {(header, include): line for (header, include), line in map_line.items() if include in edges.get(header, ())}
     list_problem: list[str] = []
     for (header, include), used in sorted(cpp_types.find_candidates(edges, map_line, map_uses, provided_of).items()):
         if table.allows(FORWARD_SECTION, f"{SOURCE_ROOT}{header}|{include}"):
@@ -765,6 +769,7 @@ DURATION_FLOAT = re.compile(r"(?:(?P<field>\bPROPERTY\s*\((?:[^()]|\([^()]*\))*\
                             r"|(?P<line>^[ \t]*(?:\[\[nodiscard\]\]\s*)?(?:(?:static|virtual|inline|mutable|friend)\s+)*(?:const\s+)?))"
                             r"(?:sw::)?(?:float32|float64|float|double)\s+(?:(?P<owner>\w+::)+)?(?P<name>" + DURATION_FLOAT_SUFFIX + r")\b"
                             r"(?=\s*(?P<next>[,)=;{\[(]))", re.MULTILINE)
+DURATION_FLOAT_NAME = re.compile(r"\b(?:float32|float64|float|double)\s+(?:\w+::)*" + DURATION_FLOAT_SUFFIX + r"\b")   # 머리 갈래 없이 형식 · 이름만 — 없으면 `DURATION_FLOAT` 도 맞지 않는다
 DURATION_FLOAT_TYPE = {"field": "PROPERTY 칸", "constant": "상수", "param": "인자"}
 
 
@@ -782,8 +787,8 @@ def _get_duration_float_type(match: re.Match[str]) -> str | None:
 def _find_duration_float_problems(code: str, relative: str, allowed_names: re.Pattern[str]) -> list[Finding]:
     """시간 길이 이름의 실수 칸 · 상수 · 인자 · 반환형을 짚는다(규칙 16). 누적 · 남은 시간 · 시간 위치 낱말(@p allowed_names)은 뺀다."""
     list_finding: list[Finding] = []
-    if "float" not in code and "double" not in code:
-        return list_finding   # 실수 형 글자가 없으면 맞을 수 없다. 머리 갈래가 자리마다 도는 정규식을 파일마다 돌리지 않는다(--all 에서 파일당 약 1.5 ms)
+    if DURATION_FLOAT_NAME.search(code) is None:
+        return list_finding   # 머리 갈래가 자리마다 도는 정규식을 파일마다 돌리지 않는다(실수 길이 이름이 없는 파일이 거의 모두다, 파일당 1.5 ~ 4 ms)
     for match in DURATION_FLOAT.finditer(code):
         category = _get_duration_float_type(match)
         if category is None or allowed_names.search(match.group("name")):
@@ -970,7 +975,7 @@ class CppStyleRule(LintRule):
         `Delegate` 와 그것을 가리키는 별칭(`SW_DECLARE_DELEGATE` · `using`). 별칭 선언은 색인 요약에 두고, 선언이 생기거나 없어진 커밋만 이름을 다시 닫는다.
         커밋마다 `git grep` 으로 Source 전체를 훑던 때는 맨 create 자리가 있는 커밋마다 150 ~ 190 ms 였다(2026-12-28, Source 6,921 파일).
         """
-        list_source = [path for path in list_repo_files(self.root) if path.startswith(SOURCE_ROOT) and path.endswith(DELEGATE_ALIAS_SUFFIXES)]
+        list_source = [path for path in list_folder_files(self.root, SOURCE_ROOT) if path.endswith(DELEGATE_ALIAS_SUFFIXES)]
         facts = open_facts(self.root, "cpp-style-delegate-aliases", [__file__], list_source, extract_delegate_aliases, errors="replace",
                            contribute=lambda _, list_alias: list_alias)
         return frozenset(self.remember(scope, "delegate-names", (facts.digest,), lambda: sorted(collect_delegate_names("\n".join(facts.summary)))))

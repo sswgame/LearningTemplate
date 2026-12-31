@@ -25,6 +25,7 @@ from common.key_tables import (AppExitCode, AppExitLabel, MemberHeader, REPORT_K
 from common.project_constants import (CONTENT_FOLDERS_FILE, DEV_FOLDERS_FILE, DIR_RUNTIME_GAME_PRESET, DIR_RUNTIME_PLATFORM_CONFIG, FILE_RUNTIME_RENDER_QUALITY,
                                       GAME_NAME)  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
+from common.repo_index import list_repo_files  # noqa: E402
 from generators.config_headers import (CONFIG_RELATIVE, EDITOR_INPUT_ACTIONS_HEADER_NAME, ICON_HEADER_NAME, INPUT_ACTION_TABLES, InputActionTable, THEME_HEADER_NAME,
                                        collect_platform_overrides, get_member_header_name, load_render_quality, load_rows, load_tables, make_checked_names_header,
                                        make_content_roots_header, make_dev_source_folders_header, make_editor_checked_names_headers, make_editor_input_actions_header,
@@ -76,6 +77,13 @@ class ContentRootsTest(unittest.TestCase):
                 self.assertEqual(path, layout.make_content_path(asset_id))
                 self.assertEqual(asset_id, layout.find_asset_id(path))
                 self.assertEqual(category, layout.find_path_type(path))
+
+    def test_folder_ids_give_the_same_answer_as_whole_paths(self) -> None:
+        """폴더마다 한 번 푼 id 에 이름을 이은 답이 경로 전체를 푼 답과 저장소의 모든 경로와 `dev` 마디 자리에서 같다."""
+        layout = load_content_layout(get_project_root())
+        list_path = [*list_repo_files(get_project_root()), "Content/engine/raw/dev", "Content/engine/raw/DEV", "Content/engine/raw/dev/dev", "Content\\engine\\resource\\a.xml",
+                     "content/Engine/resource/maps/a.xml", "Content/engine/resource/", "Content", ""]
+        self.assertEqual([path for path in list_path if layout.find_asset_id(path) != layout._parse_asset_id(path)], [])
 
     def test_text_without_a_place(self) -> None:
         layout = self._load()
