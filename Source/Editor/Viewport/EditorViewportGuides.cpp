@@ -88,6 +88,8 @@ namespace sw::editor
                 const int64            firstIndex = MathUtil::roundToIntClamped<int64>( MathUtil::ceil( ( center - radius ) / level._step ) );
                 const int64            lastIndex  = MathUtil::roundToIntClamped<int64>( MathUtil::floor( ( center + radius ) / level._step ) );
                 const Color            axisColor  = bAlongV ? ( ctx._b2D ? SW_THEME_COLOR( "Viewport", "AxisY" ) : SW_THEME_COLOR( "Viewport", "AxisZ" ) ) : SW_THEME_COLOR( "Viewport", "AxisX" );
+                const Color            minorColor = SW_THEME_COLOR( "Viewport", "GridMinor" );
+                const Color            majorColor = SW_THEME_COLOR( "Viewport", "GridMajor" );
 
                 for ( int64 worldIndex = firstIndex; worldIndex <= lastIndex; ++worldIndex )
                 {
@@ -102,7 +104,7 @@ namespace sw::editor
                     if ( bOrigin == false && style._visibility < kMinVisibleAlpha )
                         continue;
 
-                    const Color   lineColor = Color::lerp( SW_THEME_COLOR( "Viewport", "GridMinor" ), SW_THEME_COLOR( "Viewport", "GridMajor" ), style._majorWeight );
+                    const Color   lineColor = Color::lerp( minorColor, majorColor, style._majorWeight );
                     const float32 lineAlpha = bOrigin ? 1.0f : style._visibility;
                     const float32 width     = bOrigin ? kMajorWidth : MathUtil::lerp( kMinorWidth, kMajorWidth, style._majorWeight );
 
@@ -125,10 +127,7 @@ namespace sw::editor
                             return;
                         const float3 worldA = bAlongV ? toWorld( ctx._b2D, coordinate, across + runFrom ) : toWorld( ctx._b2D, across + runFrom, coordinate );
                         const float3 worldB = bAlongV ? toWorld( ctx._b2D, coordinate, across + runTo ) : toWorld( ctx._b2D, across + runTo, coordinate );
-                        ImVec2       screenA;
-                        ImVec2       screenB;
-                        if ( EditorViewportProjectionUtil::projectSegment( ctx._viewProj, worldA, worldB, ctx._canvasPosition, ctx._canvasSize, screenA, screenB ) )
-                            ctx._pDrawList->AddLine( screenA, screenB, runColor, width );
+                        (void)EditorViewportProjectionUtil::drawSegment( ctx._pDrawList, ctx._viewProj, worldA, worldB, ctx._canvasPosition, ctx._canvasSize, runColor, width ); // 카메라 뒤면 그릴 것이 없다
                         runColor = 0;
                     };
                     for ( uint32 segment = 0; segment < kSegmentCount; ++segment )

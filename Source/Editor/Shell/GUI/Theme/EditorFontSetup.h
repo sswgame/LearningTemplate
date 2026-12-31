@@ -10,6 +10,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 
+struct ImFontAtlas;  // imgui.h
 struct ImFontLoader; // imgui_internal.h
 
 namespace sw
@@ -59,6 +60,11 @@ namespace sw::editor
         static DiskPath findFontFile( FontSubsystem& fonts, vector_reference<const string_view> listFileName );
         /** @brief 글꼴 파일의 (어센더 - 디센더) / em 입니다 — ImGui FreeType 로더가 크기를 맞추는 높이다. 읽지 못하면 오류를 남기고 false 다. */
         [[nodiscard]] static bool readEmRatio( FontSubsystem& fonts, const DiskPath& path, float32& outRatio );
+        /**
+         * @brief 글꼴 소스마다 대표 글자를 읽어 FreeType 자동 힌터의 분석을 기동 단계에서 끝냅니다. 아틀라스에는 아무것도 굽지 않습니다.
+         * @details 힌터는 글꼴마다 첫 글자에서 문자표 전체를 훑는다(소스 하나에 0.15 ~ 0.4 ms, 그 뒤 글자는 0.02 ms 아래). 두면 한글 · 고정폭을 처음 그리는 프레임이 소스 여럿의 값을 한꺼번에 치른다.
+         */
+        static void analyzeFontSources( ImFontAtlas& atlas );
 
     private:
         int32   _monoFontIndex; ///< 고정폭 글꼴의 아틀라스 번호(`ImFontAtlas::Fonts` 의 색인 형식 — 글꼴은 아틀라스가 소유한다)

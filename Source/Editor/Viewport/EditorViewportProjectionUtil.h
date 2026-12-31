@@ -9,6 +9,7 @@
 // ImGui 헤더를 프로젝트 헤더에서 include 하지 않는다. 화면 좌표 out 파라미터는 참조로만
 // 받으므로 전방 선언으로 충분하다 (EditorViewportGuides.h 의 ImDrawList 와 같은 방식).
 
+struct ImDrawList;
 struct ImVec2;
 
 namespace sw
@@ -63,5 +64,12 @@ namespace sw::editor
         static bool projectSegment( const float4x4& viewProj, const float3& worldA, const float3& worldB,
                                     const float2& canvasPosition, const float2& canvasSize, ImVec2& outScreenA,
                                     ImVec2& outScreenB );
+        /**
+         * @brief 월드 선분을 투영해 @p color(ImU32) · @p thickness(픽셀)로 긋습니다. 캔버스 밖에 놓이는 선분은 그리기 목록에 넣지 않습니다.
+         * @details ImGui 는 잘림 사각형 밖의 선도 정점을 만든다. 격자 · 시각화 · 미리보기의 선은 이 함수로만 긋는다 — 화면 밖 선이 정점 만들기와 올리기를 치르지 않는다.
+         * @return 선분 전체가 카메라 뒤면 false. 캔버스 밖이라 긋지 않은 선분은 true 다(그린 수 통계가 카메라 방향에 따라 흔들리지 않는다)
+         */
+        static bool drawSegment( ImDrawList* pDrawList, const float4x4& viewProj, const float3& worldA, const float3& worldB,
+                                 const float2& canvasPosition, const float2& canvasSize, uint32 color, float32 thickness );
     };
 } // namespace sw::editor

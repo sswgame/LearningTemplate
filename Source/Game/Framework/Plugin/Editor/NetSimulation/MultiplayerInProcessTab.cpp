@@ -124,6 +124,10 @@ namespace sw::editor
                         if ( EditorInputGUI::wasItemClicked() && bFocused == false )
                             _viewModel.setInputFocus( worldIndex );
                     }
+                    else
+                    {
+                        EditorWidgets::dummy( EditorSize::measured( viewSize._x, viewSize._y ) ); // 뷰포트는 프레임마다 하나씩 붙는다. 자리를 지켜 다음 칸이 밀리지 않게 한다
+                    }
                 }
             }
         }

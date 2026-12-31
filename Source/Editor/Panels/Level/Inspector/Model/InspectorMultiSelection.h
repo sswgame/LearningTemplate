@@ -60,15 +60,15 @@ namespace sw::editor
      * @brief 값 N 개가 첫 값(0 번)과 모두 같은지를 여러 gather 에 나눠 알아냅니다. 첫 바퀴는 모든 프로퍼티가 나눠 쓰는 프레임 몫(`kFirstScanValuesPerFrame`)만큼씩, 그 뒤는 `step` 의 몫만큼씩 견줍니다.
      * @details 값 변경을 알리는 통로가 하나가 아니라(콘솔 · 플레이 · 직접 쓰기) 무효화만으로는 못 지킨다. 그래서 혼합이면 달랐던 값 하나만 다시 보고
      *          (같아졌으면 첫 바퀴부터 다시), 모두 같았으면 `computeValuesPerStep` 개씩 돌며 본다. 상용 엔진(언리얼 디테일 · 유니티 인스펙터)은 매번 전부 견준다.
-     *          첫 바퀴가 끝나기 전의 답은 "혼합 아님" 이다. 8000 개를 고르고 프로퍼티가 7 개면 7 프레임 안에 끝난다(한 프레임에 전부 견주면 3.8 ms 였다).
+     *          첫 바퀴가 끝나기 전의 답은 "혼합 아님" 이다. 8000 개를 고르고 프로퍼티가 7 개면 14 프레임 안에 끝난다(한 프레임에 전부 견주면 3.8 ms 였다).
      *          shortcut: 알림 없이 바뀐 값의 혼합 표시는 N / 한 step 의 몫 gather 까지 늦다(프로퍼티 8 개 · 8000 개면 250). 값 변경 세대가 생기면 그것으로 `reset` 한다.
      */
     struct InspectorMixedScan
     {
         static constexpr uint32 kValuesPerFrame   = 256; ///< 한 프레임의 `updateMixedValues` 가 나눠 쓰는 비교 수
         static constexpr uint32 kMinValuesPerStep = 16;  ///< 프로퍼티가 많아도 `step` 하나가 보는 최소 수
-        /** @brief 한 프레임의 첫 바퀴들이 모두 합쳐 견주는 수입니다. 비교 하나가 0.07 us 쯤이라(5.6 만 번에 3.8 ms) 0.6 ms 안이다. */
-        static constexpr uint32 kFirstScanValuesPerFrame = 8192;
+        /** @brief 한 프레임의 첫 바퀴들이 모두 합쳐 견주는 수입니다. 비교 하나가 0.07 ~ 0.13 us 라(panels 부하의 `inspector.mixed` 가 8192 번에 최대 1.1 ms) 0.6 ms 안이다. */
+        static constexpr uint32 kFirstScanValuesPerFrame = 4096;
 
         uint32 _cursor{ 1 };
         uint32 _differIndex{ 0 }; ///< 0 번과 달랐던 값의 번호. 0 이면 혼합이 아니다

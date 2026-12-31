@@ -72,12 +72,7 @@ namespace sw::editor
             /** @brief 선분 하나를 근평면에서 잘라 긋습니다. 다 잘렸으면 false 입니다. */
             static bool drawLine( ImDrawList* pDrawList, const float4x4& viewProj, const float2& canvasPosition, const float2& canvasSize, const EditorVisualizerLine& line, LineColorMemo& inoutColor )
             {
-                ImVec2 screenFrom;
-                ImVec2 screenTo;
-                if ( EditorViewportProjectionUtil::projectSegment( viewProj, line._from, line._to, canvasPosition, canvasSize, screenFrom, screenTo ) == false )
-                    return false;
-                pDrawList->AddLine( screenFrom, screenTo, inoutColor.resolve( line ), line._thickness );
-                return true;
+                return EditorViewportProjectionUtil::drawSegment( pDrawList, viewProj, line._from, line._to, canvasPosition, canvasSize, inoutColor.resolve( line ), line._thickness );
             }
 
             /** @brief 그린 선 · 글자 하나를 그 통계 칸에 셉니다. */

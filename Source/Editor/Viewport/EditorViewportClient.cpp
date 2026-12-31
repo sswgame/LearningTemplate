@@ -23,6 +23,7 @@
 #include "Editor/Base/Config/EditorPreferences.h"
 #include "Editor/Base/Config/EditorPreferencesStore.h"
 #include "Editor/Base/EditorSubsystem.h"
+#include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/Selection/EditorDragPayload.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
@@ -237,6 +238,7 @@ namespace sw::editor
 
     void EditorViewportClient::drawOverlays( const float2& canvasMin, const float2& canvasSize )
     {
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.sceneView.overlayBars" );
         // 모으기(Model) → 바 그리기(View, 값만 본다) → 바가 적은 요청 실행.
         EditorViewportOverlayViewState::gather( _toolbarState );
         _overlays.draw( canvasMin, canvasSize, _overlayBars, _toolbarState );
@@ -278,7 +280,10 @@ namespace sw::editor
             const ImVec2 canvasMax{ imagePosition.x + canvasSize._x, imagePosition.y + canvasSize._y };
             pCanvasDrawList->PushClipRect( imagePosition, canvasMax, true );
             if ( _overlayBars._bShowGrid )
+            {
+                SW_EDITOR_PROFILE_SCOPE( "GT.Editor.sceneView.grid" );
                 _canvasOverlay.drawAdaptiveGrid( ImGui::GetWindowDrawList(), canvasPosition, canvasSize, arrView, arrProj, _camera.getPosition(), _overlayBars._viewDimension );
+            }
 
             // 시각화는 씬 전체를 복사하지 않고 매니저의 레지스트리(카메라 · 물리)를 읽는다 — 씬 쪽 입력은 Model 이 채운다.
             EditorViewportToolSubsystem& tools = EditorSubsystem::getInEditorScope<EditorViewportToolSubsystem>();
@@ -298,7 +303,10 @@ namespace sw::editor
             // 선택 상자는 변환 세대가 오른 프레임에 다시 모은다 — 밀린 변환을 먼저 반영해야 새 세대에 옛 상자를 담지 않는다.
             EditorViewportClientViewModel::flushSceneTransforms();
             _visualizerDrawList.gatherAll( visualizerArgs, _overlayBars._visualizerToggles );
-            EditorViewportVisualizer::drawAll( visualizerArgs, _overlayBars._visualizerToggles, _visualizerDrawList, _listScreenBillboard );
+            {
+                SW_EDITOR_PROFILE_SCOPE( "GT.Editor.sceneView.visualizerDraw" );
+                EditorViewportVisualizer::drawAll( visualizerArgs, _overlayBars._visualizerToggles, _visualizerDrawList, _listScreenBillboard );
+            }
 
             _canvasOverlay.processRulerTool( ImGui::GetWindowDrawList(), canvasPosition, canvasSize, arrView, arrProj, _overlayBars._bShowRuler, _overlayBars._viewDimension );
             pCanvasDrawList->PopClipRect();
@@ -328,6 +336,7 @@ namespace sw::editor
             processContextMenu( pickInput, bCanvasHovered );
 
             {
+                SW_EDITOR_PROFILE_SCOPE( "GT.Editor.sceneView.gizmo" );
                 EditorViewportClientViewModel::flushSceneTransforms();
                 // 모양 손잡이나 확장 도구(EditorViewportMouseCapture) 위에서는 기즈모가 마우스를 양보한다 — 손잡이는 기즈모 축 위에 놓인다.
                 const bool bGizmoYields = tools.getMouseCapture().isCaptured();
@@ -341,17 +350,20 @@ namespace sw::editor
             }
 
             pCanvasDrawList->PushClipRect( imagePosition, canvasMax, true );
-            // 위쪽이나 오른쪽에 붙은 오버레이 바 아래에 둔다(지난 프레임 위치). 방향 큐브는 HUD 박스 아래다.
-            const float2 topRightInset = _overlays.computeTopRightInset();
-            if ( _overlayBars._bShowHUD )
-                _hudModel.update( ImGui::GetIO().DeltaTime );
-            const float32 hudBoxHeight = _overlayBars._bShowHUD ? _hudView.draw( ImGui::GetWindowDrawList(), canvasPosition, canvasSize, topRightInset, _hudModel ) : topRightInset._y;
-
-            _orientationCubeTopInset = hudBoxHeight;
-            if ( _overlayBars._bShowOrientationCube )
             {
-                const EditorViewportGuides::OrientationCubeLayout drawnCube = EditorViewportGuides::computeOrientationCube( canvasPosition, canvasSize, hudBoxHeight, _camera.getRotation() );
-                EditorViewportGuides::drawOrientationCube( ImGui::GetWindowDrawList(), drawnCube, mousePosition );
+                SW_EDITOR_PROFILE_SCOPE( "GT.Editor.sceneView.hud" );
+                // 위쪽이나 오른쪽에 붙은 오버레이 바 아래에 둔다(지난 프레임 위치). 방향 큐브는 HUD 박스 아래다.
+                const float2 topRightInset = _overlays.computeTopRightInset();
+                if ( _overlayBars._bShowHUD )
+                    _hudModel.update( ImGui::GetIO().DeltaTime );
+                const float32 hudBoxHeight = _overlayBars._bShowHUD ? _hudView.draw( ImGui::GetWindowDrawList(), canvasPosition, canvasSize, topRightInset, _hudModel ) : topRightInset._y;
+
+                _orientationCubeTopInset = hudBoxHeight;
+                if ( _overlayBars._bShowOrientationCube )
+                {
+                    const EditorViewportGuides::OrientationCubeLayout drawnCube = EditorViewportGuides::computeOrientationCube( canvasPosition, canvasSize, hudBoxHeight, _camera.getRotation() );
+                    EditorViewportGuides::drawOrientationCube( ImGui::GetWindowDrawList(), drawnCube, mousePosition );
+                }
             }
             pCanvasDrawList->PopClipRect();
 
@@ -594,9 +606,7 @@ namespace sw::editor
 
         // 앞쪽 화살표: 놓기 전에 고른 회전(요)이 어디를 보게 하는지 — 고리 면 위에서 회전만큼 돈 접선 방향이다.
         const float3 facing = tangent * MathUtil::cos( _stats._yaw ) + bitangent * MathUtil::sin( _stats._yaw );
-        ImVec2       facingTip{};
-        if ( EditorViewportProjectionUtil::projectSegment( viewProj, hit._position, hit._position + facing * kGhostRingRadius, canvasPosition, canvasSize, base, facingTip ) )
-            pDrawList->AddLine( base, facingTip, markerColor, lineWidth );
+        (void)EditorViewportProjectionUtil::drawSegment( pDrawList, viewProj, hit._position, hit._position + facing * kGhostRingRadius, canvasPosition, canvasSize, markerColor, lineWidth ); // 카메라 뒤면 그릴 것이 없다
 
         const string text       = SW_LOCKEYFORMAT( "EdFormat", "PlacementOnSurface",
                                                    TextArgumentList().addText( "asset", fileName.c_str() ).addText( "surface", ghost._pSurfaceName ) );

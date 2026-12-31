@@ -90,4 +90,25 @@ SW_TEST_CASE( EditorViewportProjectionTest, ZeroSizeHandleIsPushedAlongItsScreen
     SW_EXPECT_NEAR( 50.0f, screen._x, 1e-3f ); // 축이 없다(점 손잡이) — 제자리
 }
 
+/**
+ * @brief [EditorViewportProjectionTest] 캔버스의 한 변 바깥에 있는 화면 선분만 거르고, 캔버스를 가로지르거나 굵기만큼 걸친 선분은 남긴다
+ * @details 결함: 격자 · 와이어의 화면 밖 선도 정점을 만들어 씬 뷰 그리기가 보이는 선이 아니라 씬의 선 수를 따라갔다.
+ */
+SW_TEST_CASE( EditorViewportProjectionTest, SegmentsBeyondOneEdgeAreOffCanvas )
+{
+    using sw::float2;
+    using Projection = sw::editor::EditorViewportProjection;
+    const float2 canvasPosition{ 100.0f, 50.0f };
+    const float2 canvasSize{ 200.0f, 100.0f }; // x 100 ~ 300, y 50 ~ 150
+
+    SW_EXPECT_TRUE( Projection::isSegmentOffCanvas( float2{ 10.0f, 60.0f }, float2{ 90.0f, 140.0f }, canvasPosition, canvasSize, 1.0f ) );   // 왼쪽
+    SW_EXPECT_TRUE( Projection::isSegmentOffCanvas( float2{ 310.0f, 60.0f }, float2{ 900.0f, 140.0f }, canvasPosition, canvasSize, 1.0f ) ); // 오른쪽
+    SW_EXPECT_TRUE( Projection::isSegmentOffCanvas( float2{ 110.0f, 0.0f }, float2{ 290.0f, 40.0f }, canvasPosition, canvasSize, 1.0f ) );   // 위
+    SW_EXPECT_TRUE( Projection::isSegmentOffCanvas( float2{ 110.0f, 160.0f }, float2{ 290.0f, 900.0f }, canvasPosition, canvasSize, 1.0f ) ); // 아래
+
+    SW_EXPECT_FALSE( Projection::isSegmentOffCanvas( float2{ 10.0f, 100.0f }, float2{ 900.0f, 100.0f }, canvasPosition, canvasSize, 1.0f ) ); // 두 끝이 밖이어도 가로지른다
+    SW_EXPECT_FALSE( Projection::isSegmentOffCanvas( float2{ 150.0f, 100.0f }, float2{ 900.0f, 900.0f }, canvasPosition, canvasSize, 1.0f ) );
+    SW_EXPECT_FALSE( Projection::isSegmentOffCanvas( float2{ 99.0f, 60.0f }, float2{ 99.0f, 140.0f }, canvasPosition, canvasSize, 2.0f ) ); // 굵기만큼은 안에 걸친다
+}
+
 SW_TEST_FILE_END()

@@ -20,6 +20,7 @@
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Localization/EditorDataLocalization.h"
+#include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
@@ -562,6 +563,7 @@ namespace sw::editor
     // ------------------------------------------------------------------------------
     void PropertyGridViewModel::gather( const PropertyGridGatherParams& params, PropertyGridViewState& outState )
     {
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.propertyGrid.gather" );
         outState._rowCount    = 0;
         outState._filledCount = 0;
         outState._bNoMatch    = SW_FALSE;

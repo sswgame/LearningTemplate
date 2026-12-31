@@ -45,5 +45,10 @@ namespace sw::editor
                                                  const float2& canvasSize, float32 minPixels, float2& outScreenPt );
         /** @brief 점 @p point 가 캔버스 사각형 안(경계 포함)이면 true 입니다. */
         [[nodiscard]] static bool isInsideCanvas( const float2& point, const float2& canvasPosition, const float2& canvasSize );
+        /**
+         * @brief 화면 선분의 두 끝이 캔버스의 같은 변 바깥에 있어 굵기 @p thickness 로 그려도 보이지 않으면 true 입니다.
+         * @details 모서리 밖을 비껴가는 선분은 거르지 않는다(false). 덜 거르는 쪽이라 보이는 선이 빠지지 않는다.
+         */
+        [[nodiscard]] static bool isSegmentOffCanvas( const float2& screenA, const float2& screenB, const float2& canvasPosition, const float2& canvasSize, float32 thickness );
     };
 } // namespace sw::editor

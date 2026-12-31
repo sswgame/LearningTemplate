@@ -60,4 +60,16 @@ namespace sw::editor
         outScreenB = ImVec2{ screenB._x, screenB._y };
         return true;
     }
+
+    bool EditorViewportProjectionUtil::drawSegment( ImDrawList* pDrawList, const float4x4& viewProj, const float3& worldA, const float3& worldB, const float2& canvasPosition,
+                                                    const float2& canvasSize, uint32 color, float32 thickness )
+    {
+        float2 screenA{};
+        float2 screenB{};
+        if ( SceneViewQuery::projectSegment( viewProj, worldA, worldB, canvasPosition, canvasSize, screenA, screenB ) == false )
+            return false;
+        if ( EditorViewportProjection::isSegmentOffCanvas( screenA, screenB, canvasPosition, canvasSize, thickness ) == false )
+            pDrawList->AddLine( ImVec2{ screenA._x, screenA._y }, ImVec2{ screenB._x, screenB._y }, color, thickness );
+        return true;
+    }
 } // namespace sw::editor
