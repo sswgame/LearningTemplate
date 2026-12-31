@@ -33,7 +33,7 @@ namespace sw
         void create( GameObjectManager& manager );
         /** @brief 등록 줄의 단계가 @p step 인 서비스를 의존 순서로 갱신합니다. `update` 가 모든 단계 끝에 부른다 — 본문은 부르지 않는다. */
         void update( SceneFrameStep step, GameSeconds deltaTime );
-        /** @brief 등록 줄의 마치는 단계가 @p step 인 서비스의 프레임 일을 모두 기다린 뒤 마칩니다(`completeFrameJob`). `update` 가 모든 단계 본문 앞에 부른다. */
+        /** @brief 등록 줄의 마치는 단계가 @p step 인 서비스의 프레임 일을 모두 기다린 뒤 마칩니다(`completeFrameJob`). Low 줄에서 아직 도는 일은 다음 프레임으로 넘긴다. `update` 가 모든 단계 본문 앞에 부른다. */
         void completeJobs( SceneFrameStep step );
         /** @brief 넘긴 프레임 일을 모두 기다립니다(결과는 남긴다). 컴포넌트를 틱 밖에서 지우기 앞(씬 비우기 · 모듈 내림)에 부른다. */
         void waitJobs();

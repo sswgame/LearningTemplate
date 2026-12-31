@@ -250,11 +250,14 @@ namespace sw
         }
 
     private:
-        mutable spin_lock _lock;
-        uint16            _mipCount{ 1 };
-        uint16            _sliceCount{ 1 };
-        TState            _whole{};
-        vector<TState>    _listState; ///< 갈라졌을 때만 서브리소스마다 하나(`mip + slice * _mipCount`). 모두 같으면 비운다
+        /** @brief 인라인으로 드는 서브리소스 수입니다. 병렬로 기록하는 리스트가 사본을 프레임마다 새로 만들므로, 2D 텍스처의 밉 사슬(16384 는 밉 15)은 힙 없이 든다. 밉이 있는 큐브 · 배열은 넘쳐 힙으로 간다. */
+        static constexpr size_t kInlineSubresourceCount = 16;
+
+        mutable spin_lock                             _lock;
+        uint16                                        _mipCount{ 1 };
+        uint16                                        _sliceCount{ 1 };
+        TState                                        _whole{};
+        small_vector<TState, kInlineSubresourceCount> _listState; ///< 갈라졌을 때만 서브리소스마다 하나(`mip + slice * _mipCount`). 모두 같으면 비운다
     };
 
     /**

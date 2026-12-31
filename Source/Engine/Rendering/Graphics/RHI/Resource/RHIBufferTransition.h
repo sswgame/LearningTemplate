@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/LinearAllocator.h"
 
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
@@ -65,19 +66,34 @@ namespace sw
      * @details 프레임 패스는 디스패치마다 자기 버퍼를 전이했다 — 컬링은 뷰 수 × 넷(앞 둘 · 뒤 둘)의 `transitionBuffer` 를 냈고, DX12 는 그때마다 `ResourceBarrier( 1 )`,
      *          Vulkan 은 `vkCmdPipelineBarrier` 한 번이었다. 같은 단계의 전이를 모아 한 번에 내면 드라이버가 배리어를 한 번에 풀고 그 사이 GPU 가 비지 않는다
      *          (언리얼 RDG 가 패스 앞 전이를 한 배치로 내는 것과 같은 자리, 기억에 의존한 비교).
-     *          목록은 비운 뒤에도 용량을 지녀 프레임마다 할당하지 않는다. 기록 스레드 하나가 쓴다.
+     *          목록과 칸 표는 받은 프레임 아레나에서 잡아 레벨마다 하나씩 만들어도 힙을 쓰지 않는다. GPU 방출기가 많은 레벨은 전이가 수백이라 같은 버퍼를 해시 표로 찾는다. 기록 스레드 하나가 쓴다.
      */
     class SW_API RHIBufferTransitionBatch
     {
     public:
+        using TransitionList = vector<RHIBufferTransition, FrameAllocator<RHIBufferTransition>>;
+
+        /** @param frameArena 목록이 사는 아레나입니다. 이 묶음보다 뒤에 비운다. 첫 `add` 전에는 아무것도 잡지 않는다. */
+        explicit RHIBufferTransitionBatch( LinearAllocator& frameArena );
+        ~RHIBufferTransitionBatch()                                            = default;
+        RHIBufferTransitionBatch( const RHIBufferTransitionBatch& )            = delete;
+        RHIBufferTransitionBatch& operator=( const RHIBufferTransitionBatch& ) = delete;
+
         /** @brief 버퍼 @p buffer 를 @p state 로 옮길 전이를 넣습니다. 핸들 0 은 넣지 않는다. 이미 든 버퍼면 상태만 바꾼다. */
         void add( RHIBufferHandle buffer, RHIBufferState state );
         /** @brief 모은 전이를 `transitionBuffers` 한 번으로 내고 목록을 비웁니다. 비었으면 아무것도 내지 않는다. */
         void flush( IRHICommandList& commands );
         /** @brief 아직 내지 않은 전이입니다(넣은 차례). */
-        const vector<RHIBufferTransition>& getPending() const { return _listPending; }
+        const TransitionList& getPending() const { return _listPending; }
 
     private:
-        vector<RHIBufferTransition> _listPending;
+        /** @brief @p buffer 가 든 칸이나, 없으면 넣을 빈 칸의 번호입니다. 표에는 늘 빈 칸이 있다. */
+        size_t findSlot( RHIBufferHandle buffer ) const;
+        /** @brief 칸 표를 두 배 넘게 키우고 목록을 다시 넣습니다. */
+        void growSlots();
+
+    private:
+        TransitionList                         _listPending; ///< 넣은 차례
+        vector<uint32, FrameAllocator<uint32>> _listSlot;    ///< 버퍼 → `_listPending` 번호 + 1(0 은 빈 칸). 크기는 2의 거듭제곱이고 절반까지만 채운다
     };
 } // namespace sw

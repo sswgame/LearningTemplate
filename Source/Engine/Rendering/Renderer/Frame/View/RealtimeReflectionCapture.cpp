@@ -101,7 +101,8 @@ namespace sw
         ++_serial;
         if ( _faceIndex < ReflectionProbeAsset::kFaceCount )
             return;
-        _filterJob.launch( [this]( FilterInput& input, FilterOutput& )
+        // 여러 프레임에 걸쳐 돌고 끝났을 때만 거둔다. Low 줄이라 프레임 안의 합류가 집지 않는다.
+        _filterJob.launchBackground( [this]( FilterInput& input, FilterOutput& )
         {
             input._faceSet   = std::move( _faceSet ); // 면 여섯의 바이트만 넘어간다 - 카메라 · 크기는 값이라 남고 `fillRequest` 가 계속 읽는다
             input._pFinished = make_shared<atomic<bool>>( false );

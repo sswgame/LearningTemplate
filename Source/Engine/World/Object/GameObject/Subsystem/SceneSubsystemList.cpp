@@ -126,7 +126,8 @@ namespace sw
         {
             if ( entry._pRegistration->_completeStep != step )
                 continue;
-            if ( FrameJob* const pJob = entry._pService->findFrameJob() )
+            FrameJob* const pJob = entry._pService->findFrameJob();
+            if ( pJob != nullptr && pJob->isRunningInBackground() == false )
             {
                 const ScopedFrameProfile serviceScope{ entry._completeScopeID }; // 서비스 구간은 기다림까지 센다
                 SW_PROFILE_SCOPE( "GT.Scene.serviceJob.wait" );
@@ -136,6 +137,9 @@ namespace sw
         for ( Entry& entry : _listEntry )
         {
             if ( entry._pRegistration->_completeStep != step )
+                continue;
+            const FrameJob* const pJob = entry._pService->findFrameJob();
+            if ( pJob != nullptr && pJob->isRunningInBackground() )
                 continue;
             const ScopedFrameProfile serviceScope{ entry._completeScopeID };
             const ScopedMemoryTag    serviceMemoryTag{ entry._pService->getSubsystemMemoryTag() };
