@@ -4,6 +4,7 @@
 
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferDesc.h"
@@ -15,10 +16,7 @@ namespace sw
         , _pDevice{ nullptr }
         , _frameSlotsCount{ 1 }
         , _currentFrameSlots{ 0 }
-        , _bMeasuredFrame{ 0 }
         , _cursor{ 0 }
-        , _highWater{ 0 }
-        , _viewTable{}
         , _frameTable{}
     {
     }
@@ -106,8 +104,7 @@ namespace sw
         _pDevice           = nullptr; // 장치가 사라졌거나 놓았다 — 늘리지 않는다
         _currentFrameSlots = 0;
         _cursor.store( 0, std::memory_order_relaxed );
-        _viewTable.reset(); // 표의 번호는 놓은 슬롯이다
-        _frameTable.reset();
+        _frameTable.reset(); // 표의 번호는 놓은 슬롯이다
     }
 
     void EngineConstantRing::beginFrame()
@@ -115,18 +112,13 @@ namespace sw
         // shortcut: 묶음은 렌더러 프레임마다 하나씩 넘긴다. 장치 beginFrame 이 비행 중 상한을 기다리고 렌더러 프레임이 장치 프레임보다 잦지 않다는 전제다.
         //           한 장치 프레임에 렌더러 프레임이 둘 이상 생기는 길이 생기면 장치의 기록 칸 번호(`RHIFrameFenceRing::getRecordingSlot`)로 고른다.
         _currentFrameSlots = ( _currentFrameSlots + 1u ) % _frameSlotsCount;
-        _bMeasuredFrame    = _highWater.load( std::memory_order_relaxed ) > 0u ? 1u : 0u;
         _cursor.store( 0, std::memory_order_relaxed );
-        _viewTable.reset();
         _frameTable.reset();
     }
 
     EngineConstantRing::Slot EngineConstantRing::allocate()
     {
         const uint32 ticket = _cursor.fetch_add( 1, std::memory_order_relaxed );
-
-        // 다음 프레임 예약(`reserveForRecording`)의 바닥값. 단조 증가라 한 번 커진 용량은 줄지 않는다.
-        (void)_highWater.fetch_max( ticket + 1, std::memory_order_relaxed );
 
         // 분배는 위의 atomic 커서가 하므로 락이 필요 없다. 다만 const 로 읽어야 한다. 비-const 접근은
         // "쓰기"로 취급되어, 서로 다른 슬롯을 읽기만 하는 드로우 둘도 레이스로 잡힌다.
@@ -143,7 +135,7 @@ namespace sw
         // 병렬 기록 중에는 다른 기록 스레드가 이 배열을 읽고 레지스트리도 바꿀 수 없다. 앞 슬롯을 나눠 주거나 드로우를 건너뛰면 틀린 그림이라 멈춘다.
         if ( _pDevice == nullptr || _pDevice->isParallelRecording() )
         {
-            FatalFormat::reportFatalError( "EngineConstantRing: slot %# is past the %# slots reserved for parallel recording (twice the highest frame so far) - reserveForRecording must run before the graph records",
+            FatalFormat::reportFatalError( "EngineConstantRing: slot %# is past the %# slots reserved for parallel recording (twice what the same recording used so far) - reserveForRecording must run before the graph records",
                                            ticket, slotCount );
         }
         while ( static_cast<uint32>( frameSlots._listSlot.size() ) <= ticket )
@@ -151,6 +143,11 @@ namespace sw
             if ( appendChunk( _pDevice, frameSlots ) == false )
                 FatalFormat::reportFatalError( "EngineConstantRing: could not add a %#-byte engine constant chunk for slot %# (have %#)", kChunkBytes, ticket, static_cast<uint32>( frameSlots._listSlot.size() ) );
         }
+    }
+
+    void EngineConstantRing::reserveForRecording( uint32 measuredSlotCount )
+    {
+        ensureCapacity( _pDevice, getAllocatedSlotCount() + MathUtil::max( measuredSlotCount * 2u, kInitialSlotCount ) );
     }
 
     void EngineConstantRing::ensureCapacity( IRHIDevice* pDevice, uint32 needed )

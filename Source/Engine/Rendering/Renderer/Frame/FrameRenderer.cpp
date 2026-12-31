@@ -442,7 +442,6 @@ namespace sw
                 }
             }
             // 값 업로드와 바인딩은 드로우 직전에 ShaderParameterBinder 가 한다. 여기서는 시드만 채운다.
-            _frameGraphExecutor.resetViewRecordState();
 
             if ( _state._host.isMainRenderer() )
                 SW_DEV_CALL( _renderFrame, onGraphsReady( _state._graph, _state._frameGraph, _state._devSettings ) );
@@ -588,10 +587,7 @@ namespace sw
                 _viewResources.applyViewTransparentOrder( phase, _state._gpuScene, view );
         }
 
-        // 병렬 기록은 상수 버퍼 슬롯을 늘릴 수 없다 — 지금까지 한 프레임 최고 수위의 두 배를 기록 전에 붙여 둔다(직렬 기록은 모자라면 그 자리에서 는다).
-        _state._engineCbRing.reserveForRecording();
-
-        // 머티리얼 퍼뮤테이션 PSO 도 같은 이유로 여기서 정한다. 기록 중에는 만들 수 없고, 패스들은 병렬로 기록된다.
+        // 머티리얼 퍼뮤테이션 PSO 를 여기서 정한다. 기록 중에는 만들 수 없고, 패스들은 병렬로 기록된다.
         // 만드는 일은 빌더 스레드가 한다(`MaterialPSOBuilder`) — 이번 프레임에 필요한 키를 줄에 넣고, 끝난 결과는 다음 프레임 첫머리(`executePacket`)가 캐시에 합친다.
         const uint32 viewModeMask = collectFrameViewModeMask();
         _psoManager.ensureMaterialPSOs( viewModeMask );
@@ -1480,7 +1476,7 @@ namespace sw
         const uint32  height = RenderViewSettings::computeViewPoolExtent( static_cast<float32>( view._output._height ), scale, zoom );
         (void)_viewResources.updateViewTransients( view, width, height, _state._transientAliasGeneration, false );
         view.updateViewRect( zoom > 0 ? 1.0f : view._settings._rectScale );
-        // 기록을 버릴지는 컬링(가림 판정)이 기록 전에 보므로 그리기(renderExtraView)가 아니라 여기서 정한다.
+        // 기록을 버릴지는 컬링(가림 판정)이 기록 전에 보므로 기록 준비(`prepareExtraViewRecord`)가 아니라 여기서 정한다.
         view.beginViewHistory();
         if ( bCaptureView )
             view._bPeriodicDraw = SW_TRUE; // 그릴 때마다 다른 면이라 누적이 쌓이지 않는다 — 사진 앞 정착이 기다리지 않는다

@@ -33,16 +33,17 @@ namespace sw
         {
             FrameGraphExecutor& executor = input._executor;
             // 후처리 머티리얼이다(언리얼 Post Process Material). 셋업(`FramePostProcessMaterials::prepareView`)이 뷰마다 PSO · 원소 버퍼를 정해 두었다 — 여기서는 그리기만 한다.
+            FramePassContext&                  context   = input._context;
+            const FrameViewTarget&             view      = *context._pView;
             const PostProcessBlendableLocation location  = input._passDesc._blendableLocation;
             const bool                         bReplaces = location == PostProcessBlendableLocation::ReplacingTonemap;
             const hashed_string&               target    = input._listDeclaredColor[0]._attachment;
             // 톤맵 앞 · 뒤 자리에 그릴 것이 없는 뷰는 셋업이 출력 이름을 원본에 이었다(`applyViewPassSelection`) — 기록하지 않는다.
-            if ( bReplaces == false && executor.getActivePool().isForwarded( target ) )
+            if ( bReplaces == false && view._transientPool.isForwarded( target ) )
                 return;
-            const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw = executor._pActiveView->_postProcess._listMaterialPass;
-            if ( bReplaces && executor.hasPostProcessMaterialDraw( *executor._pActiveView, location ) == false )
+            const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw = view._postProcess._listMaterialPass;
+            if ( bReplaces && executor.hasPostProcessMaterialDraw( view, location ) == false )
                 return; // 톤맵 출력이 이미 맞다
-            FramePassContext&                              context      = input._context;
             const RenderGraphPassDesc::ResolvedAttachment* pSourceInput = input._passDesc.findInputByRole( EngineTextureRole::SourceColor );
             SW_ASSERT( pSourceInput != nullptr ); // 입력 계약의 필수 역할이다(로드가 검사했다)
             if ( pSourceInput == nullptr )
@@ -53,7 +54,7 @@ namespace sw
             executor.registerDeclaredInputs( context, input._passDesc );
             if ( executor.beginColorPass( context, target, hashed_string{} ) == false )
                 return;
-            const RHITextureHandle targetTexture = executor.findTransient( target );
+            const RHITextureHandle targetTexture = view._transientPool.findTexture( target );
             for ( const FrameViewTarget::PostProcessMaterialPass& draw : listDraw )
             {
                 const bool bNotDrawable = draw._pso == nullptr || draw._buffer == nullptr || draw._srv == kInvalidDescriptorIndex;

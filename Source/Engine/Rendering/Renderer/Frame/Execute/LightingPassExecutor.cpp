@@ -56,13 +56,13 @@ namespace sw
 
             FramePassContext&                              context      = input._context;
             const RenderGraphPassContext&                  graphPass    = *context._pGraphPass;
-            const FrameViewTarget&                         view         = *executor._pActiveView;
+            const FrameViewTarget&                         view         = *context._pView;
             const RenderGraphPassDesc::ResolvedAttachment* pAlbedoInput = input._passDesc.findInputByRole( EngineTextureRole::GBufferAlbedo );
             // 분류를 돌릴 수 있는 뷰만 등록했다(`registerViewResources` · `isTiledLightingReady`) — 판정을 다시 하지 않는다. 둘은 레벨 콜백이 UAV 로 옮겼다(이 패스의 선언).
             const bool bTileBuffersRegistered = graphPass.isRegistered( ViewGraphResource::getDeferredTileArgs() ) && graphPass.isRegistered( ViewGraphResource::getDeferredTileList() );
             if ( bTileBuffersRegistered == false || pAlbedoInput == nullptr )
                 return false;
-            const TransientAttachmentPool::Attachment& albedo = executor.getActivePool().find( pAlbedoInput->_attachment );
+            const TransientAttachmentPool::Attachment& albedo = view._transientPool.find( pAlbedoInput->_attachment );
             shadermath::DeferredTileRootConstants      constants{};
             constants._width     = view.scaleToRect( albedo, true );
             constants._height    = view.scaleToRect( albedo, false );

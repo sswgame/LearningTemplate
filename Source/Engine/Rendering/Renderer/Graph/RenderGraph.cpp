@@ -38,24 +38,6 @@ namespace sw
         constexpr Duration kParallelDispatchCost = Duration::fromNanoseconds( 34000 );
         constexpr Duration kParallelListCost     = Duration::fromNanoseconds( 7000 );
 
-        /**
-         * @brief 패스 하나를 열린 리스트 @p pCmdList 에 기록합니다(열고 닫지 않는다). 직렬 · 병렬 · 큐 실행이 모두 이 한 함수로 패스 문맥을 만든다. @p listAccess 는 이번 계획의 접근이다.
-         * @param pfnPassBarrier 패스 앞에 부른다(`RenderGraph::setPassBarrier` — 장벽 누락 찾기, 배포는 nullptr).
-         */
-        void recordPassBody( RenderGraph::Node& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pCmdList, RenderGraph::PassBarrierFunction pfnPassBarrier )
-        {
-            if ( pfnPassBarrier != nullptr && pCmdList != nullptr )
-                pfnPassBarrier( *pCmdList );
-            RenderGraphPassContext passContext;
-            passContext._passName    = node._name;
-            passContext._payload     = node._payload;
-            passContext._pListAccess = &listAccess;
-            passContext.setCommandList( pCmdList );
-            node._listExitAccess.clear(); // 용량은 다시 쓴다
-            passContext.setExitAccesses( &node._listExitAccess );
-            node._execute( passContext );
-        }
-
         /** @brief 접근 목록 둘이 순서를 요구하는지입니다 — 같은 자원이고 둘 다 같은 읽기가 아니면(다른 읽기는 전이가 필요하다). */
         bool hasAccessHazard( const vector<RenderGraphResourceAccess>& listEarlier, const vector<RenderGraphResourceAccess>& listLater )
         {
@@ -273,7 +255,7 @@ namespace sw
         /** @brief 이번 실행의 패스 하나입니다(고른 계획을 실행 차례로 편 것). 몸통이 묶이지 않은 패스도 배리어는 내므로 함께 든다. */
         struct PassEntry
         {
-            Node*                                    _pNode{ nullptr };
+            const Node*                              _pNode{ nullptr };
             const vector<RenderGraphResourceAccess>* _pListAccess{ nullptr }; ///< 이번 계획의 접근
             optional<Duration>*                      _pRecordCost{ nullptr }; ///< 지난 기록 시간 칸(`_listNodeRecordCost`) — 기록 중에는 이 패스를 기록하는 스레드만 쓴다
             uint32                                   _level{ 0 };             ///< 계획의 레벨 번호 — 같은 레벨의 배리어는 한 번에 낸다
@@ -304,10 +286,11 @@ namespace sw
             }
         };
 
-        vector<PassEntry> _listEntry;                  ///< 이번 실행의 패스(실행 차례)
-        size_t            _joinEntry{ 0 };             ///< 앞 그래프의 비동기 결과를 이 패스 앞에서 기다린다. 기다릴 것이 없으면 패스 수
-        vector<size_t>    _listChunkFirstEntry;        ///< 고른 조각마다의 첫 패스(`selectChunks`)
-        vector<size_t>    _listScratchChunkFirstEntry; ///< 견주는 중인 조각들
+        vector<PassEntry>    _listEntry;                  ///< 이번 실행의 패스(실행 차례)
+        vector<TaskDelegate> _listRecordTask;             ///< 조각마다의 기록 일감(`recordOnWorkers`)
+        size_t               _joinEntry{ 0 };             ///< 앞 그래프의 비동기 결과를 이 패스 앞에서 기다린다. 기다릴 것이 없으면 패스 수
+        vector<size_t>       _listChunkFirstEntry;        ///< 고른 조각마다의 첫 패스(`selectChunks`)
+        vector<size_t>       _listScratchChunkFirstEntry; ///< 견주는 중인 조각들
         /// @brief 조각의 저장소입니다. 이번 실행이 쓰는 것은 앞의 `_listChunkFirstEntry.size()` 개이고, 리스트 · 용량을 다시 쓰려고 줄이지 않는다.
         vector<RecordChunk> _listChunk;
         /// @brief 노드 인덱스마다 `executeParallel` 이 마지막으로 잰 몸통 기록 시간입니다(아직 안 잰 패스는 빈 값). 추가 뷰의 `execute` 는 적지 않는다 — 주 시점의 판정이 흐려진다.
@@ -703,8 +686,13 @@ namespace sw
 
     void RenderGraph::beginExecution( RenderGraphExecutionContext& context ) const
     {
+        seedImportedAccesses( context, _listImportedResource );
+    }
+
+    void RenderGraph::seedImportedAccesses( RenderGraphExecutionContext& context, const vector<RenderGraphResourceAccess>& listImported )
+    {
         context.reset();
-        for ( const RenderGraphResourceAccess& imported : _listImportedResource )
+        for ( const RenderGraphResourceAccess& imported : listImported )
         {
             // 텍스처의 실제 레이아웃은 백엔드가 안다(새로 만든 텍스처) — 심지 않아 첫 사용이 늘 전이를 요구한다(`importResource`).
             if ( imported._viewable == RHIViewableType::Buffer )
@@ -712,9 +700,21 @@ namespace sw
         }
     }
 
-    void RenderGraph::applyExitAccesses( RenderGraphExecutionContext& context, const Node& node )
+    void RenderGraph::recordPassBody( RenderGraphExecutionContext& context, const Node& node, const vector<RenderGraphResourceAccess>& listAccess, BarrierBatch& batch,
+                                      IRHICommandList* pCmdList ) const
     {
-        for ( const RenderGraphResourceAccess& exit : node._listExitAccess )
+        if ( _pfnPassBarrier != nullptr && pCmdList != nullptr )
+            _pfnPassBarrier( *pCmdList );
+        RenderGraphPassContext passContext;
+        passContext._passName    = node._name;
+        passContext._payload     = node._payload;
+        passContext._pListAccess = &listAccess;
+        passContext._pUserData   = context._pUserData;
+        passContext.setCommandList( pCmdList );
+        batch._listExitAccess.clear(); // 용량은 다시 쓴다
+        passContext.setExitAccesses( &batch._listExitAccess );
+        node._execute( passContext );
+        for ( const RenderGraphResourceAccess& exit : batch._listExitAccess )
         {
             context.seedAccess( exit._resource, exit._access );
         }
@@ -733,7 +733,7 @@ namespace sw
         }
         for ( size_t planIndex = 1; planIndex < _listPlan.size(); ++planIndex )
         {
-            if ( _listPlan[planIndex]._listPassState == listPassState )
+            if ( _listPlan[planIndex]->_listPassState == listPassState )
             {
                 _activePlanIndex = planIndex;
                 return true;
@@ -752,7 +752,7 @@ namespace sw
         plan._listPassState = listPassState;
         // 이 레벨에서 이미 놓은 패스들의 접근 — 같은 자원을 다르게 읽거나 쓰는 패스는 다음 작은 레벨로 간다.
         vector<unordered_map<hashed_string, RenderGraphAccess>> listSubLevelAccess;
-        for ( const vector<PlanPass>& listLevelPass : _listPlan[0]._listLevel )
+        for ( const vector<PlanPass>& listLevelPass : _listPlan[0]->_listLevel )
         {
             const size_t firstSubLevel = plan._listLevel.size();
             listSubLevelAccess.clear();
@@ -807,7 +807,7 @@ namespace sw
         markFirstWrites( plan );
         computeQueuePlan( plan );
         _activePlanIndex = _listPlan.size();
-        _listPlan.push_back( std::move( plan ) );
+        _listPlan.push_back( make_shared<Plan>( std::move( plan ) ) );
     }
 
     void RenderGraph::selectPlanForRegistered( const RenderGraphImportedResourceTable& table )
@@ -815,7 +815,7 @@ namespace sw
         if ( _listPlan.empty() )
             return;
         _listScratchRegisteredState.clear();
-        for ( const vector<PlanPass>& listLevelPass : _listPlan[0]._listLevel )
+        for ( const vector<PlanPass>& listLevelPass : _listPlan[0]->_listLevel )
         {
             for ( const PlanPass& pass : listLevelPass )
             {
@@ -839,28 +839,67 @@ namespace sw
         if ( selectPlan( _listScratchRegisteredState ) == false )
             addPlan( _listScratchRegisteredState, {} );
         // 계획은 패스 상태로만 다시 쓴다 — 같은 패스가 도는 프레임도 그래프 뒤의 읽기는 다를 수 있어(입자 라이트) 큐 계획만 다시 짠다.
-        Plan& plan = _listPlan[_activePlanIndex];
+        Plan& plan = *_listPlan[_activePlanIndex];
         if ( plan._listReadAfterGraph != _listReadAfterGraph )
             computeQueuePlan( plan );
     }
 
-    void RenderGraph::recordPassSerial( RenderGraphExecutionContext& context, Node& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pList )
+    void RenderGraph::recordPassSerial( RenderGraphExecutionContext& context, const PlanPass& pass, BarrierBatch& batch, IRHICommandList* pList ) const
     {
         // 직렬 경로도 병렬과 같은 배리어 추론을 쓴다. 상태만 기록하고 배리어를 내지 않으면 전이가 패스 콜백 안 여기저기에서 즉흥적으로 일어난다.
-        _barrierBatch.clear();
-        appendPassBarriers( context, listAccess, _barrierBatch );
-        issueBarriers( _barrierBatch, pList );
+        batch.clear();
+        appendPassBarriers( context, pass._listAccess, batch );
+        issueBarriers( context, batch, pList );
         // 패스 문맥은 병렬 실행과 같은 함수가 만든다(`recordPassBody`) — 리스트를 빠뜨린 사본을 두지 않는다.
-        if ( node._execute.isBound() == false )
-            return;
-        recordPassBody( node, listAccess, pList, _pfnPassBarrier );
-        applyExitAccesses( context, node );
+        const Node& node = _listNode[pass._nodeIndex];
+        if ( node._execute.isBound() )
+            recordPassBody( context, node, pass._listAccess, batch, pList );
     }
 
-    void RenderGraph::collectReturnBarriers( RenderGraphExecutionContext& context, BarrierBatch& outBatch ) const
+    void RenderGraph::recordPlan( const Plan& plan, const vector<RenderGraphResourceAccess>& listImported, RenderGraphExecutionContext& context, BarrierBatch& batch, IRHICommandList* pList,
+                                  RenderGraph* pJoinProducer ) const
+    {
+        for ( const vector<PlanPass>& listLevelPass : plan._listLevel )
+        {
+            for ( const PlanPass& pass : listLevelPass )
+            {
+                if ( pJoinProducer != nullptr && needsAsyncJoin( pass ) )
+                    pJoinProducer->joinPendingAsync( pList );
+                recordPassSerial( context, pass, batch, pList );
+            }
+        }
+        collectReturnBarriers( context, listImported, batch );
+        issueBarriers( context, batch, pList );
+    }
+
+    bool RenderGraph::prepareRun( PreparedRun& outRun )
+    {
+        if ( isCompiled() == false && compile() == false )
+            return false;
+        outRun._pPlan                = _listPlan[_activePlanIndex];
+        outRun._listImportedResource = _listImportedResource;
+        return true;
+    }
+
+    void RenderGraph::joinAsyncBeforeRun( const PreparedRun& run )
+    {
+        const bool bReadsPending = ContainerUtil::containsIf( run._pPlan->_listLevel, [this]( const vector<PlanPass>& listLevelPass )
+        { return ContainerUtil::containsIf( listLevelPass, [this]( const PlanPass& pass )
+          { return needsAsyncJoin( pass ); } ); } );
+        if ( bReadsPending )
+            _pAsyncProducer->joinPendingAsync( nullptr );
+    }
+
+    void RenderGraph::recordRun( PreparedRun& run, RenderGraphExecutionContext& context, IRHICommandList& list ) const
+    {
+        seedImportedAccesses( context, run._listImportedResource );
+        recordPlan( *run._pPlan, run._listImportedResource, context, run._barrierBatch, &list, nullptr );
+    }
+
+    void RenderGraph::collectReturnBarriers( RenderGraphExecutionContext& context, const vector<RenderGraphResourceAccess>& listImported, BarrierBatch& outBatch )
     {
         outBatch.clear();
-        for ( const RenderGraphResourceAccess& imported : _listImportedResource )
+        for ( const RenderGraphResourceAccess& imported : listImported )
         {
             const optional<RenderGraphAccess> lastAccess = context.findAccess( imported._resource );
             if ( lastAccess.has_value() && *lastAccess != imported._access )
@@ -918,7 +957,7 @@ namespace sw
         }
         markFirstWrites( fullPlan );
         computeQueuePlan( fullPlan );
-        _listPlan.push_back( std::move( fullPlan ) );
+        _listPlan.push_back( make_shared<Plan>( std::move( fullPlan ) ) );
         return true;
     }
 
@@ -1136,7 +1175,7 @@ namespace sw
         joinSyncPoints( *state._pDevice, *pList );
         _barrierBatch.clear();
         _barrierBatch._listBarrier = state._listPendingBarrier;
-        issueBarriers( _barrierBatch, pList );
+        issueBarriers( RenderGraphExecutionContext{}, _barrierBatch, pList );
         if ( pOpenList == nullptr )
             state._pDevice->executeCommandList( pList->closeCommandList() );
         state.clearPending();
@@ -1150,7 +1189,7 @@ namespace sw
         beginExecution( context );
         if ( isCompiled() == false && compile() == false )
             return false;
-        const Plan& plan = _listPlan[_activePlanIndex];
+        const Plan& plan = *_listPlan[_activePlanIndex];
         if ( plan._bAsyncBatch != 0 && pAsyncList == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "RenderGraph.AsyncListMissing", "executeOnQueues: 비동기 컴퓨트 묶음을 계획했는데 비동기 커맨드 리스트를 받지 못했다 - 아무것도 기록하지 않는다" );
@@ -1172,7 +1211,7 @@ namespace sw
                     notifyQueueBoundary( *pAsyncList, RenderGraphQueueBoundary::ComputeBegin );
                     bAsyncOpen = true;
                 }
-                recordPassSerial( context, _listNode[pass._nodeIndex], pass._listAccess, bAsync ? pAsyncList : &graphicsList );
+                recordPassSerial( context, pass, _barrierBatch, bAsync ? pAsyncList : &graphicsList );
             }
         }
 
@@ -1207,7 +1246,7 @@ namespace sw
         }
         if ( bHasFinalJoin && bDeferJoin == false )
             joinSyncPoints( device, graphicsList );
-        collectReturnBarriers( context, _barrierBatch );
+        collectReturnBarriers( context, _listImportedResource, _barrierBatch );
         if ( bDeferJoin )
         {
             state._listPendingPoint = state._listJoinPoint;
@@ -1229,7 +1268,7 @@ namespace sw
             VectorUtil::removeIf( _barrierBatch._listBarrier, [this]( const RenderGraphBarrier& barrier )
             { return isPendingResource( barrier._resource ); } );
         }
-        issueBarriers( _barrierBatch, &graphicsList );
+        issueBarriers( context, _barrierBatch, &graphicsList );
         return true;
     }
 
@@ -1243,17 +1282,7 @@ namespace sw
         if ( isCompiled() == false && compile() == false )
             return false;
 
-        for ( const vector<PlanPass>& listLevelPass : _listPlan[_activePlanIndex]._listLevel )
-        {
-            for ( const PlanPass& pass : listLevelPass )
-            {
-                if ( needsAsyncJoin( pass ) )
-                    _pAsyncProducer->joinPendingAsync( pCmdList );
-                recordPassSerial( context, _listNode[pass._nodeIndex], pass._listAccess, pCmdList );
-            }
-        }
-        collectReturnBarriers( context, _barrierBatch );
-        issueBarriers( _barrierBatch, pCmdList );
+        recordPlan( *_listPlan[_activePlanIndex], _listImportedResource, context, _barrierBatch, pCmdList, _pAsyncProducer );
         return true;
     }
 
@@ -1297,7 +1326,7 @@ namespace sw
         scratch._listEntry.clear();
         optional<size_t> joinEntry;
         uint32           level = 0;
-        for ( const vector<PlanPass>& listLevelPass : _listPlan[_activePlanIndex]._listLevel )
+        for ( const vector<PlanPass>& listLevelPass : _listPlan[_activePlanIndex]->_listLevel )
         {
             // 레벨의 배리어는 레벨 앞에 모이므로 기다리는 자리도 레벨의 첫 패스 앞이다.
             const bool bJoinAsync = ContainerUtil::containsIf( listLevelPass, [this]( const PlanPass& pass )
@@ -1363,16 +1392,15 @@ namespace sw
                 appendPassBarriers( context, *listEntry[levelEnd]._pListAccess, batch );
                 ++levelEnd;
             }
-            issueBarriers( batch, &list );
+            issueBarriers( context, batch, &list );
             for ( size_t entryIndex = levelBegin; entryIndex < levelEnd; ++entryIndex )
             {
                 const ParallelScratch::PassEntry& entry = listEntry[entryIndex];
                 if ( entry._pNode->_execute.isBound() == false )
                     continue;
                 const MonotonicNanoseconds start = scratch._clock.now();
-                recordPassBody( *entry._pNode, *entry._pListAccess, &list, _pfnPassBarrier );
+                recordPassBody( context, *entry._pNode, *entry._pListAccess, batch, &list );
                 *entry._pRecordCost = scratch._clock.now() - start;
-                applyExitAccesses( context, *entry._pNode );
             }
             levelBegin = levelEnd;
         }
@@ -1391,8 +1419,8 @@ namespace sw
             _pAsyncProducer->joinPendingAsync( &list );
             recordEntries( scratch._joinEntry, entryCount, context, _barrierBatch, list );
         }
-        collectReturnBarriers( context, _barrierBatch );
-        issueBarriers( _barrierBatch, &list );
+        collectReturnBarriers( context, _listImportedResource, _barrierBatch );
+        issueBarriers( context, _barrierBatch, &list );
         device.executeCommandList( list.closeCommandList() );
     }
 
@@ -1403,40 +1431,16 @@ namespace sw
         vector<ParallelScratch::RecordChunk>& listChunk  = scratch._listChunk;
         const size_t                          chunkCount = scratch._listChunkFirstEntry.size();
         beginExecution( listChunk[0]._context );
-        for ( size_t chunkIndex = 1; chunkIndex < chunkCount; ++chunkIndex )
+        scratch._listRecordTask.clear();
+        for ( size_t chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
-            listChunk[chunkIndex]._context.reset();
+            ParallelScratch::RecordChunk& chunk = listChunk[chunkIndex];
+            if ( chunkIndex > 0 )
+                chunk._context.reset();
+            chunk._context._pUserData = context._pUserData;
+            scratch._listRecordTask.push_back( SW_DELEGATE_METHOD( TaskDelegate, &ParallelScratch::RecordChunk::record, &chunk ) );
         }
-
-        // 이 구간 동안 bindless 레지스트리는 불변이고(기록 중 등록과 해제가 일어나면 읽는 쪽이 dangling 을 잡는다), 여기서 연 리스트는 자원 상태를 제 사본에서 움직인다.
-        device.setParallelRecording( true );
-
-        // `parallelFor` 로 바꾸지 않는다 — 그 티켓은 Normal 큐로 가는데 렌더 스레드가 곧바로 기다리는 기록은 High 레인이어야 한다(아래). 태스크 그룹은 이미 TaskSubsystem 의 것이다.
-        TaskGroupHandle taskGroup = taskManager.createTaskGroup( "RenderGraphRecord" );
-        BLOCK( "Submit chunk record tasks" )
-        {
-            TaskSubsystem::SubmitBatch batch{ taskManager }; // 조각을 모두 넣은 뒤 한 번만 깨운다. 조각마다 깨우면 그 시그널이 기록 시간의 대부분이었다.
-            for ( size_t chunkIndex = 1; chunkIndex < chunkCount; ++chunkIndex )
-            {
-                ParallelScratch::RecordChunk& chunk  = listChunk[chunkIndex];
-                TaskHandle                    handle = taskManager.emplaceTask( "RenderGraphRecord", SW_DELEGATE_METHOD( TaskDelegate, &ParallelScratch::RecordChunk::record, &chunk ) );
-                if ( handle.isValid() )
-                {
-                    // 렌더 스레드는 이 태스크 그룹을 곧바로 기다린다. 게임 스레드의 대량 잡(트랜스폼 플러시, 씬 수집)
-                    // 뒤에 줄을 서면 그 줄이 그대로 프레임 지연이다. High 레인은 모든 워커가 자기 덱보다 먼저 본다.
-                    handle.setPriority( Priority::High );
-                    taskGroup.addTask( handle );
-                    batch.submit( handle );
-                }
-                else
-                {
-                    chunk.record(); // 작업을 넣지 못했다(풀이 바닥났거나 종료 중이다). 그냥 넘어가면 그 조각의 패스가 빠진 채 제출된다.
-                }
-            }
-        }
-        listChunk[0].record();                                 // 렌더 스레드도 조각 하나를 맡는다
-        taskManager.joinTaskGroup( taskGroup, "RenderGraph" ); // 프레임 안 합류는 Low 태스크를 돕지 않는다
-        device.setParallelRecording( false );
+        recordOnWorkers( taskManager, device, scratch._listRecordTask );
 
         for ( size_t chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
@@ -1450,13 +1454,47 @@ namespace sw
             }
             context._lastTransitionCount += chunk._context._lastTransitionCount;
         }
-        collectReturnBarriers( context, _barrierBatch );
+        collectReturnBarriers( context, _listImportedResource, _barrierBatch );
         if ( _barrierBatch._listBarrier.empty() )
             return;
         IRHICommandList& returnList = *listChunk[0]._pCommandList; // 이미 냈다. 리스트는 프레임 안 재사용을 받는다(`joinSyncPoints` 와 같다)
         returnList.beginCommandList();
-        issueBarriers( _barrierBatch, &returnList );
+        issueBarriers( context, _barrierBatch, &returnList );
         device.executeCommandList( returnList.closeCommandList() );
+    }
+
+    void RenderGraph::recordOnWorkers( TaskSubsystem& taskManager, IRHIDevice& device, const vector<TaskDelegate>& listRecord )
+    {
+        if ( listRecord.empty() )
+            return;
+        // 이 구간 동안 bindless 레지스트리는 불변이고(기록 중 등록과 해제가 일어나면 읽는 쪽이 dangling 을 잡는다), 여기서 연 리스트는 자원 상태를 제 사본에서 움직인다.
+        device.setParallelRecording( true );
+
+        // `parallelFor` 로 바꾸지 않는다 — 그 티켓은 Normal 큐로 가는데 렌더 스레드가 곧바로 기다리는 기록은 High 레인이어야 한다(아래). 태스크 그룹은 이미 TaskSubsystem 의 것이다.
+        TaskGroupHandle taskGroup = taskManager.createTaskGroup( "RenderGraphRecord" );
+        BLOCK( "Submit record tasks" )
+        {
+            TaskSubsystem::SubmitBatch batch{ taskManager }; // 일감을 모두 넣은 뒤 한 번만 깨운다. 일감마다 깨우면 그 시그널이 기록 시간의 대부분이었다.
+            for ( size_t recordIndex = 1; recordIndex < listRecord.size(); ++recordIndex )
+            {
+                TaskHandle handle = taskManager.emplaceTask( "RenderGraphRecord", listRecord[recordIndex] );
+                if ( handle.isValid() )
+                {
+                    // 렌더 스레드는 이 태스크 그룹을 곧바로 기다린다. 게임 스레드의 대량 잡(트랜스폼 플러시, 씬 수집)
+                    // 뒤에 줄을 서면 그 줄이 그대로 프레임 지연이다. High 레인은 모든 워커가 자기 덱보다 먼저 본다.
+                    handle.setPriority( Priority::High );
+                    taskGroup.addTask( handle );
+                    batch.submit( handle );
+                }
+                else
+                {
+                    listRecord[recordIndex](); // 작업을 넣지 못했다(풀이 바닥났거나 종료 중이다). 그냥 넘어가면 그 일감의 패스가 빠진 채 제출된다.
+                }
+            }
+        }
+        listRecord[0]();                                       // 렌더 스레드도 일감 하나를 맡는다
+        taskManager.joinTaskGroup( taskGroup, "RenderGraph" ); // 프레임 안 합류는 Low 태스크를 돕지 않는다
+        device.setParallelRecording( false );
     }
 
     void RenderGraph::appendPassBarriers( RenderGraphExecutionContext& context, const vector<RenderGraphResourceAccess>& listAccess, BarrierBatch& inoutBatch )
@@ -1503,7 +1541,7 @@ namespace sw
         inoutBatch._listBarrier.push_back( barrier );
     }
 
-    void RenderGraph::issueBarriers( const BarrierBatch& batch, IRHICommandList* pCmdList ) const
+    void RenderGraph::issueBarriers( const RenderGraphExecutionContext& context, const BarrierBatch& batch, IRHICommandList* pCmdList ) const
     {
         // 커맨드 리스트가 없어도 콜백은 부른다. 기록할 수 있는지는 받는 쪽의 사정이고, 그래프의 일은
         // "무엇을 바꿔야 하는가" 를 내는 데까지다. GPU 없는 테스트가 추론만 따로 볼 수 있게 하는 이유이기도 하다.
@@ -1513,6 +1551,7 @@ namespace sw
         RenderGraphLevelContext levelContext;
         levelContext._pListBarrier = &batch._listBarrier;
         levelContext._pCommandList = pCmdList;
+        levelContext._pUserData    = context._pUserData;
         _levelPrologue( levelContext );
     }
 

@@ -36,11 +36,11 @@ namespace sw
             // 그림자 캐시 층은 점광 · 스폿 아틀라스 패스 앞에 다시 그리고(다른 깊이 대상이다) 셰이더 읽기로 돌린다 — 렌더 패스 안에서는 상태를 바꿀 수 없다.
             FramePassContext&    context      = input._context;
             const hashed_string& passDepth    = input._passDepth;
-            const bool           bShadows     = executor._pActiveView->_settings._bShadows == SW_TRUE;
+            const bool           bShadows     = context._pView->_settings._bShadows == SW_TRUE;
             const bool           bLocalShadow = input._passDesc._resolvedDepthRole == EngineTextureRole::LocalShadowMap;
             const bool           bCacheLayer  = bShadows && bLocalShadow && executor.prepareShadowCacheLayer( context, passDepth, input._bTransparentBatch );
             executor.beginDepthOnlyPass( context, passDepth );
-            if ( bShadows && executor.isRecordingDraws() )
+            if ( bShadows && executor.isRecordingDraws( context ) )
                 SW_DEV_CALL( _renderFrame, onShadowViews( executor.computeShadowTileCountPerView() ) );
             // 그림자를 끈 뷰는 지우기만 한다. 깊이 1(가장 멀다)이면 모두 빛을 받는다.
             if ( bShadows && bLocalShadow )
@@ -58,7 +58,7 @@ namespace sw
         {
             if ( executor._state._strandHairRenderer.hasDraws() == false )
                 return;
-            const ViewShadowData& shadow    = executor._pActiveView->_shadow;
+            const ViewShadowData& shadow    = context._pView->_shadow;
             const uint32          tileCount = bLocalShadow ? static_cast<uint32>( executor._state._frameShadow._listLocalTile.size() )
                                                            : MathUtil::min( shadow._cascadeCount, static_cast<uint32>( shaderslot::kShadowCascadeMax ) );
             for ( uint32 tileIndex = 0; tileIndex < tileCount; ++tileIndex )

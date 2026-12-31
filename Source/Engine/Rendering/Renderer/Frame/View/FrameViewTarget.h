@@ -195,6 +195,8 @@ namespace sw
          * @details 목록(종류 c 는 c × 이 값부터)과 종류마다의 간접 그리기 인자는 뷰 그래프가 만든다(`RenderGraph::createBuffer`). 네이티브 bindless · 간접 인자 능력이 없거나 조명 패스가 없으면 0 이고 조명은 풀스크린이다.
          */
         uint32 _deferredTileCapacity{ 0 };
+        /// @brief 이 뷰의 기록이 지금까지 가장 많이 받은 엔진 상수 슬롯 수입니다(`EngineConstantRing`). 병렬 기록 앞의 예약이 읽는다. 0 이면 아직 재지 않아 직렬로 기록한다.
+        uint32 _constantSlotCount{ 0 };
         /**
          * @brief 이 뷰의 방향광 그림자(셰이더 상수 · 캐스케이드 타일 · 컬링 절두체)입니다. 주 시점은 프레임의 것, 추가 뷰는 자기 카메라에 맞춘 것이다.
          * @details 추가 뷰가 주 시점 볼륨을 쓰면 다른 곳을 보는 CCTV · 분할 화면은 그림자가 빠진다(언리얼의 뷰별 그림자 뷰).
@@ -249,15 +251,15 @@ namespace sw
 
     /**
      * @brief 뷰 하나가 프레임을 넘어 유지하는 상태입니다. 트랜지언트 풀과 나머지 상태(`FrameViewState`)를 가집니다.
-     * @details 주 시점은 뷰 목록의 0 번이고(`FrameRenderState::getMainView`), 추가 뷰는 카메라 id(`_viewID`)로 찾는다. 패스 코드는 지금 그리는 뷰
-     *          (`FrameGraphExecutor::_pActiveView`)의 것만 본다. 뷰가 바뀌면 트랜지언트 이름(SceneColor 등)이 다른 텍스처를 가리키기 때문이다.
+     * @details 주 시점은 뷰 목록의 0 번이고(`FrameRenderState::getMainView`), 추가 뷰는 카메라 id(`_viewID`)로 찾는다. 패스 코드는 제 문맥의 뷰
+     *          (`FramePassContext::_pView`)의 것만 본다. 뷰가 바뀌면 트랜지언트 이름(SceneColor 등)이 다른 텍스처를 가리키기 때문이다.
      */
     struct FrameViewTarget : FrameViewState
     {
         TransientAttachmentPool _transientPool;
 
         /**
-         * @brief 풀 밖의 상태를 갓 만든 값으로 되돌립니다. 주소는 그대로라 협력 객체(캡처의 풀 참조 · `FrameGraphExecutor::_pActiveView`)가 쥔 포인터가 산다.
+         * @brief 풀 밖의 상태를 갓 만든 값으로 되돌립니다. 주소는 그대로라 협력 객체(캡처의 풀 참조 · `FrameGraphExecutor::_pMainView`)가 쥔 포인터가 산다.
          * @details GPU 자원은 놓지 않는다. 부르는 쪽이 먼저 놓는다(`FrameRenderer::resetViewTargets`). 풀도 그쪽이 비운다.
          */
         void resetState();

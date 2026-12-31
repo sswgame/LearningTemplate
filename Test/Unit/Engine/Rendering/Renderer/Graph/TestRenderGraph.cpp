@@ -7,6 +7,7 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/atomic.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/IClock.h"
 
@@ -216,6 +217,33 @@ namespace
         listUse.push_back( listState[0] );
         return listUse;
     }
+
+    /** @struct RecordedView @brief 그래프를 부른 쪽의 상태(`RenderGraphExecutionContext::_pUserData`) 자리에 싣는 뷰입니다. 콜백은 이것으로만 제 뷰를 안다. */
+    struct RecordedView
+    {
+        hashed_string       _name;
+        const RecordedView* _pWaitFor{ nullptr }; ///< 이 뷰의 첫 패스가 기록이 끝나기를 기다릴 뷰(직렬이면 nullptr)
+        atomic<bool>        _bRecorded{ false };
+    };
+
+    /** @struct RecordedViewRun @brief 뷰 하나를 굳힌 실행으로 제 리스트에 기록하는 일감입니다(`FrameGraphExecutor::ViewRecord` 와 같은 모양). */
+    struct RecordedViewRun
+    {
+        const RenderGraph*          _pGraph{ nullptr };
+        RecordedView*               _pView{ nullptr };
+        RenderGraph::PreparedRun    _run;
+        RenderGraphExecutionContext _context;
+        unique_ptr<IRHICommandList> _pList;
+        RHIClosedCommandList        _closed{};
+
+        void record()
+        {
+            _pList->beginCommandList();
+            _pGraph->recordRun( _run, _context, *_pList );
+            _closed = _pList->closeCommandList();
+            _pView->_bRecorded.store( true );
+        }
+    };
 } // namespace
 
 /**
@@ -1121,7 +1149,7 @@ SW_TEST_CASE( RenderGraphTest, ImportedTextureAlwaysTransitionsAndBufferChainsUA
 /**
  * @brief [RenderGraphTest] 패스 안 전이의 끝 접근이 그래프의 추적 상태가 된다 — 다음 패스는 선언 접근이 아니라 남긴 접근에서 이어지고, 끝 접근이 들인 접근과 같으면 되돌림이 없다(직렬 · 병렬 · 이어 기록 같음)
  * @details 2 단계 가림의 뒤 단계가 HZB 를 셰이더 읽기로 남기고 화면 공간 반사가 다시 UAV 로 짓는 모양이다. 결함이면 그래프는 HZB 가 아직 UAV 라고 믿어 전이 대신 UAV 배리어만 내고,
- *          반사의 디스패치가 셰이더 읽기 상태의 버퍼에 쓴다(DX12 검증 오류). 변이: `applyExitAccesses` 를 빼면 두 실행 모두 UAV 전이 단언이 진다.
+ *          반사의 디스패치가 셰이더 읽기 상태의 버퍼에 쓴다(DX12 검증 오류). 변이: `recordPassBody` 가 끝 접근을 잇지 않으면 두 실행 모두 UAV 전이 단언이 진다.
  */
 SW_TEST_CASE( RenderGraphTest, InPassTransitionBecomesTheTrackedAccess )
 {
@@ -1547,6 +1575,171 @@ SW_TEST_CASE( RenderGraphTest, FirstWriteFollowsThePlan )
             SW_EXPECT_TRUE( barrier._access == RenderGraphAccess::RenderTarget );
         }
         SW_EXPECT_EQUAL( 1u, firstWriteCount );
+    }
+}
+
+/**
+ * @brief [RenderGraphTest] 같은 그래프를 뷰마다 굳혀(`prepareRun`) 워커가 동시에 기록하고 뷰 차례로 낸 결과가, 뷰를 하나씩 `execute` 로 이어 기록해 낸 것과 명령 하나까지 같다
+ * @details 뷰마다 계획(블룸이 빠진 뷰)과 들인 자원이 다르고, 콜백은 제 뷰를 문맥의 `_pUserData` 로만 안다. 부른 스레드가 맡는 첫 뷰는 마지막 뷰의 기록을 기다려, 기록이 끝나는
+ *          차례가 제출 차례와 늘 어긋난다. 변이: 끝난 차례대로 내면 뷰 차례가, 굳히지 않고 그래프의 고른 계획 · 들인 자원 · 배리어 묶음을 함께 쓰면 패스 · 전이가, `_pUserData` 를 싣지 않으면 자원 이름이 다르다.
+ */
+SW_TEST_CASE( RenderGraphTest, ViewsRecordedOnWorkersSubmitTheSameCommandsAsInOrder )
+{
+    constexpr size_t    kViewCount = 4;
+    const hashed_string color( "SceneColor" );
+    const hashed_string bloom( "BloomColor" );
+    const hashed_string grid( "LightGrid" );
+    RenderGraph         graph;
+    // 패스마다 뷰 이름을 적는 표시를 함께 남긴다 — 어느 뷰의 문맥을 받았는지가 제출 기록에 든다.
+    const RenderGraphPassExecuteFunction record = SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, []( const RenderGraphPassContext& context )
+    {
+        const RecordedView& view = *static_cast<const RecordedView*>( context._pUserData );
+        const bool bWaits = context._payload == 0u && view._pWaitFor != nullptr;
+        while ( bWaits && view._pWaitFor->_bRecorded.load() == false )
+        {
+            thread::yield();
+        }
+        test::FakeRHICommandList* const pList = static_cast<test::FakeRHICommandList*>( context.getCommandList() );
+        for ( const RenderGraphResourceAccess& access : *context._pListAccess )
+        {
+            pList->_listNote.push_back( test::FakeCommandNote{ context._passName, access._resource, static_cast<uint32>( access._access ) } );
+        }
+        pList->_listNote.push_back( test::FakeCommandNote{ context._passName, view._name, 0u } );
+    } );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Lighting" ), { RenderGraphBufferUAV{ grid }, RenderGraphRenderTarget{ color } }, record, RHIQueueType::Graphics, 0 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Bloom" ), { RenderGraphTextureSRV{ color }, RenderGraphRenderTarget{ bloom } }, record, RHIQueueType::Graphics, 1 ) );
+    SW_REQUIRE_TRUE( graph.addPass( hashed_string( "Tonemap" ), { RenderGraphTextureSRV{ bloom }, RenderGraphBufferSRV{ grid }, RenderGraphRenderTarget{ hashed_string( "Swapchain" ) } }, record,
+                                    RHIQueueType::Graphics, 2 ) );
+    SW_REQUIRE_TRUE( graph.compile() );
+    graph.setLevelPrologue( RenderGraphLevelPrologueFunction( []( const RenderGraphLevelContext& levelContext )
+    {
+        const RecordedView&             view  = *static_cast<const RecordedView*>( levelContext._pUserData );
+        test::FakeRHICommandList* const pList = static_cast<test::FakeRHICommandList*>( levelContext._pCommandList );
+        for ( const RenderGraphBarrier& barrier : *levelContext._pListBarrier )
+        {
+            pList->_listNote.push_back( test::FakeCommandNote{ view._name, barrier._resource, static_cast<uint32>( barrier._access ) } );
+        }
+    } ) );
+
+    RecordedView        arrView[kViewCount];
+    const hashed_string arrViewName[] = { hashed_string( "View0" ), hashed_string( "View1" ), hashed_string( "View2" ), hashed_string( "View3" ) };
+    // 뷰마다의 준비 — 홀수 뷰는 블룸이 빠지고, 들인 접근이 뷰마다 갈린다(짝수는 UAV 로 들어와 첫 쓰기가 UAV 배리어다).
+    const auto prepareView = [&]( size_t viewIndex, RenderGraphExecutionContext& context )
+    {
+        arrView[viewIndex]._name = arrViewName[viewIndex];
+        context._pUserData       = &arrView[viewIndex];
+        RHIStructuredBuffer buffer{};
+        buffer._buffer           = RHIBufferHandle{ 41 + viewIndex };
+        buffer._elementSize      = 8;
+        buffer._capacityElements = 16;
+        const bool                       bOdd = ( viewIndex % 2u ) != 0;
+        RenderGraphImportedResourceTable table;
+        table.registerBuffer( grid, 0, buffer, bOdd ? RenderGraphAccess::ShaderRead : RenderGraphAccess::UnorderedAccess );
+        graph.importResources( table );
+        const vector<uint8> listState{ 0, static_cast<uint8>( bOdd ? 1u : 0u ), 0 };
+        if ( graph.selectPlan( listState ) == false )
+            graph.addPlan( listState, { { bloom, color } } );
+    };
+
+    test::FakeRHIDevice serialDevice;
+    for ( size_t viewIndex = 0; viewIndex < kViewCount; ++viewIndex )
+    {
+        RenderGraphExecutionContext context;
+        prepareView( viewIndex, context );
+        const unique_ptr<IRHICommandList> pList = serialDevice.createCommandList();
+        pList->beginCommandList();
+        SW_REQUIRE_TRUE( graph.execute( context, pList.get() ) );
+        serialDevice.executeCommandList( pList->closeCommandList() );
+    }
+
+    TaskSubsystem taskManager;
+    SW_REQUIRE_TRUE( taskManager.initialize( kViewCount ) );
+    test::FakeRHIDevice        parallelDevice;
+    RecordedViewRun          arrRun[kViewCount];
+    vector<Delegate<void()>> listRecord;
+    for ( size_t viewIndex = 0; viewIndex < kViewCount; ++viewIndex )
+    {
+        RecordedViewRun& run = arrRun[viewIndex];
+        run._pGraph  = &graph;
+        run._pView   = &arrView[viewIndex];
+        prepareView( viewIndex, run._context );
+        SW_REQUIRE_TRUE( graph.prepareRun( run._run ) );
+        run._pList = parallelDevice.createCommandList();
+        listRecord.push_back( SW_DELEGATE_METHOD( Delegate<void()>, &RecordedViewRun::record, &run ) );
+    }
+    arrView[0]._pWaitFor = &arrView[kViewCount - 1u]; // 첫 일감은 부른 스레드의 것이라 워커가 하나여도 나머지가 끝난다
+    RenderGraph::recordOnWorkers( taskManager, parallelDevice, listRecord );
+    SW_EXPECT_FALSE( parallelDevice.isParallelRecording() );
+    for ( RecordedViewRun& run : arrRun )
+    {
+        graph.joinAsyncBeforeRun( run._run );
+        parallelDevice.executeCommandList( std::move( run._closed ) );
+    }
+
+    const vector<test::FakeCommandNote>& listSerial   = serialDevice._listSubmittedNote;
+    const vector<test::FakeCommandNote>& listParallel = parallelDevice._listSubmittedNote;
+    SW_EXPECT_EQUAL( serialDevice._listExecuted.size(), parallelDevice._listExecuted.size() );
+    SW_REQUIRE_EQUAL( listSerial.size(), listParallel.size() );
+    for ( size_t noteIndex = 0; noteIndex < listSerial.size(); ++noteIndex )
+    {
+        SW_EXPECT_TRUE( listSerial[noteIndex]._pass == listParallel[noteIndex]._pass );
+        SW_EXPECT_TRUE( listSerial[noteIndex]._resource == listParallel[noteIndex]._resource );
+        SW_EXPECT_EQUAL( listSerial[noteIndex]._access, listParallel[noteIndex]._access );
+    }
+    // 뷰가 정말 갈렸다 — 블룸은 짝수 뷰 둘에서만 돈다(둘 다 그리면 견주기가 뜻을 잃는다).
+    size_t bloomPassCount = 0;
+    for ( const test::FakeCommandNote& note : listParallel )
+    {
+        const bool bBloomView = note._pass == hashed_string( "Bloom" ) && ( note._resource == arrViewName[0] || note._resource == arrViewName[2] );
+        bloomPassCount += bBloomView ? 1u : 0u;
+    }
+    SW_EXPECT_EQUAL( size_t{ 2 }, bloomPassCount );
+}
+
+/**
+ * @brief [RenderGraphTest] 굳힌 실행의 계획은 그래프가 그 뒤 계획을 상한 넘게 더해 옛 것을 비워도 산다
+ * @details 뷰를 여럿 준비하는 동안 새 조합이 상한을 넘기면 `addPlan` 이 전체 계획만 남긴다. 변이: 굳힌 실행이 계획을 공유로 쥐지 않으면(번호 · 참조) 다른 계획이나 놓은 메모리를 돈다.
+ */
+SW_TEST_CASE( RenderGraphTest, PreparedRunKeepsItsPlanAfterThePlanCacheIsCleared )
+{
+    const hashed_string arrPass[]  = { hashed_string( "P0" ), hashed_string( "P1" ), hashed_string( "P2" ), hashed_string( "P3" ), hashed_string( "P4" ), hashed_string( "P5" ), hashed_string( "P6" ) };
+    constexpr uint32    kPassCount = 7; // 조합 2^7 = 128 — 계획 상한(64)을 넘는다
+    RenderGraph      graph;
+    vector<uint32>   listRun;
+    for ( uint32 passIndex = 0; passIndex < kPassCount; ++passIndex )
+    {
+        const RenderGraphPassExecuteFunction record = SW_DELEGATE_LAMBDA( RenderGraphPassExecuteFunction, [&listRun]( const RenderGraphPassContext& context )
+        { listRun.push_back( context._payload ); } );
+        SW_REQUIRE_TRUE( graph.addPass( arrPass[passIndex], { RenderGraphRenderTarget{ hashed_string( "Color" ) } }, record,
+                                        RHIQueueType::Graphics, passIndex ) );
+    }
+    SW_REQUIRE_TRUE( graph.compile() );
+
+    const auto makeState = []( uint32 mask )
+    {
+        vector<uint8> listState( kPassCount, uint8{ 0 } );
+        for ( uint32 passIndex = 0; passIndex < kPassCount; ++passIndex )
+        {
+            listState[passIndex] = static_cast<uint8>( ( mask >> passIndex ) & 1u );
+        }
+        return listState;
+    };
+    graph.addPlan( makeState( 1u ), {} ); // 0 번 패스만 빠진 계획
+    RenderGraph::PreparedRun run;
+    SW_REQUIRE_TRUE( graph.prepareRun( run ) );
+    for ( uint32 mask = 2; mask < ( 1u << kPassCount ); ++mask )
+    {
+        graph.addPlan( makeState( mask ), {} );
+    }
+    SW_REQUIRE_FALSE( graph.selectPlan( makeState( 1u ) ) ); // 캐시에서는 비워졌다
+
+    test::FakeRHICommandList    cmd( 0 );
+    RenderGraphExecutionContext context;
+    graph.recordRun( run, context, cmd );
+    SW_REQUIRE_EQUAL( size_t{ kPassCount - 1u }, listRun.size() );
+    for ( uint32 index = 0; index < static_cast<uint32>( listRun.size() ); ++index )
+    {
+        SW_EXPECT_EQUAL( index + 1u, listRun[index] );
     }
 }
 

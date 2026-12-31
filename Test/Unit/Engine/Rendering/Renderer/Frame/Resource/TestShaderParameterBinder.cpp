@@ -26,10 +26,11 @@ namespace
     /** @brief 링 · 리스트 · 시드를 갖춘 뷰 하나입니다. 패스는 시드의 사본으로 ViewCB 를 찾는다(`FrameGraphExecutor::onGraphPassExecute` 와 같은 모양). */
     struct SharedConstantBufferFixture
     {
-        test::FakeRHIDevice      _device;
-        test::FakeRHICommandList _commands{ 0 };
-        EngineConstantRing       _ring;
-        FrameResourceRegistry    _registry;
+        test::FakeRHIDevice       _device;
+        test::FakeRHICommandList  _commands{ 0 };
+        EngineConstantRing        _ring;
+        SharedConstantBufferTable _viewCbTable; ///< 뷰마다의 기록이 가지는 표(`FrameGraphExecutor::ViewRecord`)
+        FrameResourceRegistry     _registry;
         EngineConstantValues     _seed;
         ShaderEngineCbPlan       _viewPlan;
         hashed_string            _passValueName{ "g_TestPassValue" }; ///< 표에 없는 이름 — PassCB 칸으로 센다
@@ -40,7 +41,6 @@ namespace
             if ( _ring.initialize( &_device ) == false )
                 return false;
             _ring.beginFrame();
-            _ring.beginView();
             _seed.setFloat4( EngineConstantNames::getBuiltin().get( EngineConstant::ViewPosition ), float4{ 1.0f, 2.0f, 3.0f, 0.0f } );
 
             ShaderEngineCbPlan::Member position{};
@@ -61,7 +61,7 @@ namespace
         /** @brief 값 @p values 를 든 패스가 ViewCB 를 찾습니다. */
         RHIBufferSRVIndex resolve( const EngineConstantValues& values, const utf8* pPassName )
         {
-            return ShaderParameterBinder::resolveSharedConstantBuffer( _commands, EngineConstantBuffer::View, _viewPlan, _viewPlan._layoutHash, _registry, values, _ring.getViewTable(), _ring,
+            return ShaderParameterBinder::resolveSharedConstantBuffer( _commands, EngineConstantBuffer::View, _viewPlan, _viewPlan._layoutHash, _registry, values, _viewCbTable, _ring,
                                                                        hashed_string{ pPassName } );
         }
     };
@@ -87,7 +87,7 @@ SW_TEST_CASE( ShaderParameterBinderTest, PassWithUntouchedViewConstantsBindsTheU
     SW_EXPECT_TRUE( fixture.resolve( second, "Second" ) == uploaded );
 
     // 다음 뷰는 제 ViewCB 를 새로 올린다(값 번호가 같아도 앞 뷰의 슬롯을 걸지 않는다)
-    fixture._ring.beginView();
+    fixture._viewCbTable.reset();
     SW_EXPECT_TRUE( fixture.resolve( second, "NextView" ) != uploaded );
     fixture._ring.release( &fixture._device );
 }

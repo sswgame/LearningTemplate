@@ -162,6 +162,7 @@ namespace sw
         uint32                                   _payload{ 0 };              ///< `RenderGraph::addPass` 가 받은 패스 번호 — 받는 쪽이 이름 해시로 다시 찾지 않는다(파이프라인 패스 순번 등)
         const vector<RenderGraphResourceAccess>* _pListAccess{ nullptr };    ///< 이 패스가 선언한 접근 전부(이름으로 선언한 패스는 입력 = 셰이더 읽기, 출력 = 렌더 타깃)
         const RenderGraphImportedResourceTable*  _pResourceTable{ nullptr }; ///< 그래프 밖 자원의 RHI 핸들 표(프레임 그래프는 프레임 자원 표, 뷰 그래프는 지금 뷰의 엔진 자원 표 — 실행기가 싣는다). 없으면 핸들 요청은 모두 무효다
+        void*                                    _pUserData{ nullptr };      ///< 이 실행을 부른 쪽의 상태(`RenderGraphExecutionContext::_pUserData`)
 
         /** @brief 이 패스가 선언한 버퍼 접근 @p handle 의 뷰 칸 @p slot 버퍼입니다. 선언하지 않은 접근 · 등록하지 않은 칸은 오류를 남기고 0 입니다. */
         template <RenderGraphAccess kAccess>
@@ -195,7 +196,7 @@ namespace sw
         IRHIPassCommandList* getCommandList() const;
         /** @brief 이 패스를 기록할 리스트를 싣습니다 — 그래프 실행(`recordPassBody`) · 실행기 · 테스트가 부른다. 다시 꺼내는 길은 패스 기록 면(`getCommandList`)뿐이다. */
         void setCommandList( IRHICommandList* pCmdList ) { _pCommandList = pCmdList; }
-        /** @brief 패스 안 전이가 옮긴 접근을 적을 목록(`RenderGraph::Node::_listExitAccess`)을 싣습니다 — 그래프 실행(`recordPassBody`)이 부른다. */
+        /** @brief 패스 안 전이가 옮긴 접근을 적을 목록(`RenderGraph::BarrierBatch::_listExitAccess`)을 싣습니다 — 그래프 실행(`recordPassBody`)이 부른다. */
         void setExitAccesses( vector<RenderGraphResourceAccess>* pListExitAccess ) { _pListExitAccess = pListExitAccess; }
         /**
          * @brief 이 패스가 쓰기로 선언한 자원 @p handle(뷰 칸 @p slot)을 패스 안에서 접근 @p access 로 옮깁니다 — 패스 안 왕복(UAV 로 쓰고 같은 패스가 셰이더 읽기로 읽는다).
@@ -254,6 +255,7 @@ namespace sw
         const vector<RenderGraphBarrier>* _pListBarrier{ nullptr };
         /// @brief 배리어를 기록할 커맨드 리스트입니다. 이 레벨(직렬 경로에서는 패스)을 이어 기록할 리스트입니다.
         IRHICommandList* _pCommandList{ nullptr };
+        void*            _pUserData{ nullptr }; ///< 이 실행을 부른 쪽의 상태(`RenderGraphExecutionContext::_pUserData`)
     };
 
     using RenderGraphLevelPrologueFunction = Delegate<void( const RenderGraphLevelContext& )>;
@@ -286,6 +288,9 @@ namespace sw
         vector<pair<hashed_string, RenderGraphAccess>> _listResourceState; ///< 이번 프레임에 본 자원과 그 마지막 접근(보지 않은 자원은 없다)
         unordered_map<hashed_string, size_t>           _mapResourceToIndex;
         uint32                                         _lastTransitionCount{ 0 };
+        /// @brief 실행을 부른 쪽의 상태입니다. 그래프는 보지 않고 패스 · 레벨 콜백의 문맥에 그대로 싣는다 — 콜백은 노드에 하나라, 같은 그래프를 뷰마다 동시에 기록하면
+        ///        어느 뷰의 것인지 이 값으로 가른다. `reset` 이 지우지 않는다.
+        void* _pUserData{ nullptr };
 
         /**
          * @brief 다음 execute() 호출 전에 상태를 초기화합니다(capacity 를 다시 써서 할당을 만들지 않습니다).
@@ -379,7 +384,6 @@ namespace sw
             vector<hashed_string>             _listInput;                       ///< 입력으로 읽는 자원 해시 목록(쓰기가 아닌 접근)
             vector<hashed_string>             _listOutput;                      ///< 출력으로 만드는 자원 해시 목록(쓰기 접근)
             vector<RenderGraphResourceAccess> _listAccess;                      ///< 선언한 접근 전부 — 전이는 이것에서 추론한다
-            vector<RenderGraphResourceAccess> _listExitAccess;                  ///< 이번 기록의 패스 안 전이(`RenderGraphPassContext::transition`)가 옮긴 접근, 옮긴 차례(같은 자원은 뒤의 것이 끝 접근)
             RenderGraphPassExecuteFunction    _execute;                         ///< 컴파일된 순서대로 부르는 패스 콜백(선택)
             uint32                            _payload{ 0 };                    ///< 받는 쪽의 패스 번호 — 패스 문맥(`RenderGraphPassContext::_payload`)으로 그대로 넘긴다
             RHIQueueType                      _queue{ RHIQueueType::Graphics }; ///< 선언한 큐입니다. 비동기 컴퓨트를 지원하지 않는 그래프에서는 그래픽스로 계획한다(`setAsyncComputeSupported`)
@@ -403,6 +407,9 @@ namespace sw
             /// @brief 수명 종류입니다. Transient 가 아니면 구간이 그래프 전체(첫 패스 ~ 마지막 패스)라 다른 자원과 메모리를 나눌 수 없습니다.
             RenderGraphResourceType _type{ RenderGraphResourceType::Transient };
         };
+
+        /** @brief 굳힌 실행 하나입니다(`prepareRun`). 정의는 클래스 뒤에 있다 — 비공개 계획 · 배리어 묶음 형식을 쓴다. */
+        struct PreparedRun;
 
         REFLECT_BODY( DevReflect );
         /** @brief 빈 그래프를 만듭니다. */
@@ -462,7 +469,7 @@ namespace sw
          */
         void setReadsAfterGraph( const vector<hashed_string>& listResource ) { _listReadAfterGraph = listResource; }
         /** @brief 고른 실행 계획(`selectPlan`)에 컴퓨트 큐로 도는 패스(비동기 묶음)가 있는지입니다. */
-        bool hasAsyncBatch() const { return _listPlan.empty() == false && _listPlan[_activePlanIndex]._bAsyncBatch != 0; }
+        bool hasAsyncBatch() const { return _listPlan.empty() == false && _listPlan[_activePlanIndex]->_bAsyncBatch != 0; }
         /** @brief `executeOnQueues` · `joinPendingAsync` 가 큐 경계마다 부를 함수입니다(GPU 시계가 제출 조각 사이의 유휴를 빼는 데 쓴다). */
         void setQueueBoundary( const RenderGraphQueueBoundaryFunction& boundary ) { _queueBoundary = boundary; }
 
@@ -543,6 +550,26 @@ namespace sw
         [[nodiscard]] bool executeParallel( RenderGraphExecutionContext& context, TaskSubsystem& taskManager, IRHIDevice& device, ClockReference clock = ClockReference::realTime() );
 
         /**
+         * @brief 고른 계획과 들인 자원(`selectPlan` · `importResources` 의 결과)을 @p outRun 에 굳힙니다 — 그 뒤 그래프가 다음 실행을 준비해도 이 실행은 바뀌지 않는다. 컴파일하지 못했으면 false 입니다.
+         * @details 같은 그래프를 여러 번(뷰마다) 돌리는 쪽이 준비는 차례로 하고 기록(`recordRun`)만 스레드마다 나눌 때 쓴다. 컴파일한 노드 · 계획은 공유하고 실행마다 바뀌는 것만 사본이다.
+         *          일시 버퍼(`allocateBuffers`)는 실행들이 같은 칸을 나눈다 — 굳힌 실행이 있는 동안 더 큰 버퍼를 청하면 앞 실행의 핸들이 풀리므로, 부르는 쪽이 처음부터 가장 큰 크기로 청한다.
+         */
+        [[nodiscard]] bool prepareRun( PreparedRun& outRun );
+        /** @brief 굳힌 실행이 앞 그래프의 남은 비동기 결과를 읽으면 조인합니다(`setAsyncProducer`). 앞서 기록한 리스트를 모두 낸 뒤, 이 실행의 리스트를 내기 앞에 부른다. */
+        void joinAsyncBeforeRun( const PreparedRun& run );
+        /**
+         * @brief 굳힌 실행을 열린 리스트 @p list 에 차례로 기록합니다. 그래프는 읽기만 하고 바꾸는 것은 인자뿐이라, 실행마다 다른 스레드가 동시에 부를 수 있다.
+         * @details 패스 차례 · 배리어는 `execute` 와 같은 함수(`recordPlan`)가 정한다. 비동기 결과는 조인하지 않는다 — 내기 앞의 `joinAsyncBeforeRun` 몫이다.
+         */
+        void recordRun( PreparedRun& run, RenderGraphExecutionContext& context, IRHICommandList& list ) const;
+        /**
+         * @brief 기록 일감 @p listRecord 를 워커와 나눠 하고 모두 끝날 때까지 기다립니다. 첫 일감은 부른 스레드가 한다. 일감마다 자기 리스트를 열고 닫는다.
+         * @details 이 동안 디바이스는 병렬 기록 구간이다(`IRHIDevice::setParallelRecording`) — 자원 등록 · 해제가 없고, 여기서 연 리스트는 자원 상태를 제 사본에서 움직인다. 제출은 부르는 쪽이
+         *          일감 차례대로 한다(제출 차례가 GPU 차례라, 기록이 어느 순서로 끝나든 결과가 같다).
+         */
+        static void recordOnWorkers( TaskSubsystem& taskManager, IRHIDevice& device, const vector<Delegate<void()>>& listRecord );
+
+        /**
          * @brief 패스 상태 @p listPassState(패스 번호 `addPass` 의 payload 마다 하나, 0 이 아니면 이번 실행에서 빠진다)의 실행 계획이 이미 있으면 고르고 true 입니다.
          * @details 뷰마다 꺼진 효과 · 그릴 것 없는 패스가 다르다 — 계획은 그 조합마다 한 번 만들어 두고 다시 쓴다(`addPlan`). 고른 계획은 다음에 고를 때까지 `execute` · `executeParallel` · `executeOnQueues` 가 쓴다.
          *          모두 0 이면 컴파일한 전체 계획이다. 컴파일하지 않은 그래프는 true 다(실행이 컴파일하며 전체 계획을 고른다).
@@ -570,7 +597,7 @@ namespace sw
         {
             if ( _listPlan.empty() )
                 return;
-            const Plan& plan      = _listPlan[_activePlanIndex];
+            const Plan& plan      = *_listPlan[_activePlanIndex];
             size_t      stepIndex = 0;
             for ( const vector<PlanPass>& listLevelPass : plan._listLevel )
             {
@@ -662,6 +689,8 @@ namespace sw
         {
             vector<RenderGraphBarrier>           _listBarrier;
             unordered_map<hashed_string, size_t> _mapBarrierIndex; ///< 자원 이름 → `_listBarrier` 번호(묶음 안의 중복을 없앤다)
+            /// @brief 지금 기록하는 패스가 패스 안 전이(`RenderGraphPassContext::transition`)로 옮긴 접근, 옮긴 차례(같은 자원은 뒤의 것이 끝 접근)입니다. 패스마다 비운다.
+            vector<RenderGraphResourceAccess> _listExitAccess;
 
             void clear()
             {
@@ -699,14 +728,20 @@ namespace sw
         static void appendPassBarriers( RenderGraphExecutionContext& context, const vector<RenderGraphResourceAccess>& listAccess, BarrierBatch& inoutBatch );
         /** @brief 자원 하나를 접근 @p access 로 요구합니다. 같은 자원을 여러 패스가 요구해도 레벨의 배리어는 한 번만 냅니다(읽기와 쓰기가 겹치면 쓰기를 남깁니다). */
         static void requestBarrier( RenderGraphExecutionContext& context, const RenderGraphResourceAccess& access, BarrierBatch& inoutBatch );
-        /** @brief 기록한 패스 @p node 가 패스 안에서 옮긴 자원의 끝 접근을 추적 상태로 잇습니다. 그 패스를 기록한 스레드가 부릅니다. */
-        static void applyExitAccesses( RenderGraphExecutionContext& context, const Node& node );
-        /** @brief @p outBatch 를 비우고, 처음 접근과 다른 접근으로 남은 들인 자원을 되돌리는 전이를 모읍니다(마지막 패스 뒤). */
-        void collectReturnBarriers( RenderGraphExecutionContext& context, BarrierBatch& outBatch ) const;
+        /**
+         * @brief 패스 하나를 열린 리스트 @p pCmdList 에 기록하고(열고 닫지 않는다) 패스가 안에서 옮긴 자원의 끝 접근을 추적 상태로 잇습니다. 직렬 · 병렬 · 큐 실행이 모두 이 한 함수로 패스 문맥을 만든다.
+         * @param listAccess 이번 계획의 접근이다.
+         * @param batch 이 스레드의 배리어 묶음입니다(끝 접근 목록을 다시 쓴다).
+         */
+        void recordPassBody( RenderGraphExecutionContext& context, const Node& node, const vector<RenderGraphResourceAccess>& listAccess, BarrierBatch& batch, IRHICommandList* pCmdList ) const;
+        /** @brief 문맥을 비우고 들인 자원 @p listImported 의 버퍼 처음 접근을 심습니다. */
+        static void seedImportedAccesses( RenderGraphExecutionContext& context, const vector<RenderGraphResourceAccess>& listImported );
+        /** @brief @p outBatch 를 비우고, 처음 접근과 다른 접근으로 남은 들인 자원 @p listImported 를 되돌리는 전이를 모읍니다(마지막 패스 뒤). */
+        static void collectReturnBarriers( RenderGraphExecutionContext& context, const vector<RenderGraphResourceAccess>& listImported, BarrierBatch& outBatch );
         /** @brief 레벨 @p level 의 패스 @p passIndex 가 자원을 읽거나 썼음을 수명 표에 적습니다. 처음 보는 자원이면 항목을 만듭니다. */
         void touchResourceLifetime( const hashed_string& resource, size_t passIndex, uint32 level, bool bWritten );
         /** @brief 추려 낸 배리어를 레벨 콜백에 넘깁니다. 콜백이 없거나 낼 것이 없으면 아무 일도 하지 않습니다. */
-        void issueBarriers( const BarrierBatch& batch, IRHICommandList* pCmdList ) const;
+        void issueBarriers( const RenderGraphExecutionContext& context, const BarrierBatch& batch, IRHICommandList* pCmdList ) const;
         /** @brief 컴파일 산출물(레벨 · 큐 계획 · 실행 계획)을 비웁니다. `compile` 의 시작과 `clear` 가 함께 쓴다. */
         void resetCompiledState();
         /** @brief 그래픽스 리스트를 잘라 내고 `QueueState::_listJoinPoint` 를 기다린 뒤 다시 엽니다(경계 함수를 앞뒤에서 부른다). */
@@ -719,7 +754,13 @@ namespace sw
          * @brief 패스 하나를 @p pList 에 이어 기록합니다 — 배리어 비우기, 모으기, 내기, 몸통 기록, 끝 접근 잇기.
          * @details 배리어는 패스가 기록하는 것과 같은 리스트에 들어가야 해 레벨처럼 앞으로 몰지 않는다(`execute` · `executeOnQueues`).
          */
-        void recordPassSerial( RenderGraphExecutionContext& context, Node& node, const vector<RenderGraphResourceAccess>& listAccess, IRHICommandList* pList );
+        void recordPassSerial( RenderGraphExecutionContext& context, const PlanPass& pass, BarrierBatch& batch, IRHICommandList* pList ) const;
+        /**
+         * @brief 계획 @p plan 의 패스를 차례로 @p pList 에 기록하고 들인 자원 @p listImported 를 되돌립니다(`execute` · `recordRun`).
+         * @param pJoinProducer 남은 비동기 결과를 처음 읽는 패스 앞에서 조인할 앞 그래프입니다. nullptr 이면 조인하지 않습니다(워커가 기록하는 실행 — 큐에 내는 일이라 렌더 스레드만 한다).
+         */
+        void recordPlan( const Plan& plan, const vector<RenderGraphResourceAccess>& listImported, RenderGraphExecutionContext& context, BarrierBatch& batch, IRHICommandList* pList,
+                         RenderGraph* pJoinProducer ) const;
         /** @brief compile() 끝에서 리소스 수명을 채우고, 쓰이지 않는 자원과 쓰인 적 없는 자원을 로그로 알립니다. */
         void computeResourceLifetimes();
         /** @brief 같은 레벨에서 한 자원을 다른 읽기 접근으로 읽는 패스가 있으면 오류를 남기고 false 입니다(레벨 배리어는 자원마다 하나다). */
@@ -744,9 +785,9 @@ namespace sw
         /** @brief 컴파일한 실행 순서입니다 — 의존성 레벨 단위로 묶었고 레벨을 차례로 이은 것이 실행 순서입니다(순서를 따로 들지 않는다). */
         vector<vector<hashed_string>> _listCompiledLevel;
 
-        /// @brief 실행 계획들입니다. 0 번이 전체 계획(컴파일 결과)이고 나머지는 `addPlan` 이 더한다. 컴파일 · 비우기가 버린다.
-        vector<Plan> _listPlan;
-        size_t       _activePlanIndex{ 0 };
+        /// @brief 실행 계획들입니다. 0 번이 전체 계획(컴파일 결과)이고 나머지는 `addPlan` 이 더한다. 컴파일 · 비우기가 버린다. 굳힌 실행(`PreparedRun`)이 함께 쥐어, 상한을 넘겨 비워도 기록 중인 계획은 산다.
+        vector<shared_ptr<Plan>> _listPlan;
+        size_t                   _activePlanIndex{ 0 };
 
         // 핫패스에서 할당하지 않기 위한 캐시
         unordered_map<hashed_string, size_t> _mapNameToIndex;
@@ -772,5 +813,16 @@ namespace sw
         RenderGraphQueueBoundaryFunction _queueBoundary;
         RenderGraph*                     _pAsyncProducer{ nullptr };       ///< 이 그래프의 패스가 결과를 읽을 수 있는 앞 그래프(`setAsyncProducer`)
         bool                             _bAsyncComputeSupported{ false }; ///< NOLINT(sw-bool-flag): 그래프 하나에 하나뿐인 설정이다
+    };
+
+    /**
+     * @struct RenderGraph::PreparedRun
+     * @brief 그래프 실행 하나가 바꾸거나 쥐는 것입니다 — 고른 계획, 들인 자원 사본, 배리어 묶음. 뷰마다 하나씩 두면 같은 그래프를 여러 스레드가 동시에 기록한다(`recordRun`).
+     */
+    struct RenderGraph::PreparedRun
+    {
+        shared_ptr<const Plan>            _pPlan;
+        vector<RenderGraphResourceAccess> _listImportedResource; ///< 굳힌 때의 `getImportedResources`
+        BarrierBatch                      _barrierBatch;
     };
 } // namespace sw

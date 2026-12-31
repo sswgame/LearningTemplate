@@ -27,7 +27,7 @@ namespace sw
         static void executeFullscreenOverOutputPass( const ViewPassExecuteContext& input )
         {
             FrameGraphExecutor& executor = input._executor;
-            if ( executor.getActivePool().isForwarded( input._listDeclaredColor[0]._attachment ) )
+            if ( input._context._pView->_transientPool.isForwarded( input._listDeclaredColor[0]._attachment ) )
                 return;
             // PSO 가 없으면(셋업이 알렸다) 원본을 복사해 넘기지 않고 그리지도 않는다.
             executor.executeFullscreenOverOutput( input, executor._psoManager.getPassPSO( input._passDesc ) );

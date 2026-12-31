@@ -37,7 +37,7 @@ namespace sw
 
             FramePassContext& context = input._context;
             // hi-z trace 가 읽는 HZB 를 이번 장면 깊이(불투명을 다 그린 것)로 짓는다 — 렌더 패스를 열기 전이다. 못 지으면 그리지 않는다(선형 탐색으로 대신하지 않는다).
-            const HZBPyramid pyramid = executor._framePassExecutor.recordSceneDepthHZB( *context._pGraphPass, *executor._pActiveView );
+            const HZBPyramid pyramid = executor._framePassExecutor.recordSceneDepthHZB( *context._pGraphPass, *context._pView );
             if ( pyramid.isValid() == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "FrameGraphExecutor.SSRWithoutHZB", "Screen space reflection is on but this view has no HZB (depth history, HZBBuild PSO or buffer missing) - reflections are not drawn" );

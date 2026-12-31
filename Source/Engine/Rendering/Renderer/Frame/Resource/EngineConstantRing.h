@@ -10,13 +10,13 @@
  *          슬롯은 덩어리(상수 버퍼 페이지 하나, `kChunkBytes`)를 `kSlotBytes` 로 자른 구간이고 구간마다 디스크립터가 하나다. 버퍼는 덩어리마다 하나라
  *          칸 수만큼 버퍼를 만들던 때보다 객체가 `kSlotsPerChunk` 배 적다. 언리얼 프레임 단위 유니폼 버퍼 할당 · D3D12 선형 할당기와 같은 자리다.
  *          칸 수 상한은 없고 `allocate` 는 늘 칸을 준다. 직렬 기록에서 모자라면 그 자리에서 덩어리를 붙인다. 병렬 기록 중에는 버퍼 생성 · 디스크립터 등록이 금지라
- *          기록 전에 `reserveForRecording` 이 지금까지 한 프레임 최고 수위의 두 배를 붙여 두고(std::vector 의 배로 늘리기와 같은 여유), 그래도 넘치면 멈춘다.
+ *          기록 앞마다 `reserveForRecording` 이 그 기록에서 지금까지 잰 수의 두 배를 남은 자리로 붙여 두고(std::vector 의 배로 늘리기와 같은 여유), 그래도 넘치면 멈춘다.
  *          드로우를 건너뛰는 길은 없다(틀린 그림을 내지 않는다).
  *
  *          받은 슬롯은 받은 쪽이 한 번만 쓴다. 바이트가 바뀌면 새 슬롯을 받는다 — DX11 은 구간 쓰기가 그 자리에 가서(`RHICapabilities::_bConstantPageWritesInPlace`)
  *          같은 슬롯을 다시 쓰면 앞서 기록한 그리기가 뒤 값을 본다.
  *
- *          뷰 · 프레임마다 한 번 올리는 엔진 상수 버퍼(ViewCB · FrameCB)도 이 링의 슬롯을 쓴다. 첫 패스가 슬롯을 잡아 올리고 표(`SharedConstantBufferTable`)에
+ *          뷰 · 프레임마다 한 번 올리는 엔진 상수 버퍼(ViewCB · FrameCB)도 이 링의 슬롯을 쓴다. 첫 패스가 슬롯을 잡아 올리고 표(`SharedConstantBufferTable` — FrameCB 는 이 링, ViewCB 는 뷰마다의 기록이 가진다)에
  *          남기면 그 뷰 · 프레임의 뒤 패스는 표에서 찾아 같은 슬롯을 건다(언리얼 View 유니폼 버퍼 · 유니티 UnityPerCamera 를 뷰마다 한 번 만드는 자리).
  */
 #pragma once
@@ -169,12 +169,8 @@ namespace sw
         /** @brief 슬롯을 디바이스에 돌려주고 비웁니다. 디바이스가 살아 있을 때 부릅니다. */
         void release( IRHIDevice* pDevice );
 
-        /** @brief 프레임 시작: 다음 덩어리 묶음으로 넘어가고 커서를 0 번 슬롯으로 되돌립니다. 뷰 · 프레임 표도 비운다(슬롯이 되감겼다). */
+        /** @brief 프레임 시작: 다음 덩어리 묶음으로 넘어가고 커서를 0 번 슬롯으로 되돌립니다. FrameCB 표도 비운다(슬롯이 되감겼다). */
         void beginFrame();
-        /** @brief 뷰 하나의 기록을 시작합니다. 뷰 표를 비워 이 뷰의 첫 패스가 제 ViewCB 를 올리게 한다(렌더 스레드, 기록 밖). */
-        void beginView() { _viewTable.reset(); }
-        /** @brief 뷰마다 한 번 올린 ViewCB 슬롯 표입니다. */
-        SharedConstantBufferTable& getViewTable() { return _viewTable; }
         /** @brief 프레임마다 한 번 올린 FrameCB 슬롯 표입니다. */
         SharedConstantBufferTable& getFrameTable() { return _frameTable; }
         /**
@@ -183,13 +179,14 @@ namespace sw
          *          병렬 기록(레지스트리 불변 구간 — `IRHIDevice::isParallelRecording`)은 늘릴 수 없어 멈춘다. `reserveForRecording` 이 그 구간 몫을 미리 붙인다.
          */
         [[nodiscard]] Slot allocate();
+        /** @brief 이번 프레임에 지금까지 나눠 준 슬롯 수입니다. 기록 앞뒤의 차이가 그 기록이 쓴 수다(부르는 쪽이 재어 다음 예약에 준다). */
+        uint32 getAllocatedSlotCount() const { return _cursor.load( std::memory_order_relaxed ); }
         /**
-         * @brief 기록 앞에서 부릅니다. 지금까지 한 프레임에서 쓴 최고 수위의 두 배까지 덩어리를 붙여 병렬 기록이 늘리지 않게 한다.
-         * @details 장면 내용으로 칸 수를 어림하지 않는다. 직렬로 기록한 첫 프레임이 실제 수를 재고(그래프가 컴파일되기 전 첫 프레임은 직렬이다), 이후 프레임은 그 두 배를 쥔다.
+         * @brief 병렬 기록 앞에서 부릅니다. 이미 나눠 준 슬롯 뒤로 @p measuredSlotCount(그 기록이 지난번에 쓴 수)의 두 배가 남게 덩어리를 붙인다. 기록 밖에서만 부릅니다.
+         * @details 장면 내용으로 칸 수를 어림하지 않는다. 직렬로 기록한 첫 번이 실제 수를 잰다. 프레임에 한 번이 아니라 기록마다 부른다 — 프레임 머리의 용량만 믿으면 그 프레임에 뷰가 여럿
+         *          늘었을 때 앞선 뷰들이 다 쓰고 뒤의 병렬 기록이 멈춘다. 잰 수가 작아도 처음 몫(`kInitialSlotCount`)은 남긴다.
          */
-        void reserveForRecording() { ensureCapacity( _pDevice, _highWater.load( std::memory_order_relaxed ) * 2u ); }
-        /** @brief 앞 프레임이 슬롯 수를 쟀는지입니다. 재기 전의 프레임은 병렬로 기록하지 않는다(예약할 바닥값이 없다 — 직렬 기록이 늘리며 잰다). */
-        bool hasMeasuredFrame() const { return _bMeasuredFrame != 0; }
+        void reserveForRecording( uint32 measuredSlotCount );
 
     public:
         /** @brief 한 프레임이 쓰는 덩어리 묶음입니다. 덩어리 버퍼와, 그것을 자른 슬롯(구간 · 디스크립터)이다. */
@@ -220,12 +217,8 @@ namespace sw
         IRHIDevice*                                                 _pDevice;         ///< `initialize` 의 장치. 기록 중 늘리기 · `reserveForRecording` 이 쓴다
         uint32                                                      _frameSlotsCount; ///< 돌려 쓰는 묶음 수(구간 쓰기가 그 자리에 가는 백엔드만 비행 중 프레임 수)
         PROPERTY( NoSave )
-        uint32         _currentFrameSlots;  ///< 이번 프레임의 묶음
-        uint8          _bMeasuredFrame : 1; ///< 앞 프레임이 슬롯을 받았다(`beginFrame` 이 최고 수위로 정한다)
-        atomic<uint32> _cursor;
-        PROPERTY( NoSave )
-        atomic<uint32>            _highWater; ///< 지금까지 한 프레임에서 쓴 슬롯 수의 최댓값. 다음 프레임 용량 산정의 바닥값이다(단조 증가. 테스트가 개발 구성 칸으로 읽는다)
-        SharedConstantBufferTable _viewTable;
+        uint32                    _currentFrameSlots; ///< 이번 프레임의 묶음
+        atomic<uint32>            _cursor;
         SharedConstantBufferTable _frameTable;
     };
 } // namespace sw
