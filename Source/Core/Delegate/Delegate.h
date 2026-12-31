@@ -686,10 +686,10 @@ namespace sw
 
         MulticastDelegate()
             : _mutex{}
+            , _bBound{ SW_FALSE }
             , _listListener{}
             , _lastID{ 0 }
             , _pSnapshot{}
-            , _bBound{ SW_FALSE }
         {
         }
         MulticastDelegate( const MulticastDelegate& )            = delete;
@@ -834,10 +834,10 @@ namespace sw
 
     private:
         mutable TLock                       _mutex;                  ///< 목록 · 사본을 지키는 잎 잠금(남의 코드를 부르는 동안 쥐지 않는다)
+        atomic<bool>                        _bBound;                 ///< `isBound` — 잠금 없이 읽는다
         ListenerList _listListener          SW_GUARDED_BY( _mutex ); ///< 등록 순서의 리스너
         uint64 _lastID                      SW_GUARDED_BY( _mutex ); ///< 마지막에 낸 구독 번호
         shared_ptr<ListenerList> _pSnapshot SW_GUARDED_BY( _mutex ); ///< 방송이 잡는 사본(만든 뒤 고치지 않는다). 목록이 바뀌면 비우고 다음 방송이 다시 짓는다
-        atomic<bool>                        _bBound;                 ///< `isBound` — 잠금 없이 읽는다
 
         /** @brief 리스너의 구독을 낸다. 맨 끝이라 먼저 닫힌다 — 다른 스레드에서 진행 중인 해제(그 안의 기다림 포함)가 끝난 뒤 위 멤버가 사라진다. */
         SubscriptionTarget _subscriptionTarget{ SubscriptionTarget::ReleaseFunction::template create<&MulticastDelegate::releaseSubscription>( this ) };

@@ -76,7 +76,7 @@ SW_TEST_CASE( ContentRulesTest, CatalogReadsAgeLimits )
 /**
  * @brief [ContentRulesTest] 손으로 읽는 잎 줄(`<AgeLimit>` — `GameDataXML::readInto`)에 적힌 자식 원소도 파일째 거절한다
  * @details 결함: 줄을 손으로 읽는 카탈로그가 스키마 읽기만 부르고 그 줄의 자식을 보지 않아, 오타 난 자식 원소(지역별 제한을 적으려던 `<Region>`)가 말없이 버려졌다.
- *          판정은 `readInto` · `readLeafDef` 한 곳이라 손으로 읽는 모든 잎 줄에 같다.
+ *          판정은 `readInto` · `readDef` 한 곳이라 손으로 읽는 모든 잎 줄에 같다.
  */
 SW_TEST_CASE( ContentRulesTest, UnknownChildOfAHandReadLeafRowIsRefused )
 {

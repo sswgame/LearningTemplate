@@ -279,4 +279,20 @@ SW_TEST_CASE( LocalizationToolsTest, HubProjectGathersRuleChoicesAndRoomKinds )
     }
 }
 
+/**
+ * @brief [LocalizationToolsTest] 기대는 프로젝트의 수집 규칙도 함께 쓴다 — 개발 전용 글을 모으는 hub_dev 는 규칙을 적지 않고 hub 의 규칙으로 카탈로그 이름을 모은다
+ * @details 변이: 기대는 프로젝트의 규칙을 옮기지 않으면 개발 카탈로그의 이름이 표에서 빠지고(`_listRemoved`) 규칙 없는 글 경고가 남는다. 표가 낡으면(`_bOutOfDate`) `App --gather-text` 로 다시 쓴다.
+ */
+SW_TEST_CASE( LocalizationToolsTest, HubDevProjectUsesTheRulesItDependsOn )
+{
+    LocalizationGatherResult result;
+    SW_REQUIRE_TRUE( LocalizationToolsTestAccess::gatherProject( "dev/game/localization/hub_dev/hub_dev.locproject.xml", ProcessRoots::get()._project, WriteMode::CheckOnly, result ) );
+    SW_EXPECT_FALSE( result._bOutOfDate );
+    SW_EXPECT_TRUE( result._report._listRemoved.empty() );
+    for ( const TextGatherIssue& issue : result._report._listIssue )
+    {
+        SW_EXPECT_TRUE_MSG( false, issue._message.c_str() );
+    }
+}
+
 SW_TEST_FILE_END()

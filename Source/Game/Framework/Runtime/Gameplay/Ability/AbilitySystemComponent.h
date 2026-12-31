@@ -199,9 +199,11 @@ namespace sw
          * @brief 걸린 이펙트 목록과 그 조회 · 집계입니다(언리얼 `FActiveGameplayEffectsContainer` 자리). 조회는 모두 지우는 중인 이펙트를 뺀다.
          * @details 걸고 떼는 일은 태그 · 어빌리티 · 큐가 함께 바뀌므로 컴포넌트(`applyEffectSpecToSelf` · `removeActiveEffect`)가 한다. 바깥은 `effects()` 로 읽기만 한다.
          */
+        REFLECT( DevReflect )
         class SW_GAME_API ActiveEffectContainer
         {
         public:
+            REFLECT_BODY( DevReflect );
             ActiveEffectContainer();
             ~ActiveEffectContainer();
             ActiveEffectContainer( const ActiveEffectContainer& )            = delete;
@@ -254,9 +256,11 @@ namespace sw
          * @brief 부여된 어빌리티 목록과 그 조회입니다(언리얼 `FGameplayAbilitySpecContainer` 자리). 조회는 모두 지우는 중인 것을 뺀다.
          * @details 주고 거두고 발동하는 일은 컴포넌트(`giveAbility` · `clearAbility` · `tryActivateAbility`)가 한다. 바깥은 `abilities()` 로 읽기만 한다.
          */
+        REFLECT( DevReflect )
         class SW_GAME_API AbilitySpecContainer
         {
         public:
+            REFLECT_BODY( DevReflect );
             AbilitySpecContainer();
             ~AbilitySpecContainer();
             AbilitySpecContainer( const AbilitySpecContainer& )            = delete;
@@ -298,9 +302,11 @@ namespace sw
          * @brief 붙은 어트리뷰트 세트와 이름으로 찾는 길입니다. 이름이 겹치면 먼저 붙은 세트가 이긴다.
          * @details 값을 바꾸는 일은 이펙트 집계 · 무적 · 알림을 지나야 하므로 컴포넌트(`setAttributeBaseValue`)가 한다. current 값은 감시 값이기도 해서 컴포넌트의 `getAttributeValue` 가 답한다.
          */
+        REFLECT( DevReflect )
         class SW_GAME_API AttributeSetContainer
         {
         public:
+            REFLECT_BODY( DevReflect );
             AttributeSetContainer();
             AttributeSetContainer( const AttributeSetContainer& )            = delete;
             AttributeSetContainer& operator=( const AttributeSetContainer& ) = delete;
@@ -470,6 +476,11 @@ namespace sw
          * @return 줬으면 true 입니다. 카탈로그나 세트가 없으면 경고를, 어트리뷰트가 위와 같이 틀리거나 클래스가 없으면 오류를 남기고 아무것도 주지 않은 채 false 입니다.
          */
         bool giveAbilitySet( const hashed_string& setID, const AbilitySetAttributeSetEntry& rowValues );
+        /**
+         * @brief 플레이를 시작할 때 받을 세트를 프리팹에 적힌 것에서 @p setID 로 바꿉니다. 같은 몸을 여러 캐릭터 정의가 나눠 쓸 때 스폰 직후 부릅니다.
+         * @return 이미 시작했으면(앞 세트를 받았다) 바꾸지 않고 false 입니다.
+         */
+        [[nodiscard]] bool setInitialAbilitySet( const CatalogKey<AbilitySetDef>& setID );
 
         // --------------------------------------------------------------------------
         // 2) 어트리뷰트
@@ -680,10 +691,10 @@ namespace sw
         void onModuleUnloading( string_view moduleName );
         /** @brief 적용된 이펙트들의 지속 시간과 주기를 @p deltaTime 만큼 진행합니다. */
         void updateActiveEffects( float32 deltaTime );
-        /** @brief 이펙트 하나의 큐를 내보냅니다. */
-        void dispatchCues( const AbilityEffectSpec& spec, AbilityCuePhase phase, float32 magnitude );
-        /** @brief 카탈로그의 큐 정의(`<AbilityCue>`)가 있으면 그 연출(프리팹 · 소리)을 틱 뒤에 냅니다. 클라이언트 코드가 없는 빌드에서는 아무것도 하지 않습니다. */
-        void playCueDef( TagID cueTag, AbilityCuePhase phase ) const;
+        /** @brief 이펙트 하나의 큐를 내보냅니다. @p effect 는 걸려 있는 이펙트의 핸들입니다(실행 큐는 풀릴 때가 없어 무효 핸들). */
+        void dispatchCues( const AbilityEffectSpec& spec, ActiveEffectHandle effect, AbilityCuePhase phase, float32 magnitude );
+        /** @brief 카탈로그의 큐 정의(`<AbilityCue>`)가 있으면 그 연출을 틱 뒤에 냅니다. 풀림이면 @p effect 가 낸 연출을 멈춥니다. 클라이언트 코드가 없는 빌드에서는 아무것도 하지 않습니다. */
+        void playCueDef( TagID cueTag, ActiveEffectHandle effect, AbilityCuePhase phase ) const;
         /** @brief 지우라고 표시된 이펙트와 스펙을 실제로 지웁니다. 잠금이 풀렸을 때만 실행합니다. */
         void compactPendingRemovals();
         /** @brief 시간으로 움직일 것(지우는 중이 아닌 기간 · 주기 이펙트, 켜진 어빌리티)이 있으면 true 입니다. */
@@ -791,10 +802,14 @@ namespace sw
         PROPERTY( NoSave )
         uint32 _listLockDepth;
         PROPERTY( NoSave )
-        uint32                      _blockedHealthDecreaseCount; ///< 무적이 체력 내림을 막은 횟수(`guardHealthBaseChange`) — `executeSpec` 이 앞뒤를 견줘 막힌 피격의 즉시 큐를 거른다
-        const AbilityEffectContext* _pExecutingContext;          ///< 지금 적용 중인 즉시 이펙트의 컨텍스트(`executeSpec` 안만). 체력이 0 에 닿으면 그 맞힌 자리로 치명 신호를 낸다
+        uint32 _blockedHealthDecreaseCount; ///< 무적이 체력 내림을 막은 횟수(`guardHealthBaseChange`) — `executeSpec` 이 앞뒤를 견줘 막힌 피격의 즉시 큐를 거른다
+        PROPERTY( CustomSave )
+        float32                     _time;
+        const AbilityEffectContext* _pExecutingContext; ///< 지금 적용 중인 즉시 이펙트의 컨텍스트(`executeSpec` 안만). 체력이 0 에 닿으면 그 맞힌 자리로 치명 신호를 낸다
         PROPERTY( NoSave )
         vector<EvaluatedModifier> _listModifierScratch; ///< `executeSpec` 가 빌려 쓰는 평가 목록(용량 재사용). 안에서 다시 들어오면 비어 있어 안쪽이 새 목록을 만든다
+        PROPERTY( NoSave )
+        GameSeconds _pendingCatchUp{}; ///< 플레이 시작 전에 받은 따라잡을 시간 — 들고 있는 상태를 연 뒤에 흘린다
         PROPERTY( NoSave )
         uint8 _bHasPendingRemoval;
         PROPERTY( NoSave )
@@ -803,8 +818,6 @@ namespace sw
         uint8 _bRestoringState; ///< `applySaveState` 안이다 — 집계 · 태그 반응 · 피해 숫자를 미룬다
         PROPERTY( NoSave )
         uint8 _bWantsTick; ///< 마지막으로 요청한 주 틱 — 틱 중 요청은 미뤄져 `canEverTick` 이 늦게 바뀌므로 요청 값과 견준다
-        PROPERTY( NoSave )
-        uint8 _bManualTime; ///< `setManualTime` — 틱을 늘 끈다
         PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 플레이 시작 전에 받은 상태
 
@@ -815,16 +828,14 @@ namespace sw
         hashed_string _healthAttribute;
         PROPERTY( Category = "Ability System", DisplayName = "Max Health Attribute", Tooltip = "Attribute used as the health bar maximum" )
         hashed_string _maxHealthAttribute;
-        PROPERTY( Category = "Feedback", DisplayName = "Damage Number Offset", Tooltip = "Where damage numbers appear, relative to the owner", Units = m )
+        PROPERTY( Category = "Feedback", DisplayName = "Damage Number Offset", Tooltip = "Where damage numbers appear, relative to the owner", Units = m, Meta = "Shape=Point, ShapeAxes=World" )
         float3 _damageNumberOffset{ 0.0f, 0.6f, 0.0f };
         PROPERTY( Category = "Feedback", DisplayName = "Show Damage Numbers", Tooltip = "Spawn a floating number whenever health goes down" )
         uint8 _bShowDamageNumbers : 1;
         PROPERTY( Category = "Ability System", DisplayName = "Time Catch Up", Tooltip = "Effects and cooldowns keep running while the object is streamed out (applied when it comes back)" )
         uint8 _bTimeCatchUp : 1;
-        PROPERTY( CustomSave )
-        float32 _time;
         PROPERTY( NoSave )
-        GameSeconds _pendingCatchUp{}; ///< 플레이 시작 전에 받은 따라잡을 시간 — 들고 있는 상태를 연 뒤에 흘린다
+        uint8 _bManualTime; ///< `setManualTime` — 틱을 늘 끈다
 
     private:
         PROPERTY( Interface = ITimeCatchUp )

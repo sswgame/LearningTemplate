@@ -16,7 +16,6 @@
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
-#include "Game/Framework/Runtime/Gameplay/Progression/Reputation/ReputationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 #include "Game/Framework/Runtime/World/Query/WalkSweep.h"
 
@@ -136,7 +135,7 @@ namespace sw
         if ( loadRequired( _quests.path(), _pQuests ) == false )
             return false;
         _questLog.emplace( *_pQuests );
-        QuestLogComponent::bindActionContext( *_questLog, findManager(), findOnPlayerState<ReputationComponent>() );
+        QuestLogComponent::bindActionContext( *_questLog, findManager(), findPlayerState() );
         const QuestStartResult result = _questLog->start( questID, _hunterLevel );
         if ( result == QuestStartResult::Ok )
             return true;
@@ -795,7 +794,7 @@ namespace sw
         if ( _questLog.has_value() )
         {
             // 이 일지는 컴포넌트 밖이라 동작 문맥과 시간 제한을 여기서 챙긴다
-            QuestLogComponent::bindActionContext( *_questLog, findManager(), findOnPlayerState<ReputationComponent>() );
+            QuestLogComponent::bindActionContext( *_questLog, findManager(), findPlayerState() );
             _questLog->update( deltaTime );
         }
         if ( _phase == MonsterHuntPhase::Hunt )

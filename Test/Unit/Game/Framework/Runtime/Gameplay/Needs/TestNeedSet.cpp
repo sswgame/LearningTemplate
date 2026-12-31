@@ -2,6 +2,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
@@ -9,12 +11,15 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/SmartObjectComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedStationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
+#include "Framework/TestTags.h"
 #include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -175,9 +180,11 @@ SW_TEST_CASE( NeedSetTest, SpoiledFoodAndAutonomy )
     SW_EXPECT_FALSE( fixture._needs.applyAction( fixture._catalog, hashed_string( "none" ) ) );
 
     fixture._needs.setValue( fixture._catalog, hashed_string( "warmth" ), 10.0f );
-    const NeedActionDef* pBest = fixture._needs.findBestAction( fixture._catalog );
-    SW_REQUIRE_TRUE( pBest != nullptr );
-    SW_EXPECT_TRUE( pBest->_id == hashed_string( "campfire" ) );
+    const NeedActionDef* pHeat = fixture._catalog.findAction( hashed_string( "campfire" ) );
+    const NeedActionDef* pSpoiled    = fixture._catalog.findAction( hashed_string( "eat.moldy" ) );
+    SW_REQUIRE_TRUE( pHeat != nullptr && pSpoiled != nullptr );
+    SW_EXPECT_NEAR( 0.36f, fixture._needs.computeActionScore( fixture._catalog, *pHeat ), kNeedTolerance ); // 40 % 를 채운다 × 부족 0.9
+    SW_EXPECT_NEAR( 0.0f, fixture._needs.computeActionScore( fixture._catalog, *pSpoiled ), kNeedTolerance );     // 상한 음식은 고르지 않는다
 }
 
 SW_TEST_CASE( NeedSetTest, StateRoundTripAndCatalogMismatch )
@@ -327,6 +334,97 @@ SW_TEST_CASE( NeedsComponentTest, AutonomousActionTakesItsDuration )
     manager.update( GameSeconds{ 0.5f } ); // 고른 뒤 2 단위
     SW_EXPECT_NEAR( 70.0f, pNeeds->getNeeds().getValue( needID ), kNeedTolerance );
     SW_EXPECT_EQUAL( 1, NeedsComponentTestAccess::getActionCount( *pNeeds ) );
+}
+
+/** @brief [NeedsComponentTest] 점수 / (1 + 감쇠 × 거리) 가 높은 자리를 차지하고, 차 있는 자리의 행동은 선 자리에서 하지 않으며, 끝나면 슬롯을 비웁니다. */
+SW_TEST_CASE( NeedsComponentTest, AutonomyClaimsTheBestStationAndReturnsTheSlot )
+{
+    NeedCatalog needs;
+    SW_REQUIRE_TRUE( needs.loadFromDetachedText( R"(<NeedCatalog>
+  <Need id="hunger" max="100" startRatio="0.2" rate="0"/>
+  <Action id="snack"><Change need="hunger" amount="10"/></Action>
+  <Action id="meal" timeUnits="2" distanceFalloff="0.1"><Change need="hunger" amount="50"/></Action>
+  <Action id="feast" stationRequired="true"><Change need="hunger" amount="70"/></Action>
+</NeedCatalog>)",
+                                                 "NeedTest" ) );
+    GameObjectManager manager;
+    const auto        addSeat = [&manager]( const utf8* pName, float32 x ) -> SmartObjectComponent&
+    {
+        GameObject* pObject = manager.createGameObject( hashed_string( pName ) );
+        pObject->addComponent<SceneComponent>()->setWorldPosition( float3{ x, 0.0f, 0.0f } );
+        NeedStationComponent* pStation = pObject->addComponent<NeedStationComponent>();
+        test::ReflectedFieldRead::edit<vector<NeedStationOffer>>( *pStation, "_listOffer" ).emplace_back()._action = hashed_string( "meal" );
+        SmartObjectDef seat;
+        seat._id = hashed_string( "Stool" );
+        seat._listSlot.emplace_back();
+        SmartObjectComponent* pSmartObject = pObject->addComponent<SmartObjectComponent>();
+        pSmartObject->setDefinition( seat );
+        return *pSmartObject;
+    };
+    const auto addVillager = [&manager, &needs]( const utf8* pName ) -> NeedsComponent&
+    {
+        GameObject* pObject = manager.createGameObject( hashed_string( pName ) );
+        (void)pObject->addComponent<SceneComponent>();
+        NeedsComponent* pNeeds = pObject->addComponent<NeedsComponent>();
+        pNeeds->setCatalog( SharedAssetRefTestAccess::borrow( &needs ) );
+        test::ReflectedFieldRead::write( *pNeeds, "_bAutonomy", uint8{ SW_TRUE } );
+        test::ReflectedFieldRead::write( *pNeeds, "_secondsPerUnit", 1.0f );
+        test::ReflectedFieldRead::write( *pNeeds, "_stationReach", 20.0f ); // 걷지 않는 주민이 두 자리에 모두 닿는다
+        return *pNeeds;
+    };
+    const SmartObjectComponent& nearSeat = addSeat( "NearStool", 2.0f );
+    const SmartObjectComponent& farSeat  = addSeat( "FarStool", 8.0f );
+    NeedsComponent&             first     = addVillager( "First" );
+    NeedsComponent&             second    = addVillager( "Second" );
+    NeedsComponent&             third     = addVillager( "Third" );
+    manager.beginPlay();
+
+    manager.update( GameSeconds{ 0.5f } ); // 만든 차례로 고른다
+    SW_EXPECT_TRUE( nearSeat.findSlotOf( first.getOwner() ).has_value() );
+    SW_EXPECT_TRUE( farSeat.findSlotOf( second.getOwner() ).has_value() );
+    SW_EXPECT_EQUAL( 1, NeedsComponentTestAccess::getActionCount( third ) ); // 선 자리의 snack(feast 는 자리가 있어야 한다)
+    SW_EXPECT_NEAR( 30.0f, third.getNeeds().getValue( hashed_string( "hunger" ) ), kNeedTolerance );
+    for ( int32 step = 0; step < 4; ++step )
+    {
+        manager.update( GameSeconds{ 0.5f } );
+    }
+    SW_EXPECT_EQUAL( 1, NeedsComponentTestAccess::getActionCount( first ) );
+    SW_EXPECT_NEAR( 70.0f, second.getNeeds().getValue( hashed_string( "hunger" ) ), kNeedTolerance );
+    SW_EXPECT_FALSE( nearSeat.findSlotOf( first.getOwner() ).has_value() );
+    SW_EXPECT_FALSE( farSeat.findSlotOf( second.getOwner() ).has_value() );
+}
+
+/** @brief [NeedsComponentTest] 한 자리의 줄은 조건이 맞는 것만 후보입니다. */
+SW_TEST_CASE( NeedsComponentTest, StationOffersFollowTheirConditions )
+{
+    NeedCatalog needs;
+    SW_REQUIRE_TRUE( needs.loadFromDetachedText( R"(<NeedCatalog>
+  <Need id="hunger" max="100" startRatio="0.2" rate="0"/>
+  <Action id="bread" stationRequired="true"><Change need="hunger" amount="10"/></Action>
+  <Action id="soup" stationRequired="true"><Change need="hunger" amount="50"/></Action>
+</NeedCatalog>)",
+                                                 "NeedTest" ) );
+    GameObjectManager manager;
+    GameObject*       pStation = manager.createGameObject( hashed_string( "Stove" ) );
+    (void)pStation->addComponent<SceneComponent>();
+    vector<NeedStationOffer>& listOffer = test::ReflectedFieldRead::edit<vector<NeedStationOffer>>( *pStation->addComponent<NeedStationComponent>(), "_listOffer" );
+    listOffer.emplace_back()._action = hashed_string( "soup" );
+    listOffer.back()._when           = "tag(Feeling.Cold)";
+    listOffer.emplace_back()._action = hashed_string( "bread" );
+
+    GameObject* pVillager = manager.createGameObject( hashed_string( "Villager" ) );
+    (void)pVillager->addComponent<SceneComponent>();
+    NeedsComponent* pNeeds = pVillager->addComponent<NeedsComponent>();
+    pNeeds->setCatalog( SharedAssetRefTestAccess::borrow( &needs ) );
+    test::ReflectedFieldRead::write( *pNeeds, "_bAutonomy", uint8{ SW_TRUE } );
+    manager.beginPlay();
+    const hashed_string needID( "hunger" );
+
+    manager.update( GameSeconds{ 0.5f } );
+    SW_EXPECT_NEAR( 30.0f, pNeeds->getNeeds().getValue( needID ), kNeedTolerance );
+    pVillager->addTag( "Feeling.Cold"_tag );
+    manager.update( GameSeconds{ 0.5f } );
+    SW_EXPECT_NEAR( 80.0f, pNeeds->getNeeds().getValue( needID ), kNeedTolerance );
 }
 
 SW_TEST_FILE_END()

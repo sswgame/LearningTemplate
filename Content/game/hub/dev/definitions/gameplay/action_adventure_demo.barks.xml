@@ -1,0 +1,11 @@
+<!-- 컷신 · 액션 시연의 동행과 적의 외침. -->
+<BarkCatalog>
+	<Line event="enemy_alert" speaker="Enemy" lineID="enemy_spotted" priority="3" cooldown="0.5" length="0.2" />
+	<Line event="enemy_body" speaker="Enemy" lineID="enemy_found_body" priority="3" cooldown="0.5" length="0.2" />
+	<Line event="finisher" speaker="Companion" lineID="companion_brutal" priority="4" cooldown="0.5" length="0.2" />
+	<Line event="assist" speaker="Companion" lineID="companion_got_one" priority="3" cooldown="0.5" length="0.2" />
+	<Line event="enraged" speaker="Companion" lineID="companion_easy" priority="2" cooldown="0.5" length="0.2" />
+	<Line event="perfect_catch" speaker="Companion" lineID="companion_nice_catch" priority="1" cooldown="0.5" length="0.2" />
+	<Line event="collectible" speaker="Companion" lineID="companion_shiny" priority="1" cooldown="0.5" length="0.2" />
+	<Line event="puzzle_solved" speaker="Companion" lineID="companion_open" priority="2" cooldown="0.5" length="0.2" />
+</BarkCatalog>

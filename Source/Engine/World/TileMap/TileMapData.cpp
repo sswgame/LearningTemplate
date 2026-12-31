@@ -156,6 +156,11 @@ namespace sw
 
             // `<t>` 는 `TileCellParams` 로 읽는다. 철자가 틀린 이름(`atlass`)이 조용히 기본값이 되지 않게 칸도 레이어 표의 이름도 아닌 속성은 읽기 오류다.
             static constexpr const utf8* kArrKnownTileLayerChild[] = { "palette", "cells" };
+            // 목록 원소가 담는 줄 이름이다. 이름으로 골라 읽으므로(`children( "t" )`) 다른 이름은 여기서 알린다.
+            static constexpr const utf8* kArrTilesChild[]      = { "t" };
+            static constexpr const utf8* kArrWarpsChild[]      = { "warp" };
+            static constexpr const utf8* kArrPaletteChild[]    = { "b" };
+            static constexpr const utf8* kArrDataLayersChild[] = { "layer" };
 
             /**
              * @brief `<t>` 하나의 레이어 값을 @p data 의 셀 @p elementIndex 에 채웁니다. 본문 레이어는 "0" 으로 시작하면 0 이고, 적지 않은 레이어는 레이어 표의 기본값입니다.
@@ -204,7 +209,7 @@ namespace sw
              */
             [[nodiscard]] static bool readHeader( const XMLNode& root, TileMapData& data, bool& inoutbValid, ValidationContext& context )
             {
-                auto [header, bHeaderRead] = XMLFields::readProperties<TileMapHeaderParams>( root, context );
+                auto [header, bHeaderRead] = XMLFields::readProperties<TileMapHeaderParams>( root, context, nullptr, &XMLFields::isChildReadByCaller );
                 if ( header._width <= 0 || header._height <= 0 )
                 {
                     context.addError( "TileMap.InvalidSize", "<TileMap> needs width and height of at least 1" );
@@ -285,14 +290,19 @@ namespace sw
                 }
             }
 
-            /** @brief `<tiles>` 의 `<t>` 를 셀 수(@p count)까지 읽어 플래그 레이어와 비주얼을 채웁니다. */
+            /** @brief `<tiles>` 의 `<t>` 를 읽어 플래그 레이어와 비주얼을 채웁니다. 셀 수(@p count)보다 많으면 오류이고 넘친 줄은 읽지 않습니다. 적지 않은 셀은 기본값입니다. */
             static void readTiles( const XMLNode& tiles, TileMapData& data, size_t count, bool& inoutbValid, ValidationContext& context )
             {
+                inoutbValid = tiles.reportUnknownChildren( kArrTilesChild, context ) && inoutbValid;
                 int32 index{ 0 };
                 for ( const XMLNode tileNode : tiles.children( "t" ) )
                 {
                     if ( index >= static_cast<int32>( count ) )
+                    {
+                        context.addError( "TileMap.TooManyTiles", "<tiles> has more <t> than the map's %# cells", static_cast<uint32>( count ) );
+                        inoutbValid = false;
                         break;
+                    }
                     const size_t       elementIndex = static_cast<size_t>( index );
                     PropertyWrittenSet written; // 높이 · 틴트는 적었는지가 뜻이다
                     const auto [cell, bCellRead] = XMLFields::readProperties<TileCellParams>( tileNode, context, written );
@@ -312,6 +322,7 @@ namespace sw
             /** @brief `<warps>` 의 `<warp>` 를 읽습니다. 워프의 자리와 도착 자리는 필수다 — 빠진 좌표를 (0, 0) 으로 두지 않고 그 워프를 건너뛴 채 @p inoutbValid 를 내린다. */
             static void readWarps( const XMLNode& warps, TileMapData& data, bool& inoutbValid, ValidationContext& context )
             {
+                inoutbValid = warps.reportUnknownChildren( kArrWarpsChild, context ) && inoutbValid;
                 for ( const XMLNode warpNode : warps.children( "warp" ) )
                 {
                     auto [params, bParamsRead] = XMLFields::readProperties<TileWarpParams>( warpNode, context );
@@ -358,12 +369,17 @@ namespace sw
             /** @brief `<tileLayer>` 의 타일셋 경로 · 팔레트(브러시 이름) · 셀마다 팔레트 번호를 읽습니다. 셀 수가 맞지 않거나 팔레트 밖 번호는 읽기 오류(false)입니다. */
             [[nodiscard]] static bool readTileLayer( const XMLNode& tileLayer, TileMapData& data, size_t count, ValidationContext& context )
             {
-                auto [layerParams, bKnownAttributes] = XMLFields::readProperties<TileLayerParams>( tileLayer, context );
+                auto [layerParams, bKnownAttributes] = XMLFields::readProperties<TileLayerParams>( tileLayer, context, nullptr, &XMLFields::isChildReadByCaller );
                 const bool bKnownChildren            = tileLayer.reportUnknownChildren( kArrKnownTileLayerChild, context );
-                if ( ( bKnownChildren && bKnownAttributes ) == false )
+                const bool bChildrenOnce             = tileLayer.reportRepeatedChild( "palette", context ) && tileLayer.reportRepeatedChild( "cells", context );
+                const bool bChildrenValid            = bKnownChildren && bChildrenOnce;
+                if ( ( bChildrenValid && bKnownAttributes ) == false )
                     return false;
-                data._tileSetPath = layerParams._tileSet.path();
-                for ( const XMLNode entry : tileLayer.findChild( "palette" ).children( "b" ) )
+                data._tileSetPath     = layerParams._tileSet.path();
+                const XMLNode palette = tileLayer.findChild( "palette" );
+                if ( palette.reportUnknownChildren( kArrPaletteChild, context ) == false )
+                    return false;
+                for ( const XMLNode entry : palette.children( "b" ) )
                 {
                     auto [entryParams, bEntryParamsRead] = XMLFields::readProperties<TilePaletteEntryParams>( entry, context );
                     if ( bEntryParamsRead == false )
@@ -384,6 +400,8 @@ namespace sw
             /** @brief `<dataLayers>` 의 `<layer>` 를 읽습니다. 이름 · 기본값 필수, 이름은 겹치지 않고, 값 수 = 셀 수. 하나라도 어긋나면 false 입니다(모자란 칸을 기본값으로 메우지 않는다). */
             [[nodiscard]] static bool readDataLayers( const XMLNode& dataLayers, TileMapData& data, size_t count, ValidationContext& context )
             {
+                if ( dataLayers.reportUnknownChildren( kArrDataLayersChild, context ) == false )
+                    return false;
                 for ( const XMLNode layerNode : dataLayers.children( "layer" ) )
                 {
                     auto [params, bPropertiesRead] = XMLFields::readProperties<TileDataLayerParams>( layerNode, context ); // 이름 · 기본값 필수와 값 목록(본문)은 PROPERTY

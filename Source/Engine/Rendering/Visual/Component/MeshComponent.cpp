@@ -9,7 +9,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
-#include "Engine/Rendering/Graphics/Material/IMaterialChangeListener.h"
+#include "Engine/Diagnostics/Observability/IStateChangeListener.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
@@ -180,8 +180,8 @@ namespace sw
         const hashed_string path = getMaterialPath();
         if ( _materialSlot.isResolved( path ) || engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return;
-        MaterialCache::Handle      handle = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquire( path.view(), MaterialCache::AcquireMode::Draw );
-        const ScopedMaterialChange change( MaterialChangeType::Material, this, getOwner().getName().view(), hashed_string{}, [this]
+        MaterialCache::Handle   handle = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().acquire( path.view(), MaterialCache::AcquireMode::Draw );
+        const ScopedStateChange change( StateChangeType::Material, this, getOwner().getName().view(), hashed_string{}, [this]
         { return MeshComponentInternal::describeMaterial( *this ); } );
         _materialSlot.setResolved( path, std::move( handle ) );
         markRenderStateDirty();
@@ -542,7 +542,7 @@ namespace sw
 
     void MeshComponent::setMaterial( Material* pMaterial )
     {
-        const ScopedMaterialChange change( MaterialChangeType::Material, this, getOwner().getName().view(), hashed_string{}, [this]
+        const ScopedStateChange change( StateChangeType::Material, this, getOwner().getName().view(), hashed_string{}, [this]
         { return MeshComponentInternal::describeMaterial( *this ); } );
         _materialSlot.assign( pMaterial );
         markRenderStateDirty();
@@ -552,7 +552,7 @@ namespace sw
     {
         if ( _materialInstance == instance )
             return; // 같은 인스턴스다 — 뷰는 무엇을 걸었는지 따로 적지 않고 프레임마다 다시 걸어도 된다
-        const ScopedMaterialChange change( MaterialChangeType::Material, this, getOwner().getName().view(), hashed_string{}, [this]
+        const ScopedStateChange change( StateChangeType::Material, this, getOwner().getName().view(), hashed_string{}, [this]
         { return MeshComponentInternal::describeMaterial( *this ); } );
         _materialInstance = std::move( instance );
         markRenderStateDirty();

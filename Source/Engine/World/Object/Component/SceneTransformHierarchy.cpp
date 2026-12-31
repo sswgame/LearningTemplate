@@ -242,6 +242,23 @@ namespace sw
     void SceneTransformHierarchy::beginTickWrites()
     {
         prepareThreadScratch();
+        const auto reserveMaxCapacity = [this]( auto pMemberList )
+        {
+            size_t capacity = 0;
+            for ( const ThreadScratch& scratch : _listThreadScratch )
+            {
+                capacity = MathUtil::max( capacity, ( scratch.*pMemberList ).capacity() );
+            }
+            for ( ThreadScratch& scratch : _listThreadScratch )
+            {
+                ( scratch.*pMemberList ).reserve( capacity );
+            }
+        };
+        reserveMaxCapacity( &ThreadScratch::_listDirtyRoot );
+        reserveMaxCapacity( &ThreadScratch::_listWrite );
+        reserveMaxCapacity( &ThreadScratch::_listWriteKey );
+        reserveMaxCapacity( &ThreadScratch::_listPendingSlot );
+        reserveMaxCapacity( &ThreadScratch::_listTeleport );
     }
 
     vector<uint32>* SceneTransformHierarchy::findPendingSlotList()

@@ -156,7 +156,11 @@ namespace sw::test
         void drawIndexedInstanced( uint32, uint32, uint32, int32, uint32 ) override {}
         void setComputePipelineState( RHIPipelineStateHandle ) override {}
         void dispatchCompute( uint32, uint32, uint32 ) override {}
-        void dispatchThreads( uint32 threadCountX, uint32 threadCountY, uint32 threadCountZ ) override { _listComputeDispatch.push_back( ComputeDispatch{ threadCountX, threadCountY, threadCountZ, _listComputeRootConstant } ); }
+        void dispatchThreads( uint32 threadCountX, uint32 threadCountY, uint32 threadCountZ ) override
+        {
+            _dispatchedThreadCount += static_cast<uint64>( threadCountX ) * threadCountY * threadCountZ;
+            _listComputeDispatch.push_back( ComputeDispatch{ threadCountX, threadCountY, threadCountZ, _listComputeRootConstant } );
+        }
         void setComputeRootConstants( uint32 count, const void* pData, uint32 destinationOffset ) override
         {
             const uint32* const pConstants = static_cast<const uint32*>( pData );

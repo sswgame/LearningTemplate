@@ -429,7 +429,7 @@ SW_TEST_CASE( QuestCatalogTest, ReportsBrokenQuests )
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" ); // 다음 단계 · 갈래 둘
     SW_EXPECT_LOG( "QuestCatalog.QuestStageDeadEnd" );
     SW_EXPECT_LOG( "QuestCatalog.QuestNoStages" );
-    SW_EXPECT_LOG( "QuestCatalog.QuestDuplicateStage" );
+    SW_EXPECT_LOG( "XMLFields.RepeatedKey" );
     SW_EXPECT_LOG( "QuestCatalog.QuestInvalidFieldsSkipped" );
 
     QuestCatalog catalog;
@@ -455,7 +455,7 @@ SW_TEST_CASE( QuestCatalogTest, ReportsBrokenQuests )
     SW_EXPECT_TRUE( catalog.find( "deadEnd" ) != nullptr );
 
     // 한 단계의 같은 선택지 둘은 뒤의 갈래에 닿지 못한다 — 로드 실패다
-    SW_EXPECT_LOG( "QuestCatalog.QuestDuplicateChoice" );
+    SW_EXPECT_LOG( "XMLFields.RepeatedKey" );
     SW_EXPECT_LOG( "QuestCatalog.QuestInvalidFieldsSkipped" );
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<QuestCatalog>
   <Quest id="choice"><Stage id="a"><Branch choice="x" next="b"/><Branch choice="x" next="c"/></Stage><Stage id="b" complete="true"/><Stage id="c" fail="true"/></Quest>

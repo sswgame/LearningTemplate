@@ -109,7 +109,7 @@ namespace sw
          * @brief 메시의 삼각형을 위치로 이은 형상으로 만듭니다. 위치가 10 마이크로미터 안으로 같은 정점은 한 형상 정점이 됩니다(UV · 노멀 이음매를 넘어 잇는다).
          * @details 삼각형 i 는 메시의 삼각형 i 이고 `_listIndex[c]` 가 메시 모서리 c(인덱스 c 의 정점)의 형상 정점이다. 형상 정점은 메시 정점 순서로 처음 나온 위치마다 하나이고 노멀 · UV · 스킨은 그 정점 것이며, 모프 타깃은
          *          이름마다 형상 정점의 첫 정점 델타다. 피팅 연산이 이음매 양쪽을 같이 움직여 틈이 생기지 않는다. 결과는 결정적이라 보정 조각의 정점 번호가 이 형상을 가리킨다.
-         *          번호 표(`MeshWeldTable`)는 메시가 구워 온 것을 쓰고, 없는 메시(임포트 중인 몸 · 합친 메시)만 그 자리에서 만든다. 피팅은 `tryMakeMorphedWeldedGeometry` 를 쓴다.
+         *          번호 표(`MeshWeldTable`)는 메시가 구워 온 것(베이크한 사본은 원본에서 옮겨 받은 것)을 쓰고, 없는 메시(임포트 중인 몸 · 합친 메시)만 그 자리에서 만든다. 피팅은 `tryMakeMorphedWeldedGeometry` 를 쓴다.
          */
         static void makeWeldedGeometry( const Mesh& mesh, AppearanceGeometry& outGeometry );
         /**
@@ -123,7 +123,7 @@ namespace sw
          * @param listMorphWeight 구울 모프 가중치입니다. 메시에 없는 이름은 건너뛰고, 가중치가 0 이 아닌 타깃은 사본에서 뺍니다.
          * @param pWelded @p source 로 `makeWeldedGeometry` · `tryMakeMorphedWeldedGeometry` 가 만든 형상입니다(번호 · 정점 수만 읽는다). 피팅 결과가 없으면 nullptr 입니다.
          * @param pFit 그 형상의 피팅 결과입니다(삼각형 보임 · 정점 델타, 바인드 공간). nullptr 이면 모프만 베이크합니다.
-         * @return 형상 · 결과의 크기가 원본과 맞지 않거나 구간을 옮기지 못하면 오류를 남기고 nullptr 입니다. 남은 스킨 · 모프 · 구간은 남은 정점 번호로 옮깁니다.
+         * @return 형상 · 결과의 크기가 원본과 맞지 않거나 구간을 옮기지 못하면 오류를 남기고 nullptr 입니다. 남은 스킨 · 모프 · 구간 · 원본의 용접 번호 표는 남은 정점 번호로 옮깁니다.
          */
         static shared_ptr<Mesh> createBakedMesh( const Mesh& source, vector_reference<const RigNamedWeight> listMorphWeight, const AppearanceGeometry* pWelded,
                                                  const FitPartResult* pFit );
@@ -142,27 +142,5 @@ namespace sw
          *         강체 부품이 첫 부품이거나 제 스킨을 가졌거나 소켓 본이 첫 부품의 본 수 밖이거나, 합친 정점이 하나도 없으면 그 까닭입니다.
          */
         [[nodiscard]] static expected<MergeResult> mergeMeshes( vector_reference<const MeshMergePart> listPart, const IMeshMerger* pMerger );
-    };
-
-    template <typename TStage>
-    class BakeStepKey; // Engine/Data/Asset/BakeStepList.h
-
-    /**
-     * @struct BodySurfaceTransfer
-     * @brief 몸 표면 옮기기 굽기 단계입니다(모델 임포트, 장비는 기본 체형에 한 번 만든다). 런타임 피팅 베이크(`CharacterMeshUtil::createBakedMesh`)와 달리 결과가 임포트 산출물이라 판을 가진다.
-     */
-    struct SW_API BodySurfaceTransfer
-    {
-        /** @brief 옮기기 결과를 바꾸는 수정마다 올리는 굽기 판입니다. 몸 메시 규칙(`body_surface`)이 있는 모델의 원본 해시에만 섞인다(`BakeStepList::mixVersions`). */
-        static constexpr uint32 kBakeVersion = 0;
-
-        /**
-         * @brief 몸의 체형 모프와 스킨 가중치를 장비 메시로 옮깁니다. 장비 정점마다 몸의 가장 가까운 삼각형에 묶는다.
-         * @details 옮긴 모프는 장비의 같은 이름 타깃을 바꾸고, 장비에만 있는 타깃은 남긴다. 스킨은 몸 스켈레톤(본 수)을 따른다. 묶이지 않은 정점(@p maxDistance 밖)은
-         *          장비의 원래 스킨(없으면 첫 본)과 모프 0 이다. 그 수를 돌려주며, 0 이 아니면 부르는 쪽이 데이터 오류로 알린다(장비가 몸에서 너무 떨어졌다).
-         * @param key 임포터의 굽기 단계 목록이 만든 키입니다(`BakeStepList::makeKey`). 판을 원본 해시에 섞는 목록 밖에서는 부를 수 없다.
-         * @return 몸에 스킨이 없으면 오류를 남기고 장비를 바꾸지 않은 채 장비 정점 수를 돌려줍니다(아무것도 묶지 못했다).
-         */
-        static uint32 transfer( const BakeStepKey<BodySurfaceTransfer>& key, const Mesh& body, Mesh& inoutGarment, float32 maxDistance );
     };
 } // namespace sw

@@ -234,7 +234,8 @@ namespace sw
         PROPERTY( Required )
         string         _name{};
         SRPGPilotStats _stats{ kSRPGDefaultPilotStat, kSRPGDefaultPilotStat, kSRPGDefaultPilotStat, 0, kSRPGDefaultPilotStat }; ///< 레벨 1 능력치(원소의 속성)
-        SRPGPilotStats _growth{ 1, 1, 1, 0, 1 };                                                                                ///< 레벨당 성장치(`<Growth>` 자식)
+        PROPERTY( Name = "Growth" )
+        SRPGPilotStats _growth{ 1, 1, 1, 0, 1 }; ///< 레벨당 성장치(`<Growth>` 자식)
 
         int32 computeStat( int32 SRPGPilotStats::* pStat, int32 level ) const;
     };

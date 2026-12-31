@@ -29,7 +29,7 @@ namespace sw::editor
         constexpr float32 kChildIndent = 12.0f;
     } // namespace
 
-    SW_EDITOR_PANEL( PrefabEditorPanel, PrefabEditorPanel::kPanelID, EditorPanelCategory::Tool, PrefabEditor );
+    SW_EDITOR_PANEL( PrefabEditorPanel, "Prefab Window", "Edits a prefab on its own without placing it in the scene", EditorPanelCategory::Level, 290, SW_EDITOR_ICON_NAME( "Prefab" ) );
 
     PrefabEditorPanel::PrefabEditorPanel()
         : EditorPreviewPanel{ PrefabEditorViewModel::getDocumentType(), EditorDocumentLoadPolicy::OnFocus, kPrefabEditorPanelInitialSize }

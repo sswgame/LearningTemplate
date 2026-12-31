@@ -51,7 +51,11 @@ namespace sw::editor
     {
         refreshTargetsIfStale();
         commitSelection();
-        editor::EditorSubsystem::getSubsystem<RenderTargetRegistrySubsystem>().setExtractedTarget( _selectedName ); // 읽기 요청(`syncSnapshot`)보다 먼저 — 그 첨부를 쓴 프레임부터 읽는다
+        RenderTargetRegistrySubsystem& registry = editor::EditorSubsystem::getSubsystem<RenderTargetRegistrySubsystem>();
+        registry.setExtractedTarget( _selectedName ); // 읽기 요청(`syncSnapshot`)보다 먼저 — 그 첨부를 쓴 프레임부터 읽는다
+        const string_view capturedPass = RenderTargetRegistrySubsystem::CaptureName::parse( _selectedName )._pass;
+        if ( capturedPass.empty() == false )
+            registry.setCapturedPass( capturedPass ); // 고른 것이 패스 사본이면 그 패스를 계속 뜬다
         const RenderTargetInfo* pSelected = findSelected();
         if ( pSelected != nullptr && _mip >= pSelected->_mipCount )
             _mip = 0;
@@ -208,7 +212,7 @@ namespace sw::editor
             return true;
         }
         // G버퍼 첨부면 명세(`GBufferLayout::AttachmentDesc`)의 뜻으로 채널을 이름 짓고 값을 푼다(노멀은 옥타헤드럴을 풀어 단위 벡터) — 셰이더 읽기와 같은 식이다.
-        const GBufferLayout::AttachmentDesc* pDesc = GBufferTexelDecoder::findAttachment( pSelected->_name );
+        const GBufferLayout::AttachmentDesc* pDesc = GBufferTexelDecoder::findAttachment( RenderTargetRegistrySubsystem::CaptureName::parse( pSelected->_name )._attachment );
         outProbe._channelCount                     = RenderTargetReadback::getChannelCount( pSelected->_format, false );
         for ( uint32 channelIndex = 0; channelIndex < 4; ++channelIndex )
         {
@@ -292,15 +296,15 @@ namespace sw::editor
             return;
 
         // 도착한 결과를 받는다. 다른 타깃의 결과(고르기를 바꾼 사이 도착)는 버리고 다시 읽는다.
-        if ( _pendingReadbackSerial != 0 && registry.getReadbackSerial() == _pendingReadbackSerial )
+        if ( _pendingReadbackSerial != 0 )
         {
-            _pendingReadbackSerial = 0;
-            SW_EDITOR_PROFILE_SCOPE( "renderTargets.copyReadback" );
             shared_ptr<RenderTargetReadback> pArrived = sw::make_shared<RenderTargetReadback>();
-            const bool                       bCopied  = registry.copyReadback( *pArrived );
-            if ( bCopied )
+            const AsyncLoadState             state    = registry.takeReadback( _pendingReadbackSerial, *pArrived );
+            if ( state != AsyncLoadState::Pending )
+                _pendingReadbackSerial = 0; // 늦게 찾아가 버려진 결과(`Failed`)면 아래에서 다시 요청한다
+            if ( state == AsyncLoadState::Ready )
                 _pSnapshot = std::move( pArrived );
-            const bool bSelectedRead = bCopied && _pSnapshot->_texture == pSelected->_texture && _pSnapshot->_mip == _mip;
+            const bool bSelectedRead = state == AsyncLoadState::Ready && _pSnapshot->_texture == pSelected->_texture && _pSnapshot->_mip == _mip;
             if ( bSelectedRead )
                 _bSnapshotImageDirty = SW_TRUE;
         }

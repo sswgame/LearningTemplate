@@ -3,6 +3,7 @@
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/Name/hashed_string.h"
@@ -12,16 +13,20 @@
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Diagnostics/SceneHLODCount.h"
+#include "Dev/Tools/World/Interface/IDevSceneCommandHandler.h"
 #include "Dev/Tools/World/StreamingCellPreview.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
@@ -34,11 +39,69 @@ namespace sw
 {
     namespace
     {
-        /** @brief 활성 씬의 개발 명령(데이터 레이어 · 하위 레벨 · 원점 · 스트리밍 셀 · 로드 큐 · 시간 배율)입니다. 오브젝트 옮기기는 `SceneInspectDevCommands.cpp`, 로드 누수 곡선은 `SceneLoadLeakCheck.cpp` 다. */
+        /** @brief 활성 씬의 개발 명령(씬 열기 · 프리팹 스폰 · 데이터 레이어 · 하위 레벨 · 원점 · 스트리밍 셀 · 로드 큐 · 시간 배율)입니다. 오브젝트 옮기기는 `SceneInspectDevCommands.cpp`, 로드 누수 곡선은 `SceneLoadLeakCheck.cpp` 다. */
         struct SceneDevCommandsInternal
         {
             /**
-             * @brief `camera.cut` — 활성 게임 카메라에 컷을 표시해 다음 프레임이 시간 누적 기록(TAA · 모션 블러 · 노출)을 버리게 합니다(언리얼 `bCameraCut`).
+             * @brief 에셋 하나를 가리키는 인자를 있는 에셋의 id 로 읽습니다 — 절대 경로(`{out}/…`)면 그 파일의 id, 아니면 `guid:` 참조나 에셋 id 입니다.
+             * @details 콘텐츠 트리 · 붙인 디스크 도메인 밖의 파일은 id 가 없어 거절된다.
+             */
+            [[nodiscard]] static expected<string, DevCommandFailure> readExistingAssetArgument( string_view argument )
+            {
+                string assetID;
+                if ( AbsolutePath::isStrictAbsolute( argument ) )
+                {
+                    const expected<AbsolutePath, DevCommandFailure> diskPath = DevCommandRegistrySubsystem::readDiskPathArgument( argument );
+                    if ( diskPath.has_value() == false )
+                        return DevCommandFailure::make( diskPath.error() );
+                    assetID = engine::EngineScopeUtil::getSubsystem<AssetPaths>().toAssetID( *diskPath );
+                    if ( assetID.empty() )
+                        return DevCommandFailure::makeFormat( "'%#' is outside the content root and every mounted disk domain", argument );
+                }
+                else
+                {
+                    const expected<string, DevCommandFailure> readID = DevCommandRegistrySubsystem::readAssetArgument( argument );
+                    if ( readID.has_value() == false )
+                        return DevCommandFailure::make( readID.error() );
+                    assetID = *readID;
+                }
+                if ( AssetIO::hasAsset( AssetID{ assetID } ) == false )
+                    return DevCommandFailure::makeFormat( "no resource '%#'", argument );
+                return assetID;
+            }
+
+            /** @brief `scene.open <scene>` — 씬을 엽니다. 에디터가 떠 있으면 에디터가 엽니다(`IDevSceneCommandHandler` — 플레이 중이면 거절). */
+            static DevCommandResult runOpenScene( const vector<string>& listArgument )
+            {
+                const expected<string, DevCommandFailure> sceneID = readExistingAssetArgument( listArgument[0] );
+                if ( sceneID.has_value() == false )
+                    return DevCommandFailure::make( sceneID.error() );
+                IDevSceneCommandHandler* const pHandler = engine::EngineScopeUtil::findSubsystem<IDevSceneCommandHandler>();
+                const bool                     bOpening = pHandler != nullptr ? pHandler->openScene( *sceneID )
+                                                                              : engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().loadSceneAsync( *sceneID, SceneLoadType::Travel ).isValid();
+                if ( bOpening == false )
+                    return DevCommandFailure::makeFormat( "could not open '%#'", *sceneID );
+                return DevCommandReply::okFormat( "opening %#", *sceneID );
+            }
+
+            /** @brief `prefab.spawn <prefab>` — 프리팹 인스턴스 하나를 활성 씬 루트에 놓습니다. 에디터가 떠 있으면 되돌리기 하나를 남기고 고릅니다(`IDevSceneCommandHandler`). */
+            static DevCommandResult runSpawnPrefab( const vector<string>& listArgument )
+            {
+                GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
+                if ( pManager == nullptr )
+                    return DevCommandFailure::noActiveScene();
+                const expected<string, DevCommandFailure> prefabID = readExistingAssetArgument( listArgument[0] );
+                if ( prefabID.has_value() == false )
+                    return DevCommandFailure::make( prefabID.error() );
+                IDevSceneCommandHandler* const pHandler = engine::EngineScopeUtil::findSubsystem<IDevSceneCommandHandler>();
+                const GameObject* const        pSpawned = pHandler != nullptr ? pHandler->spawnPrefab( *pManager, *prefabID ) : PrefabCache::spawnInScene( *pManager, *prefabID, SpawnLifetime::Persistent );
+                if ( pSpawned == nullptr )
+                    return DevCommandFailure::makeFormat( "could not spawn '%#'", *prefabID );
+                return DevCommandReply::okFormat( "spawned %#", pSpawned->getName().c_str() );
+            }
+
+            /**
+             * @brief `camera.cut` —활성 게임 카메라에 컷을 표시해 다음 프레임이 시간 누적 기록(TAA · 모션 블러 · 노출)을 버리게 합니다(언리얼 `bCameraCut`).
              *        시나리오가 제자리 변화(레이어 · 변수) 뒤 사진을 같은 누적 출발점에서 찍게 한다 — 그리지 않는 프레임에 기대지 않는다(`<AdvanceSimulation>` 은 마지막 프레임을 그린다).
              */
             static DevCommandResult runCameraCut( const vector<string>& /*listArgument*/ )
@@ -249,6 +312,10 @@ namespace sw
         };
     } // namespace
 
+    SW_DEV_COMMAND( OpenScene, "scene.open", "scene.open <scene>", "Open a scene by asset id, guid: reference or absolute path (in the editor: without the unsaved-changes prompt)",
+                    &SceneDevCommandsInternal::runOpenScene );
+    SW_DEV_COMMAND( SpawnPrefab, "prefab.spawn", "prefab.spawn <prefab>", "Spawn a prefab instance at the root of the active scene (in the editor: selects it and leaves one undo step)",
+                    &SceneDevCommandsInternal::runSpawnPrefab );
     SW_DEV_COMMAND( StreamingCells, "world.cells", "world.cells", "Show loaded streaming cells, or split the active scene into cells as the cooker would",
                     &SceneDevCommandsInternal::runStreamingCells );
     SW_DEV_COMMAND( StreamingQueue, "world.streamqueue", "world.streamqueue",

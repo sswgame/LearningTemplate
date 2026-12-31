@@ -4,6 +4,7 @@
 #include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Game/Framework/Kits/Genre/Action/Survivors/Component/SurvivorsGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunAccountProgress.h"
 
@@ -24,6 +25,12 @@ namespace sw
         constexpr PrivateField<&SurvivorsGameModeComponent::_pCatalog> kSurvivorsField<struct Catalog>{};
         template <>
         constexpr PrivateField<&SurvivorsGameModeComponent::_run> kSurvivorsField<struct Run>{};
+        template <>
+        constexpr PrivateField<&SurvivorsRun::_gold> kSurvivorsField<struct Gold>{};
+        template <>
+        constexpr PrivateField<&SurvivorsRun::_segmentElapsed> kSurvivorsField<struct SegmentElapsed>{};
+        template <>
+        constexpr PrivateField<&SurvivorsRun::_playerHP> kSurvivorsField<struct PlayerHP>{};
     } // namespace
 
     /**
@@ -57,7 +64,8 @@ namespace sw
         {
             if ( getTarget().isStarted() == false )
                 return;
-            kSurvivorsField<Run>.edit( getTarget() ).addGold( amount );
+            int32& gold = kSurvivorsField<Gold>.edit( kSurvivorsField<Run>.edit( getTarget() ) );
+            gold        = MathUtil::max( 0, gold + amount );
             ReflectedMethod<void()>::call( getTarget(), "saveProgress" );
         }
         [[nodiscard]] FUNCTION( DevCommand = "survivors.seed", Tooltip = "Reopen the preparation with another run seed (picks the branching map)" )
@@ -74,10 +82,24 @@ namespace sw
         {
             return getTarget().isStarted() && kSurvivorsField<Run>.edit( getTarget() ).takeUpgrade( *getCatalog(), kSurvivorsField<Rules>.edit( getTarget() ), upgradeID, rankCount );
         }
+        /** @brief 지금 구간의 시간을 다 채웁니다. 다음 걸음이 구간을 끝낸다. */
         [[nodiscard]] FUNCTION( DevCommand = "survivors.end_segment", Tooltip = "Fill the time of the current segment" )
-        bool devEndSegment() { return getTarget().isStarted() && kSurvivorsField<Run>.edit( getTarget() ).skipSegment( kSurvivorsField<Rules>.edit( getTarget() ) ); }
+        bool devEndSegment()
+        {
+            if ( isPlaying() == false )
+                return false;
+            kSurvivorsField<SegmentElapsed>.edit( kSurvivorsField<Run>.edit( getTarget() ) ) = kSurvivorsField<Rules>.read( getTarget() )._segmentTime;
+            return true;
+        }
+        /** @brief 플레이어의 체력을 깎습니다. 0 이하면 다음 걸음이 판을 끝낸다. */
         [[nodiscard]] FUNCTION( DevCommand = "survivors.hurt", Tooltip = "Take health from the player" )
-        bool devHurt( float32 damage ) { return getTarget().isStarted() && kSurvivorsField<Run>.edit( getTarget() ).hurtPlayer( damage ); }
+        bool devHurt( float32 damage )
+        {
+            if ( isPlaying() == false )
+                return false;
+            (void)DepletionUtil::take( kSurvivorsField<PlayerHP>.edit( kSurvivorsField<Run>.edit( getTarget() ) ), damage );
+            return true;
+        }
         [[nodiscard]] FUNCTION( DevCommand = "survivors.spawn", Tooltip = "Put a ring of enemies around the player at a distance (m)" )
         bool devSpawn( int32 count, float32 distance )
         {
@@ -207,6 +229,7 @@ namespace sw
         }
 
     private:
+        bool                                    isPlaying() const { return getTarget().isStarted() && getTarget().getRun().getPhase() == SurvivorsPhase::Playing; }
         const BoundAssetRef<RunUpgradeCatalog>& getCatalog() const { return kSurvivorsField<Catalog>.read( getTarget() ); }
     };
 } // namespace sw

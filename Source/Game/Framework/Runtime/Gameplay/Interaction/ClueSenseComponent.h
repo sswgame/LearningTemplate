@@ -47,7 +47,7 @@ namespace sw
         vector<TComponentHandle<InteractableComponent>> _listMarked;
         PROPERTY( Category = "Sense", DisplayName = "Sense Button", Tooltip = "Pawn button held to sense" )
         hashed_string _senseButton{};
-        PROPERTY( Category = "Sense", DisplayName = "Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Sense", DisplayName = "Radius", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _radius{ 12.0f };
         PROPERTY( NoSave )
         uint8 _bHeld{ SW_FALSE }; ///< 버튼 상태(틱이 적는다)

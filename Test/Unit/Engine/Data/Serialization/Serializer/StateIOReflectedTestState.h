@@ -228,6 +228,93 @@ namespace sw
         vector<Countdown> _listCooldown;
     };
 
+    /** @brief 칸을 모두 바로 선언한 상태입니다. `StateIOReflectedTestFlattened` 와 칸 이름 · 형식 · 순서가 같다. */
+    REFLECT()
+    struct StateIOReflectedTestFlat
+    {
+        REFLECT_BODY();
+        SW_DECLARE_STATE_IO() { io.reflected( *this ); }
+
+        PROPERTY( RuntimeState )
+        int32 _steps = 0;
+        PROPERTY( RuntimeState, Min = 0 )
+        float32 _elapsed = 0.0f;
+        PROPERTY( RuntimeState )
+        vector<int32> _listMark;
+        PROPERTY()
+        float32 _reach = 1.0f;
+        PROPERTY( RuntimeState )
+        uint32 _hitCount = 0;
+        PROPERTY( RuntimeState )
+        uint32 _swingHitCount = 0;
+        PROPERTY( RuntimeState )
+        uint8 _bOpen : 1;
+        PROPERTY( RuntimeState )
+        uint8 _bActive : 1;
+        PROPERTY( RuntimeState )
+        uint8                  _bOut     : 1;
+        [[maybe_unused]] uint8 _reserved : 5;
+
+        StateIOReflectedTestFlat()
+            : _bOpen{ SW_FALSE }
+            , _bActive{ SW_FALSE }
+            , _bOut{ SW_FALSE }
+            , _reserved{ 0 }
+        {
+        }
+    };
+
+    /** @brief `StateIOReflectedTestFlat` 의 칸 다섯을 안쪽 구조체로 모아 펼친 상태입니다(`PROPERTY( Flatten )`). 흩어져 있던 칸은 `FlattenAfter` 가 옛 자리로 보낸다. */
+    REFLECT()
+    struct StateIOReflectedTestFlattened
+    {
+        REFLECT_BODY();
+        SW_DECLARE_STATE_IO() { io.reflected( *this ); }
+
+        REFLECT()
+        struct Swing
+        {
+            REFLECT_BODY();
+
+            PROPERTY( RuntimeState )
+            vector<int32> _listMark;
+            PROPERTY()
+            float32 _reach = 1.0f;
+            PROPERTY( RuntimeState, Min = 0, FlattenAfter = "_steps" )
+            float32 _elapsed = 0.0f;
+            PROPERTY( RuntimeState, FlattenAfter = "_hitCount" )
+            uint32 _swingHitCount = 0;
+            PROPERTY( RuntimeState, FlattenAfter = "_bOpen" )
+            uint8                  _bActive  : 1;
+            [[maybe_unused]] uint8 _reserved : 7;
+
+            Swing()
+                : _bActive{ SW_FALSE }
+                , _reserved{ 0 }
+            {
+            }
+        };
+
+        PROPERTY( RuntimeState )
+        int32 _steps = 0;
+        PROPERTY( Flatten )
+        Swing _swing;
+        PROPERTY( RuntimeState )
+        uint32 _hitCount = 0;
+        PROPERTY( RuntimeState )
+        uint8 _bOpen : 1;
+        PROPERTY( RuntimeState )
+        uint8                  _bOut     : 1;
+        [[maybe_unused]] uint8 _reserved : 6;
+
+        StateIOReflectedTestFlattened()
+            : _bOpen{ SW_FALSE }
+            , _bOut{ SW_FALSE }
+            , _reserved{ 0 }
+        {
+        }
+    };
+
     /** @brief 리플렉션 칸에 손 본문이 리플렉션 밖 값(`_handOnly`)과 칸 사이 검사를 더하는 상태입니다. */
     REFLECT()
     struct StateIOReflectedTestMixed

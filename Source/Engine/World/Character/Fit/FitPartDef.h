@@ -69,7 +69,7 @@ namespace sw
 
         PROPERTY( Units = m )
         float3 _offset{};
-        PROPERTY( Required )
+        PROPERTY( InheritKey, Required )
         uint32 _vertex{ 0 };
     };
 
@@ -80,7 +80,8 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        hashed_string              _morph{};
+        hashed_string _morph{};
+        PROPERTY( XMLForm = Repeated, Name = "Delta" )
         vector<FitCorrectiveDelta> _listDelta{};
     };
 

@@ -98,33 +98,6 @@ namespace sw
                 (void)target.tryComputeAlignmentPoint( position, yaw );
                 pWarping->setWarpTarget( def._alignmentMarker.empty() ? s_defaultTarget : def._alignmentMarker, position, yaw );
             }
-
-            /**
-             * @brief 단계에 몽타주(상태 · 클립 이름)가 있으면 하는 쪽의 애니메이터가 한 번 재생합니다. 처음 틀 때 그 전 상태를 @p inoutResumeState 에 적어 둡니다.
-             * @details 상태는 그래프에서 끝나면 나가는 전환을 가진 것이어야 합니다 — 몽타주가 끝난 뒤 돌아가는 일은 애니메이터 그래프가 한다. 취소만 `restoreMontage` 가 되돌린다.
-             */
-            static void playStepMontage( GameObject& interactor, const InteractionStepDef& step, hashed_string& inoutResumeState )
-            {
-                if ( step._montage.empty() )
-                    return;
-                SkeletalAnimatorComponent* pAnimator = interactor.getComponent<SkeletalAnimatorComponent>();
-                if ( pAnimator == nullptr )
-                    return;
-                if ( inoutResumeState.empty() )
-                    inoutResumeState = pAnimator->getCurrentStateName();
-                (void)pAnimator->play( step._montage, LoopMode::Once ); // 그래프에 없는 이름이면 재생하지 않는다 — 상호작용은 애니메이션 없이도 간다
-            }
-
-            /** @brief 취소된 상호작용이 튼 몽타주를 끊고 그 전 상태로 돌아갑니다. */
-            static void restoreMontage( GameObject& interactor, hashed_string& inoutResumeState )
-            {
-                if ( inoutResumeState.empty() )
-                    return;
-                SkeletalAnimatorComponent* pAnimator = interactor.getComponent<SkeletalAnimatorComponent>();
-                if ( pAnimator != nullptr )
-                    (void)pAnimator->play( inoutResumeState, LoopMode::Loop ); // 돌아갈 상태가 그래프에서 사라졌으면 그대로 둔다
-                inoutResumeState = hashed_string{};
-            }
         };
 
         /** @brief 진행 중인 상호작용과 연 페어드 세션을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다). */
@@ -187,6 +160,28 @@ namespace sw
             pManager->getSubsystem<SceneSpatialGridSubsystem>().removeLayerReader( InteractableComponent::getSpatialLayer( _space ) );
         _bSpatialIndexUser = SW_FALSE;
         Component::onEndPlay();
+    }
+
+    void InteractorComponent::playMontage( GameObject& subject, const hashed_string& montage, LoopMode loopMode, hashed_string& inoutResumeState )
+    {
+        if ( montage.empty() )
+            return;
+        SkeletalAnimatorComponent* pAnimator = subject.getComponent<SkeletalAnimatorComponent>();
+        if ( pAnimator == nullptr )
+            return;
+        if ( inoutResumeState.empty() )
+            inoutResumeState = pAnimator->getCurrentStateName();
+        (void)pAnimator->play( montage, loopMode ); // 그래프에 없는 이름이면 재생하지 않는다 — 상호작용은 애니메이션 없이도 간다
+    }
+
+    void InteractorComponent::restoreMontage( GameObject& subject, hashed_string& inoutResumeState )
+    {
+        if ( inoutResumeState.empty() )
+            return;
+        SkeletalAnimatorComponent* pAnimator = subject.getComponent<SkeletalAnimatorComponent>();
+        if ( pAnimator != nullptr )
+            (void)pAnimator->play( inoutResumeState, LoopMode::Loop ); // 돌아갈 상태가 그래프에서 사라졌으면 그대로 둔다
+        inoutResumeState = hashed_string{};
     }
 
     void InteractorComponent::setInput( bool bHeld )
@@ -448,7 +443,7 @@ namespace sw
             if ( bStartMontageStep )
             {
                 const InteractionStepDef& step = pEventDef->_listStep[static_cast<size_t>( _montageStep )];
-                InteractorComponentInternal::playStepMontage( owner, step, _resumeState );
+                playMontage( owner, step._montage, LoopMode::Once, _resumeState );
                 if ( step._listPairedAnimationPath.empty() == false )
                     deferPairedAnimationStart( context, step );
             }
@@ -464,7 +459,7 @@ namespace sw
             }
             if ( event == InteractionSessionEvent::Cancelled )
             {
-                InteractorComponentInternal::restoreMontage( owner, _resumeState );
+                restoreMontage( owner, _resumeState );
                 _montageStep = constant::InvalidIndex::kInt32;
                 deferPairedAnimationAbort( context );
             }

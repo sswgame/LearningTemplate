@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  낚시 대회(Game_Fishing)의 이기는 판 — 상대를 세워 두고 사람이 가까이 던져 한 마리를 낚은 뒤 3 분이 다하기를 기다린다. 세기 0.1 에서 떼면 줄이 짧아 가장 센 물고기도 놓지 않고 감아 낚는다.
+  장력 끊김 · 놓침 · 무게 범위 · 순위 · 저장 왕복은 단위 테스트(FishingMatchTest · FishingGameModeTest)가 본다.
+  감시 값: Fishing.Phase(FishingPhase 이름) · .CastPower · .BiteOpen · .CatchCount · .Weight(키는 참가자 번호) · .Placement.
+  실행: App -scenario=dev/game/automation/fishing_match/fishing_match_win.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.fishing_match.fishing_match_win" fixedDelta="0.0166667" timeoutFrames="13000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="fishingmatch"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Fishing.Phase" is="Idle" timeoutFrames="120"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Fishing.CastPower" atLeast="0.1" timeoutFrames="60"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Fishing.BiteOpen" equals="1" timeoutFrames="300"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Fishing.CatchCount" equals="1" timeoutFrames="180"/>
+	<Release slot="Key.Space"/>
+	<Expect watch="Fishing.Weight" key="0" atLeast="300"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="11400"/>
+	<Expect watch="Fishing.Placement" equals="1"/>
+	<Pass/>
+</Scenario>

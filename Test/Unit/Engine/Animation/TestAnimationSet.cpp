@@ -41,7 +41,7 @@ namespace
         /** @brief 두 본의 1 초 클립 파일을 씁니다. 에셋 경로를 돌려줍니다. */
         static string writeClip( const test::ScopedScratchDomain& domain, const utf8* pFileName )
         {
-            const IAnimationCodec* const pCodec = AnimationCodecRegistry::findCodecByName( "raw" );
+            const IAnimationCodec* const pCodec = IAnimationCodec::getEntries().findByName( "raw" );
             AnimationClip                clip;
             const bool                   bWritten = pCodec != nullptr &&
                                   clip.compressFrom( test::PlayableTestUtil::makeChainRawClip( test::PlayableTestUtil::makeChainSkeleton( 2u ), 31u, 30.0f, 0.5f ), *pCodec, AnimationCodecSettings{}, nullptr ) &&

@@ -1,0 +1,8 @@
+{
+    "_description": "농구 3대3 키트(클라이언트) — 입력을 선수 명령으로 바꾸고 코트 · 선수 · 공 · 점수판을 보인다. 규칙 · 디렉터는 Game_Basketball",
+    "_listDependency": [
+        {
+            "_name": "Game_Client_SportsBase"
+        }
+    ]
+}

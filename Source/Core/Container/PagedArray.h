@@ -417,8 +417,8 @@ namespace sw
         }
 
     private:
-        vector<T*> _listChunk;   ///< 청크 주소(번호 순). 청크는 줄이 죽거나 넘겨질 때까지 움직이지 않는다
-        size_t     _size{ 0 };   ///< 생성된 원소 수
-        Allocator  _allocator{}; ///< 청크 할당자
+        vector<T*>                     _listChunk;   ///< 청크 주소(번호 순). 청크는 줄이 죽거나 넘겨질 때까지 움직이지 않는다
+        size_t                         _size{ 0 };   ///< 생성된 원소 수
+        SW_NO_UNIQUE_ADDRESS Allocator _allocator{}; ///< 청크 할당자
     };
 } // namespace sw

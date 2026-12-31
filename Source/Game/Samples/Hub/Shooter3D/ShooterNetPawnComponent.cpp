@@ -544,7 +544,7 @@ namespace sw
                 pawn._floorTickOffset.reset(); // 다음 사람의 입력 시계는 다르다 — 앞사람의 바닥 틱에서 싣지 않는다
                 pawn._bLeft = SW_TRUE;
                 if ( RemoteControllerComponent* pRemote = pawn.findRemoteController( manager ) )
-                    pRemote->clearReceived(); // 나간 사람의 마지막 의도를 되풀이하지 않는다
+                    pRemote->releaseConnection(); // 나간 사람의 마지막 의도를 되풀이하지 않고, 번호도 놓는다
             }
             bFreeSeat = bFreeSeat || pawn.isFreeSeat();
         }
@@ -589,7 +589,7 @@ namespace sw
             RemoteControllerComponent* pRemote = pFree->findRemoteController( manager );
             if ( pRemote != nullptr )
             {
-                pRemote->clearReceived();
+                pRemote->releaseConnection();
                 pRemote->setNextInputTick( pFree->_nextInputTick );
                 pRemote->transferToConnection( connectionID ); // 다음 클라이언트가 맡는다 — 폰의 소유 연결도 따라간다
             }

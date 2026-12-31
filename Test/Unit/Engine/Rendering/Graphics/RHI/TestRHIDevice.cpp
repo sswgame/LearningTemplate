@@ -34,6 +34,7 @@
 #include "Unit/Core/Log/Backend/AsyncLogBackendTestAccess.h"
 #include "Unit/Core/Log/FormattedLogCapture.h"
 #include "Unit/Core/Log/ScopedGlobalLogBackend.h"
+#include "Unit/Engine/Base/Subsystem/HeldWorkers.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/IRHIDeviceTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -81,6 +82,35 @@ namespace
 
     private:
         test::FakeRHIDevice* _pDevice;
+    };
+
+    /** @brief 여유 커맨드 리스트를 수로만 드는 장치입니다. 만든 스레드와, 네이티브 장치를 부술 때 남아 있던 수를 적는다. */
+    class SpareListRHIDevice final : public test::FakeRHIDevice
+    {
+    public:
+        atomic<uint32> _spareCount{ 0 };           ///< 풀에 든 여유 리스트 수
+        atomic<uint32> _createCallCount{ 0 };      ///< `createSpareCommandListsInternal` 이 불린 횟수
+        mutable uint32 _recordedListCount{ 0 };    ///< 장치가 받은 동시 기록 리스트 수
+        uint32         _spareCountAtShutdown{ 0 }; ///< 종료 4 단계가 본 여유 리스트 수
+
+        void shutdownInternal() override
+        {
+            _spareCountAtShutdown = _spareCount.load();
+            test::FakeRHIDevice::shutdownInternal();
+        }
+
+    protected:
+        uint32 countMissingSpareCommandListsInternal( uint32 recordedListCount ) const override
+        {
+            _recordedListCount = recordedListCount;
+            const uint32 spare = _spareCount.load();
+            return spare < recordedListCount ? recordedListCount - spare : 0u;
+        }
+        void createSpareCommandListsInternal( uint32 listCount ) override
+        {
+            _createCallCount.fetch_add( 1 );
+            _spareCount.fetch_add( listCount );
+        }
     };
 
     /** @brief 가짜 장치의 백엔드에 닿은 해제 수입니다(텍스처 뷰 · 텍스처 파괴 · 버퍼 파괴). 미룬 핸들은 내려가기 전까지 들지 않는다 — 장치 안의 줄을 읽지 않고 이 바깥 동작으로 본다. */
@@ -1066,6 +1096,31 @@ SW_TEST_CASE( RHIDeviceFrameNumberTest, CountsOpenedFramesOnly )
     device.beginFrame();
     device.endFrame();
     SW_EXPECT_EQUAL( first + 2, device.getFrameNumber() );
+}
+
+/**
+ * @brief [RHISpareCommandListTest] 모자란 여유 커맨드 리스트는 프레임을 연 스레드가 아니라 배경 워커가 만들고, 종료는 그 태스크를 먼저 끝낸다
+ * @details 풀이 비면 렌더 스레드가 제출 도중에 하나씩 만들어 씬 전환 직후 두세 프레임이 5~15 ms 끊겼다. 변이: `beginFrame` 이 그 자리에서 만들면 워커를 붙든 동안 수가 오르고,
+ *          앞 태스크를 보지 않으면 두 번 만들고, `shutdown` 이 기다리지 않으면 장치를 부술 때 수가 모자란다.
+ */
+SW_TEST_CASE( RHISpareCommandListTest, WorkerRefillsAndShutdownJoins )
+{
+    SpareListRHIDevice device;
+    const uint32       spareCount = ( 1u + engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getWorkerCount() ) * constant::render::kMaxFrameCountInFlight;
+    {
+        test::HeldWorkers heldWorkers;
+        for ( uint32 frame = 0; frame < constant::render::kMaxFrameCountInFlight; ++frame )
+        {
+            device.beginFrame();
+            device.endFrame();
+        }
+        SW_EXPECT_EQUAL( spareCount, device._recordedListCount );
+        SW_EXPECT_EQUAL( 0u, device._createCallCount.load() ); // 워커가 없으면 만들지 않는다 — 프레임도 기다리지 않는다
+        heldWorkers.release();
+        device.shutdown();
+    }
+    SW_EXPECT_EQUAL( spareCount, device._spareCountAtShutdown );
+    SW_EXPECT_EQUAL( 1u, device._createCallCount.load() );
 }
 
 SW_TEST_FILE_END()

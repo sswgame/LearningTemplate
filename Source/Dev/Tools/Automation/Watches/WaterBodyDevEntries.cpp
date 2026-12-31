@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Dev/Tools/Reflection/Interface/DevEntryExtension.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
 
@@ -8,6 +9,14 @@
 
 namespace sw
 {
+    namespace
+    {
+        template <typename TName>
+        constexpr UnboundPrivateField kWaterBodyEntryField{};
+        template <>
+        constexpr PrivateField<&WaterBodyComponent::_waveAmplitudeScale> kWaterBodyEntryField<struct WaveAmplitudeScale>{};
+    } // namespace
+
     /** @struct WaterBodyDevEntries @brief 수면의 감시 값 · 개발 명령입니다. */
     REFLECT()
     struct WaterBodyDevEntries final : DevEntryExtension<WaterBodyDevEntries, WaterBodyComponent>
@@ -19,6 +28,8 @@ namespace sw
         void clearShoreCircle() { getTarget().setShoreCircle( {} ); }
         FUNCTION( Watch = "Water.RiverPointCount", Tooltip = "River path points of the target's water body" )
         uint32 getRiverPointCount() const { return static_cast<uint32>( getTarget().getRiverPoints().size() ); }
+        FUNCTION( Watch = "Water.WaveScale", Tooltip = "Runtime multiplier on the wave amplitude of the target's water body" )
+        float32 getWaveAmplitudeScale() const { return kWaterBodyEntryField<WaveAmplitudeScale>.read( getTarget() ); }
     };
 } // namespace sw
 

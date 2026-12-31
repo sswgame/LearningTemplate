@@ -26,13 +26,6 @@ namespace sw
         /** @brief 문자열 하나의 길이 상한입니다. 깨진 파일이 거대한 할당을 일으키지 않게 합니다. */
         constexpr uint32 kMaxStringLength = 4096;
 
-        /** @brief 곡선 키 줄이기가 보는 구간입니다(양 끝 키 번호, 양 끝은 남는 키다). */
-        struct KeySpan
-        {
-            size_t _first{ 0 };
-            size_t _last{ 0 };
-        };
-
         /** @brief 길이 붙은 이름을 읽습니다. 상한을 넘으면 실패로 표시합니다 — 깨진 파일의 긴 글을 이름 표에 넣지 않습니다. */
         hashed_string readClipName( ByteReader& reader )
         {
@@ -56,60 +49,6 @@ namespace sw
         return listKey.empty() ? 0.0f : MathUtil::lerpKeys( listKey, time );
     }
 
-    uint32 AnimationClipCurve::reduceKeys( float32 tolerance )
-    {
-        const size_t keyCount = _listKey.size();
-        if ( keyCount < 3 )
-            return 0;
-        vector<uint8> listKept( keyCount, SW_FALSE );
-        listKept.front() = SW_TRUE;
-        listKept.back()  = SW_TRUE;
-        vector<KeySpan> listSpan;
-        listSpan.push_back( KeySpan{ 0, keyCount - 1 } );
-        while ( listSpan.empty() == false )
-        {
-            const KeySpan span = listSpan.back();
-            listSpan.pop_back();
-            const Key&    first    = _listKey[span._first];
-            const Key&    last     = _listKey[span._last];
-            const float32 duration = last._time - first._time;
-            size_t        farthest = span._first;
-            float32       maxError = tolerance;
-            for ( size_t keyIndex = span._first + 1; keyIndex < span._last; ++keyIndex )
-            {
-                // 길이가 0 인 구간(시각이 같은 키들)은 보간할 수 없다 — 안쪽 키를 모두 남긴다.
-                if ( duration <= 0.0f )
-                {
-                    listKept[keyIndex] = SW_TRUE;
-                    continue;
-                }
-                const Key&    key   = _listKey[keyIndex];
-                const float32 error = MathUtil::abs( key._value - MathUtil::lerp( first._value, last._value, ( key._time - first._time ) / duration ) );
-                if ( error > maxError )
-                {
-                    maxError = error;
-                    farthest = keyIndex;
-                }
-            }
-            if ( farthest == span._first )
-                continue; // 안쪽 키가 모두 허용 오차 안이다 — 양 끝만 남는다
-            listKept[farthest] = SW_TRUE;
-            listSpan.push_back( KeySpan{ span._first, farthest } );
-            listSpan.push_back( KeySpan{ farthest, span._last } );
-        }
-
-        size_t keptCount = 0;
-        for ( size_t keyIndex = 0; keyIndex < keyCount; ++keyIndex )
-        {
-            if ( listKept[keyIndex] == SW_FALSE )
-                continue;
-            _listKey[keptCount] = _listKey[keyIndex];
-            ++keptCount;
-        }
-        _listKey.resize( keptCount );
-        return static_cast<uint32>( keyCount - keptCount );
-    }
-
     AnimationClip::AnimationClip()
         : _name{}
         , _listTrackName{}
@@ -130,7 +69,7 @@ namespace sw
     {
         vector<uint8>       bytes;
         AnimationCodecStats stats{};
-        if ( AnimationCodecRegistry::compressAndMeasure( codec, rawClip, settings, bytes, stats ) == false )
+        if ( codec.compressAndMeasure( rawClip, settings, bytes, stats ) == false )
             return false;
         _listTrackName = rawClip._listTrackName;
         _duration      = rawClip.getDuration();

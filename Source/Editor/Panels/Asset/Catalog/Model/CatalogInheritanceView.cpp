@@ -315,7 +315,8 @@ namespace sw::editor
             return;
         _bActive = SW_TRUE;
         string flatText;
-        if ( DataCatalogInheritance::flatten( text, root._name, _schema, *_pSource, flatText ) == false || _flatDoc.parse( flatText ) == false )
+        // 틀 행과 그 자식의 물려받은 값도 보여야 하므로 틀을 남겨 펼친다
+        if ( DataCatalogInheritance::flattenForEditing( text, root._name, _schema, *_pSource, flatText ) == false || _flatDoc.parse( flatText ) == false )
         {
             _error = "The inheritance could not be flattened - see the log";
             return;
@@ -347,7 +348,7 @@ namespace sw::editor
         string     text;
         string     flatText;
         ParentFile file;
-        const bool bParsed = _pSource->readText( assetID, text ) && DataCatalogInheritance::flatten( text, assetID, _schema, *_pSource, flatText ) && file._doc.parse( flatText, assetID );
+        const bool bParsed = _pSource->readText( assetID, text ) && DataCatalogInheritance::flattenForEditing( text, assetID, _schema, *_pSource, flatText ) && file._doc.parse( flatText, assetID );
         if ( bParsed == false )
         {
             _error = "A base file could not be read: ";

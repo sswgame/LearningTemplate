@@ -118,8 +118,8 @@ namespace sw
         GlobalString() = default;
         /** @brief 정의 매크로의 기본값(`type name = ( "…" )`)을 받습니다. 매크로가 복사 초기화로 쓰므로 explicit 이 아니다. */
         GlobalString( const utf8* pValue ) noexcept // NOLINT(misc-explicit-constructor) — 정적 초기화에서 던질 길은 메모리 부족뿐이다(`StaticAutoRegisterSite`)
-            : _value{ pValue }
-            , _generation{ 0 }
+            : _generation{ 0 }
+            , _value{ pValue }
         {
         }
         /** @brief 복사를 금지합니다(변수는 등록 주소로 찾는다). */
@@ -181,8 +181,8 @@ namespace sw
 
     private:
         mutable spin_lock _mutex;
-        string _value     SW_GUARDED_BY( _mutex );
         atomic<uint32>    _generation; ///< `set` · `secureZero` 마다 하나 오른다(처음 0)
+        string _value     SW_GUARDED_BY( _mutex );
     };
 
     /** @brief 문자열 변수입니다. */
@@ -753,6 +753,8 @@ namespace sw
 
     private:
         mutable spin_lock _mutex;
+        /** @brief 잠금을 놓고 변수 정보 포인터를 쓰는 방송(`updateFromCommandLine` · `resetAllToDefault`) 수입니다. 0 이 아닐 때 등록 해제는 단언한다. */
+        atomic<uint32> _broadcastCount{ 0 };
         /**
          * @brief 이름 → 변수 맵입니다. 값이 `unique_ptr` 인 이유는 주소 안정성입니다(`findVariable` 참고).
          */
@@ -772,8 +774,6 @@ namespace sw
          * @details 잠금으로 지키지 않는다. 변수가 포인터(`_pEnumTextParser`)로 잠금 없이 읽으므로, 바꾸는 일은 다른 스레드가 값을 쓰지 않는 기동 · 종료 단계로 한정한다.
          */
         GlobalVariableEnumTextParser _enumTextParser;
-        /** @brief 잠금을 놓고 변수 정보 포인터를 쓰는 방송(`updateFromCommandLine` · `resetAllToDefault`) 수입니다. 0 이 아닐 때 등록 해제는 단언한다. */
-        atomic<uint32> _broadcastCount{ 0 };
 
         SW_SUBSYSTEM_SLOT( GlobalVariableManager, Required, GameVisible );
     };

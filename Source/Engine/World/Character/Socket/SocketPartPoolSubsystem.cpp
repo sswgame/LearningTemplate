@@ -64,4 +64,17 @@ namespace sw
         _storedCount.add();
         return true;
     }
+
+    uint32 SocketPartPoolSubsystem::countResting( const hashed_string& assetPath ) const
+    {
+        const auto found = _mapResting.find( assetPath );
+        if ( found == _mapResting.end() )
+            return 0;
+        uint32 count = 0;
+        for ( const GameObjectHandle& handle : found->second )
+        {
+            count += _pManager->resolveGameObject( handle ) != nullptr ? 1u : 0u;
+        }
+        return count;
+    }
 } // namespace sw

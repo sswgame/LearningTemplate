@@ -75,8 +75,6 @@ namespace sw::editor
 
         LeaderboardPanel();
 
-        const utf8* getPanelTitle() const override { return "Leaderboard Editor"; }
-
         /** @brief 연 카탈로그의 보드 수입니다(감시 값 `Editor.LeaderboardBoardCount`). */
         uint32 getBoardCount() const { return static_cast<uint32>( _model.getBoardRows().size() ); }
         /** @brief 연 카탈로그의 업적 수입니다(감시 값 `Editor.LeaderboardAchievementCount`). */
@@ -121,7 +119,7 @@ namespace sw::editor
         DetailCommand        _command; ///< 이번 프레임에 누른 단추
     };
 
-    SW_EDITOR_PANEL( LeaderboardPanel, LeaderboardPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( LeaderboardPanel, "Leaderboard Editor", "Edits the leaderboards, their score rules and seasons", EditorPanelCategory::Online, 1000, SW_EDITOR_ICON_NAME( "ListChecks" ) );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorLeaderboardBoardCount, "Editor.LeaderboardBoardCount", "Boards of the catalog open in the Leaderboard Editor window", LeaderboardPanel,
                                    &LeaderboardPanel::getBoardCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorLeaderboardAchievementCount, "Editor.LeaderboardAchievementCount", "Achievements of the catalog open in the Leaderboard Editor window",

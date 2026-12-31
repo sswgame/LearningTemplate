@@ -14,8 +14,9 @@ UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이
 **린트 `layers` 가 강제한다**: View 파일(`Config/Build/Layers/EditorLayers.toml` 의 `[panelViewGuard]`, 확장 모듈은 `Model` 밖 .cpp 이고 빠질 것은 `[extensionViewExempt]`)은 `patterns` 헤더와, `[panelViewAllowedFolders]` 밖의 `Engine/` · `Dev/` · `Game/` 에 닿으면 진다(헤더를 거친 include 도). `[panelViewAllowed]` 는 허용하는 값 헤더를 이유와 함께 적는다. 뷰 층의 `Model` 밖 파일은 모두 View 이고, 빠질 파일만 `[panelViewExempt]` 에 까닭과 함께 적는다.
 
 - **프레임마다 `gather` 한 번, `drawContent` 맨 위에서 `EditorPanel::gatherViewState( viewModel, args… )` 로.** 벡터가 저장 공간을 다시 쓰도록 상태는 패널 멤버에 둔다. 상태가 모델에서만 오는 ViewModel 은 `uint64 getGatherGeneration() const` 를 내놓아 안 바뀐 프레임은 gather 를 건너뛴다. 프레임마다 뷰 입력(스크롤 · 클립 영역)을 받는 것은 내놓지 않는다.
+- **패널 등록은 `SW_EDITOR_PANEL( 클래스, "이름", "툴팁", 묶음, 차례, 아이콘 )` 한 줄이다**(패널의 .cpp). 탭 · 빈 상태 그림 · Panel 메뉴의 묶음(`EditorPanelCategory`) · 창 열기 명령(팔레트 · 단축키 창)이 모두 여기서 나오고 이름 · 툴팁은 현지화 키로 모인다. 메인 메뉴나 기본 키에도 놓을 창은 마지막 칸에 아이콘 대신 `EditorCommandInfo` 를 적는다. 패널 클래스에 이름 상수나 `getPanelTitle` 재정의를 두지 않는다.
 - **명령은 의도로 이름 짓는 메서드**(`setLayerInitiallyActive( name, bOn )`)이고 포인터 없이 id · 값을 받는다. View 에서 바꾸는 길은 이것뿐이다. 게임 스레드가 가진 엔진 상태(렌더 타깃 크기 · 플레이 세션)를 바꾸는 명령은 엔진을 직접 부르지 않고 `EditorUICommandQueueSubsystem` 에 `EditorUICommand` 를 올린다.
-- **등록하는 명령은 View 밖에 둔다**: 동작이 있는 `SW_EDITOR_COMMAND` 와 `SW_DEV_COMMAND` 는 View TU 에서 컴파일되지 않는다 — `Model/` 이나 `Base/Commands` 에 둔다. View 가 등록하는 것은 하위 메뉴 명령(동작이 `nullptr` 인 `SW_EDITOR_COMMAND`)과 창 열기 명령(`EditorCommandRegistration::makeWindowCommand`)뿐이다. 결과를 창이 보여야 하는 명령은 ViewModel 에 요청 값을 올린다(`postRequest`).
+- **등록하는 명령은 View 밖에 둔다**: 동작이 있는 `SW_EDITOR_COMMAND` 와 `SW_DEV_COMMAND` 는 View TU 에서 컴파일되지 않는다 — `Model/` 이나 `Base/Commands` 에 둔다. View 가 등록하는 것은 하위 메뉴 명령(동작이 `nullptr` 인 `SW_EDITOR_COMMAND`)뿐이고, 창 열기 명령은 패널 등록 줄(`SW_EDITOR_PANEL`)이 함께 올린다. 결과를 창이 보여야 하는 명령은 ViewModel 에 요청 값을 올린다(`postRequest`).
 - **문서 편집은 되돌리기 스택을 지난다**(`SW_UNDO_STEP`, 씬을 더럽힘으로 표시). 씬 설정은 `EditorSceneSettingsCommands::apply`, 오브젝트는 `EditorSceneCommands` · `EditorTransaction`. 보기만 바꾸는 명령은 기록하지 않고 주석으로 그렇게 적는다.
 - **헤드리스 테스트**는 데이터를 고치는 ViewModel 명령마다 둔다: `Test<Name>ViewModel.cpp`(위치는 [FolderLayout](FolderLayout.md) 3 절)가 지역 `CommandStack`(`ScopedEditorScope`)으로 실행 → 되돌리기 한 단계 → 되돌리기 → 다시 하기를 본다. `App --test` 가 아니라 `App --test-editor -unattended` 에서 돈다([Test/Integration/README](../../Test/Integration/README.md)).
 - **문서 패널**: 에셋 파일 하나를 고치는 패널은 `EditorDocumentPanel` 에서, 문서 경로가 없는 패널은 `EditorStateDocumentPanel` 에서 파생한다. 경로 · 읽기와 저장 · 옮김 · 되돌리기 · 자동 저장 사본은 창 없는 `EditorDocument`(`Base/Workspace/Undo`)가 들고, 패널은 그리기와 글을 주고받는 재정의만 둔다. 문서를 뷰모델이 들면 `EditorModelDocumentPanel<모델, 기반>` 에서 파생해 모델을 쥐고(창구 걸기 · 읽기 · 되돌리기 글을 다시 적지 않는다. 모델을 패널이 만들지 않으면 그 아래 층 `EditorModelDocumentPanelBase` 에 모델만 내준다), 미리보기 옆 편집 칸은 `EditorPreviewPanel::drawPreviewViewportBesideEditor` · `beginPreviewEditor` 로 놓는다.
@@ -26,7 +27,8 @@ UI 스레드는 나누지 않고 MVVM 까지 간다(비동기화로도 응답이
 - **트리와 긴 목록**: ViewModel 이 펼침 상태(`SetNextItemOpen` 을 넣고 `TreeNodeEx` 결과를 명령으로 돌려받는다)를 쥐고, 구조가 바뀔 때까지 납작하게 편 행을 캐시하며, 화면에 보이는 행만 세부를 채운다(`HierarchyViewModel`). 끝이 없는 납작 목록은 `EditorVirtualList` 로 그리고, `ImGuiListClipper` 를 그대로 쓰거나 모든 행을 그리지 않는다.
 - **인스펙터 확장**(`IComponentInspector`)은 `EditorPropertyGridTarget` 을 값으로 받고 컴포넌트 포인터를 받지 않으며 컴포넌트 헤더를 include 하지 않는다. 값은 편집 모델에서 오고 등록은 `SW_EDITOR_REGISTER( EditorInspectorRegistration, … )`. 확장이 직접 그리는 칸은 이름 목록 대신 그 멤버에 `PROPERTY( Inspector = Custom )` 을 적는다.
 - **속성 격자**(`Shell/Widget/PropertyGrid`, ViewModel `Model/PropertyGridViewModel`): View 는 행 id 만 쥐고 명령은 행 id 를 받는다(`setRowValue` · `setPropertyText` · `setAssetPath` · 컨테이너 · 맵 명령 …). 위젯은 그린 직후 쓰기 명령 **앞에서** `PropertyGridUndo::trackRow` 를 부른다. 값 구조를 바꾸는 편집은 모든 행을 그린 뒤 돈다. 그리기 함수(`IPropertyDrawer::draw( const PropertyValueRow&, PropertyGridViewModel& )`)는 편집을 명령으로 돌려주고, 필요한 씬 읽기는 `Model/` 의 값 수집기가 한다.
-- **AssetTypeActions 와 뷰포트 시각화도 같은 모양으로 나눈다**: 등록 · 배치는 `Model/`, 시각화는 `EditorVisualizerDrawList` 에 모아(`EditorVisualizerRegistration::_pGather`) 값만 그린다. 상호작용 도구는 `SW_EDITOR_VISUALIZER_TOOL`(View TU 에서만)로 등록하고 Model 에서 그려 명령을 돌려보내며, 집기는 `EditorViewportPickViewModel` 에서 id 를 받는다.
+- **AssetTypeActions 와 뷰포트 시각화도 같은 모양으로 나눈다**: 등록 · 배치는 `Model/`, 시각화는 `EditorVisualizerDrawList` 에 모아(`EditorVisualizerRegistration::_pGather`) 값만 그린다. 마우스를 받는 도구는 아래 도구 모드이고, 선택한 것의 손잡이(콜라이더 · 볼륨 크기)만 `SW_EDITOR_VISUALIZER_TOOL`(View TU 에서만)로 등록한다. 둘 다 Model 에서 그려 명령을 돌려보내며, 집기는 `EditorViewportPickViewModel` 에서 id 를 받는다.
+- **씬 뷰의 도구는 모드다**(언리얼 에디터 모드, 유니티 `EditorTool`): 도구의 View .cpp 에 `SW_EDITOR_TOOL_MODE( ViewModel 형식, "이름", "툴팁", 차례, 그리는 함수, EditorCommandInfo( … ) )` 한 줄. 모드는 한 번에 하나만 켜지고(`EditorViewportToolSubsystem`) 선택 모드가 아니면 변환 기즈모와 선택 손잡이가 쉰다. 모드 막대의 단추 · 모드를 켜는 명령(팔레트 · 단축키 창)이 이 줄에서 나온다. 도구마다 켬 · 끔 토글을 두지 않는다 — 붓과 기즈모가 같은 클릭을 함께 받는다. 패널이 도구를 켤 때는 `EditorToolModeRegistration::activate` 를 부른다.
 
 ## 숫자가 아니라 토큰
 
@@ -80,7 +82,14 @@ PNG 를 하나씩 원래 크기로 본다. 결함마다 한 줄: `우선순위 |
 
 ## 입력과 맥락 메뉴
 
-패널은 *무엇*(대상의 명령, 끌어오기 종류)을 선언하고 *언제*는 한 곳에서 정한다. 키 · 버튼 · 제스처는 입력 맵(`Content/editor/resource/input/editor.input.xml`, 레이어 `Editor.Global` 과 초점 패널의 `Editor.Panel.<id>`)이 갖고, `EditorInputGUI` 는 맥락 메뉴 · 끌어놓기 페이로드 · 입력 중 편집 키만 갖는다.
+패널은 *무엇*(대상의 명령, 끌어오기 종류)을 선언하고 *언제*는 한 곳에서 정한다. `EditorInputGUI` 는 맥락 메뉴 · 끌어놓기 페이로드 · 입력 중 편집 키만 갖는다.
+
+- **명령 하나를 더할 때 고치는 곳은 등록 줄 하나다**(사용자 결정 2026-12-26, 언리얼 `UI_COMMAND`): `SW_EDITOR_COMMAND( 이름, id, 라벨, 툴팁, EditorCommandInfo( 분류, 아이콘 ).inMenu( … ).withKey( … ), … )`. 라벨 · 툴팁은 영어 원문 리터럴이고(수집기가 모은다, 번역은 `ko.translation.xml`) 비면 컴파일이 멈춘다. 메뉴 · 팔레트 · 단축키 창 · 도구 모음 · 툴팁이 모두 이 줄에서 나온다. 데이터 파일이나 이름 표를 따로 두지 않는다.
+- **툴팁은 명령 이름을 되풀이하지 않고** 무엇이 어떻게 바뀌는지 한 문장으로 적는다. 여러 명령이 같은 라벨을 쓰면(Delete · Rename) 툴팁이 대상을 말한다.
+- **누르고 있는 키 · 화면 안에서만 뜻이 있는 키**(날기 · 기즈모 전환 · 책갈피)는 명령이 아니라 `EditorInputAction` 의 열거자다. 열거자 한 줄에 이름 · 툴팁 · 범위 · 방아쇠 · 기본 키를 적고 `EditorInputGUI` 로 묻는다.
+- **열거형 하나를 고르는 명령들**(붓의 하위 도구)은 열거자에 이름 · 툴팁 · 키를 적고(`ENUM( Data = "EditorKeyBinding" )`) `EditorEnumCommandFactory::make<&정하는 함수>` 등록 줄 하나로 펼친다(본보기 `TerrainBrushMode`). 하위 도구를 더할 때 고치는 곳은 열거자 하나다.
+- **기본 키는 켜지는 범위(`EditorKeyScope`)와 함께 정한다.** 우선순위는 씬 뷰 날기 → 씬 뷰 모드 → 초점 패널 → 전역이고, 한 범위에서 같은 키를 두 번 쓰면 단위 테스트 `RegisteredCommandsAreDescribedAndDoNotShareKeys` 가 진다. 창 하나에서만 뜻이 있는 키는 `inScope( EditorKeyScope::panel( … ) )`, 도구 모드 하나에서만 뜻이 있는 키는 `EditorKeyScope::mode( ViewModel::kModeID )` 를 적는다. 모드를 켜는 키는 Shift+숫자(씬 뷰 범위), 모드 안의 하위 도구는 Alt+숫자다. 전역 키는 게임 뷰에서도 도니 게임 입력 맵이 쓰는 키(F1 등)와 겹치지 않게 고른다.
+- 단축키 글은 `EditorInputGUI::makeShortcutLabel` 로 짓는다. 사용자가 바꾼 키가 그대로 보인다. 키 목록은 `Help > Keyboard Shortcuts`(Ctrl+/)가 범위별로 보여 준다.
 
 | 규칙 | |
 | --- | --- |

@@ -1219,7 +1219,7 @@ namespace sw
 
         PROPERTY()
         float3 _offset{};
-        PROPERTY()
+        PROPERTY( Color )
         float4 _tint{};
         PROPERTY()
         vector<SecretText> _listToken{};
@@ -1231,7 +1231,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "_Color" )
+        PROPERTY( Color, Name = "_Color" )
         float4 _color{};
         PROPERTY( Name = "_minWait" )
         int32 _minimum{ 0 };
@@ -1369,6 +1369,26 @@ namespace sw
         ElementRowListSubject _inputs{};
         PROPERTY( Name = "plan" )
         ElementNamedRowListSubject _plan{};
+    };
+
+    /** @brief 열쇠 칸이 있는 되풀이 원소 샘플입니다(`ReflectionContainersTest.RepeatedRowsRejectTheSameKey`). */
+    REFLECT()
+    struct KeyedRowSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( InheritKey )
+        hashed_string _id{};
+    };
+
+    /** @brief 위 원소를 되풀이로 적는 목록 샘플입니다. */
+    REFLECT()
+    struct KeyedRowsSubject
+    {
+        REFLECT_BODY();
+
+        PROPERTY( XMLForm = Repeated, Name = "Step" )
+        vector<KeyedRowSubject> _listStep{};
     };
 
     /** @brief 비면 안 되는(`NonEmpty` 는 필수를 함께 켠다) 자식 원소 목록 샘플입니다(`ReflectionContainersTest.NonEmptyElementListMustBeWrittenWithRows`). */

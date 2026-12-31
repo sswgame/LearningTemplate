@@ -117,6 +117,47 @@ SW_TEST_CASE( AnimationComponentPartitionTest, OnlyChangedComponentsAreRebuilt )
     SW_EXPECT_TRUE( Internal::isSameAsFullBuild( manager, animation ) );
 }
 
+/**
+ * @brief [AnimationComponentPartitionTest] 고른 유닛만 담아도 차례와 성분 경계가 그대로이고, 고른 유닛이 없는 성분은 빠진다
+ * @details 변이: 빈 성분을 남기면 성분 수가 넷이 되고, 앞서 담은 것을 비우지 않으면 적게 고른 두 번째 · 세 번째 결과에 옛 유닛 · 최대 크기가 남는다.
+ */
+SW_TEST_CASE( AnimationComponentPartitionTest, AssignSelectedKeepsOrderAndDropsEmptyComponents )
+{
+    using Internal = AnimationComponentPartitionTestInternal;
+    GameObjectManager                               manager;
+    const vector<SkeletalMeshComponent*>            listMesh = Internal::addUnits( manager, 6 );
+    const vector<AnimationSubsystem::DependencyEdge> listEdge{
+        AnimationSubsystem::DependencyEdge{0, 1},
+        AnimationSubsystem::DependencyEdge{3, 4}
+    };
+    AnimationSubsystem::ComponentPartition          source; // [0 1] [2] [3 4] [5]
+    AnimationSubsystem::ComponentPartition::Builder builder;
+    builder.build( source, listMesh, listEdge );
+    SW_REQUIRE_EQUAL( 4u, source.getComponentCount() );
+
+    AnimationSubsystem::ComponentPartition selected;
+    selected.assignSelected( source, vector<uint8>( 6, uint8( 1 ) ) );
+    SW_EXPECT_EQUAL( 4u, selected.getComponentCount() );
+    SW_EXPECT_TRUE( selected.getSkeletalMeshes() == source.getSkeletalMeshes() );
+
+    selected.assignSelected( source, vector<uint8>{ 1, 3, 0, 0, 1, 0 } ); // 0 이 아니면 고른 것이다
+    SW_REQUIRE_EQUAL( 2u, selected.getComponentCount() );
+    SW_EXPECT_TRUE( selected.getSkeletalMeshes() == ( vector<SkeletalMeshComponent*>{ listMesh[0], listMesh[1], listMesh[4] } ) );
+    SW_EXPECT_EQUAL( 0u, selected.getComponentStart( 0 ) );
+    SW_EXPECT_EQUAL( 2u, selected.getComponentEnd( 0 ) );
+    SW_EXPECT_EQUAL( 3u, selected.getComponentEnd( 1 ) );
+    SW_EXPECT_EQUAL( 2u, selected.getMaxComponentSize() );
+
+    selected.assignSelected( source, vector<uint8>{ 0, 0, 0, 0, 0, 1 } );
+    SW_EXPECT_EQUAL( 1u, selected.getComponentCount() );
+    SW_EXPECT_EQUAL( 1u, selected.getMaxComponentSize() );
+
+    selected.assignSelected( source, vector<uint8>( 6, uint8( 0 ) ) );
+    SW_EXPECT_EQUAL( 0u, selected.getComponentCount() );
+    SW_EXPECT_EQUAL( 0u, selected.getSkeletalMeshCount() );
+    SW_EXPECT_EQUAL( 0u, selected.getMaxComponentSize() );
+}
+
 /** @brief [AnimationComponentPartitionTest] 위 유닛이 나중에 등록되면 먼저 등록한 아래 유닛과 다시 이어진다 */
 SW_TEST_CASE( AnimationComponentPartitionTest, UpstreamRegisteredLaterIsLinked )
 {

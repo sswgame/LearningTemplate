@@ -1,7 +1,7 @@
 /**
  * @file DeclaredNameRegistry.h
  * @brief 선언된 이름(태그 · 게임 플래그 · 어트리뷰트)의 선언 표입니다. 줄은 이름 풀이 들고(`HashedStringPool::findDeclaredNameTable`), 표마다 다른 것은 이름 형식뿐이다.
- * @details 이름을 묻는 쪽은 종류의 표(`TagRegistry` · `FlagRegistry` · `AttributeRegistry`)로 부른다. 제 규칙(태그의 계층 · 플래그의 수명)이 있는 표만 이 형식을 상속하고, 없으면 별칭이다.
+ * @details 이름을 묻는 쪽은 종류의 표(`TagRegistry` · `FlagRegistry` · `AttributeRegistry`)로 부른다. 제 규칙(태그의 계층 · 플래그의 수명 · 범위)이 있는 표만 이 형식을 상속하고, 없으면 별칭이다.
  *          이름은 대소문자를 무시한다(이름 풀의 같음과 같은 규칙). 언리얼 `UGameplayTagsManager` 의 선언 표 자리이고, 표 종류마다 사본을 두지 않는다.
  */
 #pragma once
@@ -13,6 +13,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/ClosestName.h"
 #include "Core/String/Name/DeclaredName.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
@@ -42,7 +43,7 @@ namespace sw
         /**
          * @brief 전체 이름 @p fullName 을 @p parent 아래로 선언합니다(빈 이름이면 뿌리). 같은 철자로 이미 있으면 그 이름이고 `_bAdded` 는 false 다(여러 팩의 표가 공용 뿌리를 함께 선언한다).
          * @details 더했는지는 표 잠금 안의 삽입 결과다. 잠금 밖에서 수 · 있음을 앞뒤로 묻는 판정은 다른 스레드의 선언과 겹치면 틀린다.
-         * @param payload 줄에 함께 두는 값입니다(뜻은 표 종류가 정한다 — 플래그 표는 수명). 같은 이름을 다른 값으로 다시 선언하면 어느 쪽이 맞는지 모르므로 오류다.
+         * @param payload 줄에 함께 두는 값입니다(뜻은 표 종류가 정한다 — 플래그 표는 수명과 범위). 같은 이름을 다른 값으로 다시 선언하면 어느 쪽이 맞는지 모르므로 오류다.
          * @return 비었거나 빈 이름의 철자("None")면 `InvalidArgument`, 풀이 서지 않았으면 `Unsupported`, 같은 이름이 다른 철자(대소문자) · 다른 값으로 있거나 다른 이름과 해시가 부딪히면
          *         `AlreadyExists` 이고 표는 그대로입니다.
          */
@@ -97,7 +98,15 @@ namespace sw
             const optional<TName> declared = find( name );
             if ( declared.has_value() )
                 return *declared;
-            SW_LOG_ERROR_ID( "DeclaredNameRegistry.Undeclared", "%#: %# '%#' 는 선언되지 않았다 - %#에 더하거나 철자를 고친다", sourceName, TName::kTypeName, name, TName::kDeclaredIn );
+            vector<TName> listDeclared;
+            collectAll( listDeclared );
+            ClosestName closest( name );
+            for ( const TName& declaredName : listDeclared )
+            {
+                closest.consider( declaredName.getString() );
+            }
+            SW_LOG_ERROR_ID( "DeclaredNameRegistry.Undeclared", "%#: %# '%#' 는 선언되지 않았다 - %#에 더하거나 철자를 고친다%#", sourceName, TName::kTypeName, name, TName::kDeclaredIn,
+                             closest.makeHint() );
             return unexpected( Error{ Error::Type::NotFound, "the name is not declared", name } );
         }
 

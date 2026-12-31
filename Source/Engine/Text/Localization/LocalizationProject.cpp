@@ -153,7 +153,7 @@ namespace sw
                     ValidationContext context;
                     TableReader       reader;
                     reader._source        = XMLSourceText{ sourceName, document.getSourceText() };
-                    const auto   rootRead = XMLFields::readProperties<LocalizationTableDef>( root, reader._source, context );
+                    const auto   rootRead = XMLFields::readProperties<LocalizationTableDef>( root, reader._source, context, &XMLFields::isChildReadByCaller );
                     const string culture  = CultureTable::normalizeCode( rootRead._value._culture );
                     if ( rootRead._bValid && culture.empty() )
                         (void)reader._source.addErrorFormat( context, kLogID, root, "<%#> needs a \"culture\" attribute", pRootName );
@@ -198,7 +198,7 @@ namespace sw
                         using Element                        = XMLElementRow<TableReader>;
                         static constexpr Element kArrChild[] = { Element::template of<&TableReader::readOrigins>( kOriginsTag ).once() };
                         bRead                                = XMLElementReadResult::readChildren( *this, entryNode, context, kArrChild, _source ).isClean();
-                        auto [def, bProperties]              = XMLFields::readProperties<SourceTextEntryDef>( entryNode, _source, context );
+                        auto [def, bProperties]              = XMLFields::readProperties<SourceTextEntryDef>( entryNode, _source, context, &XMLFields::isChildReadByCaller );
                         _entry._source                       = std::move( def._source );
                         _entry._context                      = std::move( def._context );
                         _entry._comment                      = std::move( def._comment );
@@ -208,10 +208,6 @@ namespace sw
                     }
                     else
                     {
-                        for ( const XMLNode child : entryNode.children() )
-                        {
-                            bRead = _source.addErrorFormat( context, "Xml.UnknownElement", child, "<%#> has unknown element <%#>", entryNode.getName(), child.getName() );
-                        }
                         auto [def, bProperties]   = XMLFields::readProperties<TranslationEntryDef>( entryNode, _source, context );
                         _entry._text              = std::move( def._text );
                         _entry._translatorComment = std::move( def._translatorComment );

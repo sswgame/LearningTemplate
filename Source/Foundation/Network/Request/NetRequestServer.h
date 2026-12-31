@@ -150,6 +150,7 @@ namespace sw
         ClockReference                                            _clock;        ///< 시한 · 기억 수명을 재는 시계
         SipHashKey                                                _scopeHashKey; ///< 멱등 범위 해시의 비밀 키(서버마다 운영체제 난수). 생성 뒤 바뀌지 않는다
         mutable mutex                                             _mutex;
+        IDAllocator<uint32> _serialAllocator                      SW_GUARDED_BY( _mutex );
         unordered_map<uint16, NetRequestFunction> _mapHandler     SW_GUARDED_BY( _mutex );
         unordered_map<uint32, InFlight> _mapInFlight              SW_GUARDED_BY( _mutex ); ///< 일련번호에서 처리 중인 요청으로 가는 맵.
         unordered_map<RequestKey, uint32> _mapSerialByRequest     SW_GUARDED_BY( _mutex );
@@ -162,7 +163,6 @@ namespace sw
         BitWriter _writer                                         SW_GUARDED_BY( _writerMutex ); ///< 비밀 쓰개(`BitWriter::makeSecret`)다. 로그인 응답의 세션 토큰이 지나가므로 다시 쓸 때 · 사라질 때 지운다.
         OnceInit<NetRequestServerDesc> _settings                  SW_GUARDED_BY( _mutex );       ///< initialize 가 정하고 shutdown 이 놓는다. 없으면 꺼진 서버라 요청을 받지 않는다(`RequestAdmission::Action::Closed`).
         OnceInit<StreamMessageEndpoint*> _pEndpoint               SW_GUARDED_BY( _writerMutex ); ///< initialize 가 정하고 shutdown 이 놓는다. 보내기가 잠금 밖의 respond 에서 오므로 보내기와 같은 잠금 아래에서만 만진다.
-        IDAllocator<uint32> _serialAllocator                      SW_GUARDED_BY( _mutex );
-        int64 _idempotencyBodyBytes                               SW_GUARDED_BY( _mutex ); ///< 끝난 기억의 응답 본문 바이트 합(`_maxIdempotencyBytes` 와 견준다)
+        int64 _idempotencyBodyBytes                               SW_GUARDED_BY( _mutex );       ///< 끝난 기억의 응답 본문 바이트 합(`_maxIdempotencyBytes` 와 견준다)
     };
 } // namespace sw

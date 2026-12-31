@@ -181,6 +181,8 @@ namespace sw
         /** @brief 두 배와 해도를 놓습니다. 선원은 갑판에 고르게 선다. 보물과 강화 값은 @p currency 로 주고받는다. */
         void initialize( const SeaShipDef& playerShip, const SeaShipDef& enemyShip, const hashed_string& currency, const vector<SeaSiteDef>& listSite, const vector<SeaIslandDef>& listIsland = {},
                          const vector<SeaUpgradeDef>& listUpgrade = {} );
+        /** @brief 배 @p def 한 척의 포탄이 동시에 떠 있는 수의 상한입니다(사거리 끝까지 나는 동안 겹치는 일제 사격). 카탈로그가 상태 본문의 칸과 견줍니다. */
+        static float32 computeMaxBallsInFlight( const SeaShipDef& def );
         /** @brief 지금 판의 상태를 와이어 형식으로 냅니다(호스트). */
         void makeSnapshot( SeaVoyageSnapshot& outSnapshot ) const;
         /**
@@ -202,8 +204,6 @@ namespace sw
         /** @brief 물리 배에서 읽은 자세를 넣습니다. */
         void setPose( int32 ship, const SeaPose& pose ) { _arrShip[ship]._pose = pose; }
         void setAnchorDown( bool bDown ) { _bAnchorDown = bDown ? SW_TRUE : SW_FALSE; }
-        /** @brief 플레이어 배의 모든 칸을 @p water(0..1)만큼 채웁니다(시나리오 · 확인용). */
-        void setPlayerFlood( float32 water );
         /** @brief 규칙을 한 걸음 진행합니다. */
         void step( const SeaVoyageCommand& orders, float32 deltaTime );
         /** @brief 플레이어가 선 갑판에서 @p fighter 를 @p move 로 @p deltaTime 동안 걸립니다(갑판 끝에서 멈춘다). 규칙과 클라이언트의 자기 몸 예측이 함께 씁니다. */

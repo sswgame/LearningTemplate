@@ -55,7 +55,7 @@ namespace sw
         void applyToMeshes();
 
     private:
-        PROPERTY( Meta = "Color", Tooltip = "Silhouette color (rgb, sRGB) and opacity (a)" )
+        PROPERTY( Color, Tooltip = "Silhouette color (rgb, sRGB) and opacity (a)" )
         float4 _color{ 0.25f, 0.6f, 1.0f, 0.6f };
         PROPERTY( Tooltip = "Fill covers the hidden part; Outline draws only its edge" )
         OcclusionSilhouetteMode _mode{ OcclusionSilhouetteMode::Fill };

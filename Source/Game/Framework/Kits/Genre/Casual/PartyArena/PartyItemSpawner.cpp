@@ -34,7 +34,7 @@ namespace sw
     {
         // 루트 속성은 `PartyItemSpawnRules` 스키마다(기본값 = 초기값, 범위 = PROPERTY). 놓을 원판은 무대가 정한다.
         // 틀리면 파일을 읽지 않는다 — 규칙은 기본값인 채 아이템만 읽혀 성공으로 보이지 않게 한다.
-        auto [settings, bSettingsRead] = root.readProperties<PartyItemSpawnRules>( context );
+        auto [settings, bSettingsRead] = root.readProperties<PartyItemSpawnRules>( context, &XMLFields::isChildReadByCaller );
         if ( bSettingsRead == false )
             return XMLElementReadResult::makeFailed();
         applySettings( settings );

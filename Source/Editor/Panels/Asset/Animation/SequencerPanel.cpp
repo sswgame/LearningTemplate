@@ -31,7 +31,7 @@
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( SequencerPanel, SequencerPanel::kPanelID, EditorPanelCategory::Tool, Sequencer );
+    SW_EDITOR_PANEL( SequencerPanel, "Sequencer", "Edits cutscene tracks and keys on a timeline", EditorPanelCategory::Animation, 130, SW_EDITOR_ICON_NAME( "Sequence" ) );
 
     namespace
     {

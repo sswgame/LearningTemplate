@@ -25,25 +25,25 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "Start positions, one per survivor", Units = m )
+        PROPERTY( Tooltip = "Start positions, one per survivor", Units = m, Meta = "Shape=Spots, ShapeOrigin=Scene" )
         vector<float3> _listSurvivorStart{};
-        PROPERTY( Tooltip = "Generators in the order the killer patrols them", Units = m )
+        PROPERTY( Tooltip = "Generators in the order the killer patrols them", Units = m, Meta = "Shape=Spots, ShapeOrigin=Scene" )
         vector<float3> _listGenerator{};
-        PROPERTY( Units = m )
+        PROPERTY( Units = m, Meta = "Shape=Spots, ShapeOrigin=Scene" )
         vector<float3> _listHook{};
-        PROPERTY( Units = m )
+        PROPERTY( Units = m, Meta = "Shape=Spots, ShapeOrigin=Scene" )
         vector<float3> _listGate{};
-        PROPERTY( Units = m )
+        PROPERTY( Units = m, Meta = "Shape=Spots, ShapeOrigin=Scene" )
         vector<float3> _listPallet{};
-        PROPERTY( Units = m )
+        PROPERTY( Units = m, Meta = "Shape=Spots, ShapeOrigin=Scene" )
         vector<float3> _listWindow{};
-        PROPERTY( Units = m )
+        PROPERTY( Units = m, Meta = "Shape=Spots, ShapeOrigin=Scene" )
         vector<float3> _listLocker{};
-        PROPERTY( Units = m )
+        PROPERTY( Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _killerStart{};
-        PROPERTY( Units = m )
+        PROPERTY( Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _hatch{};
-        PROPERTY( Tooltip = "Half size of the walkable area around the origin (X, Z)", Units = m )
+        PROPERTY( Tooltip = "Half size of the walkable area around the origin (X, Z)", Units = m, Meta = "Shape=Box, ShapeAxes=Ground, ShapeOrigin=Scene" )
         float2 _halfExtent{ 0.0f, 0.0f };
 
         /**
@@ -84,9 +84,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Tooltip = "How far the killer sees in front of it", Min = 0.1, Units = m )
+        PROPERTY( Tooltip = "How far the killer sees in front of it", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _sightRange{ 14.0f };
-        PROPERTY( Tooltip = "Distance to the killer under which a survivor bot runs away", Min = 0.0, Units = m )
+        PROPERTY( Tooltip = "Distance to the killer under which a survivor bot runs away", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _fleeRange{ 7.0f };
         PROPERTY( Tooltip = "How long the killer remembers a survivor it lost", Min = 0.0, Units = s )
         Duration _memory{ Duration::fromSeconds( 5 ) };

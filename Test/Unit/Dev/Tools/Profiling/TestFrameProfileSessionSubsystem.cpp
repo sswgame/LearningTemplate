@@ -28,6 +28,9 @@ namespace
         static constexpr const utf8* kFindMemoryRound = "findMemoryRound";
         static constexpr const utf8* kFindPacingBinIndex = "findPacingBinIndex";
         static constexpr const utf8* kComputePacing = "computePacing";
+        static constexpr const utf8* kRecordFrameInterval = "recordFrameInterval";
+
+        static void                                      recordFrameInterval( FrameProfileSessionSubsystem& self, int64 intervalMicro, const FrameProfilerSubsystem& profiler ) { test::ReflectedMethod<void( int64, const FrameProfilerSubsystem& )>::call( self, kRecordFrameInterval, intervalMicro, profiler ); }
 
         static bool                                      isMeasureWindowDone( uint64 frames, uint64 frameTarget, int64 elapsedMicro, int64 secondsTarget ) { return test::ReflectedMethod<bool( uint64, uint64, int64, int64 )>::callStatic<FrameProfileSessionSubsystem>( kIsMeasureWindowDone, frames, frameTarget, elapsedMicro, secondsTarget ); }
         static optional<uint32>                          findMemoryRound( uint64 frameNumber, uint64 frameTarget ) { return test::ReflectedMethod<optional<uint32>( uint64, uint64 )>::callStatic<FrameProfileSessionSubsystem>( kFindMemoryRound, frameNumber, frameTarget ); }
@@ -175,8 +178,14 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, MemoryCurveSeparatesLeaksFromChu
 
 namespace FrameProfileSessionTestUtil
 {
-    /** @brief 측정 창 하나(@p frameCount 프레임)를 @p path 의 보고까지 돌려 읽습니다. 프레임마다 시계가 2 us 넘게 가기를 기다려 간격이 0 이 아니다. */
-    void runWindow( sw::FrameProfileSessionSubsystem& session, int32 frameCount, const sw::AbsolutePath& path, sw::FrameProfileReport& outReport )
+    static constexpr uint64 kNoSlowFrame = 0;
+    static constexpr int64  kSlowFrameIntervalMicro = 10000000; ///< 실제 간격(수 us)이 넘을 수 없는 길이
+
+    /**
+     * @brief 측정 창 하나(@p frameCount 프레임)를 @p path 의 보고까지 돌려 읽습니다. 프레임마다 시계가 2 us 넘게 가기를 기다려 간격이 0 이 아니다.
+     * @details 프레임 @p slowFrame 은 `Test.Window.Slow`, 나머지는 `Test.Window.Fast` 구간을 한 번 돌리고, 그 프레임 뒤에 긴 간격 하나를 더 넣는다(시간에 기대지 않는 가장 긴 프레임).
+     */
+    void runWindow( sw::FrameProfileSessionSubsystem& session, int32 frameCount, const sw::AbsolutePath& path, sw::FrameProfileReport& outReport, uint64 slowFrame = kNoSlowFrame )
     {
         using namespace sw;
         session.resetMeasureWindow();
@@ -189,8 +198,13 @@ namespace FrameProfileSessionTestUtil
             while ( ( MonotonicClock::now() - start ).toMicroseconds() < 2 )
             {
             }
-            engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>().endFrame();
+            FrameProfilerSubsystem& profiler = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
+            const bool              bSlow    = slowFrame != kNoSlowFrame && frame == slowFrame;
+            profiler.addSample( profiler.registerScope( bSlow ? "Test.Window.Slow" : "Test.Window.Fast" ), 1000 );
+            profiler.endFrame();
             SW_EXPECT_FALSE( session.onFrameEnd( "" ).has_value() );
+            if ( bSlow )
+                FrameProfileSessionSubsystemTestAccess::recordFrameInterval( session, kSlowFrameIntervalMicro, profiler );
         }
         SW_EXPECT_TRUE( gv_profileFrames.trySet( 0 ) );
         gv_profileReportPath.set( "" );
@@ -234,6 +248,36 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, SecondWindowStartsEmpty )
     SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), second._listWorstFrameMicro.size() );
     SW_EXPECT_TRUE( second._listWorstFrameMicro[0] > 0 );
     SW_EXPECT_EQUAL( int64( 0 ), second._listWorstFrameMicro[1] );
+}
+
+/**
+ * @brief [FrameProfileSessionSubsystemTest] 창 보고의 구간 표 `_listWorstFrameScope` 는 가장 긴 프레임의 것이다
+ * @details 변이: 프레임마다 덮어쓰면 마지막 프레임의 구간(`Fast`)이 남고, 표를 잡지 않으면 비어 끊김의 원인 구간을 알 수 없다.
+ */
+SW_TEST_CASE( FrameProfileSessionSubsystemTest, WorstFrameScopesAreTheLongestFrames )
+{
+    using namespace sw;
+    TraceRecorder                recorder{ engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>() };
+    FrameProfileSessionSubsystem session{ nullptr, recorder };
+    session.setExitOnCompletion( false );
+
+    FrameProfileReport report;
+    FrameProfileSessionTestUtil::runWindow( session, 8, test::TestRunner::makeScratchPath( "worst.profile.json" ), report, FrameProfileSessionSubsystem::kWarmupFrames + 3 );
+    SW_REQUIRE_EQUAL( size_t( FrameProfileReport::kWorstFrameCount ), report._listWorstFrameMicro.size() );
+    SW_EXPECT_EQUAL( FrameProfileSessionTestUtil::kSlowFrameIntervalMicro, report._listWorstFrameMicro[0] );
+
+    bool bSlowRow = false;
+    for ( const FrameProfileScopeSummary& row : report._listWorstFrameScope )
+    {
+        SW_EXPECT_TRUE( row._name != "Test.Window.Fast" );
+        if ( row._name != "Test.Window.Slow" )
+            continue;
+        bSlowRow = true;
+        SW_EXPECT_EQUAL( int64( 1 ), row._sampledFrames );
+        SW_EXPECT_EQUAL( int64( 10 ), row._callsPerFrameX10 );
+        SW_EXPECT_EQUAL( int64( 1 ), row._maxMicro );
+    }
+    SW_EXPECT_TRUE( bSlowRow );
 }
 
 SW_TEST_FILE_END()

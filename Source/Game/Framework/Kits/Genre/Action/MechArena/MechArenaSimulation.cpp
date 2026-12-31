@@ -66,7 +66,6 @@ namespace sw
         {
             static constexpr uint32  kMinPilotStateBytes = 72; ///< 조종사마다 덱 개수(4) + 기체 이름(4) + 스킬 개수(4) + 위치 · 정수 · 상태 슬롯(60)
             static constexpr float32 kMinModifier        = 0.01f;
-            static constexpr int32   kMaxCountedSkills   = 32;
 
             static constexpr float32 kTiny      = 1.0e-5f;
             static constexpr int32   kCycleLeft = -1; ///< `LockOnSelector::cycle` 의 왼쪽
@@ -1002,7 +1001,8 @@ namespace sw
                 entry._magazineAmmo = pilot._listWeaponState[static_cast<size_t>( *shot )].getMagazineAmmo();
                 entry._bReloading   = pilot._listWeaponState[static_cast<size_t>( *shot )].isReloading() ? SW_TRUE : SW_FALSE;
             }
-            const int32 skillCount = MathUtil::min( countActiveSkills( pilot ), MechArenaSimulationInternal::kMaxCountedSkills );
+            static_assert( MechDef::kMaxSkillSlots <= static_cast<int32>( sizeof( entry._activeSkillMask ) * 8 ), "every skill slot needs a mask bit" );
+            const int32 skillCount = countActiveSkills( pilot );
             for ( int32 skill = 0; skill < skillCount; ++skill )
             {
                 entry._activeSkillMask |= pilot._listSkillRemaining[static_cast<size_t>( skill )].isActive() ? ( 1u << static_cast<uint32>( skill ) ) : 0u;

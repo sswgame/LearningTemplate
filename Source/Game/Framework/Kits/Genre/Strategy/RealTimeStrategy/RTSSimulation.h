@@ -391,6 +391,8 @@ namespace sw
         /** @brief 생산 대기열과 건설 중인 것까지 센 수를 반환합니다. AI 가 같은 것을 두 번 시키지 않게 하려는 용도입니다. */
         int32 countPlanned( int32 player, const hashed_string& defID ) const;
 
+        /** @brief 그 플레이어가 지금 @p def 를 짓거나 만들 수 있는지(진영 · 선행 조건 · 자원)입니다. 건설 · 생산 명령이 거절하는 이유와 같습니다. 자리 찾기처럼 비싼 일 앞에서 먼저 묻습니다. */
+        RTSCommandResult evaluateCost( int32 player, const RTSUnitDef& def ) const { return _economy.evaluateCost( player, def ); }
         /** @brief @p nearPosition 둘레에서 건물을 놓을 자리를 찾습니다. 건물 둘레 한 셀은 비워 둡니다(AI 와 자동 배치용). 정제소는 가까운 빈 간헐천을 고릅니다. */
         [[nodiscard]] bool tryGetBuildSite( const hashed_string& buildingID, const float3& nearPosition, int32 minRadius, int32 maxRadius, int2& outCell ) const;
         /** @brief @p position 에서 가장 가까운 그 종류의 자원을 반환합니다. @p maxDistance 밖이면 무효 id 입니다. */
@@ -530,7 +532,7 @@ namespace sw
             /** @brief 이번 걸음의 땅 경로 요청을 워커로 풀고 유닛 순서로 적용합니다(경로를 따라가거나, 갈 수 없으면 걸을 수 있는 칸으로 민다). 걸음마다 유닛 갱신 뒤에 한 번입니다. */
             void applyPathResults();
             /** @brief 땅 격자가 바뀌었으면 쓰고 있는 흐름장을 다시 구합니다. */
-            void refreshFlowField() { _flowParams.refreshStale( _simulation._grid ); }
+            void refreshFlowField();
             void clearFlowField() { _flowParams.clear(); }
             /** @brief 읽어 들인 무리 이동 명령에 흐름장을 다시 빌립니다. */
             void restoreFlowField( RTSOrder& order );

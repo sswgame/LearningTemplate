@@ -144,7 +144,7 @@ namespace sw
         static constexpr uint8 kSize        = 0x10;                   ///< 영역 하나의 메시지 수.
         static constexpr uint8 kEngine      = 0x00;                   ///< 엔진의 게임 세션(`NetSessionSubsystem`)이 쓰는 0x00..0x0F. 종류는 Engine 의 `NetSessionMessage` 에 있다.
         static constexpr uint8 kFramework   = kEngine + kSize;        ///< 프레임워크(네트워크 키트)가 쓰는 0x10..0x9F(9 영역). 키트별 영역은 GameFramework 의 `NetKitMessageRange` 에 있다.
-        static constexpr uint8 kParty       = kFramework + 9 * kSize; ///< 0xA0 — 게임 프레임워크 바탕의 협동 파티(`PartyNetMessage`)
+        static constexpr uint8 kParty       = kFramework + 9 * kSize; ///< 0xA0 — 게임 프레임워크 바탕의 협동 파티와 게임 플래그(`PartyNetMessage`)
         static constexpr uint8 kRuntime     = kParty + kSize;         ///< 0xB0 — 하위 레벨 미니게임의 복제(`Game/Framework/Runtime`)
         static constexpr uint8 kSeatSession = kRuntime + kSize;       ///< 0xC0 — 게임 프레임워크 바탕의 자리 기반 여러 사람 플레이(`SeatSessionMessage.h`)
         static constexpr uint8 kMatch       = kSeatSession + kSize;   ///< 0xD0 — 판 복제(상태 · 명령 기록)

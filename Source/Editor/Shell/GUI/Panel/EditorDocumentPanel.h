@@ -56,7 +56,6 @@ namespace sw::editor
         /** @brief 기반(`EditorPanel` · `EditorDocumentPanelBase`)과 같이 공개 가상이다 — 패널은 `EditorPanel` 포인터로 지운다. 직접 만들기는 protected 생성자와 순수 가상이 막는다. */
         ~EditorDocumentPanel() override;
 
-        const utf8*     getPanelTitle() const override;
         EditorDockSlot  getDefaultDockSlot() const override { return EditorDockSlot::Center; }
         EditorAssetType getDocumentType() const override { return _type; }
         /** @brief 지금 문서 글을 되돌리기와 같은 길로 적용하고 다시 직렬화한 글이 같은지 봅니다. 읽은 문서가 없거나 문서 글이 비면(글 되돌리기가 없다) 실패입니다. */

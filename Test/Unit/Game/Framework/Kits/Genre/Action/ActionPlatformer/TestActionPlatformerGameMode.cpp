@@ -6,6 +6,9 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/Component/ActionPlatformerGameModeComponent.h"
 
+#include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/TypeInfo.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -76,6 +79,17 @@ SW_TEST_CASE( ActionPlatformerGameModeTest, DashPressSurvivesTheNextFrameAndClea
     SW_EXPECT_FALSE( command.takePress( ActionPlatformerPress::Parry ) );
     SW_EXPECT_TRUE( command._bJumpHeld == SW_TRUE );
     SW_EXPECT_EQUAL( 1.0f, command._move._y );
+}
+
+/** @brief [ActionPlatformerGameModeTest] 갈림길 판의 설정은 안쪽 구조체에 있어도 컴포넌트의 저작 칸이다 — 씬이 `<ActionPlatformerGameModeComponent _rogueID="…">` 로 적는다 */
+SW_TEST_CASE( ActionPlatformerGameModeTest, RogueSetupIsWrittenOnTheComponent )
+{
+    for ( const utf8* pName : { "_rogueID", "_upgradeDataPath", "_rogueSeed" } )
+    {
+        const PropertyInfo* pProperty = ActionPlatformerGameModeComponent::StaticType()->findProperty( hashed_string( pName ) );
+        SW_EXPECT_TRUE_MSG( pProperty != nullptr && pProperty->_metadata->isAuthored(), pName );
+    }
+    SW_EXPECT_TRUE( ActionPlatformerGameModeComponent::StaticType()->findProperty( hashed_string( "_rogueSetup" ) ) == nullptr );
 }
 
 SW_TEST_FILE_END()

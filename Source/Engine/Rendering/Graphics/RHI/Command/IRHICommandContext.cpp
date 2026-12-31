@@ -666,6 +666,7 @@ namespace sw
         SW_DEV_CALL( _rhiUsage, onComputeDispatch( getContextDevice(), _bindings ) );
         validateRootConstants( RHIBindPoint::Compute, "dispatchCompute" );
         SW_PROFILE_COUNT( "RT.RHI.dispatches", 1 ); // 간접 디스패치도 같은 카운터다 — GPU 주도 단계(다중 뷰 컬링)의 전후 지표
+        _dispatchedThreadCount += static_cast<uint64>( threadGroupCountX ) * threadGroupCountY * threadGroupCountZ * _computeGroupSize.getThreadCount();
         dispatchComputeNative( threadGroupCountX, threadGroupCountY, threadGroupCountZ );
     }
 

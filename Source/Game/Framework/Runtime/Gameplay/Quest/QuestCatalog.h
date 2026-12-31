@@ -82,7 +82,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _choice{};
         PROPERTY( Required, Name = "next" )
         hashed_string _nextStage{};
@@ -122,7 +122,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
         PROPERTY( Name = "next" )
         hashed_string _nextStage{}; ///< 목표를 다 하면 넘어갈 단계. 비어 있으면 완료나 실패 단계이거나 선택지 단계이다

@@ -19,6 +19,7 @@
 		<entry source="End maintenance" text="점검 끝내기" />
 		<entry source="Event JSON" text="이벤트 JSON" />
 		<entry source="Event id" text="이벤트 id" />
+		<entry source="GM Tool" text="GM 도구" />
 		<entry source="GM connection failed: {reason}" text="GM 연결 실패: {reason}" />
 		<entry source="GM connection: {stateText}" text="GM 연결: {stateText}" />
 		<entry source="GM password" text="GM 비밀번호" />
@@ -44,6 +45,7 @@
 		<entry source="Notice seconds (0 = until removed)" text="공지 초(0 = 지울 때까지)" />
 		<entry source="Notice text" text="공지 글" />
 		<entry source="Open reports" text="열린 신고" />
+		<entry source="Opens the GM tool panel" text="GM 도구 패널을 엽니다" />
 		<entry source="Operations rollback" text="운영 롤백" />
 		<entry source="Post notice" text="공지 올리기" />
 		<entry source="Preview rollback" text="롤백 미리 보기" />

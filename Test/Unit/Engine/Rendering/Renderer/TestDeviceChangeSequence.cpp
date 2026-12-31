@@ -78,6 +78,7 @@ namespace
         void                flushSubmittedPackets() override {}
         void                waitRenderThreadIdle( RHIWaitIdleReason /*reason*/ ) override {}
         void                submitFrame( RealSeconds /*renderDeltaTime*/, const FrameViewports& /*views*/, const ViewCameraProviderDelegate& /*provider*/, FrameDrawMode /*drawMode*/ ) override {}
+        void                onGameStepEnded( Scene& /*activeScene*/ ) override {}
         bool                hasPendingBackendChange() const override { return _bPending == SW_TRUE; }
         BackendChangeResult applyPendingBackendChange() override
         {

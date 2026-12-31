@@ -1,9 +1,7 @@
 /**
  * @file SurfaceBinding.h
- * @brief 몸 → 장비 전이(가장 가까운 삼각형의 무게중심 좌표 + 법선 방향 거리)입니다. 체형 모프 델타와 스킨 가중치를 옮기고, 표면 소켓이 체형을 따르게 합니다.
- * @details 장비는 기본 체형에 한 번 만들고, 쿠킹 때 정점마다 몸의 가장 가까운 삼각형을 찾아 연결한다(`bindPoints`). 그 연결로 몸의 모프
- *          델타와 스킨 가중치를 장비로 옮기면(`transferMorphs`, `transferSkinWeights`), 런타임은 몸과 같은 체형 가중치를 장비에도 적용한다.
- *          참고: 언리얼 Mutable Skin Weights 전이, Character Creator 스마트 핏, Daz 오토핏.
+ * @brief 점을 원본 표면에 묶습니다(가장 가까운 삼각형의 무게중심 좌표 + 법선 방향 거리). 표면 소켓이 체형을 따르고, 장비가 몸의 모프 · 스킨을 받는 재료입니다.
+ * @details 묶기(`bindPoints`)만 런타임이 쓴다. 묶음으로 몸의 모프 델타와 스킨 가중치를 장비로 옮기는 일은 에디터의 굽기 단계(`editor::BodySurfaceTransfer`)다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -32,12 +30,5 @@ namespace sw
          */
         static void bindPoints( const AppearanceGeometry& source, const SurfaceBVH& sourceBVH, vector_reference<const float3> listPoint, float32 maxDistance,
                                 vector<SurfaceBinding>& outListBinding );
-        /**
-         * @brief 원본의 모프 대상을 장비로 옮깁니다(같은 이름은 바꿈). 묶이지 않은 정점의 델타는 0 입니다.
-         * @param listBinding @p inoutTarget 의 정점마다 하나입니다.
-         */
-        static void transferMorphs( const AppearanceGeometry& source, vector_reference<const SurfaceBinding> listBinding, AppearanceGeometry& inoutTarget );
-        /** @brief 원본의 스킨 가중치를 장비로 옮깁니다. 세 정점 가중치를 무게중심으로 섞어 큰 네 개를 남기고 합을 1 로 맞춥니다. */
-        static void transferSkinWeights( const AppearanceGeometry& source, vector_reference<const SurfaceBinding> listBinding, AppearanceGeometry& inoutTarget );
     };
 } // namespace sw

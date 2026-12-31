@@ -378,6 +378,33 @@ SW_TEST_CASE( RTSCommanderAITest, BuildSupplyWaitsForMarginAndDoesNotRepeat )
 }
 
 /**
+ * @brief [RTSCommanderAITest] 자원이 모자라면 짓지 않고(자리도 찾지 않는다), 비용이 차면 다음 생각에 짓는다. 지휘관이 먼저 묻는 비용 답은 건설 명령이 거절하는 이유와 같다
+ */
+SW_TEST_CASE( RTSCommanderAITest, ConstructionWaitsUntilTheCostIsCovered )
+{
+    CommanderFixture fixture;
+    SW_REQUIRE_TRUE( fixture.setUp() );
+    SW_REQUIRE_TRUE( fixture.spawnDepot().isValid() );
+    const RTSUnitID workerID = fixture.spawnWorker();
+    SW_REQUIRE_TRUE( workerID.isValid() );
+    const hashed_string resource = fixture._world->getSettings()._listResource.front();
+    SW_REQUIRE_TRUE( fixture._wallet.trySpend( resource, 851 ) ); // 1000 에서 149 — 막사 150 에 하나 모자란다
+    fixture._settings._workerTarget = 2;
+    fixture.start( "rts.buildProduction" );
+    fixture.think();
+    SW_EXPECT_NULL( fixture.findOrder( workerID ) );
+    const RTSUnitDef* pBarracks = fixture._world->getCatalog().find( CommanderFixture::kBarracks );
+    SW_REQUIRE_NOT_NULL( pBarracks );
+    SW_EXPECT_TRUE( fixture._world->evaluateCost( 0, *pBarracks ) == RTSCommandResult::NotEnoughResources );
+    SW_EXPECT_TRUE( fixture._world->issueBuild( workerID, CommanderFixture::kBarracks, int2{ 20, 20 } ) == RTSCommandResult::NotEnoughResources );
+
+    fixture._wallet.add( resource, 1 );
+    fixture.think();
+    SW_REQUIRE_NOT_NULL( fixture.findOrder( workerID ) );
+    SW_EXPECT_TRUE( fixture.findOrder( workerID )->_buildID == CommanderFixture::kBarracks );
+}
+
+/**
  * @brief [RTSCommanderAITest] 건설 일꾼 고르기: 노는 일꾼이 캐러 가는 일꾼보다 먼저이고, 다른 일을 하는 일꾼은 뽑지 않는다
  */
 SW_TEST_CASE( RTSCommanderAITest, ConstructionPrefersIdleWorkerAndSkipsBusyOnes )

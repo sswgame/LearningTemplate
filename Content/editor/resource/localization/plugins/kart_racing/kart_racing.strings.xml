@@ -115,5 +115,29 @@
 				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartTrackPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Edits the road, checkpoints and item boxes of a kart track"
+		       source="Edits the road, checkpoints and item boxes of a kart track"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartTrackPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits which items a kart draws at each rank"
+		       source="Edits which items a kart draws at each rank"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartItemTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Kart Item Table Editor" source="Kart Item Table Editor" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartItemTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Kart Track Editor" source="Kart Track Editor" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Kits/Genre/Casual/KartRacing/Editor/KartTrackPanel.cpp</item>
+			</origins>
+		</entry>
 	</entries>
 </SourceStringTable>

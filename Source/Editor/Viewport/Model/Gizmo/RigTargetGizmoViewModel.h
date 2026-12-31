@@ -1,7 +1,7 @@
 /**
  * @file RigTargetGizmoViewModel.h
  * @brief 리그 대상 오프셋 기즈모의 Model 쪽입니다 — 리그 디버그 창과 함께 보는 편집 상태(`RigTargetGizmoViewModel`), 기즈모가 그릴 값 모으기, 기즈모(View)가 보낸 명령(끌기 · 놓기) 적용.
- * @details 리그 디버그 창이 대상을 고르고(`RigTargetGizmoViewModel::_objectID` · `_targetIndex`), 시각화 "Rig Target"(View `Viewport/RigTargetGizmoVisualizer.cpp`)이 그 대상에 기즈모를 그린다.
+ * @details 리그 디버그 창이 대상을 고르고(`RigTargetGizmoViewModel::_objectID` · `_targetIndex`), 리그 타깃 모드(View `Viewport/RigTargetGizmoVisualizer.cpp`)가 그 대상에 기즈모를 그린다. 창이 대상을 고르면 그 모드가 켜지고 놓으면 선택 모드로 돌아간다.
  *          끄는 동안의 값은 `_pending` 이고, 놓으면 리그 파일에 되써 넣는다(`RigSaveParams::writeToRigFile`, 파일 글 전후가 되돌리기 하나) — 파일 감시가 다시 읽어 인스턴스에
  *          들어올 때까지 기즈모는 `_pending` 에 남는다. 창(패널 층)과 시각화(뷰포트 층)가 다른 층이라 상태는 아래 층의 `EditorViewportToolSubsystem` 이 소유한다.
  *          명령과 그 순서는 트랜스폼 기즈모의 것(`EditorGizmoCommand` · `EditorGizmoDragTracker::stepSingle`)을 쓴다 — 언리얼 컴포넌트 비주얼라이저가 끌기를 트랜잭션으로 감싸는 자리. ImGui 를 모릅니다.
@@ -32,6 +32,9 @@ namespace sw::editor
     /** @brief 대상 오프셋 기즈모의 편집 상태입니다. 파일 머리말 참고. */
     struct SW_EDITOR_API RigTargetGizmoViewModel
     {
+        /** @brief 리그 타깃 모드의 id 입니다(모드 등록 줄 · 명령 · 키 범위가 함께 쓴다). */
+        static constexpr const utf8* kModeID = "viewport.mode.rig_target";
+
         /** @brief 기즈모가 이번 프레임에 그릴 값입니다(`RigTargetGizmoViewModel::gather`). */
         struct State
         {

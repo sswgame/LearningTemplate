@@ -12,6 +12,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ICaptureSource.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class GameObject;
@@ -21,12 +23,17 @@ namespace sw
      * @brief 태그를 가진 동적 강체를 키네마틱으로 넘겨받고, 놓을 때 종류를 되돌리고 속도를 줍니다(`GrabberComponent` 와 같은 길). 키는 오브젝트 id 입니다.
      * @details 방금 놓은 강체는 범위를 벗어날 때까지 다시 잡지 않습니다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API BodyCaptureSource final : public ICaptureSource
     {
     public:
+        REFLECT_BODY( DevReflect );
+
         /** @brief 쥔 강체 하나의 원래 종류입니다. */
+        REFLECT( DevReflect )
         struct Record
         {
+            REFLECT_BODY( DevReflect );
             uint64          _objectID{ 0 };
             PhysicsBodyType _bodyType{ PhysicsBodyType::Dynamic };
         };

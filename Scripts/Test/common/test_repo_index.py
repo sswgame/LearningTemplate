@@ -27,7 +27,7 @@ from common import HOOK_GIT_ENVIRONMENT, git, repo_index  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.git import run_git  # noqa: E402
 from common.repo_index import (CACHE_FOLDER, FACTS_FILE, REMEMBERED_FOLDER, SCRIPTS_DIR, Facts, ResultStore, clear_read_cache, compute_blob_id,  # noqa: E402
-                               expand_facts, extract_imports, extract_imports_ast, fold_facts, get_repo_digest, list_repo_files,
+                               expand_facts, extract_imports, extract_imports_ast, fold_facts, get_repo_digest, get_repo_file_set, list_folder_files, list_repo_files,
                                list_repo_folders, list_staged_with_unstaged_changes, make_staged_scope, open_facts, read_checkout_changes,
                                remember_result)
 from lint.lint_rule import LintRule  # noqa: E402
@@ -201,12 +201,12 @@ class IndexCacheTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             run_git(["init", "-q"], cwd=root)
-            store = ResultStore(root, "probe", "v1")
+            store = ResultStore(root, "v1")
             store.record("a", "k", ["word"])
             store.save()
-            self.assertEqual(ResultStore(root, "probe", "v1").find("a", "k"), (["word"],))
+            self.assertEqual(ResultStore(root, "v1").find("a", "k"), (["word"],))
             store.path.write_bytes(store.path.read_bytes().replace(b"word", b"ward"))
-            self.assertIsNone(ResultStore(root, "probe", "v1").find("a", "k"))
+            self.assertIsNone(ResultStore(root, "v1").find("a", "k"))
 
     def test_row_removed_while_reading_keeps_the_store(self) -> None:
         """
@@ -486,6 +486,35 @@ class StagedWithUnstagedChangesTest(unittest.TestCase):
             self.assertEqual(list_repo_folders(root), {"a", "a/b", "a/b/c", "d"})
             self.assertNotEqual(get_repo_digest(root), digest, "파일이 늘면 목록 지문이 바뀐다")
 
+    def test_folder_files_are_the_prefix_range(self) -> None:
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(HOOK_GIT_ENVIRONMENT, clear=True):
+            root = Path(folder)
+            run_fixture_git(root, "init", "-q", "-b", "main")
+            for name in ("Source.txt", "Source/a.h", "Source/b/c.h", "Source/z.h", "Source-old/x.h", "Source0/x.h", "Test/a.cpp"):
+                write_fixture_file(root / name, "1\n")
+            make_staged_scope(root)
+            for prefix in ("Source/", "Source/b/", "Test/", "None/"):
+                self.assertEqual(list_folder_files(root, prefix), tuple(path for path in list_repo_files(root) if path.startswith(prefix)), prefix)
+
+    def test_staged_change_codes(self) -> None:
+        """`status` 한 번에서 읽은 변경 종류가 `git diff --cached --name-status` 와 같다(더하기 · 고치기 · 지우기 · 옮기기, 스테이지 밖 변경은 빠진다)."""
+        with tempfile.TemporaryDirectory() as folder, mock.patch.dict(HOOK_GIT_ENVIRONMENT, clear=True):
+            root = Path(folder)
+            run_fixture_git(root, "init", "-q", "-b", "main")
+            for name in ("edit.txt", "gone.txt", "old.txt", "loose.txt"):
+                write_fixture_file(root / name, f"{name}\n")
+            run_fixture_git(root, "add", ".")
+            run_fixture_git(root, "commit", "-qm", "base")
+            (root / "gone.txt").unlink()
+            (root / "old.txt").rename(root / "moved.txt")
+            write_fixture_file(root / "edit.txt", "2\n")
+            write_fixture_file(root / "한글.txt", "1\n")
+            run_fixture_git(root, "add", "-A")
+            write_fixture_file(root / "loose.txt", "2\n")
+            write_fixture_file(root / "new.txt", "1\n")
+            make_staged_scope(root)
+            self.assertEqual(read_checkout_changes(root).map_staged, {"edit.txt": "M", "gone.txt": "D", "moved.txt": "A", "old.txt": "D", "한글.txt": "A"})
+
 
 class MergeScopeTest(unittest.TestCase):
     def test_only_hand_resolved_files_remain(self) -> None:
@@ -543,7 +572,7 @@ class TableReachTest(unittest.TestCase):
 
             def write(relative: str, value: object) -> None:
                 write_fixture_file(root / relative, value if isinstance(value, str) else json.dumps(value))
-                for cached in (list_repo_files, read_checkout_changes):
+                for cached in (list_repo_files, get_repo_file_set, read_checkout_changes):
                     cached.cache_clear()
                 clear_read_cache()
 
@@ -594,6 +623,28 @@ class ModuleImportsTest(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             with self.subTest(path=path.relative_to(SCRIPTS_DIR).as_posix()):
                 self.assertLessEqual(set(extract_imports_ast(text)), set(extract_imports(text)))
+
+
+    def test_stored_modules_follow_the_files(self) -> None:
+        """모듈의 sha1 · import 를 저장에서 꺼내도 파일이 바뀌면 다시 읽는다. import 닫힘과 `digest_file` 이 이것으로 규칙의 판을 낸다."""
+        with tempfile.TemporaryDirectory() as folder:
+            scripts = Path(folder) / "Scripts"
+
+            def read() -> tuple[tuple[str, ...], bytes]:
+                for cached in (repo_index.read_modules, repo_index.list_module_files, repo_index.list_imported_module_files, repo_index.digest_file):
+                    cached.cache_clear()
+                return repo_index.list_imported_module_files("a"), repo_index.digest_file(scripts / "a.py")
+
+            for name, text in (("a.py", "import b\n"), ("b.py", ""), ("c/__init__.py", ""), ("c/d.py", "")):
+                write_fixture_file(scripts / name, text)
+            with mock.patch.object(repo_index, "SCRIPTS_DIR", scripts):
+                expected = (("Scripts/a.py", "Scripts/b.py"), hashlib.sha1(b"import b\n").digest())
+                self.assertEqual(read(), expected)
+                self.assertEqual(read(), expected)
+                write_fixture_file(scripts / "a.py", "from c import d\n")
+                self.assertEqual(read(), (("Scripts/a.py", "Scripts/c/__init__.py", "Scripts/c/d.py"), hashlib.sha1(b"from c import d\n").digest()))
+            for cached in (repo_index.read_modules, repo_index.list_module_files, repo_index.list_imported_module_files, repo_index.digest_file):
+                cached.cache_clear()
 
 
 if __name__ == "__main__":

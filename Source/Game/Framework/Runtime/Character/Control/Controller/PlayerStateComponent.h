@@ -21,7 +21,7 @@ namespace sw
 
     /**
      * @class PlayerStateComponent
-     * @brief 플레이어 한 명의 진행 플래그를 듭니다. 조종자(로컬 `PlayerControllerComponent` · 서버의 접속마다 세운 원격 조종자)와 같은 오브젝트에 둡니다.
+     * @brief 플레이어 한 명의 진행 플래그(`FlagScope::Player`, 파티가 없으면 파티 플래그도)를 듭니다. 조종자(로컬 `PlayerControllerComponent` · 서버의 접속마다 세운 원격 조종자)와 같은 오브젝트에 둡니다.
      * @details 월드 상태(`GameStateComponent`)는 씬에 하나 — 멀티플레이에서 "그 플레이어만" 의 기록(도착 컷씬을 본 사람)은 플레이어마다 따로 있어야 한다.
      *          지갑 · 가방 · 퀘스트 일지 · 평판은 같은 오브젝트의 형제 `WalletComponent` · `InventoryComponent` · `QuestLogComponent` · `ReputationComponent`(게임플레이 층)가 든다.
      *          언리얼은 `APlayerState` 를 컨트롤러가 쥐어 폰을 바꿔 타도 남고, 유니티 · Godot 은 게임 코드가 플레이어 객체에 둔다. 여기도 조종자 오브젝트에 둬서 폰을 다시
@@ -48,6 +48,6 @@ namespace sw
 
     private:
         PROPERTY( RuntimeState )
-        GameFlags _progressFlags{};
+        GameFlags _progressFlags{ FlagScope::Player };
     };
 } // namespace sw

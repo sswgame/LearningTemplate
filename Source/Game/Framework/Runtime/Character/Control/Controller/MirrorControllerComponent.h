@@ -34,7 +34,7 @@ namespace sw
     private:
         PROPERTY( Category = "Mirror", DisplayName = "Source", Tooltip = "Object whose pawn intent is repeated" )
         GameObjectHandle _source{};
-        PROPERTY( Category = "Mirror", DisplayName = "Link Range", Min = 0.0, Units = m, Tooltip = "The link holds while the pawns are this close; 0 always holds" )
+        PROPERTY( Category = "Mirror", DisplayName = "Link Range", Min = 0.0, Units = m, Tooltip = "The link holds while the pawns are this close; 0 always holds", Meta = "Shape=None" )
         float32 _linkRange{ 0.0f };
         PROPERTY( NoSave, ReadOnly )
         uint8 _bLinked{ SW_FALSE };

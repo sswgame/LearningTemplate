@@ -669,6 +669,12 @@ namespace sw
         CommandListEntry acquireCommandListEntry();
         /** @brief 빌린 쌍을 GPU 펜스를 통과한 뒤 재사용 풀로 돌려보냅니다. */
         void releaseCommandListEntryDeferred( CommandListEntry&& entry );
+        /** @brief 여유 쌍이 모자라는 수입니다. */
+        [[nodiscard]] uint32 countMissingSpareCommandListsInternal( uint32 recordedListCount ) const override;
+        /** @brief 쌍을 @p listCount 개 만들어 풀에 넣습니다. */
+        void createSpareCommandListsInternal( uint32 listCount ) override;
+        /** @brief 커맨드 풀 · 버퍼 · 슬롯 세트 풀 묶음 한 쌍을 새로 만듭니다(어느 스레드든). 만들지 못하면 빈 쌍입니다. */
+        CommandListEntry createCommandListEntry();
         /** @brief 프레임 스트림의 새 세그먼트를 열고 기록 상태 · 뷰포트 · 시저를 다시 깝니다(`executeCommandList` · `submitFrameJobNow` 가 함께 쓴다). 못 열면 프레임을 멈춘다. */
         void openNextFrameSegment();
         /** @brief 지금 프레임 버퍼에 백버퍼 전체 뷰포트 · 시저를 겁니다(`beginFrame` · `openNextFrameSegment`). */

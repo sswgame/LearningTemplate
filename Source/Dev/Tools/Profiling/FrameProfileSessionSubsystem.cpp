@@ -224,7 +224,8 @@ namespace sw
             _window._lastFrameEnd               = _window._measureStart;
             _window._listWorkerIdleNanosAtStart = FrameProfileSessionSubsystemInternal::collectWorkerIdleNanos( _window._measureStart );
             profiler.reset();
-            CacheStats::markWindowStart(); // 캐시 적중 · 실패는 워밍업(첫 로드가 모두 실패)을 빼고 센다
+            _window._listWorstFrameScope.reserve( profiler.getScopeCount() ); // 재는 쪽의 할당이 프레임당 할당 수에 들지 않게 세기 전에 잡는다
+            CacheStats::markWindowStart();                                    // 캐시 적중 · 실패는 워밍업(첫 로드가 모두 실패)을 빼고 센다
             SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.DiscardedWarmupFramesMeasuring", "[Profile] Discarded %# warmup frames. Measuring %# frames from now.", kWarmupFrames,
                             _frameTarget );
             if ( gv_profileTracePath.get().empty() == false )
@@ -258,7 +259,7 @@ namespace sw
         }
 
         const MonotonicNanoseconds frameEnd = MonotonicClock::now();
-        recordFrameInterval( ( frameEnd - _window._lastFrameEnd ).toMicroseconds() );
+        recordFrameInterval( ( frameEnd - _window._lastFrameEnd ).toMicroseconds(), profiler );
         _window._lastFrameEnd                      = frameEnd;
         const MemoryProfiler* const pTrackedMemory = _window._bAllocationTrackingStarted ? engine::EngineScopeUtil::findSubsystem<MemoryProfiler>() : nullptr;
         const optional<uint32>      memoryRound    = findMemoryRound( frames, _frameTarget );
@@ -392,6 +393,11 @@ namespace sw
             report._listWorkerBusyMicro.push_back( MathUtil::clamp( elapsedMicro - idleMicro, int64{ 0 }, elapsedMicro ) );
         }
         profiler.collectScopeSummaries( report._listScope );
+        report._listWorstFrameScope.resize( _window._listWorstFrameScope.size() );
+        for ( size_t index = 0; index < _window._listWorstFrameScope.size(); ++index )
+        {
+            FrameProfilerSubsystem::fillFrameScopeSummary( _window._listWorstFrameScope[index], report._listWorstFrameScope[index] );
+        }
     }
 
     void FrameProfileSessionSubsystem::MemoryCurve::record( uint32 roundIndex, const LeakCurvePoint& live )
@@ -439,8 +445,10 @@ namespace sw
         _window._gpuCurve.record( roundIndex, LeakCurvePoint{ gpu._trackedBytes, gpu._liveCount } );
     }
 
-    void FrameProfileSessionSubsystem::recordFrameInterval( int64 intervalMicro )
+    void FrameProfileSessionSubsystem::recordFrameInterval( int64 intervalMicro, const FrameProfilerSubsystem& profiler )
     {
+        if ( intervalMicro > _window._arrWorstFrameMicro[0] )
+            profiler.collectLastFrameScopes( _window._listWorstFrameScope );
         for ( uint32 index = 0; index < static_cast<uint32>( SW_COUNT_OF( kArrHitchThresholdMicro ) ); ++index )
         {
             if ( intervalMicro > kArrHitchThresholdMicro[index] )

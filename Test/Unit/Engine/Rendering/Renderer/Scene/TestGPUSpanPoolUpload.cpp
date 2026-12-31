@@ -90,10 +90,10 @@ namespace
             }
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             mesh->enableGPUNormalRebuild();
-            SW_EXPECT_TRUE( mesh->setDynamicVertices( std::move( listVertex ) ) );
+            SW_EXPECT_TRUE( mesh->setDynamicVertices( listVertex ) );
             // 축마다 배율이 다르고 돌고 옮긴 행렬이라 열 하나가 바뀌어도 드러난다.
             const float4x4 sourceToMesh = float4x4::makeTrs( float3{ 5.0f, -3.0f, static_cast<float32>( sourceCount ) }, quaternion{ 0.0f, 0.6f, 0.0f, 0.8f }, float3{ 1.0f, 2.0f, 0.5f } );
-            SW_EXPECT_TRUE( mesh->setDynamicPositions( std::move( listPosition ), sourceToMesh ) );
+            SW_EXPECT_TRUE( mesh->setDynamicPositions( listPosition, sourceToMesh ) );
             return mesh;
         }
 
@@ -412,7 +412,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexPoolUploadBytesAndRepacks )
 {
     test::FakeRHIDevice device;
     const uint64        vertexBytes = static_cast<uint64>( Util::kVertexCount ) * ( constant::render::kMeshPositionStride + constant::render::MeshVertexTable::getMeshAttributeStride( MeshVertexFormat::Packed ) );
-    const uint64        indexBytes  = 4u * uint64{ sizeof( uint16 ) }; // 인덱스 셋을 복사 정렬(4 바이트)로 올린 구간
+    const uint64        indexBytes  = 2u * 4u * uint64{ sizeof( uint16 ) }; // 인덱스 셋을 복사 정렬(4 바이트)로 올린 구간 — 그릴 인덱스 · 깊이 전용 인덱스 버퍼에 하나씩
     const uint64        meshBytes   = vertexBytes + indexBytes;
 
     vector<shared_ptr<Mesh>> listOwned = Util::makeMeshes( 2000 );

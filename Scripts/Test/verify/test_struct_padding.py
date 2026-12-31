@@ -99,6 +99,16 @@ class ParseUnitTest(unittest.TestCase):
         self.assertEqual((8, 32), (map_record["Outer"].start, compute_packed_size(map_record["Outer"])))
         self.assertEqual(map_record["Lines"].size, compute_packed_size(map_record["Lines"]))
 
+    def test_empty_member_over_the_base_keeps_the_base(self) -> None:
+        """빈 멤버가 기반 자리(0)에 겹쳐 놓이면 첫 칸은 여전히 기반 뒤다 — 기반 크기를 줄어드는 몫으로 세지 않는다."""
+        result = self._parse("#if defined( _MSC_VER )\n#define OVERLAP [[msvc::no_unique_address]]\n#else\n#define OVERLAP [[no_unique_address]]\n#endif\n"
+                             "struct Base { void* _p; void* _q; };\n"
+                             "struct Empty {};\n"
+                             "struct Derived : Base { void* _a; OVERLAP Empty _empty; int _n; };\n")
+        self.assertEqual("", result.error)
+        record = next(record for record in result.records if record.name.endswith("Derived"))
+        self.assertEqual((16, 32, 32), (record.start, record.size, compute_packed_size(record)))
+
     def test_unit_with_errors_reports_no_layout(self) -> None:
         result = self._parse("struct A { Missing _a; int _b; };\n")
         self.assertIn("Missing", result.error)

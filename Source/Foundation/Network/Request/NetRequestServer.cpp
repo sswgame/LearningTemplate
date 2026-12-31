@@ -82,6 +82,7 @@ namespace sw
         : _clock{ clock }
         , _scopeHashKey{ SecureRandom::nextUint64(), SecureRandom::nextUint64() }
         , _mutex{}
+        , _serialAllocator{}
         , _mapHandler{}
         , _mapInFlight{}
         , _mapSerialByRequest{}
@@ -94,7 +95,6 @@ namespace sw
         , _writer{ BitWriter::makeSecret() }
         , _settings{}
         , _pEndpoint{}
-        , _serialAllocator{}
         , _idempotencyBodyBytes{ 0 }
     {
     }

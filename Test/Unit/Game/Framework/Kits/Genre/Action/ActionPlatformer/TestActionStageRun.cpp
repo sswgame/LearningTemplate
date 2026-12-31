@@ -476,7 +476,7 @@ SW_TEST_CASE( ActionPlatformerCatalogTest, GradingIsRequired )
 SW_TEST_CASE( ActionPlatformerCatalogTest, DuplicateNamesAreRejected )
 {
     SW_EXPECT_LOG( "ActionPlatformerCatalog.StageDuplicateName" );
-    SW_EXPECT_LOG( "AIPatternDef.DuplicateState" );
+    SW_EXPECT_LOG( "XMLFields.RepeatedKey" );
 
     sw::ActionPlatformerCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<ActionPlatformer>

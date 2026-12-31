@@ -35,9 +35,6 @@ namespace sw
         }
         ~JointComponent() override = default;
 
-        /** @brief Hinge 면 지금 각, Slider 면 지금 거리, Distance · Pulley 면 지금 길이(Pulley 는 양쪽 로프의 합)입니다. */
-        FUNCTION( Watch = "Joint.Position", Tooltip = "Hinge angle (rad), slider distance, distance or rope length of the first joint" )
-        float32 getJointPosition() const;
         /** @brief Pulley 의 로프 최대 길이(m)를 바꿉니다(윈치). 관절이 없으면 아무 일도 하지 않습니다 — 다시 지으면 저작 길이라 감는 쪽이 계속 줍니다. */
         void setRopeLength( float32 length );
         /** @brief Pulley 의 @p index 번째(0 = A, 1 = B) 짐입니다. 없으면 nullptr 입니다. */
@@ -61,17 +58,17 @@ namespace sw
         }
 
     private:
-        PROPERTY( Category = "Joint", Tooltip = "Hinge axis / slider axis / twist axis, in this component's space" )
+        PROPERTY( Category = "Joint", Tooltip = "Hinge axis / slider axis / twist axis, in this component's space", Meta = "Shape=Arrow" )
         float3 _axis{ 0.0f, 1.0f, 0.0f };
-        PROPERTY( Category = "Joint", Tooltip = "Cone: reference axis, in this component's space; only its part perpendicular to the twist axis is used and it must not be parallel" )
+        PROPERTY( Category = "Joint", Tooltip = "Cone: reference axis, in this component's space; only its part perpendicular to the twist axis is used and it must not be parallel", Meta = "Shape=Arrow" )
         float3 _normalAxis{ 1.0f, 0.0f, 0.0f };
-        PROPERTY( Category = "Joint", Min = 0.0, Tooltip = "Cone: swing half angle around the normal axis" )
+        PROPERTY( Category = "Joint", Min = 0.0, Tooltip = "Cone: swing half angle around the normal axis", Meta = "Shape=None" )
         Radians _swingLimitNormal{ Radians::fromRadians( 0.5f ) };
-        PROPERTY( Category = "Joint", Min = 0.0, Tooltip = "Cone: swing half angle around the third axis" )
+        PROPERTY( Category = "Joint", Min = 0.0, Tooltip = "Cone: swing half angle around the third axis", Meta = "Shape=None" )
         Radians _swingLimitPlane{ Radians::fromRadians( 0.5f ) };
-        PROPERTY( Category = "Joint", Units = "m", Tooltip = "Pulley: wheel point of load A, in this component's space (scale ignored)" )
+        PROPERTY( Category = "Joint", Units = "m", Tooltip = "Pulley: wheel point of load A, in this component's space (scale ignored)", Meta = "Shape=Point" )
         float3 _pulleyPointA{ -1.0f, 0.0f, 0.0f };
-        PROPERTY( Category = "Joint", Units = "m", Tooltip = "Pulley: wheel point of load B, in this component's space (scale ignored)" )
+        PROPERTY( Category = "Joint", Units = "m", Tooltip = "Pulley: wheel point of load B, in this component's space (scale ignored)", Meta = "Shape=Point" )
         float3 _pulleyPointB{ 1.0f, 0.0f, 0.0f };
     };
 } // namespace sw

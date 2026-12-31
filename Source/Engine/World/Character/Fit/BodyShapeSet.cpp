@@ -170,7 +170,7 @@ namespace sw
 
     void BodyShapeSet::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
-        _params = reader.readProperties<BodyShapeSetParams>( root )._value; // 모르는 속성도 이 읽기가 오류로 남긴다
+        _params = reader.readProperties<BodyShapeSetParams>( root, &XMLFields::isChildReadByCaller )._value; // 모르는 속성도 이 읽기가 오류로 남긴다
         for ( const XMLNode axisNode : root.children() )
         {
             if ( axisNode.isNamed( "Unsupported" ) )
@@ -189,15 +189,6 @@ namespace sw
             const bool    bInvalidAxisRange = axis._min > 0.0f || axis._max < 0.0f || axis._min >= axis._max;
             if ( bInvalidAxisRange )
                 reader.addError( "Character.BodyAxisRangeInvalid", axisNode, "needs min <= 0 <= max with min < max" );
-            for ( const XMLNode sideNode : axisNode.children() )
-            {
-                if ( sideNode.isNamed( "Positive" ) )
-                    axis._positive = readSide( sideNode, reader );
-                else if ( sideNode.isNamed( "Negative" ) )
-                    axis._negative = readSide( sideNode, reader );
-                else
-                    reader.reportUnknownElement( sideNode );
-            }
             if ( axis._name.empty() )
                 continue;
             if ( findAxis( axis._name ) != nullptr )
@@ -214,23 +205,6 @@ namespace sw
         }
         if ( _params._footLiftAxis.empty() == false && findAxis( _params._footLiftAxis ) == nullptr )
             reader.addError( "Character.BodyFootLiftAxisUnknown", root, "footLiftAxis names unknown axis '%#'", _params._footLiftAxis.c_str() );
-    }
-
-    BodyShapeAxisSide BodyShapeSet::readSide( const XMLNode& node, CharacterDataReader& reader )
-    {
-        BodyShapeAxisSide outSide = reader.readProperties<BodyShapeAxisSide>( node )._value;
-        for ( const XMLNode boneNode : node.children() )
-        {
-            if ( boneNode.isNamed( "Bone" ) == false )
-            {
-                reader.reportUnknownElement( boneNode );
-                continue;
-            }
-            BoneProportionEntry entry = reader.readProperties<BoneProportionEntry>( boneNode )._value;
-            if ( entry._bone.empty() == false )
-                outSide._listBone.push_back( entry );
-        }
-        return outSide;
     }
 
     const BodyShapeAxis* BodyShapeSet::findAxis( const hashed_string& name ) const

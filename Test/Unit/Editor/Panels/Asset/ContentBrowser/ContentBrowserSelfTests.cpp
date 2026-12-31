@@ -34,8 +34,7 @@ namespace sw::editor
          * @brief 콘텐츠 브라우저의 결함 재현 테스트입니다.
          * @details 테스트가 디스크에 만드는 테스트 폴더는 끝나는 단계에서 지운다. 실패로 일찍 끝나도 같은 정리 단계를 거친다.
          */
-        constexpr const utf8* kContentBrowserPanelID    = ContentBrowserPanel::kPanelID;
-        constexpr const utf8* kContentBrowserPanelTitle = ContentBrowserPanel::kPanelTitle;
+        constexpr const utf8* kContentBrowserPanelID = ContentBrowserPanel::kPanelID;
 
         /** @brief 콘텐츠 브라우저를 열고 그 탭이 보이게 합니다. 도킹 탭이 가려져 있으면 그리기가 실행되지 않습니다. */
         ContentBrowserPanel* findVisibleContentBrowser( test::TestStepContext& context )
@@ -44,7 +43,7 @@ namespace sw::editor
             ContentBrowserPanel* pPanel = editor::EditorSubsystem::getSubsystem<EditorPanelCollectionSubsystem>().findPanel<ContentBrowserPanel>();
             if ( context.expect( pPanel != nullptr, "no content browser panel" ) == false )
                 return nullptr;
-            ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( kContentBrowserPanelTitle ).c_str() );
+            ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( pPanel->getPanelTitle() ).c_str() );
             return pPanel;
         }
 

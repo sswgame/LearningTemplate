@@ -907,29 +907,30 @@ SW_TEST_CASE( ZoneTest, TagPostProcessFadesWithTag )
     ZoneSystem* pSystem = ZoneSystem::find( fixture._manager );
     SW_REQUIRE_TRUE( pSystem != nullptr ); // 화면 반응도 지역 프레임 시스템을 붙인다
     const GameSeconds step{ 0.1f };
+    const float32&    weight = test::ReflectedFieldRead::readReference<float32>( *pScreen, "_weight" ); // 화면 가중치(0..1)
 
     ZoneSystemTestAccess::runFramePass( *pSystem, fixture._manager, step );
-    SW_EXPECT_NEAR( 0.0f, pScreen->getWeight(), 1.0e-6f ); // 태그 없음
+    SW_EXPECT_NEAR( 0.0f, weight, 1.0e-6f ); // 태그 없음
 
     fixture._pHero->getOwnedTagCounts().updateCount( "State.Poisoned"_tag, 1 );
     ZoneSystemTestAccess::runFramePass( *pSystem, fixture._manager, step );
-    SW_EXPECT_NEAR( 0.2f, pScreen->getWeight(), 1.0e-5f ); // 0.1 / 0.5
+    SW_EXPECT_NEAR( 0.2f, weight, 1.0e-5f ); // 0.1 / 0.5
     ZoneSystemTestAccess::runFramePass( *pSystem, fixture._manager, GameSeconds{ 0.0f } );
-    SW_EXPECT_NEAR( 0.2f, pScreen->getWeight(), 1.0e-5f ); // 일시정지 — 옮기지 않는다
+    SW_EXPECT_NEAR( 0.2f, weight, 1.0e-5f ); // 일시정지 — 옮기지 않는다
     for ( int32 index = 0; index < 10; ++index )
     {
         ZoneSystemTestAccess::runFramePass( *pSystem, fixture._manager, step );
     }
-    SW_EXPECT_NEAR( 1.0f, pScreen->getWeight(), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, weight, 1.0e-6f );
 
     fixture._pHero->getOwnedTagCounts().updateCount( "State.Poisoned"_tag, -1 );
     ZoneSystemTestAccess::runFramePass( *pSystem, fixture._manager, step );
-    SW_EXPECT_NEAR( 0.9f, pScreen->getWeight(), 1.0e-5f ); // 0.1 / 1
+    SW_EXPECT_NEAR( 0.9f, weight, 1.0e-5f ); // 0.1 / 1
     for ( int32 index = 0; index < 20; ++index )
     {
         ZoneSystemTestAccess::runFramePass( *pSystem, fixture._manager, step );
     }
-    SW_EXPECT_NEAR( 0.0f, pScreen->getWeight(), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, weight, 1.0e-6f );
 
     // 피격 한 번(태그 없음) — 유지 시간(0.5 초) 동안 오르고 끝나면 내린다
     pScreen->pulse();
@@ -937,12 +938,12 @@ SW_TEST_CASE( ZoneTest, TagPostProcessFadesWithTag )
     {
         ZoneSystemTestAccess::runFramePass( *pSystem, fixture._manager, step );
     }
-    SW_EXPECT_NEAR( 1.0f, pScreen->getWeight(), 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, weight, 1.0e-5f );
     for ( int32 index = 0; index < 20; ++index )
     {
         ZoneSystemTestAccess::runFramePass( *pSystem, fixture._manager, step );
     }
-    SW_EXPECT_NEAR( 0.0f, pScreen->getWeight(), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, weight, 1.0e-6f );
 }
 
 // 인스펙터의 매개변수 덮어쓰기 · 되돌리기 — 물려받은 값을 고치면 합치기 항목이 생기고, 그 매개변수를 되돌려 항목이 비면 항목째 사라진다(빈 "바꿈" 줄을 남기지 않는다).

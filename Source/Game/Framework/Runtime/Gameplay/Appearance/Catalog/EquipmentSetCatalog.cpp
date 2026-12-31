@@ -48,7 +48,7 @@ namespace sw
             /** @brief `<Piece>` 하나를 읽어 @p inoutListPiece 에 더합니다(세트 · 체형 변형이 함께 쓴다). 한 목록의 같은 슬롯 둘은 오류로 남는다(뒤 것이 말없이 이기지 않게). */
             static void readPieceInto( const XMLNode& node, vector<EquipmentSetPieceDef>& inoutListPiece, ValidationContext& context, const XMLSourceText& source, const hashed_string& setID )
             {
-                const EquipmentSetPieceDef piece = GameDataXML::readLeafDef<EquipmentSetPieceDef>( node, source, context )._value; // 오류는 보고서에 쌓인다
+                const EquipmentSetPieceDef piece = GameDataXML::readDef<EquipmentSetPieceDef>( node, source, context )._value; // 오류는 보고서에 쌓인다
                 if ( piece._slot.empty() || piece._listItem.empty() )
                 {
                     context.addError( "Appearance.SetPieceShape", "%#: set '%#' <Piece> needs a slot and items", source._path, setID.c_str() );
@@ -65,7 +65,7 @@ namespace sw
             /** @brief `<Bonus>` 하나를 읽어 @p inoutListBonus 에 더합니다(세트 · 태그 수 효과가 함께 쓴다). @p pOwner 는 오류 글에 적는 주인(세트 id · 태그)입니다. */
             static void readBonusInto( const XMLNode& node, vector<EquipmentSetBonusDef>& inoutListBonus, ValidationContext& context, const XMLSourceText& source, const utf8* pOwner )
             {
-                EquipmentSetBonusDef bonus = GameDataXML::readLeafDef<EquipmentSetBonusDef>( node, source, context )._value;
+                EquipmentSetBonusDef bonus = GameDataXML::readDef<EquipmentSetBonusDef>( node, source, context )._value;
                 if ( bonus._listEffect.empty() )
                     context.addError( "Appearance.SetBonusShape", "%#: '%#' <Bonus> needs effects", source._path, pOwner );
                 inoutListBonus.push_back( std::move( bonus ) );
@@ -126,7 +126,7 @@ namespace sw
                 }
                 bool readVariant( const XMLNode& node, ValidationContext& context )
                 {
-                    EquipmentSetVariantDef variant = GameDataXML::readDef<EquipmentSetVariantDef>( node, _source, context )._value;
+                    EquipmentSetVariantDef variant = GameDataXML::readDef<EquipmentSetVariantDef>( node, _source, context, &XMLFields::isChildReadByCaller )._value;
                     if ( variant._bodyType.empty() )
                         context.addError( "Appearance.SetVariantNoBodyType", "%#: set '%#' <Variant> without a bodyType", _source._path, _set._id.c_str() );
                     else if ( VectorUtil::containsBy<&EquipmentSetVariantDef::_bodyType>( _set._listVariant, variant._bodyType ) )
@@ -168,7 +168,7 @@ namespace sw
                 bool readTagSet( const XMLNode& node, ValidationContext& context )
                 {
                     const XMLSourceText& source = _entry._source;
-                    EquipmentTagSetDef   tagSet = GameDataXML::readDef<EquipmentTagSetDef>( node, source, context )._value;
+                    EquipmentTagSetDef   tagSet = GameDataXML::readDef<EquipmentTagSetDef>( node, source, context, &XMLFields::isChildReadByCaller )._value;
                     if ( tagSet._tag.empty() )
                         return true; // 빠졌거나 선언되지 않은 태그는 위 읽기가 보고서에 남겼다
                     using Element                          = XMLCatalogElement<TagSetReader>;
@@ -197,7 +197,7 @@ namespace sw
             static bool readEntry( XMLCatalogEntryReader<EquipmentSetDef>& reader, const XMLNode& node, ValidationContext& context )
             {
                 const XMLSourceText& source = reader._source;
-                EquipmentSetDef      def    = GameDataXML::readDef<EquipmentSetDef>( node, source, context )._value;
+                EquipmentSetDef      def    = GameDataXML::readDef<EquipmentSetDef>( node, source, context, &XMLFields::isChildReadByCaller )._value;
                 if ( def._id.empty() )
                     return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
                 // 완성 외형은 하나다. 두 번 적으면 표가 알린다(뒤의 것이 앞의 슬롯 목록에 섞이지 않게).

@@ -280,35 +280,23 @@ namespace sw
         return result;
     }
 
-    const NeedActionDef* NeedSet::findBestAction( const NeedCatalog& catalog ) const
+    float32 NeedSet::computeActionScore( const NeedCatalog& catalog, const NeedActionDef& action ) const
     {
-        const NeedActionDef* pBest     = nullptr;
-        float32              bestScore = 0.0f;
-        for ( const NeedActionDef& action : catalog.getActions() )
+        for ( const NeedActionDef& other : catalog.getActions() )
         {
-            bool bSpoiledOnly = false;
-            for ( const NeedActionDef& other : catalog.getActions() )
-            {
-                bSpoiledOnly = bSpoiledOnly || other._spoiled == action._id;
-            }
-            if ( bSpoiledOnly )
-                continue;
-            float32 score = 0.0f;
-            for ( const NeedChangeDef& entry : action._listChange )
-            {
-                const float32 max = getMax( catalog, entry._need );
-                if ( max <= 0.0f )
-                    continue;
-                const float32 missing = max - getValue( entry._need );
-                const float32 applied = MathUtil::min( entry._amount, missing );
-                score += applied / max * ( 1.0f - getRatio( catalog, entry._need ) );
-            }
-            if ( score > bestScore )
-            {
-                bestScore = score;
-                pBest     = &action;
-            }
+            if ( other._spoiled == action._id )
+                return 0.0f;
         }
-        return pBest;
+        float32 score = 0.0f;
+        for ( const NeedChangeDef& entry : action._listChange )
+        {
+            const float32 max = getMax( catalog, entry._need );
+            if ( max <= 0.0f )
+                continue;
+            const float32 missing = max - getValue( entry._need );
+            const float32 applied = MathUtil::min( entry._amount, missing );
+            score += applied / max * ( 1.0f - getRatio( catalog, entry._need ) );
+        }
+        return score;
     }
 } // namespace sw

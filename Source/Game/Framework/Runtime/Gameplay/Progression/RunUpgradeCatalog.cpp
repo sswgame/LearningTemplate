@@ -126,13 +126,6 @@ namespace sw
                 context.addError( "RunUpgradeCatalog.TagUnknown", "<Upgrade id=\"%#\"> 의 태그 '%#' 에 <TagSet> 이 없습니다", def._id.c_str(), tag.c_str() );
                 bValid = false;
             }
-            // 덧수는 태그마다 한 줄이다 — 둘이면 `countTag` 가 앞의 것만 센다.
-            const SkillRank* const pRepeated = VectorUtil::findDuplicateBy<&SkillRank::_id>( def._listTagBonus );
-            if ( pRepeated != nullptr )
-            {
-                context.addError( "RunUpgradeCatalog.TagBonusRepeated", "<Upgrade id=\"%#\"> 의 <TagBonus> 에 태그 '%#' 이 둘 있습니다", def._id.c_str(), pRepeated->_id.c_str() );
-                bValid = false;
-            }
         }
         for ( const RunTagSetDef& tagSet : _listTagSet )
         {

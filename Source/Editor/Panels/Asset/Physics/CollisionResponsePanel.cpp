@@ -42,8 +42,6 @@ namespace sw::editor
 
         CollisionResponsePanel();
 
-        const utf8* getPanelTitle() const override { return "Collision Responses"; }
-
     protected:
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
@@ -61,7 +59,7 @@ namespace sw::editor
         [[maybe_unused]] uint8             _reserved       : 7;
     };
 
-    SW_EDITOR_PANEL( CollisionResponsePanel, CollisionResponsePanel::kPanelID, EditorPanelCategory::Tool, CollisionResponse );
+    SW_EDITOR_PANEL( CollisionResponsePanel, "Collision Responses", "Edits which collision channels block, overlap or ignore each other", EditorPanelCategory::Physics, 270, SW_EDITOR_ICON_NAME( "Collider" ) );
 
     CollisionResponsePanel::CollisionResponsePanel()
         : EditorModelDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }

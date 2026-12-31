@@ -1,6 +1,6 @@
 /**
  * @file EditorShortcutMap.h
- * @brief 에디터 단축키의 Model — 에디터 입력 맵(`editor.input.xml`)의 소유 · 다시 만들기 · 포커스 레이어 · 갱신 · 발화 판정 · 사용자 재배치입니다. ImGui 를 모릅니다.
+ * @brief 에디터 단축키의 Model — 에디터 입력 맵의 소유 · 명령 등록 줄과 코드 액션에서 다시 만들기 · 포커스 레이어 · 갱신 · 발화 판정 · 사용자 재배치입니다. ImGui 를 모릅니다.
  *        에디터 창의 키를 엔진 입력에 넘기며 누른 키를 기억하는 `HeldKeyForwarder` 도 여기 둔다(ImGui 키 읽기 `ImGuiKeyForward` 는 Backend 쪽).
  * @details 어댑터(`EditorInputActionSubsystem` — ImGui 키 넘기기 · 키보드 주인 · 글 입력 중 막기 · 메뉴 명령 줄)가 이것을 값으로 들고 UI 프레임 첫머리에 부른다.
  *          언리얼 `FInputBindingManager`(바인딩 · 사용자 재배치)와 `FUICommandList`(발화 → 명령)의 선이다. 단위 테스트는 지역 입력 매니저로 부른다.
@@ -62,54 +62,62 @@ namespace sw::editor
     };
 
     struct EditorCommandDesc;
+    struct EditorKeyScope;
+    enum class EditorKeyScopeType : uint8;
 
     /**
      * @class EditorShortcutMap
      * @brief 에디터 입력 맵과 그 판정입니다. 파일 머리말 참고.
-     * @details 레이어 규칙: `Editor.Global` 은 늘 켜져 있고, `Editor.Panel.<패널 id>` 는 그 패널 창이 포커스일 때만 켜진다(`setFocusedPanel`).
-     *          같은 누름으로 포커스 패널 레이어의 액션과 전역 액션이 함께 발화하면 패널 쪽만 실행한다(`collectTriggeredCommands`).
+     * @details 기본 키는 명령의 등록 줄(`EditorCommandInfo::withKey`)과 코드 액션의 열거자(`EditorInputActionInfo`)에 있고 맵은 그 둘에서 짓는다 — 데이터 파일이 없어 어긋날 짝이 없다.
+     *          레이어는 키 범위(`EditorKeyScope`)마다 하나다: 전역은 늘 켜져 있고, 패널 범위는 그 패널 창이 포커스일 때만(`setFocusedPanel`), 모드 범위는 씬 뷰가 포커스이고 그 모드가 활성일 때만(`setToolMode`) 켜진다.
+     *          같은 누름으로 여러 범위의 액션이 함께 발화하면 가장 좁은 범위(모드 → 포커스 패널 → 전역)만 실행한다(`collectTriggeredCommands`).
      */
     REFLECT( DevReflect )
     class SW_EDITOR_API EditorShortcutMap
     {
     public:
         REFLECT_BODY( DevReflect );
-        /** @brief 늘 켜진 전역 레이어 이름입니다. */
-        static constexpr const utf8* kGlobalLayer = "Editor.Global";
-        /** @brief 패널 레이어 이름의 앞부분입니다. 레이어 이름은 이 뒤에 패널 id(`EditorPanelCollectionSubsystem::Entry::_id`)를 붙인 것입니다. */
-        static constexpr const utf8* kPanelLayerPrefix = "Editor.Panel.";
         /** @brief 사용자 재배치 파일 이름입니다(에디터 상태 폴더 — `State/Editor`). 형식은 디버그 키 · 게임 재배치와 같은 `<UserBindings>` 다(`InputRemapSerializer`). */
         static constexpr const utf8* kUserBindingsFileName = "editorbindings.xml";
 
         EditorShortcutMap();
 
-        /** @brief 맵을 @p input 에 붙이고 기본 맵 · 사용자 재배치를 읽습니다. 못 읽으면 끊고 false 입니다(단축키 없는 에디터로 서지 않는다). */
-        [[nodiscard]] bool connect( InputSubsystem& input );
+        /** @brief 맵을 @p input 에 붙입니다. 액션은 명령을 등록한 뒤 `rebuild` 가 채운다. */
+        void connect( InputSubsystem& input );
         /** @brief 맵을 입력 매니저에서 끊습니다(끊긴 맵의 `update` 는 아무것도 하지 않는다). */
         void disconnect();
+        /**
+         * @brief 명령 @p listCommand 와 코드 액션의 기본 키로 맵을 다시 짓고 사용자 재배치를 입힙니다. 명령 등록부가 바뀔 때마다 부릅니다(`EditorCommandGUI::registerDefaults`).
+         * @details 같은 범위 안에서 기본 키가 겹치면 오류를 남긴다(한 번 눌러 두 일이 돈다 — 단위 테스트가 먼저 잡는다).
+         */
+        void rebuild( const vector<EditorCommandDesc>& listCommand );
+        /**
+         * @brief 명령 @p listCommand 와 코드 액션의 기본 키만 든 정의를 만듭니다(사용자 재배치 없음).
+         * @details 기본 키가 없어도 키를 지정할 수 있는 명령(`EditorCommandDesc::canHaveShortcut`)은 빈 키 자리(`Key::Unknown`) 하나를 받는다 — 단축키 창이 그 자리에 키를 넣는다. 빈 자리는 눌리지 않는다.
+         */
+        [[nodiscard]] static InputMapDef makeDefaultMapDef( const vector<EditorCommandDesc>& listCommand );
         /** @brief 포커스 패널 @p panelID(비면 없음)의 레이어만 켭니다. 그 패널에 레이어가 없으면 패널 레이어를 모두 끈다. 바뀌었을 때만 레이어를 건드립니다. */
         void setFocusedPanel( string_view panelID );
+        /** @brief 씬 뷰의 활성 모드를 @p modeID 로 알립니다. 씬 뷰가 포커스인 동안 그 모드의 레이어만 켭니다(그 모드에 키가 없으면 모드 레이어를 모두 끈다). 바뀌었을 때만 레이어를 건드립니다. */
+        void setToolMode( string_view modeID );
+        /** @brief 마지막으로 포커스를 받은, 제 키가 있는 패널의 레이어 이름입니다(없으면 빈 이름). 단축키 창이 포커스를 가져간 뒤에도 방금 쓰던 창의 키를 맨 위에 보이는 데 쓴다. */
+        const hashed_string& getRecentPanelLayer() const { return _recentPanelLayer; }
         /** @brief 맵을 한 프레임 갱신합니다(입력 매니저의 `beginFrame` 뒤). */
         void update( float32 deltaSeconds );
+        /** @brief 지금 켠 모드 레이어의 이름입니다(씬 뷰가 포커스가 아니거나 그 모드에 키가 없으면 빈 이름). */
+        const hashed_string& getToolModeLayer() const { return _toolModeLayer; }
         /**
-         * @brief 이번 프레임에 발화한 액션의 명령 id 를 @p outListCommandID 에 담습니다. 포커스 패널 레이어의 명령이 있으면 그것만 담는다(포커스 창 → 전역).
-         * @details 한 액션이 여러 패널 레이어에 바인딩을 가질 수 있다(Delete 가 계층 창 · 씬 뷰에 각자) — 포커스 레이어의 바인딩이 하나라도 있으면 패널 쪽이다.
+         * @brief 이번 프레임에 발화한 액션의 명령 id 를 @p outListCommandID 에 담습니다. 가장 좁은 범위의 명령만 담는다(활성 모드 → 포커스 창 → 전역).
+         * @details 한 액션이 여러 레이어에 바인딩을 가질 수 있다(Delete 가 계층 창 · 씬 뷰에 각자) — 켜진 레이어의 바인딩 가운데 가장 좁은 것이 그 명령의 범위다.
          */
         void collectTriggeredCommands( const vector<EditorCommandDesc>& listCommand, vector<string>& outListCommandID ) const;
-
-        /**
-         * @brief 단축키 데이터와 코드를 맞춰 봅니다. 입력 맵 액션 가운데 명령의 액션도 코드 액션(`editorinput::kArrActionName`)도 아닌 것을 @p outListUnknown 에,
-         *        코드 액션 가운데 입력 맵에 없는 것을 @p outListMissing 에 담습니다(둘 다 비우고 채운다). 오타 · 지운 명령의 남은 줄은 조용히 없는 단축키가 된다.
-         */
-        static void collectActionMismatches( const vector<hashed_string>& listMapAction, const vector<EditorCommandDesc>& listCommand, vector<string>& outListUnknown,
-                                             vector<string>& outListMissing );
 
         /** @brief 액션이 이번 프레임에 발화했으면 true 입니다(막기는 어댑터가 본다). */
         bool wasActionTriggered( EditorInputAction action ) const;
         /** @brief 액션이 눌려 있으면 true 입니다. */
         bool isActionDown( EditorInputAction action ) const;
-        /** @brief 몸짓 동안만 켜는 모드 레이어를 켜고 끕니다(뷰포트 비행). 맵에 없는 레이어면 부른 쪽의 잘못이라 멈춥니다. */
-        void setModeLayerEnabled( string_view layer, bool bEnabled );
+        /** @brief 몸짓 동안만 켜는 범위를 켜고 끕니다(뷰포트 비행). 그 범위를 쓰는 액션이 하나도 없으면 부른 쪽의 잘못이라 멈춥니다. */
+        void setScopeEnabled( const EditorKeyScope& scope, bool bEnabled );
 
         /** @brief 에디터 입력 맵입니다(값으로 소유 — 늘 있다). */
         InputMap& getInputMap() { return _map; }
@@ -119,9 +127,11 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief 액션의 키보드 바인딩을 메뉴 글자(`Ctrl+Shift+P / Ctrl+Space`)로 만듭니다. 액션이 없거나 빈 이름이면 빈 글입니다. */
         void formatShortcutLabel( string_view action, string& outLabel ) const;
-        /** @brief 액션의 첫 키보드 바인딩을 @p key + @p modifierMask 로 바꿉니다. 같은 레이어의 다른 액션과 겹치면 바꾸지 않고 그 이름을 @p outConflictAction 에 담고 false 입니다. */
+        /** @brief 액션의 첫 키보드 바인딩(빈 키 자리도 된다)을 @p key + @p modifierMask 로 바꿉니다. 같은 레이어의 다른 액션과 겹치면 바꾸지 않고 그 이름을 @p outConflictAction 에 담고 false 입니다. */
         [[nodiscard]] bool rebindShortcut( string_view action, Key key, ModifierKey modifierMask, hashed_string& outConflictAction );
-        /** @brief @p action 을 @p key + @p modifierMask 로 바꾸고, 겹치던 @p otherAction 에는 @p action 의 옛 조합을 줍니다(바꾸기). 저장합니다. */
+        /** @brief 액션에 지금 키가 하나라도 있으면 true 입니다. 없으면(빈 키 자리) 겹친 상대에게 줄 조합이 없어 `swapShortcut` 을 쓸 수 없다. */
+        bool hasShortcut( string_view action ) const;
+        /** @brief @p action 을 @p key + @p modifierMask 로 바꾸고, 겹치던 @p otherAction 에는 @p action 의 옛 조합을 줍니다(바꾸기). 저장합니다. @p action 에 지금 키가 없으면 false 입니다. */
         [[nodiscard]] bool swapShortcut( string_view action, string_view otherAction, Key key, ModifierKey modifierMask );
         /** @brief 액션의 바인딩을 기본으로 되돌리고 저장합니다. */
         void resetShortcut( string_view action );
@@ -133,10 +143,7 @@ namespace sw::editor
         uint32 countModifiedShortcuts() const;
 
         /** @brief @p action 의 데이터 이름입니다. */
-        static constexpr const utf8* getActionName( EditorInputAction action )
-        {
-            return editorinput::kArrActionName[static_cast<uint32>( action )];
-        }
+        static const utf8* getActionName( EditorInputAction action );
 
         /** @brief 북마크 칸 @p slot(0 부터)으로 가는 액션입니다. */
         static constexpr EditorInputAction getViewportBookmarkAction( uint32 slot )
@@ -151,18 +158,25 @@ namespace sw::editor
         }
 
     private:
-        /** @brief 기본 맵을 다시 읽고, 같은 레이어 겹침을 검사하고, 사용자 재배치를 입힙니다. 실패하면 false 입니다. */
-        [[nodiscard]] bool rebuildMap();
         /** @brief 액션의 첫 키보드 바인딩 번호를 찾습니다. 없으면 false 입니다. */
         [[nodiscard]] bool tryGetKeyboardBinding( const hashed_string& action, uint32& outBindIndex ) const;
         /** @brief 사용자 재배치 파일을 씁니다. 실패는 경고로 남깁니다. */
         void saveUserBindings() const;
+        /** @brief 범위 종류 @p type 의 레이어를 이름 @p name 의 것으로 바꿔 켭니다. 이름이 비었거나 그런 레이어가 없으면 끄기만 합니다. @p inoutLayer 는 지금 켠 레이어다. */
+        void switchLayer( EditorKeyScopeType type, string_view name, hashed_string& inoutLayer );
+        /** @brief 모드 레이어를 포커스 패널 · 활성 모드에 맞춥니다. */
+        void syncToolModeLayer();
+        /** @brief 액션 @p action 이 가진 켜진 레이어 가운데 가장 좁은 범위의 순위입니다(모드 2 · 포커스 패널 1 · 그 밖 0). */
+        uint32 findScopeRank( const hashed_string& action ) const;
 
     private:
         InputMap _map;
         PROPERTY( NoSave )
         hashed_string _focusedPanelLayer;                        ///< 지금 켠 패널 레이어(없으면 빈 이름)
-        string        _focusedPanelID;                           ///< `_focusedPanelLayer` 를 정할 때의 패널 id. 같은 id 가 다시 오면 레이어를 다시 찾지 않는다(레이어 표는 `rebuildMap` 만 바꾼다)
+        hashed_string _recentPanelLayer;                         ///< 마지막으로 켰던 패널 레이어(포커스가 떠나도 남는다)
+        hashed_string _toolModeLayer;                            ///< 지금 켠 모드 레이어(없으면 빈 이름)
+        string        _focusedPanelID;                           ///<`_focusedPanelLayer` 를 정할 때의 패널 id. 같은 id 가 다시 오면 레이어를 다시 찾지 않는다(레이어 표는 `rebuild` 만 바꾼다)
+        string        _toolModeID;                               ///< 씬 뷰의 활성 모드 id. 씬 뷰가 포커스를 잃어도 남는다
         hashed_string _arrActionName[editorinput::kActionCount]; ///< 코드 액션 이름(열거자 차례). 만들 때 한 번 intern 한다 — 이름 풀이 선 뒤라 정적 상수로 둘 수 없다
     };
 

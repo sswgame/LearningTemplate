@@ -19,12 +19,12 @@ namespace sw
 {
     AssetStreamingQueueSubsystem::AssetStreamingQueueSubsystem()
         : _mutex{}
+        , _completedMutex{}
         , _mapPath{}
         , _mapActivePath{}
         , _requestIDAllocator{}
         , _lastGeneration{ 0 }
         , _listDetachedIO{}
-        , _completedMutex{}
         , _listCompleted{}
     {
     }

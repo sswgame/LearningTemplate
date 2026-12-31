@@ -52,11 +52,11 @@ namespace sw
         struct BoundProperty;
 
         CheckedDelegate _onCheckedChanged;
-        PROPERTY( DisplayName = "Box Color" )
+        PROPERTY( Color, DisplayName = "Box Color" )
         float4 _boxColor;
-        PROPERTY( DisplayName = "Box Border Color" )
+        PROPERTY( Color, DisplayName = "Box Border Color" )
         float4 _boxBorderColor;
-        PROPERTY( DisplayName = "Mark Color" )
+        PROPERTY( Color, DisplayName = "Mark Color" )
         float4 _markColor;
         PROPERTY( DisplayName = "Checked" )
         uint8 _bChecked : 1;

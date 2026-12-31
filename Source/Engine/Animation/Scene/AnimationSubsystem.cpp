@@ -30,6 +30,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
+#include "Engine/World/Significance/Component/SignificanceComponent.h"
 
 #include <algorithm>
 #include <functional>
@@ -70,6 +71,7 @@ namespace sw
 
                 SkeletalMeshComponent* const* _ppSkeletalMesh{ nullptr };
                 uint8*                        _pActive{ nullptr };
+                atomic<uint8>*                _pAnyBits{ nullptr }; ///< 유닛들의 비트를 모두 합친 것(청크마다 한 번 더한다) — 준비할 유닛 · 군중 유닛이 하나라도 있는지
                 const SceneTimeClocks*        _pClocks{ nullptr };
                 float32                       _deltaSeconds{ 0.0f }; ///< 세계 시계의 델타. 유닛마다 주인 시계의 몫을 곱한다
                 uint64                        _frameIndex{ 0 };
@@ -77,22 +79,35 @@ namespace sw
 
                 void runRange( uint32 start, uint32 end ) const
                 {
+                    // 시계의 값은 걸음 동안 그대로이고 이웃 유닛은 거의 같은 시계다 — 시계가 바뀔 때만 묻는다(유닛마다 물으면 워커들이 시계 표 하나를 함께 두드린다).
+                    optional<uint16> readClock;
+                    bool             bSteppedOut = false;
+                    uint64           extra       = 0;
+                    float32          seconds     = 0.0f;
+                    uint8            anyBits     = 0;
                     for ( uint32 index = start; index < end; ++index )
                     {
                         SkeletalMeshComponent* pSkeletalMesh = _ppSkeletalMesh[index];
                         const uint16           clock         = pSkeletalMesh->getOwner().getTimeClock();
-                        _pActive[index]                      = 0;
-                        if ( _pClocks->isSteppedOut( clock ) )
+                        if ( readClock.has_value() == false || *readClock != clock )
+                        {
+                            readClock   = clock;
+                            bSteppedOut = _pClocks->isSteppedOut( clock );
+                            extra       = _pClocks->getExtraStepCount( clock );
+                            seconds     = _pClocks->computeStepDelta( clock, GameSeconds{ _deltaSeconds } ).count();
+                        }
+                        _pActive[index] = 0;
+                        if ( bSteppedOut )
                             continue;
                         // 프레임 번호는 그 유닛의 시계가 든 걸음만 센다 — 끊기면 포즈 이력을 버리고, 갱신 주기의 차례가 걸음마다 같다.
-                        const uint64  extra   = _pClocks->getExtraStepCount( clock );
-                        const uint64  skipped = _pClocks->getExtraStepTotal() - extra;
-                        const float32 seconds = _pClocks->computeStepDelta( clock, GameSeconds{ _deltaSeconds } ).count();
+                        const uint64 skipped = _pClocks->getExtraStepTotal() - extra;
                         if ( pSkeletalMesh->beginAnimationFrame( seconds, _frameIndex - skipped, _updateFrame + extra ) == false )
                             continue;
                         const bool bCrowdInUse = pSkeletalMesh->shouldShareCrowdPose() || pSkeletalMesh->getCrowdMode() != AnimationCrowdMode::Own;
                         _pActive[index]        = static_cast<uint8>( kActive | ( pSkeletalMesh->isPrepareNeeded() ? kPrepareNeeded : 0u ) | ( bCrowdInUse ? kCrowdInUse : 0u ) );
+                        anyBits                = static_cast<uint8>( anyBits | _pActive[index] );
                     }
+                    _pAnyBits->fetch_or( anyBits, std::memory_order_relaxed );
                 }
             };
 
@@ -133,29 +148,34 @@ namespace sw
             {
                 IAnimationLODClient* const*                       _ppClient{ nullptr };
                 const LODViewSet*                                 _pViews{ nullptr };
+                const LODViewSet*                                 _pGameViews{ nullptr }; ///< 호스트가 정하는 뷰를 뺀 것 — 판정 유닛이 본다
                 const AnimationLODSettings*                       _pSettings{ nullptr };
                 AnimationLODState*                                _pState{ nullptr };
                 float3                                            _shadowSweep{}; ///< 그림자를 드리우는 방향광이 가는 벡터(길이 = 그림자 거리). 0 이면 방향광 그림자가 없다
                 uint32                                            _shadowLightCount{ 0 };
-                const AnimationSubsystem::LODBudget::ShadowLight* _pShadowLight{ nullptr }; ///< 그림자 점광 · 스포트
+                const AnimationSubsystem::LODBudget::ShadowLight* _pShadowLight{ nullptr };   ///< 그림자 점광 · 스포트
+                bool                                              _bAnySignificance{ false }; ///< 씬에 중요도 컴포넌트가 있다. 없으면 유닛마다 컴포넌트 목록을 훑지 않는다
 
-                /** @brief 화면 밖 유닛의 그림자가 어느 빛으로든 화면에 닿으면 그 유닛의 화면 크기, 아니면 0 입니다. */
-                float32 computeShadowScreenSize( const float3& center, float32 radius ) const
+                /** @brief 화면 밖 유닛의 그림자가 어느 빛으로든 화면에 닿으면 그 유닛의 화면 크기, 아니면 0 입니다. @p bGameViewsOnly 면 판정 유닛이 보는 뷰(`_pGameViews`)만 봅니다. */
+                float32 computeShadowScreenSize( const float3& center, float32 radius, bool bGameViewsOnly ) const
                 {
-                    float32 screenSize = 0.0f;
+                    const LODViewSet& views      = bGameViewsOnly ? *_pGameViews : *_pViews;
+                    float32           screenSize = 0.0f;
                     if ( _shadowSweep.getLengthSquared() > 0.0f )
-                        screenSize = _pViews->computeShadowScreenSize( center, radius, center + _shadowSweep, radius );
+                        screenSize = views.computeShadowScreenSize( center, radius, center + _shadowSweep, radius );
                     for ( uint32 lightIndex = 0; lightIndex < _shadowLightCount && screenSize <= 0.0f; ++lightIndex )
                     {
-                        const AnimationSubsystem::LODBudget::ShadowLight& light    = _pShadowLight[lightIndex];
-                        const float3                                      toCaster = center - light._position;
-                        const float32                                     distance = toCaster.getLength();
+                        const AnimationSubsystem::LODBudget::ShadowLight& light = _pShadowLight[lightIndex];
+                        if ( bGameViewsOnly && light._bInGameView == false )
+                            continue;
+                        const float3  toCaster = center - light._position;
+                        const float32 distance = toCaster.getLength();
                         if ( distance >= light._radius + radius )
                             continue;
                         if ( distance <= radius )
                         {
                             // 빛이 유닛 안이면 빛이 닿는 어디든 그림자가 진다
-                            screenSize = _pViews->computeShadowScreenSize( center, radius, light._position, light._radius );
+                            screenSize = views.computeShadowScreenSize( center, radius, light._position, light._radius );
                             continue;
                         }
                         const float32 offAxis = MathUtil::acos( toCaster.dot( light._direction ) / distance );
@@ -163,7 +183,7 @@ namespace sw
                             continue;
                         // 그림자는 빛 반대쪽으로 빛의 반지름까지 뻗고, 거리에 비례해 넓어진다
                         const float3 shadowEnd = light._position + toCaster * ( light._radius / distance );
-                        screenSize             = _pViews->computeShadowScreenSize( center, radius, shadowEnd, radius * light._radius / distance );
+                        screenSize             = views.computeShadowScreenSize( center, radius, shadowEnd, radius * light._radius / distance );
                     }
                     return screenSize;
                 }
@@ -185,17 +205,20 @@ namespace sw
                         }
                         else if ( pClient->tryGetAnimationLODBounds( center, radius ) )
                         {
-                            screenSize = _pViews->computeScreenSize( center, radius );
+                            // 판정 유닛은 게임 걸음이 정하는 뷰만 본다 — CCTV 가 그리는 프레임(실제 시간)에 주기가 따라가면 히트박스가 실행마다 갈린다.
+                            const bool bGameViewsOnly = pClient->shouldUpdateBonesWhenNotRendered();
+                            screenSize                = ( bGameViewsOnly ? *_pGameViews : *_pViews ).computeScreenSize( center, radius );
                             // 화면 밖이어도 그림자가 화면에 드리우면 보이는 것이다 — 아니면 `AlwaysTickPose` 유닛의 그림자가 멈춘 포즈로 남는다.
                             if ( screenSize <= 0.0f && pClient->isShadowCaster() )
-                                screenSize = computeShadowScreenSize( center, radius );
+                                screenSize = computeShadowScreenSize( center, radius, bGameViewsOnly );
                             bVisible = screenSize > 0.0f;
                         }
                         AnimationLODState& state = _pState[clientIndex];
                         state                    = AnimationLODState::makeState( *_pSettings, screenSize, bVisible, pClient->findBoneLOD() );
                         // 중요도 단계(게임 입력으로 정한다)가 더 긴 주기를 고르면 따른다. 건너뛴 프레임은 보간한다. 등급 · 노드 LOD 는 화면 크기의 것 그대로다.
-                        const uint32 significancePeriod = pClient->getSignificanceFramePeriod();
-                        if ( state._bVisible == SW_TRUE && significancePeriod > state._updateRateDivisor )
+                        const bool   bAsksSignificance  = _bAnySignificance && state._bVisible == SW_TRUE;
+                        const uint32 significancePeriod = bAsksSignificance ? pClient->getSignificanceFramePeriod() : 1u;
+                        if ( significancePeriod > state._updateRateDivisor )
                         {
                             state._updateRateDivisor = significancePeriod;
                             state._bInterpolate      = SW_TRUE;
@@ -494,11 +517,50 @@ namespace sw
 #endif
     }
 
+    void AnimationSubsystem::ComponentPartition::assignSelected( const ComponentPartition& source, const vector<uint8>& listSelected )
+    {
+        SW_ASSERT( &source != this && listSelected.size() == source._listSkeletalMesh.size() );
+        const uint32 sourceComponentCount = source.getComponentCount();
+        if ( sourceComponentCount == 0 )
+        {
+            clear();
+            return;
+        }
+        _maxComponentSize = 0;
+        _listSkeletalMesh.resize( source._listSkeletalMesh.size() );
+        _listStart.resize( source._listStart.size() );
+        SkeletalMeshComponent* const* const ppSource       = source._listSkeletalMesh.data();
+        const uint32* const                 pSourceStart   = source._listStart.data();
+        const uint8* const                  pSelected      = listSelected.data();
+        SkeletalMeshComponent** const       ppMesh         = _listSkeletalMesh.data();
+        uint32* const                       pStart         = _listStart.data();
+        uint32                              meshCount      = 0;
+        uint32                              componentCount = 0;
+        for ( uint32 componentIndex = 0; componentIndex < sourceComponentCount; ++componentIndex )
+        {
+            const uint32 componentStart = meshCount;
+            for ( uint32 slot = pSourceStart[componentIndex]; slot < pSourceStart[componentIndex + 1]; ++slot )
+            {
+                // 늘 적고 고른 때만 나아간다 — 일하는 유닛과 쉬는 유닛이 섞여도 분기 예측이 빗나가지 않는다. 쓰는 칸은 읽는 칸을 앞지르지 않는다.
+                ppMesh[meshCount] = ppSource[slot];
+                meshCount += pSelected[slot] != 0 ? 1u : 0u;
+            }
+            if ( meshCount == componentStart )
+                continue;
+            pStart[componentCount++] = componentStart;
+            _maxComponentSize        = MathUtil::max( _maxComponentSize, meshCount - componentStart );
+        }
+        pStart[componentCount] = meshCount;
+        _listSkeletalMesh.resize( meshCount );
+        _listStart.resize( componentCount > 0 ? componentCount + 1 : 0u ); // 성분이 없으면 비어 있다
+    }
+
     AnimationSubsystem::LODBudget::LODBudget()
         : _lodClientList{}
         , _listScratchState{}
         , _listScratchBudgetItem{}
         , _listScratchShadowLight{}
+        , _scratchGameViews{}
         , _expectedEvaluationMicroseconds{ 0.0f }
         , _bApplied{ SW_FALSE }
     {
@@ -527,7 +589,8 @@ namespace sw
             // 그림자는 빛이 닿는 구 안에만 진다 — 그 구가 어느 뷰에도 없는 빛은 보지 않는다
             if ( views.computeScreenSize( position, radius ) <= 0.0f )
                 return;
-            _listScratchShadowLight.push_back( ShadowLight{ position, light.getLightDirection(), radius, coneHalfAngle } );
+            const bool bInGameView = _scratchGameViews.computeScreenSize( position, radius ) > 0.0f;
+            _listScratchShadowLight.push_back( ShadowLight{ position, light.getLightDirection(), radius, coneHalfAngle, bInGameView } );
         };
         for ( const LightComponent* pLight : manager.getComponentRegistry().getAll<LightComponent>( shaderslot::kLightTypePoint ) )
         {
@@ -576,11 +639,17 @@ namespace sw
         const vector<IAnimationLODClient*>& listLODClient = _lodClientList.getItems();
         const size_t                        clientCount   = listLODClient.size();
         _listScratchState.resize( clientCount );
+        _scratchGameViews = views;
+        VectorUtil::removeIf( _scratchGameViews._listView, []( const LODView& view )
+        { return view._bHostDriven != SW_FALSE; } );
         AnimationSubsystemInternal::LODEvaluateJob job{};
-        job._ppClient  = listLODClient.data();
-        job._pViews    = &views;
-        job._pSettings = &settings;
-        job._pState    = _listScratchState.data();
+        job._ppClient   = listLODClient.data();
+        job._pViews     = &views;
+        job._pGameViews = &_scratchGameViews;
+        job._pSettings  = &settings;
+        job._pState     = _listScratchState.data();
+        // 중요도를 매기는 씬은 드물다. 유닛마다 "없다" 를 알아내는 값(컴포넌트 목록 훑기)을 프레임에 한 번으로 바꾼다.
+        job._bAnySignificance = manager.getComponentRegistry().getAll<SignificanceComponent>().empty() == false;
         collectShadowLights( manager, views );
         job._pShadowLight                           = _listScratchShadowLight.data();
         job._shadowLightCount                       = static_cast<uint32>( _listScratchShadowLight.size() );
@@ -1008,37 +1077,31 @@ namespace sw
     void AnimationSubsystem::collectActiveMeshes( float32 deltaSeconds )
     {
         // 성분 순서(성분 안은 위 유닛이 먼저)로 유닛마다 이번 프레임을 시작한다. 일하는 유닛만 일하는 성분 구간에 담고, 일하는 유닛이 없는 성분은 빠진다.
-        _componentActive.clear();
-        _bCrowdInUse                = SW_FALSE;
-        const uint32 componentCount = _componentAll.getComponentCount();
         SW_PROFILE_SCOPE( "GT.Animation.collect" );
         const uint32 slotCount = _componentAll.getSkeletalMeshCount();
         _listScratchActive.resize( slotCount );
+        atomic<uint8>                        anyBits{ 0 };
         AnimationSubsystemInternal::BeginJob job{};
         job._ppSkeletalMesh = _componentAll.getSkeletalMeshes().data();
         job._pActive        = _listScratchActive.data();
+        job._pAnyBits       = &anyBits;
         job._pClocks        = &_pManager->getTimeClocks();
         job._deltaSeconds   = deltaSeconds;
         job._frameIndex     = _frameIndex;
         job._updateFrame    = _updateFrame;
         EngineThreadAccess::parallelFor( slotCount, ParallelSchedule::byCost(), SW_DELEGATE_METHOD( ParallelBlockDelegate, &AnimationSubsystemInternal::BeginJob::runRange, &job ) );
         // 직렬로 남는 것은 압축(담는 차례가 곧 평가 순서다)과 준비 훅(게임 스레드 전용 — 다른 오브젝트의 변환 · 물리 질의를 읽고, 위 유닛이 먼저다)뿐이다.
-        // 유닛에 물을 것은 위 워커가 비트로 적어 두었으므로 준비할 것이 없는 유닛(외형 부품, 클립이 그대로인 애니메이터)은 건드리지 않는다.
-        for ( uint32 componentIndex = 0; componentIndex < componentCount; ++componentIndex )
+        // 유닛에 물을 것은 위 워커가 비트로 적어 두었으므로 준비할 것이 없는 유닛(외형 부품, 클립이 그대로인 애니메이터)은 건드리지 않고, 준비할 유닛이 하나도 없으면 다시 훑지도 않는다.
+        _componentActive.assignSelected( _componentAll, _listScratchActive );
+        const uint8 frameBits = anyBits.load( std::memory_order_relaxed );
+        _bCrowdInUse          = ( frameBits & AnimationSubsystemInternal::BeginJob::kCrowdInUse ) != 0 ? SW_TRUE : SW_FALSE;
+        if ( ( frameBits & AnimationSubsystemInternal::BeginJob::kPrepareNeeded ) != 0 )
         {
-            for ( uint32 slot = _componentAll.getComponentStart( componentIndex ); slot < _componentAll.getComponentEnd( componentIndex ); ++slot )
+            for ( uint32 slot = 0; slot < slotCount; ++slot )
             {
-                const uint8 beginBits = _listScratchActive[slot];
-                if ( beginBits == 0 )
-                    continue;
-                SkeletalMeshComponent* pSkeletalMesh = _componentAll.getSkeletalMeshes()[slot];
-                if ( ( beginBits & AnimationSubsystemInternal::BeginJob::kPrepareNeeded ) != 0 )
-                    pSkeletalMesh->prepareAnimationTasks();
-                if ( ( beginBits & AnimationSubsystemInternal::BeginJob::kCrowdInUse ) != 0 )
-                    _bCrowdInUse = SW_TRUE;
-                _componentActive.appendMesh( pSkeletalMesh );
+                if ( ( job._pActive[slot] & AnimationSubsystemInternal::BeginJob::kPrepareNeeded ) != 0 )
+                    job._ppSkeletalMesh[slot]->prepareAnimationTasks();
             }
-            _componentActive.closeComponent();
         }
         _activeMeshCount        = _componentActive.getSkeletalMeshCount();
         _poseEvaluatedMeshCount = 0;

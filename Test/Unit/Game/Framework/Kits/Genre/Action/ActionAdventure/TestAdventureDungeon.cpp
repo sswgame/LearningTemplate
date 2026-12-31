@@ -577,7 +577,7 @@ SW_TEST_CASE( AdventureDungeonCatalogTest, BrokenDungeonsAreSkipped )
 {
     SW_EXPECT_LOG( "AdventureDungeon.DoorKeyNotDungeonKey" );
     SW_EXPECT_LOG( "AdventureDungeon.DoorHasCode" );
-    SW_EXPECT_LOG( "AdventureDungeon.SecondCircuit" );
+    SW_EXPECT_LOG( "Xml.RepeatedElement" );
     SW_EXPECT_LOG( "AdventureDungeon.DungeonIdErrorsNot" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     SW_EXPECT_LOG( "Validation.Issue" ); // 회로 검증의 글(`Gimmick::validate`)
@@ -605,7 +605,7 @@ SW_TEST_CASE( AdventureDungeonCatalogTest, BrokenDungeonsAreSkipped )
  */
 SW_TEST_CASE( AdventureDungeonCatalogTest, DuplicateIdsInsideADungeonAreRejected )
 {
-    SW_EXPECT_LOG( "AdventureDungeon.DuplicateId" );
+    SW_EXPECT_LOG( "XMLFields.RepeatedKey" );
     SW_EXPECT_LOG( "AdventureDungeon.DungeonIdErrorsNot" );
     SW_EXPECT_LOG( "Validation.Issue" ); // 겹친 노드 id 는 회로 검증이 잡는다
 

@@ -80,9 +80,6 @@ namespace sw
         void setDriveModifier( const VehicleDriveModifier& modifier ) { _driveModifier = modifier; }
         /** @brief 마지막 물리 프레임의 상태입니다(차가 없으면 0). */
         PhysicsVehicleState getVehicleState() const;
-        /** @brief 마지막 물리 프레임의 변속 단입니다(0 중립, 음수 후진). */
-        FUNCTION( Watch = "Vehicle.Gear", Tooltip = "Gear of the physics car on target (0 neutral, negative reverse)" )
-        int32 getGear() const { return _state._gear; }
 
     protected:
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
@@ -98,7 +95,7 @@ namespace sw
         PhysicsWheeledVehicleDesc makeVehicleDesc() const;
 
     private:
-        PROPERTY( Category = "Wheels", DisplayName = "Wheel Radius", Min = 0.05, Units = m )
+        PROPERTY( Category = "Wheels", DisplayName = "Wheel Radius", Min = 0.05, Units = m, Meta = "Shape=None" )
         float32 _wheelRadius{ 0.35f };
         PROPERTY( Category = "Wheels", DisplayName = "Wheel Width", Min = 0.01, Units = m )
         float32 _wheelWidth{ 0.25f };
@@ -117,7 +114,7 @@ namespace sw
         float32 _suspensionFrequency{ 1.5f };
         PROPERTY( Category = "Suspension", DisplayName = "Damping", Min = 0.0, Tooltip = "Damping ratio" )
         float32 _suspensionDamping{ 0.5f };
-        PROPERTY( Category = "Steering", DisplayName = "Max Steer Angle", Min = 0.0, Max = 85.9 )
+        PROPERTY( Category = "Steering", DisplayName = "Max Steer Angle", Min = 0.0, Max = 85.9, Meta = "Shape=None" )
         Radians _maxSteerAngle{ Radians::fromRadians( 0.52f ) };
         PROPERTY( Category = "Brakes", DisplayName = "Max Brake Torque", Min = 0.0, Units = "N*m" )
         float32 _maxBrakeTorque{ 1500.0f };
@@ -135,7 +132,7 @@ namespace sw
         float32 _finalDriveRatio{ 3.42f };
         PROPERTY( Category = "Transmission", DisplayName = "Gear Switch Time", Min = 0.0, Units = s )
         float32 _gearSwitchTime{ 0.5f };
-        PROPERTY( Category = "Motorcycle", DisplayName = "Max Lean Angle", Min = 0.0, Max = 85.9, Tooltip = "Above 0 the car balances like a motorcycle" )
+        PROPERTY( Category = "Motorcycle", DisplayName = "Max Lean Angle", Min = 0.0, Max = 85.9, Tooltip = "Above 0 the car balances like a motorcycle", Meta = "Shape=None" )
         Radians _maxLeanAngle{ Radians::fromRadians( 0.0f ) };
 
         PROPERTY( NoSave )

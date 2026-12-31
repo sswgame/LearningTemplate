@@ -7,7 +7,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/String/fixed_string.h"
 
 #include "Engine/Animation/AnimationPlayer.h"
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
@@ -444,21 +443,6 @@ namespace sw
     } // namespace
 
     SW_DEFINE_REGISTRY( AnimationPoseNodeType::getEntries, LockedRegistrationList<const AnimationPoseNodeType>, RegistrationOrder::ByOrderThenName, TextCase::IgnoreCase )
-
-    AnimationGraphPoseNodeDef AnimationPoseNodeType::makeDefaultNodeDef() const
-    {
-        AnimationGraphPoseNodeDef def;
-        def._type = hashed_string( _name );
-        for ( uint32 inputIndex = 0; inputIndex < _inputCount; ++inputIndex )
-        {
-            fixed_string<constant::buffer::kMax32> inputName;
-            formatstring( inputName, "Input%#", inputIndex + 1u );
-            def._listInput.push_back( hashed_string( inputName.view() ) );
-        }
-        if ( _fillDefault != nullptr )
-            _fillDefault( def );
-        return def;
-    }
 
     bool AnimationPoseNodeType::isSatisfiedBy( const AnimationGraphPoseNodeDef& def, string_view nodeName ) const
     {

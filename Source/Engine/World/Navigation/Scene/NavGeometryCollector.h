@@ -42,7 +42,7 @@ namespace sw
          * @details 오브젝트의 컴포넌트가 기하를 대신 내면(`INavGeometrySource`) 그것만 씁니다. 여럿이면 컴포넌트 차례의 첫 소스입니다.
          *          메시 컴포넌트의 메시를 아직 읽는 중이면 @p arrival 이 정한다 — `Wait` 는 그 자리에서 읽고, `Defer` 는 넣지 않고 센다(기하가 덜 모였다).
          *          읽지 못한 메시(로드 실패)는 두 방식 모두 넣지 않는다 — 그리지 않는 메시는 걷는 면도 아니다.
-         *          정점을 옮기는 일은 여기서 하지 않고 줄에 세운다 — 부르는 쪽이 기하를 쓰기 전에 `NavMeshGeometry::resolveQueuedMeshes` 를 부르거나(워커에서 불러도 된다) `NavMeshState::TileBaker::setGeometry` 에 넘긴다.
+         *          정점을 옮기는 일은 여기서 하지 않고 줄에 세운다 — 부르는 쪽이 기하를 쓰기 전에 `NavMeshGeometry::resolveQueuedInputs` 를 부르거나(워커에서 불러도 된다) `NavMeshState::TileBaker::setGeometry` 에 넘긴다.
          * @return `Defer` 에서 아직 읽는 중이라 넣지 못한 메시 수입니다. 0 이 아니면 기하가 덜 모였으므로 부르는 쪽이 쓰지 않고 다음 갱신에 다시 모은다. `Wait` 는 늘 0 입니다.
          */
         [[nodiscard]] static uint32 collectGeometry( const SceneIterationKey& key, GameObjectManager& manager, const NavMeshSurfaceComponent* pSurface, const NavMeshSettings& settings,

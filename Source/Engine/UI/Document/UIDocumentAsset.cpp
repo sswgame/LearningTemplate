@@ -89,7 +89,7 @@ namespace sw
                     if ( reportIfTooDeep( source, depth, context ) )
                         return false;
                     const XMLNode destination = destinationParent.appendChild( source.getName() );
-                    const auto [def, bRead]   = XMLFields::readProperties<UIDocumentElementDef>( source, _source, context );
+                    const auto [def, bRead]   = XMLFields::readProperties<UIDocumentElementDef>( source, _source, context, &XMLFields::isChildReadByCaller ); // 모르는 자식은 위젯을 만들 때 역직렬화가 알린다
                     if ( bRead == false )
                         return false;
                     for ( const NamedText& attribute : def._listAttribute )
@@ -135,7 +135,7 @@ namespace sw
                     // 위젯 PROPERTY 로 읽을 요소만 남긴 사본이다. 자식 위젯과 바인딩 식은 분리한다.
                     XMLDocument   propertyDocument;
                     const XMLNode propertyRoot = propertyDocument.appendRoot( pType->_name.c_str() );
-                    const auto [def, bRead]    = XMLFields::readProperties<UIDocumentElementDef>( element, _source, context );
+                    const auto [def, bRead]    = XMLFields::readProperties<UIDocumentElementDef>( element, _source, context, &XMLFields::isChildReadByCaller );
                     if ( bRead == false )
                         return false;
                     string_view fragment; // `UserWidget::_document` 에 적은 글 — 위젯을 만들기 전에 조각 목록을 모으려고 본다

@@ -63,6 +63,7 @@ namespace sw
         /**
          * @brief 원소 @p actionNode 의 액션과 바인딩을 @p def 에 더합니다. 바인딩이 `layer` 를 적지 않으면 액션의 것, 그것도 없으면 @p inheritedLayer 입니다.
          * @details 모르는 원소 · 속성, 빠진 필수, 모르는 키 이름은 오류이고 그 바인딩은 넣지 않는다(@p inoutbValid 를 내린다 — 조용히 버리지 않는다).
+         *          @p def 에 이미 있는 액션(앞 파일 · 같은 파일의 앞줄)도 오류다 — 두 정의의 바인딩이 섞이면 어느 쪽 키인지 알 수 없다.
          */
         static void readAction( InputMapDef& def, const XMLNode& actionNode, const hashed_string& inheritedLayer, ValidationContext& context, bool& inoutbValid );
         /**

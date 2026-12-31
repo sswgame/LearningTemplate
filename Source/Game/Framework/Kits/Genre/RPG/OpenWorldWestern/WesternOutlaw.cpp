@@ -9,9 +9,11 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternStore.h"
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -407,11 +409,13 @@ namespace sw
         ItemStackList listItem;
         // 사체의 전리품 테이블(고기 · 깃털)을 굴려 빌린 가방에 넣는다(RDR2 의 손질 → 가방과 같다).
         // 굴림 차례(뒤에서부터)가 결정적 결과이므로 그대로 두고, 손질한 사체는 표시했다가 한 번에 뺀다.
-        vector<uint8> listSkinned( _listCarcass.size(), 0 );
+        vector<uint8>   listSkinned( _listCarcass.size(), 0 );
+        GameplayContext context;
+        context.set<GameFlagsContextKey>( _pFlags ); // 줄 조건은 빌린 플래그로 본다
         for ( size_t carcassIndex = _listCarcass.size(); carcassIndex > 0; --carcassIndex )
         {
             WesternPelt pelt;
-            if ( WesternCarcass::skin( *_pCatalog, _listCarcass[carcassIndex - 1], _pInventory != nullptr ? _pLoot : nullptr, _random, pelt, listItem ) == false )
+            if ( WesternCarcass::skin( *_pCatalog, _listCarcass[carcassIndex - 1], _pInventory != nullptr ? _pLoot : nullptr, &context, _random, pelt, listItem ) == false )
                 continue;
             _listPelt.push_back( pelt );
             listSkinned[carcassIndex - 1] = 1;

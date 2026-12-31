@@ -53,7 +53,7 @@ namespace sw
         _catalog.bindLive( catalog );
         _questLog.emplace( catalog );
         const GameStateInitResult result = _restore.open( *this );
-        bindActionContext( *_questLog, findManager(), getOwner().getComponent<ReputationComponent>() ); // 첫 틱 전에 디렉터가 퀘스트를 시작해도 보상 동작이 세계를 본다
+        bindActionContext( *_questLog, findManager(), &getOwner() ); // 첫 틱 전에 디렉터가 퀘스트를 시작해도 보상 동작이 세계를 본다
         return result;
     }
 
@@ -63,7 +63,7 @@ namespace sw
         _catalog.deferRelinkWhenStale<&QuestLogComponent::relinkCatalog>( context, *this );
         if ( _restore.isOpen() == false )
             return;
-        bindActionContext( *_questLog, findManager(), getOwner().getComponent<ReputationComponent>() );
+        bindActionContext( *_questLog, findManager(), &getOwner() );
         // 실패 동작은 남의 오브젝트(플래그 · 평판)를 쓰므로 제한을 넘긴 것이 있을 때만 틱 뒤로 미룬다
         if ( _questLog->advanceTime( context.getDeltaTime().count() ) )
         {
@@ -72,16 +72,12 @@ namespace sw
         }
     }
 
-    void QuestLogComponent::bindActionContext( QuestLog& log, const GameObjectManager* pManager, ReputationComponent* pReputation )
+    void QuestLogComponent::bindActionContext( QuestLog& log, const GameObjectManager* pManager, const GameObject* pPlayer )
     {
-        GameplayContext           world;
-        GameStateComponent* const pState = GameStateComponent::findOpen( pManager );
-        if ( pState != nullptr )
-        {
-            world.set<GameFlagsContextKey>( &pState->getFlags() );
-            world.set<GameFlagsWriteContextKey>( &pState->getFlags() );
-        }
-        world.set<PlayerWorldContextKey>( pState );
+        GameplayContext world;
+        GameConditions::fillWritableFlags( pManager, pPlayer, world );
+        world.set<PlayerWorldContextKey>( GameStateComponent::findOpen( pManager ) );
+        ReputationComponent* const pReputation = pPlayer != nullptr ? pPlayer->getComponent<ReputationComponent>() : nullptr;
         if ( pReputation != nullptr && pReputation->isOpen() )
         {
             world.set<ReputationContextKey>( &pReputation->requireReputation() );

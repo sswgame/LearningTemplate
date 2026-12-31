@@ -59,12 +59,8 @@ namespace sw::editor
         public:
             /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 열기(`EditorPanelCollectionSubsystem::setPanelOpen<…>`)가 모두 이 상수에서 온다. */
             static constexpr const utf8* kPanelID = "behavior_tree";
-            /** @brief 창 제목입니다(ImGui 창 이름 - 자체 테스트가 창을 찾을 때 이 상수를 쓴다). */
-            static constexpr const utf8* kPanelTitle = "Behavior Tree";
 
             BehaviorTreePanel();
-
-            const utf8* getPanelTitle() const override { return kPanelTitle; }
 
         protected:
             bool               canAcceptDocumentPath( string_view assetPath ) const override;
@@ -133,7 +129,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_PANEL( BehaviorTreePanel, BehaviorTreePanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( BehaviorTreePanel, "Behavior Tree", "Edits an AI behavior tree and shows which nodes run while playing", EditorPanelCategory::Gameplay, 1000, SW_EDITOR_ICON_NAME( "AI" ) );
 
     BehaviorTreePanel::BehaviorTreePanel()
         : EditorModelDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, &ed::SetCurrentEditor, EditorDocumentLoadPolicy::OnFocus, BehaviorTreePanelInternal::kInitialSize }

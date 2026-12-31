@@ -25,22 +25,6 @@
 
 namespace sw::editor
 {
-    /** @brief 메뉴 경로 규칙입니다. 경로는 `"<부모>/<메뉴 이름>"` 이고, 메인 메뉴바의 메뉴는 부모가 `kMainMenuBar` 입니다. */
-    namespace commandmenu
-    {
-        inline constexpr const utf8* kMainMenuBar = "MainMenu";
-        /** @brief 뷰포트 툴바의 "Align..." 팝업이 그리는 메뉴입니다. */
-        inline constexpr const utf8* kViewportAlign = "Viewport/Align";
-        /**
-         * @brief 메인 메뉴바 밖에서 코드가 직접 그리는 메뉴 경로(`EditorCommandGUI::drawMenuItems`) 목록입니다. 부모가 `kMainMenuBar` 가 아닌 메뉴는 여기에 있어야 그려집니다.
-         * @details 메인 메뉴바는 한 단계 메뉴만 그린다(하위 메뉴 없음). 커맨드 테이블의 경로가 이 목록에도 메인 메뉴바에도 없으면 그 항목은 화면 어디에도
-         *          나오지 않으므로 `EditorCommandSubsystem::validate` 가 잡는다. 코드가 그리는 경로는 문자열을 두 곳에 적지 않도록 이 상수로 적는다.
-         */
-        inline constexpr const utf8* kArrHostedMenuPath[] = { kViewportAlign };
-        /** @brief 메뉴 순서를 묶는 폭입니다. 같은 메뉴에서 이웃한 두 항목의 `_menuOrder / kGroupSpan` 이 다르면 사이에 구분선이 들어갑니다. */
-        inline constexpr int32 kGroupSpan = 100;
-    } // namespace commandmenu
-
     /**
      * @brief 커맨드가 씬을 바꾸는지입니다. 모든 커맨드가 정한다(테이블 줄 · `SW_EDITOR_COMMAND` 의 필수 칸 — 빠뜨리면 컴파일되지 않는다).
      * @details `Scene` · `SceneUnrecorded` 면 레지스트리가 커맨드 자신의 켜짐 조건과 함께 편집 허용 답(`EditorPlaySessionSubsystem::StateSnapshot::allowsSceneEdits` — 플레이 중 · 베이크처럼 편집을
@@ -71,14 +55,17 @@ namespace sw::editor
     using EditorCommandEnabledFunction = bool ( * )( const EditorCommandTarget& target );
 
     /**
-     * @brief 에디터 커맨드 하나의 정의입니다. 표시 · 배치 칸은 데이터 줄(`EditorCommandInfo`)을 물려받고, 보이는 글(이름 · 툴팁 · 설명)은 지금 언어로 바꾼 값이다.
-     * @details 한 커맨드는 메뉴바, 전역 단축키, 커맨드 팔레트의 최대 세 곳에 나타난다. 곳마다 따로 적으면 서로 어긋나므로 정의는 여기에 한 번만 둔다.
-     *          입력 맵 액션(`_inputAction`)은 액션 이름만 든다 — 키 · 범위 · 재배치는 입력 맵이 정한다(`docs/agents/EditorUI.md` 입력 절).
-     *          메뉴 순서(`_menuOrder` · `_contextMenuOrder`)는 백의 자리(`commandmenu::kGroupSpan`)가 바뀌는 위치에 구분선이 들어가고, 메뉴바의 메뉴끼리 차례도 가장 작은 값으로 정한다.
+     * @brief 에디터 커맨드 하나의 정의입니다. 표시 · 배치 칸은 등록 줄의 값(`EditorCommandInfo`)을 물려받고, 보이는 글(이름 · 툴팁)은 지금 언어로 바꾼 값이다.
+     * @details 한 커맨드는 메뉴바, 단축키, 커맨드 팔레트, 단축키 창에 나타난다. 곳마다 따로 적으면 서로 어긋나므로 정의는 여기에 한 번만 둔다.
+     *          입력 맵의 액션 이름은 명령 id 다 — 등록 줄의 기본 키 · 범위로 `EditorShortcutMap` 이 액션을 만든다(`docs/agents/EditorUI.md` 입력 절).
+     *          메뉴바의 메뉴끼리 차례는 가장 작은 `_menuOrder` 로 정한다.
      *          맥락 메뉴 종류(`_contextMenu`)는 대상 종류다 — 같은 종류는 어느 패널에서 열어도 같은 메뉴다(`EditorUI.md` R5).
      */
-    struct SW_EDITOR_API EditorCommandDesc : EditorCommandInfo
+    struct EditorCommandDesc : EditorCommandInfo
     {
+        string                                                           _id{};                               ///< 명령 id(`scene.save`)이자 입력 맵의 액션 이름
+        string                                                           _label{};                            ///< 메뉴 · 팔레트의 이름(지금 언어)
+        string                                                           _tooltip{};                          ///< 메뉴 · 단추의 툴팁이자 팔레트의 설명 줄(지금 언어)
         Delegate<void( const EditorCommandTarget& )>                     _action;                             ///< 대상을 받는 동작(`Scene` 이 아닌 명령). 전역 명령은 대상을 무시한다
         Delegate<void( const EditorCommandTarget&, EditorTransaction& )> _sceneAction;                        ///< 거래를 받는 명령(`EditorCommandSubsystem::isTransacted`)의 동작 — 레지스트리가 연 거래 구간을 받는다
         Delegate<bool( const EditorCommandTarget& )>                     _enabledPredicate;                   ///< 바인딩하지 않으면 항상 활성이다
@@ -89,6 +76,12 @@ namespace sw::editor
          *          하위 메뉴를 연 동안만 부른다. 이 칸의 형식은 ImGui 를 모른다(그리는 쪽이 안다).
          */
         Delegate<void( const EditorCommandTarget& )> _submenu;
+
+        /**
+         * @brief 사용자가 키를 지정할 수 있는 명령이면 true 입니다 — 기본 키가 있거나, 대상 없이 부를 수 있는(팔레트에 나오는) 명령입니다.
+         * @details 대상이 있어야만 뜻이 있는 맥락 메뉴 명령에 키를 주면 눌러도 아무 일이 없다. 하위 메뉴 명령은 실행할 동작이 없다.
+         */
+        bool canHaveShortcut() const { return _submenu.isBound() == false && ( _bPaletteVisible == SW_TRUE || _arrKey[0].isBound() ); }
     };
 
     /** @brief 메뉴 안의 항목 하나입니다. */
@@ -102,8 +95,6 @@ namespace sw::editor
      * @class EditorCommandSubsystem
      * @brief 에디터 커맨드 정의를 모아 두고 id 로 찾아 실행합니다. 에디터 범위가 소유합니다.
      */
-    class EditorCommandInfoSet;
-
     REFLECT( DevReflect )
     class SW_EDITOR_API EditorCommandSubsystem : public EditorSubsystem
     {
@@ -129,14 +120,11 @@ namespace sw::editor
             }
         };
 
-        /** @brief 커맨드의 메뉴 경로 필드에서 만든 메뉴 하나입니다. */
-        struct SW_EDITOR_API Menu
+        /** @brief 커맨드의 메뉴 칸에서 만든 메뉴 하나입니다. */
+        struct Menu
         {
-            string                 _path;       ///< "MainMenu/File"
-            string                 _parentPath; ///< "MainMenu"
-            string                 _name;       ///< "File" — 경로 마디이자 ImGui ID 다(언어와 무관)
-            string                 _label;      ///< 메뉴에 보이는 이름(지금 언어). 표시 파일의 메뉴 이름 줄이 정한다(`applyMenuLabels`)
-            vector<EditorMenuItem> _listItem;   ///< `_menuOrder` 순서
+            vector<EditorMenuItem> _listItem{};                   ///< `_menuOrder` 순서
+            EditorMenuType         _menu{ EditorMenuType::None }; ///< 보이는 이름은 그릴 때 `LocalizedText::findEnum` 이다
         };
 
         REFLECT_BODY( DevReflect );
@@ -220,21 +208,18 @@ namespace sw::editor
         void gatherContextMenu( const EditorCommandTarget& target, ContextMenuState& outState ) const;
 
         const vector<EditorCommandDesc>& getCommands() const { return _listCommand; }
-        /** @brief 커맨드의 메뉴 경로와 순서 필드에서 만든 메뉴 목록입니다. 메뉴 안에서 가장 작은 `_menuOrder` 가 작은 메뉴가 앞에 옵니다. */
+        /** @brief 명령 목록의 판입니다. 명령이 바뀔 때마다(모듈을 올리고 내림 · 언어 바꿈) 오른다 — 목록에서 지은 줄을 다시 지을지 이것으로 본다. */
+        uint32 getCommandRevision() const { return _commandRevision; }
+        /** @brief 커맨드의 메뉴 칸에서 만든 메뉴 목록입니다. 메뉴 안에서 가장 작은 `_menuOrder` 가 작은 메뉴가 앞에 옵니다. */
         const vector<Menu>& getMenus() const { return _listMenu; }
-        /** @brief 경로로 메뉴를 찾습니다. 그 경로에 커맨드가 하나도 없으면 nullptr 입니다. */
-        const Menu* findMenu( string_view menuPath ) const;
+        /** @brief 메뉴를 찾습니다. 그 메뉴에 커맨드가 하나도 없으면 nullptr 입니다. */
+        const Menu* findMenu( EditorMenuType menu ) const;
 
         /**
-         * @brief 중복 id, 한 액션을 두 커맨드가 부르는 것, 같은 메뉴 · 맥락 메뉴의 같은 순서, 어디서도 그리지 않는 메뉴 경로를 검사해 outReport 에 적습니다. 문제가 없으면 true 입니다.
-         * @details 키 조합의 겹침은 입력 맵이 레이어 안에서 본다(`InputMap::tryGetSameLayerInputConflict`). 여기서는 한 누름이 두 명령을 부르는 액션 공유를 잡는다.
+         * @brief 중복 id, 같은 메뉴 · 맥락 메뉴의 같은 순서를 검사해 outReport 에 적습니다. 문제가 없으면 true 입니다.
+         * @details 키 조합의 겹침은 입력 맵이 레이어 안에서 본다(`InputMapDef::tryGetSameLayerInputConflict`).
          */
         bool validate( string& outReport ) const;
-        /**
-         * @brief 메뉴 막대에 오르는 메뉴(`MainMenu/…`)의 보이는 이름을 표시 파일의 메뉴 이름 줄로 채웁니다. 명령을 모두 등록한 뒤 부릅니다(등록이 메뉴를 다시 만든다).
-         * @details 이름 줄이 없는 메뉴는 오류를 남기고 경로 마디를 보인다(빠진 줄이 화면에 드러나게 — 빠진 현지화 키와 같다).
-         */
-        void applyMenuLabels( const EditorCommandInfoSet& texts );
 
         /** @brief 아이콘과 라벨을 합친 메뉴 표시 문자열을 만듭니다. 글 단추에서는 ImGui id 이기도 해 자르지 않는다. */
         static void formatMenuLabel( const EditorCommandDesc& desc, StringBuilder<constant::buffer::kMax128>& outLabel );
@@ -293,13 +278,13 @@ namespace sw::editor
         }
 
         /**
-         * @brief 커맨드 등록 항목(`SW_EDITOR_COMMAND`)을 @p registry 에 모두 추가합니다. 표시 · 배치는 @p texts 가 id 로 채운다(줄이 없는 명령은 오류를 남기고 넣지 않는다).
+         * @brief 커맨드 등록 항목(`SW_EDITOR_COMMAND`)을 @p registry 에 모두 추가합니다. 이름 · 툴팁은 지금 언어로 바꿔 넣는다.
          *        모듈을 내릴 때는 그 줄이 먼저 목록에서 빠지므로 남은 줄만 들어간다. ImGui 를 쓰지 않으므로 EditorTest 가 테스트한다.
          */
-        static void appendRegistrations( EditorCommandSubsystem& registry, EditorCommandInfoSet& texts );
+        static void appendRegistrations( EditorCommandSubsystem& registry );
 
     private:
-        /** @brief `_listCommand` 의 메뉴 경로와 순서 필드에서 `_listMenu` 를 다시 만듭니다. */
+        /** @brief `_listCommand` 의 메뉴 칸에서 `_listMenu` 를 다시 만듭니다. */
         void rebuildMenus();
         /** @brief `isEnabled` 의 몸통입니다. 편집 허용 답(@p bSceneEditsAllowed)을 부른 쪽이 준다 — 값 묶음(`publishEnabledState`)은 명령마다 세션을 다시 찾지 않고 한 번 묻는다. */
         static bool isEnabledWithSceneEdits( const EditorCommandDesc& desc, const EditorCommandTarget& target, bool bSceneEditsAllowed );
@@ -356,7 +341,6 @@ namespace sw::editor
         vector<EditorCommandDesc>         _listCommand;
         vector<Menu>                      _listMenu;
         unordered_map<string, uint32>     _mapCommandIndex;       ///< 명령 id → `_listCommand` 번호(같은 id 가 둘이면 앞 것). `find` 는 툴바 · 메뉴 항목마다 프레임마다 부른다
-        unordered_map<string, uint32>     _mapMenuIndex;          ///< 메뉴 경로 → `_listMenu` 번호(`rebuildMenus` 가 짓는다)
         vector<uint8>                     _listEnabledSnapshot;   ///< `publishEnabledState` 가 낸 대상 없는 켜짐(명령 인덱스 순, 1 = 켜짐)
         uint32                            _commandRevision{ 0 };  ///< 등록부가 바뀔 때마다(`clear` · `registerCommands`) 오른다
         uint32                            _snapshotRevision{ 0 }; ///< `_listEnabledSnapshot` 을 낸 때의 `_commandRevision`. 다르면 값 묶음이 낡았다
@@ -370,53 +354,47 @@ namespace sw::editor
 
     /**
      * @struct EditorCommandRegistration
-     * @brief 커맨드 하나의 동작을 추가하는 등록 항목입니다. 기본 명령(`EditorDefaultCommands.cpp`) · 에디터 파일 · 확장 모듈이 모두 이 한 길로 올린다.
-     * @details 코드는 id 와 동작만 든다. 라벨 · 아이콘 · 메뉴 · 단축키 액션 · 맥락 메뉴는 그 모듈의 표시 파일(`*.commands.xml`, `EditorCommandInfoRegistration`)이 id 로 정한다.
-     *          같은 id 의 두 번째 줄은 목록이 거절한다. 문자열은 리터럴이어야 한다.
+     * @brief 커맨드 하나를 추가하는 등록 항목입니다. 기본 명령(`EditorDefaultCommands.cpp`) · 에디터 파일 · 확장 모듈이 모두 이 한 길로 올린다.
+     * @details 이름 · 툴팁 · 배치 · 기본 키 · 동작을 한 줄이 모두 든다. 같은 id 의 두 번째 줄은 목록이 거절한다. 문자열은 리터럴이어야 한다.
      */
     struct EditorCommandRegistration : EditorExtensionRegistration
     {
         SW_EDITOR_EXTENSION_TYPE( "command" );
 
+        const utf8*                      _pLabel;         ///< 이름의 영어 원문(현지화 키)
+        const utf8*                      _pTooltip;       ///< 툴팁의 영어 원문(현지화 키)
+        EditorCommandInfo                _info;           ///< 분류 · 아이콘 · 메뉴 · 기본 키
         EditorCommandActionFunction      _pfnAction;      ///< 대상을 받는 동작(`Scene` 이 아닌 명령 — 등록 줄이 인자 없는 함수를 `EditorCommandSubsystem::toAction` 으로 맞춘다)
         EditorSceneCommandActionFunction _pfnSceneAction; ///< `Scene` 명령의 동작(거래를 받는다 — `EditorCommandSubsystem::getSceneActionFor`)
         EditorCommandEnabledFunction     _pfnEnabled;     ///< nullptr 이면 늘 켜져 있다
         EditorCommandEdit                _edit;           ///< 씬을 바꾸는지(필수 — `EditorCommandEdit`)
         EditorCommandActionFunction      _pfnSubmenu;     ///< nullptr 이 아니면 맥락 메뉴의 하위 메뉴를 그린다(`EditorCommandDesc::_submenu`)
-
-        /**
-         * @brief 모델을 바꾸지 않고 창만 여는 명령(`window.*`)의 등록 항목입니다. 패널 등록(`SW_EDITOR_PANEL`) 옆 View 에 둘 수 있습니다.
-         * @code SW_EDITOR_REGISTER( EditorCommandRegistration, AudioMixerOpen, EditorCommandRegistration::makeWindowCommand<&EditorPanelCollectionSubsystem::runOpenCommand<AudioMixerPanel>>( "window.audioMixer" ) ); @endcode
-         */
-        template <auto TFunction>
-        [[nodiscard]] static constexpr EditorCommandRegistration makeWindowCommand( const utf8* pID )
-        {
-            return EditorCommandRegistration{
-                { pID, 0 },
-                EditorCommandSubsystem::toAction<TFunction>(),
-                nullptr,
-                nullptr,
-                EditorCommandEdit::NoScene,
-                nullptr
-            };
-        }
+        /** @brief nullptr 이 아니면 이 줄은 명령 여럿을 낸다 — 열거자마다 하나(`EditorEnumCommandFactory::make`). 그때 `_pID` 는 id 의 앞부분이고 이름 · 툴팁 · 키는 열거자에서 온다. */
+        void ( *_pfnAppendCommands )( const EditorCommandRegistration& registration, vector<EditorCommandDesc>& outListDesc ){ nullptr };
     };
 } // namespace sw::editor
 
 // MVVM View 번역 단위(SW_EDITOR_PANEL_VIEW=1, 기본값은 `EditorExtensionRegistration.h`)에서는 동작이 있는 명령을 등록하지 못한다. 명령은 모델을 바꾼다.
-// 동작은 ViewModel(`Panels/<Panel>/Model/`)이나 `Base/Commands` 에 두고, View 는 동작이 nullptr 인 하위 메뉴 명령과 창 열기(`EditorCommandRegistration::makeWindowCommand`)만 등록한다.
+// 동작은 ViewModel(`Panels/<Panel>/Model/`)이나 `Base/Commands` 에 두고, View 는 동작이 nullptr 인 하위 메뉴 명령만 등록한다(창 열기 명령은 패널 등록 줄 `SW_EDITOR_PANEL` 이 함께 올린다).
 
 /**
  * @brief 커맨드 하나를 그 커맨드의 .cpp 에서 등록합니다(전역 · 맥락 메뉴 · 하위 메뉴 명령이 모두 이 줄 하나다 — 언리얼 `UI_COMMAND` 처럼 종류별 매크로를 두지 않는다).
- *        표시 · 배치(라벨 · 아이콘 · 메뉴 · 단축키 액션 · 맥락 메뉴)는 그 모듈의 `*.commands.xml` 줄이 정한다.
+ *        이름 · 툴팁 · 분류 · 아이콘 · 메뉴 · 기본 키가 모두 이 줄에 있고, 메뉴 · 도구 모음 · 팔레트 · 단축키 창이 이 줄을 읽는다. 명령을 더할 때 고치는 곳은 이 줄 하나다.
+ * @param pLabel 이름의 영어 원문(문자열 리터럴 — 비면 컴파일되지 않는다). 현지화 키이고 수집기(`TextGatherer`)가 이 자리에서 모은다.
+ * @param pTooltip 무엇을 하는지 한 문장으로 적은 영어 원문(문자열 리터럴 — 비면 컴파일되지 않는다). 메뉴 · 단추의 툴팁이자 팔레트의 설명이다.
+ * @param info 배치와 기본 키(`EditorCommandInfo`).
  * @param pfnSubmenu nullptr 이 아니면 맥락 메뉴에서 이 항목은 하위 메뉴이고 그 함수가 안을 그린다(그때 @p pfnAction 은 nullptr — 그리기라 View 에서 등록할 수 있다).
- * @code SW_EDITOR_COMMAND( ParkReload, "themepark.reloadLayout", &reloadLayout, nullptr, NoScene, nullptr ); @endcode
- * @code SW_EDITOR_COMMAND( ObjectAddComponent, "scene.object.addComponent", nullptr, &hasSingleTarget, SceneUnrecorded, &drawAddComponentSubmenu ); @endcode
+ * @code
+ * SW_EDITOR_COMMAND( SceneOpen, "scene.open", "Open Scene...", "Opens an existing scene file (.scene.xml) from disk",
+ *                    EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "FolderOpen" ) ).inMenu( EditorMenuType::File, 1110 ).withKey( Key::O, ModifierKey::Ctrl ),
+ *                    &runOpenScene, nullptr, NoScene, nullptr );
+ * @endcode
  */
-#define SW_EDITOR_COMMAND( name, pID, pfnAction, pfnEnabled, edit, pfnSubmenu )                                                                                             \
+#define SW_EDITOR_COMMAND( name, pID, pLabel, pTooltip, info, pfnAction, pfnEnabled, edit, pfnSubmenu )                                                                     \
     static_assert( SW_EDITOR_PANEL_VIEW == 0 || std::is_null_pointer_v<decltype( pfnAction )>,                                                                              \
                    "editor command " #name ": a command with an action changes the model - register it in the panel's Model/ or Base/Commands, not in an MVVM View file" ); \
-    SW_EDITOR_REGISTER( EditorCommandRegistration, name, { pID, 0 },                                                                                                        \
+    static_assert( sizeof( "" pLabel "" ) > 1 && sizeof( "" pTooltip "" ) > 1, "editor command " #name ": the label and the tooltip must be non-empty string literals" );   \
+    SW_EDITOR_REGISTER( EditorCommandRegistration, name, { pID, 0 }, pLabel, pTooltip, info,                                                                                \
                         ::sw::editor::EditorCommandSubsystem::getActionFor<pfnAction, ::sw::editor::EditorCommandEdit::edit>(),                                             \
                         ::sw::editor::EditorCommandSubsystem::getSceneActionFor<pfnAction, ::sw::editor::EditorCommandEdit::edit>(),                                        \
                         ::sw::editor::EditorCommandSubsystem::toEnabled<pfnEnabled>(), ::sw::editor::EditorCommandEdit::edit,                                               \

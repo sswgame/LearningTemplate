@@ -82,7 +82,8 @@ namespace sw::editor
         hashed_string _name{};
         /** @brief 아틀라스를 DDS 로 구울 텍스처 쓰임입니다. 압축 설정은 `TextureImportConfig.json` 의 그 쓰임 값이다. */
         PROPERTY()
-        TextureType                  _type{ TextureType::Color };
+        TextureType _type{ TextureType::Color };
+        PROPERTY( XMLForm = Repeated, Name = "Source" )
         vector<OutfitAtlasSourceDef> _listSource{};
     };
 
@@ -97,9 +98,11 @@ namespace sw::editor
         PROPERTY( Min = 1 )
         int32 _size{ 1024 };
         PROPERTY( Min = 0 )
-        int32                      _padding{ 4 };
+        int32 _padding{ 4 };
+        PROPERTY( XMLForm = Repeated, Name = "Part" )
         vector<OutfitAtlasPartDef> _listPart{};
-        vector<OutfitAtlasMapDef>  _listMap{};
+        PROPERTY( XMLForm = Repeated, Name = "Map" )
+        vector<OutfitAtlasMapDef> _listMap{};
 
         // 아틀라스 임포트입니다(전부 static).
         /** @brief 정의 파일의 접미사입니다. */

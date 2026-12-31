@@ -15,8 +15,8 @@ namespace sw
         : _listMove{}
         , _listCommand{}
         , _buffer{}
-        , _timeline{}
         , _playing{ kIdle }
+        , _timeline{}
         , _cancelCount{ 0 }
         , _heldButtons{ 0 }
     {

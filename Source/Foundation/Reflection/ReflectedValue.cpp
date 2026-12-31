@@ -828,23 +828,25 @@ namespace sw
 
     string ReflectedValue::toText() const
     {
-        if ( isEmpty() )
-            return string();
-        const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findRow( ReflectBuiltinInfo::findCanonicalBuiltinIndex( _typeName ) );
+        return isEmpty() ? string() : formatText( _typeName, findStoredEnum(), _value.getRawPointer() );
+    }
+
+    string ReflectedValue::formatText( const hashed_string& typeName, const EnumInfo* pEnumInfo, const void* pValue )
+    {
+        const ReflectedValueInternal::BuiltinRow* pRow = ReflectedValueInternal::findRow( ReflectBuiltinInfo::findCanonicalBuiltinIndex( typeName ) );
         if ( pRow != nullptr )
-            return pRow->_pFormat( _value.getRawPointer() );
-        const EnumInfo* const pEnumInfo = findStoredEnum();
+            return pRow->_pFormat( pValue );
         if ( pEnumInfo != nullptr )
         {
-            const int64 raw   = pEnumInfo->readValueFromMemory( _value.getRawPointer() );
+            const int64 raw   = pEnumInfo->readValueFromMemory( pValue );
             const utf8* pName = pEnumInfo->getCStringByValue( raw );
             return pName != nullptr ? string( pName ) : to_string( raw );
         }
-        const TypeInfo* const pType = TypeLookupCache{}.find( _typeName ); // 형식을 실행 중에만 알아 남겨 둘 칸이 없다(`EnumNameCache::findEnumName` 과 같다)
+        const TypeInfo* const pType = TypeLookupCache{}.find( typeName ); // 형식을 실행 중에만 알아 남겨 둘 칸이 없다(`EnumNameCache::findEnumName` 과 같다)
         if ( pType != nullptr && pType->_pValueOps != nullptr )
-            return pType->_pValueOps->_pToString( _value.getRawPointer() );
+            return pType->_pValueOps->_pToString( pValue );
         string text = "<";
-        text += _typeName.c_str();
+        text += typeName.c_str();
         text += ">";
         return text;
     }

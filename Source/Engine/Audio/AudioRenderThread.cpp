@@ -16,8 +16,8 @@ namespace sw
         , _listRender{}
         , _thread{}
         , _wakeWord{ 0 }
-        , _underrunCount{ 0 }
         , _channelCount{ 0 }
+        , _underrunCount{ 0 }
         , _targetSampleCount{ 0 }
         , _realtimeViolations{}
     {

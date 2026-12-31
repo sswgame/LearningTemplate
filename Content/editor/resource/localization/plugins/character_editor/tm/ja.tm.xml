@@ -41,6 +41,7 @@
 		<entry source="Bone scale" text="ボーンスケール" />
 		<entry source="Bone translation" text="ボーン移動" />
 		<entry source="Chains" text="チェーン" />
+		<entry source="Character Editor" text="キャラクターエディター" />
 		<entry source="Character editor data has no path: {reason}"
 		       text="キャラクターエディターのデータにパスがありません: {reason}" />
 		<entry source="Check" text="チェック" />
@@ -105,6 +106,8 @@
 		<entry source="Makeup smear" text="メイクのにじみ" />
 		<entry source="Map" text="軸を追加" />
 		<entry source="Map same names" text="同名同士をつなぐ" />
+		<entry source="Maps the bones of one skeleton to another to reuse its animations"
+		       text="スケルトンのボーンを別のスケルトンに対応づけ、アニメーションを使い回します" />
 		<entry source="Mirror" text="ミラー" />
 		<entry source="Mirror bone" text="ボーンをミラー" />
 		<entry source="New" text="新規" />
@@ -137,7 +140,11 @@
 		       text=".pairedanim.xml を開いて役割を一つの時計でスクラブし、位置合わせオフセットを動かし、共有通知を編集します。" />
 		<entry source="Open a .retarget.xml, or type a new path and press New, to pair the chains of two skeletons and check how they bind."
 		       text=".retarget.xml を開くか、新しいパスを入力して新規を押し、二つのスケルトンのチェーンを対にして結び付きを確認します。" />
+		<entry source="Opens the character editor panel" text="キャラクターエディターを開きます" />
+		<entry source="Opens the paired animation editor (roles on one clock, alignment offsets, shared notifies)"
+		       text="ペアアニメーションエディターを開きます(同じ時計で動く役割・位置合わせオフセット・共有する通知)" />
 		<entry source="Options" text="オプション" />
+		<entry source="Paired Animation" text="ペアアニメーション" />
 		<entry source="Parent" text="親" />
 		<entry source="Penetration {partA} / {partB}: {vertexCount} points, depth {maxDepth}"
 		       text="貫通 {partA} / {partB}: 点 {vertexCount} 個、深さ {maxDepth}" />
@@ -180,6 +187,7 @@
 		<entry source="Remove point" text="点を削除" />
 		<entry source="Rename" text="名前を変更" />
 		<entry source="Reset bone" text="ボーンをリセット" />
+		<entry source="Retarget Profile" text="リターゲットプロファイル" />
 		<entry source="Retarget pose" text="リターゲットポーズ" />
 		<entry source="Role clip ''{clip}'' is not in the prefab's clip folder"
 		       text="役割クリップ ''{clip}'' がプレハブのクリップフォルダーにありません" />

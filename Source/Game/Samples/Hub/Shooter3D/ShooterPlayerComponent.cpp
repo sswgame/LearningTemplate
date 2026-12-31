@@ -464,7 +464,6 @@ namespace sw
         , _bViewModeDirty{ SW_TRUE }
         , _bBodyRequested{ SW_FALSE }
         , _bServerHealth{ SW_FALSE }
-        , _bMeleeActive{ SW_FALSE }
         , _bBodyMuzzleFound{ SW_FALSE }
         , _bServerOut{ SW_FALSE }
         , _bOut{ SW_FALSE }
@@ -615,11 +614,11 @@ namespace sw
             if ( pStimulus != nullptr )
                 pStimulus->clearNoise();
         }
-        (void)_hitMarkerTimer.update( stepTime );
-        if ( _hitMarkerTimer.isActive() == false )
-            _markerType = kMarkerNone;
-        (void)_fireZone.update( stepTime );
-        (void)_fireTick.update( stepTime );
+        (void)_hitMarker._hitMarkerTimer.update( stepTime );
+        if ( _hitMarker._hitMarkerTimer.isActive() == false )
+            _hitMarker._markerType = kMarkerNone;
+        (void)_throw._fireZone.update( stepTime );
+        (void)_throw._fireTick.update( stepTime );
         // 네트의 산 몸은 명령 걸음(`stepNetCommand`)이 탄을 진행한다. 쓰러진 몸의 명령은 걷지 않으므로 틱이 진행한다 — 죽은 뒤에도 쏜 탄 · 던진 것은 날아간다.
         if ( bNetDriven == false || _healthStateMachine.isAlive() == false )
             _bulletElapsed += Duration::fromSeconds( step );
@@ -740,29 +739,29 @@ namespace sw
         const bool bHeld = bPressed == false && intent.isDown( fireButton );
         if ( bHeld && bCanShoot )
             fireWeapon( gameMode, camera, computeAimDirection( intent._controlYaw, intent._controlPitch ), intent._viewTick, false );
-        if ( _bMeleeActive == SW_TRUE )
+        if ( _melee._bMeleeActive == SW_TRUE )
         {
-            _meleeElapsed += step;
+            _melee._meleeElapsed += step;
         }
         else if ( bMelee && bHandsFull == false )
         {
-            _bMeleeActive = SW_TRUE;
-            _meleeElapsed = 0.0f;
-            _listMeleePrevious.clear();
+            _melee._bMeleeActive = SW_TRUE;
+            _melee._meleeElapsed = 0.0f;
+            _melee._listMeleePrevious.clear();
             _meleeSweep->clearHitTargets();
         }
-        if ( _bMeleeActive == SW_FALSE )
+        if ( _melee._bMeleeActive == SW_FALSE )
             return;
         MeleeSweep::PendingSwing swing;
         swing._viewTick = intent._viewTick;
         swing._eye      = computeAimOrigin();
         swing._yaw      = intent._controlYaw;
         swing._pitch    = intent._controlPitch;
-        swing._fraction = MathUtil::min( _meleeElapsed / _meleeDuration.toSecondsFloat32(), 1.0f );
+        swing._fraction = MathUtil::min( _melee._meleeElapsed / _meleeSetup._meleeDuration.toSecondsFloat32(), 1.0f );
         swing._step     = commandTick;
         _meleeSweep->queueSwing( swing );
         if ( swing._fraction >= 1.0f )
-            _bMeleeActive = SW_FALSE;
+            _melee._bMeleeActive = SW_FALSE;
     }
 
     bool ShooterPlayerComponent::isHandsFull( const PawnComponent& pawn, const ControlIntent& intent ) const
@@ -790,7 +789,7 @@ namespace sw
         const bool bIdle = pCamera == nullptr || pPawn == nullptr || pGameMode == nullptr || isAlive() == false || isServerDown();
         if ( bIdle )
         {
-            _bMeleeActive = SW_FALSE; // 쓰러진 동안 멈춘 창을 다시 태어난 자리에서 잇지 않는다(클라이언트는 `resetRound` 를 타지 않는다)
+            _melee._bMeleeActive = SW_FALSE; // 쓰러진 동안 멈춘 창을 다시 태어난 자리에서 잇지 않는다(클라이언트는 `resetRound` 를 타지 않는다)
             return;
         }
         runIntent( *pGameMode, *pCamera, *pPawn, intent, step, commandTick );
@@ -847,7 +846,7 @@ namespace sw
 
     void ShooterPlayerComponent::showHurt()
     {
-        ++_hitReactionCount; // 몸(`ShooterViewComponent`)이 이 수가 바뀐 프레임에 움찔한다
+        ++_hitMarker._hitReactionCount; // 몸(`ShooterViewComponent`)이 이 수가 바뀐 프레임에 움찔한다
         // 렌즈에 피 — 화면 값 · 시간은 씬의 `Screen Reaction` 데이터가 정한다.
         TagPostProcessComponent* const pHurtScreen = getOwner().getComponent<TagPostProcessComponent>();
         if ( pHurtScreen != nullptr )
@@ -871,27 +870,27 @@ namespace sw
 
     void ShooterPlayerComponent::recordMeleeHit()
     {
-        ++_meleeHitCount;
+        ++_melee._meleeHitCount;
         ++_hitCount;
         showEnemyHit();
     }
 
     void ShooterPlayerComponent::showEnemyHit()
     {
-        _hitMarkerTimer.start( ShooterPlayerComponentInternal::kHitMarkerDuration );
+        _hitMarker._hitMarkerTimer.start( ShooterPlayerComponentInternal::kHitMarkerDuration );
         raiseMarker( kMarkerHit );
         _feedbackQueue->getSounds().queueEvent( _hitEnemySound );
     }
 
     void ShooterPlayerComponent::raiseMarker( int32 type )
     {
-        _markerType = MathUtil::max( _markerType, type );
+        _hitMarker._markerType = MathUtil::max( _hitMarker._markerType, type );
     }
 
     float64 ShooterPlayerComponent::computeShotAccuracy() const
     {
         // 클라이언트의 `_hitCount` 는 서버가 인정한 수(근접 포함)라 근접 몫을 모른다. 명중률은 판정하는 쪽(서버 · 혼자)의 값이다.
-        const uint32 shotHitCount = _hitCount > _meleeHitCount ? _hitCount - _meleeHitCount : 0u;
+        const uint32 shotHitCount = _hitCount > _melee._meleeHitCount ? _hitCount - _melee._meleeHitCount : 0u;
         return _shotCount > 0u ? static_cast<float64>( shotHitCount ) / static_cast<float64>( _shotCount ) : 0.0;
     }
 
@@ -1203,7 +1202,7 @@ namespace sw
         if ( triggered( s_flashlightButton ) )
             _bFlashlight = _bFlashlight == SW_TRUE ? SW_FALSE : SW_TRUE;
         if ( triggered( s_cycleThrowButton ) )
-            _throwType = ( _throwType + 1 ) % kThrowCount;
+            _throw._throwType = ( _throw._throwType + 1 ) % kThrowCount;
         if ( triggered( s_throwButton ) && isHandsFull( pawn, intent ) == false )
             throwItem( OrientationUtil::computeLookDirection( intent._controlYaw, intent._controlPitch + Internal::kThrowLift ) );
         if ( triggered( s_coverButton ) )
@@ -1309,20 +1308,20 @@ namespace sw
     {
         using Internal                        = ShooterPlayerComponentInternal;
         const ProjectileCatalog* pProjectiles = GameInstanceSubsystem::findSubsystem<const ProjectileCatalog>();
-        const bool               bCannotThrow = _listThrowableID.size() != static_cast<size_t>( kThrowCount ) || _arrThrowCount[_throwType] <= 0 || pProjectiles == nullptr;
+        const bool               bCannotThrow = _throwSetup._listThrowableID.size() != static_cast<size_t>( kThrowCount ) || _throw._arrThrowCount[_throw._throwType] <= 0 || pProjectiles == nullptr;
         if ( bCannotThrow )
             return;
-        const ProjectileDef* pDef = pProjectiles->find( _listThrowableID[static_cast<size_t>( _throwType )].key() );
+        const ProjectileDef* pDef = pProjectiles->find( _throwSetup._listThrowableID[static_cast<size_t>( _throw._throwType )].key() );
         if ( pDef == nullptr || pDef->_speed <= 0.0f )
         {
-            SW_LOG_ERROR_ID( "ShooterPlayer.ThrowableInvalid", "[Shooter] 투척물 %# 번의 탄 정의가 없거나 속도가 0 이다", _throwType );
+            SW_LOG_ERROR_ID( "ShooterPlayer.ThrowableInvalid", "[Shooter] 투척물 %# 번의 탄 정의가 없거나 속도가 0 이다", _throw._throwType );
             return;
         }
         const ResolvedShot shot       = ResolvedShot::resolve( *pDef, vector<ShotModifierDef>{}, vector<ShotModifierDef>{} );
         ProjectileState    projectile = ProjectileState::launch( shot, computeAimOrigin(), direction, PhysicsSubsystem::getConfiguredGravityMagnitude() );
-        projectile._payload           = Internal::kThrowPayload + static_cast<uint32>( _throwType );
+        projectile._payload           = Internal::kThrowPayload + static_cast<uint32>( _throw._throwType );
         (void)_bullets.spawn( projectile );
-        --_arrThrowCount[_throwType];
+        --_throw._arrThrowCount[_throw._throwType];
     }
 
     float3 ShooterPlayerComponent::computeBulletWind( GameObjectManager& manager, Duration sinceShot ) const
@@ -1498,20 +1497,20 @@ namespace sw
         if ( type == kThrowSmoke )
         {
             // 시야 차단 · 탄 구멍은 연막 프리팹(SmokeCloudComponent)이 하고, 구는 볼륨 안개가 꺼진 씬에서 보이는 모습이다.
-            spawnThrown( manager, _smokePrefab, position );
+            spawnThrown( manager, _throwSetup._smokePrefab, position );
             effect._size     = radius * 2.0f;
-            effect._lifetime = _smokeDuration;
+            effect._lifetime = _throwSetup._smokeDuration;
         }
         else if ( type == kThrowFire )
         {
-            _firePosition = position;
-            _fireZone.start( _fireDuration );
-            _fireTick.clear();
+            _throw._firePosition = position;
+            _throw._fireZone.start( _throwSetup._fireDuration );
+            _throw._fireTick.clear();
         }
         else if ( type == kThrowFlash )
         {
             // 눈멂 · 굉음 · 연막 구멍은 섬광탄 프리팹(FlashbangComponent)이 한다
-            spawnThrown( manager, _flashPrefab, position );
+            spawnThrown( manager, _throwSetup._flashPrefab, position );
         }
         else
         {
@@ -1554,21 +1553,21 @@ namespace sw
             return;
         }
         pScene->setLocalPosition( position );
-        _listThrownObject.push_back( pObject->getHandle() );
+        _throw._listThrownObject.push_back( pObject->getHandle() );
     }
 
     const ProjectileDef* ShooterPlayerComponent::findThrowableDef( int32 type ) const
     {
         const ProjectileCatalog* pProjectiles = GameInstanceSubsystem::findSubsystem<const ProjectileCatalog>();
-        const bool               bUnknownType = type < 0 || type >= kThrowCount || _listThrowableID.size() != static_cast<size_t>( kThrowCount ) || pProjectiles == nullptr;
-        return bUnknownType ? nullptr : pProjectiles->find( _listThrowableID[static_cast<size_t>( type )].key() );
+        const bool               bUnknownType = type < 0 || type >= kThrowCount || _throwSetup._listThrowableID.size() != static_cast<size_t>( kThrowCount ) || pProjectiles == nullptr;
+        return bUnknownType ? nullptr : pProjectiles->find( _throwSetup._listThrowableID[static_cast<size_t>( type )].key() );
     }
 
     void ShooterPlayerComponent::refillThrows()
     {
-        for ( int32& count : _arrThrowCount )
+        for ( int32& count : _throw._arrThrowCount )
         {
-            count = _listThrowableID.empty() ? 0 : _throwsPerType;
+            count = _throwSetup._listThrowableID.empty() ? 0 : _throwSetup._throwsPerType;
         }
     }
 
@@ -1576,8 +1575,8 @@ namespace sw
     {
         GameObjectManager* pManager = findMutableManager();
         if ( pManager != nullptr )
-            pManager->destroyGameObjects( _listThrownObject );
-        _listThrownObject.clear();
+            pManager->destroyGameObjects( _throw._listThrownObject );
+        _throw._listThrownObject.clear();
     }
 
     void ShooterPlayerComponent::suppressEnemies( GameObjectManager& manager, const float3& from, const float3& to, const WeaponDef& weapon )
@@ -1631,16 +1630,16 @@ namespace sw
 
     void ShooterPlayerComponent::burnFireZone( GameObjectManager& manager )
     {
-        const bool bNotBurning = _fireZone.isActive() == false || _fireTick.isActive();
+        const bool bNotBurning = _throw._fireZone.isActive() == false || _throw._fireTick.isActive();
         if ( bNotBurning )
             return;
         const ProjectileDef* pDef = findThrowableDef( kThrowFire );
         if ( pDef == nullptr )
             return;
-        _fireTick.start( ShooterPlayerComponentInternal::kFireTick );
-        (void)hurtEnemies( manager, _firePosition, pDef->_blastRadius, pDef->_damage );
+        _throw._fireTick.start( ShooterPlayerComponentInternal::kFireTick );
+        (void)hurtEnemies( manager, _throw._firePosition, pDef->_blastRadius, pDef->_damage );
         FeedbackQueue::EffectRequest fire;
-        fire._position = _firePosition;
+        fire._position = _throw._firePosition;
         fire._color    = pDef->_tracerColor;
         fire._size     = pDef->_blastRadius;
         fire._lifetime = ShooterPlayerComponentInternal::kFireTick;
@@ -1952,38 +1951,38 @@ namespace sw
         if ( foundHitboxMask.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShooterPlayer.MeleeHitboxLayerNotPhysics", "Hitbox layer '%#' is not in the physics settings - melee cannot hit enemies", _hitboxLayer.c_str() );
-            _bMeleeActive = SW_FALSE;
+            _melee._bMeleeActive = SW_FALSE;
             _meleeSweep->clearSwings();
             return;
         }
         MeleeHitParams params{ *foundHitboxMask };
         params._type                      = hashed_string( ShooterPlayerComponentInternal::kMeleeButton );
-        params._radius                    = _meleeRadius;
-        params._damage                    = _meleeDamage;
-        params._impulse                   = _meleeImpulse;
+        params._radius                    = _meleeSetup._meleeRadius;
+        params._damage                    = _meleeSetup._meleeDamage;
+        params._impulse                   = _meleeSetup._meleeImpulse;
         ShooterNetPawnComponent* pNetPawn = findNetPawn( manager );
         for ( const MeleeSweep::PendingSwing& swing : _meleeSweep->getSwings() )
         {
-            _meleeSweep->placeBlade( swing, _meleeArc, _meleeReach );
+            _meleeSweep->placeBlade( swing, _meleeSetup._meleeArc, _meleeSetup._meleeReach );
             params._step    = swing._step;
-            bool bHitLanded = _meleeSweep->sweepEnemies( manager, getOwner(), params, _listMeleePrevious, pNetPawn );
+            bool bHitLanded = _meleeSweep->sweepEnemies( manager, getOwner(), params, _melee._listMeleePrevious, pNetPawn );
             if ( pNetPawn != nullptr && pNetPawn->isServer() )
             {
                 // 다른 플레이어는 히트박스가 없다 — 사격과 같은 되감은 캡슐로 판정한다. 창 하나에 한 번이다.
                 vector<GameObjectHandle> listPlayer;
-                pNetPawn->collectRewoundMelee( manager, getOwner(), _listMeleePrevious, _meleeSweep->getBlade(), _meleeRadius, swing._viewTick, listPlayer );
+                pNetPawn->collectRewoundMelee( manager, getOwner(), _melee._listMeleePrevious, _meleeSweep->getBlade(), _meleeSetup._meleeRadius, swing._viewTick, listPlayer );
                 for ( const GameObjectHandle target : listPlayer )
                 {
                     GameObject*             pTarget = manager.resolveGameObject( target );
                     ShooterPlayerComponent* pVictim = pTarget != nullptr ? pTarget->getComponent<ShooterPlayerComponent>() : nullptr;
                     if ( pVictim == nullptr || VectorUtil::addUnique( _meleeSweep->getHitTargets(), target ) == false )
                         continue;
-                    bHitLanded = strikePlayer( *pNetPawn, *pVictim, _meleeDamage ) || bHitLanded;
+                    bHitLanded = strikePlayer( *pNetPawn, *pVictim, _meleeSetup._meleeDamage ) || bHitLanded;
                 }
             }
             if ( bHitLanded )
                 recordMeleeHit();
-            _meleeSweep->storeBlade( _listMeleePrevious );
+            _meleeSweep->storeBlade( _melee._listMeleePrevious );
         }
         _meleeSweep->clearSwings();
     }
@@ -2097,11 +2096,11 @@ namespace sw
         (void)IHUDViewModelBinder::ensureBound( owner, _hudViewModel );
         ShooterHUDViewModel* pViewModel = _hudViewModel.get();
         const bool           bAlive     = _bFirstPerson == SW_TRUE && _healthStateMachine.isAlive() && isServerDown() == false;
-        const bool           bMarker    = bAlive && _hitMarkerTimer.isActive();
+        const bool           bMarker    = bAlive && _hitMarker._hitMarkerTimer.isActive();
         pViewModel->setShown( pViewModel->_crosshairVisibility, bAlive && _bFlashlight == SW_FALSE );
         pViewModel->setShown( pViewModel->_hitMarkerVisibility, bMarker );
-        pViewModel->setShown( pViewModel->_headMarkerVisibility, bMarker && _markerType == kMarkerHead );
-        pViewModel->setShown( pViewModel->_killMarkerVisibility, bMarker && _markerType == kMarkerKill );
+        pViewModel->setShown( pViewModel->_headMarkerVisibility, bMarker && _hitMarker._markerType == kMarkerHead );
+        pViewModel->setShown( pViewModel->_killMarkerVisibility, bMarker && _hitMarker._markerType == kMarkerKill );
         const ShooterInvasionComponent* const pInvasion = owner.getComponent<ShooterInvasionComponent>();
         pViewModel->setShown( pViewModel->_invasionWarningVisibility, pInvasion != nullptr && pInvasion->isWarning() );
         if ( _bServerHealth == SW_TRUE )
@@ -2148,13 +2147,13 @@ namespace sw
     void ShooterPlayerComponent::onWorldOriginShifted( const float3& delta )
     {
         Component::onWorldOriginShifted( delta );
-        for ( float3& point : _listMeleePrevious )
+        for ( float3& point : _melee._listMeleePrevious )
         {
             point = point + delta; // 지난 프레임의 칼날은 씬 자리다
         }
         _bodyMuzzle = _bodyMuzzle + delta; // 지난 틱 뒤에 받은 씬 자리 사본이다
         _bullets.applyWorldOffset( delta );
-        _firePosition = _firePosition + delta;
+        _throw._firePosition = _throw._firePosition + delta;
     }
 
     void ShooterPlayerComponent::restartRound()
@@ -2233,11 +2232,11 @@ namespace sw
         _healthStateMachine.respawn();
         _downTimer           = 0.0f;
         _bRoundJustRestarted = SW_TRUE;
-        _bMeleeActive        = SW_FALSE; // 열린 창이 남으면 쓰러진 자리에서 처음 자리까지 칼날이 쓴다(다음 창이 지난 칼날 · 맞힌 목록을 비운다)
+        _melee._bMeleeActive = SW_FALSE; // 열린 창이 남으면 쓰러진 자리에서 처음 자리까지 칼날이 쓴다(다음 창이 지난 칼날 · 맞힌 목록을 비운다)
         _meleeSweep->clearSwings();
         _bullets.clear();
         _listBulletRewind.clear();
-        _fireZone.clear();
+        _throw._fireZone.clear();
         _bInCover = SW_FALSE;
         destroyThrownObjects();
         if ( ShooterDeployComponent* const pDeploy = getOwner().getComponent<ShooterDeployComponent>() )

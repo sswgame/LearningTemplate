@@ -125,7 +125,7 @@ namespace sw
     XMLElementReadResult ParkLayout::loadRoot( const XMLCatalogRoot& root, const CoasterLayoutCatalog& layouts, ValidationContext& context )
     {
         // 형식 · 필수 · 범위는 스키마(ParkLayoutRootDef · ParkFlatRideDef · ParkCoasterDef)가 정한다. 여기에는 기본값 리터럴이 없다.
-        auto [rootDef, bRoot] = root.readProperties<ParkLayoutRootDef>( context );
+        auto [rootDef, bRoot] = root.readProperties<ParkLayoutRootDef>( context, &XMLFields::isChildReadByCaller );
         _gatePosition         = float3{ rootDef._gateX, 0.0f, rootDef._gateZ };
         _entryFee             = rootDef._entryFee;
         _startingCash         = rootDef._startingCash;

@@ -1,16 +1,15 @@
 /**
  * @file RigTargetGizmoVisualizer.cpp
- * @brief 리그 대상 오프셋 기즈모 시각화(MVVM View)입니다 — 값(`RigTargetGizmoViewModel::gather`)으로 기즈모를 그리고 ImGuizmo 조작을 명령으로 냅니다.
+ * @brief 리그 타깃 모드의 화면 도구(MVVM View)입니다 — 값(`RigTargetGizmoViewModel::gather`)으로 기즈모를 그리고 ImGuizmo 조작을 명령으로 냅니다.
  * @details 모으기 · 적용과 리그 파일 되쓰기(되돌리기 하나)는 Model `RigTargetGizmoViewModel`, 명령 순서는 트랜스폼 기즈모와 같은 `EditorGizmoDragTracker`. 편집 상태는 리그 디버그 창과 함께 보는 `RigTargetGizmoViewModel` 다.
  */
 #include "pch.h"
 
 #include "Editor/Viewport/EditorViewportVisualizer.h"
+#include "Editor/Viewport/Model/EditorToolModeRegistration.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Gizmo/RigTargetGizmoViewModel.h"
-
-#include "Engine/Text/Localization/LocalizedText.h"
 
 #include <imgui.h>
 #include <ImGuizmo.h>
@@ -21,9 +20,6 @@ namespace sw::editor
     {
         /** @brief ImGuizmo 가 주고받는 행렬 배열의 칸 수(4 x 4)입니다. */
         constexpr uint32 kGizmoMatrixFloatCount = 16;
-
-        /** @brief 시각화 목록에서의 차례입니다(리그 디버그 창에 있을 때와 같다). */
-        constexpr int32 kRigTargetVisualizerOrder = 900;
 
         /**
          * @brief 창이 고른 자기 유닛 대상에 뷰포트 기즈모를 그리고, 끌기 · 놓기를 명령으로 내 Model 에 적용합니다.
@@ -60,7 +56,6 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_EDITOR_VISUALIZER_TOOL( RigTargetGizmo, "rig_target_gizmo", kRigTargetVisualizerOrder, ::sw::editor::EditorIconName{}, SW_LOCKEYREF( "EdVisualizer", "RigTargetGizmoLabel" ),
-                               SW_LOCKEYREF( "EdVisualizer", "RigTargetGizmoTip" ), true,
-                               &processRigTargetGizmo, nullptr );
+    SW_EDITOR_TOOL_MODE( RigTargetGizmoViewModel, "Rig Target", "Moves the rig target picked in the Rig Debug window and saves its offset to the rig file", 400, &processRigTargetGizmo,
+                         EditorCommandInfo( "Viewport", SW_EDITOR_ICON_NAME( "Rig" ) ).inScope( EditorKeyScope::panel( editorpanel::kSceneView ) ).withKey( Key::Digit4, ModifierKey::Shift ) );
 } // namespace sw::editor

@@ -251,7 +251,7 @@ namespace sw
             /** @brief `<Tile>`(@p bRuleTile 이 false) 또는 `<RuleTile>` 하나를 읽습니다(형식만 — 이름 겹침 · 셀 범위는 `validate`). 잘못되었으면 @p context 에 오류를 적고 false 입니다. */
             static bool parseBrush( const XMLNode& node, bool bRuleTile, const XMLSourceText& source, ValidationContext& context, TileBrush& outBrush )
             {
-                auto [params, bParamsRead] = XMLFields::readProperties<TileBrushParams>( node, context );
+                auto [params, bParamsRead] = XMLFields::readProperties<TileBrushParams>( node, context, nullptr, bRuleTile ? &XMLFields::isChildReadByCaller : nullptr ); // `<Tile>` 은 자식이 없다
                 if ( bParamsRead == false || params._name.empty() )
                     return false;
                 TileBrush&        brush           = outBrush;
@@ -273,7 +273,7 @@ namespace sw
                 brush._bOutsideIsSame = StringUtil::equals( outside, "same" ) ? SW_TRUE : SW_FALSE;
 
                 if ( bRuleTile == false )
-                    return node.reportUnknownChildren( {}, context ); // `<Tile>` 은 자식이 없다
+                    return true;
                 using Row                      = XMLElementRow<TileBrush>;
                 static constexpr Row kArrRow[] = { Row::of<&readRule>( "Rule" ) };
                 if ( XMLElementReadResult::readChildren( brush, node, context, kArrRow, source ).isClean() == false )
@@ -462,7 +462,7 @@ namespace sw
     bool TileSetAsset::readRoot( const XMLDocument& doc, const XMLNode& root, ValidationContext& context, TileSetContent& outContent )
     {
         // 칸 · 범위는 스키마(`TileSetRootParams`)가 정본이다. 깨진 값 · 범위 밖 값은 읽기 실패다.
-        auto [rootParams, bRootParamsRead] = XMLFields::readProperties<TileSetRootParams>( root, context );
+        auto [rootParams, bRootParamsRead] = XMLFields::readProperties<TileSetRootParams>( root, context, nullptr, &XMLFields::isChildReadByCaller );
         if ( bRootParamsRead == false )
             return false;
         TileSetContent loaded;

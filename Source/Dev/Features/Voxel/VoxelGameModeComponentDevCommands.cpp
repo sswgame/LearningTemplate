@@ -12,8 +12,8 @@
 
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
-#include "Engine/Base/WorldOrigin.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
@@ -29,6 +29,13 @@ namespace sw
 {
     namespace
     {
+        template <typename TName>
+        constexpr UnboundPrivateField kVoxelDevCommandsField{};
+        template <>
+        constexpr PrivateField<&VoxelGameModeComponent::_mobs> kVoxelDevCommandsField<struct VoxelMobs>{};
+        template <>
+        constexpr PrivateField<&VoxelPlayerComponent::_body> kVoxelDevCommandsField<struct VoxelPlayerBody>{};
+
         struct VoxelGameModeComponentDevCommandsInternal
         {
             static constexpr size_t  kCoordParts    = 3;
@@ -135,7 +142,8 @@ namespace sw
                     if ( mob._spawnID >= spawnID )
                         spawnID = mob._spawnID + 1;
                 }
-                ( *director )->addMob( spawnID, computeFeet( cell ) );
+                // 생성 감독이 센 수에는 들지 않는다.
+                kVoxelDevCommandsField<VoxelMobs>.edit( **director ).add( spawnID, computeFeet( cell ) );
                 return DevCommandReply::okFormat( "voxel: placed mob %#", spawnID );
             }
 
@@ -147,7 +155,7 @@ namespace sw
                 VoxelPlayerComponent* const pPlayer = findOnly<VoxelPlayerComponent>( engine::ActiveSceneUtil::findActiveObjectManager() );
                 if ( pPlayer == nullptr || pPlayer->isBodyPlaced() == false )
                     return DevCommandFailure::make( "voxel: no placed player body in the active scene" );
-                pPlayer->teleportTo( AbsolutePosition{ computeFeet( cell ) } );
+                kVoxelDevCommandsField<VoxelPlayerBody>.edit( *pPlayer ).setPosition( computeFeet( cell ) );
                 return DevCommandReply::ok( "voxel: moved the player body" );
             }
 

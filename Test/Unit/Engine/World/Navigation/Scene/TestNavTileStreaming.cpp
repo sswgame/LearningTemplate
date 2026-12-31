@@ -328,6 +328,68 @@ SW_TEST_CASE( NavTileStreamingTest, FailedTileIsRetriedAfterLeavingTheRadius )
     SW_EXPECT_EQUAL( 0u, streamTiles.countTiles( AsyncLoadState::Ready ) );
 }
 
+/** @brief [NavTileStreamingTest] 한 갱신은 `_maxTileInstallsPerUpdate` 개까지만 끼우고 나머지를 다음 갱신이 잇는다. 결정적 실행은 상한 없이 한 번에 끼운다 */
+SW_TEST_CASE( NavTileStreamingTest, TileInstallsAreCappedPerUpdate )
+{
+    NavMeshSettings settings           = Util::makeSettings();
+    settings._maxTileInstallsPerUpdate = 1;
+    const hashed_string agentName      = settings._listAgentType[0]._name;
+    const vector<Box>   listGround     = {
+        Box{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 8.0f, 0.5f, 8.0f } }
+    };
+    uint32                         tileCount = 0;
+    const shared_ptr<NavMeshAsset> pAsset    = Util::cook( settings, listGround, true, tileCount );
+    SW_REQUIRE_EQUAL( 4u, tileCount );
+    for ( const bool bDeterministic : { false, true } )
+    {
+        const test::ScopedDeterministicRunPolicy policy{ bDeterministic };
+        Scene                                    scene{ "NavStream" };
+        SW_REQUIRE_TRUE( scene.instantiate( Util::makeStreamingDocument() ) );
+        GameObjectManager&        objects    = *scene.getObjectManager();
+        SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
+        NavBoxSourceTestComponent::attach( objects.findGameObjectByName( hashed_string{ "Ground" } ), listGround );
+        navigation.setSettings( settings );
+        navigation.setCookedAsset( pAsset );
+        const INavMesh* pNavMesh = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
+        SW_REQUIRE_NOT_NULL( pNavMesh );
+        Util::setSource( objects.getSubsystem<SceneStreamingSubsystem>(), float3{ 0.0f, 0.0f, 0.0f } );
+        for ( uint32 updateIndex = 1; updateIndex <= tileCount; ++updateIndex )
+        {
+            navigation.update( GameSeconds{ 0.0f } );
+            SW_EXPECT_EQUAL( bDeterministic ? tileCount : updateIndex, pNavMesh->getLoadedTileCount() );
+        }
+    }
+}
+
+/** @brief [NavTileStreamingTest] 결함: 결정적 실행도 다시 굽기의 끝을 기다리지 않아 타일이 오르는 갱신이 워커 속도에 달렸다 — 넘긴 다음 갱신에 늘 오른다 */
+SW_TEST_CASE( NavTileStreamingTest, DeterministicRunInstallsRebakedTilesOnTheNextUpdate )
+{
+    const test::ScopedDeterministicRunPolicy finishJobs{ true };
+    const NavMeshSettings                    settings   = Util::makeSettings();
+    const hashed_string                      agentName  = settings._listAgentType[0]._name;
+    const vector<Box>                        listGround = {
+        Box{ float3{ 0.0f, 0.0f, 0.0f }, float3{ 8.0f, 0.5f, 8.0f } }
+    };
+    uint32                         tileCount = 0;
+    const shared_ptr<NavMeshAsset> pAsset    = Util::cook( settings, listGround, false, tileCount ); // 타일 입력 해시를 모른다 — 네 타일 모두 다시 굽는다
+    SW_REQUIRE_EQUAL( settings._maxConcurrentTileBakeCount, tileCount );                             // 한 갱신이 모두 워커에 넘긴다
+
+    Scene scene{ "NavStream" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeStreamingDocument() ) );
+    GameObjectManager&        objects    = *scene.getObjectManager();
+    SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
+    NavBoxSourceTestComponent::attach( objects.findGameObjectByName( hashed_string{ "Ground" } ), listGround );
+    navigation.setSettings( settings );
+    navigation.setCookedAsset( pAsset );
+    const INavMesh* pNavMesh = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
+    SW_REQUIRE_NOT_NULL( pNavMesh );
+    Util::setSource( objects.getSubsystem<SceneStreamingSubsystem>(), float3{ 0.0f, 0.0f, 0.0f } );
+    navigation.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_EQUAL( 0u, pNavMesh->getLoadedTileCount() );
+    navigation.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_EQUAL( tileCount, pNavMesh->getLoadedTileCount() );
+}
+
 /** @brief [NavTileStreamingTest] 타일 영역의 입력이 쿠킹 때와 다르면 그 타일만 다시 굽고, 이웃 타일은 쿠킹본 그대로 끼운다 */
 SW_TEST_CASE( NavTileStreamingTest, TileWithChangedInputIsRebakedAlone )
 {

@@ -28,13 +28,6 @@ namespace sw::editor
 
     bool CharacterEditorPackData::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
-        bool bOk = true;
-        bOk      = root.overlayProperties( *this, context ) && bOk;
-        if ( root.getRawNode().findChild().isValid() ) // 손 읽기: 자식이 하나라도 있으면 틀린 파일이다(읽을 원소 표가 없다)
-        {
-            context.addError( "CharacterEditorPackData.TakesAttributesOnly", "<%#> takes attributes only", kCharacterEditorPackDataRootName );
-            bOk = false;
-        }
-        return bOk;
+        return root.overlayProperties( *this, context ); // 자식 원소는 없다 — 적힌 것은 칸 읽기가 모르는 원소로 알린다
     }
 } // namespace sw::editor

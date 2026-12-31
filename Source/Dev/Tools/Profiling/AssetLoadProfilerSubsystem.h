@@ -68,6 +68,13 @@ namespace sw
          * @details 결정적 실행(시나리오)은 정보 로그다 — 로드 일감이 부른 자리에서 끝나는 실행이라 멈춤이 플레이어에게 보이지 않고, 경고는 세션 판정을 지게 한다.
          */
         void recordSyncRead( string_view path, uint64 elapsedNanoseconds );
+        /**
+         * @brief 부른 스레드가 장치 읽기를 시작합니다. 파일 계층의 관찰자(`FileReadDiagnostics`)가 부릅니다.
+         * @details 에셋 계층(`IGameplayReadListener::onSyncReadStarted`)을 지나지 않고 디스크를 바로 읽는 길(셰이더 캐시 · 설정 · 매핑)을 잡는다. 에셋 계층이 알린 읽기 안의 것은 세지 않는다.
+         */
+        static void recordDeviceReadStarted();
+        /** @brief 부른 스레드가 읽으려고 연 파일 @p path 의 읽기를 마쳤습니다. @p byteCount 가 0 이면 열기만 했다(시간 0). 세는 조건은 `recordDeviceReadStarted` 와 같습니다. */
+        static void recordFileRead( string_view path, size_t byteCount );
         /** @brief 지금까지의 동기 읽기 합입니다. */
         SyncReadTotal getSyncReadTotal() const;
         /** @brief 종류별 표와 가장 느린 로드를 로그로 남깁니다. 받은 것이 없으면 한 줄입니다. */

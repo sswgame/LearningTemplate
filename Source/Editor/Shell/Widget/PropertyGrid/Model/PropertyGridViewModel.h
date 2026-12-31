@@ -456,13 +456,14 @@ namespace sw::editor
 
     private:
         BoundTarget                          _target;
-        PropertyEditTransactionSet           _editSpans;         ///< 이 그리드의 편집 구간(인스펙터 창마다 따로 닫힌다)
-        PropertyGridFavorites*               _pFavorites;        ///< 즐겨찾기 집합. nullptr 이면 즐겨찾기를 쓰지 않는다
-        PropertyGridFavorites*               _pActionFavorites;  ///< 메서드 액션 즐겨찾기 집합. nullptr 이면 쓰지 않는다
-        PropertyGridLayoutCache              _layoutCache;       ///< 타입 · 확장이 그린 이름 · 검색 글 · 레지스트리 세대마다 지은 묶음과 프로퍼티별 표시 정보
-        string                               _scratchUnitFormat; ///< 묶음 밖 행(컨테이너 원소 · 중첩 필드)의 단위 붙은 서식 — 부를 때마다 다시 짓는다
-        vector<PropertyGridGroup>            _listFilteredGroup; ///< 즐겨찾기 · 바뀐 것만 보기로 거른 묶음(남는 줄만 옮긴다, 저장 공간을 다시 쓴다)
-        vector<RowBinding>                   _listBinding;       ///< 이번 `gather` 의 행 표(행 번호 → 값 자리)
+        PropertyEditTransactionSet           _editSpans;            ///< 이 그리드의 편집 구간(인스펙터 창마다 따로 닫힌다)
+        PropertyGridFavorites*               _pFavorites;           ///< 즐겨찾기 집합. nullptr 이면 즐겨찾기를 쓰지 않는다
+        PropertyGridFavorites*               _pActionFavorites;     ///< 메서드 액션 즐겨찾기 집합. nullptr 이면 쓰지 않는다
+        PropertyGridLayoutCache              _layoutCache;          ///< 타입 · 확장이 그린 이름 · 검색 글 · 레지스트리 세대마다 지은 묶음과 프로퍼티별 표시 정보
+        string                               _scratchUnitFormat;    ///< 묶음 밖 행(컨테이너 원소 · 중첩 필드)의 단위 붙은 서식 — 부를 때마다 다시 짓는다
+        vector<PropertyGridGroup>            _listFilteredGroup;    ///< 즐겨찾기 · 바뀐 것만 보기로 거른 묶음(남는 줄만 옮긴다, 저장 공간을 다시 쓴다)
+        vector<const PropertyInfo*>          _listDevStateProperty; ///< 이번 `gather` 의 개발 구성 칸(검색 글로 거른 것, 저장 공간을 다시 쓴다)
+        vector<RowBinding>                   _listBinding;          ///< 이번 `gather` 의 행 표(행 번호 → 값 자리)
         RowDisplayState                      _rowDisplay;
         unordered_set<uint64>                _uniqueReportedHandle; ///< 선택기를 그릴 수 없다는 오류를 이미 남긴 행 키
         shared_ptr<PropertyGridInvokeResult> _pLastInvokeResult;    ///< 마지막으로 부른 메서드의 결과 — 게임 단계의 호출이 쓰는 결과 칸이라 요청과 함께 나눠 든다(그리드가 먼저 사라져도 칸은 산다)

@@ -118,11 +118,11 @@ namespace sw
         static float32 computeSailForce( float32 sailArea, float32 apparentWindSpeed, float32 efficiency );
 
     private:
-        PROPERTY( Category = "Rudder", DisplayName = "Max Rudder Angle", Min = 0.0, Max = 85.9, Tooltip = "Rudder angle at full helm" )
+        PROPERTY( Category = "Rudder", DisplayName = "Max Rudder Angle", Min = 0.0, Max = 85.9, Tooltip = "Rudder angle at full helm", Meta = "Shape=None" )
         Radians _maxRudderAngle{ Radians::fromRadians( 0.6f ) };
         PROPERTY( Category = "Rudder", DisplayName = "Rudder Force", Min = 0.0, Meta = "Units=N*s/m", Tooltip = "Side force at the rudder per m/s of forward speed through the water at a 90 degree rudder" )
         float32 _rudderForce{ 150.0f };
-        PROPERTY( Category = "Rudder", DisplayName = "Rudder Position", Units = m, Tooltip = "Where the rudder pushes, body local (the stern: negative z)" )
+        PROPERTY( Category = "Rudder", DisplayName = "Rudder Position", Units = m, Tooltip = "Where the rudder pushes, body local (the stern: negative z)", Meta = "Shape=Point" )
         float3 _rudderPosition{ 0.0f, -0.3f, -2.8f };
         PROPERTY( Category = "Propulsion", DisplayName = "Engine Thrust", Min = 0.0, Units = N, Tooltip = "Oars or engine force along the bow at full throttle (0: none)" )
         float32 _engineThrust{ 0.0f };
@@ -134,7 +134,7 @@ namespace sw
         float32 _sailTrim{ 0.5f };
         PROPERTY( RuntimeState )
         float32 _sailReef{ 0.0f };
-        PROPERTY( Category = "Water", DisplayName = "Water Drag", Min = 0.0, Meta = "Units=N*s/m", Tooltip = "Drag per m/s through the water along the hull axes: x side (keel), y vertical, z forward" )
+        PROPERTY( Category = "Water", DisplayName = "Water Drag", Min = 0.0, Meta = "Units=N*s/m, Shape=None", Tooltip = "Drag per m/s through the water along the hull axes: x side (keel), y vertical, z forward" )
         float3 _waterDrag{ 3000.0f, 3000.0f, 150.0f };
         PROPERTY( Category = "Water", DisplayName = "Yaw Drag", Min = 0.0, Meta = "Units=N*m*s/rad", Tooltip = "Turning drag per rad/s about the up axis while in the water" )
         float32 _yawDrag{ 2000.0f };
@@ -142,7 +142,7 @@ namespace sw
         float32 _anchorLength{ 3.0f };
         PROPERTY( Category = "Anchor", DisplayName = "Holding Force", Min = 0.0, Units = N, Tooltip = "Largest pull the anchor holds; beyond it the anchor drags" )
         float32 _anchorHoldForce{ 20000.0f };
-        PROPERTY( Category = "Anchor", DisplayName = "Rode Position", Units = m, Tooltip = "Where the rode leaves the hull, body local (the bow: positive z)" )
+        PROPERTY( Category = "Anchor", DisplayName = "Rode Position", Units = m, Tooltip = "Where the rode leaves the hull, body local (the bow: positive z)", Meta = "Shape=Point" )
         float3 _anchorPosition{ 0.0f, 0.0f, 2.8f };
 
         PROPERTY( RuntimeState )

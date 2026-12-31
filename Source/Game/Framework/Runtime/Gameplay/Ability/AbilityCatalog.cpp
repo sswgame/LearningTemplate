@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/DeclaredNameRegistry.h"
@@ -19,6 +20,7 @@
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityCueItemDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/CombatAttributeSet.h"
 
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -137,6 +139,16 @@ namespace sw
         vector<AbilitySetEffectEntry> _listEffect{};
         PROPERTY( XMLForm = Repeated, Name = "Tag" )
         vector<AbilityTagParams> _listTag{};
+    };
+
+    /** @brief `<AbilityCue>` 의 칸입니다. 태그에 항목 줄을 더합니다. */
+    REFLECT()
+    struct AbilityCueFileParams : public AbilityCueParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( XMLForm = Repeated, Name = "Item" )
+        vector<AbilityCueItemParams> _listItem{};
     };
 
     /** @brief 피해 실행(`<Execution class="Damage" setByCaller attackPowerCoefficient base/>`)의 인자입니다. 셋 다 필수다. */
@@ -364,8 +376,10 @@ namespace sw
             return;
         for ( const AbilityCueDef& cue : _cues.getAll() )
         {
-            if ( cue._prefab.empty() == false )
-                inoutListPath.emplace_back( cue._prefab.view() );
+            for ( const shared_ptr<const AbilityCueItemDef>& pItem : cue._listItem )
+            {
+                pItem->_pContent->collectAssetPaths( inoutListPath );
+            }
         }
     }
 
@@ -414,7 +428,17 @@ namespace sw
             Element::of<&AbilityCatalog::loadAbilitySet>( "AbilitySet" ),
             Element::of<&AbilityCatalog::loadCue>( "AbilityCue" ),
         };
-        return XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
+        const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
+        if ( result.isClean() == false )
+            return result;
+        // 큐가 부르는 큐는 뒤에 적혔을 수 있어 모두 읽은 뒤 잇는다. 쿠커도 이 읽기를 돌아 없는 큐와 순환을 거절한다.
+        for ( size_t index = 0; index < _cues.getCount(); ++index )
+        {
+            vector<TagID> listPath;
+            if ( linkCue( _cues.getAt( index )._cueTag, listPath, context ) == false )
+                return XMLElementReadResult::makeFailed();
+        }
+        return result;
     }
 
     bool AbilityCatalog::loadEffect( const XMLNode& node, ValidationContext& context )
@@ -516,7 +540,7 @@ namespace sw
 
     bool AbilityCatalog::readCue( const XMLNode& node, ValidationContext& context, AbilityCueDef& outDef )
     {
-        auto [params, bParamsRead] = XMLFields::readProperties<AbilityCueParams>( node, context );
+        auto [params, bParamsRead] = XMLFields::readProperties<AbilityCueFileParams>( node, context );
         if ( bParamsRead == false )
         {
             context.addError( "AbilityCatalog.GameplayCueInvalidParams", "<AbilityCue tag=\"%#\"> has invalid fields - skipped", params._tag );
@@ -529,28 +553,57 @@ namespace sw
             context.addError( "AbilityCatalog.TagUndeclared", "<AbilityCue tag=\"%#\"> is not declared in the tag tables (*.tags.xml) - skipped", pTag );
             return false;
         }
-        outDef._cueTag        = *cueTag;
-        outDef._prefab        = params._prefab.getKey(); // 둘 중 하나는 아래에서 필수로 확인한다
-        outDef._soundEvent    = params._sound;
-        outDef._offset        = params._offset;
-        outDef._bOnRemoved    = params._bOnRemoved ? SW_TRUE : SW_FALSE;
-        outDef._bPositional   = params._bPositional ? SW_TRUE : SW_FALSE;
-        outDef._shake         = params._shake;
-        outDef._shakeDuration = params._shakeDuration;
-        outDef._shakeRadius   = params._shakeRadius;
         // 보여 줄 것이 없는 정의는 적은 사람의 실수다 — 조용히 아무것도 하지 않는 큐로 두지 않는다.
-        const bool bNothingToShow = outDef._prefab.empty() && outDef._soundEvent.empty() && outDef._shake <= 0.0f;
-        if ( bNothingToShow )
+        if ( params._listItem.empty() )
         {
-            context.addError( "AbilityCatalog.GameplayCueNeitherPrefab", "gameplay cue '%#' has neither prefab, sound nor shake - skipped", pTag );
+            context.addError( "AbilityCatalog.GameplayCueWithoutItem", "게임플레이 큐 '%#' 에 <Item> 이 하나도 없다", pTag );
             return false;
         }
-        if ( outDef._shake > 0.0f && outDef._shakeDuration <= Duration::zero() )
+        outDef._cueTag = *cueTag;
+        for ( const AbilityCueItemParams& itemParams : params._listItem )
         {
-            context.addError( "AbilityCatalog.GameplayCueShakeWithoutTime", "gameplay cue '%#' shakes the camera without shakeDuration - skipped", pTag );
-            return false;
+            shared_ptr<const AbilityCueItemDef> pItem = AbilityCueItemDef::create( itemParams, context );
+            if ( pItem == nullptr )
+            {
+                context.addError( "AbilityCatalog.GameplayCueInvalidItem", "게임플레이 큐 '%#' 의 항목 '%#' 을 읽지 못해 큐를 건너뛴다", pTag, itemParams._type.c_str() );
+                return false;
+            }
+            outDef._listItem.push_back( std::move( pItem ) );
         }
         return true;
+    }
+
+    bool AbilityCatalog::linkCue( TagID cueTag, vector<TagID>& inoutPath, ValidationContext& context )
+    {
+        const AbilityCueDef* const pDef = _cues.find( cueTag );
+        SW_ASSERT( pDef != nullptr );
+        AbilityCueDef linked = *pDef;
+        inoutPath.push_back( cueTag );
+        for ( shared_ptr<const AbilityCueItemDef>& pItem : linked._listItem )
+        {
+            const TagID itemTag = pItem->_pContent->getLinkedCueTag();
+            if ( itemTag.isValid() == false || pItem->_pLinkedCue != nullptr )
+                continue;
+            const AbilityCueDef* const pTarget = findCue( itemTag );
+            if ( pTarget == nullptr )
+            {
+                context.addError( "AbilityCatalog.GameplayCueLinkMissing", "게임플레이 큐 '%#' 가 부르는 큐 '%#' 의 정의가 없다", cueTag.getString(), itemTag.getString() );
+                return false;
+            }
+            if ( VectorUtil::contains( inoutPath, pTarget->_cueTag ) )
+            {
+                context.addError( "AbilityCatalog.GameplayCueCycle", "게임플레이 큐 '%#' 가 부르는 큐 '%#' 가 다시 자기로 돌아온다(순환)", cueTag.getString(), pTarget->_cueTag.getString() );
+                return false;
+            }
+            if ( linkCue( pTarget->_cueTag, inoutPath, context ) == false )
+                return false;
+            // 바꾸기(`replace`)는 제자리 대입이라 `pTarget` 은 이제 이은 정의다.
+            shared_ptr<AbilityCueItemDef> pLinkedItem = make_shared<AbilityCueItemDef>( *pItem );
+            pLinkedItem->_pLinkedCue                  = make_shared<const AbilityCueDef>( *pTarget );
+            pItem                                     = std::move( pLinkedItem );
+        }
+        inoutPath.pop_back();
+        return _cues.replace( linked );
     }
 
     bool AbilityCatalog::readAbility( const XMLNode& node, ValidationContext& context, AbilityDef& outDef ) const
@@ -595,13 +648,6 @@ namespace sw
 
         for ( const AbilityParamEntryParams& param : params._listParam )
         {
-            // 글 매개변수와 값 매개변수는 맵이 달라도 이름은 하나다.
-            if ( ContainerUtil::contains( outDef._mapNameParameter, param._name ) || ContainerUtil::contains( outDef._mapParameter, param._name ) )
-            {
-                context.addError( "AbilityCatalog.AbilityParamDuplicate", "ability '%#' <Param name=\"%#\"> is written twice", pID, param._name.c_str() );
-                bValid = false;
-                continue;
-            }
             if ( param._text.has_value() )
             {
                 outDef._mapNameParameter.emplace( param._name, *param._text );

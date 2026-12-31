@@ -497,6 +497,13 @@ namespace sw
         }
     }
 
+    void EngineRenderer::onGameStepEnded( Scene& activeScene )
+    {
+        RenderPacketBuilder& packetBuilder = _frameRendererSubsystem.getPacketBuilder();
+        if ( packetBuilder.isInitialized() )
+            packetBuilder.advanceLODViews( activeScene );
+    }
+
     bool EngineRenderer::hasPendingBackendChange() const
     {
         const RHI* const pRHI = findRHI();

@@ -24,5 +24,7 @@
     <Ability id="GA_Missing" input="2"/>
   </AbilitySet>
 
-  <AbilityCue tag="AbilityCue.Heal" sound="ProjectileHit" positional="false"/>
+  <AbilityCue tag="AbilityCue.Heal">
+    <Item type="Sound" event="ProjectileHit" positional="false"/>
+  </AbilityCue>
 </AbilityCatalog>

@@ -1,7 +1,7 @@
 // EditorLayoutStability — 기다림을 시작한 뒤에 연 프레임 둘이 연속으로 같은 배치면 자리 잡았다. 둘째 프레임을 닫은 자리에서 바로 판정이 선다(nogpu, ImGui 없음).
 #include "pch.h"
 
-#include "Editor/Shell/Input/EditorLayoutStability.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -85,7 +85,7 @@ namespace sw
         LoopMode _loopMode{ LoopMode::PingPong };
         PROPERTY( RuntimeState, Category = "Path", DisplayName = "Started", Tooltip = "Runtime" )
         uint8 _bStarted : 1;
-        PROPERTY( Category = "Path", DisplayName = "Turn Rate", Tooltip = "Yaw speed of a turntable (per second), a function of the tick like the path" )
+        PROPERTY( Category = "Path", DisplayName = "Turn Rate", Tooltip = "Yaw speed of a turntable (per second), a function of the tick like the path", Meta = "Shape=None" )
         Radians _turnRate{ Radians::fromRadians( 0.0f ) };
 
         PROPERTY( RuntimeState, Category = "Path", DisplayName = "Start Position", Tooltip = "Runtime: absolute position the path starts from", Units = m )

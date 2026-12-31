@@ -9,7 +9,10 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/GridInventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -21,6 +24,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestFlags.h"
 #include "Framework/TestTags.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Inventory/GridInventoryTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -1315,12 +1319,12 @@ SW_TEST_CASE( LootCatalogTest, CurrencyEntriesGoToTheWallet )
     sw::DeterministicRandom32 random( 7 );
     sw::ItemStackList         items;
     sw::Wallet                wallet;
-    SW_REQUIRE_TRUE( catalog.roll( sw::hashed_string{ "chest" }, random, items, wallet ) );
+    SW_REQUIRE_TRUE( catalog.roll( sw::hashed_string{ "chest" }, nullptr, random, items, wallet ) );
     SW_EXPECT_EQUAL( int64{ 5 }, wallet.getBalance( sw::hashed_string{ "Coins" } ) );
     SW_EXPECT_EQUAL( 1, items.getItemCount( sw::hashed_string{ "gem" } ) );
 
     sw::ItemStackList itemsOnly;
-    SW_REQUIRE_TRUE( catalog.roll( sw::hashed_string{ "chest" }, random, itemsOnly ) );
+    SW_REQUIRE_TRUE( catalog.roll( sw::hashed_string{ "chest" }, nullptr, random, itemsOnly ) );
     SW_EXPECT_EQUAL( 1, itemsOnly.getItemCount( sw::hashed_string{ "gem" } ) );
 }
 
@@ -1354,7 +1358,7 @@ SW_TEST_CASE( LootCatalogTest, RollStopsAtTheStepLimit )
                                                    "LootCatalogTest" ) );
     sw::DeterministicRandom32 random( 7 );
     sw::ItemStackList         items;
-    SW_REQUIRE_TRUE( catalog.roll( sw::hashed_string{ "loop" }, random, items ) );
+    SW_REQUIRE_TRUE( catalog.roll( sw::hashed_string{ "loop" }, nullptr, random, items ) );
     SW_EXPECT_TRUE( items.getItemCount( sw::hashed_string{ "gem" } ) < sw::LootCatalog::kMaxRollSteps );
 }
 
@@ -1374,8 +1378,101 @@ SW_TEST_CASE( LootCatalogTest, DropChanceStopsAtTheStepLimit )
 <Entry table="loop" weight="1"/><Entry table="loop" weight="1"/><Entry table="loop" weight="1"/><Entry table="loop" weight="1"/>
 </Table></LootCatalog>)",
                                                    "LootCatalogTest" ) );
-    const float32 chance = catalog.computeDropChance( sw::hashed_string{ "loop" }, sw::hashed_string{ "gem" } );
+    const float32 chance = catalog.computeDropChance( sw::hashed_string{ "loop" }, sw::hashed_string{ "gem" }, nullptr );
     SW_EXPECT_TRUE( 0.0f < chance && chance <= 1.0f );
+}
+
+/** @brief [LootCatalogTest] 조건이 거짓인 줄은 가중치 합에서 빠지고 확률 표시가 실제 굴림과 같다 */
+SW_TEST_CASE( LootCatalogTest, ClosedLinesAreLeftOutOfRollAndChance )
+{
+    const sw::FlagName quest = sw::test::TestRunner::declareTestFlag( "lootTestQuest" );
+    sw::LootCatalog    catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"xml(<LootCatalog><Table id="chest">
+  <Always item="key" when="flag(lootTestQuest)"/>
+  <Entry item="gem" weight="1"/>
+  <Entry item="relic" weight="3" when="flag(lootTestQuest)"/>
+</Table></LootCatalog>)xml",
+                                                   "LootCatalogTest" ) );
+    const sw::hashed_string chest{ "chest" };
+    sw::GameFlags           flags;
+    sw::GameplayContext     context;
+    context.set<sw::GameFlagsContextKey>( &flags );
+    constexpr int32 kRollCount = 400;
+
+    for ( const bool bQuest : { false, true } )
+    {
+        if ( bQuest )
+            flags.setFlag( quest );
+        const float32 keyChance   = catalog.computeDropChance( chest, sw::hashed_string{ "key" }, &context );
+        const float32 relicChance = catalog.computeDropChance( chest, sw::hashed_string{ "relic" }, &context );
+        SW_EXPECT_NEAR( bQuest ? 1.0f : 0.0f, keyChance, 0.001f );
+        SW_EXPECT_NEAR( bQuest ? 0.75f : 0.0f, relicChance, 0.001f );
+
+        sw::DeterministicRandom32 random( 11 );
+        sw::ItemStackList         items;
+        for ( int32 count = 0; count < kRollCount; ++count )
+        {
+            SW_REQUIRE_TRUE( catalog.roll( chest, &context, random, items ) );
+        }
+        SW_EXPECT_EQUAL( bQuest ? kRollCount : 0, items.getItemCount( sw::hashed_string{ "key" } ) );
+        const float32 relicShare = static_cast<float32>( items.getItemCount( sw::hashed_string{ "relic" } ) ) / static_cast<float32>( kRollCount );
+        SW_EXPECT_NEAR( relicChance, relicShare, 0.1f );
+        SW_EXPECT_EQUAL( kRollCount, items.getItemCount( sw::hashed_string{ "gem" } ) + items.getItemCount( sw::hashed_string{ "relic" } ) );
+    }
+}
+
+/** @brief [LootCatalogTest] 안쪽 표까지 조건 줄이 있으면 문맥 없는 굴림 · 확률은 오류이고 아무것도 주지 않는다 */
+SW_TEST_CASE( LootCatalogTest, ConditionalTableNeedsAContext )
+{
+    (void)sw::test::TestRunner::declareTestFlag( "lootTestQuest" );
+    sw::LootCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"xml(<LootCatalog>
+<Table id="outer"><Always item="coin"/><Entry table="inner"/></Table>
+<Table id="inner"><Entry item="relic" when="flag(lootTestQuest)"/></Table>
+</LootCatalog>)xml",
+                                                   "LootCatalogTest" ) );
+    SW_EXPECT_LOG( "LootTable.ContextMissing" );
+    sw::DeterministicRandom32 random( 3 );
+    sw::ItemStackList         items;
+    SW_EXPECT_FALSE( catalog.roll( sw::hashed_string{ "outer" }, nullptr, random, items ) );
+    SW_EXPECT_TRUE( items.isEmpty() );
+    SW_EXPECT_NEAR( 0.0f, catalog.computeDropChance( sw::hashed_string{ "outer" }, sw::hashed_string{ "coin" }, nullptr ), 0.001f );
+}
+
+/** @brief [LootCatalogTest] 조건 없는 표는 문맥이 있든 없든 같은 시드에서 같은 것이 나온다 */
+SW_TEST_CASE( LootCatalogTest, UnconditionalTableIgnoresTheContext )
+{
+    sw::LootCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<LootCatalog><Table id="chest" rolls="1" rollsMax="3" none="1">
+  <Always item="coin" chance="0.5"/>
+  <Entry item="gem" weight="2" min="1" max="4"/>
+  <Entry item="pelt" weight="1"/>
+</Table></LootCatalog>)",
+                                                   "LootCatalogTest" ) );
+    const sw::GameplayContext context{};
+    sw::DeterministicRandom32 randomWithout( 19 );
+    sw::DeterministicRandom32 randomWith( 19 );
+    sw::ItemStackList         itemsWithout;
+    sw::ItemStackList         itemsWith;
+    for ( int32 count = 0; count < 32; ++count )
+    {
+        SW_REQUIRE_TRUE( catalog.roll( sw::hashed_string{ "chest" }, nullptr, randomWithout, itemsWithout ) );
+        SW_REQUIRE_TRUE( catalog.roll( sw::hashed_string{ "chest" }, &context, randomWith, itemsWith ) );
+    }
+    for ( const utf8* pItem : { "coin", "gem", "pelt" } )
+    {
+        SW_EXPECT_EQUAL( itemsWithout.getItemCount( sw::hashed_string{ pItem } ), itemsWith.getItemCount( sw::hashed_string{ pItem } ) );
+    }
+}
+
+/** @brief [LootCatalogTest] 틀린 조건식이 있는 표는 파일째 거절한다 */
+SW_TEST_CASE( LootCatalogTest, BrokenWhenFailsToLoad )
+{
+    SW_EXPECT_LOG( "ConditionExpr.Invalid" );
+    SW_EXPECT_LOG( "LootTable.BadWhen" );
+    sw::LootCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<LootCatalog><Table id="chest"><Entry item="gem" when="1 &amp;&amp;"/></Table></LootCatalog>)", "LootCatalogTest" ) );
+    SW_EXPECT_TRUE( catalog.isEmpty() );
 }
 
 /**

@@ -243,8 +243,10 @@ namespace sw
 
         /** @brief 리플렉션 이름(직렬화 키)입니다. 기본은 멤버 이름이고 `PROPERTY( Name = "..." )` 로 바꿉니다. */
         string _name;
-        /** @brief C++ 식별자입니다. 필드 이름, 또는 접근자 프로퍼티면 값 참조를 돌려주는 메서드 이름입니다. 코드젠이 `offsetof` · `decltype` · 호출에 씁니다. */
+        /** @brief C++ 식별자입니다. 필드 이름, 또는 접근자 프로퍼티면 값 참조를 돌려주는 메서드 이름입니다. 코드젠이 `offsetof` · `decltype` · 호출에 쓰는 것은 `getMemberPath` 입니다. */
         string _memberName;
+        /** @brief 펼친 칸(`PROPERTY( Flatten )`)이 든 바깥 멤버의 경로입니다(`_melee.`, 끝에 점). 이 타입이 바로 선언한 칸이면 비어 있습니다. */
+        string _ownerPath;
         string _typeName;
         /** @brief 타입 핸들(`TComponentHandle<T>`)의 대상 타입 `T` 입니다. 타입 핸들이 아니면 비어 있습니다. 이때 위 타입 이름은 타입 없는 `ComponentHandle` 로 바뀌어 있습니다. */
         string _handleTargetTypeName;
@@ -269,13 +271,22 @@ namespace sw
          * @brief 이름 · 경로 칸(`CursorReader::isNameFieldType`)인데 헤더 초기값에 비어 있지 않은 문자열 리터럴이 있습니다. 선언에서 온 사실이다(애노테이션 줄이 아니다).
          * @details 데이터가 그 칸을 적지 않으면 그 이름이 조용히 쓰인다 — `Required` · `NoSave` · `DefaultName` 이 없으면 `validatePropertyFlags` 가 멈춘다.
          */
-        uint8                  _bHasNameLiteralDefault : 1;
-        [[maybe_unused]] uint8 _reserved               : 2;
+        uint8 _bHasNameLiteralDefault : 1;
+        /** @brief 개발 구성 칸의 값이 원소까지 읽힌다 — 생성 코드가 값 형식 묶음(`DevValueTypeOf`)을 함께 낸다(`MemberCollector::collectDevProperties`). */
+        uint8                  _bDevValueType : 1;
+        [[maybe_unused]] uint8 _reserved      : 1;
 
         ParsedPropertyInfo() noexcept;
 
         /** @brief 적은 키가 다른 칸도 정하는 것을 반영합니다 — `Name` 은 리플렉션 이름이고, `RepNotify` 를 적은 칸은 복제 대상입니다. 애노테이션을 다 넣은 뒤 `AnnotationLookup::apply` 가 부릅니다. */
         void applyDerivedValues();
+        /** @brief 이 타입의 객체에서 값 자리까지의 멤버 식입니다(`_reach`, 펼친 칸이면 `_melee._reach`). */
+        [[nodiscard]] string getMemberPath() const
+        {
+            string path = _ownerPath;
+            path += _memberName;
+            return path;
+        }
 
         /**
          * @brief `PROPERTY( Units = … )` 가 시간 단위면 그 한 단위의 나노초 수이고, 아니면 0 입니다. 파서 검사와 생성기(범위 읽기 · 레이아웃 스키마 경계)가 함께 씁니다.
@@ -350,11 +361,15 @@ namespace sw
         bool isWatch() const noexcept { return _watch.empty() == false || _wallWatch.empty() == false; }
         /** @brief 이름을 적은 개발 명령(`DevCommand = "…"`)이면 true 입니다. */
         bool hasDevCommandName() const noexcept { return _devCommand.has_value() && _devCommand->empty() == false; }
-        /** @brief 메서드 표의 줄이 개발 구성에만 드는지입니다. 배포에서도 이름으로 부르는 메서드(리플레이 명령 `Command` · 원격 호출)는 개발 명령이어도 배포에 남습니다. */
+        /**
+         * @brief 메서드 표의 줄이 개발 구성에만 드는지입니다. 부르는 쪽이 개발 도구 · 에디터뿐인 표지(`DevCommand` · `Watch` · `WallWatch` · `EditorPreview`)를 단 메서드입니다.
+         * @details 배포에서도 이름으로 부르는 메서드(리플레이 명령 `Command` · 원격 호출)는 그 표지가 있어도 배포에 남습니다. `CallInEditor` 는 인스펙터 버튼을 더할 뿐 배포의 호출을 막는 뜻이 아니라 세지 않습니다(언리얼과 같다).
+         */
         bool isDevOnlyRow() const noexcept
         {
+            const bool bCalledByDevTool  = _devCommand.has_value() || isWatch() || _editorPreview.empty() == false;
             const bool bCalledInShipping = _bCommand || _netRole != FunctionNetRole::Local;
-            return _devCommand.has_value() && bCalledInShipping == false;
+            return bCalledByDevTool && bCalledInShipping == false;
         }
     };
 
@@ -386,7 +401,7 @@ namespace sw
         string                     _parentFullyQualifiedName;
         vector<ParsedPropertyInfo> _listProperty;
         /**
-         * @brief 개발 구성에서만 칸이 되는 상태 선언 멤버(`PROPERTY( NoSave )` · `PROPERTY( CustomSave )` 단독)입니다(`MemberCollector::collectDevProperties`).
+         * @brief 개발 구성에서만 칸이 되는 멤버(`PROPERTY( NoSave )` · `PROPERTY( CustomSave )` 단독, 개발 전용 형식의 선언 없는 멤버)입니다(`MemberCollector::collectDevProperties`).
          * @details 생성 코드가 따로 표(`kArrDevProperty` · `withDevProperties`)를 `#if !defined( SW_SHIPPING )` 안에 낸다 — 배포의 칸 · 서술자는 그대로이고, 런타임도 병합 목록에 넣지 않아
          *          직렬화 · 인스펙터 · 되돌리기 같은 칸 걷기가 보지 않는다(`TypeInfo::_listDevProperty`). 일반 칸 목록과 따로 두어 그 목록을 읽는 검사 · 레이아웃 스키마 · 목록 산출물이 바뀌지 않는다.
          */

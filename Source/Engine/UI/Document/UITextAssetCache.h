@@ -44,10 +44,10 @@ namespace sw
     /**
      * @class UITextAssetCache
      * @brief 경로에서 파싱한 에셋을 찾아 나눠 주는 공통 구현입니다(문서 · 스타일 시트는 `UIDocumentCacheSubsystem`, 위젯 겉모습은 `UIWidgetSkinSubsystem` 이 값 멤버로 가집니다).
-     * @details 텍스트는 메모리 텍스트(`registerMemoryText`, 테스트와 도구), 에셋(팩, `Content/`), 절대 경로 순서로 찾는다.
+     * @details 텍스트는 메모리 텍스트(`_mapPathToMemoryText` — 테스트가 리플렉션으로 채운다), 에셋(팩, `Content/`), 절대 경로 순서로 찾는다.
      *          실패는 캐시에 남기지 않는다(고치면 다음 요청이 다시 읽는다). 다시 읽기(`reload`)가 실패하면 기존 에셋을 그대로 두고 오류를 남긴다
      *          (실패가 화면을 지우지 않으며, 현지화 `reloadChangedFile` 과 같은 규칙이다).
-     *          읽기(`loadAsset`)는 워커에서도 부른다(에디터 UI 미리보기의 미리 읽기). 나머지 — 다시 읽기 · 비우기 · 메모리 글 등록 · 프리로드 — 는 게임 스레드에서만 쓴다.
+     *          읽기(`loadAsset`)는 워커에서도 부른다(에디터 UI 미리보기의 미리 읽기). 나머지 — 다시 읽기 · 비우기 · 프리로드 — 는 게임 스레드에서만 쓴다.
      *          변형: 같은 경로를 바꿔 끼운 태그(`AssetComposer::withTagOverride` — 에디터 UI 미리보기의 기기 견본)로 합친 에셋은 경로 + 태그를 열쇠로 따로 든다.
      *          글은 하나라 핫 리로드 · 태그 다시 읽기(`reload`)는 그 경로의 엔진 판과 변형을 모두 다시 읽고 알림은 한 번이다.
      *          언리얼 위젯 디자이너가 미리보기 기기마다 위젯을 따로 짓는 것과 같은 자리다(기억) — 게임 UI 가 쓰는 엔진 판은 그대로다.
@@ -110,8 +110,6 @@ namespace sw
          * @param tagOverride 엔진 태그에서 바꿔 끼울 축입니다(빈 집합이면 엔진 판 — 게임 UI 가 쓰는 것). 비지 않으면 변형으로 따로 듭니다.
          */
         expected<shared_ptr<const void>> loadAsset( string_view path, const AssetTagSet& tagOverride );
-        /** @brief 파일 대신 읽을 텍스트를 경로에 등록합니다. 이미 읽어 둔 그 경로의 에셋은 버립니다. */
-        void registerMemoryText( string_view path, string_view text );
 
     private:
         /** @brief 읽어 둔 에셋 하나입니다(엔진 판이거나 변형). */
@@ -142,8 +140,9 @@ namespace sw
         shared_ptr<const void> hold( const string& key, Entry entry, uint32 generation );
 
     private:
-        AssetLoadTable<EntryPolicy>                        _table; ///< 열쇠(`makeKey`)에서 파싱한 에셋을 찾는 표입니다.
-        mutable mutex                                      _memoryTextMutex;
+        AssetLoadTable<EntryPolicy> _table; ///< 열쇠(`makeKey`)에서 파싱한 에셋을 찾는 표입니다.
+        mutable mutex               _memoryTextMutex;
+        PROPERTY( NoSave )
         unordered_map<string, string> _mapPathToMemoryText SW_GUARDED_BY( _memoryTextMutex ); ///< 정규화한 경로에서 메모리 텍스트를 찾는 맵입니다.
         UIAssetReloadedEvent                               _onReloaded;
         const utf8*                                        _pAssetTypeName;

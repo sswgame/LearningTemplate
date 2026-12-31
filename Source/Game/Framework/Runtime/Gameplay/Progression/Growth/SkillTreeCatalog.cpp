@@ -136,13 +136,6 @@ namespace sw
                 }
             }
         }
-        const SkillDef* const pDuplicate = VectorUtil::findDuplicateBy<&SkillDef::_id>( tree._listSkill );
-        if ( pDuplicate != nullptr )
-        {
-            // 찾기는 앞의 것만 돌려주어 뒤의 것은 배울 수 없는 칸으로 남는다
-            context.addError( "SkillTree.SkillDuplicateSkipped", "tree '%#' has a duplicate skill '%#' - skipped", pID, pDuplicate->_id.c_str() );
-            bValid = false;
-        }
         // 없는 선행 스킬은 참조 표(`engine/settings/data_catalog_references.xml` — 같은 트리 안)가 오류로 알리고 로드를 멈춘다(예전에는 경고만 하고 영원히 못 배우는 스킬이 섰다).
         for ( const hashed_string& skillID : tree.collectUnlearnableSkills() )
         {

@@ -5,9 +5,14 @@
 
 #include "Core/Container/EnumArray.h"
 
+#include "Dev/Tools/Client/Render/RenderShowFlags.h"
+
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
+#include "Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.h"
+#include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorViewStateSubsystem.h"
+#include "Editor/Shell/GUI/Panel/EditorViewSurface.h"
 
 #include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 
@@ -48,6 +53,12 @@ namespace sw::editor
         }
         outState._selectedObjectCount = static_cast<uint32>( editor::EditorFocusUtil::getMainSceneSelection().getSelectedObjectCount() );
         outState._gizmoTool           = viewState.getGizmoTool();
+        const uint32 hiddenFlagMask   = RenderShowFlags::parseHiddenMask();
+        outState._listShowFlag.resize( RenderShowFlags::getCount() );
+        for ( uint32 flagIndex = 0; flagIndex < RenderShowFlags::getCount(); ++flagIndex )
+        {
+            outState._listShowFlag[flagIndex] = ShowFlagRow{ RenderShowFlags::getName( flagIndex ), ( hiddenFlagMask & ( 1u << flagIndex ) ) == 0u };
+        }
     }
 
     void EditorViewportOverlayBars::applyGizmoToolRequest()
@@ -66,5 +77,26 @@ namespace sw::editor
         if ( pRenderer != nullptr )
             pRenderer->setSceneViewMode( *_requestedViewMode );
         _requestedViewMode.reset();
+    }
+
+    void* EditorViewportOverlayBars::updateComparison( const float2& canvasSize )
+    {
+        if ( _comparisonViewMode.has_value() == false )
+        {
+            if ( _comparisonTargetID != 0 )
+                EditorUICommandQueueSubsystem::postToEditor( EditorUICommand::makeFreePreviewTarget( _comparisonTargetID ) );
+            _comparisonTargetID = 0;
+            return nullptr;
+        }
+        if ( canvasSize._x <= 1.0f || canvasSize._y <= 1.0f )
+            return nullptr;
+        EditorRenderViewSubsystem& views = editor::EditorSubsystem::getSubsystem<EditorRenderViewSubsystem>();
+        if ( _comparisonTargetID == 0 )
+            _comparisonTargetID = views.allocatePreviewTarget();
+        EditorRenderViewSubsystem::UIFrameOutput::PreviewRequest request; // 씬 키의 기본값이 활성 씬이다 — 눈은 엔진이 씬 뷰 카메라에서 받는다
+        request._id       = _comparisonTargetID;
+        request._viewMode = *_comparisonViewMode;
+        views.submitPreviewView( request );
+        return EditorViewSurface::fitPreviewTarget( _comparisonTargetID, static_cast<uint32>( canvasSize._x ), static_cast<uint32>( canvasSize._y ) );
     }
 } // namespace sw::editor

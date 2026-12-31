@@ -59,7 +59,7 @@ namespace sw::editor
         void collectNodeTypes( vector<EditorGraphNodeType>& outListType );
         /**
          * @brief 메뉴 항목 @p typeID(`collectNodeTypes` 의 번호)의 상태를 더하고 고릅니다. @p canvasPosition 이 비면 노드 수만큼 비켜 계단처럼 놓는다.
-         * @details 포즈 노드의 정의는 종류의 첫 값(`AnimationPoseNodeType::makeDefaultNodeDef`)이고, 그 값이 쓰는 파라미터를 선언에 더해 저장 · 되돌리기 글이 계약을 지킨다.
+         * @details 포즈 노드의 정의는 종류의 첫 값(`AnimationPoseNodeType::_fillDefault`)이고, 그 값이 쓰는 파라미터를 선언에 더해 저장 · 되돌리기 글이 계약을 지킨다.
          * @return 모르는 종류면 더하지 않고 false 입니다.
          */
         bool addNode( uint32 typeID, const optional<float2>& canvasPosition );

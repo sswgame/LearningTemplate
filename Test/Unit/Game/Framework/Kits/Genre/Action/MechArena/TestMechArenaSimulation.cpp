@@ -1113,6 +1113,10 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesDuplicateIDs )
                                                    "MechArenaTest" ) );
     SW_EXPECT_TRUE( catalog.getMechs().empty() );
     SW_EXPECT_TRUE( catalog.findSkill( "s" ) == nullptr );
+
+    SW_EXPECT_LOG( "MechCatalog.DuplicateClass" );
+    MechCatalog classCatalog;
+    SW_EXPECT_FALSE( classCatalog.loadFromDetachedText( R"(<MechCatalog><Class id="Near"><Modifier melee="2"/></Class><Class id="Near"><Modifier melee="3"/></Class></MechCatalog>)", "MechArenaTest" ) );
 }
 
 /**
@@ -1125,6 +1129,15 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesBrokenRoot )
     MechCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MechCatalog deckCostLimit="-1"><Mech id="a" name="A" lockOnBreak="1.2"/></MechCatalog>)", "MechArenaTest" ) );
     SW_EXPECT_TRUE( catalog.getMechs().empty() );
+}
+
+/** @brief [MechArenaTest] 스킬 슬롯이 상태의 켜짐 마스크 비트 수를 넘는 기체는 읽기에서 거절한다 — 넘는 슬롯의 켜짐이 말없이 빠졌다 */
+SW_TEST_CASE( MechArenaTest, CatalogRefusesMoreSkillSlotsThanTheStateCarries )
+{
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    MechCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MechCatalog><Mech id="a" name="A" skillSlots="33" lockOnBreak="1.2"/></MechCatalog>)", "MechArenaTest" ) );
 }
 
 /**

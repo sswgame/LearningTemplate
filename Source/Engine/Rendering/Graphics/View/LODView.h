@@ -23,6 +23,11 @@ namespace sw
         float4x4 _viewProj{};
         float3   _position{};
         Frustum  _frustum{};
+        /**
+         * @brief 어느 프레임에 어떤 시점으로 그릴지를 게임 걸음이 아니라 호스트가 정하는 뷰입니다(갱신 주기 · GPU 예산으로 고르는 CCTV · 거울 · 반사, 에디터 씬 뷰).
+         * @details 실제 시간을 따라가므로 게임 판정에 닿는 LOD(`IAnimationLODClient::shouldUpdateBonesWhenNotRendered`)는 이 뷰를 세지 않고, 걸음마다 뷰를 바꿀 때(`RenderPacketBuilder::advanceLODViews`)는 지난 패킷의 것을 둔다.
+         */
+        uint8 _bHostDriven{ SW_FALSE };
 
         /** @brief 뷰-투영과 눈 위치로 만듭니다(절두체를 한 번 뽑아 둡니다). */
         static LODView make( const float4x4& viewProj, const float3& position )

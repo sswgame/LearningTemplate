@@ -53,10 +53,10 @@ namespace sw
     private:
         sw::thread               _thread;
         mutex                    _mutex;
+        atomic<uint32>           _endOfInput;
         vector<string> _listLine SW_GUARDED_BY( _mutex );    ///< 읽기 스레드가 넣고 게임 스레드가 꺼낸다(_mutex)
         string                   _partialLine;               ///< 읽기 스레드만 — 줄바꿈을 기다리는 조각
         utf16                    _pendingHighSurrogate{ 0 }; ///< 읽기 스레드만(Windows 콘솔) — 앞 조각 끝에 걸려 다음 조각과 이어 바꿀 서로게이트 쌍의 앞 절반
-        atomic<uint32>           _endOfInput;
-        atomic<uint32>           _readLoopDone; ///< 읽기 스레드가 끝나며 1 로 올리고 깨운다 — `stop` 이 이 워드에서 기다리며 막힌 읽기를 다시 취소한다
+        atomic<uint32>           _readLoopDone;              ///< 읽기 스레드가 끝나며 1 로 올리고 깨운다 — `stop` 이 이 워드에서 기다리며 막힌 읽기를 다시 취소한다
     };
 } // namespace sw

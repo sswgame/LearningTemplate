@@ -36,11 +36,11 @@ namespace sw
         float32 _throwSpeed{ 20.0f };
         PROPERTY( Min = 0.1, Units = "m/s" )
         float32 _returnSpeed{ 24.0f };
-        PROPERTY( Min = 0.0, Units = m )
+        PROPERTY( Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _range{ 12.0f };
-        PROPERTY( Min = 0.0, Units = m )
+        PROPERTY( Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _radius{ 0.3f };
-        PROPERTY( Min = 0.0, Units = m )
+        PROPERTY( Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _catchRadius{ 0.5f };
         PROPERTY( Min = 0.0 )
         float32 _throwDamage{ 30.0f };

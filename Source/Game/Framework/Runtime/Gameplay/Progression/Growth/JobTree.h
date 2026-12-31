@@ -20,7 +20,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( InheritKey )
         hashed_string _job{};
         PROPERTY( Min = 1 )
         int32 _level{ 1 };

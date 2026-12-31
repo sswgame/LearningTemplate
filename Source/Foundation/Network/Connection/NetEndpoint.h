@@ -953,17 +953,17 @@ namespace sw
 
     private:
         PROPERTY( NoSave )
-        mutable mutex                       _mutex;                  ///< 아래 상태 전부. 잠금 밖 전용이라고 적은 것은 제외한다. 테스트가 개발 구성 칸으로 읽어 잠그고 `_bDebugHold` 를 본다.
-        NetSlotTable _slotTable             SW_GUARDED_BY( _mutex ); ///< 연결 슬롯과 주소 맵.
-        NetChallenge _challenge             SW_GUARDED_BY( _mutex ); ///< 챌린지 값의 비밀 키와 솔트 수열.
-        NetPacketSealer _sealer             SW_GUARDED_BY( _mutex ); ///< 암호화 방식의 봉인(스크래치 버퍼를 다시 쓴다). 열기는 잠금 밖 static 이다.
-        vector<NetEndpointEvent> _listEvent SW_GUARDED_BY( _mutex );
-        OutgoingPacketWriter _outgoing      SW_GUARDED_BY( _mutex ); ///< 보낼 패킷과 프로토콜 ID.
-        ClientConnection _client            SW_GUARDED_BY( _mutex ); ///< 클라이언트 전용.
-        UpdateSchedule _schedule            SW_GUARDED_BY( _mutex );
-        atomic<uint32>                      _updateDepth; ///< `update` 를 두 스레드가 동시에 부르는 실수를 잡는다.
+        mutable mutex  _mutex;       ///< 아래 상태 전부. 잠금 밖 전용이라고 적은 것은 제외한다. 테스트가 개발 구성 칸으로 읽어 잠그고 `_bDebugHold` 를 본다.
+        atomic<uint32> _updateDepth; ///< `update` 를 두 스레드가 동시에 부르는 실수를 잡는다.
         SW_DEV_MEMBER( ThreadRole )
-        _updateThread;                                                                          ///< `update` 를 도는 스레드 역할 — 아래 넷은 그 스레드만 잠금 밖에서 만진다(잠금이 아니라 분석용 능력)
+        _updateThread;                                                                   ///< `update` 를 도는 스레드 역할 — `SW_GUARDED_BY( _updateThread )` 를 단 넷은 그 스레드만 잠금 밖에서 만진다(잠금이 아니라 분석용 능력)
+        NetSlotTable _slotTable                                 SW_GUARDED_BY( _mutex ); ///< 연결 슬롯과 주소 맵.
+        NetChallenge _challenge                                 SW_GUARDED_BY( _mutex ); ///< 챌린지 값의 비밀 키와 솔트 수열.
+        NetPacketSealer _sealer                                 SW_GUARDED_BY( _mutex ); ///< 암호화 방식의 봉인(스크래치 버퍼를 다시 쓴다). 열기는 잠금 밖 static 이다.
+        vector<NetEndpointEvent> _listEvent                     SW_GUARDED_BY( _mutex );
+        OutgoingPacketWriter _outgoing                          SW_GUARDED_BY( _mutex ); ///< 보낼 패킷과 프로토콜 ID.
+        ClientConnection _client                                SW_GUARDED_BY( _mutex ); ///< 클라이언트 전용.
+        UpdateSchedule _schedule                                SW_GUARDED_BY( _mutex );
         vector<NetReceivedDatagram> _listReceived               SW_GUARDED_BY( _updateThread ); ///< 잠금 밖에서 받은 배치(버퍼를 다시 쓴다).
         OutgoingBatch _flushBatch                               SW_GUARDED_BY( _updateThread ); ///< 잠금 밖에서 보내는 배치.
         vector<FinishedConnect> _listDeliver                    SW_GUARDED_BY( _updateThread );

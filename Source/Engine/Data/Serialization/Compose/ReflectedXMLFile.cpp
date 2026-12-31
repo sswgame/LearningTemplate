@@ -8,6 +8,7 @@
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Compose/AssetSaveUtil.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Serializer/StrictReadResult.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
@@ -64,7 +65,18 @@ namespace sw
                 composedText = transformedText;
         }
         // 필수 칸은 부모를 펼친 글에서 본다(자식이 물려받은 칸도 적힌 것이다).
-        const bool bRead = XMLSerializer::deserialize( pDesc, *pTypeInfo, composedText, SerializeReadParams().reportAs( sourceName ) ).isRead();
+        bool bRead = false;
+        if ( params._bSnapshot )
+        {
+            // 범위 밖 값(`Rejected`)은 칸에 이미 들어 있다. 거절하면 되돌리기가 문서를 잃는다 — 저장이 따로 거절한다.
+            vector<SchemaOrphanValue> listOrphan;
+            const SerializeReadResult result = XMLSerializer::deserialize( pDesc, *pTypeInfo, composedText, SerializeReadParams::soft( listOrphan ) )._result;
+            bRead                            = StrictReadResult( *pTypeInfo, result == SerializeReadResult::Rejected ? SerializeReadResult::Read : result, std::move( listOrphan ), {} ).report( sourceName );
+        }
+        else
+        {
+            bRead = XMLSerializer::deserialize( pDesc, *pTypeInfo, composedText, SerializeReadParams().reportAs( sourceName ) ).isRead();
+        }
         if ( params._pOutBaseID != nullptr )
             *params._pOutBaseID = bRead ? DataInheritance::findBasePath( text ) : string{};
         return bRead;

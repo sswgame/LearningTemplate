@@ -80,8 +80,10 @@ namespace sw
     {
     public:
         /** @brief 스폰한 유닛 하나입니다. 쓰러짐을 세고 정리하기까지의 시간을 보관합니다. */
+        REFLECT( DevReflect )
         struct Unit
         {
+            REFLECT_BODY( DevReflect );
             GameObjectHandle    _object{};
             GameObjectHandle    _controller{};                            ///< 적을 조종하는 AI 조종자의 오브젝트(플레이어는 비어 있다. 플레이어 조종자는 다시 스폰한 몸을 다시 조종한다).
             optional<Countdown> _death{};                                 ///< 쓰러졌으면 정리하기까지 남은 시간
@@ -203,8 +205,10 @@ namespace sw
         struct ProjectileRequest;
 
         /** @brief 날고 있는 탄 하나가 실은 이펙트 스펙입니다. 탄 id(`ProjectileState::_id`)로 찾고, 탄이 끝나면 지웁니다. */
+        REFLECT( DevReflect )
         struct ProjectilePayload
         {
+            REFLECT_BODY( DevReflect );
             AbilityEffectSpec _damageEffect{};
             AbilityEffectSpec _extraEffect{};
             uint32            _projectileID{ 0 };
@@ -287,7 +291,7 @@ namespace sw
         PrefabPoolPolicy _enemyAIPool{};
         PROPERTY( Category = "Arena", DisplayName = "Arena Half Size", Tooltip = "Units are kept inside this square", Min = 1.0, Units = m )
         float32 _arenaHalfSize{ 14.0f };
-        PROPERTY( Category = "Arena", DisplayName = "Wave Radius", Tooltip = "Radius of the circle the enemies spawn on", Min = 0.0, Units = m )
+        PROPERTY( Category = "Arena", DisplayName = "Wave Radius", Tooltip = "Radius of the circle the enemies spawn on", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _waveRadius{ 11.0f };
         PROPERTY( Category = "Arena", DisplayName = "Base Grunt Count", Tooltip = "Grunts in a wave on top of the wave number (wave N has this + N grunts)" )
         uint32 _baseGruntCount{ 2u };
@@ -301,9 +305,9 @@ namespace sw
         Duration _deathLifeSpan{ Duration::fromSeconds( 0.8 ) };
         PROPERTY( Category = "Arena", DisplayName = "Player Respawn Delay", Tooltip = "Seconds before a fallen player stands up again", Min = 0.0, Units = s )
         Duration _playerRespawnDelay{ Duration::fromSeconds( 2.5 ) };
-        PROPERTY( Category = "Arena", DisplayName = "Hostile Search Radius", Tooltip = "Units look for a hostile within this distance; required (the round does not open at 0)", Min = 0.0, Units = m )
+        PROPERTY( Category = "Arena", DisplayName = "Hostile Search Radius", Tooltip = "Units look for a hostile within this distance; required (the round does not open at 0)", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _hostileSearchRadius{ 0.0f };
-        PROPERTY( Category = "Combat", DisplayName = "Unit Radius", Tooltip = "Body radius of a unit: projectiles start outside it and hit within it plus their own radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Combat", DisplayName = "Unit Radius", Tooltip = "Body radius of a unit: projectiles start outside it and hit within it plus their own radius", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _unitRadius{ 0.5f };
         PROPERTY( Category = "Party", DisplayName = "Link Window", Tooltip = "Another party member hitting the same enemy within this time completes a link attack", Min = 0.0, Units = s )
         Duration _linkWindow{ Duration::fromSeconds( 1.5 ) };
@@ -349,8 +353,10 @@ namespace sw
         PROPERTY( RuntimeState )
         IDAllocator<uint32> _unitIDs{}; ///< 유닛 번호. 정리해도 되돌리지 않는다(정리 전에 쏜 탄이 새 유닛을 이미 맞힌 것으로 보지 않게)
         /** @brief 연계가 선 대상 · 마지막에 친 일원입니다. */
+        REFLECT( DevReflect )
         struct PendingLinkAttack
         {
+            REFLECT_BODY( DevReflect );
             uint32 _targetUnitID{ IDAllocator<uint32>::kInvalid };
             uint32 _attackerUnitID{ IDAllocator<uint32>::kInvalid };
         };

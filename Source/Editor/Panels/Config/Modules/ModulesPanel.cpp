@@ -267,5 +267,5 @@ namespace sw::editor
         return static_cast<uint32>( pPanel->_model.getNewlyInactive().size() );
     }
 
-    SW_EDITOR_PANEL( ModulesPanel, ModulesPanel::kPanelID, EditorPanelCategory::Tool, Modules );
+    SW_EDITOR_PANEL( ModulesPanel, "Modules", "Turns game and editor modules on and off and shows what depends on them", EditorPanelCategory::Config, 430, SW_EDITOR_ICON_NAME( "Component" ) );
 } // namespace sw::editor

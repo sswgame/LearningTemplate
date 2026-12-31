@@ -7,6 +7,9 @@
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistry.h"
 #include "Dev/Game/ReflectedDevEntrySubsystem.h"
 
+#include "Engine/Gameplay/Time/RewindComponent.h"
+#include "Engine/Gameplay/Time/TimeClockComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
@@ -220,6 +223,63 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, ExtensionCommandActsOnTheTarget )
     SW_EXPECT_TRUE( *returned.findValue<bool>() );
     SW_EXPECT_EQUAL( 8, ReflectedFieldRead::read<int32>( *pComponent, "_count" ) );
     SW_EXPECT_TRUE( DevEntryExtensionRegistration::callWithText( *pExtensionType, *pFunction, nullptr, { "4" }, &returned ) == ReflectCallResult::NullInstance );
+}
+
+/**
+ * @brief [ReflectedDevEntrySubsystemTest] 엔진 시계 · 되감기의 감시 값과 명령은 Dev 의 짝 클래스가 런타임 상태에서 계산한다 — 배속 명령을 부르면 `Time.Scale` 이 바뀌고, 흐른 시간만큼 `Time.LocalSeconds` · `Rewind.RecordedSeconds` 가 는다
+ * @details 변이: 짝이 마지막 기록 뒤의 시간을 더하지 않거나 시계 번호로 배속을 묻지 않으면 진다.
+ */
+SW_TEST_CASE( ReflectedDevEntrySubsystemTest, EngineClockEntriesReadTheRuntimeState )
+{
+    unique_ptr<ReflectedDevEntrySubsystem> pOwnIndex;
+    if ( AutomationWatchRegistry::find( "Time.Scale" ) == nullptr )
+    {
+        pOwnIndex = make_unique<ReflectedDevEntrySubsystem>();
+        SW_REQUIRE_TRUE( pOwnIndex->initializeSubsystem() == SubsystemInitResult::Succeeded );
+    }
+    const AutomationWatchRegistration* const pScale    = AutomationWatchRegistry::find( "Time.Scale" );
+    const AutomationWatchRegistration* const pLocal    = AutomationWatchRegistry::find( "Time.LocalSeconds" );
+    const AutomationWatchRegistration* const pRecorded = AutomationWatchRegistry::find( "Rewind.RecordedSeconds" );
+    SW_REQUIRE_NOT_NULL( pScale );
+    SW_REQUIRE_NOT_NULL( pLocal );
+    SW_REQUIRE_NOT_NULL( pRecorded );
+
+    GameObjectManager manager;
+    GameObject* const pObject = manager.createGameObject( hashed_string( "Clocked" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SW_REQUIRE_NOT_NULL( pObject->addComponent<SceneComponent>() );
+    TimeClockComponent* const pClock = pObject->addComponent<TimeClockComponent>();
+    SW_REQUIRE_NOT_NULL( pClock );
+    SW_REQUIRE_NOT_NULL( pObject->addComponent<RewindComponent>() );
+    const AutomationWatchQuery query = AutomationWatchQuery::make( &manager, "Clocked", {} );
+    AutomationWatchValue       value;
+    SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pScale, query, value ) );
+    SW_EXPECT_NEAR( 1.0, value._number, 1.0e-6 ); // 시작 전이라 시계를 받지 않았다
+    SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pRecorded, query, value ) );
+    SW_EXPECT_NEAR( 0.0, value._number, 1.0e-6 );
+
+    manager.beginPlay();
+    for ( int32 frame = 0; frame < 3; ++frame )
+    {
+        manager.update( GameSeconds{ 0.02f } );
+    }
+    SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pLocal, query, value ) );
+    SW_EXPECT_NEAR( 0.06, value._number, 1.0e-4 );
+    SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pRecorded, query, value ) );
+    SW_EXPECT_NEAR( 0.04, value._number, 1.0e-4 ); // 첫 프레임이 첫 기록이고, 기록 간격(0.05 초)이 차지 않은 뒤 두 프레임은 마지막 기록 뒤의 시간이다
+
+    vector<const TypeInfo*> listExtensionType;
+    DevEntryExtensionRegistration::collectExtensionTypes( *TimeClockComponent::StaticType(), listExtensionType );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listExtensionType.size() );
+    const FunctionInfo* const pSetScale = listExtensionType[0]->findMethod( hashed_string( "setTimeScale" ) );
+    SW_REQUIRE_NOT_NULL( pSetScale );
+    ReflectedValue returned;
+    SW_EXPECT_TRUE( DevEntryExtensionRegistration::callWithText( *listExtensionType[0], *pSetScale, pClock, { "0.25" }, &returned ) == ReflectCallResult::Ok );
+    SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pScale, query, value ) );
+    SW_EXPECT_NEAR( 0.25, value._number, 1.0e-6 );
+
+    if ( pOwnIndex != nullptr )
+        pOwnIndex->shutdownSubsystem();
 }
 
 /**

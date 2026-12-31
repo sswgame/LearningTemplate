@@ -8,6 +8,7 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
@@ -17,6 +18,7 @@
 #include "Engine/Text/Localization/TextFormatter.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityCueItemDef.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -179,6 +181,22 @@ namespace sw::editor
         _listReference.push_back( reference );
     }
 
+    void AbilityCatalogEditModel::addCueReference( int32 from, int32 element, bool bRequired )
+    {
+        const size_t countBefore = _listReference.size();
+        addReference( from, element, XMLFields::getFieldAttributeName( &AbilityTagParams::_tag ), "cue", AbilityEntryType::Presentation, bRequired );
+        if ( _listReference.size() == countBefore )
+            return; // 빈 태그
+        Reference&            cue    = _listReference.back();
+        const optional<TagID> cueTag = TagRegistry::find( cue._targetID );
+        if ( cueTag.has_value() == false )
+            return;
+        for ( TagID tag = *cueTag; tag.isValid() && cue._target.has_value() == false; tag = TagRegistry::getParent( tag ) )
+        {
+            cue._target = findEntry( AbilityEntryType::Presentation, tag.getString() );
+        }
+    }
+
     void AbilityCatalogEditModel::collectReferences()
     {
         const CatalogXMLText& parsed = getDocument().getParsed();
@@ -222,20 +240,13 @@ namespace sw::editor
                 }
                 else if ( entry._type == AbilityEntryType::Effect && childElement._name == "Cue" )
                 {
-                    const size_t countBefore = _listReference.size();
-                    addReference( entryIndex, child, XMLFields::getFieldAttributeName( &AbilityTagParams::_tag ), "cue", AbilityEntryType::Presentation, false );
-                    if ( _listReference.size() == countBefore )
-                        continue; // 빈 태그
-                    // 큐는 가장 가까운 조상 태그의 연출로 간다 — 런타임 `AbilityCatalog::findCue` 와 같이 태그 표의 부모 사슬을 오른다.
-                    // 선언되지 않은 태그는 런타임 로더가 거절하니 가리킬 연출이 없다.
-                    Reference&            cue    = _listReference.back();
-                    const optional<TagID> cueTag = TagRegistry::find( cue._targetID );
-                    if ( cueTag.has_value() == false )
-                        continue;
-                    for ( TagID tag = *cueTag; tag.isValid() && cue._target.has_value() == false; tag = TagRegistry::getParent( tag ) )
-                    {
-                        cue._target = findEntry( AbilityEntryType::Presentation, tag.getString() );
-                    }
+                    addCueReference( entryIndex, child, false );
+                }
+                else if ( entry._type == AbilityEntryType::Presentation && childElement._name == "Item" )
+                {
+                    const string* const pType = childElement.findAttributeValue( XMLFields::getFieldAttributeName( &AbilityCueItemParams::_type ) );
+                    if ( pType != nullptr && StringUtil::equals( *pType, AbilityCueItemEntry::kLinkedCueName, TextCase::IgnoreCase ) )
+                        addCueReference( entryIndex, child, true );
                 }
             }
         }

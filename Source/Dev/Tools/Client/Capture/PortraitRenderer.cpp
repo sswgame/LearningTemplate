@@ -215,7 +215,7 @@ namespace sw
         pManager->flushSceneTransforms(); // 방금 둔 카메라 · 빛의 월드 행렬을 시점을 구하기 전에 반영한다
         SceneCapture::Request capture{};
         capture._view._settings       = RenderViewCollector::makeMainSettings( pCamera, RenderViewCollector::kCaptureAutoScale );
-        capture._view._viewProj       = pCamera->getViewProjectionMatrix( RenderViewCollector::computeAspect( capture._view._settings, request._width, request._height ) );
+        capture._view._viewProj       = pCamera->getViewProjectionMatrix( RenderViewCollector::computeAspect( *pCamera, request._width, request._height ) );
         capture._view._cameraPosition = pCamera->getCameraPosition();
         capture._view._width          = request._width;
         capture._view._height         = request._height;

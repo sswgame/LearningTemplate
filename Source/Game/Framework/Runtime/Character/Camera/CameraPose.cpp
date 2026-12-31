@@ -11,6 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 
+#include "Game/Framework/Runtime/Character/Camera/CameraModeState.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraShakeOffset.h"
 
@@ -32,6 +33,18 @@ namespace sw
             camera.setDepthOfField( pose._depthOfField );
             camera.setLensShift( pose._lensShift );
             camera.setOcclusionHole( pose._occlusionHole );
+        }
+
+        /** @brief @p from 을 @p to 로 돌리는 가장 짧은 월드 회전 벡터(축 × 각)입니다. */
+        float3 computeRotationVector( const quaternion& from, const quaternion& to )
+        {
+            const quaternion turn     = to * from.inverse();
+            const float32    sign     = turn._w < 0.0f ? -1.0f : 1.0f; // q 와 -q 는 같은 회전이다 — 반 바퀴 안쪽을 고른다
+            const float3     axis     = float3{ turn._x, turn._y, turn._z } * sign;
+            const float32    halfSine = axis.getLength();
+            // 작은 각에서 각 ÷ 사인은 2 로 모인다(사원수는 반각을 든다).
+            const float32 scale = halfSine > MathUtil::kEpsilon ? 2.0f * MathUtil::atan2( halfSine, turn._w * sign ) / halfSine : 2.0f;
+            return axis * scale;
         }
     } // namespace
 
@@ -59,11 +72,21 @@ namespace sw
         return pose;
     }
 
-    CameraPose CameraPose::damp( const CameraPose& current, const CameraPose& target, const CameraDampingDef& damping, float32 deltaTime )
+    CameraPose CameraPose::damp( const CameraPose& current, const CameraPose& target, const CameraDampingDef& damping, float32 deltaTime, CameraModeState& inoutState )
     {
+        // 어긋남은 지금 목표에서 재고 목표가 간 만큼을 더해 지난 목표에서 본 값으로 만든다. 축이 섞인 회전에서도 시간이 흐르지 않으면 제자리다.
+        const float3 targetMove = target._position - inoutState._springTargetPosition;
+        float3       offset     = current._position - target._position + targetMove;
+        damping._position.step( offset, inoutState._springVelocity, targetMove, deltaTime );
+        const float3 targetTurn = computeRotationVector( inoutState._springTargetRotation, target._rotation );
+        float3       turn       = computeRotationVector( target._rotation, current._rotation ) + targetTurn;
+        damping._orientation.step( turn, inoutState._springAngularVelocity, targetTurn, deltaTime );
+        inoutState._springTargetPosition = target._position;
+        inoutState._springTargetRotation = target._rotation;
+
         CameraPose pose = target;
-        pose._position  = float3::lerp( current._position, target._position, CameraPresetCatalog::computeDampingAlpha( damping._positionTime, deltaTime ) );
-        pose._rotation  = quaternion::slerp( current._rotation, target._rotation, CameraPresetCatalog::computeDampingAlpha( damping._orientationTime, deltaTime ) );
+        pose._position  = target._position + offset;
+        pose._rotation  = ( quaternion::makeFromAxisAngle( turn, turn.getLength() ) * target._rotation ).normalized();
         return pose;
     }
 

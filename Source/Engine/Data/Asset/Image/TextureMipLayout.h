@@ -5,11 +5,9 @@
  *          밉을 오프셋으로 읽는 자리, 유니티 Mipmap Streaming 의 `.resS` 오프셋 읽기). 머리 풀이는 전체 읽기와 같은 `DDSLoader::parseHeader` 다. 파일 없이 테스트한다.
  */
 #pragma once
-#include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/EngineMinimal.h"
@@ -45,15 +43,5 @@ namespace sw
         [[nodiscard]] static expected<TextureMipLayout> parse( const uint8* pHeader, size_t headerSize, uint64 fileSize );
         /** @brief 밉 @p firstMip 부터 @p mipCount 개의 파일 구간입니다(밉은 이어져 있다). 범위를 벗어나면 단언한다. */
         void getRange( uint32 firstMip, uint32 mipCount, uint64& outOffset, uint64& outSize ) const;
-    };
-
-    /** @brief 밉 올리기 대기 줄의 원소입니다 — 바이트를 쥘 칸이 없다(읽는 쪽이 꺼낼 때 범위로 읽는다). */
-    struct TextureMipRequest
-    {
-        string _key;
-        uint32 _firstMip{ 0 };
-        uint32 _mipCount{ 0 };
-        /// 읽기 차례 · IO 우선순위(`TextureCache::updateStreaming` 이 줄을 정렬할 때 그 프레임의 알림으로 적는다 — 알림이 없으면 `Lowest`). 셀 로드와 같은 값이다
-        Priority _priority{ Priority::Lowest };
     };
 } // namespace sw

@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 #include "Game/Samples/Hub/Velmora/VelmoraEncounterGameModeComponent.h"
 
 namespace sw
@@ -72,6 +73,7 @@ namespace sw
         , _pHitHaptic{}
         , _pMetalHaptic{}
         , _pWoodHaptic{}
+        , _pBarkLines{}
         , _pCrafter{}
         , _weapon{}
         , _barkState{}
@@ -98,7 +100,8 @@ namespace sw
             SW_LOG_ERROR_ID( "VelmoraHero.DirectorsNotOpen", "Velmora hero: no started Adventure and Velmora Encounter Game Modes in front of it on this object" );
             return false;
         }
-        if ( BarkState::validateEvents( _listBarkLine, VelmoraHeroGameModeComponentInternal::kArrBarkEvent, getOwner().getName().c_str() ) == false )
+        if ( loadRequired( _barkLines, _pBarkLines ) == false ||
+             BarkState::validateEvents( _pBarkLines->getLines(), VelmoraHeroGameModeComponentInternal::kArrBarkEvent, getOwner().getName().c_str() ) == false )
             return false;
         if ( followBoundCatalog( _pRecipes ) == false || loadRequired( _hitHaptic, _pHitHaptic ) == false )
             return false;
@@ -505,7 +508,10 @@ namespace sw
 
     void VelmoraHeroGameModeComponent::speak( const utf8* pEventName )
     {
-        const BarkLineDef* const pLine = _barkState.request( _listBarkLine, hashed_string{ pEventName } );
+        GameplayContext context;
+        if ( InventoryComponent* const pBag = findOnPlayerState<InventoryComponent>() )
+            PlayerConditions::fillForActions( pBag->getOwner(), findMutableManager(), context ); // 대사 조건은 조종자의 상태로 본다
+        const BarkLineDef* const pLine = _barkState.request( _pBarkLines->getLines(), hashed_string{ pEventName }, context );
         if ( pLine == nullptr )
             return;
         _lineID = pLine->_lineID;

@@ -126,4 +126,27 @@ SW_TEST_CASE( GridTopologyTest, RectVisitsRowMajorAndStopsAtFirstFalse )
     SW_EXPECT_EQUAL( 7, GridTopology::getManhattanDistance( int2{ -2, 1 }, int2{ 1, -3 } ) );
 }
 
+/**
+ * @brief [GridTopologyTest] 열린 목록은 섞어 넣은 항목을 싼 것부터 꺼내고, 꺼내는 사이에 더 싼 것을 넣으면 그것이 먼저 나온다
+ */
+SW_TEST_CASE( GridTopologyTest, OpenListPopsCheapestFirst )
+{
+    using OpenEntry = GridOpenEntry<int32>;
+    vector<OpenEntry> listOpen;
+    for ( const int32 cost : { 7, 3, 9, 1, 5 } )
+    {
+        OpenEntry::push( listOpen, cost, cost * 10 );
+    }
+    SW_EXPECT_EQUAL( 10, OpenEntry::pop( listOpen )._index );
+    SW_EXPECT_EQUAL( 30, OpenEntry::pop( listOpen )._index );
+    OpenEntry::push( listOpen, 2, 20 );
+    for ( const int32 cost : { 2, 5, 7, 9 } )
+    {
+        const OpenEntry entry = OpenEntry::pop( listOpen );
+        SW_EXPECT_EQUAL( cost, entry._cost );
+        SW_EXPECT_EQUAL( cost * 10, entry._index );
+    }
+    SW_EXPECT_TRUE( listOpen.empty() );
+}
+
 SW_TEST_FILE_END()

@@ -68,8 +68,6 @@ namespace sw::editor
 
         CameraPresetPanel();
 
-        const utf8* getPanelTitle() const override { return "Camera Presets"; }
-
         /** @brief 지금 고른 프리셋 번호입니다(감시 값 `Editor.CameraPresetSelected`). 없으면 -1 입니다. */
         int32 getSelectedIndex() const { return _model.getSelectedIndex(); }
         /** @brief 문서의 프리셋 수입니다. */
@@ -104,7 +102,7 @@ namespace sw::editor
         CameraPresetViewModel _model;
     };
 
-    SW_EDITOR_PANEL( CameraPresetPanel, CameraPresetPanel::kPanelID, EditorPanelCategory::Tool, AnimationClipPreview );
+    SW_EDITOR_PANEL( CameraPresetPanel, "Camera Presets", "Edits camera presets and tries them in the scene view", EditorPanelCategory::Level, 230, SW_EDITOR_ICON_NAME( "Camera" ) );
     SW_AUTOMATION_PANEL_WATCH( editorCameraPresetCount, "Editor.CameraPresetCount", "Presets in the file the Camera Presets panel has open (fails while the panel is closed)",
                                CameraPresetPanel, &CameraPresetPanel::getPresetCount, Simulation );
     SW_AUTOMATION_PANEL_WATCH( editorCameraPresetSelected, "Editor.CameraPresetSelected", "Index of the preset selected in the Camera Presets panel (-1 = none, fails while the panel is closed)",
@@ -224,9 +222,10 @@ namespace sw::editor
             const utf8* _pMark{ nullptr };
         };
         const ViewNumber arrNumber[] = {
-            {XMLFields::getFieldAttributeName( &CameraViewDef::_distance ),        preset._view._distance, "camerapreset.distance"},
-            {   XMLFields::getFieldAttributeName( &CameraViewDef::_pitch ), preset._view._pitch.degrees(),    "camerapreset.pitch"},
-            {     XMLFields::getFieldAttributeName( &CameraViewDef::_yaw ),   preset._view._yaw.degrees(),      "camerapreset.yaw"},
+            {       XMLFields::getFieldAttributeName( &CameraViewDef::_distance ),        preset._view._distance,        "camerapreset.distance"},
+            {          XMLFields::getFieldAttributeName( &CameraViewDef::_pitch ), preset._view._pitch.degrees(),           "camerapreset.pitch"},
+            {            XMLFields::getFieldAttributeName( &CameraViewDef::_yaw ),   preset._view._yaw.degrees(),             "camerapreset.yaw"},
+            {XMLFields::getFieldAttributeName( &CameraViewDef::_referenceHeight ), preset._view._referenceHeight, "camerapreset.referenceHeight"},
         };
         for ( const ViewNumber& number : arrNumber )
         {

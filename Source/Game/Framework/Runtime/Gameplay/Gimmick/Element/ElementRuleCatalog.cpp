@@ -296,7 +296,7 @@ namespace sw
     bool ElementRuleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 적지 않으면 칸 선언의 기본 스텝 길이(`ElementRuleRootParams::kDefaultStepTime`)다. 0 이하 · 깨진 값은 오류다.
-        auto [rootParams, bRoot] = root.readProperties<ElementRuleRootParams>( context ); // stepTime > 0 은 PROPERTY 가 본다
+        auto [rootParams, bRoot] = root.readProperties<ElementRuleRootParams>( context, &XMLFields::isChildReadByCaller ); // stepTime > 0 은 PROPERTY 가 본다
         _stepTime                = bRoot ? rootParams._stepTime : _stepTime;
         // 이름은 앞에서 선언한 것만 가리킬 수 있다. 그래서 플래그, 상태, 재질을 먼저 모두 읽고 규칙을 읽는다.
         using Element                          = XMLCatalogElement<ElementRuleCatalog>;
@@ -349,7 +349,7 @@ namespace sw
     {
         bool bValid = true;
 
-        auto [stimulusProperties, bStimulusPropertiesRead] = XMLFields::readProperties<ElementNameParams>( child, context );
+        auto [stimulusProperties, bStimulusPropertiesRead] = XMLFields::readProperties<ElementNameParams>( child, context, nullptr, &XMLFields::isChildReadByCaller );
         bValid                                             = bStimulusPropertiesRead && bValid;
         static constexpr const utf8* kArrChildName[]       = { "On" };
         bValid                                             = child.reportUnknownChildren( kArrChildName, context ) && bValid;

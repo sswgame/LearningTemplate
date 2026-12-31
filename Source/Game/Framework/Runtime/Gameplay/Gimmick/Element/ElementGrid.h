@@ -22,6 +22,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Element/ElementRuleCatalog.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class Archive;
@@ -38,9 +40,11 @@ namespace sw
      * @class ElementGrid
      * @brief 가로 × 세로 셀로 이루어진 격자입니다. 좌표는 (x, y)이고, 바람도 같은 축의 (-1..1, -1..1) 입니다. 규칙 테이블은 소유하지 않고 참조만 하므로 격자보다 오래 살아 있어야 합니다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API ElementGrid
     {
     public:
+        REFLECT_BODY( DevReflect );
         /**
          * @brief 크기와 규칙 테이블을 정하고 모든 셀을 첫 재질(테이블의 0 번)로 비운 격자를 만듭니다. 스텝 시간은 테이블의 값을 씁니다. 테이블은 격자보다 오래 살아야 합니다.
          * @return 크기가 1 보다 작거나, 테이블의 재질이 하나도 없거나, 테이블의 스텝 시간이 0 이하이면 오류를 남기고 비어 있습니다(크기를 올리거나 기본 스텝 시간으로 대신하지 않는다).

@@ -1061,9 +1061,9 @@
 				<item>common/definitions/catalogs/common.items.xml</item>
 			</origins>
 		</entry>
-		<entry key="Companion" source="Companion" context="BarkLineDef._speaker">
+		<entry key="Companion" source="Companion" context="Bark speaker">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="Companions" source="Companions" context="TextWidget._text">
@@ -2034,9 +2034,9 @@
 				<item>game/definitions/scrap_run/scrap_run.items.xml</item>
 			</origins>
 		</entry>
-		<entry key="Found something shiny." source="Found something shiny." context="BarkLineDef._lineID">
+		<entry key="Found something shiny." source="Found something shiny." context="Bark line">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="Foyer" source="Foyer" context="Room type">
@@ -2222,9 +2222,9 @@
 				<item>game/definitions/classic_jrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
-		<entry key="Go easy." source="Go easy." context="BarkLineDef._lineID">
+		<entry key="Go easy." source="Go easy." context="Bark line">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="Gold" source="Gold" context="TextWidget._text">
@@ -3154,8 +3154,8 @@
 		</entry>
 		<entry key="Husk Soldier" source="Husk Soldier" context="Monster name">
 			<origins>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 				<item>game/definitions/velmora/velmora.monsters.xml</item>
-				<item>game/maps/velmora/vale.scene.xml</item>
 			</origins>
 		</entry>
 		<entry key="Hut" source="Hut" context="City name">
@@ -3224,9 +3224,9 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
-		<entry key="I'll hold them!" source="I'll hold them!" context="BarkLineDef._lineID">
+		<entry key="I'll hold them!" source="I'll hold them!" context="Bark line">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="Imp" source="Imp" context="Card battle name">
@@ -3350,9 +3350,9 @@
 				<item>game/ui/survival_horror/hud.ui.xml</item>
 			</origins>
 		</entry>
-		<entry key="It's open!" source="It's open!" context="BarkLineDef._lineID">
+		<entry key="It's open!" source="It's open!" context="Bark line">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="Item ready" source="Item ready" context="TextWidget._text">
@@ -4061,9 +4061,9 @@
 				<item>game/ui/restaurant_sim/hud.ui.xml</item>
 			</origins>
 		</entry>
-		<entry key="Nice catch." source="Nice catch." context="BarkLineDef._lineID">
+		<entry key="Nice catch." source="Nice catch." context="Bark line">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="No one wins" source="No one wins" context="TextWidget._text">
@@ -4257,9 +4257,9 @@
 				<item>game/definitions/wild_west/wild_west.western.xml</item>
 			</origins>
 		</entry>
-		<entry key="Over here!" source="Over here!" context="BarkLineDef._lineID">
+		<entry key="Over here!" source="Over here!" context="Bark line">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="Overloaded" source="Overloaded" context="Ruin trial name">
@@ -5320,9 +5320,9 @@
 				<item>game/definitions/hub/rating.contentrules.xml</item>
 			</origins>
 		</entry>
-		<entry key="Someone got hit." source="Someone got hit." context="BarkLineDef._lineID">
+		<entry key="Someone got hit." source="Someone got hit." context="Bark line">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="Something fights back" source="Something fights back" context="TextWidget._text">
@@ -5872,9 +5872,9 @@
 				<item>game/dialogue/court/bell.dialogue.xml</item>
 			</origins>
 		</entry>
-		<entry key="That was a bit much." source="That was a bit much." context="BarkLineDef._lineID">
+		<entry key="That was a bit much." source="That was a bit much." context="Bark line">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="The Ember Oath" source="The Ember Oath" context="Quest name">
@@ -6164,9 +6164,9 @@
 				<item>game/dialogue/court/trial.dialogue.xml</item>
 			</origins>
 		</entry>
-		<entry key="There they are!" source="There they are!" context="BarkLineDef._lineID">
+		<entry key="There they are!" source="There they are!" context="Bark line">
 			<origins>
-				<item>game/maps/velmora/vale.scene.xml</item>
+				<item>game/definitions/velmora/velmora.barks.xml</item>
 			</origins>
 		</entry>
 		<entry key="There!" source="There!" context="Dialogue shout">

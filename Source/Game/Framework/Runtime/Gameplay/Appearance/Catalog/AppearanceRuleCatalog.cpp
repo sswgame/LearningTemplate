@@ -10,7 +10,6 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearancePartDef.h"
@@ -140,7 +139,7 @@ namespace sw
         {
             [[nodiscard]] static bool readCondition( const XMLNode& node, AppearanceRuleDef::Condition& outCondition, ValidationContext& context, const XMLSourceText& source, const hashed_string& ruleID )
             {
-                const auto [params, bRead] = GameDataXML::readLeafDef<AppearanceRuleWhenParams>( node, source, context );
+                const auto [params, bRead] = GameDataXML::readDef<AppearanceRuleWhenParams>( node, source, context );
                 if ( bRead == false )
                     return false; // 깨진 값 · 선언하지 않은 태그는 위 읽기가 보고서에 남겼다
                 outCondition._bNegate      = params._bNot ? SW_TRUE : SW_FALSE;
@@ -192,7 +191,7 @@ namespace sw
                 outCondition._question = question.toString();
                 string text{ outCondition._bNegate == SW_TRUE ? "!" : "" };
                 text += outCondition._question;
-                if ( ConditionExpr::compile( text, source._path, outCondition._expr, GameFlags::makeNameResolver() ) == false )
+                if ( ConditionExpr::compile( text, source._path, outCondition._expr, ConditionNameResolver::none( ConditionFlagAccess::None ) ) == false )
                 {
                     context.addError( "Appearance.RuleConditionInvalid", "%#: rule '%#' <When> could not be read", source._path, ruleID.c_str() );
                     return false;
@@ -205,7 +204,7 @@ namespace sw
 
             [[nodiscard]] static bool readHide( const XMLNode& node, AppearanceRuleDef::Action& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& ruleID )
             {
-                const auto [params, bRead] = GameDataXML::readLeafDef<AppearanceRuleHideParams>( node, source, context );
+                const auto [params, bRead] = GameDataXML::readDef<AppearanceRuleHideParams>( node, source, context );
                 if ( bRead == false )
                     return false; // 깨진 값 · 선언하지 않은 태그는 위 읽기가 보고서에 남겼다
                 outAction._target = params._target;
@@ -241,7 +240,7 @@ namespace sw
             }
             [[nodiscard]] static bool readVariant( const XMLNode& node, AppearanceRuleDef::Action& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
-                const AppearanceRuleVariantParams params = GameDataXML::readLeafDef<AppearanceRuleVariantParams>( node, source, context )._value;
+                const AppearanceRuleVariantParams params = GameDataXML::readDef<AppearanceRuleVariantParams>( node, source, context )._value;
                 outAction._type                          = AppearanceRuleActionType::ChooseVariant;
                 outAction._target                        = params._target;
                 outAction._name                          = params._name;
@@ -249,7 +248,7 @@ namespace sw
             }
             [[nodiscard]] static bool readSwapMesh( const XMLNode& node, AppearanceRuleDef::Action& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
-                const AppearanceRuleSwapMeshParams params = GameDataXML::readLeafDef<AppearanceRuleSwapMeshParams>( node, source, context )._value;
+                const AppearanceRuleSwapMeshParams params = GameDataXML::readDef<AppearanceRuleSwapMeshParams>( node, source, context )._value;
                 outAction._type                           = AppearanceRuleActionType::SwapMesh;
                 outAction._target                         = params._target;
                 outAction._part                           = params._part;
@@ -258,7 +257,7 @@ namespace sw
             }
             [[nodiscard]] static bool readSwapMaterial( const XMLNode& node, AppearanceRuleDef::Action& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
-                const AppearanceRuleSwapMaterialParams params = GameDataXML::readLeafDef<AppearanceRuleSwapMaterialParams>( node, source, context )._value;
+                const AppearanceRuleSwapMaterialParams params = GameDataXML::readDef<AppearanceRuleSwapMaterialParams>( node, source, context )._value;
                 outAction._type                               = AppearanceRuleActionType::SwapMaterial;
                 outAction._target                             = params._target;
                 outAction._part                               = params._part;
@@ -268,7 +267,7 @@ namespace sw
             }
             [[nodiscard]] static bool readMorph( const XMLNode& node, AppearanceRuleDef::Action& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
-                const AppearanceRuleMorphParams params = GameDataXML::readLeafDef<AppearanceRuleMorphParams>( node, source, context )._value;
+                const AppearanceRuleMorphParams params = GameDataXML::readDef<AppearanceRuleMorphParams>( node, source, context )._value;
                 outAction._type                        = AppearanceRuleActionType::ApplyMorph;
                 outAction._target                      = params._target;
                 outAction._name                        = params._name;
@@ -278,7 +277,7 @@ namespace sw
             [[nodiscard]] static bool readMaterialValue( const XMLNode& node, AppearanceRuleDef::Action& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
                 // 주인이 비면 몸이다(`Morph` 와 같다). 값은 스칼라 · 벡터 네 모양이고, 빠지면 읽기가 보고서에 남긴다.
-                const auto [params, bRead]   = GameDataXML::readLeafDef<AppearanceRuleMaterialValueParams>( node, source, context );
+                const auto [params, bRead]   = GameDataXML::readDef<AppearanceRuleMaterialValueParams>( node, source, context );
                 outAction._type              = AppearanceRuleActionType::MaterialValue;
                 outAction._target            = params._target;
                 outAction._part              = params._part;
@@ -293,7 +292,7 @@ namespace sw
             }
             [[nodiscard]] static bool readOverrideSocket( const XMLNode& node, AppearanceRuleDef::Action& outAction, ValidationContext& context, const XMLSourceText& source, const hashed_string& )
             {
-                const AppearanceSocketOverrideParams params = GameDataXML::readLeafDef<AppearanceSocketOverrideParams>( node, source, context )._value;
+                const AppearanceSocketOverrideParams params = GameDataXML::readDef<AppearanceSocketOverrideParams>( node, source, context )._value;
                 outAction._type                             = AppearanceRuleActionType::OverrideSocket;
                 outAction._name                             = params._name;
                 outAction._placement                        = params.makePlacement();
@@ -329,7 +328,7 @@ namespace sw
             /** @brief `<Rule>` 하나를 읽어 카탈로그에 더합니다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
             static bool readEntry( XMLCatalogEntryReader<AppearanceRuleDef>& reader, const XMLNode& node, ValidationContext& context )
             {
-                AppearanceRuleDef rule = GameDataXML::readDef<AppearanceRuleDef>( node, reader._source, context )._value;
+                AppearanceRuleDef rule = GameDataXML::readDef<AppearanceRuleDef>( node, reader._source, context, &XMLFields::isChildReadByCaller )._value;
                 if ( rule._id.empty() )
                     return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
                 using Element                          = XMLCatalogElement<RuleReader>;

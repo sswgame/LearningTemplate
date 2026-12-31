@@ -73,8 +73,6 @@ namespace sw
         const VoxelBody& getBody() const { return _body; }
         /** @brief 월드가 통째로 바뀐 뒤 블록에 묻힌 몸을 위로 올립니다. 디렉터가 틱이 끝난 뒤에 부릅니다. */
         void liftOutOfBlocks( const VoxelWorld& world ) { _body.liftOutOfBlocks( world ); }
-        /** @brief 발을 @p position 으로 옮깁니다. 디렉터의 블록 바꾸기처럼 틱이 끝난 뒤에만 부릅니다. */
-        void teleportTo( const AbsolutePosition& position ) { _body.setPosition( position._value ); }
         /** @brief 월드가 생성된 뒤 첫 땅에 몸을 놓았으면 true 입니다. 그 전의 몸 위치는 뜻이 없습니다(상주 범위의 가운데로 쓰지 않는다). */
         bool                      isBodyPlaced() const { return _bBodyPlaced != SW_FALSE; }
         const VoxelSurvivalState& getSurvival() const { return _survival; }
@@ -172,13 +170,13 @@ namespace sw
     private:
         PROPERTY( NoSave )
         float32 _breakProgress;
-        PROPERTY( Category = "Player", DisplayName = "Reach", Tooltip = "Blocks within this distance can be broken or built on", Min = 0.0, Units = m )
+        PROPERTY( Category = "Player", DisplayName = "Reach", Tooltip = "Blocks within this distance can be broken or built on", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _reachDistance{ 6.0f };
         PROPERTY( Category = "Player", DisplayName = "Place Interval", Tooltip = "Seconds between placements while the button is held", Min = 0.0, Units = s )
         Duration _placeInterval{ Duration::fromSeconds( 0.25 ) };
-        PROPERTY( Category = "Player", DisplayName = "Start Yaw" )
+        PROPERTY( Category = "Player", DisplayName = "Start Yaw", Meta = "Shape=None" )
         Radians _startYaw{ Radians::fromRadians( 0.6f ) };
-        PROPERTY( Category = "Player", DisplayName = "Start Pitch" )
+        PROPERTY( Category = "Player", DisplayName = "Start Pitch", Meta = "Shape=None" )
         Radians _startPitch{ Radians::fromRadians( -0.2f ) };
         PROPERTY( Required, Category = "Player", DisplayName = "Body", Tooltip = "Size and movement of the body; every value is required" )
         VoxelBodySettings _bodySettings{};

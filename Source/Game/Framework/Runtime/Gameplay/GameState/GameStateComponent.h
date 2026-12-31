@@ -1,6 +1,6 @@
 /**
  * @file GameStateComponent.h
- * @brief 키트 디렉터 여럿이 함께 쓰는 월드 상태(씬에 하나)를 보관하는 컴포넌트입니다. 월드 플래그, 시계, 날씨, 땅이 들어 있습니다. 언리얼 `AGameState` 자리입니다.
+ * @brief 키트 디렉터 여럿이 함께 쓰는 월드 상태(씬에 하나)를 보관하는 컴포넌트입니다. 월드 · 파티 플래그, 시계, 날씨, 땅이 들어 있습니다. 언리얼 `AGameState` 자리입니다.
  * @details 상태 범위는 셋이다(언리얼 `AGameState` · `APlayerState` · 매치 상태): 월드 상태는 이 컴포넌트, 플레이어별 상태(지갑 · 가방 · 퀘스트 일지 · 평판)는
  *          조종자 오브젝트의 플레이어 상태 컴포넌트(`WalletComponent` · `InventoryComponent` · `QuestLogComponent` · `ReputationComponent`), 미니게임 한 판의 임시 상태는 디렉터가 결과(`IMinigameResultSource::collectMinigameResult`)로만 내보낸다.
  *          클래스 이름은 `SessionState` 로 둔다 — 컴포넌트를 두루 고치는 다른 갈래와 병합 충돌이 커서 `WorldState` 로 바꾸기는 그 갈래가 합쳐진 뒤에 한다.
@@ -9,6 +9,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Concurrency/mutex.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Memory/Memory.h"
@@ -31,6 +33,8 @@
 namespace sw
 {
     class Archive;
+    class GameFlagsReplication;
+    class GameObject;
     class GameObjectManager;
     class WeatherCatalog;
 
@@ -54,7 +58,7 @@ namespace sw
         int32 _landHeight{ 0 };
         PROPERTY( Min = 0.001 )
         float32 _landCellSize{ 1.0f }; ///< 셀 한 변의 월드 길이. 0 보다 커야 한다(`LandRegistry::initialize` 의 전제 조건)
-        PROPERTY()
+        PROPERTY( Meta = "Shape=None" )
         float3 _landOrigin{};
     };
 
@@ -67,8 +71,9 @@ namespace sw
      *          - 알림: 시계 알림은 이 컴포넌트가 틱마다 꺼내서 `getClockEvents` 로 내준다. 다음 틱 처음에 비운다(`ReputationComponent` 가 날이 넘어갈 때 평판을 식히며 읽는다).
      *          - 여는 쪽: 같은 오브젝트의 첫 디렉터가 `startGame` 에서 `initialize` 를 부른다. 디렉터가 열지 않는 씬(시연 · 테스트 · 땅만 차지하는 키트)은 `_bOpenAtBeginPlay` 로 `_openSettings` 를 담아 연다. 시작값(공유 상태를 건드리는 시작 배치 포함)은
      *            `isFreshGame()` 일 때만 넣는다. 복원한 판 위에 시작값이 중복으로 쌓이지 않게 하기 위해서다.
-     *          - 세이브: 플래그 · 시계 · 땅은 `PROPERTY( RuntimeState )` 칸이라 `io.reflected` 가 싣고, 날씨는 카탈로그 id 로 다시 찾는 손 줄이다. 하나라도 읽지 못하면 로드 전체가 실패하고 상태는 앞 판으로 돌아간다(조용히 새 판으로 두지 않는다).
+     *          - 세이브: 플래그 · 시계 · 땅은 `PROPERTY( RuntimeState )` 칸이라 `io.reflected` 가 싣고, 날씨(카탈로그 id 로 다시 찾는다)와 파티 플래그(파티의 오브젝트 id 를 옮긴다)는 손 줄이다. 하나라도 읽지 못하면 로드 전체가 실패하고 상태는 앞 판으로 돌아간다(조용히 새 판으로 두지 않는다).
      *            정의한 .cpp 가 `SW_COMPONENT_STATE_CODEC` 으로 모든 게임의 스냅샷에 올린다(게임마다 적던 줄을 빠뜨린 게임은 시계 · 날씨 · 플래그를 조용히 잃었다) — 게임의 디렉터보다 먼저 복원 바이트를 받는다.
+     *          - 넷: 넷 링크가 오른 월드면 플래그를 틱 뒤에 복제한다(`GameFlagsReplication`). 서버는 연결마다 그 플레이어가 보는 몫을 보내고, 클라이언트의 표는 그 사본이다.
      */
     REFLECT( Category = "Framework", DisplayName = "Game State", Tooltip = "World state, one per scene (flags, clock, weather, land) used by the kit directors on the same object" )
     class SW_GAME_API GameStateComponent : public Component
@@ -100,10 +105,10 @@ namespace sw
          * @details 날씨가 머티리얼 칸을 적은 카탈로그면 틱 뒤 게임 스레드에서 그 값을 묶음에 쓴다(`WeatherMaterialWriter`) — 장면마다 따로 놓지 않는다.
          */
         void onTick( TickContext& context ) override;
-        /** @brief 날씨가 쓴 머티리얼 칸과 씬 배율을 되돌리고 날씨 소리를 멈춥니다. */
+        /** @brief 플래그 복제를 멈추고, 날씨가 쓴 머티리얼 칸과 씬 배율을 되돌리고 날씨 소리를 멈춥니다. */
         void onEndPlay() override;
 
-        /** @brief 플래그 · 시계 · 땅(반사 칸)과 날씨를 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. 열리기 전이면 보관하고 있던 바이트를 그대로 씁니다. */
+        /** @brief 플래그 · 시계 · 땅(반사 칸)과 날씨 · 파티 플래그를 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. 열리기 전이면 보관하고 있던 바이트를 그대로 씁니다. */
         SW_DECLARE_STATE_IO( StateReadMode::OrRevert );
         /** @brief 열리기 전에 받은 상태는 `_restore` 가 들고 있다가 열 때 적용합니다(`ComponentStateCodec` 계약). */
         SW_DEFERRED_STATE_RESTORE( _restore );
@@ -111,8 +116,12 @@ namespace sw
         bool isInitialized() const { return _restore.isOpen(); }
         /** @brief 이번 판이 새 판으로 열렸으면 true 이고, 복원한 판이면 false 입니다. 디렉터가 시작값을 넣을지 판단할 때 묻습니다. */
         bool isFreshGame() const { return _restore.isFreshGame(); }
-        /** @brief 열렸으면 판 상태의 플래그입니다(`IGameFlagsOwner` — 아래 층의 활성자 볼륨이 진행 플래그를 적는다). */
-        [[nodiscard]] GameFlags* findOpenFlags() { return isInitialized() ? &_flags : nullptr; }
+        /**
+         * @brief 열렸으면 범위 @p scope 의 플래그 표입니다(`IGameFlagsOwner`). `Party` 는 @p pSubject 가 앉은 협동 파티(`CoopGroupComponent`)의 몫이고 파티가 없으면 그 플레이어의 몫, `Player` 는 그 플레이어의
+         *        `PlayerStateComponent` 입니다. 주체가 없거나 플레이어 상태가 없으면 nullptr 입니다.
+         * @details 플레이어는 폰을 쥔 조종자 오브젝트로 정한다 — 부활해 폰이 바뀌어도 몫이 남는다. 파티가 처음 묻는 때 그 표를 만들고, 표의 주소는 판이 사는 동안 바뀌지 않는다.
+         */
+        [[nodiscard]] GameFlags* findOpenFlags( FlagScope scope, const GameObject* pSubject );
         GameFlags&               getFlags() { return _flags; }
         const GameFlags&         getFlags() const { return _flags; }
         WorldClock&              getClock() { return _clock; }
@@ -160,12 +169,24 @@ namespace sw
     private:
         /** @brief 날씨를 지금 판의 카탈로그에 다시 묶습니다. */
         void relinkWeatherCatalog();
+        /** @brief 협동 파티(@p partyID — `CoopGroupComponent` 를 든 오브젝트의 id)의 플래그 표입니다. 없으면 만듭니다. 어느 스레드에서 불러도 됩니다. */
+        [[nodiscard]] GameFlags& getOrCreatePartyFlags( uint64 partyID );
+        /** @brief 파티 플래그를 모두 지웁니다. 빌린 표가 끊기지 않게 표는 남깁니다. */
+        void clearPartyFlags();
+        /** @brief 비지 않은 파티 플래그를 파티의 오브젝트 id 차례로 싣습니다. 읽을 때 이 판에 없는 파티의 것은 버립니다. */
+        void serializePartyFlags( StateIO& io );
         /** @brief 날씨가 씬의 빛 · 바람 · 소리에 쓰는 쪽입니다(읽기 — 감시 값). */
         const WeatherSceneWriter& getWeatherScene() const { return _weatherScene; }
 
     private:
         PROPERTY( RuntimeState )
         GameFlags _flags{};
+        PROPERTY( CustomSave )
+        unordered_map<uint64, unique_ptr<GameFlags>> _mapPartyFlags SW_GUARDED_BY( _partyFlagsMutex ){}; ///< 파티의 오브젝트 id 마다 표 하나(표 안의 값은 월드 플래그와 같은 규칙으로 쓴다)
+        PROPERTY( NoSave )
+        mutable mutex _partyFlagsMutex;
+        PROPERTY( NoSave )
+        unique_ptr<GameFlagsReplication> _pFlagsReplication; ///< 플래그의 넷 복제. 넷 링크가 오른 월드의 첫 틱이 세운다(혼자 하는 판에는 없다)
         PROPERTY( RuntimeState )
         WorldClock                         _clock{};
         SharedAssetBinding<WeatherCatalog> _weatherCatalog; ///< 날씨를 연 카탈로그와 날씨가 가리키는 판(다시 읽기 정리가 놓아도 날씨의 항목 포인터가 끊기지 않는다). 없으면 날씨가 없다

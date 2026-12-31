@@ -47,7 +47,6 @@ namespace sw::editor
         {
         }
 
-        const utf8* getPanelTitle() const override { return "Ability Debugger"; }
         /** @brief 지난 그리기가 모은 대상의 상태입니다. 플레이 중이 아니었거나 대상이 없었으면 nullptr 입니다(감시 값 `Editor.AbilityDebug*`). */
         const AbilityDebugSnapshot* findSnapshot() const { return _state._bHasSnapshot != SW_FALSE ? &_state._snapshot : nullptr; }
 
@@ -242,7 +241,8 @@ namespace sw::editor
             ImGui::TextUnformatted( source.c_str() );
     }
 
-    SW_EDITOR_PANEL( AbilityDebugPanel, AbilityDebugPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( AbilityDebugPanel, "Ability Debugger", "Shows the active abilities, effects and attributes of the selected object while playing", EditorPanelCategory::Gameplay, 1000,
+                     SW_EDITOR_ICON_NAME( "Bug" ) );
     SW_AUTOMATION_WATCH( editorAbilityDebugAttributeCount, "Editor.AbilityDebugAttributeCount",
                          "Attributes of the Ability Debugger's target as it last drew (fails while closed, stopped or without a target)",
                          (&EditorPanelWatch::readField<&AbilityDebugPanel::findSnapshot, &AbilityDebugSnapshot::_listAttribute>), Simulation );

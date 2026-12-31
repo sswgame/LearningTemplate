@@ -19,6 +19,7 @@ namespace sw
     class FarmLifeCatalog;
     class GameFlags;
     class Inventory;
+    class ItemCatalog;
     class RecipeCatalog;
     class ReputationState;
     struct FarmAnimalDef;
@@ -194,8 +195,8 @@ namespace sw
         [[nodiscard]] optional<hashed_string> peekForage( const FarmLifeCatalog& catalog, const hashed_string& spot, int32 day, const hashed_string& season, uint32 seed ) const;
         void                                  markForaged( const hashed_string& spot, int32 day );
 
-        /** @brief 낚싯줄을 던집니다. 지금 철 · 시각 · 날씨에 낚이는 것이 없으면 false 입니다. */
-        [[nodiscard]] bool castLine( const FarmLifeCatalog& catalog, const hashed_string& season, int32 hour, bool bRain, uint32 seed );
+        /** @brief 낚싯줄을 던집니다. @p items 에 지금 철 · 시각 · 날씨에 낚이는 것(`FishFragment`)이 없으면 false 입니다. */
+        [[nodiscard]] bool castLine( const ItemCatalog& items, const hashed_string& season, int32 hour, bool bRain, uint32 seed );
         void               updateFishing( float32 deltaTime );
         /** @brief 챕니다. 입질 중이면 잡은 물고기를 @p count 마리 가방에 넣고, 아니면 놓치고 빈 값입니다. 다 담을 자리가 없으면 빈 값이고 입질은 그대로입니다. */
         [[nodiscard]] optional<hashed_string> reelIn( Inventory& bag, int32 count );

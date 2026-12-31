@@ -1,17 +1,15 @@
 /**
  * @file ActionRegistry.h
- * @brief 동작의 등록 줄(`ActionEntry`)과 이름 → 동작 표, 등록 매크로 `SW_GAME_ACTION`, 동작 호출 관찰 창구입니다. 읽은 호출을 들기만 하는 쪽은 `GameActionCall.h` 만 본다.
+ * @brief 동작의 등록 줄(`ActionEntry`)과 이름 → 동작 표, 등록 매크로 `SW_GAME_ACTION` 입니다. 읽은 호출을 들기만 하는 쪽은 `GameActionCall.h` 만 본다.
  * @details 칸은 리플렉션 구조체라 고정 칸이 없고, 편집기는 등록을 읽어 목록과 칸을 저절로 보인다.
  *          어빌리티 이펙트(복제 · 예측), 기믹 노드(스텝 상태), `EditorCommandSubsystem` · `DevCommandRegistrySubsystem`(게임플레이가 아니다)는 여기에 합치지 않는다.
  */
 #pragma once
-#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Registry/NamedEntryRegistry.h"
-#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Data/Reflection/InstancedStruct.h"
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
@@ -50,22 +48,6 @@ namespace sw
 
     /** @brief 이름 → 동작 표입니다(대소문자 무시). */
     using ActionRegistry = NamedEntryRegistry<ActionEntry>;
-
-    /**
-     * @class IActionCallListener
-     * @brief 동작 호출이 끝날 때마다 받는 창구입니다. 대화 · 스케줄 · 보상 · 행동 트리 · 퀘스트의 동작이 모두 `GameActionCall::invoke` 를 지난다.
-     * @details 추적(고리 · 켜고 끄기 · HUD 섹션 `action`)은 개발 도구 `Dev/Tools/Diagnostics/ActionTraceSubsystem` 이 들고 이 칸에 건다. 배포 구성은 칸이 비어
-     *          호출마다 칸 읽기 하나로 끝난다(언리얼 Gameplay Debugger 의 행동 기록 · Visual Logger 자리).
-     */
-    class SW_API IActionCallListener
-    {
-    public:
-        virtual ~IActionCallListener() = default;
-        /** @brief 호출 하나가 @p result 로 끝났습니다. 부른 스레드에서 불린다. */
-        virtual void onActionCalled( const ActionEntry& entry, const ActionContext& context, ActionResult result ) = 0;
-
-        SW_SUBSYSTEM_SLOT_WITH( IActionCallListener, IActionCallListener, build::PresentInDev<SubsystemSlot>, Optional, HostOnly );
-    };
 } // namespace sw
 
 /**

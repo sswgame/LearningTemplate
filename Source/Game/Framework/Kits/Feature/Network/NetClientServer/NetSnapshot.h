@@ -42,7 +42,9 @@ namespace sw
      * @brief 받는 클라이언트가 조종하는 복제 객체의 예측용 상태와, 그 상태를 만든 마지막 입력 틱입니다. 클라이언트 예측이 이 둘을 한 쌍으로 맞춥니다. 스냅샷 본문의 칸 그대로다.
      * @details 틱과 상태를 한 칸에 묶는다. 예전에는 틱만 스냅샷 머리에 싣고 상태는 복제 객체 목록에서 찾았는데,
      *          복제 객체는 예산 · 우선도 · 관련 정책으로 빠지거나 지난 기준 값으로 남을 수 있어 "새 틱 + 옛 상태" 를 비교하는 헛된 재조정이 났다.
-     *          이 칸은 예산 순서 밖에서 스냅샷마다 통째로 싣는다(델타 없음). 언리얼의 자율 프록시 보정(ClientAdjustPosition)과 같은 자리이다.
+     *          이 칸은 예산 순서 밖에서 스냅샷마다 싣는다. 언리얼의 자율 프록시 보정(ClientAdjustPosition)과 같은 자리이다.
+     *          예측이 이 값에서 다시 돌므로 상태의 실수 칸은 `Step` 으로 깎지 않고, 크기는 확인된 기준에서 바뀐 조각만 실어 줄인다(`NetSnapshotBody::_ownerChangedChunk`).
+     *          그리기만 하는 남의 상태(복제 객체)는 `Step` 으로 깎는다 — 소스 엔진이 자기 자리는 원본 실수로, 남의 자리는 낮은 정밀도로 보내는 나눔과 같다.
      */
     REFLECT()
     struct NetOwnerState
@@ -98,6 +100,12 @@ namespace sw
         uint32 _firstMissingInputTick{ 0 };
         PROPERTY()
         NetOwnerState _ownerState{};
+        /**
+         * @brief 비었으면 `_ownerState._buffer` 가 상태 전체다. 아니면 조각마다 기준의 소유자 상태에서 바뀌었는지이고 `_ownerState._buffer` 는 바뀐 조각을 앞에서부터 이은 것이다.
+         * @details 조각 수와 바이트 수는 받는 쪽 기준의 크기와 맞아야 하고, 기준 없는 본문에는 쓸 수 없다(`NetSnapshot::readDelta` 가 거절한다).
+         */
+        PROPERTY( MaxCount = NetSnapshotChunkBody::kMaxChunkCount )
+        DynamicBitset _ownerChangedChunk{};
         PROPERTY( MaxCount = NetSnapshotBody::kMaxListedObjects )
         vector<uint32> _listRemoved{};
         PROPERTY( MaxCount = NetSnapshotBody::kMaxListedObjects )
@@ -208,6 +216,7 @@ namespace sw
     /**
      * @brief 서버가 연결 하나에 보낸 스냅샷의 기록입니다. 받는 쪽이 복원한 스냅샷과 같은 복제 객체를 같은 판으로 듭니다. 받는 쪽이 확인하면 다음 델타의 기준입니다.
      * @details 연결당 기록 메모리는 복제 객체 바이트 합이 아니라 복제 객체 수에 비례한다. 칸 델타도 기준의 바이트가 아니라 조각마다 바뀐 판(`NetObjectState::_listChunkRevision`)으로 고른다.
+     *          소유자 상태만 바이트로 든다 — 연결마다 하나라 기록마다 `NetSnapshot::kMaxNetObjectBytes` 를 넘지 않는다.
      */
     struct SW_KIT_API NetSentSnapshot
     {
@@ -219,6 +228,7 @@ namespace sw
         };
 
         vector<ObjectRecord> _listNetObject{}; ///< 복제 객체 id 오름차순
+        vector<uint8>        _ownerBuffer{};   ///< 이 스냅샷을 받은 쪽이 가진 소유자 상태(`NetOwnerState::_buffer` 전체)
         uint32               _tick{ 0 };
 
         const ObjectRecord* findNetObject( uint32 netObjectID ) const;
@@ -266,7 +276,7 @@ namespace sw
          */
         static void updateChunkRevision( NetObjectState& inoutNetObject, NetObjectState* pPrevious );
         /**
-         * @brief 서버가 @p pBaseline 대비 판이 바뀐 복제 객체와 사라진 복제 객체를 본문에 담습니다. @p pBaseline 이 없으면 모두 담습니다.
+         * @brief 서버가 @p pBaseline 대비 판이 바뀐 복제 객체, 사라진 복제 객체, 소유자 상태의 바뀐 조각을 본문에 담습니다. @p pBaseline 이 없으면 모두 담습니다.
          * @param maxBytes 메시지 전체의 상한입니다. 종류 · 세대 바이트, 머리, 사라진 목록을 포함하며 `NetConnection::kMaxSingleMessageSize` 로 잘립니다.
          *        넘치는 복제 객체와 사라진 복제 객체는 싣지 않고 @p outWritten 에 실은 것만 반영합니다.
          *        받는 쪽이 복원한 스냅샷은 기준에 실은 것을 더한 것이므로, 못 실은 것은 다음 델타가 다시 고릅니다.
@@ -283,7 +293,7 @@ namespace sw
         {
             Ok,
             BaselineMissing, ///< 형식은 맞지만 이을 기준(스냅샷 · 그 안의 복제 객체)이 없다. 서버가 곧 다른 기준으로 다시 보낸다
-            Malformed,       ///< 기준의 크기와 맞지 않는 조각 · 두 번 실린 복제 객체 · 받는 모음에 없는 타입 번호. 깨진 메시지다(잘림 · 상한은 본문을 읽을 때 걸린다)
+            Malformed,       ///< 기준의 크기와 맞지 않는 조각(복제 객체 · 소유자 상태) · 기준 없는 소유자 조각 · 두 번 실린 복제 객체 · 받는 모음에 없는 타입 번호. 깨진 메시지다(잘림 · 상한은 본문을 읽을 때 걸린다)
         };
         /**
          * @brief 받은 본문을 @p pBaseline 위에 복원합니다.

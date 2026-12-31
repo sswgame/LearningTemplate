@@ -91,8 +91,10 @@ namespace sw
     };
 
     /** @brief 준비에서 고른 것입니다. */
+    REFLECT( DevReflect )
     struct BeastHuntBuild
     {
+        REFLECT_BODY( DevReflect );
         int32    _weapon{ 0 };
         int32    _loadout{ 0 };
         int32    _meal{ 0 };

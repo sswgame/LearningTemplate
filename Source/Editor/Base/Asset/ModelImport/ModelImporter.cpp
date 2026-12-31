@@ -25,12 +25,15 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Dev/Tools/Asset/RetargetClipBaker.h"
+
 #include "Editor/Base/Asset/AssetImportPipeline.h"
 #include "Editor/Base/Asset/AssetSourceLocator.h"
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Asset/EditorContentScan.h"
 #include "Editor/Base/Asset/EditorFileTransaction.h"
 #include "Editor/Base/Asset/EditorImporterRegistration.h"
+#include "Editor/Base/Asset/ModelImport/BodySurfaceTransfer.h"
 #include "Editor/Base/Asset/ModelImport/MeshFractureUtil.h"
 #include "Editor/Base/Asset/ModelImport/MeshImpostorBaker.h"
 #include "Editor/Base/Asset/ModelImport/ModelImportAnimation.h"
@@ -49,7 +52,7 @@
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/AnimationSet.h"
 #include "Engine/Animation/Codec/IAnimationCodec.h"
-#include "Engine/Animation/Retarget/PoseRetargeter.h"
+#include "Engine/Animation/Retarget/RetargetProfile.h"
 #include "Engine/Data/Asset/BakeStepList.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
@@ -67,7 +70,6 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Texture/TextureFormatFamily.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/World/Character/Fit/CharacterMeshUtil.h"
 #include "Engine/World/Destruction/FractureAsset.h"
 #include "Engine/World/Destruction/FractureSettings.h"
 #include "Engine/World/Physics/Collision/MeshCollisionAsset.h"
@@ -102,12 +104,12 @@ namespace sw::editor
             }
 
             /**
-             * @brief 셋의 리타깃 줄 하나(원본)의 해시와 굽기 키입니다. 줄 글, 펼친 프로필 글, 두 스켈레톤과 원본 클립의 바이트를 섞고 `PoseRetargeter` 판을 섞는다.
+             * @brief 셋의 리타깃 줄 하나(원본)의 해시와 굽기 키입니다. 줄 글, 펼친 프로필 글, 두 스켈레톤과 원본 클립의 바이트를 섞고 `RetargetClipBaker` 판을 섞는다.
              * @details 프로필은 `_base` 를 펼친 글(`toXML`)을 섞어 부모만 고쳐도 어긋난다. 입력 하나라도 읽지 못하면 빈 값이고, 굽기 쪽도 같은 입력을 읽다 진다.
              */
-            static optional<BakeStepList<PoseRetargeter>> mixRetargetStage( const AnimationSet::Entry& entry )
+            static optional<BakeStepList<RetargetClipBaker>> mixRetargetStage( const AnimationSet::Entry& entry )
             {
-                RetargetProfile profile; // 굽기(`PoseRetargeter::bakeClipFile`)와 같이 디스크 사본을 읽는다 — 캐시의 낡은 프로필로 해시를 내지 않는다
+                RetargetProfile profile; // 굽기(`RetargetClipBaker::bakeClipFile`)와 같이 디스크 사본을 읽는다 — 캐시의 낡은 프로필로 해시를 내지 않는다
                 if ( profile.loadCopyFromAsset( AssetID{ entry._retargetProfile } ) == false )
                     return nullopt;
                 Hasher hasher;
@@ -122,14 +124,14 @@ namespace sw::editor
                 }
                 StringBuilder<constant::buffer::kMax512> ruleText;
                 ruleText.appendFormat( "profile=%#;source=%#", entry._retargetProfile, entry._retargetSourceClip );
-                return BakeStepList<PoseRetargeter>::mixVersions( hasher.finish(), ruleText.view() );
+                return BakeStepList<RetargetClipBaker>::mixVersions( hasher.finish(), ruleText.view() );
             }
 
             /**
              * @brief 구운 클립 옆 스탬프의 글입니다(`<원본 해시> <결과 해시>`). 결과 해시가 있어 구운 클립을 손대도 어긋난다.
              * @return 클립이 있는데 읽지 못하면 없음이다 — 없는 클립(0)과 같은 글을 내면 그 스탬프가 맞는 것으로 읽힌다.
              */
-            static optional<string> makeRetargetDigestText( const BakeStepList<PoseRetargeter>& stage, const DiskPath& clipFile )
+            static optional<string> makeRetargetDigestText( const BakeStepList<RetargetClipBaker>& stage, const DiskPath& clipFile )
             {
                 const expected<uint64> clipHash = AssetImportPipeline::computeFileHash( clipFile );
                 if ( clipHash.has_value() == false )
@@ -466,7 +468,7 @@ namespace sw::editor
             {
                 if ( rule._bImportAnimations == SW_FALSE )
                     return true;
-                const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodecByName( rule._animationCodec );
+                const IAnimationCodec* pCodec = IAnimationCodec::getEntries().findByName( rule._animationCodec );
                 if ( pCodec == nullptr )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.GlTFUnknownAnimationCodec", "glTF '%#': unknown animation codec '%#'", sourcePath.str(), rule._animationCodec.c_str() );
@@ -554,7 +556,7 @@ namespace sw::editor
                     {
                         // 구운 곡선은 키가 원본 키마다 · 표본마다 있다 — 규칙이 허용 오차를 주면 선형 보간으로 되살아나는 키를 뺀다(손으로 적은 곁 데이터의 곡선은 그대로 둔다).
                         if ( rule._animationCurveTolerance > 0.0f )
-                            curve.reduceKeys( rule._animationCurveTolerance );
+                            ModelImportAnimation::reduceCurveKeys( curve, rule._animationCurveTolerance );
                         task._imported._clip.addCurve( curve );
                     }
                     applyClipExtra( task._extra, task._imported );
@@ -1244,8 +1246,8 @@ namespace sw::editor
                             inoutSummary._listProblem.push_back( problemBuilder.toString() );
                             continue;
                         }
-                        const optional<BakeStepList<PoseRetargeter>> stage      = ModelImporterInternal::mixRetargetStage( entry );
-                        const DiskPath                               digestFile = outFile->appendSuffix( ".stamp" );
+                        const optional<BakeStepList<RetargetClipBaker>> stage      = ModelImporterInternal::mixRetargetStage( entry );
+                        const DiskPath                                  digestFile = outFile->appendSuffix( ".stamp" );
                         if ( mode == WriteMode::CheckOnly )
                         {
                             // 결과가 있는지만 보면 옛 판 · 옛 원본으로 구운 클립도 지난다. 모델 스탬프와 같이 원본 · 판 · 결과 해시를 대조한다.
@@ -1262,8 +1264,8 @@ namespace sw::editor
                         }
                         AssetWriter            writer{ AssetWriteBaseline::None };
                         const bool             bBaked    = stage.has_value() && writer.save( *outFile, [&entry, &stage]( const AbsolutePath& writable )
-                        { return PoseRetargeter::bakeClipFile( stage->makeKey<PoseRetargeter>(), AssetID{ entry._retargetProfile },
-                                                               AssetID{ entry._retargetSourceClip }, writable.str() ); } ) == AssetWriteResult::Written;
+                        { return RetargetClipBaker::bakeClipFile( stage->makeKey<RetargetClipBaker>(), AssetID{ entry._retargetProfile },
+                                                                  AssetID{ entry._retargetSourceClip }, writable.str() ); } ) == AssetWriteResult::Written;
                         const optional<string> bakedText = bBaked ? ModelImporterInternal::makeRetargetDigestText( *stage, *outFile ) : nullopt;
                         if ( bakedText.has_value() == false || writer.writeText( digestFile, *bakedText ) != AssetWriteResult::Written )
                         {

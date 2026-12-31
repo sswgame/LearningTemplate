@@ -59,7 +59,7 @@ namespace sw
         float32 _shoulderOffset{ 0.7f };
         PROPERTY( Category = "Shot", DisplayName = "Head Height", Tooltip = "Height of the framed point above the object origin", Min = 0.0, Units = m )
         float32 _headHeight{ 1.55f };
-        PROPERTY( Category = "Shot", DisplayName = "Field Of View", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees )
+        PROPERTY( Category = "Shot", DisplayName = "Field Of View", Min = CameraFieldOfView::kMinDegrees, Max = CameraFieldOfView::kMaxDegrees, Meta = "Shape=None" )
         Radians _fieldOfView{ Radians::fromDegrees( 35.0f ) };
         PROPERTY( Category = "Shot", DisplayName = "Far Plane", Tooltip = "Far clip distance of the shot", Min = 1.0, Units = m )
         float32 _farPlane{ 200.0f };

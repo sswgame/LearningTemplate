@@ -110,7 +110,7 @@ namespace sw::editor
         PROPERTY( Min = 0.0 )
         float32 _animationKeyFrameStripThreshold{ 0.0f }; ///< 이 오차(미터) 이하로 되살아나는 키프레임을 뺀다(손실, `AnimationCodecSettings::_keyFrameStripThreshold`). 0 이면 끈다
         PROPERTY( Min = 0.0 )
-        float32 _animationCurveTolerance{ 0.0f }; ///< 구운 실수 곡선(모프 가중치)에서 이 오차 안에 되살아나는 키를 뺀다(`AnimationClipCurve::reduceKeys`). 0 이면 끈다
+        float32 _animationCurveTolerance{ 0.0f }; ///< 구운 실수 곡선(모프 가중치)에서 이 오차 안에 되살아나는 키를 뺀다(`ModelImportAnimation::reduceCurveKeys`). 0 이면 끈다
         PROPERTY()
         string _bodySurface{}; ///< 장비 메시면 몸 `.mesh` 에셋 id — 몸의 스킨 · 체형 모프를 옮긴다(`BodySurfaceTransfer::transfer`). 비면 하지 않는다
         PROPERTY( Min = 0.000001 )

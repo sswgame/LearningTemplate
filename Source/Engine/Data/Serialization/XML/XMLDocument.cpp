@@ -7,6 +7,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ReadLimits.h"
+#include "Core/String/ClosestName.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -705,7 +706,7 @@ namespace sw
             return true;
         for ( const utf8* pName : listName )
         {
-            context.addError( "Xml.UnknownAttribute", "<%#> has unknown attribute '%#'", getName(), pName );
+            context.addError( "Xml.UnknownAttribute", "<%#> has unknown attribute '%#'%#", getName(), pName, ClosestName::makeHintFrom( pName, listKnown ) );
         }
         return false;
     }
@@ -717,8 +718,16 @@ namespace sw
             return true;
         for ( const utf8* pName : listName )
         {
-            context.addError( "Xml.UnknownElement", "<%#> has unknown element <%#>", getName(), pName );
+            context.addError( "Xml.UnknownElement", "<%#> has unknown element <%#>%#", getName(), pName, ClosestName::makeHintFrom( pName, listKnown ) );
         }
+        return false;
+    }
+
+    bool XMLNode::reportRepeatedChild( const utf8* pName, ValidationContext& context ) const
+    {
+        if ( findChild( pName ).findNextSibling( pName ).isValid() == false )
+            return true;
+        context.addError( "Xml.RepeatedElement", "<%#> has <%#> more than once", getName(), pName );
         return false;
     }
 

@@ -6,6 +6,7 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
@@ -18,6 +19,7 @@
 #include "Dev/Tools/Client/Render/GPUNanCheck.h"
 #include "Dev/Tools/Client/Render/GPUPixelInspectorSubsystem.h"
 #include "Dev/Tools/Client/Render/MeshVertexCheck.h"
+#include "Dev/Tools/Client/Render/PassCapture.h"
 #include "Dev/Tools/Client/Render/PendingTextureRead.h"
 #include "Dev/Tools/Client/Render/RHIContractCheck.h"
 #include "Dev/Tools/Client/Render/RenderBufferInspector.h"
@@ -114,6 +116,13 @@ namespace sw
                 device.executeCommandList( pCmd->closeCommandList() );
             }
 
+            void preparePassCapture( IRHIDevice& device, FramePSOManager& psoManager, const RenderGraphPassDesc* pPass, const TransientAttachmentPool& pool ) override
+            {
+                if ( RenderTargetRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderTargetRegistrySubsystem>() )
+                    _passCapture.prepare( device, psoManager, pPass, pool, *pRegistry );
+            }
+            void recordPassCapture( IRHICommandList& cmd ) const override { _passCapture.record( cmd ); }
+
             void publishRenderTargets( const TransientAttachmentPool& pool, const vector<RenderGraphPassDesc>& listPass, const hashed_string& presented, vector<RenderTargetInfo> listExtraTarget ) override
             {
                 RenderTargetRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderTargetRegistrySubsystem>();
@@ -150,9 +159,14 @@ namespace sw
                     pInfo->_firstPass = pInfo->_firstPass.has_value() ? *pInfo->_firstPass : passIndex;
                     pInfo->_lastPass  = passIndex;
                 };
+                vector<string> listColorPass;
                 for ( int32 passIndex = 0; passIndex < static_cast<int32>( listPass.size() ); ++passIndex )
                 {
-                    const RenderGraphPassDesc& pass = listPass[static_cast<size_t>( passIndex )];
+                    const RenderGraphPassDesc& pass      = listPass[static_cast<size_t>( passIndex )];
+                    const bool                 bHasColor = ContainerUtil::containsIf( pass._listResolvedColorOutput, [&]( const RenderGraphPassDesc::ResolvedAttachment& output )
+                    { return pool.isForwarded( output._attachment ) == false && pool.findTexture( output._attachment ) != nullptr; } );
+                    if ( bHasColor )
+                        listColorPass.emplace_back( pass._name.view() );
                     for ( const hashed_string& input : pass._listInput )
                     {
                         link( input, pass._name.view(), &RenderTargetInfo::_listConsumer, passIndex );
@@ -164,7 +178,7 @@ namespace sw
                     if ( pass._depthAttachment.empty() == false )
                     {
                         StringBuilder<constant::buffer::kMax128> producer;
-                        producer.appendFormat( "%# (depth)", pass._name );
+                        producer.appendFormat( "%#%#", pass._name, RenderTargetInfo::kDepthProducerSuffix );
                         link( pass._depthAttachment, producer.view(), &RenderTargetInfo::_listProducer, passIndex );
                     }
                 }
@@ -176,7 +190,7 @@ namespace sw
                 // 이름순으로 정렬해 둔다. 해시맵 순서는 실행마다 달라서, 정렬하지 않으면 목록이 프레임마다 흔들리는 것처럼 보인다.
                 VectorUtil::sort( listTarget, []( const RenderTargetInfo& lhs, const RenderTargetInfo& rhs )
                 { return lhs._name < rhs._name; } );
-                pRegistry->publish( std::move( listTarget ) );
+                pRegistry->publish( std::move( listTarget ), std::move( listColorPass ) );
             }
 
             void clearRenderTargets() override
@@ -205,6 +219,7 @@ namespace sw
 
             void release( IRHIDevice* pDevice ) override
             {
+                _passCapture.release( pDevice, engine::EngineScopeUtil::findSubsystem<RenderTargetRegistrySubsystem>() );
                 _bufferInspector.release();
                 _meshVertexCheck.release( pDevice );
                 _rhiContractCheck.release( pDevice );
@@ -384,6 +399,7 @@ namespace sw
             RHIContractCheck                    _rhiContractCheck;
             RenderBufferInspector               _bufferInspector;
             SurfaceDeformReadback               _surfaceDeformReadback;
+            PassCapture                         _passCapture; ///< 창이 고른 패스의 직후 출력
             GPUNanCheck                         _nanCheck;
             unique_ptr<IRHICommandList>         _nanCheckCommandList;
             vector<RHITextureHandle>            _listScannedTexture;   ///< 이번 프레임에 훑은 텍스처(용량을 프레임 사이에 다시 쓴다)

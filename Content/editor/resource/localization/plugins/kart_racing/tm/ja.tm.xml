@@ -10,7 +10,13 @@
 		<entry source="Control points" text="制御点" />
 		<entry source="Draw the track selected in the Kart Track Editor over the scene (centre line, gates and control points)"
 		       text="Kart Track Editor で選んだトラックをシーンに重ねて描きます(中心線・ゲート・制御点)" />
+		<entry source="Edits the road, checkpoints and item boxes of a kart track"
+		       text="カートコースの道路・チェックポイント・アイテムボックスを編集します" />
+		<entry source="Edits which items a kart draws at each rank"
+		       text="順位ごとにカートが引くアイテムを編集します" />
 		<entry source="Items of one box" text="ボックス 1 個から出るアイテム" />
+		<entry source="Kart Item Table Editor" text="カートアイテム表エディター" />
+		<entry source="Kart Track Editor" text="カートコースエディター" />
 		<entry source="Kart track" text="カートコース" />
 		<entry source="Length" text="長さ" />
 		<entry source="One lap" text="1 周" />

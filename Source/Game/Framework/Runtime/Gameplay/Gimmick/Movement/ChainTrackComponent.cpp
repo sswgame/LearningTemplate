@@ -50,9 +50,9 @@ namespace sw
         float32 _speed{ 1.0f };
         PROPERTY( Category = "Chain", DisplayName = "Spacing", Units = "m", Min = 0.01, Tooltip = "Distance between links" )
         float32 _spacing{ 0.5f };
-        PROPERTY( Category = "Chain", DisplayName = "Link Scale" )
+        PROPERTY( Category = "Chain", DisplayName = "Link Scale", Meta = "Shape=None" )
         float3 _linkScale{ 0.15f, 0.1f, 0.35f };
-        PROPERTY( Category = "Chain", DisplayName = "Side Axis", Tooltip = "Axle direction in this object's space - the normal of the track plane (link +Z). +Z for an XY track, +Y for a flat XZ track" )
+        PROPERTY( Category = "Chain", DisplayName = "Side Axis", Tooltip = "Axle direction in this object's space - the normal of the track plane (link +Z). +Z for an XY track, +Y for a flat XZ track", Meta = "Shape=Arrow" )
         float3 _sideAxis{ 0.0f, 0.0f, 1.0f };
 
         PROPERTY( RuntimeState )

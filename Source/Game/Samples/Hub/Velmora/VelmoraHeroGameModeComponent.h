@@ -47,7 +47,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY( Units = m, Tooltip = "Plane (x, z) position" )
+        PROPERTY( Units = m, Tooltip = "Plane (x, z) position", Meta = "Shape=None" )
         float2 _position{};
     };
 
@@ -126,33 +126,33 @@ namespace sw
         AssetRef<HapticEffectDef> _metalHaptic{};
         PROPERTY( Required, Category = "Data", DisplayName = "Wood Haptic" )
         AssetRef<HapticEffectDef> _woodHaptic{};
-        PROPERTY( Category = "Data", DisplayName = "Bark Lines", Tooltip = "Speaker and line id are the subtitle text, or localization keys" )
-        vector<BarkLineDef> _listBarkLine{};
+        PROPERTY( Required, Category = "Data", DisplayName = "Bark Lines", Tooltip = "Lines the companion and enemies call out (*.barks.xml)" )
+        AssetRef<BarkCatalog> _barkLines{};
         PROPERTY( Category = "World", DisplayName = "Collectibles" )
         vector<VelmoraCollectibleDef> _listCollectible{};
         PROPERTY( Category = "World", DisplayName = "Collection Gold", Tooltip = "Paid once when every collectible is found", Min = 0 )
         int32 _collectionGold{ 30 };
-        PROPERTY( Category = "World", DisplayName = "Workbench", Units = m )
+        PROPERTY( Category = "World", DisplayName = "Workbench", Units = m, Meta = "Shape=None" )
         float2 _workbenchPosition{};
-        PROPERTY( Category = "World", DisplayName = "Lever", Units = m )
+        PROPERTY( Category = "World", DisplayName = "Lever", Units = m, Meta = "Shape=None" )
         float2 _leverPosition{};
         PROPERTY( Category = "World", DisplayName = "Lever Gold", Min = 0 )
         int32 _leverGold{ 15 };
-        PROPERTY( Category = "World", DisplayName = "Lever Flag" )
+        PROPERTY( FlagUse = "ReadSet", Category = "World", DisplayName = "Lever Flag" )
         FlagName _leverFlag{};
         PROPERTY( Category = "World", DisplayName = "Barrel Object" )
         hashed_string _barrelName{};
         PROPERTY( Category = "Alarm", DisplayName = "Dormant Region", Tooltip = "Enemies of this region start unaware" )
         hashed_string _dormantRegion{};
-        PROPERTY( Category = "Alarm", DisplayName = "Sight Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Alarm", DisplayName = "Sight Radius", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _sightRadius{ 5.0f };
-        PROPERTY( Category = "Alarm", DisplayName = "Call Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Alarm", DisplayName = "Call Radius", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _callRadius{ 4.0f };
-        PROPERTY( Category = "Alarm", DisplayName = "Corpse Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Alarm", DisplayName = "Corpse Radius", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _corpseRadius{ 6.0f };
-        PROPERTY( Category = "Alarm", DisplayName = "Awake Noise Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Alarm", DisplayName = "Awake Noise Radius", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _awakeNoiseRadius{ 20.0f };
-        PROPERTY( Category = "Alarm", DisplayName = "Unaware Noise Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Alarm", DisplayName = "Unaware Noise Radius", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _dormantNoiseRadius{ 14.0f };
         PROPERTY( NoSave )
         int32 _awakeCount;
@@ -176,7 +176,7 @@ namespace sw
         Duration _upgradeTime{ Duration::fromSeconds( 1.5f ) };
         PROPERTY( Category = "Rules", DisplayName = "Modified Damage Scale", Min = 1.0 )
         float32 _modDamageScale{ 1.5f };
-        PROPERTY( Category = "Rules", DisplayName = "Assist Range", Min = 0.0, Units = m )
+        PROPERTY( Category = "Rules", DisplayName = "Assist Range", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _assistRange{ 8.0f };
         PROPERTY( Category = "Rules", DisplayName = "Assist Stagger", Min = 0.0, Units = s )
         Duration _assistStagger{ Duration::fromSeconds( 4 ) };
@@ -210,6 +210,7 @@ namespace sw
         BoundAssetRef<HapticEffectDef> _pHitHaptic;
         BoundAssetRef<HapticEffectDef> _pMetalHaptic;
         BoundAssetRef<HapticEffectDef> _pWoodHaptic;
+        BoundAssetRef<BarkCatalog>     _pBarkLines;
         PROPERTY( NoSave )
         unique_ptr<Crafter> _pCrafter;
         PROPERTY( NoSave )

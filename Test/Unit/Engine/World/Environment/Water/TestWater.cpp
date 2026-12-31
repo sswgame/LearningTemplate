@@ -627,15 +627,16 @@ SW_TEST_CASE( WaterTest, WakeSourceNeedsTheSurfaceNearby )
     vector<WaterWakeDrawData> listSource;
     pRoot->setLocalPosition( float3{ 1.0f, 5.3f, 1.0f } );
     WaterWakeComponent::collectDrawData( manager, listSource );
-    SW_EXPECT_TRUE( pWake->isOnWaterSurface() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listSource.size() );
     SW_EXPECT_NEAR( 5.3f, listSource[0]._position._y, 1.0e-5f );
     pWake->setActive( false );
-    SW_EXPECT_FALSE( pWake->isOnWaterSurface() );
+    WaterWakeComponent::collectDrawData( manager, listSource );
+    SW_EXPECT_TRUE( listSource.empty() );
     pWake->setActive( true );
 
     pRoot->setLocalPosition( float3{ 1.0f, 8.0f, 1.0f } ); // 수면에서 3 m 떴다
-    SW_EXPECT_FALSE( pWake->isOnWaterSurface() );
+    WaterWakeComponent::collectDrawData( manager, listSource );
+    SW_EXPECT_TRUE( listSource.empty() );
     pRoot->setLocalPosition( float3{ 50.0f, 5.0f, 1.0f } ); // 호수 밖
     WaterWakeComponent::collectDrawData( manager, listSource );
     SW_EXPECT_TRUE( listSource.empty() );

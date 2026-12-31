@@ -99,6 +99,30 @@ SW_TEST_CASE( BehaviorTreeEditModelTest, EditNotifiesOnceAndParseKeepsTheRecorde
     SW_EXPECT_EQUAL( count, 6u );
 }
 
+/** @brief [BehaviorTreeEditModelTest] 동작만 고르고 필수 칸을 비운 노드도 되돌리기와 복제가 받는다. 바깥 글로 읽을 때는 그대로 거절한다 */
+SW_TEST_CASE( BehaviorTreeEditModelTest, UndoTextRestoresAnUnfinishedNode )
+{
+    SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
+    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view /*label*/ ) {} ) };
+    BehaviorTreeEditModel      model;
+    model.setDocumentEditRecorder( recorder );
+    const expected<uint32> root = model.addNode( BehaviorTreeEditModel::kNoNode, BehaviorNodeType::Selector );
+    SW_REQUIRE_TRUE( root.has_value() );
+    const expected<uint32> action = model.addNode( *root, BehaviorNodeType::Action );
+    SW_REQUIRE_TRUE( action.has_value() );
+    SW_REQUIRE_TRUE( model.selectNodeTask( *action, "blackboard.set" ) ); // 필수 칸 `_key` 가 비었다
+    const string unfinished = model.write();
+    SW_REQUIRE_TRUE( model.duplicateSubtree( *action ).has_value() );
+    SW_EXPECT_EQUAL( 3u, model.getNodeCount() );
+
+    SW_REQUIRE_TRUE( model.applyText( unfinished ) );
+    SW_EXPECT_EQUAL( 2u, model.getNodeCount() );
+    SW_EXPECT_EQUAL( unfinished, model.write() );
+
+    BehaviorTreeEditModel outside;
+    SW_EXPECT_FALSE( outside.parse( unfinished ).has_value() );
+}
+
 /** @brief [BehaviorTreeEditModelTest] 더한 노드는 고른 노드이고 같은 프레임의 캔버스 고름(옛 노드)이 그것을 덮지 않는다. 배치는 부모가 첫 자식과 끝 자식의 가운데이고, 잎에는 나가는 핀이 없다 */
 SW_TEST_CASE( BehaviorTreeEditModelTest, CanvasStateFollowsTheTree )
 {

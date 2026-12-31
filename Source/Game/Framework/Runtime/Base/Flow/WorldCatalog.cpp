@@ -100,7 +100,7 @@ namespace sw
 
     bool WorldCatalog::loadWorld( const XMLNode& node, ValidationContext& context )
     {
-        auto [world, bValid] = GameDataXML::readLeafDef<WorldDef>( node, context );
+        auto [world, bValid] = GameDataXML::readDef<WorldDef>( node, context );
         if ( bValid == false )
             return false;
         bValid = ConditionExpr::compile( world._when, context.getSourceLabel(), world._condition, GameFlags::makeNameResolver() );

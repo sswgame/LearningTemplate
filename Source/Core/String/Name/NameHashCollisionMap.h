@@ -76,8 +76,8 @@ namespace sw
     private:
         struct Entry
         {
-            string _name; ///< 처음 든 철자(오류 글과 같음 비교에 쓴다)
-            ValueT _value;
+            string                      _name; ///< 처음 든 철자(오류 글과 같음 비교에 쓴다)
+            SW_NO_UNIQUE_ADDRESS ValueT _value;
         };
         unordered_map<HashT, Entry> _mapEntry;
     };

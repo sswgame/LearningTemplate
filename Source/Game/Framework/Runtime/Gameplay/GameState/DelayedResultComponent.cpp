@@ -37,7 +37,7 @@ namespace sw
         sourceName.appendFormat( "delayed result '%#'", getOwner().getName().c_str() );
         for ( size_t index = 0; index < _listResult.size(); ++index )
         {
-            PlayerConditions::compileCalls( _listResult[index]._actions, sourceName.view(), _listCall[index] );
+            (void)PlayerConditions::compileCalls( _listResult[index]._actions, sourceName.view(), _listCall[index] ); // 틀린 호출은 오류 로그가 알린다
         }
     }
 

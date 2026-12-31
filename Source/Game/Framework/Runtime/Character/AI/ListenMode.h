@@ -23,7 +23,7 @@ namespace sw
 
         PROPERTY( Min = 0.0, Units = s, Tooltip = "Focus time before sounds become visible" )
         Duration _focusTime{ Duration::fromSeconds( 0.4f ) };
-        PROPERTY( Min = 0.0, Units = m )
+        PROPERTY( Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _maxRange{ 20.0f };
         PROPERTY( Min = 0.0 )
         float32 _hearingScale{ 1.0f };

@@ -17,6 +17,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/String/ClosestName.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
@@ -62,6 +63,22 @@ namespace sw
                     outValue = std::move( value );
                 return bRead;
             }
+        }
+    };
+
+    /** @brief 표에 없는 원소 오류에 붙일 비슷한 줄 이름입니다. */
+    struct XMLElementRowNames
+    {
+        template <typename TRows>
+        [[nodiscard]] static string makeHint( const utf8* pName, const TRows& elements )
+        {
+            ClosestName closest( pName );
+            for ( const auto& element : elements )
+            {
+                if ( element._pName != nullptr ) // 받는 함수 줄(`accepting`)은 이름이 없다
+                    closest.consider( element._pName );
+            }
+            return closest.makeHint();
         }
     };
 
@@ -203,7 +220,7 @@ namespace sw
                 return result;
             }
         }
-        reportUnknownRoot( context, source, node );
+        reportUnknownRoot( context, source, node, XMLElementRowNames::makeHint( node.getName(), elements ) );
         ++result._failedCount;
         return result;
     }
@@ -222,7 +239,7 @@ namespace sw
             }
             if ( bKnown )
                 continue;
-            reportUnknown( context, source, parent, node );
+            reportUnknown( context, source, parent, node, XMLElementRowNames::makeHint( node.getName(), elements ) );
             ++result._failedCount;
         }
         for ( const auto& element : elements )

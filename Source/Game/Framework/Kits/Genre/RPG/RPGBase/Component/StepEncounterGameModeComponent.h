@@ -52,7 +52,7 @@ namespace sw
     private:
         PROPERTY( Category = "Field", DisplayName = "Rest", Tooltip = "Absolute ground-plane position (X, Z) of the inn or camp" )
         float2 _restPosition{ 0.0f, 2.0f };
-        PROPERTY( Category = "Field", DisplayName = "Use Radius", Tooltip = "Distance at which the rest place and the other places of the field react", Min = 0.1, Units = m )
+        PROPERTY( Category = "Field", DisplayName = "Use Radius", Tooltip = "Distance at which the rest place and the other places of the field react", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _useRadius{ 1.0f };
         PROPERTY( Category = "Field", DisplayName = "Step Length", Tooltip = "Distance walked per encounter step", Min = 0.1, Units = m )
         float32 _stepLength{ 1.0f };

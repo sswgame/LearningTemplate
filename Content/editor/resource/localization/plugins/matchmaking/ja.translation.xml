@@ -14,5 +14,9 @@
 		<entry key="EdMatchRule.RatingWindow" text="待ち時間ごとに許す実力差" sourceHash="b8cba8c64cee51cf" />
 		<entry key="EdMatchRule.RegionRelax" text="地域を問わなくなるまで" sourceHash="6a1e48367a7948f6" />
 		<entry key="EdMatchRule.Summary" text="マッチの概要" sourceHash="51d681affcbb5a0e" />
+		<entry key="Edits the team sizes and rating rules of matchmaking queues"
+		       text="マッチメイキングキューのチーム人数とレーティングルールを編集します"
+		       sourceHash="30d1ca6806dd7a72" />
+		<entry key="Match Rule Editor" text="マッチルールエディター" sourceHash="727147f4c74e8ae5" />
 	</entries>
 </TranslationTable>

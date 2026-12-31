@@ -1,9 +1,12 @@
 <TranslationMemory culture="ja">
 	<entries>
+		<entry source="Camera Presets" text="カメラプリセット" />
 		<entry source="Direction the target faces - Follow, FirstPerson and ThirdPerson presets turn with it"
 		       text="ターゲットの向き — Follow・FirstPerson・ThirdPerson プリセットが追従して回ります" />
 		<entry source="Discard the edits and read the preset file again"
 		       text="編集を破棄してプリセットファイルを読み直します" />
+		<entry source="Edits camera presets and tries them in the scene view"
+		       text="カメラプリセットを編集し、シーンビューで試します" />
 		<entry source="Loaded" text="読み込みました" />
 		<entry source="Open a .cameras.xml preset file to preview its cameras and edit the view of a preset."
 		       text=".cameras.xml プリセットファイルを開くとカメラをプレビューし、プリセットの視点を編集できます。" />

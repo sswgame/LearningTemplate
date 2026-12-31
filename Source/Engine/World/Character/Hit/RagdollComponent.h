@@ -89,7 +89,6 @@ namespace sw
         /** @brief 만든 바디들을 반환합니다(시작 전이거나 에셋이 없으면 비어 있습니다). */
         const PhysicsRagdoll& getRagdoll() const { return _ragdoll; }
         /** @brief 지금 상태입니다. */
-        FUNCTION( Watch = "Ragdoll.State", Tooltip = "Ragdoll state of the object on target (Animated, Ragdoll, Partial, BlendingBack)" )
         RagdollState getState() const { return _state; }
         /** @brief 기상 클립(누움, 엎드림)과 끝난 뒤 상태를 정합니다(코드와 테스트용이며, 보통은 PROPERTY 데이터입니다). */
         void setGetUpClips( const hashed_string& faceUpClip, const hashed_string& faceDownClip, const hashed_string& exitState );
@@ -168,6 +167,8 @@ namespace sw
         void handleFatalHit( const HitInfo& hit );
 
         // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다).
+        /** @brief 바디 · 뼈 가중치를 이 유닛의 단계가 끝난 워커에서 다시 정합니다. 애니메이터를 바꾸는 일만 마무리(`finishAnimationFrame`)에 남는다. */
+        void captureAnimationResult( const SkeletalMeshComponent& unit );
         bool isAnimationActive() const;
         /// @brief 래그돌이 깨어 있을 때(죽음 · 부분 · 일어서기 · 맞음 반응 · 움찔)만 포즈를 쓴다. 평소의 키네마틱 히트박스는 포즈를 읽기만 하므로 군중 묶음을 나눌 수 있다.
         AnimationPoseAccess getPoseAccess() const { return isAnimationActive() ? AnimationPoseAccess::Writes : AnimationPoseAccess::ReadsOnly; }
@@ -194,8 +195,10 @@ namespace sw
         PhysicsSkeletonView makeSkeletonView( const SkeletalMeshComponent& unit, const vector<float4x4>& listModel ) const;
         /** @brief 바디 @p bodyIndex 와 그 아래 바디들에 @p value 를 표시합니다(@p inoutListMask). */
         void markSubtree( uint32 bodyIndex, vector<uint8>& inoutListMask ) const;
-        /** @brief 게임 스레드에서 타이머를 흘리고, 바디 가중치, 동적 여부, 뼈 가중치를 다시 정합니다. */
-        void updateWeights( SkeletalMeshComponent& unit, float32 deltaSeconds );
+        /** @brief 상태가 바뀌었음을 표시합니다. 다음 캡처나 물리 프레임 시작 가운데 먼저 오는 쪽이 가중치를 다시 정하고, 유닛은 포즈를 다시 만듭니다. */
+        void markWeightsDirty();
+        /** @brief 타이머를 흘리고, 바디 가중치, 동적 여부, 뼈 가중치를 다시 정합니다. 자기 멤버와 스켈레톤만 만진다(캡처의 워커 · 물리 프레임 시작의 게임 스레드). */
+        void updateWeights( const SkeletalMeshComponent& unit, float32 deltaSeconds );
         /** @brief 후처리 단계에서 애니메이션 포즈와 물리 자세를 뼈 가중치로 섞습니다(워커). */
         void blendPhysicsPose( SkeletalMeshComponent& unit );
         /** @brief 이 오브젝트의 캐릭터 컨트롤러를 시뮬레이션에서 뺍니다(래그돌 동안 캡슐이 막지 않게). 놓기는 `_controllerSuspension` 을 비우는 것이다 — 남이 세운 것은 그대로다. */
@@ -320,5 +323,7 @@ namespace sw
         uint8 _bAutoGetUp : 1;
         PROPERTY( NoSave )
         uint8 _bMotorsDriven : 1; ///< 파워드 래그돌 모터를 켜 두었다. 래그돌을 벗어날 때 한 번 끈다.
+        PROPERTY( NoSave )
+        uint8 _bWeightsDirty : 1; ///< 상태가 바뀌었는데 가중치를 아직 다시 정하지 않았다(`markWeightsDirty`).
     };
 } // namespace sw

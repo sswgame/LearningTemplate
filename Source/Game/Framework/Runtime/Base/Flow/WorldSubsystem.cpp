@@ -186,7 +186,8 @@ namespace sw
             return unexpected( Error{ Error::Type::NotFound, "the world has no such entrance", entrance.view() } );
         if ( pWorld->_when.empty() == false )
         {
-            const GameFlags* const pFlags = IGameFlagsOwner::findOpen( pScene->getObjectManager() );
+            IGameFlagsOwner* const pOwner = IGameFlagsOwner::findOpenOwner( pScene->getObjectManager() );
+            const GameFlags* const pFlags = pOwner != nullptr ? pOwner->findOpenFlags( FlagScope::World, nullptr ) : nullptr; // `when` 은 월드 플래그만 받는다(`GameFlags::makeNameResolver`)
             if ( pFlags == nullptr )
                 return unexpected( Error{ Error::Type::InvalidArgument, "the world has 'when' but the scene to leave has no open game state to check it on" } );
             if ( pFlags->evaluate( pWorld->_condition ) == false )

@@ -16,6 +16,9 @@
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Asset/EditorFileTransaction.h"
+#include "Editor/Base/Commands/EditorCommandInfo.h"
+#include "Editor/Base/Commands/EditorCommandSubsystem.h"
+#include "Editor/Base/Commands/EditorEnumCommandFactory.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
@@ -1000,6 +1003,12 @@ namespace sw::editor
                 return DevCommandReply::okFormat( "terrain brush %#", listArgument[0] );
             }
 
+            /** @brief 지형 모드의 하위 도구를 고릅니다(열거자마다의 명령 `terrain.brush.<이름>`). */
+            static void setBrushMode( TerrainBrushMode mode )
+            {
+                editor::EditorSubsystem::getSubsystem<EditorViewportToolSubsystem>().getTerrainBrush().getParams()._mode = mode;
+            }
+
             /** @brief `terrain.resize <resolution>` — 크기 바꾸기 대상 지형을 새 해상도로 다시 표본화합니다(되돌리기 하나를 남긴다). */
             static DevCommandResult runResize( const vector<string>& listArgument )
             {
@@ -1026,6 +1035,10 @@ namespace sw::editor
                          &TerrainBrushToolEntries::tryGetFoliageInstances, Simulation );
     SW_AUTOMATION_WATCH( editorTerrainResolution, "Editor.TerrainResolution", "Height samples per side of the terrain the resize control targets (0 when there is none)",
                          &TerrainBrushToolEntries::tryGetResolution, Simulation );
+    // 지형 모드가 활성인 동안만 켜지는 키라 팔레트에는 놓지 않는다(다른 모드에서 고르면 아무것도 보이지 않는다).
+    SW_EDITOR_REGISTER( EditorCommandRegistration, TerrainBrushMode,
+                        EditorEnumCommandFactory::make<&TerrainBrushToolEntries::setBrushMode>(
+                            "terrain.brush", EditorCommandInfo( "Terrain", SW_EDITOR_ICON_NAME( "Heightfield" ) ).inScope( EditorKeyScope::mode( TerrainBrushViewModel::kModeID ) ).hiddenInPalette() ) );
     SW_DEV_COMMAND( TerrainBrush, "terrain.brush", "terrain.brush <TerrainBrushMode> [radius] [strength] [layer]",
                     "Set the terrain brush of the scene view terrain tool", &TerrainBrushToolEntries::runBrush );
     SW_DEV_COMMAND( TerrainResize, "terrain.resize", "terrain.resize <resolution>", "Resample the last edited (or hovered) terrain to a new resolution, undoable",

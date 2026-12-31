@@ -45,8 +45,6 @@ namespace sw::editor
 
         MultiplayerPanel();
 
-        const utf8* getPanelTitle() const override { return "Multiplayer"; }
-
     protected:
         void drawContent() override;
 
@@ -150,7 +148,7 @@ namespace sw::editor
         }
     }
 
-    SW_EDITOR_PANEL( MultiplayerPanel, MultiplayerPanel::kPanelID, EditorPanelCategory::Tool, Multiplayer );
+    SW_EDITOR_PANEL( MultiplayerPanel, "Multiplayer", "Starts a server and extra clients to test play over the network", EditorPanelCategory::Session, 450, SW_EDITOR_ICON_NAME( "Users" ) );
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
     SW_DEFINE_REGISTRY( EditorMultiplayerTabRegistration::getEntries, EditorExtensionRegistrationList, RegistrationOrder::ByOrderThenName )

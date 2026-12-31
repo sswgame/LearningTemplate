@@ -52,12 +52,12 @@ namespace sw
     /** @brief 플레이어 문맥을 채웁니다. 열리지 않은 상태는 칸을 두지 않아 조건은 "모름"(거짓), 동작은 실패입니다. */
     struct SW_GAME_API PlayerConditions
     {
-        /** @brief 읽기 칸을 채웁니다. 플래그는 월드 플래그, 월드 상태가 없는 씬은 @p player 의 진행 플래그입니다. */
+        /** @brief 읽기 칸을 채웁니다. 플래그는 선언한 범위(판 · @p player 의 파티 · @p player)의 것입니다. */
         static void fill( const GameObject& player, const GameObjectManager* pManager, GameplayContext& outContext );
-        /** @brief 읽기 칸에 쓰기 칸(월드 플래그 · 평판)을 더합니다. 게임 스레드에서 부릅니다. */
+        /** @brief 읽기 칸에 쓰기 칸(플래그 · 평판)을 더합니다. 넷 클라이언트의 월드에서는 플래그를 쓰지 못합니다. 게임 스레드에서 부릅니다. */
         static void fillForActions( GameObject& player, const GameObjectManager* pManager, GameplayContext& outContext );
-        /** @brief `;` 로 나눈 동작 글을 @p outListCall 에 읽습니다. 틀린 글은 오류를 남기고 건너뜁니다. */
-        static void compileCalls( string_view text, string_view sourceName, vector<GameActionCall>& outListCall );
+        /** @brief `;` 로 나눈 동작 글을 @p outListCall 에 읽습니다. 틀린 글은 오류를 남기고 건너뛰며, 하나라도 있으면 false 입니다. */
+        [[nodiscard]] static bool compileCalls( string_view text, string_view sourceName, vector<GameActionCall>& outListCall );
         /** @brief @p player 를 대상 · 출처로 동작을 차례대로 부릅니다. 게임 스레드, 틱 밖. */
         static void invokeForPlayer( GameObject& player, const GameObjectManager* pManager, const vector<GameActionCall>& listCall );
     };

@@ -141,8 +141,6 @@ namespace sw::editor
 
         MoveCatalogPanel();
 
-        const utf8* getPanelTitle() const override { return "Move Frame Data"; }
-
         /** @brief 연 파일의 기술 수입니다(감시 값 `Editor.MoveCatalogMoveCount`). */
         uint32 getMoveCount() const { return _model.getMoveCount(); }
         /** @brief 고른 기술의 지속 프레임 수입니다(감시 값 `Editor.MoveActiveFrames`). 고른 기술이 없으면 false 입니다. */
@@ -183,7 +181,7 @@ namespace sw::editor
         int32                    _selectedHitbox; ///< 고른 히트박스 번호(고른 기술 안)
     };
 
-    SW_EDITOR_PANEL( MoveCatalogPanel, MoveCatalogPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( MoveCatalogPanel, "Move Frame Data", "Edits the startup, active and recovery frames of combat moves", EditorPanelCategory::Gameplay, 1000, SW_EDITOR_ICON_NAME( "AnimationClip" ) );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorMoveCatalogMoveCount, "Editor.MoveCatalogMoveCount", "Moves of the file open in the Move Frame Data window", MoveCatalogPanel,
                                    &MoveCatalogPanel::getMoveCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorMoveActiveFrames, "Editor.MoveActiveFrames", "Active frames of the move selected in the Move Frame Data window", MoveCatalogPanel,

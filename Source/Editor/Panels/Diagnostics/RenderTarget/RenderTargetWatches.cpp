@@ -44,4 +44,6 @@ namespace sw::editor
                                RenderTargetPanel, &RenderTargetPanel::getHistogramCount, Render );
     SW_AUTOMATION_PANEL_WATCH( editorRenderTargetFixedRange, "Editor.RenderTargetFixedRange", "1 when the Render Targets panel shows a fixed value range",
                                RenderTargetPanel, &RenderTargetPanel::isValueRangeFixed, Render );
+    SW_AUTOMATION_PANEL_WATCH( editorRenderTargetPassOutputCount, "Editor.RenderTargetPassOutputCount", "Images the Render Targets panel shows for the outputs of one pass (0 while it shows a single target)",
+                               RenderTargetPanel, &RenderTargetPanel::getPassOutputCount, Render );
 } // namespace sw::editor

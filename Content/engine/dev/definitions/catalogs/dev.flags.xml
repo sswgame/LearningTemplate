@@ -5,7 +5,8 @@
 <Flags>
 	<Flag name="alarm" />
 	<Flag name="cellstate.gateSeen" />
-	<Flag name="reported" />
+	<!-- codeUse: 코드가 이름 글자로 세우거나 읽는 플래그만 적는다(플래그 짝 검사가 읽는다). reported 는 SharedConditionsRunResult 가 읽는다. -->
+	<Flag name="reported" codeUse="Read" />
 	<Flag name="showcase.flip" />
 	<Flag name="showcase.rule" />
 	<Flag name="visits" />

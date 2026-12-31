@@ -685,9 +685,9 @@ namespace sw
 
     struct AudioSubsystem::SoundPlayer::LoadedEvents
     {
-        string            _path{};    ///< 읽은 라이브러리의 에셋 id
-        AssetReadDigest   _digest{};  ///< 읽으며 기댄 파일(부모 · 프리셋 · 덮어쓰기 층 포함)
-        AudioEventLibrary _library{}; ///< 읽어 프리셋까지 편 정의. 엔진은 올릴 때마다 제 사본을 만든다(`AudioEngine::loadEventLibrary`)
+        string                              _path{};     ///< 읽은 라이브러리의 에셋 id
+        AssetReadDigest                     _digest{};   ///< 읽으며 기댄 파일(부모 · 프리셋 · 덮어쓰기 층 포함)
+        shared_ptr<const AudioEventLibrary> _pLibrary{}; ///< 읽어 프리셋까지 편 정의. 엔진이 함께 쥔다(`AudioEngine::loadEventLibrary`)
     };
 
     AudioSubsystem::SoundPlayer::SoundPlayer( AudioSubsystem& audio )
@@ -778,21 +778,23 @@ namespace sw
         {
             stats.recordHit();
             AssetReadTrace::replay( _pLoadedEvents->_digest ); // 바깥 기록은 이 라이브러리가 기댄 파일을 그대로 안다
-            return pEngine->loadEventLibrary( libraryName, _pLoadedEvents->_library );
+            return pEngine->loadEventLibrary( libraryName, _pLoadedEvents->_pLibrary );
         }
         stats.recordMiss();
-        unique_ptr<LoadedEvents> pLoaded = make_unique<LoadedEvents>();
+        unique_ptr<LoadedEvents>            pLoaded  = make_unique<LoadedEvents>();
+        const shared_ptr<AudioEventLibrary> pLibrary = make_shared<AudioEventLibrary>();
         {
             // 기록은 정의를 읽는 동안만 연다 — 엔진에 올리는 일은 파일을 읽지 않는다.
             AssetReadTrace trace;
-            if ( pLoaded->_library.loadFromAsset( assetID ) == false )
+            if ( pLibrary->loadFromAsset( assetID ) == false )
                 return false;
             pLoaded->_digest = trace.makeDigest();
         }
-        if ( pEngine->loadEventLibrary( libraryName, pLoaded->_library ) == false )
+        if ( pEngine->loadEventLibrary( libraryName, pLibrary ) == false )
             return false;
-        pLoaded->_path = assetID.str();
-        _pLoadedEvents = std::move( pLoaded );
+        pLoaded->_pLibrary = pLibrary;
+        pLoaded->_path     = assetID.str();
+        _pLoadedEvents     = std::move( pLoaded );
         return true;
     }
 
@@ -880,7 +882,8 @@ namespace sw
             return;
         const AudioEmitterID audioEmitterID{ emitterID.getValue() };
         pEngine->setEmitter( audioEmitterID, position, float3{} );
-        pEngine->setEmitterParameter( audioEmitterID, parameter, value );
+        if ( parameter.empty() == false )
+            pEngine->setEmitterParameter( audioEmitterID, parameter, value );
     }
 
     void AudioSubsystem::SoundPlayer::releaseHeldEmitter( HeldEmitterID emitterID, SoundPlayingID playingID, Duration fadeSeconds )

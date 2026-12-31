@@ -6,7 +6,7 @@
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
-#include "Editor/Panels/Level/Inspector/Model/InspectorMultiSelection.h"
+#include "Editor/Panels/Level/Inspector/Model/InspectorViewModel.h"
 
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
@@ -50,12 +50,12 @@ namespace
     /** @brief 카메라 우선순위로 채운 @p count 칸짜리 목록입니다. 1 번 칸과 마지막 칸만 제 카메라이고 나머지는 0 번과 같은 카메라라, 두 칸만 다르게 만들 수 있다. */
     struct InspectorMixedScanFixture
     {
-        sw::GameObjectManager       _manager;
-        sw::CameraComponent*        _pNear;
-        sw::CameraComponent*        _pLast;
-        const sw::PropertyInfo*     _pPriority;
-        sw::vector<sw::Component*>  _listComponent;
-        int32                       _basePriority;
+        sw::GameObjectManager          _manager;
+        sw::CameraComponent*           _pNear;
+        sw::CameraComponent*           _pLast;
+        const sw::PropertyInfo*        _pPriority;
+        sw::vector<sw::Component*>     _listComponent;
+        int32                          _basePriority;
         sw::editor::InspectorMixedScan _scan;
 
         explicit InspectorMixedScanFixture( uint32 count )
@@ -149,9 +149,9 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ApplyActiveGroupsTheChangedObjectsInt
 
     sw::test::EditorTestWorkspace::runWithPreviewSelection( "InspectorMultiPreview", []( sw::GameObjectManager& manager, sw::editor::EditorSelectionSubsystem&, sw::CommandStack& stack )
     {
-        sw::GameObject*        pFirst  = Internal::spawn( manager, "First", true );
-        sw::GameObject*        pSecond = Internal::spawn( manager, "Second", false );
-        sw::GameObject*        pThird  = Internal::spawn( manager, "Third", true );
+        sw::GameObject* pFirst  = Internal::spawn( manager, "First", true );
+        sw::GameObject* pSecond = Internal::spawn( manager, "Second", false );
+        sw::GameObject* pThird  = Internal::spawn( manager, "Third", true );
         SW_REQUIRE_NOT_NULL( pFirst );
         SW_REQUIRE_NOT_NULL( pSecond );
         SW_REQUIRE_NOT_NULL( pThird );
@@ -320,9 +320,9 @@ SW_TEST_CASE( InspectorMultiSelectionTest, MixedValuesCompareTheComponentsProper
     SW_REQUIRE_NOT_NULL( pSecondCamera );
 
     const sw::vector<sw::Component*> listComponent{ pFirstCamera, pSecondCamera };
-    sw::editor::InspectorMixedScan scan;
-    constexpr uint32 kStep = sw::editor::InspectorMixedScan::kMinValuesPerStep;
-    uint32 firstScanLeft = sw::editor::InspectorMixedScan::kFirstScanValuesPerFrame;
+    sw::editor::InspectorMixedScan   scan;
+    constexpr uint32                 kStep         = sw::editor::InspectorMixedScan::kMinValuesPerStep;
+    uint32                           firstScanLeft = sw::editor::InspectorMixedScan::kFirstScanValuesPerFrame;
     SW_EXPECT_FALSE( scan.updateMixedValues( *pPriority, listComponent, kStep, firstScanLeft ) );
     pSecondCamera->setPriority( pFirstCamera->getPriority() + 1 );
     SW_EXPECT_TRUE( scan.updateMixedValues( *pPriority, listComponent, kStep, firstScanLeft ) );

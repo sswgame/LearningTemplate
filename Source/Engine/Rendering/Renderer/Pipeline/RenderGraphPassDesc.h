@@ -178,7 +178,7 @@ namespace sw
         PROPERTY()
         RHIFormat _format{ RHIFormat::R8G8B8A8_UNORM };
 
-        PROPERTY()
+        PROPERTY( Color )
         float4 _clearColor = { 0.1f, 0.2f, 0.3f, 1.0f };
 
         PROPERTY()

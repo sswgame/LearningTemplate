@@ -43,9 +43,9 @@ namespace sw
         };
 
         PROPERTY( NoSave )
-        mutable mutex                   _mutex;
-        map<string, SlotEntry> _mapSlot SW_GUARDED_BY( _mutex );
+        mutable mutex _mutex;
         PROPERTY( NoSave )
-        uint8 _bFailNextWrite SW_GUARDED_BY( _mutex );
+        uint8 _bFailNextWrite           SW_GUARDED_BY( _mutex );
+        map<string, SlotEntry> _mapSlot SW_GUARDED_BY( _mutex );
     };
 } // namespace sw

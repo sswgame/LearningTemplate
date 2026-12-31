@@ -39,7 +39,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _resource{};
         PROPERTY( Required, Min = 0 )
         int32 _amount{ 0 };

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/World/Environment/Terrain/HeightfieldAsset.h"
@@ -193,6 +194,73 @@ SW_TEST_CASE( TerrainColliderTest, BackgroundCookMatchesImmediateCook )
         SW_EXPECT_TRUE( expected > flatHeight + 1.0f );
         SW_EXPECT_EQUAL( expected, heightAt( background, sample[0], sample[1] ) ); // 같은 기하를 구운 셰이프다
     }
+}
+
+/**
+ * @brief [TerrainColliderTest] 구운 청크 여럿을 프레임 예산으로 나눠 준비해도 바디에는 한 프레임에 함께 걸린다 — 그 사이 모든 자리에 옛 충돌이 남고 이웃 청크의 높이가 섞이지 않는다
+ * @details 청크 넷인 지형 전체를 3 m 올린다. 예산이 1 us 라 청크마다 한 프레임이 든다. 변이: 준비한 청크부터 걸면 자리마다 높이가 다른 프레임이 나오고, 예산을 보지 않으면 첫 프레임에 끝난다.
+ */
+SW_TEST_CASE( TerrainColliderTest, BudgetedApplyChangesEveryChunkInOneFrame )
+{
+    using Internal                  = TerrainColliderTestInternal;
+    constexpr uint32 kResolution    = 65;
+    constexpr uint32 kMaxFrames     = 32;
+    constexpr float32 kArrPlace[][2]{ { 10.25f, 10.5f }, { 50.25f, 10.5f }, { 10.25f, 50.5f }, { 50.25f, 50.5f } }; // 청크마다 하나
+    const test::ScopedDeterministicRunPolicy inBackground{ false };
+    if ( FrameJob::isBackgroundAvailable() == false )
+        return; // 워커가 없으면 나누지 않는다
+    const test::ScopedScratchDomain domain;
+    const string                    heightfieldID = test::TerrainTestUtil::writeFlatHeightfield( domain, kResolution );
+    test::TerrainTestServices       services;
+    services._config._sceneTransition._activationBudgetMicroseconds = 1;
+    GameObjectManager manager{ services.makeServices() };
+    GameObject*       pGround = manager.createGameObject( hashed_string( "Ground" ) );
+    SW_REQUIRE_NOT_NULL( pGround );
+    TerrainComponent* pTerrain = pGround->addComponent<TerrainComponent>();
+    SW_REQUIRE_NOT_NULL( pTerrain );
+    pTerrain->setSize( float2{ 64.0f, 64.0f } );
+    pTerrain->setHeightfieldPath( heightfieldID );
+    pTerrain->setMaterialPath( "guid:f8349c02da55a1d5c28265c9247af3a9" );
+    SW_REQUIRE_TRUE( TerrainComponentTestAccess::reloadTerrain( *pTerrain ) );
+    SW_REQUIRE_NOT_NULL( pGround->addComponent<TerrainColliderComponent>() );
+    manager.beginPlay();
+    manager.update( GameSeconds{ Internal::kFrame } ); // 지킬 옛 셰이프가 없는 첫 짓기는 그 프레임에 끝난다
+
+    const float3 origin  = pTerrain->getHeightfield().getOrigin();
+    const auto   countAt = [&manager, &origin, &kArrPlace]( float32 height )
+    {
+        uint32           count  = 0;
+        IPhysicsScene3D* pScene = manager.getSubsystem<ScenePhysicsSubsystem>().getScene3D();
+        for ( const float32( &place )[2] : kArrPlace )
+        {
+            PhysicsCastHit3D hit{};
+            const float3     from{ origin._x + place[0], origin._y + 50.0f, origin._z + place[1] };
+            const bool       bHit = pScene != nullptr && pScene->raycast( from, float3{ 0.0f, -1.0f, 0.0f }, 100.0f, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, hit );
+            count += bHit && MathUtil::abs( hit._point._y - height ) < 0.01f ? 1u : 0u;
+        }
+        return count;
+    };
+    float32 oldHeight{ 0.0f };
+    SW_REQUIRE_TRUE( pTerrain->tryGetHeightAt( origin._x + kArrPlace[0][0], origin._z + kArrPlace[0][1], oldHeight ) );
+    SW_REQUIRE_EQUAL( 4u, countAt( oldHeight ) );
+
+    vector<float32> listHeight = pTerrain->getHeightfield().getHeightSamples();
+    for ( float32& height : listHeight )
+    {
+        height += 3.0f;
+    }
+    SW_REQUIRE_TRUE( pTerrain->writeHeights( listHeight, TerrainSampleRect::whole( kResolution, kResolution ) ) );
+    manager.update( GameSeconds{ Internal::kFrame } ); // 넘긴다
+    engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitAll( "TerrainColliderTest" );
+    uint32 heldFrames = 0; // 다 구운 뒤에도 옛 셰이프로 버틴 프레임
+    for ( uint32 frame = 0; frame < kMaxFrames && countAt( oldHeight + 3.0f ) != 4u; ++frame )
+    {
+        SW_REQUIRE_EQUAL( 4u, countAt( oldHeight ) );
+        ++heldFrames;
+        manager.update( GameSeconds{ Internal::kFrame } );
+    }
+    SW_EXPECT_EQUAL( 4u, countAt( oldHeight + 3.0f ) );
+    SW_EXPECT_TRUE( heldFrames > 1 ); // 준비를 여러 프레임에 나눴다
 }
 
 SW_TEST_FILE_END()

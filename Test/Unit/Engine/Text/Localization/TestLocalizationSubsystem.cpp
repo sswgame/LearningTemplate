@@ -63,14 +63,18 @@ namespace
         sw::LocalizationSubsystem& _loc;
         sw::string                 _previousLanguage;
         sw::string                 _previousFallback;
+        sw::string                 _previousUserLanguage;
         LocalizationManagerEngineTest()
             : _loc{ sw::engine::EngineScopeUtil::getSubsystem<sw::LocalizationSubsystem>() }
             , _previousLanguage{ _loc.getCurrentLanguage() }
             , _previousFallback{ sw::LocalizationSubsystemTestAccess::getFallbackLanguage( _loc ) }
+            , _previousUserLanguage{ sw::LocalizationSubsystemTestAccess::getUserLanguage( _loc ) }
         {
+            _loc.setUserLanguage( "" ); // 앞 케이스가 고른 언어가 남아 있으면 `initialize` 의 활성 언어가 달라진다
         }
         ~LocalizationManagerEngineTest()
         {
+            _loc.setUserLanguage( _previousUserLanguage );
             _loc.unmountProjects( sw::LocalizationScope::Game );
             _loc.unloadLanguage( "qa" );
             _loc.resetGameInstanceState( sw::GameInstanceBoundary::Starting );
@@ -461,6 +465,30 @@ SW_TEST_CASE_F( LocalizationManagerEngineTest, InitializeKeepsAnUnchangedGamePro
     SW_REQUIRE_TRUE( _loc.initialize( projectID, "ko_KR", "en_US" ) );
     SW_EXPECT_TRUE( notifiedCount > 0u );
     SW_EXPECT_EQUAL( sw::string( "수수께끼 섬" ), Internal::text( _loc.getString( sw::hashed_string( "ui.title" ) ) ) );
+}
+
+/**
+ * @brief [LocalizationManagerTest] 사용자가 게임 기본과 다른 언어를 고른 채 게임을 다시 시작하면 언어를 바꾸지 않는다
+ * @details 음성 대조: `initialize` 가 기본 언어로 먼저 서면 둘째 시작의 알림 수가 0 이 아니다(그때마다 `locale` 조건으로 읽은 캐시를 버린다).
+ */
+SW_TEST_CASE_F( LocalizationManagerEngineTest, RestartKeepsTheUserLanguageWithoutSwitching )
+{
+    const sw::AssetID projectID = ScopedScratchDomain::toID( Internal::writeSampleProject( _domain.getFolder() ) );
+    _loc.setUserLanguage( "en" );
+    SW_REQUIRE_TRUE( _loc.initialize( projectID, "ko_KR", "en_US" ) );
+    SW_EXPECT_EQUAL( sw::string( "en" ), _loc.getCurrentLanguage() );
+    SW_EXPECT_EQUAL( sw::string( "ko_kr" ), _loc.getStartupLanguage() ); // 게임 기본은 그대로다
+
+    uint32                 notifiedCount{ 0 };
+    const sw::Subscription subscription = _loc.registerLanguageChangedCallback( [&notifiedCount]( sw::string_view, sw::string_view )
+    { ++notifiedCount; } );
+    SW_REQUIRE_TRUE( _loc.initialize( projectID, "ko_KR", "en_US" ) );
+    SW_EXPECT_EQUAL( uint32( 0 ), notifiedCount );
+    SW_EXPECT_EQUAL( sw::string( "en" ), _loc.getCurrentLanguage() );
+
+    _loc.setUserLanguage( "" ); // 게임 기본
+    SW_REQUIRE_TRUE( _loc.initialize( projectID, "ko_KR", "en_US" ) );
+    SW_EXPECT_EQUAL( sw::string( "ko_kr" ), _loc.getCurrentLanguage() );
 }
 
 /**

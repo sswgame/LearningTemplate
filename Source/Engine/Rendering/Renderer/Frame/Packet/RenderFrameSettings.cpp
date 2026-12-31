@@ -69,6 +69,14 @@ namespace sw
         /** @brief `-gv_cloudFarBake=1`: 볼륨 구름의 먼 부분을 맵에 구워 다시 읽습니다(CloudFarBake 패스, 품질 설정이라 배포에도 있다). 켜면 낮은 시선의 걸음 잡음이 고정됩니다. */
         SW_GLOBAL_VARIABLE( bool, gv_cloudFarBake, kDefaultSettings._bCloudFarBake != SW_FALSE, "먼 볼륨 구름을 맵에 구워 다시 읽는다 — 구름 · 빛 값이 그대로인 프레임은 먼 시선을 걷지 않는다 (CloudFarBake 패스)" );
 
+        /**
+         * @brief `-gv_asyncComputeMinThreads=<스레드 수>`: 비동기 컴퓨트 묶음이 지난 프레임에 디스패치한 스레드 수가 이보다 적으면 그래픽스 큐에서 돕니다(그림은 같다, 0 = 늘 컴퓨트 큐).
+         * @details 기본값은 잰 값 둘에서 냈다 — 포크 · 조인의 렌더 스레드 시간은 프레임에 147 ~ 335 us, 라이트 그리드 그룹 하나(256 스레드)의 GPU 시간은 Vulkan 에서 약 17 us 다. 335 / 17 × 256 ≈ 5,045 스레드보다 적으면 모두 겹쳐도 든 시간을 못 번다(그룹 20 개로 올림).
+         *          shortcut: 셰이더마다 다른 스레드 하나의 값은 보지 않는다, `-gv_asyncCompute=0/1` 측정이 장면마다 갈리면 패스마다의 무게를 둔다.
+         */
+        SW_GLOBAL_VARIABLE_RANGE( int32, gv_asyncComputeMinThreads, static_cast<int32>( kDefaultSettings._asyncComputeMinThreads ), "비동기 컴퓨트 큐로 보낼 최소 디스패치 스레드 수 — 적은 프레임은 그래픽스 큐에서 돈다 (0 늘 컴퓨트 큐)", 0,
+                                  std::numeric_limits<int32>::max() );
+
         // --- 사용자 설정(Config 의 사용자 설정 스키마가 이름으로 쓴다 — `UserSettingsVariables.h` 의 다른 사용자 설정과 같은 값 경로) ---
 
         SW_GLOBAL_VARIABLE( int32, gv_upscaler, kDefaultSettings._upscaler, "업스케일 필터 0 선형 1 FSR 1 — 렌더 배율 뷰를 Present 가 키울 때 (사용자 설정 graphics.upscaler)" );
@@ -109,21 +117,22 @@ namespace sw
         settings._shadowRadiusThreshold           = gv_shadowRadiusThreshold;
         settings._viewRadiusThreshold             = gv_viewRadiusThreshold;
         // 짝수로 올린다 — PCF 의 쌍선형 묶음 탭(`filterAtlas`)은 캐스케이드 타일(한 변의 절반) 텍셀 격자가 아틀라스 격자와 맞아야 한다.
-        settings._shadowMapResolution   = ( static_cast<uint32>( static_cast<int32>( gv_shadowMapResolution ) ) + 1u ) & ~1u;
-        settings._postQuality           = gv_postQuality;
-        settings._upscaler              = gv_upscaler;
-        settings._shadowFilter          = gv_shadowFilter;
-        settings._bOcclusionCulling     = gv_occlusionCulling ? SW_TRUE : SW_FALSE;
-        settings._bShadowCache          = gv_shadowCache ? SW_TRUE : SW_FALSE;
-        settings._bShadowCascadeCulling = gv_shadowCascadeCulling ? SW_TRUE : SW_FALSE;
-        settings._bVirtualShadowMap     = gv_virtualShadowMap ? SW_TRUE : SW_FALSE;
-        settings._bMeshletCulling       = gv_meshletCulling ? SW_TRUE : SW_FALSE;
-        settings._bStrandHair           = gv_strandHair ? SW_TRUE : SW_FALSE;
-        settings._bWaterRipple          = gv_waterRipple ? SW_TRUE : SW_FALSE;
-        settings._bMotionBlur           = gv_motionBlur ? SW_TRUE : SW_FALSE;
-        settings._antiAliasing          = gv_antiAliasing;
-        settings._bCloudShadows         = gv_cloudShadows ? SW_TRUE : SW_FALSE;
-        settings._bCloudFarBake         = gv_cloudFarBake ? SW_TRUE : SW_FALSE;
+        settings._shadowMapResolution    = ( static_cast<uint32>( static_cast<int32>( gv_shadowMapResolution ) ) + 1u ) & ~1u;
+        settings._asyncComputeMinThreads = static_cast<uint32>( static_cast<int32>( gv_asyncComputeMinThreads ) );
+        settings._postQuality            = gv_postQuality;
+        settings._upscaler               = gv_upscaler;
+        settings._shadowFilter           = gv_shadowFilter;
+        settings._bOcclusionCulling      = gv_occlusionCulling ? SW_TRUE : SW_FALSE;
+        settings._bShadowCache           = gv_shadowCache ? SW_TRUE : SW_FALSE;
+        settings._bShadowCascadeCulling  = gv_shadowCascadeCulling ? SW_TRUE : SW_FALSE;
+        settings._bVirtualShadowMap      = gv_virtualShadowMap ? SW_TRUE : SW_FALSE;
+        settings._bMeshletCulling        = gv_meshletCulling ? SW_TRUE : SW_FALSE;
+        settings._bStrandHair            = gv_strandHair ? SW_TRUE : SW_FALSE;
+        settings._bWaterRipple           = gv_waterRipple ? SW_TRUE : SW_FALSE;
+        settings._bMotionBlur            = gv_motionBlur ? SW_TRUE : SW_FALSE;
+        settings._antiAliasing           = gv_antiAliasing;
+        settings._bCloudShadows          = gv_cloudShadows ? SW_TRUE : SW_FALSE;
+        settings._bCloudFarBake          = gv_cloudFarBake ? SW_TRUE : SW_FALSE;
         // 설정 층(플랫폼 · 품질 단계)이 끈 기능은 파이프라인에 패스가 있어도 돌리지 않는다. 씬 쿠킹의 대조와 같은 판정이다(언리얼 r.DepthOfFieldQuality · r.MotionBlurQuality).
         // 렌더러 기동 때(엔진 서비스가 묶이기 전) 뜬 사본은 기본값(켬)이다. 패킷은 패킷마다 다시 뜬 사본을 쓴다.
         if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )

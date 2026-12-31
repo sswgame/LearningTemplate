@@ -53,10 +53,10 @@ namespace sw
         , _mutex{}
         , _jobReady{}
         , _jobDone{}
+        , _bStopping{ SW_FALSE }
         , _pDriver{}
         , _pendingCount{ 0 }
         , _waiterCount{ 0 }
-        , _bStopping{ SW_FALSE }
     {
     }
 

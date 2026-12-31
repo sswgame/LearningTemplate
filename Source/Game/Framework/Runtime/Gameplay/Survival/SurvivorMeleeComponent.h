@@ -58,7 +58,7 @@ namespace sw
         hashed_string _strikeButton{};
         PROPERTY( Category = "Melee", DisplayName = "Kick Button", Tooltip = "Pawn intent button that kicks the legs" )
         hashed_string _kickButton{};
-        PROPERTY( Category = "Melee", DisplayName = "Reach", Min = 0.0, Units = m )
+        PROPERTY( Category = "Melee", DisplayName = "Reach", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _reach{ 1.8f };
         PROPERTY( Category = "Melee", DisplayName = "Damage", Min = 0.0 )
         float32 _damage{ 50.0f };

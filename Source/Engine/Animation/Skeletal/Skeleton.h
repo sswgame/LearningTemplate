@@ -282,8 +282,6 @@ namespace sw
         bool hasClipRules() const { return _listClipRule.empty() == false; }
         /** @brief 클립이 준 본 변환에 변형의 재생 규칙을 겁니다(`SkeletonBoneOverride`). 규칙이 없는 본은 그대로입니다. */
         BoneTransform applyClipRule( uint32 boneIndex, const BoneTransform& sampled ) const;
-        /** @brief 변형이면 가까운 부모부터의 경로입니다. 옆 파일(본 LOD)을 변형 곁에 두지 않으면 부모 것을 씁니다. */
-        const vector<string>& getBasePaths() const { return _listBasePath; }
         /** @brief 모두 비웁니다. */
         void clear();
 
@@ -322,7 +320,7 @@ namespace sw
         /** @brief 에셋 경로의 파일과 그 곁 파일(본 LOD · 미러 표)을 읽습니다(워커). 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<Skeleton>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /**
-         * @brief 곁 파일의 경로를 디스크에서 찾습니다(로더만 부른다). @p pfnMakePath 가 @p skeletonPath 에서 곁 경로를 만들고, 그 파일이 없으면 변형의 부모(`getBasePaths`) 곁을 차례로 봅니다.
+         * @brief 곁 파일의 경로를 디스크에서 찾습니다(로더만 부른다). @p pfnMakePath 가 @p skeletonPath 에서 곁 경로를 만들고, 그 파일이 없으면 변형의 부모(`_listBasePath`) 곁을 차례로 봅니다.
          *        어디에도 없으면 빈 문자열입니다. 본 LOD · 미러 표가 같은 규칙을 쓴다.
          */
         string findSidePath( string_view skeletonPath, string ( *pfnMakePath )( string_view ) ) const;
@@ -363,7 +361,8 @@ namespace sw
         vector<SkeletonVariantState> _listVariantState{};
         /** @brief 변형의 클립 재생 규칙입니다(본 번호 순). 변형이 본을 고치지 않았으면 비어 있고, 파일에는 차이로 적습니다. */
         vector<SkeletonClipRule> _listClipRule;
-        /** @brief 변형의 부모 경로입니다(`getBasePaths`). */
+        /** @brief 변형이면 가까운 부모부터의 경로입니다. 옆 파일(본 LOD · 미러 표)을 변형 곁에 두지 않으면 부모 것을 씁니다(`findSidePath`). */
+        PROPERTY( NoSave )
         vector<string> _listBasePath;
         /** @brief 로더가 정한 본 LOD 경로입니다(`getBoneLODPath`). */
         string _boneLODPath;

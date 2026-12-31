@@ -209,7 +209,7 @@ namespace sw
                 if ( chest._bOpened || float2::getDistance( survivor._position, chest._position ) > kReach )
                     return false;
                 chest._bOpened = true;
-                (void)_pLoot->roll( _pCatalog->getAreas().getAll()[static_cast<size_t>( chest._area )]._lootTable, _random, survivor._bag );
+                (void)_pLoot->roll( _pCatalog->getAreas().getAll()[static_cast<size_t>( chest._area )]._lootTable, nullptr, _random, survivor._bag );
                 return true;
             }
             case SurvivalCommandType::Gather:
@@ -408,7 +408,7 @@ namespace sw
         if ( bDepleted == false )
             return;
         experience += wild._pDef->_experience;
-        (void)_pLoot->roll( wild._pDef->_lootTable, _random, self._bag );
+        (void)_pLoot->roll( wild._pDef->_lootTable, nullptr, _random, self._bag );
         wild._respawnLeft = wild._pDef->_respawn;
         wild._target      = kNoSurvivalIndex;
         self._wildTarget  = kNoSurvivalIndex;

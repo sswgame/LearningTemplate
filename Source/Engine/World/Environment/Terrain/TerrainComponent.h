@@ -429,7 +429,7 @@ namespace sw
         AssetRef<Texture2D> _detailTexturePath;
         PROPERTY( Category = "Terrain", DisplayName = "Layers", Tooltip = "Up to eight layers, one per splat channel (two RGBA splat maps)" )
         vector<TerrainLayer> _listLayer{};
-        PROPERTY( Category = "Terrain", DisplayName = "Size", Units = m, Tooltip = "World extent along x and z (the terrain uses only its world position: rotation and scale are not applied)" )
+        PROPERTY( Category = "Terrain", DisplayName = "Size", Units = m, Tooltip = "World extent along x and z (the terrain uses only its world position: rotation and scale are not applied)", Meta = "Shape=None" )
         float2 _size{ 256.0f, 256.0f };
         PROPERTY( Category = "Terrain", DisplayName = "Height Min", Units = m )
         float32 _heightMin{ 0.0f };

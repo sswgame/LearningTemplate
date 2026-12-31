@@ -13,25 +13,13 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/Diagnostics/Profiling/FrameProfileReport.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     class FrameProfilerSubsystem;
-
-    /**
-     * @struct FrameStatsScopeSample
-     * @brief 프레임 하나에서 프로파일 스코프 하나가 쓴 시간과 호출 수입니다.
-     * @details 이름은 프로파일러가 든 사본을 가리킨다(그 프로파일러보다 오래 들지 않는다). 보고의 줄 형식(`FrameProfileScopeSummary`)은 이름을 `string` 으로 들어 줄마다 할당하므로
-     *          측정 창 안에서 도는 기록기는 이 값만 들고, JSON 으로 쓸 때 그 형식의 칸으로 낸다(`toJSON`).
-     */
-    struct FrameStatsScopeSample
-    {
-        const utf8* _pName{ nullptr };
-        uint64      _nanos{ 0 };
-        uint64      _calls{ 0 };           ///< 호출 수(카운터 스코프면 그 프레임의 합)
-        uint64      _idleWorkerNanos{ 0 }; ///< 스코프가 열려 있는 동안 태스크 워커들이 놀던 시간의 합
-    };
 
     /** @class AutomationFrameStats @brief 프레임 시간 기록기입니다. 게임 스레드에서만 쓴다. */
     REFLECT( DevReflect )

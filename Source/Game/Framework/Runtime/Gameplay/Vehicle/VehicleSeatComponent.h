@@ -18,6 +18,7 @@
 #include "Engine/World/Object/GameObject/ComponentHandle.h"
 #include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
+#include "Game/Framework/Runtime/Character/Camera/CameraViewRules.h"
 #include "Game/Framework/Runtime/Character/Movement/CharacterTraversalDef.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -59,7 +60,7 @@ namespace sw
         Duration _smoothingTime{ Duration::fromMilliseconds( 120 ) };
         PROPERTY( Min = 0.0, Tooltip = "Rider lean per m/s2 of seat acceleration (rad per m/s2); the rider leans against the acceleration" )
         float32 _leanPerAcceleration{ 0.025f };
-        PROPERTY( Min = 0.0, Tooltip = "Largest rider lean" )
+        PROPERTY( Min = 0.0, Tooltip = "Largest rider lean", Meta = "Shape=None" )
         Radians _maxLean{ Radians::fromRadians( 0.35f ) };
         PROPERTY( Tooltip = "Animator float on the rider set to the forward lean (-1 back .. 1 forward); empty = none" )
         hashed_string _leanForwardParameter;
@@ -162,12 +163,14 @@ namespace sw
     private:
         /** @brief 카메라 킥 · 충격과 소리 파라미터를 겁니다(오디오 · 카메라 디렉터는 게임 스레드에서만 부른다). */
         void applyRideFeedback();
+        /** @brief 탑승자나 탈것을 따라가는 화면 카메라에 이 좌석의 시점 규칙(`_cameraView`)을 붙들고, 그 밖의 카메라(빈 좌석이면 모두)에서는 놓습니다. 게임 스레드, 틱 밖. */
+        void refreshCameraView( const GameObjectManager& manager );
         /** @brief 이 좌석의 @p riderPawn 을 내립니다(`dismount` 의 몸 — 좌석을 찾지 않는다). 탑승자 오브젝트 · 매니저가 없으면 false 입니다. */
         [[nodiscard]] bool releaseRider( PawnComponent& riderPawn, bool bForced );
         /** @brief 점유 기록(구독 · 탑승자 · 조종자 핸들)을 비웁니다. 내림 · 사라진 탑승자 정리가 함께 쓴다. @p pManager 는 `setOccupant` 와 같다. */
         void clearOccupancy( GameObjectManager* pManager );
         /**
-         * @brief 탑승자 칸(`_occupant`)을 바꾸는 유일한 길입니다. 탑승자 쪽 역색인(`OccupantIndex` 의 `Seat`)을 함께 고칩니다.
+         * @brief 탑승자 칸(`_occupant`)을 바꾸는 유일한 길입니다. 탑승자 쪽 역색인(`OccupantIndex` 의 `Seat`)과 카메라에 붙든 시점 규칙을 함께 고칩니다.
          * @param pManager 등록된 동안의 매니저. nullptr 이면(등록 밖) 색인은 `onUnregister` 가 이미 비웠다.
          */
         void setOccupant( GameObjectManager* pManager, GameObjectHandle rider );
@@ -212,22 +215,24 @@ namespace sw
         hashed_string _socketName{};
         PROPERTY( Category = "Seat", DisplayName = "Rider Pose", Tooltip = "Animator float parameter set to 1 on the rider while seated (RideHorse, DriveCar)" )
         hashed_string _riderPoseParameter{};
-        PROPERTY( Category = "Seat", DisplayName = "Seat Offset", Tooltip = "Where the rider sits in vehicle space when there is no socket, or the socket follows a pose this world does not have (dedicated server)", Units = m )
+        PROPERTY( Category = "Seat", DisplayName = "Seat Offset", Tooltip = "Where the rider sits in vehicle space when there is no socket, or the socket follows a pose this world does not have (dedicated server)", Units = m, Meta = "Shape=Point, ShapeScale=Transform" )
         float3 _seatOffset{ 0.0f, 1.0f, 0.0f };
-        PROPERTY( Category = "Seat", DisplayName = "Exit Offset", Tooltip = "Where the rider stands after exiting, in vehicle space", Units = m )
+        PROPERTY( Category = "Seat", DisplayName = "Exit Offset", Tooltip = "Where the rider stands after exiting, in vehicle space", Units = m, Meta = "Shape=Point, ShapeScale=Transform" )
         float3 _exitOffset{ -1.5f, 0.0f, 0.0f };
-        PROPERTY( Category = "Seat", DisplayName = "Enter Distance", Min = 0.0, Tooltip = "How close the rider must be to the vehicle to get on", Units = m )
+        PROPERTY( Category = "Seat", DisplayName = "Enter Distance", Min = 0.0, Tooltip = "How close the rider must be to the vehicle to get on", Units = m, Meta = "Shape=Sphere" )
         float32 _enterDistance{ 3.0f };
         PROPERTY( Category = "Seat", DisplayName = "Exit Button", Tooltip = "Driver seat: intent button of the vehicle pawn that gets the driver off (empty: the vehicle has no exit button)" )
         hashed_string _exitButton{};
-        PROPERTY( Category = "Seat", DisplayName = "Hand Grip Point", Tooltip = "Middle of the steering wheel or handlebar in vehicle space (rider hand IK)", Units = m )
+        PROPERTY( Category = "Seat", DisplayName = "Hand Grip Point", Tooltip = "Middle of the steering wheel or handlebar in vehicle space (rider hand IK)", Units = m, Meta = "Shape=Point, ShapeScale=Transform" )
         float3 _handGripPoint{ 0.0f, 1.2f, 0.5f };
         PROPERTY( Category = "Seat", DisplayName = "Hand Grip Spread", Min = 0.0, Tooltip = "Half distance between the two hands; 0 = no hand IK", Units = m )
         float32 _handGripSpread{ 0.0f };
-        PROPERTY( Category = "Seat", DisplayName = "Foot Rest Point", Tooltip = "Middle of the pedals or footrest in vehicle space (rider foot IK)", Units = m )
+        PROPERTY( Category = "Seat", DisplayName = "Foot Rest Point", Tooltip = "Middle of the pedals or footrest in vehicle space (rider foot IK)", Units = m, Meta = "Shape=Point, ShapeScale=Transform" )
         float3 _footRestPoint{ 0.0f, 0.2f, 0.6f };
         PROPERTY( Category = "Seat", DisplayName = "Ride Feel", Tooltip = "How the seat acceleration leans the rider, kicks the camera and drives the ride sounds" )
         RideFeelSettings _rideFeel{};
+        PROPERTY( Category = "Seat", DisplayName = "Camera View", Tooltip = "Camera preset shown, or the presets the rider may choose from, while seated here" )
+        CameraViewRules _cameraView{};
         PROPERTY( Category = "Seat", DisplayName = "Foot Rest Spread", Min = 0.0, Tooltip = "Half distance between the two feet; 0 = no foot IK", Units = m )
         float32 _footRestSpread{ 0.0f };
 

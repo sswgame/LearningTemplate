@@ -306,6 +306,8 @@ namespace sw
         uint32 findAdvanceSimulationFramesStartingAt( uint32 frameIndex ) const;
         /** @brief 시나리오 프레임 @p frameIndex 에서 시작하는 모두 그리는 진행(`<AdvanceSimulation render="true">`)의 프레임 수입니다. 없으면 0 입니다. 부하 시나리오의 실행기만 읽는다(`AutomationRunner::advanceRenderedSimulation`). */
         uint32 findRenderedAdvanceFramesStartingAt( uint32 frameIndex ) const;
+        /** @brief 시나리오 프레임 @p frameIndex 가 `<AdvanceSimulation>` 이 흘리는 프레임(그리는 진행 포함, 구간의 어느 프레임이든)이면 true 입니다. 게임이 흐르지 않는 호스트 프레임을 이 프레임으로 세지 않게 실행기가 묻는다. */
+        [[nodiscard]] bool isAdvanceSimulationFrame( uint32 frameIndex ) const;
         /**
          * @brief 시나리오 프레임 @p frameIndex 의 처음(입력 재생 · 게임 틱 전)에 할 일이 있으면 true 입니다 — 그 프레임에서 시작하는 `<AdvanceSimulation>` 구간,
          *        @p firstStepIndex 부터 그 프레임에 적힌 입력 단계 · 입력 전 단계(`_bBeforeInput`).
@@ -361,9 +363,6 @@ namespace sw
         [[nodiscard]] expected<void> parseChildren( const XMLNode& root );
         /** @brief 단계 요소 하나를 읽습니다(프레임 · 순번은 부르는 쪽이 정한다). */
         [[nodiscard]] expected<AutomationStep> parseStepNode( const XMLNode& stepNode ) const;
-        /** @brief 시나리오 프레임 @p frameIndex 가 `<AdvanceSimulation>` 이 흘리는 프레임이면 true 입니다(실행기가 그 프레임을 시뮬레이션 진행으로 돌린다 — `AutomationRunner::advanceSimulation`). */
-        FUNCTION( TestCallable )
-        bool isAdvanceSimulationFrame( uint32 frameIndex ) const;
         /**
          * @brief 단계 순번 @p firstStepIndex 부터의 단계 가운데 그린 결과를 읽는 것(`AutomationWatchRegistration::needsDrawnFrame` 인 감시 값 · 단계, 사진 · 렌더 정착 포함)이 있으면 true 입니다.
          * @details `render="true"` 읽기 검사가 본다. 진행 구간의 그리는 끝 프레임은 `needsDrawnAdvanceTail` 이 정한다.

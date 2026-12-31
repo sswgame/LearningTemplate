@@ -25,12 +25,13 @@ from common.key_tables import (AppExitCode, AppExitLabel, MemberHeader, REPORT_K
 from common.project_constants import (CONTENT_FOLDERS_FILE, DEV_FOLDERS_FILE, DIR_RUNTIME_GAME_PRESET, DIR_RUNTIME_PLATFORM_CONFIG, FILE_RUNTIME_RENDER_QUALITY,
                                       GAME_NAME)  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from generators.config_headers import (CONFIG_RELATIVE, EDITOR_INPUT_ACTIONS_HEADER_NAME, ICON_HEADER_NAME, INPUT_ACTION_TABLES, InputActionTable, THEME_HEADER_NAME,
+from common.repo_index import list_repo_files  # noqa: E402
+from generators.config_headers import (CONFIG_RELATIVE, ICON_HEADER_NAME, INPUT_ACTION_TABLES, InputActionTable, THEME_HEADER_NAME,
                                        collect_platform_overrides, get_member_header_name, load_render_quality, load_rows, load_tables, make_checked_names_header,
-                                       make_content_roots_header, make_dev_source_folders_header, make_editor_checked_names_headers, make_editor_input_actions_header,
+                                       make_content_roots_header, make_dev_source_folders_header, make_editor_checked_names_headers,
                                        make_exit_codes_cmake_text, make_exit_codes_header, make_input_action_names_header, make_input_action_names_headers,
                                        make_keys_header_text, make_members_header_text, make_report_keys_header, make_time_limits_header, platform_override_lines,
-                                       read_command_input_actions, read_icon_names, read_input_map_names, read_theme_keys, require_script_limits, require_test_folders,
+                                       read_icon_names, read_input_map_names, read_theme_keys, require_script_limits, require_test_folders,
                                        to_time_limit_constant_name)  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
 
@@ -76,6 +77,13 @@ class ContentRootsTest(unittest.TestCase):
                 self.assertEqual(path, layout.make_content_path(asset_id))
                 self.assertEqual(asset_id, layout.find_asset_id(path))
                 self.assertEqual(category, layout.find_path_type(path))
+
+    def test_folder_ids_give_the_same_answer_as_whole_paths(self) -> None:
+        """폴더마다 한 번 푼 id 에 이름을 이은 답이 경로 전체를 푼 답과 저장소의 모든 경로와 `dev` 마디 자리에서 같다."""
+        layout = load_content_layout(get_project_root())
+        list_path = [*list_repo_files(get_project_root()), "Content/engine/raw/dev", "Content/engine/raw/DEV", "Content/engine/raw/dev/dev", "Content\\engine\\resource\\a.xml",
+                     "content/Engine/resource/maps/a.xml", "Content/engine/resource/", "Content", ""]
+        self.assertEqual([path for path in list_path if layout.find_asset_id(path) != layout._parse_asset_id(path)], [])
 
     def test_text_without_a_place(self) -> None:
         layout = self._load()
@@ -461,7 +469,7 @@ class InputActionNamesTest(unittest.TestCase):
 
     def test_repository_maps_generate(self) -> None:
         map_header = make_input_action_names_headers(get_project_root())
-        self.assertEqual([f"{table.struct_name}.gen.h" for table in INPUT_ACTION_TABLES] + [EDITOR_INPUT_ACTIONS_HEADER_NAME], list(map_header))
+        self.assertEqual([f"{table.struct_name}.gen.h" for table in INPUT_ACTION_TABLES], list(map_header))
         for file_name, list_line in {
                 "UIActionName.gen.h": ("struct UIActionName", 'static constexpr utf8 kAccept[] = "UI.Accept";', 'static constexpr utf8 kUIGlobal[] = "UIGlobal";',
                                        "// SSOT: Content/engine/resource/input/actions/ui.input.xml"),
@@ -470,12 +478,9 @@ class InputActionNamesTest(unittest.TestCase):
                 "DefaultInputActions.gen.h": ('static constexpr utf8 kDevConsoleToggle[] = "DevConsoleToggle";', 'static constexpr utf8 kTitle[] = "Title";'),
                 "PhotoModeInputActions.gen.h": ('static constexpr utf8 kExposure[] = "Photo.Exposure";',),
                 "CutsceneInputActions.gen.h": ('static constexpr utf8 kSkip[] = "Cutscene.Skip";', 'static constexpr utf8 kCutscene[] = "Cutscene";'),
-                EDITOR_INPUT_ACTIONS_HEADER_NAME: ("#define SW_EDITOR_INPUT_ACTION_LIST( X ) \\", "    X( ViewportFlyBack ) \\", '        "viewport.flyBack",',
-                                                   "    X( ViewportBookmark1 ) \\\n    X( ViewportBookmark2 ) \\", '        "viewport.bookmark1",\n        "viewport.bookmark2",'),
         }.items():
             for line in list_line:
                 self.assertIn(line, map_header[file_name])
-        self.assertNotIn('"edit.undo"', map_header[EDITOR_INPUT_ACTIONS_HEADER_NAME])   # 명령의 액션은 코드 액션이 아니다
 
     def test_actions_come_in_file_order_and_layers_once(self) -> None:
         body = ('<layers><layer name="Menu" enabled="1"/></layers>'
@@ -505,20 +510,6 @@ class InputActionNamesTest(unittest.TestCase):
                                    (PLAIN_TABLE, ["Squad..Fire"])):             # 빈 마디
             with self.subTest(list_action), self.assertRaises(GeneratorError):
                 self._make_header(table, list_action, ["Layer"])
-
-    def test_editor_code_actions_are_the_map_minus_command_actions(self) -> None:
-        with tempfile.TemporaryDirectory() as folder:
-            write_fixture_file(Path(folder) / "a.commands.xml", '<EditorCommandInfoTable><_listCommand><EditorCommandInfo _id="edit.undo" _inputAction="edit.undo" />'
-                                                                '<EditorCommandInfo _id="edit.none" _inputAction="" /></_listCommand></EditorCommandInfoTable>')
-            write_fixture_file(Path(folder) / "b.commands.xml", '<EditorCommandInfoTable><_listCommand><EditorCommandInfo _id="asset.save" _inputAction="asset.save" /></_listCommand></EditorCommandInfoTable>')
-            self.assertEqual({"edit.undo", "asset.save"}, read_command_input_actions(Path(folder)))
-        with tempfile.TemporaryDirectory() as folder, self.assertRaises(GeneratorError):
-            read_command_input_actions(Path(folder))   # 표시 파일이 없으면 모든 액션이 코드 액션이 된다
-        text = make_editor_input_actions_header(Path("Content/a.input.xml"), ["viewport.flyUp", "tileMap.brush", "viewport.bookmark1"])
-        self.assertIn("#define SW_EDITOR_INPUT_ACTION_LIST( X ) \\\n    X( TileMapBrush ) \\\n    X( ViewportBookmark1 ) \\\n    X( ViewportFlyUp )\n", text)
-        self.assertIn('kArrActionName[] = {\n        "tileMap.brush",\n        "viewport.bookmark1",\n        "viewport.flyUp",\n    };', text)
-        with self.assertRaises(GeneratorError):
-            make_editor_input_actions_header(Path("Content/a.input.xml"), [])
 
 
 if __name__ == "__main__":

@@ -115,16 +115,20 @@ namespace sw
                 const uint8* pSample         = pFrame + static_cast<size_t>( channelIndex ) * bytesPerSample;
                 arrSourceFrame[channelIndex] = pcm._bFloat == SW_TRUE ? AudioClipDataInternal::readFloatSample( pSample ) : AudioClipDataInternal::readIntegerSample( pSample, bytesPerSample );
             }
-            float32* pTarget = clip._listSample.data() + static_cast<size_t>( frameIndex ) * targetChannelCount;
+            int16* pTarget = clip._listSample.data() + static_cast<size_t>( frameIndex ) * targetChannelCount;
             if ( bDownmix )
             {
-                downmix.apply( arrSourceFrame, pTarget[0], pTarget[1] );
+                float32 left{ 0.0f };
+                float32 right{ 0.0f };
+                downmix.apply( arrSourceFrame, left, right );
+                pTarget[0] = AudioPCM::toInt16Sample( left );
+                pTarget[1] = AudioPCM::toInt16Sample( right );
             }
             else
             {
                 for ( uint32 channelIndex = 0; channelIndex < targetChannelCount; ++channelIndex )
                 {
-                    pTarget[channelIndex] = arrSourceFrame[channelIndex];
+                    pTarget[channelIndex] = AudioPCM::toInt16Sample( arrSourceFrame[channelIndex] );
                 }
             }
             pFrame += frameBytes;
@@ -144,7 +148,7 @@ namespace sw
             float32 sum = 0.0f;
             for ( uint32 channelIndex = 0; channelIndex < _channelCount; ++channelIndex )
             {
-                sum += _listSample[static_cast<size_t>( frameIndex ) * _channelCount + channelIndex];
+                sum += AudioPCM::toFloatSample( _listSample[static_cast<size_t>( frameIndex ) * _channelCount + channelIndex] );
             }
             outListSample[frameIndex] = sum * scale;
         }
@@ -152,7 +156,7 @@ namespace sw
 
     size_t AudioClipData::getByteCount() const
     {
-        size_t byteCount = _listSample.size() * sizeof( float32 );
+        size_t byteCount = _listSample.size() * sizeof( int16 );
         if ( _pStream != nullptr )
             byteCount += _pStream->getByteCount();
         if ( _pGraph != nullptr )

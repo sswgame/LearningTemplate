@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  농구 3대3 하프코트(maps/basketball)의 규칙과 수치 — 코트 · 공 · 슛 · 몸놀림 · 봇 난이도. 거리는 m, 시간은 초, 코트 가운데가 원점이고 림은 +Z 쪽이다.
+  림(3.05 m) · 공 · 3 점 선(6.75 m) · 공격 12 초는 FIBA 3x3 규격이고, 점수는 2 · 3 점에 11 점 선취다. 공의 저항 · 회전은 실제 농구공(0.62 kg)에서 셈했다.
+-->
+<BasketballCatalog>
+	<Rules scoreLimit="11" insideScore="2" outsideScore="3" arcRadius="6.75" shotClock="12" deadBallTime="1.5" restartGap="2.5"/>
+	<!-- 연장은 시간 제한 없이 다음 득점이 끝낸다(overtimeLength 0). -->
+	<Period periodCount="1" periodLength="120" overtimeLength="0"/>
+	<Field rimCenter="0,3.05,3.925" rimRadius="0.2375" rimHalfThickness="0.009" boardMin="-0.9,2.9,4.3" boardMax="0.9,3.95,4.35" polePosition="0,5.2" poleRadius="0.08">
+		<Bounds min="-7.5,-5.5" max="7.5,5.5"/>
+		<FloorSurface restitution="0.76" friction="0.6" rollingDrag="0.3"/>
+		<BoardSurface restitution="0.6" friction="0.4" rollingDrag="0.3"/>
+		<RimSurface restitution="0.45" friction="0.3" rollingDrag="0"/>
+		<Spot position="0,-3.1"/>
+		<Spot position="-6.4,1"/>
+		<Spot position="5,1.6"/>
+	</Field>
+	<Ball radius="0.12" gravity="9.81" drag="0.0227" spinLift="0.0044" spinDecay="0.1" bounceSpeed="0.4" restSpeed="0.15"/>
+	<Body acceleration="18" bodyRadius="0.35"/>
+	<!-- 창의 score 는 거리 오차에서 덜어 내는 백분율이다. -->
+	<Shot chargeTime="0.6" maxHoldTime="1.1" timingError="1.6" distanceError="0.11" pressureError="0.4" pressureRadius="1.8" spin="12" apexClearance="0.6" apexPerDistance="0.12" minDistance="0.9">
+		<Release>
+			<Window grade="Perfect" early="0.045" late="0.045" score="100"/>
+			<Window grade="Good" early="0.11" late="0.11" score="30"/>
+		</Release>
+	</Shot>
+	<Handling minSpeed="3.6" maxSpeed="5.8" carrySpeedRatio="0.82" handHeight="2.35" carryHeight="0.95" carryOffset="0.45" carryPeriod="0.7" catchRadius="0.8" interceptRadius="0.35" reboundReach="0.5"
+	          throwDelay="0.35" passHeight="1.35" passApex="0.35" jumpHeight="0.75" jumpTime="0.75" defenseCooldown="1" stealRadius="1.1" stealChance="0.35" blockRadius="0.5" blockSpeed="4.5" switchGap="1"/>
+	<Bot id="normal" thinkInterval="0.2" releaseError="0.3" shotRange="7.3" shotOpenness="1.6" closeRange="1.8" lateShotTime="2.5" passChance="0.35" stealTryChance="0.12" blockTryChance="0.35" markDistance="1.2"/>
+</BasketballCatalog>

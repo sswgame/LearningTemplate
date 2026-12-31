@@ -6,6 +6,7 @@
 
 #include "Dev/Tools/Client/Render/GPUPixelInspectorSubsystem.h"
 #include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
+#include "Dev/Tools/Client/Render/RenderTargetRegistrySubsystem.h"
 
 #include "Engine/Base/DevCallTable.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -99,6 +100,23 @@ SW_TEST_CASE( RenderFrameSinkTest, PixelInspectorChoicesReachTheFrame )
     SW_DEV_CALL( _renderFrame, onFrameBegin( defaultSettings ) );
     SW_EXPECT_EQUAL( SW_GPU_MESSAGE_NO_COORD, defaultSettings._messageSelection._thread );
     SW_EXPECT_TRUE( defaultSettings._visualizedAttachment.empty() );
+}
+
+/** @brief [RenderFrameSinkTest] 창이 고른 패스가 프레임 앞에서 렌더러의 값으로 가고, 창이 알리기를 멈추면 풀린다. 변이: 풀리지 않으면 닫은 창 때문에 프레임마다 사본을 뜬다 */
+SW_TEST_CASE( RenderFrameSinkTest, CapturedPassReachesTheFrameAndExpires )
+{
+    RenderTargetRegistrySubsystem* const pRegistry = engine::EngineScopeUtil::findSubsystem<RenderTargetRegistrySubsystem>();
+    SW_REQUIRE_NOT_NULL( pRegistry );
+    pRegistry->setCapturedPass( "GBuffer" );
+    RenderFrameDevSettings settings{};
+    SW_DEV_CALL( _renderFrame, onFrameBegin( settings ) );
+    SW_EXPECT_TRUE( settings._capturedPass == hashed_string( "GBuffer" ) );
+    for ( uint32 frame = 0; frame < RenderTargetRegistrySubsystem::kExtractedTargetFrames; ++frame )
+    {
+        settings = RenderFrameDevSettings{};
+        SW_DEV_CALL( _renderFrame, onFrameBegin( settings ) );
+    }
+    SW_EXPECT_TRUE( settings._capturedPass.empty() );
 }
 
 SW_TEST_FILE_END()

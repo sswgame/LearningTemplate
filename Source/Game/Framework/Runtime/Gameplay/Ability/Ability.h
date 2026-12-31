@@ -72,7 +72,7 @@ namespace sw
      * @details 흐름은 언리얼과 같다.
      *          1. `AbilitySystemComponent::tryActivateAbility` 가 조건(태그, 쿨다운, 비용, `canActivateAbility`)을 검사하고 `activateAbility` 를 부른다.
      *          2. 구현은 `commitOrCancelAbility()` 로 비용과 쿨다운을 적용하고(실패하면 취소하고 돌아간다), 일을 한다. 바로 끝나면 즉시 `endAbility()` 를 부른다.
-     *             시간이 걸리면 작업(`waitDelay`, `waitGameplayEvent`)이나 `onTickAbility` 로 기다렸다가 끝낸다.
+     *             시간이 걸리면 작업(`waitDelay`)이나 `onTickAbility` 로 기다렸다가 끝낸다.
      *          3. 끝나면(`endAbility`, `cancelAbility`) 작업을 모두 정리하고 `onEndAbility( bWasCancelled )` 를 부른다.
      *
      *          스레드: `onTickAbility` 와 작업은 컴포넌트의 틱(병렬 워커)에서 돈다. 그 안에서 다른 오브젝트를 바꿀 때는

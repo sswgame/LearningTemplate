@@ -249,7 +249,7 @@ namespace sw::editor
                 ImGui::BulletText( "%s -> %s: %s %lld", EnumNameCache::getEnumName( posting._from._type ), EnumNameCache::getEnumName( posting._to._type ), posting._assetID.getText().c_str(), static_cast<long long>( posting._amount ) );
             }
         }
-        if ( rollback._nextCursor.empty() == false && EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "NextRollbackPage" ) } ) )
+        if ( rollback._nextCursor.empty() == false && EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "NextPage" ) } ) )
             session.requestRollbackNextPage();
         {
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( _memoText.empty() || rollback._listRollback.empty() );
@@ -477,6 +477,8 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "ListLiveEvents" ) } ) )
             session.requestLiveEvents();
         EditorAutomationTags::record( "admin.liveevent.list" );
+        if ( session.hasMoreLiveEvents() && EditorWidgets::drawInlineButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "NextPage" ) } ) )
+            session.requestLiveEventsNextPage();
         const vector<AdminLiveEventView>& listView = session.getLiveEvents();
         EditorVirtualList                 list( static_cast<int32>( listView.size() ) ); // 이벤트마다 JSON 글(최대 `kMaxEventJSONSize`)을 그리므로 보이는 줄만 그린다
         while ( list.step() )
@@ -506,5 +508,5 @@ namespace sw::editor
         }
     }
 
-    SW_EDITOR_PANEL( AdminToolPanel, AdminToolPanel::kPanelID, EditorPanelCategory::Custom, Extension );
+    SW_EDITOR_PANEL( AdminToolPanel, "GM Tool", "Opens the GM tool panel", EditorPanelCategory::Online, 1000, SW_EDITOR_ICON_NAME( "Wrench" ) );
 } // namespace sw::editor

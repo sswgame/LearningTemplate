@@ -1163,22 +1163,22 @@ SW_TEST_CASE_F( WesternHuntingTest, SkinningOnceWithLoot )
     sw::WesternPelt   pelt;
 
     sw::WesternCarcass aged = carcass( 3, 30.0f );
-    SW_REQUIRE_TRUE( sw::WesternCarcass::skin( _catalog, aged, &loot, random, pelt, items ) );
+    SW_REQUIRE_TRUE( sw::WesternCarcass::skin( _catalog, aged, &loot, nullptr, random, pelt, items ) );
     SW_EXPECT_EQUAL( 2, pelt._stars );
     SW_EXPECT_EQUAL( sw::hashed_string( "deer" ), pelt._animalID );
     SW_EXPECT_EQUAL( 1, items.getItemCount( "meat" ) );
     SW_EXPECT_TRUE( aged._bSkinned != SW_FALSE );
 
-    SW_EXPECT_FALSE( sw::WesternCarcass::skin( _catalog, aged, &loot, random, pelt, items ) );
+    SW_EXPECT_FALSE( sw::WesternCarcass::skin( _catalog, aged, &loot, nullptr, random, pelt, items ) );
     SW_EXPECT_EQUAL( 1, items.getItemCount( "meat" ) );
 
     sw::WesternCarcass rotten = carcass( 3, 48.0f );
-    SW_EXPECT_FALSE( sw::WesternCarcass::skin( _catalog, rotten, &loot, random, pelt, items ) );
+    SW_EXPECT_FALSE( sw::WesternCarcass::skin( _catalog, rotten, &loot, nullptr, random, pelt, items ) );
     SW_EXPECT_TRUE( rotten._bSkinned == SW_FALSE );
 
     sw::WesternCarcass noLoot = carcass( 1, 0.0f );
     SW_EXPECT_LOG( "WesternCarcass.LootCatalogMissing" ); // 전리품을 적은 동물이다
-    SW_EXPECT_FALSE( sw::WesternCarcass::skin( _catalog, noLoot, nullptr, random, pelt, items ) );
+    SW_EXPECT_FALSE( sw::WesternCarcass::skin( _catalog, noLoot, nullptr, nullptr, random, pelt, items ) );
     SW_EXPECT_TRUE( noLoot._bSkinned == SW_FALSE );
     SW_EXPECT_EQUAL( 1, items.getItemCount( "meat" ) );
 }

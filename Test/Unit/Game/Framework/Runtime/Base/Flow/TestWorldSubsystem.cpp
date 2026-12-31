@@ -61,8 +61,8 @@ namespace sw
         {
         }
 
-        /** @brief 자기 `_flags` 를 냅니다(포트가 넘긴다). */
-        GameFlags* findOpenFlags() { return &_flags; }
+        /** @brief 월드 범위면 자기 `_flags` 를 냅니다(포트가 넘긴다). */
+        GameFlags* findOpenFlags( FlagScope scope, const GameObject* /*pSubject*/ ) { return scope == FlagScope::World ? &_flags : nullptr; }
     };
 } // namespace sw
 

@@ -42,7 +42,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{}; ///< 오일, 폭탄, 표식의 id
         PROPERTY( Min = 0 )
         int32 _knowledge{ 1 }; ///< 이 지식 단계부터 보인다
@@ -274,7 +274,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
         PROPERTY()
         float3 _position{};
@@ -290,7 +290,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         hashed_string _id{};
         PROPERTY( XMLForm = Repeated, Name = "Clue" )
         vector<MonsterHuntClueDef> _listClue{};

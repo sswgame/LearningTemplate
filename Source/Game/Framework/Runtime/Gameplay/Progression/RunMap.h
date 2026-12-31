@@ -45,7 +45,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _type{};
-        PROPERTY( Required )
+        PROPERTY( Required, InheritKey )
         int32 _index{ 0 };
     };
 

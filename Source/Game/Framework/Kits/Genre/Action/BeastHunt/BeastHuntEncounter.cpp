@@ -896,7 +896,7 @@ namespace sw
     void BeastHuntEncounter::rollHaul( const hashed_string& table )
     {
         ItemStackList drops;
-        if ( _pLoot == nullptr || _pLoot->roll( table, _random, drops ) == false )
+        if ( _pLoot == nullptr || _pLoot->roll( table, nullptr, _random, drops ) == false )
             return;
         for ( const ItemStack& stack : drops.getItems() )
         {

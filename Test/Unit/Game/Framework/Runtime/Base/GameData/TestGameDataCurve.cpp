@@ -19,7 +19,7 @@ namespace
 {
     [[nodiscard]] bool readCurve( const XMLNode& node, FloatCurve& outCurve, ValidationContext& context )
     {
-        const auto [def, bRead] = GameDataXML::readLeafDef<CurveDef>( node, context );
+        const auto [def, bRead] = GameDataXML::readDef<CurveDef>( node, context );
         return def.rebuildCurve( 0.0f, outCurve, context ) && bRead;
     }
 } // namespace

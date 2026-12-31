@@ -123,7 +123,7 @@ namespace sw
             /** @brief 머티리얼 값 원소(`<Material name value part section>`) 하나를 읽습니다. */
             static AppearanceMaterialValueDef readMaterialValue( const XMLNode& node, ValidationContext& context, const XMLSourceText& source )
             {
-                auto [params, bRead]             = GameDataXML::readLeafDef<AppearanceMaterialValueParams>( node, source, context );
+                auto [params, bRead]             = GameDataXML::readDef<AppearanceMaterialValueParams>( node, source, context );
                 AppearanceMaterialValueDef value = static_cast<const AppearanceMaterialValueDef&>( params );
                 const optional<float4>     bound = AppearanceMaterialValueDef::makeValue( params._listValue );
                 if ( bound.has_value() )
@@ -137,7 +137,7 @@ namespace sw
             static void readSection( const XMLNode& node, vector<AppearanceSectionDef>& inoutListSection, ValidationContext& context, const XMLSourceText& source, const hashed_string& visualID,
                                      const hashed_string& partName )
             {
-                auto [section, bSectionRead] = GameDataXML::readLeafDef<AppearanceSectionDef>( node, source, context );
+                auto [section, bSectionRead] = GameDataXML::readDef<AppearanceSectionDef>( node, source, context );
                 if ( bSectionRead == false )
                     return; // 빠진 이름 · 머티리얼은 위 읽기가 보고서에 남겼다
                 const bool bMixedWholeMesh = inoutListSection.empty() == false && ( section._name.empty() || inoutListSection.front()._name.empty() );
@@ -231,7 +231,7 @@ namespace sw
 
                 bool readVariant( const XMLNode& node, ValidationContext& context )
                 {
-                    AppearancePartVariantDef variant = GameDataXML::readDef<AppearancePartVariantDef>( node, _source, context )._value; // 에셋 칸 중 무엇을 쓰는지는 부품 종류가 정한다(`pickAsset`)
+                    AppearancePartVariantDef variant = GameDataXML::readDef<AppearancePartVariantDef>( node, _source, context, &XMLFields::isChildReadByCaller )._value; // 에셋 칸 중 무엇을 쓰는지는 부품 종류가 정한다(`pickAsset`)
                     reportMisplacedAssetAttributes( node, variant, _part._type, context, _source, _visualID );
                     readVariantChildren( node, _part, variant, context, _source, _visualID );
                     variant._asset = pickAsset( _part._type, variant );
@@ -245,7 +245,7 @@ namespace sw
                 }
                 bool readMaterialVariant( const XMLNode& node, ValidationContext& context )
                 {
-                    AppearancePartVariantDef variant = GameDataXML::readDef<AppearancePartVariantDef>( node, _source, context )._value;
+                    AppearancePartVariantDef variant = GameDataXML::readDef<AppearancePartVariantDef>( node, _source, context, &XMLFields::isChildReadByCaller )._value;
                     readVariantChildren( node, _part, variant, context, _source, _visualID );
                     // 에셋 칸은 메시 변형(`<Variant>`)의 것이다 — 머티리얼 변형이 적으면 읽히고 쓰이지 않으므로 오류다.
                     bool bHasAsset = false;
@@ -272,7 +272,7 @@ namespace sw
                 }
                 bool readMorph( const XMLNode& node, ValidationContext& context )
                 {
-                    _part._listMorph.push_back( GameDataXML::readLeafDef<AppearanceMorphDef>( node, _source, context )._value );
+                    _part._listMorph.push_back( GameDataXML::readDef<AppearanceMorphDef>( node, _source, context )._value );
                     return true;
                 }
                 bool readMaterial( const XMLNode& node, ValidationContext& context )
@@ -282,7 +282,7 @@ namespace sw
                 }
                 bool readChannelMaterial( const XMLNode& node, ValidationContext& context )
                 {
-                    auto [channelMaterial, bChannelMaterialRead] = GameDataXML::readLeafDef<AppearanceChannelMaterialDef>( node, _source, context );
+                    auto [channelMaterial, bChannelMaterialRead] = GameDataXML::readDef<AppearanceChannelMaterialDef>( node, _source, context );
                     if ( bChannelMaterialRead == false )
                         return true; // 빠진 칸은 위 읽기가 보고서에 남겼다
                     if ( channelMaterial._channelMax <= channelMaterial._channelMin )
@@ -298,7 +298,7 @@ namespace sw
                 }
                 bool readHideRegion( const XMLNode& node, ValidationContext& context )
                 {
-                    const AppearanceHideRegionParams params = GameDataXML::readLeafDef<AppearanceHideRegionParams>( node, _source, context )._value;
+                    const AppearanceHideRegionParams params = GameDataXML::readDef<AppearanceHideRegionParams>( node, _source, context )._value;
                     if ( params._name.empty() == false )
                         _part._listHiddenRegion.push_back( params._name ); // 이름 없는 구역은 보고서에 오류로 남았다
                     return true;
@@ -407,7 +407,7 @@ namespace sw
                 bool readPart( const XMLNode& node, ValidationContext& context )
                 {
                     // 에셋은 종류가 속성을 정한다.
-                    auto [part, bPartRead] = GameDataXML::readDef<AppearancePartDef>( node, _source, context );
+                    auto [part, bPartRead] = GameDataXML::readDef<AppearancePartDef>( node, _source, context, &XMLFields::isChildReadByCaller );
                     if ( bPartRead == false )
                         return true;
                     if ( part._name.empty() || _visual.findPart( part._name ) != nullptr )
@@ -489,7 +489,7 @@ namespace sw
 
                 bool readState( const XMLNode& node, ValidationContext& context )
                 {
-                    AppearanceStateDef state = GameDataXML::readDef<AppearanceStateDef>( node, _source, context )._value;
+                    AppearanceStateDef state = GameDataXML::readDef<AppearanceStateDef>( node, _source, context, &XMLFields::isChildReadByCaller )._value;
                     if ( state._name.empty() || _visual.findState( state._name ) != nullptr )
                     {
                         context.addError( "Appearance.StateNameInvalid", "%#: visual '%#' has a state without a name or a duplicate '%#'", _source._path, _visual._id.c_str(), state._name.c_str() );
@@ -508,7 +508,7 @@ namespace sw
 
                 bool readDamageStage( const XMLNode& node, ValidationContext& context )
                 {
-                    auto [stage, bStageRead] = GameDataXML::readDef<AppearanceDamageLevelDef>( node, _source, context );
+                    auto [stage, bStageRead] = GameDataXML::readDef<AppearanceDamageLevelDef>( node, _source, context, &XMLFields::isChildReadByCaller );
                     if ( bStageRead == false )
                         return true;
                     const float32 previous            = _visual._listDamageStage.empty() ? 0.0f : _visual._listDamageStage.back()._threshold;
@@ -577,7 +577,7 @@ namespace sw
             /** @brief `<ItemVisual>` 하나를 읽어 카탈로그에 더합니다. 오류는 문맥에 남아 로드가 지므로 줄은 늘 true 다. */
             static bool readEntry( XMLCatalogEntryReader<ItemVisualDef>& reader, const XMLNode& node, ValidationContext& context )
             {
-                ItemVisualDef visual = GameDataXML::readDef<ItemVisualDef>( node, reader._source, context )._value; // 오류는 보고서에 쌓인다
+                ItemVisualDef visual = GameDataXML::readDef<ItemVisualDef>( node, reader._source, context, &XMLFields::isChildReadByCaller )._value; // 오류는 보고서에 쌓인다
                 if ( visual._id.empty() )
                     return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
                 readVisualChildren( node, visual, context, reader._source );

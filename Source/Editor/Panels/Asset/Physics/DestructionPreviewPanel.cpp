@@ -61,8 +61,6 @@ namespace sw::editor
 
         DestructionPreviewPanel();
 
-        const utf8* getPanelTitle() const override { return "Destruction Preview"; }
-
         /** @brief 미리보기 대상이 읽은 파쇄 에셋의 조각 수입니다. 대상이 없거나 파쇄 에셋을 아직 읽지 못했으면 false 입니다(감시 값 `Editor.DestructionPreviewPieces`). */
         [[nodiscard]] bool tryGetPieceCount( uint32& outCount ) const;
         /** @brief 미리보기 대상에서 떨어진 조각 수입니다(쪼개지기 전에는 0). 대상이 없으면 false 입니다(감시 값 `Editor.DestructionPreviewDetachedPieces`). */
@@ -106,7 +104,7 @@ namespace sw::editor
         vector<DestructionPreviewViewModel::Line> _listOverlayLine; ///< 겹쳐 그릴 선분(그릴 때마다 채운다 — 저장 공간을 다시 쓴다)
     };
 
-    SW_EDITOR_PANEL( DestructionPreviewPanel, DestructionPreviewPanel::kPanelID, EditorPanelCategory::Tool, DestructionPreview );
+    SW_EDITOR_PANEL( DestructionPreviewPanel, "Destruction Preview", "Fractures a mesh and shows its pieces, levels and connections", EditorPanelCategory::Physics, 260, SW_EDITOR_ICON_NAME( "Fracture" ) );
     SW_AUTOMATION_PANEL_WATCH( editorDestructionPreviewPieces, "Editor.DestructionPreviewPieces",
                                "Pieces of the fracture asset the Destruction Preview subject read (fails while the panel is closed, there is no subject or no fracture data yet)", DestructionPreviewPanel,
                                &DestructionPreviewPanel::tryGetPieceCount, Simulation );

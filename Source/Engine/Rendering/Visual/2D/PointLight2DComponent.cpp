@@ -116,9 +116,9 @@ namespace sw
         float32 _outerRadius{ 4.0f };
         PROPERTY( Category = "Light", DisplayName = "Falloff Exponent", Min = 0.01, Tooltip = "1 fades linearly, larger values fade faster near the edge" )
         float32 _falloffExponent{ 1.0f };
-        PROPERTY( Category = "Light", DisplayName = "Inner Angle", Min = 0.0, Max = 360.0, Tooltip = "Full intensity inside this cone angle" )
+        PROPERTY( Category = "Light", DisplayName = "Inner Angle", Min = 0.0, Max = 360.0, Tooltip = "Full intensity inside this cone angle", Meta = "Shape=None" )
         Radians _innerAngle;
-        PROPERTY( Category = "Light", DisplayName = "Outer Angle", Min = 0.0, Max = 360.0, Tooltip = "Cone angle where the light reaches zero; a full turn is a point light" )
+        PROPERTY( Category = "Light", DisplayName = "Outer Angle", Min = 0.0, Max = 360.0, Tooltip = "Cone angle where the light reaches zero; a full turn is a point light", Meta = "Shape=None" )
         Radians _outerAngle;
         PROPERTY( Category = "Light", DisplayName = "Cookie Texture", Tooltip = "Texture multiplied into the light color; it covers the outer radius square, +U along the cone direction" )
         AssetRef<Texture2D> _cookieTexturePath{};

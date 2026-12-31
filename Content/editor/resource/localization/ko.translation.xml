@@ -1,72 +1,60 @@
 <TranslationTable culture="ko">
 	<entries>
-		<entry key="A command used by self-tests and scenarios - writes one log line"
-		       text="자체 테스트과 시나리오가 쓰는 커맨드 — 로그 한 줄을 남깁니다"
-		       sourceHash="acca55bb8d9d1ae2" />
-		<entry key="Ability Catalog" text="어빌리티 카탈로그" sourceHash="c1624bae5aa53bae" />
-		<entry key="Ability Debugger" text="어빌리티 디버거" sourceHash="68caba63f72aba0c" />
 		<entry key="Add Component" text="컴포넌트 추가" sourceHash="4ea9ecf3731289fb" />
-		<entry key="Add the copied component to the selected object"
+		<entry key="Adds a component picked from the list to this object"
+		       text="목록에서 고른 컴포넌트를 이 오브젝트에 더합니다"
+		       sourceHash="7190bc1c570f3ca8" />
+		<entry key="Adds the copied component to the object that owns this component"
+		       text="이 컴포넌트를 가진 오브젝트에 복사한 컴포넌트를 더합니다"
+		       sourceHash="e1efbd5c5bbed2cd" />
+		<entry key="Adds the copied component to the selected object"
 		       text="복사한 컴포넌트를 선택한 오브젝트에 더합니다"
-		       sourceHash="acc0def356c03b00" />
+		       sourceHash="75bff00b38d96a11" />
+		<entry key="Advances the game by exactly one frame and pauses it"
+		       text="게임을 정확히 한 프레임 진행하고 멈춥니다"
+		       sourceHash="dc766c213e5419be" />
 		<entry key="Align X (Center)" text="X 정렬(가운데)" sourceHash="d145b6b5fc7bf2be" />
 		<entry key="Align Y (Center)" text="Y 정렬(가운데)" sourceHash="6c9bc9bf522b4f53" />
 		<entry key="Align Z (Center)" text="Z 정렬(가운데)" sourceHash="005950f67b4c7998" />
-		<entry key="Align selected objects on X"
-		       text="선택한 오브젝트를 X 로 정렬합니다"
-		       sourceHash="f0928232cb92eb20" />
-		<entry key="Align selected objects on Y"
-		       text="선택한 오브젝트를 Y 로 정렬합니다"
-		       sourceHash="f0928332cb92ecd3" />
-		<entry key="Align selected objects on Z"
-		       text="선택한 오브젝트를 Z 로 정렬합니다"
-		       sourceHash="f0928432cb92ee86" />
+		<entry key="Aligns the centers of the selected objects on the X axis"
+		       text="선택한 오브젝트의 중심을 X 축에 맞춥니다"
+		       sourceHash="5d46dcad5938d962" />
+		<entry key="Aligns the centers of the selected objects on the Y axis"
+		       text="선택한 오브젝트의 중심을 Y 축에 맞춥니다"
+		       sourceHash="4c6ef4a0f5c77683" />
+		<entry key="Aligns the centers of the selected objects on the Z axis"
+		       text="선택한 오브젝트의 중심을 Z 축에 맞춥니다"
+		       sourceHash="1ab515a9172538f4" />
 		<entry key="Animation Graph" text="애니메이션 그래프" sourceHash="c96340db34fd6835" />
 		<entry key="Animation Rewind" text="애니메이션 되감기" sourceHash="20bf227e3dd54894" />
+		<entry key="Applies a .preset.xml file to the selected component"
+		       text="선택한 컴포넌트에 .preset.xml 파일을 적용합니다"
+		       sourceHash="40ad68d7453cab58" />
 		<entry key="Apply Overrides" text="덮어쓴 값 적용" sourceHash="9ae197e45e342466" />
-		<entry key="Apply a .preset.xml to the selected component"
-		       text="선택한 컴포넌트에 .preset.xml 을 적용합니다"
-		       sourceHash="0894cec56c416daa" />
-		<entry key="Area Graph Editor" text="지역 그래프 편집기" sourceHash="1875794763a935b9" />
 		<entry key="Audio Events" text="오디오 이벤트" sourceHash="029182e461f73c8e" />
 		<entry key="Audio Graph" text="오디오 그래프" sourceHash="55bdde920020e1e9" />
 		<entry key="Audio Mixer" text="오디오 믹서" sourceHash="41855769680e93a8" />
 		<entry key="Bake Light Probes" text="라이트 프로브 굽기" sourceHash="393396f8bb9916d7" />
 		<entry key="Bake Navigation" text="내비게이션 굽기" sourceHash="eeea73b8f0636b82" />
 		<entry key="Bake Reflection Probes" text="반사 프로브 굽기" sourceHash="a2f5e9a338a155d0" />
-		<entry key="Bake the navmesh of the active scene"
-		       text="활성 씬의 내비메시를 굽습니다"
-		       sourceHash="2f546f4ad22950c7" />
-		<entry key="Bake the selected (or every) light probe volume of the active scene"
-		       text="활성 씬의 선택한(없으면 모든) 라이트 프로브 볼륨을 굽습니다"
-		       sourceHash="79010089104234db" />
 		<entry key="Bakes indirect light for the selected (or every) light probe volume (.probes next to the scene)"
 		       text="선택한(없으면 모든) 라이트 프로브 볼륨의 간접광을 베이크합니다(씬 옆 .probes)"
 		       sourceHash="040436a00551199e" />
-		<entry key="Behavior Tree" text="비헤이비어 트리" sourceHash="3f6463bb30f6ab55" />
 		<entry key="Browse to Asset" text="에셋 위치로 이동" sourceHash="16a19724a4df2f44" />
+		<entry key="Browses, imports and organizes the content files"
+		       text="콘텐츠 파일을 찾아보고 가져오고 정리합니다"
+		       sourceHash="5a2acc68fec88bd0" />
 		<entry key="Bug Report" text="버그 보고" sourceHash="64ea85be872df491" />
-		<entry key="Build" text="빌드" sourceHash="3fe3ff490adaaa63" />
-		<entry key="Build the engine and every module"
-		       text="엔진과 모든 모듈을 빌드합니다"
-		       sourceHash="088fb4892d7b6a64" />
 		<entry key="Builds the engine and every game and editor module"
 		       text="엔진 및 모든 게임/에디터 모듈을 전체 빌드합니다"
 		       sourceHash="6a93e2cb9c940fa3" />
-		<entry key="Camera Presets" text="카메라 프리셋" sourceHash="e21f42ee72477c76" />
+		<entry key="Builds the shipping package of the game and shows its progress"
+		       text="게임의 배포 패키지를 만들고 진행을 보여 줍니다"
+		       sourceHash="df7d4b92353164c5" />
 		<entry key="Cancel Build" text="빌드 취소" sourceHash="95f0d8992254543f" />
-		<entry key="Cancel the running compile"
-		       text="진행 중인 컴파일을 취소합니다"
-		       sourceHash="05cba4d68583f696" />
 		<entry key="Cancels the compile in progress"
 		       text="현재 진행 중인 컴파일 작업을 취소합니다"
 		       sourceHash="94ed88c8616c9e9c" />
-		<entry key="Capture the next frame with RenderDoc"
-		       text="다음 프레임을 RenderDoc 으로 캡처합니다"
-		       sourceHash="159f745ca48a76f8" />
-		<entry key="Capture the selected (or every) reflection probe of the active scene on the GPU"
-		       text="활성 씬의 선택한(없으면 모든) 반사 프로브를 GPU 로 찍습니다"
-		       sourceHash="0c3a29da1f88a199" />
 		<entry key="Captures the next frame with RenderDoc (RenderDoc/)"
 		       text="다음 프레임을 RenderDoc 으로 캡처합니다(RenderDoc/)"
 		       sourceHash="310825bb5cab8fc7" />
@@ -75,24 +63,35 @@
 		       sourceHash="d501e3c769a8b3f1" />
 		<entry key="Catalog Editor" text="카탈로그 편집기" sourceHash="4bfb149f63cb4f61" />
 		<entry key="Changes" text="변경 사항" sourceHash="5b424751e1043b2a" />
-		<entry key="Character Editor" text="캐릭터 편집기" sourceHash="3db3ea4ef1e64749" />
 		<entry key="Check Out (Lock)" text="체크아웃(잠금)" sourceHash="03c20a4c6b4d8383" />
 		<entry key="Clip Preview" text="클립 미리보기" sourceHash="9e69276570145a3b" />
-		<entry key="Close the editor after unsaved-change confirmation"
-		       text="저장하지 않은 변경을 확인한 뒤 에디터를 닫습니다"
-		       sourceHash="c23aff8452f3047d" />
-		<entry key="Collect a bug report folder" text="버그 보고 폴더를 모읍니다" sourceHash="a07679db97fe23f6" />
 		<entry key="Collects a screenshot, logs, a scene copy, the camera spot and a repro command into BugReports/&lt;time>/ (bugreport.goto returns to that spot)"
 		       text="스크린샷 · 로그 · 씬 사본 · 카메라 자리 · 재현 명령을 BugReports/&lt;시각>/ 에 모읍니다(bugreport.goto 로 그 자리에 돌아간다)"
 		       sourceHash="c0196f4eec426ffc" />
 		<entry key="Collision Responses" text="충돌 응답" sourceHash="07cca4469480189f" />
-		<entry key="Command Palette" text="명령 팔레트" sourceHash="d2a0b848a15db111" />
 		<entry key="Command Palette..." text="명령 팔레트..." sourceHash="934d21eeab8a32d5" />
+		<entry key="Compares a prefab instance with its prefab and applies or reverts the differences"
+		       text="프리팹 인스턴스를 원본 프리팹과 견주어 다른 점을 적용하거나 되돌립니다"
+		       sourceHash="b4303e382304eed7" />
 		<entry key="Compile All Modules" text="모든 모듈 컴파일" sourceHash="6667ee3ef3247a84" />
 		<entry key="Compile Editor (EditorModule)" text="에디터 컴파일(EditorModule)" sourceHash="39a0d71cc9fbbae9" />
 		<entry key="Compile Game (SWGame)" text="게임 컴파일(SWGame)" sourceHash="dd100d3b9a8de743" />
-		<entry key="Conquest Map Editor" text="정복 맵 편집기" sourceHash="0f6d6961f3e0475a" />
 		<entry key="Content Browser" text="콘텐츠 브라우저" sourceHash="e70e2ba9c05c8bfa" />
+		<entry key="Copies the asset path below the content folder to the clipboard"
+		       text="콘텐츠 폴더 아래의 에셋 경로를 클립보드에 복사합니다"
+		       sourceHash="274b39e8f163b4e9" />
+		<entry key="Copies the full disk path of this asset to the clipboard"
+		       text="이 에셋의 전체 디스크 경로를 클립보드에 복사합니다"
+		       sourceHash="1c7d6e5a6d2916c9" />
+		<entry key="Copies the selected objects to the clipboard"
+		       text="선택한 오브젝트를 클립보드에 복사합니다"
+		       sourceHash="d738166b5afe5380" />
+		<entry key="Copies the selected objects with their children and selects the copies"
+		       text="선택한 오브젝트를 자식까지 복제하고 사본을 선택합니다"
+		       sourceHash="8152f5809c0ca1a1" />
+		<entry key="Copies this component and its values to the clipboard"
+		       text="이 컴포넌트를 값까지 클립보드에 복사합니다"
+		       sourceHash="7a61e3edca2bf342" />
 		<entry key="Copy" text="복사" sourceHash="3687049d1af562c4" />
 		<entry key="Copy Absolute Path" text="절대 경로 복사" sourceHash="63ce1fb2f727965c" />
 		<entry key="Copy Component" text="컴포넌트 복사" sourceHash="109c5a0f5ddd084b" />
@@ -102,13 +101,25 @@
 		<entry key="Create Folder" text="폴더 만들기" sourceHash="7383555c44bf3d93" />
 		<entry key="Create Folder Inside" text="안에 폴더 만들기" sourceHash="89a3e829dd6b3e29" />
 		<entry key="Create GameObject" text="GameObject 만들기" sourceHash="d7c0c9c6c2659e82" />
-		<entry key="Create an organizing folder under the selection"
-		       text="선택 아래에 정리용 폴더를 만듭니다"
-		       sourceHash="fa77b349977c0c41" />
 		<entry key="Creates a new empty scene" text="새로운 빈 씬을 생성합니다" sourceHash="c3b5b78090415dea" />
+		<entry key="Creates an empty object at the point that was clicked"
+		       text="클릭한 자리에 빈 오브젝트를 만듭니다"
+		       sourceHash="f460f3e1b8490d8a" />
+		<entry key="Creates an empty object at the scene root"
+		       text="씬 최상위에 빈 오브젝트를 만듭니다"
+		       sourceHash="7b1c1582927c186d" />
+		<entry key="Creates an empty object under this object"
+		       text="이 오브젝트 아래에 빈 오브젝트를 만듭니다"
+		       sourceHash="7e658a4b886f1912" />
+		<entry key="Creates an organizing folder at the scene root"
+		       text="씬 최상위에 정리용 폴더를 만듭니다"
+		       sourceHash="5974a91b5dfd9565" />
 		<entry key="Creates an organizing folder under the selected object (or the root)"
 		       text="고른 오브젝트 아래(없으면 루트)에 정리용 폴더를 만듭니다"
 		       sourceHash="788f45ec38d1c127" />
+		<entry key="Creates an organizing folder under this object"
+		       text="이 오브젝트 아래에 정리용 폴더를 만듭니다"
+		       sourceHash="971e1ac52f6a819a" />
 		<entry key="Cutscene Debugger" text="컷씬 디버거" sourceHash="6bc219e759f91cdc" />
 		<entry key="Data" text="데이터" sourceHash="ac8256732f2ee1e5" />
 		<entry key="Data Layers" text="데이터 레이어" sourceHash="b47513221d8a31b9" />
@@ -116,6 +127,12 @@
 		<entry key="Debug Stats" text="디버그 통계" sourceHash="14eae38f7466644b" />
 		<entry key="Delete" text="삭제" sourceHash="dc673e73b5c13aea" />
 		<entry key="Delete..." text="삭제..." sourceHash="95189de7377c7838" />
+		<entry key="Deletes the selected objects and their children"
+		       text="선택한 오브젝트를 자식까지 지웁니다"
+		       sourceHash="7e2f0b6a3a013097" />
+		<entry key="Deletes this asset after asking for confirmation"
+		       text="확인을 받은 뒤 이 에셋을 지웁니다"
+		       sourceHash="69d67742322326fa" />
 		<entry key="Destruction Preview" text="파괴 미리 보기" sourceHash="0f55ab01812638f3" />
 		<entry key="Dialogue Graph" text="대화 그래프" sourceHash="977b31f2ed83a6ab" />
 		<entry key="Distribute X Evenly" text="X 고르게 배치" sourceHash="a216b94ee190668d" />
@@ -159,7 +176,6 @@
 		<entry key="EdButton.ResumeServer" text="서버 재개" sourceHash="fdd0c4b276662459" />
 		<entry key="EdButton.Revert" text="되돌리기" sourceHash="d89a2e529b31ef43" />
 		<entry key="EdButton.SaveSearch" text="검색 저장" sourceHash="8a1f494066bba724" />
-		<entry key="EdButton.Simulate" text="시뮬레이트" sourceHash="cfcffcf35292bc6f" />
 		<entry key="EdButton.Step" text="한 프레임" sourceHash="d9994f251f1280cf" />
 		<entry key="EdButton.StepN" text="N 프레임" sourceHash="4b3245a46428ef09" />
 		<entry key="EdButton.ThemeLookAndFeel" text="테마 · 모양" sourceHash="11c6e568ec0256f6" />
@@ -258,6 +274,13 @@
 		<entry key="EdCommon.CommandPaletteHint"
 		       text="명령을 입력하거나 오브젝트를 검색합니다... (Esc 로 닫기)"
 		       sourceHash="e794d7aabc9c57b7" />
+		<entry key="EdCommon.CompareOff" text="끔" sourceHash="302cbb19bf9a174a" />
+		<entry key="EdCommon.CompareSplit"
+		       text="두 보기 모드가 나뉘는 자리입니다(0 이 왼쪽 끝)."
+		       sourceHash="d12d1a8dd56228fb" />
+		<entry key="EdCommon.CompareViewModes"
+		       text="오른쪽에 다른 보기 모드를 나란히 보여 비교합니다"
+		       sourceHash="b6326693f4088464" />
 		<entry key="EdCommon.CompileGame"
 		       text="라이브 코딩: SWGame 모듈을 즉시 컴파일하고 핫리로드합니다 (Ctrl+Alt+F11)"
 		       sourceHash="3991b864eabd1355" />
@@ -431,10 +454,6 @@
 		<entry key="EdCommon.NotifyPlayNewWindowUnsaved"
 		       text="저장하지 않은 씬 편집은 새 창에 없습니다"
 		       sourceHash="ef6bd1365ad78869" />
-		<entry key="EdCommon.NotifyPlayTitle" text="플레이" sourceHash="cd105819b5a10243" />
-		<entry key="EdCommon.NotifyPlayUnsaved"
-		       text="씬에 저장하지 않은 변경이 있습니다. 툴바의 Play 로 확인하십시오."
-		       sourceHash="51edd313f7fcc502" />
 		<entry key="EdCommon.NotifyPrefabIsolated"
 		       text="프리팹 창에서 프리팹을 열었습니다"
 		       sourceHash="94881d213bcb5dd7" />
@@ -481,14 +500,10 @@
 		<entry key="EdCommon.OverlaysMenu"
 		       text="씬 뷰의 오버레이 바를 보이거나 숨기고, 처음 자리로 되돌립니다"
 		       sourceHash="b251c54e98a28136" />
-		<entry key="EdCommon.PlayPause" text="게임 실행을 일시 정지합니다" sourceHash="02b1445f308bb0f6" />
 		<entry key="EdCommon.PlayPaused" text="게임 일시 정지됨" sourceHash="74b200490f97f772" />
 		<entry key="EdCommon.PlayRunning"
 		       text="현재 게임 실행 중 — 게임 뷰가 게임 카메라를 그리고, 씬 뷰는 에디터 카메라로 둘러볼 수 있습니다"
 		       sourceHash="bd3b94366ed416db" />
-		<entry key="EdCommon.PlayStart"
-		       text="게임 플레이 모드를 시작합니다 (게임 뷰 입력 및 플레이어 컨트롤 활성화)"
-		       sourceHash="4c8a88c2c2e5d1b7" />
 		<entry key="EdCommon.PlayStartAtCamera"
 		       text="Play 를 에디터 카메라 위치에서 시작합니다 ('Player' 태그 오브젝트, 없으면 게임 카메라를 든 오브젝트를 옮깁니다)"
 		       sourceHash="281d72fc6cff6035" />
@@ -499,12 +514,6 @@
 		<entry key="EdCommon.PlayStepFrames"
 		       text="왼쪽 칸의 프레임 수만큼 진행한 뒤 일시 정지합니다"
 		       sourceHash="d74f81aeae449854" />
-		<entry key="EdCommon.PlayStepOnce"
-		       text="게임을 정확히 1프레임 전진시킵니다"
-		       sourceHash="24ff830ebbcf3252" />
-		<entry key="EdCommon.PlayStop"
-		       text="게임을 중지하고 초기 씬 상태로 복원합니다"
-		       sourceHash="0edecdc99c558bdd" />
 		<entry key="EdCommon.PlayTimeScale"
 		       text="게임 시간 배율 (gv_timeScale) — 끌어서 바꾸고, 오른쪽 클릭으로 x1.00 으로 되돌립니다"
 		       sourceHash="2efa1b3f4c4ce135" />
@@ -580,9 +589,6 @@
 		<entry key="EdCommon.SimulateRunning"
 		       text="월드만 도는 중 — 게임 모듈 업데이트 · 게임 입력 없음"
 		       sourceHash="bc307bb30086530b" />
-		<entry key="EdCommon.SimulateStart"
-		       text="시뮬레이션 모드를 시작합니다 (씬만 틱 — 게임 모듈 업데이트 · 게임 입력 없음)"
-		       sourceHash="3ecf4c78224a5d1c" />
 		<entry key="EdCommon.SurfaceSnap"
 		       text="표면 스냅: 끄는 오브젝트가 커서 아래 표면에 놓입니다."
 		       sourceHash="e88799e4d30d707e" />
@@ -636,6 +642,9 @@
 		<entry key="EdCommon.ViewportOrientationCube"
 		       text="카메라가 어느 쪽을 보는지 나타내는 방향 큐브를 보이거나 숨깁니다."
 		       sourceHash="c994648fc818bbf2" />
+		<entry key="EdCommon.ViewportShowFlags"
+		       text="그림을 디버깅할 때 렌더 기능을 켜고 끕니다. 모든 뷰에 걸리고 저장하지 않습니다."
+		       sourceHash="c7dec0f5865a8e0a" />
 		<entry key="EdFacial.BodyHasNoSkeletalMesh"
 		       text="{path} 의 루트에 스켈레탈 메시가 없습니다 — 얼굴 리그는 그 모프 타깃을 움직입니다"
 		       sourceHash="b013575d4ca64c56" />
@@ -1185,6 +1194,7 @@
 		       text="중첩 프리팹 · 하위 에셋"
 		       sourceHash="373710a7a5eede55" />
 		<entry key="EdSection.Panels" text="패널" sourceHash="880c0544e68a14e2" />
+		<entry key="EdSection.Parameters" text="파라미터" sourceHash="1c0f7e3a9a6bce79" />
 		<entry key="EdSection.PerformanceScene" text="성능과 씬" sourceHash="ca40662acda06bef" />
 		<entry key="EdSection.PinnedFavorites" text="고정 · 즐겨찾기" sourceHash="af15e3b9fa2ab8f7" />
 		<entry key="EdSection.PromptGlyphs" text="입력 안내 글리프" sourceHash="81084883101c2a1e" />
@@ -1851,10 +1861,6 @@
 		<entry key="EdVisualizer.PropertyShapesTip"
 		       text="선택한 오브젝트의 컴포넌트 프로퍼티가 선언한 모양(빛 반경 · 원뿔, 볼륨, 방향)을 표시하고 손잡이로 값을 고칩니다"
 		       sourceHash="a45aa4cdebd8d7e5" />
-		<entry key="EdVisualizer.RigTargetGizmoLabel" text="리그 대상" sourceHash="2918a4befa7e5aae" />
-		<entry key="EdVisualizer.RigTargetGizmoTip"
-		       text="리그 디버그 창에서 고른 리그 대상의 기즈모입니다. 끌기를 놓으면 대상 오프셋을 리그 에셋에 씁니다"
-		       sourceHash="b5627c83eed182af" />
 		<entry key="EdVisualizer.SelectedOnlyLabel" text="선택만" sourceHash="00a84204340a1db4" />
 		<entry key="EdVisualizer.SelectedOnlyTip"
 		       text="본 · AI 디버그 그림을 고른 오브젝트에만 그립니다. 끄면 모든 오브젝트를 그립니다"
@@ -1867,10 +1873,6 @@
 		<entry key="EdVisualizer.SkeletonTip"
 		       text="스켈레탈 유닛의 본과 소켓을 지금 포즈로 표시합니다"
 		       sourceHash="b428e64bcf1e9526" />
-		<entry key="EdVisualizer.TerrainBrushLabel" text="지형" sourceHash="6a63c902245f5e0e" />
-		<entry key="EdVisualizer.TerrainBrushTip"
-		       text="지형 도구: 지형 위를 끌어 깎거나 레이어를 칠합니다(브러시 설정 창, Ctrl+Z 는 한 번의 끌기를 되돌린다)"
-		       sourceHash="093b3b4a44734620" />
 		<entry key="EdWidget.AllProcesses" text="모든 프로세스" sourceHash="9a23fee499e1a22d" />
 		<entry key="EdWidget.Assets" text="에셋" sourceHash="2ea91b543c17d318" />
 		<entry key="EdWidget.Auto" text="자동" sourceHash="db73788b3c975f16" />
@@ -1922,7 +1924,6 @@
 		<entry key="EdWidget.Variables" text="변수" sourceHash="b28f9fa3f23f63c2" />
 		<entry key="EdWidget.Weight" text="가중치" sourceHash="517acbf1f96324f9" />
 		<entry key="EdWidget.WeightParam" text="가중치 매개변수" sourceHash="2cb6ef7dc03afbb8" />
-		<entry key="Edit" text="편집" sourceHash="64ef2a6c2dd1d3d1" />
 		<entry key="EditorAnimationGraph.AddBoneMaskTip"
 		       text="본 마스크를 더합니다. 고른 스켈레톤의 루트 본에서 시작하고, 고르지 않았으면 본 이름을 스켈레톤에 맞게 고칩니다."
 		       sourceHash="a6450522ca37e2a0" />
@@ -1945,8 +1946,10 @@
 		<entry key="EditorAnimationGraph.BoneMaskPresetTip"
 		       text=".bonemask.xml 프리셋을 놓으면 그것을 쓰고, 그 본은 여기서 읽기만 합니다. 비우면 본을 이 그래프에 바로 적습니다."
 		       sourceHash="4d925abc2807ec95" />
+		<entry key="EditorAnimationGraph.ConditionOnFinish" text="(클립이 끝나면)" sourceHash="a250c98c8ec1ca78" />
+		<entry key="EditorAnimationGraph.ConditionOp" text="비교" sourceHash="091d5607b5b331ea" />
 		<entry key="EditorAnimationGraph.ConditionOpTip"
-		       text="파라미터를 Value 와 비교하는 방식입니다. (on finish) 는 클립이 끝나면 넘어가고, Trigger 는 파라미터가 설정될 때 한 번 발동합니다."
+		       text="파라미터를 Value 와 비교하는 방식입니다. (클립이 끝나면) 은 끝까지 재생한 뒤 넘어가고, Trigger 는 파라미터가 설정될 때 한 번 발동합니다."
 		       sourceHash="c2bca1c300b070b5" />
 		<entry key="EditorAnimationGraph.ConditionParamTip"
 		       text="조건이 읽는 그래프 파라미터입니다(게임 코드가 플레이어를 통해 설정합니다)."
@@ -1957,6 +1960,7 @@
 		<entry key="EditorAnimationGraph.ContextCreateFailed"
 		       text="애니메이션 그래프 편집기 컨텍스트를 만들지 못했습니다."
 		       sourceHash="48f777eddfeeab1d" />
+		<entry key="EditorAnimationGraph.LayerAllBones" text="모든 본" sourceHash="40e189d5cd1861b3" />
 		<entry key="EditorAnimationGraph.LayerBlendTip"
 		       text="Override 는 마스크의 본을 바꾸고, Additive 는 클립의 첫 프레임과의 차이를 더합니다."
 		       sourceHash="7c33afd55493b7af" />
@@ -1966,6 +1970,7 @@
 		<entry key="EditorAnimationGraph.LayerHalfLifeTip"
 		       text="레이어가 다시 시작할 때 끊긴 포즈에서 이 반감기로 이어 갑니다. 0 이면 바로 바뀝니다."
 		       sourceHash="5f2c41647d49ff43" />
+		<entry key="EditorAnimationGraph.LayerImmediate" text="(즉시)" sourceHash="2b6539e426ceb9ab" />
 		<entry key="EditorAnimationGraph.LayerMaskTip"
 		       text="레이어가 움직이는 본입니다. (all bones) 면 스켈레톤 전체입니다."
 		       sourceHash="e0b264a31d1ede04" />
@@ -1993,12 +1998,22 @@
 		<entry key="EditorAnimationGraph.MaskSkeletonTip"
 		       text="이 마스크를 맞춰 보고 칠할 스켈레톤입니다. 그래프에 저장하지 않습니다."
 		       sourceHash="34b9b59e32d903d6" />
+		<entry key="EditorAnimationGraph.MaskSummary" text="{name}  (본 {count}개)" sourceHash="37d90e12c6223279" />
+		<entry key="EditorAnimationGraph.MaskSummaryPreset"
+		       text="{name}  (본 {count}개, 프리셋)"
+		       sourceHash="c735453289636a44" />
 		<entry key="EditorAnimationGraph.NoBoneMasksHint"
 		       text="본 마스크가 없습니다. 마스크는 레이어가 움직일 본과 그 세기를 고릅니다."
 		       sourceHash="888759dd27ba65f1" />
 		<entry key="EditorAnimationGraph.NoLayersHint"
 		       text="레이어가 없습니다. 레이어는 상태 기계 포즈 위에 클립 하나를 마스크의 본에만 얹습니다."
 		       sourceHash="d3b284b2eeded9f9" />
+		<entry key="EditorAnimationGraph.NoParameterOfTypeHint"
+		       text="{type} 파라미터가 없습니다. 파라미터 탭에서 더하세요."
+		       sourceHash="e921c5288325c1d9" />
+		<entry key="EditorAnimationGraph.NoParametersHint"
+		       text="파라미터가 없습니다. 전이 조건, 레이어 가중치, 몽타주 분기가 이 목록에서 파라미터를 고릅니다."
+		       sourceHash="ce38ac01a5e5ebcf" />
 		<entry key="EditorAnimationGraph.PaintBone" text="본만 칠하기" sourceHash="563b01fcb748dc1b" />
 		<entry key="EditorAnimationGraph.PaintBoneTip"
 		       text="이 본에만 가중치를 줍니다. 자식 본은 제 값을 지킵니다."
@@ -2007,6 +2022,16 @@
 		<entry key="EditorAnimationGraph.PaintSubtreeTip"
 		       text="이 본과 모든 자식 본에 이 가중치를 줍니다."
 		       sourceHash="81a2e4ab3dae98e7" />
+		<entry key="EditorAnimationGraph.ParameterAdd" text="{type} 추가" sourceHash="5c3e2ac1e92e8ab0" />
+		<entry key="EditorAnimationGraph.ParameterRemoveBlocked"
+		       text="{count}개 칸이 씁니다. 그 칸에서 다른 파라미터를 고른 뒤 지우세요."
+		       sourceHash="de2e2df62374feec" />
+		<entry key="EditorAnimationGraph.ParameterRemoveTip"
+		       text="이 파라미터를 지웁니다"
+		       sourceHash="efc9da39ab49b230" />
+		<entry key="EditorAnimationGraph.ParameterTriggerOff" text="꺼짐" sourceHash="1a249b1921e2bdea" />
+		<entry key="EditorAnimationGraph.ParameterUndeclared" text="{name} (선언 없음)" sourceHash="dc2879ad79881bcc" />
+		<entry key="EditorAnimationGraph.ParameterUses" text="쓰임 수" sourceHash="a48f82f001b89585" />
 		<entry key="EditorAnimationGraph.PlayTip"
 		       text="진입 상태부터 0.75초마다 다음 상태로 넘어가며 그래프를 미리 봅니다. 전이 순서를 확인할 때 씁니다."
 		       sourceHash="38f8576556cd8583" />
@@ -2057,6 +2082,9 @@
 		       sourceHash="ab5b86f7fb02c91b" />
 		<entry key="EditorAnimationGraph.StateSetEntry" text="진입 상태로 정하기" sourceHash="8a49c4e5dc2ac3f8" />
 		<entry key="EditorAnimationGraph.StopTip" text="미리보기를 멈춥니다." sourceHash="801130dfee959864" />
+		<entry key="EditorAnimationGraph.TransitionBlendDefault"
+		       text="(플레이어 기본값)"
+		       sourceHash="b1867a16036347b2" />
 		<entry key="EditorAnimationGraph.TransitionBlendTip"
 		       text="크로스페이드 시간(초)입니다. 0보다 작으면 플레이어 기본값을 씁니다."
 		       sourceHash="7ff3919e533f53ff" />
@@ -3490,12 +3518,28 @@
 		<entry key="EditorRenderTarget.NoFilterMatch"
 		       text="필터에 맞는 타깃이 없습니다."
 		       sourceHash="9e2c0d0a433d3479" />
+		<entry key="EditorRenderTarget.NoPassOutput"
+		       text="이 패스의 출력이 아직 없습니다. 주 시점이 이 패스를 그리면 나타납니다."
+		       sourceHash="338350ffc5f411cb" />
 		<entry key="EditorRenderTarget.NoTargets"
 		       text="렌더러가 아직 타깃을 공개하지 않았습니다."
 		       sourceHash="0b609a4870e33f6b" />
+		<entry key="EditorRenderTarget.PassLabel" text="패스" sourceHash="2e422519ed38f7d8" />
+		<entry key="EditorRenderTarget.PassOutputsTip"
+		       text="한 패스의 출력을 모두 나눠 보입니다. 기본은 G버퍼입니다."
+		       sourceHash="3f73fec4768d1769" />
+		<entry key="EditorRenderTarget.PassTip"
+		       text="이 패스가 끝난 직후의 출력을 복사합니다. 주 시점에서 한 번에 한 패스만 복사합니다."
+		       sourceHash="b360766f66f27ac8" />
 		<entry key="EditorRenderTarget.PickTargetHint"
 		       text="왼쪽에서 렌더 타깃을 고릅니다."
 		       sourceHash="f1ed71875e751d75" />
+		<entry key="EditorRenderTarget.PixelProbeMainViewOnly"
+		       text="픽셀 값은 주 시점에서만 읽습니다. 여기서 읽으려면 게임 뷰를 가리세요."
+		       sourceHash="759d1dd9f9d2f7ab" />
+		<entry key="EditorRenderTarget.PixelProbeTip"
+		       text="커서 아래 픽셀의 값을 보입니다. 렌더 타깃 창에서 고른 패스의 출력을 읽으며, 기본은 G버퍼입니다."
+		       sourceHash="029561c02dcb68de" />
 		<entry key="EditorRenderTarget.Producers" text="쓰는 패스: {passes}" sourceHash="3e9a645599b25e8c" />
 		<entry key="EditorRenderTarget.ReadingTarget" text="타깃을 읽는 중..." sourceHash="fd8a32343bfe23ad" />
 		<entry key="EditorRenderTarget.RefreshTip"
@@ -3563,6 +3607,10 @@
 		<entry key="EditorScene.DebugDrawCategories"
 		       text="DebugDrawQueueSubsystem 카테고리를 켜고 끕니다"
 		       sourceHash="25181ca556c7cd00" />
+		<entry key="EditorScene.DebugDrawOcclude" text="가림" sourceHash="9295ec645abddffc" />
+		<entry key="EditorScene.DebugDrawOccludeTip"
+		       text="이 분류의 도형 가운데 장면에 가려진 부분을 숨깁니다. 주 시점에서 gv_occlusionCulling 이 켜져 있을 때 듣습니다."
+		       sourceHash="3e7a1ba22a462c4f" />
 		<entry key="EditorScene.EditNestedPrefab"
 		       text="이 중첩 프리팹을 격리 모드로 엽니다"
 		       sourceHash="c1687ee0b59f4eca" />
@@ -3932,6 +3980,9 @@
 		<entry key="EditorSettings.PressKeyCombo"
 		       text="키 조합을 누르세요 (Esc 취소, Backspace 지우기)"
 		       sourceHash="4b8174992656914e" />
+		<entry key="EditorSettings.ReplaceNeedsShortcut"
+		       text="이 동작에는 맞바꿀 단축키가 없습니다. 상대 단축키를 먼저 바꾸세요"
+		       sourceHash="7a72838471b4fa16" />
 		<entry key="EditorSettings.ReplaceShortcut"
 		       text="이 조합을 고른 명령에 주고 다른 명령에서는 지웁니다"
 		       sourceHash="85fe1831acae8734" />
@@ -4432,7 +4483,67 @@
 		<entry key="EditorVolumetricFog.ViewNormal" text="보통" sourceHash="9ff3121d30f88d52" />
 		<entry key="EditorVolumetricFog.ViewScattering" text="산란 단면" sourceHash="0ea9db71da57c2c9" />
 		<entry key="EditorVolumetricFog.ViewTransmittance" text="투과율 단면" sourceHash="992ce72c0ba6db52" />
+		<entry key="Edits a data file as a table of rows and columns"
+		       text="데이터 파일을 행과 열의 표로 편집합니다"
+		       sourceHash="12a75ca00a14b60e" />
+		<entry key="Edits a prefab on its own without placing it in the scene"
+		       text="프리팹을 씬에 놓지 않고 따로 편집합니다"
+		       sourceHash="e7c7a6b9d9fe983b" />
+		<entry key="Edits animation states, transitions and blend trees on a node canvas"
+		       text="애니메이션 상태 · 전이 · 블렌드 트리를 노드 캔버스에서 편집합니다"
+		       sourceHash="0ce875ba13f51375" />
+		<entry key="Edits cutscene tracks and keys on a timeline"
+		       text="컷씬의 트랙과 키를 타임라인에서 편집합니다"
+		       sourceHash="a3fc597dd272ee5c" />
+		<entry key="Edits dialogue lines, choices and branches on a node canvas"
+		       text="대사 · 선택지 · 분기를 노드 캔버스에서 편집합니다"
+		       sourceHash="b423a4cfa5655132" />
+		<entry key="Edits facial expressions and the controls that drive them"
+		       text="얼굴 표정과 그것을 움직이는 컨트롤을 편집합니다"
+		       sourceHash="774c88fba4d2e46a" />
+		<entry key="Edits input actions and the keys, buttons and gestures bound to them"
+		       text="입력 액션과 거기에 건 키 · 버튼 · 제스처를 편집합니다"
+		       sourceHash="e04715ede6b9ce10" />
+		<entry key="Edits ragdoll bodies and joints and simulates them"
+		       text="래그돌의 바디와 조인트를 편집하고 시뮬레이션합니다"
+		       sourceHash="2d1f4ed1a5fd7ee9" />
+		<entry key="Edits the components and properties of the selection"
+		       text="선택한 것의 컴포넌트와 속성을 편집합니다"
+		       sourceHash="6170c65050e80d89" />
+		<entry key="Edits the elements of a lens flare and previews them"
+		       text="렌즈 플레어의 요소를 편집하고 미리 봅니다"
+		       sourceHash="444d12c30b10ec1c" />
+		<entry key="Edits the emitters of an effect and plays it"
+		       text="이펙트의 이미터를 편집하고 재생합니다"
+		       sourceHash="11e9cc39f3768f30" />
+		<entry key="Edits the entries of a data catalog as a list and a property grid"
+		       text="데이터 카탈로그의 항목을 목록과 속성 표로 편집합니다"
+		       sourceHash="e3e3ed319dd00ef0" />
+		<entry key="Edits the frames and timing of a sprite animation"
+		       text="스프라이트 애니메이션의 프레임과 시간을 편집합니다"
+		       sourceHash="d2dad97a513be36b" />
+		<entry key="Edits the name of this object in the hierarchy"
+		       text="계층 창에서 이 오브젝트의 이름을 고칩니다"
+		       sourceHash="43f8bc66a0d07119" />
+		<entry key="Edits the options a player changes in the game (video, audio, input)"
+		       text="플레이어가 게임에서 바꾸는 옵션(화면 · 소리 · 입력)을 편집합니다"
+		       sourceHash="1b04b345230707f6" />
+		<entry key="Edits the parameters of a material and previews them"
+		       text="머티리얼의 파라미터를 편집하고 미리 봅니다"
+		       sourceHash="7de700135b4ab3d8" />
+		<entry key="Edits the tiles of a tile set, their collision and auto tiling rules"
+		       text="타일셋의 타일과 충돌 · 자동 타일 규칙을 편집합니다"
+		       sourceHash="3f693645112d2562" />
+		<entry key="Edits vibration curves and plays them on the controller"
+		       text="진동 곡선을 편집하고 컨트롤러로 재생합니다"
+		       sourceHash="9d0ee1564b09d7ba" />
+		<entry key="Edits which collision channels block, overlap or ignore each other"
+		       text="충돌 채널끼리 막을지 · 겹칠지 · 무시할지 편집합니다"
+		       sourceHash="dab04873d5982cd5" />
 		<entry key="Eject / Possess" text="빠져나오기 / 조종" sourceHash="92cdc8eb70f1077f" />
+		<entry key="Ends play mode and restores the scene to its state before Play"
+		       text="플레이를 끝내고 씬을 플레이 전 상태로 되돌립니다"
+		       sourceHash="9fd5774a6defd34e" />
 		<entry key="Enum.BoneMaskWeightSource.Bone"
 		       text="이 본 하나에만 적었습니다."
 		       sourceHash="0e3dbd43e9c2e8ee" />
@@ -4447,6 +4558,269 @@
 		       sourceHash="c14e89fb8672d1f2" />
 		<entry key="Enum.EditorGameViewAspect.Free" text="자유 비율" sourceHash="466f5911f9c6d99d" />
 		<entry key="Enum.EditorGameViewAspect.Ratio16x9" text="16:9" sourceHash="fba110f0ee459f4f" />
+		<entry key="Enum.EditorInputAction.ConsoleCopySelection"
+		       text="선택한 로그 줄 복사"
+		       sourceHash="27aed32bb04ff874" />
+		<entry key="Enum.EditorInputAction.ConsoleCopySelection.Tooltip"
+		       text="선택한 로그 줄을 클립보드에 복사합니다"
+		       sourceHash="aadc3e323ad60dbf" />
+		<entry key="Enum.EditorInputAction.ContentBrowserNavigateBack" text="이전 폴더" sourceHash="f96bffc451e11cfc" />
+		<entry key="Enum.EditorInputAction.ContentBrowserNavigateBack.Tooltip"
+		       text="앞서 보던 폴더로 돌아갑니다"
+		       sourceHash="b4c10c63c8537cf0" />
+		<entry key="Enum.EditorInputAction.ContentBrowserNavigateForward"
+		       text="다음 폴더"
+		       sourceHash="f69ab9bdc4d05f1c" />
+		<entry key="Enum.EditorInputAction.ContentBrowserNavigateForward.Tooltip"
+		       text="이 폴더 다음에 보던 폴더로 갑니다"
+		       sourceHash="5ca4fcd8baed2199" />
+		<entry key="Enum.EditorInputAction.HierarchySelectAll" text="모두 선택" sourceHash="baace8219b5f4612" />
+		<entry key="Enum.EditorInputAction.HierarchySelectAll.Tooltip"
+		       text="계층 창에 보이는 오브젝트를 모두 선택합니다"
+		       sourceHash="e1fcdac995c30ff4" />
+		<entry key="Enum.EditorInputAction.HierarchySelectNext" text="다음 줄 선택" sourceHash="76611086d3500aae" />
+		<entry key="Enum.EditorInputAction.HierarchySelectNext.Tooltip"
+		       text="계층 창에서 아래쪽 오브젝트를 선택합니다"
+		       sourceHash="56ba5173dc2eb634" />
+		<entry key="Enum.EditorInputAction.HierarchySelectPrevious" text="이전 줄 선택" sourceHash="7c5889bf2e95d0a2" />
+		<entry key="Enum.EditorInputAction.HierarchySelectPrevious.Tooltip"
+		       text="계층 창에서 위쪽 오브젝트를 선택합니다"
+		       sourceHash="ceabb861235c2ef8" />
+		<entry key="Enum.EditorInputAction.PropertyCopyValue" text="속성 값 복사" sourceHash="5aa871f444f4d3dc" />
+		<entry key="Enum.EditorInputAction.PropertyCopyValue.Tooltip"
+		       text="마우스 아래 속성의 값을 복사합니다"
+		       sourceHash="366bea77b0e5c82f" />
+		<entry key="Enum.EditorInputAction.PropertyPasteValue" text="속성 값 붙여넣기" sourceHash="6870f56589eb2ad0" />
+		<entry key="Enum.EditorInputAction.PropertyPasteValue.Tooltip"
+		       text="복사한 값을 마우스 아래 속성에 붙여 넣습니다"
+		       sourceHash="2f69b1b3eec4d523" />
+		<entry key="Enum.EditorInputAction.TileMapBrush" text="브러시 도구" sourceHash="987420f243c7cedb" />
+		<entry key="Enum.EditorInputAction.TileMapBrush.Tooltip"
+		       text="타일을 한 칸씩 칠합니다"
+		       sourceHash="5216568a9aefbddc" />
+		<entry key="Enum.EditorInputAction.TileMapFill" text="채우기 도구" sourceHash="b7617a6b4080f6a2" />
+		<entry key="Enum.EditorInputAction.TileMapFill.Tooltip"
+		       text="이어진 영역을 타일로 채웁니다"
+		       sourceHash="e87e163aaec40b9f" />
+		<entry key="Enum.EditorInputAction.TileMapLine" text="선 도구" sourceHash="63e3cdd9e8874da7" />
+		<entry key="Enum.EditorInputAction.TileMapLine.Tooltip"
+		       text="타일을 직선으로 칠합니다"
+		       sourceHash="02874141e944dcf9" />
+		<entry key="Enum.EditorInputAction.TileMapPicker" text="스포이트 도구" sourceHash="616c7dc20f0517cf" />
+		<entry key="Enum.EditorInputAction.TileMapPicker.Tooltip"
+		       text="마우스 아래의 타일을 고릅니다"
+		       sourceHash="1d0c5ea3f90df14c" />
+		<entry key="Enum.EditorInputAction.TileMapRect" text="사각형 도구" sourceHash="2abe4fe3adda06c4" />
+		<entry key="Enum.EditorInputAction.TileMapRect.Tooltip"
+		       text="끌어서 정한 사각형을 타일로 채웁니다"
+		       sourceHash="6a5e6e737eea7136" />
+		<entry key="Enum.EditorInputAction.ViewFrameHovered"
+		       text="마우스 아래 뷰 맞추기"
+		       sourceHash="51fe23470e3d6746" />
+		<entry key="Enum.EditorInputAction.ViewFrameHovered.Tooltip"
+		       text="마우스 아래의 커브나 미리보기 뷰를 내용에 맞춥니다"
+		       sourceHash="c8f217e82381bf7d" />
+		<entry key="Enum.EditorInputAction.ViewportBookmark1"
+		       text="카메라 책갈피 1 로 가기"
+		       sourceHash="8f1c1c3b1cc98076" />
+		<entry key="Enum.EditorInputAction.ViewportBookmark1.Tooltip"
+		       text="카메라를 책갈피 1 로 옮깁니다"
+		       sourceHash="8af47921c0464581" />
+		<entry key="Enum.EditorInputAction.ViewportBookmark2"
+		       text="카메라 책갈피 2 로 가기"
+		       sourceHash="8f1c1b3b1cc97ec3" />
+		<entry key="Enum.EditorInputAction.ViewportBookmark2.Tooltip"
+		       text="카메라를 책갈피 2 로 옮깁니다"
+		       sourceHash="8af47621c0464068" />
+		<entry key="Enum.EditorInputAction.ViewportBookmark3"
+		       text="카메라 책갈피 3 로 가기"
+		       sourceHash="8f1c1a3b1cc97d10" />
+		<entry key="Enum.EditorInputAction.ViewportBookmark3.Tooltip"
+		       text="카메라를 책갈피 3 로 옮깁니다"
+		       sourceHash="8af47721c046421b" />
+		<entry key="Enum.EditorInputAction.ViewportBookmark4"
+		       text="카메라 책갈피 4 로 가기"
+		       sourceHash="8f1c213b1cc988f5" />
+		<entry key="Enum.EditorInputAction.ViewportBookmark4.Tooltip"
+		       text="카메라를 책갈피 4 로 옮깁니다"
+		       sourceHash="8af47c21c0464a9a" />
+		<entry key="Enum.EditorInputAction.ViewportBookmark5"
+		       text="카메라 책갈피 5 로 가기"
+		       sourceHash="8f1c203b1cc98742" />
+		<entry key="Enum.EditorInputAction.ViewportBookmark5.Tooltip"
+		       text="카메라를 책갈피 5 로 옮깁니다"
+		       sourceHash="8af47d21c0464c4d" />
+		<entry key="Enum.EditorInputAction.ViewportBookmark6"
+		       text="카메라 책갈피 6 로 가기"
+		       sourceHash="8f1c1f3b1cc9858f" />
+		<entry key="Enum.EditorInputAction.ViewportBookmark6.Tooltip"
+		       text="카메라를 책갈피 6 로 옮깁니다"
+		       sourceHash="8af47a21c0464734" />
+		<entry key="Enum.EditorInputAction.ViewportBookmark7"
+		       text="카메라 책갈피 7 로 가기"
+		       sourceHash="8f1c1e3b1cc983dc" />
+		<entry key="Enum.EditorInputAction.ViewportBookmark7.Tooltip"
+		       text="카메라를 책갈피 7 로 옮깁니다"
+		       sourceHash="8af47b21c04648e7" />
+		<entry key="Enum.EditorInputAction.ViewportBookmark8"
+		       text="카메라 책갈피 8 로 가기"
+		       sourceHash="8f1c253b1cc98fc1" />
+		<entry key="Enum.EditorInputAction.ViewportBookmark8.Tooltip"
+		       text="카메라를 책갈피 8 로 옮깁니다"
+		       sourceHash="8af47021c0463636" />
+		<entry key="Enum.EditorInputAction.ViewportBookmark9"
+		       text="카메라 책갈피 9 로 가기"
+		       sourceHash="8f1c243b1cc98e0e" />
+		<entry key="Enum.EditorInputAction.ViewportBookmark9.Tooltip"
+		       text="카메라를 책갈피 9 로 옮깁니다"
+		       sourceHash="8af47121c04637e9" />
+		<entry key="Enum.EditorInputAction.ViewportFlyBack" text="뒤로 날기" sourceHash="0171e2826e3751b5" />
+		<entry key="Enum.EditorInputAction.ViewportFlyBack.Tooltip"
+		       text="카메라를 뒤로 옮깁니다"
+		       sourceHash="56edd09e6d1d4871" />
+		<entry key="Enum.EditorInputAction.ViewportFlyDown" text="아래로 날기" sourceHash="4fa3437577aa494e" />
+		<entry key="Enum.EditorInputAction.ViewportFlyDown.Tooltip"
+		       text="카메라를 아래로 옮깁니다"
+		       sourceHash="62748f41da889ee4" />
+		<entry key="Enum.EditorInputAction.ViewportFlyForward" text="앞으로 날기" sourceHash="7d4d8fc66b88000b" />
+		<entry key="Enum.EditorInputAction.ViewportFlyForward.Tooltip"
+		       text="카메라를 앞으로 옮깁니다"
+		       sourceHash="60bf09ad4a034b25" />
+		<entry key="Enum.EditorInputAction.ViewportFlyLeft" text="왼쪽으로 날기" sourceHash="1de6e5b80df2dc03" />
+		<entry key="Enum.EditorInputAction.ViewportFlyLeft.Tooltip"
+		       text="카메라를 왼쪽으로 옮깁니다"
+		       sourceHash="b2dcc73c0c075fdf" />
+		<entry key="Enum.EditorInputAction.ViewportFlyRight" text="오른쪽으로 날기" sourceHash="f8f5674489c3ce8c" />
+		<entry key="Enum.EditorInputAction.ViewportFlyRight.Tooltip"
+		       text="카메라를 오른쪽으로 옮깁니다"
+		       sourceHash="beca4e1727938210" />
+		<entry key="Enum.EditorInputAction.ViewportFlyUp" text="위로 날기" sourceHash="f522490eea0a7d7b" />
+		<entry key="Enum.EditorInputAction.ViewportFlyUp.Tooltip"
+		       text="카메라를 위로 옮깁니다"
+		       sourceHash="1286989d425dc965" />
+		<entry key="Enum.EditorInputAction.ViewportFrameSelected" text="선택 맞추기" sourceHash="45b256c7360e343b" />
+		<entry key="Enum.EditorInputAction.ViewportFrameSelected.Tooltip"
+		       text="선택한 것이 뷰를 채우도록 카메라를 옮깁니다"
+		       sourceHash="a894f31732187dca" />
+		<entry key="Enum.EditorInputAction.ViewportGizmoCycle" text="다음 변환 도구" sourceHash="640d6fd8f5c86e76" />
+		<entry key="Enum.EditorInputAction.ViewportGizmoCycle.Tooltip"
+		       text="기즈모를 이동 · 회전 · 크기 차례로 바꿉니다"
+		       sourceHash="1105d949719bedd1" />
+		<entry key="Enum.EditorInputAction.ViewportGizmoRotate" text="회전 도구" sourceHash="dacc6a9cdddb06b8" />
+		<entry key="Enum.EditorInputAction.ViewportGizmoRotate.Tooltip"
+		       text="기즈모를 회전으로 바꿉니다"
+		       sourceHash="4f562f6292875422" />
+		<entry key="Enum.EditorInputAction.ViewportGizmoScale" text="크기 도구" sourceHash="270a05f54a402d6d" />
+		<entry key="Enum.EditorInputAction.ViewportGizmoScale.Tooltip"
+		       text="기즈모를 크기 조절로 바꿉니다"
+		       sourceHash="8fa9ba800f267791" />
+		<entry key="Enum.EditorInputAction.ViewportGizmoTranslate" text="이동 도구" sourceHash="dd7655e122b164e6" />
+		<entry key="Enum.EditorInputAction.ViewportGizmoTranslate.Tooltip"
+		       text="기즈모를 이동으로 바꿉니다"
+		       sourceHash="b54bf8ea102e4cb4" />
+		<entry key="Enum.EditorInputAction.ViewportPlacementRotate"
+		       text="끌고 있는 에셋 회전"
+		       sourceHash="48ebdd0daa6a7694" />
+		<entry key="Enum.EditorInputAction.ViewportPlacementRotate.Tooltip"
+		       text="씬 뷰로 끌고 있는 에셋을 한 단계 돌립니다"
+		       sourceHash="938575c51f4090f3" />
+		<entry key="Enum.EditorInputAction.ViewportPlacementRotateBack"
+		       text="끌고 있는 에셋 반대로 회전"
+		       sourceHash="445f4b2acdb05f97" />
+		<entry key="Enum.EditorInputAction.ViewportPlacementRotateBack.Tooltip"
+		       text="씬 뷰로 끌고 있는 에셋을 반대쪽으로 한 단계 돌립니다"
+		       sourceHash="a9ceae4e4821fb55" />
+		<entry key="Enum.EditorInputAction.ViewportRulerHold" text="자(누르고 있기)" sourceHash="d63b7cfc2712d671" />
+		<entry key="Enum.EditorInputAction.ViewportRulerHold.Tooltip"
+		       text="누르고 있는 동안 끈 거리를 잽니다"
+		       sourceHash="5ccca4adb45852dc" />
+		<entry key="Enum.EditorInputAction.ViewportSetBookmark1"
+		       text="카메라 책갈피 1 저장"
+		       sourceHash="d995443a26b57f41" />
+		<entry key="Enum.EditorInputAction.ViewportSetBookmark1.Tooltip"
+		       text="지금 카메라 자리를 책갈피 1 로 저장합니다"
+		       sourceHash="dff22a1da8e68fb6" />
+		<entry key="Enum.EditorInputAction.ViewportSetBookmark2"
+		       text="카메라 책갈피 2 저장"
+		       sourceHash="d995413a26b57a28" />
+		<entry key="Enum.EditorInputAction.ViewportSetBookmark2.Tooltip"
+		       text="지금 카메라 자리를 책갈피 2 로 저장합니다"
+		       sourceHash="dff2291da8e68e03" />
+		<entry key="Enum.EditorInputAction.ViewportSetBookmark3"
+		       text="카메라 책갈피 3 저장"
+		       sourceHash="d995423a26b57bdb" />
+		<entry key="Enum.EditorInputAction.ViewportSetBookmark3.Tooltip"
+		       text="지금 카메라 자리를 책갈피 3 로 저장합니다"
+		       sourceHash="dff2281da8e68c50" />
+		<entry key="Enum.EditorInputAction.ViewportSetBookmark4"
+		       text="카메라 책갈피 4 저장"
+		       sourceHash="d995473a26b5845a" />
+		<entry key="Enum.EditorInputAction.ViewportSetBookmark4.Tooltip"
+		       text="지금 카메라 자리를 책갈피 4 로 저장합니다"
+		       sourceHash="dff22f1da8e69835" />
+		<entry key="Enum.EditorInputAction.ViewportSetBookmark5"
+		       text="카메라 책갈피 5 저장"
+		       sourceHash="d995483a26b5860d" />
+		<entry key="Enum.EditorInputAction.ViewportSetBookmark5.Tooltip"
+		       text="지금 카메라 자리를 책갈피 5 로 저장합니다"
+		       sourceHash="dff22e1da8e69682" />
+		<entry key="Enum.EditorInputAction.ViewportSetBookmark6"
+		       text="카메라 책갈피 6 저장"
+		       sourceHash="d995453a26b580f4" />
+		<entry key="Enum.EditorInputAction.ViewportSetBookmark6.Tooltip"
+		       text="지금 카메라 자리를 책갈피 6 로 저장합니다"
+		       sourceHash="dff22d1da8e694cf" />
+		<entry key="Enum.EditorInputAction.ViewportSetBookmark7"
+		       text="카메라 책갈피 7 저장"
+		       sourceHash="d995463a26b582a7" />
+		<entry key="Enum.EditorInputAction.ViewportSetBookmark7.Tooltip"
+		       text="지금 카메라 자리를 책갈피 7 로 저장합니다"
+		       sourceHash="dff22c1da8e6931c" />
+		<entry key="Enum.EditorInputAction.ViewportSetBookmark8"
+		       text="카메라 책갈피 8 저장"
+		       sourceHash="d9953b3a26b56ff6" />
+		<entry key="Enum.EditorInputAction.ViewportSetBookmark8.Tooltip"
+		       text="지금 카메라 자리를 책갈피 8 로 저장합니다"
+		       sourceHash="dff2331da8e69f01" />
+		<entry key="Enum.EditorInputAction.ViewportSetBookmark9"
+		       text="카메라 책갈피 9 저장"
+		       sourceHash="d9953c3a26b571a9" />
+		<entry key="Enum.EditorInputAction.ViewportSetBookmark9.Tooltip"
+		       text="지금 카메라 자리를 책갈피 9 로 저장합니다"
+		       sourceHash="dff2321da8e69d4e" />
+		<entry key="Enum.EditorInputAction.ViewportToggleMaximize" text="뷰 최대화" sourceHash="a778f90a9509aa00" />
+		<entry key="Enum.EditorInputAction.ViewportToggleMaximize.Tooltip"
+		       text="뷰로 창을 채우거나 배치를 되돌립니다"
+		       sourceHash="d0141e7f3be008bd" />
+		<entry key="Enum.EditorInputAction.ViewportToggleOrthographic" text="원근 / 직교" sourceHash="2fb8427c3b74ba1e" />
+		<entry key="Enum.EditorInputAction.ViewportToggleOrthographic.Tooltip"
+		       text="뷰를 원근과 직교 사이에서 바꿉니다"
+		       sourceHash="7d983417ab0e882e" />
+		<entry key="Enum.EditorInputAction.ViewportViewFront" text="앞쪽 뷰" sourceHash="76bb7339bd50cbc9" />
+		<entry key="Enum.EditorInputAction.ViewportViewFront.Tooltip"
+		       text="씬을 앞에서 봅니다"
+		       sourceHash="442a9b3c927ff5a1" />
+		<entry key="Enum.EditorInputAction.ViewportViewRight" text="오른쪽 뷰" sourceHash="5050878b2bdfe4ea" />
+		<entry key="Enum.EditorInputAction.ViewportViewRight.Tooltip"
+		       text="씬을 오른쪽에서 봅니다"
+		       sourceHash="4ceb1dd34ff80fac" />
+		<entry key="Enum.EditorInputAction.ViewportViewTop" text="위쪽 뷰" sourceHash="dbb54788ac40fd6d" />
+		<entry key="Enum.EditorInputAction.ViewportViewTop.Tooltip"
+		       text="씬을 위에서 봅니다"
+		       sourceHash="54096a9ce506cd6c" />
+		<entry key="Enum.EditorKeyScopeType.Global" text="모든 창" sourceHash="918a1b4dcb9b7467" />
+		<entry key="Enum.EditorKeyScopeType.Mode" text="씬 뷰 모드" sourceHash="86c57895cc840aff" />
+		<entry key="Enum.EditorKeyScopeType.Panel" text="창" sourceHash="5c49cfa8045bc89d" />
+		<entry key="Enum.EditorKeyScopeType.ViewportFlight"
+		       text="씬 뷰(오른쪽 단추를 누른 동안)"
+		       sourceHash="a80fd4cd4aed0b4f" />
+		<entry key="Enum.EditorMenuType.Build" text="빌드" sourceHash="3fe3ff490adaaa63" />
+		<entry key="Enum.EditorMenuType.Edit" text="편집" sourceHash="64ef2a6c2dd1d3d1" />
+		<entry key="Enum.EditorMenuType.File" text="파일" sourceHash="d1f81284eeb7b503" />
+		<entry key="Enum.EditorMenuType.Help" text="도움말" sourceHash="352719d86112de9a" />
+		<entry key="Enum.EditorMenuType.Play" text="플레이" sourceHash="cd105819b5a10243" />
+		<entry key="Enum.EditorMenuType.ViewportAlign" text="정렬" sourceHash="1245e2cb9f20197e" />
+		<entry key="Enum.EditorMenuType.Window" text="창" sourceHash="5c49cfa8045bc89d" />
 		<entry key="Enum.EditorNetMode.DedicatedServer" text="전용 서버" sourceHash="38824ee8fe1f00e1" />
 		<entry key="Enum.EditorNetMode.ListenHost" text="리슨 호스트" sourceHash="45aa92f0c4a42f5c" />
 		<entry key="Enum.EditorNetMode.Standalone" text="단독" sourceHash="31bf1464d6e1e996" />
@@ -4471,6 +4845,18 @@
 		<entry key="Enum.EditorNetProfilerChannel.SentPacketsPerSecond"
 		       text="보낸 패킷 / 초"
 		       sourceHash="45f4f36629fc1b23" />
+		<entry key="Enum.EditorPanelCategory.Animation" text="애니메이션" sourceHash="a602e3fd3f2d98fd" />
+		<entry key="Enum.EditorPanelCategory.Audio" text="오디오와 진동" sourceHash="9c0aab0020492a24" />
+		<entry key="Enum.EditorPanelCategory.Config" text="설정" sourceHash="9d8b8aa2b404c2c8" />
+		<entry key="Enum.EditorPanelCategory.Data" text="데이터" sourceHash="ac8256732f2ee1e5" />
+		<entry key="Enum.EditorPanelCategory.Diagnostics" text="진단" sourceHash="56df31a121d65bd7" />
+		<entry key="Enum.EditorPanelCategory.Gameplay" text="게임플레이" sourceHash="28235c3f4dd70e95" />
+		<entry key="Enum.EditorPanelCategory.Level" text="레벨" sourceHash="aa8aa81ad6f055fd" />
+		<entry key="Enum.EditorPanelCategory.Online" text="온라인" sourceHash="eadeb3a807d7478a" />
+		<entry key="Enum.EditorPanelCategory.Physics" text="물리" sourceHash="15c8b14c4891b962" />
+		<entry key="Enum.EditorPanelCategory.Rendering" text="렌더링" sourceHash="16c7c91074561213" />
+		<entry key="Enum.EditorPanelCategory.Session" text="세션" sourceHash="62278f512692e037" />
+		<entry key="Enum.EditorPanelCategory.SpriteUI" text="2D 와 UI" sourceHash="d8eafabe2fff59a0" />
 		<entry key="Enum.EditorPlacementSurface.Bounds" text="오브젝트 경계" sourceHash="2cf45a3c9a4e70cf" />
 		<entry key="Enum.EditorPlacementSurface.Collider" text="콜라이더" sourceHash="cbdc08e3bb09833d" />
 		<entry key="Enum.EditorPlacementSurface.GroundPlane" text="바닥 평면" sourceHash="7cf7cd34cc6f3a4c" />
@@ -4515,6 +4901,38 @@
 		<entry key="Enum.StreamingCellPreviewState.Load" text="불러오기" sourceHash="4f20edb48a6287c9" />
 		<entry key="Enum.StreamingCellPreviewState.NoCamera" text="-" sourceHash="af63a04c86018698" />
 		<entry key="Enum.StreamingCellPreviewState.Unload" text="내리기" sourceHash="5d3714bc882df1b2" />
+		<entry key="Enum.TerrainBrushMode.CutHole" text="구멍 내기" sourceHash="4963646c235b2007" />
+		<entry key="Enum.TerrainBrushMode.CutHole.Tooltip"
+		       text="동굴이나 터널을 위해 지형에 구멍을 냅니다"
+		       sourceHash="426c8aa055a4ec9f" />
+		<entry key="Enum.TerrainBrushMode.EraseLayer" text="레이어 지우기" sourceHash="49e12b4f41c7b1c0" />
+		<entry key="Enum.TerrainBrushMode.EraseLayer.Tooltip"
+		       text="고른 표면 레이어와 그 레이어를 따르는 풀을 지웁니다"
+		       sourceHash="c488caba4a7f8344" />
+		<entry key="Enum.TerrainBrushMode.FillHole" text="구멍 메우기" sourceHash="cf4d938f32dd7c22" />
+		<entry key="Enum.TerrainBrushMode.FillHole.Tooltip"
+		       text="붓 아래의 구멍을 메웁니다"
+		       sourceHash="efa4ca3d3d37fecd" />
+		<entry key="Enum.TerrainBrushMode.Flatten" text="평평하게" sourceHash="975087a831353889" />
+		<entry key="Enum.TerrainBrushMode.Flatten.Tooltip"
+		       text="끌기를 시작한 자리의 높이로 지형을 맞춥니다"
+		       sourceHash="b4f7193ef2926bd7" />
+		<entry key="Enum.TerrainBrushMode.Lower" text="내리기" sourceHash="51b1e8c76ae9fd3a" />
+		<entry key="Enum.TerrainBrushMode.Lower.Tooltip"
+		       text="붓 아래의 지형을 내립니다"
+		       sourceHash="4d8afe03aad0fc84" />
+		<entry key="Enum.TerrainBrushMode.PaintLayer" text="레이어 칠하기" sourceHash="1f2b5f6376710272" />
+		<entry key="Enum.TerrainBrushMode.PaintLayer.Tooltip"
+		       text="고른 표면 레이어를 칠하고 그 레이어를 따르는 풀을 심습니다"
+		       sourceHash="1b48c9654fbc1104" />
+		<entry key="Enum.TerrainBrushMode.Raise" text="올리기" sourceHash="2b8f367832d6a903" />
+		<entry key="Enum.TerrainBrushMode.Raise.Tooltip"
+		       text="붓 아래의 지형을 올립니다"
+		       sourceHash="fc0117ff6f021fe7" />
+		<entry key="Enum.TerrainBrushMode.Smooth" text="부드럽게" sourceHash="579c69f419b6caef" />
+		<entry key="Enum.TerrainBrushMode.Smooth.Tooltip"
+		       text="붓 아래의 울퉁불퉁한 곳을 고르게 합니다"
+		       sourceHash="1466d4cabe10e3aa" />
 		<entry key="Enum.UIPreviewAnchorPreset.BottomCenter" text="아래 가운데" sourceHash="9b4cbeab5759a593" />
 		<entry key="Enum.UIPreviewAnchorPreset.BottomLeft" text="왼쪽 아래" sourceHash="19b1de33204dbe6b" />
 		<entry key="Enum.UIPreviewAnchorPreset.BottomRight" text="오른쪽 아래" sourceHash="8c2558591090d874" />
@@ -4527,42 +4945,27 @@
 		<entry key="Enum.UIPreviewAnchorPreset.TopCenter" text="위 가운데" sourceHash="4646f311d175921d" />
 		<entry key="Enum.UIPreviewAnchorPreset.TopLeft" text="왼쪽 위" sourceHash="a2f53b413b3b8cf5" />
 		<entry key="Enum.UIPreviewAnchorPreset.TopRight" text="오른쪽 위" sourceHash="7067cb1466b6784e" />
-		<entry key="Evenly space selected objects on X"
-		       text="선택한 오브젝트를 X 로 고르게 띄웁니다"
-		       sourceHash="0cd9d9c0bec20cf6" />
-		<entry key="Evenly space selected objects on Y"
-		       text="선택한 오브젝트를 Y 로 고르게 띄웁니다"
-		       sourceHash="0cd9dac0bec20ea9" />
-		<entry key="Evenly space selected objects on Z"
-		       text="선택한 오브젝트를 Z 로 고르게 띄웁니다"
-		       sourceHash="0cd9d7c0bec20990" />
 		<entry key="Exit" text="종료" sourceHash="122c4e6c8ff0ed45" />
 		<entry key="Exits the editor" text="에디터를 종료합니다" sourceHash="fa3d3d28d6d6acaa" />
 		<entry key="Facial Rig" text="얼굴 리그" sourceHash="2a455ad71443f2e7" />
-		<entry key="File" text="파일" sourceHash="d1f81284eeb7b503" />
 		<entry key="Find References" text="참조 찾기" sourceHash="ef60298b6eb17f18" />
-		<entry key="Fuzzy-search assets, scenes and scripts"
-		       text="에셋 · 씬 · 스크립트를 퍼지 검색합니다"
-		       sourceHash="c55ac6cff029edfb" />
-		<entry key="GM Tool" text="GM 도구" sourceHash="182c1e31ac2d0a6d" />
+		<entry key="Fractures a mesh and shows its pieces, levels and connections"
+		       text="메시를 부수고 조각 · 단계 · 연결을 보여 줍니다"
+		       sourceHash="2ba8f34faa8ba1c3" />
+		<entry key="Freezes the running game on this frame"
+		       text="도는 게임을 이 프레임에서 멈춥니다"
+		       sourceHash="13e06bfde5b6a919" />
 		<entry key="Game" text="게임" sourceHash="b568a67e05a19907" />
-		<entry key="Gimmick Graph" text="기믹 그래프" sourceHash="8ade24f69ad468e4" />
 		<entry key="Global Variables" text="전역 변수" sourceHash="b27a2fd4b0389bc7" />
 		<entry key="Haptic Effect" text="진동 효과" sourceHash="8f3164e8857257a3" />
 		<entry key="Hides everything but the selection; run again to restore"
 		       text="선택한 것만 남기고 모두 숨깁니다. 다시 실행하면 되돌립니다"
 		       sourceHash="5d23b4a1e0540c0e" />
 		<entry key="Hierarchy" text="계층" sourceHash="36b7d22c88c2b948" />
-		<entry key="Hierarchy / Skeleton View" text="계층 / 스켈레톤 보기" sourceHash="c48a10a0462f47f9" />
 		<entry key="History" text="기록" sourceHash="58c754018ec47b5f" />
 		<entry key="Input Map Editor" text="입력 맵 편집기" sourceHash="d29a6ef6f835031a" />
 		<entry key="Inspector" text="인스펙터" sourceHash="5f1dcc2e38de612e" />
-		<entry key="Kart Item Table Editor" text="카트 아이템 표 편집기" sourceHash="f8dc2fd7a1f846b3" />
-		<entry key="Kart Track Editor" text="카트 트랙 편집기" sourceHash="2198bcd57d6d97fd" />
 		<entry key="Keep Simulation Changes" text="시뮬레이션 변경 유지" sourceHash="2eafcb6b3964d6ea" />
-		<entry key="Keep the selected objects' play state after Stop"
-		       text="선택한 오브젝트의 플레이 상태를 멈춘 뒤에도 남깁니다"
-		       sourceHash="f94dee563ffff92a" />
 		<entry key="Keeps the current (play) state of the selected objects in the edit scene after Stop (one undo)"
 		       text="고른 오브젝트의 지금(플레이 중) 상태를 Stop 뒤 편집 씬에 남깁니다(되돌리기 한 번)"
 		       sourceHash="240a99d099e70d71" />
@@ -4570,150 +4973,156 @@
 		<entry key="Launches the saved active scene without the editor in a new window (a separate process)"
 		       text="저장된 활성 씬을 에디터 없이 새 창(별도 프로세스)으로 띄웁니다"
 		       sourceHash="0ccb77c002ede9e6" />
-		<entry key="Leaderboard Editor" text="순위표 편집기" sourceHash="8d6062a7f3864cfd" />
-		<entry key="Leave the player for the scene view while playing, or take it back"
-		       text="플레이 중 플레이어를 두고 씬 뷰로 나가거나 다시 조종합니다"
-		       sourceHash="149e4a20913a6086" />
 		<entry key="Lens Flare" text="렌즈 플레어" sourceHash="4e43ba388d15ff75" />
+		<entry key="Lists every editor command with its keys and changes the keys"
+		       text="모든 에디터 명령을 키와 함께 보여 주고 키를 바꿉니다"
+		       sourceHash="3b3332f2b09d612a" />
+		<entry key="Lists every shortcut by the window it works in, and lets you change it"
+		       text="모든 단축키를 쓰는 창별로 보여 주고, 바꿀 수 있게 합니다"
+		       sourceHash="df65eb0a1b9af052" />
+		<entry key="Lists the assets and scenes that use this asset"
+		       text="이 에셋을 쓰는 에셋과 씬을 보여 줍니다"
+		       sourceHash="cdbfdafe89cc500e" />
+		<entry key="Lists the assets that this asset uses"
+		       text="이 에셋이 쓰는 에셋을 보여 줍니다"
+		       sourceHash="2b0bed155c141de7" />
+		<entry key="Lists the autosaved scenes and documents of a session that did not exit cleanly"
+		       text="비정상 종료한 세션의 자동 저장 씬과 문서를 보여 줍니다"
+		       sourceHash="1b40845101e4e84a" />
+		<entry key="Lists the content files changed since the last commit and commits them"
+		       text="마지막 커밋 뒤 바뀐 콘텐츠 파일을 보여 주고 커밋합니다"
+		       sourceHash="6ae292a0f0bd3222" />
+		<entry key="Lists the objects of the open scenes as a tree"
+		       text="연 씬의 오브젝트를 트리로 보여 줍니다"
+		       sourceHash="349cafe6f3bd2c39" />
+		<entry key="Lists the playing cutscenes with their bindings and event log"
+		       text="재생 중인 컷씬과 바인딩 · 이벤트 기록을 보여 줍니다"
+		       sourceHash="5a2ed27aacb1962f" />
+		<entry key="Lists the problems found in the scene and selects the object of each"
+		       text="씬에서 찾은 문제를 보여 주고 그 오브젝트를 선택합니다"
+		       sourceHash="39b5702c78d6ac27" />
+		<entry key="Lists the undo steps of the focused window and jumps to any of them"
+		       text="포커스된 창의 되돌리기 단계를 보여 주고 고른 단계로 갑니다"
+		       sourceHash="891e129d27aebe0b" />
 		<entry key="Load Component Preset" text="컴포넌트 프리셋 불러오기" sourceHash="12d71a0eee04b169" />
-		<entry key="Loot Table Editor" text="전리품 테이블 편집기" sourceHash="efcf7e1d3de5f330" />
+		<entry key="Locks this file in source control so that others cannot change it"
+		       text="다른 사람이 고치지 못하도록 소스 관리에서 이 파일을 잠급니다"
+		       sourceHash="ad45fa08ea686b1c" />
+		<entry key="Makes a copy of this asset in the same folder"
+		       text="같은 폴더에 이 에셋의 사본을 만듭니다"
+		       sourceHash="05184a4c03c7fd37" />
 		<entry key="Map Check" text="맵 검사" sourceHash="56e1a696a129d005" />
-		<entry key="Match Rule Editor" text="매칭 규칙 편집기" sourceHash="727147f4c74e8ae5" />
+		<entry key="Maps sprite names to atlas regions and swaps sprite sets"
+		       text="스프라이트 이름을 아틀라스 영역에 잇고 스프라이트 세트를 바꿉니다"
+		       sourceHash="541ec62b684ca625" />
 		<entry key="Material" text="머티리얼" sourceHash="b19c9290038389c0" />
 		<entry key="Material Graph" text="머티리얼 그래프" sourceHash="1bb691816e07ba24" />
 		<entry key="Memory" text="메모리" sourceHash="16e1bead7b9c95ce" />
-		<entry key="Mesh Modifiers" text="메시 모디파이어" sourceHash="bc2dcfa204061802" />
 		<entry key="Mesh Preview" text="메시 미리보기" sourceHash="9b1369a9bb3788b0" />
 		<entry key="Modules" text="모듈" sourceHash="3d45160c8fa41e0a" />
 		<entry key="Move Down" text="아래로 옮기기" sourceHash="87a55464116c3f48" />
 		<entry key="Move Down in Hierarchy" text="계층에서 아래로" sourceHash="4f764c55a63b8e98" />
-		<entry key="Move Frame Data" text="기술 프레임 데이터" sourceHash="bd3136ab2d21f1c3" />
 		<entry key="Move Up" text="위로 옮기기" sourceHash="4e33f21fc24666c1" />
 		<entry key="Move Up in Hierarchy" text="계층에서 위로" sourceHash="b5a666cb7e524dc3" />
-		<entry key="Move the selected object down among its siblings"
-		       text="선택한 오브젝트를 형제 사이에서 아래로 옮깁니다"
-		       sourceHash="7b50c10da6553146" />
-		<entry key="Move the selected object up among its siblings"
-		       text="선택한 오브젝트를 형제 사이에서 위로 옮깁니다"
-		       sourceHash="796e592637d7f745" />
+		<entry key="Moves the rig target picked in the Rig Debug window and saves its offset to the rig file"
+		       text="리그 디버그 창에서 고른 리그 대상을 옮기고 그 오프셋을 리그 파일에 저장합니다"
+		       sourceHash="2fb468a2931cb0aa" />
 		<entry key="Moves the selected object down one place among its siblings"
 		       text="고른 오브젝트를 형제 사이에서 한 칸 아래로 옮깁니다"
 		       sourceHash="5f9fff268a7bbf6e" />
 		<entry key="Moves the selected object up one place among its siblings"
 		       text="고른 오브젝트를 형제 사이에서 한 칸 위로 옮깁니다"
 		       sourceHash="78421a0be17786c9" />
+		<entry key="Moves the selected objects onto the ground plane (Y = 0)"
+		       text="선택한 오브젝트를 바닥 평면(Y = 0)으로 옮깁니다"
+		       sourceHash="9c8086c3db7dbb14" />
+		<entry key="Moves the selected objects out of their parent to the scene root"
+		       text="선택한 오브젝트를 부모에서 빼내 씬 최상위로 옮깁니다"
+		       sourceHash="51b335f2df040eea" />
+		<entry key="Moves this component down in the component list"
+		       text="이 컴포넌트를 목록에서 아래로 옮깁니다"
+		       sourceHash="2dbd19650b7cee51" />
+		<entry key="Moves this component up in the component list"
+		       text="이 컴포넌트를 목록에서 위로 옮깁니다"
+		       sourceHash="0f0ba503b20649a0" />
+		<entry key="Moves this object down one place among its siblings"
+		       text="이 오브젝트를 형제 가운데 한 칸 아래로 옮깁니다"
+		       sourceHash="3d71db52544ee8f6" />
+		<entry key="Moves this object up one place among its siblings"
+		       text="이 오브젝트를 형제 가운데 한 칸 위로 옮깁니다"
+		       sourceHash="e68c1df070af10b1" />
 		<entry key="Multiplayer" text="멀티플레이어" sourceHash="68f9d93cb9eb486b" />
-		<entry key="NPC Schedule" text="NPC 일정" sourceHash="ada9c31ad425db1d" />
-		<entry key="NPC Schedule Editor" text="NPC 일정 편집기" sourceHash="6a10f3dd3984f6da" />
-		<entry key="Nearest Park Ride" text="가장 가까운 놀이기구" sourceHash="7ce7dbc1d10ae09f" />
 		<entry key="New Scene" text="새 씬" sourceHash="3406045d57e6ab01" />
 		<entry key="Open Scene..." text="씬 열기..." sourceHash="373c4bc71f1e0c2d" />
-		<entry key="Open a .scene.xml from disk"
-		       text="디스크에서 .scene.xml 을 엽니다"
-		       sourceHash="e5adc4f5fcf2c5fa" />
-		<entry key="Open debug statistics" text="디버그 통계 열기" sourceHash="da373d70fa0673f1" />
-		<entry key="Open editor preferences" text="에디터 환경설정을 엽니다" sourceHash="b333399921ae6438" />
-		<entry key="Open project settings" text="프로젝트 설정을 엽니다" sourceHash="5f4e87f6b1384115" />
-		<entry key="Open the GM tool panel" text="GM 도구 패널을 엽니다" sourceHash="58f45579db055d4a" />
-		<entry key="Open the audio event browser"
-		       text="오디오 이벤트 브라우저를 엽니다"
-		       sourceHash="41a062c4a97f57b4" />
-		<entry key="Open the audio graph editor"
-		       text="오디오 그래프 편집기를 엽니다"
-		       sourceHash="6bddeead20f30019" />
-		<entry key="Open the audio mixer" text="오디오 믹서를 엽니다" sourceHash="1a3a623f6c9eac15" />
-		<entry key="Open the character editor panel"
-		       text="캐릭터 편집 패널을 엽니다"
-		       sourceHash="d69cd45c0ec1732c" />
-		<entry key="Open the gimmick graph panel" text="기믹 그래프 패널을 엽니다" sourceHash="177db3f3b1f9a37b" />
-		<entry key="Open the material graph editor"
-		       text="머티리얼 그래프 편집기를 엽니다"
-		       sourceHash="4d0d53286b4789c0" />
-		<entry key="Open the mesh modifier stack panel"
-		       text="메시 모디파이어 스택 패널을 엽니다"
-		       sourceHash="0aec269314ed14d2" />
-		<entry key="Open the paired animation editor (roles on one clock, alignment offsets, shared notifies)"
-		       text="페어드 애니메이션 편집기를 엽니다(한 시계의 역할, 맞춤 오프셋, 함께 쓰는 알림)"
-		       sourceHash="07827f9e404219f6" />
-		<entry key="Open the park layout panel"
-		       text="놀이공원 배치 패널을 엽니다"
-		       sourceHash="49092176e5c3718e" />
-		<entry key="Open the theme settings dialog" text="테마 설정 창을 엽니다" sourceHash="0b92545027cc0a84" />
 		<entry key="Opens an existing scene file (.scene.xml) from disk"
 		       text="디스크에서 기존 씬 파일(.scene.xml)을 엽니다"
 		       sourceHash="59ca6e3acc4f87c5" />
-		<entry key="Opens the GM tool panel" text="GM 도구 패널을 엽니다" sourceHash="f1361ad2ecb8bac9" />
 		<entry key="Opens the audio events window (event properties, playing instances, voice profiler)"
 		       text="오디오 이벤트 창을 엽니다(이벤트 속성 · 재생 중 인스턴스 · 보이스 프로파일러)"
 		       sourceHash="917c2c4d68ecd5d9" />
 		<entry key="Opens the audio mixer window (bus meters, mute, solo, volume)"
 		       text="오디오 믹서 창을 엽니다(버스 미터 · 음소거 · 솔로 · 볼륨)"
 		       sourceHash="537d1f1eb9086129" />
-		<entry key="Opens the character editor panel"
-		       text="캐릭터 편집 패널을 엽니다"
-		       sourceHash="23d9369fc76eeefd" />
 		<entry key="Opens the debug statistics window (per system counters, search, map)"
 		       text="디버그 통계 창을 엽니다(시스템별 카운터 · 검색 · 지도)"
 		       sourceHash="64eb168da5ffde29" />
 		<entry key="Opens the editor preferences window"
 		       text="에디터 환경설정 창을 엽니다"
 		       sourceHash="906dceecafb06954" />
-		<entry key="Opens the gimmick graph window" text="기믹 그래프 창을 엽니다" sourceHash="bf5c5a52dafb8982" />
+		<entry key="Opens the folder of this asset in the file explorer"
+		       text="이 에셋의 폴더를 파일 탐색기로 엽니다"
+		       sourceHash="1bff9782e4b714e5" />
 		<entry key="Opens the material graph window (node canvas, live preview, save)"
 		       text="머티리얼 그래프 창을 엽니다(노드 캔버스, 실시간 미리 보기, 저장)"
 		       sourceHash="1006811dc4dc8fc0" />
-		<entry key="Opens the mesh modifier stack panel"
-		       text="메시 모디파이어 스택 패널을 엽니다"
-		       sourceHash="8adefd96853140fd" />
-		<entry key="Opens the paired animation editor"
-		       text="페어드 애니메이션 편집 창을 엽니다"
-		       sourceHash="07c29e4057b6684d" />
 		<entry key="Opens the project settings window"
 		       text="프로젝트 설정 창을 엽니다"
 		       sourceHash="3a1d6e2207fa80cf" />
-		<entry key="Opens the ride layout panel"
-		       text="놀이기구 배치 패널을 엽니다"
-		       sourceHash="8ac71ce8e7f0d2fb" />
 		<entry key="Opens the sound graph window (node and link canvas, value editing, save, preview)"
 		       text="소리 그래프 창을 엽니다(노드 · 연결 캔버스, 값 편집, 저장, 미리 듣기)"
 		       sourceHash="aafa5561f57f0ffe" />
 		<entry key="Output Log" text="출력 로그" sourceHash="d0b238e516fbd60e" />
-		<entry key="Overwrite the selected component from the clipboard"
-		       text="클립보드의 값으로 선택한 컴포넌트를 덮어씁니다"
-		       sourceHash="8a1bfbab33c43b8a" />
+		<entry key="Overwrites the selected component with the copied values"
+		       text="복사한 값으로 선택한 컴포넌트를 덮어씁니다"
+		       sourceHash="ca9488140c22a357" />
+		<entry key="Overwrites this component with the copied values"
+		       text="복사한 값으로 이 컴포넌트를 덮어씁니다"
+		       sourceHash="98482af054811b8b" />
 		<entry key="Packaging" text="패키징" sourceHash="e46983574639787c" />
-		<entry key="Paired Animation" text="페어드 애니메이션" sourceHash="12a4dc57d6e30b96" />
-		<entry key="Park Layout" text="놀이공원 배치" sourceHash="262a3b2ced4126f1" />
+		<entry key="Paints tiles, layers and objects on a tile map"
+		       text="타일 맵에 타일 · 레이어 · 오브젝트를 칠합니다"
+		       sourceHash="736f4bb3af45f1f6" />
 		<entry key="Paste" text="붙여넣기" sourceHash="d374c80e17e18808" />
 		<entry key="Paste Component As New" text="컴포넌트를 새로 붙여넣기" sourceHash="f885c42a59bd9597" />
 		<entry key="Paste Component Values" text="컴포넌트 값 붙여넣기" sourceHash="c8bd58b35f47ec9b" />
 		<entry key="Paste as New Component" text="새 컴포넌트로 붙여넣기" sourceHash="2f77fcdef3968a91" />
+		<entry key="Pastes the copied objects into the scene"
+		       text="복사한 오브젝트를 씬에 붙여 넣습니다"
+		       sourceHash="3b80388365752e83" />
+		<entry key="Pause" text="일시 정지" sourceHash="061cc20e3432dead" />
 		<entry key="Play" text="플레이" sourceHash="cd105819b5a10243" />
 		<entry key="Play in New Window" text="새 창에서 플레이" sourceHash="630e98fc6320e934" />
+		<entry key="Plays an animation clip on a model and edits its notifies"
+		       text="애니메이션 클립을 모델에 재생하고 알림을 편집합니다"
+		       sourceHash="7b662b75983fcc9f" />
 		<entry key="Prefab Overrides" text="프리팹 덮어쓰기" sourceHash="f80890149d01970e" />
 		<entry key="Prefab Window" text="프리팹 창" sourceHash="0877f07c1eefb1c9" />
 		<entry key="Prefabs" text="프리팹" sourceHash="2960140cef8709d0" />
 		<entry key="Preferences" text="환경설정" sourceHash="2b5047d39b9baf3d" />
-		<entry key="Preferences..." text="환경설정..." sourceHash="ad5301f4af2eab11" />
 		<entry key="Presets" text="프리셋" sourceHash="e7ce04baa8200e17" />
 		<entry key="Profiler" text="프로파일러" sourceHash="30ae02472b93da94" />
 		<entry key="Project Settings" text="프로젝트 설정" sourceHash="cd15c4767c414dbf" />
-		<entry key="Project Settings..." text="프로젝트 설정..." sourceHash="d405f7910c2c621b" />
-		<entry key="Quest Flow Editor" text="퀘스트 흐름 편집기" sourceHash="6e35583ef36180ec" />
-		<entry key="Quick Open" text="빠르게 열기" sourceHash="c4ec8a73026744d4" />
 		<entry key="Quick Open..." text="빠르게 열기..." sourceHash="ec9a97783734f94a" />
 		<entry key="Quickly searches for and opens assets, scenes and scripts"
 		       text="에셋, 씬, 스크립트를 빠르게 검색하여 엽니다"
 		       sourceHash="d7bf4597bf29bb73" />
-		<entry key="RTS Map" text="RTS 지도" sourceHash="bd644866fc96c416" />
 		<entry key="Ragdoll Preview" text="래그돌 미리보기" sourceHash="a7b97f03c28bbd5c" />
+		<entry key="Reads the source control state of the files again"
+		       text="파일의 소스 관리 상태를 다시 읽습니다"
+		       sourceHash="0fe32950120c237b" />
 		<entry key="Rebakes the navmesh of the active scene for every agent type (the Nav visualizer shows polygon edges)"
 		       text="활성 씬의 내비메시를 에이전트 종류마다 다시 베이크합니다(Nav 시각화로 폴리곤 테두리를 봅니다)"
 		       sourceHash="c72cea29be59f35f" />
-		<entry key="Recompile EditorModule" text="EditorModule 을 다시 컴파일합니다" sourceHash="5e4d27be875c265e" />
-		<entry key="Recompile and hot-reload SWGame"
-		       text="SWGame 을 다시 컴파일하고 핫 리로드합니다"
-		       sourceHash="55f58ad67a1c5d95" />
 		<entry key="Recompiles the editor module (EditorModule) with live coding"
 		       text="에디터 모듈(EditorModule)을 라이브 코딩으로 재컴파일합니다"
 		       sourceHash="0306e079cda96a0a" />
@@ -4721,17 +5130,17 @@
 		       text="게임 모듈(SWGame)을 라이브 코딩으로 즉시 재컴파일합니다"
 		       sourceHash="f6c5077db2ac44a6" />
 		<entry key="Record Scenario (Start/Stop)" text="시나리오 녹화(시작/멈춤)" sourceHash="f2500f03bc9537f6" />
-		<entry key="Record input into a scenario file"
-		       text="입력을 시나리오 파일로 녹화합니다"
-		       sourceHash="1674b4ac94690fc9" />
+		<entry key="Records CPU and GPU frame times and shows where they go"
+		       text="CPU · GPU 프레임 시간을 기록하고 어디에 쓰였는지 보여 줍니다"
+		       sourceHash="daa766481808f74f" />
 		<entry key="Records input while running to Automation/Recorded/recorded.scenario.xml. Press again to stop and write it"
 		       text="실행 중 입력을 Automation/Recorded/recorded.scenario.xml 로 녹화합니다. 한 번 더 누르면 멈추고 씁니다"
 		       sourceHash="1bd07b7d3c5b6251" />
+		<entry key="Records the playing animation graph and steps back through its past frames"
+		       text="재생 중인 애니메이션 그래프를 기록하고 지난 프레임으로 되감아 봅니다"
+		       sourceHash="c7197ca3dda5810e" />
 		<entry key="Recovered Work" text="복구한 작업" sourceHash="a38cd4c448efdb13" />
 		<entry key="Redo" text="다시 실행" sourceHash="7417792bbe720149" />
-		<entry key="Redo the last undone edit"
-		       text="마지막으로 되돌린 편집을 다시 합니다"
-		       sourceHash="e4bb7d29c189e513" />
 		<entry key="Redoes the edit that was undone"
 		       text="되돌린 편집 작업을 다시 실행합니다"
 		       sourceHash="fafe8cf8894e9589" />
@@ -4740,30 +5149,32 @@
 		<entry key="Releases player control while playing and steps out to the scene view editor camera (press again to take control back)"
 		       text="플레이 중 플레이어 조종을 놓고 씬 뷰 에디터 카메라로 빠져나옵니다(다시 누르면 조종으로 돌아갑니다)"
 		       sourceHash="4dfd6339ebf98cf9" />
+		<entry key="Releases your source control lock on this file"
+		       text="이 파일에 걸어 둔 소스 관리 잠금을 풉니다"
+		       sourceHash="e98a2a309b509f68" />
 		<entry key="Remove Component" text="컴포넌트 제거" sourceHash="7736527613907162" />
+		<entry key="Removes this component from its object"
+		       text="이 컴포넌트를 오브젝트에서 뺍니다"
+		       sourceHash="2ed09510a6279048" />
 		<entry key="Rename" text="이름 바꾸기" sourceHash="60320a18282b2b33" />
+		<entry key="Renames this asset and updates the references to it"
+		       text="이 에셋의 이름을 바꾸고 참조도 함께 고칩니다"
+		       sourceHash="c12a3ea94209fb60" />
 		<entry key="Render Debugger" text="렌더 디버거" sourceHash="fbfcea60af3b3890" />
 		<entry key="Render Targets" text="렌더 타깃" sourceHash="c0aa3c1fac1b614b" />
 		<entry key="RenderDoc Capture" text="RenderDoc 캡처" sourceHash="1b19e0f7e711a50f" />
-		<entry key="Replace the active scene with an empty one"
-		       text="활성 씬을 빈 씬으로 바꿉니다"
-		       sourceHash="63ea90ea1bfcf160" />
 		<entry key="Report Bug (BugReport)" text="버그 보고(BugReport)" sourceHash="1f418bfaa2968a32" />
-		<entry key="Retarget Profile" text="리타깃 프로필" sourceHash="3c0135c4a9a5e804" />
-		<entry key="Rhythm Chart Editor" text="리듬 채보 편집기" sourceHash="62449699c967510a" />
 		<entry key="Rig Debug" text="리그 디버그" sourceHash="b86d4522288d8f82" />
-		<entry key="Run the saved active scene in a separate game process"
-		       text="저장한 활성 씬을 별도 게임 프로세스로 실행합니다"
-		       sourceHash="009c3b6c728da8f8" />
+		<entry key="Rig Target" text="리그 대상" sourceHash="2918a4befa7e5aae" />
+		<entry key="Runs the registered tests and lists what passed and failed"
+		       text="등록된 테스트를 돌리고 통과와 실패를 보여 줍니다"
+		       sourceHash="244797c74b597443" />
+		<entry key="Runs the scene without a player or game input, so it can be watched from the scene view"
+		       text="플레이어와 게임 입력 없이 씬을 돌려 씬 뷰에서 지켜봅니다"
+		       sourceHash="d013f12d2447a75d" />
 		<entry key="Save" text="저장" sourceHash="33f85f24c0f5f008" />
 		<entry key="Save Component Preset" text="컴포넌트 프리셋 저장" sourceHash="6bb03c0771db8b3e" />
 		<entry key="Save Scene" text="씬 저장" sourceHash="e73d147ad4fab920" />
-		<entry key="Save the focused asset, or the active scene"
-		       text="포커스된 에셋이나 활성 씬을 저장합니다"
-		       sourceHash="5264bbd7b1dee3e2" />
-		<entry key="Save the focused view as PNG under Screenshots"
-		       text="포커스된 뷰를 Screenshots 아래 PNG 로 저장합니다"
-		       sourceHash="f3029a5dccc3de49" />
 		<entry key="Saves the active scene to disk"
 		       text="현재 활성화된 씬을 디스크에 저장합니다"
 		       sourceHash="643452f0470ba18e" />
@@ -4773,18 +5184,33 @@
 		<entry key="Saves the focused view (game view or scene view) as PNG"
 		       text="포커스가 있는 뷰(게임 뷰 · 씬 뷰)를 PNG 로 저장합니다"
 		       sourceHash="a4cdf6b9fab8f053" />
+		<entry key="Saves this component as a preset or applies a saved one"
+		       text="이 컴포넌트를 프리셋으로 저장하거나 저장한 프리셋을 적용합니다"
+		       sourceHash="c2600dff4ff3f07b" />
 		<entry key="Scene" text="씬" sourceHash="4a9a31623ab5f213" />
 		<entry key="Scenes" text="씬" sourceHash="79f449e9c32ad920" />
 		<entry key="Screenshot" text="스크린샷" sourceHash="12e9c9d9d9b94cf1" />
-		<entry key="Search and run editor commands"
-		       text="에디터 명령을 찾아 실행합니다"
-		       sourceHash="f4d5c962f45573e0" />
+		<entry key="Sculpts the terrain height, paints its layers and cuts holes by dragging over it"
+		       text="지형 위를 끌어 높이를 깎고 레이어를 칠하고 구멍을 냅니다"
+		       sourceHash="cb057ffe1008caf5" />
+		<entry key="Searches and edits the engine global variables and their presets"
+		       text="엔진 전역 변수와 프리셋을 찾아 편집합니다"
+		       sourceHash="76f8eaae978e567b" />
 		<entry key="Searches for and runs editor commands and actions"
 		       text="에디터 명령 및 액션을 검색하여 실행합니다"
 		       sourceHash="8a15cb108295227c" />
+		<entry key="Select" text="선택" sourceHash="fc63e31ac7c956ed" />
 		<entry key="Select All With" text="같은 것 모두 선택" sourceHash="38c5bf72f59d8a52" />
 		<entry key="Select Owner GameObject" text="소유 GameObject 선택" sourceHash="6e636533b44a2e8b" />
-		<entry key="Self Test Ping" text="자체 테스트 핑" sourceHash="f0a6cff2a618e373" />
+		<entry key="Selects every object that shares a component type or tag with this object"
+		       text="이 오브젝트와 컴포넌트 종류나 태그가 같은 오브젝트를 모두 선택합니다"
+		       sourceHash="0d6e4b1a0d41b505" />
+		<entry key="Selects objects and moves, rotates and scales them with the gizmo"
+		       text="오브젝트를 고르고 기즈모로 옮기고 돌리고 크기를 바꿉니다"
+		       sourceHash="393db2c8d029a6b6" />
+		<entry key="Selects the object that owns this component"
+		       text="이 컴포넌트를 가진 오브젝트를 선택합니다"
+		       sourceHash="b2a2a7299d465a0d" />
 		<entry key="Sequencer" text="시퀀서" sourceHash="8063b506e0c435ce" />
 		<entry key="Sets the editor theme preset, accent color and corner rounding"
 		       text="에디터 테마 프리셋, 액센트 색상 및 모서리 라운딩을 설정합니다"
@@ -4793,48 +5219,95 @@
 		<entry key="Show Dependencies" text="의존 보기" sourceHash="177ed66a13428561" />
 		<entry key="Show Only Selected" text="선택 항목만 보기" sourceHash="3b7005c2ff380b23" />
 		<entry key="Show in Explorer" text="탐색기에서 보기" sourceHash="7582a6273577e9c6" />
-		<entry key="Show only the selection (editor visibility, not saved)"
-		       text="선택한 것만 표시(에디터 표시 상태, 저장하지 않음)"
-		       sourceHash="10a0ffe9e6729f17" />
 		<entry key="Show the asset in the Content Browser"
 		       text="콘텐츠 브라우저에서 에셋을 보입니다"
 		       sourceHash="9b4535ef179707c8" />
-		<entry key="Skill Tree Editor" text="스킬 트리 편집기" sourceHash="39b290b8e2590e2b" />
-		<entry key="Snap selected objects onto the ground plane"
-		       text="선택한 오브젝트를 바닥 평면에 붙입니다"
-		       sourceHash="2381d6ed11c97f3e" />
+		<entry key="Shows a UI document at the screen sizes you pick and edits its widgets"
+		       text="고른 화면 크기로 UI 문서를 보여 주고 위젯을 편집합니다"
+		       sourceHash="4e78922996108ef4" />
+		<entry key="Shows a mesh with its levels of detail and materials"
+		       text="메시를 LOD 와 머티리얼까지 보여 줍니다"
+		       sourceHash="4caad50ec02eba8f" />
+		<entry key="Shows and hides the data layers of the scene"
+		       text="씬의 데이터 레이어를 보이거나 숨깁니다"
+		       sourceHash="aef5deab26c36c32" />
+		<entry key="Shows how the scene splits into streaming cells and which references cross them"
+		       text="씬이 스트리밍 셀로 어떻게 나뉘고 어떤 참조가 셀을 넘는지 보여 줍니다"
+		       sourceHash="d8256ff0ad7a49f0" />
+		<entry key="Shows memory use by category and compares snapshots"
+		       text="메모리 사용량을 분류별로 보여 주고 스냅숏을 비교합니다"
+		       sourceHash="ddc978e945ef41c6" />
+		<entry key="Shows one mip and channel of a texture"
+		       text="텍스처의 밉 하나와 채널 하나를 보여 줍니다"
+		       sourceHash="f997b416b7671f4e" />
+		<entry key="Shows the control rig of the selected character while it runs"
+		       text="선택한 캐릭터의 컨트롤 리그가 도는 모습을 보여 줍니다"
+		       sourceHash="e52d79136c39ac09" />
+		<entry key="Shows the engine log with level and text filters and a console input line"
+		       text="엔진 로그를 수준 · 글 필터와 콘솔 입력 줄과 함께 보여 줍니다"
+		       sourceHash="f6d2e829700df896" />
+		<entry key="Shows the fog volume as slices and picks the fog objects of the scene"
+		       text="안개 볼륨을 단면으로 보여 주고 씬의 안개 오브젝트를 고릅니다"
+		       sourceHash="fa0fe162771a4b8f" />
+		<entry key="Shows the game through its own camera"
+		       text="게임 카메라로 본 게임 화면을 보여 줍니다"
+		       sourceHash="4b52a756b95db762" />
+		<entry key="Shows the passes and draws of a frame and steps through them"
+		       text="한 프레임의 패스와 드로우를 보여 주고 하나씩 넘겨 봅니다"
+		       sourceHash="17b0d3ce59779233" />
+		<entry key="Shows the render targets of the current frame"
+		       text="지금 프레임의 렌더 타깃을 보여 줍니다"
+		       sourceHash="7e3178806d094d6e" />
+		<entry key="Shows the scene through the editor camera and moves objects with gizmos"
+		       text="에디터 카메라로 씬을 보여 주고 기즈모로 오브젝트를 옮깁니다"
+		       sourceHash="04b8597cd02dab04" />
+		<entry key="Simulate" text="시뮬레이트" sourceHash="cfcffcf35292bc6f" />
 		<entry key="Snap to Ground (Y=0)" text="바닥에 붙이기(Y=0)" sourceHash="3062d3f77a7a99b4" />
-		<entry key="Spawn Table Editor" text="스폰 테이블 편집기" sourceHash="ceb07651bf86311d" />
+		<entry key="Spaces the selected objects evenly along the X axis"
+		       text="선택한 오브젝트를 X 축을 따라 고르게 벌려 놓습니다"
+		       sourceHash="506795b13a9404fc" />
+		<entry key="Spaces the selected objects evenly along the Y axis"
+		       text="선택한 오브젝트를 Y 축을 따라 고르게 벌려 놓습니다"
+		       sourceHash="bacf8471b7b087b5" />
+		<entry key="Spaces the selected objects evenly along the Z axis"
+		       text="선택한 오브젝트를 Z 축을 따라 고르게 벌려 놓습니다"
+		       sourceHash="bb07b643b91d4f0a" />
 		<entry key="Sprite Clip" text="스프라이트 클립" sourceHash="147a1ff5240fde92" />
 		<entry key="Sprite Library" text="스프라이트 라이브러리" sourceHash="c5fe396fc03d96bf" />
-		<entry key="Start play-in-editor" text="에디터 안 플레이를 시작합니다" sourceHash="53d30c8e8bd48c09" />
+		<entry key="Starts a server and extra clients to test play over the network"
+		       text="서버와 추가 클라이언트를 띄워 네트워크 플레이를 테스트합니다"
+		       sourceHash="a92f8ce20c2b722b" />
+		<entry key="Starts play mode with player control, or resumes the paused game"
+		       text="플레이어가 조종하는 플레이를 시작하거나 멈춰 둔 게임을 잇습니다"
+		       sourceHash="a2b35fe158f5e2e3" />
+		<entry key="Step" text="한 프레임" sourceHash="d9994f251f1280cf" />
+		<entry key="Stop" text="중지" sourceHash="d9ad53251f2330a5" />
 		<entry key="Streaming Cells" text="스트리밍 셀" sourceHash="cf45f7e5f679d89e" />
+		<entry key="Terrain" text="지형" sourceHash="6a63c902245f5e0e" />
 		<entry key="Test Runner" text="테스트 실행기" sourceHash="b609ba8e16775cd5" />
 		<entry key="Texture Preview" text="텍스처 미리보기" sourceHash="504d7d2690d8aad8" />
 		<entry key="Textures" text="텍스처" sourceHash="06eaee20d025f545" />
 		<entry key="Theme &amp; Look and Feel..." text="테마 · 모양..." sourceHash="118e3cb7b4f93874" />
 		<entry key="Tile Map Tool" text="타일 맵 도구" sourceHash="5f89ed1b3d4f9fa3" />
 		<entry key="Tile Set Editor" text="타일셋 편집기" sourceHash="eafe8f61c53d2a3e" />
+		<entry key="Turns game and editor modules on and off and shows what depends on them"
+		       text="게임 · 에디터 모듈을 켜고 끄며 무엇이 그 모듈에 기대는지 보여 줍니다"
+		       sourceHash="9319457cda8583c0" />
 		<entry key="UI Preview" text="UI 미리보기" sourceHash="8ae784a291556f7b" />
 		<entry key="Undo" text="실행 취소" sourceHash="8f4be9f086eb530f" />
-		<entry key="Undo the last edit" text="마지막 편집을 되돌립니다" sourceHash="08f4815bc31fa1e0" />
 		<entry key="Undoes the last edit" text="마지막 편집 작업을 되돌립니다" sourceHash="d66acea5d97266d8" />
 		<entry key="Unparent" text="부모에서 떼기" sourceHash="f2e7c9227ea7c462" />
 		<entry key="User Settings" text="사용자 설정" sourceHash="dd998e7324ae4083" />
 		<entry key="VFX Preview" text="VFX 미리보기" sourceHash="68f1e5fbdd88d3df" />
 		<entry key="Volumetric Fog" text="볼륨 안개" sourceHash="b503cf8298cd50ed" />
-		<entry key="Window" text="창" sourceHash="5c49cfa8045bc89d" />
-		<entry key="Write instance overrides back to the prefab template"
-		       text="인스턴스의 덮어쓴 값을 프리팹 원본에 다시 씁니다"
-		       sourceHash="fcdb0d4d740ad849" />
-		<entry key="Write one log line (self-test)"
-		       text="로그 한 줄을 씁니다(자체 테스트)"
-		       sourceHash="143cceaddef80978" />
-		<entry key="Write the active scene, or prompt Save As if unsaved"
-		       text="활성 씬을 씁니다. 저장한 적이 없으면 다른 이름으로 저장을 묻습니다"
-		       sourceHash="8c6d6857be6f9654" />
-		<entry key="Write the selected component to a preset file"
-		       text="선택한 컴포넌트를 프리셋 파일로 씁니다"
-		       sourceHash="1dc86061a8f6e458" />
+		<entry key="Writes a bug report with a screenshot, the log and the engine state"
+		       text="스크린샷 · 로그 · 엔진 상태를 담은 버그 보고를 씁니다"
+		       sourceHash="987af5f082fcb0fd" />
+		<entry key="Writes the changes of the selected instance back to its prefab"
+		       text="선택한 인스턴스에서 바꾼 값을 원본 프리팹에 저장합니다"
+		       sourceHash="67f47c67bddba439" />
+		<entry key="Writes the selected component to a preset file"
+		       text="선택한 컴포넌트를 프리셋 파일로 저장합니다"
+		       sourceHash="ba9e2affd01d9c25" />
 	</entries>
 </TranslationTable>

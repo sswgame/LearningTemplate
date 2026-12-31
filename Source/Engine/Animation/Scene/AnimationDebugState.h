@@ -39,10 +39,6 @@ namespace sw
 
         /** @brief 클립의 몫을 더합니다(두 상태가 같은 클립을 쓰면 합친다). */
         void addClip( const hashed_string& clipName, float32 weight );
-        /** @brief `Walk 65% + Run 35%` 꼴의 클립 목록 글입니다. */
-        string makeClipText() const;
-        /** @brief `Walk -> Run 35% (0.13 s)` 꼴의 섞임 진행 글입니다. 섞이는 중이 아니면 빈 글입니다. */
-        string makeTransitionText() const;
     };
 
     /**

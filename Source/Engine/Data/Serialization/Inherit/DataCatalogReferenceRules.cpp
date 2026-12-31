@@ -9,6 +9,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/ClosestName.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -327,14 +328,15 @@ namespace sw
                         }
                         if ( bFound )
                             return;
+                        const string hint = ClosestName::makeHintFrom( id, listTargetID );
                         if ( rule._bOptional )
                         {
-                            issues.addWarning( "XMLCatalog.UnknownOptionalReference", "<%#> '%#' %#=\"%#\" names no <%#> in this file - the optional link is left out", owner.getName(),
-                                               ownerName, rule._attribute.c_str(), id, rule._target.c_str() );
+                            issues.addWarning( "XMLCatalog.UnknownOptionalReference", "<%#> '%#' %#=\"%#\" names no <%#> in this file - the optional link is left out%#",
+                                               owner.getName(), ownerName, rule._attribute.c_str(), id, rule._target.c_str(), hint );
                             return;
                         }
-                        issues.addError( "XMLCatalog.UnknownReference", "<%#> '%#' %#=\"%#\" names an unknown <%#> - the catalog does not load", owner.getName(), ownerName,
-                                         rule._attribute.c_str(), id, rule._target.c_str() );
+                        issues.addError( "XMLCatalog.UnknownReference", "<%#> '%#' %#=\"%#\" names an unknown <%#> - the catalog does not load%#", owner.getName(), ownerName,
+                                         rule._attribute.c_str(), id, rule._target.c_str(), hint );
                         bValid = false;
                     } );
                 };

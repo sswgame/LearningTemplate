@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -12,6 +13,8 @@
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIMeshVertexStreams.h"
+
+#include <meshoptimizer.h>
 
 namespace sw
 {
@@ -26,8 +29,93 @@ namespace sw
         };
         static_assert( sizeof( GPUSkinWeight ) == SW_SKIN_FLOAT4_PER_VERTEX * sizeof( float4 ), "가중치는 정점마다 float4 SW_SKIN_FLOAT4_PER_VERTEX 개다(mesh_skin.hlsl)" );
 
+        /** @brief 깊이 패스의 정점 위치를 정하는 값 전부입니다. 바이트가 같은 정점은 정점 셰이더가 비트까지 같은 위치를 낸다. */
+        struct DepthVertexKey
+        {
+            float32        _arrPosition[3]{};
+            MeshSkinVertex _skin{};
+            uint32         _morphVertex{ 0 }; ///< 모프 차이가 닿는 정점이면 정점 번호 + 1(남과 합치지 않는다), 아니면 0
+        };
+        static_assert( sizeof( DepthVertexKey ) == 3 * sizeof( float32 ) + sizeof( MeshSkinVertex ) + sizeof( uint32 ), "바이트로 비교하므로 채움 칸이 없어야 한다" );
+
         struct MeshRenderDataInternal
         {
+            /** @brief 그릴 정점 흐름(LOD 0 뒤에 낮은 단계)의 정점마다 위치를 정하는 값을 모읍니다. */
+            static vector<DepthVertexKey> makeDepthVertexKeys( const Mesh& mesh, const vector<MeshVertex>& listVertex, const vector<MeshVertex>& listLODVertex )
+            {
+                vector<DepthVertexKey> listKey( listVertex.size() + listLODVertex.size() );
+                const auto             writeKeys = [&listKey]( const vector<MeshVertex>& listSource, const vector<MeshSkinVertex>& listSkin, size_t firstVertex )
+                {
+                    for ( size_t index = 0; index < listSource.size(); ++index )
+                    {
+                        DepthVertexKey& key = listKey[firstVertex + index];
+                        Memory::copy( key._arrPosition, listSource[index]._arrPosition, sizeof( key._arrPosition ) );
+                        if ( listSkin.empty() == false )
+                            key._skin = listSkin[index];
+                    }
+                };
+                writeKeys( listVertex, mesh.getSkinVertices(), 0 );
+                writeKeys( listLODVertex, mesh.getLODSkinVertices(), listVertex.size() );
+                for ( const MeshMorphTarget& target : mesh.getMorphTargets() )
+                {
+                    for ( const MeshMorphTarget::Delta& delta : target._listDelta )
+                    {
+                        listKey[delta._vertexIndex]._morphVertex = delta._vertexIndex + 1u;
+                    }
+                }
+                return listKey;
+            }
+
+            /**
+             * @brief 깊이 전용 인덱스 흐름(`MeshRenderData::getDepthIndexOffset`)을 @p pDestination(`Mesh::getDrawIndexCount` 칸)에 씁니다.
+             * @details 따로 그리는 범위(구간 · LOD · LOD 구간)마다 그 범위 안에서만 합치고 순서를 바꾼다. 다른 LOD 의 정점을 가리키지 않고, 어느 범위를 그려도 삼각형 집합이 같다.
+             *          GPU 가 정점을 따로 정하는 메시(동적 · VAT · GPU 모프)는 위치 · 스킨만으로 같다고 할 수 없어 그릴 인덱스를 그대로 쓴다.
+             *          합치기만 하면 정점 캐시 순서가 갈린 정점에 맞춰져 있어 이득이 작다. 라이브러리도 합친 뒤 `meshopt_optimizeVertexCache` 를 권한다
+             *          (https://github.com/zeux/meshoptimizer/blob/v1.3/README.md "Shadow indexing").
+             */
+            static void writeDepthIndices( const Mesh& mesh, const vector<MeshVertex>& listVertex, const vector<MeshVertex>& listLODVertex, uint16* pDestination )
+            {
+                const bool bMovedPerVertex = mesh.findVertexAnimation() != nullptr || mesh.isGPUMorphEnabled();
+                if ( mesh.isDynamic() || bMovedPerVertex )
+                {
+                    MeshRenderData::writeShortIndices( mesh, pDestination );
+                    return;
+                }
+                SW_PROFILE_SCOPE( "Asset.Mesh.buildDepthIndices" );
+                const uint32   lod0IndexCount = mesh.getIndexCount();
+                const uint32   drawIndexCount = mesh.getDrawIndexCount();
+                vector<uint32> listSource;
+                listSource.reserve( drawIndexCount );
+                listSource.insert( listSource.end(), mesh.getIndices().begin(), mesh.getIndices().end() );
+                listSource.insert( listSource.end(), mesh.getLODIndices().begin(), mesh.getLODIndices().end() );
+
+                vector<uint32> listBoundary;
+                MeshletSet::collectBoundaries( mesh, listBoundary );
+                for ( const uint32 boundary : { 0u, lod0IndexCount, drawIndexCount } )
+                {
+                    listBoundary.push_back( boundary );
+                }
+                VectorUtil::sortUnique( listBoundary );
+
+                const vector<DepthVertexKey> listKey = makeDepthVertexKeys( mesh, listVertex, listLODVertex );
+                // 메시렛은 인덱스 흐름의 연속 범위다. 순서를 바꾸면 메시렛 인자가 다른 삼각형을 그린다.
+                const bool     bReorder = MeshletSet::isEligible( mesh ) == false;
+                vector<uint32> listDepth( drawIndexCount );
+                for ( size_t range = 0; range + 1 < listBoundary.size(); ++range )
+                {
+                    const uint32  first  = listBoundary[range];
+                    const uint32  count  = listBoundary[range + 1] - first;
+                    uint32* const pDepth = listDepth.data() + first;
+                    meshopt_generateShadowIndexBuffer( pDepth, listSource.data() + first, count, listKey.data(), listKey.size(), sizeof( DepthVertexKey ), sizeof( DepthVertexKey ) );
+                    if ( bReorder )
+                        meshopt_optimizeVertexCache( pDepth, pDepth, count, listKey.size() );
+                }
+                for ( uint32 index = 0; index < drawIndexCount; ++index )
+                {
+                    pDestination[index] = static_cast<uint16>( listDepth[index] );
+                }
+            }
+
             /** @brief 정점 흐름의 한 부분(LOD 0 또는 낮은 단계)의 레스트와 가중치를 @p firstVertex 칸부터 씁니다. */
             static void writeSkinVertices( const vector<MeshVertex>& listVertex, const vector<MeshSkinVertex>& listSkin, uint32 firstVertex, vector<GPUMorphVertex>& inoutListRest,
                                            vector<GPUSkinWeight>& inoutListWeight )
@@ -141,13 +229,22 @@ namespace sw
         const uint32   indexCount  = _owner.getDrawIndexCount();
         vector<uint16> listShortIndex;
         vector<uint32> listDrawIndex;
-        const void*    pIndexBytes = listIndex.data();
+        const void*    pIndexBytes      = listIndex.data();
+        uint32         indexBytes       = indexCount * indexStride;
+        uint32         depthIndexOffset = 0;
         if ( indexStride == sizeof( uint16 ) )
         {
+            // [그릴 인덱스][깊이 전용 인덱스]. 정점 풀이 둘을 따로 복사하므로 시작이 4 바이트 배수가 되게 짝수 칸으로 맞춘다.
             // 칸 수를 알아 한 번에 잡고 곧바로 쓴다(push_back 은 칸마다 용량 검사 · 경합 표시를 치른다).
-            VectorUtil::resizeForOverwrite( listShortIndex, indexCount );
+            const uint32 spanCount = MathUtil::align( indexCount, 2u );
+            VectorUtil::resizeForOverwrite( listShortIndex, static_cast<size_t>( spanCount ) * 2u );
+            listShortIndex[spanCount - 1u]      = 0; // 홀수면 맞춤 칸이다. 짝수면 아래에서 덮는다
+            listShortIndex[spanCount * 2u - 1u] = 0;
             writeShortIndices( _owner, listShortIndex.data() );
-            pIndexBytes = listShortIndex.data();
+            MeshRenderDataInternal::writeDepthIndices( _owner, listVertex, listLODVertex, listShortIndex.data() + spanCount );
+            pIndexBytes      = listShortIndex.data();
+            depthIndexOffset = spanCount * indexStride;
+            indexBytes       = depthIndexOffset * 2u;
         }
         else if ( listLODIndex.empty() == false )
         {
@@ -158,7 +255,6 @@ namespace sw
         }
         if ( _owner.hasSkin() && createSkinBuffers( pDevice ) == false )
             return false;
-        const uint32  indexBytes = indexCount * indexStride;
         RHIBufferDesc vertexDesc{};
         vertexDesc._type         = RHIBufferType::Vertex;
         vertexDesc._sizeBytes    = static_cast<uint32>( listStreamByte.size() );
@@ -190,7 +286,8 @@ namespace sw
         }
         _vertex.attach( pDevice, vertexBuffer );
         _index.attach( pDevice, indexBuffer );
-        _indexStride = indexStride;
+        _indexStride      = indexStride;
+        _depthIndexOffset = depthIndexOffset;
         _owner._cpuVertices.release(); // 팩토리가 초기 내용을 이미 옮겼다(스테이징 · 업로드 큐)
         return true;
     }

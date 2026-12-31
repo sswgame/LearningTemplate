@@ -39,7 +39,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( InheritKey )
         hashed_string _season{};
         PROPERTY( Min = 0.0 )
         optional<float32> _weight{}; ///< 비면 그 날씨의 `weight`

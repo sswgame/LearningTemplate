@@ -4,7 +4,6 @@
 
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/AircraftComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Vehicle/AircraftFlightDef.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"

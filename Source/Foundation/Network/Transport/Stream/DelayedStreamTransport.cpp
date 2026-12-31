@@ -17,11 +17,11 @@ namespace sw
         , _delay{ sendDelay > Duration::zero() ? sendDelay : Duration::zero() }
         , _clock{ clock }
         , _mutex{}
+        , _bManualPoll{ SW_FALSE }
         , _listItem{}
         , _queuedBytes{ 0 }
         , _maxQueuedBytes{ StreamLimit::kDefaultMaxQueuedSendBytes }
         , _stop{}
-        , _bManualPoll{ SW_FALSE }
         , _timerThread{}
     {
     }

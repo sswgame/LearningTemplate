@@ -95,6 +95,8 @@ namespace sw
         inline constexpr const utf8* kCustomSaveKey = "CustomSave";
         /** @brief `PROPERTY( Interface = I )` — 혼자 적는다. 그 멤버는 칸이 아니라 인터페이스 `I` 를 내보내는 포트다. */
         inline constexpr const utf8* kInterfaceKey = "Interface";
+        /** @brief `PROPERTY( Flatten )` — 혼자 적는다. 그 멤버는 칸이 아니라 안쪽 구조체의 칸을 바깥 형식에 펼치는 자리다(`MemberCollector::collectFlattened`). */
+        inline constexpr const utf8* kFlattenKey = "Flatten";
         /** @brief `REFLECT_BODY( DevReflect )` 의 지정자 철자 — `REFLECT( DevReflect )` 와 같아야 한다. */
         inline constexpr const utf8* kDevReflectSpecifier = "DevReflect";
         /** @brief `PROPERTY( CustomSave )` 멤버를 싣는 손 직렬화 메서드 이름입니다(컴포넌트 · 값 형식의 `serializeState`, 게임 모드 디렉터의 `serializeGameState`). */

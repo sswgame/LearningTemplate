@@ -103,6 +103,7 @@ namespace sw
         public:
             ContentPackTypeSource()
                 : _mutex{}
+                , _bDirty{ SW_TRUE }
                 , _mapGUID{}
                 , _listFolder{}
                 , _builtDiskDomainGeneration{ 0 }
@@ -110,7 +111,6 @@ namespace sw
                 , _mapPackList{}
                 , _packListEpoch{ 0 }
                 , _packListDiskDomainGeneration{ 0 }
-                , _bDirty{ SW_TRUE }
                 , _listWatch{}
             {
             }
@@ -310,6 +310,7 @@ namespace sw
 
         private:
             mutable mutex                                                                 _mutex;
+            mutable uint8 _bDirty                                                         SW_GUARDED_BY( _mutex );
             mutable unordered_map<AssetGUID, IAssetTypeSource::Declaration> _mapGUID      SW_GUARDED_BY( _mutex );
             mutable vector<pair<string, IAssetTypeSource::Declaration>> _listFolder       SW_GUARDED_BY( _mutex ); ///< 폴더 줄(폴더 id → 선언). 그 아래 파일이 그 종류다
             mutable uint64 _builtDiskDomainGeneration                                     SW_GUARDED_BY( _mutex ); ///< 표를 지을 때의 `AssetPaths::getDiskDomainGeneration`
@@ -317,8 +318,7 @@ namespace sw
             mutable unordered_map<string, shared_ptr<const ContentPackList>> _mapPackList SW_GUARDED_BY( _mutex ); ///< 게임 팩(소문자) → 읽어 둔 팩 목록(`findPackList`)
             mutable uint64 _packListEpoch                                                 SW_GUARDED_BY( _mutex ); ///< 목록을 버릴 때마다 오른다 — 읽는 사이 버려진 목록을 담지 않는다
             mutable uint64 _packListDiskDomainGeneration                                  SW_GUARDED_BY( _mutex ); ///< 목록이 기대는 `AssetPaths::getDiskDomainGeneration`
-            mutable uint8 _bDirty                                                         SW_GUARDED_BY( _mutex );
-            vector<Subscription>                                                          _listWatch; ///< 팩마다 매니페스트 감시(게임 스레드만 만진다)
+            vector<Subscription>                                                          _listWatch;              ///< 팩마다 매니페스트 감시(게임 스레드만 만진다)
         };
     } // namespace
 
@@ -343,7 +343,7 @@ namespace sw
         if ( root.isValid() == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "the pack manifest has no <ContentPack> root", sourceName } );
 
-        auto [head, bHeadRead] = XMLFields::readPropertiesAndReport<ContentPackParams>( root, sourceName );
+        auto [head, bHeadRead] = XMLFields::readPropertiesAndReport<ContentPackParams>( root, sourceName, nullptr, &XMLFields::isChildReadByCaller );
         if ( bHeadRead == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "the <ContentPack> root of the pack manifest takes only automationOnly=\"true|false\" and dlcAppID=\"<number>\"", sourceName } );
         ContentPackManifest manifest;

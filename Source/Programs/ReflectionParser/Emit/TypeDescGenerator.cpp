@@ -65,7 +65,7 @@ namespace sw
                 // 단위 인자는 시간 길이 경계를 받는 칸의 단위로 세게 한다. 한쪽만 시간 길이면 `toRangeNumber` 의 static_assert 가 멈춘다.
                 StringBuilder<constant::buffer::kMax512> b;
                 b.appendFormat( "[]( const void* pInstance ) -> ::float64 { return %#PropertyMetadata::toRangeNumber< %# >( static_cast<const Self*>( pInstance )->%#%# ); }",
-                                bNegate ? "-" : "", findSiteDurationUnitNanoseconds( site ), pField->_memberName, pField->_bIsAccessor == SW_TRUE ? "()" : "" );
+                                bNegate ? "-" : "", findSiteDurationUnitNanoseconds( site ), pField->getMemberPath(), pField->_bIsAccessor == SW_TRUE ? "()" : "" );
                 return b.toString();
             }
 
@@ -82,7 +82,7 @@ namespace sw
                 const ParsedPropertyInfo*                pOwn  = typeInfo.findProperty( name );
                 const bool                               bCall = pOwn != nullptr && pOwn->_bIsAccessor == SW_TRUE;
                 StringBuilder<constant::buffer::kMax128> b;
-                b.appendFormat( "o.%#%#", name, bCall ? "()" : "" );
+                b.appendFormat( "o.%#%#", pOwn != nullptr ? pOwn->getMemberPath() : string( name ), bCall ? "()" : "" );
                 return b.toString();
             }
 
@@ -121,7 +121,7 @@ namespace sw
                 if ( prop._bIsAccessor == SW_TRUE )
                     b.appendFormat( "std::remove_reference_t<decltype( std::declval<Self&>().%#() )>", prop._memberName );
                 else
-                    b.appendFormat( "decltype( Self::%# )", prop._memberName );
+                    b.appendFormat( "decltype( Self::%# )", prop.getMemberPath() );
                 return b.toString();
             }
         };
@@ -513,7 +513,8 @@ namespace sw
         if ( prop._bIsBitField == SW_TRUE )
         {
             StringBuilder<constant::buffer::kMax256> b;
-            b.appendFormat( "[]( void* pInstance ) { static_cast<Self*>( pInstance )->%# = static_cast<%#>( 1 ); }", prop._memberName, TypeDescGeneratorInternal::makePropertyDeclType( prop ) );
+            // 잠금으로 지키는 칸도 여기서는 `resolveBitField` 가 만든 빈 메모리에 쓴다 — 잠금 분석을 끈다.
+            b.appendFormat( "[]( void* pInstance ) SW_NO_THREAD_SAFETY_ANALYSIS { static_cast<Self*>( pInstance )->%# = static_cast<%#>( 1 ); }", prop.getMemberPath(), TypeDescGeneratorInternal::makePropertyDeclType( prop ) );
             setBit = b.toString();
         }
 
@@ -522,8 +523,16 @@ namespace sw
         if ( needsStateValue( prop ) )
         {
             StringBuilder<constant::buffer::kMax256> b;
-            b.appendFormat( "::sw::StateIO::findStateValue<decltype( Self::%# )>()", prop._memberName );
+            b.appendFormat( "::sw::StateIO::findStateValue<decltype( Self::%# )>()", prop.getMemberPath() );
             stateValue = b.toString();
+        }
+
+        string devValueType( "nullptr" );
+        if ( prop._bDevValueType == SW_TRUE )
+        {
+            StringBuilder<constant::buffer::kMax256> b;
+            b.appendFormat( "&::sw::DevValueTypeOf<decltype( Self::%# )>::kType", prop.getMemberPath() );
+            devValueType = b.toString();
         }
 
         // 칸 차례는 엔진 `PropertyDesc::BindingDesc` 와 같다.
@@ -537,6 +546,7 @@ namespace sw
             {                                                                stateValue, "nullptr"},
             {                                                     aliasCount.toString(),      "0u"},
             {                  string( prop._exactName.empty() == false ? "1u" : "0u" ),      "0u"},
+            {                                                              devValueType, "nullptr"},
         } );
         if ( cells.empty() )
             return string( "nullptr" );
@@ -598,7 +608,7 @@ namespace sw
         if ( prop._bIsBitField == SW_TRUE || prop._bIsAccessor == SW_TRUE )
             offset.append( "0u" );
         else
-            offset.appendFormat( "offsetof( Self, %# )", prop._memberName );
+            offset.appendFormat( "offsetof( Self, %# )", prop.getMemberPath() );
         const string                             tail = CodeEmit::cellList( {
             { metadata, "nullptr"},
             {container, "nullptr"},

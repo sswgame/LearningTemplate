@@ -53,8 +53,10 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 건설할 수 있는 놀이기구 하나입니다. 키트의 배치 정의(자리는 월드로 옮겼다)에 건설한 뒤의 번호를 더합니다. */
+        REFLECT( DevReflect )
         struct RidePlacement : ParkRidePlacement
         {
+            REFLECT_BODY( DevReflect );
             int32 _rideIndex{ constant::InvalidIndex::kInt32 }; ///< 건설했으면 시뮬레이션의 놀이기구 번호.
         };
 
@@ -107,8 +109,10 @@ namespace sw
 
     private:
         /** @brief 건설한 코스터 하나입니다. 트랙은 열차가 가리키므로 힙에 둡니다(목록이 자라도 주소가 그대로입니다). */
+        REFLECT( DevReflect )
         struct CoasterState
         {
+            REFLECT_BODY( DevReflect );
             unique_ptr<CoasterTrack> _pTrack{};
             CoasterTrain             _train{};
             int32                    _placementIndex{ constant::InvalidIndex::kInt32 };

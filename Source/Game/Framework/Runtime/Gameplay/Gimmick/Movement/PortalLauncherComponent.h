@@ -58,7 +58,7 @@ namespace sw
         GameObjectHandle _portalB{};
         PROPERTY( Category = "Portal Gun", DisplayName = "Surface Material", Tooltip = "Only surfaces with this physics material take a portal (empty: any)" )
         hashed_string _surfaceMaterial{};
-        PROPERTY( Category = "Portal Gun", DisplayName = "Range", Min = 0.0, Units = m )
+        PROPERTY( Category = "Portal Gun", DisplayName = "Range", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _range{ 50.0f };
         PROPERTY( Category = "Portal Gun", DisplayName = "Muzzle Height", Tooltip = "Height of the ray origin above the object position (a pawn's position is at its feet)", Units = m )
         float32 _muzzleHeight{ 0.0f };

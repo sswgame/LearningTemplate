@@ -9,8 +9,8 @@ namespace sw
 {
     MemoryLocalStoreBackend::MemoryLocalStoreBackend()
         : _mutex{}
-        , _mapSlot{}
         , _bFailNextWrite{ SW_FALSE }
+        , _mapSlot{}
     {
     }
 

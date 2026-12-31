@@ -15,6 +15,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
+#include "Unit/Engine/Platform/Input/RecordingPadBackend.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestGamepadGyro )
@@ -157,36 +158,6 @@ namespace
                 if ( size != 0 )
                     replyToSwitch( protocol, arrCommand, bUsb, userFlash, deviceType );
             }
-        }
-    };
-
-    /** @brief 받은 진동 · 방아쇠 효과와 읽기 · 내보내기 횟수를 기록하는 패드 백엔드입니다. */
-    class RecordingPadBackend final : public IGamepadBackend
-    {
-    public:
-        GamepadTriggerEffect _lastEffect{};
-        GamepadTrigger       _lastTrigger{ GamepadTrigger::Left };
-        float32              _lowFrequency{ 0.0f };
-        uint32               _effectCount{ 0 };
-        uint32               _pollCount{ 0 };
-        uint32               _flushCount{ 0 };
-        bool                 _bSupported{ true };
-
-    public:
-        void poll( GamepadDevice&, float32 ) override { ++_pollCount; }
-        bool setVibration( float32 lowFrequency, float32 ) override
-        {
-            _lowFrequency = lowFrequency;
-            return true;
-        }
-        void stopVibration() override { _lowFrequency = 0.0f; }
-        void flushOutput( float32 ) override { ++_flushCount; }
-        bool setTriggerEffect( GamepadTrigger trigger, const GamepadTriggerEffect& effect ) override
-        {
-            _lastTrigger = trigger;
-            _lastEffect  = effect;
-            ++_effectCount;
-            return _bSupported;
         }
     };
 } // namespace

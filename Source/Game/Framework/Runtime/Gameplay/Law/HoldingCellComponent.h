@@ -62,7 +62,7 @@ namespace sw
     private:
         PROPERTY( Category = "Cell", DisplayName = "Capacity", Min = 1 )
         int32 _capacity{ 4 };
-        PROPERTY( Category = "Cell", DisplayName = "Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Cell", DisplayName = "Radius", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _radius{ 2.0f };
         // shortcut: 압송은 직선으로 걷는다, 벽이 있는 감옥을 만들 때 `NavMeshAgentComponent` 로 올린다
         PROPERTY( Category = "Cell", DisplayName = "Escort Speed", Min = 0.1, Tooltip = "Walking speed of a prisoner on the way to this cell" )

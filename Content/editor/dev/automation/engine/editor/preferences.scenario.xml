@@ -11,7 +11,7 @@
 	<Expect watch="Editor.PreferencesSavedKeyCount" equals="0"/>
 	<EditorKey key="Ctrl+Shift+P"/>
 	<EditorWaitStable/>
-	<EditorText value="Open editor preferences"/>
+	<EditorText value="Opens the editor preferences window"/>
 	<EditorWaitStable/>
 	<EditorKey key="Enter"/>
 	<EditorWaitStable/>

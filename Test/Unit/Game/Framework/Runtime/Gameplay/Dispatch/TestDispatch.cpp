@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Runtime/Gameplay/Dispatch/DispatchCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Dispatch/DispatchIncident.h"
+#include "Game/Framework/Runtime/Gameplay/Dispatch/DispatchComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 

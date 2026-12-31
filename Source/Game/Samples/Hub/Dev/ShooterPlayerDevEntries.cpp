@@ -19,11 +19,9 @@ namespace sw
         template <>
         constexpr PrivateField<&ShooterPlayerComponent::_bullets> kShooterPlayerField<struct Bullets>{};
         template <>
-        constexpr PrivateField<&ShooterPlayerComponent::_throwType> kShooterPlayerField<struct ThrowType>{};
+        constexpr PrivateField<&ShooterPlayerComponent::_throw> kShooterPlayerField<struct Throw>{};
         template <>
-        constexpr PrivateField<&ShooterPlayerComponent::_arrThrowCount> kShooterPlayerField<struct ThrowCount>{};
-        template <>
-        constexpr PrivateField<&ShooterPlayerComponent::_listThrownObject> kShooterPlayerField<struct ThrownObject>{};
+        constexpr PrivateField<&ShooterPlayerComponent::_hitMarker> kShooterPlayerField<struct HitMarker>{};
         template <>
         constexpr PrivateField<&ShooterPlayerComponent::_serverHealth> kShooterPlayerField<struct ServerHealth>{};
     } // namespace
@@ -46,11 +44,17 @@ namespace sw
         FUNCTION( Watch = "Shooter.BulletsInFlight", Tooltip = "Ballistic bullets and throwables in flight" )
         uint32 getFlyingCount() const { return static_cast<uint32>( kShooterPlayerField<Bullets>.read( getTarget() ).getProjectiles().size() ); }
         FUNCTION( Watch = "Shooter.ThrowCount", Tooltip = "Throwables left of the selected type" )
-        int32 getThrowCount() const { return kShooterPlayerField<ThrowCount>.read( getTarget() )[kShooterPlayerField<ThrowType>.read( getTarget() )]; }
+        int32 getThrowCount() const
+        {
+            const auto& state = kShooterPlayerField<Throw>.read( getTarget() );
+            return state._arrThrowCount[state._throwType];
+        }
+        FUNCTION( Watch = "Shooter.HitMarkerType", Tooltip = "0 none, 1 hit, 2 headshot, 3 kill" )
+        int32 getHitMarkerType() const { return kShooterPlayerField<HitMarker>.read( getTarget() )._markerType; }
         FUNCTION( Watch = "Shooter.InCover", Tooltip = "1 while the player is snapped to cover" )
         bool isInCover() const { return ReflectedFieldRead::read<bool>( getTarget(), "_bInCover" ); }
         FUNCTION( Watch = "Shooter.ThrownObjects", Tooltip = "Flash and smoke prefabs spawned this round" )
-        int32 getThrownObjectCount() const { return static_cast<int32>( kShooterPlayerField<ThrownObject>.read( getTarget() ).size() ); }
+        int32 getThrownObjectCount() const { return static_cast<int32>( kShooterPlayerField<Throw>.read( getTarget() )._listThrownObject.size() ); }
         FUNCTION( Watch = "Shooter.Lean", Tooltip = "Lean of the first shooter player (-1 left, 1 right)" )
         float32 getLeanBlend() const { return getHandling().getLeanBlend(); }
         FUNCTION( Watch = "Shooter.HeartRate", Tooltip = "Heart rate of the first shooter player (beats per minute)" )

@@ -200,9 +200,9 @@ namespace sw
         float32 _gridRowSpacing{ 0.0f }; ///< 줄 간격(m)이다. 한 줄에 두 대가 선다
         PROPERTY( Required, Min = 0.0, Units = s )
         Duration _wrongWayDelay{}; ///< 이 시간(초) 동안 거꾸로 달리면 역주행으로 본다
-        PROPERTY( Required, Min = 0.0, Units = m )
+        PROPERTY( Required, Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _kartRadius{ 0.0f }; ///< 아이템과 상자에 맞는 차의 반지름
-        PROPERTY( Required, Min = 0.0, Units = m )
+        PROPERTY( Required, Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _itemBoxRadius{ 0.0f };
         PROPERTY( Required, Min = 0.0, Units = s )
         Duration _itemBoxRespawn{};
@@ -210,7 +210,7 @@ namespace sw
         Duration _ownerGrace{}; ///< 쏜 차는 이 시간(초) 동안 자기 껍질에 맞지 않는다
         PROPERTY( Required, Min = 0.0, Units = m )
         float32 _dropBehindDistance{ 0.0f }; ///< 바나나를 놓는 거리(차 뒤쪽)
-        PROPERTY( Required, Min = 0.0, Units = m )
+        PROPERTY( Required, Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _projectionRange{ 0.0f }; ///< 지난 거리 앞뒤로 이만큼 안에서만 중심선을 찾는다(트랙이 겹치는 경우를 위해서이다)
         PROPERTY( Required, Min = 0.0, Units = m )
         float32 _rubberBandDistance{ 0.0f }; ///< 1등과 이만큼 벌어지면 보너스가 최대가 된다
@@ -220,7 +220,7 @@ namespace sw
         float32 _rubberBandLeadPenalty{ 0.0f }; ///< 사람보다 앞선 AI 1등의 최고 속도 감소량
         PROPERTY( Required, Min = 0.0, Units = m )
         float32 _redShellLockDistance{ 0.0f };
-        PROPERTY( Required ) // 글은 도(Radians 칸)
+        PROPERTY( Required, Meta = "Shape=None" ) // 글은 도(Radians 칸)
         Radians _redShellLockAngle{};
         PROPERTY( Min = 0.0, Tooltip = "A kart this close behind another in its line builds a slipstream (0: no slipstream)", Units = m )
         float32 _slipstreamDistance{ 0.0f };
@@ -310,8 +310,10 @@ namespace sw
 
     public:
         /** @brief 차 한 대의 경기 상태입니다. */
+        REFLECT( DevReflect )
         struct Racer
         {
+            REFLECT_BODY( DevReflect );
             KinematicVehicleMotor    _motor{};
             KartAIDriver             _ai{};
             KinematicVehicleSettings _baseSettings{};

@@ -106,12 +106,12 @@ namespace CameraDirectorTestUtil
     <Preset id="orbit">
         <View mode="Orbit" pitch="24.999867" yaw="0" distance="12" offset="0,1.5,0"/>
         <Lens fieldOfViewY="45.000104" nearPlane="0.1" farPlane="500"/>
-        <Damping positionTime="0.2" orientationTime="0.1"/>
+        <Damping><position stiffness="100"/><orientation stiffness="400" dampingRatio="1.5"/></Damping>
     </Preset>
     <Preset id="follow">
         <View mode="Follow" pitch="15.000035" yaw="0" distance="6" offset="0,1.6,0"/>
         <Lens fieldOfViewY="60.00014" nearPlane="0.1" farPlane="500"/>
-        <Damping positionTime="0.25" orientationTime="0.15"/>
+        <Damping><position stiffness="64" dampingRatio="0.8"/><orientation stiffness="180"/></Damping>
     </Preset>
 </CameraPresetCatalog>)";
     constexpr float32     kStep       = 1.0f / 60.0f;
@@ -223,11 +223,11 @@ SW_TEST_CASE( CameraCollisionProbeTest, MissingLayersIsAnError )
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
     <Preset id="bare">
         <View mode="Orbit" pitch="22.918312" yaw="0" distance="8" offset="0,1,0"/>
-        <Collision radius="0.25" minDistance="0.4" recoverTime="0.3"/>
+        <Collision radius="0.25" minDistance="0.4"/>
     </Preset>
     <Preset id="layered">
         <View mode="Orbit" pitch="22.918312" yaw="0" distance="8" offset="0,1,0"/>
-        <Collision radius="0.25" minDistance="0.4" recoverTime="0.3" layers="Default,Static"/>
+        <Collision radius="0.25" minDistance="0.4" layers="Default,Static"/>
     </Preset>
 </CameraPresetCatalog>)",
                                                    "test.cameras.xml" ) );
@@ -236,13 +236,75 @@ SW_TEST_CASE( CameraCollisionProbeTest, MissingLayersIsAnError )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
     <Preset id="layered">
         <View mode="Orbit" pitch="22.918312" yaw="0" distance="8" offset="0,1,0"/>
-        <Collision radius="0.25" minDistance="0.4" recoverTime="0.3" layers="Default,Static"/>
+        <Collision radius="0.25" minDistance="0.4" layers="Default,Static"/>
     </Preset>
 </CameraPresetCatalog>)",
                                                    "test.cameras.xml" ) );
     const CameraPresetDef* pLayered = catalog.find( hashed_string( "layered" ) );
     SW_REQUIRE_NOT_NULL( pLayered );
     SW_EXPECT_EQUAL( size_t( 2 ), pLayered->_collision._listLayer.size() );
+}
+
+/** @brief [CameraPresetCatalogTest] 위치 · 회전 · 암 당김 · 복귀의 스프링과 기준 키를 저마다 읽고, 적지 않은 당김은 바로(강성 0)이며 적지 않은 복귀는 기본 스프링이다 */
+SW_TEST_CASE( CameraPresetCatalogTest, SpringsAndReferenceHeightAreRead )
+{
+    CameraPresetCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<CameraPresetCatalog>
+    <Preset id="damped">
+        <View mode="ThirdPerson" distance="4" offset="0.5,1.6,0" referenceHeight="1.8"/>
+        <Damping><position stiffness="120" dampingRatio="0.7"/><orientation stiffness="400"/></Damping>
+        <Collision layers="Default"><pull stiffness="900"/><recover stiffness="40" dampingRatio="1.2"/></Collision>
+    </Preset>
+    <Preset id="plain">
+        <View mode="ThirdPerson" distance="4" offset="0.5,1.6,0"/>
+        <Collision layers="Default"/>
+    </Preset>
+</CameraPresetCatalog>)",
+                                                   "test.cameras.xml" ) );
+    const CameraPresetDef* const pDamped = catalog.find( hashed_string( "damped" ) );
+    const CameraPresetDef* const pPlain   = catalog.find( hashed_string( "plain" ) );
+    SW_REQUIRE_TRUE( pDamped != nullptr && pPlain != nullptr );
+    SW_EXPECT_NEAR( 1.8f, pDamped->_view._referenceHeight, 1.0e-5f );
+    SW_EXPECT_NEAR( 120.0f, pDamped->_damping._position._stiffness, 1.0e-3f );
+    SW_EXPECT_NEAR( 0.7f, pDamped->_damping._position._dampingRatio, 1.0e-5f );
+    SW_EXPECT_NEAR( 400.0f, pDamped->_damping._orientation._stiffness, 1.0e-3f );
+    SW_EXPECT_NEAR( 1.0f, pDamped->_damping._orientation._dampingRatio, 1.0e-5f );
+    SW_EXPECT_NEAR( 900.0f, pDamped->_collision._pull._stiffness, 1.0e-3f );
+    SW_EXPECT_NEAR( 40.0f, pDamped->_collision._recover._stiffness, 1.0e-3f );
+    SW_EXPECT_NEAR( 1.2f, pDamped->_collision._recover._dampingRatio, 1.0e-5f );
+    SW_EXPECT_EQUAL( 0.0f, pPlain->_damping._position._stiffness );
+    SW_EXPECT_EQUAL( 0.0f, pPlain->_collision._pull._stiffness );
+    SW_EXPECT_TRUE( pPlain->_collision._recover._stiffness > 0.0f );
+}
+
+/** @brief [CameraDirectorTest] 상태 왕복: 움직이는 대상을 따라가던 스프링의 속도도 살아, 되살린 카메라가 여러 프레임 뒤에도 같은 자리에 있다 */
+SW_TEST_CASE( CameraDirectorTest, StateRoundTripKeepsTheSpringVelocity )
+{
+    namespace Util = CameraDirectorTestUtil;
+    CameraPresetCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( Util::kCatalogXML, "test.cameras.xml" ) );
+    CameraDirector director;
+    SW_REQUIRE_TRUE( director.activatePreset( catalog, hashed_string( "follow" ) ) );
+    CameraTarget target{};
+    for ( uint32 frame = 0; frame < 20; ++frame )
+    {
+        target._focus._x += 0.1f;
+        target._yaw += 0.02f;
+        (void)director.step( Util::kStep, target );
+    }
+    SW_EXPECT_TRUE( director.getModeState()._springVelocity.getLength() > 1.0f );
+
+    Archive written;
+    director.writeState( written );
+    CameraDirector restored;
+    Archive        reading( written.getData(), written.getSize() );
+    SW_REQUIRE_TRUE( restored.readState( reading, catalog ) );
+    for ( uint32 frame = 0; frame < 10; ++frame )
+    {
+        const float3 expected = director.step( Util::kStep, target )._position;
+        const float3 actual   = restored.step( Util::kStep, target )._position;
+        SW_EXPECT_NEAR( 0.0f, float3::getDistance( expected, actual ), 1.0e-4f );
+    }
 }
 
 /** @brief [CameraPresetCatalogTest] 결함: 축 하나라도 boundsMin 이 boundsMax 보다 크거나 zoomMax 가 zoomMin 보다 작은 `<Confiner>` 를 받아 카메라가 상자 밖 모서리에 박혔다. 이제 파일째 거절한다 */

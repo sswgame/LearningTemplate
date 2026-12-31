@@ -206,12 +206,6 @@ namespace sw
         _session.send( snapshot, isMatchEnded() );
     }
 
-    optional<int32> AsymmetricHorrorGameModeComponent::findNetSnapshotTick() const
-    {
-        const AsymmetricHorrorSnapshot* const pSnapshot = _session.findRemote();
-        return pSnapshot != nullptr ? optional<int32>( static_cast<int32>( pSnapshot->_tick ) ) : nullopt;
-    }
-
     void AsymmetricHorrorGameModeComponent::settle()
     {
         AsymmetricHorrorMatch& match = requireMatch();

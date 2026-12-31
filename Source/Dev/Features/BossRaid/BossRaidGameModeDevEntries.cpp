@@ -29,6 +29,12 @@ namespace sw
         constexpr PrivateField<&BossRaidGameModeComponent::_refusalCount> kBossRaidField<struct RefusalCount>{};
         template <>
         constexpr PrivateField<&BossRaidGameModeComponent::_encounter> kBossRaidField<struct Encounter>{};
+        template <>
+        constexpr PrivateField<&BossRaidGameModeComponent::_seenTick> kBossRaidField<struct SeenTick>{};
+        template <>
+        constexpr PrivateField<&BossRaidEncounter::_elapsed> kBossRaidField<struct Elapsed>{};
+        template <>
+        constexpr PrivateField<&BossRaidEncounter::_summonGauge> kBossRaidField<struct SummonGauge>{};
     } // namespace
 
     /**
@@ -122,12 +128,25 @@ namespace sw
             const bool                      bHas      = listSkill.empty() == false && listSkill.front()._damage > 0.0f;
             return bHas ? optional<float32>{ player._listSkill.front()._damage / listSkill.front()._damage } : nullopt;
         }
+        /** @brief 서버가 보낸 판 가운데 마지막으로 받아 본 것의 차례입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
+        FUNCTION( Watch = "BossRaidNet.SnapshotTick", Tooltip = "Tick of the last raid state received from the host (no value on the host or in a solo raid)" )
+        optional<int32> findNetSnapshotTick() const
+        {
+            const uint32 seenTick = kBossRaidField<SeenTick>.read( getTarget() );
+            return seenTick != 0 ? optional<int32>{ static_cast<int32>( seenTick ) } : nullopt;
+        }
+        /** @brief 호스트가 준 내 공격대원 번호입니다. 호스트의 판을 받은 적이 없으면 값이 없습니다. */
+        FUNCTION( Watch = "BossRaidNet.LocalMember", Tooltip = "Party member the host gave this client (no value on the host or in a solo raid)" )
+        optional<int32> findNetLocalMember() const
+        {
+            return kBossRaidField<SeenTick>.read( getTarget() ) != 0 ? optional<int32>{ getTarget().getLocalMember() } : nullopt;
+        }
         FUNCTION( DevCommand = "bossraid.time", Tooltip = "Set the seconds since the raid began" )
         [[nodiscard]] bool setRaidTime( float32 seconds )
         {
             if ( getTarget().isEncounterOpen() == false )
                 return false;
-            kBossRaidField<Encounter>.edit( getTarget() ).setElapsed( seconds );
+            kBossRaidField<Elapsed>.edit( kBossRaidField<Encounter>.edit( getTarget() ) ) = seconds;
             return true;
         }
         FUNCTION( DevCommand = "bossraid.gimmick", Tooltip = "Cut the boss down to the line of this gimmick id" )
@@ -139,7 +158,7 @@ namespace sw
         {
             if ( getTarget().isEncounterOpen() == false )
                 return false;
-            kBossRaidField<Encounter>.edit( getTarget() ).fillSummonGauge();
+            kBossRaidField<SummonGauge>.edit( kBossRaidField<Encounter>.edit( getTarget() ) ) = getCatalog()->getRules()._summonCapacity;
             return true;
         }
 

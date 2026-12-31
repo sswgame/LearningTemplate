@@ -79,7 +79,7 @@ namespace sw
             }
 
             /**
-             * @brief `cheat.playerflag <object> <flag> <value>` — 이름 붙은 오브젝트의 플레이어 상태(`PlayerStateComponent`)에 진행 플래그를 정합니다. 선언되지 않은 플래그면 실패입니다.
+             * @brief `cheat.playerflag <object> <flag> <value>` — 이름 붙은 오브젝트의 플레이어 상태(`PlayerStateComponent`)에 진행 플래그를 정합니다. 선언되지 않았거나 플레이어의 것이 아닌(`scope="World"`) 플래그면 실패입니다.
              * @details 플레이어 상태는 조종자마다 하나라 씬에 여럿일 수 있다. 그래서 오브젝트를 이름으로 받는다(`findOpen` 으로 하나를 고르지 않는다).
              */
             static DevCommandResult runPlayerFlag( const vector<string>& listArgument )
@@ -93,7 +93,11 @@ namespace sw
                 const optional<FlagName> flag = FlagRegistry::find( listArgument[1] );
                 if ( flag.has_value() == false )
                     return DevCommandFailure::makeFormat( "cheat.playerflag: flag '%#' is not declared in a flags table", listArgument[1] );
-                ( *state )->getProgressFlags().setFlag( *flag, value );
+                GameFlags&                flags = ( *state )->getProgressFlags();
+                const optional<FlagScope> scope = FlagRegistry::findScope( *flag );
+                if ( scope.has_value() == false || flags.supportsScope( *scope ) == false )
+                    return DevCommandFailure::makeFormat( "cheat.playerflag: flag '%#' is not declared with scope=\"Player\" or \"Party\"", listArgument[1] );
+                flags.setFlag( *flag, value );
                 return DevCommandReply::okFormat( "cheat.playerflag %# = %#", listArgument[1], value );
             }
         };

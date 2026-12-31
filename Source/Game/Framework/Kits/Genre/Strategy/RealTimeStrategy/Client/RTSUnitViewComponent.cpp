@@ -11,9 +11,7 @@
 #include "Engine/Rendering/Visual/Component/MeshImpostorComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
-#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Client/RTSBattlefieldViewComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Client/RTSCommandInputComponent.h"
@@ -78,26 +76,6 @@ namespace sw
             return -1.0f;
         const float3 shown = pManager->getWorldOrigin().toAbsolute( pMesh->getLocalPosition() ); // RTS 월드는 절대 자리다
         return float3::getHorizontalDistance( shown, pUnit->_position );
-    }
-
-    optional<float32> RTSUnitViewComponent::findViewLagMax()
-    {
-        const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
-        if ( pManager == nullptr )
-            return nullopt;
-        float32 lagMax        = 0.0f;
-        uint32  measuredCount = 0;
-        for ( const RTSUnitViewComponent* pView : pManager->getComponentRegistry().getAll<RTSUnitViewComponent>() )
-        {
-            const float32 lag = pView->measureViewLag();
-            if ( lag < 0.0f )
-                continue;
-            lagMax = MathUtil::max( lagMax, lag );
-            ++measuredCount;
-        }
-        if ( measuredCount == 0 )
-            return nullopt;
-        return lagMax;
     }
 
     void RTSUnitViewComponent::onTick( TickContext& context )

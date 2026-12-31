@@ -4,25 +4,34 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
+#include "Core/Math/Radians.h"
+#include "Core/ReflectionSchema/ReflectUnit.h"
+#include "Core/String/StringUtil.h"
 
+#include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Panels/Level/Scene/Model/PropertyShapeHandleViewModel.h"
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 
 #include "Engine/Audio/Component/AudioReverbZoneComponent.h"
+#include "Engine/World/Environment/Foliage/FoliageComponent.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Navigation/Component/NavMeshObstacleComponent.h"
 #include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/SceneLinkComponent.h"
 #include "Engine/World/Object/Component/VolumeShape.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Asset/PhysicsAsset.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
+#include "Engine/Rendering/Visual/Component/DecalComponent.h"
 #include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 #include "Engine/Rendering/Visual/Component/SpotLightComponent.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
+#include "Foundation/Reflection/PropertyEditorMetadata.h"
+#include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
@@ -72,6 +81,50 @@ namespace
                     return &handle;
             }
             return nullptr;
+        }
+
+        /** @brief 인스펙터에서 저작하는 칸이면 true 입니다(실행 상태 · 읽기 전용 · 숨긴 칸 · 따로 그리는 칸은 뺀다). */
+        static bool isAuthoredInInspector( const sw::PropertyInfo& prop )
+        {
+            const bool bEditable = prop._metadata->isAuthored() && prop._metadata->hasFlag( sw::PropertyMetadataFlag::ReadOnly ) == false;
+            return bEditable && prop._metadata->getEditor()._inspector == sw::PropertyEditorMetadata::InspectorMode::Default;
+        }
+
+        /** @brief 씬에 자리 · 크기 · 방향을 가질 수 있는 칸이면 true 입니다. 길이 하나(float32)는 이름이 반지름 · 사거리 · 범위일 때만이다(높이 · 두께 · 속도 문턱까지 묻지 않는다). */
+        static bool isSpatial( const sw::PropertyInfo& prop )
+        {
+            const string_view type = prop._typeName.view();
+            const bool        bVector = type == "float3" || type == "vector<float3>";
+            if ( bVector || type == "Radians" )
+                return true;
+            if ( prop._metadata->_unit != sw::ReflectUnitType::Meter )
+                return false;
+            const sw::string name     = sw::StringUtil::toLower( prop._name.c_str() );
+            const bool       bExtents = name.find( "radius" ) != sw::string::npos || name.find( "range" ) != sw::string::npos || name.find( "reach" ) != sw::string::npos || name.find( "extent" ) != sw::string::npos;
+            return type == "float2" || ( type == "float32" && bExtents );
+        }
+
+        /** @brief 같은 형식의 다른 선언이 칸 @p target 을 둘째 값 · 원점 · 회전으로 가리키면 true 입니다. */
+        static bool isReferencedByShape( const sw::TypeInfo& type, const sw::PropertyInfo& target )
+        {
+            for ( const sw::PropertyInfo& prop : type.getProperties() )
+            {
+                for ( const utf8* pKey : { "ShapeRange", "ShapeCenter", "ShapeRotation" } )
+                {
+                    const sw::string* pName = prop.findCustomMeta( sw::hashed_string( pKey ) );
+                    if ( pName != nullptr && target._name.view() == string_view( *pName ) )
+                        return true;
+                }
+            }
+            return false;
+        }
+
+        static void appendFailure( const sw::TypeInfo& type, const sw::PropertyInfo& prop, sw::string& inoutFailures )
+        {
+            inoutFailures += type._name.c_str();
+            inoutFailures += '.';
+            inoutFailures += prop._name.c_str();
+            inoutFailures += ' ';
         }
     };
 } // namespace
@@ -177,7 +230,7 @@ SW_TEST_CASE( PropertyShapeTest, ArrowDragTurnsTheDirectionAndKeepsItsLength )
 }
 
 /**
- * @brief [PropertyShapeTest] 모양마다 긋는 선 수 — 구는 원 셋, 상자는 모서리 12, 원뿔은 테두리 원과 옆선 넷, 화살표는 대와 날개 넷. 결함이면 상자 모서리가 겹치거나 빠진다
+ * @brief [PropertyShapeTest] 모양마다 긋는 선 수 — 구는 원 셋, 상자는 모서리 12, 원뿔은 테두리 원과 옆선 넷, 화살표는 대와 날개 넷, 자리는 원점에서 온 선과 십자, 부채꼴은 호와 옆선 둘, 소리 거리는 구 둘. 결함이면 상자 모서리가 겹치거나 빠진다
  */
 SW_TEST_CASE( PropertyShapeTest, LineCountsPerShape )
 {
@@ -203,6 +256,11 @@ SW_TEST_CASE( PropertyShapeTest, LineCountsPerShape )
     SW_EXPECT_EQUAL( circle * 2 + 4, countLines( PropertyShapeType::Cylinder ) );             // 위 · 아래 원 둘 · 옆선 넷
     SW_EXPECT_EQUAL( size_t{ 0 }, countLines( PropertyShapeType::Points ) );                  // 점이 없으면 선도 없다
     SW_EXPECT_EQUAL( size_t{ 5 }, countLines( PropertyShapeType::Rect ) );                    // 변 넷 · 빛 쪽 선 하나
+    SW_EXPECT_EQUAL( size_t{ 4 }, countLines( PropertyShapeType::Point ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, countLines( PropertyShapeType::Spots ) );
+    SW_EXPECT_EQUAL( circle + 2, countLines( PropertyShapeType::Sector ) );
+    SW_EXPECT_EQUAL( size_t{ 5 }, countLines( PropertyShapeType::Heading ) );
+    SW_EXPECT_EQUAL( circle * 6, countLines( PropertyShapeType::SoundRange ) );
 }
 
 /**
@@ -353,6 +411,243 @@ SW_TEST_CASE( PropertyShapeTest, EveryRegisteredDeclarationIsWellFormed )
 }
 
 /**
+ * @brief [PropertyShapeTest] 컴포넌트와 그 구조체 칸의 저작 공간 칸(float3 · Radians · 점 목록, 미터 단위 float2, 미터 단위 반지름 · 사거리 · 범위)은 모양이나 `Shape=None` 을 적는다.
+ *        다른 선언이 `ShapeRange=` · `ShapeCenter=` · `ShapeRotation=` 으로 가리키는 칸과 색 칸은 그것으로 충분하다. 결함이면 새 반경 속성이 화면에 없는데 빠뜨린 것인지 정한 것인지 알 수 없다
+ */
+SW_TEST_CASE( PropertyShapeTest, EverySpatialPropertyDeclaresItsShape )
+{
+    using Internal                       = PropertyShapeTestInternal;
+    const sw::TypeRegistry& registry     = sw::editor::PropertyGridViewModel::getTypeRegistry();
+    const sw::TypeInfo*     pComponent   = sw::TypeCastUtil::findStaticType<sw::Component>();
+    int32                   checkedCount = 0;
+    sw::string              failures;
+    SW_REQUIRE_NOT_NULL( pComponent );
+    const auto validateType = [&]( const sw::TypeInfo& type )
+    {
+        for ( const sw::PropertyInfo& prop : type.getProperties() )
+        {
+            if ( Internal::isAuthoredInInspector( prop ) == false || Internal::isSpatial( prop ) == false )
+                continue;
+            ++checkedCount;
+            const bool bDeclared = prop.findCustomMeta( sw::hashed_string( "Shape" ) ) != nullptr || sw::editor::PropertyGridLayout::isColorRequested( prop ) || Internal::isReferencedByShape( type, prop );
+            if ( bDeclared == false )
+                Internal::appendFailure( type, prop, failures );
+        }
+    };
+    registry.forEachType( [&]( const sw::TypeInfo& type )
+    {
+        if ( type.isDerivedFrom( pComponent ) == false )
+            return;
+        validateType( type );
+        for ( const sw::PropertyInfo& prop : type.getProperties() )
+        {
+            const sw::TypeInfo* pFieldType = registry.findType( prop.findFlatSequence() != nullptr ? prop._container._elementTypeName : prop._typeName );
+            if ( pFieldType != nullptr && Internal::isAuthoredInInspector( prop ) )
+                validateType( *pFieldType );
+        }
+    } );
+    SW_EXPECT_EQUAL( sw::string{}, failures );
+    SW_EXPECT_TRUE( checkedCount > 0 ); // 등록 표가 비면 아무것도 보지 않고 통과한다
+}
+
+/**
+ * @brief [PropertyShapeTest] 이름이 색(color · tint)인 float3 · float4 칸은 `Color` · `ColorHDR` 이나 `Shape=None`(색이 아닌 배수)을 적는다. 인스펙터는 이름으로 짐작하지 않는다.
+ *        결함이면 색 속성이 색 선택기 없이 숫자 칸으로 나온다
+ */
+SW_TEST_CASE( PropertyShapeTest, EveryColorPropertyIsDeclared )
+{
+    static const sw::hashed_string s_float3( "float3" );
+    static const sw::hashed_string s_float4( "float4" );
+    int32                          checkedCount = 0;
+    sw::string                     failures;
+    sw::editor::PropertyGridViewModel::getTypeRegistry().forEachType( [&]( const sw::TypeInfo& type )
+    {
+        for ( const sw::PropertyInfo& prop : type.getProperties() )
+        {
+            const sw::hashed_string& valueType = prop._bIsContainer != SW_FALSE ? prop._container._elementTypeName : prop._typeName; // 목록 · 맵의 원소도 같은 칸으로 그린다
+            const bool bVector = valueType == s_float3 || valueType == s_float4;
+            const sw::string name    = sw::StringUtil::toLower( prop._name.c_str() );
+            const bool       bNamed  = name.find( "color" ) != sw::string::npos || name.find( "tint" ) != sw::string::npos;
+            if ( bVector == false || bNamed == false )
+                continue;
+            ++checkedCount;
+            if ( sw::editor::PropertyGridLayout::isColorRequested( prop ) == false && prop.findCustomMeta( sw::hashed_string( "Shape" ) ) == nullptr )
+                PropertyShapeTestInternal::appendFailure( type, prop, failures );
+        }
+    } );
+    SW_EXPECT_EQUAL( sw::string{}, failures );
+    SW_EXPECT_TRUE( checkedCount > 0 );
+}
+
+/**
+ * @brief [PropertyShapeTest] 자리 하나 — 손잡이는 틀 위의 그 자리에 서고 끈 자리를 배율로 나눠 되쓴다. float2 는 눕힌 틀(`ShapeAxes=Ground`)의 평면 위에서만 움직인다.
+ *        결함이면 비스듬히 보며 끈 float2 자리가 마우스를 벗어나거나 배율 있는 오브젝트의 좌석이 두 배로 튄다
+ */
+SW_TEST_CASE( PropertyShapeTest, PointHandleMovesInTheFramePlane )
+{
+    using Internal           = PropertyShapeTestInternal;
+    PropertyShapeValue value = Internal::makeValue( PropertyShapeType::Point );
+    value._vector            = sw::float3{ 1.0f, 0.0f, 2.0f };
+    value._vectorScale       = sw::float3{ 2.0f, 2.0f, 2.0f };
+    sw::vector<PropertyShapeHandle> listHandle;
+    value.collectHandles( 1, sw::hashed_string( "_seatOffset" ), sw::hashed_string{}, listHandle );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listHandle.size() );
+    SW_EXPECT_TRUE( listHandle[0].isVectorValue() );
+    SW_EXPECT_NEAR( 3.0f, listHandle[0]._position._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 7.0f, listHandle[0]._position._z, Internal::kTolerance );
+    const sw::float3 moved = listHandle[0].computeDraggedVector( sw::test::RayTestInput::makeToward( sw::float3{ 5.0f, 12.0f, 3.0f }, sw::float3{ 5.0f, 2.0f, 3.0f } ) );
+    SW_EXPECT_NEAR( 2.0f, moved._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 0.0f, moved._z, Internal::kTolerance );
+
+    // 땅에 눕힌 float2: 저장 y 가 월드 Z 다. 비스듬한 레이도 땅과 만난 자리(5, 2, 7)를 쓴다.
+    value._vector       = sw::float3{ 1.0f, 2.0f, 0.0f };
+    value._vectorScale  = sw::float3{ 1.0f, 1.0f, 1.0f };
+    value._bPlanar      = 1;
+    value._frame._axisY = sw::float3{ 0.0f, 0.0f, 1.0f };
+    value._frame._axisZ = sw::float3{ 0.0f, 1.0f, 0.0f };
+    listHandle.clear();
+    value.collectHandles( 1, sw::hashed_string( "_start" ), sw::hashed_string{}, listHandle );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listHandle.size() );
+    const sw::float3 planar = listHandle[0].computeDraggedVector( sw::test::RayTestInput::makeToward( sw::float3{ 0.0f, 12.0f, 0.0f }, sw::float3{ 5.0f, 2.0f, 7.0f } ) );
+    SW_EXPECT_NEAR( 4.0f, planar._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 4.0f, planar._y, Internal::kTolerance );
+    SW_EXPECT_NEAR( 0.0f, planar._z, Internal::kTolerance );
+}
+
+/**
+ * @brief [PropertyShapeTest] 부채꼴의 반각은 땅과 만난 자리의 각이라 90° 를 넘겨 열리고, 길이는 `ShapeRange=` 칸에 쓴다. 수평 방향은 잡은 값에서 가까운 쪽으로 돈다.
+ *        결함이면 시야각을 90° 너머로 열지 못하거나 바람 방향이 0 을 지날 때 한 바퀴 튄다
+ */
+SW_TEST_CASE( PropertyShapeTest, SectorAndHeadingDragByTheGroundAngle )
+{
+    using Internal            = PropertyShapeTestInternal;
+    PropertyShapeValue sector = Internal::makeValue( PropertyShapeType::Sector );
+    sector._number            = 0.5f;
+    sector._range             = 4.0f;
+    sw::vector<PropertyShapeHandle> listHandle;
+    sector.collectHandles( 1, sw::hashed_string( "_halfAngle" ), sw::hashed_string( "_range" ), listHandle );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listHandle.size() );
+    const PropertyShapeHandle* pRange = Internal::findHandle( listHandle, PropertyShapeHandleType::ConeRange, 2, 1.0f );
+    const PropertyShapeHandle* pAngle = Internal::findHandle( listHandle, PropertyShapeHandleType::SectorAngle, 0, 1.0f );
+    SW_REQUIRE_NOT_NULL( pRange );
+    SW_REQUIRE_NOT_NULL( pAngle );
+    SW_EXPECT_TRUE( pRange->_property == sw::hashed_string( "_range" ) );
+    SW_EXPECT_TRUE( pAngle->_property == sw::hashed_string( "_halfAngle" ) );
+    SW_EXPECT_NEAR( 7.0f, pRange->_position._z, Internal::kTolerance );
+    // 원점 (1, 2, 3) 에서 옆으로 3 · 뒤로 3 — 135°.
+    const sw::Ray behind = sw::test::RayTestInput::makeToward( sw::float3{ 4.0f, 10.0f, 0.0f }, sw::float3{ 4.0f, 2.0f, 0.0f } );
+    SW_EXPECT_NEAR( sw::MathUtil::kPi * 0.75f, pAngle->computeDraggedNumber( behind ), Internal::kTolerance );
+
+    PropertyShapeValue heading = Internal::makeValue( PropertyShapeType::Heading );
+    heading._number            = 3.0f;
+    listHandle.clear();
+    heading.collectHandles( 1, sw::hashed_string( "_direction" ), sw::hashed_string{}, listHandle );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listHandle.size() );
+    // 원점에서 -X 이고 조금 -Z — atan2 는 -3 쪽이지만 잡은 3 에서 이어진 2π - 3 이다.
+    const float32 x       = 1.0f + sw::MathUtil::cos( 3.0f );
+    const float32 z       = 3.0f - sw::MathUtil::sin( 3.0f );
+    const sw::Ray crossed = sw::test::RayTestInput::makeToward( sw::float3{ x, 10.0f, z }, sw::float3{ x, 2.0f, z } );
+    SW_EXPECT_NEAR( sw::MathUtil::kTwoPi - 3.0f, listHandle[0].computeDraggedNumber( crossed ), Internal::kTolerance );
+}
+
+/**
+ * @brief [PropertyShapeTest] 틀 규칙 — 씬에 놓이는 자리는 오브젝트의 위치 · 배율을 보지 않고 자리 없는 오브젝트에서도 선다. 온 크기 상자는 반으로 줄여 땅에 눕힌다.
+ *        결함이면 오브젝트를 옮길 때 절대 자리가 함께 옮겨 그려지거나 풀 영역이 두 배로 그려진다
+ */
+SW_TEST_CASE( PropertyShapeTest, SceneOriginAndHalfSizeGroundFrames )
+{
+    using Internal = PropertyShapeTestInternal;
+    sw::editor::PropertyShapeFrame frame{};
+    frame._origin      = sw::float3{ 5.0f, 0.0f, 0.0f };
+    frame._scale       = sw::float3{ 3.0f, 3.0f, 3.0f };
+    frame._sceneOrigin = sw::float3{ 100.0f, 0.0f, 0.0f };
+
+    sw::GameObject         linkOwner;
+    sw::SceneLinkComponent link{ linkOwner };
+    const sw::TypeInfo*    pLinkType = sw::TypeCastUtil::findStaticType<sw::SceneLinkComponent>();
+    SW_REQUIRE_NOT_NULL( pLinkType );
+    frame._bPlaced = false;
+    sw::editor::PropertyShapeHandleSession session;
+    sw::vector<PropertyShapeHandle>        listHandle;
+    session.collectInstanceHandles( *pLinkType, &link, frame, 1, listHandle );
+    SW_EXPECT_FALSE( listHandle.empty() );
+    for ( const PropertyShapeHandle& handle : listHandle )
+    {
+        SW_EXPECT_TRUE( handle._type == PropertyShapeHandleType::Offset );
+        SW_EXPECT_NEAR( 100.0f, handle._position._x, Internal::kTolerance ); // 저장 값 0 — 월드 원점이 옮겨진 자리
+    }
+
+    sw::GameObject        foliageOwner;
+    sw::FoliageComponent  foliage{ foliageOwner };
+    const sw::TypeInfo*   pFoliageType = sw::TypeCastUtil::findStaticType<sw::FoliageComponent>();
+    SW_REQUIRE_NOT_NULL( pFoliageType );
+    foliage.setRegionSize( sw::float2{ 10.0f, 20.0f } );
+    frame._bPlaced = true;
+    listHandle.clear();
+    session.collectInstanceHandles( *pFoliageType, &foliage, frame, 1, listHandle );
+    const PropertyShapeHandle* pDepth = Internal::findHandle( listHandle, PropertyShapeHandleType::BoxExtent, 1, 1.0f );
+    SW_REQUIRE_NOT_NULL( pDepth );
+    SW_EXPECT_TRUE( pDepth->_property == sw::hashed_string( "_regionSize" ) );
+    SW_EXPECT_NEAR( 5.0f, pDepth->_position._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 10.0f, pDepth->_position._z, Internal::kTolerance ); // 온 크기 20 의 반이 월드 +Z 쪽
+}
+
+/**
+ * @brief [PropertyShapeTest] 형식에 단 단위 상자(데칼) — 오브젝트 배율이 곧 크기인 상자를 그리고, 고칠 칸이 없어 손잡이는 없다. 결함이면 데칼을 골라도 투영 상자가 보이지 않는다
+ */
+SW_TEST_CASE( PropertyShapeTest, DecalTypeDeclaresTheUnitBox )
+{
+    using Internal            = PropertyShapeTestInternal;
+    const sw::TypeInfo* pType = sw::TypeCastUtil::findStaticType<sw::DecalComponent>();
+    SW_REQUIRE_NOT_NULL( pType );
+    sw::vector<sw::editor::PropertyShapeHandleSession::Info> listDecl;
+    SW_REQUIRE_TRUE( sw::editor::PropertyShapeHandleSession::Info::collect( *pType, listDecl ).has_value() );
+    SW_REQUIRE_FALSE( listDecl.empty() );
+    SW_EXPECT_NULL( listDecl[0]._pProperty );
+
+    sw::GameObject                 owner;
+    const sw::DecalComponent       decal{ owner };
+    sw::editor::PropertyShapeFrame frame{};
+    frame._scale                   = sw::float3{ 2.0f, 4.0f, 6.0f };
+    const PropertyShapeValue value = listDecl[0].makeValue( &decal, frame );
+    SW_EXPECT_TRUE( value._type == PropertyShapeType::Box );
+    SW_EXPECT_NEAR( 1.0f, value.getWorldVector()._x, Internal::kTolerance );
+    SW_EXPECT_NEAR( 3.0f, value.getWorldVector()._z, Internal::kTolerance );
+
+    sw::editor::PropertyShapeHandleSession session;
+    sw::vector<PropertyShapeHandle>        listHandle;
+    session.collectInstanceHandles( *pType, &decal, frame, 1, listHandle );
+    SW_EXPECT_TRUE( listHandle.empty() );
+}
+
+/**
+ * @brief [PropertyShapeTest] 손잡이 옆 글은 인스펙터와 같은 이름 · 단위 · 허용 범위다. 각은 저장이 라디안이어도 도로 적는다. 결함이면 끄는 동안 값과 한계를 알 수 없거나 각이 라디안으로 보인다
+ */
+SW_TEST_CASE( PropertyShapeTest, HandleTextShowsValueUnitAndRange )
+{
+    const sw::TypeRegistry& registry = sw::editor::PropertyGridViewModel::getTypeRegistry();
+    sw::GameObject          owner;
+    sw::PointLightComponent light{ owner };
+    light.setRadius( 2.5f );
+    PropertyShapeHandle radius{};
+    radius._property = sw::hashed_string( "_radius" );
+    SW_EXPECT_EQUAL( sw::string( "Radius 2.50 m (0 ~)" ),
+                     sw::editor::PropertyShapeHandleViewModel::describeHandle( sw::MutableObjectAddress{ &light }, *sw::TypeCastUtil::findStaticType<sw::PointLightComponent>(), radius, registry ) );
+
+    sw::PhysicsShapeDesc2D shape;
+    shape._localAngle = sw::Radians::fromDegrees( 90.0f );
+    PropertyShapeHandle angle{};
+    angle._property       = sw::hashed_string( "_localAngle" );
+    angle._type           = PropertyShapeHandleType::HeadingAngle;
+    const sw::string text = sw::editor::PropertyShapeHandleViewModel::describeHandle( sw::MutableObjectAddress{ &shape }, *sw::TypeCastUtil::findStaticType<sw::PhysicsShapeDesc2D>(), angle, registry );
+    SW_EXPECT_TRUE( text.find( "90.00 deg" ) != sw::string::npos );
+
+    PropertyShapeHandle gone{};
+    gone._property = sw::hashed_string( "_gone" );
+    SW_EXPECT_TRUE( sw::editor::PropertyShapeHandleViewModel::describeHandle( sw::MutableObjectAddress{ &shape }, *sw::TypeCastUtil::findStaticType<sw::PhysicsShapeDesc2D>(), gone, registry ).empty() );
+}
+
+/**
  * @brief [PropertyShapeTest] 손잡이 끌기는 편집 요청으로 쓴다 — 점광 반경이 끈 거리로 바뀌고, 같은 값이면 쓰지 않는다. 결함이면 끌기가 되돌리기 없이 남거나 값이 그대로다
  */
 SW_TEST_CASE( PropertyShapeTest, ApplyDragWritesThroughThePropertyEditRequest )
@@ -444,7 +739,7 @@ SW_TEST_CASE( PropertyShapeTest, DeclarationParamsAreRead )
     SW_REQUIRE_TRUE( sw::editor::PropertyShapeHandleSession::Info::collect( *pCharacterType, listDecl ).has_value() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listDecl.size() );
     SW_EXPECT_TRUE( listDecl[0]._type == PropertyShapeType::Capsule );
-    SW_EXPECT_EQUAL( uint8{ 1 }, listDecl[0]._bBaseOrigin );
+    SW_EXPECT_TRUE( listDecl[0]._origin == sw::editor::PropertyShapeOrigin::Base );
     SW_REQUIRE_NOT_NULL( listDecl[0]._pRangeProperty );
     SW_EXPECT_TRUE( listDecl[0]._pRangeProperty->_name == sw::hashed_string( "_halfHeight" ) );
 

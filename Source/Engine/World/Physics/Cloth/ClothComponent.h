@@ -136,6 +136,7 @@ namespace sw
         PhysicsSoftBodyDesc makeSoftBodyDesc( const float3& position, const quaternion& rotation, uint8 layer ) const;
         /**
          * @brief 새 메시의 첫 기하입니다 — 격자 정점(`_listVertex`)을 메시 공간으로 옮긴 앞면 격자 뒤에 노멀이 반대인 뒷면 격자가 이어진다. UV 는 격자 0..1 이다.
+         *        탄젠트(손잡이 · 이음매 표시)도 채운다 — 비워 두면 `Mesh::setDynamicVertices` 가 정렬부터 구한다.
          */
         vector<MeshVertex> makeFirstVertices( const float4x4& worldToLocal ) const;
         /**
@@ -196,7 +197,7 @@ namespace sw
         float32 _friction{ 0.2f };
         PROPERTY( Category = "Simulation", Tooltip = "Multiplier on scene gravity" )
         float32 _gravityFactor{ 1.0f };
-        PROPERTY( Category = "Simulation", Min = 0.0, Tooltip = "Collision radius of each vertex", Units = m )
+        PROPERTY( Category = "Simulation", Min = 0.0, Tooltip = "Collision radius of each vertex", Units = m, Meta = "Shape=None" )
         float32 _vertexRadius{ 0.01f };
         PROPERTY( Category = "Simulation", Min = 1, Max = 32, Tooltip = "Constraint solver iterations per step" )
         uint32 _iterationCount{ 5 };

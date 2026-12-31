@@ -3,8 +3,11 @@
 		<entry source="Erase" text="消去" />
 		<entry source="Open a skirmish scene with a tile map to edit its placements"
 		       text="タイルマップのある対戦シーンを開くと配置を編集できます" />
+		<entry source="Paints the terrain, resources and start points of a strategy map"
+		       text="戦略マップの地形・資源・開始地点を塗ります" />
 		<entry source="Place" text="配置" />
 		<entry source="Player" text="プレイヤー" />
+		<entry source="RTS Map" text="RTS マップ" />
 		<entry source="Reload" text="再読み込み" />
 		<entry source="Start point" text="開始地点" />
 		<entry source="Tool" text="ツール" />

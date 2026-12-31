@@ -9,6 +9,7 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Audio/Asset/AudioClipData.h"
+#include "Engine/Audio/Asset/AudioPCM.h"
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioChannelLayout.h"
 #include "Engine/Audio/AudioEngine.h"
@@ -204,7 +205,7 @@ SW_TEST_CASE( AudioSubsystemTest, WorkerRenderMatchesRenderInPlace )
     pClip->_listSample.resize( pClip->_frameCount );
     for ( uint32 frame = 0; frame < pClip->_frameCount; ++frame )
     {
-        pClip->_listSample[frame] = 0.5f * static_cast<float32>( frame ) / static_cast<float32>( pClip->_frameCount );
+        pClip->_listSample[frame] = sw::AudioPCM::toInt16Sample( 0.5f * static_cast<float32>( frame ) / static_cast<float32>( pClip->_frameCount ) );
     }
 
     sw::vector<float64> arrListState[2];

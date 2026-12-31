@@ -10,11 +10,13 @@
 #include "Dev/Tools/Diagnostics/Interface/GameAutoplay.h"
 #include "Dev/Tools/RenderDoc/RenderDocCapture.h"
 
+#include "Editor/Base/Commands/EditorCommandIDs.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/Model/EditorPlayToolbarViewModel.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
+#include "Editor/Shell/Input/EditorCommandGUI.h"
 #include "Editor/Shell/Input/EditorInputGUI.h"
 #include "Editor/Shell/Widget/EditorNetModeCombo.h"
 #include "Editor/Shell/Widget/EditorWidgets.h"
@@ -98,10 +100,8 @@ namespace sw::editor
                 }
                 else
                 {
-                    if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Play" ), SW_LOCKEY( "EdVerb", "Play" ), "Play" ) } ) )
-                        model.requestSession( EditorPlaySessionMode::Play );
-                    EditorAutomationTags::record( "toolbar.play" );
-                    EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayStart" ) );
+                    (void)EditorCommandGUI::drawCommandButton( EditorCommandIDs::kPlayStart );
+                    EditorAutomationTags::record( "toolbar.play" ); // 시나리오가 쓰는 짧은 표식(명령 단추의 표식은 `toolbar.<명령 id>` 다)
                 }
 
                 ImGui::SameLine();
@@ -112,10 +112,8 @@ namespace sw::editor
                 }
                 else
                 {
-                    if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Globe" ), SW_LOCKEY( "EdButton", "Simulate" ), "Simulate" ) } ) )
-                        model.requestSession( EditorPlaySessionMode::Simulate );
+                    (void)EditorCommandGUI::drawCommandButton( EditorCommandIDs::kPlaySimulate );
                     EditorAutomationTags::record( "toolbar.simulate" );
-                    EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "SimulateStart" ) );
                 }
 
                 ImGui::SameLine();
@@ -126,16 +124,12 @@ namespace sw::editor
                 }
                 else
                 {
-                    if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Pause" ), SW_LOCKEY( "EdButton", "Pause" ), "Pause" ) } ) )
-                        model.pause();
+                    (void)EditorCommandGUI::drawCommandButton( EditorCommandIDs::kPlayPause );
                     EditorAutomationTags::record( "toolbar.pause" );
-                    EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayPause" ) );
                 }
 
                 ImGui::SameLine();
-                if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "StepForward" ), SW_LOCKEY( "EdButton", "Step" ), "Step" ) } ) )
-                    model.stepOnce();
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayStepOnce" ) );
+                (void)EditorCommandGUI::drawCommandButton( EditorCommandIDs::kPlayStep );
 
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth( EditorChrome::measureEm( SW_THEME_METRIC( "Layout", "FieldTinyEm" ) ) );
@@ -148,10 +142,8 @@ namespace sw::editor
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayStepFrames" ) );
 
                 ImGui::SameLine();
-                if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Stop" ), SW_LOCKEY( "EdVerb", "Stop" ), "Stop" ) } ) )
-                    model.stop();
+                (void)EditorCommandGUI::drawCommandButton( EditorCommandIDs::kPlayStop );
                 EditorAutomationTags::record( "toolbar.stop" );
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "PlayStop" ) );
             }
 
             /** @brief 카메라에서 시작 · 시간 배율을 그립니다. */

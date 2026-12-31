@@ -50,7 +50,7 @@ namespace sw
         DedicatedWorker<LocalStoreRequest>           _worker;
         mutable mutex                                _mutex;           ///< 완료 목록과 대기 수를 보호한다
         condition_variable                           _completionReady; ///< 완료를 쌓은 뒤 깨운다 — `waitForCompletion` 이 `_mutex` 아래에서 잠든다
-        IDAllocator<uint64> _requestIDAllocator      SW_GUARDED_BY( _mutex );
         int32 _pendingCount                          SW_GUARDED_BY( _mutex );
+        IDAllocator<uint64> _requestIDAllocator      SW_GUARDED_BY( _mutex );
     };
 } // namespace sw

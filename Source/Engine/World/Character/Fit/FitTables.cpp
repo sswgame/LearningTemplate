@@ -49,36 +49,15 @@ namespace sw
 
     void FitTables::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
-        // 칸 · 필수 · 범위 · 모르는 이름은 스키마가 본다. 여기서는 줄 사이의 관계(겹친 이름 · 모르는 프로필 · 연산 · 인자)만 본다.
+        // 칸 · 필수 · 범위 · 모르는 이름 · 겹친 이름은 스키마가 본다. 여기서는 줄 사이의 관계(모르는 프로필 · 연산 · 인자)만 본다.
         FitTablesRootParams params = reader.readProperties<FitTablesRootParams>( root )._value;
-        for ( FitLayerDef& layer : params._listLayer )
-        {
-            if ( layer._name.empty() )
-                continue;
-            if ( findLayer( layer._name ) != nullptr )
-                reader.addError( "Character.FitLayerRepeated", "<Layer> repeats layer '%#'", layer._name.c_str() );
-            else
-                _listLayer.push_back( layer );
-        }
-        for ( BodyRegionDef& region : params._listRegion )
+        _listLayer                 = std::move( params._listLayer );
+        _listRegion                = std::move( params._listRegion );
+        _listProfile               = std::move( params._listProfile );
+        for ( const BodyRegionDef& region : _listRegion )
         {
             if ( region._listBone.empty() == region._group.empty() )
                 reader.addError( "Character.FitRegionSourceInvalid", "<Region name=\"%#\"> needs exactly one of 'bones' (bone weights) or 'group' (painted vertex group)", region._name.c_str() );
-            if ( region._name.empty() )
-                continue;
-            if ( findRegionIndex( region._name ).has_value() )
-                reader.addError( "Character.FitRegionRepeated", "<Region> repeats region '%#'", region._name.c_str() );
-            else
-                _listRegion.push_back( std::move( region ) );
-        }
-        for ( FitProfileDef& profile : params._listProfile )
-        {
-            if ( profile._name.empty() )
-                continue;
-            if ( findProfile( profile._name ) != nullptr )
-                reader.addError( "Character.FitProfileRepeated", "<Profile> repeats profile '%#'", profile._name.c_str() );
-            else
-                _listProfile.push_back( profile );
         }
         // 프로필이 뒤에 적혀도 되게, 상호작용은 프로필을 다 모은 뒤에 대조한다.
         for ( FitInteractionDef& interaction : params._listInteraction )

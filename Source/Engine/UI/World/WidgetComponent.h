@@ -314,13 +314,13 @@ namespace sw
         float2 _drawSize{};
         PROPERTY( DisplayName = "Pivot", Tooltip = "Point of the widget placed on the anchor (0..1)" )
         float2 _pivot{ 0.5f, 1.0f };
-        PROPERTY( DisplayName = "World Size", Tooltip = "World quad size (World space)", Units = m )
+        PROPERTY( DisplayName = "World Size", Tooltip = "World quad size (World space)", Units = m, Meta = "Shape=None" )
         float2 _worldSize{ 1.0f, 0.5f };
         PROPERTY( DisplayName = "Screen Offset", Meta = "Units=ui" )
         float2 _screenOffset{};
-        PROPERTY( DisplayName = "World Offset", Tooltip = "Screen: offset of the anchor from the object position, on the world axes", Units = m )
+        PROPERTY( DisplayName = "World Offset", Tooltip = "Screen: offset of the anchor from the object position, on the world axes", Units = m, Meta = "Shape=Point, ShapeAxes=World" )
         float3 _worldOffset{};
-        PROPERTY( DisplayName = "Max Distance", Tooltip = "Hide beyond this distance from the camera; 0 = no limit", Min = 0.0, Units = m )
+        PROPERTY( DisplayName = "Max Distance", Tooltip = "Hide beyond this distance from the camera; 0 = no limit", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _maxDistance{ 0.0f };
         PROPERTY( DisplayName = "Reference Distance", Tooltip = "Distance at which a distance-scaled marker has scale 1", Min = 0.01, Units = m )
         float32 _referenceDistance{ 10.0f };

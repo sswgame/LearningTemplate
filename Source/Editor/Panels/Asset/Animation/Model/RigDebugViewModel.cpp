@@ -16,7 +16,9 @@
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Viewport/Model/EditorToolModeRegistration.h"
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
+#include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
 #include "Editor/Viewport/Model/Gizmo/RigTargetGizmoViewModel.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -289,8 +291,10 @@ namespace sw::editor
         {
             _selectedObjectID = objectID;
             _selectedNode     = nullopt;
-            targetEdit        = RigTargetGizmoViewModel{};
-            _pEditRig         = make_unique<RigDebugEditRig>(); // 다른 오브젝트의 리그 · 스켈레톤이다(같은 경로라도 다시 받아 읽지 못했던 파일을 다시 읽는다)
+            if ( targetEdit._targetIndex.has_value() )
+                EditorToolModeRegistration::activate( EditorGizmoViewModel::kModeID ); // 옮기던 대상이 없어진다
+            targetEdit = RigTargetGizmoViewModel{};
+            _pEditRig  = make_unique<RigDebugEditRig>(); // 다른 오브젝트의 리그 · 스켈레톤이다(같은 경로라도 다시 받아 읽지 못했던 파일을 다시 읽는다)
         }
         outState._status       = _status;
         outState._targetStatus = targetEdit._status;
@@ -455,6 +459,7 @@ namespace sw::editor
         targetEdit                          = RigTargetGizmoViewModel{};
         targetEdit._objectID                = bOn ? _selectedObjectID : 0;
         targetEdit._targetIndex             = bOn ? optional<uint32>{ targetIndex } : nullopt;
+        EditorToolModeRegistration::activate( bOn ? RigTargetGizmoViewModel::kModeID : EditorGizmoViewModel::kModeID );
     }
 
     void RigDebugViewModel::submitBoneMarkers( const float4& color )

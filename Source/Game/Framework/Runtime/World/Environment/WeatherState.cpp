@@ -33,7 +33,7 @@ namespace sw
     {
         // 적지 않은 칸은 칸 선언의 기본값이다. 깨진 값 · 범위 밖 값은 오류다(자르지 않는다). 날씨는 그 원소를, 전환 시간은 표 전체를 넣지 않는다.
         // 빈 카탈로그에 읽는다(`XMLCatalog` 가 새 값에 읽고 통과해야 옮긴다). 그래서 옛 바인딩이 남지 않는다.
-        auto [rootParams, bRootParamsRead] = root.readProperties<WeatherCatalogRootParams>( context );
+        auto [rootParams, bRootParamsRead] = root.readProperties<WeatherCatalogRootParams>( context, &XMLFields::isChildReadByCaller );
         if ( bRootParamsRead == false )
             return XMLElementReadResult::makeFailed();
         _params                                = rootParams;

@@ -154,6 +154,7 @@ namespace sw
     ParsedPropertyInfo::ParsedPropertyInfo() noexcept
         : _name{}
         , _memberName{}
+        , _ownerPath{}
         , _typeName{}
         , _handleTargetTypeName{}
         , _container{}
@@ -165,6 +166,7 @@ namespace sw
         , _bRepNotifyTakesOldValue{ SW_FALSE }
         , _bPublic{ SW_FALSE }
         , _bHasNameLiteralDefault{ SW_FALSE }
+        , _bDevValueType{ SW_FALSE }
         , _reserved{ 0 }
     {
     }

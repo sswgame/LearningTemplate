@@ -60,6 +60,9 @@ namespace sw
             static constexpr const utf8* kNode              = "node";
             static constexpr const utf8* kGameObject        = "GameObject";
             static constexpr const utf8* kDefaultGameObject = "Entity";
+
+            static constexpr const utf8* kArrGameObjectNodesChild[] = { kNode };
+
             // 배치: 이름 · 월드 설정(리플렉션 바이너리) · 기본 씬 오브젝트 목록 · 셀 목록(셀 좌표 x · z, 그 셀의 씬 오브젝트 목록).
             // 씬 오브젝트 하나: 이름 · 프리팹 경로 · XML 상태 · 바이너리 상태 · 파일 id · 덮어쓴 것(`_prefabOverrideXML`) · id 범위 · 앵커 파일 id · 레이어 목록 · 인스턴스 덮어쓰기 목록.
             // 프리팹은 경로 하나로 가리킨다. 상태의 컴포넌트 키는 고정 지역 id(`_localID`, `ComponentStableKey` — 감사 A-2)다. 셀에는 레이어 목록이 붙는다.
@@ -256,6 +259,11 @@ namespace sw
                 return true;
             }
 
+            /** @brief 루트 `<Scene>` 이 받는 자식 원소 이름이면 true 입니다. 자식을 이름으로 골라 읽으므로 읽기가 다른 이름을 알리게 한다. */
+            static bool isRootChildName( const utf8* pName ) { return XMLNode::isSameName( pName, SceneSettings::kElementName ) || XMLNode::isSameName( pName, kGameObjectNodes ); }
+            /** @brief 씬 오브젝트 원소가 받는 자식 원소 이름이면 true 입니다. */
+            static bool isGameObjectChildName( const utf8* pName ) { return XMLNode::isSameName( pName, kGameObject ) || XMLNode::isSameName( pName, PrefabOverrides::kRootName ); }
+
             /**
              * @brief `<Entity>` 요소 하나를 읽습니다. 씬 오브젝트마다 0 이 아닌 파일 id 가 있다(`Scene::serializeToDocument` 가 늘 적는다) — 없거나 못 읽는 문서는 받지 않는다.
              *        부착 · 핸들이 이 값으로 부모를 가리키고, 쿠커는 이 값으로 씬 오브젝트를 찾는다.
@@ -264,8 +272,11 @@ namespace sw
             [[nodiscard]] static bool readGameObjectNode( const XMLNode& gameObjectElement, string_view absPath, SceneDocument::GameObjectNode& outNode )
             {
                 // 칸 · 0 이 아닌 id 는 GameObjectParams 의 PROPERTY 가 본다.
-                auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<GameObjectParams>( gameObjectElement, absPath );
-                if ( bParamsRead == false )
+                ValidationContext context( absPath );
+                auto [params, bParamsRead] = XMLFields::readProperties<GameObjectParams>( gameObjectElement, context, nullptr, &isGameObjectChildName );
+                const bool bChildrenOnce   = gameObjectElement.reportRepeatedChild( PrefabOverrides::kRootName, context ) && gameObjectElement.reportRepeatedChild( kGameObject, context );
+                (void)context.report();
+                if ( bParamsRead == false || bChildrenOnce == false )
                 {
                     SW_LOG_ERROR_ID( "SceneDocument.GameObjectNoValidId", "Entity '%#' is not readable in %# - the scene is not loaded", params._name, absPath );
                     return false;
@@ -412,15 +423,21 @@ namespace sw
         }
 
         // 씬 · 씬 오브젝트의 값은 속성에만 있다(`saveToFile` 이 쓰는 모양).
-        auto [rootParams, bRootParamsRead] = XMLFields::readPropertiesAndReport<SceneRootParams>( root, sourceName );
+        auto [rootParams, bRootParamsRead] = XMLFields::readPropertiesAndReport<SceneRootParams>( root, sourceName, nullptr, &SceneDocumentInternal::isRootChildName );
         if ( bRootParamsRead == false )
+            return false;
+        const XMLNode     gameObjectElements = root.findChild( SceneDocumentInternal::kGameObjectNodes );
+        ValidationContext nodeContext( sourceName );
+        const bool        bNodesKnown = gameObjectElements.reportUnknownChildren( SceneDocumentInternal::kArrGameObjectNodesChild, nodeContext );
+        const bool        bRootOnce   = root.reportRepeatedChild( SceneSettings::kElementName, nodeContext ) && root.reportRepeatedChild( SceneDocumentInternal::kGameObjectNodes, nodeContext );
+        (void)nodeContext.report();
+        if ( bNodesKnown == false || bRootOnce == false )
             return false;
         _name = rootParams._name.empty() ? PathUtil::removeExtension( PathUtil::getFileNamePart( origin.getItemPath() ) ) : rootParams._name;
 
         if ( SceneDocumentInternal::readSceneSettings( root, _name, sourceName, _sceneSettings ) == false )
             return false;
 
-        const XMLNode gameObjectElements = root.findChild( SceneDocumentInternal::kGameObjectNodes );
         for ( const XMLNode gameObjectElement : gameObjectElements.children( SceneDocumentInternal::kNode ) )
         {
             GameObjectNode node{};

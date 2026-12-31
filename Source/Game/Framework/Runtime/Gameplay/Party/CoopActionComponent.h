@@ -68,13 +68,13 @@ namespace sw
         void updateRoles( float32 deltaTime );
 
     private:
-        PROPERTY( Category = "Coop", DisplayName = "Role Offsets", Tooltip = "One spot per role, offset from this object in world axes", Units = m )
+        PROPERTY( Category = "Coop", DisplayName = "Role Offsets", Tooltip = "One spot per role, offset from this object in world axes", Units = m, Meta = "Shape=Spots, ShapeAxes=World" )
         vector<float3> _listRole{};
         PROPERTY( Category = "Coop", DisplayName = "Button", Tooltip = "Pawn button a participant keeps held" )
         hashed_string _button{};
         PROPERTY( Category = "Coop", DisplayName = "Hold Time", Tooltip = "Every role must stay filled this long", Min = 0.0, Units = s )
         Duration _holdTime{ Duration::fromSeconds( 1.0f ) };
-        PROPERTY( Category = "Coop", DisplayName = "Radius", Tooltip = "A pawn fills a role this close to its spot", Min = 0.1, Units = m )
+        PROPERTY( Category = "Coop", DisplayName = "Radius", Tooltip = "A pawn fills a role this close to its spot", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _radius{ 1.2f };
         PROPERTY( Category = "Coop", DisplayName = "Reward Effect", Tooltip = "Effect applied to every participant on completion; empty for none" )
         CatalogKey<AbilityEffectDef> _rewardEffect{};

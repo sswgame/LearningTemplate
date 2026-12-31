@@ -7,6 +7,7 @@
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Rendering/Renderer/Scene/GPUInstanceRing.h"
 
+#include "Framework/ScopedAllocationCount.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUTestInstance.h"
 
@@ -131,6 +132,28 @@ SW_TEST_CASE( GPUInstanceRingTest, LargeCopiesMatchThePublishedArray )
     SW_REQUIRE_TRUE( pListPublished != nullptr );
     SW_REQUIRE_EQUAL( pListPublished->size(), listCaughtUp.size() );
     SW_EXPECT_EQUAL( 0, Memory::compare( listCaughtUp.data(), pListPublished->data(), listCaughtUp.size() * sizeof( GPUInstance ) ) );
+}
+
+/** @brief [GPUInstanceRingTest] 슬롯과 발행 이력이 다 찬 뒤의 발행은 할당하지 않는다(이력 줄의 구간 배열을 되쓴다) */
+SW_TEST_CASE( GPUInstanceRingTest, SettledPublishDoesNotAllocate )
+{
+    GPUInstanceRing ring;
+    ring.allocateWriteSlot().push_back( test::GPUTestInstance::makeAt( 0.0f ) );
+    (void)ring.publish( true, {} );
+    const vector<GPUInstanceDirtyRange> listDirty{
+        GPUInstanceDirtyRange{ 0u, 1u }
+    };
+    uint64 allocationCount = 0;
+    for ( uint32 round = 0; round < 64u; ++round )
+    {
+        const test::ScopedAllocationCount allocations;
+        ring.syncWriteFromPublished();
+        ring.allocateWriteSlot()[0] = test::GPUTestInstance::makeAt( static_cast<float32>( round ) );
+        (void)ring.publish( false, listDirty );
+        if ( round >= 32u ) // 앞 반은 슬롯 · 이력을 채운다
+            allocationCount += allocations.getCount();
+    }
+    SW_EXPECT_EQUAL( uint64{ 0 }, allocationCount );
 }
 
 /** @brief [GPUInstanceRingTest] 렌더 큐가 모든 슬롯을 쥐면 상한에서 더 자라지 않고 `canAllocateWriteSlot` 가 false 다. 하나를 놓으면 다시 잡힌다 */

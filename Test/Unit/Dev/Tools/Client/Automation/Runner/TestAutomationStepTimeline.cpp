@@ -56,10 +56,10 @@ namespace
 } // namespace
 
 /**
- * @brief [AutomationStepTimelineTest] 배속은 그리지 않는 프레임에만 걸린다 — 보통 프레임 · 그리며 기다리는 대기 · 벽시계 시한의 대기 · 그려 보는 프레임은 한 걸음이다
+ * @brief [AutomationStepTimelineTest] 배속은 걸음마다 셀 시한이 있는 대기에만 걸린다 — 보통 프레임 · 시한을 걸지 않은 대기(그린 프레임을 세는 값 · 벽시계 시한) · 그려 보는 프레임은 한 걸음이다
  * @details 변이: 붙잡은 대기면 모두 걸면 렌더 정착 대기가 게임을 앞서 돌리고, 벽시계 시한의 대기는 걸음 처리기가 프레임 시한 없이 첫 걸음에서 끊는다.
  */
-SW_TEST_CASE( AutomationStepTimelineTest, StepsArePackedOnlyIntoUndrawnFrames )
+SW_TEST_CASE( AutomationStepTimelineTest, StepsArePackedOnlyIntoWaitsWithAStepLimit )
 {
     constexpr uint32       kTimeScale = 8;
     AutomationStepTimeline run;
@@ -73,6 +73,8 @@ SW_TEST_CASE( AutomationStepTimelineTest, StepsArePackedOnlyIntoUndrawnFrames )
     SW_EXPECT_EQUAL( 1u, run.planGameSteps( 1 ) ); // 배속을 끈 실행(`-gv_scenarioTimeScale=1`)
     run.startDrawnProbe( "0", 600 );               // 시한에 닿아 한 프레임을 그려 본다
     SW_EXPECT_EQUAL( 1u, run.planGameSteps( kTimeScale ) );
+    run._heldStepTimeoutFrames = 600u; // 그리며 기다리는 게임 시계 값(`AutomationWatchTrait::GameClock`)도 시한이 있으면 묶는다
+    SW_EXPECT_EQUAL( kTimeScale, run.planGameSteps( kTimeScale ) );
     run.clearHeldStepState(); // 놓이거나 포기한 대기의 시한은 남지 않는다
     SW_EXPECT_FALSE( run._heldStepTimeoutFrames.has_value() );
 }
@@ -120,6 +122,13 @@ SW_TEST_CASE( AutomationStepTimelineTest, PackedAdvanceSpanEndsOnTheSameFrame )
     SW_EXPECT_TRUE( overrun.recordGameStep( false ) == GameStepFlow::EndFrame ); // 구간의 마지막 프레임이다 — 세지 않고 닫는다
     SW_EXPECT_EQUAL( 1u, overrun._frameIndex );
     SW_EXPECT_EQUAL( 1u, overrun._packedAdvanceFrames );
+
+    // 걸음이 로딩 화면을 열었으면 남은 걸음은 게임이 흐르지 않는다 — 세지 않고 닫는다.
+    AutomationStepTimeline loading;
+    loading._packedAdvanceFrames = 8;
+    SW_EXPECT_TRUE( loading.recordGameStep( true ) == GameStepFlow::EndFrame );
+    SW_EXPECT_EQUAL( 0u, loading._frameIndex );
+    SW_EXPECT_EQUAL( 8u, loading._packedAdvanceFrames );
 }
 
 /**

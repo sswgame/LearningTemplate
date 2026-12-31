@@ -56,17 +56,18 @@ namespace sw
 
     LocalizationSubsystem::LocalizationSubsystem()
         : _mutex{}
-        , _projects{}
-        , _lookup{}
-        , _startupLanguage{}
-        , _timeZoneTable{}
-        , _missingKeys{}
-        , _textRevision{ 0 }
-        , _syncedModuleProjectGeneration{ 0 }
         , _bEngineInstance{ SW_FALSE }
         , _bModuleProjectsSynced{ SW_FALSE }
         , _bModuleProjectsComplete{ SW_FALSE }
         , _reserved{ 0 }
+        , _projects{}
+        , _lookup{}
+        , _startupLanguage{}
+        , _userLanguage{}
+        , _timeZoneTable{}
+        , _missingKeys{}
+        , _textRevision{ 0 }
+        , _syncedModuleProjectGeneration{ 0 }
         , _onLanguageChanged{}
     {
     }
@@ -361,8 +362,16 @@ namespace sw
         if ( preferredLanguage.empty() == false )
         {
             setStartupLanguage( preferredLanguage );
-            setCurrentLanguage( preferredLanguage );
-            SW_LOG_INFO_ID( "LocalizationSubsystem.LocalizationSetupCompleteActive", "Localization setup complete. Active language: '%#', Fallback: '%#'.", preferredLanguage.c_str(), getFallbackLanguage().c_str() );
+            // 사용자가 고른 언어가 있으면 바로 그 언어로 선다. 기본 언어를 거치면 게임을 다시 시작할 때마다 언어가 두 번 바뀌어 `locale` 조건으로 읽은 캐시를 모두 버린다.
+            string activeLanguage;
+            {
+                shared_lock<spin_lock> lock{ _mutex };
+                activeLanguage = _userLanguage;
+            }
+            if ( activeLanguage.empty() || hasLanguage( activeLanguage ) == false )
+                activeLanguage = preferredLanguage;
+            setCurrentLanguage( activeLanguage );
+            SW_LOG_INFO_ID( "LocalizationSubsystem.LocalizationSetupCompleteActive", "Localization setup complete. Active language: '%#', Fallback: '%#'.", activeLanguage.c_str(), getFallbackLanguage().c_str() );
         }
         return true;
     }
@@ -481,6 +490,13 @@ namespace sw
     {
         shared_lock<spin_lock> lock{ _mutex };
         return _startupLanguage;
+    }
+
+    void LocalizationSubsystem::setUserLanguage( string_view languageCode )
+    {
+        string                 code = CultureTable::normalizeCode( languageCode );
+        unique_lock<spin_lock> lock{ _mutex };
+        _userLanguage = std::move( code );
     }
 
     bool LocalizationSubsystem::hasLanguage( string_view languageCode ) const

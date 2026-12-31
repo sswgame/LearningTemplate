@@ -40,7 +40,7 @@
 	<EditorClick mark="viewport.hud"/>
 	<WaitUntil watch="Editor.SceneViewHUDSections" atLeast="2" timeoutFrames="90"/>
 	<EditorWaitStable/>
-	<DevCommand line="editor editor.preferences"/>
+	<DevCommand line="editor preferences"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus preferences"/>
 	<EditorWaitStable/>

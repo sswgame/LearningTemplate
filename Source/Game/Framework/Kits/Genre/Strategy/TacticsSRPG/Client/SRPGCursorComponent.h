@@ -85,11 +85,11 @@ namespace sw
         AssetRef<PrefabAsset> _cubePrefab;
         PROPERTY( Category = "View", DisplayName = "Sphere Prefab", Required, Tooltip = "1 m diameter sphere scaled to a unit" )
         AssetRef<PrefabAsset> _spherePrefab;
-        PROPERTY( Category = "View", DisplayName = "Tile Half Extent", Tooltip = "Half size of one drawn cell; its top is the floor", Units = m )
+        PROPERTY( Category = "View", DisplayName = "Tile Half Extent", Tooltip = "Half size of one drawn cell; its top is the floor", Units = m, Meta = "Shape=None" )
         float3 _tileHalfExtent{ 0.48f, 0.05f, 0.48f };
         PROPERTY( Required, Category = "View", DisplayName = "Tile Color" )
         SRGBColor _tileColor{};
-        PROPERTY( Category = "View", DisplayName = "Unit Radius", Min = 0.01, Units = m )
+        PROPERTY( Category = "View", DisplayName = "Unit Radius", Min = 0.01, Units = m, Meta = "Shape=None" )
         float32 _unitRadius{ 0.35f };
         PROPERTY( Category = "View", DisplayName = "Unit Height", Tooltip = "Height of a unit's center above the floor", Units = m )
         float32 _unitHeight{ 0.4f };
@@ -101,7 +101,7 @@ namespace sw
         SRGBColor _enemyColor{};
         PROPERTY( Required, Category = "View", DisplayName = "Third Color", Tooltip = "Tint of third-faction units, which fight both the player and the enemy" )
         SRGBColor _thirdColor{};
-        PROPERTY( Category = "View", DisplayName = "Cursor Half Extent", Units = m )
+        PROPERTY( Category = "View", DisplayName = "Cursor Half Extent", Units = m, Meta = "Shape=None" )
         float3 _cursorHalfExtent{ 0.5f, 0.02f, 0.5f };
         PROPERTY( Category = "View", DisplayName = "Cursor Height", Units = m )
         float32 _cursorHeight{ 0.05f };

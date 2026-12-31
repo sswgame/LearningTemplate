@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  액션 어드벤처 데모 결투자(DuelistBrain — PerceptionAIControllerComponent)의 판단. 공격 차례표(Hero 의 AttackTicketComponent)의 표를 쥐면 다가가 치고(Attack),
+  못 쥐면 바깥 고리에서 마주 보며 기다리고(Wait), 대상이 안 보이면 선다(Idle). hasBlackboard 는 거짓인 참거짓 값을 없는 것으로 본다.
+-->
+<BehaviorTree>
+	<Selector id="root" name="Duelist">
+		<Sequence id="attack" name="Attack">
+			<Condition test="hasBlackboard(AttackTicket)"/>
+			<Action name="Attack" task="ai.state" state="Attack"/>
+			<Action task="ai.moveTo" key="SeenPosition" repathDistance="0.5"/>
+			<Action task="ai.focus" key="SeenPosition"/>
+		</Sequence>
+		<Sequence id="wait" name="Wait">
+			<Condition test="hasBlackboard(AttackWaitPosition)"/>
+			<Action name="Wait" task="ai.state" state="Wait"/>
+			<Action task="ai.moveTo" key="AttackWaitPosition" repathDistance="0.5"/>
+			<Action task="ai.focus" key="SeenPosition"/>
+		</Sequence>
+		<Sequence id="idle" name="Idle">
+			<Action name="Idle" task="ai.state" state="Idle"/>
+			<Action task="ai.stop"/>
+			<Action task="ai.clearFocus"/>
+		</Sequence>
+	</Selector>
+</BehaviorTree>

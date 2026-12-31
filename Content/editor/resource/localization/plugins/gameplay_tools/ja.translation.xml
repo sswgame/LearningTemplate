@@ -1,5 +1,9 @@
 <TranslationTable culture="ja">
 	<entries>
+		<entry key="Ability Catalog" text="アビリティカタログ" sourceHash="c1624bae5aa53bae" />
+		<entry key="Ability Debugger" text="アビリティデバッガー" sourceHash="68caba63f72aba0c" />
+		<entry key="Area Graph Editor" text="エリアグラフエディター" sourceHash="1875794763a935b9" />
+		<entry key="Behavior Tree" text="ビヘイビアツリー" sourceHash="3f6463bb30f6ab55" />
 		<entry key="EdAbilityCatalog.AddAbility" text="アビリティを追加" sourceHash="a69e936d44d68d4a" />
 		<entry key="EdAbilityCatalog.AddAbilitySet" text="セットを追加" sourceHash="1f92efc5fb99ba74" />
 		<entry key="EdAbilityCatalog.AddAbilityToSet" text="アビリティを追加" sourceHash="a69e936d44d68d4a" />
@@ -322,6 +326,33 @@
 		<entry key="EditorTip.ZoneRevertParam"
 		       text="このパラメーターにプリセットの値を再び使います。"
 		       sourceHash="2216bc5d4a3af475" />
+		<entry key="Edits abilities with their costs, cooldowns and effects"
+		       text="アビリティのコスト・クールダウン・効果を編集します"
+		       sourceHash="bad83ec40a100113" />
+		<entry key="Edits an AI behavior tree and shows which nodes run while playing"
+		       text="AI のビヘイビアツリーを編集し、プレイ中に動いているノードを表示します"
+		       sourceHash="453bb9a8319291a6" />
+		<entry key="Edits how the areas of the world connect to each other"
+		       text="ワールドのエリア同士のつながりを編集します"
+		       sourceHash="7a7e331afd5acb9f" />
+		<entry key="Edits quest steps, their order and their conditions"
+		       text="クエストの段階・順序・条件を編集します"
+		       sourceHash="2ef681dc4fd5aef2" />
+		<entry key="Edits skill nodes, their requirements and point costs"
+		       text="スキルノードと条件・ポイントコストを編集します"
+		       sourceHash="41c738819eda00c3" />
+		<entry key="Edits the startup, active and recovery frames of combat moves"
+		       text="戦闘技の発生・持続・硬直フレームを編集します"
+		       sourceHash="114d968ccdbf2db9" />
+		<entry key="Edits what drops from chests and enemies and simulates the odds"
+		       text="宝箱や敵のドロップを編集し、確率をシミュレーションします"
+		       sourceHash="b88a77f0e649f6b6" />
+		<entry key="Edits where characters go and what they do at each time of day"
+		       text="時間帯ごとにキャラクターの行き先と行動を編集します"
+		       sourceHash="18d9a5dc38c0b2ed" />
+		<entry key="Edits which characters spawn, how often and under which conditions"
+		       text="どのキャラクターが、どの頻度と条件で出現するかを編集します"
+		       sourceHash="92fa289c2178adcc" />
 		<entry key="Enum.AbilityEntryType.Ability" text="アビリティ" sourceHash="9c5c6645f6238fcd" />
 		<entry key="Enum.AbilityEntryType.AbilitySet" text="アビリティセット" sourceHash="ff3820b1acda8056" />
 		<entry key="Enum.AbilityEntryType.Effect" text="エフェクト" sourceHash="d004bbafa47097e5" />
@@ -331,5 +362,22 @@
 		<entry key="Enum.ZoneBehaviorOrigin.Inherited" text="継承" sourceHash="45228ea14dc64581" />
 		<entry key="Enum.ZoneBehaviorOrigin.Removed" text="ここで削除" sourceHash="d595b30d28c16df7" />
 		<entry key="Enum.ZoneBehaviorOrigin.Replaced" text="ここで置換" sourceHash="821d05431d192019" />
+		<entry key="Gimmick Graph" text="ギミックグラフ" sourceHash="8ade24f69ad468e4" />
+		<entry key="Loot Table Editor" text="ルートテーブルエディター" sourceHash="efcf7e1d3de5f330" />
+		<entry key="Move Frame Data" text="技フレームデータ" sourceHash="bd3136ab2d21f1c3" />
+		<entry key="NPC Schedule" text="NPC スケジュール" sourceHash="ada9c31ad425db1d" />
+		<entry key="NPC Schedule Editor" text="NPC スケジュールエディター" sourceHash="6a10f3dd3984f6da" />
+		<entry key="Opens the gimmick graph window"
+		       text="ギミックグラフのウィンドウを開きます"
+		       sourceHash="bf5c5a52dafb8982" />
+		<entry key="Quest Flow Editor" text="クエストフローエディター" sourceHash="6e35583ef36180ec" />
+		<entry key="Shows the active abilities, effects and attributes of the selected object while playing"
+		       text="プレイ中、選択したオブジェクトのアビリティ・効果・属性を表示します"
+		       sourceHash="6301da65298176df" />
+		<entry key="Shows what each scheduled character is doing while playing"
+		       text="プレイ中、スケジュールを持つキャラクターの現在の行動を表示します"
+		       sourceHash="93c106b8e0e16c7e" />
+		<entry key="Skill Tree Editor" text="スキルツリーエディター" sourceHash="39b290b8e2590e2b" />
+		<entry key="Spawn Table Editor" text="スポーンテーブルエディター" sourceHash="ceb07651bf86311d" />
 	</entries>
 </TranslationTable>

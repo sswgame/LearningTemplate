@@ -3,6 +3,7 @@
 #include "Game/Framework/Plugin/Editor/GameplayTools/Inventory/Model/LootTableEditModel.h"
 
 #include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 
 namespace sw::editor
 {
@@ -66,11 +67,12 @@ namespace sw::editor
                 return;
             }
 
-            // 줄 것이 없는 테이블(가중치 합 0)은 런타임이 뽑기를 하지 않는다 — 몫이 모두 "없음" 이다
-            float32 entryWeight = 0.0f;
+            // 줄 조건은 새 게임 상태(플래그 · 평판이 빈 문맥)로 본다. 줄 것이 없는 테이블(가중치 합 0)은 런타임이 뽑기를 하지 않는다 — 몫이 모두 "없음" 이다
+            const GameplayContext newGame{};
+            float32               entryWeight = 0.0f;
             for ( const LootEntry& entry : def._listEntry )
             {
-                entryWeight += entry._weight;
+                entryWeight += LootCatalog::getOpenWeight( entry, &newGame );
             }
             const float32 total = entryWeight > 0.0f ? entryWeight + def._noneWeight : 0.0f;
             row._noneShare      = total > 0.0f ? def._noneWeight / total : 1.0f;
@@ -81,8 +83,8 @@ namespace sw::editor
                 Row::EntryRow    entryRow;
                 entryRow._label      = makeLootEntryLabel( item );
                 entryRow._value      = item._weight;
-                entryRow._share      = total > 0.0f ? item._weight / total : 0.0f;
-                entryRow._dropChance = item._itemID.empty() ? 1.0f - LootCatalog::computeMissChance( def, entryRow._share ) : _runtime.computeDropChance( def._id, item._itemID );
+                entryRow._share      = total > 0.0f ? LootCatalog::getOpenWeight( item, &newGame ) / total : 0.0f;
+                entryRow._dropChance = item._itemID.empty() ? 1.0f - LootCatalog::computeMissChance( def, entryRow._share ) : _runtime.computeDropChance( def._id, item._itemID, &newGame );
                 entryRow._element    = listEntry[entry];
                 row._listEntry.push_back( std::move( entryRow ) );
             }
@@ -90,12 +92,13 @@ namespace sw::editor
             {
                 const LootEntry& item = def._listAlways[entry];
                 Row::EntryRow    entryRow;
-                entryRow._label      = makeLootEntryLabel( item );
-                entryRow._value      = item._chance;
-                entryRow._share      = item._chance;
-                entryRow._dropChance = item._itemID.empty() ? item._chance : _runtime.computeDropChance( def._id, item._itemID );
-                entryRow._element    = listAlways[entry];
-                entryRow._bAlways    = true;
+                entryRow._label          = makeLootEntryLabel( item );
+                entryRow._value          = item._chance;
+                entryRow._share          = item._chance;
+                const float32 openChance = LootCatalog::isOpen( item, &newGame ) ? item._chance : 0.0f;
+                entryRow._dropChance     = item._itemID.empty() ? openChance : _runtime.computeDropChance( def._id, item._itemID, &newGame );
+                entryRow._element        = listAlways[entry];
+                entryRow._bAlways        = true;
                 row._listEntry.push_back( std::move( entryRow ) );
             }
         }

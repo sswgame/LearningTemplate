@@ -7,12 +7,14 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
+#include "Core/String/ClosestName.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
 #include "Engine/Data/Reflection/InstancedStruct.h"
+#include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementPath.h"
@@ -120,6 +122,9 @@ namespace sw
             return;
         XMLElementPath::visit( root, listPath, 0, [&]( const XMLNode& entry )
         {
+            // 틀은 실행 중에 없는 항목이라 키가 가리킬 수 없다. 덮어쓰기 층 파일은 펼치지 않은 원문으로 온다.
+            if ( entry.hasAttribute( DataCatalogInheritance::kAbstractAttribute ) )
+                return;
             const string_view id = entry.getAttributeText( targetKey.c_str() );
             if ( id.empty() == false )
                 inoutListID.push_back( id );
@@ -326,8 +331,9 @@ namespace sw
             if ( mapIter != _mapTagID.end() && ContainerUtil::contains( mapIter->second, use._id ) )
                 continue;
             const DataCatalogKeyTarget* pTarget = _table.findKeyTarget( use._pField->_tag ); // 칸 줄의 종류는 늘 줄이 있다(생성기가 칸에서 종류 줄을 만든다)
-            SW_LOG_ERROR_ID( "DataCatalogKey.UnknownEntry", "%#: <%#> %#=\"%#\" (CatalogKey<%#>) names no <%#> in any <%#> being cooked", use._sourceName, use._pField->_owner, use._pField->_field, use._id,
-                             use._pField->_tag, pTarget != nullptr ? pTarget->_entry : string_view( "?" ), pTarget != nullptr ? pTarget->_catalog : string_view( "?" ) );
+            const string                hint    = mapIter != _mapTagID.end() ? ClosestName::makeHintFrom( use._id, mapIter->second ) : string();
+            SW_LOG_ERROR_ID( "DataCatalogKey.UnknownEntry", "%#: <%#> %#=\"%#\" (CatalogKey<%#>) names no <%#> in any <%#> being cooked%#", use._sourceName, use._pField->_owner, use._pField->_field,
+                             use._id, use._pField->_tag, pTarget != nullptr ? pTarget->_entry : string_view( "?" ), pTarget != nullptr ? pTarget->_catalog : string_view( "?" ), hint );
             bValid = false;
         }
         return bValid;

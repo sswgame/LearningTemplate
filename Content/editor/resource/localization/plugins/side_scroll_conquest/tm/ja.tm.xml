@@ -1,5 +1,8 @@
 <TranslationMemory culture="ja">
 	<entries>
+		<entry source="Conquest Map Editor" text="征服マップエディター" />
+		<entry source="Edits the bases and routes of a conquest map"
+		       text="征服マップの拠点とルートを編集します" />
 		<entry source="Held by the enemy" text="敵の拠点" />
 		<entry source="Held by the player" text="プレイヤーの拠点" />
 		<entry source="Neutral" text="中立の拠点" />

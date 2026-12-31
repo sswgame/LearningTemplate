@@ -154,9 +154,12 @@ namespace sw
         PROPERTY( DefaultName )
         hashed_string _restType{ "Rest" }; ///< 회복하거나 카드를 더는 노드 종류
         PROPERTY( DefaultName )
-        hashed_string               _altarType{ "Altar" }; ///< 카드를 새기는 노드 종류
-        vector<RunNodeRule>         _listNodeRule{};
-        vector<RunForcedFloorDef>   _listForcedFloor{};
+        hashed_string _altarType{ "Altar" }; ///< 카드를 새기는 노드 종류
+        PROPERTY( XMLForm = Repeated, Name = "Node" )
+        vector<RunNodeRule> _listNodeRule{};
+        PROPERTY( XMLForm = Repeated, Name = "Floor" )
+        vector<RunForcedFloorDef> _listForcedFloor{};
+        PROPERTY( XMLForm = Repeated, Name = "Encounter" )
         vector<CardRunEncounterDef> _listEncounter{};
 
         /** @brief 이 판의 지도 설정입니다(음수 층 번호는 끝에서 센다). */

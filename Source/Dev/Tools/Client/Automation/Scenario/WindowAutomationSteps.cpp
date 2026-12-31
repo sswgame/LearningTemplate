@@ -514,8 +514,8 @@ namespace sw
     SW_AUTOMATION_STEP( windowMessage, "PostWindowMessage", &WindowAutomationStepsInternal::runMessage, AutomationStepSchema::of<AutomationWindowMessageParams>(), AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( windowSendInput, "SendInput", &WindowAutomationStepsInternal::runSendInput, AutomationStepSchema::of<AutomationSendInputParams>( &WindowAutomationStepsInternal::validateSendInput ), AutomationStepDesc{}.withDesktop(), Simulation );
     SW_AUTOMATION_STEP( windowDOMEvent, "DispatchDOMEvent", &WindowAutomationStepsInternal::runDOMEvent, AutomationStepSchema::of<AutomationDOMEventParams>(), AutomationStepDesc{}, Simulation );
-    SW_AUTOMATION_STEP( windowCursorClip, "ExpectCursorClip", &WindowAutomationStepsInternal::runClip, AutomationStepSchema::of<AutomationCursorClipParams>(), AutomationStepDesc{}.withDesktop(), Simulation );
-    SW_AUTOMATION_STEP( windowCapture, "CaptureWindow", &WindowAutomationStepsInternal::runCapture, AutomationStepSchema::of<AutomationFileStepParams>( &WindowAutomationStepsInternal::validateCapture ), AutomationStepDesc{}.withDesktop(), Render );
+    SW_AUTOMATION_STEP( windowCursorClip, "ExpectCursorClip", &WindowAutomationStepsInternal::runClip, AutomationStepSchema::of<AutomationCursorClipParams>(), AutomationStepDesc{}.withReadOnly().withDesktop(), Simulation );
+    SW_AUTOMATION_STEP( windowCapture, "CaptureWindow", &WindowAutomationStepsInternal::runCapture, AutomationStepSchema::of<AutomationFileStepParams>( &WindowAutomationStepsInternal::validateCapture ), AutomationStepDesc{}.withReadOnly().withDesktop(), Render );
 } // namespace sw
 
 #include "WindowAutomationSteps.cpp.gen.inl"

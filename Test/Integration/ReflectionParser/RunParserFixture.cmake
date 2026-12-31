@@ -5,6 +5,8 @@
 #   // EXPECT-ERROR: <글>      파서가 실패(0 이 아닌 종료)하고 출력에 이 글이 있다. 이 줄이 하나라도 있으면 실패를 기대하는 사례다.
 #   // EXPECT-GEN: <글>        파서가 성공하고 <이름>.gen.cpp 에 이 글이 있다.
 #   // EXPECT-NOT-GEN: <글>    <이름>.gen.cpp 에 이 글이 없다.
+#   // EXPECT-SHIPPING: <글>       <이름>.gen.cpp 에서 `#if !defined( SW_SHIPPING )` 구간을 뺀 글(배포 구성이 짓는 코드)에 이 글이 있다.
+#   // EXPECT-NOT-SHIPPING: <글>   그 글에 이 글이 없다. 개발 구성에는 있어야 하는 글이면 EXPECT-GEN 을 함께 적는다.
 #   // EXPECT-META: <글>       <이름>.gen.meta.cpp(개발 전용 에디터 메타데이터 단위)에 이 글이 있다.
 #   // EXPECT-NOT-ASSET-FIELD: <이름>  AssetReferenceFields.list 에 그 이름의 줄이 없다(대상 · 쓰임과 무관).
 #   // EXPECT-TYPE: <정규 이름>      ReflectedTypes.list 에 `<정규 이름>\t<모듈>` 줄이 있다.
@@ -16,7 +18,7 @@
 #   // BELOW-ENGINE              `--below-engine` 을 넘긴다(Engine 아래 층 타깃).
 #   // EXPECT-FLAG-OPS: <글>     ENUM(Flags) 우산(FlagOps.gen.h)에 이 글이 있다.
 #   // EXPECT-NOT-FLAG-OPS: <글> ENUM(Flags) 우산에 이 글이 없다.
-# 사례가 .cpp 면 산출물은 `<이름>.cpp.gen.inl` 하나라 EXPECT-GEN · EXPECT-NOT-GEN · EXPECT-META 가 모두 그 파일을 본다.
+# 사례가 .cpp 면 산출물은 `<이름>.cpp.gen.inl` 하나라 EXPECT-GEN · EXPECT-SHIPPING(과 그 NOT) · EXPECT-META 가 모두 그 파일을 본다.
 # 입력: TARGET_ARGS · PARSER · FIXTURE · WORK_DIR · SOURCE_ROOT · GENERATED_DIR · CONFIG · TYPES_LIST_NAME · ASSET_FIELDS_LIST_NAME · FLAG_OPS_NAME · GEN_CPP_SUFFIX · GEN_META_CPP_SUFFIX · GEN_INLINE_SUFFIX
 
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/Modules/Config/Log.cmake")
@@ -33,6 +35,8 @@ file(MAKE_DIRECTORY "${WORK_DIR}" "${intermediate_dir}")
 set(list_expect_error "")
 set(list_expect_gen "")
 set(list_expect_not_gen "")
+set(list_expect_shipping "")
+set(list_expect_not_shipping "")
 set(list_expect_meta "")
 set(list_expect_type "")
 set(list_expect_not_type "")
@@ -53,6 +57,10 @@ foreach(line IN LISTS list_expect_line)
 		list(APPEND list_expect_gen "${CMAKE_MATCH_2}")
 	elseif(CMAKE_MATCH_1 STREQUAL "NOT-GEN")
 		list(APPEND list_expect_not_gen "${CMAKE_MATCH_2}")
+	elseif(CMAKE_MATCH_1 STREQUAL "SHIPPING")
+		list(APPEND list_expect_shipping "${CMAKE_MATCH_2}")
+	elseif(CMAKE_MATCH_1 STREQUAL "NOT-SHIPPING")
+		list(APPEND list_expect_not_shipping "${CMAKE_MATCH_2}")
 	elseif(CMAKE_MATCH_1 STREQUAL "META")
 		list(APPEND list_expect_meta "${CMAKE_MATCH_2}")
 	elseif(CMAKE_MATCH_1 STREQUAL "TYPE")
@@ -131,6 +139,39 @@ function(sw_expect_fixture_text_internal TEXT MODE WHAT PREFIX SUFFIX)
 	endforeach()
 endfunction()
 
+# TEXT 에서 `#if !defined( SW_SHIPPING )` 구간(안에 든 `#if` 짝까지)을 뺀 글을 OUT 에 담습니다. 생성 코드에는 `#else` 가 없다.
+function(sw_strip_not_shipping_internal OUT TEXT)
+	set(guard "#if !defined( SW_SHIPPING )")
+	set(kept "")
+	string(FIND "${TEXT}" "${guard}" begin)
+	while(NOT begin EQUAL -1)
+		string(SUBSTRING "${TEXT}" 0 ${begin} head)
+		string(APPEND kept "${head}")
+		string(SUBSTRING "${TEXT}" ${begin} -1 TEXT)
+		set(depth 0)
+		while(TRUE)
+			string(REGEX MATCH "#(if|endif)" directive "${TEXT}")
+			if(NOT directive)
+				sw_log(Test FATAL_ERROR "${fixture_name}: '${guard}' has no matching #endif")
+			endif()
+			string(FIND "${TEXT}" "${directive}" position)
+			string(LENGTH "${directive}" length)
+			math(EXPR position "${position} + ${length}")
+			string(SUBSTRING "${TEXT}" ${position} -1 TEXT)
+			if(directive STREQUAL "#if")
+				math(EXPR depth "${depth} + 1")
+			else()
+				math(EXPR depth "${depth} - 1")
+			endif()
+			if(depth EQUAL 0)
+				break()
+			endif()
+		endwhile()
+		string(FIND "${TEXT}" "${guard}" begin)
+	endwhile()
+	set(${OUT} "${kept}${TEXT}" PARENT_SCOPE)
+endfunction()
+
 if(list_expect_error)
 	if(exit_code EQUAL 0)
 		sw_log(Test FATAL_ERROR "${fixture_name}: the parser accepted a bad header\n${output_text}")
@@ -153,6 +194,11 @@ endif()
 file(READ "${gen_file}" gen_text)
 sw_expect_fixture_text_internal("${gen_text}" PRESENT "the generated code" "" "" ${list_expect_gen})
 sw_expect_fixture_text_internal("${gen_text}" ABSENT "the generated code" "" "" ${list_expect_not_gen})
+if(list_expect_shipping OR list_expect_not_shipping)
+	sw_strip_not_shipping_internal(shipping_text "${gen_text}")
+	sw_expect_fixture_text_internal("${shipping_text}" PRESENT "the shipping part of the generated code" "" "" ${list_expect_shipping})
+	sw_expect_fixture_text_internal("${shipping_text}" ABSENT "the shipping part of the generated code" "" "" ${list_expect_not_shipping})
+endif()
 file(READ "${meta_file}" meta_text)
 sw_expect_fixture_text_internal("${meta_text}" PRESENT "the editor metadata unit" "" "" ${list_expect_meta})
 file(READ "${intermediate_dir}/${TYPES_LIST_NAME}" types_text)

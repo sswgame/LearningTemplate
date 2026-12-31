@@ -104,16 +104,16 @@ SW_TEST_CASE( NavMeshRebakeQueueTest, GeometryWithQueuedMeshIsResolvedBeforeRead
     SW_REQUIRE_TRUE( mesh->setGeometry( std::move( listVertex ), std::move( listIndex ) ) );
     shared_ptr<NavMeshGeometry> pQueued = make_shared<NavMeshGeometry>();
     pQueued->queueMesh( std::move( mesh ), float4x4{}, 0, hashed_string{ "NavMeshRebakeQueueTestMesh" } );
-    SW_EXPECT_TRUE( pQueued->hasQueuedMeshes() );
+    SW_EXPECT_TRUE( pQueued->hasQueuedInputs() );
 
     NavMeshState::TileBaker tileBaker{ *pNavMesh };
     tileBaker.setGeometry( std::move( pQueued ) );
     const NavMeshGeometry* pGeometry = tileBaker.findGeometry();
     SW_REQUIRE_NOT_NULL( pGeometry );
-    SW_EXPECT_FALSE( pGeometry->hasQueuedMeshes() );
+    SW_EXPECT_FALSE( pGeometry->hasQueuedInputs() );
     SW_EXPECT_EQUAL( 1u, pGeometry->getTriangleCount() );
     const AABB region{ float3{ -1.0f, -1.0f, -1.0f }, float3{ 7.0f, 1.0f, 7.0f } };
-    SW_EXPECT_EQUAL( direct.computeRegionHash( region ), tileBaker.computeInputHash( region ) );
+    SW_EXPECT_EQUAL( direct.computeRegionHash( region ), pGeometry->computeRegionHash( region ) );
 }
 
 /** @brief [NavMeshRebakeQueueTest] 기하를 바꾸면 영역 해시가 달라진 타일만 줄에 선다 — 내용이 같은 기하면 하나도 서지 않는다 */
@@ -133,6 +133,11 @@ SW_TEST_CASE( NavMeshRebakeQueueTest, ReplacedGeometryQueuesOnlyChangedTiles )
     NavMeshState::TileBaker tileBaker{ *pNavMesh };
     tileBaker.setGeometry( makeGeometry( false ) );
     tileBaker.replaceGeometry( makeGeometry( false ) );
+    SW_EXPECT_TRUE( tileBaker.isGeometryBusy() ); // 견준 결과를 거두기 전이다
+    SW_EXPECT_EQUAL( 1u, tileBaker.getPendingCount() );
+    tileBaker.wait();
+    SW_EXPECT_TRUE( tileBaker.collectChangedTiles() );
+    SW_EXPECT_FALSE( tileBaker.isGeometryBusy() );
     SW_EXPECT_EQUAL( 0u, tileBaker.getPendingCount() );
 
     const shared_ptr<NavMeshGeometry> pBefore       = makeGeometry( false );
@@ -147,6 +152,10 @@ SW_TEST_CASE( NavMeshRebakeQueueTest, ReplacedGeometryQueuesOnlyChangedTiles )
     }
     SW_REQUIRE_TRUE( 0u < expectedCount && expectedCount < static_cast<uint32>( grid.getTileCount() ) );
     tileBaker.replaceGeometry( makeGeometry( true ) );
+    // 견준 결과를 거두지 않은 채 같은 기하로 또 바꾼다 — 앞 견주기가 찾은 타일이 사라지지 않는다.
+    tileBaker.replaceGeometry( makeGeometry( true ) );
+    tileBaker.wait();
+    SW_EXPECT_TRUE( tileBaker.collectChangedTiles() );
     SW_EXPECT_EQUAL( expectedCount, tileBaker.getPendingCount() );
 }
 

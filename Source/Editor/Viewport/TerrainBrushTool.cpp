@@ -1,7 +1,9 @@
 /**
  * @file TerrainBrushTool.cpp
- * @brief 지형 칠하기 도구 모드("Terrain" 시각화 토글)입니다. 브러시 원을 그리고, 왼쪽 단추 드래그로 높이 · 레이어 가중치 · 구멍을 고치고, 드래그 하나를 되돌리기 하나로 남깁니다.
+ * @brief 지형 칠하기 모드(`TerrainBrushViewModel::kModeID`)의 화면 도구입니다. 브러시 원 · 설정 창을 그리고, 왼쪽 단추 드래그로 높이 · 레이어 가중치 · 구멍을 고치고, 드래그 하나를 되돌리기 하나로 남깁니다.
  *        설정 창의 해상도 줄(`terrain.resize`)은 지형을 다시 표본화하고 전후 전체를 되돌리기 하나(`Resize Terrain`)로 남깁니다.
+ * @details 레이 맞추기 · 붓질 · 되돌리기 · 저장은 `TerrainBrushViewModel`(Model), 계산은 `TerrainBrush` 가 한다. 마우스 레이가 지형에 닿는 동안 씬 뷰 마우스를 가져가(`EditorViewportMouseCapture`) 클릭 선택이 물러난다.
+ *          언리얼 Landscape Mode 의 Sculpt/Paint 자리다. 플레이 중에는 편집하지 않는다.
  */
 #include "pch.h"
 
@@ -23,6 +25,7 @@
 #include "Editor/Viewport/EditorProjectedLineRenderer.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
+#include "Editor/Viewport/Model/EditorToolModeRegistration.h"
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Gizmo/TerrainBrush.h"
@@ -36,16 +39,6 @@ namespace sw::editor
 {
     namespace
     {
-        /**
-         * @struct TerrainBrushTool
-         * @brief 지형 칠하기 도구 View 입니다 — 브러시 원 · 설정 창을 그리고 마우스를 명령으로 냅니다. 레이 맞추기 · 붓질 · 되돌리기 · 저장은 `TerrainBrushViewModel`(Model), 계산은 `TerrainBrush`.
-         * @details 마우스 레이가 지형에 닿는 동안 씬 뷰 마우스를 가져가(`EditorViewportMouseCapture`) 클릭 선택 · 기즈모가 물러난다. 드래그 하나가 되돌리기 하나로 남는다(언리얼 Landscape Mode 의 Sculpt/Paint).
-         *          플레이 중에는 편집하지 않는다.
-         */
-        struct TerrainBrushTool
-        {
-        };
-
         struct TerrainBrushToolInternal
         {
             static constexpr float32 kResolutionComboColumns = 16.0f;
@@ -179,8 +172,7 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief 브러시 원 · 설정 창을 그리고 드래그를 처리합니다. 시각화 토글이 켜져 있으면 프레임마다 부릅니다. */
-            /** @brief 모으기(Model) → 원 그리기 · 마우스 양보 → 붓질 명령 → 설정 창 → 적용(Model). */
+            /** @brief 모드가 활성인 동안 프레임마다 부릅니다. 모으기(Model) → 원 그리기 · 마우스 양보 → 붓질 명령 → 설정 창 → 적용(Model). */
             static void process( const EditorViewportVisualizerArgs& args )
             {
                 TerrainBrushViewModel& viewModel = args._pTools->getTerrainBrush();
@@ -231,11 +223,9 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_AUTOMATION_WATCH( editorTerrainBrushToolActive, "Editor.TerrainBrushToolActive", "1 when the terrain tool (scene view Terrain toggle) ran this or the last frame",
+    SW_AUTOMATION_WATCH( editorTerrainBrushToolActive, "Editor.TerrainBrushToolActive", "1 when the terrain tool (scene view Terrain mode) ran this or the last frame",
                          &TerrainBrushToolInternal::tryGetToolActive, Simulation );
 
-    /** @brief 지형 칠하기 도구 모드("Terrain") 토글입니다. 켜면 `process` 가 브러시 원 · 설정 창을 그리고 드래그로 높이 · 레이어 가중치를 고칩니다. */
-    SW_EDITOR_VISUALIZER_TOOL( TerrainBrush, "terrainbrush", 140, SW_EDITOR_ICON_NAME( "Heightfield" ), SW_LOCKEYREF( "EdVisualizer", "TerrainBrushLabel" ),
-                               SW_LOCKEYREF( "EdVisualizer", "TerrainBrushTip" ), false,
-                               &TerrainBrushToolInternal::process, nullptr );
+    SW_EDITOR_TOOL_MODE( TerrainBrushViewModel, "Terrain", "Sculpts the terrain height, paints its layers and cuts holes by dragging over it", 200, &TerrainBrushToolInternal::process,
+                         EditorCommandInfo( "Viewport", SW_EDITOR_ICON_NAME( "Heightfield" ) ).inScope( EditorKeyScope::panel( editorpanel::kSceneView ) ).withKey( Key::Digit2, ModifierKey::Shift ) );
 } // namespace sw::editor

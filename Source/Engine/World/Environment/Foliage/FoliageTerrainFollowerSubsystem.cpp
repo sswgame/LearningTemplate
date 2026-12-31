@@ -10,6 +10,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/World/Environment/Foliage/FoliageComponent.h"
 #include "Engine/World/Environment/Terrain/TerrainComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -124,9 +125,13 @@ namespace sw
             }
         }
         _bFollowing = bStillFollow ? SW_TRUE : SW_FALSE;
-        for ( FoliageComponent* pFoliage : _listBuilding )
+        if ( _listBuilding.empty() == false )
         {
-            (void)pFoliage->tryFinishPlacement(); // 아직이면 다음 프레임에 다시 본다
+            const FrameTimeBudget budget = _manager.makeStartPieceBudget(); // 씬의 폴리지가 나눠 쓴다
+            for ( FoliageComponent* pFoliage : _listBuilding )
+            {
+                (void)pFoliage->continuePlacement( budget ); // 아직이면 다음 프레임에 다시 본다
+            }
         }
         for ( FoliageComponent* pFoliage : _listStaleImpostor )
         {

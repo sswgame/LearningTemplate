@@ -42,12 +42,12 @@ namespace sw
     private:
         PROPERTY( Category = "Heist", DisplayName = "Target", Tooltip = "Object with the HeistTargetComponent that lists the crew" )
         GameObjectHandle _target{};
-        PROPERTY( Category = "Heist", DisplayName = "Member", Tooltip = "Flag of the crew member to hire" )
+        PROPERTY( FlagUse = "ReadSet", Category = "Heist", DisplayName = "Member", Tooltip = "Flag of the crew member to hire" )
         FlagName _member{};
     };
 
     HeistHireComponent::HeistHireComponent( GameObject& owner )
-        : TriggerComponent( owner, GameplayAuthority::Local )
+        : TriggerComponent( owner, GameplayAuthority::Server ) // 고용은 월드 플래그다
     {
     }
 

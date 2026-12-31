@@ -34,9 +34,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Min = 0.0, Units = m, Tooltip = "A spot counts as reached inside this distance" )
+        PROPERTY( Min = 0.0, Units = m, Tooltip = "A spot counts as reached inside this distance", Meta = "Shape=None" )
         float32 _reachRadius{ 5.0f };
-        PROPERTY( Min = 0.0, Units = m, Tooltip = "An errand marker is taken on foot inside this distance" )
+        PROPERTY( Min = 0.0, Units = m, Tooltip = "An errand marker is taken on foot inside this distance", Meta = "Shape=None" )
         float32 _acceptRadius{ 1.5f };
         PROPERTY( Min = 0.0, Units = m, Tooltip = "The tailed walker notices the runner closer than this" )
         float32 _detectDistance{ 4.0f };

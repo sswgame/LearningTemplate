@@ -34,7 +34,7 @@
 
 namespace sw::editor
 {
-    SW_EDITOR_PANEL( InputMapPanel, InputMapPanel::kPanelID, EditorPanelCategory::Tool, InputMap );
+    SW_EDITOR_PANEL( InputMapPanel, "Input Map Editor", "Edits input actions and the keys, buttons and gestures bound to them", EditorPanelCategory::Config, 380, SW_EDITOR_ICON_NAME( "Keyboard" ) );
 
     namespace
     {

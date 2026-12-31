@@ -138,7 +138,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         hashed_string _answer{};
-        PROPERTY()
+        PROPERTY( FlagUse = "Set" )
         FlagName _flag{}; ///< 맞히면 1 이 되는 플래그(비면 없다)
         PROPERTY( XMLForm = Repeated, Name = "Link" )
         vector<ClueLink> _listRequiredLink{}; ///< 자식 `<Link first second>`

@@ -40,7 +40,7 @@ namespace sw
     private:
         PROPERTY( Category = "Build", DisplayName = "Build Button", Tooltip = "Pawn button that builds at once" )
         hashed_string _buildButton{};
-        PROPERTY( Category = "Build", DisplayName = "Reach", Min = 0.0, Units = m, Tooltip = "Distance from the edge of the barricade" )
+        PROPERTY( Category = "Build", DisplayName = "Reach", Min = 0.0, Units = m, Tooltip = "Distance from the edge of the barricade", Meta = "Shape=None" )
         float32 _reach{ 1.5f };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _buildCount{ 0 };

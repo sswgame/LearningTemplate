@@ -31,6 +31,13 @@ namespace sw::editor
         Frame,             ///< 고른 트랙의 프레임 값이 있다
     };
 
+    /** @brief 층 하나의 클립 목록 글과 섞임 진행 글입니다(`AnimationDebugText`). */
+    struct AnimationRewindLayerText
+    {
+        string _clips{};
+        string _transition{};
+    };
+
     /** @brief 애니메이션 되감기 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct AnimationRewindViewState
     {
@@ -42,12 +49,13 @@ namespace sw::editor
         uint8                  _bRecordingRequested{ SW_FALSE };
         uint8                  _bScrubbing{ SW_FALSE }; ///< 지난 시각을 보는 중
         // 고른 트랙의 보는 시각 프레임(`_content == Frame` 일 때만)
-        string              _trackLabel{};
-        uint64              _frameIndex{ 0 };
-        float64             _frameTime{ 0.0 };
-        uint32              _boneCount{ 0 };
-        uint32              _poseByteCount{ 0 };
-        AnimationDebugState _frameState{};
+        string                           _trackLabel{};
+        uint64                           _frameIndex{ 0 };
+        float64                          _frameTime{ 0.0 };
+        uint32                           _boneCount{ 0 };
+        uint32                           _poseByteCount{ 0 };
+        AnimationDebugState              _frameState{};
+        vector<AnimationRewindLayerText> _listLayerText{}; ///< `_frameState._listLayer` 와 나란한 글
     };
 
     /** @brief 애니메이션 되감기 창의 ViewModel 입니다(상태 없음 — 기록기와 플레이 세션이 정본이다). */

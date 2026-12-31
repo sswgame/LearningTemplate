@@ -14,7 +14,10 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
 
+#include "Foundation/Reflection/PropertyMetadata.h"
+
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Layout/LayoutBitReport.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -83,6 +86,38 @@ SW_TEST_CASE( ShooterNetStateTest, ServerHealthDropShowsTheOwnBodyHurt )
     SW_EXPECT_EQUAL( 1u, pPlayer->getHitReactionCount() );
 }
 
+/**
+ * @brief [ShooterNetStateTest] 플레이어의 상태 칸은 안쪽 구조체로 모은 뒤에도 옛 이름 · 옛 순서이고, 근접 · 투척의 저작 칸은 컴포넌트의 칸이다
+ * @details 배치 해시가 이름 · 형식 · 순서로 정해지므로 하나만 어긋나도 옛 세이브를 거절한다. 씬은 저작 칸을 컴포넌트의 속성으로 적는다.
+ *          배치를 일부러 바꾸면(판을 올리면) 이 목록도 함께 고친다.
+ */
+SW_TEST_CASE( ShooterNetStateTest, PlayerPropertiesKeepTheSavedLayout )
+{
+    static constexpr const utf8* kArrStateName[] = {
+        "_shotNoiseRadius", "_aimDistance", "_arrWeapon", "_healthStateMachine", "_handling", "_throwType", "_arrThrowCount", "_firePosition", "_fireZone",
+        "_fireTick", "_markerType", "_listMeleePrevious", "_hitMarkerTimer", "_timeSinceShot", "_downTimer", "_bodyEyeHeight", "_bodyLegLift", "_bodyArmRatio",
+        "_lookYaw", "_meleeElapsed", "_weaponIndex", "_shotCount", "_hitCount", "_meleeHitCount", "_hitReactionCount", "_killCount", "_downCount",
+        "_bFirstPerson", "_bMeleeActive", "_bOut", "_bFlashlight", "_bInCover", "_bNoiseHeld", "_bKillcamTriggered" };
+    vector<hashed_string> listStateName;
+    for ( const PropertyInfo& prop : ShooterPlayerComponent::StaticType()->_listProperty )
+    {
+        if ( prop._metadata->hasFlag( PropertyMetadataFlag::RuntimeState ) )
+            listStateName.push_back( prop._name );
+    }
+    SW_REQUIRE_EQUAL( std::size( kArrStateName ), listStateName.size() );
+    for ( size_t index = 0; index < listStateName.size(); ++index )
+    {
+        SW_EXPECT_EQUAL( hashed_string( kArrStateName[index] ), listStateName[index] );
+    }
+
+    for ( const utf8* pName : { "_meleeDuration", "_meleeDamage", "_meleeImpulse", "_meleeReach", "_meleeRadius", "_meleeArc", "_listThrowableID", "_fireDuration", "_smokeDuration",
+                                "_flashPrefab", "_smokePrefab", "_throwsPerType" } )
+    {
+        const PropertyInfo* pProperty = ShooterPlayerComponent::StaticType()->findProperty( hashed_string( pName ) );
+        SW_EXPECT_TRUE_MSG( pProperty != nullptr && pProperty->_metadata->isAuthored(), pName );
+    }
+}
+
 /** @brief [ShooterNetStateTest] 남의 몸 상태는 양자화 간격 안에서 돌아오고, 없는 무기 슬롯은 쓰지 않는다. 몸과 적의 복제 객체 번호는 겹치지 않는다. */
 SW_TEST_CASE( ShooterNetStateTest, PawnStateRoundTripsWithinQuantizationStep )
 {
@@ -149,6 +184,16 @@ SW_TEST_CASE( ShooterNetStateTest, OwnerStateRoundTripsAsOneDeclaration )
 
     const vector<uint8> truncated( bytes.begin(), bytes.begin() + static_cast<std::ptrdiff_t>( bytes.size() / 2 ) );
     SW_EXPECT_FALSE( ReplicatedLayout::readFullBytes( truncated, received ) );
+}
+
+/** @brief [ShooterNetStateTest] 소유자 상태의 비트를 칸마다 센다 — 걸음 상태가 대부분이고 실수는 원본 32 비트다. */
+SW_TEST_CASE( ShooterNetStateTest, OwnerStateBitsByField )
+{
+    const test::LayoutBitReport report = test::LayoutBitReport::make( ReplicatedLayout::requireSchema<ShooterOwnerNetState>(), ShooterOwnerNetState{} );
+    report.log( "ShooterOwnerNetState" );
+    SW_EXPECT_EQUAL( 96 + 32 + 1, report.computeTotalBits( "_move." ) );
+    SW_EXPECT_EQUAL( 32, report.computeTotalBits( "_health" ) );
+    SW_EXPECT_EQUAL( 129 + 3 * 8 + 1 + ( 8 + 1 ) + 32, report.computeTotalBits( {} ) ); // 걸음 · 가변 정수 셋(0) · 끝난 판 · 바닥 틱 차이 · 체력
 }
 
 /** @brief [ShooterNetPawnTest] 플레이 중에 세션이 닫히면 역할을 놓고 몸이 혼자 하는 길로 돌아온다 — 아무도 옮기지 않는 몸(netDriven)이 남지 않는다. */

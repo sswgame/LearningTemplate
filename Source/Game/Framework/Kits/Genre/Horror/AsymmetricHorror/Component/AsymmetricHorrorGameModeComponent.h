@@ -75,9 +75,6 @@ namespace sw
         static AbsolutePosition toAbsolute( const float3& stagePosition ) { return AbsolutePosition{ stagePosition }; }
         /** @brief 전원까지 남은 발전기 수입니다(전원이 들어왔으면 0). */
         int32 countRemainingGenerators() const { return requireMatch().countRemainingGenerators(); }
-        /** @brief 서버가 보낸 마지막 스냅샷의 틱입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
-        FUNCTION( Watch = "AsymmetricHorrorNet.SnapshotTick", Tooltip = "Tick of the last match snapshot received from the host (no value on the host or in a solo match)" )
-        optional<int32> findNetSnapshotTick() const;
 
     protected:
         [[nodiscard]] bool startGame() override;

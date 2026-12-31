@@ -24,7 +24,7 @@ namespace sw
         {
             static void readFluid( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, const XMLSourceText& source )
             {
-                auto [fluid, bFluidRead] = GameDataXML::readLeafDef<BodyFluidDef>( node, source, context );
+                auto [fluid, bFluidRead] = GameDataXML::readDef<BodyFluidDef>( node, source, context );
                 if ( bFluidRead == false )
                     return;
                 if ( fluid._effect.empty() == false && fluid._socket.empty() )
@@ -43,7 +43,7 @@ namespace sw
 
             static void readWrinkle( const XMLNode& node, CharacterBodyProfileDef& inoutProfile, ValidationContext& context, const XMLSourceText& source )
             {
-                auto [region, bRegionRead] = GameDataXML::readDef<WrinkleRegionDef>( node, source, context );
+                auto [region, bRegionRead] = GameDataXML::readDef<WrinkleRegionDef>( node, source, context, &XMLFields::isChildReadByCaller );
                 if ( bRegionRead == false )
                     return;
                 using Element                          = XMLCatalogElement<WrinkleReader>;
@@ -138,7 +138,7 @@ namespace sw
             /** @brief `<BodyProfile>` 하나를 읽어 카탈로그에 더합니다. 줄은 늘 true 다(위와 같은 까닭). */
             static bool readEntry( XMLCatalogEntryReader<CharacterBodyProfileDef>& reader, const XMLNode& node, ValidationContext& context )
             {
-                CharacterBodyProfileDef profile = GameDataXML::readDef<CharacterBodyProfileDef>( node, reader._source, context )._value; // 오류는 보고서에 쌓인다
+                CharacterBodyProfileDef profile = GameDataXML::readDef<CharacterBodyProfileDef>( node, reader._source, context, &XMLFields::isChildReadByCaller )._value; // 오류는 보고서에 쌓인다
                 if ( profile._id.empty() )
                     return true; // 빠진 id 는 위 읽기가 보고서에 남겼다
                 readProfileChildren( node, profile, context, reader._source );

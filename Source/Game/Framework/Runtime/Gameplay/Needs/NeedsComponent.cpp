@@ -6,8 +6,11 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 
+#include "Engine/Base/EngineConstants.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -15,10 +18,13 @@
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
+#include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCondition.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/InteractorComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Interaction/SmartObjectComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedStationComponent.h"
 
 namespace sw
@@ -31,6 +37,29 @@ namespace sw
             static const hashed_string s_needsRule( "survival.needs" );
             return ContentRulesComponent::isRuleOn( owner.getManager(), s_needsRule );
         }
+
+        /** @brief 자율 행동이 지금까지 본 것 가운데 가장 나은 후보 (행동, 자리) 입니다. */
+        struct AutonomyChoice
+        {
+            const NeedActionDef*  _pAction{ nullptr };
+            NeedStationComponent* _pStation{ nullptr }; ///< 없으면 선 자리
+            hashed_string         _montage{};
+            float32               _score{ 0.0f };
+            float32               _distance{ 0.0f };
+
+            /** @brief 점수가 더 높거나, 같고 더 가까우면 이 후보로 바꿉니다. 점수 0 이하는 후보가 아니다. */
+            void consider( const NeedActionDef& action, NeedStationComponent* pStation, const hashed_string& montage, float32 score, float32 distance )
+            {
+                const bool bBetter = score > _score || ( score >= _score && distance < _distance );
+                if ( score <= 0.0f || bBetter == false )
+                    return;
+                _pAction  = &action;
+                _pStation = pStation;
+                _montage  = montage;
+                _score    = score;
+                _distance = distance;
+            }
+        };
     } // namespace
 
     NeedsComponent::NeedsComponent( GameObject& owner )
@@ -120,22 +149,92 @@ namespace sw
                 return;
             (void)applyAction( _busyAction );
             _busyAction = hashed_string{};
+            if ( _busyStation.isValid() )
+            {
+                context.deferPostTickOnComponent( *this, []( NeedsComponent& self, GameObjectManager& manager )
+                { self.leaveStation( manager ); } );
+            }
             return;
         }
         if ( _bAutonomy == SW_FALSE || _needs.getLowestRatio( catalog ) >= _autonomyThreshold )
             return;
-        const NeedActionDef* pAction = _needs.findBestAction( catalog );
-        if ( pAction == nullptr )
+        // 자리는 남의 오브젝트라 틱 뒤에 고르고 차지한다 — 게임 스레드에서 차례로 돌아 한 슬롯을 둘이 고르지 않는다.
+        context.deferPostTickOnComponent( *this, []( NeedsComponent& self, GameObjectManager& manager )
+        { self.chooseAction( manager ); } );
+    }
+
+    void NeedsComponent::chooseAction( GameObjectManager& manager )
+    {
+        const NeedCatalog* pCatalog = findUsableCatalog();
+        if ( pCatalog == nullptr )
             return;
-        const bool bWalks = getOwner().getComponent<NavMeshAgentComponent>() != nullptr;
-        if ( bWalks == false && pAction->_timeUnits <= 0.0f )
+        const SceneComponent*  pScene = findOwnerScene();
+        NavMeshAgentComponent* pAgent = getOwner().getComponent<NavMeshAgentComponent>();
+
+        ScheduleConditionContext calendar;
+        GameplayContext          context;
+        NeedStationComponent::fillConditionContext( getOwner(), &manager, calendar, context );
+
+        const vector<NeedActionDef>& listAction = pCatalog->getActions();
+        vector<uint8>                listServed( listAction.size(), SW_FALSE ); // 닿을 수 있는 자리가 내놓는 행동
+        AutonomyChoice               choice{};
+        // shortcut: 고를 때마다 자리를 모두 훑는다(고르는 캐릭터 × 자리 × 줄). 그 곱이 프레임에 만 단위를 넘으면 `SceneSpatialGridSubsystem` 층으로 좁힌다.
+        // shortcut: 길이 끊겨 닿지 못한 자리도 다시 후보다. 그런 자리가 생기면 실패한 자리를 상태에 적고 뺀다.
+        for ( NeedStationComponent* pStation : manager.getComponentRegistry().getAll<NeedStationComponent>() )
         {
-            (void)applyAction( pAction->_id );
+            const SceneComponent* pStationScene = pStation->isActiveInHierarchy() ? pStation->findOwnerScene() : nullptr;
+            if ( pScene == nullptr || pStationScene == nullptr )
+                continue;
+            const float32 distance = float3::getHorizontalDistance( pScene->getWorldPosition(), pStationScene->getWorldPosition() );
+            if ( pAgent == nullptr && distance > _stationReach )
+                continue;
+            const SmartObjectComponent*     pSmartObject = pStation->getOwner().getComponent<SmartObjectComponent>();
+            const bool                      bFull        = pSmartObject != nullptr && pSmartObject->isClaimableBy( getOwner() ) == false;
+            const vector<NeedStationOffer>& listOffer    = pStation->getOffers();
+            for ( size_t index = 0; index < listOffer.size(); ++index )
+            {
+                const NeedStationOffer& offer = listOffer[index];
+                if ( offer._materialCount > 0 || pStation->isOfferOpen( index, context ) == false )
+                    continue; // 재료를 받는 줄은 자율 행동의 몫이 아니다
+                const NeedActionDef* pAction = pCatalog->findAction( offer._action );
+                if ( pAction == nullptr )
+                    continue; // 다른 욕구 표를 쓰는 캐릭터를 위한 줄
+                listServed[static_cast<size_t>( pAction - listAction.data() )] = SW_TRUE;
+                if ( bFull )
+                    continue;
+                const float32 score = _needs.computeActionScore( *pCatalog, *pAction ) / ( 1.0f + pAction->_distanceFalloff * distance );
+                choice.consider( *pAction, pStation, offer._montage, score, distance );
+            }
+        }
+        for ( size_t index = 0; index < listAction.size(); ++index )
+        {
+            const NeedActionDef& action = listAction[index];
+            if ( action._bStationRequired == false && listServed[index] == SW_FALSE )
+                choice.consider( action, nullptr, hashed_string{}, _needs.computeActionScore( *pCatalog, action ), 0.0f );
+        }
+        if ( choice._pAction == nullptr )
+            return;
+        const bool bWalks = choice._pStation != nullptr && pAgent != nullptr;
+        if ( bWalks == false && choice._pAction->_timeUnits <= 0.0f )
+        {
+            (void)applyAction( choice._pAction->_id );
             return;
         }
-        _busyAction = pAction->_id;
-        _busyUnits  = pAction->_timeUnits;
+        if ( choice._pStation != nullptr )
+        {
+            SmartObjectComponent* pSmartObject = choice._pStation->getOwner().getComponent<SmartObjectComponent>();
+            if ( pSmartObject != nullptr )
+                (void)pSmartObject->claimFreeSlot( getOwner(), TagContainer{} ); // 빈 슬롯은 위에서 봤다(같은 게임 스레드 작업)
+            _busyStation = choice._pStation->getOwner().getHandle();
+            _busyMontage = choice._montage;
+        }
+        _busyAction = choice._pAction->_id;
+        _busyUnits  = choice._pAction->_timeUnits;
         _bWalking   = bWalks ? SW_TRUE : SW_FALSE;
+        if ( bWalks )
+            walkToStation( manager );
+        else
+            InteractorComponent::playMontage( getOwner(), _busyMontage, LoopMode::Loop, _resumeState );
     }
 
     void NeedsComponent::updateWalk( TickContext& context )
@@ -149,7 +248,7 @@ namespace sw
         }
         if ( pAgent->hasDestination() == false )
         {
-            // 자리는 남의 오브젝트라 틱 뒤에 고른다.
+            // 상태를 복원해 목적지가 없어졌다. 자리는 남의 오브젝트라 틱 뒤에 본다.
             context.deferPostTickOnComponent( *this, []( NeedsComponent& self, GameObjectManager& manager )
             { self.walkToStation( manager ); } );
             return;
@@ -159,38 +258,50 @@ namespace sw
             return;
         pAgent->stop();
         _bWalking = SW_FALSE;
-        if ( bReached == false )
+        if ( bReached )
         {
-            SW_LOG_WARNING_ONCE_ID( "Needs.StationUnreachable", "'%#' cannot walk to a station for '%#' - it gives the action up", getOwnerName().c_str(), _busyAction.c_str() );
-            _busyAction = hashed_string{};
+            InteractorComponent::playMontage( getOwner(), _busyMontage, LoopMode::Loop, _resumeState ); // 자기 애니메이터라 틱에서 바로 튼다
+            return;
         }
+        SW_LOG_WARNING_ONCE_ID( "Needs.StationUnreachable", "'%#' cannot walk to a station for '%#' - it gives the action up", getOwnerName().c_str(), _busyAction.c_str() );
+        _busyAction = hashed_string{};
+        context.deferPostTickOnComponent( *this, []( NeedsComponent& self, GameObjectManager& manager )
+        { self.leaveStation( manager ); } );
     }
 
-    void NeedsComponent::walkToStation( const GameObjectManager& manager )
+    void NeedsComponent::walkToStation( GameObjectManager& manager )
     {
-        NavMeshAgentComponent* pAgent  = getOwner().getComponent<NavMeshAgentComponent>();
-        const SceneComponent*  pScene  = findOwnerScene();
-        const bool             bNoBody = pAgent == nullptr || pScene == nullptr;
-        if ( _bWalking == SW_FALSE || bNoBody )
+        NavMeshAgentComponent* pAgent = getOwner().getComponent<NavMeshAgentComponent>();
+        if ( _bWalking == SW_FALSE || pAgent == nullptr )
             return;
-        const SceneComponent* pNearest = nullptr;
-        float32               nearest  = 0.0f;
-        for ( const NeedStationComponent* pStation : manager.getComponentRegistry().getAll<NeedStationComponent>() )
+        GameObject*                 pTarget  = manager.resolveGameObject( _busyStation );
+        const NeedStationComponent* pStation = pTarget != nullptr ? pTarget->getComponent<NeedStationComponent>() : nullptr;
+        const SceneComponent*       pScene   = pStation != nullptr ? pStation->findOwnerScene() : nullptr;
+        if ( pScene == nullptr )
         {
-            const SceneComponent* pStationScene = pStation->canServeAutonomy( _busyAction ) ? pStation->findOwnerScene() : nullptr;
-            if ( pStationScene == nullptr )
-                continue;
-            const float32 distance = float3::getHorizontalDistance( pScene->getWorldPosition(), pStationScene->getWorldPosition() );
-            if ( pNearest == nullptr || distance < nearest )
-            {
-                pNearest = pStationScene;
-                nearest  = distance;
-            }
+            _bWalking   = SW_FALSE; // 자리가 사라졌다 — 다음 틱에 다시 고른다
+            _busyAction = hashed_string{};
+            leaveStation( manager );
+            return;
         }
-        if ( pNearest == nullptr )
-            _bWalking = SW_FALSE; // 자리가 없는 행동(가방의 음식)은 선 자리에서 한다
-        else
-            pAgent->setDestination( pNearest->getWorldPosition() );
+        float3                      destination  = pScene->getWorldPosition();
+        const SmartObjectComponent* pSmartObject = pTarget->getComponent<SmartObjectComponent>();
+        const optional<int32>       slot         = pSmartObject != nullptr ? pSmartObject->findSlotOf( getOwner() ) : optional<int32>{};
+        float32                     yaw{ 0.0f };
+        if ( slot.has_value() )
+            (void)pSmartObject->tryComputeSlotTransform( *slot, destination, yaw );
+        pAgent->setDestination( destination );
+    }
+
+    void NeedsComponent::leaveStation( GameObjectManager& manager )
+    {
+        GameObject*           pStation     = manager.resolveGameObject( _busyStation );
+        SmartObjectComponent* pSmartObject = pStation != nullptr ? pStation->getComponent<SmartObjectComponent>() : nullptr;
+        if ( pSmartObject != nullptr )
+            (void)pSmartObject->releaseSlot( getOwner() );
+        InteractorComponent::restoreMontage( getOwner(), _resumeState );
+        _busyStation = GameObjectHandle{};
+        _busyMontage = hashed_string{};
     }
 
     void NeedsComponent::applyBodyChannels( const NeedCatalog& catalog, TickContext* pContext )

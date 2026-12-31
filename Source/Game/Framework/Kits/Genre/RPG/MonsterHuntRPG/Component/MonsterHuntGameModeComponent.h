@@ -69,8 +69,10 @@ namespace sw
          * @details 카탈로그 없는 규칙 상태가 형식으로 없다: 여섯은 기본 생성자가 없고 디렉터는 의뢰를 열 때 이 묶음을 `optional` 로 쥔다(없으면 열리지 않은 판).
          *          열기 전 값은 디렉터의 `find…` 가 빈 값으로 답하고, 상태 참조(`getHaggle` 등)는 열린 판에서만 부른다.
          */
+        REFLECT( DevReflect )
         struct SW_KIT_API State
         {
+            REFLECT_BODY( DevReflect );
             MonsterHuntHaggle        _haggle;
             MonsterHuntInvestigation _investigation;
             MonsterHuntBestiary      _bestiary;
@@ -287,7 +289,7 @@ namespace sw
         int32 _bagSlotCount{ 8 };
         PROPERTY( Category = "Field", DisplayName = "Monster Spawn", Tooltip = "Absolute ground-plane position (X, Z) the monster comes from" )
         float2 _spawnPosition{ 16.0f, 0.0f };
-        PROPERTY( Category = "Field", DisplayName = "Sense Radius", Tooltip = "Distance at which clues are sensed", Min = 0.1, Units = m )
+        PROPERTY( Category = "Field", DisplayName = "Sense Radius", Tooltip = "Distance at which clues are sensed", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _senseRadius{ 3.0f };
         PROPERTY( Category = "Hunter", DisplayName = "Max HP", Min = 1 )
         int32 _playerMaxHP{ 100 };
@@ -299,9 +301,9 @@ namespace sw
         hashed_string _fastSound{};
         PROPERTY( Category = "Hunter", DisplayName = "Strong Sound", Tooltip = "Sound event of the strong swing; empty = silent" )
         hashed_string _strongSound{};
-        PROPERTY( Category = "Hunter", DisplayName = "Attack Reach", Min = 0.1, Units = m )
+        PROPERTY( Category = "Hunter", DisplayName = "Attack Reach", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _attackReach{ 2.0f };
-        PROPERTY( Category = "Hunter", DisplayName = "Sign Reach", Min = 0.1, Units = m )
+        PROPERTY( Category = "Hunter", DisplayName = "Sign Reach", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _signReach{ 5.0f };
         PROPERTY( Category = "Hunter", DisplayName = "Attack Cooldown", Min = 0.0, Units = s )
         Duration _attackCooldownDuration{ Duration::fromMilliseconds( 400 ) };
@@ -319,7 +321,7 @@ namespace sw
         int32 _monsterMaxHP{ 120 };
         PROPERTY( Category = "Monster", DisplayName = "Damage", Min = 0 )
         int32 _monsterDamage{ 15 };
-        PROPERTY( Category = "Monster", DisplayName = "Reach", Min = 0.1, Units = m )
+        PROPERTY( Category = "Monster", DisplayName = "Reach", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _monsterReach{ 1.5f };
         PROPERTY( Category = "Monster", DisplayName = "Speed", Min = 0.0, Units = "m/s" )
         float32 _monsterSpeed{ 3.0f };

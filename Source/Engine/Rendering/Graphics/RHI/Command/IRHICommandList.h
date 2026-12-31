@@ -357,6 +357,12 @@ namespace sw
             endCommandList();
             return RHIClosedCommandList{ *this };
         }
+        /**
+         * @brief 만들어진 뒤 이 리스트에 기록한 컴퓨트 스레드 수(그룹 수 × 그룹 크기)의 합입니다. 다시 열어도 0 으로 돌리지 않으니 앞뒤 값의 차이로 씁니다.
+         * @details 렌더 그래프가 비동기 컴퓨트 묶음의 일의 양을 잰다(`RenderGraph::setMinAsyncThreadCount`).
+         *          shortcut: 간접 디스패치는 그룹 수를 CPU 가 몰라 세지 않는다, 비동기 큐 후보 패스가 간접 디스패치를 쓰게 되면 되읽은 인자로 센다.
+         */
+        uint64 getDispatchedThreadCount() const { return _dispatchedThreadCount; }
 
         // ------------------------------------------------------------------------------
         // 텍스처 상태 전이 (`kRHIBackBufferTexture` 는 스왑체인, 0 은 오류)
@@ -476,5 +482,8 @@ namespace sw
     protected:
         /** @brief 네이티브 기록을 닫습니다. 부르는 쪽은 `closeCommandList` 를 쓴다. */
         virtual void endCommandList() = 0;
+
+    protected:
+        uint64 _dispatchedThreadCount{ 0 }; ///< 디스패치를 기록하는 쪽이 더한다(`getDispatchedThreadCount`)
     };
 } // namespace sw

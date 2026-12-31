@@ -23,8 +23,8 @@ from typing import Any, Callable, Iterable, Mapping, Sequence
 from common.config_file import require_table, require_table_head
 from common.cpp_text import blank_preprocessor, strip_comments_and_strings
 from common.project_paths import is_test_path
-from common.repo_index import (LintScope, ResultStore, digest_file, get_module_file, get_working_tree_key, list_imported_module_files, list_repo_files, make_file_scope,
-                               make_whole_scope, read_parent_texts, read_text, remember_result)
+from common.repo_index import (LintScope, ResultStore, digest_file, get_cache_root, get_module_file, get_repo_file_set, get_working_tree_key, list_imported_module_files,
+                               list_repo_files, make_file_scope, make_whole_scope, read_parent_texts, read_text, remember_result)
 from common.run_process import flat_map_in_processes
 from common.script_command import CommandError
 
@@ -439,13 +439,17 @@ class LintRule(abc.ABC):
     def result_version(self) -> str:
         """`inspect` 결과 캐시의 판 — 파이썬 판, 규칙 모듈의 import 닫힘(`SourceFile` 을 짓는 `lint_rule` · `cpp_text` 포함), 기준선 밖 표와 `result_inputs` 의 바이트. 판정 기억(`remember`)의 열쇠에도 든다."""
         baseline = self.get_table("Baseline")
-        list_input = sorted({*list_imported_module_files(type(self).__module__), *(table for table in self.list_tables() if table != baseline), *self.result_inputs})
-        digest = hashlib.sha1(sys.version.encode("utf-8"))
-        for relative in list_input:
+        list_file = list(list_imported_module_files(type(self).__module__))
+        for relative in sorted({*(table for table in self.list_tables() if table != baseline), *self.result_inputs}):
             path = self.root / relative
-            for file in sorted(path.rglob("*")) if path.is_dir() else [path]:
-                digest.update(f"\0{file.relative_to(self.root).as_posix()}\0".encode("utf-8"))
-                digest.update(digest_file(file) if file.is_file() else b"-")
+            list_file += sorted(file.relative_to(self.root).as_posix() for file in path.rglob("*") if file.is_file()) if path.is_dir() else [relative]
+        digest = hashlib.sha1(sys.version.encode("utf-8"))
+        for relative in list_file:
+            digest.update(f"\0{relative}\0".encode("utf-8"))
+            try:
+                digest.update(digest_file(self.root / relative))
+            except FileNotFoundError:
+                digest.update(b"-")
         return digest.hexdigest()
 
     def touches_own_code(self, scope: LintScope) -> bool:
@@ -492,7 +496,7 @@ class LintRule(abc.ABC):
         except (TypeError, ValueError, KeyError):
             return None   # 판정이 표를 읽다 멈추게 둔다
         set_key = {key for old in list_old for key in old.keys() | new.keys() if old.get(key) != new.get(key)}
-        set_repo = set(list_repo_files(self.root))
+        set_repo = get_repo_file_set(self.root)
         if any(key in new and key not in set_repo for key in set_key):
             return None
         return sorted(key for key in set_key if key in set_repo)   # 옛 판에만 있던 없는 파일의 줄은 지워져도 아무 판정도 바꾸지 않는다
@@ -699,7 +703,7 @@ def inspect_files(root: Path, map_scope: Mapping[LintRule, LintScope]) -> tuple[
     규칙마다의 범위에서 고른 파일을 파일마다 한 번씩 본다 — (규칙 → 경로 순의 찾은 것, 규칙 → 초의 합).
     저장소 전체 범위의 캐시 규칙(`caches_inspect`)은 내용 키가 같은 파일의 결과를 저장(`ResultStore`)에서 꺼내고 나머지만 본다.
     """
-    map_store = {rule.id: ResultStore(root, f"inspect-{rule.id}", rule.result_version) for rule, scope in map_scope.items() if scope.whole_repo and rule.caches_inspect}
+    map_store = {rule.id: ResultStore(get_cache_root(root) / f"inspect-{rule.id}", rule.result_version) for rule, scope in map_scope.items() if scope.whole_repo and rule.caches_inspect}
     map_job: dict[str, list[str]] = {}
     map_found: dict[str, dict[str, Any]] = {rule.id: {} for rule in map_scope}
     for rule, scope in map_scope.items():

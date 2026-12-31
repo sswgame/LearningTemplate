@@ -10,6 +10,7 @@
 
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
+#include "Editor/Base/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Panels/Asset/TileMap/Model/TileMapViewModel.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
 #include "Editor/Shell/GUI/EditorThumbnailCache.h"
@@ -57,7 +58,7 @@ namespace sw::editor
 
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
-        static constexpr const utf8* kPanelID = "tile_map";
+        static constexpr const utf8* kPanelID = editorpanel::kTileMap.c_str();
 
         /** @brief 타일맵 도구를 생성합니다. */
         TileMapPanel();
@@ -126,7 +127,7 @@ namespace sw::editor
         string               _newDataLayerName;    ///< 새 데이터 레이어 이름 입력란
     };
 
-    SW_EDITOR_PANEL( TileMapPanel, TileMapPanel::kPanelID, EditorPanelCategory::Tool, TileMap );
+    SW_EDITOR_PANEL( TileMapPanel, "Tile Map Tool", "Paints tiles, layers and objects on a tile map", EditorPanelCategory::SpriteUI, 300, SW_EDITOR_ICON_NAME( "TileMap" ) );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorTileMapFlagCells, "Editor.TileMapFlagCells", "Cells set in the Tile Map Tool's selected flag layer (0 on other layers)",
                                    TileMapPanel, &TileMapPanel::countSelectedFlagCells, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorTileMapDataLayers, "Editor.TileMapDataLayers", "Data layers of the Tile Map Tool's map", TileMapPanel, &TileMapPanel::getDataLayerCount, Simulation );

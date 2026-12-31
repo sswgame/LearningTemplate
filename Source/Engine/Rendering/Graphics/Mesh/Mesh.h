@@ -186,16 +186,19 @@ namespace sw
      * @brief 메시 정점(LOD 0)을 위치로 이은 형상(`CharacterMeshUtil::makeWeldedGeometry`)의 번호 표입니다. 피팅이 이음매 양쪽을 같이 움직이는 재료입니다.
      * @details 원본 메시 내용만으로 정해지고 정점마다 이웃 칸을 해시로 찾아 비싸다. 그래서 스킨드 `.mesh` 를 쓸 때 구워 싣고(`MeshAssetFormat`) 실행 중에는 읽기만 한다(언리얼이 스켈레탈 메시의
      *          겹친 정점 표 `FDuplicatedVerticesBuffer` 를 메시 빌드에서 만드는 자리). 차림마다의 결과는 굽지 않는다 — 원본마다 하나라 부품이 늘어도 조합만큼 늘지 않는다.
+     *          원본 하나에서 뜬 실행 중 사본(`CharacterMeshUtil::createBakedMesh`)은 원본의 표를 옮겨 받는다(`Mesh::inheritWeldTable`). 위치를 옮겨도 이어짐은 원본의 것이다. 부품을 합친 메시는 부품 경계를 넘어 이어야 해 표가 없다.
      */
     struct SW_API MeshWeldTable
     {
         vector<uint32>         _listVertexToWelded{};  ///< 메시 정점 → 형상 정점 번호. 위치가 같은 정점은 한 번호이고, 번호는 정점 순서로 처음 나온 위치마다 는다
         vector<vector<uint32>> _listMorphFirstDelta{}; ///< 모프 타깃마다(메시의 타깃 순서) 형상 정점에 처음 닿는 차이의 번호(`MeshMorphTarget::_listDelta` 자리, 오름차순)
 
-        /** @brief 표가 없으면 true 입니다(절차 메시 · 스킨 없는 `.mesh`). */
+        /** @brief 표가 없으면 true 입니다(절차 메시 · 합친 메시 · 스킨 없는 `.mesh`). */
         bool isEmpty() const { return _listVertexToWelded.empty(); }
         /** @brief 정점과 모프 타깃에서 표를 만듭니다(`PositionWelder` 의 기본 허용 오차 10 마이크로미터). */
         [[nodiscard]] static MeshWeldTable make( const vector<MeshVertex>& listVertex, const vector<MeshMorphTarget>& listMorphTarget );
+        /** @brief `_listVertexToWelded`(형상 정점 @p weldedCount 개)에서 `_listMorphFirstDelta` 를 다시 채웁니다. */
+        void collectMorphFirstDeltas( uint32 weldedCount, const vector<MeshMorphTarget>& listMorphTarget );
     };
 
     /**
@@ -217,7 +220,7 @@ namespace sw
 
     /**
      * @struct MeshDynamicVertices
-     * @brief 동적 메시의 한 번 갱신분입니다(정점과 경계). 만든 뒤 바꾸지 않습니다 — 게임 스레드가 새 벌을 만들어 바꿔 끼우고, 렌더 스냅샷이 그때의 벌을 붙들어 그립니다.
+     * @brief 동적 메시의 한 번 갱신분입니다(정점과 경계). 누가 쥔 벌은 바꾸지 않습니다 — 게임 스레드가 다른 벌을 채워 바꿔 끼우고, 렌더 스냅샷이 그때의 벌을 붙들어 그립니다.
      * @details 내용은 둘 중 하나다. 정점 전체(`_listVertex`, `Mesh::setDynamicVertices`)이거나 원천 위치(`_listSourcePosition`, `Mesh::setDynamicPositions` — 정점으로 펴는 일은 모프 컴퓨트가 한다).
      */
     struct MeshDynamicVertices
@@ -393,17 +396,19 @@ namespace sw
 
         /**
          * @brief 동적 메시(천 같은 시뮬레이션 결과)의 정점을 넣습니다(언리얼 `UpdateMeshSection` · 유니티 `Mesh.SetVertices` 자리). 게임 스레드만 부릅니다.
-         * @details 첫 호출은 기하를 만들고(@p listFirstIndex 를 비우면 삼각형 목록) 메시를 동적으로 바꾼다. 뒤 호출의 @p listFirstIndex 는 보지 않는다. 그 뒤로는 내용 토큰 · 인덱스 · 버퍼를 그대로 두고 정점과 경계만 새 벌(`MeshDynamicVertices`)로
-         *          바꿔 끼운다. 렌더 스레드는 Mesh 의 정점을 읽지 않고 스냅샷이 붙든 벌을 정점 풀의 같은 구간(풀 밖이면 자기 정점 버퍼)에 덮어 올린다.
+         * @details 첫 호출은 기하를 만들고(@p listFirstIndex 를 비우면 삼각형 목록) 메시를 동적으로 바꾼다. 뒤 호출의 @p listFirstIndex 는 보지 않는다. 그 뒤로는 내용 토큰 · 인덱스 · 버퍼를 그대로 두고 정점과 경계만 다른 벌(`MeshDynamicVertices`)로
+         *          바꿔 끼운다. @p listVertex 는 벌에 베끼고 벌은 아무도 쥐지 않은 것을 되쓴다 — 되풀이해 부르는 쪽은 목록을 멤버로 두고 다시 채우면 갱신에 할당이 없다.
+         *          렌더 스레드는 Mesh 의 정점을 읽지 않고 스냅샷이 붙든 벌을 정점 풀의 같은 구간(풀 밖이면 자기 정점 버퍼)에 덮어 올린다.
          *          UV 밀도 · 평균 변 길이는 첫 기하의 값이다. 동적 메시는 업로드 큐(`GPUUploadQueue`)에 넣지 않는다.
          *          동적 메시는 `setGeometry` · `setSkin` · `setLODs` 를 거절한다(렌더 스레드가 첫 기하를 읽는다).
          *          탄젠트는 갱신마다 `MeshTangentBuilder::computeTangents` 와 비트까지 같은 값이다. 어느 정점끼리 묶이는지(위상)가 앞 갱신과 같으면 그때 세운 정점 순서를 다시 써 정렬하지 않는다
          *          (언리얼 · 유니티의 동적 메시처럼 인덱스 버퍼는 한 번 받고 정점만 갈아 끼운다).
          *          `enableGPUNormalRebuild` 를 부른 동적 메시는 여기서 탄젠트를 구하지 않는다 — 모프 컴퓨트가 위치에서 노멀 · 탄젠트를 다시 구한다(`GPUDeformPool` "동적 메시"). 면이 정점을 나눠 쓰는 인덱스 메시라야 한다.
+         *          컴퓨트는 탄젠트 w(손잡이 · 이음매 표시)를 구하지 않고 첫 기하의 값을 쓴다. 첫 호출의 모든 정점이 w 를 채웠으면 그대로 쓰고, 0 이 있으면 첫 호출만 `computeTangents` 를 돈다.
          *          갱신(첫 호출 밖)의 탄젠트 · 경계 계산은 워커에 넘기고 돌아온다. 결과를 읽는 함수(`getDynamicVertices` · 경계 · `CPUView::getCurrentVertices`)가 스스로 기다린다.
          * @return 정점이 비었거나, 첫 호출의 인덱스(비우면 정점 목록)가 온전한 삼각형이 아니거나, 이미 동적인 메시와 수가 다르거나, 처음 바꾸는 메시가 `Keep` 이 아니거나 스킨이 있으면 false 이고 메시는 그대로다.
          */
-        [[nodiscard]] bool setDynamicVertices( vector<MeshVertex>&& listVertex, vector<uint32>&& listFirstIndex = {} );
+        [[nodiscard]] bool setDynamicVertices( const vector<MeshVertex>& listVertex, vector<uint32>&& listFirstIndex = {} );
         /**
          * @brief 이미 동적인 메시(`enableGPUNormalRebuild`)의 갱신을 시뮬레이션이 낸 위치만으로 합니다. 정점으로 펴기(메시 공간으로 옮기기 · 노멀 · 탄젠트)는 모프 컴퓨트가 한다. UV · 색은 첫 기하의 값이다.
          * @details 정점 i 의 위치는 `listPosition[i % 수]` 를 @p positionToMesh 로 옮긴 것이다(양면 천은 앞 · 뒷면이 격자 하나를 나눠 쓴다). GPU 에는 이 위치만 올라간다.
@@ -412,7 +417,7 @@ namespace sw
          *          게임 스레드와 그 병렬 본문(메시마다 한 스레드)이 부른다.
          * @return 노멀을 GPU 가 구하는 동적 메시가 아니거나, 위치가 비었거나, 정점 수가 위치 수의 배수가 아니면 false 이고 메시는 그대로다.
          */
-        [[nodiscard]] bool setDynamicPositions( vector<float3>&& listPosition, const float4x4& positionToMesh );
+        [[nodiscard]] bool setDynamicPositions( const vector<float3>& listPosition, const float4x4& positionToMesh );
         /** @brief 동적 메시(`setDynamicVertices`)면 true 입니다. */
         bool isDynamic() const { return _dynamic.isActive(); }
         /** @brief 지금 벌입니다(동적 메시가 아니면 nullptr). 넘긴 갱신이 돌고 있으면 기다립니다. 게임 스레드와 그 병렬 본문만 부릅니다. */
@@ -466,7 +471,7 @@ namespace sw
         /**
          * @brief 구간을 설정합니다. 구간은 인덱스 범위 안이고 3 의 배수이며 이름이 겹치지 않아야 합니다 — 아니면 오류를 남기고 구간을 비운 채 false 입니다.
          *        인덱스가 0 인 구간은 이름은 있되 그릴 것이 없는 구간입니다(외형 조립이 덮인 삼각형을 모두 뺀 구간 — 그 구간 컴포넌트는 아무것도 그리지 않는다).
-         * @details 내용 번호는 바꾸지 않는다(정점이 그대로라 정점 · 모프 풀을 다시 올릴 이유가 없다). 그리는 범위는 배치 키라 다음 수집이 다시 나눈다.
+         * @details 올리기 전이면 내용 번호는 바꾸지 않는다. 올린 뒤에 새 구간을 주면 버퍼를 놓고 새 번호를 받는다(깊이 전용 인덱스가 구간 경계를 따른다 — `MeshRenderData::getDepthIndexOffset`). 그리는 범위는 배치 키라 다음 수집이 다시 나눈다.
          *          LOD 가 있으면 빈 목록만 받고, 그때 단계의 구간 범위(`MeshLOD::_listSectionRange`)도 함께 비운다 — 구간 수와 범위 수가 늘 같다.
          */
         [[nodiscard]] bool setSections( vector<MeshSection> listSection );
@@ -506,8 +511,14 @@ namespace sw
         uint32 getMorphTargetCount() const { return static_cast<uint32>( _listMorphTarget.size() ); }
         /** @brief 이름으로 모프 타깃 번호를 찾습니다. 없으면 없음입니다. */
         optional<uint32> findMorphTargetIndex( const hashed_string& name ) const;
-        /** @brief 구워 온 용접 번호 표입니다. 스킨드 `.mesh` 를 읽은 메시만 가지며, 기하나 모프 타깃을 바꾸면 비웁니다(옛 번호가 새 정점과 맞지 않는다). */
+        /** @brief 구워 온 용접 번호 표입니다. 스킨드 `.mesh` 를 읽은 메시와 거기서 뜬 사본(`inheritWeldTable`)만 가지며, 기하나 모프 타깃을 바꾸면 비웁니다(옛 번호가 새 정점과 맞지 않는다). */
         const MeshWeldTable& getWeldTable() const { return _weldTable; }
+        /**
+         * @brief 이 메시의 정점이 모두 @p source 의 정점을 옮겨 온 것일 때 원본의 용접 번호 표를 이 메시의 번호로 옮겨 겁니다. 원본에 표가 없으면 비웁니다.
+         * @details 기하 · 모프를 다 건 뒤에 부른다(둘 다 표를 비운다). 번호는 이 메시의 정점 순서로 다시 매긴다.
+         * @param listNewIndex @p source 의 정점마다 이 메시의 정점 번호입니다. 옮기지 않은 정점은 `constant::InvalidIndex::kUint32` 입니다.
+         */
+        void inheritWeldTable( const Mesh& source, const vector<uint32>& listNewIndex );
 
         /**
          * @brief 정점 애니메이션 테이블(VAT)을 설정합니다. 설정한 메시는 스키닝 대신 정점 셰이더가 테이블을 인스턴스마다의 시각으로 읽습니다(먼 군중). 내용 번호가 바뀝니다.
@@ -659,7 +670,7 @@ namespace sw
         /**
          * @class DynamicGeometry
          * @brief 동적 메시(`Mesh::setDynamicVertices`)의 지금 벌과, 그 벌을 만드는 워커 일입니다.
-         * @details 넘긴 갱신(`launchUpdate`)은 워커에서 돌고 벌을 읽는 함수가 기다린다. 넘기기는 게임 스레드만, 그 자리 갱신(`applyUpdate`)은 게임 스레드와 그 병렬 본문이 메시마다 한 스레드로, 읽기는 게임 스레드와 그 병렬 본문이 한다(여럿이 함께 기다려도 된다). `isActive` 는 렌더 스레드도 읽는다.
+         * @details 넘긴 갱신(`launchUpdate`)은 워커에서 돌고 벌을 읽는 함수가 기다린다. 넘기기는 게임 스레드만, 그 자리 갱신(`updatePositions`)은 게임 스레드와 그 병렬 본문이 메시마다 한 스레드로, 읽기는 게임 스레드와 그 병렬 본문이 한다(여럿이 함께 기다려도 된다). `isActive` 는 렌더 스레드도 읽는다.
          */
         class DynamicGeometry final
         {
@@ -677,35 +688,29 @@ namespace sw
 
             /** @brief 동적으로 바꾸고 첫 벌을 @p listVertex(메시의 첫 기하)의 사본으로 둡니다. */
             void start( const vector<MeshVertex>& listVertex, const MeshBounds& bounds );
-            /** @brief 갱신 하나의 입력입니다. */
-            struct UpdateInput
-            {
-                vector<MeshVertex>    _listVertex{};          ///< 새 정점. 원천 위치로 갱신하면 비어 있다
-                vector<float3>        _listSourcePosition{};  ///< `MeshDynamicVertices::_listSourcePosition`
-                float4x4              _sourceToMesh{};        ///< `MeshDynamicVertices::_sourceToMesh`
-                const vector<uint32>* _pListIndex{ nullptr }; ///< 첫 기하의 인덱스. 동적이 된 뒤 바뀌지 않으므로 빌려 읽는다
-                uint8                 _bComputeTangents{ SW_FALSE };
-            };
             /**
-             * @brief 새 벌을 만들어 바꿔 끼우는 일을 워커에 넘깁니다(작업 풀이 없으면 그 자리에서 한다). 앞 갱신이 돌고 있으면 먼저 기다립니다.
+             * @brief 정점을 벌에 베낀 뒤 탄젠트 · 경계를 구해 바꿔 끼우는 일을 워커에 넘깁니다(작업 풀이 없으면 그 자리에서 한다). 앞 갱신이 돌고 있으면 먼저 기다립니다.
              * @details 탄젠트는 묶음이 앞 갱신과 같으면 정렬하지 않는다(`MeshTangentBuilder::computeTangentsAndReuseOrder`).
+             * @param listIndex 첫 기하의 인덱스입니다. 넘긴 일이 빌려 읽으므로 메시와 수명이 같아야 한다.
              */
-            void launchUpdate( UpdateInput&& input );
-            /** @brief 새 벌을 부른 스레드에서 만들어 바꿔 끼웁니다. 넘긴 앞 갱신이 돌고 있으면 먼저 기다립니다. */
-            void applyUpdate( UpdateInput&& input );
+            void launchUpdate( const vector<MeshVertex>& listVertex, const vector<uint32>& listIndex, bool bComputeTangents );
+            /** @brief 원천 위치만 든 벌을 부른 스레드에서 채워 바꿔 끼웁니다. 넘긴 앞 갱신이 돌고 있으면 먼저 기다립니다. */
+            void updatePositions( const vector<float3>& listPosition, const float4x4& sourceToMesh );
 
         private:
-            struct UpdateJob; ///< 태스크 그룹과 입력. 정의는 Mesh.cpp(헤더가 TaskHandle.h 를 끌지 않는다)
+            struct UpdateJob; ///< 태스크 그룹 · 넘긴 벌 · 작업 목록. 정의는 Mesh.cpp(헤더가 TaskHandle.h 를 끌지 않는다)
 
             void wait() const;
-            /** @brief 갱신의 몸통입니다(워커 또는 `applyUpdate` 를 부른 스레드). 읽는 것은 넘긴 입력과 첫 기하의 인덱스, 쓰는 것은 이 형식의 벌 · 정점 순서뿐이다. */
+            /** @brief 채울 벌입니다. 아무도 쥐지 않은 것을 되쓰고(정착하면 할당이 없다) 없으면 만듭니다. 렌더 스냅샷 · 풀이 쥔 벌은 내지 않는다. 앞 내용이 남아 있다. */
+            const shared_ptr<MeshDynamicVertices>& getOrCreateReusableVertices();
+            /** @brief 넘긴 갱신의 몸통입니다(워커, 작업 풀이 없으면 넘긴 스레드). 읽는 것은 넘긴 입력과 첫 기하의 인덱스, 쓰는 것은 넘긴 벌 · 작업 목록 · 지금 벌뿐이다. */
             void runUpdate();
 
         private:
-            unique_ptr<UpdateJob>                 _job; ///< 동적으로 바꿀 때 만든다. 정적 메시는 널이다
-            shared_ptr<const MeshDynamicVertices> _pVertices;
-            vector<uint32>                        _listVertexOrder; ///< 갱신이 마지막으로 정렬해 세운 정점 순서
-            uint8                                 _bActive{ SW_FALSE };
+            unique_ptr<UpdateJob>                   _job; ///< 동적으로 바꿀 때 만든다. 정적 메시는 널이다
+            shared_ptr<const MeshDynamicVertices>   _pVertices;
+            vector<shared_ptr<MeshDynamicVertices>> _listReusableVertices; ///< 갱신이 되쓰는 벌. 동시에 쥔 벌 수(패킷 깊이 + 지금 벌)만큼 머문다
+            uint8                                   _bActive{ SW_FALSE };
         };
 
         /** @brief 지금 모양의 경계입니다. 동적 메시면 지금 벌의 것이라 넘긴 갱신이 돌고 있으면 기다립니다. */
@@ -714,6 +719,8 @@ namespace sw
         static shared_ptr<Mesh> createRigidSkinSource( const Mesh& source );
         /** @brief 낮은 단계를 뗍니다(정점 · 스킨이 바뀌어 옛 단계가 맞지 않을 때). */
         void clearLODs();
+        /** @brief 올린 버퍼가 있으면 놓고 새 내용 번호를 받습니다 — 다음 올리기가 깊이 전용 인덱스를 지금 값으로 다시 짓고 정점 풀이 다시 채웁니다. 올리기 전이면 아무것도 하지 않습니다. */
+        void discardUpload();
         /** @brief 동적 메시면 @p pWhat 을 걸 수 없다고 남기고 true 입니다. */
         [[nodiscard]] bool rejectDynamicChange( const utf8* pWhat ) const;
         /**
@@ -762,9 +769,9 @@ namespace sw
         uint8 _bGPUNormalRebuild{ SW_FALSE };
         /// @brief setVertexFormat 을 참고하세요.
         MeshVertexFormat _vertexFormat{ MeshVertexFormat::Packed };
+        mutable mutex    _deformProgramMutex;
         /// @brief setGPUDeformProgram 을 참고하세요. 잠금(`_deformProgramMutex`) 안에서만 읽고 씁니다.
         shared_ptr<const vector<float4>> _deformProgram SW_GUARDED_BY( _deformProgramMutex );
-        mutable mutex                                   _deformProgramMutex;
         atomic<uint64>                                  _deformProgramGeneration{ 0 };
         /// @brief getRenderData 를 참고하세요. 생성자가 만들고 소멸까지 바뀌지 않는다(널 아님).
         unique_ptr<MeshRenderData> _renderData;

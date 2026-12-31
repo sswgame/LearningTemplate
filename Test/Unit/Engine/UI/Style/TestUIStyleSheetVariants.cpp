@@ -129,6 +129,20 @@ SW_TEST_CASE( UIStyleSheetVariantTest, TypeVariationErrors )
     SW_EXPECT_FALSE( UIStyleSheetAsset::parse( R"(<UIStyleSheet _schemaVersion="0"><TypeVariation _name="a" _extends="a" /></UIStyleSheet>)", "s", AssetComposer::forDocument(), sheet ).has_value() );
 }
 
+/** @brief [UIStyleSheetVariantTest] 같은 변수를 두 번 적거나 한 규칙에 같은 필드 원소를 두 번 적으면 읽기 오류다 — 뒤의 값이 앞의 값을 말없이 덮던 자리 */
+SW_TEST_CASE( UIStyleSheetVariantTest, RepeatedVariableAndFieldAreErrors )
+{
+    UIStyleSheetAsset    sheet;
+    const expected<void> variable = UIStyleSheetAsset::parse( R"(<UIStyleSheet _schemaVersion="0"><Variable _name="a" _value="1" /><Variable _name="a" _value="2" /><Rule _selector=".b" _borderWidth="$a" /></UIStyleSheet>)", "s",
+                                                              AssetComposer::forDocument(), sheet );
+    SW_REQUIRE_FALSE( variable.has_value() );
+    SW_EXPECT_TRUE( variable.error().detail().find( "Variable 'a' is written twice" ) != string_view::npos );
+    const expected<void> field = UIStyleSheetAsset::parse( R"(<UIStyleSheet _schemaVersion="0"><Rule _selector=".b"><_font _weight="Bold" /><_font _weight="Bold" /></Rule></UIStyleSheet>)", "s",
+                                                           AssetComposer::forDocument(), sheet );
+    SW_REQUIRE_FALSE( field.has_value() );
+    SW_EXPECT_TRUE( field.error().detail().find( "twice" ) != string_view::npos );
+}
+
 /** @brief [UIStyleSheetVariantTest] 원소 표가 알리는 모르는 원소 · 되풀이 원소에도 경로와 그 원소의 줄이 붙는다 */
 SW_TEST_CASE( UIStyleSheetVariantTest, TableErrorsCarryPathAndLine )
 {

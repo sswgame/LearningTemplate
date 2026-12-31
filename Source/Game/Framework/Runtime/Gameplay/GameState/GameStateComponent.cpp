@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/StringBuilder.h"
@@ -16,11 +17,16 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
+#include "Game/Framework/Runtime/Gameplay/GameState/GameFlagsReplication.h"
+#include "Game/Framework/Runtime/Gameplay/Party/CoopGroupComponent.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
 
@@ -31,6 +37,8 @@ namespace sw
 
     GameStateComponent::GameStateComponent( GameObject& owner )
         : Component{ owner }
+        , _partyFlagsMutex{}
+        , _pFlagsReplication{}
         , _weatherCatalog{}
         , _weather{}
         , _weatherMaterial{}
@@ -59,6 +67,7 @@ namespace sw
         if ( _clock.initialize( settings._clock ) == false )
             return GameStateInitResult::Refused;
         _flags.clear();
+        clearPartyFlags();
         _weatherCatalog.bind( SharedAssetRef<WeatherCatalog>( settings._pWeatherCatalog ) );
         _weatherSeed = settings._weatherSeed;
         _weather.initialize( _weatherCatalog.findBound(), settings._weatherSeed, _clock.getSeasonName() );
@@ -67,6 +76,45 @@ namespace sw
         _land.initialize( settings._landWidth, settings._landHeight, settings._landCellSize, AbsolutePosition{ settings._landOrigin } );
         _listClockEvent.clear();
         return _restore.open( *this );
+    }
+
+    GameFlags* GameStateComponent::findOpenFlags( FlagScope scope, const GameObject* pSubject )
+    {
+        if ( isInitialized() == false )
+            return nullptr;
+        if ( scope == FlagScope::World )
+            return &_flags;
+        const GameObjectManager* const pManager = findManager();
+        if ( pSubject == nullptr || pManager == nullptr )
+            return nullptr;
+        const GameObject* const pController = PawnComponent::findControllerObject( *pManager, *pSubject );
+        const GameObject&       player      = pController != nullptr ? *pController : *pSubject; // 폰이 아니면 주체가 곧 플레이어 오브젝트다
+        if ( scope == FlagScope::Party )
+        {
+            const CoopGroupComponent* const pGroup = CoopGroupComponent::findGroupOf( *pManager, player );
+            if ( pGroup != nullptr )
+                return &getOrCreatePartyFlags( pGroup->getOwner().getObjectID() );
+        }
+        PlayerStateComponent* const pState = player.getComponent<PlayerStateComponent>();
+        return pState != nullptr ? &pState->getProgressFlags() : nullptr;
+    }
+
+    GameFlags& GameStateComponent::getOrCreatePartyFlags( uint64 partyID )
+    {
+        scoped_lock<mutex>     lock{ _partyFlagsMutex };
+        unique_ptr<GameFlags>& pFlags = _mapPartyFlags[partyID];
+        if ( pFlags == nullptr )
+            pFlags = make_unique<GameFlags>( FlagScope::Party );
+        return *pFlags;
+    }
+
+    void GameStateComponent::clearPartyFlags()
+    {
+        scoped_lock<mutex> lock{ _partyFlagsMutex };
+        for ( auto& [partyID, pFlags] : _mapPartyFlags )
+        {
+            pFlags->clear();
+        }
     }
 
     void GameStateComponent::onRegister( GameObjectManager& manager )
@@ -112,6 +160,17 @@ namespace sw
     {
         Component::onTick( context );
         _listClockEvent.clear();
+        // 열리기 전에도 건다 — 서버의 판이 먼저 열려 보낸 플래그를 받을 처리기가 있어야 한다
+        const bool bLinked = _bRefusedInScene == SW_FALSE && SceneNetContextSubsystem::findBoundFor( *this ) != nullptr;
+        if ( bLinked )
+        {
+            context.deferPostTickOnComponent( *this, []( GameStateComponent& state, GameObjectManager& manager )
+            {
+                if ( state._pFlagsReplication == nullptr )
+                    state._pFlagsReplication = make_unique<GameFlagsReplication>();
+                state._pFlagsReplication->update( state, manager );
+            } );
+        }
         if ( _restore.isOpen() == false )
             return;
         // 콘텐츠 규칙(마인크래프트 doDaylightCycle · doWeatherCycle 자리): 0 이면 시각 · 날씨가 바뀌지 않는다
@@ -160,6 +219,7 @@ namespace sw
 
     void GameStateComponent::onEndPlay()
     {
+        _pFlagsReplication.reset();
         _weatherMaterial.close();
         _weatherScene.close( findMutableManager() );
         Component::onEndPlay();
@@ -171,11 +231,37 @@ namespace sw
             return;
         io.reflected( *this );
         io.value( _weather ); // 날씨 정의는 id 로 싣고 지금 카탈로그에서 다시 찾는다 — 반사는 리플렉션 구조체의 안쪽 칸만 싣는다
+        serializePartyFlags( io );
         if ( io.isWriting() )
             return;
         io.end();
         if ( io.isOk() )
             _listClockEvent.clear();
+    }
+
+    void GameStateComponent::serializePartyFlags( StateIO& io )
+    {
+        vector<uint64> listPartyID;
+        if ( io.isReading() )
+        {
+            clearPartyFlags();
+        }
+        else
+        {
+            scoped_lock<mutex> lock{ _partyFlagsMutex };
+            for ( const auto& [partyID, pFlags] : _mapPartyFlags )
+            {
+                if ( pFlags->getCount() > 0 )
+                    listPartyID.push_back( partyID );
+            }
+            VectorUtil::sort( listPartyID );
+        }
+        io.list( listPartyID, [this]( StateIO& entryIO, uint64& partyID )
+        {
+            entryIO.objectID( partyID );
+            GameFlags dropped{ FlagScope::Party }; // 이 판에 없는 파티(옮길 id 가 없어 0)의 몫은 읽고 버린다
+            entryIO.value( partyID != 0 ? getOrCreatePartyFlags( partyID ) : dropped );
+        } );
     }
 
     GameStateComponent* GameStateComponent::openOnOwner( const Component& component, const GameStateDesc& settings )

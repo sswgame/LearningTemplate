@@ -3,7 +3,7 @@
  * @brief 지형 칠하기 도구의 Model 쪽입니다 — 커서 레이로 지형을 맞추고 브러시 원 값을 모으며, 도구(View)가 보낸 명령(붓질 시작 · 적용 · 끝, 크기 바꾸기, 저장)을 지형에 적용합니다. ImGui 를 모릅니다.
  * @details 드래그를 시작하면 그 지형의 높이(또는 스플랫 가중치 · 구멍) 전부를 한 번 복사해 두고, 프레임마다 사본에 브러시(`TerrainBrush`)를 적용해 바뀐 사각형만 지형에 쓴다.
  *          놓으면 드래그 전체가 닿은 사각형의 전 · 후 값만 담아 되돌리기 하나(`Sculpt Terrain` · `Paint Terrain` · `Paint Terrain Holes`)를 남긴다 — 언리얼 Landscape Mode 의 붓질 트랜잭션 자리.
- *          쓴 값은 에셋 파일에 들어가지 않는다. 저장 명령이 원래 경로에 쓴다. 도구는 시각화 등록 줄의 정적 함수라 상태는 `EditorViewportToolSubsystem` 이 든다.
+ *          쓴 값은 에셋 파일에 들어가지 않는다. 저장 명령이 원래 경로에 쓴다. 도구는 모드 등록 줄(`SW_EDITOR_TOOL_MODE`)의 정적 함수라 상태는 `EditorViewportToolSubsystem` 이 든다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -91,6 +91,8 @@ namespace sw::editor
         };
 
         REFLECT_BODY( DevReflect );
+        /** @brief 지형 칠하기 모드의 id 입니다(모드 등록 줄 · 명령 · 키 범위가 함께 쓴다). */
+        static constexpr const utf8* kModeID = "viewport.mode.terrain";
         /** @brief 레이 원 하나를 이루는 선분 수입니다. */
         static constexpr uint32 kCircleSegment = 48;
 

@@ -91,11 +91,11 @@ namespace sw
         AssetRef<RecipeCatalog> _recipeDataPath;
         PROPERTY( Category = "Scene", DisplayName = "Spots", Tooltip = "Objects with a FarmInteractionPointComponent" )
         vector<GameObjectHandle> _listSpot{};
-        PROPERTY( Category = "Life", DisplayName = "Spot Reach", Tooltip = "Distance that counts as standing at a spot", Min = 0.0, Units = m )
+        PROPERTY( Category = "Life", DisplayName = "Spot Reach", Tooltip = "Distance that counts as standing at a spot", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _spotReach{ 1.2f };
         PROPERTY( Category = "Life", DisplayName = "Seed", Tooltip = "Seed of the forage, fish, ore and ladder rolls", Min = 1 )
         uint32 _seed{ 20261224 };
-        PROPERTY( Category = "Life", DisplayName = "Sharp Pickaxe Flag", Tooltip = "Game flag of the upgraded pickaxe, which halves the mine stamina cost; empty means no upgrade" )
+        PROPERTY( FlagUse = "Read", Category = "Life", DisplayName = "Sharp Pickaxe Flag", Tooltip = "Game flag of the upgraded pickaxe, which halves the mine stamina cost; empty means no upgrade" )
         FlagName _sharpPickaxeFlag{};
         PROPERTY( Category = "Life", DisplayName = "Life XP", Tooltip = "Life-skill experience per successful action", Min = 0 )
         int32 _lifeXPPerAction{ 10 };

@@ -162,7 +162,7 @@ namespace sw
         int32 _boxSlotCount{ 8 };
         PROPERTY( Category = "Player", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
         float32 _moveSpeed{ 4.0f };
-        PROPERTY( Category = "Player", DisplayName = "Use Radius", Min = 0.1, Units = m )
+        PROPERTY( Category = "Player", DisplayName = "Use Radius", Min = 0.1, Units = m, Meta = "Shape=None" )
         float32 _useRadius{ 1.5f };
         PROPERTY( Category = "Fight", DisplayName = "Investigator", Tooltip = "Dice and points the player fights with" )
         SurvivalHorrorInvestigator _investigator{};

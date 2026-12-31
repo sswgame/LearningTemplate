@@ -279,9 +279,9 @@ namespace sw
         hashed_string _companionName{};
         PROPERTY( Category = "Job", DisplayName = "Cart", Tooltip = "Cart object that can carry the cargo" )
         hashed_string _cartName{};
-        PROPERTY( Category = "Job", DisplayName = "Cargo Start", Tooltip = "Cargo position when the job is taken" )
+        PROPERTY( Category = "Job", DisplayName = "Cargo Start", Tooltip = "Cargo position when the job is taken", Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _cargoStart{};
-        PROPERTY( Category = "Job", DisplayName = "Cargo End", Tooltip = "Cargo position on arrival" )
+        PROPERTY( Category = "Job", DisplayName = "Cargo End", Tooltip = "Cargo position on arrival", Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _cargoEnd{};
         PROPERTY( Category = "Stall", DisplayName = "Max Listings", Min = 1 )
         int32 _maxListings{ 1 };

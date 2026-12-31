@@ -1,4 +1,4 @@
-// ModelImportAnimation — 채널 키 시각 검사(유한 · 순증가 · 상한), 표본 구간 상한, 모프 가중치 곡선 읽기, 클립 곁 데이터(`.clips.json`)의 형식 오류.
+// ModelImportAnimation — 채널 키 시각 검사(유한 · 순증가 · 상한), 표본 구간 상한, 모프 가중치 곡선 읽기와 키 줄이기, 클립 곁 데이터(`.clips.json`)의 형식 오류.
 #include "pch.h"
 
 #define SW_TEST_INTERNAL // 형식 왕복 도우미(`FormatRoundTripTestUtil`)가 엔진 서비스(`TypeRegistry`)를 직접 쓴다
@@ -147,6 +147,27 @@ namespace
         return bRead ? MathUtil::abs( rawClip.getSample( rawClip._sampleCount - 1, 0 )._translation._x ) : -1.0f; // 엔진 공간으로 옮기며 부호가 바뀔 수 있다
     }
 
+    constexpr uint32  kKeyCount = 61;
+    constexpr float32 kLastKeyTime = 2.0f;
+
+    /** @brief 키 @p keyIndex 의 시각입니다(같은 간격). */
+    float32 makeKeyTime( uint32 keyIndex )
+    {
+        return kLastKeyTime * static_cast<float32>( keyIndex ) / static_cast<float32>( kKeyCount - 1 );
+    }
+
+    /** @brief 한 바퀴 사인(진폭 1)을 같은 간격 키로 구운 곡선입니다 — 임포트가 표본마다 키를 낸 모프 가중치 곡선의 모양이다. */
+    AnimationClipCurve makeSineCurve()
+    {
+        AnimationClipCurve curve{};
+        for ( uint32 keyIndex = 0; keyIndex < kKeyCount; ++keyIndex )
+        {
+            const float32 time = makeKeyTime( keyIndex );
+            curve._listKey.push_back( AnimationClipCurve::Key{ time, MathUtil::sin( time * MathUtil::kPi ) } );
+        }
+        return curve;
+    }
+
     /** @brief 형식이 틀린 클립 곁 데이터 하나와 그때 남는 로그 id 입니다. */
     struct MalformedClipData
     {
@@ -250,6 +271,67 @@ SW_TEST_CASE( ModelImportAnimationTest, ResampledStepChannelEndsOnTheLastKey )
     {
         SW_EXPECT_NEAR( 1.0f, resampleStepEnd( static_cast<float32>( frameCount ) / 30.0f ), 1e-6f );
     }
+}
+
+/**
+ * @brief [ModelImportAnimationTest] 한 직선 위의 키는 양 끝만 남고, 굽은 곡선은 키가 줄되 원래 키 시각과 그 사이에서 허용 오차를 넘지 않는다
+ */
+SW_TEST_CASE( ModelImportAnimationTest, ReduceCurveKeysStaysWithinTheTolerance )
+{
+    AnimationClipCurve line{};
+    for ( uint32 keyIndex = 0; keyIndex < kKeyCount; ++keyIndex )
+    {
+        line._listKey.push_back( AnimationClipCurve::Key{ makeKeyTime( keyIndex ), makeKeyTime( keyIndex ) } ); // 기울기가 있어야 보간을 본다
+    }
+    SW_EXPECT_EQUAL( kKeyCount - 2u, ModelImportAnimation::reduceCurveKeys( line, 1.0e-6f ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, line._listKey.size() );
+    SW_EXPECT_NEAR( 0.0f, line._listKey[0]._time, 0.0f );
+    SW_EXPECT_NEAR( kLastKeyTime, line._listKey[1]._time, 0.0f );
+
+    constexpr float32        kTolerance = 0.01f;
+    const AnimationClipCurve original   = makeSineCurve();
+    AnimationClipCurve       reduced    = original;
+    const uint32             removed    = ModelImportAnimation::reduceCurveKeys( reduced, kTolerance );
+    SW_EXPECT_TRUE( removed > 0u );
+    SW_EXPECT_EQUAL( original._listKey.size(), reduced._listKey.size() + removed );
+    SW_EXPECT_TRUE( reduced._listKey.size() >= 5u ); // 사인 한 바퀴는 양 끝 · 두 꼭대기 · 가운데 없이는 0.01 안에 들 수 없다
+    // 두 곡선 모두 키 사이가 선형이라 차이는 원래 키 시각에서 가장 크다. 키 사이 가운데도 함께 본다.
+    for ( uint32 probeIndex = 0; probeIndex < ( kKeyCount - 1 ) * 2 + 1; ++probeIndex )
+    {
+        const float32 time = kLastKeyTime * static_cast<float32>( probeIndex ) / static_cast<float32>( ( kKeyCount - 1 ) * 2 );
+        SW_EXPECT_NEAR( original.evaluate( time ), reduced.evaluate( time ), kTolerance + 1.0e-5f );
+    }
+
+    // 허용 오차가 진폭보다 크면 양 끝만 남는다.
+    AnimationClipCurve flat = original;
+    ModelImportAnimation::reduceCurveKeys( flat, 2.0f );
+    SW_EXPECT_EQUAL( size_t{ 2 }, flat._listKey.size() );
+}
+
+/**
+ * @brief [ModelImportAnimationTest] 시각이 같은 키(계단)와 키가 둘 이하인 곡선은 키 줄이기 뒤에도 그대로다
+ */
+SW_TEST_CASE( ModelImportAnimationTest, ReduceCurveKeysKeepsStepsAndShortCurves )
+{
+    AnimationClipCurve step{};
+    step._listKey = vector<AnimationClipCurve::Key>{
+        {0.0f, 0.0f},
+        {1.0f, 0.0f},
+        {1.0f, 1.0f},
+        {2.0f, 1.0f}
+    };
+    SW_EXPECT_EQUAL( 0u, ModelImportAnimation::reduceCurveKeys( step, 0.1f ) );
+    SW_EXPECT_EQUAL( size_t{ 4 }, step._listKey.size() );
+    SW_EXPECT_NEAR( 0.0f, step.evaluate( 0.75f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, step.evaluate( 1.25f ), 1.0e-6f );
+
+    AnimationClipCurve pair{};
+    pair._listKey = vector<AnimationClipCurve::Key>{
+        {0.0f, 0.0f},
+        {1.0f, 1.0f}
+    };
+    SW_EXPECT_EQUAL( 0u, ModelImportAnimation::reduceCurveKeys( pair, 10.0f ) );
+    SW_EXPECT_EQUAL( size_t{ 2 }, pair._listKey.size() );
 }
 
 /**

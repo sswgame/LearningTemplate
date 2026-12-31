@@ -68,8 +68,8 @@ namespace sw
         vector<float32>                                                                                    _listRender;         ///< 렌더한 블록 하나
         thread                                                                                             _thread;             ///< 렌더 스레드
         atomic<uint32>                                                                                     _wakeWord;           ///< 콜백이 꺼낼 때마다 오른다 — 자리를 기다리는 렌더 스레드가 여기서 잠든다
-        atomic<uint64>                                                                                     _underrunCount;      ///< 링이 모자랐던 콜백 수
         uint32                                                                                             _channelCount;       ///< 스트림의 채널 수
+        atomic<uint64>                                                                                     _underrunCount;      ///< 링이 모자랐던 콜백 수
         uint32                                                                                             _targetSampleCount;  ///< 채워 두는 샘플 수(잇달아 당길 수 있는 양 + 여유)
         RealtimeViolationCounters                                                                          _realtimeViolations; ///< 콜백 구간의 할당 · 해제 · 잠금(검사 구성) — 하나라도 있으면 단언한다
     };

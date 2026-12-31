@@ -1,6 +1,6 @@
 /**
  * @file EditorGameObjectCommands.cpp
- * @brief 씬 오브젝트 · 컴포넌트 대상 명령의 등록 줄과 동작입니다. 계층 창 · 씬 뷰 맥락 메뉴(R4 · R5)와 `editor.input.xml` 의 단축키가 같은 명령을 부릅니다.
+ * @brief 씬 오브젝트 · 컴포넌트 대상 명령의 등록 줄과 동작입니다. 계층 창 · 씬 뷰 맥락 메뉴(R4 · R5)와 단축키가 같은 명령을 부릅니다.
  * @details 메뉴의 대상은 선택 전체다(R3). 대상이 없으면(메뉴바 · 단축키) 메인 씬의 지금 선택이다. 한 오브젝트에만 뜻이 있는 명령(자식 만들기 · 형제 옮기기)은
  *          누른 항목(없으면 주 선택)에 작동한다. ImGui 를 쓰지 않는다 — 하위 메뉴(Add Component · Select All With)는 그리는 패널 파일에 있다.
  */
@@ -416,31 +416,71 @@ namespace sw::editor
     }
 
     // 오브젝트 메뉴(계층 창의 행 · 빈 곳, 씬 뷰에서 오브젝트 위). 100 단위가 바뀌는 자리에 구분선이 들어간다.
-    SW_EDITOR_COMMAND( ObjectCreate, EditorCommandIDs::kGameObjectCreate, &EditorGameObjectCommandsInternal::runCreate, nullptr, Scene, nullptr );
-    SW_EDITOR_COMMAND( ObjectCreateChild, "scene.object.createChild", &EditorGameObjectCommandsInternal::runCreateChild, &EditorGameObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
-    SW_EDITOR_COMMAND( ObjectCreateFolder, "scene.object.createFolder", &EditorGameObjectCommandsInternal::runCreateFolder, nullptr, Scene, nullptr );
-    SW_EDITOR_COMMAND( ObjectCreateFolderInside, "scene.object.createFolderInside", &EditorGameObjectCommandsInternal::runCreateFolderInside, &EditorGameObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
-    SW_EDITOR_COMMAND( ObjectMoveUp, "scene.object.moveUp", &EditorGameObjectCommandsInternal::runMoveUp, &EditorGameObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
-    SW_EDITOR_COMMAND( ObjectMoveDown, "scene.object.moveDown", &EditorGameObjectCommandsInternal::runMoveDown, &EditorGameObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
-    SW_EDITOR_COMMAND( ObjectDuplicate, "scene.duplicate", &EditorGameObjectCommandsInternal::runDuplicate, &EditorGameObjectCommandsInternal::hasTargetObjects, Scene, nullptr );
-    SW_EDITOR_COMMAND( ObjectCopy, "scene.copy", &EditorGameObjectCommandsInternal::runCopy, &EditorGameObjectCommandsInternal::hasTargetObjects, NoScene, nullptr );
-    SW_EDITOR_COMMAND( ObjectPaste, "scene.paste", &EditorGameObjectCommandsInternal::runPaste, &EditorGameObjectCommandsInternal::canPaste, Scene, nullptr );
-    SW_EDITOR_COMMAND( ObjectUnparent, "scene.object.unparent", &EditorGameObjectCommandsInternal::runUnparent, &EditorGameObjectCommandsInternal::hasParentedTarget, Scene, nullptr );
-    SW_EDITOR_COMMAND( ObjectDestroy, "scene.delete", &EditorGameObjectCommandsInternal::runDestroy, &EditorGameObjectCommandsInternal::hasTargetObjects, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectCreate, EditorCommandIDs::kGameObjectCreate, "Create GameObject", "Creates an empty object at the scene root",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "GameObject" ) ).inContextMenu( EditorCommandTargetType::GameObject, 100 ),
+                       &EditorGameObjectCommandsInternal::runCreate, nullptr, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectCreateChild, "scene.object.createChild", "Create Child GameObject", "Creates an empty object under this object",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "GameObject" ) ).inContextMenu( EditorCommandTargetType::GameObject, 110 ),
+                       &EditorGameObjectCommandsInternal::runCreateChild, &EditorGameObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectCreateFolder, "scene.object.createFolder", "Create Folder", "Creates an organizing folder at the scene root",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "Folder" ) ).inContextMenu( EditorCommandTargetType::GameObject, 120 ),
+                       &EditorGameObjectCommandsInternal::runCreateFolder, nullptr, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectCreateFolderInside, "scene.object.createFolderInside", "Create Folder Inside", "Creates an organizing folder under this object",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "Folder" ) ).inContextMenu( EditorCommandTargetType::GameObject, 130 ),
+                       &EditorGameObjectCommandsInternal::runCreateFolderInside, &EditorGameObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectMoveUp, "scene.object.moveUp", "Move Up", "Moves this object up one place among its siblings",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "GameObject" ) ).inContextMenu( EditorCommandTargetType::GameObject, 200 ),
+                       &EditorGameObjectCommandsInternal::runMoveUp, &EditorGameObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectMoveDown, "scene.object.moveDown", "Move Down", "Moves this object down one place among its siblings",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "GameObject" ) ).inContextMenu( EditorCommandTargetType::GameObject, 210 ),
+                       &EditorGameObjectCommandsInternal::runMoveDown, &EditorGameObjectCommandsInternal::hasSingleTargetObject, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectDuplicate, "scene.duplicate", "Duplicate", "Copies the selected objects with their children and selects the copies",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "Copy" ) ).inContextMenu( EditorCommandTargetType::GameObject, 300 ).inScope( EditorKeyScope::panel( editorpanel::kHierarchy ) ).withKey( Key::D, ModifierKey::Ctrl ),
+                       &EditorGameObjectCommandsInternal::runDuplicate, &EditorGameObjectCommandsInternal::hasTargetObjects, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectCopy, "scene.copy", "Copy", "Copies the selected objects to the clipboard",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "Copy" ) ).inContextMenu( EditorCommandTargetType::GameObject, 310 ).inScope( EditorKeyScope::panel( editorpanel::kHierarchy ) ).withKey( Key::C, ModifierKey::Ctrl ),
+                       &EditorGameObjectCommandsInternal::runCopy, &EditorGameObjectCommandsInternal::hasTargetObjects, NoScene, nullptr );
+    SW_EDITOR_COMMAND( ObjectPaste, "scene.paste", "Paste", "Pastes the copied objects into the scene",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "Plus" ) ).inContextMenu( EditorCommandTargetType::GameObject, 320 ).inScope( EditorKeyScope::panel( editorpanel::kHierarchy ) ).withKey( Key::V, ModifierKey::Ctrl ),
+                       &EditorGameObjectCommandsInternal::runPaste, &EditorGameObjectCommandsInternal::canPaste, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectUnparent, "scene.object.unparent", "Unparent", "Moves the selected objects out of their parent to the scene root",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "GameObject" ) ).inContextMenu( EditorCommandTargetType::GameObject, 500 ),
+                       &EditorGameObjectCommandsInternal::runUnparent, &EditorGameObjectCommandsInternal::hasParentedTarget, Scene, nullptr );
+    SW_EDITOR_COMMAND( ObjectDestroy, "scene.delete", "Delete", "Deletes the selected objects and their children",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "Trash" ) ).inContextMenu( EditorCommandTargetType::GameObject, 900 ).inScope( EditorKeyScope::panel( editorpanel::kHierarchy ) ).withKey( Key::Delete ),
+                       &EditorGameObjectCommandsInternal::runDestroy, &EditorGameObjectCommandsInternal::hasTargetObjects, Scene, nullptr );
 
     // 씬 뷰의 빈 곳 메뉴(R6 — 코어 항목은 확장이 없어도 열린다).
-    SW_EDITOR_COMMAND( ViewportCreateHere, "scene.viewport.createHere", &EditorGameObjectCommandsInternal::runCreateHere, nullptr, Scene, nullptr );
-    SW_EDITOR_COMMAND( ViewportPaste, "scene.viewport.paste", &EditorGameObjectCommandsInternal::runPaste, &EditorGameObjectCommandsInternal::canPaste, Scene, nullptr );
+    SW_EDITOR_COMMAND( ViewportCreateHere, "scene.viewport.createHere", "Create Empty Here", "Creates an empty object at the point that was clicked",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "GameObject" ) ).inContextMenu( EditorCommandTargetType::Viewport, 100 ),
+                       &EditorGameObjectCommandsInternal::runCreateHere, nullptr, Scene, nullptr );
+    SW_EDITOR_COMMAND( ViewportPaste, "scene.viewport.paste", "Paste", "Pastes the copied objects into the scene",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "Plus" ) ).inContextMenu( EditorCommandTargetType::Viewport, 110 ),
+                       &EditorGameObjectCommandsInternal::runPaste, &EditorGameObjectCommandsInternal::canPaste, Scene, nullptr );
 
     // 컴포넌트 메뉴 — 계층 창의 컴포넌트 행 · 인스펙터의 메인 카드 · 미리보기 카드가 같은 메뉴다. 프리셋 하위 메뉴(400)는 인스펙터 파일에 있다.
     // 지우기 · 옮기기 · 붙여넣기는 플레이 중에도 된다(사본을 바로 바꾸고 Stop 이 되돌린다 — 인스펙터 편집 규칙). 그래서 편집 칸이 SceneDuringPlay 다(거래는 받는다).
-    SW_EDITOR_COMMAND( ComponentSelectOwner, "scene.component.selectOwner", &EditorGameObjectCommandsInternal::runSelectOwner, &EditorGameObjectCommandsInternal::hasTargetComponent, NoScene, nullptr );
-    SW_EDITOR_COMMAND( ComponentCopy, "scene.component.copy", &EditorGameObjectCommandsInternal::runCopyComponent, &EditorGameObjectCommandsInternal::hasTargetComponent, NoScene, nullptr );
-    SW_EDITOR_COMMAND( ComponentPasteValues, "scene.component.pasteValues", &EditorGameObjectCommandsInternal::runPasteComponentValues, &EditorGameObjectCommandsInternal::canPasteComponentValues, SceneDuringPlay, nullptr );
-    SW_EDITOR_COMMAND( ComponentPasteAsNew, "scene.component.pasteAsNew", &EditorGameObjectCommandsInternal::runPasteComponentAsNew, &EditorGameObjectCommandsInternal::canPasteComponentAsNew, SceneDuringPlay, nullptr );
-    SW_EDITOR_COMMAND( ComponentMoveUp, "scene.component.moveUp", &EditorGameObjectCommandsInternal::runMoveComponentUp, &EditorGameObjectCommandsInternal::canMoveComponentUp, SceneDuringPlay, nullptr );
-    SW_EDITOR_COMMAND( ComponentMoveDown, "scene.component.moveDown", &EditorGameObjectCommandsInternal::runMoveComponentDown, &EditorGameObjectCommandsInternal::canMoveComponentDown, SceneDuringPlay, nullptr );
-    SW_EDITOR_COMMAND( ComponentRemove, "scene.component.remove", &EditorGameObjectCommandsInternal::runRemoveComponent, &EditorGameObjectCommandsInternal::hasTargetComponent, SceneDuringPlay, nullptr );
+    SW_EDITOR_COMMAND( ComponentSelectOwner, "scene.component.selectOwner", "Select Owner GameObject", "Selects the object that owns this component",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "GameObject" ) ).inContextMenu( EditorCommandTargetType::Component, 100 ),
+                       &EditorGameObjectCommandsInternal::runSelectOwner, &EditorGameObjectCommandsInternal::hasTargetComponent, NoScene, nullptr );
+    SW_EDITOR_COMMAND( ComponentCopy, "scene.component.copy", "Copy Component", "Copies this component and its values to the clipboard",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "Copy" ) ).inContextMenu( EditorCommandTargetType::Component, 200 ),
+                       &EditorGameObjectCommandsInternal::runCopyComponent, &EditorGameObjectCommandsInternal::hasTargetComponent, NoScene, nullptr );
+    SW_EDITOR_COMMAND( ComponentPasteValues, "scene.component.pasteValues", "Paste Component Values", "Overwrites this component with the copied values",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "Plus" ) ).inContextMenu( EditorCommandTargetType::Component, 210 ),
+                       &EditorGameObjectCommandsInternal::runPasteComponentValues, &EditorGameObjectCommandsInternal::canPasteComponentValues, SceneDuringPlay, nullptr );
+    SW_EDITOR_COMMAND( ComponentPasteAsNew, "scene.component.pasteAsNew", "Paste as New Component", "Adds the copied component to the object that owns this component",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "Plus" ) ).inContextMenu( EditorCommandTargetType::Component, 220 ),
+                       &EditorGameObjectCommandsInternal::runPasteComponentAsNew, &EditorGameObjectCommandsInternal::canPasteComponentAsNew, SceneDuringPlay, nullptr );
+    SW_EDITOR_COMMAND( ComponentMoveUp, "scene.component.moveUp", "Move Up", "Moves this component up in the component list",
+                       EditorCommandInfo( "Scene" ).inContextMenu( EditorCommandTargetType::Component, 300 ),
+                       &EditorGameObjectCommandsInternal::runMoveComponentUp, &EditorGameObjectCommandsInternal::canMoveComponentUp, SceneDuringPlay, nullptr );
+    SW_EDITOR_COMMAND( ComponentMoveDown, "scene.component.moveDown", "Move Down", "Moves this component down in the component list",
+                       EditorCommandInfo( "Scene" ).inContextMenu( EditorCommandTargetType::Component, 310 ),
+                       &EditorGameObjectCommandsInternal::runMoveComponentDown, &EditorGameObjectCommandsInternal::canMoveComponentDown, SceneDuringPlay, nullptr );
+    SW_EDITOR_COMMAND( ComponentRemove, "scene.component.remove", "Remove Component", "Removes this component from its object",
+                       EditorCommandInfo( "Scene", SW_EDITOR_ICON_NAME( "Trash" ) ).inContextMenu( EditorCommandTargetType::Component, 900 ),
+                       &EditorGameObjectCommandsInternal::runRemoveComponent, &EditorGameObjectCommandsInternal::hasTargetComponent, SceneDuringPlay, nullptr );
 
     // 콘솔 명령 — 시나리오 · 콘솔 입력 줄이 부른다(`DevCommandRegistrySubsystem`). 그 기능 옆에 둔다(언리얼 Exec 명령이 그 시스템 파일에 있는 것과 같다).
 

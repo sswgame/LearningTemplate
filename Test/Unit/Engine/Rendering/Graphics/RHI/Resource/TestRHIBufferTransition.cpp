@@ -76,7 +76,7 @@ SW_TEST_CASE( RHIBufferTransitionBatchTest, ManyBuffersStayMergedWithoutHeap )
         SW_EXPECT_TRUE( transition._state == expected );
     }
     if constexpr ( test::ScopedAllocationCount::kCountsAreActive && kUsesStdContainers == false )
-        SW_EXPECT_EQUAL( uint64{ build::kDoChecks ? 2u : 0u }, allocationCount ); // 검사 구성은 아레나 벡터(목록 · 칸 표)마다 반복자 세대 칸 하나를 힙에 잡는다
+        SW_EXPECT_EQUAL( uint64{ 0 }, allocationCount );
 }
 
 SW_TEST_FILE_END()

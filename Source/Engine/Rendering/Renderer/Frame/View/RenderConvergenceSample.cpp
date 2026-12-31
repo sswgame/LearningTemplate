@@ -24,14 +24,14 @@ namespace sw
     public:
         SW_SUBSYSTEM_NAME( "RenderConvergenceStatus", MemoryTag::RenderCPU );
 
-        /// @brief 마지막 정착 값입니다. 렌더 스레드를 켜고 끄면 쓰는 스레드가 바뀌어 여러 쓰기 칸으로 둔다. 마지막 표본이 남아야 해서 겹치면 기다려 쓴다. 올리기 전에 읽어도 기본값이 온다.
-        SeqlockCell<RenderConvergenceSample, SeqlockWriters::Multiple> _sample;
-        atomic<uint64>                                                 _presentedFrameCount; ///< 장치의 프레임 끝에 넘긴 프레임 수(`RenderPresentCounter`)
+        /// @brief 마지막 정착 값입니다. 렌더 스레드를 켜고 끄면 쓰는 스레드가 바뀌어 여러 쓰기 칸으로 둔다. 마지막 표본이 남아야 해서 겹치면 기다려 쓴다. 올리기 전에는 비어 있다.
+        SeqlockCell<optional<RenderConvergenceSample>, SeqlockWriters::Multiple> _sample;
+        atomic<uint64>                                                           _presentedFrameCount; ///< 장치의 프레임 끝에 넘긴 프레임 수(`RenderPresentCounter`)
         /// @brief 실시간 GI 조건의 문턱(`_mapConditionThreshold.RenderRealtimeGI`)의 `float32` 비트입니다. 렌더 스레드도 읽어 원자 값이다. 싣지 않았으면 0(실을 수 있는 값은 0 보다 크다)
         atomic<uint32> _maxGIErrorBits;
 
         RenderConvergenceStatusSubsystem()
-            : _sample{ RenderConvergenceSample{} }
+            : _sample{ optional<RenderConvergenceSample>{} }
             , _presentedFrameCount{ 0 }
             , _maxGIErrorBits{ 0 }
         {
@@ -78,15 +78,15 @@ namespace sw
         _bFixedWeightHistory = SW_TRUE;
     }
 
-    void RenderConvergenceSample::publish( const RenderConvergenceSample& sample )
+    void RenderConvergenceSample::publish( const optional<RenderConvergenceSample>& sample )
     {
         engine::EngineScopeUtil::getSubsystem<RenderConvergenceStatusSubsystem>()._sample.writeRetrying( sample );
     }
 
-    RenderConvergenceSample RenderConvergenceSample::readPublished()
+    optional<RenderConvergenceSample> RenderConvergenceSample::readPublished()
     {
         // 한 번에 올린 값 한 벌을 읽는다(정착 조건이 여러 칸을 한 표본으로 본다). 쓰기와 겹치면 끝나기를 기다린다.
-        RenderConvergenceSample sample{};
+        optional<RenderConvergenceSample> sample{};
         engine::EngineScopeUtil::getSubsystem<RenderConvergenceStatusSubsystem>()._sample.readWaiting( sample );
         return sample;
     }

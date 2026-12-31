@@ -207,7 +207,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImportConfig.ModelImportConfigRuleEmptyPath", "%#: includePaths · excludePaths has an entry with no folder name.", source );
             return false;
         }
-        const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodecByName( inoutRule._animationCodec );
+        const IAnimationCodec* pCodec = IAnimationCodec::getEntries().findByName( inoutRule._animationCodec );
         if ( pCodec == nullptr )
         {
             SW_LOG_ERROR_ID( "ModelImportConfig.ModelImportConfigRuleUnknownAnimation", "ModelImportConfig rule '%#': unknown animationCodec '%#' (raw | acl).", inoutRule._name.c_str(),

@@ -72,7 +72,7 @@ def _collect_members(schema: Schema, type_name: str) -> list[Field]:
 
 
 def _find_key(schema: Schema, type_name: str) -> str:
-    """목록 원소 형식의 열쇠 칸 이름(`findKeyProperty`). 글 목록 칸의 InheritKey 는 그 목록 안의 열쇠라 세지 않는다."""
+    """목록 원소 형식의 열쇠 칸 이름(`PropertySerializer::findListKey`). 글 목록 칸의 InheritKey 는 그 목록 안의 열쇠라 세지 않는다."""
     return next((item.name for item in _collect_members(schema, type_name) if item.inherit_key and not (item.is_array or CONTAINER_HEAD.match(item.cpp_type))), "")
 
 

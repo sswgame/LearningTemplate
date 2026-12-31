@@ -848,12 +848,6 @@ namespace sw
             _session.send( requireMatch().getZone().getState(), isMatchEnded() );
     }
 
-    optional<float32> BattleRoyaleGameModeComponent::findNetZoneRadius() const
-    {
-        const BattleRoyaleZoneState* const pState = _session.findRemote();
-        return pState != nullptr ? optional<float32>( pState->_radius ) : nullopt;
-    }
-
     void BattleRoyaleGameModeComponent::serializeGameState( StateIO& io )
     {
         io.header( kBattleRoyaleStateFormat );

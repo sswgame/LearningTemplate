@@ -31,6 +31,7 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraOcclusionFader.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
+#include "Game/Framework/Runtime/Character/Camera/CameraViewRules.h"
 #include "Game/Framework/Runtime/Character/Camera/PhotoModeCamera.h"
 
 #include "sw/config/CommonInputActions.gen.h"
@@ -76,6 +77,9 @@ namespace sw
      *          선택 프리셋과 상황. 플레이어 · 코드가 고른 프리셋(`_selectedPreset`) 위에 켜진 상황(카탈로그 `<Context>` — 조준 · 탈것 · 실내)이 보일 프리셋을 정한다
      *          (`CameraPresetCatalog::resolveContextPreset`). 상황은 게임 코드가 `setContext` 으로 켜거나, 볼륨처럼 붙드는 컴포넌트가 있는 동안(`holdContext`),
      *          또는 데이터의 `action` 을 누르고 있는 동안 켜진다. 셋은 따로 들어서 하나가 끄는 것이 다른 쪽이 켠 것을 끄지 않는다.
+     *          시점 규칙. 화면을 모는 디렉터에는 선택과 상황 사이에 규칙(`CameraViewRules`)이 든다. 켜진 미니게임의 `cameraViews`, 따라가는 폰(`PawnComponent::getCameraView`), 붙든 볼륨 · 좌석 순으로
+     *          접어(`CameraViewSelection` — 바깥 제한이 이긴다) 고를 수 있는 프리셋을 좁히거나 한 프리셋으로 고정한다. 규칙이 풀리면 평소에 고른 프리셋으로 돌아가고, 제한된 동안 고른 것은 사용자 설정에 쓰지 않는다.
+     *          상황(조준 · 실내)은 규칙이 정한 프리셋 위에 그대로 적용되므로 목록에 적지 않는다.
      *          보일 프리셋이 바뀔 때만 켜므로(블렌드 표를 따른다) 코드가 `activatePreset` 으로 직접 켠 프리셋(킬캠)과 다투지 않는다.
      *          블렌드 없는 전환(컷)은 카메라에 컷 표시를 넣어서 렌더러가 TAA 기록을 버리게 한다.
      *          켠 프리셋과 블렌드 스택(진행, 입력이 돌린 각과 줌)은 `ComponentStateCodec` 계약(`serializeState` / `readState`)으로 저장한다.
@@ -225,21 +229,26 @@ namespace sw
         /** @brief 프리셋을 카탈로그의 블렌드로 켭니다. 없는 id 면 false 입니다. */
         [[nodiscard]] bool activatePreset( const hashed_string& id );
         /**
+         * @brief 플레이어가 고르듯 @p id 를 선택 프리셋으로 정합니다(블렌드 표를 따라 바뀌고, 상황 · 시점 규칙이 그 위에 적용된다). 사용자 설정에는 쓰지 않습니다.
+         * @return 카탈로그에 없으면 오류를 남기고 false 입니다. 지금 시점 규칙이 허용하지 않아도 false 이고 화면은 그대로입니다.
+         */
+        [[nodiscard]] bool selectPreset( const hashed_string& id );
+        /**
          * @brief 상황 @p name 을 켜거나 끕니다. 보일 프리셋이 바뀌면 블렌드 표로 넘어갑니다. 켠 채 다시 켜거나 끈 채 다시 꺼도 같습니다.
          * @return 카탈로그에 그 상황이 없으면 오류를 남기고 false 입니다(게임 코드와 데이터의 이름이 어긋났다).
          */
         [[nodiscard]] bool setContext( const hashed_string& name, bool bActive );
         /**
-         * @brief 컴포넌트 @p source 가 상황 @p name 을 붙듭니다. 놓을 때까지(`releaseContext`) 켜져 있고, 한 컴포넌트는 하나만 붙듭니다(다른 이름이면 바꾼다). 프레임마다 다시 불러도 됩니다.
+         * @brief 컴포넌트 @p source 가 상황 @p name 과 시점 규칙 @p view 를 붙듭니다(빈 이름이면 규칙만). 놓을 때까지(`releaseContext`) 켜져 있고, 한 컴포넌트는 하나만 붙듭니다(다르면 바꾼다). 프레임마다 다시 불러도 됩니다.
          * @details 끄는 책임이 붙든 쪽마다 따로라 같은 상황을 여럿이 붙들면 마지막이 놓을 때 꺼지고, `setContext` 으로 켠 것은 그대로다(`setPostProcessOverlay` 와 같은 꼴).
          *          보일 프리셋은 다음 틱에 바뀐다. 카탈로그에 없는 이름은 바뀔 때 한 번 오류를 남긴다. 저장하지 않으므로 불러온 뒤에는 붙들던 쪽이 다시 붙든다.
          */
-        void holdContext( const ComponentHandle& source, const hashed_string& name );
-        /** @brief @p source 가 붙든 상황을 놓습니다. 붙든 것이 없으면 아무 일도 하지 않습니다. */
+        void holdContext( const ComponentHandle& source, const hashed_string& name, const CameraViewRules& view = CameraViewRules{} );
+        /** @brief @p source 가 붙든 상황과 시점 규칙을 놓습니다. 붙든 것이 없으면 아무 일도 하지 않습니다. */
         void releaseContext( const ComponentHandle& source ) { _contexts.release( source ); }
         /** @brief 상황 @p name 이 켜져 있으면(코드가 켰거나 붙든 컴포넌트가 있거나 그 액션을 누르고 있다) true 입니다. */
         bool isContextActive( const hashed_string& name ) const;
-        /** @brief 플레이어 · 코드가 고른 프리셋입니다. 보이는 프리셋(`getActivePresetID`)은 여기에 상황을 적용한 것입니다. */
+        /** @brief 플레이어 · 코드가 고른 프리셋입니다. 보이는 프리셋(`getActivePresetID`)은 여기에 시점 규칙과 상황을 적용한 것입니다. */
         const hashed_string& getSelectedPresetID() const { return _selectedPreset; }
         /** @brief 화면이 지금 @p from 이라고 보고 켠 프리셋으로 @p blend 를 따라 섞습니다(`CameraDirector::blendFromPose`). 시네마틱에서 게임 카메라로 돌아올 때 씁니다. */
         void blendFromPose( const CameraPose& from, const BlendCurveDef& blend ) { _director.blendFromPose( from, blend ); }
@@ -256,9 +265,6 @@ namespace sw
         /** @brief 포토 모드를 끕니다. 정지 요청을 풀고 디렉터 포즈로 컷합니다. 꺼 있으면 아무 일도 하지 않습니다. */
         void                    exitPhotoMode();
         const PhotoModeSession& photoMode() const { return _photoMode; }
-        /** @brief 활성 씬에서 화면 시점을 모는 디렉터(`findViewDirector`)가 포토 모드인지입니다. 씬이나 그 디렉터가 없으면 값이 없다. 대상 없이 읽는 감시 값이라 정적이다. */
-        FUNCTION( Watch = "PhotoMode.Active", Tooltip = "1 while the camera director that drives the view is in photo mode, else 0" )
-        static optional<bool> findViewDirectorPhotoMode();
         /**
          * @brief 화면 점 아래의 땅(y 가 @p groundHeight) 점을 구합니다. 지금 낸 포즈(블렌드 중이면 섞인 포즈)와 카메라 화면 비율로 광선을 쏩니다.
          * @details 디렉터는 PostPhysics 틱 뒤에 포즈를 쓰므로, 앞 그룹(PrePhysics)에서 부르면 지난 프레임의 시점이다. 땅과 만나지 않으면 false 입니다.
@@ -298,7 +304,7 @@ namespace sw
         /** @brief 초점을 미는 입력 맵 액션(2D 벡터)을 바꿉니다. 같은 게임에서 모드마다 다른 키로 밀 때 씁니다(관전은 WASD 도 받는다). */
         void setPanAction( const hashed_string& action ) { _panAction = action; }
         /**
-         * @brief 시작 프리셋(선택 프리셋)을 @p id 로 정합니다. 이미 시작했으면 그 프리셋으로 끊어 바꿉니다(컷). 상황은 적용하지 않습니다(다음 상황 변화부터 적용).
+         * @brief 시작 프리셋(선택 프리셋)을 @p id 로 정합니다. 이미 시작했으면 그 프리셋(시점 규칙이 막으면 규칙이 정한 것)으로 끊어 바꿉니다(컷). 상황은 적용하지 않습니다(다음 상황 변화부터 적용).
          * @details 게임 디렉터가 `onGameStarted` 에서 부른다. 그래서 오브젝트의 시작 순서가 어느 쪽이어도 같은 프리셋에서 시작한다.
          *          시작 전에는 카탈로그가 없어 id 를 대어 보지 못하고, 시작할 때 없는 id 면 알린다(`onBeginPlay`).
          */
@@ -338,9 +344,11 @@ namespace sw
         class ContextActivation
         {
         public:
-            /** @brief @p source 가 @p name 을 붙듭니다. 이미 그 이름을 붙들고 있으면 false 입니다. */
-            [[nodiscard]] bool hold( const ComponentHandle& source, const hashed_string& name );
+            /** @brief @p source 가 @p name 과 @p view 를 붙듭니다. 이미 그것을 붙들고 있으면 false 입니다. */
+            [[nodiscard]] bool hold( const ComponentHandle& source, const hashed_string& name, const CameraViewRules& view );
             void               release( const ComponentHandle& source );
+            /** @brief 붙든 시점 규칙을 먼저 붙든 것부터 @p inoutView 에 더합니다. */
+            void applyViews( CameraViewSelection& inoutView ) const;
             /** @brief 붙든 컴포넌트가 있거나 액션을 누르고 있으면 true 입니다. */
             bool isHeld( const hashed_string& name ) const;
             /** @brief 상황 액션(`<Context action>`)을 누르고 있는 상황을 모읍니다. @p pInput 이 nullptr(입력을 읽지 않음)이면 비웁니다. */
@@ -351,11 +359,12 @@ namespace sw
             void setShownPreset( const hashed_string& preset ) { _shownPreset = preset; }
 
         private:
-            /** @brief 컴포넌트 하나가 붙들고 있는 상황입니다. */
+            /** @brief 컴포넌트 하나가 붙들고 있는 상황과 시점 규칙입니다. */
             struct Hold
             {
                 ComponentHandle _source{}; ///< 붙든 컴포넌트
-                hashed_string   _name{};   ///< 붙든 상황 이름
+                hashed_string   _name{};   ///< 붙든 상황 이름. 비면 시점 규칙만 붙들었다
+                CameraViewRules _view{};   ///< 붙든 시점 규칙
             };
 
             hashed_string         _shownPreset{};       ///< 상황을 적용해 마지막으로 켠 프리셋
@@ -385,7 +394,13 @@ namespace sw
         void consumeTargetTeleport( const GameObject* pTarget );
         /** @brief 카탈로그에 상황 @p name 이 있는지입니다. 없으면 오류를 남깁니다. */
         [[nodiscard]] bool isKnownContext( const hashed_string& name ) const;
-        /** @brief 켜진 상황(코드 + 붙든 컴포넌트 + 누르고 있는 액션)을 선택 프리셋에 적용하고, 보일 프리셋이 지난번과 다르면 켭니다. */
+        /** @brief 켜려는 프리셋 @p id 가 카탈로그에 없다고 오류를 남깁니다. */
+        void reportUnknownPreset( const hashed_string& id ) const;
+        /** @brief 지금 걸린 시점 규칙(미니게임 · 따라가는 폰 · 붙든 것)을 `_views` 에 접고, 선택 프리셋 대신 보일 프리셋을 돌려줍니다. 규칙이 없으면 선택 프리셋입니다. */
+        hashed_string resolveViewPreset();
+        /** @brief 플레이어 · 코드가 고른 @p id 를 적습니다. 시점 규칙이 걸린 동안의 것은 따로 둔다(풀리면 평소에 고른 것으로 돌아간다). */
+        void setSelectedPreset( const hashed_string& id );
+        /** @brief 시점 규칙과 켜진 상황(코드 + 붙든 컴포넌트 + 누르고 있는 액션)을 선택 프리셋에 적용하고, 보일 프리셋이 지난번과 다르면 켭니다. */
         void refreshContextPreset();
         /** @brief 이번 프레임 입력을 `InputSubsystem` 에서 모읍니다. 켠 프리셋이 받는 것만 쓰입니다. 리플레이를 트는 동안은 읽지 않는다(`ControlSystem::findLiveInput`). */
         void collectInput( float32 deltaTime );
@@ -409,9 +424,10 @@ namespace sw
         /** @brief 대상에게 1인칭(머리를 주 화면에서 감춤)을 알립니다. 앞 대상에게는 되돌립니다. 빈 핸들이면 되돌리기만 합니다. 틱 밖에서만 부릅니다. */
         void setHeadHiddenTarget( const GameObjectHandle& target );
         /**
-         * @brief 선택 프리셋을 카탈로그 순서로 다음 것(상황 프리셋은 건너뛴다)으로 바꾸고, 켜진 상황을 적용한 프리셋을 켭니다. 마지막 다음은 처음입니다.
+         * @brief 선택 프리셋을 카탈로그 순서로 다음 것(상황 프리셋과 시점 규칙이 허용하지 않는 것은 건너뛴다)으로 바꾸고, 켜진 상황을 적용한 프리셋을 켭니다. 마지막 다음은 처음입니다.
          * @return 새 선택 프리셋 id 입니다. 고를 프리셋이 없으면 빈 id 입니다.
          */
+        FUNCTION( TestCallable )
         hashed_string activateNextPreset();
         FUNCTION( TestCallable )
         const CameraPose& getPose() const { return _director.getPose(); }
@@ -428,7 +444,7 @@ namespace sw
         GameObjectHandle _target{};
         PROPERTY( Category = "Camera", DisplayName = "Group Targets", Tooltip = "Objects framed together (group framing); empty follows Target" )
         vector<GameObjectHandle> _listGroupTarget{};
-        PROPERTY( Category = "Camera", DisplayName = "Focus Point", Tooltip = "World focus used when there is no Target (top-down rigs: the panned ground point)", Units = m )
+        PROPERTY( Category = "Camera", DisplayName = "Focus Point", Tooltip = "World focus used when there is no Target (top-down rigs: the panned ground point)", Units = m, Meta = "Shape=Point, ShapeOrigin=Scene" )
         float3 _focusPoint{ 0.0f, 0.0f, 0.0f };
         PROPERTY( Category = "Camera", DisplayName = "Cycle Preset Action", Tooltip = "InputMap action that switches to the next preset in catalog order (empty: none)" )
         hashed_string _cycleAction{};
@@ -453,7 +469,7 @@ namespace sw
                   Tooltip = "Above 0 no preset change cuts: cuts become a blend of this length (single-shot camera)" )
         Duration _oneTakeBlend{};
         PROPERTY( Category = "Sequencer", DisplayName = "Field Of View Override", Min = 0.0, Max = CameraFieldOfView::kMaxDegrees,
-                  Tooltip = "Vertical field of view a sequencer value track keys on top of the preset; 0 keeps the preset's" )
+                  Tooltip = "Vertical field of view a sequencer value track keys on top of the preset; 0 keeps the preset's", Meta = "Shape=None" )
         Radians _fieldOfViewOverride{};
         PROPERTY( Category = "Sequencer", DisplayName = "Focus Distance Override", Min = 0.0,
                   Tooltip = "Focus distance a sequencer value track keys on top of the preset; 0 keeps the preset's", Units = m )
@@ -484,12 +500,16 @@ namespace sw
         PROPERTY( NoSave )
         hashed_string _inputCheckedPresetID; ///< 액션을 입력 맵에 대어 본 마지막 프리셋(`warnMissingPresetActions`)
         PROPERTY( RuntimeState )
-        hashed_string _selectedPreset{}; ///< 플레이어 · 코드가 고른 프리셋(상황 적용 전)
+        hashed_string _selectedPreset{}; ///< 플레이어 · 코드가 고른 프리셋(시점 규칙 · 상황 적용 전)
+        PROPERTY( RuntimeState )
+        hashed_string _restrictedChoice{}; ///< 시점 규칙이 목록을 좁힌 동안 그 안에서 고른 프리셋. 규칙이 풀리면 비운다
 
         PROPERTY( RuntimeState )
         vector<hashed_string> _listContext{}; ///< 코드가 켠 상황(`setContext`)
         PROPERTY( NoSave )
         ContextActivation _contexts;
+        PROPERTY( NoSave )
+        CameraViewSelection _views; ///< 지금 걸린 시점 규칙(`resolveViewPreset` 이 프레임마다 다시 접는다)
         PROPERTY( NoSave )
         GameObjectHandle _headHiddenTarget; ///< 머리를 감추게 한 대상(`setHeadHiddenTarget`)
         PROPERTY( NoSave )

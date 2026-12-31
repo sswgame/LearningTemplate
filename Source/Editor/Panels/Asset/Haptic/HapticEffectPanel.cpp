@@ -46,8 +46,7 @@ namespace sw::editor
 
         HapticEffectPanel();
 
-        void        shutdown() override { _preview.stop(); }
-        const utf8* getPanelTitle() const override { return "Haptic Effect"; }
+        void shutdown() override { _preview.stop(); }
 
         /** @brief 연 효과의 키 수입니다(감시 값 `Editor.HapticKeyCount`). */
         uint32 getKeyCount() const { return static_cast<uint32>( _model.getKeyElements().size() ); }
@@ -83,7 +82,7 @@ namespace sw::editor
         uint32                _selectedKey;
     };
 
-    SW_EDITOR_PANEL( HapticEffectPanel, HapticEffectPanel::kPanelID, EditorPanelCategory::Tool, HapticEffect );
+    SW_EDITOR_PANEL( HapticEffectPanel, "Haptic Effect", "Edits vibration curves and plays them on the controller", EditorPanelCategory::Audio, 570, SW_EDITOR_ICON_NAME( "Controller" ) );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorHapticKeyCount, "Editor.HapticKeyCount", "Keys of the effect open in the Haptic Effect window", HapticEffectPanel, &HapticEffectPanel::getKeyCount, Simulation );
     SW_AUTOMATION_ANY_PANEL_WATCH( editorHapticKeyLow, "Editor.HapticKeyLow", "Low-frequency motor strength of the key selected in the Haptic Effect window", HapticEffectPanel,
                                    &HapticEffectPanel::tryGetSelectedLow, Simulation );

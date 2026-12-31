@@ -76,14 +76,6 @@ namespace sw
         void pressIdentity() { _command._bIdentity = true; }
         void pressSummon() { _command._bSummon = true; }
 
-        // ---- 여러 사람(호스트의 판이 정본, `BossRaidSnapshot.h`) ----
-        /** @brief 서버가 보낸 판 가운데 마지막으로 받아 본 것의 차례입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
-        FUNCTION( Watch = "BossRaidNet.SnapshotTick", Tooltip = "Tick of the last raid state received from the host (no value on the host or in a solo raid)" )
-        optional<int32> findNetSnapshotTick() const;
-        /** @brief 호스트가 준 내 공격대원 번호입니다. 호스트의 판을 받은 적이 없으면 값이 없습니다. */
-        FUNCTION( Watch = "BossRaidNet.LocalMember", Tooltip = "Party member the host gave this client (no value on the host or in a solo raid)" )
-        optional<int32> findNetLocalMember() const;
-
         // ---- 읽기 ----
         const BossRaidEncounter& getEncounter() const { return _encounter; }
         const BossRaidCatalog*   findCatalog() const { return _pCatalog.get(); }
@@ -197,6 +189,13 @@ namespace sw
         PROPERTY( NoSave )
         int32 _localMember; ///< `getLocalMember`
         PROPERTY( NoSave )
+        uint8 _bFollowingHost : 1; ///< 호스트의 판을 받았다(`applyHostSnapshot`) — 준비 화면 조작을 받지 않는다
+        PROPERTY( NoSave )
+        uint8 _bSpectator : 1; ///< 호스트가 자리를 주지 않아 구경만 한다 — 보상을 받지 않는다
+        PROPERTY( NoSave )
+        uint8                  _bInputServed : 1; ///< 클라이언트: 마지막 표본에서 호스트가 내 입력으로 내 공격대원을 몰았다. 아니면 동료 판단이 몬다
+        [[maybe_unused]] uint8 _reserved     : 5;
+        PROPERTY( NoSave )
         MatchNetSession<BossRaidSnapshot, BossRaidMemberInput> _session{}; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
         PROPERTY( NoSave )
         RemoteSeatTable<> _seatTable{}; ///< 서버: 원격 연결이 맡은 공격대원
@@ -214,12 +213,5 @@ namespace sw
         uint32 _seenTick{ 0 }; ///< 클라이언트: 마지막으로 받아 본 판의 차례(0 은 아직 없음)
         PROPERTY( NoSave, ReadOnly, Watch = "BossRaidNet.RemoteInputs", Tooltip = "Inputs of remote people the host applied to their party members (auto play notices are not counted)" )
         int32 _remoteInputCount{ 0 };
-        PROPERTY( NoSave )
-        uint8 _bFollowingHost : 1; ///< 호스트의 판을 받았다(`applyHostSnapshot`) — 준비 화면 조작을 받지 않는다
-        PROPERTY( NoSave )
-        uint8 _bSpectator : 1; ///< 호스트가 자리를 주지 않아 구경만 한다 — 보상을 받지 않는다
-        PROPERTY( NoSave )
-        uint8                  _bInputServed : 1; ///< 클라이언트: 마지막 표본에서 호스트가 내 입력으로 내 공격대원을 몰았다. 아니면 동료 판단이 몬다
-        [[maybe_unused]] uint8 _reserved     : 5;
     };
 } // namespace sw

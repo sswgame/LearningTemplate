@@ -95,7 +95,7 @@ namespace sw::editor
         /** @brief 고치는 이벤트를 지우고 첫 이벤트를 고릅니다. 없는 이벤트면 false 입니다. */
         bool removeEvent();
 
-        /** @brief 사본 라이브러리를 저장과 같은 XML 글로 씁니다(문서 되돌리기의 글). 고치는 중이 아니면 빈 글입니다. */
+        /** @brief 사본 라이브러리를 펼친 값 그대로의 XML 글로 씁니다(문서 되돌리기의 글 — 저장하지 못하는 편집 중 상태도 담는다). 고치는 중이 아니면 빈 글입니다. */
         string captureText() const;
         /** @brief 되돌리기가 준 글로 사본을 다시 읽습니다. 고치던 이벤트가 사라졌으면 첫 이벤트를 고릅니다. 고치는 중이 아니거나 읽지 못하면 false 입니다. */
         [[nodiscard]] bool applyText( string_view text );
@@ -118,7 +118,7 @@ namespace sw::editor
         [[nodiscard]] static bool collectEventNamesIfChanged( const void*& inoutEngineKey, uint32& inoutGeneration, vector<hashed_string>& outListName );
         /** @brief 재생 중인 인스턴스 상태를 @p outListStatus 에 담습니다(비우고 채운다). */
         static void collectInstanceStatuses( vector<AudioInstanceStatus>& outListStatus );
-        /** @brief 이벤트 @p eventName 의 설명자 · 감쇠 · 그것을 가진 라이브러리 경로를 찾습니다. 없으면(라이브러리가 언로드됨) false 입니다. */
+        /** @brief 이벤트 @p eventName 의 설명자 · 감쇠 · 그것을 가진 라이브러리 경로를 찾습니다. 없으면(라이브러리가 언로드됨 · 오디오 서비스가 서지 않음) false 입니다. */
         [[nodiscard]] static bool tryGetEventDesc( const hashed_string& eventName, AudioEventDef& outEventDesc, hashed_string& outLibrary, AudioAttenuationDef& outAttenuation );
         /** @brief 이벤트 @p eventName 을 한 번 보냅니다(Post Event — 재생 id 는 쓰지 않는다, 끝나면 저절로 멈춘다). */
         static void postEvent( const hashed_string& eventName );
@@ -150,7 +150,7 @@ namespace sw::editor
             string                      _path{};
             optional<AssetReadBaseline> _baseline{};
             AudioEventLibrary           _library{};
-            string                      _text{}; ///< `_library` 를 저장과 같은 XML 로 쓴 글
+            string                      _text{}; ///< `_library` 의 되돌리기 글(`captureText` 와 같다)
             bool                        _bRead{ false };
         };
 

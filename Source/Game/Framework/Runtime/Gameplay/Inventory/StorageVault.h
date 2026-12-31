@@ -37,9 +37,12 @@ namespace sw
      * @class StorageVault
      * @brief 창고 하나입니다. 카탈로그는 빌리므로 창고보다 오래 살아야 합니다. 첫 탭 하나로 시작합니다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API StorageVault
     {
     public:
+        REFLECT_BODY( DevReflect );
+
         /** @brief 창고의 크기 · 확장 값입니다. */
         struct Desc
         {

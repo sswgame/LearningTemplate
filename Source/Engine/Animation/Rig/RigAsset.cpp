@@ -104,7 +104,7 @@ namespace sw
             Element::of<&RigAsset::loadTargets>( RigAssetRootParams::kTargetsElement ).once(),
             Element::of<&RigAsset::loadNodes>( RigAssetRootParams::kNodesElement ).required(),
         };
-        const auto [rootParams, bRootRead] = XMLFields::readProperties<RigAssetRootParams>( root, issues );
+        const auto [rootParams, bRootRead] = XMLFields::readProperties<RigAssetRootParams>( root, issues, nullptr, &XMLFields::isChildReadByCaller );
         _bPlanar                           = rootParams._bPlanar ? SW_TRUE : SW_FALSE;
         return bRootRead && XMLElementReadResult::readChildren( *this, root, issues, kArrElement, XMLSourceText{} ).isClean();
     }
@@ -189,11 +189,6 @@ namespace sw
             target._type = RigTargetType::Bone;
         else
             target._type = target._socket.empty() == false ? RigTargetType::Socket : RigTargetType::Object;
-        if ( findTargetIndex( target._name ).has_value() )
-        {
-            issues.addError( "RigAsset.RigDuplicateTargetName", "duplicate target name '%#'", target._name.c_str() );
-            return false;
-        }
         _listTarget.push_back( target );
         return true;
     }
@@ -202,7 +197,7 @@ namespace sw
     {
         // 종류만 먼저 읽는다 — 다른 칸은 그 종류의 노드가 읽으며 모르는 이름을 가린다.
         const auto [typeParams, bTypeRead] = XMLFields::readProperties<RigNodeTypeParams>( value, issues, []( const utf8* )
-        { return true; } );
+        { return true; }, &XMLFields::isChildReadByCaller );
         if ( bTypeRead == false )
             return false;
         const hashed_string&      typeName = typeParams._type;

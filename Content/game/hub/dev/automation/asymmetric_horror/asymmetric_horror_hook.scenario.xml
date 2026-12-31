@@ -2,7 +2,7 @@
 <!--
   비대칭 공포의 갈고리: 부상 → 빈사 → 갈고리 → 동료의 구출 → 살인마의 능력 · 공격 → 둘째 갈고리에서 희생 → 해치 → 혼자 남은 동료가 해치로 탈출 → 무승부.
   씬 estate: 발전기 0 (16,8) · 1 (-16,1.5) · 2 (-16,-11.5), 갈고리 (0,±6), 판자 (-6,4), 창틀 (8,4), 사물함 (10,-10), 문 (±22,0), 해치 (0,12). 개발 명령의 번호: 0 플레이어 · 1 동료 봇 · -1 살인마(플레이어를 본다). 닿는 거리 2 m.
-  갈고리 단계는 2 에서 희생이다. 살인마 봇은 보이는데 닿지 않으면(2.5 m 밖) 능력을 쓴다. 생존자가 하나 남으면 해치가 열린다. 탈출 1 · 희생 1 이면 무승부다.
+  갈고리 단계는 3 에서 희생이다. 둘째 갈고리는 몸부림 단계라 몸부림을 누르지 않는 플레이어는 유예(1 초) 뒤에 희생된다. 살인마 봇은 보이는데 닿지 않으면(2.5 m 밖) 능력을 쓴다. 생존자가 하나 남으면 해치가 열린다. 탈출 1 · 희생 1 이면 무승부다.
   실행: App -scenario=dev/game/automation/asymmetric_horror/asymmetric_horror_hook.scenario.xml -unattended
 -->
 <Scenario name="game.asymmetric_horror.asymmetric_horror_hook" fixedDelta="0.0166667" timeoutFrames="4800" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -30,7 +30,7 @@
 	<DevCommand line="gamemode.holdbots Match 0"/>
 	<WaitUntil watch="AsymmetricHorror.PlayerState" is="Injured" timeout="12"/>
 	<DevCommand line="gamemode.holdbots Match 1"/>
-	<!-- 8 m 앞의 살인마가 능력으로 달려와 눕히고 건다 — 둘째 갈고리는 희생이다 -->
+	<!-- 8 m 앞의 살인마가 능력으로 달려와 눕히고 건다 — 둘째 갈고리는 몸부림 단계이고, 누르지 않으면 희생이다 -->
 	<DevCommand line="asymhorror.place Match 0 -10 -2"/>
 	<DevCommand line="asymhorror.place Match -1 -2 -2"/>
 	<DevCommand line="asymhorror.freezekiller Match 0"/>

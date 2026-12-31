@@ -19,5 +19,7 @@ namespace sw
 
         /** @brief 컴퓨트 셰이더의 크기면 true 입니다(다른 스테이지는 0). */
         bool isValid() const { return _x > 0 && _y > 0 && _z > 0; }
+        /** @brief 그룹 하나의 스레드 수입니다. */
+        uint64 getThreadCount() const { return static_cast<uint64>( _x ) * _y * _z; }
     };
 } // namespace sw

@@ -1,6 +1,6 @@
 /**
  * @file EditorViewportVisualizer.cpp
- * @brief 등록된 시각화 가운데 켜진 것을 그립니다(모으기는 `Viewport/Model/Visualizer/` 의 각 파일, 화면 도구는 `Viewport/` 의 그 도구 파일)
+ * @brief 등록된 시각화 가운데 켜진 것과 활성 모드의 도구를 그립니다(모으기는 `Viewport/Model/Visualizer/` 의 각 파일, 화면 도구는 `Viewport/` 의 그 도구 파일)
  */
 #include "pch.h"
 
@@ -12,6 +12,9 @@
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Viewport/EditorViewportProjectionUtil.h"
+#include "Editor/Viewport/Model/EditorToolModeRegistration.h"
+#include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
+#include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerToggles.h"
 
@@ -192,14 +195,17 @@ namespace sw::editor
         EditorViewportVisualizerInternal::drawShapes( args, drawList );
         EditorViewportVisualizerInternal::drawBillboardList( args, drawList, outListScreenBillboard );
 
-        for ( uint32 index = 0; index < getCount(); ++index )
+        // 고른 것의 손잡이는 선택 모드의 것이다 — 붓을 쓰는 동안 같은 클릭을 나눠 받지 않는다.
+        const uint32 handleCount = args._pTools->isModeActive( EditorGizmoViewModel::kModeID ) ? getCount() : 0;
+        for ( uint32 index = 0; index < handleCount; ++index )
         {
             const EditorVisualizerRegistration& registration = getAt( index );
-            if ( toggles.isOn( registration ) == false )
-                continue;
-            if ( registration._pTool != nullptr )
+            if ( registration._pTool != nullptr && toggles.isOn( registration ) )
                 registration._pTool( args );
         }
+        const EditorToolModeRegistration* pMode = args._pTools->findActiveMode();
+        if ( pMode != nullptr && pMode->_pTool != nullptr )
+            pMode->_pTool( args );
     }
 
     // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).

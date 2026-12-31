@@ -124,6 +124,27 @@ SW_TEST_CASE( SpriteClipViewModelTest, UndoKeepsTheSelectionInRange )
     SW_EXPECT_EQUAL( 0, model.getSelectedFrame() );
 }
 
+/** @brief [SpriteClipViewModelTest] 편집 연산이 남기는 중간 상태(프레임 없음 · 이름만 고친 구간)의 글은 읽기가 받는다 */
+SW_TEST_CASE( SpriteClipViewModelTest, UndoTextOfEveryEditStepIsReadable )
+{
+    SpriteClipViewModel model;
+    model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
+    SW_REQUIRE_TRUE( model.addAnimation() );
+    model.editAnimationName() = "run";
+    SW_REQUIRE_TRUE( model.commitAnimationName() );
+    const string withRun = model.captureText();
+
+    model.selectFrame( 0 );
+    SW_REQUIRE_TRUE( model.removeSelectedFrame() );
+    const string withoutFrame = model.captureText();
+    SW_REQUIRE_TRUE( model.applyText( withRun ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getAnimations().size() );
+    SW_EXPECT_TRUE( model.getAnimations()[0]._name == "run" );
+    SW_REQUIRE_TRUE( model.applyText( withoutFrame ) );
+    SW_EXPECT_TRUE( model.getFrames().empty() );
+    SW_EXPECT_TRUE( model.getAnimations().empty() );
+}
+
 // ---------------------------------------------------------------------- 문서 열기 · 저장
 
 // 없는 파일은 새 문서다 - 앞 문서의 프레임이 남으면 저장할 때 새 파일에 쓰였고 "저장 안 함" 도 편집을 버리지 못했다.

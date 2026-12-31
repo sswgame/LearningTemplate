@@ -87,7 +87,8 @@ namespace sw::editor
 
     /**
      * @struct EditorVisualizerRegistration
-     * @brief 시각화 하나의 등록 항목입니다. 도형 값만 모으는 시각화는 Model .cpp 가 `SW_EDITOR_REGISTER` 로, 화면 도구가 있는 시각화는 View .cpp 가 `SW_EDITOR_VISUALIZER_TOOL` 로 둡니다.
+     * @brief 시각화 하나의 등록 항목입니다. 도형 값만 모으는 시각화는 Model .cpp 가 `SW_EDITOR_REGISTER` 로, 고른 것의 손잡이가 있는 시각화는 View .cpp 가 `SW_EDITOR_VISUALIZER_TOOL` 로 둡니다.
+     *        한 번에 하나만 쓰는 도구(붓 · 편집 기즈모)는 시각화가 아니라 모드다(`SW_EDITOR_TOOL_MODE`).
      * @details 항목 하나가 라벨, 툴팁, 기본값, 그리기 함수를 모두 가지며, 툴바 체크박스는 이 항목들에서 만들어진다. `_order` 가 툴바
      *          체크박스의 순서다. 켬과 끔은 id 로 보관한다(`EditorVisualizerToggles`).
      * @code
@@ -99,7 +100,7 @@ namespace sw::editor
     // NOLINTNEXTLINE(cppcoreguidelines-pro-type-member-init)
     struct EditorVisualizerRegistration : EditorExtensionRegistration
     {
-        /** @brief 화면에 바로 그리고 마우스로 조작하는 도구(기즈모 · 손잡이 · 붓)입니다. 도형만 내는 시각화는 쓰지 않는다(`_pGather`). 등록은 View 파일의 `SW_EDITOR_VISUALIZER_TOOL` 만 한다. */
+        /** @brief 고른 것의 손잡이를 그리고 마우스로 조작하는 함수입니다. 선택 모드(`EditorGizmoViewModel::kModeID`)에서만 부른다. 도형만 내는 시각화는 쓰지 않는다(`_pGather`). 등록은 View 파일의 `SW_EDITOR_VISUALIZER_TOOL` 만 한다. */
         using ToolFunction = void ( * )( const EditorViewportVisualizerArgs& args );
         /** @brief 컴포넌트를 읽어 그릴 도형 값을 모읍니다(Model — ImGui 를 모른다). 그리기는 `EditorViewportVisualizer::drawAll` 이 값만 보고 한다. */
         using GatherFunction = void ( * )( const EditorViewportVisualizerArgs& args, EditorVisualizerDrawList& outDrawList );
@@ -126,7 +127,7 @@ namespace sw::editor
         /** @brief 순서대로 index 번째 시각화를 반환합니다. */
         static const EditorVisualizerRegistration& getAt( uint32 index );
         /**
-         * @brief 모은 도형 값(@p drawList, `EditorVisualizerDrawList::gatherAll`)을 그리고, @p toggles 에서 켜진 도구(`_pTool`)를 부릅니다.
+         * @brief 모은 도형 값(@p drawList, `EditorVisualizerDrawList::gatherAll`)을 그리고, 활성 모드의 도구(`EditorToolModeRegistration::_pTool`)를 부릅니다. 선택 모드면 @p toggles 에서 켜진 시각화의 손잡이(`_pTool`)도 부릅니다.
          * @details 도형을 그릴 때 화면에 남은 선 · 글자 수를 `args._pStats` 에 적는다(통계는 매 프레임 다시 센다). 아이콘 배지는 그은 화면 자리를 @p outListScreenBillboard 에 남긴다(먼저 비운다) —
          *          클릭 선택(`EditorViewportClient::Picker`)이 그 목록으로 배지를 집는다.
          */
@@ -146,7 +147,7 @@ namespace sw::editor
 // 닿을 수 있어 시그니처로는 씬 읽기를 막지 못하고, include 경계(가드)만 막는다.
 
 /**
- * @brief 화면 도구(`_pTool` — 값을 그리고 마우스를 명령으로 낸다)가 있는 시각화를 등록합니다. MVVM View 파일에서만 컴파일된다(위 주석).
+ * @brief 고른 것의 손잡이(`_pTool` — 값을 그리고 마우스를 명령으로 낸다)가 있는 시각화를 등록합니다. 손잡이는 선택 모드에서만 돈다. MVVM View 파일에서만 컴파일된다(위 주석).
  * @param name         파일 안에서 유일한 이름 조각입니다. 변수 이름에 씁니다.
  * @param pID          시각화 id 입니다. 리터럴이며 종류 안에서 유일해야 합니다.
  * @param order        툴바 토글 순서입니다. 작을수록 왼쪽입니다.

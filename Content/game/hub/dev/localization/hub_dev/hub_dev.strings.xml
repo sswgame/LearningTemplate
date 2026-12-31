@@ -1,0 +1,492 @@
+<SourceStringTable culture="en">
+	<entries>
+		<entry key="All clear. All units returning." source="All clear. All units returning." context="Dispatch radio line">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+		<entry key="Altar" source="Altar" context="Dialogue speaker name">
+			<origins>
+				<item>dev/game/dialogue/spell_altar.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Ask how she is doing." source="Ask how she is doing." context="Dialogue choice">
+			<origins>
+				<item>dev/game/dialogue/squad_iris.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Brew moonbell and snowroot." source="Brew moonbell and snowroot." context="Dialogue choice">
+			<origins>
+				<item>dev/game/dialogue/spell_altar.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Call Drizzle" source="Call Drizzle" context="Monster name">
+			<origins>
+				<item>dev/game/definitions/monster_collector/lab.monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="Chart Edit" source="Chart Edit" context="Song title">
+			<origins>
+				<item>dev/game/automation/rhythm/editor/rhythm_chart_edit/beat.chart.xml</item>
+			</origins>
+		</entry>
+		<entry key="Crush" source="Crush" context="Monster name">
+			<origins>
+				<item>dev/game/definitions/monster_collector/lab.monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="Crusher" source="Crusher" context="Monster name">
+			<origins>
+				<item>dev/game/definitions/monster_collector/lab.monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="CutA" source="CutA" context="SequenceBinding._name">
+			<origins>
+				<item>dev/game/cinematics/cinematic.seq.xml</item>
+			</origins>
+		</entry>
+		<entry key="CutB" source="CutB" context="SequenceBinding._name">
+			<origins>
+				<item>dev/game/cinematics/cinematic.seq.xml</item>
+			</origins>
+		</entry>
+		<entry key="Disenchant the ember amulet." source="Disenchant the ember amulet." context="Dialogue choice">
+			<origins>
+				<item>dev/game/dialogue/spell_altar.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Don't leave your flashlight behind."
+		       source="Don't leave your flashlight behind."
+		       context="VoiceLogComponent._listLine">
+			<origins>
+				<item>dev/game/maps/interface/voice_log.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Drink the vigor potion." source="Drink the vigor potion." context="Dialogue choice">
+			<origins>
+				<item>dev/game/dialogue/spell_altar.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Dummy" source="Dummy" context="Monster name">
+			<origins>
+				<item>dev/game/definitions/monster_collector/lab.monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="Enchant the knight sword." source="Enchant the knight sword." context="Dialogue choice">
+			<origins>
+				<item>dev/game/dialogue/spell_altar.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Enemy" source="Enemy" context="BarkLineDef._speaker">
+			<origins>
+				<item>dev/game/maps/gameplay/action_adventure_demo.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Fire." source="Fire." context="Dialogue choice">
+			<origins>
+				<item>dev/game/dialogue/spell_altar.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Focus" source="Focus" context="Upgrade name">
+			<origins>
+				<item>dev/game/definitions/gameplay/squad_battle.runupgrades.xml</item>
+			</origins>
+		</entry>
+		<entry key="Follow me." source="Follow me." context="WalkAndTalkComponent._listLine">
+			<origins>
+				<item>dev/game/maps/avatar/walk_talk.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="GateCut" source="GateCut" context="SequenceBinding._name">
+			<origins>
+				<item>dev/game/cinematics/cutscene_gate.seq.xml</item>
+			</origins>
+		</entry>
+		<entry key="Grip" source="Grip" context="Monster name">
+			<origins>
+				<item>dev/game/definitions/monster_collector/lab.monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="Guide" source="Guide" context="Dialogue speaker name">
+			<origins>
+				<item>dev/game/dialogue/warp_guide.dialogue.xml</item>
+				<item>dev/game/maps/avatar/walk_talk.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Hand her a gift." source="Hand her a gift." context="Dialogue choice">
+			<origins>
+				<item>dev/game/dialogue/squad_iris.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Haste." source="Haste." context="Dialogue choice">
+			<origins>
+				<item>dev/game/dialogue/spell_altar.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Head" source="Head" context="Dialogue speaker name">
+			<origins>
+				<item>dev/game/dialogue/talk_face.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="I can talk and smile." source="I can talk and smile." context="Dialogue line">
+			<origins>
+				<item>dev/game/dialogue/talk_face.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="I'll wait by the door." source="I'll wait by the door." context="WalkAndTalkComponent._listLine">
+			<origins>
+				<item>dev/game/maps/avatar/walk_talk.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Injury report received." source="Injury report received." context="Dispatch radio line">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+		<entry key="Inscribe the spell." source="Inscribe the spell." context="Dialogue choice">
+			<origins>
+				<item>dev/game/dialogue/spell_altar.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Iris" source="Iris" context="Dialogue speaker name">
+			<origins>
+				<item>dev/game/dialogue/squad_iris.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="It gets dark from here." source="It gets dark from here." context="WalkAndTalkComponent._listLine">
+			<origins>
+				<item>dev/game/maps/avatar/walk_talk.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Lance" source="Lance" context="SRPG name">
+			<origins>
+				<item>dev/game/definitions/kit_demos/srpg_support.srpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Last Leaf" source="Last Leaf" context="Monster name">
+			<origins>
+				<item>dev/game/definitions/monster_collector/lab.monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="Marker" source="Marker" context="SequenceBinding._name">
+			<origins>
+				<item>dev/game/cinematics/cinematic.seq.xml</item>
+			</origins>
+		</entry>
+		<entry key="Microphone" source="Microphone" context="ContentRuleDef._name">
+			<origins>
+				<item>dev/game/maps/gameplay/action_adventure_demo.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Mind the tall grass in there." source="Mind the tall grass in there." context="Dialogue line">
+			<origins>
+				<item>dev/game/dialogue/warp_guide.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Moonbloom" source="Moonbloom" context="Monster name">
+			<origins>
+				<item>dev/game/definitions/monster_collector/lab.monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="Now a straight face." source="Now a straight face." context="Dialogue line">
+			<origins>
+				<item>dev/game/dialogue/talk_face.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Nowhere yet." source="Nowhere yet." context="Dialogue choice">
+			<origins>
+				<item>dev/game/dialogue/warp_guide.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Oh. You tapped me. Is the squad ready?"
+		       source="Oh. You tapped me. Is the squad ready?"
+		       context="Dialogue line">
+			<origins>
+				<item>dev/game/dialogue/squad_iris.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Overload" source="Overload" context="Upgrade name">
+			<origins>
+				<item>dev/game/definitions/gameplay/squad_battle.runupgrades.xml</item>
+			</origins>
+		</entry>
+		<entry key="Radio" source="Radio" context="Dispatch radio speaker">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+		<entry key="Ranged Shooter" source="Ranged Shooter" context="Monster name">
+			<origins>
+				<item>dev/game/definitions/kit_demos/kit_demo_action_combat_ranged.monsters.xml</item>
+			</origins>
+		</entry>
+		<entry key="Read the word wall." source="Read the word wall." context="Dialogue choice">
+			<origins>
+				<item>dev/game/dialogue/spell_altar.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Researcher's log" source="Researcher's log" context="VoiceLogComponent._speaker">
+			<origins>
+				<item>dev/game/maps/interface/voice_log.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Resonance" source="Resonance" context="Upgrade name">
+			<origins>
+				<item>dev/game/definitions/gameplay/squad_battle.runupgrades.xml</item>
+			</origins>
+		</entry>
+		<entry key="Restore." source="Restore." context="Dialogue choice">
+			<origins>
+				<item>dev/game/dialogue/spell_altar.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Rule Blast" source="Rule Blast" context="SRPG name">
+			<origins>
+				<item>dev/game/definitions/kit_demos/srpg_support.srpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Rule Guard" source="Rule Guard" context="SRPG name">
+			<origins>
+				<item>dev/game/definitions/kit_demos/srpg_initiative.srpg.xml</item>
+				<item>dev/game/definitions/kit_demos/srpg_support.srpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Rule Knight" source="Rule Knight" context="SRPG name">
+			<origins>
+				<item>dev/game/definitions/kit_demos/srpg_initiative.srpg.xml</item>
+				<item>dev/game/definitions/kit_demos/srpg_support.srpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Rule Raider" source="Rule Raider" context="SRPG name">
+			<origins>
+				<item>dev/game/definitions/kit_demos/srpg_initiative.srpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Rule Scout" source="Rule Scout" context="SRPG name">
+			<origins>
+				<item>dev/game/definitions/kit_demos/srpg_initiative.srpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Rules" source="Rules" context="ContentRuleDef._category">
+			<origins>
+				<item>dev/game/maps/gameplay/inventory_rules_demo.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Scrap the draft." source="Scrap the draft." context="Dialogue choice">
+			<origins>
+				<item>dev/game/dialogue/spell_altar.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Since you are here, what will it be?"
+		       source="Since you are here, what will it be?"
+		       context="Dialogue line">
+			<origins>
+				<item>dev/game/dialogue/squad_iris.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Skill macros" source="Skill macros" context="ContentRuleDef._name">
+			<origins>
+				<item>dev/game/maps/gameplay/inventory_rules_demo.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Square" source="Square" context="Kart track name">
+			<origins>
+				<item>dev/game/automation/kart_racing/editor/kart_track_edit/ring.karttracks.xml</item>
+			</origins>
+		</entry>
+		<entry key="Step away." source="Step away." context="Dialogue choice">
+			<origins>
+				<item>dev/game/dialogue/spell_altar.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Sunbloom" source="Sunbloom" context="Monster name">
+			<origins>
+				<item>dev/game/definitions/monster_collector/lab.monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="Survival" source="Survival" context="ContentRuleDef._category">
+			<origins>
+				<item>dev/game/maps/gameplay/survival_demo.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Survival needs" source="Survival needs" context="ContentRuleDef._name">
+			<origins>
+				<item>dev/game/maps/gameplay/survival_demo.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Sword" source="Sword" context="SRPG name">
+			<origins>
+				<item>dev/game/definitions/kit_demos/srpg_initiative.srpg.xml</item>
+				<item>dev/game/definitions/kit_demos/srpg_support.srpg.xml</item>
+			</origins>
+		</entry>
+		<entry key="Take the alchemy satchel." source="Take the alchemy satchel." context="Dialogue choice">
+			<origins>
+				<item>dev/game/dialogue/spell_altar.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Thanks, commander. I will remember that."
+		       source="Thanks, commander. I will remember that."
+		       context="Dialogue line">
+			<origins>
+				<item>dev/game/dialogue/squad_iris.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="The ambulance has arrived at the scene."
+		       source="The ambulance has arrived at the scene."
+		       context="Dispatch radio line">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+		<entry key="The ambulance is heading back." source="The ambulance is heading back." context="Dispatch radio line">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+		<entry key="The ambulance is on its way." source="The ambulance is on its way." context="Dispatch radio line">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+		<entry key="The patrol has arrived at the scene."
+		       source="The patrol has arrived at the scene."
+		       context="Dispatch radio line">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+		<entry key="The patrol is on its way." source="The patrol is on its way." context="Dispatch radio line">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+		<entry key="The quarantine door opened by itself again."
+		       source="The quarantine door opened by itself again."
+		       context="VoiceLogComponent._listLine">
+			<origins>
+				<item>dev/game/maps/interface/voice_log.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="The road is blocked." source="The road is blocked." context="Dispatch radio line">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+		<entry key="Then stay a while." source="Then stay a while." context="Dialogue line">
+			<origins>
+				<item>dev/game/dialogue/warp_guide.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Time passes" source="Time passes" context="ContentRuleDef._name">
+			<origins>
+				<item>dev/game/maps/outdoor/weather_garden.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="To the cave." source="To the cave." context="Dialogue choice">
+			<origins>
+				<item>dev/game/dialogue/warp_guide.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Trusted" source="Trusted" context="Friendship tier name">
+			<origins>
+				<item>dev/game/definitions/gameplay/squad_battle.friendship.xml</item>
+			</origins>
+		</entry>
+		<entry key="Twig" source="Twig" context="Monster name">
+			<origins>
+				<item>dev/game/definitions/monster_collector/lab.monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="Venom" source="Venom" context="Monster name">
+			<origins>
+				<item>dev/game/definitions/monster_collector/lab.monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="Vine Slam" source="Vine Slam" context="Monster name">
+			<origins>
+				<item>dev/game/definitions/monster_collector/lab.monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="Wanted suspect reported." source="Wanted suspect reported." context="Dispatch radio line">
+			<origins>
+				<item>dev/game/definitions/gameplay/city.dispatch.xml</item>
+			</origins>
+		</entry>
+		<entry key="Wear the knight sword." source="Wear the knight sword." context="Dialogue choice">
+			<origins>
+				<item>dev/game/dialogue/spell_altar.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Weather changes" source="Weather changes" context="ContentRuleDef._name">
+			<origins>
+				<item>dev/game/maps/outdoor/weather_garden.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Weight limit" source="Weight limit" context="ContentRuleDef._name">
+			<origins>
+				<item>dev/game/maps/gameplay/inventory_rules_demo.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="What shall the spell hold?" source="What shall the spell hold?" context="Dialogue line">
+			<origins>
+				<item>dev/game/dialogue/spell_altar.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="Where are you heading?" source="Where are you heading?" context="Dialogue line">
+			<origins>
+				<item>dev/game/dialogue/warp_guide.dialogue.xml</item>
+			</origins>
+		</entry>
+		<entry key="World" source="World" context="ContentRuleDef._category">
+			<origins>
+				<item>dev/game/maps/outdoor/weather_garden.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="Yawn" source="Yawn" context="Monster name">
+			<origins>
+				<item>dev/game/definitions/monster_collector/lab.monstercollector.xml</item>
+			</origins>
+		</entry>
+		<entry key="companion_brutal" source="companion_brutal" context="BarkLineDef._lineID">
+			<origins>
+				<item>dev/game/maps/gameplay/action_adventure_demo.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="companion_easy" source="companion_easy" context="BarkLineDef._lineID">
+			<origins>
+				<item>dev/game/maps/gameplay/action_adventure_demo.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="companion_got_one" source="companion_got_one" context="BarkLineDef._lineID">
+			<origins>
+				<item>dev/game/maps/gameplay/action_adventure_demo.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="companion_nice_catch" source="companion_nice_catch" context="BarkLineDef._lineID">
+			<origins>
+				<item>dev/game/maps/gameplay/action_adventure_demo.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="companion_open" source="companion_open" context="BarkLineDef._lineID">
+			<origins>
+				<item>dev/game/maps/gameplay/action_adventure_demo.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="companion_shiny" source="companion_shiny" context="BarkLineDef._lineID">
+			<origins>
+				<item>dev/game/maps/gameplay/action_adventure_demo.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="enemy_found_body" source="enemy_found_body" context="BarkLineDef._lineID">
+			<origins>
+				<item>dev/game/maps/gameplay/action_adventure_demo.scene.xml</item>
+			</origins>
+		</entry>
+		<entry key="enemy_spotted" source="enemy_spotted" context="BarkLineDef._lineID">
+			<origins>
+				<item>dev/game/maps/gameplay/action_adventure_demo.scene.xml</item>
+			</origins>
+		</entry>
+	</entries>
+</SourceStringTable>

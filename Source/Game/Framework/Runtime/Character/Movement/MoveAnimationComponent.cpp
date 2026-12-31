@@ -10,6 +10,8 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Runtime/Character/Movement/IBodyScaleSource.h"
+
 namespace sw
 {
     MoveAnimationComponent::MoveAnimationComponent( GameObject& owner )
@@ -48,7 +50,12 @@ namespace sw
 
         SkeletalAnimatorComponent* pAnimator = owner.getComponent<SkeletalAnimatorComponent>();
         if ( pAnimator != nullptr )
-            (void)pAnimator->getParameters().setNumberByName( _speedParameter, _speed ); // 선언에 없는 이름은 오류를 남긴다
+        {
+            // 큰 몸은 같은 걸음으로 더 멀리 간다 — 클립이 아는 속도는 배율 1 의 것이라 나눠 준다(발 미끄러짐). 배율이 0 보다 큼은 카탈로그가 검사했다.
+            const IBodyScaleSource* const pBodyScale = owner.findInterface<IBodyScaleSource>();
+            const float32                 bodyScale  = pBodyScale != nullptr ? pBodyScale->getBodyScale() : 1.0f;
+            (void)pAnimator->getParameters().setNumberByName( _speedParameter, _speed / bodyScale ); // 선언에 없는 이름은 오류를 남긴다
+        }
         if ( context.getDeltaTime().count() > 0.0f && stepDistance / context.getDeltaTime().count() > _faceMinSpeed )
         {
             const float3  rotation  = pBody->getLocalRotation();

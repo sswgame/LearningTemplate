@@ -241,7 +241,8 @@ namespace sw::editor
                         bEdited = true;
                     }
                     EditorAutomationTags::recordFormat( "%#.menu.addKey", pMarkScope );
-                    if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "FitView" ), false, nullptr, EditorButtonShortcut::ofText( "F" ) } ) )
+                    const string fitShortcut = EditorInputGUI::makeShortcutLabel( EditorInputAction::ViewFrameHovered );
+                    if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "FitView" ), false, nullptr, EditorButtonShortcut::ofText( fitShortcut.c_str() ) } ) )
                         state._bFitPending = true;
                 }
                 if ( bEdited )

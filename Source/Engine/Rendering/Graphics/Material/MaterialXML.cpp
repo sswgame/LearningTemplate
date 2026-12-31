@@ -270,10 +270,10 @@ namespace sw
         const TypeInfo&  stateType = *FixedRenderState::StaticType();
         FixedRenderState overZeros = RenderStateOverride::makeFilledState( 0 );
         FixedRenderState overOnes  = RenderStateOverride::makeFilledState( 0xFF );
-        // 적지 않은 칸이 채운 값으로 남아야 둘을 견줄 수 있다 — 덮어쓰기 읽기다.
+        // 적지 않은 칸이 채운 값으로 남아야 둘을 견줄 수 있다 — 덮어쓰기 읽기다. 자식은 `MaterialRootParams` 읽기가 보았다.
         ValidationContext stateIssues( sourceName );
-        const bool        bStateRead = XMLFields::overlayProperties( root, &overZeros, stateType, stateIssues, isOtherAttribute ) &&
-                                       XMLFields::overlayProperties( root, &overOnes, stateType, stateIssues, isOtherAttribute );
+        const bool        bStateRead = XMLFields::overlayProperties( root, &overZeros, stateType, stateIssues, isOtherAttribute, &XMLFields::isChildReadByCaller ) &&
+                                       XMLFields::overlayProperties( root, &overOnes, stateType, stateIssues, isOtherAttribute, &XMLFields::isChildReadByCaller );
         (void)stateIssues.report();
         if ( bStateRead == false )
             return false;

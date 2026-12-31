@@ -411,13 +411,13 @@ namespace sw
         /** @brief 맵 전체 값(`virtualCursor`)을 읽습니다. 깨졌거나 앞 파일이 이미 적었으면 false 입니다. */
         [[nodiscard]] bool readMapSettings( const XMLNode& root, ValidationContext& context, bool& outbVirtualCursorWritten );
         /** @brief `<layers>` 블록의 레이어를 등록합니다. 깨진 값은 @p inoutbValid 를 내립니다. */
-        void readLayerDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, bool& inoutbValid );
+        void readLayerDefinitions( const XMLNode& root, ValidationContext& context, bool& inoutbValid );
         /**
          * @brief `<layer>` 원소 하나를 스키마(`InputMapLayerParams`)로 읽어 등록합니다. @p pChildName 은 그 원소가 품을 수 있는 자식 이름입니다(`<layers>` 안은 nullptr, 맨 위는 `action`).
-         * @details 맨 위 `<layer>` 는 이미 있는 레이어면 설정을 바꾸지 않고 액션만 담는다. 더하는 파일이 `<layers>` 로 있는 레이어를 다시 정의하면 오류다.
+         * @details 맨 위 `<layer>` 는 이미 있는 레이어면 설정을 바꾸지 않고 액션만 담는다. `<layers>` 가 이미 있는 레이어(앞 파일 · 앞줄)를 다시 정의하면 오류다.
          */
-        [[nodiscard]] bool readLayer( const XMLNode& layerNode, ValidationContext& context, bool bAppend, const utf8* pChildName, hashed_string& outName );
-        /** @brief 최상위 `<layer>` 와 `<action>`, 차이 원소를 읽습니다. @p bAppend 면 이미 있는 액션 이름이 오류이고, 아니면 차이 원소가 오류입니다. */
+        [[nodiscard]] bool readLayer( const XMLNode& layerNode, ValidationContext& context, const utf8* pChildName, hashed_string& outName );
+        /** @brief 최상위 `<layer>` 와 `<action>`, 차이 원소를 읽습니다. @p bAppend 가 아니면(묶음의 첫 파일) 차이 원소가 오류입니다. */
         void readActionDefinitions( const XMLNode& root, ValidationContext& context, bool bAppend, bool& inoutbValid );
         /** @brief 차이 원소(`<override>` · `<remove>`)가 가리키는 액션을 찾습니다. 앞 파일에 없거나 이미 덮였거나 이 파일의 것이면 알리고 nullptr 입니다. */
         [[nodiscard]] ActionDef* findDiffTarget( const XMLNode& node, const hashed_string& action, ValidationContext& context );

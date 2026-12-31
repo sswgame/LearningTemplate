@@ -7,7 +7,7 @@
 	<Generator time="6" scales="1,1.7" skillCheckInterval="5" noiseRadius="30" kickPenalty="0.05" kickRegression="0.005" maxRepairers="2"/>
 	<Heal time="6" scales="1,1.5" skillCheckInterval="0" maxHealers="2"/>
 	<SkillCheck leadTime="1" failPenalty="0.1"><Window grade="Good" early="0.25" late="0.25" score="50" bonus="0.02"/></SkillCheck>
-	<Hook stageTime="25" struggleGrace="1" wiggleTime="10" wiggleStunTime="2" stages="2"/>
+	<Hook stageTime="25" struggleGrace="1" wiggleTime="10" wiggleStunTime="2" stages="3"/>
 	<Pallet stunTime="2" stunRange="2" breakTime="2"/>
 	<Window fastTime="0.5" mediumTime="1.2" killerTime="1.7" fastSpeedRatio="0.9" noiseRadius="20" blockTime="15" blockCount="3"/>
 	<Locker searchTime="1"/>

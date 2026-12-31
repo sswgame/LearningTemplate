@@ -73,13 +73,13 @@ namespace sw
 
     CrashHandler::CrashHandler()
         : _reportFolder{}
+        , _bInstalled{ SW_FALSE }
         , _contextStore{}
         , _breadcrumbRing{}
         , _reportDeadlineSeconds{ kDefaultReportDeadlineSeconds }
         , _reportProgress{ 0 }
         , _extraText{}
         , _pOuter{ nullptr }
-        , _bInstalled{ SW_FALSE }
     {
     }
 

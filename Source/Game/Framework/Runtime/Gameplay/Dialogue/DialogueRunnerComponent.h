@@ -209,7 +209,7 @@ namespace sw
         /** @brief 화자 @p speakerID 를 @p object 에 묶습니다(칸이 있으면 바꾸고, 무효 핸들이면 칸을 지운다). 코드 · 테스트가 쓴다 — 씬 파일은 PROPERTY 로 든다. */
         void setSpeakerObject( uint32 speakerID, GameObjectHandle object );
 
-        /** @brief Branch 조건 · 판정 · `flag.*` 동작이 읽고 쓰는 플래그를 따로 줄 때 씁니다(빌려 쓰므로 러너보다 오래 살아야 한다). nullptr 이면 씬의 열린 월드 플래그(`IGameFlagsOwner`)입니다. */
+        /** @brief Branch 조건 · 판정 · `flag.*` 동작이 읽고 쓰는 플래그를 따로 줄 때 씁니다(빌려 쓰므로 러너보다 오래 살아야 한다). nullptr 이면 씬의 플래그이고, 파티 · 플레이어 플래그는 듣는 이의 몫입니다. */
         void setFlags( GameFlags* pFlags );
         /** @brief 말을 거는 플레이어입니다. 조건 · 동작(`reputationTier` · `reputation.act` · `questDone`)이 그 오브젝트의 평판 · 일지를 읽고 씁니다. 저장하지 않으니 대화를 잇는 쪽이 다시 정합니다. */
         void setListener( GameObjectHandle listener ) { _listener = listener; }
@@ -270,8 +270,6 @@ namespace sw
         [[nodiscard]] bool compileGraph();
         /** @brief 같은 오브젝트의 상호작용이 끝났을 때 @p user 를 듣는 이로 두고 대화를 처음부터 엽니다. 이미 사람을 기다리는 중이면 그대로 둡니다. */
         void handleUsed( const GameObject& user );
-        /** @brief 쓸 플래그입니다(`setFlags` 로 준 것,없으면 씬의 월드 플래그). 둘 다 없으면 nullptr 입니다. */
-        GameFlags* findFlags() const;
         /** @brief 노드 @p nodeID 를 평가할 문맥입니다. 씨앗은 (진행 번호, 노드)입니다. */
         GameplayContext makeWorld( uint32 nodeID ) const;
         /** @brief Branch 노드의 컴파일된 조건을 평가합니다. 플래그 저장소가 없으면 모든 이름이 0 입니다. */

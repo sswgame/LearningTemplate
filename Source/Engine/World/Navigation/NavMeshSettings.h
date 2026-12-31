@@ -138,6 +138,9 @@ namespace sw
         /** @brief 한 갱신이 워커에 넘기는 비동기 경로 요청의 상한입니다. 남은 요청은 다음 갱신이 요청 순서대로 잇는다(유니티 `pathfindingIterationsPerFrame`). 코드 기본값이 없다. */
         PROPERTY( Required, Min = 1, Max = 65536, Tooltip = "Async path requests handed to workers per navigation update; the rest wait for the next update in request order" )
         uint32 _maxPathRequestsPerUpdate{ 0 };
+        /** @brief 한 갱신이 내비메시에 끼우는 타일(다시 구운 타일 + 읽은 쿠킹본 타일)의 상한입니다. 남은 타일은 다음 갱신이 잇는다. 결정적 실행은 상한이 없다(`FrameCountLimit`). 코드 기본값이 없다. */
+        PROPERTY( Required, Min = 1, Max = 65536, Tooltip = "Finished tiles put into navmeshes per navigation update (rebaked and streamed in); the rest wait for the next update" )
+        uint32 _maxTileInstallsPerUpdate{ 0 };
 
         /**
          * @brief 영역과 에이전트 종류가 하나 이상인지(데이터가 선언한다), 이름이 겹치지 않는지, 영역이 16 개 이하인지, 값이 PROPERTY 범위 안인지, 기본 종류가 있는 이름인지 검사합니다. 어긋나면 @p context 에 오류를 적습니다.

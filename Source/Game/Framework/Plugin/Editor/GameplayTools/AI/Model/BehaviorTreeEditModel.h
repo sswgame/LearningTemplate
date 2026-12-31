@@ -189,7 +189,9 @@ namespace sw::editor
         [[nodiscard]] bool             removeNodeWithoutNotify( uint32 id );
         [[nodiscard]] bool             shiftChild( uint32 id, int32 delta );
         [[nodiscard]] bool             moveUnderParent( uint32 id, uint32 newParentID );
-        [[nodiscard]] expected<uint32> graftText( uint32 parentID, string_view xmlText, int32 insertIndex );
+        /** @brief `parse` 의 본문입니다. @p bOwnText 는 이 모델이 쓴 글(되돌리기 · 복제)이고, 아직 채우지 않은 필수 칸 같은 칸 오류로 거절하지 않는다 — 읽은 값은 그대로 남는다. */
+        [[nodiscard]] expected<void>   parseTree( string_view xmlText, bool bOwnText );
+        [[nodiscard]] expected<uint32> graftText( uint32 parentID, string_view xmlText, int32 insertIndex, bool bOwnText );
         [[nodiscard]] expected<uint32> graftCopy( uint32 id );
         [[nodiscard]] bool             canHoldChild( const Node& parent ) const;
         uint32                         getSubtreeHeight( uint32 id ) const;
@@ -197,7 +199,7 @@ namespace sw::editor
         void                           collectSubtree( uint32 id, vector<uint32>& outListID ) const;
         /** @brief @p source 의 노드 @p sourceID 와 그 아래를 새 번호로 이 모델에 더하고(부모 목록에는 넣지 않는다) 새 번호를 돌려줍니다. 자리 검사는 부르는 쪽이 했다. */
         uint32                         graftSubtree( const BehaviorTreeEditModel& source, uint32 sourceID, uint32 parentID );
-        [[nodiscard]] expected<uint32> loadNode( const XMLNode& node, uint32 parentID, uint32 depth );
+        [[nodiscard]] expected<uint32> loadNode( const XMLNode& node, uint32 parentID, uint32 depth, bool bOwnText );
         void                           writeNode( uint32 id, const XMLNode& parentXML ) const;
         /** @brief 편집 연산 안에서 노드를 고치려고 찾습니다. 세대를 올린다(고치지 않고 돌아와도 캐시만 버려진다). */
         Node* findMutable( uint32 id );

@@ -157,6 +157,8 @@ namespace sw
 
     HubPawnReplicationComponent::HubPawnReplicationComponent( GameObject& owner )
         : Component{ owner }
+        , _bStartTried{ SW_FALSE }
+        , _reserved{ 0 }
         , _session{ HubNetTypeTable::makeReceivedSet<HubNetReceiver::HubSnapshot>(), kGimmickNetObjectIDBase, HubNetTypeTable::get<HubGimmickNetType>() }
         , _localBodySuspension{}
         , _predictedPawn{}
@@ -172,8 +174,6 @@ namespace sw
         , _previousPosition{}
         , _pendingPawnNetObjectID{ 0 }
         , _localAvatarID{ 0 }
-        , _bStartTried{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 

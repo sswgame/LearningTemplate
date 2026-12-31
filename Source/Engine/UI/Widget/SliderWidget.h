@@ -83,11 +83,11 @@ namespace sw
         float32 _maxValue{ 1.0f };
         PROPERTY( DisplayName = "Step", Tooltip = "Change per left/right action; 0 = 5% of the range", Min = 0.0 )
         float32 _step{ 0.0f };
-        PROPERTY( DisplayName = "Track Color" )
+        PROPERTY( Color, DisplayName = "Track Color" )
         float4 _trackColor;
-        PROPERTY( DisplayName = "Fill Color" )
+        PROPERTY( Color, DisplayName = "Fill Color" )
         float4 _fillColor;
-        PROPERTY( DisplayName = "Thumb Color" )
+        PROPERTY( Color, DisplayName = "Thumb Color" )
         float4 _thumbColor;
     };
 
@@ -128,9 +128,9 @@ namespace sw
 
         PROPERTY( DisplayName = "Percent", Min = 0.0, Max = 1.0 )
         float32 _percent{ 0.0f };
-        PROPERTY( DisplayName = "Fill Color" )
+        PROPERTY( Color, DisplayName = "Fill Color" )
         float4 _fillColor;
-        PROPERTY( DisplayName = "Background Color" )
+        PROPERTY( Color, DisplayName = "Background Color" )
         float4 _backgroundColor;
     };
 } // namespace sw

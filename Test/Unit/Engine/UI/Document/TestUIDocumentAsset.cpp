@@ -606,9 +606,9 @@ SW_TEST_CASE( UIDocumentTest, PinReadsFragmentsAndSheets )
     UIDocumentCacheSubsystem cache;
     UITextAssetCache&        documents = test::ReflectedFieldRead::edit<UITextAssetCache>( cache, "_documents" );
     UITextAssetCache&        sheets    = test::ReflectedFieldRead::edit<UITextAssetCache>( cache, "_styleSheets" );
-    documents.registerMemoryText( "engine/ui/row.ui.xml", makeDocument( "<_listStyleSheet><item>engine/ui/row.uistyle.xml</item></_listStyleSheet><BoxPanel/>" ) );
-    documents.registerMemoryText( "engine/ui/main.ui.xml", makeDocument( "<UserWidget _document=\"engine/ui/row.ui.xml\"/>" ) );
-    sheets.registerMemoryText( "engine/ui/row.uistyle.xml", R"(<UIStyleSheet _schemaVersion="0"><Rule _selector=".cell" _size="40,20" /></UIStyleSheet>)" );
+    UIDocumentCacheSubsystemTestAccess::registerMemoryText( documents, "engine/ui/row.ui.xml", makeDocument( "<_listStyleSheet><item>engine/ui/row.uistyle.xml</item></_listStyleSheet><BoxPanel/>" ) );
+    UIDocumentCacheSubsystemTestAccess::registerMemoryText( documents, "engine/ui/main.ui.xml", makeDocument( "<UserWidget _document=\"engine/ui/row.ui.xml\"/>" ) );
+    UIDocumentCacheSubsystemTestAccess::registerMemoryText( sheets, "engine/ui/row.uistyle.xml", R"(<UIStyleSheet _schemaVersion="0"><Rule _selector=".cell" _size="40,20" /></UIStyleSheet>)" );
 
     SW_EXPECT_TRUE( sheets.pinAsset( "engine/ui/main.ui.xml" )._token == nullptr );
     SW_EXPECT_TRUE( documents.pinAsset( "engine/ui/row.uistyle.xml" )._token == nullptr );

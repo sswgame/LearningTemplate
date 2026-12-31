@@ -1368,36 +1368,55 @@ namespace sw
             SW_LOG_ERROR_ID( "PhysicsScene.SetBodyShapeStaleBody", "setBodyShape: the body handle is stale" );
             return false;
         }
-        ShapeTable::Record              built  = _shapes.acquireBodyShape( listShape, material, pRecord->_type != PhysicsBodyType::Dynamic );
-        const JPH::RefConst<JPH::Shape> pShape = built._pShape;
-        if ( pShape == nullptr )
+        const ShapeTable::Record built = _shapes.acquireBodyShape( listShape, material, pRecord->_type != PhysicsBodyType::Dynamic );
+        return built._pShape != nullptr && applyBodyShape( *pRecord, built, material, mass );
+    }
+
+    bool JoltPhysicsScene::setBodySharedShape( PhysicsBodyHandle body, PhysicsShapeHandle shape, const hashed_string& material, float32 mass )
+    {
+        JoltBodyRecord* const           pRecord = findBody( body );
+        const ShapeTable::Record* const pShape  = _shapes.find( shape );
+        if ( pRecord == nullptr || pShape == nullptr )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.SetBodySharedShapeStaleHandle", "setBodySharedShape: the body or shape handle is stale" );
             return false;
+        }
+        if ( pRecord->_type == PhysicsBodyType::Dynamic && pShape->_pShape->MustBeStatic() )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.SetBodySharedShapeDynamicBody", "setBodySharedShape: a Dynamic body cannot use a triangle mesh shape" );
+            return false;
+        }
+        return applyBodyShape( *pRecord, *pShape, material, mass );
+    }
+
+    bool JoltPhysicsScene::applyBodyShape( JoltBodyRecord& record, const ShapeTable::Record& shape, const hashed_string& material, float32 mass )
+    {
         const PhysicsMaterialDef* pMaterialDef = _settings.resolveMaterial( material, hashed_string{} );
         if ( pMaterialDef == nullptr )
             return false;
         // 바디 id 가 그대로라 접촉 쌍도 그대로다 — Jolt 는 옛 셰이프 쌍의 제거와 새 쌍의 추가를 같은 step 에 짝지어 알리고(같은 서브 셰이프 쌍이면 유지),
         // 추적기는 바디 쌍의 셰이프 쌍 수가 0 이 되지 않는 한 끝 · 시작을 내지 않는다.
-        const bool             bStatic    = pRecord->_type == PhysicsBodyType::Static;
+        const bool             bStatic    = record._type == PhysicsBodyType::Static;
         const JPH::EActivation activation = bStatic ? JPH::EActivation::DontActivate : JPH::EActivation::Activate;
         JPH::BodyInterface&    bodies     = _system.GetBodyInterface();
-        JPH::AABox             bounds     = bStatic ? bodies.GetTransformedShape( pRecord->_bodyID ).GetWorldSpaceBounds() : JPH::AABox{};
-        bodies.SetShape( pRecord->_bodyID, pShape.GetPtr(), false, activation );
+        JPH::AABox             bounds     = bStatic ? bodies.GetTransformedShape( record._bodyID ).GetWorldSpaceBounds() : JPH::AABox{};
+        bodies.SetShape( record._bodyID, shape._pShape.GetPtr(), false, activation );
         if ( bStatic )
         {
             // 정적 바디의 셰이프가 바뀌면 그 위에서 자던 바디가 받침을 잃거나 묻힌다 — Jolt 는 깨우지 않으므로 옛 · 새 경계 안 바디를 깨운다(`setBodyTransform` 과 같다).
-            bounds.Encapsulate( bodies.GetTransformedShape( pRecord->_bodyID ).GetWorldSpaceBounds() );
+            bounds.Encapsulate( bodies.GetTransformedShape( record._bodyID ).GetWorldSpaceBounds() );
             bodies.ActivateBodiesInAABox( bounds, JPH::BroadPhaseLayerFilter{}, JPH::ObjectLayerFilter{} );
         }
         {
             // `SetShape` 의 질량 갱신은 셰이프 질량만 쓴다 — 만들 때와 같이 지정 질량 · 메시 상자 질량을 맞춘다. 움직임 정보가 없는 정적 바디는 질량이 없다.
-            const JPH::BodyLockWrite lock{ _system.GetBodyLockInterface(), pRecord->_bodyID };
+            const JPH::BodyLockWrite lock{ _system.GetBodyLockInterface(), record._bodyID };
             if ( lock.Succeeded() && lock.GetBody().GetMotionPropertiesUnchecked() != nullptr )
             {
                 JPH::MotionProperties& motion = *lock.GetBody().GetMotionPropertiesUnchecked();
-                motion.SetMassProperties( motion.GetAllowedDOFs(), JoltPhysicsSceneInternal::computeMassProperties( *pShape, pMaterialDef->_density, mass ) );
+                motion.SetMassProperties( motion.GetAllowedDOFs(), JoltPhysicsSceneInternal::computeMassProperties( *shape._pShape, pMaterialDef->_density, mass ) );
             }
         }
-        pRecord->_pListShape = std::move( built._pListShape );
+        record._pListShape = shape._pListShape;
         _shapes.releaseUnusedBodyShapes();
         return true;
     }
@@ -3476,10 +3495,9 @@ namespace sw
         , _snapshot{ layerFilter }
         , _contactListener{}
         , _records{}
-        , _listThreadAllocator{}
-        , _pThreadAllocator{ nullptr }
+        , _allocatorMutex{}
+        , _listIdleAllocator{}
         , _listMoveJob{}
-        , _moveDeltaTime{ 0.0f }
         , _moveChunkCount{ 0 }
         , _batchSequence{ 0 }
     {
@@ -3795,19 +3813,13 @@ namespace sw
                 continue;
             }
             pRecord->_moveSequence = _batchSequence;
-            _listMoveJob.push_back( MoveJob{ pRecord, move._velocity } );
+            _listMoveJob.push_back( MoveJob{ pRecord, move._velocity, deltaTime * static_cast<float32>( move._stepCount ) } );
         }
         const uint32 count = static_cast<uint32>( _listMoveJob.size() );
         if ( count == 0 )
             return;
         SW_PROFILE_COUNT( "Physics.Character.moved", count );
-        _moveDeltaTime  = deltaTime;
         _moveChunkCount = MathUtil::min( _settings._characterChunkCount, count );
-        // 임시 블록은 청크가 아니라 스레드마다 하나다 — 청크를 잘게 나눠도 메모리가 늘지 않는다. 칸 수는 풀을 다시 세우면 달라질 수 있어 매번 맞춘다.
-        const uint32 slotCount = EngineThreadAccess::getParallelScratchSlotCount();
-        if ( _listThreadAllocator.size() < slotCount )
-            _listThreadAllocator.resize( slotCount );
-        _pThreadAllocator = _listThreadAllocator.data();
         {
             SW_PROFILE_SCOPE( "GT.Physics.moveCharacters.sweep" ); // 병렬 몫(Jolt 이동 · 속 바디 옮기기)과 합류 대기
             EngineThreadAccess::parallelFor( _moveChunkCount, ParallelSchedule::serialBelow( JoltPhysicsSceneInternal::kCharacterChunkSerialThreshold ),
@@ -3819,7 +3831,7 @@ namespace sw
             for ( const MoveJob& job : _listMoveJob )
             {
                 restedCount += job._pRecord->_rest._bRested ? 1u : 0u;
-                commitMove( *job._pRecord, deltaTime, true );
+                commitMove( *job._pRecord, job._deltaTime, true );
             }
             SW_PROFILE_COUNT( "Physics.Character.rested", restedCount ); // `Physics.Character.moved` 가운데 Jolt 이동을 건너뛴 수(`isResting`)
         }
@@ -3828,12 +3840,10 @@ namespace sw
 
     void JoltPhysicsScene::CharacterManager::runChunks( uint32 chunkStart, uint32 chunkEnd )
     {
-        // 병렬 구간 — 목록은 const 로만 읽는다(스레드마다 자기 할당자, 청크마다 자기 캐릭터만 쓴다. 컨테이너 자체는 단계 앞에서 다 지었다).
-        const vector<MoveJob>&                       listJob    = _listMoveJob;
-        unique_ptr<JoltPhysicsScene::TempAllocator>& pAllocator = _pThreadAllocator[EngineThreadAccess::getParallelScratchSlot()];
-        const size_t                                 count      = listJob.size();
-        if ( pAllocator == nullptr )
-            pAllocator = make_unique<JoltPhysicsScene::TempAllocator>( _settings._characterChunkTempBytes );
+        // 병렬 구간 — 목록은 const 로만 읽는다(구간마다 빌린 할당자, 청크마다 자기 캐릭터만 쓴다. 나누어 쓰는 것은 잠금 아래 노는 블록 목록 하나다).
+        const vector<MoveJob>&                      listJob    = _listMoveJob;
+        const size_t                                count      = listJob.size();
+        unique_ptr<JoltPhysicsScene::TempAllocator> pAllocator = borrowChunkAllocator();
         // 워커마다 연 구간의 합(스레드 합)이다 — 벽시계 `GT.Physics.moveCharacters.sweep` 로 나누면 병렬로 얻은 배수가 나오고, 워커 수보다 한참 작으면 합류 대기 · 나누기 비용이 크다.
         SW_PROFILE_SCOPE( "Task.Physics.moveCharacters.chunks" );
         for ( uint32 chunk = chunkStart; chunk < chunkEnd; ++chunk )
@@ -3842,9 +3852,25 @@ namespace sw
             for ( size_t index = chunk; index < count; index += _moveChunkCount )
             {
                 const MoveJob& job = listJob[index];
-                runMove( *job._pRecord, job._velocity, _moveDeltaTime, *pAllocator );
+                runMove( *job._pRecord, job._velocity, job._deltaTime, *pAllocator );
             }
         }
+        const scoped_lock<mutex> lock{ _allocatorMutex };
+        _listIdleAllocator.push_back( std::move( pAllocator ) );
+    }
+
+    unique_ptr<JoltPhysicsScene::TempAllocator> JoltPhysicsScene::CharacterManager::borrowChunkAllocator()
+    {
+        {
+            const scoped_lock<mutex> lock{ _allocatorMutex };
+            if ( _listIdleAllocator.empty() == false )
+            {
+                unique_ptr<JoltPhysicsScene::TempAllocator> pAllocator = std::move( _listIdleAllocator.back() );
+                _listIdleAllocator.pop_back();
+                return pAllocator;
+            }
+        }
+        return make_unique<JoltPhysicsScene::TempAllocator>( _settings._characterChunkTempBytes );
     }
 
     bool JoltPhysicsScene::CharacterManager::setSize( PhysicsCharacterHandle character, float32 radius, float32 halfHeight )
@@ -3955,10 +3981,9 @@ namespace sw
     {
         outPeakBytes     = 0;
         outFallbackCount = 0;
-        for ( const unique_ptr<JoltPhysicsScene::TempAllocator>& pAllocator : _listThreadAllocator )
+        const scoped_lock<mutex> lock{ _allocatorMutex };
+        for ( const unique_ptr<JoltPhysicsScene::TempAllocator>& pAllocator : _listIdleAllocator )
         {
-            if ( pAllocator == nullptr )
-                continue; // 청크를 돈 적 없는 스레드의 칸
             outPeakBytes = MathUtil::max( outPeakBytes, pAllocator->consumePeakBytes() );
             outFallbackCount += pAllocator->consumeFallbackCount();
         }

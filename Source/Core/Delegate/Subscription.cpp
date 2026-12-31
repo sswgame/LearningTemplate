@@ -41,9 +41,9 @@ namespace sw
         static thread_local const TargetBase::ScopedBroadcast* t_pCurrentBroadcast; ///< 이 스레드가 지금 안에 든 가장 안쪽 방송
 
         spin_lock                                                    _lock;                ///< 아래 `_pTarget` · 목록과 구독의 `_listIndex` · `_key` 를 지킨다
+        atomic<uint32>                                               _refCount{ 1 };       ///< 대상 1 + 블록을 가리키는 구독 수. 0 이 되면 블록을 지운다
         TargetBase*                                                  _pTarget{ nullptr };  ///< 구독을 낸 대상. 끊기면 nullptr
         vector<Subscription*, MemoryBackendAllocator<Subscription*>> _listSubscription;    ///< 살아 있는 구독. 구독이 제 칸 번호(`_listIndex`)를 들어 빼기 · 옮기기가 상수 시간이다(차례는 지키지 않는다)
-        atomic<uint32>                                               _refCount{ 1 };       ///< 대상 1 + 블록을 가리키는 구독 수. 0 이 되면 블록을 지운다
         atomic<uint32>                                               _activeCount{ 0 };    ///< 목록의 구독 수. 잠금 없이 묻는 쪽(`Target::hasSubscription`)이 읽는다
         atomic<uint32>                                               _releasingCount{ 0 }; ///< 해제 함수 안에 있는 구독 수. 맨 위 비트는 `kCloseWaiterBit`
 

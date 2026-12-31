@@ -1,5 +1,25 @@
 <SourceStringTable culture="en">
 	<entries>
+		<entry key="Ability Catalog" source="Ability Catalog" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Ability Debugger" source="Ability Debugger" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Area Graph Editor" source="Area Graph Editor" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Behavior Tree" source="Behavior Tree" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdAbilityCatalog.AddAbility" source="Add ability">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
@@ -947,6 +967,69 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneVolumeInspector.cpp</item>
 			</origins>
 		</entry>
+		<entry key="Edits abilities with their costs, cooldowns and effects"
+		       source="Edits abilities with their costs, cooldowns and effects"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits an AI behavior tree and shows which nodes run while playing"
+		       source="Edits an AI behavior tree and shows which nodes run while playing"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/BehaviorTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits how the areas of the world connect to each other"
+		       source="Edits how the areas of the world connect to each other"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Land/AreaGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits quest steps, their order and their conditions"
+		       source="Edits quest steps, their order and their conditions"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits skill nodes, their requirements and point costs"
+		       source="Edits skill nodes, their requirements and point costs"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits the startup, active and recovery frames of combat moves"
+		       source="Edits the startup, active and recovery frames of combat moves"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits what drops from chests and enemies and simulates the odds"
+		       source="Edits what drops from chests and enemies and simulates the odds"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Inventory/LootTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits where characters go and what they do at each time of day"
+		       source="Edits where characters go and what they do at each time of day"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Edits which characters spawn, how often and under which conditions"
+		       source="Edits which characters spawn, how often and under which conditions"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/SpawnTablePanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="Enum.AbilityEntryType.Ability" source="Abilities">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.h</item>
@@ -990,6 +1073,65 @@
 		<entry key="Enum.ZoneBehaviorOrigin.Replaced" source="replaced here">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Zone/Model/ZoneVolumeEditModel.h</item>
+			</origins>
+		</entry>
+		<entry key="Gimmick Graph" source="Gimmick Graph" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Loot Table Editor" source="Loot Table Editor" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Inventory/LootTablePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Move Frame Data" source="Move Frame Data" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Combat/MoveCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="NPC Schedule" source="NPC Schedule" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="NPC Schedule Editor" source="NPC Schedule Editor" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleCatalogPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Opens the gimmick graph window" source="Opens the gimmick graph window" context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Quest Flow Editor" source="Quest Flow Editor" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Quest/QuestFlowPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shows the active abilities, effects and attributes of the selected object while playing"
+		       source="Shows the active abilities, effects and attributes of the selected object while playing"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Shows what each scheduled character is doing while playing"
+		       source="Shows what each scheduled character is doing while playing"
+		       context="Editor panel tooltip">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Schedule/ScheduleDebugPanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Skill Tree Editor" source="Skill Tree Editor" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Progression/SkillTreePanel.cpp</item>
+			</origins>
+		</entry>
+		<entry key="Spawn Table Editor" source="Spawn Table Editor" context="Editor panel name">
+			<origins>
+				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/AI/SpawnTablePanel.cpp</item>
 			</origins>
 		</entry>
 	</entries>

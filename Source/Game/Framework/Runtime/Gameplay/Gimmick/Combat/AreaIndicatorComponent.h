@@ -15,6 +15,7 @@
 #include "Core/Time/Duration.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/World/Object/GameObject/GameObjectHandle.h"
@@ -25,7 +26,6 @@ namespace sw
 {
     class IRaycastQuery;
     class Material;
-    struct MeshVertex;
 
     /** @brief 범위 모양의 종류입니다. */
     ENUM()
@@ -113,11 +113,11 @@ namespace sw
     private:
         PROPERTY( Category = "Area", DisplayName = "Material", Required, Tooltip = "Translucent material that reads instance custom data 0 as its colour" )
         AssetRef<Material> _materialPath;
-        PROPERTY( Category = "Area", DisplayName = "Radius", Min = 0.1, Tooltip = "Circle and sector radius, or line length", Units = m )
+        PROPERTY( Category = "Area", DisplayName = "Radius", Min = 0.1, Tooltip = "Circle and sector radius, or line length", Units = m, Meta = "Shape=Circle, ShapeSelector=_shapeType, ShapeAxes=Ground" )
         float32 _radius{ 3.0f };
-        PROPERTY( Category = "Area", DisplayName = "Inner Radius", Min = 0.0, Tooltip = "Hole of a ring", Units = m )
+        PROPERTY( Category = "Area", DisplayName = "Inner Radius", Min = 0.0, Tooltip = "Hole of a ring", Units = m, Meta = "Shape=Circle, ShapeSelector=_shapeType, ShapeAxes=Ground" )
         float32 _innerRadius{ 0.0f };
-        PROPERTY( Category = "Area", DisplayName = "Half Angle", Min = 1.0, Max = 180.0, Tooltip = "Sector half angle" )
+        PROPERTY( Category = "Area", DisplayName = "Half Angle", Min = 1.0, Max = 180.0, Tooltip = "Sector half angle", Meta = "Shape=Sector, ShapeRange=_radius, ShapeSelector=_shapeType, ShapeAxes=Yaw" )
         Radians _halfAngle{ Radians::fromDegrees( 45.0f ) };
         PROPERTY( Category = "Area", DisplayName = "Width", Min = 0.1, Tooltip = "Line width", Units = m )
         float32 _width{ 1.0f };
@@ -154,6 +154,8 @@ namespace sw
         uint32 _shownFillRow{ kNotShown }; ///< 띠 메시에 마지막으로 쓴 차오름 행 수. 켜져 있지 않으면 `kNotShown`
         PROPERTY( NoSave )
         vector<float3> _listPoint;
+        PROPERTY( NoSave )
+        vector<MeshVertex> _listVertex; ///< 띠를 다시 짓는 작업 목록. 두 띠가 차례로 쓴다
         PROPERTY( NoSave )
         GameObjectHandle _baseObject;
         PROPERTY( NoSave )

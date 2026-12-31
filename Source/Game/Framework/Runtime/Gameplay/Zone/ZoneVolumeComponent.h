@@ -125,7 +125,7 @@ namespace sw
         PROPERTY( Category = "Shape", DisplayName = "Half Extents", Min = 0.01, Units = m, Tooltip = "Box half size; x is the radius of a sphere or cylinder, y the cylinder half height",
                   Meta = "Shape=Box|Sphere|Cylinder, ShapeSelector=_shape, ShapeScale=Transform" )
         float3 _halfExtents{ 2.0f, 1.0f, 2.0f };
-        PROPERTY( Category = "Shape", DisplayName = "Pull Center", Units = m, Tooltip = "Offset of the pull center from the owner (zone values distanceToCenter, ToCenter and Swirl fields)" )
+        PROPERTY( Category = "Shape", DisplayName = "Pull Center", Units = m, Tooltip = "Offset of the pull center from the owner (zone values distanceToCenter, ToCenter and Swirl fields)", Meta = "Shape=Point, ShapeScale=Transform" )
         float3 _pullCenterOffset{};
         PROPERTY( Category = "Shape", DisplayName = "Flow Points", Units = m, Tooltip = "Path of the flow relative to the owner (Flow fields follow the nearest segment)", Meta = "Shape=Points,ShapeScale=Transform" )
         vector<float3> _listFlowPoint{};

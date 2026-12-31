@@ -7,13 +7,20 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
+#include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 
 #include "Editor/Base/Asset/AssetImportPipeline.h"
 #include "Editor/Base/Asset/EditorContentScan.h"
+#include "Editor/Base/Asset/EditorImporterRegistration.h"
 
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Reference/AssetMeta.h"
 #include "Engine/System/Config/ConfigReader.h"
+
+#include "Foundation/Compression/CompressionStream.h"
 
 namespace sw::editor
 {
@@ -52,8 +59,88 @@ namespace sw::editor
                 const string_view hash = address._contentHash;
                 return storeRoot.join( hash.substr( 0, 2 ) ).join( hash.substr( 2, 2 ) ).join( hash );
             }
+
+            /** @brief 파일 @p contentPath 가 압축해 둔 원본이면 true 입니다. 앞머리만 읽는다. 못 읽으면 false 이고 이어서 전체를 읽는 쪽이 알린다. */
+            static bool isCompressedFile( const DiskPath& contentPath )
+            {
+                FileStat fileStat{};
+                if ( FileUtil::tryGetFileStat( contentPath, fileStat ) == false || fileStat._sizeBytes < sizeof( CompressionHeader ) )
+                    return false;
+                vector<uint8> head;
+                return FileUtil::readFile( contentPath, head, ByteRange{ 0, sizeof( CompressionHeader ) } ).has_value() && CompressionStream::isStream( head );
+            }
+
+            /** @brief 문제 한 줄(`<경로>: <까닭>`)을 @p inoutSummary 에 더합니다. */
+            static void addProblem( const AbsolutePath& path, string_view reason, AssetImportSummary& inoutSummary )
+            {
+                StringBuilder<constant::buffer::kMax512> problem;
+                problem.appendFormat( "%#: %#", path.str(), reason );
+                inoutSummary._listProblem.push_back( problem.toString() );
+            }
+
+            /** @brief 원본 파일 하나를 압축해 제자리에 씁니다(`compressSources` 의 한 걸음). @return 줄인 바이트 수입니다. 그대로 두었으면 0 이다. */
+            static uint64 compressFile( const AbsolutePath& path, int32 level, WriteMode mode, AssetImportSummary& inoutSummary )
+            {
+                ++inoutSummary._sourceCount;
+                vector<uint8> bytes;
+                if ( FileUtil::readFile( path, bytes ).has_value() == false )
+                {
+                    addProblem( path, "원본을 읽지 못했습니다", inoutSummary );
+                    return 0;
+                }
+                if ( bytes.empty() || CompressionStream::isStream( bytes ) )
+                    return 0;
+                vector<uint8> compressed;
+                if ( CompressionStream::compressBuffer( bytes.data(), bytes.size(), compressed, CompressionCodecType::Zstd, level ) == false )
+                {
+                    addProblem( path, "원본을 압축하지 못했습니다", inoutSummary );
+                    return 0;
+                }
+                if ( compressed.size() >= bytes.size() )
+                    return 0; // 이미 압축된 내용이거나, 받지 않은 Git LFS 파일의 포인터 글(130 바이트쯤)이다
+                const uint64 savedBytes = bytes.size() - compressed.size();
+                if ( mode == WriteMode::CheckOnly )
+                {
+                    addProblem( path, "압축하지 않은 원본입니다 - App --compress-sources 로 압축합니다", inoutSummary );
+                    return savedBytes;
+                }
+                // 원본은 다시 만들 수 없다 — 덮기 전에 되풀어 같은 바이트인지 본다.
+                vector<uint8> restored;
+                if ( CompressionStream::decompressBuffer( compressed.data(), compressed.size(), restored ) == false || restored != bytes )
+                {
+                    addProblem( path, "압축한 원본이 원래 바이트로 풀리지 않아 그대로 두었습니다", inoutSummary );
+                    return 0;
+                }
+                if ( FileUtil::writeFile( path, compressed ).has_value() == false )
+                {
+                    addProblem( path, "압축한 원본을 쓰지 못했습니다", inoutSummary );
+                    return 0;
+                }
+                ++inoutSummary._importedCount;
+                return savedBytes;
+            }
+
+            /** @brief 등록 줄의 전체 실행입니다(`EditorImporterRegistration::_pfnImportAll`). */
+            static bool compressAll( const AssetPaths& assetPaths, WriteMode mode, AssetImportSummary& inoutSummary )
+            {
+                return AssetSourceLocator::compressSources( assetPaths.getRootFolderPath(), mode, inoutSummary );
+            }
         };
     } // namespace
+
+    void AssetSourceStoreConfig::validate( ValidationContext& context ) const
+    {
+        if ( _root.empty() == _rootEnvironment.empty() )
+            context.addError( "AssetSourceStoreConfig.Invalid", "the source store needs exactly one of _root or _rootEnvironment" );
+        for ( const string& extension : _listCompressedExtension )
+        {
+            // 빈 글은 확장자 거르기에서 "모두" 다(`FileExtensionFilter`) — 원본 전부를 압축하게 된다.
+            if ( extension.size() < 2 || extension[0] != '.' )
+                context.addError( "AssetSourceStoreConfig.InvalidExtension", "_listCompressedExtension '%#' is not an extension with its dot", extension );
+        }
+        if ( CompressionCodecTypeInfo::isLevelSupported( CompressionCodecType::Zstd, _compressionLevel ) == false )
+            context.addError( "AssetSourceStoreConfig.LevelOutOfCodecRange", "_compressionLevel %# is outside what Zstd accepts", _compressionLevel );
+    }
 
     expected<DiskPath> AssetSourceLocator::resolve( const DiskPath& sourcePath )
     {
@@ -81,7 +168,17 @@ namespace sw::editor
     bool AssetSourceLocator::readBytes( const DiskPath& sourcePath, vector<uint8>& outBytes )
     {
         const optional<DiskPath> contentPath = AssetSourceLocatorInternal::resolveOrReport( sourcePath );
-        return contentPath.has_value() && FileUtil::readFile( *contentPath, outBytes ).has_value() && outBytes.empty() == false;
+        const bool               bRead       = contentPath.has_value() && FileUtil::readFile( *contentPath, outBytes ).has_value();
+        if ( bRead == false || outBytes.empty() )
+            return false;
+        if ( CompressionStream::isStream( outBytes ) == false )
+            return true;
+        vector<uint8> compressed;
+        compressed.swap( outBytes );
+        if ( CompressionStream::decompressBuffer( compressed.data(), compressed.size(), outBytes ) )
+            return true;
+        SW_LOG_ERROR_ID( "AssetSourceLocator.CompressedSourceBroken", "압축해 둔 원본 '%#' 를 풀지 못했습니다", sourcePath.str() );
+        return false;
     }
 
     uint64 AssetSourceLocator::computeHash( const DiskPath& sourcePath )
@@ -89,6 +186,12 @@ namespace sw::editor
         const optional<DiskPath> contentPath = AssetSourceLocatorInternal::resolveOrReport( sourcePath );
         if ( contentPath.has_value() == false )
             return 0;
+        if ( AssetSourceLocatorInternal::isCompressedFile( *contentPath ) )
+        {
+            // shortcut: 압축한 원본은 도장 캐시(`ContentHash::computeFile`)를 쓰지 않고 대조마다 푼다, 원본 대조가 느려지면 푼 해시를 도장과 함께 캐시한다.
+            vector<uint8> bytes;
+            return readBytes( *contentPath, bytes ) ? ContentHash::computeBytesHash( bytes ) : 0;
+        }
         const expected<uint64> hash = AssetImportPipeline::computeFileHash( *contentPath );
         if ( hash.has_value() )
             return *hash;
@@ -115,6 +218,33 @@ namespace sw::editor
         }
     }
 
+    bool AssetSourceLocator::compressSources( const AbsolutePath& contentRoot, WriteMode mode, AssetImportSummary& inoutSummary )
+    {
+        const expected<AssetSourceStoreConfig> config = ConfigReader::readConfig( AssetSourceStoreConfig::kConfigFile );
+        if ( config.has_value() == false )
+        {
+            SW_LOG_ERROR_ID( "AssetSourceLocator.CannotCompressWithoutConfig", "원본 압축 설정을 읽지 못했습니다: %#", config.error() );
+            return false;
+        }
+        uint64 savedBytes = 0;
+        for ( const string& extension : config->_listCompressedExtension )
+        {
+            vector<AbsolutePath> listPath;
+            if ( EditorContentScan::collectFiles( contentRoot, extension, listPath, ScanDepth::Recursive ) == false )
+            {
+                AssetSourceLocatorInternal::addProblem( contentRoot, "콘텐츠 폴더를 끝까지 훑지 못했습니다", inoutSummary );
+                return true;
+            }
+            for ( const AbsolutePath& path : listPath )
+            {
+                if ( AssetPaths::findRootType( AssetPaths::toContentAssetID( contentRoot, path.str() ) ) == ContentRootType::Source )
+                    savedBytes += AssetSourceLocatorInternal::compressFile( path, config->_compressionLevel, mode, inoutSummary );
+            }
+        }
+        SW_LOG_INFO_ID( "AssetSourceLocator.SourcesCompressed", "원본 압축: %# 개 가운데 %# 개를 썼고 %# 바이트를 줄입니다", inoutSummary._sourceCount, inoutSummary._importedCount, savedBytes );
+        return true;
+    }
+
     expected<AbsolutePath> AssetSourceLocator::loadStoreRoot()
     {
         const expected<AssetSourceStoreConfig> config = ConfigReader::readConfig( AssetSourceStoreConfig::kConfigFile );
@@ -130,4 +260,6 @@ namespace sw::editor
             return unexpected( Error{ Error::Type::InvalidArgument, "the source store environment variable is not an absolute path", environmentRoot } );
         return *environmentPath;
     }
+
+    SW_EDITOR_REGISTER( EditorImporterRegistration, SourceCompression, { "SourceCompression", 0 }, &AssetSourceLocatorInternal::compressAll );
 } // namespace sw::editor

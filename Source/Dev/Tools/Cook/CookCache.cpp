@@ -3,7 +3,6 @@
 #include "Dev/Tools/Cook/CookCache.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
-#include "Core/Base/Constants.h"
 #include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -18,7 +17,7 @@
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
-#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
+#include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 
 namespace sw
@@ -63,7 +62,7 @@ namespace sw
             /**
              * @brief 작업이 읽은 입력 @p listInput 가운데 대상(쿠킹 축 태그 · 호스트)에 따라 달리 읽히는 것이 있으면 true 입니다. 확인하지 못한 입력도 true 다(태그를 키에 남긴다).
              * @details 합성기가 손대지 않는 글만 대상과 무관하다고 본다. 쿠킹 작업 안에서 데이터가 태그를 묻는 길은 조건 원소(`_when`)뿐이고(경로 교체는 작업 안에서 꺼져 있다 —
-             *          `AssetIO` 의 `remapForRead`), 부모(`_base`)를 펼치는 규칙 표는 작업 밖에서 읽힌 것일 수 있어 입력에 남지 않는다. 합성기는 두 글자가 없는 글을 그대로 넘긴다
+             *          `AssetIO` 의 `remapForRead`), 부모(`_base`) · 틀(`_abstract`)을 펼치는 규칙 표는 작업 밖에서 읽힌 것일 수 있어 입력에 남지 않는다. 합성기는 그 이름들이 없는 글을 그대로 넘긴다
              *          (`AssetComposer::compose` 의 첫 검사와 같은 글자 찾기라, 주석에만 있어도 기대는 쪽으로 센다).
              *          호스트가 읽지 않는 종류(전용 서버의 텍스처 · 오디오)는 서버에서 없는 입력으로 읽힌다(`AssetPaths::isExcludedForHost`).
              */
@@ -84,7 +83,7 @@ namespace sw
                     if ( bRecordedBytes == false )
                         return true;
                     const string_view text = StringUtil::viewBytes( bytes );
-                    if ( text.find( DataInheritance::kWhenElement ) != string_view::npos || text.find( AssetXMLFormat::kBaseAttribute ) != string_view::npos )
+                    if ( text.find( DataInheritance::kWhenElement ) != string_view::npos || DataCatalogInheritance::isInheritanceMentioned( text ) )
                         return true;
                 }
                 return false;
@@ -143,9 +142,7 @@ namespace sw
 
     AbsolutePath CookCache::makeRecordPath( string_view outputID ) const
     {
-        StringBuilder<constant::buffer::kMax512> builder;
-        builder.appendFormat( "%#.cookrec", outputID );
-        return _recordRootPath.join( builder.view() );
+        return _recordRootPath.join( outputID ).appendSuffix( CookRecord::kExtension );
     }
 
     uint64 CookCache::makeActionKey( const CookJobDesc& desc, string_view outputID )
@@ -298,12 +295,9 @@ namespace sw
         // 작업의 값은 태그를 더하기 전의 것이다. 읽은 입력이 대상에 기대지 않는 출력만 그 값으로 기록한다 — 다른 대상의 쿠킹이 같은 키에서 찾는다.
         const bool        bTargetFree = tagUse == CookTagUse::InputCondition && CookCacheInternal::needsCookAxisTags( job.getInputs() ) == false;
         const CookJobDesc desc        = bTargetFree ? job.getDesc() : addCookAxisTags( job.getDesc() );
-        CookRecord        record;
-        record._key        = CookJob::computeKey( desc, job.getInputs() );
-        record._outputHash = outputHash;
-        record._listInput  = job.getInputs();
-        const bool bStored = _derivedDataCache.store( record._key, CookJob::makeKeyDescription( desc, record._listInput ), outputPath ) &&
-                             _derivedDataCache.writeRecord( makeActionKey( desc, outputID ), record ) && record.write( makeRecordPath( outputID ) );
+        const CookRecord  record      = CookRecord::make( desc, job.getInputs(), outputHash );
+        const bool        bStored     = _derivedDataCache.store( record._key, CookJob::makeKeyDescription( desc, record._listInput ), outputPath ) &&
+                                        _derivedDataCache.writeRecord( makeActionKey( desc, outputID ), record ) && record.write( makeRecordPath( outputID ) );
         if ( bStored == false )
         {
             SW_LOG_ERROR_ID( "CookCache.CookCouldNotStore", "Cook: could not store '%#' in the DDC or write its record", outputID );
@@ -329,20 +323,19 @@ namespace sw
             ++outFailedCount;
             return 0;
         }
-        constexpr string_view kRecordSuffix = ".cookrec";
-        const AbsolutePath    recordRoot    = _recordRootPath.join( {} );
-        vector<AbsolutePath>  listRecord;
+        const AbsolutePath   recordRoot = _recordRootPath.join( {} );
+        vector<AbsolutePath> listRecord;
         // 기록 폴더가 아직 없으면 지울 옛 출력도 없다. 도중에 멈춘 목록이면 지울 것을 빠뜨리므로 실패로 센다(경로는 collectFiles 가 알린다).
-        if ( FileUtil::isFolder( recordRoot ) && FileUtil::collectFiles( recordRoot, kRecordSuffix, listRecord, ScanDepth::Recursive ) == false )
+        if ( FileUtil::isFolder( recordRoot ) && FileUtil::collectFiles( recordRoot, CookRecord::kExtension, listRecord, ScanDepth::Recursive ) == false )
             ++outFailedCount;
         vector<string>       listOutputID;
         vector<AbsolutePath> listOutputPath;
         for ( const AbsolutePath& recordPath : listRecord )
         {
             const string normalized = PathUtil::normalizeSeparators( recordPath.str() );
-            if ( normalized.size() <= recordRoot.str().size() + 1 + kRecordSuffix.size() )
+            if ( normalized.size() <= recordRoot.str().size() + 1 + CookRecord::kExtension.size() )
                 continue;
-            const string outputID = normalized.substr( recordRoot.str().size() + 1, normalized.size() - recordRoot.str().size() - 1 - kRecordSuffix.size() );
+            const string outputID = normalized.substr( recordRoot.str().size() + 1, normalized.size() - recordRoot.str().size() - 1 - CookRecord::kExtension.size() );
             if ( ContainerUtil::contains( _uniqueRequestedID, outputID ) )
                 continue;
             const AbsolutePath outputPath = cookedDir.join( outputID );

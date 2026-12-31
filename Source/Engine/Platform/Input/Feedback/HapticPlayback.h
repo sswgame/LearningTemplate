@@ -56,6 +56,8 @@ namespace sw
          * @return 효과가 없으면 오류를 남기고 false, 출력이 거절하면 더하지 않고 false 입니다(재생 중인 다른 효과는 그대로다).
          */
         [[nodiscard]] bool start( shared_ptr<const HapticEffectDef> pEffect, float32 scale, IInputFeedbackDevice& output );
+        /** @brief 재생 중인 @p effect 를 모두 내리고 남은 효과의 합성 값을 @p output 에 냅니다(언리얼 `ClientStopForceFeedback` 처럼 효과로 찾는다). 재생 중이 아니면 아무것도 하지 않습니다. */
+        void stop( const HapticEffectDef& effect, IInputFeedbackDevice& output );
         /** @brief 시간을 @p deltaSeconds 만큼 진행하고 합성한 값을 냅니다. 고리가 아닌 효과는 끝나면 내리고, 남은 효과가 없으면 @p output 을 멈춥니다(`stopVibration`). */
         void advance( float32 deltaSeconds, IInputFeedbackDevice& output );
         /** @brief 모든 재생을 잊습니다. 출력은 건드리지 않습니다(장치의 `stopVibration` 이 부른다). */
@@ -74,6 +76,8 @@ namespace sw
 
         /** @brief 재생 중인 효과들의 지금 값을 모터마다 최대값으로 합칩니다. */
         float2 combine() const;
+        /** @brief 지금 합성 값이 마지막으로 낸 값과 다르면 @p output 에 냅니다. 남은 효과가 없으면 출력을 멈춥니다. */
+        void sendCombined( IInputFeedbackDevice& output );
 
     private:
         vector<ActiveEffect> _listActive;

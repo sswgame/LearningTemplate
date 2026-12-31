@@ -52,7 +52,7 @@ namespace sw
     private:
         PROPERTY( Category = "Hologram", DisplayName = "Viewer Tags" )
         TagContainer _viewerTags;
-        PROPERTY( Category = "Hologram", DisplayName = "Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Hologram", DisplayName = "Radius", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _radius{ 3.0f };
         PROPERTY( Category = "Hologram", DisplayName = "Spin Speed", Tooltip = "Degrees per second" )
         float32 _spinSpeed{ 45.0f };

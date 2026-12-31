@@ -13,6 +13,7 @@
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLElementValueRead.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -67,32 +68,13 @@ namespace sw
 
     bool Render2DSettings::readRoot( const XMLNode& root, ValidationContext& context )
     {
-        bool bHasLayers = false;
-        for ( const XMLNode child : root.children() )
-        {
-            bool bRead = false;
-            if ( child.isNamed( "TransparencySort" ) )
-            {
-                bRead = readTransparencySort( child, context );
-            }
-            else if ( child.isNamed( "SortingLayers" ) )
-            {
-                bHasLayers = true;
-                bRead      = readSortingLayers( child, context );
-            }
-            else
-            {
-                context.addError( "Render2DSettings.UnknownElementTransparencySortSortingLayers", "unknown element <%#> (TransparencySort, SortingLayers)", child.getName() );
-            }
-            if ( bRead == false )
-                return false;
-        }
-
-        if ( bHasLayers == false )
-        {
-            context.addError( "Render2DSettings.SortingLayersMissingMustList", "<SortingLayers> is missing (it must list at least 'Default')" );
+        using Element                          = XMLElementRow<Render2DSettings>;
+        static constexpr Element kArrElement[] = {
+            Element::of<&Render2DSettings::readTransparencySort>( "TransparencySort" ).once(),
+            Element::of<&Render2DSettings::readSortingLayers>( "SortingLayers" ).required(), // 적어도 'Default' 를 담는다
+        };
+        if ( XMLElementReadResult::readChildren( *this, root, context, kArrElement, XMLSourceText{} ).isClean() == false )
             return false;
-        }
         if ( _listSortingLayer.size() > kMaxSortingLayerCount )
         {
             context.addError( "Render2DSettings.SortingLayersExceedLimit", "%# sorting layers exceed the limit %#", _listSortingLayer.size(), kMaxSortingLayerCount );
@@ -112,8 +94,6 @@ namespace sw
     {
         auto [params, bParamsRead] = XMLFields::readProperties<Render2DTransparencySortParams>( node, context );
         if ( bParamsRead == false )
-            return false;
-        if ( node.reportUnknownChildren( {}, context ) == false )
             return false;
         if ( params._axis.getLengthSquared() <= MathUtil::kEpsilon )
         {

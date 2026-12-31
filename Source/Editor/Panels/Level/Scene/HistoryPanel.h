@@ -24,16 +24,15 @@ namespace sw::editor
         ~HistoryPanel() override = default;
 
         // ------------------------------------------------------------------------------
-        // 1) EditorPanel — 제목/그리기
+        // 1) EditorPanel — 되돌리기 스택/그리기
         // ------------------------------------------------------------------------------
-        /** @brief 창 제목을 반환합니다. */
-        const utf8* getPanelTitle() const override { return "History"; }
         /** @brief 눌러도 Ctrl+Z 의 스택을 바꾸지 않는다 — 앞에 포커스를 둔 창(문서 패널 · 씬)의 기록을 보여 주고 옮긴다(Godot History 독이 지금 편집 대상의 history 를 보이는 것과 같다). */
         bool shouldKeepFocusedCommandStack() const override { return true; }
 
     protected:
         /** @brief 히스토리 UI를 그립니다. */
         void drawContent() override;
+        bool canDeferRefresh() const override { return true; }
 
     private:
         HistoryViewModel _viewModel;

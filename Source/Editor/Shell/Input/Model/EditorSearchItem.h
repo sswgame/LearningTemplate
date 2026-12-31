@@ -1,6 +1,6 @@
 /**
  * @file EditorSearchItem.h
- * @brief Command Palette 와 Quick Open 이 함께 쓰는 검색 제공자입니다 — 명령 · 패널 · 씬 오브젝트 · 에셋을 한 항목 형식으로 모으고, 같은 규칙으로 거르고 실행합니다.
+ * @brief Command Palette 와 Quick Open 이 함께 쓰는 검색 제공자입니다 — 명령(창 열기도 명령이다) · 씬 오브젝트 · 에셋을 한 항목 형식으로 모으고, 같은 규칙으로 거르고 실행합니다.
  * @details 검색 팝업은 하나(`QuickSearchPopup`)이고 두 입구(Ctrl+Shift+P · Ctrl+P)는 제공자 순서만 다르다(유니티 Search 의 제공자 · VS Code 의 Quick Open 과 같은 자리).
  */
 #pragma once
@@ -21,8 +21,7 @@ namespace sw::editor
     ENUM()
     enum class EditorSearchSource : uint8
     {
-        Command,    ///< 명령 레지스트리(메뉴 · 단축키와 같은 정의)
-        Panel,      ///< 등록된 에디터 패널 열기
+        Command,    ///< 명령 레지스트리(메뉴 · 단축키와 같은 정의 — 패널마다 하나씩 있는 창 열기 명령도 여기서 온다)
         GameObject, ///< 활성 씬의 게임 오브젝트 고르기
         Asset,      ///< 콘텐츠 트리의 에셋 열기(색인은 워커가 만든다)
     };
@@ -32,13 +31,13 @@ namespace sw::editor
     {
         EditorSearchSource _source{ EditorSearchSource::Command };
         EditorAssetType    _type{};   ///< 에셋 항목의 종류(배지 색). 나머지는 빈 값
-        string             _category; ///< 배지 글 — 명령 분류 · "Panel" · "GameObject" · 에셋 종류 이름
+        string             _category; ///< 배지 글 — 명령 분류(창 열기는 "Panel") · "GameObject" · 에셋 종류 이름
         string             _title;
         string             _detail;
-        string             _key; ///< 실행 열쇠 — 명령 id · 패널 id · 에셋 에셋 id
+        string             _key; ///< 실행 열쇠 — 명령 id · 에셋 id
         /**
          * @brief 칸 필터가 보는 값(`칸:값`) — 씬 오브젝트는 컴포넌트 유형(`type:MeshComponent`) · 태그(`tag:Enemy`) · 상태(`is:active` · `is:inactive`)를 갖는다.
-         * @details 검색어의 `칸:값` 낱말은 이 목록을 본다(`EditorSearchQuery`). 칸이 없는 항목(명령 · 패널 · 에셋)은 칸 필터가 있으면 빠진다.
+         * @details 검색어의 `칸:값` 낱말은 이 목록을 본다(`EditorSearchQuery`). 칸이 없는 항목(명령)은 칸 필터가 있으면 빠진다.
          */
         vector<string> _listFacet;
         uint64         _objectID{ 0 }; ///< 씬 오브젝트 id
@@ -46,8 +45,6 @@ namespace sw::editor
         // 제공자마다 항목을 모으는 함수와 공통 거르기 · 실행입니다.
         /** @brief 팔레트에 보이는 명령을 @p inoutListItem 끝에 붙입니다. */
         static void appendCommands( vector<EditorSearchItem>& inoutListItem );
-        /** @brief 등록된 패널 열기를 붙입니다. */
-        static void appendPanels( vector<EditorSearchItem>& inoutListItem );
         /** @brief 활성 씬의 게임 오브젝트를 붙입니다. 씬이 없으면 아무것도 붙이지 않는다. */
         static void appendGameObjects( vector<EditorSearchItem>& inoutListItem );
         /** @brief 워커가 만든 에셋 색인을 붙입니다. */
@@ -58,7 +55,7 @@ namespace sw::editor
          *          검색어가 비면 모두다.
          */
         static void filter( std::initializer_list<const vector<EditorSearchItem>*> listSource, string_view pattern, vector<const EditorSearchItem*>& outListFiltered );
-        /** @brief 항목을 실행합니다(명령 실행 · 패널 열기 · 오브젝트 고르기 · 에셋 열기). */
+        /** @brief 항목을 실행합니다(명령 실행 · 오브젝트 고르기 · 에셋 열기). */
         static void execute( const EditorSearchItem& item );
     };
 

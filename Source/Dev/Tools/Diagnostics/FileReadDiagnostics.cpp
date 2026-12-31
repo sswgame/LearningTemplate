@@ -9,6 +9,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Dev/Tools/Profiling/AssetLoadProfilerSubsystem.h"
+
 namespace sw
 {
     SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_ioEmulationReadLatencyMs, 0, "디스크 흉내: 파일 읽기 한 번마다 더하는 지연(ms, 0=끔)", 0, MathUtil::kMaxInt32 );
@@ -39,6 +41,7 @@ namespace sw
 
     void FileReadDiagnostics::recordDeviceRead( size_t byteCount )
     {
+        AssetLoadProfilerSubsystem::recordDeviceReadStarted(); // 흉내 낸 지연도 읽기 시간에 든다
         int64 delayMicro = static_cast<int64>( static_cast<int32>( gv_ioEmulationReadLatencyMs ) ) * constant::time::kMicrosecondsPerMillisecond;
         if ( gv_ioEmulationReadKilobytesPerSecond > 0 )
             delayMicro += static_cast<int64>( byteCount ) * constant::time::kMicrosecondsPerSecond / ( static_cast<int64>( gv_ioEmulationReadKilobytesPerSecond ) * static_cast<int64>( constant::memory::kBytesPerKilobyte ) );
@@ -59,6 +62,7 @@ namespace sw
 
     void FileReadDiagnostics::recordFileOpenedForRead( const DiskPath& filePath, size_t byteCount )
     {
+        AssetLoadProfilerSubsystem::recordFileRead( filePath.str(), byteCount );
         if ( gv_ioLogReads == false )
             return;
         utf8 arrThreadName[constant::buffer::kMax64]{};

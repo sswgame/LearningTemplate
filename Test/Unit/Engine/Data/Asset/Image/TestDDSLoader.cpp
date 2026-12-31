@@ -170,7 +170,7 @@ SW_TEST_CASE( DDSLoaderTest, ReadsWhatImageFileWriterWrites )
     SW_EXPECT_EQUAL( 1u, image._mipCount );
     SW_EXPECT_EQUAL( 28u, image._dxgiFormat );
     SW_EXPECT_TRUE( image._bCompressed == SW_FALSE );
-    SW_EXPECT_TRUE( image._bIsBgra == SW_FALSE );
+    SW_EXPECT_TRUE( image._bBGRA == SW_FALSE );
     SW_REQUIRE_EQUAL( rgbaBytes.size(), image._bytes.size() );
     SW_EXPECT_TRUE( image._bytes == rgbaBytes );
 }
@@ -256,7 +256,7 @@ SW_TEST_CASE( DDSLoaderTest, LegacyHeadersMapToDXGIFormats )
         SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( bytes.data(), bytes.size(), image ) );
         SW_EXPECT_EQUAL( testCase._dxgiFormat, image._dxgiFormat );
         SW_EXPECT_EQUAL( testCase._bCompressed, image._bCompressed == SW_TRUE );
-        SW_EXPECT_EQUAL( testCase._bBgra, image._bIsBgra == SW_TRUE );
+        SW_EXPECT_EQUAL( testCase._bBgra, image._bBGRA == SW_TRUE );
         SW_EXPECT_EQUAL( testCase._payloadSize, image._bytes.size() );
     }
 
@@ -385,8 +385,8 @@ SW_TEST_CASE( DDSLoaderTest, SRGBNumbersRoundTripAsSRGBFormats )
         {                                 75,        RHIFormat::BC2_UNORM_SRGB},
         {                                 78,        RHIFormat::BC3_UNORM_SRGB},
         {                                 99,        RHIFormat::BC7_UNORM_SRGB},
-        {   DDSFormat::kDXGIASTC4x4UnormSRGB,   RHIFormat::ASTC_4x4_UNORM_SRGB},
-        {DDSFormat::kEngineDXGIETC2RGBA8SRGB, RHIFormat::ETC2_RGBA8_UNORM_SRGB},
+        {   DDSFormat::kDXGIFormatASTC4x4UnormSRGB,   RHIFormat::ASTC_4x4_UNORM_SRGB},
+        {DDSFormat::kEngineDXGIFormatETC2RGBA8SRGB, RHIFormat::ETC2_RGBA8_UNORM_SRGB},
         {                                 28,        RHIFormat::R8G8B8A8_UNORM},
         {                                 98,             RHIFormat::BC7_UNORM},
         {                                 83,             RHIFormat::BC5_UNORM},

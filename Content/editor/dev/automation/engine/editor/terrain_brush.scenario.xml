@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  에디터 시나리오 — 지형 칠하기 도구: envshowcase 를 열고(비동기 로드를 Scene.Transitioning 으로 기다린다) 씬 뷰 카메라를 지형 위로 옮긴 뒤 Terrain 토글(viewport.visualizer.terrainbrush)을 켠다.
+  에디터 시나리오 — 지형 칠하기 도구: envshowcase 를 열고(비동기 로드를 Scene.Transitioning 으로 기다린다) 씬 뷰 카메라를 지형 위로 옮긴 뒤 지형 모드(toolbar.viewport.mode.terrain)를 켠다.
   ① 칠하기 전을 찍는다. ② 레이어 3(모래)을 반경 20 m 로 씬 뷰 가운데에서 끌어 칠하면 드래그 하나가 되돌리기 하나로 남고(Editor.TerrainBrushStrokeCount),
   GPU 스플랫이 바뀐 구간만 올라가 그림이 달라진다. ③ Ctrl+Z 면 같은 사각형이 편집 전 값으로 다시 써져 ①과 거의 같다(브러시 원 · 마우스 위치만 다르다).
   ④ 높이 올리기로 끌면 청크 메시가 다시 만들어져 그림이 다시 달라진다. ⑤ 스무드(세기 60 — 프레임마다 이웃 평균 쪽으로 거의 다 간다)로 같은 자리를 끌면 솟은 곳이 눅는다. ⑥ 구멍 내기로 끌면 지형이 뚫려 그림이 달라진다. ⑦ 크기 바꾸기(terrain.resize 129)는 해상도를 257 에서 129 로 줄이고(Editor.TerrainResolution), Ctrl+Z 가 257 로 되돌린다.
@@ -28,7 +28,7 @@
 	<EditorWaitStable/>
 	<DevCommand line="camera.set 0 70 -100 35 0"/>
 	<EditorWaitStable/>
-	<EditorClick mark="viewport.visualizer.terrainbrush"/>
+	<EditorClick mark="toolbar.viewport.mode.terrain"/>
 	<EditorWaitStable/>
 	<WaitUntil watch="Editor.TerrainBrushToolActive" equals="1" timeoutFrames="60"/>
 	<EditorWaitStable/>

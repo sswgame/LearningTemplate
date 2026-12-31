@@ -8,6 +8,8 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Component/JointComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Physics/IPhysicsScene.h"
+#include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/WinchComponent.h"
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
@@ -69,6 +71,12 @@ namespace
             const bool bAttached = pBody->getOwner().attachToParent( &joint.getOwner(), AttachRule::KeepWorld );
             return bAttached ? pBody : nullptr;
         }
+
+        /** @brief 물리 씬이 재는 로프 길이(양쪽의 합)입니다. 시작한 관절에만 부릅니다. */
+        static float32 readRopeLength( const JointComponent& joint )
+        {
+            return joint.findScenePhysics()->findScene3D()->getJointPosition( JointBaseComponentTestAccess::getJointHandle( joint ) );
+        }
     };
 } // namespace
 
@@ -89,7 +97,7 @@ SW_TEST_CASE( PulleyRigTest, HeavyLoadLiftsLightLoad )
     SW_REQUIRE_TRUE( JointBaseComponentTestAccess::getJointHandle( *pJoint ).isValid() );
     SW_EXPECT_TRUE( pHeavy->getWorldPosition()._y < 2.8f );
     SW_EXPECT_TRUE( pLight->getWorldPosition()._y > 1.2f );
-    SW_EXPECT_NEAR( 6.0f, pJoint->getJointPosition(), 0.1f ); // 2 m + 4 m
+    SW_EXPECT_NEAR( 6.0f, Internal::readRopeLength( *pJoint ), 0.1f ); // 2 m + 4 m
 }
 
 /** @brief [PulleyRigTest] 짐이 하나면 윈치다 — 로프를 줄이면 짐이 올라온다 */
@@ -105,13 +113,13 @@ SW_TEST_CASE( PulleyRigTest, ShorterRopeLiftsSingleLoad )
     manager.beginPlay();
     test::PhysicsTestBodies::runFrames( manager, 30 );
     SW_REQUIRE_TRUE( JointBaseComponentTestAccess::getJointHandle( *pJoint ).isValid() );
-    SW_EXPECT_NEAR( 1.0f, pLoad->getWorldPosition()._y, 0.05f ); // 지을 때 길이 4 m 에 매달려 있다
-    SW_EXPECT_NEAR( 4.0f, pJoint->getJointPosition(), 0.05f );   // 짐이 하나인 로프도 관절이 길이를 잰다
+    SW_EXPECT_NEAR( 1.0f, pLoad->getWorldPosition()._y, 0.05f );       // 지을 때 길이 4 m 에 매달려 있다
+    SW_EXPECT_NEAR( 4.0f, Internal::readRopeLength( *pJoint ), 0.05f ); // 짐이 하나인 로프도 관절이 길이를 잰다
 
     pJoint->setRopeLength( 2.0f );
     test::PhysicsTestBodies::runFrames( manager,120 );
     SW_EXPECT_NEAR( 3.0f, pLoad->getWorldPosition()._y, 0.15f );
-    SW_EXPECT_NEAR( 2.0f, pJoint->getJointPosition(), 0.15f );
+    SW_EXPECT_NEAR( 2.0f, Internal::readRopeLength( *pJoint ), 0.15f );
 }
 
 /** @brief [PulleyRigTest] 정적 바디는 도르래의 짐이 될 수 없다 — 관절을 짓지 않고 까닭을 남긴다(Jolt 5.7.0 은 정적 짐 쪽의 채우지 않은 칸을 읽어 다른 짐의 자리가 NaN 이 될 수 있다) */

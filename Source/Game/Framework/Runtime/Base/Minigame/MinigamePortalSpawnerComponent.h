@@ -75,7 +75,7 @@ namespace sw
         int32 _columnCount{ 8 };
         PROPERTY( Category = "Minigame", DisplayName = "Preload Prefab", Tooltip = "Activator volume (TriggerComponent) spawned around each entrance; its enter action reads the minigame's map files ahead (empty: map files are read on entry)" )
         AssetRef<PrefabAsset> _preloadPrefab;
-        PROPERTY( Category = "Minigame", DisplayName = "Slot Spacing", Tooltip = "Distance between slots along X and Z", Units = m )
+        PROPERTY( Category = "Minigame", DisplayName = "Slot Spacing", Tooltip = "Distance between slots along X and Z", Units = m, Meta = "Shape=None" )
         float2 _slotSpacing{ 7.0f, 7.0f };
 
         PROPERTY( NoSave )

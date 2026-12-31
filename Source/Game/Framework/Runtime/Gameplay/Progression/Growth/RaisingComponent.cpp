@@ -17,8 +17,8 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
-#include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
@@ -27,6 +27,7 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
+#include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
 {
@@ -69,9 +70,23 @@ namespace sw
         compileRules();
     }
 
+    void RaisingComponent::validateRead( ValidationContext& context ) const
+    {
+        vector<hashed_string> listStatID;
+        for ( const RaisingActivityDef& activity : _listActivity )
+        {
+            for ( const RaisingGain& gain : activity._listGain )
+            {
+                VectorUtil::addUnique( listStatID, gain._statID );
+            }
+        }
+        if ( listStatID.size() > RaisingNetState::kMaxStat )
+            context.addError( "Raising.TooManyStats", "활동이 올리는 능력치가 %#가지라 상한 %#가지를 넘습니다", listStatID.size(), RaisingNetState::kMaxStat );
+    }
+
     void RaisingComponent::compileRules()
     {
-        const ConditionNameResolver names = GameFlags::makeNameResolver();
+        const ConditionNameResolver names = GameFlags::makeSubjectNameResolver();
         _listActivityRule.clear();
         _listActivityValid.clear();
         for ( const RaisingActivityDef& activity : _listActivity )
@@ -221,8 +236,6 @@ namespace sw
         RaisingNetState state;
         for ( const RaisingStatValue& stat : _listStat )
         {
-            if ( state._listStat.size() >= RaisingNetState::kMaxStat )
-                break;
             state._listStat.push_back( RaisingNetStat{ string( stat._statID.view() ), stat._value } );
         }
         state._formName                              = string( _form.view() );
@@ -246,13 +259,10 @@ namespace sw
             applyToAttribute( statID, stat._value - findStat( statID ) );
             listStat.push_back( RaisingStatValue{ statID, stat._value } );
         }
-        const RaisingFormDef* const pForm = VectorUtil::findIf( _listForm, [&state]( const RaisingFormDef& formDef )
+        const RaisingFormDef* const pForm      = VectorUtil::findIf( _listForm, [&state]( const RaisingFormDef& formDef )
         { return formDef._form.view() == state._formName; } );
-        const hashed_string         form  = pForm != nullptr ? pForm->_form : hashed_string{};
-        if ( pForm != nullptr && form != _form )
-            markForm( *pForm );
         _listStat                              = std::move( listStat );
-        _form                                  = form;
+        _form                                  = pForm != nullptr ? pForm->_form : hashed_string{};
         _fatigue                               = state._fatigue;
         _mood                                  = state._mood;
         _usedSlots                             = state._usedSlots;
@@ -286,13 +296,19 @@ namespace sw
         _restDays  = MathUtil::max( 0, _restDays - 1 );
     }
 
-    void RaisingComponent::inheritFrom( const RaisingComponent& partner )
+    bool RaisingComponent::inheritFrom( const RaisingComponent& partner )
     {
         vector<RaisingStatValue> listParent = _listStat;
         for ( const RaisingStatValue& other : partner._listStat )
         {
             if ( VectorUtil::findBy<&RaisingStatValue::_statID>( listParent, other._statID ) == nullptr )
                 listParent.push_back( RaisingStatValue{ other._statID, 0 } );
+        }
+        if ( listParent.size() > RaisingNetState::kMaxStat )
+        {
+            SW_LOG_ERROR_ID( "Raising.TooManyStats", "'%#' 과 '%#' 의 능력치를 합치면 %#가지라 상한 %#가지를 넘어 계승하지 않습니다", getOwner().getName().c_str(),
+                             partner.getOwner().getName().c_str(), listParent.size(), RaisingNetState::kMaxStat );
+            return false;
         }
         vector<RaisingStatValue> listChild;
         for ( const RaisingStatValue& mine : listParent )
@@ -310,6 +326,7 @@ namespace sw
         _mood                  = kStartMood;
         _usedSlots             = 0;
         _restDays              = 0;
+        return true;
     }
 
     bool RaisingComponent::inheritByName( const hashed_string& partnerObjectName )
@@ -319,8 +336,7 @@ namespace sw
         const RaisingComponent*  pOther   = pPartner != nullptr ? pPartner->getComponent<RaisingComponent>() : nullptr;
         if ( pOther == nullptr || pOther == this )
             return false;
-        inheritFrom( *pOther );
-        return true;
+        return inheritFrom( *pOther );
     }
 
     int32 RaisingComponent::findStat( const hashed_string& statID ) const
@@ -335,12 +351,7 @@ namespace sw
             return true;
         GameplayContext context;
         context.set<RaisingSubjectContextKey>( this );
-        const GameStateComponent* const pWorld = GameStateComponent::findOpen( findManager() );
-        const PlayerStateComponent*     pState = getOwner().getComponent<PlayerStateComponent>();
-        if ( pWorld != nullptr )
-            context.set<GameFlagsContextKey>( &pWorld->getFlags() );
-        else if ( pState != nullptr )
-            context.set<GameFlagsContextKey>( &pState->getProgressFlags() );
+        GameConditions::fillFlags( findManager(), &getOwner(), context );
         const ReputationComponent* pReputation = getOwner().getComponent<ReputationComponent>();
         if ( pReputation != nullptr && pReputation->isOpen() )
             context.set<ReputationContextKey>( const_cast<ReputationState*>( &pReputation->requireReputation() ) );
@@ -366,12 +377,10 @@ namespace sw
     {
         if ( formDef._flag.isValid() == false )
             return;
-        GameStateComponent*   pWorld = GameStateComponent::findOpen( findManager() );
-        PlayerStateComponent* pState = getOwner().getComponent<PlayerStateComponent>();
-        if ( pWorld != nullptr )
-            pWorld->getFlags().setFlag( formDef._flag );
-        else if ( pState != nullptr )
-            pState->getProgressFlags().setFlag( formDef._flag );
+        IGameFlagsOwner* const pOwner = IGameFlagsOwner::findWritableOwner( findManager() );
+        GameFlags* const       pFlags = pOwner != nullptr ? pOwner->findScopedFlags( formDef._flag, &getOwner() ) : nullptr;
+        if ( pFlags != nullptr )
+            pFlags->setFlag( formDef._flag );
     }
 
     int32 RaisingComponent::rollNext( int32 bound )
@@ -392,8 +401,14 @@ namespace sw
 
     void RaisingComponent::addStat( const hashed_string& statID, int32 amount )
     {
-        applyToAttribute( statID, amount );
         RaisingStatValue* pStat = const_cast<RaisingStatValue*>( VectorUtil::findBy<&RaisingStatValue::_statID>( _listStat, statID ) );
+        if ( pStat == nullptr && _listStat.size() >= RaisingNetState::kMaxStat )
+        {
+            // 데이터는 읽기에서 걸리지만, 계승으로 상대의 능력치까지 지닌 뒤에는 제 활동이 새 가짓수를 더할 수 있다
+            SW_LOG_ERROR_ID( "Raising.TooManyStats", "'%#' 은 능력치가 %#가지라 '%#' 을 더 받지 못합니다", getOwner().getName().c_str(), _listStat.size(), statID.c_str() );
+            return;
+        }
+        applyToAttribute( statID, amount );
         if ( pStat != nullptr )
         {
             pStat->_value += amount;

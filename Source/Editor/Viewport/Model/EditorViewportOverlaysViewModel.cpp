@@ -2,6 +2,8 @@
 
 #include "Editor/Viewport/Model/EditorViewportOverlaysViewModel.h"
 
+#include "Dev/Tools/Client/Render/RenderShowFlags.h"
+
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Viewport/Model/SceneViewOverlayLayoutSubsystem.h"
 
@@ -53,5 +55,10 @@ namespace sw::editor
     void EditorViewportOverlaysViewModel::dropBar( string_view barID, const float2& position, const float2& barSize, const float2& viewSize, float32 snapDistance )
     {
         (void)editor::EditorSubsystem::getSubsystem<SceneViewOverlayLayoutSubsystem>().dropBar( barID, position, barSize, viewSize, snapDistance ); // View 는 모은 바의 id 만 넘긴다
+    }
+
+    void EditorViewportOverlaysViewModel::setRenderFlagShown( uint32 flagIndex, bool bShown )
+    {
+        RenderShowFlags::setShown( flagIndex, bShown );
     }
 } // namespace sw::editor

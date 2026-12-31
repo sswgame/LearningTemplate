@@ -72,7 +72,7 @@ namespace sw
         int32 _team{ 0 };
         PROPERTY( Category = "Blade", DisplayName = "Damage", Min = 0.0 )
         float32 _damage{ 40.0f };
-        PROPERTY( Category = "Blade", DisplayName = "Reach", Min = 0.0, Units = m )
+        PROPERTY( Category = "Blade", DisplayName = "Reach", Min = 0.0, Units = m, Meta = "Shape=None" )
         float32 _reach{ 2.5f };
         PROPERTY( Category = "Blade", DisplayName = "Swing Time", Min = 0.01, Units = s )
         Duration _swingTime{ Duration::fromMilliseconds( 500 ) };

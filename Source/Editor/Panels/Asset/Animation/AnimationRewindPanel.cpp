@@ -28,7 +28,7 @@ namespace sw::editor
         constexpr float32  kMinRewindHistory    = 0.001f; ///< 0 으로 나누지 않게 하는 기록 길이의 아래 끝(초)
     } // namespace
 
-    SW_EDITOR_PANEL( AnimationRewindPanel, AnimationRewindPanel::kPanelID, EditorPanelCategory::Tool, AnimationRewind );
+    SW_EDITOR_PANEL( AnimationRewindPanel, "Animation Rewind", "Records the playing animation graph and steps back through its past frames", EditorPanelCategory::Animation, 340, SW_EDITOR_ICON_NAME( "History" ) );
 
     AnimationRewindPanel::AnimationRewindPanel()
         : EditorPanel( EditorPanelOpenState::Closed ) // 필요할 때 여는 도구라 닫힌 채 시작한다
@@ -139,14 +139,16 @@ namespace sw::editor
         }
     }
 
-    void AnimationRewindPanel::drawLayers( const AnimationDebugState& state )
+    void AnimationRewindPanel::drawLayers() const
     {
         ImGui::TextUnformatted( SW_LOCKEY( "EditorAnimationRewind", "Layers" ) );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAnimationRewind", "LayersTip" ) );
         if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##RewindLayers", { { "Layer" }, { "Mask" }, { "Weight" }, { "Clips" }, { "Fade" } }, ImGuiTableFlags_SizingFixedFit ) )
         {
-            for ( const AnimationDebugLayer& layer : state._listLayer )
+            const vector<AnimationDebugLayer>& listLayer = _viewState._frameState._listLayer;
+            for ( size_t layerIndex = 0; layerIndex < listLayer.size(); ++layerIndex )
             {
+                const AnimationDebugLayer& layer = listLayer[layerIndex];
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
                 ImGui::TextUnformatted( layer._name.c_str() );
@@ -155,9 +157,9 @@ namespace sw::editor
                 ImGui::TableNextColumn();
                 ImGui::Text( "%.2f", static_cast<float64>( layer._weight ) );
                 ImGui::TableNextColumn();
-                ImGui::TextUnformatted( layer.makeClipText().c_str() );
+                ImGui::TextUnformatted( _viewState._listLayerText[layerIndex]._clips.c_str() );
                 ImGui::TableNextColumn();
-                ImGui::TextUnformatted( layer.makeTransitionText().c_str() );
+                ImGui::TextUnformatted( _viewState._listLayerText[layerIndex]._transition.c_str() );
             }
         }
     }
@@ -170,7 +172,7 @@ namespace sw::editor
         if ( state._spriteFrame.has_value() )
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "SpriteFrame", TextArgumentList().addInteger( "spriteFrame", static_cast<int64>( *state._spriteFrame ) ) ).c_str() );
         if ( state._listLayer.empty() == false )
-            drawLayers( state );
+            drawLayers();
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "RootMotion", TextArgumentList().addDecimal( "rootMotionTranslationX", static_cast<float64>( state._rootMotionTranslation._x ), 3 ).addDecimal( "rootMotionTranslationY", static_cast<float64>( state._rootMotionTranslation._y ), 3 ).addDecimal( "rootMotionTranslationZ", static_cast<float64>( state._rootMotionTranslation._z ), 3 ) ).c_str() );
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "BonesPoseB", TextArgumentList().addInteger( "boneCount", static_cast<int64>( _viewState._boneCount ) ).addInteger( "poseByteCount", static_cast<int64>( _viewState._poseByteCount ) ) ).c_str() );
         if ( state._listNotify.empty() == false )

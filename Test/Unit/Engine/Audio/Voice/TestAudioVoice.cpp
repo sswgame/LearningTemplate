@@ -5,6 +5,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
 
+#include "Engine/Audio/Asset/AudioPCM.h"
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Audio/Voice/AudioVoice.h"
@@ -44,7 +45,10 @@ namespace
         static shared_ptr<const AudioClipData> makeClip( const vector<float32>& listSample, uint16 channelCount )
         {
             shared_ptr<AudioClipData> pClip = sw::make_shared<AudioClipData>();
-            pClip->_listSample              = listSample;
+            for ( const float32 sample : listSample )
+            {
+                pClip->_listSample.push_back( AudioPCM::toInt16Sample( sample ) );
+            }
             pClip->_frameCount              = static_cast<uint32>( listSample.size() ) / channelCount;
             pClip->_sampleRate              = AudioBlockView::kSampleRate;
             pClip->_channelCount            = channelCount;
@@ -322,26 +326,26 @@ SW_TEST_CASE( AudioVoiceTest, FractionalRateInterpolates )
     const float32* pLeft = Util::getLeft( buffer );
 
     AudioVoice once;
-    once.start( Util::makeStereoFrom( { 0.0f, 1.0f, 2.0f, 3.0f } ), LoopMode::Once, 0, false, 0 );
+    once.start( Util::makeStereoFrom( { 0.0f, 0.25f, 0.5f, 0.75f } ), LoopMode::Once, 0, false, 0 );
     once.setPlaybackRate( 0.5 );
     Util::mixCenter( once, buffer );
-    SW_EXPECT_NEAR( 0.5f, pLeft[1], Util::kTolerance );
-    SW_EXPECT_NEAR( 3.0f, pLeft[6], Util::kTolerance );
-    SW_EXPECT_NEAR( 3.0f, pLeft[7], Util::kTolerance ); // 다음 자리가 없어 끝 값을 잡는다
+    SW_EXPECT_NEAR( 0.125f, pLeft[1], Util::kTolerance );
+    SW_EXPECT_NEAR( 0.75f, pLeft[6], Util::kTolerance );
+    SW_EXPECT_NEAR( 0.75f, pLeft[7], Util::kTolerance ); // 다음 자리가 없어 끝 값을 잡는다
     SW_EXPECT_TRUE( once.isFinished() );
 
     AudioVoice loop;
-    loop.start( Util::makeStereoFrom( { 0.0f, 1.0f, 2.0f, 3.0f } ), LoopMode::Loop, 0, false, 0 );
+    loop.start( Util::makeStereoFrom( { 0.0f, 0.25f, 0.5f, 0.75f } ), LoopMode::Loop, 0, false, 0 );
     loop.setPlaybackRate( 0.5 );
     Util::mixCenter( loop, buffer );
-    SW_EXPECT_NEAR( 1.5f, pLeft[7], Util::kTolerance ); // 3 과 첫 프레임 0 의 가운데
+    SW_EXPECT_NEAR( 0.375f, pLeft[7], Util::kTolerance ); // 0.75 와 첫 프레임 0 의 가운데
     SW_EXPECT_NEAR( 0.0f, pLeft[8], Util::kTolerance );
 
     AudioVoice fast;
-    fast.start( Util::makeStereoFrom( { 0.0f, 1.0f, 2.0f, 3.0f } ), LoopMode::Once, 0, false, 0 );
+    fast.start( Util::makeStereoFrom( { 0.0f, 0.25f, 0.5f, 0.75f } ), LoopMode::Once, 0, false, 0 );
     fast.setPlaybackRate( 2.0 );
     Util::mixCenter( fast, buffer );
-    SW_EXPECT_NEAR( 2.0f, pLeft[1], Util::kTolerance );
+    SW_EXPECT_NEAR( 0.5f, pLeft[1], Util::kTolerance );
     SW_EXPECT_NEAR( 0.0f, pLeft[2], 0.0f );
     SW_EXPECT_TRUE( fast.isFinished() );
 }
@@ -357,23 +361,23 @@ SW_TEST_CASE( AudioVoiceTest, NegativeRatePlaysBackwards )
     const float32* pLeft = Util::getLeft( buffer );
 
     AudioVoice loop;
-    loop.start( Util::makeStereoFrom( { 0.0f, 1.0f, 2.0f, 3.0f } ), LoopMode::Loop, 0, false, 0 );
+    loop.start( Util::makeStereoFrom( { 0.0f, 0.25f, 0.5f, 0.75f } ), LoopMode::Loop, 0, false, 0 );
     loop.setPlaybackRate( 0.0 );
     Util::mixCenter( loop, buffer );
     SW_EXPECT_NEAR( 0.0, loop.getPosition(), 0.000001 );
     loop.setPlaybackRate( -1.0 );
     Util::mixCenter( loop, buffer );
     SW_EXPECT_NEAR( 0.0f, pLeft[0], Util::kTolerance );
-    SW_EXPECT_NEAR( 3.0f, pLeft[1], Util::kTolerance );
-    SW_EXPECT_NEAR( 2.0f, pLeft[2], Util::kTolerance );
+    SW_EXPECT_NEAR( 0.75f, pLeft[1], Util::kTolerance );
+    SW_EXPECT_NEAR( 0.5f, pLeft[2], Util::kTolerance );
     SW_EXPECT_FALSE( loop.isFinished() );
 
     AudioVoice once;
-    once.start( Util::makeStereoFrom( { 0.0f, 1.0f, 2.0f, 3.0f } ), LoopMode::Once, 0, false, 0 );
+    once.start( Util::makeStereoFrom( { 0.0f, 0.25f, 0.5f, 0.75f } ), LoopMode::Once, 0, false, 0 );
     once.setPosition( 2.0 );
     once.setPlaybackRate( -1.0 );
     Util::mixCenter( once, buffer );
-    SW_EXPECT_NEAR( 2.0f, pLeft[0], Util::kTolerance );
+    SW_EXPECT_NEAR( 0.5f, pLeft[0], Util::kTolerance );
     SW_EXPECT_NEAR( 0.0f, pLeft[2], Util::kTolerance );
     SW_EXPECT_NEAR( 0.0f, pLeft[3], 0.0f );
     SW_EXPECT_TRUE( once.isFinished() );
@@ -450,7 +454,7 @@ SW_TEST_CASE( AudioVoiceTest, FadeIsLinearAfterItsDelay )
     voice.setFade( 1.0f, 100, 0, false );
     Util::mixCenter( voice, buffer );
     SW_EXPECT_NEAR( 0.01f, pLeft[0], Util::kTolerance );
-    SW_EXPECT_NEAR( 1.0f, pLeft[200], 0.0f );
+    SW_EXPECT_NEAR( 1.0f, pLeft[200], Util::kTolerance );
 }
 
 /** @brief [AudioVoiceTest] 끝낼 페이드는 목표에 닿으면 보이스를 끝낸다. 이미 목표에 있으면 첫 프레임에 끝나 소리를 내지 않는다 */
@@ -640,8 +644,9 @@ SW_TEST_CASE( AudioVoiceTest, StreamedClipMatchesMemoryClip )
     vector<float32> listSample;
     for ( uint32 frame = 0; frame < 300; ++frame )
     {
-        listSample.push_back( static_cast<float32>( frame ) / 300.0f );
-        listSample.push_back( 1.0f - static_cast<float32>( frame ) / 300.0f );
+        // 16 비트로 나누어떨어지는 값이라 메모리 클립에서도 그대로다
+        listSample.push_back( static_cast<float32>( frame ) / 512.0f );
+        listSample.push_back( 0.75f - static_cast<float32>( frame ) / 512.0f );
     }
     const shared_ptr<const AudioClipData> pStreamed = Util::makeStreamedStereo( listSample );
     SW_REQUIRE_TRUE( pStreamed->isStreamed() );

@@ -27,7 +27,7 @@ namespace sw
 
         PROPERTY( Tooltip = "Contact name or localization key shown in the list", Meta = "Localizable" )
         string _name{};
-        PROPERTY( Tooltip = "Flag that must be set before the contact answers (empty: always)" )
+        PROPERTY( FlagUse = "Read", Tooltip = "Flag that must be set before the contact answers (empty: always)" )
         FlagName _requiredFlag{};
         PROPERTY( Tooltip = "Game actions run when the contact is called, separated by ';'", Meta = "GameActionList" )
         string _actions{};

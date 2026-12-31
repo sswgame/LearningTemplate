@@ -37,7 +37,7 @@ namespace sw
         static bool isMasked( const GameObjectManager& manager, const float3& position, float32 noiseRadius );
 
     private:
-        PROPERTY( Category = "Noise", DisplayName = "Radius", Min = 0.0, Units = m )
+        PROPERTY( Category = "Noise", DisplayName = "Radius", Min = 0.0, Units = m, Meta = "Shape=Sphere" )
         float32 _radius{ 10.0f };
         PROPERTY( Category = "Noise", DisplayName = "Loudness", Min = 0.0, Units = m, Tooltip = "Noises with a radius up to this are drowned out" )
         float32 _loudness{ 20.0f };

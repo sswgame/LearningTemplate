@@ -222,10 +222,10 @@
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[gpumemory] tracked: " atLeast="1"/>
 	<DevCommand line="hud.print rendertargets"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[rendertargets] targets: " atLeast="1"/>
-	<DevCommand line="material.changes on"/>
-	<DevCommand line="hud.print materialchanges"/>
-	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[materialchanges] recording: on" atLeast="1"/>
-	<DevCommand line="material.changes off"/>
+	<DevCommand line="state.changes on"/>
+	<DevCommand line="hud.print statechanges"/>
+	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[statechanges] recording: on" atLeast="1"/>
+	<DevCommand line="state.changes off"/>
 	<DevCommand line="hud.print animation"/>
 	<ExpectLog id="DebugHUDSubsystem.PrintLine" contains="[animation] crowd buckets: " atLeast="1"/>
 	<DevCommand line="hud.print zone"/>

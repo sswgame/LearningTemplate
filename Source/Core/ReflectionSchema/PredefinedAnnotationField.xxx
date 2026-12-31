@@ -178,10 +178,14 @@ REGISTER_PROPERTY_FIELD( Alias, NameList, _listAlias, Manual )
 // 리플렉션 이름(직렬화 키)을 멤버 이름과 다르게 준다. 적은 글이 그대로 데이터의 키다(Newtonsoft `[JsonProperty( "…" )]` 자리) — 앞 밑줄 · 불리언 `b` 를 떼는 규칙은 C++ 멤버 이름에만 걸린다.
 // 바깥 형식이 정한 키(유니티 셰이더 프로퍼티 `_Color`, 부하 시나리오 `_minWait`)와, 값이 객체 밖에 있는 프로퍼티(참조를 돌려주는 메서드에 붙인 PROPERTY)의 이름도 여기에 적는다
 REGISTER_PROPERTY_FIELD( Name, Text, _exactName, Manual )
+// `Flatten` 으로 펼치는 구조체의 칸이 바깥 형식의 칸 목록에서 설 자리: 이 이름의 칸 바로 뒤(`FlattenAfter = "_shotCount"`). 적지 않으면 구조체 멤버의 자리에 선언 순서로 선다.
+// 상태 바이트 · 배치 해시는 칸 순서를 따르므로(`StateIO::reflected`), 흩어져 있던 칸을 한 구조체로 모을 때 옛 순서를 지키는 데 쓴다. 바깥에 그 칸이 없거나 펼치지 않는 형식의 칸이면 파서 오류
+REGISTER_PROPERTY_FIELD( FlattenAfter, Text, _flattenAfter, Manual )
 // 인스펙터의 반사 칸으로 그리지 않는다. Hidden 은 늘 숨기고, Custom 은 인스펙터 확장(`IComponentInspector::drawSection`)이 직접 그리는 칸이라 확장이 그려지는 단일 선택에서만
 // 뺀다(다중 선택에서는 반사 칸으로 그린다, 언리얼 `HideProperty`). 다른 낱말은 파서 오류이고, 이벤트는 Hidden 만 받는다
 REGISTER_PROPERTY_FIELD( Inspector, InspectorMode, _inspector, Display )
-// float3/float4 색을 HDR(1 을 넘는 값)로 고친다. 색 선택기이기도 하다
+// float3/float4 가 색이다 — 인스펙터가 색 선택기로 그린다. 이름으로 짐작하지 않는다(색이라는 뜻을 형식이 말하는 `SRGBColor` 에는 적지 않는다). ColorHDR 은 1 을 넘는 값도 고친다
+REGISTER_PROPERTY_FIELD( Color, Flag, _bColor, Editor )
 REGISTER_PROPERTY_FIELD( ColorHDR, Flag, _bColorHDR, Editor )
 // 여러 줄 글 칸(string)
 REGISTER_PROPERTY_FIELD( Multiline, Flag, _bMultiline, Editor )
@@ -199,7 +203,7 @@ REGISTER_PROPERTY_FLAG( Required, _bRequired )
 // 이름 · 경로 칸(글 · hashed_string · DataPath · AssetID · TagID · AssetRef 와 그 vector — 형식 정체 `typeidentity::kArrNameFieldType`)의 C++ 문자열 기본값이 엔진이 정한 기본값이다 — 헤더 초기값에 둔다.
 // 이것도 Required 도 없는 이름 · 경로 칸의 문자열 기본값은 파서 오류다(데이터가 안 적으면 맞지 않는 이름이 조용히 쓰인다). 헤더 초기값이 없는 칸에 달아도 파서 오류
 REGISTER_PROPERTY_FIELD( DefaultName, Flag, _bDefaultName, Manual )
-// 이 칸이 목록 원소의 열쇠다 — 부모를 가리키는 데이터(`_base`)가 목록을 이 칸의 값으로 합친다(DataInheritance). 열쇠가 없는 목록은 자식이 적으면 통째로 바뀐다(언리얼은 배열을 통째로 델타 쓰고, 유니티는 인덱스로 짚어 끼워 넣으면 어긋난다)
+// 이 칸이 목록 원소의 열쇠다(원소 형식마다 하나) — XML 의 줄 목록에서 열쇠가 겹친 줄은 읽기 오류이고(`XMLFields.RepeatedKey`), 부모를 가리키는 데이터(`_base`)가 목록을 이 칸의 값으로 합친다(DataInheritance). 열쇠가 없는 목록은 자식이 적으면 통째로 바뀐다(언리얼은 배열을 통째로 델타 쓰고, 유니티는 인덱스로 짚어 끼워 넣으면 어긋난다)
 REGISTER_PROPERTY_FLAG( InheritKey, _bInheritKey )
 // 바깥 문서(`JSONFields::readExternal`)의 이 글 · 수 칸은 숫자 · 숫자 글을 둘 다 받는다. 다른 칸은 JSON 형식이 칸 형식과 맞아야 읽힌다(Newtonsoft 의 기본 숫자 ↔ 글 변환을 칸마다 켜는 자리)
 REGISTER_PROPERTY_FLAG( LooseNumber, _bLooseNumber )
@@ -217,6 +221,12 @@ REGISTER_PROPERTY_FLAG( RuntimeState, _bRuntimeState )
 // 이 키는 반사로 못 싣는 값(정의 포인터 ↔ id, 여러 비트 필드, 주인이 다시 초기화한 뒤 읽는 칸)에만 쓴다.
 // 혼자 적고 리플렉션 칸을 만들지 않는다. 다른 키와 함께 쓰거나 손 직렬화 함수가 없으면 파서 오류
 REGISTER_PROPERTY_FIELD( CustomSave, Flag, _bCustomSave, Manual )
+// 같은 형식 안에 선언한 `REFLECT()` 구조체 멤버의 칸을 바깥 형식의 칸으로 펼친다 — 데이터 이름 · 저장 키 · 상태 바이트가 칸을 바깥에 바로 선언했을 때와 같다(Serde `#[serde( flatten )]` 자리).
+// 혼자 적는다. 안쪽 구조체는 기반 · 이벤트 · 포트 · 접근자 칸이 없고 값 멤버가 공개여야 한다(아니면 파서 오류)
+REGISTER_PROPERTY_FIELD( Flatten, Flag, _bFlatten, Manual )
+// `FlagName` 칸에 코드가 그 플래그로 하는 일을 적는다: FlagUse = "Read" | "Set" | "ReadSet". 플래그의 세움 · 읽음 짝 검사(`lint feature-refs`, `Scripts/lint/rules/flag_pairs.py`)만 읽고,
+// 적지 않은 `FlagName` 칸은 그 검사가 막는다(읽기만 하고 아무도 세우지 않는 플래그는 조건이 영원히 거짓이다)
+REGISTER_PROPERTY_FIELD( FlagUse, Text, _flagUse, Manual )
 // 시퀀서 값 트랙이 섞을 수 있다 — 실수 · 정수 · float2/3/4 · quaternion 만(그 밖의 타입은 파서 오류)
 REGISTER_PROPERTY_FLAG( Interp, _bInterp )
 // 위젯 스타일 필드(`WidgetStyle`)의 성질 셋이다(WPF `FrameworkPropertyMetadataOptions` 의 AffectsMeasure · AffectsRender · Inherits 자리). 읽는 곳은 `UIStyleFieldTable::hasFlag` 다.
@@ -235,11 +245,11 @@ REGISTER_FUNCTION_FIELD( Tooltip, Text, _tooltip, Display )
 // 컴포넌트는 활성 씬에서 그 형식을 가진 첫 오브젝트, 서브시스템은 이름이 형식 이름과 같은 것(`kSubsystemName`)을 부른다. 메서드 줄은 개발 구성에만 든다.
 // 배포가 이름으로 부르는 표지(Command · 넷 역할)를 함께 적은 메서드만 줄이 배포에 남는다(`ParsedFunctionInfo::isDevOnlyRow`)
 REGISTER_FUNCTION_FIELD( DevCommand, OptionalText, _devCommand, Editor )
-// 이 이름의 자동화 감시 값이다(`Watch = "Test.ReflectedLabelLength"`). 필드 하나를 돌려주기만 하면 PROPERTY( Watch ) 로 둔다. 인자 없는 const 함수가 수 · bool 을 돌려준다. 찾는 대상은 DevCommand 와 같다. 에디터 메타데이터라 배포에는 없다
+// 이 이름의 자동화 감시 값이다(`Watch = "Test.ReflectedLabelLength"`). 필드 하나를 돌려주기만 하면 PROPERTY( Watch ) 로 둔다. 인자 없는 const 함수가 수 · bool 을 돌려준다. 찾는 대상과 메서드 줄이 개발 구성에만 드는 것은 DevCommand 와 같다
 REGISTER_FUNCTION_FIELD( Watch, Text, _watch, Editor )
 // 엔진 프레임 대신 바깥 일(씬 로드 워커 · 저장소)을 따라 바뀌는 감시 값이다(`WallWatch = "Save.Written"`, `SW_AUTOMATION_WALL_WATCH` 자리). 받는 함수 꼴은 Watch 와 같고, 둘을 함께 적으면 파서 오류
 REGISTER_FUNCTION_FIELD( WallWatch, Text, _wallWatch, Editor )
-// 에디터 뷰포트 미리보기가 타입 이름 대신 이 값으로 메서드를 찾는다(EditorViewportPreview). 예: EditorPreview = "DialogueLine"
+// 에디터 뷰포트 미리보기가 타입 이름 대신 이 값으로 메서드를 찾는다(EditorViewportPreview). 예: EditorPreview = "DialogueLine". 메서드 줄은 개발 구성에만 든다
 REGISTER_FUNCTION_FIELD( EditorPreview, Text, _editorPreview, Editor )
 REGISTER_FUNCTION_FIELD( Meta, CustomMeta, _customMeta, Display )
 // 원격 호출(`RemoteCall`)의 연결마다 · 함수마다 초당 상한(1 이상의 정수 또는 그 생성 코드에서 보이는 정수 상수 이름 — 클래스 상수는 `Type::kName` 으로 적는다).

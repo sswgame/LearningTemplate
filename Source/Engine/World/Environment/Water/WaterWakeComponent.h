@@ -47,16 +47,13 @@ namespace sw
 
         /** @brief 켜져 있고 물의 수면 가까이에 있는 원천을 @p outList 에 채웁니다(앞의 내용은 지운다). 게임 스레드, 틱 밖(패킷 수집)에서 부릅니다. */
         static void collectDrawData( const GameObjectManager& manager, vector<WaterWakeDrawData>& outList );
-        /** @brief 켜져 있고 오브젝트 자리가 물의 수면에서 `_surfaceReach` 안이면 true 입니다. 이때 움직이면 항적이 남는다. */
-        FUNCTION( Watch = "Water.WakeOnSurface", Tooltip = "1 while the wake source on target is close enough to a water surface to leave a wake when it moves" )
-        bool isOnWaterSurface() const { return findSurfacePosition().has_value(); }
 
     private:
-        /** @brief 켜져 있고 수면 가까이면 오브젝트의 월드 자리입니다. 아니면 없음입니다. */
+        /** @brief 켜져 있고 오브젝트 자리가 물의 수면에서 `_surfaceReach` 안이면 그 월드 자리입니다. 아니면 없음입니다. */
         optional<float3> findSurfacePosition() const;
 
     private:
-        PROPERTY( Category = "Wake", DisplayName = "Radius", Min = 0.05, Units = m, Tooltip = "Radius of the water pressed down under the object" )
+        PROPERTY( Category = "Wake", DisplayName = "Radius", Min = 0.05, Units = m, Tooltip = "Radius of the water pressed down under the object", Meta = "Shape=Circle, ShapeAxes=Ground" )
         float32 _radius{ 1.5f };
         PROPERTY( Category = "Wake", DisplayName = "Depth", Min = 0.0, Units = m, Tooltip = "How far the water is pressed down at full speed" )
         float32 _depth{ 0.15f };
@@ -64,7 +61,7 @@ namespace sw
         float32 _foam{ 0.8f };
         PROPERTY( Category = "Wake", DisplayName = "Full Speed", Min = 0.01, Units = "m/s", Tooltip = "Speed at which the wake reaches its full depth and foam" )
         float32 _fullSpeed{ 4.0f };
-        PROPERTY( Category = "Wake", DisplayName = "Surface Reach", Min = 0.0, Units = m, Tooltip = "The object leaves a wake only within this height of the water surface" )
+        PROPERTY( Category = "Wake", DisplayName = "Surface Reach", Min = 0.0, Units = m, Tooltip = "The object leaves a wake only within this height of the water surface", Meta = "Shape=None" )
         float32 _surfaceReach{ 1.0f };
     };
 } // namespace sw

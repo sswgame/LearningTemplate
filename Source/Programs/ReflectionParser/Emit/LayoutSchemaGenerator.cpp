@@ -50,7 +50,7 @@ namespace sw
         {
             string  _text;                    ///< 적힌 글입니다(숫자면 C++ 리터럴로 그대로 낸다)
             string  _ownerFullyQualifiedName; ///< 필드 이름이면 그 필드를 가진 타입입니다
-            string  _fieldName;               ///< 필드 이름이면 그 C++ 멤버 이름입니다
+            string  _fieldName;               ///< 필드 이름이면 그 C++ 멤버 식입니다(`ParsedPropertyInfo::getMemberPath`)
             float64 _value;
             uint32  _scopeDepth; ///< 필드 이름이면 그 범위 깊이입니다(0 이 최상위 타입)
             uint8   _bPresent;
@@ -371,7 +371,7 @@ namespace sw
                 {
                     // 비트필드는 주소가 없다. 바로 위 객체를 받는 접근 함수 둘을 낸다(언리얼 `FBoolProperty` 의 생성 SetBit 자리). 1 비트라 값 비교와 쓰는 비트가 같다.
                     const string& owner  = site._ownerFullyQualifiedName;
-                    const string& member = site._pProp->_memberName;
+                    const string  member = site._pProp->getMemberPath();
                     call.appendFormat( "::sw::LayoutFieldDesc::makeBitFieldBool( []( const void* pOwner ) -> bool { return static_cast<const ::%#*>( pOwner )->%# != 0; }, "
                                        "[]( void* pOwner, const bool bValue ) { ::%#& owner = *static_cast< ::%#* >( pOwner ); owner.%# = static_cast<decltype( owner.%# )>( bValue ? 1 : 0 ); }",
                                        owner, member, owner, owner, member, member );
@@ -644,10 +644,10 @@ namespace sw
                 StringBuilder<constant::buffer::kMax512> expr;
                 site._pProp                   = &prop;
                 site._ownerFullyQualifiedName = owner._fullyQualifiedName;
-                expr.appendFormat( "offsetof( ::%#, %# )", owner._fullyQualifiedName, prop._memberName );
+                expr.appendFormat( "offsetof( ::%#, %# )", owner._fullyQualifiedName, prop.getMemberPath() );
                 site._offsetExpr = expr.toString();
                 expr.clear();
-                expr.appendFormat( "decltype( ::%#::%# )", owner._fullyQualifiedName, prop._memberName );
+                expr.appendFormat( "decltype( ::%#::%# )", owner._fullyQualifiedName, prop.getMemberPath() );
                 site._typeExpr  = expr.toString();
                 site._bBitField = prop._bIsBitField;
                 site._listMin.emplace_back();
@@ -1067,7 +1067,7 @@ namespace sw
                     return ReadResult::Invalid;
                 }
                 outBound._ownerFullyQualifiedName = frame._pType->_fullyQualifiedName;
-                outBound._fieldName               = name;
+                outBound._fieldName               = candidate.getMemberPath();
                 outBound._scopeDepth              = static_cast<uint32>( frameIndex - 1 );
                 return ReadResult::Read;
             }

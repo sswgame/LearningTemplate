@@ -135,6 +135,14 @@ class CollectRowsTest(unittest.TestCase):
             rows = collect_rows(MAP_SOURCE | {f"{KIT}/TurretCatalog.h": header})
             self.assertIn(("LootDrop", "Turrets", f"Group/{element}"), rows.elements)
 
+    def test_flattened_struct_key_is_a_field_of_the_outer_type(self) -> None:
+        """실제 사례: 슈터 플레이어의 투척 설정을 안쪽 구조체로 옮겼다. 데이터에는 컴포넌트의 속성으로 적히므로 바깥 형식의 줄이 있어야 쿠킹이 그 키를 본다."""
+        nested = "    REFLECT()\n    struct Setup\n    {\n        REFLECT_BODY();\n        PROPERTY()\n        CatalogKey<ItemDef> _ammo;\n    };\n    PROPERTY( Flatten )\n    Setup _setup{};\n"
+        header = TURRET_HEADER.replace("    CatalogKey<TurretDef> _turret;\n", "    CatalogKey<TurretDef> _turret;\n" + nested)
+        rows = collect_rows(MAP_SOURCE | {f"{KIT}/TurretCatalog.h": header})
+        self.assertIn(("TurretComponent", "_ammo", "ItemDef"), rows.fields)
+        self.assertNotIn("Setup", {type_name for _, _, type_name in rows.structs})
+
     def test_unresolved_read_stops_with_its_place(self) -> None:
         """원소 이름을 실행 때 정하는 읽기는 경로를 모른다 — 줄을 조용히 빼지 않는다."""
         broken = MAP_SOURCE | {f"{KIT}/TurretCatalog.cpp": TURRET_SOURCE.replace('group.children( "Turret" )', "group.children( _elementName.c_str() )")}

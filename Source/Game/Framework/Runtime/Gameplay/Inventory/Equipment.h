@@ -23,8 +23,10 @@ namespace sw
     class StatBlock;
 
     /** @brief 장비 슬롯 하나입니다. */
+    REFLECT( DevReflect )
     struct EquipmentSlot
     {
+        REFLECT_BODY( DevReflect );
         InventorySlot _item{};
         hashed_string _name{};                  ///< "Ring1"
         hashed_string _accept{};                ///< 받는 `ItemDef::_equipSlot`("Ring")
@@ -57,9 +59,12 @@ namespace sw
      *          다시 검사하고, 깨진 것을 아이템의 정책대로 처리한다. 정책은 함께 벗기(@p outListRemoved 로 돌려줌), 낀 채 숨기기, 거부하기 중 하나이다.
      *          조건끼리 순환하는 데이터는 로드 오류이므로(`EquipmentCondition::tryGetConditionCycle`) 이 처리는 항상 끝난다. 세트 조건은 만들 때 받은 세트 정보로 검사한다.
      */
+    REFLECT( DevReflect )
     class SW_GAME_API Equipment
     {
     public:
+        REFLECT_BODY( DevReflect );
+
         /**
          * @brief 칸 구성을 정하고 모두 비운 장비를 만듭니다. 카탈로그와 세트 정보는 소유하지 않고 참조만 합니다(복사 · 대입이 되도록 포인터로 쥔다).
          * @param pSetLookup 세트 조건이 참조할 세트 정보입니다. 세트가 없는 게임은 nullptr 를 적는다 — 그때 세트 조건은 맞지 않습니다.

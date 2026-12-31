@@ -10,8 +10,8 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Tools/Client/Render/GPUTimingRow.h"
-#include "Dev/Tools/Client/Render/MaterialChangeHistorySubsystem.h"
 #include "Dev/Tools/Client/Render/RenderDebugRegistrySubsystem.h"
+#include "Dev/Tools/Diagnostics/StateChangeHistorySubsystem.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
@@ -59,7 +59,7 @@ namespace sw::editor
         Sources sources{};
         sources._pRegistry                                 = editor::EditorSubsystem::findSubsystem<RenderDebugRegistrySubsystem>();
         sources._pProfiler                                 = editor::EditorSubsystem::findSubsystem<FrameProfilerSubsystem>();
-        sources._pMaterialChange                           = editor::EditorSubsystem::findSubsystem<MaterialChangeHistorySubsystem>();
+        sources._pMaterialChange                           = editor::EditorSubsystem::findSubsystem<StateChangeHistorySubsystem>();
         const FrameRendererSubsystem* const pFrameRenderer = editor::EditorSubsystem::findSubsystem<FrameRendererSubsystem>();
         sources._pOcclusion                                = pFrameRenderer != nullptr ? pFrameRenderer->getFrameRenderer().getGPUCulling().getOcclusion().getSnapshot() : nullptr;
         if ( pFrameRenderer != nullptr )
@@ -99,19 +99,27 @@ namespace sw::editor
 
     void RenderDebuggerViewModel::syncMaterialChanges()
     {
-        MaterialChangeHistorySubsystem& history = *_sources._pMaterialChange;
-        _state._bMaterialRecording              = history.isRecording() ? SW_TRUE : SW_FALSE;
+        StateChangeHistorySubsystem& history = *_sources._pMaterialChange;
+        _state._bMaterialRecording           = SW_TRUE;
+        for ( uint32 typeIndex = 0; typeIndex < static_cast<uint32>( StateChangeType::Count ); ++typeIndex )
+        {
+            const StateChangeType type = static_cast<StateChangeType>( typeIndex );
+            if ( StateChange::isMaterialType( type ) && history.isRecording( type ) == false )
+                _state._bMaterialRecording = SW_FALSE;
+        }
         // 호출 줄은 심볼 변환이라 느리다 — 이 탭을 보고 있고 기록이 바뀐 프레임에만 푼다.
         const uint64 serial = history.getSerial();
         if ( _state._tab != RenderDebuggerTab::MaterialChanges || serial == _materialChangeSerial )
             return;
         _materialChangeSerial = serial;
-        vector<MaterialChangeHistorySubsystem::Record> listRecord;
+        vector<StateChangeHistorySubsystem::Record> listRecord;
         history.copyRecords( listRecord );
         _state._listMaterialChange.clear();
         _state._listMaterialChange.reserve( listRecord.size() );
-        for ( MaterialChangeHistorySubsystem::Record& record : listRecord )
+        for ( StateChangeHistorySubsystem::Record& record : listRecord )
         {
+            if ( StateChange::isMaterialType( record._type ) == false )
+                continue;
             RenderDebuggerState::MaterialChangeRow row{};
             row._target = std::move( record._ownerName );
             if ( record._name.empty() == false )
@@ -129,7 +137,12 @@ namespace sw::editor
     {
         if ( _sources._pMaterialChange == nullptr )
             return;
-        _sources._pMaterialChange->setRecording( bRecording );
+        for ( uint32 typeIndex = 0; typeIndex < static_cast<uint32>( StateChangeType::Count ); ++typeIndex )
+        {
+            const StateChangeType type = static_cast<StateChangeType>( typeIndex );
+            if ( StateChange::isMaterialType( type ) )
+                _sources._pMaterialChange->setRecording( type, bRecording );
+        }
         _state._bMaterialRecording = bRecording ? SW_TRUE : SW_FALSE;
     }
 

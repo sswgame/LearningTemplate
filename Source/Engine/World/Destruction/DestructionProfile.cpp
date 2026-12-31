@@ -45,7 +45,7 @@ namespace sw
 
     void DestructionProfile::readRoot( const XMLNode& root, CharacterDataReader& reader )
     {
-        (void)reader.overlayProperties( root, _root ); // 오류는 읽개의 목록에 쌓인다 — 칸 · 범위는 PROPERTY 가 정본이다
+        (void)reader.overlayProperties( root, _root, &XMLFields::isChildReadByCaller ); // 오류는 읽개의 목록에 쌓인다 — 칸 · 범위는 PROPERTY 가 정본이다
         uint8 bStrainSeen  = SW_FALSE;
         uint8 bLinkSeen    = SW_FALSE;
         uint8 bImpactSeen  = SW_FALSE;
