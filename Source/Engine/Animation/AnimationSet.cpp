@@ -15,6 +15,8 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
+#include "Engine/Data/Asset/Cache/SharedAssetLoadOperation.h"
+#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
@@ -145,7 +147,7 @@ namespace sw
         { return staged.parseChained( xml, sourceLabel, 0, context, chain ); } );
     }
 
-    bool AnimationSet::loadFromAsset( const AssetID& assetID )
+    bool AnimationSet::loadCopyFromAsset( const AssetID& assetID )
     {
         string text;
         if ( AssetIO::readTextAssetOrLog( assetID, "애니메이션 세트", text ) == false )
@@ -155,6 +157,25 @@ namespace sw
         chain._listLoading.emplace_back( assetID.view() );
         return StagedRead::into( *this, [&]( AnimationSet& staged )
         { return staged.parseChained( text, assetID.view(), 0, context, chain ); } );
+    }
+
+    bool AnimationSet::loadFromAsset( const AssetID& assetID )
+    {
+        if ( loadCopyFromAsset( assetID ) == false )
+            return false;
+        // 먼저 모두 걸어 워커들이 나란히 읽게 한다. 아직 아무도 집지 않은 로드는 `wait` 가 이 스레드에서 읽으므로 워커 안에서 기다려도 멈추지 않는다.
+        vector<SharedAssetHandle<AnimationClip>> listLoad;
+        listLoad.reserve( _uniqueEntry.size() );
+        for ( const Entry& entry : _uniqueEntry )
+        {
+            listLoad.push_back( SharedAssetCache<AnimationClip>::request( entry._clipPath ) );
+        }
+        _listHeldClip.reserve( listLoad.size() );
+        for ( const SharedAssetHandle<AnimationClip>& load : listLoad )
+        {
+            _listHeldClip.push_back( load.wait() );
+        }
+        return true;
     }
 
     const AnimationSet* AnimationSet::loadChained( string_view path, uint32 depth, ChainLoad& chain )

@@ -321,8 +321,8 @@ namespace sw
         /**
          * @brief 시작 때 요청한 클립(그래프가 이름 붙인 것과 시작 상태)을 아직 읽는 중이면 true 입니다. 그동안 유닛은 그리지 않고(캐릭터는 애니메이션이 준비된 뒤
          *        나타난다), 다 읽히면 그래프를 짓고 미뤄 둔 시작 재생을 합니다(씬 프레임의 도착 단계, `SkeletalMeshComponent::pollReadyToAppear`).
-         * @details 시작(`onBeginPlay`)만 비동기다 — 스폰이 디스크를 기다리지 않게. 코드가 부르는 세터(`setAnimationSetPath`)와 `play` 의 그래프 밖 클립은
-         *          같은 로드 블록을 그 자리에서 기다린다(동기 API).
+         * @details 시작(`onBeginPlay`)만 비동기다 — 스폰이 디스크를 기다리지 않게. 코드가 부르는 세터(`setAnimationSetPath`)는 그 자리에서 읽는다(동기 API).
+         *          그래프에 없고 이름으로 트는 클립은 셋이 읽힐 때 함께 읽혀 셋이 쥔다(`AnimationSet`) — 트는 프레임에 파일을 읽지 않는다.
          */
         bool isWaitingForAnimationAssets() const { return _clipLoads.isWaiting(); }
 

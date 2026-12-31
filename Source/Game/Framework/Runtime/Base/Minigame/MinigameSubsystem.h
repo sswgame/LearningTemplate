@@ -101,6 +101,11 @@ namespace sw
          * @return 매치형이 아니거나, 매치 번호가 없거나, 이미 매치에 있거나, 다른 진입 · 나가기가 맵을 기다리는 중이거나 들어가지 못하면 알리고 false 입니다.
          */
         [[nodiscard]] bool enterMatch( string_view name, uint64 matchID );
+        /**
+         * @brief `enterMatch` 앞에 미니게임 @p name 전용 데이터(카탈로그)를 비동기로 읽습니다. 다 읽었으면 true 입니다 — 매칭 창구가 매 프레임 묻고 true 인 프레임에 들어간다.
+         * @details `requestEnter` 가 맡긴 진입에 하는 준비와 같다. 결정적 실행은 기다리지 않고 true 다. 못 읽는 이름도 true 다(까닭은 `enterMatch` 가 알린다).
+         */
+        [[nodiscard]] bool prepareMatch( string_view name );
         /** @brief 이름 @p name 이 매치형 미니게임이면 true 입니다(정의를 읽는다 — 못 읽으면 알리고 false). */
         [[nodiscard]] bool isMatchMinigame( string_view name ) const;
         /**

@@ -16,7 +16,6 @@
 #include "Engine/Base/DevCallTable.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
-#include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Visual/Component/MeshSectionComponent.h"
 #include "Engine/Rendering/Visual/MeshLODSettings.h"
@@ -291,24 +290,9 @@ namespace sw
         resolveMirrorTable();
     }
 
-    string SkeletalMeshComponent::findSidePath( string ( *pfnMakePath )( string_view ) ) const
-    {
-        // 곁 파일은 선택이다. 변형은 곁에 없으면 부모의 것을 쓴다(본 이름으로 찾으므로 그대로 맞는다).
-        string path = pfnMakePath( _skeletonPath.path() );
-        for ( const string& basePath : _skeleton->getBasePaths() )
-        {
-            if ( path.empty() == false && AssetIO::hasAsset( AssetID{ path } ) )
-                break;
-            path = pfnMakePath( basePath );
-        }
-        if ( path.empty() || AssetIO::hasAsset( AssetID{ path } ) == false )
-            return string{};
-        return path;
-    }
-
     void SkeletalMeshComponent::resolveBoneLOD()
     {
-        const string path = findSidePath( &SkeletonBoneLOD::makePathForSkeleton );
+        const string path = _skeleton->findSidePath( _skeletonPath.path(), &SkeletonBoneLOD::makePathForSkeleton );
         if ( path.empty() )
         {
             _boneLODMasks.setTable( nullptr ); // 없으면 조용히 본 LOD 없이 간다
@@ -324,7 +308,7 @@ namespace sw
 
     void SkeletalMeshComponent::resolveMirrorTable()
     {
-        const string                          path  = findSidePath( &SkeletonMirrorTable::makePathForSkeleton );
+        const string                          path  = _skeleton->findSidePath( _skeletonPath.path(), &SkeletonMirrorTable::makePathForSkeleton );
         shared_ptr<const SkeletonMirrorTable> table = path.empty() ? nullptr : SharedAssetCache<SkeletonMirrorTable>::load( path ).snapshot(); // 못 읽으면 읽는 쪽이 오류를 남겼다
         if ( table.get() != _mirrorBoneMap.findTable() )
             _mirrorBoneMap.setTable( std::move( table ) );

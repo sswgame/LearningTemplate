@@ -86,6 +86,17 @@ namespace sw
     {
     }
 
+    void InteractionCatalog::collectReferencedAssetPaths( vector<string>& inoutListPath ) const
+    {
+        for ( const InteractionDef& def : _interactionCatalog.getAll() )
+        {
+            for ( const InteractionStepDef& step : def._listStep )
+            {
+                inoutListPath.insert( inoutListPath.end(), step._listPairedAnimationPath.begin(), step._listPairedAnimationPath.end() );
+            }
+        }
+    }
+
     bool InteractionCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<InteractionCatalog>;

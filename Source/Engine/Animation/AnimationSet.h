@@ -14,11 +14,12 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/set.h"
 #include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Serialization/ReadLimits.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
 namespace sw
@@ -27,11 +28,14 @@ namespace sw
 
     class AnimationClip;
     class AnimationSet;
+    class AssetID;
     class RetargetProfile;
 
     /**
      * @class AnimationSet
      * @brief 이름 → 클립 경로 표입니다. 읽을 때 `_base` · `set` 을 모두 펼쳐 표 하나로 둡니다.
+     * @details 공유 캐시로 받은 셋은 줄마다 클립도 쥔다(언리얼 몽타주 · AnimSet 의 하드 참조). 셋이 준비됐으면 클립도 캐시에 있으므로, 이름으로 트는 쪽(페어드 · 래그돌 · 레이어 · 시퀀서)이
+     *          플레이 중에 파일을 읽지 않는다.
      */
     class SW_API AnimationSet
     {
@@ -78,17 +82,17 @@ namespace sw
         /** @brief XML 을 읽고 `_base` · `set` 을 펼칩니다. 틀리면 오류를 남기고 false 이며 내용은 부르기 전 그대로입니다(`StagedRead::into`). */
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
         /**
-         * @brief 파일을 지금 읽어 이 객체를 채웁니다(공유 캐시를 거치지 않는 사본). 쿠킹 작업 전용이다.
+         * @brief 파일을 지금 읽어 이 객체를 채웁니다(공유 캐시를 거치지 않는 사본). 쿠킹 작업 · 가져오기 전용이고 클립은 읽지 않는다.
          * @details 쿠킹 작업(`CookJob`)은 범위 안의 에셋 읽기를 입력으로 기록하므로 캐시가 쥔 한 벌을 쓰면 입력이 빠진다 — 그래서 사본을 읽는 이름을 따로 둔다.
          *          런타임 · 에디터의 쓰는 쪽은 `SharedAssetCache<AnimationSet>::load` 로 한 벌을 쥔다.
          */
-        [[nodiscard]] bool loadCopyFromAsset( const AssetID& assetID ) { return loadFromAsset( assetID ); }
+        [[nodiscard]] bool loadCopyFromAsset( const AssetID& assetID );
 
     private:
         /** @brief 한 번 읽는 동안 `set` 으로 연 셋들입니다. 같은 파일을 줄마다 다시 읽지 않고, 읽는 중인 파일을 다시 열면 순환으로 멈춘다. */
         struct ChainLoad;
 
-        /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<AnimationSet>::load` 로 한 벌을 쥔다. */
+        /** @brief 에셋 경로의 파일과 그 줄들의 클립을 읽습니다(워커). 못 읽은 클립은 클립 로더가 오류를 남기고 셋은 남는다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<AnimationSet>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief @p depth 번째 사슬 칸을 읽어 쌓습니다. 틀린 줄에서 멈추면 앞 줄이 남으므로 새 셋에만 부릅니다. */
         [[nodiscard]] bool parseChained( string_view xml, string_view sourceLabel, uint32 depth, const AssetComposer& context, ChainLoad& chain );
@@ -99,6 +103,11 @@ namespace sw
 
     private:
         set<Entry, Ascending<&Entry::_name>> _uniqueEntry; ///< 이름 글(`string_view`)로도 찾아 찾을 때 줄을 만들지 않는다
+        /**
+         * @brief 줄들의 클립입니다(이름순, `loadFromAsset` 만 채운다). 캐시의 표가 약한 참조라 쥐고만 있고 읽지 않는다.
+         * @details 쓰는 쪽은 `SharedAssetCache<AnimationClip>` 에서 경로로 받는다 — 클립이 다시 읽혀도 여기의 옛 판이 아니라 새 판을 받는다.
+         */
+        vector<shared_ptr<const AnimationClip>> _listHeldClip;
     };
 
     /** @brief 애니메이션 셋을 경로로 나눠 줍니다("AnimationSet"). 같은 셋을 쓰는 캐릭터 백 명이 XML 을 백 번 읽지 않습니다. */

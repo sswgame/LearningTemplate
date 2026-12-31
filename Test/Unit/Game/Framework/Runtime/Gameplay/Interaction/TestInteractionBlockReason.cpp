@@ -71,6 +71,22 @@ SW_TEST_CASE( InteractionBlockReasonTest, EffectPropertiesReadFromData )
     SW_EXPECT_TRUE( pKeep->_bEndStartEffect == SW_FALSE );
 }
 
+/** @brief [InteractionBlockReasonTest] 단계가 시작할 페어드 애니메이션은 미리 읽기 목록에 든다 — 빼면 상호작용하는 순간 게임 스레드가 정의를 읽는다 */
+SW_TEST_CASE( InteractionBlockReasonTest, PairedAnimationsAreCollectedForPreload )
+{
+    InteractionCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<Interactions>
+  <Interaction id="takedown" pairedAnimation="a/front.pairedanim.xml;a/back.pairedanim.xml" interactorRole="Attacker" interactableRole="Victim"/>
+  <Interaction id="open"/>
+</Interactions>)",
+                                                   "InteractionBlockReasonTest" ) );
+    vector<string> listPath;
+    catalog.collectReferencedAssetPaths( listPath );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listPath.size() );
+    SW_EXPECT_EQUAL( string( "a/front.pairedanim.xml" ), listPath[0] );
+    SW_EXPECT_EQUAL( string( "a/back.pairedanim.xml" ), listPath[1] );
+}
+
 /** @brief [InteractionBlockReasonTest] 내려가 있던 시간은 따라잡기 인터페이스로 쿨다운에서 흘러간다 — 인터페이스를 내보내지 않으면 첫 단언이 진다 */
 SW_TEST_CASE( InteractionBlockReasonTest, CatchUpDrainsTheCooldown )
 {

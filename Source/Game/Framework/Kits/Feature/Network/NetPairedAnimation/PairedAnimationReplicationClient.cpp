@@ -32,7 +32,8 @@ namespace sw
     } // namespace
 
     PairedAnimationReplicationClient::PairedAnimationReplicationClient()
-        : _stats{}
+        : _defLoad{}
+        , _stats{}
         , _pManager{ nullptr }
     {
     }
@@ -41,6 +42,7 @@ namespace sw
     {
         _pManager = pManager;
         _stats    = PairedAnimationReplicationStats{};
+        _defLoad.reset();
         if ( pManager != nullptr )
             pManager->getSubsystem<NetObjectTableSubsystem>().captureGameObjects( key );
     }
@@ -53,9 +55,19 @@ namespace sw
             ++_stats._rejectedCount;
             return PairedAnimationStartResult::ParticipantMissing;
         }
-        const shared_ptr<const PairedAnimationDef> def = SharedAssetCache<PairedAnimationDef>::load( state._assetPath ).snapshot();
+        // 경로는 서버가 정한다 — 이 씬의 미리 읽기에 없을 수 있어 게임 스레드에서 읽지 않고 워커에 맡긴다. 읽는 동안 메시지는 라우터가 보류한다.
+        if ( _defLoad.isLoading() )
+            return PairedAnimationStartResult::ParticipantNotReady;
+        // 준비된 핸들은 새로 묻는다(다시 읽힌 에셋이면 새 판을 받는다). 진 핸들은 다시 요청하지 않고 거절한다 — 아니면 보류된 메시지가 매번 다시 읽는다.
+        const bool bReadFailed = _defLoad.hasFailed() && _defLoad.getPath() == state._assetPath;
+        if ( bReadFailed == false )
+            _defLoad = SharedAssetCache<PairedAnimationDef>::request( state._assetPath );
+        if ( _defLoad.isLoading() )
+            return PairedAnimationStartResult::ParticipantNotReady;
+        const shared_ptr<const PairedAnimationDef> def = _defLoad.get();
         if ( def == nullptr )
         {
+            _defLoad.reset(); // 다음 메시지는 다시 읽어 본다
             SW_LOG_ERROR_ID( "PairedAnimationReplication.ReplicatedPairedAnimationSession3", "Replicated paired animation session %# rejected: asset '%#' could not be loaded", state._snapshot._sessionID, state._assetPath.c_str() );
             ++_stats._rejectedCount;
             return PairedAnimationStartResult::AssetNotLoaded;

@@ -176,6 +176,8 @@ namespace sw
 
         const InteractionDef* findInteraction( const hashed_string& id ) const { return _interactionCatalog.find( id ); }
         const SmartObjectDef* findSmartObject( const hashed_string& id ) const { return _smartObjectCatalog.find( id ); }
+        /** @brief 단계가 시작할 페어드 애니메이션 정의의 경로를 덧붙입니다(미리 읽기 — `SharedAssetLoadOperation::collectReferencedAssetPaths`). 빼면 상호작용하는 순간 게임 스레드가 읽는다. */
+        void collectReferencedAssetPaths( vector<string>& inoutListPath ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "Interactions"; ///< 루트 원소(`XMLCatalog`)
