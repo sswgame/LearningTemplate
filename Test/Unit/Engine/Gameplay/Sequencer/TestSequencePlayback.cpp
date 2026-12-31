@@ -420,7 +420,7 @@ SW_TEST_CASE( SequencePlaybackTest, AnimatorOverrideIsOwnedBySpan )
 SW_TEST_CASE( SequencePlaybackTest, OverlappingAnimatorOverridesBlendByWeightRatio )
 {
     const shared_ptr<Skeleton>   skeleton = make_shared<Skeleton>( test::PlayableTestUtil::makeChainSkeleton( 2u ) );
-    const IAnimationCodec* const pCodec   = AnimationCodecRegistry::findCodecByName( "raw" );
+    const IAnimationCodec* const pCodec   = IAnimationCodec::getEntries().findByName( "raw" );
     SW_REQUIRE_NOT_NULL( pCodec );
     AnimationClip arrClip[2]{};
     const float32 arrBoneX[2] = { 2.0f, 4.0f }; // 기준 포즈의 본 1 은 X 0 이다

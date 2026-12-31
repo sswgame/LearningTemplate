@@ -229,7 +229,7 @@ SW_TEST_CASE( AnimationClipBytesTest, CodecTrackCountMustMatchTrackNames )
 SW_TEST_CASE( AnimationClipBytesTest, CorruptedACLBlobIsRefused )
 {
     SW_EXPECT_LOG( "AnimationClip.AnimationClipMalformed" );
-    const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodecByName( "acl" );
+    const IAnimationCodec* pCodec = IAnimationCodec::getEntries().findByName( "acl" );
     SW_REQUIRE_TRUE( pCodec != nullptr );
     AnimationClip source;
     SW_REQUIRE_TRUE( source.compressFrom( test::PlayableTestUtil::makeChainRawClip( test::PlayableTestUtil::makeChainSkeleton( 2u ), 31u, 30.0f, 0.5f ), *pCodec, AnimationCodecSettings{}, nullptr ) );

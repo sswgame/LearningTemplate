@@ -63,7 +63,7 @@ SW_TEST_CASE( GimmickFrameRateTest, NoiseIntervalIsTheSameAtEveryFrameRate )
         manager.beginPlay();
 
         runFixedSteps( manager, frameRate, 190 ); // 위상 · float 누적으로 189~191 걸음이어도 30 걸음마다 여섯 번이다
-        SW_EXPECT_EQUAL( 6, pEmitter->getEmitCount() );
+        SW_EXPECT_EQUAL( 6, test::ReflectedFieldRead::read<int32>( *pEmitter, "_emitCount" ) );
     }
 }
 

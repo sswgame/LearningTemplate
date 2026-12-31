@@ -647,37 +647,6 @@ SW_TEST_CASE( AnimationPoseNodeTest, SkeletalMeshGivesTheMirrorBoneMap )
 }
 
 /**
- * @brief [AnimationPoseNodeTest] 등록된 종류마다 새 노드 정의(에디터의 "노드 더하기")는 그 종류의 계약을 지키고 같은 글로 다시 읽힌다 — 저장 · 되돌리기 글이 읽히지 않는 노드를 만들지 않는다
- */
-SW_TEST_CASE( AnimationPoseNodeTest, DefaultDefsSatisfyTheirContract )
-{
-    vector<string> listTypeName;
-    AnimationPoseNodeRegistry::collectNames( listTypeName );
-    for ( const string& typeName : listTypeName )
-    {
-        const AnimationPoseNodeType* const pType = AnimationPoseNodeRegistry::find( typeName );
-        SW_REQUIRE_NOT_NULL( pType );
-        const AnimationGraphPoseNodeDef def = pType->makeDefaultNodeDef();
-        SW_EXPECT_TRUE( def._type == hashed_string( typeName ) );
-        SW_EXPECT_TRUE( pType->isSatisfiedBy( def, typeName ) );
-
-        AnimationGraphAsset graph;
-        AnimationGraphNode& node = graph._listNode.emplace_back();
-        node._name               = typeName;
-        node._id                 = 1;
-        node._poseNode           = def;
-        graph._entryNode         = node._name;
-        graph.declareParameter( def._weightParameter, AnimationParameterType::Float );
-        for ( const AnimationMontageSection& section : def._listSection )
-        {
-            graph.declareParameter( section._branchParameter, AnimationParameterType::Bool );
-        }
-        AnimationGraphAsset reread;
-        SW_EXPECT_TRUE( reread.loadFromDetachedText( graph.toXML() ) );
-    }
-}
-
-/**
  * @brief [AnimationPoseNodeTest] 포즈 노드도 루트 모션 · 커브를 낸다 — 몽타주는 섹션 링크로 끊긴 클립 구간을 잇고, 섞기는 포즈와 같은 가중치 · 위상, 비추기는 축 성분을 뒤집는다
  * @details 예전에는 포즈 노드가 루트 모션 · 커브를 내지 않아 몽타주로 도는 공격의 전진 · 발 커브가 사라졌다. 변이: 몽타주가 걸음 구간을 섹션으로 끊지 않고 플레이어 시각 그대로 물으면 첫 단언이 진다.
  */

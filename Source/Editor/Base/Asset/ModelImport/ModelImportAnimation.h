@@ -90,6 +90,14 @@ namespace sw::editor
         [[nodiscard]] static bool readMorphWeightCurves( const cgltf_animation& animation, float32 sampleRate, vector<AnimationClipCurve>& outListCurve, float32& outDuration );
 
         /**
+         * @brief 이웃 키의 선형 보간으로 @p tolerance 안에 되살아나는 키를 곡선에서 뺍니다(처음과 끝 키는 남습니다). 뺀 키 수를 반환합니다.
+         * @details 처음과 끝 키에서 시작해 구간마다 보간에서 가장 먼 키를 남기며 가른다(Ramer-Douglas-Peucker, 거리는 값 차이). `AnimationClipCurve::evaluate` 가 키 사이를 선형으로 잇기 때문에
+         *          줄인 곡선과 원래 곡선의 차이는 어느 시각에서도 @p tolerance 이하다. 시각이 같은 키(계단)는 값 차이가 @p tolerance 보다 크면 남는다. 임포트가 구운 곡선(모프 가중치)을 줄일 때 쓴다 —
+         *          본 트랙은 코덱(ACL)이 줄이고 실수 곡선은 코덱 밖이라 이 함수가 맡는다(Riot 의 오차 기준 키 줄이기, ozz TrackOptimizer, 언리얼 곡선 압축의 MaxCurveError 자리).
+         */
+        static uint32 reduceCurveKeys( AnimationClipCurve& curve, float32 tolerance );
+
+        /**
          * @brief 부가 데이터(`<y>.clips.json`)를 읽습니다. 파일이 없으면 빈 맵으로 true 를 반환하고, 모르는 키나 잘못된 값이 있으면 false 를 반환합니다.
          * @details 형식은 `{ "clips": { "<클립>": { "loopMode": "Loop", "notifies": [ { "name", "time", "duration" } ], "curves": { "<곡선>": { "keys": [ { "time", "value" } ] } } } } }` 이다(시각은 초).
          *          형식이 틀린 칸과 순증가하지 않는 곡선 시각도 오류다. 조용히 버리면 적은 알림 · 곡선이 말없이 빠진다.

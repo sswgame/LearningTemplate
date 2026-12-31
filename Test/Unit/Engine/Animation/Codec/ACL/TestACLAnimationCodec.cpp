@@ -56,7 +56,7 @@ namespace
  */
 SW_TEST_CASE( ACLAnimationCodecTest, KeyFrameStripThresholdTradesErrorForBytes )
 {
-    const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodecByName( "acl" );
+    const IAnimationCodec* pCodec = IAnimationCodec::getEntries().findByName( "acl" );
     SW_REQUIRE_TRUE( pCodec != nullptr );
     const Skeleton         skeleton = test::PlayableTestUtil::makeChainSkeleton( kBoneCount );
     const AnimationRawClip rawClip  = makeJitterRawClip( skeleton );
@@ -64,7 +64,7 @@ SW_TEST_CASE( ACLAnimationCodecTest, KeyFrameStripThresholdTradesErrorForBytes )
     const AnimationCodecSettings exact{};
     vector<uint8>                exactBytes;
     AnimationCodecStats          exactStats{};
-    SW_REQUIRE_TRUE( AnimationCodecRegistry::compressAndMeasure( *pCodec, rawClip, exact, exactBytes, exactStats ) );
+    SW_REQUIRE_TRUE( pCodec->compressAndMeasure( rawClip, exact, exactBytes, exactStats ) );
     SW_EXPECT_TRUE( 0 < exactStats._compressedByteCount && exactStats._compressedByteCount < exactStats._rawByteCount );
     // 표본 사이 가운데에서도 잰다 — 두 표본의 오차가 섞이므로 정밀도의 세 배까지 받는다.
     SW_EXPECT_TRUE( exactStats._maxError <= exact._precision * 3.0f );
@@ -73,7 +73,7 @@ SW_TEST_CASE( ACLAnimationCodecTest, KeyFrameStripThresholdTradesErrorForBytes )
     lossy._keyFrameStripThreshold = 0.02f; // 지터 오차(약 2.8 mm)보다 크다
     vector<uint8>       lossyBytes;
     AnimationCodecStats lossyStats{};
-    SW_REQUIRE_TRUE( AnimationCodecRegistry::compressAndMeasure( *pCodec, rawClip, lossy, lossyBytes, lossyStats ) );
+    SW_REQUIRE_TRUE( pCodec->compressAndMeasure( rawClip, lossy, lossyBytes, lossyStats ) );
     SW_EXPECT_TRUE( lossyStats._compressedByteCount < exactStats._compressedByteCount );
     SW_EXPECT_TRUE( lossyStats._maxError > exactStats._maxError );
     // 오차 측정이 뺀 키프레임이 있는 블롭을 런타임과 같은 길(`IAnimationCodec::decompressPose`)로 풀었다 — 못 풀면 오차가 `kMaxFloat` 라 여기서 진다.

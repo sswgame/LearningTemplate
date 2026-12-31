@@ -35,6 +35,8 @@ namespace sw
         constexpr PrivateField<&FarmLifeGameModeComponent::_listSpot> kFarmLifeField<struct Spot>{};
         template <>
         constexpr PrivateField<&GameModeComponent::_playerState> kFarmLifeField<struct PlayerState>{};
+        template <>
+        constexpr PrivateField<&FarmGameModeComponent::_playerPosition> kFarmLifeField<struct FarmerPosition>{};
     } // namespace
 
     /**
@@ -130,7 +132,7 @@ namespace sw
                 const bool                                 bWanted = pSpot != nullptr && pSpot->getSpotID() == spotID;
                 if ( bWanted && pFarm->tryGetObjectPosition( handle, position ) )
                 {
-                    pFarm->setFarmerPosition( float3{ position._value._x, 0.0f, position._value._z } );
+                    kFarmLifeField<FarmerPosition>.edit( *pFarm ) = float3{ position._value._x, 0.0f, position._value._z };
                     return true;
                 }
             }

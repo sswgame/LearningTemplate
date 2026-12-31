@@ -86,16 +86,6 @@ namespace sw
         return nullptr;
     }
 
-    uint32 UIScreenStack::getMenuStackDepth() const
-    {
-        uint32 count = 0;
-        for ( const unique_ptr<UIScreen>& screen : _listScreen )
-        {
-            count += screen->isClosing() == false && screen->canTakeFocus() ? 1u : 0u;
-        }
-        return count;
-    }
-
     bool UIScreenStack::isLoadingScreenShown() const
     {
         return ContainerUtil::containsIf( _listScreen, []( const unique_ptr<UIScreen>& screen )

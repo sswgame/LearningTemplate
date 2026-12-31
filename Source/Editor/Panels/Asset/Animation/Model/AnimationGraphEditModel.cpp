@@ -8,6 +8,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/fixed_string.h"
 
 #include "Editor/Base/Commands/Asset/EditorToolAssetCommands.h"
 #include "Editor/Base/EditorNaming.h"
@@ -23,6 +24,53 @@ namespace sw::editor
     {
         constexpr float2 kNewNodeOrigin{ 40.0f, 40.0f }; ///< 자리를 정하지 않은 새 노드는 여기서부터 계단처럼 벌려 놓는다
         constexpr float2 kNewNodeStep{ 40.0f, 30.0f };
+
+        struct AnimationGraphEditModelInternal
+        {
+            static AnimationParameterEntry* findEntry( AnimationGraphAsset& inoutGraph, const hashed_string& name )
+            {
+                return VectorUtil::findBy<&AnimationParameterEntry::_name>( inoutGraph._listParameter, name );
+            }
+
+            /** @brief "New<종류>" 에서 시작해 선언에 없을 때까지 번호를 붙인 이름입니다. */
+            static hashed_string makeUniqueName( const AnimationGraphAsset& graph, AnimationParameterType type )
+            {
+                StringBuilder<constant::buffer::kMax64> base;
+                base.appendFormat( "New%#", EnumNameCache::getEnumName( type ) );
+                return EditorNaming::makeUniqueInterned( base.view(), "", [&graph]( const hashed_string& candidate )
+                { return graph.findParameter( candidate ) != nullptr; } );
+            }
+
+            /** @brief 파라미터 @p name 이 선언에 없으면 @p type 로 더합니다(기본값 0). 비었거나 이미 있으면 그대로입니다. */
+            static void declareParameter( AnimationGraphAsset& inoutGraph, const hashed_string& name, AnimationParameterType type )
+            {
+                if ( name.empty() || inoutGraph.findParameter( name ) != nullptr )
+                    return;
+                AnimationParameterEntry entry{};
+                entry._name = name;
+                entry._type = type;
+                inoutGraph._listParameter.push_back( entry );
+            }
+
+            /**
+             * @brief 종류 @p type 의 새 노드 정의를 만듭니다. 입력은 `Input1` … 의 자리 이름(클립 이름으로 바꿔 쓴다), 나머지 칸은 종류의 `_fillDefault` 가 채운다.
+             * @details 만든 정의는 종류의 계약(`AnimationPoseNodeType::isSatisfiedBy`)을 지킨다.
+             */
+            static AnimationGraphPoseNodeDef makeDefaultNodeDef( const AnimationPoseNodeType& type )
+            {
+                AnimationGraphPoseNodeDef def;
+                def._type = hashed_string( type._name );
+                for ( uint32 inputIndex = 0; inputIndex < type._inputCount; ++inputIndex )
+                {
+                    fixed_string<constant::buffer::kMax32> inputName;
+                    formatstring( inputName, "Input%#", inputIndex + 1u );
+                    def._listInput.push_back( hashed_string( inputName.view() ) );
+                }
+                if ( type._fillDefault != nullptr )
+                    type._fillDefault( def );
+                return def;
+            }
+        };
     } // namespace
 
     expected<ReadResult, string> AnimationGraphEditModel::readDocument( const string_view path, AnimationGraphAsset& outStaged, string& /*outStatus*/ ) const
@@ -57,7 +105,7 @@ namespace sw::editor
         fitEntryNode( inoutGraph );
         // 복사 조각과 다른 그래프에서 붙인 노드는 쓰는 파라미터가 선언에 없다 — 두면 그 글을 다시 읽지 못한다. 이미 있는 선언은 그대로다.
         inoutGraph.forEachParameterUse( [&inoutGraph]( const hashed_string& name, AnimationParameterType type, AnimationParameterType /*otherType*/, const utf8* /*pUse*/, string_view /*ownerName*/, uint32 /*ownerID*/ )
-        { inoutGraph.declareParameter( name, type ); } );
+        { AnimationGraphEditModelInternal::declareParameter( inoutGraph, name, type ); } );
     }
 
     void AnimationGraphEditModel::setLinkEnds( AnimationStateTransition& inoutLink, const LinkEnds& ends ) const
@@ -129,12 +177,12 @@ namespace sw::editor
                 return false;
             }
             node._name     = typeName.c_str();
-            node._poseNode = pType->makeDefaultNodeDef();
+            node._poseNode = AnimationGraphEditModelInternal::makeDefaultNodeDef( *pType );
             // 종류의 첫 값이 쓰는 파라미터를 선언에 더한다 — 저장 · 되돌리기 글이 로드의 선언 대조를 지난다.
-            _graph.declareParameter( node._poseNode._weightParameter, AnimationParameterType::Float );
+            AnimationGraphEditModelInternal::declareParameter( _graph, node._poseNode._weightParameter, AnimationParameterType::Float );
             for ( const AnimationMontageSection& section : node._poseNode._listSection )
             {
-                _graph.declareParameter( section._branchParameter, AnimationParameterType::Bool );
+                AnimationGraphEditModelInternal::declareParameter( _graph, section._branchParameter, AnimationParameterType::Bool );
             }
         }
         node._position = canvasPosition.has_value() ? *canvasPosition : kNewNodeOrigin + kNewNodeStep * static_cast<float32>( getNodeCount() );
@@ -225,26 +273,6 @@ namespace sw::editor
         recorder.notifyEdited( "Edit Animation Transition" );
     }
 
-    namespace
-    {
-        struct AnimationGraphEditModelInternal
-        {
-            static AnimationParameterEntry* findEntry( AnimationGraphAsset& inoutGraph, const hashed_string& name )
-            {
-                return VectorUtil::findBy<&AnimationParameterEntry::_name>( inoutGraph._listParameter, name );
-            }
-
-            /** @brief "New<종류>" 에서 시작해 선언에 없을 때까지 번호를 붙인 이름입니다. */
-            static hashed_string makeUniqueName( const AnimationGraphAsset& graph, AnimationParameterType type )
-            {
-                StringBuilder<constant::buffer::kMax64> base;
-                base.appendFormat( "New%#", EnumNameCache::getEnumName( type ) );
-                return EditorNaming::makeUniqueInterned( base.view(), "", [&graph]( const hashed_string& candidate )
-                { return graph.findParameter( candidate ) != nullptr; } );
-            }
-        };
-    } // namespace
-
     hashed_string AnimationGraphEditModel::makeNewSectionName( const vector<AnimationMontageSection>& listSection )
     {
         return EditorNaming::makeNumberedInterned( "Section", "", listSection.size() + 1u, [&listSection]( const hashed_string& candidate )
@@ -253,7 +281,7 @@ namespace sw::editor
 
     void AnimationGraphEditModel::addParameter( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const AnimationParameterType type )
     {
-        inoutGraph.declareParameter( AnimationGraphEditModelInternal::makeUniqueName( inoutGraph, type ), type );
+        AnimationGraphEditModelInternal::declareParameter( inoutGraph, AnimationGraphEditModelInternal::makeUniqueName( inoutGraph, type ), type );
         recorder.notifyEdited( "Add Animation Parameter" );
     }
 
@@ -366,6 +394,6 @@ namespace sw::editor
             }
         }
         inoutName = AnimationGraphEditModelInternal::makeUniqueName( inoutGraph, type );
-        inoutGraph.declareParameter( inoutName, type );
+        AnimationGraphEditModelInternal::declareParameter( inoutGraph, inoutName, type );
     }
 } // namespace sw::editor

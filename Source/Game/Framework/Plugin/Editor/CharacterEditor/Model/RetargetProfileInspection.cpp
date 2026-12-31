@@ -22,6 +22,8 @@ namespace sw::editor
         constexpr UnboundPrivateField kRetargetInspectionField{};
         template <>
         constexpr PrivateField<&PoseRetargeter::_heightRatio> kRetargetInspectionField<struct HeightRatio>{};
+        template <>
+        constexpr PrivateField<&PoseRetargeter::_listPair> kRetargetInspectionField<struct ListPair>{}; ///< 짝지은 대상 본(겹침 제외) — 나머지 대상 본은 레퍼런스 그대로다
 
         struct RetargetProfileInspectionInternal
         {
@@ -184,7 +186,7 @@ namespace sw::editor
         if ( retargeter.initialize( profile, *pSourceSkeleton, *pTargetSkeleton, nullptr ) == false )
             return unexpected( Error{ Error::Type::InvalidArgument, "The profile does not bind to the two skeletons - see the log" } );
         outInspection._heightRatio           = kRetargetInspectionField<HeightRatio>.read( retargeter );
-        outInspection._mappedTargetBoneCount = retargeter.getMappedBoneCount();
+        outInspection._mappedTargetBoneCount = static_cast<uint32>( kRetargetInspectionField<ListPair>.read( retargeter ).size() );
         outInspection._targetBoneCount       = pTargetSkeleton->getBoneCount();
         for ( const RetargetChain& chain : profile.getChains() )
         {

@@ -103,6 +103,13 @@ namespace sw::editor
         {
             static constexpr float32 kHermiteSquareWeight = 3.0f; ///< 에르미트 기저 2t³ − 3t² + 1 과 −2t³ + 3t² 의 t² 계수
 
+            /** @brief 곡선 키 줄이기가 보는 구간입니다(양 끝 키 번호, 양 끝은 남는 키다). */
+            struct KeySpan
+            {
+                size_t _first{ 0 };
+                size_t _last{ 0 };
+            };
+
             /** @brief 입력 접근자 @p pInput 을 키 시각으로 읽고 `isValidNextKeyTime` 으로 순서를 봅니다. 관절 채널과 모프 가중치 채널이 함께 쓴다. */
             [[nodiscard]] static bool readKeyTimes( const cgltf_accessor* pInput, vector<float32>& outListTime )
             {
@@ -409,6 +416,64 @@ namespace sw::editor
             }
         }
         return true;
+    }
+
+    uint32 ModelImportAnimation::reduceCurveKeys( AnimationClipCurve& curve, float32 tolerance )
+    {
+        using Key     = AnimationClipCurve::Key;
+        using KeySpan = ModelImportAnimationInternal::KeySpan;
+
+        vector<Key>& listKey  = curve._listKey;
+        const size_t keyCount = listKey.size();
+        if ( keyCount < 3 )
+            return 0;
+        vector<uint8> listKept( keyCount, SW_FALSE );
+        listKept.front() = SW_TRUE;
+        listKept.back()  = SW_TRUE;
+        vector<KeySpan> listSpan;
+        listSpan.push_back( KeySpan{ 0, keyCount - 1 } );
+        while ( listSpan.empty() == false )
+        {
+            const KeySpan span = listSpan.back();
+            listSpan.pop_back();
+            const Key&    first    = listKey[span._first];
+            const Key&    last     = listKey[span._last];
+            const float32 duration = last._time - first._time;
+            size_t        farthest = span._first;
+            float32       maxError = tolerance;
+            for ( size_t keyIndex = span._first + 1; keyIndex < span._last; ++keyIndex )
+            {
+                // 길이가 0 인 구간(시각이 같은 키들)은 보간할 수 없다 — 안쪽 키를 모두 남긴다.
+                if ( duration <= 0.0f )
+                {
+                    listKept[keyIndex] = SW_TRUE;
+                    continue;
+                }
+                const Key&    key   = listKey[keyIndex];
+                const float32 error = MathUtil::abs( key._value - MathUtil::lerp( first._value, last._value, ( key._time - first._time ) / duration ) );
+                if ( error > maxError )
+                {
+                    maxError = error;
+                    farthest = keyIndex;
+                }
+            }
+            if ( farthest == span._first )
+                continue; // 안쪽 키가 모두 허용 오차 안이다 — 양 끝만 남는다
+            listKept[farthest] = SW_TRUE;
+            listSpan.push_back( KeySpan{ span._first, farthest } );
+            listSpan.push_back( KeySpan{ farthest, span._last } );
+        }
+
+        size_t keptCount = 0;
+        for ( size_t keyIndex = 0; keyIndex < keyCount; ++keyIndex )
+        {
+            if ( listKept[keyIndex] == SW_FALSE )
+                continue;
+            listKey[keptCount] = listKey[keyIndex];
+            ++keptCount;
+        }
+        listKey.resize( keptCount );
+        return static_cast<uint32>( keyCount - keptCount );
     }
 
     bool ModelImportAnimation::readClipData( const AbsolutePath& sourcePath, unordered_map<string, ClipTrackContent>& outMapExtra )

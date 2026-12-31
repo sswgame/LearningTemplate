@@ -20,7 +20,7 @@ namespace sw
         template <>
         constexpr PrivateField<&MechArenaGameModeComponent::_listSortie> kMechArenaField<struct Sortie>{};
         template <>
-        constexpr PrivateField<&MechArenaGameModeComponent::_session> kMechArenaField<struct NetSession>{};
+        constexpr PrivateField<&MechArenaGameModeComponent::_session> kMechArenaField<struct Session>{};
     } // namespace
 
     /**
@@ -37,6 +37,13 @@ namespace sw
         {
             return getSimulation().transform( []( const MechArenaSimulation& world )
             { return world.getTeamGauge( kEnemyTeam ); } );
+        }
+        /** @brief 서버가 보낸 마지막 스냅샷의 틱입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
+        FUNCTION( Watch = "MechArenaNet.SnapshotTick", Tooltip = "Tick of the last match snapshot received from the host (no value on the host or in a solo match)" )
+        optional<int32> findNetSnapshotTick() const
+        {
+            const MechArenaSnapshot* const pSnapshot = kMechArenaField<Session>.read( getTarget() ).findRemote();
+            return pSnapshot != nullptr ? optional<int32>{ static_cast<int32>( pSnapshot->_tick ) } : nullopt;
         }
         /** @brief 판이 끝났으면 1 입니다. 판이 열리기 전이면 없음입니다. */
         FUNCTION( Watch = "MechArena.Ended", Tooltip = "1 when the mech arena match is over" )
@@ -79,13 +86,6 @@ namespace sw
         {
             const MechArenaSimulation::Pilot* const pPilot = getSimulation().has_value() ? getSimulation()->findPilot( MechArenaGameModeComponent::kPlayer ) : nullptr;
             return pPilot != nullptr ? optional<int32>( pPilot->_boost.isOverheated() ? 1 : 0 ) : nullopt;
-        }
-        /** @brief 서버가 보낸 마지막 스냅샷의 틱입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
-        FUNCTION( Watch = "MechArenaNet.SnapshotTick", Tooltip = "Tick of the last match snapshot received from the host (no value on the host or in a solo match)" )
-        optional<int32> findNetSnapshotTick() const
-        {
-            const MechArenaSnapshot* const pSnapshot = kMechArenaField<NetSession>.read( getTarget() ).findRemote();
-            return pSnapshot != nullptr ? optional<int32>{ static_cast<int32>( pSnapshot->_tick ) } : nullopt;
         }
 
         // ---- 개발 명령 ----

@@ -190,14 +190,8 @@ namespace sw
         int32                         getGold() const { return _gold; }
         /** @brief 이 상태가 주운 보석 수입니다(누적). 저장하지 않는 값이라 뷰는 늘어난 만큼만 읽는다(흡수 효과). */
         int32 getCollectedGemCount() const { return _collectedGemCount; }
-        /** @brief 금화를 더합니다(시나리오 · 확인용). */
-        void addGold( int32 amount ) { _gold = MathUtil::max( 0, _gold + amount ); }
         /** @brief 레벨 업을 거치지 않고 강화 @p id 를 @p rankCount 번 얻습니다(시나리오 · 확인용). 판 밖이거나 하나라도 얻지 못하면 false 입니다. */
         [[nodiscard]] bool takeUpgrade( const RunUpgradeCatalog& catalog, const SurvivorsRules& rules, const hashed_string& id, int32 rankCount );
-        /** @brief 지금 구간의 시간을 다 채웁니다(시나리오 · 확인용). 다음 걸음이 구간을 끝낸다. `Playing` 이 아니면 false 입니다. */
-        [[nodiscard]] bool skipSegment( const SurvivorsRules& rules );
-        /** @brief 플레이어의 체력을 깎습니다(시나리오 · 확인용). 0 이하면 다음 걸음이 판을 끝낸다. `Playing` 이 아니면 false 입니다. */
-        [[nodiscard]] bool hurtPlayer( float32 damage );
 
         int32 getRerollLeft() const { return _rerollLeft; }
         int32 getBanishLeft() const { return _banishLeft; }

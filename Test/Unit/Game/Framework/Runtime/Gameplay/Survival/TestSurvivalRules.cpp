@@ -782,10 +782,10 @@ SW_TEST_CASE( SurvivalRulesTest, FootstepsAreLoudOnlyWhenFast )
     stride();
     pScene->setLocalPosition( float3{ 0.2f, 0.0f, 0.0f } );
     stride();
-    SW_EXPECT_EQUAL( 0, pNoise->getEmitCount() );
+    SW_EXPECT_EQUAL( 0, test::ReflectedFieldRead::read<int32>( *pNoise, "_emitCount" ) );
     pScene->setLocalPosition( float3{ 3.2f, 0.0f, 0.0f } );
     stride();
-    SW_EXPECT_EQUAL( 1, pNoise->getEmitCount() );
+    SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( *pNoise, "_emitCount" ) );
 }
 
 /** @brief [SurvivalRulesTest] 구급함은 쓴 몸에 행동을 걸고, 수치가 다 떨어진 감염자만 감염체로 일어나 팀을 옮긴다 */

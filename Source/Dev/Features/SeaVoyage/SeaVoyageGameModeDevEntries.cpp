@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
+
 #include "Dev/Tools/Reflection/Interface/DevEntryExtension.h"
 #include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
@@ -19,7 +21,9 @@ namespace sw
         template <>
         constexpr PrivateField<&SeaVoyageGameModeComponent::_simulation> kSeaVoyageField<struct Simulation>{};
         template <>
-        constexpr PrivateField<&SeaVoyageGameModeComponent::_session> kSeaVoyageField<struct NetSession>{};
+        constexpr PrivateField<&SeaVoyageGameModeComponent::_session> kSeaVoyageField<struct Session>{};
+        template <>
+        constexpr PrivateField<&SeaVoyageSimulation::_arrShip> kSeaVoyageField<struct Ships>{};
     } // namespace
 
     /**
@@ -152,11 +156,10 @@ namespace sw
                 return nullopt;
             return optional<int32>{ getTarget().getSimulation().isDiving() ? 1 : 0 };
         }
-        /** @brief 서버가 보낸 마지막 배 상태의 걸음 번호입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
         FUNCTION( Watch = "SeaVoyageNet.SnapshotTick", Tooltip = "Tick of the last ship state received from the host (no value on the host or in a solo match)" )
         optional<int32> findNetSnapshotTick() const
         {
-            const SeaVoyageSnapshot* const pSnapshot = kSeaVoyageField<NetSession>.read( getTarget() ).findRemote();
+            const SeaVoyageSnapshot* const pSnapshot = kSeaVoyageField<Session>.read( getTarget() ).findRemote();
             return pSnapshot != nullptr ? optional<int32>{ static_cast<int32>( pSnapshot->_tick ) } : nullopt;
         }
         [[nodiscard]] FUNCTION( DevCommand = "seavoyage.flood", Tooltip = "Fill every section of the player ship with water (0..1)" )
@@ -164,7 +167,10 @@ namespace sw
         {
             if ( ReflectedMethod<bool()>::call( getTarget(), "isMatchInProgress" ) == false )
                 return false;
-            kSeaVoyageField<Simulation>.edit( getTarget() ).setPlayerFlood( water );
+            for ( float32& section : kSeaVoyageField<Ships>.edit( kSeaVoyageField<Simulation>.edit( getTarget() ) )[SeaVoyageSimulation::kPlayerShip]._arrWater )
+            {
+                section = MathUtil::saturate( water );
+            }
             return true;
         }
     };

@@ -1113,29 +1113,6 @@ namespace sw
             rebuildVision();
     }
 
-    bool LaneBattleMatch::holdBots()
-    {
-        if ( _phase != LanePhase::Battle )
-            return false;
-        for ( LaneChampion& champion : _listChampion )
-        {
-            champion._bBot                                           = false;
-            champion._bMoving                                        = false;
-            champion._recall                                         = 0.0f;
-            _listUnit[static_cast<size_t>( champion._unit )]._target = kNoLaneIndex;
-        }
-        _bWaveHeld = true;
-        return true;
-    }
-
-    bool LaneBattleMatch::spawnWave()
-    {
-        if ( _phase != LanePhase::Battle )
-            return false;
-        _waveTimer = 0.0f;
-        return true;
-    }
-
     bool LaneBattleMatch::placeUnit( int32 unit, const float2& position )
     {
         const float32 mapSize = _phase == LanePhase::Battle ? _pCatalog->getRules()._mapSize : 0.0f;
@@ -1166,15 +1143,6 @@ namespace sw
         if ( amount <= 0.0f || canDamage( _listUnit[static_cast<size_t>( attacker )]._team, target ) == false )
             return false;
         damage( target, amount, attacker );
-        return true;
-    }
-
-    bool LaneBattleMatch::setGold( int32 champion, int32 gold )
-    {
-        const bool bChampion = 0 <= champion && champion < static_cast<int32>( _listChampion.size() );
-        if ( bChampion == false || gold < 0 )
-            return false;
-        _listChampion[static_cast<size_t>( champion )]._gold = static_cast<float32>( gold );
         return true;
     }
 

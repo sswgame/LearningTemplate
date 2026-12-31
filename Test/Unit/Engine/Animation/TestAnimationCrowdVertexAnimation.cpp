@@ -40,7 +40,7 @@ namespace
             , _clip{}
             , _mesh{ Mesh::create( MeshCPUAccess::Keep ) }
         {
-            const IAnimationCodec* pCodec = AnimationCodecRegistry::findCodecByName( "raw" );
+            const IAnimationCodec* pCodec = IAnimationCodec::getEntries().findByName( "raw" );
             SW_REQUIRE_TRUE( pCodec != nullptr );
             shared_ptr<AnimationClip> clip = make_shared<AnimationClip>();
             SW_EXPECT_TRUE( clip->compressFrom( test::PlayableTestUtil::makeChainRawClip( *_skeleton, 31u, 30.0f, 0.5f ), *pCodec, AnimationCodecSettings{}, nullptr ) );

@@ -14,7 +14,7 @@ namespace sw
         template <typename TName>
         constexpr UnboundPrivateField kMotionWarpingEntryField{};
         template <>
-        constexpr PrivateField<&MotionWarpingComponent::_listWindow> kMotionWarpingEntryField<struct WarpWindowList>{};
+        constexpr PrivateField<&MotionWarpingComponent::_listWindow> kMotionWarpingEntryField<struct WarpWindows>{};
     } // namespace
 
     /** @struct MotionWarpingDevEntries @brief 모션 워핑의 감시 값입니다. */
@@ -24,7 +24,7 @@ namespace sw
         REFLECT_BODY();
 
         FUNCTION( Watch = "MotionWarping.OpenWindows", Tooltip = "Warp windows open on the first motion warping component" )
-        uint32 getOpenWindowCount() const { return static_cast<uint32>( kMotionWarpingEntryField<WarpWindowList>.read( getTarget() ).size() ); }
+        uint32 getOpenWindowCount() const { return static_cast<uint32>( kMotionWarpingEntryField<WarpWindows>.read( getTarget() ).size() ); }
     };
 } // namespace sw
 

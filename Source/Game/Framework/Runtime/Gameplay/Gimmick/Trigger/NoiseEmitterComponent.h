@@ -38,9 +38,8 @@ namespace sw
         ~NoiseEmitterComponent() override = default;
 
         /** @brief 같은 오브젝트에 AI 자극 원천이 없으면 오류를 남깁니다. */
-        void  onBeginPlay() override;
-        void  onTick( TickContext& context ) override;
-        int32 getEmitCount() const { return _emitCount; }
+        void onBeginPlay() override;
+        void onTick( TickContext& context ) override;
 
     private:
         /** @brief 0.5 초마다 움직인 거리로 빠르기를 재어 발소리를 냅니다. */

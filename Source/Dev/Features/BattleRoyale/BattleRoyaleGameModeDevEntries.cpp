@@ -33,7 +33,7 @@ namespace sw
         template <>
         constexpr PrivateField<&BattleRoyaleGameModeComponent::_squadSize> kBattleRoyaleField<struct SquadSize>{};
         template <>
-        constexpr PrivateField<&BattleRoyaleGameModeComponent::_session> kBattleRoyaleField<struct NetSession>{};
+        constexpr PrivateField<&BattleRoyaleGameModeComponent::_session> kBattleRoyaleField<struct Session>{};
     } // namespace
 
     /**
@@ -44,6 +44,14 @@ namespace sw
     struct BattleRoyaleGameModeDevEntries final : DevEntryExtension<BattleRoyaleGameModeDevEntries, BattleRoyaleGameModeComponent>
     {
         REFLECT_BODY();
+
+        /** @brief 서버가 보낸 마지막 자기장의 반지름(m)입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
+        FUNCTION( Watch = "BattleRoyaleNet.ZoneRadius", Tooltip = "Radius of the zone last received from the host (m; no value on the host or in a solo match)" )
+        optional<float32> findNetZoneRadius() const
+        {
+            const BattleRoyaleZoneState* const pState = kBattleRoyaleField<Session>.read( getTarget() ).findRemote();
+            return pState != nullptr ? optional<float32>{ pState->_radius } : nullopt;
+        }
 
         // ---- 개발 명령(자동화 시나리오가 상황을 만든다) ----
         [[nodiscard]] FUNCTION( DevCommand = "br.give", Tooltip = "Give an item to the player inventory or weapon" )
@@ -225,13 +233,6 @@ namespace sw
         {
             return getMatch().transform( []( const BattleRoyaleMatch& match )
             { return match.getZone().getNextCenter()._y; } );
-        }
-        /** @brief 서버가 보낸 마지막 자기장의 반지름(m)입니다. 받은 적이 없으면(서버 · 혼자 하는 판 포함) 값이 없습니다. */
-        FUNCTION( Watch = "BattleRoyaleNet.ZoneRadius", Tooltip = "Radius of the zone last received from the host (m; no value on the host or in a solo match)" )
-        optional<float32> findNetZoneRadius() const
-        {
-            const BattleRoyaleZoneState* const pState = kBattleRoyaleField<NetSession>.read( getTarget() ).findRemote();
-            return pState != nullptr ? optional<float32>{ pState->_radius } : nullopt;
         }
 
     private:

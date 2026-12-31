@@ -195,8 +195,9 @@ SW_TEST_CASE( SurfaceFootprintTest, FootstepNotifyCastsFromTheSocketAndPlaysItsR
     SW_EXPECT_EQUAL( 1, soundPlayer.countPosted( "Footstep.Snow" ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, manager.getComponentRegistry().getAll<VFXComponent>().size() );
     SW_EXPECT_EQUAL( 1u, SurfaceFootprintSubsystemTestAccess::getPlacedCount( manager.getSubsystem<SurfaceFootprintSubsystem>() ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pNotify->getActions().size() );
-    const AnimationNotifyComponent::Action& action = pNotify->getActions()[0];
+    const vector<AnimationNotifyComponent::Action>& listAction = ReflectedFieldRead::readReference<vector<AnimationNotifyComponent::Action>>( *pNotify, "_listAction" );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listAction.size() );
+    const AnimationNotifyComponent::Action& action = listAction[0];
     SW_EXPECT_TRUE( action._detail == hashed_string( "Snow" ) );
     SW_EXPECT_NEAR( 2.0f, action._position._x, 0.01f );
     SW_EXPECT_NEAR( 0.0f, action._position._y, 0.01f );

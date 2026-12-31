@@ -5,13 +5,10 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Data/Asset/BakeStepList.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/World/Character/Fit/AppearanceGeometry.h"
 #include "Engine/World/Character/Fit/BodyShapeSet.h"
 #include "Engine/World/Character/Fit/FitSolver.h"
-#include "Engine/World/Character/Fit/SurfaceBVH.h"
-#include "Engine/World/Character/Fit/SurfaceBinding.h"
 
 namespace sw
 {
@@ -477,67 +474,6 @@ namespace sw
         baked->inheritWeldTable( source, listNewIndex );
         baked->setGPUMorphEnabled( source.isGPUMorphEnabled() );
         return baked;
-    }
-
-    uint32 BodySurfaceTransfer::transfer( const BakeStepKey<BodySurfaceTransfer>& /*key*/, const Mesh& body, Mesh& inoutGarment, float32 maxDistance )
-    {
-        const uint32 garmentVertexCount = inoutGarment.getVertexCount();
-        if ( body.hasSkin() == false )
-        {
-            SW_LOG_ERROR_ID( "CharacterMeshUtil.BodySurfaceTransferNeeds", "Body surface transfer needs a skinned body mesh - the garment is left as it is" );
-            return garmentVertexCount;
-        }
-        AppearanceGeometry bodyGeometry;
-        CharacterMeshUtil::makeWeldedGeometry( body, bodyGeometry );
-        SurfaceBVH bodySurface;
-        bodySurface.build( bodyGeometry._listPosition, bodyGeometry._listIndex );
-
-        // 장비는 모서리마다 한 점 — 같은 자리의 모서리는 같은 몸 위치에 묶이므로 이음매가 벌어지지 않는다.
-        AppearanceGeometry garment;
-        garment._listPosition.reserve( garmentVertexCount );
-        for ( const MeshVertex& vertex : inoutGarment.getCPUView().getVertices() )
-        {
-            garment._listPosition.push_back( vertex.getPosition() );
-        }
-        vector<SurfaceBinding> listBinding;
-        SurfaceBinding::bindPoints( bodyGeometry, bodySurface, garment._listPosition, maxDistance, listBinding );
-        SurfaceBinding::transferMorphs( bodyGeometry, listBinding, garment );
-        SurfaceBinding::transferSkinWeights( bodyGeometry, listBinding, garment );
-
-        const uint32 unboundCount = static_cast<uint32>(
-            ContainerUtil::countIf( listBinding, []( const SurfaceBinding& binding )
-        { return binding._bBound == SW_FALSE; } ) );
-        // 묶이지 않은 정점은 장비의 원래 스킨(없으면 첫 본)을 지킨다 — 가중치 0 으로 두면 스키닝이 원점으로 접는다. 그 수는 부르는 쪽이 오류로 알린다.
-        vector<MeshSkinVertex> listSkin = inoutGarment.hasSkin() ? inoutGarment.getSkinVertices() : vector<MeshSkinVertex>( garmentVertexCount );
-        for ( uint32 vertex = 0; vertex < garmentVertexCount && vertex < garment._listSkin.size(); ++vertex )
-        {
-            if ( listBinding[vertex]._bBound == SW_TRUE )
-                listSkin[vertex] = garment._listSkin[vertex];
-        }
-        // 모프 — 장비에만 있는 타깃은 그대로, 몸에서 온 이름은 옮긴 것으로(움직이는 정점만 담는다).
-        vector<MeshMorphTarget> listTarget;
-        for ( const MeshMorphTarget& target : inoutGarment.getMorphTargets() )
-        {
-            if ( garment.findMorph( target._name ) == nullptr )
-                listTarget.push_back( target );
-        }
-        for ( const AppearanceGeometry::MorphTarget& morph : garment._listMorph )
-        {
-            MeshMorphTarget target;
-            target._name = morph._name;
-            for ( uint32 vertex = 0; vertex < garmentVertexCount && vertex < morph._listPositionDelta.size(); ++vertex )
-            {
-                const float3 normalDelta = vertex < morph._listNormalDelta.size() ? morph._listNormalDelta[vertex] : float3{};
-                const bool   bMoves      = morph._listPositionDelta[vertex].getLengthSquared() > 0.0f || normalDelta.getLengthSquared() > 0.0f;
-                if ( bMoves )
-                    target._listDelta.push_back( MeshMorphTarget::Delta{ vertex, morph._listPositionDelta[vertex], normalDelta } );
-            }
-            listTarget.push_back( std::move( target ) );
-        }
-        // 옷의 원래 뼈 번호가 몸 본 수 밖이면 스킨이 거절된다. 그때는 모든 정점을 묶지 못한 것으로 알린다(setSkin 이 까닭을 남겼다).
-        if ( inoutGarment.setSkin( std::move( listSkin ), body.getSkinBinding() ) == false || inoutGarment.setMorphTargets( std::move( listTarget ) ) == false )
-            return garmentVertexCount;
-        return unboundCount;
     }
 
     expected<CharacterMeshUtil::MergeResult> CharacterMeshUtil::mergeMeshes( vector_reference<const MeshMergePart> listPart, const IMeshMerger* pMerger )

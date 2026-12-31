@@ -769,12 +769,6 @@ namespace sw
         return false;
     }
 
-    void BossRaidEncounter::fillSummonGauge()
-    {
-        if ( _pCatalog != nullptr )
-            _summonGauge = _pCatalog->getRules()._summonCapacity;
-    }
-
     int32 BossRaidEncounter::countAliveMembers() const
     {
         int32 count = 0;

@@ -5,6 +5,7 @@
 #include "Editor/Panels/Asset/Animation/Model/AnimationGraphEditModel.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
+#include "Engine/Animation/Skeletal/IAnimationPoseNode.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -146,6 +147,33 @@ SW_TEST_CASE( AnimationGraphEditModelTest, SetEntryNodeAcceptsOnlyAnotherExistin
 }
 
 /**
+ * @brief [AnimationGraphEditModelTest] 등록된 포즈 노드 종류마다 "노드 더하기" 한 상태는 그 종류의 계약을 지키고 같은 글로 다시 읽힌다 — 저장 · 되돌리기 글이 읽히지 않는 노드를 만들지 않는다
+ */
+SW_TEST_CASE( AnimationGraphEditModelTest, AddedPoseNodesSatisfyTheirContract )
+{
+    AnimationGraphEditModel     typeModel;
+    vector<EditorGraphNodeType> listType;
+    typeModel.collectNodeTypes( listType );
+    SW_REQUIRE_TRUE( listType.size() > 1u ); // 클립 상태 뒤에 등록된 포즈 노드 종류가 있다
+    for ( const EditorGraphNodeType& type : listType )
+    {
+        if ( type._typeID == AnimationGraphEditModel::kClipStateTypeID )
+            continue;
+        AnimationGraphEditModel model;
+        vector<EditorGraphNodeType> listModelType;
+        model.collectNodeTypes( listModelType ); // `addNode` 는 이 모델이 모은 번호를 읽는다
+        SW_REQUIRE_TRUE( model.addNode( type._typeID, {} ) );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, model.getGraph()._listNode.size() );
+        const AnimationGraphPoseNodeDef&   def   = model.getGraph()._listNode.back()._poseNode;
+        const AnimationPoseNodeType* const pType = AnimationGraphEditModel::findPoseNodeType( def._type );
+        SW_REQUIRE_NOT_NULL( pType );
+        SW_EXPECT_TRUE( pType->isSatisfiedBy( def, def._type.view() ) );
+        AnimationGraphAsset reread;
+        SW_EXPECT_TRUE( reread.loadFromDetachedText( model.getGraph().toXML() ) );
+    }
+}
+
+/**
  * @brief [AnimationGraphEditModelTest] 파라미터 목록 편집은 저장한 글이 선언 대조를 지나는 그래프만 남긴다
  * @details 이름을 바꾸면 쓰는 칸(전이 조건 · 레이어 가중치)도 따라가고, 쓰는 칸이 있는 파라미터는 지우거나 받지 않는 종류로 바꾸지 못한다.
  *          비교를 트리거로 바꾸면 칸이 트리거 선언을 가리키게 맞춰진다(없으면 새로 선언한다).
@@ -160,7 +188,7 @@ SW_TEST_CASE( AnimationGraphEditModelTest, ParameterEditsKeepUsesDeclared )
         lastLabel = string{ label };
     } ) };
     AnimationGraphAsset graph;
-    graph.declareParameter( hashed_string( "Speed" ), AnimationParameterType::Float );
+    graph._listParameter.push_back( AnimationParameterEntry{ hashed_string( "Speed" ), 0.0f, AnimationParameterType::Float } );
     AnimationStateTransition link{};
     link._id        = 1;
     link._condition = AnimationConditionType::Compare;

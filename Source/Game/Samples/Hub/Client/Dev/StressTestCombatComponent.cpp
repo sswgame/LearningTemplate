@@ -4,6 +4,8 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Dev/Tools/Reflection/Interface/PrivateField.h"
+
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Notify/AnimationNotifyComponent.h"
@@ -43,6 +45,11 @@ namespace sw
         constexpr int32       kGetUpFrame         = 900;
         constexpr float32     kSwordReleaseSpeedX = 1.2f; ///< 손에서 놓은 칼에 주는 속도의 x
         constexpr const utf8* kHandSocket         = "handslot.r";
+
+        template <typename TName>
+        constexpr UnboundPrivateField kStressTestCombatField{};
+        template <>
+        constexpr PrivateField<&AnimationNotifyComponent::_listAction> kStressTestCombatField<struct StressTestNotifyActions>{};
     } // namespace
 
     StressTestCombatComponent::StressTestCombatComponent( GameObject& owner )
@@ -247,9 +254,10 @@ namespace sw
     {
         const AnimationNotifyComponent* pNotify = enemy.getComponent<AnimationNotifyComponent>();
         static const hashed_string      s_footstep( "Footstep" );
-        for ( size_t actionIndex = 0; pNotify != nullptr && actionIndex < pNotify->getActions().size(); ++actionIndex )
+        if ( pNotify == nullptr )
+            return;
+        for ( const AnimationNotifyComponent::Action& action : kStressTestCombatField<StressTestNotifyActions>.read( *pNotify ) )
         {
-            const AnimationNotifyComponent::Action& action = pNotify->getActions()[actionIndex];
             if ( action._handler == s_footstep )
             {
                 ++_footstepCount;

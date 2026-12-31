@@ -149,7 +149,6 @@ SW_TEST_CASE( SkyLightTest, OutOfRangeConfigIsRejected )
     SW_EXPECT_LOG( "SkyLight.FilterFailed" );
     SW_EXPECT_NULL( cache.update( &sky, config ) );
     SW_EXPECT_NULL( cache.update( &sky, config ) ); // 같은 실패는 다시 거르지 않는다
-    SW_EXPECT_EQUAL( 0u, cache.getRevision() );
     SW_EXPECT_NOT_NULL( cache.update( &sky, Util::makeConfig() ) ); // 설정을 고치면 그 프레임에 거른다
 }
 
@@ -159,22 +158,22 @@ SW_TEST_CASE( SkyLightTest, CapturesOnceWhileTheSkyStaysTheSame )
     const SkyLightSettings config = Util::makeConfig();
     SkyLightCache          cache;
     SW_EXPECT_NULL( cache.update( nullptr, config ) );
-    SW_EXPECT_EQUAL( 0u, cache.getRevision() );
 
-    SkyGradient sky = Util::makeSky( 1.0f, 1 );
-    SW_EXPECT_NOT_NULL( cache.update( &sky, config ) );
-    SW_EXPECT_EQUAL( 1u, cache.getRevision() );
+    SkyGradient               sky   = Util::makeSky( 1.0f, 1 );
+    const SkyLightData* const pData = cache.update( &sky, config ); // 캐시가 든 한 벌이다 — 다시 거를 때마다 `_revision` 이 오른다
+    SW_REQUIRE_NOT_NULL( pData );
+    SW_EXPECT_EQUAL( 1u, pData->_revision );
     sky._clouds._coverage = 0.9f; // 구름은 스카이 라이트에 들지 않는다
     for ( uint32 frame = 0; frame < Util::kIntervalFrames * 3u; ++frame )
     {
         SW_EXPECT_NOT_NULL( cache.update( &sky, config ) );
     }
-    SW_EXPECT_EQUAL( 1u, cache.getRevision() );
+    SW_EXPECT_EQUAL( 1u, pData->_revision );
 
     // 하늘이 사라지면 놓고, 다시 생긴 프레임에 바로 거른다.
     SW_EXPECT_NULL( cache.update( nullptr, config ) );
     SW_EXPECT_NOT_NULL( cache.update( &sky, config ) );
-    SW_EXPECT_EQUAL( 2u, cache.getRevision() );
+    SW_EXPECT_EQUAL( 2u, pData->_revision );
 }
 
 /** @brief [SkyLightTest] 같은 하늘의 값이 프레임마다 바뀌어도(시간대) 간격에 한 번만 다시 거르고, 간격이 지난 뒤의 첫 변화는 그 프레임에 거른다 */
@@ -183,26 +182,26 @@ SW_TEST_CASE( SkyLightTest, ChangingSkyIsRecapturedOncePerInterval )
     const SkyLightSettings config = Util::makeConfig();
     SkyLightCache          cache;
     SkyGradient            sky = Util::makeSky( 1.0f, 1 );
-    SW_REQUIRE_NOT_NULL( cache.update( &sky, config ) );
+    const SkyLightData* const pData = cache.update( &sky, config );
+    SW_REQUIRE_NOT_NULL( pData );
     // 프레임마다 조금씩 밝아진다 — 간격의 세 배 동안 세 번만 거른다.
     for ( uint32 frame = 0; frame < Util::kIntervalFrames * 3u; ++frame )
     {
         sky._zenithColor._x += 0.01f;
-        const SkyLightData* const pData = cache.update( &sky, config );
-        SW_REQUIRE_NOT_NULL( pData );
+        SW_REQUIRE_NOT_NULL( cache.update( &sky, config ) );
     }
-    SW_EXPECT_EQUAL( 4u, cache.getRevision() );
+    SW_EXPECT_EQUAL( 4u, pData->_revision );
 
     // 오래 그대로이던 하늘이 바뀌면 기다리지 않는다.
     for ( uint32 frame = 0; frame < Util::kIntervalFrames * 2u; ++frame )
     {
         SW_EXPECT_NOT_NULL( cache.update( &sky, config ) );
     }
-    SW_EXPECT_EQUAL( 4u, cache.getRevision() );
+    SW_EXPECT_EQUAL( 4u, pData->_revision );
     sky._zenithColor._x              = 3.0f;
     const SkyLightData* const pAfter = cache.update( &sky, config );
     SW_REQUIRE_NOT_NULL( pAfter );
-    SW_EXPECT_EQUAL( 5u, cache.getRevision() );
+    SW_EXPECT_EQUAL( 5u, pData->_revision );
     SW_EXPECT_TRUE( ReflectionProbeAssetTestAccess::sampleLevel( pAfter->_reflection, 0, float3{ 0.0f, 1.0f, 0.0f } )._x > 2.5f );
 }
 
@@ -214,7 +213,8 @@ SW_TEST_CASE( SkyLightTest, SmallSunMovesStayUnderTheRecaptureAngle )
     SkyLightCache cache;
     SkyGradient   sky = Util::makeSky( 1.0f, 1 );
     sky.setSun( float3{ 0.0f, -1.0f, 0.0f }, float3{ 1.0f, 1.0f, 1.0f } );
-    SW_REQUIRE_NOT_NULL( cache.update( &sky, config ) );
+    const SkyLightData* const pData = cache.update( &sky, config );
+    SW_REQUIRE_NOT_NULL( pData );
     // 1° 기울인 해 — 간격을 두 번 채워도 그대로다.
     const float32 small = MathUtil::toRadian( 1.0f );
     sky.setSun( float3{ MathUtil::sin( small ), -MathUtil::cos( small ), 0.0f }, float3{ 1.0f, 1.0f, 1.0f } );
@@ -222,12 +222,12 @@ SW_TEST_CASE( SkyLightTest, SmallSunMovesStayUnderTheRecaptureAngle )
     {
         SW_EXPECT_NOT_NULL( cache.update( &sky, config ) );
     }
-    SW_EXPECT_EQUAL( 1u, cache.getRevision() );
+    SW_EXPECT_EQUAL( 1u, pData->_revision );
     // 5° — 간격이 찬 프레임에 거른다.
     const float32 large = MathUtil::toRadian( 5.0f );
     sky.setSun( float3{ MathUtil::sin( large ), -MathUtil::cos( large ), 0.0f }, float3{ 1.0f, 1.0f, 1.0f } );
     SW_EXPECT_NOT_NULL( cache.update( &sky, config ) );
-    SW_EXPECT_EQUAL( 2u, cache.getRevision() );
+    SW_EXPECT_EQUAL( 2u, pData->_revision );
 }
 
 /** @brief [SkyLightTest] 다른 하늘(다른 컴포넌트: 장면 전환 · 레이어 교체)과 거르기 설정의 변화는 간격을 기다리지 않는다. 지난 하늘의 빛을 한 프레임도 쓰지 않는다 */
@@ -240,18 +240,18 @@ SW_TEST_CASE( SkyLightTest, ADifferentSkyOrConfigIsCapturedAtOnce )
     SW_REQUIRE_NOT_NULL( cache.update( &day, config ) );
     const SkyLightData* const pNight = cache.update( &night, config );
     SW_REQUIRE_NOT_NULL( pNight );
-    SW_EXPECT_EQUAL( 2u, cache.getRevision() );
+    SW_EXPECT_EQUAL( 2u, pNight->_revision ); // 캐시가 든 한 벌이다 — 다시 거를 때마다 `_revision` 이 오른다
     SW_EXPECT_TRUE( ReflectionProbeAssetTestAccess::sampleLevel( pNight->_reflection, 0, float3{ 0.0f, 1.0f, 0.0f } )._x < 0.2f );
 
     config._resolution               = 8;
     const SkyLightData* const pSmall = cache.update( &night, config );
     SW_REQUIRE_NOT_NULL( pSmall );
-    SW_EXPECT_EQUAL( 3u, cache.getRevision() );
+    SW_EXPECT_EQUAL( 3u, pNight->_revision );
     SW_EXPECT_EQUAL( 8u, pSmall->_reflection._resolution );
 
     config._filterMipCount = 1;
     SW_REQUIRE_NOT_NULL( cache.update( &night, config ) );
-    SW_EXPECT_EQUAL( 4u, cache.getRevision() );
+    SW_EXPECT_EQUAL( 4u, pNight->_revision );
 }
 
 /** @brief [SkyLightTest] HDRI 하늘의 반사는 SH9 가 아니라 원본(`.radiancemap`)을 거른 것이다 — 회전 · 세기를 따르고, 원본이 없으면 까닭과 함께 거절한다 */
