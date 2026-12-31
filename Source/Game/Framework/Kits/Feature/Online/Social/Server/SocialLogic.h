@@ -5,7 +5,7 @@
  *          - 관계는 방향이 있는 레코드 둘(`social_link` 의 `<나>/<상대>`)과 사람마다의 개수(`social_count`)로 이루어진다.
  *            두 사람이 동시에 서로 신청해도 하나만 이기고, 진 쪽은 다시 읽어 "상대가 이미 신청함" 을 보고 자동 수락한다. 상한은 경합이 나도 넘지 않는다.
  *          - 이 서버에 접속한 계정의 관계는 메모리에 로드한다. 그 계정의 첫 요청에서 로드하며, 클라이언트는 로그인 뒤 `SocialListLinksMethod` 를 먼저 부른다.
- *            다른 서버가 관계를 바꾸면 버스 `social.links` 로 그 계정을 다시 읽는다.
+ *            관계가 바뀌면(다른 서버의 것은 버스 `social.links`) 바뀐 상대의 줄만 다시 읽는다. 목록 전체를 다시 읽으면 변경 하나의 비용이 관계 수만큼 는다.
  *            `queryBlockLocal` 은 채팅 정책과 귓속말이 부른다. 키트끼리는 서로 모르므로 서버 조립(`SocialOnlineServerKit`)이 기반의 `IAccountBlockList` 로 내놓는다.
  *          - 접속 상태는 캐시 `social/rp/<계정>` 에 시한 90초로 저장하고 30초마다 연장한다. 버스 `social.presence` 로 알리면 받은 서버마다 그 계정을 친구로 둔 이 서버의 계정에게 전달한다.
  *          - 이름으로 친구 신청은 계정 이름 인덱스(`IAccountNameIndex`, 정식 계정만)를 같은 저장소 작업 안에서 읽는다. 찾기와 쓰기가 한 번의 왕복으로 끝난다.
@@ -143,16 +143,18 @@ namespace sw
     private:
         /** @brief 저장소 일의 완료입니다. */
         void applyLinkChange( uint64 requestTag, AccountID accountID, AccountID otherID, const SocialLinkDecision& decision );
-        void applyLinksLoaded( AccountID accountID, uint64 requestTag, bool bReadOk, vector<SocialLink>&& listLink );
+        void applyLinksLoaded( AccountID accountID, uint64 localID, uint64 requestTag, bool bReadOk, vector<SocialLink>&& listLink );
+        void applyChangedLinksLoaded( AccountID accountID, uint64 localID, bool bReadOk, const vector<SocialLink>& listLink );
         struct LocalAccount
         {
-            vector<SocialLink>   _listLink{}; ///< `replaceLinks` 로만 바꾼다(떠날 때는 `removeFriendWatcher` 뒤 항목째 지운다) — 친구 역색인이 함께 바뀐다
+            vector<SocialLink>   _listLink{};      ///< 상대 id 오름차순. `replaceLinks` · `replaceLink` 로만 바꾼다(떠날 때도 비운 뒤 항목을 지운다) — 친구 역색인이 함께 바뀐다
+            vector<AccountID>    _listChangedID{}; ///< 관계가 바뀌어 줄을 다시 읽을 상대. 도는 읽기는 바뀌기 전 값일 수 있어 모두 끝난 뒤에 읽는다
             string               _activity{};
+            UnixMilliseconds     _loadRetriedAt{};   ///< 실패한 읽기를 마지막으로 다시 맡긴 시각. 읽기가 또 실패하면 이 시각에서 간격 뒤로 `_loadRetryQueue` 에 오른다
+            uint64               _localID{ 0 };      ///< 이 항목의 번호. 떠났다 다시 온 계정의 새 항목에 떠나기 전 읽기의 결과가 들어오지 않게 가른다
+            int32                _loadingCount{ 0 }; ///< 도는 읽기 수. 목록 요청은 도는 읽기가 있어도 새로 읽어 둘 이상일 수 있다
             SocialPresenceStatus _status{ SocialPresenceStatus::Offline };
             uint8                _bLoaded{ SW_FALSE };
-            uint8                _bLoading{ SW_FALSE };
-            uint8                _bReloadPending{ SW_FALSE }; ///< 읽는 도중 관계가 바뀌었다. 끝나면 다시 읽는다
-            UnixMilliseconds     _loadRetriedAt{};            ///< 실패한 읽기를 마지막으로 다시 맡긴 시각. 읽기가 또 실패하면 이 시각에서 간격 뒤로 `_loadRetryQueue` 에 오른다
         };
 
         struct PresenceQuery
@@ -168,11 +170,18 @@ namespace sw
         void          retryFailedLoads( UnixMilliseconds now );
         LocalAccount& ensureLocal( AccountID accountID );
         void          startLoad( AccountID accountID, uint64 requestTag );
-        void          reloadIfLocal( AccountID accountID );
-        /** @brief 관계 목록을 바꾸고 친구 역색인을 함께 고칩니다. `_listLink` 를 쓰는 유일한 입구입니다. */
+        /** @brief @p accountID 가 이 서버에 있으면 상대 @p otherID 의 줄을 다시 읽습니다. */
+        void reloadIfLocal( AccountID accountID, AccountID otherID );
+        /** @brief 도는 읽기가 없으면 `_listChangedID` 의 줄을 읽습니다. 목록을 아직 읽지 못한 계정은 전체를 읽습니다. */
+        void startChangedLoad( AccountID accountID, LocalAccount& local );
+        /** @brief 끝난 읽기 하나를 셈에서 뺍니다. 실패면 전체 다시 읽기 큐에 올립니다. 그 항목이 떠났으면 nullptr 입니다. */
+        LocalAccount* finishLoad( AccountID accountID, uint64 localID, bool bReadOk );
+        /** @brief 관계 목록을 바꾸고 친구 역색인을 함께 고칩니다. */
         void replaceLinks( AccountID accountID, LocalAccount& local, const vector<SocialLink>& listLink );
-        void addFriendWatcher( AccountID accountID, const vector<SocialLink>& listLink );
-        void removeFriendWatcher( AccountID accountID, const vector<SocialLink>& listLink );
+        /** @brief 관계 한 줄을 바꾸고 친구 역색인을 함께 고칩니다. 상태가 None 이면 지웁니다. */
+        void replaceLink( AccountID accountID, LocalAccount& local, const SocialLink& link );
+        void addFriendWatcher( AccountID accountID, const SocialLink& link );
+        void removeFriendWatcher( AccountID accountID, const SocialLink& link );
         void submitLinkJob( SocialLinkOperation operation, AccountID accountID, AccountID otherID, string_view displayName, UnixMilliseconds now, uint64 requestTag );
         void publishPresence( AccountID accountID, const LocalAccount& local );
         void notifyFriendsOfPresence( const SocialPresence& presence );
@@ -195,6 +204,7 @@ namespace sw
         Dependencies                                       _dependencies;
         Subscription                                       _replyOwner; ///< 라우터 답의 주인 몫(`initialize` 가 열고 `shutdown` 이 놓는다)
         IDAllocator<uint64>                                _queryIDAllocator;
+        IDAllocator<uint64>                                _localIDAllocator; ///< `LocalAccount::_localID` 를 낸다
         ServiceStoreTracker                                _store;            ///< 저장소에 맡긴 일의 앞이다
         mutable LockedSwapQueue<SocialLinkChanged>         _deletedLinkQueue; ///< 탈퇴 정리가 지운 관계(지운 계정, 상대)다. 저장소 스레드(`queueDeletedLinks`)가 쌓고 서비스 스레드(`update`)가 비운다
     };

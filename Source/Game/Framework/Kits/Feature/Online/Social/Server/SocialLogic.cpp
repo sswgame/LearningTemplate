@@ -363,9 +363,10 @@ namespace sw
             SocialLinkOperation      _operation;
         };
 
-        /** @brief 한 계정의 관계를 모두 읽습니다. 읽지 못한 줄이 하나라도 있으면 읽기 전체가 Corrupt 다(건너뛰면 그 줄의 막음이 빠진 목록이 된다). */
+        /** @brief 한 계정의 관계를 읽습니다. 읽지 못한 줄이 하나라도 있으면 읽기 전체가 Corrupt 다(건너뛰면 그 줄의 막음이 빠진 목록이 된다). */
         struct SocialStoreJobs
         {
+            /** @brief 관계를 모두 읽습니다. */
             static ServiceStoreRead<vector<SocialLink>> readLinks( IServiceStoreConnection& connection, AccountID accountID )
             {
                 static_assert( SocialLimit::kMaxLinkPage <= OnlineLimit::kMaxListPage, "all social links of an account are read as one store page" );
@@ -392,6 +393,30 @@ namespace sw
                 }
                 return read;
             }
+
+            /** @brief 상대 @p listOtherID 의 줄만 읽습니다. 없는 줄은 상태 None 으로 싣는다. */
+            static ServiceStoreRead<vector<SocialLink>> readChangedLinks( IServiceStoreConnection& connection, AccountID accountID, const vector<AccountID>& listOtherID )
+            {
+                ServiceStoreRead<vector<SocialLink>> read;
+                read._value.reserve( listOtherID.size() );
+                for ( const AccountID otherID : listOtherID )
+                {
+                    ServiceRecord record;
+                    if ( SocialLogicInternal::readOrAbsent( connection, SocialLogic::getLinkTable(), SocialLinkKey{ accountID, otherID }.view(), record ) == false )
+                        return read; // 결과의 초기값이 Unavailable 이다
+                    SocialLink link;
+                    link._otherID = otherID;
+                    if ( record._version != ServiceRecord::kAbsentVersion && SocialLogicInternal::decodeLink( record, link._state, link._since ) == false )
+                    {
+                        SocialLogicInternal::reportCorrupt( record );
+                        read._result = ServiceStoreResult::Corrupt;
+                        return read;
+                    }
+                    read._value.push_back( link );
+                }
+                read._result = ServiceStoreResult::Ok;
+                return read;
+            }
         };
     } // namespace
 
@@ -405,6 +430,7 @@ namespace sw
         , _notificationBuffer{}
         , _dependencies{}
         , _queryIDAllocator{}
+        , _localIDAllocator{}
         , _store{}
     {
     }
@@ -443,7 +469,7 @@ namespace sw
         // 탈퇴 정리가 지운 관계다. 관계를 바꾼 뒤(`applyLinkChange`)와 같이 이 서버의 상대를 다시 읽고 다른 서버에는 버스로 알린다
         for ( const SocialLinkChanged& changed : listDeletedLink )
         {
-            reloadIfLocal( changed._secondID );
+            reloadIfLocal( changed._secondID, changed._firstID );
             if ( _dependencies._pBus != nullptr )
                 (void)SocialLogic::kLinksTopic.publish( *_dependencies._pBus, changed ); // 실패는 발행이 로그로 남겼다. 다른 서버의 상대는 다음 로그인에 다시 읽는다
         }
@@ -471,8 +497,13 @@ namespace sw
         for ( const AccountID accountID : listDue )
         {
             const auto localIt = _mapAccountToLocal.find( accountID );
-            if ( localIt == _mapAccountToLocal.end() || localIt->second._bLoading == SW_TRUE )
-                continue; // 떠난 계정이거나, 다른 요청이 건 읽기가 돌고 있다. 그것도 실패하면 완료가 다시 올린다(`applyLinksLoaded`)
+            if ( localIt == _mapAccountToLocal.end() )
+                continue; // 떠난 계정이다
+            if ( localIt->second._loadingCount > 0 )
+            {
+                _loadRetryQueue.set( accountID, now, SocialLogicInternal::kLinkLoadRetry ); // 도는 읽기가 바뀐 줄만 읽는 것이면 성공해도 전체 읽기가 남는다. 전체 읽기가 성공하면 `applyLinksLoaded` 가 뺀다
+                continue;
+            }
             localIt->second._loadRetriedAt = now;
             startLoad( accountID, 0 );
         }
@@ -548,9 +579,9 @@ namespace sw
         if ( decision._result != SocialResult::Ok || decision._bWrite == SW_FALSE )
             return;
 
-        // 이 서버의 메모리는 두 사람 모두(접속해 있으면) 다시 읽는다. 다른 서버에는 버스로 알린다.
-        reloadIfLocal( accountID );
-        reloadIfLocal( otherID );
+        // 이 서버의 메모리는 두 사람 모두(접속해 있으면) 바뀐 줄을 다시 읽는다. 정한 값을 바로 넣지 않는 까닭: 두 커밋의 완료가 뒤바뀌어 오면 앞 커밋의 값이 남아 막음이 샌다.
+        reloadIfLocal( accountID, otherID );
+        reloadIfLocal( otherID, accountID );
         if ( _dependencies._pBus != nullptr )
             (void)SocialLogic::kLinksTopic.publish( *_dependencies._pBus, SocialLinkChanged{ accountID, otherID } ); // 실패는 발행이 로그로 남겼다. 다른 서버는 다음 로그인에 다시 읽는다
 
@@ -570,27 +601,45 @@ namespace sw
         startLoad( accountID, requestTag ); // 목록은 항상 저장소에서 읽고, 메모리는 그 결과로 교체한다
     }
 
-    void SocialLogic::applyLinksLoaded( AccountID accountID, uint64 requestTag, bool bReadOk, vector<SocialLink>&& listLink )
+    SocialLogic::LocalAccount* SocialLogic::finishLoad( AccountID accountID, uint64 localID, bool bReadOk )
     {
         const auto localIt = _mapAccountToLocal.find( accountID );
-        if ( localIt != _mapAccountToLocal.end() )
+        if ( localIt == _mapAccountToLocal.end() || localIt->second._localID != localID )
+            return nullptr;
+        LocalAccount& local = localIt->second;
+        --local._loadingCount;
+        if ( bReadOk == false )
+            _loadRetryQueue.set( accountID, local._loadRetriedAt, SocialLogicInternal::kLinkLoadRetry ); // 첫 실패는 다음 틱에, 다시 읽기의 실패는 그 읽기를 건 때에서 간격 뒤에 다시 읽는다
+        return &local;
+    }
+
+    void SocialLogic::applyChangedLinksLoaded( AccountID accountID, uint64 localID, bool bReadOk, const vector<SocialLink>& listLink )
+    {
+        LocalAccount* pLocal = finishLoad( accountID, localID, bReadOk );
+        if ( pLocal == nullptr )
+            return;
+        if ( bReadOk )
         {
-            localIt->second._bLoading = SW_FALSE;
-            if ( bReadOk == false )
+            for ( const SocialLink& link : listLink )
             {
-                _loadRetryQueue.set( accountID, localIt->second._loadRetriedAt, SocialLogicInternal::kLinkLoadRetry ); // 첫 실패는 다음 틱에, 다시 읽기의 실패는 그 읽기를 건 때에서 간격 뒤에 다시 읽는다
+                replaceLink( accountID, *pLocal, link );
             }
-            else
+        }
+        startChangedLoad( accountID, *pLocal );
+    }
+
+    void SocialLogic::applyLinksLoaded( AccountID accountID, uint64 localID, uint64 requestTag, bool bReadOk, vector<SocialLink>&& listLink )
+    {
+        LocalAccount* pLocal = finishLoad( accountID, localID, bReadOk );
+        if ( pLocal != nullptr )
+        {
+            if ( bReadOk )
             {
                 _loadRetryQueue.remove( accountID );
-                replaceLinks( accountID, localIt->second, listLink );
-                localIt->second._bLoaded = SW_TRUE;
+                replaceLinks( accountID, *pLocal, listLink );
+                pLocal->_bLoaded = SW_TRUE;
             }
-            if ( localIt->second._bReloadPending == SW_TRUE ) // 이 읽기는 바뀌기 전 값일 수 있다 - 막음이 빠지면 차단이 새므로 다시 읽는다
-            {
-                localIt->second._bReloadPending = SW_FALSE;
-                startLoad( accountID, 0 );
-            }
+            startChangedLoad( accountID, *pLocal );
         }
         if ( requestTag == 0 )
             return; // 내부에서 건 읽기이다. 첫 요청이나 버스 알림에서 시작한 것이다
@@ -691,7 +740,7 @@ namespace sw
             if ( _dependencies._pRouter != nullptr )
                 _dependencies._pRouter->submit( CacheRequest::makeErase( SocialPresenceKey{ accountID }.view() ) );
         }
-        removeFriendWatcher( accountID, localIt->second._listLink );
+        replaceLinks( accountID, localIt->second, {} );
         _presenceRefreshQueue.remove( accountID );
         _loadRetryQueue.remove( accountID );
         _mapAccountToLocal.erase( localIt );
@@ -702,8 +751,8 @@ namespace sw
         SocialLinkChanged changed;
         if ( SocialLogic::kLinksTopic.read( bus, message, changed ) == ServerBusReadResult::Read )
         {
-            reloadIfLocal( changed._firstID );
-            reloadIfLocal( changed._secondID );
+            reloadIfLocal( changed._firstID, changed._secondID );
+            reloadIfLocal( changed._secondID, changed._firstID );
             return;
         }
         SocialPresence presence;
@@ -714,62 +763,103 @@ namespace sw
     SocialLogic::LocalAccount& SocialLogic::ensureLocal( AccountID accountID )
     {
         LocalAccount& local = _mapAccountToLocal[accountID];
-        if ( local._bLoaded == SW_FALSE && local._bLoading == SW_FALSE )
+        if ( local._bLoaded == SW_FALSE && local._loadingCount == 0 )
             startLoad( accountID, 0 );
         return local;
     }
 
     void SocialLogic::startLoad( AccountID accountID, uint64 requestTag )
     {
-        _mapAccountToLocal[accountID]._bLoading = SW_TRUE;
+        LocalAccount& local = _mapAccountToLocal[accountID];
+        if ( local._localID == 0 )
+            local._localID = _localIDAllocator.allocate(); // 새 항목은 늘 이 읽기로 시작한다
+        ++local._loadingCount;
         _store.submit( [accountID]( IServiceStoreConnection& connection )
         { return SocialStoreJobs::readLinks( connection, accountID ); },
-                       [this, accountID, requestTag]( ServiceStoreRead<vector<SocialLink>>& read )
-        { applyLinksLoaded( accountID, requestTag, read.isOk(), std::move( read._value ) ); } );
+                       [this, accountID, localID = local._localID, requestTag]( ServiceStoreRead<vector<SocialLink>>& read )
+        { applyLinksLoaded( accountID, localID, requestTag, read.isOk(), std::move( read._value ) ); } );
     }
 
-    void SocialLogic::reloadIfLocal( AccountID accountID )
+    void SocialLogic::reloadIfLocal( AccountID accountID, AccountID otherID )
     {
         const auto localIt = _mapAccountToLocal.find( accountID );
         if ( localIt == _mapAccountToLocal.end() )
             return;
-        if ( localIt->second._bLoading == SW_TRUE )
-            localIt->second._bReloadPending = SW_TRUE;
-        else
+        VectorUtil::addUnique( localIt->second._listChangedID, otherID );
+        startChangedLoad( accountID, localIt->second );
+    }
+
+    void SocialLogic::startChangedLoad( AccountID accountID, LocalAccount& local )
+    {
+        if ( local._loadingCount > 0 || local._listChangedID.empty() )
+            return; // 도는 읽기는 바뀌기 전 값일 수 있다 - 끝난 뒤에 읽어야 옛 값이 새 값을 덮지 않는다
+        vector<AccountID> listOtherID = std::move( local._listChangedID );
+        local._listChangedID.clear();
+        if ( local._bLoaded == SW_FALSE )
+        {
             startLoad( accountID, 0 );
+            return;
+        }
+        ++local._loadingCount;
+        _store.submit( [accountID, listOtherID = std::move( listOtherID )]( IServiceStoreConnection& connection )
+        { return SocialStoreJobs::readChangedLinks( connection, accountID, listOtherID ); },
+                       [this, accountID, localID = local._localID]( const ServiceStoreRead<vector<SocialLink>>& read )
+        { applyChangedLinksLoaded( accountID, localID, read.isOk(), read._value ); } );
     }
 
     void SocialLogic::replaceLinks( AccountID accountID, LocalAccount& local, const vector<SocialLink>& listLink )
     {
-        removeFriendWatcher( accountID, local._listLink );
+        for ( const SocialLink& link : local._listLink )
+        {
+            removeFriendWatcher( accountID, link );
+        }
         local._listLink = listLink;
-        addFriendWatcher( accountID, local._listLink );
-    }
-
-    void SocialLogic::addFriendWatcher( AccountID accountID, const vector<SocialLink>& listLink )
-    {
-        for ( const SocialLink& link : listLink )
+        for ( const SocialLink& link : local._listLink )
         {
-            if ( link._state == SocialLinkState::Friend )
-                (void)_mapFriendToWatcher[link._otherID].insert( accountID ); // 저장소 키가 `<나>/<상대>` 라 한 목록에 같은 상대가 두 번 오지 않는다
+            addFriendWatcher( accountID, link );
         }
     }
 
-    void SocialLogic::removeFriendWatcher( AccountID accountID, const vector<SocialLink>& listLink )
+    void SocialLogic::replaceLink( AccountID accountID, LocalAccount& local, const SocialLink& link )
     {
-        for ( const SocialLink& link : listLink )
+        const auto linkIt = VectorUtil::lowerBoundBy<&SocialLink::_otherID>( local._listLink, link._otherID ); // 저장소 키(고정 폭 16 진수) 순서라 상대 id 순서다
+        const bool bFound = linkIt != local._listLink.end() && linkIt->_otherID == link._otherID;
+        if ( bFound )
+            removeFriendWatcher( accountID, *linkIt );
+        addFriendWatcher( accountID, link );
+        if ( link._state == SocialLinkState::None )
         {
-            if ( link._state != SocialLinkState::Friend )
-                continue;
-            const auto watchersIt = _mapFriendToWatcher.find( link._otherID );
-            if ( watchersIt == _mapFriendToWatcher.end() ) // addFriendWatcher 가 넣은 것만 뺀다 — 없으면 역색인이 관계 목록과 갈라진 것이다
-                FatalFormat::reportFatalError( "SocialLogic: friend index has no watchers of account %# while account %# lists it", link._otherID, accountID );
-            unordered_set<AccountID>& uniqueWatcher = watchersIt->second;
-            if ( uniqueWatcher.erase( accountID ) == 0 )
-                FatalFormat::reportFatalError( "SocialLogic: friend index lost watcher %# of account %#", accountID, link._otherID );
-            if ( uniqueWatcher.empty() )
-                _mapFriendToWatcher.erase( watchersIt );
+            if ( bFound )
+                local._listLink.erase( linkIt );
         }
+        else if ( bFound )
+        {
+            *linkIt = link;
+        }
+        else
+        {
+            local._listLink.insert( linkIt, link );
+        }
+    }
+
+    void SocialLogic::addFriendWatcher( AccountID accountID, const SocialLink& link )
+    {
+        if ( link._state == SocialLinkState::Friend )
+            (void)_mapFriendToWatcher[link._otherID].insert( accountID ); // 저장소 키가 `<나>/<상대>` 라 한 목록에 같은 상대가 두 번 오지 않는다
+    }
+
+    void SocialLogic::removeFriendWatcher( AccountID accountID, const SocialLink& link )
+    {
+        if ( link._state != SocialLinkState::Friend )
+            return;
+        const auto watchersIt = _mapFriendToWatcher.find( link._otherID );
+        if ( watchersIt == _mapFriendToWatcher.end() ) // addFriendWatcher 가 넣은 것만 뺀다 — 없으면 역색인이 관계 목록과 갈라진 것이다
+            FatalFormat::reportFatalError( "SocialLogic: friend index has no watchers of account %# while account %# lists it", link._otherID, accountID );
+        unordered_set<AccountID>& uniqueWatcher = watchersIt->second;
+        if ( uniqueWatcher.erase( accountID ) == 0 )
+            FatalFormat::reportFatalError( "SocialLogic: friend index lost watcher %# of account %#", accountID, link._otherID );
+        if ( uniqueWatcher.empty() )
+            _mapFriendToWatcher.erase( watchersIt );
     }
 
     bool SocialLogic::writePresenceRecord( const SocialPresence& presence ) const

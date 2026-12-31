@@ -336,6 +336,76 @@ SW_TEST_CASE( SocialLogicTest, BusChangeReloadsEvenDuringALoad )
     SW_EXPECT_TRUE( rigA._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::NotBlocked );
 }
 
+/**
+ * @brief [SocialLogicTest] 관계 하나를 바꾸면 그 상대의 줄만 다시 읽는다. 목록 전체를 다시 읽으면 변경 비용이 관계 수만큼 늘고(친구 신청 p95), 깨진 다른 줄 하나가 새 막음을 메모리에 못 들어오게 한다
+ * @details 변이: 바뀐 줄 대신 목록 전체를 읽으면 깨진 밥의 줄에서 읽기가 실패해 캐럴의 막음이 NotBlocked 로 남아 진다.
+ */
+SW_TEST_CASE( SocialLogicTest, ChangeReadsOnlyTheChangedLink )
+{
+    SocialWorld    world;
+    SocialFixture& fixture = world._rig;
+    SW_REQUIRE_TRUE( fixture.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
+    SW_REQUIRE_TRUE( fixture._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
+    world.corruptOwnedRecord( SocialLogic::getLinkTable().getName(), kAlice ); // 밥의 줄이다. 읽으면 오류 로그가 남는다
+
+    SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Block, kAlice, kCarol ) == SocialResult::Ok );
+    SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kAlice, kCarol ) == AccountBlockState::Blocked );
+    SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked ); // 바꾸지 않은 줄은 그대로다
+    SW_EXPECT_TRUE( fixture.change( SocialLinkOperation::Unblock, kAlice, kCarol ) == SocialResult::Ok );
+    SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kAlice, kCarol ) == AccountBlockState::NotBlocked );
+    SW_EXPECT_TRUE( fixture._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
+}
+
+/**
+ * @brief [SocialLogicTest] 읽는 도중 여러 상대의 관계가 바뀌면 끝난 뒤 그 줄을 모두 읽는다
+ * @details 변이: 바뀐 상대를 하나만 기억하면 나머지 막음이 빠지고, 도는 읽기가 끝나기 전에 읽으면 옛 목록이 새 줄을 덮어 진다.
+ */
+SW_TEST_CASE( SocialLogicTest, EveryLinkChangedDuringALoadIsReadAgain )
+{
+    constexpr AccountID kDave = 14;
+    SocialWorld         world( true );
+    SocialFixture       rigB( world._database, world._cache._database, &world._broker, kServerB );
+    SocialFixture&      rigA = world._rig;
+    SW_REQUIRE_TRUE( rigA.change( SocialLinkOperation::Block, kAlice, kCarol ) == SocialResult::Ok );
+
+    rigA._service.listLinks( kAlice, 7 ); // 캐럴만 막은 값을 이미 읽었다
+    SW_EXPECT_TRUE( rigB.change( SocialLinkOperation::Block, kAlice, kDave ) == SocialResult::Ok );
+    SW_EXPECT_TRUE( rigB.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
+    SW_EXPECT_TRUE( rigB.change( SocialLinkOperation::Unblock, kAlice, kCarol ) == SocialResult::Ok );
+    rigA.pollBus();
+    SW_EXPECT_EQUAL( 1, rigA._service.getPendingCount() ); // 도는 읽기가 끝날 때까지 줄 읽기를 맡기지 않는다
+    (void)rigA.takeAll();
+    SW_EXPECT_TRUE( rigA._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
+    SW_EXPECT_TRUE( rigA._service.queryBlockLocal( kAlice, kDave ) == AccountBlockState::Blocked );
+    SW_EXPECT_TRUE( rigA._service.queryBlockLocal( kAlice, kCarol ) == AccountBlockState::NotBlocked );
+    SW_EXPECT_EQUAL( 0, rigA._service.getPendingCount() );
+}
+
+/**
+ * @brief [SocialLogicTest] 실패한 전체 읽기는 바뀐 줄 읽기가 도는 동안 차례가 와도 잃지 않는다
+ * @details 변이: 도는 읽기가 있을 때 큐에 다시 올리지 않거나 줄 읽기의 성공이 큐에서 빼면 마지막 `update` 가 아무 읽기도 맡기지 않아 진다.
+ */
+SW_TEST_CASE( SocialLogicTest, ChangedLinkReadKeepsTheFailedLoadRetry )
+{
+    SocialWorld    world( true );
+    SocialFixture  rigB( world._database, world._cache._database, &world._broker, kServerB );
+    SocialFixture& rigA = world._rig;
+    (void)rigA.links( kAlice );
+    MemoryServiceDatabaseTestAccess::armFault( world._database, ServiceStoreFault::RejectRead );
+    rigA._service.listLinks( kAlice, 9 );
+    SW_EXPECT_TRUE( rigA.take()._result.hasError( OnlineError::kUnavailable ) );
+
+    SW_EXPECT_TRUE( rigB.change( SocialLinkOperation::Block, kAlice, kBob ) == SocialResult::Ok );
+    rigA.pollBus();
+    SW_EXPECT_EQUAL( 1, rigA._service.getPendingCount() ); // 바뀐 줄 읽기
+    rigA._service.update( kNow );
+    SW_EXPECT_EQUAL( 1, rigA._service.getPendingCount() );
+    rigA.poll();
+    SW_EXPECT_TRUE( rigA._service.queryBlockLocal( kAlice, kBob ) == AccountBlockState::Blocked );
+    rigA._service.update( kNow + Duration::fromSeconds( 60 ) );
+    SW_EXPECT_EQUAL( 1, rigA._service.getPendingCount() ); // 남은 전체 읽기
+}
+
 /** @brief [SocialLogicTest] 저장소 실패: 쓰기는 Unavailable 이고 알림이 없다. 읽기 실패는 메모리를 비우지 않는다 */
 SW_TEST_CASE( SocialLogicTest, StoreFailures )
 {
