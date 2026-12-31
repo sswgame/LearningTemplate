@@ -285,17 +285,9 @@ namespace sw
                 listCharGlyph.push_back( { static_cast<uint32>( codepoint ), static_cast<uint32>( charGlyph ) } );
                 codepoint = FT_Get_Next_Char( pFace, codepoint, &charGlyph );
             }
-            // FreeType 문서는 순회 순서가 오름차순이라고 약속하지 않는다. 출처: https://freetype.org/freetype2/docs/reference/ft2-character_mapping.html
-            VectorUtil::sort( listCharGlyph );
-            pEntry->_charCount    = static_cast<uint32>( listCharGlyph.size() );
-            pEntry->_arrCharGlyph = make_unique<pair<uint32, uint32>[]>( pEntry->_charCount );
-            for ( uint32 index = 0; index < pEntry->_charCount; ++index )
-            {
-                pEntry->_arrCharGlyph[index] = listCharGlyph[index];
-            }
-            pEntry->_glyphCount      = static_cast<uint32>( pFace->num_glyphs );
-            pEntry->_arrMetrics      = make_unique<GlyphMetrics[]>( pEntry->_glyphCount );
-            pEntry->_arrMetricsReady = make_unique<atomic<uint8>[]>( pEntry->_glyphCount );
+            pEntry->buildCharTable( listCharGlyph );
+            pEntry->_glyphCount     = static_cast<uint32>( pFace->num_glyphs );
+            pEntry->_arrMetricsPage = make_unique<atomic<MetricsPage*>[]>( ( pEntry->_glyphCount + kPageMask ) >> kPageShift );
 
             _listFace.push_back( std::move( pEntry ) );
             unique_ptr<const FaceEntry*[]> arrGrown = make_unique<const FaceEntry*[]>( _faceSlotCount + 1 );
@@ -369,11 +361,14 @@ namespace sw
             const FaceEntry* pEntry = findEntry( face );
             if ( pEntry == nullptr )
                 return nullopt;
-            const span<const pair<uint32, uint32>> listCharGlyph{ pEntry->_arrCharGlyph.get(), pEntry->_charCount };
-            const auto                             iter = VectorUtil::lowerBoundBy<&pair<uint32, uint32>::first>( listCharGlyph, codepoint );
-            if ( iter == listCharGlyph.end() || iter->first != codepoint ) // 표에는 .notdef(0) 가 없다 — 없는 문자는 "없음" 이다
+            const uint32 page = codepoint >> kPageShift;
+            if ( page >= pEntry->_charPageCount || pEntry->_arrCharPage[page] == 0 )
                 return nullopt;
-            return iter->second;
+            const uint32 slot       = ( pEntry->_arrCharPage[page] - 1u ) << kPageShift;
+            const uint32 glyphIndex = pEntry->_arrCharGlyph[slot + ( codepoint & kPageMask )];
+            if ( glyphIndex == kNotdefGlyphIndex )
+                return nullopt;
+            return glyphIndex;
         }
 
         bool tryGetGlyphMetrics( FontFaceID face, uint32 glyphIndex, GlyphMetrics& outMetrics ) const override
@@ -382,10 +377,13 @@ namespace sw
             if ( pEntry == nullptr || glyphIndex >= pEntry->_glyphCount )
                 return false;
             // `FT_Load_Glyph` 는 값 몇 개를 얻으려고 윤곽까지 읽는다. 단순 셰이퍼가 글자마다 부르므로 글리프마다 한 번만 읽고 둔다(Slate 글리프 캐시 · TextMeshPro 글리프 표와 같다).
-            atomic<uint8>& ready = pEntry->_arrMetricsReady[glyphIndex];
-            if ( ready.load( std::memory_order_acquire ) == SW_TRUE )
+            atomic<MetricsPage*>& page  = pEntry->_arrMetricsPage[glyphIndex >> kPageShift];
+            const uint32          slot  = glyphIndex & kPageMask;
+            MetricsPage*          pPage = page.load( std::memory_order_acquire );
+            const bool            bRead = pPage != nullptr && pPage->_arrReady[slot].load( std::memory_order_acquire ) == SW_TRUE;
+            if ( bRead )
             {
-                outMetrics = pEntry->_arrMetrics[glyphIndex];
+                outMetrics = pPage->_arrMetrics[slot];
                 return true;
             }
             // 면은 한 번에 한 스레드만 쓴다. 출처: https://freetype.org/freetype2/docs/reference/ft2-face_creation.html#ft_face
@@ -398,10 +396,16 @@ namespace sw
             outMetrics._bearing             = float2{ static_cast<float32>( metrics.horiBearingX ) * inverse, static_cast<float32>( metrics.horiBearingY ) * inverse };
             outMetrics._size                = float2{ static_cast<float32>( metrics.width ) * inverse, static_cast<float32>( metrics.height ) * inverse };
             outMetrics._advance             = static_cast<float32>( metrics.horiAdvance ) * inverse;
-            if ( ready.load( std::memory_order_relaxed ) == SW_FALSE ) // 잠금 안에서 한 번만 적는다 — 게시한 값은 다시 쓰지 않는다
+            pPage                           = page.load( std::memory_order_relaxed ); // 쪽은 이 잠금 안에서만 만든다
+            if ( pPage == nullptr )
             {
-                pEntry->_arrMetrics[glyphIndex] = outMetrics;
-                ready.store( SW_TRUE, std::memory_order_release );
+                pPage = pEntry->_listMetricsPage.emplace_back( make_unique<MetricsPage>() ).get();
+                page.store( pPage, std::memory_order_release );
+            }
+            if ( pPage->_arrReady[slot].load( std::memory_order_relaxed ) == SW_FALSE ) // 잠금 안에서 한 번만 적는다 — 게시한 값은 다시 쓰지 않는다
+            {
+                pPage->_arrMetrics[slot] = outMetrics;
+                pPage->_arrReady[slot].store( SW_TRUE, std::memory_order_release );
             }
             return true;
         }
@@ -431,17 +435,54 @@ namespace sw
         }
 
     private:
+        // 문자 표와 메트릭은 256 칸 쪽으로 나눠 둔다. 한 면에 CJK 2 만 자가 들어 글자 · 글리프마다 칸을 잡으면 면 하나가 0.4 ~ 0.8 MB 를 상주시킨다(쓰는 글자는 수백 자다).
+        static constexpr uint32 kPageShift = 8;
+        static constexpr uint32 kPageSize  = 1u << kPageShift;
+        static constexpr uint32 kPageMask  = kPageSize - 1;
+
+        /** @brief 글리프 번호가 이어진 256 개의 메트릭입니다. 그 가운데 하나를 처음 물을 때 만든다. */
+        struct MetricsPage
+        {
+            GlyphMetrics  _arrMetrics[kPageSize]{};
+            atomic<uint8> _arrReady[kPageSize]{}; ///< 그 칸을 게시했으면 SW_TRUE(release 로 올리고 acquire 로 읽는다)
+        };
+
         struct FaceEntry
         {
             FontFaceBytes _source{};           ///< FreeType 가 읽는 동안 살아 있어야 하는 파일 바이트(메모리 면)와 면 번호
             FT_Face       _pFace{ nullptr };   ///< 면 핸들입니다.
             float32       _unitsPerEm{ 1.0f }; ///< 폰트 단위에서 em 비율로 바꾸는 값입니다.
-            uint32        _glyphCount{ 0 };    ///< 아래 두 배열의 길이(면의 글리프 수)
-            // (코드 포인트, 글리프 번호)를 코드 포인트 순으로 둔 표(.notdef 제외). `loadFace` 가 채우고 그 뒤에는 읽기만 한다.
-            unique_ptr<pair<uint32, uint32>[]> _arrCharGlyph{};
-            uint32                             _charCount{ 0 };
-            unique_ptr<GlyphMetrics[]>         _arrMetrics{};      ///< 읽어 둔 글리프 메트릭(번호 = 글리프 번호)
-            unique_ptr<atomic<uint8>[]>        _arrMetricsReady{}; ///< 위 칸을 게시했으면 SW_TRUE(release 로 올리고 acquire 로 읽는다)
+            uint32        _glyphCount{ 0 };    ///< 면의 글리프 수입니다.
+            uint32        _charPageCount{ 0 }; ///< `_arrCharPage` 의 길이(가장 큰 코드 포인트의 쪽 + 1)
+            // 코드 포인트 → 글리프 두 단 표. `loadFace` 가 채우고 그 뒤에는 읽기만 한다.
+            unique_ptr<uint16[]> _arrCharPage{};  ///< 코드 포인트 쪽 → `_arrCharGlyph` 의 쪽 번호 + 1(0 은 글자가 없는 쪽)
+            unique_ptr<uint16[]> _arrCharGlyph{}; ///< 글자가 있는 쪽만 이어 둔 글리프 번호(0 은 없는 글자). OpenType 의 글리프 번호는 16 비트다
+            // 메트릭 두 단 표. 쪽 포인터는 release 로 게시하고 acquire 로 읽는다.
+            unique_ptr<atomic<MetricsPage*>[]>      _arrMetricsPage{};
+            mutable vector<unique_ptr<MetricsPage>> _listMetricsPage{}; ///< 위 쪽들의 소유(`_faceMutex` 안에서만 만진다)
+
+            /** @brief (코드 포인트, 글리프) 목록을 두 단 표로 옮깁니다. 목록의 순서는 상관없습니다. */
+            void buildCharTable( const vector<pair<uint32, uint32>>& listCharGlyph )
+            {
+                for ( const pair<uint32, uint32>& charGlyph : listCharGlyph )
+                {
+                    _charPageCount = MathUtil::max( _charPageCount, ( charGlyph.first >> kPageShift ) + 1 );
+                }
+                _arrCharPage         = make_unique<uint16[]>( _charPageCount );
+                uint16 usedPageCount = 0;
+                for ( const pair<uint32, uint32>& charGlyph : listCharGlyph )
+                {
+                    uint16& page = _arrCharPage[charGlyph.first >> kPageShift];
+                    if ( page == 0 )
+                        page = ++usedPageCount;
+                }
+                _arrCharGlyph = make_unique<uint16[]>( static_cast<size_t>( usedPageCount ) << kPageShift );
+                for ( const pair<uint32, uint32>& charGlyph : listCharGlyph )
+                {
+                    const uint32 slot                                     = ( _arrCharPage[charGlyph.first >> kPageShift] - 1u ) << kPageShift;
+                    _arrCharGlyph[slot + ( charGlyph.first & kPageMask )] = static_cast<uint16>( charGlyph.second );
+                }
+            }
         };
 
         const FaceEntry* findEntry( FontFaceID face ) const

@@ -123,13 +123,14 @@ namespace sw
             state._textScale = context._textScale;
         }
 
-        // 텍스트 버전(언어) · 액션 글리프가 바뀌었으면 이 트리의 위젯에 알린다. 트리가 지난 번호를 들어 화면 스택 · 스택 밖 화면 · World 위젯이 같은 길이다
+        // 텍스트 버전(언어) · 늦게 온 글꼴 · 액션 글리프가 바뀌었으면 이 트리의 위젯에 알린다. 트리가 지난 번호를 들어 화면 스택 · 스택 밖 화면 · World 위젯이 같은 길이다
         // (스택만 훑으면 World 위젯의 글이 옛 언어로 남는다).
-        const bool bTextChanged  = state._textRevision != context._textRevision;
+        const bool bTextChanged  = state._textRevision != context._textRevision || state._fontRevision != context._fontRevision;
         const bool bGlyphChanged = state._glyphRevision != context._glyphRevision;
         if ( bTextChanged || bGlyphChanged )
         {
             state._textRevision  = context._textRevision;
+            state._fontRevision  = context._fontRevision;
             state._glyphRevision = context._glyphRevision;
             vector<Widget*> listWidget;
             tree.collectWidgetsInDocumentOrder( listWidget );

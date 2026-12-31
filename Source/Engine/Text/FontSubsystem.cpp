@@ -9,6 +9,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetHandle.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Asset/PackEngineSettingsSubsystem.h"
@@ -122,9 +123,11 @@ namespace sw
         , _mapOpenedFamilyFace{}
         , _mapOpenedFile{}
         , _mapChain{}
+        , _mapPendingFile{}
         , _mapMemoryFile{}
         , _warnedOnce{}
         , _systemFontLocator{}
+        , _fontRevision{ 0 }
         , _bInitialized{ SW_FALSE }
         , _pLocalization{ pLocalization }
     {
@@ -177,9 +180,11 @@ namespace sw
         _pLocalization = engine::EngineScopeUtil::findSubsystem<LocalizationSubsystem>();
         if ( initialize( AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._fontCatalog.get() } ) == false )
             return SubsystemInitResult::Failed;
-        // 카탈로그의 글꼴 파일은 시작할 때 모두 연다 — 굵기 · 가족을 처음 그리는 프레임이 파일을 읽지 않는다.
+        // 늘 쓰는 가족의 파일은 시작할 때 연다 — 굵기 · 가족을 처음 그리는 프레임이 대체 글꼴로 번쩍이지 않는다.
         for ( const FontFamilyDef& family : _catalog._listFamily )
         {
+            if ( family._loadPolicy != FontLoadPolicy::Startup )
+                continue;
             for ( const FontFaceDef& face : family._listFace )
             {
                 (void)openFontFile( face._path.getAssetID(), face._faceIndex, true ); // 못 읽은 까닭은 여는 쪽이 남긴다
@@ -206,6 +211,7 @@ namespace sw
         _mapOpenedFamilyFace.clear();
         _mapOpenedFile.clear();
         _mapChain.clear();
+        _mapPendingFile.clear();
         _warnedOnce.clear();
         _catalog      = FontCatalogDef{};
         _bInitialized = SW_FALSE;
@@ -269,6 +275,7 @@ namespace sw
                                "[Text] 문화권 '%#' 의 글꼴 대체 사슬이 %# 칸을 넘어 뒤쪽 가족 %# 개를 버렸다 - 문화권 표의 _listFont 나 카탈로그의 _listGlobalFallbackFamily 를 줄인다", culture.c_str(),
                                FontFallbackChain::kMaxFaceCount, droppedCount );
         }
+        chain._bLoading = _mapPendingFile.empty() ? SW_FALSE : SW_TRUE;
         chain._language = culture; // 표의 키와 같은 문화권 — 적중한 조회도 이 값을 그대로 받는다
         _mapChain.emplace( chainKey, chain );
         return chain;
@@ -288,7 +295,7 @@ namespace sw
                 return chain._arrFace[index];
             }
         }
-        const bool bDrawnCodepoint = TextItemizer::isFormatControl( codepoint ) == false && TextItemizer::isLineTerminator( codepoint ) == false;
+        const bool bDrawnCodepoint = chain._bLoading == SW_FALSE && TextItemizer::isFormatControl( codepoint ) == false && TextItemizer::isLineTerminator( codepoint ) == false;
         const bool bFirstForCaller = bDrawnCodepoint && inoutReportedMissing.insert( codepoint ).second;
         if ( bFirstForCaller && tryClaimWarning( FontSubsystemInternal::makeCodepointWarningKey( codepoint ) ) )
         {
@@ -342,6 +349,9 @@ namespace sw
             }
             if ( pBest != nullptr )
             {
+                const bool bLater = pFamily->_loadPolicy == FontLoadPolicy::OnDemand && tryPrepareFontFile( pBest->_path.getAssetID(), pBest->_faceIndex ) == false;
+                if ( bLater )
+                    return kInvalidFontFaceID;
                 opened._face        = openFontFile( pBest->_path.getAssetID(), pBest->_faceIndex, true );
                 opened._bFauxBold   = FontSubsystemInternal::needsFauxBold( weight, pBest->_weight ) ? SW_TRUE : SW_FALSE;
                 opened._bFauxItalic = slant == FontSlant::Italic && pBest->_slant != FontSlant::Italic ? SW_TRUE : SW_FALSE;
@@ -400,13 +410,20 @@ namespace sw
 
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         FontFaceBytes         source;
-        source._faceIndex     = faceIndex;
-        const auto memoryIter = _mapMemoryFile.find( lowerPath );
-        bool       bRead      = false;
+        source._faceIndex                             = faceIndex;
+        const auto                        memoryIter  = _mapMemoryFile.find( lowerPath );
+        const auto                        pendingIter = _mapPendingFile.find( fileKey );
+        const shared_ptr<PendingFontFile> pPending    = pendingIter != _mapPendingFile.end() ? pendingIter->second : nullptr;
+        bool                              bRead       = false;
         if ( memoryIter != _mapMemoryFile.end() )
         {
             source._bytes = memoryIter->second;
             bRead         = true;
+        }
+        else if ( pPending != nullptr && pPending->_bDone.load( std::memory_order_acquire ) == SW_TRUE )
+        {
+            source._bytes = std::move( pPending->_bytes );
+            bRead         = pPending->_bRead;
         }
         else if ( bAssetPath )
         {
@@ -427,6 +444,50 @@ namespace sw
             SW_LOG_ERROR_ID( "FontSubsystem.FontFileCouldNot", "[Text] Font file could not be read: %#", path.c_str() );
         _mapOpenedFile.emplace( fileKey, face );
         return face;
+    }
+
+    bool FontSubsystem::tryPrepareFontFile( const AssetID& assetID, uint32 faceIndex )
+    {
+        const string lowerPath = StringUtil::toLower( assetID.str().c_str() );
+        const string fileKey   = FontSubsystemInternal::makeFileKey( lowerPath, faceIndex );
+        const auto   iter      = _mapPendingFile.find( fileKey );
+        if ( iter != _mapPendingFile.end() )
+            return iter->second->_bDone.load( std::memory_order_acquire ) == SW_TRUE;
+        const bool bAtHand = ContainerUtil::contains( _mapOpenedFile, fileKey ) || ContainerUtil::contains( _mapMemoryFile, lowerPath );
+        if ( bAtHand || AssetLoadOperation::canLoadOnWorker() == false )
+            return true;
+
+        const ScopedMemoryTag             memoryScope{ kSubsystemMemoryTag }; // 띄우는 읽기도 이 태그를 잇는다
+        const shared_ptr<PendingFontFile> pPending = make_shared<PendingFontFile>();
+        pPending->_assetID                         = assetID;
+        pPending->_faceIndex                       = faceIndex;
+        _mapPendingFile.emplace( fileKey, pPending );
+        engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().launchLoadJob( "FontFileRead", SW_DELEGATE_LAMBDA( TaskDelegate, [pPending]()
+        {
+            pPending->_bRead = AssetIO::readBinaryAsset( pPending->_assetID, ByteRange::whole(), pPending->_bytes );
+            pPending->_bDone.store( SW_TRUE, std::memory_order_release );
+        } ) );
+        return pPending->_bDone.load( std::memory_order_acquire ) == SW_TRUE; // 결정적 실행은 낸 자리에서 끝났다
+    }
+
+    void FontSubsystem::finishPendingReads()
+    {
+        vector<string> listDoneKey;
+        for ( const auto& [key, pPending] : _mapPendingFile )
+        {
+            if ( pPending->_bDone.load( std::memory_order_acquire ) == SW_TRUE )
+                listDoneKey.push_back( key );
+        }
+        if ( listDoneKey.empty() )
+            return;
+        for ( const string& key : listDoneKey )
+        {
+            const shared_ptr<PendingFontFile> pPending = _mapPendingFile.find( key )->second;
+            (void)openFontFile( pPending->_assetID, pPending->_faceIndex, true ); // 못 읽은 까닭은 여는 쪽이 남긴다
+            _mapPendingFile.erase( key );
+        }
+        invalidateFallbackChains();
+        ++_fontRevision;
     }
 
     bool FontSubsystem::tryClaimWarning( const string& key ) const

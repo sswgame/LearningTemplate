@@ -12,6 +12,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/LRUCache.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
@@ -76,6 +77,8 @@ namespace sw
      *          같은 경로를 두 번 요청해도 디코드는 한 번이다. 클립은 `shared_ptr<const>` 라서 재생 중인 보이스가 참조하는 클립은 `clear` 뒤에도 살아 있다.
      *          퇴출: 결과를 넣을 때 든 바이트가 예산(`setBudgetBytes`, 설정 `EngineConfig::_audio._clipCacheMegabytes`)을 넘으면, 캐시 말고는 아무도 잡지 않은
      *          (재생 중인 보이스가 없는) 클립을 가장 오래 안 쓴 것부터 뺀다. 뺀 경로는 다음 요청이 다시 디코드한다. 모두 재생 중이면 예산을 넘긴 채 둔다(소리를 끊지 않는다).
+     *          미리 읽기(`preloadClip`)는 짧은 소리의 압축 바이트만 둔다. 처음 낼 때 워커가 그 바이트를 풀어 디스크를 기다리지 않는다(언리얼 `RetainOnLoad` · 유니티 Compressed In Memory).
+     *          이 바이트는 예산이 세지 않는다. 푸는 순간 놓으므로 한 번도 내지 않은 소리만 남고, 그 수는 올린 이벤트 라이브러리가 정한다.
      *          언리얼 오디오 스트림 캐시의 LRU 한도 · 유니티 `UnloadUnusedAssets`(참조 없는 것만 내린다) 자리다.
      * @note 워커 디코드 태스크는 이 캐시를 가리킨다 — 소멸자가 띄운 태스크가 모두 끝날 때까지 기다린다(기다리는 동안 다른 태스크를 돕는다).
      */
@@ -112,6 +115,14 @@ namespace sw
          *          디코드하지 않고 경고 없이 실패로 둔다 — 서버 패키지에는 오디오가 없다(언리얼 전용 서버가 사운드 웨이브를 쿠킹에서 빼는 것과 같다).
          */
         void requestClip( const hashed_string& path );
+        /**
+         * @brief 짧은 소리의 압축 바이트를 워커에서 미리 읽어 둡니다. 풀지 않으므로 `findLoadState` 는 그대로 "요청한 적 없음" 이고, 내는 쪽이 `requestClip` 을 부릅니다.
+         * @details 스트리밍할 긴 소리 · 대체 디코더 형식은 두지 않는다(처음 낼 때 읽는다). 소리 그래프는 글이라 작아 바로 요청한다.
+         *          shortcut: 긴 소리인지는 파일을 통째로 읽어야 안다(Vorbis 길이는 끝 페이지에 있다). 라이브러리를 여는 시간이 문제 되면 쿠킹이 길이를 적는다.
+         */
+        void preloadClip( const hashed_string& path );
+        /** @brief 미리 읽었지만 아직 내지 않은 바이트를 놓습니다(이벤트 라이브러리를 내릴 때). 이미 푼 클립은 그대로 둡니다. */
+        void dropPreload( const hashed_string& path );
 
         /**
          * @brief 그 경로(구분자 · 대소문자 무시)를 이 캐시가 준비해 두었으면 캐시의 이름을 @p outPath 에 돌려줍니다. 이름을 intern 하지 않습니다(핫 리로드가 바뀐 파일마다 묻는 길).
@@ -134,10 +145,14 @@ namespace sw
         uint64 getCachedBytes() const;
 
     private:
-        /** @brief 바이트를 읽어 디코드합니다(에셋 → 파일 → 대체 디코더 순). 소리 그래프 파일이면 `decodeGraph` 로 넘깁니다. */
-        shared_ptr<const AudioClipData> decodeClip( const hashed_string& path ) const;
+        /** @brief 바이트를 읽어 디코드합니다(미리 읽은 바이트 → 에셋 → 파일 → 대체 디코더 순). 소리 그래프 파일이면 `decodeGraph` 로 넘깁니다. */
+        shared_ptr<const AudioClipData> decodeClip( const hashed_string& path );
         /** @brief 소리 그래프 파일을 읽어 굳히고 그래뉼러 소스 클립을 풉니다. 읽기 · 검사 · 소스 실패면 오류를 남기고 nullptr 입니다. */
-        shared_ptr<const AudioClipData> decodeGraph( const hashed_string& path ) const;
+        shared_ptr<const AudioClipData> decodeGraph( const hashed_string& path );
+        /** @brief 미리 읽기 작업의 본문입니다. 그 사이 재생이 스스로 읽었거나 라이브러리를 내렸으면 읽은 것을 버립니다. */
+        void readPreloadBytes( const hashed_string& path );
+        /** @brief 미리 읽은 바이트를 꺼냅니다(표에서 빠진다). 없거나 아직 읽는 중이면 false 입니다. */
+        [[nodiscard]] bool tryTakePreloadBytes( const hashed_string& path, vector<uint8>& outBytes );
         /** @brief 디코드 결과를 캐시에 적고 예산을 맞춥니다(방금 넣은 경로는 빼지 않는다). */
         void storeResult( const hashed_string& path, shared_ptr<const AudioClipData> pClip );
         /**
@@ -163,13 +178,14 @@ namespace sw
         Entry& getOrCreateLocked( const hashed_string& path ) SW_REQUIRES_LOCK( _mutex );
 
     private:
-        mutable LRUCache<hashed_string, Entry> _mapPathToEntry SW_GUARDED_BY( _mutex );                       /**< 경로에서 엔트리로 가는 맵입니다. 쓴 순서를 함께 든다 — 찾기가 순서를 새로 해 mutable 이다(언리얼 `TLruCache`). */
-        AudioFallbackDecodeFunction                            _pFallbackDecoder;                             /**< 대체 디코더입니다(없으면 nullptr). */
-        Duration                                               _streamMin;                                    /**< 이보다 긴 소리는 스트리밍합니다. */
-        uint64 _budgetBytes                                    SW_GUARDED_BY( _mutex );                       /**< 캐시 예산(바이트)입니다. 0 이면 아직 정하지 않았다. */
-        uint64 _cachedBytes                                    SW_GUARDED_BY( _mutex );                       /**< 든 클립 바이트의 합입니다. */
-        mutable mutex                                          _mutex;                                        /**< `_mapPathToEntry` 를 지킵니다. */
-        uint8                                                  _bSubmittedDecode : 1 SW_GUARDED_BY( _mutex ); /**< 워커 디코드를 띄운 적이 있으면 true - 소멸자가 에셋 로드 단계를 기다린다(`AssetManager::LoadJobGroup::waitLoadTasks`). */
+        mutable LRUCache<hashed_string, Entry> _mapPathToEntry       SW_GUARDED_BY( _mutex );                       /**< 경로에서 엔트리로 가는 맵입니다. 쓴 순서를 함께 든다 — 찾기가 순서를 새로 해 mutable 이다(언리얼 `TLruCache`). */
+        unordered_map<hashed_string, vector<uint8>> _mapPreloadBytes SW_GUARDED_BY( _mutex );                       /**< 경로에서 미리 읽은 압축 바이트로 가는 맵입니다. 빈 바이트는 읽는 중이다. */
+        AudioFallbackDecodeFunction                                  _pFallbackDecoder;                             /**< 대체 디코더입니다(없으면 nullptr). */
+        Duration                                                     _streamMin;                                    /**< 이보다 긴 소리는 스트리밍합니다. */
+        uint64 _budgetBytes                                          SW_GUARDED_BY( _mutex );                       /**< 캐시 예산(바이트)입니다. 0 이면 아직 정하지 않았다. */
+        uint64 _cachedBytes                                          SW_GUARDED_BY( _mutex );                       /**< 든 클립 바이트의 합입니다. */
+        mutable mutex                                                _mutex;                                        /**< 두 맵을 지킵니다. */
+        uint8                                                        _bSubmittedDecode : 1 SW_GUARDED_BY( _mutex ); /**< 워커 디코드를 띄운 적이 있으면 true - 소멸자가 에셋 로드 단계를 기다린다(`AssetManager::LoadJobGroup::waitLoadTasks`). */
     };
 } // namespace sw
 

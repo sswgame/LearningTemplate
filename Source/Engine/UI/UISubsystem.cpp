@@ -251,6 +251,8 @@ namespace sw
         completePaint(); // 앞 그리기가 읽는 트리를 고치지 않는다(프레임 안에서는 이미 합류했다)
         const float32         deltaSeconds = unscaledDeltaTime.count();
         const ScopedMemoryTag uiMemoryTag{ MemoryTag::UI }; // 그리기 캐시, 그리기 목록, 텍스트 배치, 글리프 아틀라스가 프레임 안에서 커진다
+        if ( _pFontSubsystem != nullptr )
+            _pFontSubsystem->finishPendingReads(); // 면을 더하므로 배치 앞, 그리기가 돌지 않는 여기다
         _viewport = viewport;
         syncScreenTags( viewport );
         _documents->getThemes().syncSetting(); // 사용자 설정의 테마를 따라간다 — 바뀌면 문서 묶음이 모든 화면을 다시 맞춘다
@@ -515,6 +517,7 @@ namespace sw
         context._pLocalization    = findLocalization();
         context._cultureDirection = UILayoutPass::getCultureDirection( context._pLocalization ); // 운영 경로는 기동 때 받은 엔진 서비스의 문화권이다
         context._textRevision     = UISubsystemInternal::getTextRevision( context._pLocalization );
+        context._fontRevision     = _pFontSubsystem != nullptr ? _pFontSubsystem->getFontRevision() : 0u;
         context._glyphRevision    = _glyphRevision;
         context._pActionGlyphs    = &_actionGlyphs;
         return context;

@@ -5,6 +5,8 @@
 #pragma once
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Text/FontSubsystem.h"
 
@@ -31,6 +33,13 @@ namespace sw
         static constexpr const utf8* kMapOpenedFileField = "_mapOpenedFile";
 
         static size_t getOpenedFileCount( const FontSubsystem& self ) { return test::ReflectedFieldRead::readReference<unordered_map<string, FontFaceID>>( self, kMapOpenedFileField ).size(); }
+
+        /** @brief 워커가 읽는 글꼴 파일을 기다려 면을 엽니다(프레임이 도는 앱에서는 `UISubsystem::beginUpdate` 가 한다). */
+        static void waitPendingReads( FontSubsystem& service )
+        {
+            engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().waitLoadTasks( "FontSubsystemTestAccess::waitPendingReads" );
+            service.finishPendingReads();
+        }
 
         static const FontCatalogDef& getCatalog( const FontSubsystem& self ) { return test::ReflectedFieldRead::readReference<FontCatalogDef>( self, kCatalogField ); }
         static uint32 getWarnedOnceCount( const sw::FontSubsystem& service ) { return static_cast<uint32>( sw::LogOnceKeySetTestAccess::getCount( sw::test::ReflectedFieldRead::readReference<sw::LogOnce::KeySet>( service, kWarnedOnceField ) ) ); }

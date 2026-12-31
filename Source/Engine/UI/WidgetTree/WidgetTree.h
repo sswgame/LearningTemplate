@@ -71,6 +71,7 @@ namespace sw
             float32          _uiScale{ 0.0f };    ///< 지난 순회의 UI 배율입니다(바뀌면 전체를 다시 처리합니다).
             float32          _textScale{ 0.0f };  ///< 지난 순회의 글자 배율입니다.
             uint32           _textRevision{ 0 };  ///< 지난 순회의 텍스트 버전입니다(바뀌면 위젯에 알립니다).
+            uint32           _fontRevision{ 0 };  ///< 지난 순회의 글꼴 번호입니다(바뀌면 텍스트 버전과 같이 알립니다).
             uint32           _glyphRevision{ 0 }; ///< 지난 순회의 액션 글리프 번호입니다.
             uint32           _serial{ 0 };        ///< 순회 번호입니다(0 은 "측정한 적 없음"). 순회마다 올라 같은 순회 안의 중복 측정을 막습니다.
             uint32           _measureCount{ 0 };  ///< `computeDesiredSize` 호출 수(누적)입니다. `UILayoutPass::update` 가 앞뒤 차이로 이번 순회의 호출 수를 냅니다.

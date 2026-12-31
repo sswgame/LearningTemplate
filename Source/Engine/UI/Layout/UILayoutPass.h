@@ -38,6 +38,7 @@ namespace sw
         TextDirection                _cultureDirection{ TextDirection::LeftToRight }; ///< 문화권의 쓰기 방향입니다(`UILayoutPass::getCultureDirection`). 흐름 방향을 정하지 않은 루트가 이 값을 따릅니다.
         const LocalizationSubsystem* _pLocalization{ nullptr };                       ///< 텍스트 위젯이 키를 해석하는 문화권입니다(없으면 텍스트 그대로).
         uint32                       _textRevision{ 0 };                              ///< 그 문화권의 텍스트 버전입니다(`getTextRevision`). 텍스트 위젯의 해석 캐시 키입니다.
+        uint32                       _fontRevision{ 0 };                              ///< 늦게 읽은 글꼴이 도착할 때마다 오르는 번호입니다(`FontSubsystem::getFontRevision`).
         uint32                       _glyphRevision{ 0 };                             ///< 액션 글리프가 바뀔 때마다 오르는 번호입니다(입력 장치 종류 · 키 재배치).
         const UIActionGlyphSource*   _pActionGlyphs{ nullptr };                       ///< `[action=이름]` 태그의 글리프 출처입니다(없으면 태그를 해석하지 않습니다).
     };
