@@ -189,10 +189,18 @@ namespace sw::editor
             resetBaseline();
         }
         /** @brief 지금 대상을 기록 밖에서 고쳤거나(파일로 되돌리기 · 다시 읽기 · 되돌리기 단계) 대상을 새로 읽었습니다. 기준 글을 다시 잡고 쥔 구간을 버린다. */
-        void resetBaseline()
+        void resetBaseline() { resetBaseline( _pSource != nullptr ? _pSource->_capture() : TSnapshot{} ); }
+        /** @brief 지금 대상의 글 @p baseline 을 이미 만들어 둔 쪽(워커의 미리 읽기)이 부릅니다. 큰 문서의 글을 게임 스레드가 다시 만들지 않는다. */
+        void resetBaseline( TSnapshot baseline )
         {
-            _before = _pSource != nullptr ? _pSource->_capture() : TSnapshot{};
+            _before = std::move( baseline );
             _recorder.dropHeld();
+        }
+        /** @brief 기준 글이 디스크의 글입니다(읽은 직후 · 저장 직후). 지금 단계가 저장 지점이 된다. */
+        void markBaselineSaved()
+        {
+            static_assert( std::is_same_v<TSnapshot, TSaved>, "the baseline is saved as it is - use markSaved" );
+            markSaved( _before );
         }
         /** @brief 이미 적용한 편집(@p before → @p after)을 지금 대상의 한 단계로 올립니다. 글이 같으면 올리지 않는다. 알림을 거치지 않고 글을 바꾼 길(자동 저장 사본 복원)도 쓴다. */
         void recordEdit( string_view before, string_view after, string_view label )

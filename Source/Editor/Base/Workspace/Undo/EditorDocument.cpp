@@ -212,16 +212,16 @@ namespace sw::editor
         return path.empty() ? _pContent->getDefaultPath() : path;
     }
 
-    bool EditorDocument::read( const optional<AssetReadBaseline>& earlierBaseline )
+    bool EditorDocument::read( EditorDocumentPreparedRead prepared )
     {
         // 읽을 경로는 여기서 한 번 정해 넘긴다. 열린 경로는 읽기 결과를 본 뒤에만 바꾼다.
         string path = getNextReadPath();
         _acceptedPath.clear();
         // 저장이 덮을 연 파일은 이것 하나다 — 다른 자리에 쓰는 저장은 빈 자리에만 만든다(`validateSaveTarget`).
         vector<AssetReadBaseline> listBaseline;
-        if ( earlierBaseline.has_value() )
+        if ( prepared._baseline.has_value() )
         {
-            listBaseline.push_back( *earlierBaseline );
+            listBaseline.push_back( *prepared._baseline );
         }
         else if ( path.empty() == false )
         {
@@ -235,7 +235,7 @@ namespace sw::editor
             return false;
         }
         _assetPath = std::move( path );
-        finishRead( listBaseline );
+        finishRead( listBaseline, std::move( prepared._text ) );
         return true;
     }
 
@@ -254,7 +254,7 @@ namespace sw::editor
             restoreFocus();
     }
 
-    void EditorDocument::finishRead( const vector<AssetReadBaseline>& listBaseline )
+    void EditorDocument::finishRead( const vector<AssetReadBaseline>& listBaseline, optional<string>&& preparedText )
     {
         _bRead                     = SW_TRUE;
         _bReadFailed               = SW_FALSE;
@@ -265,7 +265,15 @@ namespace sw::editor
         markSaved();
         if ( movedText.empty() )
             clearHistory();
-        syncTextBaseline();
+        if ( preparedText.has_value() )
+        {
+            _pTextHistory->resetBaseline( std::move( *preparedText ) );
+            _pTextHistory->markBaselineSaved();
+        }
+        else
+        {
+            syncTextBaseline();
+        }
         for ( const AssetReadBaseline& baseline : listBaseline )
         {
             _writer.acceptRead( baseline );
@@ -347,8 +355,8 @@ namespace sw::editor
 
     void EditorDocument::syncTextBaseline()
     {
-        _pTextHistory->markSaved( _pContent->captureText() );
-        _pTextHistory->resetBaseline(); // 문서를 다시 읽었거나 저장했다 — 쥔 구간의 기준선이 없다
+        _pTextHistory->resetBaseline();     // 문서를 다시 읽었거나 저장했다 — 쥔 구간의 기준선이 없다
+        _pTextHistory->markBaselineSaved(); // 같은 글이다 — 문서 전체를 두 번 직렬화하지 않는다
     }
 
     void EditorDocument::clearHistory()

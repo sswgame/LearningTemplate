@@ -11,7 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
-#include "Editor/Base/Job/EditorBackgroundJob.h"
+#include "Editor/Base/Job/EditorDocumentReadJob.h"
 #include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
 
 #include "Engine/Audio/Asset/AudioEventLibrary.h"
@@ -26,6 +26,8 @@ namespace sw
 
 namespace sw::editor
 {
+    struct EditorDocumentPreparedRead;
+
     /**
      * @class AudioEventEditModel
      * @brief 라이브러리 사본 하나를 고치는 세션입니다. 라이브러리 이름이 비어 있으면 고치는 중이 아닙니다.
@@ -64,13 +66,11 @@ namespace sw::editor
         AudioEventEditModel();
 
         /**
-         * @brief 문서 @p path 를 워커에서 읽어 두고, 다 읽었으면 true 입니다. 그리기마다 부른다. 이어지는 `loadDocument( path )` 는 파일을 다시 읽지 않고 읽어 둔 것을 넘겨받는다.
-         * @details 라이브러리 XML 은 수천 줄이라 창이 처음 여는 프레임에 게임 스레드가 읽으면 그 프레임이 멈췄다. 빈 경로는 읽을 것이 없어 바로 true 다.
-         * @param outBaseline 워커가 읽기 앞에 잰 디스크 기준(`AssetReadBaseline`)
+         * @brief 문서 @p path 를 워커에서 읽어 두고, 다 읽었으면 true 입니다. 그리기마다 부른다. 이어지는 `loadDocument( path )` 하나가 읽어 둔 것을 가져가고, 그다음 읽기는 파일을 새로 읽는다.
+         * @details 라이브러리 XML 은 수천 줄이라 창이 처음 여는 프레임에 게임 스레드가 읽고 다시 글로 쓰면 그 프레임이 멈췄다. 빈 경로는 읽을 것이 없어 바로 true 다.
+         * @param outPrepared 워커가 읽기 앞에 잰 디스크 기준과, 읽은 라이브러리의 글(`captureText` 와 같다)
          */
-        [[nodiscard]] bool prepareRead( string_view path, optional<AssetReadBaseline>& outBaseline );
-        /** @brief 읽어 둔 것을 버립니다. 넘겨받은 뒤에 불러, 다음 `loadDocument` 가 파일을 새로 읽게 한다. */
-        void discardPreparedRead() { _preparedRead.reset(); }
+        [[nodiscard]] bool prepareRead( string_view path, EditorDocumentPreparedRead& outPrepared );
 
         /** @brief 사본을 버리고 고치기를 끝냅니다. */
         void end();
@@ -150,10 +150,11 @@ namespace sw::editor
             string                      _path{};
             optional<AssetReadBaseline> _baseline{};
             AudioEventLibrary           _library{};
+            string                      _text{}; ///< `_library` 를 저장과 같은 XML 로 쓴 글
             bool                        _bRead{ false };
         };
 
-        /** @brief 워커 본문(`EditorBackgroundJob::start`)입니다. 디스크 기준을 잰 뒤 라이브러리를 읽는다. */
+        /** @brief 워커 본문(`EditorDocumentReadJob::prepare`)입니다. 디스크 기준을 잰 뒤 라이브러리를 읽고 되돌리기 기준 글을 만든다. */
         static optional<PreparedRead> readInBackground( const ReadRequest& request, const StopToken& stopToken );
 
         expected<ReadResult, string> readDocument( string_view path, AudioEventLibrary& outStaged, string& outStatus ) const override;
@@ -169,8 +170,6 @@ namespace sw::editor
         hashed_string     _libraryName; ///< `_library` 를 읽은 에셋
         hashed_string     _eventName;   ///< 사본에서 고치는 이벤트
 
-        EditorBackgroundJob<ReadRequest, PreparedRead> _readJob;
-        optional<PreparedRead>                         _preparedRead; ///< 워커가 읽어 온, 아직 넘겨받지 않은 문서
-        string                                         _readingPath;  ///< `_readJob` 에 마지막으로 낸 경로
+        mutable EditorDocumentReadJob<ReadRequest, PreparedRead> _readJob; ///< `readDocument` 는 연 문서를 바꾸지 않는 const 이지만 읽어 둔 것은 거기서 가져간다
     };
 } // namespace sw::editor

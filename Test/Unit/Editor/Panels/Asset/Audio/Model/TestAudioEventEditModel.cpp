@@ -4,6 +4,7 @@
 
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Workspace/Undo/EditorDocument.h"
 #include "Editor/Panels/Asset/Audio/Model/AudioEventEditModel.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -102,7 +103,7 @@ SW_TEST_CASE( AudioEventEditModelTest, ReloadKeepsTheEventAndAnotherLibraryClear
     SW_EXPECT_TRUE( model.getEventName().empty() );
 }
 
-/** @brief [AudioEventEditModelTest] 워커가 읽어 둔 라이브러리로 문서를 열고(게임 스레드는 파일을 다시 읽지 않는다), 버린 뒤의 읽기는 디스크를 다시 읽습니다 */
+/** @brief [AudioEventEditModelTest] 워커가 읽어 둔 라이브러리로 문서를 열고(게임 스레드는 파일을 다시 읽지 않는다), 그다음 읽기는 디스크를 다시 읽습니다 */
 SW_TEST_CASE( AudioEventEditModelTest, PreparedReadIsWhatTheDocumentOpens )
 {
     constexpr string_view kOneEvent = R"(<AudioEventLibrary><_listEvent>
@@ -116,18 +117,19 @@ SW_TEST_CASE( AudioEventEditModelTest, PreparedReadIsWhatTheDocumentOpens )
     const string                    documentID = test::EditorScratchDomain::makeID( "prepared.audioevents.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "prepared.audioevents.xml" ), kOneEvent ).has_value() );
 
-    AudioEventEditModel         model;
-    optional<AssetReadBaseline> baseline;
-    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&model, &documentID, &baseline]()
-    { return model.prepareRead( documentID, baseline ); } ) );
-    SW_REQUIRE_TRUE( baseline.has_value() );
-    SW_EXPECT_TRUE( baseline->getHash() != 0 ); // 저장이 견줄 기준은 워커가 읽기 앞에 잰다
+    AudioEventEditModel        model;
+    EditorDocumentPreparedRead prepared;
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&model, &documentID, &prepared]()
+    { return model.prepareRead( documentID, prepared ); } ) );
+    SW_REQUIRE_TRUE( prepared._baseline.has_value() );
+    SW_EXPECT_TRUE( prepared._baseline->getHash() != 0 ); // 저장이 견줄 기준은 워커가 읽기 앞에 잰다
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "prepared.audioevents.xml" ), kTwoEvents ).has_value() );
     SW_REQUIRE_TRUE( model.loadDocument( documentID ) == ReadResult::Read );
     SW_EXPECT_EQUAL( size_t{ 1 }, model.getLibrary()._listEvent.size() );
+    SW_REQUIRE_TRUE( prepared._text.has_value() );
+    SW_EXPECT_EQUAL( model.captureText(), *prepared._text ); // 되돌리기 기준으로 쓰는 글이다
 
-    model.discardPreparedRead();
     SW_REQUIRE_TRUE( model.loadDocument( documentID ) == ReadResult::Read );
     SW_EXPECT_EQUAL( size_t{ 2 }, model.getLibrary()._listEvent.size() );
 }

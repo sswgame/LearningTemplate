@@ -62,6 +62,13 @@ namespace sw::editor
         [[nodiscard]] virtual bool takeRestoreText( string_view path, string& outText ) = 0;
     };
 
+    /** @brief 워커가 미리 읽은 문서에 딸린 값입니다(`EditorDocument::read`). 비운 칸은 문서가 게임 스레드에서 만든다. */
+    struct EditorDocumentPreparedRead
+    {
+        optional<AssetReadBaseline> _baseline; ///< 읽기 앞에 잰 디스크 기준
+        optional<string>            _text;     ///< 읽은 내용의 글. 넘겨받은 뒤의 `IEditorDocumentContent::captureText` 와 같아야 한다
+    };
+
     /** @class EditorDocument @brief 파일 머리말 참고. 옮기거나 복사하지 않는다(스택의 생존 표지 · 단계 주인 구독이 주소를 든다). */
     class SW_EDITOR_API EditorDocument final
     {
@@ -151,9 +158,9 @@ namespace sw::editor
          * @brief `getNextReadPath` 의 문서를 읽습니다. 읽었으면 true 입니다.
          * @details `Invalid` 면 앞 문서의 경로와 포커스로 되돌리고 저장을 막는다(내용을 든 쪽이 읽기 앞에 상태를 비웠을 수 있다). 앞 문서가 없었으면 못 읽은 경로를 열린 경로로 두어
          *          다시 읽기가 그 파일을 다시 본다. 디스크 기준은 읽기 앞에 잰다.
-         * @param earlierBaseline 내용을 든 쪽이 미리 읽어 둔 것으로 채울 때 그 읽기 앞에 잰 디스크 기준입니다. 없으면 지금 잽니다.
+         * @param prepared 내용을 든 쪽이 미리 읽어 둔 것으로 채울 때 그 읽기에 딸린 값입니다. 빈 칸은 지금 만듭니다.
          */
-        bool read( const optional<AssetReadBaseline>& earlierBaseline = nullopt );
+        bool read( EditorDocumentPreparedRead prepared = EditorDocumentPreparedRead{} );
         /** @brief 저장 앞에 부릅니다 — 옮긴 뒤 아직 다시 읽지 않았으면 읽고, 저장 자리를 잡습니다. 다른 이름 저장이 있는 파일을 덮게 되면 false 입니다. */
         [[nodiscard]] bool prepareSave();
         /** @brief 저장에 성공했습니다. 다른 이름 저장이면 그 자리가 열린 문서가 되고, 글 기준 · 사본 · 핫 리로드를 맞춥니다. */
@@ -176,7 +183,7 @@ namespace sw::editor
         void bindTextSource();
         /** @brief 글을 되돌리기와 같은 길로 넣고 쥔 구간의 기준선을 맞춥니다. 넣지 못했으면 false 이고 문서는 그대로입니다. */
         [[nodiscard]] bool restoreText( string_view text );
-        void               finishRead( const vector<AssetReadBaseline>& listBaseline );
+        void               finishRead( const vector<AssetReadBaseline>& listBaseline, optional<string>&& preparedText );
         void               failRead( string_view path );
         /** @brief 문서 @p path 의 사본을 지우고 쓴 적 없는 것으로 합니다. */
         void removeCopy( string_view path );

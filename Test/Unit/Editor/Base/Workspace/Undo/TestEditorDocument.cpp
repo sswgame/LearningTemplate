@@ -6,6 +6,9 @@
 #include "Editor/Base/Workspace/Asset/EditorAssetPathSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
+#include "Editor/Base/Workspace/Undo/EditInteraction.h"
+#include "Editor/Base/Workspace/Undo/EditSnapshotHistory.h"
 #include "Editor/Base/Workspace/Undo/EditorDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -29,9 +32,14 @@ namespace
     public:
         string         _text;
         vector<string> _listRemovedCopy;
+        mutable uint32 _captureCount{ 0 }; ///< 문서 전체를 글로 쓴 횟수
 
         const utf8* getTitle() const override { return "Document Probe"; }
-        string      captureText() const override { return _text; }
+        string      captureText() const override
+        {
+            ++_captureCount;
+            return _text;
+        }
         bool        applyText( string_view text ) override
         {
             _text = string{ text };
@@ -141,6 +149,43 @@ SW_TEST_CASE( EditorDocumentTest, CancelGoesBackToTheOpenDocument )
     document.restoreFocus();
     SW_EXPECT_EQUAL( string( kPathA ), assetPath.getFocusedAssetPath() );
     SW_EXPECT_FALSE( document.isNewPath( assetPath.getFocusedAssetPath() ) );
+}
+
+/**
+ * @brief [EditorDocumentTest] 읽기와 저장은 문서를 글로 한 번만 쓰고, 미리 읽은 쪽이 글을 주면 쓰지 않는다. 어느 쪽이든 읽은 문서는 저장된 상태다
+ * @details 결함: 되돌리기 기준과 저장한 글을 따로 써서 129 KB 문서를 여는 프레임이 같은 직렬화를 두 번 했다.
+ */
+SW_TEST_CASE( EditorDocumentTest, ReadingAndSavingCaptureTheTextOnce )
+{
+    TestDocumentContent content;
+    EditorDocument      document{ UndoBufferLimit::makeDraft() };
+    document.getTextHistory().bindBaseline( SW_DELEGATE_LAMBDA( UndoRecorder::InteractionDelegate, []()
+    { return EditInteraction::Commit; } ) );
+    document.linkContent( content, false );
+    document.acceptPath( kPathA );
+    content._captureCount = 0;
+    SW_REQUIRE_TRUE( document.read() );
+    SW_EXPECT_EQUAL( content._captureCount, 1u );
+    SW_EXPECT_EQUAL( document.getTextHistory().getSaved(), string( kPathA ) );
+
+    document.syncTextBaseline(); // 저장 뒤와 같은 길이다(`finishSave`)
+    SW_EXPECT_EQUAL( content._captureCount, 2u );
+
+    document.acceptPath( kPathB );
+    content._captureCount = 0;
+    EditorDocumentPreparedRead prepared;
+    prepared._text = string( kPathB );
+    SW_REQUIRE_TRUE( document.read( std::move( prepared ) ) );
+    SW_EXPECT_EQUAL( content._captureCount, 0u );
+    SW_EXPECT_EQUAL( document.getTextHistory().getSaved(), string( kPathB ) );
+    SW_EXPECT_FALSE( document.isUnsaved() );
+
+    content._text = "edited"; // 준 글이 다음 편집의 기준이다
+    document.getTextHistory().getEditRecorder().notifyEdited( "Edit" );
+    SW_EXPECT_TRUE( document.isUnsaved() );
+    SW_REQUIRE_TRUE( document.getStack().undo() );
+    SW_EXPECT_EQUAL( content._text, string( kPathB ) );
+    SW_EXPECT_FALSE( document.isUnsaved() );
 }
 
 /**
