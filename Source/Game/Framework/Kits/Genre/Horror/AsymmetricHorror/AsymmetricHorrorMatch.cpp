@@ -118,7 +118,7 @@ namespace sw
             AsymmetricHorrorSurvivor&    survivor    = self._listSurvivor[static_cast<size_t>( survivorIndex )];
             const AsymmetricHorrorRules& rules       = self._pCatalog->getRules();
             const bool                   bStageEnded = survivor._hookStageRemaining.updateRepeat( step, rules._hook._stageTime, true ); // 늦음을 다음 단계에서 뺀다
-            if ( survivor._hookStage >= 2 )
+            if ( survivor._hookStage >= rules._hook.getStruggleStage() )
             {
                 // 몸부림 단계에서는 멈추면 희생이 앞당겨진다.
                 survivor._struggleIdle = survivor._bStruggling == SW_TRUE ? 0.0f : survivor._struggleIdle + step.count();

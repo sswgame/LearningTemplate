@@ -51,7 +51,7 @@ namespace
 
     constexpr const utf8* kAsymmetricGameModeXML = R"(<AsymmetricHorrorRules survivorSpeed="4" interactRange="2" generatorsRequired="1">
   <Generator time="1" scales="1" skillCheckInterval="0" maxRepairers="2"/>
-  <Hook stageTime="5" stages="1" wiggleTime="30"/>
+  <Hook stageTime="5" stages="3" wiggleTime="30"/>
   <Endgame gateTime="1" collapseTime="60" hatchRemaining="0"/>
   <Killer id="trapper" speedRatio="1.25" lungeRange="2" hitCooldown="0.5" missCooldown="0.5" abilityDuration="1" carrySpeedScale="1"/>
 </AsymmetricHorrorRules>)";

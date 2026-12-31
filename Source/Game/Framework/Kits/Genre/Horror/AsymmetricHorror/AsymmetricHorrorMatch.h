@@ -52,7 +52,7 @@ namespace sw
         Injured,
         Dying,   ///< 빈사 상태이다. 기어가며 출혈이 있고, 치료하면 부상까지 회복한다
         Carried, ///< 살인마가 들고 있다(몸부림)
-        Hooked,  ///< 갈고리에 걸렸다(`_hookStage` 1 은 버티기, 2 는 몸부림)
+        Hooked,  ///< 갈고리에 걸렸다(`AsymmetricHorrorHookDef::getStruggleStage` 앞은 버티기, 그 단계는 몸부림)
         Sacrificed,
         Escaped,
         Count,
@@ -101,7 +101,7 @@ namespace sw
         float32             _lastMoveSpeed{ 0.0f }; ///< 이번 프레임에 움직인 속도이다(빠른 넘기 판정에 쓴다)
         Countdown           _hasteRemaining{};
         Countdown           _hookStageRemaining{}; ///< 갈고리 다음 단계까지 남은 시간
-        float32             _struggleIdle{ 0.0f }; ///< 2단계에서 몸부림을 멈춘 시간
+        float32             _struggleIdle{ 0.0f }; ///< 몸부림 단계에서 몸부림을 멈춘 시간
         float32             _wiggleProgress{ 0.0f };
         Countdown           _vaultRemaining{};
         float32             _noiseRadius{ 0.0f }; ///< 지금 내고 있는 소음이다(살인마 자극)

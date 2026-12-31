@@ -2,6 +2,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
@@ -410,6 +411,26 @@ SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesOutOfRangeSetting )
     SW_EXPECT_TRUE( catalog.findKiller( "a" ) == nullptr );
 }
 
+/**
+ * @brief [AsymmetricHorrorRulesTest] 결함: 갈고리 2 단계 데이터는 버티기가 없는데, 판은 2 단계를 몸부림으로 박아 희생 단계와 겹쳐 몸부림이 한 번도 돌지 않았다. 3 단계 미만은 파일째 거절한다
+ */
+SW_TEST_CASE( AsymmetricHorrorRulesTest, CatalogRefusesHookWithoutHangStage )
+{
+    SW_EXPECT_LOG( "XMLFields.ValueOutOfRange" );
+    SW_EXPECT_LOG( "Serialization.ValueOutOfRange" );
+    AsymmetricHorrorRulesCatalog catalog;
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules><Killer id="a"/><Hook stages="2"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
+    SW_EXPECT_TRUE( catalog.findKiller( "a" ) == nullptr );
+}
+
+/** @brief [AsymmetricHorrorRulesTest] 출하 규칙이 읽힌다 — 판의 규칙과 어긋난 값을 적으면 여기서 진다 */
+SW_TEST_CASE( AsymmetricHorrorRulesTest, ShippedRulesLoad )
+{
+    const shared_ptr<const AsymmetricHorrorRulesCatalog> pCatalog = SharedAssetCache<AsymmetricHorrorRulesCatalog>::load( "game/definitions/asymmetric_horror/asymmetric_horror.asymhorror.xml" ).snapshot();
+    SW_REQUIRE_TRUE( pCatalog != nullptr );
+    SW_EXPECT_TRUE( pCatalog->findKiller( "trapper" ) != nullptr );
+}
+
 // ── 판 열기 ───────────────────────────────────────────────────────────
 
 /**
@@ -649,6 +670,40 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, HookStagesLeadToSacrifice )
     SW_EXPECT_EQUAL( SW_FALSE, survivor( 0 )._bBledOut );
     SW_EXPECT_TRUE( _match->isMatchEnded() );
     SW_EXPECT_TRUE( _match->getMatch().getWinningTeam() == _match->getMatch().findParticipant( _match->getKiller()._participant )->_team );
+}
+
+/**
+ * @brief [AsymmetricHorrorRulesTest] 결함: 몸부림 단계가 2 로 박혀 있었다. 몸부림은 데이터의 희생 바로 앞 단계다 — 4 단계면 2 단계는 버티기라 누르지 않아도 살고, 3 단계에서 멈추면 희생된다
+ */
+SW_TEST_CASE( AsymmetricHorrorRulesTest, StruggleIsTheStageBeforeSacrifice )
+{
+    AsymmetricHorrorRulesCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<AsymmetricHorrorRules interactRange="2"><Hook stageTime="1" struggleGrace="0.5" stages="4"/><Killer id="trapper" lungeRange="3" hitCooldown="1"/></AsymmetricHorrorRules>)", "AsymmetricHorrorRulesTest" ) );
+    optional<AsymmetricHorrorMatch> match = AsymmetricHorrorTestUtil::open( catalog );
+    SW_REQUIRE_TRUE( match.has_value() );
+    SW_REQUIRE_TRUE( match->addSurvivor( float3{} ) == 0 );
+    SW_REQUIRE_TRUE( match->addHook( float3{} ) == 0 );
+    match->start();
+    match->setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
+    SW_REQUIRE_TRUE( match->killerAttack() == KillerAttackResult::Hit );
+    AsymmetricHorrorTestUtil::advance( *match, 1.2f );
+    SW_REQUIRE_TRUE( match->killerAttack() == KillerAttackResult::Downed );
+    AsymmetricHorrorTestUtil::advance( *match, 1.2f );
+    SW_REQUIRE_TRUE( match->pickUp( 0 ) );
+    SW_REQUIRE_TRUE( match->hookCarried( 0 ) );
+
+    AsymmetricHorrorTestUtil::advance( *match, 1.8f ); // 2 단계에서 유예(0.5 초)보다 오래 누르지 않았다
+    SW_EXPECT_EQUAL( 2, match->findSurvivor( 0 )->_hookStage );
+    SW_EXPECT_TRUE( match->findSurvivor( 0 )->_state == SurvivorState::Hooked );
+
+    match->setStruggling( 0, true );
+    AsymmetricHorrorTestUtil::advance( *match, 0.4f );
+    SW_EXPECT_EQUAL( 3, match->findSurvivor( 0 )->_hookStage );
+    SW_EXPECT_TRUE( match->findSurvivor( 0 )->_state == SurvivorState::Hooked );
+
+    match->setStruggling( 0, false );
+    AsymmetricHorrorTestUtil::advance( *match, 0.7f ); // 3 단계가 끝나기 전에 유예를 넘긴다
+    SW_EXPECT_TRUE( match->findSurvivor( 0 )->_state == SurvivorState::Sacrificed );
 }
 
 /**
