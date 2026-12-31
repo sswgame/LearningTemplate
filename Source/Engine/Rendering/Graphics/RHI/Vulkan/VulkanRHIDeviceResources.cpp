@@ -176,9 +176,15 @@ namespace sw
             {
                 // 인덱스 크기는 걸 때(setIndexBuffer) 정한다. 구조버퍼에는 VK_BUFFER_USAGE_INDEX_BUFFER_BIT 가 없어
                 // vkCmdBindIndexBuffer 에 거는 것이 용도 위반이므로 인덱스 용도로 따로 만든다. 정적 인덱스는 기기 로컬 + 스테이징 복사다(호스트 메모리에서 그리지 않는다).
-                const RHIBufferHandle handle =
-                    createVulkanBuffer( desc._sizeBytes, VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, 0, VulkanBufferMemory::DeviceLocal, "IndexBuffer" );
+                // TRANSFER_SRC: 렌더 프록시 인덱스 버퍼가 정점 풀 복사의 원본이 된다(VUID-vkCmdCopyBuffer-srcBuffer-00118, https://docs.vulkan.org/refpages/latest/refpages/source/vkCmdCopyBuffer.html).
+                constexpr uint32      usage  = VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+                const RHIBufferHandle handle = createVulkanBuffer( desc._sizeBytes, usage, 0, VulkanBufferMemory::DeviceLocal, "IndexBuffer" );
                 return uploadDeviceLocal( handle, desc._pInitialData, desc._sizeBytes );
+            }
+            case RHIBufferType::GPUIndex:
+            {
+                constexpr uint32 usage = VK_BUFFER_USAGE_INDEX_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT | VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+                return createVulkanBuffer( desc._sizeBytes, usage, 0, VulkanBufferMemory::DeviceLocal, "GPUIndexBuffer" );
             }
             case RHIBufferType::Readback:
             {

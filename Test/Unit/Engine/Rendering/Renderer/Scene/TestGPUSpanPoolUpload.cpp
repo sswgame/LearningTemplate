@@ -3,7 +3,7 @@
  * @brief GPU 구간 풀을 쓰는 곳 넷(정점 풀 · 모프 풀의 모프 구간과 스킨 원본 · 정점 애니메이션 풀)이 같은 입력열에서 올리는 바이트와 다시 꾸리는 횟수입니다.
  * @details 기대 값은 구간 풀을 하나로 합치기 전 코드에서 손으로 셌다(용량 = 살아 있는 양 × 1.5 를 최소 · 상한으로 자른 값, 펜스는 끝내지 않아 돌려준 구간은 대기에 남는다).
  *          합친 뒤에도 같아야 한다. 디바이스는 가짜(`test::FakeRHIDevice`)이고 바이트는 받아들인 `updateBufferRegions` 의 합이다.
- *          정점 풀 테스트의 메시는 프록시가 없어 CPU 정점을 스테이징으로 올린다. 스킨 원본은 프록시에서 GPU 복사라 먼저 프록시를 만들고, 내용을 보려면 복사를 적용한다. 인덱스 버퍼의 첫 내용은 만들기에 실려 바이트에 들지 않는다.
+ *          정점 풀 테스트의 메시는 프록시가 없어 CPU 정점 · 인덱스를 스테이징으로 올린다. 스킨 원본은 프록시에서 GPU 복사라 먼저 프록시를 만들고, 내용을 보려면 복사를 적용한다.
  */
 #include "pch.h"
 
@@ -367,7 +367,7 @@ namespace
 /**
  * @brief [GPUSpanPoolUploadTest] 정점 풀: 메시 0 → 2000(한 프레임에 하나씩), 셀 교체 둘, 가득 참에서 올린 바이트와 다시 꾸린 횟수
  * @details 메시 하나는 정점 64 · 인덱스 3 이다. 첫 용량 65536 에 1024 개가 들고, 1025 번째에 98400, 1538 번째에 147648 로 다시 꾸린다(셋).
- *          다시 꾸린 프레임의 새 메시는 정점만 올리고(인덱스는 새 인덱스 버퍼의 첫 내용), 옛 메시는 옛 풀에서 GPU 복사라 바이트가 없다.
+ *          다시 꾸린 프레임도 새 메시만 올린다. 옛 메시는 정점 · 인덱스 모두 옛 풀에서 GPU 복사라 바이트가 없다.
  *          셀 교체: 빈 꼬리 19648 정점(307 개)에 200 개가 들고, 다음 200 개는 앞 교체의 구간이 펜스를 기다려 107 개만 남아 192000 으로 다시 꾸린다.
  *          가득 참: 상한 65536 에 1100 개를 한 번에 넣으면 1024 개만 든다. 같은 목록의 다음 프레임은 아무것도 하지 않는다.
  */
@@ -375,7 +375,8 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexPoolUploadBytesAndRepacks )
 {
     test::FakeRHIDevice device;
     const uint64        vertexBytes = static_cast<uint64>( Util::kVertexCount ) * ( constant::render::kMeshPositionStride + constant::render::MeshVertexTable::getMeshAttributeStride( MeshVertexFormat::Packed ) );
-    const uint64        indexBytes  = 3u * uint64{ sizeof( uint32 ) };
+    const uint64        indexBytes  = 4u * uint64{ sizeof( uint16 ) }; // 인덱스 셋을 복사 정렬(4 바이트)로 올린 구간
+    const uint64        meshBytes   = vertexBytes + indexBytes;
 
     vector<shared_ptr<Mesh>> listOwned = Util::makeMeshes( 2000 );
     vector<Mesh*>            listMesh;
@@ -397,7 +398,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexPoolUploadBytesAndRepacks )
     }
     SW_EXPECT_EQUAL( 3u, repackCount );
     SW_EXPECT_EQUAL( 147648u, GPUMeshVertexPoolTestAccess::getCapacity( pool ) );
-    SW_EXPECT_EQUAL( 2000u * vertexBytes + 1997u * indexBytes, device._bufferUpdateBytes );
+    SW_EXPECT_EQUAL( 2000u * meshBytes, device._bufferUpdateBytes );
 
     // 셀 교체 둘 — 앞 200 개를 새 200 개로, 다시 그다음 200 개를 새 200 개로.
     for ( uint32 swap = 0; swap < 2; ++swap )
@@ -411,8 +412,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexPoolUploadBytesAndRepacks )
         listOwned.insert( listOwned.end(), listNew.begin(), listNew.end() );
         SW_REQUIRE_TRUE( pool.update( &device, listMesh, Util::kMaxPoolVertices ) );
         countRepack();
-        const uint64 expectedBytes = swap == 0 ? 200u * ( vertexBytes + indexBytes ) : 200u * vertexBytes;
-        SW_EXPECT_EQUAL( expectedBytes, device._bufferUpdateBytes - bytesBefore );
+        SW_EXPECT_EQUAL( 200u * meshBytes, device._bufferUpdateBytes - bytesBefore );
     }
     SW_EXPECT_EQUAL( 4u, repackCount );
     SW_EXPECT_EQUAL( 192000u, GPUMeshVertexPoolTestAccess::getCapacity( pool ) );
@@ -427,11 +427,11 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexPoolUploadBytesAndRepacks )
     SW_REQUIRE_TRUE( fullPool.update( &device, listFullPointer, 65536u ) );
     SW_EXPECT_EQUAL( 65536u, GPUMeshVertexPoolTestAccess::getCapacity( fullPool ) );
     SW_EXPECT_EQUAL( 1024u * Util::kVertexCount, GPUMeshVertexPoolTestAccess::getVertexCount( fullPool ) );
-    SW_EXPECT_EQUAL( 1024u * vertexBytes, device._bufferUpdateBytes - bytesBefore );
+    SW_EXPECT_EQUAL( 1024u * meshBytes, device._bufferUpdateBytes - bytesBefore );
     const RHIBufferHandle fullBuffer = fullPool.getVertexBuffer();
     SW_EXPECT_FALSE( fullPool.update( &device, listFullPointer, 65536u ) );
     SW_EXPECT_EQUAL( fullBuffer, fullPool.getVertexBuffer() );
-    SW_EXPECT_EQUAL( 1024u * vertexBytes, device._bufferUpdateBytes - bytesBefore );
+    SW_EXPECT_EQUAL( 1024u * meshBytes, device._bufferUpdateBytes - bytesBefore );
     fullPool.release( &device );
 }
 

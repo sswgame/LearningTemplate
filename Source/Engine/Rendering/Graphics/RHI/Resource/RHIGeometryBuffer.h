@@ -40,6 +40,8 @@ namespace sw
         [[nodiscard]] bool createGPUVertex( IRHIDevice& device, uint32 sizeBytes );
         /** @brief 내용을 담은 인덱스 버퍼로 다시 만듭니다. */
         [[nodiscard]] bool createIndex( IRHIDevice& device, const void* pData, uint32 sizeBytes );
+        /** @brief 복사의 도착이 되는 빈 GPU 인덱스 버퍼로 다시 만듭니다(`IRHIDevice::createBuffer(GPUIndex)`). */
+        [[nodiscard]] bool createGPUIndex( IRHIDevice& device, uint32 sizeBytes );
         /** @brief 버퍼를 놓습니다. 디바이스가 없으면 값만 잊습니다. 여러 번 불러도 안전합니다. */
         void release( IRHIDevice* pDevice );
     };

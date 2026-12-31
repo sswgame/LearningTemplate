@@ -1303,11 +1303,13 @@ namespace sw
                 return recordContent( trackCreated( buffer, desc._type ), desc._pInitialData );
             }
             case RHIBufferType::GPUVertex:
+            case RHIBufferType::GPUIndex:
             {
-                if ( Internal::isValidBytes( sizeBytes, "createBuffer(GPUVertex)" ) == false )
+                const utf8* const pCaller = desc._type == RHIBufferType::GPUVertex ? "createBuffer(GPUVertex)" : "createBuffer(GPUIndex)";
+                if ( Internal::isValidBytes( sizeBytes, pCaller ) == false )
                     return RHIBufferHandle{ 0 };
-                const uint32 alignedBytes = Internal::alignBufferBytes( sizeBytes, "createBuffer(GPUVertex)" );
-                return alignedBytes != 0 ? trackCreated( createBufferNative( Internal::withContent( desc, nullptr, alignedBytes ) ), RHIBufferType::GPUVertex ) : RHIBufferHandle{ 0 };
+                const uint32 alignedBytes = Internal::alignBufferBytes( sizeBytes, pCaller );
+                return alignedBytes != 0 ? trackCreated( createBufferNative( Internal::withContent( desc, nullptr, alignedBytes ) ), desc._type ) : RHIBufferHandle{ 0 };
             }
             case RHIBufferType::Readback:
             {
@@ -1745,7 +1747,7 @@ namespace sw
         // 장치를 묶기 전(백엔드 기동)에는 프레임이 없어 볼 순서가 없다.
         const IRHIDevice::BufferUploadRoute route = _bResourceFrontBound != SW_FALSE ? routeBufferUpload( buffer, pWhat ) : IRHIDevice::BufferUploadRoute::Record;
         // 상수 버퍼(기록 경로 · 페이지 구간)와 되읽기 버퍼(GPU 가 쓴다)만 받지 않는다.
-        const RHIBufferTypeSet kWritable{ RHIBufferType::Structured, RHIBufferType::GPUVertex, RHIBufferType::Vertex, RHIBufferType::Index };
+        const RHIBufferTypeSet kWritable{ RHIBufferType::Structured, RHIBufferType::GPUVertex, RHIBufferType::GPUIndex, RHIBufferType::Vertex, RHIBufferType::Index };
         if ( route == IRHIDevice::BufferUploadRoute::Reject || validateBufferType( buffer, kWritable, pWhat ) == false )
             return IRHIDevice::BufferUploadRoute::Reject;
         return route;

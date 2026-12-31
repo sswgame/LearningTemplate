@@ -528,8 +528,8 @@ namespace sw
         [[nodiscard]] bool              unregisterBindlessUAVNative( RHIUnorderedAccessIndex index ) override;
 
     private:
-        /** @brief 내용을 채워 바인드 용도 하나(정점 또는 인덱스)의 기본 버퍼를 만듭니다. 정점 버퍼와 인덱스 버퍼가 같은 경로를 씁니다. */
-        RHIBufferHandle createFilledBuffer( const void* pData, uint32 sizeBytes, uint32 bindFlags );
+        /** @brief 바인드 용도 하나(정점 또는 인덱스)의 DEFAULT 버퍼를 만듭니다. @p pData 가 없으면 자리만 잡습니다. 정점 버퍼와 인덱스 버퍼가 같은 경로를 씁니다. */
+        RHIBufferHandle createDefaultBuffer( const void* pData, uint32 sizeBytes, uint32 bindFlags );
         // `createBufferNative` 의 종류별 몸이다. 바이트 수는 입구가 검사한 `_sizeBytes` 만 읽고 원소 곱을 다시 하지 않는다(uint32 곱이 감기면 작은 버퍼가 생긴다).
         RHIBufferHandle createConstantBufferResource( uint32 size );
         RHIBufferHandle createConstantBufferPageResource( uint32 size );

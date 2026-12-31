@@ -256,8 +256,8 @@ namespace sw
 
     void GPUScene::updateVertexPool( IRHIDevice* pDevice, uint32 meshPoolMaxVertices )
     {
-        // 정점 풀: 배치 메시 모두를 한 정점 버퍼 · 한 인덱스 버퍼에 모은다. 집합이 같으면 아무것도 하지 않고, 바뀌면 들어오고 나간 메시의 구간만 고친다(CPU 사본에서 올린다).
-        // 풀에 든 배치는 풀 버퍼와 시작으로 그리고(같은 버퍼 → 멀티 드로우로 묶인다), 못 든 배치만 자기 정점 · 인덱스 버퍼(시작 0)를 만들어 그린다.
+        // 정점 풀: 배치 메시 모두를 한 정점 버퍼 · 한 인덱스 버퍼에 모은다. 집합이 같으면 아무것도 하지 않고, 바뀌면 들어오고 나간 메시의 구간만 고친다(렌더 프록시 버퍼에서 GPU 복사로 채운다).
+        // 풀에 든 배치는 풀 버퍼와 시작으로 그리고(같은 버퍼 → 멀티 드로우로 묶인다), 못 든 배치(예산을 넘거나 그릴 정점이 65536 개를 넘는 메시)만 자기 정점 · 인덱스 버퍼(시작 0)를 만들어 그린다.
         // 동적 메시(예: 천)도 풀에 든다. 구간은 그대로 두고 스냅샷의 이번 벌만 덮어 올린다(`uploadDynamicVertices` — 천은 원천 위치만 모프 풀에 올라가고 여기에는 올릴 것이 없다) — 메시 · 버퍼 생성과 배치 재구성이 없다
         // (게임 스레드도 동적 메시를 업로드 큐에 넣지 않는다).
         // 이 구간의 시간이 부분 갱신의 전/후 측정값이다.
@@ -272,7 +272,7 @@ namespace sw
                     _listScratchPoolMesh.push_back( batch._mesh.get() );
                 }
             }
-            // 풀 메시도 렌더 프록시 정점 버퍼를 가진다 — 풀이 CPU 정점 대신 그 버퍼에서 GPU 복사로 채운다. 동적 메시는 프록시 없이
+            // 풀 메시도 렌더 프록시 정점 · 인덱스 버퍼를 가진다 — 풀이 CPU 사본 대신 그 버퍼에서 GPU 복사로 채운다. 동적 메시는 프록시 없이
             // 스냅샷의 벌을 스테이징으로 올린다. 업로드 큐가 넘기기 전에 만드는 메시는 여기서 만들지 않는다(만드는 쪽은 하나다).
             const bool bCreatedBeforeHandoff = _snapshot._bMeshesCreatedBeforeHandoff == SW_TRUE;
             for ( Mesh* pMesh : _listScratchPoolMesh )
@@ -305,7 +305,7 @@ namespace sw
                 gpu._vertexBuffer    = pool.getVertexBuffer();
                 gpu._attributeOffset = pool.getAttributeOffset();
                 gpu._indexBuffer     = pool.getIndexBuffer();
-                gpu._indexStride     = sizeof( uint32 );
+                gpu._indexStride     = GPUMeshVertexPool::kIndexStride;
                 gpu._baseVertex      = placement._baseVertex;
                 gpu._firstIndex      = placement._firstIndex + batch._sectionFirstIndex;
                 continue;

@@ -78,6 +78,8 @@ namespace sw
         RHIBufferHandle getIndexBuffer() const { return _index._buffer; }
         /** @brief 올린 인덱스 버퍼 한 칸의 바이트입니다(그릴 정점이 65536 개 이하면 2, 아니면 4 — `MeshAssetFormat::getIndexBytes`). 거는 쪽은 이 값으로 건다. */
         uint32 getIndexStride() const { return _indexStride; }
+        /** @brief @p mesh 의 그릴 인덱스 흐름을 uint16 으로 옮겨 @p pDestination(`Mesh::getDrawIndexCount` 칸)에 씁니다. 그릴 정점이 65536 개 이하인 메시만 받습니다. */
+        static void writeShortIndices( const Mesh& mesh, uint16* pDestination );
         /**
          * @brief 스킨 메시의 레스트 버퍼 핸들입니다. 배치는 [그릴 정점의 레스트][모프 차이] 이고 원소는 `GPUMorphVertex` 다. 스킨이 없으면 무효입니다.
          * @details 스키닝 풀(`GPUSkinSourcePool`)이 제 구간으로 GPU 복사하는 원본이다. 차이는 정점별로 모여 있고 정점 안에서는 타깃 번호 · 차이 번호 차례이며 위치 w 가 타깃 번호다.

@@ -557,6 +557,7 @@ namespace sw::test
                     return makeBuffer();
                 }
                 case RHIBufferType::Vertex:
+                case RHIBufferType::GPUIndex:
                 {
                     return makeBuffer();
                 }

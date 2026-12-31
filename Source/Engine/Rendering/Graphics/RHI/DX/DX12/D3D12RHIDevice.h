@@ -1014,7 +1014,8 @@ namespace sw
         // `createBufferNative` 의 종류별 몸이다. 크기는 입구가 검사한 `RHIBufferDesc::_sizeBytes` 만 받는다(원소 곱을 여기서 다시 하지 않는다).
         RHIBufferHandle createConstantBufferResource( uint32 size );
         RHIBufferHandle createStructuredBufferResource( uint32 sizeBytes, uint32 elementSize );
-        RHIBufferHandle createGPUVertexBufferResource( uint32 sizeBytes );
+        /** @brief 내용 없는 default 힙 정점 · 인덱스 버퍼입니다. 스테이징 복사로 올린 뒤에는 @p readState 에 둡니다. */
+        RHIBufferHandle createGeometryBufferResource( uint32 sizeBytes, D3D12_RESOURCE_STATES readState );
         RHIBufferHandle createReadbackBufferResource( uint32 sizeBytes );
         /**
          * @brief bindless 힙에서 디스크립터 인덱스를 하나 가져옵니다.

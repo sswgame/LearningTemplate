@@ -88,6 +88,19 @@ namespace sw
             (void)_owner._cpuVertices.ensureLoaded(); // 실패는 메시가 알렸고, 이어지는 initRHI 가 다시 시도해 올리지 않는다
     }
 
+    void MeshRenderData::writeShortIndices( const Mesh& mesh, uint16* pDestination )
+    {
+        SW_ASSERT( MeshAssetFormat::getIndexBytes( mesh.getDrawVertexCount() ) == sizeof( uint16 ) );
+        for ( const vector<uint32>* pListIndex : { &mesh.getIndices(), &mesh.getLODIndices() } )
+        {
+            for ( const uint32 index : *pListIndex )
+            {
+                *pDestination = static_cast<uint16>( index );
+                ++pDestination;
+            }
+        }
+    }
+
     bool MeshRenderData::initRHI( IRHIDevice* pDevice )
     {
         if ( pDevice == nullptr || _owner.getIndices().empty() )
@@ -130,17 +143,7 @@ namespace sw
         {
             // 칸 수를 알아 한 번에 잡고 곧바로 쓴다(push_back 은 칸마다 용량 검사 · 경합 표시를 치른다).
             VectorUtil::resizeForOverwrite( listShortIndex, indexCount );
-            uint16* pShort = listShortIndex.data();
-            for ( const uint32 index : listIndex )
-            {
-                *pShort = static_cast<uint16>( index );
-                ++pShort;
-            }
-            for ( const uint32 index : listLODIndex )
-            {
-                *pShort = static_cast<uint16>( index );
-                ++pShort;
-            }
+            writeShortIndices( _owner, listShortIndex.data() );
             pIndexBytes = listShortIndex.data();
         }
         else if ( listLODIndex.empty() == false )

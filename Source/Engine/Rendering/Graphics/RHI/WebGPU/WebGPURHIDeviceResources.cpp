@@ -530,6 +530,8 @@ namespace sw
         // 종류마다의 용도 비트도 여기서 정한다(레코드 `_usage` 에 남는다). 컬링 컴퓨트가 간접 인자를 구조 버퍼로 쓰고 간접 그리기로 읽는다(Storage | Indirect).
         // 정점 버퍼는 프록시 → 정점 풀 복사의 원본이다(CopySrc). GPU 정점 버퍼는 복사의 도착 · 원본이고, 동적 메시는 구조 버퍼 갱신(큐 쓰기)으로 채운다(GPUMeshVertexPool).
         constexpr WGPUBufferUsage kVertexUsage = WGPUBufferUsage_Vertex | WGPUBufferUsage_Storage | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc;
+        // 인덱스 버퍼도 같은 풀 복사의 원본 · 도착이다.
+        constexpr WGPUBufferUsage kIndexUsage = WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst | WGPUBufferUsage_CopySrc;
         switch ( desc._type )
         {
             case RHIBufferType::Constant:
@@ -555,7 +557,11 @@ namespace sw
             }
             case RHIBufferType::Index:
             {
-                return createBufferOfType( desc._sizeBytes, 0, RHIBufferType::Index, WGPUBufferUsage_Index | WGPUBufferUsage_CopyDst, desc._pInitialData, "SW Index Buffer" );
+                return createBufferOfType( desc._sizeBytes, 0, RHIBufferType::Index, kIndexUsage, desc._pInitialData, "SW Index Buffer" );
+            }
+            case RHIBufferType::GPUIndex:
+            {
+                return createBufferOfType( desc._sizeBytes, 0, RHIBufferType::GPUIndex, kIndexUsage, nullptr, "SW GPU Index Buffer" );
             }
             case RHIBufferType::Readback:
             {
