@@ -66,6 +66,16 @@ namespace sw
         ComputeShaderUAV            _morphVertices{ "g_MorphVerticesRW" };
     };
 
+    /** @brief skin_palette.hlsl */
+    struct SkinPaletteShader
+    {
+        ComputeShaderConstantBuffer _skinParams{ shaderslot::cbname::kSkin };
+        ComputeShaderBuffer         _skinPose{ "g_SkinPose" };
+        ComputeShaderBuffer         _skinInstances{ "g_SkinInstances" };
+        ComputeShaderBuffer         _restVertices{ "g_RestVertices" };
+        ComputeShaderUAV            _skinPalette{ "g_SkinPaletteRW" };
+    };
+
     /** @brief mesh_skin.hlsl */
     struct MeshSkinShader
     {

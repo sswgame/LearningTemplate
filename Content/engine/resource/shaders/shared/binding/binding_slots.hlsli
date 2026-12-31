@@ -421,14 +421,15 @@
 #define SW_MORPH_RESULT_WORDS_PER_VERTEX 5u
 // 스킨 가중치 버퍼 — 원본 정점 하나 = float4 셋([3i] 가중치 넷, [3i+1] 원본 스켈레톤 본 번호 넷, [3i+2] 모프 차이 구간(시작 · 수)).
 #define SW_SKIN_FLOAT4_PER_VERTEX 3u
-// 스킨 팔레트 — 본 하나 = float4 셋. 선형이면 행벡터 규약 4x4 행렬의 0 · 1 · 2 열(위치 = dot( float4( p, 1 ), 열 )), 듀얼 쿼터니언이면 실수부 · 허수부 · 스케일(xyz).
-// 본 행 뒤에 인스턴스마다 프레임 값이 float 로 이어진다 — [0] 스키닝 방식(SW_SKIN_METHOD_*), [1..] 모프 가중치(타깃 순서).
+// 스킨 포즈 버퍼(CPU 가 올린다) — 본 하나 = float4 셋, 모델 공간 4x4 행렬의 0 · 1 · 2 열. 스킨 원본의 역 바인드도 같은 배치로 레스트 버퍼의 차이 구간 앞에 있다.
+// 스킨 팔레트 버퍼(skin_palette.hlsl 이 쓴다, 배치가 포즈 버퍼와 같다) — 본 하나 = float4 셋. 선형이면 행벡터 규약 4x4 행렬의 0 · 1 · 2 열(위치 = dot( float4( p, 1 ), 열 )), 듀얼 쿼터니언이면 실수부 · 허수부 · 스케일(xyz).
+// 두 버퍼 모두 본 행 뒤에 인스턴스마다 프레임 값이 float 로 이어진다 — [0] 스키닝 방식(SW_SKIN_METHOD_*), [1..] 모프 가중치(타깃 순서).
 #define SW_SKIN_FLOAT4_PER_BONE        3u
 #define SW_SKIN_FRAME_HEADER_FLOATS    1u
 #define SW_SKIN_METHOD_LINEAR          0
 #define SW_SKIN_METHOD_DUAL_QUATERNION 1
-// 스킨 인스턴스 표 — 인스턴스 하나 = uint4 둘([2i] 결과 시작 · 가중치 구간 시작 · 정점 수 · 팔레트 시작, [2i+1] 프레임 값 시작 · 타깃 수 · 레스트 구간 시작 · 차이 구간 시작).
-#define SW_SKIN_UINT4_PER_INSTANCE 2u
+// 스킨 인스턴스 표 — 인스턴스 하나 = uint4 셋([3i] 결과 시작 · 가중치 구간 시작 · 정점 수 · 팔레트 시작, [3i+1] 프레임 값 시작 · 타깃 수 · 레스트 구간 시작 · 차이 구간 시작, [3i+2] 역 바인드 시작(레스트 버퍼의 원소) · 채움).
+#define SW_SKIN_UINT4_PER_INSTANCE 3u
 // 표의 줄 뒤에 묶음 → 인스턴스 표가 붙는다(uint 배열, uint4 에 넷씩). 낱말 g = 결과 정점 g * SW_SKIN_VERTICES_PER_GROUP 이 속한 줄 번호.
 #define SW_SKIN_VERTICES_PER_GROUP 64u
 // 정점 애니메이션(VAT) 표(g_SwVertexAnimation, 32 비트 단어 배열) — 메시마다 머리 단어 10 개([0] 프레임 수 · [1] 프레임율(float 비트) · [2] 정점 수 · [3] 반복 ·

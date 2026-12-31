@@ -98,14 +98,17 @@ namespace sw
      */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, SurfaceChannelTable );
 
-    /** @brief UV 공간 정사각 마스크(값 0..최댓값)입니다. 스탬프, 샘플링, 감쇠를 지원합니다. */
+    /**
+     * @brief UV 공간 정사각 마스크(값 0..최댓값)입니다. 스탬프, 샘플링, 감쇠를 지원합니다.
+     * @details 감쇠는 모든 셀에 같은 양이라 셀을 훑지 않고 누적 감쇠 하나만 올린다. 셀에는 칠한 때의 누적 감쇠를 더한 값을 두고, 읽을 때 뺀다.
+     */
     class SW_API SurfaceMask
     {
     public:
         SurfaceMask();
 
-        /** @brief 해상도 × 해상도 마스크를 모두 0 으로 둡니다. 셀 메모리는 처음 칠할 때 잡습니다. */
-        void initialize( uint16 resolution );
+        /** @brief 해상도 × 해상도 마스크를 모두 0 으로 둡니다. 셀 메모리는 처음 칠할 때 잡습니다. @p maxValue 는 텍스처에서 255 가 되는 값입니다(감쇠가 번호를 올리는 단위를 정한다). */
+        void initialize( uint16 resolution, float32 maxValue );
         /**
          * @brief UV 원(@p uvCenter, 반지름 @p uvRadius, UV 단위) 안의 셀을 @p value 이상으로 올립니다(큰 쪽을 남깁니다). 가장자리 한 셀 폭은 부드럽게 처리합니다.
          * @return 바뀐 셀 수를 반환합니다.
@@ -117,13 +120,19 @@ namespace sw
         void decay( float32 amount );
         /** @brief 해상도입니다. 0 이면 마스크가 없습니다. */
         uint16 getResolution() const { return _resolution; }
-        /** @brief 셀 값들을 반환합니다(행 우선, v 가 행). 칠한 적이 없으면 비어 있고 모든 셀이 0 입니다. */
-        const vector<float32>& getTexels() const { return _listTexel; }
+        /** @brief 셀 @p index(행 우선, v 가 행)의 값입니다. 메모리를 잡지 않은 마스크는 모든 셀이 0 입니다. */
+        float32 getTexel( size_t index ) const
+        {
+            const float32 painted = _listTexel.empty() ? 0.0f : _listTexel[index] - _decayed;
+            return painted > 0.0f ? painted : 0.0f;
+        }
+        /** @brief 잡아 둔 셀 수입니다. 칠한 적이 없거나 다 말랐으면 0 이고 모든 셀이 0 입니다. */
+        size_t getTexelCount() const { return _listTexel.size(); }
         /** @brief `initialize` 뒤 칠한 셀을 모두 품는 사각형의 시작(포함)입니다. 마르거나 비워도 줄지 않아, 이 사각형만 다시 올리면 텍스처가 맞습니다. */
         const int2& getPaintedMin() const { return _paintedMin; }
         /** @brief 그 사각형의 끝(제외)입니다. 칠한 적이 없으면 (0, 0) 입니다. */
         const int2& getPaintedMax() const { return _paintedMax; }
-        /** @brief 셀 값이 바뀔 때마다 오르는 번호입니다(스탬프가 셀을 올렸거나 감쇠가 셀을 내렸을 때). 텍스처로 다시 올릴지 이 값으로 가른다. */
+        /** @brief 8 비트 텍스처에 드러날 만큼 셀 값이 바뀔 때마다 오르는 번호입니다(스탬프가 셀을 올렸거나, 감쇠가 최댓값의 1/255 만큼 쌓였거나, 다 말랐을 때). 텍스처로 다시 올릴지 이 값으로 가른다. */
         uint32 getRevision() const { return _revision; }
         /** @brief 셀 값의 상한(칠한 값의 최댓값에서 감쇠만큼 내려간 값)입니다. 0 이면 모든 셀이 0 입니다. */
         float32 getPeakValue() const { return _peakValue; }
@@ -134,11 +143,14 @@ namespace sw
         static constexpr float32 kTriangleCornerCount = 3.0f; ///< 무게중심은 세 꼭짓점의 평균이다
 
     private:
-        vector<float32> _listTexel;
+        vector<float32> _listTexel; ///< 셀 값 + 칠한 때의 `_decayed`
         int2            _paintedMin;
         int2            _paintedMax;
         uint32          _revision;
-        float32         _peakValue; ///< 셀 값의 상한. 0 이면 모든 셀이 0 이다
+        float32         _peakValue;       ///< 셀 값의 상한. 0 이면 모든 셀이 0 이다
+        float32         _decayed;         ///< 셀을 잡은 뒤 쌓인 감쇠
+        float32         _revisionDecayed; ///< `_revision` 을 마지막으로 올린 때의 `_decayed`
+        float32         _visibleStep;     ///< 8 비트 텍스처의 한 단계에 드는 값
         uint16          _resolution;
     };
 
@@ -179,7 +191,7 @@ namespace sw
         float32 computeMaxValue( const hashed_string& channel ) const;
         /** @brief 채널의 영역 값 가운데 가장 작은 값입니다 — 몸 전체에 걸린 몫이라 마스크 텍스처의 바닥값이 된다(영역 하나만 올린 값은 0 이다). */
         float32 computeFloorValue( const hashed_string& channel ) const;
-        /** @brief 영역 값이나 마스크 셀이 바뀔 때마다 오르는 번호입니다. 머티리얼에 다시 올릴지 이 값으로 가른다(바뀐 것이 없는 프레임은 올리지 않는다). */
+        /** @brief 영역 값이나 마스크 번호(`SurfaceMask::getRevision`)가 바뀔 때마다 오르는 번호입니다. 머티리얼에 다시 올릴지 이 값으로 가른다(바뀐 것이 없는 프레임은 올리지 않는다). */
         uint64 getRevision() const { return _revision; }
         /** @brief 채널 정의입니다(순서는 `getRegionParameters` 의 값 순서와 같다). */
         const vector<SurfaceChannelDef>& getChannels() const { return _listChannel; }

@@ -134,15 +134,15 @@ namespace sw
         {
             if ( arrSlot[slot]._pMask == nullptr || arrSlot[slot]._maxValue <= 0.0f )
                 continue;
-            const vector<float32>& listTexel  = arrSlot[slot]._pMask->getTexels();
-            const float32          inverseMax = 1.0f / arrSlot[slot]._maxValue;
+            const SurfaceMask& mask = *arrSlot[slot]._pMask;
+            if ( mask.getTexelCount() == 0 && arrSlot[slot]._floor <= 0.0f )
+                continue;
             for ( size_t row = 0; row < height; ++row )
             {
                 const size_t texelStart = ( static_cast<size_t>( rectMin._y ) + row ) * resolution + static_cast<size_t>( rectMin._x );
                 for ( size_t column = 0; column < width; ++column )
                 {
-                    const float32 painted                                      = listTexel.empty() ? 0.0f : listTexel[texelStart + column];
-                    outListPixel[( row * width + column ) * kSlotCount + slot] = unorm8::fromFloat( MathUtil::max( painted, arrSlot[slot]._floor ) * inverseMax ).getRaw();
+                    outListPixel[( row * width + column ) * kSlotCount + slot] = arrSlot[slot].toTexture( MathUtil::max( mask.getTexel( texelStart + column ), arrSlot[slot]._floor ) );
                 }
             }
         }
@@ -201,7 +201,7 @@ namespace sw
                 created._revision  = revision;
                 for ( uint32 slot = 0; slot < SurfaceChannelDef::kMaskSlotsPerTexture; ++slot )
                 {
-                    created._arrFloor[slot] = arrSlot[slot]._floor;
+                    created._arrFloor[slot] = arrSlot[slot].toTexture( arrSlot[slot]._floor );
                 }
                 makeMaskPixels( arrSlot, resolution, int2{}, int2{ size, size }, listPixel );
                 if ( pCache->createCPUTexture( created._path, resolution, resolution, listPixel ) == false )
@@ -217,8 +217,10 @@ namespace sw
                 bool bFloorChanged = false;
                 for ( uint32 slot = 0; slot < SurfaceChannelDef::kMaskSlotsPerTexture; ++slot )
                 {
-                    bFloorChanged           = bFloorChanged || pEntry->_arrFloor[slot] != arrSlot[slot]._floor;
-                    pEntry->_arrFloor[slot] = arrSlot[slot]._floor;
+                    // 텍스처 단계로 견준다 — 바닥은 매 프레임 마르지만 단계가 같으면 올릴 픽셀이 같다
+                    const uint8 floorTexel  = arrSlot[slot].toTexture( arrSlot[slot]._floor );
+                    bFloorChanged           = bFloorChanged || pEntry->_arrFloor[slot] != floorTexel;
+                    pEntry->_arrFloor[slot] = floorTexel;
                 }
                 if ( bFloorChanged || pEntry->_revision != revision )
                 {

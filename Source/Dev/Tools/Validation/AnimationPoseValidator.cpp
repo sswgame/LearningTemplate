@@ -1,6 +1,6 @@
 /**
  * @file AnimationPoseValidator.cpp
- * @brief 유닛의 포즈 · 스킨 팔레트 검사(`IAnimationPoseValidator`)입니다. NaN · 무한대가 든 첫 본을 알리고, 읽기만 한다고 선언한 단계 작업이 포즈를 썼으면 단언합니다.
+ * @brief 유닛의 포즈 검사(`IAnimationPoseValidator`)입니다. NaN · 무한대가 든 첫 본을 알리고, 읽기만 한다고 선언한 단계 작업이 포즈를 썼으면 단언합니다.
  */
 #include "pch.h"
 
@@ -80,18 +80,6 @@ namespace sw
                 SW_LOG_ERROR_ONCE_FOR_ID( "SkeletalMeshComponent.NonFinitePose", component.getOwnerName().view(),
                                           "'%#' has a non-finite %# at bone '%#' (index %#) - check this phase's animation tasks (clip data, blend weights, IK targets)",
                                           component.getOwnerName().c_str(), pStage, getBoneName( component, boneIndex ), boneIndex );
-            }
-
-            // 포즈가 유한한데 걸리면 메시의 역 바인드 행렬이 깨진 것이다.
-            void onSkinPaletteReady( const SkeletalMeshComponent& component, const vector<float4x4>& listPalette ) const override
-            {
-                const size_t firstBone = NanDiagnostic::findFirstNonFinite( listPalette.data(), listPalette.size() );
-                if ( firstBone >= listPalette.size() )
-                    return;
-                const uint32 boneIndex = static_cast<uint32>( firstBone );
-                SW_LOG_ERROR_ONCE_FOR_ID( "SkeletalMeshComponent.NonFiniteSkinPalette", component.getOwnerName().view(),
-                                          "'%#' has a non-finite skinning matrix at bone '%#' (index %#) - the pose or the mesh's inverse bind matrix is broken",
-                                          component.getOwnerName().c_str(), getBoneName( component, boneIndex ), boneIndex );
             }
 
         private:

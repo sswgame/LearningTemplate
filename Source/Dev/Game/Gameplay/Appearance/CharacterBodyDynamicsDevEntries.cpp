@@ -114,9 +114,9 @@ namespace sw
                     const SurfaceMask* pMask = surface.findMask( part, fluid._channel );
                     if ( pMask == nullptr )
                         continue;
-                    for ( const float32 texel : pMask->getTexels() )
+                    for ( size_t index = 0; index < pMask->getTexelCount(); ++index )
                     {
-                        largest = MathUtil::max( largest, texel );
+                        largest = MathUtil::max( largest, pMask->getTexel( index ) );
                     }
                 }
             }

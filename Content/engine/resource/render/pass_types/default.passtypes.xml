@@ -830,6 +830,8 @@
 		                    _flags="RequiresGPUCulling" />
 		<!-- 레스트 정점을 읽어 변형 결과를 쓰는 컴퓨트(mesh_morph.hlsl)입니다. 정점 셰이더가 그 결과를 풀링합니다. -->
 		<RenderPassTypeInfo _name="MeshMorph" _scope="Frame" _execution="EngineCompute" _executor="MeshMorph" _defaultShader="_shaderMeshMorph" _computeShader="MeshMorphShader" />
+		<!-- 포즈의 모델 공간 행렬에 역 바인드를 곱해 본 팔레트를 짓는 컴퓨트(skin_palette.hlsl)입니다. 듀얼 쿼터니언 인스턴스는 여기서 분해한다. -->
+		<RenderPassTypeInfo _name="SkinPalette" _scope="Frame" _execution="EngineCompute" _executor="SkinPalette" _defaultShader="_shaderSkinPalette" _computeShader="SkinPaletteShader" />
 		<!-- 스킨드 메시의 바인드 포즈 정점을 본 팔레트로 블렌딩해 모프 풀의 스킨 구간에 쓰는 컴퓨트(mesh_skin.hlsl)입니다. -->
 		<RenderPassTypeInfo _name="MeshSkin" _scope="Frame" _execution="EngineCompute" _executor="MeshSkin" _defaultShader="_shaderMeshSkin" _computeShader="MeshSkinShader" />
 		<!-- 가닥 머리카락 시뮬레이션 컴퓨트입니다(strand_hair_simulate.hlsl). 그룸 하나가 디스패치 하나이고 스레드 하나가 가닥 하나를 푼다(`StrandHairRenderer`).

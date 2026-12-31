@@ -64,7 +64,7 @@ namespace sw
          * @param listMorphTarget 메시의 모프 타깃입니다(`Mesh::getMorphTargets`).
          * @param listMorphWeight 타깃 순서의 가중치입니다(`SkeletalMeshComponent::getMorphWeights`). 수가 타깃 수와 다르면(유닛이 없거나 다른 메시의 가중치) 모프를 넣지 않는다.
          * @param listSkin 정점마다 본 영향입니다. 비었거나 @p listPalette 가 비면 스키닝하지 않는다(단단한 부품).
-         * @param listPalette 유닛의 스킨 팔레트입니다(`SkeletalMeshComponent::getSkinPalette` — 역 바인드 × 모델 공간).
+         * @param listPalette 유닛의 스킨 팔레트입니다(`SkeletalMeshComponent::computeSkinPalette` — 역 바인드 × 모델 공간).
          * @param world 오브젝트의 월드 행렬입니다(스킨 결과는 유닛 모델 공간이다).
          * @param listVertexMask 비면 모든 정점을, 아니면 0 이 아닌 정점만 월드로 옮깁니다(나머지 `_listPosition` 은 쓰지 않는다).
          */

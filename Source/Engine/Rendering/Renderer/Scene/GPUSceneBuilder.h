@@ -49,7 +49,7 @@ namespace sw
         REFLECT_BODY( DevReflect );
 
         /**
-         * @brief 애니메이션 유닛의 스킨 팔레트를 스냅샷으로 옮깁니다. 프리미티브 더티와 무관하게 매 프레임 실행합니다.
+         * @brief 애니메이션 유닛의 포즈(모델 공간 본 행렬)를 스냅샷의 팔레트 항목으로 옮깁니다. 프리미티브 더티와 무관하게 매 프레임 실행합니다.
          * @details 팔레트는 포즈가 바뀔 때마다 바뀌므로 수집 건너뛰기(아무것도 바뀌지 않음) 판단보다 앞에서 따로 돈다. 배열은 아무도 쥐지 않은 것을 재사용해
          *          공유한다(`SharedVectorPool`). RT 가 지난 프레임 배열을 읽는 동안 덮어쓰지 않기 위해서다. 유닛도 지난 팔레트도 없으면 아무것도 하지 않는다.
          *          행 채우기는 워커에 넘기고 돌아온다 — 행 · 가중치를 읽거나 원본을 고치기 전에 `finishPublish` 를 부른다(`populateFromScene` 이 끝에서 부른다).
@@ -63,7 +63,7 @@ namespace sw
         struct PaletteSource
         {
             shared_ptr<Mesh>           _mesh{};
-            const vector<float4x4>*    _pListPalette{ nullptr };
+            const vector<float4x4>*    _pListModel{ nullptr }; ///< 본마다의 모델 공간 행렬 — 역 바인드는 컴퓨트가 곱한다(skin_palette.hlsl)
             const vector<float32>*     _pListMorphWeight{ nullptr };
             const Component*           _pOwner{ nullptr }; ///< 팔레트의 유닛(군중 묶음이면 nullptr) — NaN 을 알릴 때 이름만 읽는다
             AnimationSkinAllocationKey _skinSlot{};

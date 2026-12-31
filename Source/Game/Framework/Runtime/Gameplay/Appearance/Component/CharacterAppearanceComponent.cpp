@@ -1764,10 +1764,12 @@ namespace sw
             if ( bSkip )
                 return;
             const SkeletalMeshComponent* pUnit = object.getComponent<SkeletalMeshComponent>();
-            const vector<float4x4>       listNoPalette{};
+            vector<float4x4>             listPalette{}; // 유닛이 없으면 비어 있어 스키닝하지 않는다
             const vector<float32>        listNoWeight{};
             BodySurfacePick&             surface = listSurface.front();
-            surface.refresh( *pMesh, pUnit != nullptr ? pUnit->getMorphWeights() : listNoWeight, pUnit != nullptr ? pUnit->getSkinPalette() : listNoPalette, pScene->getWorldMatrix() );
+            if ( pUnit != nullptr )
+                pUnit->computeSkinPalette( listPalette );
+            surface.refresh( *pMesh, pUnit != nullptr ? pUnit->getMorphWeights() : listNoWeight, listPalette, pScene->getWorldMatrix() );
             surface._listIndex              = pMesh->getIndices();
             const hashed_string sectionName = mesh.getSectionName();
             for ( const MeshSection& section : pMesh->getSections() )

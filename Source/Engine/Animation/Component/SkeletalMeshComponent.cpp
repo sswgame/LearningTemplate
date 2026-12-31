@@ -122,7 +122,6 @@ namespace sw
         , _skinSourceContentID{}
         , _localPose{}
         , _listModelSpace{}
-        , _listSkinPalette{}
         , _listDependency{}
         , _listTask{}
         , _phaseTaskIDAllocator{}
@@ -244,7 +243,6 @@ namespace sw
         fillLocalPose();
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
         ++_modelSpaceRevision;
-        refreshSkinPalette();
         _bPoseDirty = SW_FALSE;
     }
 
@@ -456,7 +454,6 @@ namespace sw
         _bLocalPosePending = SW_FALSE;
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
         ++_modelSpaceRevision;
-        refreshSkinPalette();
         _leaderBoneMap.invalidate();
         _bPoseDirty = SW_TRUE;
         _poseInterpolation.invalidate();
@@ -464,13 +461,12 @@ namespace sw
         refreshBoneLODMasks();
     }
 
-    void SkeletalMeshComponent::refreshSkinPalette()
+    void SkeletalMeshComponent::computeSkinPalette( vector<float4x4>& outListPalette ) const
     {
-        const shared_ptr<Mesh>& mesh = getMesh();
-        if ( mesh == nullptr || mesh->hasSkin() == false )
-            return;
-        Pose::computeSkinPalette( mesh->getSkinBinding()._listInverseBind, _listModelSpace, _listSkinPalette );
-        SW_DEV_CALL( _animationPose, onSkinPaletteReady( *this, _listSkinPalette ) );
+        const Mesh* const pMesh = getRawMesh();
+        outListPalette.clear();
+        if ( pMesh != nullptr && pMesh->hasSkin() )
+            Pose::computeSkinPalette( pMesh->getSkinBinding()._listInverseBind, getModelSpaceTransforms(), outListPalette );
     }
 
     void SkeletalMeshComponent::refreshSkinBinding()
@@ -957,7 +953,7 @@ namespace sw
     {
         if ( bEvaluatedThisFrame )
         {
-            // 보간하지 않으면 포즈 단계가 방금 구한 것으로 팔레트를 만든다
+            // 보간하지 않으면 포즈 단계가 방금 구한 모델 공간이 답이다
             if ( isInterpolationOn() == false )
             {
                 _poseInterpolation.invalidate();
@@ -1024,7 +1020,7 @@ namespace sw
                 const SkeletalMeshComponent* pLeader = findLeaderPose();
                 // 리더와 스켈레톤이 같으면 모든 본을 리더에서 받으므로 레퍼런스로 먼저 채우지 않는다.
                 const bool bWholeLeaderPose = pLeader != nullptr && copyWholeLeaderPose( *pLeader );
-                // 포즈를 만드는 쪽(작업 · 리더)이 없으면 들고 있는 포즈(외부 · 되감기 · 잔상 고정 포즈)가 답이다 — 더러움은 모델 공간 · 팔레트를 다시 구하라는 뜻일 뿐
+                // 포즈를 만드는 쪽(작업 · 리더)이 없으면 들고 있는 포즈(외부 · 되감기 · 잔상 고정 포즈)가 답이다 — 더러움은 모델 공간을 다시 구하라는 뜻일 뿐
                 // 레퍼런스로 덮으라는 뜻이 아니다(덮으면 잔상 사본이 바인드 포즈로 보였다). 리셋 직후의 포즈는 이미 레퍼런스다(resetPoseBuffers).
                 if ( pLeader != nullptr || _listTask.empty() == false )
                 {
@@ -1073,12 +1069,11 @@ namespace sw
                 _bModelSpaceStale = SW_FALSE; // 다시 구했다 — 이 유닛을 따르는 같은 스켈레톤의 유닛이 이 모델 공간을 받는다
                 break;
             }
-            case AnimationPhase::SkinPalette:
+            case AnimationPhase::Interpolation:
             {
                 if ( bPoseNeeded == false && _bInterpolateFrame == SW_FALSE )
                     break;
                 applySkippedFrameInterpolation( bPoseNeeded );
-                refreshSkinPalette();
                 if ( bPoseNeeded )
                     _bPoseDirty = SW_FALSE;
                 break;
@@ -1098,7 +1093,6 @@ namespace sw
         _bLocalPosePending = SW_FALSE;
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
         ++_modelSpaceRevision;
-        refreshSkinPalette();
         return true;
     }
 
