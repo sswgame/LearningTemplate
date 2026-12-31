@@ -2,9 +2,11 @@
 
 #include "Core/File/PathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Rendering/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
 
@@ -18,6 +20,9 @@
 
 namespace sw
 {
+    // 개발 무대(`dev/game`)의 화면 글 — 배포 표(game 의 hub)는 개발 전용을 모으지 않는다. 이 모듈이 올라온 동안 조회 사슬에 든다
+    SW_STATIC_REGISTRATION( LocalizationModuleProject, HubDevText, "dev/game/localization/hub_dev/hub_dev.locproject.xml" );
+
     /**
      * @class HubClientSubsystem
      * @brief 빈 게임의 클라이언트 전용 부분입니다 — 측정 벤치(`StressTestScene`)와 모듈 렌더 확장 시연(`TestbedRenderDemo`)을 든다.

@@ -1,0 +1,31 @@
+<TranslationTable culture="ko">
+	<entries>
+		<entry key="All clear. All units returning."
+		       text="상황 종료. 모두 복귀한다."
+		       sourceHash="075848b3a6a42f1b" />
+		<entry key="Don't leave your flashlight behind."
+		       text="손전등을 두고 가지 마라."
+		       sourceHash="414d439944ff6467" />
+		<entry key="Follow me." text="따라오세요." sourceHash="728179173bb6aa38" />
+		<entry key="Guide" text="안내원" sourceHash="7bf3b283b3f22c4b" />
+		<entry key="I'll wait by the door." text="문 앞에서 기다리죠." sourceHash="0c05d07240ac9ebe" />
+		<entry key="Injury report received." text="부상자 신고 접수." sourceHash="ea67ed9a76a986f7" />
+		<entry key="It gets dark from here." text="여기서부터는 어둡습니다." sourceHash="3865b647442df21d" />
+		<entry key="Radio" text="무전" sourceHash="47d3bb78437e7f74" />
+		<entry key="Researcher's log" text="연구원 일지" sourceHash="dcc5ae402e35a76f" />
+		<entry key="The ambulance has arrived at the scene."
+		       text="구급대가 현장에 도착했다."
+		       sourceHash="08e71bfd49a4805b" />
+		<entry key="The ambulance is heading back." text="구급대가 복귀한다." sourceHash="9e0c978d4ce458bb" />
+		<entry key="The ambulance is on its way." text="구급대가 출발했다." sourceHash="e5aae59ee6e30050" />
+		<entry key="The patrol has arrived at the scene."
+		       text="순찰대가 현장에 도착했다."
+		       sourceHash="2d84dadb069d65ef" />
+		<entry key="The patrol is on its way." text="순찰대가 출발했다." sourceHash="4c60a36741ddbac4" />
+		<entry key="The quarantine door opened by itself again."
+		       text="격리실 문이 또 저절로 열렸다."
+		       sourceHash="8bb88e9fa0fb7941" />
+		<entry key="The road is blocked." text="도로를 막았다." sourceHash="237c0eb241a2077c" />
+		<entry key="Wanted suspect reported." text="수배자 신고 접수." sourceHash="7c99db01058cf920" />
+	</entries>
+</TranslationTable>

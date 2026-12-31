@@ -16,7 +16,7 @@
 					<SceneComponent _localID="6811245390127734001" _localPosition="0,1,0" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
 					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="1,1.5,0.3" _attachOwner="None" _attachComponent="#5e86679844949cf1" _meshID="Cube" _materialPath="guid:386a9fa40afcc411ebf30ea39c8adf0b" _boundsRadius="0.866" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
-					<VoiceLogComponent _localID="6603118840027719555" _speaker="연구원 일지" _voice="guid:27824883188bf29ee2649bb328367e40"><_listLine><item>격리실 문이 또 저절로 열렸다.</item><item>손전등을 두고 가지 마라.</item></_listLine></VoiceLogComponent>
+					<VoiceLogComponent _localID="6603118840027719555" _speaker="Researcher's log" _voice="guid:27824883188bf29ee2649bb328367e40"><_listLine><item>The quarantine door opened by itself again.</item><item>Don't leave your flashlight behind.</item></_listLine></VoiceLogComponent>
 				</_listComponent>
 			</GameObject>
 		</node>

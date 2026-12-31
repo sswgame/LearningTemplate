@@ -1,0 +1,21 @@
+<TranslationMemory culture="ko">
+	<entries>
+		<entry source="All clear. All units returning." text="상황 종료. 모두 복귀한다." />
+		<entry source="Don't leave your flashlight behind." text="손전등을 두고 가지 마라." />
+		<entry source="Follow me." text="따라오세요." />
+		<entry source="Guide" text="안내원" />
+		<entry source="I'll wait by the door." text="문 앞에서 기다리죠." />
+		<entry source="Injury report received." text="부상자 신고 접수." />
+		<entry source="It gets dark from here." text="여기서부터는 어둡습니다." />
+		<entry source="Radio" text="무전" />
+		<entry source="Researcher's log" text="연구원 일지" />
+		<entry source="The ambulance has arrived at the scene." text="구급대가 현장에 도착했다." />
+		<entry source="The ambulance is heading back." text="구급대가 복귀한다." />
+		<entry source="The ambulance is on its way." text="구급대가 출발했다." />
+		<entry source="The patrol has arrived at the scene." text="순찰대가 현장에 도착했다." />
+		<entry source="The patrol is on its way." text="순찰대가 출발했다." />
+		<entry source="The quarantine door opened by itself again." text="격리실 문이 또 저절로 열렸다." />
+		<entry source="The road is blocked." text="도로를 막았다." />
+		<entry source="Wanted suspect reported." text="수배자 신고 접수." />
+	</entries>
+</TranslationMemory>

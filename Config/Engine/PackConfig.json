@@ -51,7 +51,8 @@
     "_listAlwaysCook": [
       { "_name": "EngineLocalizationTables_NamedRelativeToTheProject", "_listPattern": [ "engine/localization/*" ], "_bAutomationOnly": false },
       { "_name": "KitLocalizationTables_MountedByKitModules", "_listPattern": [ "common/localization/kits/**" ], "_bAutomationOnly": false },
-      { "_name": "GameData_FoundByTypePathRule", "_listPattern": [ "game/definitions/**" ], "_bAutomationOnly": false },
+      { "_name": "DevLocalizationTables_MountedByDevModules", "_listPattern": [ "dev/*/localization/**" ], "_bAutomationOnly": true },
+      { "_name": "GameData_FoundByTypePathRule","_listPattern": [ "game/definitions/**" ], "_bAutomationOnly": false },
       { "_name": "GameMaps_OpenedByName", "_listPattern": [ "game/maps/**" ], "_bAutomationOnly": false },
       { "_name": "Scenarios_RunByName", "_listPattern": [ "dev/*/automation/**" ], "_bAutomationOnly": true, "_listExcludePattern": [ "dev/*/automation/*/editor/**", "dev/*/automation/*/desktop/editor/**" ] },
       { "_name": "DevContent_ReadByScenarios", "_listPattern": [ "dev/*/definitions/**", "dev/*/maps/**", "dev/*/input/**", "dev/*/pipelines/**", "dev/*/ui/**" ], "_bAutomationOnly": true },

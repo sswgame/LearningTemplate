@@ -1,0 +1,111 @@
+msgid ""
+msgstr ""
+"Language: ko\n"
+"X-Localization-Project: hub_dev\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Message-Format: ICU\n"
+"X-Generator: SWEngine LocalizationTools\n"
+
+#. Context: Dispatch radio line
+#: dev/game/definitions/gameplay/city.dispatch.xml
+msgctxt "All clear. All units returning."
+msgid "All clear. All units returning."
+msgstr "상황 종료. 모두 복귀한다."
+
+#. Context: VoiceLogComponent._listLine
+#: dev/game/maps/interface/voice_log.scene.xml
+msgctxt "Don't leave your flashlight behind."
+msgid "Don't leave your flashlight behind."
+msgstr "손전등을 두고 가지 마라."
+
+#. Context: WalkAndTalkComponent._listLine
+#: dev/game/maps/avatar/walk_talk.scene.xml
+msgctxt "Follow me."
+msgid "Follow me."
+msgstr "따라오세요."
+
+#. Context: WalkAndTalkComponent._speaker
+#: dev/game/maps/avatar/walk_talk.scene.xml
+msgctxt "Guide"
+msgid "Guide"
+msgstr "안내원"
+
+#. Context: WalkAndTalkComponent._listLine
+#: dev/game/maps/avatar/walk_talk.scene.xml
+msgctxt "I'll wait by the door."
+msgid "I'll wait by the door."
+msgstr "문 앞에서 기다리죠."
+
+#. Context: Dispatch radio line
+#: dev/game/definitions/gameplay/city.dispatch.xml
+msgctxt "Injury report received."
+msgid "Injury report received."
+msgstr "부상자 신고 접수."
+
+#. Context: WalkAndTalkComponent._listLine
+#: dev/game/maps/avatar/walk_talk.scene.xml
+msgctxt "It gets dark from here."
+msgid "It gets dark from here."
+msgstr "여기서부터는 어둡습니다."
+
+#. Context: Dispatch radio speaker
+#: dev/game/definitions/gameplay/city.dispatch.xml
+msgctxt "Radio"
+msgid "Radio"
+msgstr "무전"
+
+#. Context: VoiceLogComponent._speaker
+#: dev/game/maps/interface/voice_log.scene.xml
+msgctxt "Researcher's log"
+msgid "Researcher's log"
+msgstr "연구원 일지"
+
+#. Context: Dispatch radio line
+#: dev/game/definitions/gameplay/city.dispatch.xml
+msgctxt "The ambulance has arrived at the scene."
+msgid "The ambulance has arrived at the scene."
+msgstr "구급대가 현장에 도착했다."
+
+#. Context: Dispatch radio line
+#: dev/game/definitions/gameplay/city.dispatch.xml
+msgctxt "The ambulance is heading back."
+msgid "The ambulance is heading back."
+msgstr "구급대가 복귀한다."
+
+#. Context: Dispatch radio line
+#: dev/game/definitions/gameplay/city.dispatch.xml
+msgctxt "The ambulance is on its way."
+msgid "The ambulance is on its way."
+msgstr "구급대가 출발했다."
+
+#. Context: Dispatch radio line
+#: dev/game/definitions/gameplay/city.dispatch.xml
+msgctxt "The patrol has arrived at the scene."
+msgid "The patrol has arrived at the scene."
+msgstr "순찰대가 현장에 도착했다."
+
+#. Context: Dispatch radio line
+#: dev/game/definitions/gameplay/city.dispatch.xml
+msgctxt "The patrol is on its way."
+msgid "The patrol is on its way."
+msgstr "순찰대가 출발했다."
+
+#. Context: VoiceLogComponent._listLine
+#: dev/game/maps/interface/voice_log.scene.xml
+msgctxt "The quarantine door opened by itself again."
+msgid "The quarantine door opened by itself again."
+msgstr "격리실 문이 또 저절로 열렸다."
+
+#. Context: Dispatch radio line
+#: dev/game/definitions/gameplay/city.dispatch.xml
+msgctxt "The road is blocked."
+msgid "The road is blocked."
+msgstr "도로를 막았다."
+
+#. Context: Dispatch radio line
+#: dev/game/definitions/gameplay/city.dispatch.xml
+msgctxt "Wanted suspect reported."
+msgid "Wanted suspect reported."
+msgstr "수배자 신고 접수."
