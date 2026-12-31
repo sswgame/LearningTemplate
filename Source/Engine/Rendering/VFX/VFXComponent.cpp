@@ -800,11 +800,14 @@ namespace sw
         if ( _pListParticle != nullptr )
             pCPUSimulation->writeInstanceSlots( _listSlotScratch );
         SW_ASSERT( _listSlotScratch.size() == ( _pListParticle != nullptr ? _pListParticle->size() : 0u ) ); // 칸과 입자가 같은 순서 · 같은 수다
-        const float4x4 world = component.getEmitterWorldMatrix( *this );
-        for ( uint32 particleIndex = 0; particleIndex < static_cast<uint32>( _listSlotScratch.size() ); ++particleIndex )
+        const float4x4           world         = component.getEmitterWorldMatrix( *this );
+        const uint32             particleCount = static_cast<uint32>( _listSlotScratch.size() );
+        const uint32* const      pSlot         = _listSlotScratch.data();
+        const GPUParticle* const pParticle     = _pListParticle != nullptr ? _pListParticle->data() : nullptr;
+        for ( uint32 particleIndex = 0; particleIndex < particleCount; ++particleIndex )
         {
-            const uint32       slot     = _listSlotScratch[particleIndex];
-            const GPUParticle& particle = ( *_pListParticle )[particleIndex];
+            const uint32       slot     = pSlot[particleIndex];
+            const GPUParticle& particle = pParticle[particleIndex];
             const float32      size     = particle._positionSize._w;
             const float3       local{ particle._positionSize._x, particle._positionSize._y, particle._positionSize._z };
             _meshBatch->setWorld( slot, float4x4::makeScale( size ) * float4x4::makeTranslation( local ) * world );

@@ -2,6 +2,7 @@
 
 #include "Engine/Rendering/VFX/VFXEmitterClock.h"
 
+#include "Core/Container/span.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -101,10 +102,13 @@ namespace sw
 
     void VFXEmitterClock::accumulateDueBurst()
     {
-        const VFXEmitterDef& def = *_pDef;
-        for ( size_t burstIndex = 0; burstIndex < def._listBurst.size(); ++burstIndex )
+        // 정의는 같은 효과의 모든 방출기가 함께 읽는다 — 버스트가 없으면 만지지 않고, 있으면 뷰를 한 번만 꺼낸다(까닭은 `FloatCurve::evaluateKeys`).
+        if ( _listBurstFired.empty() )
+            return;
+        const span<const VFXBurstDef> listBurst = _pDef->_listBurst;
+        for ( size_t burstIndex = 0; burstIndex < listBurst.size(); ++burstIndex )
         {
-            const VFXBurstDef& burst = def._listBurst[burstIndex];
+            const VFXBurstDef& burst = listBurst[burstIndex];
             if ( _listBurstFired[burstIndex] == 0 && static_cast<float64>( burst._time ) <= _emitterSeconds )
             {
                 _listBurstFired[burstIndex] = 1;
