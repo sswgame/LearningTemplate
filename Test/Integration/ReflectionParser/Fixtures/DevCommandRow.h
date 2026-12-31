@@ -1,6 +1,7 @@
 // EXPECT-GEN: self->restock(args.get<int32>( 0 ))
-// EXPECT-GEN: self->replayBuy()
-// EXPECT-GEN: #if !defined( SW_SHIPPING )
+// EXPECT-NOT-SHIPPING: self->restock(
+// EXPECT-NOT-SHIPPING: "amount"
+// EXPECT-SHIPPING: self->replayBuy()
 #pragma once
 #include "Core/Base/TypeAliases.h"
 

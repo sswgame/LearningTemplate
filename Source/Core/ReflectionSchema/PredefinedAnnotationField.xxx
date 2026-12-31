@@ -235,11 +235,11 @@ REGISTER_FUNCTION_FIELD( Tooltip, Text, _tooltip, Display )
 // 컴포넌트는 활성 씬에서 그 형식을 가진 첫 오브젝트, 서브시스템은 이름이 형식 이름과 같은 것(`kSubsystemName`)을 부른다. 메서드 줄은 개발 구성에만 든다.
 // 배포가 이름으로 부르는 표지(Command · 넷 역할)를 함께 적은 메서드만 줄이 배포에 남는다(`ParsedFunctionInfo::isDevOnlyRow`)
 REGISTER_FUNCTION_FIELD( DevCommand, OptionalText, _devCommand, Editor )
-// 이 이름의 자동화 감시 값이다(`Watch = "Test.ReflectedLabelLength"`). 필드 하나를 돌려주기만 하면 PROPERTY( Watch ) 로 둔다. 인자 없는 const 함수가 수 · bool 을 돌려준다. 찾는 대상은 DevCommand 와 같다. 에디터 메타데이터라 배포에는 없다
+// 이 이름의 자동화 감시 값이다(`Watch = "Test.ReflectedLabelLength"`). 필드 하나를 돌려주기만 하면 PROPERTY( Watch ) 로 둔다. 인자 없는 const 함수가 수 · bool 을 돌려준다. 찾는 대상과 메서드 줄이 개발 구성에만 드는 것은 DevCommand 와 같다
 REGISTER_FUNCTION_FIELD( Watch, Text, _watch, Editor )
 // 엔진 프레임 대신 바깥 일(씬 로드 워커 · 저장소)을 따라 바뀌는 감시 값이다(`WallWatch = "Save.Written"`, `SW_AUTOMATION_WALL_WATCH` 자리). 받는 함수 꼴은 Watch 와 같고, 둘을 함께 적으면 파서 오류
 REGISTER_FUNCTION_FIELD( WallWatch, Text, _wallWatch, Editor )
-// 에디터 뷰포트 미리보기가 타입 이름 대신 이 값으로 메서드를 찾는다(EditorViewportPreview). 예: EditorPreview = "DialogueLine"
+// 에디터 뷰포트 미리보기가 타입 이름 대신 이 값으로 메서드를 찾는다(EditorViewportPreview). 예: EditorPreview = "DialogueLine". 메서드 줄은 개발 구성에만 든다
 REGISTER_FUNCTION_FIELD( EditorPreview, Text, _editorPreview, Editor )
 REGISTER_FUNCTION_FIELD( Meta, CustomMeta, _customMeta, Display )
 // 원격 호출(`RemoteCall`)의 연결마다 · 함수마다 초당 상한(1 이상의 정수 또는 그 생성 코드에서 보이는 정수 상수 이름 — 클래스 상수는 `Type::kName` 으로 적는다).
