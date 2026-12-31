@@ -1064,12 +1064,22 @@ namespace sw
             return;
         SW_ASSERT( _bFinished == false );
 
+        // 하나짜리 배치는 색인을 만들지 않는다 — 둘째가 올 때 첫째부터 넣는다.
+        if ( _listEntry.size() == 1 )
+            indexEntry( 0 );
+        _listEntry.push_back( entry );
+        if ( _listEntry.size() > 1 )
+            indexEntry( static_cast<uint32>( _listEntry.size() - 1 ) );
+    }
+
+    void ObjectStateBatch::indexEntry( uint32 entryIndex )
+    {
         // 같은 id 나 이름이 둘이면 먼저 기록된 것을 쓴다(문서에 이름이 겹친 씬 오브젝트가 있을 수 있다).
+        const Entry& entry = _listEntry[entryIndex];
         if ( entry._savedID != 0 )
             _mapSavedIDToObject.emplace( entry._savedID, entry._pObject );
         if ( entry._savedName.empty() == false )
-            _mapSavedNameToEntry.emplace( entry._savedName, static_cast<uint32>( _listEntry.size() ) );
-        _listEntry.push_back( entry );
+            _mapSavedNameToEntry.emplace( entry._savedName, entryIndex );
     }
 
     bool ObjectStateBatch::finish()
@@ -1309,6 +1319,9 @@ namespace sw
 
     GameObject* ObjectStateBatch::findBySavedID( uint64 savedID ) const
     {
+        const bool bOnlyEntry = savedID != 0 && _listEntry.size() == 1 && _listEntry[0]._savedID == savedID;
+        if ( bOnlyEntry )
+            return _listEntry[0]._pObject;
         const auto mapIt = _mapSavedIDToObject.find( savedID );
         if ( mapIt != _mapSavedIDToObject.end() )
             return mapIt->second;
@@ -1317,6 +1330,9 @@ namespace sw
 
     GameObject* ObjectStateBatch::findBySavedName( const hashed_string& savedName ) const
     {
+        const bool bOnlyEntry = savedName.empty() == false && _listEntry.size() == 1 && _listEntry[0]._savedName == savedName;
+        if ( bOnlyEntry )
+            return _listEntry[0]._pObject;
         const auto mapIt = _mapSavedNameToEntry.find( savedName );
         if ( mapIt != _mapSavedNameToEntry.end() )
             return _listEntry[mapIt->second]._pObject;

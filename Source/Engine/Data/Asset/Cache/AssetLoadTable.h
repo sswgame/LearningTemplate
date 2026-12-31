@@ -220,6 +220,23 @@ namespace sw
         /** @brief 프레임 경계(게임 스레드, 틱 밖)에서 정리가 남긴 옛 판을 놓습니다. 다시 읽은 뒤 두 번째 경계에서 놓인다. */
         size_t collectRetired() { return _table.collectRetired(); }
 
+        /**
+         * @brief 표에 든 값을 로드 작업 객체 없이 바로 받습니다. `request` 의 적중과 같이 @p stats 에 적습니다. 줄 수 없으면 nullptr 이고 세지 않습니다(부른 쪽이 `request` 로 간다).
+         * @details 기다리는 로드(`loadPrefab` · `SharedAssetCache::load`)가 먼저 본다 — 스폰마다 지나는 길이라 적중이 로드 작업을 힙에 만들지 않는다.
+         */
+        template <typename... TArgs>
+        [[nodiscard]] shared_ptr<ValueType> findRequested( string_view path, const CacheStatsHandle& stats, const TArgs&... args ) const
+        {
+            if ( path.empty() )
+                return nullptr;
+            const ScopedMemoryTag memoryScope{ _memoryTag };
+            shared_ptr<ValueType> live = findLive( path );
+            if ( live == nullptr || TPolicy::acceptLive( *live, args... ) == false )
+                return nullptr;
+            stats.recordHit();
+            return live;
+        }
+
         /** @brief 그 경로를 지금 쥔 값입니다. 없으면 nullptr 입니다. */
         shared_ptr<ValueType> findLive( string_view path ) const { return _table.findLive( TPolicy::makeKey( path ) ); }
 

@@ -1240,6 +1240,14 @@ SW_TEST_CASE( ObjectStateBatchTest, ResolverIsAskedOnlyForWhatTheBatchLacks )
     SW_EXPECT_TRUE( batch.findBySavedID( 8 ) == nullptr );
     SW_EXPECT_TRUE( batch.findBySavedID( 0 ) == nullptr );
     SW_EXPECT_EQUAL( 3u, askCount ); // id 0 은 "id 없음" 이라 묻지 않는다
+
+    // 둘째가 오면 색인을 만든다 — 첫째도 그 안에 있어야 한다.
+    batch.addReferenceTarget( pOutside, 7, hashed_string( "Outside" ) );
+    SW_EXPECT_TRUE( batch.findBySavedID( 5 ) == pInBatch );
+    SW_EXPECT_TRUE( batch.findBySavedID( 7 ) == pOutside );
+    SW_EXPECT_TRUE( ObjectStateBatchTestAccess::findBySavedName( batch, hashed_string( "InBatch" ) ) == pInBatch );
+    SW_EXPECT_TRUE( ObjectStateBatchTestAccess::findBySavedName( batch, hashed_string( "Outside" ) ) == pOutside );
+    SW_EXPECT_EQUAL( 3u, askCount );
     batch.abandon();
 }
 

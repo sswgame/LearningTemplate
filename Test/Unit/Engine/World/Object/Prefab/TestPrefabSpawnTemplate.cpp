@@ -19,6 +19,7 @@
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Framework/ScopedAllocationCount.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedContentSource.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
@@ -105,6 +106,34 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, SpawnMatchesTextState )
     SW_EXPECT_TRUE( textState.find( "_localPosition=\"1,2,3\"" ) != string::npos );
     SW_EXPECT_EQUAL( textState, Util::saveState( pFirst ) );
     SW_EXPECT_EQUAL( textState, Util::saveState( pSecond ) );
+}
+
+/** @brief [PrefabSpawnTemplateTest] 캐시에 든 프리팹의 `loadPrefab` 은 같은 자산을 주고 로드 작업 객체를 만들지 않는다(요청 핸들을 받는 길보다 할당이 적다) */
+SW_TEST_CASE( PrefabSpawnTemplateTest, CachedLoadCreatesNoOperation )
+{
+    const test::ScopedScratchDomain domain;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "crate.prefab.xml" ), Util::kPrefab ).has_value() );
+    const string prefabID = test::ScopedScratchDomain::makeID( "crate.prefab.xml" ).str();
+
+    PrefabCache                         cache;
+    const shared_ptr<const PrefabAsset> pAsset = cache.loadPrefab( prefabID );
+    SW_REQUIRE_NOT_NULL( pAsset.get() );
+    uint64 loadCount    = 0;
+    uint64 requestCount = 0;
+    {
+        const test::ScopedAllocationCount allocations;
+        const bool                        bSameAsset = cache.loadPrefab( prefabID ) == pAsset;
+        loadCount                                    = allocations.getCount();
+        SW_EXPECT_TRUE( bSameAsset );
+    }
+    {
+        const test::ScopedAllocationCount allocations;
+        const bool                        bSameAsset = cache.request( prefabID ).wait() == pAsset;
+        requestCount                                 = allocations.getCount();
+        SW_EXPECT_TRUE( bSameAsset );
+    }
+    if constexpr ( test::ScopedAllocationCount::kCountsAreActive )
+        SW_EXPECT_TRUE( loadCount < requestCount );
 }
 
 /** @brief [PrefabSpawnTemplateTest] 캐시 밖에서 읽은 자산은 원형이 없어 원형 스폰이 오류로 멈춘다(글로 되돌아가 읽지 않는다) */

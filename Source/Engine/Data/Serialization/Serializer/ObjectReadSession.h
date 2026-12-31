@@ -38,6 +38,7 @@ namespace sw
      *          되돌리는 단위는 실패를 받은 칸 하나다. 구조체 칸 안의 실패는 안쪽 세션이 같은 규칙으로 안쪽 칸만 되돌린다.
      *          소유 포인터 목록은 담지 않는다. 되돌리면 팩토리가 컴포넌트를 새로 만들어 다른 객체가 되므로, 그 목록의 읽기가 실패하면 객체째 실패다.
      *          실패하면 객체째 버리는 엄격 읽기는 담지 않는다(담는 비용은 이어 읽는 읽기만 낸다).
+     *          담는 버퍼는 스레드에서 가장 바깥의 이어 읽는 세션 것 하나다. 안쪽 세션은 그 뒤에 이어 쓴다 — 컴포넌트마다 버퍼를 새로 키우지 않는다.
      */
     class ObjectReadSession
     {
@@ -48,6 +49,10 @@ namespace sw
          */
         ObjectReadSession( MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeContext& context, vector<SchemaOrphanValue>* pOutListOrphan,
                            bool bContinuesAfterUnreadable );
+        /** @brief 담은 바이트를 바깥 세션이 쓰던 자리까지 되돌립니다. */
+        ~ObjectReadSession();
+        ObjectReadSession( const ObjectReadSession& )            = delete; // 안쪽 세션이 `_ownedBytes` 의 주소를 든다
+        ObjectReadSession& operator=( const ObjectReadSession& ) = delete;
 
         // ------------------------------------------------------------------------------
         // 1) 칸 하나
@@ -122,7 +127,9 @@ namespace sw
         const SerializeContext&       _context;
         vector<SchemaOrphanValue>*    _pOutListOrphan;
         vector<RestoredPropertyValue> _listRestored{};
-        vector<uint8>                 _bytesBeforeRead{};
+        vector<uint8>                 _ownedBytes{};                ///< 가장 바깥 세션일 때만 쓴다
+        vector<uint8>*                _pBytesBeforeRead{ nullptr }; ///< 이어 읽는 세션이 함께 쓰는 버퍼(가장 바깥 세션의 `_ownedBytes`)
+        size_t                        _bytesStart{ 0 };             ///< 이 세션의 바이트가 시작하는 자리. 앞은 바깥 세션들의 것이다
         DynamicBitset                 _overflowMatched{};
         uint64                        _matchedBits{ 0 };
         const PropertyInfo*           _pKeptProperty{ nullptr };

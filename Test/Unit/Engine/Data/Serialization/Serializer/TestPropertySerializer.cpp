@@ -29,6 +29,7 @@
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
+#include "Framework/ScopedAllocationCount.h"
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
@@ -1003,6 +1004,58 @@ SW_TEST_CASE( SchemaMigrateTest, ThreeFormatsReadTheSameOrphansAndValues )
         vector<SchemaOrphanValue> listOrphan;
         expectSameRead( BinarySerializer::deserialize( &read, groupType, bytes.data(), bytes.size(), SerializeReadParams::soft( listOrphan ) ).isRead(), read, listOrphan );
     }
+}
+
+/**
+ * @brief [SchemaMigrateTest] 안쪽 구조체 세션과 바깥 세션이 되돌릴 바이트를 한 버퍼에 담아도 각자 제 칸만 되돌린다
+ * @details 변이: 안쪽 세션이 버퍼를 처음부터 쓰면 바깥 칸이 안쪽 칸의 바이트로 되돌려진다.
+ */
+SW_TEST_CASE( SchemaMigrateTest, NestedReadsRestoreTheirOwnValues )
+{
+    SerializerSampleGroup group;
+    group._count       = 42;
+    group._part._extra = 2.5f;
+    vector<SchemaOrphanValue> listOrphan;
+    const SerializeReadResult result = XMLSerializer::deserialize( &group, *SerializerSampleGroup::StaticType(), R"(<SerializerSampleGroup _count="x"><_part _count="5" _extra="abc" /></SerializerSampleGroup>)",
+                                                                   SerializeReadParams::soft( listOrphan ) )
+                                           ._result;
+    SW_EXPECT_TRUE( result == SerializeReadResult::Read );
+    SW_EXPECT_EQUAL( 42, group._count );
+    SW_EXPECT_EQUAL( 5, group._part._count );
+    SW_EXPECT_NEAR( 2.5f, group._part._extra, 0.0f );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listOrphan.size() );
+}
+
+/**
+ * @brief [BinarySerializerTest] 읽지 못한 칸을 넘기는 읽기가 되돌리려고 더 하는 할당은 버퍼 하나(블록과 반복자 세대)뿐이다 — 안쪽 구조체가 몇이든 같다
+ * @details 스폰은 컴포넌트마다 이 읽기를 지난다. 변이: 세션마다 버퍼를 두면 안쪽 구조체 하나에 할당이 둘 이상 는다.
+ */
+SW_TEST_CASE( BinarySerializerTest, ContinuingReadAllocatesOneBuffer )
+{
+    SerializerSampleGroup source;
+    source._count      = 3;
+    source._part._name = "part";
+    const TypeInfo& type = *SerializerSampleGroup::StaticType();
+    vector<uint8>   bytes;
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &source, type, bytes ) );
+    SerializeContext skipContext = SerializeContext::deriveFromDefault( SerializePurpose::Snapshot );
+    skipContext.setAllowUnknownProperties( true );
+    const auto countAllocations = [&]( const SerializeContext& context ) -> uint64
+    {
+        SerializerSampleGroup             read;
+        const test::ScopedAllocationCount allocations;
+        const bool                        bRead = BinarySerializer::deserialize( &read, type, bytes.data(), bytes.size(), {}, context ).isRead();
+        const uint64                      count = allocations.getCount();
+        SW_EXPECT_TRUE( bRead );
+        SW_EXPECT_EQUAL( 3, read._count );
+        return count;
+    };
+    const SerializeContext& strictContext = SerializeContext::getDefault( SerializePurpose::Snapshot );
+    (void)countAllocations( strictContext ); // 형식마다 한 번 찾는 묶음을 먼저 채운다
+    (void)countAllocations( skipContext );
+    const uint64 strictCount = countAllocations( strictContext );
+    const uint64 skipCount   = countAllocations( skipContext );
+    SW_EXPECT_TRUE( skipCount <= strictCount + 2u );
 }
 
 /** @brief [DataPathTest] 만든 직후의 칸은 읽지 않음이고, 데이터 읽기가 앞뒤 공백을 뺀 경로를 넣으며, 빈 글은 칸을 비운다 */

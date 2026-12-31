@@ -320,6 +320,9 @@ namespace sw
     shared_ptr<const PrefabAsset> PrefabCache::loadPrefab( string_view assetRelativePath )
     {
         // 기다림이 계약이다 — 씬 · 중첩 프리팹 · 에디터 명령은 받은 자산으로 그 자리에서 객체를 짓는다. 기다리지 않을 곳은 `request` 핸들을 든다.
+        shared_ptr<const PrefabAsset> live = _pTable->findRequested( assetRelativePath, getCacheStats(), this );
+        if ( live != nullptr )
+            return live;
         return requestWith( assetRelativePath, TaskExecutionThread::CallingThread ).wait();
     }
 
@@ -613,7 +616,8 @@ namespace sw
             const string partKey  = node.makePartKey();
             const string partPath = PrefabPartOverride::joinPath( rootPath, partKey );
             // 덮어쓴 것이 없는 펼친 노드는 로드 때 지은 원형으로 읽는다(스폰마다 글을 파싱하지 않는다). 덮어쓴 것이 있거나 저작본 노드면 글을 합쳐 읽는다.
-            const bool                    bUseTemplate = node.isResolved() && PrefabCacheInternal::hasPartOverride( listPartOverride, partPath ) == false;
+            const bool                    bOverridden  = PrefabCacheInternal::hasPartOverride( listPartOverride, partPath );
+            const bool                    bUseTemplate = node.isResolved() && bOverridden == false;
             string                        state;
             shared_ptr<const PrefabAsset> pSource;
             if ( bUseTemplate == false )
@@ -659,7 +663,8 @@ namespace sw
             }
             PrefabCacheInternal::attachNestedInstance( pPart, pParent, node._attachKey );
             registry.registerNestedPart( pPart->getObjectID(), pRoot->getObjectID(), node._prefabPath, partKey, pSource != nullptr ? pSource->getSourceHash() : 0 );
-            inoutListSpawnedPath.push_back( partPath );
+            if ( bOverridden )
+                inoutListSpawnedPath.push_back( partPath );
             listCreated[index] = pPart;
             --result._skippedCount;
             ++result._createdCount;

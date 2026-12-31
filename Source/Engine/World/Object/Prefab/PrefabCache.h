@@ -239,7 +239,7 @@ namespace sw
                                                  vector<PrefabInstanceNode>& inoutListNode );
         /**
          * @brief `spawnNestedInstances` 의 재귀 단계입니다. @p listPartOverride 의 경로는 맨 바깥 인스턴스 루트에서 측정한 것이고, @p pRoot 는 그 경로 @p rootPath 의 부품입니다.
-         * @param inoutListSpawnedPath 스폰한 부품의 경로를 끝에 더합니다(닿지 않은 `<Part>` 를 알리는 데 씁니다).
+         * @param inoutListSpawnedPath 스폰한 부품 가운데 @p listPartOverride 가 덮어쓴 것의 경로를 끝에 더합니다(닿지 않은 `<Part>` 를 알리는 데 씁니다).
          */
         NestedSpawnResult spawnNestedInstancesUnder( GameObject* pRoot, const PrefabAsset& asset, string_view rootPath, const vector<PrefabPartOverride>& listPartOverride,
                                                      const ObjectStateBatch* pOwnerBatch, uint64 savedIDScope, vector<string>& inoutListSpawnedPath );

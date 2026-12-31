@@ -62,9 +62,16 @@ namespace sw
         AssetReadDigest             readDigest;
         shared_ptr<const AssetType> pAsset;
         if ( bRecording )
+        {
             pAsset = loadRecorded( path, readDigest );
+        }
         else
-            pAsset = requestWith( path, TaskExecutionThread::CallingThread ).wait();
+        {
+            const SharedAssetCache& cache = toSharedCache( SharedAssetCacheLookup::getCache( kAssetTypeName ) );
+            pAsset                        = cache._pTable->findRequested( path, cache.getCacheStats(), kAssetTypeName, SharedAssetCacheType<AssetType>::kMemoryTag );
+            if ( pAsset == nullptr )
+                pAsset = requestWith( path, TaskExecutionThread::CallingThread ).wait();
+        }
         // 기록 중에 읽지 않고 받은 값(적중)은 기록에 남는 것이 없다. 쥐어 둔 값이면 그 값이 기댄 파일을 다시 적고, 아니면 이 기록은 대조할 수 없다.
         const bool bAcquiredWhileRecording = bRecording && pAsset != nullptr;
         if ( bAcquiredWhileRecording && readDigest.empty() )

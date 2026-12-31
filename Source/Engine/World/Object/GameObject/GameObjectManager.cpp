@@ -319,12 +319,14 @@ namespace sw
         Batch takeBatch();
         /** @brief 한도에 닿아 남은 묶음을 돌려놓습니다. 다음 `takeBatch` 가 이어 준다. */
         void returnBatch( Batch&& batch ) { _pollBatch = std::move( batch ); }
+        /** @brief 다 부른 묶음의 용량을 다음 `takeBatch` 에 물려줍니다 — 스폰마다 목록을 새로 잡지 않는다. 부르는 사이 나누다 만 묶음이 생겼으면 버립니다. */
+        void recycleBatch( Batch&& batch );
 
     private:
         uint32                  _depth;
         vector<ComponentHandle> _listRegister;
         vector<ComponentHandle> _listPostLoad;
-        Batch                   _pollBatch; ///< 나눠 부르는 중인 묶음. 비어 있으면 나누는 중이 아니다
+        Batch                   _pollBatch; ///< 나눠 부르는 중인 묶음. 비어 있으면 나누는 중이 아니다(다 부른 묶음의 용량만 든다)
     };
 
     /**
@@ -719,6 +721,8 @@ namespace sw
 
     void GameObjectManager::State::queueDestruction( GameObject* pTarget )
     {
+        // 오브젝트 하나와 부품 몇 개를 지우는 보통의 파괴가 힙을 잡지 않는 수다.
+        constexpr size_t kInlineDestroyCount = 16;
         if ( pTarget == nullptr )
             return;
         SW_ASSERT( ScopedIteration::isIterating() == false );
@@ -729,9 +733,9 @@ namespace sw
         // 컴포넌트 표시는 선점 안에서 오브젝트 표시보다 먼저 한다(`GameObject::tryMarkPendingDestroy`) — 순회(`visitComponentsOfType`)가 컴포넌트 표시만 읽는다(헤더 설명).
         // 계층 활성은 다시 맞추지 않는다. 삭제 대기는 그 값의 입력이 아니다.
         // 자손은 명시적 스택으로 걷는다. 재귀면 깊이가 계층 깊이라 깊은 계층에서 스택이 넘친다.
-        vector<GameObject*> listMarked;
-        vector<GameObject*> listStack;
-        vector<GameObject*> listChild;
+        small_vector<GameObject*, kInlineDestroyCount> listMarked;
+        small_vector<GameObject*, kInlineDestroyCount> listStack;
+        vector<GameObject*>                            listChild;
         listStack.push_back( pTarget );
         while ( listStack.empty() == false )
         {
@@ -922,6 +926,17 @@ namespace sw
         _listRegister.clear();
         _listPostLoad.clear();
         return batch;
+    }
+
+    void DeferredRegistrationQueue::recycleBatch( Batch&& batch )
+    {
+        if ( _pollBatch.isEmpty() == false )
+            return;
+        batch._listRegister.clear();
+        batch._listPostLoad.clear();
+        batch._registerCursor = 0;
+        batch._postLoadCursor = 0;
+        _pollBatch            = std::move( batch );
     }
 
     GameObjectManager::GameObjectManager()
@@ -2337,6 +2352,7 @@ namespace sw
             else
                 pComp->dispatchPostLoad();
         }
+        _pState->_deferredRegistrations.recycleBatch( std::move( batch ) );
         return true;
     }
 } // namespace sw
