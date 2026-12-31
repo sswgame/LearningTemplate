@@ -10,6 +10,7 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Animation/Scene/AnimationPhaseTask.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Data/Asset/AssetManager.h"
@@ -36,6 +37,7 @@
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Dismemberment/DismemberResult.h"
 
@@ -198,27 +200,16 @@ namespace sw
                 return kept;
             }
 
-            /** @brief @p mesh 에서 영역 하나를 뺀 새 메시를 그 자리에서 만듭니다. 잘린 삼각형이 없거나 자르지 못하면 @p mesh 그대로이고 @p outPieces 는 비어 있습니다. */
-            static shared_ptr<Mesh> severMesh( const shared_ptr<Mesh>& mesh, const Skeleton& skeleton, const FitTables& regionTable, uint32 regionIndex, SeverPieces& outPieces )
-            {
-                const DismemberResult cut  = WeldedBody::make( *mesh, skeleton, regionTable ).cutRegion( regionIndex );
-                shared_ptr<Mesh>      kept = cut._listTriangleSevered.empty() ? nullptr : makeKeptMesh( *mesh, skeleton, regionTable, regionIndex, cut );
-                if ( kept == nullptr )
-                    return mesh;
-                appendSide( *mesh, cut, true, outPieces._listVertex, outPieces._listSkin );
-                return kept;
-            }
-
             /**
              * @brief 조각 정점을 현재 포즈로 스키닝해 월드로 옮기고, 무게중심 기준 좌표로 바꿉니다. 무게중심을 돌려줍니다.
-             * @details 볼록 껍질 점은 고르게 솎아 `kMaxHullPoint` 개 안팎으로 @p outHull 에 담는다. 정점끼리 독립인 스키닝만 나눠 돌리고 합은 정점 순서로 더해, 나눈 수가 달라도 결과가 같다.
+             * @details 볼록 껍질 점은 고르게 솎아 `kMaxHullPoint` 개 안팎으로 @p outHull 에 담는다. 정점끼리 독립인 스키닝만 나눠 돌리고 합은 정점 순서로 더해, 나눈 수가 달라도 결과가 같다. @p pTasks 가 nullptr 이면 부른 스레드가 다 돈다.
              */
-            static float3 poseAndCenterPiece( vector<MeshVertex>& inoutListPieceVertex, const vector<MeshSkinVertex>& listPieceSkin, const vector<float4x4>& listPalette,
-                                              const float4x4& unitWorld, PhysicsShapeDesc3D& outHull )
+            static float3 poseAndCenterPiece( TaskSubsystem* pTasks, vector<MeshVertex>& inoutListPieceVertex, const vector<MeshSkinVertex>& listPieceSkin,
+                                              const vector<float4x4>& listPalette, const float4x4& unitWorld, PhysicsShapeDesc3D& outHull )
             {
                 // 본문은 스킨 · 팔레트를 읽기만 하고 제 구간의 정점에만 쓴다.
                 TaskSubsystem::parallelFor(
-                    GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), static_cast<uint32>( inoutListPieceVertex.size() ), ParallelSchedule::byCost(),
+                    pTasks, static_cast<uint32>( inoutListPieceVertex.size() ), ParallelSchedule::byCost(),
                     [&listPieceSkin, &listPalette, &unitWorld]( uint32 start, uint32 end, span<MeshVertex> outListVertex )
                 {
                     for ( uint32 vertexIndex = start; vertexIndex < end; ++vertexIndex )
@@ -248,40 +239,12 @@ namespace sw
                 return center;
             }
 
-            /** @brief @p region 의 조각 가운데 아직 메시를 받지 못해 숨어 있는 것(`spawnPiece`)입니다. 없거나 조각이 이미 지워졌으면 nullptr 이고, 있으면 @p outPDraw 에 그 메시 컴포넌트를 적습니다. */
-            static const SkeletalDismembermentComponent::SeveredPiece* findHiddenPiece( const GameObjectManager* pManager, const vector<SkeletalDismembermentComponent::SeveredPiece>& listPiece,
-                                                                                        const hashed_string& region, MeshComponent*& outPDraw )
+            /** @brief 조각 @p piece 가 아직 메시를 받지 못해 숨어 있으면(`spawnPiece`) 그 메시 컴포넌트입니다. 이미 보이거나 지워졌으면 nullptr 입니다. */
+            static MeshComponent* findHiddenPieceDraw( const GameObjectManager* pManager, const GameObjectHandle& piece )
             {
-                for ( const SkeletalDismembermentComponent::SeveredPiece& piece : listPiece )
-                {
-                    const GameObject* const pPiece = pManager != nullptr && piece._region == region ? pManager->resolveGameObject( piece._object ) : nullptr;
-                    outPDraw                       = pPiece != nullptr ? pPiece->getComponent<MeshComponent>() : nullptr;
-                    if ( outPDraw != nullptr && outPDraw->isVisible() == false )
-                        return &piece;
-                }
-                return nullptr;
-            }
-
-            /** @brief 숨어 있던 조각에 메시를 걸고 보입니다. */
-            static void showPiece( MeshComponent& draw, shared_ptr<Mesh> mesh )
-            {
-                draw.setMesh( std::move( mesh ) );
-                draw.setVisible( true );
-            }
-
-            /** @brief 되돌린 조각 가운데 @p region 의 것이 아직 메시가 없으면 @p inoutPieces(그 영역을 자른 정점)를 자른 순간의 포즈로 옮겨 겁니다. 셰이프는 상태가 든 것이다. */
-            static void attachRestoredPieceMesh( const GameObjectManager* pManager, const vector<SkeletalDismembermentComponent::SeveredPiece>& listPiece, const hashed_string& region,
-                                                 SeverPieces& inoutPieces )
-            {
-                MeshComponent*                                            pDraw{ nullptr };
-                const SkeletalDismembermentComponent::SeveredPiece* const pPiece = inoutPieces._listVertex.empty() ? nullptr : findHiddenPiece( pManager, listPiece, region, pDraw );
-                if ( pPiece == nullptr )
-                    return;
-                PhysicsShapeDesc3D unusedHull;
-                (void)poseAndCenterPiece( inoutPieces._listVertex, inoutPieces._listSkin, pPiece->_listPalette, pPiece->_unitWorld, unusedHull );
-                shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-                mesh->setVertices( std::move( inoutPieces._listVertex ) );
-                showPiece( *pDraw, std::move( mesh ) );
+                const GameObject* const pPiece = pManager != nullptr ? pManager->resolveGameObject( piece ) : nullptr;
+                MeshComponent* const    pDraw  = pPiece != nullptr ? pPiece->getComponent<MeshComponent>() : nullptr;
+                return pDraw != nullptr && pDraw->isVisible() == false ? pDraw : nullptr;
             }
         };
 
@@ -337,24 +300,33 @@ namespace sw
 
     /**
      * @struct SkeletalDismembermentSeverBuild
-     * @brief 절단 하나의 메시 짓기입니다 — 남은 몸(탄젠트 · 낮은 상세 단계 자르기)과 조각. 게임 스레드가 입력을 채워 내고 끝나면 건다(`finishSeverBuild`).
-     * @details 입력은 넘긴 뒤 바뀌지 않는다. 버려도 태스크가 자기 참조를 쥐어 끝까지 돌고 결과는 버려진다.
+     * @brief 몸 메시 하나에서 영역들을 차례로 잘라 남은 몸(탄젠트 · 낮은 상세 단계 자르기)과 조각의 메시를 짓는 일입니다. 새 절단은 영역 하나, 이미 잘린 몸이 새 메시를 받았으면 잘린 영역 모두다.
+     * @details 게임 스레드가 입력을 채워 내고 끝나면 건다(`finishSeverBuilds`). 입력은 넘긴 뒤 바뀌지 않는다. 버려도 태스크가 자기 참조를 쥐어 끝까지 돌고 결과는 버려진다.
      */
     struct SkeletalDismembermentSeverBuild
     {
+        /** @brief 자를 영역 하나와 그 조각입니다. */
+        struct Region
+        {
+            uint32             _regionIndex{ 0 };  ///< 표의 순서
+            DismemberResult    _cut{};             ///< 이미 구한 자르기. 비면 짓는 쪽이 구한다
+            GameObjectHandle   _piece{};           ///< 메시를 받을 조각. 없으면 무효
+            vector<MeshVertex> _listPieceVertex{}; ///< 자른 순간의 포즈를 먹인 조각 정점. 비고 팔레트가 있으면 짓는 쪽이 만든다
+            vector<float4x4>   _listPalette{};     ///< 되돌린 조각을 자른 순간의 스킨 팔레트
+            float4x4           _unitWorld{};       ///< 되돌린 조각을 자른 순간의 유닛 월드 행렬
+        };
         struct Input
         {
             shared_ptr<Mesh>            _mesh{}; ///< 자르기 전에 유닛이 그리던 몸
             shared_ptr<const Skeleton>  _skeleton{};
             shared_ptr<const FitTables> _regionTable{};
-            uint32                      _regionIndex{ 0 }; ///< 자르는 영역(표의 순서)
-            DismemberResult             _cut{};
-            vector<MeshVertex>          _listPieceVertex{}; ///< 자른 순간의 포즈를 먹인 조각 정점
+            vector<Region>              _listRegion{};
+            bool                        _bHidesBody{ false }; ///< 걸 때까지 몸을 숨긴다(새 메시에는 잘린 팔이 다시 붙어 있다)
         };
         struct Output
         {
-            shared_ptr<Mesh> _keptMesh{};  ///< 남은 몸. 스킨을 받지 못했으면 nullptr
-            shared_ptr<Mesh> _pieceMesh{}; ///< 떨어진 조각
+            shared_ptr<Mesh>         _keptMesh{};      ///< 남은 몸. 자른 것이 없거나 스킨을 받지 못했으면 nullptr
+            vector<shared_ptr<Mesh>> _listPieceMesh{}; ///< 떨어진 조각(`_listRegion` 과 같은 자리). 없으면 nullptr
         };
 
         Input        _input{};
@@ -363,14 +335,43 @@ namespace sw
 
         static Output build( const Input& input )
         {
+            using Internal = SkeletalDismembermentComponentInternal;
             SW_PROFILE_SCOPE( "Dismemberment.SeverBuild" );
-            Output output;
-            output._keptMesh  = SkeletalDismembermentComponentInternal::makeKeptMesh( *input._mesh, *input._skeleton, *input._regionTable, input._regionIndex, input._cut );
-            output._pieceMesh = Mesh::create( MeshCPUAccess::Keep );
-            output._pieceMesh->setVertices( vector<MeshVertex>( input._listPieceVertex ) );
-            if ( output._keptMesh != nullptr )
-                MeshCache::initRHIOnWorker( *output._keptMesh );
-            MeshCache::initRHIOnWorker( *output._pieceMesh );
+            Output           output;
+            shared_ptr<Mesh> current = input._mesh;
+            for ( const Region& region : input._listRegion )
+            {
+                DismemberResult found;
+                if ( region._cut._listTriangleSevered.empty() )
+                    found = Internal::WeldedBody::make( *current, *input._skeleton, *input._regionTable ).cutRegion( region._regionIndex );
+                const DismemberResult& cut             = region._cut._listTriangleSevered.empty() ? found : region._cut;
+                const bool             bCuts           = cut._listTriangleSevered.empty() == false; // 새 메시에 그 영역이 없으면 그대로다
+                vector<MeshVertex>     listPieceVertex = region._listPieceVertex;
+                if ( bCuts && region._listPalette.empty() == false )
+                {
+                    Internal::SeverPieces pieces;
+                    Internal::appendSide( *current, cut, true, pieces._listVertex, pieces._listSkin );
+                    PhysicsShapeDesc3D unusedHull; // 셰이프는 상태가 든 것이다
+                    (void)Internal::poseAndCenterPiece( nullptr, pieces._listVertex, pieces._listSkin, region._listPalette, region._unitWorld, unusedHull );
+                    listPieceVertex = std::move( pieces._listVertex );
+                }
+                shared_ptr<Mesh> kept = bCuts ? Internal::makeKeptMesh( *current, *input._skeleton, *input._regionTable, region._regionIndex, cut ) : nullptr;
+                if ( kept != nullptr )
+                    current = std::move( kept );
+                shared_ptr<Mesh> piece;
+                if ( listPieceVertex.empty() == false )
+                {
+                    piece = Mesh::create( MeshCPUAccess::Keep );
+                    piece->setVertices( std::move( listPieceVertex ) );
+                    MeshCache::initRHIOnWorker( *piece );
+                }
+                output._listPieceMesh.push_back( std::move( piece ) );
+            }
+            if ( current != input._mesh )
+            {
+                MeshCache::initRHIOnWorker( *current );
+                output._keptMesh = std::move( current );
+            }
             return output;
         }
     };
@@ -385,7 +386,8 @@ namespace sw
         , _pIntactMesh{}
         , _pSeveredMesh{}
         , _pCutPlan{}
-        , _pSeverBuild{}
+        , _listSeverBuild{}
+        , _bodyHoldRegistration{}
     {
         setCanEverTick( false );
     }
@@ -400,16 +402,19 @@ namespace sw
 
     void SkeletalDismembermentComponent::refreshTicking()
     {
-        setCanEverTick( _bRestorePending || _pSeverBuild != nullptr );
+        setCanEverTick( _bRestorePending || _listSeverBuild.empty() == false || _listPendingCut.empty() == false );
     }
 
     void SkeletalDismembermentComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        if ( _pSeverBuild != nullptr && _pSeverBuild->_bDone.load( std::memory_order_acquire ) )
+        if ( _listSeverBuild.empty() == false || _listPendingCut.empty() == false )
         {
             context.deferPostTickOnComponent( *this, []( SkeletalDismembermentComponent& severing )
-            { severing.finishSeverBuild(); } );
+            {
+                severing.finishSeverBuilds( false );
+                severing.severPendingRegions();
+            } );
         }
         if ( _bRestorePending == false )
             return;
@@ -451,7 +456,9 @@ namespace sw
 
     void SkeletalDismembermentComponent::onEndPlay()
     {
-        _pSeverBuild.reset();
+        _bodyHoldRegistration.reset();
+        _listSeverBuild.clear();
+        _listPendingCut.clear();
         _pCutPlan.reset();
         destroyPieces();
         Component::onEndPlay();
@@ -488,8 +495,7 @@ namespace sw
         if ( io.isWriting() || io.isOk() == false )
             return;
         // 자른 차례로 지금 세운다. 리플레이 키의 물리 상태는 다음 물리 프레임에 이 바디를 (주인, 차례)로 짝짓는다(`spawnPiece` 가 적는다).
-        finishSeverBuild(); // 짓던 몸은 건다. 조각은 아래에서 지운다
-        destroyPieces();
+        destroyPieces(); // 짓던 메시는 몸에만 걸린다. 받을 조각이 여기서 사라진다
         for ( size_t pieceIndex = 0; pieceIndex < listRead.size(); ++pieceIndex )
         {
             spawnPiece( listRead[pieceIndex], SpawnedChildKey::make( 0, static_cast<uint32>( pieceIndex ) ), float3{} );
@@ -525,7 +531,7 @@ namespace sw
         pBody->setWorldPosition( inoutPiece._center );
         if ( impulse.getLengthSquared() > 0.0f )
             pBody->addImpulse( impulse );
-        // 메시는 지은 뒤에 걸고 보인다(`showPiece`). 메시 id 가 빈 컴포넌트는 머티리얼을 받을 때 기본 도형(큐브)을 걸므로, 메시가 있는지로는 받았는지를 가를 수 없다.
+        // 메시는 지은 뒤에 걸고 보인다(`finishSeverBuilds`). 메시 id 가 빈 컴포넌트는 머티리얼을 받을 때 기본 도형(큐브)을 걸므로, 메시가 있는지로는 받았는지를 가를 수 없다.
         pDraw->setVisible( false );
         if ( pUnit != nullptr && pUnit->getMaterialPath().empty() == false )
             pDraw->setMaterialPath( pUnit->getMaterialPath().view() );
@@ -542,7 +548,9 @@ namespace sw
         // 목록을 먼저 비운다. 온전한 메시를 걸면 메시 사건(`handleSkinnedMeshResolved`)이 남은 영역으로 그 자리에서 다시 자른다.
         _pIntactMesh.reset();
         _pSeveredMesh.reset();
-        _pSeverBuild.reset();
+        _bodyHoldRegistration.reset(); // 온전한 몸은 숨길 까닭이 없다
+        _listSeverBuild.clear();
+        _listPendingCut.clear();
         _listSeveredRegion.clear();
         _bRestorePending = false;
         refreshTicking();
@@ -669,25 +677,41 @@ namespace sw
 
     void SkeletalDismembermentComponent::severCurrentMesh( SkeletalMeshComponent& unit )
     {
-        finishSeverBuild(); // 새 몸에 없는 영역의 조각도 메시를 받는다. 짓던 몸은 유닛이 아직 그 몸을 그릴 때만 걸린다
-        // shortcut: 새 몸은 그 자리에서 자른다. 미루면 그동안 잘린 팔이 되살아나 보인다. 자른 채 옷을 갈아입는 일이 잦아지면 외형 조립이 걸기 전에 자르게 옮긴다.
-        using Internal             = SkeletalDismembermentComponentInternal;
+        using Build                = SkeletalDismembermentSeverBuild;
         const bool bHasRegions     = _listSeveredRegion.empty() == false && _pRegionTable != nullptr;
         const bool bNewSkinnedMesh = bHasRegions && unit.getMesh() != nullptr && unit.getMesh() != _pSeveredMesh && unit.getMesh()->hasSkin();
         if ( bNewSkinnedMesh == false )
             return;
-        _pIntactMesh             = unit.getMesh();
-        shared_ptr<Mesh> current = _pIntactMesh;
-        for ( const hashed_string& region : _listSeveredRegion )
+        const bool bAlreadyBuilding = VectorUtil::findIf( _listSeverBuild, [&unit]( const shared_ptr<Build>& build )
+        { return build->_input._mesh == unit.getMesh(); } ) != nullptr;
+        if ( bAlreadyBuilding )
+            return;
+        _pIntactMesh                            = unit.getMesh();
+        const shared_ptr<Build> pBuild          = make_shared<Build>();
+        pBuild->_input._mesh                    = _pIntactMesh;
+        pBuild->_input._skeleton                = unit.getSharedSkeleton().snapshot();
+        pBuild->_input._regionTable             = _pRegionTable.snapshot();
+        pBuild->_input._bHidesBody              = true;
+        const GameObjectManager* const pManager = getOwner().getManager();
+        for ( const hashed_string& name : _listSeveredRegion )
         {
-            const optional<uint32> regionIndex = findRegionIndex( region );
-            Internal::SeverPieces  pieces;
-            if ( regionIndex.has_value() )
-                current = Internal::severMesh( current, unit.getSkeleton(), *_pRegionTable, *regionIndex, pieces ); // 새 메시에 그 영역이 없으면 그대로다
-            Internal::attachRestoredPieceMesh( getOwner().getManager(), _listPiece, region, pieces );
+            const optional<uint32> regionIndex = findRegionIndex( name );
+            if ( regionIndex.has_value() == false )
+                continue;
+            Build::Region region;
+            region._regionIndex = *regionIndex;
+            for ( const SeveredPiece& piece : _listPiece )
+            {
+                if ( piece._region != name || SkeletalDismembermentComponentInternal::findHiddenPieceDraw( pManager, piece._object ) == nullptr )
+                    continue;
+                region._piece       = piece._object;
+                region._listPalette = piece._listPalette;
+                region._unitWorld   = piece._unitWorld;
+                break;
+            }
+            pBuild->_input._listRegion.push_back( std::move( region ) );
         }
-        _pSeveredMesh = current;
-        unit.setMesh( std::move( current ) );
+        launchSeverBuild( pBuild, unit );
     }
 
     void SkeletalDismembermentComponent::handleFatalHit( const HitInfo& hit )
@@ -710,11 +734,9 @@ namespace sw
 
     bool SkeletalDismembermentComponent::severRegion( const hashed_string& region, const float3& impulse )
     {
-        using Internal                     = SkeletalDismembermentComponentInternal;
-        GameObjectManager*     pManager    = findMutableManager();
-        SkeletalMeshComponent* pUnit       = getOwner().getComponent<SkeletalMeshComponent>();
-        const optional<uint32> foundRegion = findRegionIndex( region );
-        if ( foundRegion.has_value() == false )
+        const GameObjectManager*           pManager = getOwner().getManager();
+        const SkeletalMeshComponent* const pUnit    = getOwner().getComponent<SkeletalMeshComponent>();
+        if ( findRegionIndex( region ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "SkeletalDismemberment.SeverUnknownRegion", "'%#': cannot sever region '%#' - it is not in '%#'", getOwnerName().c_str(), region.c_str(),
                              _regionTablePath.c_str() );
@@ -724,22 +746,68 @@ namespace sw
         // 연령 설정은 모습만 막는다 — 다리 부서짐 · 죽음 같은 규칙은 부르는 쪽이 그대로 정한다.
         if ( bCannotSever || GameplayUserSettingVariables::isGoreEnabled() == false )
             return false;
-        if ( VectorUtil::contains( _listSeveredRegion, region ) )
+        if ( VectorUtil::contains( _listSeveredRegion, region ) || VectorUtil::containsBy<&PendingCut::_region>( _listPendingCut, region ) )
             return false;
         static const hashed_string s_dismembermentRule( "content.dismemberment" );
         if ( ContentRulesComponent::isRuleOn( pManager, s_dismembermentRule ) == false )
             return false; // 연출만 끈다 — 치명 판정과 래그돌은 그대로다
 
+        PendingCut cut;
+        cut._region  = region;
+        cut._impulse = impulse;
+        _listPendingCut.push_back( std::move( cut ) );
+        severPendingRegions();
+        return VectorUtil::contains( _listSeveredRegion, region ) || VectorUtil::containsBy<&PendingCut::_region>( _listPendingCut, region );
+    }
+
+    void SkeletalDismembermentComponent::severPendingRegions()
+    {
+        while ( _listPendingCut.empty() == false && pollCutReady() )
+        {
+            const PendingCut cut = std::move( _listPendingCut.front() );
+            VectorUtil::removeAt( _listPendingCut, 0 );
+            severNow( cut );
+        }
+        refreshTicking();
+    }
+
+    bool SkeletalDismembermentComponent::pollCutReady()
+    {
+        finishSeverBuilds( false );
+        const SkeletalMeshComponent* const pUnit           = getOwner().getComponent<SkeletalMeshComponent>();
+        const bool                         bHasSkinnedMesh = pUnit != nullptr && pUnit->getMesh() != nullptr && pUnit->getMesh()->hasSkin();
+        if ( bHasSkinnedMesh == false )
+            return false; // 되돌린 몸은 메시가 시작 뒤에 선다
+        // 결정적 실행 · 리플레이는 기다리지 않는다. 조각 바디가 시뮬레이션에 들어, 워커 속도가 정한 틱에 자르면 기록과 재생이 갈린다(`ControlSystem::makeFrameBudget` 과 같은 까닭).
+        const GameObjectManager* const pManager = getOwner().getManager();
+        const ControlSystem* const     pControl = pManager != nullptr ? ControlSystem::find( *pManager ) : nullptr;
+        const bool                     bReplay  = pControl != nullptr && pControl->isReplayActive();
+        if ( bReplay || FrameJob::isBackgroundAvailable() == false )
+            return true;
+        if ( _listSeverBuild.empty() == false || _bRestorePending )
+            return false;
+        prepareCutPlan();
+        return _pCutPlan == nullptr || _pCutPlan->_bDone.load( std::memory_order_acquire );
+    }
+
+    void SkeletalDismembermentComponent::severNow( const PendingCut& request )
+    {
+        using Internal                           = SkeletalDismembermentComponentInternal;
+        SkeletalMeshComponent* const pUnit       = getOwner().getComponent<SkeletalMeshComponent>();
+        const optional<uint32>       regionIndex = findRegionIndex( request._region );
+        if ( pUnit == nullptr || regionIndex.has_value() == false )
+            return; // 기다리는 사이에 영역 표가 바뀌었다
+
         SW_PROFILE_SCOPE( "Dismemberment.Sever" );
-        // 1) 어디를 자를지 정한다. 미리 구한 계획이 지금 몸의 것이면 쓰고, 없으면 그 자리에서 구한다(같은 값이다). 두 번째 절단은 앞 절단이 남긴 몸에서 자른다.
-        finishSeverBuild();
+        // 1) 어디를 자를지 정한다. 미리 구한 계획이 지금 몸의 것이면 쓰고, 없으면(결정적 실행 · 리플레이) 그 자리에서 구한다(같은 값이다). 두 번째 절단은 앞 절단이 남긴 몸에서 자른다.
+        finishSeverBuilds( true );
         const shared_ptr<Mesh>      mesh        = pUnit->getMesh();
         shared_ptr<const Skeleton>  skeleton    = pUnit->getSharedSkeleton().snapshot();
         shared_ptr<const FitTables> regionTable = _pRegionTable.snapshot();
         const bool                  bPlanned    = _pCutPlan != nullptr && _pCutPlan->_bDone.load( std::memory_order_acquire ) && _pCutPlan->matches( *pUnit, regionTable.get() );
-        DismemberResult             cut         = bPlanned ? _pCutPlan->_listCut[*foundRegion] : Internal::WeldedBody::make( *mesh, *skeleton, *regionTable ).cutRegion( *foundRegion );
+        DismemberResult             cut         = bPlanned ? _pCutPlan->_listCut[*regionIndex] : Internal::WeldedBody::make( *mesh, *skeleton, *regionTable ).cutRegion( *regionIndex );
         if ( cut._listTriangleSevered.empty() )
-            return false;
+            return;
         if ( _pIntactMesh == nullptr )
             _pIntactMesh = mesh; // 처음 자를 때만 — 다음 영역은 이미 자른 몸에서 자른다
 
@@ -748,32 +816,46 @@ namespace sw
         Internal::SeverPieces pieces;
         Internal::appendSide( *mesh, cut, true, pieces._listVertex, pieces._listSkin );
         SeveredPiece piece;
-        piece._region      = region;
+        piece._region      = request._region;
         piece._listPalette = pUnit->getSkinPalette();
         piece._unitWorld   = pUnit->getWorldMatrix();
         PhysicsShapeDesc3D hull;
-        piece._center        = Internal::poseAndCenterPiece( pieces._listVertex, pieces._listSkin, piece._listPalette, piece._unitWorld, hull );
+        piece._center        = Internal::poseAndCenterPiece( GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), pieces._listVertex, pieces._listSkin, piece._listPalette, piece._unitWorld, hull );
         piece._listHullPoint = std::move( hull._listPoint );
-        spawnPiece( piece, SpawnedChildKey::make( 0, static_cast<uint32>( _listPiece.size() ) ), impulse ); // 조각 목록은 뒤에 붙고 통째로만 비워, 칸 번호가 안정 정체다
-        _listPiece.push_back( std::move( piece ) );
+        spawnPiece( piece, SpawnedChildKey::make( 0, static_cast<uint32>( _listPiece.size() ) ), request._impulse ); // 조각 목록은 뒤에 붙고 통째로만 비워, 칸 번호가 안정 정체다
 
-        applySeveredRegion( *foundRegion );
-        _listSeveredRegion.push_back( region );
-
-        // 3) 남은 몸과 조각의 메시를 짓는다. 시뮬레이션에 드는 것(조각 바디 · 래그돌 · 피)은 위에서 끝났고, 그림만 워커에서 지어 뒤 프레임에 함께 바꾼다. 그동안은 자르기 전의 몸이 보인다.
+        // 3) 남은 몸과 조각의 메시를 짓는다. 시뮬레이션에 드는 것(조각 바디 · 래그돌 · 피)은 이 호출에서 끝나고, 그림만 워커에서 지어 뒤 프레임에 함께 바꾼다. 그동안은 자르기 전의 몸이 보인다.
+        SkeletalDismembermentSeverBuild::Region region;
+        region._regionIndex                                      = *regionIndex;
+        region._cut                                              = std::move( cut );
+        region._piece                                            = piece._object;
+        region._listPieceVertex                                  = std::move( pieces._listVertex );
         const shared_ptr<SkeletalDismembermentSeverBuild> pBuild = make_shared<SkeletalDismembermentSeverBuild>();
-        SkeletalDismembermentSeverBuild::Input&           input  = pBuild->_input;
-        input._mesh                                              = mesh;
-        input._skeleton                                          = std::move( skeleton );
-        input._regionTable                                       = std::move( regionTable );
-        input._regionIndex                                       = *foundRegion;
-        input._cut                                               = std::move( cut );
-        input._listPieceVertex                                   = std::move( pieces._listVertex );
-        _pSeverBuild                                             = pBuild;
+        pBuild->_input._mesh                                     = mesh;
+        pBuild->_input._skeleton                                 = std::move( skeleton );
+        pBuild->_input._regionTable                              = std::move( regionTable );
+        pBuild->_input._listRegion.push_back( std::move( region ) );
+
+        _listPiece.push_back( std::move( piece ) );
+        applySeveredRegion( *regionIndex );
+        _listSeveredRegion.push_back( request._region );
+        launchSeverBuild( pBuild, *pUnit );
+    }
+
+    void SkeletalDismembermentComponent::launchSeverBuild( const shared_ptr<SkeletalDismembermentSeverBuild>& pBuild, SkeletalMeshComponent& unit )
+    {
+        _listSeverBuild.push_back( pBuild );
         if ( FrameJob::isBackgroundAvailable() == false )
         {
-            finishSeverBuild(); // 결정적 실행 · 워커 없음: 그 자리에서 짓고 건다
-            return true;
+            finishSeverBuilds( true ); // 결정적 실행 · 워커 없음: 그 자리에서 짓고 건다
+            return;
+        }
+        if ( pBuild->_input._bHidesBody )
+        {
+            static constexpr AnimationPhaseTaskTable kHoldTask = AnimationPhaseTaskTable::makeWithoutPhases<&SkeletalDismembermentComponent::isPhaseTaskRequestingFrame>()
+                                                                     .with<&AnimationPhaseTaskTable::_assetsReady, &SkeletalDismembermentComponent::isBodyReady>();
+            _bodyHoldRegistration                              = unit.registerAnimationPhaseTask( kHoldTask, *this );
+            unit.markAnimationAssetsPending();
         }
         GameInstanceSubsystem::getSubsystem<AssetManager>().getLoadJobGroup().launchLoadJob( "DismembermentSeverBuild", SW_DELEGATE_LAMBDA( TaskDelegate, [pBuild]()
         {
@@ -781,33 +863,45 @@ namespace sw
             pBuild->_bDone.store( true, std::memory_order_release );
         } ) );
         refreshTicking();
-        return true;
     }
 
-    void SkeletalDismembermentComponent::finishSeverBuild()
+    bool SkeletalDismembermentComponent::isBodyReady() const
     {
-        using Build    = SkeletalDismembermentSeverBuild;
-        using Internal = SkeletalDismembermentComponentInternal;
-        if ( _pSeverBuild == nullptr )
-            return;
-        // 먼저 내려놓는다. 몸 메시를 걸면 메시 사건이 이 함수로 다시 들어온다.
-        const shared_ptr<Build> pBuild = std::move( _pSeverBuild );
-        _pSeverBuild.reset();
-        // 끝나지 않았으면 기다리지 않고 이 스레드가 같은 입력으로 짓는다(워커의 것은 버린다). 같은 몸을 몇 프레임 안에 또 자르거나 상태를 되돌릴 때뿐이다.
-        const Build::Output output = pBuild->_bDone.load( std::memory_order_acquire ) ? pBuild->_output : Build::build( pBuild->_input );
+        return VectorUtil::findIf( _listSeverBuild, []( const shared_ptr<SkeletalDismembermentSeverBuild>& build )
+        { return build->_input._bHidesBody; } ) == nullptr;
+    }
 
-        const hashed_string& region = pBuild->_input._regionTable->getRegions()[pBuild->_input._regionIndex]._name;
-        MeshComponent*       pDraw{ nullptr };
-        if ( Internal::findHiddenPiece( getOwner().getManager(), _listPiece, region, pDraw ) != nullptr )
-            Internal::showPiece( *pDraw, output._pieceMesh );
-        // 그사이 다른 몸을 받았으면(옷 갈아입기) 걸지 않는다. 그 몸은 메시 사건이 모든 영역을 자른다(`severCurrentMesh`). 먼 군중의 VAT 를 그리는 중이면 원본 자리를 바꿔 군중에서 뺀다.
-        SkeletalMeshComponent* const pUnit     = getOwner().getComponent<SkeletalMeshComponent>();
-        const bool                   bSameBody = pUnit != nullptr && pUnit->findSkinSourceMesh() == pBuild->_input._mesh;
-        if ( bSameBody && output._keptMesh != nullptr )
+    void SkeletalDismembermentComponent::finishSeverBuilds( bool bBuildNow )
+    {
+        using Build = SkeletalDismembermentSeverBuild;
+        // 먼저 내려놓는다. 몸 메시를 걸면 메시 사건이 이 컴포넌트로 다시 들어온다.
+        const vector<shared_ptr<Build>> listFinished = VectorUtil::extractIf( _listSeverBuild, [bBuildNow]( const shared_ptr<Build>& build )
+        { return bBuildNow || build->_bDone.load( std::memory_order_acquire ); } );
+        if ( listFinished.empty() )
+            return;
+        SkeletalMeshComponent* const pUnit = getOwner().getComponent<SkeletalMeshComponent>();
+        for ( const shared_ptr<Build>& pBuild : listFinished )
         {
-            _pSeveredMesh = output._keptMesh;
-            pUnit->setSkinSourceMesh( output._keptMesh );
+            // 끝나지 않았으면 기다리지 않고 이 스레드가 같은 입력으로 짓는다(워커의 것은 버린다). 결정적 실행 · 리플레이에서만 온다.
+            const Build::Input& input  = pBuild->_input;
+            const Build::Output output = pBuild->_bDone.load( std::memory_order_acquire ) ? pBuild->_output : Build::build( input );
+            for ( size_t regionIndex = 0; regionIndex < input._listRegion.size(); ++regionIndex )
+            {
+                MeshComponent* const pDraw = SkeletalDismembermentComponentInternal::findHiddenPieceDraw( getOwner().getManager(), input._listRegion[regionIndex]._piece );
+                if ( pDraw == nullptr || output._listPieceMesh[regionIndex] == nullptr )
+                    continue;
+                pDraw->setMesh( output._listPieceMesh[regionIndex] );
+                pDraw->setVisible( true );
+            }
+            // 그사이 다른 몸을 받았으면(옷 갈아입기) 걸지 않는다. 그 몸은 메시 사건이 모든 영역을 자른다(`severCurrentMesh`). 먼 군중의 VAT 를 그리는 중이면 원본 자리를 바꿔 군중에서 뺀다.
+            if ( pUnit == nullptr || pUnit->findSkinSourceMesh() != input._mesh )
+                continue;
+            _pSeveredMesh = output._keptMesh != nullptr ? output._keptMesh : input._mesh;
+            if ( output._keptMesh != nullptr )
+                pUnit->setSkinSourceMesh( output._keptMesh );
         }
+        if ( isBodyReady() )
+            _bodyHoldRegistration.reset();
         refreshTicking();
     }
 
