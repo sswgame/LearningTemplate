@@ -339,16 +339,20 @@ namespace sw
                     if ( batchList._removedCount == 0 && listPending.empty() )
                         continue;
 
+                    // 하나만 바뀌어도 목록 전체를 훑는다 — 검사 빌드의 `vector` 접근(원소마다 원자 갱신 둘)이 옮기기보다 비싸 주소를 한 번만 뜬다.
                     size_t keptCount = listElement.size();
                     if ( batchList._removedCount > 0 )
                     {
-                        keptCount = 0;
-                        for ( size_t index = 0; index < listElement.size(); ++index )
+                        TickBatchElement* const pElement     = listElement.data();
+                        uint64* const           pKey         = listKey.data();
+                        const size_t            elementCount = keptCount;
+                        keptCount                            = 0;
+                        for ( size_t index = 0; index < elementCount; ++index )
                         {
-                            if ( listElement[index]._pComponent == nullptr )
+                            if ( pElement[index]._pComponent == nullptr )
                                 continue;
-                            listElement[keptCount] = listElement[index];
-                            listKey[keptCount]     = listKey[index];
+                            pElement[keptCount] = pElement[index];
+                            pKey[keptCount]     = pKey[index];
                             ++keptCount;
                         }
                         batchList._removedCount = 0;
@@ -360,19 +364,22 @@ namespace sw
                     size_t writeCount = keptCount + listPending.size();
                     listElement.resize( writeCount );
                     listKey.resize( writeCount );
+                    TickBatchElement* const                    pElement = listElement.data(); // `resize` 가 자리를 옮겼을 수 있다
+                    uint64* const                              pKey     = listKey.data();
+                    const TickBatchList::PendingElement* const pPending = listPending.data();
                     for ( size_t addCount = listPending.size(); addCount > 0; --writeCount )
                     {
-                        if ( keptCount > 0 && listKey[keptCount - 1] > listPending[addCount - 1]._sortKey )
+                        if ( keptCount > 0 && pKey[keptCount - 1] > pPending[addCount - 1]._sortKey )
                         {
                             --keptCount;
-                            listElement[writeCount - 1] = listElement[keptCount];
-                            listKey[writeCount - 1]     = listKey[keptCount];
+                            pElement[writeCount - 1] = pElement[keptCount];
+                            pKey[writeCount - 1]     = pKey[keptCount];
                         }
                         else
                         {
                             --addCount;
-                            listElement[writeCount - 1] = listPending[addCount]._element;
-                            listKey[writeCount - 1]     = listPending[addCount]._sortKey;
+                            pElement[writeCount - 1] = pPending[addCount]._element;
+                            pKey[writeCount - 1]     = pPending[addCount]._sortKey;
                         }
                     }
                     listPending.clear();

@@ -168,8 +168,9 @@ namespace sw
         }
         collectEmitters();
         _listEmitterMotion.resize( _listEmitterSnapshot.size() );
-        EngineThreadAccess::parallelFor( span<EmitterMotion>( _listEmitterMotion ), ParallelSchedule::byCost(), [this, deltaSeconds, bListenerMoved]( uint32 index, EmitterMotion& outMotion )
-        { computeEmitterMotion( *_listEmitterSnapshot[index], deltaSeconds, bListenerMoved, outMotion ); } );
+        EngineThreadAccess::parallelFor( span<EmitterMotion>( _listEmitterMotion ), ParallelSchedule::byCost(),
+                                         [this, deltaSeconds, bListenerMoved, ppEmitter = _listEmitterSnapshot.data()]( uint32 index, EmitterMotion& outMotion )
+        { computeEmitterMotion( *ppEmitter[index], deltaSeconds, bListenerMoved, outMotion ); } );
         // 엔진에 넣기(`setEmitter` — 엔진의 명령 줄)는 이 스레드가 사본 순서(등록 순서)로 한다.
         for ( size_t index = 0; index < _listEmitterSnapshot.size(); ++index )
         {

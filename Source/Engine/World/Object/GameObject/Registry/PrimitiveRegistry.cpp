@@ -470,21 +470,25 @@ namespace sw
             return;
         scoped_lock<mutex> lock{ _mutex };
         ++_meshChangeGeneration;
+        const uint32  slotCount         = static_cast<uint32>( _listMeshChangeGeneration.size() );
+        uint64* const pChangeGeneration = _listMeshChangeGeneration.data();
         for ( const uint32 slot : listSlot )
         {
-            if ( slot < _listMeshChangeGeneration.size() )
-                _listMeshChangeGeneration[slot] = _meshChangeGeneration;
+            if ( slot < slotCount )
+                pChangeGeneration[slot] = _meshChangeGeneration;
         }
     }
 
     void PrimitiveRegistry::recordMeshChanges( const vector<uint32>& listSlot )
     {
         // 목록은 오름차순이고 메시 칸이 인스턴스 항목보다 앞이다.
+        const uint32  slotCount         = static_cast<uint32>( _listMeshChangeGeneration.size() );
+        uint64* const pChangeGeneration = _listMeshChangeGeneration.data();
         for ( const uint32 slot : listSlot )
         {
-            if ( slot >= _listMeshChangeGeneration.size() )
+            if ( slot >= slotCount )
                 break;
-            _listMeshChangeGeneration[slot] = _meshChangeGeneration;
+            pChangeGeneration[slot] = _meshChangeGeneration;
         }
     }
 
@@ -502,6 +506,11 @@ namespace sw
         constexpr uint32 kSlotsPerWord = 64u;
         const uint32     slotCount     = static_cast<uint32>( _listMeshChangeGeneration.size() );
         const uint32     pendingCount  = bScanPending ? MathUtil::min( slotCount, _dirtyFlagCapacity ) : 0u;
+        // 칸 전체를 프레임마다 훑는다 — 검사 빌드의 `vector` 접근(원소마다 원자 갱신 둘)이 훑기보다 비싸 주소를 한 번만 뜨고, 고르는 칸은 분기 없이 적는다.
+        const uint64* const pChangeGeneration = _listMeshChangeGeneration.data();
+        outListSlot.resize( slotCount );
+        uint32* const pOutSlot = outListSlot.data();
+        uint32        outCount = 0;
         for ( uint32 wordStart = 0; wordStart < slotCount; wordStart += kSlotsPerWord )
         {
             const uint32 wordIndex = wordStart / kSlotsPerWord;
@@ -510,10 +519,12 @@ namespace sw
             for ( uint32 slot = wordStart; slot < wordEnd; ++slot )
             {
                 const bool bPending = slot < pendingCount && ( ( pending >> ( slot - wordStart ) ) & 1u ) != 0u;
-                if ( bPending || _listMeshChangeGeneration[slot] > sinceGeneration )
-                    outListSlot.push_back( slot );
+                const bool bChanged = bPending || pChangeGeneration[slot] > sinceGeneration;
+                pOutSlot[outCount]  = slot; // `outCount` 는 늘 `slot` 이하라 자리가 있다
+                outCount += bChanged ? 1u : 0u;
             }
         }
+        outListSlot.resize( outCount );
         return true;
     }
 

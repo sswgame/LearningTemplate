@@ -299,31 +299,37 @@ namespace sw
 
         const uint32 changedCount = static_cast<uint32>( _listChangedSlot.size() );
         _listChangedFresh.resize( changedCount );
-        uint32 oldSkinned = 0;
-        for ( const uint32 slot : _listChangedSlot )
+        // 목록 주소를 한 번만 뜬다 — 검사 빌드의 `vector` 접근은 목록마다의 레이스 검사 원자 값을 고쳐, 원소마다 부르면 워커들이 그 캐시 라인을 다툰다.
+        const uint32* const         pChangedSlot  = _listChangedSlot.data();
+        uint8* const                pChangedFresh = _listChangedFresh.data();
+        MeshSlotCopy* const         pSlotCopy     = inoutListSlot.data();
+        MeshComponent* const* const ppPrimitive   = listPrimitive.data();
+        const uint32* const         pSerial       = registry.getPrimitiveSerials().data();
+        uint32                      oldSkinned    = 0;
+        for ( uint32 changedIndex = 0; changedIndex < changedCount; ++changedIndex )
         {
-            oldSkinned += MeshLODSubsystemInternal::usesSkinBudget( inoutListSlot[slot] ) ? 1u : 0u;
+            oldSkinned += MeshLODSubsystemInternal::usesSkinBudget( pSlotCopy[pChangedSlot[changedIndex]] ) ? 1u : 0u;
         }
         // 바뀐 칸만 베낀다. 스레드 안전: 본문은 컴포넌트 · 메시 · 펼친 월드 캐시를 읽고 자기 칸의 사본과 깃발에만 쓴다(칸 번호는 겹치지 않는다).
-        EngineThreadAccess::parallelFor( changedCount, ParallelSchedule::byCost(), [this, bIncremental, &registry, &listPrimitive, &inoutListSlot]( uint32 start, uint32 end )
+        EngineThreadAccess::parallelFor( changedCount, ParallelSchedule::byCost(), [bIncremental, pChangedSlot, pChangedFresh, pSlotCopy, ppPrimitive, pSerial]( uint32 start, uint32 end )
         {
             for ( uint32 changedIndex = start; changedIndex < end; ++changedIndex )
             {
-                const uint32               slot       = _listChangedSlot[changedIndex];
-                MeshSlotCopy&              copy       = inoutListSlot[slot];
-                const MeshComponent* const pComponent = listPrimitive[slot];
+                const uint32               slot       = pChangedSlot[changedIndex];
+                MeshSlotCopy&              copy       = pSlotCopy[slot];
+                const MeshComponent* const pComponent = ppPrimitive[slot];
                 const Mesh* const          pMesh      = pComponent != nullptr ? pComponent->getRawMesh() : nullptr;
                 if ( pMesh == nullptr )
                 {
-                    copy                            = MeshSlotCopy{};
-                    _listChangedFresh[changedIndex] = SW_FALSE;
+                    copy                        = MeshSlotCopy{};
+                    pChangedFresh[changedIndex] = SW_FALSE;
                     continue;
                 }
-                const uint32 serial             = registry.getPrimitiveSerials()[slot];
-                const uint16 teleportSerial     = pComponent->getTeleportSerial();
-                const bool   bMeshChanged       = copy._meshID != pMesh->getContentID();
-                const bool   bFresh             = bMeshChanged || copy._serial != serial || copy._teleportSerial != teleportSerial;
-                _listChangedFresh[changedIndex] = bFresh ? SW_TRUE : SW_FALSE;
+                const uint32 serial         = pSerial[slot];
+                const uint16 teleportSerial = pComponent->getTeleportSerial();
+                const bool   bMeshChanged   = copy._meshID != pMesh->getContentID();
+                const bool   bFresh         = bMeshChanged || copy._serial != serial || copy._teleportSerial != teleportSerial;
+                pChangedFresh[changedIndex] = bFresh ? SW_TRUE : SW_FALSE;
                 MeshLODSubsystemInternal::computeMeshBounds( *pComponent, copy._center, copy._radius, copy._worldScale );
                 // 메시 · 컴포넌트에서만 나오는 값은 칸의 주인이나 내용이 바뀔 때만 쓴다(`setVertices` · `setLODs` 는 내용 토큰을 새로 받는다). 움직이기만 한 칸이
                 // 프레임마다 칸마다의 표를 다시 쓰면 그만큼 캐시를 놓친다. 전부 다시 베끼는 프레임(에셋 다시 읽기)은 모두 쓴다.
@@ -350,9 +356,9 @@ namespace sw
         uint32 newSkinned = 0;
         for ( uint32 changedIndex = 0; changedIndex < changedCount; ++changedIndex )
         {
-            const uint32 slot = _listChangedSlot[changedIndex];
-            newSkinned += MeshLODSubsystemInternal::usesSkinBudget( inoutListSlot[slot] ) ? 1u : 0u;
-            if ( _listChangedFresh[changedIndex] == SW_TRUE )
+            const uint32 slot = pChangedSlot[changedIndex];
+            newSkinned += MeshLODSubsystemInternal::usesSkinBudget( pSlotCopy[slot] ) ? 1u : 0u;
+            if ( pChangedFresh[changedIndex] == SW_TRUE )
                 _listFreshSlot.push_back( slot );
         }
         _skinnedSlotCount = _skinnedSlotCount + newSkinned - oldSkinned;
@@ -370,12 +376,14 @@ namespace sw
         if ( _listFreshSlot.empty() )
             return;
         // 새로 생긴 · 순간이동한 칸(과 `update` 가 모두 고르라 한 프레임)은 한 프레임 늦추지 않는다(지난 자리의 거친 단계로 그리지 않게). 씬을 연 첫 프레임은 모든 칸을 여기서 고른다.
-        EngineThreadAccess::parallelFor( static_cast<uint32>( _listFreshSlot.size() ), ParallelSchedule::byCost(), [this, &inoutInput, &inoutOutput]( uint32 start, uint32 end )
+        // 스레드 안전: 본문은 일의 입력을 읽고 자기 칸의 고른 값에만 쓴다(새 칸 번호는 겹치지 않는다).
+        EngineThreadAccess::parallelFor( static_cast<uint32>( _listFreshSlot.size() ), ParallelSchedule::byCost(),
+                                         [&inoutInput, pFreshSlot = _listFreshSlot.data(), pSlotCopy = inoutInput._listSlot.data(), pPicked = inoutOutput._listPicked.data()]( uint32 start, uint32 end )
         {
             for ( uint32 freshIndex = start; freshIndex < end; ++freshIndex )
             {
-                const uint32 slot             = _listFreshSlot[freshIndex];
-                inoutOutput._listPicked[slot] = computeLOD( inoutInput, inoutInput._listSlot[slot] );
+                const uint32 slot = pFreshSlot[freshIndex];
+                pPicked[slot]     = computeLOD( inoutInput, pSlotCopy[slot] );
             }
         } );
         bool bFreshSkinned = false;
@@ -410,8 +418,8 @@ namespace sw
         SW_PROFILE_SCOPE( "Job.MeshLOD.select" );
         // 고르기(화면 크기 · 판정)는 칸마다 독립이라 워커로 나눈다.
         // 스레드 안전: 본문은 일의 입력을 읽고 자기 칸 `_listPicked[index]` 에만 쓴다.
-        EngineThreadAccess::parallelFor( span<LODSelection>( outOutput._listPicked ), ParallelSchedule::byCost(), [&input]( uint32 index, LODSelection& outPicked )
-        { outPicked = computeLOD( input, input._listSlot[index] ); } );
+        EngineThreadAccess::parallelFor( span<LODSelection>( outOutput._listPicked ), ParallelSchedule::byCost(), [&input, pSlotCopy = input._listSlot.data()]( uint32 index, LODSelection& outPicked )
+        { outPicked = computeLOD( input, pSlotCopy[index] ); } );
         // 고정 단계는 비교용이라 예산으로 바꾸지 않는다(넘치면 풀이 빼고 오류를 남긴다).
         if ( input._forcedLOD < 0 )
             fitSelectedSkinLODs( input, outOutput );

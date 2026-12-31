@@ -519,6 +519,14 @@ SW_TEST_CASE( TickModesTest, BatchListsStayInPoolOrder )
     const vector<uint64> listFirstKey = collectSortedKeys( first._manager.getTickRegistry(), group );
     SW_EXPECT_FALSE( listFirstKey.empty() );
     SW_EXPECT_TRUE( listFirstKey == collectSortedKeys( second._manager.getTickRegistry(), group ) );
+
+    // 빈 자리를 메우고 병합해 맞춘 목록이 처음부터 다시 지은 목록과 같다.
+    TickRegistry& registry = second._manager.getTickRegistry();
+    (void)registry.refresh( second._manager ); // 마지막 틱이 등록 · 해제한 서브틱까지 맞춘다
+    const vector<uint64> listMergedKey = collectSortedKeys( registry, group );
+    registry.markAllDirty();
+    SW_EXPECT_TRUE( registry.refresh( second._manager ) );
+    SW_EXPECT_TRUE( listMergedKey == collectSortedKeys( registry, group ) );
 }
 
 /**
