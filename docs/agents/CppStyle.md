@@ -260,6 +260,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | 합 · 최소 · 최대 · 개수 | `TaskSubsystem::parallelReduce`(작업자 수가 달라도 같은 비트, atomic 아님) |
 | 골라 모으기(항목마다 0 개 이상, 뒤에 차례로 처리) | `TaskSubsystem::parallelCollect`(번호 순서로 이어 붙인다) |
 | 프레임을 넘는 일(파일 읽기 · 굽기 · 디코드 · 해시) | `TaskSubsystem::launchBackground( ownerTaskGroup, name, body )`, 주인이 `waitTaskGroup`(`joinTaskGroup` · `waitAll` 금지). Low 줄이라 프레임 안의 합류가 집지 않는다. 에셋 결과는 `AssetManager::LoadJobGroup::launchLoadJob`(결정적 실행은 그 자리에서 끝낸다) |
+| 병렬 · 비동기 구간에서 워커가 논다 | 재서(워커별 바쁜 시간) 노는 구간에 겹칠 수 있는 일을 앞당겨 넣거나 직렬 구간을 나눈다(사용자 결정 2026-12-31) |
 | 정해진 시점까지만 끝나면 되는 일(그사이 다른 일이 있다) | 태스크 그룹에 넣은 태스크로 일찍 내고 결과를 쓰는 곳 바로 앞에서 `waitTaskGroup`(`parallelFor` 는 부른 자리에서 기다려 겹치지 않는다). 태스크 그룹 핸들은 결과를 가진 형식이 쥐고 읽는 접근자가 합류한다(호출처가 순서를 기억하지 않는다). 지금 게임의 개수로 "작다" 하지 않고 N 에 비례하면 대상이다(사용자 결정) |
 | B 가 A 를 필요로 함 | `TaskHandle::runAfter` / `runBefore`. `isCompleted` 를 폴링하지 않고, 결과가 필요한 자리는 단계를 기다린다(`take` + sleep 금지) |
 | N ms 마다 | 프레임 루프가 간격이 지났고 앞 일이 끝났을 때 일 하나를 낸다 |
