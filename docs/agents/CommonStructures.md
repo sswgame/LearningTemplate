@@ -240,6 +240,7 @@
 | 배포에서 비는 멤버(개발 전용 칸 · 대리자 · 역할 · 이름) | `SW_DEV_MEMBER( 형식 ) _x;`(배포는 static 칸이라 객체 크기 0), 새 빈 형식은 `SW_DEV_MEMBER_GUARD` | Core/Base/BuildConfig.h | 빈 형식의 비정적 멤버, 형식마다 손으로 둔 static 분기 |
 | 도구가 바꾸는 서브시스템 값과 되돌리기 | `ToolState`(`setStart` · `set` · `get`, 되돌리기 `Subsystem::resetToolState`) | Core/Subsystem/ToolState.h | 시작 값 사본 · 손 되돌리기 재정의 |
 | 잠금을 쥔 동안 남기는 로그 | `ScopedDeferredLog`(놓은 뒤에 쓴다) | Core/Log/ScopedDeferredLog.h | 잠금 안에서 바로 로그 |
+| `parallelFor` 를 부른 자리마다 부른 스레드 · 워커의 청크 수 | `ParallelForSiteTable`(`TaskSubsystem::WaitStats` 가 낸다, 프로파일 보고에 실린다) | Core/Task/ParallelForSiteTable.h | 부르는 곳마다 손 카운터 |
 
 ## 게임 데이터 · 씬
 
@@ -317,6 +318,11 @@
 | 판을 넘는 진행 파일의 이름 · 읽고 쓰기 | 씬 칸 `GameModeComponent::_progressFile`(`getProgressFile`), `PlayerStatsSubsystem` 의 진행 입구에는 이름 글 대신 디렉터를 넘긴다 | Game/Framework/Runtime/Base/GameMode/GameModeComponent.h · Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h | 키트의 파일 이름 상수(같은 키트의 둘째 게임이 첫 게임의 진행을 읽는다), 정의 id 로 이름 잇기 |
 | 진행을 저장하는 디렉터의 열기 · 저장 · 초기화 | `PlayerStatsSubsystem` 의 정적 입구 넷. `startGame` 에서 `openProgress( *this, 상태 )` 가 false(파일 이름이 틀림)면 판을 열지 않는다. 읽지 못했거나 형식이 다른 파일은 입구가 오류를 남기고 상태를 그대로 둔 채 true 다. 저장은 조건 없이 `saveProgress`, 진행을 일부러 비우는 명령은 처음 상태를 넘기는 `resetProgress`(거절한 파일도 덮는다. 통계 · 업적 파일은 `discardRefusedStats`), 읽힌 뒤 키트 데이터와 맞지 않는 판정은 `refuseProgress`(로그라이트 계정 진행은 `RunAccountProgress::open` 이 카탈로그까지 본다). 상태 형식은 `SW_DECLARE_STATE_IO` 를 갖는다 | Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h | 디렉터가 이름 검사 · 서브시스템 찾기 · 거절 / 저장 실패 로그 · "읽었나" 깃발을 손으로 적기, 디렉터마다 같은 테스트 케이스 두기 |
 | 물건을 올려 파는 곳(노점 · 거래소)의 조작 결과 | `MarketResult` | Game/Framework/Runtime/Gameplay/Inventory/Shop/MarketResult.h | 가게마다 거절 까닭 열거 |
+| 카탈로그 한 줄에서 캐릭터 하나 세우기(몸 프리팹 · 장비 · 크기 · 전리품) | `CharacterCatalog` 줄과 `CharacterSpawner::spawn`(씨앗 하나로 크기 · 장비를 굴린다), 데이터 동작은 `character.spawn`. 개체의 정체는 `CharacterIdentityComponent` | Game/Framework/Runtime/Gameplay/Character/CharacterSpawner.h · CharacterCatalog.h | 스폰 코드마다 프리팹 · 장비 · 어빌리티를 따로 입히기 |
+| 몸 크기에 맞춘 카메라 오프셋 · 걸음 속도 · 군중 반지름 | 크기는 `IBodyScaleSource`(주인은 `BodyScaleSourcePort` 로 낸다), 카메라 배율은 `CameraViewDef::computeOffsetScale` 하나(키 배율과 몸 배율을 함께 곱하지 않는다) | Game/Framework/Runtime/Character/Movement/IBodyScaleSource.h · Camera/CameraPresetCatalog.h | 카메라 · 이동마다 크기 다시 계산 |
+| 한 대상을 여럿이 칠 때 공격 차례 나누기와 나머지의 대기 자리 | 대상 `AttackTicketComponent`, 때리는 쪽 `AttackTicketSeekerComponent` | Game/Framework/Runtime/Character/AI/AttackTicketComponent.h | 키트마다 공격 슬롯 · 쿨다운 |
+| 어빌리티 큐가 내는 연출 종류 하나 더하기(이펙트 · 소리 · 흔들림 · 빛 · 히트 스톱 …) | 등록 줄 `AbilityCueItemEntry::AutoRegister` 하나와 `IAbilityCueItem`. 지연 · 수명 · 조건 · 확률 · 표면은 머리 칸(`AbilityCueItemParams`)이 갖는다 | Game/Framework/Runtime/Gameplay/Ability/AbilityCueItemDef.h | 큐 정의에 종류마다 칸, 재생기의 종류 switch |
+| 두 팀 구기 종목의 공 · 경기 시간 · 팀 고르기 · 점수판 | 공 `BallDef`(`step` · `predict` · `computeLaunchVelocity`), 경기장 `IBallWorld` · `BallShapeWorld`, 구간 · 연장 `PeriodClock`, 디렉터 바탕 `SportsGameModeComponent`(`bindTeams` · `computeBoard`) | Game/Framework/Kits/Genre/Sports/SportsBase | 종목마다 공 적분 · 경기 시계 · 팀 칸 |
 
 ## UI · 입력
 
