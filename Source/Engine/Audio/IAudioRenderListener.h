@@ -18,7 +18,7 @@ namespace sw
 {
     /**
      * @class IAudioRenderListener
-     * @brief 오프라인 렌더 출력을 보는 쪽입니다. 오프라인 렌더를 돌리는 스레드(게임 스레드의 서비스 `update`)에서 불립니다.
+     * @brief 오프라인 렌더 출력을 보는 쪽입니다. 블록은 오프라인 렌더를 돌리는 스레드(워커, 결정적 실행은 게임 스레드)에서, 스트림 끝은 렌더와 합류한 게임 스레드에서 불립니다 — 둘이 겹치지 않는다.
      */
     class IAudioRenderListener
     {
@@ -50,7 +50,7 @@ namespace sw
 
     /**
      * @class AudioRenderListenerRegistry
-     * @brief 오프라인 렌더 리스너 레지스트리입니다. 같은 이름이 둘이면 뒤의 것을 거절하고 오류를 남깁니다. 목록은 이름 순입니다. 게임 스레드와 정적 초기화에서만 쓴다.
+     * @brief 오프라인 렌더 리스너 레지스트리입니다. 같은 이름이 둘이면 뒤의 것을 거절하고 오류를 남깁니다. 목록은 이름 순입니다. 등록은 게임 스레드와 정적 초기화에서만 한다(모듈 교체는 렌더와 합류한 프레임 밖이다).
      */
     class AudioRenderListenerRegistry : public NamedEntryRegistry<AudioRenderListenerRegistration>
     {

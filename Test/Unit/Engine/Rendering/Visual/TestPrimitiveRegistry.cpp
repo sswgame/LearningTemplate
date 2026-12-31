@@ -275,6 +275,65 @@ SW_TEST_CASE( PrimitiveRegistryTest, MeshSlotsStayFixedAndFreedSlotIsReused )
 }
 
 /**
+ * @brief [PrimitiveRegistryTest] 칸 여럿(더티 워드 셋)에서 기록된 변경과 대기 중인 더티를 섞어도 모은 칸이 칸마다 하나씩 따진 목록과 같다(오름차순 · 겹침 없음 · 앞 결과가 남지 않음)
+ * @details 변이: 모은 수만큼 줄이지 않으면(`resize( outCount )`) 크기가, 워드 경계를 잘못 잡으면 64 · 128 번 칸 둘레가 어긋난다.
+ */
+SW_TEST_CASE( PrimitiveRegistryTest, MeshChangesMatchPerSlotCheckAcrossWords )
+{
+    constexpr uint32       kMeshCount = 150;
+    GameObjectManager      manager;
+    vector<MeshComponent*> listMesh;
+    for ( uint32 meshIndex = 0; meshIndex < kMeshCount; ++meshIndex )
+    {
+        GameObject* pObject = manager.createGameObject( hashed_string( "ChangeMesh" ) );
+        SW_REQUIRE_NOT_NULL( pObject );
+        MeshComponent* pMesh = pObject->addComponent<MeshComponent>();
+        SW_REQUIRE_NOT_NULL( pMesh );
+        listMesh.push_back( pMesh );
+    }
+    manager.mergePendingAdds();
+    PrimitiveRegistry& registry = manager.getPrimitiveRegistry();
+    vector<uint32>     listStateSlot;
+    vector<uint32>     listTransformSlot;
+    registry.consumeDirty( listStateSlot, listTransformSlot );
+
+    const uint32   slotCount = static_cast<uint32>( registry.getAll().size() );
+    vector<uint32> listChanged;
+    for ( uint32 round = 0; round < 4; ++round )
+    {
+        const uint64  changeBefore = registry.getMeshChangeGeneration();
+        vector<uint8> listRecorded( slotCount, SW_FALSE );
+        vector<uint8> listPending( slotCount, SW_FALSE );
+        for ( uint32 meshIndex = 0; meshIndex < kMeshCount; meshIndex += 3 + round )
+        {
+            listMesh[meshIndex]->setVisible( listMesh[meshIndex]->isVisible() == false );
+            listRecorded[listMesh[meshIndex]->getPrimitiveIndex()] = SW_TRUE;
+        }
+        registry.consumeDirty( listStateSlot, listTransformSlot );
+        for ( uint32 meshIndex = 63; meshIndex < kMeshCount; meshIndex += 1 + round ) // 기록된 칸과 일부가 겹친다
+        {
+            listMesh[meshIndex]->setVisible( listMesh[meshIndex]->isVisible() == false );
+            listPending[listMesh[meshIndex]->getPrimitiveIndex()] = SW_TRUE;
+        }
+
+        vector<uint32> listExpectedRecorded;
+        vector<uint32> listExpectedAll;
+        for ( uint32 slot = 0; slot < slotCount; ++slot )
+        {
+            if ( listRecorded[slot] == SW_TRUE )
+                listExpectedRecorded.push_back( slot );
+            if ( listRecorded[slot] == SW_TRUE || listPending[slot] == SW_TRUE )
+                listExpectedAll.push_back( slot );
+        }
+        SW_REQUIRE_TRUE( registry.collectMeshChanges( changeBefore, listChanged, true ) );
+        SW_EXPECT_TRUE( listExpectedAll == listChanged );
+        SW_REQUIRE_TRUE( registry.collectMeshChanges( changeBefore, listChanged ) );
+        SW_EXPECT_TRUE( listExpectedRecorded == listChanged );
+        registry.consumeDirty( listStateSlot, listTransformSlot );
+    }
+}
+
+/**
  * @brief [PrimitiveRegistryTest] 지운 배치의 항목 칸을 다른 배치가 받으면 그 칸들의 차례가 바뀌고, 다른 배치의 차례는 그대로다
  * @details 칸 순 GPUScene 의 칸 상태(인스턴스 LOD 전환)는 차례가 다르면 처음부터 한다(gpu_cull.hlsl) — 같은 칸에 같은 메시가 다시 와도 지난 물체의 전환을 이어받지 않는다.
  */

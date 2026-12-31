@@ -2,9 +2,11 @@
 // 장치 없이 선 서비스의 소리 창구가 같은 이벤트 라이브러리를 다시 올릴 때 읽어 둔 정의를 쓰는지도 여기서 본다.
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Audio/Asset/AudioClipData.h"
 #include "Engine/Audio/AudioBlockBuffer.h"
@@ -14,10 +16,12 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Diagnostics/CacheStatsHandleTestAccess.h"
 #include "Unit/Engine/Audio/AudioSubsystemTestAccess.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -181,6 +185,59 @@ SW_TEST_CASE( AudioSubsystemTest, SuspendClosesOutputUntilResume )
     SW_EXPECT_FALSE( service.getOutput().isSuspended() );
     sw::AudioSubsystemTestAccess::update( service, 0.0f ); // 백오프를 기다리지 않는다
     SW_EXPECT_TRUE( service.getOutput().isOpen() );
+}
+
+/**
+ * @brief [AudioSubsystemTest] 장치 없는 렌더를 워커에 넘겨도(보통 실행) 이 스레드에서 렌더한 것(결정적 실행)과 프레임마다 같은 상태를 게시한다
+ * @details 표본이 자리마다 다른 클립을 내고 프레임마다 렌더한 양 · 살아 있는 보이스 · 버스 출력 피크를 견준다. 클립(0.5 초)은 중간에 끝난다.
+ *          변이: `completeFrame` 이 기다리지 않으면 렌더한 프레임 수가 흐른 시간에 못 미친다.
+ */
+SW_TEST_CASE( AudioSubsystemTest, WorkerRenderMatchesRenderInPlace )
+{
+    SW_REQUIRE_TRUE( sw::engine::EngineScopeUtil::getSubsystem<sw::TaskSubsystem>().getWorkerCount() > 0 ); // 워커가 없으면 직렬끼리 견주게 된다
+    constexpr uint32                  kFrameCount = 20;
+    const sw::hashed_string           clipPath( "test/worker_render.wav" );
+    sw::shared_ptr<sw::AudioClipData> pClip = sw::make_shared<sw::AudioClipData>();
+    pClip->_frameCount                      = sw::AudioBlockView::kSampleRate / 2;
+    pClip->_sampleRate                      = sw::AudioBlockView::kSampleRate;
+    pClip->_channelCount                    = 1;
+    pClip->_listSample.resize( pClip->_frameCount );
+    for ( uint32 frame = 0; frame < pClip->_frameCount; ++frame )
+    {
+        pClip->_listSample[frame] = 0.5f * static_cast<float32>( frame ) / static_cast<float32>( pClip->_frameCount );
+    }
+
+    sw::vector<float64> arrListState[2];
+    for ( const bool bInPlace : { true, false } )
+    {
+        const sw::test::ScopedDeterministicRunPolicy policy{ bInPlace };
+        SW_REQUIRE_TRUE( sw::FrameJob::isBackgroundAvailable() == ( bInPlace == false ) );
+        sw::AudioSubsystem service{ nullptr }; // 장치 없이 선다
+        SW_REQUIRE_TRUE( sw::AudioSubsystemTestAccess::initialize( service, makeOutputConfig() ) );
+        service.getEngine().getClipCache().addClip( clipPath, pClip );
+        SW_REQUIRE_TRUE( service.getEngine().playClip( clipPath, sw::hashed_string( "sfx" ), sw::AudioEngine::ClipPlayParams{} ).isValid() );
+
+        sw::vector<float64>&           listState = arrListState[bInPlace ? 0 : 1];
+        sw::vector<sw::AudioBusStatus> listBus;
+        for ( uint32 frame = 0; frame < kFrameCount; ++frame )
+        {
+            sw::AudioSubsystemTestAccess::update( service, 0.05f );
+            const sw::AudioEngineStats stats = service.getEngine().getStats();
+            listState.push_back( static_cast<float64>( stats._renderedFrameCount ) );
+            listState.push_back( static_cast<float64>( stats._voiceCount ) );
+            service.getEngine().getBusStatuses( listBus );
+            for ( const sw::AudioBusStatus& bus : listBus )
+            {
+                listState.push_back( static_cast<float64>( bus._peak ) );
+            }
+        }
+        const uint64 elapsedFrames  = static_cast<uint64>( kFrameCount ) * ( sw::AudioBlockView::kSampleRate / 20 );
+        const uint64 renderedFrames = service.getEngine().getStats()._renderedFrameCount;
+        SW_EXPECT_TRUE( renderedFrames + 2 * sw::AudioBlockView::kBlockFrameCount > elapsedFrames ); // 소수 프레임 오차까지 블록 둘 안이다
+        SW_EXPECT_TRUE( sw::ContainerUtil::containsIf( listState, []( float64 value )
+        { return 0.0 < value && value < 1.0; } ) ); // 소리가 났다(피크)
+    }
+    SW_EXPECT_TRUE( arrListState[0] == arrListState[1] );
 }
 
 /**

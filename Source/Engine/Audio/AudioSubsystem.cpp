@@ -30,6 +30,7 @@
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetReadTrace.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsHandlerRegistry.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
@@ -295,12 +296,21 @@ namespace sw
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         if ( _bInitialized == false )
             return;
+        completeFrame(); // 엔진 루프는 이미 불렀다 — 이 창구를 거치지 않은 호출(도구 · 테스트)도 앞 렌더와 겹치지 않게 한다
         _output.closeIfLost();
         if ( _bMixerToolEdited.getRevision() != _appliedMixerRevision )
             applySettingsMix( true ); // 믹서 창의 도구 상태가 되돌려졌다(자동화 단계 사이)
         // 워커(병렬 틱)가 이번 프레임에 낸 요청을 큐에 넣고, 오디오 스레드가 돌려보낸 객체를 게임 스레드에서 놓는다.
         _pEngine->flushCommands();
         _output.update( deltaSeconds );
+    }
+
+    void AudioSubsystem::completeFrame()
+    {
+        if ( _bInitialized == false || _output.isOpen() )
+            return;
+        _output.completeRender();
+        _pEngine->flushCommands(); // 방금 끝난 렌더가 적용한 명령의 반납 객체도 이 프레임에 놓는다
     }
 
     SoundPlayingID AudioSubsystem::play( const AssetID& assetID, const hashed_string& bus, AudioEmitterID emitterID )
@@ -414,6 +424,7 @@ namespace sw
         , _bOpen{ SW_FALSE }
         , _bSuspended{ SW_FALSE }
         , _reserved{ 0 }
+        , _renderJob{ "Audio.renderOffline" }
     {
     }
 
@@ -485,6 +496,7 @@ namespace sw
 
     void AudioSubsystem::OutputStream::stopStream()
     {
+        completeRender();
         if ( isOpen() )
             _pDevice->stopOutput();
         _bOpen = SW_FALSE;
@@ -543,15 +555,22 @@ namespace sw
     {
         if ( isOpen() || isSuspended() )
             return; // 멈춘 동안은 오프라인으로도 렌더하지 않는다 — 게임 시간이 서 있다
-        renderOffline( deltaSeconds );
-        _engine.flushCommands(); // 방금 이 스레드가 렌더하며 적용한 명령의 반납 객체도 이 프레임에 놓는다
+        // 렌더를 넘기기 전에 연다 — 장치를 열면 레이아웃을 바꾸고 장치 스레드가 엔진을 당긴다. 열린 프레임부터는 장치의 몫이다.
         retryOpen( deltaSeconds );
-    }
-
-    void AudioSubsystem::OutputStream::renderOffline( float32 deltaSeconds )
-    {
+        if ( isOpen() )
+            return;
         const float64 seconds = MathUtil::clamp( static_cast<float64>( deltaSeconds ), 0.0, AudioSubsystemInternal::kMaxOfflineSecondsPerUpdate );
         _offlineFrameDebt += seconds * static_cast<float64>( AudioBlockView::kSampleRate );
+        if ( FrameJob::isBackgroundAvailable() )
+            _renderJob.launch( SW_DELEGATE_METHOD( Delegate<void()>, &OutputStream::renderOffline, this ) );
+        else
+            renderOffline();
+    }
+
+    void AudioSubsystem::OutputStream::renderOffline()
+    {
+        SW_PROFILE_SCOPE( "Job.Audio.renderOffline" );
+        const ScopedMemoryTag    memoryScope{ kSubsystemMemoryTag };                      // 워커에서 돌면 부른 쪽의 태그가 따라오지 않는다
         const bool               bListened = AudioRenderListenerRegistry::getCount() > 0; // 배포본에는 리스너 등록이 없다
         const AudioChannelLayout layout    = _engine.getChannelLayout();
         _listOfflineBlock.resize( static_cast<size_t>( AudioBlockView::kBlockFrameCount ) * AudioChannelLayoutInfo::getChannelCount( layout ) ); // 레이아웃이 바뀐 뒤 첫 갱신만 크기가 달라진다

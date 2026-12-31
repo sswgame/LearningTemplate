@@ -4,7 +4,7 @@
  *
  * @note 볼륨과 음소거는 이 서비스가 관리합니다. 값 범위(0~1 클램프)와 "음소거는 master 버스에만 건다"는 규칙은 여기에만 적습니다.
  *       값은 같은 이름의 믹서 버스 사용자 볼륨으로 엔진에 전달됩니다.
- * @note 장치가 없으면(Null 백엔드, 장치를 열지 못한 Windows, 테스트) `update` 가 흐른 시간만큼 엔진을 버퍼에 렌더합니다.
+ * @note 장치가 없으면(Null 백엔드, 장치를 열지 못한 Windows, 테스트) `update` 가 흐른 시간만큼 엔진을 버퍼에 렌더합니다(워커에 넘기고 `completeFrame` 이 합류한다).
  *       재생 상태(끝남, 음악 박자, 가상 보이스)는 장치가 있을 때와 같이 진행합니다. 렌더한 블록은 리스너 등록(`IAudioRenderListener.h` — 개발 덤프 `Dev/Tools/Client/Audio/AudioDumpSubsystem.cpp` 가 붙는다)에 넘깁니다.
  * @note 출력 형식은 협상합니다. 백엔드가 장치를 열어 채널 수와 마스크를 알려 주면(`openDevice`), 스피커 모드(`audio.speakerMode` → `OutputStream::setSpeakerMode`)로 레이아웃을
  *       정하고(`tryResolveLayout`) 엔진을 그 레이아웃으로 만든 뒤 장치가 엔진을 당기기 시작합니다(`startOutput`). 장치가 그만큼의 채널을 갖지 않는 명시 모드는 오류로 멈춥니다.
@@ -30,6 +30,7 @@
 #include "Engine/Audio/Interface/IEngineAudio.h"
 #include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Base/EngineFwd.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -147,7 +148,7 @@ namespace sw
              */
             [[nodiscard]] bool setSpeakerMode( AudioSpeakerMode mode );
 
-            // --- 서비스가 부르는 순서: setReopenDelay → open → (엔진 초기화) → start → 프레임마다 closeIfLost · update → shutdown --------------
+            // --- 서비스가 부르는 순서: setReopenDelay → open → (엔진 초기화) → start → 프레임마다 closeIfLost · update · completeRender → shutdown --------------
 
             /** @brief 장치를 다시 열어 볼 간격을 정합니다(첫 간격과 상한). 장치 없이 시작하면 첫 갱신이 바로 다시 열어 봅니다. */
             void setReopenDelay( Duration firstDelay, Duration maxDelay );
@@ -160,22 +161,27 @@ namespace sw
             bool start();
             /** @brief 죽었다는 알림(`notifyLost`)이 있으면 출력을 닫고 오프라인으로 넘깁니다. */
             void closeIfLost();
-            /** @brief 장치가 엔진을 당기지 않는 동안 흐른 시간만큼 엔진을 렌더하고, 백오프 간격이 지났으면 장치를 다시 열어 봅니다. 앱이 멈춘 동안은 아무것도 하지 않습니다. */
+            /**
+             * @brief 백오프 간격이 지났으면 장치를 다시 열어 보고, 장치가 엔진을 당기지 않으면 흐른 시간만큼 엔진을 렌더합니다. 앱이 멈춘 동안은 아무것도 하지 않습니다.
+             * @details 렌더는 장치가 있을 때처럼 다른 스레드(워커)가 돌고 `completeRender` 가 기다린다. 결정적 실행은 틱이 읽는 음악 박자 · 끝남이 스레드 시간에 달리지 않게 이 자리에서 렌더한다.
+             */
             void update( float32 deltaSeconds );
+            /** @brief 워커에 넘긴 렌더를 기다립니다. 넘긴 것이 없으면 바로 돌아옵니다. */
+            void completeRender() { _renderJob.wait(); }
             /** @brief 스트림 · 장치를 닫습니다. 돌아온 뒤에는 장치 스레드가 엔진을 당기지 않습니다. */
             void shutdown();
 
         private:
-            /** @brief 스트림만 멈춥니다. 장치는 열어 둔다(스피커 모드 바꾸기 · `close`). */
+            /** @brief 스트림을 멈추고 워커의 렌더를 기다립니다. 장치는 열어 둔다(스피커 모드 바꾸기 · `close`). 돌아온 뒤에는 아무 스레드도 엔진을 렌더하지 않는다. */
             void stopStream();
             /** @brief 열린 장치를 닫고 장치 형식을 비웁니다. */
             void discardDevice();
-            /** @brief 스트림 · 장치를 닫고 렌더를 게임 스레드로 돌립니다(유실 · 앱 멈춤 · 종료의 공통 몸체). */
+            /** @brief 스트림 · 장치를 닫고 오프라인 렌더로 돌립니다(유실 · 앱 멈춤 · 종료의 공통 몸체). */
             void close();
             /** @brief 장치가 엔진을 당기지 않는 동안 엔진의 레이아웃을 바꿉니다. 그래프가 거절하면 false 이고 지금 레이아웃 그대로다. */
             [[nodiscard]] bool applyChannelLayout( AudioChannelLayout layout );
-            /** @brief 흐른 시간만큼 엔진을 버퍼에 렌더해 재생(끝남 · 박자 · 가상 보이스)을 장치가 있을 때와 같이 진행합니다. */
-            void renderOffline( float32 deltaSeconds );
+            /** @brief 쌓인 `_offlineFrameDebt` 만큼 엔진을 버퍼에 렌더해 재생(끝남 · 박자 · 가상 보이스)을 장치가 있을 때와 같이 진행합니다(워커 또는 게임 스레드). */
+            void renderOffline();
             /** @brief 백오프 간격이 지났으면 장치를 다시 열어 출력을 잇습니다. */
             void retryOpen( float32 deltaSeconds );
 
@@ -195,6 +201,7 @@ namespace sw
             uint8                          _bOpen       : 1;   ///< 장치가 엔진을 당기고 있습니다.
             uint8                          _bSuspended  : 1;   ///< 앱 멈춤으로 출력을 닫아 두었습니다.
             [[maybe_unused]] uint8         _reserved    : 4;
+            FrameJob                       _renderJob; ///< 워커에 넘긴 장치 없는 렌더입니다. 본문이 위 멤버를 읽어 마지막에 둔다(먼저 소멸하며 기다린다).
         };
 
         /**
@@ -337,9 +344,12 @@ namespace sw
          */
         [[nodiscard]] FUNCTION( TestCallable )
         static bool tryResolveLayout( AudioSpeakerMode mode, const AudioOutputDeviceInfo& device, AudioChannelLayout& outLayout );
-        /** @brief 프레임마다 부릅니다(`IEngineAudio`). 장치가 없으면 흐른 시간만큼 엔진을 렌더해 재생을 진행합니다. */
+        /** @brief 프레임마다 부릅니다(`IEngineAudio`). 장치가 없으면 흐른 시간만큼 엔진을 렌더해 재생을 진행합니다. 렌더의 끝은 `completeFrame` 이다. */
         FUNCTION( TestCallable )
         void update( float32 deltaSeconds );
+        /** @brief `update` 의 렌더와 합류하고, 렌더가 돌려보낸 객체를 게임 스레드에서 놓습니다(`IEngineAudio`). */
+        FUNCTION( TestCallable )
+        void completeFrame();
 
     private:
         /** @class EngineAudio @brief `IEngineAudio` 를 서비스의 `update` 로 넘깁니다(수명은 서비스와 같다). */
@@ -352,6 +362,7 @@ namespace sw
             }
 
             void update( RealSeconds unscaledDeltaTime ) override { _owner.update( unscaledDeltaTime.count() ); }
+            void completeFrame() override { _owner.completeFrame(); }
             void setGamePaused( bool bPaused ) override { _owner.setGamePaused( bPaused ); }
 
         private:
