@@ -119,7 +119,7 @@
 - 1 ms 넘는 구간을 줄인다: 내비 군중 · 에디터 그리기 스냅숏 · 패널 · 캐릭터 이동 · 애니메이션 평가 · `submitGraph` · `PrepareDelegate` · 외형 틱 · `updateUI` · GPUScene.
 - load 가 밟지 않는 키트 · 에디터 패널 · 온라인 · UI 를 잰다.
 - `TickDispatchOrderBench` · `TickRegistryBench`(게임 스레드 서브틱을 더한 뒤 — 칸 길에 서브틱 항목마다 목록 훑기 하나) · `BodyDataEditBench` · `ui_widgets` 의 `Job.UI.Paint` 를 잰다.
-- 천 접선 계산 자체의 비용: 삼각형 1,024 개에 0.37 ms(게임 스레드) · 0.56 ms(작업자 64 개가 함께 돌 때). 천 메시 갱신은 작업자로 나눠 x64 프레임 7.1 ms 다.
+- 천(동적 메시)의 노멀 · 접선을 GPU 컴퓨트로 만든다(사용자 지적 2026-12-31). CPU 는 시뮬레이션 · 위치 올리기 · 경계만 하고, 정점-삼각형 이웃 표는 위상에서 한 번 만든다. 모프 컴퓨트(`mesh_morph.hlsl`)의 결과 풀에 얹고 모든 백엔드에서 확인한다.
 - `WeaponTrailComponent::rebuildVertices` 가 UV 의 u 를 정점마다 나눗셈으로 구하는 것을 줄인다.
 - 보간 프레임에서 모델 공간 행렬을 바로 섞어 본 섞기 + 모델 공간 재구성을 뺀다(골든을 다시 본다).
 - 외형 조립에서 같은 차림을 조립 입구에서 통째로 건너뛴다(appearance_churn x200 의 교체 프레임 29.4 ms — 소켓 캐시 · 체형 · 표면 상태 · 보임 · 굽기 낡음을 함께 본다).

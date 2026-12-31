@@ -4,7 +4,6 @@
 
 #include "Core/Math/BitUtil.h"
 
-#include <array>
 #include <cmath>
 #include <limits>
 
@@ -41,6 +40,21 @@ namespace sw
             static constexpr float64 kHalfPi     = MathUtil::kPi64 * 0.5;
             // asin 급수의 항 수 — |z| <= 0.5 에서 마지막 항이 0.25^30 배라 float64 오차보다 작다.
             static constexpr int32 kAsinTermCount = 30;
+            /** @brief asin 급수의 항 비율 (2k + 1)² / ((2k + 2)(2k + 3)) 표입니다. 컴파일 때 나눠 두어 급수가 곱셈만 한다(항마다 나눗셈이면 접선 계산의 3 분의 1 이 `acos` 였다). */
+            struct AsinRatios
+            {
+                float64 _arrRatio[kAsinTermCount]{};
+            };
+            static constexpr AsinRatios makeAsinRatios()
+            {
+                AsinRatios ratios{};
+                for ( int32 index = 0; index < kAsinTermCount; ++index )
+                {
+                    const float64 odd       = 2.0 * static_cast<float64>( index ) + 1.0;
+                    ratios._arrRatio[index] = ( odd * odd ) / ( ( odd + 1.0 ) * ( odd + 2.0 ) );
+                }
+                return ratios;
+            }
 
             /** @brief [-π/4, π/4] 의 sin(테일러 급수 15 차까지). */
             static float64 sinKernel( float64 rest )
@@ -151,14 +165,13 @@ namespace sw
             /** @brief |z| <= 0.5 의 asin(테일러 급수, 항 비율로 이어 곱한다). */
             static float64 asinSeries( float64 z )
             {
-                const float64 z2   = z * z;
-                float64       term = z;
-                float64       sum  = z;
-                for ( int32 index = 0; index < kAsinTermCount; ++index )
+                const float64               z2      = z * z;
+                float64                     term    = z;
+                float64                     sum     = z;
+                static constexpr AsinRatios kRatios = makeAsinRatios();
+                for ( const float64 ratio : kRatios._arrRatio )
                 {
-                    const float64 k    = static_cast<float64>( index );
-                    const float64 odd  = 2.0 * k + 1.0; // 항 비율 (2k + 1)² / ((2k + 2)(2k + 3))
-                    term               = term * z2 * ( odd * odd ) / ( ( odd + 1.0 ) * ( odd + 2.0 ) );
+                    term *= z2 * ratio;
                     const float64 next = sum + term;
                     if ( next == sum ) // 항은 부호가 같고 줄기만 해, 합을 못 바꾼 뒤의 항도 못 바꾼다
                         break;
