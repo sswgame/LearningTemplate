@@ -3,6 +3,7 @@
  * @brief 월드 상태 플래그와 그 위의 작은 조건식을 정의합니다.
  * @details 플래그는 이름에서 정수로 가는 표이고 bool 은 0 과 1 이다. 조건식은 `hasKey && !doorOpen`, `count>=3` 같은 모양이다.
  *          지역 잠금(`AreaGraph`), 대화 분기, 퀘스트 조건이 같은 조건식을 읽는다.
+ *          판 · 파티 · 플레이어의 몫은 저마다 이 표 하나이고, 어느 표인지는 플래그 선언(`FlagScope`)이 정한다(`IGameFlagsOwner::findScopedFlags`).
  *          세이브는 이름 순 목록으로 내보내므로 늘 같은 순서로 적힌다.
  */
 #pragma once
@@ -57,18 +58,24 @@ namespace sw
          */
         static ConditionNameResolver makeNameResolver();
 
+        /** @brief 판의 플래그 표입니다(`FlagScope::World`). */
         GameFlags();
+        /** @brief @p scope 의 플래그만 받는 표입니다. */
+        explicit GameFlags( FlagScope scope );
+
+        /** @brief @p scope 로 선언된 플래그가 이 표에 살 수 있으면 true 입니다. 플레이어의 표는 파티 플래그도 받는다(파티가 없는 플레이어의 몫). */
+        [[nodiscard]] bool supportsScope( FlagScope scope ) const;
 
         // 플래그는 선언 표가 만든 `FlagName` 으로만 받는다. 글 · 해시를 받으면 선언하지 않은 이름(오타)이 아무 조건도 읽지 않는 플래그가 된다.
         // 빈 이름은 받지 않는다.
 
-        /** @brief 값을 정합니다. 0 이면 지웁니다. */
+        /** @brief 값을 정합니다. 0 이면 지웁니다. 이 표가 받지 않는 범위의 플래그는 오류(`GameFlags.ScopeMismatch`)를 남기고 넣지 않습니다. */
         void setFlag( const FlagName& flag, int32 value = 1 );
-        /** @brief 값을 더하고 새 값을 반환합니다. */
+        /** @brief 값을 더하고 새 값을 반환합니다(받지 않는 범위의 플래그면 0). */
         int32 addFlag( const FlagName& flag, int32 delta );
         /** @brief 값입니다. 0 은 "지움" 과 같은 뜻이라 없는 플래그는 0 입니다(값 0 을 따로 저장하지 않는다). */
         int32 getFlag( const FlagName& flag ) const;
-        /** @brief 이름이 @p name 인 선언된 플래그의 값입니다(세운 적 없으면 0). 선언되지 않은 이름(`*.flags.xml` 에 없음)이면 값이 없습니다. */
+        /** @brief 이름이 @p name 인 선언된 플래그의 값입니다(세운 적 없으면 0). 선언되지 않은 이름(`*.flags.xml` 에 없음)이거나 이 표가 받지 않는 범위면 값이 없습니다. */
         optional<int32> findDeclaredFlag( string_view name ) const;
         /** @brief 0 이 아닌 값이 있으면 true 입니다. */
         bool hasFlag( const FlagName& flag ) const;
@@ -103,5 +110,6 @@ namespace sw
     private:
         unordered_map<FlagName, int32> _mapFlag;
         uint32                         _revision;
+        FlagScope                      _scope; ///< 이 표가 누구의 몫인지(세이브에 싣지 않는다 — 가진 쪽이 정한다)
     };
 } // namespace sw

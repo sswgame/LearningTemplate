@@ -36,7 +36,7 @@ namespace sw
         }
 
         /** @brief 자기 `_flags` 를 냅니다(포트가 넘긴다). */
-        GameFlags* findOpenFlags() { return &_flags; }
+        GameFlags* findOpenFlags( FlagScope /*scope*/, const GameObject* /*pSubject*/ ) { return &_flags; }
     };
 } // namespace sw
 

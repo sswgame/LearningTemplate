@@ -24,7 +24,6 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
-#include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
@@ -223,9 +222,17 @@ namespace sw
             PlayerConditions::fillForActions( *pPlayer, pManager, world );
             world.set<ActionTargetContextKey>( pPlayer ); // 대화의 동작(`ability.*` · `spell.*`)은 듣는 이에게 한다
         }
-        GameFlags* pFlags = findFlags(); // 러너에 준 플래그(`setFlags`)가 플레이어 문맥의 것을 덮는다
-        world.set<GameFlagsContextKey>( pFlags );
-        world.set<GameFlagsWriteContextKey>( pFlags );
+        else
+        {
+            GameConditions::fillWritableFlags( pManager, nullptr, world );
+        }
+        if ( _pFlags != nullptr )
+        {
+            // 러너에 준 플래그(`setFlags`)가 씬의 것을 덮는다 — 소유자 칸을 비워야 범위로 고르지 않고 이 표를 바로 쓴다.
+            world.set<FlagOwnerContextKey>( nullptr );
+            world.set<GameFlagsContextKey>( _pFlags );
+            world.set<GameFlagsWriteContextKey>( _pFlags );
+        }
         world.setSeed( GameConditions::makeSeed( static_cast<int32>( _transitionSerial ), static_cast<int32>( nodeID ) ) );
         return world;
     }
@@ -736,8 +743,8 @@ namespace sw
 
     bool DialogueRunnerComponent::rollCheck( const DialogueAssetNode& node )
     {
-        const GameFlags*                    pFlags   = findFlags();
-        const int32                         modifier = pFlags != nullptr && node._checkStat.isValid() ? pFlags->getFlag( node._checkStat ) : 0;
+        const GameFlags*                    pFlags   = GameConditions::findFlags( makeWorld( node._id ), node._checkStat ); // 능력치를 적지 않은 판정은 빈 이름이라 0 이다
+        const int32                         modifier = pFlags != nullptr ? pFlags->getFlag( node._checkStat ) : 0;
         const optional<DialogueCheckRecord> previous = _record.findCheck( node._id );
         if ( previous.has_value() )
         {
@@ -797,11 +804,6 @@ namespace sw
     void DialogueRunnerComponent::setFlags( GameFlags* pFlags )
     {
         _pFlags = pFlags;
-    }
-
-    GameFlags* DialogueRunnerComponent::findFlags() const
-    {
-        return _pFlags != nullptr ? _pFlags : IGameFlagsOwner::findOpen( findManager() );
     }
 
     DialogueRunnerState DialogueRunnerComponent::getState() const

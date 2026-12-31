@@ -13,7 +13,6 @@
 #include "Game/Framework/Client/Inventory/InventoryScreen.h"
 #include "Game/Framework/Client/Shop/ShopScreen.h"
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
-#include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/GameCommandCall.h"
@@ -125,7 +124,8 @@ namespace sw
     {
         if ( _shop.has_value() == false )
             ::sw::internal::LowLevelReportUtil::reportContractViolation( SW_FUNCTION_SIGNATURE );
-        _shopContext.set<GameFlagsContextKey>( IGameFlagsOwner::findOpen( findMutableManager() ) );
+        const CharacterEquipmentComponent* const pCharacter = findCharacter();
+        GameConditions::fillFlags( findManager(), pCharacter != nullptr ? &pCharacter->getOwner() : nullptr, _shopContext );
         _shop->setConditionContext( &_shopContext );
         return *_shop;
     }

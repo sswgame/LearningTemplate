@@ -9,9 +9,12 @@
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/Gameplay/Behavior/ConditionRegistry.h"
 #include "Engine/Gameplay/Behavior/FlagName.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 
 namespace sw
 {
@@ -80,7 +83,7 @@ namespace sw
 
             static float64 readFlag( const GameplayContext& context, const ConditionFlagParams& args )
             {
-                const GameFlags* pFlags = context.find<GameFlagsContextKey>();
+                const GameFlags* pFlags = GameConditions::findFlags( context, args._flag );
                 return pFlags != nullptr ? static_cast<float64>( pFlags->getFlag( args._flag ) ) : 0.0;
             }
 
@@ -112,7 +115,7 @@ namespace sw
 
             static ActionResult runSetFlag( ActionContext& context, const GameFlagSetParams& params )
             {
-                GameFlags* pFlags = context._world.find<GameFlagsWriteContextKey>();
+                GameFlags* pFlags = GameConditions::findWritableFlags( context._world, params._flag );
                 if ( pFlags == nullptr )
                     return ActionResult::Failed;
                 pFlags->setFlag( params._flag, params._value );
@@ -121,7 +124,7 @@ namespace sw
 
             static ActionResult runAddFlag( ActionContext& context, const GameFlagAddParams& params )
             {
-                GameFlags* pFlags = context._world.find<GameFlagsWriteContextKey>();
+                GameFlags* pFlags = GameConditions::findWritableFlags( context._world, params._flag );
                 if ( pFlags == nullptr )
                     return ActionResult::Failed;
                 (void)pFlags->addFlag( params._flag, params._delta ); // 새 값은 쓰지 않는다
@@ -166,6 +169,36 @@ namespace sw
     uint32 GameConditions::makeSeed( int32 first, int32 second )
     {
         return RandomMix::hashCoord( first, second, GameConditionsInternal::kChanceSalt );
+    }
+
+    void GameConditions::fillFlags( const GameObjectManager* pManager, const GameObject* pSubject, GameplayContext& outContext )
+    {
+        IGameFlagsOwner* const pOwner = IGameFlagsOwner::findOpenOwner( pManager );
+        outContext.set<GameFlagsContextKey>( pOwner != nullptr ? pOwner->findOpenFlags( FlagScope::World, nullptr ) : nullptr );
+        outContext.set<FlagOwnerContextKey>( pOwner );
+        outContext.set<FlagSubjectContextKey>( pSubject );
+    }
+
+    void GameConditions::fillWritableFlags( const GameObjectManager* pManager, const GameObject* pSubject, GameplayContext& outContext )
+    {
+        fillFlags( pManager, pSubject, outContext );
+        IGameFlagsOwner* const pOwner    = outContext.find<FlagOwnerContextKey>();
+        const bool             bWritable = pOwner != nullptr && GameplayAuthorityInfo::hasAuthority( GameplayAuthority::Server, *pManager );
+        outContext.set<GameFlagsWriteContextKey>( bWritable ? pOwner->findOpenFlags( FlagScope::World, nullptr ) : nullptr );
+    }
+
+    const GameFlags* GameConditions::findFlags( const GameplayContext& context, const FlagName& flag )
+    {
+        IGameFlagsOwner* const pOwner = context.find<FlagOwnerContextKey>();
+        return pOwner != nullptr ? pOwner->findScopedFlags( flag, context.find<FlagSubjectContextKey>() ) : context.find<GameFlagsContextKey>();
+    }
+
+    GameFlags* GameConditions::findWritableFlags( const GameplayContext& context, const FlagName& flag )
+    {
+        GameFlags* const       pWorldFlags = context.find<GameFlagsWriteContextKey>();
+        IGameFlagsOwner* const pOwner      = context.find<FlagOwnerContextKey>();
+        const bool             bScoped     = pWorldFlags != nullptr && pOwner != nullptr;
+        return bScoped ? pOwner->findScopedFlags( flag, context.find<FlagSubjectContextKey>() ) : pWorldFlags;
     }
 
     SW_CONDITION( flag, ConditionFlagParams, &GameConditionsInternal::readFlag );

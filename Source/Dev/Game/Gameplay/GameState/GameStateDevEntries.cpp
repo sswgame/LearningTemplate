@@ -49,7 +49,7 @@ namespace sw
                 return nullopt;
             return pState->getClock().getDay();
         }
-        FUNCTION( Watch = "Session.Flag", Tooltip = "Value of the flag named by key in the active scene's shared flags (0 when never set); no value for an undeclared flag" )
+        FUNCTION( Watch = "Session.Flag", Tooltip = "Value of the flag named by key in the active scene's shared flags (0 when never set); no value for an undeclared, party or player flag" )
         optional<int32> findGameFlag( string_view flag ) const
         {
             const GameStateComponent* const pState = findOpenInOwnScene();

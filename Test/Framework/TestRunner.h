@@ -34,6 +34,7 @@ namespace sw
     struct TagID;
 
     enum class FlagLifetime : uint8;
+    enum class FlagScope : uint8;
 } // namespace sw
 
 namespace sw::test
@@ -321,8 +322,8 @@ namespace sw::test
         [[nodiscard]] static bool waitUntil( FPredicate&& predicate, Duration timeout = kDefaultWaitTimeout );
         /** @brief `waitUntil` 이 조건을 다시 보기 전에 1 ms 잡니다. 게임 층 테스트는 OS 시계 헤더를 볼 수 없어 몸통이 TestRunner.cpp 에 있다. */
         SW_API static void sleepBeforeRetry();
-        /** @brief 테스트용 깃발을 선언합니다. 수명을 적지 않으면 `FlagLifetime::Permanent` 입니다(`TestFlags.h`). */
-        static FlagName declareTestFlag( const utf8* pName, FlagLifetime lifetime );
+        /** @brief 테스트용 깃발을 선언합니다. 수명 · 범위를 적지 않으면 `FlagLifetime::Permanent` · `FlagScope::World` 입니다(`TestFlags.h`). */
+        static FlagName declareTestFlag( const utf8* pName, FlagLifetime lifetime, FlagScope scope );
         /** @brief 테스트용 깃발 여럿을 선언합니다(`TestFlags.h`). */
         static void declareTestFlags( std::initializer_list<const utf8*> listName, FlagLifetime lifetime );
         /** @brief 테스트용 태그를 선언합니다(`TestTags.h`). */

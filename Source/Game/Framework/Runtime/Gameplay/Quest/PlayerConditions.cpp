@@ -10,8 +10,6 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
-#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
-#include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/WalletComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/IWantedLevelSource.h"
@@ -138,17 +136,10 @@ namespace sw
 
     void PlayerConditions::fill( const GameObject& player, const GameObjectManager* pManager, GameplayContext& outContext )
     {
+        GameConditions::fillFlags( pManager, &player, outContext );
         const GameStateComponent* const pWorld = GameStateComponent::findOpen( pManager );
-        const PlayerStateComponent*     pState = player.getComponent<PlayerStateComponent>();
         if ( pWorld != nullptr )
-        {
-            outContext.set<GameFlagsContextKey>( &pWorld->getFlags() );
             outContext.set<PlayerWorldContextKey>( pWorld );
-        }
-        else if ( pState != nullptr )
-        {
-            outContext.set<GameFlagsContextKey>( &pState->getProgressFlags() );
-        }
         const ReputationComponent* pReputation = player.getComponent<ReputationComponent>();
         if ( pReputation != nullptr && pReputation->isOpen() )
             outContext.set<ReputationContextKey>( &pReputation->requireReputation() );
@@ -166,9 +157,7 @@ namespace sw
     void PlayerConditions::fillForActions( GameObject& player, const GameObjectManager* pManager, GameplayContext& outContext )
     {
         fill( player, pManager, outContext );
-        GameStateComponent* const pWorld = GameStateComponent::findOpen( pManager );
-        if ( pWorld != nullptr )
-            outContext.set<GameFlagsWriteContextKey>( &pWorld->getFlags() );
+        GameConditions::fillWritableFlags( pManager, &player, outContext );
         ReputationComponent* const pReputation = player.getComponent<ReputationComponent>();
         if ( pReputation != nullptr && pReputation->isOpen() )
             outContext.set<ReputationWriteContextKey>( &pReputation->requireReputation() );

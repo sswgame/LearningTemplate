@@ -253,6 +253,58 @@ SW_TEST_CASE( GameFlagsTest, StateDropsOnlyTheUndeclaredFlag )
     SW_EXPECT_EQUAL( 5, restored.getFlag( kept ) );
 }
 
+/** @brief [GameFlagsTest] 표는 자기 범위의 플래그만 받는다 — 다른 범위의 플래그는 오류를 남기고 넣지 않는다. 플레이어의 표만 파티 플래그도 받는다(파티가 없는 플레이어의 몫) */
+SW_TEST_CASE( GameFlagsTest, TableRefusesFlagsOfAnotherScope )
+{
+    const FlagName world  = test::TestRunner::declareTestFlag( "gameFlagsTest.scope.world" );
+    const FlagName party  = test::TestRunner::declareTestFlag( "gameFlagsTest.scope.party", FlagLifetime::Permanent, FlagScope::Party );
+    const FlagName player = test::TestRunner::declareTestFlag( "gameFlagsTest.scope.player", FlagLifetime::Permanent, FlagScope::Player );
+    GameFlags      worldFlags;
+    GameFlags      partyFlags{ FlagScope::Party };
+    GameFlags      playerFlags{ FlagScope::Player };
+
+    SW_EXPECT_LOG( "GameFlags.ScopeMismatch" );
+    for ( GameFlags* const pFlags : { &worldFlags, &partyFlags, &playerFlags } )
+    {
+        for ( const FlagName& flag : { world, party, player } )
+        {
+            pFlags->setFlag( flag, 2 );
+        }
+    }
+    SW_EXPECT_EQUAL( size_t{ 1 }, worldFlags.getCount() );
+    SW_EXPECT_EQUAL( 2, worldFlags.getFlag( world ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, partyFlags.getCount() );
+    SW_EXPECT_EQUAL( 2, partyFlags.getFlag( party ) );
+    SW_EXPECT_EQUAL( size_t{ 2 }, playerFlags.getCount() );
+    SW_EXPECT_FALSE( playerFlags.hasFlag( world ) );
+
+    SW_EXPECT_EQUAL( 0, worldFlags.addFlag( player, 3 ) );
+    SW_EXPECT_EQUAL( 2, playerFlags.findDeclaredFlag( "gameFlagsTest.scope.party" ).value_or( -1 ) );
+    SW_EXPECT_FALSE( worldFlags.findDeclaredFlag( "gameFlagsTest.scope.player" ).has_value() ); // 0 으로 읽으면 틀린 표를 묻는 시나리오가 조용히 통과한다
+}
+
+/** @brief [GameFlagsTest] 저장한 뒤 선언의 범위가 바뀐 플래그는 읽을 때 그 칸만 경고하고 버린다 — 남의 표에 남아 아무도 읽지 않는 값이 되지 않는다 */
+SW_TEST_CASE( GameFlagsTest, StateDropsTheFlagWhoseScopeMoved )
+{
+    const FlagName moved = test::TestRunner::declareTestFlag( "gameFlagsTest.scope.moved" );
+    const FlagName kept  = test::TestRunner::declareTestFlag( "gameFlagsTest.kept" );
+    GameFlags      written;
+    written.setFlag( moved, 3 );
+    written.setFlag( kept, 5 );
+    Archive bytes;
+    written.writeState( bytes );
+    SW_REQUIRE_TRUE( FlagRegistry::remove( moved ).has_value() );
+    SW_REQUIRE_TRUE( FlagRegistry::declare( hashed_string( "gameFlagsTest.scope.moved" ), FlagLifetime::Permanent, FlagScope::Player ).has_value() );
+
+    SW_EXPECT_LOG( "GameFlags.SavedFlagScopeMoved" );
+    GameFlags restored;
+    Archive   reading( bytes.getData(), bytes.getSize() );
+    SW_EXPECT_TRUE( restored.readState( reading ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), restored.getCount() );
+    SW_EXPECT_EQUAL( 5, restored.getFlag( kept ) );
+    SW_REQUIRE_TRUE( FlagRegistry::remove( moved ).has_value() ); // 되풀이 실행이 다시 월드로 선언한다
+}
+
 /** @brief [GameFlagsTest] 수명을 지우면 그 수명과 더 짧은 수명의 플래그만 지워진다(판이 끝나면 방 플래그도). 영구 플래그와 선언이 빠진 플래그는 남고, 지운 것이 없으면 리비전이 그대로다 */
 SW_TEST_CASE( GameFlagsTest, ClearLifetimeDropsThatLifetimeAndShorter )
 {

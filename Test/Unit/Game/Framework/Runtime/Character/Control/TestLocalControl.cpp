@@ -154,14 +154,15 @@ SW_TEST_CASE( LocalControlTest, PlayerStateIsFoundFromThePawnAndRoundTripsItsFla
     SW_REQUIRE_TRUE( pFound == pController );
     SW_EXPECT_TRUE( pFound->getComponent<PlayerStateComponent>() == pState );
 
-    pState->getProgressFlags().setFlag( sw::test::TestRunner::declareTestFlag( "town.arrivalSeen" ) );
+    const FlagName arrivalSeen = sw::test::TestRunner::declareTestFlag( "localControlTest.arrivalSeen", FlagLifetime::Permanent, FlagScope::Player );
+    pState->getProgressFlags().setFlag( arrivalSeen );
     Archive written;
     pState->writeState( written );
 
     PlayerStateComponent* pRestored = manager.createGameObject( hashed_string( "Restored" ) )->addComponent<PlayerStateComponent>();
     Archive               reader( written.getData(), written.getSize() );
     SW_EXPECT_TRUE( pRestored->readState( reader ) );
-    SW_EXPECT_EQUAL( 1, pRestored->getProgressFlags().getFlag( sw::test::TestRunner::declareTestFlag( "town.arrivalSeen" ) ) );
+    SW_EXPECT_EQUAL( 1, pRestored->getProgressFlags().getFlag( arrivalSeen ) );
 }
 
 SW_TEST_FILE_END()

@@ -17,8 +17,8 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
-#include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
@@ -335,12 +335,7 @@ namespace sw
             return true;
         GameplayContext context;
         context.set<RaisingSubjectContextKey>( this );
-        const GameStateComponent* const pWorld = GameStateComponent::findOpen( findManager() );
-        const PlayerStateComponent*     pState = getOwner().getComponent<PlayerStateComponent>();
-        if ( pWorld != nullptr )
-            context.set<GameFlagsContextKey>( &pWorld->getFlags() );
-        else if ( pState != nullptr )
-            context.set<GameFlagsContextKey>( &pState->getProgressFlags() );
+        GameConditions::fillFlags( findManager(), &getOwner(), context );
         const ReputationComponent* pReputation = getOwner().getComponent<ReputationComponent>();
         if ( pReputation != nullptr && pReputation->isOpen() )
             context.set<ReputationContextKey>( const_cast<ReputationState*>( &pReputation->requireReputation() ) );
@@ -366,12 +361,11 @@ namespace sw
     {
         if ( formDef._flag.isValid() == false )
             return;
-        GameStateComponent*   pWorld = GameStateComponent::findOpen( findManager() );
-        PlayerStateComponent* pState = getOwner().getComponent<PlayerStateComponent>();
-        if ( pWorld != nullptr )
-            pWorld->getFlags().setFlag( formDef._flag );
-        else if ( pState != nullptr )
-            pState->getProgressFlags().setFlag( formDef._flag );
+        // 클라이언트는 서버가 정한 형태를 옮겨 적는다(`applyNetState`) — 쓰기 권한을 묻지 않는다.
+        IGameFlagsOwner* const pOwner = IGameFlagsOwner::findOpenOwner( findManager() );
+        GameFlags* const       pFlags = pOwner != nullptr ? pOwner->findScopedFlags( formDef._flag, &getOwner() ) : nullptr;
+        if ( pFlags != nullptr )
+            pFlags->setFlag( formDef._flag );
     }
 
     int32 RaisingComponent::rollNext( int32 bound )

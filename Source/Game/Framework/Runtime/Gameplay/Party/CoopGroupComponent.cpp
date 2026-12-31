@@ -204,6 +204,16 @@ namespace sw
         return nullptr;
     }
 
+    const CoopGroupComponent* CoopGroupComponent::findGroupOf( const GameObjectManager& manager, const GameObject& controllerObject )
+    {
+        for ( const CoopGroupComponent* pGroup : manager.getComponentRegistry().getAll<CoopGroupComponent>() )
+        {
+            if ( pGroup->findSeatOfController( controllerObject ).has_value() )
+                return pGroup;
+        }
+        return nullptr;
+    }
+
     hashed_string CoopGroupComponent::makePawnName( uint32 seat )
     {
         fixed_string<constant::buffer::kMax32> name;

@@ -4,6 +4,7 @@
 
 #include "Core/Log/Logger.h"
 
+#include "Engine/Gameplay/Behavior/FlagRegistry.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -11,18 +12,29 @@
 
 namespace sw
 {
+    GameFlags* IGameFlagsOwner::findScopedFlags( const FlagName& flag, const GameObject* pSubject )
+    {
+        const optional<FlagScope> scope = FlagRegistry::findScope( flag );
+        return scope.has_value() ? findOpenFlags( *scope, pSubject ) : nullptr;
+    }
+
     GameFlags* IGameFlagsOwner::findOpen( const GameObjectManager* pManager )
+    {
+        IGameFlagsOwner* const pOwner = findOpenOwner( pManager );
+        return pOwner != nullptr ? pOwner->findOpenFlags( FlagScope::World, nullptr ) : nullptr;
+    }
+
+    IGameFlagsOwner* IGameFlagsOwner::findOpenOwner( const GameObjectManager* pManager )
     {
         if ( pManager == nullptr )
             return nullptr;
-        GameFlags*                                              pFound      = nullptr;
+        IGameFlagsOwner*                                        pFound      = nullptr;
         const Component*                                        pFoundOwner = nullptr;
         const ComponentRegistry::InterfaceView<IGameFlagsOwner> view        = pManager->getComponentRegistry().getAllInterfaces<IGameFlagsOwner>();
         for ( size_t index = 0; index < view.size(); ++index )
         {
             IGameFlagsOwner* pOwner = view[index];
-            GameFlags*       pFlags = pOwner != nullptr ? pOwner->findOpenFlags() : nullptr;
-            if ( pFlags == nullptr )
+            if ( pOwner == nullptr || pOwner->findOpenFlags( FlagScope::World, nullptr ) == nullptr )
                 continue;
             const Component* pComponent = view.getComponent( index );
             if ( pFound != nullptr )
@@ -31,7 +43,7 @@ namespace sw
                                  pFoundOwner->getOwnerName().c_str(), pComponent->getOwnerName().c_str() );
                 return nullptr;
             }
-            pFound      = pFlags;
+            pFound      = pOwner;
             pFoundOwner = pComponent;
         }
         return pFound;
