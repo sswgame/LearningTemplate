@@ -43,11 +43,13 @@ namespace sw
         /** @brief 뷰 @p view 의 묶음으로 만듭니다 — 뷰에 등록해(`GameModeViewComponent::registerViewBatch`) 플레이가 끝날 때 베이스가 지우고, 묶음 목록 없는 `drawFrame` 이 프레임마다 비우고 끈다. */
         explicit PrefabViewPool( GameModeViewComponent& view );
 
+        /** @brief 모자란 인스턴스를 뷰 @p pView 의 스폰 예산(`GameModeViewComponent::tryStartSpawn`) 안에서 세웁니다. 뷰를 받는 생성자가 부르고, 등록하지 않는 묶음은 `PrefabViewPoolSet` 이 부른다. */
+        void setBudgetView( GameModeViewComponent* pView ) { _pBudgetView = pView; }
         /** @brief 이번 프레임에 보일 것을 처음부터 적습니다. */
         void begin() { _shownCount = 0; }
         /**
          * @brief 하나를 @p position(절대 자리)에 @p scale(프리팹 크기의 배율) · @p yaw(라디안) · @p tint 로 보입니다. 인스턴스가 모자라면 @p prefab 을 스폰합니다.
-         * @return 프리팹을 읽지 못했거나 메시가 없으면 오류를 남기고 false 입니다.
+         * @return 프리팹을 읽지 못했거나 메시가 없으면 오류를 남기고 false 입니다. 뷰의 이번 프레임 스폰 예산이 닳아 아직 세우지 못한 것도 false 이고, 오류 없이 다음 프레임에 이어 세운다.
          */
         [[nodiscard]] bool show( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AbsolutePosition& position, const float3& scale, float32 yaw, const SRGBColor& tint );
         /**
@@ -82,8 +84,9 @@ namespace sw
             float3           _prefabScale{ 1.0f, 1.0f, 1.0f }; ///< 프리팹이 적은 메시 크기
         };
 
-        vector<Slot>      _listSlot;
-        MaterialTintCache _tintCache;
+        vector<Slot>           _listSlot;
+        MaterialTintCache      _tintCache;
+        GameModeViewComponent* _pBudgetView; ///< 스폰 시간을 나눠 쓰는 뷰(묶음은 그 뷰의 멤버다). nullptr 이면 곧바로 모두 세운다
         PROPERTY( NoSave )
         uint32 _shownCount;
         uint8  _bRefused; ///< 이 프리팹은 세우지 못했다 — 프레임마다 다시 해 보지 않는다

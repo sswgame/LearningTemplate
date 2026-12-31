@@ -75,6 +75,8 @@ namespace sw
     ParkViewComponent::ParkViewComponent( GameObject& owner )
         : GameModeViewComponent( owner, GameModeViewBinding::of<&ParkViewComponent::updateView, &ParkViewComponent::updateInput>() )
         , _listViewObject{}
+        , _listPendingPiece{}
+        , _spawnedPieceCount{ 0 }
         , _listRideShown{}
         , _tintCache{}
         , _arrGuestLook{}
@@ -88,6 +90,8 @@ namespace sw
     {
         manager.destroyGameObjects( _listViewObject );
         _listViewObject.clear();
+        _listPendingPiece.clear();
+        _spawnedPieceCount = 0;
         _listRideShown.clear();
         _listStaffView.clear();
         _listLitterView.clear();
@@ -307,7 +311,6 @@ namespace sw
             destroyViews( manager );
             _listRideShown.assign( listPlacement.size(), SW_FALSE );
         }
-        growGuestPool( manager, director );
         for ( size_t placementIndex = 0; placementIndex < listPlacement.size(); ++placementIndex )
         {
             if ( listPlacement[placementIndex]._rideIndex < 0 || _listRideShown[placementIndex] == SW_TRUE )
@@ -315,6 +318,23 @@ namespace sw
             _listRideShown[placementIndex] = SW_TRUE;
             spawnRideView( manager, director, static_cast<int32>( placementIndex ) );
         }
+        spawnPendingPieces( manager );
+        growGuestPool( manager, director );
+    }
+
+    void ParkViewComponent::spawnPendingPieces( GameObjectManager& manager )
+    {
+        for ( ; _spawnedPieceCount < _listPendingPiece.size(); ++_spawnedPieceCount )
+        {
+            if ( tryStartSpawn() == false )
+                return;
+            const RidePiece&     piece = _listPendingPiece[_spawnedPieceCount];
+            MeshComponent* const pMesh = placeParkMesh( spawnView( manager, *piece._pPrefab, piece._pName ), piece._position, piece._rotation );
+            if ( pMesh != nullptr && piece._scale.has_value() )
+                pMesh->setLocalScale( *piece._scale );
+        }
+        _listPendingPiece.clear();
+        _spawnedPieceCount = 0;
     }
 
     void ParkViewComponent::growGuestPool( GameObjectManager& manager, const ParkGameModeComponent& director )
@@ -324,7 +344,7 @@ namespace sw
         const GameObjectHandle gameMode  = getOwner().getHandle();
         const ThemeParkRules&  settings  = director.getSimulation().getSettings();
         const int32            poolLimit = MathUtil::min( settings._maxGuests, _guestPoolCount + kGuestSpawnPerFrame );
-        for ( ; _guestPoolCount < poolLimit; ++_guestPoolCount )
+        for ( ; _guestPoolCount < poolLimit && tryStartSpawn(); ++_guestPoolCount )
         {
             const int32    guestIndex = _guestPoolCount;
             GameObject*    pGuest     = spawnView( manager, _guestPrefab, "ParkGuest" );
@@ -357,10 +377,10 @@ namespace sw
         director.findGuestRoute( from, placement._ride._entrance, listRoute );
         for ( const float3& point : listRoute )
         {
-            spawnPath( manager, from, point );
+            addPath( from, point );
             from = point;
         }
-        (void)placeParkMesh( spawnView( manager, _rideEntrancePrefab, "RideEntrance" ), placement._ride._entrance, parkRotation ); // 자리만 잡는다
+        _listPendingPiece.push_back( RidePiece{ &_rideEntrancePrefab, "RideEntrance", placement._ride._entrance, parkRotation, optional<float3>{} } ); // 자리만 잡는다
         if ( placement._layoutID.empty() )
         {
             GameObject*    pObject = spawnView( manager, _flatRidePrefab, "FlatRide" );
@@ -398,25 +418,19 @@ namespace sw
             const CoasterTrackFrame frame    = track.sample( distance );
             const float3            rotation = OrientationUtil::computeEulerFromForwardUp( frame._forward, frame._up );
             const float3            railLift = frame._up * ( _modelScale * _railTopDepth );
-            MeshComponent*          pRail    = placeParkMesh( spawnView( manager, _railPrefab, "CoasterRail" ), frame._position + railLift, rotation );
-            if ( pRail != nullptr )
-                pRail->setLocalScale( railScale );
+            _listPendingPiece.push_back( RidePiece{ &_railPrefab, "CoasterRail", frame._position + railLift, rotation, railScale } );
             if ( EnumUtil::hasAnyFlag( frame._flags, CoasterSegmentFlag::Station ) )
-            {
-                MeshComponent* pStation =
-                    placeParkMesh( spawnView( manager, _stationPrefab, "CoasterStation" ), frame._position - frame._right * kStationSideOffset - railLift, rotation );
-                if ( pStation != nullptr )
-                    pStation->setLocalScale( stationScale );
-            }
+                _listPendingPiece.push_back( RidePiece{ &_stationPrefab, "CoasterStation", frame._position - frame._right * kStationSideOffset - railLift, rotation, stationScale } );
             const float32 railBottom = frame._position._y - _modelScale * ( _railBottomDepth - _railTopDepth ) - groundHeight;
             const bool    bSupported = distance >= nextSupport && frame._up._y > kSupportMinUp && railBottom > kSupportMinHeight;
             if ( bSupported )
             {
-                nextSupport             = distance + _supportSpacing;
-                MeshComponent* pSupport = placeParkMesh( spawnView( manager, _supportPrefab, "CoasterSupport" ),
-                                                         float3{ frame._position._x, groundHeight, frame._position._z }, float3{ 0.0f, 0.0f, 0.0f } );
-                if ( pSupport != nullptr )
-                    pSupport->setLocalScale( float3{ _modelScale, railBottom, _modelScale } );
+                nextSupport = distance + _supportSpacing;
+                _listPendingPiece.push_back( RidePiece{
+                    &_supportPrefab, "CoasterSupport", float3{frame._position._x, groundHeight, frame._position._z},
+                    float3{              0.0f,         0.0f,               0.0f},
+                    float3{       _modelScale,   railBottom,        _modelScale}
+                } );
             }
         }
         const GameObjectHandle gameMode = getOwner().getHandle();
@@ -430,16 +444,18 @@ namespace sw
         }
     }
 
-    void ParkViewComponent::spawnPath( GameObjectManager& manager, const float3& from, const float3& to )
+    void ParkViewComponent::addPath( const float3& from, const float3& to )
     {
         const float3  delta  = float3{ to._x - from._x, 0.0f, to._z - from._z };
         const float32 length = delta.getLength();
         if ( length < kMinPathLength )
             return;
-        const float32  yaw   = OrientationUtil::computeYaw( delta );
-        MeshComponent* pPath = placeParkMesh( spawnView( manager, _pathPrefab, "ParkPath" ), float3{ ( from._x + to._x ) * 0.5f, from._y, ( from._z + to._z ) * 0.5f }, float3{ 0.0f, yaw, 0.0f } );
-        if ( pPath != nullptr )
-            pPath->setLocalScale( float3{ kPathWidth, kPathThickness, length + kPathWidth } );
+        const float32 yaw = OrientationUtil::computeYaw( delta );
+        _listPendingPiece.push_back( RidePiece{
+            &_pathPrefab, "ParkPath", float3{( from._x + to._x ) * 0.5f,        from._y, ( from._z + to._z ) * 0.5f},
+            float3{                      0.0f,            yaw,                       0.0f},
+            float3{                kPathWidth, kPathThickness,        length + kPathWidth}
+        } );
     }
 
     GameObject* ParkViewComponent::spawnView( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName )
@@ -560,7 +576,7 @@ namespace sw
                                           const SRGBColor& color, const utf8* pName )
     {
         // 모자라면 늘리고, 남으면 숨긴다(매 프레임 만들고 지우지 않는다).
-        while ( inoutListPool.size() < listPosition.size() )
+        while ( inoutListPool.size() < listPosition.size() && tryStartSpawn() )
         {
             GameObject* const    pObject = spawnView( manager, prefab, pName );
             MeshComponent* const pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;

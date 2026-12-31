@@ -1423,9 +1423,8 @@ namespace sw
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         unique_ptr<Scene>     scene  = sw::make_unique<Scene>( name, _services );
         Scene* const          pScene = scene.get();
+        // 메시 기본값(`applySceneDefaults`)은 걸지 않는다 — 막 만든 씬에는 메시가 없고, 그 함수의 무제한 예산은 이 씬과 무관하게 캐시에 쌓인 머티리얼의 셰이더를 게임 스레드에서 모두 기다린다(4 ~ 25 ms).
         applyScene( *pScene );
-        SceneDefaultsProgress defaults{};
-        (void)applySceneDefaults( *pScene, defaults, FrameTimeBudget{} ); // 무제한 예산은 늘 한 번에 끝난다
         _pPreviews->add( std::move( scene ) );
         (void)_pPreviews->setPolicy( pScene, policy ); // 방금 넣은 미리보기 씬이라 늘 찾는다
         return pScene;

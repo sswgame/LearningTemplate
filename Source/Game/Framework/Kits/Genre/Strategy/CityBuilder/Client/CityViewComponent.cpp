@@ -46,8 +46,8 @@ namespace sw
         , _listWalkerLook{}
         , _shownCatalog{}
         , _walkerLookStride{ 0 }
+        , _spawnedTerrainTileCount{ 0 }
         , _bViewsValid{ SW_FALSE }
-        , _bTerrainSpawned{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -74,7 +74,7 @@ namespace sw
         manager.destroyGameObjects( _listGroundObject );
         manager.destroyGameObjects( _listWalkerObject );
         invalidateViewRevision();
-        _bTerrainSpawned = SW_FALSE;
+        _spawnedTerrainTileCount = 0;
     }
 
     const shared_ptr<MaterialInstance>& CityViewComponent::findWalkerLook( const CityWalker& walker ) const
@@ -97,10 +97,10 @@ namespace sw
         _buildingModels.follow( [this, &manager]
         { despawnViews( manager ); } );
         const CitySimulation& city = director.getCity();
-        if ( _bTerrainSpawned == SW_FALSE )
-            spawnTerrain( manager, city, catalog );
+        spawnTerrain( manager, city, catalog );
         if ( consumeViewRevision( director ) )
-            syncTiles( manager, city );
+            collectTiles( city );
+        spawnTiles( manager, city );
         spawnWalkers( manager, catalog, city.getWalkers().size() );
     }
 
@@ -133,7 +133,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 스폰(틱 뒤 · 게임 스레드). 도시는 절대 자리에서 돈다 — 메시에 쓸 때 월드 원점 기준 로컬로 옮긴다.
     // ------------------------------------------------------------------------------
-    void CityViewComponent::syncTiles( GameObjectManager& manager, const CitySimulation& city )
+    void CityViewComponent::collectTiles( const CitySimulation& city )
     {
         const vector<CitySimulation::Building>& listBuilding = city.getBuildings();
         _buildingViews.beginCollect();
@@ -154,11 +154,16 @@ namespace sw
             const bool bBareZone = pTile != nullptr && bRoad == false && city.findBuildingAt( cell._x, cell._y ) == nullptr;
             _zoneViews.show( static_cast<size_t>( tileIndex ), bBareZone ? pTile->_zone : uint8{ 0 } );
         }
-        _buildingViews.flush( manager, [this, &manager]( size_t buildingIndex, const BuildingView& view )
+    }
+
+    void CityViewComponent::spawnTiles( GameObjectManager& manager, const CitySimulation& city )
+    {
+        const GridTopology& topology = city.getTopology();
+        _buildingViews.flush( getSpawnBudget(), manager, [this, &manager]( size_t buildingIndex, const BuildingView& view )
         { return spawnBuilding( manager, buildingIndex, *view._pDef ); } );
-        _roadViews.flush( manager, [this, &manager, &topology]( size_t tileIndex, uint8 )
+        _roadViews.flush( getSpawnBudget(), manager, [this, &manager, &topology]( size_t tileIndex, uint8 )
         { return spawnRoad( manager, topology.toCell( static_cast<int32>( tileIndex ) ) ); } );
-        _zoneViews.flush( manager, [this, &manager, &city, &topology]( size_t tileIndex, uint8 zone )
+        _zoneViews.flush( getSpawnBudget(), manager, [this, &manager, &city, &topology]( size_t tileIndex, uint8 zone )
         { return spawnZoneMarker( manager, city, topology.toCell( static_cast<int32>( tileIndex ) ), zone ); } );
     }
 
@@ -187,29 +192,38 @@ namespace sw
 
     void CityViewComponent::spawnTerrain( GameObjectManager& manager, const CitySimulation& city, const CityCatalog& catalog )
     {
-        _bTerrainSpawned = SW_TRUE;
         if ( _groundPrefab.empty() )
             return;
         // 줄마다 같은 땅이 이어지는 구간을 상자 하나로 만든다(타일마다 스폰하면 2000개가 되며, 땅은 바뀌지 않는다). 솟은 돌은 타일마다 상자다.
-        for ( int32 y = 0; y < city.getHeight(); ++y )
+        // 구간의 상자는 첫 타일이 세운다. 스폰 예산이 닳으면 그 타일부터 다음 프레임이 잇는다.
+        const GridTopology& topology = city.getTopology();
+        for ( ; _spawnedTerrainTileCount < topology.getCellCount(); ++_spawnedTerrainTileCount )
         {
-            const float32 centerZ  = static_cast<float32>( y ) + kCityHalfCell;
-            int32         runStart = 0;
-            for ( int32 x = 1; x <= city.getWidth(); ++x )
+            const int2            cell        = topology.toCell( _spawnedTerrainTileCount );
+            const uint8           terrainType = city.findTile( cell._x, cell._y )->_terrain;
+            const CityTerrainDef& terrain     = catalog.getTerrainRows()[terrainType];
+            const bool            bRunStart   = cell._x == 0 || city.findTile( cell._x - 1, cell._y )->_terrain != terrainType;
+            const bool            bRock       = terrain._rockHeight > 0.0f;
+            if ( bRunStart == false && bRock == false )
+                continue;
+            if ( tryStartSpawn() == false )
+                return;
+            const float32 centerZ = static_cast<float32>( cell._y ) + kCityHalfCell;
+            if ( bRunStart )
             {
-                const uint8 runTerrain = city.findTile( runStart, y )->_terrain;
-                if ( x < city.getWidth() && city.findTile( x, y )->_terrain == runTerrain )
-                    continue;
-                const float32         length  = static_cast<float32>( x - runStart );
-                const CityTerrainDef& terrain = catalog.getTerrainRows()[runTerrain];
-                spawnGroundBox( manager, float3{ static_cast<float32>( runStart ) + length * 0.5f, terrain._surfaceHeight - kGroundThickness * 0.5f, centerZ },
-                                float3{ length, kGroundThickness, 1.0f }, terrain._color );
-                for ( int32 rockX = runStart; terrain._rockHeight > 0.0f && rockX < x; ++rockX )
+                int32 runEnd = cell._x + 1;
+                while ( runEnd < city.getWidth() && city.findTile( runEnd, cell._y )->_terrain == terrainType )
                 {
-                    spawnGroundBox( manager, float3{ static_cast<float32>( rockX ) + kCityHalfCell, terrain._rockHeight * 0.5f, centerZ },
-                                    float3{ kRockWidth, terrain._rockHeight, kRockWidth }, terrain._color );
+                    ++runEnd;
                 }
-                runStart = x;
+                const float32 length = static_cast<float32>( runEnd - cell._x );
+                spawnGroundBox( manager, float3{ static_cast<float32>( cell._x ) + length * 0.5f, terrain._surfaceHeight - kGroundThickness * 0.5f, centerZ },
+                                float3{ length, kGroundThickness, 1.0f }, terrain._color );
+            }
+            if ( bRock )
+            {
+                spawnGroundBox( manager, float3{ static_cast<float32>( cell._x ) + kCityHalfCell, terrain._rockHeight * 0.5f, centerZ },
+                                float3{ kRockWidth, terrain._rockHeight, kRockWidth }, terrain._color );
             }
         }
     }
@@ -278,7 +292,7 @@ namespace sw
     {
         if ( _walkerPrefab.empty() )
             return;
-        while ( _listWalkerObject.size() < count )
+        while ( _listWalkerObject.size() < count && tryStartSpawn() )
         {
             GameObject* const pWalker = spawnView( manager, _walkerPrefab, "CityWalker" );
             if ( pWalker == nullptr )

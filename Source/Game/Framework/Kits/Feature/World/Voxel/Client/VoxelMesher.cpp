@@ -363,7 +363,7 @@ namespace sw
 
     VoxelChunkMesh VoxelMesher::makeChunkMesh( const VoxelWorld& world, int32 chunkX, int32 chunkZ )
     {
-        SW_PROFILE_SCOPE( "GT.VoxelMesher.fillChunkMesh" ); // 감사 K-12 전후 비교 — 청크 하나 메싱 시간
+        SW_PROFILE_SCOPE( "Voxel.fillChunkMesh" ); // 감사 K-12 전후 비교 — 청크 하나 메싱 시간. Low 줄 워커(결정적 실행은 틱 배치 워커)의 시간이라 `GT.` 을 붙이지 않는다
         VoxelChunkMesh           mesh;
         const VoxelBlockCatalog* pCatalog = world.getCatalog();
         if ( pCatalog == nullptr || world.findChunk( chunkX, chunkZ ) == nullptr )
@@ -381,7 +381,7 @@ namespace sw
         {
             VoxelMesherInternal::meshFaceDirection( *pCatalog, volume, table, light, chunkOrigin, static_cast<VoxelFace>( faceIndex ), solidHeight, mesh );
         }
-        SW_PROFILE_COUNT( "GT.VoxelMesher.vertices", mesh._opaque._listVertex.size() + mesh._translucent._listVertex.size() );
+        SW_PROFILE_COUNT( "Voxel.vertices", mesh._opaque._listVertex.size() + mesh._translucent._listVertex.size() );
         return mesh;
     }
 } // namespace sw

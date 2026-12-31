@@ -11,6 +11,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
@@ -81,6 +82,17 @@ namespace sw
         void destroyViews( GameObjectManager& manager ) override;
 
     private:
+        /** @brief 자리만 잡으면 되는 움직이지 않는 조각(길 · 입구 · 레일 · 승강장 · 기둥) 하나입니다. */
+        struct RidePiece
+        {
+            const AssetRef<PrefabAsset>* _pPrefab{ nullptr }; ///< 이 컴포넌트의 프리팹 칸
+            const utf8*                  _pName{ nullptr };
+            float3                       _position{};
+            float3                       _rotation{};
+            optional<float3>             _scale{}; ///< 없으면 프리팹의 크기 그대로다
+        };
+
+    private:
         /** @brief 틱 뒤 게임 스레드: 입력을 명령으로 넘기고, 모습을 맞추고, 탑승 시점을 카메라에 겁니다. */
         void updateView( GameObjectManager& manager, ParkGameModeComponent& director );
         void updateInput( const GameModeInput& input, ParkGameModeComponent& director );
@@ -104,9 +116,12 @@ namespace sw
         void syncViews( GameObjectManager& manager, const ParkGameModeComponent& director );
         /** @brief 손님 풀이 최대 손님 수에 닿을 때까지 프레임마다 몇 개씩 채웁니다. */
         void growGuestPool( GameObjectManager& manager, const ParkGameModeComponent& director );
+        /** @brief 놀이기구 하나의 움직이는 모습(평지 놀이기구 · 차량)을 세우고, 길 · 입구 · 레일 · 기둥은 `_listPendingPiece` 에 쌓습니다. */
         void spawnRideView( GameObjectManager& manager, const ParkGameModeComponent& director, int32 placementIndex );
         void spawnCoasterView( GameObjectManager& manager, const CoasterTrain& train, int32 coasterIndex, float32 groundHeight );
-        void spawnPath( GameObjectManager& manager, const float3& from, const float3& to );
+        /** @brief 쌓인 조각을 이번 프레임의 스폰 예산만큼 세웁니다. 코스터 하나가 레일 백 개를 넘는다. */
+        void spawnPendingPieces( GameObjectManager& manager );
+        void addPath( const float3& from, const float3& to );
         /** @brief 프리팹 하나를 세우고 걷을 목록에 넣습니다. 프리팹을 읽지 못하면 nullptr 입니다. */
         GameObject* spawnView( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName );
         /** @brief 시승 시점을 카메라 리그에 겁니다. 타던 것이 멈추면(사고 · 고장 · 닫힘) 내립니다. */
@@ -225,6 +240,10 @@ namespace sw
         int32 _ridingPlacement{ constant::InvalidIndex::kInt32 }; ///< 0 이상이면 그 배치의 놀이기구에 타고 있다
         PROPERTY( NoSave )
         vector<GameObjectHandle> _listViewObject; ///< 세운 모습(걷을 목록)
+        PROPERTY( NoSave )
+        vector<RidePiece> _listPendingPiece; ///< 세울 조각. 앞에서 `_spawnedPieceCount` 개는 이미 세웠다
+        PROPERTY( NoSave )
+        size_t _spawnedPieceCount;
         PROPERTY( NoSave )
         vector<uint8> _listRideShown; ///< 배치 번호 → 모습을 세웠으면 SW_TRUE
         PROPERTY( NoSave )

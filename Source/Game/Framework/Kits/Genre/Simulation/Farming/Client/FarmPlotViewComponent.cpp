@@ -57,8 +57,8 @@ namespace sw
         /** @brief 틱 뒤 게임 스레드: 빨리 감기 입력을 넘기고, 밭이 바뀌었으면 모습을 맞춥니다. */
         void updateView( GameObjectManager& manager, FarmPlotGameModeComponent& director );
         void submitInput( const GameModeInput& input, FarmPlotGameModeComponent& director );
-        /** @brief 밭의 칸마다 판이 서 있게 하고(없는 칸만 세운다), 칸 상태의 색을 선 판에 입힙니다. 색은 오브젝트를 바꾸지 않고 제자리에서 바꾼다. */
-        void syncTiles( GameObjectManager& manager, const FarmPlotGameModeComponent& director );
+        /** @brief 밭의 칸마다 판이 서 있게 하고(없는 칸만 세운다), 칸 상태의 색을 선 판에 입힙니다. 색은 오브젝트를 바꾸지 않고 제자리에서 바꾼다. 스폰 예산이 닳아 세울 칸이 남았으면 false 입니다. */
+        [[nodiscard]] bool syncTiles( GameObjectManager& manager, const FarmPlotGameModeComponent& director );
         /** @brief 칸 하나를 @p center(절대 자리)에 세웁니다. 프리팹을 읽지 못하면 빈 핸들입니다. */
         GameObjectHandle spawnTile( GameObjectManager& manager, const float3& center );
         /** @brief 칸 @p tile 의 선형 틴트입니다. 다 익은 작물이 흙 모습보다 앞선다. */
@@ -99,8 +99,8 @@ namespace sw
     void FarmPlotViewComponent::updateView( GameObjectManager& manager, FarmPlotGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        if ( consumeViewRevision( director ) )
-            syncTiles( manager, director );
+        if ( consumeViewRevision( director ) && syncTiles( manager, director ) == false )
+            invalidateViewRevision(); // 스폰 예산이 닳아 덜 세웠다 — 다음 프레임이 이어 세우고 색을 입힌다
     }
 
     void FarmPlotViewComponent::submitInput( const GameModeInput& input, FarmPlotGameModeComponent& director )
@@ -108,7 +108,7 @@ namespace sw
         (void)director.submitFastForward( input.isActionDown( _fastForwardAction ) ); // 열린 판인지는 위에서 보았다
     }
 
-    void FarmPlotViewComponent::syncTiles( GameObjectManager& manager, const FarmPlotGameModeComponent& director )
+    bool FarmPlotViewComponent::syncTiles( GameObjectManager& manager, const FarmPlotGameModeComponent& director )
     {
         const FarmField&   field    = director.getField();
         const GridTopology topology = field.getTopology();
@@ -119,7 +119,7 @@ namespace sw
                 _tileViews.show( topology.toOffset( x, y ), field.findTile( x, y ) != nullptr );
             }
         }
-        _tileViews.flush( manager, [this, &manager, topology]( size_t tileIndex, bool )
+        const bool bAllSpawned = _tileViews.flush( getSpawnBudget(), manager, [this, &manager, topology]( size_t tileIndex, bool )
         {
             const int2    cell = topology.toCell( static_cast<int32>( tileIndex ) );
             const float32 x    = static_cast<float32>( cell._x ) + kHalfTile;
@@ -139,6 +139,7 @@ namespace sw
             if ( _tintCache.applyLinear( *pMesh, getTileColor( *pTile ) ) == false )
                 SW_LOG_ERROR_ONCE_ID( "FarmPlotView.TileWithoutMaterial", "[FarmPlot]: prefab '%#' has a mesh without a material - it keeps the prefab colour", _tilePrefab.c_str() );
         }
+        return bAllSpawned;
     }
 
     const float4& FarmPlotViewComponent::getTileColor( const FarmField::Tile& tile ) const

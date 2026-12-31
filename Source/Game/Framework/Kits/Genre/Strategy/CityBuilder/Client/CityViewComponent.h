@@ -91,9 +91,11 @@ namespace sw
         void updateView( GameObjectManager& manager, const CityBuilderGameModeComponent& director );
         /** @brief 모델 표를 받아 집 단계마다 줄이 있는지 보고 모델을 워커로 미리 읽게 합니다. 표를 적지 않았으면 그냥 true 입니다. 어긋나면 오류를 남기고 false 다 — 아무것도 세우지 않는다. */
         [[nodiscard]] bool loadBuildingViews( const CityCatalog& catalog );
-        /** @brief 지금 도시의 건물 · 도로와 세운 모습을 견줘 바뀐 슬롯만 다시 세웁니다. */
-        void syncTiles( GameObjectManager& manager, const CitySimulation& city );
-        /** @brief 줄마다 같은 땅이 이어지는 구간을 상자 하나로, 솟은 돌이 있는 땅은 타일마다 상자로 세웁니다(땅은 바뀌지 않는다). 색 · 높이는 땅의 행이 정한다. */
+        /** @brief 지금 도시의 건물 · 도로 · 구역과 세운 모습을 견줘 바뀐 슬롯을 쌓습니다. */
+        void collectTiles( const CitySimulation& city );
+        /** @brief 쌓인 슬롯을 이번 프레임의 스폰 예산만큼 다시 세웁니다. 남은 것은 다음 프레임이 잇는다. */
+        void spawnTiles( GameObjectManager& manager, const CitySimulation& city );
+        /** @brief 아직 세우지 않은 땅을 스폰 예산만큼 세웁니다. 줄마다 같은 땅이 이어지는 구간을 상자 하나로, 솟은 돌이 있는 땅은 타일마다 상자로 세웁니다(땅은 바뀌지 않는다). 색 · 높이는 땅의 행이 정한다. */
         void spawnTerrain( GameObjectManager& manager, const CitySimulation& city, const CityCatalog& catalog );
         void spawnGroundBox( GameObjectManager& manager, const float3& center, const float3& scale, const SRGBColor& color );
         /** @brief 단위 상자 프리팹 하나를 세우고 자리 · 크기 · 색을 맞춥니다. 프리팹을 읽지 못하면 무효 핸들입니다. */
@@ -154,9 +156,9 @@ namespace sw
         PROPERTY( NoSave )
         int32 _walkerLookStride; ///< 서비스 행 수 + 1(서비스 없음)
         PROPERTY( NoSave )
-        uint8 _bViewsValid : 1; ///< 모델 표가 맞다 — 아니면 아무것도 세우지 않는다
+        int32 _spawnedTerrainTileCount; ///< 땅을 세운 타일 수(타일 번호 차례) — 스폰 예산이 닳은 자리에서 다음 프레임이 잇는다
         PROPERTY( NoSave )
-        uint8                  _bTerrainSpawned : 1;
-        [[maybe_unused]] uint8 _reserved        : 6;
+        uint8                  _bViewsValid : 1; ///< 모델 표가 맞다 — 아니면 아무것도 세우지 않는다
+        [[maybe_unused]] uint8 _reserved    : 7;
     };
 } // namespace sw

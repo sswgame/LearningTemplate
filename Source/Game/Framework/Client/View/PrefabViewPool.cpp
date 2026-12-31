@@ -24,6 +24,7 @@ namespace sw
     PrefabViewPool::PrefabViewPool()
         : _listSlot{}
         , _tintCache{}
+        , _pBudgetView{ nullptr }
         , _shownCount{ 0 }
         , _bRefused{ SW_FALSE }
     {
@@ -32,6 +33,7 @@ namespace sw
     PrefabViewPool::PrefabViewPool( GameModeViewComponent& view )
         : PrefabViewPool()
     {
+        setBudgetView( &view );
         view.registerViewBatch( GameModeViewComponent::Batch::of( *this ) );
     }
 
@@ -61,6 +63,8 @@ namespace sw
         MeshComponent* pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
         if ( pObject == nullptr )
         {
+            if ( _pBudgetView != nullptr && _pBudgetView->tryStartSpawn() == false )
+                return nullptr; // 이번 프레임의 스폰 시간을 다 썼다 — 프레임마다 다시 적으므로 다음 프레임이 이어 세운다
             pObject = prefab.empty() == false ? PrefabCache::spawnInScene( manager, prefab, SpawnLifetime::Derived, "RuleView" ) : nullptr;
             pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
             if ( pMesh == nullptr )
