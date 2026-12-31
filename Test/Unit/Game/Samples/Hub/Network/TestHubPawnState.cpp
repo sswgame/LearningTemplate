@@ -10,6 +10,7 @@
 #include "Game/Samples/Hub/Network/HubPawnReplicationComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Layout/LayoutBitReport.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
@@ -66,6 +67,61 @@ SW_TEST_CASE( HubPawnStateTest, OwnerStateRoundTripsExactly )
     SW_EXPECT_EQUAL( sent._ride._forwardSpeed, received._ride._forwardSpeed );
     SW_EXPECT_EQUAL( sent._ride._gait, received._ride._gait );
     SW_EXPECT_EQUAL( sent._mountNumber, received._mountNumber );
+}
+
+/** @brief [HubPawnStateTest] 폰 하나가 싣는 비트를 칸마다 센다 — 다시 돌리는 자기 상태는 실수가 원본 32 비트이고, 그리기만 하는 남의 자세는 `Step` 으로 깎여 그 십분의 일이 안 된다. */
+SW_TEST_CASE( HubPawnStateTest, PawnBitsByField )
+{
+    const test::LayoutBitReport owner = test::LayoutBitReport::make( ReplicatedLayout::requireSchema<HubPawnState>(), HubPawnState{} );
+    owner.log( "HubPawnState" );
+    SW_EXPECT_EQUAL( 4 * 96 + 32 + 3 + 1 + 128, owner.computeTotalBits( "_walk._motion." ) );
+    SW_EXPECT_EQUAL( 5 + 3 * 96 + 7 * 32 + 20 + 8, owner.computeTotalBits( "_walk._traversal." ) );
+    SW_EXPECT_EQUAL( 96 + 2 * 32 + 3 + 3 + 1, owner.computeTotalBits( "_ride." ) );
+    SW_EXPECT_EQUAL( 1433, owner.computeTotalBits( {} ) ); // 180 바이트
+
+    const test::LayoutBitReport pose = test::LayoutBitReport::make( ReplicatedLayout::requireSchema<HubPawnPose>(), HubPawnPose{} );
+    pose.log( "HubPawnPose" );
+    SW_EXPECT_EQUAL( 3 * 23, pose.computeTotalBits( "_position" ) );
+    SW_EXPECT_EQUAL( 13, pose.computeTotalBits( "_yaw" ) );
+    SW_EXPECT_EQUAL( 102, pose.computeTotalBits( {} ) ); // 13 바이트
+}
+
+/** @brief [HubPawnStateTest] 걷는 동안의 소유자 상태는 확인된 기준에서 바뀐 조각만 가고(통째는 180 바이트), 멈춰 있으면 조각이 하나도 가지 않는다. */
+SW_TEST_CASE( HubPawnStateTest, WalkingOwnerStateSendsOnlyTheChangedChunks )
+{
+    HubPawnState state;
+    state._walk._motion._position     = float3{ 12.5f, 0.05f, -33.25f };
+    state._walk._motion._walkVelocity = float3{ 1.0f, 0.0f, 3.0f };
+    state._walk._velocity             = float3{ 1.0f, 0.0f, 3.0f };
+    NetOwnerState ownerState;
+    ownerState._bPresent = true;
+    SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( state, ownerState._buffer ) );
+    SW_EXPECT_EQUAL( size_t{ 180 }, ownerState._buffer.size() );
+
+    const vector<NetObjectState> listWorld{};
+    const vector<uint32>         listRelevant{};
+    const vector<int32>          listOrder{};
+    NetSnapshotBody              body;
+    NetSentSnapshot              first;
+    NetSentSnapshot              second;
+    vector<uint8>                listCurrent;
+    NetSnapshot::writeDelta( NetSnapshot::DeltaSource{ listWorld, listRelevant, listOrder, ownerState, 1, 0 }, nullptr, 1000, body, first, listCurrent );
+    SW_EXPECT_TRUE( body._ownerChangedChunk.empty() );
+    SW_EXPECT_TRUE( body._ownerState._buffer == ownerState._buffer );
+
+    NetSnapshot::writeDelta( NetSnapshot::DeltaSource{ listWorld, listRelevant, listOrder, ownerState, 2, 0 }, &first, 1000, body, second, listCurrent );
+    SW_EXPECT_EQUAL( 45u, body._ownerChangedChunk.size() );
+    SW_EXPECT_TRUE( body._ownerState._buffer.empty() ); // 멈춰 있다
+
+    // 자리 둘 · 걷는 속도 둘은 조각 하나씩, 조각 경계에 걸친 이동기 속도 둘 · 요는 조각 둘씩이다.
+    state._walk._motion._position     = float3{ 12.625f, 0.05f, -32.875f };
+    state._walk._motion._walkVelocity = float3{ 1.5f, 0.0f, 3.5f };
+    state._walk._velocity             = float3{ 1.5f, 0.0f, 3.5f };
+    state._walk._facingYaw            = 0.4f;
+    SW_REQUIRE_TRUE( ReplicatedLayout::writeFullBytes( state, ownerState._buffer ) );
+    NetSnapshot::writeDelta( NetSnapshot::DeltaSource{ listWorld, listRelevant, listOrder, ownerState, 3, 0 }, &second, 1000, body, first, listCurrent );
+    SW_EXPECT_TRUE( body._ownerState._buffer.empty() == false );
+    SW_EXPECT_TRUE( body._ownerState._buffer.size() <= size_t{ 10 * 4 } );
 }
 
 /** @brief [HubPawnStateTest] NaN · 범위 밖 탈것 번호는 쓰지 않고, 잘린 바이트는 읽지 않는다 */

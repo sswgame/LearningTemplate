@@ -15,6 +15,7 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Layout/LayoutBitReport.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -149,6 +150,16 @@ SW_TEST_CASE( ShooterNetStateTest, OwnerStateRoundTripsAsOneDeclaration )
 
     const vector<uint8> truncated( bytes.begin(), bytes.begin() + static_cast<std::ptrdiff_t>( bytes.size() / 2 ) );
     SW_EXPECT_FALSE( ReplicatedLayout::readFullBytes( truncated, received ) );
+}
+
+/** @brief [ShooterNetStateTest] 소유자 상태의 비트를 칸마다 센다 — 걸음 상태가 대부분이고 실수는 원본 32 비트다. */
+SW_TEST_CASE( ShooterNetStateTest, OwnerStateBitsByField )
+{
+    const test::LayoutBitReport report = test::LayoutBitReport::make( ReplicatedLayout::requireSchema<ShooterOwnerNetState>(), ShooterOwnerNetState{} );
+    report.log( "ShooterOwnerNetState" );
+    SW_EXPECT_EQUAL( 96 + 32 + 1, report.computeTotalBits( "_move." ) );
+    SW_EXPECT_EQUAL( 32, report.computeTotalBits( "_health" ) );
+    SW_EXPECT_EQUAL( 129 + 3 * 8 + 1 + ( 8 + 1 ) + 32, report.computeTotalBits( {} ) ); // 걸음 · 가변 정수 셋(0) · 끝난 판 · 바닥 틱 차이 · 체력
 }
 
 /** @brief [ShooterNetPawnTest] 플레이 중에 세션이 닫히면 역할을 놓고 몸이 혼자 하는 길로 돌아온다 — 아무도 옮기지 않는 몸(netDriven)이 남지 않는다. */

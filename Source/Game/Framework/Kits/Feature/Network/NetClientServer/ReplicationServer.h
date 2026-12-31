@@ -181,7 +181,7 @@ namespace sw
          */
         [[nodiscard]] optional<uint32> popNextIntent( int32 connectionID, ControlIntent& outIntent, uint32& outPawnNetObjectID, vector<MeleeHitClaim>& outListClaim );
         /**
-         * @brief 이 클라이언트가 조종하는 복제 객체의 상태를, 그 상태를 만든 마지막 입력 틱과 함께 정합니다. 다음 스냅샷부터 예산과 관련 정책에 상관없이 통째로 싣습니다.
+         * @brief 이 클라이언트가 조종하는 복제 객체의 상태를, 그 상태를 만든 마지막 입력 틱과 함께 정합니다. 다음 스냅샷부터 예산과 관련 정책에 상관없이 싣습니다(확인된 기준이 있으면 바뀐 조각만).
          * @details 틱과 상태는 늘 한 번에 정한다. 상태가 `NetSnapshot::kMaxNetObjectBytes` 를 넘으면 오류를 남기고 정하지 않으며 false 를 반환한다.
          */
         [[nodiscard]] bool setOwnerState( int32 connectionID, uint32 inputTick, const vector<uint8>& buffer );
@@ -198,7 +198,7 @@ namespace sw
         struct ClientState
         {
             NetPrioritizer                   _prioritizer{}; ///< 관련 복제 객체마다 쌓인 우선도
-            KeyedRingBuffer<NetSentSnapshot> _listSent{};    ///< 보낸 스냅샷의 기록(복제 객체 · 판). 클라이언트가 확인한 틱의 기록을 델타의 기준으로 찾는다
+            KeyedRingBuffer<NetSentSnapshot> _listSent{};    ///< 보낸 스냅샷의 기록(복제 객체 · 판, 소유자 상태). 클라이언트가 확인한 틱의 기록을 델타의 기준으로 찾는다
             NetInputReceiveBuffer            _input{};       ///< 받은 입력. 받은 가장 새 틱을 따라가는 창이며 꺼낸 틱은 버린다
             vector<uint8>                    _lastInput{};
             NetOwnerState                    _ownerState{}; ///< 이 클라이언트가 조종하는 복제 객체의 상태와 그 입력 틱. 스냅샷마다 싣는다
