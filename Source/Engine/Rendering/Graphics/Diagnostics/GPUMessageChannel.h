@@ -23,6 +23,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Task/TaskHandle.h"
 
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/AsyncBufferReadback.h"
@@ -147,7 +148,7 @@ namespace sw
         void poll();
 
     private:
-        /** @brief 워커가 DDC 에서 채우는 글 하나입니다. 태스크와 나눠 쥐므로 채널이 먼저 사라져도 된다. */
+        /** @brief 워커가 DDC 에서 채우는 글 하나입니다. 태스크와 나눠 쥔다. */
         using TextRead = AsyncLoadResult<ShaderMessageText>;
         /** @brief 한 번의 읽기에서 메시지 번호 하나로 묶은 기록입니다. */
         struct Group
@@ -160,9 +161,9 @@ namespace sw
         /** @brief 도착한 사본을 읽어 `_listPending` 에 묶음을 더하고, 처음 보는 번호의 글 읽기를 워커에 맡깁니다. */
         void collectArrived();
         /** @brief 글이 온 묶음을 로그로 내고 `_listPending` 에서 뺍니다. */
-        void                                      reportPending();
-        static void                               reportGroup( const Group& group, const TextRead& textRead );
-        [[nodiscard]] static shared_ptr<TextRead> launchTextRead( uint32 id );
+        void                               reportPending();
+        static void                        reportGroup( const Group& group, const TextRead& textRead );
+        [[nodiscard]] shared_ptr<TextRead> launchTextRead( uint32 id );
 
     private:
         IRHIDevice*         _pDevice;
@@ -175,6 +176,7 @@ namespace sw
         /// @brief 지금까지 본 메시지 번호의 글입니다(DDC 를 번호마다 한 번만 찾는다). 찾지 못한 번호는 `Failed` 로 든다.
         unordered_map<uint32, shared_ptr<TextRead>> _mapText;
         vector<Group>                               _listPending;    ///< 읽었지만 글을 기다리느라 아직 내지 않은 묶음(읽은 순서)
+        TaskGroupHandle                             _textTaskGroup;  ///< 낸 글 읽기. `shutdown` 이 기다린다
         RingBarrierFunction                         _pfnRingBarrier; ///< `setRingBarrier`
     };
 } // namespace sw

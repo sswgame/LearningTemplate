@@ -5,7 +5,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Audio/Asset/AudioPCM.h"
@@ -244,16 +243,13 @@ namespace sw
             storeResult( path, decodeClip( path ) );
             return;
         }
-        TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
-        TaskHandle     handle      = taskManager.emplaceTask( "AudioClipDecode", SW_DELEGATE_METHOD( TaskArgsDelegate, &AudioClipCache::decodeClipTask, this ), TaskArgs::make( string( path.view() ) ) );
-        // 에셋 로드 단계에 넣는다(제출 전) — 프레임 경계의 에셋 대기(`finishPendingAssetJobs`)가 오디오 디코드도 기다리고, 소멸자도 같은 단계를 기다린다.
-        // 예전에는 자기 단계를 따로 써서 결정적 실행에서 소리 도착이 디스크 · 워커 속도에 달렸다.
-        engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().addLoadTask( handle );
         {
             scoped_lock<mutex> lock{ _mutex };
             _bSubmittedDecode = SW_TRUE;
         }
-        handle.submit();
+        // 에셋 로드 단계로 낸다. 소멸자도 같은 단계를 기다린다. 결정적 실행은 이 자리에서 풀어 소리의 도착이 디스크 · 워커 속도에 달리지 않는다(`launchLoadJob`).
+        engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().launchLoadJob( "AudioClipDecode", SW_DELEGATE_LAMBDA( TaskDelegate, [this, clipPath = path]()
+        { storeResult( clipPath, decodeClip( clipPath ) ); } ) ); // 이 캐시를 마지막으로 건드리는 줄이다. 본문이 돌아오면 소멸자가 진행할 수 있다
     }
 
     bool AudioClipCache::tryGetReadyPath( string_view path, hashed_string& outPath ) const
@@ -412,12 +408,6 @@ namespace sw
         pClip->_channelCount            = 1;
         pClip->_pGraph                  = std::move( pGraph );
         return pClip;
-    }
-
-    void AudioClipCache::decodeClipTask( const TaskArgs& args )
-    {
-        const hashed_string path( string_view( args.get<string>( 0 ) ) );
-        storeResult( path, decodeClip( path ) ); // 마지막으로 이 캐시를 건드리는 줄이다 — 본문이 돌아오면 태스크가 끝나 소멸자가 진행할 수 있다
     }
 
     void AudioClipCache::storeResult( const hashed_string& path, shared_ptr<const AudioClipData> pClip )

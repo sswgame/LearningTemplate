@@ -511,12 +511,9 @@ namespace sw
         root._bScanRunning   = true;
 
         // 큰 트리(에셋 수십만)를 훑으면 몇 초 걸린다 — 프레임을 막지 않게 워커에서 돌리고 결과만 다음 `update` 가 가져간다.
-        const shared_ptr<RootScan> pScan       = root._pScan;
-        TaskSubsystem&             taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
-        TaskHandle                 handle      = taskManager.emplaceTask( "FileWatchScan", SW_DELEGATE_LAMBDA( TaskDelegate, [pScan]()
+        const shared_ptr<RootScan> pScan = root._pScan;
+        (void)engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().launchBackground( _scanTaskGroup, "FileWatchScan", SW_DELEGATE_LAMBDA( TaskDelegate, [pScan]()
         { pScan->run(); } ) );
-        taskManager.addToTaskGroup( _scanTaskGroup, handle, "FileWatchScan" ); // 제출 전에 넣는다
-        handle.submit();
     }
 
     void FileChangeWatcher::dispatch( uint64 rootID, vector<FileChangeEvent>& inoutListEvent )

@@ -230,6 +230,7 @@
 | 프레임 루프(엔진 · App · 서버)의 단계 하나 | `FrameStep<TFrame>` 표 + `FrameStep::run`. 줄을 `of<MemoryTag::…>( &TFrame::단계 )` 로 더한다. 멈추는 단계는 `GameStepFlow` 를 돌려준다 | Engine/Base/Frame/EngineFrameListener.h | 루프 몸통의 맨 호출, 단계 함수의 태그 인자 |
 | 워커에 넘기고 같은 프레임에 기다리는 일 | `FrameJob`(주인의 마지막 멤버, 결과 접근자가 `wait`), 씬 서브시스템은 `findFrameJob`. `launch` · `launchParallel` · `wait` · `finish` | Engine/World/Object/GameObject/Tick/FrameJob.h | `TaskGroupHandle` + 깃발, 호출처가 부르는 `waitXxx` |
 | 초기화 때 한 번 정하고 읽기만 하는 칸 | `OnceInit<T>`(`set` 한 번, 종료가 `reset`) | Core/Concurrency/OnceInit.h | 평범한 멤버 + "스레드를 띄운 뒤 안 바뀐다" 주석 |
+| 여러 프레임에 걸쳐 도는 워커 일을 주인의 태스크 그룹에 내기 | `TaskSubsystem::launchBackground( ownerTaskGroup, name, body )`(Low 줄, 주인이 `waitTaskGroup`). 에셋 결과는 `AssetManager::LoadJobGroup::launchLoadJob` | Core/Task/TaskSubsystem.h | Normal `emplaceTask` + `submit`, 그룹 없이 낸 태스크 |
 | 협조 중단 신호 | `StopSource` · `StopToken`(`requestStop` · `isStopRequested`) | Core/Concurrency/StopToken.h | 손 `atomic<bool>` 중단 깃발(깨우기 규약에 묶인 `TaskSubsystem::_bStop` 은 예외) |
 | 기다리는 일(디스크 · 소켓)을 받은 차례로 하는 전용 스레드 | `DedicatedWorker`(`start` · `submit` · `stop`) | Core/Task/DedicatedWorker.h | 손 스레드 + 큐 + 조건 변수 |
 | 스레드 사이 큐 | `ConcurrentQueue`(`QueueMode` · `QueueFullPolicy`), 통째로 바꿔 넘기면 `LockedSwapQueue`, 워커 훔치기는 `WorkStealingDeque` | Core/Concurrency/Queue · Core/Task/WorkStealingDeque.h | 손 뮤텍스 `deque` |

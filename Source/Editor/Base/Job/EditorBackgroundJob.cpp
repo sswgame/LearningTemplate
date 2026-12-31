@@ -29,6 +29,7 @@ namespace sw::editor
                 }
 
                 TaskHandle handle = pTaskManager->emplaceTask( name, delegate, args );
+                handle.setPriority( Priority::Low ); // 파일 스캔 · 색인은 수백 ms 다 — 프레임 안의 합류가 집지 않는다(`TaskSubsystem::launchBackground`)
                 // 앞 잡이 이미 끝났으면 간선이 바로 채워진다. 빈 핸들이면 걸 것이 없다(거절은 사이클뿐인데 방금 만든 잡은 후속이 없어 사이클이 될 수 없다).
                 if ( pAfter != nullptr && pAfter->isValid() )
                     (void)handle.runAfter( *pAfter );

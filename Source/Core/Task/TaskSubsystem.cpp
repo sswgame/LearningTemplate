@@ -1105,6 +1105,26 @@ namespace sw
         inoutTaskGroup.addTask( task );
     }
 
+    TaskHandle TaskSubsystem::launchBackground( TaskGroupHandle& inoutTaskGroup, string_view name, const TaskDelegate& delegate )
+    {
+        return submitBackground( inoutTaskGroup, name, emplaceTask( name, delegate ) );
+    }
+
+    TaskHandle TaskSubsystem::launchBackground( TaskGroupHandle& inoutTaskGroup, string_view name, const TaskArgsDelegate& delegate, TaskArgs args )
+    {
+        return submitBackground( inoutTaskGroup, name, emplaceTask( name, delegate, std::move( args ) ) );
+    }
+
+    TaskHandle TaskSubsystem::submitBackground( TaskGroupHandle& inoutTaskGroup, string_view name, TaskHandle task )
+    {
+        if ( task.isValid() == false )
+            return task;
+        task.setPriority( Priority::Low );
+        addToTaskGroup( inoutTaskGroup, task, name ); // 제출 전에 넣는다
+        submit( task );
+        return task;
+    }
+
     uint32 TaskSubsystem::getTaskGroupPendingCount( const TaskGroupHandle& taskGroup ) const
     {
         return taskGroup._pNode == nullptr ? 0u : taskGroup._pNode->_join.getPending();

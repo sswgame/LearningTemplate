@@ -70,9 +70,7 @@ namespace sw
             TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
             if ( taskManager.isTaskGroupComplete( _saveTaskGroup ) == false )
                 return; // 앞 저장이 아직 쓰는 중이다(느린 디스크) — 시각을 옮기지 않아 다음 프레임에 다시 본다
-            TaskHandle saveTask = taskManager.emplaceTask( "RHIPipelineCacheSave", SW_DELEGATE_METHOD( TaskDelegate, &RHIPipelineCacheFile::write, this ) );
-            taskManager.addToTaskGroup( _saveTaskGroup, saveTask, "RHIPipelineCacheSave" );
-            saveTask.submit();
+            (void)taskManager.launchBackground( _saveTaskGroup, "RHIPipelineCacheSave", SW_DELEGATE_METHOD( TaskDelegate, &RHIPipelineCacheFile::write, this ) );
             _lastSavedBytes = cacheBytes;
         }
         _lastSave = now;

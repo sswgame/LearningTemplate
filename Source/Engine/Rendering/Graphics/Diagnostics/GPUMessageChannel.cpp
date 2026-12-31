@@ -84,6 +84,7 @@ namespace sw
         , _processedCounter{ 0 }
         , _mapText{}
         , _listPending{}
+        , _textTaskGroup{}
         , _pfnRingBarrier{ nullptr }
     {
     }
@@ -147,6 +148,8 @@ namespace sw
 
     void GPUMessageChannel::shutdown()
     {
+        if ( _textTaskGroup.isValid() )
+            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( _textTaskGroup, "GPUMessageChannel::shutdown" );
         _readback.shutdown();
         if ( _pDevice != nullptr )
         {
@@ -254,14 +257,14 @@ namespace sw
     shared_ptr<GPUMessageChannel::TextRead> GPUMessageChannel::launchTextRead( uint32 id )
     {
         shared_ptr<TextRead> pRead = sw::make_shared<TextRead>();
-        TaskHandle           task  = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().emplaceTask( "GPUMessageText", SW_DELEGATE_LAMBDA( TaskDelegate, [pRead, id]()
+        // 종료 중이라 태스크를 받지 않으면 글은 오지 않고 묶음도 내지 않는다
+        (void)engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().launchBackground( _textTaskGroup, "GPUMessageText", SW_DELEGATE_LAMBDA( TaskDelegate, [pRead, id]()
         {
             optional<ShaderMessageText> text = ShaderCompiler::findMessageText( id );
             if ( text.has_value() )
                 pRead->getValueToFill() = std::move( *text );
             pRead->publish( text.has_value() ? AsyncLoadState::Ready : AsyncLoadState::Failed );
         } ) );
-        task.submit(); // 종료 중이라 태스크를 받지 않으면 글은 오지 않고 묶음도 내지 않는다
         return pRead;
     }
 

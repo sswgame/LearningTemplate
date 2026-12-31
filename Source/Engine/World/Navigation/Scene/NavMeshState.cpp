@@ -319,6 +319,7 @@ namespace sw
             {
                 TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
                 job._task                  = taskManager.emplaceTask( "NavTileBake", SW_DELEGATE_METHOD( TaskDelegate, &Job::run, &job ) );
+                job._task.setPriority( Priority::Low ); // 여러 프레임에 걸쳐 굽는다 — 프레임 안의 합류가 집지 않는다(`TaskSubsystem::launchBackground`)
                 // 색인을 읽는 굽기는 색인 뒤에 돈다. 잇지 못하면 여기서 기다린다.
                 const bool bIndexOnWorker = _pIndexJob != nullptr && _pIndexJob->_task.isValid();
                 if ( bIndexOnWorker && job._task.runAfter( _pIndexJob->_task ) == false )

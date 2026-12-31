@@ -365,6 +365,16 @@ namespace sw
          * @details @p inoutTaskGroup 를 쓰는 일은 부르는 쪽이 직렬로 한다(주인의 잠금 · 한 스레드). 만들어진 뒤의 `addTask` 는 원자 연산이라 어느 스레드든 된다.
          */
         void addToTaskGroup( TaskGroupHandle& inoutTaskGroup, const TaskHandle& task, string_view taskGroupName );
+        /**
+         * @brief 여러 프레임에 걸쳐 도는 일(파일 읽기 · 굽기 · 디코드 · 해시)을 Low 줄에 내고 @p inoutTaskGroup 에 넣습니다. 그룹이 없으면 @p name 으로 만듭니다.
+         * @details 그 일을 Normal 로 내면 프레임 안의 합류(`parallelFor` · `joinTaskGroup`)가 기다리는 동안 집어, 게임 · 렌더 스레드가 그 일이 끝날 때까지 멈춥니다. 그룹은 뺄 수 없는
+         *          인자입니다. 주인이 `waitTaskGroup` 으로 기다린 뒤 사라지게 하려는 것입니다(`joinTaskGroup` 은 Low 를 돕지 않으므로 쓰지 않습니다).
+         *          프레임의 정해진 자리에서 합류하는 일은 여기로 내지 않습니다(`FrameJob`). 선행 태스크를 걸어야 하면 `emplaceTask` 뒤에 `setPriority( Priority::Low )` 를 직접 부릅니다.
+         * @return 낸 태스크의 핸들. 종료 중이라 받지 않았으면 빈 핸들이고 본문은 돌지 않습니다.
+         */
+        TaskHandle launchBackground( TaskGroupHandle& inoutTaskGroup, string_view name, const TaskDelegate& delegate );
+        /** @brief 인자 팩을 받는 본문의 `launchBackground` 입니다. */
+        TaskHandle launchBackground( TaskGroupHandle& inoutTaskGroup, string_view name, const TaskArgsDelegate& delegate, TaskArgs args );
         /** @brief 태스크 그룹에 아직 끝나지 않은 태스크 수입니다. */
         uint32 getTaskGroupPendingCount( const TaskGroupHandle& taskGroup ) const;
 
@@ -505,6 +515,8 @@ namespace sw
         // --- 태스크 만들기 · 의존성 ---
         /** @brief 노드를 꺼내 이름 · 실행 스레드를 적고, 태스크 안이면 그 태스크의 자식으로 연결하고, 활성 수를 올립니다. 만들지 못하면 nullptr 입니다. */
         TaskNode* createTaskNode( string_view name, TaskThreadAffinity affinity );
+        /** @brief 두 `launchBackground` 의 몸통입니다. 방금 만든 @p task 를 Low 로 낮추고 그룹에 넣은 뒤 제출합니다. */
+        TaskHandle submitBackground( TaskGroupHandle& inoutTaskGroup, string_view name, TaskHandle task );
         /**
          * @brief 의존성 하나를 풉니다. 마지막이었으면 큐에 넣습니다(`submit` · 선행 태스크 완료 · 병렬 그룹 완료가 모두 이 함수를 거칩니다).
          * @param ppContinuation `scheduleReadyTask` 에 그대로 넘깁니다.
