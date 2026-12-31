@@ -71,6 +71,7 @@ namespace sw
         , _pendingCrowdState{}
         , _crowdAgentID{ NavCrowdAgentID{} }
         , _pendingCrowdSlot{ NavCrowdAgentID{} }
+        , _crowdScale{ 1.0f, 1.0f, 1.0f }
         , _teleport{}
         , _routeRevision{ 0 }
         , _routeReplanCount{ 0 }
@@ -391,10 +392,11 @@ namespace sw
 
     NavCrowdAgentParams NavMeshAgentComponent::makeCrowdParams( const NavAgentTypeDef& type ) const
     {
-        const float32       radius = _radius > 0.0f ? _radius : type._radius;
+        const float3        scale  = computeBodyScale();
+        const float32       radius = ( _radius > 0.0f ? _radius : type._radius ) * MathUtil::max( MathUtil::abs( scale._x ), MathUtil::abs( scale._z ) );
         NavCrowdAgentParams params;
         params._radius                = radius;
-        params._height                = type._height;
+        params._height                = type._height * MathUtil::abs( scale._y );
         params._maxSpeed              = _maxSpeed;
         params._maxAcceleration       = _maxAcceleration;
         params._separationWeight      = _separationWeight;
@@ -402,6 +404,12 @@ namespace sw
         params._collisionQueryRange   = radius * kCollisionQueryRangePerRadius;
         params._pathOptimizationRange = radius * kPathOptimizationRangePerRadius;
         return params;
+    }
+
+    float3 NavMeshAgentComponent::computeBodyScale() const
+    {
+        const SceneComponent* pScene = findOwnerScene();
+        return pScene != nullptr ? pScene->getWorldScale() : float3{ 1.0f, 1.0f, 1.0f };
     }
 
     void NavMeshAgentComponent::onPropertyChanged( PropertyName propertyName )

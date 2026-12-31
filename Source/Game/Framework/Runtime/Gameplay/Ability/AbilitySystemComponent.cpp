@@ -104,6 +104,14 @@ namespace sw
         _attributes.clear();
     }
 
+    bool AbilitySystemComponent::setInitialAbilitySet( const CatalogKey<AbilitySetDef>& setID )
+    {
+        if ( hasBegunPlay() )
+            return false;
+        _abilitySetID = setID;
+        return true;
+    }
+
     void AbilitySystemComponent::onBeginPlay()
     {
         Component::onBeginPlay();

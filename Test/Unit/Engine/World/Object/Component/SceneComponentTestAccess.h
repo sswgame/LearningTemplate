@@ -17,9 +17,7 @@ namespace sw
     struct SceneComponentTestAccess
     {
         static constexpr const utf8* kGetOriginShiftSerial = "getOriginShiftSerial";
-        static constexpr const utf8* kGetWorldScale = "getWorldScale";
 
         static uint16 getOriginShiftSerial( const SceneComponent& self ) { return test::ReflectedMethod<uint16()>::call( self, kGetOriginShiftSerial ); }
-        static float3 getWorldScale( const SceneComponent& self ) { return test::ReflectedMethod<float3()>::call( self, kGetWorldScale ); }
     };
 } // namespace sw

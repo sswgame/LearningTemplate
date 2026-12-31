@@ -162,7 +162,10 @@ namespace sw
         void                 setRadius( float32 radius );
         NavAgentDriveMode    getDriveMode() const { return _driveMode; }
         void                 setDriveMode( NavAgentDriveMode driveMode ) { _driveMode = driveMode; }
-        /** @brief 군중에 넘기는 몸 · 움직임 값입니다. 반지름이 0 이면 @p type 의 반지름을 쓰고, 높이와 이웃 · 지름길 범위도 정한 반지름에서 함께 채웁니다. */
+        /**
+         * @brief 군중에 넘기는 몸 · 움직임 값입니다. 반지름이 0 이면 @p type 의 반지름을 쓰고, 이웃 · 지름길 범위도 정한 반지름에서 함께 채웁니다.
+         * @details 저작한 반지름 · 높이에 오브젝트의 월드 배율을 곱한다(물리 캡슐과 같은 크기). 구운 내비메시의 여유는 @p type 의 반지름이라, 곱한 반지름이 그보다 크면 벽을 스친다.
+         */
         NavCrowdAgentParams makeCrowdParams( const NavAgentTypeDef& type ) const;
 
     protected:
@@ -200,6 +203,8 @@ namespace sw
             return _pendingCrowdSlot != NavCrowdAgentID{} ? static_cast<uint32>( _pendingCrowdSlot.getValue() ) : constant::InvalidIndex::kUint32;
         }
 
+        /** @brief 군중에 넘길 몸의 월드 배율입니다. 씬 컴포넌트가 없으면 1 입니다. */
+        float3 computeBodyScale() const;
         /** @brief 군중을 떠난 처음 상태로 돌립니다(먼 경로 포함 — 남으면 다시 든 에이전트가 옛 대략 점을 따라 걷는다). 군중에서 빼는 것은 부른 쪽이 한다. */
         void leaveCrowd();
         /** @brief 먼 경로의 계획을 비웁니다(멈춤 · 순간이동 · 도착). */
@@ -283,6 +288,8 @@ namespace sw
         NavCrowdAgentID _crowdAgentID;
         PROPERTY( NoSave )
         NavCrowdAgentID _pendingCrowdSlot; ///< 키 복원이 준 기록 쪽 군중 슬롯. 다음 갱신이 이 슬롯에 다시 넣는다(`NavMeshState::syncAgent`)
+        PROPERTY( NoSave )
+        float3 _crowdScale; ///< 군중에 넣은 몸의 월드 배율 — 달라지면 다음 갱신이 값을 다시 넣는다
         PROPERTY( NoSave )
         SceneTeleportCursor _teleport; ///< 바깥이 순간이동시켰는지 읽는 자리(`Transform`)
         PROPERTY( NoSave )

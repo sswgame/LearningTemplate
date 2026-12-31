@@ -933,6 +933,7 @@ namespace sw
         INavCrowd&                    crowd           = *_pCrowd;
         const WorldOrigin&            origin          = agent.getWorldOrigin(); // 에이전트는 로컬, 군중은 절대 자리다
         const bool                    bJoining        = agent._crowdAgentID == NavCrowdAgentID{};
+        const float3                  bodyScale       = agent.computeBodyScale();
         NavExternalMove               outsideMove     = NavExternalMove::None; // 막 넣은 에이전트는 그 자리 그대로다
         if ( bJoining )
         {
@@ -964,6 +965,7 @@ namespace sw
             const uint8 requestedSinceRestore = agent._bDestinationDirty;
             agent._bDestinationDirty          = agent._bHasDestination;
             agent._bParamsDirty               = SW_FALSE;
+            agent._crowdScale                 = bodyScale;
             if ( agent._pendingCrowdState.empty() == false )
             {
                 // 키 복원 — 통로 · 속도 · 목표 요청을 기록 그대로 잇는다. 목적지를 다시 요청하면 경로를 처음부터 다시 찾아 기록과 갈린다.
@@ -1018,10 +1020,11 @@ namespace sw
             agent.clearRoute();
         }
         agent._bWarpPending = SW_FALSE;
-        if ( agent._bParamsDirty == SW_TRUE )
+        if ( agent._bParamsDirty == SW_TRUE || agent._crowdScale != bodyScale )
         {
             crowd.updateAgentParams( agent._crowdAgentID, agent.makeCrowdParams( _pNavMesh->getAgentType() ) );
             agent._bParamsDirty = SW_FALSE;
+            agent._crowdScale   = bodyScale;
         }
         // 스트리밍 월드의 먼 경로 — 타일이 오르내렸거나 가상 이동이 오른 타일에 들었으면 다시 계획한다.
         refreshAgentRoute( agent, currentPosition );

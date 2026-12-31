@@ -138,6 +138,11 @@ namespace sw
         void setLocalScale( const float3& scale );
         /** @brief 로컬 스케일을 반환합니다. */
         float3 getLocalScale() const;
+        /**
+         * @brief 계층의 로컬 배율 곱입니다(언리얼 `GetComponentScale`, 거울 부호 포함). 월드 행렬의 축 길이(`float4x4::getAxisLengths`)는 회전하면 몇 ulp 흔들리지만 이 값은 흔들리지 않는다.
+         * @details 회전한 자식과 고르지 않은 부모 배율이 만든 기울임은 나타내지 못한다. 그 경우까지 맞는 값은 `decomposeWorldMatrix` 가 준다.
+         */
+        float3 getWorldScale() const;
 
         /** @brief 계층을 반영한 float32 월드 위치(캐시)입니다. LWC 를 float 로 변환한 값입니다. */
         float3 getWorldPosition() const;
@@ -354,12 +359,6 @@ namespace sw
         void markHierarchyDirtyParallel();
         /** @brief 트랜스폼이 바뀌었을 때 행렬 캐시를 다시 계산하도록 더티로 표시합니다. */
         void markTransformDirty();
-        /**
-         * @brief 계층의 로컬 배율 곱입니다(언리얼 `GetComponentScale`, 거울 부호 포함). 월드 행렬의 축 길이(`float4x4::getAxisLengths`)는 회전하면 몇 ulp 흔들리지만 이 값은 흔들리지 않는다.
-         * @details 회전한 자식과 고르지 않은 부모 배율이 만든 기울임은 나타내지 못한다. 그 경우까지 맞는 값은 `decomposeWorldMatrix` 가 준다.
-         */
-        FUNCTION( TestCallable )
-        float3 getWorldScale() const;
 
     private:
         /** @brief 로컬 위치 값이 있는 슬롯의 참조입니다. 리플렉션은 이 함수로 `_localPosition` 을 찾습니다. */

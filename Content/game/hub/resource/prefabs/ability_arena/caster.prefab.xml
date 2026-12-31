@@ -54,7 +54,7 @@
 			                       _maxSpeed="4"
 			                       _maxAcceleration="16"
 			                       _stoppingDistance="0.5"
-			                       _radius="0.5"
+			                       _radius="0.25"
 			                       _separationWeight="2"
 			                       _avoidanceQuality="Medium"
 			                       _turnRate="8"

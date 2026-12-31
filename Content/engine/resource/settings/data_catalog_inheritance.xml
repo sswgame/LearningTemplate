@@ -232,4 +232,10 @@
 		<Entry name="Horse" key="id"/>
 		<Entry name="Food" key="id"/>
 	</Catalog>
+	<Catalog root="CharacterCatalog">
+		<Entry name="Character" key="id">
+			<Field name="Scale"/>
+			<Field name="Equipment" key="slot"/>
+		</Entry>
+	</Catalog>
 </DataCatalogInheritanceTable>

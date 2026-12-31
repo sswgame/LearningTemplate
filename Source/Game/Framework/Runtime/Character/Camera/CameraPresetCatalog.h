@@ -474,6 +474,7 @@ namespace sw
         float32     _yaw{ 0.0f };
         float32     _pitch{ 0.0f };
         float32     _groupRadius{ 0.0f };                ///< 0 이면 대상 하나
+        float32     _scale{ 1.0f };                      ///< 대상의 몸 배율(`IBodyScaleSource`). 대상에서 잰 오프셋에 곱해 큰 몸의 어깨 · 눈높이를 맞춘다
         float32     _aspectRatio{ kDefaultAspectRatio }; ///< 카메라 화면의 가로/세로
         WorldOrigin _worldOrigin{};                      ///< 프리셋이 적은 월드 자리(고정 자리 · 보는 점 · 경계 · 레일 — 절대)를 지금 씬 자리로 옮긴다
 
