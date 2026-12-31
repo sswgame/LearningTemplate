@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
@@ -113,6 +114,24 @@ namespace sw
              *          옛 판은 슬롯에서 읽은 자리가 형식의 단계로 한 번 올린다(`upgradeEnvelope`).
              */
             static constexpr StateFormatDesc kFormat{ "SWST" };
+
+            /** @brief 씬 섹션에 쓰는 오브젝트 하나의 바이트 칸입니다(정체 + 반사 상태). */
+            struct ObjectWrite
+            {
+                const GameObject* _pObject{ nullptr };
+                vector<uint8>     _bytes{};
+                bool              _bWritten{ false };
+            };
+
+            /**
+             * @brief @p object 를 씬 섹션에 싣는지 봅니다. 상태 뜨기와 섹션 쓰기가 같은 대상을 고르게 한다.
+             * @details 실행 중에 세운 파생 오브젝트(`isTransient`)는 세운 쪽이 다시 세우고 그 상태는 주인의 기록에 든다. 스트리밍 셀 · 데이터 레이어 묶음 · 하위 레벨에 든 오브젝트는
+             *          씬 몫에 따로 싣는다 — 여기에 실으면 복원 뒤 그 묶음이 다시 지을 때 겹친다.
+             */
+            static bool isInSceneSection( const GameObject& object, const Scene::PartMembership& partMembership )
+            {
+                return object.isTransient() == false && partMembership.findInChain( &object ) == nullptr;
+            }
 
             /** @brief 봉투 머리(매직 · 판 뒤의 칸)입니다. */
             struct Header
@@ -445,8 +464,6 @@ namespace sw
 
     GameStateSnapshot::GameStateSnapshot()
         : _listCapturedState{}
-        , _capturedBytes{}
-        , _captureScratch{}
     {
     }
 
@@ -454,17 +471,15 @@ namespace sw
     {
         SW_PROFILE_SCOPE( "GT.StateCapture.components" );
         _listCapturedState.clear();
-        _capturedBytes.clear();
-        GameObjectManager* pManager = game::ActiveSceneUtil::findActiveObjectManager();
+        const Scene* const       pScene   = game::ActiveSceneUtil::findActiveScene();
+        GameObjectManager* const pManager = Scene::findObjectManager( pScene );
         if ( pManager == nullptr )
             return true;
         // 코덱이 있는 형식인지는 형식마다 한 번만 묻는다.
         unordered_map<const TypeInfo*, uint8> mapHasCodec;
-        bool                                  bEveryObjectCaptured = true;
-        pManager->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [this, &mapHasCodec, &bEveryObjectCaptured, pManager]( const GameObject* pObject )
+        const Scene::PartMembership&          partMembership = pScene->getPartMembership();
+        pManager->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [this, &mapHasCodec, &partMembership, pManager]( const GameObject* pObject )
         {
-            if ( bEveryObjectCaptured == false )
-                return; // 순회는 중간에 멈출 수 없다 — 이미 졌으니 나머지는 뜨지 않는다
             bool bStateful = false;
             for ( const Component* pComponent : pObject->getComponents() )
             {
@@ -489,21 +504,20 @@ namespace sw
                 }
                 bStateful = bStateful || inserted.first->second == SW_TRUE;
             }
-            if ( bStateful == false )
-                return;
-            // 씬 섹션에 싣는 꼴(길이 접두사 + 바이트) 그대로 쌓아 두어, 싣는 쪽은 복사만 한다.
-            // 못 뜬 오브젝트는 빈 상태 섹션으로 두지 않고 찍기 전체를 거절한다. 비운 채 이어 가면 그 컴포넌트가 빠진 봉투가 성공으로 나간다.
-            bEveryObjectCaptured = ComponentStateCodec::captureObject( *pObject, _captureScratch );
-            if ( bEveryObjectCaptured == false )
-                return;
-            const size_t offset = _capturedBytes.size();
-            ByteWriter{ _capturedBytes }.writeByteVector( _captureScratch );
-            _listCapturedState.push_back( CapturedState{ pObject->getObjectID(), offset, _capturedBytes.size() - offset } );
+            if ( bStateful && GameStateSnapshotInternal::isInSceneSection( *pObject, partMembership ) )
+                _listCapturedState.push_back( CapturedState{ pObject, pObject->getObjectID() } );
         } );
+        // 읽는 것: 오브젝트마다 제 컴포넌트와 서비스의 const 조회. 쓰는 것: 제 칸 하나.
+        // 코덱이 남의 월드 행렬을 읽을 때(놓은 외형 부품) 밀린 합성을 워커가 하지 않게 먼저 비운다.
+        pManager->flushSceneTransforms();
+        TaskSubsystem::parallelFor( GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), span<CapturedState>( _listCapturedState ), ParallelSchedule::byCost(), []( uint32, CapturedState& state )
+        { state._bCaptured = ComponentStateCodec::captureObject( *state._pObject, state._bytes ); } );
+        // 못 뜬 오브젝트는 빈 상태 섹션으로 두지 않고 찍기 전체를 거절한다. 비운 채 이어 가면 그 컴포넌트가 빠진 봉투가 성공으로 나간다.
+        const bool bEveryObjectCaptured = VectorUtil::allOf( _listCapturedState, []( const CapturedState& state )
+        { return state._bCaptured; } );
         if ( bEveryObjectCaptured == false )
         {
             _listCapturedState.clear();
-            _capturedBytes.clear();
             return false;
         }
         // 순회 차례는 약속되지 않는다 — 찾기(`findCapturedState`)가 id 로 반 가르기를 한다. 실는 차례는 씬 섹션의 오브젝트 차례라 바이트는 그대로다.
@@ -563,8 +577,7 @@ namespace sw
             arch.appendWith( [this, purpose, &sceneWrite]( vector<uint8>& bytes )
             { sceneWrite = serializeGameObjects( purpose, bytes ); } );
         }
-        _listCapturedState.clear(); // 용량은 남긴다 — 다음 캡처가 이어 쓴다
-        _capturedBytes.clear();
+        _listCapturedState.clear();
         if ( sceneWrite == GameObjectWrite::ObjectFailed )
             return false;
         if ( sceneWrite == GameObjectWrite::NoScene )
@@ -792,35 +805,40 @@ namespace sw
         if ( pScene == nullptr )
             return GameObjectWrite::NoScene;
 
-        // 살아 있는 것만 담는다. `forEachGameObject` 가 파괴 대기 오브젝트를 이미 건너뛴다. 실행 중에 세운 파생 오브젝트(`isTransient`)는 세운 쪽이 다시 세운다.
-        // 스트리밍 셀 · 데이터 레이어 묶음 · 하위 레벨에 든 오브젝트는 그 상태로 따로 싣는다(씬 몫) — 여기에 실으면 복원 뒤 그 묶음이 다시 지을 때 겹친다.
+        // 살아 있는 것만 담는다. `forEachGameObject` 가 파괴 대기 오브젝트를 이미 건너뛴다.
+        using ObjectWrite = GameStateSnapshotInternal::ObjectWrite;
+        vector<ObjectWrite>          listWrite;
         const Scene::PartMembership& partMembership = pScene->getPartMembership();
-        vector<GameObject*>          listValidObject;
-        pScene->getObjectManager()->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [&listValidObject, &partMembership]( GameObject* pSavedObject )
+        pScene->getObjectManager()->forEachGameObject( GameFrameworkSceneIterationAccess::getKey(), [&listWrite, &partMembership]( const GameObject* pSavedObject )
         {
-            if ( pSavedObject->isTransient() == false && partMembership.findInChain( pSavedObject ) == nullptr )
-                listValidObject.push_back( pSavedObject );
+            if ( GameStateSnapshotInternal::isInSceneSection( *pSavedObject, partMembership ) )
+                listWrite.push_back( ObjectWrite{ pSavedObject } );
         } );
 
-        // 게임오브젝트 개수를 맨 앞에 쓴다. 쓰개는 끝에 덧붙이므로 사이에 오브젝트 직렬화기가 쓴 바이트 뒤로 이어진다.
-        ByteWriter writer{ outBytes };
-        writer.writeUint32( static_cast<uint32>( listValidObject.size() ) );
-
-        ObjectIdentity identity; // 오브젝트마다 다시 채운다 — 컴포넌트 목록을 오브젝트마다 새로 잡지 않는다
-        for ( GameObject* pSavedObject : listValidObject )
+        // 오브젝트를 워커에 나눠 제 칸에 쓰고 순회 차례로 잇는다(바이트는 직렬과 같다).
+        // 읽는 것: 제 컴포넌트와 부모 · 핸들 대상의 id. 쓰는 것: 제 칸과 제 씬 컴포넌트의 부착 필드(`syncAttachSerializeProperties` — 남은 읽지 않는다).
+        TaskSubsystem::parallelFor( GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), span<ObjectWrite>( listWrite ), ParallelSchedule::byCost(), [purpose]( uint32, ObjectWrite& write )
         {
-            ObjectStateSerializer::captureIdentity( pSavedObject, identity );
-            ObjectStateSerializer::writeIdentity( identity, outBytes );
+            ObjectStateSerializer::writeIdentity( ObjectStateSerializer::captureIdentity( write._pObject ), write._bytes );
+            write._bWritten = ObjectStateSerializer::save( write._pObject, write._bytes, ObjectSaveParams{ purpose } );
+        } );
+
+        // 게임오브젝트 개수를 맨 앞에 쓴다.
+        ByteWriter writer{ outBytes };
+        writer.writeUint32( static_cast<uint32>( listWrite.size() ) );
+        for ( const ObjectWrite& write : listWrite )
+        {
             // 개수를 이미 앞에 적었으므로 하나라도 못 쓰면 개수와 본문이 어긋난다. 그래서 통째로 실패로 처리한다.
-            if ( ObjectStateSerializer::save( pSavedObject, outBytes, ObjectSaveParams{ purpose } ) == false )
+            if ( write._bWritten == false )
             {
-                SW_LOG_ERROR_ID( "GameStateSnapshot.GameObjectCouldNot", "Scene object '%#' could not be serialized - the snapshot is not taken", pSavedObject->getName().c_str() );
+                SW_LOG_ERROR_ID( "GameStateSnapshot.GameObjectCouldNot", "Scene object '%#' could not be serialized - the snapshot is not taken", write._pObject->getName().c_str() );
                 return GameObjectWrite::ObjectFailed;
             }
+            writer.writeBytes( write._bytes.data(), write._bytes.size() );
             // PROPERTY 밖 상태는 `beginCapture` 가 떠 둔 것이다.
-            const CapturedState* const pState = findCapturedState( pSavedObject->getObjectID() );
+            const CapturedState* const pState = findCapturedState( write._pObject->getObjectID() );
             if ( pState != nullptr )
-                writer.writeBytes( _capturedBytes.data() + pState->_offset, pState->_size ); // 길이 접두사까지 뜰 때 붙였다
+                writer.writeByteVector( pState->_bytes );
             else
                 writer.writeUint32( 0 ); // 빈 상태 섹션(길이 0)
         }

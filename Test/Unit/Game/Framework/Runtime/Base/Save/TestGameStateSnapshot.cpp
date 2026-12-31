@@ -2,7 +2,9 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Data/Content/AssetIndex.h"
@@ -266,7 +268,7 @@ SW_TEST_CASE( GameStateSnapshotTest, ComponentStatesTravelThroughTheCodec )
 
 /**
  * @brief [GameStateSnapshotTest] 상태를 가진 오브젝트가 여럿이고 사이에 상태 없는 오브젝트가 끼어도 되돌린 상태가 제 오브젝트로 온다
- * @details 뜬 상태는 바이트 버퍼 하나와 id 차례의 자리 표로 든다(`GameStateSnapshot::findCapturedState`). 찾기 · 자리가 어긋나면 다른 오브젝트의 바이트가 실린다.
+ * @details 뜬 상태는 오브젝트마다 제 칸에 들고 id 차례로 찾는다(`GameStateSnapshot::findCapturedState`). 찾기가 어긋나면 다른 오브젝트의 바이트가 실린다.
  */
 SW_TEST_CASE( GameStateSnapshotTest, CapturedStatesReturnToTheirOwnObjects )
 {
@@ -288,7 +290,7 @@ SW_TEST_CASE( GameStateSnapshotTest, CapturedStatesReturnToTheirOwnObjects )
     SW_REQUIRE_NOT_NULL( pManager->createGameObject( hashed_string( "D" ) )->addComponent<SceneComponent>() );
     pManager->mergePendingAdds();
     // 맨 앞의 Marker 를 지우면 저장소가 끝의 D 를 그 칸으로 옮긴다(`GameObjectManager::processDeferredDestruction`). 순회 차례(D · A · B · C)가 id 차례와 달라야
-    // 자리 표의 정렬이 빠졌을 때 이 케이스가 진다.
+    // 칸의 정렬이 빠졌을 때 이 케이스가 진다.
     pManager->destroyGameObject( pManager->findGameObjectByName( hashed_string( "Marker" ) ) );
     pManager->processDeferredDestruction( ObjectDestructionTestAccess::getKey() );
     vector<uint8> listVisitByte;
@@ -314,6 +316,52 @@ SW_TEST_CASE( GameStateSnapshotTest, CapturedStatesReturnToTheirOwnObjects )
     {
         SW_EXPECT_TRUE( VectorUtil::contains( listOwnerByte, static_cast<uint8>( pName[0] ) ) );
     }
+    OwnerByteState::s_listRestoredPair = vector<uint8>{};
+}
+
+/**
+ * @brief [GameStateSnapshotTest] 오브젝트를 워커에 나눠 뜬 봉투는 한 스레드로 뜬 봉투와 바이트가 같고, 파생 오브젝트의 상태는 따로 뜨지 않는다
+ * @details 리플레이 키는 같은 상태면 같은 바이트여야 한다. 파생 몸은 주인이 뜨므로 여기서 또 뜨면 한 컴포넌트를 두 스레드가 쓴다(`GameStateSnapshot::beginCapture`).
+ */
+SW_TEST_CASE( GameStateSnapshotTest, ParallelCaptureMatchesSerialBytes )
+{
+    const ComponentStateCodec codec{ "SceneComponent", &SceneComponent::StaticType, &OwnerByteState::write, &OwnerByteState::restore };
+    const Subscription        registration = NamedEntryRegistry<ComponentStateCodec>::subscribeEntry( &codec );
+    SW_REQUIRE_TRUE( registration.isActive() );
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameObjectManager* const    pManager = openSceneWithOneObject( sceneManager, "scenes/a.scene" );
+    SW_REQUIRE_NOT_NULL( pManager );
+    constexpr uint32 kObjectCount = 200;
+    for ( uint32 index = 0; index < kObjectCount; ++index )
+    {
+        utf8 arrName[constant::buffer::kMax64]{};
+        formatstring( arrName, constant::buffer::kMax64, "%#_object", index );
+        GameObject* const pObject = pManager->createGameObject( hashed_string( arrName ) );
+        SW_REQUIRE_NOT_NULL( pObject->addComponent<SceneComponent>() );
+    }
+    GameObject* const pDerived = pManager->createGameObject( hashed_string( "Derived" ) );
+    SW_REQUIRE_NOT_NULL( pDerived->addComponent<SceneComponent>() );
+    pDerived->setTransient( true );
+    pManager->mergePendingAdds();
+
+    GameStateSnapshot   snapshot;
+    const vector<uint8> parallelBytes = captureEmptyEnvelope( snapshot );
+    vector<uint8>       serialBytes;
+    {
+        const ScopedParallelForWrapper serial{ []( TaskSubsystem*, uint32 count, const ParallelSchedule&, const ParallelBlockDelegate& body )
+        { body( 0, count ); } };
+        serialBytes = captureEmptyEnvelope( snapshot );
+    }
+    SW_REQUIRE_FALSE( parallelBytes.empty() );
+    SW_EXPECT_TRUE( parallelBytes == serialBytes );
+
+    OwnerByteState::s_listRestoredPair.clear();
+    SW_REQUIRE_TRUE( snapshot.readEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, parallelBytes.data(), static_cast<uint32>( parallelBytes.size() ) ) );
+    SW_EXPECT_EQUAL( static_cast<size_t>( kObjectCount * 2 ), OwnerByteState::s_listRestoredPair.size() );
+    SW_EXPECT_FALSE( VectorUtil::contains( OwnerByteState::s_listRestoredPair, static_cast<uint8>( 'D' ) ) );
     OwnerByteState::s_listRestoredPair = vector<uint8>{};
 }
 
