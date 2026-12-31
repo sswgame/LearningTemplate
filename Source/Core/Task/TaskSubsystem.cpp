@@ -2,6 +2,7 @@
 
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/Futex.h"
@@ -807,6 +808,8 @@ namespace sw
             body( 0, count );
             return;
         }
+        // 아래 실행은 모두 이 스레드의 우선순위를 읽어 티켓의 줄 · 본문의 우선순위로 쓴다 — 정한 값이 있으면 이 호출 동안만 갈아 끼운다.
+        const ScopedRollback priorityScope{ t_threadState._runningPriority, schedule._priority.value_or( t_threadState._runningPriority ) };
         if ( schedule._split == ParallelSchedule::Split::ByCost )
             pTasks->runByCost( count, body, schedule._clock );
         else

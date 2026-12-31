@@ -151,7 +151,7 @@ namespace sw
         FramePassContextSlots       _passContextSlots;
         RenderGraphExecutionContext _graphContext;
         SharedConstantBufferTable   _viewCbTable; ///< 이 뷰가 한 번 올린 ViewCB 의 슬롯 표
-        /// @brief 아래 셋은 여러 뷰를 워커가 나눠 기록할 때만 쓴다(`recordViewsOnWorkers`).
+        /// @brief 아래 셋은 추가 뷰를 워커가 기록할 때만 쓴다(`prepareViewRuns`).
         RenderGraph::PreparedRun    _graphRun;
         unique_ptr<IRHICommandList> _pCommandList;
         RHIClosedCommandList        _closed{};
@@ -498,16 +498,17 @@ namespace sw
             if ( pView->_bRenderThisFrame == SW_TRUE && pView->_output._type == RenderViewOutputType::ScreenRect )
                 _pMainOutputCanvasView = pView.get();
         }
-        // 주 시점이 읽는 렌더 텍스처(CCTV 모니터)를 먼저 그린다. 그릴 뷰는 프레임 그래프 기록(컬링이 준비 못 한 뷰를 뺀다)이 끝나면 정해지고 이 사이에 바뀌지 않는다.
+        // 주 시점이 읽는 렌더 텍스처(CCTV 모니터)를 먼저 낸다. 그릴 뷰는 프레임 그래프 기록(컬링이 준비 못 한 뷰를 뺀다)이 끝나면 정해지고 이 사이에 바뀌지 않는다.
+        bool bViewsPrepared = false;
         {
-            SW_PROFILE_SCOPE( "RT.Submit.renderTextureViews" );
-            renderExtraViewsOfType( pDevice, RenderViewOutputType::RenderTexture );
+            SW_PROFILE_SCOPE( "RT.Submit.renderTextureViews" ); // 주 시점과 함께 기록하는 프레임은 준비만 든다 — 기록 · 제출은 아래 `RT.Submit.mainGraph` 다
+            bViewsPrepared = prepareOrRenderTextureViews( *pDevice );
         }
 
         bool bOk = false;
         {
             SW_PROFILE_SCOPE( "RT.Submit.mainGraph" );
-            bOk = executeMainGraph( pDevice );
+            bOk = bViewsPrepared ? executeMainGraphWithViews( *pDevice ) : executeMainGraph( pDevice );
         }
         // 그래프가 끝난 주 시점의 패스 출력을 NaN · Inf 감시 컴퓨트로 훑는다(진단 정책이 NaN 감시를 켰을 때만).
         scanPassOutputsForNan( pDevice );
@@ -560,6 +561,27 @@ namespace sw
 
     void FrameGraphExecutor::renderExtraViewsOfType( IRHIDevice* pDevice, RenderViewOutputType outputType )
     {
+        collectExtraViews( outputType );
+        renderCollectedViews( *pDevice );
+    }
+
+    bool FrameGraphExecutor::prepareOrRenderTextureViews( IRHIDevice& device )
+    {
+        collectExtraViews( RenderViewOutputType::RenderTexture );
+        // 주 시점이 병렬 기록을 못 하는 프레임(`executeMainGraph` 의 판정 — 슬롯 수를 아직 재지 않음)은 따로 그린다. 뷰 하나도 묶는다: 겹칠 상대가 주 시점이다.
+        const bool bMainMeasured  = _state.getMainView()._constantSlotCount > 0 && _state._graph.getCompiledPassCount() > 1;
+        const bool bCanRecordBoth = _listScratchView.empty() == false && bMainMeasured && canRecordViewsOnWorkers( device );
+        if ( bCanRecordBoth == false || ensureViewCommandLists( device ) == false )
+        {
+            renderCollectedViews( device );
+            return false;
+        }
+        prepareViewRuns();
+        return true;
+    }
+
+    void FrameGraphExecutor::collectExtraViews( RenderViewOutputType outputType )
+    {
         _listScratchView.clear();
         for ( size_t viewIndex = FrameRenderState::kFirstExtraViewIndex; viewIndex < _state._listView.size(); ++viewIndex )
         {
@@ -567,26 +589,23 @@ namespace sw
             if ( view._bRenderThisFrame == SW_TRUE && view._output._type == outputType )
                 _listScratchView.push_back( &view );
         }
+    }
+
+    void FrameGraphExecutor::renderCollectedViews( IRHIDevice& device )
+    {
         if ( _listScratchView.empty() )
             return;
-        // 직렬로 이어 기록할 때는 기록 칸 하나를 뷰마다 다시 쓴다.
-        const bool   bOnWorkers  = canRecordViewsOnWorkers( *pDevice );
-        const size_t recordCount = bOnWorkers ? _listScratchView.size() : 1;
-        while ( _listExtraRecord.size() < recordCount )
-        {
-            _listExtraRecord.push_back( make_unique<ViewRecord>() );
-        }
-        if ( bOnWorkers && ensureViewCommandLists( *pDevice ) )
-            recordViewsOnWorkers( *pDevice );
+        // 뷰 하나를 일감 하나로 통째로 기록한다. 뷰 하나의 기록(0.2 ~ 0.4 ms)은 워커를 깨우고 합치는 비용(`RenderGraph` 의 조각 고르기가 쓰는 34 us)보다 훨씬 커서 둘부터 나눈다.
+        const bool bOnWorkers = _listScratchView.size() > 1 && canRecordViewsOnWorkers( device );
+        if ( bOnWorkers && ensureViewCommandLists( device ) )
+            recordViewsOnWorkers( device );
         else
-            recordViewsInOrder( *pDevice );
+            recordViewsInOrder( device );
     }
 
     bool FrameGraphExecutor::canRecordViewsOnWorkers( const IRHIDevice& device ) const
     {
-        // 뷰 하나를 일감 하나로 통째로 기록한다. 뷰 하나의 기록(0.2 ~ 0.3 ms)은 워커를 깨우고 합치는 비용(`RenderGraph` 의 조각 고르기가 쓰는 34 us)보다 훨씬 커서 둘부터 나눈다.
-        const bool bNoParallelRecording = _state._pTaskManager == nullptr || device.getCapabilities()._bParallelCommandRecording == SW_FALSE;
-        if ( bNoParallelRecording || _listScratchView.size() < 2 )
+        if ( _state._pTaskManager == nullptr || device.getCapabilities()._bParallelCommandRecording == SW_FALSE )
             return false;
         // 모듈 확장 패스는 게임 모듈의 실행 콜백이다 — 같은 콜백을 두 스레드가 함께 부르지 않는다. 컴파일하지 못한 그래프는 직렬 경로가 알린다.
         if ( _extensionHost.getPasses().empty() == false || _state._graph.getCompiledPassCount() == 0 )
@@ -598,6 +617,10 @@ namespace sw
 
     bool FrameGraphExecutor::ensureViewCommandLists( IRHIDevice& device )
     {
+        while ( _listExtraRecord.size() < _listScratchView.size() )
+        {
+            _listExtraRecord.push_back( make_unique<ViewRecord>() );
+        }
         for ( size_t viewIndex = 0; viewIndex < _listScratchView.size(); ++viewIndex )
         {
             unique_ptr<IRHICommandList>& pCommandList = _listExtraRecord[viewIndex]->_pCommandList;
@@ -611,9 +634,15 @@ namespace sw
 
     void FrameGraphExecutor::recordViewsOnWorkers( IRHIDevice& device )
     {
+        prepareViewRuns();
+        recordTasksOnWorkers( device );
+        submitViewRuns( device, _listScratchView.size() );
+    }
+
+    void FrameGraphExecutor::prepareViewRuns()
+    {
         // 준비(시드 · 뷰 자원 등록 · 계획 고르기)는 그래프와 디바이스를 바꾸므로 여기서 차례로 하고, 기록만 나눈다. 뷰들은 텍스처를 나눠 쓰므로(`SharedTransientTexturePool`)
         // GPU 는 뷰 차례대로 돌아야 한다 — 기록이 어느 순서로 끝나든 제출은 뷰 차례다.
-        uint32 measuredSlotCount = 0;
         _listScratchRecordTask.clear();
         for ( size_t viewIndex = 0; viewIndex < _listScratchView.size(); ++viewIndex )
         {
@@ -622,8 +651,16 @@ namespace sw
             prepareExtraViewRecord( record, view );
             if ( _state._graph.prepareRun( record._graphRun ) == false )
                 FatalFormat::reportFatalError( "뷰 그래프가 컴파일된 뒤 실행을 굳히지 못했다 - 준비한 뷰를 빼고 낼 수 없다" ); // `canRecordViewsOnWorkers` 가 컴파일된 그래프만 보낸다
-            measuredSlotCount += view._constantSlotCount;
             _listScratchRecordTask.push_back( SW_DELEGATE_METHOD( Delegate<void()>, &ViewRecord::record, &record ) );
+        }
+    }
+
+    void FrameGraphExecutor::recordTasksOnWorkers( IRHIDevice& device )
+    {
+        uint32 measuredSlotCount = 0;
+        for ( const FrameViewTarget* const pView : _listScratchView )
+        {
+            measuredSlotCount += pView->_constantSlotCount;
         }
         EngineConstantRing& ring = _state._engineCbRing;
         ring.reserveForRecording( measuredSlotCount );
@@ -631,12 +668,6 @@ namespace sw
         {
             const IRHIDevice::ScopedPassRecording recordingScope{ device };
             RenderGraph::recordOnWorkers( *_state._pTaskManager, device, _listScratchRecordTask );
-        }
-        for ( size_t viewIndex = 0; viewIndex < _listScratchView.size(); ++viewIndex )
-        {
-            ViewRecord& record = *_listExtraRecord[viewIndex];
-            _state._graph.joinAsyncBeforeRun( record._graphRun );
-            device.executeCommandList( std::move( record._closed ) );
         }
         // 커서는 뷰를 가르지 않는다 — 함께 기록한 뷰들이 잰 수보다 많이 받았으면 늘어난 비율을 뷰마다 똑같이 올린다.
         const uint32 usedSlotCount = ring.getAllocatedSlotCount() - firstSlot;
@@ -648,13 +679,25 @@ namespace sw
         }
     }
 
+    void FrameGraphExecutor::submitViewRuns( IRHIDevice& device, size_t viewCount )
+    {
+        for ( size_t viewIndex = 0; viewIndex < viewCount; ++viewIndex )
+        {
+            ViewRecord& record = *_listExtraRecord[viewIndex];
+            _state._graph.joinAsyncBeforeRun( record._graphRun );
+            device.executeCommandList( std::move( record._closed ) );
+        }
+    }
+
     void FrameGraphExecutor::recordViewsInOrder( IRHIDevice& device )
     {
         // 이어지는 뷰들은 리스트 하나에 차례로 기록하고 한 번 낸다 — 리스트를 뷰마다 두면 열기 · 닫기 · 제출이 뷰 수만큼 든다.
         IRHICommandList* const pCmd = beginSerialViewList( device );
         if ( pCmd == nullptr )
             return;
-        ViewRecord& record = *_listExtraRecord[0];
+        if ( _listExtraRecord.empty() )
+            _listExtraRecord.push_back( make_unique<ViewRecord>() );
+        ViewRecord& record = *_listExtraRecord[0]; // 이어 기록하므로 칸 하나를 뷰마다 다시 쓴다
         for ( FrameViewTarget* const pView : _listScratchView )
         {
             prepareExtraViewRecord( record, *pView );
@@ -709,12 +752,9 @@ namespace sw
 
     bool FrameGraphExecutor::executeMainGraph( IRHIDevice* pDevice )
     {
-        ViewRecord&      record = *_pMainRecord;
-        FrameViewTarget& view   = _state.getMainView();
-        record._pView           = &view;
-        record._pSeed           = &_state._frameContext;
-        beginViewRecord( record );
-        EngineConstantRing& ring = _state._engineCbRing;
+        FrameViewTarget&    view   = _state.getMainView();
+        ViewRecord&         record = prepareMainViewRecord();
+        EngineConstantRing& ring   = _state._engineCbRing;
         ring.reserveForRecording( view._constantSlotCount );
         const uint32                          firstSlot = ring.getAllocatedSlotCount();
         const IRHIDevice::ScopedPassRecording recordingScope{ *pDevice };
@@ -740,6 +780,31 @@ namespace sw
         }
         measureConstantSlots( view, firstSlot );
         return bOk;
+    }
+
+    bool FrameGraphExecutor::executeMainGraphWithViews( IRHIDevice& device )
+    {
+        // 주 시점을 마지막에 준비한다 — 조각은 그래프의 고른 계획 · 들인 자원을 그대로 읽고, 앞서 준비한 뷰는 제 사본(`RenderGraph::PreparedRun`)을 쥐었다.
+        const size_t viewCount = _listScratchView.size();
+        ViewRecord&  record    = prepareMainViewRecord();
+        const bool   bOk       = _state._graph.prepareParallel( record._graphContext, *_state._pTaskManager, device, _listScratchRecordTask );
+        if ( bOk )
+            _listScratchView.push_back( record._pView ); // 상수 슬롯 예약 · 재기를 함께 한다
+        recordTasksOnWorkers( device );
+        // 주 시점이 뷰의 출력을 읽고 그래프의 일시 버퍼를 나눠 쓴다 — 제출 차례가 GPU 차례다.
+        submitViewRuns( device, viewCount );
+        if ( bOk )
+            _state._graph.submitParallel( record._graphContext, device );
+        return bOk;
+    }
+
+    FrameGraphExecutor::ViewRecord& FrameGraphExecutor::prepareMainViewRecord()
+    {
+        ViewRecord& record = *_pMainRecord;
+        record._pView      = &_state.getMainView();
+        record._pSeed      = &_state._frameContext;
+        beginViewRecord( record );
+        return record;
     }
 
     void FrameGraphExecutor::prepareExtraViewRecord( ViewRecord& record, FrameViewTarget& view )
