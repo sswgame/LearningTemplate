@@ -6,6 +6,7 @@
 #include "Engine/Animation/Scene/AnimationLODState.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Pose.h"
+#include "Engine/Animation/Skeletal/PoseInterpolation.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -834,6 +835,215 @@ SW_TEST_CASE( AnimationVisibilityTickTest, LastSkippedFrameShowsEvaluatedModelSp
     }
     SW_EXPECT_TRUE( reachedCount >= 8 );
     SW_EXPECT_TRUE( blendingCount >= 16 );
+}
+
+/**
+ * @brief [AnimationVisibilityTickTest] 보간 프레임에 그리기만 하는 유닛은 두 모델 공간을 성분마다 섞고, 본으로 판정하는 유닛은 로컬 포즈를 섞어 지은 모델 공간을 비트까지 그대로 낸다
+ * @details 두 유닛의 로컬 포즈는 같다(그리기만 하는 유닛은 읽을 때 채운다). 모델 공간의 차이는 도는 본이 현을 지나는 만큼뿐이다 — 이 팔은 한 주기에 0.48 rad 까지 돌아 칼끝이 0.03 안에 든다.
+ *          변이: 판정 유닛까지 행렬로 섞으면 비트가 갈리고, 출발 모델 공간을 잡지 않으면 섞는 프레임이 목표나 옛 출발점으로 튄다. 채울 포즈를 남긴 채 출발점을 새로 잡으면 다음 주기의 로컬 포즈가 갈린다.
+ */
+SW_TEST_CASE( AnimationVisibilityTickTest, DrawnUnitLerpsModelSpaceAndHitUnitKeepsLocalBlend )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    constexpr uint32           kDivisor   = 4;
+    constexpr uint32           kUnitCount = 3;
+    const AnimationLODSettings settings   = makeSettings();
+    const shared_ptr<Skeleton> skeleton   = makeArmSkeleton();
+    GameObjectManager          manager;
+    ScriptedSwingTask          arrTask[kUnitCount]; // 같은 시간으로 흘러 같은 프레임에 같은 포즈를 낸다
+    Subscription               arrRegistration[kUnitCount];
+    SkeletalMeshComponent*     arrMesh[kUnitCount]{};
+    for ( uint32 index = 0; index < kUnitCount; ++index )
+    {
+        arrMesh[index] = manager.createGameObject( hashed_string( "Unit" ) )->addComponent<SkeletalMeshComponent>();
+        SW_REQUIRE_NOT_NULL( arrMesh[index] );
+        arrMesh[index]->setSkeleton( skeleton );
+        arrRegistration[index] = arrMesh[index]->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), arrTask[index] );
+    }
+    SkeletalMeshComponent& everyFrame = *arrMesh[0]; // 매 프레임 평가 — 그 프레임에 평가한 포즈를 낸다
+    SkeletalMeshComponent& drawn      = *arrMesh[1];
+    SkeletalMeshComponent& hitUnit    = *arrMesh[2];
+    hitUnit.setVisibilityBasedTickOption( VisibilityBasedAnimationTickOption::AlwaysTickPoseAndRefreshBones );
+    hitUnit.restoreUpdatePhase(drawn.getUpdatePhase() );
+    everyFrame.applyAnimationLOD( AnimationLODState::makeState( settings, 0.5f, true, nullptr ) );
+    drawn.applyAnimationLOD( AnimationLODState::makeState( settings, 0.05f, true, nullptr ) );
+    hitUnit.applyAnimationLOD( AnimationLODState::makeState( settings, 0.05f, true, nullptr ) );
+
+    Pose shown; // 로컬 포즈를 섞는 보간의 기댓값
+    shown.setToReference( *skeleton );
+    Pose             start;
+    Pose             target;
+    vector<float4x4> listStartModel;
+    vector<float4x4> listTargetModel;
+    vector<float4x4> listExpected;
+    vector<float4x4> listDrawnLocal;
+    uint32           skippedCount   = 0;
+    uint32           differentCount = 0;
+    for ( uint64 frameIndex = 1; frameIndex <= 48; ++frameIndex )
+    {
+        const vector<float4x4> listPreviousModel = drawn.getModelSpaceTransforms();
+        for ( SkeletalMeshComponent* pMesh : arrMesh )
+        {
+            runFrame( *pMesh, 1.0f / 60.0f, frameIndex );
+        }
+        SW_REQUIRE_EQUAL( drawn.isPoseNeededThisFrame(), hitUnit.isPoseNeededThisFrame() );
+        ++skippedCount;
+        if ( drawn.isPoseNeededThisFrame() )
+        {
+            skippedCount   = 0;
+            start          = shown;
+            listStartModel = listPreviousModel;
+            everyFrame.copyLocalPose( target );
+            listTargetModel = everyFrame.getModelSpaceTransforms();
+        }
+        const float32 weight = static_cast<float32>( skippedCount + 1 ) / static_cast<float32>( kDivisor );
+        if ( skippedCount + 1 >= kDivisor )
+            shown = target;
+        else
+            Pose::blend( start, target, weight, shown );
+        shown.computeModelSpace( skeleton->getParentIndices(), listExpected );
+        SW_EXPECT_TRUE( isSameBits( listExpected, hitUnit.getModelSpaceTransforms() ) );
+
+        Pose drawnPose;
+        drawn.copyLocalPose( drawnPose );
+        drawnPose.computeModelSpace( skeleton->getParentIndices(), listDrawnLocal );
+        SW_EXPECT_TRUE( isSameBits( listExpected, listDrawnLocal ) );
+
+        const vector<float4x4>& listDrawn = drawn.getModelSpaceTransforms();
+        SW_REQUIRE_EQUAL( listExpected.size(), listDrawn.size() );
+        for ( size_t boneIndex = 0; boneIndex < listDrawn.size(); ++boneIndex )
+        {
+            const float3 from = listStartModel[boneIndex].getTranslation();
+            const float3 to   = listTargetModel[boneIndex].getTranslation();
+            SW_EXPECT_TRUE( ( from + ( to - from ) * weight - listDrawn[boneIndex].getTranslation() ).getLength() < 1e-5f );
+            SW_EXPECT_NEAR( listStartModel[boneIndex]._11 + ( listTargetModel[boneIndex]._11 - listStartModel[boneIndex]._11 ) * weight, listDrawn[boneIndex]._11, 1e-5f );
+            SW_EXPECT_TRUE( ( listExpected[boneIndex].getTranslation() - listDrawn[boneIndex].getTranslation() ).getLength() < 0.03f );
+        }
+        differentCount += isSameBits( listExpected, listDrawn ) ? 0u : 1u;
+    }
+    SW_EXPECT_TRUE( differentCount >= 16 ); // 행렬로 섞는 길을 실제로 지났다
+
+    // 읽는 유닛이 생기면 채우지 않은 포즈를 그 자리에서 채운다 — 아니면 아래 유닛이 평가한 포즈를 읽어 한 프레임 튄다.
+    drawn.setHasAnimationDependents( true );
+    const SkeletalMeshComponent& readOnly = drawn;
+    readOnly.getLocalPose().computeModelSpace( skeleton->getParentIndices(), listDrawnLocal );
+    SW_EXPECT_TRUE( isSameBits( listExpected, listDrawnLocal ) );
+}
+
+/**
+ * @brief [AnimationVisibilityTickTest] 두 포즈 사이에 직각을 넘게 돈 본이 있으면 행렬을 섞지 않고 로컬 회전으로 섞는다 — 축 길이가 1 로 남는다
+ * @details 변이: 판정 없이 행렬을 섞으면 170 도의 중간에서 축이 0.09 로 줄어 메시가 접힌다.
+ */
+SW_TEST_CASE( AnimationVisibilityTickTest, WideTurnFallsBackToLocalBlend )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    const shared_ptr<Skeleton> skeleton = makeArmSkeleton();
+    const struct
+    {
+        float32 _degree;
+        bool    _bLerp;
+    } arrTurn[] = {
+        { 60.0f,  true},
+        {170.0f, false}
+    };
+    for ( const auto& turn : arrTurn )
+    {
+        Pose start;
+        start.setToReference( *skeleton );
+        Pose          target = start;
+        BoneTransform arm    = skeleton->getBone( 1 )._referencePose;
+        arm._rotation        = quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::toRadian( turn._degree ) );
+        target.setBoneTransform( 1, arm );
+        vector<float4x4> listStartModel;
+        vector<float4x4> listTargetModel;
+        start.computeModelSpace( skeleton->getParentIndices(), listStartModel );
+        target.computeModelSpace( skeleton->getParentIndices(), listTargetModel );
+
+        PoseInterpolation interpolation;
+        interpolation.setStart( start, listStartModel );
+        SW_REQUIRE_TRUE( interpolation.setTarget( target, listTargetModel ) );
+        interpolation.skipFrame(); // 주기 4 의 한가운데
+        Pose             pose = target;
+        vector<float4x4> listModel;
+        interpolation.compute( skeleton->getParentIndices(), 4, false, pose, listModel );
+        SW_EXPECT_EQUAL( turn._bLerp, interpolation.isLocalPoseSkipped() );
+        SW_REQUIRE_EQUAL( size_t( 3 ), listModel.size() );
+        const float32 axisLength = float3{ listModel[1]._11, listModel[1]._12, listModel[1]._13 }.getLength();
+        SW_EXPECT_NEAR( turn._bLerp ? MathUtil::cos( MathUtil::toRadian( turn._degree * 0.5f ) ) : 1.0f, axisLength, 1e-4f );
+    }
+}
+
+/**
+ * @brief [AnimationVisibilityTickTest] 준비할 것이 있는 유닛과 없는 유닛이 섞여도 준비는 있는 유닛만 등록 차례대로 불린다
+ * @details 변이: 준비 순회가 고른 유닛 목록의 칸을 비트 배열의 칸으로 읽으면 엉뚱한 유닛이 불린다.
+ */
+SW_TEST_CASE( AnimationVisibilityTickTest, MixedUnitsPrepareOnlyThoseThatNeedIt )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    constexpr uint32                     kUnitCount = 6;
+    vector<const SkeletalMeshComponent*> listPrepared;
+    vector<const SkeletalMeshComponent*> listExpected;
+    PrepareRecordTask                    arrRecordTask[kUnitCount];
+    OptionalPrepareTask                  arrIdleTask[kUnitCount];
+    Subscription                         arrRegistration[kUnitCount];
+    GameObjectManager                    manager;
+    for ( uint32 index = 0; index < kUnitCount; ++index )
+    {
+        SkeletalMeshComponent* const pMesh = manager.createGameObject( hashed_string( "Unit" ) )->addComponent<SkeletalMeshComponent>();
+        SW_REQUIRE_NOT_NULL( pMesh );
+        pMesh->setSkeleton( makeArmSkeleton() );
+        arrRecordTask[index]._pListPrepared = &listPrepared;
+        if ( index % 3 == 0 )
+            continue; // 작업이 없다 — 첫 프레임 뒤로는 쉰다
+        if ( index % 3 == 1 )
+        {
+            arrRegistration[index] = pMesh->registerAnimationPhaseTask( OptionalPrepareTask::getPhaseTaskTable(), arrIdleTask[index] );
+            continue;
+        }
+        arrRegistration[index] = pMesh->registerAnimationPhaseTask( PrepareRecordTask::getPhaseTaskTable(), arrRecordTask[index] );
+        listExpected.push_back( pMesh );
+    }
+    manager.beginPlay();
+    for ( uint32 frame = 0; frame < 3; ++frame )
+    {
+        listPrepared.clear();
+        manager.update( GameSeconds{ 1.0f / 60.0f } );
+        SW_EXPECT_TRUE( listPrepared == listExpected );
+    }
+    for ( const OptionalPrepareTask& task : arrIdleTask )
+    {
+        SW_EXPECT_EQUAL( 0u, task._prepareCount );
+    }
+}
+
+/**
+ * @brief [AnimationVisibilityTickTest] 시계가 다른 유닛이 이웃해도 저마다 제 시계의 시간으로 간다
+ * @details 변이: 시작 워커가 앞 유닛의 시계 값을 시계가 바뀐 뒤에도 쓰면 셋의 루트 이동이 같아진다.
+ */
+SW_TEST_CASE( AnimationVisibilityTickTest, NeighborUnitsKeepTheirOwnClock )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    constexpr uint32  kUnitCount = 3;
+    ScriptedSwingTask arrTask[kUnitCount];
+    Subscription      arrRegistration[kUnitCount];
+    GameObjectManager manager;
+    const uint16      fastClock = manager.getTimeClocks().addClock( SceneTimeClocks::kDefaultGroupClock );
+    SW_REQUIRE_TRUE( manager.getTimeClocks().setScale( fastClock, 4.0f ) );
+    for ( uint32 index = 0; index < kUnitCount; ++index )
+    {
+        GameObject* const            pObject = manager.createGameObject( hashed_string( "Unit" ) );
+        SkeletalMeshComponent* const pMesh   = pObject->addComponent<SkeletalMeshComponent>();
+        SW_REQUIRE_NOT_NULL( pMesh );
+        pMesh->setSkeleton( makeArmSkeleton() );
+        arrRegistration[index] = pMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), arrTask[index] );
+        if ( index == 1 )
+            pObject->setTimeClock( fastClock );
+    }
+    manager.beginPlay();
+    manager.update( GameSeconds{ 0.1f } );
+    SW_EXPECT_NEAR( 0.15f, arrTask[0].getRootTravel(), 1e-5f );
+    SW_EXPECT_NEAR( 0.6f, arrTask[1].getRootTravel(), 1e-5f );
+    SW_EXPECT_NEAR( 0.15f, arrTask[2].getRootTravel(), 1e-5f );
 }
 
 /**

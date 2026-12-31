@@ -180,7 +180,9 @@ namespace sw
             pGhostMesh->setSkinSourceMesh( pSource->findSkinSourceMesh() );
         }
         // 포즈는 고정이다 — 사본에는 애니메이터가 없어 다음 프레임에도 이 포즈다.
-        if ( pGhostMesh->applyRewindPose( pSource->getLocalPose() ) == false )
+        Pose shownPose;
+        pSource->copyLocalPose( shownPose );
+        if ( pGhostMesh->applyRewindPose( shownPose ) == false )
             return;
         pGhostMesh->setWorldTransform( pSource->getWorldMatrix() );
         const float3 tint = _color.toLinearRGB(); // 사용자 값 0 은 셰이더가 선형 색으로 그대로 쓴다

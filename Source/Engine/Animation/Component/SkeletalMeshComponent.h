@@ -94,9 +94,26 @@ namespace sw
         Pose& getLocalPose()
         {
             _bModelSpaceStale = SW_TRUE;
-            return _pCrowdBucket != nullptr ? const_cast<Pose&>( _pCrowdBucket->getLocalPose() ) : _localPose;
+            if ( _pCrowdBucket != nullptr )
+                return const_cast<Pose&>( _pCrowdBucket->getLocalPose() );
+            fillLocalPose();
+            return _localPose;
         }
-        const Pose& getLocalPose() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getLocalPose() : _localPose; }
+        /** @brief 읽기만 하는 로컬 포즈입니다. 이 유닛에 의존하는 유닛(`addAnimationDependency`)이 읽습니다. 의존하지 않는 쪽은 `copyLocalPose` · `getEvaluatedPose` 를 씁니다. */
+        const Pose& getLocalPose() const
+        {
+            SW_ASSERT( _pCrowdBucket != nullptr || _bLocalPosePending == SW_FALSE ); // 보간 프레임은 로컬 포즈를 채우지 않는다
+            return _pCrowdBucket != nullptr ? _pCrowdBucket->getLocalPose() : _localPose;
+        }
+        /** @brief 지금 보이는 로컬 포즈를 @p outPose 에 옮깁니다. 보간 프레임이 채우지 않은 포즈는 여기서 섞습니다. 유닛을 바꾸지 않아 여러 스레드가 함께 불러도 됩니다. */
+        void copyLocalPose( Pose& outPose ) const;
+        /**
+         * @brief 마지막으로 평가한 포즈입니다(짝은 `getEvaluatedModelSpace`). 보간하지 않는 유닛은 지금 보이는 포즈입니다.
+         * @details 본 길이처럼 자세와 무관한 값을 재는 쪽이 읽는다. 보간 프레임의 모델 공간은 도는 본을 짧게 한다(`PoseInterpolation`).
+         */
+        const Pose& getEvaluatedPose() const { return isShowingLerpedModelSpace() ? _poseInterpolation.getTarget() : getLocalPose(); }
+        /** @brief `getEvaluatedPose` 의 모델 공간입니다. */
+        const vector<float4x4>& getEvaluatedModelSpace() const { return isShowingLerpedModelSpace() ? _poseInterpolation.getTargetModelSpace() : getModelSpaceTransforms(); }
         /** @brief 모델 공간 본 행렬입니다(단계가 끝날 때마다 다시 구합니다). 묶음과 나누는 중이면 묶음의 것입니다. */
         const vector<float4x4>& getModelSpaceTransforms() const { return _pCrowdBucket != nullptr ? _pCrowdBucket->getModelSpaceTransforms() : _listModelSpace; }
         /**
@@ -246,7 +263,12 @@ namespace sw
          */
         void updateCrowdMembership( AnimationCrowd& crowd, const AnimationCrowdShareInput& input );
         /** @brief 이 유닛의 포즈를 읽는 유닛(리더, 부착 의존)이 있는지 정합니다(`AnimationSubsystem` 이 성분을 만들 때 부릅니다). */
-        void setHasAnimationDependents( bool bHasDependents ) { _bHasDependents = bHasDependents ? SW_TRUE : SW_FALSE; }
+        void setHasAnimationDependents( bool bHasDependents )
+        {
+            _bHasDependents = bHasDependents ? SW_TRUE : SW_FALSE;
+            if ( bHasDependents )
+                fillLocalPose(); // 지난 프레임까지 아무도 읽지 않아 채우지 않은 포즈를 이제 아래 유닛이 읽는다
+        }
         bool hasAnimationDependents() const { return _bHasDependents == SW_TRUE; }
 
         // --- AnimationSubsystem 이 부르는 함수 ---
@@ -351,6 +373,16 @@ namespace sw
         void refreshBoneLODMasks();
         /** @brief 이번 주기에 건너뛴 프레임을 보간으로 채우는지입니다(LOD 판정이 켜고 주기가 2 이상). */
         bool isInterpolationOn() const { return _lodState._bInterpolate == SW_TRUE && _effectiveDivisor > 1; }
+        /** @brief 보간 프레임이 채우지 않고 둔 `_localPose` 를 채웁니다. 이미 채웠으면 아무것도 하지 않습니다. */
+        void fillLocalPose()
+        {
+            if ( _bLocalPosePending == SW_FALSE )
+                return;
+            _poseInterpolation.computeLocalPose( _localPose );
+            _bLocalPosePending = SW_FALSE;
+        }
+        /** @brief 자기 모델 공간이 두 평가 사이를 행렬로 섞은(또는 옮긴) 것이고 `_localPose` 는 아직 채우지 않았으면 true 입니다. */
+        bool isShowingLerpedModelSpace() const { return _pCrowdBucket == nullptr && _bLocalPosePending == SW_TRUE; }
         /** @brief 보간 프레임의 포즈를 만듭니다(직전 표시 포즈에서 마지막 평가 포즈로). 스킨 팔레트 단계에서 부릅니다. */
         void applySkippedFrameInterpolation( bool bEvaluatedThisFrame );
         /**
@@ -480,5 +512,7 @@ namespace sw
         uint8 _bRuntimeSkeleton : 1; ///< 스켈레톤을 코드가 정했다(`setSkeleton`) — 빈 경로로 다시 풀 때 지키지 않는다
         PROPERTY( NoSave )
         uint8 _bModelSpaceStale : 1; ///< `BasePose` 뒤에 로컬 포즈를 쓰기로 꺼냈다 — `PostProcess` 가 모델 공간을 다시 구한다
+        PROPERTY( NoSave )
+        uint8 _bLocalPosePending : 1; ///< 보간 프레임이 모델 공간만 냈다 — `_localPose` 는 `fillLocalPose` 가 채운다
     };
 } // namespace sw

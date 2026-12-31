@@ -461,8 +461,10 @@ namespace sw
         frame._frameIndex                       = frameIndex;
         const GameObjectManager* const pManager = skeletalMesh.findManager();
         frame._absoluteMatrix                   = pManager != nullptr ? pManager->getWorldOrigin().toAbsolute( skeletalMesh.getWorldMatrix() ) : skeletalMesh.getWorldMatrix();
-        encodePose( skeletalMesh.getLocalPose(), frame );
-        track._listSegmentScale = skeletalMesh.getLocalPose().getSegmentScales();
+        Pose shownPose;
+        skeletalMesh.copyLocalPose( shownPose );
+        encodePose( shownPose, frame );
+        track._listSegmentScale = shownPose.getSegmentScales();
         frame._state.reset();
         skeletalMesh.collectDebugState( frame._state );
         _byteCount += AnimationRewindRecorderInternal::computeFrameBytes( frame );

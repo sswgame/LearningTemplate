@@ -212,8 +212,8 @@ namespace sw
          * @class ComponentPartition
          * @brief 의존으로 이어진 유닛 묶음(연결 성분)의 목록입니다. 성분 하나가 유닛 구간 하나이고, 구간 안은 위상 순서(위 유닛이 먼저)입니다.
          * @details 성분 사이에는 의존이 없어 서로 병렬로 돌 수 있고, 성분 안은 `DependencyEdge` 의 뜻대로 직렬로 돌면 된다. 성분은 가장 앞선 등록 순서의 유닛이 앞선 것부터 놓인다.
-         *          고리에 든 유닛과 그 아래 유닛은 등록 순서로 구간의 뒤에 놓인다(순서를 강제하지 않는다 — 고리는 데이터 오류다). 채우는 길은 둘이다: 간선으로 짓기(`Builder`)와
-         *          이미 지은 것에서 유닛 · 성분을 차례로 더하기(`appendMesh` · `closeComponent` · `appendComponents`).
+         *          고리에 든 유닛과 그 아래 유닛은 등록 순서로 구간의 뒤에 놓인다(순서를 강제하지 않는다 — 고리는 데이터 오류다). 채우는 길은 셋이다: 간선으로 짓기(`Builder`),
+         *          이미 지은 것에서 성분을 차례로 더하기(`appendComponents`), 이미 지은 것에서 유닛을 골라 담기(`assignSelected`).
          */
         class ComponentPartition
         {
@@ -258,20 +258,8 @@ namespace sw
                 _listStart.clear();
                 _maxComponentSize = 0;
             }
-            /** @brief 유닛 하나를 지금 모으는 성분의 끝에 더합니다. 성분은 `closeComponent` 가 닫습니다. */
-            void appendMesh( SkeletalMeshComponent* pSkeletalMesh ) { _listSkeletalMesh.push_back( pSkeletalMesh ); }
-            /** @brief 모으던 성분을 닫습니다. 더한 유닛이 없으면 성분을 만들지 않습니다. */
-            void closeComponent()
-            {
-                const uint32 start = _listStart.empty() ? 0u : _listStart.back();
-                const uint32 end   = getSkeletalMeshCount();
-                if ( start == end )
-                    return;
-                if ( _listStart.empty() )
-                    _listStart.push_back( start );
-                _listStart.push_back( end );
-                _maxComponentSize = MathUtil::max( _maxComponentSize, end - start );
-            }
+            /** @brief @p source 에서 @p listSelected 칸이 0 이 아닌 유닛만 순서 그대로 담습니다. 고른 유닛이 없는 성분은 빠집니다. 유닛을 역참조하지 않습니다. */
+            SW_API void assignSelected( const ComponentPartition& source, const vector<uint8>& listSelected );
             /** @brief @p source 의 [@p firstComponent, @p endComponent) 성분을 순서 그대로 끝에 더합니다. */
             void appendComponents( const ComponentPartition& source, uint32 firstComponent, uint32 endComponent )
             {
@@ -279,7 +267,7 @@ namespace sw
                 {
                     for ( uint32 slot = source.getComponentStart( componentIndex ); slot < source.getComponentEnd( componentIndex ); ++slot )
                     {
-                        appendMesh( source._listSkeletalMesh[slot] );
+                        _listSkeletalMesh.push_back( source._listSkeletalMesh[slot] );
                     }
                     closeComponent();
                 }
@@ -297,6 +285,20 @@ namespace sw
             uint32 getComponentEnd( uint32 componentIndex ) const { return _listStart[componentIndex + 1]; }
             /** @brief 성분 순서로 이어 붙인 유닛 전부입니다. */
             const vector<SkeletalMeshComponent*>& getSkeletalMeshes() const { return _listSkeletalMesh; }
+
+        private:
+            /** @brief 끝에 더한 유닛을 성분 하나로 닫습니다. 더한 유닛이 없으면 성분을 만들지 않습니다. */
+            void closeComponent()
+            {
+                const uint32 start = _listStart.empty() ? 0u : _listStart.back();
+                const uint32 end   = getSkeletalMeshCount();
+                if ( start == end )
+                    return;
+                if ( _listStart.empty() )
+                    _listStart.push_back( start );
+                _listStart.push_back( end );
+                _maxComponentSize = MathUtil::max( _maxComponentSize, end - start );
+            }
 
         private:
             vector<SkeletalMeshComponent*> _listSkeletalMesh;      ///< 성분 순서로 이어 붙인 유닛이다
@@ -454,7 +456,7 @@ namespace sw
         void mergeComponents();
         /**
          * @brief 이번 프레임에 일하는 유닛만 성분 순서로 `_componentActive` 에 모읍니다(쉬는 유닛은 빠져 단계를 돌지 않는다).
-         * @details `beginAnimationFrame` 은 유닛끼리 병렬이고, 압축과 준비 훅만 직렬이다(훅이 없는 유닛은 건드리지 않는다). 성분 안은 위 유닛이 먼저이므로, 게임 스레드의 순회(`prepareAnimationTasks` · 군중 ·
+         * @details `beginAnimationFrame` 은 유닛끼리 병렬이고, 압축과 준비 훅만 직렬이다(압축은 배열만 읽고, 준비할 유닛이 없는 프레임은 다시 훑지 않는다). 성분 안은 위 유닛이 먼저이므로, 게임 스레드의 순회(`prepareAnimationTasks` · 군중 ·
          *          동기 그룹 · `finishAnimationFrame` · 되감기 기록)도 이 순서를 따른다 — 아래 유닛이 위 유닛의 결과를 이어 받는다(군중 묶음 가입 등).
          */
         void collectActiveMeshes( float32 deltaSeconds );

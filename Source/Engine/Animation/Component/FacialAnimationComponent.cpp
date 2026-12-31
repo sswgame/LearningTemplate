@@ -548,12 +548,12 @@ namespace sw
 
     void FacialAnimationComponent::refreshBindings( const SkeletalMeshComponent& skeletalMesh )
     {
-        const Mesh*         pMesh     = skeletalMesh.getRawMesh();
-        const Skeleton*     pSkeleton = &skeletalMesh.getSkeleton();
-        const IdentityToken meshID    = pMesh != nullptr ? pMesh->getContentID() : IdentityToken{};
-        if ( meshID == _boundMeshID && pSkeleton->getContentID() == _boundSkeletonID )
+        const Mesh*     pMesh     = skeletalMesh.getRawMesh();
+        const Skeleton* pSkeleton = &skeletalMesh.getSkeleton();
+        const uint64    meshKey   = pMesh != nullptr ? pMesh->getContentID().getKey() : 0u; // 토큰을 복사하면 함께 쓰는 메시의 참조 수를 워커들이 다툰다
+        if ( meshKey == _boundMeshID.getKey() && pSkeleton->getContentID() == _boundSkeletonID )
             return;
-        _boundMeshID     = meshID;
+        _boundMeshID     = pMesh != nullptr ? pMesh->getContentID() : IdentityToken{};
         _boundSkeletonID = pSkeleton->getContentID();
 
         vector<hashed_string> listMorphTargetName;

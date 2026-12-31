@@ -139,6 +139,7 @@ namespace sw
         , _bHasDependents{ SW_FALSE }
         , _bRuntimeSkeleton{ SW_FALSE }
         , _bModelSpaceStale{ SW_FALSE }
+        , _bLocalPosePending{ SW_FALSE }
     {
         resetPoseBuffers();
     }
@@ -226,8 +227,16 @@ namespace sw
         assignSkeleton( std::move( skeleton ) );
     }
 
+    void SkeletalMeshComponent::copyLocalPose( Pose& outPose ) const
+    {
+        outPose = _pCrowdBucket != nullptr ? _pCrowdBucket->getLocalPose() : _localPose; // 사이 프레임의 마디 비율은 평가한 포즈의 것이다
+        if ( isShowingLerpedModelSpace() )
+            _poseInterpolation.computeLocalPose( outPose );
+    }
+
     void SkeletalMeshComponent::applyExternalPose()
     {
+        fillLocalPose();
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
         ++_modelSpaceRevision;
         refreshSkinPalette();
@@ -439,6 +448,7 @@ namespace sw
     void SkeletalMeshComponent::resetPoseBuffers()
     {
         _localPose.setToReference( *_skeleton );
+        _bLocalPosePending = SW_FALSE;
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
         ++_modelSpaceRevision;
         refreshSkinPalette();
@@ -841,7 +851,9 @@ namespace sw
         if ( _pCrowdBucket != nullptr )
         {
             // 묶음의 마지막 포즈에서 이어 간다(섞기 시작이 튀지 않게).
-            _localPose = _pCrowdBucket->getLocalPose();
+            _localPose         = _pCrowdBucket->getLocalPose();
+            _listModelSpace    = _pCrowdBucket->getModelSpaceTransforms();
+            _bLocalPosePending = SW_FALSE;
             _pCrowdBucket->releaseReference();
             _pCrowdBucket = nullptr;
             ++_modelSpaceRevision; // 본의 출처가 바뀌었다(`getModelSpaceRevision`)
@@ -955,7 +967,10 @@ namespace sw
                 return;
             _poseInterpolation.skipFrame();
         }
-        _poseInterpolation.compute( _skeleton->getParentIndices(), _effectiveDivisor, _localPose, _listModelSpace );
+        // 다른 유닛이 이 포즈를 읽거나 화면 밖에서도 본을 갱신하는 유닛(히트 존 · 칼날 소켓이 판정한다)은 본 길이가 그대로인 로컬 섞기다. 나머지는 그리기뿐이라 모델 공간만 섞는다.
+        const bool bLocalPoseNeeded = hasAnimationDependents() || shouldUpdateBonesWhenNotRendered();
+        _poseInterpolation.compute( _skeleton->getParentIndices(), _effectiveDivisor, bLocalPoseNeeded, _localPose, _listModelSpace );
+        _bLocalPosePending = _poseInterpolation.isLocalPoseSkipped() ? SW_TRUE : SW_FALSE;
         ++_modelSpaceRevision;
     }
 
@@ -996,9 +1011,10 @@ namespace sw
             {
                 if ( bPoseNeeded == false )
                     break;
+                fillLocalPose(); // 아래 작업 · 출발점이 지금 보이던 포즈를 읽는다. 출발점을 새로 잡으면 채울 재료가 사라진다
                 // 보간의 출발점 — 지금 보이던 포즈(직전 프레임의 결과)다.
                 if ( isInterpolationOn() )
-                    _poseInterpolation.setStart( _localPose );
+                    _poseInterpolation.setStart( _localPose, _listModelSpace );
                 // 리더는 의존이라 이 유닛보다 먼저 모든 단계를 마쳤다(`AnimationSubsystem::DependencyEdge`) — 부착 · 후처리(체형 비율 · IK)까지 적용된 최종 로컬 포즈를 읽는다.
                 const SkeletalMeshComponent* pLeader = findLeaderPose();
                 // 리더와 스켈레톤이 같으면 모든 본을 리더에서 받으므로 레퍼런스로 먼저 채우지 않는다.
@@ -1073,7 +1089,8 @@ namespace sw
     {
         if ( _pCrowdBucket != nullptr || pose.getBoneCount() != _skeleton->getBoneCount() )
             return false;
-        _localPose = pose;
+        _localPose         = pose;
+        _bLocalPosePending = SW_FALSE;
         _localPose.computeModelSpace( _skeleton->getParentIndices(), _listModelSpace );
         ++_modelSpaceRevision;
         refreshSkinPalette();
