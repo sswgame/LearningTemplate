@@ -188,4 +188,45 @@ SW_TEST_CASE( FoliagePlacementTest, BackgroundPlacementMatchesImmediatePlacement
     SW_EXPECT_TRUE( Util::isSame( listRefreshed, Util::collectWorlds( manager, *pFoliage ) ) );
 }
 
+/**
+ * @brief [FoliagePlacementTest] 넘긴 배치의 셀을 프레임 예산으로 나눠 만들어도 셀은 한 프레임에 함께 걸리고, 결과는 그 자리에서 지은 것과 같다
+ * @details 셀이 여럿인 평면 식생을 씬 프레임(`FoliageTerrainFollowerSubsystem`)이 거둔다. 예산이 1 us 라 프레임마다 셀 하나다. 변이: 만든 셀부터 걸면 인스턴스가 일부만 있는 프레임이 나온다.
+ */
+SW_TEST_CASE( FoliagePlacementTest, BudgetedPlacementAppearsInOneFrame )
+{
+    using Util                   = FoliagePlacementTestUtil;
+    constexpr uint32 kMaxFrames  = 64;
+    const test::ScopedDeterministicRunPolicy inBackground{ false };
+    if ( FrameJob::isBackgroundAvailable() == false )
+        return; // 워커가 없으면 나누지 않는다
+    test::TerrainTestServices services;
+    services._config._sceneTransition._activationBudgetMicroseconds = 1;
+    GameObjectManager manager{ services.makeServices() };
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Grass" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    FoliageComponent* pFoliage = pObject->addComponent<FoliageComponent>();
+    SW_REQUIRE_NOT_NULL( pFoliage );
+    FoliageMesh cube;
+    cube._meshID = "Cube";
+    FoliageLayer layer;
+    layer._rule._density = 0.05f;
+    layer._listMesh      = { cube };
+    pFoliage->setLayers( { layer, layer } );
+    pFoliage->setRegionSize( float2{ 128.0f, 128.0f } ); // 셀(32 m) 열여섯 넘게
+    pFoliage->rebuildFoliage();
+    const vector<float4x4> listExpected = Util::collectWorlds( manager, *pFoliage );
+    SW_REQUIRE_FALSE( listExpected.empty() );
+
+    pFoliage->onPostLoad(); // 셀을 비우고 배치를 워커에 넘긴다
+    Util::waitForBackground();
+    uint32 emptyFrames = 0;
+    for ( uint32 frame = 0; frame < kMaxFrames && Util::collectWorlds( manager, *pFoliage ).empty(); ++frame )
+    {
+        ++emptyFrames;
+        manager.update( GameSeconds{ 1.0f / 60.0f } );
+    }
+    SW_EXPECT_TRUE( Util::isSame( listExpected, Util::collectWorlds( manager, *pFoliage ) ) );
+    SW_EXPECT_TRUE( emptyFrames > 1 ); // 셀 만들기를 여러 프레임에 나눴다
+}
+
 SW_TEST_FILE_END()

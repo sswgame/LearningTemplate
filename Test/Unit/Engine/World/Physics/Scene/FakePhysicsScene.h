@@ -108,6 +108,8 @@ namespace sw
     class FakePhysicsScene3D : public FakePhysicsScene<PhysicsDimension3D>
     {
     public:
+        [[nodiscard]] bool setBodySharedShape( PhysicsBodyHandle, PhysicsShapeHandle, const hashed_string&, float32 ) override { return false; }
+
         void setPulleyLength( PhysicsJointHandle, float32 ) override {}
         void setCharacterUp( PhysicsCharacterHandle, const float3& ) override {}
 

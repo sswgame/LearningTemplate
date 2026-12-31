@@ -28,6 +28,7 @@
 namespace sw
 {
     class CachedMaterialInstance;
+    class FrameTimeBudget;
     class GameObjectManager;
     class Mesh;
     class MeshInstanceBatch;
@@ -243,6 +244,7 @@ namespace sw
             uint32                                _instanceCount{ 0 };
             uint8                                 _bHasImpostor{ SW_FALSE };  ///< `_listBatch` 의 마지막이 임포스터 배치다
             uint8                                 _bShowImpostor{ SW_FALSE }; ///< 지금 임포스터를 그린다(바꾸는 거리에 여유를 두는 상태)
+            uint8                                 _bKeep{ SW_FALSE };         ///< 준비 중인 새 배치에도 같은 내용으로 있다(`prepareCells` 가 적고 `releaseLayerCells` 가 읽는다)
         };
 
         /**
@@ -309,23 +311,30 @@ namespace sw
          * @param pDirtyArea 있으면 앞 계산의 후보 판정을 이어 써 이 사각형 안만 다시 판정합니다.
          */
         void launchPlacement( const TerrainComponent* pTerrain, const AABB2D* pDirtyArea, bool bBackground );
-        /** @brief 넘긴 배치가 다 됐으면 셀에 겁니다. 아직 계산 중이면 false 입니다. 레지스트리를 바꾸므로 틱 밖에서만 부릅니다. */
+        /** @brief 넘긴 배치가 다 됐으면 이번에 모두 셀에 겁니다(예산 없는 `continuePlacement`). 아직 계산 중이면 false 입니다. */
         FUNCTION( TestCallable )
         bool tryFinishPlacement();
+        /**
+         * @brief 넘긴 배치가 다 됐으면 새 셀을 시작한 @p budget 이 닳을 때까지 만들고, 다 만들었으면 한꺼번에 겁니다. 걸 것이 남았으면 false 이고 다음 프레임에 다시 부릅니다. 레지스트리를 바꾸므로 틱 밖에서만 부릅니다.
+         * @details 다 만들기 전에는 지금 셀을 그대로 그린다 — 반쯤 갈린 풀밭이 보이지 않는다. 예산이 닳아도 부를 때마다 셀 하나는 나아간다.
+         */
+        bool continuePlacement( const FrameTimeBudget& budget );
         /** @brief 넘긴 배치를 아직 셀에 걸지 않았으면 true 입니다. */
         [[nodiscard]] bool isPlacementBuilding() const;
-        /** @brief 계산한 배치 @p listLayer(레이어 순서)를 셀에 겁니다. */
+        /** @brief 배치 @p listLayer 의 셀 가운데 내용이 바뀐 것의 배치를 @p budget 까지 만듭니다(레지스트리에는 넣지 않는다). 다 만들었으면 true 입니다. */
+        [[nodiscard]] bool prepareCells( const vector<PlacementLayer>& listLayer, const FrameTimeBudget& budget );
+        /** @brief 레이어 @p layerIndex 의 메시 · 임포스터 머티리얼을 잡아 셀 만들기를 시작합니다(`prepareCells`). */
+        void beginPrepareLayer( uint32 layerIndex );
+        /** @brief 다 준비한 배치 @p listLayer(레이어 순서)를 셀에 겁니다 — 새 셀을 레지스트리에 넣고 없어진 셀은 놓습니다. */
         void applyPlacement( const vector<PlacementLayer>& listLayer );
-        /** @brief 레이어 @p layerIndex 의 셀 가운데 내용이 바뀐 것만 배치를 새로 만들고 없어진 셀은 놓습니다. */
-        void applyLayerPlacement( uint32 layerIndex, const PlacementLayer& placement );
         /**
-         * @brief 셀 하나(@p listIndex 의 인스턴스들, 모두 레이어 메시 `key._meshIndex`)의 배치를 만들어 레지스트리에 더합니다 — 구간이 있으면 구간마다 하나다.
+         * @brief 셀 하나(@p listIndex 의 인스턴스들, 모두 레이어 메시 `key._meshIndex`)의 배치를 만듭니다 — 구간이 있으면 구간마다 하나다. 그리기 깃발 · 벤 자리 · 등록은 걸 때 한다(`applyPlacement`).
          *        바운드는 인스턴스 위치 상자에 메시 반지름 × 최대 크기를 더한 구입니다.
          */
         Cell makeCell( uint32 layerIndex, const CellKey& key, uint64 contentHash, const vector<PlacementInstance>& listInstance, const vector<uint32>& listIndex,
                        const shared_ptr<Mesh>& mesh, float32 meshRadius );
-        /** @brief 레이어 @p layerIndex 의 셀 중 @p listKeep 이 참이 아닌 것을 놓습니다(배치의 소멸자가 레지스트리에서 뺀다). 다른 레이어의 셀은 그대로입니다. */
-        void releaseLayerCells( uint32 layerIndex, const vector<uint8>& listKeep );
+        /** @brief 레이어 @p layerIndex 의 셀 중 새 배치에 없는 것(`Cell::_bKeep`)을 놓습니다(배치의 소멸자가 레지스트리에서 뺀다). 다른 레이어의 셀은 그대로입니다. */
+        void releaseLayerCells( uint32 layerIndex );
         /** @brief 셀 배치를 모두 레지스트리에서 빼고 놓습니다. */
         void releaseCells();
         /**

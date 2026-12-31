@@ -2068,6 +2068,17 @@ SW_TEST_CASE( PhysicsScene3DTest, BodiesSharingCookedShapesKeepTheirOwnGeometry 
     SW_EXPECT_NEAR( 4.0f, measureTop( 10.0f ), 0.06f );
     SW_REQUIRE_TRUE( pScene->setBodyShape( second, makeHull( 0.5f, 0.0f )._listShape, hashed_string{}, 0.0f ) );
     SW_EXPECT_NEAR( 4.5f, measureTop( 10.0f ), 0.06f );
+
+    // 미리 만든 셰이프로 바꾼 바디는 핸들을 지운 뒤에도 그 셰이프이고, 낡은 핸들은 거절되며 바디를 바꾸지 않는다.
+    const PhysicsShapeHandle prepared = pScene->createShape( makeHull( 1.0f, 0.0f )._listShape, hashed_string{} );
+    SW_REQUIRE_TRUE( prepared.isValid() );
+    SW_EXPECT_NEAR( 4.5f, measureTop( 10.0f ), 0.06f ); // 만들기만 해서는 바뀌지 않는다
+    SW_REQUIRE_TRUE( pScene->setBodySharedShape( second, prepared, hashed_string{}, 0.0f ) );
+    pScene->destroyShape( prepared );
+    SW_EXPECT_NEAR( 4.0f, measureTop( 10.0f ), 0.06f );
+    SW_EXPECT_LOG( "PhysicsScene.SetBodySharedShapeStaleHandle" );
+    SW_EXPECT_FALSE( pScene->setBodySharedShape( second, prepared, hashed_string{}, 0.0f ) );
+    SW_EXPECT_NEAR( 4.0f, measureTop( 10.0f ), 0.06f );
 }
 
 SW_TEST_FILE_END()

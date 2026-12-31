@@ -434,6 +434,13 @@ namespace sw
         [[nodiscard]] virtual bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData ) = 0;
 
         /**
+         * @brief `setBodyShape` 와 같되 미리 만든 셰이프 @p shape(`createShape`)로 바꿉니다. 서술자의 `_sharedShape` 처럼 부른 뒤 핸들을 지워도 바디의 셰이프는 삽니다.
+         * @details 셰이프 여럿을 프레임에 나눠 만들어 두고 한 프레임에 모두 갈 때 쓴다(지형 청크). 짓는 값은 `createShape` 가 이미 치렀다. 2D 는 셰이프를 바디에 붙일 때 지어 미리 만들 것이 없다.
+         *          낡은 핸들이거나 동적 바디에 삼각 메시면 오류를 남기고 false 이며, 그 바디는 옛 셰이프 그대로다.
+         */
+        [[nodiscard]] virtual bool setBodySharedShape( PhysicsBodyHandle body, PhysicsShapeHandle shape, const hashed_string& material, float32 mass ) = 0;
+
+        /**
          * @brief 캐릭터의 위 방향(단위 벡터)을 바꿉니다. 캡슐 · 바닥 판정 · 계단 · 경사 한계가 이 축을 따릅니다. 없는 캐릭터는 아무 일도 하지 않습니다.
          * @details 걸음마다 그 캐릭터를 옮기기 전에 부른다(행성 중력). 서로 다른 캐릭터는 함께 불러도 된다.
          */
