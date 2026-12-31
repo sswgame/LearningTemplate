@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  군중 공유 · 정점 애니메이션(VAT) 그림 — 벤치 기사 8 명(-gv_stressTestCrowdShare=1)을 묶음 공유로 그린 장과, 같은 순간을 VAT 로 그린 장(gv_animationForceVertexAnimation=1)을 견준다.
+  ① 두 장은 거의 같아야 한다(상한): VAT 정점 셰이더나 묶음 팔레트가 GPU 에 닿지 않으면 기사가 사라지거나 바인드 포즈가 된다. 묶음 시각은 유닛 시각과 변형 칸 반 폭까지 어긋날 수 있어 상한이 그 몫을 든다.
+  ② 두 길 모두 시간이 흐른 뒤의 장이 앞 장과 달라야 한다(하한): 같으면 그 길의 포즈가 GPU 에 닿지 않는 것이다(바인드 포즈는 시간이 흘러도 그대로다).
+  VAT 는 배속이 다른 유닛을 묶지 않으므로 세계 시계(gv_timeScale)만 세운다. 실행: ctest -R Scenario.game (Shipping 은 벤치 변수가 없어 건너뛴다)
+-->
+<Scenario name="game.motion.crowd_vertex_animation" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_stressTestCharacters" value="8"/>
+	<Launch variable="gv_stressTestCharacterColumns" value="4"/>
+	<Launch variable="gv_stressTestCrowdShare" value="1"/>
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Animation.CrowdSharedMeshes" equals="8" timeoutFrames="120"/>
+	<AdvanceSimulation frames="30"/>
+	<Variable name="gv_timeScale" value="0"/>
+	<DevCommand line="camera.cut"/> <!-- 제자리 변화 뒤 컷 — 다음 사진이 TAA · 노출 기록을 버리고 새로 쌓는다 -->
+	<Screenshot file="crowdvat_shared.ppm"/>
+	<Variable name="gv_animationForceVertexAnimation" value="1"/>
+	<WaitUntil watch="Animation.CrowdVertexAnimationMeshes" equals="8" timeoutFrames="120"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="crowdvat_vertex.ppm"/>
+	<!-- VAT 인 채로 시간을 흘려 한 장 -->
+	<Variable name="gv_timeScale" value="1"/>
+	<AdvanceSimulation frames="20" render="true"/>
+	<Variable name="gv_timeScale" value="0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="crowdvat_vertex_later.ppm"/>
+	<!-- 묶음 공유로 돌아와 시간을 흘려 한 장 -->
+	<Variable name="gv_animationForceVertexAnimation" value="0"/>
+	<Variable name="gv_timeScale" value="1"/>
+	<WaitUntil watch="Animation.CrowdSharedMeshes" equals="8" timeoutFrames="120"/>
+	<AdvanceSimulation frames="20" render="true"/>
+	<Variable name="gv_timeScale" value="0"/>
+	<DevCommand line="camera.cut"/>
+	<Screenshot file="crowdvat_shared_later.ppm"/>
+	<ExpectImagesDiffer first="crowdvat_shared.ppm" second="crowdvat_vertex.ppm" minDiffering="0" maxDiffering="0.03"/>
+	<ExpectImagesDiffer first="crowdvat_vertex.ppm" second="crowdvat_vertex_later.ppm" minDiffering="0.002"/>
+	<ExpectImagesDiffer first="crowdvat_shared.ppm" second="crowdvat_shared_later.ppm" minDiffering="0.002"/>
+	<Pass/>
+</Scenario>
