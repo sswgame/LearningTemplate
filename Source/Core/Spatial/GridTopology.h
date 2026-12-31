@@ -240,7 +240,8 @@ namespace sw
 
     /**
      * @struct GridOpenEntry
-     * @brief 열린 목록 항목입니다. 비용이 작은 것이 위에 오는 최소 힙으로 쓴다(`std::push_heap` · `std::pop_heap` 에 `isWorse` 를 넘긴다).
+     * @brief 열린 목록 항목입니다. 목록은 비용이 작은 것이 맨 앞에 오는 최소 힙이고, `push` · `pop` 으로만 넣고 꺼냅니다.
+     * @details 힙 계산은 원시 포인터로 돈다 — 검사 구성의 `vector` 반복자는 역참조마다 세대를 견주는데, 힙은 넣고 꺼낼 때마다 로그 단계만큼 역참조한다.
      * @tparam TCost 비용 형식(경로 찾기와 흐름장은 float32, 이동 범위는 int32)
      */
     template <typename TCost>
@@ -249,6 +250,24 @@ namespace sw
         TCost _cost;
         int32 _index;
 
+        /** @brief 셀 @p index 를 비용 @p cost 로 열린 목록에 넣습니다. */
+        static void push( vector<GridOpenEntry>& inoutListOpen, TCost cost, int32 index )
+        {
+            inoutListOpen.push_back( GridOpenEntry{ cost, index } );
+            GridOpenEntry* const pFirst = inoutListOpen.data();
+            std::push_heap( pFirst, pFirst + inoutListOpen.size(), &isWorse );
+        }
+        /** @brief 가장 싼 항목을 꺼냅니다. 빈 목록을 넘기면 안 됩니다. */
+        [[nodiscard]] static GridOpenEntry pop( vector<GridOpenEntry>& inoutListOpen )
+        {
+            GridOpenEntry* const pFirst = inoutListOpen.data();
+            std::pop_heap( pFirst, pFirst + inoutListOpen.size(), &isWorse );
+            const GridOpenEntry best = inoutListOpen.back();
+            inoutListOpen.pop_back();
+            return best;
+        }
+
+    private:
         /** @brief @p lhs 가 @p rhs 보다 비싸면 true 입니다(최소 힙 비교자). */
         static bool isWorse( const GridOpenEntry& lhs, const GridOpenEntry& rhs ) { return lhs._cost > rhs._cost; }
     };

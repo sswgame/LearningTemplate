@@ -52,8 +52,9 @@ namespace sw
         vector<float32>   _listDistance;
         vector<int8>      _listDirection;
         vector<OpenEntry> _listOpen;
-        GridTopology      _topology; ///< 구한 격자의 너비, 높이, 셀 번호
-        const NavGrid*    _pGrid;    ///< 구한 격자. 리비전만으로는 다른 격자를 구별하지 못한다
+        vector<uint8>     _listStepMask; ///< 셀마다 갈 수 있는 방향(`NavGrid::buildStepMask`). 구하는 동안만 뜻이 있다
+        GridTopology      _topology;     ///< 구한 격자의 너비, 높이, 셀 번호
+        const NavGrid*    _pGrid;        ///< 구한 격자. 리비전만으로는 다른 격자를 구별하지 못한다
         uint32            _gridRevision;
     };
 
