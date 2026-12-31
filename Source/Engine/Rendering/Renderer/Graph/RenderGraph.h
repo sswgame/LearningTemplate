@@ -576,8 +576,10 @@ namespace sw
          */
         void recordRun( PreparedRun& run, RenderGraphExecutionContext& context, IRHICommandList& list ) const;
         /**
-         * @brief 기록 일감 @p listRecord 를 워커와 나눠 하고 모두 끝날 때까지 기다립니다. 첫 일감은 부른 스레드가 한다. 일감마다 자기 리스트를 열고 닫는다.
-         * @details 이 동안 디바이스는 병렬 기록 구간이다(`IRHIDevice::setParallelRecording`) — 자원 등록 · 해제가 없고, 여기서 연 리스트는 자원 상태를 제 사본에서 움직인다. 제출은 부르는 쪽이
+         * @brief 기록 일감 @p listRecord 를 워커와 나눠 하고 모두 끝날 때까지 기다립니다. 일감마다 자기 리스트를 열고 닫는다.
+         * @details 부른 스레드는 워커가 아직 집지 않은 일감을 이어서 하고, 남이 기록 중인 일감만 기다린다. 기다리는 동안 다른 태스크를 돕지 않는다 — 긴 태스크(물리 · 오디오) 하나를 집으면 그만큼
+         *          제출이 늦는다.
+         *          이 동안 디바이스는 병렬 기록 구간이다(`IRHIDevice::setParallelRecording`) — 자원 등록 · 해제가 없고, 여기서 연 리스트는 자원 상태를 제 사본에서 움직인다. 제출은 부르는 쪽이
          *          일감 차례대로 한다(제출 차례가 GPU 차례라, 기록이 어느 순서로 끝나든 결과가 같다).
          */
         static void recordOnWorkers( TaskSubsystem& taskManager, IRHIDevice& device, const vector<Delegate<void()>>& listRecord );

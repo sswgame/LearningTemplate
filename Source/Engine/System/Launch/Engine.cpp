@@ -579,6 +579,7 @@ namespace sw
     // NOLINTBEGIN(readability-make-member-function-const): 단계 함수는 빌린 서비스 · 장치의 상태를 바꾸고, 단계 표(`FrameStep::Function`)는 const 가 아닌 멤버 포인터를 받는다
     void Engine::Frame::notifyFrameBegin()
     {
+        SW_PROFILE_SCOPE( "GT.Observers.frameBegin" );
         // 관찰자의 프레임 앞 단계(시나리오의 시작 조건 · 가상 입력 붙이기 · 행동 층 단계)는 이 프레임의 입력 재생 전이다.
         if ( _engine._listFrameListener.isBound() )
             _engine._listFrameListener.notifyFrameBegin( _engine.makeFrameContext() );
@@ -586,12 +587,14 @@ namespace sw
 
     void Engine::Frame::beginInput()
     {
+        SW_PROFILE_SCOPE( "GT.Input.beginFrame" );
         if ( _borrowed._pInputSubsystem != nullptr )
             _borrowed._pInputSubsystem->beginFrame( _timing._unscaledDeltaTime ); // 장치는 게임 시간과 무관하다 — 배율을 곱하면 정지 동안 진동이 꺼지지 않고 가상 커서가 서며, 슬로 모션에서 길게 누르기 · 누른 순간이 늘어난다
     }
 
     void Engine::Frame::processUIInput()
     {
+        SW_PROFILE_SCOPE( "GT.UI.input" );
         if ( _borrowed._pEngineUI != nullptr )
             _borrowed._pEngineUI->processFrameInput( engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime() ); // 정지 메뉴의 탐색 반복은 실제 시간
     }
@@ -805,6 +808,7 @@ namespace sw
 
     void Engine::Frame::endProfiler()
     {
+        SW_PROFILE_SCOPE( "GT.Profiler.endFrame" ); // 계측 자신의 비용. 창을 접는 동안 재므로 다음 프레임의 값으로 든다
         FrameProfilerSubsystem& profiler = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
         // 결정적 실행은 계측 창을 렌더 프레임 경계에서 닫는다 — 이 프레임의 패킷을 렌더 스레드가 다 그린 뒤에 접는다. 그러지 않으면 창이 렌더 프레임 가운데를 잘라
         // 한 렌더 프레임의 두 값이 다른 창에 들고(`RT.Bindless.stormRegistered` 500 인 창의 `liveTextures` 0), 렌더 프레임이 없거나 둘인 창이 생긴다.
@@ -829,6 +833,7 @@ namespace sw
 
     void Engine::Frame::updateMemoryBudget()
     {
+        SW_PROFILE_SCOPE( "GT.MemoryBudget.endFrame" );
         if ( _borrowed._pMemoryBudget != nullptr )
             _borrowed._pMemoryBudget->onFrameEnd();
     }
@@ -839,6 +844,7 @@ namespace sw
         // 모든 관찰자를 부른다(멈추지 않는다). 여럿이 코드를 내면 처음 것의 코드다(`QuitRequestSubsystem::request` 는 처음 요청만 받는다).
         if ( _engine._listFrameListener.isBound() == false )
             return;
+        SW_PROFILE_SCOPE( "GT.Observers.frameEnd" );
         const EngineFrameExit observerExitCode = _engine._listFrameListener.notifyFrameEnd( _engine.makeFrameContext() );
         if ( observerExitCode.has_value() )
             _borrowed._pQuitRequest->request( *observerExitCode );
@@ -852,6 +858,7 @@ namespace sw
 
     void Engine::Frame::endDebugDraw()
     {
+        SW_PROFILE_SCOPE( "GT.DebugDraw.endFrame" );
         // 이번 프레임에 넣은 디버그 도형을 보이는 목록으로 확정하고, 씬이 흘린 시간만큼 지속 시간을 줄인다(일시정지면 그대로 남는다).
         // 큐 · 기록은 개발 도구가 건다 — 배포 구성은 칸이 비어 아무것도 하지 않는다.
         if ( IDebugDrawQueue* const pDebugDraw = engine::EngineScopeUtil::findSubsystem<IDebugDrawQueue>() )

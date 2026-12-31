@@ -3,7 +3,9 @@
 #include "Engine/Rendering/Renderer/Graph/RenderGraph.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Base/EnumUtil.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Log/LogOnce.h"
@@ -11,6 +13,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
@@ -247,6 +250,25 @@ namespace sw
                 }
                 return pEntry;
             }
+
+            /** @brief `recordOnWorkers` 의 병렬 본문입니다. 일감은 읽기만 하고 일감마다 제 리스트에 쓴다. */
+            struct RecordTaskRun
+            {
+                const vector<TaskDelegate>& _listRecord;
+                thread::id                  _callerThreadID;
+                MonotonicNanoseconds        _callerEnd; ///< 부른 스레드가 제 일감을 끝낸 때 — 부른 스레드만 쓰고 읽는다
+
+                void runRange( uint32 start, uint32 end )
+                {
+                    for ( uint32 recordIndex = start; recordIndex < end; ++recordIndex )
+                    {
+                        SW_PROFILE_SCOPE( "RT.Graph.recordTask" ); // 여러 스레드의 합. 안쪽 `RT.Pass.execute` 와의 차이가 리스트 열기 · 닫기와 배리어다
+                        _listRecord[recordIndex]();
+                    }
+                    if ( ThreadUtil::getCurrentThreadID() == _callerThreadID )
+                        _callerEnd = MonotonicClock::now();
+                }
+            };
         };
     } // namespace
 
@@ -1539,6 +1561,7 @@ namespace sw
         const size_t                          chunkCount = scratch._listChunkFirstEntry.size();
         if ( chunkCount == 0 )
             return;
+        SW_PROFILE_SCOPE( "RT.Graph.submitParallel" ); // 안쪽 `RT.Graph.asyncJoin` 과의 차이가 리스트 제출 · 상태 잇기다
         for ( size_t chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
             ParallelScratch::RecordChunk& chunk = listChunk[chunkIndex];
@@ -1564,33 +1587,17 @@ namespace sw
     {
         if ( listRecord.empty() )
             return;
+        SW_PROFILE_SCOPE( "RT.Graph.recordOnWorkers" ); // 기록 · 합류의 벽시계
         // 이 구간 동안 bindless 레지스트리는 불변이고(기록 중 등록과 해제가 일어나면 읽는 쪽이 dangling 을 잡는다), 여기서 연 리스트는 자원 상태를 제 사본에서 움직인다.
         device.setParallelRecording( true );
 
-        // `parallelFor` 로 바꾸지 않는다 — 그 티켓은 Normal 큐로 가는데 렌더 스레드가 곧바로 기다리는 기록은 High 레인이어야 한다(아래). 태스크 그룹은 이미 TaskSubsystem 의 것이다.
-        TaskGroupHandle taskGroup = taskManager.createTaskGroup( "RenderGraphRecord" );
-        BLOCK( "Submit record tasks" )
-        {
-            TaskSubsystem::SubmitBatch batch{ taskManager }; // 일감을 모두 넣은 뒤 한 번만 깨운다. 일감마다 깨우면 그 시그널이 기록 시간의 대부분이었다.
-            for ( size_t recordIndex = 1; recordIndex < listRecord.size(); ++recordIndex )
-            {
-                TaskHandle handle = taskManager.emplaceTask( "RenderGraphRecord", listRecord[recordIndex] );
-                if ( handle.isValid() )
-                {
-                    // 렌더 스레드는 이 태스크 그룹을 곧바로 기다린다. 게임 스레드의 대량 잡(트랜스폼 플러시, 씬 수집)
-                    // 뒤에 줄을 서면 그 줄이 그대로 프레임 지연이다. High 레인은 모든 워커가 자기 덱보다 먼저 본다.
-                    handle.setPriority( Priority::High );
-                    taskGroup.addTask( handle );
-                    batch.submit( handle );
-                }
-                else
-                {
-                    listRecord[recordIndex](); // 작업을 넣지 못했다(풀이 바닥났거나 종료 중이다). 그냥 넘어가면 그 일감의 패스가 빠진 채 제출된다.
-                }
-            }
-        }
-        listRecord[0]();                                       // 렌더 스레드도 일감 하나를 맡는다
-        taskManager.joinTaskGroup( taskGroup, "RenderGraph" ); // 프레임 안 합류는 Low 태스크를 돕지 않는다
+        // High 줄이다 — 렌더 스레드가 곧바로 기다리는데 Normal 이면 게임 스레드의 대량 잡(트랜스폼 플러시, 씬 수집) 뒤에 서고, 그 줄이 그대로 프레임 지연이 된다.
+        // 태스크 그룹(`joinTaskGroup`)으로 되돌리지 않는다 — 합류하며 High · Normal 줄의 남의 일(Jolt 잡, 0.4 ms 짜리 오디오 렌더)을 집어 끝까지 돌고 제출이 그만큼 늦었다.
+        RenderGraphInternal::RecordTaskRun run{ listRecord, ThreadUtil::getCurrentThreadID(), MonotonicClock::now() };
+        TaskSubsystem::parallelFor( &taskManager, static_cast<uint32>( listRecord.size() ), ParallelSchedule::serialBelow( 2 ).withPriority( Priority::High ),
+                                    SW_DELEGATE_METHOD( ParallelBlockDelegate, &RenderGraphInternal::RecordTaskRun::runRange, &run ) );
+        // 이 스레드가 제 몫을 끝내고 남의 일감을 기다린 시간(us). 구간의 벽시계 = 제 몫 + 이 값이다.
+        SW_PROFILE_COUNT( "RT.Graph.recordJoinMicros", static_cast<uint64>( ( MonotonicClock::now() - run._callerEnd ).toNanoseconds() ) / static_cast<uint64>( constant::time::kNanosecondsPerMicrosecond ) );
         device.setParallelRecording( false );
     }
 

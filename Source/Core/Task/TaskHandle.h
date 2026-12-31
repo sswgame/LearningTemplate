@@ -64,6 +64,8 @@ namespace sw
 
         /** @brief 태스크의 우선순위를 정합니다. 태스크 큐는 High · Normal · Low 세 줄이라 Highest 는 High 로, Lowest 는 Low 로 접어 둔다. */
         TaskHandle& setPriority( Priority priority );
+        /** @brief 다섯 단계를 태스크 큐의 세 줄(High · Normal · Low)로 접습니다. 우선순위를 받는 경계(`setPriority` · `ParallelSchedule::withPriority`)가 부르고 안쪽은 접은 값만 본다. */
+        static Priority toQueuePriority( Priority priority );
 
         /**
          * @brief 이 태스크가 targetTask 보다 반드시 먼저 끝나도록 DAG 선후 의존성을 겁니다.

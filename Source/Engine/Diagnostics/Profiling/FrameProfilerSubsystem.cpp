@@ -363,7 +363,7 @@ namespace sw
         padRight( nameColumn, "scope", kScopeNameColumnWidth );
 
         SW_LOG_INFO_ID( "FrameProfilerSubsystem.Frames", "[Profile] ===== %# — %# frames =====", pTitle != nullptr ? pTitle : "", frames );
-        SW_LOG_INFO_ID( "FrameProfilerSubsystem.AvgUsP50Us", "[Profile] %#  avg_us   p50_us   p99_us   min_us   max_us   per_frame", nameColumn.c_str() );
+        SW_LOG_INFO_ID( "FrameProfilerSubsystem.AvgUsP50Us", "[Profile] %#  avg_us   p50_us   p99_us   min_us   max_us   per_frame   frames", nameColumn.c_str() );
 
         vector<FrameProfileScopeSummary> listSummary;
         collectScopeSummaries( listSummary );
@@ -371,8 +371,8 @@ namespace sw
         {
             // 시간이 0 인 구간은 순수 카운터(SW_PROFILE_COUNT)다. 시간 열은 의미가 없다.
             padRight( nameColumn, summary._name.c_str(), kScopeNameColumnWidth );
-            SW_LOG_INFO_ID( "FrameProfilerSubsystem.ScopeRow", "[Profile] %#  %#   %#   %#   %#   %#   %#.%#", nameColumn.c_str(), summary._avgMicro, summary._p50Micro,
-                            summary._p99Micro, summary._minMicro, summary._maxMicro, summary._callsPerFrameX10 / kProfileTenthScale, summary._callsPerFrameX10 % kProfileTenthScale );
+            SW_LOG_INFO_ID( "FrameProfilerSubsystem.ScopeRow", "[Profile] %#  %#   %#   %#   %#   %#   %#.%#   %#", nameColumn.c_str(), summary._avgMicro, summary._p50Micro,
+                            summary._p99Micro, summary._minMicro, summary._maxMicro, summary._callsPerFrameX10 / kProfileTenthScale, summary._callsPerFrameX10 % kProfileTenthScale, summary._sampledFrames );
         }
 #endif
     }
@@ -393,6 +393,7 @@ namespace sw
                 continue;
             FrameProfileScopeSummary summary;
             summary._name             = pScopeName;
+            summary._sampledFrames    = static_cast<int64>( scope._sampledFrames );
             summary._avgMicro         = toMicro( scope._totalNanos / scope._sampledFrames );
             summary._p50Micro         = toMicro( getPercentileNanos( index, SampleStats::kPercentMedian ) );
             summary._p99Micro         = toMicro( getPercentileNanos( index, SampleStats::kPercentTail ) );

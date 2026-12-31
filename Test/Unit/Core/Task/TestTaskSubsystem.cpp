@@ -1149,6 +1149,57 @@ SW_TEST_CASE( TaskManagerTest, RunParallelJoinOnMainDoesNotHelpQueuedTasks )
 }
 
 /**
+ * @brief `ParallelSchedule::withPriority( High )` 의 티켓은 먼저 넣은 Normal 태스크보다 앞에 선다
+ * @details 하나뿐인 워커를 붙든 채 Normal 태스크를 넣고, 메인의 첫 청크가 워커를 놓은 뒤 다른 청크가 돌 때까지 기다린다 — 그 청크는 워커만 돌릴 수 있다.
+ *          변이: 정한 우선순위를 버리면 티켓이 Normal 줄 끝에 서서 워커가 태스크를 먼저 돈다.
+ */
+SW_TEST_CASE( TaskManagerTest, ParallelForWithHighPriorityRunsBeforeQueuedNormalTasks )
+{
+    sw::TaskSubsystem manager;
+    SW_REQUIRE_TRUE( manager.initialize( 1 ) );
+
+    sw::atomic<bool> bHolding{ false };
+    sw::atomic<bool> bRelease{ false };
+    sw::atomic<bool> bQueuedRan{ false };
+    sw::atomic<bool> bWorkerChunkRan{ false };
+    sw::atomic<bool> bQueuedRanFirst{ false };
+
+    sw::TaskHandle holder = manager.emplaceTask( "HoldWorker", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&bHolding, &bRelease]()
+    {
+        bHolding.store( true );
+        while ( bRelease.load() == false )
+        {
+            sw::ThreadUtil::yield();
+        }
+    } ) );
+    holder.submit();
+    SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&bHolding]()
+    { return bHolding.load(); } ) );
+    sw::TaskHandle queued = manager.emplaceTask( "QueuedNormal", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&bQueuedRan]()
+    { bQueuedRan.store( true ); } ) );
+    queued.submit();
+
+    const sw::ParallelSchedule schedule = sw::ParallelSchedule::serialBelow( 2 ).withPriority( sw::Priority::High );
+    sw::TaskSubsystem::parallelFor( &manager, 2, schedule, SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&]( uint32, uint32 )
+    {
+        if ( manager.isMainThread() == false )
+        {
+            bQueuedRanFirst.store( bQueuedRan.load() );
+            bWorkerChunkRan.store( true );
+            return;
+        }
+        bRelease.store( true );
+        (void)sw::test::TestRunner::waitUntil( [&bWorkerChunkRan]()
+        { return bWorkerChunkRan.load(); } );
+    } ) );
+    SW_EXPECT_TRUE( bWorkerChunkRan.load() );
+    SW_EXPECT_FALSE( bQueuedRanFirst.load() );
+
+    manager.waitAll( "TaskManagerTest" );
+    manager.shutdown();
+}
+
+/**
  * @brief 워커가 모두 바쁠 때 joinTaskGroup 는 Low 일을 집지 않는다
  * @details 하나뿐인 워커는 태스크 그룹 태스크에 묶여 있어 Low 일을 돌릴 수 있는 스레드는 합류 중인 메인뿐이다. 태스크는 메인이 합류에 든 뒤에도 잠깐 머문다.
  *          변이: joinTaskGroup 가 Low 를 도우면 메인이 첫 걸음에 Low 를 돌린다. 태스크 그룹 합류로 잠든 메인은 새 일에 깨지 않으므로 일은 합류 전에 넣는다.

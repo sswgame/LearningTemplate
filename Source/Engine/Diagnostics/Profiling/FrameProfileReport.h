@@ -24,6 +24,8 @@ namespace sw
         PROPERTY()
         string _name;
         PROPERTY()
+        int64 _sampledFrames{ 0 }; ///< 이 구간이 한 번이라도 돈 프레임 수. 아래 값은 모두 그 프레임만의 값이라, 창의 프레임 수(`FrameProfileReport::_frames`)보다 훨씬 적으면 매 프레임 비용이 아니라 드문 끊김이다
+        PROPERTY()
         int64 _avgMicro{ 0 };
         PROPERTY()
         int64 _p50Micro{ 0 };

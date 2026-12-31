@@ -17,6 +17,7 @@
 #include "Engine/Rendering/Renderer/Graph/RenderGraphImportedResourceTable.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/HeldWorkers.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Rendering/Renderer/Graph/RenderGraphTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -1580,7 +1581,7 @@ SW_TEST_CASE( RenderGraphTest, FirstWriteFollowsThePlan )
 
 /**
  * @brief [RenderGraphTest] 같은 그래프를 뷰마다 굳혀(`prepareRun`) 워커가 동시에 기록하고 뷰 차례로 낸 결과가, 뷰를 하나씩 `execute` 로 이어 기록해 낸 것과 명령 하나까지 같다
- * @details 뷰마다 계획(블룸이 빠진 뷰)과 들인 자원이 다르고, 콜백은 제 뷰를 문맥의 `_pUserData` 로만 안다. 부른 스레드가 맡는 첫 뷰는 마지막 뷰의 기록을 기다려, 기록이 끝나는
+ * @details 뷰마다 계획(블룸이 빠진 뷰)과 들인 자원이 다르고, 콜백은 제 뷰를 문맥의 `_pUserData` 로만 안다. 첫 뷰는 마지막 뷰의 기록을 기다려, 기록이 끝나는
  *          차례가 제출 차례와 늘 어긋난다. 변이: 끝난 차례대로 내면 뷰 차례가, 굳히지 않고 그래프의 고른 계획 · 들인 자원 · 배리어 묶음을 함께 쓰면 패스 · 전이가, `_pUserData` 를 싣지 않으면 자원 이름이 다르다.
  */
 SW_TEST_CASE( RenderGraphTest, ViewsRecordedOnWorkersSubmitTheSameCommandsAsInOrder )
@@ -1667,7 +1668,7 @@ SW_TEST_CASE( RenderGraphTest, ViewsRecordedOnWorkersSubmitTheSameCommandsAsInOr
         run._pList = parallelDevice.createCommandList();
         listRecord.push_back( SW_DELEGATE_METHOD( Delegate<void()>, &RecordedViewRun::record, &run ) );
     }
-    arrView[0]._pWaitFor = &arrView[kViewCount - 1u]; // 첫 일감은 부른 스레드의 것이라 워커가 하나여도 나머지가 끝난다
+    arrView[0]._pWaitFor = &arrView[kViewCount - 1u]; // 첫 일감을 쥔 스레드 하나만 기다리고 나머지는 남은 스레드가 끝낸다
     RenderGraph::recordOnWorkers( taskManager, parallelDevice, listRecord );
     SW_EXPECT_FALSE( parallelDevice.isParallelRecording() );
     for ( RecordedViewRun& run : arrRun )
@@ -1694,6 +1695,36 @@ SW_TEST_CASE( RenderGraphTest, ViewsRecordedOnWorkersSubmitTheSameCommandsAsInOr
         bloomPassCount += bBloomView ? 1u : 0u;
     }
     SW_EXPECT_EQUAL( size_t{ 2 }, bloomPassCount );
+}
+
+/**
+ * @brief [RenderGraphTest] 워커가 모두 바쁘면 부른 스레드가 일감을 혼자 다 기록하고 돌아온다 — 줄에 선 남의 태스크를 집지 않는다
+ * @details 실제 장면에서는 물리의 Jolt 잡(High)과 오디오 렌더(Normal)가 그 줄에 선다. 렌더 스레드가 그것을 집으면 끝날 때까지 제출이 늦는다.
+ *          변이: 태스크 그룹 합류(`joinTaskGroup`)로 되돌리면 먼저 선 High 태스크를 부른 스레드가 돈다.
+ */
+SW_TEST_CASE( RenderGraphTest, RecordingWithBusyWorkersDoesNotRunQueuedTasks )
+{
+    constexpr uint32         kRecordCount = 4;
+    atomic<uint32>           recordedCount{ 0 };
+    atomic<bool>             bForeignRan{ false };
+    vector<Delegate<void()>> listRecord;
+    for ( uint32 recordIndex = 0; recordIndex < kRecordCount; ++recordIndex )
+    {
+        listRecord.push_back( SW_DELEGATE_LAMBDA( Delegate<void()>, [&recordedCount]()
+        { recordedCount.fetch_add( 1 ); } ) );
+    }
+
+    const test::HeldWorkers heldWorkers;
+    TaskHandle              foreign = heldWorkers._taskSubsystem.emplaceTask( "ForeignHigh", SW_DELEGATE_LAMBDA( TaskDelegate, [&bForeignRan]()
+    { bForeignRan.store( true ); } ) );
+    foreign.setPriority( Priority::High );
+    foreign.submit();
+
+    test::FakeRHIDevice device;
+    RenderGraph::recordOnWorkers( heldWorkers._taskSubsystem, device, listRecord );
+    SW_EXPECT_EQUAL( kRecordCount, recordedCount.load() );
+    SW_EXPECT_FALSE( bForeignRan.load() );
+    SW_EXPECT_FALSE( device.isParallelRecording() );
 }
 
 /**

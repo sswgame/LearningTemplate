@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
@@ -50,14 +51,20 @@ namespace sw
             ByCost,     ///< 앞 항목을 직접 돌며 잰 비용으로 정한다
         };
 
-        Split          _split{ Split::BelowCount };
-        uint32         _serialThreshold{ 0 }; ///< `BelowCount` 의 경계
-        ClockReference _clock;                ///< `ByCost` 가 비용을 재는 시계
+        Split              _split{ Split::BelowCount };
+        uint32             _serialThreshold{ 0 }; ///< `BelowCount` 의 경계
+        ClockReference     _clock;                ///< `ByCost` 가 비용을 재는 시계
+        optional<Priority> _priority{};           ///< 티켓이 설 줄(`withPriority`). 없으면 지금 실행 중인 태스크의 줄이다
 
         /** @brief 일의 수가 @p serialThreshold 보다 적으면 나누지 않습니다. */
-        static constexpr ParallelSchedule serialBelow( uint32 serialThreshold ) { return ParallelSchedule{ Split::BelowCount, serialThreshold, ClockReference::realTime() }; }
+        static ParallelSchedule serialBelow( uint32 serialThreshold ) { return ParallelSchedule{ Split::BelowCount, serialThreshold, ClockReference::realTime(), nullopt }; }
         /** @brief 잰 비용으로 나눌지 정합니다. 제품은 인자 없이(실제 단조 시계), 테스트는 제 시계를 넣습니다. */
-        static constexpr ParallelSchedule byCost( ClockReference clock = ClockReference::realTime() ) { return ParallelSchedule{ Split::ByCost, 0, clock }; }
+        static ParallelSchedule byCost( ClockReference clock = ClockReference::realTime() ) { return ParallelSchedule{ Split::ByCost, 0, clock, nullopt }; }
+        /**
+         * @brief 같은 방식에 티켓이 설 줄만 @p priority 로 바꾼 값입니다(언리얼 `EParallelForFlags::HighPriority` 자리).
+         * @details 태스크 밖의 스레드(렌더 스레드)는 물려받을 우선순위가 없어 Normal 이다. 그 스레드가 곧바로 기다리는 일은 High 로 내야 게임 스레드의 대량 잡 뒤에 서지 않는다.
+         */
+        ParallelSchedule withPriority( Priority priority ) const { return ParallelSchedule{ _split, _serialThreshold, _clock, TaskHandle::toQueuePriority( priority ) }; }
     };
 
     /**
@@ -169,7 +176,7 @@ namespace sw
          *          - `parallelFor( pTasks, span<T>( list ), schedule, body )`: 본문은 `( uint32 index, T& slot )` 이고 제 칸 하나만 받는다.
          *          @p pTasks 가 nullptr(서비스가 없는 테스트 · 도구 · 작은 서버)이면 현재 스레드가 한 번에 돈다. 워커가 없거나 `serialBelow` 경계보다 일이 적어도 그렇다.
          *          나누면 풀에서 꺼낸 그룹 하나와 티켓 몇 장만 큐에 넣는다(노드도 태스크 그룹도 쓰지 않는다). 호출 스레드는 워커가 깨어나기를 기다리지 않고 바로 첫 청크를
-         *          가져가고, 합류는 남이 돌고 있는 청크만 기다린다(아무도 집지 않은 티켓은 기다리지 않는다). 티켓은 지금 실행 중인 태스크의 우선순위 줄에 선다(태스크 밖이면 Normal).
+         *          가져가고, 합류는 남이 돌고 있는 청크만 기다린다(아무도 집지 않은 티켓은 기다리지 않는다). 티켓은 지금 실행 중인 태스크의 우선순위 줄에 선다(태스크 밖이면 Normal, 직접 정하려면 `ParallelSchedule::withPriority`).
          *          `byCost` 는 경과가 `kCostProbe` 를 넘으면 남은 일의 예상 직렬 시간을 `kSerialBudget`(디스패치 손익분기)와 견줘, 짧으면 이어서 직렬로 돌고
          *          아니면 남은 구간만 나눈다. 앞에서 직접 돈 일은 버리지 않는 실제 일이고, 저장하는 추정이 없어 낡을 일도 없다. 본문은 임의 구간 순서로 불려도 되어야 한다.
          *          엔진 코드는 엔진의 풀을 넣어 주는 `EngineThreadAccess::parallelFor` 를 쓰십시오.
@@ -567,7 +574,7 @@ namespace sw
          * @brief 태스크 본문을 실행할 수 있는 스레드의 최대 수입니다. 워커 수 + 기다리는 동안 다른 일을 돕는 스레드 분(`kMaxHelperThreadCount`).
          * @details 스레드마다 하나씩 쓰는 스크래치(플러시 DFS 스택 · 더티 루트 · 트랜스폼 쓰기 큐) 배열의 크기입니다. **워커가 아닌
          *          스레드도 태스크를 실행합니다.** `waitTaskGroup` · `waitAll` 이 기다리는 동안 `helpOrSpin` 으로 준비된
-         *          잡을 아무거나 돕는데, 메인 스레드뿐 아니라 렌더 스레드(패스 기록 대기) · 로더 스레드(스트리밍 대기)도 그 경로를
+         *          잡을 아무거나 돕는데, 메인 스레드뿐 아니라 렌더 스레드(메시 갱신 대기) · 로더 스레드(스트리밍 대기)도 그 경로를
          *          지납니다. 그래서 그 스레드들도 각자 슬롯을 받습니다. 한 슬롯을 나눠 쓰면 메인과 렌더가 같은 프레임에 같은 슬롯 벡터에
          *          push 해 벡터가 깨집니다(틱 중 트랜스폼 쓰기 큐에서 세그폴트).
          */
