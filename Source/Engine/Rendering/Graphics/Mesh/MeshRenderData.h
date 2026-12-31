@@ -78,6 +78,12 @@ namespace sw
         RHIBufferHandle getIndexBuffer() const { return _index._buffer; }
         /** @brief 올린 인덱스 버퍼 한 칸의 바이트입니다(그릴 정점이 65536 개 이하면 2, 아니면 4 — `MeshAssetFormat::getIndexBytes`). 거는 쪽은 이 값으로 건다. */
         uint32 getIndexStride() const { return _indexStride; }
+        /**
+         * @brief 인덱스 버퍼 안에서 깊이 전용 인덱스 흐름이 시작하는 바이트입니다. uint16 으로 올린 메시만 갖는다(uint32 메시는 0 — 정점 풀에 들지 않아 읽는 곳이 없다).
+         * @details 위치 결과가 같은 정점을 첫 정점 하나로 바꾸고 삼각형을 정점 캐시 순서로 다시 놓은 것이다. 길이와 구간 · LOD 의 범위는 그릴 인덱스 흐름과 같아 간접 인자를 그대로 쓴다.
+         *          노멀 · UV 이음매에서 갈린 정점을 깊이 · 그림자 패스가 여러 번 변환하지 않게 한다(언리얼 `r.UseDepthOnlyIndexBuffer` 자리).
+         */
+        uint32 getDepthIndexOffset() const { return _depthIndexOffset; }
         /** @brief @p mesh 의 그릴 인덱스 흐름을 uint16 으로 옮겨 @p pDestination(`Mesh::getDrawIndexCount` 칸)에 씁니다. 그릴 정점이 65536 개 이하인 메시만 받습니다. */
         static void writeShortIndices( const Mesh& mesh, uint16* pDestination );
         /**
@@ -139,6 +145,7 @@ namespace sw
         DeviceBuffer _skinRest;
         DeviceBuffer _skinWeight;
         uint32       _indexStride{ sizeof( uint32 ) }; ///< 올릴 때 정한 인덱스 폭(바이트)
+        uint32       _depthIndexOffset{ 0 };           ///< `_index` 안 깊이 전용 인덱스 흐름의 시작(바이트)
         /// @brief `_vertex` 에 올라간 동적 벌입니다(`updateDynamicRHI`). 버퍼를 놓으면 비웁니다.
         shared_ptr<const MeshDynamicVertices> _pUploadedDynamic;
         MeshletSet                            _meshlets; ///< 버퍼와 함께 만들고 함께 비운다(CPU 정점을 놓기 전에 만든다)

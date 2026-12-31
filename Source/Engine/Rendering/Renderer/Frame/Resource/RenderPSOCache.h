@@ -107,6 +107,8 @@ namespace sw
         [[nodiscard]] bool tryGetDesc( RHIPipelineStateHandle pso, RHIPipelineStateDesc& outDesc ) const;
         /** @brief PSO 의 깊이 형식만 돌려줍니다(모르는 PSO · 깊이 없는 PSO 는 `Unknown`). 프레임마다 묻는 자리가 서술 전체(글 여럿)를 복사하지 않게 한다. */
         RHIFormat findDepthStencilFormat( RHIPipelineStateHandle pso ) const;
+        /** @brief 두 PSO 의 정점 셰이더 파일이 같으면 true 입니다(모르는 PSO 는 false). */
+        [[nodiscard]] bool hasSameVertexShader( RHIPipelineStateHandle first, RHIPipelineStateHandle second ) const;
 
         // ------------------------------------------------------------------------------
         // 2) 엔진 패스 PSO 와 출력 포맷별 PSO. Present 와 Canvas 처럼 주 출력에 그리는 패스는 대상 포맷마다 PSO 가 다르다
@@ -289,5 +291,7 @@ namespace sw
         AsyncLoadState             _state{ AsyncLoadState::Idle };
         /// @brief `Pending` 인데 기본 변형(`GPUShaderPermutation::_basePermutation`)으로 대신 그리면 1 입니다. 캡처는 이 묶음도 기다린다(`FrameDrawCounters::getPendingPSOBatchCount`) — 대신 그린 그림이 사진에 들지 않게.
         uint8 _bBaseFallback{ SW_FALSE };
+        /// @brief 패스 셰이더로 깊이만 그려 정점에서 위치만 쓰면 1 입니다 — 깊이 전용 인덱스(`GPUMeshBatchBinding::_depthIndexBuffer`)로 그린다. 머티리얼 셰이더 깊이(컷오프 · 정점 변형 · 변위)는 UV · 노멀을 읽어 0 이다.
+        uint8 _bPositionOnly{ SW_FALSE };
     };
 } // namespace sw
