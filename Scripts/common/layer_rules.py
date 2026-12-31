@@ -186,6 +186,9 @@ def find_runtime_dev_roots(grid: LayerGrid, dev_folders: Mapping) -> list[str]:
 # - `[folderGuard]`: 폴더의 .cpp 가 적힌 헤더를 보지 못한다(같은 층 안에서 물리가 OS 시계를 읽는 것을 막는다).
 # - 에디터 Model(모델 층 · `Model` 폴더의 .cpp): View 헤더(`Model` 밖, `[modelViewExempt]` · `[modelLayer]` 아닌 층)를 보지 못한다. 확장 모듈의 Model 은 자기 모듈의 `Model` 밖 헤더도. 바깥 ImGui 계열 헤더(`IMGUI_HEADER_NODE`)도 보지 못한다.
 # - 에디터 View(뷰 층의 `Model` 밖 .cpp): `[panelViewGuard]` 에 맞는 모델 · 씬 헤더를 보지 못한다. `[panelViewExempt]` · `[extensionViewExempt]` 와 테스트는 빠진다.
+# - 헤더의 내부 가드: `#if !defined( SW_..._INTERNAL ) && …` 바로 아래가 `#error` 인 헤더는 그 매크로가 있는 번역 단위만 읽는다. 매크로는 그 파일의 `#define` 이거나
+#   위 폴더 `CMakeLists.txt` 의 컴파일 정의다(단위 테스트는 짝 모듈 타깃이 지어 `Source/` 짝 폴더의 정의를 받는다). 목록은 따로 두지 않는다(`extract_internal_access`).
+#   shortcut: 정의는 폴더 단위로 읽는다 — 한 CMakeLists 의 타깃들이 서로 다른 내부 매크로를 받게 되면 타깃의 소스 목록까지 읽는다.
 #
 # 파일 목록은 호출자가 준다(린트는 git 목록, 커밋 훅에서는 스테이지 기준).
 # ------------------------------------------------------------------------------
@@ -201,6 +204,24 @@ MODEL_FOLDER = "Model"
 # 링크만으로는 Model 이 imgui.h 를 보는 것을 막지 못한다.
 IMGUI_HEADER_NODE = "<ImGui>"
 IMGUI_INCLUDE = re.compile(r"(?:^|/)(?:imgui|implot|imguizmo|imnodes|imconfig|imstb)[^/]*$", re.IGNORECASE)
+CMAKE_LISTS = "CMakeLists.txt"
+INTERNAL_MACRO = r"SW_\w+_INTERNAL"
+INTERNAL_GUARD = re.compile(rf"^[ \t]*#[ \t]*if(ndef[ \t]+{INTERNAL_MACRO}|(?:[ \t]*(?:&&[ \t]*)?![ \t]*defined[ \t]*\([ \t]*{INTERNAL_MACRO}[ \t]*\))+)[ \t]*\r?\n\s*#[ \t]*error\b", re.MULTILINE)
+INTERNAL_DEFINE = re.compile(rf"^[ \t]*#[ \t]*define[ \t]+({INTERNAL_MACRO})\b", re.MULTILINE)
+
+
+def extract_internal_access(path: str, text: str) -> list[list[str]] | None:
+    """[@p path 의 내부 가드가 받는 매크로, @p path 가 주는 매크로] — 주는 쪽은 C++ 의 `#define`, `CMakeLists.txt` 의 컴파일 정의다. 둘 다 없으면 None."""
+    if "_INTERNAL" not in text:
+        return None
+    if path.endswith(CMAKE_LISTS):
+        guard = None
+        list_granted = re.findall(rf"\b{INTERNAL_MACRO}\b", re.sub(r"#.*", "", text))
+    else:
+        guard = INTERNAL_GUARD.search(re.sub(r"\\\r?\n", " ", text))   # 줄 잇기(`\`)로 나눈 조건도 한 줄로 읽는다
+        list_granted = INTERNAL_DEFINE.findall(text)
+    list_allowed = re.findall(INTERNAL_MACRO, guard.group(1)) if guard else []
+    return [sorted(set(list_allowed)), sorted(set(list_granted))] if list_allowed or list_granted else None
 
 
 def _find_owner(path: str, list_folder: Sequence[str]) -> str | None:
@@ -232,6 +253,17 @@ class LayerBoundaryRules:
     map_layer_guard: dict[str, list[tuple[int, str]]]   # 모듈 → (층, 가드 이름)
     map_table: dict[str, dict]                          # 모듈 이름 → 층 표
     list_extension: list[str]                           # 확장 모듈 폴더(`Source/` 기준)
+    map_internal: dict[str, frozenset[str]]             # 내부 가드 이름 → 그 헤더를 읽어도 되는 매크로
+    map_granted: dict[str, frozenset[str]]              # 파일(`#define`) · 폴더(`CMakeLists.txt`) → 주는 내부 매크로
+
+    def _find_granted(self, path: str) -> set[str]:
+        """저장소 기준 번역 단위 @p path 가 가진 내부 매크로 — 자기 `#define` 과 위 폴더마다의 CMake 정의."""
+        set_macro = set(self.map_granted.get(path, ()))
+        folder = to_source_form(path)
+        while "/" in folder:
+            folder = folder.rpartition("/")[0]
+            set_macro |= self.map_granted.get(folder, frozenset())
+        return set_macro
 
     def find_module_layer(self, path: str) -> tuple[str, str, int] | None:
         """(모듈, 모듈 폴더 아래 경로, 층). 층이 없는 파일(표 밖 모듈 · Core · Foundation 테스트)은 None."""
@@ -250,7 +282,7 @@ class LayerBoundaryRules:
         return None
 
     def find_guards(self, path: str) -> tuple[str, ...]:
-        """저장소 기준 @p path 가 받는 가드 이름. 층 가드는 모든 C++ 파일이, 폴더 · View · Model 가드는 컴파일하는 파일만 받는다."""
+        """저장소 기준 @p path 가 받는 가드 이름. 층 가드는 모든 C++ 파일이, 폴더 · View · Model · 내부 가드는 컴파일하는 파일만 받는다."""
         place = self.find_module_layer(path)
         list_name: list[str] = []
         if place is not None:
@@ -261,6 +293,8 @@ class LayerBoundaryRules:
                               if inside.startswith(folder + "/")]
         if path.endswith(COMPILED_SUFFIXES):
             list_name += self._find_view_guards(path, place)
+            set_macro = self._find_granted(path)
+            list_name += [name for name, set_allowed in self.map_internal.items() if not set_allowed & set_macro]
         return tuple(sorted(list_name))
 
     def _find_view_guards(self, path: str, place: tuple[str, str, int] | None) -> list[str]:
@@ -286,10 +320,12 @@ class LayerBoundaryRules:
         return [] if is_test_path(path) or b_exempt else [EDITOR_PANEL_VIEW]
 
 
-def read_layer_boundary_rules(project_root: Path, list_path: Sequence[str], list_extension: Sequence[str]) -> LayerBoundaryRules:
-    """@p list_path 는 저장소의 C++ 파일, @p list_extension 은 확장 모듈 폴더(`Source/` 기준). 표와 폴더의 어긋남은 configure 생성기가 멈춘다."""
+def read_layer_boundary_rules(project_root: Path, list_path: Sequence[str], list_extension: Sequence[str],
+                              map_access: Mapping[str, Sequence[Sequence[str]]]) -> LayerBoundaryRules:
+    """@p list_path 는 저장소의 C++ 파일, @p list_extension 은 확장 모듈 폴더(`Source/` 기준), @p map_access 는 파일 → `extract_internal_access`(C++ 와 `CMakeLists.txt`).
+    표와 폴더의 어긋남은 configure 생성기가 멈춘다."""
     map_table = {module: read_layer_table(module, project_root) for module in MODULE_ROOT_FOLDER if module != "Core"}
-    denial = LayerBoundaryRules({}, {}, map_table, list(list_extension))
+    denial = LayerBoundaryRules({}, {}, map_table, list(list_extension), {}, {})
     editor = map_table["Editor"]
     set_prelude = set(editor["prelude"])
     set_view_layer = set(editor["layer"]) - set(editor["modelViewExempt"]) - set(editor["modelLayer"])
@@ -325,6 +361,14 @@ def read_layer_boundary_rules(project_root: Path, list_path: Sequence[str], list
     for module in FOLDER_GUARD_MODULES:
         for folder, list_header in map_table[module].get(FOLDER_GUARD_SECTION, {}).items():
             map_guard[f"{module}Layers.{FOLDER_GUARD_SECTION}:{folder}"] = {SOURCE_ROOT + header for header in list_header}
+    for path, (list_allowed, list_granted) in map_access.items():
+        if list_allowed:
+            name = f"#error({' · '.join(list_allowed)} 만)"
+            denial.map_internal[name] = frozenset(list_allowed)
+            map_guard.setdefault(name, set()).add(path)
+        if list_granted:
+            key = path.rpartition("/")[0] if path.endswith(CMAKE_LISTS) else path
+            denial.map_granted[key] = denial.map_granted.get(key, frozenset()) | frozenset(list_granted)
     denial.map_guard.update({name: frozenset(headers) for name, headers in map_guard.items()})
     return denial
 

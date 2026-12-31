@@ -20,9 +20,9 @@ from common.config_file import require_config, require_value
 from common.cpp_text import NAMESPACE_OPEN, get_line_of, strip_code
 from common.git import run_git
 from common.include_graph import QUOTED_INCLUDE
-from common.layer_rules import (EDITOR_ROOT_LAYER, GRID_FILE, LayerGrid, MODULE_TYPES, TARGET_FOLDER_FILE, TARGET_LAYERS_FILE, collect_header_owners, extract_includes,
-                                extract_manifest, find_layer_key, find_runtime_dev_roots, find_target_problems, get_layer_table_path, make_grid, make_manifest,
-                                read_guard_rules, read_layer_boundary_rules, read_layer_grid, read_layer_table,
+from common.layer_rules import (CMAKE_LISTS, EDITOR_ROOT_LAYER, GRID_FILE, LayerGrid, MODULE_TYPES, TARGET_FOLDER_FILE, TARGET_LAYERS_FILE, collect_header_owners,
+                                extract_includes, extract_internal_access, extract_manifest, find_layer_key, find_runtime_dev_roots, find_target_problems,
+                                get_layer_table_path, make_grid, make_manifest, read_guard_rules, read_layer_boundary_rules, read_layer_grid, read_layer_table,
                                 read_target_rules)
 from common.module_manifest import MANIFEST_SUFFIX, ModuleManifest, add_default_dependencies
 from common.project_constants import CPP_HEADER_SUFFIXES, CPP_LAYERED_SUFFIXES, CPP_TEXT_SUFFIXES, DEV_FOLDERS_FILE
@@ -49,6 +49,7 @@ from lint.lint_rule import Baseline, LintRule, RulePart, SourceFile
 #
 # 4. 경계(`targets`, `common/layer_rules.py`): 파일이 볼 수 없는 헤더에 include 를 따라 닿는다 — 타깃 · 모듈 의존 · 개발 전용 ·
 #    서버 / 클라이언트 구성, 모듈 안 층(아래 층 → 위 층), `[folderGuard]`, 에디터 Model ↔ View. 빌드 가드가 없어 이 갈래가 유일한 검사다.
+#    헤더의 `#error` 내부 가드(`EngineSubsystems.h`)만은 컴파일도 잡지만, 컴파일 없이 갈래를 합치므로 여기서 먼저 본다.
 #    전이 include 도 잡으므로 Source · Test 의 include 그래프 전체를 본다. `#if` 로 막힌 include 도 센다.
 #
 # 파일의 층은 생성기와 같은 함수(`common/layer_rules.py`)로 정한다(가장 긴 키가 이긴다).
@@ -196,7 +197,8 @@ class TargetIncludePart(RulePart):
     key = "targets"
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
-        if not scope.whole_repo and not (scope.touches((SOURCE_FOLDER, TEST_FOLDER), CPP_LAYERED_SUFFIXES) or scope.touches((SOURCE_FOLDER,), (".module.json",))):
+        if not scope.whole_repo and not (scope.touches((SOURCE_FOLDER, TEST_FOLDER), CPP_LAYERED_SUFFIXES)
+                                         or scope.touches((SOURCE_FOLDER,), (".module.json", CMAKE_LISTS))):
             return []
         # 판정은 요약(`contribute`)만 읽는다 — 커밋 훅은 스테이지 밖 파일도, 사실 줄도 읽지 않는다.
         list_file = list_repo_files(self.root)
@@ -204,14 +206,18 @@ class TargetIncludePart(RulePart):
         includes = open_facts(self.root, "layers-targets", [__file__, layer_rules.__file__], list_path, extract_includes, errors="replace", contribute=fold_facts)
         list_manifest = [path for path in list_file if path.startswith(SOURCE_ROOT) and path.endswith(MANIFEST_SUFFIX)]
         manifests = open_facts(self.root, "layers-target-manifests", [__file__, layer_rules.__file__, module_manifest.__file__], list_manifest, extract_manifest, contribute=fold_facts)
+        list_cmake = [path for path in list_file if path.startswith(SOURCE_ROOT) and path.endswith(CMAKE_LISTS)]
+        access = open_facts(self.root, "layers-target-internal", [__file__, layer_rules.__file__], list_path + list_cmake, extract_internal_access, errors="replace",
+                            contribute=fold_facts)
 
         def find_problems() -> list[str]:
             list_module = add_default_dependencies([make_manifest(path, *fact) for path, fact in expand_facts(manifests.summary).items()])
-            layers = read_layer_boundary_rules(self.root, list_path, [module.folder for module in list_module if module.category == "EditorExtension"])
+            layers = read_layer_boundary_rules(self.root, list_path, [module.folder for module in list_module if module.category == "EditorExtension"],
+                                               expand_facts(access.summary))
             return find_target_problems(expand_facts(includes.summary), read_target_rules(self.root, list_file, list_module), layers)
 
-        # include 글 · 매니페스트 · 파일 목록 · 표(규칙의 판)가 그대로면 그래프를 다시 걷지 않는다. 본문만 고친 커밋이 이 갈래에 약 3 초를 썼다.
-        return self.remember(scope, (includes.digest, manifests.digest, get_repo_digest(self.root)), find_problems)
+        # include 글 · 내부 가드 · 매니페스트 · 파일 목록 · 표(규칙의 판)가 그대로면 그래프를 다시 걷지 않는다. 본문만 고친 커밋이 이 갈래에 약 3 초를 썼다.
+        return self.remember(scope, (includes.digest, access.digest, manifests.digest, get_repo_digest(self.root)), find_problems)
 
 
 NAME_GUARDS = {"Core": "core", "Foundation": "foundation", "Engine": "engine", "Game/Framework/Runtime": "gameframework", "Dev/Tools": "devtools", "Editor": "editor"}   # 볼 타깃(`Source/` 기준 폴더) → 그 타깃의 [guard] 이름
@@ -398,6 +404,7 @@ class LayersRule(LintRule):
     group = "경계"
     blocks = ("include 순환(파일이 include 를 따라 자기에 닿음) · 아래 층 파일이 위 층 헤더에 include 를 따라 닿음(Foundation · Engine · GameFramework · Editor 층 표) · 에디터 Model ↔ View 경계 · [folderGuard] · 폴더 기준 include · 같은 Engine · Foundation 층의 폴더끼리 서로 include(층 안 순환) · "
               "타깃 · 모듈 의존(_listDependency) · 개발 전용 · 서버 / 클라이언트 구성이 볼 수 없는 헤더에 include 를 따라 닿음(타깃 가드 표) · "
+              "내부 매크로(SW_…_INTERNAL)가 없는 번역 단위가 #error 로 그 매크로를 요구하는 헤더에 include 를 따라 닿음 · "
               "Core · Engine · GameFramework 런타임 · DevTools · Editor 가 위 타깃 클래스를 friend · 전방 선언으로 받음(타깃 가드 표) · "
               "높이(Core → Foundation → Engine → Game → Host)나 종류(Runtime → Dev → Editor)가 더 높은 격자 칸의 헤더를 include 함(지금 어긋남은 기준선)")
     why_not_type = ("include 는 글자라 컴파일러가 방향을 모른다 — Source 가 모든 타깃의 include 루트라 컴파일 · 링크가 지난다. 헤더 자리마다 #error 파일을 쓰던 가드는 "
