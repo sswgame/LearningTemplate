@@ -27,9 +27,10 @@ using namespace sw;
 SW_TEST_CASE( SceneLoadTimeRegistryTest, AsyncLoadedSceneHasADuration )
 {
     SW_EXPECT_EQUAL( build::kDoChecks, DevCallTable::s_table._sceneLoad.get() != nullptr );
-    const test::ScopedScratchDomain domain;
-    SceneSubsystem                  sceneManager;
-    const Scene* const              pEdit = sceneManager.createEmptyActiveScene( "Edit" );
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy oneCall{ true }; // 전환을 시간으로 나누지 않는다
+    SceneSubsystem                           sceneManager;
+    const Scene* const                       pEdit = sceneManager.createEmptyActiveScene( "Edit" );
     SW_REQUIRE_NOT_NULL( pEdit );
     SW_EXPECT_FALSE( SceneLoadTimeRegistry::findSceneLoadDuration( *pEdit ).has_value() );
     SW_REQUIRE_TRUE( sceneManager.saveActiveSceneCopy( domain.makeDiskPath( "next.scene.xml" ) ) );

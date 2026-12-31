@@ -17,6 +17,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
+#include "Core/Time/Deadline.h"
 
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsHostSubsystem.h"
@@ -152,11 +153,17 @@ namespace sw
                 const bool bOtherScene = report._scenePath.empty() == false && ( pScene == nullptr || pScene->getSourcePath() != report._scenePath );
                 if ( bOtherScene )
                 {
-                    // 다른 씬이면 원래 씬을 연다(사본은 그 순간의 기록일 뿐 — 열어서 저장하면 BugReport 폴더에 쓰게 된다). 로드는 워커가 하고 교체는 이 스레드가 한다.
-                    const TaskFuture<SceneHandle> future = sceneManager.loadSceneAsync( report._scenePath, SceneLoadType::Tool );
-                    if ( future.waitFor( kSceneLoadTimeout ) == false )
+                    // 다른 씬이면 원래 씬을 연다(사본은 그 순간의 기록일 뿐 — 열어서 저장하면 BugReport 폴더에 쓰게 된다). 로드는 워커가 하고 교체는 이 스레드가 여러 번에 나눠 한다.
+                    // 답은 `updateTransitions` 가 교체를 끝낼 때 채운다 — 부르지 않고 기다리면 늘 시한까지 간다.
+                    const TaskFuture<SceneHandle> future   = sceneManager.loadSceneAsync( report._scenePath, SceneLoadType::Tool );
+                    const Deadline                deadline = Deadline::after( ClockReference::realTime(), kSceneLoadTimeout );
+                    while ( sceneManager.readLoadProgress( future ) == SceneLoadProgress::Loading && deadline.isExpired() == false )
+                    {
+                        sceneManager.updateTransitions();
+                        (void)future.waitFor( Duration::fromMilliseconds( 1 ) ); // 워커가 읽는 동안 돌며 태우지 않는다
+                    }
+                    if ( sceneManager.readLoadProgress( future ) != SceneLoadProgress::Active )
                         return DevCommandFailure::makeFormat( "bugreport.goto: the scene '%#' did not load in time", report._scenePath );
-                    sceneManager.updateTransitions();
                     pScene = sceneManager.getActiveScene();
                 }
                 CameraComponent* pCamera = pScene != nullptr ? findViewCamera( *pScene ) : nullptr;

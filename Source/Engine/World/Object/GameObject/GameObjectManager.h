@@ -271,6 +271,12 @@ namespace sw
          * @details 보통은 직접 부르지 않고 `SceneSubsystem::setScenePlaying` · 활성 씬 교체가 부릅니다. 두 번 불러도 컴포넌트마다 한 번입니다.
          */
         void beginPlay();
+        /**
+         * @brief `beginPlay` 를 시작한 @p budget 이 닳을 때까지 나눠 합니다. 다 시작했으면 true, 남았으면 false 이고 다음 프레임에 다시 불러 잇습니다(게임 스레드).
+         * @details 시작하는 차례와 결과는 한 번에 한 것과 같다 — 예산이 닳은 컴포넌트에서 멈췄다가 거기서 잇는다. 예산이 닳아도 부를 때마다 하나는 나아간다. `hasBegunPlay` 는 첫 호출부터 true 이고,
+         *          남은 동안 이 씬을 틱하지 않는다(먼저 시작한 것이 아직 시작하지 않은 것을 보지 않게). 언리얼 레벨 스트리밍이 `RouteActorInitialize` 를 프레임마다 나누는 자리다.
+         */
+        [[nodiscard]] bool beginPlay( const FrameTimeBudget& budget );
 
         /** @brief 씬 전환을 넘는 오브젝트(`GameObject::isPersistentAcrossScenes`)가 플레이를 시작할 때 받을 곳을 겁니다. 씬을 받아들이는 `SceneSubsystem` 이 겁니다. 없으면 알리지 않습니다. */
         void setPersistentStartHandler( const Delegate<void( GameObject* )>& handler );

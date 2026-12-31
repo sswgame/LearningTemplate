@@ -623,6 +623,8 @@ namespace sw
     {
         if ( isGameStepDue() == false || _borrowed._pEventDispatcher == nullptr )
             return;
+        if ( _borrowed._pSceneManager != nullptr && _borrowed._pSceneManager->isStartingActiveScene() )
+            return; // 큐는 남는다 — 씬의 컴포넌트가 모두 시작한 프레임에 나른다
         SW_PROFILE_SCOPE( "GT.Event.process" );
         _borrowed._pEventDispatcher->processEvents();
     }

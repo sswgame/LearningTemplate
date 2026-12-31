@@ -566,8 +566,6 @@ namespace sw
     private:
         // 아래는 저장소와 이 클래스가 부르는 장부 · 단계다. 게임 코드는 `addComponent` · `removeComponent` 로만 바꾸고 지우기는 매니저가 한다(`GameObjectManager::destroyGameObject`)
         // (언리얼 `AActor::DispatchBeginPlay` 는 public 이지만 `UWorld` 만 부르는 약속이라, 약속 대신 접근 제어로 막는다).
-        /** @brief 게임플레이가 시작될 때 한 번 초기화합니다. 저장소(`GameObjectManager::beginPlay`)가 부른다. */
-        void beginPlay();
         /** @brief 게임플레이가 끝날 때 정리합니다(스냅샷 복원 전). 저장소(`GameObjectManager::endPlay`)가 부른다. */
         FUNCTION( TestCallable )
         void endPlay();

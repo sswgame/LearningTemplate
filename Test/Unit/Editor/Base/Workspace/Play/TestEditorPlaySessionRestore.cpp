@@ -25,6 +25,7 @@
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 #include "Unit/Editor/Base/Workspace/Play/EditorPlaySessionSubsystemTestAccess.h"
 #include "Unit/Editor/Base/Workspace/ScopedEditorScope.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -185,9 +186,10 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, StopDestroysOnlyObjectsSpawnedDuring
 /** @brief [EditorPlaySessionRestoreTest] 모듈 리로드가 멈춘 씬 로드는 같은 약속으로 다시 떠서 끝난다 — 취소하면 이동 하나가 실패로 사라지고, 새 인스턴스는 그 요청을 다시 받는다 */
 SW_TEST_CASE( EditorPlaySessionRestoreTest, SuspendedTravelFinishesAfterReload )
 {
-    const test::ScopedScratchDomain domain;
-    SceneSubsystem                  sceneManager;
-    SubsystemCollection             scope;
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy oneCall{ true }; // 전환을 시간으로 나누지 않는다
+    SceneSubsystem                           sceneManager;
+    SubsystemCollection                      scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
     const ScopedEditorScope scopedEditor( scope );
     SW_REQUIRE_NOT_NULL( EditorPlaySessionRestoreTestInternal::openEditScene( sceneManager ) );
@@ -219,10 +221,11 @@ SW_TEST_CASE( EditorPlaySessionRestoreTest, SuspendedTravelFinishesAfterReload )
  */
 SW_TEST_CASE( EditorPlaySessionRestoreTest, AnOutsideWriteWhileOpeningASceneIsSeen )
 {
-    const test::ScopedScratchDomain domain;
-    test::FakeModuleStateTable      store;
-    SceneSubsystem                  sceneManager;
-    SubsystemCollection             scope;
+    const test::ScopedScratchDomain          domain;
+    const test::ScopedDeterministicRunPolicy oneCall{ true }; // 전환을 시간으로 나누지 않는다
+    test::FakeModuleStateTable               store;
+    SceneSubsystem                           sceneManager;
+    SubsystemCollection                      scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed( &sceneManager ) );
     SW_REQUIRE_TRUE( scope.registerBorrowed<IModuleStateTable>( &store ) );
     const ScopedEditorScope scopedEditor( scope );

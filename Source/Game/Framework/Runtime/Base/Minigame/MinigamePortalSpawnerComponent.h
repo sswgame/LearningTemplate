@@ -12,13 +12,13 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObjectHandle.h"
 
+#include "Game/Framework/Runtime/Base/Minigame/MinigameDef.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
     class GameObjectManager;
-    class MinigameSubsystem;
-    struct MinigameDef;
 
     /**
      * @class MinigamePortalSpawnerComponent
@@ -42,9 +42,14 @@ namespace sw
         explicit MinigamePortalSpawnerComponent( GameObject& owner );
         ~MinigamePortalSpawnerComponent() override = default;
 
-        /** @brief 입구를 정의 목록 차례로 세웁니다(`Component::spawnChild` — 복원의 시작이 같은 차례로 다시 세워 트리거 바디가 짝지어진다). 프리팹이 비었거나 스폰하지 못하면 오류를 남긴다. */
+        /** @brief 세울 입구의 정의를 모읍니다. 세우는 것은 `continueBeginPlay` 다. 프리팹이 비었으면 오류를 남긴다. */
         void onBeginPlay() override;
-        /** @brief 세운 입구를 지웁니다. */
+        /**
+         * @brief 입구 하나를 정의 목록 차례로 세웁니다(`Component::spawnChild` — 복원의 시작이 같은 차례로 다시 세워 트리거 바디가 짝지어진다). 스폰하지 못하면 오류를 남기고 나머지를 버린다.
+         * @details 허브의 입구를 한 번에 세우면(오브젝트 약 136 개) 한 프레임에 약 20 ms 였다.
+         */
+        [[nodiscard]] bool continueBeginPlay() override;
+        /** @brief 세운 입구를 지우고 세우지 않은 것은 버립니다. */
         void onEndPlay() override;
 
     private:
@@ -60,8 +65,8 @@ namespace sw
         /** @brief 프리팹 @p prefab 을 이름 @p pName 으로 @p definition 의 자리에 세우고 그 트리거 @p TTrigger 를 돌려줍니다. 지면 오류를 남기고 nullptr 입니다. */
         template <typename TTrigger>
         [[nodiscard]] TTrigger* spawnVolume( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const utf8* pName, uint32 volumeType, const MinigameDef& definition );
-        /** @brief 정의마다 입구(와 진입 동작 `minigame.preload` 를 넣은 미리 읽기 볼륨)를 세웁니다. */
-        void spawnPortals( GameObjectManager& manager, const MinigameSubsystem& flow );
+        /** @brief @p definition 의 입구(와 진입 동작 `minigame.preload` 를 넣은 미리 읽기 볼륨)를 세웁니다. 지면 false 이고, 같은 프리팹이라 나머지도 진다. */
+        [[nodiscard]] bool spawnPortal( GameObjectManager& manager, const MinigameDef& definition );
 
     private:
         PROPERTY( Category = "Minigame", DisplayName = "Portal Prefab", Tooltip = "Entrance prefab with a MinigameTriggerComponent; its minigame name is filled per definition" )
@@ -75,5 +80,7 @@ namespace sw
 
         PROPERTY( NoSave )
         vector<GameObjectHandle> _listPortal; ///< 세운 입구와 미리 읽기 볼륨
+        PROPERTY( NoSave )
+        vector<MinigameDef> _listPendingPortal; ///< 아직 세우지 않은 입구의 정의(자리 순). 시작이 모으고 `continueBeginPlay` 가 앞에서부터 꺼낸다
     };
 } // namespace sw

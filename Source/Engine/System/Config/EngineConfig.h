@@ -193,6 +193,20 @@ namespace sw
         uint32 _maxChunkMeshRebuildsPerFrame{};
     };
 
+    /** @struct SceneTransitionSettings @brief 비동기로 읽은 씬으로 바꾸는 일(`SceneSubsystem::updateTransitions`)의 정책 값입니다. */
+    REFLECT()
+    struct SW_API SceneTransitionSettings
+    {
+        REFLECT_BODY();
+
+        /**
+         * @brief 받은 씬의 등록 · 활성화 · 컴포넌트 시작에 한 프레임에 쓰는 시간입니다. 넘으면 남은 일은 다음 프레임에 하고, 그동안 전환 중(`isTransitioning`)이라 로딩 화면이 남는다.
+         * @details 언리얼 `s.LevelStreamingActorsUpdateTimeLimit` · `s.AsyncLoadingTimeLimit`(둘 다 5 ms)과 같은 자리다. 결정적 실행(시나리오)은 한 프레임에 모두 한다.
+         */
+        PROPERTY( Required, Min = 1, Units = us )
+        uint32 _activationBudgetMicroseconds{};
+    };
+
     /**
      * @struct SequencerSettings
      * @brief 시퀀스 재생(컷씬)의 정책 값입니다(`SequencePlayerComponent`).
@@ -1058,6 +1072,9 @@ namespace sw
 
         PROPERTY( Required )
         TerrainSettings _terrain{}; ///< 지형 정책 값 — 프레임마다 다시 만드는 청크 메시 수
+
+        PROPERTY( Required )
+        SceneTransitionSettings _sceneTransition{}; ///< 씬 전환을 여러 프레임에 나누는 시간 상한
 
         /**
          * @brief 창이 배경(포커스 없음)일 때도 패드 입력을 게임에 넣을지입니다(감사 P-10).

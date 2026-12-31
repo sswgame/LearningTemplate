@@ -685,7 +685,7 @@ namespace sw
 
     void ServerApp::Loop::beginTick()
     {
-        // 씬을 연 틱은 세대(`applyScene` 이 활성화마다 올린다)로 안다. 활성 씬 포인터 비교는 옛 씬이 풀린 자리에 새 씬이 앉으면 놓친다.
+        // 씬을 연 틱은 세대(`SceneSubsystem::advanceActivation` 이 시작까지 끝낸 활성화마다 올린다)로 안다. 활성 씬 포인터 비교는 옛 씬이 풀린 자리에 새 씬이 앉으면 놓친다.
         _sceneGenerationBefore = engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().getSceneGeneration();
         _tickStart             = MonotonicClock::now();
         _server._launch.getEngine().beginFrame( GameSeconds{ _tickStep }, RealSeconds{ _tickStep.count() } ); // 서버에는 시간 배율이 없다 — 틱 하나가 실제 경과다.
