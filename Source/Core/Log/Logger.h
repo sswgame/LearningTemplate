@@ -137,6 +137,14 @@ namespace sw
 
         /** @brief 이 수준이 지금 기록되는지 확인합니다. 포맷 비용을 치르기 전에 물어봅니다. */
         static bool shouldLog( LogLevel level ) { return static_cast<int32>( level ) <= static_cast<int32>( getRuntimeVerbosity() ); }
+        /**
+         * @brief 런타임 상세도를 정합니다. 이 수준보다 덜 심각한 줄은 버려집니다(모든 스레드).
+         * @details 컴파일 타임 상한(SW_LOG_COMPILED_VERBOSITY)이 "무엇을 남길 수 있나"를 정하고, 이 값이 "지금 무엇을 남길까"
+         *          를 정합니다. 언리얼의 카테고리 기본 상세도와 같은 역할입니다. 사람은 개발 명령 `log.level` 로 바꿉니다.
+         */
+        static void setRuntimeVerbosity( LogLevel level );
+        /** @brief setRuntimeVerbosity 로 정한 값입니다(기본값 Info). */
+        static LogLevel getRuntimeVerbosity();
 
         /**
          * @brief 이후 모든 줄(모든 스레드)에 시계 태그(`[tick=N] ` 또는 `[frame=N] `)를 붙입니다. 호스트가 틱 · 프레임마다 부릅니다.
@@ -221,15 +229,6 @@ namespace sw
         static void printAssertFailureToStderr( const utf8* pExpression, const utf8* pMessage, source_location location, const utf8* pFunction ) noexcept;
         /** @brief 걸린 전역 백엔드를 범위 동안 떼어 둡니다(테스트가 자기 백엔드를 걸거나 백엔드 없는 길을 볼 때). 범위가 끝날 때 칸이 비어 있어야 한다. */
         [[nodiscard]] static GlobalBackendSuspension suspendGlobalBackend();
-        /**
-         * @brief 런타임 상세도를 정합니다. 이 수준보다 덜 심각한 줄은 버려집니다.
-         * @details 컴파일 타임 상한(SW_LOG_COMPILED_VERBOSITY)이 "무엇을 남길 수 있나"를 정하고, 이 값이 "지금 무엇을 남길까"
-         *          를 정합니다. 언리얼의 카테고리 기본 상세도와 같은 역할입니다. 명령줄 인자나 전역 변수로는 바꿀 수
-         *          없고 코드에서 호출합니다.
-         */
-        static void setRuntimeVerbosity( LogLevel level );
-        /** @brief setRuntimeVerbosity 로 정한 값입니다(기본값 Info). */
-        static LogLevel getRuntimeVerbosity();
     };
 
     // ------------------------------------------------------------------------------

@@ -15,7 +15,5 @@ namespace sw
     struct LoggerTestAccess
     {
         static Logger::GlobalBackendSuspension suspendGlobalBackend() { return Logger::suspendGlobalBackend(); }
-        static void                            setRuntimeVerbosity( LogLevel level ) { Logger::setRuntimeVerbosity( level ); }
-        static LogLevel                        getRuntimeVerbosity() { return Logger::getRuntimeVerbosity(); }
     };
 } // namespace sw
