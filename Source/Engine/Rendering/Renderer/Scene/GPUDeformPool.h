@@ -42,9 +42,11 @@
  * 싣고(칸 표의 z = 1) 모프 컴퓨트가 위치에서 노멀 · 탄젠트를 다시 구한다 — 언리얼 GPU Skin Cache 의 "Recompute Tangents" 자리다. 정점을 묶지(용접) 않으므로 면이 정점을 나눠 쓰는 인덱스 메시라야 한다.
  *
  * [스킨 결과의 지난 프레임 — 화면 속도]
- * 스킨 구간은 두 벌이다(앞 벌 · 뒤 벌, 각각 스킨 정점 수). 프레임마다 쓰는 벌을 바꾸고(`advanceSkinHistory`) 스키닝 컴퓨트는 이번 벌에 쓴다 — 다른 벌에는 지난 프레임의 결과가
+ * 스킨 구간은 두 벌이다(앞 벌 · 뒤 벌, 각각 `GPUSkinInstanceTable::getHalfCapacity`). 프레임마다 쓰는 벌을 바꾸고(`advanceSkinHistory`) 스키닝 컴퓨트는 이번 벌에 쓴다 — 다른 벌에는 지난 프레임의 결과가
  * 그대로 남아 정점 셰이더가 지난 위치로 읽는다(화면 속도). 언리얼 GPU Skin Cache 가 지난 위치 버퍼를 따로 두는 것과 같은 자리이고, 지난 팔레트로 한 번 더 스키닝하지 않는다.
- * 배치가 바뀐 프레임(스킨 인스턴스 · 모프 용량이 바뀜)이나 지난 프레임에 디스패치하지 않았으면 지난 벌이 그 자리의 결과가 아니라 기록 없음이다(`getSkinPreviousShift`).
+ * 칸 표가 이번 시작과 지난 프레임의 시작을 함께 싣는다. 캐릭터 하나가 들고 나거나 LOD 가 바뀌어 배치를 다시 놓아도 다른 칸은 옛 자리에서 지난 위치를 찾고, 기록이 없는 것은
+ * 새로 온 칸(번호 · 세대 · 메시 · 단계 가운데 하나라도 다르다)뿐이다. 언리얼은 섹션마다 할당을 붙들어 같은 결과를 얻는다. 여기서는 구간을 붙들지 않아 빈틈이 없고 디스패치가 실제 정점 수만큼만 돈다.
+ * 모두의 기록이 사라지는 것은 벌이 통째로 옮겨질 때(벌 용량 · 모프 용량이 바뀜, 결과 버퍼를 새로 만듦)와 지난 프레임에 디스패치하지 않았을 때다(`getSkinPreviousShift`).
  *
  * [스킨 원본의 구간 갱신]
  * 스킨 원본도 같은 구조다. 원본(스킨 데이터 번호)마다 레스트 구간 · 차이 구간(둘 다 레스트 버퍼 `GPUSkinSourcePool::_restBuffer` 안, 원소 하나 = float4 셋)과 가중치 구간(`GPUSkinSourcePool::_weightBuffer`)을
@@ -58,6 +60,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Identity/IDAllocator.h"
@@ -136,19 +139,23 @@ namespace sw
 
     /**
      * @struct GPUSkinResultOffset
-     * @brief 스킨 칸 표(`g_SwSkinResultOffsets`, uint2)의 한 칸입니다 — 결과 시작과 변형한 단계의 첫 정점(정점 흐름 번호)입니다. 정점 셰이더는 `시작 + (번호 - 첫 정점)` 을 읽는다.
+     * @brief 스킨 칸 표(`g_SwSkinResultOffsets`, uint4)의 한 칸입니다 — 결과 시작, 변형한 단계의 첫 정점(정점 흐름 번호), 지난 프레임의 결과 시작입니다. 정점 셰이더는 `시작 + (번호 - 첫 정점)` 을 읽는다.
      * @details 둘을 한 값(시작 - 첫 정점)으로 접지 않는다 — 부호 없는 뺄셈이 무효 값(`kInvalidPoolBase`)과 우연히 같아질 수 있다.
      */
     struct GPUSkinResultOffset
     {
-        uint32 _resultStart{ constant::InvalidIndex::kUint32 }; ///< 모프 풀 안 결과의 첫 원소. 결과가 없는 칸은 무효다
-        uint32 _firstVertex{ 0 };                               ///< 변형한 단계의 첫 정점(LOD 0 · 모든 단계면 0)
+        uint32 _resultStart{ constant::InvalidIndex::kUint32 };   ///< 모프 풀 안 결과의 첫 원소. 결과가 없는 칸은 무효다
+        uint32 _firstVertex{ 0 };                                 ///< 변형한 단계의 첫 정점(LOD 0 · 모든 단계면 0)
+        uint32 _previousStart{ constant::InvalidIndex::kUint32 }; ///< 지난 프레임의 `_resultStart`(앞 벌 기준). 같은 주인의 지난 결과가 없으면 무효다
+        uint32 _padding{ 0 };                                     ///< 원소를 uint4 로 맞춘다
     };
-    static_assert( sizeof( GPUSkinResultOffset ) == 8, "스킨 칸 표의 칸은 uint2 다(binding.hlsli g_SwSkinResultOffsets)" );
+    static_assert( sizeof( GPUSkinResultOffset ) == 16, "스킨 칸 표의 칸은 uint4 다(binding.hlsli g_SwSkinResultOffsets)" );
 
     /**
      * @class GPUMorphRestPool
      * @brief 모프 메시의 레스트 정점 구간과 변형 프로그램 표입니다(`GPUDeformPool` 의 앞 구간). 파일 머리말 "모프 구간의 부분 갱신" 참고.
+     * @details 노멀을 GPU 가 구하는 동적 메시(천)의 원천 위치는 위치 버퍼에서 레스트와 같은 구간을 쓴다. 구간은 정점 수에 머리(`shaderslot::kDynamicPositionHeaderFloat4`)를 더한 크기라
+     *          위치 수(정점 수의 약수)가 넘지 않는다. 메시마다의 구간이라 천 하나가 들고 나도 남은 천의 위치 · 이웃 표는 그대로 있다.
      */
     class GPUMorphRestPool
     {
@@ -221,6 +228,33 @@ namespace sw
             const MeshDynamicVertices* _pVertices{ nullptr }; ///< 이번 벌(스냅샷이 붙든다)
             uint32                     _first{ 0 };           ///< 받는 메모리에서 이 메시의 구간이 시작하는 원소
         };
+        /// @brief 칸 하나의 프로그램 표 값을 정한 것입니다. 빈 칸은 기본값이다.
+        struct ProgramSlot
+        {
+            IdentityToken _contentID{};
+            uint64        _generation{ constant::InvalidIndex::kUint64 }; ///< `Mesh::getGPUDeformProgramGeneration`
+
+            bool operator==( const ProgramSlot& other ) const { return _contentID == other._contentID && _generation == other._generation; }
+        };
+        /// @brief 올라가 있는 이웃 삼각형 표 하나입니다. 위상만의 값이라 인덱스 · 정점 수가 같은 천이 나눠 쓴다. 지은 메시가 먼저 사라질 수 있어 인덱스는 사본이다.
+        struct NeighborTable
+        {
+            vector<uint32> _listIndex;
+            uint32         _vertexCount{ 0 };
+            float32        _start{ 0.0f }; ///< 프로그램 버퍼 안 시작 원소(칸 표에 float 로 싣는다)
+        };
+        /// @brief 칸 표에서 프로그램이 없는 메시의 시작 원소 값입니다(mesh_morph.hlsl).
+        static constexpr float32 kNoProgram = -1.0f;
+        /** @brief 메시가 구간에 받을 원소 수입니다. 노멀을 GPU 가 구하면 위치 버퍼의 머리 몫을 더한다. */
+        [[nodiscard]] static uint32 getSpanCount( const Mesh& mesh );
+        /** @brief 메시의 프로그램이 이미 버퍼에 있으면 그 시작 원소(없는 메시는 `kNoProgram`), 새로 올려야 하면 nullopt 입니다. */
+        [[nodiscard]] optional<float32> findProgramStart( const Mesh* pMesh ) const;
+        /** @brief 메시의 프로그램이나 이웃 표를 사본 끝에 붙입니다. @return 그 시작 원소입니다. */
+        [[nodiscard]] float32 appendProgram( const Mesh& mesh );
+        /** @brief 칸 표의 값 하나입니다(x = 프로그램 시작, y = 구간 시작 정점, z = 1 이면 이웃 표, w = 위치 구간 시작 원소). */
+        [[nodiscard]] float4 makeSlotHead( const Mesh* pMesh, float32 programStart ) const;
+        /** @brief 칸 표와 프로그램 · 이웃 표를 통째로 다시 짓고 위치 버퍼의 용량을 맞춥니다. */
+        void rebuildPrograms( IRHIDevice* pDevice );
         /** @brief 메시 하나의 레스트(@p vertexCount 칸)를 받는 메모리의 @p restFirst 부터 채울 일을 정점 구간으로 잘라 쌓습니다. */
         void queueRests( const Mesh& mesh, const vector<MeshVertex>& listVertex, uint32 vertexCount, uint32 slot, uint32 restFirst );
         /** @brief 쌓인 구간을 병렬로 @p pRest 에 씁니다. */
@@ -231,11 +265,10 @@ namespace sw
     private:
         RHIStructuredBuffer _restBuffer;
         RHIStructuredBuffer _programBuffer;
-        RHIStructuredBuffer _dynamicPositionBuffer; ///< 노멀을 GPU 가 구하는 동적 메시마다 [머리][원천 위치] 구간(`_listSlotPositionBase`)
+        RHIStructuredBuffer _dynamicPositionBuffer; ///< 노멀을 GPU 가 구하는 동적 메시마다 [머리][원천 위치]. 시작 원소는 그 메시의 레스트 구간 시작이다
         /// @brief 풀에 든 모프 메시(칸 순서)입니다. 레스트 노멀의 w 가 이 번호 + 1 입니다. 나간 메시의 칸은 nullptr 이고 `_freeSlot` 에 있습니다.
         vector<const Mesh*>                           _listMesh;
-        vector<shared_ptr<const MeshDynamicVertices>> _listSlotUploaded;     ///< 칸마다 올린 동적 정점 벌(동적 메시가 아니면 비어 있다)
-        vector<uint32>                                _listSlotPositionBase; ///< 칸마다 위치 버퍼 구간의 시작 원소(`updatePrograms` 가 정한다)
+        vector<shared_ptr<const MeshDynamicVertices>> _listSlotUploaded; ///< 칸마다 올린 동적 정점 벌(동적 메시가 아니면 비어 있다)
         IDAllocator<uint32, IDPolicy::Reuse>          _freeSlot;
         SpanPool                                      _spans;           ///< 모프 메시 내용 토큰 → 레스트 구간 · 칸(집합 비교 · 펜스 지연 반납 · 다시 꾸릴 용량)
         vector<GPUMorphVertex>                        _listScratchRest; ///< 다시 꾸릴 때 올릴 레스트 버퍼 전체(빈 자리는 0)
@@ -243,10 +276,13 @@ namespace sw
         vector<FillChunk>                             _listScratchFillChunk;
         vector<RHIBufferCopyRegion>                   _listScratchPositionRegion;
         vector<PositionFill>                          _listScratchPositionFill;
-        /// @brief 지난 `updatePrograms` 가 본 칸마다의 프로그램 번호입니다.
-        vector<uint64> _listProgramGeneration;
-        /// @brief 프로그램 버퍼를 모으는 버퍼입니다(바뀐 프레임에만 쓴다).
-        vector<float4> _listScratchProgram;
+        /// @brief 지난 `updatePrograms` 가 칸마다 본 주인과 프로그램 번호입니다. 비우면 다음 호출이 표를 통째로 다시 짓는다.
+        vector<ProgramSlot> _listProgramSlot;
+        /// @brief 프로그램 버퍼의 사본([칸 표][프로그램 · 이웃 표])입니다. 칸만 바뀐 프레임은 그 칸만 고쳐 올린다.
+        vector<float4> _listProgram;
+        /// @brief `_listProgram` 에 든 이웃 표입니다. 주인이 나가도 다음에 통째로 다시 지을 때까지 남아 같은 격자의 새 천이 쓴다.
+        vector<NeighborTable>       _listNeighborTable;
+        vector<RHIBufferCopyRegion> _listScratchProgramRegion;
     };
 
     /**
@@ -354,6 +390,10 @@ namespace sw
         void rebuild( const Request& request, const GPUSkinSourcePool& sources, const GPUMorphRestPool& morphs, uint32 vertexBase, uint32 maxVertexCount );
         /** @brief 인스턴스 표 · 칸 표를 올리고 팔레트 버퍼의 용량을 맞춥니다. 못 만든 것은 오류로 남깁니다. */
         void ensureBuffers( const RHIUploadPhase& phase, RHIBusyRetry& uploadRetry );
+        /** @brief 배치가 그대로인 프레임에 칸 표의 지난 시작만 맞춥니다(배치를 다시 놓은 다음 프레임에 한 번 올린다). */
+        void refreshPreviousStarts( const RHIUploadPhase& phase, RHIBusyRetry& uploadRetry );
+        /** @brief 벌이 통째로 옮겨졌다고 표시합니다(결과 버퍼를 새로 만들었다). 다음 `advanceHistory` 가 모든 칸의 기록을 버린다. */
+        void invalidateHistory() { _bResultMoved = SW_TRUE; }
         /** @brief 이번 프레임 팔레트를 인스턴스 순서로 올립니다(`GPUDeformPool::uploadSkinPalettes`). */
         void uploadPalettes( const RHIUploadPhase& phase, const vector<GPUSkinPalette>& listPalette, const vector<float4>* pListRow, const vector<float32>* pListMorphWeight );
         /** @brief 버퍼만 놓습니다. */
@@ -366,14 +406,16 @@ namespace sw
         /** @brief 이번 프레임에 스키닝 컴퓨트를 기록했다고 표시합니다. */
         void markDispatched() { _bDispatchedSinceAdvance = SW_TRUE; }
         /** @brief 이번 프레임에 쓰는 벌의 이동(정점)입니다. */
-        [[nodiscard]] uint32 getCurrentShift() const { return _parity * _vertexCount; }
+        [[nodiscard]] uint32 getCurrentShift() const { return _parity * _halfCapacity; }
         /** @brief 지난 프레임 결과가 든 벌의 이동(정점)입니다. 기록이 없으면 `kInvalidPoolBase` 입니다. */
-        [[nodiscard]] uint32 getPreviousShift() const { return _bHistoryValid != SW_FALSE ? ( 1u - _parity ) * _vertexCount : kInvalidPoolBase; }
+        [[nodiscard]] uint32 getPreviousShift() const { return _bHistoryValid != SW_FALSE ? ( 1u - _parity ) * _halfCapacity : kInvalidPoolBase; }
 
         /** @brief 셰이더가 읽을 인스턴스 표와 팔레트가 있으면 true 입니다. */
         [[nodiscard]] bool isReadable() const { return _boneCount > 0 && _rowBuffer._srv != kInvalidDescriptorIndex && _paletteBuffer._srv != kInvalidDescriptorIndex; }
-        /** @brief 스킨 구간 한 벌의 정점 수(모든 인스턴스의 합)입니다. */
+        /** @brief 이번 배치의 정점 수(모든 인스턴스의 합)입니다. */
         [[nodiscard]] uint32 getVertexCount() const { return _vertexCount; }
+        /** @brief 스킨 구간 한 벌의 길이(정점, 빈 꼬리 포함)입니다. 인원이 조금 바뀌어도 그대로라 지난 벌이 제자리에 남는다. */
+        [[nodiscard]] uint32 getHalfCapacity() const { return _halfCapacity; }
         /** @brief 팔레트의 본 수(모든 인스턴스의 합)입니다. */
         [[nodiscard]] uint32 getBoneCount() const { return _boneCount; }
         /** @brief 결과 구간을 받은 인스턴스 수입니다. */
@@ -398,13 +440,35 @@ namespace sw
             uint32                   _nextResult{ 0 }; ///< 스킨 구간 안에서 다음 인스턴스의 결과 시작(정점)
         };
 
+        /** @brief 칸 하나의 결과 자리와 그 주인입니다. 주인이 같아야 지난 결과를 지난 위치로 읽는다. */
+        struct SlotResult
+        {
+            IdentityToken _contentID{};
+            uint32        _generation{ 0 }; ///< `AnimationSkinAllocationKey::_generation`
+            uint32        _firstVertex{ 0 };
+            uint32        _vertexCount{ 0 };
+            uint32        _resultStart{ kInvalidPoolBase };
+
+            bool isSameOwner( const SlotResult& other ) const
+            {
+                const bool bSameRange = _firstVertex == other._firstVertex && _vertexCount == other._vertexCount;
+                return bSameRange && _generation == other._generation && _contentID == other._contentID;
+            }
+        };
+
+        /** @brief 칸 표의 지난 시작을 `_listDrawnSlotResult` 에서 채웁니다. @return 바뀐 칸이 있으면 true 입니다. */
+        [[nodiscard]] bool updatePreviousStarts();
+        /** @brief 칸 표를 올립니다. */
+        void uploadResultOffsets( const RHIUploadPhase& phase, RHIBusyRetry& uploadRetry );
+        /** @brief 벌 용량을 이번 배치에 맞춥니다. 모자라면 1.5 배로 늘리고, 벌이 옮겨지면 기록을 버리게 표시한다. */
+        void ensureHalfCapacity( uint32 vertexBase, uint32 maxVertexCount );
         /** @brief 놓은 스킨 인스턴스(줄 · 칸 표 · 팔레트 본 수)를 비웁니다. `place` 를 처음부터 다시 돌리기 앞에 부릅니다. */
         void clearRows();
         /**
          * @brief 스킨 인스턴스 하나를 @p placement 의 다음 자리에 놓고 그만큼 밀어 둡니다.
          * @return 예산이 모자라 못 놓았으면 그 정점 수입니다. 놓았거나 놓을 것이 아니면(스킨 없음 · 모프 구간의 메시 · 이미 든 칸 · 원본이 풀에 없음) 0 입니다.
          */
-        [[nodiscard]] uint32 place( const Mesh* pMesh, uint32 skinSlot, uint32 lodIndex, Placement& placement );
+        [[nodiscard]] uint32 place( const Mesh* pMesh, const AnimationSkinAllocationKey& skinKey, uint32 lodIndex, Placement& placement );
         /** @brief 팔레트 버퍼의 float4 원소 수입니다. 본 행렬 행 뒤에 인스턴스 프레임 값을 float 넷씩 싣는다. */
         uint32 getPaletteElementCount() const;
 
@@ -414,6 +478,8 @@ namespace sw
         RHIStructuredBuffer _resultOffsetBuffer;
         /// @brief 스킨 칸 → 결과 시작 · 단계 첫 정점입니다. 칸 번호가 자리이고 결과가 없는 칸은 시작이 `kInvalidPoolBase` 다. `_resultOffsetBuffer` 에 그대로 올린다.
         vector<GPUSkinResultOffset> _listResultOffset;
+        vector<SlotResult>          _listSlotResult;      ///< `_listResultOffset` 과 같은 칸의 주인
+        vector<SlotResult>          _listDrawnSlotResult; ///< 마지막 `advanceHistory` 때의 `_listSlotResult` — 지난 벌의 배치다
         /// @brief 지난 `rebuild` 의 요청과 메시 내용 번호입니다(받은 그대로이며 풀에 들어가지 못한 것도 포함합니다).
         vector<AnimationSkinAllocationKey> _listBuiltSlot;
         vector<uint32>                     _listBuiltLOD;
@@ -428,12 +494,16 @@ namespace sw
         /// @brief 칸에서 이번 프레임 팔레트 항목 위치를 찾는 표입니다(`uploadPalettes` 가 프레임마다 다시 채우며, 인스턴스마다 목록을 훑지 않기 위한 것입니다).
         vector<uint32> _listScratchPaletteIndex;
         uint32         _vertexCount{ 0 };
+        uint32         _halfCapacity{ 0 }; ///< 한 벌의 길이(정점)
+        uint32         _vertexBase{ 0 };   ///< 지난 배치의 스킨 구간 시작(모프 용량)
         uint32         _boneCount{ 0 };
         uint32         _frameValueCount{ 0 };                ///< 인스턴스 프레임 값(머리 + 모프 가중치)의 합(팔레트 뒤에 float4 로 싣는다)
         uint32         _parity{ 0 };                         ///< 이번 프레임에 스키닝이 쓰는 벌(0 앞 · 1 뒤, `advanceHistory` 가 바꾼다)
-        uint8          _bLayoutChanged{ SW_TRUE };           ///< 지난 `advanceHistory` 뒤에 스킨 결과 배치가 바뀌었다
+        uint8          _bResultMoved{ SW_TRUE };             ///< 지난 `advanceHistory` 뒤에 벌이 통째로 옮겨졌다(용량 · 시작 · 버퍼)
+        uint8          _bLayoutRebuilt{ SW_FALSE };          ///< 지난 `advanceHistory` 뒤에 배치를 다시 놓았다
+        uint8          _bPreviousMoved{ SW_FALSE };          ///< 칸 표에 지난 시작이 이번 시작과 다른 칸이 있다 — 다음 프레임에 표를 한 번 더 맞춘다
         uint8          _bDispatchedSinceAdvance{ SW_FALSE }; ///< 지난 `advanceHistory` 뒤에 스키닝을 디스패치했다
-        uint8          _bHistoryValid{ SW_FALSE };           ///< 지난 벌이 이번 배치의 지난 프레임 결과다
+        uint8          _bHistoryValid{ SW_FALSE };           ///< 지난 벌에 지난 프레임의 결과가 있다
         uint8          _bOverflowed{ SW_FALSE };             ///< 지난 배치에서 스킨 인스턴스가 받은 차례로 다 들지 못했다 — 없어도 되는 칸 표시가 배치를 정했다
     };
 
@@ -456,7 +526,7 @@ namespace sw
          *          스킨 인스턴스 목록이 바뀌면 인스턴스 테이블만 다시 올린다. 셋 다 지난 프레임과 같으면 아무것도 하지 않는다. 결과 버퍼는 컴퓨트가 프레임마다 채우므로 배치가 바뀌어도 올릴 것이 없다.
          *          예산(@p maxVertexCount, `RenderSettings::_meshDeformPoolMaxVertices`)을 넘는 메시는 들어가지 못하고 오류를 남기며 그리지 않는다(레스트 포즈로 대신 그리지 않는다,
          *          GPUMeshBatchBinding::_bDeformRefused). 언리얼 스킨 캐시가 가득 차면 일반 경로로 되돌리는 것과 같다.
-         *          스킨 인스턴스는 칸(@p listSkinSlot: `AnimationSkinAllocationKey`, @p listSkinMesh 와 같은 순서)마다 하나다. 지난 벌은 번호와 세대가 모두 같을 때만 믿는다 —
+         *          스킨 인스턴스는 칸(@p listSkinSlot: `AnimationSkinAllocationKey`, @p listSkinMesh 와 같은 순서)마다 하나다. 지난 벌은 번호 · 세대 · 메시 · 단계가 모두 같을 때만 믿는다 —
          *          같은 프레임에 놓고 다시 받은 번호(같은 메시 · 같은 단계)는 세대가 달라 새 주인이 옛 주인의 지난 결과를 모션 벡터로 읽지 않는다. 결과 시작은 칸 → 시작 표(`getSkinResultOffsetBuffer`)로 정점 셰이더에 간다 —
          *          같은 메시를 그리는 캐릭터들이 메시 사본 없이 저마다의 결과를 읽는다. 칸마다 그리는 LOD 단계 하나만 변형한다(@p listSkinLOD, 무효면 모든 단계) —
          *          표의 시작은 그 단계 첫 정점만큼 앞당긴 값이라(부호 없는 덧셈으로 감긴다) 정점 셰이더의 정점 흐름 번호를 그대로 더한다. 낮은 단계는 모프를 걸지 않는다.
@@ -474,7 +544,7 @@ namespace sw
         void recordPendingCopies( IRHICommandList& cmd, IRHIDevice& device ) { _skinSources.recordPendingCopies( cmd, device ); }
         /**
          * @brief 모프 메시의 변형 프로그램(`Mesh::setGPUDeformProgram`)을 프로그램 버퍼에 맞춥니다. 어느 메시의 프로그램 번호도 그대로면 아무것도 하지 않습니다.
-         * @details 버퍼 = [모프 메시 칸마다 float4 하나(x = 그 메시 프로그램의 시작 원소, 없으면 -1 · w = 동적 메시의 위치 구간 시작)][프로그램들]. 레스트 노멀의 w 가 칸 번호 + 1 이라
+         * @details 버퍼 = [모프 메시 칸마다 float4 하나(x = 그 메시 프로그램의 시작 원소, 없으면 -1 · w = 동적 메시의 위치 구간 시작)][프로그램들]. 칸의 주인만 바뀌면(같은 격자의 천이 들고 남) 그 칸만 올린다. 레스트 노멀의 w 가 칸 번호 + 1 이라
          *          레스트를 다시 올리지 않고 프로그램만 바꿀 수 있다. `rebuild` 뒤 프레임마다 부릅니다.
          */
         void updateDeformPrograms( const RHIUploadPhase& phase ) { _morphRests.updatePrograms( phase ); }
@@ -495,14 +565,14 @@ namespace sw
         uint32 getSkinResultOffsetCount() const { return _skinInstances.getResultOffsetCount(); }
         /**
          * @brief 스킨 결과의 쓰는 벌을 바꿉니다. 프레임마다 한 번, `update` · `uploadSkinPalettes` 뒤 · 스키닝 디스패치 앞에 부릅니다.
-         * @details 바꾸기 전 벌에 지난 프레임의 결과가 있는지(배치가 그대로이고 지난 프레임에 디스패치했는지)를 정한다(`getSkinPreviousShift`).
+         * @details 바꾸기 전 벌에 지난 프레임의 결과가 있는지(벌이 제자리이고 지난 프레임에 디스패치했는지)를 정한다(`getSkinPreviousShift`). 칸마다의 지난 자리는 칸 표가 싣는다.
          */
         void advanceSkinHistory() { _skinInstances.advanceHistory(); }
         /** @brief 이번 프레임에 스키닝 컴퓨트를 기록했다고 표시합니다(다음 `advanceSkinHistory` 가 지난 벌을 믿는 근거). */
         void markSkinDispatched() { _skinInstances.markDispatched(); }
         /** @brief 이번 프레임에 쓰는 벌의 이동(정점) — 칸 표의 결과 시작(앞 벌 기준)에 더한다. 스키닝 컴퓨트의 시작도 이만큼 옮긴다. */
         uint32 getSkinCurrentShift() const { return _skinInstances.getCurrentShift(); }
-        /** @brief 지난 프레임 결과가 든 벌의 이동(정점)입니다. 기록이 없으면(배치가 바뀜 · 디스패치 없었음) `kInvalidPoolBase` 이고 셰이더는 이번 위치를 지난 위치로 쓴다. */
+        /** @brief 지난 프레임 결과가 든 벌의 이동(정점)입니다. 기록이 없으면(벌이 옮겨짐 · 디스패치 없었음) `kInvalidPoolBase` 이고 셰이더는 이번 위치를 지난 위치로 쓴다. */
         uint32 getSkinPreviousShift() const { return _skinInstances.getPreviousShift(); }
 
         /** @brief 결과 버퍼입니다. 정점 셰이더가 SRV 로 읽습니다. */
@@ -514,7 +584,7 @@ namespace sw
         /** @brief 동적 메시의 원천 위치 버퍼입니다(float4, 배치는 binding_slots.hlsli `SW_DYNAMIC_POSITION_HEADER_FLOAT4`). 모프 컴퓨트가 t2 로 읽습니다. 동적 메시가 없어도 모프 메시가 있으면 만들어 둔다. */
         const RHIStructuredBuffer& getDynamicPositionBuffer() const { return _morphRests.getDynamicPositionBuffer(); }
         /** @brief 결과 버퍼의 정점 용량(모프 + 스킨 두 벌)입니다. 정점 셰이더의 범위 검사 값입니다(g_SwMorphVertexCount). */
-        uint32 getResultVertexCapacity() const { return _skinVertexBase + getSkinVertexCount() * 2u; }
+        uint32 getResultVertexCapacity() const { return _skinVertexBase + _skinInstances.getHalfCapacity() * 2u; }
         /** @brief 모프 구간(앞)의 길이(용량, 빈 자리 포함)입니다. 모프 컴퓨트가 이만큼 돕니다. */
         uint32 getMorphVertexCount() const { return _skinVertexBase; }
         /** @brief 스킨 구간이 시작하는 정점입니다. */

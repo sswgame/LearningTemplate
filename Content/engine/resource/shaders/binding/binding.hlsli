@@ -180,7 +180,7 @@ struct View
 /** @brief 모프 · 스킨 정점 풀(5 절). */
 struct MorphPool
 {
-    static uint2  loadSkinResultOffset( uint skinSlot );
+    static uint4  loadSkinResultOffset( uint skinSlot );
     static float3 loadPreviousPosition( uint batchIndex, uint skinSlot, uint vertexID, float3 currentPosition ); // 화면 속도의 지난 로컬 위치(스킨 결과의 지난 벌)
     static uint   computeElement( uint batchIndex, uint skinSlot, uint vertexID );
     static void   loadVertex( uint batchIndex, uint skinSlot, uint vertexID, float3 restPosition, float3 restNormal, out float3 outPosition, out float3 outNormal );
@@ -537,14 +537,14 @@ static BatchData BatchData::load( uint batchIndex )
 // 구조체 멤버 로드를 다루는 방식). 평면 배열은 멤버가 없으니 그 자리가 아예 없다.
 // 색은 담지 않는다 — 정점 셰이더가 색·UV 는 **입력 스트림에서** 읽고 풀에서는 위치와 노멀만 가져간다.
 SW_DECLARE_STRUCTURED_BUFFER( uint, g_SwMorphVertices, SW_SLOT_MORPH_VERTEX_SRV );
-// 스킨 칸 → (결과 시작, 변형한 LOD 단계의 첫 정점) 표(binding_slots.hlsli SW_SLOT_SKIN_RESULT_OFFSET_SRV, C++ GPUSkinResultOffset). 스킨 결과는 메시가 아니라 칸(유닛 · 군중 묶음)마다 하나라
+// 스킨 칸 → (결과 시작, 변형한 LOD 단계의 첫 정점, 지난 프레임의 결과 시작, 0) 표(binding_slots.hlsli SW_SLOT_SKIN_RESULT_OFFSET_SRV, C++ GPUSkinResultOffset). 스킨 결과는 메시가 아니라 칸(유닛 · 군중 묶음)마다 하나라
 // 같은 메시의 캐릭터들이 한 배치로 그려지고, 칸마다 그리는 단계 하나만 변형된다.
-SW_DECLARE_STRUCTURED_BUFFER( uint2, g_SwSkinResultOffsets, SW_SLOT_SKIN_RESULT_OFFSET_SRV );
+SW_DECLARE_STRUCTURED_BUFFER( uint4, g_SwSkinResultOffsets, SW_SLOT_SKIN_RESULT_OFFSET_SRV );
 
-/** @brief 스킨 칸의 (결과 시작, 단계 첫 정점) — 칸이 없거나(@p skinSlot 이 kInvalidIndex) 표가 안 걸렸으면 시작이 kInvalidIndex. 분기는 있지만 early-return 은 없다. */
-static uint2 MorphPool::loadSkinResultOffset( uint skinSlot )
+/** @brief 스킨 칸의 (결과 시작, 단계 첫 정점, 지난 결과 시작) — 칸이 없거나(@p skinSlot 이 kInvalidIndex) 표가 안 걸렸으면 두 시작이 kInvalidIndex. 분기는 있지만 early-return 은 없다. */
+static uint4 MorphPool::loadSkinResultOffset( uint skinSlot )
 {
-    uint2      base   = uint2( kInvalidIndex, 0u );
+    uint4      base   = uint4( kInvalidIndex, 0u, kInvalidIndex, 0u );
     const bool bValid = ( skinSlot != kInvalidIndex ) && ( g_SwSkinResultOffsetsIndex != kInvalidIndex ) && ( skinSlot < g_SwSkinResultOffsetCount );
     if ( bValid )
         base = g_SwSkinResultOffsets[skinSlot];
@@ -575,7 +575,7 @@ static uint MorphPool::computeElement( uint batchIndex, uint skinSlot, uint vert
     const uint local = vertexID;
 #endif
     // 결과 시작은 메시 종류마다 하나다 — 스킨 메시는 인스턴스의 칸(유닛마다 결과, 변형한 단계의 첫 정점부터), 모프 메시는 배치(메시마다 결과). 폴백이 아니다.
-    const uint2 skinResultOffset = MorphPool::loadSkinResultOffset( skinSlot );
+    const uint4 skinResultOffset = MorphPool::loadSkinResultOffset( skinSlot );
     const bool  bSkin            = skinSlot != kInvalidIndex;
     // 스킨 결과는 두 벌이라 이번 벌의 이동을 더한다(표의 시작은 앞 벌 기준). 표가 없는 칸(시작 kInvalidIndex)은 그대로 무효로 둔다.
     const uint skinBase = ( skinResultOffset.x != kInvalidIndex ) ? skinResultOffset.x + g_SwSkinResultShift : kInvalidIndex;
@@ -609,17 +609,19 @@ static void MorphPool::loadVertex( uint batchIndex, uint skinSlot, uint vertexID
 }
 
 /**
- * @brief 이 정점의 **지난 프레임** 로컬 위치 — 화면 속도의 지난 위치다. 스킨 결과의 지난 벌이 있으면 그 값, 없으면(스킨이 아님 · 배치가 바뀐 프레임 · 모프 메시) @p currentPosition.
- * @details 스킨 구간은 두 벌이고 이번 벌과 지난 벌의 차이는 벌 크기 하나다(g_SwSkinResultShift · g_SwSkinPreviousShift). 모프(블렌드 셰이프 컴퓨트) 메시는 한 벌이라 변형의 속도는 싣지 않는다 — 물체 움직임은 지난 월드 행렬이 싣는다.
+ * @brief 이 정점의 **지난 프레임** 로컬 위치 — 화면 속도의 지난 위치다. 스킨 결과의 지난 벌이 있으면 그 값, 없으면(스킨이 아님 · 이번에 온 칸 · 벌이 옮겨진 프레임 · 모프 메시) @p currentPosition.
+ * @details 스킨 구간은 두 벌이고 벌의 이동은 g_SwSkinResultShift · g_SwSkinPreviousShift, 벌 안의 자리는 칸 표의 이번 · 지난 시작이다(캐릭터가 들고 나면 자리가 바뀐다). 모프(블렌드 셰이프 컴퓨트) 메시는 한 벌이라 변형의 속도는 싣지 않는다 — 물체 움직임은 지난 월드 행렬이 싣는다.
  *          early-return 이 없다 — GL 드라이버 사연은 MorphPool::computeElement 참고.
  */
 static float3 MorphPool::loadPreviousPosition( uint batchIndex, uint skinSlot, uint vertexID, float3 currentPosition )
 {
     float3     previous = currentPosition;
     const uint element  = MorphPool::computeElement( batchIndex, skinSlot, vertexID );
-    // 이번 벌 번호에서 이번 이동을 빼고 지난 이동을 더한다. 부호 없는 덧셈은 감겨도 같은 값이다.
-    const uint previousElement = element - g_SwSkinResultShift + g_SwSkinPreviousShift;
-    const bool bValid          = ( skinSlot != kInvalidIndex ) && ( element != kInvalidIndex ) && ( g_SwSkinPreviousShift != kInvalidIndex ) && ( previousElement < g_SwMorphVertexCount );
+    // 이번 시작 · 이동을 빼고 지난 시작 · 이동을 더한다. 부호 없는 덧셈은 감겨도 같은 값이다.
+    const uint4 skinResultOffset = MorphPool::loadSkinResultOffset( skinSlot );
+    const uint  previousElement  = element - ( skinResultOffset.x + g_SwSkinResultShift ) + ( skinResultOffset.z + g_SwSkinPreviousShift );
+    const bool  bHasPrevious     = ( skinResultOffset.z != kInvalidIndex ) && ( g_SwSkinPreviousShift != kInvalidIndex );
+    const bool  bValid           = ( skinSlot != kInvalidIndex ) && ( element != kInvalidIndex ) && bHasPrevious && ( previousElement < g_SwMorphVertexCount );
     if ( bValid )
     {
         const uint word = previousElement * SW_MORPH_RESULT_WORDS_PER_VERTEX;

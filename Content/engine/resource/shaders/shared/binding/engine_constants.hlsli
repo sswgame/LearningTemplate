@@ -202,7 +202,7 @@
     X( uint, SwMorphVertexCount )           /* 변형 정점 풀(g_SwMorphVertices)의 원소 수 */ \
     X( uint, SwSkinResultOffsetCount )      /* 스킨 칸 → 결과 시작 표(g_SwSkinResultOffsets)의 칸 수 */ \
     X( uint, SwSkinResultShift )            /* 스킨 결과의 이번 벌 이동(정점) — 스킨 구간은 두 벌이고 표의 시작은 앞 벌 기준이다(C++ GPUDeformPool::getSkinCurrentShift) */ \
-    X( uint, SwSkinPreviousShift )          /* 지난 프레임 스킨 결과가 든 벌의 이동(정점). kInvalidIndex 면 기록이 없다(배치가 바뀐 프레임) — 화면 속도의 지난 위치가 이번 위치다 */ \
+    X( uint, SwSkinPreviousShift )          /* 지난 프레임 스킨 결과가 든 벌의 이동(정점). kInvalidIndex 면 모든 칸의 기록이 없다(벌이 옮겨진 프레임) — 화면 속도의 지난 위치가 이번 위치다 */ \
     X( uint, SwPreviousInstanceWorldCount ) /* 지난 월드 행렬 버퍼(g_SwPreviousInstanceWorlds)의 원소 수(인스턴스 수) */ \
     X( uint, SwLightCount )                 /* 씬 라이트 버퍼의 빛 원소 수. 0 이면 빛 없음 — 앰비언트만 받는다 */ \
     X( uint, SwLightElementCount )          /* 씬 라이트 버퍼의 전체 원소 수(빛 + 뒤에 붙은 그림자 타일 원소, LightBuffer::loadElement) */ \
