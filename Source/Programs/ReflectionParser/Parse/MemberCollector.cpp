@@ -972,18 +972,19 @@ namespace sw
             return;
         }
 
-        const string pathPrefix    = memberName + ".";
-        const bool   bPublicMember = clang_getCXXAccessSpecifier( cursor ) == CX_CXXPublic;
+        string pathPrefix = memberName;
+        pathPrefix += ".";
+        const bool bPublicMember = clang_getCXXAccessSpecifier( cursor ) == CX_CXXPublic;
         for ( ParsedPropertyInfo& prop : structType._listProperty )
         {
-            prop._ownerPath = pathPrefix + prop._ownerPath;
+            prop._ownerPath.insert( 0, pathPrefix );
             if ( bPublicMember == false )
                 prop._bPublic = SW_FALSE;
             _pType->_listProperty.push_back( std::move( prop ) );
         }
         for ( CollectedField& field : structCollector._listMember )
         {
-            field._ownerPath = pathPrefix + field._ownerPath;
+            field._ownerPath.insert( 0, pathPrefix );
             _listMember.push_back( std::move( field ) );
         }
     }

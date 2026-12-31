@@ -281,7 +281,12 @@ namespace sw
         /** @brief 적은 키가 다른 칸도 정하는 것을 반영합니다 — `Name` 은 리플렉션 이름이고, `RepNotify` 를 적은 칸은 복제 대상입니다. 애노테이션을 다 넣은 뒤 `AnnotationLookup::apply` 가 부릅니다. */
         void applyDerivedValues();
         /** @brief 이 타입의 객체에서 값 자리까지의 멤버 식입니다(`_reach`, 펼친 칸이면 `_melee._reach`). */
-        [[nodiscard]] string getMemberPath() const { return _ownerPath + _memberName; }
+        [[nodiscard]] string getMemberPath() const
+        {
+            string path = _ownerPath;
+            path += _memberName;
+            return path;
+        }
 
         /**
          * @brief `PROPERTY( Units = … )` 가 시간 단위면 그 한 단위의 나노초 수이고, 아니면 0 입니다. 파서 검사와 생성기(범위 읽기 · 레이아웃 스키마 경계)가 함께 씁니다.
