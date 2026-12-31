@@ -111,6 +111,14 @@ namespace sw
         const TInput& getInput() const { return _input; }
         /** @brief 넘긴 일을 기다립니다. 거두지 않은 일이 있었으면 그 출력(다음 `launch` · `reset` 전까지), 없으면 nullptr 입니다. */
         [[nodiscard]] const TOutput* finish() { return _job.finish() ? &_output : nullptr; }
+        /** @brief `finish` 와 같되 출력을 @p outOutput 으로 옮깁니다. 큰 결과를 게임 스레드가 베끼지 않는다. 거두지 않은 일이 없었으면 false 이고 그대로 둡니다. */
+        [[nodiscard]] bool tryTake( TOutput& outOutput )
+        {
+            if ( _job.finish() == false )
+                return false;
+            outOutput = std::move( _output );
+            return true;
+        }
         /** @brief 기다린 뒤 결과를 버리고 입력 · 출력을 비웁니다. */
         void reset()
         {

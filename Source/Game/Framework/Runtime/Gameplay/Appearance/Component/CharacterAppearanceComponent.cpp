@@ -124,8 +124,8 @@ namespace sw
 
     /**
      * @class AppearanceJobSystem
-     * @brief 한 프레임에 몰리는 외형의 게임 스레드 일(이미 입은 캐릭터의 다시 조립 · 메시 짓기 내기와 걸기)을 프레임당 시간 상한(`CharacterMeshCacheSettings::_frameBudgetMicroseconds`)으로 나눕니다.
-     * @details 먼저 온 것부터 하고, 기다리는 캐릭터는 지난 차림을 그린다. 상한이 있는 동안은 시작한 메시 조립을 걸고 나서 새로 조립한다(`isAssembleHeldByMesh`). 하나가 상한보다 길어도 프레임마다 하나는 한다. 결정적 실행이나 설정이 없는 범위는 상한이 없어 요청한 프레임에 모두 한다.
+     * @brief 한 프레임에 몰리는 외형의 게임 스레드 일(조립 · 메시 짓기 내기와 걸기)을 프레임당 시간 상한(`CharacterMeshCacheSettings::_frameBudgetMicroseconds`)으로 나눕니다.
+     * @details 먼저 온 것부터 하고, 기다리는 캐릭터는 지난 차림을 그린다. 처음 입는 것은 지난 차림이 없어 입을 때까지 나타나지 않는다(`isOutfitReady` — 언리얼 Mutable 이 생성 전의 몸을 숨기는 자리). 상한이 있는 동안은 시작한 메시 조립을 걸고 나서 새로 조립한다(`isAssembleHeldByMesh`). 하나가 상한보다 길어도 프레임마다 하나는 한다. 결정적 실행이나 설정이 없는 범위는 상한이 없어 요청한 프레임에 모두 한다.
      *          리플레이를 기록하거나 트는 동안도 상한이 없다 — 조립은 부품의 물리 바디를 만들고 지우므로 벽시계가 정한 틱에 하면 기록과 재생이 갈린다. 키를 찍을 때는 남은 줄을 먼저 비운다(`finishPendingJobs`).
      *          첫 외형 컴포넌트의 `onRegister` 가 붙이고 마지막의 `onUnregister` 가 뗀다.
      */
@@ -1425,10 +1425,15 @@ namespace sw
     {
         if ( bRestored == false )
             return;
-        _assembledKey.reset();          // 복원이 몸 · 부품의 값을 되돌렸을 수 있다
-        _bAssembleScheduled = SW_FALSE; // 줄에 서 있었어도 되돌린 부품은 복원 안에서 선다(키가 없어 아래 요청은 줄을 서지 않는다)
-        if ( _bStarted == SW_TRUE )
-            requestAssemble();
+        _assembledKey.reset();                        // 복원이 몸 · 부품의 값을 되돌렸을 수 있다
+        _bAssembleScheduled               = SW_FALSE; // 줄에 서 있었어도 아래가 새로 예약한다
+        GameObjectManager* const pManager = findMutableManager();
+        if ( _bStarted == SW_FALSE || pManager == nullptr )
+            return;
+        // 되돌린 부품은 복원 안에서 서야 리플레이 키의 바디와 짝지어진다 — 프레임의 시간이 없어도 줄을 서지 않는다.
+        _bAssembleScheduled = SW_TRUE;
+        pManager->executeOrDeferPostTickOnComponent( *this, []( CharacterAppearanceComponent& appearance, GameObjectManager& manager )
+        { appearance.startScheduledAssemble( manager, false ); } );
     }
 
     void CharacterAppearanceComponent::captureSelection( AppearanceSelection& outSelection ) const
@@ -1765,6 +1770,11 @@ namespace sw
         return isMergedMeshAwaited( hasMergedParts(), _meshAssembly.isMergedApplied(), _meshAssembly.isAwaiting() );
     }
 
+    bool CharacterAppearanceComponent::isAwaitingFirstOutfit() const
+    {
+        return _bAssembleScheduled == SW_TRUE && _bJobQueued == SW_TRUE && _assembledKey.has_value() == false;
+    }
+
     bool CharacterAppearanceComponent::isAwaitingFit( const SpawnedPart& spawned ) const
     {
         const bool bFitted = spawned._bSocketPart == SW_FALSE && _state.getResolved()._listPart[spawned._partIndex]._fit.empty() == false;
@@ -1885,7 +1895,7 @@ namespace sw
         // 조립은 사건(시작 · 선택 · 장비 · 데이터 다시 읽기)마다 한 번이고 깃발로 합친다 — 매 프레임 일(표면 감쇠)은 자기 상태라 틱에 남는다.
         _bAssembleScheduled = SW_TRUE;
         pManager->executeOrDeferPostTickOnComponent( *this, []( CharacterAppearanceComponent& appearance, GameObjectManager& manager )
-        { appearance.startScheduledAssemble( manager ); } );
+        { appearance.startScheduledAssemble( manager, true ); } );
     }
 
     void CharacterAppearanceComponent::requestAssemble( TickContext& context )
@@ -1894,19 +1904,27 @@ namespace sw
             return;
         _bAssembleScheduled = SW_TRUE;
         context.deferPostTickOnComponent( *this, []( CharacterAppearanceComponent& appearance, GameObjectManager& manager )
-        { appearance.startScheduledAssemble( manager ); } );
+        { appearance.startScheduledAssemble( manager, true ); } );
     }
 
-    void CharacterAppearanceComponent::startScheduledAssemble( GameObjectManager& manager )
+    void CharacterAppearanceComponent::startScheduledAssemble( GameObjectManager& manager, bool bCanWait )
     {
         if ( _bAssembleScheduled == SW_FALSE )
             return; // 걸어 둔 사이에 이미 조립했거나 끝났다
         AppearanceJobSystem* pJobs = manager.findFrameSystem<AppearanceJobSystem>();
-        // 온전히 입은 캐릭터만 지난 차림으로 기다린다 — 처음 입거나 부품을 걷은 것은 기다리는 동안 맨몸이다.
-        if ( pJobs != nullptr )
-            pJobs->assembleOrEnqueue( *this, _assembledKey.has_value() );
-        else
+        if ( pJobs == nullptr )
+        {
             runScheduledAssemble();
+            return;
+        }
+        pJobs->assembleOrEnqueue( *this, bCanWait );
+        // 처음 입거나 부품을 걷은 것이 줄에 섰으면 맨몸이 보이지 않게 몸을 숨긴다 — 소켓 작업의 준비 질의(`isOutfitReady`)가 입은 뒤 푼다.
+        SkeletalMeshComponent* const pBody = isAwaitingFirstOutfit() ? getOwner().getComponent<SkeletalMeshComponent>() : nullptr;
+        if ( pBody != nullptr )
+        {
+            registerSocketTask( *pBody );
+            pBody->markAnimationAssetsPending();
+        }
     }
 
     bool CharacterAppearanceComponent::isAssembleHeldByMesh() const
@@ -2802,10 +2820,10 @@ namespace sw
         const TComponentHandle<SkeletalMeshComponent> bodyHandle{ &body };
         if ( _taskUnit == bodyHandle )
             return;
-        unregisterSocketTask();
+        // 비율 작업은 `applyBodyShapes` 의 것이다 — 여기서 함께 풀면 같은 조립이 방금 건 비율이 사라진다.
         static constexpr AnimationPhaseTaskTable kSocketTask =
             AnimationPhaseTaskTable::makeWithoutPhases<&CharacterAppearanceComponent::isPhaseTaskRequestingFrame>()
-                .with<&AnimationPhaseTaskTable::_assetsReady, &CharacterAppearanceComponent::isMergedMeshReady>()
+                .with<&AnimationPhaseTaskTable::_assetsReady, &CharacterAppearanceComponent::isOutfitReady>()
                 .with<&AnimationPhaseTaskTable::_capture, &CharacterAppearanceComponent::captureSocketPose>()
                 .with<&AnimationPhaseTaskTable::_finish, &CharacterAppearanceComponent::refreshSocketTransforms>()
                 .with<&AnimationPhaseTaskTable::_finishNeeded, &CharacterAppearanceComponent::isSocketRefreshNeeded>()

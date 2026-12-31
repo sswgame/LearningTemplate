@@ -233,15 +233,7 @@ namespace
             SW_REQUIRE_NOT_NULL( pScene );
             pScene->setSourcePath( "scenes/appearancecrowd.scene" );
             _pManager = pScene->getObjectManager();
-            for ( const utf8* const pName : kArrName )
-            {
-                GameObject* const                   pKnight     = _pManager->createGameObject( hashed_string( pName ) );
-                SkeletalMeshComponent* const        pUnit       = pKnight->addComponent<SkeletalMeshComponent>();
-                CharacterAppearanceComponent* const pAppearance = pKnight->addComponent<CharacterAppearanceComponent>();
-                SW_REQUIRE_TRUE( pUnit != nullptr && pAppearance != nullptr );
-                pAppearance->setPreset( hashed_string( "Knight" ) );
-                _listKnight.push_back( pAppearance );
-            }
+            spawnKnights();
             if ( _pManager->hasBegunPlay() == false )
                 _pManager->beginPlay();
             update();
@@ -255,6 +247,19 @@ namespace
         AppearanceCrowdFixture& operator=( const AppearanceCrowdFixture& ) = delete;
 
         void update() { _pManager->update( GameSeconds{ 1.0f / 60.0f } ); }
+        /** @brief 기사 `kCount` 명을 더 세워 `_listKnight` 뒤에 붙입니다. 플레이 중이면 다음 갱신이 입힙니다. */
+        void spawnKnights()
+        {
+            for ( const utf8* const pName : kArrName )
+            {
+                GameObject* const                   pKnight     = _pManager->createGameObject( hashed_string( pName ) );
+                SkeletalMeshComponent* const        pUnit       = pKnight->addComponent<SkeletalMeshComponent>();
+                CharacterAppearanceComponent* const pAppearance = pKnight->addComponent<CharacterAppearanceComponent>();
+                SW_REQUIRE_TRUE( pUnit != nullptr && pAppearance != nullptr );
+                pAppearance->setPreset( hashed_string( "Knight" ) );
+                _listKnight.push_back( pAppearance );
+            }
+        }
         /** @brief 모두 방패 칸을 @p itemID 로 바꾸게 합니다(다른 차림). */
         void changeShields( const hashed_string& itemID )
         {
@@ -820,6 +825,104 @@ SW_TEST_CASE( AppearanceSocketPartTest, OutfitChangeSplitAcrossFramesMatchesOneF
         SW_EXPECT_TRUE( expected._bBoard == actual._bBoard );
         SW_EXPECT_TRUE( test::ReplayBodyTestUtil::isSame( expected._bladePosition, actual._bladePosition ) );
     }
+}
+
+/**
+ * @brief [AppearanceSocketPartTest] 결함: 처음 입는 조립은 프레임당 시간 상한을 따르지 않아, 플레이 중에 여럿이 나타나면 모두 한 프레임에 입었다(kit_round_action 의 아홉 명이 1.4 ms).
+ *        나눠 입고, 기다리는 몸은 그리지 않으며, 모두 입은 뒤 나타난다.
+ */
+SW_TEST_CASE( AppearanceSocketPartTest, FirstOutfitsAreSplitAndHiddenUntilWorn )
+{
+    using Fixture = AppearanceCrowdFixture;
+    SW_EXPECT_LOG( "CharacterAppearance.AppearanceNoBodyPart" ); // 몸 부품이 없는 차림이다(소켓과 부품만 본다)
+    Fixture crowd{ false };
+    SW_REQUIRE_TRUE( crowd._listKnight.size() == Fixture::kCount );
+    crowd.spawnKnights();
+    SW_REQUIRE_TRUE( crowd._listKnight.size() == 2 * Fixture::kCount );
+
+    const auto isHidden = []( const CharacterAppearanceComponent& knight )
+    { return knight.getOwner().getComponent<SkeletalMeshComponent>()->getFadeAlpha() <= 0.0f; };
+    size_t largestStep  = 0;
+    size_t wornCount    = Fixture::kCount;
+    size_t waitingCount = 0; // 기다리는 몸을 본 수(모든 프레임)
+    for ( size_t frame = 0; frame < 2 * Fixture::kCount && wornCount < crowd._listKnight.size(); ++frame )
+    {
+        crowd.update();
+        size_t nowWorn = 0;
+        for ( const CharacterAppearanceComponent* const pKnight : crowd._listKnight )
+        {
+            if ( pKnight->getAssembleCount() > 0 )
+            {
+                ++nowWorn;
+                continue;
+            }
+            ++waitingCount;
+            SW_EXPECT_TRUE( isHidden( *pKnight ) );
+        }
+        largestStep = MathUtil::max( largestStep, nowWorn - wornCount );
+        wornCount   = nowWorn;
+    }
+    SW_REQUIRE_TRUE( wornCount == crowd._listKnight.size() );
+    SW_EXPECT_TRUE( waitingCount > 0 );
+    SW_EXPECT_TRUE( largestStep < Fixture::kCount );
+    crowd.update();
+    crowd.update(); // 등장 대기는 프레임의 도착 단계가 푼다
+    for ( const CharacterAppearanceComponent* const pKnight : crowd._listKnight )
+    {
+        const Fixture::Look look = crowd.makeLook( *pKnight );
+        SW_EXPECT_TRUE( look._bBladeAttached && look._bBoard );
+        SW_EXPECT_EQUAL( 1u, look._assembleCount );
+        SW_EXPECT_FALSE( isHidden( *pKnight ) );
+    }
+}
+
+/** @brief [AppearanceSocketPartTest] 결함: 첫 조립이 건 본 비율 작업을 같은 조립의 소켓 작업 등록이 풀어, 비율은 두 번째 조립부터야 걸렸다 */
+SW_TEST_CASE( AppearanceSocketPartTest, FirstOutfitKeepsItsBoneProportionTask )
+{
+    using Util = AppearanceReplayKeyTestUtil;
+    const test::ScopedScratchDomain domain;
+    const utf8* const               pPartPrefab = R"(<Prefab formatVersion="0" name="Sword"><GameObject _schemaVersion="0" _name="Sword" _bActive="true"><_listComponent>)"
+                                                  R"(<SceneComponent _localID="7001"/></_listComponent></GameObject></Prefab>)";
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sword.prefab.xml" ), pPartPrefab ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "tall.bodyshape.xml" ),
+                                          R"(<BodyShapeSet><Axis name="Leg.Length" min="-1" max="1" default="0"><Positive><Bone name="root" scale="1 1.1 1"/></Positive></Axis></BodyShapeSet>)" )
+                         .has_value() );
+    const string           partID   = test::ScopedScratchDomain::makeID( "sword.prefab.xml" ).str();
+    const string           meshID   = Util::writeSkinnedTriangle( domain, "tallbody.mesh" );
+    const shared_ptr<Mesh> bodyMesh = MeshCache::load( meshID, MeshCPUAccess::Keep );
+    SW_REQUIRE_NOT_NULL( bodyMesh );
+
+    ItemCatalog                               catalog;
+    AppearanceDatabase                        database;
+    StringBuilder<constant::buffer::kMax1024> bodyXML;
+    bodyXML.appendFormat( R"(<ItemVisualCatalog><ItemVisual id="tall_body"><Part name="Body" type="Skinned" mesh="%#" bodyShapes="%#"/></ItemVisual></ItemVisualCatalog>)", meshID.c_str(),
+                          test::ScopedScratchDomain::makeID( "tall.bodyshape.xml" ).str().c_str() );
+    SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( bodyXML.view(), "test" ) );
+    SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<CustomizationSchemaCatalog>
+        <Schema id="Tall"><Slider name="Leg" min="-1" max="1" default="1"><Drive type="BoneProportion" target="Leg.Length"/></Slider></Schema>
+    </CustomizationSchemaCatalog>)",
+                                                           "test" ) );
+    Util::loadKnight( catalog, database, partID, partID, "", R"(<SocketOverride name="Grip" parent="root" offset="0 0 1"/>)", R"(schema="Tall" body="tall_body")" );
+
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &database ) );
+    const game::ScopedGameScope scoped{ scope };
+    Scene* const                pScene = sceneManager.createEmptyActiveScene( "scenes/appearanceproportion.scene" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    GameObjectManager& manager = *pScene->getObjectManager();
+    GameObject* const  pKnight = manager.createGameObject( hashed_string( "Knight" ) );
+    SW_REQUIRE_NOT_NULL( pKnight->addComponent<SkeletalMeshComponent>() );
+    CharacterAppearanceComponent* const pAppearance = pKnight->addComponent<CharacterAppearanceComponent>();
+    SW_REQUIRE_NOT_NULL( pAppearance );
+    pAppearance->setPreset( hashed_string( "Knight" ) );
+    if ( manager.hasBegunPlay() == false )
+        manager.beginPlay();
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_REQUIRE_EQUAL( 1u, pAppearance->getAssembleCount() );
+    SW_EXPECT_TRUE( test::ReflectedFieldRead::read<bool>( *pAppearance, "_bProportionTask" ) );
+    manager.endPlay();
 }
 
 /** @brief [AppearanceSocketPartTest] 여럿의 몸 메시가 한꺼번에 준비되면 짓기 내기를 프레임마다 하나씩 나누고(상한보다 길다), 상한이 없으면 한 프레임에 모두 낸다. 어느 쪽이든 모두 걸린다. */

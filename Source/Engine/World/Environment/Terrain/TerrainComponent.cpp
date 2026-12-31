@@ -221,24 +221,31 @@ namespace sw
     };
 
     /**
-     * @brief 높이장 · 레이어 가중치 파일 읽기입니다. 씬 로드는 등록 때 워커에 넘기고 `onPostLoad` 의 `reloadTerrain` 이 가져갑니다.
+     * @brief 높이장 · 레이어 가중치 파일을 읽어 월드 높이장까지 세우는 일입니다. 씬 로드는 등록 때 워커에 넘기고 `onPostLoad` 의 `reloadTerrain` 이 가져갑니다.
      * @details 그 사이 게임 스레드는 같은 씬의 다른 오브젝트를 등록한다. 넘기지 않은 다시 읽기는 같은 본문을 그 자리에서 부른다.
      */
     struct TerrainComponent::AssetRead
     {
         struct Input
         {
-            string _heightfieldPath{};
-            string _layerWeightsPath{};
+            string  _heightfieldPath{};
+            string  _layerWeightsPath{};
+            float3  _origin{};
+            float2  _size{};
+            float32 _heightMin{ 0.0f };
+            float32 _heightMax{ 0.0f };
 
-            bool operator==( const Input& other ) const { return _heightfieldPath == other._heightfieldPath && _layerWeightsPath == other._layerWeightsPath; }
+            bool isSameFiles( const Input& other ) const { return _heightfieldPath == other._heightfieldPath && _layerWeightsPath == other._layerWeightsPath; }
+            bool isSamePlacement( const Input& other ) const { return _origin == other._origin && _size == other._size && _heightMin == other._heightMin && _heightMax == other._heightMax; }
         };
         struct Output
         {
             HeightfieldAsset      _heightfield{};
             LayerWeightsAsset     _layerWeights{};
+            TerrainHeightfield    _placed{};         ///< 입력의 자리에 놓은 높이장(가중치 포함). 표본 해독 · 바이트 복사를 게임 스레드가 하지 않는다
             vector<vector<uint8>> _listSplatPlane{}; ///< 스플랫 텍스처마다의 RGBA8(`TerrainHeightfield::tryMakeFullSplatPlane`). 뽑지 못한 평면은 비어 있다
             bool                  _bHeightfieldRead{ false };
+            bool                  _bPlaced{ false };
             bool                  _bLayerWeightsRead{ false };
         };
 
@@ -247,12 +254,14 @@ namespace sw
         static void read( const Input& input, Output& outOutput )
         {
             outOutput._bHeightfieldRead = outOutput._heightfield.loadFromAsset( AssetID{ input._heightfieldPath } );
+            if ( outOutput._bHeightfieldRead )
+                outOutput._bPlaced = outOutput._placed.initialize( outOutput._heightfield, input._origin, input._size, input._heightMin, input._heightMax );
             if ( outOutput._bHeightfieldRead && input._layerWeightsPath.empty() == false )
                 outOutput._bLayerWeightsRead = outOutput._layerWeights.loadFromAsset( AssetID{ input._layerWeightsPath } );
             if ( outOutput._bLayerWeightsRead == false )
                 return;
             // 텍셀마다 레이어 넷씩 가르는 일이라 읽은 워커가 이어서 한다. 텍스처 만들기(`applySplatWeights`)는 게임 스레드가 한다.
-            TerrainHeightfield splat;
+            TerrainHeightfield& splat = outOutput._placed;
             splat.setSplat( outOutput._layerWeights._width, outOutput._layerWeights._height, outOutput._layerWeights._bytes );
             outOutput._listSplatPlane.resize( SurfaceLayerWeights::kPlaneCount );
             EngineThreadAccess::parallelFor( span<vector<uint8>>( outOutput._listSplatPlane ), ParallelSchedule::byCost(), [&splat]( uint32 plane, vector<uint8>& outBytes )
@@ -315,7 +324,7 @@ namespace sw
         _pAssetRead = make_unique<AssetRead>();
         _pAssetRead->_job.launch( [this]( AssetRead::Input& outInput, AssetRead::Output& )
         {
-            outInput = AssetRead::Input{ _heightfieldPath.path(), _layerWeightsPath.path() };
+            outInput = AssetRead::Input{ _heightfieldPath.path(), _layerWeightsPath.path(), getWorldPosition(), _size, _heightMin, _heightMax };
             return true;
         } );
     }
@@ -520,22 +529,27 @@ namespace sw
         if ( _heightfieldPath.empty() )
             return false;
 
-        const unique_ptr<AssetRead> pReadAhead = std::move( _pAssetRead ); // 읽은 값은 이 함수가 끝날 때까지 쓴다
-        const AssetRead::Input      input{ _heightfieldPath.path(), _layerWeightsPath.path() };
-        AssetRead::Output           readNow;
-        const AssetRead::Output*    pRead = pReadAhead != nullptr && pReadAhead->_job.getInput() == input ? pReadAhead->_job.finish() : nullptr;
-        if ( pRead == nullptr )
+        const unique_ptr<AssetRead> pReadAhead = std::move( _pAssetRead );
+        const AssetRead::Input      input{ _heightfieldPath.path(), _layerWeightsPath.path(), getWorldPosition(), _size, _heightMin, _heightMax };
+        AssetRead::Output           read;
+        bool                        bPlacedHere = true; // 읽는 사이 자리가 옮겨지지 않았다
         {
-            AssetRead::read( input, readNow );
-            pRead = &readNow;
+            SW_PROFILE_SCOPE( "GT.Terrain.reload.read" ); // 워커를 기다린 시간이거나(로드) 그 자리에서 읽은 시간이다(편집)
+            const bool bSameFiles = pReadAhead != nullptr && pReadAhead->_job.getInput().isSameFiles( input );
+            if ( bSameFiles && pReadAhead->_job.tryTake( read ) )
+                bPlacedHere = pReadAhead->_job.getInput().isSamePlacement( input );
+            else
+                AssetRead::read( input, read );
         }
-        const HeightfieldAsset& data = pRead->_heightfield;
+        const HeightfieldAsset& data = read._heightfield;
         _loadedHeightfieldPath       = _heightfieldPath.path();
         _heightfieldSourceHash       = 0;
-        if ( pRead->_bHeightfieldRead == false )
+        if ( read._bHeightfieldRead == false )
             return false;
         _heightfieldSourceHash = data._sourceHash;
-        if ( _heightfield.initialize( data, getWorldPosition(), _size, _heightMin, _heightMax ) == false )
+        _heightfield           = std::move( read._placed );
+        const bool bPlaced     = bPlacedHere ? read._bPlaced : _heightfield.initialize( data, input._origin, input._size, input._heightMin, input._heightMax );
+        if ( bPlaced == false )
             return false;
         // 에셋이 원본이다. 덮개(개발 구성)가 남아 있을 때만 원본 사본을 두고 다시 덮는다. 덮개가 없으면 높이장이 곧 원본이라 사본이 없다(배포는 늘 그렇다).
         composeAllBeforeChunks( _heightfield.getHeightSamples() );
@@ -546,7 +560,7 @@ namespace sw
             _heightfield.shutdown();
             return false;
         }
-        if ( applySplatWeights( pRead->_bLayerWeightsRead ? &pRead->_layerWeights : nullptr, pRead->_listSplatPlane ) == false )
+        if ( applySplatWeights( read._bLayerWeightsRead ? &read._layerWeights : nullptr, read._listSplatPlane ) == false )
         {
             _heightfield.shutdown();
             return false;
@@ -970,9 +984,9 @@ namespace sw
 
     SW_COMPONENT_STATE_CODEC( TerrainComponent )
 
-    bool TerrainComponent::applySplatWeights( const LayerWeightsAsset* pData, const vector<vector<uint8>>& listSplatPlane )
+    bool TerrainComponent::applySplatWeights( const LayerWeightsAsset* pData, vector<vector<uint8>>& inoutListSplatPlane )
     {
-        _heightfield.setSplat( 0, 0, {} );
+        SW_PROFILE_SCOPE( "GT.Terrain.reload.splat" );
         _layerWeightsSourceHash = 0;
         // 경로가 비었으면 이 지형은 레이어를 칠하지 않는다(데이터가 정한 것이다). 정한 가중치를 읽지 못하면 레이어 0 으로 두지 않고 지형을 읽지 않는다.
         if ( _layerWeightsPath.empty() )
@@ -984,8 +998,7 @@ namespace sw
             return false;
         }
         const LayerWeightsAsset& data = *pData;
-        _heightfield.setSplat( data._width, data._height, data._bytes );
-        _layerWeightsSourceHash = data._sourceHash;
+        _layerWeightsSourceHash       = data._sourceHash; // CPU 가중치는 높이장이 이미 들고 왔다(`AssetRead::read`)
         // 그리는 호스트는 이 바이트로 자기 GPU 텍스처를 만든다(칠하기도 이 텍스처를 고친다). 엔진 서비스가 없으면(CPU 테스트) CPU 값만 둔다.
         if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return true;
@@ -994,7 +1007,7 @@ namespace sw
         for ( uint32 plane = 0; plane < SurfaceLayerWeights::kPlaneCount; ++plane )
         {
             string     path  = textures.makeUniqueCPUTexturePath( "terrain/splat" );
-            const bool bMade = textures.createCPUTexture( path, data._width, data._height, listSplatPlane[plane] );
+            const bool bMade = textures.createCPUTexture( path, data._width, data._height, std::move( inoutListSplatPlane[plane] ) );
             if ( bMade == false )
             {
                 SW_LOG_ERROR_ID( "TerrainComponent.TerrainCouldNotCreate", "Terrain '%#': could not create splat texture %# for '%#' (%#x%#)", _heightfieldPath.c_str(), plane, _layerWeightsPath.c_str(), data._width, data._height );
@@ -1093,10 +1106,14 @@ namespace sw
 
     void TerrainComponent::createChunks( bool bDeferMeshes )
     {
+        SW_PROFILE_SCOPE( "GT.Terrain.reload.chunks" );
         releaseChunks();
         const uint32 chunkCount = _layout.getChunkCount();
         _listChunk.resize( chunkCount );
         vector<uint32> listAllChunk( chunkCount );
+        // 그리지 않는 자리라 빈 메시 하나를 모든 청크가 함께 든다. 지은 메시로 바꿔 건 뒤에야 레지스트리에 오른다(`registerBuiltChunks`).
+        const shared_ptr<Mesh> placeholder = Mesh::create( MeshCPUAccess::Keep );
+        placeholder->setVertexFormat( MeshVertexFormat::HighPrecision ); // 청크 메시와 같은 형식(`ChunkMeshBuild::make`)
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
             const uint32 chunkX = _layout.getChunkX( chunkIndex );
@@ -1108,9 +1125,7 @@ namespace sw
             {
                 neighborLOD = _layout._maxLOD;
             }
-            shared_ptr<Mesh> placeholder = Mesh::create( MeshCPUAccess::Keep );
-            placeholder->setVertexFormat( MeshVertexFormat::HighPrecision ); // 청크 메시와 같은 형식(아래 setMesh)
-            chunk._batch = sw::make_unique<MeshInstanceBatch>( std::move( placeholder ), _material.getMaterial(), _material.getInstance(), 1u, ProcessorType::CPU );
+            chunk._batch = sw::make_unique<MeshInstanceBatch>( placeholder, _material.getMaterial(), _material.getInstance(), 1u, ProcessorType::CPU );
             chunk._batch->setOwnerComponent( this, _renderFlags );
             chunk._batch->setWorld( 0, float4x4::makeTranslation( _layout.computeChunkTranslation( _heightfield, chunkX, chunkZ ) ) );
             listAllChunk[chunkIndex] = chunkIndex;

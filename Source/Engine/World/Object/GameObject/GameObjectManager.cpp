@@ -406,6 +406,8 @@ namespace sw
         ComponentBeginPlayQueue  _beginPlayQueue;
         vector<ComponentHandle>  _listProcessingBeginPlay;   ///< `startPendingComponents` 가 도는 목록이다(게임 스레드만, 할당 재사용). 비어 있지 않으면 예산이 닳아 남았다
         size_t                   _processingBeginPlayCursor; ///< `_listProcessingBeginPlay` 에서 다음에 시작할 자리
+        /** @brief 시작 구간 `GT.Scene.start.<타입>` 의 번호표입니다(타입 이름 → 구간). 예산은 컴포넌트 사이에서만 끊으므로, 프레임을 넘긴 하나가 어느 타입인지 이 구간이 가른다. */
+        unordered_map<hashed_string, ProfileScopeID> _startScopeTable;
         /** @brief 이번 시작 단계(`dispatchPendingBeginPlay`)의 머리에서 입힌 파생 몸 상태입니다. 시작이 다 끝난 뒤 바뀐 칸을 다시 입히고 비웁니다. */
         vector<SpawnedChildRegistry::MatchedState> _listStartingState;
         /**
@@ -464,6 +466,7 @@ namespace sw
             , _beginPlayQueue{}
             , _listProcessingBeginPlay{}
             , _processingBeginPlayCursor{ 0 }
+            , _startScopeTable{}
             , _listStartingState{}
             , _structureGeneration{ manager._pObjectIDAllocator->allocateObjectID() << kStructureGenerationShift }
             , _bProcessingDestruction{ SW_FALSE }
@@ -494,9 +497,9 @@ namespace sw
         void moveListedLocked( span<const uint64> listObjectID, vector<GameObject*>& inoutListFrom, vector<GameObject*>& inoutListTo, bool bStaged, vector<GameObject*>& outListMoved )
             SW_REQUIRES_LOCK( _mutex );
         /** @brief @p comp 를 시작하고 나눠 하는 시작 일(`Component::continueBeginPlay`)을 잇습니다. 다 끝났으면 true, 그 전에 @p budget 이 닳았으면 false 입니다. 이미 시작한 것은 남은 일만 한다. */
-        [[nodiscard]] bool startComponent( Component& comp, const FrameTimeBudget& budget ) const;
-        /** @brief @p object 의 컴포넌트를 차례로 시작합니다(`startComponent`). 다 끝났으면 true 입니다. */
-        [[nodiscard]] bool startObject( const GameObject& object, const FrameTimeBudget& budget ) const;
+        [[nodiscard]] bool startComponent( Component& comp, const FrameTimeBudget& budget );
+        /** @brief @p object 의 컴포넌트를 차례로 시작합니다(`startComponent`). 다 끝났으면 true, 컴포넌트 사이에서 @p budget 이 닳았으면 false 입니다. 다시 부르면 시작하지 않은 것부터 잇고, 부를 때마다 하나는 시작한다. */
+        [[nodiscard]] bool startObject( const GameObject& object, const FrameTimeBudget& budget );
         /**
          * @brief 시작 대기열의 컴포넌트를 핸들로 다시 찾아 onBeginPlay 를 부릅니다(게임 스레드, 틱 밖). 도는 동안 들어온 것은 다음 번에 부릅니다. 하나라도 시작했으면 true 입니다.
          * @details @p budget 이 닳으면 남은 것을 `_listProcessingBeginPlay` 에 두고 돌아온다. 다음 호출이 거기서 잇는다.
@@ -614,9 +617,15 @@ namespace sw
         }
     }
 
-    bool GameObjectManager::State::startComponent( Component& comp, const FrameTimeBudget& budget ) const
+    bool GameObjectManager::State::startComponent( Component& comp, const FrameTimeBudget& budget )
     {
-        const ComponentHandle handle = comp.getHandle();
+        const hashed_string typeName     = comp.getTypeName();
+        const auto [scopeIter, bNewType] = _startScopeTable.try_emplace( typeName );
+        if ( bNewType )
+            scopeIter->second = FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.start.", typeName.c_str(), nullptr );
+        const ProfileScopeID     startScopeID = scopeIter->second; // 시작 콜백이 다시 들어와 표를 키울 수 있어 값으로 든다
+        const ScopedFrameProfile startScope{ startScopeID };
+        const ComponentHandle    handle = comp.getHandle();
         comp.dispatchBeginPlay();
         for ( ;; )
         {
@@ -630,17 +639,26 @@ namespace sw
         }
     }
 
-    bool GameObjectManager::State::startObject( const GameObject& object, const FrameTimeBudget& budget ) const
+    bool GameObjectManager::State::startObject( const GameObject& object, const FrameTimeBudget& budget )
     {
         // 인덱스로 순회한다. onBeginPlay 가 컴포넌트를 붙이면 목록이 자라고, 인라인 슬롯 네 개를 넘으면 힙으로
         // 옮겨 가 범위 for 의 반복자가 해제된 메모리를 읽는다. 크기는 매번 다시 읽는다. 새로 붙은 것도 순회한다. 활성 여부와 무관하다(짝은 비트가 맞춘다).
         const ComponentList& listComponent = object.getComponents();
+        bool                 bStartedOne   = false;
         // NOLINTNEXTLINE(modernize-loop-convert): 위 까닭으로 색인으로 돈다
         for ( size_t compIndex = 0; compIndex < listComponent.size(); ++compIndex )
         {
             Component* const pComp = listComponent[compIndex];
-            if ( pComp != nullptr && startComponent( *pComp, budget ) == false )
+            if ( pComp == nullptr )
+                continue;
+            // 앞 호출이 시작한 것은 남은 조각만 묻고 지난다(`continueBeginPlay` 는 끝난 뒤에도 true 다). 새로 하나를 시작한 뒤부터 예산을 본다.
+            const bool bNew     = pComp->hasBegunPlay() == false && pComp->isPendingDestroy() == false;
+            const bool bCanStop = bNew && bStartedOne;
+            if ( bCanStop && budget.isExhausted() )
                 return false;
+            if ( startComponent( *pComp, budget ) == false )
+                return false;
+            bStartedOne = bStartedOne || bNew;
         }
         return true;
     }

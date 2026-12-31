@@ -385,10 +385,10 @@ namespace sw
         /** @brief 레이어 자동 규칙(`TerrainLayer::_rule`)을 레이어 순서로 높이장에 넘깁니다 — CPU 질의가 셰이더와 같은 규칙을 본다. */
         void applyLayerRules();
         /**
-         * @brief 읽은 가중치 에셋(`.layerweights`)을 높이장에 주고, 엔진 서비스가 있으면 평면 바이트 @p listSplatPlane 으로 자기 스플랫 텍스처를 만듭니다. @p pData 가 nullptr 이면 읽지 못한 것이다.
+         * @brief 읽은 가중치 에셋(`.layerweights`)의 원본 해시를 적고, 엔진 서비스가 있으면 평면 바이트 @p inoutListSplatPlane 을 옮겨 자기 스플랫 텍스처를 만듭니다. CPU 가중치는 높이장이 이미 들고 있다(`AssetRead::read`). @p pData 가 nullptr 이면 읽지 못한 것이다.
          * @return 경로가 비었거나 읽었으면 true 입니다. 정한 가중치를 읽지 못하면 오류를 남기고 false 입니다 — 레이어 0 으로 두지 않는다.
          */
-        [[nodiscard]] bool applySplatWeights( const LayerWeightsAsset* pData, const vector<vector<uint8>>& listSplatPlane );
+        [[nodiscard]] bool applySplatWeights( const LayerWeightsAsset* pData, vector<vector<uint8>>& inoutListSplatPlane );
         /** @brief 스플랫 텍셀 사각형 @p texelRect 의 가중치를 읽는 청크(쌍선형이 이웃 텍셀을 읽으므로 한 텍셀 바깥까지)에 지금 스플랫 세대를 적습니다. */
         void markSplatChunks( const TerrainSampleRect& texelRect );
         /** @brief 자기 스플랫 텍스처 둘(`_arrCPUSplatPath`)을 캐시에 돌려줍니다. 없으면 아무것도 하지 않습니다. */

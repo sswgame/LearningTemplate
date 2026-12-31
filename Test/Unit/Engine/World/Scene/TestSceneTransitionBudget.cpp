@@ -230,6 +230,45 @@ SW_TEST_CASE( SceneTransitionBudgetTest, SlicedStartKeepsTheOrderOfAFullStart )
     SW_EXPECT_TRUE( SlowStartTestLog::s_listEvent == listFull );
 }
 
+/**
+ * @brief [SceneTransitionBudgetTest] 결함: 오브젝트 하나의 컴포넌트를 모두 시작한 뒤에야 상한을 봐, 컴포넌트가 여럿인 오브젝트는 상한을 그 수만큼 넘겼다. 컴포넌트 사이에서도 끊고 차례는 한 번에 한 것과 같다
+ * @details 셋을 붙인 오브젝트 하나다. 조각이 있는 첫째와 셋째 사이에 조각 없는 둘째가 있어, 이미 끝난 앞의 것을 다시 묻고 지나는지도 본다.
+ */
+SW_TEST_CASE( SceneTransitionBudgetTest, SlicedStartStopsBetweenComponentsOfOneObject )
+{
+    const test::ScopedDeterministicRunPolicy wallClock{ false };
+    const auto                               populateOne = []( GameObjectManager& manager )
+    {
+        GameObject* const pObject                                  = manager.createGameObject( hashed_string( "M" ) );
+        pObject->addComponent<SlowStartTestComponent>()->_pieceCount = 1;
+        (void)pObject->addComponent<SlowStartTestComponent>();
+        pObject->addComponent<SlowStartTestComponent>()->_pieceCount = 1;
+        manager.mergePendingAdds();
+        SlowStartTestLog::reset( Duration::fromMilliseconds( 3 ) );
+    };
+    vector<string> listFull;
+    {
+        GameObjectManager manager;
+        populateOne( manager );
+        manager.beginPlay();
+        listFull = SlowStartTestLog::s_listEvent;
+        SW_REQUIRE_EQUAL( size_t{ 7 }, listFull.size() ); // 시작 셋 · 조각 둘 · 조각의 시작 둘
+    }
+    GameObjectManager manager;
+    populateOne( manager );
+    SW_REQUIRE_FALSE( manager.beginPlay( Util::makeStartedBudget( 1 ) ) );
+    SW_EXPECT_TRUE( ( SlowStartTestLog::s_listEvent == vector<string>{ "M:begin", "M:piece" } ) );
+    SW_REQUIRE_FALSE( manager.beginPlay( Util::makeStartedBudget( 1 ) ) );
+    SW_EXPECT_TRUE( ( SlowStartTestLog::s_listEvent == vector<string>{ "M:begin", "M:piece", "M:begin" } ) );
+    uint32 callCount = 2;
+    while ( manager.beginPlay( Util::makeStartedBudget( 1 ) ) == false && callCount < Util::kMaxCallCount )
+    {
+        ++callCount;
+    }
+    SW_EXPECT_TRUE( callCount < Util::kMaxCallCount );
+    SW_EXPECT_TRUE( SlowStartTestLog::s_listEvent == listFull );
+}
+
 /** @brief [SceneTransitionBudgetTest] 나누는 중에 플레이를 끝내면 시작한 것만 끝나고, 다시 시작하면 처음부터 모두 시작한다 */
 SW_TEST_CASE( SceneTransitionBudgetTest, EndPlayDiscardsTheRestOfASlicedStart )
 {
