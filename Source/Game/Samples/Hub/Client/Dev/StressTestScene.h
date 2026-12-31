@@ -79,18 +79,22 @@ namespace sw
          * @brief `-gv_stressTestMeshes=N` 이 주어졌으면 벤치 씬을 만듭니다.
          * @details 배치 값과 튜닝 값은 `bench_scene.xml`(`StressTestSceneSettings`)에서 읽습니다. 읽지 못하면 오류를 남기고 아무것도 만들지 않습니다.
          *          여러 번 불러도 됩니다. 상태 복원(모듈 리로드, RHI 교체)이 씬을 교체한 뒤 HubGame 이
-         *          다시 부릅니다. 벤치 오브젝트는 스냅샷을 만들기 직전에 despawn 으로 정리하므로, 복원한 뒤에는 씬에 없습니다.
+         *          다시 부릅니다. 벤치 오브젝트는 파생(`createBenchObject`)이라 스냅샷에 실리지 않으므로, 복원한 뒤에는 씬에 없습니다.
          * @return 실제로 만들었으면 true 를 반환합니다. 플래그가 없거나 0 이면 false 입니다.
          */
         [[nodiscard]] bool spawnFromGlobals();
 
         /**
          * @brief 벤치가 만든 오브젝트(큐브, 주 광원)를 씬에서 정리합니다. 멱등입니다.
-         * @details 상태 스냅샷 직전에 부른다. 절차 생성물은 스냅샷에 실을 이유가 없고, 실리면 복원된 것은
-         *          핸들과 다른 오브젝트인 데다 메시가 없는 유령이다. 스냅샷 규칙은 게임의 것이라
-         *          (GameInstance 훅) 엔진 API 를 건드리지 않는다.
+         * @details 상태를 복원한 뒤 다시 세우기 전에 부른다. 찍기 전에는 부르지 않는다 — 자동 저장은 찍기만 하고 복원하지 않아, 그때 걷으면 벤치가 사라진 채 남는다.
          */
         void despawn();
+
+        /**
+         * @brief 벤치 오브젝트를 파생(`GameObject::setTransient`)으로 만듭니다. 벤치가 만드는 오브젝트는 모두 이 함수나 `SpawnLifetime::Derived` 스폰을 지납니다.
+         * @details 세이브 · 스냅샷에 실리면 복원된 것은 핸들과 다른 오브젝트인 데다 메시가 없다. 복원 뒤에는 벤치가 스스로 다시 세운다(`spawnFromGlobals`).
+         */
+        static GameObject* createBenchObject( GameObjectManager& objects, const hashed_string& name );
 
         /** @brief 벤치 큐브를 움직입니다. 비어 있으면 아무것도 하지 않습니다. */
         void update( GameSeconds deltaTime );

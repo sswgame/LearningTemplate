@@ -18,6 +18,8 @@
 	<Store watch="Appearance.BakedMeshHits" as="hitsWarm"/>
 	<BeginLoadWindow/>
 	<AdvanceSimulation frames="960" render="true"/>
+	<!-- 교체를 멈추고 나서 기다린다 — 창 안과 그 뒤에는 외형 일에 프레임당 상한이 있어, 전원이 계속 갈아입으면 에셋 일이 0 이 되지 않는다. -->
+	<Variable name="gv_stressTestAppearanceChurn" value="0"/>
 	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
 	<Expect watch="Scene.ObjectCount" sameAs="objectsWarm"/>
 	<Expect watch="Appearance.BakedMeshEntries" atMost="16"/> <!-- 차림 여섯(머리 셋 × 옷 둘) — 구운 키 · 합친 키 둘씩, 넉넉히 -->

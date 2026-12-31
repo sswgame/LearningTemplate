@@ -22,9 +22,7 @@ namespace sw
 
         /** @brief 게임 갱신(`GameInstance::update`)마다 파생의 `onUpdate` 뒤에 부릅니다. */
         virtual void update( GameSeconds deltaTime ) = 0;
-        /** @brief 상태 스냅숏을 만들기 직전입니다(절차로 만든 오브젝트를 걷는다). */
-        virtual void onBeforeStateSerialize() {}
-        /** @brief 상태 복원이 씬을 바꾼 뒤입니다(걷은 것을 다시 만든다). */
+        /** @brief 상태 복원이 씬을 바꾼 뒤입니다(절차로 만든 파생 오브젝트를 다시 만든다). 찍기 앞 훅은 두지 않는다 — 찍기는 씬을 바꾸지 않고, 싣지 않을 것은 `GameObject::setTransient` 로 표시한다. */
         virtual void onAfterStateDeserialize() {}
     };
 

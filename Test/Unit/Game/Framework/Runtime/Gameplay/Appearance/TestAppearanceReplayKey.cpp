@@ -833,6 +833,55 @@ SW_TEST_CASE( AppearanceSocketPartTest, MeshBuildsAreSplitAcrossFrames )
     SW_EXPECT_TRUE( splitStart == 1 );
 }
 
+/**
+ * @brief [AppearanceSocketPartTest] 결함: 프레임당 시간 상한에 걸린 줄에서 새 조립이 짓던 메시를 늘 버려, 줄 한 바퀴보다 자주 갈아입는 캐릭터는 메시를 영영 걸지 못했다
+ *        (load/appearance_churn 이 교체를 이어 가는 동안). 매 프레임 갈아입어도 시작한 메시는 걸리고, 멈추면 줄이 빈다.
+ */
+SW_TEST_CASE( AppearanceSocketPartTest, OutfitChangedEveryFrameStillGetsItsMesh )
+{
+    SW_EXPECT_LOG( "CharacterAppearance.AppearanceDrivesBodyShape" ); // 체형 데이터가 없는 몸이다(채널은 차림 키를 바꾸는 데만 쓴다)
+    AppearanceCrowdFixture crowd{ false, AppearanceCrowdFixture::Outfit::SkinnedBody };
+    SW_REQUIRE_TRUE( crowd._listKnight.size() == AppearanceCrowdFixture::kCount );
+    const auto isStable = [&crowd]()
+    {
+        crowd.update();
+        return crowd.isMeshAwaited() == false;
+    };
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( isStable ) );
+
+    // 조립은 기다리는 메시가 없거나, 지난 프레임까지 낸 짓기를 이번 차례가 걸고 난 뒤에만 한다. 짓기를 내지도 못한 채 다시 조립하면 기다리던 메시를 버린 것이다.
+    // 짓기를 버려도 `isBuildStarted` 가 내려가므로 그것만 보면 건 것과 가리지 못한다.
+    float32        height       = 0.0f;
+    uint32         droppedCount = 0;
+    vector<uint32> listAppliedCount( AppearanceCrowdFixture::kCount, 0u );
+    SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&crowd, &height, &droppedCount, &listAppliedCount]()
+    {
+        height += 1.0f; // 값이 늘 달라 차례가 올 때마다 다른 차림이다(씨앗은 고르는 것이 없는 프리셋이면 같은 차림이다)
+        vector<uint32> listAssembleCount;
+        vector<uint8>  listAwaiting;
+        vector<uint8>  listStarted;
+        for ( CharacterAppearanceComponent* const pKnight : crowd._listKnight )
+        {
+            listAssembleCount.push_back( pKnight->getAssembleCount() );
+            listAwaiting.push_back( pKnight->meshAssembly().isAwaiting() ? SW_TRUE : SW_FALSE );
+            listStarted.push_back( pKnight->meshAssembly().isBuildStarted() ? SW_TRUE : SW_FALSE );
+            pKnight->setRuntimeBodyChannel( hashed_string( "height" ), height );
+        }
+        crowd.update();
+        bool bAllApplied = true;
+        for ( size_t index = 0; index < crowd._listKnight.size(); ++index )
+        {
+            const bool bAssembled = crowd._listKnight[index]->getAssembleCount() != listAssembleCount[index];
+            if ( bAssembled && listAwaiting[index] == SW_TRUE )
+                ++( listStarted[index] == SW_TRUE ? listAppliedCount[index] : droppedCount );
+            bAllApplied = bAllApplied && listAppliedCount[index] >= 2;
+        }
+        return bAllApplied || droppedCount != 0;
+    } ) );
+    SW_EXPECT_EQUAL( 0u, droppedCount );
+    SW_EXPECT_TRUE( test::TestRunner::waitUntil( isStable ) );
+}
+
 /** @brief [AppearanceSocketPartTest] 줄에 선 갈아입기는 지난 차림을 그리며 새 선택을 답하고, 거듭 요청해도 한 번만 조립하며, 그 사이 풀에 돌아가거나 지워져도 안전하다 */
 SW_TEST_CASE( AppearanceSocketPartTest, WaitingOutfitChangeFollowsItsCharacter )
 {

@@ -11,5 +11,11 @@
 	<Screenshot file="empty/kaykit_characters.ppm"/>
 	<!-- 그림을 골든과 견준다 — 사진만 남기면 화면이 틀려도 통과다(시점이 경사면에 막힌 view2 가 그렇게 지나갔다). -->
 	<ExpectImage file="empty/kaykit_characters.ppm" golden="kaykit_characters"/>
+	<!-- 저장은 벤치를 걷지 않는다 — 자동 저장(5 분 간격)이 긴 부하 실행의 개체를 모두 지운 적이 있다. -->
+	<Store watch="Scene.ObjectCount" as="objectsBeforeSave"/>
+	<DevCommand line="game.save empty/kaykit_characters"/>
+	<WaitUntil watch="Save.Written" atLeast="1" timeoutWall="10"/>
+	<AdvanceSimulation frames="2"/> <!-- 지운 오브젝트는 다음 프레임에 빠진다 -->
+	<Expect watch="Scene.ObjectCount" sameAs="objectsBeforeSave"/>
 	<Pass/>
 </Scenario>

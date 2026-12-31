@@ -681,6 +681,14 @@ namespace sw
         _keyLight    = {};
     }
 
+    GameObject* StressTestScene::createBenchObject( GameObjectManager& objects, const hashed_string& name )
+    {
+        GameObject* const pObject = objects.createGameObject( name );
+        if ( pObject != nullptr )
+            pObject->setTransient( true );
+        return pObject;
+    }
+
     Scene* StressTestScene::ensureBenchScene()
     {
         SceneSubsystem* pSceneManager = GameInstanceSubsystem::findSubsystem<SceneSubsystem>();
@@ -984,7 +992,7 @@ namespace sw
         const float3 rotation{ 0.0f, MathUtil::kPi, 0.0f }; // 기사는 +Z 방향을 봅니다. 카메라(-Z 쪽)를 보도록 돌립니다.
         if ( prefabPath.empty() == false )
         {
-            GameObject*            pSpawned = PrefabCache::spawnInScene( objects, prefabPath, SpawnLifetime::Persistent, nameBuilder.c_str() );
+            GameObject*            pSpawned = PrefabCache::spawnInScene( objects, prefabPath, SpawnLifetime::Derived, nameBuilder.c_str() );
             SkeletalMeshComponent* pBody    = pSpawned != nullptr ? pSpawned->getComponent<SkeletalMeshComponent>() : nullptr;
             if ( pBody == nullptr )
             {
@@ -997,7 +1005,7 @@ namespace sw
             outCharacter._body = pBody->getHandle();
             return gv_stressTestCharacterBlend == 0 || randomizeBlendParameters( *pSpawned, index );
         }
-        GameObject*                pObject   = objects.createGameObject( hashed_string( nameBuilder.c_str(), nameBuilder.size() ) );
+        GameObject*                pObject   = createBenchObject( objects, hashed_string( nameBuilder.c_str(), nameBuilder.size() ) );
         SkeletalMeshComponent*     pMesh     = pObject != nullptr ? pObject->addComponent<SkeletalMeshComponent>() : nullptr;
         SkeletalAnimatorComponent* pAnimator = pObject != nullptr ? pObject->addComponent<SkeletalAnimatorComponent>() : nullptr;
         if ( pMesh == nullptr || pAnimator == nullptr )
@@ -1095,7 +1103,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax64> nameBuilder;
             nameBuilder.append( "StressTestCharacterPart_" ).append( characterIndex ).append( "_" ).append( followerIndex );
-            GameObject*            pPart     = objects.createGameObject( hashed_string( nameBuilder.c_str(), nameBuilder.size() ) );
+            GameObject*            pPart     = createBenchObject( objects, hashed_string( nameBuilder.c_str(), nameBuilder.size() ) );
             SkeletalMeshComponent* pFollower = ( pPart != nullptr ) ? pPart->addComponent<SkeletalMeshComponent>() : nullptr;
             if ( pFollower == nullptr )
                 continue;
@@ -1108,7 +1116,7 @@ namespace sw
             return;
         StringBuilder<constant::buffer::kMax64> weaponName;
         weaponName.append( "StressTestCharacterWeapon_" ).append( characterIndex );
-        GameObject*            pWeapon     = objects.createGameObject( hashed_string( weaponName.c_str(), weaponName.size() ) );
+        GameObject*            pWeapon     = createBenchObject( objects, hashed_string( weaponName.c_str(), weaponName.size() ) );
         SkeletalMeshComponent* pWeaponUnit = ( pWeapon != nullptr ) ? pWeapon->addComponent<SkeletalMeshComponent>() : nullptr;
         PoseModifierComponent* pWeaponRig  = ( pWeapon != nullptr ) ? pWeapon->addComponent<PoseModifierComponent>() : nullptr;
         if ( pWeaponUnit == nullptr || pWeaponRig == nullptr )
@@ -1152,7 +1160,7 @@ namespace sw
         const float32 halfExtent = MathUtil::max( _settings._characterMinHalfExtent, 0.5f * static_cast<float32>( MathUtil::max( columns, rows ) ) * spacing );
 
         // 바닥입니다. 래그돌이 쓰러져 닿는 정적 강체이고, 화면에 보이는 면은 spawnGround 가 만듭니다.
-        if ( GameObject* pFloor = pObjects->createGameObject( hashed_string( "RagdollFloor" ) ) )
+        if ( GameObject* pFloor = createBenchObject( *pObjects, hashed_string( "RagdollFloor" ) ) )
         {
             if ( RigidBodyComponent* pBody = pFloor->addComponent<RigidBodyComponent>() )
             {
@@ -1233,7 +1241,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax64> nameBuilder;
             nameBuilder.append( "StressTestFace_" ).append( index );
-            GameObject* pObject = pObjects->createGameObject( hashed_string( nameBuilder.c_str(), nameBuilder.size() ) );
+            GameObject* pObject = createBenchObject( *pObjects, hashed_string( nameBuilder.c_str(), nameBuilder.size() ) );
             if ( pObject == nullptr )
                 continue;
             SkeletalMeshComponent* pMesh = pObject->addComponent<SkeletalMeshComponent>();
@@ -1329,7 +1337,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax64> nameBuilder;
         nameBuilder.append( "StressTestMesh_" ).append( index );
 
-        GameObject* pObject = pObjects->createGameObject( hashed_string( nameBuilder.c_str(), nameBuilder.size() ) );
+        GameObject* pObject = createBenchObject( *pObjects, hashed_string( nameBuilder.c_str(), nameBuilder.size() ) );
         if ( pObject == nullptr )
             return nullptr;
         MeshComponent* pMesh = pObject->addComponent<MeshComponent>();
@@ -1487,7 +1495,7 @@ namespace sw
         DirectionalLightComponent* pLight = pObjects->resolveComponent( _keyLight );
         if ( pLight == nullptr )
         {
-            GameObject* pLightObject = pObjects->createGameObject( hashed_string( "StressTestKeyLight" ) );
+            GameObject* pLightObject = createBenchObject( *pObjects, hashed_string( "StressTestKeyLight" ) );
             if ( pLightObject == nullptr )
                 return;
             pLight = pLightObject->addComponent<DirectionalLightComponent>();
@@ -1538,7 +1546,7 @@ namespace sw
                                       ( unitZ * 2.0f - 1.0f ) * halfExtent };
             const SRGBColor color{ StressTestSceneInternal::kScatterColorFloor + unitZ * StressTestSceneInternal::kScatterColorSpan, StressTestSceneInternal::kScatterColorFloor + unitX * StressTestSceneInternal::kScatterColorSpan, StressTestSceneInternal::kScatterColorFloor + unitY * StressTestSceneInternal::kScatterColorSpan };
 
-            GameObject* pLightObject = pObjects->createGameObject( hashed_string( "StressTestLight" ) );
+            GameObject* pLightObject = createBenchObject( *pObjects, hashed_string( "StressTestLight" ) );
             if ( pLightObject == nullptr )
                 continue;
 
@@ -1581,7 +1589,7 @@ namespace sw
         if ( pObjects == nullptr )
             return;
 
-        GameObject* pGroundObject = pObjects->createGameObject( hashed_string( "StressTestGround" ) );
+        GameObject* pGroundObject = createBenchObject( *pObjects, hashed_string( "StressTestGround" ) );
         if ( pGroundObject == nullptr )
             return;
         MeshComponent* pMesh = pGroundObject->addComponent<MeshComponent>();
@@ -1613,7 +1621,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax64> name;
             name.appendFormat( "StressTestView%#", viewIndex );
-            GameObject*      pObject = pObjects->createGameObject( hashed_string( name.c_str(), name.size() ) );
+            GameObject*      pObject = createBenchObject( *pObjects, hashed_string( name.c_str(), name.size() ) );
             CameraComponent* pCamera = pObject != nullptr ? pObject->addComponent<CameraComponent>() : nullptr;
             if ( pCamera == nullptr )
                 continue;
@@ -1939,7 +1947,7 @@ namespace sw
         // 기울어진 바닥입니다. 물리용 정적 상자(발 디딤의 광선이 맞는 대상)와, 같은 위치와 크기의 큐브(화면에 보이는 것)로 이루어집니다.
         const float3  slopeRotation{ 0.0f, 0.0f, _settings._rigSlopeAngle.radians() };
         const float3& slopeCenter = _settings._rigSlopeCenter;
-        GameObject*   pSlope      = objects.createGameObject( "RigSlope" );
+        GameObject*   pSlope      = createBenchObject( objects, "RigSlope" );
         if ( pSlope == nullptr )
             return;
         RigidBodyComponent* pBody = pSlope->addComponent<RigidBodyComponent>();
@@ -1968,7 +1976,7 @@ namespace sw
     void StressTestScene::spawnRigLookTarget( Scene* pScene, GameObjectManager& objects )
     {
         // 시선 목표인 작은 구입니다. update 가 기사 앞에서 원을 그리며 움직입니다.
-        GameObject* pLook = objects.createGameObject( "RigLookTarget" );
+        GameObject* pLook = createBenchObject( objects, "RigLookTarget" );
         if ( pLook == nullptr )
             return;
         MeshComponent* pBall = pLook->addComponent<MeshComponent>();
@@ -1993,7 +2001,7 @@ namespace sw
     SkeletalMeshComponent* StressTestScene::spawnRigWeapon( GameObjectManager& objects, GameObject* pKnight, SkeletalMeshComponent* pBody, bool bRig )
     {
         // 무기 유닛입니다. 리그(CopyTransform)가 오른손 소켓 위치를 따라갑니다. 스킨이 없는 쇠뇌를 루트 본에 묶은 사본으로 그립니다.
-        GameObject*            pWeapon     = objects.createGameObject( "RigWeapon" );
+        GameObject*            pWeapon     = createBenchObject( objects, "RigWeapon" );
         SkeletalMeshComponent* pWeaponUnit = ( pWeapon != nullptr ) ? StressTestSceneInternal::addUnit( *pWeapon, _settings._rigWeaponMesh.path(), _settings._rigWeaponMaterial.path() ) : nullptr;
         // 사본을 만들 원본은 지금 있어야 한다 — 컴포넌트의 비동기 로드를 기다리지 않고 같은 로드를 동기로 받는다(`MeshCache::load`).
         const shared_ptr<Mesh> weaponSource = MeshCache::load( _settings._rigWeaponMesh, MeshCPUAccess::Keep );
@@ -2019,7 +2027,7 @@ namespace sw
     void StressTestScene::spawnRigCape( GameObjectManager& objects, GameObject* pKnight, SkeletalMeshComponent* pBody, bool bRig )
     {
         // 망토 유닛입니다. 데모 데이터에는 사슬 뼈가 네 개 있습니다. 루트 뼈는 가슴 위치를 따라가고(CopyTransform) 나머지는 스프링으로 움직입니다.
-        GameObject*            pCape      = objects.createGameObject( "RigCape" );
+        GameObject*            pCape      = createBenchObject( objects, "RigCape" );
         SkeletalMeshComponent* pCapeUnit  = ( pCape != nullptr ) ? StressTestSceneInternal::addUnit( *pCape, _settings._rigCapeMesh.path(), _settings._rigCapeMaterial.path() ) : nullptr;
         const shared_ptr<Mesh> capeSource = MeshCache::load( _settings._rigCapeMesh, MeshCPUAccess::Keep ); // 무기와 같다 — 사본의 원본은 동기로 받는다
         if ( pCapeUnit == nullptr || capeSource == nullptr )
@@ -2042,7 +2050,7 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax64> name;
         name.append( "RigKnight_" ).append( index );
-        GameObject* pKnight = objects.createGameObject( hashed_string( name.c_str(), name.size() ) );
+        GameObject* pKnight = createBenchObject( objects, hashed_string( name.c_str(), name.size() ) );
         if ( pKnight == nullptr )
             return;
         SkeletalMeshComponent*     pBody     = StressTestSceneInternal::addUnit( *pKnight, _settings._knightMesh.path(), _settings._knightMaterial.path() );
@@ -2215,7 +2223,7 @@ namespace sw
         {
             // 화면 마커는 주 씬 컴포넌트의 월드 점을 투영한다. 없으면 마커가 접혀 글리프를 하나도 만들지 않는다(격자 가운데인 원점에 둔다).
             static const hashed_string s_hangulTextName( "StressTestHangulText" ); // 프레임 함수 안이라 이름은 한 번만 만든다
-            GameObject*                pObject = pObjects->createGameObject( s_hangulTextName );
+            GameObject*                pObject = createBenchObject( *pObjects, s_hangulTextName );
             SceneComponent*            pAnchor = ( pObject != nullptr ) ? pObject->addComponent<SceneComponent>() : nullptr;
             WidgetComponent*           pText   = ( pAnchor != nullptr ) ? pObject->addComponent<WidgetComponent>() : nullptr;
             if ( pText != nullptr )
