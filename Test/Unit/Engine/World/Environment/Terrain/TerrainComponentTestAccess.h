@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Concurrency/DevCounter.h"
 
+#include "Engine/Rendering/Visual/MeshInstanceBatch.h"
 #include "Engine/World/Environment/Terrain/TerrainComponent.h"
 
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -22,6 +23,9 @@ namespace sw
         static constexpr const utf8* kListStaleChunkField = "_listStaleChunk";
         static constexpr const utf8* kGetChunkLOD = "getChunkLOD";
         static constexpr const utf8* kReloadTerrain = "reloadTerrain";
+        static constexpr const utf8* kChooseWantedLODs = "chooseWantedLODs";
+        static constexpr const utf8* kLaunchLODBuild = "launchLODBuild";
+        static constexpr const utf8* kTryFinishLODBuild = "tryFinishLODBuild";
 
         static constexpr const utf8* kChunkListField      = "_listChunk";
         static constexpr const utf8* kMeshBuildCountField = "_chunkMeshBuildCount";
@@ -36,5 +40,13 @@ namespace sw
         static uint32 getStaleChunkCount( const TerrainComponent& self ) { return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<uint32>>( self, kListStaleChunkField ).size() ); }
         static uint32 getChunkLOD( const TerrainComponent& self, uint32 chunkX, uint32 chunkZ ) { return test::ReflectedMethod<uint32( uint32, uint32 )>::call( self, kGetChunkLOD, chunkX, chunkZ ); }
         static bool   reloadTerrain( TerrainComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kReloadTerrain ); }
+        /** @brief 청크 @p chunkIndex 가 지금 그리는 메시입니다. */
+        static const Mesh& getChunkMesh( const TerrainComponent& self, uint32 chunkIndex )
+        {
+            return *test::ReflectedFieldRead::readReference<vector<TerrainComponent::Chunk>>( self, kChunkListField )[chunkIndex]._batch->getMesh();
+        }
+        static void chooseWantedLODs( TerrainComponent& self, const float3& viewPosition ) { test::ReflectedMethod<void( const float3&, bool )>::call( self, kChooseWantedLODs, viewPosition, true ); }
+        static void launchLODBuild( TerrainComponent& self ) { test::ReflectedMethod<void()>::call( self, kLaunchLODBuild ); }
+        static bool tryFinishLODBuild( TerrainComponent& self ) { return test::ReflectedMethod<bool()>::call( self, kTryFinishLODBuild ); }
     };
 } // namespace sw

@@ -6,6 +6,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
 
@@ -89,6 +90,7 @@ namespace sw
         , _pName{ pName }
         , _bPending{ SW_FALSE }
         , _bOnWorkers{ SW_FALSE }
+        , _bBackground{ SW_FALSE }
     {
     }
 
@@ -99,6 +101,11 @@ namespace sw
 
     void FrameJob::launch( const Delegate<void()>& body )
     {
+        launchSingle( body, false );
+    }
+
+    void FrameJob::launchSingle( const Delegate<void()>& body, bool bBackground )
+    {
         _bPending = SW_TRUE;
         const LaunchedBody launched{ body, {} };
         if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
@@ -107,6 +114,11 @@ namespace sw
             TaskHandle     task        = taskManager.emplaceTask( _pName, SW_DELEGATE_METHOD( TaskDelegate, &LaunchedBody::run, &_state->addBody( launched ) ) );
             if ( task.isValid() )
             {
+                if ( bBackground )
+                {
+                    task.setPriority( Priority::Low );
+                    _bBackground = SW_TRUE;
+                }
                 taskManager.addToTaskGroup( _state->_taskGroup, task, _pName );
                 _bOnWorkers = SW_TRUE;
                 task.submit();
@@ -135,14 +147,36 @@ namespace sw
         launched.runBlock( 0, count );
     }
 
+    void FrameJob::launchBackground( const Delegate<void()>& body )
+    {
+        launchSingle( body, true );
+    }
+
+    bool FrameJob::isBackgroundAvailable()
+    {
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
+            return false;
+        return engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 && DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() == false;
+    }
+
+    bool FrameJob::isDone() const
+    {
+        return _bOnWorkers == SW_FALSE || engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().isTaskGroupComplete( _state->_taskGroup );
+    }
+
     void FrameJob::wait()
     {
         if ( _bOnWorkers == SW_FALSE )
             return;
         // 기다리는 동안 메인 스레드 태스크가 돌아 다시 들어올 수 있다 — 태스크 그룹 참조를 하나 들고 기다린다.
-        const TaskGroupHandle taskGroup = _state->_taskGroup;
-        engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().joinTaskGroup( taskGroup, _pName );
-        _bOnWorkers = SW_FALSE;
+        const TaskGroupHandle taskGroup   = _state->_taskGroup;
+        TaskSubsystem&        taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
+        if ( _bBackground == SW_TRUE )
+            taskManager.waitTaskGroup( taskGroup, _pName );
+        else
+            taskManager.joinTaskGroup( taskGroup, _pName );
+        _bOnWorkers  = SW_FALSE;
+        _bBackground = SW_FALSE;
         _state->clearBodies();
     }
 

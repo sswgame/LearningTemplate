@@ -37,6 +37,7 @@
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Object/GameObject/SceneViewSet.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
 
@@ -125,48 +126,6 @@ namespace sw
                 return key;
             }
 
-            /** @brief 다시 만들 청크 하나의 LOD 와 이웃 LOD 입니다(워커에 넘기는 값). */
-            struct ChunkMeshRequest
-            {
-                uint32 _chunkIndex{ 0 };
-                uint32 _lod{ 0 };
-                uint32 _arrNeighborLOD[static_cast<uint32>( TerrainChunkSide::Count )]{};
-            };
-
-            /** @brief 청크 하나의 메시 결과 칸입니다(`ChunkVertexJob` 이 청크마다 하나 쓴다). */
-            struct ChunkMeshBuild
-            {
-                vector<MeshVertex> _listVertex; ///< 격자 점마다 하나인 정점
-                vector<uint32>     _listIndex;  ///< 그 정점의 삼각형 인덱스
-            };
-
-            /**
-             * @brief 청크 메시 정점 만들기 한 덩어리입니다. 워커는 높이장을 읽기만 하고 자기 구간의 정점 배열만 씁니다.
-             * @details 탄젠트도 여기서 구한다(`MeshTangentBuilder::computeTangents` — 정점만 읽고 쓴다). 게임 스레드에서 청크마다 구하면 그 비용이
-             *          씬 열기 · 플레이 · 멈춤 · 백엔드 교체의 한 프레임에 몰린다.
-             */
-            struct ChunkVertexJob
-            {
-                const TerrainHeightfield* _pHeightfield{ nullptr };
-                const TerrainChunkLayout* _pLayout{ nullptr };
-                const ChunkMeshRequest*   _pRequest{ nullptr };
-                float32                   _geomorphLODDistance{ 0.0f }; ///< 0 보다 크면 정점에 지오모프 값을 쓴다(`TerrainMeshBuilder::applyGeomorph`)
-
-                /** @brief 요청 @p index 의 청크 메시를 지어 제 칸 @p outBuild 에 씁니다(`parallelFor` 본문 — 높이장 · 배치는 읽기만 한다). */
-                void operator()( uint32 index, ChunkMeshBuild& outBuild ) const
-                {
-                    const ChunkMeshRequest& request = _pRequest[index];
-                    const uint32            chunkX  = _pLayout->getChunkX( request._chunkIndex );
-                    const uint32            chunkZ  = _pLayout->getChunkZ( request._chunkIndex );
-                    TerrainMeshBuilder::makeChunkVertices( *_pHeightfield, *_pLayout, chunkX, chunkZ, request._lod, request._arrNeighborLOD, outBuild._listVertex, outBuild._listIndex );
-                    // 지오모프 정점은 색 · 탄젠트 칸에 섞기 값을 담는다 - 탄젠트를 구하면 지운다.
-                    if ( _geomorphLODDistance > 0.0f )
-                        TerrainMeshBuilder::applyGeomorph( *_pHeightfield, *_pLayout, chunkX, chunkZ, request._lod, _geomorphLODDistance, outBuild._listVertex );
-                    else
-                        MeshTangentBuilder::computeTangents( outBuild._listVertex, outBuild._listIndex );
-                }
-            };
-
             /**
              * @brief 지형 높이장을 내비메시 베이크 기하로 냅니다. 구멍 셀은 걷지 않는다(언리얼 `ALandscape` 의 내비 기하 · 유니티 NavMeshSurface 의 Terrain 모으기).
              * @details 지형은 메시 컴포넌트 · 강체가 아니라 인스턴스 배치로 그려 기하 모으기가 스스로는 모른다.
@@ -185,6 +144,110 @@ namespace sw
         };
     } // namespace
 
+    /** @brief 다시 만들 청크 하나의 LOD 와 이웃 LOD 입니다(워커에 넘기는 값). */
+    struct TerrainComponent::ChunkMeshRequest
+    {
+        uint32 _chunkIndex{ 0 };
+        uint32 _key{ 0 }; ///< `makeChunkMeshKey( _lod, _arrNeighborLOD )`
+        uint32 _lod{ 0 };
+        uint32 _arrNeighborLOD[static_cast<uint32>( TerrainChunkSide::Count )]{};
+    };
+
+    /** @brief 워커가 지은 청크 하나의 메시입니다. */
+    struct TerrainComponent::ChunkMeshBuild
+    {
+        shared_ptr<Mesh> _mesh{};
+        uint32           _vertexCount{ 0 };
+
+        /**
+         * @brief 요청 @p request 의 청크 메시를 짓습니다. 높이장과 청크 배치는 읽기만 합니다(워커 여럿이 나란히 부른다).
+         * @details 탄젠트와 엔진 메시(범위 검사 · 바운드)까지 여기서 짓는다. 게임 스레드에서 청크마다 지으면 그 비용이 씬 열기 · LOD 고리를 넘는 프레임에 몰린다.
+         * @param geomorphLODDistance 0 보다 크면 정점에 지오모프 값을 쓴다(`TerrainMeshBuilder::applyGeomorph`)
+         */
+        static ChunkMeshBuild make( const TerrainHeightfield& heightfield, const TerrainChunkLayout& layout, float32 geomorphLODDistance, const ChunkMeshRequest& request )
+        {
+            const uint32       chunkX = layout.getChunkX( request._chunkIndex );
+            const uint32       chunkZ = layout.getChunkZ( request._chunkIndex );
+            vector<MeshVertex> listVertex; // 격자 점마다 하나
+            vector<uint32>     listIndex;
+            TerrainMeshBuilder::makeChunkVertices( heightfield, layout, chunkX, chunkZ, request._lod, request._arrNeighborLOD, listVertex, listIndex );
+            // 지오모프 정점은 색 · 탄젠트 칸에 섞기 값을 담는다 - 탄젠트를 구하면 지운다.
+            if ( geomorphLODDistance > 0.0f )
+                TerrainMeshBuilder::applyGeomorph( heightfield, layout, chunkX, chunkZ, request._lod, geomorphLODDistance, listVertex );
+            else
+                MeshTangentBuilder::computeTangents( listVertex, listIndex );
+            ChunkMeshBuild build;
+            build._vertexCount = static_cast<uint32>( listVertex.size() );
+            build._mesh        = Mesh::create( MeshCPUAccess::Keep );
+            // 지오모프는 색 · 탄젠트 칸에 단위 벡터가 아닌 값(델타 · 청크 경계 · 지면 높이)을 싣는다 — 노멀 · 탄젠트를 줄이는 기본 형식에 넣지 않는다(언리얼 랜드스케이프 전용 vertex factory 자리).
+            build._mesh->setVertexFormat( MeshVertexFormat::HighPrecision );
+            (void)build._mesh->setGeometryWithTangents( std::move( listVertex ), std::move( listIndex ) ); // 번호는 방금 만든 정점 안이다
+            return build;
+        }
+    };
+
+    /** @brief 프레임을 넘겨 짓는 청크 메시 묶음입니다. 높이장은 사본을 읽으므로 짓는 동안 편집 · 다시 읽기가 기다리지 않습니다. */
+    struct TerrainComponent::LODBuild
+    {
+        struct Input
+        {
+            TerrainHeightfield       _heightfield{}; ///< 모양만 베낀 사본(`TerrainHeightfield::copyShape`). 바뀌지 않았으면 다음 넘김이 다시 쓴다
+            TerrainChunkLayout       _layout{};
+            vector<ChunkMeshRequest> _listRequest{};
+            uint32                   _heightfieldGeneration{ 0 };
+            float32                  _geomorphLODDistance{ 0.0f };
+
+            /** @brief 사본이 지금 높이장과 같은 모양이면 true 입니다. 높이 · 구멍 · 해상도를 바꾸는 길은 모두 세대를 올리고, 원점 이동만 올리지 않는다. */
+            bool isShapeOf( const TerrainHeightfield& heightfield, uint32 generation ) const
+            {
+                return _heightfield.isValid() && _heightfieldGeneration == generation && _heightfield.getOrigin() == heightfield.getOrigin();
+            }
+        };
+        using Output = vector<ChunkMeshBuild>;
+
+        SnapshotFrameJob<Input, Output> _job{ "TerrainLODBuild", &LODBuild::build };
+
+        static void build( const Input& input, Output& outListBuild )
+        {
+            outListBuild.reserve( input._listRequest.size() );
+            for ( const ChunkMeshRequest& request : input._listRequest )
+            {
+                outListBuild.push_back( ChunkMeshBuild::make( input._heightfield, input._layout, input._geomorphLODDistance, request ) );
+            }
+        }
+    };
+
+    /**
+     * @brief 높이장 · 레이어 가중치 파일 읽기입니다. 씬 로드는 등록 때 워커에 넘기고 `onPostLoad` 의 `reloadTerrain` 이 가져갑니다.
+     * @details 그 사이 게임 스레드는 같은 씬의 다른 오브젝트를 등록한다. 넘기지 않은 다시 읽기는 같은 본문을 그 자리에서 부른다.
+     */
+    struct TerrainComponent::AssetRead
+    {
+        struct Input
+        {
+            string _heightfieldPath{};
+            string _layerWeightsPath{};
+
+            bool operator==( const Input& other ) const { return _heightfieldPath == other._heightfieldPath && _layerWeightsPath == other._layerWeightsPath; }
+        };
+        struct Output
+        {
+            HeightfieldAsset  _heightfield{};
+            LayerWeightsAsset _layerWeights{};
+            bool              _bHeightfieldRead{ false };
+            bool              _bLayerWeightsRead{ false };
+        };
+
+        SnapshotFrameJob<Input, Output> _job{ "TerrainAssetRead", &AssetRead::read };
+
+        static void read( const Input& input, Output& outOutput )
+        {
+            outOutput._bHeightfieldRead = outOutput._heightfield.loadFromAsset( AssetID{ input._heightfieldPath } );
+            if ( outOutput._bHeightfieldRead && input._layerWeightsPath.empty() == false )
+                outOutput._bLayerWeightsRead = outOutput._layerWeights.loadFromAsset( AssetID{ input._layerWeightsPath } );
+        }
+    };
+
     TerrainComponent::TerrainComponent( GameObject& owner )
         : SceneComponent{ owner }
         , _heightfieldGeneration{ 0 }
@@ -194,6 +257,8 @@ namespace sw
         , _layout{}
         , _listChunk{}
         , _listWantedLOD{}
+        , _pLODBuild{}
+        , _pAssetRead{}
         , _listChunkGeneration{}
         , _listChunkSplatRevision{}
         , _listStaleChunk{}
@@ -225,13 +290,27 @@ namespace sw
         SceneSpatialGridSubsystem& grid = manager.getSubsystem<SceneSpatialGridSubsystem>();
         _spatialEntry                   = grid.add( TerrainComponentInternal::kSpatialLayer, *this, *this, TerrainComponentInternal::computeSpatialExtent( _size ) );
         grid.addLayerReader( TerrainComponentInternal::kSpatialLayer );
-        if ( _heightfieldPath.empty() == false && isPostLoadPending() == false ) // 로드한 지형은 `onPostLoad` 가 한 번 짓는다
-            (void)reloadTerrain();                                               // 실패는 안에서 알린다. 그리지 않을 뿐이다.
+        if ( _heightfieldPath.empty() )
+            return;
+        if ( isPostLoadPending() == false )
+        {
+            (void)reloadTerrain(); // 실패는 안에서 알린다. 그리지 않을 뿐이다.
+            return;
+        }
+        // 로드한 지형은 `onPostLoad` 가 한 번 짓는다. 같은 씬의 나머지를 등록하는 동안 워커가 파일을 읽어 둔다.
+        _pAssetRead = make_unique<AssetRead>();
+        _pAssetRead->_job.launch( [this]( AssetRead::Input& outInput, AssetRead::Output& )
+        {
+            outInput = AssetRead::Input{ _heightfieldPath.path(), _layerWeightsPath.path() };
+            return true;
+        } );
     }
 
     void TerrainComponent::onUnregister( GameObjectManager& manager )
     {
         releaseChunks();
+        _pLODBuild.reset();
+        _pAssetRead.reset();
         _material.release();
         releaseCPUSplat();
         _pPrimitiveRegistry             = nullptr;
@@ -329,13 +408,32 @@ namespace sw
             return;
         }
         rebuildStaleChunkMeshes();
+        if ( tryFinishLODBuild() == false )
+            return;
         float3     viewPosition{};
         float3     viewForward{};
-        const bool bHasChunks = _listChunk.empty() == false;
-        if ( bHasChunks && context.getManager().getViews().tryGetPose( viewPosition, viewForward ) )
-            (void)updateLODs( viewPosition );
-        else
+        const bool bHasView = _listChunk.empty() == false && context.getManager().getViews().tryGetPose( viewPosition, viewForward );
+        if ( bHasView == false )
+        {
             chooseInitialLODs();
+            return;
+        }
+        if ( FrameJob::isBackgroundAvailable() == false )
+        {
+            (void)updateLODs( viewPosition );
+            return;
+        }
+        chooseWantedLODs( viewPosition, true );
+        vector<ChunkMeshRequest> listRequest;
+        collectWantedBuilds( listRequest );
+        if ( listRequest.empty() )
+        {
+            (void)applyWantedLODs();
+            return;
+        }
+        // 여기서 넘기면 틱 태스크의 자식이 되어 프레임이 기다린다.
+        context.deferPostTickOnComponent( *this, []( TerrainComponent& terrain )
+        { terrain.launchLODBuild(); } );
     }
 
     void TerrainComponent::rebuildStaleChunkMeshes()
@@ -414,10 +512,19 @@ namespace sw
         if ( _heightfieldPath.empty() )
             return false;
 
-        HeightfieldAsset data;
-        _loadedHeightfieldPath = _heightfieldPath.path();
-        _heightfieldSourceHash = 0;
-        if ( data.loadFromAsset( AssetID{ _heightfieldPath } ) == false )
+        const unique_ptr<AssetRead> pReadAhead = std::move( _pAssetRead ); // 읽은 값은 이 함수가 끝날 때까지 쓴다
+        const AssetRead::Input      input{ _heightfieldPath.path(), _layerWeightsPath.path() };
+        AssetRead::Output           readNow;
+        const AssetRead::Output*    pRead = pReadAhead != nullptr && pReadAhead->_job.getInput() == input ? pReadAhead->_job.finish() : nullptr;
+        if ( pRead == nullptr )
+        {
+            AssetRead::read( input, readNow );
+            pRead = &readNow;
+        }
+        const HeightfieldAsset& data = pRead->_heightfield;
+        _loadedHeightfieldPath       = _heightfieldPath.path();
+        _heightfieldSourceHash       = 0;
+        if ( pRead->_bHeightfieldRead == false )
             return false;
         _heightfieldSourceHash = data._sourceHash;
         if ( _heightfield.initialize( data, getWorldPosition(), _size, _heightMin, _heightMax ) == false )
@@ -431,7 +538,7 @@ namespace sw
             _heightfield.shutdown();
             return false;
         }
-        if ( loadSplatWeights() == false )
+        if ( applySplatWeights( pRead->_bLayerWeightsRead ? &pRead->_layerWeights : nullptr ) == false )
         {
             _heightfield.shutdown();
             return false;
@@ -854,32 +961,34 @@ namespace sw
 
     SW_COMPONENT_STATE_CODEC( TerrainComponent )
 
-    bool TerrainComponent::loadSplatWeights()
+    bool TerrainComponent::applySplatWeights( const LayerWeightsAsset* pData )
     {
         _heightfield.setSplat( 0, 0, {} );
         _layerWeightsSourceHash = 0;
         // 경로가 비었으면 이 지형은 레이어를 칠하지 않는다(데이터가 정한 것이다). 정한 가중치를 읽지 못하면 레이어 0 으로 두지 않고 지형을 읽지 않는다.
         if ( _layerWeightsPath.empty() )
             return true;
-        LayerWeightsAsset data;
-        if ( data.loadFromAsset( AssetID{ _layerWeightsPath } ) == false )
+        if ( pData == nullptr )
         {
             SW_LOG_ERROR_ID( "TerrainComponent.TerrainLayerWeightsDid", "Terrain '%#': layer weights '%#' did not load - the terrain is not loaded (expected a %# asset)", _heightfieldPath.c_str(), _layerWeightsPath.c_str(),
                              string( LayerWeightsAsset::kExtension ).c_str() );
             return false;
         }
+        const LayerWeightsAsset& data = *pData;
         _heightfield.setSplat( data._width, data._height, data._bytes );
         _layerWeightsSourceHash = data._sourceHash;
         // 그리는 호스트는 이 바이트로 자기 GPU 텍스처를 만든다(칠하기도 이 텍스처를 고친다). 엔진 서비스가 없으면(CPU 테스트) CPU 값만 둔다.
         if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
             return true;
         // RGBA8 한 장에 레이어 넷이다 - 평면마다 텍스처 하나를 만든다.
-        TextureCache& textures = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+        TextureCache&         textures = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
+        vector<vector<uint8>> listPlaneBytes( SurfaceLayerWeights::kPlaneCount ); // 뽑지 못한 평면은 비어 있다 - 텍스처 만들기가 거절한다
+        EngineThreadAccess::parallelFor( span<vector<uint8>>( listPlaneBytes ), ParallelSchedule::byCost(), [this]( uint32 plane, vector<uint8>& outBytes )
+        { (void)_heightfield.tryMakeFullSplatPlane( plane, outBytes ); } );
         for ( uint32 plane = 0; plane < SurfaceLayerWeights::kPlaneCount; ++plane )
         {
-            vector<uint8> rgbaBytes;
-            string        path  = textures.makeUniqueCPUTexturePath( "terrain/splat" );
-            const bool    bMade = _heightfield.tryMakeFullSplatPlane( plane, rgbaBytes ) && textures.createCPUTexture( path, data._width, data._height, std::move( rgbaBytes ) );
+            string     path  = textures.makeUniqueCPUTexturePath( "terrain/splat" );
+            const bool bMade = textures.createCPUTexture( path, data._width, data._height, std::move( listPlaneBytes[plane] ) );
             if ( bMade == false )
             {
                 SW_LOG_ERROR_ID( "TerrainComponent.TerrainCouldNotCreate", "Terrain '%#': could not create splat texture %# for '%#' (%#x%#)", _heightfieldPath.c_str(), plane, _layerWeightsPath.c_str(), data._width, data._height );
@@ -904,6 +1013,7 @@ namespace sw
 
     void TerrainComponent::createMaterial()
     {
+        SW_PROFILE_SCOPE( "GT.Terrain.createMaterial" ); // 머티리얼과 텍스처 읽기는 캐시의 일이다. 다시 읽기 안의 몫을 가른다
         // 필수 칸이라 비면 읽기 · 플레이 시작이 이미 오류를 남겼다 - 엔진 기본 머티리얼로 대신하지 않는다.
         if ( _material.acquire( _materialPath.path() ) == false )
             return;
@@ -969,6 +1079,7 @@ namespace sw
         }
         _listChunk.clear();
         _listStaleChunk.clear();
+        _listWantedLOD.clear(); // 짓는 중이던 LOD 메시는 `tryFinishLODBuild` 가 버린다
         _bLODPending = SW_FALSE;
     }
 
@@ -977,6 +1088,9 @@ namespace sw
         releaseChunks();
         const uint32 chunkCount = _layout.getChunkCount();
         _listChunk.resize( chunkCount );
+        vector<float32> listBoundsRadius( chunkCount ); // 청크의 샘플을 모두 훑는다
+        EngineThreadAccess::parallelFor( span<float32>( listBoundsRadius ), ParallelSchedule::byCost(), [this]( uint32 chunkIndex, float32& outRadius )
+        { outRadius = _layout.computeChunkBoundsRadius( _heightfield, _layout.getChunkX( chunkIndex ), _layout.getChunkZ( chunkIndex ) ); } );
         vector<uint32> listAllChunk( chunkCount );
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
@@ -994,7 +1108,7 @@ namespace sw
             chunk._batch = sw::make_unique<MeshInstanceBatch>( std::move( placeholder ), _material.getMaterial(), _material.getInstance(), 1u, ProcessorType::CPU );
             chunk._batch->setOwnerComponent( this, _renderFlags );
             chunk._batch->setWorld( 0, float4x4::makeTranslation( _layout.computeChunkTranslation( _heightfield, chunkX, chunkZ ) ) );
-            chunk._batch->setLocalBoundsRadius( 0, _layout.computeChunkBoundsRadius( _heightfield, chunkX, chunkZ ) );
+            chunk._batch->setLocalBoundsRadius( 0, listBoundsRadius[chunkIndex] );
             listAllChunk[chunkIndex] = chunkIndex;
         }
         _bLODPending = SW_TRUE;
@@ -1012,71 +1126,64 @@ namespace sw
     {
         using Internal = TerrainComponentInternal;
         // 들고 있던 메시가 맞으면 그것을 앞으로 옮겨 쓰고, 나머지만 만든다. 낡은(높이를 쓴) 청크는 캐시를 이미 비웠다.
-        vector<uint32> listBuildChunk;
-        listBuildChunk.reserve( listChunkIndex.size() );
+        vector<ChunkMeshRequest> listRequest;
         for ( const uint32 chunkIndex : listChunkIndex )
         {
             Chunk&       chunk = _listChunk[chunkIndex];
             const uint32 key   = Internal::makeChunkMeshKey( chunk._lod, chunk._arrNeighborLOD );
-            uint32       found = kChunkMeshCacheCount;
-            for ( uint32 slot = 0; slot < kChunkMeshCacheCount && chunk._bMeshStale == false; ++slot )
+            const uint32 slot  = findCachedMesh( chunk, key );
+            if ( slot < kChunkMeshCacheCount )
             {
-                if ( chunk._arrCachedMesh[slot]._mesh != nullptr && chunk._arrCachedMesh[slot]._key == key )
-                {
-                    found = slot;
-                    break;
-                }
-            }
-            if ( found == kChunkMeshCacheCount )
-            {
-                listBuildChunk.push_back( chunkIndex );
+                showCachedMesh( chunk, slot );
                 continue;
             }
-            std::rotate( chunk._arrCachedMesh, chunk._arrCachedMesh + found, chunk._arrCachedMesh + found + 1 );
-            chunk._vertexCount = chunk._arrCachedMesh[0]._vertexCount;
-            chunk._batch->setMesh( chunk._arrCachedMesh[0]._mesh );
+            ChunkMeshRequest request{};
+            request._chunkIndex = chunkIndex;
+            request._key        = key;
+            request._lod        = chunk._lod;
+            std::copy( std::begin( chunk._arrNeighborLOD ), std::end( chunk._arrNeighborLOD ), std::begin( request._arrNeighborLOD ) );
+            listRequest.push_back( request );
         }
-
-        const uint32 rebuildCount = static_cast<uint32>( listBuildChunk.size() );
-        if ( rebuildCount == 0 )
+        if ( listRequest.empty() )
             return;
-        _chunkMeshBuildCount.add( rebuildCount );
-        vector<Internal::ChunkMeshRequest> listRequest( rebuildCount );
-        vector<Internal::ChunkMeshBuild>   listBuild( rebuildCount );
-        for ( uint32 index = 0; index < rebuildCount; ++index )
-        {
-            const Chunk&                chunk   = _listChunk[listBuildChunk[index]];
-            Internal::ChunkMeshRequest& request = listRequest[index];
-            request._chunkIndex                 = listBuildChunk[index];
-            request._lod                        = chunk._lod;
-            for ( uint32 side = 0; side < kEnumCount<TerrainChunkSide>; ++side )
-            {
-                request._arrNeighborLOD[side] = chunk._arrNeighborLOD[side];
-            }
-        }
-        Internal::ChunkVertexJob job{};
-        job._pHeightfield        = &_heightfield;
-        job._pLayout             = &_layout;
-        job._pRequest            = listRequest.data();
-        job._geomorphLODDistance = _bGeomorph == SW_TRUE ? _lodDistance : 0.0f;
-        EngineThreadAccess::parallelFor( span<Internal::ChunkMeshBuild>( listBuild ), ParallelSchedule::serialBelow( Internal::kParallelChunkMeshCount ), job );
 
-        // 메시 생성과 배치 교체는 레지스트리 더티 표시를 건드리므로 이 스레드에서 한다.
-        for ( uint32 index = 0; index < rebuildCount; ++index )
+        vector<ChunkMeshBuild> listBuild( listRequest.size() );
+        const float32          geomorphLODDistance = getGeomorphLODDistance();
+        EngineThreadAccess::parallelFor( span<ChunkMeshBuild>( listBuild ), ParallelSchedule::serialBelow( Internal::kParallelChunkMeshCount ),
+                                         [this, &listRequest, geomorphLODDistance]( uint32 index, ChunkMeshBuild& outBuild )
+        { outBuild = ChunkMeshBuild::make( _heightfield, _layout, geomorphLODDistance, listRequest[index] ); } );
+        // 배치 교체는 레지스트리 더티 표시를 건드리므로 이 스레드에서 한다.
+        for ( size_t index = 0; index < listRequest.size(); ++index )
         {
-            Chunk& chunk          = _listChunk[listBuildChunk[index]];
-            chunk._vertexCount    = static_cast<uint32>( listBuild[index]._listVertex.size() );
-            chunk._bMeshStale     = false;
-            shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
-            // 지오모프는 색 · 탄젠트 칸에 단위 벡터가 아닌 값(델타 · 청크 경계 · 지면 높이)을 싣는다 — 노멀 · 탄젠트를 줄이는 기본 형식에 넣지 않는다(언리얼 랜드스케이프 전용 vertex factory 자리).
-            mesh->setVertexFormat( MeshVertexFormat::HighPrecision );
-            // 탄젠트(또는 지오모프 값)와 인덱스는 워커가 채웠다 — 번호는 그 정점 안이다.
-            (void)mesh->setGeometryWithTangents( std::move( listBuild[index]._listVertex ), std::move( listBuild[index]._listIndex ) );
-            // 가장 오래 쓰지 않은 칸을 버리고 앞에 넣는다.
-            std::rotate( chunk._arrCachedMesh, chunk._arrCachedMesh + kChunkMeshCacheCount - 1, chunk._arrCachedMesh + kChunkMeshCacheCount );
-            chunk._arrCachedMesh[0] = ChunkMeshCacheEntry{ mesh, Internal::makeChunkMeshKey( chunk._lod, chunk._arrNeighborLOD ), chunk._vertexCount };
-            chunk._batch->setMesh( std::move( mesh ) );
+            Chunk& chunk = _listChunk[listRequest[index]._chunkIndex];
+            storeChunkMesh( chunk, listRequest[index]._key, listBuild[index] );
+            showCachedMesh( chunk, 0 );
         }
+    }
+
+    uint32 TerrainComponent::findCachedMesh( const Chunk& chunk, uint32 key )
+    {
+        for ( uint32 slot = 0; slot < kChunkMeshCacheCount && chunk._bMeshStale == false; ++slot )
+        {
+            if ( chunk._arrCachedMesh[slot]._mesh != nullptr && chunk._arrCachedMesh[slot]._key == key )
+                return slot;
+        }
+        return kChunkMeshCacheCount;
+    }
+
+    void TerrainComponent::storeChunkMesh( Chunk& chunk, uint32 key, const ChunkMeshBuild& build )
+    {
+        _chunkMeshBuildCount.add( 1 );
+        chunk._bMeshStale = false;
+        std::rotate( chunk._arrCachedMesh, chunk._arrCachedMesh + kChunkMeshCacheCount - 1, chunk._arrCachedMesh + kChunkMeshCacheCount );
+        chunk._arrCachedMesh[0] = ChunkMeshCacheEntry{ build._mesh, key, build._vertexCount };
+    }
+
+    void TerrainComponent::showCachedMesh( Chunk& chunk, uint32 slot )
+    {
+        std::rotate( chunk._arrCachedMesh, chunk._arrCachedMesh + slot, chunk._arrCachedMesh + slot + 1 );
+        chunk._vertexCount = chunk._arrCachedMesh[0]._vertexCount;
+        chunk._batch->setMesh( chunk._arrCachedMesh[0]._mesh );
     }
 
     void TerrainComponent::fillNeighborLODs( uint32 chunkX, uint32 chunkZ, const vector<uint32>& listLOD, uint32 ( &outArrLOD )[4] ) const
@@ -1089,6 +1196,25 @@ namespace sw
     }
 
     uint32 TerrainComponent::updateLODs( const float3& viewPosition, bool bKeepHysteresis )
+    {
+        chooseWantedLODs( viewPosition, bKeepHysteresis );
+        return applyWantedLODs();
+    }
+
+    void TerrainComponent::requestLODs( const float3& viewPosition, bool bKeepHysteresis )
+    {
+        if ( FrameJob::isBackgroundAvailable() == false )
+        {
+            (void)updateLODs( viewPosition, bKeepHysteresis );
+            return;
+        }
+        if ( tryFinishLODBuild() == false )
+            return;
+        chooseWantedLODs( viewPosition, bKeepHysteresis );
+        launchLODBuild();
+    }
+
+    void TerrainComponent::chooseWantedLODs( const float3& viewPosition, bool bKeepHysteresis )
     {
         using Internal          = TerrainComponentInternal;
         const uint32 chunkCount = static_cast<uint32>( _listChunk.size() );
@@ -1107,7 +1233,6 @@ namespace sw
             }
             _listWantedLOD[chunkIndex] = wantedLOD;
         }
-        return applyWantedLODs();
     }
 
     void TerrainComponent::chooseInitialLODs()
@@ -1119,7 +1244,7 @@ namespace sw
         float3                         viewForward{};
         if ( pManager != nullptr && pManager->getViews().tryGetPose( viewPosition, viewForward ) )
         {
-            (void)updateLODs( viewPosition );
+            requestLODs( viewPosition ); // 틱은 시점이 있으면 여기로 오지 않는다 - 패킷 수집(틱 밖)만 온다
             return;
         }
         // 카메라 컴포넌트가 없는 씬(미리보기)은 틱이 거리를 재지 못한다 — 가까이 보아도 맞는 LOD 0 으로 둔다.
@@ -1129,31 +1254,95 @@ namespace sw
 
     uint32 TerrainComponent::applyWantedLODs()
     {
+        using Internal          = TerrainComponentInternal;
         const uint32 chunkCount = static_cast<uint32>( _listChunk.size() );
         _bLODPending            = SW_FALSE;
         vector<uint32> listRebuild;
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
-            Chunk& chunk = _listChunk[chunkIndex];
-            uint32 arrNeighborLOD[4]{};
-            fillNeighborLODs( _layout.getChunkX( chunkIndex ), _layout.getChunkZ( chunkIndex ), _listWantedLOD, arrNeighborLOD );
-            bool bChanged = chunk._lod != _listWantedLOD[chunkIndex];
-            for ( uint32 side = 0; side < 4; ++side )
-            {
-                // 이웃이 이쪽보다 고우면 접는 것은 이웃의 일이다. 그 변은 이쪽 메시에 영향이 없다.
-                const uint32 oldEffective   = MathUtil::max( chunk._arrNeighborLOD[side], chunk._lod );
-                const uint32 newEffective   = MathUtil::max( arrNeighborLOD[side], _listWantedLOD[chunkIndex] );
-                bChanged                    = bChanged || oldEffective != newEffective;
-                chunk._arrNeighborLOD[side] = arrNeighborLOD[side];
-            }
-            chunk._lod = _listWantedLOD[chunkIndex];
-            if ( bChanged == false )
-                continue;
-            listRebuild.push_back( chunkIndex );
+            Chunk&       chunk  = _listChunk[chunkIndex];
+            const uint32 oldKey = Internal::makeChunkMeshKey( chunk._lod, chunk._arrNeighborLOD );
+            chunk._lod          = _listWantedLOD[chunkIndex];
+            fillNeighborLODs( _layout.getChunkX( chunkIndex ), _layout.getChunkZ( chunkIndex ), _listWantedLOD, chunk._arrNeighborLOD );
+            // 열쇠는 유효 이웃 LOD 를 묶는다. 이웃이 이쪽보다 고우면 접는 것은 이웃의 일이라 그 변은 이쪽 메시에 영향이 없다.
+            if ( Internal::makeChunkMeshKey( chunk._lod, chunk._arrNeighborLOD ) != oldKey )
+                listRebuild.push_back( chunkIndex );
         }
         // 고리를 넘는 프레임에 바뀐 청크를 한꺼번에 나눠 만든다(이웃 이음매가 같은 프레임에 맞는다).
         rebuildChunkMeshes( listRebuild );
         return static_cast<uint32>( listRebuild.size() );
+    }
+
+    void TerrainComponent::collectWantedBuilds( vector<ChunkMeshRequest>& outListRequest ) const
+    {
+        using Internal = TerrainComponentInternal;
+        outListRequest.clear();
+        for ( uint32 chunkIndex = 0; chunkIndex < _listChunk.size(); ++chunkIndex )
+        {
+            const Chunk&     chunk = _listChunk[chunkIndex];
+            ChunkMeshRequest request{};
+            request._chunkIndex = chunkIndex;
+            request._lod        = _listWantedLOD[chunkIndex];
+            fillNeighborLODs( _layout.getChunkX( chunkIndex ), _layout.getChunkZ( chunkIndex ), _listWantedLOD, request._arrNeighborLOD );
+            request._key         = Internal::makeChunkMeshKey( request._lod, request._arrNeighborLOD );
+            const bool bSameMesh = request._key == Internal::makeChunkMeshKey( chunk._lod, chunk._arrNeighborLOD );
+            if ( bSameMesh == false && findCachedMesh( chunk, request._key ) == kChunkMeshCacheCount )
+                outListRequest.push_back( request );
+        }
+    }
+
+    void TerrainComponent::launchLODBuild()
+    {
+        if ( _listWantedLOD.size() != _listChunk.size() )
+            return; // 고른 뒤 지형을 다시 읽었다. 다음 틱이 다시 고른다
+        vector<ChunkMeshRequest> listRequest;
+        collectWantedBuilds( listRequest );
+        if ( listRequest.empty() )
+        {
+            (void)applyWantedLODs();
+            return;
+        }
+        _bLODPending = SW_FALSE; // 고른 LOD 를 짓는 중이다. 패킷 수집이 다시 고르지 않는다
+        if ( _pLODBuild == nullptr )
+            _pLODBuild = make_unique<LODBuild>();
+        _pLODBuild->_job.launchBackground( [this, &listRequest]( LODBuild::Input& inoutInput, LODBuild::Output& outOutput )
+        {
+            outOutput.clear();
+            if ( inoutInput.isShapeOf( _heightfield, _heightfieldGeneration ) == false )
+                inoutInput._heightfield.copyShape( _heightfield );
+            inoutInput._heightfieldGeneration = _heightfieldGeneration;
+            inoutInput._layout                = _layout;
+            inoutInput._listRequest           = std::move( listRequest );
+            inoutInput._geomorphLODDistance   = getGeomorphLODDistance();
+            return true;
+        } );
+    }
+
+    bool TerrainComponent::tryFinishLODBuild()
+    {
+        if ( _pLODBuild == nullptr )
+            return true;
+        if ( _pLODBuild->_job.isDone() == false )
+            return false;
+        const LODBuild::Output* const pListBuild = _pLODBuild->_job.finish();
+        if ( pListBuild == nullptr )
+            return true;
+        const LODBuild::Input& input   = _pLODBuild->_job.getInput();
+        const bool             bUsable = input.isShapeOf( _heightfield, _heightfieldGeneration ) && _listWantedLOD.size() == _listChunk.size();
+        if ( bUsable == false )
+        {
+            _pLODBuild.reset(); // 넘긴 뒤 높이를 썼거나 지형을 다시 읽었다. 이어지는 고르기가 새 높이로 다시 넘긴다
+            return true;
+        }
+        for ( size_t index = 0; index < pListBuild->size(); ++index )
+        {
+            const ChunkMeshRequest& request = input._listRequest[index];
+            Chunk&                  chunk   = _listChunk[request._chunkIndex];
+            if ( findCachedMesh( chunk, request._key ) == kChunkMeshCacheCount )
+                storeChunkMesh( chunk, request._key, ( *pListBuild )[index] );
+        }
+        (void)applyWantedLODs(); // 새 메시는 모두 캐시에 있다. 배치를 바꿔 걸기만 한다
+        return true;
     }
 
     uint32 TerrainComponent::getChunkLOD( uint32 chunkX, uint32 chunkZ ) const

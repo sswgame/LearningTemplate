@@ -63,6 +63,8 @@ namespace sw
         [[nodiscard]] bool initialize( const HeightfieldAsset& data, const float3& origin, const float2& size, float32 heightMin, float32 heightMax );
         /** @brief 비웁니다. */
         void shutdown();
+        /** @brief @p source 의 모양(높이 · 구멍 · 자리 · 크기)만 베낍니다. 가중치와 레이어 규칙은 두지 않습니다 — 프레임을 넘겨 메시를 짓는 워커가 드는 사본이다. */
+        void copyShape( const TerrainHeightfield& source );
         /**
          * @brief 레이어 가중치 맵(텍셀마다 레이어 여덟 바이트 `SurfaceLayerWeights::kLayerCount`, 행 우선이며 텍스처의 v 가 지형 z)을 지정합니다. 비우면 레이어 0 이 가득입니다.
          * @details 텍셀 중심이 지형 가장자리에 맞는다. 지형 u ∈ [0, 1] 이 텍셀 좌표 u × (너비 - 1) 이다.

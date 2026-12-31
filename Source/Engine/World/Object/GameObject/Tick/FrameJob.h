@@ -30,7 +30,17 @@ namespace sw
         void launch( const Delegate<void()>& body );
         /** @brief 0 ~ @p count 를 블록으로 나눠 워커에 넘깁니다. 그 자리에서 돌리는 조건은 `launch` 와 같습니다. */
         void launchParallel( uint32 count, const Delegate<void( uint32, uint32 )>& body );
-        /** @brief 넘긴 일이 끝나길 기다립니다. 결과는 남습니다(`finish`). 몇 번을 불러도 됩니다. 프레임 안의 합류라 Low 태스크(백그라운드 I/O)는 돕지 않습니다. */
+        /**
+         * @brief @p body 를 Low 줄에 넘깁니다. 끝났는지는 `isDone` 으로 묻고 프레임은 기다리지 않습니다. 그 자리에서 돌리는 조건은 `launch` 와 같습니다.
+         * @details 프레임의 합류(틱 · 병렬 for)는 Low 줄을 돕지 않아 게임 스레드가 이 일을 집지 않는다. 틱 안에서 넘기면 틱 태스크의 자식이 되어 프레임이 기다리므로 틱 뒤에 부른다
+         *          (`TickContext::deferPostTickOnComponent`). `isBackgroundAvailable` 이 false 면 부르지 않고 그 자리에서 한다.
+         */
+        void launchBackground( const Delegate<void()>& body );
+        /** @brief 프레임을 넘겨 돌릴 워커가 있으면 true 입니다. 결정적 실행은 결과가 드러나는 프레임이 워커 속도에 달리지 않게 false 입니다. */
+        static bool isBackgroundAvailable();
+        /** @brief 넘긴 본문이 모두 끝났으면(넘긴 것이 없어도) true 입니다. 이때 `finish` 는 기다리지 않습니다. */
+        bool isDone() const;
+        /** @brief 넘긴 일이 끝나길 기다립니다. 결과는 남습니다(`finish`). 몇 번을 불러도 됩니다. 프레임 안의 합류라 Low 태스크(백그라운드 I/O)는 `launchBackground` 로 넘긴 것이 있을 때만 돕습니다. */
         void wait();
         /** @brief 기다린 뒤, 넘기고 아직 마치지 않은 일이 있었으면 true 입니다(넘긴 묶음마다 한 번). 결과를 쓰거나 버리는 쪽이 부릅니다. */
         [[nodiscard]] bool finish();
@@ -40,10 +50,15 @@ namespace sw
     private:
         struct State; ///< 태스크 그룹 · 넘긴 본문의 사본. 정의는 FrameJob.cpp(헤더가 TaskHandle.h 를 끌지 않는다)
 
+        /** @brief `launch` · `launchBackground` 의 몸통입니다. @p bBackground 면 Low 줄에 넘깁니다. */
+        void launchSingle( const Delegate<void()>& body, bool bBackground );
+
+    private:
         unique_ptr<State> _state;
         const utf8*       _pName;
-        uint8             _bPending;   ///< 넘기고 아직 `finish` 하지 않았다
-        uint8             _bOnWorkers; ///< 워커에 넘긴 태스크를 아직 기다리지 않았다
+        uint8             _bPending;    ///< 넘기고 아직 `finish` 하지 않았다
+        uint8             _bOnWorkers;  ///< 워커에 넘긴 태스크를 아직 기다리지 않았다
+        uint8             _bBackground; ///< 그 가운데 Low 줄에 넘긴 것이 있다
     };
 
     /**
@@ -80,6 +95,16 @@ namespace sw
             if ( fill( _input, _output ) )
                 _job.launch( SW_DELEGATE_METHOD( Delegate<void()>, &SnapshotFrameJob::run, this ) );
         }
+        /** @brief `launch` 와 같되 Low 줄에 넘깁니다(`FrameJob::launchBackground`). 앞 일이 끝난 뒤(`isDone`)에 부르면 기다리지 않습니다. */
+        template <typename TFill>
+        void launchBackground( TFill&& fill )
+        {
+            (void)_job.finish();
+            if ( fill( _input, _output ) )
+                _job.launchBackground( SW_DELEGATE_METHOD( Delegate<void()>, &SnapshotFrameJob::run, this ) );
+        }
+        /** @brief 넘긴 본문이 끝났으면(넘긴 것이 없어도) true 입니다. */
+        bool isDone() const { return _job.isDone(); }
         /** @brief 입력입니다. 일이 도는 동안에도 읽을 수 있습니다. */
         const TInput& getInput() const { return _input; }
         /** @brief 넘긴 일을 기다립니다. 거두지 않은 일이 있었으면 그 출력(다음 `launch` · `reset` 전까지), 없으면 nullptr 입니다. */

@@ -3,8 +3,12 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Memory/Memory.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/World/Environment/Terrain/HeightfieldAsset.h"
 #include "Engine/World/Environment/Terrain/TerrainComponent.h"
 #include "Engine/World/Environment/Terrain/TerrainHeightfield.h"
@@ -142,6 +146,93 @@ SW_TEST_CASE( TerrainLODTest, ViewCutIgnoresHysteresis )
     }
     SW_EXPECT_TRUE( changedByCut > 0 );
     SW_EXPECT_EQUAL( 0u, pTerrain->updateLODs( position ) );
+}
+
+/**
+ * @brief [TerrainLODTest] 프레임을 넘겨 지은 LOD 메시는 그 자리에서 지은 것과 바이트가 같고, 짓는 사이 높이를 쓰면 버리고 새 높이로 다시 짓는다
+ * @details 다 지어지기 전에는 앞 LOD 를 그대로 그린다. 변이: 낡은 결과를 받으면 높이를 쓴 청크가 옛 높이로 남아 두 지형이 갈린다.
+ */
+SW_TEST_CASE( TerrainLODTest, BackgroundBuildMatchesImmediateBuild )
+{
+    namespace Util = TerrainLODTestUtil;
+    const test::ScopedScratchDomain domain;
+    HeightfieldAsset                asset;
+    asset._resolution = Util::kResolution;
+    asset._listHeight.resize( static_cast<size_t>( Util::kResolution ) * Util::kResolution );
+    for ( size_t sampleIndex = 0; sampleIndex < asset._listHeight.size(); ++sampleIndex )
+    {
+        asset._listHeight[sampleIndex] = static_cast<uint16>( sampleIndex * 7919u ); // 흩어진 높이 - 메시가 자리마다 다르다
+    }
+    vector<uint8> bytes;
+    asset.saveToMemory( bytes );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "background.heightfield" ), bytes ).has_value() );
+
+    const test::TerrainTestServices services;
+    GameObjectManager               manager{ services.makeServices() };
+    TerrainComponent*               arrTerrain[2]{};
+    for ( TerrainComponent*& pTerrain : arrTerrain )
+    {
+        GameObject* pObject = manager.createGameObject( hashed_string( "Terrain" ) );
+        SW_REQUIRE_NOT_NULL( pObject );
+        pTerrain = pObject->addComponent<TerrainComponent>();
+        SW_REQUIRE_NOT_NULL( pTerrain );
+        pTerrain->setLODDistance( 20.0f );
+        pTerrain->setHeightfieldPath( test::ScopedScratchDomain::makeID( "background.heightfield" ).str() );
+        SW_REQUIRE_TRUE( TerrainComponentTestAccess::reloadTerrain( *pTerrain ) );
+    }
+    TerrainComponent& immediate         = *arrTerrain[0];
+    TerrainComponent& background        = *arrTerrain[1];
+    const auto        waitForBackground = []()
+    {
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
+            engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitAll( "TerrainLODTest" );
+    };
+    const auto countDifferentChunks = [&immediate, &background]()
+    {
+        uint32 differentCount = 0;
+        for ( uint32 chunkIndex = 0; chunkIndex < immediate.getChunkLayout().getChunkCount(); ++chunkIndex )
+        {
+            const Mesh&               lhs           = TerrainComponentTestAccess::getChunkMesh( immediate, chunkIndex );
+            const Mesh&               rhs           = TerrainComponentTestAccess::getChunkMesh( background, chunkIndex );
+            const vector<MeshVertex>& listLhsVertex = lhs.getCPUView().getVertices();
+            const vector<MeshVertex>& listRhsVertex = rhs.getCPUView().getVertices();
+            const bool                bSameSize     = listLhsVertex.size() == listRhsVertex.size() && lhs.getIndices() == rhs.getIndices();
+            const bool                bSame         = bSameSize && Memory::compare( listLhsVertex.data(), listRhsVertex.data(), listLhsVertex.size() * sizeof( MeshVertex ) ) == 0;
+            differentCount += bSame ? 0u : 1u;
+        }
+        return differentCount;
+    };
+
+    const float3 nearPosition{ 1.0f, 2.0f, 1.0f };
+    SW_REQUIRE_EQUAL( 0u, countDifferentChunks() );
+    SW_REQUIRE_TRUE( immediate.updateLODs( nearPosition ) > 0 );
+    TerrainComponentTestAccess::chooseWantedLODs( background, nearPosition );
+    TerrainComponentTestAccess::launchLODBuild( background );
+    SW_EXPECT_TRUE( countDifferentChunks() > 0 ); // 받기 전에는 앞 LOD 다
+    waitForBackground();
+    SW_REQUIRE_TRUE( TerrainComponentTestAccess::tryFinishLODBuild( background ) );
+    SW_EXPECT_EQUAL( 0u, countDifferentChunks() );
+
+    // 넘긴 뒤 높이를 쓴다 - 낡은 결과는 버리고, 다시 넘긴 것이 새 높이로 짓는다.
+    const float3 farCorner = immediate.getHeightfield().getOrigin() + float3{ immediate.getHeightfield().getSize()._x, 2.0f, immediate.getHeightfield().getSize()._y };
+    TerrainComponentTestAccess::chooseWantedLODs( background, farCorner );
+    TerrainComponentTestAccess::launchLODBuild( background );
+    vector<float32>   listHeight = immediate.getHeightfield().getHeightSamples();
+    TerrainSampleRect editedRect{};
+    editedRect.include( Util::kResolution - 5, Util::kResolution - 5 );
+    listHeight[static_cast<size_t>( Util::kResolution - 5 ) * Util::kResolution + Util::kResolution - 5] += 3.0f;
+    SW_REQUIRE_TRUE( immediate.writeHeights( listHeight, editedRect ) );
+    SW_REQUIRE_TRUE( background.writeHeights( listHeight, editedRect ) );
+    waitForBackground();
+    const uint32 nearLOD = TerrainComponentTestAccess::getChunkLOD( background, 0, 0 );
+    SW_REQUIRE_TRUE( TerrainComponentTestAccess::tryFinishLODBuild( background ) );
+    SW_EXPECT_EQUAL( nearLOD, TerrainComponentTestAccess::getChunkLOD( background, 0, 0 ) ); // 버렸다
+    SW_REQUIRE_TRUE( immediate.updateLODs( farCorner ) > 0 );
+    TerrainComponentTestAccess::chooseWantedLODs( background, farCorner );
+    TerrainComponentTestAccess::launchLODBuild( background );
+    waitForBackground();
+    SW_REQUIRE_TRUE( TerrainComponentTestAccess::tryFinishLODBuild( background ) );
+    SW_EXPECT_EQUAL( 0u, countDifferentChunks() );
 }
 
 /**

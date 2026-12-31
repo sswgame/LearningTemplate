@@ -142,8 +142,14 @@ namespace sw
          */
         uint32 updateLODs( const float3& viewPosition, bool bKeepHysteresis = true );
         /**
-         * @brief 청크를 만든 뒤 아직 LOD 를 고르지 않았으면 씬의 시점으로 고릅니다. 시점이 없으면 모두 LOD 0 입니다. 이미 골랐으면 아무것도 하지 않습니다.
-         * @details 청크는 가장 거친 메시로 태어난다(씬 로드 때는 시점이 없다). 틱과 패킷 수집이 부르므로 그 메시가 화면에 나오지 않는다.
+         * @brief `updateLODs` 와 같은 LOD 를 고르되, 새로 지을 메시가 있으면 백그라운드 워커에 넘기고 돌아옵니다. 틱 밖(게임 스레드)에서만 부릅니다.
+         * @details 다 지은 것을 본 다음 틱이 바뀐 청크를 한꺼번에 갈아 끼운다. 그때까지 앞 메시를 그리므로 이음매는 늘 맞는다(언리얼 랜드스케이프가 거친 LOD 를 그리며 고운 것을
+         *          스트리밍하는 것과 같다). 앞서 넘긴 것이 끝나지 않았으면 이번 시점은 건너뛴다. 결정적 실행과 작업 풀이 없는 호스트는 `updateLODs` 그대로다.
+         */
+        void requestLODs( const float3& viewPosition, bool bKeepHysteresis = true );
+        /**
+         * @brief 청크를 만든 뒤 아직 LOD 를 고르지 않았으면 씬의 시점으로 고릅니다. 시점이 없으면 모두 LOD 0 입니다. 이미 골랐으면(백그라운드로 넘긴 것 포함) 아무것도 하지 않습니다.
+         * @details 청크는 가장 거친 메시로 태어난다(씬 로드 때는 시점이 없다). 틱과 패킷 수집이 부르므로, 결정적 실행에서는 그 메시가 화면에 나오지 않고 보통 실행에서는 첫 LOD 를 짓는 몇 프레임만 나온다.
          */
         void chooseInitialLODs();
 
@@ -299,6 +305,11 @@ namespace sw
         };
 
     private:
+        struct AssetRead; ///< 등록 때 워커에 넘긴 높이장 · 가중치 파일 읽기(TerrainComponent.cpp)
+        struct LODBuild;  ///< 프레임을 넘겨 짓는 청크 메시(TerrainComponent.cpp)
+        struct ChunkMeshRequest;
+        struct ChunkMeshBuild;
+
         /** @brief 청크 배치 모두를 더티로 표시합니다. 활성 상태가 바뀌었을 때 호출합니다. */
         void markChunksDirty();
         /** @brief 청크 배치를 레지스트리에서 빼고 놓습니다. */
@@ -324,14 +335,36 @@ namespace sw
         void invalidateNavigation( const TerrainSampleRect& sampleRect );
         /** @brief 청크 배치를 모두 가장 거친 LOD 로 만들어 등록합니다. 그릴 LOD 는 `chooseInitialLODs` · `updateLODs` 가 고릅니다. */
         void createChunks();
+        /** @brief 시점 @p viewPosition 에서 청크마다 그릴 LOD 를 골라 `_listWantedLOD` 에 적습니다. 청크는 바꾸지 않습니다. */
+        FUNCTION( TestCallable )
+        void chooseWantedLODs( const float3& viewPosition, bool bKeepHysteresis );
         /** @brief `_listWantedLOD` 를 청크에 적용하고 LOD 나 유효 이웃 LOD 가 바뀐 청크의 메시를 바꿉니다. 바꾼 청크 수를 돌려줍니다. */
         uint32 applyWantedLODs();
+        /** @brief `_listWantedLOD` 를 적용하려면 새로 지어야 하는(들고 있지 않은) 청크 메시를 @p outListRequest 에 모읍니다. */
+        void collectWantedBuilds( vector<ChunkMeshRequest>& outListRequest ) const;
+        /** @brief `_listWantedLOD` 의 새 메시를 워커에 넘깁니다. 지을 것이 없으면 바로 적용합니다. 틱 밖에서만 부릅니다. */
+        FUNCTION( TestCallable )
+        void launchLODBuild();
+        /**
+         * @brief 넘긴 메시가 다 됐으면 청크의 메시 캐시에 넣고 `_listWantedLOD` 를 적용합니다. 넘긴 뒤 높이나 자리가 바뀌었으면 버립니다.
+         * @return 아직 짓는 중이면 false 입니다(기다리지 않는다).
+         */
+        [[nodiscard]] FUNCTION( TestCallable )
+        bool tryFinishLODBuild();
         /**
          * @brief 청크들의 메시를 각자의 현재 LOD 와 이웃 LOD 로 다시 만들어 배치에 적용합니다.
-         * @details 정점 만들기(높이장 읽기만)는 워커가 청크마다 나눠 돌고, 메시 생성과 배치 교체는 이 스레드가 한다. LOD 고리를 넘는 프레임은
+         * @details 메시 만들기(높이장 읽기만)는 워커가 청크마다 나눠 돌고, 배치 교체는 이 스레드가 한다. LOD 고리를 넘는 프레임은
          *          청크 여럿이 한꺼번에 바뀌므로 최악 프레임이 청크 하나의 비용에 가까워진다. 이음매는 그 프레임 안에서 모두 맞춘다(나눠 미루지 않는다 — 틈이 보인다).
          */
         void rebuildChunkMeshes( const vector<uint32>& listChunkIndex );
+        /** @brief 지오모프가 섞는 LOD 거리입니다. 지오모프를 끈 지형은 0 이고, 메시 정점은 탄젠트를 담습니다. */
+        float32 getGeomorphLODDistance() const { return _bGeomorph == SW_TRUE ? _lodDistance : 0.0f; }
+        /** @brief 청크가 들고 있는 메시 가운데 열쇠 @p key 의 칸입니다. 없거나 높이가 낡았으면 `kChunkMeshCacheCount` 입니다. */
+        static uint32 findCachedMesh( const Chunk& chunk, uint32 key );
+        /** @brief 새로 지은 메시를 가장 오래 쓰지 않은 칸을 버리고 맨 앞에 넣습니다. */
+        void storeChunkMesh( Chunk& chunk, uint32 key, const ChunkMeshBuild& build );
+        /** @brief 들고 있는 @p slot 칸의 메시를 맨 앞으로 옮기고 배치에 겁니다. */
+        static void showCachedMesh( Chunk& chunk, uint32 slot );
         /** @brief 청크 (x, z) 의 이웃 LOD 를 `TerrainChunkSide` 순서로 채웁니다(가장자리는 자기 LOD 를 넣습니다). */
         void fillNeighborLODs( uint32 chunkX, uint32 chunkZ, const vector<uint32>& listLOD, uint32 ( &outArrLOD )[4] ) const;
         /** @brief 머티리얼을 만들고 인스턴스에 레이어와 텍스처 값을 싣습니다. 엔진 서비스가 없으면(CPU 테스트) 건너뜁니다. */
@@ -341,10 +374,10 @@ namespace sw
         /** @brief 레이어 자동 규칙(`TerrainLayer::_rule`)을 레이어 순서로 높이장에 넘깁니다 — CPU 질의가 셰이더와 같은 규칙을 본다. */
         void applyLayerRules();
         /**
-         * @brief 가중치 에셋(`.layerweights`)을 읽어 높이장에 주고, 엔진 서비스가 있으면 그 바이트로 자기 스플랫 텍스처를 만듭니다.
+         * @brief 읽은 가중치 에셋(`.layerweights`)을 높이장에 주고, 엔진 서비스가 있으면 그 바이트로 자기 스플랫 텍스처를 만듭니다. @p pData 가 nullptr 이면 읽지 못한 것이다.
          * @return 경로가 비었거나 읽었으면 true 입니다. 정한 가중치를 읽지 못하면 오류를 남기고 false 입니다 — 레이어 0 으로 두지 않는다.
          */
-        [[nodiscard]] bool loadSplatWeights();
+        [[nodiscard]] bool applySplatWeights( const LayerWeightsAsset* pData );
         /** @brief 스플랫 텍셀 사각형 @p texelRect 의 가중치를 읽는 청크(쌍선형이 이웃 텍셀을 읽으므로 한 텍셀 바깥까지)에 지금 스플랫 세대를 적습니다. */
         void markSplatChunks( const TerrainSampleRect& texelRect );
         /** @brief 자기 스플랫 텍스처 둘(`_arrCPUSplatPath`)을 캐시에 돌려줍니다. 없으면 아무것도 하지 않습니다. */
@@ -424,7 +457,11 @@ namespace sw
         PROPERTY( NoSave )
         vector<Chunk> _listChunk;
         PROPERTY( NoSave )
-        vector<uint32> _listWantedLOD; ///< updateLODs 의 스크래치(청크마다 고른 LOD)
+        vector<uint32> _listWantedLOD; ///< 청크마다 고른 LOD. 백그라운드로 짓는 동안에는 그 결과가 쓸 값이다. 청크를 놓으면 비운다
+        PROPERTY( NoSave )
+        unique_ptr<LODBuild> _pLODBuild; ///< 프레임을 넘겨 짓는 청크 메시. 처음 넘길 때 만든다
+        PROPERTY( NoSave )
+        unique_ptr<AssetRead> _pAssetRead; ///< 등록과 `onPostLoad` 사이에 워커가 읽는 파일. `reloadTerrain` 이 가져간다
         PROPERTY( NoSave )
         vector<uint32> _listChunkGeneration; ///< 청크마다 높이를 마지막으로 바꾼 세대(`getChunkGenerations`)
         PROPERTY( NoSave )

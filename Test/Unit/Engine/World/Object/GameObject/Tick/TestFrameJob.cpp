@@ -35,6 +35,24 @@ SW_TEST_CASE( FrameJobTest, FinishReportsEachLaunchedBatchOnce )
     SW_EXPECT_FALSE( job.isPending() );
 }
 
+/** @brief [FrameJobTest] 백그라운드로 넘긴 일도 `finish` 가 한 번 내주고, 넘긴 것이 없거나 합류한 뒤에는 `isDone` 이다 */
+SW_TEST_CASE( FrameJobTest, BackgroundLaunchFinishesOnce )
+{
+    SnapshotFrameJob<uint32, uint32> job{ "TestBackgroundFrameJob", []( const uint32& input, uint32& outOutput )
+    { outOutput = input * 2; } };
+    SW_EXPECT_TRUE( job.isDone() );
+    job.launchBackground( []( uint32& outInput, uint32& )
+    {
+        outInput = 21;
+        return true;
+    } );
+    const uint32* const pOutput = job.finish(); // 끝나지 않았으면 기다린다
+    SW_REQUIRE_NOT_NULL( pOutput );
+    SW_EXPECT_EQUAL( 42u, *pOutput );
+    SW_EXPECT_TRUE( job.isDone() );
+    SW_EXPECT_TRUE( job.finish() == nullptr );
+}
+
 /** @brief [FrameJobTest] `SnapshotFrameJob` 은 채운 입력으로 본문을 돌리고 출력은 합류해야 내준다. 입력은 다음 넘김까지 남고, 채우기가 false 면 넘기지 않는다 */
 SW_TEST_CASE( FrameJobTest, SnapshotJobKeepsInputAndReturnsOutputOnce )
 {
