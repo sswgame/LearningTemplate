@@ -7,11 +7,13 @@
 #include "Core/Base/Constants.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+
+#include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 
 namespace sw
 {
@@ -215,7 +217,7 @@ namespace sw
             } );
         }
         // 읽는 것: 저장본 사전 · 생성 훅 · 카탈로그(이 구간에 아무도 쓰지 않는다). 쓰는 것: 제 칸의 블록. 사전과 판 번호는 끝난 뒤 이 스레드가 쓴다.
-        EngineThreadAccess::parallelFor( span<ChunkLoad>( listLoad ), ParallelSchedule::byCost(), [this]( uint32, ChunkLoad& load )
+        TaskSubsystem::parallelFor( GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), span<ChunkLoad>( listLoad ), ParallelSchedule::byCost(), [this]( uint32, ChunkLoad& load )
         { fillBlocks( load._chunkX, load._chunkZ, load._listBlock ); } );
         for ( ChunkLoad& load : listLoad )
         {
