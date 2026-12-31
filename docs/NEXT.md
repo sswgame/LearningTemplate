@@ -103,7 +103,6 @@
 - load 초과를 가려 고치거나 예산을 다시 채운다(`bash Scripts/verify/preflight.sh --from load --until load` — 고르면 부하 항목 전부를 재고 초과는 실패로 끝난다. 검증 `0c5f0240298` 에서 초과 119 건 · 재지 않은 항목 37 — 거의 모든 시나리오에 `Audio 최고치 43.1 MB > 예산 0.8 MB` 가 있다. 원인은 보지 않았다. 계측 정의가 바뀐 것인지부터 가린다: 바뀐 것이면 `FrameProfileReport::kInstrumentationVersion` 을 올리고 예산을 다시 채운다. 지금은 보고와 예산이 모두 판 0 이라 119 건이 그대로 나온다).
 - 끊김 · 증가율이 있어 `load-budget fill` 이 채우지 않는 시나리오 4 개를 고친다: kit_round_action(구간 안 kit_nightswarm 60.0 ms — p95 32.5 ms 로 고르게 느리다 · kit_ruintrial 62.0 ms. 빌드 뒤 구간 기록의 `worstFrameScopes` 로 스코프를 얻은 뒤 고친다) · fracture_warm(파괴 적용 29 ms — 안쪽 구간 넷 `fractureApply.solve` · `.renderUnits` · `.groupBodies` · `.staticBodies` 로 가른다. `fractureApply.staticBodies` 는 내비메시 알림을 더는 재지 않아 앞 측정과 그대로 견주지 않는다) · cloth x16(`FrameEnd` 천 하나 0.3 ~ 0.4 ms 를 기대한다) · instance_churn(증가율). kit_round 의 kit_voxelcraft 는 구간 최대 32.7 ms 로 문턱까지 0.6 ms 다.
 - 새 끊김 판정으로 재지 못한 시나리오를 잰다: ui_screens(구간 없이 창 안에서 연다) · kit_round_story · kit_round_strategy.
-- UI 글 배치를 태스크로 나눈 뒤 2.15 → 3.41 ~ 4.19 ms 였다. 본문의 함께 쓰는 자리 6 곳을 없앴으니 `ui_widgets` 를 다시 잰다. `Job.UI.Paint` 가 2.15 ms 를 넘으면 나눈 커밋(d809cbb67d7 · 6c40bea5923) 가운데 진 쪽을 되돌린다(남긴 것은 `reports` 대신 `LT-wt/notes/perf-par/uitext.md`).
 - 모든 `parallelFor` 의 부른 스레드 · 워커 청크 수를 `TaskSubsystem::WaitStats` 로 낸다(내보내는 곳은 `Engine.cpp:794-798`).
 - multiplayer 패널의 세션 띄우기 306 ms(약 89 % 가 첫 씬 틱의 동기 내비 굽기)를 내비 타일 디스크 캐시가 든 뒤 다시 잰다.
 - `Renderer/Frame` 아래 폴더 여섯을 `Renderer/` 바로 아래로 옮긴다(렌더 구조 계획 7 번). include 194 파일이 바뀌므로 열린 갈래가 없을 때 `move-source` 로 한다.
@@ -118,11 +117,10 @@
 - 보간 프레임에서 모델 공간 행렬을 바로 섞어 본 섞기 + 모델 공간 재구성을 뺀다(골든을 다시 본다).
 - `GT.Animation.collect` 를 줄인다(유닛 1000 에서 0.6 ms. `rebuild` 는 증분으로 바꿔 0.49 → 0.25 ms 이고 `collect` 는 조금 늘었다). 바뀐 프레임의 유닛 수 비례 훑기 비용을 잰다.
 - 끊김을 없앤다: 내비메시의 게임 스레드 남은 몫 · 새 차림의 첫 굽기 `Appearance.MeshBuild.assemble`(100 ~ 240 ms).
-- 차림 조립 병렬화 커밋(`assemble` · `FitSolver` 겹 트리)은 `ui_screens` 에서 이득이 보이지 않았다(`assemble` 평균 94 ~ 119 → 113 ~ 128 ms, 작업자가 도는 중 잰 값). 기계가 한가할 때 같은 커밋 위에서 넣고 뺀 값을 차림 수를 키워서도 재고, 키운 규모에서도 이득이 없으면 되돌린다.
 - 차림 첫 굽기의 남은 것: 원본을 처음 굽는 차림의 용접(없애려면 `MeshAssetFormat` 판 올림과 다시 임포트) · 모프 타깃 용접 · `merge` 합치기. 첫 굽기 커밋 넷(LOD 합류 · 용접 표 · BVH 지연 · 영역 배정)은 `ui_screens` 를 세 번씩, 규모를 키워서도 재서 어느 규모에서도 잡음 안인 것은 되돌린다.
 - 물 표면의 남은 것: 지형 청크의 같은 정점 합치기 1 곳 · 머티리얼 첫 로드 비용 측정 · 바다를 옮기면 다시 짓는다.
 - 병렬 작업자가 남긴 것: 에디터의 남은 키 글 조회 28 곳과 `findLock` · `AssetIdentityScan` · 사용자가 누른 명령의 동기 트리 훑기(Map Check · 폴더 이동/삭제 · 로컬라이즈 수집 · 모델 임포트) · 읽기 쪽 섹션 사본과 `writeData` 4 곳(`LT-wt/notes/perf-par/serialcopy.md`) · 부팅 열의 태그 없는 45 KB · `crowd_share` x1000 의 게임 스레드 직렬 비용 약 1.5 ms(대기를 뺀 몫부터 잰다) · 부하 보고에 표본 프레임 수를 낸다(호출이 있던 프레임만의 평균이 "프레임당" 으로 읽혔다).
-- 병렬 갈래의 효과를 한 번에 잰다(개체 수를 키워도 잡음 안이면 되돌린다): `fracture_warm` 의 `fractureApply.renderUnits`(앞 값 24 ~ 26 ms) · `kit_round_action` 의 천 FrameBegin · `character_move`(`GT.Scene.fixedStep.FrameBegin` 0.22 ms) · `nav_crowd`(`GT.Navigation.writeAgents` 0.32 ms) · `appearance_churn`(`phaseAttachment` 30.1 ms · 교체 프레임 29.4 ms) · `ui_widgets` · `tick_movers` · `surface_stamps` · `editor.load.net_simulation`(두 번째 실행) · 메모리 `Unknown` 비율. 조각을 정적 메시로 굽는 길은 잴 시나리오가 없고, 깨지지 않는 파괴물도 에셋마다 메시 한 벌의 메모리를 쓴다(전용 서버 포함).
+- 병렬 갈래 측정(2026-12-31, 빈 기계 1회)에서 남은 것: `appearance_churn` 의 `phaseAttachment` · 교체 프레임, 메모리 `Unknown` 비율은 따로 보지 않았다. `ui_screens` 는 100 ms 급 끊김이 4 번 남고, `tick_movers` x10000 최악 프레임은 8.0 → 10.1 ms(1회)라 다시 잰다. 조각을 정적 메시로 굽는 길은 잴 시나리오가 없고, 깨지지 않는 파괴물도 에셋마다 메시 한 벌의 메모리를 쓴다(전용 서버 포함).
 - 성능 후보를 잰다: 인스펙터 다중 선택 비교 · 내비 직렬 훑기 · 비동기 컴퓨트 이득 · GPUScene 배치 값 · 메시 수집의 직렬 구간.
 - LightGrid: cloth x16 의 그래픽스 패스와 겹치지 않은 55 us 의 원인을 가린다(instance_churn 몫은 `1f0d4b4b12d` 로 끝났다).
 - instance_churn · locomotion_2d · townsfolk 의 GPU 패스 비용을 줄인다. instance_churn x200000 은 보이는 수 = 후보 수 200010 · 삼각형 240 만이라 컬링이 빼는 것이 없다.
