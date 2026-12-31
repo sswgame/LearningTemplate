@@ -51,12 +51,11 @@ namespace sw::editor
     /** @brief 사용자 설정 창이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */
     struct UserSettingsViewState
     {
-        /** @brief 범주(탭) 하나와 그 설정 줄입니다. */
+        /** @brief 범주(탭) 하나입니다. 설정 줄은 열린 탭만 `UserSettingsViewModel::collectRows` 로 모은다. */
         struct CategoryRow
         {
-            hashed_string           _id{};
-            string                  _label{}; ///< 탭에 보일 이름(`UserSettingsViewModel::getCategoryLabel`)
-            vector<UserSettingsRow> _listRow{};
+            hashed_string _id{};
+            string        _label{}; ///< 탭에 보일 이름(`UserSettingsViewModel::getCategoryLabel`)
         };
 
         vector<CategoryRow> _listCategory{}; ///< 비면 스키마를 읽지 않은 것이다
@@ -75,11 +74,10 @@ namespace sw::editor
         REFLECT_BODY( DevReflect );
         UserSettingsViewModel();
 
-        /**
-         * @brief 모든 범주와 그 설정 줄을 @p outState 에 채웁니다.
-         * @details 열린 탭은 그리는 도중에야 알 수 있어 범주를 모두 모은다. 지난 프레임 탭만 모으면 탭을 바꾼 첫 프레임에 앞 탭의 줄이 그려진다.
-         */
+        /** @brief 범주 목록과 보류 · 확인 상태를 @p outState 에 채웁니다. */
         void gather( UserSettingsViewState& outState );
+        /** @brief 범주 @p categoryID 의 설정 줄을 모읍니다. 열린 탭은 그리는 도중에야 알 수 있어, 창은 탭이 열린 자리에서 그 범주만 부른다. */
+        void collectRows( const hashed_string& categoryID, vector<UserSettingsRow>& outListRow );
         /** @brief 열거형 설정 @p id 의 선택지를 모읍니다. 콤보가 열리는 프레임에만 부른다(닫힌 줄은 선택지를 짓지 않는다). */
         void collectChoices( const hashed_string& id, vector<UserSettingsChoiceRow>& outListChoice );
 
@@ -110,7 +108,7 @@ namespace sw::editor
 
     private:
         string                        _status;     ///< 마지막 명령의 실패 한 줄(성공하면 빈다)
-        vector<const UserSettingDef*> _listDef;    ///< gather 가 범주마다 다시 쓰는 저장 공간
-        vector<UserSettingOption>     _listChoice; ///< gather 가 열거형마다 다시 쓰는 저장 공간
+        vector<const UserSettingDef*> _listDef;    ///< `collectRows` 가 부를 때마다 다시 쓰는 저장 공간
+        vector<UserSettingOption>     _listChoice; ///< `collectRows` · `collectChoices` 가 열거형마다 다시 쓰는 저장 공간
     };
 } // namespace sw::editor

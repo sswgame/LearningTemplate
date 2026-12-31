@@ -35,6 +35,7 @@ namespace sw::editor
         : EditorPanel( EditorPanelOpenState::Closed, kUserSettingsPanelInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다
         , _viewModel{}
         , _viewState{}
+        , _listRow{}
         , _listChoice{}
         , _selectedCategory{}
     {
@@ -74,7 +75,8 @@ namespace sw::editor
             },
                                                                             ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY ) )
             {
-                for ( const UserSettingsRow& row : category._listRow )
+                _viewModel.collectRows( category._id, _listRow );
+                for ( const UserSettingsRow& row : _listRow )
                 {
                     drawUserSettingsRow( row );
                 }
