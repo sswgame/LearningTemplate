@@ -1,6 +1,13 @@
 #include "pch.h"
 
+#include "Core/Base/AsyncLoadState.h"
+#include "Core/Base/atomic.h"
+#include "Core/File/FileUtil.h"
+#include "Core/String/Name/hashed_string.h"
+
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/Rendering/Graphics/Material/MaterialRenderVersion.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/IShaderBytecodeProvider.h"
@@ -8,6 +15,9 @@
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Rendering/Graphics/Material/MaterialTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Compile/ScopedFakeShaderBytecode.h"
 #include "Unit/Engine/Rendering/Graphics/Texture/FakeBindlessFactory.h"
@@ -31,7 +41,16 @@ namespace
  </_properties>
 </MaterialDef>
 )";
-        static constexpr uint32 kSchemaSize = 32;
+        // 같은 머티리얼의 다음 판이다(`_roughness` 만 다르다).
+        static constexpr const utf8* kEditedMaterial = R"(<?xml version="1.0" encoding="utf-8"?>
+<MaterialDef formatVersion="0" name="LayoutBatch" shaderPath="engine/shaders/surface/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
+ <_properties>
+  <item name="_color" type="Color" defaultValue="0.25 0.5 0.75 1"/>
+  <item name="_roughness" type="Range" defaultValue="0.75" min="0.0" max="1.0"/>
+ </_properties>
+</MaterialDef>
+)";
+        static constexpr uint32      kSchemaSize     = 32;
 
         static ShaderVariableInfo makeMember( const utf8* pName, uint32 offset, uint32 size, uint8 columns )
         {
@@ -44,10 +63,15 @@ namespace
             return member;
         }
 
-        /** @brief 픽셀 스테이지에 머티리얼 원소 스키마(`_roughness` float, `_color` float4)를 답하는 공급자입니다. 상태가 없어 작업자가 함께 불러도 된다. */
+        /** @brief 픽셀 스테이지에 머티리얼 원소 스키마(`_roughness` float, `_color` float4)를 답하는 공급자입니다. 바뀌는 상태가 없어 작업자가 함께 불러도 된다. */
         class SchemaProvider final : public IShaderBytecodeProvider
         {
         public:
+            /** @brief @p pOpen 이 있으면 그것이 참이 될 때까지 리플렉션을 붙듭니다(느린 컴파일을 흉내 낸다). 공급자보다 오래 살아야 한다. */
+            explicit SchemaProvider( const atomic<bool>* pOpen = nullptr )
+                : _pOpen{ pOpen }
+            {
+            }
             [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& ) const override
             {
                 ShaderCompileResult result;
@@ -58,6 +82,8 @@ namespace
             [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult&, const ShaderCompileDesc& ) const override { return true; }
             [[nodiscard]] shared_ptr<const ShaderReflectionData> loadReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& desc ) const override
             {
+                (void)test::TestRunner::waitUntil( [this]()
+                { return _pOpen == nullptr || _pOpen->load(); } ); // 시한은 멈춘 실행의 안전 그물이다 — 판정은 닫힌 동안의 단언이 한다
                 if ( desc._stage != ShaderStage::Pixel )
                     return nullptr;
                 ShaderBufferInfo element{};
@@ -69,6 +95,9 @@ namespace
                 pReflection->_listStructuredElement.push_back( std::move( element ) );
                 return pReflection;
             }
+
+        private:
+            const atomic<bool>* _pOpen;
         };
 
         /** @brief 읽고 @p pDevice 를 빌린(텍스처가 없어 장치만 적는다) 머티리얼입니다. @p pDevice 가 nullptr 이면 장치 없는 머티리얼이다. */
@@ -78,6 +107,14 @@ namespace
             if ( material->loadFromDetachedText( kMaterial ) == false || MaterialTestAccess::resolveTextureAssets( *material, pDevice ) == false )
                 return nullptr;
             return material;
+        }
+
+        /** @brief @p material 의 지금 `_roughness` 입니다. 없으면 0 입니다. */
+        static float32 readRoughness( const Material& material )
+        {
+            float32 roughness{ 0.0f };
+            (void)MaterialTestAccess::tryGetScalarParameter( material, hashed_string( "_roughness" ), roughness );
+            return roughness;
         }
     };
 } // namespace
@@ -112,6 +149,56 @@ SW_TEST_CASE( MaterialLayoutBatchTest, BatchMatchesOneByOne )
     }
     SW_EXPECT_FALSE( MaterialTestAccess::isShaderLayoutSynced( *loose, backend, inputs ) );
     SW_EXPECT_EQUAL( 0u, loose->getElementStride() );
+}
+
+/**
+ * @brief [MaterialLayoutBatchTest] 프레임의 초기화(상한 있음)와 다시 로드 요청은 셰이더를 기다리지 않는다 — 그동안 머티리얼은 `Pending`(첫 로드) · 이전 판(다시 로드)이고, 셰이더가 오면 올라간다
+ * @details 변이: 게임 스레드가 레이아웃을 그 자리에서 구하면(예전) 첫 호출이 래치를 기다린 뒤 `Ready` 로 돌아와 첫 단언이 진다. `requestReload` 가 곧바로 `reload` 를 부르면 래치가 닫힌 동안의 값이 새 값이라 진다.
+ */
+SW_TEST_CASE( MaterialLayoutBatchTest, FrameDoesNotWaitForSlowShader )
+{
+    using Util = MaterialLayoutBatchTestUtil;
+    const test::ScopedDeterministicRunPolicy policy{ false }; // 결정적 실행은 프레임마다 끝까지 기다린다
+    const test::ScopedScratchDomain          domain;
+    const AssetID                            id = test::ScopedScratchDomain::makeID( "slow.material" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "slow.material" ), Util::kMaterial ).has_value() );
+
+    atomic<bool>                         bOpen{ false };
+    test::FakeBindlessFactory            device;
+    const test::ScopedFakeShaderBytecode shaders{ make_unique<Util::SchemaProvider>( &bOpen ) };
+    const FrameCountLimit                limit = FrameCountLimit::fromCount( MaterialCache::kMaxInitsPerFrame );
+    MaterialCache                        cache;
+    cache.linkDevice( &device );
+    MaterialCache::Handle handle = cache.acquire( id.view(), MaterialCache::AcquireMode::Initialize );
+    SW_REQUIRE_NOT_NULL( handle.get() );
+    const Material& material = *handle.get();
+
+    // 래치가 닫힌 동안에는 케이스를 끊지 않는다(`SW_EXPECT_*`) — 공급자를 되돌리기 전에 래치를 열고 워커를 끝내야 한다.
+    cache.initializePending( &device, limit );
+    SW_EXPECT_TRUE( material.getInitState() == AsyncLoadState::Pending );
+    bOpen.store( true );
+    cache.initializePending( &device ); // 상한이 없으면 모두 올린 뒤 돌아온다
+    SW_EXPECT_TRUE( material.getInitState() == AsyncLoadState::Ready );
+    SW_EXPECT_EQUAL( Util::kSchemaSize, material.getElementStride() );
+    SW_EXPECT_NEAR( 0.125f, Util::readRoughness( material ), 1.0e-6f );
+
+    SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( "slow.material" ), Util::kEditedMaterial ).has_value() );
+    bOpen.store( false );
+    cache.requestReload( id );
+    cache.initializePending( &device, limit );
+    SW_EXPECT_TRUE( material.getInitState() == AsyncLoadState::Ready );
+    SW_EXPECT_NEAR( 0.125f, Util::readRoughness( material ), 1.0e-6f );
+    bOpen.store( true );
+    SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&cache, &device, &material, limit]()
+    {
+        cache.initializePending( &device, limit );
+        return Util::readRoughness( material ) > 0.5f;
+    } ) );
+    SW_EXPECT_TRUE( material.getInitState() == AsyncLoadState::Ready );
+    SW_EXPECT_EQUAL( Util::kSchemaSize, material.getElementStride() );
+
+    handle.reset();
+    cache.linkDevice( nullptr ); // 놓인 머티리얼을 장치가 살아 있을 때 내린다
 }
 
 SW_TEST_FILE_END()

@@ -302,6 +302,22 @@ namespace sw
                 }
             }
         }
+        /** @brief 초기화된 서브시스템(매단 자식 포함, `collectInitializedSubsystems` 순서) 가운데 @p predicate( const Subsystem& ) 가 참인 것이 있으면 true 입니다. 할당이 없어 프레임마다 불러도 된다. */
+        template <class TPredicate>
+        [[nodiscard]] bool containsInitializedIf( const TPredicate& predicate ) const
+        {
+            for ( const uint32 index : _running.getIndices() )
+            {
+                if ( predicate( *_listOwned[index]._pSubsystem ) )
+                    return true;
+            }
+            for ( const ScopedMount& mounted : _listMounted )
+            {
+                if ( mounted._scope->containsInitializedIf( predicate ) )
+                    return true;
+            }
+            return false;
+        }
 
         /**
          * @brief 소유하지 않는 객체를 타입 @p T 로 겁니다. 객체는 컬렉션보다 오래 살아야 하고, 먼저 사라지면 `unbind` 합니다.

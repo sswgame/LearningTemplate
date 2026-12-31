@@ -133,6 +133,12 @@ namespace sw
          * @details 파일을 먼저 빈 머티리얼에 읽어 본다 — 읽지 못하면 쥔 머티리얼을 건드리지 않고 Failed 다(이전 판으로 계속 그린다). 언리얼 리임포트도 실패하면 옛 에셋을 둔다.
          */
         [[nodiscard]] ReloadResult reload( const AssetID& assetID );
+        /**
+         * @brief 다시 로드를 요청합니다. 새 파일의 셰이더를 워커가 구한 뒤 `initializePending` 이 `reload` 를 부르고, 그때까지 이전 판을 그립니다. 게임 스레드가 부릅니다.
+         * @details 고치는 중에 되풀이해 다시 읽는 화면(그래프 창의 미리보기)이 쓴다 — `reload` 는 새 셰이더의 컴파일을 그 자리에서 기다려 고칠 때마다 프레임이 멈춘다.
+         *          같은 경로의 앞 요청은 새 요청이 대신한다. 쥔 쪽이 없거나 붙은 디바이스가 없으면 하지 않고, 읽지 못한 파일은 오류를 남긴다.
+         */
+        void requestReload( const AssetID& assetID );
         /** @brief 다시 로드에 쓸 디바이스를 붙이거나(엔진이 RHI 를 세울 때) 뗍니다(nullptr, 내릴 때). */
         void linkDevice( IRHIDevice* pDevice );
         /**
@@ -146,7 +152,8 @@ namespace sw
          * @details 게임 스레드가 부른다(`EngineRenderer::submitFrame`. 머티리얼은 게임 스레드 객체다). GPU 자원은 만들지 않으므로 렌더 스레드를 기다리지 않는다 — 상수 버퍼는
          *          렌더 스레드의 프록시가 첫 프레임에 만든다(`MaterialRenderProxy`). `kMaxInitsPerFrame` 로 상한을 두고(`InitState` 가 `Ready` 가 된 머티리얼부터 패킷 빌더가
          *          그립니다), 상한을 넘은 키는 줄에 남아 다음 프레임에 이어집니다. 초기화를 마친 고정 머티리얼은 PSO 미리 만들기 값(`MaterialPSOWarmEntry`)으로 옮긴다.
-         *          스튜디오 · 베이커처럼 프레임 없이 한 번에 올리는 호출처는 기본값(무제한)을 씁니다.
+         *          셰이더 레이아웃은 워커가 구한다(`Material::requestShaderLayout` — 캐시에 없는 셰이더는 컴파일이다). 상한이 있으면 기다리지 않고 구한 뒤의 호출이 올린다.
+         *          스튜디오 · 베이커처럼 프레임 없이 한 번에 올리는 호출처는 기본값(무제한)을 씁니다. 돌아올 때 줄의 머티리얼이 모두 `Ready` 나 `Failed` 다.
          */
         void initializePending( IRHIDevice* pDevice, FrameCountLimit limit = {} );
         /** @brief 놓인 지 오래된(`AssetCacheBase::collectUnused`) 머티리얼을 지웁니다. 게임 스레드가 부릅니다. */

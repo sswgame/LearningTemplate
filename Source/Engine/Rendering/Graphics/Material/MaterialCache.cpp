@@ -2,6 +2,8 @@
 
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/spin_lock.h"
@@ -17,6 +19,7 @@
 
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetHandle.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/AssetRefCountTable.h"
 #include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
@@ -146,14 +149,31 @@ namespace sw
             atomic<uint32>               _entryCount{ 0 }; ///< `_listEntry` 의 크기
         };
 
+        /** @brief 파일은 읽었고 셰이더 레이아웃을 워커가 구하는 머티리얼 하나입니다. */
+        struct LayoutWait
+        {
+            string                         _key;
+            shared_ptr<Material>           _material;
+            shared_ptr<AssetLoadOperation> _operation; ///< `Material::requestShaderLayout`. 셰이더 경로가 없으면 비어 있다
+            uint64                         _loadedBytes{ 0 };
+        };
+        /** @brief 셰이더 레이아웃을 워커가 구하는 다시 로드 하나입니다(`requestReload`). */
+        struct ReloadWait
+        {
+            AssetID                        _assetID;
+            shared_ptr<AssetLoadOperation> _operation;
+        };
+
         EntryTable                         _entryTable;
+        vector<LayoutWait>                 _listLayoutWait;          ///< 게임 스레드만 읽고 쓴다(`initializePending`)
+        vector<ReloadWait>                 _listReloadWait;          ///< 게임 스레드만 읽고 쓴다(`requestReload` · `initializePending`)
         vector<string> _listPendingKey     SW_GUARDED_BY( _mutex );  ///< 확보할 때(`acquire`) 넣은, GPU 자원을 초기화할 경로(`_mutex` 아래)
         atomic<IRHIDevice*>                _pBoundDevice{ nullptr }; ///< 엔진이 붙인 디바이스(`linkDevice`) — 다시 로드가 쓴다
         PSOWarmQueue _psoWarmQueue         SW_GUARDED_BY( _mutex );  ///< 고정 머티리얼의 PSO 미리 만들기 줄(`_mutex` 아래)
         atomic<uint32>                     _pendingCount;            ///< `_listPendingKey` 의 크기. 0 이면 `initializePending` 이 잠그지 않는다(매 프레임 불린다)
         MaterialQualityLevel _qualityLevel SW_GUARDED_BY( _mutex );  ///< `setQualityCap`(`_mutex` 아래). 렌더러가 넣기 전에는 상한 없음(Epic)이고, 넣을 때 쥔 머티리얼도 함께 바뀐다
         uint32 _maxShaderLOD               SW_GUARDED_BY( _mutex );  ///< `setQualityCap`(`_mutex` 아래). 렌더러가 넣기 전에는 `kNoShaderLODCap`
-        spin_lock                          _mutex;
+        mutable spin_lock                  _mutex;
         /// @brief 디바이스로 머티리얼을 초기화하는 구간(`ScopedDeviceInit`)을 지금 쥔 스레드입니다. 비어 있으면 아무도 안 쥐었습니다.
         atomic<thread::id> _initOwner;
         uint32             _initDepth; ///< 쥔 스레드의 중첩 깊이입니다. 쥔 스레드만 읽고 씁니다
@@ -163,7 +183,13 @@ namespace sw
         {
             const ScopedAllocationMeter meter;
             const bool                  bInitialized = material.initialize( pDevice, AssetID{ key }, assetText );
-            const uint64                bytes        = meter.getRetainedBytes();
+            recordLoadedBytes( key, material, meter.getRetainedBytes() );
+            return bInitialized;
+        }
+
+        /** @brief 초기화하며 남긴 바이트를 칸에 적습니다. 그 사이 칸이 지워졌거나 다른 머티리얼이면 적지 않습니다. */
+        void recordLoadedBytes( const string& key, const Material& material, uint64 bytes )
+        {
             if constexpr ( kMemoryTagScopesEnabled )
             {
                 unique_lock<spin_lock> lock{ _mutex };
@@ -171,7 +197,107 @@ namespace sw
                 if ( it != _entryTable.end() && it->second._material.get() == &material )
                     it->second._loadedBytes = bytes;
             }
-            return bInitialized;
+        }
+
+        /** @brief @p material 을 파일 글 @p assetText 로 읽고 셰이더 레이아웃을 워커에 요청해 기다리는 줄에 넣습니다. */
+        void beginInitialize( const shared_ptr<Material>& material, const string& key, IRHIDevice& device, const optional<string>& assetText )
+        {
+            const ScopedAllocationMeter meter;
+            if ( material->loadForInitialize( AssetID{ key }, assetText ) == false )
+            {
+                logInitializeFailure( key );
+                return;
+            }
+            LayoutWait& wait  = _listLayoutWait.emplace_back();
+            wait._key         = key;
+            wait._material    = material;
+            wait._operation   = material->requestShaderLayout( device.getBackendType() );
+            wait._loadedBytes = meter.getRetainedBytes();
+        }
+
+        /** @brief @p material 이 레이아웃을 기다리는 줄에 있으면 true 입니다. */
+        [[nodiscard]] bool isWaitingLayout( const Material& material ) const
+        {
+            return ContainerUtil::containsIf( _listLayoutWait, [&material]( const LayoutWait& wait )
+            { return wait._material.get() == &material; } );
+        }
+
+        /** @brief 레이아웃을 구한 머티리얼을 @p device 에 올립니다. @p bWaitAll 이면 아직 구하는 것도 기다려 모두 올리고, 아니면 다음 호출로 남깁니다. */
+        void finishInitializes( IRHIDevice& device, bool bWaitAll )
+        {
+            vector<LayoutWait> listWait;
+            listWait.swap( _listLayoutWait );
+            for ( LayoutWait& wait : listWait )
+            {
+                const bool bLoading = wait._operation != nullptr && wait._operation->getState() == AsyncLoadState::Pending;
+                if ( bLoading && bWaitAll == false )
+                {
+                    _listLayoutWait.push_back( std::move( wait ) );
+                    continue;
+                }
+                if ( bLoading )
+                    wait._operation->wait();
+                Material&            material = *wait._material;
+                const AsyncLoadState state    = material.getInitState();
+                if ( state == AsyncLoadState::Ready || state == AsyncLoadState::Failed ) // 기다리는 사이 다시 로드 · 장치 교체가 먼저 올렸다
+                    continue;
+                const ScopedAllocationMeter meter;
+                if ( material.bindToDevice( device ) == false )
+                {
+                    logInitializeFailure( wait._key );
+                    continue;
+                }
+                recordLoadedBytes( wait._key, material, wait._loadedBytes + meter.getRetainedBytes() );
+                appendRuntimeSwitchWarmEntries( material );
+            }
+        }
+
+        /** @brief 초기화 실패를 남깁니다. 상태는 `Material` 이 `Failed` 로 남겼고 패킷 빌더는 그 머티리얼을 건너뛴다. */
+        static void logInitializeFailure( const string& key )
+        {
+            SW_LOG_ERROR_ID( "MaterialCache.FailedInitializeMaterial", "Failed to initialize Material %#", key.c_str() );
+        }
+
+        /** @brief 셰이더 레이아웃을 구한 다시 로드의 id 를 줄에서 꺼냅니다. */
+        [[nodiscard]] vector<AssetID> takeReadyReloads()
+        {
+            vector<AssetID> listReady;
+            VectorUtil::removeIf( _listReloadWait, [&listReady]( const ReloadWait& wait )
+            {
+                if ( wait._operation->getState() == AsyncLoadState::Pending )
+                    return false;
+                listReady.push_back( wait._assetID );
+                return true;
+            } );
+            return listReady;
+        }
+
+        /** @brief 캐시 키 @p key 의 머티리얼을 빌립니다. 없으면 nullptr 입니다. */
+        [[nodiscard]] shared_ptr<Material> findMaterial( const string& key ) const
+        {
+            shared_lock<spin_lock> lock{ _mutex };
+            const auto             it = _entryTable.find( key );
+            return it != _entryTable.end() ? it->second._material : nullptr;
+        }
+
+        /**
+         * @brief 다시 로드할 파일을 빈 머티리얼에 읽고 그 셰이더의 컴파일을 허락합니다. 읽지 못하면 오류를 남기고 nullptr 입니다.
+         * @details 쥔 머티리얼의 GPU 자원을 놓기 전에 새 파일이 읽히는지 본다 — 저장 중 반쯤 쓰인 파일 · 깨진 XML 이면 이전 판을 그대로 그린다.
+         */
+        [[nodiscard]] static shared_ptr<Material> parseForReload( const string& key )
+        {
+            shared_ptr<Material> parsed = Material::create();
+            if ( parsed->loadFromAsset( AssetID{ key } ) == false )
+            {
+                SW_LOG_ERROR_ID( "MaterialCache.HotReloadParseFailed", "Hot-Reload failed for Material %# - keeping the previous version", key.c_str() );
+                return nullptr;
+            }
+            // 고친 머티리얼은 셰이더 변형이 새것일 수 있다. 사용자가 고친 것이므로 그 셰이더는 굽지 않았어도 컴파일한다.
+            ShaderCacheSubsystem&         shaderCache = engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>();
+            const ShaderCompileKey* const pKey        = shaderCache.findEditCompileKey();
+            if ( pKey != nullptr )
+                shaderCache.allowCompile( *pKey, ShaderSourceID{ parsed->getShaderPath() } );
+            return parsed;
         }
 
         /** @brief 항목이 아직 초기화 전(`Idle`)이면 줄에 넣습니다. */
@@ -235,6 +361,8 @@ namespace sw
 
         Impl()
             : _entryTable{}
+            , _listLayoutWait{}
+            , _listReloadWait{}
             , _listPendingKey{}
             , _psoWarmQueue{}
             , _pendingCount{ 0 }
@@ -434,7 +562,11 @@ namespace sw
         // 로드가 끝난(성공 · 실패) 덮어쓴 텍스처의 주인을 렌더 값 변경 기록에 적는다 — 장면 빌더가 그 원소를 다시 맞춘다(실패면 부모 텍스처로 다시 패킹).
         const uint32 completedLoadCount = _completionWatch.pollAll( _renderValueLog ); // 계측 매크로 밖에서 부른다 — 계측을 끈 빌드에서도 돈다
         SW_PROFILE_COUNT( "GT.Material.textureLoadsCompleted", completedLoadCount );
-        if ( _impl->_pendingCount.load( std::memory_order_acquire ) == 0 )
+        for ( const AssetID& assetID : _impl->takeReadyReloads() )
+        {
+            (void)reload( assetID ); // 실패는 다시 로드가 남기고 이전 판을 그린다
+        }
+        if ( _impl->_pendingCount.load( std::memory_order_acquire ) == 0 && _impl->_listLayoutWait.empty() )
             return;
 
         // 호출처는 모두 게임 스레드다(엔진 프레임 · 초상 스튜디오 · 프로브 베이커) — 다른 스레드가 쥐었으면 구간이 오류로 멈춘다.
@@ -486,22 +618,16 @@ namespace sw
 
         for ( size_t index = 0; index < processed; ++index )
         {
-            Material* const pMaterial = listMaterial[index].get();
-            // 지워졌다 다시 생긴 키는 줄에 두 번 들 수 있다 — 앞 칸이 올렸으면 건너뛴다.
-            if ( pMaterial == nullptr )
+            const shared_ptr<Material>& material = listMaterial[index];
+            // 지워졌다 다시 생긴 키는 줄에 두 번 들 수 있다 — 앞 칸이 읽었으면 건너뛴다.
+            if ( material == nullptr )
                 continue;
-            const AsyncLoadState state = pMaterial->getInitState();
-            if ( state == AsyncLoadState::Ready || state == AsyncLoadState::Failed )
+            if ( material->getInitState() == AsyncLoadState::Failed || _impl->isWaitingLayout( *material ) )
                 continue;
-            const string& key = listKey[index];
-            // 실패는 `Material::initialize` 가 `Failed` 로 남긴다 — 오류는 여기서 한 번만 낸다(패킷 빌더는 그 머티리얼을 건너뛴다).
-            if ( _impl->initializeMaterial( *pMaterial, key, pDevice, listText[index] ) == false )
-            {
-                SW_LOG_ERROR_ID( "MaterialCache.FailedInitializeMaterial", "Failed to initialize Material %#", key.c_str() );
-                continue;
-            }
-            _impl->appendRuntimeSwitchWarmEntries( *pMaterial );
+            _impl->beginInitialize( material, listKey[index], *pDevice, listText[index] );
         }
+        // 상한이 없는 호출처(씬 받기 · 초상 · 프로브)는 돌아올 때 모두 올라 있어야 한다. 여럿이면 워커가 레이아웃을 나란히 구한다.
+        _impl->finishInitializes( *pDevice, limit.isUnlimited() );
         if ( processed < listKey.size() )
         {
             unique_lock<spin_lock> lock{ _impl->_mutex };
@@ -553,6 +679,8 @@ namespace sw
     {
         unique_lock<spin_lock> lock{ _impl->_mutex };
         _impl->_entryTable.clear();
+        _impl->_listLayoutWait.clear();
+        _impl->_listReloadWait.clear();
         _impl->_psoWarmQueue.clear();
         getCacheStats().recordClear();
     }
@@ -580,30 +708,14 @@ namespace sw
 
         // 대기와 초기화는 잠금 밖에서 한다. `flushRenderThread` 는 렌더 스레드가 받은 일을 끝내길 기다리는데 렌더 스레드는 프레임 안에서
         // `takePSOWarmEntries` 로 이 잠금을 잡는다. 잠금을 쥔 채 기다리면 서로 영영 기다린다. 소유를 하나 빌려 그 사이 항목이 지워져도 머티리얼이 살아 있게 한다.
-        shared_ptr<Material> material;
-        {
-            shared_lock<spin_lock> lock{ _impl->_mutex };
-            const auto             it = _impl->_entryTable.find( key );
-            if ( it == _impl->_entryTable.end() )
-                return ReloadResult::NotTracked;
-            material = it->second._material;
-        }
-        // 쥔 머티리얼의 GPU 자원을 놓기 전에 새 파일이 읽히는지 본다 — 저장 중 반쯤 쓰인 파일 · 깨진 XML 이면 이전 판을 그대로 그린다.
-        const auto pParsed = Material::create();
-        if ( pParsed->loadFromAsset( AssetID{ key } ) == false )
-        {
-            SW_LOG_ERROR_ID( "MaterialCache.HotReloadParseFailed", "Hot-Reload failed for Material %# - keeping the previous version", key.c_str() );
+        const shared_ptr<Material> material = _impl->findMaterial( key );
+        if ( material == nullptr )
+            return ReloadResult::NotTracked;
+        if ( Impl::parseForReload( key ) == nullptr )
             return ReloadResult::Failed;
-        }
         IRHIDevice* const pDevice = _impl->_pBoundDevice.load( std::memory_order_acquire );
         if ( pDevice == nullptr )
             return ReloadResult::NotTracked;
-
-        // 고친 머티리얼은 셰이더 변형이 새것일 수 있다. 사용자가 고친 것이므로 그 셰이더는 굽지 않았어도 컴파일한다.
-        ShaderCacheSubsystem&         shaderCache = engine::EngineScopeUtil::getSubsystem<ShaderCacheSubsystem>();
-        const ShaderCompileKey* const pKey        = shaderCache.findEditCompileKey();
-        if ( pKey != nullptr )
-            shaderCache.allowCompile( *pKey, ShaderSourceID{ pParsed->getShaderPath() } );
 
         const Impl::ScopedDeviceInit initScope{ *_impl };
         if ( material->getInitState() == AsyncLoadState::Ready )
@@ -620,6 +732,26 @@ namespace sw
             return ReloadResult::Failed;
         }
         return ReloadResult::Reloaded;
+    }
+
+    void MaterialCache::requestReload( const AssetID& assetID )
+    {
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
+        const string          key     = AssetIndex::toCacheKey( assetID.view() );
+        IRHIDevice* const     pDevice = _impl->_pBoundDevice.load( std::memory_order_acquire );
+        if ( pDevice == nullptr || _impl->findMaterial( key ) == nullptr )
+            return;
+        // 앞 요청은 버린다 — 새 파일이 그 뒤의 판이다.
+        VectorUtil::removeIf( _impl->_listReloadWait, [&key]( const Impl::ReloadWait& wait )
+        { return wait._assetID.view() == string_view( key ); } );
+        const shared_ptr<Material> parsed = Impl::parseForReload( key );
+        if ( parsed == nullptr )
+            return;
+        Impl::ReloadWait wait{ AssetID{ key }, parsed->requestShaderLayout( pDevice->getBackendType() ) };
+        if ( wait._operation == nullptr )
+            (void)reload( wait._assetID ); // 셰이더가 없는 머티리얼은 기다릴 것이 없다
+        else
+            _impl->_listReloadWait.push_back( std::move( wait ) );
     }
 
     MaterialCache::Handle AssetRefCache<Material>::load( string_view path )

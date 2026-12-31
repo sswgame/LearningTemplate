@@ -1018,9 +1018,9 @@ namespace sw
 
     IRHISwapChain* IRHIDevice::createSwapChain( const RHISwapChainDesc& desc )
     {
-        const ScopedRHIDeviceMemoryTag memoryScope{}; // 창 스왑체인은 백엔드가 든다 — 창을 연 쪽(에디터)의 태그로 세지 않는다
-        waitIdle( RHIWaitIdleReason::WindowSwapChain );
-        ScopedThreadRoleBorrow borrow{ _renderThread }; // 렌더 스레드가 쉬는 동안 프레임 진행 상태(스왑체인 목록 · 프레임 펜스)를 이 스레드가 빌려 만진다(resize 와 같다)
+        const ScopedRHIDeviceMemoryTag memoryScope{};   // 창 스왑체인은 백엔드가 든다 — 창을 연 쪽(에디터)의 태그로 세지 않는다
+        flushRenderThread();                            // 만들기는 GPU 가 쓰는 자원을 놓지 않는다. 목록을 읽는 렌더 스레드만 비운다
+        ScopedThreadRoleBorrow borrow{ _renderThread }; // 렌더 스레드가 쉬는 동안 프레임 진행 상태(스왑체인 목록)를 이 스레드가 빌려 만진다(resize 와 같다)
         IRHISwapChain* const   pSwapChain = createSwapChainInternal( desc );
         if ( pSwapChain == nullptr )
             SW_LOG_ERROR_ID( "RHI.SwapChainCreateFailed", "%# could not create a swap chain for window %# (%#x%#)", getBackendName(), desc._pWindowHandle, desc._extent._width, desc._extent._height );

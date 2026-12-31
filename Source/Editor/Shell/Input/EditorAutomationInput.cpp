@@ -87,6 +87,7 @@ namespace sw::editor
         uint32                                           _keyboardTargetFrame{ 0 };       ///< `_keyboardTarget` 을 뜬 ImGui 프레임
         EditorLayoutStability                            _layoutStability{};              ///< 창 배치 서명(`sampleLayoutSignature`)의 프레임 표본과 기다림 번호(`isLayoutStableAfter`)
         vector<WindowPlace>                              _listWindowPlace;                ///< 바로 앞 표본의 창마다 자리 해시(배치 서명의 재료) — 바뀐 창을 이름으로 알린다
+        vector<WindowPlace>                              _listWindowPlaceNext;            ///< 이번 표본을 채우는 버퍼 — 채운 뒤 `_listWindowPlace` 와 맞바꿔 프레임마다 할당하지 않는다
         string                                           _lastLayoutChange;               ///< 서명이 마지막으로 바뀐 까닭(창 이름 · 메인 뷰포트 · 팝업, `describeLastLayoutChange`)
         string                                           _scrollIntoViewKey;              ///< 다음에 기록할 때 잘려 있으면 그린 창을 스크롤해 보이게 할 레이블(`requestScrollIntoView`)
         uint32                                           _keyboardTargetStableStart{ 0 }; ///< 지금 표본과 같은 값이 이어진 첫 프레임
@@ -201,10 +202,10 @@ namespace sw::editor
              */
             static void record( State& state, const utf8* pKey, EditorAutomationTags::Tag mark )
             {
-                // 레이블은 패널마다 행마다 남겨 수천이 된다 — 키로 한 번 찾는다(목록을 훑으면 기록마다 두 번 다 훑었다).
-                string     key{ pKey };
-                const auto it        = state._mapMark.find( key );
-                const bool bExisting = it != state._mapMark.end();
+                // 레이블은 패널마다 행마다 남겨 수천이 된다 — 키로 한 번 찾는다. 이미 있는 레이블은 키 글을 새로 만들지 않는다(위젯마다 프레임마다 할당이 된다).
+                const string_view key{ pKey };
+                const auto        it        = ContainerUtil::find( state._mapMark, key );
+                const bool        bExisting = it != state._mapMark.end();
                 // 목록이 항목마다 같은 이름을 적으면 그 프레임의 첫 항목이 남는다. 뒤 항목이 덮으면 표식이 프레임 안에서 자리를 옮겨
                 // 자리 잡기가 영영 시작되지 않고(isSamePlace 가 늘 거짓) 스크롤도 마지막 항목을 쫓았다(editor.catalog_curve_graph 의 곡선 미리보기).
                 if ( bExisting && it->second._frame == mark._frame )
@@ -218,7 +219,7 @@ namespace sw::editor
                 mark._stableStartFrame = mark._frame;
                 if ( bExisting == false )
                 {
-                    state._mapMark.emplace( std::move( key ), mark );
+                    state._mapMark.emplace( string{ key }, mark );
                     return;
                 }
                 const bool bContinued = it->second._frame + 1 >= mark._frame && isSamePlace( it->second, mark );
@@ -755,11 +756,10 @@ namespace sw::editor
         pState->_keyboardTarget      = target;
         pState->_keyboardTargetFrame = frame;
 
-        vector<EditorAutomationInputInternal::WindowPlace> listPlace;
-        const uint64                                       signature = EditorAutomationInputInternal::sampleLayoutSignature( listPlace );
+        const uint64 signature = EditorAutomationInputInternal::sampleLayoutSignature( pState->_listWindowPlaceNext );
         if ( pState->_layoutStability.closeFrame( frame, signature ) )
-            pState->_lastLayoutChange = EditorAutomationInputInternal::describeLayoutChange( pState->_listWindowPlace, listPlace );
-        pState->_listWindowPlace = std::move( listPlace );
+            pState->_lastLayoutChange = EditorAutomationInputInternal::describeLayoutChange( pState->_listWindowPlace, pState->_listWindowPlaceNext );
+        pState->_listWindowPlace.swap( pState->_listWindowPlaceNext );
     }
 
     SW_EDITOR_SUBSYSTEM( EditorAutomationInputSubsystem );

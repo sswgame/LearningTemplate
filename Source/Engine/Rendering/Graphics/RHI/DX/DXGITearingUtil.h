@@ -32,11 +32,12 @@ namespace sw
          * @brief 이 시스템이 티어링 허용 표시를 지원하는지 묻습니다.
          * @details `IDXGIFactory5` 가 없거나(구형 런타임) 질의가 실패하면 false 입니다. 그때는 VSync 를 끄라는
          *          요청이 와도 스왑체인 플래그를 붙이지 않습니다. 지원하지 않는데 붙이면 생성 자체가 실패합니다.
+         *          @p pFactory 는 부르는 쪽이 이미 든 팩터리다. 질의마다 만들면 창을 띄울 때마다 어댑터 열거 비용을 낸다.
          */
-        static bool queryAllowTearing()
+        static bool queryAllowTearing( IDXGIFactory1* pFactory )
         {
             Microsoft::WRL::ComPtr<IDXGIFactory5> factory;
-            if ( FAILED( CreateDXGIFactory1( IID_PPV_ARGS( factory.GetAddressOf() ) ) ) || factory == nullptr )
+            if ( pFactory == nullptr || FAILED( pFactory->QueryInterface( IID_PPV_ARGS( factory.GetAddressOf() ) ) ) )
                 return false;
 
             BOOL bAllowTearing{ FALSE };

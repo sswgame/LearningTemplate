@@ -37,6 +37,7 @@ namespace sw
     struct ShaderCompileResult;
     struct ShaderReflectionData;
 
+    class AssetLoadOperation;
     class IRHIDevice;
     class MaterialInstance;
     template <typename TOwner>
@@ -99,6 +100,16 @@ namespace sw
          * @param assetText @p assetID 의 파일 글(`readAssetText` 의 결과). 비었으면 읽지 못한 것이라 실패로 남긴다 — 파일 읽기는 부르는 쪽이 앞당긴다(`MaterialCache::initializePending` 이 여럿을 병렬로 읽는다).
          */
         [[nodiscard]] bool initialize( IRHIDevice* pRHI, const AssetID& assetID, const optional<string>& assetText );
+        /** @brief `initialize` 의 앞 절반입니다. 파일 글 @p assetText 로 정의를 세우고 장치는 만지지 않습니다. 실패하면 `Failed` 로 남습니다. */
+        [[nodiscard]] bool loadForInitialize( const AssetID& assetID, const optional<string>& assetText );
+        /**
+         * @brief 셰이더 레이아웃의 리플렉션을 워커에 요청합니다. 끝난 뒤의 `bindToDevice` 가 그 결과로 맞춥니다. 셰이더 경로가 없으면 nullptr 입니다.
+         * @details 리플렉션은 바이트코드에서 나와, 캐시에 없는 셰이더(그래프 창의 미리보기)는 컴파일까지 든다. 게임 스레드가 그 자리에서 구하면 프레임이 멈춘다
+         *          (언리얼도 머티리얼 셰이더 맵을 컴파일 워커가 짓고 게임 스레드는 끝난 것만 받는다). 결정적 실행 · 쿠킹은 이 자리에서 끝난다(`AssetLoadOperation::startLoad`).
+         */
+        [[nodiscard]] shared_ptr<AssetLoadOperation> requestShaderLayout( RHIBackend backend );
+        /** @brief 읽어 둔 정의를 @p device 에 올립니다(텍스처 요청, 셰이더 레이아웃 맞추기). 첫 로드(`initialize`)와 장치 교체(`initRHI`)가 함께 쓰고, 결과를 초기화 상태로 남긴다. */
+        [[nodiscard]] bool bindToDevice( IRHIDevice& device );
         /** @brief @p assetID 의 파일 글을 읽습니다. 못 읽으면 비어 있습니다. 머티리얼 상태를 만지지 않아 워커에서 불러도 됩니다. */
         [[nodiscard]] static optional<string> readAssetText( const AssetID& assetID );
         /** @brief (디바이스 통보 — `_renderResourceListener`) 빌린 텍스처를 살아 있는 디바이스의 캐시에 돌려줍니다. */
@@ -312,6 +323,9 @@ namespace sw
         const RenderStateOverride& getRenderStateOverride() const { return _desc._renderStateOverride; }
 
     private:
+        /** @brief 워커가 구하는 셰이더 레이아웃 하나입니다(`requestShaderLayout`, 몸통은 cpp). */
+        class LayoutLoad;
+
         /// @brief 런타임 머티리얼 데이터입니다(패킹 버퍼와 프로퍼티 — 프로퍼티의 정본은 여기 하나다, 저장도 이것을 쓴다).
         struct Data
         {
@@ -323,8 +337,6 @@ namespace sw
         [[nodiscard]] bool loadComposed( string_view xmlText, string_view sourceLabel, const AssetComposer& context );
         /** @brief @p assetID 에서 읽은 글 @p assetText 를 그 id 를 실은 문맥으로 읽습니다(`loadFromAsset` · `initialize` 가 함께 쓴다). */
         [[nodiscard]] bool loadAssetText( string_view assetText, const AssetID& assetID );
-        /** @brief 읽어 둔 정의를 @p device 에 올립니다(텍스처 요청, 셰이더 레이아웃 맞추기). 첫 로드(`initialize`)와 장치 교체(`initRHI`)가 함께 쓰고, 결과를 초기화 상태로 남긴다. */
-        [[nodiscard]] bool bindToDevice( IRHIDevice& device );
 
         /** @brief 부모와 상관없이 모든 칸을 적은 XML 입니다 — `saveToString` 이 이것과 부모의 같은 글을 맞대 차이만 남긴다. */
         string saveFullToString() const;
@@ -458,6 +470,7 @@ namespace sw
         uint32                                   _shaderLayoutCacheGeneration;       /**< 레이아웃을 맞출 때의 ShaderReflectionLibrary 캐시 세대 */
         RHIBackend                               _shaderLayoutBackend;               /**< 레이아웃을 맞춘 백엔드. `_bShaderLayoutSynced` 일 때만 의미가 있다. */
         IRHIDevice*                              _pRHIDevice;
+        shared_ptr<LayoutLoad>                   _layoutLoad;            ///< `requestShaderLayout` 이 낸 로드. `bindToDevice` 가 받아 비우고, 정의를 다시 읽으면(`applyProperties`) 버린다
         vector<TextureSlot>                      _listTextureSlot;       ///< 텍스처 프로퍼티 칸(자리 = 서수, 빈 칸 포함). `resolveTextureAssets` 가 채우고 `releaseTextureAssets` 가 비운다
         vector<CollectionBinding>                _listCollectionBinding; ///< 묶음을 가리키는 프로퍼티(`MaterialParameterCollection`)
         vector<hashed_string>                    _listToggledSwitchName; ///< 지금 상태가 읽은 파일과 다른 런타임 스위치(`setStaticSwitch` 가 더하고 뺀다, 다시 읽으면 빈다)
