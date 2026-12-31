@@ -214,9 +214,16 @@ namespace sw
         static void build( const Input& input, Output& outListBuild )
         {
             // 로드 뒤 첫 짓기는 모든 청크다. 나눈 몫도 Low 줄에 서서 프레임의 합류가 집지 않는다(`TaskSubsystem::parallelFor`).
-            outListBuild.resize( input._listRequest.size() );
-            EngineThreadAccess::parallelFor( span<ChunkMeshBuild>( outListBuild ), ParallelSchedule::serialBelow( TerrainComponentInternal::kParallelChunkMeshCount ), [&input]( uint32 index, ChunkMeshBuild& outBuild )
-            { outBuild = ChunkMeshBuild::make( input._heightfield, input._layout, input._geomorphLODDistance, input._listRequest[index] ); } );
+            buildMeshes( input._heightfield, input._layout, input._geomorphLODDistance, input._listRequest, outListBuild );
+        }
+
+        /** @brief 요청마다 청크 메시를 워커에 나눠 짓습니다(그 자리 짓기와 워커에 맡긴 짓기가 같이 쓴다). 읽는 것은 높이장 · 배치 · 요청이고 쓰는 것은 제 칸의 결과뿐이다. */
+        static void buildMeshes( const TerrainHeightfield& heightfield, const TerrainChunkLayout& layout, float32 geomorphLODDistance, const vector<ChunkMeshRequest>& listRequest, Output& outListBuild )
+        {
+            outListBuild.resize( listRequest.size() );
+            EngineThreadAccess::parallelFor( span<ChunkMeshBuild>( outListBuild ), ParallelSchedule::serialBelow( TerrainComponentInternal::kParallelChunkMeshCount ),
+                                             [&heightfield, &layout, geomorphLODDistance, &listRequest]( uint32 index, ChunkMeshBuild& outBuild )
+            { outBuild = ChunkMeshBuild::make( heightfield, layout, geomorphLODDistance, listRequest[index] ); } );
         }
     };
 
@@ -1177,11 +1184,8 @@ namespace sw
         if ( listRequest.empty() )
             return;
 
-        vector<ChunkMeshBuild> listBuild( listRequest.size() );
-        const float32          geomorphLODDistance = getGeomorphLODDistance();
-        EngineThreadAccess::parallelFor( span<ChunkMeshBuild>( listBuild ), ParallelSchedule::serialBelow( Internal::kParallelChunkMeshCount ),
-                                         [this, &listRequest, geomorphLODDistance]( uint32 index, ChunkMeshBuild& outBuild )
-        { outBuild = ChunkMeshBuild::make( _heightfield, _layout, geomorphLODDistance, listRequest[index] ); } );
+        vector<ChunkMeshBuild> listBuild;
+        LODBuild::buildMeshes( _heightfield, _layout, getGeomorphLODDistance(), listRequest, listBuild );
         // 배치 교체는 레지스트리 더티 표시를 건드리므로 이 스레드에서 한다.
         for ( size_t index = 0; index < listRequest.size(); ++index )
         {
