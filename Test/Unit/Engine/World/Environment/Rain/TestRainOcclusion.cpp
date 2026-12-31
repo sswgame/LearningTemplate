@@ -37,7 +37,7 @@ namespace
     };
 } // namespace
 
-/** @brief [RainOcclusionTest] 해상도 0(품질이 껐다 · 컴포넌트 없음)이면 맵이 없다 */
+/** @brief [RainOcclusionTest] 해상도 0(품질이 껐다)이면 맵이 없다 */
 SW_TEST_CASE( RainOcclusionTest, ResolutionZeroMeansNoMap )
 {
     RainOcclusionSettings settings = RainOcclusionTestUtil::makeSettings();
@@ -75,17 +75,19 @@ SW_TEST_CASE( RainOcclusionTest, HigherSurfacesAreCloser )
     SW_EXPECT_NEAR( 0.0015f, settings.makeShaderParams()._x, 1.0e-6f ); // 0.15 m / 100 m
 }
 
-/** @brief [RainOcclusionTest] 씬에 켜진 비 가림이 없으면 false 이고, 있으면 그 값이다(해상도는 품질이 채우므로 0) */
+/** @brief [RainOcclusionTest] 씬에 켜진 비 가림이 없으면 false 이고 표면은 맵을 읽지 않는다(강수만 읽는다). 있으면 그 값이고 표면도 읽는다(해상도는 품질이 채우므로 0) */
 SW_TEST_CASE( RainOcclusionTest, FindSkipsInactive )
 {
     GameObjectManager     manager;
     RainOcclusionSettings settings;
     SW_EXPECT_FALSE( RainOcclusionComponent::tryGetRainOcclusion( manager, settings ) );
-    GameObject*             pObject = manager.createGameObject( hashed_string( "Rain" ) );
+    SW_EXPECT_NEAR( 0.0f, settings.makeShaderParams()._w, 1.0e-6f );
+    GameObject*           pObject = manager.createGameObject( hashed_string( "Rain" ) );
     RainOcclusionComponent* pRain   = pObject != nullptr ? pObject->addComponent<RainOcclusionComponent>() : nullptr;
     SW_REQUIRE_NOT_NULL( pRain );
     SW_EXPECT_TRUE( RainOcclusionComponent::tryGetRainOcclusion( manager, settings ) );
     SW_EXPECT_EQUAL( 0u, settings._resolution );
+    SW_EXPECT_NEAR( 1.0f, settings.makeShaderParams()._w, 1.0e-6f );
     pRain->setActive( false );
     SW_EXPECT_FALSE( RainOcclusionComponent::tryGetRainOcclusion( manager, settings ) );
 }

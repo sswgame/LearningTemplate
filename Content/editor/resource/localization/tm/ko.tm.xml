@@ -2702,6 +2702,7 @@
 		<entry source="Spawn not changed: the cell is outside the map"
 		       text="스폰을 바꾸지 않았습니다: 맵 밖의 칸입니다" />
 		<entry source="Spawned by the sequence" text="시퀀스가 스폰함" />
+		<entry source="Spawned: {spawnedCount}" text="생성: {spawnedCount}" />
 		<entry source="Spawned: {spawnedCount}  CPU alive: {subject}"
 		       text="생성: {spawnedCount}  CPU 살아 있음: {subject}" />
 		<entry source="Speak" text="말하기" />

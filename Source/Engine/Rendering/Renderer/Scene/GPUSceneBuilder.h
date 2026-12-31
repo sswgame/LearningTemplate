@@ -670,7 +670,7 @@ namespace sw
         /**
          * @class ParticleSorter
          * @brief 입자 그리기(방출기)와 방출기 안 입자의 순서를 스냅샷의 입자 한 벌(`GPUSceneSnapshot::Particles`)에 만듭니다.
-         * @details 순서 목록 · GPU 정렬 일 · GPU 순서 칸은 주 시점 구간이 앞, 추가 뷰 구간이 뒤다. 주 구간의 길이를 여기가 들고, 추가 뷰를 다시 만들 때 그 뒤를 잘라 쌓이지 않게 한다(`truncateToMain`).
+         * @details GPU 정렬 일 · GPU 순서 칸은 주 시점 구간이 앞, 추가 뷰 구간이 뒤다. 주 구간의 길이를 여기가 들고, 추가 뷰를 다시 만들 때 그 뒤를 잘라 쌓이지 않게 한다(`truncateToMain`).
          *          목록만 비우고 길이를 남기면 다음 자르기가 지운 칸을 되살리므로 비우는 함수는 둘을 함께 비우는 `clear` 하나다.
          */
         class SW_API ParticleSorter
@@ -691,23 +691,15 @@ namespace sw
              */
             vector_reference<const GPUTransparentSortKey> sortBatches( const GPUSceneSnapshot::Particles& particles, const float3& eye, const float3& axis, uint32 defaultSortKey );
             /**
-             * @brief 뷰 하나(@p eye · @p axis)의 입자 자리마다 방출기 안 입자 순서 구간을 만들어 붙입니다(`VFXSortMode`). CPU 방출기는 여기서 정렬하고,
-             *        GPU 방출기는 GPU 순서 버퍼의 구간을 잡아 정렬 일(`VFXGPUParticleSortJob`)을 싣는다 — 렌더 스레드의 컴퓨트가 정렬한다.
-             * @details `ViewDepth` 는 이 뷰의 구간을 새로 만들고, 나이 순서는 방출기마다 한 번 만든 구간을 뷰들이 함께 쓴다(`_listAgeOrder`).
-             *          게임 스레드에서 한다 — 뷰마다의 눈 · 축과 자리 목록이 여기 있고, CPU 입자 배열은 공유 불변 값이라 읽기만 한다.
+             * @brief 뷰 하나(@p eye · @p axis)의 입자 자리마다 정렬하는 방출기(`VFXSortMode`)에 GPU 순서 버퍼의 구간을 잡고 정렬 일(`VFXGPUParticleSortJob`)을 싣습니다 — 렌더 스레드의 컴퓨트가 정렬한다.
+             * @details `ViewDepth` 는 이 뷰의 구간을 새로 잡고, 나이 순서는 방출기마다 한 번 잡은 구간을 뷰들이 함께 쓴다(`_listAgeOrder`).
              */
             void assignOrders( GPUSceneSnapshot::Particles& inoutParticles, vector<GPUTransparentParticleSlot>& inoutListSlot, const float3& eye, const float3& axis );
-
-        private:
-            /** @brief GPU 방출기 자리 하나에 GPU 순서 버퍼의 구간을 잡고 정렬 일을 싣습니다(나이 순서는 방출기마다 한 번). */
-            void assignGPUOrder( GPUSceneSnapshot::Particles& inoutParticles, GPUTransparentParticleSlot& inoutSlot, const float3& eye, const float3& axis );
 
         private:
             vector<GPUTransparentSortKey> _listKey;                ///< 입자 그리기의 정렬 키(주 시점 · 추가 뷰가 차례로 다시 쓴다)
             vector<GPUParticleBatch>      _listSortedBatch;        ///< 입자 그리기를 정렬 순서로 옮겨 담는 작업 배열(`Particles::_listBatch` 와 맞바꾼다)
             vector<VFXParticleOrder>      _listAgeOrder;           ///< 방출기(정렬 뒤 번호)마다 나이 순서 구간. 뷰와 무관해 한 번만 만든다
-            VFXParticleSortScratch        _sortScratch;            ///< 방출기 안 정렬의 작업 버퍼(방출기 · 뷰마다 다시 쓴다)
-            uint32                        _mainOrderSize{ 0 };     ///< 주 구간까지의 순서 목록 길이
             uint32                        _mainGPUSortCount{ 0 };  ///< 주 구간까지의 GPU 정렬 일 수
             uint32                        _mainGPUOrderCount{ 0 }; ///< 주 구간까지의 GPU 순서 칸 수
         };

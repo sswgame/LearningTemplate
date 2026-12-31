@@ -1801,10 +1801,10 @@ namespace sw
         { service.applyPreviewPolicy( policy ); } );
     }
 
-    void GameObjectManager::collectSubsystemLights( const SceneLightPhase phase, vector<GPULight>& inoutList ) const
+    void GameObjectManager::collectSubsystemLights( vector<GPULight>& inoutList ) const
     {
-        _pState->_sceneSubsystems.forEach( [phase, &inoutList]( ISceneSubsystem& service )
-        { service.contributeLights( phase, inoutList ); } );
+        _pState->_sceneSubsystems.forEach( [&inoutList]( ISceneSubsystem& service )
+        { service.contributeLights( inoutList ); } );
     }
 
     void GameObjectManager::collectServiceParticles( ISceneParticleSink& sink ) const

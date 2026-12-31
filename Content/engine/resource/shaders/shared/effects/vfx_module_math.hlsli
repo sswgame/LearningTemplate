@@ -1,15 +1,13 @@
 /**
- * vfx_module_math.hlsli: 입자 방출기 모듈(생성 모양 · 회전 · 항력 · 컬 노이즈 난류 · 튀기)의 식 한 벌. GPU 시뮬레이션(vfx_simulate.hlsl)과 CPU 시뮬레이션이 **같은 파일**을 컴파일한다.
+ * vfx_module_math.hlsli: 입자 방출기 모듈(생성 모양 · 회전 · 항력 · 컬 노이즈 난류 · 튀기)의 식 한 벌. GPU 시뮬레이션(vfx_simulate.hlsl)과 C++ 테스트가 **같은 파일**을 컴파일한다.
  *
- * 셰이더는 vfx_simulate.hlsl 이, C++ 는 VFXEffectDef.cpp · VFXCPUSimulation.cpp · 테스트가 include 한다.
- * 두 벌로 두면 CPU 방출기와 GPU 방출기가 같은 데이터에서 다른 입자를 낸다. 모양 번호와 매개변수 행 번호는 vfx_simulate.hlsli 에 있고 이 파일이 함께 읽는다.
+ * 셰이더는 vfx_simulate.hlsl 이, C++ 는 테스트와 천 힘장(식이 같다)이 include 한다. 모양 번호와 매개변수 행 번호는 vfx_simulate.hlsli 에 있고 이 파일이 함께 읽는다.
  * 두 언어가 함께 받는 모양만 쓴다(shading_math.hlsli 와 같은 길):
  *   - 벡터는 `VFXModuleVector`(칸 `_x` · `_y` · `_z`)다. C++ 에서는 `sw::float3` 의 별칭이라 변환이 없고, 셰이더에서는 같은 칸을 가진 구조체라 float3 로 옮겨 쓴다.
  *     스위즐 · 벡터 연산자 · `out` 을 쓰지 않는다. 결과가 둘이면 구조체(`VFXSpawnSample`)로 돌려준다.
  *   - 내장 함수는 C++ 쪽 `sw::shadermath`(ShaderInterop.h)가 같은 이름을 둔 것만 쓴다(`sqrt` · `pow` · `cos` · `sin` · `floor` · `max`).
  *   - 두 언어 갈래(`SW_SHADER_SHARED_DEFINITION` · 네임스페이스)는 shader_shared.hlsli 가 고른다.
  *   - C++ 는 이 파일을 바로 include 한다. float3 · 내장 함수의 C++ 판은 shader_shared.hlsli 가 읽는다.
- * 비교(기억에 의존): 언리얼 Niagara 는 모듈 HLSL 을 CPU VM 으로도 돌려 한 글을 두 곳에서 쓴다. 이 엔진은 VM 이 없어 두 컴파일러가 같은 글을 읽는다.
  */
 
 #ifndef SW_ENGINE_VFXMODULEMATH_HLSLI

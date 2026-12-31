@@ -106,6 +106,14 @@ namespace sw
             uint32          _instanceSlot{ constant::InvalidIndex::kUint32 }; ///< 방출기 배치에 실린 첫 GPUScene 칸 — 그 칸의 배치 번호가 간접 인자 행이다
         };
 
+        /** @brief 재생 하나의 입자 되읽기 출처입니다(`VFXParticleReadback` — 자동화 감시 값). */
+        struct ParticleProbeSource
+        {
+            RHIBufferHandle _particleBuffer{ 0 }; ///< 렌더 입력(GPUParticle) — 앞에서부터 살아 있는 수만큼이 산 입자다
+            RHIBufferHandle _argsBuffer{ 0 };     ///< 인자 버퍼(살아 있는 수 `SW_VFX_ARGS_WORD_ALIVE`)
+            uint32          _particleCount{ 0 };  ///< 렌더 입력의 원소 수(풀 크기)
+        };
+
         VFXGPUSimulation();
         ~VFXGPUSimulation();
 
@@ -134,7 +142,7 @@ namespace sw
         [[nodiscard]] static bool usesRainOcclusion( const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter );
         /**
          * @brief 이번 프레임의 GPU 배치 · GPU 메시 방출기마다 상태를 갖추고 매개변수를 올립니다. 기록 시작 전에(GPUScene 을 올린 뒤) 부릅니다.
-         * @details PSO 가 없으면 한 번 오류를 남기고 그 방출기를 그리지 않는다 — CPU 로 바꿔 그리지 않는다(대상은 데이터가 정했다).
+         * @details PSO 가 없으면 한 번 오류를 남기고 방출기를 그리지 않는다.
          *          파티클 라이트가 있는 방출기는 밀린 단계가 없어도 매 프레임 디스패치한다 — 라이트 구간의 위치(CPU 라이트 수)와 월드 변환이 프레임마다 바뀌므로 다시 쓴다.
          */
         void prepareFrame( const RHIUploadPhase& phase, const vector<GPUParticleBatch>& listBatch, const vector<GPUVFXMeshEmitter>& listMeshEmitter,
@@ -181,6 +189,8 @@ namespace sw
         uint64 getPendingStepCount() const { return _pendingStepCount; }
         /** @brief 이번 프레임에 인스턴스 칸을 쓰는 GPU 메시 방출기마다 되읽기 출처를 @p outListSource 에 채웁니다(앞의 내용은 지운다). 실린 칸이 없는 방출기는 넣지 않는다. */
         void collectMeshProbeSources( vector<MeshProbeSource>& outListSource ) const;
+        /** @brief 재생 @p runToken 의 입자 되읽기 출처입니다. 상태가 없거나 아직 한 번도 디스패치하지 않았으면 false 입니다. */
+        [[nodiscard]] bool tryGetParticleProbeSource( const VFXGPURunToken& runToken, ParticleProbeSource& outSource ) const;
 
     private:
         /** @brief 재생 한 번의 GPU 상태입니다. */

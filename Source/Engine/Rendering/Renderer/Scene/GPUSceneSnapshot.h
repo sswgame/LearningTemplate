@@ -29,7 +29,6 @@
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 #include <climits>
-#include <variant>
 
 namespace sw
 {
@@ -376,7 +375,7 @@ namespace sw
     {
         uint32 _particleBatchIndex{ 0 }; ///< `GPUSceneSnapshot::Particles::_listBatch` 의 번호
         uint32 _drawPosition{ 0 };       ///< 이 뷰의 투명 배치 순서에서 이 입자보다 먼저 그리는 배치 수
-        /// @brief 이 뷰에서 방출기 안 입자를 그리는 순서(CPU 방출기는 `GPUSceneSnapshot::Particles::_listOrder`, GPU 방출기는 GPU 순서 버퍼의 구간). 정렬하지 않는 방출기(`VFXSortMode::None`)는 무효 구간이다
+        /// @brief 이 뷰에서 방출기 안 입자를 그리는 순서(GPU 순서 버퍼의 구간). 정렬하지 않는 방출기(`VFXSortMode::None`)는 무효 구간이다
         VFXParticleOrder _order{};
     };
 
@@ -400,35 +399,22 @@ namespace sw
     /**
      * @struct GPUParticleBatch
      * @brief 방출기 하나의 입자 그리기입니다. 투명 정렬 후보 하나이며, 투명 패스가 메시 투명 배치 사이의 제자리(`GPUTransparentParticleSlot`)에 빌보드로 그립니다(`VFXParticleRenderer`).
-     * @details 입자는 시뮬레이션 공간 좌표(`VFXSimulationSpace`)이고 `_world` 가 월드로 옮깁니다. 입자의 출처는 방출기의 시뮬레이션 대상(`ProcessorType`)마다 하나다 —
-     *          CPU 방출기는 입자 배열을 공유합니다(방출기가 단계마다 새 배열을 내므로 RT 가 읽는 동안 GT 가 고쳐 쓰지 않는다 — `VFXComponent`),
-     *          GPU 방출기는 누적 단계 수의 요청을 싣고 RT 가 컴퓨트로 입자를 만들어 간접 인자로 그린다(`VFXGPUSimulation`).
+     * @details 입자는 시뮬레이션 공간 좌표(`VFXSimulationSpace`)이고 `_world` 가 월드로 옮깁니다. GT 는 누적 단계 수의 요청만 싣고
+     *          RT 가 컴퓨트로 입자를 만들어 간접 인자로 그린다(`VFXGPUSimulation`).
      *          텍스처는 경로로 싣고 RT 가 텍스처 캐시에서 빌립니다(캔버스 경로 이미지와 같다).
      */
     struct GPUParticleBatch
     {
-        /** @brief 입자의 출처입니다. CPU 시뮬레이션의 입자 배열(빈 방출기는 싣지 않아 비지 않는다)이거나 GPU 시뮬레이션의 요청이다. */
-        using Source = std::variant<shared_ptr<const vector<GPUParticle>>, VFXGPUEmitterRequest>;
-
-        Source        _source{};                      ///< 입자의 출처(위)
-        float4x4      _world{};                       ///< 입자를 월드로 옮기는 행렬(행벡터 규약)
-        float3        _sortPosition{};                ///< 투명 정렬의 깊이를 재는 방출기 자리(월드)
-        hashed_string _texturePath{};                 ///< 입자 텍스처(에셋 id)
-        uint8         _bAdditive{ SW_FALSE };         ///< 더하기 블렌드(`VFXBlendMode::Additive`)면 SW_TRUE
-        uint8         _bRibbon{ SW_FALSE };           ///< 띠(`VFXRenderMode::Ribbon`)면 SW_TRUE — 입자는 태어난 순서이고 이웃끼리 잇는다(입자 둘 이상)
-        VFXSortMode   _sortMode{ VFXSortMode::None }; ///< 방출기 안 입자의 그리는 순서 — 렌더 스레드가 뷰마다 순서 목록을 만든다(`VFXParticleOrder`)
-        VFXSpriteDef  _sprite{};                      ///< 빌보드 정렬 · 플립북 · 소프트 파티클 — 렌더러가 그리기 기록으로 올린다
+        VFXGPUEmitterRequest _request{};                     ///< 시뮬레이션 요청
+        float4x4             _world{};                       ///< 입자를 월드로 옮기는 행렬(행벡터 규약)
+        float3               _sortPosition{};                ///< 투명 정렬의 깊이를 재는 방출기 자리(월드)
+        hashed_string        _texturePath{};                 ///< 입자 텍스처(에셋 id)
+        uint8                _bAdditive{ SW_FALSE };         ///< 더하기 블렌드(`VFXBlendMode::Additive`)면 SW_TRUE
+        uint8                _bRibbon{ SW_FALSE };           ///< 띠(`VFXRenderMode::Ribbon`)면 SW_TRUE — 입자는 태어난 순서이고 이웃끼리 잇는다(입자 둘 이상)
+        VFXSortMode          _sortMode{ VFXSortMode::None }; ///< 방출기 안 입자의 그리는 순서 — 렌더 스레드의 컴퓨트가 정렬한다(`VFXGPUParticleSortJob`)
+        VFXSpriteDef         _sprite{};                      ///< 빌보드 정렬 · 플립북 · 소프트 파티클 — 렌더러가 그리기 기록으로 올린다
         /// @brief 방출기의 패스 · 레이어 비트입니다(`GPUInstance::_instanceFlags` 와 같은 꼴, `GPUSceneBuilder::makeInstanceFlags`). 입자 패스가 뷰 컬링 슬롯의 판정(`GPUCullSlotVisibility::isVisible`)으로 거른다.
         uint32 _instanceFlags{ GPUInstance::kDefaultFlags };
-
-        /** @brief CPU 시뮬레이션의 입자입니다. GPU 시뮬레이션이면 nullptr 입니다. */
-        const vector<GPUParticle>* findCPUParticles() const
-        {
-            const shared_ptr<const vector<GPUParticle>>* pListShared = std::get_if<shared_ptr<const vector<GPUParticle>>>( &_source );
-            return pListShared != nullptr ? pListShared->get() : nullptr;
-        }
-        /** @brief GPU 시뮬레이션의 요청입니다. CPU 시뮬레이션이면 nullptr 입니다. */
-        const VFXGPUEmitterRequest* findGPURequest() const { return std::get_if<VFXGPUEmitterRequest>( &_source ); }
     };
 
     /**
@@ -439,7 +425,7 @@ namespace sw
      */
     struct GPUVFXMeshEmitter
     {
-        VFXGPUEmitterRequest             _request;            ///< 시뮬레이션 요청(`GPUParticleBatch` 의 GPU 출처와 같은 뜻)
+        VFXGPUEmitterRequest             _request;            ///< 시뮬레이션 요청
         shared_ptr<const vector<uint32>> _pListInstanceSlot;  ///< 풀 자리마다 인스턴스 칸(`constant::InvalidIndex::kUint32` 면 이번 프레임에 실리지 않았다)
         float4x4                         _world{};            ///< 입자를 월드로 옮기는 행렬(행벡터 규약)
         float32                          _meshRadius{ 0.0f }; ///< 메시 원점에서 가장 먼 바운드 모서리(크기 1)
@@ -562,11 +548,9 @@ namespace sw
             /// @brief 주 시점에서 입자 그리기의 자리입니다. `_listBatch` 와 길이 · 순서가 같고, `_drawPosition` 은 주 투명 배치 순서 안의 자리입니다.
             vector<GPUTransparentParticleSlot> _listSlot;
             /**
-             * @brief 방출기 안 입자의 그리는 순서(입자 번호) 목록입니다. 자리마다의 구간(`GPUTransparentParticleSlot::_order`)이 가리킨다 — 주 시점 구간이 앞, 추가 뷰 구간이 뒤다.
+             * @brief 방출기 안 입자의 정렬 일입니다. 자리의 `_order` 구간은 GPU 순서 버퍼 안의 자리다(`VFXGPUSimulation` 이 정렬해 쓴다) — 주 시점 일이 앞, 추가 뷰 일이 뒤다.
              * @details 입자 데이터는 옮기지 않는다(뷰들이 입자 버퍼 하나를 함께 쓴다). `ViewDepth` 는 (방출기, 뷰)마다, 나이 순서는 방출기마다 구간 하나다.
              */
-            vector<uint32> _listOrder;
-            /// @brief GPU 방출기의 정렬 일입니다(자리의 `_order` 구간은 GPU 순서 버퍼 안의 자리다 — `VFXGPUSimulation` 이 정렬해 쓴다).
             vector<VFXGPUParticleSortJob> _listGPUSort;
             /// @brief GPU 순서 버퍼가 담아야 할 칸 수입니다(정렬 일 구간의 합).
             uint32 _gpuOrderCount{ 0 };

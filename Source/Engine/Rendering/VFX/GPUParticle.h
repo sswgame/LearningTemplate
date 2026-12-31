@@ -1,6 +1,6 @@
 /**
  * @file GPUParticle.h
- * @brief 입자 하나의 렌더 입력 형식 `GPUParticle` 입니다. CPU 시뮬레이션과 GPU 시뮬레이션이 같은 형식을 냅니다.
+ * @brief 입자 하나의 렌더 입력 형식 `GPUParticle` 과, 방출기가 렌더 스레드에 넘기는 요청(`VFXGPUEmitterRequest`)입니다.
  * @details 선언은 셰이더와 C++ 가 함께 컴파일하는 vfx_simulate.hlsli 하나다(float4 넷, 구조 버퍼의 한 원소). 좌표는 시뮬레이션 공간입니다(월드 변환은 그리는 쪽이 방출기 행렬로 합니다).
  */
 #pragma once
@@ -80,7 +80,7 @@ namespace sw
 
     /**
      * @struct VFXEmitterUserValues
-     * @brief 사용자 파라미터(`VFXUserParameterDef`)를 방출기의 묶음으로 푼 값입니다. 커브가 낸 색 · 크기에 곱합니다. CPU · GPU 시뮬레이션이 같은 식을 씁니다.
+     * @brief 사용자 파라미터(`VFXUserParameterDef`)를 방출기의 묶음으로 푼 값입니다. 커브가 낸 색 · 크기에 곱합니다.
      * @details 시뮬레이션 상태가 아니라 렌더 출력에 곱하므로 값을 바꿔도 일정과 난수가 그대로다. 재생 중에 바꾸면 살아 있는 입자까지 바로 따른다.
      */
     struct VFXEmitterUserValues
@@ -91,7 +91,7 @@ namespace sw
 
     /**
      * @struct VFXForceEnvironment
-     * @brief 방출기가 이번 프레임에 읽은 씬의 바람 · 힘장(월드)입니다. `VFXForceDef` 의 배율이 0 인 방출기는 비어 있다. CPU · GPU 시뮬레이션이 `VFXModuleMath` 한 식으로 먹인다.
+     * @brief 방출기가 이번 프레임에 읽은 씬의 바람 · 힘장(월드)입니다. `VFXForceDef` 의 배율이 0 인 방출기는 비어 있다.
      */
     struct VFXForceEnvironment
     {
@@ -119,11 +119,11 @@ namespace sw
     {
         shared_ptr<const VFXEmitterDef>  _pDef;                  ///< 방출기 데이터(공유 — 게임 스레드가 놓아도 렌더 스레드가 읽는다)
         shared_ptr<const VFXGPURunToken> _pRunToken;             ///< 재생 한 번의 정체성. 다시 재생하면 새 토큰이다(렌더 스레드가 GPU 상태를 새로 만든다)
-        uint64                           _seed{ 0 };             ///< 방출기 씨앗(`VFXCPUSimulation` 과 같은 값)
+        uint64                           _seed{ 0 };             ///< 방출기 씨앗
         uint64                           _stepCount{ 0 };        ///< 이 재생에서 지금까지 돈 고정 단계 수(누적)
         float32                          _spawnScale{ 0.0f };    ///< 게임 스레드 시계의 생성 배율(`VFXEmitterClock::getSpawnScale`) — 렌더 스레드 시계가 같은 일정을 얻는다
         VFXEmitterUserValues             _userValues{};          ///< 이번 프레임의 사용자 값(렌더 출력에 곱한다)
-        float4x4                         _emitterToSimulation{}; ///< 새 입자의 위치 · 속도를 시뮬레이션 공간으로 옮기는 행렬(`VFXCPUSimulation::setEmitterTransform` 과 같은 값 — 로컬 공간은 단위)
+        float4x4                         _emitterToSimulation{}; ///< 새 입자의 위치 · 속도를 시뮬레이션 공간으로 옮기는 행렬(로컬 공간은 단위)
         VFXForceEnvironment              _environment{};         ///< 이번 프레임의 바람 · 힘장(밀린 단계에도 같은 값)
     };
 } // namespace sw

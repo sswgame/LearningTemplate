@@ -173,11 +173,11 @@ namespace sw
             ++componentCount;
             playingCount += pEffect->isPlaying() ? 1u : 0u;
             emitterCount += pEffect->getEmitterCount();
-            particleCount += pEffect->getCPUAliveParticleCount();
+            particleCount += pEffect->getSpawnedParticleCount();
         } );
         writer.addLineFormat( "effects", "%# (%# playing)", componentCount, playingCount );
         writer.addLineFormat( "emitters", "%#", emitterCount );
-        writer.addLineFormat( "CPU particles", "%#", particleCount );
+        writer.addLineFormat( "spawned particles", "%#", particleCount );
     }
 
     void DebugSceneStatLines::writeNetwork( DebugHUDSectionWriter& writer, const NetStatsReport* pReport )

@@ -184,7 +184,7 @@ namespace sw
                 if ( bStableWait )
                     return stepEvaluation;
                 // 그려야 바뀌어도 CPU 가 셈하는 값(`AutomationReadSource::DrawnFrame` — `Log.Count` · 에디터 뷰의 선분 수 · UI 배치)은 백엔드마다 같아 세지 않는다.
-                // 등록이 그렇게 말하면 묶음 표보다 앞선다(`VFX.ParticlesInBox` · `RenderView.OverflowCount` 는 표의 묶음 안에 있는 CPU 값이다).
+                // 등록이 그렇게 말하면 묶음 표보다 앞선다(`RenderView.OverflowCount` 는 표의 묶음 안에 있는 CPU 값이다).
                 if ( pRegistration != nullptr && pRegistration->_source == AutomationReadSource::DrawnFrame )
                     return stepEvaluation;
                 const bool bRendererWatch = ( pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Render ) ||

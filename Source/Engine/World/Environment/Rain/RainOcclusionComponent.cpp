@@ -19,7 +19,8 @@ namespace sw
         const RainOcclusionComponent* pFound = manager.getComponentRegistry().findUniqueActive<RainOcclusionComponent>();
         if ( pFound == nullptr )
             return false;
-        outSettings = pFound->_settings;
+        outSettings                 = pFound->_settings;
+        outSettings._bCoverSurfaces = SW_TRUE;
         return true;
     }
 } // namespace sw

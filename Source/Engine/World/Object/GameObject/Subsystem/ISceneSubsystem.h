@@ -35,8 +35,6 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
-
 namespace sw
 {
     class FrameJob;
@@ -45,17 +43,6 @@ namespace sw
     struct GPULight;
     struct ScenePreviewPolicy;
     struct SceneSubsystemRegistration;
-
-    /**
-     * @brief 기능이 씬 라이트 목록에 원소를 붙이는 자리입니다(`GameObjectManager::collectSubsystemLights`). 값의 순서가 목록의 순서입니다 — 상한을 넘으면 뒤에서부터 잘리므로 순서가 곧 뜻입니다.
-     *        라이트 컴포넌트 → `Particles` → 프로브 볼륨 · 반사 프로브 → `ShadowOccluders` 입니다(`GPULightBuffer::collectSceneLights`).
-     */
-    ENUM()
-    enum class SceneLightPhase : uint8
-    {
-        Particles,       ///< 라이트 컴포넌트 뒤 · 프로브 앞(파티클 라이트)
-        ShadowOccluders, ///< 맨 뒤(2D 그림자 가림막) — 넘치면 빛보다 먼저 빠진다
-    };
 
     /**
      * @class ISceneSubsystem
@@ -105,10 +92,8 @@ namespace sw
 
         // 렌더 기여 — 렌더러(층 7)가 기능 컴포넌트를 이름으로 알지 않게 모든 서브시스템에 같은 부름을 돌린다(게임 스레드, 패킷을 채울 때 씬 · 뷰마다 한 번). 언리얼 `FSceneViewExtension` 과 같은 자리다.
         // 새 렌더 기능은 자기 폴더의 씬 서브시스템이 이것을 구현한다 — 렌더러 본문을 고치지 않는다.
-        /** @brief @p phase 자리에 자기 GPU 라이트 원소를 붙입니다. */
-        virtual void contributeLights( SceneLightPhase /*phase*/, vector<GPULight>& /*inoutList*/ ) const
-        {
-        }
+        /** @brief 씬 라이트 목록의 맨 뒤(빛 · 프로브 뒤)에 자기 원소를 붙입니다(2D 그림자 가림막) — 상한을 넘으면 빛보다 먼저 빠진다(`GPULightBuffer::collectSceneLights`). */
+        virtual void contributeLights( vector<GPULight>& /*inoutList*/ ) const {}
         /** @brief 이번 프레임의 입자 그리기를 냅니다. */
         virtual void contributeParticles( ISceneParticleSink& /*sink*/ ) const {}
         // 씬에 하나뿐인 환경 상태(하늘 · 안개 · 표면 변형)는 여기 없다 — 환경 층의 칸 하나가 든다(`SceneEnvironmentSubsystem`, 먼저 맡은 서브시스템이 이기던 순회를 지웠다).

@@ -61,7 +61,7 @@ namespace sw
         static const ObjectCount& countObjects( const SceneIterationKey& key, const GameObjectManager& manager );
         /** @brief 광원 · 그림자를 내는 광원 수와, @p pStats 가 있으면 이름에 `Shadow` 가 든 패스 · 드로우 수를 적습니다. */
         static void writeLights( DebugHUDSectionWriter& writer, const GameObjectManager& manager, const RenderFrameStats* pStats );
-        /** @brief 효과(재생 중) · 방출기 · CPU 입자 수를 적습니다. */
+        /** @brief 효과(재생 중) · 방출기 · 이번 재생에서 만든 입자 수를 적습니다(살아 있는 수는 GPU 에만 있다). */
         static void writeParticles( DebugHUDSectionWriter& writer, const GameObjectManager& manager );
         /** @brief 연결 수 · 초당 송수신 · 복제 셈을 적습니다. @p pReport 가 없으면(세션 없음) `off` 입니다. */
         static void writeNetwork( DebugHUDSectionWriter& writer, const NetStatsReport* pReport );

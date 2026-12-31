@@ -2689,9 +2689,9 @@ msgid "Smooth Delta: ({smoothDx}, {smoothDy})"
 msgstr "부드러운 변화량: ({smoothDx}, {smoothDy})"
 
 #: Source/Editor/Panels/Asset/VFX/VFXPreviewPanel.cpp
-msgctxt "EdFormat.SpawnedCPUAlive"
-msgid "Spawned: {spawnedCount}  CPU alive: {subject}"
-msgstr "생성: {spawnedCount}  CPU 살아 있음: {subject}"
+msgctxt "EdFormat.SpawnedParticles"
+msgid "Spawned: {spawnedCount}"
+msgstr "생성: {spawnedCount}"
 
 #: Source/Editor/Panels/Asset/Animation/AnimationRewindPanel.cpp
 msgctxt "EdFormat.SpriteFrame"

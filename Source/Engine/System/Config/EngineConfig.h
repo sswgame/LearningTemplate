@@ -664,7 +664,7 @@ namespace sw
         SkyLightSettings _skyLight{};
 
         /**
-         * @brief 비 가림 맵(`RainOcclusionComponent`)의 한 변 텍셀 수입니다. 0 이면 맵이 없다(표면은 어디서나 젖고, 맵을 읽는 GPU 강수는 가려지지 않는다 — 모바일 · 웹).
+         * @brief 비 가림 맵(`RainOcclusionComponent`)의 한 변 텍셀 수입니다. 0 이면 맵이 없다(표면은 어디서나 젖고, 맵을 읽는 GPU 강수는 가려지지 않는다).
          */
         PROPERTY( Min = 0, Max = 2048 )
         uint32 _rainOcclusionResolution{};

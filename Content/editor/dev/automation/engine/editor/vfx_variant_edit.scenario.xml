@@ -8,12 +8,12 @@
 	<Scratch from="engine/vfx" as="scratch/vfxvariantedit"/>
 	<ResizeWindow width="1920" height="1080"/>
 	<Variable name="gv_editorUiScale" value="1"/>
-	<Variable name="gv_editorWatchAsset" value="scratch/vfxvariantedit/sort/cpu_sorted.vfx.xml"/>
+	<Variable name="gv_editorWatchAsset" value="scratch/vfxvariantedit/sort/gpu_sorted.vfx.xml"/>
 	<DevCommand line="layout.reset"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus vfx_preview"/>
 	<EditorWaitStable/>
-	<DevCommand line="asset.openScratch scratch/vfxvariantedit/sort/cpu_sorted.vfx.xml"/>
+	<DevCommand line="asset.openScratch scratch/vfxvariantedit/sort/gpu_sorted.vfx.xml"/>
 	<WaitUntil watch="Editor.VFXPreviewDocumentIsWatchAsset" equals="1" timeoutFrames="600"/>
 	<WaitUntil watch="Editor.VFXEmitterCount" equals="1" timeoutFrames="120"/>
 	<EditorWaitStable/>
@@ -36,7 +36,7 @@
 	<EditorKey key="Enter"/>
 	<WaitUntil watch="Editor.DirtyDocumentCount" equals="1" timeoutFrames="60"/>
 	<EditorWaitStable/>
-	<ExpectLog id="VFXPreview.PlayingEdit" contains="'scratch/vfxvariantedit/sort/cpu_sorted.vfx.xml' (1 emitters)" count="1"/>
+	<ExpectLog id="VFXPreview.PlayingEdit" contains="'scratch/vfxvariantedit/sort/gpu_sorted.vfx.xml' (1 emitters)" count="1"/>
 	<EditorKey key="Ctrl+S"/>
 	<WaitUntil watch="Editor.DirtyDocumentCount" equals="0" timeoutFrames="120"/>
 	<EditorWaitStable/>

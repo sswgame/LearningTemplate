@@ -26,7 +26,7 @@ namespace sw
         explicit Scene2DOccluderProviderSubsystem( GameObjectManager& manager );
 
         void onSceneCleared() override {}
-        void contributeLights( SceneLightPhase phase, vector<GPULight>& inoutList ) const override;
+        void contributeLights( vector<GPULight>& inoutList ) const override;
 
     private:
         const GameObjectManager& _manager;
@@ -39,10 +39,8 @@ namespace sw
     {
     }
 
-    void Scene2DOccluderProviderSubsystem::contributeLights( const SceneLightPhase phase, vector<GPULight>& inoutList ) const
+    void Scene2DOccluderProviderSubsystem::contributeLights( vector<GPULight>& inoutList ) const
     {
-        if ( phase != SceneLightPhase::ShadowOccluders )
-            return;
         // 2D 그림자 가림막 세그먼트는 빛 뒤에 붙는다. 상한을 넘으면 뒤에서부터 잘리므로 빛보다 가림막이 먼저 빠진다(lighting_2d.hlsli).
         for ( const ShadowCaster2DComponent* pCaster : _manager.getComponentRegistry().getAll<ShadowCaster2DComponent>() )
         {

@@ -1,6 +1,6 @@
 /**
  * @file VFXEmitterClock.h
- * @brief 방출기 하나의 시간과 생성 일정(`VFXEmitterClock`)입니다. CPU 시뮬레이션과 GPU 시뮬레이션이 같은 일정으로 입자를 만듭니다.
+ * @brief 방출기 하나의 시간과 생성 일정(`VFXEmitterClock`)입니다. 게임 스레드와 렌더 스레드가 같은 일정을 따로 셉니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -16,7 +16,7 @@
 
 namespace sw
 {
-    /** @brief 단계 하나에 만들 입자입니다. 풀이 차서 만들지 못한 입자도 번호는 쓴 것으로 센다(`VFXCPUSimulation` · vfx_simulate.hlsl 가 같은 규칙). */
+    /** @brief 단계 하나에 만들 입자입니다. 풀이 차서 만들지 못한 입자도 번호는 쓴 것으로 센다(vfx_simulate.hlsl). */
     struct VFXSpawnStep
     {
         uint64 _firstParticleIndex{ 0 }; ///< 이 단계의 첫 입자 번호(난수 수열의 번호 — 만든 순서)

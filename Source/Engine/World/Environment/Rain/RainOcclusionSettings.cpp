@@ -19,6 +19,7 @@ namespace sw
 
     float4 RainOcclusionSettings::makeShaderParams() const
     {
-        return float4{ _depthBias / ( _heightAbove + _depthBelow ), _normalOffset, 1.0f / static_cast<float32>( MathUtil::max( _resolution, 1u ) ), 1.0f };
+        const float32 surfaceOn = _bCoverSurfaces != SW_FALSE ? 1.0f : 0.0f;
+        return float4{ _depthBias / ( _heightAbove + _depthBelow ), _normalOffset, 1.0f / static_cast<float32>( MathUtil::max( _resolution, 1u ) ), surfaceOn };
     }
 } // namespace sw

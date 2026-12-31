@@ -16,7 +16,6 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Math/MatrixMath.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -41,7 +40,6 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
-#include "Engine/Rendering/VFX/VFXComponent.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 #include "Engine/Rendering/VFX/VFXEffectPoolSubsystem.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
@@ -230,37 +228,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `VFX.ParticlesInBox` 입니다. 대상 효과의 CPU 입자 가운데 월드 상자 key("최소 x y z 최대 x y z") 안에 있는 수입니다. */
-            [[nodiscard]] static bool tryGetParticlesInBox( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const VFXComponent* pEffect = query.findTargetComponent<VFXComponent>( outValue );
-                if ( pEffect == nullptr )
-                    return false;
-                float32 arrBound[6]{};
-                if ( StringUtil::parseExactFloats( query._key, " ", arrBound, SW_COUNT_OF( arrBound ) ) == false )
-                {
-                    outValue.setText( "key must be 'minX minY minZ maxX maxY maxZ'" );
-                    return false;
-                }
-                uint32 count = 0;
-                for ( uint32 emitterIndex = 0; emitterIndex < pEffect->getEmitterCount(); ++emitterIndex )
-                {
-                    const float4x4                               world         = pEffect->getEmitterWorldMatrix( emitterIndex );
-                    const shared_ptr<const vector<GPUParticle>>& pListParticle = pEffect->getEmitterParticles( emitterIndex );
-                    if ( pListParticle == nullptr )
-                        continue;
-                    for ( const GPUParticle& particle : *pListParticle )
-                    {
-                        const float3 position = float3::transform( float3{ particle._positionSize._x, particle._positionSize._y, particle._positionSize._z }, world );
-                        const bool   bAbove   = position._x >= arrBound[0] && position._y >= arrBound[1] && position._z >= arrBound[2];
-                        const bool   bBelow   = position._x <= arrBound[3] && position._y <= arrBound[4] && position._z <= arrBound[5];
-                        count += bAbove && bBelow ? 1u : 0u;
-                    }
-                }
-                outValue.setNumber( count );
-                return true;
-            }
-
             /** @brief 감시 값 `Texture.StreamingQueueCount` 입니다. 위쪽 밉을 기다리거나 읽는 중이거나 업로드 중인 텍스처 요청 수(텍스처 로드 큐 — `TextureCache::captureStreamingQueue`)입니다. */
             [[nodiscard]] static bool tryGetTextureStreamingQueueCount( const GameObjectManager* pManager, float64& outValue )
             {
@@ -288,7 +255,7 @@ namespace sw
                 if ( pManager == nullptr )
                     return false;
                 vector<GPULight> listSegment;
-                pManager->collectSubsystemLights( SceneLightPhase::ShadowOccluders, listSegment );
+                pManager->collectSubsystemLights( listSegment );
                 outValue = static_cast<float64>( listSegment.size() );
                 return true;
             }
@@ -317,9 +284,6 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( vfxPoolPlayed, "VFX.PoolPlayed", "Times the pooled one-shot effect at path key played in this scene (cumulative)", &VisualWatchesInternal::tryGetPlayed, false,
                                true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( vfxPoolSize, "VFX.PoolSize", "Objects the pool of the one-shot effect at path key has made", &VisualWatchesInternal::tryGetPoolSize, false, true, Simulation );
-
-    SW_AUTOMATION_QUERY_WATCH( vfxParticlesInBox, "VFX.ParticlesInBox", "CPU particles of the target's effect inside the world box key 'minX minY minZ maxX maxY maxZ'",
-                               &VisualWatchesInternal::tryGetParticlesInBox, true, true, DrawnFrame );
 
     SW_AUTOMATION_WATCH( textureStreamingQueueCount, "Texture.StreamingQueueCount",
                          "Texture mip requests waiting, reading or uploading (the texture load queue, ordered by streaming priority then screen size; world.streamqueue lists them)",

@@ -7,7 +7,6 @@
 
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Rendering/VFX/VFXCPUSimulation.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -16,9 +15,7 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
 #include "Unit/Engine/Data/Serialization/Compose/ReflectedXMLAssetTestAccess.h"
-#include "Unit/Engine/Rendering/VFX/VFXCPUSimulationTestAccess.h"
 #include "Unit/Engine/Rendering/VFX/VFXTestCurve.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestVFXEffectDef )
 
@@ -26,14 +23,6 @@ using namespace sw;
 
 namespace
 {
-    /** @struct VFXEmitterDefTestAccess @brief `VFXEmitterDef` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct VFXEmitterDefTestAccess
-    {
-        static constexpr const utf8* kHasModuleRow = "hasModuleRow";
-
-        static bool hasModuleRow( string_view fieldName ) { return test::ReflectedMethod<bool( string_view )>::callStatic<VFXEmitterDef>( kHasModuleRow, fieldName ); }
-    };
-
     struct VFXEffectDefTestUtil
     {
         /** @brief 모든 필수 칸을 채운 빌보드 방출기입니다(수명 곡선은 1 에서 0 으로). 테스트는 여기서 한 칸씩 망가뜨립니다. */
@@ -161,83 +150,6 @@ SW_TEST_CASE( VFXEffectDefTest, UserParameterNamesAreChecked )
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( effect, "test" ) );
 }
 
-/** @brief [VFXEffectDefTest] 사용자 값은 낸 입자의 색 · 크기에 곱하고 시뮬레이션 상태는 건드리지 않는다 */
-SW_TEST_CASE( VFXEffectDefTest, UserValuesMultiplyTheOutput )
-{
-    shared_ptr<const VFXEmitterDef> pDef = make_shared<const VFXEmitterDef>( Util::makeEmitter() );
-    VFXCPUSimulation                simulation{ pDef, 7u, 1.0f };
-    VFXCPUSimulationTestAccess::step( simulation, 0.2f, nullptr );
-    SW_REQUIRE_TRUE( simulation.getAliveCount() > 0u );
-    vector<GPUParticle> listPlain;
-    simulation.writeParticles( listPlain );
-
-    VFXEmitterUserValues values{};
-    values._tint      = float4{ 0.5f, 0.25f, 2.0f, 1.0f };
-    values._sizeScale = 3.0f;
-    simulation.setUserValues( values );
-    vector<GPUParticle> listScaled;
-    simulation.writeParticles( listScaled );
-    SW_REQUIRE_EQUAL( static_cast<uint32>( listPlain.size() ), static_cast<uint32>( listScaled.size() ) );
-    SW_EXPECT_NEAR( listPlain[0]._positionSize._w * 3.0f, listScaled[0]._positionSize._w, 0.0001f );
-    SW_EXPECT_NEAR( listPlain[0]._positionSize._x, listScaled[0]._positionSize._x, 0.0f );
-    SW_EXPECT_NEAR( listPlain[0]._color._x * 0.5f, listScaled[0]._color._x, 0.0001f );
-    SW_EXPECT_NEAR( listPlain[0]._color._z * 2.0f, listScaled[0]._color._z, 0.0001f );
-}
-
-/** @brief [VFXEffectDefTest] 방출기의 모든 리플렉션 칸이 모듈 표에 줄을 가진다 — 칸을 더하고 대상을 선언하지 않는 길을 막는다 */
-SW_TEST_CASE( VFXEffectDefTest, EveryEmitterFieldDeclaresItsTargets )
-{
-    const PropertyListView listProperty = VFXEmitterDef::StaticType()->getProperties();
-    SW_REQUIRE_FALSE( listProperty.empty() );
-    for ( const PropertyInfo& property : listProperty )
-    {
-        SW_EXPECT_TRUE_MSG( VFXEmitterDefTestAccess::hasModuleRow( property._name.view() ), property._name.view() );
-    }
-    SW_EXPECT_FALSE( VFXEmitterDefTestAccess::hasModuleRow( "_notAField" ) );
-}
-
-/** @brief [VFXEffectDefTest] 대상 집합 — 모두 · 하나 · 교집합 · 빈 집합 */
-SW_TEST_CASE( VFXEffectDefTest, TargetSetOperations )
-{
-    const VFXSimulationTargetSet all = VFXSimulationTargetSet::makeAll();
-    SW_EXPECT_TRUE( all.has( ProcessorType::CPU ) );
-    SW_EXPECT_TRUE( all.has( ProcessorType::GPU ) );
-    SW_EXPECT_FALSE( all.isEmpty() );
-
-    const VFXSimulationTargetSet cpu = VFXSimulationTargetSet::makeOnly( ProcessorType::CPU );
-    const VFXSimulationTargetSet gpu = VFXSimulationTargetSet::makeOnly( ProcessorType::GPU );
-    SW_EXPECT_TRUE( cpu.has( ProcessorType::CPU ) );
-    SW_EXPECT_FALSE( cpu.has( ProcessorType::GPU ) );
-    SW_EXPECT_TRUE( all.intersect( gpu ).has( ProcessorType::GPU ) );
-    SW_EXPECT_FALSE( all.intersect( gpu ).has( ProcessorType::CPU ) );
-    SW_EXPECT_TRUE( cpu.intersect( gpu ).isEmpty() );
-    SW_EXPECT_TRUE( VFXSimulationTargetSet{}.isEmpty() );
-}
-
-/** @brief [VFXEffectDefTest] 충돌의 방법이 대상을 정한다. 꺼져 있으면 방법과 상관없이 둘 다다 */
-SW_TEST_CASE( VFXEffectDefTest, CollisionMethodChoosesTheTarget )
-{
-    VFXCollisionDef collision;
-    collision._mode   = VFXCollisionMode::None;
-    collision._method = VFXCollisionMethod::SceneDepth;
-    SW_EXPECT_TRUE( collision.getSupportedTargets().has( ProcessorType::CPU ) );
-    SW_EXPECT_TRUE( collision.getSupportedTargets().has( ProcessorType::GPU ) );
-
-    collision._mode   = VFXCollisionMode::Bounce;
-    collision._method = VFXCollisionMethod::PhysicsRaycast;
-    SW_EXPECT_TRUE( collision.getSupportedTargets().has( ProcessorType::CPU ) );
-    SW_EXPECT_FALSE( collision.getSupportedTargets().has( ProcessorType::GPU ) );
-
-    collision._mode   = VFXCollisionMode::Kill;
-    collision._method = VFXCollisionMethod::SceneDepth;
-    SW_EXPECT_FALSE( collision.getSupportedTargets().has( ProcessorType::CPU ) );
-    SW_EXPECT_TRUE( collision.getSupportedTargets().has( ProcessorType::GPU ) );
-
-    collision._method = VFXCollisionMethod::RainOcclusion;
-    SW_EXPECT_FALSE( collision.getSupportedTargets().has( ProcessorType::CPU ) );
-    SW_EXPECT_TRUE( collision.getSupportedTargets().has( ProcessorType::GPU ) );
-}
-
 /** @brief [VFXEffectDefTest] 비 가림 맵 방법은 없애기만 받는다 — 맵은 덮였는지만 알고 튈 면을 모른다 */
 SW_TEST_CASE( VFXEffectDefTest, RainOcclusionNeedsKill )
 {
@@ -250,34 +162,16 @@ SW_TEST_CASE( VFXEffectDefTest, RainOcclusionNeedsKill )
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( emitter, "test" ) );
 }
 
-/** @brief [VFXEffectDefTest] 방출기의 대상은 모듈의 교집합이고, 빠진 대상의 까닭은 그 모듈 칸 이름이다 */
-SW_TEST_CASE( VFXEffectDefTest, EmitterTargetsAreTheIntersection )
+/** @brief [VFXEffectDefTest] 충돌의 기본 방법은 화면 깊이다 — 방법을 적지 않고 모드만 켜면 두께가 없어 로드를 멈추고, 두께를 주면 받는다 */
+SW_TEST_CASE( VFXEffectDefTest, DefaultCollisionMethodIsSceneDepth )
 {
-    VFXEmitterDef emitter = Util::makeEmitter();
-    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorType::CPU ) );
-    SW_EXPECT_TRUE( emitter.computeSupportedTargets().has( ProcessorType::GPU ) );
-    SW_EXPECT_NULL( emitter.findModuleExcluding( ProcessorType::CPU ) );
-    SW_EXPECT_NULL( emitter.findModuleExcluding( ProcessorType::GPU ) );
-    SW_EXPECT_TRUE( emitter.isLifetimeBoundedByMax() );
-
-    emitter._collision._mode   = VFXCollisionMode::Bounce;
-    emitter._collision._method = VFXCollisionMethod::PhysicsRaycast;
-    SW_EXPECT_FALSE( emitter.computeSupportedTargets().has( ProcessorType::GPU ) );
-    const utf8* pModule = emitter.findModuleExcluding( ProcessorType::GPU );
-    SW_REQUIRE_NOT_NULL( pModule );
-    SW_EXPECT_TRUE( string_view( pModule ) == "_collision" );
-    SW_EXPECT_NULL( emitter.findModuleExcluding( ProcessorType::CPU ) );
-}
-
-/** @brief [VFXEffectDefTest] 어느 곳에서도 돌 수 없는 방출기는 로드를 멈춘다(읽기가 거절하는 값이 코드로 들어온 경우 — 빈 집합이 그 안전망이다) */
-SW_TEST_CASE( VFXEffectDefTest, NoSimulationTargetFailsValidation )
-{
-    SW_EXPECT_LOG( "VFX.NoSimulationTargetForEmitter" );
-    VFXEmitterDef emitter      = Util::makeEmitter();
-    emitter._collision._mode   = VFXCollisionMode::Bounce;
-    emitter._collision._method = static_cast<VFXCollisionMethod>( 200 );
-    SW_EXPECT_TRUE( emitter.computeSupportedTargets().isEmpty() );
+    SW_EXPECT_LOG( "VFXEffectDef.VFXEmitter" );
+    VFXEmitterDef emitter    = Util::makeEmitter();
+    emitter._collision._mode = VFXCollisionMode::Bounce;
+    SW_EXPECT_EQUAL( VFXCollisionMethod::SceneDepth, emitter._collision._method );
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( emitter, "test" ) );
+    emitter._collision._depthThickness = 0.3f;
+    SW_EXPECT_TRUE( ValidationContext::validateAndReport( emitter, "test" ) );
 }
 
 /** @brief [VFXEffectDefTest] 필수 칸이 빠지거나 값이 틀린 칸은 각각 혼자서 검증을 지게 한다 */
@@ -400,8 +294,8 @@ SW_TEST_CASE( VFXEffectDefTest, BoundaryValuesAreAccepted )
     { emitter._light._maxLights = 0; } );
     Util::expectAccepted( "thickness is only for scene depth", []( VFXEmitterDef& emitter )
     {
-        emitter._collision._mode   = VFXCollisionMode::Bounce;
-        emitter._collision._method = VFXCollisionMethod::PhysicsRaycast;
+        emitter._collision._mode   = VFXCollisionMode::Kill;
+        emitter._collision._method = VFXCollisionMethod::RainOcclusion;
     } );
     SW_EXPECT_TRUE( ValidationContext::validateAndReport( Util::makeMeshEmitter(), "test" ) );
 }
@@ -458,7 +352,6 @@ SW_TEST_CASE( VFXEffectDefTest, SpriteRules )
     billboard._sprite._bSubImageBlend   = true;
     billboard._sprite._softFadeDistance = 0.5f;
     SW_EXPECT_TRUE( ValidationContext::validateAndReport( billboard, "test" ) );
-    SW_EXPECT_TRUE( billboard.computeSupportedTargets().has( ProcessorType::GPU ) );
 
     VFXEmitterDef ribbon            = Util::makeEmitter();
     ribbon._renderMode              = VFXRenderMode::Ribbon;
@@ -476,14 +369,13 @@ SW_TEST_CASE( VFXEffectDefTest, SpriteRules )
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( blendOneFrame, "test" ) );
 }
 
-/** @brief [VFXEffectDefTest] GPU 로 도는 방출기의 정렬(뷰 깊이 · 나이 순서 모두)은 워크그룹 하나(512)까지다 — 넘으면 정렬을 건너뛰지 않고 로드 오류다. CPU 전용 방출기는 한도가 없다 */
+/** @brief [VFXEffectDefTest] 방출기의 정렬(뷰 깊이 · 나이 순서 모두)은 워크그룹 하나(512)까지다 — 넘으면 정렬을 건너뛰지 않고 로드 오류다 */
 SW_TEST_CASE( VFXEffectDefTest, GPUViewDepthOverSortLimitIsLoadError )
 {
     SW_EXPECT_LOG( "VFXEffectDef.VFXEmitter" );
     VFXEmitterDef gpu = Util::makeEmitter();
     gpu._sortMode     = VFXSortMode::ViewDepth;
     gpu._maxParticles = VFXEmitterDef::kMaxGPUSortedParticles;
-    SW_EXPECT_TRUE( gpu.computeSupportedTargets().has( ProcessorType::GPU ) );
     SW_EXPECT_TRUE( ValidationContext::validateAndReport( gpu, "test" ) );
     gpu._maxParticles = VFXEmitterDef::kMaxGPUSortedParticles + 1u;
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( gpu, "test" ) );
@@ -493,14 +385,6 @@ SW_TEST_CASE( VFXEffectDefTest, GPUViewDepthOverSortLimitIsLoadError )
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( gpu, "test" ) );
     gpu._maxParticles = VFXEmitterDef::kMaxGPUSortedParticles;
     SW_EXPECT_TRUE( ValidationContext::validateAndReport( gpu, "test" ) );
-
-    VFXEmitterDef cpuOnly      = Util::makeEmitter();
-    cpuOnly._sortMode          = VFXSortMode::ViewDepth;
-    cpuOnly._maxParticles      = 4096;
-    cpuOnly._collision._mode   = VFXCollisionMode::Bounce;
-    cpuOnly._collision._method = VFXCollisionMethod::PhysicsRaycast; // CPU 전용 모듈
-    SW_EXPECT_FALSE( cpuOnly.computeSupportedTargets().has( ProcessorType::GPU ) );
-    SW_EXPECT_TRUE( ValidationContext::validateAndReport( cpuOnly, "test" ) );
 }
 
 /** @brief [VFXEffectDefTest] 효과는 방출기가 하나 이상이고 이름이 겹치지 않으며, 방출기 하나의 오류도 효과를 지게 한다 */

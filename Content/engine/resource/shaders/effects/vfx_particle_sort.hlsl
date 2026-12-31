@@ -7,8 +7,8 @@
  *
  * 워크그룹 하나 = 정렬 일 하나(ViewDepth 는 방출기 × 뷰, 나이 순서는 방출기). 살아 있는 입자(렌더 입력의 앞 alive 칸)마다 키를 만들어 그룹공유 바이토닉 정렬로
  * 오름차순 정렬하고, 입자 번호를 순서 버퍼의 그 일 구간에 쓴다. 입자 그리기(particle.hlsl)가 그 구간으로 입자를 고른다 — 입자 데이터는 옮기지 않는다.
- * 키 = (정렬 값을 순서 보존 uint 로 바꾼 위 23 비트 << 9) | 입자 번호(9 비트) — 같은 값은 번호 순이다(CPU VFXParticleOrder 의 안정 정렬과 같은 규칙, 값은 23 비트로 양자화).
- * 깊이 규칙은 CPU 와 같다(GPUTransparentSorter::makeTransparentSortKey — 축이 있으면 축 위 거리, 없으면 눈까지의 거리 제곱).
+ * 키 = (정렬 값을 순서 보존 uint 로 바꾼 위 23 비트 << 9) | 입자 번호(9 비트) — 같은 값은 번호 순이다(값은 23 비트로 양자화).
+ * 깊이 규칙은 반투명 물체 정렬과 같다(GPUTransparentSorter::makeTransparentSortKey — 축이 있으면 축 위 거리, 없으면 눈까지의 거리 제곱).
  * 한도는 워크그룹 하나에 담기는 SW_SORT_MAX_ELEMENTS(512)다 — 넘는 풀은 로드 검사가 막는다(C++ VFXEmitterDef::kMaxGPUSortedParticles 와 계약 검사로 묶었다).
  *
  * 바인딩 계약: 읽기 t0 매개변수(g_VFXParams), t1 렌더 입력(g_VFXParticles), t2 간접 인자(살아 있는 수, 원시 버퍼), 쓰기 u0 순서(g_VFXOrderRW).

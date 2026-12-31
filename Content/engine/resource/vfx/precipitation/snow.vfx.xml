@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 눈 — 작은 원이 천천히 흩날리며 떨어진다(1.2 ~ 1.8 m/s, 시점 위 10 m 에서 8 초).
-     시점 위를 따라다니는 상자에서 태어나 월드에 남고(_space World), 물리 바디에 닿으면 사라지고(_collision Kill — 지붕 아래에는 들지 않는다) 위 60 m 안에 지붕이 있으면 태어나지 않는다(_openSkyDistance — 높은 실내). 세기는 Intensity 의 알파다
+     시점 위를 따라다니는 상자에서 태어나 월드에 남고(_space World), 비 가림 맵(_collision RainOcclusion — 위에서 내려다본 깊이라 화면 밖도 안다)이 가린 자리에서 사라진다(지붕 아래 · 높은 실내에는 들지 않는다). 세기는 Intensity 의 알파다
      (PrecipitationComponent). 텍스처는 Kenney 파티클 팩(CC0). -->
 <VFXEffectDef>
 	<_listUserParameter>
@@ -11,7 +11,7 @@
 		               _maxParticles="1000" _duration="1" _spawnRate="110" _lifetimeMin="8" _lifetimeMax="8"
 		               _space="World" _velocityMin="-0.5, -1.8, -0.5" _velocityMax="0.5, -1.2, 0.5" _gravity="0, 0, 0" _tintParameter="Intensity">
 			<_shape _halfExtents="10, 1, 10"/>
-			<_collision _mode="Kill" _method="PhysicsRaycast" _openSkyDistance="60"/>
+			<_collision _mode="Kill" _method="RainOcclusion"/>
 			<_sizeOverLife><_listKey><FloatCurveKey _time="0" _value="0.07" _interpolation="Linear"/></_listKey></_sizeOverLife>
 			<_colorOverLife>
 				<_red><_listKey><FloatCurveKey _time="0" _value="0.95" _interpolation="Linear"/></_listKey></_red>

@@ -44,6 +44,7 @@
 #include "Engine/Rendering/Renderer/Lighting/ShadowCache.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 #include "Engine/Rendering/Renderer/VFX/VFXGPUMeshReadback.h"
+#include "Engine/Rendering/Renderer/VFX/VFXParticleReadback.h"
 #include "Engine/Rendering/Renderer/VFX/VFXParticleRenderer.h"
 #include "Engine/Rendering/Renderer/Water/WaterRippleRenderer.h"
 #include "Engine/System/Config/OcclusionCullingSettings.h"
@@ -191,7 +192,7 @@ namespace sw
         vector<float4x4>      _listShadowTileView{};            ///< 이번 프레임 그림자 타일 표의 원소(`FrameShadowData::collectLocalTileViews`). 비었으면 표를 못 올렸고 그림자 패스는 타일마다 따로 그린다
         RHIStructuredBuffer   _shadowTileViewBuffer{};          ///< 그림자 패스가 타일을 한 묶음으로 그릴 때 정점 셰이더가 읽는 표(binding.hlsli g_SwShadowTiles, `FrameGraphExecutor::drawShadowTiles`)
         SurfaceDeformBinding  _surfaceDeform{};                 ///< 이번 프레임의 표면 변형 층(패킷에서 — 참조를 쥔다). 푼 텍스처는 모든 패스가 건다(`FrameGraphExecutor::registerSurfaceDeformLayer`), 창은 프레임 시드(`FrameRenderer::updateEngineConstants`)
-        FrameRainOcclusion    _rainOcclusion{};                 ///< 비 가림 맵(깊이 · 컬링 입력 · 강수 사본) — 씬이 켜지 않으면 비어 있다
+        FrameRainOcclusion    _rainOcclusion{};                 ///< 비 가림 맵(깊이 · 컬링 입력 · 강수 사본) — 씬이 켜지 않고 읽는 강수도 없으면 비어 있다
         FrameVirtualShadow    _virtualShadow{};                 ///< 방향광의 가상 그림자 페이지(풀 · 컬링 입력) — `gv_virtualShadowMap` 이 꺼지면 비어 있다
         MaterialGlobals       _materialGlobals{};               ///< 이번 프레임의 전역 머티리얼 값(패킷에서) — 프레임 시드가 PassCB `g_MaterialGlobal*` 에 쓴다(`FrameRenderer::updateEngineConstants`)
         float32               _previousEnvironmentTime{ 0.0f }; ///< 지난번 그린 프레임의 환경 시간(`MaterialGlobals::selectPreviousEnvironmentTime`) — PassCB `g_PreviousEnvironmentTime`
@@ -232,6 +233,8 @@ namespace sw
         GPUMessageChannel _gpuMessages{};
         /** @brief GPU 메시 입자의 살아 있는 수 · 주 시점이 그린 수의 되읽기입니다(자동화 감시 값 `VFX.GPUMesh*`). 프레임 끝에 요청하고 프레임 앞에서 도착한 사본을 낸다. */
         VFXGPUMeshReadback _vfxMeshReadback{};
+        /** @brief 감시 값 `VFX.ParticlesInBox` 가 물은 재생의 입자 되읽기입니다. 물은 적이 없으면 비어 있다. */
+        VFXParticleReadback _vfxParticleReadback{};
         /// @brief 주 시점 컬링 결과의 되읽기 — 굴절 · 왜곡 배치가 보였는지(뷰 패스 고르기가 숨은 종류의 패스를 뺀다)와 컬링 통계(렌더 디버거)입니다.
         PassVisibilityReadback _passVisibility{};
         /// @brief 병렬 기록(`RenderGraph::executeParallel`)이 쓰는 태스크 매니저입니다. 없으면 직렬로 기록합니다.

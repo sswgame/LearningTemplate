@@ -22,7 +22,7 @@
             { "_section": "objects", "_label": "components", "_maxValue": 200000 },
             { "_section": "characters", "_label": "skeletal meshes", "_maxValue": 200 },
             { "_section": "world", "_label": "lights", "_maxValue": 256 },
-            { "_section": "world", "_label": "CPU particles", "_maxValue": 100000 },
+            { "_section": "world", "_label": "spawned particles", "_maxValue": 100000 },
             { "_section": "world", "_label": "nav agents", "_maxValue": 500 }
         ]
     },

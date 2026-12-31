@@ -317,7 +317,6 @@ namespace sw::editor
         if ( pSubject == nullptr )
             return false;
         outStats._spawnedCount        = pSubject->getSpawnedParticleCount();
-        outStats._cpuAliveCount       = pSubject->getCPUAliveParticleCount();
         outStats._enabledEmitterCount = 0;
         for ( uint32 emitterIndex = 0; emitterIndex < pSubject->getEmitterCount(); ++emitterIndex )
         {

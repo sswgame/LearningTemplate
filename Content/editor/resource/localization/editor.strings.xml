@@ -2697,7 +2697,7 @@
 				<item>Source/Editor/Panels/Config/InputMap/InputMapPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdFormat.SpawnedCPUAlive" source="Spawned: {spawnedCount}  CPU alive: {subject}">
+		<entry key="EdFormat.SpawnedParticles" source="Spawned: {spawnedCount}">
 			<origins>
 				<item>Source/Editor/Panels/Asset/VFX/VFXPreviewPanel.cpp</item>
 			</origins>

@@ -68,8 +68,7 @@ namespace sw::editor
         /** @brief 미리보기 효과의 재생 수(View 가 그리는 값 — View 는 `VFXComponent` 를 보지 않는다)입니다. */
         struct SubjectStats
         {
-            uint64 _spawnedCount{ 0 };        ///< 이번 재생에서 만든 입자 수(GPU 방출기 포함)
-            uint32 _cpuAliveCount{ 0 };       ///< CPU 방출기의 살아 있는 입자 수
+            uint64 _spawnedCount{ 0 };        ///< 이번 재생에서 만든 입자 수(살아 있는 수는 GPU 버퍼에만 있다)
             uint32 _enabledEmitterCount{ 0 }; ///< 켜진 방출기 수(격리 반영)
         };
 

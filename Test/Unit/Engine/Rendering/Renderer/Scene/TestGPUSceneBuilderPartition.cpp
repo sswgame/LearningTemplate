@@ -370,52 +370,50 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, StaticShadowGenerationFollowsStaticS
 
 /**
  * @brief [GPUSceneBuilderPartitionTest] 추가 뷰의 입자 순서는 주 구간 뒤를 다시 쓰고, 비운 뒤에는 주 구간이 되살아나지 않는다
- * @details 변이: `truncateToMain` 을 빼면 둘째 바퀴에 순서가 쌓이고, `clear` 가 주 구간 길이를 남기면 마지막 자르기가 0 으로 채운 순서와 빈 정렬 일을 되살린다(씬이 사라진 프레임의 추가 뷰).
+ * @details 변이: `truncateToMain` 을 빼면 둘째 바퀴에 순서가 쌓이고, `clear` 가 주 구간 길이를 남기면 마지막 자르기가 빈 정렬 일을 되살린다(씬이 사라진 프레임의 추가 뷰).
  */
 SW_TEST_CASE( GPUSceneBuilderPartitionTest, ParticleViewOrdersRewriteTheTailAfterMain )
 {
-    constexpr uint32                kParticleCount = 3;
-    constexpr uint32                kPoolSize      = 8;
+    constexpr uint32                kNearPoolSize = 3;
+    constexpr uint32                kFarPoolSize  = 8;
+    constexpr uint32                kOrderCount   = kNearPoolSize + kFarPoolSize;
     const float3                    eye{ 0.0f, 0.0f, -10.0f };
     GPUSceneBuilder::ParticleSorter sorter;
     GPUSceneSnapshot::Particles     particles;
     sorter.clear( particles );
 
-    // CPU 방출기 하나와 GPU 방출기 하나, 둘 다 뷰마다 순서를 만든다. 먼 쪽(GPU)이 앞에 선다.
-    GPUParticleBatch& cpuBatch     = particles._listBatch.emplace_back();
-    cpuBatch._source               = shared_ptr<const vector<GPUParticle>>( make_shared<vector<GPUParticle>>( kParticleCount ) );
-    cpuBatch._sortMode             = VFXSortMode::ViewDepth;
-    shared_ptr<VFXEmitterDef> pDef = make_shared<VFXEmitterDef>();
-    pDef->_maxParticles            = kPoolSize;
-    VFXGPUEmitterRequest request;
-    request._pDef              = pDef;
-    GPUParticleBatch& gpuBatch = particles._listBatch.emplace_back();
-    gpuBatch._source           = request;
-    gpuBatch._sortMode         = VFXSortMode::ViewDepth;
-    gpuBatch._sortPosition     = float3{ 0.0f, 0.0f, 5.0f };
+    // 방출기 둘 다 뷰마다 순서를 만든다. 나중에 넣은 먼 쪽이 앞에 선다.
+    const auto addBatch = [&particles]( uint32 poolSize, float32 depth )
+    {
+        shared_ptr<VFXEmitterDef> pDef = make_shared<VFXEmitterDef>();
+        pDef->_maxParticles            = poolSize;
+        GPUParticleBatch& batch        = particles._listBatch.emplace_back();
+        batch._request._pDef           = pDef;
+        batch._sortMode                = VFXSortMode::ViewDepth;
+        batch._sortPosition            = float3{ 0.0f, 0.0f, depth };
+    };
+    addBatch( kNearPoolSize, 0.0f );
+    addBatch( kFarPoolSize, 5.0f );
 
     sorter.sortMain( particles, vector_reference<const GPUTransparentSortKey>{}, eye, float3{}, 0u );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), particles._listBatch.size() );
-    SW_EXPECT_NOT_NULL( particles._listBatch[0].findGPURequest() );
-    SW_EXPECT_EQUAL( static_cast<size_t>( kParticleCount ), particles._listOrder.size() );
-    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), particles._listGPUSort.size() );
-    SW_EXPECT_EQUAL( kPoolSize, particles._gpuOrderCount );
+    SW_EXPECT_EQUAL( kFarPoolSize, particles._listBatch[0]._request._pDef->_maxParticles );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), particles._listGPUSort.size() );
+    SW_EXPECT_EQUAL( kOrderCount, particles._gpuOrderCount );
 
     for ( uint32 pass = 0; pass < 2; ++pass )
     {
         sorter.truncateToMain( particles );
         vector<GPUTransparentParticleSlot> listViewSlot = particles._listSlot;
         sorter.assignOrders( particles, listViewSlot, float3{ 0.0f, 0.0f, 10.0f }, float3{} );
-        SW_EXPECT_EQUAL( static_cast<size_t>( kParticleCount * 2 ), particles._listOrder.size() );
-        SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), particles._listGPUSort.size() );
-        SW_EXPECT_EQUAL( kPoolSize * 2, particles._gpuOrderCount );
-        SW_EXPECT_EQUAL( kPoolSize, listViewSlot[0]._order._first );
-        SW_EXPECT_EQUAL( kParticleCount, listViewSlot[1]._order._first );
+        SW_EXPECT_EQUAL( static_cast<size_t>( 4 ), particles._listGPUSort.size() );
+        SW_EXPECT_EQUAL( kOrderCount * 2, particles._gpuOrderCount );
+        SW_EXPECT_EQUAL( kOrderCount, listViewSlot[0]._order._first );
+        SW_EXPECT_EQUAL( kOrderCount + kFarPoolSize, listViewSlot[1]._order._first );
     }
 
     sorter.clear( particles );
     sorter.truncateToMain( particles );
-    SW_EXPECT_TRUE( particles._listOrder.empty() );
     SW_EXPECT_TRUE( particles._listGPUSort.empty() );
     SW_EXPECT_EQUAL( 0u, particles._gpuOrderCount );
 }

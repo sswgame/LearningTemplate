@@ -14,8 +14,6 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 
-#include "shared/effects/vfx_module_math.hlsli"
-
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw
@@ -50,62 +48,6 @@ namespace sw
                 if ( bCondition == false )
                     context.addError( "VFXEffectDef.VFXEmitter", "emitter '%#' %#", emitterName, pMessage );
             }
-
-            /**
-             * @brief 모듈 표의 한 줄 — 방출기 칸 하나가 돌 수 있는 곳과 수명에 하는 일입니다.
-             * @details 칸마다 한 줄이다(이름은 리플렉션 칸 이름). 값으로 대상이 달라지는 모듈(충돌 · 라이트 · 메시)은 모듈 구조체가 스스로 답한다
-             *          (`getSupportedTargets`). 표에 없는 칸은 테스트가 막는다 — 새 모듈이 대상을 선언하지 않고 GPU 로 가는 길이 없다.
-             */
-            struct ModuleRow
-            {
-                const utf8* _pFieldName;
-                VFXSimulationTargetSet ( *_pComputeTargets )( const VFXEmitterDef& def );
-                bool _bMayExtendLifetime; ///< 입자 수명을 `_lifetimeMax` 보다 늘릴 수 있다(지금은 없다 — 생기면 GPU 방출기의 "끝났다" 를 다시 정해야 한다)
-            };
-
-            static VFXSimulationTargetSet everyTarget( const VFXEmitterDef& /*def*/ ) { return VFXSimulationTargetSet::makeAll(); }
-            static VFXSimulationTargetSet meshTargets( const VFXEmitterDef& def )
-            {
-                return def._renderMode == VFXRenderMode::Mesh ? def._mesh.getSupportedTargets() : VFXSimulationTargetSet::makeAll();
-            }
-            static VFXSimulationTargetSet collisionTargets( const VFXEmitterDef& def ) { return def._collision.getSupportedTargets(); }
-            static VFXSimulationTargetSet lightTargets( const VFXEmitterDef& def ) { return def._light.getSupportedTargets(); }
-            static VFXSimulationTargetSet shapeTargets( const VFXEmitterDef& def ) { return def._shape.getSupportedTargets(); }
-            static VFXSimulationTargetSet forceTargets( const VFXEmitterDef& def ) { return def._force.getSupportedTargets(); }
-            static VFXSimulationTargetSet rotationTargets( const VFXEmitterDef& def ) { return def._rotation.getSupportedTargets(); }
-            static VFXSimulationTargetSet boidsTargets( const VFXEmitterDef& def ) { return def._boids.getSupportedTargets(); }
-
-            /** @brief 방출기의 모든 칸입니다. 칸을 더하면 여기에 줄을 더한다(`VFXEffectDefTest.EveryEmitterFieldDeclaresItsTargets`). */
-            static constexpr ModuleRow kArrModuleRow[] = {
-                {         "_name",      &everyTarget, false},
-                {   "_renderMode",      &everyTarget, false},
-                {  "_texturePath",      &everyTarget, false},
-                {    "_blendMode",      &everyTarget, false},
-                {     "_sortMode",      &everyTarget, false},
-                {       "_sprite",      &everyTarget, false},
-                {         "_mesh",      &meshTargets, false},
-                {     "_loopMode",      &everyTarget, false},
-                { "_maxParticles",      &everyTarget, false},
-                {     "_duration",      &everyTarget, false},
-                {    "_spawnRate",      &everyTarget, false},
-                {    "_listBurst",      &everyTarget, false},
-                {  "_lifetimeMin",      &everyTarget, false},
-                {  "_lifetimeMax",      &everyTarget, false},
-                {        "_shape",     &shapeTargets, false},
-                {        "_space",      &everyTarget, false},
-                {  "_velocityMin",      &everyTarget, false},
-                {  "_velocityMax",      &everyTarget, false},
-                {      "_gravity",      &everyTarget, false},
-                {        "_force",     &forceTargets, false},
-                {     "_rotation",  &rotationTargets, false},
-                {        "_boids",     &boidsTargets, false},
-                { "_sizeOverLife",      &everyTarget, false},
-                {"_colorOverLife",      &everyTarget, false},
-                {    "_collision", &collisionTargets, false},
-                {        "_light",     &lightTargets, false},
-                {"_tintParameter",      &everyTarget, false},
-                {"_sizeParameter",      &everyTarget, false},
-            };
         };
     } // namespace
 
@@ -134,77 +76,6 @@ namespace sw
         _colorOverLife._alpha.sortAndComputeAutoTangents();
     }
 
-    VFXSimulationTargetSet VFXCollisionDef::getSupportedTargets() const
-    {
-        if ( _mode == VFXCollisionMode::None )
-            return VFXSimulationTargetSet::makeAll();
-        switch ( _method )
-        {
-            case VFXCollisionMethod::PhysicsRaycast:
-                return VFXSimulationTargetSet::makeOnly( ProcessorType::CPU );
-            case VFXCollisionMethod::SceneDepth:
-            case VFXCollisionMethod::RainOcclusion:
-                return VFXSimulationTargetSet::makeOnly( ProcessorType::GPU );
-        }
-        return VFXSimulationTargetSet{}; // 읽기가 모르는 값을 거절한다 — 여기 오면 빈 집합이라 검증이 막는다
-    }
-
-    float3 VFXSpawnShapeDef::computeOffset( float32 u0, float32 u1, float32 u2, float3& outDirection ) const
-    {
-        const shadermath::VFXSpawnSample sample =
-            shadermath::VFXModuleMath::computeSpawnOffset( static_cast<uint32>( _type ), _halfExtents, _radius, _radiusThickness, _coneAngle, u0, u1, u2 );
-        outDirection = sample._direction;
-        return sample._offset;
-    }
-
-    float3 VFXForceDef::computeTurbulence( const float3& position ) const
-    {
-        if ( _turbulenceStrength <= 0.0f )
-            return float3::Zero;
-        return shadermath::VFXModuleMath::computeTurbulence( position, _turbulenceStrength, _turbulenceFrequency );
-    }
-
-    float32 VFXForceDef::computeDragFactor( float32 stepSeconds ) const
-    {
-        return shadermath::VFXModuleMath::computeDragFactor( _drag, stepSeconds );
-    }
-
-    VFXSimulationTargetSet VFXEmitterDef::computeSupportedTargets() const
-    {
-        VFXSimulationTargetSet supported = VFXSimulationTargetSet::makeAll();
-        for ( const VFXEffectDefInternal::ModuleRow& row : VFXEffectDefInternal::kArrModuleRow )
-        {
-            supported = supported.intersect( row._pComputeTargets( *this ) );
-        }
-        return supported;
-    }
-
-    const utf8* VFXEmitterDef::findModuleExcluding( ProcessorType target ) const
-    {
-        for ( const VFXEffectDefInternal::ModuleRow& row : VFXEffectDefInternal::kArrModuleRow )
-        {
-            if ( row._pComputeTargets( *this ).has( target ) == false )
-                return row._pFieldName;
-        }
-        return nullptr;
-    }
-
-    bool VFXEmitterDef::isLifetimeBoundedByMax() const
-    {
-        for ( const VFXEffectDefInternal::ModuleRow& row : VFXEffectDefInternal::kArrModuleRow )
-        {
-            if ( row._bMayExtendLifetime )
-                return false;
-        }
-        return true;
-    }
-
-    bool VFXEmitterDef::hasModuleRow( string_view fieldName )
-    {
-        return ContainerUtil::containsIf( VFXEffectDefInternal::kArrModuleRow, [fieldName]( const VFXEffectDefInternal::ModuleRow& row )
-        { return fieldName == row._pFieldName; } );
-    }
-
     void VFXEmitterDef::validate( ValidationContext& context ) const
     {
         using Check = VFXEffectDefInternal;
@@ -227,11 +98,9 @@ namespace sw
         {
             Check::expect( _blendMode == VFXBlendMode::Alpha, context, _name, "_sortMode needs the Alpha blend mode (Additive does not depend on draw order)" );
             Check::expect( _renderMode == VFXRenderMode::Billboard, context, _name, "_sortMode is only for the Billboard render mode (a ribbon's shape is its birth order)" );
-            // GPU 정렬은 정렬 모드와 상관없이 워크그룹 하나의 바이토닉 정렬(vfx_particle_sort.hlsl)이다 — 나이 순서도 같은 한도가 걸린다(정렬 한도 결정을 나이 순서까지 넓혔다).
-            // 넘으면 정렬을 건너뛰지 않고 로드를 멈춘다(CPU 정렬은 한도가 없다).
-            const bool bGPUSorted = computeSupportedTargets().has( ProcessorType::GPU );
-            if ( bGPUSorted && _maxParticles > kMaxGPUSortedParticles )
-                context.addError( "VFXEffectDef.VFXEmitter", "emitter '%#' _sortMode on a GPU emitter sorts at most %# particles - lower _maxParticles or use a CPU-only module", _name, kMaxGPUSortedParticles );
+            // 정렬은 모드와 상관없이 워크그룹 하나의 바이토닉 정렬(vfx_particle_sort.hlsl)이다 — 나이 순서도 같은 한도가 걸린다. 넘으면 정렬을 건너뛰지 않고 로드를 멈춘다.
+            if ( _maxParticles > kMaxGPUSortedParticles )
+                context.addError( "VFXEffectDef.VFXEmitter", "emitter '%#' _sortMode sorts at most %# particles - lower _maxParticles", _name, kMaxGPUSortedParticles );
         }
         // 빌보드 그리기 값은 빌보드만 읽는다. 띠 · 메시에 적힌 값은 그려지지 않으므로 로드를 멈춘다(정렬 칸과 같은 규칙).
         Check::expect( _renderMode == VFXRenderMode::Billboard || _sprite.isDefault(), context, _name, "_sprite is only for the Billboard render mode" );
@@ -294,14 +163,6 @@ namespace sw
         const bool bRainOcclusion = _collision._mode != VFXCollisionMode::None && _collision._method == VFXCollisionMethod::RainOcclusion;
         if ( bRainOcclusion )
             Check::expect( _collision._mode == VFXCollisionMode::Kill, context, _name, "the RainOcclusion method needs _collision._mode Kill (the map knows only that a point is covered)" );
-        if ( _collision._openSkyDistance > 0.0f )
-        {
-            const bool bRaycast = _collision._mode != VFXCollisionMode::None && _collision._method == VFXCollisionMethod::PhysicsRaycast;
-            Check::expect( bRaycast, context, _name, "_collision._openSkyDistance needs the PhysicsRaycast collision method" );
-        }
-        // 시뮬레이션 대상은 모듈 대상의 교집합이다. 비면 어느 곳에서도 돌 수 없다 — 한쪽 모듈을 조용히 끄지 않고 로드를 멈춘다.
-        if ( computeSupportedTargets().isEmpty() )
-            context.addError( "VFX.NoSimulationTargetForEmitter", "emitter '%#' uses %# (no CPU simulation) and %# (no GPU simulation) - no simulation target runs both", _name, findModuleExcluding( ProcessorType::CPU ), findModuleExcluding( ProcessorType::GPU ) );
     }
 
     bool VFXEffectDef::postLoad( string_view sourceLabel )
@@ -313,14 +174,8 @@ namespace sw
         }
         for ( const VFXEmitterDef& emitter : _listEmitter )
         {
-            // 시뮬레이션 대상은 데이터가 정한다 — 한 곳에서만 도는 방출기는 그 까닭(모듈 칸)을 남긴다(둘 다 되면 `VFXComponent` 가 고른다).
-            const VFXSimulationTargetSet supported = emitter.computeSupportedTargets();
-            if ( supported.has( ProcessorType::GPU ) == false )
-                SW_LOG_INFO_ID( "VFXEffectDef.VFXEmitterUsesSimulates", "VFX '%#': emitter '%#' uses %# - it simulates on the CPU in every build", sourceLabel, emitter._name, emitter.findModuleExcluding( ProcessorType::GPU ) );
-            if ( supported.has( ProcessorType::CPU ) == false )
-                SW_LOG_INFO_ID( "VFXEffectDef.VFXEmitterUsesSimulates2", "VFX '%#': emitter '%#' uses %# - it simulates on the GPU in every build", sourceLabel, emitter._name, emitter.findModuleExcluding( ProcessorType::CPU ) );
-            // 풀이 찰 수 있는 데이터는 읽을 때 알린다 — 일정만으로 정해지는 상한(생성률 × 가장 긴 수명 + 버스트 전부)이다. CPU 는 차는 순간에도 경고하고,
-            // GPU 는 버린 수를 간접 인자 버퍼에 센다(SW_VFX_ARGS_WORD_DROPPED — 읽어 오는 길은 아직 없다).
+            // 풀이 찰 수 있는 데이터는 읽을 때 알린다 — 일정만으로 정해지는 상한(생성률 × 가장 긴 수명 + 버스트 전부)이다.
+            // 실행 중에 버린 수는 간접 인자 버퍼에 있다(SW_VFX_ARGS_WORD_DROPPED — 읽어 오는 길은 아직 없다).
             float32 worstAlive = emitter._spawnRate * emitter._lifetimeMax.toSecondsFloat32();
             for ( const VFXBurstDef& burst : emitter._listBurst )
             {
