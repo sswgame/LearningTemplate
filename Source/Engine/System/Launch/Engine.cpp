@@ -155,6 +155,8 @@ namespace sw
          * @details 미리보기 씬은 호스트가 이번 프레임에 그려 달라고 한 씬만 틱합니다(`ScenePreviewTick::WhenDrawn`).
          */
         void updateScenes();
+        /** @brief 오디오 갱신이 워커에 넘긴 장치 없는 렌더와 합류합니다. */
+        void completeAudio();
         void notifyAfterSceneTick();
         /** @brief 런타임 UI 를 이번 프레임의 게임 상태로 돌립니다(게임 틱 뒤 · 렌더 패킷 앞). 뷰포트는 게임이 그려지는 화면으로 정합니다. */
         void updateRuntimeUI();
@@ -550,6 +552,7 @@ namespace sw
             Step::of<EventDispatcherSubsystem::kSubsystemMemoryTag>( &Frame::processEvents ),
             Step::of<MemoryTag::Audio>( &Frame::updateAudio ),
             Step::of<SceneSubsystem::kSubsystemMemoryTag>( &Frame::updateScenes ),
+            Step::of<MemoryTag::Audio>( &Frame::completeAudio ),
             Step::of<MemoryTag::EngineMisc>( &Frame::notifyAfterSceneTick ),
             Step::of<MemoryTag::UI>( &Frame::updateRuntimeUI ),
             Step::of<MemoryTag::RenderCPU>( &Frame::submitRenderFrame ),
@@ -690,6 +693,15 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.Audio.update" );
         _borrowed._pEngineAudio->setGamePaused( _timing._bGamePaused );
         _borrowed._pEngineAudio->update( _timing._unscaledDeltaTime ); // 장치는 게임이 멈춰도 돈다 — 장치 없는 렌더도 같아야 정지 · 에디터에서 오디오 상태가 움직인다
+    }
+
+    void Engine::Frame::completeAudio()
+    {
+        // 장치 없는 렌더는 씬 틱과 겹쳐 돌았다. 관찰자 · UI 가 이 프레임의 재생 상태를 읽기 전에 합류한다.
+        if ( _borrowed._pEngineAudio == nullptr )
+            return;
+        SW_PROFILE_SCOPE( "GT.Audio.complete" );
+        _borrowed._pEngineAudio->completeFrame();
     }
 
     void Engine::Frame::updateScenes()

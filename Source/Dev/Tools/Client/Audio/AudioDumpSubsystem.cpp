@@ -31,7 +31,7 @@ namespace sw
     {
         /**
          * @class AudioDumpListener
-         * @brief 경로가 있으면 블록을 쌓고(상한까지), 스트림이 끝나면 WAV 로 씁니다. 게임 스레드에서만 불린다(오프라인 렌더). 쌓는 곳은 엔진 범위의 `AudioDumpSubsystem` 다.
+         * @brief 경로가 있으면 블록을 쌓고(상한까지), 스트림이 끝나면 WAV 로 씁니다. 쌓기는 렌더 스레드(워커)에서, 쓰기는 합류한 뒤 게임 스레드에서 불려 겹치지 않는다. 쌓는 곳은 엔진 범위의 `AudioDumpSubsystem` 다.
          */
         class AudioDumpListener final : public IAudioRenderListener
         {
