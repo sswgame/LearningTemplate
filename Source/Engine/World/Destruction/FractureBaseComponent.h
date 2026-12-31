@@ -349,6 +349,9 @@ namespace sw
             struct PieceMeshes; ///< 에셋마다 한 벌인 조각 스켈레톤 · 스킨드 메시(워커가 짓는다). 정의는 FractureBaseComponent.cpp
 
             RenderUnits();
+            ~RenderUnits();
+            RenderUnits( const RenderUnits& )            = delete;
+            RenderUnits& operator=( const RenderUnits& ) = delete;
 
             /** @brief 잎마다의 자세를 쪼개기 전으로 되돌립니다. */
             void resetPiecePoses( const FractureAsset& asset );
@@ -360,7 +363,7 @@ namespace sw
              */
             void create( GameObject& owner, const MeshComponent* pIntact, const hashed_string& interiorMaterialPath );
             /** @brief 움직였으면(@p bMoved) 조각 자세를 @p bodies 에서 받아 스킨드 메시에 쓰고, 한동안 멈춰 있으면 정적 메시로 바꿉니다. */
-            void update( GameObject& owner, const FractureAsset& asset, GroupBodies& bodies, bool bMoved );
+            void update( GameObject& owner, const shared_ptr<const FractureAsset>& asset, GroupBodies& bodies, bool bMoved );
             /** @brief 잎마다 지금 본 로컬 변환(오브젝트 메시 공간)입니다. */
             const vector<BoneTransform>& getPiecePoses() const { return _listPiecePose; }
 
@@ -377,10 +380,12 @@ namespace sw
             static BoneTransform makeBoneTransform( const float3& centroid, const quaternion& rotation, const float3& offset, float32 scale );
 
         private:
+            struct BakeJob; ///< 쉬는 자세를 정적 메시로 굽는 워커 일. 정의는 FractureBaseComponent.cpp
+
             /** @brief 본 자세를 스킨드 메시에 쓰고 본 팔레트를 바로 다시 계산합니다. 경계 반경은 에셋 반경에 @p maxOffset 을 더한 값입니다. */
             void writePoses( const GameObject& owner, const FractureAsset& asset, float32 maxOffset );
-            /** @brief 지금 자세를 정적 메시에 베이크해 스킨드 메시를 숨기거나(@p bBaked), 정적 메시를 숨기고 스킨드 메시로 돌아갑니다. */
-            void setBaked( GameObject& owner, const FractureAsset& asset, bool bBaked );
+            /** @brief 넘겨 둔 굽기(`_bakeJob`)에 합류해 정적 메시를 보이고 스킨드 메시를 숨기거나(@p bBaked), 정적 메시를 숨기고 스킨드 메시로 돌아갑니다. */
+            void setBaked( GameObject& owner, bool bBaked );
             /** @brief @p owner 의 매니저로 핸들의 컴포넌트를 찾습니다. 사라졌으면 nullptr 입니다(이 .cpp 안에서만 부르므로 정의도 .cpp 에 둔다). */
             template <typename T>
             static T* findOwnedComponent( const GameObject& owner, TComponentHandle<T> handle );
@@ -390,6 +395,7 @@ namespace sw
             shared_ptr<PieceMeshes>                 _pieceMeshes;   ///< 같은 에셋의 파괴물과 나눠 쓰는 스킨드 메시 원본이다.
             TComponentHandle<SkeletalMeshComponent> _arrSkinnedUnit[2];
             TComponentHandle<MeshComponent>         _arrBakedUnit[2];
+            unique_ptr<BakeJob>                     _bakeJob;         ///< 처음 멈출 때 만든다(부서지지 않은 파괴물은 갖지 않는다).
             uint32                                  _stillFrameCount; ///< 움직인 것이 없었던 연속 프레임 수다(베이크 판정).
             uint8                                   _bBaked;
         };

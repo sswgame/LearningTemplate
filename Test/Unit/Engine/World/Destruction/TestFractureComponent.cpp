@@ -350,6 +350,50 @@ SW_TEST_CASE( FractureComponentTest, SameAssetSharesOneSetOfPieceMeshes )
     }
 }
 
+/**
+ * @brief [FractureComponentTest] 조각이 멈추면 워커가 구운 정적 메시로 바뀌고, 그 내용은 바뀐 프레임의 자세를 그 자리에서 구운 것과 비트까지 같다
+ * @details 작은 파편의 수명(기본 10 초)이 지나 사라지면 남은 것은 늘 멈추므로 그 뒤까지 돌린다. 바뀐 프레임에 바로 견준다.
+ */
+SW_TEST_CASE( FractureComponentTest, RestingPiecesSwitchToTheMeshBakedAhead )
+{
+    using namespace sw;
+    const shared_ptr<const FractureAsset> asset = makeTwoSlotWallAsset();
+    SW_REQUIRE_TRUE( asset != nullptr );
+    GameObjectManager manager;
+    SW_REQUIRE_NOT_NULL( test::PhysicsTestBodies::addBox2D( *manager.createGameObject( hashed_string( "Floor" ) ), float3{ 0.0f, -0.5f, 0.0f }, float2{ 10.0f, 0.5f },
+                                                            PhysicsBodyType::Static, false ) );
+    AnchoredShapeCountTestComponent* pWall = manager.createGameObject( hashed_string( "Wall" ) )->addComponent<AnchoredShapeCountTestComponent>();
+    SW_REQUIRE_NOT_NULL( pWall );
+    pWall->_sharedAsset = asset;
+    pWall->setProfilePath( "engine/destruction/default.destruction.xml" );
+    pWall->setLocalScale( float3{ 0.1f, 0.1f, 0.1f } );
+    manager.beginPlay();
+    test::PhysicsTestBodies::runFrames( manager, 2 );
+    pWall->applyRadialDamageAtWorld( float3{ 0.1f, 0.2f, 0.0f }, 0.06f, 100000.0f, 0.0f );
+
+    vector<const MeshComponent*> listBaked; // 온전한 메시가 없는 파괴물이라 스킨드가 아닌 메시는 구운 것뿐이다
+    for ( uint32 frame = 0; frame < 900 && listBaked.empty(); ++frame )
+    {
+        test::PhysicsTestBodies::runFrames( manager, 1 );
+        pWall->getOwner().forEachComponentOfType<MeshComponent>( [&listBaked]( const MeshComponent* pMesh )
+        {
+            if ( TypeCastUtil::castTo<SkeletalMeshComponent>( pMesh ) == nullptr )
+                listBaked.push_back( pMesh );
+        } );
+    }
+    SW_REQUIRE_TRUE( pWall->isFractured() );
+    SW_REQUIRE_TRUE( listBaked.size() == 2 ); // 겉면, 안쪽 면 순서로 붙는다
+    const FractureSurfaceSlot arrSlot[2] = { FractureSurfaceSlot::Outer, FractureSurfaceSlot::Interior };
+    for ( uint32 slot = 0; slot < 2; ++slot )
+    {
+        const shared_ptr<Mesh> expected = FractureBaseComponent::RenderUnits::createBakedMesh( *asset, arrSlot[slot], pWall->getPiecePoses() );
+        SW_REQUIRE_TRUE( expected != nullptr && listBaked[slot]->getMesh() != nullptr );
+        SW_EXPECT_TRUE( listBaked[slot]->isVisible() );
+        SW_EXPECT_TRUE( isSameGeometry( *listBaked[slot]->getMesh(), *expected ) );
+    }
+    pWall->getOwner().forEachComponentOfType<SkeletalMeshComponent>( []( const SkeletalMeshComponent* pUnit ) { SW_EXPECT_FALSE( pUnit->isVisible() ); } );
+}
+
 SW_TEST_FILE_END()
 
 #include "TestFractureComponent.cpp.gen.inl"

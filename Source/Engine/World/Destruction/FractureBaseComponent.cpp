@@ -153,8 +153,9 @@ namespace sw
 
             static constexpr StateFormatDesc kStateFormat{ "FRST" };
 
-            static constexpr uint32   kBakeAfterStillFrames = 30;
-            static constexpr Duration kSpawnGraceTime       = Duration::fromMilliseconds( 300 ); ///< 갓 생성된 조각끼리의 충돌을 피해로 보지 않는 시간(초)이다.
+            static constexpr uint32   kBakeAfterStillFrames  = 30;
+            static constexpr uint32   kBakeLaunchStillFrames = kBakeAfterStillFrames / 2;         ///< 굽기를 워커에 넘기는 프레임이다. 남은 절반이 워커의 시간이다.
+            static constexpr Duration kSpawnGraceTime        = Duration::fromMilliseconds( 300 ); ///< 갓 생성된 조각끼리의 충돌을 피해로 보지 않는 시간(초)이다.
             /// 미리 짓기 예산을 다시 채우는 창이다. 한 프레임(60 Hz 16.7 ms · 240 Hz 4.2 ms)보다 짧아 보통 프레임마다 채워지고, 아주 빠른 프레임에서는 몇 프레임에 한 번이 된다.
             static constexpr Duration kLeafWarmInterval = Duration::fromMilliseconds( 4 );
 
@@ -1248,15 +1249,48 @@ namespace sw
 
     SW_BUILT_IN_ASSET_CACHE( FracturePieceMeshesCache, AssetCache<FractureBaseComponent::RenderUnits::PieceMeshes::CachePolicy> );
 
+    /**
+     * @struct FractureBaseComponent::RenderUnits::BakeJob
+     * @brief 쉬는 자세의 정적 메시(슬롯마다)를 워커가 굽습니다.
+     * @details 멈춘 지 `kBakeLaunchStillFrames` 프레임에 넘기고 `kBakeAfterStillFrames` 프레임에 합류한다. 그 사이 움직이면 버린다. 바꿔 끼우는 프레임과 구운 자세는 워커가 언제 끝나든 같다.
+     */
+    struct FractureBaseComponent::RenderUnits::BakeJob
+    {
+        struct Input
+        {
+            shared_ptr<const FractureAsset> _asset{};
+            vector<BoneTransform>           _listPose{};
+        };
+        struct Output
+        {
+            shared_ptr<Mesh> _arrMesh[2]{}; ///< 슬롯(겉면, 안쪽 면)마다의 메시다. 남는 삼각형이 없으면 nullptr 이다.
+        };
+
+        static void bake( const Input& input, Output& outMeshes )
+        {
+            const ScopedMemoryTag     memoryScope{ MemoryTag::Mesh };
+            const FractureSurfaceSlot arrSlot[2] = { FractureSurfaceSlot::Outer, FractureSurfaceSlot::Interior };
+            for ( uint32 slot = 0; slot < 2; ++slot )
+            {
+                outMeshes._arrMesh[slot] = createBakedMesh( *input._asset, arrSlot[slot], input._listPose );
+            }
+        }
+
+        SnapshotFrameJob<Input, Output> _job{ "FractureBake", &BakeJob::bake };
+    };
+
     FractureBaseComponent::RenderUnits::RenderUnits()
         : _listPiecePose{}
         , _pieceMeshes{}
         , _arrSkinnedUnit{}
         , _arrBakedUnit{}
+        , _bakeJob{}
         , _stillFrameCount{ 0 }
         , _bBaked{ SW_FALSE }
     {
     }
+
+    FractureBaseComponent::RenderUnits::~RenderUnits() = default;
 
     void FractureBaseComponent::RenderUnits::resetPiecePoses( const FractureAsset& asset )
     {
@@ -1272,21 +1306,36 @@ namespace sw
         _pieceMeshes = PieceMeshes::getOrLaunch( asset );
     }
 
-    void FractureBaseComponent::RenderUnits::update( GameObject& owner, const FractureAsset& asset, GroupBodies& bodies, bool bMoved )
+    void FractureBaseComponent::RenderUnits::update( GameObject& owner, const shared_ptr<const FractureAsset>& asset, GroupBodies& bodies, bool bMoved )
     {
         const bool bBaked = _bBaked == SW_TRUE;
         if ( bMoved || bodies.isPoseDirty() )
         {
             if ( bBaked )
-                setBaked( owner, asset, false );
-            const float32 maxOffset = bodies.writePiecePoses( asset._graph, _listPiecePose );
-            writePoses( owner, asset, maxOffset );
+                setBaked( owner, false );
+            const float32 maxOffset = bodies.writePiecePoses( asset->_graph, _listPiecePose );
+            writePoses( owner, *asset, maxOffset );
             _stillFrameCount = 0;
             return;
         }
-        const bool bStillLongEnough = bodies.isFading() == false && bBaked == false && ++_stillFrameCount >= FractureBaseComponentInternal::kBakeAfterStillFrames;
-        if ( bStillLongEnough )
-            setBaked( owner, asset, true );
+        if ( bBaked || bodies.isFading() )
+            return;
+        ++_stillFrameCount;
+        if ( _stillFrameCount == FractureBaseComponentInternal::kBakeLaunchStillFrames )
+        {
+            if ( _bakeJob == nullptr )
+                _bakeJob = make_unique<BakeJob>();
+            _bakeJob->_job.launch( [&]( BakeJob::Input& outInput, BakeJob::Output& )
+            {
+                outInput._asset    = asset;
+                outInput._listPose = _listPiecePose;
+                return true;
+            } );
+        }
+        else if ( _stillFrameCount == FractureBaseComponentInternal::kBakeAfterStillFrames )
+        {
+            setBaked( owner, true );
+        }
     }
 
     template <typename T>
@@ -1342,9 +1391,9 @@ namespace sw
         }
     }
 
-    void FractureBaseComponent::RenderUnits::setBaked( GameObject& owner, const FractureAsset& asset, bool bBaked )
+    void FractureBaseComponent::RenderUnits::setBaked( GameObject& owner, bool bBaked )
     {
-        const FractureSurfaceSlot arrSlot[2] = { FractureSurfaceSlot::Outer, FractureSurfaceSlot::Interior };
+        const BakeJob::Output* pMeshes = bBaked ? _bakeJob->_job.finish() : nullptr; // 멈춘 프레임을 세는 동안 넘겨 두었다(`update`)
         for ( uint32 slot = 0; slot < 2; ++slot )
         {
             SkeletalMeshComponent* pSkinned = findOwnedComponent( owner, _arrSkinnedUnit[slot] );
@@ -1365,10 +1414,10 @@ namespace sw
             }
             if ( bBaked )
             {
-                shared_ptr<Mesh> baked = createBakedMesh( asset, arrSlot[slot], _listPiecePose );
+                const shared_ptr<Mesh>& baked = pMeshes->_arrMesh[slot];
                 pBaked->setVisible( baked != nullptr );
                 if ( baked != nullptr )
-                    pBaked->setMesh( std::move( baked ) );
+                    pBaked->setMesh( baked );
                 pSkinned->setVisible( false );
             }
             else
@@ -1698,7 +1747,7 @@ namespace sw
             return;
         SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fracturePose" ); // 처리 시간은 계측이 잰다(런타임 칸으로 재지 않는다)
         const bool bMoved = _groupBodies.update( _frameSimulatedTime, getProfile()._debris, context.getPhysics().getDebrisBudget() );
-        _renderUnits.update( getOwner(), *_asset, _groupBodies, bMoved );
+        _renderUnits.update( getOwner(), _asset, _groupBodies, bMoved );
     }
 
     void FractureBaseComponent::releasePhysics( ScenePhysicsSubsystem& physics )
