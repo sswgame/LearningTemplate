@@ -102,6 +102,7 @@ namespace sw
                 "ExtractionRaidArmor",  // Game_ExtractionRaid
                 "ExtractionRaidWeapon", // Game_ExtractionRaid
                 "ExtractionRaidHeal",   // Game_ExtractionRaid
+                "FishFight",            // Game_Fishing
             };
 
             /** @brief 칸 · 강화 · 착용 효과 칸이 장비가 아닌 아이템에 적혔는지 봅니다. */

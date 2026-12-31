@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  낚시 대회(maps/fishing_match)의 물고기. 디렉터(FishingGameModeComponent)가 씬 참조로 받는다. 이름은 모두 지은 것이다.
+  언제 무는지는 <Fish>, 걸린 뒤의 무게(g) · 힘 · 지구력은 <FishFight> 다. 대회 날(봄 8 시, 맑음)에는 앞의 셋만 문다. 뒤의 둘은 규칙의 시각이나 비를 바꾸면 문다.
+-->
+<ItemCatalog>
+  <Item id="glasscarp" name="Glasscarp" category="Fish" maxStack="99" value="6"><Fish weight="6"/><FishFight minGram="300" maxGram="1800" strength="0.4" stamina="3"/></Item>
+  <Item id="mudpike" name="Mudpike" category="Fish" maxStack="99" value="14"><Fish fromHour="5" toHour="12" weight="3"/><FishFight minGram="700" maxGram="4200" strength="0.65" stamina="4"/></Item>
+  <Item id="lanternbass" name="Lanternbass" category="Fish" maxStack="99" value="30"><Fish season="Spring" weight="1.5"/><FishFight minGram="1200" maxGram="6800" strength="0.9" stamina="5"/></Item>
+  <Item id="duskeel" name="Duskeel" category="Fish" maxStack="99" value="22"><Fish fromHour="18" toHour="24" weight="3"/><FishFight minGram="900" maxGram="5200" strength="0.8" stamina="4"/></Item>
+  <Item id="stormgar" name="Stormgar" category="Fish" maxStack="99" value="40"><Fish rainOnly="true" weight="1"/><FishFight minGram="2000" maxGram="9000" strength="1" stamina="6"/></Item>
+</ItemCatalog>

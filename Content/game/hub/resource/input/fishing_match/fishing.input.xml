@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  낚시 대회 미니게임(maps/fishing_match)의 입력. 버튼 하나다: 누르고 있다 떼면 던지고, 입질 동안 누르면 걸리고, 누르고 있는 동안 감는다.
+  레이어 Fishing 은 꺼져 있고 미니게임의 inputContexts 가 들어가 있는 동안만 켠다. 허브 · 다른 미니게임의 같은 키와 겹치지 않는다.
+-->
+<InputMap>
+	<layers>
+		<layer name="Fishing" enabled="0" blockLower="0"/>
+	</layers>
+	<action name="Fishing.Line" layer="Fishing" trigger="Down">
+		<bind source="Keyboard" code="Space"/>
+		<bind source="Gamepad" code="A"/>
+	</action>
+</InputMap>
