@@ -155,16 +155,21 @@ namespace sw
             _cachedSkeletonID   = skeleton.getContentID();
             _listCachedMirrored = listMirrored;
         }
+        // 본 루프는 포인터로 돈다 — 부모 표는 유닛들이 함께 읽는다(`Pose.cpp` 머리 주석).
         _listMirroredModel.resize( boneCount );
+        const uint32* const   pListMirrored  = listMirrored.data();
+        const int32* const    pParent        = listParent.data();
+        const float4x4* const pModel         = _listModel.data();
+        const float4x4* const pFrameOffset   = _listFrameOffset.data();
+        float4x4* const       pMirroredModel = _listMirroredModel.data();
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            const uint32 sourceIndex      = listMirrored[boneIndex];
-            _listMirroredModel[boneIndex] = _listFrameOffset[boneIndex] * reflectMatrix( _listModel[sourceIndex] );
+            pMirroredModel[boneIndex] = pFrameOffset[boneIndex] * reflectMatrix( pModel[pListMirrored[boneIndex]] );
         }
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            const int32    parentIndex = listParent[boneIndex];
-            const float4x4 local       = parentIndex < 0 ? _listMirroredModel[boneIndex] : _listMirroredModel[boneIndex] * _listMirroredModel[static_cast<uint32>( parentIndex )].inverseAffine();
+            const int32    parentIndex = pParent[boneIndex];
+            const float4x4 local       = parentIndex < 0 ? pMirroredModel[boneIndex] : pMirroredModel[boneIndex] * pMirroredModel[static_cast<uint32>( parentIndex )].inverseAffine();
             inoutPose.setBoneTransform( boneIndex, BoneTransform::makeFromMatrix( local ) );
         }
         return true;

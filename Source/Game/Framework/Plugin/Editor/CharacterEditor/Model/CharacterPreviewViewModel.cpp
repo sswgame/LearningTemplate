@@ -51,14 +51,14 @@ namespace sw::editor
     } // namespace
 
     /** @class SocketPreviewPose @brief 미리보기 몸의 포즈 뼈 배열과 풀어 둔 소켓 표를 쥡니다. 패널 하나가 하나 쥐고 프레임마다 쓴다.
-     *  소켓 축(`gatherSocketAxes`)과 기즈모 자리(`tryGetSocketGizmoFrame`)가 같은 포즈를 쓰고, 표는 소켓 표 세대와 뼈 이름 · 부모가 같으면 다시 풀지 않는다. */
+     *  소켓 축(`gatherSocketAxes`)과 기즈모 자리(`tryGetSocketGizmoFrame`)가 같은 포즈를 쓰고, 표는 소켓 표 세대와 스켈레톤 내용이 같으면 다시 풀지 않는다. */
     class SocketPreviewPose
     {
     public:
         SocketPreviewPose();
 
         /**
-         * @brief 몸의 지금 포즈를 뼈 배열에 옮깁니다. 스켈레톤의 뼈 이름 · 부모가 지난번과 다르면 바인드 뼈를 다시 만들고 풀어 둔 표를 버립니다.
+         * @brief 몸의 지금 포즈를 뼈 배열에 옮깁니다. 스켈레톤 내용이 지난번과 다르면 바인드 뼈를 다시 만들고 풀어 둔 표를 버립니다.
          * @details 포즈가 아직 없으면 바인드 포즈 그대로 둔다(정상).
          */
         void refreshPose( const SkeletalMeshComponent& unit );
@@ -74,10 +74,6 @@ namespace sw::editor
         const ResolvedSocketTable& getTable() const { return _table; }
         /** @brief `resolve` 가 false 였을 때의 이유입니다. */
         const string& getResolveError() const { return _resolveError; }
-
-    private:
-        /** @brief 뼈 배열 @p bones 의 뼈 이름 · 부모가 @p skeleton 과 같으면 true 입니다(행렬은 보지 않는다 — 표는 이름 · 부모만 쓴다). */
-        static bool isSameBones( const CharacterBoneArray& bones, const Skeleton& skeleton );
 
     private:
         CharacterBoneArray  _bindBones;
@@ -199,26 +195,10 @@ namespace sw::editor
     {
     }
 
-    bool SocketPreviewPose::isSameBones( const CharacterBoneArray& bones, const Skeleton& skeleton )
-    {
-        const uint32 boneCount = skeleton.getBoneCount();
-        if ( bones.getBoneCount() != boneCount )
-            return false;
-        for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
-        {
-            const SkeletonBone& bone        = skeleton.getBone( boneIndex );
-            const bool          bSameName   = bones._listName[boneIndex] == bone._name;
-            const bool          bSameParent = bones._listParent[boneIndex] == bone._parentIndex;
-            if ( bSameName == false || bSameParent == false )
-                return false;
-        }
-        return true;
-    }
-
     void SocketPreviewPose::refreshPose( const SkeletalMeshComponent& unit )
     {
         const Skeleton& skeleton = unit.getSkeleton();
-        if ( isSameBones( _bindBones, skeleton ) == false )
+        if ( _bindBones._skeletonID != skeleton.getContentID() )
         {
             CharacterPoseUtil::makeBindBones( skeleton, _bindBones );
             _poseBones   = _bindBones;

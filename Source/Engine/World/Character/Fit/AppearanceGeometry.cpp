@@ -140,6 +140,7 @@ namespace sw
         _listParent.push_back( parentIndex );
         _listLocal.push_back( localTransform );
         _listModel.push_back( parentIndex < 0 ? localTransform : localTransform * _listModel[static_cast<size_t>( parentIndex )] );
+        _skeletonID.reset();
         return boneCount;
     }
 

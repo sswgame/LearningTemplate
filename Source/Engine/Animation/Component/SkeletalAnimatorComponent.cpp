@@ -2001,10 +2001,11 @@ namespace sw
             inoutLayerPose.setBoneTransform( 0, basePose.getBoneTransform( 0 ) );
         basePose.computeModelSpace( listParent, _listBaseModelScratch );
         inoutLayerPose.computeModelSpace( listParent, _listLayerModelScratch );
-        const uint32 boneCount = MathUtil::min( inoutLayerPose.getBoneCount(), static_cast<uint32>( _listBaseModelScratch.size() ) );
+        const uint32       boneCount = MathUtil::min( inoutLayerPose.getBoneCount(), static_cast<uint32>( _listBaseModelScratch.size() ) );
+        const int32* const pParent   = listParent.data(); // 유닛들이 함께 읽는 표라 본마다 `vector` 를 다시 읽지 않는다(`Pose.cpp` 머리 주석)
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            const int32 parentIndex = listParent[boneIndex];
+            const int32 parentIndex = pParent[boneIndex];
             const bool  bMaskRoot   = pBoneWeight[boneIndex] > 0.0f && ( parentIndex < 0 || pBoneWeight[static_cast<uint32>( parentIndex )] <= 0.0f );
             if ( bMaskRoot == false || parentIndex < 0 )
                 continue;
