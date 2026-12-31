@@ -61,7 +61,17 @@ namespace sw
         {
             uint32               _gameplayDepth{ 0 };
             uint32               _allowanceDepth{ 0 };
+            uint32               _readDepth{ 0 }; ///< 에셋 계층이 알린 읽기의 깊이. 가장 바깥 하나만 센다
             MonotonicNanoseconds _readStart{};
+
+            bool isWatching() const { return _gameplayDepth != 0 && _allowanceDepth == 0; }
+            /** @brief `_readStart` 부터 지금까지를 @p path 의 동기 읽기로 기록부에 넘깁니다. @p bTimed 가 false 면 시간은 0 입니다. */
+            void submitRead( string_view path, bool bTimed ) const
+            {
+                AssetLoadProfilerSubsystem* const pProfiler = engine::EngineScopeUtil::findSubsystem<AssetLoadProfilerSubsystem>();
+                if ( pProfiler != nullptr )
+                    pProfiler->recordSyncRead( path, bTimed ? static_cast<uint64>( ( MonotonicClock::now() - _readStart ).toNanoseconds() ) : 0 );
+            }
         };
         thread_local GameplayReadThreadState t_gameplayRead{};
 
@@ -73,21 +83,18 @@ namespace sw
             void onSyncReadAllowanceChanged( bool bEntered ) const override { changeDepth( t_gameplayRead._allowanceDepth, bEntered ); }
             void onSyncReadStarted() const override
             {
-                if ( isWatching() )
+                if ( t_gameplayRead._readDepth == 0 && t_gameplayRead.isWatching() )
                     t_gameplayRead._readStart = MonotonicClock::now();
+                changeDepth( t_gameplayRead._readDepth, true ); // 구간 밖에서도 센다 — 읽는 동안 구간이 바뀌어도 짝이 맞는다
             }
             void onSyncReadFinished( string_view path ) const override
             {
-                if ( isWatching() == false )
-                    return;
-                const uint64                      elapsed   = static_cast<uint64>( ( MonotonicClock::now() - t_gameplayRead._readStart ).toNanoseconds() );
-                AssetLoadProfilerSubsystem* const pProfiler = engine::EngineScopeUtil::findSubsystem<AssetLoadProfilerSubsystem>();
-                if ( pProfiler != nullptr )
-                    pProfiler->recordSyncRead( path, elapsed );
+                changeDepth( t_gameplayRead._readDepth, false );
+                if ( t_gameplayRead._readDepth == 0 && t_gameplayRead.isWatching() )
+                    t_gameplayRead.submitRead( path, true );
             }
 
         private:
-            static bool isWatching() { return t_gameplayRead._gameplayDepth != 0 && t_gameplayRead._allowanceDepth == 0; }
             static void changeDepth( uint32& depth, bool bEntered )
             {
                 SW_ASSERT( bEntered || depth != 0 ); // 구간을 연 스레드가 닫아야 한다
@@ -145,6 +152,18 @@ namespace sw
             SW_LOG_INFO_ID( "AssetLoad.SyncReadInDeterministicRun", "[AssetLoad] 결정적 실행의 플레이 프레임에서 '%#' 를 동기로 읽었다(%# ms)", path, toMillis( elapsedNanoseconds ) );
         else
             SW_LOG_WARNING_ID( "AssetLoad.SyncReadInGameplay", "[AssetLoad] 플레이 중 게임 스레드가 '%#' 를 동기로 읽었다(%# ms) - 미리 읽거나 비동기로 요청한다", path, toMillis( elapsedNanoseconds ) );
+    }
+
+    void AssetLoadProfilerSubsystem::recordDeviceReadStarted()
+    {
+        if ( t_gameplayRead._readDepth == 0 && t_gameplayRead.isWatching() )
+            t_gameplayRead._readStart = MonotonicClock::now();
+    }
+
+    void AssetLoadProfilerSubsystem::recordFileRead( string_view path, size_t byteCount )
+    {
+        if ( t_gameplayRead._readDepth == 0 && t_gameplayRead.isWatching() )
+            t_gameplayRead.submitRead( path, byteCount != 0 );
     }
 
     AssetLoadProfilerSubsystem::SyncReadTotal AssetLoadProfilerSubsystem::getSyncReadTotal() const

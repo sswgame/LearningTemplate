@@ -638,6 +638,8 @@ namespace sw
 
     void Material::rebuildCollectionBindings( const vector<shared_ptr<MaterialParameterCollection>>& listCollection )
     {
+        // 글로 다시 읽으면(에디터 편집) @p listCollection 이 비어 온다. 쥐고 있던 묶음을 물려받아 고칠 때마다 게임 스레드가 파일을 다시 읽지 않는다(캐시는 약한 참조다).
+        const vector<CollectionBinding> listPrevious = std::move( _listCollectionBinding );
         _listCollectionBinding.clear();
         for ( const MaterialProperty& prop : _data._listProperty )
         {
@@ -649,6 +651,14 @@ namespace sw
             {
                 binding._collection = listCollection[bindingIndex];
                 binding._bFailed    = binding._collection == nullptr ? SW_TRUE : SW_FALSE; // 이유는 읽기가 남겼다
+            }
+            else
+            {
+                for ( const CollectionBinding& previous : listPrevious )
+                {
+                    if ( previous._path == prop._collectionPath && previous._collection != nullptr )
+                        binding._collection = previous._collection;
+                }
             }
             binding._property  = hashed_string( string_view( prop._name ) );
             binding._parameter = hashed_string( string_view( prop._collectionParameter ) );
