@@ -612,6 +612,8 @@ namespace sw
 
             /** @brief 이번 프레임에 얹는 가중치입니다(레이어 가중치 × LOD 가중치). */
             float32 computeAppliedWeight() const { return _desc._weight * _lodFade._weight; }
+            /** @brief 본 이름으로 거르는 레이어인지입니다(데이터 마스크 또는 마스크 뿌리 본). */
+            bool isMasked() const { return _pBoneMask != nullptr || _desc._maskRootBone.empty() == false; }
         };
 
         /** @brief 같은 오브젝트의 유닛에 붙습니다. */
@@ -700,8 +702,8 @@ namespace sw
         void accumulatePlayableCurves( const IAnimationPlayable& playable, float32 time, float32 weight );
         /** @brief 클립 하나의 커브를 @p weight 를 곱해 이번 프레임 커브 값에 더합니다. */
         void accumulateClipCurves( const AnimationClip& clip, float32 time, float32 weight );
-        /** @brief 레이어 하나를 @p inoutPose 에 얹습니다. */
-        void applyLayer( LayerState& layer, const Skeleton& skeleton, Pose& inoutPose, const uint8* pBoneMask );
+        /** @brief 레이어 하나를 @p inoutPose(@p skeletalMesh 의 로컬 포즈)에 얹습니다. 본 마스크가 있는 레이어는 유닛이 데이터 스켈레톤을 받기 전에는 얹지 않습니다. */
+        void applyLayer( LayerState& layer, const SkeletalMeshComponent& skeletalMesh, Pose& inoutPose, const uint8* pBoneMask );
         /** @brief 마스크의 맨 위 뼈(부모가 마스크 밖)의 레이어 로컬 회전을, 레이어의 메시 공간 방향이 기준 포즈의 부모 아래에서 그대로 나오게 바꿉니다(`AnimationLayerBlend::OverrideMeshSpace`). */
         void alignMaskRootsInMeshSpace( const Skeleton& skeleton, const Pose& basePose, const float32* pBoneWeight, Pose& inoutLayerPose );
         /**

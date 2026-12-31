@@ -159,7 +159,8 @@ namespace sw
             uint8                                   _bHostPoint{ SW_FALSE };
             uint8                                   _bPointActive{ SW_FALSE };
             uint8                                   _bBound{ SW_FALSE };
-            uint8                                   _bLive{ SW_FALSE }; ///< 평가 중(워커)에 대상 유닛의 이번 프레임 포즈를 읽는다(의존을 건 대상)
+            uint8                                   _bAwaitingSkeleton{ SW_FALSE }; ///< 대상 유닛이 외형을 입기 전이다. 데이터 스켈레톤을 받으면 프레임 준비가 다시 바인딩한다
+            uint8                                   _bLive{ SW_FALSE };             ///< 평가 중(워커)에 대상 유닛의 이번 프레임 포즈를 읽는다(의존을 건 대상)
 
             /** @brief 대상 유닛 @p unit 의 지금 포즈로 본 대상 변환(내 유닛 모델 공간)입니다. 본이 없거나 범위 밖이면 유닛 원점 기준이다. */
             float4x4 computeUnitTargetInModel( const SkeletalMeshComponent& unit ) const;

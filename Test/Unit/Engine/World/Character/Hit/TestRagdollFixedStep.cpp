@@ -46,9 +46,7 @@ namespace
             const optional<AbsolutePath> path = AbsolutePath::tryMake( _domain.makeDiskPath( kAssetName ).str() );
             SW_REQUIRE_TRUE( path.has_value() );
             SW_REQUIRE_TRUE( asset.saveToFile( *path ) );
-            const shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
-            (void)skeleton->addBone( hashed_string( "pelvis" ), -1, BoneTransform{} );
-            (void)skeleton->addBone( hashed_string( "spine" ), 0, BoneTransform{} );
+            const shared_ptr<Skeleton> skeleton = makeSkeleton( { "pelvis", "spine" } );
             for ( uint32 index = 0; index < kRagdollCount; ++index )
             {
                 fixed_string<constant::buffer::kMax32> name;
@@ -67,6 +65,17 @@ namespace
             _manager.beginPlay();
             ScenePhysicsSubsystemTestAccess::step( getPhysics(), GameSeconds{ 0.0f } );
             _stepSeconds = getPhysics().getStepClock().getTimer().getStep().count();
+        }
+
+        /** @brief @p listBone 을 차례로 이은 사슬 스켈레톤입니다. */
+        static shared_ptr<Skeleton> makeSkeleton( const vector<const utf8*>& listBone )
+        {
+            shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
+            for ( size_t index = 0; index < listBone.size(); ++index )
+            {
+                (void)skeleton->addBone( hashed_string( listBone[index] ), static_cast<int32>( index ) - 1, BoneTransform{} );
+            }
+            return skeleton;
         }
 
         static PhysicsAssetBodyDef makeBody( const utf8* pBone )
@@ -154,6 +163,48 @@ SW_TEST_CASE( RagdollFixedStepTest, FallenRagdollsReadTheirOwnBodies )
         const float3 read = fixture.readRootModelPosition( index ) + fixture._listUnit[index]->getWorldPosition();
         SW_EXPECT_NEAR( 0.0f, ( body - read ).getLength(), 1.0e-3f );
     }
+    fixture._manager.endPlay();
+}
+
+/**
+ * @brief [RagdollFixedStepTest] 외형을 입기 전(암묵 스켈레톤)에는 바디를 세우지도 오류를 내지도 않고, 스켈레톤을 받으면 세우며, 스켈레톤이 바뀌면 새 뼈 번호로 다시 세운다
+ * @details 변이: `onPhysicsFrameBegin` 의 `hasDataSkeleton` 검사를 빼면 `PhysicsAsset.BoneNotSkeleton` 오류로 진다(첫 외형 조립이 프레임을 나눠 서면서 부하 시나리오 셋이 이렇게 졌다).
+ *          `refreshBoneNames` 결과로 다시 세우지 않으면 뼈 번호 단언이 진다.
+ */
+SW_TEST_CASE( RagdollFixedStepTest, BodiesWaitForTheDataSkeleton )
+{
+    using Fixture = RagdollFixedStepTestFixture;
+    Fixture                      fixture;
+    SkeletalMeshComponent* const pUnit    = fixture._listUnit[0];
+    const RagdollComponent*      pRagdoll = fixture._listRagdoll[0];
+    pUnit->setSkeleton( nullptr );
+    ScenePhysicsSubsystemTestAccess::step( fixture.getPhysics(), GameSeconds{ fixture._stepSeconds } );
+    SW_REQUIRE_FALSE( pUnit->hasDataSkeleton() );
+    SW_EXPECT_TRUE( pRagdoll->getRagdoll().isEmpty() );
+
+    pUnit->setSkeleton( Fixture::makeSkeleton( { "pelvis", "spine" } ) );
+    ScenePhysicsSubsystemTestAccess::step( fixture.getPhysics(), GameSeconds{ fixture._stepSeconds } );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, pRagdoll->getRagdoll()._listBody.size() );
+    SW_EXPECT_EQUAL( 0, pRagdoll->getRagdoll()._listBoneIndex[0] );
+    SW_EXPECT_EQUAL( 1, pRagdoll->getRagdoll()._listBoneIndex[1] );
+
+    pUnit->setSkeleton( Fixture::makeSkeleton( { "root", "pelvis", "spine" } ) );
+    ScenePhysicsSubsystemTestAccess::step( fixture.getPhysics(), GameSeconds{ fixture._stepSeconds } );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, pRagdoll->getRagdoll()._listBody.size() );
+    SW_EXPECT_EQUAL( 1, pRagdoll->getRagdoll()._listBoneIndex[0] );
+    SW_EXPECT_EQUAL( 2, pRagdoll->getRagdoll()._listBoneIndex[1] );
+    fixture._manager.endPlay();
+}
+
+/** @brief [RagdollFixedStepTest] 데이터 스켈레톤에 물리 에셋의 뼈가 없으면 그대로 오류다 — 기다림이 틀린 짝을 숨기지 않는다 */
+SW_TEST_CASE( RagdollFixedStepTest, DataSkeletonWithoutTheBonesIsReported )
+{
+    using Fixture = RagdollFixedStepTestFixture;
+    Fixture fixture;
+    SW_EXPECT_LOG( "PhysicsAsset.BoneNotSkeleton" );
+    fixture._listUnit[0]->setSkeleton( Fixture::makeSkeleton( { "root" } ) );
+    ScenePhysicsSubsystemTestAccess::step( fixture.getPhysics(), GameSeconds{ fixture._stepSeconds } );
+    SW_EXPECT_TRUE( fixture._listRagdoll[0]->getRagdoll().isEmpty() );
     fixture._manager.endPlay();
 }
 

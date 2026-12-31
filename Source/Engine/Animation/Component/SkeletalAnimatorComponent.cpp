@@ -1939,7 +1939,7 @@ namespace sw
         }
     }
 
-    void SkeletalAnimatorComponent::applyLayer( LayerState& layer, const Skeleton& skeleton, Pose& inoutPose, const uint8* pBoneMask )
+    void SkeletalAnimatorComponent::applyLayer( LayerState& layer, const SkeletalMeshComponent& skeletalMesh, Pose& inoutPose, const uint8* pBoneMask )
     {
         // inertialization 의 시간은 가중치가 0 이어도 흐른다(다시 켰을 때 오래된 오프셋이 남지 않게).
         layer._inertializer.update( _lastDeltaSeconds );
@@ -1947,11 +1947,15 @@ namespace sw
         const bool    bLinkedPose = layer._pLinkedGraph != nullptr && layer._pLinkedGraph->getGraphPlayer().getPlayer().getCurrentPlayable() != nullptr;
         const float32 weight      = layer.computeAppliedWeight(); // LOD 로 다 꺼진 레이어는 샘플하지 않는다
         const bool    bNoPose     = layer._clip == nullptr && bLinkedPose == false;
-        if ( bNoPose || weight <= 0.0f )
+        // 외형을 입기 전의 암묵 스켈레톤에는 마스크가 가리키는 본이 없다 — 데이터 스켈레톤을 받으면 얹는다.
+        const bool bAwaitingSkeleton = layer.isMasked() && skeletalMesh.hasDataSkeleton() == false;
+        const bool bNothingToApply   = bNoPose || bAwaitingSkeleton;
+        if ( bNothingToApply || weight <= 0.0f )
         {
             layer._history.invalidate(); // 얹지 않은 프레임이다 — 다시 켰을 때 옛 레이어 포즈에서 출발하지 않는다
             return;
         }
+        const Skeleton& skeleton = skeletalMesh.getSkeleton();
         refreshLayerMask( layer, skeleton );
         _scratchLayerPose.setToReference( skeleton );
         if ( bLinkedPose )
@@ -2026,11 +2030,11 @@ namespace sw
         // 그래프 레이어(데이터)를 먼저, 코드 레이어(게임이 그 위에 덮는 것)를 나중에 얹는다.
         for ( LayerState& layer : _listGraphLayer )
         {
-            applyLayer( layer, skeleton, pose, pMask );
+            applyLayer( layer, skeletalMesh, pose, pMask );
         }
         for ( LayerState& layer : _listLayer )
         {
-            applyLayer( layer, skeleton, pose, pMask );
+            applyLayer( layer, skeletalMesh, pose, pMask );
         }
 
         // 겹친 시퀀서 덮어쓰기는 먼저 가중치 비율로 서로 섞고 합(1 까지)만큼 아래 포즈를 덮는다. 하나씩 차례로 덮으면 크로스페이드 가운데에서 아래 포즈가 비친다

@@ -309,16 +309,17 @@ namespace sw
         _boneRequirement.reset();
     }
 
-    void RagdollComponent::refreshBoneNames( const Skeleton& skeleton )
+    bool RagdollComponent::refreshBoneNames( const Skeleton& skeleton )
     {
         if ( _boneNameSkeletonID == skeleton.getContentID() )
-            return;
+            return false;
         _boneNameSkeletonID = skeleton.getContentID();
         _listBoneName.resize( skeleton.getBoneCount() );
         for ( uint32 boneIndex = 0; boneIndex < skeleton.getBoneCount(); ++boneIndex )
         {
             _listBoneName[boneIndex] = skeleton.getBone( boneIndex )._name;
         }
+        return true;
     }
 
     PhysicsSkeletonView RagdollComponent::makeSkeletonView( const SkeletalMeshComponent& unit ) const
@@ -765,14 +766,17 @@ namespace sw
             return;
         if ( _assetReload.isStale() )
             loadAsset(); // 물리 에셋 파일을 고쳤다. 바디를 다시 만든다.
+        if ( refreshBoneNames( _phaseTaskLink.findSkeletalMesh()->getSkeleton() ) )
+            _bRebuild = true;
         if ( consumeRebuild() || _bRebuild )
         {
             releasePhysics( physics );
             _bRebuild = false;
         }
-        if ( _ragdoll.isEmpty() && _asset != nullptr )
+        // 외형을 입기 전(첫 조립은 프레임 예산을 나눠 쓴다) · 전용 서버의 유닛은 암묵 스켈레톤이라 견줄 뼈가 없다. 데이터 스켈레톤을 받은 프레임에 세운다.
+        const bool bReadyToBuild = _asset != nullptr && _phaseTaskLink.findSkeletalMesh()->hasDataSkeleton();
+        if ( _ragdoll.isEmpty() && bReadyToBuild )
         {
-            refreshBoneNames( _phaseTaskLink.findSkeletalMesh()->getSkeleton() );
             PhysicsRagdoll::Params params;
             params._pSettings = physics.findSettings();
             params._userData  = getOwner().getObjectID();

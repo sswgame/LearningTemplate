@@ -180,8 +180,8 @@ namespace sw
         void requirePhysicsBones();
         /** @brief 에셋을 (다시) 받습니다. 바뀌면 바디를 다시 세웁니다. */
         void loadAsset();
-        /** @brief 유닛 스켈레톤의 뼈 이름 배열을 맞춥니다. */
-        void refreshBoneNames( const Skeleton& skeleton );
+        /** @brief 유닛 스켈레톤의 뼈 이름 배열을 맞춥니다. 스켈레톤 내용이 바뀌었으면 true 입니다(바디가 든 뼈 번호가 낡았다). */
+        bool refreshBoneNames( const Skeleton& skeleton );
         /** @brief 유닛의 현재 포즈 뷰입니다(이름, 부모, 모델 공간). */
         PhysicsSkeletonView makeSkeletonView( const SkeletalMeshComponent& unit ) const;
         /** @brief 유닛의 뼈 이름 · 부모와 모델 공간 @p listModel(애니메이션 목표 등)의 뷰입니다. */

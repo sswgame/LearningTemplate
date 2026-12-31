@@ -101,7 +101,7 @@ SW_TEST_CASE( PoseRetargeterTest, ChainOfOtherBoneCountPairsByChainLength )
 }
 
 /**
- * @brief [PoseRetargeterTest] 맞지 않는 프로필은 워커 단계에서 묶기만 실패하고, 프로필을 끄는 일은 게임 스레드 마무리가 한다
+ * @brief [PoseRetargeterTest] 맞지 않는 프로필은 워커 단계에서 묶기만 실패하고, 프로필을 끄는 일은 게임 스레드 마무리가 한다. 외형을 입기 전(암묵 스켈레톤)에는 묶지 않고 기다린다
  * @details 워커가 게임 스레드가 읽는 준비 표시(같은 바이트의 비트 칸)를 쓰면 경쟁이다. 단계 뒤에도 마무리 전까지는 판정이 그대로여야 한다.
  */
 SW_TEST_CASE( PoseRetargeterTest, BindFailureIsAppliedOnTheGameThreadFinish )
@@ -122,7 +122,17 @@ SW_TEST_CASE( PoseRetargeterTest, BindFailureIsAppliedOnTheGameThreadFinish )
     PoseRetargetComponentTestAccess::setSource( *pRetarget, pSource );
     SW_REQUIRE_TRUE( pRetarget->isRetargeting() );
 
-    SW_EXPECT_LOG( "PoseRetargeter.RetargetSkeletonNoBone" ); // 암묵 스켈레톤(본 "root" 하나)에 "hips" 가 없다
+    // 둘 중 하나라도 데이터 스켈레톤을 받기 전이면 프로필은 켜진 채 남는다(변이: `hasDataSkeleton` 검사를 빼면 여기서 오류가 나고 프로필이 꺼진다).
+    const shared_ptr<Skeleton> skeleton = make_shared<Skeleton>( PoseRetargeterTestUtil::makeArm( {}, {} ) );
+    PoseRetargetComponentTestAccess::runAnimationPhase( *pRetarget, AnimationPhase::BasePose, *pTarget, AnimationFrameContext{} );
+    PoseRetargetComponentTestAccess::finishAnimationFrame( *pRetarget, *pTarget );
+    pSource->setSkeleton( skeleton );
+    PoseRetargetComponentTestAccess::runAnimationPhase( *pRetarget, AnimationPhase::BasePose, *pTarget, AnimationFrameContext{} );
+    PoseRetargetComponentTestAccess::finishAnimationFrame( *pRetarget, *pTarget );
+    SW_REQUIRE_TRUE( pRetarget->isRetargeting() );
+    pTarget->setSkeleton( skeleton );
+
+    SW_EXPECT_LOG( "PoseRetargeter.RetargetSkeletonNoBone" ); // 받은 스켈레톤(root · pelvis)에 "hips" 가 없다
     PoseRetargetComponentTestAccess::runAnimationPhase( *pRetarget, AnimationPhase::BasePose, *pTarget, AnimationFrameContext{} );
     SW_EXPECT_TRUE( pRetarget->isRetargeting() );
     SW_EXPECT_LOG( "PoseRetarget.RetargetProfileDoesNot" );
