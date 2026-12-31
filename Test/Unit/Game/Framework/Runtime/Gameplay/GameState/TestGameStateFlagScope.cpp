@@ -1,4 +1,4 @@
-// GameStateFlagScopeTest — 플래그의 범위(World · Party · Player): 조건 · 동작 · 진행 플래그가 고르는 표, 저장 왕복, 넷 클라이언트의 쓰기 거절(nogpu, 에셋 없음).
+// GameStateFlagScopeTest — 플래그의 범위(World · Party · Player): 조건 · 동작 · 진행 플래그 · AI 판단이 고르는 표, 저장 왕복, 넷 클라이언트의 쓰기 거절(nogpu, 에셋 없음).
 #include "pch.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
@@ -12,6 +12,8 @@
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
+#include "Game/Framework/Runtime/Character/AI/BehaviorTreeAsset.h"
+#include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -23,9 +25,12 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
+#include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
+#include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
+#include "Unit/Game/Framework/Runtime/Character/AI/BehaviorTreeAssetTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestGameStateFlagScope )
@@ -286,6 +291,39 @@ SW_TEST_CASE( GameStateFlagScopeTest, PlayerProgressFlagFiresOncePerPlayer )
     SW_EXPECT_EQUAL( 2, pTrigger->getFireCount() );
     SW_EXPECT_EQUAL( 0, fixture.getPlayerFlags( 2 ).getFlag( fixture._player ) );
     SW_EXPECT_FALSE( pTrigger->activate( fixture._pGroupObject ) );
+}
+
+/** @brief [GameStateFlagScopeTest] 결함: 조종자의 판단 문맥에 플래그 표가 없어 트리가 월드 플래그를 늘 0 으로 읽고 `flag.set` 은 실패했다. 조종자보다 늦게 열린 판 상태의 플래그도 다음 판단부터 읽고 쓴다 */
+SW_TEST_CASE( GameStateFlagScopeTest, AIThinkReadsAndWritesWorldFlags )
+{
+    const FlagName                 alarm = test::TestRunner::declareTestFlag( "aiTreeTest.alarm" );
+    const FlagName                 seen  = test::TestRunner::declareTestFlag( "aiTreeTest.seen" );
+    test::MapDataInheritanceSource source;
+    BehaviorTreeAsset              asset;
+    SW_REQUIRE_TRUE( BehaviorTreeAssetTestAccess::loadFromDetachedText( asset,
+                                                                        R"(<BehaviorTree><Sequence><Condition test="flag(aiTreeTest.alarm) == 2"/><Action task="flag.set" flag="aiTreeTest.seen"/><Action task="ai.state" state="Alarm"/></Sequence></BehaviorTree>)",
+                                                                        "alarm.bt.xml", source ) );
+    GameObjectManager            manager;
+    GameStateComponent* const    pState      = manager.createGameObject( hashed_string( "Town" ) )->addComponent<GameStateComponent>();
+    PawnComponent* const         pPawn       = manager.createGameObject( hashed_string( "Guard" ) )->addComponent<PawnComponent>();
+    AIControllerComponent* const pController = manager.createGameObject( hashed_string( "GuardAI" ) )->addComponent<AIControllerComponent>();
+    SW_REQUIRE_NOT_NULL( pState );
+    SW_REQUIRE_NOT_NULL( pPawn );
+    SW_REQUIRE_NOT_NULL( pController );
+    test::ReflectedFieldRead::edit<SharedAssetRef<BehaviorTreeAsset>>( *pController, "_pBehaviorTree" ) = SharedAssetRefTestAccess::borrow( &asset );
+    test::ReflectedFieldRead::edit<BehaviorTreeRunner>( *pController, "_runner" ).initialize( &asset.getTree() );
+    test::ReflectedFieldRead::write( *pController, "_bTreePrepared", true );
+
+    const ControlFrameContext frame{};
+    ControlIntent             intent;
+    pController->produceIntent( frame, *pPawn, intent );
+    SW_EXPECT_TRUE( pController->getStateName().empty() );
+
+    SW_REQUIRE_TRUE( pState->initialize( GameStateDesc{} ) == GameStateInitResult::Fresh );
+    pState->getFlags().setFlag( alarm, 2 );
+    pController->produceIntent( frame, *pPawn, intent );
+    SW_EXPECT_TRUE( pController->getStateName() == hashed_string( "Alarm" ) );
+    SW_EXPECT_EQUAL( 1, pState->getFlags().getFlag( seen ) );
 }
 
 SW_TEST_FILE_END()

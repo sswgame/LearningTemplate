@@ -65,8 +65,11 @@ namespace sw
 
         /** @brief 상대 틱 @p tick 의 의도를 넣습니다(사본). 이미 읽은 틱(`_nextInputTick` 앞)은 버립니다. 같은 틱을 다시 넣으면 나중 값이 남습니다. */
         void receiveIntent( uint32 tick, const ControlIntent& intent );
-        /** @brief 받아 둔 의도를 모두 잊습니다(연결이 끊기거나 새 판). 마지막 의도 되풀이도 멈춥니다. */
-        void clearReceived();
+        /**
+         * @brief 떠난 연결을 놓습니다 — 받아 둔 의도를 모두 잊어 마지막 의도 되풀이가 멈추고, 연결 번호도 놓습니다. 쥔 폰은 다음 연결이 맡을 때까지(`transferToConnection`) 그대로 쥡니다.
+         * @details 의도만 잊고 번호를 두면, 같은 번호로 들어온 다음 사람이 앞사람의 플레이어로 찾혀 그 사람의 개인 상태(플래그)를 받는다.
+         */
+        void releaseConnection();
         /** @brief 다음에 읽을 상대 틱입니다(연결이 정한 상대 틱 ↔ 이 씬 틱 대응). */
         void setNextInputTick( uint32 tick ) { _nextInputTick = tick; }
 
@@ -79,6 +82,8 @@ namespace sw
         uint32 _nextInputTick; ///< 다음에 읽을 상대 틱. 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
         PROPERTY( NoSave )
         uint8 _bHasLastIntent : 1;
+        PROPERTY( NoSave )
+        uint8 _bReleased : 1; ///< 연결을 놓은 적이 있다 — 번호가 없어도 정본 길로 세운 것이다(`onBeginPlay`)
         PROPERTY( NoSave )
         SW_DEV_MEMBER( DevCounter )
         _missingTickCount;
