@@ -953,7 +953,7 @@ namespace sw
         // GL 자원을 지우기 전에 컨텍스트를 되찾는다 (플랫폼이 필요 없으면 아무것도 하지 않는다).
         if ( _platformContext != nullptr )
             _platformContext->rebindForFrame();
-        for ( const unique_ptr<SwapChain>& pWindow : _windowSwapChains.getOwnedList() )
+        for ( const SwapChain* const pWindow : _windowSwapChains.collectOwned() )
         {
             if ( _platformContext != nullptr )
                 _platformContext->destroyWindowSurface( pWindow->getSurface() );
@@ -1332,12 +1332,17 @@ namespace sw
         RHITimestampFrame::tryResolve( arrTick, readyMask, _timestampRing.getComputeQueueMask( ringSlot ), 1.0, _timestampFrame );
     }
 
-    IRHISwapChain* OpenGLRHIDevice::createSwapChainInternal( const RHISwapChainDesc& desc )
+    unique_ptr<IRHISwapChain> OpenGLRHIDevice::buildSwapChainInternal( const RHISwapChainDesc& desc )
     {
         void* const pSurface = _platformContext != nullptr ? _platformContext->createWindowSurface( desc ) : nullptr;
         if ( pSurface == nullptr )
             return nullptr;
-        return _windowSwapChains.add( make_unique<SwapChain>( pSurface, desc._extent ) );
+        return make_unique<SwapChain>( pSurface, desc._extent );
+    }
+
+    IRHISwapChain* OpenGLRHIDevice::attachSwapChainInternal( unique_ptr<IRHISwapChain> pSwapChain )
+    {
+        return _windowSwapChains.add( std::move( pSwapChain ) );
     }
 
     void OpenGLRHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent )

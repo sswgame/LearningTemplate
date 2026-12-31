@@ -22,6 +22,7 @@
 #include "Editor/Shell/Backend/EditorDrawDataSnapshot.h"
 #include "Editor/Shell/Backend/IImGuiPlatformBackend.h"
 #include "Editor/Shell/Backend/Model/EditorDrawReleaseQueue.h"
+#include "Editor/Shell/Backend/Model/WindowSwapChainBuilder.h"
 
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Platform/Window/GenericWindow.h"
@@ -256,6 +257,7 @@ namespace sw::editor
         vector<TextureOp> _listTextureOp               SW_GUARDED_BY( _textureMutex ); ///< UI 스레드가 낸 텍스처 연산(낸 순서) — 렌더 스레드의 `prepareFrame` 이 비운다
         vector<TextureOp>                              _listApplyingOp;                ///< 렌더 스레드가 적용 중인 연산(잠금 밖에서 쓰려고 바꿔 받는다 — 저장소를 다시 쓴다)
         EditorDrawReleaseQueue                         _drawReleaseQueue;
+        WindowSwapChainBuilder                         _windowSwapChainBuilder; ///< 보조 창 스왑체인을 짓는 전용 스레드와 짓는 중인 창(UI 스레드만 쓴다)
 
         /** @brief ImGui 렌더러 칸(`BackendRendererUserData`)에 건 렌더러의 상태입니다. 창 훅이 찾는다. 없으면 nullptr 입니다. */
         static Impl* findImpl()
@@ -289,7 +291,7 @@ namespace sw::editor
         void freeSlot( IRHIDevice& device, uint32 slotIndex );
         /** @brief 텍스처 연산 하나를 적용합니다(렌더 스레드, 패스 기록 밖). 스테이징이 차 다음 프레임에 다시 내야 하면 false 입니다(구간 갱신의 `Busy`). */
         [[nodiscard]] bool applyTextureOp( IRHIDevice& device, TextureOp& op );
-        /** @brief 보조 창의 스왑체인을 만들거나 바꾸거나 부수기 전에 낸 스냅샷이 다 그려지기를 기다립니다(UI 스레드, ImGui 창 훅). */
+        /** @brief 보조 창의 스왑체인을 바꾸거나 부수기 전에 낸 스냅샷이 다 그려지기를 기다립니다(UI 스레드, ImGui 창 훅). */
         void waitDrawnBeforeWindowChange() const;
         /** @brief 그리기 명령의 텍스처 ID 를 이번 프레임의 bindless 번호 · sRGB 여부로 풉니다. 아직 없으면 번호가 무효입니다. */
         FrameTexture resolveTexture( uint64 textureID ) const;
@@ -421,6 +423,7 @@ namespace sw::editor
         // 보조 창의 스왑체인을 먼저 부순다(창보다 표면이 먼저 사라져야 한다) — ImGui 가 창마다 Renderer_DestroyWindow 를 부른다.
         if ( ImGui::GetCurrentContext() != nullptr )
             ImGui::DestroyPlatformWindows();
+        impl._windowSwapChainBuilder.stop(); // 짓는 중이던 창은 위에서 기다려 거뒀다(`destroyWindowSwapChain`)
 
         // 렌더 스레드 · GPU 를 기다려 디바이스로 넘긴 해제를 모두 실행하고, 넘기지 않은 해제도 지금 실행한다(콜백이 이 렌더러를 가리킨다).
         impl._pDevice->waitIdle( RHIWaitIdleReason::Shutdown );
@@ -920,12 +923,40 @@ namespace sw::editor
         }
         // 낸 스냅샷은 새 창을 모르므로 다 그려지기를 기다리지 않는다(크기 변경 · 파괴와 다르다).
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.windowSwapChain" );
-        pViewport->RendererUserData = pRenderer->_pDevice->createSwapChain( desc ); // 실패는 디바이스가 남긴다 — 그 창은 그리지 않는다
+        IRHIDevice& device = *pRenderer->_pDevice;
+        if ( device.getCapabilities()._bThreadSafeSwapChainCreation == SW_FALSE )
+        {
+            pViewport->RendererUserData = device.createSwapChain( desc ); // 실패는 디바이스가 남긴다 — 그 창은 그리지 않는다
+            return;
+        }
+        // 다 지은 프레임의 `attachBuiltWindowSwapChains` 가 건다. 그때까지 칸이 비어 스냅샷이 이 창을 건너뛴다.
+        pRenderer->_windowSwapChainBuilder.request( device, pViewport->ID, desc );
+        if ( DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() )
+            pViewport->RendererUserData = pRenderer->_windowSwapChainBuilder.finish( pViewport->ID ); // 창이 그려지기 시작하는 프레임이 OS 속도에 달리지 않게
+    }
+
+    void ImGuiRenderer::attachBuiltWindowSwapChains()
+    {
+        Impl&          impl = *_impl;
+        ImGuiID        viewportID{ 0 };
+        IRHISwapChain* pSwapChain{ nullptr };
+        while ( impl._windowSwapChainBuilder.tryTakeBuilt( viewportID, pSwapChain ) )
+        {
+            ImGuiViewport* const pViewport = ImGui::FindViewportByID( viewportID );
+            SW_ASSERT( pViewport != nullptr ); // 뷰포트가 사라지기 전에 파괴 훅이 불리고, 그 훅이 짓는 중인 것을 거둔다
+            pViewport->RendererUserData = pSwapChain;
+            if ( pSwapChain != nullptr )
+                Impl::resizeWindowSwapChain( pViewport, pViewport->Size ); // 짓는 동안 바뀐 크기(같으면 아무것도 하지 않는다)
+        }
     }
 
     void ImGuiRenderer::Impl::destroyWindowSwapChain( ImGuiViewport* pViewport )
     {
         Impl* const pRenderer = findImpl();
+        // 짓는 중인 창을 닫으면 다 지은 뒤에 부순다 — 전용 스레드가 쓰는 창을 먼저 없앨 수 없다.
+        const bool bLive = pRenderer != nullptr && pViewport != nullptr;
+        if ( bLive && pRenderer->_windowSwapChainBuilder.isPending( pViewport->ID ) )
+            pViewport->RendererUserData = pRenderer->_windowSwapChainBuilder.finish( pViewport->ID );
         if ( pViewport == nullptr || pViewport->RendererUserData == nullptr )
             return;
         if ( pRenderer != nullptr && pRenderer->_pDevice != nullptr )
@@ -944,9 +975,12 @@ namespace sw::editor
         const bool  bHasViewportData = pViewport != nullptr && pViewport->RendererUserData != nullptr;
         if ( bHasDevice == false || bHasViewportData == false )
             return;
+        IRHISwapChain&         swapChain = *static_cast<IRHISwapChain*>( pViewport->RendererUserData );
+        const RHILogicalExtent extent{ Internal::toPixels( size.x, pViewport->FramebufferScale.x ), Internal::toPixels( size.y, pViewport->FramebufferScale.y ) };
+        if ( swapChain.getLogicalExtent() == extent )
+            return; // 바꿀 것이 없으면 렌더 스레드도 기다리지 않는다
         pRenderer->waitDrawnBeforeWindowChange();
-        pRenderer->_pDevice->resizeSwapChain( *static_cast<IRHISwapChain*>( pViewport->RendererUserData ),
-                                              RHILogicalExtent{ Internal::toPixels( size.x, pViewport->FramebufferScale.x ), Internal::toPixels( size.y, pViewport->FramebufferScale.y ) } );
+        pRenderer->_pDevice->resizeSwapChain( swapChain, extent );
     }
 
     void ImGuiRenderer::Impl::waitDrawnBeforeWindowChange() const

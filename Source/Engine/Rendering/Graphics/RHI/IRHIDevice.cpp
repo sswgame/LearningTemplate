@@ -1021,10 +1021,38 @@ namespace sw
         const ScopedRHIDeviceMemoryTag memoryScope{};   // 창 스왑체인은 백엔드가 든다 — 창을 연 쪽(에디터)의 태그로 세지 않는다
         flushRenderThread();                            // 만들기는 GPU 가 쓰는 자원을 놓지 않는다. 목록을 읽는 렌더 스레드만 비운다
         ScopedThreadRoleBorrow borrow{ _renderThread }; // 렌더 스레드가 쉬는 동안 프레임 진행 상태(스왑체인 목록)를 이 스레드가 빌려 만진다(resize 와 같다)
-        IRHISwapChain* const   pSwapChain = createSwapChainInternal( desc );
+        return attachSwapChain( buildAndReportSwapChain( makeWindowSwapChainDesc( desc ) ) );
+    }
+
+    unique_ptr<IRHISwapChain> IRHIDevice::buildSwapChain( const RHISwapChainDesc& desc )
+    {
+        SW_ASSERT( getCapabilities()._bThreadSafeSwapChainCreation != SW_FALSE );
+        const ScopedRHIDeviceMemoryTag memoryScope{}; // `createSwapChain` 과 같다
+        return buildAndReportSwapChain( desc );
+    }
+
+    unique_ptr<IRHISwapChain> IRHIDevice::buildAndReportSwapChain( const RHISwapChainDesc& desc )
+    {
+        unique_ptr<IRHISwapChain> pSwapChain = buildSwapChainInternal( desc );
         if ( pSwapChain == nullptr )
             SW_LOG_ERROR_ID( "RHI.SwapChainCreateFailed", "%# could not create a swap chain for window %# (%#x%#)", getBackendName(), desc._pWindowHandle, desc._extent._width, desc._extent._height );
         return pSwapChain;
+    }
+
+    IRHISwapChain* IRHIDevice::attachSwapChain( unique_ptr<IRHISwapChain> pSwapChain )
+    {
+        const ScopedRHIDeviceMemoryTag memoryScope{};
+        return pSwapChain != nullptr ? attachSwapChainInternal( std::move( pSwapChain ) ) : nullptr;
+    }
+
+    RHISwapChainDesc IRHIDevice::makeWindowSwapChainDesc( const RHISwapChainDesc& desc ) const
+    {
+        // 다른 창(에디터 도구 창)은 주 창이 HDR 이어도 SDR 이다 — 그 창의 UI PSO 는 SDR 포맷 하나다.
+        RHISwapChainDesc windowDesc = desc;
+        windowDesc._sdrFormat       = getUITargetFormat();
+        windowDesc._colorSpace      = RHIColorSpace::SRGBNonLinear;
+        windowDesc._bVSync          = isVSyncEnabled();
+        return windowDesc;
     }
 
     void IRHIDevice::resizeSwapChain( IRHISwapChain& swapChain, RHILogicalExtent extent )

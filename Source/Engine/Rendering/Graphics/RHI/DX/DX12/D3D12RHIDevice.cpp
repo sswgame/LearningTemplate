@@ -1356,7 +1356,7 @@ namespace sw
         _offscreenViewHeap.shutdown();
 
         _windowSwapChains.clearFrame();
-        for ( const unique_ptr<D3D12RHISwapChain>& pWindow : _windowSwapChains.getOwnedList() )
+        for ( D3D12RHISwapChain* const pWindow : _windowSwapChains.collectOwned() )
         {
             ScopedThreadRoleBorrow borrow{ pWindow->getRenderThreadRole() };
             pWindow->shutdown();
@@ -1428,18 +1428,17 @@ namespace sw
         return resizeSwapChainBuffers( _swapChain, getSurfaceRotation() );
     }
 
-    IRHISwapChain* D3D12RHIDevice::createSwapChainInternal( const RHISwapChainDesc& desc )
+    unique_ptr<IRHISwapChain> D3D12RHIDevice::buildSwapChainInternal( const RHISwapChainDesc& desc )
     {
-        // 메인 창과 같은 버퍼 수 · 포맷이어야 같은 PSO · 프레임 링 규칙을 쓴다. 팩터리도 메인 창의 것이다. 창마다 새로 만들면 어댑터를 다시 열거하느라 창을 띄운 프레임이 멈춘다.
-        // 다른 창(에디터 도구 창)은 주 창이 HDR 이어도 SDR 이다 — 그 창의 UI PSO 는 SDR 포맷 하나다.
+        // 메인 창과 같은 버퍼 수여야 같은 프레임 링 규칙을 쓴다. 팩터리도 메인 창의 것이다. 창마다 새로 만들면 어댑터를 다시 열거하느라 창을 띄운 프레임이 멈춘다.
+        // 여기서 읽는 장치 상태(버퍼 수 · 팩터리 · 큐 · RTV 간격)는 초기화 뒤로 바뀌지 않아 다른 스레드에서 지어도 된다. 명령 큐 · 장치는 여러 스레드가 함께 부를 수 있다.
+        // 출처: https://microsoft.github.io/DirectX-Specs/d3d/CPUEfficiency.html ,
+        //       https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/d3d10-graphics-programming-guide-dxgi ("Multithread Considerations" — 창 스레드가 이 호출을 막고 기다리지만 않으면 된다)
         RHISwapChainDesc windowDesc = desc;
         windowDesc._bufferCount     = _swapChain.getBufferCount();
-        windowDesc._sdrFormat       = _swapChain.getSDRFormat();
-        windowDesc._colorSpace      = RHIColorSpace::SRGBNonLinear;
 
         unique_ptr<D3D12RHISwapChain> pSwapChain = make_unique<D3D12RHISwapChain>();
-        pSwapChain->attachRenderThread( _renderThreadLink.getThreadID() );
-        ScopedThreadRoleBorrow borrow{ pSwapChain->getRenderThreadRole() };
+        ScopedThreadRoleBorrow        borrow{ pSwapChain->getRenderThreadRole() }; // 아직 이 스레드만 아는 객체다. 렌더 스레드 역할은 `attachSwapChainInternal` 이 정한다
         pSwapChain->setBarrierValidator( this );
         const bool bCreated = pSwapChain->initialize( _factory.Get(), _commandQueue.Get(), windowDesc ) && pSwapChain->isValid() && pSwapChain->createOwnedRTVHeap( _device.Get() );
         if ( bCreated == false )
@@ -1447,6 +1446,12 @@ namespace sw
         pSwapChain->createBackBuffers( _device.Get(), pSwapChain->getOwnedRTVHeap(), _rtvDescriptorSize );
         if ( pSwapChain->isBackBufferReady() == false )
             return nullptr;
+        return pSwapChain;
+    }
+
+    IRHISwapChain* D3D12RHIDevice::attachSwapChainInternal( unique_ptr<IRHISwapChain> pSwapChain )
+    {
+        static_cast<D3D12RHISwapChain&>( *pSwapChain ).attachRenderThread( _renderThreadLink.getThreadID() ); // `buildSwapChainInternal` 이 지은 것만 들어온다
         return _windowSwapChains.add( std::move( pSwapChain ) );
     }
 
@@ -1538,7 +1543,7 @@ namespace sw
     void D3D12RHIDevice::onRenderThreadRoleChanged( thread::id owner )
     {
         _swapChain.attachRenderThread( owner );
-        for ( const unique_ptr<D3D12RHISwapChain>& pWindow : _windowSwapChains.getOwnedList() )
+        for ( D3D12RHISwapChain* const pWindow : _windowSwapChains.collectOwned() )
         {
             pWindow->attachRenderThread( owner );
         }

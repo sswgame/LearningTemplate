@@ -264,7 +264,7 @@ SW_TEST_CASE( RHIDeviceTest, BackendTypeNameQuery )
 }
 
 /**
- * @brief [RHIDeviceTest] 능력 기본값은 아무것도 허용하지 않고, 백엔드 표가 컴퓨트 · 셰이더 기능 · 렌더 스레드를 직접 켠다(WebGPU 만 렌더 스레드가 없다)
+ * @brief [RHIDeviceTest] 능력 기본값은 아무것도 허용하지 않고, 백엔드 표가 컴퓨트 · 셰이더 기능 · 렌더 스레드를 직접 켠다(WebGPU 만 렌더 스레드가 없고, 창 스왑체인을 다른 스레드에서 짓는 것은 DX12 · Vulkan 뿐이다)
  * @details 표를 안 채운 새 백엔드가 능력을 "있다" 로 읽지 않게 한다. 변이: 기본을 참으로 되돌리면 첫 단언이, 표에서 켜기를 빼면 반복 안 단언이 진다.
  */
 SW_TEST_CASE( RHIDeviceTest, DefaultCapabilitiesGrantNothing )
@@ -276,6 +276,8 @@ SW_TEST_CASE( RHIDeviceTest, DefaultCapabilitiesGrantNothing )
         SW_EXPECT_TRUE_MSG( info._capabilities._bCompute != SW_FALSE, info._pName );
         SW_EXPECT_TRUE_MSG( info._capabilities._deviceFeatures == ~RHIDeviceFeatureMask{ 0 }, info._pName );
         SW_EXPECT_TRUE_MSG( ( info._capabilities._bDedicatedRenderThread != SW_FALSE ) == ( info._backend != RHIBackend::WebGPU ), info._pName );
+        const bool bBuildsSwapChainOnWorker = info._backend == RHIBackend::DirectX12 || info._backend == RHIBackend::Vulkan;
+        SW_EXPECT_TRUE_MSG( ( info._capabilities._bThreadSafeSwapChainCreation != SW_FALSE ) == bBuildsSwapChainOnWorker, info._pName );
     }
 }
 
@@ -497,6 +499,54 @@ SW_TEST_CASE( RHIDeferredHandleTest, CreatingWindowSwapChainDoesNotWaitForGPU )
     SW_EXPECT_EQUAL( uint64( 0 ), IRHIDeviceTestAccess::getGPUIdleWaitCount( device ) );
     SW_EXPECT_EQUAL( size_t( 0 ), countNativeReleases( device ) ); // 미룬 핸들도 그대로 미룬 채다
     device.notifyRenderFrameRetired();
+}
+
+/**
+ * @brief [RHIDeferredHandleTest] 스왑체인 짓기 · 넘겨받기는 렌더 스레드를 비우지 않는다 — 에디터가 다른 스레드에서 짓는 동안 두 스레드가 계속 돈다. 바로 만드는 길은 비운다
+ */
+SW_TEST_CASE( RHIDeferredHandleTest, BuildingAndAttachingASwapChainDoesNotDrainTheRenderThread )
+{
+    test::FakeRHIDevice device;
+    device._bThreadSafeSwapChainCreation = SW_TRUE;
+    device._bSwapChainCreatable          = SW_TRUE;
+    uint32 flushCount{ 0 };
+    device.setRenderThreadFlush( []( void* pCount )
+    { ++*static_cast<uint32*>( pCount ); }, &flushCount, thread::id{} );
+
+    RHISwapChainDesc desc{};
+    desc._extent                     = RHILogicalExtent{ 320, 200 };
+    unique_ptr<IRHISwapChain> pBuilt = device.buildSwapChain( device.makeWindowSwapChainDesc( desc ) );
+    SW_EXPECT_TRUE( device._listOwnedSwapChain.empty() ); // 넘기기 전에는 장치의 목록에 없다
+    IRHISwapChain* const pAttached = device.attachSwapChain( std::move( pBuilt ) );
+    SW_REQUIRE_NOT_NULL( pAttached );
+    SW_EXPECT_TRUE( pAttached->getLogicalExtent() == desc._extent );
+    SW_EXPECT_EQUAL( 0u, flushCount );
+    SW_EXPECT_TRUE( device.attachSwapChain( nullptr ) == nullptr ); // 짓지 못한 것은 넘겨받지 않는다
+    SW_EXPECT_EQUAL( size_t( 1 ), device._listOwnedSwapChain.size() );
+
+    IRHISwapChain* const pCreated = device.createSwapChain( desc );
+    SW_EXPECT_TRUE( pCreated != nullptr );
+    SW_EXPECT_EQUAL( 1u, flushCount );
+    device.destroySwapChain( pCreated );
+    device.destroySwapChain( pAttached );
+    SW_EXPECT_TRUE( device._listOwnedSwapChain.empty() );
+    device.setRenderThreadFlush( nullptr, nullptr, thread::id{} );
+}
+
+/**
+ * @brief [RHIDeferredHandleTest] 다른 창은 메인 창의 UI 포맷 · VSync 를 따르고 늘 SDR 이다 — 짓는 스레드가 장치 상태를 읽지 않게 서술에 담는다
+ */
+SW_TEST_CASE( RHIDeferredHandleTest, WindowSwapChainDescriptionFollowsTheMainWindow )
+{
+    test::FakeRHIDevice device;
+    device._sdrBackBufferFormatForTest = RHIFormat::B8G8R8A8_UNORM;
+    device.setVSync( true );
+    RHISwapChainDesc desc{};
+    desc._colorSpace              = RHIColorSpace::HDR10ST2084;
+    const RHISwapChainDesc window = device.makeWindowSwapChainDesc( desc );
+    SW_EXPECT_TRUE( window._sdrFormat == RHIFormat::B8G8R8A8_UNORM );
+    SW_EXPECT_TRUE( window._colorSpace == RHIColorSpace::SRGBNonLinear );
+    SW_EXPECT_TRUE( window._bVSync );
 }
 
 /**

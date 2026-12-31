@@ -2,10 +2,13 @@
 
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
+#include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
@@ -18,8 +21,10 @@
 #include "Engine/Rendering/Graphics/Mesh/IMeshDerivedCache.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 
 namespace sw
 {
@@ -54,8 +59,41 @@ namespace sw
     struct MeshCache::State
     {
         AssetLoadTable<MeshLoadPolicy> _table{ MeshCache::kMemoryTag };
-        LogOnce::KeySet                _warned{};                ///< 읽지 못해 경고한 경로(캐시를 비우면 잊는다)
-        atomic<IRHIDevice*>            _pBoundDevice{ nullptr }; ///< 엔진이 붙인 디바이스(`linkDevice`) — 다시 읽기 전 대기
+        LogOnce::KeySet                _warned{}; ///< 읽지 못해 경고한 경로(캐시를 비우면 잊는다)
+
+        /** @brief 붙은 디바이스입니다. 붙이고 떼는 것이 게임 스레드라 게임 스레드에서는 받은 값을 잠금 밖에서 써도 된다. */
+        IRHIDevice* getBoundDevice() const
+        {
+            const shared_lock<spin_lock> lock{ _deviceMutex };
+            return _pBoundDevice;
+        }
+
+        /** @brief 디바이스를 붙이거나 뗍니다. 돌아온 뒤에는 어느 로드도 앞 디바이스를 만지지 않는다(`initRHIOnWorker` 가 끝나기를 기다린다). */
+        void setBoundDevice( IRHIDevice* pDevice )
+        {
+            const scoped_lock<spin_lock> lock{ _deviceMutex };
+            _pBoundDevice = pDevice;
+        }
+
+        /**
+         * @brief 읽은 메시의 정점 · 인덱스 버퍼를 로드 워커에서 만듭니다. 아직 아무도 @p mesh 를 모를 때(표에 넣기 전) 부릅니다.
+         * @details 그러지 않으면 처음 그리는 프레임의 `GPUUploadQueue::flush` 가 만들고 게임 스레드가 그것을 기다린다(메시 하나 몇백 us ~ 몇 ms). 표에 넣기 전이라 렌더 스레드 ·
+         *          업로드 큐와 같은 메시를 겨루지 않고, 준비된 메시는 이미 상주하므로 "보이는 메시는 그 프레임에 있다" 도 그대로다. 언리얼 메시 스트리밍도 버퍼를 비동기 스레드에서 만든 뒤 건다(`CreateBuffers_Async`).
+         *          디바이스가 없거나 워커 생성을 못 하는 백엔드(WebGPU) · 부른 스레드가 읽는 로드는 전과 같이 처음 그릴 때 만든다.
+         */
+        void initRHIOnWorker( const Mesh& mesh ) const
+        {
+            if ( TaskSubsystem::isOnPoolWorkerThread() == false )
+                return;
+            const ScopedDeferredLog      deferredLog; // 만들기에 지면 메시가 오류를 남긴다 — 잠금 밖에서 쓴다
+            const shared_lock<spin_lock> lock{ _deviceMutex };
+            if ( _pBoundDevice != nullptr && _pBoundDevice->getCapabilities()._bThreadSafeBufferCreation != SW_FALSE )
+                (void)mesh.getRenderData().initRHI( _pBoundDevice ); // 못 만들었으면 업로드 큐가 처음 그릴 때 다시 한다
+        }
+
+    private:
+        mutable spin_lock         _deviceMutex;                             ///< 만드는 로드들은 공유로, 붙이고 떼기는 독점으로 쥔다
+        IRHIDevice* _pBoundDevice SW_GUARDED_BY( _deviceMutex ){ nullptr }; ///< 엔진이 붙인 디바이스(`linkDevice`) — 로드 워커의 버퍼 만들기 · 다시 읽기 전 대기
     };
 
     namespace
@@ -94,7 +132,8 @@ namespace sw
     expected<void> MeshLoadOperation::runLoad()
     {
         const string_view               path       = getPath();
-        AssetLoadTable<MeshLoadPolicy>& table      = MeshCacheInternal::getCache().getState()._table;
+        MeshCache::State&               state      = MeshCacheInternal::getCache().getState();
+        AssetLoadTable<MeshLoadPolicy>& table      = state._table;
         const uint32                    generation = table.getGeneration(); // 읽는 사이 캐시를 비우면 결과를 표에 넣지 않는다
 
         // 이미 누가 쥔 메시면(CPU 정점을 놓은 메시에 온 `Keep` 요청, 다른 길이 먼저 넣음) 새로 만들지 않는다 — 놓은 정점은 아래에서 되돌린다.
@@ -106,6 +145,9 @@ namespace sw
             ScopedAssetLoad loadScope( MeshCache::kAssetTypeName, path );
             if ( MeshAssetFormat::loadFromAsset( AssetID{ path }, data ) )
                 loaded = createFromData( std::move( data ), loadScope );
+            // `Keep` 요청은 정점을 읽으려는 것이라(외형 조립의 원본 · 내비 수집) 그리지 않을 메시의 버퍼를 만들지 않는다.
+            if ( loaded != nullptr && _cpuAccess.load( std::memory_order_acquire ) == MeshCPUAccess::ReleaseAfterUpload )
+                state.initRHIOnWorker( *loaded );
         }
 
         // 결과가 표에 든 뒤에 진행 중 표에서 빠진다(`AssetLoadTable::finishLoad`). 메시 크기는 메모리 줄이 메시에서 센다.
@@ -240,7 +282,7 @@ namespace sw
         // 그래서 바꾸기 전에 이 메시를 읽을 수 있는 다른 스레드를 모두 멈춘다: 에셋 워커(로드 · 파생 짓기)를 끝내고(워커가 읽는 중에 덮지 않는다), 렌더 스레드를 비운다.
         engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().finishPendingAssetJobs();
         // 렌더 스레드가 받은 패킷이 이 메시를 읽는 동안 정점을 바꾸지 않는다. 옛 버퍼는 `releaseHandle` 과 해제 큐가 GPU 뒤로 미루므로 GPU 는 기다리지 않는다(TextureCache::reload 와 같다).
-        IRHIDevice* const pDevice = MeshCacheInternal::getCache().getState()._pBoundDevice.load( std::memory_order_acquire );
+        IRHIDevice* const pDevice = MeshCacheInternal::getCache().getState().getBoundDevice();
         if ( pDevice != nullptr )
             pDevice->flushRenderThread();
         if ( live->replaceContent( std::move( data ) ) == false )
@@ -262,10 +304,10 @@ namespace sw
     void MeshCache::linkDevice( IRHIDevice* pDevice )
     {
         // 놓인 채 남은 메시의 GPU 자원은 옛 장치가 살아 있을 때 내린다.
-        IRHIDevice* const pPrevious = _pState->_pBoundDevice.load( std::memory_order_acquire );
+        IRHIDevice* const pPrevious = _pState->getBoundDevice();
         if ( pPrevious != nullptr && pPrevious != pDevice )
             (void)collectUnused( 0 );
-        _pState->_pBoundDevice.store( pDevice, std::memory_order_release );
+        _pState->setBoundDevice( pDevice );
     }
 
     ReloadResult MeshCache::reload( const AssetID& assetID ) const

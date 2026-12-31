@@ -2,7 +2,10 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Task/TaskSubsystem.h"
 
+#include "Engine/Base/Subsystem/EngineScopeUtil.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
@@ -10,6 +13,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshAssetFormatTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
@@ -127,6 +131,40 @@ SW_TEST_CASE( MeshCPUAccessTest, DeviceSwapReadsTheFileAgain )
     SW_EXPECT_LOG( "Mesh.CPUVerticesChanged" );
     SW_EXPECT_FALSE( renderData.initRHI( &device ) );
     SW_EXPECT_FALSE( renderData.isRHIValid() );
+}
+
+/**
+ * @brief [MeshCPUAccessTest] 워커가 읽은 그리기용 메시는 준비된 때 이미 GPU 버퍼가 있어 업로드 큐가 할 일이 없다. 정점을 읽으려는 요청(`Keep`)과 부른 스레드의 로드는 만들지 않는다
+ * @details 변이: 로드가 버퍼를 만들지 않으면 첫 상주 단언이, 요청을 가리지 않고 만들면 `Keep` 단언이 진다.
+ */
+SW_TEST_CASE( MeshCPUAccessTest, WorkerLoadIsResidentWhenReady )
+{
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().getWorkerCount() > 0 );
+    const test::ScopedScratchDomain domain;
+    const string                    drawnPath = writeMesh( domain, "cpuaccessdrawn.mesh", makeData() );
+    const string                    keptPath  = writeMesh( domain, "cpuaccesskept.mesh", makeData() );
+    const string                    syncPath  = writeMesh( domain, "cpuaccesssync.mesh", makeData() );
+    test::FakeRHIDevice             device;
+    device._bThreadSafeBufferCreation = SW_TRUE;
+    MeshCache& cache                  = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MeshCache>();
+    cache.linkDevice( &device );
+    {
+        const MeshHandle drawn = MeshCache::request( drawnPath, MeshCPUAccess::ReleaseAfterUpload );
+        const MeshHandle kept  = MeshCache::request( keptPath, MeshCPUAccess::Keep );
+        // `wait()` 는 아직 집지 않은 로드를 이 스레드에서 읽는다 — 워커가 읽게 상태만 묻는다.
+        SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&drawn, &kept]()
+        { return drawn.isReady() && kept.isReady(); } ) );
+        const shared_ptr<Mesh> drawnMesh = drawn.get();
+        const shared_ptr<Mesh> keptMesh  = kept.get();
+        SW_EXPECT_TRUE( drawnMesh != nullptr && drawnMesh->getRenderData().isRHIValid() );
+        SW_EXPECT_TRUE( drawnMesh != nullptr && drawnMesh->getCPUVertexBytes() == 0u );
+        SW_EXPECT_TRUE( keptMesh != nullptr && keptMesh->getRenderData().isRHIValid() == false );
+
+        const shared_ptr<Mesh> syncMesh = MeshCache::load( syncPath, MeshCPUAccess::ReleaseAfterUpload );
+        SW_EXPECT_TRUE( syncMesh != nullptr && syncMesh->getRenderData().isRHIValid() == false );
+    }
+    engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitAll( "MeshCPUAccessTest" ); // 읽기를 마친 워커 태스크도 제 사본을 놓는다
+    cache.linkDevice( nullptr );                                                           // 놓인 메시의 버퍼를 장치가 살아 있을 때 내린다
 }
 
 /**

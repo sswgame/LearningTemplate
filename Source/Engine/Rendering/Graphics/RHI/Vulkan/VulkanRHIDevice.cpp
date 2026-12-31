@@ -478,7 +478,7 @@ namespace sw
             _pipelineStates.clear(); // 레코드가 든 파이프라인이 함께 놓인다
             logShutdownPhase( "pipelines" );
 
-            for ( const unique_ptr<VulkanRHISwapChain>& pWindow : _windowSwapChains.getOwnedList() )
+            for ( VulkanRHISwapChain* const pWindow : _windowSwapChains.collectOwned() )
             {
                 pWindow->destroyAll();
             }
@@ -842,12 +842,12 @@ namespace sw
         // 다른 창은 늘 SDR 이고 UI PSO 의 포맷(`getUITargetFormat`)을 따른다 — 주 창의 SDR 포맷이 바뀌었을 때만 그 포맷으로 다시 짓는다. HDR 전환은 창을 건드리지 않는다.
         if ( _swapChain.getColorSpace() != RHIColorSpace::SRGBNonLinear )
             return;
-        for ( const unique_ptr<VulkanRHISwapChain>& pWindow : _windowSwapChains.getOwnedList() )
+        for ( VulkanRHISwapChain* const pWindow : _windowSwapChains.collectOwned() )
         {
             if ( pWindow->getActualBackBufferFormat() == _swapChain.getActualBackBufferFormat() )
                 continue;
             pWindow->setRequested( _swapChain.getActualBackBufferFormat(), 0 );
-            (void)rebuildWindowSwapChain( *pWindow, pWindow->getLogicalExtent() ); // 실패 알림은 안에서 남긴다. 다음 획득이 다시 본다
+            (void)rebuildWindowSwapChain( *pWindow, pWindow->getLogicalExtent(), isVSyncEnabled() ); // 실패 알림은 안에서 남긴다. 다음 획득이 다시 본다
         }
     }
 
@@ -1643,7 +1643,7 @@ namespace sw
 
         // 스왑체인의 이미지별 펜스 표는 위 펜스의 사본이므로 비우기만 한다.
         _swapChain.removeImageFences();
-        for ( const unique_ptr<VulkanRHISwapChain>& pWindow : _windowSwapChains.getOwnedList() )
+        for ( VulkanRHISwapChain* const pWindow : _windowSwapChains.collectOwned() )
         {
             pWindow->removeImageFences();
         }
@@ -1712,16 +1712,17 @@ namespace sw
         reinterpret_cast<PFN_vkSetHdrMetadataEXT>( _pSetHDRMetadata )( _device.get(), 1, arrSwapChain, &hdrMetadata );
     }
 
-    IRHISwapChain* VulkanRHIDevice::createSwapChainInternal( const RHISwapChainDesc& desc )
+    unique_ptr<IRHISwapChain> VulkanRHIDevice::buildSwapChainInternal( const RHISwapChainDesc& desc )
     {
+        // 새 표면 · 새 스왑체인만 만들고 큐를 쓰지 않아 다른 스레드에서 지어도 된다(외부 동기화 대상은 `VkSwapchainCreateInfoKHR` 의 surface · oldSwapchain 이고 둘 다 이 객체의 것이다).
+        // 출처: https://docs.vulkan.org/refpages/latest/refpages/source/VkSwapchainCreateInfoKHR.html ("Host Synchronization")
         // 서피스 확장은 인스턴스를 만들 때 메인 창의 창 시스템으로 골랐다 — 다른 창 시스템의 핸들은 그 확장으로 읽지 못한다.
         const bool bSameWindowSystem  = ( desc._surfaceType == NativeSurfaceType::Win32 ) == ( _wsiType == VulkanWsiType::Win32 ) &&
                                         ( desc._surfaceType == NativeSurfaceType::Wayland ) == ( _wsiType == VulkanWsiType::Wayland );
         const bool bNoDeviceForWindow = bSameWindowSystem == false || _device.isValid() == false;
         if ( bNoDeviceForWindow || isDeviceLost() )
             return nullptr;
-        // 다른 창은 주 창이 HDR 이어도 SDR 이다 — 그 창의 UI PSO 는 SDR 포맷 하나다(D3D12 와 같다).
-        const RHIFormat                windowFormat = getUITargetFormat();
+        const RHIFormat                windowFormat = desc._sdrFormat;
         unique_ptr<VulkanRHISwapChain> pSwapChain   = make_unique<VulkanRHISwapChain>();
         pSwapChain->setRequested( windowFormat, 0 );
         if ( pSwapChain->createSurface( _instance.get(), desc._pWindowHandle, desc._pWindowDisplay, _wsiType ) == false )
@@ -1730,19 +1731,24 @@ namespace sw
         const bool bQueried          = VulkanRHIUtil::isVkSuccess( vkGetPhysicalDeviceSurfaceSupportKHR( _physicalDevice, _graphicsQueueFamilyIndex, pSwapChain->getSurface(), &bPresentSupported ),
                                                                    "vkGetPhysicalDeviceSurfaceSupportKHR (window)" );
         // 창에 그리는 UI PSO 의 포맷과 같아야 한다 — 다르면 대신할 포맷을 고르지 않고 거절한다.
-        const bool bCreated = bQueried && bPresentSupported != VK_FALSE && rebuildWindowSwapChain( *pSwapChain, desc._extent ) &&
+        const bool bCreated = bQueried && bPresentSupported != VK_FALSE && rebuildWindowSwapChain( *pSwapChain, desc._extent, desc._bVSync ) &&
                               pSwapChain->getActualBackBufferFormat() == windowFormat;
         if ( bCreated == false )
         {
             pSwapChain->destroyAll();
             return nullptr;
         }
+        return pSwapChain;
+    }
+
+    IRHISwapChain* VulkanRHIDevice::attachSwapChainInternal( unique_ptr<IRHISwapChain> pSwapChain )
+    {
         return _windowSwapChains.add( std::move( pSwapChain ) );
     }
 
     void VulkanRHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent )
     {
-        (void)rebuildWindowSwapChain( static_cast<VulkanRHISwapChain&>( swapChain ), extent ); // 실패 알림은 안에서 남긴다. 다음 프레임의 획득이 다시 시도한다
+        (void)rebuildWindowSwapChain( static_cast<VulkanRHISwapChain&>( swapChain ), extent, isVSyncEnabled() ); // 실패 알림은 안에서 남긴다. 다음 프레임의 획득이 다시 시도한다
     }
 
     void VulkanRHIDevice::destroySwapChainInternal( IRHISwapChain& swapChain )
@@ -1760,17 +1766,17 @@ namespace sw
         {
             for ( VulkanRHISwapChain* pWindow : _windowSwapChains.getRebuildList() )
             {
-                (void)rebuildWindowSwapChain( *pWindow, pWindow->getLogicalExtent() ); // 실패 알림은 안에서 남긴다. 다음 획득이 다시 본다
+                (void)rebuildWindowSwapChain( *pWindow, pWindow->getLogicalExtent(), isVSyncEnabled() ); // 실패 알림은 안에서 남긴다. 다음 획득이 다시 본다
             }
         }
         _windowSwapChains.clearRebuild();
     }
 
-    bool VulkanRHIDevice::rebuildWindowSwapChain( VulkanRHISwapChain& swapChain, RHILogicalExtent requestedExtent )
+    bool VulkanRHIDevice::rebuildWindowSwapChain( VulkanRHISwapChain& swapChain, RHILogicalExtent requestedExtent, bool bVSync )
     {
         swapChain.destroySemaphores();
         swapChain.retireForRecreate(); // 같은 서피스 — 옛 스왑체인을 oldSwapchain 으로 물려준다
-        if ( swapChain.create( _physicalDevice, _device.get(), requestedExtent, isVSyncEnabled() ) == false )
+        if ( swapChain.create( _physicalDevice, _device.get(), requestedExtent, bVSync ) == false )
             return false; // 서피스 크기 0(최소화)은 오류가 아니다 — 다음 획득이 다시 시도한다
         const bool bBuilt = swapChain.createFramebuffers( _device.get() ) && swapChain.createSemaphores( _device.get(), constant::render::kMaxFrameCountInFlight );
         if ( bBuilt == false )

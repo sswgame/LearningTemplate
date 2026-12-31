@@ -37,6 +37,7 @@ namespace sw::editor
                         FatalFormat::reportFatalError( "The render thread did not answer the editor draw snapshot handoff (%#) for %# s - it is hung or skipped endRender", pWait, kRenderStallLimitSeconds );
                     deadline = Deadline::after( ClockReference::realTime(), limit );
                 }
+                ThreadUtil::dispatchSentWindowMessages(); // 렌더 스레드의 표시가 창에 보낸 메시지를 이 스레드가 처리해야 끝날 수 있다
                 ThreadUtil::yield();
             }
         }

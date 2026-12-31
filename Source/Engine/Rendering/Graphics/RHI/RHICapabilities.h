@@ -139,6 +139,13 @@ namespace sw
          */
         uint8 _bThreadSafeBufferCreation{ SW_FALSE };
         /**
+         * @brief 다른 창의 스왑체인을 렌더 스레드가 도는 동안 다른 스레드에서 지어도 되는지입니다(`IRHIDevice::buildSwapChain`).
+         * @details DX12 · Vulkan 만 참이다. DX11 은 즉시 컨텍스트를 쓰는 동안 DXGI 를 함께 부를 수 없고
+         *          (https://learn.microsoft.com/en-us/windows/win32/direct3d11/overviews-direct3d-11-render-multi-thread-intro "It is invalid to use an immediate context concurrently with most of the
+         *          DXGI interface functions"), OpenGL 은 표면이 컨텍스트에, WebGPU 는 장치를 만든 스레드에 묶인다. 거짓이면 게임 스레드가 렌더 스레드를 비우고 만든다(`createSwapChain`).
+         */
+        uint8 _bThreadSafeSwapChainCreation{ SW_FALSE };
+        /**
          * @brief 삼각형을 선으로 채우는 래스터(`FillMode::Wireframe`)를 쓸 수 있는지입니다.
          * @details Vulkan 은 디바이스 기능 `fillModeNonSolid` 가 있어야 한다. 없는 디바이스에서 와이어프레임 PSO 를 만들면 백엔드가 거절하고(솔리드로 바꾸지 않는다),
          *          렌더러는 와이어프레임 보기 모드를 받지 않는다(`FrameRenderer::setViewMode`).

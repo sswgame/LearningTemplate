@@ -717,11 +717,16 @@ namespace sw
         return resizeSwapChainBuffers( _swapChain, getSurfaceRotation() );
     }
 
-    IRHISwapChain* D3D11RHIDevice::createSwapChainInternal( const RHISwapChainDesc& desc )
+    unique_ptr<IRHISwapChain> D3D11RHIDevice::buildSwapChainInternal( const RHISwapChainDesc& desc )
     {
         unique_ptr<D3D11RHISwapChain> pSwapChain = make_unique<D3D11RHISwapChain>();
         if ( pSwapChain->createLike( _device.Get(), _swapChain, static_cast<HWND>( desc._pWindowHandle ), desc._extent ) == false )
             return nullptr;
+        return pSwapChain;
+    }
+
+    IRHISwapChain* D3D11RHIDevice::attachSwapChainInternal( unique_ptr<IRHISwapChain> pSwapChain )
+    {
         return _windowSwapChains.add( std::move( pSwapChain ) );
     }
 

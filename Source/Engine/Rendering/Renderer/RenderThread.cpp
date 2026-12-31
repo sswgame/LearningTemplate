@@ -689,7 +689,7 @@ namespace sw
     {
         const uint32       nextHead = ( _head.load( std::memory_order_relaxed ) + 1 ) % kCapacity;
         unique_lock<mutex> lock{ _mutex };
-        _cvProduce.wait( lock, [this, nextHead]() SW_REQUIRES_LOCK( _mutex )
+        WindowMessageWait::wait( _cvProduce, lock, [this, nextHead]() SW_REQUIRES_LOCK( _mutex )
         { return _stop.isStopRequested() || nextHead != _tail.load( std::memory_order_acquire ); } );
         return _stop.isStopRequested() == false;
     }
@@ -709,7 +709,7 @@ namespace sw
     void RenderThread::PacketRing::waitUntilEmpty()
     {
         unique_lock<mutex> lock{ _mutex };
-        _cvIdle.wait( lock, [this]() SW_REQUIRES_LOCK( _mutex )
+        WindowMessageWait::wait( _cvIdle, lock, [this]() SW_REQUIRES_LOCK( _mutex )
         { return _stop.isStopRequested() || _tail.load( std::memory_order_acquire ) == _head.load( std::memory_order_acquire ); } );
     }
 
@@ -720,7 +720,7 @@ namespace sw
         _pPendingCommand   = &command;
         _bCommandSucceeded = SW_FALSE;
         _cvConsume.notify_one();
-        _cvIdle.wait( lock, [this]() SW_REQUIRES_LOCK( _mutex )
+        WindowMessageWait::wait( _cvIdle, lock, [this]() SW_REQUIRES_LOCK( _mutex )
         { return _pPendingCommand == nullptr || _stop.isStopRequested(); } );
         if ( _pPendingCommand == &command )
         {

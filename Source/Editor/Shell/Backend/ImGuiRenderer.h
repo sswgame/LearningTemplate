@@ -6,10 +6,12 @@
  *          - 그리기: 프레임의 모든 그리기 목록(메인 · 캡처 · 보조 창)을 uint 구조 버퍼 하나에 한 번 올리고(`prepareFrame`), 명령마다 가위 · 루트 상수 · `draw` 를 기록한다(`render`).
  *          - 텍스처: ImGui 텍스처 ID 는 이 렌더러의 칸 번호다. 칸이 RHI 텍스처와 bindless 번호를 든다 — 번호 등록 · 반환은 렌더 스레드가 패스 기록 밖(present 훅)에서 한다
  *            (UI 스레드의 등록이 병렬 패스 기록과 겹치면 bindless 표가 바뀐다 — `requireRegistryMutableNow`). DX11 · GL 은 그 번호를 머티리얼 슬롯 서수로 건다(캔버스와 같다).
- *          - 보조 창: ImGui 플랫폼 창마다 RHI 스왑체인(`IRHIDevice::createSwapChain`)을 하나 두고, 렌더 스레드가 그 백버퍼에 그린다(`renderPlatformWindows`). 표시는 `endFrame` 이 한다.
+ *          - 보조 창: ImGui 플랫폼 창마다 RHI 스왑체인(`IRHISwapChain`)을 하나 두고, 렌더 스레드가 그 백버퍼에 그린다(`renderPlatformWindows`). 표시는 `endFrame` 이 한다.
  *          스레드: 렌더 스레드는 살아 있는 ImGui 상태를 읽지 않는다 — UI 스레드가 다음 UI 프레임을 만드는 동안 그린다(`DrawSnapshotHandoff`). 그리기 목록 · 보조 창은 스냅샷
  *          (`EditorDrawDataSnapshot`)으로, ImGui 동적 텍스처(글꼴 아틀라스)의 생성 · 갱신 · 파괴는 UI 스레드가 픽셀을 복사해 낸 연산(`queueTextureUpdates`)으로 받는다.
- *          보조 창의 생성 · 크기 · 파괴는 ImGui 가 UI 스레드에서 부르고, 낸 스냅샷이 다 그려진 뒤(`DrawSnapshotHandoff::waitForIdle`) 디바이스가 렌더 스레드와 GPU 를 비우고 한다.
+ *          보조 창의 크기 변경 · 파괴는 ImGui 가 UI 스레드에서 부르고, 낸 스냅샷이 다 그려진 뒤(`DrawSnapshotHandoff::waitForIdle`) 디바이스가 렌더 스레드와 GPU 를 비우고 한다.
+ *          생성은 기다리지 않는다 — 전용 스레드가 짓고(`WindowSwapChainBuilder`) UI 스레드가 다음 프레임들에서 창에 건다(`attachBuiltWindowSwapChains`). 그때까지 창은 비어 있다. 다른 스레드에서
+ *          지을 수 없는 백엔드(`RHICapabilities::_bThreadSafeSwapChainCreation` 이 거짓)만 그 자리에서 만든다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -65,6 +67,8 @@ namespace sw::editor
          *          그 ID 를 그리는 스냅샷은 이 뒤에 나가므로 렌더 스레드는 연산을 먼저 적용한 뒤 그린다(`prepareFrame`). 파괴는 그 텍스처를 그렸을 수 있는 스냅샷이 다 지나간 뒤에 낸다.
          */
         void queueTextureUpdates();
+        /** @brief 다 지은 보조 창 스왑체인을 그 창에 겁니다. 이 프레임의 스냅샷부터 그린다(UI 스레드, `ImGui::UpdatePlatformWindows` 뒤 스냅샷을 내기 전). 기다리지 않습니다. */
+        void attachBuiltWindowSwapChains();
         /**
          * @brief 이번 프레임에 그릴 그리기 목록들을 버퍼 하나에 올리고, UI 스레드가 낸 텍스처 연산과 텍스처 칸(bindless 번호)을 처리합니다.
          * @details 렌더 스레드에서, 렌더 패스 밖(`ImGuiEditor::prepareRender`)에서 이 프레임의 `render` 앞에 한 번 부른다 — 열린 패스 안에서 올리면 Vulkan 이 패스를 닫아

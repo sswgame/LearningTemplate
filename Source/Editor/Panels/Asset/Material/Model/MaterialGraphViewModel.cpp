@@ -20,6 +20,7 @@
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 
+#include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
@@ -55,12 +56,29 @@ namespace sw::editor
             {
                 return MaterialGraphCooker::collectSources( contentRoot )._listLibraryID;
             }
+
+            /** @brief 미리보기 머티리얼 · 셰이더 파일을 쓰는 워커 본문입니다. 쓰지 못해도 빈 경로를 돌려준다(오류는 쓰기가 남긴다) — 값이 없으면 다음 편집을 쓰지 못한다. */
+            [[nodiscard]] static optional<MaterialGraphPreviewFiles> writePreview( const MaterialGraphPreviewInput& input, const StopToken& /*stopToken*/ )
+            {
+                MaterialGraphPreviewFiles files;
+                files._graphID = input._graphID;
+                MaterialGraphCooker paths;
+                if ( MaterialGraphCooker::tryMakeGeneratedPaths( input._graphID, paths ) == false )
+                    return files;
+                const MaterialGraphCooker previewPaths = MaterialGraphCooker::makePreviewPaths( paths );
+                if ( MaterialGraphCooker::writeGenerated( *input._pAssetPaths, input._graphID, previewPaths, input._result, &files._writtenCount ) == false )
+                    return files;
+                files._materialPath = previewPaths._materialPath;
+                files._shaderPath   = MaterialGraphCooker::makeShaderPath( previewPaths, input._result );
+                return files;
+            }
         };
     } // namespace
 
     MaterialGraphViewModel::MaterialGraphViewModel()
         : _packTypes{}
         , _packTypeJob{}
+        , _previewJob{}
         , _result{}
         , _listCanvasIssue{}
         , _canvasIssueGeneration{ 1 }
@@ -68,7 +86,6 @@ namespace sw::editor
         , _listNodePin{}
         , _listCanvasLink{}
         , _basePath{}
-        , _previewPath{}
         , _previewShaderPath{}
         , _previewFramesLeft{ 0 }
         , _seenAssetReloadCount{ getAssetReloadCount() } // 창을 만들기 전의 리로드는 이미 디스크에 있다
@@ -145,7 +162,6 @@ namespace sw::editor
         _graph    = std::move( staged._graph );
         _basePath = std::move( staged._basePath );
         _editState.reset();
-        _previewPath.clear();
         _bCompileDirty = SW_TRUE;
         _bPreviewDirty = SW_TRUE;
         rebuildPins();
@@ -470,7 +486,6 @@ namespace sw::editor
     void MaterialGraphViewModel::populatePreview( Scene& scene )
     {
         _preview.populateScene( scene );
-        _previewPath.clear();
         _previewShaderPath.clear();
         _bPreviewDirty = SW_TRUE;
     }
@@ -479,32 +494,40 @@ namespace sw::editor
     {
         if ( _previewFramesLeft > 0 )
             --_previewFramesLeft;
-        const bool bWaiting = pScene == nullptr || _bPreviewDirty == SW_FALSE || _previewFramesLeft > 0 || documentPath.empty();
-        if ( bWaiting )
+        if ( pScene == nullptr || documentPath.empty() )
             return;
-        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.materialGraph.preview" ); // 미리보기 머티리얼 · 셰이더 파일을 쓰고 갈아 끼운다
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.materialGraph.preview" ); // 다 쓴 파일을 구에 걸고 새 내용을 워커에 넘긴다
+        MaterialGraphPreviewFiles files;
+        const AsyncLoadState      written = _previewJob.take( files );
+        if ( written == AsyncLoadState::Ready )
+            applyPreviewFiles( *pScene, documentPath, files );
+        const bool bWaiting = _bPreviewDirty == SW_FALSE || _previewFramesLeft > 0;
+        if ( bWaiting || written == AsyncLoadState::Pending )
+            return;
         _previewFramesLeft   = kPreviewIntervalFrames;
         _bPreviewDirty       = SW_FALSE;
         const bool bCompiled = _result._listIssue.empty() && _result._hlsl.empty() == false;
         if ( _bSubgraph != SW_FALSE || bCompiled == false )
             return;
-        MaterialGraphCooker paths;
-        if ( MaterialGraphCooker::tryMakeGeneratedPaths( documentPath, paths ) == false )
+        _previewJob.start<&MaterialGraphViewModelInternal::writePreview>( "MaterialGraphPreview",
+                                                                          MaterialGraphPreviewInput{ &editor::EditorSubsystem::getSubsystem<AssetPaths>(), string{ documentPath }, _result } );
+        // 결정적 실행은 구가 바뀌는 프레임이 디스크 속도에 달리지 않게 이 자리에서 기다린다.
+        if ( DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() && _previewJob.waitAndTake( files ) == AsyncLoadState::Ready )
+            applyPreviewFiles( *pScene, documentPath, files );
+    }
+
+    void MaterialGraphViewModel::applyPreviewFiles( Scene& scene, string_view documentPath, const MaterialGraphPreviewFiles& files )
+    {
+        if ( files._materialPath.empty() )
+            return; // 쓰기가 오류를 남겼다 — 앞 그림을 그대로 둔다
+        // 다른 문서를 여는 사이에 끝난 것도 파일은 바뀌었다 — 캐시가 든 옛 판을 그 문서로 돌아왔을 때 그리지 않게 다시 읽힌다. 캐시에 없으면 아무 일도 하지 않는다.
+        // 워커가 셰이더를 짓는 동안과 실패한 뒤에는 이전 판을 그린다.
+        if ( files._writtenCount > 0 )
+            editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().requestReload( AssetID{ files._materialPath } );
+        if ( files._graphID != documentPath )
             return;
-        const MaterialGraphCooker previewPaths = MaterialGraphCooker::makePreviewPaths( paths );
-        const AssetPaths&         assetPaths   = editor::EditorSubsystem::getSubsystem<AssetPaths>();
-        uint32                    writtenCount = 0;
-        if ( MaterialGraphCooker::writeGenerated( assetPaths, documentPath, previewPaths, _result, &writtenCount ) == false )
-            return;
-        _previewShaderPath = MaterialGraphCooker::makeShaderPath( previewPaths, _result );
-        if ( _previewPath == previewPaths._materialPath )
-        {
-            if ( writtenCount > 0 )
-                editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<MaterialCache>().requestReload( AssetID{ _previewPath } ); // 워커가 셰이더를 짓는 동안과 실패한 뒤에는 이전 판을 그린다
-            return;
-        }
-        _previewPath = previewPaths._materialPath;
-        _preview.syncPreviewSubject( pScene, _previewPath );
+        _previewShaderPath = files._shaderPath;
+        _preview.syncPreviewSubject( &scene, files._materialPath );
     }
 
     optional<string> MaterialGraphViewModel::findPreviewCompileFailure() const

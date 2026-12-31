@@ -1259,7 +1259,7 @@ namespace sw
     {
         // 받다 실패한 창도 다음 프레임에 다시 받게 가진 창 전부를 끝낸다(`SwapChain::acquire` 는 프레임에 한 번만 묻는다).
         _swapChain.endFrame( _device.get(), bPresent );
-        for ( const unique_ptr<SwapChain>& pSwapChain : _windowSwapChains.getOwnedList() )
+        for ( SwapChain* const pSwapChain : _windowSwapChains.collectOwned() )
         {
             pSwapChain->endFrame( _device.get(), bPresent );
         }
@@ -1378,12 +1378,17 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 창 스왑체인
     // ------------------------------------------------------------------------------
-    IRHISwapChain* WebGPURHIDevice::createSwapChainInternal( const RHISwapChainDesc& desc )
+    unique_ptr<IRHISwapChain> WebGPURHIDevice::buildSwapChainInternal( const RHISwapChainDesc& desc )
     {
         unique_ptr<SwapChain> swapChain = make_unique<SwapChain>();
-        if ( swapChain->createSurface( _instance.get(), _adapter.get(), desc ) == false || swapChain->configure( _device.get(), desc._extent, isVSyncEnabled() ) == false )
+        if ( swapChain->createSurface( _instance.get(), _adapter.get(), desc ) == false || swapChain->configure( _device.get(), desc._extent, desc._bVSync ) == false )
             return nullptr;
-        return _windowSwapChains.add( std::move( swapChain ) );
+        return swapChain;
+    }
+
+    IRHISwapChain* WebGPURHIDevice::attachSwapChainInternal( unique_ptr<IRHISwapChain> pSwapChain )
+    {
+        return _windowSwapChains.add( std::move( pSwapChain ) );
     }
 
     void WebGPURHIDevice::resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent )

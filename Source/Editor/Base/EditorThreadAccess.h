@@ -11,6 +11,7 @@ namespace sw::editor
 {
     class EditorExternalToolJob;
     class EditorNetPlaySessionSubsystem;
+    class WindowSwapChainBuilder;
 } // namespace sw::editor
 
 namespace sw
@@ -24,6 +25,7 @@ namespace sw
         friend class FileDialog;                            // OS 파일 대화 상자가 닫힐 때까지 막는다
         friend class editor::EditorExternalToolJob;         // 외부 도구 프로세스가 끝나기를 기다린다
         friend class editor::EditorNetPlaySessionSubsystem; // 자식 프로세스 출력 파이프의 막히는 읽기 — 프로세스마다 하나
+        friend class editor::WindowSwapChainBuilder;        // OS 가 새 창의 스왑체인을 만드는 동안 막힌다(수십 ms)
 
         static ThreadCreationKey getKey() { return makeKey(); }
     };

@@ -299,6 +299,18 @@ namespace sw
 #endif
     }
 
+    void ThreadUtil::dispatchSentWindowMessages()
+    {
+#if defined( SW_PLATFORM_WINDOWS )
+        MSG message{};
+        (void)PeekMessageW( &message, nullptr, 0, 0, PM_NOREMOVE | PM_QS_SENDMESSAGE ); // 보낸 메시지는 이 호출 안에서 창 처리기로 간다. 돌려주는 것은 큐의 메시지라 쓰지 않는다
+#elif defined( SW_PLATFORM_POSIX )
+        // 창 시스템이 스레드의 응답을 기다리는 메시지를 보내지 않는다
+#else
+    #error "Unsupported platform"
+#endif
+    }
+
     thread::StartContext thread::makeStartContext( const utf8* pName )
     {
         if ( pName == nullptr || pName[0] == '\0' )

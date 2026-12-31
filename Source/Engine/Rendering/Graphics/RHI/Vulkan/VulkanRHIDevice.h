@@ -594,7 +594,7 @@ namespace sw
          */
         void prepareAcquiredImageForPresent( VkCommandBuffer cmd, VulkanRHISwapChain& swapChain );
         /** @brief 다른 창의 스왑체인 · 프레임버퍼 · 세마포어를 새 크기(창 크기, 논리)로 다시 만듭니다. GPU 는 비어 있어야 합니다. */
-        [[nodiscard]] bool rebuildWindowSwapChain( VulkanRHISwapChain& swapChain, RHILogicalExtent requestedExtent );
+        [[nodiscard]] bool rebuildWindowSwapChain( VulkanRHISwapChain& swapChain, RHILogicalExtent requestedExtent, bool bVSync );
         /** @brief `useSwapChain` 이 낡았다고 본 창들을 한 번의 GPU 대기로 다시 만듭니다(`beginFrame` 첫머리 — 메인 창 재생성과 같은 자리). */
         void rebuildPendingWindowSwapChains();
         /**
@@ -853,11 +853,12 @@ namespace sw
          * @brief `VK_EXT_memory_budget` 으로 이 프로세스의 힙별 사용량과 예산을 채웁니다. 사용량은 모든 힙의 합이고, 예산은 DEVICE_LOCAL 힙의 합입니다.
          * @details 디바이스가 확장을 지원하지 않으면 false 입니다(드라이버 값은 "모름").
          */
-        [[nodiscard]] bool           queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget ) override;
-        [[nodiscard]] IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) override;
-        void                         resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
-        void                         destroySwapChainInternal( IRHISwapChain& swapChain ) override;
-        [[nodiscard]] bool           prepareSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain, nullptr ) != nullptr; } // 획득은 기록하지 않는다 — 부르는 쪽이 렌더 패스 안일 수 있다(VUID-vkCmdPipelineBarrier-None-07889)
+        [[nodiscard]] bool                      queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget ) override;
+        [[nodiscard]] unique_ptr<IRHISwapChain> buildSwapChainInternal( const RHISwapChainDesc& desc ) override;
+        [[nodiscard]] IRHISwapChain*            attachSwapChainInternal( unique_ptr<IRHISwapChain> pSwapChain ) override;
+        void                                    resizeSwapChainInternal( IRHISwapChain& swapChain, RHILogicalExtent extent ) override;
+        void                                    destroySwapChainInternal( IRHISwapChain& swapChain ) override;
+        [[nodiscard]] bool                      prepareSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain, nullptr ) != nullptr; } // 획득은 기록하지 않는다 — 부르는 쪽이 렌더 패스 안일 수 있다(VUID-vkCmdPipelineBarrier-None-07889)
         /** @brief 프레임을 엽니다(펜스 대기, 스왑체인 이미지 획득, 커맨드 버퍼 기록 시작). */
         void beginFrameInternal() override;
         void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& outValue ) const override;

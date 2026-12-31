@@ -192,6 +192,8 @@ namespace sw
         // RHI 에 (간접으로라도) 의존하는 단계(씬의 디바이스 · 라이브 셰이더 · 렌더 스레드 · 렌더러)를 기동 표의 역순으로, 기동과 같은
         // 본문으로 내린다. 씬 스냅샷 빌더가 든 머티리얼 · 인스턴스도 FrameRenderer 단계의 종료가 옛 디바이스가 살아 있을 때 놓는다.
         _startupScope.shutdownDependents( _rhiSubsystem );
+        // 장치 통보(해제 · 다시 올리기)는 리소스를 만들고 놓는 로드 워커와 함께 돌 수 없다(`RHIRenderResource` 의 `notifyOne`). 캐시에서 장치를 뗀 지금 남은 로드를 끝낸다 — 새 로드를 내는 게임 스레드는 교체가 끝날 때까지 여기 있다.
+        engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().finishPendingAssetJobs();
 
         // 옛 디바이스의 GPU 자원은 recreateDevice 안의 shutdown 이 레지스트리에 통보하며 거둔다.
         if ( IRHIDevice* const pDevice = findReadyDevice() )
