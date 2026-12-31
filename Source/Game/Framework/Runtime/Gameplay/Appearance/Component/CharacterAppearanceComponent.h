@@ -131,6 +131,8 @@ namespace sw
             [[nodiscard]] bool tryUpload( uint64 ownerKey, uint32 partIndex, MeshComponent& mesh );
             /** @brief 지금 상태를 모든 메시에 올렸다고 적습니다. 같은 번호는 다시 올리지 않습니다. */
             void markUploaded() { _uploadedRevision = _state.getRevision(); }
+            /** @brief 상태가 그대로여도 다음 틱에 다시 올리게 합니다(그리는 메시가 바뀌었다). */
+            void requestUpload();
 
         private:
             CharacterSurfaceState   _state;
@@ -683,10 +685,10 @@ namespace sw
          * @details 대기 목록에 있는 동안 자동화의 "에셋 일 0" 이 이 조립을 센다 — 틱이 따로 기다리면 그 프레임이 캡처 판정에 보이지 않았다.
          */
         static bool waitMeshAssembly( Component& component, GameSeconds deltaTime );
-        /** @brief 줄에 선 메시 조립의 걸음을 합니다 — 짓기를 아직 안 냈으면 워커에 내고(`MeshAssembly::startBuild`), 다 지었으면 겁니다(`applyMeshAssembly`). 줄에 선 걸음이 없으면 false 입니다. */
-        [[nodiscard]] bool runMeshAssemblyStep( GameObjectManager& manager );
-        /** @brief 워커가 지은 메시를 몸과 스킨드 부품 유닛의 스킨 원본으로 겁니다(바꿀 것이 없는 부품은 원본). 틱 밖, 게임 스레드입니다. */
-        void applyMeshAssembly( GameObjectManager& manager );
+        /** @brief 줄에 선 메시 조립의 걸음을 합니다 — 짓기를 아직 안 냈으면 워커에 내고(`MeshAssembly::startBuild`), 다 지었으면 겁니다(`applyMeshAssembly`). 줄에 선 걸음이 없으면 false 입니다. @p bLimited 는 이번 프레임에 시간 상한이 있는지다. */
+        [[nodiscard]] bool runMeshAssemblyStep( GameObjectManager& manager, bool bLimited );
+        /** @brief 워커가 지은 메시를 몸과 스킨드 부품 유닛의 스킨 원본으로 겁니다(바꿀 것이 없는 부품은 원본). 틱 밖, 게임 스레드입니다. @p bLimited 이면 표면 올리기는 다음 틱에 맡깁니다. */
+        void applyMeshAssembly( GameObjectManager& manager, bool bLimited );
         /**
          * @brief 합치지 않은 부품의 유닛마다 베이크한 사본(없으면 원본)을 스킨 원본으로 걸고 부품의 베이크 여부를 적습니다. `applyMeshAssembly` 의 일부입니다.
          * @param bMerged 합친 메시를 이미 몸 유닛에 걸었으면 true — 합친 부품은 건너뜁니다.

@@ -590,6 +590,11 @@ namespace sw
         _uploadedRevision = constant::InvalidIndex::kUint64;
     }
 
+    void CharacterAppearanceComponent::BodySurface::requestUpload()
+    {
+        _uploadedRevision = constant::InvalidIndex::kUint64;
+    }
+
     bool CharacterAppearanceComponent::BodySurface::tryUpload( uint64 ownerKey, uint32 partIndex, MeshComponent& mesh )
     {
         MaterialInstance* pInstance = mesh.getOrCreateMaterialInstance();
@@ -1936,14 +1941,14 @@ namespace sw
         // 새 조립은 짓던 메시를 버린다. 줄이 밀린 동안 새 조립을 늘 먼저 하면, 갈아입기가 줄 한 바퀴보다 잦은 캐릭터는 메시를 영영 걸지 못한다.
         // 그래서 시작한 것을 걸고 나서 그때의 마지막 선택으로 한 번 조립한다(그 사이 요청은 예약 하나로 합쳐진다).
         const bool bHeld    = bLimited && isAssembleHeldByMesh();
-        const bool bStepped = bHeld && runMeshAssemblyStep( manager );
+        const bool bStepped = bHeld && runMeshAssemblyStep( manager, bLimited );
         if ( bHeld && isAssembleHeldByMesh() )
             return bStepped;
         const bool bAssembled = _bAssembleScheduled == SW_TRUE;
         if ( bAssembled )
             runScheduledAssemble();
         // 차림이 바뀐 조립은 앞의 메시 짓기를 버렸고, 같은 차림이면 짓던 것이 그대로 남아 있다.
-        return runMeshAssemblyStep( manager ) || bAssembled || bStepped;
+        return runMeshAssemblyStep( manager, bLimited ) || bAssembled || bStepped;
     }
 
     void CharacterAppearanceComponent::runScheduledAssemble()
@@ -2698,14 +2703,14 @@ namespace sw
         return true;
     }
 
-    bool CharacterAppearanceComponent::runMeshAssemblyStep( GameObjectManager& manager )
+    bool CharacterAppearanceComponent::runMeshAssemblyStep( GameObjectManager& manager, bool bLimited )
     {
         if ( _meshAssembly.takeQueuedStep() == false )
             return false;
         if ( _meshAssembly.isBuildStarted() )
         {
             manager.getPrimitiveRegistry().removeAssetWaiter( this );
-            applyMeshAssembly( manager );
+            applyMeshAssembly( manager, bLimited );
             return true;
         }
         vector<uint32> listMergePart; // 합칠 부품은 몸과 스폰한 합친 부품이다. 합친 부품이 없으면 몸도 합치지 않는다
@@ -2756,7 +2761,7 @@ namespace sw
         return bAnyBaked;
     }
 
-    void CharacterAppearanceComponent::applyMeshAssembly( GameObjectManager& manager )
+    void CharacterAppearanceComponent::applyMeshAssembly( GameObjectManager& manager, bool bLimited )
     {
         SW_PROFILE_SCOPE( "GT.Appearance.meshBuild.apply" );
         const shared_ptr<CharacterAppearanceMeshBuild> build = _meshAssembly.takeBuild();
@@ -2773,7 +2778,11 @@ namespace sw
         applyVisibility( manager );
         // 영역 수는 피팅 표의 영역 수다(표가 없으면 영역이 없다). 합친 구간 컴포넌트가 이제 생겼으니 표면도 다시 올린다.
         rebuildSurface( job._tables != nullptr ? static_cast<uint32>( job._tables->getRegions().size() ) : 0 );
-        applySurface( manager, true );
+        // 메시 걸기와 표면 올리기는 따로도 0.5 ms 를 넘는다. 상한이 있으면 한 프레임에 겹치지 않게 다음 틱(`isUploadNeeded`)이 올린다. 처음 입는 몸은 그때까지 등장 비율이 0 에 가깝다.
+        if ( bLimited )
+            _surface.requestUpload();
+        else
+            applySurface( manager, true );
     }
 
     bool CharacterAppearanceComponent::applyMergedMeshes( GameObjectManager& manager, SkeletalMeshComponent& body, const CharacterAppearanceMeshBuild& build )

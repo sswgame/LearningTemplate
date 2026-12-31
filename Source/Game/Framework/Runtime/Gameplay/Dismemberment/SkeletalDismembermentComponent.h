@@ -13,7 +13,9 @@
  *          조각은 `Debris` 층이라 움직이는 바디 · 래그돌과 부딪혀 시뮬레이션을 바꾼다. 그래서 상태(`serializeState`)에 셰이프와 자른 순간의 포즈를 싣고, 복원이 그 자리에서
  *          자른 차례로 다시 세운다(`Component::recordSpawnedChild` — 리플레이 키의 물리 상태가 그 바디를 (이 컴포넌트, 조각 칸 번호)로 짝짓는다). 조각 메시는 몸 메시가 선 뒤 같은 포즈로 다시 만든다.
  *          조각 바디 · 래그돌 · 피는 자른 그 호출에서 정해지고, 남은 몸과 조각의 메시는 워커에서 지어 몇 프레임 뒤에 함께 바꾼다(그동안은 자르기 전의 몸이 보인다). 결정적 실행은 그 자리에서 짓는다.
- *          1 의 용접 · 영역 매기기는 몸 메시가 정해질 때 워커가 영역마다 미리 해 둔다(`SkeletalDismembermentCutPlan`).
+ *          1 의 용접 · 영역 매기기는 몸 메시가 정해질 때 워커가 영역마다 미리 해 둔다(`SkeletalDismembermentCutPlan`). 용접 하나가 수십 ms 라 게임 스레드는 하지 않는다.
+ *          계획이 아직 없거나 앞 절단의 메시를 짓는 중에 온 절단은 몇 프레임 줄을 선다(`_listPendingCut`). 결정적 실행과 리플레이는 기다리지 않고 그 자리에서 자른다(결과가 같다).
+ *          잘린 몸이 새 메시를 받으면(옷 갈아입기 · 되돌리기) 워커가 모든 영역을 자르고, 그동안 몸을 숨긴다. 새 메시에는 잘린 팔이 다시 붙어 있기 때문이다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -68,6 +70,17 @@ namespace sw
             float4x4         _unitWorld{};     ///< 자른 순간의 유닛 월드 행렬
         };
 
+        /** @brief 받았지만 아직 자르지 않은 절단 하나입니다. 상태 칸(`_listPendingCut`)의 원소라 리플렉션 생성 코드가 보도록 공개한다. */
+        REFLECT()
+        struct PendingCut
+        {
+            REFLECT_BODY();
+            PROPERTY()
+            hashed_string _region{};
+            PROPERTY()
+            float3 _impulse{}; ///< 조각에 줄 충격량
+        };
+
         explicit SkeletalDismembermentComponent( GameObject& owner );
         ~SkeletalDismembermentComponent() override = default;
 
@@ -75,7 +88,7 @@ namespace sw
         SW_DECLARE_STATE_IO( StateReadMode::InPlace );
 
         void onBeginPlay() override;
-        /** @brief 되돌린 잘린 영역(`_listSeveredRegion`)이 있으면 몸 메시가 서는 대로 다시 자르고, 되돌린 조각의 메시를 만듭니다. 워커가 지은 메시가 끝났으면 겁니다. 그 밖에는 돌지 않습니다. */
+        /** @brief 되돌린 잘린 영역(`_listSeveredRegion`)이 있으면 몸 메시가 서는 대로 다시 자르고, 되돌린 조각의 메시를 만듭니다. 워커가 지은 메시가 끝났으면 걸고, 줄에 선 절단을 자릅니다. 그 밖에는 돌지 않습니다. */
         void onTick( TickContext& context ) override;
         /** @brief 떨어뜨린 조각을 지웁니다. 조각은 몸(시체)과 함께 사라진다 — 적을 걷는 게임(웨이브)에서 조각이 쌓이지 않는다(언리얼 고어 조각의 수명을 시체에 묶는 자리). */
         void onEndPlay() override;
@@ -90,10 +103,11 @@ namespace sw
         void setRegionTablePath( string_view path );
         /**
          * @brief 영역 하나를 자릅니다(게임 스레드, 틱 밖). 떨어진 조각에 @p impulse 를 줍니다. 몸과 조각의 메시는 뒤 프레임에 바뀝니다.
-         * @return 자른 삼각형이 없거나(이미 잘렸거나 영역이 비었음) 유닛, 메시, 테이블이 없으면 false 를 반환합니다.
+         * @details 자르기 계획이나 앞 절단의 메시를 워커가 짓는 중이면 끝난 뒤 프레임에 자른다. 그때까지 조각과 `getSeveredRegions` 에 없다.
+         * @return 잘랐거나 줄에 섰으면 true, 자를 삼각형이 없거나(이미 잘렸거나 영역이 비었음) 유닛, 메시, 테이블이 없으면 false 를 반환합니다.
          */
         bool severRegion( const hashed_string& region, const float3& impulse );
-        /** @brief 잘린 영역들입니다. */
+        /** @brief 잘린 영역들입니다. 줄에 선 절단은 들지 않습니다. */
         const vector<hashed_string>& getSeveredRegions() const { return _listSeveredRegion; }
         /** @brief 띄운 조각들입니다(자른 순서). 이 컴포넌트가 끝날 때 함께 지운다. */
         const vector<SeveredPiece>& getPieces() const { return _listPiece; }
@@ -106,15 +120,27 @@ namespace sw
         /** @brief 치명 사건(`GameObjectEvents::_fatalHitReceived`)의 맞음이 잘라 낼 수 있는 영역의 뼈에 들면 그 영역을 자릅니다. */
         void handleFatalHit( const HitInfo& hit );
         /**
-         * @brief 조각 @p inoutPiece 의 오브젝트(강체 · 숨긴 메시 컴포넌트)를 세우고 `_object` 에 적습니다. 메시는 `finishSeverBuild` 가, 되돌린 조각이면 몸 메시가 선 뒤 `severCurrentMesh` 가 걸고 보인다.
+         * @brief 조각 @p inoutPiece 의 오브젝트(강체 · 숨긴 메시 컴포넌트)를 세우고 `_object` 에 적습니다. 메시는 `finishSeverBuilds` 가 걸고 보인다(되돌린 조각은 몸 메시가 선 뒤 `severCurrentMesh` 가 짓게 한다).
          * @details @p key 는 `_listPiece` 의 칸 번호다(리플레이 키의 짝 열쇠, `Component::recordSpawnedChild`).
          */
         void spawnPiece( SeveredPiece& inoutPiece, SpawnedChildKey key, const float3& impulse );
         /** @brief 유닛의 지금 몸을 영역마다 어떻게 자를지 워커에서 구하게 합니다(같은 몸의 계획이 있으면 나눠 쓴다). 결정적 실행이면 계획을 두지 않습니다. */
         void prepareCutPlan();
-        /** @brief 걸리지 않은 절단의 메시를 유닛과 조각에 겁니다. 워커가 아직 짓고 있으면 그 자리에서 짓습니다. 없으면 아무것도 하지 않습니다. */
-        void finishSeverBuild();
-        /** @brief 되돌릴 영역이나 짓는 메시가 있을 때만 틱을 켭니다. */
+        /** @brief 줄에 선 절단을 준비된 만큼 온 차례로 자릅니다. */
+        void severPendingRegions();
+        /** @brief 지금 자를 수 있으면 true 입니다 — 앞 절단의 메시가 걸렸고 지금 몸의 계획이 섰다(결정적 실행 · 리플레이는 기다리지 않는다). 끝난 메시는 겁니다. */
+        [[nodiscard]] bool pollCutReady();
+        /** @brief 절단 하나를 지금 합니다 — 조각 바디 · 래그돌 · 피는 그 자리에서, 메시는 짓게 한다. 그 영역의 삼각형이 없으면 아무것도 하지 않습니다. */
+        void severNow( const PendingCut& request );
+        /** @brief 메시 짓기를 워커에 냅니다. 결정적 실행이면 그 자리에서 짓고 겁니다. 새 몸을 자르는 것이면 걸 때까지 @p unit 을 숨깁니다. */
+        void launchSeverBuild( const shared_ptr<SkeletalDismembermentSeverBuild>& pBuild, SkeletalMeshComponent& unit );
+        /** @brief 다 지은 메시를 유닛과 조각에 겁니다. @p bBuildNow 이면 짓는 중인 것도 그 자리에서 지어 겁니다. */
+        void finishSeverBuilds( bool bBuildNow );
+        /** @brief 숨김 작업은 포즈를 만들지 않아 프레임을 요구하지 않습니다. */
+        bool isPhaseTaskRequestingFrame() const { return false; }
+        /** @brief 새 몸을 자르는 중이 아니면 true 입니다. 몸 유닛이 그때까지 그리지 않습니다(`AnimationPhaseTaskTable::_assetsReady`). */
+        bool isBodyReady() const;
+        /** @brief 되돌릴 영역 · 짓는 메시 · 줄에 선 절단이 있을 때만 틱을 켭니다. */
         void refreshTicking();
         /**
          * @brief 유닛이 그릴 메시를 다시 정했습니다(의상 · 외형 조립) — 이미 자른(되돌린 것도) 영역을 새 메시에서도 자릅니다. 조각은 다시 띄우지 않습니다.
@@ -122,7 +148,7 @@ namespace sw
          */
         void handleSkinnedMeshResolved( const SkeletalMeshComponent& unit );
         void loadRegionTable();
-        /** @brief 유닛이 지금 그리는 메시에서 잘린 영역을 모두 자르고, 메시가 없는 조각(되돌린 것)에 그 영역의 조각 메시를 겁니다. 이미 이 컴포넌트가 건 메시거나 스킨 메시가 없으면 그대로입니다. */
+        /** @brief 유닛이 지금 그리는 메시에서 잘린 영역을 모두 자르고, 메시가 없는 조각(되돌린 것)의 메시를 만들게 합니다(`launchSeverBuild`). 이미 이 컴포넌트가 건 메시거나 짓는 중이거나 스킨 메시가 없으면 그대로입니다. */
         void severCurrentMesh( SkeletalMeshComponent& unit );
         /** @brief 자른 영역의 래그돌 바디를 끄고 표면 상태에 피를 올립니다. */
         void applySeveredRegion( uint32 regionIndex );
@@ -151,6 +177,8 @@ namespace sw
         hashed_string _severedSurfaceChannel{};
         PROPERTY( RuntimeState, Category = "Dismemberment", DisplayName = "Severed Regions", Tooltip = "Runtime: regions already cut off, in order" )
         vector<hashed_string> _listSeveredRegion{};
+        PROPERTY( RuntimeState )
+        vector<PendingCut> _listPendingCut{}; ///< 자르기를 기다리는 절단(온 차례)
         PROPERTY( Category = "Dismemberment", DisplayName = "Piece Mass", Min = 0.1, Units = kg )
         float32 _pieceMass{ 4.0f };
 
@@ -170,6 +198,7 @@ namespace sw
         PROPERTY( NoSave )
         shared_ptr<SkeletalDismembermentCutPlan> _pCutPlan; ///< 지금 몸의 자르기 계획. 몸이 바뀌면 다시 구한다
         PROPERTY( NoSave )
-        shared_ptr<SkeletalDismembermentSeverBuild> _pSeverBuild; ///< 짓는 중이거나 걸기를 기다리는 절단(하나뿐 — 다음 절단이 먼저 건다)
+        vector<shared_ptr<SkeletalDismembermentSeverBuild>> _listSeverBuild;       ///< 짓는 중이거나 걸기를 기다리는 메시. 새 절단은 비었을 때만 내고, 몸이 바뀌면 새 몸의 것이 더해진다
+        Subscription                                        _bodyHoldRegistration; ///< 새 몸을 자르는 동안 유닛을 숨기는 단계 작업
     };
 } // namespace sw
