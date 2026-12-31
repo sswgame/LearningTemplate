@@ -26,6 +26,8 @@ namespace sw::editor
         void shutdown() { _viewModel.release(); }
         /** @brief 마지막으로 그린 그림 수입니다. */
         uint32 getTileCount() const { return static_cast<uint32>( _viewState._listTile.size() ); }
+        /** @brief 이름 붙은 값 한 줄을 성분 수만큼 적습니다. 값 툴팁(나눠 보기 · 뷰의 픽셀 값 · 렌더 타깃 창의 G버퍼 해석)이 함께 씁니다. */
+        static void drawValue( const utf8* pName, const float4& value, uint32 componentCount );
 
     private:
         PassOutputViewModel     _viewModel;

@@ -101,7 +101,7 @@ namespace sw
             }
 
             /**
-             * @brief `camera.cut` —활성 게임 카메라에 컷을 표시해 다음 프레임이 시간 누적 기록(TAA · 모션 블러 · 노출)을 버리게 합니다(언리얼 `bCameraCut`).
+             * @brief `camera.cut` — 활성 게임 카메라에 컷을 표시해 다음 프레임이 시간 누적 기록(TAA · 모션 블러 · 노출)을 버리게 합니다(언리얼 `bCameraCut`).
              *        시나리오가 제자리 변화(레이어 · 변수) 뒤 사진을 같은 누적 출발점에서 찍게 한다 — 그리지 않는 프레임에 기대지 않는다(`<AdvanceSimulation>` 은 마지막 프레임을 그린다).
              */
             static DevCommandResult runCameraCut( const vector<string>& /*listArgument*/ )

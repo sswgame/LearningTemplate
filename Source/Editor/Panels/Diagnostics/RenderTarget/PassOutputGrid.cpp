@@ -28,22 +28,7 @@ namespace sw::editor
             {
                 for ( const PassOutputValue& value : listValue )
                 {
-                    const float4& v = value._value;
-                    switch ( value._componentCount )
-                    {
-                        case 1:
-                            ImGui::Text( "%s %.4f", value._name.c_str(), static_cast<float64>( v._x ) );
-                            break;
-                        case 2:
-                            ImGui::Text( "%s (%.4f, %.4f)", value._name.c_str(), static_cast<float64>( v._x ), static_cast<float64>( v._y ) );
-                            break;
-                        case 3:
-                            ImGui::Text( "%s (%.4f, %.4f, %.4f)", value._name.c_str(), static_cast<float64>( v._x ), static_cast<float64>( v._y ), static_cast<float64>( v._z ) );
-                            break;
-                        default:
-                            ImGui::Text( "%s (%.4f, %.4f, %.4f, %.4f)", value._name.c_str(), static_cast<float64>( v._x ), static_cast<float64>( v._y ), static_cast<float64>( v._z ), static_cast<float64>( v._w ) );
-                            break;
-                    }
+                    PassOutputGrid::drawValue( value._name.c_str(), value._value, value._componentCount );
                 }
             }
 
@@ -63,6 +48,28 @@ namespace sw::editor
             }
         };
     } // namespace
+
+    void PassOutputGrid::drawValue( const utf8* pName, const float4& value, uint32 componentCount )
+    {
+        const float64 x = static_cast<float64>( value._x );
+        const float64 y = static_cast<float64>( value._y );
+        const float64 z = static_cast<float64>( value._z );
+        switch ( componentCount )
+        {
+            case 1:
+                ImGui::Text( "%s %.4f", pName, x );
+                break;
+            case 2:
+                ImGui::Text( "%s (%.4f, %.4f)", pName, x, y );
+                break;
+            case 3:
+                ImGui::Text( "%s (%.4f, %.4f, %.4f)", pName, x, y, z );
+                break;
+            default:
+                ImGui::Text( "%s (%.4f, %.4f, %.4f, %.4f)", pName, x, y, z, static_cast<float64>( value._w ) );
+                break;
+        }
+    }
 
     optional<string> PassOutputGrid::draw()
     {

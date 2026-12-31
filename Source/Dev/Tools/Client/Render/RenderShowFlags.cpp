@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Client/Render/RenderShowFlags.h"
 
+#include "Core/Container/vector.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/String/StringUtil.h"
@@ -177,16 +178,14 @@ namespace sw
         SW_ASSERT( index < getCount() );
         const uint32 flagBit    = 1u << index;
         const uint32 hiddenMask = bShown ? parseHiddenMask() & ~flagBit : parseHiddenMask() | flagBit;
-        string       hiddenText;
+
+        vector<const utf8*> listHiddenName;
         for ( uint32 flagIndex = 0; flagIndex < getCount(); ++flagIndex )
         {
-            if ( ( hiddenMask & ( 1u << flagIndex ) ) == 0u )
-                continue;
-            if ( hiddenText.empty() == false )
-                hiddenText += ',';
-            hiddenText += getName( flagIndex );
+            if ( ( hiddenMask & ( 1u << flagIndex ) ) != 0u )
+                listHiddenName.push_back( getName( flagIndex ) );
         }
-        gv_hiddenShowFlags.set( hiddenText );
+        gv_hiddenShowFlags.set( StringUtil::join( listHiddenName, "," ) );
     }
 
     void RenderShowFlags::applyToPacket( RenderFramePacket& inoutPacket )

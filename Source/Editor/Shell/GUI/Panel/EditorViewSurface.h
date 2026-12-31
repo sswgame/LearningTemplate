@@ -42,6 +42,8 @@ namespace sw::editor
         static bool wasViewDrawn( EditorViewType type );
         /** @brief 마지막으로 넘긴 UI 프레임에서 셸이 호스트에 뷰 @p type 의 렌더 타깃을 알렸으면 true 입니다(`ImGuiEditor::getSceneViewport` · `getGameViewport` 와 같은 판정, 타깃이 있어야 한다). */
         static bool isViewRequested( EditorViewType type );
+        /** @brief 씬 뷰가 주 시점이면(게임 뷰의 렌더 타깃을 알리지 않았으면) true 입니다. `FrameViewports::isSceneViewMain` 의 UI 쪽 판정이다 — 가림 타일 · 패스 사본은 주 시점 것이다. */
+        static bool isSceneViewMain() { return isViewRequested( EditorViewType::Game ) == false; }
         /** @brief 게임 뷰 패널의 초점 · 마우스 올림을 알립니다(게임 입력이 이 값을 본다). */
         static void setGameViewInput( bool bFocused, bool bHovered );
         /** @brief 게임 뷰 패널에 초점이 있으면 true 입니다. */
