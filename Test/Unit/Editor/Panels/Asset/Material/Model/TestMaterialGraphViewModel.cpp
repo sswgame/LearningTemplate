@@ -1,7 +1,10 @@
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/expected.h"
 #include "Core/String/StringUtil.h"
+
+#include "Dev/Tools/Material/MaterialGraphNodeLibrary.h"
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
@@ -32,6 +35,18 @@ namespace
             SW_EXPECT_TRUE( model.addNode( "Multiply", float2{ 0.0f, 0.0f } ) );
             SW_EXPECT_TRUE( model.addNode( "Multiply", float2{ 100.0f, 0.0f } ) );
             SW_EXPECT_TRUE( model.addNode( "Output", float2{ 200.0f, 0.0f } ) );
+        }
+
+        static constexpr const utf8* kDocumentPath = "game/x/materials/a.materialgraph.xml";
+
+        /** @brief 그리기가 하듯 갱신을 거듭 불러 지금까지의 편집을 모두 컴파일합니다. 시한이 지나면 false 입니다. */
+        [[nodiscard]] static bool finishCompile( MaterialGraphViewModel& model, string_view documentPath = kDocumentPath )
+        {
+            return test::TestRunner::waitUntil( [&model, documentPath]()
+            {
+                model.refreshCompile( documentPath );
+                return model.isCompiling() == false;
+            } );
         }
 
         /** @brief 미리보기 씬의 구에 걸린 머티리얼 경로입니다. 아직 걸지 않았으면 빈 글입니다. */
@@ -186,13 +201,60 @@ SW_TEST_CASE( MaterialGraphViewModelTest, IssuesFollowEdits )
 {
     MaterialGraphViewModel model;
     SW_EXPECT_TRUE( model.addNode( "Output", float2{ 0.0f, 0.0f } ) );
-    model.refreshCompile( "game/x/materials/a.materialgraph.xml" );
+    SW_REQUIRE_TRUE( MaterialGraphViewModelTestUtil::finishCompile( model ) );
     SW_REQUIRE_TRUE( model.getIssues().size() == 1 );
     SW_EXPECT_EQUAL( string( "MissingPin" ), model.getIssues()[0]._id );
     SW_EXPECT_EQUAL( string( "Output1" ), model.getIssues()[0]._nodeName );
 
     model.setValue( 0, "BaseColor", "1 0 0" );
-    model.refreshCompile( "game/x/materials/a.materialgraph.xml" );
+    SW_REQUIRE_TRUE( MaterialGraphViewModelTestUtil::finishCompile( model ) );
+    SW_EXPECT_TRUE( model.getIssues().empty() );
+}
+
+/**
+ * @brief [MaterialGraphViewModelTest] 컴파일은 갱신이 넘기고 뒤의 갱신이 받는다. 도는 동안의 편집은 이어서 컴파일되고, 그동안 앞 문제 목록은 남는다
+ * @details 변이: `refreshCompile` 이 그 자리에서 컴파일하면 첫 단언이, 도는 동안의 편집을 잃으면 마지막 단언이 진다.
+ */
+SW_TEST_CASE( MaterialGraphViewModelTest, EditsDuringACompileAreCompiledNext )
+{
+    MaterialGraphViewModel model;
+    SW_EXPECT_TRUE( model.addNode( "Output", float2{ 0.0f, 0.0f } ) );
+    model.refreshCompile( MaterialGraphViewModelTestUtil::kDocumentPath );
+    SW_EXPECT_TRUE( model.isCompiling() );
+    SW_EXPECT_TRUE( model.getIssues().empty() );
+
+    model.addNode( "Multiply", float2{ 0.0f, 0.0f } ); // 도는 컴파일의 사본에는 없는 편집이다
+    model.setValue( 0, "BaseColor", "1 0 0" );
+    SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&model]()
+    {
+        model.refreshCompile( MaterialGraphViewModelTestUtil::kDocumentPath );
+        return model.getIssues().empty() == false; // 앞 사본의 결과(빠진 핀)를 먼저 받는다
+    } ) );
+    SW_EXPECT_TRUE( model.isCompiling() );
+    SW_REQUIRE_TRUE( MaterialGraphViewModelTestUtil::finishCompile( model ) );
+    SW_EXPECT_FALSE( ContainerUtil::containsIf( model.getIssues(), []( const MaterialGraphIssue& issue )
+    { return issue._nodeName == "Output1"; } ) );
+}
+
+/** @brief [MaterialGraphViewModelTest] 노드 종류 표를 갈아 끼우면 도는 컴파일을 버리고 새 표로 다시 컴파일한다 */
+SW_TEST_CASE( MaterialGraphViewModelTest, NewPackTypesRestartTheCompile )
+{
+    MaterialGraphViewModel model;
+    SW_EXPECT_TRUE( model.addNode( "Output", float2{ 0.0f, 0.0f } ) );
+    model.setValue( 0, "BaseColor", "1 0 0" );
+    SW_REQUIRE_TRUE( MaterialGraphViewModelTestUtil::finishCompile( model ) );
+    const uint64 generation = model.getCanvasIssueGeneration();
+
+    model.reloadPackTypes( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath() );
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&model]()
+    {
+        model.updatePackTypes();
+        return model.isReady();
+    } ) );
+    SW_EXPECT_TRUE( model.isCompiling() );
+    SW_EXPECT_NOT_NULL( model.getNodeTypes().find( "HeightTint" ) ); // testbed.matnodes.xml 이 더하는 종류
+    SW_REQUIRE_TRUE( MaterialGraphViewModelTestUtil::finishCompile( model ) );
+    SW_EXPECT_TRUE( model.getCanvasIssueGeneration() > generation );
     SW_EXPECT_TRUE( model.getIssues().empty() );
 }
 
@@ -201,16 +263,17 @@ SW_TEST_CASE( MaterialGraphViewModelTest, CanvasIssuesRebuildOnlyWhenCompiled )
 {
     MaterialGraphViewModel model;
     SW_EXPECT_TRUE( model.addNode( "Output", float2{ 0.0f, 0.0f } ) );
-    model.refreshCompile( "game/x/materials/a.materialgraph.xml" );
+    SW_REQUIRE_TRUE( MaterialGraphViewModelTestUtil::finishCompile( model ) );
     const uint64 generation = model.getCanvasIssueGeneration();
     SW_REQUIRE_TRUE( model.getCanvasIssues().size() == 1 );
     SW_EXPECT_EQUAL( model.makeNodeID( 0 ), model.getCanvasIssues()[0]._nodeID );
 
-    model.refreshCompile( "game/x/materials/a.materialgraph.xml" ); // 고친 것이 없으면 그대로다
+    model.refreshCompile( MaterialGraphViewModelTestUtil::kDocumentPath ); // 고친 것이 없으면 그대로다
+    SW_EXPECT_FALSE( model.isCompiling() );
     SW_EXPECT_EQUAL( generation, model.getCanvasIssueGeneration() );
 
     model.setValue( 0, "BaseColor", "1 0 0" );
-    model.refreshCompile( "game/x/materials/a.materialgraph.xml" );
+    SW_REQUIRE_TRUE( MaterialGraphViewModelTestUtil::finishCompile( model ) );
     SW_EXPECT_TRUE( model.getCanvasIssueGeneration() > generation );
     SW_EXPECT_TRUE( model.getCanvasIssues().empty() );
 }
@@ -254,11 +317,11 @@ SW_TEST_CASE( MaterialGraphViewModelTest, CustomNodeIsAuthoredInTheWindow )
     }
     SW_REQUIRE_TRUE( baseColorSlot < model.getInputPins( 1 ).size() );
     SW_REQUIRE_TRUE( model.connectPins( model.makeOutputPinID( 0, 0 ), model.makeInputPinID( 1, baseColorSlot ) ) );
-    model.refreshCompile( "game/x/materials/a.materialgraph.xml" );
+    SW_REQUIRE_TRUE( MaterialGraphViewModelTestUtil::finishCompile( model ) );
     SW_EXPECT_TRUE( model.getIssues().empty() );
 
     model.setValue( 0, "Body", "return float3( Gain, Gain, Gain ); }" );
-    model.refreshCompile( "game/x/materials/a.materialgraph.xml" );
+    SW_REQUIRE_TRUE( MaterialGraphViewModelTestUtil::finishCompile( model ) );
     SW_REQUIRE_TRUE( model.getIssues().empty() == false );
     SW_EXPECT_EQUAL( string( "BadCustom" ), model.getIssues()[0]._id );
     SW_EXPECT_EQUAL( string( "Custom1" ), model.getIssues()[0]._nodeName );
@@ -273,7 +336,7 @@ SW_TEST_CASE( MaterialGraphViewModelTest, PackTypesApplyOnUpdate )
     // 게임 스레드의 그리기처럼 물어 올린다(작업 시스템이 있으면 모으기가 워커에서 끝난다).
     SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&model]()
     {
-        model.updatePackTypes( {} );
+        model.updatePackTypes();
         return model.isReady();
     } ) );
     SW_EXPECT_TRUE( model.addNode( "HeightTint", float2{ 0.0f, 0.0f } ) ); // testbed.matnodes.xml 이 더하는 종류
@@ -294,12 +357,12 @@ SW_TEST_CASE( MaterialGraphViewModelTest, PreviewFilesAreAppliedAfterTheWorkerWr
         model.populatePreview( *pScene );
         SW_EXPECT_TRUE( model.addNode( "Output", float2{ 0.0f, 0.0f } ) );
         model.setValue( 0, "BaseColor", "1 0 0" );
-        model.refreshCompile( "game/x/materials/first.materialgraph.xml" );
+        SW_REQUIRE_TRUE( MaterialGraphViewModelTestUtil::finishCompile( model, "game/x/materials/first.materialgraph.xml" ) );
         model.refreshPreview( pScene, "game/x/materials/first.materialgraph.xml" );
         SW_EXPECT_TRUE( MaterialGraphViewModelTestUtil::findPreviewMaterialPath( *pScene ).empty() );
 
         model.setValue( 0, "BaseColor", "0 1 0" );
-        model.refreshCompile( "game/x/materials/second.materialgraph.xml" );
+        SW_REQUIRE_TRUE( MaterialGraphViewModelTestUtil::finishCompile( model, "game/x/materials/second.materialgraph.xml" ) );
         bool bFirstApplied = false;
         SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&model, &bFirstApplied, pScene]()
         {

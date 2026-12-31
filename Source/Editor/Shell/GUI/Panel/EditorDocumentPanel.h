@@ -228,7 +228,17 @@ namespace sw::editor
             return diskPath.has_value() && model.saveDocument( writer, *diskPath );
         }
 
-        void drawContent() final { drawDocumentContent(); }
+        /** @brief 준비 단계(`prepareContentStep`)가 남았으면 그 하나만 하고 "읽는 중" 한 줄을, 아니면 본문(`drawDocumentContent`)을 그립니다. */
+        void drawContent() final;
+        /**
+         * @brief 본문을 그리기 전에 할 일을 하나만 합니다. 했으면 true 이고 이번 프레임은 본문을 그리지 않습니다.
+         * @details 기반의 단계는 포커스 문서 받기와 읽기다. 새 경로를 연 때만 단계로 센다 — 같은 문서의 다시 읽기(옮김 · 고쳐 쓴 참조)가 한 프레임 비우면 스크롤이 처음으로 돌아간다.
+         *          미저장 편집이나 끌고 있는 구간이 있으면 아무것도 하지 않는다. 바꾸기 확인과 구간 올리기는 본문이 한다.
+         *          단계를 더하는 파생(`EditorPreviewPanel` 의 씬 만들기)은 기반을 먼저 부른다.
+         */
+        [[nodiscard]] virtual bool prepareContentStep();
+        /** @brief 마지막 그리기가 본문 대신 준비 단계였으면 true 입니다 — 본문이 게시하는 값은 아직 앞 문서의 것이다. */
+        bool isPreparingContent() const { return _bPreparingContent == SW_TRUE; }
         /** @brief 연 문서의 글 하나입니다. 읽지 못한 문서는 낼 파일이 없고, 글이 없는 패널은 낼 글이 없다. */
         void collectFileTexts( vector<EditorDocumentFileText>& outListFile ) const final;
 
@@ -269,7 +279,9 @@ namespace sw::editor
     private:
         EditorAssetType             _type;
         unique_ptr<OpenBar>         _pOpenBar;
-        unique_ptr<DocumentContent> _pDocumentContent; ///< 문서(기반이 든다)가 주소를 쥔다
+        unique_ptr<DocumentContent> _pDocumentContent;      ///< 문서(기반이 든다)가 주소를 쥔다
+        uint8                       _bPreparingContent : 1; ///< 마지막 그리기가 준비 단계였다(`drawContent`)
+        [[maybe_unused]] uint8      _reserved          : 7;
     };
 
     /**

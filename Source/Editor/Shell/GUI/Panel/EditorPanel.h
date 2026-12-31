@@ -262,6 +262,11 @@ namespace sw::editor
          * @details 패널 View 가 작업 공간 헤더(`EditorSubsystems.h` · `EditorRenderViewSubsystem`)를 보지 않게 기반이 창구를 둔다(`docs/agents/EditorUI.md` MVVM 계약). 에디터가 서 있을 때(그리기)만 부른다.
          */
         static void requestAnimationFrame();
+        /**
+         * @brief 내용 대신 "읽는 중" 한 줄을 그리고 다음 프레임을 청합니다(`EditorRenderViewSubsystem::requestPreparationFrame`). 준비 단계 하나를 한 프레임이 부른다.
+         * @details 읽기 · 씬 만들기 · 첫 그리기를 한 프레임에 몰지 않는다. 자동화의 정지 판정은 이 프레임을 정지로 보지 않는다.
+         */
+        static void drawPreparingContent();
         /** @brief 지금 씬을 고쳐도 되면 true 입니다(플레이가 멈췄고 편집을 붙잡지 않았다 — `EditorPlaySessionSubsystem::StateSnapshot::allowsSceneEdits`). 프레임마다 묻는 UI 잠금용이다. View 가 플레이 세션 헤더를 보지 않게 여기를 지난다. */
         static bool allowsSceneEdits();
 

@@ -142,6 +142,8 @@ namespace sw
                 _parameterPropertyTypeName = parameter.substr( colon + 1 );
             }
         }
+        if ( _source.empty() == false )
+            return; // 팩 종류는 라이브러리가 든다
         _registration = NamedEntryRegistry<MaterialGraphNodeType>::subscribeEntry( this );
         if ( _registration.isActive() == false )
             _pProblem = "the type name is empty or already registered";
@@ -173,15 +175,6 @@ namespace sw
     span<const MaterialGraphNodeRegistry::VaryingInfo> MaterialGraphNodeRegistry::getVaryingTable()
     {
         return MaterialGraphNodeRegistryInternal::kArrVarying;
-    }
-
-    void MaterialGraphNodeRegistry::collectTypes( vector<const MaterialGraphNodeType*>& outListType )
-    {
-        outListType.clear();
-        for ( const MaterialGraphNodeType* pType : MaterialGraphNodeType::getEntries().getItems() )
-        {
-            outListType.push_back( pType );
-        }
     }
 
     bool MaterialGraphNodeRegistry::parseInputInfo( string_view entry, MaterialGraphInputInfo& outPin )

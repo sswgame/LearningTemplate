@@ -11,6 +11,7 @@
 
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "Dev/Tools/Material/MaterialGraphCooker.h"
+#include "Dev/Tools/Material/MaterialGraphNodeLibrary.h"
 #include "Dev/Tools/Material/MaterialGraphNodeRegistry.h"
 
 #include "Editor/Base/Asset/AssetWriter.h"
@@ -18,7 +19,6 @@
 #include "Editor/Base/EditorNaming.h"
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Data/Asset/AssetManager.h"
@@ -36,25 +36,35 @@ namespace sw::editor
         struct MaterialGraphViewModelInternal
         {
             /** @brief 노드 종류의 에셋 칸(하위 그래프 · 층은 그래프, 그 밖(텍스처 파라미터)은 텍스처)에 에셋 @p path 를 넣습니다. 종류가 다르면 칸이 이유를 남기고 false 입니다. 원본 이미지는 쿠킹본으로 풀어 넣는다. */
-            [[nodiscard]] static bool assignAsset( MaterialGraphNodeDef& node, string_view path )
+            [[nodiscard]] static bool assignAsset( const MaterialGraphNodeLibrary& types, MaterialGraphNodeDef& node, string_view path )
             {
-                const MaterialGraphNodeType* const pType  = MaterialGraphNodeRegistry::find( node._type );
+                const MaterialGraphNodeType* const pType  = types.find( node._type );
                 const bool                         bGraph = pType != nullptr && ( pType->getRole() == MaterialGraphNodeRole::Subgraph || pType->getRole() == MaterialGraphNodeRole::Layer );
                 return bGraph ? node._subgraph.assign( path ) : node._texture.assign( TextureImporter::resolveTextureAsset( path ) );
             }
 
             /** @brief 노드 종류가 @p name 을 에셋 설정으로 선언했으면 true 입니다(`CustomFunction` 의 `File`). */
-            [[nodiscard]] static bool isAssetValue( const MaterialGraphNodeDef& node, string_view name )
+            [[nodiscard]] static bool isAssetValue( const MaterialGraphNodeLibrary& types, const MaterialGraphNodeDef& node, string_view name )
             {
-                const MaterialGraphNodeType* const              pType = MaterialGraphNodeRegistry::find( node._type );
+                const MaterialGraphNodeType* const              pType = types.find( node._type );
                 const MaterialGraphNodeType::SettingInfo* const pInfo = pType != nullptr ? pType->findSetting( name ) : nullptr;
                 return pInfo != nullptr && pInfo->_type == MaterialGraphValueType::Asset;
             }
 
-            /** @brief 팩 선언 파일을 모으는 워커 본문입니다. 훑기에 져도 값을 돌려준다(오류는 훑기가 남긴다) — 값이 없으면 창이 "불러오는 중" 에 머문다. */
-            [[nodiscard]] static optional<vector<string>> collectPackTypeFiles( const AbsolutePath& contentRoot, const StopToken& /*stopToken*/ )
+            /** @brief 팩 선언 파일을 모아 읽는 워커 본문입니다. 훑기 · 읽기에 져도 읽은 만큼의 표를 돌려준다(오류는 훑기 · 읽기가 남기고, 빠진 종류를 쓰는 노드는 모르는 종류로 진다) — 값이 없으면 창이 "불러오는 중" 에 머문다. */
+            [[nodiscard]] static optional<shared_ptr<const MaterialGraphNodeLibrary>> loadPackTypes( const AbsolutePath& contentRoot, const StopToken& /*stopToken*/ )
             {
-                return MaterialGraphCooker::collectSources( contentRoot )._listLibraryID;
+                const shared_ptr<MaterialGraphNodeLibrary> pTypes = sw::make_shared<MaterialGraphNodeLibrary>();
+                (void)pTypes->loadFiles( MaterialGraphCooker::collectSources( contentRoot )._listLibraryID );
+                return shared_ptr<const MaterialGraphNodeLibrary>{ pTypes };
+            }
+
+            /** @brief 그래프 사본을 컴파일하는 워커 본문입니다. 문제는 결과에 남아 노드에 붙는다. */
+            [[nodiscard]] static optional<MaterialGraphCompileResult> compileGraph( const MaterialGraphCompileInput& input, const StopToken& /*stopToken*/ )
+            {
+                MaterialGraphCompileResult result;
+                (void)MaterialGraphCompileResult::compile( input._graph, *input._pTypes, input._graphID, result );
+                return result;
             }
 
             /** @brief 미리보기 머티리얼 · 셰이더 파일을 쓰는 워커 본문입니다. 쓰지 못해도 빈 경로를 돌려준다(오류는 쓰기가 남긴다) — 값이 없으면 다음 편집을 쓰지 못한다. */
@@ -76,8 +86,9 @@ namespace sw::editor
     } // namespace
 
     MaterialGraphViewModel::MaterialGraphViewModel()
-        : _packTypes{}
+        : _pTypes{ sw::make_shared<MaterialGraphNodeLibrary>() } // 팩 종류를 읽기 전에는 엔진 등록만 든다
         , _packTypeJob{}
+        , _compileJob{}
         , _previewJob{}
         , _result{}
         , _listCanvasIssue{}
@@ -91,10 +102,10 @@ namespace sw::editor
         , _seenAssetReloadCount{ getAssetReloadCount() } // 창을 만들기 전의 리로드는 이미 디스크에 있다
         , _packTypeGeneration{ 0 }
         , _bCompileDirty{ SW_TRUE }
-        , _bPreviewDirty{ SW_TRUE }
+        , _bCompileRunning{ SW_FALSE }
+        , _bPreviewDirty{ SW_FALSE } // 첫 컴파일 결과가 켠다
         , _bSubgraph{ SW_FALSE }
         , _bLinksDirty{ SW_TRUE }
-        , _bGeneratedStale{ SW_FALSE }
     {
     }
 
@@ -106,30 +117,30 @@ namespace sw::editor
     void MaterialGraphViewModel::reloadPackTypes( const AbsolutePath& contentRoot )
     {
         _seenAssetReloadCount = getAssetReloadCount();
-        _packTypeJob.start<&MaterialGraphViewModelInternal::collectPackTypeFiles>( "MaterialGraphPackTypes", contentRoot );
+        _packTypeJob.start<&MaterialGraphViewModelInternal::loadPackTypes>( "MaterialGraphPackTypes", contentRoot );
     }
 
-    void MaterialGraphViewModel::updatePackTypes( string_view documentPath )
+    void MaterialGraphViewModel::updatePackTypes()
     {
-        vector<string> listAssetID;
-        if ( _packTypeJob.take( listAssetID ) != AsyncLoadState::Ready )
-            return;
-        applyPackTypes( listAssetID );
-        if ( _bGeneratedStale == SW_FALSE )
-            return;
-        // 이 창이 옛 선언을 쥔 동안에는 핫 리로드의 재생성도 옛 선언을 쓰므로, 새로 올린 뒤 생성물을 한 번 더 맞춘다.
-        _bGeneratedStale = SW_FALSE;
-        (void)AssetHotReloadSubsystem::requestMaterialGraphRefresh( editor::EditorSubsystem::getSubsystem<AssetPaths>(), documentPath );
+        shared_ptr<const MaterialGraphNodeLibrary> pTypes;
+        if ( _packTypeJob.take( pTypes ) == AsyncLoadState::Ready )
+            applyPackTypes( std::move( pTypes ) );
     }
 
-    void MaterialGraphViewModel::applyPackTypes( const vector<string>& listAssetID )
+    void MaterialGraphViewModel::applyPackTypes( shared_ptr<const MaterialGraphNodeLibrary>&& pTypes )
     {
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.materialGraph.packTypes" );
-        (void)_packTypes.loadFiles( listAssetID ); // 문제는 읽기가 오류로 남겼다 — 그 종류를 쓰는 노드는 모르는 종류로 진다
+        _pTypes = std::move( pTypes );
         ++_packTypeGeneration;
-        _bCompileDirty = SW_TRUE;
-        _bPreviewDirty = SW_TRUE;
+        restartCompile();
         rebuildPins();
+    }
+
+    void MaterialGraphViewModel::restartCompile()
+    {
+        _compileJob.discard();
+        _bCompileRunning = SW_FALSE;
+        _bCompileDirty   = SW_TRUE;
     }
 
     uint32 MaterialGraphViewModel::getAssetReloadCount()
@@ -142,9 +153,8 @@ namespace sw::editor
     {
         if ( getAssetReloadCount() == _seenAssetReloadCount )
             return;
-        // 팩 노드 선언 · 붙여 넣는 `.hlsli` 가 바뀌었을 수 있다. 선언이 올라올 때까지는 앞 선언으로 그린다.
+        // 팩 노드 선언 · 붙여 넣는 `.hlsli` 가 바뀌었을 수 있다. 새 표가 올 때까지는 앞 표로 그린다.
         reloadPackTypes();
-        _bGeneratedStale = SW_TRUE;
     }
 
     expected<ReadResult, string> MaterialGraphViewModel::readDocument( string_view path, MaterialGraphDocument& outStaged, string& /*outStatus*/ ) const
@@ -162,8 +172,9 @@ namespace sw::editor
         _graph    = std::move( staged._graph );
         _basePath = std::move( staged._basePath );
         _editState.reset();
-        _bCompileDirty = SW_TRUE;
-        _bPreviewDirty = SW_TRUE;
+        // 앞 문서의 결과가 새 문서의 문제 · 미리보기로 보이지 않게 비운다.
+        restartCompile();
+        applyCompileResult( MaterialGraphCompileResult{} );
         rebuildPins();
     }
 
@@ -175,7 +186,6 @@ namespace sw::editor
             return false;
         }
         _bCompileDirty = SW_TRUE;
-        _bPreviewDirty = SW_TRUE;
         _editState.clearPlacement();
         rebuildPins();
         dropRemovedSelection();
@@ -184,14 +194,15 @@ namespace sw::editor
 
     bool MaterialGraphViewModel::saveDocument( AssetWriter& writer, const DiskPath& diskPath )
     {
-        // 선언을 모으는 중이면 기다려 올린다 — 올리기 전에는 팩 노드가 모르는 종류라 저장이 막힌다.
-        vector<string> listAssetID;
-        if ( _packTypeJob.waitAndTake( listAssetID ) == AsyncLoadState::Ready )
-            applyPackTypes( listAssetID );
-        if ( MaterialGraphCompileResult::isSubgraph( _graph ) == false )
+        // 선언을 읽는 중이면 기다려 갈아 끼운다 — 그 전에는 팩 노드가 모르는 종류라 저장이 막힌다.
+        shared_ptr<const MaterialGraphNodeLibrary> pTypes;
+        if ( _packTypeJob.waitAndTake( pTypes ) == AsyncLoadState::Ready )
+            applyPackTypes( std::move( pTypes ) );
+        if ( MaterialGraphCompileResult::isSubgraph( _graph, *_pTypes ) == false )
         {
+            // 저장은 결과가 나야 쓸지 정하므로 이 자리에서 컴파일한다(워커의 결과는 앞선 편집의 것일 수 있다).
             MaterialGraphCompileResult result;
-            if ( MaterialGraphCompileResult::compile( _graph, "<save>", result ) == false )
+            if ( MaterialGraphCompileResult::compile( _graph, *_pTypes, "<save>", result ) == false )
             {
                 for ( const MaterialGraphIssue& issue : result._listIssue )
                 {
@@ -223,7 +234,6 @@ namespace sw::editor
     {
         queueEdit( pLabel );
         _bCompileDirty = SW_TRUE;
-        _bPreviewDirty = SW_TRUE;
         _bLinksDirty   = SW_TRUE; // 링크를 고치는 편집은 모두 셰이더를 바꾼다(잇기 · 끊기 · 지우기 · 값)
     }
 
@@ -270,7 +280,7 @@ namespace sw::editor
         const MaterialGraphNodeDef& node = _graph._listNode[nodeIndex];
         NodePins&                   pins = _listNodePin[nodeIndex];
         // 모르는 종류 · 읽지 못한 하위 그래프는 핀 없이 그린다 — 컴파일 문제가 노드에 이유를 붙인다.
-        (void)MaterialGraphCompileResult::collectNodePins( node, pins._listInput, pins._listOutput );
+        (void)MaterialGraphCompileResult::collectNodePins( node, *_pTypes, pins._listInput, pins._listOutput );
         if ( pins._listInput.size() > kOutputPinBase || pins._listOutput.size() > kOutputPinBase )
         {
             SW_LOG_ERROR_ID( "MaterialGraphPanel.TooManyPins", "Material graph node '%#' has more than %# input or output pins - the rest are not shown", node._name, kOutputPinBase );
@@ -367,12 +377,12 @@ namespace sw::editor
 
     bool MaterialGraphViewModel::addAssetNode( string_view typeName, const float2& canvasPosition, string_view assetPath )
     {
-        if ( MaterialGraphNodeRegistry::find( typeName ) == nullptr )
+        if ( _pTypes->find( typeName ) == nullptr )
             return false;
         MaterialGraphNodeDef node;
         node._type     = string{ typeName };
         node._position = canvasPosition;
-        if ( MaterialGraphViewModelInternal::assignAsset( node, assetPath ) == false )
+        if ( MaterialGraphViewModelInternal::assignAsset( *_pTypes, node, assetPath ) == false )
             return false; // 종류가 다른 에셋을 놓았다 — 칸이 이유를 남겼다
         node._name = EditorNaming::makeNumbered( typeName, "", 1, [this]( string_view candidate )
         { return _graph.findNodeIndex( candidate ).has_value(); } );
@@ -423,7 +433,7 @@ namespace sw::editor
         const MaterialGraphNodeDef& node   = _graph._listNode[nodeIndex];
         const MaterialGraphValue*   pValue = node.findValue( name );
         string                      text   = pValue != nullptr ? pValue->_value : string{ defaultText };
-        if ( MaterialGraphViewModelInternal::isAssetValue( node, name ) == false )
+        if ( MaterialGraphViewModelInternal::isAssetValue( *_pTypes, node, name ) == false )
             return text;
         return AssetIndex::toCurrentPath( text ); // 칸 값은 참조 하나다
     }
@@ -431,7 +441,7 @@ namespace sw::editor
     void MaterialGraphViewModel::setValue( uint32 nodeIndex, string_view name, string_view text )
     {
         MaterialGraphNodeDef& node    = _graph._listNode[nodeIndex];
-        const string          written = MaterialGraphViewModelInternal::isAssetValue( node, name ) ? AssetIndex::makeIndexedReferenceText( text ) : string{ text };
+        const string          written = MaterialGraphViewModelInternal::isAssetValue( *_pTypes, node, name ) ? AssetIndex::makeIndexedReferenceText( text ) : string{ text };
         bool                  bSet    = false;
         for ( MaterialGraphValue& value : node._listValue )
         {
@@ -453,7 +463,7 @@ namespace sw::editor
 
     void MaterialGraphViewModel::setAssetPath( uint32 nodeIndex, string_view path )
     {
-        if ( MaterialGraphViewModelInternal::assignAsset( _graph._listNode[nodeIndex], path ) == false )
+        if ( MaterialGraphViewModelInternal::assignAsset( *_pTypes, _graph._listNode[nodeIndex], path ) == false )
             return; // 종류가 다른 에셋이다 — 칸이 이유를 남겼다
         rebuildNodePins( nodeIndex );
         recordEdit( "Edit Material Graph Asset" );
@@ -462,15 +472,44 @@ namespace sw::editor
     void MaterialGraphViewModel::refreshCompile( string_view documentPath )
     {
         applyChangedSources();
+        if ( isCompiling() == false )
+            return;
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.materialGraph.compile" ); // 끝난 결과를 받고 사본을 워커에 넘긴다
+        if ( _bCompileRunning == SW_TRUE )
+        {
+            MaterialGraphCompileResult result;
+            const AsyncLoadState       state = _compileJob.take( result );
+            if ( state == AsyncLoadState::Pending )
+                return;
+            _bCompileRunning = SW_FALSE;
+            if ( state == AsyncLoadState::Ready )
+                applyCompileResult( std::move( result ) );
+        }
         if ( _bCompileDirty == SW_FALSE )
             return;
-        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.materialGraph.compile" );
         _bCompileDirty = SW_FALSE;
-        _bSubgraph     = MaterialGraphCompileResult::isSubgraph( _graph ) ? SW_TRUE : SW_FALSE;
-        _result        = MaterialGraphCompileResult{};
-        if ( _bSubgraph == SW_FALSE )
-            (void)MaterialGraphCompileResult::compile( _graph, documentPath, _result ); // 문제는 결과에 남아 노드에 붙는다
-        // 노드 id 표를 바꾸는 길(`rebuildPins`)은 모두 컴파일을 더럽히므로 문제 목록의 id 도 여기서 맞는다.
+        _bSubgraph     = MaterialGraphCompileResult::isSubgraph( _graph, *_pTypes ) ? SW_TRUE : SW_FALSE;
+        if ( _bSubgraph == SW_TRUE )
+        {
+            applyCompileResult( MaterialGraphCompileResult{} ); // 혼자 머티리얼이 되지 않는다 — 쓰는 그래프를 컴파일할 때 함께 검사된다
+            return;
+        }
+        _bCompileRunning = SW_TRUE;
+        _compileJob.start<&MaterialGraphViewModelInternal::compileGraph>( "MaterialGraphCompile", MaterialGraphCompileInput{ _pTypes, _graph, string{ documentPath } } );
+        // 결정적 실행은 문제 목록과 미리보기가 바뀌는 프레임이 워커 속도에 달리지 않게 이 자리에서 기다린다.
+        MaterialGraphCompileResult result;
+        if ( DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() && _compileJob.waitAndTake( result ) == AsyncLoadState::Ready )
+        {
+            _bCompileRunning = SW_FALSE;
+            applyCompileResult( std::move( result ) );
+        }
+    }
+
+    void MaterialGraphViewModel::applyCompileResult( MaterialGraphCompileResult&& result )
+    {
+        _result        = std::move( result );
+        _bPreviewDirty = SW_TRUE;
+        // 컴파일하는 사이 지운 노드의 문제는 이름으로 찾지 못해 빠진다.
         _listCanvasIssue.clear();
         for ( const MaterialGraphIssue& issue : _result._listIssue )
         {
@@ -504,11 +543,11 @@ namespace sw::editor
         const bool bWaiting = _bPreviewDirty == SW_FALSE || _previewFramesLeft > 0;
         if ( bWaiting || written == AsyncLoadState::Pending )
             return;
-        _previewFramesLeft   = kPreviewIntervalFrames;
         _bPreviewDirty       = SW_FALSE;
         const bool bCompiled = _result._listIssue.empty() && _result._hlsl.empty() == false;
-        if ( _bSubgraph != SW_FALSE || bCompiled == false )
-            return;
+        if ( bCompiled == false )
+            return; // 다음 컴파일 결과가 다시 켠다. 쓰지 않았으므로 간격도 세지 않는다
+        _previewFramesLeft = kPreviewIntervalFrames;
         _previewJob.start<&MaterialGraphViewModelInternal::writePreview>( "MaterialGraphPreview",
                                                                           MaterialGraphPreviewInput{ &editor::EditorSubsystem::getSubsystem<AssetPaths>(), string{ documentPath }, _result } );
         // 결정적 실행은 구가 바뀌는 프레임이 디스크 속도에 달리지 않게 이 자리에서 기다린다.

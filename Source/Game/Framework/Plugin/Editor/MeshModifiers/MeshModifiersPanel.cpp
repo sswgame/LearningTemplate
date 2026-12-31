@@ -236,7 +236,10 @@ namespace sw::editor
         ImGui::Separator();
         drawFooter( session );
         session.advancePreviewTime( ImGui::GetIO().DeltaTime );
-        session.refreshPreview();
+        if ( ImGui::IsWindowAppearing() && session.needsPreviewRefresh() )
+            drawPreparingContent(); // 창을 연 프레임에는 목록만 그리고 스택 적용(정점 전부)은 다음 프레임이 한다
+        else
+            session.refreshPreview();
     }
 
     bool MeshModifiersPanel::saveDocument( AssetWriter& writer )

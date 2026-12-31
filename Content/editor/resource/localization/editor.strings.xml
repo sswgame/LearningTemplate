@@ -8567,6 +8567,11 @@
 				<item>Source/Editor/Panels/Asset/Material/MaterialGraphPanel.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EditorMaterialGraph.CompilingStatus" source="Compiling...">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Material/MaterialGraphPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EditorMaterialGraph.LoadingNodeTypes" source="Loading node types...">
 			<origins>
 				<item>Source/Editor/Panels/Asset/Material/MaterialGraphPanel.cpp</item>

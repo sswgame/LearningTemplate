@@ -122,6 +122,8 @@ namespace sw::editor
         [[nodiscard]] static ScopedEditorChild beginPreviewEditor( const EditorSplit& split, const utf8* pID );
         /** @brief 모듈 리로드로 맡아 둔 미리보기 상태가 남아 있으면 저장 앞에 되돌립니다 — 컴포넌트가 빠진 씬을 저장하지 않는다. */
         [[nodiscard]] bool prepareDocumentForSave() override;
+        /** @brief 기반의 단계(문서 읽기) 다음에 미리보기 씬 만들기를 한 단계로 더합니다. 씬 · 바닥 · 하늘 만들기와 대상 스폰 · 첫 그리기가 한 프레임에 몰리지 않는다. */
+        [[nodiscard]] bool prepareContentStep() override;
 
         /**
          * @brief 닫히면 미리보기 씬 · 렌더 타깃 · 창 스택을 놓습니다(`releasePreview`). 닫힌 창은 그려지지 않아 `beginPreviewFrame` 의 초점 해제가 다시 돌지 않습니다.
@@ -151,8 +153,12 @@ namespace sw::editor
         void framePreviewSubject();
         /** @brief 초점과 선택 바인딩을 풀고 창 스택을 비운 뒤 씬과 렌더 타깃을 놓습니다. 닫기와 종료가 같이 쓰며 여러 번 불러도 됩니다. */
         void releasePreview();
-        /** @brief 지금 연 문서가 @p assetPath(에셋 id)이고 읽기에 성공했으면 true 입니다. 읽지 못했으면 편집 사본은 앞 문서의 값이다. */
-        bool hasDocument( string_view assetPath ) const { return getLoadedAssetPath() == assetPath && isDocumentLoaded() && isDocumentLoadFailed() == false; }
+        /** @brief 지금 연 문서가 @p assetPath(에셋 id)이고 읽기에 성공해 본문을 그렸으면 true 입니다. 읽지 못했으면 편집 사본은 앞 문서의 값이다. */
+        bool hasDocument( string_view assetPath ) const
+        {
+            const bool bRead = isDocumentLoaded() && isDocumentLoadFailed() == false;
+            return bRead && isPreparingContent() == false && getLoadedAssetPath() == assetPath;
+        }
 
     private:
         EditorPreviewViewport                _viewport;

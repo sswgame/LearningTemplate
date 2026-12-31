@@ -155,6 +155,7 @@ namespace sw::editor
             uint8                               _bGameViewHovered{ SW_FALSE };         ///< 게임 뷰 창 위에 마우스가 있다
             uint8                               _bGameInputSurfaceFocused{ SW_FALSE }; ///< 게임 입력을 받는 다른 면(한 프로세스 재생의 월드 뷰포트)이 포커스를 가졌다
             uint8                               _bAnimationRequested{ SW_FALSE };      ///< 패널이 연속 프레임을 청했다(`requestAnimationFrame`)
+            uint8                               _bPreparingContent{ SW_FALSE };        ///< 내용 대신 준비 단계 하나를 한 패널이 있다(`requestPreparationFrame`) — 자동화의 정지 판정이 기다린다
             uint8                               _bEditorOwnsKeyboard{ SW_FALSE };      ///< 에디터 창이 키보드를 가졌다 — 게임 스레드가 엔진 키보드 포커스를 `Tool` 로 둔다(`EditorInputActionSubsystem::applyKeyboardOwner`)
 
             /** @brief 그 뷰를 그렸으면 true 입니다. */
@@ -308,6 +309,15 @@ namespace sw::editor
         void requestAnimationFrame() { _uiFrame._bAnimationRequested = SW_TRUE; }
         /** @brief 이번 UI 프레임에 연속 프레임 요청이 있었으면 true 입니다(UI 쪽 — 셸이 넘기기 전에 다시 그릴 까닭으로 접는다). */
         bool isAnimationRequested() const { return _uiFrame._bAnimationRequested == SW_TRUE; }
+        /**
+         * @brief 패널이 이번 프레임에 내용 대신 준비 단계(문서 읽기 · 미리보기 씬 만들기)만 했다고 알립니다. 다음 프레임도 곧 온다(`requestAnimationFrame`).
+         * @details 준비하는 프레임의 화면은 "읽는 중" 한 줄이라 창 배치가 멈춰 보인다. 넘긴 묶음의 이 표시를 자동화 차단기(`EditorPanelPreparation`)가 읽어 내용이 그려질 때까지 기다린다.
+         */
+        void requestPreparationFrame()
+        {
+            _uiFrame._bPreparingContent = SW_TRUE;
+            requestAnimationFrame();
+        }
 
     private:
         /** @brief 결과를 기다리는 스크린샷 요청 하나입니다. */

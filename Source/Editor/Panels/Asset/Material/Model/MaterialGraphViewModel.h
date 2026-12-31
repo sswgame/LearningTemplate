@@ -9,11 +9,11 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
 #include "Dev/Tools/Material/MaterialGraphCompileResult.h"
 #include "Dev/Tools/Material/MaterialGraphDef.h"
-#include "Dev/Tools/Material/MaterialGraphNodeLibrary.h"
 
 #include "Editor/Base/Job/EditorBackgroundJob.h"
 #include "Editor/Panels/Asset/Material/Model/MaterialViewModel.h"
@@ -23,6 +23,7 @@ namespace sw
 {
     class AssetPaths;
     class DiskPath;
+    class MaterialGraphNodeLibrary;
     class Scene;
 } // namespace sw
 
@@ -35,6 +36,14 @@ namespace sw::editor
     {
         MaterialGraphDef _graph{};
         string           _basePath{}; ///< 파일의 `_base`
+    };
+
+    /** @brief 컴파일하는 워커에 넘기는 값입니다(고치는 그래프의 사본과 그때의 노드 종류 표). */
+    struct MaterialGraphCompileInput
+    {
+        shared_ptr<const MaterialGraphNodeLibrary> _pTypes{};
+        MaterialGraphDef                           _graph{};
+        string                                     _graphID{};
     };
 
     /** @brief 미리보기 파일을 쓰는 워커에 넘기는 값입니다(컴파일 결과의 사본). */
@@ -81,16 +90,18 @@ namespace sw::editor
         // 1) 읽기 · 쓰기 · 되돌리기
         // ------------------------------------------------------------------------------
         // 문서 읽기는 기반의 `loadDocument` 다(`_base` 를 펼쳐 사본으로 읽는다. 없는 파일도 `Invalid` 다).
-        /** @brief 팩의 노드 종류(`*.matnodes.xml`)를 다시 읽기 시작합니다. 콘텐츠 트리를 훑는 일은 워커가 하고 올리기는 `updatePackTypes` 가 합니다. */
+        /** @brief 팩의 노드 종류(`*.matnodes.xml`)를 다시 읽기 시작합니다. 콘텐츠 트리 훑기와 선언 읽기는 워커가 하고 갈아 끼우기는 `updatePackTypes` 가 합니다. */
         void reloadPackTypes();
         /** @brief `reloadPackTypes` 와 같고 훑을 콘텐츠 뿌리를 받습니다(에디터 서비스 없이 도는 테스트). */
         void reloadPackTypes( const AbsolutePath& contentRoot );
-        /** @brief 워커가 모은 선언 파일이 왔으면 이 창이 있는 동안 등록표에 올려 두고 핀 표를 다시 맞춥니다(틀린 선언은 오류로 남고 그 종류는 빠진다). 그리기마다 부릅니다. */
-        void updatePackTypes( string_view documentPath );
-        /** @brief 팩 노드 종류를 올린 적이 있으면 true 입니다. 전에는 팩 노드의 핀이 없으므로 창은 "불러오는 중" 을 그립니다. */
+        /** @brief 워커가 읽은 노드 종류 표가 왔으면 갈아 끼우고 핀 표를 다시 맞춥니다(틀린 선언은 오류로 남고 그 종류는 빠진다). 그리기마다 부릅니다. */
+        void updatePackTypes();
+        /** @brief 팩 노드 종류를 읽은 적이 있으면 true 입니다. 전에는 팩 노드의 핀이 없으므로 창은 "불러오는 중" 을 그립니다. */
         [[nodiscard]] bool isReady() const { return _packTypeGeneration > 0; }
-        /** @brief 팩 노드 종류를 올릴 때마다 오르는 번호입니다. 패널은 달라지면 노드 메뉴를 다시 짓습니다. */
+        /** @brief 노드 종류 표를 갈아 끼울 때마다 오르는 번호입니다. 패널은 달라지면 노드 메뉴를 다시 짓습니다. */
         [[nodiscard]] uint32 getPackTypeGeneration() const { return _packTypeGeneration; }
+        /** @brief 이 창의 노드 종류 표입니다(엔진 등록 + 팩). 종류의 포인터는 `getPackTypeGeneration` 이 오르면 무효입니다. */
+        [[nodiscard]] const MaterialGraphNodeLibrary& getNodeTypes() const { return *_pTypes; }
         /** @brief 사본을 되돌리기 글로 바꿉니다. 고른 노드는 남아 있으면 이어 고릅니다. 읽지 못하면 오류를 남기고 사본 · 고름을 그대로 두며 false 입니다. */
         [[nodiscard]] bool   applyText( string_view text );
         [[nodiscard]] string captureText() const { return _graph.saveToString(); }
@@ -138,15 +149,20 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 4) 컴파일 · 미리보기
         // ------------------------------------------------------------------------------
-        /** @brief 지금 사본의 컴파일 문제입니다(편집마다 `refreshCompile` 이 다시 센다). */
+        /** @brief 마지막으로 끝난 컴파일의 문제입니다. `isCompiling` 이면 지금 사본보다 앞선 편집의 것입니다. */
         [[nodiscard]] const vector<MaterialGraphIssue>& getIssues() const { return _result._listIssue; }
         /** @brief 캔버스 노드에 붙일 문제입니다(하위 그래프 안의 문제는 바깥 노드에 붙는다). `refreshCompile` 이 다시 센 때만 다시 만든다. */
         [[nodiscard]] const vector<EditorGraphNodeIssue>& getCanvasIssues() const { return _listCanvasIssue; }
         /** @brief `getCanvasIssues` 가 바뀔 때마다 오르는 번호입니다(1 부터). 패널은 번호가 달라졌을 때만 캔버스에 목록을 넘긴다(캔버스는 받은 목록을 지우지 않고 쥔다). */
         [[nodiscard]] uint64 getCanvasIssueGeneration() const { return _canvasIssueGeneration; }
         [[nodiscard]] bool   isSubgraphDocument() const { return _bSubgraph; }
-        /** @brief 편집이 있었으면 다시 컴파일합니다. 그리기마다 부릅니다. */
+        /**
+         * @brief 끝난 컴파일의 결과를 받고, 편집이 있었으면 사본을 워커에 넘겨 다시 컴파일합니다. 그리기마다 부릅니다.
+         * @details 컴파일하는 동안의 편집은 도는 것을 버리지 않고 끝난 뒤에 이어 컴파일한다 — 값을 끄는 동안에도 문제 목록과 미리보기가 따라온다. 문서나 노드 종류 표가 바뀌면 버린다.
+         */
         void refreshCompile( string_view documentPath );
+        /** @brief 아직 결과를 받지 않은 편집이 있으면 true 입니다. */
+        [[nodiscard]] bool isCompiling() const { return _bCompileDirty == SW_TRUE || _bCompileRunning == SW_TRUE; }
         /** @brief 새 미리보기 씬에 구를 놓습니다. */
         void populatePreview( Scene& scene );
         /** @brief 미리보기 도형입니다(`MaterialViewModel::getPreviewModel` · `setPreviewModel` — 머티리얼 창과 같은 일). */
@@ -173,12 +189,16 @@ namespace sw::editor
 
         /** @brief 핫 리로드가 에셋을 다시 읽은 횟수입니다(`HotReloadTrackerSubsystem`, 없으면 0). */
         [[nodiscard]] static uint32 getAssetReloadCount();
-        /** @brief 에셋이 다시 읽혔으면 팩 선언을 다시 읽기 시작합니다. 컴파일 · 미리보기 · 생성물은 `updatePackTypes` 가 다시 맞춥니다. */
+        /** @brief 에셋이 다시 읽혔으면 팩 선언을 다시 읽기 시작합니다. 컴파일 · 미리보기는 `updatePackTypes` 가 다시 맞춥니다(생성물은 핫 리로드가 맞춘다). */
         void applyChangedSources();
+        /** @brief 끝난 컴파일을 이 창의 결과로 삼고 캔버스 문제 목록을 다시 만듭니다. 미리보기는 새 결과로 다시 씁니다. */
+        void applyCompileResult( MaterialGraphCompileResult&& result );
+        /** @brief 도는 컴파일을 버리고 다시 컴파일할 것으로 표시합니다(문서 · 노드 종류 표가 바뀌었다). */
+        void restartCompile();
         /** @brief 워커가 쓴 미리보기 파일을 구에 겁니다. 이미 든 머티리얼이면 다시 읽게 합니다. */
         void applyPreviewFiles( Scene& scene, string_view documentPath, const MaterialGraphPreviewFiles& files );
-        /** @brief 모은 선언 파일을 등록표에 올리고 핀 · 컴파일 · 미리보기를 다시 맞춥니다. */
-        void applyPackTypes( const vector<string>& listAssetID );
+        /** @brief 읽은 노드 종류 표로 갈아 끼우고 핀 · 컴파일을 다시 맞춥니다. */
+        void applyPackTypes( shared_ptr<const MaterialGraphNodeLibrary>&& pTypes );
 
         [[nodiscard]] string_view getNodeName( uint32 nodeIndex ) const override { return _graph._listNode[nodeIndex]._name; }
         void                      setNodePosition( uint32 nodeIndex, const float2& position ) override { _graph._listNode[nodeIndex]._position = position; }
@@ -194,24 +214,25 @@ namespace sw::editor
         [[nodiscard]] bool usesNode( uint32 fromIndex, uint32 targetIndex, vector<uint8>& inoutListSeen ) const;
 
     private:
-        MaterialGraphNodeLibrary                                                  _packTypes;   ///< 이 창이 올려 둔 팩 노드 종류(`applyPackTypes`)
-        EditorBackgroundJob<AbsolutePath, vector<string>>                         _packTypeJob; ///< 선언 파일 모으기(콘텐츠 트리 훑기)
-        EditorBackgroundJob<MaterialGraphPreviewInput, MaterialGraphPreviewFiles> _previewJob;  ///< 미리보기 파일 쓰기
-        MaterialGraphCompileResult                                                _result;
-        vector<EditorGraphNodeIssue>                                              _listCanvasIssue;       ///< `_result` 의 문제를 캔버스 노드 id 로 옮긴 것
-        uint64                                                                    _canvasIssueGeneration; ///< `_listCanvasIssue` 를 다시 만들 때마다 오른다
-        MaterialViewModel                                                         _preview;               ///< 미리보기 구(머티리얼 창과 같은 일) — 사본 칸은 쓰지 않는다
-        vector<NodePins>                                                          _listNodePin;           ///< 노드 번호와 같은 순서의 핀 표
-        vector<CanvasLink>                                                        _listCanvasLink;        ///< 그릴 링크(`_bLinksDirty` 가 꺼져 있으면 사본의 링크와 같다)
-        string                                                                    _basePath;              ///< 파일의 `_base`(저장이 부모와 다른 칸만 적는다)
-        string                                                                    _previewShaderPath;     ///< 구에 건 미리보기 머티리얼이 가리키는 생성 셰이더
-        uint32                                                                    _previewFramesLeft;
-        uint32                                                                    _seenAssetReloadCount; ///< 마지막으로 선언을 읽을 때의 `getAssetReloadCount`
-        uint32                                                                    _packTypeGeneration;   ///< `getPackTypeGeneration`
-        uint8                                                                     _bCompileDirty   : 1;
-        uint8                                                                     _bPreviewDirty   : 1;
-        uint8                                                                     _bSubgraph       : 1;
-        uint8                                                                     _bLinksDirty     : 1;
-        uint8                                                                     _bGeneratedStale : 1; ///< 핫 리로드 — 선언을 올린 뒤 생성물을 다시 맞춘다
+        shared_ptr<const MaterialGraphNodeLibrary>                                    _pTypes;                ///< 이 창의 노드 종류 표(늘 있다). 바뀌지 않는 표를 갈아 끼우므로 도는 컴파일은 옛 표를 쥔다
+        EditorBackgroundJob<AbsolutePath, shared_ptr<const MaterialGraphNodeLibrary>> _packTypeJob;           ///< 선언 파일 모으기 · 읽기(콘텐츠 트리 훑기)
+        EditorBackgroundJob<MaterialGraphCompileInput, MaterialGraphCompileResult>    _compileJob;            ///< 사본 컴파일
+        EditorBackgroundJob<MaterialGraphPreviewInput, MaterialGraphPreviewFiles>     _previewJob;            ///< 미리보기 파일 쓰기
+        MaterialGraphCompileResult                                                    _result;                ///< 마지막으로 끝난 컴파일
+        vector<EditorGraphNodeIssue>                                                  _listCanvasIssue;       ///< `_result` 의 문제를 캔버스 노드 id 로 옮긴 것
+        uint64                                                                        _canvasIssueGeneration; ///< `_listCanvasIssue` 를 다시 만들 때마다 오른다
+        MaterialViewModel                                                             _preview;               ///< 미리보기 구(머티리얼 창과 같은 일) — 사본 칸은 쓰지 않는다
+        vector<NodePins>                                                              _listNodePin;           ///< 노드 번호와 같은 순서의 핀 표
+        vector<CanvasLink>                                                            _listCanvasLink;        ///< 그릴 링크(`_bLinksDirty` 가 꺼져 있으면 사본의 링크와 같다)
+        string                                                                        _basePath;              ///< 파일의 `_base`(저장이 부모와 다른 칸만 적는다)
+        string                                                                        _previewShaderPath;     ///< 구에 건 미리보기 머티리얼이 가리키는 생성 셰이더
+        uint32                                                                        _previewFramesLeft;
+        uint32                                                                        _seenAssetReloadCount; ///< 마지막으로 선언을 읽을 때의 `getAssetReloadCount`
+        uint32                                                                        _packTypeGeneration;   ///< `getPackTypeGeneration`
+        uint8                                                                         _bCompileDirty   : 1;  ///< 아직 컴파일에 싣지 않은 편집이 있다
+        uint8                                                                         _bCompileRunning : 1;  ///< 낸 컴파일의 결과를 아직 받지 않았다
+        uint8                                                                         _bPreviewDirty   : 1;  ///< `_result` 를 아직 미리보기에 쓰지 않았다
+        uint8                                                                         _bSubgraph       : 1;
+        uint8                                                                         _bLinksDirty     : 1;
     };
 } // namespace sw::editor

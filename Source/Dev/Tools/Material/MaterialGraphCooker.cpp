@@ -304,18 +304,18 @@ namespace sw
         return bCurrent;
     }
 
-    bool MaterialGraphCooker::cookGraph( const AssetPaths& assetPaths, string_view graphID, WriteMode mode, unordered_map<string, string>& inoutMapStemOwner, uint32* pOutChangedCount )
+    bool MaterialGraphCooker::cookGraph( const AssetPaths& assetPaths, const MaterialGraphNodeLibrary& types, string_view graphID, WriteMode mode, unordered_map<string, string>& inoutMapStemOwner, uint32* pOutChangedCount )
     {
         MaterialGraphDef graph;
         if ( graph.loadFromAsset( AssetID{ graphID } ) == false )
             return false;
-        if ( MaterialGraphCompileResult::isSubgraph( graph ) )
+        if ( MaterialGraphCompileResult::isSubgraph( graph, types ) )
             return true; // 쓰는 그래프를 컴파일할 때 함께 검사된다
         MaterialGraphCooker paths;
         if ( tryMakeGeneratedPaths( graphID, paths ) == false || claimStem( inoutMapStemOwner, paths, graphID ) == false )
             return false;
         MaterialGraphCompileResult result;
-        if ( MaterialGraphCompileResult::compile( graph, graphID, result ) == false )
+        if ( MaterialGraphCompileResult::compile( graph, types, graphID, result ) == false )
         {
             for ( const MaterialGraphIssue& issue : result._listIssue )
             {
@@ -348,13 +348,13 @@ namespace sw
 
     bool MaterialGraphCooker::cookSources( const AssetPaths& assetPaths, const MaterialGraphSourceList& sources, WriteMode mode, uint32* pOutChangedCount )
     {
-        // 팩의 노드 종류는 그래프보다 먼저 읽어 이 갱신 동안 올려 둔다. 틀린 선언은 오류로 남고, 그 종류를 쓰는 그래프는 모르는 종류로 진다.
+        // 팩의 노드 종류는 그래프보다 먼저 읽는다. 틀린 선언은 오류로 남고, 그 종류를 쓰는 그래프는 모르는 종류로 진다.
         MaterialGraphNodeLibrary      packTypes;
         bool                          bAllRefreshed = packTypes.loadFiles( sources._listLibraryID ) && sources._bComplete;
         unordered_map<string, string> mapStemOwner;
         for ( const string& graphID : sources._listGraphID )
         {
-            bAllRefreshed = cookGraph( assetPaths, graphID, mode, mapStemOwner, pOutChangedCount ) && bAllRefreshed;
+            bAllRefreshed = cookGraph( assetPaths, packTypes, graphID, mode, mapStemOwner, pOutChangedCount ) && bAllRefreshed;
         }
         return bAllRefreshed;
     }

@@ -22,6 +22,6 @@ namespace sw
         static constexpr const utf8* kCookGraph = "cookGraph";
 
         static bool claimStem( unordered_map<string, string>& inoutMapStemOwner, const MaterialGraphCooker& paths, string_view graphID ) { return test::ReflectedMethod<bool( unordered_map<string, string>&, const MaterialGraphCooker&, string_view )>::callStatic<MaterialGraphCooker>( kClaimStem, inoutMapStemOwner, paths, graphID ); }
-        static bool cookGraph( const AssetPaths& assetPaths, string_view graphID, WriteMode mode, unordered_map<string, string>& inoutMapStemOwner, uint32* pOutChangedCount ) { return test::ReflectedMethod<bool( const AssetPaths&, string_view, WriteMode, unordered_map<string, string>&, uint32* )>::callStatic<MaterialGraphCooker>( kCookGraph, assetPaths, graphID, mode, inoutMapStemOwner, pOutChangedCount ); }
+        static bool cookGraph( const AssetPaths& assetPaths, const MaterialGraphNodeLibrary& types, string_view graphID, WriteMode mode, unordered_map<string, string>& inoutMapStemOwner, uint32* pOutChangedCount ) { return test::ReflectedMethod<bool( const AssetPaths&, const MaterialGraphNodeLibrary&, string_view, WriteMode, unordered_map<string, string>&, uint32* )>::callStatic<MaterialGraphCooker>( kCookGraph, assetPaths, types, graphID, mode, inoutMapStemOwner, pOutChangedCount ); }
     };
 } // namespace sw

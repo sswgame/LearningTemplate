@@ -227,20 +227,20 @@ namespace sw::editor
         return pUI != nullptr && pUI->isInitialized();
     }
 
-    void UIPreviewViewModel::syncPreview( string_view documentPath )
+    bool UIPreviewViewModel::syncPreview( string_view documentPath )
     {
         if ( documentPath.empty() )
-            return; // 문서 패널이 아직 읽지 않았다
+            return false; // 문서 패널이 아직 읽지 않았다
         const UISubsystem* const pUI = findUISystem();
         if ( pUI == nullptr )
-            return; // 창이 `isUIRunning` 을 먼저 본다
+            return false; // 창이 `isUIRunning` 을 먼저 본다
         UIOffscreenScreensSubsystem& offscreen   = getOffscreenScreens();
         const UISubsystem&           ui          = *pUI;
         const UIResolutionPreset*    pResolution = loadSelectedResolution();
         if ( pResolution == nullptr )
         {
             _error = "UI preview resolutions could not be read (EditorDefaultAssets _uiResolutionPresets - see the log)";
-            return;
+            return false;
         }
         _viewport = _viewParams.makeViewport( ui.getScaleSettings(), *pResolution );
         UIPreviewLogic::makeTargetPath( _viewport, _nextTargetPath );
@@ -248,7 +248,7 @@ namespace sw::editor
         const bool    bReopen             = _screen == kInvalidUIScreenHandle || offscreen.findScreen( _screen ) == nullptr || documentPath != string_view{ _openedDocument };
         const bool    bPreviousOpenFailed = bReopen && _error.empty() == false && documentPath == string_view{ _openedDocument };
         if ( bPreviousOpenFailed )
-            return; // 같은 문서가 지난번에 만들지 못했다 — 고칠 때까지(경로를 바꾸거나 다시 열기) 프레임마다 다시 시도하지 않는다
+            return false; // 같은 문서가 지난번에 만들지 못했다 — 고칠 때까지(경로를 바꾸거나 다시 열기) 프레임마다 다시 시도하지 않는다
         if ( bReopen )
         {
             const string documentText{ documentPath };
@@ -269,6 +269,7 @@ namespace sw::editor
         }
         if ( _screen != kInvalidUIScreenHandle )
             offscreen.setView( _screen, _viewport, _viewParams.getTextScale(), _viewParams.getTheme() );
+        return bReopen && _screen != kInvalidUIScreenHandle;
     }
 
     void UIPreviewViewModel::syncTree( UIScreen& screen, bool bDirty )

@@ -74,7 +74,7 @@ namespace
 
         sw::CameraComponent* spawnCamera( const utf8* pName ) { return InspectorMultiSelectionTestInternal::spawn( _manager, pName, true )->addComponent<sw::CameraComponent>(); }
         void                 setDifferent( sw::CameraComponent* pCamera, bool bDifferent ) const { pCamera->setPriority( _basePriority + ( bDifferent ? 1 : 0 ) ); }
-        bool                 step( uint32 valuesPerStep ) { return _scan.updateMixedValues( *_pPriority, _listComponent, valuesPerStep ); }
+        bool                 step( uint32 valuesPerStep, uint32 firstScanLeft = sw::editor::InspectorMixedScan::kFirstScanValuesPerFrame ) { return _scan.updateMixedValues( *_pPriority, _listComponent, valuesPerStep, firstScanLeft ); }
     };
 } // namespace
 
@@ -322,13 +322,38 @@ SW_TEST_CASE( InspectorMultiSelectionTest, MixedValuesCompareTheComponentsProper
     const sw::vector<sw::Component*> listComponent{ pFirstCamera, pSecondCamera };
     sw::editor::InspectorMixedScan scan;
     constexpr uint32 kStep = sw::editor::InspectorMixedScan::kMinValuesPerStep;
-    SW_EXPECT_FALSE( scan.updateMixedValues( *pPriority, listComponent, kStep ) );
+    uint32 firstScanLeft = sw::editor::InspectorMixedScan::kFirstScanValuesPerFrame;
+    SW_EXPECT_FALSE( scan.updateMixedValues( *pPriority, listComponent, kStep, firstScanLeft ) );
     pSecondCamera->setPriority( pFirstCamera->getPriority() + 1 );
-    SW_EXPECT_TRUE( scan.updateMixedValues( *pPriority, listComponent, kStep ) );
+    SW_EXPECT_TRUE( scan.updateMixedValues( *pPriority, listComponent, kStep, firstScanLeft ) );
     pSecondCamera->setPriority( pFirstCamera->getPriority() );
-    SW_EXPECT_FALSE( scan.updateMixedValues( *pPriority, listComponent, kStep ) );
+    SW_EXPECT_FALSE( scan.updateMixedValues( *pPriority, listComponent, kStep, firstScanLeft ) );
     sw::editor::InspectorMixedScan single;
-    SW_EXPECT_FALSE( single.updateMixedValues( *pPriority, { pFirstCamera }, kStep ) );
+    SW_EXPECT_FALSE( single.updateMixedValues( *pPriority, { pFirstCamera }, kStep, firstScanLeft ) );
+}
+
+/**
+ * @brief [InspectorMultiSelectionTest] 혼합 판정의 첫 바퀴는 프레임 몫만큼만 견주고 다음 프레임이 이어 본다 — 결함: 8000 개를 고른 프레임이 프로퍼티마다 전부 견줘 3.8 ms 를 썼다
+ */
+SW_TEST_CASE( InspectorMultiSelectionTest, MixedFirstScanSpendsOnlyTheFrameShare )
+{
+    constexpr uint32          kStep  = 16;
+    constexpr uint32          kShare = 64;
+    InspectorMixedScanFixture fixture{ kShare * 2 + 1 }; // 0 번을 뺀 값이 두 몫이다
+    SW_REQUIRE_NOT_NULL( fixture._pPriority );
+    fixture.setDifferent( fixture._pLast, true );
+
+    // 한 프레임의 몫을 두 프로퍼티(판정 둘)가 나눠 쓴다 — 앞이 다 쓰면 뒤는 다음 프레임에 시작한다
+    sw::editor::InspectorMixedScan other;
+    uint32                         firstScanLeft = kShare;
+    SW_EXPECT_FALSE( fixture._scan.updateMixedValues( *fixture._pPriority, fixture._listComponent, kStep, firstScanLeft ) );
+    SW_EXPECT_EQUAL( firstScanLeft, 0u );
+    SW_EXPECT_FALSE( other.updateMixedValues( *fixture._pPriority, fixture._listComponent, kStep, firstScanLeft ) );
+    SW_EXPECT_EQUAL( other._cursor, 1u );
+
+    // 다음 프레임은 이어서 보아 마지막 값에서 혼합을 안다
+    SW_EXPECT_TRUE( fixture.step( kStep, kShare ) );
+    SW_EXPECT_FALSE( other._bScannedAll );
 }
 
 /**

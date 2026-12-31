@@ -27,7 +27,10 @@ namespace sw
         static constexpr const utf8* kInitializeFromCatalog = "initializeFromCatalog";
         static constexpr const utf8* kGetCurrentLanguage    = "getCurrentLanguage";
 
-        static constexpr const utf8* kWarnedOnceField = "_warnedOnce";
+        static constexpr const utf8* kWarnedOnceField    = "_warnedOnce";
+        static constexpr const utf8* kMapOpenedFileField = "_mapOpenedFile";
+
+        static size_t getOpenedFileCount( const FontSubsystem& self ) { return test::ReflectedFieldRead::readReference<unordered_map<string, FontFaceID>>( self, kMapOpenedFileField ).size(); }
 
         static const FontCatalogDef& getCatalog( const FontSubsystem& self ) { return test::ReflectedFieldRead::readReference<FontCatalogDef>( self, kCatalogField ); }
         static uint32 getWarnedOnceCount( const sw::FontSubsystem& service ) { return static_cast<uint32>( sw::LogOnceKeySetTestAccess::getCount( sw::test::ReflectedFieldRead::readReference<sw::LogOnce::KeySet>( service, kWarnedOnceField ) ) ); }

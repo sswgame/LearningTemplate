@@ -125,7 +125,8 @@ namespace
             return text;
         }
 
-        [[nodiscard]] static bool compileNodes( string_view nodes, MaterialGraphCompileResult& outResult )
+        /** @brief @p nodes 로 그래프를 읽어 종류 표 @p types(적지 않으면 엔진 등록만)로 컴파일합니다. */
+        [[nodiscard]] static bool compileNodes( string_view nodes, MaterialGraphCompileResult& outResult, const MaterialGraphNodeLibrary& types = MaterialGraphNodeLibrary{} )
         {
             MaterialGraphDef graph;
             if ( graph.loadFromDetachedText( wrapGraph( nodes ), kSource ) == false )
@@ -135,7 +136,7 @@ namespace
                 outResult._listIssue.push_back( std::move( issue ) );
                 return false;
             }
-            return MaterialGraphCompileResult::compile( graph, kSource, outResult );
+            return MaterialGraphCompileResult::compile( graph, types, kSource, outResult );
         }
 
         [[nodiscard]] static bool hasIssue( const MaterialGraphCompileResult& result, string_view id, string_view nodeName )
@@ -175,7 +176,7 @@ namespace
                 if ( node._type == "Layer" )
                     node._subgraph = layerID;
             }
-            return MaterialGraphCompileResult::compile( graph, kSource, outResult );
+            return MaterialGraphCompileResult::compile( graph, MaterialGraphNodeLibrary{}, kSource, outResult );
         }
 
         [[nodiscard]] static const MaterialGraphCompileResult::Field* findField( const MaterialGraphCompileResult& result, string_view name )
@@ -218,7 +219,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, EveryRegisteredTypeParses )
 SW_TEST_CASE( MaterialGraphCompilerTest, EverySnippetExpands )
 {
     vector<const MaterialGraphNodeType*> listType;
-    MaterialGraphNodeRegistry::collectTypes( listType );
+    MaterialGraphNodeLibrary{}.collectTypes( listType );
     for ( const MaterialGraphNodeType* pType : listType )
     {
         if ( pType->getRole() != MaterialGraphNodeRole::Snippet )
@@ -326,13 +327,11 @@ SW_TEST_CASE( MaterialGraphCompilerTest, EverySnippetTypeCompilesAlone )
     // 기본값이 없는 핀에 줄 상수 — `MaterialGraphValueType` 차례(Invalid · Float ~ Float4 · Any)
     static constexpr const utf8*         kArrPinValue[] = { "", "1", "1 1", "1 1 1", "1 1 1 1", "1" };
     vector<const MaterialGraphNodeType*> listType;
-    MaterialGraphNodeRegistry::collectTypes( listType );
+    MaterialGraphNodeLibrary{}.collectTypes( listType ); // 읽은 팩이 없으니 엔진 등록만이다
     uint32 snippetCount = 0;
     uint32 otherCount   = 0;
     for ( const MaterialGraphNodeType* pType : listType )
     {
-        if ( pType->getSourceFile().empty() == false )
-            continue; // 팩이 선언한 종류는 그 팩을 읽는 케이스가 본다(PackTypesComeFromLibraryData)
         if ( pType->getRole() != MaterialGraphNodeRole::Snippet )
         {
             ++otherCount;
@@ -759,13 +758,14 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SubgraphIsInlined )
     SW_REQUIRE_TRUE( graph.loadFromDetachedText( MaterialGraphTestUtil::wrapGraph( nodes ), MaterialGraphTestUtil::kSource ) );
     graph._listNode[1]._subgraph = subgraphID;
 
-    MaterialGraphCompileResult result;
-    SW_EXPECT_TRUE( MaterialGraphCompileResult::compile( graph, MaterialGraphTestUtil::kSource, result ) );
+    const MaterialGraphNodeLibrary types;
+    MaterialGraphCompileResult     result;
+    SW_EXPECT_TRUE( MaterialGraphCompileResult::compile( graph, types, MaterialGraphTestUtil::kSource, result ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "// Sub/Twice (Multiply)" ) );
 
     vector<MaterialGraphPinInfo> listInput;
     vector<MaterialGraphPinInfo> listOutput;
-    SW_REQUIRE_TRUE( MaterialGraphCompileResult::collectNodePins( graph._listNode[1], listInput, listOutput ) );
+    SW_REQUIRE_TRUE( MaterialGraphCompileResult::collectNodePins( graph._listNode[1], types, listInput, listOutput ) );
     SW_REQUIRE_TRUE( listInput.size() == 1 && listOutput.size() == 1 );
     SW_EXPECT_EQUAL( string( "Scale" ), listInput[0]._name );
     SW_EXPECT_EQUAL( string( "Doubled" ), listOutput[0]._name );
@@ -779,7 +779,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SubgraphIsInlined )
     selfGraph._listNode[1]._subgraph = subgraphID; // `Self` (앞에 `In` 이 있다)
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "sub.materialgraph.xml" ), selfGraph.saveToString() ).has_value() );
     MaterialGraphCompileResult cycleResult;
-    SW_EXPECT_FALSE( MaterialGraphCompileResult::compile( graph, MaterialGraphTestUtil::kSource, cycleResult ) );
+    SW_EXPECT_FALSE( MaterialGraphCompileResult::compile( graph, types, MaterialGraphTestUtil::kSource, cycleResult ) );
     SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( cycleResult, "SubgraphCycle", "Sub/Self" ) );
 }
 
@@ -803,7 +803,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SubgraphPinNamesAreChecked )
     graph._listNode[1]._subgraph = subgraphID;
 
     MaterialGraphCompileResult result;
-    SW_EXPECT_FALSE( MaterialGraphCompileResult::compile( graph, MaterialGraphTestUtil::kSource, result ) );
+    SW_EXPECT_FALSE( MaterialGraphCompileResult::compile( graph, MaterialGraphNodeLibrary{}, MaterialGraphTestUtil::kSource, result ) );
     SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( result, "UnknownPin", "Sub" ) );
     SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( result, "UnknownValue", "Sub" ) );
 }
@@ -822,7 +822,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, BaseGraphIsInherited )
     MaterialGraphDef graph;
     SW_REQUIRE_TRUE( graph.loadFromDetachedText( child, "child" ) );
     MaterialGraphCompileResult result;
-    SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( graph, "child", result ) );
+    SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( graph, MaterialGraphNodeLibrary{}, "child", result ) );
     bool bFound = false;
     for ( const MaterialGraphCompileResult::Field& field : result._listProperty )
     {
@@ -893,7 +893,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SampleGeneratedAssetsAreCurrent )
         MaterialGraphDef graph;
         SW_REQUIRE_TRUE( graph.loadFromAsset( AssetID{ pGraphID } ) );
         MaterialGraphCompileResult result;
-        SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( graph, pGraphID, result ) );
+        SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( graph, packTypes, pGraphID, result ) );
         MaterialGraphCooker paths;
         SW_REQUIRE_TRUE( MaterialGraphCooker::tryMakeGeneratedPaths( pGraphID, paths ) );
         const string shaderPath = MaterialGraphCooker::makeShaderPath( paths, result );
@@ -1032,7 +1032,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomNodeBecomesFunction )
         MaterialGraphTestUtil::wrapGraph( MaterialGraphTestUtil::makeNode( "C", "Custom", {}, "Inputs=A:float|B:float3=0 0 1,Output=float2" ) ), MaterialGraphTestUtil::kSource ) );
     vector<MaterialGraphPinInfo> listInput;
     vector<MaterialGraphPinInfo> listOutput;
-    SW_REQUIRE_TRUE( MaterialGraphCompileResult::collectNodePins( graph._listNode[0], listInput, listOutput ) );
+    SW_REQUIRE_TRUE( MaterialGraphCompileResult::collectNodePins( graph._listNode[0], MaterialGraphNodeLibrary{}, listInput, listOutput ) );
     SW_REQUIRE_TRUE( listInput.size() == 2 && listOutput.size() == 1 );
     SW_EXPECT_EQUAL( string( "B" ), listInput[1]._name );
     SW_EXPECT_TRUE( listInput[1]._type == MaterialGraphValueType::Float3 );
@@ -1097,7 +1097,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomBodyKeepsItsLines )
     SW_EXPECT_EQUAL( string{ kBody }, pValue->_value );
 
     MaterialGraphCompileResult result;
-    SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( reloaded, MaterialGraphTestUtil::kSource, result ) );
+    SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( reloaded, MaterialGraphNodeLibrary{}, MaterialGraphTestUtil::kSource, result ) );
     SW_EXPECT_TRUE( StringUtil::contains( MaterialGraphTestUtil::withoutCarriageReturns( result._hlsl ), kBody ) );
 }
 
@@ -1108,7 +1108,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomNodePinsCarryTheirDefaults )
     SW_REQUIRE_TRUE( graph.loadFromDetachedText( MaterialGraphTestUtil::wrapGraph( MaterialGraphTestUtil::makeNode( "C", "Custom", {}, "Inputs=Gain:float=0.5|Mask:float!" ) ), MaterialGraphTestUtil::kSource ) );
     vector<MaterialGraphPinInfo> listInput;
     vector<MaterialGraphPinInfo> listOutput;
-    SW_REQUIRE_TRUE( MaterialGraphCompileResult::collectNodePins( graph._listNode[0], listInput, listOutput ) );
+    SW_REQUIRE_TRUE( MaterialGraphCompileResult::collectNodePins( graph._listNode[0], MaterialGraphNodeLibrary{}, listInput, listOutput ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listInput.size() );
     SW_EXPECT_EQUAL( string{ "Gain" }, listInput[0]._name );
     SW_EXPECT_EQUAL( string{ "0.5" }, listInput[0]._default );
@@ -1173,7 +1173,10 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomFunctionPastesTheFileOnce )
     SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( outsideShaders, "BadCustom", "F2" ) );
 }
 
-/** @brief [MaterialGraphCompilerTest] 팩 선언 파일의 노드 종류는 소유자가 있는 동안만 등록표에 있고, 엔진 이름과 겹치거나 식이 줄을 깨면 거절된다 */
+/**
+ * @brief [MaterialGraphCompilerTest] 팩 선언 파일의 노드 종류는 읽은 표에만 있고, 엔진 · 먼저 읽은 파일의 이름과 겹치거나 식이 줄을 깨면 거절된다
+ * @details 변이: 종류를 전역 등록표에 올리면 다른 표로 컴파일한 그래프도 그 종류를 찾는다 — 워커의 컴파일이 게임 스레드가 바꾸는 표를 읽게 된다.
+ */
 SW_TEST_CASE( MaterialGraphCompilerTest, PackTypesComeFromLibraryData )
 {
     const auto readDef = []( string_view typeText, MaterialGraphNodeLibraryDef& outDef )
@@ -1192,13 +1195,27 @@ SW_TEST_CASE( MaterialGraphCompilerTest, PackTypesComeFromLibraryData )
         nodes.append( MaterialGraphTestUtil::makeNode( "T", "TestPackTriple", "In=K.Out" ) );
         nodes.append( MaterialGraphTestUtil::makeNode( "Out", "Output", "BaseColor=T.Out" ) );
         MaterialGraphCompileResult result;
-        SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileNodes( nodes, result ) );
+        SW_REQUIRE_TRUE( MaterialGraphTestUtil::compileNodes( nodes, result, library ) );
         SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "const float n2_Out = n1_Out * 3.0f;" ) );
-    }
-    SW_EXPECT_TRUE( MaterialGraphNodeRegistry::find( "TestPackTriple" ) == nullptr ); // 소유자가 사라지면 내려간다
 
-    SW_EXPECT_LOG( "Registration.DuplicateName" );
-    SW_EXPECT_LOG( "MaterialGraph.PackTypeRejected" );
+        // 표가 살아 있는 동안에도 다른 표와 등록표는 그 종류를 모른다.
+        SW_EXPECT_NULL( MaterialGraphNodeRegistry::find( "TestPackTriple" ) );
+        MaterialGraphCompileResult unknown;
+        SW_EXPECT_FALSE( MaterialGraphTestUtil::compileNodes( nodes, unknown ) );
+        SW_EXPECT_TRUE( MaterialGraphTestUtil::hasIssue( unknown, "UnknownType", "T" ) );
+
+        // 메뉴 목록은 엔진 등록 뒤에 팩 종류를 붙인다.
+        vector<const MaterialGraphNodeType*> listType;
+        library.collectTypes( listType );
+        SW_REQUIRE_EQUAL( static_cast<size_t>( MaterialGraphNodeRegistry::getCount() ) + 1, listType.size() );
+        SW_EXPECT_TRUE( listType.back() == library.find( "TestPackTriple" ) );
+
+        // 먼저 읽은 파일과 겹친 이름은 거절한다.
+        SW_EXPECT_LOG( "MaterialGraph.PackTypeRejected" );
+        SW_EXPECT_FALSE( MaterialGraphNodeLibraryTestAccess::addTypes( library, def, "other.matnodes.xml" ) );
+        SW_EXPECT_EQUAL( size_t{ 1 }, MaterialGraphNodeLibraryTestAccess::getTypeCount( library ) );
+    }
+
     MaterialGraphNodeLibraryDef rejected;
     SW_REQUIRE_TRUE( readDef( "<MaterialGraphNodeTypeDef _name=\"Add\" _inputs=\"A:float!\" _outputs=\"Out:float=$A\" />"
                               "<MaterialGraphNodeTypeDef _name=\"TestPackLeak\" _inputs=\"A:float!\" _outputs=\"Out:float=$A; } float leak() { return 0\" />",
@@ -1206,8 +1223,8 @@ SW_TEST_CASE( MaterialGraphCompilerTest, PackTypesComeFromLibraryData )
     MaterialGraphNodeLibrary library;
     SW_EXPECT_FALSE( MaterialGraphNodeLibraryTestAccess::addTypes( library, rejected, "test.matnodes.xml" ) );
     SW_EXPECT_EQUAL( size_t{ 0 }, MaterialGraphNodeLibraryTestAccess::getTypeCount( library ) );
-    SW_EXPECT_TRUE( MaterialGraphNodeRegistry::find( "TestPackLeak" ) == nullptr );
-    SW_EXPECT_TRUE( MaterialGraphNodeRegistry::find( "Add" )->getSourceFile().empty() ); // 엔진 등록은 그대로다
+    SW_EXPECT_NULL( library.find( "TestPackLeak" ) );
+    SW_EXPECT_TRUE( library.find( "Add" )->getSourceFile().empty() ); // 엔진 등록은 그대로다
 }
 
 /** @brief [MaterialGraphCompilerTest] 노드 종류 파일은 카탈로그 편집기가 묻는 종류이고, 그 검사(진짜 로더)가 견본을 읽으면서 등록표는 건드리지 않는다 */
@@ -1228,7 +1245,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, CustomSampleCompiles )
     MaterialGraphDef graph;
     SW_REQUIRE_TRUE( graph.loadFromAsset( AssetID{ MaterialGraphTestUtil::kCustomSample } ) );
     MaterialGraphCompileResult result;
-    SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( graph, MaterialGraphTestUtil::kCustomSample, result ) );
+    SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( graph, packTypes, MaterialGraphTestUtil::kCustomSample, result ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, MaterialGraphTestUtil::countOf( result._hlsl, "// File dev/engine/shaders/custom/wave_bands.hlsli" ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "computeWaveBands( context._uv, " ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "return lerp( Cold, Warm, Mask );" ) );
@@ -1243,7 +1260,7 @@ SW_TEST_CASE( MaterialGraphCompilerTest, ClearCoatSampleCompiles )
     MaterialGraphDef      graph;
     SW_REQUIRE_TRUE( graph.loadFromAsset( AssetID{ kGraphID } ) );
     MaterialGraphCompileResult result;
-    SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( graph, kGraphID, result ) );
+    SW_REQUIRE_TRUE( MaterialGraphCompileResult::compile( graph, MaterialGraphNodeLibrary{}, kGraphID, result ) );
     SW_EXPECT_TRUE( result._shadingModel == ShadingModelID::ClearCoat );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "#define SW_SHADING_MODEL_LAYERED\n" ) );
     SW_EXPECT_TRUE( StringUtil::contains( result._hlsl, "SurfaceFunction::computeGradientNoise( " ) );
@@ -1273,11 +1290,12 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SavedBodyEditRegeneratesTheShader )
             return {};
         unordered_map<string, string> mapStemOwner;
         uint32                        writtenCount = 0;
-        if ( MaterialGraphCookerTestAccess::cookGraph( assetPaths, graphID, WriteMode::Apply, mapStemOwner, &writtenCount ) == false || writtenCount == 0 )
+        const MaterialGraphNodeLibrary types;
+        if ( MaterialGraphCookerTestAccess::cookGraph( assetPaths, types, graphID, WriteMode::Apply, mapStemOwner, &writtenCount ) == false || writtenCount == 0 )
             return {};
         MaterialGraphDef           graph;
         MaterialGraphCompileResult result;
-        if ( graph.loadFromAsset( AssetID{ graphID } ) == false || MaterialGraphCompileResult::compile( graph, graphID, result ) == false )
+        if ( graph.loadFromAsset( AssetID{ graphID } ) == false || MaterialGraphCompileResult::compile( graph, types, graphID, result ) == false )
             return {};
         return MaterialGraphCooker::makeShaderPath( paths, result );
     };

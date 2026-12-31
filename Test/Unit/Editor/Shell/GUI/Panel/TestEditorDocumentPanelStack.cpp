@@ -108,9 +108,15 @@ namespace
         using EditorDocumentPanel::getLoadedAssetPath;
         using EditorDocumentPanel::getRecentDocumentPaths;
         using EditorDocumentPanel::isDocumentLoadFailed;
+        using EditorDocumentPanel::prepareContentStep;
         using EditorDocumentPanel::reloadDocument;
         using EditorDocumentPanel::updateFocusedDocument;
         const string& getText() const { return _text; }
+        void          edit( string_view text )
+        {
+            _text = string{ text };
+            getDocumentEditRecorder().notifyEdited( "Probe Edit" );
+        }
 
     protected:
         void               drawDocumentContent() override {}
@@ -313,6 +319,36 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, AFailedSwitchKeepsTheOpenPath )
     panel.reloadDocument();
     SW_EXPECT_FALSE( panel.isDocumentLoadFailed() );
     SW_EXPECT_TRUE( panel.getLoadedAssetPath() == good );
+    assetPath.setFocusedAssetPath( focusBefore.c_str() );
+}
+
+/** @brief [EditorDocumentPanelStackTest] 새 문서를 읽은 프레임은 본문을 그리지 않는다(읽기와 첫 그리기를 나눈다). 읽은 뒤 · 같은 문서의 다시 읽기 · 미저장 편집은 준비 단계가 아니다 */
+SW_TEST_CASE( EditorDocumentPanelStackTest, ReadingANewDocumentTakesItsOwnFrame )
+{
+    EditorAssetPathSubsystem& assetPath   = editor::EditorSubsystem::getSubsystem<EditorAssetPathSubsystem>();
+    const string              focusBefore = assetPath.getFocusedAssetPath();
+    const string              first       = "raw/common/textures/first.png";
+    const string              second      = "raw/common/textures/second.png";
+    FocusTestPanel            panel;
+
+    assetPath.setFocusedAssetPath( "" );
+    SW_EXPECT_FALSE( panel.prepareContentStep() ); // 고른 문서가 없으면 빈 상태를 바로 그린다
+
+    assetPath.setFocusedAssetPath( first.c_str() );
+    SW_EXPECT_TRUE( panel.prepareContentStep() );
+    SW_EXPECT_TRUE( panel.getLoadedAssetPath() == first );
+    SW_EXPECT_FALSE( panel.prepareContentStep() ); // 다음 프레임은 본문이다
+
+    EditorAssetMoveEvent rewritten;
+    rewritten._listRewrittenID = { first };
+    assetPath.notifyAssetsMoved( rewritten );
+    SW_EXPECT_FALSE( panel.prepareContentStep() ); // 같은 문서는 읽은 프레임에 그대로 그린다(스크롤이 처음으로 돌아가지 않는다)
+
+    panel.edit( "edited" );
+    assetPath.setFocusedAssetPath( second.c_str() );
+    SW_EXPECT_FALSE( panel.prepareContentStep() ); // 바꾸기 확인은 본문이 띄운다
+    SW_EXPECT_TRUE( panel.getLoadedAssetPath() == first );
+    SW_EXPECT_EQUAL( panel.getText(), string( "edited" ) );
     assetPath.setFocusedAssetPath( focusBefore.c_str() );
 }
 

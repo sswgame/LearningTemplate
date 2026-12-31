@@ -24,13 +24,13 @@
 namespace sw
 {
     class AssetManager;
+    class AssetPaths;
     class GameObjectManager;
 
     struct AssetIdentityRules; // Engine/Data/Serialization/Reference/AssetIdentityRules.h — 엔진 이름 공간이다
     struct AssetIndexEntry;    // Engine/Data/Content/AssetIndex.h
 
     class IModuleStateTable;
-    struct MaterialGraphSourceList; // Dev/Tools/Material/MaterialGraphCooker.h
 } // namespace sw
 
 namespace sw::editor
@@ -47,7 +47,7 @@ namespace sw::editor
      * @details 종류별 분기가 없다. 어느 캐시가 읽을지, 먼저 쿠킹할지는 `EditorAssetTypeRegistry::findReloadRoute` 의 테이블이 정한다.
      *          엔진 캐시는 자기 런타임 파일을 그 즉시 다시 읽을 뿐이고(로드), 소스 임포트, 감시, 씬 알림은 여기(에디터)에 있다.
      *          새 에셋 종류를 추가해도 이 파일은 고치지 않는다. 예외는 여러 프레임에 걸치는 머티리얼 그래프 생성물 갱신(`GraphRefresh`) 하나다 — 표의 임포터 칸은 그 자리에서 끝나는 함수라
-     *          워커 훑기와 게임 스레드 컴파일을 여기 `update` 가 잇는다.
+     *          워커가 도는 동안 온 요청을 여기 `update` 가 잇는다.
      *          연쇄 리로드: 바뀐 에셋을 로드할 때 펼쳐 넣은 에셋(표의 칸 `AssetReloadRoute::_referenceUse`)이 로드돼 있으면 같은 프레임에 의존 순서로 다시 읽는다
      *          (`EditorAssetIndex::planDependents`). 누가 무엇을 쓰는지는 에디터 전역의 참조 역색인(`AssetReferenceTracker`, 이 서브시스템이 소유)이 답한다.
      */
@@ -77,7 +77,7 @@ namespace sw::editor
         }
         void               shutdownSubsystem() override { shutdown(); }
         void               resetToFreshEditor() override {}                                                            // 디스크의 변경과 맞춘 상태라 단계와 무관하다
-        [[nodiscard]] bool hasPendingFrameJob() const override { return isImportBusy() || _graphRefresh.isPending(); } // 끝난 임포트 · 그래프 훑기의 반영은 `update` 가 프레임에서 한다
+        [[nodiscard]] bool hasPendingFrameJob() const override { return isImportBusy() || _graphRefresh.isPending(); } // 끝난 임포트 · 그래프 갱신의 반영은 `update` 가 프레임에서 한다
 
         AssetHotReloadSubsystem( const AssetHotReloadSubsystem& )            = delete;
         AssetHotReloadSubsystem& operator=( const AssetHotReloadSubsystem& ) = delete;
@@ -318,8 +318,8 @@ namespace sw::editor
 
         /**
          * @class GraphRefresh
-         * @brief 머티리얼 그래프 생성물을 다시 맞춥니다. 콘텐츠 트리 훑기는 워커, 컴파일 · 쓰기는 에디터 스레드(`poll`)입니다 — 노드 등록표를 게임 스레드가 씁니다.
-         * @details 한 프레임에 여러 요청이 와도 훑기는 하나다. 훑는 중에 온 요청은 결과를 반영한 뒤 한 번 더 훑는다.
+         * @brief 머티리얼 그래프 생성물을 다시 맞춥니다. 콘텐츠 트리 훑기 · 컴파일 · 쓰기는 모두 워커입니다. 쓴 생성물은 파일 감시가 다시 읽습니다.
+         * @details 한 프레임에 여러 요청이 와도 갱신은 하나다. 도는 중에 온 요청은 끝난 뒤 한 번 더 돈다 — 두 워커가 같은 생성물을 쓰지 않는다.
          */
         class GraphRefresh
         {
@@ -327,17 +327,17 @@ namespace sw::editor
             GraphRefresh();
 
             void request( string_view relativePath );
-            bool isPending() const { return _bRequested || _bScanning; }
+            bool isPending() const { return _bRequested || _bRunning; }
             /** @brief 마지막 요청의 바뀐 파일입니다(종료 때 다음 인스턴스에 맡긴다). */
             const string& getChangedPath() const { return _changedPath; }
-            /** @brief 끝난 훑기의 그래프를 맞추고, 남은 요청이 있으면 훑기를 겁니다. */
+            /** @brief 도는 갱신이 없고 남은 요청이 있으면 갱신을 겁니다. */
             void poll();
 
         private:
-            unique_ptr<EditorBackgroundJob<AbsolutePath, MaterialGraphSourceList>> _pJob;
-            string                                                                 _changedPath;
-            uint8                                                                  _bRequested : 1; ///< 아직 훑기에 싣지 않은 요청이 있다
-            uint8                                                                  _bScanning  : 1; ///< 건 훑기의 결과를 아직 안 가져왔다
+            unique_ptr<EditorBackgroundJob<const AssetPaths*, bool>> _pJob;
+            string                                                   _changedPath;
+            uint8                                                    _bRequested : 1; ///< 아직 갱신에 싣지 않은 요청이 있다
+            uint8                                                    _bRunning   : 1; ///< 건 갱신이 끝난 것을 아직 보지 않았다
         };
 
         /** @brief 바뀐 파일을 반영합니다(`applyChangedFile`). 에디터가 저장하며 이미 반영한 그 내용이면(`applySavedAsset` 의 내용 해시) 건너뛴다. */

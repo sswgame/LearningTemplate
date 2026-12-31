@@ -75,6 +75,8 @@ namespace sw::editor
     protected:
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
+        /** @brief 처음 열 문서의 경로는 팩 데이터가 정하므로 팩 데이터 읽기를 기반의 단계보다 먼저 합니다. 팩 데이터가 없으면 단계 없이 본문이 까닭을 그립니다. */
+        [[nodiscard]] bool prepareContentStep() override;
 
         /** @brief 집기 표면(과 그 표면이 쥔 `Keep` 메시)을 놓고 기반이 미리보기를 놓습니다. */
         void onPanelClosed() override;

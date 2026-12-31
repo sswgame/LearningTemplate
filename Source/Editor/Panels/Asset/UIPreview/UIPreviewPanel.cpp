@@ -1042,8 +1042,15 @@ namespace sw::editor
             return;
         }
         drawToolbar();
-        _model.syncPreview( getLoadedAssetPath() ); // 렌더 텍스처를 바꾸면 그 전에 releaseTexture 를 부른다
-        _model.syncLanguage();
+        const bool bBuiltNow = _model.syncPreview( getLoadedAssetPath() ); // 렌더 텍스처를 바꾸면 그 전에 releaseTexture 를 부른다
+        _model.syncLanguage();                                             // 첫 레이아웃 앞에 건다 — 뒤에 걸면 트리를 두 번 잰다
+        if ( bBuiltNow )
+        {
+            // 짓기 · 첫 레이아웃 · 목록과 팔레트의 첫 그리기를 한 프레임에 몰지 않는다. 트리는 이 프레임 뒤의 UI 갱신이 재고, 내용은 다음 프레임부터 그린다.
+            _model.resetWatchValues();
+            drawPreparingContent();
+            return;
+        }
         _image.sync( _model.findTargetTexture() );
         UIScreen* pScreen = _model.findPreviewScreen();
         if ( pScreen != nullptr )

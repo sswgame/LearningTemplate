@@ -398,8 +398,13 @@ namespace sw::editor
 
     void ProjectSettingsPanel::drawContent()
     {
+        // 목록 모으기(`Config/` 훑기 · 팩 매니페스트 읽기) · 첫 페이지 열기 · 첫 그리기를 프레임마다 하나씩 한다.
         if ( _bCatalogLoaded == false )
+        {
             reloadCatalog();
+            drawPreparingContent();
+            return;
+        }
         for ( const unique_ptr<Page>& pPage : _listPage )
         {
             pPage->_document.flushEdit();      // 지난 프레임에 놓은 그리드 편집 구간을 닫는다
@@ -421,6 +426,8 @@ namespace sw::editor
             if ( _pSelected != nullptr || pPage->_bTypeFound == false )
                 continue;
             selectPage( *pPage );
+            drawPreparingContent();
+            return;
         }
         {
             const ScopedEditorChild childScope = EditorWidgets::beginChild( "##ProjectSettingsPages", EditorSize{ EditorWidth::measured( listWidth ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );

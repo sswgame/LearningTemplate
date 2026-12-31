@@ -81,6 +81,24 @@ SW_TEST_CASE( EditorUIFrameOutputTest, PublishedOnlyAtFrameEnd )
 }
 
 /**
+ * @brief [EditorUIFrameOutputTest] 준비 단계만 한 패널의 표시는 그 프레임에만 실리고 다음 프레임을 청한다 — 자동화의 정지 판정이 "읽는 중" 화면을 정지로 보지 않게 하는 값이다
+ */
+SW_TEST_CASE( EditorUIFrameOutputTest, PreparationMarkLastsOneFrame )
+{
+    EditorRenderViewSubsystem views;
+    views.clearViewDrawnMarks();
+    views.requestPreparationFrame();
+    SW_EXPECT_TRUE( views.isAnimationRequested() );
+    views.publishUIFrame( 0u );
+    SW_EXPECT_TRUE( views.getPublishedUIFrame()._bPreparingContent == SW_TRUE );
+
+    views.clearViewDrawnMarks();
+    SW_EXPECT_FALSE( views.isAnimationRequested() );
+    views.publishUIFrame( 0u );
+    SW_EXPECT_TRUE( views.getPublishedUIFrame()._bPreparingContent == SW_FALSE );
+}
+
+/**
  * @brief [EditorUIFrameOutputTest] 두 뷰가 모두 가려지면 씬 뷰를 알린다(호스트가 백버퍼에 그려 UI 밑에 깔리지 않게) — 묶음의 판정(`isViewRequested`)이다
  */
 SW_TEST_CASE( EditorUIFrameOutputTest, ViewRequestRule )

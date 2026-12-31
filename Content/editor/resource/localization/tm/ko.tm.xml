@@ -522,7 +522,7 @@
 		<entry source="Compile every module with the changed module set"
 		       text="바뀐 모듈 구성으로 모든 모듈을 컴파일합니다" />
 		<entry source="Compiled - no problems" text="컴파일됨 - 문제 없음" />
-		<entry source="Compiling..." text="컴파일 중..." />
+		<entry source="Compiling..." text="컴파일하는 중..." />
 		<entry source="Components" text="컴포넌트" />
 		<entry source="Condition" text="조건" />
 		<entry source="Conditions (_when) remove entries of this file, so its rows do not match what the game reads. This window cannot edit it - edit the file as text."

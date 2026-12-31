@@ -232,6 +232,15 @@ namespace sw::editor
         return bHolding ? EditInteraction::Continuous : EditInteraction::Commit;
     }
 
+    bool CharacterEditorPanel::prepareContentStep()
+    {
+        const bool bFirstPackRead = _document.getPack()._result.has_value() == false;
+        _document.ensurePackData();
+        if ( _document.getPack()._result != ReadResult::Read )
+            return false;
+        return bFirstPackRead || EditorPreviewPanel::prepareContentStep();
+    }
+
     void CharacterEditorPanel::drawDocumentContent()
     {
         _document.flushEdits(); // 지난 그리기에 놓은 끌기는 여기서 되돌리기 한 단계로 오른다

@@ -89,6 +89,11 @@ namespace sw::editor
             _formTo   = PortChoice{};
             _nodeGraph.requestContentFit(); // 읽은 자리를 캔버스에 넣는다
             refreshIssues();
+            if ( ImGui::IsWindowAppearing() )
+            {
+                drawPreparingContent(); // 창을 연 프레임에는 회로 읽기 · 검증까지 하고 캔버스의 첫 그리기는 다음 프레임이 한다. 열려 있던 창은 되돌리기에 깜박이지 않게 바로 그린다
+                return;
+            }
         }
 
         drawToolbar();

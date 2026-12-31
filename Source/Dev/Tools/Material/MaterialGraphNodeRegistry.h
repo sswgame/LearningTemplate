@@ -3,7 +3,8 @@
  * @brief 머티리얼 그래프 노드 종류의 등록표입니다. 새 노드는 `SW_MATERIAL_GRAPH_NODE` 한 줄이고(`MaterialGraphNodes.cpp`), 컴파일러와 편집기 메뉴가 이 표를 읽습니다.
  * @details 글은 짧은 기호로 적는다(문법은 `docs/agents/Rendering.md "머티리얼 그래프"`). 등록은 정적 초기화에서 글 조각(`string_view`)만 나눠 힙을 쓰지 않는다.
  *          C++ 등록은 엔진 안에만 둔다. 쿠커가 올리는 모듈은 대상 · 매니페스트마다 달라, 키트 · 게임의 등록에 기대면 쿠킹 결과가 갈린다.
- *          게임 · 키트의 노드 종류는 팩 안의 선언 파일(`*.matnodes.xml`, `MaterialGraphNodeLibrary`)에 같은 선언 글로 적고, 읽은 동안 이 등록표에 오른다.
+ *          게임 · 키트의 노드 종류는 팩 안의 선언 파일(`*.matnodes.xml`)에 같은 선언 글로 적고, 이 등록표가 아니라 `MaterialGraphNodeLibrary` 가 든다. 그래서 이 표는 정적 초기화 뒤 바뀌지 않아 워커가 잠금 없이 읽는다.
+ *          그래프의 종류는 `MaterialGraphNodeLibrary::find` 로 찾는다(엔진 등록과 팩 선언을 함께 본다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -68,7 +69,7 @@ namespace sw
 
     /**
      * @class MaterialGraphNodeType
-     * @brief 노드 종류 하나입니다. 파일 범위 정적 객체로 두면(`SW_MATERIAL_GRAPH_NODE`) 등록표에 오르고, 사라질 때 내려갑니다.
+     * @brief 노드 종류 하나입니다. 파일 범위 정적 객체로 두면(`SW_MATERIAL_GRAPH_NODE`) 등록표에 오릅니다. 팩이 선언한 종류(@p pSource 가 있는 것)는 오르지 않고 `MaterialGraphNodeLibrary` 가 듭니다.
      */
     class SW_DEV_TOOLS_API MaterialGraphNodeType
     {
@@ -176,7 +177,7 @@ namespace sw
         uint32                  _settingCount;
         MaterialGraphNodeRole   _role;
         MaterialGraphNodeDomain _domain;
-        Subscription            _registration; ///< 등록표에 오른 이 종류(거절이면 빈 구독). 맨 끝 멤버라 다른 칸보다 먼저 풀린다
+        Subscription            _registration; ///< 등록표에 오른 이 종류(거절 · 팩 종류면 빈 구독). 맨 끝 멤버라 다른 칸보다 먼저 풀린다
     };
 
     /**
@@ -202,8 +203,6 @@ namespace sw
         static constexpr uint32 kFirstVaryingSemantic = 8;
         /** @brief 정점 단계 입력 표입니다. 생성물은 표 차례로 칸을 싣는다. */
         [[nodiscard]] SW_DEV_TOOLS_API static span<const VaryingInfo> getVaryingTable();
-        /** @brief 등록 순서의 종류 목록을 @p outListType 에 담습니다(편집기 메뉴). */
-        SW_DEV_TOOLS_API static void collectTypes( vector<const MaterialGraphNodeType*>& outListType );
         /** @brief 입력 핀 선언 한 줄(`Name:type`, `!` · `=기본`)을 읽습니다. 글 조각은 @p entry 를 가리킵니다. `Name:type` 꼴이 아니거나 형식을 모르면 false 입니다. */
         [[nodiscard]] SW_DEV_TOOLS_API static bool parseInputInfo( string_view entry, MaterialGraphInputInfo& outPin );
         /** @brief 형식 이름(`float3`)의 형식입니다. 모르면 `Invalid` 입니다. */
