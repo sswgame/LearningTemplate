@@ -106,4 +106,18 @@ namespace sw
 
     using PhysicsCastHit3D = PhysicsCastHit<PhysicsDimension3D>;
     using PhysicsCastHit2D = PhysicsCastHit<PhysicsDimension2D>;
+
+    /** @brief 일괄 광선 질의(`IPhysicsScene3D::raycastSegments`)의 선분 하나입니다(월드). */
+    struct PhysicsSegment3D
+    {
+        float3 _from{};
+        float3 _to{};
+    };
+
+    /** @brief 일괄 광선 질의에서 무엇인가에 닿은 선분 하나의 결과입니다. */
+    struct PhysicsSegmentHit3D
+    {
+        uint32           _segmentIndex{ 0 }; ///< 질의에 넘긴 목록에서의 번호
+        PhysicsCastHit3D _hit{};
+    };
 } // namespace sw

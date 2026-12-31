@@ -20,6 +20,7 @@
 #include "Engine/World/Physics/Jolt/JoltUtil.h"
 
 #include <Jolt/Jolt.h>
+#include <Jolt/Core/StaticArray.h>
 #include <Jolt/Geometry/RayAABox.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Body/BodyLock.h>
@@ -37,6 +38,7 @@
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
 #include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
 #include <Jolt/Physics/Collision/ShapeCast.h>
+#include <Jolt/Physics/Collision/TransformedShape.h>
 #include <Jolt/Physics/Constraints/DistanceConstraint.h>
 #include <Jolt/Physics/Constraints/FixedConstraint.h>
 #include <Jolt/Physics/Constraints/HingeConstraint.h>
@@ -285,6 +287,71 @@ namespace sw
                 const JPH::BodyLockInterface&      _bodyLocks;
                 uint64                             _staticDigest;
                 uint8                              _bActive : 1;
+            };
+
+            /**
+             * @brief 선분 묶음을 싸는 상자에 걸린 바디의 셰이프 사본을 모아, 선분마다 잠금 없이 가장 가까운 닿음을 찾습니다(`JoltPhysicsScene::raycastSegments`).
+             * @details 바디를 고르는 차례(번호 필터 → 바디 잠금 → 잠근 필터 → 사본)와 셰이프 판정은 Jolt 5.7.0 `NarrowPhaseQuery::CastRay( ray, ioHit )` 의 수집기와 같다.
+             */
+            class SegmentCandidateCollector final : public JPH::CollideShapeBodyCollector
+            {
+            public:
+                SegmentCandidateCollector( const JPH::BodyLockInterface& bodyLocks, const JPH::BodyFilter& bodyFilter )
+                    : _bodyLocks{ bodyLocks }
+                    , _bodyFilter{ bodyFilter }
+                    , _listCandidate{}
+                    , _bOverLimit{ SW_FALSE }
+                {
+                }
+
+                void AddHit( const JPH::BodyID& bodyID ) override
+                {
+                    if ( _bodyFilter.ShouldCollide( bodyID ) == false )
+                        return;
+                    const JPH::BodyLockRead lock{ _bodyLocks, bodyID };
+                    if ( lock.SucceededAndIsInBroadPhase() == false || _bodyFilter.ShouldCollideLocked( lock.GetBody() ) == false )
+                        return;
+                    if ( _listCandidate.size() == kMaxCandidateCount )
+                    {
+                        _bOverLimit = SW_TRUE;
+                        ForceEarlyOut();
+                        return;
+                    }
+                    _listCandidate.push_back( Candidate{ lock.GetBody().GetTransformedShape(), lock.GetBody().GetWorldSpaceBounds() } );
+                }
+
+                bool isEmpty() const { return _listCandidate.empty(); }
+                /** @brief 바디가 상한보다 많아 다 모으지 못했으면 true 입니다. 이때 `castRay` 의 답은 쓰지 않는다. */
+                bool isOverLimit() const { return _bOverLimit == SW_TRUE; }
+
+                [[nodiscard]] bool castRay( const JPH::RRayCast& ray, JPH::RayCastResult& outHit ) const
+                {
+                    const JPH::Vec3            origin{ ray.mOrigin };
+                    const JPH::RayInvDirection inverseDirection{ ray.mDirection };
+                    bool                       bHit = false;
+                    for ( const Candidate& candidate : _listCandidate )
+                    {
+                        if ( JPH::RayAABox( origin, inverseDirection, candidate._bounds.mMin, candidate._bounds.mMax ) < outHit.mFraction )
+                            bHit = candidate._shape.CastRay( ray, outHit ) || bHit;
+                    }
+                    return bHit;
+                }
+
+            private:
+                /** @brief 선분마다 훑을 바디 수의 상한입니다. 넘으면 상자를 하나씩 보는 것보다 넓은 단계 트리가 싸서 선분마다 `CastRay` 로 쏜다. */
+                static constexpr uint32 kMaxCandidateCount = 64;
+
+                struct Candidate
+                {
+                    JPH::TransformedShape _shape;
+                    JPH::AABox            _bounds;
+                };
+
+            private:
+                const JPH::BodyLockInterface&                   _bodyLocks;
+                const JPH::BodyFilter&                          _bodyFilter;
+                JPH::StaticArray<Candidate, kMaxCandidateCount> _listCandidate;
+                uint8                                           _bOverLimit : 1;
             };
 
             /** @brief @p axis 에 수직인 단위 벡터 하나입니다. */
@@ -3991,6 +4058,45 @@ namespace sw
             return false;
         makeRayHit( ray, hit, maxDistance, outHit );
         return true;
+    }
+
+    uint32 JoltPhysicsScene::raycastSegments( span<const PhysicsSegment3D> listSegment, const PhysicsQueryFilter& filter, span<PhysicsSegmentHit3D> outListHit ) const
+    {
+        SW_ASSERT( outListHit.size() >= listSegment.size() );
+        if ( listSegment.empty() )
+            return 0;
+        JPH::AABox bounds;
+        for ( const PhysicsSegment3D& segment : listSegment )
+        {
+            bounds.Encapsulate( JPH::Vec3{ JoltUtil::toJolt( segment._from ) } );
+            bounds.Encapsulate( JPH::Vec3{ JoltUtil::toJolt( segment._to ) } );
+        }
+        const JoltPhysicsSceneInternal::QueryFilters        filters{ *this, _bodies.findID( filter._ignoreBody ), filter };
+        JoltPhysicsSceneInternal::SegmentCandidateCollector candidates{ _system.GetBodyLockInterface(), filters._body };
+        _system.GetBroadPhaseQuery().CollideAABox( bounds, candidates, JPH::BroadPhaseLayerFilter{}, filters._layer );
+        if ( candidates.isEmpty() )
+            return 0;
+
+        uint32 hitCount = 0;
+        for ( uint32 segmentIndex = 0; segmentIndex < static_cast<uint32>( listSegment.size() ); ++segmentIndex )
+        {
+            const PhysicsSegment3D& segment = listSegment[segmentIndex];
+            const float3            path    = segment._to - segment._from;
+            const float32           length  = path.getLength();
+            if ( length <= MathUtil::kEpsilon )
+                continue;
+            const JPH::RRayCast ray{ JoltUtil::toJolt( segment._from ), JoltUtil::toJolt( path ) };
+            JPH::RayCastResult  hit;
+            const bool          bHit = candidates.isOverLimit() ? _system.GetNarrowPhaseQuery().CastRay( ray, hit, JPH::BroadPhaseLayerFilter{}, filters._layer, filters._body )
+                                                                : candidates.castRay( ray, hit );
+            if ( bHit == false )
+                continue;
+            PhysicsSegmentHit3D& result = outListHit[hitCount];
+            result._segmentIndex        = segmentIndex;
+            makeRayHit( ray, hit, length, result._hit );
+            ++hitCount;
+        }
+        return hitCount;
     }
 
     uint32 JoltPhysicsScene::raycastAll( const float3& origin, const float3& direction, float32 maxDistance, const PhysicsQueryFilter& filter,

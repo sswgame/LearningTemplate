@@ -173,6 +173,8 @@ namespace sw
         PROPERTY( Min = 0.0, Units = m, Tooltip = "Particles are only born where nothing lies within this distance straight above (precipitation stays out of high halls, PhysicsRaycast only); 0 does not look" )
         float32 _openSkyDistance{ 0.0f };
 
+        /** @brief 물리 씬에 물어 닿을 것이 있을 수 있으면 true 입니다. 볼 층이 없는(`_layerMask` 0) 방출기는 무엇에도 닿지 않으므로 광선을 쏘지 않는다. */
+        bool needsPhysicsQuery() const { return _mode != VFXCollisionMode::None && _method == VFXCollisionMethod::PhysicsRaycast && _layerMask != 0u; }
         /** @brief 충돌이 꺼져 있으면 둘 다, 켜져 있으면 방법이 정한 곳 하나입니다. */
         VFXSimulationTargetSet getSupportedTargets() const;
     };

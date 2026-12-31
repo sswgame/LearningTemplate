@@ -1,20 +1,21 @@
 // VFXSimulationSpaceTest — 생성 상자(입자가 상자 안에서 고르게 태어난다)와 월드 공간(방출기가 옮겨도 입자가 월드 자리를 지킨다). CPU · GPU 방출기가 같은 뜻이다. 디바이스 없음(nogpu).
 #include "pch.h"
 
+#include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/Rendering/VFX/GPUParticle.h"
 #include "Engine/Rendering/VFX/SceneVFXProviderSubsystem.h"
 #include "Engine/Rendering/VFX/VFXCPUSimulation.h"
 #include "Engine/Rendering/VFX/VFXComponent.h"
 #include "Engine/Rendering/VFX/VFXEffectDef.h"
 #include "Engine/Rendering/VFX/VFXGPUEmitter.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/ScopedGlobalVariableValue.h"
@@ -45,15 +46,15 @@ namespace
         static VFXEmitterDef makeEmitter( VFXSimulationSpace space )
         {
             VFXEmitterDef emitter;
-            emitter._name                 = "Rain";
-            emitter._texturePath          = "game/rain.dds";
-            emitter._maxParticles         = 256;
-            emitter._duration             = Duration::fromSeconds( 10.0 );
-            emitter._spawnRate            = 100.0f;
-            emitter._lifetimeMin          = Duration::fromSeconds( 5.0 );
-            emitter._lifetimeMax          = Duration::fromSeconds( 5.0 );
-            emitter._shape._halfExtents   = float3{ 2.0f, 0.5f, 3.0f };
-            emitter._space                = space;
+            emitter._name               = "Rain";
+            emitter._texturePath        = "game/rain.dds";
+            emitter._maxParticles       = 256;
+            emitter._duration           = Duration::fromSeconds( 10.0 );
+            emitter._spawnRate          = 100.0f;
+            emitter._lifetimeMin        = Duration::fromSeconds( 5.0 );
+            emitter._lifetimeMax        = Duration::fromSeconds( 5.0 );
+            emitter._shape._halfExtents = float3{ 2.0f, 0.5f, 3.0f };
+            emitter._space              = space;
             test::VFXTestCurve::setOverLife( emitter, test::VFXTestCurve::make( 1.0f ) );
             return emitter;
         }
@@ -62,13 +63,59 @@ namespace
         class HalfRoofScene final : public IVFXCollisionScene
         {
         public:
-            bool raycastSegment( const float3& from, const float3& to, uint32 layerMask, IVFXCollisionScene::Hit& outHit ) const override
+            uint32 raycastSegments( span<const IVFXCollisionScene::Segment> listSegment, uint32 layerMask, span<IVFXCollisionScene::Hit> outListHit ) const override
             {
                 (void)layerMask;
-                (void)outHit;
-                return to._y > from._y && from._x < 0.0f;
+                uint32 hitCount = 0;
+                for ( uint32 index = 0; index < static_cast<uint32>( listSegment.size() ); ++index )
+                {
+                    if ( listSegment[index]._to._y > listSegment[index]._from._y && listSegment[index]._from._x < 0.0f )
+                        outListHit[hitCount++]._segmentIndex = index;
+                }
+                return hitCount;
             }
         };
+
+        /** @brief y = `kFloorHeight` 에 바닥이 있는 장면입니다. 묻는 횟수와 닿은 수를 센다. */
+        class FloorScene final : public IVFXCollisionScene
+        {
+        public:
+            static constexpr float32 kFloorHeight = -1.0f;
+
+            mutable uint32 _queryCount{ 0 };
+            mutable uint32 _hitCount{ 0 };
+
+            uint32 raycastSegments( span<const IVFXCollisionScene::Segment> listSegment, uint32 layerMask, span<IVFXCollisionScene::Hit> outListHit ) const override
+            {
+                (void)layerMask;
+                ++_queryCount;
+                uint32 hitCount = 0;
+                for ( uint32 index = 0; index < static_cast<uint32>( listSegment.size() ); ++index )
+                {
+                    const float3& from = listSegment[index]._from;
+                    const float3& to   = listSegment[index]._to;
+                    if ( from._y <= kFloorHeight || to._y > kFloorHeight )
+                        continue;
+                    IVFXCollisionScene::Hit& hit = outListHit[hitCount++];
+                    hit._segmentIndex            = index;
+                    hit._point                   = float3{ to._x, kFloorHeight, to._z };
+                    hit._normal                  = float3{ 0.0f, 1.0f, 0.0f };
+                }
+                _hitCount += hitCount;
+                return hitCount;
+            }
+        };
+
+        /** @brief 첫 단계에 질의 묶음 둘이 넘게 태어나 위아래로 흩어지는(일부는 바닥을 뚫는) 방출기입니다. */
+        static VFXEmitterDef makeScatteringEmitter( VFXCollisionMode mode )
+        {
+            VFXEmitterDef emitter    = makeEmitter( VFXSimulationSpace::World );
+            emitter._spawnRate       = 1500.0f;
+            emitter._velocityMin     = float3{ 0.0f, -20.0f, 0.0f };
+            emitter._velocityMax     = float3{ 0.0f, 20.0f, 0.0f };
+            emitter._collision._mode = mode;
+            return emitter;
+        }
 
         /** @brief 받은 입자 그리기의 패스 · 레이어 값만 모읍니다(CPU · GPU 방출기 모두). */
         class RenderFlagsSink final : public ISceneParticleSink
@@ -174,8 +221,88 @@ SW_TEST_CASE( VFXSimulationSpaceTest, WorldSpaceParticlesStayWhereTheyWereBorn )
 
     VFXGPUEmitter gpuEmitter{ pDef, 7u, 1.0f };
     gpuEmitter.setEmitterTransform( emitterToSimulation );
-    const VFXGPUEmitterRequest request = gpuEmitter.makeRequest();
+    VFXGPUEmitterRequest request;
+    gpuEmitter.updateRequest( request );
     SW_EXPECT_EQUAL( 0, Memory::compare( &emitterToSimulation, &request._emitterToSimulation, sizeof( float4x4 ) ) );
+}
+
+/** @brief [VFXSimulationSpaceTest] 지난 요청을 제자리에서 고쳐도 단계 수 · 힘장 · 재생 토큰이 모두 이번 값이다 */
+SW_TEST_CASE( VFXSimulationSpaceTest, GPURequestIsUpdatedInPlace )
+{
+    VFXGPUEmitter        gpuEmitter{ make_shared<const VFXEmitterDef>( Util::makeEmitter( VFXSimulationSpace::World ) ), 7u, 1.0f };
+    VFXGPUEmitterRequest request;
+    VFXForceEnvironment  environment;
+    environment._listForce.resize( 2 );
+    environment._windVelocity = float3{ 3.0f, 0.0f, 0.0f };
+    gpuEmitter.setForceEnvironment( environment );
+    gpuEmitter.updateRequest( request );
+    const shared_ptr<const VFXGPURunToken> pFirstRun = request._pRunToken;
+    SW_EXPECT_TRUE( request._pDef.get() == &gpuEmitter.getDef() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), request._environment._listForce.size() );
+    SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), request._stepCount );
+
+    gpuEmitter.setForceEnvironment( VFXForceEnvironment{} );
+    gpuEmitter.update( Util::kStep );
+    gpuEmitter.updateRequest( request );
+    SW_EXPECT_TRUE( request._pRunToken == pFirstRun );
+    SW_EXPECT_TRUE( request._environment._listForce.empty() );
+    SW_EXPECT_EQUAL( 0.0f, request._environment._windVelocity._x );
+    SW_EXPECT_TRUE( request._stepCount > 0 );
+    SW_EXPECT_EQUAL( gpuEmitter.getStepCount(), request._stepCount );
+
+    gpuEmitter.restart();
+    gpuEmitter.updateRequest( request );
+    SW_EXPECT_FALSE( request._pRunToken == pFirstRun );
+    SW_EXPECT_EQUAL( static_cast<uint64>( 0 ), request._stepCount );
+}
+
+/**
+ * @brief [VFXSimulationSpaceTest] 충돌은 입자마다가 아니라 묶음마다 한 번 묻고, 닿은 입자만 튀거나 사라진다
+ * @details 변이: 입자마다 물으면 질의 수가 입자 수가 되어 진다. 둘째 묶음의 번호를 옮기지 않으면 다른 입자가 튀어 바닥에 놓인 수가 맞지 않는다.
+ */
+SW_TEST_CASE( VFXSimulationSpaceTest, CollisionIsAskedOncePerBlock )
+{
+    const Util::FloorScene bounceScene;
+    VFXCPUSimulation       bounce{ make_shared<const VFXEmitterDef>( Util::makeScatteringEmitter( VFXCollisionMode::Bounce ) ), 7u, 1.0f };
+    VFXCPUSimulationTestAccess::step( bounce, Util::kStep, &bounceScene );
+    const uint32 bornCount = bounce.getAliveCount();
+    SW_REQUIRE_TRUE( bornCount > IVFXCollisionScene::kMaxSegmentCount * 2u );
+    SW_EXPECT_EQUAL( MathUtil::divideAndRoundUp( bornCount, IVFXCollisionScene::kMaxSegmentCount ), bounceScene._queryCount );
+    SW_REQUIRE_TRUE( 0 < bounceScene._hitCount && bounceScene._hitCount < bornCount );
+    vector<GPUParticle> listParticle;
+    bounce.writeParticles( listParticle );
+    uint32 onFloorCount = 0;
+    for ( const GPUParticle& particle : listParticle )
+    {
+        SW_EXPECT_TRUE( particle._positionSize._y > Util::FloorScene::kFloorHeight );
+        onFloorCount += particle._positionSize._y == Util::FloorScene::kFloorHeight + VFXCollisionDef::kSurfaceSkin ? 1u : 0u;
+    }
+    SW_EXPECT_EQUAL( bounceScene._hitCount, onFloorCount );
+
+    const Util::FloorScene killScene;
+    VFXCPUSimulation       kill{ make_shared<const VFXEmitterDef>( Util::makeScatteringEmitter( VFXCollisionMode::Kill ) ), 7u, 1.0f };
+    VFXCPUSimulationTestAccess::step( kill, Util::kStep, &killScene );
+    SW_EXPECT_EQUAL( bounceScene._hitCount, killScene._hitCount );
+    SW_EXPECT_EQUAL( bornCount - killScene._hitCount, kill.getAliveCount() );
+    kill.writeParticles( listParticle );
+    for ( const GPUParticle& particle : listParticle )
+    {
+        SW_EXPECT_TRUE( particle._positionSize._y > Util::FloorScene::kFloorHeight );
+    }
+}
+
+/** @brief [VFXSimulationSpaceTest] 볼 층이 없는 방출기는 무엇에도 닿을 수 없으므로 충돌도 하늘도 묻지 않는다 */
+SW_TEST_CASE( VFXSimulationSpaceTest, EmitterWithoutLayersAsksNothing )
+{
+    VFXEmitterDef emitter               = Util::makeScatteringEmitter( VFXCollisionMode::Bounce );
+    emitter._collision._layerMask       = 0u;
+    emitter._collision._openSkyDistance = 30.0f;
+    SW_EXPECT_FALSE( emitter._collision.needsPhysicsQuery() );
+    const Util::FloorScene scene;
+    VFXCPUSimulation       simulation{ make_shared<const VFXEmitterDef>( emitter ), 7u, 1.0f };
+    VFXCPUSimulationTestAccess::step( simulation, Util::kStep, &scene );
+    SW_EXPECT_TRUE( simulation.getAliveCount() > 0 );
+    SW_EXPECT_EQUAL( 0u, scene._queryCount );
 }
 
 /** @brief [VFXSimulationSpaceTest] 하늘을 보는 방출기는 지붕 아래에서 입자를 내지 않는다 — 물리 광선 충돌이 없으면 검증이 거절한다 */

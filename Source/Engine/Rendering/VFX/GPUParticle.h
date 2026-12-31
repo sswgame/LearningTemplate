@@ -111,7 +111,7 @@ namespace sw
 
     /**
      * @struct VFXGPUEmitterRequest
-     * @brief GPU 시뮬레이션 방출기 하나가 렌더 스레드에 싣는 요청입니다(`VFXGPUEmitter::makeRequest` → `GPUParticleBatch` → `VFXGPUSimulation`).
+     * @brief GPU 시뮬레이션 방출기 하나가 렌더 스레드에 싣는 요청입니다(`VFXGPUEmitter::updateRequest` → `GPUParticleBatch` → `VFXGPUSimulation`).
      * @details 입자는 싣지 않는다 — 렌더 스레드가 같은 시계(`VFXEmitterClock`)로 일정을 다시 만들어 `_stepCount` 까지 돌린다. 단계 수가 누적값이라
      *          렌더 스레드가 패킷을 건너뛰어도 남은 단계를 다음 프레임에 돌아 같은 결과에 닿는다.
      */
