@@ -316,13 +316,14 @@ namespace sw
             _listEntryTask.clear();
             _listEntryTask.resize( taskCount ); // 태스크가 원소 주소를 들므로 띄우기 전에 크기를 정한다
             taskStage = taskManager.createTaskGroup();
+            TaskSubsystem::SubmitBatch batch{ taskManager }; // 모두 넣은 뒤 한 번만 깨운다 — 오브젝트마다 깨우면 깨우기가 오브젝트 수만큼 게임 스레드에 든다
             for ( uint32 index = 0; index < taskCount; ++index )
             {
                 EntryTask& task   = _listEntryTask[index];
                 task              = EntryTask{ &listTask[index], makeDispatch( taskOrdinal, static_cast<uint8>( group ) ) };
                 TaskHandle handle = taskManager.emplaceTask( "GT.Scene.tick.task", SW_DELEGATE_METHOD( TaskDelegate, &EntryTask::run, &task ) );
                 taskStage.addTask( handle );
-                handle.submit();
+                batch.submit( handle );
             }
         }
 
@@ -425,9 +426,12 @@ namespace sw
             [[maybe_unused]] const bool bLinked = listHandle[edge._target].runAfter( listHandle[edge._source] );
             SW_ASSERT( bLinked );
         }
-        for ( TaskHandle& handle : listHandle )
         {
-            handle.submit();
+            TaskSubsystem::SubmitBatch batch{ taskManager }; // 모두 넣은 뒤 한 번만 깨운다. 기다리기 전에 닫혀야 한다
+            for ( const TaskHandle& handle : listHandle )
+            {
+                batch.submit( handle );
+            }
         }
         taskManager.joinTaskGroup( taskStage, "SceneTickScheduler" );
     }

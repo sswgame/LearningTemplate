@@ -95,24 +95,22 @@ namespace sw
         static constexpr uint32 kMaxIterationCount = 32;
 
     private:
-        /** @brief 천 하나의 이번 메시 갱신입니다 — 게임 스레드가 준비해 넘기고 메시 컴포넌트에 겁니다. */
+        /** @brief 천 하나의 이번 메시 갱신입니다 — 게임 스레드가 준비하고, 병렬 본문이 짓고, 게임 스레드가 메시 컴포넌트에 겁니다. */
         struct RenderUpdate
         {
-            ClothComponent* _pCloth{ nullptr };
-            MeshComponent*  _pMesh{ nullptr };
-            float4x4        _worldToLocal{};       ///< 격자 위치(월드) → 메시 공간
-            uint8           _bNewMesh{ SW_FALSE }; ///< 메시를 새로 만들었다(인덱스를 주고 `setMesh`)
-            uint8           _bBuilt{ SW_FALSE };   ///< 메시가 정점을 받았다
+            ClothComponent*  _pCloth{ nullptr };
+            MeshComponent*   _pMesh{ nullptr };   ///< 그릴 메시 컴포넌트. 없으면 널이고 정점만 읽는다
+            shared_ptr<Mesh> _newMesh{};          ///< 새로 지을 메시. 비어 있으면 `_renderMesh` 의 위치만 바꾼다
+            float4x4         _worldToLocal{};     ///< 격자 위치(월드) → 메시 공간
+            uint8            _bBuilt{ SW_FALSE }; ///< 메시가 정점을 받았다
         };
 
-        /** @brief 프레임 끝의 고정 스텝 훅입니다(`FixedStepBatchFunction`) — 정점을 읽고, 천마다의 위치를 메시에 넘기고, 메시 컴포넌트에는 차례로 겁니다. 넘긴 일은 기다리지 않는다(메시를 읽는 쪽이 기다린다). */
+        /** @brief 프레임 끝의 고정 스텝 훅입니다(`FixedStepBatchFunction`) — 천마다 준비하고(게임 스레드), 정점 읽기와 메시 갱신을 천끼리 나눠 돌리고, 메시 컴포넌트에는 차례로 겁니다. */
         static void runFrameEndBatch( const FixedStepContext& context, Component* const* ppComponent, uint32 count );
-        /** @brief 스텝이 끝난 정점 위치를 `_listVertex` 에 읽어 둡니다. 그릴 정점이 없으면 false 입니다. */
-        [[nodiscard]] bool readFrameEndVertices( const FixedStepContext& context );
-        /** @brief 게임 스레드 — 올릴 것이 있으면 메시를 마련해 @p outUpdate 를 채웁니다(`updateRenderMesh` 가 아무것도 하지 않는 경우는 false). */
-        [[nodiscard]] bool tryPrepareRenderUpdate( RenderUpdate& outUpdate );
-        /** @brief 준비한 갱신을 동적 메시에 넣습니다. 새 메시는 이 자리에서 짓고(작업자에서 돌 수 있다 — 이 천의 메시만 쓴다), 이미 있는 메시에는 격자 위치만 넘깁니다(게임 스레드만). */
-        void buildRenderMesh( RenderUpdate& inoutUpdate );
+        /** @brief 게임 스레드 — 메시 컴포넌트를 찾고 새로 지어야 하면 메시를 만들어 둡니다. 정점은 보지 않는다(아직 읽기 전이다). */
+        RenderUpdate prepareRenderUpdate();
+        /** @brief 이번 정점을 동적 메시에 넣습니다. 새 메시면 첫 기하를 짓고, 이미 있는 메시면 달라진 격자 위치만 넣습니다. 병렬 본문에서 돈다 — 이 천의 값만 읽고 이 천의 메시와 @p inoutUpdate 만 쓴다. */
+        void buildRenderMesh( RenderUpdate& inoutUpdate ) const;
         /** @brief 게임 스레드 — 지은 메시를 메시 컴포넌트에 겁니다. */
         void commitRenderUpdate( const RenderUpdate& update );
         /** @brief 이 오브젝트부터 조상으로 올라가 처음 만난 스켈레탈 메시입니다(본 · LOD 등급을 읽는다). 없으면 nullptr 입니다. */
@@ -212,7 +210,7 @@ namespace sw
         vector<uint32> _listLODIterationCount{};
 
         PROPERTY( NoSave )
-        vector<float3> _listVertex; ///< 마지막 물리 프레임 끝의 정점 월드 위치(게임 스레드가 쓴다). LOD 로 내린 동안은 쉬는 격자다
+        vector<float3> _listVertex; ///< 마지막 물리 프레임 끝의 정점 월드 위치(게임 스레드와 프레임 끝의 병렬 본문이 쓴다). LOD 로 내린 동안은 쉬는 격자다
         PROPERTY( NoSave )
         vector<float4x4> _listPinBoneWorld; ///< 스킨 고정이 프레임마다 넘기는 뼈 월드 행렬(`applySkinningPose` 의 임시 — 할당을 재사용한다)
         PROPERTY( NoSave )

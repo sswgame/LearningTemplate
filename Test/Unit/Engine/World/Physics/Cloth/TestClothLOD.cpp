@@ -1,11 +1,15 @@
 #include "pch.h"
 
+#include "Core/Base/atomic.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Task/TaskProfileListener.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Scene/AnimationLODState.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Physics/Cloth/ClothComponent.h"
@@ -45,6 +49,22 @@ namespace
 
         static bool isNear( const float3& expected, const float3& actual ) { return float3::getDistance( expected, actual ) <= kTolerance; }
     };
+
+    /** @brief 메시 갱신 태스크(`Mesh.updateDynamicVertices`)가 돈 수입니다 — 프로파일 훅은 함수 포인터라 캡처가 없어 파일 정적 칸으로 받는다. */
+    atomic<uint32> s_meshUpdateTaskCount{ 0 };
+
+    TaskProfileListener::Zone countMeshUpdateTask( const utf8* pName, TaskProfileListener::ZoneType type )
+    {
+        if ( type == TaskProfileListener::ZoneType::Execute && string_view( pName ) == "Mesh.updateDynamicVertices" )
+            s_meshUpdateTaskCount.fetch_add( 1, std::memory_order_acq_rel );
+        return {}; // 구간을 열지 않는다 — 닫는 쪽이 불리지 않는다
+    }
+
+    void ignoreZoneEnd( const TaskProfileListener::Zone& )
+    {
+    }
+
+    const TaskProfileListener kMeshUpdateTaskProbe{ &countMeshUpdateTask, &ignoreZoneEnd };
 } // namespace
 
 /**
@@ -230,10 +250,10 @@ SW_TEST_CASE( ClothLODTest, RenderMeshWindingAndUVFollowTheGrid )
 }
 
 /**
- * @brief [ClothLODTest] 격자 위치만 넘겨 갱신하는 천 메시의 정점 위치 · 경계는 같은 격자로 그 자리에서 새로 지은 천 메시와 비트까지 같다. 넘긴 뒤 컴포넌트 값을 바꿔도 그 갱신은 넘긴 때의 값이다
- * @details 변이: 워커가 입력 사본 대신 컴포넌트의 정점을 읽으면 넘긴 뒤 바꾼 값이 섞인다. 바꾸기 전에 읽지 않으므로 아직 도는 일도 걸린다.
+ * @brief [ClothLODTest] 격자 위치만 넣어 갱신하는 천 메시의 정점 위치 · 경계는 같은 격자로 새로 지은 천 메시와 비트까지 같다. 갱신한 뒤 컴포넌트 값을 바꿔도 메시는 갱신한 때의 값이다
+ * @details 변이: 메시가 입력 사본 대신 컴포넌트의 정점을 빌려 읽으면 뒤에 바꾼 값이 섞인다.
  */
-SW_TEST_CASE( ClothLODTest, LaunchedRenderMeshMatchesFirstBuild )
+SW_TEST_CASE( ClothLODTest, PositionUpdateMatchesFirstBuild )
 {
     GameObjectManager       manager;
     vector<MeshComponent*>  listUpdatedMesh;
@@ -256,7 +276,7 @@ SW_TEST_CASE( ClothLODTest, LaunchedRenderMeshMatchesFirstBuild )
         {
             vertex._z = vertex._x * vertex._x + static_cast<float32>( index % kClothCount );
         }
-        test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" ); // 위 절반은 워커 갱신, 나머지는 첫 기하
+        test::ReflectedMethod<void()>::call( *pCloth, "updateRenderMesh" ); // 앞 절반은 위치 갱신, 나머지는 첫 기하
         ( bUpdated ? listUpdatedMesh : listFreshMesh ).push_back( pMesh );
         if ( bUpdated )
             listUpdatedVertex.push_back( &listVertex );
@@ -289,6 +309,55 @@ SW_TEST_CASE( ClothLODTest, LaunchedRenderMeshMatchesFirstBuild )
         mismatchCount += bSame ? 0u : 1u;
     }
     SW_EXPECT_EQUAL( 0u, mismatchCount );
+}
+
+/**
+ * @brief [ClothLODTest] 물리 프레임 끝은 천마다 태스크를 내지 않고, 천마다의 메시는 그 프레임의 제 정점을 그린다
+ * @details 천 수만큼 워커를 깨우던 모양을 막는다(천 64 장에서 게임 스레드 약 0.65 ms). 변이: 위치 갱신을 메시마다 태스크로 넘기면 센 수가 0 이 아니고, 병렬 본문이 남의 칸을 읽으면 정점이 어긋난다.
+ */
+SW_TEST_CASE( ClothLODTest, FrameEndLaunchesNoTaskPerCloth )
+{
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::isEveryEngineSubsystemBound() ); // 아니면 태스크를 낼 풀이 없어, 되돌아가도 통과한다
+    constexpr uint32        kClothCount = 8;
+    constexpr GameSeconds   kFrame{ 1.0f / 60.0f };
+    GameObjectManager       manager;
+    vector<MeshComponent*>  listMesh;
+    vector<ClothComponent*> listCloth;
+    for ( uint32 index = 0; index < kClothCount; ++index )
+    {
+        GameObject* pObject = manager.createGameObject( hashed_string( "Curtain" ) );
+        listMesh.push_back( pObject->addComponent<MeshComponent>() );
+        listCloth.push_back( pObject->addComponent<ClothComponent>() );
+        SW_REQUIRE_NOT_NULL( listMesh.back() );
+        SW_REQUIRE_NOT_NULL( listCloth.back() );
+        listCloth.back()->setLayer( hashed_string( "Default" ) );
+        listCloth.back()->setPinMode( index % 2 == 0 ? ClothPinMode::None : ClothPinMode::TopEdge ); // 떨어지는 천과 걸린 천은 정점이 다르다
+    }
+    manager.beginPlay();
+    manager.update( kFrame );
+    manager.update( kFrame );
+
+    s_meshUpdateTaskCount.store( 0, std::memory_order_relaxed );
+    const Subscription probe = TaskProfileListener::bind( &kMeshUpdateTaskProbe );
+    manager.update( kFrame );
+    manager.update( kFrame );
+    uint32             mismatchCount = 0;
+    vector<MeshVertex> listScratch;
+    for ( uint32 index = 0; index < kClothCount; ++index )
+    {
+        const vector<float3>& listPosition = listCloth[index]->getVertices();
+        SW_REQUIRE_EQUAL( size_t( 121 ), listPosition.size() );
+        SW_REQUIRE_NOT_NULL( listMesh[index]->getRawMesh() );
+        const vector<MeshVertex>& listCurrent = listMesh[index]->getRawMesh()->getCPUView().getCurrentVertices( listScratch ); // 넘긴 갱신이 있으면 여기서 기다린다
+        SW_REQUIRE_EQUAL( listPosition.size() * 2, listCurrent.size() );
+        for ( size_t vertexIndex = 0; vertexIndex < listPosition.size(); ++vertexIndex )
+        {
+            mismatchCount += ClothLODTestUtil::isNear( listPosition[vertexIndex], listCurrent[vertexIndex].getPosition() ) ? 0u : 1u; // 오브젝트가 원점이라 메시 공간이 월드다
+        }
+    }
+    SW_EXPECT_EQUAL( 0u, mismatchCount );
+    SW_EXPECT_TRUE( listCloth[0]->getVertices()[0]._y < listCloth[1]->getVertices()[0]._y ); // 천마다 다른 모양이라 위 비교가 비어 있지 않다
+    SW_EXPECT_EQUAL( 0u, s_meshUpdateTaskCount.load( std::memory_order_acquire ) );
 }
 
 SW_TEST_FILE_END()

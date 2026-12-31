@@ -430,40 +430,30 @@ namespace sw
         return listVertex;
     }
 
-    bool ClothComponent::readFrameEndVertices( const FixedStepContext& context )
-    {
-        if ( _bLODSuspended == SW_TRUE )
-            return true; // LOD 로 내린 동안의 쉬는 격자(`onPhysicsFrameBegin` 이 채웠다)
-        const IPhysicsScene3D* pScene = context.getPhysics().findScene3D();
-        if ( pScene == nullptr || _softBody.isValid() == false )
-            return false;
-        (void)pScene->tryGetSoftBodyVertices( _softBody, _listVertex );
-        return true;
-    }
-
     void ClothComponent::runFrameEndBatch( const FixedStepContext& context, Component* const* ppComponent, uint32 count )
     {
-        // 차례: 천마다 읽기 · 준비하고 위치를 메시에 넘기기 → 새 메시만 나눠 짓기 → 메시 컴포넌트에 걸기(목록 순).
-        // 넘긴 일은 여기서 기다리지 않는다 — 수집이 경계를 읽을 때 메시가 기다린다.
-        vector<RenderUpdate>  listUpdate;
-        vector<RenderUpdate*> listNewMesh;
-        listUpdate.reserve( count ); // 아래가 칸의 주소를 담는다
+        // 차례: 천마다 준비 → 정점 읽기와 메시 갱신을 천끼리 나눠 돌리기 → 메시 컴포넌트에 걸기(목록 순).
+        const IPhysicsScene3D* const pScene = context.getPhysics().findScene3D();
+        vector<RenderUpdate>         listUpdate;
+        listUpdate.reserve( count );
         for ( uint32 index = 0; index < count; ++index )
         {
             ClothComponent& cloth = *static_cast<ClothComponent*>( ppComponent[index] );
-            RenderUpdate    update;
-            if ( cloth.readFrameEndVertices( context ) == false || cloth.tryPrepareRenderUpdate( update ) == false )
-                continue;
-            RenderUpdate& stored = listUpdate.emplace_back( update );
-            if ( stored._bNewMesh == SW_TRUE )
-                listNewMesh.push_back( &stored );
-            else
-                cloth.buildRenderMesh( stored );
+            // LOD 로 내린 천은 쉬는 격자를 그린다(`onPhysicsFrameBegin` 이 채웠다). 그 밖에 소프트 바디가 없는 천은 읽을 정점이 없다.
+            const bool bHasBody = pScene != nullptr && cloth._softBody.isValid();
+            if ( bHasBody || cloth._bLODSuspended == SW_TRUE )
+                listUpdate.push_back( cloth.prepareRenderUpdate() );
         }
-        // 새 메시는 첫 기하(정렬하는 탄젠트 · 인덱스)를 바로 걸어야 해서 기다린다. 작업자는 제 칸의 천 하나만 만진다 — 읽는 것은 그 천의 정점 · 격자 값, 쓰는 것은 그 천의 메시와 칸의 결과다.
-        EngineThreadAccess::parallelFor( span<RenderUpdate*>( listNewMesh ), ParallelSchedule::serialBelow( 2 ),
-                                         []( uint32 /*updateIndex*/, RenderUpdate*& pUpdate )
-        { pUpdate->_pCloth->buildRenderMesh( *pUpdate ); } );
+        // 천마다 태스크를 내면 워커 깨우기가 천 수만큼 되풀이되고 정점 읽기가 게임 스레드에 남는다 — 병렬 for 한 번이 한 번만 깨운다.
+        // 작업자는 제 칸의 천 하나만 만진다. 읽는 것은 스텝이 끝난 그 천의 소프트 바디(읽기 잠금)와 격자 값, 쓰는 것은 그 천의 정점 · 메시 · 칸의 결과다. 공유 쓰기는 없다.
+        EngineThreadAccess::parallelFor( span<RenderUpdate>( listUpdate ), ParallelSchedule::byCost(),
+                                         [pScene]( uint32 /*updateIndex*/, RenderUpdate& update )
+        {
+            ClothComponent& cloth = *update._pCloth;
+            if ( cloth._bLODSuspended == SW_FALSE )
+                (void)pScene->tryGetSoftBodyVertices( cloth._softBody, cloth._listVertex );
+            cloth.buildRenderMesh( update );
+        } );
         for ( const RenderUpdate& update : listUpdate )
         {
             update._pCloth->commitRenderUpdate( update );
@@ -485,68 +475,76 @@ namespace sw
 
     void ClothComponent::updateRenderMesh()
     {
-        RenderUpdate update;
-        if ( tryPrepareRenderUpdate( update ) == false )
-            return;
+        RenderUpdate update = prepareRenderUpdate();
         buildRenderMesh( update );
         commitRenderUpdate( update );
     }
 
-    bool ClothComponent::tryPrepareRenderUpdate( RenderUpdate& outUpdate )
+    ClothComponent::RenderUpdate ClothComponent::prepareRenderUpdate()
     {
+        RenderUpdate update;
+        update._pCloth       = this;
         GameObject&    owner = getOwner();
         MeshComponent* pMesh = owner.getComponent<MeshComponent>();
-        if ( pMesh == nullptr || _listVertex.empty() )
-            return false;
+        if ( pMesh == nullptr )
+            return update;
         // 스켈레탈 메시는 캐릭터 몸이다 — 천 메시로 덮어쓰지 않는다(천 오브젝트를 캐릭터의 자식으로 두고 거기에 메시 컴포넌트를 둔다).
         if ( owner.getComponent<SkeletalMeshComponent>() == pMesh )
         {
             if ( _bSkeletalMeshErrorReported == SW_FALSE )
                 SW_LOG_ERROR_ID( "ClothComponent.ClothWouldReplaceSkeletal", "Cloth would replace the skeletal mesh of '%#' - put the cloth on a child object with its own mesh component", owner.getName().c_str() );
             _bSkeletalMeshErrorReported = SW_TRUE;
-            return false;
+            return update;
         }
         _bSkeletalMeshErrorReported = SW_FALSE;
-        const float4x4 worldToLocal = pMesh->getWorldMatrix().inverse();
-        const bool     bOwnMesh     = _renderMesh != nullptr && pMesh->getRawMesh() == _renderMesh.get();
-        if ( bOwnMesh && isRenderPositionCurrent( worldToLocal ) )
-            return false; // 잠든 천 · LOD 로 내린 천의 쉬는 격자 — 같은 정점을 다시 올리지 않는다
+        update._pMesh               = pMesh;
+        update._worldToLocal        = pMesh->getWorldMatrix().inverse();
+        // 메시는 한 번 만든다. 렌더 스냅샷은 정점 벌을 붙들므로 정점을 바꿔도 앞 프레임이 읽는 값은 그대로다.
+        // 인덱스는 만들 때 한 번만 준다 — 정점 수가 같아도 열 수가 다르면 위상이 다르다.
+        const size_t vertexCount = static_cast<size_t>( _columnCount ) * _rowCount;
+        const bool   bOwnMesh    = _renderMesh != nullptr && pMesh->getRawMesh() == _renderMesh.get();
+        const bool   bNewMesh    = bOwnMesh == false || _renderColumnCount != _columnCount || _renderMesh->getVertexCount() != vertexCount * kClothSideCount;
+        if ( bNewMesh )
+        {
+            update._newMesh = Mesh::create( MeshCPUAccess::Keep );
+            update._newMesh->enableGPUNormalRebuild(); // 노멀 · 탄젠트는 모프 컴퓨트가 구한다
+        }
+        return update;
+    }
+
+    void ClothComponent::buildRenderMesh( RenderUpdate& inoutUpdate ) const
+    {
+        if ( inoutUpdate._pMesh == nullptr || _listVertex.empty() )
+            return;
         const size_t vertexCount   = static_cast<size_t>( _columnCount ) * _rowCount;
         const bool   bGridMismatch = _columnCount < 2 || _rowCount < 2 || _listVertex.size() != vertexCount;
         if ( bGridMismatch )
         {
             SW_LOG_ERROR_ID( "ClothComponent.ClothVerticesDoNot", "Cloth vertices (%#) do not match the %# x %# grid - the cloth mesh is not updated", static_cast<uint64>( _listVertex.size() ), _columnCount, _rowCount );
-            return false;
+            return;
         }
-        // 메시는 한 번 만든다. 렌더 스냅샷은 정점 벌을 붙들므로 정점을 바꿔도 앞 프레임이 읽는 값은 그대로다.
-        // 인덱스는 만들 때 한 번만 준다 — 정점 수가 같아도 열 수가 다르면 위상이 다르다.
-        const bool bNewMesh = bOwnMesh == false || _renderColumnCount != _columnCount || _renderMesh->getVertexCount() != vertexCount * kClothSideCount;
-        if ( bNewMesh )
-        {
-            _renderMesh = Mesh::create( MeshCPUAccess::Keep );
-            _renderMesh->enableGPUNormalRebuild(); // 노멀 · 탄젠트는 모프 컴퓨트가 구한다
-            _renderColumnCount = _columnCount;
-        }
-        outUpdate = RenderUpdate{ this, pMesh, worldToLocal, bNewMesh ? SW_TRUE : SW_FALSE, SW_FALSE };
-        return true;
-    }
-
-    void ClothComponent::buildRenderMesh( RenderUpdate& inoutUpdate )
-    {
-        // 뒤 갱신은 격자 위치만 넘긴다 — 메시 공간의 앞 · 뒷면 정점으로 펴는 일은 모프 컴퓨트가 한다.
-        const bool bAccepted = inoutUpdate._bNewMesh == SW_TRUE ? _renderMesh->setDynamicVertices( makeFirstVertices( inoutUpdate._worldToLocal ), makeRenderIndices() )
-                                                                : _renderMesh->setDynamicPositions( vector<float3>( _listVertex ), inoutUpdate._worldToLocal );
-        inoutUpdate._bBuilt  = bAccepted ? SW_TRUE : SW_FALSE;
+        // 뒤 갱신은 격자 위치만 넣는다 — 메시 공간의 앞 · 뒷면 정점으로 펴는 일은 모프 컴퓨트가 한다. 잠든 천 · LOD 로 내린 천의 쉬는 격자는 같은 정점을 다시 올리지 않는다.
+        const float4x4& worldToLocal = inoutUpdate._worldToLocal;
+        bool            bAccepted    = false;
+        if ( inoutUpdate._newMesh != nullptr )
+            bAccepted = inoutUpdate._newMesh->setDynamicVertices( makeFirstVertices( worldToLocal ), makeRenderIndices() );
+        else if ( isRenderPositionCurrent( worldToLocal ) == false )
+            bAccepted = _renderMesh->setDynamicPositions( vector<float3>( _listVertex ), worldToLocal );
+        inoutUpdate._bBuilt = bAccepted ? SW_TRUE : SW_FALSE;
     }
 
     void ClothComponent::commitRenderUpdate( const RenderUpdate& update )
     {
         if ( update._bBuilt == SW_FALSE )
-            return; // 격자 정점과 그 인덱스라 빈 격자가 아니면 지지 않는다
-        if ( update._bNewMesh == SW_TRUE )
-            update._pMesh->setMesh( _renderMesh );
-        else
+            return; // 메시 컴포넌트가 없거나 정점이 그대로다
+        if ( update._newMesh == nullptr )
+        {
             update._pMesh->markMeshGeometryDirty(); // 경계가 바뀌었다
+            return;
+        }
+        _renderMesh        = update._newMesh;
+        _renderColumnCount = _columnCount;
+        update._pMesh->setMesh( _renderMesh );
     }
 
     void ClothComponent::releasePhysics( ScenePhysicsSubsystem& physics )
