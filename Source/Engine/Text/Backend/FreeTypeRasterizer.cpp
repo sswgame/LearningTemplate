@@ -116,6 +116,7 @@ namespace sw
     public:
         FreeTypeRasterizer()
             : _faceMutex{}
+            , _listFace{}
             , _arrFace{}
             , _faceSlotCount{ 0 }
             , _memory{ nullptr, &FreeTypeMemory::allocate, &FreeTypeMemory::free, &FreeTypeMemory::reallocate }
@@ -148,11 +149,12 @@ namespace sw
 
         void shutdown()
         {
-            for ( uint32 slot = 0; slot < _faceSlotCount; ++slot )
+            for ( const unique_ptr<FaceEntry>& pEntry : _listFace )
             {
-                if ( _arrFace[slot] != nullptr )
-                    FT_Done_Face( _arrFace[slot]->_pFace );
+                if ( pEntry != nullptr )
+                    FT_Done_Face( pEntry->_pFace );
             }
+            _listFace.clear();
             _arrFace.reset();
             _faceSlotCount = 0;
             if ( _pLibrary != nullptr )
@@ -204,13 +206,13 @@ namespace sw
             pEntry->_arrMetrics      = make_unique<GlyphMetrics[]>( pEntry->_glyphCount );
             pEntry->_arrMetricsReady = make_unique<atomic<uint8>[]>( pEntry->_glyphCount );
 
-            unique_ptr<unique_ptr<FaceEntry>[]> arrGrown = make_unique<unique_ptr<FaceEntry>[]>( _faceSlotCount + 1 );
-            for ( uint32 slot = 0; slot < _faceSlotCount; ++slot )
+            _listFace.push_back( std::move( pEntry ) );
+            unique_ptr<const FaceEntry*[]> arrGrown = make_unique<const FaceEntry*[]>( _faceSlotCount + 1 );
+            for ( uint32 slot = 0; slot <= _faceSlotCount; ++slot )
             {
-                arrGrown[slot] = std::move( _arrFace[slot] );
+                arrGrown[slot] = _listFace[slot].get();
             }
-            arrGrown[_faceSlotCount] = std::move( pEntry );
-            _arrFace                 = std::move( arrGrown );
+            _arrFace = std::move( arrGrown );
             return FontFaceID{ ++_faceSlotCount }; // 번호 = 칸 + 1. 닫은 칸은 비워 두어 번호를 다시 주지 않는다
         }
 
@@ -276,7 +278,9 @@ namespace sw
             if ( pEntry == nullptr )
                 return;
             FT_Done_Face( pEntry->_pFace );
-            _arrFace[face.getValue() - 1].reset();
+            const uint32 slot = face.getValue() - 1;
+            _arrFace[slot]    = nullptr;
+            _listFace[slot].reset();
         }
 
         bool tryGetFaceMetrics( FontFaceID face, FontFaceMetrics& outMetrics ) const override
@@ -407,7 +411,7 @@ namespace sw
         {
             const uint32 number = face.getValue();
             const bool   bOpen  = face != kInvalidFontFaceID && number <= _faceSlotCount;
-            return bOpen ? _arrFace[number - 1].get() : nullptr;
+            return bOpen ? _arrFace[number - 1] : nullptr;
         }
 
         /**
@@ -456,11 +460,12 @@ namespace sw
     private:
         mutable mutex _faceMutex; ///< const 조회가 면(`FT_Face`)을 만질 때 잡는 잎 잠금
         // 면 표와 문자 표는 `sw` 컨테이너가 아니라 배열이다: 검사 구성의 컨테이너는 읽을 때마다 경합 계수기를 적어, 함께 읽는 워커가 캐시 줄을 주고받는다.
-        unique_ptr<unique_ptr<FaceEntry>[]> _arrFace; ///< 번호 - 1 칸. 닫은 칸은 비어 있다
-        uint32                              _faceSlotCount;
-        FT_MemoryRec_                       _memory; ///< 라이브러리가 끝까지 가리키는 할당 콜백(`FT_New_Library`)
-        FT_Library                          _pLibrary;
-        uint32                              _spreadPx; ///< 라이브러리에 건 SDF 거리 폭(0 은 아직 걸지 않음)
+        vector<unique_ptr<FaceEntry>>  _listFace; ///< 면의 소유. 열고 닫을 때만 만진다
+        unique_ptr<const FaceEntry*[]> _arrFace;  ///< 번호 - 1 칸(배치 워커가 읽는다). 닫은 칸은 비어 있다
+        uint32                         _faceSlotCount;
+        FT_MemoryRec_                  _memory; ///< 라이브러리가 끝까지 가리키는 할당 콜백(`FT_New_Library`)
+        FT_Library                     _pLibrary;
+        uint32                         _spreadPx; ///< 라이브러리에 건 SDF 거리 폭(0 은 아직 걸지 않음)
     };
 
     unique_ptr<IFontRasterizer> IFontRasterizer::createDefault()
