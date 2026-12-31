@@ -30,10 +30,10 @@ namespace sw
 
     TextureLayerBakeQueue::TextureLayerBakeQueue()
         : _mutex{}
+        , _serial{ 0 }
         , _listPending{}
         , _listReady{}
         , _listBaked{}
-        , _serial{ 0 }
     {
     }
 

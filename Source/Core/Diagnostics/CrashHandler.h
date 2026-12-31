@@ -208,13 +208,13 @@ namespace sw
         /** @brief 보고 폴더입니다. 아무 스레드가 정하고 크래시 경로가 잠그지 않고 읽어 seqlock 칸이다. 쓰기는 `_reportFolderWriterLock` 으로 한 줄로 세운다. */
         SeqlockCell<ReportFolderText, SeqlockWriters::Multiple>                          _reportFolder;
         spin_lock                                                                        _reportFolderWriterLock;
+        uint8                                                                            _bInstalled : 1;
         CrashContextTable                                                                _contextStore;
         CrashBreadcrumbRing                                                              _breadcrumbRing;
         atomic<uint32>                                                                   _reportDeadlineSeconds;
         atomic<uint32>                                                                   _reportProgress;
         Subscription::Target<const CrashExtraTextSource, Subscription::Capacity::Single> _extraText; ///< 덧붙일 글 묶음. 크래시 경로가 잠그지 않고 포인터 하나를 읽는다
         CrashHandler*                                                                    _pOuter;    ///< 설치했을 때 앞서 설치돼 있던 처리기(떼면 그것이 다시 보고한다)
-        uint8                                                                            _bInstalled : 1;
 
         SW_SUBSYSTEM_SLOT( CrashHandler, Required, GameVisible );
     };

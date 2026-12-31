@@ -38,9 +38,9 @@ namespace sw
     template <typename TInput>
     struct MatchReceivedInput
     {
-        TInput _input{};
-        int32  _connection{ 0 };
-        uint8  _bLeft{ SW_FALSE }; ///< 떠났다 — `_input` 은 비어 있다
+        SW_NO_UNIQUE_ADDRESS TInput _input{};
+        int32                       _connection{ 0 };
+        uint8                       _bLeft{ SW_FALSE }; ///< 떠났다 — `_input` 은 비어 있다
     };
 
     /**

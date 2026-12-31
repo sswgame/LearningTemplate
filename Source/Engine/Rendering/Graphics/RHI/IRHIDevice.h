@@ -1668,6 +1668,8 @@ namespace sw
         _renderThread;
         /// @brief SDR 이던 마지막 백버퍼 포맷입니다 — HDR 인 동안의 `getUITargetFormat` 이다(`initialize` 와 `setBackBufferColorSpace` 가 SDR 을 떠나기 전에 적는다).
         RHIFormat _sdrBackBufferFormat{ constant::render::kBackBufferFormat };
+        /// @brief 지금 기록하는 렌더러의 셰이더 메시지 링입니다(getGPUMessageUAV 참고).
+        RHIUnorderedAccessIndex _gpuMessageUAV{};
         /// @brief 기동 끝(`initialize`)에 채운 능력입니다 — PSO 앞단이 읽는다(`bindResourceFront`). 화면 출력 칸처럼 실행 중 바뀌는 값은 `getCapabilities` 로 묻는다.
         RHICapabilities  _startupCapabilities{};
         RenderThreadLink _renderThreadLink;
@@ -1697,6 +1699,11 @@ namespace sw
         atomic<bool> _bParallelRecording;
         /// @brief 마지막 `initialize` 의 결과입니다(getInitResult 참고).
         RHIInitResult _initResult;
+        /// @brief `beginFrame` 과 `endFrame` 사이인가. `waitIdle` 이 재사용 키를 풀지 정한다(열린 프레임의 기록은 아직 내지 않았다). 렌더 스레드를 세운 다른 스레드도 읽는다.
+        atomic<bool> _bFrameOpen{ false };
+        /// @brief 엔진이 켜기 전에는 쿼리 자원을 만들지 않는다. `setTimestampEnabled` 는 어느 스레드에서나 부르고 기록 워커가 읽어서 atomic 이다.
+        PROPERTY( NoSave )
+        atomic<uint8> _bTimestampEnabled{ SW_FALSE };
         /// @brief GPU 자원 추적기입니다(getMemoryTracker 참고). 해제 큐가 놓으며 줄이므로 큐보다 먼저 선언한다.
         unique_ptr<RHIMemoryTracker> _memoryTracker;
         /// @brief 지연 해제와 프레임 완료 통지입니다. 키 = 프레임 시리얼(`_frameFenceRing`).
@@ -1707,8 +1714,6 @@ namespace sw
         RHIReleaseQueue _transferReleaseQueue;
         /// @brief 작은 상수 버퍼 페이지 풀입니다(getConstantBufferPagePool 참고).
         unique_ptr<ConstantBufferPagePool> _pConstantBufferPagePool;
-        /// @brief 지금 기록하는 렌더러의 셰이더 메시지 링입니다(getGPUMessageUAV 참고).
-        RHIUnorderedAccessIndex _gpuMessageUAV{};
         /// @brief 공통 입구의 계약 검사입니다(`getContractValidator`).
         unique_ptr<RHIContractValidator> _pContractValidator;
         /// @brief 마지막 `initialize` 의 단계별 시간입니다(`markInitPhase`).
@@ -1720,11 +1725,6 @@ namespace sw
         RHITimestampRing _timestampRing;
         /// @brief 백엔드가 마지막으로 모은 프레임입니다(`readTimestamps` 가 준다).
         RHITimestampFrame _timestampFrame;
-        /// @brief `beginFrame` 과 `endFrame` 사이인가. `waitIdle` 이 재사용 키를 풀지 정한다(열린 프레임의 기록은 아직 내지 않았다). 렌더 스레드를 세운 다른 스레드도 읽는다.
-        atomic<bool> _bFrameOpen{ false };
-        /// @brief 엔진이 켜기 전에는 쿼리 자원을 만들지 않는다. `setTimestampEnabled` 는 어느 스레드에서나 부르고 기록 워커가 읽어서 atomic 이다.
-        PROPERTY( NoSave )
-        atomic<uint8> _bTimestampEnabled{ SW_FALSE };
 
     private:
         /**

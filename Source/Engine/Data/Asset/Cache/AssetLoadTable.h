@@ -71,13 +71,13 @@ namespace sw
         explicit AssetLoadTable( MemoryTag memoryTag )
             : _table{ memoryTag }
             , _loadingMutex{}
+            , _memoryTag{ memoryTag }
             , _mapKeyToLoading{}
             , _mapKeyToLoadedBytes{}
             , _mapKeyToHeld{}
             , _uniqueKeyNotToHold{}
             , _generation{ 0 }
             , _reloadCount{ 0 }
-            , _memoryTag{ memoryTag }
         {
         }
 
@@ -476,12 +476,12 @@ namespace sw
     private:
         WeakInternTable<string, ValueType>                              _table;
         mutable mutex                                                   _loadingMutex;
+        MemoryTag                                                       _memoryTag;                     ///< 표를 고치는 함수가 여는 용도(생성자 인자)
         unordered_map<string, weak_ptr<LoadOperation>> _mapKeyToLoading SW_GUARDED_BY( _loadingMutex ); ///< 읽는 중인 로드(같은 경로의 동시 요청은 같은 로드 작업, 이중 읽기 없음)
         mutable unordered_map<string, uint64> _mapKeyToLoadedBytes      SW_GUARDED_BY( _loadingMutex ); ///< 키마다 마지막으로 읽으며 남긴 바이트(`findLoadedBytes` — 배포본은 비어 있다)
         unordered_map<string, HeldValue> _mapKeyToHeld                  SW_GUARDED_BY( _loadingMutex ); ///< 표가 쥔 값(약한 표는 `hold` 로 받은 것만)
         unordered_set<string> _uniqueKeyNotToHold                       SW_GUARDED_BY( _loadingMutex ); ///< 읽는 중에 `dropRetention` 을 받은 키(`Lingering` 만)
         atomic<uint32>                                                  _generation;                    ///< `clear` · `erase` 가 올린다. 읽는 사이 바뀌면 결과를 넣지 않는다(`finishLoad`)
         atomic<uint32>                                                  _reloadCount;
-        MemoryTag                                                       _memoryTag; ///< 표를 고치는 함수가 여는 용도(생성자 인자)
     };
 } // namespace sw

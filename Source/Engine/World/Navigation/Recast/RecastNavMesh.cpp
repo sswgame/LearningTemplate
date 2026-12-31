@@ -603,8 +603,8 @@ namespace sw
         , _uniqueDisabledLinkID{}
         , _arrQuery{}
         , _querySlotCount{ 0 }
-        , _pSharedQuery{ nullptr }
         , _sharedQueryMutex{}
+        , _pSharedQuery{ nullptr }
         , _pNavMesh{ nullptr }
         , _pTileCache{}
         , _minY{ 0.0f }

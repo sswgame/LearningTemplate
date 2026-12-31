@@ -102,6 +102,15 @@ namespace sw
 
     SkeletalMeshComponent::SkeletalMeshComponent( GameObject& owner )
         : MeshComponent{ owner }
+        , _crowdMode{ AnimationCrowdMode::Own }
+        , _bFollowParentPose{ SW_FALSE }
+        , _bVisibleHint{ SW_TRUE }
+        , _bPoseDirty{ SW_TRUE }
+        , _bInterpolateFrame{ SW_FALSE }
+        , _bShareCrowdPose{ SW_FALSE }
+        , _bHasDependents{ SW_FALSE }
+        , _bRuntimeSkeleton{ SW_FALSE }
+        , _bModelSpaceStale{ SW_FALSE }
         , _skeleton{ SkeletalMeshComponentInternal::getImplicitSkeleton() }
         , _skinSourceMesh{}
         , _skinSourceContentID{}
@@ -126,19 +135,10 @@ namespace sw
         , _updatePhase{ 0 }
         , _effectiveDivisor{ 1 }
         , _modelSpaceRevision{ 0 }
+        , _drawnSkinSlot{ AnimationSkinAllocation::kNone }
         , _listMorphWeight{}
         , _pCrowdBucket{ nullptr }
         , _pVertexAnimationClip{ nullptr }
-        , _drawnSkinSlot{ AnimationSkinAllocation::kNone }
-        , _crowdMode{ AnimationCrowdMode::Own }
-        , _bFollowParentPose{ SW_FALSE }
-        , _bVisibleHint{ SW_TRUE }
-        , _bPoseDirty{ SW_TRUE }
-        , _bInterpolateFrame{ SW_FALSE }
-        , _bShareCrowdPose{ SW_FALSE }
-        , _bHasDependents{ SW_FALSE }
-        , _bRuntimeSkeleton{ SW_FALSE }
-        , _bModelSpaceStale{ SW_FALSE }
     {
         resetPoseBuffers();
     }

@@ -61,14 +61,14 @@ namespace sw
         , _arrListWave{}
         , _typeDispatchCache{}
         , _bBatchPathEnabled{ SW_TRUE }
+        , _bAllDirty{ SW_TRUE }
+        , _bBatchListDirty{ SW_FALSE }
+        , _bMainEntryDirty{ SW_FALSE }
         , _batchGeneration{ 0 } // 처음에는 어차피 모두 다시 훑는다(`_bAllDirty`)
         , _listDirtyObjectID{}
         , _listProcessingObjectID{}
         , _dirtyLock{}
         , _prerequisiteCount{ 0 }
-        , _bAllDirty{ SW_TRUE }
-        , _bBatchListDirty{ SW_FALSE }
-        , _bMainEntryDirty{ SW_FALSE }
         , _pStageGraph{ make_unique<TickStageGraph>() }
     {
     }

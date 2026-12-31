@@ -204,9 +204,9 @@ namespace sw
         MoveTimeline _timeline{};
         PROPERTY()
         InputCommandBuffer _inputBuffer{};
-        const FighterDef*  _pDef{ nullptr };
         PROPERTY()
-        uint32 _fighterIDHash{ 0 }; ///< 정의 id(`FighterDef::_id`)의 해시. 읽은 상태가 같은 캐릭터의 것인지 대조한다
+        uint32            _fighterIDHash{ 0 }; ///< 정의 id(`FighterDef::_id`)의 해시. 읽은 상태가 같은 캐릭터의 것인지 대조한다
+        const FighterDef* _pDef{ nullptr };
         PROPERTY()
         float32 _x{ 0.0f };
         PROPERTY()

@@ -347,8 +347,8 @@ namespace sw
         atomic<uint8> _bAnyDirty{ 0 };
         /// @brief add 와 remove(구조 변경)만 보호합니다. 더티 표시는 이 잠금을 쓰지 않습니다.
         mutable mutex         _mutex;
+        uint32 _liveSlotCount SW_GUARDED_BY( _mutex ){ 0 }; ///< 살아 있는 칸 수(`getLiveSlotCount`)
         atomic<uint64>        _setGeneration{ issueGenerationBase() };
         atomic<uint64>        _layoutGeneration{ issueGenerationBase() }; ///< 칸 번호가 밀릴 때 오른다(`getLayoutGeneration`)
-        uint32 _liveSlotCount SW_GUARDED_BY( _mutex ){ 0 };               ///< 살아 있는 칸 수(`getLiveSlotCount`)
     };
 } // namespace sw

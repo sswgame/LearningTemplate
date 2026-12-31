@@ -90,10 +90,10 @@ namespace sw
 
     PackReader::PackReader()
         : _fileMutex{}
+        , _compression{ CompressionCodecType::None }
         , _file{}
         , _packFilePath{}
         , _header{}
-        , _compression{ CompressionCodecType::None }
         , _listEntry{}
         , _listBlock{}
         , _listFolderEntry{}
@@ -111,10 +111,10 @@ namespace sw
 
     PackReader::PackReader( PackReader&& other ) noexcept
         : _fileMutex{}
+        , _compression{ CompressionCodecType::None }
         , _file{}
         , _packFilePath{}
         , _header{}
-        , _compression{ CompressionCodecType::None }
         , _listEntry{}
         , _listBlock{}
         , _listFolderEntry{}

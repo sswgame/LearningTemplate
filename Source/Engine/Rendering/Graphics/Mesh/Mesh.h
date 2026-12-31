@@ -762,9 +762,9 @@ namespace sw
         uint8 _bGPUNormalRebuild{ SW_FALSE };
         /// @brief setVertexFormat 을 참고하세요.
         MeshVertexFormat _vertexFormat{ MeshVertexFormat::Packed };
+        mutable mutex    _deformProgramMutex;
         /// @brief setGPUDeformProgram 을 참고하세요. 잠금(`_deformProgramMutex`) 안에서만 읽고 씁니다.
         shared_ptr<const vector<float4>> _deformProgram SW_GUARDED_BY( _deformProgramMutex );
-        mutable mutex                                   _deformProgramMutex;
         atomic<uint64>                                  _deformProgramGeneration{ 0 };
         /// @brief getRenderData 를 참고하세요. 생성자가 만들고 소멸까지 바뀌지 않는다(널 아님).
         unique_ptr<MeshRenderData> _renderData;

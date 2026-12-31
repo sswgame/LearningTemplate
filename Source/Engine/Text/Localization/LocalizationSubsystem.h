@@ -271,6 +271,11 @@ namespace sw
     private:
         PROPERTY( NoSave ) ///< 테스트가 잠금을 쥐고 올린 프로젝트를 읽는다(개발 구성 칸)
         mutable spin_lock _mutex;
+        /// @brief 엔진 서비스로 선 관리자입니다. 따로 지은 관리자(에디터 UI 미리보기 · 도구 · 테스트)가 언어를 바꿔도 엔진 전체의 에셋 조건은 바뀌지 않는다.
+        uint8                  _bEngineInstance         : 1;
+        uint8                  _bModuleProjectsSynced   : 1; ///< `syncModuleProjects` 가 한 번이라도 맞췄다
+        uint8                  _bModuleProjectsComplete : 1; ///< 그 맞추기에서 올리지 못한 등록이 없었다(같은 번호로 다시 부르면 이 결과를 돌려준다 — 오류 로그가 프레임마다 나지 않게)
+        [[maybe_unused]] uint8 _reserved                : 5;
         PROPERTY( NoSave )
         LocalizationProjectSet _projects SW_GUARDED_BY( _mutex );
         PROPERTY( NoSave )
@@ -282,11 +287,6 @@ namespace sw
 
         atomic<uint32> _textRevision;
         uint32         _syncedModuleProjectGeneration; ///< 마지막 `syncModuleProjects` 가 본 등록 목록의 번호입니다(맞추는 스레드 하나만 읽고 쓴다)
-        /// @brief 엔진 서비스로 선 관리자입니다. 따로 지은 관리자(에디터 UI 미리보기 · 도구 · 테스트)가 언어를 바꿔도 엔진 전체의 에셋 조건은 바뀌지 않는다.
-        uint8                  _bEngineInstance         : 1;
-        uint8                  _bModuleProjectsSynced   : 1; ///< `syncModuleProjects` 가 한 번이라도 맞췄다
-        uint8                  _bModuleProjectsComplete : 1; ///< 그 맞추기에서 올리지 못한 등록이 없었다(같은 번호로 다시 부르면 이 결과를 돌려준다 — 오류 로그가 프레임마다 나지 않게)
-        [[maybe_unused]] uint8 _reserved                : 5;
         /** @brief 텍스트 바뀜 콜백입니다(`registerLanguageChangedCallback`). 자기 잠금을 가진 스레드 안전 멀티캐스트라 `_mutex` 밖에서 부른다. */
         MulticastDelegate<void( string_view, string_view ), mutex> _onLanguageChanged;
 

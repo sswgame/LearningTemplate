@@ -102,6 +102,8 @@ namespace sw
         KillcamSettings _settings{};
         PROPERTY( Category = "Killcam", DisplayName = "Shot Capacity", Min = 1, Max = 64, Tooltip = "Recent shots kept; older shots are overwritten" )
         uint32 _shotCapacity{ 8 };
+        PROPERTY( NoSave )
+        int32 _brokenCount; ///< 그 가운데 부서진 색인 뼈 수
         PROPERTY( Category = "X-Ray", DisplayName = "Organs", Tooltip = "Organ drawn at a hit in a zone (zones without one show bones only)" )
         vector<KillcamOrgan> _listOrgan{};
         PROPERTY( Category = "X-Ray", DisplayName = "Bone Colour", Tooltip = "Linear HDR colour of the bones" )
@@ -134,8 +136,6 @@ namespace sw
         int32 _wantedHit; ///< X선으로 보여야 하는 명중 번호
         PROPERTY( NoSave )
         int32 _boneCount; ///< 지금 보이는 뼈 수
-        PROPERTY( NoSave )
-        int32 _brokenCount; ///< 그 가운데 부서진 색인 뼈 수
         PROPERTY( NoSave )
         GameObjectHandle _hiddenBody; ///< X선 동안 메시를 숨긴 몸
         Subscription     _cameraCut;  ///< 재생 동안 쥔 컷 자리(`CameraRegistry::setCutCamera`)

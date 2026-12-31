@@ -141,8 +141,8 @@ namespace sw
 
         private:
             mutex                                      _mutex; ///< 장치 목록을 보호한다
-            vector<unique_ptr<ILogOutput>> _listOutput SW_GUARDED_BY( _mutex );
             atomic<bool>                               _bNeedsStructured;
+            vector<unique_ptr<ILogOutput>> _listOutput SW_GUARDED_BY( _mutex );
         };
 
         /**

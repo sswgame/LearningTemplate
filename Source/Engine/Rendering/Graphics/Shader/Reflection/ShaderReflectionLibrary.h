@@ -116,9 +116,9 @@ namespace sw
 
     private:
         mutex _mutex;
-        /// @brief 매니페스트 경로 → 항목입니다. 없는 파일도 빈 채로 캐시해 매번 다시 열지 않습니다.
-        unordered_map<string, ShaderReflectionLibrary::EntryMap> _mapManifest SW_GUARDED_BY( _mutex );
         /// @brief clear 횟수입니다 — 머티리얼이 맞춘 레이아웃이 낡았는지 본다.
         atomic<uint32> _generation{ 0 };
+        /// @brief 매니페스트 경로 → 항목입니다. 없는 파일도 빈 채로 캐시해 매번 다시 열지 않습니다.
+        unordered_map<string, ShaderReflectionLibrary::EntryMap> _mapManifest SW_GUARDED_BY( _mutex );
     };
 } // namespace sw

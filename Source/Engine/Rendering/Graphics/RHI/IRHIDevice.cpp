@@ -828,6 +828,7 @@ namespace sw
         : _frameFenceRing{}
         , _transferSerials{ deviceGeneration }
         , _pSurface{ nullptr }
+        , _gpuMessageUAV{}
         , _renderThreadLink{}
         , _backBufferExtent{}
         , _bVSync{ SW_FALSE }
@@ -843,7 +844,6 @@ namespace sw
         , _releaseQueue{ *_memoryTracker }
         , _transferReleaseQueue{}
         , _pConstantBufferPagePool{ make_unique<ConstantBufferPagePool>( _frameFenceRing ) }
-        , _gpuMessageUAV{}
         , _pContractValidator{ make_unique<RHIContractValidator>() }
         , _initPhaseTimings{}
         , _drawDiagnostics{ *this }
