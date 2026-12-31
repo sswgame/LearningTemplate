@@ -6,7 +6,6 @@
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
-#include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
@@ -143,7 +142,7 @@ namespace sw::editor
         float3 eye{};
         if ( tryGetEye( eye ) == false )
             return false;
-        outValue = MathUtil::sqrt( eye._x * eye._x + eye._z * eye._z ); // 미리보기 대상은 원점 위에 선다
+        outValue = eye.getHorizontal().getLength(); // 미리보기 대상은 원점 위에 선다
         return true;
     }
 

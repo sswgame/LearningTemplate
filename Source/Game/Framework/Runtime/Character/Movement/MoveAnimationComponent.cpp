@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Runtime/Character/Movement/MoveAnimationComponent.h"
 
-#include "Core/Math/MathUtil.h"
 #include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
@@ -10,6 +9,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 #include "Game/Framework/Runtime/Character/Movement/IBodyScaleSource.h"
 
 namespace sw
@@ -52,9 +52,7 @@ namespace sw
         if ( pAnimator != nullptr )
         {
             // 큰 몸은 같은 걸음으로 더 멀리 간다 — 클립이 아는 속도는 배율 1 의 것이라 나눠 준다(발 미끄러짐). 배율이 0 보다 큼은 카탈로그가 검사했다.
-            const IBodyScaleSource* const pBodyScale = owner.findInterface<IBodyScaleSource>();
-            const float32                 bodyScale  = pBodyScale != nullptr ? pBodyScale->getBodyScale() : 1.0f;
-            (void)pAnimator->getParameters().setNumberByName( _speedParameter, _speed / bodyScale ); // 선언에 없는 이름은 오류를 남긴다
+            (void)pAnimator->getParameters().setNumberByName( _speedParameter, _speed / IBodyScaleSource::read( owner ) ); // 선언에 없는 이름은 오류를 남긴다
         }
         if ( context.getDeltaTime().count() > 0.0f && stepDistance / context.getDeltaTime().count() > _faceMinSpeed )
         {
@@ -75,9 +73,6 @@ namespace sw
         if ( deltaTime <= 0.0f )
             return previousSpeed;
         const float32 stepSpeed = stepDistance / deltaTime;
-        if ( smoothingSeconds <= Duration::zero() )
-            return stepSpeed;
-        const float32 blend = 1.0f - MathUtil::exp( -deltaTime / smoothingSeconds.toSecondsFloat32() );
-        return previousSpeed + ( stepSpeed - previousSpeed ) * blend;
+        return previousSpeed + ( stepSpeed - previousSpeed ) * CameraPresetCatalog::computeDampingAlpha( smoothingSeconds, deltaTime );
     }
 } // namespace sw

@@ -996,9 +996,7 @@ namespace sw
         const CharacterControllerComponent* const pController = pTarget->getComponent<CharacterControllerComponent>();
         if ( pController != nullptr )
             target._height = pController->getScaledStandingHeight();
-        const IBodyScaleSource* const pBodyScale = pTarget->findInterface<IBodyScaleSource>();
-        if ( pBodyScale != nullptr )
-            target._scale = pBodyScale->getBodyScale();
+        target._scale = IBodyScaleSource::read( *pTarget );
         return target;
     }
 

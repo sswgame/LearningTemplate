@@ -55,8 +55,6 @@ namespace sw
             static quaternion composeFraming( const CameraFramingDef& framing, const CameraTarget& target, const CameraPose& pose, const float3& aimPoint, float32 elapsed,
                                               CameraModeState& inoutState );
 
-            static float3 rotateByYaw( const float3& value, float32 yaw ) { return float3::transform( value, quaternion::makeFromYawPitchRoll( yaw, 0.0f, 0.0f ) ); }
-
             static bool isOrthographic( const CameraPresetDef& def ) { return def._view._mode == CameraPresetMode::OrthoTopDown || def._lens._bOrthographic; }
 
             static float32 computeAtan( float32 value ) { return MathUtil::atan2( value, 1.0f ); }
@@ -132,11 +130,10 @@ namespace sw
 
     float2 CameraModeState::computeLookAngles( const float3& from, const float3& to )
     {
-        float3 direction = to - from;
+        const float3 direction = to - from;
         if ( direction.getLengthSquared() <= MathUtil::kEpsilon )
             return float2{ 0.0f, 0.0f };
-        direction = direction.normalized();
-        return float2{ OrientationUtil::computeYaw( direction ), -MathUtil::asin( MathUtil::clamp( direction._y, -1.0f, 1.0f ) ) };
+        return float2{ OrientationUtil::computeYaw( direction ), -OrientationUtil::computePitch( direction ) }; // 카메라 피치는 + 가 아래다
     }
 
     void CameraModeState::restartDamping( const CameraPose& pose )
@@ -175,8 +172,8 @@ namespace sw
             // XY 평면(2D)은 화면 위가 +Y, 오른쪽이 +X 다.
             const float32 yaw     = def._view._yaw.radians() + inoutState._yawOffset + inoutState._rotateYawShown;
             const bool    bPlanar = def._view._mode == CameraPresetMode::FollowXY;
-            const float3  forward = bPlanar ? float3::Up : CameraModeStateInternal::rotateByYaw( float3::Forward, yaw );
-            const float3  right   = bPlanar ? float3::Right : CameraModeStateInternal::rotateByYaw( float3::Right, yaw );
+            const float3  forward = bPlanar ? float3::Up : OrientationUtil::computeForward( yaw );
+            const float3  right   = bPlanar ? float3::Right : OrientationUtil::computeRight( yaw );
             const float32 zoom    = inoutState._zoom > 0.0f ? inoutState._zoom : def._lens._orthoHeight;
             const float32 scale   = ( bOrtho && def._lens._orthoHeight > 0.0f ) ? zoom / def._lens._orthoHeight : 1.0f;
             inoutState._panOffset = inoutState._panOffset + ( forward * input._pan._x + right * input._pan._y ) * ( inputDef._panSpeed * scale * MathUtil::max( 0.0f, deltaTime ) );
@@ -258,7 +255,7 @@ namespace sw
                 inoutRig._yaw       = target._yaw + inoutRig._yaw;
                 inoutRig._pitch     = clampPitch( confiner, target._pitch + inoutRig._pitch );
                 inoutPose._rotation = quaternion::makeFromYawPitchRoll( inoutRig._yaw, inoutRig._pitch, 0.0f );
-                inoutPose._position = target._focus + rotateByYaw( inoutRig._offset, target._yaw );
+                inoutPose._position = target._focus + OrientationUtil::rotateByYaw( inoutRig._offset, target._yaw );
                 return true;
             }
             case CameraPresetMode::ThirdPerson:
@@ -266,14 +263,14 @@ namespace sw
                 // 어깨 너머 시점이다. 대상의 시점을 따르고, 피벗(어깨)은 대상 요로 돌린 오프셋이다.
                 inoutRig._yaw   = target._yaw + inoutRig._yaw;
                 inoutRig._pitch = target._pitch + inoutRig._pitch;
-                inoutRig._pivot = target._focus + rotateByYaw( inoutRig._offset, target._yaw ) + inoutState._lookAhead;
+                inoutRig._pivot = target._focus + OrientationUtil::rotateByYaw( inoutRig._offset, target._yaw ) + inoutState._lookAhead;
                 inoutRig._bArm  = true;
                 return false;
             }
             case CameraPresetMode::Follow:
             {
                 inoutRig._yaw        = target._yaw + inoutRig._yaw;
-                inoutRig._pivot      = inoutRig._focus + rotateByYaw( inoutRig._offset, target._yaw );
+                inoutRig._pivot      = inoutRig._focus + OrientationUtil::rotateByYaw( inoutRig._offset, target._yaw );
                 inoutRig._hoverPoint = inoutRig._pivot;
                 inoutRig._bArm       = true;
                 inoutRig._bCompose   = true;
@@ -450,8 +447,7 @@ namespace sw
             return offset;
         if ( inoutState._bHasBobFocus == SW_TRUE )
         {
-            const float3  moved    = focus - inoutState._bobPreviousFocus;
-            const float32 distance = float2{ moved._x, moved._z }.getLength();
+            const float32 distance = float3::getHorizontalDistance( inoutState._bobPreviousFocus, focus );
             // 한 평가에 한 주기보다 멀리 갔으면 순간 이동이다 — 위상 · 빠르기에 넣지 않는다.
             if ( distance < headBob._strideLength )
             {
