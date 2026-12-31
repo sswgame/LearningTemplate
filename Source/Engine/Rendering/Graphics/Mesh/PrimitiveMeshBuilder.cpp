@@ -13,6 +13,7 @@
 #include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshTangentBuilder.h"
 
 namespace sw
@@ -664,7 +665,12 @@ namespace sw
         // 엔진 서비스가 없으면(캐시를 쓸 엔진이 없다) 멈춘다.
         AssetCache<PrimitiveMeshCachePolicy>& cache = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<AssetCache<PrimitiveMeshCachePolicy>>();
         return cache.getOrCreate( hashed_string( pShape->_name ), []( const hashed_string& canonicalID )
-        { return PrimitiveMeshBuilder::createPrimitive( canonicalID.c_str() ); } );
+        {
+            shared_ptr<Mesh> mesh = PrimitiveMeshBuilder::createPrimitive( canonicalID.c_str() );
+            if ( mesh != nullptr )
+                MeshCache::initRHIOnWorker( *mesh ); // 아직 표에 넣기 전이다
+            return mesh;
+        } );
     }
 
     SW_BUILT_IN_ASSET_CACHE( PrimitiveMeshCache, AssetCache<PrimitiveMeshCachePolicy> );

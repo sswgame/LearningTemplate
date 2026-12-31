@@ -597,7 +597,7 @@ namespace sw
         array<SceneReadiness, SceneReadinessTable::kCapacity> arrReadiness{};
         uint32                                                sceneCount = 0;
         if ( bMainDrew )
-            arrReadiness[sceneCount++] = SceneReadiness{ SceneKey::makeActive(), _bindings._pFrameRenderer->getLastPendingPSOBatchCount(), _bindings._pFrameRenderer->getLastBuildingPSOBatchCount(), _bindings._pFrameRenderer->getLastFailedBatchCount() };
+            arrReadiness[sceneCount++] = SceneReadiness{ SceneKey::makeActive(), _bindings._pFrameRenderer->getLastPendingPSOBatchCount() + packet._pendingAssetCount, _bindings._pFrameRenderer->getLastBuildingPSOBatchCount(), _bindings._pFrameRenderer->getLastFailedBatchCount() };
         // 볼륨 안개의 상태는 주 화면의 것만 올린다(미리보기 렌더러는 쓰지 않는다 — 에디터 창이 보이는 이유가 주 화면의 이유다).
         if ( bMainDrew )
         {
@@ -615,7 +615,7 @@ namespace sw
                 RenderFramePacket&   preview   = *packet._listScenePreview[previewIndex];
                 FrameRenderer* const pRenderer = _bindings._pOffscreenRenderers->execute( *_bindings._pFrameRenderer, _bindings._pDevice, preview, preview._clearColor );
                 // 실패는 렌더러가 로그로 남기고 타깃은 클리어 색으로 남는다 — 기다려도 나아지지 않으니 남은 일이 아니라 실패로 센다
-                arrReadiness[sceneCount++] = pRenderer != nullptr ? SceneReadiness{ preview._sceneKey, pRenderer->getLastPendingPSOBatchCount(), pRenderer->getLastBuildingPSOBatchCount(), pRenderer->getLastFailedBatchCount() }
+                arrReadiness[sceneCount++] = pRenderer != nullptr ? SceneReadiness{ preview._sceneKey, pRenderer->getLastPendingPSOBatchCount() + preview._pendingAssetCount, pRenderer->getLastBuildingPSOBatchCount(), pRenderer->getLastFailedBatchCount() }
                                                                   : SceneReadiness{ preview._sceneKey, 0u, 0u, 1u };
             }
             for ( const SceneKey sceneKey : _pendingDeltas._listRetiredSceneKey )

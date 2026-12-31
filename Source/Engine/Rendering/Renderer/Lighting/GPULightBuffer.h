@@ -24,13 +24,13 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h"
 #include "Engine/Rendering/Graphics/Lighting/IESProfile.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIStructuredBuffer.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Lighting/FrameShadowData.h"
+#include "Engine/Rendering/Renderer/Lighting/LightAssetTable.h"
 #include "Engine/Rendering/Renderer/Lighting/LightGrid.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -127,10 +127,12 @@ namespace sw
         [[nodiscard]] uint32 appendLTCTable();
         /**
          * @brief IES 프로필 @p path 의 구운 표(`IESProfile::_listBakedValue`, float4 `IESProfile::kBakedFloat4Count` 개)의 자리를 잡고 첫 원소 번호를 돌려줍니다.
-         *        못 읽은 프로필이면 `shaderslot::kLightNoProfile` 입니다. 한 수집에서 같은 판은 같은 번호다.
-         * @details 경로마다 공유 캐시 참조를 수집을 넘어 쥔다(처음 보는 경로만 이 자리에서 읽는다). 다시 읽힌 판은 열쇠가 바뀌어 묶음을 다시 만든다.
+         *        아직 읽는 중이거나 못 읽은 프로필이면 `shaderslot::kLightNoProfile` 입니다. 한 수집에서 같은 판은 같은 번호다.
+         * @details 처음 보는 경로는 워커가 읽는다(`LightAssetTable`). 도착한 판과 다시 읽힌 판은 열쇠가 바뀌어 묶음을 다시 만든다.
          */
         [[nodiscard]] int32 appendLightProfile( const hashed_string& path );
+        /** @brief 이번 수집에서 아직 읽는 중이라 빠진 IES 프로필 수입니다. */
+        [[nodiscard]] uint32 countLoadingProfiles() const { return _profileTable.countLoading(); }
         /** @brief 이번 수집을 끝냅니다. 열쇠가 지난번과 다를 때만 원소를 펼쳐 새 묶음을 만든다. 잡은 자리가 없으면 묶음은 nullptr 입니다. */
         void finish();
         /** @brief 마지막 `finish` 의 원소 묶음입니다(자리가 없었으면 nullptr). 같은 내용이면 같은 포인터다. */
@@ -154,13 +156,6 @@ namespace sw
             uint32                      _realtimeProbeCount{ 0 };
             uint8                       _bLTCTable{ 0 };      ///< 면광원 LTC 표(`appendLTCTable`)
             const IESProfile*           _pProfile{ nullptr }; ///< IES 표(`appendLightProfile` — 판은 `_listProfileSlotScratch` 가 쥔다)
-        };
-        /** @brief 경로 하나의 IES 프로필 참조입니다. */
-        struct LightProfileEntry
-        {
-            hashed_string              _path; ///< 빛의 경로 열쇠(`LightComponent::getIESProfilePath`) — 빛마다 프레임마다 견주므로 글이 아니라 열쇠다
-            SharedAssetRef<IESProfile> _ref;
-            uint8                      _bUsed{ SW_FALSE }; ///< 이번 수집에서 쓴 경로 — 안 쓴 칸은 `finish` 가 지운다
         };
         /** @brief 수집이 붙인 IES 판 하나와 그 첫 원소입니다. */
         struct LightProfileSlot
@@ -190,7 +185,7 @@ namespace sw
         uint32                           _ltcTableBaseScratch{ constant::InvalidIndex::kUint32 }; ///< 이번 수집의 LTC 표 첫 원소(잡지 않았으면 무효)
         SkyLightConstants                _skyLight{};                                             ///< 이번 수집의 스카이 라이트 상수(`getSkyLight`)
         shared_ptr<const vector<float4>> _pListElement;                                           ///< 마지막으로 만든 묶음
-        vector<LightProfileEntry>        _listProfileEntry;                                       ///< 경로마다 읽은 IES 프로필(수집을 넘어 쥔다. 못 읽은 경로도 남아 다시 읽지 않는다)
+        LightAssetTable<IESProfile>      _profileTable;                                           ///< 경로마다 요청한 IES 프로필(수집을 넘어 쥔다)
         vector<LightProfileSlot>         _listProfileSlotScratch;                                 ///< 이번 수집이 붙인 IES 판
         vector<LightProfileSlot>         _listProfileSlotBuilt;                                   ///< `_pListElement` 를 만든 판 — 열쇠가 가리키는 주소가 다른 객체에 다시 쓰이지 않게 쥔다
     };

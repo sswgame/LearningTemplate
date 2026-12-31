@@ -5,6 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/Frame/FrameTimeBudget.h"
@@ -192,7 +193,10 @@ namespace sw
         // RHI 에 (간접으로라도) 의존하는 단계(씬의 디바이스 · 라이브 셰이더 · 렌더 스레드 · 렌더러)를 기동 표의 역순으로, 기동과 같은
         // 본문으로 내린다. 씬 스냅샷 빌더가 든 머티리얼 · 인스턴스도 FrameRenderer 단계의 종료가 옛 디바이스가 살아 있을 때 놓는다.
         _startupScope.shutdownDependents( _rhiSubsystem );
-        // 장치 통보(해제 · 다시 올리기)는 리소스를 만들고 놓는 로드 워커와 함께 돌 수 없다(`RHIRenderResource` 의 `notifyOne`). 캐시에서 장치를 뗀 지금 남은 로드를 끝낸다 — 새 로드를 내는 게임 스레드는 교체가 끝날 때까지 여기 있다.
+        // 장치 통보(해제 · 다시 올리기)는 리소스를 만들고 놓는 워커와 함께 돌 수 없다(`RHIRenderResource` 의 `notifyOne`). 로드 묶음 밖의 태스크(지형 · 복셀 · 물 · 파괴)도 메시를 짓고
+        // `MeshCache::initRHIOnWorker` 로 올리므로 묶음만 기다리면 새 장치에 다시 올리기와 같은 메시를 겨룬다 — 모든 태스크를 먼저 끝낸다(장치 교체는 드물고 이미 멈춘 프레임이다).
+        // 로드 대기는 그 뒤다: IO 완료가 낳는 로드까지 되풀이해 거둔다. 새 일을 내는 게임 스레드는 교체가 끝날 때까지 여기 있다.
+        engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitAll( "EngineRenderer::releaseDeviceDependents" );
         engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().finishPendingAssetJobs();
 
         // 옛 디바이스의 GPU 자원은 recreateDevice 안의 shutdown 이 레지스트리에 통보하며 거둔다.

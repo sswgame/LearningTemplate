@@ -1,6 +1,7 @@
 // MeshCPUAccessTest — CPU 정점의 수명: 그리기용으로 요청한 파일 메시는 업로드 뒤 CPU 정점을 놓고, 장치가 바뀌거나 쥐도록 요청하면 `.mesh` 를 다시 읽는다. 디바이스 없음(nogpu).
 #include "pch.h"
 
+#include "Core/Base/atomic.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -11,6 +12,7 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/GPUUploadQueue.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
@@ -61,6 +63,31 @@ namespace
         MeshAssetFormatTestAccess::makeBytes( data, bytes );
         SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFileName ), bytes ).has_value() );
         return test::ScopedScratchDomain::makeID( pFileName ).str();
+    }
+
+    /** @brief 메시가 만든 버퍼(정점 · 인덱스)의 바이트를 만든 차례로 적는 장치입니다. 만드는 쪽이 한 번에 하나일 때만 쓴다. */
+    struct MeshBufferRecordingDevice final : public test::FakeRHIDevice
+    {
+        vector<vector<uint8>> _listCreatedByte;
+
+    protected:
+        RHIBufferHandle createBufferNative( const RHIBufferDesc& desc ) override
+        {
+            const uint8* const pBytes = static_cast<const uint8*>( desc._pInitialData );
+            _listCreatedByte.emplace_back( pBytes, pBytes + desc._sizeBytes );
+            return FakeRHIDevice::createBufferNative( desc );
+        }
+    };
+
+    /** @brief `makeData` 의 기하 · LOD 를 든, 실행 중에 지은 메시입니다(파일을 거치지 않는다). */
+    shared_ptr<Mesh> makeRuntimeMesh()
+    {
+        MeshAssetData          data = makeData();
+        const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+        const bool             bSet = mesh->setGeometry( std::move( data._listVertex ), std::move( data._listIndex ) ) && mesh->setLODs( std::move( data._listLOD ) ); // 워커에서도 부른다
+        SW_ASSERT( bSet );
+        (void)bSet;
+        return mesh;
     }
 } // namespace
 
@@ -165,6 +192,51 @@ SW_TEST_CASE( MeshCPUAccessTest, WorkerLoadIsResidentWhenReady )
     }
     engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitAll( "MeshCPUAccessTest" ); // 읽기를 마친 워커 태스크도 제 사본을 놓는다
     cache.linkDevice( nullptr );                                                           // 놓인 메시의 버퍼를 장치가 살아 있을 때 내린다
+}
+
+/**
+ * @brief [MeshCPUAccessTest] 워커가 지은 메시를 `initRHIOnWorker` 로 올린 버퍼는 업로드 큐가 올린 것과 바이트까지 같고, 그 메시는 큐가 다시 받지 않는다. 부른 스레드가 워커가 아니면 아무것도 하지 않는다
+ * @details 변이: 워커 검사를 빼면 부른 스레드 단언이, 버퍼를 만들지 않으면 상주 단언이, LOD 를 넣기 전에 만들면 바이트 단언이 진다.
+ */
+SW_TEST_CASE( MeshCPUAccessTest, WorkerBuiltMeshUploadsTheSameBytesAsTheQueue )
+{
+    TaskSubsystem& taskSubsystem = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
+    SW_REQUIRE_TRUE( taskSubsystem.getWorkerCount() > 0 );
+    MeshBufferRecordingDevice device;
+    device._bThreadSafeBufferCreation = SW_TRUE;
+    MeshCache& cache                  = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<MeshCache>();
+    cache.linkDevice( &device );
+    {
+        GPUUploadQueue queue;
+        queue.linkDevice( &device, &taskSubsystem );
+        const shared_ptr<Mesh> queued = makeRuntimeMesh();
+        MeshCache::initRHIOnWorker( *queued );
+        SW_EXPECT_FALSE( queued->getRenderData().isRHIValid() );
+        queue.requestMesh( queued );
+        SW_EXPECT_EQUAL( 1u, queue.flush() );
+        vector<vector<uint8>> listQueuedByte;
+        listQueuedByte.swap( device._listCreatedByte );
+
+        shared_ptr<Mesh> built;
+        atomic<bool>     bDone{ false };
+        TaskHandle       build = taskSubsystem.emplaceTask( "BuildMesh", SW_DELEGATE_LAMBDA( TaskDelegate, [&built, &bDone]()
+        {
+            built = makeRuntimeMesh();
+            MeshCache::initRHIOnWorker( *built );
+            bDone.store( true, std::memory_order_release );
+        } ) );
+        build.submit();
+        // 태스크를 기다리면 이 스레드가 대신 돌 수 있다 — 워커가 짓게 깃발만 묻는다.
+        SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&bDone]()
+        { return bDone.load( std::memory_order_acquire ); } ) );
+        taskSubsystem.waitAll( "MeshCPUAccessTest" );
+        SW_EXPECT_TRUE( built != nullptr && built->getRenderData().isRHIValid() );
+        SW_EXPECT_EQUAL( size_t{ 2 }, device._listCreatedByte.size() ); // 정점 하나 · 인덱스 하나
+        SW_EXPECT_TRUE( device._listCreatedByte == listQueuedByte );
+        queue.requestMesh( built );
+        SW_EXPECT_EQUAL( 0u, queue.flush() );
+    }
+    cache.linkDevice( nullptr ); // 메시가 먼저 사라져 버퍼는 장치가 살아 있을 때 놓였다
 }
 
 /**

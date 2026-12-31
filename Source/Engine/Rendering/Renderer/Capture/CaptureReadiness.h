@@ -2,7 +2,7 @@
  * @file CaptureReadiness.h
  * @brief 지금 읽으면 다 그려진 그림인지 정하는 한 곳입니다 — 모든 캡처(시나리오 `<Screenshot>` · `-gv_screenshotStableFrames` · 화면 밖 캡처)가 이 판정을 씁니다. 자기 렌더러를 든 캡처는 렌더 쪽 남은 일을 그 렌더러에 바로 묻는다.
  * @details 판정은 두 쪽의 남은 일입니다. 씬 쪽(게임 스레드): 읽거나 애니메이션을 기다리거나 디더로 나타나는 중인 메시, 메시를 기다리는 내비메시, 읽거나 올리는 중인 텍스처.
- *          렌더 쪽: 렌더러가 지난 프레임에 머티리얼 PSO 를 아직 만드는 중이라 빠뜨린 배치(`FrameRenderer::getLastPendingPSOBatchCount`).
+ *          렌더 쪽: 렌더러가 지난 프레임에 머티리얼 PSO 를 아직 만드는 중이라 빠뜨린 배치(`FrameRenderer::getLastPendingPSOBatchCount`)와, 그 프레임의 패킷이 읽는 중이라 싣지 못한 빛 파일(`RenderFramePacket::_pendingAssetCount`).
  *          만들지 못해 버린 배치는 기다려도 그려지지 않으므로 남은 일이 아니라 실패다 — 그림을 남기는 쪽(화면 밖 캡처 · 에디터 썸네일)은 읽기 전에 렌더러가 버린 수(`RenderThread::SceneReadiness::_failedCount`)로 가른다.
  *          예전에는 입구마다 "몇 프레임 뒤면 다 그려졌겠지" 를 따로 어림했다(초상화 · 반사 프로브 3 장, 시작 인자 10 장, 시나리오는 씬 쪽만) — DX11 에서 PSO 를 만드는
  *          동안의 프레임을 초상화가 읽어 배경만 찍혔다. 언리얼 자동화 스크린샷 · 썸네일이 스트리밍과 셰이더 컴파일이 끝나기를 같은 규칙으로 기다리는 것과 같다.
@@ -48,7 +48,7 @@ namespace sw
 
     private:
         /**
-         * @brief (게임 스레드) 씬 키 @p sceneKey(활성 씬 = 주 화면, 미리보기 씬)를 그린 렌더러가 지난 프레임에 빠뜨린 배치 수입니다(`RenderThread::findSceneReadiness`).
+         * @brief (게임 스레드) 씬 키 @p sceneKey(활성 씬 = 주 화면, 미리보기 씬)를 그린 지난 프레임에서 빠진 배치 · 빛 파일 수입니다(`RenderThread::findSceneReadiness`).
          * @details 지난 프레임에 그 씬을 그리지 않았으면 1 이다(아직 그려진 그림이 없다). 렌더 스레드가 없는 호스트(전용 서버)는 0 이다.
          *          주 화면은 그리지 않고 진행한 프레임(`FrameSkipSubsystem`) 뒤 따라잡기가 남았으면 1 을 더한다.
          */

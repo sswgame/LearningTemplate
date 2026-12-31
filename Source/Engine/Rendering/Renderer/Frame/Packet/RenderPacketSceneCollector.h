@@ -12,11 +12,11 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Rendering/Graphics/Lighting/LensFlareAsset.h"
 #include "Engine/Rendering/Graphics/View/LODView.h"
 #include "Engine/Rendering/Graphics/View/RenderViewSettings.h"
 #include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
+#include "Engine/Rendering/Renderer/Lighting/LightAssetTable.h"
 #include "Engine/World/Environment/Sky/SkyLightCache.h"
 #include "Engine/World/Object/GameObject/ComponentHandle.h"
 
@@ -115,8 +115,8 @@ namespace sw
         /** @brief 실시간 프로브의 복셀에 칠할 메시(패킷의 `_listRealtimeProbe`)의 GPU 버퍼 만들기를 요청합니다. 장면이 바뀐 볼륨만 훑는다. */
         void requestVoxelMeshUploads( const RenderFramePacket& packet, GPUUploadQueue& queue );
         /**
-         * @brief 렌즈 플레어를 단 3D 빛(`LightComponent::getLensFlarePath`)마다 요청을 패킷에 싣습니다. 플레어 파일은 경로마다 공유 캐시 참조로 쥔다(`_listLensFlareAsset`).
-         * @details 못 읽은 파일은 로더가 오류를 남기고 그 빛은 플레어가 없다 — 다른 플레어로 대신하지 않는다. 파일을 고치면 캐시가 다시 읽고 참조(`SharedAssetRef`)가
+         * @brief 렌즈 플레어를 단 3D 빛(`LightComponent::getLensFlarePath`)마다 요청을 패킷에 싣습니다. 처음 보는 플레어 파일은 워커가 읽고, 그동안 그 빛은 플레어 없이 그립니다(`_lensFlareTable`).
+         * @details 못 읽은 파일은 로더가 오류를 남기고 그 빛은 플레어가 없다 — 다른 플레어로 대신하지 않는다. 파일을 고치면 캐시가 다시 읽고 표의 참조가
          *          새 판을 보므로 다음 프레임 요청은 새 내용이다(언리얼 · 유니티 에셋 핫 리로드와 같다).
          */
         void collectLensFlares( RenderFramePacket& packet, const Scene& activeScene );
@@ -138,8 +138,8 @@ namespace sw
         vector<shared_ptr<const SceneVoxelizeInput>> _listVoxelUploadScene;
         /** @brief 이 수집기가 보는 씬의 스카이 라이트입니다. 하늘이 바뀔 때만 다시 거르도록 프레임을 넘어 유지합니다(`collectLights`). */
         SkyLightCache _skyLight;
-        /** @brief 읽은 렌즈 플레어 파일(경로 → 공유 캐시 참조, 못 읽은 경로는 빈 참조)입니다. 프레임을 넘어 유지하고, 다시 읽히면 새 판을 본다. */
-        vector<pair<string, SharedAssetRef<LensFlareAsset>>> _listLensFlareAsset;
+        /** @brief 경로마다 요청한 렌즈 플레어 파일입니다. 프레임을 넘어 유지하고, 다시 읽히면 새 판을 본다. */
+        LightAssetTable<LensFlareAsset> _lensFlareTable;
         /** @brief 디바이스가 GPU 컬링 컴퓨트를 돌릴 수 있어 인스턴스 LOD 를 GPU 가 고를 수 있는지입니다(`initialize` 가 정한다). `fillSceneView` 는 쓰지 않는다. */
         uint8 _bGPUInstanceLODCapable : 1;
     };

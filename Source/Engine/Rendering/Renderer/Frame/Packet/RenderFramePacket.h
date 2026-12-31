@@ -125,6 +125,8 @@ namespace sw
         /** @brief 씬의 안개(`FogComponent`, 카메라가 물속이면 물속 안개로 덮은 값)입니다. `_bHasFog` 가 0 이면 값이 없고 안개 패스가 그리지 않는다. */
         FogSettings _fog{};
         uint32      _scenePreviewCount{ 0 };
+        /** @brief 아직 읽는 중이라 이 프레임의 그림에서 빠진 빛 파일(IES · 렌즈 플레어) 수입니다(`RenderPacketSceneCollector::collectLights`). 0 이 아니면 캡처가 기다린다(`CaptureReadiness`). */
+        uint32 _pendingAssetCount{ 0 };
         /** @brief 씬의 지역 안개 볼륨(`LocalFogVolumeComponent`)입니다 — 등록 순서(`RenderPacketSceneCollector::collectLights`). 볼륨 안개가 켜진 프레임만 froxel 주입이 읽는다. */
         vector<LocalFogVolumeDrawData> _listLocalFogVolume{};
         /** @brief 켜진 연막 구름의 구멍(`SmokeCloudComponent::getHoles`)입니다. 지역 안개 볼륨 원소 뒤에 붙여 올린다. */
@@ -248,6 +250,7 @@ namespace sw
             _mainView          = RenderViewSettings{};
             _screenshot        = PacketScreenshotClaim{}; // 지난 프레임에 쓰지 못한 사진이 남았으면 여기서 알린다(장치 없는 제출 · 렌더 스레드 없음)
             _scenePreviewCount = 0;
+            _pendingAssetCount = 0;
             _deltas.clear();
             _sceneKey             = SceneKey::makeActive();
             _outputRenderTarget   = nullptr;

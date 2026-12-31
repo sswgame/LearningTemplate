@@ -280,6 +280,7 @@ namespace sw
             shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
             if ( mesh->setGeometryWithTangents( std::move( data._listVertex ), std::move( data._listIndex ) ) == false )
                 return nullptr; // 까닭은 메시가 남겼다
+            MeshCache::initRHIOnWorker( *mesh );
             return mesh;
         }
         static void runPreview( const PreviewInput& input, shared_ptr<Mesh>& outMesh ) { outMesh = makePreviewMesh( input._water, input._terrain.isValid() ? &input._terrain : nullptr ); }

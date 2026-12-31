@@ -114,7 +114,7 @@ namespace sw
         void writeGPULightExtension( GPULightExtension& outExtension ) const;
         /**
          * @brief IES 광도 파일(`IESProfile`, `*.ies`)의 경로입니다. 비면 프로필이 없습니다. 받는 종류는 처리 표(`LightFeatureFlags::LightProfile` — 점광 · 스폿)가 정한다.
-         * @details 언리얼 `ULightComponent::IESTexture` 자리다. 수집이 경로로 읽어 구운 표를 프로브 버퍼에 붙인다(`LightProbeElementBuilder::appendLightProfile`). 수직각 0° 가 빛의 로컬 +Z, 수평각 0° 가 로컬 +X 다.
+         * @details 언리얼 `ULightComponent::IESTexture` 자리다. 수집이 경로로 요청하고(읽는 동안은 프로필 없이 그린다) 구운 표를 프로브 버퍼에 붙인다(`LightProbeElementBuilder::appendLightProfile`). 수직각 0° 가 빛의 로컬 +Z, 수평각 0° 가 로컬 +X 다.
          *          쿠키(`getCookieTexturePath`)와 같이 넣을 때 만든 열쇠를 돌려준다 — 수집이 빛마다 프레임마다 경로 글을 견주지 않는다.
          */
         const hashed_string& getIESProfilePath() const { return _iesProfile.getKey(); }
@@ -150,9 +150,10 @@ namespace sw
         virtual const LightShadowSettings* findShadowSettings() const { return nullptr; }
         /**
          * @brief 렌즈 플레어 파일(`LensFlareAsset`, `*.lensflare.xml`)의 경로입니다. 비면 플레어가 없습니다. 3D 빛(방향광 · 점광 · 스폿)만 그린다.
-         * @details 렌더 수집기가 빛마다 읽어 패킷에 싣고(`RenderPacketSceneCollector::collectLensFlares`) 렌즈 플레어 패스가 그린다. 못 읽으면 오류를 한 번 남기고 그 빛은 플레어가 없다.
+         * @details 렌더 수집기가 경로로 요청해 패킷에 싣고(`RenderPacketSceneCollector::collectLensFlares`) 렌즈 플레어 패스가 그린다. 읽는 동안은 플레어 없이 그리고, 못 읽으면 오류를 한 번 남기고 그 빛은 플레어가 없다.
+         *          `getIESProfilePath` 처럼 넣을 때 만든 열쇠를 돌려준다.
          */
-        const string& getLensFlarePath() const { return _lensFlarePath.path(); }
+        const hashed_string& getLensFlarePath() const { return _lensFlarePath.getKey(); }
 
     protected:
         /**
