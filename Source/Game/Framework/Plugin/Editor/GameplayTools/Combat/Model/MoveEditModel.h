@@ -20,6 +20,7 @@
 namespace sw
 {
     class FighterCatalog;
+    struct FighterDef;
 } // namespace sw
 
 namespace sw::editor
@@ -38,6 +39,7 @@ namespace sw::editor
      * @class MoveEditModel
      * @brief 파일 머리말 참고. 기술 번호는 문서에 적힌 `<Move>` 의 순서이고, 히트박스 · 캔슬 창 번호는 그 기술의 목록 번호다.
      * @details 격투 카탈로그의 기술은 `<Fighter>` 아래에 있고 다른 캐릭터에게서 물려받는다. 여기 보이는 것은 문서에 `<Move>` 를 적은 기술이고, 안 적은 기술은 정의한 캐릭터의 줄에서 고친다.
+     *          틀(`_abstract`)의 기술은 그것을 고치지 않고 물려받은 캐릭터가 이 문서에 있을 때 보인다.
      */
     class MoveEditModel final : public CatalogDomainEditModel
     {
@@ -107,6 +109,11 @@ namespace sw::editor
         bool isFighterDocument() const;
         void rebuildMoveRows();
         void rebuildFighterRows();
+        /**
+         * @brief 틀(`_abstract`) @p templateID 의 기술 @p moveID 를 고치지 않고 물려받은 캐릭터입니다. 이 문서에 없으면 nullptr 입니다.
+         * @details 틀은 런타임 사본에 없다. 고치지 않고 물려받은 기술의 값이 틀의 값이라 그것을 보인다.
+         */
+        const FighterDef* findFighterWithInheritedMove( const vector<int32>& listFighter, string_view templateID, string_view moveID ) const;
         /** @brief 기술 @p move 의 행입니다. 번호가 틀리면 nullptr 입니다. */
         const MoveRow* findRow( uint32 move ) const;
         /** @brief 프레임 구간을 원소 @p element 의 @p fromName · @p toName 속성에 적습니다(@p toFrame 은 @p fromFrame 이상으로 자른다). */

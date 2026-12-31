@@ -300,6 +300,39 @@ SW_TEST_CASE( AssetLayerTest, LayerFileLiesOverTheAsset )
     SW_EXPECT_TRUE( VectorUtil::contains( listPending, id.str() ) );
 }
 
+/** @brief [AssetLayerTest] 층은 다른 파일의 항목을 부모로 쓸 수 있지만 틀(`_abstract`)은 안 된다 - 배포본에는 틀이 없으므로 개발 실행도 같은 오류로 멈춘다 */
+SW_TEST_CASE( AssetLayerTest, LayerCannotInheritAnAbstractEntryOfAnotherFile )
+{
+    const ScopedScratchDomain   domain;
+    const test::ScopedAssetTags scope{ XTestUtil::makeTags( {} ) };
+    const AssetID               id   = ScopedScratchDomain::makeID( "data/items.xml" );
+    const string                root = ScopedScratchDomain::makeID( "layers/night" ).str();
+    (void)domain.makeDiskFolder( "data" ).str();
+    (void)domain.makeDiskFolder( "layers/night/testproject/data" ).str();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "data/shared.xml" ),
+                                          R"(<ItemCatalog><Item id="template" _abstract="true" name="T" /><Item id="real" _base="template" /></ItemCatalog>)" )
+                         .has_value() );
+    constexpr const utf8* kText = R"(<ItemCatalog><Item id="own" name="Own" /></ItemCatalog>)";
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().setLayers( { root } ) );
+
+    const AbsolutePath layerPath = domain.makeDiskPath( "layers/night/testproject/data/items.xml" );
+    string             flatText;
+    bool               bComposed = false;
+    SW_REQUIRE_TRUE( FileUtil::writeFile( layerPath, R"(<ItemCatalog _base="testproject/data/items.xml"><Item id="added" _base="testproject/data/shared.xml#real" /></ItemCatalog>)" ).has_value() );
+    SW_REQUIRE_TRUE( AssetComposer::forDocument().withAsset( id ).compose( kText, id.view(), flatText, bComposed ) );
+    XMLDocument doc;
+    SW_REQUIRE_TRUE( doc.parse( flatText ) );
+    const XMLNode added = doc.getRoot().findChild( "Item" ).findNextSibling( "Item" );
+    SW_REQUIRE_TRUE( added.isValid() );
+    SW_EXPECT_EQUAL( string( "T" ), string( added.getAttributeText( "name" ) ) );
+
+    SW_REQUIRE_TRUE( FileUtil::writeFile( layerPath, R"(<ItemCatalog _base="testproject/data/items.xml"><Item id="added" _base="testproject/data/shared.xml#template" /></ItemCatalog>)" ).has_value() );
+    SW_EXPECT_LOG( "DataInheritance.BaseNotFound" );
+    SW_EXPECT_LOG( "AssetLayer.NotMerged" );
+    SW_EXPECT_FALSE( AssetComposer::forDocument().withAsset( id ).compose( kText, id.view(), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( engine::EngineScopeUtil::getSubsystem<AssetComposition>().setLayers( {} ) );
+}
+
 /** @brief [AssetCompositionTest] 로드 축 태그에 기댄 합성은 그 태그가 바뀔 때 다시 읽을 목록에 오르고, 접속 대조 목록에 든다. 기대지 않은 합성은 들지 않는다 */
 SW_TEST_CASE( AssetCompositionTest, LoadTagDependentsAreReloadedAndDigested )
 {

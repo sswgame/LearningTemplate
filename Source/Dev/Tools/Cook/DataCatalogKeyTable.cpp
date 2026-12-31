@@ -11,6 +11,7 @@
 
 #include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
+#include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementPath.h"
@@ -117,6 +118,9 @@ namespace sw
             return;
         XMLElementPath::visit( root, listPath, 0, [&]( const XMLNode& entry )
         {
+            // 틀은 실행 중에 없는 항목이라 키가 가리킬 수 없다. 덮어쓰기 층 파일은 펼치지 않은 원문으로 온다.
+            if ( entry.hasAttribute( DataCatalogInheritance::kAbstractAttribute ) )
+                return;
             const string_view id = entry.getAttributeText( targetKey.c_str() );
             if ( id.empty() == false )
                 inoutListID.push_back( id );

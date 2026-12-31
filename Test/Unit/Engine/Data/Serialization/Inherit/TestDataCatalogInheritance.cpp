@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/Compose/DataDocumentUtil.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
@@ -334,6 +335,143 @@ SW_TEST_CASE( DataCatalogInheritance, DocumentReadFlattens )
     XMLDocument broken;
     SW_EXPECT_FALSE( DataDocumentUtil::parseData( broken, R"(<ItemCatalog><Item id="b" _base="missing" /></ItemCatalog>)", "items.xml" ) );
     SW_EXPECT_FALSE( broken.getLastError().empty() );
+}
+
+/** @brief [DataCatalogInheritance] 틀 항목(`_abstract`)은 결과에 없고 자식은 틀의 값만 받는다 - 틀이 틀을 물려받아도, 틀이 다른 파일에 있어도 같다. 편집기용 펼치기는 틀을 남긴다 */
+SW_TEST_CASE( DataCatalogInheritance, AbstractEntriesOnlyServeAsParents )
+{
+    test::MapDataInheritanceSource source;
+    source.add( "common/items.xml", R"(<Catalog><Visual id="far" _abstract="true" tags="Far"><Part name="Shell" mesh="far.mesh" /></Visual></Catalog>)" );
+    constexpr const utf8* kText = R"(<Catalog version="1">
+        <Visual id="root" _abstract="true" size="1"><Part name="Shell" mesh="a.mesh" /></Visual>
+        <Visual id="a" _base="middle" />
+        <Visual id="middle" _abstract="true" _base="root" tags="M" />
+        <Visual id="b" _base="common/items.xml#far" size="2" />
+    </Catalog>)";
+    XMLDocument           doc;
+    SW_REQUIRE_TRUE( Util::flatten( source, kText, doc ) );
+    SW_EXPECT_EQUAL( 2u, Util::countChildren( doc.getRoot(), "Visual" ) );
+    SW_EXPECT_EQUAL( string( "1" ), string( doc.getRoot().getAttributeText( "version" ) ) );
+    const XMLNode a = Util::findEntry( doc, "Visual", "a" );
+    SW_REQUIRE_TRUE( a.isValid() );
+    SW_EXPECT_FALSE( a.hasAttribute( DataCatalogInheritance::kAbstractAttribute ) );
+    SW_EXPECT_EQUAL( string( "1" ), string( a.getAttributeText( "size" ) ) );
+    SW_EXPECT_EQUAL( string( "M" ), string( a.getAttributeText( "tags" ) ) );
+    SW_EXPECT_EQUAL( string( "a.mesh" ), string( Util::findPart( a, "Shell" ).getAttributeText( "mesh" ) ) );
+    const XMLNode b = Util::findEntry( doc, "Visual", "b" );
+    SW_REQUIRE_TRUE( b.isValid() );
+    SW_EXPECT_FALSE( b.hasAttribute( DataCatalogInheritance::kAbstractAttribute ) );
+    SW_EXPECT_EQUAL( string( "Far" ), string( b.getAttributeText( "tags" ) ) );
+    SW_EXPECT_EQUAL( string( "far.mesh" ), string( Util::findPart( b, "Shell" ).getAttributeText( "mesh" ) ) );
+
+    string editText;
+    SW_REQUIRE_TRUE( DataCatalogInheritance::flattenForEditing( kText, "test.xml", Util::makeSchema(), source, editText ) );
+    XMLDocument editDoc;
+    SW_REQUIRE_TRUE( editDoc.parse( editText ) );
+    SW_EXPECT_EQUAL( 4u, Util::countChildren( editDoc.getRoot(), "Visual" ) );
+    const XMLNode middle = Util::findEntry( editDoc, "Visual", "middle" );
+    SW_EXPECT_EQUAL( string( "1" ), string( middle.getAttributeText( "size" ) ) );
+    SW_EXPECT_FALSE( middle.hasAttribute( DataCatalogInheritance::kAbstractAttribute ) );
+}
+
+/** @brief [DataCatalogInheritance] `_base` 를 적지 않은 카탈로그에서도 문서 읽기가 틀을 거른다 */
+SW_TEST_CASE( DataCatalogInheritance, AbstractEntryIsDroppedWithoutAnyBase )
+{
+    XMLDocument doc;
+    SW_REQUIRE_TRUE( DataDocumentUtil::parseData( doc, R"(<ItemCatalog><Item id="t" _abstract="true" /><Item id="a" name="n" /></ItemCatalog>)", "items.xml" ) );
+    SW_EXPECT_EQUAL( 1u, Util::countChildren( doc.getRoot(), "Item" ) );
+    SW_EXPECT_TRUE( Util::findEntry( doc, "Item", "a" ).isValid() );
+}
+
+/** @brief [DataCatalogInheritance] 틀도 자식이 없을 때부터 검사한다 - `true` 가 아닌 값 · 규칙에 없는 종류 · 없는 부모는 오류다 */
+SW_TEST_CASE( DataCatalogInheritance, BrokenAbstractEntriesAreErrors )
+{
+    test::MapDataInheritanceSource source;
+    string                         flatText;
+    const DataInheritanceSchema    schema = Util::makeSchema();
+    {
+        SW_EXPECT_LOG( "DataCatalogInheritance.AbstractInvalid" );
+        SW_EXPECT_FALSE( DataCatalogInheritance::flatten( R"(<Catalog><Visual id="a" _abstract="false" /></Catalog>)", "test.xml", schema, source, flatText ) );
+    }
+    {
+        SW_EXPECT_LOG( "DataCatalogInheritance.TypeNotListed" );
+        SW_EXPECT_FALSE( DataCatalogInheritance::flatten( R"(<Catalog><Unlisted id="a" _abstract="true" /></Catalog>)", "test.xml", schema, source, flatText ) );
+    }
+    {
+        SW_EXPECT_LOG( "DataInheritance.BaseNotFound" );
+        SW_EXPECT_FALSE( DataCatalogInheritance::flatten( R"(<Catalog><Visual id="a" _abstract="true" _base="missing" /></Catalog>)", "test.xml", schema, source, flatText ) );
+    }
+}
+
+/** @brief [DataCatalogInheritance] 파일 전체를 물려받은 파일이 부모 파일의 틀을 고치고 부모로 쓴다. 펼친 두 글로 만든 차이(`tryMakeFileDelta`)를 다시 펼치면 같은 값이고 틀은 여전히 없다 */
+SW_TEST_CASE( DataCatalogInheritance, AbstractEntriesSurviveFileInheritanceAndDelta )
+{
+    test::MapDataInheritanceSource source;
+    source.add( "common/items.xml", R"(<Catalog>
+        <Visual id="t" _abstract="true" size="1" tags="T"><Part name="Shell" mesh="t.mesh" /></Visual>
+        <Visual id="a" _base="t" />
+    </Catalog>)" );
+    XMLDocument doc;
+    SW_REQUIRE_TRUE( Util::flatten( source, R"(<Catalog _base="common/items.xml">
+        <Visual id="t" size="5" />
+        <Visual id="mine" _base="t" extra="e" />
+    </Catalog>)",
+                                    doc ) );
+    SW_EXPECT_FALSE( Util::findEntry( doc, "Visual", "t" ).isValid() );
+    SW_EXPECT_EQUAL( string( "5" ), string( Util::findEntry( doc, "Visual", "a" ).getAttributeText( "size" ) ) );
+    SW_EXPECT_EQUAL( string( "5" ), string( Util::findEntry( doc, "Visual", "mine" ).getAttributeText( "size" ) ) );
+
+    XMLDocument parentDoc;
+    SW_REQUIRE_TRUE( Util::flatten( source, R"(<Catalog _base="common/items.xml" />)", parentDoc ) );
+    string deltaText;
+    SW_REQUIRE_TRUE( DataCatalogInheritance::tryMakeFileDelta( doc.saveToString(), parentDoc.saveToString(), Util::makeSchema(), "common/items.xml", deltaText ) );
+    SW_EXPECT_TRUE( deltaText.find( "t.mesh" ) != string::npos ); // 새 항목 mine 은 온전히 적힌다
+    XMLDocument reread;
+    SW_REQUIRE_TRUE( Util::flatten( source, deltaText.c_str(), reread ) );
+    SW_EXPECT_EQUAL( 2u, Util::countChildren( reread.getRoot(), "Visual" ) );
+    for ( const utf8* pID : { "a", "mine" } )
+    {
+        const XMLNode written = Util::findEntry( doc, "Visual", pID );
+        const XMLNode actual  = Util::findEntry( reread, "Visual", pID );
+        SW_REQUIRE_TRUE( actual.isValid() );
+        for ( const utf8* pName : { "size", "tags", "extra" } )
+        {
+            SW_EXPECT_EQUAL( string( written.getAttributeText( pName ) ), string( actual.getAttributeText( pName ) ) );
+        }
+        SW_EXPECT_EQUAL( string( "t.mesh" ), string( Util::findPart( actual, "Shell" ).getAttributeText( "mesh" ) ) );
+    }
+}
+
+/** @brief [DataCatalogInheritance] 틀을 쓰는 게임 카탈로그 - 틀은 문서에 없고, 물려받은 항목은 파일 순서대로 틀의 칸을 든다 */
+SW_TEST_CASE( DataCatalogInheritance, ShippedCatalogsReadThroughTheirTemplates )
+{
+    XMLDocument fighters;
+    SW_REQUIRE_TRUE( DataDocumentUtil::loadAsset( fighters, AssetID{ "game/definitions/fighting/ring.fighters.xml" } ) );
+    string order;
+    for ( const XMLNode fighter : fighters.getRoot().children( "Fighter" ) )
+    {
+        order += order.empty() ? "" : ",";
+        order += fighter.getAttributeText( "id" );
+        SW_EXPECT_TRUE( fighter.hasAttribute( "health" ) );
+        SW_EXPECT_TRUE( fighter.hasAttribute( "sidestep" ) );
+        SW_EXPECT_TRUE( Util::countChildren( fighter, "Move" ) >= 7u );
+    }
+    SW_EXPECT_EQUAL( string( "boxer,wrestler,kickboxer,judoka" ), order );
+
+    XMLDocument city;
+    SW_REQUIRE_TRUE( DataDocumentUtil::loadAsset( city, AssetID{ "game/definitions/nile_city/nile_city.city.xml" } ) );
+    SW_EXPECT_FALSE( Util::findEntry( city, "Building", "walker_service" ).isValid() );
+    SW_EXPECT_FALSE( Util::findEntry( city, "Building", "workshop" ).isValid() );
+    for ( const utf8* pID : { "water_supply", "shrine", "apothecary", "scribe_school" } )
+    {
+        SW_EXPECT_EQUAL( string( "Service" ), string( Util::findEntry( city, "Building", pID ).getAttributeText( "type" ) ) );
+        SW_EXPECT_EQUAL( string( "40" ), string( Util::findEntry( city, "Building", pID ).getAttributeText( "range" ) ) );
+    }
+    for ( const utf8* pID : { "potter", "brewery" } )
+    {
+        SW_EXPECT_EQUAL( string( "Producer" ), string( Util::findEntry( city, "Building", pID ).getAttributeText( "type" ) ) );
+        SW_EXPECT_EQUAL( string( "6" ), string( Util::findEntry( city, "Building", pID ).getAttributeText( "amount" ) ) );
+    }
 }
 
 SW_TEST_FILE_END()

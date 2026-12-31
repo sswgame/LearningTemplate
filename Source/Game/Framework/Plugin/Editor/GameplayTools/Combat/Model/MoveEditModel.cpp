@@ -2,11 +2,15 @@
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Combat/Model/MoveEditModel.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Base/EditorNaming.h"
 
+#include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
+#include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
@@ -108,15 +112,16 @@ namespace sw::editor
         for ( const int32 fighterElement : listFighter )
         {
             const string_view fighterID = parsed.getElement( fighterElement ).getAttributeValue( XMLFields::getFieldAttributeName( &FighterDef::_id ) );
-            const FighterDef* pFighter  = _pFighterCatalog->find( hashed_string( fighterID ) );
-            if ( pFighter == nullptr )
-                continue;
+            const bool        bAbstract = parsed.getElement( fighterElement ).findAttribute( DataCatalogInheritance::kAbstractAttribute ).has_value();
             collectChildren( fighterElement, MoveCatalog::kMoveElement, listMove );
             for ( const int32 moveElement : listMove )
             {
                 // 상속이 기술 목록의 순서를 바꾸므로(`_after`) 번호가 아니라 id 로 짝짓는다
-                const string_view     moveID = parsed.getElement( moveElement ).getAttributeValue( idName );
-                const optional<int32> index  = pFighter->findMoveIndex( hashed_string( moveID ) );
+                const string_view moveID   = parsed.getElement( moveElement ).getAttributeValue( idName );
+                const FighterDef* pFighter = bAbstract ? findFighterWithInheritedMove( listFighter, fighterID, moveID ) : _pFighterCatalog->find( hashed_string( fighterID ) );
+                if ( pFighter == nullptr )
+                    continue;
+                const optional<int32> index = pFighter->findMoveIndex( hashed_string( moveID ) );
                 if ( index.has_value() == false )
                     continue;
                 const FighterMove& move = pFighter->_listMove[static_cast<size_t>( *index )];
@@ -136,6 +141,34 @@ namespace sw::editor
                 _listMove.push_back( std::move( row ) );
             }
         }
+    }
+
+    const FighterDef* MoveEditModel::findFighterWithInheritedMove( const vector<int32>& listFighter, string_view templateID, string_view moveID ) const
+    {
+        const CatalogXMLText& parsed        = getDocument().getParsed();
+        const string          fighterIDName = XMLFields::getFieldAttributeName( &FighterDef::_id );
+        const string          moveIDName    = XMLFields::getFieldAttributeName( &MoveFrameData::_id );
+        vector<int32>         listMove;
+        for ( const int32 fighterElement : listFighter )
+        {
+            const FighterDef* pFighter = _pFighterCatalog->find( hashed_string( parsed.getElement( fighterElement ).getAttributeValue( fighterIDName ) ) );
+            if ( pFighter == nullptr )
+                continue;
+            const int32* pLink = &fighterElement;
+            while ( pLink != nullptr ) // 런타임이 읽은 글이라 부모 사슬에 순환이 없다
+            {
+                if ( parsed.getElement( *pLink ).getAttributeValue( fighterIDName ) == templateID )
+                    return pFighter;
+                collectChildren( *pLink, MoveCatalog::kMoveElement, listMove );
+                if ( ContainerUtil::containsIf( listMove, [&]( const int32 element )
+                { return parsed.getElement( element ).getAttributeValue( moveIDName ) == moveID; } ) )
+                    break; // 사슬의 이 캐릭터가 그 기술을 고쳐 적었다 — 값이 틀의 것이 아니다
+                const string_view baseID = parsed.getElement( *pLink ).getAttributeValue( AssetXMLFormat::kBaseAttribute );
+                pLink                    = VectorUtil::findIf( listFighter, [&]( const int32 element )
+                { return baseID.empty() == false && parsed.getElement( element ).getAttributeValue( fighterIDName ) == baseID; } );
+            }
+        }
+        return nullptr;
     }
 
     const MoveEditModel::MoveRow* MoveEditModel::findRow( uint32 move ) const

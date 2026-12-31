@@ -178,4 +178,27 @@ SW_TEST_CASE( MoveEditModelTest, EditsFighterMovesAndLeavesInheritedHitboxesToTh
     SW_EXPECT_NEAR( 9.0f, pDerived->_listMove.front()._damage, kTolerance );
 }
 
+// 틀(`_abstract`)의 기술은 런타임에 없지만 고치지 않고 물려받은 캐릭터의 값으로 보이고 고친다. 자손이 모두 고쳐 적은 기술은 틀의 값을 알 수 없어 보이지 않는다.
+SW_TEST_CASE( MoveEditModelTest, EditsMovesOfAnAbstractFighter )
+{
+    CommandStack  modelStack{ kTestLimit };
+    MoveEditModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.load( R"(<FighterCatalog buttons="1,2,3,4">
+  <Fighter id="shared" _abstract="true" sidestep="u" sidestepDown="d,n" jump="u/f">
+    <Move id="jab" command="1" startup="10" active="2" recovery="14" damage="14"/>
+    <Move id="low" command="3" startup="12" active="2" recovery="16" damage="10"/>
+  </Fighter>
+  <Fighter id="boxer" _base="shared" name="Boxer"><Move id="jab" damage="9"/><Move id="low" damage="8"/></Fighter>
+  <Fighter id="heavy" _base="boxer" name="Heavy"/>
+  <Fighter id="judoka" _base="shared" name="Judoka"><Move id="low" damage="7"/></Fighter>
+</FighterCatalog>)" ) );
+    SW_REQUIRE_EQUAL( 4u, model.getMoveCount() );
+    SW_EXPECT_EQUAL( string( "shared/jab" ), model.getMoveLabel( 0 ) );
+    SW_EXPECT_NEAR( 14.0f, model.getMove( 0 )._damage, kTolerance ); // 복서가 고친 9 가 아니다
+    SW_EXPECT_EQUAL( string( "boxer/jab" ), model.getMoveLabel( 1 ) );
+    SW_REQUIRE_TRUE( model.moveFrameEdge( 0, MoveFrameEdge::RecoveryEnd, 3 ) );
+    SW_EXPECT_EQUAL( 17, model.getMove( 0 )._recovery );
+    SW_EXPECT_EQUAL( 17, model.getMove( 1 )._recovery ); // 물려받은 쪽이 따라온다
+}
+
 SW_TEST_FILE_END()
