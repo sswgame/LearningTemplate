@@ -27,6 +27,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
+#include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "sw/config/CutsceneInputActions.gen.h" // 컷씬 입력 맵(`EngineDefaultAssets::_cutsceneInputMap`)의 레이어 · 액션 이름
 
@@ -71,6 +72,14 @@ namespace sw
     {
         Component::onBeginPlay();
         loadSequenceFromPath();
+        if ( _sequencePath.empty() == false )
+        {
+            // 스폰할 프리팹을 지금 워커에 맡긴다 — 없으면 구간에 드는 프레임이 읽는다. 읽은 것은 프리팹 캐시가 붙들고, 끝나기 전에 스폰하면 그 읽기를 잇는다.
+            for ( const SequenceTrackItem& item : _player.getAsset()._listItem )
+            {
+                (void)item._spawnPrefab.request();
+            }
+        }
         // 복원한 재생은 스스로 틀지 않고 실린 진행에서 잇는다(멈춰 있었거나 읽지 못했으면 멈춘 채).
         const bool bHeld = _restore.hasHeldBytes();
         (void)_restore.open( *this );

@@ -7,6 +7,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/World/Scene/SceneContentPreload.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureComponentSubsystem.h"
@@ -25,6 +26,8 @@ namespace sw
         , _listCleanup{}
         , _listFollow{}
         , _listHeldObject{}
+        , _listCatalogPath{}
+        , _pCatalogPreload{ make_unique<SceneContentPreload>() }
         , _before{}
         , _activated{}
         , _catalogRule{ catalogRule }
@@ -138,6 +141,8 @@ namespace sw
         {
             follow();
         }
+        // 카탈로그 자신은 이미 캐시에 있다 — 붙드는 요청이 곧바로 끝나며 가리키는 경로를 이어 읽는다(`collectReferencedAssetPaths`). 스폰은 끝을 기다리지 않는다.
+        (void)_pCatalogPreload->update( {}, _listCatalogPath );
     }
 
     void ScopedGameFeature::finishActivation()
@@ -160,7 +165,9 @@ namespace sw
             _listCleanup.pop_back();
             cleanup();
         }
-        _listHeldObject.clear(); // 범위의 칸을 푼 뒤에 놓는다 — 찾는 쪽이 이제 없다
+        _listCatalogPath.clear();
+        _pCatalogPreload->release(); // 붙든 카탈로그 · 프리팹도 범위와 함께 놓는다
+        _listHeldObject.clear();     // 범위의 칸을 푼 뒤에 놓는다 — 찾는 쪽이 이제 없다
         _bDeactivated = SW_TRUE;
         return reportLeaks( captureState() );
     }

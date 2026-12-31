@@ -36,6 +36,7 @@
 #include "Engine/World/Scene/ISceneLoadListener.h"
 #include "Engine/World/Scene/ISceneRenderBinding.h"
 #include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneContentPreload.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/SceneLaunchVariables.h"
 #include "Engine/World/Scene/ScenePlaySnapshot.h"
@@ -61,10 +62,7 @@ namespace sw
      * @note PowerShell 은 점이 든 인자를 쪼개므로 따옴표로 감싸야 한다.
      */
     SW_GLOBAL_VARIABLE( sw::GlobalAssetPath, gv_firstScene, "", "팩 설정의 시작 씬 대신 처음 열 씬 (guid: 참조나 에셋 경로, 비우면 사용 안 함)" );
-    SW_GLOBAL_VARIABLE( bool, gv_scenePreload, true, "씬 로드 요청 때 쿠킹이 구운 프리로드 목록(<씬>.preload.json)의 파일을 미리 읽는다 (끄면 씬이 에셋을 잡을 때 읽는다)" );
-    SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadInFlight, 8, "씬 프리로드가 한 번에 걸어 두는 읽기 요청 수 (프레임에 IO 를 몰지 않는 예산)", 1, MathUtil::kMaxInt32 );
-    SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadPinMegabytes, 256, "씬 프리로드가 캐시에 붙드는 에셋 바이트 합의 상한 (MB, 넘으면 오래 안 쓴 것부터 놓는다)", 0, MathUtil::kMaxInt32 );
-    SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadHoldFrames, 120, "로드가 끝난 뒤 프리로드를 붙들고 있는 프레임 수 (씬이 에셋을 잡을 시간)", 0, MathUtil::kMaxInt32 );
+    SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadHoldFrames, 120, "로드와 프리로드가 모두 끝난 뒤 프리로드를 붙들고 있는 프레임 수 (씬이 에셋을 잡을 시간)", 0, MathUtil::kMaxInt32 );
     SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadAheadFrames, kPreloadAheadFrames, "열기 전에 미리 읽은 씬(preloadScene)을 열지 않고 붙들고 있는 프레임 수 (지나면 놓는다)", 0, MathUtil::kMaxInt32 );
     SW_GLOBAL_VARIABLE_RANGE( int32, gv_scenePreloadAheadCount, kPreloadAheadCount, "함께 미리 읽어 두는 씬 수의 상한 (씬마다 붙드는 예산은 gv_scenePreloadPinMegabytes)", 1, kMaxPreloadAheadCount );
     // 언리얼 PIE 가 에디터 데이터로 World Partition 을 스트리밍하는 자리 — 셀은 쿠킹본에만 있어 소스 콘텐츠 실행(개발 · 시나리오)은 셀 경계를 밟지 못한다.
@@ -86,7 +84,7 @@ namespace sw
         void begin( const SceneEngineSubsystems& services, string_view path );
         /** @brief 워커가 지은 씬에서 모은 목록으로 세트를 세우고 첫 요청을 냅니다. 여는 씬의 세트가 이미 있거나 목록이 비었으면 아무것도 하지 않습니다. */
         void beginCollected( const SceneEngineSubsystems& services, vector<string> listAsset );
-        /** @brief 세트를 한 프레임 진행하고, 로드가 끝난 뒤(@p bLoadInFlight 가 false) 붙든 프레임이 차면 놓습니다. */
+        /** @brief 세트를 한 프레임 진행하고, 로드(@p bLoadInFlight 가 false)와 세트의 읽기가 모두 끝난 뒤 붙든 프레임이 차면 놓습니다. */
         void update( bool bLoadInFlight );
         /** @brief 여는 씬의 진행(0~1)입니다. 세트가 없으면 false 입니다. */
         [[nodiscard]] bool tryGetProgress( float32& outProgress ) const;
@@ -96,8 +94,6 @@ namespace sw
         void releaseSceneHold() { _pSceneHold.reset(); }
         /** @brief 붙든 에셋을 모두 놓습니다. */
         void clear();
-        /** @brief 붙든 에셋도, 미리 읽는 세트도 없으면 true 입니다. */
-        bool empty() const { return _pOpening == nullptr && _pSceneHold == nullptr && _listAhead.empty(); }
 
     private:
         /** @brief 열기 전에 미리 읽는 씬 하나입니다. */
@@ -729,7 +725,7 @@ namespace sw
 
     unique_ptr<PreloadJob> ScenePreloadSet::createJob( const SceneEngineSubsystems& services, string_view path )
     {
-        if ( gv_scenePreload == false )
+        if ( SceneContentPreload::isEnabled() == false )
             return nullptr;
         // 목록은 쿠킹이 굽는다 — 쿠킹 전 Dev 실행은 목록이 없고, 그 씬은 예전처럼 에셋을 잡을 때 읽는다.
         const string listPath = ScenePreloadList::makeListPath( path );
@@ -749,10 +745,7 @@ namespace sw
         const EngineDefaultAssets* const pDefaultAssets = services._pAssetManager != nullptr ? engine::EngineScopeUtil::findSubsystem<EngineDefaultAssets>() : nullptr;
         if ( pDefaultAssets != nullptr && pDefaultAssets->_surfaceTypes.isSet() )
             listAsset.push_back( pDefaultAssets->_surfaceTypes.get() );
-        unique_ptr<PreloadJob> pPreload = make_unique<PreloadJob>( std::move( listAsset ), Priority::Normal, static_cast<uint32>( static_cast<int32>( gv_scenePreloadInFlight ) ) );
-        if ( services._pAssetManager != nullptr )
-            pPreload->enablePinning( *services._pAssetManager, static_cast<uint64>( static_cast<int32>( gv_scenePreloadPinMegabytes ) ) * constant::memory::kBytesPerMegabyte );
-        return pPreload;
+        return SceneContentPreload::createJob( services._pAssetManager, std::move( listAsset ) );
     }
 
     void SceneLoadQueue::beginCollectedPreload()
@@ -851,7 +844,9 @@ namespace sw
             return;
         if ( pQueue != nullptr )
             _pOpening->update( *pQueue );
-        if ( bLoadInFlight )
+        // 다 읽기 전에 놓으면 남은 파일이 첫 사용의 동기 로드가 된다(큰 씬은 로드 뒤 120 프레임 안에 다 못 읽었다). 큐가 없으면 더 나아가지 못하므로 프레임만 센다.
+        const bool bReading = pQueue != nullptr && _pOpening->isComplete() == false;
+        if ( bLoadInFlight || bReading )
             return;
         ++_heldFrames;
         if ( _heldFrames < static_cast<uint32>( static_cast<int32>( gv_scenePreloadHoldFrames ) ) )
@@ -926,7 +921,7 @@ namespace sw
         // 워커가 짓는 동안 씬은 워커 것이라 순회가 겹치지 않는다(등록은 쥐었다).
         vector<string> listPreloadAsset;
         const string   preloadListPath = ScenePreloadList::makeListPath( pathString );
-        const bool     bCollectPreload = bSuccess && gv_scenePreload && preloadListPath.empty() == false && AssetIO::hasAsset( AssetID{ preloadListPath } ) == false;
+        const bool     bCollectPreload = bSuccess && SceneContentPreload::isEnabled() && preloadListPath.empty() == false && AssetIO::hasAsset( AssetID{ preloadListPath } ) == false;
         if ( bCollectPreload )
         {
             ScopedTimer collectTimer{ "Scene.load.preloadCollect" };
@@ -954,12 +949,10 @@ namespace sw
 
     void SceneSubsystem::releasePreloads()
     {
-        ScenePreloadSet& preloads = _pLoads->getPreloads();
-        if ( preloads.empty() )
-            return;
+        // 여기 든 세트가 없어도 기다린다 — 셀 · 하위 레벨의 미리 읽기는 씬 서브시스템이 이 뒤(`onModuleUnloading`)에 놓는다.
         if ( _services._pAssetManager != nullptr )
             _services._pAssetManager->getLoadJobGroup().waitLoadTasks( "SceneSubsystem::releasePreloads" );
-        preloads.clear();
+        _pLoads->getPreloads().clear();
     }
 
     void SceneLoadQueue::wait( const utf8* pReason ) const

@@ -51,6 +51,18 @@ namespace sw
         return nullptr;
     }
 
+    void TamingCatalog::collectReferencedAssetPaths( vector<string>& inoutListPath ) const
+    {
+        for ( const TamingSpeciesDef& species : _speciesCatalog.getAll() )
+        {
+            for ( const AssetRef<PrefabAsset>* const pPrefab : { &species._creaturePrefab, &species._controllerPrefab } )
+            {
+                if ( pPrefab->empty() == false )
+                    inoutListPath.push_back( pPrefab->path() );
+            }
+        }
+    }
+
     bool TamingCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                          = XMLCatalogElement<TamingCatalog>;

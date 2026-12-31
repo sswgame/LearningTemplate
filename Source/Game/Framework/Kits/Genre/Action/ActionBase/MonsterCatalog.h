@@ -209,6 +209,8 @@ namespace sw
         const MonsterCombatantDef* findCombatant() const { return _combatant._abilitySet.empty() ? nullptr : &_combatant; }
         /** @brief 표의 패턴(`<Pattern>`) 전부입니다. 액션 룸이 싸움을 열 때 사본을 떠 두뇌(`AIPatternBrain`)에 빌려 준다. */
         const GameCatalog<AIPatternDef>& getPatternCatalog() const { return _patternCatalog; }
+        /** @brief 종마다 적은 모습 프리팹의 경로를 더합니다(뷰가 쓰므로 클라이언트 코드가 있을 때만) — 미리 읽기가 표와 함께 읽는다(`AssetLoadOperation::collectReferencedAssetPaths`). */
+        void collectReferencedAssetPaths( vector<string>& inoutListPath ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "MonsterCatalog"; ///< 루트 원소(`XMLCatalog`)

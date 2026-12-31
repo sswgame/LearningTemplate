@@ -15,6 +15,7 @@
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
@@ -23,6 +24,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 #include "Engine/World/Scene/ISceneLoadListener.h"
+#include "Engine/World/Scene/ScenePreloadList.h"
 
 namespace sw
 {
@@ -245,6 +247,7 @@ namespace sw
         // 셀과 같다 — 형식을 가리지 않고 짓던 것을 모두 버린다
         for ( const unique_ptr<SubLevel>& pSubLevel : _listSubLevel )
         {
+            pSubLevel->_preload.release();
             if ( pSubLevel->_state != SubLevelState::Building )
                 continue;
             pSubLevel->_pBuild.reset(); // 배치를 잇지 않는다 — 지은 오브젝트는 아래에서 지운다
@@ -334,6 +337,12 @@ namespace sw
             content._listCell    = std::move( doc._listStreamingCell );
             content._settings    = doc._sceneSettings;
             content._contentPath = doc._sourcePath;
+            // shortcut: 쿠킹 전 소스 씬은 목록이 없어 프리팹만 미리 읽고, 씬에 바로 놓은 컴포넌트의 공유 에셋은 등록 때 읽는다. 소스 실행의 하위 레벨이 끊기면 워커에서 모은다
+            const string listPath  = ScenePreloadList::makeListPath( scenePath );
+            const bool   bHasList  = listPath.empty() == false && AssetIO::hasAsset( AssetID{ listPath } );
+            const bool   bListRead = bHasList == false || ScenePreloadList::read( AssetID{ listPath }, content._listPreloadAsset );
+            if ( bListRead == false )
+                content._listPreloadAsset.clear(); // 읽지 못한 이유는 읽기가 남겼다. 짓기는 그대로 간다
         }
         pRead->publish( bUsable ? AsyncLoadState::Ready : AsyncLoadState::Failed );
     }
@@ -346,11 +355,12 @@ namespace sw
         DocumentContent& content = subLevel._pRead->getValue();
         if ( subLevel._bKeepNodes == false )
             subLevel._listNode = std::move( content._listNode );
-        subLevel._listCell     = std::move( content._listCell );
-        subLevel._cellSettings = content._settings;
-        subLevel._contentPath  = std::move( content._contentPath );
-        subLevel._state        = state == AsyncLoadState::Ready ? SubLevelState::Queued : SubLevelState::Failed; // 까닭은 읽은 쪽이 남겼다
-        const bool bRotated    = subLevel._placement._rotation.getLengthSquared() > MathUtil::kEpsilon;
+        subLevel._listCell         = std::move( content._listCell );
+        subLevel._cellSettings     = content._settings;
+        subLevel._contentPath      = std::move( content._contentPath );
+        subLevel._listPreloadAsset = std::move( content._listPreloadAsset );
+        subLevel._state            = state == AsyncLoadState::Ready ? SubLevelState::Queued : SubLevelState::Failed; // 까닭은 읽은 쪽이 남겼다
+        const bool bRotated        = subLevel._placement._rotation.getLengthSquared() > MathUtil::kEpsilon;
         if ( bRotated && subLevel._listCell.empty() == false )
         {
             SW_LOG_ERROR_ID( "SceneSubLevels.CellsRotated", "Sub-level '%#': scene '%#' streams cells and cannot be placed with a rotation - it is not added", subLevel._name, subLevel._scenePath );
@@ -436,7 +446,9 @@ namespace sw
                     engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( _readTaskGroup, "SceneSubLevelSubsystem (wait for document read)" );
                 collectDocument( subLevel );
             }
-            if ( subLevel._state == SubLevelState::Queued && subLevel._start == SubLevelBuildStart::WhenRead )
+            // 짓기 허락을 기다리는 동안에도 읽는다 — 허락한 프레임에 바로 짓는다.
+            const bool bReadyToBuild = subLevel._state == SubLevelState::Queued && ( bWaitRead || subLevel._preload.update( subLevel._listNode, subLevel._listPreloadAsset ) );
+            if ( bReadyToBuild && subLevel._start == SubLevelBuildStart::WhenRead )
                 beginBuild( subLevel );
             if ( subLevel._state != SubLevelState::Building )
                 continue;

@@ -242,20 +242,27 @@ namespace sw
         class SpawnPrefabHandler final : public AnimationNotifyHandlerBase
         {
         public:
-            string_view                                      getEntryName() const override { return "SpawnPrefab"; }
+            static constexpr string_view kEntryName = "SpawnPrefab";
+
+            /** @brief 항목이 스폰할 프리팹입니다. 인자는 참조 글이다(GUID 참조 · 옮기는 동안의 경로 글) — 선언 구조체의 칸으로 받아 경로를 푼다(틀린 글 · 지운 에셋은 그 읽기가 오류를 남기고 비운다). */
+            static AssetRef<PrefabAsset> readPrefab( const AnimationNotifyDef& entry )
+            {
+                static const hashed_string       s_prefab( kParamPrefab );
+                AnimationNotifySpawnPrefabParams params;
+                (void)params._prefab.assign( entry.getTextParam( s_prefab ) );
+                return params._prefab;
+            }
+
+            string_view                                      getEntryName() const override { return kEntryName; }
             vector_reference<const AnimationNotifyParamDesc> getParams() const override { return vector_reference<const AnimationNotifyParamDesc>{ kArrParam }; }
             void                                             onNotify( IAnimationNotifyHandler::Context& context ) const override
             {
-                static const hashed_string s_prefab( kParamPrefab );
-                static const hashed_string s_socket( kParamSocket );
-                static const hashed_string s_offset( kParamOffset );
-                static const hashed_string s_attach( kParamAttach );
-                // 프리팹 인자는 참조 글이다(GUID 참조 · 옮기는 동안의 경로 글) — 선언 구조체의 칸으로 받아 경로를 푼다(틀린 글 · 지운 에셋은 그 읽기가 오류를 남기고 비운다).
-                AnimationNotifySpawnPrefabParams params;
-                (void)params._prefab.assign( context._entry.getTextParam( s_prefab ) );
-                const AssetRef<PrefabAsset>& prefab = params._prefab;
-                float4x4                     world;
-                const hashed_string          socketName = context._entry.getNameParam( s_socket );
+                static const hashed_string  s_socket( kParamSocket );
+                static const hashed_string  s_offset( kParamOffset );
+                static const hashed_string  s_attach( kParamAttach );
+                const AssetRef<PrefabAsset> prefab = readPrefab( context._entry );
+                float4x4                    world;
+                const hashed_string         socketName = context._entry.getNameParam( s_socket );
                 if ( context._component.tryGetSocketWorldTransform( socketName, world ) == false ) // 오브젝트 루트 변환이 담긴다(선언 설명)
                     context._component.reportMissingSocket( socketName );
                 const float3       offset   = context._entry.getVectorParam( s_offset );
@@ -670,6 +677,18 @@ namespace sw
     bool AnimationNotifyCatalog::isFootContactNotify( const hashed_string& notify ) const
     {
         return VectorUtil::containsBy<&AnimationFootContactDef::_notify>( _listFootContact, notify );
+    }
+
+    void AnimationNotifyCatalog::collectReferencedAssetPaths( vector<string>& inoutListPath ) const
+    {
+        for ( const AnimationNotifyDef& entry : _listEntry )
+        {
+            if ( StringUtil::equals( entry._handlerName.view(), SpawnPrefabHandler::kEntryName, TextCase::IgnoreCase ) == false )
+                continue;
+            const AssetRef<PrefabAsset> prefab = SpawnPrefabHandler::readPrefab( entry );
+            if ( prefab.empty() == false )
+                inoutListPath.push_back( prefab.path() );
+        }
     }
 
     void AnimationNotifyCatalog::readFootContact( const XMLNode& node, CharacterDataReader& reader )

@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
 
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -50,6 +51,20 @@ SW_TEST_CASE( PopulationTest, TargetFollowsHourAndZone )
     SW_REQUIRE_NOT_NULL( pVisitor );
     SW_EXPECT_TRUE( pSeller->_zone == market );
     SW_EXPECT_TRUE( pVisitor->_zone.empty() );
+}
+
+/** @brief [PopulationTest] 표는 세울 후보의 프리팹을 모두 함께 읽을 에셋으로 낸다 — 빠지면 후보가 처음 나온 프레임이 프리팹을 동기로 읽는다 */
+SW_TEST_CASE( PopulationTest, ListsMemberPrefabs )
+{
+    PopulationCatalog catalog;
+    SW_REQUIRE_TRUE( PopulationTestUtil::load( catalog ) );
+    vector<string> listPath;
+    catalog.collectReferencedAssetPaths( listPath );
+    SW_EXPECT_EQUAL( size_t{ 3 }, listPath.size() );
+    DeterministicRandom32   random{ 3 };
+    const PopulationMember* pSeller = catalog.pickMember( PopulationType::Crowd, hashed_string( "Market" ), random );
+    SW_REQUIRE_NOT_NULL( pSeller );
+    SW_EXPECT_TRUE( VectorUtil::contains( listPath, pSeller->_prefab.path() ) );
 }
 
 /** @brief [PopulationTest] 거리 차례가 어긋나거나 세울 후보가 없는 표는 읽지 않는다 */

@@ -37,6 +37,7 @@ namespace sw
     class Component;
     class GlobalVariableManager;
     class InputMap;
+    class SceneContentPreload;
     struct GamePack;
 
     /**
@@ -113,10 +114,13 @@ namespace sw
                     _listHeldObject.push_back( pFollowed->snapshot() ); // 밀려난 판도 쥔다 — 칸에서 찾은 날 포인터를 든 쪽이 끊기지 않게
             } ) );
             _listHeldObject.push_back( std::move( pRef ) ); // 놓기는 `deactivate` 끝이다
+            _listCatalogPath.push_back( std::move( path ) );
             return true;
         }
 
-        /** @brief 다시 읽힌 카탈로그(`registerCatalog`)의 칸을 새 판으로 바꿔 겁니다 — 게임 프레임 앞(틱 밖)에서 범위의 주인이 부른다. 끈 범위는 할 일이 없다. */
+        /**
+         * @brief 다시 읽힌 카탈로그(`registerCatalog`)의 칸을 새 판으로 바꿔 걸고, 카탈로그가 가리키는 에셋의 미리 읽기를 한 프레임 진행합니다 — 게임 프레임 앞(틱 밖)에서 범위의 주인이 프레임마다 부른다. 끈 범위는 할 일이 없다.
+         */
         void rebindReloadedCatalogs();
 
         /**
@@ -230,18 +234,24 @@ namespace sw
         }
 
     private:
-        SubsystemCollection&           _gameScope;        ///< 서비스를 거는 게임 범위
-        GlobalVariableManager&         _variables;        ///< 전역 변수 덮어쓰기의 매니저
-        const GamePack&                _gamePack;         ///< 카탈로그 경로의 팩 설정
-        InputMap*                      _pInputMap;        ///< 입력 레이어를 거는 입력 맵(없으면 nullptr)
-        hashed_string                  _name;             ///< 로그에 적는 범위 이름
-        vector<Delegate<void()>>       _listCleanup;      ///< 끌 때 역순으로 부를 일
-        vector<Delegate<void()>>       _listFollow;       ///< 다시 읽힌 카탈로그를 칸에 다시 거는 일(`registerCatalog`)
-        vector<shared_ptr<const void>> _listHeldObject;   ///< 걸어 둔 카탈로그 · 쥔 서비스(끌 때 놓는다)
-        StateSnapshot                  _before;           ///< 켜기 전 사본(만들 때)
-        StateSnapshot                  _activated;        ///< 켠 뒤 사본(`finishActivation`, 아니면 끌 때)
-        CatalogRule                    _catalogRule;      ///< 카탈로그 파일을 찾는 줄
-        uint8                          _bActivated   : 1; ///< `_activated` 를 찍었으면 1
-        uint8                          _bDeactivated : 1; ///< 끄고 검사했으면 1
+        SubsystemCollection&           _gameScope;       ///< 서비스를 거는 게임 범위
+        GlobalVariableManager&         _variables;       ///< 전역 변수 덮어쓰기의 매니저
+        const GamePack&                _gamePack;        ///< 카탈로그 경로의 팩 설정
+        InputMap*                      _pInputMap;       ///< 입력 레이어를 거는 입력 맵(없으면 nullptr)
+        hashed_string                  _name;            ///< 로그에 적는 범위 이름
+        vector<Delegate<void()>>       _listCleanup;     ///< 끌 때 역순으로 부를 일
+        vector<Delegate<void()>>       _listFollow;      ///< 다시 읽힌 카탈로그를 칸에 다시 거는 일(`registerCatalog`)
+        vector<shared_ptr<const void>> _listHeldObject;  ///< 걸어 둔 카탈로그 · 쥔 서비스(끌 때 놓는다)
+        vector<string>                 _listCatalogPath; ///< 건 카탈로그의 경로(`registerCatalog`) — 미리 읽기의 첫 목록이다
+        /**
+         * @brief 카탈로그가 가리키는 에셋(몬스터 모습 · 큐 프리팹)의 미리 읽기입니다. 그 이름으로 처음 스폰하는 프레임이 파일을 읽지 않는다. 끌 때 놓는다.
+         * @details 캐시를 데울 뿐이라 스폰은 기다리지 않는다 — 다 읽기 전에 스폰하면 예전처럼 그 자리에서 읽는다(결과는 같다).
+         */
+        unique_ptr<SceneContentPreload> _pCatalogPreload;
+        StateSnapshot                   _before;           ///< 켜기 전 사본(만들 때)
+        StateSnapshot                   _activated;        ///< 켠 뒤 사본(`finishActivation`, 아니면 끌 때)
+        CatalogRule                     _catalogRule;      ///< 카탈로그 파일을 찾는 줄
+        uint8                           _bActivated   : 1; ///< `_activated` 를 찍었으면 1
+        uint8                           _bDeactivated : 1; ///< 끄고 검사했으면 1
     };
 } // namespace sw

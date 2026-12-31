@@ -381,6 +381,8 @@ namespace sw
 
         uint32 getAbilitySetCount() const { return static_cast<uint32>( _abilitySets.getCount() ); }
         uint32 getCueCount() const { return static_cast<uint32>( _cues.getCount() ); }
+        /** @brief 큐가 스폰할 프리팹의 경로를 더합니다(큐는 연출이라 클라이언트 코드가 있을 때만) — 미리 읽기가 표와 함께 읽는다(`AssetLoadOperation::collectReferencedAssetPaths`). */
+        void collectReferencedAssetPaths( vector<string>& inoutListPath ) const;
 
         /** @brief 루트 원소 이름입니다(`XMLCatalog`). 편집기는 문서가 어빌리티 카탈로그인지를 이 원소로 가른다. */
         static constexpr const utf8* kXMLRootName = "AbilityCatalog";

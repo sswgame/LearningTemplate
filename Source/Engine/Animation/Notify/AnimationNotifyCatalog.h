@@ -165,6 +165,8 @@ namespace sw
         const vector<AnimationFootContactDef>& getFootContacts() const { return _listFootContact; }
         /** @brief 그 알림을 발 닿음 감지가 내는지 반환합니다. 그러면 클립의 같은 이름 알림은 처리하지 않습니다. */
         bool isFootContactNotify( const hashed_string& notify ) const;
+        /** @brief 알림이 스폰할 프리팹 경로를 더합니다 — 공유 캐시로 미리 읽을 때 함께 읽어 첫 알림의 프레임이 프리팹을 읽지 않는다(`AssetLoadOperation::collectReferencedAssetPaths`). */
+        void collectReferencedAssetPaths( vector<string>& inoutListPath ) const;
 
     private:
         void readRoot( const XMLNode& root, CharacterDataReader& reader );

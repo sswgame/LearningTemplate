@@ -130,6 +130,8 @@ namespace sw
          * @param crew 0 보다 크면 사람 수를 이 값으로 맞춥니다(수배 단계의 보안관 수 — 같은 수를 이 표에 다시 적지 않는다). 봉쇄 차에는 쓰지 않습니다.
          */
         vector<const DispatchUnitDef*> collectUnits( const hashed_string& serviceID, int32 severity, int32 crew, bool bBlock ) const;
+        /** @brief 보낼 사람 · 차의 프리팹 경로를 더합니다 — 미리 읽기가 표와 함께 읽는다(`AssetLoadOperation::collectReferencedAssetPaths`). */
+        void collectReferencedAssetPaths( vector<string>& inoutListPath ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "DispatchCatalog"; ///< 루트 원소(`XMLCatalog`)

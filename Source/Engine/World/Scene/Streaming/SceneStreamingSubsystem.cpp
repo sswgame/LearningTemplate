@@ -452,6 +452,7 @@ namespace sw
         {
             if ( pSlot->_state == CellState::Building )
                 unloadCell( *pSlot, false );
+            pSlot->_preload.release(); // 붙든 에셋의 소멸 코드가 내려가는 모듈에 있을 수 있다. 다시 지을 때 다시 읽는다
         }
     }
 
@@ -728,24 +729,40 @@ namespace sw
         }
 
         // 5. 셀을 지은 뒤 HLOD 대리를 맞춘다 — 이번 프레임에 내린 조각은 대리가 켜지고 다 지은 조각은 꺼진다(같은 프레임, 구멍 · 겹침 없이).
-        instantiateQueuedCells();
+        // 결정적 실행은 미리 읽기를 기다리지 않는다 — 셀이 서는 프레임이 워커의 읽기 순서에 달리지 않게.
+        instantiateQueuedCells( bFinishEachFrame == false );
         updateHLODVisibility();
     }
 
-    void SceneStreamingSubsystem::Grid::instantiateQueuedCells()
+    void SceneStreamingSubsystem::Grid::advancePreload()
+    {
+        // 앞 셀이 다 읽어야 다음 셀을 시작한다 — 프레임의 요청 수가 세트 하나의 예산(`gv_scenePreloadInFlight`)에 묶이고, 뒤 셀은 앞 셀이 읽은 프리팹을 빼고 모은다.
+        for ( const uint32 slotIndex : _listScratchLoad )
+        {
+            CellSlot& slot = getSlot( slotIndex );
+            if ( slot._state == CellState::Ready && slot._preload.update( slot._listNode, {} ) == false )
+                return;
+        }
+    }
+
+    void SceneStreamingSubsystem::Grid::instantiateQueuedCells( const bool bWaitPreload )
     {
         // 셀을 가까운 순으로 시간 예산 안에서 씬 오브젝트 단위로 짓는다(언리얼 AddToWorld 시간 예산). 짓는 중인 셀을 먼저 잇고(반쯤 지은 셀이 쌓이지 않게) 그다음 내용이 온 셀을 시작한다.
         // 씬 오브젝트 하나는 예산과 상관없이 짓는다(씬 오브젝트 하나가 예산보다 커도 멈추지 않게). 결정적 실행이면 예산이 무제한이라 끝까지 짓는다.
         FrameTimeBudget budget = FrameTimeBudget::fromMicroseconds( _settings._addToWorldBudgetMicroseconds );
         budget.start();
+        if ( bWaitPreload )
+            advancePreload();
         bool bProgressed = false;
         for ( const CellState pass : { CellState::Building, CellState::Ready } )
         {
             for ( const uint32 slotIndex : _listScratchLoad )
             {
-                const CellSlot& slot             = getSlot( slotIndex );
-                const bool      bWaitsForEarlier = slot._state == pass && pass == CellState::Ready && isEveryEarlierSlotBuilt( slotIndex ) == false;
-                if ( slot._state != pass || bWaitsForEarlier )
+                const CellSlot& slot = getSlot( slotIndex );
+                if ( slot._state != pass )
+                    continue;
+                const bool bWaits = pass == CellState::Ready && ( ( bWaitPreload && slot._preload.isReady() == false ) || isEveryEarlierSlotBuilt( slotIndex ) == false );
+                if ( bWaits )
                     continue;
                 if ( bProgressed && budget.isExhausted() )
                     return; // 남은 셀은 다음 프레임에 잇는다

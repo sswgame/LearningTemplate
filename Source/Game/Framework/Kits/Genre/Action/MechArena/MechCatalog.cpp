@@ -97,6 +97,17 @@ namespace sw
     {
     }
 
+    void MechCatalog::collectReferencedAssetPaths( vector<string>& inoutListPath ) const
+    {
+        if ( build::kWithClientCode == false )
+            return;
+        for ( const LiveryDef& livery : getLiveries() )
+        {
+            if ( livery._decalPrefab.empty() == false )
+                inoutListPath.push_back( livery._decalPrefab.path() );
+        }
+    }
+
     XMLElementReadResult MechCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).

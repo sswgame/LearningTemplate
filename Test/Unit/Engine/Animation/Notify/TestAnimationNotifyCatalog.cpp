@@ -68,6 +68,20 @@ SW_TEST_CASE( AnimationNotifyTableTest, FootContactRejectsHeightOrder )
     SW_EXPECT_FALSE( loadFootContactLine( R"(<FootContact notify="FootL" bone="foot.l" contact_height="0.2" release_height="0.12" max_vertical_speed="0.6"/>)" ) );
 }
 
+/** @brief [AnimationNotifyTableTest] 표는 스폰 알림의 프리팹만 함께 읽을 에셋으로 낸다(처리기 이름은 대소문자를 가리지 않는다) — 빠지면 첫 알림의 프레임이 프리팹을 동기로 읽는다 */
+SW_TEST_CASE( AnimationNotifyTableTest, ListsSpawnedPrefabs )
+{
+    AnimationNotifyCatalog table;
+    SW_REQUIRE_TRUE( table.loadFromDetachedText( R"(<AnimationNotifies>
+        <Notify name="FootL" handler="Footstep" socket="foot_l"/>
+        <Notify name="Release" handler="spawnprefab" prefab="engine/prefabs/notify_arrow.prefab.xml" socket="hand_r"/>
+    </AnimationNotifies>)",
+                                                 "spawn" ) );
+    vector<string> listPath;
+    table.collectReferencedAssetPaths( listPath );
+    SW_EXPECT_TRUE( ( listPath == vector<string>{ "engine/prefabs/notify_arrow.prefab.xml" } ) );
+}
+
 /**
  * @brief [AnimationNotifyTableTest] 차이 파일 — 알림은 이름, 발 닿음은 알림 이름이 열쇠다. 처리기가 바뀌면 인자가 달라지므로 `_op="Replace"` 다
  */
