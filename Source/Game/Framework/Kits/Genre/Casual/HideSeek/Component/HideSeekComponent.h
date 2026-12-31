@@ -126,7 +126,7 @@ namespace sw
         Duration _whistleInterval{ Duration::fromSeconds( 45 ) };
         PROPERTY( Category = "Hide And Seek", DisplayName = "Reveal Time", Min = 0.0, Units = s, Tooltip = "How long a whistle shows the hider" )
         Duration _revealTime{ Duration::fromSeconds( 2 ) };
-        PROPERTY( Category = "Hide And Seek", DisplayName = "Max Clone Count", Min = 0 )
+        PROPERTY( Category = "Hide And Seek", DisplayName = "Max Clone Count", Min = 0, Max = HideSeekState::kMaxClonePerPlayer )
         int32 _maxCloneCount{ 2 };
         PROPERTY( Category = "Hide And Seek", DisplayName = "Round Count", Min = 1 )
         int32 _roundCount{ 1 };

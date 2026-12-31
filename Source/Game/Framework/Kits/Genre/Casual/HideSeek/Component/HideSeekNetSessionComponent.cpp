@@ -29,9 +29,9 @@ namespace sw
     {
         struct HideSeekNetSessionComponentInternal
         {
-            static constexpr uint32 kClonePerPlayerCount = 3;                                                    ///< 복제 레코드 키가 드는 참가자당 칸
-            static constexpr uint32 kCloneKeyBase        = HideSeekNetState::kMaxPlayers;                        ///< 키 0.. 은 참가자, 그 뒤는 복제
-            static constexpr uint32 kPropKey             = kCloneKeyBase + kCloneKeyBase * kClonePerPlayerCount; ///< 놓은 소품 목록(`HideSeekUserMap`)
+            static constexpr uint32 kClonePerPlayerCount = static_cast<uint32>( HideSeekState::kMaxClonePerPlayer ); ///< 복제 레코드 키가 드는 참가자당 칸
+            static constexpr uint32 kCloneKeyBase        = HideSeekNetState::kMaxPlayers;                            ///< 키 0.. 은 참가자, 그 뒤는 복제
+            static constexpr uint32 kPropKey             = kCloneKeyBase + HideSeekNetState::kMaxCloneTotal;         ///< 놓은 소품 목록(`HideSeekUserMap`)
             static_assert( kPropKey < SeatSessionMessage::kMaxRecordKeys );
             static constexpr float32     kCloneTolerance      = 0.05f;                                                              ///< 놓인 복제(m)
             static constexpr const utf8* kArrHostOnlyButton[] = { CommonInputActions::kHSSaveMap, CommonInputActions::kHSLoadMap }; ///< 호스트만 누르는 버튼. 원격 입력에서 이 이름의 비트를 뺀다
@@ -148,8 +148,12 @@ namespace sw
         for ( const GameObject* pPlayer : game._listPlayer )
         {
             const uint64 id = pPlayer->getObjectID();
-            if ( _listRoster.size() < HideSeekNetState::kMaxPlayers && VectorUtil::contains( _listRoster, id ) == false )
+            if ( VectorUtil::contains( _listRoster, id ) )
+                continue;
+            if ( _listRoster.size() < HideSeekNetState::kMaxPlayers )
                 _listRoster.push_back( id );
+            else
+                SW_LOG_ERROR_ONCE_ID( "HideSeek.TooManyNetPlayers", "숨바꼭질 참가자가 상한 %# 명을 넘어, 넘은 참가자는 접속한 사람에게 보이지 않습니다", HideSeekNetState::kMaxPlayers );
         }
     }
 
