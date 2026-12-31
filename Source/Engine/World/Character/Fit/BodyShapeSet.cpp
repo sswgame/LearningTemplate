@@ -91,6 +91,7 @@ namespace sw
         if ( pFound != nullptr )
             return *pFound;
         _listEntry.push_back( BoneProportionEntry{ bone, float3( 1.0f ), float3::Zero, EulerAngles{} } );
+        _boundSkeletonID.reset(); // 본 번호를 다시 풀어야 한다
         return _listEntry.back();
     }
 
@@ -128,19 +129,32 @@ namespace sw
         return bValid;
     }
 
-    void BoneProportion::applyToPose( const Skeleton& skeleton, Pose& inoutPose ) const
+    void BoneProportion::bindSkeleton( const Skeleton& skeleton )
     {
+        _listBoneIndex.clear();
         for ( const BoneProportionEntry& entry : _listEntry )
         {
-            // 스켈레톤에 없는 본은 `validateBones` 가 알렸다.
-            const optional<uint32> boneIndex = skeleton.findBoneIndex( entry._bone );
-            if ( boneIndex.has_value() == false || *boneIndex >= inoutPose.getBoneCount() )
+            _listBoneIndex.push_back( skeleton.findBoneIndex( entry._bone ).value_or( constant::InvalidIndex::kUint32 ) );
+        }
+        _boundSkeletonID = skeleton.getContentID();
+    }
+
+    void BoneProportion::applyToPose( const Skeleton& skeleton, Pose& inoutPose )
+    {
+        if ( _boundSkeletonID != skeleton.getContentID() )
+            bindSkeleton( skeleton );
+        for ( size_t entryIndex = 0; entryIndex < _listEntry.size(); ++entryIndex )
+        {
+            // 스켈레톤에 없는 본(무효 번호)은 `validateBones` 가 알렸다.
+            const uint32 boneIndex = _listBoneIndex[entryIndex];
+            if ( boneIndex >= inoutPose.getBoneCount() )
                 continue;
-            BoneTransform local = inoutPose.getBoneTransform( *boneIndex );
-            local._translation  = local._translation + entry._offset;
-            local._rotation     = local._rotation * BodyShapeSetInternal::makeRotation( entry ); // 본 자기 축에서 돌린다(로컬 뒤에 적용)
-            inoutPose.setBoneTransform( *boneIndex, local );
-            inoutPose.setSegmentScale( *boneIndex, entry._scale );
+            const BoneProportionEntry& entry = _listEntry[entryIndex];
+            BoneTransform              local = inoutPose.getBoneTransform( boneIndex );
+            local._translation               = local._translation + entry._offset;
+            local._rotation                  = local._rotation * BodyShapeSetInternal::makeRotation( entry ); // 본 자기 축에서 돌린다(로컬 뒤에 적용)
+            inoutPose.setBoneTransform( boneIndex, local );
+            inoutPose.setSegmentScale( boneIndex, entry._scale );
         }
     }
 

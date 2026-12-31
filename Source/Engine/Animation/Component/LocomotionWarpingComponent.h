@@ -9,9 +9,11 @@
  *            돌립니다(골반 +1, 가슴 -0.5 처럼 — 다리는 이동 방향을, 상체는 몸 방향을 본다). 후처리 단계(PostProcess)에서 돕니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Identity/IdentityToken.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
@@ -75,13 +77,20 @@ namespace sw
         /** @brief 게임 스레드 — 속도를 재고 재생 배율 · 방향 각을 정합니다. */
         void updateFromMovement( SkeletalMeshComponent& skeletalMesh );
         /** @brief 후처리 — 방향 각만큼 뼈를 돌립니다(워커). */
-        void applyOrientation( SkeletalMeshComponent& skeletalMesh ) const;
+        void applyOrientation( SkeletalMeshComponent& skeletalMesh );
         void linkToUnit();
         /**
          * @brief 이번 프레임 후처리가 뼈를 돌릴지 반환합니다(방향 보정이 켜졌고 각이 0 이 아니며 뼈가 있다). 포즈 접근 선언과 `applyOrientation` 이 같은 판정을 쓴다.
          * @details 각은 지난 프레임의 마무리(`finishAnimationFrame`)에서 정해져 이번 프레임 안에서는 바뀌지 않으므로 군중 공유가 시간 단계 뒤에 읽어도 후처리와 같다.
          */
         bool isOrientingPose() const { return _bOrientationWarping && _orientationAngle != 0.0f && _listOrientationBone.empty() == false; }
+
+        /** @brief `_listOrientationBone` 한 줄의 본 이름을 지금 스켈레톤에서 푼 번호입니다(후처리마다 이름으로 찾지 않는다). */
+        struct ResolvedBone
+        {
+            hashed_string _name{};
+            uint32        _index{ constant::InvalidIndex::kUint32 }; ///< 스켈레톤에 없으면 무효
+        };
 
     private:
         PROPERTY( Required, Category = "Stride", DisplayName = "Speed Curve", Tooltip = "Clip curve holding the authored movement speed (m/s)" )
@@ -96,6 +105,9 @@ namespace sw
         Radians _maxOrientationAngle{ Radians::fromRadians( 1.0f ) };
         PROPERTY( Category = "Orientation", DisplayName = "Bones", Tooltip = "Bones turned around the character up axis and their share" )
         vector<LocomotionOrientationBone> _listOrientationBone{};
+
+        vector<ResolvedBone> _listResolvedBone; ///< `_listOrientationBone` 과 같은 자리
+        IdentityToken        _boundSkeletonID;  ///< `_listResolvedBone` 을 푼 스켈레톤의 내용 토큰
 
         AnimationPhaseTaskLink _phaseTaskLink; ///< 같은 오브젝트의 유닛에 건 단계 작업
         PROPERTY( NoSave )

@@ -48,6 +48,8 @@ namespace sw
     LocomotionWarpingComponent::LocomotionWarpingComponent( GameObject& owner )
         : Component{ owner }
         , _orientationAngle{ 0.0f }
+        , _listResolvedBone{}
+        , _boundSkeletonID{}
         , _phaseTaskLink{}
         , _previousPosition{}
         , _teleport{}
@@ -145,7 +147,7 @@ namespace sw
         }
     }
 
-    void LocomotionWarpingComponent::applyOrientation( SkeletalMeshComponent& skeletalMesh ) const
+    void LocomotionWarpingComponent::applyOrientation( SkeletalMeshComponent& skeletalMesh )
     {
         if ( isOrientingPose() == false )
             return;
@@ -154,19 +156,32 @@ namespace sw
         const vector<float4x4>& listModel = skeletalMesh.getModelSpaceTransforms();
         Pose&                   pose      = skeletalMesh.getLocalPose();
         const float3            characterUp{ 0.0f, 1.0f, 0.0f };
-        for ( const LocomotionOrientationBone& entry : _listOrientationBone )
+        if ( _boundSkeletonID != skeleton.getContentID() )
         {
-            const optional<uint32> boneIndex = skeleton.findBoneIndex( entry._bone );
-            if ( boneIndex.has_value() == false || *boneIndex >= listModel.size() )
+            _listResolvedBone.clear();
+            _boundSkeletonID = skeleton.getContentID();
+        }
+        _listResolvedBone.resize( _listOrientationBone.size() );
+        for ( size_t entryIndex = 0; entryIndex < _listOrientationBone.size(); ++entryIndex )
+        {
+            const LocomotionOrientationBone& entry    = _listOrientationBone[entryIndex];
+            ResolvedBone&                    resolved = _listResolvedBone[entryIndex];
+            if ( resolved._name != entry._bone ) // 처음이거나 프로퍼티가 바뀐 줄
+            {
+                resolved._name  = entry._bone;
+                resolved._index = skeleton.findBoneIndex( entry._bone ).value_or( constant::InvalidIndex::kUint32 );
+            }
+            const uint32 boneIndex = resolved._index;
+            if ( boneIndex >= listModel.size() )
                 continue;
             // 캐릭터 위 축을 부모 공간으로 옮겨 그 축으로 돌린다(뼈 자리는 그대로) — 위 축 둘레 회전은 위 축을 바꾸지 않아 사슬 아래 뼈도 같은 축을 쓴다.
-            const int32      parentIndex = skeleton.getBone( *boneIndex )._parentIndex;
+            const int32      parentIndex = skeleton.getBone( boneIndex )._parentIndex;
             const float4x4   parentFrame = parentIndex >= 0 ? pose.computeChildFrame( static_cast<uint32>( parentIndex ), listModel ) : float4x4::Identity;
             const float3     axis        = float3::transformVector( characterUp, parentFrame.inverseAffine() ).normalized();
             const quaternion turn        = quaternion::makeFromAxisAngle( axis, _orientationAngle * entry._weight );
-            BoneTransform    local       = pose.getBoneTransform( *boneIndex );
+            BoneTransform    local       = pose.getBoneTransform( boneIndex );
             local._rotation              = quaternion::concatenate( local._rotation, turn ).normalized(); // 로컬 회전 뒤에 돈다
-            pose.setBoneTransform( *boneIndex, local );
+            pose.setBoneTransform( boneIndex, local );
         }
     }
 } // namespace sw

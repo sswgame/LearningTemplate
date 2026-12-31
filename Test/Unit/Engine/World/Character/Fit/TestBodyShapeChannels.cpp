@@ -124,6 +124,38 @@ SW_TEST_CASE( BodyShapeChannelsTest, ProportionScaleStaysOnItsSegment )
 }
 
 /**
+ * @brief [BodyShapeChannelsTest] 본 비율은 푼 본 번호를 기억해도 스켈레톤이 바뀌거나 보정 본이 늘면 이름으로 다시 푼다
+ */
+SW_TEST_CASE( BodyShapeChannelsTest, ProportionRebindsOnSkeletonOrEntryChange )
+{
+    sw::Skeleton skeleton;
+    SW_REQUIRE_TRUE( skeleton.addBone( sw::hashed_string( "spine" ), -1, sw::BoneTransform{} ).has_value() );
+    SW_REQUIRE_TRUE( skeleton.addBone( sw::hashed_string( "head" ), 0, sw::BoneTransform{} ).has_value() );
+    sw::Skeleton swapped;
+    SW_REQUIRE_TRUE( swapped.addBone( sw::hashed_string( "head" ), -1, sw::BoneTransform{} ).has_value() );
+    SW_REQUIRE_TRUE( swapped.addBone( sw::hashed_string( "spine" ), 0, sw::BoneTransform{} ).has_value() );
+
+    sw::BoneProportion proportion;
+    proportion.setBone( sw::hashed_string( "head" ), sw::float3{ 1.0f, 0.5f, 1.0f }, sw::float3{} );
+    sw::Pose pose;
+    pose.setToReference( skeleton );
+    proportion.applyToPose( skeleton, pose );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, pose.getSegmentScales().size() );
+    SW_EXPECT_NEAR( 0.5f, pose.getSegmentScales()[1]._y, 1e-5f );
+
+    pose.setToReference( swapped );
+    proportion.applyToPose( swapped, pose );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, pose.getSegmentScales().size() );
+    SW_EXPECT_NEAR( 0.5f, pose.getSegmentScales()[0]._y, 1e-5f ); // 같은 이름이 다른 번호에 있다
+    SW_EXPECT_NEAR( 1.0f, pose.getSegmentScales()[1]._y, 1e-5f );
+
+    proportion.setBone( sw::hashed_string( "spine" ), sw::float3{ 1.0f, 0.8f, 1.0f }, sw::float3{} );
+    pose.setToReference( swapped );
+    proportion.applyToPose( swapped, pose );
+    SW_EXPECT_NEAR( 0.8f, pose.getSegmentScales()[1]._y, 1e-5f );
+}
+
+/**
  * @brief [BodyShapeChannelsTest] UBC 몸 데이터의 `Shoulder.Width` 는 + 가 두 어깨를 벌리고 - 가 좁힌다 — 임포트가 x 를 뒤집어 왼쇄골이 -x 라 부호를 거꾸로 적기 쉽다
  */
 SW_TEST_CASE( BodyShapeChannelsTest, UbcShoulderWidthSignFollowsTheSliderDirection )

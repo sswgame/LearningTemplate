@@ -29,6 +29,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Identity/IdentityToken.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -83,21 +84,30 @@ namespace sw
         /** @brief 보정들입니다. */
         const vector<BoneProportionEntry>& getEntries() const { return _listEntry; }
         /** @brief 모두 비웁니다. */
-        void clear() { _listEntry.clear(); }
+        void clear()
+        {
+            _listEntry.clear();
+            _boundSkeletonID.reset();
+        }
         /**
          * @brief 보정을 애니메이션 포즈에 겹칩니다. 스켈레톤 본 이름으로 찾고, 오프셋 · 회전은 로컬 변환에 더하고 스케일은 마디 비율(`Pose::setSegmentScale`)로 겁니다.
          * @details 매 프레임 애니메이션 평가 뒤에 부릅니다(가산 층). 마디 비율은 자손이 물려받지 않아 데이터의 값이 그 마디의 길이 · 둘레 비 그대로입니다.
          *          레퍼런스 포즈에 적용하면 "비율이 다른 스켈레톤"이 됩니다(`PoseRetargeter::initialize` 의 대상 레퍼런스 덮어쓰기).
+         *          이름으로 푼 본 번호를 기억하고, 스켈레톤의 내용 토큰이 바뀌거나 보정 본이 늘면 다시 풉니다. 그래서 const 가 아니다(워커 둘이 한 객체로 부르지 않는다).
          */
-        void applyToPose( const Skeleton& skeleton, Pose& inoutPose ) const;
+        void applyToPose( const Skeleton& skeleton, Pose& inoutPose );
         /** @brief 비율이 가리키는 본이 스켈레톤에 모두 있는지 봅니다. 없는 본은 오류를 남기고 false 입니다(`applyToPose` 는 프레임마다 돌아 건너뛰기만 한다). */
         [[nodiscard]] bool validateBones( const Skeleton& skeleton, string_view sourceLabel ) const;
 
     private:
         BoneProportionEntry& getOrCreateEntry( const hashed_string& bone );
+        /** @brief `_listEntry` 의 본 이름을 @p skeleton 의 본 번호로 풉니다. */
+        void bindSkeleton( const Skeleton& skeleton );
 
     private:
         vector<BoneProportionEntry> _listEntry;
+        vector<uint32>              _listBoneIndex;   ///< `_listEntry` 와 같은 자리의 본 번호(스켈레톤에 없는 본은 `InvalidIndex::kUint32`)
+        IdentityToken               _boundSkeletonID; ///< `_listBoneIndex` 를 푼 스켈레톤의 내용 토큰. 비면 다시 푼다
     };
 
     /** @brief 축의 한쪽(양쪽 또는 음쪽) 끝에서 적용하는 모프와 본 비율입니다. */

@@ -148,6 +148,8 @@ namespace sw
 
             /** @brief 체형 축이 정한 본 비율입니다. 단계 작업이 몸 포즈 위에 겹칩니다. 비어 있으면 비율이 없습니다. */
             const BoneProportion& getProportion() const { return _proportion; }
+            /** @brief 몸 포즈에 겹칠 때(`BoneProportion::applyToPose` 가 본 번호를 기억한다). */
+            BoneProportion& getProportion() { return _proportion; }
             /** @brief 체형 축이 정한 몸 모프 가중치입니다. 구울 때 해석의 모프에 더합니다. */
             const vector<RigNamedWeight>& getMorphs() const { return _listMorph; }
             /** @brief 체형 축 데이터의 발 들림 축(`footLiftAxis` — 굽 높이 채널)이 정한 발 들림(m)입니다. 몸 동작(`CharacterBodyDynamicsComponent`)이 발 디딤 IK 입력으로 넘긴다. */
