@@ -47,6 +47,8 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     scope._name             = "GT.Frame";
     scope._avgMicro         = 16000;
     scope._callsPerFrameX10 = 10;
+    scope._idleWorkersX10   = 125;
+    report._listWorkerBusyMicro = { 9000000, 0 };
     report._listScope.push_back( scope );
     report._p95FrameMicro     = 16650;
     report._peakResidentBytes = 5368709120;
@@ -95,6 +97,9 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     SW_REQUIRE_EQUAL( size_t( 1 ), read._listScope.size() );
     SW_EXPECT_EQUAL( string( "GT.Frame" ), read._listScope[0]._name );
     SW_EXPECT_EQUAL( int64( 16000 ), read._listScope[0]._avgMicro );
+    SW_EXPECT_EQUAL( int64( 125 ), read._listScope[0]._idleWorkersX10 );
+    SW_REQUIRE_EQUAL( size_t( 2 ), read._listWorkerBusyMicro.size() );
+    SW_EXPECT_EQUAL( int64( 9000000 ), read._listWorkerBusyMicro[0] );
     SW_EXPECT_EQUAL( int64( 16650 ), read._p95FrameMicro );
     SW_EXPECT_EQUAL( int64( 5368709120 ), read._peakResidentBytes );
     SW_REQUIRE_EQUAL( size_t( 1 ), read._listMemoryTag.size() );

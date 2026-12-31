@@ -18,6 +18,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/Console/Interface/DevCommandRegistrySubsystem.h"
@@ -95,6 +96,18 @@ namespace sw
                     SW_LOG_INFO_ID( "CacheStats.ItemsHitMissRate2", "[CacheStats]   %#  items %#  hit %#  miss %#  rate %.1f%%  clear %#", row._name, pItemCount, row._hitCount, row._missCount, ratePercent,
                                     row._clearCount );
                 }
+            }
+
+            /** @brief 워커마다 @p now 까지 놀던 시간(ns)입니다. 번호는 워커 번호다. */
+            static vector<int64> collectWorkerIdleNanos( MonotonicNanoseconds now )
+            {
+                const TaskSubsystem& tasks = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
+                vector<int64>        listIdleNanos( tasks.getWorkerCount() );
+                for ( uint32 workerIndex = 0; workerIndex < tasks.getWorkerCount(); ++workerIndex )
+                {
+                    listIdleNanos[workerIndex] = tasks.getWorkerIdleNanos( workerIndex, now );
+                }
+                return listIdleNanos;
             }
 
             /** @brief 칸 @p binIndex 의 아래 끝(마이크로초)입니다. */
@@ -206,9 +219,10 @@ namespace sw
 
             // reset() 은 프레임 카운터도 0 으로 되돌린다. 플래그가 없으면 이 조건이 60
             // 프레임마다 다시 참이 되어 영원히 워밍업만 한다.
-            _window._bWarmedUp    = true;
-            _window._measureStart = MonotonicClock::now();
-            _window._lastFrameEnd = _window._measureStart;
+            _window._bWarmedUp                  = true;
+            _window._measureStart               = MonotonicClock::now();
+            _window._lastFrameEnd               = _window._measureStart;
+            _window._listWorkerIdleNanosAtStart = FrameProfileSessionSubsystemInternal::collectWorkerIdleNanos( _window._measureStart );
             profiler.reset();
             CacheStats::markWindowStart(); // 캐시 적중 · 실패는 워밍업(첫 로드가 모두 실패)을 빼고 센다
             SW_LOG_INFO_ID( "FrameProfileSessionSubsystem.DiscardedWarmupFramesMeasuring", "[Profile] Discarded %# warmup frames. Measuring %# frames from now.", kWarmupFrames,
@@ -370,6 +384,12 @@ namespace sw
                 _window._gpuCurve.writeTo( row );
                 report._listMemoryTag.push_back( std::move( row ) );
             }
+        }
+        const vector<int64> listIdleNanos = FrameProfileSessionSubsystemInternal::collectWorkerIdleNanos( _window._measureStart + Duration::fromMicroseconds( elapsedMicro ) );
+        for ( size_t workerIndex = 0; workerIndex < listIdleNanos.size(); ++workerIndex )
+        {
+            const int64 idleMicro = ( listIdleNanos[workerIndex] - _window._listWorkerIdleNanosAtStart[workerIndex] ) / constant::time::kNanosecondsPerMicrosecond;
+            report._listWorkerBusyMicro.push_back( MathUtil::clamp( elapsedMicro - idleMicro, int64{ 0 }, elapsedMicro ) );
         }
         profiler.collectScopeSummaries( report._listScope );
     }

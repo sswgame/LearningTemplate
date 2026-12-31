@@ -35,6 +35,8 @@ namespace sw
         int64 _maxMicro{ 0 };
         PROPERTY()
         int64 _callsPerFrameX10{ 0 }; ///< 프레임당 호출 수(카운터 구간이면 프레임당 합) × 10
+        PROPERTY()
+        int64 _idleWorkersX10{ 0 }; ///< 이 구간이 열려 있는 동안 놀던 평균 태스크 워커 수 × 10(`TaskSubsystem::getWorkerIdleNanos`). GPU · 카운터 구간은 0
     };
 
     /**
@@ -138,6 +140,8 @@ namespace sw
         int64 _allocationTracked{ 0 }; ///< 할당을 셌으면 1(0 인 할당 수가 "없음" 인지 "안 셈" 인지 가른다)
         PROPERTY()
         vector<FrameProfileMemoryTag> _listMemoryTag; ///< 모든 메모리 태그와 `GPU` 한 줄(할당을 세지 않았으면 빈다)
+        PROPERTY()
+        vector<int64> _listWorkerBusyMicro; ///< 측정 창에서 워커마다 일한 시간(번호 = 워커 번호). `_elapsedMicro` 로 나누면 바쁜 비율이고 나머지가 유휴다
         PROPERTY()
         vector<FrameProfileScopeSummary> _listScope;
 

@@ -14,6 +14,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
+#include "Core/Task/TaskSubsystem.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
@@ -38,6 +39,15 @@ namespace sw
         {
             return static_cast<uint64>( MonotonicClock::now().count() );
         }
+
+#if SW_PROFILER_BACKEND_COMPILED
+        /** @brief 단조 시각 @p nanos 까지 워커들이 놀던 시간의 합입니다. 태스크 서비스가 서기 전 · 내린 뒤의 구간은 0 입니다. */
+        int64 readIdleWorkerNanos( uint64 nanos ) noexcept
+        {
+            const TaskSubsystem* const pTasks = engine::EngineScopeUtil::findSubsystem<TaskSubsystem>();
+            return pTasks != nullptr ? pTasks->getWorkerIdleNanos( MonotonicNanoseconds{ static_cast<int64>( nanos ) } ) : 0;
+        }
+#endif
 
         /** @brief 값이 들어갈 칸입니다. 옥타브 = floor(log2) 이고, 그 안을 상위 비트로 등분합니다. 한 옥타브 미만은 값 그대로입니다. */
         uint32 getBucketOf( uint64 nanos )
@@ -225,13 +235,26 @@ namespace sw
         return pScope != nullptr ? pScope->_lastCalls.load( std::memory_order_relaxed ) : 0;
     }
 
-    void FrameProfilerSubsystem::addSample( uint32 slot, uint64 nanos )
+    uint64 FrameProfilerSubsystem::getLastFrameIdleWorkerNanos( uint32 slot ) const
+    {
+        const ScopedProfile* pScope = findScope( slot );
+        return pScope != nullptr ? pScope->_lastIdleWorkerNanos.load( std::memory_order_relaxed ) : 0;
+    }
+
+    int64 FrameProfilerSubsystem::computeIdleWorkersX10( uint64 idleWorkerNanos, uint64 nanos )
+    {
+        return nanos > 0 ? static_cast<int64>( idleWorkerNanos * static_cast<uint64>( kProfileTenthScale ) / nanos ) : 0;
+    }
+
+    void FrameProfilerSubsystem::addSample( uint32 slot, uint64 nanos, uint64 idleWorkerNanos )
     {
         ScopedProfile* const pScope = findScope( slot );
         if ( pScope == nullptr )
             return;
         pScope->_frameNanos.fetch_add( nanos, std::memory_order_relaxed );
         pScope->_frameCalls.fetch_add( 1, std::memory_order_relaxed );
+        if ( idleWorkerNanos > 0 )
+            pScope->_frameIdleWorkerNanos.fetch_add( idleWorkerNanos, std::memory_order_relaxed );
     }
 
     void FrameProfilerSubsystem::addCount( uint32 slot, uint64 count )
@@ -296,8 +319,10 @@ namespace sw
                 continue;
             ScopedProfile& scope = *pScope;
             // 읽기와 비우기가 한 연산이어야 한다. 그 사이에 렌더 스레드가 더한 값이 사라지면 안 된다.
-            const uint64 calls = scope._frameCalls.exchange( 0, std::memory_order_relaxed );
-            const uint64 nanos = scope._frameNanos.exchange( 0, std::memory_order_relaxed );
+            const uint64 calls           = scope._frameCalls.exchange( 0, std::memory_order_relaxed );
+            const uint64 nanos           = scope._frameNanos.exchange( 0, std::memory_order_relaxed );
+            const uint64 idleWorkerNanos = scope._frameIdleWorkerNanos.exchange( 0, std::memory_order_relaxed );
+            scope._lastIdleWorkerNanos.store( idleWorkerNanos, std::memory_order_relaxed );
             scope._lastCalls.store( calls, std::memory_order_relaxed );
             scope._lastNanos.store( nanos, std::memory_order_relaxed );
 #if SW_PROFILER_BACKEND_COMPILED
@@ -309,6 +334,7 @@ namespace sw
 
             scope._totalNanos += nanos;
             scope._totalCalls += calls;
+            scope._totalIdleWorkerNanos += idleWorkerNanos;
             if ( scope._sampledFrames == 0 || nanos < scope._minNanos )
                 scope._minNanos = nanos;
             scope._maxNanos = MathUtil::max( nanos, scope._maxNanos );
@@ -391,6 +417,7 @@ namespace sw
             summary._minMicro         = toMicro( scope._minNanos );
             summary._maxMicro         = toMicro( scope._maxNanos );
             summary._callsPerFrameX10 = static_cast<int64>( ( scope._totalCalls * kProfileTenthScale ) / scope._sampledFrames );
+            summary._idleWorkersX10   = computeIdleWorkersX10( scope._totalIdleWorkerNanos, scope._totalNanos );
             outListSummary.push_back( std::move( summary ) );
         }
     }
@@ -406,13 +433,16 @@ namespace sw
             ScopedProfile& scope = *pScope;
             scope._frameNanos.store( 0, std::memory_order_relaxed );
             scope._frameCalls.store( 0, std::memory_order_relaxed );
+            scope._frameIdleWorkerNanos.store( 0, std::memory_order_relaxed );
+            scope._lastIdleWorkerNanos.store( 0, std::memory_order_relaxed );
             scope._lastNanos.store( 0, std::memory_order_relaxed );
             scope._lastCalls.store( 0, std::memory_order_relaxed );
-            scope._totalNanos    = 0;
-            scope._totalCalls    = 0;
-            scope._minNanos      = 0;
-            scope._maxNanos      = 0;
-            scope._sampledFrames = 0;
+            scope._totalNanos           = 0;
+            scope._totalCalls           = 0;
+            scope._totalIdleWorkerNanos = 0;
+            scope._minNanos             = 0;
+            scope._maxNanos             = 0;
+            scope._sampledFrames        = 0;
             Memory::set( scope._arrBucket, 0, sizeof( scope._arrBucket ) );
         }
         _frameCount.store( 0, std::memory_order_relaxed );
@@ -435,6 +465,7 @@ namespace sw
     ScopedFrameProfile::ScopedFrameProfile( const ProfileScopeID& scopeID ) noexcept
         : _startNanos{ 0 }
 #if SW_PROFILER_BACKEND_COMPILED
+        , _startIdleWorkerNanos{ 0 }
         , _pBackend{ nullptr }
         , _zoneToken{ 0 }
 #endif
@@ -454,6 +485,9 @@ namespace sw
         {
             _depth      = t_profileScopeDepth++;
             _startNanos = nowNanos();
+#if SW_PROFILER_BACKEND_COMPILED
+            _startIdleWorkerNanos = readIdleWorkerNanos( _startNanos );
+#endif
         }
         else
         {
@@ -467,7 +501,13 @@ namespace sw
         {
             const uint64            endNanos = nowNanos();
             FrameProfilerSubsystem& profiler = engine::EngineScopeUtil::getSubsystem<FrameProfilerSubsystem>();
-            profiler.addSample( _slot, endNanos - _startNanos );
+#if SW_PROFILER_BACKEND_COMPILED
+            // 시각을 읽은 뒤 칸을 읽기 전에 다른 워커가 놀기 시작 · 끝낼 수 있어 짧은 구간은 차가 음수일 수 있다.
+            const uint64 idleWorkerNanos = static_cast<uint64>( MathUtil::max( readIdleWorkerNanos( endNanos ) - _startIdleWorkerNanos, int64{ 0 } ) );
+#else
+            constexpr uint64 idleWorkerNanos = 0;
+#endif
+            profiler.addSample( _slot, endNanos - _startNanos, idleWorkerNanos );
             --t_profileScopeDepth;
             // 타임라인은 켤 때만 남긴다 — 꺼져 있으면 bool 하나 읽기다.
             profiler.getTimeline().recordEvent( _slot, _startNanos, endNanos, _depth );

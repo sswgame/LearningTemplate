@@ -83,7 +83,7 @@ namespace sw
             const uint64      calls = profiler.getLastFrameCount( slot );
             if ( pName == nullptr || calls == 0 )
                 continue;
-            _listWorstFrameScope.push_back( FrameStatsScopeSample{ pName, profiler.getLastFrameNanos( slot ), calls } );
+            _listWorstFrameScope.push_back( FrameStatsScopeSample{ pName, profiler.getLastFrameNanos( slot ), calls, profiler.getLastFrameIdleWorkerNanos( slot ) } );
         }
     }
 
@@ -166,6 +166,8 @@ namespace sw
             }
             writer.key( SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _callsPerFrameX10 ) );
             writer.valueInt( static_cast<int64>( scope._calls * kCallsPerFrameScale ) );
+            writer.key( SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _idleWorkersX10 ) );
+            writer.valueInt( FrameProfilerSubsystem::computeIdleWorkersX10( scope._idleWorkerNanos, scope._nanos ) );
             writer.endObject();
         }
         writer.endArray();
