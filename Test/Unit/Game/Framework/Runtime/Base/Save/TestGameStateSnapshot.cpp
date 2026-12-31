@@ -369,6 +369,39 @@ SW_TEST_CASE( GameStateSnapshotTest, ParallelCaptureMatchesSerialBytes )
 }
 
 /**
+ * @brief [GameStateSnapshotTest] 컴포넌트 상태를 한 번 떠 스냅숏 봉투와 세이브 본문을 이어 쓰면 따로 떠 쓴 것과 바이트가 같다
+ * @details 미니게임이 덮는 씬은 같은 틱에 두 목적으로 찍는다(`GameInstance::captureSuspendedScene`). 첫 쓰기가 뜬 상태를 비우면 세이브 본문에서 컴포넌트 상태가 조용히 빠진다.
+ */
+SW_TEST_CASE( GameStateSnapshotTest, OneCaptureServesBothPurposes )
+{
+    const ComponentStateCodec codec{ "SceneComponent", &SceneComponent::StaticType, &OwnerByteState::write, &OwnerByteState::restore };
+    const Subscription        registration = NamedEntryRegistry<ComponentStateCodec>::subscribeEntry( &codec );
+    SW_REQUIRE_TRUE( registration.isActive() );
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameObjectManager* const    pManager = openSceneWithOneObject( sceneManager, "scenes/a.scene" );
+    SW_REQUIRE_NOT_NULL( pManager );
+    SW_REQUIRE_NOT_NULL( pManager->createGameObject( hashed_string( "A" ) )->addComponent<SceneComponent>() );
+    SW_REQUIRE_NOT_NULL( pManager->createGameObject( hashed_string( "B" ) )->addComponent<SceneComponent>() );
+    pManager->mergePendingAdds();
+
+    GameStateSnapshot   snapshot;
+    const vector<uint8> separateSnapshot = captureEmptyEnvelope( snapshot );
+    SaveBody            separateBody;
+    SW_REQUIRE_TRUE( snapshot.beginCapture() );
+    SW_REQUIRE_TRUE( snapshot.writeSaveBody( nullptr, nullptr, separateBody ) );
+
+    const vector<uint8> sharedSnapshot = captureEmptyEnvelope( snapshot );
+    SaveBody            sharedBody;
+    SW_REQUIRE_TRUE( snapshot.writeSaveBody( nullptr, nullptr, sharedBody ) );
+    SW_REQUIRE_FALSE( sharedSnapshot.empty() );
+    SW_EXPECT_TRUE( separateSnapshot == sharedSnapshot );
+    SW_EXPECT_TRUE( separateBody._bytes == sharedBody._bytes );
+}
+
+/**
  * @brief [GameStateSnapshotTest] 읽기는 찍을 때 오브젝트 id → 지금 id 표를 내준다. 같은 프로세스는 원래 id 를 되살리고, 머리의 프로세스 토큰이 다르면(다른 실행) 새 id 를 받는다
  * @details 리플레이 키의 물리 상태는 바디를 주인 오브젝트 id 로 짝짓는다. 다른 실행에서 찍은 키를 되돌릴 때 그 짝을 이 표로 옮긴다(`ScenePhysicsSubsystem::restoreSimulationState`).
  */

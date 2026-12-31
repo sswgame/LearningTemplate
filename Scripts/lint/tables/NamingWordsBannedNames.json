@@ -57,7 +57,7 @@
     "loadFromEngineConfigFile": "engine::EngineScopeUtil::getSubsystem<EngineConfig>()._netSendThrottle.applyTo — 송신 조절은 읽어 둔 엔진 설정(구운 글 · 플랫폼 · 품질 층 포함)에서 받는다. 디스크 바탕 층을 따로 다시 읽지 않는다(2026-12-20)",
     "isInterpolatable": "PropertyRoleUtil::applyInterpolated 의 반환값 — 섞을 수 있는지는 섞어 보는 호출이 답한다(운영 호출 0, 2026-12-20)",
     "replaceMinigameSection": "GameStateSnapshot::writeSaveBody + wrapSaveEnvelope — 같은 틱의 세이브 봉투 둘은 본문 하나를 칸 스택만 달리 감싼다. 봉투 바이트를 잘라 붙이지 않는다(머리 차례는 writeHeader · readHeader 한 쌍, 2026-12-20)",
-    "captureSceneForSave": "IGameStateHost::captureSaveBody — 세이브 목적 본문만 찍고 머리는 wrapSaveEnvelope 가 붙인다(2026-12-20)",
+    "captureSceneForSave": "GameInstance::captureSaveBody — 세이브 목적 본문만 찍고 머리는 wrapSaveEnvelope 가 붙인다(2026-12-20)",
     "_bResidencyStable": "VoxelWorld::_lastFullTarget — 다 올린 목표 하나를 optional 로 든다. 사전을 바꾸는 길(insertChunk · removeChunk · clearChunks)이 비운다(2026-12-20)",
     "GatheringNodeComponent": "ItemBoxComponent(_openBy=Use · _openCountPerRespawn · _fallDuration) — 써서 아이템을 주고 숨었다 다시 나타나는 지점은 상자 하나다(병합 단일화, 2026-12-19)",
     "MinigamePreloadTriggerComponent": "TriggerComponent + 진입 동작 minigame.preload — 상태 없는 볼륨 반응은 컴포넌트 없이 _onEnter 데이터 동작이다(병합 단일화, 2026-12-19)",

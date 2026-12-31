@@ -993,6 +993,8 @@ namespace sw
         GameObjectManager* const pManager = Scene::findObjectManager( pScene );
         if ( pManager == nullptr )
             return true;
+        // 뜨는 워커가 물리 씬을 읽는다. 앞 틱이 워커에 넘긴 스텝이 돌고 있으면 먼저 기다린다.
+        pManager->waitSubsystemJobs();
         // 코덱이 있는 형식인지는 형식마다 한 번만 묻는다.
         unordered_map<const TypeInfo*, uint8> mapHasCodec;
         const Scene::PartMembership&          partMembership = pScene->getPartMembership();
@@ -1095,7 +1097,6 @@ namespace sw
             arch.appendWith( [this, purpose, &sceneWrite]( vector<uint8>& bytes )
             { sceneWrite = serializeGameObjects( purpose, bytes ); } );
         }
-        _listCapturedState.clear();
         if ( sceneWrite == GameObjectWrite::ObjectFailed )
             return false;
         if ( sceneWrite == GameObjectWrite::NoScene )

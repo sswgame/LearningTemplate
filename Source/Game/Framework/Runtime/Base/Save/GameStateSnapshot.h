@@ -78,6 +78,8 @@ namespace sw
          * @brief 쓰기 1 단계: 코덱이 있는 컴포넌트의 상태를 씬 섹션에 실을 오브젝트마다 뜹니다. 부르는 쪽은 그 뒤 쓰기 훅을 부르고 `writeEnvelope` 로 잇는다.
          * @details 상태에서 다시 세운 오브젝트는 걷지 않는다. 파생으로 적혀 씬 섹션에 실리지 않고, 씬 몫이 (주인, 세운 컴포넌트 차례, 차례 열쇠)를 실어 복원이 짝짓는다(`Component::recordSpawnedChild`).
          *          파생 몸의 상태는 주인의 기록에, 셀 · 레이어 · 하위 레벨 오브젝트의 상태는 씬 몫에 실리므로 여기서 따로 뜨지 않는다.
+         *          뜬 상태는 목적을 가리지 않고 다음 `beginCapture` 까지 남는다. 같은 틱에 목적이 다른 봉투를 둘 쓰는 쪽(미니게임이 덮는 씬)은 한 번만 뜬다.
+         *          앞 틱이 워커에 넘긴 일(물리 스텝)은 여기서 합류한다. 워커가 읽는 동안 씬이 바뀌지 않는다.
          *          오브젝트를 워커에 나눠 뜬다. 코덱의 쓰기(`serializeState`)는 값을 바꾸지 않고, 파생 몸은 주인만 뜨므로 한 컴포넌트를 두 스레드가 쓰지 않는다.
          * @return 오브젝트마다 상태를 떴으면 true 입니다. 하나라도 못 떴으면(`ComponentStateCodec::captureObject` 가 false) 뜬 것을 모두 버리고 false 이다 — 부르는 쪽은 쓰기 훅 · `writeEnvelope` 로 잇지 않고 찍기를 거절한다.
          */
@@ -190,7 +192,7 @@ namespace sw
         [[nodiscard]] GameObjectWrite serializeGameObjects( SerializePurpose purpose, vector<uint8>& outBytes ) const;
         /**
          * @brief 봉투 머리 뒤의 섹션 셋(씬 오브젝트 · 파생의 리플렉션 상태 · 씬 몫)을 @p arch 에 덧붙입니다. `writeEnvelope` 와 `writeSaveBody` 가 같은 몸통을 쓴다.
-         * @details 쓰고 나면 `beginCapture` 가 뜬 상태를 비운다. 씬 오브젝트나 리플렉션 상태를 하나라도 싣지 못하면 false 입니다.
+         * @details `beginCapture` 가 뜬 상태를 읽기만 한다. 씬 오브젝트나 리플렉션 상태를 하나라도 싣지 못하면 false 입니다.
          */
         [[nodiscard]] bool writeBody( SerializePurpose purpose, const TypeInfo* pStateType, const void* pStateInstance, Archive& arch );
         /** @brief `beginCapture` 가 뜬 오브젝트 하나의 컴포넌트 상태입니다. 오브젝트마다 제 칸이라 여럿을 나눠 뜬다. */
@@ -205,7 +207,7 @@ namespace sw
         const CapturedState* findCapturedState( uint64 objectID ) const;
 
     private:
-        vector<CapturedState> _listCapturedState; ///< `beginCapture` 가 뜬 씬 섹션 오브젝트(id 오름차순, `writeEnvelope` 가 싣고 비운다)
+        vector<CapturedState> _listCapturedState; ///< `beginCapture` 가 뜬 씬 섹션 오브젝트(id 오름차순, 다음 `beginCapture` 가 비운다)
 
         unique_ptr<RestoreProgress> _pRestore; ///< 여러 프레임에 나눠 하는 읽기(`beginRestore`)다. 없으면 이어 할 것이 없다
     };
