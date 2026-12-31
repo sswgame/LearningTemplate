@@ -5,6 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/Client/VoxelMesher.h"
@@ -22,7 +23,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 돌(불투명, 칸 3) · 유리(반투명, 칸 5) 카탈로그와 2 x 2 청크 월드입니다(공기 생성 훅으로 네 청크가 모두 올라와 있다). */
+    /** @brief 돌(불투명, 칸 3) · 유리(반투명, 칸 5) 카탈로그와 한 변이 @p chunkCount 청크인 월드입니다(공기 생성 훅으로 모든 청크가 올라와 있다). */
     struct VoxelMesherFixture
     {
         VoxelBlockCatalog _catalog;
@@ -30,13 +31,14 @@ namespace
         VoxelBlockIndex   _stone{ kVoxelAirBlock };
         VoxelBlockIndex   _glass{ kVoxelAirBlock };
 
-        VoxelMesherFixture()
+        explicit VoxelMesherFixture( int32 chunkCount = 2 )
             : _stone{ addBlock( "stone", true, 3, 1.0f ) }
         {
             _glass = addBlock( "glass", false, 5, 0.5f );
-            SW_REQUIRE_TRUE( _world.initialize( 2, 2, _catalog ) );
+            SW_REQUIRE_TRUE( _world.initialize( chunkCount, chunkCount, _catalog ) );
             _world.setChunkGenerator( []( const VoxelWorld&, int32, int32, vector<VoxelBlockIndex>& ) {} );
-            SW_REQUIRE_EQUAL( uint32( 4 ), _world.updateResidency( 0, 0, 1, 4 ) );
+            const int32 totalCount = chunkCount * chunkCount;
+            SW_REQUIRE_EQUAL( static_cast<uint32>( totalCount ), _world.updateResidency( 0, 0, chunkCount - 1, totalCount ) );
         }
 
         VoxelBlockIndex addBlock( const utf8* pID, bool bOpaque, int32 tile, float32 alpha )
@@ -337,6 +339,42 @@ SW_TEST_CASE( VoxelMesherTest, VertexOcclusionMatchesIndependentCount )
     }
     SW_EXPECT_TRUE( checkedQuads > 100u ); // 흩뿌린 장면에 그늘이 고르지 않은 한 칸 면이 충분히 있다
     SW_EXPECT_EQUAL( uint32( 0 ), wrongCount );
+}
+
+/**
+ * @brief [VoxelMesherTest] 청크와 여덟 이웃만 든 사본에서 지은 메시는 원본 월드에서 지은 메시와 바이트가 같고, 사본을 뜬 뒤 바뀐 블록에 영향받지 않는다
+ * @details 백그라운드 메싱(`VoxelChunkComponent::requestRebuild`)이 이 사본을 읽는다. 이웃이 빠지면 경계 면이 드러나고 광량이 달라진다.
+ */
+SW_TEST_CASE( VoxelMesherTest, NeighborCopyMeshesLikeTheWorld )
+{
+    constexpr int32    kChunkCount = 4; // 사본에 들지 않는 청크가 있어야 한다
+    VoxelMesherFixture fixture{ kChunkCount };
+    VoxelMesherTestUtil::fillScatterScene( fixture );
+    const auto isSameSurface = []( const VoxelChunkMesh::Surface& lhs, const VoxelChunkMesh::Surface& rhs )
+    {
+        return lhs._listIndex == rhs._listIndex && lhs._listVertex.size() == rhs._listVertex.size() &&
+               Memory::compare( lhs._listVertex.data(), rhs._listVertex.data(), lhs._listVertex.size() * sizeof( MeshVertex ) ) == 0;
+    };
+    for ( int32 chunkZ = 0; chunkZ < kChunkCount; ++chunkZ )
+    {
+        for ( int32 chunkX = 0; chunkX < kChunkCount; ++chunkX )
+        {
+            VoxelWorld copy;
+            fixture._world.copyNeighborChunks( chunkX, chunkZ, copy );
+            const VoxelChunkMesh expected = VoxelMesher::makeChunkMesh( fixture._world, chunkX, chunkZ );
+            // 원본을 바꾼 뒤에 사본을 메싱한다 — 워커가 도는 동안 게임이 블록을 바꾸는 순서다.
+            const VoxelCoord      corner{ chunkX * kVoxelChunkSize, 2, chunkZ * kVoxelChunkSize };
+            const VoxelBlockIndex previous = fixture._world.getBlock( corner );
+            SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( fixture._world, corner._x, corner._y, corner._z, previous == fixture._stone ? kVoxelAirBlock : fixture._stone ) );
+            const VoxelChunkMesh actual  = VoxelMesher::makeChunkMesh( copy, chunkX, chunkZ );
+            const VoxelChunkMesh changed = VoxelMesher::makeChunkMesh( fixture._world, chunkX, chunkZ );
+            SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( fixture._world, corner._x, corner._y, corner._z, previous ) );
+            SW_REQUIRE_FALSE( expected._opaque._listIndex.empty() );
+            SW_EXPECT_TRUE( isSameSurface( expected._opaque, actual._opaque ) );
+            SW_EXPECT_TRUE( isSameSurface( expected._translucent, actual._translucent ) );
+            SW_EXPECT_FALSE( isSameSurface( changed._opaque, actual._opaque ) );
+        }
+    }
 }
 
 // 고른 그늘의 평평한 바닥은 면마다 사각형 하나다 — 블록마다 면을 내면 윗면 256 · 아랫면 256 · 월드 끝 옆면 32 개다.

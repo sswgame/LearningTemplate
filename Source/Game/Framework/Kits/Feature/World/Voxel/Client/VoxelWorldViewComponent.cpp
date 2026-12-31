@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
@@ -80,7 +81,7 @@ namespace sw
         AssetRef<PrefabAsset> _mobPrefab{};
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Cart Prefab", Tooltip = "Unit cube scaled to the rail cart" )
         AssetRef<PrefabAsset> _cartPrefab{};
-        PROPERTY( Category = "World", DisplayName = "Chunk Builds Per Frame", Tooltip = "Changed chunks handed out for meshing each frame, nearest to the body first", Min = 1 )
+        PROPERTY( Category = "World", DisplayName = "Chunk Builds Per Frame", Tooltip = "Chunks meshed at the same time, nearest to the body first", Min = 1 )
         int32 _chunkBuildsPerFrame{ 4 };
 
         PROPERTY( NoSave )
@@ -160,9 +161,16 @@ namespace sw
         if ( _atlasGate.canDraw() == false )
             return;
 
-        // 몸에서 가까운 청크부터 본다 — 블록을 부순 곳이 먼저 다시 메싱된다. 처음 짓는 청크는 한도에 들지 않는다.
-        const vector<SimulationViewSync<int32>::Slot>& listSlot     = _chunkViews.getSlots();
-        int32                                          rebuiltCount = 0;
+        // 몸에서 가까운 청크부터 본다 — 블록을 부순 곳이 먼저 다시 메싱된다.
+        struct StaleChunk
+        {
+            VoxelChunkComponent* _pView{ nullptr };
+            uint32               _revision{ 0 };
+            bool                 _bFirstBuild{ false };
+        };
+        vector<StaleChunk>                             listStale; // 낡은 청크가 있는 프레임에만 채워진다
+        const vector<SimulationViewSync<int32>::Slot>& listSlot   = _chunkViews.getSlots();
+        int32                                          buildCount = 0; // 워커가 짓는 중인 것과 이번에 맡긴 것
         for ( int32 ring = 0; ring <= radius; ++ring )
         {
             VoxelWorld::forEachRingChunk( centerX, centerZ, ring, [&]( int32 chunkX, int32 chunkZ )
@@ -176,16 +184,25 @@ namespace sw
                 const optional<uint32> requested   = pViewChunk->findRequestedRevision();
                 const bool             bFirstBuild = requested.has_value() == false;
                 const bool             bUpToDate   = bFirstBuild == false && *requested == pChunk->_revision;
-                const bool             bOverBudget = bFirstBuild == false && rebuiltCount >= _chunkBuildsPerFrame;
                 if ( bUpToDate && pViewChunk->hasPendingMesh() == false )
                     --_pendingMeshCount;
-                if ( bUpToDate || bOverBudget )
-                    return true;
-                pViewChunk->requestRebuild( pChunk->_revision );
-                if ( bFirstBuild == false )
-                    ++rebuiltCount;
+                if ( pViewChunk->isBuilding() )
+                    ++buildCount; // 그 사이 또 바뀌었으면 받은 뒤 다시 맡긴다
+                else if ( bUpToDate == false )
+                    listStale.push_back( StaleChunk{ pViewChunk, pChunk->_revision, bFirstBuild } );
                 return true;
             } );
+        }
+        // 짓는 중인 수를 묶어 백그라운드 메싱이 워커를 다 차지하지 않게 한다. 결정적 실행은 처음 짓는 청크를 한도 없이 그 프레임에 짓는다.
+        const bool bFirstBuildUnlimited = FrameCountLimit::fromCount( static_cast<uint32>( _chunkBuildsPerFrame ) ).isUnlimited();
+        for ( const StaleChunk& stale : listStale )
+        {
+            const bool bUnlimited = stale._bFirstBuild && bFirstBuildUnlimited;
+            if ( bUnlimited == false && buildCount >= _chunkBuildsPerFrame )
+                continue;
+            stale._pView->requestRebuild( director, stale._revision );
+            if ( bUnlimited == false )
+                ++buildCount;
         }
     }
 

@@ -172,6 +172,12 @@ namespace sw
 
         /** @brief 올라온 청크 하나입니다. 월드 밖 · 올라오지 않았으면 nullptr 입니다. 청크를 올리거나 내리면 주소가 바뀔 수 있습니다. */
         const Chunk* findChunk( int32 chunkX, int32 chunkZ ) const;
+        /**
+         * @brief 청크 하나와 여덟 이웃만 든 사본을 빈 월드 @p outWorld 에 만듭니다. 메싱과 광량 계산은 이 범위만 읽으므로 사본에서 지은 메시는 원본과 같다.
+         * @details 프레임을 넘겨 짓는 메싱이 씁니다. 그 사이 원본의 블록이 바뀌거나 청크가 내려가도 사본은 그대로다. 카탈로그는 빌리므로 부르는 쪽이 그 판을 함께 쥔다.
+         *          블록은 베낀다(청크마다 16 KB). 블록 배열을 쓸 때 복사하는 공유 포인터로 두면 블록 쓰기마다 공유 여부를 묻는다.
+         */
+        void copyNeighborChunks( int32 chunkX, int32 chunkZ, VoxelWorld& outWorld ) const;
 
         const VoxelBlockCatalog* getCatalog() const { return _pCatalog; }
         int32                    getChunkCountX() const { return _chunkCountX; }
