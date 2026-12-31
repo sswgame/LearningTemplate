@@ -25,6 +25,7 @@ namespace sw
         static constexpr const utf8* kBakedSectionField = "_bakedSection";
         static constexpr const utf8* kFlowObstacleField = "_listFlowObstacle";
         static constexpr const utf8* kBatchField = "_batch";
+        static constexpr const utf8* kBuiltOnTerrainField = "_bBuiltOnTerrain";
         static constexpr const utf8* kRebuildSurface = "rebuildSurface";
         static constexpr const utf8* kFinishSurfaceBuild = "finishSurfaceBuild";
         static constexpr const utf8* kLaunchPreviewBuild = "launchPreviewBuild";
@@ -37,6 +38,8 @@ namespace sw
         static const AssetRef<MeshAssetFormat>& getBakedSurface( const WaterBodyComponent& self ) { return test::ReflectedFieldRead::readReference<AssetRef<MeshAssetFormat>>( self, kBakedSurfaceField ); }
         static const hashed_string&             getBakedSection( const WaterBodyComponent& self ) { return test::ReflectedFieldRead::readReference<hashed_string>( self, kBakedSectionField ); }
         static void setFlowObstacle( WaterBodyComponent& self, const WaterFlowObstacle& obstacle ) { test::ReflectedFieldRead::edit<vector<WaterFlowObstacle>>( self, kFlowObstacleField ) = { obstacle }; }
+        /** @brief 마지막 수면 짓기가 아래 지형의 높이장을 넘겼는지 봅니다. */
+        static bool isBuiltOnTerrain( const WaterBodyComponent& self ) { return test::ReflectedFieldRead::read<bool>( self, kBuiltOnTerrainField ); }
         /** @brief 넘긴 수면 메시를 모두 받습니다. 묶인 엔진 위에서 도는 테스트는 메시가 워커에서 온다. */
         static void finishSurfaceBuild( WaterBodyComponent& self )
         {

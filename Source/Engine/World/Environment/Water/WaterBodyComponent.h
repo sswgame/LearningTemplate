@@ -252,7 +252,7 @@ namespace sw
         /** @brief 지금 모양과 그 아래 지형의 사본으로 미리보기 짓기를 워커에 넘깁니다. 작업 풀이 없으면 그 자리에서 짓습니다. */
         FUNCTION( TestCallable )
         void launchPreviewBuild();
-        /** @brief 수면 원점 아래 지형의 높이장입니다. 없으면 nullptr 입니다. 빌린 포인터다. */
+        /** @brief 수면 원점 아래 지형의 높이장입니다. 없거나 깊이를 굽지 않는 바다면 nullptr 입니다. 빌린 포인터다. */
         const TerrainHeightfield* findTerrainUnderSurface() const;
         /** @brief 지금 모양의 수면 메시를 넘깁니다. 이미 끝났으면(캐시에 있음 · 그 자리에서 지음) 바로 걸고, 아니면 도착을 기다립니다. 아직 기다리면 true 입니다. */
         bool requestSurfaceMesh();
