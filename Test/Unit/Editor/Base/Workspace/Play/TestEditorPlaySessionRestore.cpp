@@ -4,6 +4,8 @@
  */
 #include "pch.h"
 
+#define SW_TEST_INTERNAL // 엔진 서비스(`AssetManager` · 스트리밍 줄)와 임시 콘텐츠 도메인 픽스처를 직접 쓴다
+
 #include "Core/File/FileUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
@@ -26,7 +28,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 
-#define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 #include "Unit/Editor/Base/Workspace/Play/EditorPlaySessionSubsystemTestAccess.h"
 #include "Unit/Editor/Base/Workspace/ScopedEditorScope.h"

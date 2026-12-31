@@ -24,7 +24,7 @@ namespace sw::editor
     namespace
     {
         /** @brief 월드 뷰포트의 조명 환경을 프레임마다 하나씩 놓는 차례입니다(오브젝트를 놓는 `EditorPreviewEnvironment` 의 칸 전부). */
-        constexpr array<bool EditorPreviewEnvironment::*, 3> kArrEnvironmentPart{ &EditorPreviewEnvironment::_bDirectionalLight, &EditorPreviewEnvironment::_bFloor, &EditorPreviewEnvironment::_bSky };
+        constexpr array<bool EditorPreviewEnvironment::*, 3> kArrEnvironmentPart( &EditorPreviewEnvironment::_bDirectionalLight, &EditorPreviewEnvironment::_bFloor, &EditorPreviewEnvironment::_bSky ); // 중괄호는 상수식이 아닌 초기화 목록 생성자를 고른다
 
         /** @brief 이번 프레임에 탭이 요청한 만큼 서버 · 클라이언트 월드를 진행합니다. */
         void runNetSimulationStep( const EditorPlaySessionWriteKey& /*key*/ )

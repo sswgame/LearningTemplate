@@ -1597,7 +1597,7 @@ SW_TEST_CASE( RenderGraphTest, ViewsRecordedOnWorkersSubmitTheSameCommandsAsInOr
         const bool bWaits = context._payload == 0u && view._pWaitFor != nullptr;
         while ( bWaits && view._pWaitFor->_bRecorded.load() == false )
         {
-            thread::yield();
+            ThreadUtil::yield();
         }
         test::FakeRHICommandList* const pList = static_cast<test::FakeRHICommandList*>( context.getCommandList() );
         for ( const RenderGraphResourceAccess& access : *context._pListAccess )
