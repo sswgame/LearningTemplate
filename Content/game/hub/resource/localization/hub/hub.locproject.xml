@@ -354,6 +354,11 @@
 				<item>Attachment</item>
 			</elements>
 		</rule>
+		<rule files=".shops.xml" attribute="requires" type="NotText">
+			<elements>
+				<item>Discount</item>
+			</elements>
+		</rule>
 		<rule files=".western.xml" attribute="styleCategories" type="NotText">
 			<elements>
 				<item>Store</item>

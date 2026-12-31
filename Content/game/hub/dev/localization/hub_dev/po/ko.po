@@ -14,11 +14,107 @@ msgctxt "All clear. All units returning."
 msgid "All clear. All units returning."
 msgstr "상황 종료. 모두 복귀한다."
 
+#. Context: Dialogue speaker name
+#: dev/game/dialogue/spell_altar.dialogue.xml
+msgctxt "Altar"
+msgid "Altar"
+msgstr "제단"
+
+#. Context: Dialogue choice
+#: dev/game/dialogue/squad_iris.dialogue.xml
+msgctxt "Ask how she is doing."
+msgid "Ask how she is doing."
+msgstr "잘 지내는지 묻는다."
+
+#. Context: Dialogue choice
+#: dev/game/dialogue/spell_altar.dialogue.xml
+msgctxt "Brew moonbell and snowroot."
+msgid "Brew moonbell and snowroot."
+msgstr "달종꽃과 눈뿌리를 달인다."
+
+#. Context: Monster name
+#: dev/game/definitions/monster_collector/lab.monstercollector.xml
+msgctxt "Call Drizzle"
+msgid "Call Drizzle"
+msgstr "이슬비 부르기"
+
+#. Context: Song title
+#: dev/game/automation/rhythm/editor/rhythm_chart_edit/beat.chart.xml
+msgctxt "Chart Edit"
+msgid "Chart Edit"
+msgstr "채보 편집"
+
+#. Context: Monster name
+#: dev/game/definitions/monster_collector/lab.monstercollector.xml
+msgctxt "Crush"
+msgid "Crush"
+msgstr "짓누르기"
+
+#. Context: Monster name
+#: dev/game/definitions/monster_collector/lab.monstercollector.xml
+msgctxt "Crusher"
+msgid "Crusher"
+msgstr "분쇄기"
+
+#. Context: SequenceBinding._name
+#: dev/game/cinematics/cinematic.seq.xml
+msgctxt "CutA"
+msgid "CutA"
+msgstr "컷 A"
+
+#. Context: SequenceBinding._name
+#: dev/game/cinematics/cinematic.seq.xml
+msgctxt "CutB"
+msgid "CutB"
+msgstr "컷 B"
+
+#. Context: Dialogue choice
+#: dev/game/dialogue/spell_altar.dialogue.xml
+msgctxt "Disenchant the ember amulet."
+msgid "Disenchant the ember amulet."
+msgstr "잉걸불 부적의 마법을 해제한다."
+
 #. Context: VoiceLogComponent._listLine
 #: dev/game/maps/interface/voice_log.scene.xml
 msgctxt "Don't leave your flashlight behind."
 msgid "Don't leave your flashlight behind."
 msgstr "손전등을 두고 가지 마라."
+
+#. Context: Dialogue choice
+#: dev/game/dialogue/spell_altar.dialogue.xml
+msgctxt "Drink the vigor potion."
+msgid "Drink the vigor potion."
+msgstr "활력 물약을 마신다."
+
+#. Context: Monster name
+#: dev/game/definitions/monster_collector/lab.monstercollector.xml
+msgctxt "Dummy"
+msgid "Dummy"
+msgstr "허수아비"
+
+#. Context: Dialogue choice
+#: dev/game/dialogue/spell_altar.dialogue.xml
+msgctxt "Enchant the knight sword."
+msgid "Enchant the knight sword."
+msgstr "기사 검에 마법을 부여한다."
+
+#. Context: BarkLineDef._speaker
+#: dev/game/maps/gameplay/action_adventure_demo.scene.xml
+msgctxt "Enemy"
+msgid "Enemy"
+msgstr "적"
+
+#. Context: Dialogue choice
+#: dev/game/dialogue/spell_altar.dialogue.xml
+msgctxt "Fire."
+msgid "Fire."
+msgstr "불."
+
+#. Context: Upgrade name
+#: dev/game/definitions/gameplay/squad_battle.runupgrades.xml
+msgctxt "Focus"
+msgid "Focus"
+msgstr "집중"
 
 #. Context: WalkAndTalkComponent._listLine
 #: dev/game/maps/avatar/walk_talk.scene.xml
@@ -26,11 +122,48 @@ msgctxt "Follow me."
 msgid "Follow me."
 msgstr "따라오세요."
 
-#. Context: WalkAndTalkComponent._speaker
+#. Context: SequenceBinding._name
+#: dev/game/cinematics/cutscene_gate.seq.xml
+msgctxt "GateCut"
+msgid "GateCut"
+msgstr "관문 컷"
+
+#. Context: Monster name
+#: dev/game/definitions/monster_collector/lab.monstercollector.xml
+msgctxt "Grip"
+msgid "Grip"
+msgstr "움켜쥐기"
+
+#. Context: Dialogue speaker name
+#: dev/game/dialogue/warp_guide.dialogue.xml
 #: dev/game/maps/avatar/walk_talk.scene.xml
 msgctxt "Guide"
 msgid "Guide"
 msgstr "안내원"
+
+#. Context: Dialogue choice
+#: dev/game/dialogue/squad_iris.dialogue.xml
+msgctxt "Hand her a gift."
+msgid "Hand her a gift."
+msgstr "선물을 건넨다."
+
+#. Context: Dialogue choice
+#: dev/game/dialogue/spell_altar.dialogue.xml
+msgctxt "Haste."
+msgid "Haste."
+msgstr "가속."
+
+#. Context: Dialogue speaker name
+#: dev/game/dialogue/talk_face.dialogue.xml
+msgctxt "Head"
+msgid "Head"
+msgstr "머리"
+
+#. Context: Dialogue line
+#: dev/game/dialogue/talk_face.dialogue.xml
+msgctxt "I can talk and smile."
+msgid "I can talk and smile."
+msgstr "말하면서 웃을 수 있어요."
 
 #. Context: WalkAndTalkComponent._listLine
 #: dev/game/maps/avatar/walk_talk.scene.xml
@@ -44,11 +177,83 @@ msgctxt "Injury report received."
 msgid "Injury report received."
 msgstr "부상자 신고 접수."
 
+#. Context: Dialogue choice
+#: dev/game/dialogue/spell_altar.dialogue.xml
+msgctxt "Inscribe the spell."
+msgid "Inscribe the spell."
+msgstr "주문을 새긴다."
+
+#. Context: Dialogue speaker name
+#: dev/game/dialogue/squad_iris.dialogue.xml
+msgctxt "Iris"
+msgid "Iris"
+msgstr "아이리스"
+
 #. Context: WalkAndTalkComponent._listLine
 #: dev/game/maps/avatar/walk_talk.scene.xml
 msgctxt "It gets dark from here."
 msgid "It gets dark from here."
 msgstr "여기서부터는 어둡습니다."
+
+#. Context: SRPG name
+#: dev/game/definitions/kit_demos/srpg_support.srpg.xml
+msgctxt "Lance"
+msgid "Lance"
+msgstr "창"
+
+#. Context: Monster name
+#: dev/game/definitions/monster_collector/lab.monstercollector.xml
+msgctxt "Last Leaf"
+msgid "Last Leaf"
+msgstr "마지막 잎새"
+
+#. Context: SequenceBinding._name
+#: dev/game/cinematics/cinematic.seq.xml
+msgctxt "Marker"
+msgid "Marker"
+msgstr "표식"
+
+#. Context: ContentRuleDef._name
+#: dev/game/maps/gameplay/action_adventure_demo.scene.xml
+msgctxt "Microphone"
+msgid "Microphone"
+msgstr "마이크"
+
+#. Context: Dialogue line
+#: dev/game/dialogue/warp_guide.dialogue.xml
+msgctxt "Mind the tall grass in there."
+msgid "Mind the tall grass in there."
+msgstr "그곳의 긴 풀숲을 조심하세요."
+
+#. Context: Monster name
+#: dev/game/definitions/monster_collector/lab.monstercollector.xml
+msgctxt "Moonbloom"
+msgid "Moonbloom"
+msgstr "달꽃"
+
+#. Context: Dialogue line
+#: dev/game/dialogue/talk_face.dialogue.xml
+msgctxt "Now a straight face."
+msgid "Now a straight face."
+msgstr "이제 무표정이에요."
+
+#. Context: Dialogue choice
+#: dev/game/dialogue/warp_guide.dialogue.xml
+msgctxt "Nowhere yet."
+msgid "Nowhere yet."
+msgstr "아직 갈 곳이 없어."
+
+#. Context: Dialogue line
+#: dev/game/dialogue/squad_iris.dialogue.xml
+msgctxt "Oh. You tapped me. Is the squad ready?"
+msgid "Oh. You tapped me. Is the squad ready?"
+msgstr "어, 저를 부르셨네요. 분대 준비는 됐나요?"
+
+#. Context: Upgrade name
+#: dev/game/definitions/gameplay/squad_battle.runupgrades.xml
+msgctxt "Overload"
+msgid "Overload"
+msgstr "과부하"
 
 #. Context: Dispatch radio speaker
 #: dev/game/definitions/gameplay/city.dispatch.xml
@@ -56,11 +261,140 @@ msgctxt "Radio"
 msgid "Radio"
 msgstr "무전"
 
+#. Context: Monster name
+#: dev/game/definitions/kit_demos/kit_demo_action_combat_ranged.monsters.xml
+msgctxt "Ranged Shooter"
+msgid "Ranged Shooter"
+msgstr "원거리 사수"
+
+#. Context: Dialogue choice
+#: dev/game/dialogue/spell_altar.dialogue.xml
+msgctxt "Read the word wall."
+msgid "Read the word wall."
+msgstr "단어의 벽을 읽는다."
+
 #. Context: VoiceLogComponent._speaker
 #: dev/game/maps/interface/voice_log.scene.xml
 msgctxt "Researcher's log"
 msgid "Researcher's log"
 msgstr "연구원 일지"
+
+#. Context: Upgrade name
+#: dev/game/definitions/gameplay/squad_battle.runupgrades.xml
+msgctxt "Resonance"
+msgid "Resonance"
+msgstr "공명"
+
+#. Context: Dialogue choice
+#: dev/game/dialogue/spell_altar.dialogue.xml
+msgctxt "Restore."
+msgid "Restore."
+msgstr "회복."
+
+#. Context: SRPG name
+#: dev/game/definitions/kit_demos/srpg_support.srpg.xml
+msgctxt "Rule Blast"
+msgid "Rule Blast"
+msgstr "규칙 폭발"
+
+#. Context: SRPG name
+#: dev/game/definitions/kit_demos/srpg_initiative.srpg.xml
+#: dev/game/definitions/kit_demos/srpg_support.srpg.xml
+msgctxt "Rule Guard"
+msgid "Rule Guard"
+msgstr "규칙 경비병"
+
+#. Context: SRPG name
+#: dev/game/definitions/kit_demos/srpg_initiative.srpg.xml
+#: dev/game/definitions/kit_demos/srpg_support.srpg.xml
+msgctxt "Rule Knight"
+msgid "Rule Knight"
+msgstr "규칙 기사"
+
+#. Context: SRPG name
+#: dev/game/definitions/kit_demos/srpg_initiative.srpg.xml
+msgctxt "Rule Raider"
+msgid "Rule Raider"
+msgstr "규칙 약탈자"
+
+#. Context: SRPG name
+#: dev/game/definitions/kit_demos/srpg_initiative.srpg.xml
+msgctxt "Rule Scout"
+msgid "Rule Scout"
+msgstr "규칙 정찰병"
+
+#. Context: ContentRuleDef._category
+#: dev/game/maps/gameplay/inventory_rules_demo.scene.xml
+msgctxt "Rules"
+msgid "Rules"
+msgstr "규칙"
+
+#. Context: Dialogue choice
+#: dev/game/dialogue/spell_altar.dialogue.xml
+msgctxt "Scrap the draft."
+msgid "Scrap the draft."
+msgstr "초안을 버린다."
+
+#. Context: Dialogue line
+#: dev/game/dialogue/squad_iris.dialogue.xml
+msgctxt "Since you are here, what will it be?"
+msgid "Since you are here, what will it be?"
+msgstr "오셨으니, 무엇을 해 드릴까요?"
+
+#. Context: ContentRuleDef._name
+#: dev/game/maps/gameplay/inventory_rules_demo.scene.xml
+msgctxt "Skill macros"
+msgid "Skill macros"
+msgstr "기술 매크로"
+
+#. Context: Kart track name
+#: dev/game/automation/kart_racing/editor/kart_track_edit/ring.karttracks.xml
+msgctxt "Square"
+msgid "Square"
+msgstr "광장 코스"
+
+#. Context: Dialogue choice
+#: dev/game/dialogue/spell_altar.dialogue.xml
+msgctxt "Step away."
+msgid "Step away."
+msgstr "물러난다."
+
+#. Context: Monster name
+#: dev/game/definitions/monster_collector/lab.monstercollector.xml
+msgctxt "Sunbloom"
+msgid "Sunbloom"
+msgstr "해꽃"
+
+#. Context: ContentRuleDef._category
+#: dev/game/maps/gameplay/survival_demo.scene.xml
+msgctxt "Survival"
+msgid "Survival"
+msgstr "생존"
+
+#. Context: ContentRuleDef._name
+#: dev/game/maps/gameplay/survival_demo.scene.xml
+msgctxt "Survival needs"
+msgid "Survival needs"
+msgstr "생존 욕구"
+
+#. Context: SRPG name
+#: dev/game/definitions/kit_demos/srpg_initiative.srpg.xml
+#: dev/game/definitions/kit_demos/srpg_support.srpg.xml
+msgctxt "Sword"
+msgid "Sword"
+msgstr "검"
+
+#. Context: Dialogue choice
+#: dev/game/dialogue/spell_altar.dialogue.xml
+msgctxt "Take the alchemy satchel."
+msgid "Take the alchemy satchel."
+msgstr "연금술 가방을 챙긴다."
+
+#. Context: Dialogue line
+#: dev/game/dialogue/squad_iris.dialogue.xml
+msgctxt "Thanks, commander. I will remember that."
+msgid "Thanks, commander. I will remember that."
+msgstr "고마워요, 지휘관님. 기억해 둘게요."
 
 #. Context: Dispatch radio line
 #: dev/game/definitions/gameplay/city.dispatch.xml
@@ -104,8 +438,140 @@ msgctxt "The road is blocked."
 msgid "The road is blocked."
 msgstr "도로를 막았다."
 
+#. Context: Dialogue line
+#: dev/game/dialogue/warp_guide.dialogue.xml
+msgctxt "Then stay a while."
+msgid "Then stay a while."
+msgstr "그럼 잠시 머물다 가세요."
+
+#. Context: ContentRuleDef._name
+#: dev/game/maps/outdoor/weather_garden.scene.xml
+msgctxt "Time passes"
+msgid "Time passes"
+msgstr "시간 흐름"
+
+#. Context: Dialogue choice
+#: dev/game/dialogue/warp_guide.dialogue.xml
+msgctxt "To the cave."
+msgid "To the cave."
+msgstr "동굴로."
+
+#. Context: Friendship tier name
+#: dev/game/definitions/gameplay/squad_battle.friendship.xml
+msgctxt "Trusted"
+msgid "Trusted"
+msgstr "신뢰"
+
+#. Context: Monster name
+#: dev/game/definitions/monster_collector/lab.monstercollector.xml
+msgctxt "Twig"
+msgid "Twig"
+msgstr "잔가지"
+
+#. Context: Monster name
+#: dev/game/definitions/monster_collector/lab.monstercollector.xml
+msgctxt "Venom"
+msgid "Venom"
+msgstr "맹독"
+
+#. Context: Monster name
+#: dev/game/definitions/monster_collector/lab.monstercollector.xml
+msgctxt "Vine Slam"
+msgid "Vine Slam"
+msgstr "덩굴 내려치기"
+
 #. Context: Dispatch radio line
 #: dev/game/definitions/gameplay/city.dispatch.xml
 msgctxt "Wanted suspect reported."
 msgid "Wanted suspect reported."
 msgstr "수배자 신고 접수."
+
+#. Context: Dialogue choice
+#: dev/game/dialogue/spell_altar.dialogue.xml
+msgctxt "Wear the knight sword."
+msgid "Wear the knight sword."
+msgstr "기사 검을 찬다."
+
+#. Context: ContentRuleDef._name
+#: dev/game/maps/outdoor/weather_garden.scene.xml
+msgctxt "Weather changes"
+msgid "Weather changes"
+msgstr "날씨 변화"
+
+#. Context: ContentRuleDef._name
+#: dev/game/maps/gameplay/inventory_rules_demo.scene.xml
+msgctxt "Weight limit"
+msgid "Weight limit"
+msgstr "무게 제한"
+
+#. Context: Dialogue line
+#: dev/game/dialogue/spell_altar.dialogue.xml
+msgctxt "What shall the spell hold?"
+msgid "What shall the spell hold?"
+msgstr "주문에 무엇을 담겠는가?"
+
+#. Context: Dialogue line
+#: dev/game/dialogue/warp_guide.dialogue.xml
+msgctxt "Where are you heading?"
+msgid "Where are you heading?"
+msgstr "어디로 가시나요?"
+
+#. Context: ContentRuleDef._category
+#: dev/game/maps/outdoor/weather_garden.scene.xml
+msgctxt "World"
+msgid "World"
+msgstr "세계"
+
+#. Context: Monster name
+#: dev/game/definitions/monster_collector/lab.monstercollector.xml
+msgctxt "Yawn"
+msgid "Yawn"
+msgstr "하품"
+
+#. Context: BarkLineDef._lineID
+#: dev/game/maps/gameplay/action_adventure_demo.scene.xml
+msgctxt "companion_brutal"
+msgid "companion_brutal"
+msgstr "가차 없네."
+
+#. Context: BarkLineDef._lineID
+#: dev/game/maps/gameplay/action_adventure_demo.scene.xml
+msgctxt "companion_easy"
+msgid "companion_easy"
+msgstr "진정해."
+
+#. Context: BarkLineDef._lineID
+#: dev/game/maps/gameplay/action_adventure_demo.scene.xml
+msgctxt "companion_got_one"
+msgid "companion_got_one"
+msgstr "하나 잡았어!"
+
+#. Context: BarkLineDef._lineID
+#: dev/game/maps/gameplay/action_adventure_demo.scene.xml
+msgctxt "companion_nice_catch"
+msgid "companion_nice_catch"
+msgstr "잘 받았어!"
+
+#. Context: BarkLineDef._lineID
+#: dev/game/maps/gameplay/action_adventure_demo.scene.xml
+msgctxt "companion_open"
+msgid "companion_open"
+msgstr "열렸어."
+
+#. Context: BarkLineDef._lineID
+#: dev/game/maps/gameplay/action_adventure_demo.scene.xml
+msgctxt "companion_shiny"
+msgid "companion_shiny"
+msgstr "반짝이는 걸 찾았네."
+
+#. Context: BarkLineDef._lineID
+#: dev/game/maps/gameplay/action_adventure_demo.scene.xml
+msgctxt "enemy_found_body"
+msgid "enemy_found_body"
+msgstr "동료가 쓰러졌다!"
+
+#. Context: BarkLineDef._lineID
+#: dev/game/maps/gameplay/action_adventure_demo.scene.xml
+msgctxt "enemy_spotted"
+msgid "enemy_spotted"
+msgstr "저기 있다!"

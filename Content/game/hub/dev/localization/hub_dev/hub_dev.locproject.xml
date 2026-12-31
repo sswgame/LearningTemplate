@@ -1,6 +1,6 @@
 <LocalizationProject name="hub_dev" sourceCulture="en">
 	<!-- 허브 개발 무대(`dev/game`)의 화면 글. 배포 프로젝트(game 의 hub)는 개발 전용을 가리키지 않아(lint assets) 표를 따로 둔다. Hub 모듈의 Client/Dev 가 올린다.
-	     수집 폴더에 없는 `dev/game` 글은 모이지 않는다 — 화면 글을 새 폴더에 두면 assetRoots 에 그 폴더를 더한다. -->
+	     기대는 hub 프로젝트의 수집 규칙(`assetRules`)을 함께 쓰고, 그 표에 있는 키는 다시 모으지 않는다. -->
 	<cultures>
 		<item>ko</item>
 	</cultures>
@@ -11,25 +11,9 @@
 		<item>hub_dev.strings.xml</item>
 	</stringTables>
 	<assetRoots>
-		<item>dev/game/definitions/gameplay</item>
-		<item>dev/game/maps/avatar</item>
-		<item>dev/game/maps/interface</item>
+		<item>dev/game</item>
 	</assetRoots>
-	<assetRules>
-		<rule files=".dispatch.xml" attribute="lineID" type="Text" context="Dispatch radio line">
-			<elements>
-				<item>Line</item>
-			</elements>
-		</rule>
-		<rule files=".dispatch.xml" attribute="speaker" type="Text" context="Dispatch radio speaker">
-			<elements>
-				<item>Line</item>
-			</elements>
-		</rule>
-		<rule files=".shops.xml" attribute="requires" type="NotText">
-			<elements>
-				<item>Discount</item>
-			</elements>
-		</rule>
-	</assetRules>
+	<dependencies>
+		<item>guid:01f81ee7bc934e9f7f85119639e0cdb1</item> <!-- game/localization/hub/hub.locproject.xml -->
+	</dependencies>
 </LocalizationProject>

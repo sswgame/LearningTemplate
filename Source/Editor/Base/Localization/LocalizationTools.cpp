@@ -968,6 +968,7 @@ namespace sw
             }
             if ( Internal::loadGatherTables( dependencyPath, dependency, listDependencyTable[dependencyIndex] ) == false )
                 return false;
+            project._listAssetRule.insert( project._listAssetRule.end(), dependency._listAssetRule.begin(), dependency._listAssetRule.end() ); // 같은 형식의 카탈로그를 모으는 규칙은 기대는 프로젝트의 줄 하나다
         }
         for ( const vector<SourceStringTable>& listDependency : listDependencyTable )
         {
