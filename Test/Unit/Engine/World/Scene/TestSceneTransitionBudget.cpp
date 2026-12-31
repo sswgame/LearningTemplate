@@ -480,6 +480,51 @@ SW_TEST_CASE( SceneTransitionBudgetTest, InterruptedTransitionAnswersItsRequest 
     sceneManager.setScenePlaying( false );
 }
 
+/**
+ * @brief [SceneTransitionBudgetTest] 곧바로 틱하는 월드는 컴포넌트를 모두 지금 시작하고, 예산이 닳으면 남은 조각만 뒤 틱이 하나씩 잇는다. 결정적 실행은 미루지 않는다
+ * @details 결함: 도는 씬에 붙은 디렉터(하위 레벨)의 조각이 상한 없이 한 프레임에 돌았다. 변이: `startComponent` 가 조각 예산을 보지 않으면 첫 기록이 아홉 줄이 되어 진다.
+ */
+SW_TEST_CASE( SceneTransitionBudgetTest, TickStartSlicesOnlyThePieces )
+{
+    const test::ScopedDeterministicRunPolicy wallClock{ false };
+    SlowStartTestLog::reset( Duration::fromMilliseconds( 3 ) );
+    {
+        GameObjectManager manager;
+        Util::populate( manager );
+        manager.beginPlayInTicks( Util::makeStartedBudget( 5000 ) );
+        // A 의 둘째 조각만 남는다. 줄 끝의 둘은 A · C 의 첫 조각이 세운 오브젝트의 시작이다.
+        SW_EXPECT_TRUE( ( SlowStartTestLog::s_listEvent == vector<string>{ "A:begin", "A:piece", "B:begin", "C:begin", "C:piece", "Piece:begin", "Piece:begin" } ) );
+
+        SlowStartTestLog::s_listEvent.clear();
+        manager.continueTickBeginPlay( Util::makeStartedBudget( 1 ) );
+        SW_EXPECT_TRUE( ( SlowStartTestLog::s_listEvent == vector<string>{ "A:piece" } ) );
+        manager.dispatchTickBeginPlay( Util::makeStartedBudget( 1 ) ); // 조각이 세운 것은 예산이 짧아도 시작한다
+        SW_EXPECT_TRUE( ( SlowStartTestLog::s_listEvent == vector<string>{ "A:piece", "Piece:begin" } ) );
+        manager.continueTickBeginPlay( Util::makeStartedBudget( 1 ) );
+        SW_EXPECT_EQUAL( size_t{ 2 }, SlowStartTestLog::s_listEvent.size() ); // 끝난 컴포넌트는 다시 부르지 않는다
+    }
+    const test::ScopedDeterministicRunPolicy deterministic{ true };
+    SlowStartTestLog::reset( Duration::fromMilliseconds( 3 ) );
+    GameObjectManager manager;
+    Util::populate( manager );
+    manager.beginPlayInTicks( Util::makeStartedBudget( 5000 ) );
+    SW_EXPECT_EQUAL( size_t{ 9 }, SlowStartTestLog::s_listEvent.size() );
+}
+
+/** @brief [SceneTransitionBudgetTest] 틱이 이을 조각이 남은 채 플레이를 끝내면 버린다 — 끝난 컴포넌트를 다시 시작시키지 않는다 */
+SW_TEST_CASE( SceneTransitionBudgetTest, EndPlayDiscardsThePiecesLeftForTicks )
+{
+    const test::ScopedDeterministicRunPolicy wallClock{ false };
+    SlowStartTestLog::reset( Duration::fromMilliseconds( 3 ) );
+    GameObjectManager manager;
+    Util::populate( manager );
+    manager.beginPlayInTicks( Util::makeStartedBudget( 1 ) );
+    manager.endPlay();
+    SlowStartTestLog::s_listEvent.clear();
+    manager.continueTickBeginPlay( Util::makeStartedBudget( 5000 ) );
+    SW_EXPECT_TRUE( SlowStartTestLog::s_listEvent.empty() );
+}
+
 SW_TEST_FILE_END()
 
 #include "TestSceneTransitionBudget.cpp.gen.inl"

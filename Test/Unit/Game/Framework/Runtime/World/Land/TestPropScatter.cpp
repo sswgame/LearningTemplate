@@ -1,5 +1,8 @@
 #include "pch.h"
 
+#include "Core/Time/IClock.h"
+
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/World/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -8,6 +11,8 @@
 #include "Game/Framework/Runtime/World/Land/PropScatterComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 #include <limits>
@@ -23,6 +28,10 @@ namespace
         static constexpr const utf8* kMakeParams = "makeParams";
 
         static PropScatterParams makeParams( const PropScatterComponent& self ) { return test::ReflectedMethod<PropScatterParams()>::call( self, kMakeParams ); }
+
+        static constexpr const utf8* kListSpawnedField = "_listSpawned";
+
+        static size_t getSpawnedCount( const PropScatterComponent& self ) { return test::ReflectedFieldRead::readReference<vector<GameObjectHandle>>( self, kListSpawnedField ).size(); }
     };
 } // namespace
 
@@ -189,6 +198,46 @@ SW_TEST_CASE( PropScatterTest, PlacementMaskVolumeEmptiesProps )
     SW_EXPECT_TRUE( keptCount < listOpen.size() );
     SW_EXPECT_TRUE( bOutside );
     SW_EXPECT_EQUAL( keptCount, listMasked.size() );
+}
+
+/**
+ * @brief [PropScatterTest] 시간 상한이 닳은 시작은 소품을 하나씩 나눠 세우고, 다 세우기 전에 플레이를 끝내면 세운 것을 지우고 남은 자리를 버린다
+ * @details 결함: 시작 하나가 숲의 소품(백 개 넘음)을 모두 만들어 그 프레임이 8 ms 를 썼다.
+ */
+SW_TEST_CASE( PropScatterTest, StartSpawnsOnePropPerPiece )
+{
+    const test::ScopedDeterministicRunPolicy wallClock{ false };
+    GameObjectManager                        manager;
+    PropScatterComponent* const              pScatter = manager.createGameObject( hashed_string( "Scatter" ) )->addComponent<PropScatterComponent>();
+    SW_REQUIRE_NOT_NULL( pScatter );
+    FoliageMesh cube;
+    cube._meshID = "Cube"; // 내장 도형이라 메시를 기다리지 않는다
+    pScatter->setModels( { cube } );
+    vector<PropScatterPlacement> listPlacement;
+    PropScatterPlacement::computePlacements( PropScatterComponentTestAccess::makeParams( *pScatter ), listPlacement );
+    SW_REQUIRE_TRUE( listPlacement.size() > 2 );
+
+    ManualClock     clock{ MonotonicMilliseconds{ 0 } };
+    FrameTimeBudget spent = FrameTimeBudget::fromMicroseconds( 1, clock );
+    spent.start();
+    clock.advance( Duration::fromMilliseconds( 1 ) );
+    manager.beginPlayInTicks( spent );
+    for ( size_t spawnedCount = 1; spawnedCount < listPlacement.size(); ++spawnedCount )
+    {
+        SW_EXPECT_EQUAL( spawnedCount, PropScatterComponentTestAccess::getSpawnedCount( *pScatter ) );
+        manager.continueTickBeginPlay( spent );
+    }
+    SW_EXPECT_EQUAL( listPlacement.size(), PropScatterComponentTestAccess::getSpawnedCount( *pScatter ) );
+    manager.continueTickBeginPlay( spent );
+    SW_EXPECT_EQUAL( listPlacement.size(), PropScatterComponentTestAccess::getSpawnedCount( *pScatter ) );
+    manager.endPlay();
+
+    manager.beginPlayInTicks( spent );
+    SW_EXPECT_EQUAL( size_t{ 1 }, PropScatterComponentTestAccess::getSpawnedCount( *pScatter ) );
+    manager.endPlay();
+    SW_EXPECT_EQUAL( size_t{ 0 }, PropScatterComponentTestAccess::getSpawnedCount( *pScatter ) );
+    SW_EXPECT_TRUE( pScatter->continueBeginPlay() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, PropScatterComponentTestAccess::getSpawnedCount( *pScatter ) );
 }
 
 SW_TEST_FILE_END()

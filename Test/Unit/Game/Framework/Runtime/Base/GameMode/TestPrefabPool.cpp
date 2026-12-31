@@ -143,6 +143,19 @@ SW_TEST_CASE( PrefabPoolTest, PrewarmFillsUpToTheLimit )
     SW_EXPECT_EQUAL( uint64{ 3 }, pool.getCreatedCount().get() );
 }
 
+/** @brief [PrefabPoolTest] 한 번에 만들 수를 정하면 부를 때마다 그만큼만 만들고, 다 차면 0 이다(시작을 여러 프레임에 나누는 디렉터가 끝을 아는 값) */
+SW_TEST_CASE( PrefabPoolTest, PrewarmStopsAtTheCreateLimit )
+{
+    GameObjectManager manager;
+    PrefabPool        pool = PrefabPoolComponentSpawner<>::makePool( 3 );
+    for ( uint32 idleCount = 1; idleCount <= 3; ++idleCount )
+    {
+        SW_EXPECT_EQUAL( 1u, pool.prewarm( manager, 3, "Shot", 1 ) );
+        SW_EXPECT_EQUAL( idleCount, PrefabPoolTestAccess::getInactiveCount( pool ) );
+    }
+    SW_EXPECT_EQUAL( 0u, pool.prewarm( manager, 3, "Shot", 1 ) );
+}
+
 /** @brief [PrefabPoolTest] 꺼낸 수가 한도면 가장 오래 꺼낸 것을 다시 내주고 새로 만들지 않는다 */
 SW_TEST_CASE( PrefabPoolTest, RecyclingHandsBackTheOldestWhenFull )
 {

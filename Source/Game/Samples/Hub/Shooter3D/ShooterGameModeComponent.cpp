@@ -834,11 +834,22 @@ namespace sw
 
     void ShooterGameModeComponent::spawnEffectPools( GameObjectManager& manager )
     {
-        // 탄착과 섬광 구, 탄도선 상자를 미리 스폰해 꺼 둔다(오브젝트를 매 발 만들고 지우지 않는다).
         _effectPool = PrefabPool( _effectPrefab.path(), static_cast<uint32>( _effectPoolSize ), SpawnLifetime::Derived );
         _tracerPool = PrefabPool( _tracerPrefab.path(), static_cast<uint32>( _tracerPoolSize ), SpawnLifetime::Derived );
-        (void)_effectPool.prewarm( manager, static_cast<uint32>( _effectPoolSize ), "ShotEffect" );
-        (void)_tracerPool.prewarm( manager, static_cast<uint32>( _tracerPoolSize ), "Tracer" );
+        if ( isOpening() == false )
+            (void)prewarmEffectPools( manager, UINT32_MAX ); // 시작할 때는 `continueOpening` 이 하나씩 채운다 — 백 개 넘게 한 번에 만들면 프레임 하나를 넘긴다
+    }
+
+    bool ShooterGameModeComponent::continueOpening( GameObjectManager& manager )
+    {
+        return prewarmEffectPools( manager, 1 ) == 0; // 만들지 못하는 프리팹도 0 이라 여기서 멈춘다
+    }
+
+    uint32 ShooterGameModeComponent::prewarmEffectPools( GameObjectManager& manager, uint32 maxCreateCount )
+    {
+        // 탄착과 섬광 구, 탄도선 상자를 미리 스폰해 꺼 둔다(오브젝트를 매 발 만들고 지우지 않는다).
+        const uint32 effectCount = _effectPool.prewarm( manager, static_cast<uint32>( _effectPoolSize ), "ShotEffect", maxCreateCount );
+        return effectCount + _tracerPool.prewarm( manager, static_cast<uint32>( _tracerPoolSize ), "Tracer", maxCreateCount - effectCount );
     }
 
     void ShooterGameModeComponent::spawnEnemy( GameObjectManager& manager, const EnemyRequest& request )

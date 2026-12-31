@@ -104,6 +104,8 @@ namespace sw
 
         /** @brief 판을 시작합니다(`resetAndStartGame`). 보관하던 복원 바이트를 적용하고 첫 플러시를 예약합니다. */
         void onBeginPlay() override;
+        /** @brief 첫 플러시가 미룬 모습을 한 조각 더 세웁니다(`continueOpening`). 다 세웠으면 true 입니다. 그 사이 모습을 걷었으면 다음 플러시가 모두 세우므로 남은 조각이 없습니다. */
+        [[nodiscard]] bool continueBeginPlay() override;
         /** @brief 스폰한 오브젝트를 정리하고 판을 끝냅니다. */
         void onEndPlay() override;
         /** @brief 규칙이 주 틱에서 돌면 `runRules` 를 틱 뒤로 겁니다(`deferRules`). `_tickAfter` 를 걸었으면 서브틱이 겁니다. */
@@ -195,6 +197,10 @@ namespace sw
         virtual void onFlush( GameObjectManager& /*manager*/, bool /*bRespawnViews*/ )
         {
         }
+        /** @brief `onBeginPlay` 안이면 true 입니다. 오브젝트를 여럿 세우는 `onFlush` 가 이때 세우지 않고 `continueOpening` 에 맡깁니다(규칙이 첫 틱에 읽는 것은 맡기지 않는다). */
+        bool isOpening() const { return _bOpening == SW_TRUE; }
+        /** @brief `onFlush` 가 `isOpening` 에 미룬 오브젝트 하나를 세웁니다. 남은 것이 없으면 true 입니다. 프레임의 시간 상한이 호출 사이에서 끊습니다(`Component::continueBeginPlay`). */
+        [[nodiscard]] virtual bool continueOpening( GameObjectManager& /*manager*/ ) { return true; }
         /** @brief `despawnViews` 가 스폰한 오브젝트를 지운 뒤에 불립니다. 파생 클래스가 보관한 핸들 목록과 대기 요청을 비웁니다. */
         virtual void onViewsDespawned() {}
         /** @brief 세울 요청이 쌓여 있으면 true 입니다. 틱 끝에 플러시를 잡습니다. */
@@ -409,7 +415,9 @@ namespace sw
         PROPERTY( Category = "Game Mode", DisplayName = "Auto Play", Tooltip = "The game drives itself (the game's -gv_<game>AutoPlay=1 also turns it on)" )
         uint8 _bAutoPlay : 1;
         PROPERTY( NoSave )
-        uint8                  _bBotsHeld : 1; ///< 개발 명령 `gamemode.holdbots` 가 컴퓨터 쪽을 세워 두었다(판 상태가 아니라 다시 열어도 남는다)
-        [[maybe_unused]] uint8 _reserved  : 2;
+        uint8 _bBotsHeld : 1; ///< 개발 명령 `gamemode.holdbots` 가 컴퓨터 쪽을 세워 두었다(판 상태가 아니라 다시 열어도 남는다)
+        PROPERTY( NoSave )
+        uint8                  _bOpening : 1; ///< `onBeginPlay` 안이다(`isOpening`)
+        [[maybe_unused]] uint8 _reserved : 1;
     };
 } // namespace sw

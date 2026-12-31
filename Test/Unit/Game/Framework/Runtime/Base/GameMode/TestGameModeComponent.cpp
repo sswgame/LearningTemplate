@@ -2,11 +2,13 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Time/IClock.h"
 
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 
 #include "Framework/TestCaseRegistration.h"
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
@@ -18,6 +20,7 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
@@ -96,6 +99,35 @@ SW_TEST_CASE( GameModeTest, ReopenedGameStartsFromTheDefaultState )
     SW_EXPECT_TRUE( pGameMode->_listScore.empty() );
     SW_EXPECT_TRUE( pGameMode->_bBonus == SW_FALSE );
     SW_EXPECT_TRUE( pGameMode->_bWins == SW_FALSE ); // 같은 바이트의 상태 아닌 비트는 그대로다
+    manager.endPlay();
+}
+
+/** @brief [GameModeTest] 시작할 때는 모습을 한 조각에 하나씩 세우고, 그 사이 상태를 읽어 모습을 걷으면 그 자리에서 모두 다시 세워 남은 조각이 없다 */
+SW_TEST_CASE( GameModeTest, OpeningSpawnsOneViewPerPiece )
+{
+    const test::ScopedDeterministicRunPolicy wallClock{ false };
+    GameObjectManager                        manager;
+    GameModeTestComponent*                   pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<GameModeTestComponent>();
+    SW_REQUIRE_NOT_NULL( pGameMode );
+    pGameMode->_viewCount = 4;
+    ManualClock     clock{ MonotonicMilliseconds{ 0 } };
+    FrameTimeBudget spent = FrameTimeBudget::fromMicroseconds( 1, clock );
+    spent.start();
+    clock.advance( Duration::fromMilliseconds( 1 ) );
+    manager.beginPlayInTicks( spent );
+    SW_REQUIRE_TRUE( pGameMode->isStarted() );
+    SW_EXPECT_EQUAL( 1u, pGameMode->_openedViewCount );
+    manager.continueTickBeginPlay( spent );
+    SW_EXPECT_EQUAL( 2u, pGameMode->_openedViewCount );
+
+    Archive saved;
+    pGameMode->writeState( saved );
+    vector<uint8> bytes;
+    saved.writeData( bytes );
+    sw::ComponentStateCodec::restoreComponent( *pGameMode, std::move( bytes ) );
+    SW_EXPECT_EQUAL( 4u, pGameMode->_openedViewCount );
+    manager.continueTickBeginPlay( spent );
+    SW_EXPECT_EQUAL( 4u, pGameMode->_openedViewCount );
     manager.endPlay();
 }
 

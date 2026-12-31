@@ -123,7 +123,7 @@ namespace sw
     class SW_API GameObjectManager
     {
         friend class GameObject;
-        friend class StructuralChangeBuffer;    ///< `flush` 가 틱 뒤 시작 줄(`dispatchPendingBeginPlay`)을 돌린다
+        friend class StructuralChangeBuffer;    ///< `flush` 가 틱 뒤 시작 줄(`dispatchTickBeginPlay`)을 돌린다
         friend class ISceneParallelFrameSystem; ///< 게임 스레드에서 도는 병렬 시스템도 같은 잡 컨텍스트(명령 버퍼 = 틱 뒤 큐)로 돈다
         friend class TickContext;               ///< 주 틱의 잡 컨텍스트도 같은 명령 버퍼(틱 뒤 큐)를 문다
         friend class Component;                 ///< 파생 기록은 주인 자신만 적는다(`Component::recordSpawnedChild`)
@@ -277,6 +277,13 @@ namespace sw
          *          남은 동안 이 씬을 틱하지 않는다(먼저 시작한 것이 아직 시작하지 않은 것을 보지 않게). 언리얼 레벨 스트리밍이 `RouteActorInitialize` 를 프레임마다 나누는 자리다.
          */
         [[nodiscard]] bool beginPlay( const FrameTimeBudget& budget );
+        /**
+         * @brief 곧바로 틱할 월드를 시작합니다 — 컴포넌트는 모두 지금 시작하고, @p pieceBudget 이 닳으면 남은 조각(`Component::continueBeginPlay`)만 다음 틱들이 잇습니다(게임 스레드).
+         * @details `beginPlay( budget )` 와 달리 끝날 때까지 틱을 막지 않는다. 화면 뒤에 숨길 수 없는 월드(넷 시뮬레이션의 두 월드)가 쓴다.
+         */
+        void beginPlayInTicks( const FrameTimeBudget& pieceBudget );
+        /** @brief 조각 예산입니다(엔진 설정의 `SceneTransitionSettings::_activationBudgetMicroseconds`, 재기를 시작한 것). 설정이 없는 범위와 결정적 실행은 무제한입니다. */
+        FrameTimeBudget makeStartPieceBudget() const;
 
         /** @brief 씬 전환을 넘는 오브젝트(`GameObject::isPersistentAcrossScenes`)가 플레이를 시작할 때 받을 곳을 겁니다. 씬을 받아들이는 `SceneSubsystem` 이 겁니다. 없으면 알리지 않습니다. */
         void setPersistentStartHandler( const Delegate<void( GameObject* )>& handler );
@@ -765,6 +772,13 @@ namespace sw
          * @param outStarted 하나라도 입혔거나 시작했으면 true 로 바꿉니다(false 로 되돌리지 않는다 — 나눠 부르는 쪽이 들고 있다).
          */
         [[nodiscard]] bool dispatchPendingBeginPlay( const FrameTimeBudget& budget, bool& outStarted );
+        /**
+         * @brief 씬 틱의 시작 단계입니다. `dispatchPendingBeginPlay` 처럼 줄을 선 컴포넌트를 모두 시작하되, @p pieceBudget 이 닳으면 남은 조각은 `continueTickBeginPlay` 에 맡깁니다.
+         * @details 틱하는 월드는 시작한 컴포넌트를 프레임 사이에 멈출 수 없어(다른 것이 이미 돈다) 조각만 나눈다.
+         */
+        void dispatchTickBeginPlay( const FrameTimeBudget& pieceBudget );
+        /** @brief 앞선 틱이 남긴 시작 조각을 시작한 순서로 @p pieceBudget 이 닳을 때까지 잇습니다. 닳아도 하나는 나아갑니다. */
+        void continueTickBeginPlay( const FrameTimeBudget& pieceBudget );
 
         /** @brief 주인 컴포넌트가 세운 파생 오브젝트의 장부입니다(정의는 `SpawnedChildRegistry.h`). 읽기만 내준다 — 적는 길은 `Component::recordSpawnedChild` 와 `restoreDerivedStates` 다. */
         const SpawnedChildRegistry& getSpawnedChildren() const;
