@@ -24,7 +24,6 @@ namespace sw
 {
     class GameObjectManager;
     class QuestCatalog;
-    class ReputationComponent;
     struct AbilityOwnerDiedEvent;
     struct GimmickCueEvent;
     struct InteractionCompletedEvent;
@@ -88,8 +87,8 @@ namespace sw
             return *_questLog;
         }
 
-        /** @brief 보상 · 실패 동작이 쓸 세계(씬의 플래그, @p pReputation)를 @p log 에 잇습니다. 컴포넌트 밖에서 일지를 든 키트도 이것으로 잇는다. */
-        static void bindActionContext( QuestLog& log, const GameObjectManager* pManager, ReputationComponent* pReputation );
+        /** @brief 보상 · 실패 동작이 쓸 세계(씬의 플래그, 일지 주인 @p pPlayer 의 몫과 평판)를 @p log 에 잇습니다. 컴포넌트 밖에서 일지를 든 키트도 이것으로 잇는다. */
+        static void bindActionContext( QuestLog& log, const GameObjectManager* pManager, const GameObject* pPlayer );
 
     protected:
         /** @brief 씬의 컴포넌트 레지스트리에 오르고 "game" 채널의 쓰러짐 · 상호작용 완료 · 연출 신호를 구독합니다(버스가 없는 프로세스는 구독하지 않는다). */

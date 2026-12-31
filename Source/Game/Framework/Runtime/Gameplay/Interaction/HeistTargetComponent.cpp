@@ -15,7 +15,7 @@
 namespace sw
 {
     HeistTargetComponent::HeistTargetComponent( GameObject& owner )
-        : TriggerComponent( owner, GameplayAuthority::Local )
+        : TriggerComponent( owner, GameplayAuthority::Server ) // 접근 방식 · 고용은 월드 플래그다
     {
     }
 

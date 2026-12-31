@@ -93,7 +93,7 @@ namespace sw
              */
             static bool compileExpr( string_view text, const string& sourceName, ConditionExpr& outExpr )
             {
-                return ConditionExpr::compile( text, sourceName, outExpr, ConditionNameResolver::none() );
+                return ConditionExpr::compile( text, sourceName, outExpr, ConditionNameResolver::none( ConditionFlagAccess::EveryScope ) ); // 주체는 대상이다(`ZoneTracker`)
             }
 
             /** @brief `;` 로 나눈 동작 목록을 읽고 카탈로그 참조를 봅니다. 하나라도 틀리면 false 입니다. */

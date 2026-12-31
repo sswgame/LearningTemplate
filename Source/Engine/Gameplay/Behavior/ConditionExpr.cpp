@@ -10,6 +10,7 @@
 #include "Core/String/TextCursor.h"
 
 #include "Engine/Gameplay/Behavior/ConditionRegistry.h"
+#include "Engine/Gameplay/Behavior/FlagRegistry.h"
 #include "Engine/Gameplay/Behavior/GameplayContext.h"
 
 #include "Foundation/Reflection/ReflectedValue.h"
@@ -86,12 +87,39 @@ namespace sw
                     fail( textBuilder.view() );
                     return;
                 }
+                if ( rejectUnreadableFlag( args ) )
+                    return;
                 ConditionExpr::Instruction instruction;
                 instruction._opCode    = ConditionOpCode::Call;
                 instruction._function  = entry._function;
                 instruction._callIndex = static_cast<uint32>( _pListArgument->size() ); // 호출마다 인자 하나를 쥐므로 쥔 수가 곧 글 순서다
                 _pListArgument->push_back( RegisteredParams{ args.share(), &entry, _registryGeneration } );
                 _pListInstruction->push_back( instruction );
+            }
+
+            /** @brief 인자 @p args 가 식을 평가하는 쪽이 답할 수 없는 플래그(`ConditionNameResolver::_flagAccess`)를 물으면 실패를 남기고 true 입니다. */
+            bool rejectUnreadableFlag( const InstancedStruct& args )
+            {
+                static const hashed_string s_flagType( FlagName::kTypeName );
+                if ( _pNames == nullptr || _pNames->_flagAccess == ConditionFlagAccess::EveryScope ) // 이름 표가 없는 `appendCall` 은 코드가 고른 조건만 부른다
+                    return false;
+                for ( const PropertyInfo& prop : args.getType()->getProperties() )
+                {
+                    if ( prop._typeName != s_flagType )
+                        continue;
+                    const FlagName            flag   = *prop.getValuePointer<FlagName>( args.getInstance() );
+                    const optional<FlagScope> scope  = FlagRegistry::findScope( flag );
+                    const bool                bWorld = scope.has_value() && *scope == FlagScope::World;
+                    if ( bWorld && _pNames->_flagAccess == ConditionFlagAccess::World )
+                        continue;
+                    StringBuilder<constant::buffer::kMax512> textBuilder;
+                    textBuilder.appendFormat( bWorld ? "플래그 '%#' 를 물을 수 없다 - 이 식을 평가하는 쪽은 플래그를 주지 않는다"
+                                                     : "플래그 '%#' 는 파티 · 플레이어의 몫인데 이 식을 평가하는 쪽은 누구의 몫인지 모른다 - 선언의 scope 를 World 로 하거나 주체가 있는 조건에 쓴다",
+                                              flag.getString() );
+                    fail( textBuilder.view() );
+                    return true;
+                }
+                return false;
             }
 
             /** @brief 호출 `이름( … )` 의 인자를 읽어 명령을 더합니다. 여는 괄호는 이미 넘겼습니다. */

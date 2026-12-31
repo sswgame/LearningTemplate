@@ -711,10 +711,12 @@ namespace sw
     {
         if ( _listFlagBinding.empty() )
             return;
-        GameFlags* pFlags = IGameFlagsOwner::findOpen( &manager );
+        IGameFlagsOwner* const pOwner = IGameFlagsOwner::findWritableOwner( &manager );
+        GameFlags* const       pFlags = pOwner != nullptr ? pOwner->findOpenFlags( FlagScope::World, nullptr ) : nullptr;
         if ( pFlags == nullptr )
         {
-            if ( bReportMissingOwner && _bFlagOwnerMissingReported == SW_FALSE )
+            const bool bReport = bReportMissingOwner && _bFlagOwnerMissingReported == SW_FALSE;
+            if ( bReport && IGameFlagsOwner::findOpenOwner( &manager ) == nullptr ) // 넷 클라이언트는 주인이 있어도 쓰지 않는다
             {
                 _bFlagOwnerMissingReported = SW_TRUE;
                 SW_LOG_ERROR_ID( "GimmickComponent.FlagOwnerMissing", "Gimmick '%#' has Flag node '%#' but the scene has no open GameStateComponent - the flag is not written",

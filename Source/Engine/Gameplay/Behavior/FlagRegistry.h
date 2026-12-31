@@ -16,18 +16,18 @@ namespace sw
 {
     /**
      * @class FlagRegistry
-     * @brief 프로세스 하나의 플래그 선언입니다. 찾기 · 풀기 · 빼기는 선언 표(`DeclaredNameRegistry`)의 것이고, 플래그만의 규칙(줄의 값이 수명이다)을 더한다.
+     * @brief 프로세스 하나의 플래그 선언입니다. 찾기 · 풀기 · 빼기는 선언 표(`DeclaredNameRegistry`)의 것이고, 플래그만의 규칙(줄의 값이 수명과 범위다)을 더한다.
      */
     class FlagRegistry : public DeclaredNameRegistry<FlagName>
     {
     public:
         /**
          * @brief @p name 을 선언하고 그 플래그와 새로 더했는지를 돌려줍니다(같은 철자로 이미 있으면 그 플래그이고 `_bAdded` 는 false).
-         *        비었거나 같은 이름이 다른 철자 · 다른 수명으로 있으면 오류이고 표는 그대로입니다.
+         *        비었거나 같은 이름이 다른 철자 · 다른 수명 · 다른 범위로 있으면 오류이고 표는 그대로입니다.
          */
-        [[nodiscard]] static expected<FlagName::DeclareResult> declare( const hashed_string& name, FlagLifetime lifetime = FlagLifetime::Permanent )
+        [[nodiscard]] static expected<FlagName::DeclareResult> declare( const hashed_string& name, FlagLifetime lifetime = FlagLifetime::Permanent, FlagScope scope = FlagScope::World )
         {
-            return DeclaredNameRegistry::declare( name.view(), {}, static_cast<uint32>( lifetime ) );
+            return DeclaredNameRegistry::declare( name.view(), {}, static_cast<uint32>( lifetime ) | ( static_cast<uint32>( scope ) << kScopeShift ) );
         }
 
         /** @brief @p flag 를 선언한 수명입니다. 선언이 빠진 플래그(내린 모드의 것)면 비었습니다. */
@@ -36,7 +36,20 @@ namespace sw
             const optional<uint32> payload = findPayload( flag );
             if ( payload.has_value() == false )
                 return nullopt;
-            return static_cast<FlagLifetime>( *payload );
+            return static_cast<FlagLifetime>( *payload & kLifetimeMask );
         }
+
+        /** @brief @p flag 를 선언한 범위입니다. 선언이 빠진 플래그면 비었습니다. */
+        [[nodiscard]] static optional<FlagScope> findScope( FlagName flag )
+        {
+            const optional<uint32> payload = findPayload( flag );
+            if ( payload.has_value() == false )
+                return nullopt;
+            return static_cast<FlagScope>( *payload >> kScopeShift );
+        }
+
+    private:
+        static constexpr uint32 kScopeShift   = 8;                          ///< 줄의 값은 아래 8 비트가 수명, 그 위가 범위다
+        static constexpr uint32 kLifetimeMask = ( 1u << kScopeShift ) - 1u; ///< 줄의 값에서 수명이 차지한 비트
     };
 } // namespace sw

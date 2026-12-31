@@ -280,6 +280,29 @@ SW_TEST_CASE( DialogueRunnerTest, BranchReadsFlags )
     SW_EXPECT_EQUAL( string( "yes" ), runner.getCurrentText() );
 }
 
+/** @brief [DialogueRunnerTest] 결함: 러너에 준 월드 플래그 표(`setFlags`)로 플레이어 플래그를 물으면 조용히 0 이었다. 표가 오류를 남긴다 */
+SW_TEST_CASE( DialogueRunnerTest, GivenWorldFlagsRefuseAPlayerFlag )
+{
+    (void)test::TestRunner::declareTestFlag( "dialogueTest.met", FlagLifetime::Permanent, FlagScope::Player );
+    DialogueGraphBuilder builder;
+    (void)builder.add( kStart, DialogueAssetNodeType::Start );
+    builder.add( kBranch, DialogueAssetNodeType::Branch )._condition = "dialogueTest.met";
+    builder.add( kLeft, DialogueAssetNodeType::Dialogue )._text      = "yes";
+    builder.add( kRight, DialogueAssetNodeType::Dialogue )._text     = "no";
+    builder.connect( kStart, kBranch );
+    builder.connectBranch( kBranch, true, kLeft );
+    builder.connectBranch( kBranch, false, kRight );
+
+    SW_EXPECT_LOG( "GameFlags.ScopeMismatch" );
+    GameFlags               flags;
+    GameObject              runnerOwner;
+    DialogueRunnerComponent runner{ runnerOwner };
+    runner.setGraph( builder._asset );
+    runner.setFlags( &flags );
+    SW_REQUIRE_TRUE( runner.startDialogue() );
+    SW_EXPECT_EQUAL( string( "no" ), runner.getCurrentText() );
+}
+
 /** @brief [DialogueRunnerTest] 선언하지 않은 그냥 이름(오타)은 플래그 0 으로 읽히지 않고 로드 오류다. 그래프는 비고 시작하지 않는다 */
 SW_TEST_CASE( DialogueRunnerTest, UndeclaredBranchNameFailsToLoad )
 {

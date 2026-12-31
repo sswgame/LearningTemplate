@@ -13,11 +13,9 @@
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
-#include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneOccupantIndex.h"
 
@@ -261,11 +259,9 @@ namespace sw
     void ZoneTracker::dispatch( GameObjectManager& manager, const ZoneCompiledBehavior& module, const ActionSource& source, const OccupantRecord& occupancy, GameObject& target, ZoneBehaviorMemory& memory, ZoneEvent event,
                                 float32 deltaTime )
     {
-        GameStateComponent* const pSession = GameStateComponent::findOpen( &manager );
-        GameFlags* const          pFlags   = pSession != nullptr ? &pSession->getFlags() : nullptr;
-        ZoneSample                sample   = occupancy._sample;
-        sample._pTarget                    = &target;
-        TagContainer                 tags  = ZoneTrackerInternal::collectTargetTags( target );
+        ZoneSample sample                 = occupancy._sample;
+        sample._pTarget                   = &target;
+        TagContainer                 tags = ZoneTrackerInternal::collectTargetTags( target );
         ActionValues                 values;
         AIControllerComponent* const pAI = ZoneTrackerInternal::findAIController( manager, target );
 
@@ -280,8 +276,7 @@ namespace sw
         context._world.set<SubjectTagsSlot>( &tags );
         context._world.set<ActionTargetContextKey>( &target );
         context._world.set<ActionSourceContextKey>( &source );
-        context._world.set<GameFlagsContextKey>( pFlags );
-        context._world.set<GameFlagsWriteContextKey>( pFlags );
+        GameConditions::fillWritableFlags( &manager, &target, context._world ); // 파티 · 플레이어 플래그는 대상의 몫이다
         if ( pAI != nullptr )
         {
             context._world.set<BlackboardContextKey>( &pAI->getBlackboard() );

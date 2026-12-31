@@ -73,9 +73,10 @@ namespace sw
      *          안의 활성자를 내보낸다(다시 켜면 안에 있는 활성자가 들어오는 순간이 된다). 오브젝트가 아니라 이 컴포넌트만 끄고 켤 때도 같다 — 콜라이더는 그대로 겹쳐 있어 물리가 사건을 다시 내지 않으므로
      *          지금 겹친 몸을 추적기에서 읽어 스스로 내보내고 다시 들인다(`deliverOverlaps`). 거리로 재는 활성자의 몸 겹침은 받지 않는다 — 한 활성자는 한 길로만 들어온다.
      *          발동 수(`_fireCount`)는 상태 칸이고 이 계층에 `SaveGame` 칸이 없어 세이브가 모든 칸을 싣는다 — 한 번만 하는 볼륨은 불러온 뒤에도 다시 하지 않는다.
-     *          진행 플래그(`_progressFlag`)를 적으면 발동 기록은 판 상태(`GameStateComponent`, 이 층에서는 `IGameFlagsOwner` 로 찾는다)의 플래그다. 세이브 슬롯에 실리고, 같은 플래그를 적은 볼륨끼리
+     *          진행 플래그(`_progressFlag`)를 적으면 발동 기록은 그 플래그다. 모두의 것인지 파티 · 플레이어마다인지는 플래그 선언의 범위(`FlagScope`)가 정한다. 세이브 슬롯에 실리고, 같은 플래그를 적은 볼륨끼리
      *          나누며(마을 입구 둘에 도착 컷씬 하나), 대화 · 퀘스트 조건식이 같은 이름으로 읽는다. 언리얼 `USaveGame` 의 진행 bool, 유니티 저장 데이터의 "봤음" 칸 자리다.
-     *          플래그를 적었는데 열린 판 상태가 없으면 오류를 남기고 일하지 않는다(볼륨의 발동 수로 대신하지 않는다).
+     *          플래그를 적었는데 적을 표가 없으면(열린 판 상태가 없다, 파티 · 플레이어 플래그인데 활성자가 플레이어가 아니다) 오류를 남기고 일하지 않는다(볼륨의 발동 수로 대신하지 않는다).
+     *          플래그는 서버가 정하므로 진행 플래그가 있는 볼륨은 판정 자리와 상관없이 서버만 판정한다.
      *          판정 자리(`GameplayAuthority`)는 파생이 생성자 인자로 반드시 고른다. 서버만(시퀀스 트리거) 또는 월드마다(동작만 있는 볼륨, 동작이 제 판정 자리를 본다).
      *          진입 동작(`_onEnter`, `;` 로 나눈 `GameActionCall` 글, 지역 모듈의 `do` 와 같은 꼴)은 들어온 활성자를 대상 칸(`ActionTargetContextKey`)에, 볼륨을 출처 칸에 넣고 차례로 부른다.
      *          상태 없는 반응(부스트 `movement.boost` · 발사 `movement.launch` · 연출 신호 `cue.send` · 자동 저장 `save.autosave` · 튜토리얼 힌트 `tutorial.hint`)은 컴포넌트 없이 이 칸의 데이터다
@@ -98,11 +99,11 @@ namespace sw
 
         /** @brief 활성자가 들어온 것으로 칩니다(겹침 · 거리 판정 · 테스트). 한 번만 하는 볼륨이 이미 했거나 태그가 맞지 않으면 false 이고, 일을 했으면 true 입니다. */
         bool activate( const GameObject* pActivator );
-        /** @brief 이 볼륨이 일을 했거나 진행 플래그가 서 있으면 true 입니다(게임 스레드 — 판 상태를 읽는다). 플레이어별 기록은 활성자 없이 묻지 않으므로 발동 수만 본다. */
+        /** @brief 이 볼륨이 일을 했거나 진행 플래그가 서 있으면 true 입니다(게임 스레드 — 판 상태를 읽는다). 파티 · 플레이어 범위의 플래그는 누구의 것인지 모르므로 발동 수만 본다. */
         bool hasFired() const;
         /** @brief 일을 한 횟수입니다(이 볼륨의 상태 칸, 진행 플래그와 상관없다). */
         int32 getFireCount() const { return _fireCount; }
-        /** @brief 발동을 적을 판 상태 플래그를 정합니다(빈 이름: 이 볼륨의 발동 수). 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
+        /** @brief 발동을 적을 플래그를 정합니다(빈 이름: 이 볼륨의 발동 수). 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
         void setProgressFlag( const FlagName& progressFlag ) { _progressFlag = progressFlag; }
         /**
          * @brief 진입 동작 글(`;` 로 나눔)을 정하고 읽습니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다.
@@ -130,21 +131,14 @@ namespace sw
         /** @brief 몸(상대 트리거가 아닌 것)이 겹침에서 나갔습니다(Godot `Area3D.body_exited`). 태그 · 한 번 · 판정 자리로 거르지 않는다. 바탕은 아무것도 하지 않는다. */
         virtual void onBodyExited( const GameObject& /*other*/ ) {}
         /**
-         * @brief 진행 플래그(`_progressFlag` 가 있을 때만 부른다)를 적을 곳입니다. 바탕은 판 상태(세션)이고, 플레이어별 기록을 고르는 파생이 덮는다.
-         * @param pActivator 들어온 활성자입니다. nullptr 이면 활성자 없이 묻는 것(`hasFired`)이다 — 플레이어별 기록은 이때 nullptr 을 돌려준다.
-         * @return 적을 곳이 없으면 오류를 남기고 nullptr 입니다(볼륨은 일하지 않는다).
-         */
-        [[nodiscard]] virtual GameFlags* findProgressFlags( const GameObject* pActivator ) const;
-        /**
          * @brief 이 월드가 이 볼륨의 진입을 판정하는지입니다(언리얼 `HasAuthority`). 거짓이면 `activate` 가 일하지 않고 진행 플래그도 찾지 않는다(발동 아님, 로그 없음).
-         * @details `Server` 볼륨은 넷 링크가 클라이언트인 월드에서 거짓, `Local` 볼륨은 늘 참이다.
+         * @details `Server` 볼륨과 진행 플래그가 있는 볼륨은 넷 링크가 클라이언트인 월드에서 거짓, 나머지 `Local` 볼륨은 늘 참이다.
          */
         [[nodiscard]] bool hasActivationAuthority() const;
         /** @brief @p object 가 활성자 태그를 지녔으면(빈 태그면 누구나) true 입니다. 겹침 · 거리 밖의 진입 길(상호작용 완료)도 같은 거름을 쓴다. */
         [[nodiscard]] bool hasActivatorTag( const GameObject& object ) const;
         /** @brief 들어온 활성자를 고쳐 쓸 수 있게 월드에서 다시 찾습니다(진입은 읽기 전용으로 온다). 몸을 쏘는 파생이 쓰고, 월드 밖이면 nullptr 입니다. */
         [[nodiscard]] GameObject* resolveMutableActivator( const GameObject& activator ) const;
-        const FlagName&           getProgressFlag() const { return _progressFlag; }
         /** @brief 겹침 말고 거리로도 활성자를 찾으면 true 입니다. */
         bool usesDistance() const { return _radius > 0.0f; }
         /** @brief @p object 가 거리로 재는 활성자인지 · 그래서 지금 안에 있는지입니다(거리로 재는 활성자는 이탈 사건이 없다). */
@@ -174,6 +168,8 @@ namespace sw
         void compileEnterActions();
         /** @brief 진입 동작을 차례로 부릅니다. 하나라도 해냈거나(`Succeeded` · `Running`) 동작이 없으면 true 입니다. */
         [[nodiscard]] bool runEnterActions( const GameObject& activator ) const;
+        /** @brief @p activator 의 진행 플래그(`_progressFlag` 가 있을 때만 부른다)를 적을 표입니다. 없으면 오류를 남기고 nullptr 입니다(볼륨은 일하지 않는다). */
+        [[nodiscard]] GameFlags* findProgressFlags( const GameObject& activator ) const;
 
         /** @brief 거리 판정 서브틱입니다. 파생의 주 틱(`TickPhase::Normal`)보다 먼저 돌아(`Early`) 파생이 같은 프레임의 안 · 밖을 읽는다. */
         static constexpr uint32 kDistanceSubTickID = 1;
@@ -199,7 +195,7 @@ namespace sw
         float32 _radius{ 0.0f };
         PROPERTY( RuntimeState, Category = "Volume", DisplayName = "Fire Count", Tooltip = "Runtime" )
         int32 _fireCount{ 0 };
-        PROPERTY( FlagUse = "ReadSet", Category = "Volume", DisplayName = "Progress Flag", Tooltip = "Session flag that records the activation (saved with the session, shared by volumes with the same flag, read by conditions); empty: this volume's fire count" )
+        PROPERTY( FlagUse = "ReadSet", Category = "Volume", DisplayName = "Progress Flag", Tooltip = "Flag that records the activation (saved with the session, shared by volumes with the same flag, read by conditions); its declared scope decides whether the record is the session's, the party's or the player's; empty: this volume's fire count" )
         FlagName _progressFlag{};
         PROPERTY( NoSave )
         TriggerSpawnInterval _spawnInterval; ///< 나타남 판정(`_bIgnoreSpawnInside` 가 참일 때 쓴다)

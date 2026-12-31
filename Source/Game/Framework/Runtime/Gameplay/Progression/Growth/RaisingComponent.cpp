@@ -17,8 +17,8 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
-#include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
@@ -86,7 +86,7 @@ namespace sw
 
     void RaisingComponent::compileRules()
     {
-        const ConditionNameResolver names = GameFlags::makeNameResolver();
+        const ConditionNameResolver names = GameFlags::makeSubjectNameResolver();
         _listActivityRule.clear();
         _listActivityValid.clear();
         for ( const RaisingActivityDef& activity : _listActivity )
@@ -259,13 +259,10 @@ namespace sw
             applyToAttribute( statID, stat._value - findStat( statID ) );
             listStat.push_back( RaisingStatValue{ statID, stat._value } );
         }
-        const RaisingFormDef* const pForm = VectorUtil::findIf( _listForm, [&state]( const RaisingFormDef& formDef )
+        const RaisingFormDef* const pForm      = VectorUtil::findIf( _listForm, [&state]( const RaisingFormDef& formDef )
         { return formDef._form.view() == state._formName; } );
-        const hashed_string         form  = pForm != nullptr ? pForm->_form : hashed_string{};
-        if ( pForm != nullptr && form != _form )
-            markForm( *pForm );
         _listStat                              = std::move( listStat );
-        _form                                  = form;
+        _form                                  = pForm != nullptr ? pForm->_form : hashed_string{};
         _fatigue                               = state._fatigue;
         _mood                                  = state._mood;
         _usedSlots                             = state._usedSlots;
@@ -354,12 +351,7 @@ namespace sw
             return true;
         GameplayContext context;
         context.set<RaisingSubjectContextKey>( this );
-        const GameStateComponent* const pWorld = GameStateComponent::findOpen( findManager() );
-        const PlayerStateComponent*     pState = getOwner().getComponent<PlayerStateComponent>();
-        if ( pWorld != nullptr )
-            context.set<GameFlagsContextKey>( &pWorld->getFlags() );
-        else if ( pState != nullptr )
-            context.set<GameFlagsContextKey>( &pState->getProgressFlags() );
+        GameConditions::fillFlags( findManager(), &getOwner(), context );
         const ReputationComponent* pReputation = getOwner().getComponent<ReputationComponent>();
         if ( pReputation != nullptr && pReputation->isOpen() )
             context.set<ReputationContextKey>( const_cast<ReputationState*>( &pReputation->requireReputation() ) );
@@ -385,12 +377,10 @@ namespace sw
     {
         if ( formDef._flag.isValid() == false )
             return;
-        GameStateComponent*   pWorld = GameStateComponent::findOpen( findManager() );
-        PlayerStateComponent* pState = getOwner().getComponent<PlayerStateComponent>();
-        if ( pWorld != nullptr )
-            pWorld->getFlags().setFlag( formDef._flag );
-        else if ( pState != nullptr )
-            pState->getProgressFlags().setFlag( formDef._flag );
+        IGameFlagsOwner* const pOwner = IGameFlagsOwner::findWritableOwner( findManager() );
+        GameFlags* const       pFlags = pOwner != nullptr ? pOwner->findScopedFlags( formDef._flag, &getOwner() ) : nullptr;
+        if ( pFlags != nullptr )
+            pFlags->setFlag( formDef._flag );
     }
 
     int32 RaisingComponent::rollNext( int32 bound )

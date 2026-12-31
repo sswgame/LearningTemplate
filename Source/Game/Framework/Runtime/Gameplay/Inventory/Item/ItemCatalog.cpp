@@ -16,7 +16,6 @@
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
-#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -73,7 +72,7 @@ namespace sw
                     { return name.c_str(); } );
                     text.append( ')' );
                 }
-                return ConditionExpr::compile( text.view(), context.getSourceLabel(), outCondition._expr, GameFlags::makeNameResolver() );
+                return ConditionExpr::compile( text.view(), context.getSourceLabel(), outCondition._expr, ConditionNameResolver::none( ConditionFlagAccess::None ) );
             }
 
             /**

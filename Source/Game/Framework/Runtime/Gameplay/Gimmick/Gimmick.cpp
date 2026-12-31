@@ -759,7 +759,16 @@ namespace sw
                 bAllBound = false;
                 continue;
             }
-            listBinding.push_back( GimmickFlagBinding{ node, circuit.getParamFlag( *flag ) } ); // 선언 대조는 회로를 읽을 때 했다(`GimmickParamType::Flag`)
+            const FlagName worldFlag = circuit.getParamFlag( *flag ); // 선언 대조는 회로를 읽을 때 했다(`GimmickParamType::Flag`)
+            if ( worldFlag.isValid() && FlagRegistry::findScope( worldFlag ) != FlagScope::World )
+            {
+                StringBuilder<constant::buffer::kMax256> message;
+                message.appendFormat( "논리 회로 노드 '%#': 플래그 '%#' 의 범위가 World 가 아니다 - 회로의 출력은 누구의 것도 아니라 판의 플래그만 쓴다", circuit.getNodeID( node ).c_str(), worldFlag.getString() );
+                GimmickInternal::addError( context, circuit.getNodeID( node ), message.view() );
+                bAllBound = false;
+                continue;
+            }
+            listBinding.push_back( GimmickFlagBinding{ node, worldFlag } );
         }
         if ( bAllBound == false )
         {

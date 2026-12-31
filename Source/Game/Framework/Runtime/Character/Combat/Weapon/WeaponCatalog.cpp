@@ -17,7 +17,6 @@
 #include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
-#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
@@ -64,7 +63,7 @@ namespace sw
 
     bool WeaponAttachmentDef::compileFits( string_view sourceName )
     {
-        return ConditionExpr::compile( _fits, sourceName, _fitsExpr, GameFlags::makeNameResolver() );
+        return ConditionExpr::compile( _fits, sourceName, _fitsExpr, ConditionNameResolver::none( ConditionFlagAccess::None ) );
     }
 
     WeaponDef::WeaponDef()
@@ -83,7 +82,7 @@ namespace sw
 
     bool WeaponDef::compileAccepts( string_view sourceName )
     {
-        return ConditionExpr::compile( _accepts, sourceName, _acceptsExpr, GameFlags::makeNameResolver() ); // 탄 태그는 `tag(Ammo.Rifle)` 로 적는다
+        return ConditionExpr::compile( _accepts, sourceName, _acceptsExpr, ConditionNameResolver::none( ConditionFlagAccess::None ) ); // 탄 태그는 `tag(Ammo.Rifle)` 로 적는다
     }
 
     bool WeaponDef::isSuppressing( const float3& from, const float3& to, const float3& target ) const

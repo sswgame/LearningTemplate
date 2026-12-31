@@ -36,7 +36,7 @@ namespace sw
         }
 
         /** @brief 자기 `_flags` 를 냅니다(포트가 넘긴다). */
-        GameFlags* findOpenFlags() { return &_flags; }
+        GameFlags* findOpenFlags( FlagScope /*scope*/, const GameObject* /*pSubject*/ ) { return &_flags; }
     };
 } // namespace sw
 
@@ -76,7 +76,7 @@ SW_TEST_CASE( GameStateOpenTest, SecondStateInSceneIsRefused )
 }
 
 /**
- * @brief [GameStateOpenTest] 월드 플래그 소유자가 씬에 둘 열려 있으면 찾는 쪽(`IGameFlagsOwner::findOpen`, 활성자 볼륨의 진행 플래그)이 오류로 멈춘다. 등록 순서로 고르지 않는다
+ * @brief [GameStateOpenTest] 월드 플래그 소유자가 씬에 둘 열려 있으면 찾는 쪽(`IGameFlagsOwner::findOpenOwner`, 활성자 볼륨의 진행 플래그)이 오류로 멈춘다. 등록 순서로 고르지 않는다
  * @details 판 상태는 둘째 열기를 거절하므로, 같은 계약을 내보내는 다른 컴포넌트(`FlagsOwnerTestComponent`)로 "둘 열림" 을 만든다(하위 레벨이 둘째 소유자를 연 경우).
  */
 SW_TEST_CASE( GameStateOpenTest, SecondOpenFlagsOwnerIsAnError )
@@ -86,14 +86,16 @@ SW_TEST_CASE( GameStateOpenTest, SecondOpenFlagsOwnerIsAnError )
     GameStateComponent* const pScene = manager.createGameObject( hashed_string( "Town" ) )->addComponent<GameStateComponent>();
     SW_REQUIRE_NOT_NULL( pScene );
     SW_REQUIRE_TRUE( pScene->initialize( GameStateDesc{} ) == GameStateInitResult::Fresh );
-    SW_EXPECT_TRUE( IGameFlagsOwner::findOpen( &manager ) == &pScene->getFlags() );
+    IGameFlagsOwner* const pOwner = IGameFlagsOwner::findOpenOwner( &manager );
+    SW_REQUIRE_NOT_NULL( pOwner );
+    SW_EXPECT_TRUE( pOwner->findOpenFlags( FlagScope::World, nullptr ) == &pScene->getFlags() );
 
     GameObject* const              pLevel = manager.createGameObject( hashed_string( "SubLevel" ) );
     FlagsOwnerTestComponent* const pLoose = pLevel->addComponent<FlagsOwnerTestComponent>(); // 같은 계약의 둘째 주인 — 레지스트리 인터페이스 칸에 저절로 오른다
     SW_REQUIRE_NOT_NULL( pLoose );
-    SW_EXPECT_NULL( IGameFlagsOwner::findOpen( &manager ) );
+    SW_EXPECT_NULL( IGameFlagsOwner::findOpenOwner( &manager ) );
     SW_REQUIRE_TRUE( pLevel->removeComponent( pLoose ) );
-    SW_EXPECT_TRUE( IGameFlagsOwner::findOpen( &manager ) == &pScene->getFlags() );
+    SW_EXPECT_TRUE( IGameFlagsOwner::findOpenOwner( &manager ) == pOwner );
 }
 
 /** @brief [GameStateOpenTest] `_flag` 를 적은 콘텐츠 규칙의 적용 값은 월드 플래그가 되어 조건식이 읽고, 값이 바뀌면 따라간다 */

@@ -100,6 +100,8 @@ namespace sw
 
         /** @brief 씬의 협동 파티입니다. 없으면 nullptr 이고, 여럿이면 먼저 등록한 것입니다. */
         [[nodiscard]] static CoopGroupComponent* find( const GameObjectManager& manager );
+        /** @brief 조종자 오브젝트 @p controllerObject(자리의 플레이어나 자리를 맡은 AI)가 앉은 협동 파티입니다. 파티가 없으면 nullptr 입니다. */
+        [[nodiscard]] static const CoopGroupComponent* findGroupOf( const GameObjectManager& manager, const GameObject& controllerObject );
         /** @brief 협동 자리 @p seat 의 폰 오브젝트 이름(`CoopPawn<자리>`)입니다. 서버의 폰과 클라이언트의 몸이 같은 이름을 씁니다. */
         [[nodiscard]] static hashed_string makePawnName( uint32 seat );
 

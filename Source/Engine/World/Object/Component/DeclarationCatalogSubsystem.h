@@ -33,7 +33,7 @@ namespace sw
     class ValidationContext;
     class XMLNode;
 
-    /** @brief `<Flag name lifetime codeUse>` 입니다. */
+    /** @brief `<Flag name lifetime scope codeUse>` 입니다. */
     REFLECT()
     struct SW_API FlagCatalogEntryParams
     {
@@ -44,13 +44,15 @@ namespace sw
         PROPERTY()
         FlagLifetime _lifetime{ FlagLifetime::Permanent }; ///< 적지 않으면 지우지 않는 플래그다
         PROPERTY()
+        FlagScope _scope{ FlagScope::World }; ///< 적지 않으면 판에 하나인 플래그다
+        PROPERTY()
         hashed_string _codeUse{}; ///< 코드가 이름 글자로 세우거나 읽는 플래그만 적는다(`Read` · `Set` · `ReadSet`). 런타임은 쓰지 않고 짝 검사(`lint feature-refs`)가 읽는다
     };
 
     /**
      * @class FlagCatalog
      * @brief 읽은 플래그 선언 목록입니다. 읽기는 검사만 하고 올리는 일은 `declareAll` 이 한다(스키마 테스트 · 카탈로그 편집기의 검사 읽기가 표를 바꾸지 않게).
-     * @details 팩 하나의 플래그 선언 파일(`*.flags.xml`)은 `<Flags><Flag name="hasKey"/><Flag name="roomAlarm" lifetime="Room"/></Flags>` 꼴이다.
+     * @details 팩 하나의 플래그 선언 파일(`*.flags.xml`)은 `<Flags><Flag name="hasKey"/><Flag name="roomAlarm" lifetime="Room"/><Flag name="metGuide" scope="Player"/></Flags>` 꼴이다.
      */
     class SW_API FlagCatalog
     {

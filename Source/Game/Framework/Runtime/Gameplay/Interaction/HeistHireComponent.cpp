@@ -47,7 +47,7 @@ namespace sw
     };
 
     HeistHireComponent::HeistHireComponent( GameObject& owner )
-        : TriggerComponent( owner, GameplayAuthority::Local )
+        : TriggerComponent( owner, GameplayAuthority::Server ) // 고용은 월드 플래그다
     {
     }
 

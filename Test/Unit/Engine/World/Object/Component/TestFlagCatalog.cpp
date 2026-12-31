@@ -61,6 +61,32 @@ SW_TEST_CASE( FlagTableTest, TableDeclaresTheLifetime )
     SW_EXPECT_FALSE( FlagRegistry::findLifetime( FlagName{} ).has_value() );
 }
 
+/** @brief [FlagTableTest] `scope` 를 적지 않은 플래그는 판의 것이고, 적은 범위는 수명과 함께 선언 표에 남는다. 같은 플래그를 다른 범위로 다시 선언하면 오류다 */
+SW_TEST_CASE( FlagTableTest, TableDeclaresTheScope )
+{
+    FlagCatalog table;
+    SW_REQUIRE_TRUE( table.loadFromDetachedText( R"xml(<Flags><Flag name="flagScopeTable.world"/><Flag name="flagScopeTable.party" scope="Party"/><Flag name="flagScopeTable.player" scope="Player" lifetime="Run"/></Flags>)xml", "FlagTableTest" ) );
+    SW_REQUIRE_TRUE( table.declareAll( "FlagTableTest" ) );
+    struct DeclaredScope
+    {
+        const utf8*  _pName;
+        FlagScope    _scope;
+        FlagLifetime _lifetime;
+    };
+    for ( const DeclaredScope& row : { DeclaredScope{ "flagScopeTable.world", FlagScope::World, FlagLifetime::Permanent }, DeclaredScope{ "flagScopeTable.party", FlagScope::Party, FlagLifetime::Permanent },
+                                       DeclaredScope{ "flagScopeTable.player", FlagScope::Player, FlagLifetime::Run } } )
+    {
+        const optional<FlagName> flag = FlagRegistry::find( row._pName );
+        SW_REQUIRE_TRUE( flag.has_value() );
+        SW_EXPECT_TRUE( FlagRegistry::findScope( *flag ) == row._scope );
+        SW_EXPECT_TRUE( FlagRegistry::findLifetime( *flag ) == row._lifetime );
+    }
+    SW_EXPECT_TRUE( table.declareAll( "FlagTableTest" ) ); // 같은 범위의 다시 선언은 된다
+    SW_EXPECT_FALSE( FlagRegistry::declare( hashed_string( "flagScopeTable.party" ) ).has_value() );
+    SW_EXPECT_FALSE( FlagRegistry::declare( hashed_string( "flagScopeTable.player" ), FlagLifetime::Run, FlagScope::Party ).has_value() );
+    SW_EXPECT_FALSE( FlagRegistry::findScope( FlagName{} ).has_value() );
+}
+
 /** @brief [FlagTableTest] 같은 플래그를 두 팩이 같은 철자로 적으면 하나이고(둘째 선언은 더하지 않았다고 답한다), 철자가 다르면 선언 오류다 */
 SW_TEST_CASE( FlagTableTest, SameFlagInTwoTablesMustMatchItsSpelling )
 {
