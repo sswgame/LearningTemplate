@@ -349,6 +349,8 @@ namespace sw
         // 확률 표시: 살 때 굴리는 표의 가중치에서 그대로 셈한다
         for ( const LootEntry& entry : pTable->_listEntry )
         {
+            if ( LootCatalog::isOpen( entry, &_conditionContext ) == false )
+                continue; // 지금 조건에서 나오지 않는 줄
             addHeaderRow( SW_LOCALIZED_MESSAGE( "Commerce", "BoxOdds" ).addText( "item", entry._itemID.c_str() ).addDecimal( "percent", getBoxOdds( entry._itemID ), kOddsDigits ).str() );
         }
         addCommandRow( SW_LOCALIZED_MESSAGE( "Commerce", "OpenBox" ).addInteger( "price", _boxPrice ).addInteger( "today", _boxesToday ).addInteger( "limit", _boxDailyLimit ).str(), SW_FUNCTION_NAME_TEXT( CommerceDemoComponent, openBox ) );
@@ -843,7 +845,7 @@ namespace sw
 
     float32 CommerceDemoComponent::getBoxOdds( const hashed_string& itemID ) const
     {
-        return _pBoxLoot != nullptr ? _pBoxLoot->computeDropChance( _boxTable, itemID ) * constant::ratio::kPercent<float32> : 0.0f;
+        return _pBoxLoot != nullptr ? _pBoxLoot->computeDropChance( _boxTable, itemID, &_conditionContext ) * constant::ratio::kPercent<float32> : 0.0f;
     }
 
     void CommerceDemoComponent::runOpenBox( Inventory& bag )
@@ -867,7 +869,7 @@ namespace sw
         // 회차로 씨앗을 정해 리플레이 · 세이브 불러오기에서 같은 상자는 같은 것이 나온다
         DeterministicRandom32 random{ DeterministicRandom32::deriveSeed( static_cast<uint32>( _boxSeed ), static_cast<uint32>( _boxesOpened ) + 1 ) };
         ItemStackList         drops;
-        if ( _pBoxLoot->roll( _boxTable, random, drops ) == false )
+        if ( _pBoxLoot->roll( _boxTable, &_conditionContext, random, drops ) == false )
         {
             _lastResult = hashed_string( "Refused" );
             return;

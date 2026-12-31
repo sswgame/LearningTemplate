@@ -104,7 +104,7 @@ namespace sw
         if ( pRank == nullptr )
             return {};
         ItemStackList items;
-        if ( _lootCatalog.roll( pRank->_tableID, random, items ) == false || items.isEmpty() )
+        if ( _lootCatalog.roll( pRank->_tableID, nullptr, random, items ) == false || items.isEmpty() )
             return {};
         vector<hashed_string> listItem;
         items.getItemIDs( listItem );
@@ -119,7 +119,7 @@ namespace sw
 
     float32 KartItemCatalog::computeTableChance( const KartRankTable& rank, const hashed_string& itemID ) const
     {
-        return _lootCatalog.computeDropChance( rank._tableID, itemID );
+        return _lootCatalog.computeDropChance( rank._tableID, itemID, nullptr );
     }
 
     XMLElementReadResult KartItemCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )

@@ -8,6 +8,7 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/System/Module/ModuleSharedAssetCacheMacros.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
@@ -20,8 +21,9 @@ namespace sw
     /** @brief 굴리기 한 번에 남은 판정 수입니다(`kMaxRollSteps`). */
     struct LootCatalog::RollSteps
     {
-        int32 _left{ kMaxRollSteps };
-        bool  _bExceeded{ false }; ///< 다 쓰고도 더 판정하려 했다
+        const GameplayContext* _pContext{ nullptr }; ///< 줄 조건을 보는 문맥(한 번 굴리는 동안 같다)
+        int32                  _left{ kMaxRollSteps };
+        bool                   _bExceeded{ false }; ///< 다 쓰고도 더 판정하려 했다
 
         /** @brief 판정 하나를 씁니다. 남은 것이 없으면 넘쳤다고 적고 false 입니다. */
         [[nodiscard]] bool spend()
@@ -68,17 +70,27 @@ namespace sw
                 entry._chance   = row._chance;
                 entry._minCount = row._min;
                 entry._maxCount = row._max.value_or( row._min );
-                outListEntry.push_back( entry );
+                if ( ConditionExpr::compile( row._when, context.getSourceLabel(), entry._when, GameFlags::makeNameResolver() ) == false )
+                {
+                    context.addError( "LootTable.BadWhen", "<%# when=\"%#\"> does not compile (see the error above)", pElement, row._when.c_str() );
+                    bValid = false;
+                    continue;
+                }
+                outListEntry.push_back( std::move( entry ) );
             }
             return bValid;
         }
-
-        /** @brief 뽑기 줄의 가중치입니다. 음수는 고르기 · 확률 계산이 0 으로 친다(`DeterministicRandom32::sumWeights`). */
-        float32 getEntryWeight( const LootEntry& entry )
-        {
-            return entry._weight > 0.0f ? entry._weight : 0.0f;
-        }
     } // namespace
+
+    bool LootCatalog::isOpen( const LootEntry& entry, const GameplayContext* pContext )
+    {
+        return entry._when.isEmpty() || ( pContext != nullptr && entry._when.evaluate( *pContext ) );
+    }
+
+    float32 LootCatalog::getOpenWeight( const LootEntry& entry, const GameplayContext* pContext )
+    {
+        return entry._weight > 0.0f && isOpen( entry, pContext ) ? entry._weight : 0.0f;
+    }
 
     XMLElementReadResult LootCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
@@ -120,22 +132,50 @@ namespace sw
         return bEntriesRead && GameDataXML::addUnique( table, context, *this );
     }
 
-    bool LootCatalog::roll( const hashed_string& tableID, DeterministicRandom32& random, ItemStackList& outItems, Wallet& outWallet, float32 luck ) const
+    bool LootCatalog::roll( const hashed_string& tableID, const GameplayContext* pContext, DeterministicRandom32& random, ItemStackList& outItems, Wallet& outWallet, float32 luck ) const
     {
-        return rollInto( tableID, random, outItems, &outWallet, luck );
+        return rollInto( tableID, pContext, random, outItems, &outWallet, luck );
     }
 
-    bool LootCatalog::roll( const hashed_string& tableID, DeterministicRandom32& random, ItemStackList& outItems, float32 luck ) const
+    bool LootCatalog::roll( const hashed_string& tableID, const GameplayContext* pContext, DeterministicRandom32& random, ItemStackList& outItems, float32 luck ) const
     {
-        return rollInto( tableID, random, outItems, nullptr, luck );
+        return rollInto( tableID, pContext, random, outItems, nullptr, luck );
     }
 
-    bool LootCatalog::rollInto( const hashed_string& tableID, DeterministicRandom32& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck ) const
+    bool LootCatalog::isContextMissing( const LootTableDef& table, const GameplayContext* pContext ) const
+    {
+        RollSteps steps;
+        if ( pContext != nullptr || hasCondition( table, 0, steps ) == false )
+            return false;
+        SW_LOG_ERROR_ID( "LootTable.ContextMissing", "loot table '%#' has lines with `when` but the caller gave no gameplay context - nothing is given", table._id.c_str() );
+        return true;
+    }
+
+    bool LootCatalog::hasCondition( const LootTableDef& table, uint32 depth, RollSteps& inoutSteps ) const
+    {
+        for ( const vector<LootEntry>* pList : { &table._listAlways, &table._listEntry } )
+        {
+            for ( const LootEntry& entry : *pList )
+            {
+                if ( entry._when.isEmpty() == false )
+                    return true;
+                const bool bFollow = entry._tableID.empty() == false && depth + 1 < kDepthLimits._maxDepth;
+                if ( bFollow == false || inoutSteps.spend() == false )
+                    continue;
+                const LootTableDef* pInner = find( entry._tableID );
+                if ( pInner != nullptr && hasCondition( *pInner, depth + 1, inoutSteps ) )
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    bool LootCatalog::rollInto( const hashed_string& tableID, const GameplayContext* pContext, DeterministicRandom32& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck ) const
     {
         const LootTableDef* pTable = find( tableID );
-        if ( pTable == nullptr )
+        if ( pTable == nullptr || isContextMissing( *pTable, pContext ) )
             return false;
-        RollSteps steps;
+        RollSteps steps{ pContext };
         rollTable( *pTable, random, outItems, pOutWallet, MathUtil::max( kMinLootLuck, luck ), 0, steps );
         if ( steps._bExceeded )
             SW_LOG_ERROR_ID( "LootTable.RollStepLimit", "rolling loot table '%#' needed more than %# entry rolls - the rest is not given (lower rolls or break the table loop)", tableID.c_str(), kMaxRollSteps );
@@ -169,19 +209,23 @@ namespace sw
     {
         for ( const LootEntry& entry : table._listAlways )
         {
+            if ( isOpen( entry, inoutSteps._pContext ) == false )
+                continue;
             if ( inoutSteps.spend() == false )
                 return;
             if ( random.nextChance( MathUtil::saturate( entry._chance * luck ) ) )
                 giveEntry( entry, random, outItems, pOutWallet, luck, depth, inoutSteps );
         }
-        if ( DeterministicRandom32::sumWeights( table._listEntry, getEntryWeight ) <= 0.0f )
+        const auto getWeight = [pContext = inoutSteps._pContext]( const LootEntry& entry )
+        { return getOpenWeight( entry, pContext ); };
+        if ( DeterministicRandom32::sumWeights( table._listEntry, getWeight ) <= 0.0f )
             return; // 줄 것이 없다 — 굴림 수도 굴리지 않는다
         const int32 rollCount = random.nextInt( table._minRolls, table._maxRolls );
         for ( int32 rollIndex = 0; rollIndex < rollCount; ++rollIndex )
         {
             if ( inoutSteps.spend() == false )
                 return;
-            const optional<int32> index = random.pickWeightedIndex( table._listEntry, getEntryWeight, table._noneWeight / luck );
+            const optional<int32> index = random.pickWeightedIndex( table._listEntry, getWeight, table._noneWeight / luck );
             if ( index.has_value() ) // 비면 "없음" 몫이다
                 giveEntry( table._listEntry[static_cast<size_t>( *index )], random, outItems, pOutWallet, luck, depth, inoutSteps );
         }
@@ -202,16 +246,21 @@ namespace sw
         float32 missChance = 1.0f;
         for ( const LootEntry& entry : table._listAlways )
         {
-            missChance *= 1.0f - entry._chance * computeEntryChance( entry, itemID, depth, inoutSteps );
+            if ( isOpen( entry, inoutSteps._pContext ) )
+                missChance *= 1.0f - entry._chance * computeEntryChance( entry, itemID, depth, inoutSteps );
         }
-        const float32 entryWeight = DeterministicRandom32::sumWeights( table._listEntry, getEntryWeight );
+        const auto getWeight = [pContext = inoutSteps._pContext]( const LootEntry& entry )
+        { return getOpenWeight( entry, pContext ); };
+        const float32 entryWeight = DeterministicRandom32::sumWeights( table._listEntry, getWeight );
         if ( entryWeight > 0.0f )
         {
             const float32 totalWeight = entryWeight + table._noneWeight;
             float32       pickChance  = 0.0f;
             for ( const LootEntry& entry : table._listEntry )
             {
-                pickChance += getEntryWeight( entry ) / totalWeight * computeEntryChance( entry, itemID, depth, inoutSteps );
+                const float32 weight = getWeight( entry );
+                if ( weight > 0.0f )
+                    pickChance += weight / totalWeight * computeEntryChance( entry, itemID, depth, inoutSteps );
             }
             missChance *= computeMissChance( table, pickChance );
         }
@@ -224,12 +273,12 @@ namespace sw
         return MathUtil::pow( 1.0f - MathUtil::saturate( share ), rolls );
     }
 
-    float32 LootCatalog::computeDropChance( const hashed_string& tableID, const hashed_string& itemID ) const
+    float32 LootCatalog::computeDropChance( const hashed_string& tableID, const hashed_string& itemID, const GameplayContext* pContext ) const
     {
         const LootTableDef* pTable = find( tableID );
-        if ( pTable == nullptr )
+        if ( pTable == nullptr || isContextMissing( *pTable, pContext ) )
             return 0.0f;
-        RollSteps     steps;
+        RollSteps     steps{ pContext };
         const float32 chance = computeTableChance( *pTable, itemID, 0, steps );
         if ( steps._bExceeded )
         {

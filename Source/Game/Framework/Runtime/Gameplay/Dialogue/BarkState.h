@@ -1,22 +1,34 @@
 /**
  * @file BarkState.h
- * @brief 상황 대사(동행의 귀띔 · 적끼리의 외침)를 고르는 규칙입니다. 대화창이 아닌 한 줄 외침이라 `DialogueRunnerComponent` 를 쓰지 않습니다.
+ * @brief 상황 대사(동행의 귀띔 · 적끼리의 외침)를 고르는 규칙과 그 대사 표(`*.barks.xml`)입니다. 대화창이 아닌 한 줄 외침이라 `DialogueRunnerComponent` 를 쓰지 않습니다.
  * @details 라스트 오브 어스의 상황 대사(barks)처럼 사건 이름으로 줄을 찾고, 줄마다 재사용 대기가 있으며, 말하는 중에는 더 높은 우선순위만 끊고 들어옵니다.
+ *          줄마다 조건(`when`)과 말한 뒤의 동작(`then`)을 적습니다. 밸브의 응답 규칙처럼 같은 사건이면 조건이 붙은 더 좁은 줄이 일반 줄을 이기고, 말한 사실을 플래그에 적어 다음 줄을 바꿉니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/span.h"
+#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/Duration.h"
 #include "Core/Time/TimeSeconds.h"
 
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
+
+#include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class XMLNode;
+
     /** @brief 대사 한 줄(데이터)입니다. */
     REFLECT()
     struct SW_GAME_API BarkLineDef
@@ -35,6 +47,16 @@ namespace sw
         Duration _cooldown{ Duration::fromSeconds( 8 ) };
         PROPERTY( Units = s )
         Duration _length{ Duration::fromSeconds( 2 ) };
+        PROPERTY( Tooltip = "Condition this line needs (empty: always)" )
+        string _when{};
+        PROPERTY( Meta = "GameActionList", Tooltip = "Actions run when the line is spoken, separated by ';'" )
+        string _then{};
+
+        ConditionExpr          _condition{};  ///< `_when` 을 읽은 것
+        vector<GameActionCall> _listAction{}; ///< `_then` 을 읽은 것
+
+        /** @brief 줄 하나를 읽고 `when` · `then` 을 컴파일합니다. 틀린 식 · 모르는 동작 · 칸이 아닌 자식 원소가 있으면 false 입니다. */
+        [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context );
     };
 
     /** @class BarkState @brief 지금 말하는 줄과 줄마다의 재사용 대기입니다. 줄 표는 부르는 쪽이 든다. */
@@ -60,10 +82,12 @@ namespace sw
          */
         [[nodiscard]] static bool validateEvents( const vector<BarkLineDef>& listLine, vector_reference<const utf8* const> listEvent, const utf8* pOwnerName );
         /**
-         * @brief 사건 @p eventName 에 맞는 줄을 말합니다. 대기 중이 아닌 줄 가운데 우선순위가 가장 높고, 같으면 가장 오래 쉰 줄입니다.
-         * @return 말한 줄. 맞는 줄이 없거나 지금 말하는 줄이 같거나 높은 우선순위면 nullptr 입니다.
+         * @brief 사건 @p eventName 에 맞는 줄을 말하고 그 줄의 동작(`then`)을 부릅니다.
+         * @details 대기 중이 아니고 조건(`when`)이 @p context 에서 참인 줄 가운데 우선순위가 가장 높은 것, 같으면 조건이 있는 줄, 그것도 같으면 가장 오래 쉰 줄입니다.
+         *          `then` 의 쓰기 칸(`GameFlagsWriteContextKey` 등)은 부르는 쪽이 문맥에 채웁니다. 확률 조건의 씨앗은 부른 번호와 줄 번호로 정합니다.
+         * @return 말한 줄. 맞는 줄이 없거나 지금 말하는 줄이 같거나 높은 우선순위면 nullptr 입니다(동작도 부르지 않는다).
          */
-        const BarkLineDef* request( const vector<BarkLineDef>& listLine, const hashed_string& eventName );
+        const BarkLineDef* request( const vector<BarkLineDef>& listLine, const hashed_string& eventName, const GameplayContext& context );
         void               advance( GameSeconds deltaTime );
         /** @brief 지금 말하는 줄의 id 입니다. 조용하면 빈 이름입니다. */
         hashed_string getSpeakingLineID() const { return _busy.isActive() ? _speakingLineID : hashed_string{}; }
@@ -84,5 +108,42 @@ namespace sw
         Countdown          _busy;
         int32              _speakingPriority;
         uint32             _count;
+        uint32             _requestCount; ///< `request` 를 부른 번호(확률 조건의 씨앗)
     };
+
+    /**
+     * @class BarkCatalog
+     * @brief 컴포넌트가 드는 대사 표입니다(`*.barks.xml`). 형식은 다음과 같습니다.
+     * @code
+     *     <BarkCatalog>
+     *       <Line event="enemy_alert" speaker="Husk Soldier" lineID="There they are!" priority="3" cooldown="4" length="1.2"/>
+     *       <Line event="enemy_alert" speaker="Husk Soldier" lineID="Them again!" priority="3" when="flag(metHusks)"/>
+     *       <Line event="finisher" speaker="Companion" lineID="That was a bit much." then="flag.set(sawFinisher)"/>
+     *     </BarkCatalog>
+     * @endcode
+     */
+    class SW_GAME_API BarkCatalog : public XMLCatalog<BarkCatalog>
+    {
+        friend class XMLCatalog<BarkCatalog>;
+
+    public:
+        static constexpr AssetSuffix kArrAssetSuffix[] = {
+            { ".barks.xml", AssetSuffixRole::Plain },
+        };
+        /** @brief 이 에셋 종류입니다(등록은 `BarkState.cpp` 의 줄이 로더를 더한다). */
+        static constexpr AssetTypeDesc kAssetType{ "BarkCatalog", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), 0, {}, {} };
+
+        const vector<BarkLineDef>& getLines() const { return _listLine; }
+
+    private:
+        static constexpr const utf8* kXMLRootName = "BarkCatalog"; ///< 루트 원소(`XMLCatalog`)
+        XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
+        [[nodiscard]] bool           loadLine( const XMLNode& node, ValidationContext& context );
+
+    private:
+        vector<BarkLineDef> _listLine{};
+    };
+
+    /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. */
+    SW_DECLARE_SHARED_ASSET_CACHE( SW_GAME_API_EXTERN_TEMPLATE, BarkCatalog );
 } // namespace sw

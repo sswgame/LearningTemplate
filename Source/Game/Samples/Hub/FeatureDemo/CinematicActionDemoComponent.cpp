@@ -23,6 +23,7 @@
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 #include "Game/Framework/Runtime/Gameplay/Stealth/StealthCorpseComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Stealth/StealthObserverComponent.h"
 
@@ -75,6 +76,7 @@ namespace sw
         , _bGroundRead{ SW_FALSE }
         , _bBagFilled{ SW_FALSE }
         , _pRecipes{}
+        , _pBarkLines{}
         , _listHaptic{}
         , _pCrafter{}
         , _weapon{}
@@ -97,7 +99,8 @@ namespace sw
 
     bool CinematicActionDemoComponent::startGame()
     {
-        if ( BarkState::validateEvents( _listBarkLine, CinematicActionDemoComponentInternal::kArrBarkEvent, getOwner().getName().c_str() ) == false )
+        if ( loadRequired( _barkLines, _pBarkLines ) == false ||
+             BarkState::validateEvents( _pBarkLines->getLines(), CinematicActionDemoComponentInternal::kArrBarkEvent, getOwner().getName().c_str() ) == false )
             return false;
         if ( loadRequired( _recipePath, _pRecipes ) == false )
             return false;
@@ -428,7 +431,10 @@ namespace sw
 
     void CinematicActionDemoComponent::speak( const utf8* pEventName )
     {
-        const BarkLineDef* pLine = _barkState.request( _listBarkLine, hashed_string{ pEventName } );
+        GameplayContext context;
+        if ( GameObject* const pPlayer = findByName( _playerName ) )
+            PlayerConditions::fillForActions( *pPlayer, findMutableManager(), context );
+        const BarkLineDef* pLine = _barkState.request( _pBarkLines->getLines(), hashed_string{ pEventName }, context );
         if ( pLine == nullptr )
             return;
         _lineID = pLine->_lineID;

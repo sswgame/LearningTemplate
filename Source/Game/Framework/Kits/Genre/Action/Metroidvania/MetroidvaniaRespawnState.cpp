@@ -9,8 +9,10 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaCatalog.h"
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
@@ -139,7 +141,11 @@ namespace sw
         _listKill.push_back( record );
         _pWallet->add( getCurrencyName(), pEnemy->_currency );
         if ( pEnemy->_lootTable.empty() == false )
-            (void)_pLoot->roll( pEnemy->_lootTable, random, outDrops );
+        {
+            GameplayContext context;
+            context.set<GameFlagsContextKey>( &flags ); // 줄 조건은 판의 플래그로 본다
+            (void)_pLoot->roll( pEnemy->_lootTable, &context, random, outDrops );
+        }
         pushEvent( MetroidvaniaDeathRestEventType::EnemyKilled, pEnemy->_id, pEnemy->_currency );
         if ( pEnemy->_bBoss )
         {

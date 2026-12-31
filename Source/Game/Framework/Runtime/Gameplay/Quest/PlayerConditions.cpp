@@ -174,14 +174,18 @@ namespace sw
             outContext.set<ReputationWriteContextKey>( &pReputation->requireReputation() );
     }
 
-    void PlayerConditions::compileCalls( string_view text, string_view sourceName, vector<GameActionCall>& outListCall )
+    bool PlayerConditions::compileCalls( string_view text, string_view sourceName, vector<GameActionCall>& outListCall )
     {
+        bool bValid = true;
         for ( const string_view token : GameActionCall::splitCallList( text ) )
         {
             GameActionCall call;
             if ( GameActionCall::compileText( token, sourceName, call ) )
                 outListCall.push_back( std::move( call ) );
+            else
+                bValid = false;
         }
+        return bValid;
     }
 
     void PlayerConditions::invokeForPlayer( GameObject& player, const GameObjectManager* pManager, const vector<GameActionCall>& listCall )

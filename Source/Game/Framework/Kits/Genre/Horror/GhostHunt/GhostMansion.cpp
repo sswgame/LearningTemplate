@@ -9,8 +9,10 @@
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 
 #include "Game/Framework/Kits/Genre/Horror/GhostHunt/GhostCatalog.h"
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/DepletionUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
@@ -192,7 +194,9 @@ namespace sw
         {
             // 가구마다 따로 시드를 내므로, 어느 가구부터 뒤져도 같은 것이 나온다.
             DeterministicRandom32 random( DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( furnitureID.getHash() ) ) );
-            (void)_pLoot->roll( furniture._lootTable, random, outLoot, *_pWallet ); // 동전 줄(`currency`)은 빌린 지갑으로 간다
+            GameplayContext       context;
+            context.set<GameFlagsContextKey>( _pFlags );                                      // 줄 조건은 판이 빌린 플래그로 본다
+            (void)_pLoot->roll( furniture._lootTable, &context, random, outLoot, *_pWallet ); // 동전 줄(`currency`)은 빌린 지갑으로 간다
         }
         return GhostSearchResult::Found;
     }

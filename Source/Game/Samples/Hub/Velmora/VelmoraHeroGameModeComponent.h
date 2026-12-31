@@ -126,8 +126,8 @@ namespace sw
         AssetRef<HapticEffectDef> _metalHaptic{};
         PROPERTY( Required, Category = "Data", DisplayName = "Wood Haptic" )
         AssetRef<HapticEffectDef> _woodHaptic{};
-        PROPERTY( Category = "Data", DisplayName = "Bark Lines", Tooltip = "Speaker and line id are the subtitle text, or localization keys" )
-        vector<BarkLineDef> _listBarkLine{};
+        PROPERTY( Required, Category = "Data", DisplayName = "Bark Lines", Tooltip = "Lines the companion and enemies call out (*.barks.xml)" )
+        AssetRef<BarkCatalog> _barkLines{};
         PROPERTY( Category = "World", DisplayName = "Collectibles" )
         vector<VelmoraCollectibleDef> _listCollectible{};
         PROPERTY( Category = "World", DisplayName = "Collection Gold", Tooltip = "Paid once when every collectible is found", Min = 0 )
@@ -210,6 +210,7 @@ namespace sw
         BoundAssetRef<HapticEffectDef> _pHitHaptic;
         BoundAssetRef<HapticEffectDef> _pMetalHaptic;
         BoundAssetRef<HapticEffectDef> _pWoodHaptic;
+        BoundAssetRef<BarkCatalog>     _pBarkLines;
         PROPERTY( NoSave )
         unique_ptr<Crafter> _pCrafter;
         PROPERTY( NoSave )

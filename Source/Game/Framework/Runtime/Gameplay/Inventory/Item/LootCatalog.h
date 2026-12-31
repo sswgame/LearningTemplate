@@ -15,6 +15,7 @@
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
@@ -64,6 +65,8 @@ namespace sw
         int32 _min{ 1 };
         PROPERTY( Min = 0 )
         optional<int32> _max{}; ///< 비면 `min` 과 같다. `min` 보다 작으면 오류다
+        PROPERTY( Tooltip = "Condition this line needs (empty: always)" )
+        string _when{}; ///< 거짓이면 이 줄을 뺀다(가중치 합에도 들지 않는다)
     };
 
     /**
@@ -90,6 +93,7 @@ namespace sw
     };
 
     struct DeterministicRandom32;
+    class GameplayContext;
     class ItemStackList;
     class Wallet;
     class XMLNode;
@@ -104,6 +108,7 @@ namespace sw
         float32       _chance{ 1.0f }; ///< 항상 주는 항목의 확률(0..1)
         int32         _minCount{ 1 };
         int32         _maxCount{ 1 };
+        ConditionExpr _when{}; ///< 비면 늘 열려 있다
     };
 
     /** @brief 테이블 하나입니다. */
@@ -124,6 +129,7 @@ namespace sw
      * @details 결과는 `ItemStackList` 에 추가하며 같은 아이템은 합친다. 통화 줄(`<Entry currency="Coins" min="5" max="10"/>`)은 지갑에 더한다.
      *          테이블 안의 테이블은 `kDepthLimits` 깊이까지만 따라간다. 서로를 참조하는 테이블에서 멈추기 위해서다.
      *          난수는 부르는 쪽이 넘긴다. 시드가 같으면 같은 전리품이 나오므로 리플레이와 테스트에 쓸 수 있다.
+     *          줄의 조건(`when="flag(questStarted)"`)은 굴리는 쪽이 넘긴 문맥으로 보고, 거짓인 줄은 가중치 합 전에 뺀다(WoW 의 퀘스트 드롭 · 엘든 링의 조건부 드롭). 조건 없는 표는 문맥이 있어도 결과가 같다.
      */
     class SW_GAME_API LootCatalog : public GameCatalog<LootTableDef, XMLCatalog<LootCatalog>>
     {
@@ -150,17 +156,22 @@ namespace sw
 
         /**
          * @brief 테이블을 굴려 아이템은 @p outItems 에, 통화는 @p outWallet 에 더합니다. 테이블이 없으면 false 입니다.
+         * @param pContext 줄의 `when` 을 보는 문맥. nullptr 는 문맥 없는 굴리기이고, 조건 있는 줄을 가진 표(안쪽 표 포함)면 오류(`LootTable.ContextMissing`)를 남기고 아무것도 주지 않은 채 false 입니다.
          * @param luck "없음" 가중치를 나누고, 항상 주는 항목의 확률에 곱한다(1 이면 그대로)
          */
-        bool roll( const hashed_string& tableID, DeterministicRandom32& random, ItemStackList& outItems, Wallet& outWallet, float32 luck = 1.0f ) const;
+        bool roll( const hashed_string& tableID, const GameplayContext* pContext, DeterministicRandom32& random, ItemStackList& outItems, Wallet& outWallet, float32 luck = 1.0f ) const;
         /**
          * @brief 지갑이 없는 쪽(카트 · 배틀로얄 상자)의 굴리기입니다. 통화 줄이 나오면 오류 로그를 남기고 그 줄은 주지 않습니다(지갑이 필요한 표다).
          */
-        bool roll( const hashed_string& tableID, DeterministicRandom32& random, ItemStackList& outItems, float32 luck = 1.0f ) const;
-        /** @brief 아이템 하나가 나올 확률의 근삿값입니다. 한 번 굴릴 때를 기준으로 하고, 테이블 안의 테이블과 항상 주는 항목을 포함합니다. 도감과 툴팁에 씁니다. */
-        float32 computeDropChance( const hashed_string& tableID, const hashed_string& itemID ) const;
+        bool roll( const hashed_string& tableID, const GameplayContext* pContext, DeterministicRandom32& random, ItemStackList& outItems, float32 luck = 1.0f ) const;
+        /** @brief 아이템 하나가 나올 확률의 근삿값입니다. 한 번 굴릴 때를 기준으로 하고, 테이블 안의 테이블과 항상 주는 항목을 포함합니다. 도감과 툴팁에 씁니다. 문맥 규칙은 `roll` 과 같습니다(빠지면 0). */
+        float32 computeDropChance( const hashed_string& tableID, const hashed_string& itemID, const GameplayContext* pContext ) const;
         /** @brief 한 번 뽑을 때의 몫이 @p share 인 줄이 @p table 을 한 번 굴리는 동안 한 번도 뽑히지 않을 확률의 근삿값입니다. 굴림 수는 최소와 최대의 가운데로 친다. */
         static float32 computeMissChance( const LootTableDef& table, float32 share );
+        /** @brief 줄의 조건이 @p pContext 에서 참이면 true 입니다. 조건 없는 줄은 늘 참, 문맥이 없으면 조건 줄은 거짓입니다. */
+        static bool isOpen( const LootEntry& entry, const GameplayContext* pContext );
+        /** @brief 뽑기 줄의 가중치입니다. 닫힌 줄과 음수는 0 입니다(`DeterministicRandom32::sumWeights` 의 고르기 · 확률 계산이 같은 값을 본다). */
+        static float32 getOpenWeight( const LootEntry& entry, const GameplayContext* pContext );
 
     private:
         struct RollSteps;
@@ -168,9 +179,13 @@ namespace sw
         static constexpr const utf8* kXMLRootName = "LootCatalog"; ///< 루트 원소(`XMLCatalog`)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadTable( const XMLNode& node, ValidationContext& context );
-        bool                         rollInto( const hashed_string& tableID, DeterministicRandom32& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck ) const;
-        void                         rollTable( const LootTableDef& table, DeterministicRandom32& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, uint32 depth, RollSteps& inoutSteps ) const;
-        void                         giveEntry( const LootEntry& entry, DeterministicRandom32& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, uint32 depth, RollSteps& inoutSteps ) const;
+        bool                         rollInto( const hashed_string& tableID, const GameplayContext* pContext, DeterministicRandom32& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck ) const;
+        /** @brief 문맥 없이 조건 줄이 있는 표를 쓰려 하면 오류를 남기고 true 입니다. */
+        bool isContextMissing( const LootTableDef& table, const GameplayContext* pContext ) const;
+        /** @brief 굴리기가 따라가는 깊이까지의 표에 조건 있는 줄이 있으면 true 입니다. */
+        bool hasCondition( const LootTableDef& table, uint32 depth, RollSteps& inoutSteps ) const;
+        void rollTable( const LootTableDef& table, DeterministicRandom32& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, uint32 depth, RollSteps& inoutSteps ) const;
+        void giveEntry( const LootEntry& entry, DeterministicRandom32& random, ItemStackList& outItems, Wallet* pOutWallet, float32 luck, uint32 depth, RollSteps& inoutSteps ) const;
         /** @brief 안쪽 표로 들어갈 때마다 @p inoutSteps 를 하나 쓴다. 굴리기와 같은 까닭(서로 부르는 표가 깊이만큼 거듭제곱으로 분다)이다. */
         float32 computeEntryChance( const LootEntry& entry, const hashed_string& itemID, uint32 depth, RollSteps& inoutSteps ) const;
         float32 computeTableChance( const LootTableDef& table, const hashed_string& itemID, uint32 depth, RollSteps& inoutSteps ) const;

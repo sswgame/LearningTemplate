@@ -26,6 +26,7 @@
 #include "Game/Framework/Runtime/Gameplay/Dispatch/DispatchStationComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Law/LawCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Population/PopulationViewer.h"
+#include "Game/Framework/Runtime/Gameplay/Quest/PlayerConditions.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficLaneSpot.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/TrafficVehicleComponent.h"
 
@@ -444,7 +445,9 @@ namespace sw
 
     void DispatchComponent::speak( const hashed_string& serviceID, DispatchRadioEvent radioEvent )
     {
-        const BarkLineDef* const pLine = _radio.request( _pCatalog->getLines(), DispatchCatalog::makeRadioEvent( serviceID, radioEvent ) );
+        GameplayContext context;
+        PlayerConditions::fillForActions( getOwner(), findMutableManager(), context ); // 무전 조건은 월드 플래그 · 수배를 읽는다
+        const BarkLineDef* const pLine = _radio.request( _pCatalog->getLines(), DispatchCatalog::makeRadioEvent( serviceID, radioEvent ), context );
         if ( pLine == nullptr )
             return;
         ISubtitleSink* const pSubtitles = GameInstanceSubsystem::findSubsystem<ISubtitleSink>();
