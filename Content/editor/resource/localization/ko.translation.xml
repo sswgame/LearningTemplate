@@ -636,6 +636,9 @@
 		<entry key="EdCommon.ViewportOrientationCube"
 		       text="카메라가 어느 쪽을 보는지 나타내는 방향 큐브를 보이거나 숨깁니다."
 		       sourceHash="c994648fc818bbf2" />
+		<entry key="EdCommon.ViewportShowFlags"
+		       text="그림을 디버깅할 때 렌더 기능을 켜고 끕니다. 모든 뷰에 걸리고 저장하지 않습니다."
+		       sourceHash="c7dec0f5865a8e0a" />
 		<entry key="EdFacial.BodyHasNoSkeletalMesh"
 		       text="{path} 의 루트에 스켈레탈 메시가 없습니다 — 얼굴 리그는 그 모프 타깃을 움직입니다"
 		       sourceHash="b013575d4ca64c56" />

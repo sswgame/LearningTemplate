@@ -1824,6 +1824,12 @@
 				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdCommon.ViewportShowFlags"
+		       source="Turn rendering features on or off to debug the image. Applies to every view and is not saved.">
+			<origins>
+				<item>Source/Editor/Viewport/EditorViewportOverlays.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdFacial.BodyHasNoSkeletalMesh"
 		       source="{path} has no skeletal mesh on its root - a facial rig moves the morph targets of one">
 			<origins>
