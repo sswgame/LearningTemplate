@@ -11,6 +11,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Editor/Base/Commands/Asset/EditorAssetIndexJob.h"
 #include "Editor/Base/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Panels/Asset/Catalog/Model/CatalogDocument.h"
 
@@ -49,6 +50,12 @@ namespace sw::editor
         REFLECT_BODY( DevReflect );
         CatalogFileList();
 
+        /** @brief 콘텐츠의 카탈로그 파일을 워커에서 다시 모읍니다(게임 스레드). 앞 목록은 새 것이 올 때까지 두고 `isReady` 는 false 가 됩니다. */
+        void requestScan();
+        /** @brief 워커가 낸 목록이 왔으면 넘겨받습니다. 창이 그리기마다 부른다. */
+        void update();
+        /** @brief 마지막으로 낸 훑기의 목록을 받았으면 true 입니다. 아니면 창은 "찾는 중" 을 그린다. */
+        bool isReady() const { return _bReady == SW_TRUE; }
         /** @brief 목록을 통째로 바꿉니다. 종류 · 에셋 id 순으로 세웁니다. */
         void               setRows( vector<Row>&& listRow );
         const vector<Row>& getRows() const { return _listRow; }
@@ -59,12 +66,18 @@ namespace sw::editor
         const vector<Group>& updateGroups( string_view filter );
 
     private:
-        vector<Row>   _listRow;
-        vector<Group> _listGroup;   ///< `_groupFilter` 로 거른 묶음
-        string        _groupFilter; ///< `_listGroup` 을 모은 거르개
+        /** @brief 워커 본문(`EditorBackgroundJob::start`)입니다. 파일을 분류하고 카탈로그 종류가 하나인 것만 줄로 만든다. */
+        static optional<vector<Row>> scan( const EditorAssetScanInput& input, const StopToken& stopToken );
+
+    private:
+        vector<Row>                                            _listRow;
+        vector<Group>                                          _listGroup;   ///< `_groupFilter` 로 거른 묶음
+        string                                                 _groupFilter; ///< `_listGroup` 을 모은 거르개
+        EditorBackgroundJob<EditorAssetScanInput, vector<Row>> _scanJob;
         PROPERTY( NoSave )
         uint32 _groupRebuildCount;
         uint8  _bGroupsStale : 1; ///< 목록이 바뀌어 거르개가 같아도 다시 모은다
+        uint8  _bReady       : 1;
     };
 
     /** @brief 마지막 검증의 결과입니다. */

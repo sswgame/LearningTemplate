@@ -206,18 +206,29 @@ namespace sw::editor
         markSaved();
     }
 
-    bool EditorDocument::read()
+    string EditorDocument::getNextReadPath() const
+    {
+        const string& path = _acceptedPath.empty() ? _assetPath : _acceptedPath;
+        return path.empty() ? _pContent->getDefaultPath() : path;
+    }
+
+    bool EditorDocument::read( const optional<AssetReadBaseline>& earlierBaseline )
     {
         // 읽을 경로는 여기서 한 번 정해 넘긴다. 열린 경로는 읽기 결과를 본 뒤에만 바꾼다.
-        string path = _acceptedPath.empty() ? _assetPath : std::move( _acceptedPath );
+        string path = getNextReadPath();
         _acceptedPath.clear();
-        if ( path.empty() )
-            path = _pContent->getDefaultPath();
         // 저장이 덮을 연 파일은 이것 하나다 — 다른 자리에 쓰는 저장은 빈 자리에만 만든다(`validateSaveTarget`).
         vector<AssetReadBaseline> listBaseline;
-        const optional<DiskPath>  diskPath = path.empty() ? nullopt : EditorPaths::resolveWritePath( path );
-        if ( diskPath.has_value() )
-            listBaseline.emplace_back( *diskPath );
+        if ( earlierBaseline.has_value() )
+        {
+            listBaseline.push_back( *earlierBaseline );
+        }
+        else if ( path.empty() == false )
+        {
+            const optional<DiskPath> diskPath = EditorPaths::resolveWritePath( path );
+            if ( diskPath.has_value() )
+                listBaseline.emplace_back( *diskPath );
+        }
         if ( _pContent->loadContent( path ) == ReadResult::Invalid )
         {
             failRead( path );

@@ -23,7 +23,6 @@
 
 #include "Dev/Tools/Automation/Interface/AutomationWatchRegistration.h"
 
-#include "Editor/Base/Commands/Asset/EditorAssetIndexJob.h"
 #include "Editor/Panels/Asset/Catalog/CatalogPanelBase.h"
 #include "Editor/Panels/Asset/Catalog/CatalogTableEditor.h"
 #include "Editor/Panels/Asset/Catalog/Model/CatalogFileSession.h"
@@ -71,7 +70,7 @@ namespace sw::editor
         protected:
             /** @brief 카탈로그 종류 하나에 맞는 파일만 받습니다(목록에 서는 파일과 같은 규칙 — 종류가 겹치는 파일은 스키마 테스트가 잡는다). */
             bool canAcceptDocumentPath( string_view assetPath ) const override;
-            /** @brief 파일 색인 잡을 냅니다(아직 색인이 없을 때만). */
+            /** @brief 파일 목록 훑기를 냅니다(아직 목록이 없을 때만). */
             void onPanelOpened() override;
 
             const CatalogFileSession& getDocumentModel() const override { return _session; }
@@ -86,7 +85,6 @@ namespace sw::editor
             const utf8*               getNoFileHint() const override;
 
         private:
-            void rebuildFileList( const vector<EditorAssetIndexEntry>& listEntry );
             /** @brief 목록의 @p rowIndex 번째 파일 줄(이름 + 회색 폴더)을 그립니다. @p bFirstFile 이면 시나리오 표식 `catalog.file.first` 를 단다. */
             void drawCatalogFileRow( uint32 rowIndex, bool bFirstFile );
             void restorePreviousFile();
@@ -96,13 +94,11 @@ namespace sw::editor
             ReadResult loadDocument( string_view path ) override;
 
         private:
-            CatalogFileList                         _files; ///< 거른 묶음도 든다(거르개 · 목록이 바뀐 때만 다시 모은다)
-            EditorAssetIndexJob                     _indexJob;
+            CatalogFileList                         _files;   ///< 워커가 모으고, 거른 묶음도 든다(거르개 · 목록이 바뀐 때만 다시 모은다)
             CatalogFileSession                      _session; ///< 문서는 틀의 상속 읽기 자리(`getInheritanceSource`)를 가리킨다
             CatalogTableEditor                      _tableEditor;
             string                                  _rawText; ///< 원문 글 상자 버퍼(프레임마다 원문 사본을 짓지 않는다 — 문서와 다를 때만 다시 채운다)
             fixed_string<constant::buffer::kMax128> _filter;
-            uint8                                   _bIndexLoaded : 1;
             uint8                                   _bRawMode;
 
             static constexpr EditorTextExtent kInitialSize     = EditorTextExtent::ofText( 133.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
@@ -113,13 +109,11 @@ namespace sw::editor
     CatalogPanel::CatalogPanel()
         : CatalogPanelBase( CatalogPanelDesc{ kInitialSize, "catalog", EditorWidth::columns( kFileListColumns ) } )
         , _files{}
-        , _indexJob{}
         , _session{ getDocumentCommandStack(), &getInheritanceSource(), SW_DELEGATE_LAMBDA( CatalogDocument::InteractionDelegate, []()
     { return EditorWidgets::getEditInteraction(); } ) } // 기반이 먼저 섰다. 문서의 편집이 이 패널의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _tableEditor{}
         , _rawText{}
         , _filter{}
-        , _bIndexLoaded{ SW_FALSE }
         , _bRawMode{ SW_FALSE }
     {
         _session.editDocument().setUndoAppliedDelegate( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
@@ -128,42 +122,20 @@ namespace sw::editor
 
     void CatalogPanel::updateCatalog()
     {
-        vector<EditorAssetIndexEntry> listEntry;
-        const AsyncLoadState          poll = _indexJob.take( listEntry );
-        if ( poll == AsyncLoadState::Ready )
-        {
-            rebuildFileList( listEntry );
-            _bIndexLoaded = SW_TRUE;
-        }
+        _files.update();
     }
 
     void CatalogPanel::onPanelOpened()
     {
-        // 색인은 열 때 한 번 낸다 — 결과가 오기 전 목록은 "찾는 중" 뼈대다(`drawCatalogList`). 다시 연 패널은 앞 색인을 그대로 쓴다(새로 고침은 툴바).
-        if ( _bIndexLoaded == SW_FALSE )
-            _indexJob.request();
-    }
-
-    void CatalogPanel::rebuildFileList( const vector<EditorAssetIndexEntry>& listEntry )
-    {
-        vector<CatalogFileList::Row> listRow;
-        for ( const EditorAssetIndexEntry& entry : listEntry )
-        {
-            const AssetTypeDesc* pType = AssetTypeRegistry::findSingleMatch( entry._path );
-            if ( pType == nullptr )
-                continue; // 카탈로그가 아니거나(0) 종류가 겹치는(스키마 테스트가 잡는다) 파일은 이 창이 다루지 않는다
-            listRow.push_back( CatalogFileList::Row{ entry._path, string{ pType->_name } } );
-        }
-        _files.setRows( std::move( listRow ) );
+        // 목록은 열 때 한 번 모은다 — 오기 전 목록은 "찾는 중" 뼈대다(`drawCatalogList`). 다시 연 패널은 앞 목록을 그대로 쓴다(새로 고침은 툴바).
+        if ( _files.isReady() == false )
+            _files.requestScan();
     }
 
     void CatalogPanel::drawToolbarLead()
     {
         if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdText", "RefreshFiles" ) } ) )
-        {
-            _bIndexLoaded = SW_FALSE;
-            _indexJob.request();
-        }
+            _files.requestScan();
         EditorAutomationTags::record( "catalog.refresh" );
     }
 
@@ -179,7 +151,7 @@ namespace sw::editor
     void CatalogPanel::drawCatalogList()
     {
         EditorWidgets::drawSearchField( "##catalogFilter", _filter, SW_LOCKEY( "EditorCatalog", "FilterHint" ), EditorWidth::fill(), false, "catalog.filter" );
-        if ( _bIndexLoaded == false )
+        if ( _files.isReady() == false )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorCatalog", "Scanning" ) );
             return;

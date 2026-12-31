@@ -149,6 +149,7 @@
 	<DevCommand line="panel.close data_table"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus catalog_editor"/>
+	<EditorWaitStable/>
 	<CaptureEditorUI file="audit/24_catalog_editor.png"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.close catalog_editor"/>
@@ -164,6 +165,7 @@
 	<DevCommand line="panel.close audiomixer"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus audioevents"/>
+	<EditorWaitStable/>
 	<CaptureEditorUI file="audit/27_audioevents.png"/>
 	<EditorWaitStable/>
 	<DevCommand line="panel.close audioevents"/>

@@ -547,6 +547,7 @@
 		<entry key="EdCommon.RHISwitch"
 		       text="실행 인수로 RHI 전환: -dx11 / -dx12 / -vk / -gl"
 		       sourceHash="51a7ab368734cf53" />
+		<entry key="EdCommon.ReadingDocument" text="문서를 읽는 중..." sourceHash="12ca38eac256ec5e" />
 		<entry key="EdCommon.RecentDocuments" text="최근에 연 문서" sourceHash="0bcb69880f1d1e0d" />
 		<entry key="EdCommon.RenderDocCapture"
 		       text="다음 프레임을 RenderDoc 으로 캡처합니다 (RenderDoc/, Ctrl+F12)"

@@ -9,8 +9,8 @@
 
 #include "Dev/Tools/Reflection/Interface/PrivateField.h"
 
-#include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Commands/Asset/EditorAssetCommands.h"
+#include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/EditorNaming.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
@@ -71,7 +71,44 @@ namespace sw::editor
         : _library{}
         , _libraryName{}
         , _eventName{}
+        , _readJob{}
+        , _preparedRead{}
+        , _readingPath{}
     {
+    }
+
+    bool AudioEventEditModel::prepareRead( string_view path, optional<AssetReadBaseline>& outBaseline )
+    {
+        if ( path.empty() )
+            return true;
+        if ( _preparedRead.has_value() == false || string_view{ _preparedRead->_path } != path )
+        {
+            PreparedRead         read{};
+            const AsyncLoadState state = _readJob.take( read );
+            if ( state != AsyncLoadState::Ready || string_view{ read._path } != path )
+            {
+                // 같은 경로를 읽는 중이면 기다리고, 아니면(처음 · 그새 다른 문서를 골랐다) 새로 낸다. 앞 요청의 결과는 잡이 버린다.
+                if ( state != AsyncLoadState::Pending || string_view{ _readingPath } != path )
+                {
+                    _readingPath = string{ path };
+                    _readJob.start<&AudioEventEditModel::readInBackground>( "Editor.AudioEvent.Read", ReadRequest{ _readingPath, EditorPaths::resolveWritePath( path ) } );
+                }
+                return false;
+            }
+            _preparedRead = std::move( read );
+        }
+        outBaseline = _preparedRead->_baseline;
+        return true;
+    }
+
+    optional<AudioEventEditModel::PreparedRead> AudioEventEditModel::readInBackground( const ReadRequest& request, const StopToken& /*stopToken*/ )
+    {
+        PreparedRead read{};
+        read._path = request._path;
+        if ( request._diskPath.has_value() )
+            read._baseline.emplace( *request._diskPath ); // 읽기 앞에 잰다(`AssetReadBaseline`)
+        read._bRead = read._library.loadFromAsset( AssetID{ request._path } );
+        return read;
     }
 
     void AudioEventEditModel::markPropertyEdited() const
@@ -98,7 +135,12 @@ namespace sw::editor
 
     expected<ReadResult, string> AudioEventEditModel::readDocument( string_view path, AudioEventLibrary& outStaged, string& /*outStatus*/ ) const
     {
-        // 엔진의 사본이 아니라 파일을 다시 읽는다 — 엔진 설명자는 오디오 스레드가 참조한다.
+        // 엔진의 사본이 아니라 파일을 다시 읽는다 — 엔진 설명자는 오디오 스레드가 참조한다. 워커가 읽어 둔 것이 있으면(`prepareRead`) 그것이 그 파일이다.
+        if ( _preparedRead.has_value() && string_view{ _preparedRead->_path } == path )
+        {
+            outStaged = _preparedRead->_library;
+            return _preparedRead->_bRead ? ReadResult::Read : ReadResult::Invalid;
+        }
         return outStaged.loadFromAsset( AssetID{ path } ) ? ReadResult::Read : ReadResult::Invalid;
     }
 

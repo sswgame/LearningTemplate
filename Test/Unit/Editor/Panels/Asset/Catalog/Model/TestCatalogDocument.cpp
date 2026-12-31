@@ -18,6 +18,7 @@
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 #include "Unit/Editor/Panels/Asset/Catalog/Model/CatalogFileSessionTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -1023,6 +1024,27 @@ SW_TEST_CASE( CatalogFileListTest, GroupsAreRebuiltOnlyWhenTheFilterOrRowsChange
         CatalogFileList::Row{ "game/b.vfx.xml", "VFX" }
     } );
     SW_EXPECT_TRUE( list.updateGroups( "" ).front()._typeLabel == "VFX" ); // 거르개가 같아도 새 목록으로 모은다
+}
+
+// 목록은 워커가 모은다. 넘겨받기(`update`) 전에는 준비가 아니고, 받은 줄은 종류가 하나인 카탈로그 파일이다.
+SW_TEST_CASE( CatalogFileListTest, ScanCollectsTheCatalogFilesOnAWorker )
+{
+    CatalogFileList list;
+    list.requestScan();
+    SW_EXPECT_FALSE( list.isReady() );
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&list]()
+    {
+        list.update();
+        return list.isReady();
+    } ) );
+
+    bool bHasAudioLibrary{ false };
+    for ( const CatalogFileList::Row& row : list.getRows() )
+    {
+        if ( row._typeLabel == "AudioEventLibrary" )
+            bHasAudioLibrary = true;
+    }
+    SW_EXPECT_TRUE( bHasAudioLibrary );
 }
 
 // ---------------------------------------------------------------------- 열린 파일

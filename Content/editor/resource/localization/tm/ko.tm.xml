@@ -2044,6 +2044,7 @@
 		<entry source="Read-only - Check Out (lock) before editing"
 		       text="읽기 전용 — 고치기 전에 체크아웃(잠금)하세요" />
 		<entry source="Read-only file" text="읽기 전용 파일" />
+		<entry source="Reading document..." text="문서를 읽는 중..." />
 		<entry source="Reading modules..." text="모듈을 읽는 중..." />
 		<entry source="Reading the buffer..." text="버퍼를 읽는 중..." />
 		<entry source="Reading the target..." text="타깃을 읽는 중..." />

@@ -89,8 +89,14 @@ namespace sw::editor
         outList.clear();
         vector<string> listID;
         EditorAssetClassifierInternal::collectTreeIDs( assetPaths, listID, stopToken );
-        outList.reserve( listID.size() );
-        for ( const string& displayID : listID )
+        classifyAssets( listID, outList, stopToken );
+    }
+
+    void EditorAssetClassifier::classifyAssets( const vector<string>& listDisplayID, vector<EditorAssetIndexEntry>& outList, const StopToken& stopToken )
+    {
+        outList.clear();
+        outList.reserve( listDisplayID.size() );
+        for ( const string& displayID : listDisplayID )
         {
             if ( stopToken.isStopRequested() )
                 return;
@@ -108,13 +114,7 @@ namespace sw::editor
         // 색인의 표기(대소문자 그대로)가 곧 에셋 id 다 — 디스크 자리로 다시 잇지 않는다.
         vector<string> listDisplayPath;
         index.collectDisplayPaths( listDisplayPath );
-        outList.reserve( listDisplayPath.size() );
-        for ( const string& displayPath : listDisplayPath )
-        {
-            EditorAssetIndexEntry entry{};
-            if ( classifyAsset( displayPath, entry ) )
-                outList.push_back( std::move( entry ) );
-        }
+        classifyAssets( listDisplayPath, outList );
     }
 
     const EditorAssetIndex* EditorAssetClassifier::findReadyIndex()
@@ -135,11 +135,9 @@ namespace sw::editor
             collectEntries( assetPaths, outList ); // 첫 전체 스캔 전 — 한 번 걷는다
     }
 
-    void EditorAssetClassifier::collectTypeCounts( const EditorAssetIndex& index, EditorAssetTypeCounts& outCounts )
+    void EditorAssetClassifier::collectTypeCounts( const vector<string>& listDisplayID, EditorAssetTypeCounts& outCounts )
     {
-        vector<string> listDisplayPath;
-        index.collectDisplayPaths( listDisplayPath );
-        EditorAssetClassifierInternal::countFiles( listDisplayPath, outCounts );
+        EditorAssetClassifierInternal::countFiles( listDisplayID, outCounts );
     }
 
     void EditorAssetClassifier::collectTypeCounts( const AssetPaths& assetPaths, EditorAssetTypeCounts& outCounts, const StopToken& stopToken )

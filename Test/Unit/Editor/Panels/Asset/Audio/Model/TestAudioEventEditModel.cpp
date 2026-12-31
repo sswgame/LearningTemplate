@@ -2,10 +2,12 @@
 
 #include "Core/File/FileUtil.h"
 
+#include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Asset/Audio/Model/AudioEventEditModel.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 #include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestAudioEventEditModel )
@@ -98,6 +100,36 @@ SW_TEST_CASE( AudioEventEditModelTest, ReloadKeepsTheEventAndAnotherLibraryClear
     SW_EXPECT_TRUE( model.getEventName() == hashed_string( "Fire" ) );
     SW_REQUIRE_TRUE( model.loadDocument( test::EditorScratchDomain::makeID( "two.audioevents.xml" ) ) == ReadResult::Read );
     SW_EXPECT_TRUE( model.getEventName().empty() );
+}
+
+/** @brief [AudioEventEditModelTest] 워커가 읽어 둔 라이브러리로 문서를 열고(게임 스레드는 파일을 다시 읽지 않는다), 버린 뒤의 읽기는 디스크를 다시 읽습니다 */
+SW_TEST_CASE( AudioEventEditModelTest, PreparedReadIsWhatTheDocumentOpens )
+{
+    constexpr string_view kOneEvent = R"(<AudioEventLibrary><_listEvent>
+        <AudioEventDef _name="Step" _bus="sfx"><_listClip><AudioClipEntry _path="a.ogg" /></_listClip></AudioEventDef>
+    </_listEvent></AudioEventLibrary>)";
+    constexpr string_view kTwoEvents = R"(<AudioEventLibrary><_listEvent>
+        <AudioEventDef _name="Step" _bus="sfx"><_listClip><AudioClipEntry _path="a.ogg" /></_listClip></AudioEventDef>
+        <AudioEventDef _name="Fire" _bus="sfx"><_listClip><AudioClipEntry _path="b.ogg" /></_listClip></AudioEventDef>
+    </_listEvent></AudioEventLibrary>)";
+    const test::EditorScratchDomain domain;
+    const string                    documentID = test::EditorScratchDomain::makeID( "prepared.audioevents.xml" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "prepared.audioevents.xml" ), kOneEvent ).has_value() );
+
+    AudioEventEditModel         model;
+    optional<AssetReadBaseline> baseline;
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&model, &documentID, &baseline]()
+    { return model.prepareRead( documentID, baseline ); } ) );
+    SW_REQUIRE_TRUE( baseline.has_value() );
+    SW_EXPECT_TRUE( baseline->getHash() != 0 ); // 저장이 견줄 기준은 워커가 읽기 앞에 잰다
+
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "prepared.audioevents.xml" ), kTwoEvents ).has_value() );
+    SW_REQUIRE_TRUE( model.loadDocument( documentID ) == ReadResult::Read );
+    SW_EXPECT_EQUAL( size_t{ 1 }, model.getLibrary()._listEvent.size() );
+
+    model.discardPreparedRead();
+    SW_REQUIRE_TRUE( model.loadDocument( documentID ) == ReadResult::Read );
+    SW_EXPECT_EQUAL( size_t{ 2 }, model.getLibrary()._listEvent.size() );
 }
 
 SW_TEST_FILE_END()

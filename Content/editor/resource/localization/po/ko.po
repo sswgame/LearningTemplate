@@ -1646,6 +1646,11 @@ msgctxt "EdCommon.RHISwitch"
 msgid "Switch the RHI with a command-line argument: -dx11 / -dx12 / -vk / -gl"
 msgstr "실행 인수로 RHI 전환: -dx11 / -dx12 / -vk / -gl"
 
+#: Source/Editor/Panels/Asset/Audio/AudioEventBrowserPanel.cpp
+msgctxt "EdCommon.ReadingDocument"
+msgid "Reading document..."
+msgstr "문서를 읽는 중..."
+
 #: Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp
 msgctxt "EdCommon.RecentDocuments"
 msgid "Recently opened documents. Pick one to open it again."

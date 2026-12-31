@@ -184,9 +184,44 @@ namespace sw::editor
         : _listRow{}
         , _listGroup{}
         , _groupFilter{}
+        , _scanJob{}
         , _groupRebuildCount{ 0 }
         , _bGroupsStale{ SW_TRUE }
+        , _bReady{ SW_FALSE }
     {
+    }
+
+    void CatalogFileList::requestScan()
+    {
+        _bReady = SW_FALSE;
+        _scanJob.start<&CatalogFileList::scan>( "Editor.Catalog.Scan", EditorAssetScanInput::capture() );
+    }
+
+    void CatalogFileList::update()
+    {
+        vector<Row> listRow;
+        if ( _scanJob.take( listRow ) != AsyncLoadState::Ready )
+            return;
+        setRows( std::move( listRow ) );
+        _bReady = SW_TRUE;
+    }
+
+    optional<vector<CatalogFileList::Row>> CatalogFileList::scan( const EditorAssetScanInput& input, const StopToken& stopToken )
+    {
+        vector<EditorAssetIndexEntry> listEntry;
+        input.collectEntries( listEntry, stopToken );
+        vector<Row> listRow;
+        for ( const EditorAssetIndexEntry& entry : listEntry )
+        {
+            if ( stopToken.isStopRequested() )
+                return nullopt;
+            // 종류 표와 팩 선언(`IAssetTypeSource`)은 잠그고 읽어 워커에서 불러도 된다.
+            const AssetTypeDesc* pType = AssetTypeRegistry::findSingleMatch( entry._path );
+            if ( pType == nullptr )
+                continue; // 카탈로그가 아니거나(0) 종류가 겹치는(스키마 테스트가 잡는다) 파일은 이 창이 다루지 않는다
+            listRow.push_back( Row{ entry._path, string{ pType->_name } } );
+        }
+        return listRow;
     }
 
     void CatalogFileList::setRows( vector<Row>&& listRow )

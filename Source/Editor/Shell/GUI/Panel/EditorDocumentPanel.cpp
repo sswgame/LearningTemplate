@@ -313,18 +313,33 @@ namespace sw::editor
 
     void EditorDocumentPanel::reloadDocument()
     {
-        EditorDocument& document = getEditorDocument();
         // 첫 읽기(`EditorDocumentLoadPolicy::OnOpen`) · 그리기 전 Reload 도 포커스 문서를 연다
-        if ( document.hasNoPath() )
+        if ( getEditorDocument().hasNoPath() )
             acceptFocusedDocument();
-        if ( document.read() )
-            _pOpenBar->remember( document.getAssetPath() );
+        readAcceptedDocument( nullopt );
     }
 
     void EditorDocumentPanel::ensureDocumentLoaded()
     {
-        if ( isDocumentLoaded() == false )
-            reloadDocument();
+        if ( isDocumentLoaded() )
+            return;
+        if ( getEditorDocument().hasNoPath() )
+            acceptFocusedDocument();
+        optional<AssetReadBaseline> preparedBaseline;
+        if ( prepareDocumentRead( getEditorDocument().getNextReadPath(), preparedBaseline ) )
+            readAcceptedDocument( preparedBaseline );
+    }
+
+    bool EditorDocumentPanel::prepareDocumentRead( string_view /*path*/, optional<AssetReadBaseline>& /*outBaseline*/ )
+    {
+        return true;
+    }
+
+    void EditorDocumentPanel::readAcceptedDocument( const optional<AssetReadBaseline>& earlierBaseline )
+    {
+        EditorDocument& document = getEditorDocument();
+        if ( document.read( earlierBaseline ) )
+            _pOpenBar->remember( document.getAssetPath() );
     }
 
     void EditorDocumentPanel::collectFilesToSave( vector<DiskPath>& outListPath ) const

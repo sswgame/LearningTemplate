@@ -145,12 +145,15 @@ namespace sw::editor
          */
         void acceptPath( string_view focusedPath );
 
+        /** @brief 다음 `read` 가 읽을 문서(에셋 id)입니다 — 받아들인 문서, 없으면 열린 문서, 그것도 없으면 기본 문서. 다 없으면 빈 글입니다. 상태는 바꾸지 않습니다. */
+        string getNextReadPath() const;
         /**
-         * @brief 받아들인 문서, 없으면 열린 문서, 그것도 없으면 기본 문서를 읽습니다. 읽었으면 true 입니다.
+         * @brief `getNextReadPath` 의 문서를 읽습니다. 읽었으면 true 입니다.
          * @details `Invalid` 면 앞 문서의 경로와 포커스로 되돌리고 저장을 막는다(내용을 든 쪽이 읽기 앞에 상태를 비웠을 수 있다). 앞 문서가 없었으면 못 읽은 경로를 열린 경로로 두어
          *          다시 읽기가 그 파일을 다시 본다. 디스크 기준은 읽기 앞에 잰다.
+         * @param earlierBaseline 내용을 든 쪽이 미리 읽어 둔 것으로 채울 때 그 읽기 앞에 잰 디스크 기준입니다. 없으면 지금 잽니다.
          */
-        bool read();
+        bool read( const optional<AssetReadBaseline>& earlierBaseline = nullopt );
         /** @brief 저장 앞에 부릅니다 — 옮긴 뒤 아직 다시 읽지 않았으면 읽고, 저장 자리를 잡습니다. 다른 이름 저장이 있는 파일을 덮게 되면 false 입니다. */
         [[nodiscard]] bool prepareSave();
         /** @brief 저장에 성공했습니다. 다른 이름 저장이면 그 자리가 열린 문서가 되고, 글 기준 · 사본 · 핫 리로드를 맞춥니다. */

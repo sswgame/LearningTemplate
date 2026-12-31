@@ -1620,6 +1620,11 @@
 				<item>Source/Editor/Shell/GUI/EditorMenuBar.cpp</item>
 			</origins>
 		</entry>
+		<entry key="EdCommon.ReadingDocument" source="Reading document...">
+			<origins>
+				<item>Source/Editor/Panels/Asset/Audio/AudioEventBrowserPanel.cpp</item>
+			</origins>
+		</entry>
 		<entry key="EdCommon.RecentDocuments" source="Recently opened documents. Pick one to open it again.">
 			<origins>
 				<item>Source/Editor/Shell/GUI/Panel/EditorDocumentPanel.cpp</item>
