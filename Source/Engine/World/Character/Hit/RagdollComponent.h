@@ -173,9 +173,15 @@ namespace sw
         AnimationPoseAccess getPoseAccess() const { return isAnimationActive() ? AnimationPoseAccess::Writes : AnimationPoseAccess::ReadsOnly; }
         void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context );
         void                finishAnimationFrame( SkeletalMeshComponent& unit );
-        void                onAnimationMeshDetached( SkeletalMeshComponent& unit );
-        void                linkToUnit();
-        void                unlinkFromUnit();
+        /**
+         * @brief 마무리(`updateWeights`)가 할 일이 있으면 true 입니다(워커 — `AnimationPhaseTaskTable::_finishNeeded`). 서 있는 히트박스는 직렬 마무리 순회에서 빠집니다.
+         * @details 깨어 있거나 기상 중이면 타이머가 흐른다. 상태만 되돌아가(상태 읽기) 가중치가 남았으면 한 번 더 돌아 0 으로 내린다.
+         */
+        FUNCTION( TestCallable )
+        bool isFinishNeeded( const SkeletalMeshComponent& unit ) const;
+        void onAnimationMeshDetached( SkeletalMeshComponent& unit );
+        void linkToUnit();
+        void unlinkFromUnit();
         /** @brief 물리 에셋의 바디 본(과 부분 래그돌 뿌리)을 유닛 본 LOD 의 핵심 본으로 알립니다 — 빠지면 히트박스가 레퍼런스 포즈로 굳는다. */
         void requirePhysicsBones();
         /** @brief 에셋을 (다시) 받습니다. 바뀌면 바디를 다시 세웁니다. */
