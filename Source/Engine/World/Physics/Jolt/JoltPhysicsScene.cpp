@@ -3479,7 +3479,6 @@ namespace sw
         , _listThreadAllocator{}
         , _pThreadAllocator{ nullptr }
         , _listMoveJob{}
-        , _moveDeltaTime{ 0.0f }
         , _moveChunkCount{ 0 }
         , _batchSequence{ 0 }
     {
@@ -3795,13 +3794,12 @@ namespace sw
                 continue;
             }
             pRecord->_moveSequence = _batchSequence;
-            _listMoveJob.push_back( MoveJob{ pRecord, move._velocity } );
+            _listMoveJob.push_back( MoveJob{ pRecord, move._velocity, deltaTime * static_cast<float32>( move._stepCount ) } );
         }
         const uint32 count = static_cast<uint32>( _listMoveJob.size() );
         if ( count == 0 )
             return;
         SW_PROFILE_COUNT( "Physics.Character.moved", count );
-        _moveDeltaTime  = deltaTime;
         _moveChunkCount = MathUtil::min( _settings._characterChunkCount, count );
         // 임시 블록은 청크가 아니라 스레드마다 하나다 — 청크를 잘게 나눠도 메모리가 늘지 않는다. 칸 수는 풀을 다시 세우면 달라질 수 있어 매번 맞춘다.
         const uint32 slotCount = EngineThreadAccess::getParallelScratchSlotCount();
@@ -3819,7 +3817,7 @@ namespace sw
             for ( const MoveJob& job : _listMoveJob )
             {
                 restedCount += job._pRecord->_rest._bRested ? 1u : 0u;
-                commitMove( *job._pRecord, deltaTime, true );
+                commitMove( *job._pRecord, job._deltaTime, true );
             }
             SW_PROFILE_COUNT( "Physics.Character.rested", restedCount ); // `Physics.Character.moved` 가운데 Jolt 이동을 건너뛴 수(`isResting`)
         }
@@ -3842,7 +3840,7 @@ namespace sw
             for ( size_t index = chunk; index < count; index += _moveChunkCount )
             {
                 const MoveJob& job = listJob[index];
-                runMove( *job._pRecord, job._velocity, _moveDeltaTime, *pAllocator );
+                runMove( *job._pRecord, job._velocity, job._deltaTime, *pAllocator );
             }
         }
     }
