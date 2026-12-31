@@ -17,6 +17,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/PhaseTimings.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Task/TaskHandle.h"
 
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIFenceWait.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIFrameFenceRing.h"
@@ -1410,6 +1411,14 @@ namespace sw
         /** @brief 백엔드의 프레임 끝입니다(`endFrame` 이 렌더 스레드 역할을 확인한 뒤 부른다). */
         virtual void endFrameInternal( bool bVsync, bool bPresent ) = 0;
 
+        /**
+         * @brief 동시에 기록할 리스트가 @p recordedListCount 개일 때 모자라는 여유 네이티브 리스트 수입니다. 리스트를 풀에서 빌려 주는 백엔드(DX12 · Vulkan)만 재정의합니다.
+         * @details 리스트 하나를 내는 데 네이티브 리스트가 몇 개 드는지는 백엔드가 안다. `beginFrame` 이 렌더 스레드에서 부르므로 세기만 한다.
+         */
+        [[nodiscard]] virtual uint32 countMissingSpareCommandListsInternal( uint32 /*recordedListCount*/ ) const { return 0; }
+        /** @brief 여유 네이티브 리스트를 @p listCount 개 만들어 풀에 넣습니다. 배경 워커에서 불리고, 그동안 렌더 스레드와 기록 워커가 같은 풀에서 빌립니다. */
+        virtual void createSpareCommandListsInternal( uint32 /*listCount*/ ) {}
+
         /** @brief 렌더 스레드 역할의 소유자가 바뀌었습니다(`setRenderThreadFlush`). 자기 역할을 따로 든 백엔드 부품(스왑체인)이 같은 소유자로 맞춥니다. 빈 id 면 풀렸다. */
         virtual void onRenderThreadRoleChanged( thread::id /*owner*/ ) {}
 
@@ -1575,6 +1584,14 @@ namespace sw
         void releaseAfterGPUWait( bool bIdle );
         /** @brief 할당 수 지표(`RT.RHI.liveBuffers` · `RT.RHI.constantBufferPages`)를 내고 bindless 점유를 개발 도구에 알립니다. `beginFrame` 이 프레임에 한 번 부른다. */
         void reportResourceCounts() const;
+        /**
+         * @brief 네이티브 리스트의 여유분이 모자라면 배경 워커에 만들기를 맡깁니다(`beginFrame` 이 프레임에 한 번 부른다).
+         * @details 그래프 하나는 많아야 스레드마다 조각 하나로 나뉘고, 빌린 리스트는 GPU 가 그 프레임을 끝내야 돌아온다. 그래서 조각 수가 한꺼번에 최대로 뛰어도
+         *          첫 리스트가 돌아올 때까지 버티는 스레드 수 x 인플라이트 프레임 수를 여유로 둔다(D3D12 문서의 풀 크기 `numCommandLists * MaxFrameLatency`,
+         *          https://learn.microsoft.com/en-us/windows/win32/direct3d12/recording-command-lists-and-bundles#recording-command-lists).
+         *          풀이 비면 렌더 스레드가 제출 도중에 하나씩 만들어, 씬 전환 직후 조각이 는 두세 프레임의 `RT.Graph.submitParallel` 이 5~15 ms 였다.
+         */
+        void refillSpareCommandLists();
         /**
          * @brief 텍스처 번호 하나만 예약합니다. 어느 스레드에서든 부른다(병렬 기록 중에도 — 번호 발급기만 짧은 잠금으로 건드리고 기록 경로가 읽는 칸은 바꾸지 않는다).
          * @details 예약한 번호는 아직 산 칸이 아니다 — `activateReservedBindlessTexture` 가 렌더 스레드에서 디스크립터를 쓰고 살린다(`reserveBindlessTexture` 가 둘을 잇는다).
@@ -1833,7 +1850,8 @@ namespace sw
         BufferTypeTable                      _bufferTypeTable;
         PipelineShaderTable                  _pipelineShaderTable;
         UploadedTextureSet                   _uploadedTextureSet;
-        PROPERTY( NoSave ) ///< 테스트가 센 바이트를 읽는다(개발 구성 칸)
+        TaskGroupHandle                      _spareListTaskGroup; ///< 여유 리스트를 만드는 태스크(`refillSpareCommandLists`). `shutdown` 이 기다린다
+        PROPERTY( NoSave )                                        ///< 테스트가 센 바이트를 읽는다(개발 구성 칸)
         UploadBudget _uploadBudget;
         PROPERTY( NoSave ) ///< `waitIdle` 이 GPU 를 통째로 기다린 횟수(누적). 씬 활성화 · 에셋 핫 리로드 · 캡처가 늘리지 않는지 시나리오와 테스트가 본다(감시 값 `RHI.GPUIdleWaits`)
         SW_DEV_MEMBER( DevCounter )

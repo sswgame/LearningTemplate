@@ -1960,7 +1960,39 @@ namespace sw
             }
         }
 
-        // 풀이 비었으면 새로 만든다. 생성 직후의 리스트는 열린 상태라 바로 Close 해 둔다
+        SW_PROFILE_SCOPE( "RT.CommandList.create" ); // 여유분(`refillSpareCommandLists`)이 모자라 기록 · 제출하는 스레드가 만드는 시간
+        entry = createCommandListEntry( type );
+        return entry;
+    }
+
+    uint32 D3D12RHIDevice::countMissingSpareCommandListsInternal( uint32 recordedListCount ) const
+    {
+        // 리스트 하나를 낼 때마다 그 앞의 프레임 스트림을 닫고 새 조각을 열어 쌍이 하나 더 든다(`executeCommandListInternal`).
+        constexpr uint32   kEntriesPerList = 2;
+        const uint32       spareCount      = recordedListCount * kEntriesPerList;
+        scoped_lock<mutex> lock{ _commandListPoolMutex };
+        const uint32       freeCount = static_cast<uint32>( _listFreeCmdListEntry.size() );
+        return freeCount < spareCount ? spareCount - freeCount : 0u;
+    }
+
+    void D3D12RHIDevice::createSpareCommandListsInternal( uint32 listCount )
+    {
+        for ( uint32 index = 0; index < listCount; ++index )
+        {
+            CommandListEntry entry = createCommandListEntry( D3D12_COMMAND_LIST_TYPE_DIRECT );
+            if ( entry._list == nullptr )
+                return; // 장치를 잃었거나 만들지 못했다(까닭은 `createCommandListEntry` 가 남겼다)
+            scoped_lock<mutex> lock{ _commandListPoolMutex };
+            _listFreeCmdListEntry.push_back( std::move( entry ) );
+        }
+    }
+
+    D3D12RHIDevice::CommandListEntry D3D12RHIDevice::createCommandListEntry( D3D12_COMMAND_LIST_TYPE type )
+    {
+        CommandListEntry entry; // 반환 대상은 이 하나다(`acquireCommandListEntry` 와 같은 이유)
+        entry._type = type;
+
+        // 생성 직후의 리스트는 열린 상태라 바로 Close 해 둔다
         // (beginCommandList 가 Reset 으로 다시 연다).
         // 잃은 장치로는 만들지 않는다. 다시 만들기가 프레임 끝에 장치를 바꾸고, 그때까지 빈 쌍을 받은 기록은 버려진다(언리얼 GIsGPUCrashed 뒤의 RHI 와 같다).
         if ( _device == nullptr || pollDeviceLost() )

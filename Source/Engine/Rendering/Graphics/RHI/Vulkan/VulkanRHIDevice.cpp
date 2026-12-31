@@ -2609,6 +2609,34 @@ namespace sw
             }
         }
 
+        SW_PROFILE_SCOPE( "RT.CommandList.create" ); // 여유분(`refillSpareCommandLists`)이 모자라 기록하는 스레드가 만드는 시간
+        entry = createCommandListEntry();
+        return entry;
+    }
+
+    uint32 VulkanRHIDevice::countMissingSpareCommandListsInternal( uint32 recordedListCount ) const
+    {
+        // 프레임 세그먼트는 제 커맨드 풀에서 버퍼를 받으므로(`openNextFrameSegment`) 리스트 하나에 쌍 하나다.
+        scoped_lock<mutex> lock{ _commandListPoolMutex };
+        const uint32       freeCount = static_cast<uint32>( _listFreeCmdListEntry.size() );
+        return freeCount < recordedListCount ? recordedListCount - freeCount : 0u;
+    }
+
+    void VulkanRHIDevice::createSpareCommandListsInternal( uint32 listCount )
+    {
+        for ( uint32 index = 0; index < listCount; ++index )
+        {
+            CommandListEntry entry = createCommandListEntry();
+            if ( entry._buffer == VK_NULL_HANDLE )
+                return; // 까닭은 `createCommandListEntry` 가 남겼다
+            scoped_lock<mutex> lock{ _commandListPoolMutex };
+            _listFreeCmdListEntry.push_back( std::move( entry ) );
+        }
+    }
+
+    VulkanRHIDevice::CommandListEntry VulkanRHIDevice::createCommandListEntry()
+    {
+        CommandListEntry entry{}; // 반환 대상은 이 하나다(`acquireCommandListEntry` 와 같은 이유)
         if ( _device.isValid() == false )
             return entry;
 
