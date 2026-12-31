@@ -157,7 +157,7 @@ namespace sw
         /** @brief 지금 근접 창에서 이미 맞힌 오브젝트입니다. 서버가 주장을 인정할 때 스윕과 같은 목록을 써 창 하나에 한 번만 맞게 합니다. */
         vector<GameObjectHandle>& getMeleeHitTargets();
         /** @brief 근접이 닿는 거리입니다(자동 플레이 AI 가 휘두를지 정한다). */
-        float32 getMeleeReach() const { return _meleeReach; }
+        float32 getMeleeReach() const { return _meleeSetup._meleeReach; }
         /** @brief 맞힌 발을 하나 셉니다(근접 스윕 · 인정된 맞음 주장). 맞음 표시 · 소리를 냅니다. */
         void recordMeleeHit();
         /** @brief 탄 보상입니다. 무기마다 탄창 두 개를 채웁니다(틱이 끝난 뒤 게임 스레드에서 부릅니다). */
@@ -219,7 +219,7 @@ namespace sw
          */
         float32 computeWeaponKick( int32 weaponIndex, float32 timeSinceShot ) const;
         /** @brief 맞을 때마다 하나씩 오르는 수입니다(몸이 움찔 클립을 트는 신호). */
-        uint32 getHitReactionCount() const { return _hitReactionCount; }
+        uint32 getHitReactionCount() const { return _hitMarker._hitReactionCount; }
         /** @brief 지금 무기의 탄(탄창과 예비)이 탄창 네 개에 비해 얼마나 모자란지 반환합니다. 0(넉넉)부터 1(없음)까지이며 디렉터의 "탄 부족" 신호입니다. */
         float32 computeAmmoShortage() const;
         uint32  getShotCount() const { return _shotCount; }
@@ -295,6 +295,107 @@ namespace sw
             uint32          _volley{ 0 };
             ControlViewTick _viewTick{ ControlViewTick::makePresent() }; ///< 쏜 사람이 보던 시각(서버가 이 시각으로 되감는다)
             bool            _bHasMuzzle{ false };                        ///< 총구를 찾았다. 아니면 판정만 하고 탄도선을 내지 않는다(대신 쓸 자리는 없다)
+        };
+
+        // 아래 구조체의 칸은 이 컴포넌트의 칸으로 펼쳐진다(`PROPERTY( Flatten )`) — 칸 이름이 곧 씬 데이터의 이름이고 상태 바이트의 배치 이름이다.
+        // 상태 칸의 순서가 배치 해시에 들므로, 흩어져 있던 칸은 `FlattenAfter` 로 옛 자리를 지킨다.
+
+        /** @brief 근접 공격의 씬 설정입니다. */
+        REFLECT()
+        struct MeleeSetup
+        {
+            REFLECT_BODY();
+
+            PROPERTY( Category = "Melee", DisplayName = "Melee Duration", Tooltip = "Seconds of one swing", Min = 0.001, Units = s )
+            Duration _meleeDuration{ Duration::fromMilliseconds( 250 ) };
+            PROPERTY( Category = "Melee", DisplayName = "Melee Damage", Tooltip = "Base damage of a melee hit (the hit zone multiplies it)", Min = 0.0 )
+            float32 _meleeDamage{ 25.0f };
+            PROPERTY( Category = "Melee", DisplayName = "Melee Impulse", Tooltip = "Impulse a melee hit gives the body it hits", Min = 0.0, Units = "N*s" )
+            float32 _meleeImpulse{ 40.0f };
+            PROPERTY( Category = "Melee", DisplayName = "Melee Reach", Tooltip = "Blade length from the eye", Min = 0.0, Units = m )
+            float32 _meleeReach{ 2.2f };
+            PROPERTY( Category = "Melee", DisplayName = "Melee Radius", Tooltip = "Blade thickness", Min = 0.0, Units = m )
+            float32 _meleeRadius{ 0.15f };
+            PROPERTY( Category = "Melee", DisplayName = "Melee Arc", Tooltip = "Yaw the blade sweeps across the look direction", Min = 0.0 )
+            Radians _meleeArc{ Radians::fromRadians( 1.4f ) };
+        };
+
+        /** @brief 투척물의 씬 설정입니다. */
+        REFLECT()
+        struct ThrowSetup
+        {
+            REFLECT_BODY();
+
+            PROPERTY( Category = "Throwables", DisplayName = "Throwable IDs", Tooltip = "Projectile catalog ids in the order frag, flash, incendiary, smoke (empty = no throwables)" )
+            vector<CatalogKey<ProjectileDef>> _listThrowableID{};
+            PROPERTY( Category = "Throwables", DisplayName = "Fire Duration", Tooltip = "Seconds an incendiary burns", Min = 0.0, Units = s )
+            Duration _fireDuration{ Duration::fromSeconds( 6 ) };
+            PROPERTY( Category = "Throwables", DisplayName = "Smoke Duration", Tooltip = "Seconds a smoke screen stays", Min = 0.0, Units = s )
+            Duration _smokeDuration{ Duration::fromSeconds( 8 ) };
+            PROPERTY( Category = "Throwables", DisplayName = "Flash Prefab", Tooltip = "Spawned where a flash grenade bursts (FlashbangComponent)" )
+            AssetRef<PrefabAsset> _flashPrefab{};
+            PROPERTY( Category = "Throwables", DisplayName = "Smoke Prefab", Tooltip = "Spawned where a smoke grenade bursts (SmokeCloudComponent)" )
+            AssetRef<PrefabAsset> _smokePrefab{};
+            PROPERTY( Category = "Throwables", DisplayName = "Throws Per Type", Tooltip = "Throwables of each type at the start of a round", Min = 0 )
+            int32 _throwsPerType{ 2 };
+        };
+
+        /** @brief 고른 투척물 · 남은 수와 불 지대입니다. */
+        REFLECT()
+        struct ThrowState
+        {
+            REFLECT_BODY();
+
+            PROPERTY( RuntimeState, Min = 0 )
+            int32 _throwType{ 0 };
+            PROPERTY( RuntimeState )
+            int32 _arrThrowCount[kThrowCount]{};
+            PROPERTY( RuntimeState )
+            float3 _firePosition{}; ///< 불 지대 가운데(씬)
+            PROPERTY( RuntimeState )
+            Countdown _fireZone{};
+            PROPERTY( RuntimeState )
+            Countdown _fireTick{};
+            // shortcut: 던져 세운 것은 상태에 싣지 않는다 — 판 중간에 되살리면 연막이 사라진다. 저장이 필요해지면 `SpawnLifetime::Persistent` 로 세운다.
+            PROPERTY( NoSave )
+            vector<GameObjectHandle> _listThrownObject{};
+        };
+
+        /** @brief 맞힌 표시와 맞은 신호입니다. */
+        REFLECT()
+        struct HitMarkerState
+        {
+            REFLECT_BODY();
+
+            PROPERTY( RuntimeState, Tooltip = "0 none, 1 hit, 2 headshot, 3 kill" )
+            int32 _markerType{ 0 };
+            PROPERTY( RuntimeState, FlattenAfter = "_listMeleePrevious" )
+            Countdown _hitMarkerTimer{};
+            PROPERTY( RuntimeState, FlattenAfter = "_meleeHitCount" )
+            uint32 _hitReactionCount{ 0 }; ///< 맞을 때마다 하나씩 오른다(몸이 움찔하는 신호)
+        };
+
+        /** @brief 근접 창의 진행과 근접으로 맞힌 수입니다. */
+        REFLECT()
+        struct MeleeState
+        {
+            REFLECT_BODY();
+
+            PROPERTY( RuntimeState )
+            vector<float3> _listMeleePrevious{}; ///< 지난 프레임의 칼날(근접 창의 첫 프레임은 비었다)
+            PROPERTY( RuntimeState, Min = 0, FlattenAfter = "_lastTracerStartAhead" )
+            float32 _meleeElapsed{ 0.0f }; ///< 근접 창이 시작하고 지난 시간
+            PROPERTY( RuntimeState, FlattenAfter = "_hitCount" )
+            uint32 _meleeHitCount{ 0 }; ///< `_hitCount` 가운데 근접 몫. 명중률은 총 발사만 센다
+            PROPERTY( RuntimeState, FlattenAfter = "_bFirstPerson" )
+            uint8                  _bMeleeActive : 1; ///< 근접 창이 열려 있다
+            [[maybe_unused]] uint8 _reserved     : 7;
+
+            MeleeState() noexcept
+                : _bMeleeActive{ SW_FALSE }
+                , _reserved{ 0 }
+            {
+            }
         };
 
     private:
@@ -445,18 +546,8 @@ namespace sw
         Radians _fullKickRecoil{ Radians::fromDegrees( 2.0f ) };
         PROPERTY( Category = "Weapons", DisplayName = "Kick Recover", Tooltip = "Seconds the gun and the hands take to settle after a shot kicks them back", Min = 0.0, Units = s )
         Duration _kickRecover{ Duration::fromMilliseconds( 120 ) };
-        PROPERTY( Category = "Melee", DisplayName = "Melee Duration", Tooltip = "Seconds of one swing", Min = 0.001, Units = s )
-        Duration _meleeDuration{ Duration::fromMilliseconds( 250 ) };
-        PROPERTY( Category = "Melee", DisplayName = "Melee Damage", Tooltip = "Base damage of a melee hit (the hit zone multiplies it)", Min = 0.0 )
-        float32 _meleeDamage{ 25.0f };
-        PROPERTY( Category = "Melee", DisplayName = "Melee Impulse", Tooltip = "Impulse a melee hit gives the body it hits", Min = 0.0, Units = "N*s" )
-        float32 _meleeImpulse{ 40.0f };
-        PROPERTY( Category = "Melee", DisplayName = "Melee Reach", Tooltip = "Blade length from the eye", Min = 0.0, Units = m )
-        float32 _meleeReach{ 2.2f };
-        PROPERTY( Category = "Melee", DisplayName = "Melee Radius", Tooltip = "Blade thickness", Min = 0.0, Units = m )
-        float32 _meleeRadius{ 0.15f };
-        PROPERTY( Category = "Melee", DisplayName = "Melee Arc", Tooltip = "Yaw the blade sweeps across the look direction", Min = 0.0 )
-        Radians _meleeArc{ Radians::fromRadians( 1.4f ) };
+        PROPERTY( Flatten )
+        MeleeSetup _meleeSetup{};
         PROPERTY( Category = "Effects", DisplayName = "Body Decal Reach", Tooltip = "How far behind (then below) a body hit the decal of the body's surface type is splashed onto a static surface", Min = 0.0, Units = m )
         float32 _bodyDecalReach{ 2.5f };
         PROPERTY( Category = "Effects", DisplayName = "Hit Effect Lifetime", Tooltip = "Seconds a hit or muzzle flash sphere stays", Min = 0.0, Units = s )
@@ -474,21 +565,8 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Hit Cover Sound" )
         hashed_string _hitCoverSound{};
 
-        PROPERTY( Category = "Throwables", DisplayName = "Throwable IDs", Tooltip = "Projectile catalog ids in the order frag, flash, incendiary, smoke (empty = no throwables)" )
-        vector<CatalogKey<ProjectileDef>> _listThrowableID{};
-        PROPERTY( Category = "Throwables", DisplayName = "Fire Duration", Tooltip = "Seconds an incendiary burns", Min = 0.0, Units = s )
-        Duration _fireDuration{ Duration::fromSeconds( 6 ) };
-        PROPERTY( Category = "Throwables", DisplayName = "Smoke Duration", Tooltip = "Seconds a smoke screen stays", Min = 0.0, Units = s )
-        Duration _smokeDuration{ Duration::fromSeconds( 8 ) };
-        PROPERTY( Category = "Throwables", DisplayName = "Flash Prefab", Tooltip = "Spawned where a flash grenade bursts (FlashbangComponent)" )
-        AssetRef<PrefabAsset> _flashPrefab;
-        PROPERTY( Category = "Throwables", DisplayName = "Smoke Prefab", Tooltip = "Spawned where a smoke grenade bursts (SmokeCloudComponent)" )
-        AssetRef<PrefabAsset> _smokePrefab;
-        // shortcut: 던져 세운 것은 상태에 싣지 않는다 — 판 중간에 되살리면 연막이 사라진다. 저장이 필요해지면 `SpawnLifetime::Persistent` 로 세운다.
-        PROPERTY( NoSave )
-        vector<GameObjectHandle> _listThrownObject;
-        PROPERTY( Category = "Throwables", DisplayName = "Throws Per Type", Tooltip = "Throwables of each type at the start of a round", Min = 0 )
-        int32 _throwsPerType{ 2 };
+        PROPERTY( Flatten )
+        ThrowSetup _throwSetup{};
         PROPERTY( RuntimeState, Watch = "Shooter.ShotNoise", Category = "Ballistics", DisplayName = "Shot Noise", Units = m, Tooltip = "Hearing radius of the last shot" )
         float32 _shotNoiseRadius{ 0.0f }; ///< 마지막 총성의 청각 반경
         PROPERTY( NoSave, ReadOnly, Watch = "Shooter.ShotRecoil", Tooltip = "Upward camera kick of the last shot (radians)" )
@@ -525,24 +603,16 @@ namespace sw
         vector<BulletRewind> _listBulletRewind; ///< 서버의 날아가는 탄만. 상태를 읽은 뒤의 탄은 지금의 몸을 본다
         PROPERTY( NoSave )
         Duration _bulletElapsed{}; ///< 아직 진행하지 않은 탄의 시간(틱 뒤에 쓴다)
-        PROPERTY( RuntimeState, Min = 0 )
-        int32 _throwType{ 0 };
-        PROPERTY( RuntimeState )
-        int32 _arrThrowCount[kThrowCount]{};
-        PROPERTY( RuntimeState )
-        float3 _firePosition{}; ///< 불 지대 가운데(씬)
-        PROPERTY( RuntimeState )
-        Countdown _fireZone{};
-        PROPERTY( RuntimeState )
-        Countdown _fireTick{};
-        PROPERTY( RuntimeState, Watch = "Shooter.HitMarkerType", Tooltip = "0 none, 1 hit, 2 headshot, 3 kill" )
-        int32 _markerType{ 0 };
+        PROPERTY( Flatten )
+        ThrowState _throw{};
+        PROPERTY( Flatten )
+        HitMarkerState _hitMarker{};
+        PROPERTY( Flatten )
+        MeleeState _melee{};
         PROPERTY( NoSave )
         AppearanceSocketSetCache _weaponSockets; ///< 1인칭 총구. 무기 외형의 소켓 에셋.
         PROPERTY( NoSave )
         vector<PendingShot> _listPendingShot;
-        PROPERTY( RuntimeState )
-        vector<float3> _listMeleePrevious{}; ///< 지난 프레임의 칼날(근접 창의 첫 프레임은 비었다)
         PROPERTY( NoSave )
         unique_ptr<MeleeSweep> _meleeSweep; ///< 근접 창의 쌓인 칼날과 이미 맞힌 목록
         PROPERTY( NoSave )
@@ -553,8 +623,6 @@ namespace sw
         GameObjectHandle _body;
         PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
-        PROPERTY( RuntimeState )
-        Countdown _hitMarkerTimer{};
         PROPERTY( RuntimeState, Min = 0 )
         float32 _timeSinceShot{ 10.0f };
         PROPERTY( RuntimeState, Min = 0 )
@@ -590,18 +658,12 @@ namespace sw
         const WeaponCatalog* _pBoundWeapons{ nullptr }; ///< 든 총들의 정의를 가져온 무기 표
         PROPERTY( NoSave )
         const ProjectileCatalog* _pBoundProjectiles{ nullptr }; ///< 든 총들의 탄을 가져온 탄 표
-        PROPERTY( RuntimeState, Min = 0 )
-        float32 _meleeElapsed{ 0.0f }; ///< 근접 창이 시작하고 지난 시간
         PROPERTY( RuntimeState, Min = 0, Watch = "Shooter.WeaponIndex", Tooltip = "Weapon slot of the first shooter player (0 rifle, 1 shotgun, 2 pistol)" )
         int32 _weaponIndex{ 0 };
         PROPERTY( RuntimeState, Watch = "Shooter.ShotCount", Tooltip = "Shots the first shooter player fired" )
         uint32 _shotCount{ 0 }; ///< 반동 방향과 한 방아쇠의 광선 묶음 번호도 이 수다
         PROPERTY( RuntimeState, Watch = "Shooter.EnemyHitCount", Tooltip = "Hits of the first shooter player on an enemy (shots and melee)" )
         uint32 _hitCount{ 0 };
-        PROPERTY( RuntimeState )
-        uint32 _meleeHitCount{ 0 }; ///< `_hitCount` 가운데 근접 몫. 명중률은 총 발사만 센다
-        PROPERTY( RuntimeState )
-        uint32 _hitReactionCount{ 0 };
         PROPERTY( RuntimeState )
         uint32 _killCount{ 0 }; ///< 이 사람의 처치 수
         PROPERTY( RuntimeState, Min = 0 )
@@ -626,8 +688,6 @@ namespace sw
         uint8 _bBodyRequested : 1; ///< 틱이 끝난 뒤 몸을 스폰한다.
         PROPERTY( NoSave )
         uint8 _bServerHealth : 1; ///< 네트 클라이언트 — 체력은 서버의 값이다
-        PROPERTY( RuntimeState )
-        uint8 _bMeleeActive : 1; ///< 근접 창이 열려 있다
         PROPERTY( NoSave )
         uint8 _bBodyMuzzleFound : 1; ///< 지난 틱 뒤에 몸 외형의 총구 소켓을 찾았다(`refreshBodySnapshot`)
         PROPERTY( NoSave )

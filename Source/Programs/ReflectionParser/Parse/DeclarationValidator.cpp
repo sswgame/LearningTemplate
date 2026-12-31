@@ -314,6 +314,13 @@ namespace sw
                                         "PROPERTY( CustomSave, ... ) '%#' - 주인의 손 직렬화(serializeState)가 싣는 값 멤버는 리플렉션 칸이 아니다. CustomSave 만 남기거나, 칸이면 CustomSave 를 지운다.", owner );
                 bValid = false;
             }
+            // 혼자 적은 `Flatten` 도 이 목록에 오지 않는다(`MemberCollector::collectFlattened`).
+            if ( prop._bFlatten )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYFlattenWithKey", type._site,
+                                        "PROPERTY( Flatten, ... ) '%#' - 펼치는 구조체 멤버는 리플렉션 칸이 아니다. Flatten 만 남기고 다른 키는 안쪽 칸에 적는다.", owner );
+                bValid = false;
+            }
             if ( prop._bRuntimeState == false )
                 continue;
             if ( prop._bNoSave )

@@ -478,6 +478,62 @@ SW_TEST_CASE( StateIOReflectedTest, EveryValueTypeBodyIsPinned )
     SW_EXPECT_TRUE( Memory::compare( expected.getData(), pBody, expected.getSize() ) == 0 );
 }
 
+/**
+ * @brief [StateIOReflectedTest] 칸을 안쪽 구조체로 모아 펼쳐도(`PROPERTY( Flatten )`) 상태 바이트 · 배치 해시 · 저작 글이 바로 선언했을 때와 같고, 서로의 바이트를 읽는다
+ */
+SW_TEST_CASE( StateIOReflectedTest, FlattenedStructKeepsTheBytes )
+{
+    const sw::TypeInfo* pFlatType      = sw::TypeLookupCache{}.find( sw::ReflectTypeName::typeFullyQualifiedName<sw::StateIOReflectedTestFlat>() );
+    const sw::TypeInfo* pFlattenedType = sw::TypeLookupCache{}.find( sw::ReflectTypeName::typeFullyQualifiedName<sw::StateIOReflectedTestFlattened>() );
+    SW_REQUIRE_NOT_NULL( pFlatType );
+    SW_REQUIRE_NOT_NULL( pFlattenedType );
+    SW_REQUIRE_EQUAL( pFlatType->_listProperty.size(), pFlattenedType->_listProperty.size() );
+    for ( size_t index = 0; index < pFlatType->_listProperty.size(); ++index )
+    {
+        SW_EXPECT_EQUAL( pFlatType->_listProperty[index]._name, pFlattenedType->_listProperty[index]._name );
+    }
+    SW_EXPECT_EQUAL( computeLayoutHash<sw::StateIOReflectedTestFlat>(), computeLayoutHash<sw::StateIOReflectedTestFlattened>() );
+
+    sw::StateIOReflectedTestFlat flat;
+    flat._steps         = 7;
+    flat._elapsed       = 0.25f;
+    flat._listMark      = { 3, 5 };
+    flat._reach         = 2.5f;
+    flat._hitCount      = 11;
+    flat._swingHitCount = 4;
+    flat._bActive       = SW_TRUE;
+    flat._bOut          = SW_TRUE;
+    sw::StateIOReflectedTestFlattened flattened;
+    flattened._steps                = 7;
+    flattened._swing._elapsed       = 0.25f;
+    flattened._swing._listMark      = { 3, 5 };
+    flattened._swing._reach         = 2.5f;
+    flattened._hitCount             = 11;
+    flattened._swing._swingHitCount = 4;
+    flattened._swing._bActive       = SW_TRUE;
+    flattened._bOut                 = SW_TRUE;
+
+    sw::Archive flatBytes;
+    flat.writeState( flatBytes );
+    sw::Archive flattenedBytes;
+    flattened.writeState( flattenedBytes );
+    SW_REQUIRE_EQUAL( flatBytes.getSize(), flattenedBytes.getSize() );
+    SW_EXPECT_TRUE( Memory::compare( flatBytes.getData(), flattenedBytes.getData(), flatBytes.getSize() ) == 0 );
+
+    sw::Archive                       reading( flatBytes.getData(), flatBytes.getSize() );
+    sw::StateIOReflectedTestFlattened restored;
+    SW_REQUIRE_TRUE( restored.readState( reading ) );
+    SW_EXPECT_EQUAL( 0.25f, restored._swing._elapsed );
+    SW_EXPECT_TRUE( restored._swing._listMark == flat._listMark );
+    SW_EXPECT_EQUAL( 4u, restored._swing._swingHitCount );
+    SW_EXPECT_EQUAL( uint32{ SW_FALSE }, uint32{ restored._bOpen } );
+    SW_EXPECT_EQUAL( uint32{ SW_TRUE }, uint32{ restored._swing._bActive } );
+    SW_EXPECT_EQUAL( uint32{ SW_TRUE }, uint32{ restored._bOut } );
+
+    const sw::SerializeContext& snapshot = sw::SerializeContext::getDefault( sw::SerializePurpose::Snapshot );
+    SW_EXPECT_EQUAL( sw::JSONSerializer::writeNestedText( &flat, *pFlatType, snapshot ), sw::JSONSerializer::writeNestedText( &flattened, *pFlattenedType, snapshot ) );
+}
+
 // 생성 코드가 칸마다 묶는 코덱 판정(`StateIO::findStateValue`) — 값 형식과 그 시퀀스는 코덱이 있고, 반사 구조체 · 열거 · 수는 표와 칸 목록이 싣는다.
 static_assert( sw::StateIO::findStateValue<sw::Countdown>() != nullptr );
 static_assert( sw::StateIO::findStateValue<sw::vector<sw::Countdown>>() != nullptr );

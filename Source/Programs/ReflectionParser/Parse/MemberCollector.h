@@ -56,6 +56,14 @@ namespace sw
         /** @brief 필드 선언에서 PROPERTY 메타를 수집합니다. 멀티캐스트 델리게이트면 이벤트로 수집합니다. @p spelling 은 `recordField` 가 찾은 비어 있지 않은 PROPERTY 철자입니다. */
         void collectField( CXCursor cursor, const string& spelling );
         /**
+         * @brief `PROPERTY( Flatten )` 멤버의 구조체가 선언한 칸 · 상태 선언을 이 타입의 것으로 모읍니다. 이름은 그대로이고 값 자리만 경로(`_melee._reach`)가 된다.
+         * @details 데이터 이름 · 저장 키 · 배치 해시는 칸 이름 · 형식 · 순서로 정해지므로 바깥에 바로 선언한 것과 같다. 구조체는 이 타입 안에 선언한 `REFLECT()` 만 받는다 — 다른 헤더의 것이면
+         *          그 헤더가 바뀌어도 이 산출물이 다시 나오지 않고, 이름이 겹칠지 여기서 볼 수 없다.
+         */
+        void collectFlattened( CXCursor cursor );
+        /** @brief 펼친 칸 가운데 `FlattenAfter` 를 적은 것을 그 칸 바로 뒤로 옮기고, 자리가 없거나 멤버 이름이 겹치면 오류를 냅니다. 바깥 칸이 뒤에 선언될 수 있어 멤버를 다 모은 뒤에 부른다. */
+        void orderFlattened( CXCursor recordCursor );
+        /**
          * @brief 값 참조를 돌려주는 메서드에 붙은 PROPERTY 를 "값이 객체 밖에 있는 프로퍼티" 로 수집합니다.
          * @details 값은 객체 안의 필드가 아니라 메서드가 돌려주는 자리에 있습니다(씬 컴포넌트의 로컬 TRS 는 트랜스폼 저장소의 칸).
          *          코드젠은 오프셋 대신 그 메서드를 부르는 접근자를 `PropertyInfo::_pValueAccessor` 에 넣습니다. 그래서 직렬화기 ·
@@ -88,17 +96,19 @@ namespace sw
         /** @brief 데이터 멤버 하나의 상태 선언입니다(`PROPERTY` 의 인자가 정한다). */
         enum class StateDeclaration : uint8
         {
-            None = 0, ///< 적지 않았다
-            Property, ///< 리플렉션 칸 — 역할이 어느 길로 싣는지 정한다
-            Custom,   ///< `PROPERTY( CustomSave )` — 주인의 손 직렬화(`serializeState` · `serializeGameState`)가 싣는다. 배포에는 칸이 없고 개발 구성 칸이 될 수 있다
-            NoSave,   ///< `PROPERTY( NoSave )` — 싣지 않는다. 배포에는 칸이 없고 개발 구성 칸이 될 수 있다(`classifyDevProperty`)
-            Interface ///< `PROPERTY( Interface = I )` — 인터페이스 포트. 칸이 아니고 개발 구성 칸도 없다
+            None = 0,  ///< 적지 않았다
+            Property,  ///< 리플렉션 칸 — 역할이 어느 길로 싣는지 정한다
+            Custom,    ///< `PROPERTY( CustomSave )` — 주인의 손 직렬화(`serializeState` · `serializeGameState`)가 싣는다. 배포에는 칸이 없고 개발 구성 칸이 될 수 있다
+            NoSave,    ///< `PROPERTY( NoSave )` — 싣지 않는다. 배포에는 칸이 없고 개발 구성 칸이 될 수 있다(`classifyDevProperty`)
+            Interface, ///< `PROPERTY( Interface = I )` — 인터페이스 포트. 칸이 아니고 개발 구성 칸도 없다
+            Flatten    ///< `PROPERTY( Flatten )` — 안쪽 구조체의 멤버가 제 선언대로 이 형식의 멤버가 된다(`collectFlattened`)
         };
         /** @brief 이 타입이 선언한 데이터 멤버 하나입니다(PROPERTY 여부와 무관). */
         struct CollectedField
         {
             string           _name{};
-            CXCursor         _cursor{}; ///< 그 멤버의 선언 — 개발 구성 칸을 만들 때 다시 읽는다(`collectDevProperties`, 같은 번역 단위가 살아 있는 동안)
+            string           _ownerPath{}; ///< 펼친 구조체의 멤버면 바깥 멤버의 경로다(`ParsedPropertyInfo::_ownerPath`)
+            CXCursor         _cursor{};    ///< 그 멤버의 선언 — 개발 구성 칸을 만들 때 다시 읽는다(`collectDevProperties`, 같은 번역 단위가 살아 있는 동안)
             CXType           _type{};
             StateDeclaration _declaration{ StateDeclaration::None };
             /** @brief `[[maybe_unused]]` 비트 필드다(남는 비트). 값이 없어 상태 선언을 묻지 않는다 — 이름으로 가르지 않는다. */
