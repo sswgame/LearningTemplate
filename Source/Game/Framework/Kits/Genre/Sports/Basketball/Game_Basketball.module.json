@@ -1,0 +1,8 @@
+{
+    "_description": "농구 3대3 키트 — 하프코트 한 판(드리블 · 패스 · 슛 · 블록 · 스틸 · 리바운드 · 공격 시간 · 연장)과 봇",
+    "_listDependency": [
+        {
+            "_name": "Game_SportsBase"
+        }
+    ]
+}

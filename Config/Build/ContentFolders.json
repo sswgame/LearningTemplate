@@ -138,6 +138,7 @@
         },
         "_topics": [ "avatar", "cutscene", "effects", "gameplay", "interface", "lighting", "motion", "outdoor", "rendering", "simulation", "surface", "world" ],
         "_gameFolders": {
+            "basketball": "농구 3대3 맵 묶음 — 아직 미니게임 정의가 없다. 스포츠 통합이 hub.minigames.xml 에 basketball 줄을 넣을 때 이 줄을 지운다",
             "fishing_match": "낚시 대회 묶음 — 미니게임 정의(hub.minigames.xml)에 오르면 지운다",
             "city": "거리의 인구(보행자 · 통행 차) — 도시 시연과 항구 심부름꾼이 함께 쓴다",
             "ground": "여러 미니게임이 쓰는 바닥 머티리얼",

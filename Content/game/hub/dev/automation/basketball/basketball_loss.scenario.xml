@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  농구 3대3 미니게임의 지는 판 — 사람이 아무것도 누르지 않는다. 조작 선수는 공을 받아도 서 있고, 원정 팀의 봇 셋은 스스로 드리블 · 패스 · 슛으로 앞선다. 끝은 11 점 선취이거나 120 초다.
+  감시 값: Sports.AwayScore · Match.Result(안방 팀에서 본 결과).
+  실행: App -scenario=dev/game/automation/basketball/basketball_loss.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.basketball.basketball_loss" fixedDelta="0.0166667" timeoutFrames="18000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="basketball"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="basketball" timeoutWall="60"/>
+	<ExpectLog id="Basketball.Started" atLeast="1"/>
+	<WaitUntil watch="Sports.AwayScore" atLeast="2" timeoutFrames="3600"/>
+	<WaitUntil watch="Match.Result" is="Lose" failIs="Win" timeoutFrames="14400"/>
+	<ExpectLog id="Basketball.Finished" count="1"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="lose" timeoutWall="60"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>

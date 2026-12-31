@@ -30,8 +30,7 @@
         "Source/Game/Framework/Runtime/Online/Security/OpenSSL/": "서드파티 경계(OpenSSL)",
         "Source/Engine/Platform/Window/Android/Java/": "Java 패키지 이름이 폴더 경로다",
         "Source/Game/Framework/Kits/Feature/Content/": "키트 묶음 자리(`Kits/<성격>/<묶음>/<키트>`)",
-        "Source/Game/Samples/Hub/": "게임 모듈 자리(`Samples/<게임>`)",
-        "Source/Game/Framework/Kits/Genre/Sports/": "종목 키트 묶음 자리 — 둘째 종목이 들어오면 지운다"
+        "Source/Game/Samples/Hub/": "게임 모듈 자리(`Samples/<게임>`)"
     },
     "_testPlacementExceptions": {
         "Test/Unit/Dev/Tools/Automation/TestAutomationReadiness.cpp": "DevTools 의 정지 감시 · 감시 값 등록과 함께 본다",

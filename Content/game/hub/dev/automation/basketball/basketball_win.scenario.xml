@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  농구 3대3 미니게임(Game_Basketball 디렉터 BasketballGameModeComponent)의 이기는 판 — 봇을 세워 두고, 실제 입력(슛 단추를 누르고 있다 가장 좋은 때에 뗀다)으로 3 점 슛 네 개를 넣어 12 대 0 으로 이긴다.
+  첫 자리는 3 점 선 밖이고, 제때 뗀 슛은 겨눈 곳이 흔들리지 않아 들어간다. 상대는 서 있다가 공격 12 초를 넘겨 공을 돌려준다.
+  감시 값: Basketball.HomeHasBall(조작 선수가 공을 들었다) · .ShotCharge(1 이 가장 좋은 때) · .HomeEventCount(BasketballEventType 이름) · Sports.HomeScore · .AwayScore · Match.Result.
+  실행: App -scenario=dev/game/automation/basketball/basketball_win.scenario.xml -unattended (체인: ctest -R Scenario.hub)
+-->
+<Scenario name="game.basketball.basketball_win" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<Launch variable="gv_firstMinigame" value="basketball"/>
+	<Launch variable="gv_hubAutoPlay" value="0"/>
+	<WaitUntil watch="Minigame.Active" is="basketball" timeoutWall="60"/>
+	<ExpectLog id="Basketball.Started" atLeast="1"/>
+	<DevCommand line="gamemode.holdbots Director 1"/>
+	<Expect watch="Sports.HomeScore" equals="0"/>
+	<WaitUntil watch="Basketball.HomeHasBall" equals="1" timeoutFrames="1200"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Basketball.ShotCharge" atLeast="0.95" timeoutFrames="60"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Sports.HomeScore" equals="3" timeoutFrames="240"/>
+	<WaitUntil watch="Basketball.HomeHasBall" equals="1" timeoutFrames="1200"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Basketball.ShotCharge" atLeast="0.95" timeoutFrames="60"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Sports.HomeScore" equals="6" timeoutFrames="240"/>
+	<WaitUntil watch="Basketball.HomeHasBall" equals="1" timeoutFrames="1200"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Basketball.ShotCharge" atLeast="0.95" timeoutFrames="60"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Sports.HomeScore" equals="9" timeoutFrames="240"/>
+	<WaitUntil watch="Basketball.HomeHasBall" equals="1" timeoutFrames="1200"/>
+	<Press slot="Key.Space"/>
+	<WaitUntil watch="Basketball.ShotCharge" atLeast="0.95" timeoutFrames="60"/>
+	<Release slot="Key.Space"/>
+	<WaitUntil watch="Sports.HomeScore" equals="12" timeoutFrames="240"/>
+	<WaitUntil watch="Match.Result" is="Win" failIs="Lose" timeoutFrames="10"/>
+	<Expect watch="Sports.AwayScore" equals="0"/>
+	<Expect watch="Basketball.HomeEventCount" key="ShotTaken" equals="4"/>
+	<Expect watch="Basketball.HomeEventCount" key="Scored" equals="4"/>
+	<ExpectLog id="Basketball.Finished" count="1"/>
+	<WaitUntil watch="Minigame.Active" is="none" timeoutFrames="600"/>
+	<WaitUntil watch="Minigame.LastResult" is="win" timeoutWall="60"/>
+	<Expect watch="Minigame.LeakCount" equals="0"/>
+	<Pass/>
+</Scenario>

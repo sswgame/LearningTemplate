@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  농구 3대3 의 팀 표 — 능력치 다섯(shooting · speed · handling · defense · rebound)은 0 .. 1 이고 농구 규칙(BasketballMatch)이 이름을 정한다. 팀과 선수는 모두 지어낸 이름이다.
+-->
+<SportsTeamCatalog>
+	<Team id="gulls" name="Harbor Gulls" color="0.2,0.5,1,1">
+		<Player name="Tovin Marsh"><Stats shooting="0.62" speed="0.6" handling="0.72" defense="0.55" rebound="0.4"/></Player>
+		<Player name="Ilka Dorne"><Stats shooting="0.7" speed="0.55" handling="0.55" defense="0.5" rebound="0.45"/></Player>
+		<Player name="Bram Oakhollow"><Stats shooting="0.45" speed="0.5" handling="0.45" defense="0.65" rebound="0.8"/></Player>
+	</Team>
+	<Team id="owls" name="Granite Owls" color="1,0.4,0.2,1">
+		<Player name="Sefa Quill"><Stats shooting="0.6" speed="0.62" handling="0.7" defense="0.52" rebound="0.42"/></Player>
+		<Player name="Nando Vey"><Stats shooting="0.66" speed="0.58" handling="0.52" defense="0.55" rebound="0.4"/></Player>
+		<Player name="Orrin Thackle"><Stats shooting="0.48" speed="0.48" handling="0.42" defense="0.68" rebound="0.78"/></Player>
+	</Team>
+</SportsTeamCatalog>
