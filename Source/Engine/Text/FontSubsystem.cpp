@@ -420,10 +420,10 @@ namespace sw
             source._bytes = memoryIter->second;
             bRead         = true;
         }
-        else if ( pPending != nullptr && pPending->_bDone.load( std::memory_order_acquire ) == SW_TRUE )
+        else if ( pPending != nullptr && pPending->_read.getState() != AsyncLoadState::Pending )
         {
-            source._bytes = std::move( pPending->_bytes );
-            bRead         = pPending->_bRead;
+            bRead         = pPending->_read.getState() == AsyncLoadState::Ready;
+            source._bytes = std::move( pPending->_read.getValue() );
         }
         else if ( bAssetPath )
         {
@@ -452,7 +452,7 @@ namespace sw
         const string fileKey   = FontSubsystemInternal::makeFileKey( lowerPath, faceIndex );
         const auto   iter      = _mapPendingFile.find( fileKey );
         if ( iter != _mapPendingFile.end() )
-            return iter->second->_bDone.load( std::memory_order_acquire ) == SW_TRUE;
+            return iter->second->_read.getState() != AsyncLoadState::Pending;
         const bool bAtHand = ContainerUtil::contains( _mapOpenedFile, fileKey ) || ContainerUtil::contains( _mapMemoryFile, lowerPath );
         if ( bAtHand || AssetLoadOperation::canLoadOnWorker() == false )
             return true;
@@ -464,10 +464,10 @@ namespace sw
         _mapPendingFile.emplace( fileKey, pPending );
         engine::EngineScopeUtil::getSubsystem<AssetManager>().getLoadJobGroup().launchLoadJob( "FontFileRead", SW_DELEGATE_LAMBDA( TaskDelegate, [pPending]()
         {
-            pPending->_bRead = AssetIO::readBinaryAsset( pPending->_assetID, ByteRange::whole(), pPending->_bytes );
-            pPending->_bDone.store( SW_TRUE, std::memory_order_release );
+            const bool bRead = AssetIO::readBinaryAsset( pPending->_assetID, ByteRange::whole(), pPending->_read.getValueToFill() );
+            pPending->_read.publish( bRead ? AsyncLoadState::Ready : AsyncLoadState::Failed );
         } ) );
-        return pPending->_bDone.load( std::memory_order_acquire ) == SW_TRUE; // 결정적 실행은 낸 자리에서 끝났다
+        return pPending->_read.getState() != AsyncLoadState::Pending; // 결정적 실행은 낸 자리에서 끝났다
     }
 
     void FontSubsystem::finishPendingReads()
@@ -475,7 +475,7 @@ namespace sw
         vector<string> listDoneKey;
         for ( const auto& [key, pPending] : _mapPendingFile )
         {
-            if ( pPending->_bDone.load( std::memory_order_acquire ) == SW_TRUE )
+            if ( pPending->_read.getState() != AsyncLoadState::Pending )
                 listDoneKey.push_back( key );
         }
         if ( listDoneKey.empty() )

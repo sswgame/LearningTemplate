@@ -378,6 +378,44 @@ SW_TEST_CASE( ScenePreloadTest, SceneRegistersOnlyAfterItsAssetsAreCached )
 }
 
 /**
+ * @brief [ScenePreloadTest] 프리로드 목록을 굽지 않은 씬도 꺼진 데이터 레이어의 에셋까지 미리 읽는다(쿠커의 목록과 같은 범위).
+ *        없으면 소스 실행에서 레이어를 켜는 프레임이 프리팹을 동기로 읽었다
+ */
+SW_TEST_CASE( ScenePreloadTest, UncookedSceneAlsoReadsInactiveLayerAssets )
+{
+    const test::ScopedDeterministicRunPolicy wallClock{ false };
+    const test::ScopedScratchDomain          domain;
+    const string                             partID = test::ScopedScratchDomain::makeID( "layer_part.prefab.xml" ).str();
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "layer_part.prefab.xml" ), kPlainPrefabXML ).has_value() );
+
+    SceneDocument     doc{};
+    SceneDataLayerDef winter{};
+    winter._name = "Winter"; // 처음에는 꺼져 있다
+    doc._sceneSettings._listDataLayer.push_back( winter );
+    SceneDocument::GameObjectNode node{};
+    node._fileID = 1;
+    node._name   = "Crate";
+    node._prefab = partID;
+    node._listDataLayer.push_back( "Winter" );
+    doc._listGameObjectNode.push_back( node );
+    SW_REQUIRE_TRUE( doc.saveToFile( domain.makeDiskPath( "layered.scene.xml" ) ) );
+    const PrefabCache& prefabs = engine::EngineScopeUtil::getSubsystem<AssetManager>().getAssetCache<PrefabCache>();
+    SW_REQUIRE_FALSE( prefabs.isCached( partID ) );
+
+    SceneSubsystem                sceneManager;
+    AssetStreamingQueueSubsystem& queue  = engine::EngineScopeUtil::getSubsystem<AssetStreamingQueueSubsystem>();
+    const TaskFuture<SceneHandle> travel = sceneManager.loadSceneAsync( test::ScopedScratchDomain::makeID( "layered.scene.xml" ).str(), SceneLoadType::Travel );
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&]()
+    {
+        queue.update();
+        sceneManager.updateTransitions();
+        return travel.isReady();
+    } ) );
+    SW_EXPECT_TRUE( sceneManager.readLoadProgress( travel ) == SceneLoadProgress::Active );
+    SW_EXPECT_TRUE( prefabs.isCached( partID ) );
+}
+
+/**
  * @brief [ScenePreloadTest] 이미 열린 씬의 플레이 시작은 그 씬이 쓸 에셋이 캐시에 든 뒤에야 된다고 답하고, 끄면 붙든 것을 놓아 다음 물음이 다시 모은다.
  *        없으면 에디터 Play 의 `onBeginPlay` 가 애니메이션 그래프를 하나씩 동기로 읽었다(하나당 0.8 ~ 1.45 ms)
  */
