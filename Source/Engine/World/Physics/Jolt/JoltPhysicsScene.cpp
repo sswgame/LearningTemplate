@@ -8,6 +8,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
@@ -20,6 +21,7 @@
 #include "Engine/World/Physics/Jolt/JoltUtil.h"
 
 #include <Jolt/Jolt.h>
+#include <Jolt/Core/Factory.h>
 #include <Jolt/Core/StaticArray.h>
 #include <Jolt/Geometry/RayAABox.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
@@ -52,7 +54,7 @@ namespace sw
     namespace
     {
         /**
-         * @brief 바깥에서 온 상태 바이트를 Jolt 에 읽어 줍니다. 바이트가 모자라면 남은 자리를 0 으로 채우고 실패로 남습니다.
+         * @brief 바깥에서 온 상태 · 구운 셰이프 바이트를 Jolt 에 읽어 줍니다. 바이트가 모자라면 남은 자리를 0 으로 채우고 실패로 남습니다.
          * @details `StateRecorderImpl` 은 모자란 자리를 건드리지 않는데, Jolt `ManifoldCache::RestoreState`(v5.7.0)는 초기화하지 않은 수(`uint32 num_manifolds;`)로 읽어 고리를 돈다.
          *          잘린 바이트면 스택에 남은 값만큼 같은 키를 접촉 캐시에 넣어 단언이 난다. 0 이면 고리가 돌지 않고, 부른 쪽이 `IsFailed` 로 거절한다.
          */
@@ -89,8 +91,84 @@ namespace sw
             uint8             _bFailed : 1;
         };
 
+        /** @brief Jolt 바이너리 셰이프를 바이트 벡터에 씁니다(`PhysicsBackend::cookShape3D`). */
+        class JoltByteWriter final : public JPH::StreamOut
+        {
+        public:
+            explicit JoltByteWriter( vector<uint8>& outBytes )
+                : _writer{ outBytes }
+            {
+            }
+
+            void WriteBytes( const void* pData, size_t byteCount ) override { _writer.writeBytes( static_cast<const uint8*>( pData ), byteCount ); }
+            bool IsFailed() const override { return _writer.hasFailed(); }
+
+        private:
+            ByteWriter _writer;
+        };
+
         struct JoltPhysicsSceneInternal
         {
+            /**
+             * @brief 볼록 껍질 · 삼각 메시를 점에서 짓습니다. 점을 직접 적은 셰이프와 임포트 · 쿠킹(`PhysicsBackend::cookShape3D`)이 함께 지나, 구운 것과 지은 것이 같습니다.
+             * @param density 볼록 껍질의 밀도(삼각 메시는 부피가 없어 쓰지 않는다)
+             */
+            static JPH::Shape::ShapeResult buildPointShape( PhysicsShapeType3D type, span<const float3> listPoint, span<const uint32> listIndex,
+                                                            const JPH::PhysicsMaterial* pMaterial, float32 density )
+            {
+                if ( type == PhysicsShapeType3D::ConvexHull )
+                {
+                    JPH::Array<JPH::Vec3> listHullPoint;
+                    listHullPoint.reserve( listPoint.size() );
+                    for ( const float3& point : listPoint )
+                    {
+                        listHullPoint.push_back( JoltUtil::toJolt( point ) );
+                    }
+                    JPH::ConvexHullShapeSettings settings{ listHullPoint, JPH::cDefaultConvexRadius, pMaterial };
+                    settings.SetEmbedded();
+                    settings.SetDensity( density );
+                    return settings.Create();
+                }
+                JPH::VertexList listVertex;
+                listVertex.reserve( listPoint.size() );
+                for ( const float3& point : listPoint )
+                {
+                    listVertex.push_back( JPH::Float3{ point._x, point._y, point._z } );
+                }
+                JPH::IndexedTriangleList listTriangle;
+                listTriangle.reserve( listIndex.size() / 3 );
+                for ( size_t index = 0; index + 2 < listIndex.size(); index += 3 )
+                {
+                    listTriangle.push_back( JPH::IndexedTriangle{ listIndex[index], listIndex[index + 1], listIndex[index + 2], 0 } );
+                }
+                JPH::PhysicsMaterialList listMaterial;
+                listMaterial.push_back( pMaterial );
+                JPH::MeshShapeSettings settings{ std::move( listVertex ), std::move( listTriangle ), std::move( listMaterial ) };
+                settings.SetEmbedded();
+                return settings.Create();
+            }
+
+            /** @brief 임포트 · 쿠킹이 구운 바이트를 되살리고 재질과 밀도를 입힙니다(트리 · 껍질을 다시 짓지 않는다). */
+            static JPH::Shape::ShapeResult restorePointShape( span<const uint8> bytes, const JPH::PhysicsMaterial* pMaterial, float32 density )
+            {
+                JPH::Shape::ShapeResult result;
+                if ( bytes.empty() )
+                {
+                    result.SetError( "the collision asset has no cooked shape of this kind (see its cook log)" );
+                    return result;
+                }
+                JoltStateReader reader{ bytes };
+                result = JPH::Shape::sRestoreFromBinaryState( reader );
+                if ( result.HasError() )
+                    return result;
+                JPH::Shape* const                         pShape = result.Get().GetPtr();
+                const JPH::RefConst<JPH::PhysicsMaterial> material{ pMaterial };
+                pShape->RestoreMaterialState( &material, 1 );
+                if ( pShape->GetType() == JPH::EShapeType::Convex )
+                    static_cast<JPH::ConvexShape*>( pShape )->SetDensity( density );
+                return result;
+            }
+
             static constexpr float32 kVelocityLimitRatio  = 0.999f;
             static constexpr float4  kCharacterShapeColor = float4{ 0.9f, 0.4f, 1.0f, 1.0f };
 
@@ -933,6 +1011,29 @@ namespace sw
 
     // --- 셰이프 -----------------------------------------------------------------------------------------------------------
 
+    expected<vector<uint8>> PhysicsBackend::cookShape3D( PhysicsShapeType3D type, span<const float3> listPoint, span<const uint32> listIndex )
+    {
+        // 짓기는 Jolt 할당기 훅이 걸려 있어야 한다(`initialize3D`). 팩토리는 그때 서고 `shutdown3D` 에서 내려간다.
+        if ( JPH::Factory::sInstance == nullptr )
+            return unexpected( Error{ Error::Type::Unsupported, "the 3D physics backend is not initialized" } );
+        // 재질은 되살릴 때 입히고 밀도는 그때 다시 정한다. 여기서는 트리 · 껍질의 모양만 남는다.
+        const JPH::Shape::ShapeResult result = JoltPhysicsSceneInternal::buildPointShape( type, listPoint, listIndex, nullptr, PhysicsMaterialDef{}._density );
+        if ( result.HasError() )
+            return unexpected( Error{ Error::Type::InvalidArgument, "the physics backend rejected the shape", result.GetError().c_str() } );
+        vector<uint8>  bytes;
+        JoltByteWriter writer{ bytes };
+        result.Get()->SaveBinaryState( writer );
+        return bytes;
+    }
+
+    uint32 PhysicsBackend::getShapeCookVersion3D()
+    {
+        // Jolt 셰이프 바이너리는 라이브러리 판이 바뀌면 읽지 못하고, 되살릴 때 구조를 검사하지 않는다. 아래 24 비트가 라이브러리 판(major · minor · patch)이고,
+        // 그 위의 기능 비트는 플랫폼 빌드마다 달라 넣지 않는다.
+        // 출처: https://github.com/jrouwe/JoltPhysics/blob/v5.7.0/Docs/Architecture.md (셰이프 저장 절)
+        return static_cast<uint32>( JPH_VERSION_ID & 0xFFFFFFu );
+    }
+
     JoltPhysicsScene::ShapeTable::ShapeTable( const PhysicsSettings& settings )
         : _settings{ settings }
         , _listJoltMaterial{}
@@ -988,40 +1089,13 @@ namespace sw
                 break;
             }
             case PhysicsShapeType3D::ConvexHull:
-            {
-                const PhysicsShapeDesc3D::Geometry geometry = shape.loadGeometry();
-                JPH::Array<JPH::Vec3>              listPoint;
-                listPoint.reserve( geometry._listPoint.size() );
-                for ( const float3& point : geometry._listPoint )
-                {
-                    listPoint.push_back( JoltUtil::toJolt( point ) );
-                }
-                JPH::ConvexHullShapeSettings settings{ listPoint, JPH::cDefaultConvexRadius, pMaterial };
-                settings.SetEmbedded();
-                settings.SetDensity( material._density );
-                result = settings.Create();
-                break;
-            }
             case PhysicsShapeType3D::TriangleMesh:
             {
                 const PhysicsShapeDesc3D::Geometry geometry = shape.loadGeometry();
-                JPH::VertexList                    listVertex;
-                listVertex.reserve( geometry._listPoint.size() );
-                for ( const float3& point : geometry._listPoint )
-                {
-                    listVertex.push_back( JPH::Float3{ point._x, point._y, point._z } );
-                }
-                JPH::IndexedTriangleList listTriangle;
-                listTriangle.reserve( geometry._listIndex.size() / 3 );
-                for ( size_t index = 0; index + 2 < geometry._listIndex.size(); index += 3 )
-                {
-                    listTriangle.push_back( JPH::IndexedTriangle{ geometry._listIndex[index], geometry._listIndex[index + 1], geometry._listIndex[index + 2], 0 } );
-                }
-                JPH::PhysicsMaterialList listMaterial;
-                listMaterial.push_back( pMaterial );
-                JPH::MeshShapeSettings settings{ std::move( listVertex ), std::move( listTriangle ), std::move( listMaterial ) };
-                settings.SetEmbedded();
-                result = settings.Create();
+                if ( geometry._pAsset != nullptr )
+                    result = JoltPhysicsSceneInternal::restorePointShape( geometry._cooked, pMaterial, material._density );
+                else
+                    result = JoltPhysicsSceneInternal::buildPointShape( shape._type, geometry._listPoint, geometry._listIndex, pMaterial, material._density );
                 break;
             }
             case PhysicsShapeType3D::Count:

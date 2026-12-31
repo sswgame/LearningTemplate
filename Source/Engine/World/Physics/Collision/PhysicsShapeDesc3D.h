@@ -73,6 +73,7 @@ namespace sw
         {
             span<const float3>                   _listPoint;
             span<const uint32>                   _listIndex;
+            span<const uint8>                    _cooked; ///< 에셋에서 왔을 때 이 종류 · 구간의 구운 백엔드 셰이프(`PhysicsBackend::cookShape3D`). 바디는 이것을 되살린다
             shared_ptr<const MeshCollisionAsset> _pAsset; ///< 에셋에서 왔을 때만 있다
         };
 

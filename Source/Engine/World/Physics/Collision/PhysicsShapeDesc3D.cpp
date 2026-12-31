@@ -248,6 +248,7 @@ namespace sw
         }
         geometry._listPoint = span<const float3>{ asset->_listPoint.data(), asset->_listPoint.size() };
         geometry._listIndex = listIndex;
+        geometry._cooked    = isTriangleSurface() ? asset->findCookedMesh( _meshSection ) : span<const uint8>{ asset->_cookedHull.data(), asset->_cookedHull.size() };
         geometry._pAsset    = std::move( asset );
         return geometry;
     }

@@ -22,6 +22,7 @@
 #include "Engine/Data/Serialization/Reference/AssetMeta.h"
 #include "Engine/World/Destruction/FractureSettings.h"
 #include "Engine/World/Physics/Collision/MeshCollisionAsset.h"
+#include "Engine/World/Physics/IPhysicsScene.h"
 
 #include "sw/config/ConfigConstants.h"
 
@@ -79,7 +80,7 @@ namespace sw::editor
         if ( _bPartialSkeleton == SW_TRUE )
             text += ";partial=1"; // 끈 값(기본)은 섞지 않는다
         if ( _bMeshCollision == SW_TRUE )
-            StringBuilder<>::appendFormatTo( text, ";collision=%#", MeshCollisionAsset::kVersion ); // 끈 값(기본)은 섞지 않는다
+            StringBuilder<>::appendFormatTo( text, ";collision=%#,%#", MeshCollisionAsset::kVersion, PhysicsBackend::getShapeCookVersion3D() ); // 끈 값(기본)은 섞지 않는다
         text += ";codec=";
         appendHashField( text, _animationCodec );
         text += ";root=";
