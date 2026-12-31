@@ -3,6 +3,7 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Memory/MemoryTag.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
@@ -29,6 +30,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Unit/Core/Diagnostics/CacheStatsHandleTestAccess.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
@@ -136,6 +138,34 @@ namespace
         return listLeft.empty() == false && listLeft.size() == listRight.size() && Memory::compare( listLeft.data(), listRight.data(), listLeft.size() * sizeof( MeshVertex ) ) == 0 &&
                lhs.getIndices() == rhs.getIndices();
     }
+
+    /** @brief 플레이를 시작하고 두 프레임을 돌려 파괴물의 상태를 세웁니다. 그동안만 읽기를 요청한 자리에서 끝낸다 — 상태가 서는 프레임이 워커에 달리지 않는다. */
+    void beginPlayWithReadyState( GameObjectManager& manager )
+    {
+        const test::ScopedDeterministicRunPolicy policy{ true };
+        manager.beginPlay();
+        test::PhysicsTestBodies::runFrames( manager, 2 );
+    }
+
+    /** @brief 워커가 아직 집지 않은 읽기입니다. 누가 `wait` 로 집어 실행했는지 횟수로 봅니다. */
+    class QueuedLoadOperation final : public AssetLoadOperation
+    {
+    public:
+        uint32 _loadCount;
+
+        QueuedLoadOperation()
+            : AssetLoadOperation{ "Queued", "test/queued", MemoryTag::EngineMisc }
+            , _loadCount{ 0 }
+        {
+        }
+
+    protected:
+        expected<void> runLoad() override
+        {
+            ++_loadCount;
+            return {};
+        }
+    };
 } // namespace
 
 // FractureComponentTest — 파괴 컴포넌트의 질의는 엔진(씬 · 물리) 없이 정해진다.
@@ -217,8 +247,7 @@ SW_TEST_CASE( FractureComponentTest, RestingDebrisReleasesItsShapeWithItsBody )
     pFracture->setProfilePath( "engine/destruction/default.destruction.xml" );
     pFracture->setLocalScale( float3{ 0.1f, 0.1f, 0.1f } );
 
-    manager.beginPlay();
-    test::PhysicsTestBodies::runFrames( manager, 2 );
+    beginPlayWithReadyState( manager );
     const vector<BoneTransform> listRest = pFracture->getPiecePoses(); // 온전한 동안은 이동이 곧 조각 중심이다
     SW_REQUIRE_TRUE( listRest.empty() == false );
     pFracture->applyRadialDamageAtWorld( float3{ 0.1f, 0.2f, 0.0f }, 0.06f, 100000.0f, 0.0f );
@@ -281,8 +310,7 @@ SW_TEST_CASE( FractureComponentTest, AppliedSnapshotReportsTheAnchoredShape )
         pWall->setAnchorMode( FractureAnchorMode::Bottom );
     }
     pReceiver->setAuthority( false );
-    manager.beginPlay();
-    test::PhysicsTestBodies::runFrames( manager, 2 );
+    beginPlayWithReadyState( manager );
     SW_REQUIRE_TRUE( pSource->isStateReady() && pReceiver->isStateReady() );
 
     pSource->applyRadialDamageAtWorld( float3{ 1.0f, 2.0f, 0.0f }, 0.6f, 100000.0f, 0.0f );
@@ -321,8 +349,7 @@ SW_TEST_CASE( FractureComponentTest, SameAssetSharesOneSetOfPieceMeshes )
         pWall->setAnchorMode( FractureAnchorMode::Bottom );
         listWall.push_back( pWall );
     }
-    manager.beginPlay();
-    test::PhysicsTestBodies::runFrames( manager, 2 );
+    beginPlayWithReadyState( manager );
     for ( AnchoredShapeCountTestComponent* pWall : listWall )
     {
         pWall->applyRadialDamageAtWorld( float3{ 1.0f, 2.0f, 0.0f }, 0.6f, 100000.0f, 0.0f );
@@ -388,8 +415,7 @@ SW_TEST_CASE( FractureComponentTest, RestingPiecesSwitchToTheMeshBakedAhead )
     pWall->_sharedAsset = asset;
     pWall->setProfilePath( "engine/destruction/default.destruction.xml" );
     pWall->setLocalScale( float3{ 0.1f, 0.1f, 0.1f } );
-    manager.beginPlay();
-    test::PhysicsTestBodies::runFrames( manager, 2 );
+    beginPlayWithReadyState( manager );
     pWall->applyRadialDamageAtWorld( float3{ 0.1f, 0.2f, 0.0f }, 0.06f, 100000.0f, 0.0f );
 
     vector<const MeshComponent*> listBaked; // 온전한 메시가 없는 파괴물이라 스킨드가 아닌 메시는 구운 것뿐이다
@@ -416,14 +442,50 @@ SW_TEST_CASE( FractureComponentTest, RestingPiecesSwitchToTheMeshBakedAhead )
 }
 
 /**
- * @brief [FractureComponentTest] 파쇄 에셋과 프로필은 물리 프레임 전에 미리 요청되고, 상태가 서는 프레임과 그 상태는 파일을 읽지 않는 벽과 같다
+ * @brief [FractureComponentTest] 결함: 미리 요청한 읽기를 워커가 아직 집지 않았으면 물리 프레임이 그것을 집어 게임 스레드에서 읽었다. 읽는 동안은 기다리지 않고 지나가며, 그동안의 피해는 상태가 서면 적용된다
+ * @details 음성 대조: `onPhysicsFrameBegin` 이 `isLoading` 을 묻지 않으면 첫 프레임에 상태가 선다.
+ */
+SW_TEST_CASE( FractureComponentTest, PhysicsFrameDoesNotWaitForQueuedLoads )
+{
+    using namespace sw;
+    const test::ScopedDeterministicRunPolicy policy{ true }; // 프로필은 바로 끝낸다 — 끝나지 않은 읽기는 아래에서 넣는 하나뿐이다
+    GameObjectManager                        manager;
+    AnchoredShapeCountTestComponent*         pWall = manager.createGameObject( hashed_string( "Wall" ) )->addComponent<AnchoredShapeCountTestComponent>();
+    SW_REQUIRE_NOT_NULL( pWall );
+    pWall->setProfilePath( "engine/destruction/default.destruction.xml" );
+    pWall->setAnchorMode( FractureAnchorMode::Bottom );
+    manager.beginPlay();
+    const shared_ptr<QueuedLoadOperation> pQueued = sw::make_shared<QueuedLoadOperation>();
+    AssetReadySet&                        loads   = test::ReflectedFieldRead::edit<AssetReadySet>( static_cast<FractureBaseComponent&>( *pWall ), "_dataLoads" );
+    test::ReflectedFieldRead::edit<vector<shared_ptr<AssetLoadOperation>>>( loads, "_listOperation" ).push_back( pQueued );
+
+    test::PhysicsTestBodies::runFrames( manager, 3 );
+    SW_EXPECT_FALSE( pWall->isStateReady() );
+    SW_EXPECT_EQUAL( pQueued->_loadCount, 0u );
+    SW_EXPECT_TRUE( pWall->findAsset() == nullptr );
+    SW_EXPECT_TRUE( pWall->hasFractureData() ); // 부수는 쪽은 읽는 중인 몸을 끄지 않고 피해를 준다
+    pWall->applyRadialDamageAtWorld( float3{ 1.0f, 2.0f, 0.0f }, 0.6f, 100000.0f, 0.0f );
+    test::PhysicsTestBodies::runFrames( manager, 1 );
+    SW_EXPECT_TRUE( pWall->hasPendingDamage() );
+    SW_EXPECT_FALSE( pWall->isFractured() );
+
+    pQueued->wait();
+    test::PhysicsTestBodies::runFrames( manager, 1 );
+    SW_EXPECT_TRUE( pWall->isStateReady() );
+    SW_EXPECT_FALSE( pWall->hasPendingDamage() );
+    SW_EXPECT_TRUE( pWall->isFractured() );
+}
+
+/**
+ * @brief [FractureComponentTest] 파쇄 에셋과 프로필은 물리 프레임 전에 미리 요청되고, 결정적 실행에서 상태가 서는 프레임과 그 상태는 파일을 읽지 않는 벽과 같다
  * @details 음성 대조: 미리 요청하지 않으면 놓침(miss)이 `onPostLoad` 가 아니라 첫 물리 프레임에서 오른다.
  */
 SW_TEST_CASE( FractureComponentTest, DataIsRequestedBeforeTheFirstPhysicsFrame )
 {
     using namespace sw;
-    const test::ScopedScratchDomain       domain;
-    const shared_ptr<const FractureAsset> asset = makeTwoSlotWallAsset();
+    const test::ScopedDeterministicRunPolicy policy{ true };
+    const test::ScopedScratchDomain          domain;
+    const shared_ptr<const FractureAsset>    asset = makeTwoSlotWallAsset();
     SW_REQUIRE_TRUE( asset != nullptr && asset->saveToFile( domain.makeDiskPath( "wall.fracture" ) ) );
     const CacheStatsCounters* const pStats = CacheStatsHandleTestAccess::getCounters( CacheStats::getOrCreate( SharedAssetCache<FractureAsset>::kAssetTypeName ) );
     SW_REQUIRE_NOT_NULL( pStats );

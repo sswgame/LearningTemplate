@@ -24,6 +24,7 @@
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/World/Object/Component/ComponentTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
@@ -311,8 +312,9 @@ SW_TEST_CASE( DestructionReplicationTest, ClientBuffersAreCapped )
  */
 SW_TEST_CASE( DestructionReplicationTest, RepeatedSnapshotRequestWaitsOutTheInterval )
 {
-    GameObjectManager manager;
-    GameObject*       pWall = manager.createGameObject( hashed_string( "Wall2D" ) );
+    const test::ScopedDeterministicRunPolicy policy{ true }; // 프로필 읽기를 요청한 자리에서 끝낸다 — 상태가 서는 프레임이 워커에 달리지 않는다
+    GameObjectManager                        manager;
+    GameObject*                              pWall = manager.createGameObject( hashed_string( "Wall2D" ) );
     SW_REQUIRE_NOT_NULL( pWall );
     FractureBaseComponent* pFracture = TypeCastUtil::castTo<FractureBaseComponent>( manager.addComponentByName( pWall, hashed_string( "Fracture2DComponent" ) ) );
     SW_REQUIRE_NOT_NULL( pFracture );

@@ -249,7 +249,7 @@ namespace sw
      * @brief 게임이 시작 전에 끝낼 에셋들의 준비 집합입니다. 로딩 화면은 이 집합만 묻습니다(언리얼 `FStreamableManager::RequestAsyncLoad` 의 묶음 핸들).
      * @details 집합은 핸들을 쥐므로, 캐시가 약한 참조인 종류(메시)도 집합이 살아 있는 동안 남습니다. 막고 기다리는 `wait` 는 두지 않습니다 —
      *          완료 단계가 있는 종류(텍스처)는 디바이스 스레드에서만 끝나므로, 게임 스레드가 막고 기다리면 그 단계가 영영 오지 않을 수 있습니다.
-     *          로딩 화면은 프레임마다 `isReady()` 를 묻습니다.
+     *          쓰는 쪽은 프레임마다 `isLoading()` 을 묻습니다.
      */
     REFLECT( DevReflect )
     class SW_API AssetReadySet
@@ -268,6 +268,11 @@ namespace sw
 
         /** @brief 집합을 비웁니다. 쥐고 있던 에셋을 놓습니다(진행 중인 로드는 그대로 끝나고 버려집니다). */
         void clear() { _listOperation.clear(); }
+
+        /** @brief 넣은 핸들이 없으면 true 입니다. */
+        [[nodiscard]] bool isEmpty() const { return _listOperation.empty(); }
+        /** @brief 아직 끝나지 않은 로드가 있으면 true 입니다. 실패도 끝난 것입니다. 기다리거나 로드를 집어 실행하지 않습니다. */
+        [[nodiscard]] bool isLoading() const { return countState( AsyncLoadState::Pending ) != 0; }
 
     private:
         /** @brief 상태가 @p state 인 수입니다(로딩 화면의 진행은 `Pending` · `Ready`). */
