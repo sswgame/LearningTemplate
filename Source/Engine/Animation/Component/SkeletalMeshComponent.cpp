@@ -17,6 +17,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
 #include "Engine/Rendering/Visual/Component/MeshSectionComponent.h"
 #include "Engine/Rendering/Visual/MeshLODSettings.h"
 #include "Engine/System/Config/EngineConfig.h"
@@ -237,7 +238,8 @@ namespace sw
     {
         if ( skeleton == nullptr )
             skeleton = SkeletalMeshComponentInternal::getImplicitSkeleton();
-        _skeleton = SharedAssetRef<Skeleton>{ std::move( skeleton ) };
+        _skeleton             = SharedAssetRef<Skeleton>{ std::move( skeleton ) };
+        _pVertexAnimationClip = nullptr; // VAT 는 스켈레톤마다 굽는다 — 그대로 남지 않고 다음 평가가 새 스켈레톤의 것을 받는다(`isCrowdStateKept`)
         resetPoseBuffers();
         refreshSkinnedBounds();
     }
@@ -699,17 +701,74 @@ namespace sw
         input._bOwnTime = getOwner().computeTimeScale() != 1.0f ? SW_TRUE : SW_FALSE;
         if ( input._bOwnTime == SW_TRUE || describeSharedPose( input._request ) == false )
             return input;
-        input._request._skinningMethod    = _skinningMethod; // 묶음은 같은 방식의 유닛끼리만 나눈다
-        const AnimationPhaseTask* pWriter = findSolePoseWriter();
-        input._clip                       = pWriter->call<&AnimationPhaseTaskTable::_findSharedPoseClip>( input._request._pClip );
-        if ( input._request._pNextClip != nullptr )
-            input._nextClip = pWriter->call<&AnimationPhaseTaskTable::_findSharedPoseClip>( input._request._pNextClip );
+        input._request._skinningMethod = _skinningMethod; // 묶음은 같은 방식의 유닛끼리만 나눈다
+        if ( isCrowdStateKept( input._request ) )
+            input._bKept = SW_TRUE;
+        else
+            acquireSharedPoseClips( input );
         return input;
+    }
+
+    void SkeletalMeshComponent::acquireSharedPoseClips( AnimationCrowdShareInput& inoutInput ) const
+    {
+        const AnimationPhaseTask* pWriter = findSolePoseWriter();
+        if ( pWriter == nullptr )
+            return;
+        inoutInput._clip = pWriter->call<&AnimationPhaseTaskTable::_findSharedPoseClip>( inoutInput._request._pClip );
+        if ( inoutInput._request._pNextClip != nullptr )
+            inoutInput._nextClip = pWriter->call<&AnimationPhaseTaskTable::_findSharedPoseClip>( inoutInput._request._pNextClip );
+    }
+
+    bool SkeletalMeshComponent::canUseVertexAnimation( const AnimationSharedPoseRequest& request ) const
+    {
+        // 아주 멀면 VAT — 따르는 유닛이 없고 재생 속도가 1 일 때(셰이더는 VAT 시계를 그대로 흘린다).
+        // 본을 판정에 쓰는 유닛(`AlwaysTickPoseAndRefreshBones`)은 VAT 로 가지 않는다 — VAT 는 본을 갱신하지 않아 히트 존 · 소켓이 굳는다(묶음은 모델 공간을 준다).
+        return _lodState._bVertexAnimation == SW_TRUE && _bHasDependents == SW_FALSE && shouldUpdateBonesWhenNotRendered() == false && request._playRate == 1.0f;
+    }
+
+    bool SkeletalMeshComponent::isCrowdStateKept( const AnimationSharedPoseRequest& request ) const
+    {
+        const bool bCannotKeep = _bShareCrowdPose == SW_FALSE || _skinSourceMesh == nullptr || _leader.isValid() || request._pNextClip != nullptr;
+        if ( bCannotKeep )
+            return false;
+        const Mesh* const pMesh = getRawMesh();
+        if ( _crowdMode == AnimationCrowdMode::Shared )
+        {
+            // VAT 거리로 넘어간 유닛은 메시가 준비됐는지 군중에 물어야 한다.
+            const bool bBucketMesh = _pCrowdBucket != nullptr && pMesh == _skinSourceMesh.get() && pMesh == _pCrowdBucket->getMesh().get();
+            return bBucketMesh && canUseVertexAnimation( request ) == false && _pCrowdBucket->getKey().isRequestedState( request, *_skeleton, _skinSourceMesh->getContentID() );
+        }
+        if ( _crowdMode != AnimationCrowdMode::VertexAnimation || pMesh == nullptr )
+            return false;
+        const MeshVertexAnimation* const pVertexAnimation = pMesh->findVertexAnimation();
+        const bool                       bSameClip        = pVertexAnimation != nullptr && _pVertexAnimationClip == request._pClip;
+        const bool                       bSameSource      = _skinSourceMesh->getContentID() == _skinSourceContentID; // 제자리에서 다시 읽힌 원본은 새 VAT 를 받는다
+        return bSameClip && bSameSource && canUseVertexAnimation( request ) && _skinningMethod == SkinningMethod::Linear &&
+               pVertexAnimation->_bAnchorRootMotion == request._bAnchorRootMotion;
     }
 
     void SkeletalMeshComponent::updateCrowdMembership( AnimationCrowd& crowd, const AnimationCrowdShareInput& input )
     {
-        updateCrowdState( crowd, input );
+        if ( input._bKept == SW_FALSE )
+        {
+            updateCrowdState( crowd, input );
+        }
+        else if ( isCrowdStateKept( input._request ) == false )
+        {
+            // 워커가 읽은 뒤 앞 유닛이 메시를 갈며 낸 알림이 이 유닛을 바꿨다 — 소유권을 받아 처음부터 판정한다.
+            AnimationCrowdShareInput changedInput = input;
+            acquireSharedPoseClips( changedInput );
+            updateCrowdState( crowd, changedInput );
+        }
+        else if ( _crowdMode == AnimationCrowdMode::Shared )
+        {
+            enterCrowdBucket( *_pCrowdBucket, _bVisibleHint == SW_TRUE || shouldUpdateBonesWhenNotRendered() );
+        }
+        else
+        {
+            _frameContext._bPoseNeeded = SW_FALSE;
+            _bInterpolateFrame         = SW_FALSE;
+        }
         refreshDrawnSkinSlot();
     }
 
@@ -744,12 +803,8 @@ namespace sw
         }
         else if ( clip != nullptr )
         {
-            // 아주 멀면 VAT — 따르는 유닛이 없고 재생 속도가 1 일 때(셰이더는 VAT 시계를 그대로 흘린다).
             // 듀얼 쿼터니언 유닛은 군중이 VAT 를 주지 않아 묶음으로 남는다(VAT 는 선형으로 굽는다).
-            // 본을 판정에 쓰는 유닛(`AlwaysTickPoseAndRefreshBones`)은 VAT 로 가지 않는다 — VAT 는 본을 갱신하지 않아 히트 존 · 소켓이 굳는다(묶음은 모델 공간을 준다).
-            const bool bUseVertexAnimation =
-                _lodState._bVertexAnimation == SW_TRUE && _bHasDependents == SW_FALSE && shouldUpdateBonesWhenNotRendered() == false && request._playRate == 1.0f;
-            if ( bUseVertexAnimation )
+            if ( canUseVertexAnimation( request ) )
             {
                 shared_ptr<Mesh> vertexMesh =
                     crowd.getOrCreateVertexAnimationMesh( _skinSourceMesh, _skeleton.snapshot(), clip, request._bAnchorRootMotion == SW_TRUE, _skinningMethod, getMeshID() );
@@ -857,10 +912,10 @@ namespace sw
         return true;
     }
 
-    bool SkeletalMeshComponent::hasPrepareTask() const
+    bool SkeletalMeshComponent::isPrepareNeeded() const
     {
         return ContainerUtil::containsIf( _listTask, []( const AnimationPhaseTask& task )
-        { return task.isBound<&AnimationPhaseTaskTable::_prepare>(); } );
+        { return task.isPrepareNeeded(); } );
     }
 
     void SkeletalMeshComponent::prepareAnimationTasks()

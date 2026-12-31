@@ -161,6 +161,8 @@ namespace sw
         VisibilityBasedAnimationTickOption getVisibilityBasedTickOption() const { return _visibilityBasedTickOption; }
         /** @brief 이번 프레임에 포즈를 만들면 true 입니다(`beginAnimationFrame` 뒤에 의미가 있습니다). */
         bool isPoseNeededThisFrame() const { return _frameContext._bPoseNeeded == SW_TRUE; }
+        /** @brief 이번 프레임에 건너뛴 포즈를 보간으로 채우면 true 입니다. 이것과 `isPoseNeededThisFrame` 이 모두 거짓이면 포즈 단계 넷이 할 일이 없습니다. */
+        bool isPoseInterpolatedThisFrame() const { return _bInterpolateFrame == SW_TRUE; }
 
         // --- LOD ---
         /** @brief LOD 판정을 받습니다(게임 스레드, `AnimationSubsystem` 이 평가 앞에 부릅니다). 가시성 훅, 주기, 보간, 본 LOD 단계를 정합니다. */
@@ -255,8 +257,8 @@ namespace sw
          *          작업의 `isAnimationActive` 도 워커에서 부르므로 주인의 상태를 읽기만 해야 한다.
          */
         [[nodiscard]] bool beginAnimationFrame( float32 deltaSeconds, uint64 frameIndex, uint64 updateFrame );
-        /** @brief 준비 훅(`AnimationPhaseTaskTable::_prepare`)을 이은 작업이 있으면 true 입니다(워커가 묻는다). 거짓이면 `prepareAnimationTasks` 가 할 일이 없습니다. */
-        bool hasPrepareTask() const;
+        /** @brief 이번 프레임에 준비 훅(`AnimationPhaseTaskTable::_prepare`)이 할 일이 있는 작업이 있으면 true 입니다(워커가 묻는다 — `_prepareNeeded`). 거짓이면 `prepareAnimationTasks` 를 부르지 않습니다. */
+        bool isPrepareNeeded() const;
         /** @brief 작업들의 `prepareAnimationFrame` 을 등록 순서로 부릅니다(게임 스레드 — 다른 오브젝트를 읽는 스냅샷 자리). */
         void prepareAnimationTasks();
         /** @brief 동기 그룹에 든 플레이어(`AnimationPhaseTaskTable::_syncPlayer`)를 내는 작업이 있으면 true 입니다(시간 단계를 돌린 워커가 이어서 묻는다 — 주인은 읽기만). */
@@ -362,6 +364,15 @@ namespace sw
         bool hasPoseWriter() const;
         /** @brief 리더가 묶음을 나누면 리더 묶음과 같은 클립 · 위상의 묶음에 듭니다(`AnimationCrowd::joinFollowerBucket`). 들었으면 true 입니다. */
         bool joinLeaderCrowdBucket( AnimationCrowd& crowd, bool bVisible );
+        /** @brief @p request 를 VAT 로 그릴 거리 · 조건이면 true 입니다(메시가 준비됐는지는 보지 않는다). */
+        bool canUseVertexAnimation( const AnimationSharedPoseRequest& request ) const;
+        /**
+         * @brief 지난 프레임에 든 묶음 · VAT 가 이번 요청 @p request 에도 그대로 답이면 true 입니다. 리더를 따르거나 섞는 유닛은 늘 거짓입니다.
+         * @details 군중의 거의 모두가 거의 모든 프레임에 여기 든다. 공유 참조 수를 건드리지 않아 워커들이 함께 묻고, 참이면 게임 스레드는 묶음에 세기만 한다.
+         */
+        bool isCrowdStateKept( const AnimationSharedPoseRequest& request ) const;
+        /** @brief 나눌 포즈 요청의 클립 소유권을 @p inoutInput 에 담습니다. */
+        void acquireSharedPoseClips( AnimationCrowdShareInput& inoutInput ) const;
         /** @brief 묶음에 들어 묶음의 메시를 그리고 이번 프레임 포즈 단계를 건너뜁니다. */
         void enterCrowdBucket( AnimationCrowdBucket& bucket, bool bVisible );
         /** @brief 묶음 참조를 놓고 혼자 도는 상태로 돌아갑니다. */

@@ -131,6 +131,8 @@ namespace sw
             [[nodiscard]] bool tryUpload( uint64 ownerKey, uint32 partIndex, MeshComponent& mesh );
             /** @brief 지금 상태를 모든 메시에 올렸다고 적습니다. 같은 번호는 다시 올리지 않습니다. */
             void markUploaded() { _uploadedRevision = _state.getRevision(); }
+            /** @brief 상태가 그대로여도 다음 틱에 다시 올리게 합니다(그리는 메시가 바뀌었다). */
+            void requestUpload();
 
         private:
             CharacterSurfaceState   _state;
@@ -648,12 +650,19 @@ namespace sw
          *        소켓도 비율도 그대로다.
          */
         bool isPhaseTaskRequestingFrame() const { return false; }
-        /** @brief 소켓 작업의 캡처 훅입니다(워커). 마무리 `refreshSocketTransforms` 가 떠 둔 것을 씁니다. */
-        void captureSocketPose( const SkeletalMeshComponent& body ) { _socketPose.capture( body ); }
+        /**
+         * @brief 소켓 작업의 캡처 훅입니다(워커). 몸 소켓에 붙은 부품이 있으면 마무리 `refreshSocketTransforms` 가 떠 둔 것을 씁니다.
+         * @details 붙은 부품이 없으면 게임 스레드가 할 일이 없어 여기서 바로 지난 포즈로 삼는다. 그 캐릭터의 `tryGetSocketWorldTransform` 은 마무리 콜백에서 이번 프레임의 포즈를 읽는다.
+         */
+        void captureSocketPose( const SkeletalMeshComponent& body );
+        /** @brief 몸 유닛의 소켓에 붙은 부품이 하나라도 있으면 true 입니다. */
+        bool hasBodySocketPart() const;
+        /** @brief 포즈가 바뀌었거나(`SocketPose::isStale`), 몸 메시가 주 컴포넌트와 따로라(몸만 움직여도 부품 자리가 바뀐다) 소켓 자리를 다시 잡아야 하면 true 입니다. */
+        bool isSocketPlacementStale( const SkeletalMeshComponent& body ) const;
         /**
          * @brief 마무리(`refreshSocketTransforms`)가 할 일이 있으면 true 입니다(워커, 캡처 뒤 — `AnimationPhaseTaskTable::_finishNeeded`).
-         *        포즈가 바뀌었거나(`SocketPose::isStale`), 몸 메시가 주 컴포넌트와 따로일 때(몸만 움직여도 부품 자리가 바뀐다)입니다.
-         *        몸 메시가 주 컴포넌트이고 본이 그대로인 캐릭터는 직렬 마무리 순회에서 빠진다.
+         *        몸 소켓에 붙은 부품이 있고 그 자리를 다시 잡아야 할 때(`isSocketPlacementStale`)입니다.
+         *        맨손인 캐릭터, 몸 메시가 주 컴포넌트이고 본이 그대로인 캐릭터는 직렬 마무리 순회에서 빠진다.
          */
         bool isSocketRefreshNeeded( const SkeletalMeshComponent& body ) const;
         /** @brief 첫 차림(`isAwaitingFirstOutfit`)이나 합친 메시(`isAwaitingMergedMesh`)를 기다리는 동안 거짓입니다 — 몸 유닛이 그때까지 그리지 않는다. */
@@ -683,10 +692,10 @@ namespace sw
          * @details 대기 목록에 있는 동안 자동화의 "에셋 일 0" 이 이 조립을 센다 — 틱이 따로 기다리면 그 프레임이 캡처 판정에 보이지 않았다.
          */
         static bool waitMeshAssembly( Component& component, GameSeconds deltaTime );
-        /** @brief 줄에 선 메시 조립의 걸음을 합니다 — 짓기를 아직 안 냈으면 워커에 내고(`MeshAssembly::startBuild`), 다 지었으면 겁니다(`applyMeshAssembly`). 줄에 선 걸음이 없으면 false 입니다. */
-        [[nodiscard]] bool runMeshAssemblyStep( GameObjectManager& manager );
-        /** @brief 워커가 지은 메시를 몸과 스킨드 부품 유닛의 스킨 원본으로 겁니다(바꿀 것이 없는 부품은 원본). 틱 밖, 게임 스레드입니다. */
-        void applyMeshAssembly( GameObjectManager& manager );
+        /** @brief 줄에 선 메시 조립의 걸음을 합니다 — 짓기를 아직 안 냈으면 워커에 내고(`MeshAssembly::startBuild`), 다 지었으면 겁니다(`applyMeshAssembly`). 줄에 선 걸음이 없으면 false 입니다. @p bLimited 는 이번 프레임에 시간 상한이 있는지다. */
+        [[nodiscard]] bool runMeshAssemblyStep( GameObjectManager& manager, bool bLimited );
+        /** @brief 워커가 지은 메시를 몸과 스킨드 부품 유닛의 스킨 원본으로 겁니다(바꿀 것이 없는 부품은 원본). 틱 밖, 게임 스레드입니다. @p bLimited 이면 표면 올리기는 다음 틱에 맡깁니다. */
+        void applyMeshAssembly( GameObjectManager& manager, bool bLimited );
         /**
          * @brief 합치지 않은 부품의 유닛마다 베이크한 사본(없으면 원본)을 스킨 원본으로 걸고 부품의 베이크 여부를 적습니다. `applyMeshAssembly` 의 일부입니다.
          * @param bMerged 합친 메시를 이미 몸 유닛에 걸었으면 true — 합친 부품은 건너뜁니다.

@@ -158,11 +158,32 @@ namespace AnimationVisibilityTickTestInternal
         void                prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& ) { _pListPrepared->push_back( &skeletalMesh ); }
     };
 
+    /** @brief 준비할 일이 있는지 스스로 답하는 작업입니다 — 없다고 답한 프레임에는 준비가 불리지 않는다. */
+    class OptionalPrepareTask final
+    {
+    public:
+        bool   _bPrepareNeeded{ false };
+        uint32 _prepareCount{ 0 };
+
+        static const AnimationPhaseTaskTable& getPhaseTaskTable()
+        {
+            static constexpr AnimationPhaseTaskTable kPhaseTask = AnimationPhaseTaskTable::makeWithoutPhases<&OptionalPrepareTask::isAnimationActive>()
+                                                                      .with<&AnimationPhaseTaskTable::_prepare, &OptionalPrepareTask::prepareAnimationFrame>()
+                                                                      .with<&AnimationPhaseTaskTable::_prepareNeeded, &OptionalPrepareTask::isPrepareNeeded>();
+            return kPhaseTask;
+        }
+
+        bool isAnimationActive() const { return true; }
+        bool isPrepareNeeded() const { return _bPrepareNeeded; }
+        void prepareAnimationFrame( SkeletalMeshComponent&, const AnimationFrameContext& ) { ++_prepareCount; }
+    };
+
     /** @brief 단계 함수 없이 캡처만 하는 작업입니다. */
     class TipCaptureTask final
     {
     public:
         float32 _tipHeight{ 0.0f };
+        uint32  _captureCount{ 0 };
 
         static const AnimationPhaseTaskTable& getPhaseTaskTable()
         {
@@ -172,7 +193,11 @@ namespace AnimationVisibilityTickTestInternal
         }
 
         bool isAnimationActive() const { return false; }
-        void captureTip( const SkeletalMeshComponent& skeletalMesh ) { _tipHeight = skeletalMesh.getModelSpaceTransforms()[2].getTranslation()._y; }
+        void captureTip( const SkeletalMeshComponent& skeletalMesh )
+        {
+            _tipHeight = skeletalMesh.getModelSpaceTransforms()[2].getTranslation()._y;
+            ++_captureCount;
+        }
     };
 
     /** @brief `BasePose` 에서 루트를 위로 옮기는 작업입니다 — 리더를 따르는 유닛이 받은 포즈 위에 제 포즈를 쓰는 경우입니다. */
@@ -526,6 +551,56 @@ SW_TEST_CASE( AnimationVisibilityTickTest, PrepareRunsOncePerUnitInStableOrder )
     {
         registration.reset();
     }
+}
+
+/**
+ * @brief [AnimationVisibilityTickTest] 직렬 준비는 할 일이 있다고 답한 프레임에만 불린다
+ * @details 변이: 시작 워커가 훅이 이어졌는지만 보면(예전 모양) 할 일 없는 유닛도 프레임마다 게임 스레드가 부른다.
+ */
+SW_TEST_CASE( AnimationVisibilityTickTest, PrepareRunsOnlyWhenPrepareNeeded )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    constexpr GameSeconds        kFrame{ 1.0f / 60.0f };
+    GameObjectManager            manager;
+    SkeletalMeshComponent* const pMesh = manager.createGameObject( hashed_string( "Optional" ) )->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setSkeleton( makeArmSkeleton() );
+    OptionalPrepareTask task;
+    const Subscription  registration = pMesh->registerAnimationPhaseTask( OptionalPrepareTask::getPhaseTaskTable(), task );
+    manager.beginPlay();
+
+    manager.update( kFrame );
+    manager.update( kFrame );
+    SW_EXPECT_EQUAL( 0u, task._prepareCount );
+    task._bPrepareNeeded = true;
+    manager.update( kFrame );
+    SW_EXPECT_EQUAL( 1u, task._prepareCount );
+}
+
+/**
+ * @brief [AnimationVisibilityTickTest] 포즈를 만들지 않는 프레임은 포즈 단계를 건너뛰어도 캡처와 마무리는 그대로 불린다
+ * @details 변이: 건너뛰는 유닛의 캡처까지 빼면 화면 밖 애니메이터의 재생 상태가 멈추고, 마무리를 빼면 화면 밖 유닛의 루트 이동이 멈춘다.
+ */
+SW_TEST_CASE( AnimationVisibilityTickTest, SkippedPoseStillCapturesAndFinishes )
+{
+    using namespace AnimationVisibilityTickTestInternal;
+    constexpr GameSeconds        kFrame{ 1.0f / 60.0f };
+    GameObjectManager            manager;
+    SkeletalMeshComponent* const pMesh = manager.createGameObject( hashed_string( "Offscreen" ) )->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setSkeleton( makeArmSkeleton() );
+    pMesh->applyAnimationLOD( AnimationLODState::makeState( makeSettings(), 0.0f, false, nullptr ) );
+    ScriptedSwingTask  swingTask;
+    TipCaptureTask     captureTask;
+    const Subscription swingRegistration   = pMesh->registerAnimationPhaseTask( ScriptedSwingTask::getPhaseTaskTable(), swingTask );
+    const Subscription captureRegistration = pMesh->registerAnimationPhaseTask( TipCaptureTask::getPhaseTaskTable(), captureTask );
+    manager.beginPlay();
+
+    manager.update( kFrame ); // 첫 프레임은 `_bPoseDirty` 라 화면 밖에서도 만든다
+    manager.update( kFrame );
+    SW_EXPECT_FALSE( pMesh->isPoseNeededThisFrame() );
+    SW_EXPECT_EQUAL( 2u, captureTask._captureCount );
+    SW_EXPECT_NEAR( 1.5f * 2.0f / 60.0f, swingTask.getRootTravel(), 1e-5f );
 }
 
 /** @brief [AnimationVisibilityTickTest] 화면에 다시 들어온 프레임은 갱신 주기 차례가 아니어도 포즈를 만든다 — 아니면 차례가 올 때까지 나가기 전 포즈로 보이다가 튄다 */
