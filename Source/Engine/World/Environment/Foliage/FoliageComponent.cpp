@@ -40,6 +40,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/World/Object/GameObject/SceneViewSet.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 #include "Engine/World/Physics/Field/WindComponent.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
@@ -193,28 +194,6 @@ namespace sw
                 return static_cast<int32>( cellUnits );
             }
 
-            /**
-             * @brief 인스턴스를 메시마다 셀마다 묶습니다. 메시를 얻지 못한 인스턴스는 뺀다.
-             * @details 키 순서로 돌므로 새 셀을 등록하는 차례가 결정적이다. 셀 번호가 int32 를 넘는 자리면 오류다.
-             */
-            static expected<map<FoliageComponent::CellKey, vector<uint32>>> groupByCell( const vector<PlacementInstance>& listInstance, const vector<shared_ptr<Mesh>>& listMesh, float32 cellSize )
-            {
-                map<FoliageComponent::CellKey, vector<uint32>> mapCellToInstance;
-                for ( uint32 instanceIndex = 0; instanceIndex < listInstance.size(); ++instanceIndex )
-                {
-                    const PlacementInstance& instance            = listInstance[instanceIndex];
-                    const bool               bMissingFoliageMesh = instance._entryIndex < 0 || static_cast<size_t>( instance._entryIndex ) >= listMesh.size() || listMesh[static_cast<size_t>( instance._entryIndex )] == nullptr;
-                    if ( bMissingFoliageMesh )
-                        continue;
-                    const optional<int32> cellX = toCellIndex( MathUtil::floor( instance._planePosition._x / cellSize ) );
-                    const optional<int32> cellZ = toCellIndex( MathUtil::floor( instance._planePosition._y / cellSize ) );
-                    if ( cellX.has_value() == false || cellZ.has_value() == false )
-                        return unexpected( Error{ Error::Type::InvalidArgument, "an instance lies outside the int32 cell range" } );
-                    mapCellToInstance[FoliageComponent::CellKey{ static_cast<uint32>( instance._entryIndex ), *cellX, *cellZ }].push_back( instanceIndex );
-                }
-                return mapCellToInstance;
-            }
-
             /** @brief 셀 하나의 인스턴스들(@p listIndex 순서)의 내용 해시입니다. 같으면 셀 배치를 다시 만들지 않는다. */
             static uint64 computeCellHash( const vector<PlacementInstance>& listInstance, const vector<uint32>& listIndex )
             {
@@ -260,11 +239,129 @@ namespace sw
         };
     } // namespace
 
+    /** @brief 레이어 하나의 배치 결과입니다. 게임 스레드는 이것으로 셀 배치만 만든다. */
+    struct FoliageComponent::PlacementLayer
+    {
+        /** @brief 셀 하나에 드는 인스턴스들입니다. */
+        struct CellGroup
+        {
+            CellKey        _key{};
+            uint64         _contentHash{ 0 }; ///< 같으면 셀 배치를 다시 만들지 않는다
+            vector<uint32> _listInstanceIndex{};
+        };
+
+        vector<PlacementCandidate> _listCandidate{}; ///< 후보마다 표면 판정. 다음 지형 편집의 부분 계산이 이어 쓴다. 평면 위면 비어 있다
+        vector<PlacementInstance>  _listInstance{};
+        vector<CellGroup>          _listCell{};               ///< 키 순서라 새 셀을 등록하는 차례가 결정적이다
+        bool                       _bCellOutOfRange{ false }; ///< 셀 번호가 int32 를 넘는 자리가 있다
+
+        /** @brief 인스턴스를 메시마다 셀마다 묶어 `_listCell` 을 채웁니다. */
+        void groupByCell( float32 cellSize )
+        {
+            using Internal = FoliageComponentInternal;
+            _listCell.clear();
+            _bCellOutOfRange = false;
+            map<CellKey, vector<uint32>> mapCellToInstance;
+            for ( uint32 instanceIndex = 0; instanceIndex < _listInstance.size(); ++instanceIndex )
+            {
+                const PlacementInstance& instance = _listInstance[instanceIndex];
+                if ( instance._entryIndex < 0 )
+                    continue;
+                const optional<int32> cellX = Internal::toCellIndex( MathUtil::floor( instance._planePosition._x / cellSize ) );
+                const optional<int32> cellZ = Internal::toCellIndex( MathUtil::floor( instance._planePosition._y / cellSize ) );
+                if ( cellX.has_value() == false || cellZ.has_value() == false )
+                {
+                    _bCellOutOfRange = true;
+                    return;
+                }
+                mapCellToInstance[CellKey{ static_cast<uint32>( instance._entryIndex ), *cellX, *cellZ }].push_back( instanceIndex );
+            }
+            _listCell.reserve( mapCellToInstance.size() );
+            for ( auto& [key, listIndex] : mapCellToInstance )
+            {
+                const uint64 contentHash = Internal::computeCellHash( _listInstance, listIndex );
+                _listCell.push_back( CellGroup{ key, contentHash, std::move( listIndex ) } );
+            }
+        }
+    };
+
+    /**
+     * @brief 모든 레이어의 배치 계산입니다. 워커에 넘길 때는 높이장 사본을 읽으므로 짓는 동안 지형 편집 · 다시 읽기 · 씬 해제가 기다리지 않습니다.
+     * @details 결과의 후보 판정은 계산 뒤에도 남아 다음 부분 계산이 이어 쓴다(`keepOnlyCandidates`).
+     */
+    struct FoliageComponent::PlacementBuild
+    {
+        struct LayerInput
+        {
+            PlacementRule   _rule{};
+            vector<float32> _listMeshWeight{};
+        };
+        struct Input
+        {
+            vector<LayerInput>        _listLayer{};
+            vector<PlacedVolumeShape> _listExclusionShape{}; ///< 게임 스레드가 모은 제외 모양(`collectExclusionShapes`). 워커가 씬 레지스트리를 읽지 않는다
+            TerrainHeightfield        _heightfield{};        ///< 지형 위 배치를 워커에 넘길 때만 채우고, 받으면 비운다
+            AABB2D                    _region{};
+            optional<AABB2D>          _dirtyArea{}; ///< 있으면 앞 결과의 후보 판정에서 이 안만 다시 판정한다
+            float32                   _flatHeight{ 0.0f };
+            float32                   _cellSize{ 0.0f };
+            bool                      _bRefresh{ false }; ///< 지형 편집을 따라가는 계산이다(로그)
+        };
+        using Output = vector<PlacementLayer>;
+
+        SnapshotFrameJob<Input, Output> _job{ "FoliagePlacement", &PlacementBuild::build };
+        Stopwatch                       _stopwatch{}; ///< 넘긴 뒤 셀에 걸 때까지(로그)
+
+        static void build( const Input& input, Output& inoutListLayer ) { compute( input, input._heightfield.isValid() ? &input._heightfield : nullptr, inoutListLayer ); }
+
+        /**
+         * @brief 레이어마다 배치를 계산합니다. @p pHeightfield 가 nullptr 이면 오너 높이의 평면 위입니다.
+         * @details 레이어 계산은 읽기 전용 입력(규칙 · 영역 · 높이장 · 제외 모양)을 읽고 제 레이어 칸만 쓴다. 레이어끼리 독립이라 병렬 for 하나로 나눈다(언리얼 ParallelFor).
+         *          레이어 안의 후보 판정도 병렬 for 라 겹쳐 돈다. 백그라운드 본문에서 부르면 나눈 몫도 Low 줄에 선다. 작업 시스템이 없으면 이 스레드에서 차례로 돈다.
+         */
+        static void compute( const Input& input, const TerrainHeightfield* pHeightfield, Output& inoutListLayer )
+        {
+            inoutListLayer.resize( input._listLayer.size() );
+            EngineThreadAccess::parallelFor( span<PlacementLayer>( inoutListLayer ), ParallelSchedule::byCost(), [&input, pHeightfield]( uint32 layerIndex, PlacementLayer& inoutLayer )
+            {
+                if ( pHeightfield != nullptr )
+                {
+                    computeLayer( input, input._listLayer[layerIndex], TerrainPlacementSurface( *pHeightfield ), inoutLayer );
+                    return;
+                }
+                computeLayer( input, input._listLayer[layerIndex], FlatPlacementSurface( input._flatHeight ), inoutLayer );
+                inoutLayer._listCandidate.clear(); // 따라갈 지형이 없다
+            } );
+        }
+
+        static void computeLayer( const Input& input, const LayerInput& layer, const IPlacementSurface& surface, PlacementLayer& inoutLayer )
+        {
+            // 들고 있는 판정이 이 규칙 · 영역의 것이 아니면(후보 수가 다르다) 처음부터 판정한다.
+            const bool bResampled = input._dirtyArea.has_value() &&
+                                    PlacementScatter::resampleCandidates( layer._rule, input._region, &surface, input._listExclusionShape, *input._dirtyArea, inoutLayer._listCandidate );
+            if ( bResampled == false )
+                PlacementScatter::sampleCandidates( layer._rule, input._region, &surface, input._listExclusionShape, inoutLayer._listCandidate );
+            PlacementScatter::resolveCandidates( layer._rule, input._region, inoutLayer._listCandidate, layer._listMeshWeight, inoutLayer._listInstance );
+            inoutLayer.groupByCell( input._cellSize );
+        }
+
+        /** @brief 셀에 건 뒤 다음 계산이 이어 쓸 후보 판정만 남기고 놓습니다(높이장 사본 · 인스턴스 · 셀 묶음). */
+        static void keepOnlyCandidates( Input& inoutInput, Output& inoutListLayer )
+        {
+            inoutInput._heightfield = TerrainHeightfield{};
+            for ( PlacementLayer& layer : inoutListLayer )
+            {
+                layer._listInstance = vector<PlacementInstance>{};
+                layer._listCell     = vector<PlacementLayer::CellGroup>{};
+            }
+        }
+    };
+
     FoliageComponent::FoliageComponent( GameObject& owner )
         : SceneComponent{ owner }
         , _listCell{}
         , _listLayerMaterial{}
-        , _listLayerCandidate{}
+        , _pPlacementBuild{}
         , _listBuiltLayerShape{}
         , _listLayerMeshLoad{}
         , _builtRegion{}
@@ -295,9 +392,9 @@ namespace sw
 
     void FoliageComponent::onUnregister( GameObjectManager& manager )
     {
+        _pPlacementBuild.reset(); // 넘긴 배치를 기다려 버린다
         releaseCells();
         _listLayerMaterial.clear();
-        _listLayerCandidate.clear();
         _listLayerMeshLoad.clear();
         if ( _pPrimitiveRegistry != nullptr )
             _pPrimitiveRegistry->removeAssetWaiter( this );
@@ -318,10 +415,16 @@ namespace sw
         if ( bOffMainThread && pManager != nullptr )
         {
             pManager->deferPostTickOnComponent( *this, []( FoliageComponent& foliage )
-            { foliage.rebuildFoliage(); } );
+            { foliage.startRebuild( true ); } );
             return;
         }
-        rebuildFoliage();
+        startRebuild( true );
+    }
+
+    void FoliageComponent::setLayers( const vector<FoliageLayer>& listLayer )
+    {
+        _pPlacementBuild.reset();
+        _listLayer = listLayer;
     }
 
     void FoliageComponent::onBeginPlay()
@@ -338,7 +441,7 @@ namespace sw
         if ( bBuilt && findUnderlyingTerrain() == nullptr )
             return;
         pManager->executeOrDeferPostTickOnComponent( *this, []( FoliageComponent& foliage )
-        { foliage.rebuildFoliage(); } );
+        { foliage.startRebuild( true ); } );
     }
 
     void FoliageComponent::onPropertyChanged( PropertyName propertyName )
@@ -407,6 +510,13 @@ namespace sw
 
     void FoliageComponent::onWorldOriginShifted( const float3& delta )
     {
+        // 넘긴 배치는 옛 자리의 것이라 지금 받아 다른 셀과 함께 옮긴다. 원점 옮기기는 드물어 기다려도 된다.
+        const bool bWasBuilding = isPlacementBuilding();
+        if ( bWasBuilding )
+        {
+            _pPlacementBuild->_job.getFrameJob()->wait();
+            (void)tryFinishPlacement();
+        }
         // 배치는 영역에 상대적이라 그대로다 — 지은 셀과 영역만 옮긴다(셀 키 · 내용 해시는 다음 다시 계산 때 새 자리로 갈린다).
         for ( Cell& cell : _listCell )
         {
@@ -423,6 +533,14 @@ namespace sw
         }
         _builtRegion._min += float2{ delta._x, delta._z };
         _builtRegion._max += float2{ delta._x, delta._z };
+        if ( bWasBuilding == false )
+            return;
+        // 오너는 이미 옮겨져, 방금 만든 셀은 옛 자리에서 벤 자리와 견줬다.
+        for ( Cell& cell : _listCell )
+        {
+            applyCuts( cell );
+        }
+        updateCutInstanceCount();
     }
 
     void FoliageComponent::markCellsDirty()
@@ -509,6 +627,8 @@ namespace sw
 
     bool FoliageComponent::isBehindTerrainEdits() const
     {
+        if ( isPlacementBuilding() )
+            return true;
         if ( _bBuiltOnTerrain == SW_FALSE )
             return false;
         const TerrainComponent* pTerrain = findUnderlyingTerrain();
@@ -524,34 +644,36 @@ namespace sw
 
     void FoliageComponent::refreshFromTerrainEdits()
     {
-        const Stopwatch         stopwatch;
-        const TerrainComponent* pTerrain = findUnderlyingTerrain();
-        // 지형을 다시 읽으면 스플랫 세대가 0 으로 돌아간다. 영역이 바뀌면 후보 위치가 모두 바뀐다. 그때는 들고 있는 판정을 쓸 수 없다.
-        const bool bCandidatesUsable = pTerrain != nullptr && _pPrimitiveRegistry != nullptr && _listLayerCandidate.size() == _listLayer.size() &&
-                                       _listLayerMaterial.size() == _listLayer.size() && computeRegion() == _builtRegion &&
-                                       pTerrain->getSplatRevision() >= _builtSplatRevision;
-        if ( bCandidatesUsable == false )
+        if ( _bWaitingForMeshes == SW_TRUE )
+            return; // 메시 도착 단계가 그때의 지형으로 짓는다
+        const TerrainComponent* pTerrain    = findUnderlyingTerrain();
+        const bool              bCanRefresh = pTerrain != nullptr && _pPrimitiveRegistry != nullptr && _listLayerMaterial.size() == _listLayer.size();
+        if ( bCanRefresh == false )
         {
-            rebuildFoliage();
+            startRebuild( true );
             return;
         }
-        AABB2D     dirtyArea{};
-        const bool bEdited      = pTerrain->tryGetEditedArea( _builtTerrainGeneration, _builtSplatRevision, dirtyArea._min, dirtyArea._max );
-        _builtTerrainGeneration = pTerrain->getHeightfieldGeneration();
-        _builtSplatRevision     = pTerrain->getSplatRevision();
+        // 지형을 다시 읽으면 스플랫 세대가 0 으로 돌아간다. 영역이 바뀌면 후보 위치가 모두 바뀐다. 그때는 들고 있는 판정을 쓸 수 없다.
+        const AABB2D region            = computeRegion();
+        const bool   bSameSurface      = region == _builtRegion && pTerrain->getSplatRevision() >= _builtSplatRevision;
+        const bool   bCandidatesUsable = bSameSurface && _pPlacementBuild != nullptr;
+        AABB2D       dirtyArea{};
+        const bool   bEdited = pTerrain->tryGetEditedArea( _builtTerrainGeneration, _builtSplatRevision, dirtyArea._min, dirtyArea._max );
+        recordBuiltTerrain( pTerrain );
+        _lastRebuiltBatchCount = 0;
+        if ( bCandidatesUsable && bEdited == false )
+            return;
+        _builtRegion = region;
+        launchPlacement( pTerrain, bCandidatesUsable ? &dirtyArea : nullptr, true );
+    }
+
+    void FoliageComponent::recordBuiltTerrain( const TerrainComponent* pTerrain )
+    {
+        _bBuiltOnTerrain        = pTerrain != nullptr ? SW_TRUE : SW_FALSE;
+        _builtTerrainGeneration = pTerrain != nullptr ? pTerrain->getHeightfieldGeneration() : 0u;
+        _builtSplatRevision     = pTerrain != nullptr ? pTerrain->getSplatRevision() : 0u;
         _seenTerrainGeneration  = _builtTerrainGeneration;
         _seenSplatRevision      = _builtSplatRevision;
-        _lastRebuiltBatchCount  = 0;
-        if ( bEdited == false )
-            return;
-        vector<vector<PlacementInstance>> listLayerInstance;
-        computeAllLayerInstances( pTerrain, &dirtyArea, listLayerInstance );
-        for ( uint32 layerIndex = 0; layerIndex < _listLayer.size(); ++layerIndex )
-        {
-            applyLayerInstances( layerIndex, listLayerInstance[layerIndex] );
-        }
-        SW_LOG_INFO_ID( "FoliageComponent.FoliageRefreshedCellBatches", "Foliage: refreshed %# of %# cell batches after a terrain edit (%# instances, %# us)", _lastRebuiltBatchCount, static_cast<uint32>( _listCell.size() ),
-                        _instanceCount, stopwatch.getElapsed().toMicroseconds() );
     }
 
     bool FoliageComponent::tryComputeStreamingBounds( AABB& outBox ) const
@@ -647,7 +769,7 @@ namespace sw
 
     bool FoliageComponent::updateMeshLoadCompletion( Component& component, GameSeconds /*deltaTime*/ )
     {
-        // 이 함수를 거는 것은 폴리지 자신뿐이다(`rebuildFoliage`).
+        // 이 함수를 거는 것은 폴리지 자신뿐이다(`startRebuild`).
         FoliageComponent& self = static_cast<FoliageComponent&>( component );
         for ( const vector<MeshHandle>& listLoad : self._listLayerMeshLoad )
         {
@@ -657,15 +779,18 @@ namespace sw
                     return true;
             }
         }
-        self.rebuildFoliage();
+        self.startRebuild( true );
         return self._bWaitingForMeshes == SW_TRUE;
     }
 
     void FoliageComponent::rebuildFoliage()
+    { startRebuild( false ); }
+
+    void FoliageComponent::startRebuild( bool bBackground )
     {
         SW_PROFILE_SCOPE( "GT.Foliage.rebuild" );
+        _pPlacementBuild.reset(); // 짓는 중이던 것은 기다려 버린다
         releaseCells();
-        _listLayerCandidate.clear();
         _listBuiltLayerShape.clear();
         _lastRebuiltBatchCount = 0;
         if ( _pPrimitiveRegistry == nullptr )
@@ -682,16 +807,9 @@ namespace sw
             _pPrimitiveRegistry->addAssetWaiter( this, &FoliageComponent::updateMeshLoadCompletion );
             return;
         }
-        const Stopwatch         stopwatch;
         const TerrainComponent* pTerrain = findUnderlyingTerrain();
-        _bBuiltOnTerrain                 = pTerrain != nullptr ? SW_TRUE : SW_FALSE;
-        _builtTerrainGeneration          = pTerrain != nullptr ? pTerrain->getHeightfieldGeneration() : 0u;
-        _builtSplatRevision              = pTerrain != nullptr ? pTerrain->getSplatRevision() : 0u;
-        _seenTerrainGeneration           = _builtTerrainGeneration;
-        _seenSplatRevision               = _builtSplatRevision;
-        _builtRegion                     = computeRegion();
-        if ( pTerrain != nullptr )
-            _listLayerCandidate.resize( _listLayer.size() );
+        recordBuiltTerrain( pTerrain );
+        _builtRegion = computeRegion();
 
         // 레이어 머티리얼은 레이어마다 자기 인스턴스를 가진다(바람 반응과 페이드가 레이어 값이다). 구간 머티리얼도 레이어 안에서 자기 인스턴스다.
         _listLayerMaterial.clear();
@@ -701,7 +819,7 @@ namespace sw
             LayerMaterials materials;
             materials._layer = FoliageComponentInternal::createLayerMaterial( layer._materialPath.path(), layer._tint ); // 필수 칸이라 빈 값은 읽기가 막는다
             materials._listMeshSection.resize( layer._listMesh.size() );
-            materials._listMeshImpostor.resize( layer._listMesh.size() ); // 메시가 와야 임포스터 유무를 안다 — 칸은 `applyLayerInstances` 가 채운다
+            materials._listMeshImpostor.resize( layer._listMesh.size() ); // 메시가 와야 임포스터 유무를 안다 — 칸은 `applyLayerPlacement` 가 채운다
             materials._listImpostorCard.resize( layer._listMesh.size() );
             materials._listBuiltImpostor.resize( layer._listMesh.size() );
             const size_t layerIndex = _listLayerMaterial.size();
@@ -711,20 +829,86 @@ namespace sw
                 {
                     materials._listMeshSection[meshIndex].push_back( FoliageComponentInternal::createLayerMaterial( section._materialPath, layer._tint ) );
                 }
-                // 카드 · 머티리얼은 `applyLayerInstances` 가 같은 로드의 메시로 만든다 — 견줄 값도 같은 로드에서 읽는다.
+                // 카드 · 머티리얼은 `applyLayerPlacement` 가 같은 로드의 메시로 만든다 — 견줄 값도 같은 로드에서 읽는다.
                 if ( meshIndex < _listLayerMeshLoad[layerIndex].size() )
                     materials._listBuiltImpostor[meshIndex] = FoliageComponentInternal::findLoadedImpostor( _listLayerMeshLoad[layerIndex][meshIndex] );
             }
             _listLayerMaterial.push_back( std::move( materials ) );
         }
-        vector<vector<PlacementInstance>> listLayerInstance;
-        computeAllLayerInstances( pTerrain, nullptr, listLayerInstance );
-        for ( uint32 layerIndex = 0; layerIndex < _listLayer.size(); ++layerIndex )
+        launchPlacement( pTerrain, nullptr, bBackground );
+    }
+
+    void FoliageComponent::launchPlacement( const TerrainComponent* pTerrain, const AABB2D* pDirtyArea, bool bBackground )
+    {
+        using Internal = FoliageComponentInternal;
+        if ( _pPlacementBuild == nullptr )
+            _pPlacementBuild = make_unique<PlacementBuild>();
+        _pPlacementBuild->_stopwatch = Stopwatch{};
+        const bool bDefer            = bBackground && FrameJob::isBackgroundAvailable();
+        _pPlacementBuild->_job.launchBackground( [&]( PlacementBuild::Input& outInput, PlacementBuild::Output& inoutListLayer )
         {
-            applyLayerInstances( layerIndex, listLayerInstance[layerIndex] );
+            outInput._listLayer.clear();
+            outInput._listLayer.reserve( _listLayer.size() );
+            for ( const FoliageLayer& layer : _listLayer )
+            {
+                outInput._listLayer.push_back( PlacementBuild::LayerInput{ layer._rule, Internal::makeMeshWeights( layer ) } );
+            }
+            outInput._listExclusionShape = collectExclusionShapes();
+            outInput._region             = _builtRegion;
+            outInput._dirtyArea          = pDirtyArea != nullptr ? optional<AABB2D>{ *pDirtyArea } : optional<AABB2D>{};
+            outInput._flatHeight         = getWorldPosition()._y;
+            outInput._cellSize           = MathUtil::max( _cellSize, Internal::kMinCellSize );
+            outInput._bRefresh           = _listCell.empty() == false;
+            if ( bDefer == false )
+            {
+                // 그 자리에서 끝낸다. 지형을 고칠 스레드가 여기 있으므로 사본이 필요 없다.
+                PlacementBuild::compute( outInput, pTerrain != nullptr ? &pTerrain->getHeightfield() : nullptr, inoutListLayer );
+                applyPlacement( inoutListLayer );
+                PlacementBuild::keepOnlyCandidates( outInput, inoutListLayer );
+                return false;
+            }
+            if ( pTerrain != nullptr )
+                outInput._heightfield = pTerrain->getHeightfield();
+            return true;
+        } );
+    }
+
+    bool FoliageComponent::isPlacementBuilding() const
+    { return _pPlacementBuild != nullptr && _pPlacementBuild->_job.getFrameJob()->isPending(); }
+
+    bool FoliageComponent::tryFinishPlacement()
+    {
+        if ( isPlacementBuilding() == false )
+            return true;
+        if ( _pPlacementBuild->_job.isDone() == false )
+            return false;
+        const PlacementBuild::Output* const pListLayer = _pPlacementBuild->_job.finish();
+        if ( pListLayer != nullptr )
+            applyPlacement( *pListLayer );
+        _pPlacementBuild->_job.launchBackground( []( PlacementBuild::Input& inoutInput, PlacementBuild::Output& inoutListLayer )
+        {
+            PlacementBuild::keepOnlyCandidates( inoutInput, inoutListLayer );
+            return false;
+        } );
+        return true;
+    }
+
+    void FoliageComponent::applyPlacement( const vector<PlacementLayer>& listLayer )
+    {
+        SW_PROFILE_SCOPE( "GT.Foliage.apply" );
+        for ( uint32 layerIndex = 0; layerIndex < listLayer.size(); ++layerIndex )
+        {
+            applyLayerPlacement( layerIndex, listLayer[layerIndex] );
+        }
+        const int64 elapsedMicros = _pPlacementBuild->_stopwatch.getElapsed().toMicroseconds();
+        if ( _pPlacementBuild->_job.getInput()._bRefresh )
+        {
+            SW_LOG_INFO_ID( "FoliageComponent.FoliageRefreshedCellBatches", "Foliage: refreshed %# of %# cell batches after a terrain edit (%# instances, %# us)", _lastRebuiltBatchCount, static_cast<uint32>( _listCell.size() ),
+                            _instanceCount, elapsedMicros );
+            return;
         }
         SW_LOG_INFO_ID( "FoliageComponent.FoliageInstancesCellBatches", "Foliage: %# instances in %# cell batches across %# layers (%# us, %#)", _instanceCount, static_cast<uint32>( _listCell.size() ),
-                        static_cast<uint32>( _listLayer.size() ), stopwatch.getElapsed().toMicroseconds(), _bBuiltOnTerrain == SW_TRUE ? "on terrain" : "flat" );
+                        static_cast<uint32>( _listLayer.size() ), elapsedMicros, _bBuiltOnTerrain == SW_TRUE ? "on terrain" : "flat" );
     }
 
     bool FoliageComponent::hasStaleImpostor() const
@@ -757,56 +941,7 @@ namespace sw
         return listExclusion;
     }
 
-    void FoliageComponent::computeAllLayerInstances( const TerrainComponent* pTerrain, const AABB2D* pDirtyArea, vector<vector<PlacementInstance>>& outListLayerInstance )
-    {
-        // 레이어 계산(후보 뽑기 · 정리)은 읽기 전용 입력(규칙 · 영역 · 높이맵 · 제외 영역)과 그 레이어의 후보 목록만 쓴다 - 레이어끼리 독립이라 워커에 나눈다.
-        // 적용(셀 · 배치 · 레지스트리)은 부르는 쪽이 게임 스레드에서 차례로 한다. 레이어 다섯이면 한 번 짓기가 0.8 초 → 가장 큰 레이어 하나의 시간이 된다.
-        const uint32 layerCount = static_cast<uint32>( _listLayer.size() );
-        outListLayerInstance.clear();
-        outListLayerInstance.resize( layerCount );
-        const vector<PlacedVolumeShape> listExclusion = collectExclusionShapes();
-        // 평면 경로(지형 없음)는 레이어마다 오너 트랜스폼 · 씬을 읽어(늦게 갱신하는 캐시일 수 있다) 차례로 돈다 - 가볍다.
-        if ( pTerrain == nullptr )
-        {
-            for ( uint32 layerIndex = 0; layerIndex < layerCount; ++layerIndex )
-            {
-                computeLayerInstances( layerIndex, nullptr, pDirtyArea, listExclusion, nullptr, outListLayerInstance[layerIndex] );
-            }
-            return;
-        }
-        // 포크-조인이다 — 스테이지를 만들고 레이어마다 태스크를 내어 기다리는 대신 병렬 for 하나로 낸다(부르는 스레드도 함께 돈다, 언리얼 ParallelFor).
-        // 레이어 안의 후보 판정도 병렬 for 라 겹쳐 돈다(`PlacementRule::sampleCandidates`). 작업 시스템이 없으면(테스트) 이 스레드에서 차례로 돈다.
-        // 결과 칸은 `parallelFor` 가 레이어마다 건넨다. 이 레이어의 후보 목록은 부르는 스레드에서 집은 포인터로 받는다(워커가 바깥 목록에 쓰기 접근을 하지 않게),
-        // 오너는 const 로 받는다(워커는 멤버를 읽기만 한다 — 경합 감지기는 비-const 접근을 쓰기로 센다).
-        const FoliageComponent* const          pSelf          = this;
-        vector<PlacementCandidate>* const      pListCandidate = _listLayerCandidate.data();
-        const vector<PlacedVolumeShape>* const pListExclusion = &listExclusion;
-        EngineThreadAccess::parallelFor( span<vector<PlacementInstance>>( outListLayerInstance ), ParallelSchedule::byCost(),
-                                         [pSelf, pTerrain, pDirtyArea, pListExclusion, pListCandidate]( uint32 layerIndex, vector<PlacementInstance>& outListInstance )
-        { pSelf->computeLayerInstances( layerIndex, pTerrain, pDirtyArea, *pListExclusion, &pListCandidate[layerIndex], outListInstance ); } );
-    }
-
-    void FoliageComponent::computeLayerInstances( uint32 layerIndex, const TerrainComponent* pTerrain, const AABB2D* pDirtyArea, const vector<PlacedVolumeShape>& listExclusion,
-                                                  vector<PlacementCandidate>* pListCandidate, vector<PlacementInstance>& outListInstance ) const
-    {
-        if ( pTerrain == nullptr )
-        {
-            (void)tryComputeLayerPlacements( layerIndex, outListInstance ); // 부르는 쪽이 레이어 번호를 범위 안에서 돈다
-            return;
-        }
-        const FoliageLayer&   layer          = _listLayer[layerIndex];
-        const vector<float32> listMeshWeight = FoliageComponentInternal::makeMeshWeights( layer );
-        // 들고 있는 판정이 이 규칙 · 영역의 것이 아니면(후보 수가 다르다) 처음부터 판정한다.
-        const TerrainPlacementSurface surface( pTerrain->getHeightfield() );
-        vector<PlacementCandidate>&   listCandidate = *pListCandidate; // 지형 위면 부르는 쪽이 이 레이어의 목록을 넘긴다
-        const bool                    bResampled    = pDirtyArea != nullptr &&
-                                                      PlacementScatter::resampleCandidates( layer._rule, _builtRegion, &surface, listExclusion, *pDirtyArea, listCandidate );
-        if ( bResampled == false )
-            PlacementScatter::sampleCandidates( layer._rule, _builtRegion, &surface, listExclusion, listCandidate );
-        PlacementScatter::resolveCandidates( layer._rule, _builtRegion, listCandidate, listMeshWeight, outListInstance );
-    }
-
-    void FoliageComponent::applyLayerInstances( uint32 layerIndex, const vector<PlacementInstance>& listInstance )
+    void FoliageComponent::applyLayerPlacement( uint32 layerIndex, const PlacementLayer& placement )
     {
         using Internal = FoliageComponentInternal;
 
@@ -831,13 +966,11 @@ namespace sw
                     materials._listMeshImpostor[meshIndex] = Internal::createImpostorMaterial( layer, pMesh->getImpostor(), layer._listMesh[meshIndex]._meshID.path() );
             }
         }
-        const expected<map<CellKey, vector<uint32>>> mapCell = Internal::groupByCell( listInstance, listMesh, MathUtil::max( _cellSize, FoliageComponentInternal::kMinCellSize ) );
-        if ( mapCell.has_value() == false )
+        if ( placement._bCellOutOfRange )
         {
-            SW_LOG_ERROR_ID( "FoliageComponent.FoliageCellOutOfRange", "Foliage layer '%#' is not built - %#", layer._name.c_str(), mapCell.error() );
+            SW_LOG_ERROR_ID( "FoliageComponent.FoliageCellOutOfRange", "Foliage layer '%#' is not built - an instance lies outside the int32 cell range", layer._name.c_str() );
             return;
         }
-        const map<CellKey, vector<uint32>>& mapCellToInstance = *mapCell;
 
         // 이 레이어의 지금 셀을 키로 찾는다. 내용 해시가 같은 셀은 그대로 두고(레지스트리도 그대로), 다른 셀만 새 배치로 바꾼다.
         map<CellKey, uint32> mapKeyToCell;
@@ -849,17 +982,19 @@ namespace sw
         vector<uint8> listKeep( _listCell.size(), SW_FALSE );
 
         vector<Cell> listAddedCell;
-        for ( const auto& [key, listIndex] : mapCellToInstance )
+        for ( const PlacementLayer::CellGroup& group : placement._listCell )
         {
-            const uint64 contentHash = Internal::computeCellHash( listInstance, listIndex );
-            const auto   iter        = mapKeyToCell.find( key );
-            const bool   bUnchanged  = iter != mapKeyToCell.end() && _listCell[iter->second]._contentHash == contentHash;
+            const uint32 meshIndex = group._key._meshIndex;
+            if ( meshIndex >= listMesh.size() || listMesh[meshIndex] == nullptr )
+                continue; // 얻지 못한 메시의 인스턴스는 그리지 않는다
+            const auto iter       = mapKeyToCell.find( group._key );
+            const bool bUnchanged = iter != mapKeyToCell.end() && _listCell[iter->second]._contentHash == group._contentHash;
             if ( bUnchanged )
             {
                 listKeep[iter->second] = SW_TRUE;
                 continue;
             }
-            listAddedCell.push_back( makeCell( layerIndex, key, contentHash, listInstance, listIndex, listMesh[key._meshIndex], listMeshRadius[key._meshIndex] ) );
+            listAddedCell.push_back( makeCell( layerIndex, group._key, group._contentHash, placement._listInstance, group._listInstanceIndex, listMesh[meshIndex], listMeshRadius[meshIndex] ) );
         }
 
         releaseLayerCells( layerIndex, listKeep );

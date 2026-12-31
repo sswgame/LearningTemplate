@@ -266,10 +266,20 @@ namespace sw
 
     AbsolutePosition VoxelGameModeComponent::searchSpawnPosition() const
     {
-        // 가운데에서 시작해 나선으로 찾은, 위가 공기인 첫 땅입니다(물 아래 땅은 위가 물이라 빠진다).
+        const optional<AbsolutePosition> ground = findOpenGround( 0, _world.getSizeX() / 2 );
+        if ( ground.has_value() )
+            return *ground;
+        return AbsolutePosition{
+            float3{ static_cast<float32>( _world.getSizeX() / 2 ) + 0.5f, static_cast<float32>( kVoxelChunkHeight ) - 2.0f, static_cast<float32>( _world.getSizeZ() / 2 ) + 0.5f }
+        };
+    }
+
+    optional<AbsolutePosition> VoxelGameModeComponent::findOpenGround( int32 firstRadius, int32 endRadius ) const
+    {
+        // 물 아래 땅은 위가 물이라 빠진다.
         const int32 centerX = _world.getSizeX() / 2;
         const int32 centerZ = _world.getSizeZ() / 2;
-        for ( int32 radius = 0; radius < _world.getSizeX() / 2; ++radius )
+        for ( int32 radius = firstRadius; radius < endRadius; ++radius )
         {
             for ( int32 dz = -radius; dz <= radius; ++dz )
             {
@@ -290,9 +300,31 @@ namespace sw
                 }
             }
         }
-        return AbsolutePosition{
-            float3{ static_cast<float32>( centerX ) + 0.5f, static_cast<float32>( kVoxelChunkHeight ) - 2.0f, static_cast<float32>( centerZ ) + 0.5f }
-        };
+        return nullopt;
+    }
+
+    void VoxelGameModeComponent::openWorldAtSpawn()
+    {
+        const int32 centerX = _world.getSizeX() / 2;
+        const int32 centerZ = _world.getSizeZ() / 2;
+        _centerChunkX       = VoxelWorld::toChunkCoord( centerX );
+        _centerChunkZ       = VoxelWorld::toChunkCoord( centerZ );
+        // 몸이 이 프레임에 서므로 처음 자리는 지금 정한다. 고리를 하나씩 올리며 그 안에 다 든 거리만 훑으면 전부 올린 뒤 찾은 자리와 같다.
+        const int32                offsetX       = centerX % kVoxelChunkSize;
+        const int32                offsetZ       = centerZ % kVoxelChunkSize;
+        const int32                nearestEdge   = MathUtil::min( MathUtil::min( offsetX, offsetZ ), kVoxelChunkSize - 1 - MathUtil::max( offsetX, offsetZ ) );
+        const int32                allChunkCount = _world.getChunkCountX() * _world.getChunkCountZ();
+        int32                      firstRadius   = 0;
+        optional<AbsolutePosition> ground;
+        for ( int32 ring = 0; ring <= _residentChunkRadius && ground.has_value() == false; ++ring )
+        {
+            (void)_world.updateResidency( _centerChunkX, _centerChunkZ, ring, allChunkCount );
+            const int32 endRadius = MathUtil::min( ring * kVoxelChunkSize + nearestEdge + 1, _world.getSizeX() / 2 );
+            ground                = findOpenGround( firstRadius, endRadius );
+            firstRadius           = endRadius;
+        }
+        _spawnPosition = ground.has_value() ? *ground : searchSpawnPosition(); // 땅이 없으면 상주 반경이 모두 올라와 있다
+        _world.requestResidency( _centerChunkX, _centerChunkZ, _residentChunkRadius, getCatalogSnapshot() );
     }
 
     void VoxelGameModeComponent::serializeGameState( StateIO& io )
@@ -357,12 +389,9 @@ namespace sw
         _fluid.clear();
         _signal.clear();
         _signal.setBlocks( *_pCatalog );
-        // 지형은 청크를 올릴 때 생성한다(생성 훅). 처음에는 스폰 자리를 찾는 월드 가운데 둘레를 한 번에 올린다 — 몸을 놓기 전이다.
+        // 지형은 청크를 올릴 때 생성한다(생성 훅).
         _world.setChunkGenerator( VoxelTerrainRules::makeChunkGenerator( _terrain ) );
-        _centerChunkX = VoxelWorld::toChunkCoord( _world.getSizeX() / 2 );
-        _centerChunkZ = VoxelWorld::toChunkCoord( _world.getSizeZ() / 2 );
-        (void)_world.updateResidency( _centerChunkX, _centerChunkZ, _residentChunkRadius, _world.getChunkCountX() * _world.getChunkCountZ() );
-        _spawnPosition = searchSpawnPosition(); // 가운데 둘레가 올라와 있는 지금 찾아 둔다
+        openWorldAtSpawn();
         SW_LOG_INFO_ID( "VoxelGameMode.TerrainXXHeights", "[Voxel] terrain %# x %# x %# - %# chunks resident within %# of chunk (%#, %#)", _world.getSizeX(), _world.getSizeY(),
                         _world.getSizeZ(), _world.getResidentChunkCount(), _residentChunkRadius, _centerChunkX, _centerChunkZ );
         _pSpawnTable = _mobSpawns.load().snapshot();

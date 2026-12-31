@@ -54,7 +54,7 @@ namespace sw
         explicit VoxelWorldViewComponent( GameObject& owner );
         ~VoxelWorldViewComponent() override;
 
-        FUNCTION( Watch = "Voxel.PendingMeshes", Tooltip = "Drawn chunks whose mesh is older than the world" )
+        FUNCTION( Watch = "Voxel.PendingMeshes", Tooltip = "Chunks in view that are not loaded yet or whose mesh is older than the world" )
         int32 getPendingMeshCount() const { return _pendingMeshCount; }
 
     protected:
@@ -145,7 +145,11 @@ namespace sw
                 const VoxelWorld::Chunk* const pChunk = world.findChunk( chunkX, chunkZ );
                 _listResidentChunk.push_back( pChunk );
                 if ( pChunk == nullptr )
+                {
+                    if ( world.isAwaitingChunk( chunkX * kVoxelChunkSize, chunkZ * kVoxelChunkSize ) )
+                        ++_pendingMeshCount; // 워커가 아직 채우는 청크도 그려지지 않았다
                     continue;
+                }
                 _chunkViews.show( computeChunkIndex( world, chunkX, chunkZ ), chunkCountX );
                 ++_pendingMeshCount; // 아래에서 새 메시를 이미 얻은 것을 뺀다
             }

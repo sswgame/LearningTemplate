@@ -303,8 +303,24 @@ namespace sw
                 return DevCommandReply::okFormat( "surface.ripple %# %# depth=%# radius=%#", point._x, point._z, ripple._depth, ripple._radius );
             }
 
+            /** @brief 활성 씬에 첫 청크 메시를 짓는 지형이 있으면 진행 중(지형 수)입니다 - 그 사이에 찍힌 사진에는 땅이 없다. */
+            static AutomationReadiness getTerrainFirstMeshesReadiness()
+            {
+                const GameObjectManager* pManager     = engine::ActiveSceneUtil::findActiveObjectManager();
+                uint64                   waitingCount = 0;
+                if ( pManager != nullptr )
+                {
+                    for ( const TerrainComponent* pTerrain : pManager->getComponentRegistry().getAll<TerrainComponent>() )
+                    {
+                        // 꺼진 지형은 그릴 때까지 짓지 않는다.
+                        waitingCount += pTerrain->isActiveInHierarchy() && pTerrain->isAwaitingFirstMeshes() ? 1u : 0u;
+                    }
+                }
+                return waitingCount > 0 ? AutomationReadiness::waiting( waitingCount, "terrain still builds its first chunk meshes" ) : AutomationReadiness::ready();
+            }
+
             /**
-             * @brief 활성 씬의 폴리지가 지형 편집을 아직 따라가지 못했으면 진행 중(따라가는 폴리지 수)입니다 - 편집 뒤 가라앉는 시간과 다시 계산 사이에 찍힌 사진은 편집 전 배치를 담는다.
+             * @brief 활성 씬의 폴리지가 배치를 아직 짓고 있거나 지형 편집을 따라가지 못했으면 진행 중(폴리지 수)입니다 - 편집 뒤 가라앉는 시간과 다시 계산 사이에 찍힌 사진은 편집 전 배치를 담는다.
              *        시나리오가 고정 대기로 그 시간을 넉넉히 흘려 숨기던 것을 캡처 쪽이 기다린다(flow_terrain 의 지형 편집 뒤 나무 한 그루가 남았다).
              */
             static AutomationReadiness getFoliageFollowingTerrainReadiness()
@@ -431,6 +447,7 @@ namespace sw
                     "Press the water surface at world x z down by depth within radius (meters); the dent spreads as rings on the water channel of the surface deform layer",
                     &EnvironmentWatchesInternal::runRipple );
 
+    SW_STATIC_REGISTRATION( AutomationBlocker, terrainFirstMeshes, "TerrainFirstMeshes", &EnvironmentWatchesInternal::getTerrainFirstMeshesReadiness, AutomationBlockScope::Capture );
     SW_STATIC_REGISTRATION( AutomationBlocker, foliageFollowingTerrain, "FoliageFollowingTerrain", &EnvironmentWatchesInternal::getFoliageFollowingTerrainReadiness, AutomationBlockScope::Capture );
 
     SW_AUTOMATION_WATCH( foliageVisibleTriangles, "Foliage.VisibleTriangles", "Triangles the visible foliage batches of every active foliage component draw (LOD 0, before GPU culling)",

@@ -283,7 +283,7 @@ namespace sw
         pObjects->getSubsystem<MeshLODSubsystem>().setViews( _listLODView );
         if ( bViewCut == false || packet._bHasViewProj == SW_FALSE )
         {
-            // 틱 뒤에 새로 만든 지형(편집 · 틱하지 않는 미리보기 씬)은 아직 자리만 잡은 거친 메시다.
+            // 새로 읽은 지형은 여기서 첫 LOD 를 고르고, 백그라운드로 다 지은 청크를 스냅샷 앞에서 등록한다(틱하지 않는 편집 모드 · 미리보기 씬도 그렇다).
             pObjects->forEachActiveRegistered<TerrainComponent>( _listCutScratch, []( TerrainComponent& terrain )
             { terrain.chooseInitialLODs(); } );
             return;

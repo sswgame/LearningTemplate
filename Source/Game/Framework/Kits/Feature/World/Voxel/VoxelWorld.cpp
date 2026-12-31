@@ -12,6 +12,7 @@
 #include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/World/Object/GameObject/Tick/FrameJob.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 
@@ -60,6 +61,39 @@ namespace sw
         };
     } // namespace
 
+    /** @brief 백그라운드 워커가 채우는 청크 묶음입니다. 입력이 카탈로그 판과 생성 훅을 쥐므로 그 사이 월드가 바뀌어도 남의 것을 읽지 않는다. */
+    struct VoxelWorld::ResidencyBuild
+    {
+        struct Input
+        {
+            int32                               _chunkCountX{ 0 };
+            int32                               _chunkCountZ{ 0 };
+            shared_ptr<const VoxelBlockCatalog> _pCatalog{};
+            VoxelChunkGenerator                 _generator{};
+            vector<ChunkLoad>                   _listMissing{}; ///< 채울 청크의 좌표(가까운 순서). 블록은 비어 있다
+        };
+        struct Output
+        {
+            shared_ptr<vector<ChunkLoad>> _pListLoad{}; ///< 채운 청크. 받는 쪽이 블록을 베끼지 않고 옮기게 포인터로 둔다
+        };
+
+        SnapshotFrameJob<Input, Output> _job{ "VoxelResidency", &ResidencyBuild::build };
+
+        static void build( const Input& input, Output& output )
+        {
+            // 생성 훅은 월드의 크기와 카탈로그만 읽는다. 저장본은 올릴 때 게임 스레드가 본다.
+            VoxelWorld source;
+            source._chunkCountX = input._chunkCountX;
+            source._chunkCountZ = input._chunkCountZ;
+            source._pCatalog    = input._pCatalog.get();
+            source._generator   = input._generator;
+            output._pListLoad   = sw::make_shared<vector<ChunkLoad>>( input._listMissing );
+            // 읽는 것: 이 함수의 `source`(아무도 쓰지 않는다). 쓰는 것: 제 칸의 블록.
+            TaskSubsystem::parallelFor( GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), span<ChunkLoad>( *output._pListLoad ), ParallelSchedule::byCost(), [&source]( uint32, ChunkLoad& load )
+            { source.fillBlocks( load._chunkX, load._chunkZ, load._listBlock ); } );
+        }
+    };
+
     VoxelWorld::VoxelWorld()
         : _mapChunk{}
         , _mapStoredChunk{}
@@ -70,8 +104,11 @@ namespace sw
         , _chunkCountZ{ 0 }
         , _lastRevision{ 0 }
         , _lastFullTarget{}
+        , _pResidencyBuild{}
     {
     }
+
+    VoxelWorld::~VoxelWorld() = default;
 
     void VoxelWorld::insertChunk( uint64 key, Chunk chunk )
     {
@@ -98,12 +135,20 @@ namespace sw
             SW_LOG_ERROR_ID( "VoxelWorld.VoxelWorldRefusedChunkCounts", "VoxelWorld: refused chunk counts %# x %# - both must be at least 1", chunkCountX, chunkCountZ );
             return false;
         }
+        _pResidencyBuild.reset(); // 앞 판의 청크다
         _pCatalog    = &catalog;
         _chunkCountX = chunkCountX;
         _chunkCountZ = chunkCountZ;
         clearChunks();
         _mapStoredChunk.clear();
         return true;
+    }
+
+    void VoxelWorld::setChunkGenerator( VoxelChunkGenerator generator )
+    {
+        _pResidencyBuild.reset(); // 앞 훅이 채우던 청크다
+        _generator = std::move( generator );
+        _lastFullTarget.reset(); // 생성 훅이 없어 못 올린 청크를 다시 시도한다
     }
 
     bool VoxelWorld::claimLand( LandRegistry& land, const int2& origin )
@@ -182,7 +227,9 @@ namespace sw
         const ResidencyTarget target{ centerChunkX, centerChunkZ, radius };
         if ( _lastFullTarget == target )
             return 0;
-        uint32 changedCount = 0;
+        if ( _pResidencyBuild != nullptr && _pResidencyBuild->_job.isDone() == false )
+            return 0; // 워커가 채우는 중인 청크를 여기서 또 채우지 않는다
+        uint32 changedCount = _pResidencyBuild != nullptr ? insertBuiltChunks( target ) : 0;
         // 내리면 사전이 원소를 옮기므로 먼 청크의 키를 먼저 모은다. 멀어진 청크가 없는 프레임은 할당이 없다.
         vector<uint64> listFarKey;
         for ( const auto& entry : _mapChunk )
@@ -198,24 +245,7 @@ namespace sw
             ++changedCount;
         }
         vector<ChunkLoad> listLoad;
-        bool              bLoadFailed  = false;
-        const auto        isBelowLimit = [&listLoad, maxLoads]()
-        { return static_cast<int64>( listLoad.size() ) < maxLoads; };
-        for ( int32 ring = 0; ring <= radius && isBelowLimit(); ++ring )
-        {
-            forEachRingChunk( centerChunkX, centerChunkZ, ring, [&]( int32 chunkX, int32 chunkZ )
-            {
-                if ( isChunkInside( chunkX, chunkZ ) == false || ContainerUtil::contains( _mapChunk, VoxelWorldInternal::makeChunkKey( chunkX, chunkZ ) ) )
-                    return true;
-                if ( hasBlockSource( chunkX, chunkZ ) == false )
-                {
-                    bLoadFailed = true;
-                    return true;
-                }
-                listLoad.push_back( ChunkLoad{ chunkX, chunkZ } );
-                return isBelowLimit();
-            } );
-        }
+        const bool        bAllHaveSource = collectMissingChunks( target, maxLoads, listLoad );
         // 읽는 것: 저장본 사전 · 생성 훅 · 카탈로그(이 구간에 아무도 쓰지 않는다). 쓰는 것: 제 칸의 블록. 사전과 판 번호는 끝난 뒤 이 스레드가 쓴다.
         TaskSubsystem::parallelFor( GameInstanceSubsystem::findSubsystem<TaskSubsystem>(), span<ChunkLoad>( listLoad ), ParallelSchedule::byCost(), [this]( uint32, ChunkLoad& load )
         { fillBlocks( load._chunkX, load._chunkZ, load._listBlock ); } );
@@ -225,10 +255,81 @@ namespace sw
         }
         changedCount += static_cast<uint32>( listLoad.size() );
         // 한도에 닿지 않았고 올리지 못한 청크도 없으면 이 인자 안은 다 올라와 있다. 올리면서 사전을 바꿀 때마다 비워졌으니 여기서 한 번에 적는다.
-        const bool bAllLoaded = isBelowLimit() && bLoadFailed == false;
+        const bool bAllLoaded = static_cast<int64>( listLoad.size() ) < maxLoads && bAllHaveSource;
         if ( bAllLoaded )
             _lastFullTarget = target;
         return changedCount;
+    }
+
+    void VoxelWorld::requestResidency( int32 centerChunkX, int32 centerChunkZ, int32 radius, const shared_ptr<const VoxelBlockCatalog>& catalog )
+    {
+        SW_ASSERT( catalog.get() == _pCatalog ); // 다른 판이면 워커가 채운 번호를 받을 때 모두 버린다
+        _pResidencyBuild.reset();
+        const int32 allChunkCount = _chunkCountX * _chunkCountZ;
+        if ( FrameJob::isBackgroundAvailable() == false || _generator.isBound() == false )
+        {
+            (void)updateResidency( centerChunkX, centerChunkZ, radius, allChunkCount );
+            return;
+        }
+        vector<ChunkLoad> listMissing;
+        (void)collectMissingChunks( ResidencyTarget{ centerChunkX, centerChunkZ, radius }, allChunkCount, listMissing ); // 생성 훅이 있어 못 채우는 청크가 없다
+        if ( listMissing.empty() )
+            return;
+        _pResidencyBuild = make_unique<ResidencyBuild>();
+        _pResidencyBuild->_job.launchBackground( [this, &catalog, &listMissing]( ResidencyBuild::Input& input, ResidencyBuild::Output& )
+        {
+            input._chunkCountX = _chunkCountX;
+            input._chunkCountZ = _chunkCountZ;
+            input._pCatalog    = catalog;
+            input._generator   = _generator;
+            input._listMissing = std::move( listMissing );
+            return true;
+        } );
+    }
+
+    bool VoxelWorld::collectMissingChunks( const ResidencyTarget& target, int32 maxLoads, vector<ChunkLoad>& outListLoad ) const
+    {
+        bool       bAllHaveSource = true;
+        const auto isBelowLimit   = [&outListLoad, maxLoads]()
+        { return static_cast<int64>( outListLoad.size() ) < maxLoads; };
+        for ( int32 ring = 0; ring <= target._radius && isBelowLimit(); ++ring )
+        {
+            forEachRingChunk( target._centerX, target._centerZ, ring, [&]( int32 chunkX, int32 chunkZ )
+            {
+                if ( isChunkInside( chunkX, chunkZ ) == false || findChunk( chunkX, chunkZ ) != nullptr )
+                    return true;
+                if ( hasBlockSource( chunkX, chunkZ ) == false )
+                {
+                    bAllHaveSource = false;
+                    return true;
+                }
+                outListLoad.push_back( ChunkLoad{ chunkX, chunkZ } );
+                return isBelowLimit();
+            } );
+        }
+        return bAllHaveSource;
+    }
+
+    uint32 VoxelWorld::insertBuiltChunks( const ResidencyTarget& target )
+    {
+        const ResidencyBuild::Output* const pOutput       = _pResidencyBuild->_job.finish();
+        const bool                          bSameCatalog  = _pResidencyBuild->_job.getInput()._pCatalog.get() == _pCatalog;
+        uint32                              insertedCount = 0;
+        if ( pOutput != nullptr && bSameCatalog )
+        {
+            for ( ChunkLoad& load : *pOutput->_pListLoad )
+            {
+                const int32 distance = MathUtil::max( MathUtil::abs( load._chunkX - target._centerX ), MathUtil::abs( load._chunkZ - target._centerZ ) );
+                if ( distance > target._radius || findChunk( load._chunkX, load._chunkZ ) != nullptr )
+                    continue;
+                if ( ContainerUtil::contains( _mapStoredChunk, VoxelWorldInternal::makeChunkKey( load._chunkX, load._chunkZ ) ) )
+                    fillBlocks( load._chunkX, load._chunkZ, load._listBlock ); // 저장본이 생성보다 앞선다(맡긴 뒤 세이브 · 섬을 읽었을 수 있다)
+                insertLoaded( std::move( load ) );
+                ++insertedCount;
+            }
+        }
+        _pResidencyBuild.reset();
+        return insertedCount;
     }
 
     bool VoxelWorld::isInside( int32 x, int32 y, int32 z ) const

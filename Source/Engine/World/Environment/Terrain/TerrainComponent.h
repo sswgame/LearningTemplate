@@ -149,9 +149,12 @@ namespace sw
         void requestLODs( const float3& viewPosition, bool bKeepHysteresis = true );
         /**
          * @brief 청크를 만든 뒤 아직 LOD 를 고르지 않았으면 씬의 시점으로 고릅니다. 시점이 없으면 모두 LOD 0 입니다. 이미 골랐으면(백그라운드로 넘긴 것 포함) 아무것도 하지 않습니다.
-         * @details 청크는 가장 거친 메시로 태어난다(씬 로드 때는 시점이 없다). 틱과 패킷 수집이 부르므로, 결정적 실행에서는 그 메시가 화면에 나오지 않고 보통 실행에서는 첫 LOD 를 짓는 몇 프레임만 나온다.
+         * @details 패킷 수집이 프레임마다 부른다(틱 밖). 씬 로드는 청크 메시를 짓지 않으므로 여기나 틱이 고른 첫 LOD 를 백그라운드로 짓고, 다 지은 프레임에 여기서 배치를 등록해 화면에 낸다.
+         *          결정적 실행과 작업 풀이 없는 호스트는 그 자리에서 지어 이 프레임에 나온다.
          */
         void chooseInitialLODs();
+        /** @brief 로드한 지형의 첫 청크 메시를 아직 짓는 중이라 화면에 없으면 true 입니다(캡처가 기다린다). */
+        [[nodiscard]] bool isAwaitingFirstMeshes() const { return _listChunk.empty() == false && _bChunksRegistered == SW_FALSE; }
 
         /** @brief 월드 (x, z) 의 지형 높이를 구합니다. 지형 밖이거나 구멍이면 false 를 반환합니다. */
         [[nodiscard]] bool tryGetHeightAt( float32 worldX, float32 worldZ, float32& outHeight ) const { return _heightfield.tryGetHeightAt( worldX, worldZ, outHeight ); }
@@ -333,8 +336,16 @@ namespace sw
         void composeAllBeforeChunks( const vector<float32>& listBase );
         /** @brief 샘플 사각형 @p sampleRect 를 덮는 내비 타일을 무효로 합니다(매니저가 없으면 아무것도 하지 않는다). */
         void invalidateNavigation( const TerrainSampleRect& sampleRect );
-        /** @brief 청크 배치를 모두 가장 거친 LOD 로 만들어 등록합니다. 그릴 LOD 는 `chooseInitialLODs` · `updateLODs` 가 고릅니다. */
-        void createChunks();
+        /**
+         * @brief 청크 배치를 만듭니다. 그릴 LOD 는 `chooseInitialLODs` · `updateLODs` 가 고릅니다.
+         * @param bDeferMeshes true 면(씬 로드) 메시를 짓지 않고 첫 LOD 고르기가 백그라운드로 짓게 둡니다. 화면에 있던 지형을 가는 쪽(프로퍼티 · 해상도 편집)은 false 다 —
+         *        빈 화면이 끼지 않게 가장 거친 LOD 를 그 자리에서 지어 등록한다. 결정적 실행도 그렇다.
+         */
+        void createChunks( bool bDeferMeshes );
+        /** @brief 메시를 다 지은 청크 배치를 레지스트리에 넣습니다. 아직이거나 이미 넣었으면 아무것도 하지 않습니다. 구조 변경이라 틱 밖에서만 부릅니다. */
+        void registerBuiltChunks();
+        /** @brief 씬의 시점으로 `chooseWantedLODs` 를 부릅니다. 시점이 없는 씬은 처음 한 번만 모두 LOD 0 으로 고릅니다. 고를 것이 없으면 false 입니다. */
+        [[nodiscard]] bool chooseSceneViewLODs();
         /** @brief 시점 @p viewPosition 에서 청크마다 그릴 LOD 를 골라 `_listWantedLOD` 에 적습니다. 청크는 바꾸지 않습니다. */
         FUNCTION( TestCallable )
         void chooseWantedLODs( const float3& viewPosition, bool bKeepHysteresis );
@@ -374,10 +385,10 @@ namespace sw
         /** @brief 레이어 자동 규칙(`TerrainLayer::_rule`)을 레이어 순서로 높이장에 넘깁니다 — CPU 질의가 셰이더와 같은 규칙을 본다. */
         void applyLayerRules();
         /**
-         * @brief 읽은 가중치 에셋(`.layerweights`)을 높이장에 주고, 엔진 서비스가 있으면 그 바이트로 자기 스플랫 텍스처를 만듭니다. @p pData 가 nullptr 이면 읽지 못한 것이다.
+         * @brief 읽은 가중치 에셋(`.layerweights`)을 높이장에 주고, 엔진 서비스가 있으면 평면 바이트 @p listSplatPlane 으로 자기 스플랫 텍스처를 만듭니다. @p pData 가 nullptr 이면 읽지 못한 것이다.
          * @return 경로가 비었거나 읽었으면 true 입니다. 정한 가중치를 읽지 못하면 오류를 남기고 false 입니다 — 레이어 0 으로 두지 않는다.
          */
-        [[nodiscard]] bool applySplatWeights( const LayerWeightsAsset* pData );
+        [[nodiscard]] bool applySplatWeights( const LayerWeightsAsset* pData, const vector<vector<uint8>>& listSplatPlane );
         /** @brief 스플랫 텍셀 사각형 @p texelRect 의 가중치를 읽는 청크(쌍선형이 이웃 텍셀을 읽으므로 한 텍셀 바깥까지)에 지금 스플랫 세대를 적습니다. */
         void markSplatChunks( const TerrainSampleRect& texelRect );
         /** @brief 자기 스플랫 텍스처 둘(`_arrCPUSplatPath`)을 캐시에 돌려줍니다. 없으면 아무것도 하지 않습니다. */
@@ -487,7 +498,11 @@ namespace sw
         PROPERTY( NoSave )
         uint8 _bResolutionReplaced : 1; ///< 마지막 `reloadTerrain` 뒤에 `replaceHeightfield` 가 성공했다 — 이때만 다른 해상도의 상태를 복원한다
         PROPERTY( NoSave )
-        uint8 _bLODPending : 1; ///< 청크가 자리만 잡은 가장 거친 메시다 — 아직 시점으로 LOD 를 고르지 않았다(`chooseInitialLODs`)
+        uint8 _bLODPending : 1; ///< 시점으로 고른 LOD 를 아직 한 번도 걸지 않았다(`chooseInitialLODs`). 짓는 중에도 서 있어 결과를 버리면 다시 고른다
+        PROPERTY( NoSave )
+        uint8 _bChunksBuilt : 1; ///< 모든 청크 배치에 그릴 메시가 걸렸다
+        PROPERTY( NoSave )
+        uint8 _bChunksRegistered : 1; ///< 청크 배치가 레지스트리에 있다(`registerBuiltChunks`)
         PROPERTY( NoSave )
         string _loadedHeightfieldPath; ///< 마지막으로 읽은 높이장 경로 — 같은 경로를 다시 읽을 때만 편집을 넘긴다
         /**

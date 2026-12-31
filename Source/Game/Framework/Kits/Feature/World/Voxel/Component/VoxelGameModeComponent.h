@@ -155,6 +155,10 @@ namespace sw
         void updateResidency();
         /** @brief 올라와 있는 청크에서, 가운데에서 시작해 나선으로 찾은 첫 땅의 위쪽 위치입니다. */
         AbsolutePosition searchSpawnPosition() const;
+        /** @brief 월드 가운데 블록에서 체비쇼프 거리 [@p firstRadius, @p endRadius) 를 나선으로 훑어 찾은 첫 땅(위가 공기)의 위쪽 위치입니다. 없으면 비어 있습니다. */
+        optional<AbsolutePosition> findOpenGround( int32 firstRadius, int32 endRadius ) const;
+        /** @brief 가운데 둘레의 청크를 처음 땅이 나올 때까지만 이 자리에서 올려 `_spawnPosition` 을 정하고, 상주 반경의 나머지는 백그라운드에 맡깁니다. */
+        void openWorldAtSpawn();
 
         /** @brief 유체 블록을 카탈로그 번호로 풀어 `_fluid` 에 넣습니다. 없는 블록이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool resolveFluidBlocks();
