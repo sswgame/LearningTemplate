@@ -30,6 +30,8 @@ namespace sw
         constexpr UnboundPrivateField kSurfaceDeformWatchField{};
         template <>
         constexpr PrivateField<&SurfaceDeformSubsystem::_pLayer> kSurfaceDeformWatchField<struct DeformLayer>{};
+        template <>
+        constexpr PrivateField<&SurfaceDeformLayer::_next> kSurfaceDeformWatchField<struct NextFrame>{};
 
         struct SurfaceDeformWatchesInternal
         {
@@ -157,6 +159,20 @@ namespace sw
                 { return countChanged<&float4::_z>( snapshot, shadermath::SurfaceDeformMath::encodeWetness( 0.0f ) ); } );
             }
 
+            /**
+             * @brief 감시 값 `Surface.RippleActive` 입니다. 물결이 아직 일면 1, 잔잔하면 0 입니다.
+             * @details 층이 CPU 에서 셈한 잦아드는 틱을 읽어 바로 답한다. 되읽기(`RippleTexels`)는 늦게 와서 그동안 게임 시간이 흐르므로, 잦아들기를 기다리는 대기는 이 값을 쓴다.
+             */
+            [[nodiscard]] static bool tryGetRippleActive( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                const SurfaceDeformSubsystem* const pSystem = query.findSceneSubsystem<SurfaceDeformSubsystem>();
+                if ( pSystem == nullptr )
+                    return false;
+                const shared_ptr<SurfaceDeformLayer>& pLayer = kSurfaceDeformWatchField<DeformLayer>.read( *pSystem );
+                outValue.setNumber( pLayer != nullptr && kSurfaceDeformWatchField<NextFrame>.read( *pLayer ).isRippleActive() ? 1u : 0u );
+                return true;
+            }
+
             /** @brief 감시 값 `Surface.RippleTexels` 입니다. 수면의 물결이 아직 잦아들지 않은 칸 수입니다(0 이면 잔잔한 수면). */
             [[nodiscard]] static bool tryGetRippleTexels( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -174,4 +190,6 @@ namespace sw
                                &SurfaceDeformWatchesInternal::tryGetWetTexels, false, false, Render );
     SW_AUTOMATION_QUERY_WATCH( surfaceRippleTexels, "Surface.RippleTexels", "Texels of the surface deform layer whose water ripples have not died down yet (0: calm water; read back a few frames late)",
                                &SurfaceDeformWatchesInternal::tryGetRippleTexels, false, false, Render );
+    SW_AUTOMATION_QUERY_WATCH( surfaceRippleActive, "Surface.RippleActive", "Whether water ripples on the surface deform layer are still moving (0: calm water; answered at once)",
+                               &SurfaceDeformWatchesInternal::tryGetRippleActive, false, false, Simulation );
 } // namespace sw
