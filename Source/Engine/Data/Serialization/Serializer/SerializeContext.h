@@ -64,6 +64,7 @@ namespace sw
             , _pRuntimeTypeInfoFn{ nullptr }
             , _opaqueKeepFn{}
             , _pOpaqueTryGetFn{ nullptr }
+            , _pOutPurposeDependent{ nullptr }
             , _purpose{ purpose }
             , _bSkipUnknownProperties{ SW_FALSE }
             , _bSkipUnreadableProperties{ SW_FALSE }
@@ -135,6 +136,17 @@ namespace sw
             return *this;
         }
 
+        /**
+         * @brief 바이너리 쓰기가 목적(스냅숏 · 세이브)에 따라 달라지는 값을 만나면 @p pOutPurposeDependent 를 true 로 켭니다. nullptr(기본)이면 보지 않습니다.
+         * @details 두 목적의 필드 집합은 `SaveGame` 필드를 가진 형식에서만 갈린다(`PropertySerializer::shouldSerializeProperty`). 켜지지 않은 바이트는 다른 목적으로 다시 쓰지 않고 그대로 쓴다.
+         *          저작 목적과는 견주지 않는다(`RuntimeState` 필드가 갈린다).
+         */
+        SerializeContext& setPurposeDependentOutput( bool* pOutPurposeDependent )
+        {
+            _pOutPurposeDependent = pOutPurposeDependent;
+            return *this;
+        }
+
         // ------------------------------------------------------------------------------
         // 3) 조회: 타입 이름 → 등록된 writer/reader
         // ------------------------------------------------------------------------------
@@ -169,6 +181,8 @@ namespace sw
          * @details 목적이 쓰지 않는 필드는 읽을 때도 지금 값 그대로다(기본값을 채우지 않는다). 세이브는 옵트인 타입의 나머지 필드를, 저작 읽기는 `RuntimeState` 를 덮지 않는다.
          */
         SerializePurpose getPurpose() const { return _purpose; }
+        /** @brief 목적에 따라 달라지는 값을 만났음을 적을 자리입니다(`setPurposeDependentOutput`). 보지 않으면 nullptr 입니다. */
+        bool* findPurposeDependentOutput() const { return _pOutPurposeDependent; }
 
         /** @brief 이 컨텍스트가 타입 · enum 을 찾는 레지스트리입니다(`setTypeRegistry`, 없으면 엔진 전역). */
         const TypeRegistry& getTypeRegistry() const;
@@ -299,6 +313,7 @@ namespace sw
         RuntimeTypeInfoFunction     _pRuntimeTypeInfoFn;
         OpaqueElementKeepFunction   _opaqueKeepFn;
         OpaqueElementTryGetFunction _pOpaqueTryGetFn;
+        bool*                       _pOutPurposeDependent;
         SerializePurpose            _purpose;
         uint8                       _bSkipUnknownProperties    : 1;
         uint8                       _bSkipUnreadableProperties : 1;

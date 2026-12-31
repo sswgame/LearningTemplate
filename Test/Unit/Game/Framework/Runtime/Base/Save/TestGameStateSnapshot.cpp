@@ -32,6 +32,7 @@
 #include "Unit/Engine/World/Object/Component/ScopedSceneStateRegistration.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
+#include "Unit/Engine/World/Object/GameObject/Serialization/HandleTargetTestComponent.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 #include <algorithm>
@@ -170,6 +171,31 @@ namespace sw
         SnapshotNoCodecValue _value;
 
         explicit NoCodecSnapshotTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
+    };
+
+    /** @brief 세이브가 필드를 거르는 값 형식입니다(`SaveGame` 필드가 하나라도 있으면 세이브는 그 필드만 쓴다). */
+    REFLECT()
+    struct SaveFilteredSnapshotValue
+    {
+        REFLECT_BODY();
+        PROPERTY( SaveGame )
+        int32 _kept = 1;
+        PROPERTY()
+        int32 _dropped = 2;
+    };
+
+    /** @brief 세이브가 거르는 값을 품은 컴포넌트입니다. 갈리는 자리가 컴포넌트가 아니라 그 안의 구조체다. */
+    REFLECT( HideInMenu )
+    struct SaveFilteredSnapshotTestComponent : public Component
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        SaveFilteredSnapshotValue _value;
+
+        explicit SaveFilteredSnapshotTestComponent( GameObject& owner )
             : Component{ owner }
         {
         }
@@ -398,6 +424,50 @@ SW_TEST_CASE( GameStateSnapshotTest, OneCaptureServesBothPurposes )
     SW_REQUIRE_TRUE( snapshot.writeSaveBody( nullptr, nullptr, sharedBody ) );
     SW_REQUIRE_FALSE( sharedSnapshot.empty() );
     SW_EXPECT_TRUE( separateSnapshot == sharedSnapshot );
+    SW_EXPECT_TRUE( separateBody._bytes == sharedBody._bytes );
+}
+
+/**
+ * @brief [GameStateSnapshotTest] 스냅숏 봉투가 쓴 오브젝트 바이트를 넘겨받은 세이브 본문은 따로 쓴 것과 같고, 목적에 따라 달라지는 오브젝트만 다시 직렬화한다
+ * @details 달라지는 것은 비지 않은 컴포넌트 핸들과 `SaveGame` 필드를 가진 형식이다(`ObjectSaveParams::_pOutPurposeDependent`). 변이: 둘 가운데 하나라도 표시하지 않으면 스냅숏 꼴이 세이브에 실려
+ *          본문이 다르고, 모두 다시 직렬화하면 두 쓰기 사이에 바꾼 값(8)이 실려 본문이 다르다.
+ */
+SW_TEST_CASE( GameStateSnapshotTest, SaveBodyReusesObjectsThatDoNotDependOnPurpose )
+{
+    SubsystemCollection scope;
+    SceneSubsystem&     sceneManager = scope.emplaceSubsystem<SceneSubsystem>();
+    SW_REQUIRE_TRUE( sceneManager.initializeSubsystem() == SubsystemInitResult::Succeeded );
+    const game::ScopedGameScope scoped{ scope };
+    GameObjectManager* const    pManager = openSceneWithOneObject( sceneManager, "scenes/a.scene" );
+    SW_REQUIRE_NOT_NULL( pManager );
+    HandleTargetTestComponent* const pPlain       = pManager->createGameObject( hashed_string( "Plain" ) )->addComponent<HandleTargetTestComponent>();
+    HandleHolderTestComponent* const pHolder      = pManager->createGameObject( hashed_string( "Holder" ) )->addComponent<HandleHolderTestComponent>();
+    HandleHolderTestComponent* const pEmptyHolder = pManager->createGameObject( hashed_string( "EmptyHolder" ) )->addComponent<HandleHolderTestComponent>();
+    const bool                       bFiltered    = pManager->createGameObject( hashed_string( "Filtered" ) )->addComponent<SaveFilteredSnapshotTestComponent>() != nullptr;
+    SW_REQUIRE_TRUE( pPlain != nullptr && pHolder != nullptr && pEmptyHolder != nullptr && bFiltered );
+    pHolder->_target = TComponentHandle<HandleTargetTestComponent>{ pPlain };
+    pManager->mergePendingAdds();
+
+    GameStateSnapshot snapshot;
+    SaveBody          separateBody;
+    SW_REQUIRE_TRUE( snapshot.beginCapture() );
+    SW_REQUIRE_TRUE( snapshot.writeSaveBody( nullptr, nullptr, separateBody ) );
+
+    vector<GameStateSnapshot::ObjectWrite> listObject;
+    vector<uint8>                          envelope;
+    SW_REQUIRE_TRUE( snapshot.beginCapture() );
+    SW_REQUIRE_TRUE( snapshot.writeEnvelope( SerializePurpose::Snapshot, nullptr, nullptr, 0.0, vector<uint8>{}, envelope, &listObject ) );
+    SW_REQUIRE_EQUAL( size_t{ 5 }, listObject.size() ); // Marker 와 위의 넷
+    for ( const GameStateSnapshot::ObjectWrite& write : listObject )
+    {
+        const hashed_string name       = write._pObject->getName();
+        const bool          bDependent = name == hashed_string( "Holder" ) || name == hashed_string( "Filtered" );
+        SW_EXPECT_EQUAL( bDependent, write._bPurposeDependent );
+    }
+
+    pPlain->_value = 8; // 다시 직렬화했는지 드러내는 표시다. 실제 호출처는 두 쓰기 사이에 씬을 바꾸지 않는다
+    SaveBody sharedBody;
+    SW_REQUIRE_TRUE( snapshot.writeSaveBody( nullptr, nullptr, sharedBody, &listObject ) );
     SW_EXPECT_TRUE( separateBody._bytes == sharedBody._bytes );
 }
 

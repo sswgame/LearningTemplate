@@ -741,7 +741,7 @@ namespace sw
     bool GameInstance::captureSnapshot( SerializePurpose purpose, vector<uint8>& outBytes )
     {
         if ( purpose != SerializePurpose::SaveGame )
-            return beginStateCapture() && writeSnapshotEnvelope( purpose, outBytes );
+            return beginStateCapture() && writeSnapshotEnvelope( purpose, outBytes, nullptr );
         SaveEnvelope envelope;
         if ( captureSaveEnvelope( envelope ) == false )
             return false;
@@ -749,11 +749,11 @@ namespace sw
         return true;
     }
 
-    bool GameInstance::writeSnapshotEnvelope( SerializePurpose purpose, vector<uint8>& outBytes )
+    bool GameInstance::writeSnapshotEnvelope( SerializePurpose purpose, vector<uint8>& outBytes, vector<GameStateSnapshot::ObjectWrite>* pInOutListObject )
     {
         // 같은 실행 안의 스냅숏은 흐름이 살아 있어 미니게임 칸 스택을 담지 않는다
         return _stateSnapshot.writeEnvelope( purpose, getStateTypeInfo(), static_cast<const GameInstance*>( this )->getStateInstance(), getSubsystem<SaveGameSubsystem>().getPlayTime(), vector<uint8>{},
-                                             outBytes );
+                                             outBytes, pInOutListObject );
     }
 
     bool GameInstance::captureSuspendedScene( vector<uint8>& outSnapshot, SaveBody* pOutSaveBody )
@@ -763,12 +763,13 @@ namespace sw
             SW_LOG_WARNING_ID( "GameInstance.SaveBlocked", "Saving is blocked ('%#') - nothing is written", _saveBlockList.findBlockReason()->c_str() );
             return false;
         }
-        if ( beginStateCapture() == false || writeSnapshotEnvelope( SerializePurpose::Snapshot, outSnapshot ) == false )
+        vector<GameStateSnapshot::ObjectWrite> listObject; // 세이브 본문이 목적에 상관없는 오브젝트의 바이트를 다시 쓴다
+        if ( beginStateCapture() == false || writeSnapshotEnvelope( SerializePurpose::Snapshot, outSnapshot, &listObject ) == false )
             return false;
         if ( pOutSaveBody == nullptr )
             return true;
         SW_PROFILE_SCOPE( GameInstance::kSaveCaptureScopeName );
-        return _stateSnapshot.writeSaveBody( getStateTypeInfo(), static_cast<const GameInstance*>( this )->getStateInstance(), *pOutSaveBody );
+        return _stateSnapshot.writeSaveBody( getStateTypeInfo(), static_cast<const GameInstance*>( this )->getStateInstance(), *pOutSaveBody, &listObject );
     }
 
     bool GameInstance::captureSaveEnvelope( SaveEnvelope& outEnvelope )
