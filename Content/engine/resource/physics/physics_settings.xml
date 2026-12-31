@@ -7,7 +7,7 @@
 	_defaultMaterial: 재질 이름을 적지 않은 셰이프 · 바디의 재질(목록에 있는 이름이어야 한다). 목록 차례는 뜻이 없다.
 	재질마다 표면 종류(engine/environment/default.surfacetypes.xml)가 있어야 한다 — 발소리 · 이동 계수 · 발자국이 재질 이름으로 종류를 찾는다.
 -->
-<PhysicsSettings _gravity="0,-9.81,0" _gravity2D="0,-9.81" _subStepCount2D="4" _maxBodyCount="65536" _maxBodyPairCount="65536" _maxContactCount="32768" _tempAllocatorBytes="20971520" _maxDebrisBodyCount="512" _streamingFloorProbeDistance="1" _characterChunkCount="16" _characterChunkTempBytes="262144" _defaultMaterial="Default">
+<PhysicsSettings _gravity="0,-9.81,0" _gravity2D="0,-9.81" _subStepCount2D="4" _maxBodyCount="65536" _maxBodyPairCount="65536" _maxContactCount="32768" _tempAllocatorBytes="20971520" _maxDebrisBodyCount="512" _streamingFloorProbeDistance="1" _characterChunkCount="48" _characterChunkTempBytes="262144" _defaultMaterial="Default">
 	<!-- 채널 — 오브젝트 채널(바디의 종류)과 트레이스 채널(질의의 종류). 프로필이 적지 않은 채널은 _defaultResponse 다. -->
 	<_listChannel>
 		<CollisionChannelDef _name="WorldStatic" _type="Object" _defaultResponse="Ignore" />

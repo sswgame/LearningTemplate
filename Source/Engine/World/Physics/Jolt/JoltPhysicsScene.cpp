@@ -3475,7 +3475,8 @@ namespace sw
         , _snapshot{ layerFilter }
         , _contactListener{}
         , _records{}
-        , _listChunkAllocator{}
+        , _listThreadAllocator{}
+        , _pThreadAllocator{ nullptr }
         , _listMoveJob{}
         , _moveDeltaTime{ 0.0f }
         , _moveChunkCount{ 0 }
@@ -3801,10 +3802,11 @@ namespace sw
         SW_PROFILE_COUNT( "Physics.Character.moved", count );
         _moveDeltaTime  = deltaTime;
         _moveChunkCount = MathUtil::min( _settings._characterChunkCount, count );
-        while ( _listChunkAllocator.size() < _moveChunkCount )
-        {
-            _listChunkAllocator.push_back( make_unique<JoltPhysicsScene::TempAllocator>( _settings._characterChunkTempBytes ) );
-        }
+        // 임시 블록은 청크가 아니라 스레드마다 하나다 — 청크를 잘게 나눠도 메모리가 늘지 않는다. 칸 수는 풀을 다시 세우면 달라질 수 있어 매번 맞춘다.
+        const uint32 slotCount = EngineThreadAccess::getParallelScratchSlotCount();
+        if ( _listThreadAllocator.size() < slotCount )
+            _listThreadAllocator.resize( slotCount );
+        _pThreadAllocator = _listThreadAllocator.data();
         {
             SW_PROFILE_SCOPE( "GT.Physics.moveCharacters.sweep" ); // 병렬 몫(Jolt 이동 · 속 바디 옮기기)과 합류 대기
             EngineThreadAccess::parallelFor( _moveChunkCount, ParallelSchedule::serialBelow( JoltPhysicsSceneInternal::kCharacterChunkSerialThreshold ),
@@ -3825,20 +3827,21 @@ namespace sw
 
     void JoltPhysicsScene::CharacterManager::runChunks( uint32 chunkStart, uint32 chunkEnd )
     {
-        // 병렬 구간 — 목록은 const 로만 읽는다(청크마다 자기 할당자 · 자기 캐릭터만 쓴다, 컨테이너 자체는 단계 앞에서 다 지었다).
-        const vector<MoveJob>&                                     listJob       = _listMoveJob;
-        const vector<unique_ptr<JoltPhysicsScene::TempAllocator>>& listAllocator = _listChunkAllocator;
-        const size_t                                               count         = listJob.size();
+        // 병렬 구간 — 목록은 const 로만 읽는다(스레드마다 자기 할당자, 청크마다 자기 캐릭터만 쓴다. 컨테이너 자체는 단계 앞에서 다 지었다).
+        const vector<MoveJob>&                       listJob    = _listMoveJob;
+        unique_ptr<JoltPhysicsScene::TempAllocator>& pAllocator = _pThreadAllocator[EngineThreadAccess::getParallelScratchSlot()];
+        const size_t                                 count      = listJob.size();
+        if ( pAllocator == nullptr )
+            pAllocator = make_unique<JoltPhysicsScene::TempAllocator>( _settings._characterChunkTempBytes );
         // 워커마다 연 구간의 합(스레드 합)이다 — 벽시계 `GT.Physics.moveCharacters.sweep` 로 나누면 병렬로 얻은 배수가 나오고, 워커 수보다 한참 작으면 합류 대기 · 나누기 비용이 크다.
         SW_PROFILE_SCOPE( "Task.Physics.moveCharacters.chunks" );
         for ( uint32 chunk = chunkStart; chunk < chunkEnd; ++chunk )
         {
             // 청크 수만큼 건너뛰며 고른다 — 이어진 구간이면 모여 선 캐릭터(목록에서 이웃)가 한 청크에 몰려 그 청크가 벽시계 시간을 정한다.
-            JoltPhysicsScene::TempAllocator& allocator = *listAllocator[chunk];
             for ( size_t index = chunk; index < count; index += _moveChunkCount )
             {
                 const MoveJob& job = listJob[index];
-                runMove( *job._pRecord, job._velocity, _moveDeltaTime, allocator );
+                runMove( *job._pRecord, job._velocity, _moveDeltaTime, *pAllocator );
             }
         }
     }
@@ -3951,10 +3954,12 @@ namespace sw
     {
         outPeakBytes     = 0;
         outFallbackCount = 0;
-        for ( const unique_ptr<JoltPhysicsScene::TempAllocator>& pChunk : _listChunkAllocator )
+        for ( const unique_ptr<JoltPhysicsScene::TempAllocator>& pAllocator : _listThreadAllocator )
         {
-            outPeakBytes = MathUtil::max( outPeakBytes, pChunk->consumePeakBytes() );
-            outFallbackCount += pChunk->consumeFallbackCount();
+            if ( pAllocator == nullptr )
+                continue; // 청크를 돈 적 없는 스레드의 칸
+            outPeakBytes = MathUtil::max( outPeakBytes, pAllocator->consumePeakBytes() );
+            outFallbackCount += pAllocator->consumeFallbackCount();
         }
     }
 
