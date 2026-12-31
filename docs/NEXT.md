@@ -126,6 +126,7 @@
 - 물 표면의 남은 것: 지형 청크의 같은 정점 합치기 1 곳 · 머티리얼 첫 로드 비용 측정 · 바다를 옮기면 다시 짓는다.
 - 트리 훑기가 게임 스레드에 남은 곳 2: `TestRunnerPanel::drawScenarioTab` 의 `collectContentFiles` · 핫 리로드의 `MaterialGraphCooker::cookAll`.
 - 병렬 작업자가 남긴 것: `getEnginePSO` 에 글자 상수를 매번 넘기는 35 곳 · 강체 셰이프를 바디마다 짓는 곳 1 곳 · 에디터의 남은 키 글 조회 28 곳과 `findLock` · `AssetIdentityScan` · 부하 보고에 표본 프레임 수를 낸다(호출이 있던 프레임만의 평균이 "프레임당" 으로 읽혔다).
+- 병렬 갈래를 다 합친 뒤 한 번에 잰다(잡음 안이면 되돌린다): `fracture_warm` 의 `fractureApply.renderUnits`(조각 메시를 워커가 미리 짓게 함, 앞 값 24 ~ 26 ms) · `kit_round_action` 의 천 FrameBegin · `character_move` · `nav_crowd` · `appearance_churn` · `ui_widgets` · `tick_movers`. 조각을 정적 메시로 굽는 길은 잴 시나리오가 없고, 깨지지 않는 파괴물도 에셋마다 메시 한 벌의 메모리를 쓴다(전용 서버 포함).
 - 게임 스레드 직렬 구간 `GT.Scene.fixedStep.FrameBegin` 0.22 ms(character_move x500) · `GT.Navigation.writeAgents` 0.32 ms(nav_crowd x1000)를 줄인다.
 - 캐릭터 쉬기의 한계 둘을 고친다: 쉬는 캐릭터 안에 새로 놓인 정적 바디는 다음에 움직일 때 밀어낸다, 시간이 멈춘 캐릭터의 옮김 깃발이 남아 이웃이 쉬지 못한다.
 - 성능 후보를 잰다: 인스펙터 다중 선택 비교 · 내비 직렬 훑기 · 비동기 컴퓨트 이득 · GPUScene 배치 값 · 메시 수집의 직렬 구간.
