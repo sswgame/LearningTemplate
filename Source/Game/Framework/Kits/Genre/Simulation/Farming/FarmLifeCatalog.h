@@ -1,7 +1,7 @@
 /**
  * @file FarmLifeCatalog.h
- * @brief 밭 밖의 일(채집 · 낚시 · 광산 · 목축 · 마을 복구 · 가판대 · 가족 · 과수 · 편지 · 축제) 데이터 `*.farmlife.xml` 입니다.
- * @details 아이템은 `ItemCatalog`(`*.items.xml`), 가공 장치의 조리법은 `RecipeCatalog`, 호감도는 `ReputationCatalog` 가 갖는다.
+ * @brief 밭 밖의 일(채집 · 광산 · 목축 · 마을 복구 · 가판대 · 가족 · 과수 · 편지 · 축제) 데이터 `*.farmlife.xml` 입니다.
+ * @details 아이템과 낚이는 물고기(`FishFragment` 조각)는 `ItemCatalog`(`*.items.xml`), 가공 장치의 조리법은 `RecipeCatalog`, 호감도는 `ReputationCatalog` 가 갖는다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -35,26 +35,6 @@ namespace sw
         hashed_string _season{};
         PROPERTY( Required )
         CatalogKey<ItemDef> _item{};
-        PROPERTY( Min = 0.0 )
-        float32 _weight{ 1.0f };
-    };
-
-    /** @brief 낚이는 물고기 한 줄입니다. 시각은 [`_fromHour`, `_toHour`) 입니다. */
-    REFLECT()
-    struct FarmFishDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        CatalogKey<ItemDef> _item{};
-        PROPERTY()
-        hashed_string _season{};
-        PROPERTY( Min = 0, Max = 24 )
-        int32 _fromHour{ 0 };
-        PROPERTY( Min = 0, Max = 24 )
-        int32 _toHour{ 24 };
-        PROPERTY( Name = "rainOnly" )
-        bool _bRainOnly{ false };
         PROPERTY( Min = 0.0 )
         float32 _weight{ 1.0f };
     };
@@ -244,7 +224,6 @@ namespace sw
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataType, {} );
 
         const vector<FarmForageDef>&      getForages() const { return _listForage; }
-        const vector<FarmFishDef>&        getFishes() const { return _listFish; }
         const vector<FarmOreDef>&         getOres() const { return _listOre; }
         const vector<FarmStockDef>&       getStocks() const { return _listStock; }
         const vector<ItemStaminaDef>&     getFoods() const { return _listFood; }
@@ -268,7 +247,6 @@ namespace sw
     private:
         XMLCatalogFieldList<FarmLifeCatalog> _elementRows{};
         vector<FarmForageDef>                _listForage{ _elementRows.add<&FarmLifeCatalog::_listForage>( "Forage" ) };
-        vector<FarmFishDef>                  _listFish{ _elementRows.add<&FarmLifeCatalog::_listFish>( "Fish" ) };
         vector<FarmOreDef>                   _listOre{ _elementRows.add<&FarmLifeCatalog::_listOre>( "Ore" ) };
         vector<FarmStockDef>                 _listStock{ _elementRows.add<&FarmLifeCatalog::_listStock>( "Stock" ) };
         vector<ItemStaminaDef>               _listFood{ _elementRows.add<&FarmLifeCatalog::_listFood>( "Food" ) };

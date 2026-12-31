@@ -21,7 +21,8 @@ namespace
     struct FarmLifeStateTestInternal
     {
         static constexpr const utf8* kItemXML = R"(<ItemCatalog>
-            <Item id="herb" maxStack="99"/><Item id="berry" maxStack="99"/><Item id="sardine" maxStack="99"/><Item id="catfish" maxStack="99"/>
+            <Item id="herb" maxStack="99"/><Item id="berry" maxStack="99"/><Item id="sardine" maxStack="99"><Fish fromHour="6" toHour="12"/></Item>
+            <Item id="catfish" maxStack="99"><Fish rainOnly="true" fromHour="20" toHour="24"/></Item>
             <Item id="stone" maxStack="99"/><Item id="gem" maxStack="99"/><Item id="jam" maxStack="99"/><Item id="hay" maxStack="99"/>
             <Item id="egg" maxStack="99" tags="Test.Produce.Egg"/><Item id="large_egg" maxStack="99" tags="Test.Produce.Egg" quality="1"/><Item id="bouquet" maxStack="9"/><Item id="ring" maxStack="1"/>
             <Item id="plum_sapling" maxStack="9"/><Item id="plum" maxStack="99"/><Item id="plank" maxStack="99"/><Item id="ribbon" maxStack="9"/>
@@ -29,8 +30,6 @@ namespace
 
         static constexpr const utf8* kLifeXML = R"(<FarmLifeCatalog>
             <Forage item="berry" season="Spring"/>
-            <Fish item="sardine" fromHour="6" toHour="12"/>
-            <Fish item="catfish" rainOnly="true" fromHour="20" toHour="24"/>
             <Mine floors="20" elevatorEvery="5" rocksPerFloor="4" stamina="3"/>
             <Ore item="stone"/><Ore item="gem" minFloor="10"/>
             <Animal id="chicken" feed="hay" product="egg" largeProduct="large_egg" produceDays="1" largeAffinity="40"/>
@@ -92,13 +91,13 @@ SW_TEST_CASE( FarmLifeTest, FishingFollowsHourWeatherAndBiteWindow )
     SW_REQUIRE_TRUE( data._bLoaded == SW_TRUE );
     FarmLifeState       state;
     const hashed_string spring( "Spring" );
-    SW_EXPECT_TRUE( state.castLine( data._life, spring, 21, false, 7 ) == false );
-    SW_REQUIRE_TRUE( state.castLine( data._life, spring, 21, true, 7 ) );
+    SW_EXPECT_TRUE( state.castLine( data._items, spring, 21, false, 7 ) == false );
+    SW_REQUIRE_TRUE( state.castLine( data._items, spring, 21, true, 7 ) );
     SW_EXPECT_TRUE( state._fish == hashed_string( "catfish" ) );
     Inventory bag( data._items, 1 );
     SW_EXPECT_TRUE( state.reelIn( bag, 1 ).has_value() == false ); // 입질 전에 챘다
 
-    SW_REQUIRE_TRUE( state.castLine( data._life, spring, 8, false, 7 ) );
+    SW_REQUIRE_TRUE( state.castLine( data._items, spring, 8, false, 7 ) );
     state.updateFishing( 3.0f );
     SW_REQUIRE_TRUE( state._fishLine.isOpen() );
     const optional<hashed_string> fish = state.reelIn( bag, 2 );
@@ -106,6 +105,55 @@ SW_TEST_CASE( FarmLifeTest, FishingFollowsHourWeatherAndBiteWindow )
     SW_EXPECT_TRUE( *fish == hashed_string( "sardine" ) );
     SW_EXPECT_EQUAL( state._fishCaught, 1 );
     SW_EXPECT_EQUAL( bag.getItemCount( *fish ), 2 );
+}
+
+/**
+ * @brief [FarmLifeTest] 같은 씨앗은 던진 차례마다 같은 물고기가 같은 때에 문다. 기대값은 물고기를 `*.farmlife.xml` 의 줄로 두던 규칙이 낸 값이다
+ * @details 물고기의 차례 · 무게 · 조건은 `harvest_valley.items.xml` 과 같다. 변이: 뽑는 차례가 카탈로그 차례가 아니거나 물고기 뽑기가 난수를 한 번보다 더 쓰면 물고기나 무는 때가 갈린다.
+ */
+SW_TEST_CASE( FarmLifeTest, SeedDecidesTheFishAndTheBiteDelay )
+{
+    struct ExpectedBite
+    {
+        const utf8* _pSeason;
+        int32       _hour;
+        bool        _bRain;
+        const utf8* _pFish;
+        Duration    _delay;
+    };
+    constexpr uint32       kSeed     = 20261224; // `FarmLifeGameModeComponent` 의 기본 씨앗
+    constexpr float32      kMargin   = 0.01f;
+    constexpr ExpectedBite kArrBite[] = {
+        {"Spring",  8,  true, "catfish", Duration::fromMilliseconds( 1225 )},
+        {"Spring",  8,  true, "sardine", Duration::fromMilliseconds( 1470 )},
+        {"Spring",  8,  true, "catfish", Duration::fromMilliseconds( 1991 )},
+        {"Spring",  8,  true, "sardine", Duration::fromMilliseconds( 1825 )},
+        {"Spring",  8,  true, "sardine", Duration::fromMilliseconds( 2659 )},
+        {"Spring",  8,  true, "catfish", Duration::fromMilliseconds( 1747 )},
+        {"Spring",  8, false,   "trout", Duration::fromMilliseconds( 1523 )},
+        {"Spring",  8, false,   "trout", Duration::fromMilliseconds( 2801 )},
+        {"Spring",  8, false,   "trout", Duration::fromMilliseconds( 2949 )},
+        {"Spring",  8, false,   "trout", Duration::fromMilliseconds( 1762 )},
+        {  "Fall", 20,  true, "catfish", Duration::fromMilliseconds( 1917 )},
+        {  "Fall", 20,  true, "sardine", Duration::fromMilliseconds( 2404 )},
+    };
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog>
+        <Item id="wild_herb"/><Item id="sardine"><Fish weight="6"/></Item>
+        <Item id="trout"><Fish season="Spring" fromHour="6" toHour="12" weight="3"/></Item>
+        <Item id="catfish"><Fish rainOnly="true" weight="3"/></Item><Item id="stone"/>
+    </ItemCatalog>)",
+                                                 "FarmLifeTest" ) );
+    FarmLifeState state;
+    for ( const ExpectedBite& bite : kArrBite )
+    {
+        SW_REQUIRE_TRUE( state.castLine( items, hashed_string( bite._pSeason ), bite._hour, bite._bRain, kSeed ) );
+        SW_EXPECT_TRUE( state._fish == hashed_string( bite._pFish ) );
+        state.updateFishing( bite._delay.toSecondsFloat32() - kMargin );
+        SW_EXPECT_FALSE( state._fishLine.isOpen() );
+        state.updateFishing( kMargin * 2.0f );
+        SW_EXPECT_TRUE( state._fishLine.isOpen() );
+    }
 }
 
 /** @brief [FarmLifeTest] 결함: 가방이 차면 잡은 물고기가 사라지고 잡은 수만 올랐다. 자리가 없으면 입질을 그대로 두고, 비우면 챈다 */
@@ -116,7 +164,7 @@ SW_TEST_CASE( FarmLifeTest, FullBagKeepsTheFishOnTheLine )
     FarmLifeState state;
     Inventory     bag( data._items, 1 );
     SW_REQUIRE_EQUAL( bag.addItem( hashed_string( "herb" ), 1 ), 1 );
-    SW_REQUIRE_TRUE( state.castLine( data._life, hashed_string( "Spring" ), 8, false, 7 ) );
+    SW_REQUIRE_TRUE( state.castLine( data._items, hashed_string( "Spring" ), 8, false, 7 ) );
     state.updateFishing( 3.0f );
     SW_REQUIRE_TRUE( state._fishLine.isOpen() );
 

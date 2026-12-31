@@ -85,6 +85,7 @@ namespace sw
                 "ArmorLayer",           // GameFramework(ArmorLayerFragment)
                 "HandCraft",            // GameFramework(HandCraftFragment)
                 "Readable",             // GameFramework(ReadableFragment)
+                "Fish",                 // GameFramework(FishFragment)
                 "AdventureIngredient",  // Game_ActionAdventure
                 "BattleRoyaleArmor",    // Game_BattleRoyale
                 "BattleRoyaleBackpack", // Game_BattleRoyale
