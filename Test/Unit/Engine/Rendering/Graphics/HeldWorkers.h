@@ -7,7 +7,7 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Base/Subsystem/EngineScopeUtil.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
