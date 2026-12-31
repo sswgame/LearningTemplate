@@ -179,9 +179,10 @@ SW_TEST_CASE( AppearanceMeshAssemblyTest, ParallelAssembleMatchesSerialBytes )
     SW_REQUIRE_TRUE( coatFit.loadFromDetachedText( R"(<PartFit layer="Coat" profile="Leather"/>)", "coat" ) );
 
     // 옷은 안쪽 겹의 삼각형 안, 조금 아래에 두어 밀어내기가 정점을 옮기게 한다(옮긴 겹의 트리를 다시 짓는다).
+    // 사각형의 둘째 삼각형은 뒤집혀 첫째와 겹친다(y = x/3 ~ x/2). 첫 정점을 그 띠 밖에 둔다.
     const shared_ptr<Mesh> body  = Internal::makeQuads( 2u );
-    const shared_ptr<Mesh> shirt = Internal::makeQuads( 1u, float3{ 0.6f, 0.2f, -0.001f } );
-    const shared_ptr<Mesh> coat  = Internal::makeQuads( 1u, float3{ 0.8f, 0.25f, -0.002f } );
+    const shared_ptr<Mesh> shirt = Internal::makeQuads( 1u, float3{ 0.7f, 0.2f, -0.001f } );
+    const shared_ptr<Mesh> coat  = Internal::makeQuads( 1u, float3{ 1.0f, 0.25f, -0.002f } );
     MeshMorphTarget        heavy{ hashed_string( "Heavy" ), {} };
     heavy._listDelta.push_back( MeshMorphTarget::Delta{
         4u, float3{ 0.0f, 0.0f, 2.0f },
