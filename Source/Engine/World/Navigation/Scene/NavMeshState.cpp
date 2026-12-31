@@ -85,6 +85,17 @@ namespace sw
                 return listTile;
             }
 
+            /** @brief 격자의 타일마다(행 우선) @p geometry 의 입력 해시를 잽니다. 색인을 지은 뒤 워커에서 부릅니다. */
+            static vector<uint64> computeTileInputHashes( const INavMesh& navMesh, const NavMeshGeometry& geometry )
+            {
+                const uint32   tileCountX = static_cast<uint32>( navMesh.getTileGrid()._tileCountX );
+                vector<uint64> listHash( static_cast<size_t>( navMesh.getTileGrid().getTileCount() ) );
+                // 본문은 바뀌지 않는 기하 · 격자를 읽고 제 타일의 칸에만 쓴다.
+                EngineThreadAccess::parallelFor( span<uint64>( listHash ), ParallelSchedule::byCost(), [&navMesh, &geometry, tileCountX]( uint32 tileIndex, uint64& outHash )
+                { outHash = geometry.computeRegionHash( navMesh.computeTileBakeRegion( static_cast<int32>( tileIndex % tileCountX ), static_cast<int32>( tileIndex / tileCountX ) ) ); } );
+                return listHash;
+            }
+
             static bool overlapsAnyCell( span<const StreamingCellBounds> listCellBounds, const AABB& region )
             {
                 for ( const StreamingCellBounds& bounds : listCellBounds )
@@ -129,17 +140,36 @@ namespace sw
         }
     };
 
-    /** @brief 기하 하나의 줄에 선 메시를 풀고 공간 색인을 짓는 일입니다. 끝날 때까지 이 일이 기하를 혼자 만진다 — 줄이 비어 있던 기하면 색인 칸만 쓰므로 그 사이 삼각형 · 경계를 읽어도 된다. */
+    /**
+     * @brief 기하 하나의 줄에 선 입력을 풀고 공간 색인을 지은 뒤, 타일 입력 해시와 옛 기하 견주기까지 하는 일입니다.
+     * @details 끝날 때까지 이 일이 기하를 혼자 만진다 — 줄이 비어 있던 기하면 색인 칸만 쓰므로 그 사이 삼각형 · 경계를 읽어도 된다.
+     */
     struct NavMeshState::TileBaker::IndexJob
     {
-        shared_ptr<NavMeshGeometry> _pGeometry;
-        TaskHandle                  _task; ///< 비어 있으면 인라인으로 이미 지었다
-        float32                     _cellSize{ 0.0f };
+        const INavMesh*                   _pNavMesh{ nullptr }; ///< 격자와 타일 영역만 읽는다(마련한 뒤 바뀌지 않는다)
+        shared_ptr<NavMeshGeometry>       _pGeometry;
+        shared_ptr<const NavMeshGeometry> _pOldGeometry;      ///< 견줄 옛 기하. 없으면 모든 타일이 바뀐 것이다
+        vector<uint64>                    _listTileInputHash; ///< `_bHashesTiles` 일 때 타일마다의 입력 해시(행 우선)
+        vector<int2>                      _listChangedTile;   ///< `_bComparesTiles` 일 때 옛 기하와 입력이 다른 타일
+        TaskHandle                        _task;              ///< 비어 있으면 인라인으로 이미 지었다
+        float32                           _cellSize{ 0.0f };
+        bool                              _bHashesTiles{ false };
+        bool                              _bComparesTiles{ false }; ///< 결과를 `collectChangedTiles` 가 아직 거두지 않았다
 
         void run()
         {
-            _pGeometry->resolveQueuedMeshes();
+            _pGeometry->resolveQueuedInputs();
             _pGeometry->rebuildSpatialIndex( _cellSize );
+            if ( _bHashesTiles )
+                _listTileInputHash = NavMeshStateInternal::computeTileInputHashes( *_pNavMesh, *_pGeometry );
+            if ( _bComparesTiles == false )
+                return;
+            _listChangedTile = NavMeshStateInternal::collectTilesIf( _pNavMesh->getTileGrid(), [this]( const int2& tile )
+            {
+                const AABB region = _pNavMesh->computeTileBakeRegion( tile._x, tile._y );
+                return _pOldGeometry == nullptr || _pOldGeometry->computeRegionHash( region ) != _pGeometry->computeRegionHash( region );
+            } );
+            _pOldGeometry.reset();
         }
     };
 
@@ -155,6 +185,7 @@ namespace sw
         , _indexTaskGroup{}
         , _bakeTaskGroup{}
         , _bakeStats{}
+        , _bHashesTiles{ SW_FALSE }
     {
     }
 
@@ -166,10 +197,26 @@ namespace sw
 
     void NavMeshState::TileBaker::setGeometry( shared_ptr<NavMeshGeometry> pGeometry )
     {
-        waitForIndex(); // 앞 색인 일을 놓는다
-        _pIndexJob             = make_unique<IndexJob>();
-        _pIndexJob->_pGeometry = pGeometry;
-        _pIndexJob->_cellSize  = NavMeshGeometry::computeIndexCellSize( _pNavMesh->getTileGrid()._tileWorldSize );
+        launchIndex( std::move( pGeometry ), false );
+    }
+
+    void NavMeshState::TileBaker::replaceGeometry( shared_ptr<NavMeshGeometry> pGeometry )
+    {
+        launchIndex( std::move( pGeometry ), true );
+    }
+
+    void NavMeshState::TileBaker::launchIndex( shared_ptr<NavMeshGeometry> pGeometry, const bool bCompareTiles )
+    {
+        // 앞 색인 일을 놓는다. 그 일이 찾은 바뀐 타일은 먼저 거둔다 — 새 견주기는 앞 기하와의 차이만 안다.
+        waitForIndex();
+        (void)collectChangedTiles();
+        _pIndexJob                  = make_unique<IndexJob>();
+        _pIndexJob->_pNavMesh       = _pNavMesh;
+        _pIndexJob->_pGeometry      = pGeometry;
+        _pIndexJob->_pOldGeometry   = bCompareTiles ? _pGeometry : nullptr;
+        _pIndexJob->_cellSize       = NavMeshGeometry::computeIndexCellSize( _pNavMesh->getTileGrid()._tileWorldSize );
+        _pIndexJob->_bHashesTiles   = _bHashesTiles == SW_TRUE;
+        _pIndexJob->_bComparesTiles = bCompareTiles;
         if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() )
         {
             TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
@@ -179,10 +226,10 @@ namespace sw
         {
             TaskSubsystem& taskManager = engine::EngineScopeUtil::getSubsystem<TaskSubsystem>();
             taskManager.addToTaskGroup( _indexTaskGroup, _pIndexJob->_task, "NavGeometryIndex" );
-            // 메시 정점을 읽는 일이면 에셋 일 묶음도 그 끝을 기다린다 — 메시를 제자리에서 바꾸는 핫 리로드(`MeshCache`)가 그 묶음을 기다린다. 태스크는 묶음 하나에만 들므로 뒤에 빈 태스크를 잇는다.
+            // 줄에 선 입력(메시 정점)을 읽는 일이면 에셋 일 묶음도 그 끝을 기다린다 — 메시를 제자리에서 바꾸는 핫 리로드(`MeshCache`)가 그 묶음을 기다린다. 태스크는 묶음 하나에만 들므로 뒤에 빈 태스크를 잇는다.
             TaskHandle meshReadEnd;
             bool       bReadGuarded = true;
-            if ( pGeometry->hasQueuedMeshes() )
+            if ( pGeometry->hasQueuedInputs() )
             {
                 meshReadEnd  = taskManager.emplaceTask( "NavGeometryMeshRead", TaskDelegate{} );
                 bReadGuarded = meshReadEnd.runAfter( _pIndexJob->_task );
@@ -203,22 +250,23 @@ namespace sw
         _pGeometry = std::move( pGeometry );
     }
 
-    void NavMeshState::TileBaker::replaceGeometry( shared_ptr<NavMeshGeometry> pGeometry )
+    bool NavMeshState::TileBaker::collectChangedTiles()
     {
-        const shared_ptr<const NavMeshGeometry> pOldGeometry = _pGeometry;
-        setGeometry( std::move( pGeometry ) );
-        // 두 기하의 색인을 타일마다 읽는다(옛 것은 `setGeometry` 가 기다렸다).
-        const NavMeshGeometry* const pNewGeometry = findGeometry();
-        // 입력이 그대로인 타일은 굽지 않는다(스트리밍 타일의 `_geometryHash` 견주기와 같은 판정).
-        const vector<int2> listChangedTile = NavMeshStateInternal::collectTilesIf( _pNavMesh->getTileGrid(), [this, &pOldGeometry, pNewGeometry]( const int2& tile )
-        {
-            const AABB region = _pNavMesh->computeTileBakeRegion( tile._x, tile._y );
-            return pOldGeometry == nullptr || pOldGeometry->computeRegionHash( region ) != pNewGeometry->computeRegionHash( region );
-        } );
-        for ( const int2& tile : listChangedTile )
+        const bool bCompared = _pIndexJob != nullptr && _pIndexJob->_task.isCompleted() && _pIndexJob->_bComparesTiles;
+        if ( bCompared == false )
+            return false;
+        for ( const int2& tile : _pIndexJob->_listChangedTile )
         {
             addTile( tile );
         }
+        _pIndexJob->_listChangedTile.clear();
+        _pIndexJob->_bComparesTiles = false;
+        return true;
+    }
+
+    bool NavMeshState::TileBaker::isGeometryBusy() const
+    {
+        return _pIndexJob != nullptr && ( _pIndexJob->_task.isCompleted() == false || _pIndexJob->_bComparesTiles );
     }
 
     void NavMeshState::TileBaker::addTile( const int2& tile )
@@ -335,21 +383,24 @@ namespace sw
         _listDirtyTile.erase( _listDirtyTile.begin() + static_cast<ptrdiff_t>( keptCount ), _listDirtyTile.end() );
     }
 
-    uint32 NavMeshState::TileBaker::applyFinished( const StreamTileSet& streamTiles, const NavMeshWriteAccess& /*access*/ )
+    uint32 NavMeshState::TileBaker::applyFinished( const StreamTileSet& streamTiles, const NavMeshWriteAccess& /*access*/, uint32& inoutInstallBudget )
     {
         uint32 replacedCount = 0;
         for ( size_t jobIndex = 0; jobIndex < _listJob.size(); )
         {
             const Job& job = *_listJob[jobIndex];
-            if ( job._task.isCompleted() == false )
+            // 내린 구역의 타일은 되살리지 않는다 — 다시 올릴 때 쿠킹본 타일을 끼우고 그 자리의 장애물로 다시 베이크한다. 상한이 찼어도 버린다(남기면 다시 오른 타일을 옛 결과로 덮는다).
+            const optional<AsyncLoadState> streamState  = streamTiles.findTileState( job._tileX, job._tileZ );
+            const bool                     bStreamedOut = streamState.has_value() && *streamState != AsyncLoadState::Ready;
+            const bool                     bNoBudget    = bStreamedOut == false && inoutInstallBudget == 0;
+            if ( job._task.isCompleted() == false || bNoBudget )
             {
                 ++jobIndex;
                 continue;
             }
-            // 내린 구역의 타일은 되살리지 않는다 — 다시 올릴 때 쿠킹본 타일을 끼우고 그 자리의 장애물로 다시 베이크한다.
-            const optional<AsyncLoadState> streamState  = streamTiles.findTileState( job._tileX, job._tileZ );
-            const bool                     bStreamedOut = streamState.has_value() && *streamState != AsyncLoadState::Ready;
-            const bool                     bCanReplace  = bStreamedOut == false && job._bSucceeded;
+            const bool bCanReplace = bStreamedOut == false && job._bSucceeded;
+            if ( bCanReplace )
+                --inoutInstallBudget;
             if ( bCanReplace && _pNavMesh->replaceTile( job._result ) )
                 ++replacedCount;
             else if ( bStreamedOut == false )
@@ -366,8 +417,10 @@ namespace sw
             if ( pJob->_task.isCompleted() )
                 continue;
             engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitTaskGroup( _bakeTaskGroup, "NavMeshState" );
-            return;
+            break;
         }
+        if ( _pIndexJob != nullptr && _pIndexJob->_bComparesTiles )
+            waitForIndex();
     }
 
     void NavMeshState::TileBaker::waitForIndex() const
@@ -382,15 +435,20 @@ namespace sw
         return _pGeometry.get();
     }
 
-    uint64 NavMeshState::TileBaker::computeInputHash( const AABB& region ) const
+    uint64 NavMeshState::TileBaker::getTileInputHash( const int2& tile ) const
     {
         waitForIndex();
-        return _pGeometry != nullptr ? _pGeometry->computeRegionHash( region ) : 0;
+        if ( _pIndexJob == nullptr )
+            return 0;
+        const size_t tileIndex = static_cast<size_t>( tile._y ) * static_cast<size_t>( _pNavMesh->getTileGrid()._tileCountX ) + static_cast<size_t>( tile._x );
+        SW_ASSERT( tileIndex < _pIndexJob->_listTileInputHash.size() );
+        return _pIndexJob->_listTileInputHash[tileIndex];
     }
 
     uint32 NavMeshState::TileBaker::getPendingCount() const
     {
-        return static_cast<uint32>( _listDirtyTile.size() + _listJob.size() );
+        const uint32 compareCount = _pIndexJob != nullptr && _pIndexJob->_bComparesTiles ? 1u : 0u;
+        return static_cast<uint32>( _listDirtyTile.size() + _listJob.size() ) + compareCount;
     }
 
     bool NavMeshState::TileBaker::isTileInFlight( const int2& tile ) const
@@ -421,6 +479,7 @@ namespace sw
     NavMeshState::StreamTileSet::StreamTileSet( INavMesh& navMesh )
         : _pNavMesh{ &navMesh }
         , _listTile{}
+        , _listPendingBounds{}
         , _clusterGraph{}
         , _pAsset{}
         , _assetPath{}
@@ -458,8 +517,18 @@ namespace sw
         _assetPath    = string{ assetPath };
     }
 
-    void NavMeshState::StreamTileSet::update( const SceneStreamingSubsystem& streaming, const WorldOrigin& worldOrigin, span<const StreamingCellBounds> listChangedBounds, TileBaker& tileBaker,
-                                              const NavMeshWriteAccess& /*access*/ )
+    void NavMeshState::StreamTileSet::addChangedBounds( span<const StreamingCellBounds> listChangedBounds )
+    {
+        _listPendingBounds.insert( _listPendingBounds.end(), listChangedBounds.begin(), listChangedBounds.end() );
+    }
+
+    bool NavMeshState::StreamTileSet::hasPendingBounds() const
+    {
+        return _listPendingBounds.empty() == false;
+    }
+
+    void NavMeshState::StreamTileSet::update( const SceneStreamingSubsystem& streaming, const WorldOrigin& worldOrigin, TileBaker& tileBaker, const NavMeshWriteAccess& /*access*/,
+                                              uint32& inoutInstallBudget )
     {
         const SceneStreamingSubsystem::Grid& cellGrid         = streaming.getHostGrid();
         const span<const StreamingSource>    listSource       = cellGrid.getActiveSources();
@@ -489,22 +558,24 @@ namespace sw
                     unload( tile );
                 continue;
             }
+            const int2 tileCoord{ tile._tileX, tile._tileZ };
             const AABB region    = _pNavMesh->computeTileBakeRegion( tile._tileX, tile._tileZ );
             const bool bLoadIdle = tile._state == AsyncLoadState::Idle && bInLoad;
-            // 오르내린 셀이 이 타일 영역에 닿았다 — 입력이 바뀌었으면 다시 정한다(같으면 그대로 둔다). 해시는 앞 조건이 맞을 때만 센다.
-            const bool bMayHaveChanged = tile._state == AsyncLoadState::Ready && NavMeshStateInternal::overlapsAnyCell( listChangedBounds, region );
-            const bool bInputChanged   = bMayHaveChanged && tileBaker.computeInputHash( region ) != tile._geometryHash;
+            // 오르내린 셀이 이 타일 영역에 닿았다 — 입력이 바뀌었으면 다시 정한다(같으면 그대로 둔다).
+            const bool bMayHaveChanged = tile._state == AsyncLoadState::Ready && NavMeshStateInternal::overlapsAnyCell( _listPendingBounds, region );
+            const bool bInputChanged   = bMayHaveChanged && tileBaker.getTileInputHash( tileCoord ) != tile._geometryHash;
             if ( bLoadIdle || bInputChanged )
             {
                 // IO 우선순위는 그 자리 셀의 우선순위다(셀 읽기와 같은 값). 타일은 절대, 묻는 자리는 로컬이다.
-                resolveInput( tile, tileBaker.computeInputHash( region ), cellGrid.computePriorityAt( worldOrigin.toLocal( region.getCenter() ) ), tileBaker );
+                resolveInput( tile, tileBaker.getTileInputHash( tileCoord ), cellGrid.computePriorityAt( worldOrigin.toLocal( region.getCenter() ) ), tileBaker );
             }
             if ( tile._state != AsyncLoadState::Pending )
                 continue;
             if ( bFinishEachFrame && tile._readHandle.isValid() )
                 tile._readHandle.wait();
-            installRead( tile, region, tileBaker );
+            installRead( tile, tileBaker, inoutInstallBudget );
         }
+        _listPendingBounds.clear();
     }
 
     bool NavMeshState::StreamTileSet::startRead( Tile& inoutTile, Priority priority ) const
@@ -545,11 +616,12 @@ namespace sw
         tileBaker.addTile( int2{ inoutTile._tileX, inoutTile._tileZ } );
     }
 
-    void NavMeshState::StreamTileSet::installRead( Tile& inoutTile, const AABB& region, TileBaker& tileBaker ) const
+    void NavMeshState::StreamTileSet::installRead( Tile& inoutTile, TileBaker& tileBaker, uint32& inoutInstallBudget ) const
     {
         const AsyncLoadState readState = inoutTile._pRead->getState();
-        if ( readState == AsyncLoadState::Pending )
+        if ( readState == AsyncLoadState::Pending || inoutInstallBudget == 0 )
             return;
+        --inoutInstallBudget;
         NavTileData tileData{};
         tileData._tileX = inoutTile._tileX;
         tileData._tileZ = inoutTile._tileZ;
@@ -565,7 +637,7 @@ namespace sw
         inoutTile._state = AsyncLoadState::Ready;
         const int2 tileCoord{ inoutTile._tileX, inoutTile._tileZ };
         // 읽는 동안 입력이 바뀌었으면 그 변화는 이미 소비돼 다시 오지 않는다 — 끼운 뒤 지금 기하와 견줘 다시 굽는다.
-        const uint64 installedHash = tileBaker.computeInputHash( region );
+        const uint64 installedHash = tileBaker.getTileInputHash( tileCoord );
         if ( installedHash != inoutTile._geometryHash )
         {
             inoutTile._geometryHash = installedHash;
@@ -820,9 +892,14 @@ namespace sw
         if ( initializeGrid( agentType, settings, entry._bounds ) == false )
             return false;
         if ( bStreamTiles )
+        {
             _streamTiles.install( std::move( pAsset ), entry, assetPath );
+            _tileBaker.enableTileInputHashes();
+        }
         else if ( _tileBaker.installTiles( entry._listTile ) == false )
+        {
             return false;
+        }
         _bFromCooked = SW_TRUE;
         return true;
     }
@@ -1092,6 +1169,18 @@ namespace sw
         const bool bInside  = geometry.isEmpty() || ( bInsideX && bInsideZ );
         if ( bInside == false )
             SW_LOG_WARNING_ID( "NavMeshState.GeometryOutside", "내비메시 '%#': 지금 기하(데이터 레이어 · 하위 레벨 · 셀)가 경계 밖이라 들지 않는다 - 표면에 경계 상자를 준다", _agentType.c_str() );
+    }
+
+    void NavMeshState::collectChangedTiles()
+    {
+        if ( _tileBaker.collectChangedTiles() )
+            warnGeometryOutside( *_tileBaker.findGeometry() ); // 경계는 줄에 선 입력을 푼 뒤에야 안다
+    }
+
+    void NavMeshState::launchTileBakes( const uint32 maxConcurrent )
+    {
+        collectChangedTiles();
+        _tileBaker.launch( maxConcurrent );
     }
 
     bool NavMeshState::tryMakeCookedEntry( NavMeshAssetEntry& outEntry ) const
