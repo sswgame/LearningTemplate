@@ -332,7 +332,7 @@ namespace sw::editor
         // 첫 읽기(`EditorDocumentLoadPolicy::OnOpen`) · 그리기 전 Reload 도 포커스 문서를 연다
         if ( getEditorDocument().hasNoPath() )
             acceptFocusedDocument();
-        readAcceptedDocument( nullopt );
+        readAcceptedDocument( EditorDocumentPreparedRead{} );
     }
 
     void EditorDocumentPanel::ensureDocumentLoaded()
@@ -341,20 +341,22 @@ namespace sw::editor
             return;
         if ( getEditorDocument().hasNoPath() )
             acceptFocusedDocument();
-        optional<AssetReadBaseline> preparedBaseline;
-        if ( prepareDocumentRead( getEditorDocument().getNextReadPath(), preparedBaseline ) )
-            readAcceptedDocument( preparedBaseline );
+        EditorDocumentPreparedRead prepared{};
+        if ( prepareDocumentRead( getEditorDocument().getNextReadPath(), prepared ) )
+            readAcceptedDocument( std::move( prepared ) );
+        else
+            requestAnimationFrame(); // 끝난 읽기를 받을 프레임이 온다(에디터 유휴로 들지 않는다)
     }
 
-    bool EditorDocumentPanel::prepareDocumentRead( string_view /*path*/, optional<AssetReadBaseline>& /*outBaseline*/ )
+    bool EditorDocumentPanel::prepareDocumentRead( string_view /*path*/, EditorDocumentPreparedRead& /*outPrepared*/ )
     {
         return true;
     }
 
-    void EditorDocumentPanel::readAcceptedDocument( const optional<AssetReadBaseline>& earlierBaseline )
+    void EditorDocumentPanel::readAcceptedDocument( EditorDocumentPreparedRead prepared )
     {
         EditorDocument& document = getEditorDocument();
-        if ( document.read( earlierBaseline ) )
+        if ( document.read( std::move( prepared ) ) )
             _pOpenBar->remember( document.getAssetPath() );
     }
 

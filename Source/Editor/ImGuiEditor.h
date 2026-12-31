@@ -125,9 +125,6 @@ namespace sw::editor
         public:
             DrawFrames();
 
-            /** @brief 렌더러가 보조 창을 바꾸기 전에 낸 스냅샷이 다 그려지기를 기다리는 약속입니다(`ImGuiRenderer::initialize`). */
-            const DrawSnapshotHandoff& getHandoff() const { return _handoff; }
-
             /**
              * @brief 이 UI 프레임의 그리기 목록을 빈 칸에 복사해 렌더 스레드에 냅니다. UI 스레드가 `ImGui::Render` 뒤에 부릅니다.
              * @param pUICapture 요청이 있으면 이 프레임의 모든 뷰포트 합본도 싣는다. 없으면 nullptr

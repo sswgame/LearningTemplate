@@ -55,6 +55,8 @@ namespace sw::editor
 
     private:
         ReadResult loadDocument( string_view path ) override { return loadModelDocument( _model, path ); }
+        /** @brief DDS 는 워커가 읽는다(`TexturePreviewViewModel::prepareRead`). */
+        bool prepareDocumentRead( string_view path, EditorDocumentPreparedRead& outPrepared ) override { return _model.prepareRead( path, outPrepared ); }
         /** @brief 형식 · 크기 · 밉 수 · 바이트 줄입니다. */
         void drawInfo() const;
         /** @brief 채널 라디오와 밉 슬라이더입니다. 보기만 바꾸므로 되돌리기에 남기지 않는다. */
@@ -105,6 +107,14 @@ namespace sw::editor
     {
         updateFocusedDocument();
         ensureDocumentLoaded();
+        if ( isDocumentLoaded() == false )
+        {
+            // 새 문서를 읽는 동안은 앞 문서의 상태를 모으지 않는다 — 앞 문서의 다시 읽기가 같은 읽기 잡을 갈아치운다(`TexturePreviewViewModel::prepareRead`)
+            _viewState = TexturePreviewViewModel::State{};
+            drawDocumentOpenBar( "texture" );
+            EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "ReadingDocument" ) );
+            return;
+        }
         gatherViewState( _model, _viewState );
         drawDocumentOpenBar( "texture" );
 

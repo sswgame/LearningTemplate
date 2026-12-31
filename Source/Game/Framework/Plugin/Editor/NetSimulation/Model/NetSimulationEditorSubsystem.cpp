@@ -10,6 +10,7 @@
 #include "Dev/Tools/Network/Session/Interface/NetSimulationGameRegistry.h"
 
 #include "Editor/Base/EditorSubsystemRegistration.h"
+#include "Editor/Base/Workspace/View/EditorFrameStepRegistration.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPreviewViewport.h"
 
 #include "Engine/World/Scene/Scene.h"
@@ -19,6 +20,17 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @brief 이번 프레임에 탭이 요청한 만큼 서버 · 클라이언트 월드를 진행합니다. */
+        void runNetSimulationStep( const EditorPlaySessionWriteKey& /*key*/ )
+        {
+            NetSimulationEditorSubsystem* const pSession = editor::EditorSubsystem::findSubsystem<NetSimulationEditorSubsystem>();
+            if ( pSession != nullptr )
+                (void)pSession->updateRequested(); // 진행한 스텝 수는 쓰지 않는다
+        }
+    } // namespace
+
     NetSimulationEditorSubsystem::NetSimulationEditorSubsystem()
         : _pSceneSource{}
         , _pGame{}
@@ -26,6 +38,7 @@ namespace sw::editor
         , _pHarness{}
         , _listView{}
         , _stepTimer{}
+        , _requestedTime{}
         , _conditions{}
     {
     }
@@ -114,14 +127,21 @@ namespace sw::editor
         _framing.reset();
         _pSceneSource.reset();
         _stepTimer.reset();
+        _requestedTime = GameSeconds{};
     }
 
-    uint32 NetSimulationEditorSubsystem::update( float64 frameSeconds )
+    void NetSimulationEditorSubsystem::requestUpdate( GameSeconds frameTime )
+    {
+        if ( _pHarness != nullptr )
+            _requestedTime += frameTime;
+    }
+
+    uint32 NetSimulationEditorSubsystem::updateRequested()
     {
         if ( _pHarness == nullptr )
             return 0;
-        const GameSeconds frameTime{ static_cast<float32>( frameSeconds ) };
-        const uint32      stepCount = static_cast<uint32>( _stepTimer.consumeScaled( frameTime, 1.0f, kMaxStepsPerFrame ).getCount() );
+        const uint32 stepCount = static_cast<uint32>( _stepTimer.consumeScaled( _requestedTime, 1.0f, kMaxStepsPerFrame ).getCount() ); // 요청이 없으면 0 이라 쌓이지 않는다
+        _requestedTime         = GameSeconds{};
         _pHarness->stepTicks( stepCount );
         return stepCount;
     }
@@ -229,4 +249,6 @@ namespace sw::editor
     }
 
     SW_EDITOR_SUBSYSTEM( NetSimulationEditorSubsystem );
+    // 씬 편집 명령 다음 — 월드가 이 프레임의 패킷에 실리기 전에 진행한다.
+    SW_EDITOR_REGISTER( EditorGameStepRegistration, NetSimulationEditorSubsystem, { "netSimulation", EditorGameStepOrder::kSceneCommands + 25 }, &runNetSimulationStep );
 } // namespace sw::editor

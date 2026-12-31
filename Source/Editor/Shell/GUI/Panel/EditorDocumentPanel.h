@@ -19,8 +19,8 @@
 
 namespace sw::editor
 {
-    class AssetReadBaseline;
     class DocumentEditRecorder;
+    struct EditorDocumentPreparedRead;
 
     /** @brief 문서 패널 파일 막대의 단추입니다(`EditorDocumentPanel::drawDocumentFileButton`). */
     ENUM()
@@ -249,9 +249,9 @@ namespace sw::editor
         /**
          * @brief 읽기가 큰 문서를 든 패널이 재정의한다 — @p path 를 워커에서 읽어 두고, 다 읽었으면 true 입니다(`ensureDocumentLoaded` 가 그리기마다 묻는다). 기본은 바로 true 입니다.
          * @details Reload · 저장 앞 다시 읽기는 묻지 않고 `loadDocument` 가 바로 읽는다(사용자가 시킨 동작이다).
-         * @param outBaseline 워커가 읽기 앞에 잰 @p path 의 디스크 기준. 비워 두면 문서가 읽기 앞에 잽니다.
+         * @param outPrepared 워커가 함께 만든 값(읽기 앞에 잰 디스크 기준 · 읽은 내용의 글). 비운 칸은 문서가 게임 스레드에서 만듭니다.
          */
-        virtual bool prepareDocumentRead( string_view path, optional<AssetReadBaseline>& outBaseline );
+        virtual bool prepareDocumentRead( string_view path, EditorDocumentPreparedRead& outPrepared );
         /**
          * @brief 받아들인 문서 · 열린 문서 · 포커스가 모두 없을 때 처음 읽을 문서(에셋 id)입니다. 기본은 없음입니다.
          * @details 기본 문서를 여는 패널(`EditorDocumentLoadPolicy::OnOpen`)이 데이터의 기본 경로를 돌려준다. 열린 경로는 기반 하나가 들어야 해서 파생이 그 경로를 따로 들지 않게 여기로 받는다.
@@ -259,8 +259,8 @@ namespace sw::editor
         virtual string getDefaultDocumentPath() const { return {}; }
 
         void drawUnsavedDocumentPopup();
-        /** @brief 문서를 읽고 최근 목록에 올립니다(`reloadDocument` · `ensureDocumentLoaded`). @p earlierBaseline 은 `EditorDocument::read` 의 것입니다. */
-        void readAcceptedDocument( const optional<AssetReadBaseline>& earlierBaseline );
+        /** @brief 문서를 읽고 최근 목록에 올립니다(`reloadDocument` · `ensureDocumentLoaded`). @p prepared 는 `EditorDocument::read` 의 것입니다. */
+        void readAcceptedDocument( EditorDocumentPreparedRead prepared );
 
         /** @brief 최근 문서 목록 맨 앞에 @p assetPath 를 둡니다. 중복은 빼고 @p maxCount 개까지 남깁니다. 빈 경로는 무시합니다. */
         FUNCTION( TestCallable )

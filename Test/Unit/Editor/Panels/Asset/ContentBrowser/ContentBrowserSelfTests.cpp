@@ -239,6 +239,8 @@ namespace sw::editor
                     }
                     case kPhaseWarmUp:
                     {
+                        if ( sw::editor::ContentBrowserPanelTestAccess::isFolderTreePending( *pPanel ) )
+                            return test::TestStep::Continue; // 워커가 읽는 중이다 — 읽은 폴더의 하위 폴더를 이어서 청한다
                         testState._scanCountAfterWarmUp = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().get();
                         if ( context.expect( testState._scanCountAfterWarmUp > testState._scanCountAtStart, "the content browser folder tree was not drawn" ) == false )
                             return test::TestStep::Done;

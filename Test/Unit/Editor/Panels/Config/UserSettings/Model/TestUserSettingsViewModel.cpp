@@ -15,21 +15,19 @@ SW_TEST_FILE_BEGIN( TestUserSettingsViewModel )
 
 namespace
 {
-    constexpr const char* kUserSettingsSchemaXML = "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"test\"/>"
+    constexpr const char* kUserSettingsSchemaXML = "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"test\"/><Category id=\"other\"/>"
                                               "<Setting id=\"test.flag\" category=\"test\" type=\"Bool\" default=\"true\"/>"
                                               "<Setting id=\"test.mode\" category=\"test\" type=\"Enum\" default=\"low\"><Option value=\"low\"/><Option value=\"high\"/></Setting>"
+                                              "<Setting id=\"other.flag\" category=\"other\" type=\"Bool\" default=\"false\"/>"
                                               "</UserSettingsSchema>";
 
-    /** @brief @p state 에서 설정 @p id 의 줄입니다. 없으면 nullptr 입니다. */
-    const sw::editor::UserSettingsRow* findUserSettingsRow( const sw::editor::UserSettingsViewState& state, const sw::hashed_string& id )
+    /** @brief @p listRow 에서 설정 @p id 의 줄입니다. 없으면 nullptr 입니다. */
+    const sw::editor::UserSettingsRow* findUserSettingsRow( const sw::vector<sw::editor::UserSettingsRow>& listRow, const sw::hashed_string& id )
     {
-        for ( const sw::editor::UserSettingsViewState::CategoryRow& category : state._listCategory )
+        for ( const sw::editor::UserSettingsRow& row : listRow )
         {
-            for ( const sw::editor::UserSettingsRow& row : category._listRow )
-            {
-                if ( row._id == id )
-                    return &row;
-            }
+            if ( row._id == id )
+                return &row;
         }
         return nullptr;
     }
@@ -48,14 +46,16 @@ SW_TEST_CASE( UserSettingsViewModelTest, PendingThenApplyCommits )
     sw::editor::UserSettingsViewState state;
     const sw::hashed_string           flagID( "test.flag" );
     viewModel.gather( state );
-    SW_REQUIRE_EQUAL( state._listCategory.size(), size_t{ 1 } );
+    SW_REQUIRE_EQUAL( state._listCategory.size(), size_t{ 2 } );
     SW_EXPECT_TRUE( state._listCategory[0]._label == "test" ); // 현지화 키가 없으면 id 다
     SW_EXPECT_FALSE( state._bPending );
 
     viewModel.setPendingBool( flagID, false );
     SW_EXPECT_TRUE( manager.isPending( flagID ) );
     viewModel.gather( state );
-    const sw::editor::UserSettingsRow* pRow = findUserSettingsRow( state, flagID );
+    sw::vector<sw::editor::UserSettingsRow> listRow;
+    viewModel.collectRows( state._listCategory[0]._id, listRow );
+    const sw::editor::UserSettingsRow* pRow = findUserSettingsRow( listRow, flagID );
     SW_REQUIRE_NOT_NULL( pRow );
     SW_EXPECT_TRUE( pRow->_bTypedValue );
     SW_EXPECT_FALSE( pRow->_bBoolValue );
@@ -81,11 +81,11 @@ SW_TEST_CASE( UserSettingsViewModelTest, RevertDropsPending )
     const sw::editor::ScopedEditorScope scopedEditor( scope );
 
     sw::editor::UserSettingsViewModel viewModel;
-    sw::editor::UserSettingsViewState state;
     const sw::hashed_string           modeID( "test.mode" );
     viewModel.setPendingText( modeID, "high" );
-    viewModel.gather( state );
-    const sw::editor::UserSettingsRow* pRow = findUserSettingsRow( state, modeID );
+    sw::vector<sw::editor::UserSettingsRow> listRow;
+    viewModel.collectRows( sw::hashed_string( "test" ), listRow );
+    const sw::editor::UserSettingsRow* pRow = findUserSettingsRow( listRow, modeID );
     SW_REQUIRE_NOT_NULL( pRow );
     SW_EXPECT_TRUE( pRow->_value == "high" );
     SW_EXPECT_TRUE( pRow->_valueLabel == "high" );
@@ -97,11 +97,32 @@ SW_TEST_CASE( UserSettingsViewModelTest, RevertDropsPending )
     viewModel.revertPending();
     SW_EXPECT_FALSE( manager.hasPendingChanges() );
     SW_EXPECT_TRUE( manager.getValue( modeID ) == "low" );
-    viewModel.gather( state );
-    pRow = findUserSettingsRow( state, modeID );
+    viewModel.collectRows( sw::hashed_string( "test" ), listRow );
+    pRow = findUserSettingsRow( listRow, modeID );
     SW_REQUIRE_NOT_NULL( pRow );
     SW_EXPECT_TRUE( pRow->_value == "low" );
     SW_EXPECT_FALSE( pRow->_bPending );
+}
+
+/** @brief [UserSettingsViewModelTest] 줄은 청한 범주의 것만 모으고, 다른 범주로 다시 쓴 목록에 앞 줄이 남지 않는다 */
+SW_TEST_CASE( UserSettingsViewModelTest, RowsComeFromTheRequestedCategoryOnly )
+{
+    sw::UserSettingsSubsystem manager;
+    SW_REQUIRE_TRUE( sw::UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( manager, kUserSettingsSchemaXML, "test" ) );
+    sw::SubsystemCollection scope;
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &manager ) );
+    const sw::editor::ScopedEditorScope scopedEditor( scope );
+
+    sw::editor::UserSettingsViewModel       viewModel;
+    sw::vector<sw::editor::UserSettingsRow> listRow;
+    viewModel.collectRows( sw::hashed_string( "test" ), listRow );
+    SW_EXPECT_EQUAL( listRow.size(), size_t{ 2 } );
+    SW_EXPECT_TRUE( findUserSettingsRow( listRow, sw::hashed_string( "other.flag" ) ) == nullptr );
+
+    viewModel.collectRows( sw::hashed_string( "other" ), listRow );
+    SW_REQUIRE_EQUAL( listRow.size(), size_t{ 1 } );
+    SW_EXPECT_TRUE( listRow[0]._id == sw::hashed_string( "other.flag" ) );
+    SW_EXPECT_FALSE( listRow[0]._bBoolValue );
 }
 
 /** @brief [UserSettingsViewModelTest] 결함: 창이 보류 결과를 버려 선택지에 없는 값이 조용히 무시됐다. 거절은 상태 줄에 남고 다음에 받은 보류가 지운다 */

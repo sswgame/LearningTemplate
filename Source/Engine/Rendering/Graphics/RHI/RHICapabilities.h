@@ -142,7 +142,7 @@ namespace sw
          * @brief 다른 창의 스왑체인을 렌더 스레드가 도는 동안 다른 스레드에서 지어도 되는지입니다(`IRHIDevice::buildSwapChain`).
          * @details DX12 · Vulkan 만 참이다. DX11 은 즉시 컨텍스트를 쓰는 동안 DXGI 를 함께 부를 수 없고
          *          (https://learn.microsoft.com/en-us/windows/win32/direct3d11/overviews-direct3d-11-render-multi-thread-intro "It is invalid to use an immediate context concurrently with most of the
-         *          DXGI interface functions"), OpenGL 은 표면이 컨텍스트에, WebGPU 는 장치를 만든 스레드에 묶인다. 거짓이면 게임 스레드가 렌더 스레드를 비우고 만든다(`createSwapChain`).
+         *          DXGI interface functions"), OpenGL 은 표면이 컨텍스트에, WebGPU 는 장치를 만든 스레드에 묶인다. 거짓이면 렌더 스레드가 프레임 사이에 만든다(`createSwapChain`).
          */
         uint8 _bThreadSafeSwapChainCreation{ SW_FALSE };
         /**

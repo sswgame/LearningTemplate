@@ -796,53 +796,73 @@ namespace sw
 
     void LocalizationTools::collectProjectPaths( vector<string>& outListProjectPath, bool bAllGames )
     {
+        collectProjectsUnder( collectProjectRoots( bAllGames ), outListProjectPath );
+    }
+
+    void LocalizationTools::collectProjectsUnder( const vector<DiskPath>& listRoot, vector<string>& outListProjectPath )
+    {
         outListProjectPath.clear();
+        for ( const DiskPath& root : listRoot )
+        {
+            // 풀지 못한 프로젝트 파일(빈 경로)도 담는다. 읽는 쪽이 오류로 알린다.
+            if ( root.empty() || StringUtil::endsWith( root.str(), LocalizationProject::kExtension, TextCase::IgnoreCase ) )
+                outListProjectPath.push_back( root.str() );
+            else
+                LocalizationToolsInternal::appendFolderProjects( root, outListProjectPath );
+        }
+    }
+
+    vector<DiskPath> LocalizationTools::collectProjectRoots( bool bAllGames )
+    {
+        vector<DiskPath> listRoot;
+        // 프로젝트 파일이 먼저이고, 그 폴더의 다른 프로젝트가 뒤따른다.
+        const auto appendProject = [&listRoot]( const string& projectID )
+        {
+            const DiskPath project = LocalizationToolsInternal::resolveAbsolutePath( projectID );
+            listRoot.push_back( project );
+            if ( project.empty() == false )
+                listRoot.push_back( project.getParent() );
+        };
+        const auto appendFolder = [&listRoot]( DiskPath folder )
+        {
+            if ( folder.empty() == false )
+                listRoot.push_back( std::move( folder ) );
+        };
         // 에디터 모듈은 엔진 서비스를 서비스 테이블로만 접근한다. EngineSubsystems.h 는 Engine, App, 테스트 전용이다.
         // 엔진 문자열 프로젝트 경로는 데이터에서 읽은 테이블에만 있다 — 테이블이 없으면 대신 쓸 값이 없으므로 오류로 알리고 엔진 프로젝트를 빼고 모은다.
         const EngineDefaultAssets* pDefaultAssets = editor::EditorSubsystem::findSubsystem<const EngineDefaultAssets>();
         if ( pDefaultAssets != nullptr )
-        {
-            const DiskPath engineProject = LocalizationToolsInternal::resolveAbsolutePath( pDefaultAssets->_localizationProject.get() );
-            outListProjectPath.push_back( engineProject.str() );
-            LocalizationToolsInternal::appendFolderProjects( engineProject.getParent(), outListProjectPath );
-        }
+            appendProject( pDefaultAssets->_localizationProject.get() );
         else
-        {
             SW_LOG_ERROR_ID( "LocalizationTools.EngineDefaultAssetsNot", "Engine default assets are not loaded - the engine localization project is left out" );
-        }
-        // 에디터 UI 문구 — 명령줄 도구는 에디터 범위 없이 돌므로 표를 직접 읽는다.
-        editor::EditorDefaultAssets editorAssets;
-        if ( editor::EditorDefaultAssets::load( editorAssets ) )
-        {
-            const DiskPath editorProject = LocalizationToolsInternal::resolveAbsolutePath( editorAssets._localizationProject.get() );
-            outListProjectPath.push_back( editorProject.str() );
-            LocalizationToolsInternal::appendFolderProjects( editorProject.getParent(), outListProjectPath ); // 에디터 플러그인(`plugins/<플러그인>/`)
-        }
+        // 에디터 UI 문구 — 에디터가 올린 표를 쓰고, 에디터 범위 없이 도는 명령줄 도구는 표를 직접 읽는다.
+        editor::EditorDefaultAssets        loadedAssets;
+        const editor::EditorDefaultAssets* pEditorAssets = editor::EditorSubsystem::findSubsystem<const editor::EditorDefaultAssets>();
+        if ( pEditorAssets == nullptr && editor::EditorDefaultAssets::load( loadedAssets ) )
+            pEditorAssets = &loadedAssets;
+        if ( pEditorAssets != nullptr )
+            appendProject( pEditorAssets->_localizationProject.get() ); // 그 폴더에 에디터 플러그인(`plugins/<플러그인>/`)도 있다
         else
-        {
             SW_LOG_ERROR_ID( "LocalizationTools.EditorDefaultAssetsNot", "Editor default assets are not loaded - the editor localization project is left out" );
-        }
 
         const string localizationFolder{ constant::path::kLocalizationFolder }; // 팩 뿌리의 형식 폴더다(엔진 팩의 `engine/localization` 과 같은 자리)
         // 키트 프로젝트(`common/localization/kits/<키트>/`)는 키트 모듈이 실행 중에 올린다(`LocalizationModuleProject`) — 활성 게임이 공용 팩에 기대지 않아도 모은다.
-        LocalizationToolsInternal::appendFolderProjects( editor::EditorPaths::findContentFolder( PathUtil::joinPath( constant::path::kCommonPack, localizationFolder ) ), outListProjectPath );
-        vector<DiskPath> listGameFolder;
+        appendFolder( editor::EditorPaths::findContentFolder( PathUtil::joinPath( constant::path::kCommonPack, localizationFolder ) ) );
         if ( bAllGames )
         {
             for ( const string& packDomain : AssetPaths::collectProjectDomains( editor::EditorSubsystem::getSubsystem<AssetPaths>().getRootFolderPath() ) )
             {
-                listGameFolder.push_back( editor::EditorPaths::findContentFolder( PathUtil::joinPath( packDomain, localizationFolder ) ) );
+                appendFolder( editor::EditorPaths::findContentFolder( PathUtil::joinPath( packDomain, localizationFolder ) ) );
             }
         }
         else
         {
-            listGameFolder = editor::EditorPaths::collectGamePackFolders( localizationFolder ); // 활성 게임이 싣는 팩마다(게임 팩 + 의존 팩)
+            for ( DiskPath& gameFolder : editor::EditorPaths::collectGamePackFolders( localizationFolder ) ) // 활성 게임이 싣는 팩마다(게임 팩 + 의존 팩)
+            {
+                appendFolder( std::move( gameFolder ) );
+            }
         }
-
-        for ( const DiskPath& gameFolder : listGameFolder )
-        {
-            LocalizationToolsInternal::appendFolderProjects( gameFolder, outListProjectPath );
-        }
+        return listRoot;
     }
 
     void LocalizationTools::gatherAssetFile( const LocalizationProject& project, TextGatherer& gatherer, string_view fileText, string_view origin )

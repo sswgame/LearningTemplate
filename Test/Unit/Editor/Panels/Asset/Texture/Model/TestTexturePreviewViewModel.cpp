@@ -8,6 +8,7 @@
 #include "Editor/Base/Asset/Texture/RawImageData.h"
 #include "Editor/Base/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Base/Asset/Texture/TextureImporter.h"
+#include "Editor/Base/Workspace/Undo/EditorDocument.h"
 #include "Editor/Panels/Asset/Texture/Model/TexturePreviewViewModel.h"
 #include "Editor/Panels/Diagnostics/RenderTarget/Model/RenderTargetViewParams.h"
 
@@ -203,6 +204,43 @@ SW_TEST_CASE( TexturePreviewViewModelTest, MissingOpensEmptyAndBrokenKeepsTheLas
     model.gather( state );
     SW_EXPECT_EQUAL( 1u, state._mipCount );
     SW_EXPECT_TRUE( StringUtil::endsWith( state._importedPath, "good.dds" ) );
+    model.releaseTexture();
+}
+
+/** @brief [TexturePreviewViewModelTest] 워커가 읽어 둔 DDS 로 문서를 열고(게임 스레드는 파일을 읽지 않는다), 그다음 읽기는 디스크를 다시 읽는다. 깨진 DDS 는 읽어 둔 것도 거절된다 */
+SW_TEST_CASE( TexturePreviewViewModelTest, PreparedReadIsWhatTheDocumentOpens )
+{
+    SW_EXPECT_LOG( "DDS.Truncated" );
+    using Util = TexturePreviewTestUtil;
+    const test::EditorScratchDomain domain;
+    const string                    assetID  = test::EditorScratchDomain::makeID( "prepared.dds" );
+    const string                    brokenID = test::EditorScratchDomain::makeID( "broken.dds" );
+    SW_REQUIRE_TRUE( Util::bake( domain.makeDiskPath( "prepared.dds" ), TextureImportFormat::BC7, true ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "broken.dds" ), string_view{ "DDS " } ).has_value() );
+
+    TexturePreviewViewModel    model;
+    EditorDocumentPreparedRead prepared;
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&model, &assetID, &prepared]()
+    { return model.prepareRead( assetID, prepared ); } ) );
+    SW_REQUIRE_TRUE( prepared._baseline.has_value() );
+    SW_EXPECT_TRUE( prepared._baseline->getHash() != 0 );
+    SW_EXPECT_FALSE( prepared._text.has_value() ); // 글이 없는 문서다
+
+    SW_REQUIRE_TRUE( Util::bake( domain.makeDiskPath( "prepared.dds" ), TextureImportFormat::BC1, false ) );
+    TexturePreviewViewModel::State state;
+    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ReadResult::Read );
+    model.gather( state );
+    SW_EXPECT_EQUAL( 4u, state._mipCount ); // 다시 굽기 앞에 워커가 읽은 것이다
+    SW_REQUIRE_TRUE( model.loadDocument( assetID ) == ReadResult::Read );
+    model.gather( state );
+    SW_EXPECT_EQUAL( 1u, state._mipCount );
+
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&model, &brokenID, &prepared]()
+    { return model.prepareRead( brokenID, prepared ); } ) );
+    SW_EXPECT_TRUE( model.loadDocument( brokenID ) == ReadResult::Invalid );
+    model.gather( state );
+    SW_EXPECT_EQUAL( 1u, state._mipCount );
+    SW_EXPECT_TRUE( StringUtil::endsWith( state._importedPath, "prepared.dds" ) );
     model.releaseTexture();
 }
 

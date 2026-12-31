@@ -386,8 +386,7 @@ namespace sw::editor
         }
         if ( pReleaseQueue != nullptr )
             pReleaseQueue->markSnapshotPublished( _lastSequence );
-        // 앞에 낸 스냅샷을 렌더 스레드가 아직 집지 않았으면 집을 때까지 기다린다 — 낸 스냅샷을 건너뛰지 않는다(UI 캡처 요청이 실려 있다).
-        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.publishDrawSnapshot" );
+        // 앞에 낸 스냅샷 뒤에 세운다. 렌더 스레드는 낸 차례대로 그린다(UI 캡처 요청이 실려 있어 건너뛰지 않는다).
         _handoff.publish( writeSlot );
     }
 
@@ -628,7 +627,7 @@ namespace sw::editor
         SW_LOG_TRACE_ID( "ImGuiEditor.CreatingRendererBackend", "Creating Renderer Backend" );
         // 네 RHI 백엔드가 같은 렌더러 하나를 쓴다(ImGuiRenderer — RHI 로 그린다).
         _renderer = make_unique<ImGuiRenderer>();
-        if ( _renderer->initialize( _pRHIDevice, _drawFrames.getHandoff() ) == false )
+        if ( _renderer->initialize( _pRHIDevice ) == false )
         {
             SW_LOG_ERROR_ID( "ImGuiEditor.RendererBackendInitializationFailed", "Renderer backend initialization failed" );
             shutdownRendererBackend();
@@ -902,14 +901,14 @@ namespace sw::editor
         _panelDump.dumpIfRequested();
 
         // 텍스처 갱신과 그리기(메인 · 캡처 · 보조 창)는 렌더 스레드가 present 훅에서 한다(`render`). 여기서는 OS 창만 갱신한다 — 보조 창의 스왑체인 생성 · 크기 · 파괴는
-        // ImGui 가 이 안에서 렌더러 훅으로 부른다. 크기 변경 · 파괴는 렌더 스레드와 GPU 를 비운 뒤에 하고, 생성은 전용 스레드에 맡겨 다 지은 프레임에 건다(`ImGuiRenderer`).
+        // ImGui 가 이 안에서 렌더러 훅으로 부른다. 셋 다 다른 스레드에 맡기고 기다리지 않는다. 끝난 것은 다음 프레임들의 `updateWindowSwapChains` 가 받는다(`ImGuiRenderer`).
         ImGuiIO& io = ImGui::GetIO();
         if ( io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable )
         {
             SW_EDITOR_PROFILE_SCOPE( "GT.Editor.platformWindows" );
             ImGui::UpdatePlatformWindows();
             if ( _renderer != nullptr )
-                _renderer->attachBuiltWindowSwapChains();
+                _renderer->updateWindowSwapChains();
         }
 
         _drawFrames.publish( _pUICapture, _renderer != nullptr ? &_renderer->getDrawReleaseQueue() : nullptr );
@@ -921,8 +920,8 @@ namespace sw::editor
             return;
 
         // 하위 구간은 `GT.Editor.updateUI`(App) 의 시간이 어디에 쓰이는지 나눠 보여 준다. 패널별 시간은 `-gv_editorPanelTimes=N` 으로 본다.
-        // 앞 UI 프레임이 다 그려지기를 기다리지 않는다 — 렌더 스레드가 그것을 그리는 동안 이 프레임을 만든다. 기다림은 쓸 칸 받기 · 게시에만 있다(`closeAndPublishFrame`).
-        // 그 구간(`GT.Editor.waitDrawSnapshot` · `GT.Editor.publishDrawSnapshot`)이 크면 UI 작업이 아니라 RT, GPU, Present 가 길다는 뜻이다.
+        // 앞 UI 프레임이 다 그려지기를 기다리지 않는다 — 렌더 스레드가 그것을 그리는 동안 이 프레임을 만든다. 앞서는 정도는 패킷 링이 정하므로(`RenderThread::submit`) 쓸 칸 받기(`GT.Editor.waitDrawSnapshot`)는
+        // 보통 서지 않는다. RT, GPU, Present 가 길면 그 기다림은 `GT.Packet.submit` 에 보인다.
         prepareFrameState();
         // 플레이 배치(Maximize On Play · Eject/Possess 의 패널 포커스) — 게임 스레드가 바꾼 세션 전이를 UI 가 보고 맞춘다. 프레임을 열기 전이라 이번 프레임 배치가 따른다.
         EditorPlayCommands::update();
@@ -992,7 +991,7 @@ namespace sw::editor
     void ImGuiEditor::abandonPendingDraw()
     {
         // in-flight 표시는 "렌더 스레드가 이 슬롯을 읽고 postPresent 에서 해제한다" 는 약속이다. 에디터 인스턴스를 없애면(destroyEditorInstance)
-        // 그 약속을 지킬 쪽이 사라지므로 여기서 푼다. 풀지 않으면 종료의 보조 창 정리가 낸 스냅샷을 기다리며(`ImGuiRenderer::waitDrawnBeforeWindowChange`) 반환하지 않는다.
+        // 그 약속을 지킬 쪽이 사라지므로 여기서 푼다.
         // 인스턴스가 살아 있는 동안(게임 모듈만 리로드할 때)에는 부르지 않는다. 그 표시는 아직 렌더 스레드에 제출되지 않은 프레임의 것이다.
         _drawFrames.abandon();
     }
@@ -1112,6 +1111,7 @@ namespace sw::editor
         {
             // 무인 자동화 중이면 플랫폼이 조회한 실제 커서를 지운다. Win32 는 GetCursorPos 와 커서 아래 뷰포트, X11 은 XQueryPointer 의 위치와 버튼이 해당한다.
             // 테스트가 커서를 놓은 프레임(버튼을 놓는 프레임)에 실제 커서가 마지막 위치가 되면 ImGui 가 버튼 놓기를 다음 프레임으로 미뤄 뷰포트 비행이 그 차이만큼 돈다.
+            SW_EDITOR_PROFILE_SCOPE( "GT.Editor.platformNewFrame" );
             const ScopedImGuiOSInputFilter osInputFilter;
             _platformBackend->newFrame();
         }
@@ -1119,11 +1119,17 @@ namespace sw::editor
         EditorAutomationInput::flushIntoImGui();
 
         // 이름 붙인 레이아웃은 프레임 밖에서 읽어야 이미 있는 창과 도킹 노드에 적용된다.
-        _dockLayout.applyPendingNamedLayout();
+        {
+            SW_EDITOR_PROFILE_SCOPE( "GT.Editor.applyNamedLayout" );
+            _dockLayout.applyPendingNamedLayout();
+        }
         // 플랫폼 백엔드는 io.DeltaTime 에 벽시계 경과를 적는다. 패널이 각자 우회하지 않도록 ImGui 경과를 엔진 경과로 맞춘다.
         // 자동화에서는 엔진 경과가 고정 프레임 시간이라 녹화와 재생이 같은 시간을 읽는다. 벽시계가 필요한 프로파일러 성능 탭은 자기 시계를 읽는다.
         ImGui::GetIO().DeltaTime = MathUtil::max( editor::EditorSubsystem::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count(), ImGuiEditorInternal::kMinDeltaTime );
-        ImGui::NewFrame();
+        {
+            SW_EDITOR_PROFILE_SCOPE( "GT.Editor.imguiNewFrame" );
+            ImGui::NewFrame();
+        }
         // 모니터를 옮기면 ImGui 가 글자 배율(FontScaleDpi)만 새 DPI 로 덮어쓴다(ConfigDpiScaleFonts). 테마의 여백과 둥글기는 이전 배율이 남으므로 따라가게 한다.
         // 그러지 않으면 150 % 모니터에서 글자만 커지고 위젯 크기는 그대로다. 배율을 직접 정했으면(gv_editorUiScale) ImGui 가 덮어쓰지 않으므로 여기서도 건드리지 않는다.
         // 이 프레임의 위젯은 아직 그리지 않았다. 스타일 크기는 그릴 때 읽힌다.

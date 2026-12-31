@@ -12,7 +12,6 @@
 #include "Dev/Tools/Asset/AssetImportRules.h"
 
 #include "Editor/Base/Asset/EditorContentScan.h"
-#include "Editor/Base/Commands/Asset/EditorAssetSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Base/EngineConstants.h"
@@ -205,7 +204,6 @@ namespace sw::editor
     void EditorFolderListing::collectChildFolders( const AbsolutePath& folderAbs, vector<AbsolutePath>& outList )
     {
         outList.clear();
-        editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().add();
         if ( folderAbs.empty() || FileUtil::isFolder( folderAbs ) == false )
             return;
 

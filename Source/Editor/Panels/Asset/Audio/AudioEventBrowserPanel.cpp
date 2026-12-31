@@ -146,7 +146,7 @@ namespace sw::editor
         /** @brief 모델이 라이브러리 파일을 사본으로 읽어 고치기를 시작합니다. 다른 라이브러리를 열었으면 목록에서 고른 이벤트를 고친다(같은 라이브러리는 모델이 고치던 이벤트를 지킨다). */
         ReadResult loadDocument( string_view path ) override;
         /** @brief 라이브러리 파일은 워커가 읽는다(`AudioEventEditModel::prepareRead`). */
-        bool prepareDocumentRead( string_view path, optional<AssetReadBaseline>& outBaseline ) override { return _model.prepareRead( path, outBaseline ); }
+        bool prepareDocumentRead( string_view path, EditorDocumentPreparedRead& outPrepared ) override { return _model.prepareRead( path, outPrepared ); }
 
     private:
         EditorPropertyGrid                      _grid;             ///< 사본 이벤트의 속성 그리드
@@ -208,7 +208,6 @@ namespace sw::editor
     {
         const bool       bSameLibrary = _model.isEditing( hashed_string{ path } );
         const ReadResult result       = EditorModelDocumentPanel::loadDocument( path );
-        _model.discardPreparedRead();
         if ( result == ReadResult::Read && bSameLibrary == false )
             _model.selectEvent( _selectedEvent );
         return result;

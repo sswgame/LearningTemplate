@@ -1,7 +1,6 @@
 /**
  * @file EditorFolderListing.h
  * @brief 콘텐츠 브라우저가 그리는 폴더 목록을 디스크에서 읽습니다(ImGui 없음).
- * @details 하위 폴더를 읽은 횟수는 `EditorAssetSubsystem` 이 센다 — `collectChildFolders` 만 에디터 범위(또는 테스트가 건 범위)가 있어야 부를 수 있다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -37,7 +36,7 @@ namespace sw::editor
          */
         static void collectFolderListing( const AssetPaths& assetPaths, const AbsolutePath& folderAbs, vector<EditorFolderListingEntry>& outList, ScanDepth fileDepth,
                                           const StopToken& stopToken = {} );
-        /** @brief 폴더의 직속 하위 폴더 절대 경로를 채웁니다. 읽은 횟수를 `EditorAssetSubsystem::getFolderScanCount` 에 센다("그릴 때마다 디스크를 읽지 않는다" 확인). */
+        /** @brief 폴더의 직속 하위 폴더 절대 경로를 채웁니다. 워커에서 부른다(`ContentBrowserFolderScanInput::scan`) — 에디터 범위를 찾지 않는다. */
         static void collectChildFolders( const AbsolutePath& folderAbs, vector<AbsolutePath>& outList );
 
     private:

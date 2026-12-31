@@ -61,27 +61,105 @@ namespace sw::editor
         inoutListBreadcrumb.push_back( ContentBrowserBreadcrumb{ string{ PathUtil::getFileNamePart( child.str() ) }, child } );
     }
 
+    optional<vector<ContentBrowserFolderScan>> ContentBrowserFolderScanInput::scan( const ContentBrowserFolderScanInput& input, const StopToken& stopToken )
+    {
+        vector<ContentBrowserFolderScan> listScan;
+        listScan.reserve( input._listFolder.size() );
+        for ( const AbsolutePath& folderAbs : input._listFolder )
+        {
+            if ( stopToken.isStopRequested() )
+                return nullopt;
+            ContentBrowserFolderScan scanned{ folderAbs, {} };
+            if ( input._pfnScan != nullptr )
+                input._pfnScan( folderAbs, scanned._listChild );
+            VectorUtil::sort( scanned._listChild );
+            listScan.push_back( std::move( scanned ) );
+        }
+        return listScan;
+    }
+
     ContentBrowserFolderCache::ContentBrowserFolderCache( ContentBrowserFolderScanFunction pfnScan )
         : _mapFolder{}
+        , _listRequest{}
+        , _scanJob{}
         , _pfnScan{ pfnScan }
         , _keyScratch{}
+        , _bScanning{ SW_FALSE }
     {
     }
 
-    ContentBrowserFolder& ContentBrowserFolderCache::loadFolder( const AbsolutePath& folderAbs )
+    ContentBrowserFolder& ContentBrowserFolderCache::requestFolder( const AbsolutePath& folderAbs )
+    {
+        makeKey( folderAbs );
+        auto it = _mapFolder.find( _keyScratch );
+        if ( it == _mapFolder.end() )
+            it = _mapFolder.emplace( _keyScratch, make_unique<ContentBrowserFolder>() ).first;
+        ContentBrowserFolder& folder = *it->second;
+        if ( folder._bCurrent == false && folder._bScanWaiting == false )
+        {
+            folder._bScanWaiting = true;
+            _listRequest.push_back( folderAbs );
+        }
+        return folder;
+    }
+
+    uint32 ContentBrowserFolderCache::startScans()
+    {
+        if ( _bScanning == SW_TRUE || _listRequest.empty() )
+            return 0;
+        const uint32                  folderCount = static_cast<uint32>( _listRequest.size() );
+        ContentBrowserFolderScanInput input{ std::move( _listRequest ), _pfnScan };
+        _listRequest.clear();
+        _bScanning = SW_TRUE;
+        _scanJob.start<&ContentBrowserFolderScanInput::scan>( "ContentBrowserFolderTree", std::move( input ) );
+        return folderCount;
+    }
+
+    void ContentBrowserFolderCache::applyScans()
+    {
+        vector<ContentBrowserFolderScan> listScan;
+        if ( _scanJob.take( listScan ) != AsyncLoadState::Ready )
+            return;
+        _bScanning = SW_FALSE;
+        for ( ContentBrowserFolderScan& scanned : listScan )
+        {
+            makeKey( scanned._folderAbs );
+            const auto it = _mapFolder.find( _keyScratch );
+            if ( it == _mapFolder.end() )
+                continue;
+            ContentBrowserFolder& folder = *it->second;
+            folder._listChild            = std::move( scanned._listChild );
+            folder._bCurrent             = true;
+            folder._bScanWaiting         = false;
+        }
+    }
+
+    void ContentBrowserFolderCache::invalidate()
+    {
+        discardScans(); // 변경 전에 낸 읽기는 옛 목록일 수 있다
+        for ( auto& [key, pFolder] : _mapFolder )
+        {
+            pFolder->_bCurrent     = false;
+            pFolder->_bScanWaiting = false;
+        }
+    }
+
+    void ContentBrowserFolderCache::clear()
+    {
+        discardScans();
+        _mapFolder.clear();
+    }
+
+    void ContentBrowserFolderCache::discardScans()
+    {
+        _scanJob.discard();
+        _listRequest.clear();
+        _bScanning = SW_FALSE;
+    }
+
+    void ContentBrowserFolderCache::makeKey( const AbsolutePath& folderAbs )
     {
         PathUtil::normalizePathInto( PathRules::trimTrailingSlashes( folderAbs.str() ), _keyScratch );
-        const auto it = _mapFolder.find( _keyScratch );
-        if ( it != _mapFolder.end() )
-            return *it->second;
-
-        unique_ptr<ContentBrowserFolder> pFolder = make_unique<ContentBrowserFolder>();
-        if ( _pfnScan != nullptr )
-            _pfnScan( folderAbs, pFolder->_listChild );
-        VectorUtil::sort( pFolder->_listChild );
-        ContentBrowserFolder& folder = *pFolder;
-        _mapFolder.emplace( _keyScratch, std::move( pFolder ) );
-        return folder;
     }
 
     ContentBrowserHistory::ContentBrowserHistory()

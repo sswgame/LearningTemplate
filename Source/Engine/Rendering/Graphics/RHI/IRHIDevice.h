@@ -1162,9 +1162,9 @@ namespace sw
         /**
          * @brief 창 하나에 스왑체인을 더 만듭니다(에디터 플로팅 창). 메인 창의 스왑체인은 `initialize` 가 만든다. 실패하면 이유를 남기고 nullptr 입니다.
          * @details 언리얼 `RHICreateViewport` 자리다. 그리기는 `RHIRenderPassInfo::_pSwapChain` 으로 고르고, 그 프레임의 `endFrame` 이 함께 표시한다.
-         *          부른 스레드가 다 지을 때까지 선다 — 기다리지 않는 길은 `buildSwapChain` · `attachSwapChain` 이다.
-         *          생성은 렌더 스레드만 비우고(`flushRenderThread`), 크기 변경 · 파괴는 GPU 까지 비운 뒤에 한다(`waitIdle` — 옛 버퍼를 놓는다). 렌더 스레드가 스왑체인 목록을
-         *          잠금 없이 읽기 때문이다(목록을 바꾸는 쪽은 프레임을 넘기는 게임 스레드라, 비운 뒤에는 렌더 스레드가 다음 프레임 전까지 쉰다).
+         *          부른 스레드가 다 지을 때까지 선다. 게임 스레드가 서지 않는 길은 둘이다 — 전용 스레드의 `buildSwapChain` · `attachSwapChain`, 렌더 스레드의 명령(`RenderThread::enqueueCommand`).
+         *          생성은 렌더 스레드만 비우고(`flushRenderThread`), 크기 변경 · 파괴는 GPU 까지 비운 뒤에 한다(`waitIdle` — 옛 버퍼를 놓는다). 렌더 스레드가 프레임마다 스왑체인을 읽기
+         *          때문이다. 셋 다 게임 스레드나 렌더 스레드의 프레임 사이에서 부른다(렌더 스레드 자신은 비울 것이 없다).
          *          @p desc 의 창 핸들 · 디스플레이 · 표면 종류 · 크기를 읽는다. 버퍼 수 · 포맷 · VSync 는 메인 창과 같은 값을 쓴다(같은 렌더 패스 · 파이프라인을 쓴다).
          */
         [[nodiscard]] IRHISwapChain* createSwapChain( const RHISwapChainDesc& desc );
@@ -1417,7 +1417,7 @@ namespace sw
 
         /**
          * @brief `createSwapChain` · `buildSwapChain` 의 백엔드 훅입니다. 짓기만 하고 목록에 올리지 않습니다. GPU 는 앞 프레임을 그리는 중일 수 있습니다.
-         * @details 능력 `_bThreadSafeSwapChainCreation` 이 거짓인 백엔드는 렌더 스레드가 빈 게임 스레드에서만 불린다. 참인 백엔드는 렌더 스레드가 도는 동안 다른 스레드에서도 불리므로
+         * @details 능력 `_bThreadSafeSwapChainCreation` 이 거짓인 백엔드는 렌더 스레드의 프레임 사이나 렌더 스레드가 빈 게임 스레드에서만 불린다. 참인 백엔드는 렌더 스레드가 도는 동안 다른 스레드에서도 불리므로
          *          프레임마다 바뀌는 장치 상태를 읽지 않는다(메인 창에서 따를 값은 @p desc 에 들어 있다).
          */
         [[nodiscard]] virtual unique_ptr<IRHISwapChain> buildSwapChainInternal( const RHISwapChainDesc& desc ) = 0;

@@ -111,25 +111,30 @@ namespace sw::editor
     {
         const UserSettingsSubsystem&          userSettings = getUserSettings();
         const vector<UserSettingCategoryDef>& listCategory = userSettings.getCategories();
-        outState._listCategory.resize( listCategory.size() ); // 줄 · 글의 저장 공간을 프레임마다 다시 쓴다
+        outState._listCategory.resize( listCategory.size() ); // 글의 저장 공간을 프레임마다 다시 쓴다
         for ( uint32 categoryIndex = 0; categoryIndex < static_cast<uint32>( listCategory.size() ); ++categoryIndex )
         {
             const UserSettingCategoryDef&       category = listCategory[categoryIndex];
             UserSettingsViewState::CategoryRow& row      = outState._listCategory[categoryIndex];
             row._id                                      = category._id;
             row._label                                   = getCategoryLabel( category );
-            userSettings.collectSettings( category._id, _listDef );
-            row._listRow.resize( _listDef.size() );
-            for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _listDef.size() ); ++rowIndex )
-            {
-                UserSettingsViewModelInternal::fillRow( userSettings, *_listDef[rowIndex], _listChoice, row._listRow[rowIndex] );
-            }
         }
         outState._status             = _status;
         outState._confirmSecondsLeft = userSettings.getConfirmSecondsLeft();
         outState._bPending           = userSettings.hasPendingChanges();
         outState._bRestartRequired   = userSettings.isRestartRequired();
         outState._bAwaitingConfirm   = userSettings.isAwaitingConfirm();
+    }
+
+    void UserSettingsViewModel::collectRows( const hashed_string& categoryID, vector<UserSettingsRow>& outListRow )
+    {
+        const UserSettingsSubsystem& userSettings = getUserSettings();
+        userSettings.collectSettings( categoryID, _listDef );
+        outListRow.resize( _listDef.size() ); // 줄 · 글의 저장 공간을 프레임마다 다시 쓴다
+        for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( _listDef.size() ); ++rowIndex )
+        {
+            UserSettingsViewModelInternal::fillRow( userSettings, *_listDef[rowIndex], _listChoice, outListRow[rowIndex] );
+        }
     }
 
     void UserSettingsViewModel::collectChoices( const hashed_string& id, vector<UserSettingsChoiceRow>& outListChoice )

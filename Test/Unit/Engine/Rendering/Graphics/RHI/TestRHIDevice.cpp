@@ -485,6 +485,28 @@ SW_TEST_CASE( RHIDeferredHandleTest, DrainRenderThreadWaitsForGPUIdle )
 }
 
 /**
+ * @brief [RHIDeferredHandleTest] 렌더 스레드가 프레임 사이에서 부른 `waitIdle`(창 스왑체인 크기 변경 · 파괴)은 링에 남은 패킷이 읽을 핸들을 내리지 않는다 — 그 프레임의 끝이 내린다
+ * @details 변이: 부른 스레드를 보지 않고 모두 내리면 첫 단언이 진다. 렌더 스레드가 그 패킷을 그리며 죽은 슬롯을 읽는다.
+ */
+SW_TEST_CASE( RHIDeferredHandleTest, WaitIdleOnTheRenderThreadKeepsHandlesOfQueuedPackets )
+{
+    test::FakeRHIDevice device;
+    device.setRenderThreadFlush( []( void* ) {}, nullptr, ThreadUtil::getCurrentThreadID() ); // 이 스레드가 렌더 스레드다
+    {
+        thread gameThread{ ThreadTestAccess::getKey(), "TestWorker", [&device]
+        { device.releaseBindlessIndex( RHITextureSRVIndex{ 15 } ); } };
+        gameThread.join();
+    }
+    device.notifyRenderFrameQueued(); // 그 번호를 읽는 패킷이 링에 있다
+    device.waitIdle( RHIWaitIdleReason::WindowSwapChain );
+    SW_EXPECT_EQUAL( size_t( 0 ), countNativeReleases( device ) );
+    SW_EXPECT_EQUAL( uint64( 1 ), IRHIDeviceTestAccess::getGPUIdleWaitCount( device ) ); // GPU 는 기다린다
+    device.notifyRenderFrameRetired();
+    SW_EXPECT_EQUAL( size_t( 1 ), countNativeReleases( device ) );
+    device.setRenderThreadFlush( nullptr, nullptr, thread::id{} );
+}
+
+/**
  * @brief [RHIDeferredHandleTest] 창 스왑체인 만들기는 GPU 를 기다리지 않는다 — 놓는 버퍼가 없어 렌더 스레드만 비운다
  * @details 에디터가 패널을 새 창으로 띄운 프레임이 GPU 의 앞 프레임까지 기다려 멈췄다. 가짜 장치는 창이 없어 만들기에 실패하지만 대기는 그 앞에서 정해진다.
  */

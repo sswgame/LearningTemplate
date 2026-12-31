@@ -152,13 +152,18 @@ namespace sw::editor
         const float2 mapSize{ static_cast<float32>( _viewState._width ), static_cast<float32>( _viewState._height ) };
         // 창이 낮아도 칸 하나가 세로 1 px 아래로 줄지 않는다(넘치면 창이 스크롤된다)
         EditorPlaneCanvas canvas( "##RTSMapCanvas", EditorHeight::measured( MathUtil::max( ImGui::GetContentRegionAvail().y, mapSize._y ) ), float2{}, mapSize, _mapState );
-        // 칸 (x, y) 는 평면의 [x, x + 1] × [y, y + 1] 이다 — 화면의 아래가 y 0 이다(월드 Z 가 위로 는다)
+        // 칸 (x, y) 는 평면의 [x, x + 1] × [y, y + 1] 이다 — 화면의 아래가 y 0 이다(월드 Z 가 위로 는다). 한 줄에서 이어진 같은 칸은 사각형 하나로 그린다.
         for ( int32 y = 0; y < _viewState._height; ++y )
         {
-            for ( int32 x = 0; x < _viewState._width; ++x )
+            const size_t rowStart = MathUtil::multiplySize( y, _viewState._width );
+            int32        runStart = 0;
+            for ( int32 x = 1; x <= _viewState._width; ++x )
             {
-                const float2 corner{ static_cast<float32>( x ), static_cast<float32>( y ) };
-                canvas.drawFilledRectangle( corner, float2{ corner._x + 1.0f, corner._y + 1.0f }, findCellColor( _viewState._listCell[MathUtil::multiplySize( y, _viewState._width ) + static_cast<size_t>( x )] ) );
+                const uint8 cell = _viewState._listCell[rowStart + static_cast<size_t>( runStart )];
+                if ( x < _viewState._width && _viewState._listCell[rowStart + static_cast<size_t>( x )] == cell )
+                    continue;
+                canvas.drawFilledRectangle( float2{ static_cast<float32>( runStart ), static_cast<float32>( y ) }, float2{ static_cast<float32>( x ), static_cast<float32>( y + 1 ) }, findCellColor( cell ) );
+                runStart = x;
             }
         }
         for ( const int2& start : _viewState._listStart )

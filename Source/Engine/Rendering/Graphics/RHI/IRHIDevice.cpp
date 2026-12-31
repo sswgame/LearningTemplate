@@ -166,6 +166,8 @@ namespace sw
             _listHandle.push( entry, queuedFrameCount + 1 );
             return true;
         }
+        /** @brief 넘긴 프레임 가운데 렌더 스레드가 아직 끝내지 않은 것이 있는지입니다. */
+        [[nodiscard]] bool hasFrameInFlight() const { return _queuedFrameCount.load( std::memory_order_acquire ) != _retiredFrameCount.load( std::memory_order_acquire ); }
         /** @brief 렌더 스레드에 프레임 하나를 넘겼습니다. */
         void recordFrameQueued() { _queuedFrameCount.fetch_add( 1, std::memory_order_acq_rel ); }
         /** @brief 렌더 스레드가 프레임 하나를 끝냈습니다. 끝낸 수를 돌려준다. */
@@ -589,8 +591,11 @@ namespace sw
         // 렌더 스레드가 떠 있으면 그 스레드만 이 장치로 기록 · 제출한다. 다른 스레드가 장치 대기(펜스 Signal · 해제 큐 비우기)를 끼워 넣으려면
         // 렌더 스레드가 받은 일을 먼저 모두 끝내야 한다. 렌더 스레드 자신이 부르면 기다릴 것이 없다.
         flushRenderThread();
+        // 렌더 스레드가 프레임 사이에서 부르면(창 스왑체인 바꾸기 · 색 공간 바꾸기) 뒤에 받은 패킷이 링에 남아 있다. 그 패킷이 읽을 핸들 · 상수 버퍼 구간은 풀지 않는다 — 그 프레임의 끝이 푼다.
+        const bool bPacketsRemain = _renderThreadLink.isRunning() && _renderThreadLink.isCurrentThread() && _pDeferredHandleQueue->hasFrameInFlight();
         // 렌더 스레드가 받은 일을 다 끝냈다 — 그 사이 미룬 핸들을 지금 내린다(GPU 대기 전에 넣어야 같은 대기가 해제 큐까지 비운다).
-        flushDeferredHandleReleases();
+        if ( bPacketsRemain == false )
+            flushDeferredHandleReleases();
         _gpuIdleWaitCount.add();
         if ( reason == RHIWaitIdleReason::Shutdown )
         {
@@ -603,7 +608,7 @@ namespace sw
         }
         // 렌더 스레드가 쉬고 GPU 가 비었다 — 레코드 포인터를 쥔 기록이 없으니 놓은 칸을 모두 돌려받는다. 프레임을 열지 않는 도구(굽기 · 쿠킹)는 이 길로만 칸이 돌아온다.
         // 열린 프레임 안의 대기는 풀지 않는다. 그 프레임이 기록했지만 아직 내지 않은 드로우가 놓은 상수 버퍼 구간을 읽으므로, 그 프레임의 완료를 기다린다.
-        if ( _bFrameOpen.load( std::memory_order_acquire ) == false )
+        if ( bPacketsRemain == false && _bFrameOpen.load( std::memory_order_acquire ) == false )
             _frameFenceRing.markIdleWait();
     }
 

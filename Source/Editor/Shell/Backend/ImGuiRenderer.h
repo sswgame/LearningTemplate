@@ -9,9 +9,10 @@
  *          - 보조 창: ImGui 플랫폼 창마다 RHI 스왑체인(`IRHISwapChain`)을 하나 두고, 렌더 스레드가 그 백버퍼에 그린다(`renderPlatformWindows`). 표시는 `endFrame` 이 한다.
  *          스레드: 렌더 스레드는 살아 있는 ImGui 상태를 읽지 않는다 — UI 스레드가 다음 UI 프레임을 만드는 동안 그린다(`DrawSnapshotHandoff`). 그리기 목록 · 보조 창은 스냅샷
  *          (`EditorDrawDataSnapshot`)으로, ImGui 동적 텍스처(글꼴 아틀라스)의 생성 · 갱신 · 파괴는 UI 스레드가 픽셀을 복사해 낸 연산(`queueTextureUpdates`)으로 받는다.
- *          보조 창의 크기 변경 · 파괴는 ImGui 가 UI 스레드에서 부르고, 낸 스냅샷이 다 그려진 뒤(`DrawSnapshotHandoff::waitForIdle`) 디바이스가 렌더 스레드와 GPU 를 비우고 한다.
- *          생성은 기다리지 않는다 — 전용 스레드가 짓고(`WindowSwapChainBuilder`) UI 스레드가 다음 프레임들에서 창에 건다(`attachBuiltWindowSwapChains`). 그때까지 창은 비어 있다. 다른 스레드에서
- *          지을 수 없는 백엔드(`RHICapabilities::_bThreadSafeSwapChainCreation` 이 거짓)만 그 자리에서 만든다.
+ *          보조 창의 생성 · 크기 변경 · 파괴는 ImGui 가 UI 스레드에서 부르고, 셋 다 기다리지 않는다. 결정적 실행의 생성만 그 자리에서 끝낸다.
+ *          - 생성: 전용 스레드나 렌더 스레드가 짓고(`WindowSwapChainBuilder`) UI 스레드가 다음 프레임들에서 창에 건다(`updateWindowSwapChains`). 그때까지 창은 비어 있다.
+ *          - 크기 변경: 렌더 스레드가 다음 프레임의 머리에서 바꾼다. 그 앞에 낸 스냅샷 한두 장은 바뀐 크기의 이미지에 옛 배치로 늘어나 그려질 수 있다.
+ *          - 파괴: 창을 숨기고 뷰포트에서 떼어, 그 창을 그린 프레임이 끝난 뒤 스왑체인 · OS 창 차례로 부순다(`WindowSwapChainCloser`).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -34,7 +35,6 @@ struct ImDrawData;
 
 namespace sw::editor
 {
-    class DrawSnapshotHandoff;
     class EditorDrawDataSnapshot;
     class EditorDrawReleaseQueue;
 
@@ -53,12 +53,11 @@ namespace sw::editor
         ImGuiRenderer& operator=( const ImGuiRenderer& ) = delete;
 
         /**
-         * @brief 디바이스에 붙고 PSO(백버퍼 포맷)를 만들며 ImGui 렌더러 칸(`BackendRendererUserData` · 텍스처 · 뷰포트 능력과 창 훅)을 겁니다. 렌더 스레드가 프레임을 기록하기 전에 부릅니다.
-         * @param drawHandoff 스냅샷을 렌더 스레드에 넘기는 약속입니다. 보조 창의 스왑체인을 부수거나 바꾸기 전에 낸 스냅샷이 다 그려지기를 기다린다(렌더러보다 오래 산다).
+         * @brief 디바이스에 붙고 PSO(백버퍼 포맷)를 만들며 ImGui 렌더러 칸(`BackendRendererUserData` · 텍스처 · 뷰포트 능력과 창 훅)을 겁니다. 플랫폼 백엔드가 선 뒤(창 부수기 훅을 감싼다), 렌더 스레드가 프레임을 기록하기 전에 부릅니다.
          * @return 셰이더 · PSO 를 만들지 못하면 이유를 남기고 false 입니다(다른 경로로 대신 그리지 않는다).
          */
-        [[nodiscard]] bool initialize( IRHIDevice* pRHIDevice, const DrawSnapshotHandoff& drawHandoff );
-        /** @brief 보조 창을 부수고, 렌더 스레드와 GPU 를 기다려 미뤄 둔 해제를 끝낸 뒤 텍스처 · 버퍼 · PSO 를 놓습니다. */
+        [[nodiscard]] bool initialize( IRHIDevice* pRHIDevice );
+        /** @brief 보조 창(닫는 중인 것 포함)을 부수고, 렌더 스레드와 GPU 를 기다려 미뤄 둔 해제를 끝낸 뒤 텍스처 · 버퍼 · PSO 를 놓습니다. 렌더 스레드가 낸 스냅샷을 다 그린 뒤에 부릅니다. */
         void shutdown();
 
         /**
@@ -67,8 +66,8 @@ namespace sw::editor
          *          그 ID 를 그리는 스냅샷은 이 뒤에 나가므로 렌더 스레드는 연산을 먼저 적용한 뒤 그린다(`prepareFrame`). 파괴는 그 텍스처를 그렸을 수 있는 스냅샷이 다 지나간 뒤에 낸다.
          */
         void queueTextureUpdates();
-        /** @brief 다 지은 보조 창 스왑체인을 그 창에 겁니다. 이 프레임의 스냅샷부터 그린다(UI 스레드, `ImGui::UpdatePlatformWindows` 뒤 스냅샷을 내기 전). 기다리지 않습니다. */
-        void attachBuiltWindowSwapChains();
+        /** @brief 다 지은 보조 창 스왑체인을 그 창에 걸고(이 프레임의 스냅샷부터 그린다), 닫는 중인 창의 다음 단계를 냅니다. UI 스레드가 `ImGui::UpdatePlatformWindows` 뒤 스냅샷을 내기 전에 부릅니다. 기다리지 않습니다. */
+        void updateWindowSwapChains();
         /**
          * @brief 이번 프레임에 그릴 그리기 목록들을 버퍼 하나에 올리고, UI 스레드가 낸 텍스처 연산과 텍스처 칸(bindless 번호)을 처리합니다.
          * @details 렌더 스레드에서, 렌더 패스 밖(`ImGuiEditor::prepareRender`)에서 이 프레임의 `render` 앞에 한 번 부른다 — 열린 패스 안에서 올리면 Vulkan 이 패스를 닫아
