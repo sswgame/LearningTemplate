@@ -170,7 +170,7 @@ namespace sw
         {
             const PropertyInfo& prop      = field._property;
             const bool          bReadable = field._pValue != nullptr && prop.hasValueAccessor() == false;
-            if ( bReadable == false || prop._metadata->getEditor()._customMeta.find( metaName ) == nullptr )
+            if ( bReadable == false || prop.findCustomMeta( metaName ) == nullptr )
                 return ReflectVisitFlow::Continue;
             const bool bString = prop._bIsContainer == SW_FALSE && prop.resolveValueTypes( registry )._builtinIndex == ReflectBuiltinOf<string>::kIndex;
             if ( bString )
