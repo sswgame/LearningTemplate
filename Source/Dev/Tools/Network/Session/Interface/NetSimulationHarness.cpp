@@ -7,6 +7,7 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/System/Config/Network/NetSendThrottleSettings.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -150,7 +151,8 @@ namespace sw
             SW_LOG_ERROR_ID( "NetSimulationHarness.NetSimulationWorldCould", "Net sim world %# could not bind its net link", _worldIndex );
         if ( pGame != nullptr )
             _pSession = pGame->createSession( *this );
-        getObjectManager().beginPlay();
+        // 에디터가 도는 중에 월드 여럿이 한 프레임에 선다 — 효과 풀 채우기 같은 시작 조각은 월드의 틱이 나눠 잇는다.
+        getObjectManager().beginPlayInTicks( getObjectManager().makeStartPieceBudget() );
     }
 
     void NetSimulationWorld::update( float32 deltaTime )

@@ -44,6 +44,8 @@ namespace sw
         const ContentRuleDef*             _pEntry; ///< 규칙 객체가 빌린 항목
         uint32                            _restoredCount;
         uint32                            _refusedCount;
+        uint32                            _viewCount;       ///< 모습을 다시 세울 때 세우는 수. 시작에는 한 조각에 하나다
+        uint32                            _openedViewCount; ///< 지금까지 세운 수
         PROPERTY( RuntimeState )
         uint8                  _bBonus          : 1;
         uint8                  _bWins           : 1; ///< 다음 판이 우승자를 적는다 — 상태 칸이 아니라 되돌리지 않는다
@@ -59,6 +61,8 @@ namespace sw
             , _pEntry{ nullptr }
             , _restoredCount{ 0 }
             , _refusedCount{ 0 }
+            , _viewCount{ 0 }
+            , _openedViewCount{ 0 }
             , _bBonus{ SW_FALSE }
             , _bWins{ SW_TRUE }
             , _bResetOnRestore{ SW_FALSE }
@@ -89,6 +93,21 @@ namespace sw
                 _listScore.push_back( 10 );
             }
             return true;
+        }
+        void onFlush( GameObjectManager& manager, bool bRespawnViews ) override
+        {
+            if ( bRespawnViews == false )
+                return;
+            _openedViewCount = 0;
+            while ( isOpening() == false && continueOpening( manager ) == false )
+            {
+            }
+        }
+        [[nodiscard]] bool continueOpening( GameObjectManager& /*manager*/ ) override
+        {
+            if ( _openedViewCount < _viewCount )
+                ++_openedViewCount;
+            return _openedViewCount == _viewCount;
         }
         void serializeGameState( StateIO& io ) override
         {

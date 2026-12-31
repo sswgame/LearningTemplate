@@ -509,8 +509,9 @@ namespace sw
         virtual void onBeginPlay();
         /**
          * @brief `onBeginPlay` 에서 다 하지 않은 시작 일(여럿 세우기)을 한 조각 더 합니다. 남은 것이 없으면 true 입니다.
-         * @details 매니저가 `onBeginPlay` 바로 뒤에 true 가 올 때까지 이어 부른다. 씬을 바꾸는 중이면 프레임의 시간 상한이 조각 사이에서 끊고 다음 프레임에 잇는다
-         *          (`GameObjectManager::beginPlay( budget )`). 끝난 뒤에 다시 불려도 true 를 돌려준다. `onEndPlay` 가 먼저 오면 남은 일은 버린다.
+         * @details 매니저가 `onBeginPlay` 바로 뒤에 true 가 올 때까지 이어 부른다. 프레임의 시간 상한이 조각 사이에서 끊고 다음 프레임에 잇는다.
+         *          씬을 바꾸는 중이면 그동안 씬이 틱하지 않는다(`GameObjectManager::beginPlay( budget )`). 도는 씬에 붙은 컴포넌트(하위 레벨)는 조각이 남은 채 틱이 돈다
+         *          (`GameObjectManager::continueTickBeginPlay`) — 규칙이 첫 틱에 읽는 것은 조각이 아니라 `onBeginPlay` 에서 세운다. 끝난 뒤에 다시 불려도 true 를 돌려준다. `onEndPlay` 가 먼저 오면 남은 일은 버린다.
          */
         [[nodiscard]] virtual bool continueBeginPlay() { return true; }
         /** @brief 게임플레이가 끝날 때(플레이 종료, 컴포넌트 해체) 불리는 정리 콜백입니다. `onBeginPlay` 가 불린 인스턴스에만 한 번 불립니다. */

@@ -13,6 +13,7 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
+#include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/World/Object/Component/SceneTransformHierarchy.h"
@@ -312,7 +313,7 @@ namespace sw
             }
             // 틱이 만든 것(스폰)은 같은 프레임 안에 시작한다.
             SW_PROFILE_SCOPE( "GT.Scene.tick.postTick.beginPlay" );
-            manager.dispatchPendingBeginPlay();
+            manager.dispatchTickBeginPlay( manager.makeStartPieceBudget() );
         }
     }
 

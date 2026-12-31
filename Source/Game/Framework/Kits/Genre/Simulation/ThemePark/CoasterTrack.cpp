@@ -391,7 +391,18 @@ namespace sw
             context.addError( "CoasterLayoutCatalog.PhysicsMissing", "<CoasterLayoutCatalog> needs one <Physics .../> and one <Rating .../> line (every coaster rule value is data)" );
             return XMLElementReadResult::makeFailed();
         }
+        runTestRides();
         return result;
+    }
+
+    void CoasterLayoutCatalog::runTestRides()
+    {
+        for ( size_t layoutIndex = 0; layoutIndex < getCount(); ++layoutIndex )
+        {
+            CoasterLayoutDef layout = getAt( layoutIndex );
+            layout._testRun         = CoasterRideStats::analyze( layout.makeTrack( float3{}, 0.0f ), _physics );
+            (void)replace( layout ); // 목록에 있는 id 라 늘 바뀐다
+        }
     }
 
     bool CoasterLayoutCatalog::loadPhysics( const XMLNode& node, ValidationContext& context )

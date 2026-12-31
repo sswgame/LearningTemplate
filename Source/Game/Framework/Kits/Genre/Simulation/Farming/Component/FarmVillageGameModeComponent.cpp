@@ -303,29 +303,45 @@ namespace sw
             registerSignificancePolicy( manager );
         if ( bRespawnViews == false )
             return;
-        const GameObjectHandle gameMode = getOwner().getHandle();
-        for ( int32 npcIndex = 0; npcIndex < _schedule.getNPCCount(); ++npcIndex )
+        _nextVillagerIndex = 0;
+        if ( isOpening() )
+            return; // `continueOpening` 이 하나씩 세운다 — 몸은 일정을 따라가기만 해 늦게 서도 규칙이 같다
+        while ( _nextVillagerIndex < _schedule.getNPCCount() )
         {
-            // 이름은 `Villager.<NPC id>` — 시나리오가 `Object.*` 감시 값의 target 으로 쓴다.
-            StringBuilder<constant::buffer::kMax128> name;
-            name.appendFormat( "Villager.%#", _schedule.getNPCID( npcIndex ).c_str() );
-            GameObject* pVillager = spawnPrefab( manager, _villagerPrefab, SpawnedChildKey::make( 0, static_cast<uint32>( npcIndex ) ), name.c_str() ); // 일정의 NPC 칸은 판 안에서 지우지 않는다
-            if ( pVillager == nullptr )
-                continue;
-            // 일정 NPC 정체는 이름이 아니라 칸으로 잇는다(디버그 HUD · 상호작용 끼어들기가 읽는다).
-            NPCScheduleComponent* pNPC = pVillager->getComponent<NPCScheduleComponent>();
-            if ( pNPC == nullptr )
-                pNPC = pVillager->addComponent<NPCScheduleComponent>();
-            if ( pNPC != nullptr )
-                pNPC->setNPCID( _schedule.getNPCID( npcIndex ) );
-            FarmVillagerComponent* pView = pVillager->getComponent<FarmVillagerComponent>();
-            if ( pView != nullptr )
-                pView->assignVillager( gameMode, npcIndex );
-            // 외형은 NPC 마다 다르게 — 프리셋을 번호로 돌려 고르고 번호를 씨앗으로 준다(같은 저장이면 같은 사람이 같은 차림이다).
-            CharacterAppearanceComponent* pAppearance = pVillager->getComponent<CharacterAppearanceComponent>();
-            if ( pAppearance != nullptr && _listVillagerPreset.empty() == false )
-                pAppearance->setPreset( _listVillagerPreset[static_cast<size_t>( npcIndex ) % _listVillagerPreset.size()].key(), static_cast<uint32>( npcIndex + 1 ) );
+            spawnNextVillager( manager );
         }
+    }
+
+    bool FarmVillageGameModeComponent::continueOpening( GameObjectManager& manager )
+    {
+        if ( _nextVillagerIndex < _schedule.getNPCCount() )
+            spawnNextVillager( manager );
+        return _nextVillagerIndex >= _schedule.getNPCCount();
+    }
+
+    void FarmVillageGameModeComponent::spawnNextVillager( GameObjectManager& manager )
+    {
+        const int32 npcIndex = _nextVillagerIndex;
+        ++_nextVillagerIndex;
+        // 이름은 `Villager.<NPC id>` — 시나리오가 `Object.*` 감시 값의 target 으로 쓴다.
+        StringBuilder<constant::buffer::kMax128> name;
+        name.appendFormat( "Villager.%#", _schedule.getNPCID( npcIndex ).c_str() );
+        GameObject* pVillager = spawnPrefab( manager, _villagerPrefab, SpawnedChildKey::make( 0, static_cast<uint32>( npcIndex ) ), name.c_str() ); // 일정의 NPC 칸은 판 안에서 지우지 않는다
+        if ( pVillager == nullptr )
+            return;
+        // 일정 NPC 정체는 이름이 아니라 칸으로 잇는다(디버그 HUD · 상호작용 끼어들기가 읽는다).
+        NPCScheduleComponent* pNPC = pVillager->getComponent<NPCScheduleComponent>();
+        if ( pNPC == nullptr )
+            pNPC = pVillager->addComponent<NPCScheduleComponent>();
+        if ( pNPC != nullptr )
+            pNPC->setNPCID( _schedule.getNPCID( npcIndex ) );
+        FarmVillagerComponent* pView = pVillager->getComponent<FarmVillagerComponent>();
+        if ( pView != nullptr )
+            pView->assignVillager( getOwner().getHandle(), npcIndex );
+        // 외형은 NPC 마다 다르게 — 프리셋을 번호로 돌려 고르고 번호를 씨앗으로 준다(같은 저장이면 같은 사람이 같은 차림이다).
+        CharacterAppearanceComponent* pAppearance = pVillager->getComponent<CharacterAppearanceComponent>();
+        if ( pAppearance != nullptr && _listVillagerPreset.empty() == false )
+            pAppearance->setPreset( _listVillagerPreset[static_cast<size_t>( npcIndex ) % _listVillagerPreset.size()].key(), static_cast<uint32>( npcIndex + 1 ) );
     }
 
     AbsolutePosition FarmVillageGameModeComponent::getVillagerPosition( int32 npcIndex ) const

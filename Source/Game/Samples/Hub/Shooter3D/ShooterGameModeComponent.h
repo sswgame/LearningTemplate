@@ -247,7 +247,9 @@ namespace sw
         void updateGame( GameSeconds frameTime ) override;
         void updateMatch( GameSeconds frameTime ) override;
         void onFlush( GameObjectManager& manager, bool bRespawnViews ) override;
-        void onViewsDespawned() override;
+        /** @brief 효과 풀의 인스턴스 하나를 미리 만듭니다. */
+        [[nodiscard]] bool continueOpening( GameObjectManager& manager ) override;
+        void               onViewsDespawned() override;
         /** @brief 스폰 요청이 쌓였거나 자동 플레이 스위치와 플레이어 폰의 조종자가 어긋났으면 true 를 반환합니다. 베이스가 틱 끝에 플러시를 잡습니다. */
         bool hasPendingSpawn() const override;
         /** @brief 판의 진행(처치 수, 페이싱 감독 상태, 적마다의 시뮬레이션 상태)을 씁니다. `ComponentStateCodec::captureObject` 가 부릅니다. 효과는 모습이라 정리합니다. */
@@ -318,8 +320,11 @@ namespace sw
         float32 computeEnemySpeed() const;
         /** @brief 보스 종류를 정한 씬이면 보스를 부릅니다. 이미 서 있으면 부르지 않습니다. 감독 밖이라 적 없는 판(`gv_shooterNoEnemies`)에도 온다. */
         void requestBoss();
+        /** @brief 효과 풀 둘을 새로 엽니다. 시작 밖(상태 복원 · 다시 세우기)이면 그 자리에서 채웁니다. */
         void spawnEffectPools( GameObjectManager& manager );
-        void spawnEnemy( GameObjectManager& manager, const EnemyRequest& request );
+        /** @brief 효과 풀을 합쳐 @p maxCreateCount 개까지 채우고 만든 수를 돌려줍니다. */
+        uint32 prewarmEffectPools( GameObjectManager& manager, uint32 maxCreateCount );
+        void   spawnEnemy( GameObjectManager& manager, const EnemyRequest& request );
         /** @brief 종류 @p typeIndex 의 적을 @p position(절대)에 세워 기록에 더합니다. 세우지 못하면 예산 슬롯(@p spawnID)을 돌려주고 빈 핸들입니다. */
         FUNCTION( TestCallable )
         GameObjectHandle standEnemy( GameObjectManager& manager, uint8 typeIndex, uint32 seed, const float3& position, float32 health, float32 speed, uint32 spawnID );

@@ -15,7 +15,7 @@
 #include "Engine/World/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 namespace sw
 {
@@ -138,26 +138,56 @@ namespace sw
 
     PropScatterComponent::PropScatterComponent( GameObject& owner )
         : Component{ owner }
+        , _listPendingPlacement{}
+        , _listPendingModel{}
+        , _nextPlacementIndex{ 0 }
     {
     }
 
     void PropScatterComponent::onBeginPlay()
     {
         Component::onBeginPlay();
-        const GameObjectManager* pManager = findManager();
-        if ( pManager == nullptr )
+        if ( findMutableManager() == nullptr )
             return;
-        // 시작이 틱 안이어도(플레이 중에 붙었다) 틱 뒤에 세운다. 그 사이에 컴포넌트가 사라질 수 있으니 핸들로 다시 찾는다.
-        pManager->executeOrDeferPostTickOnComponent( *this, []( PropScatterComponent& scatter )
+        collectPendingPlacements();
+        // 핫 리로드가 모두 복원했으면 그대로 쓴다. 다 세우기 전에 리로드했으면 수가 모자라므로 처음부터 다시 세운다.
+        if ( isEverySpawnedPropAlive() && _listSpawned.size() == _listPendingPlacement.size() )
         {
-            // 핫 리로드가 복원한 것이 있으면 그대로 쓴다.
-            if ( scatter.isEverySpawnedPropAlive() == false )
-                scatter.spawnProps();
-        } );
+            clearPendingPlacements();
+            return;
+        }
+        despawnProps();
+        _listSpawned.reserve( _listPendingPlacement.size() );
+    }
+
+    bool PropScatterComponent::continueBeginPlay()
+    {
+        GameObjectManager* const pManager = findMutableManager();
+        if ( pManager != nullptr && _nextPlacementIndex < _listPendingPlacement.size() )
+        {
+            const PropScatterPlacement placement = _listPendingPlacement[_nextPlacementIndex];
+            ++_nextPlacementIndex;
+            spawnProp( *pManager, placement );
+        }
+        if ( _nextPlacementIndex < _listPendingPlacement.size() )
+            return false;
+        clearPendingPlacements();
+        return true;
+    }
+
+    void PropScatterComponent::onWorldOriginShifted( const float3& delta )
+    {
+        if ( getOwner().getPrimarySceneComponent() != nullptr )
+            return; // 남은 자리가 프레임 기준이라 프레임과 함께 간다
+        for ( PropScatterPlacement& placement : _listPendingPlacement )
+        {
+            placement._position = placement._position + delta;
+        }
     }
 
     void PropScatterComponent::onEndPlay()
     {
+        clearPendingPlacements();
         despawnProps();
         Component::onEndPlay();
     }
@@ -180,7 +210,7 @@ namespace sw
                 params._settings._regionMin = origin.toLocal( _settings._regionMin );
                 params._settings._regionMax = origin.toLocal( _settings._regionMax );
             }
-            // 마스크 볼륨은 월드에 놓인다. 소품은 씬 컴포넌트 아래 로컬로 서므로(`spawnProps`) 볼륨을 그 좌표로 옮겨 같은 자리를 비운다.
+            // 마스크 볼륨은 월드에 놓인다. 소품은 씬 컴포넌트 아래 로컬로 서므로(`spawnProp`) 볼륨을 그 좌표로 옮겨 같은 자리를 비운다.
             // shortcut: 시작할 때의 볼륨만 본다. 플레이 중 옮긴 볼륨은 다음 시작까지 반영되지 않는다(식생 `collectExclusionShapes` 와 같다).
             MaskVolumeComponent::collectPlacedShapes( *pManager, MaskChannel::Placement, params._listMaskShape );
             if ( pFrame != nullptr )
@@ -195,69 +225,70 @@ namespace sw
         return params;
     }
 
-    void PropScatterComponent::spawnProps()
+    void PropScatterComponent::collectPendingPlacements()
     {
-        despawnProps();
-        GameObject&        owner    = getOwner();
-        GameObjectManager* pManager = findMutableManager();
-        if ( pManager == nullptr )
-            return;
+        clearPendingPlacements();
         const expected<void> models = PropScatterPlacement::validateModels( _listModel, _materialPath );
         if ( models.has_value() == false )
         {
             SW_LOG_ERROR_ID( "PropScatter.InvalidModels", "Prop scatter '%#' is not spawned: %#", _propName.c_str(), models.error() );
             return;
         }
-        vector<PropScatterPlacement> listPlacement;
-        const PropScatterParams      params = makeParams();
-        // 이 오브젝트에 씬 컴포넌트가 있으면 영역은 그 기준이다 — 하위 레벨로 얹은 씬의 장식이 얹은 자리에 선다. 없으면 월드 좌표다.
-        SceneComponent* const pFrame = owner.getPrimarySceneComponent();
-        PropScatterPlacement::computePlacements( params, listPlacement );
-        _listSpawned.reserve( listPlacement.size() );
-        const hashed_string propName( _propName.c_str() );
-        for ( const PropScatterPlacement& placement : listPlacement )
+        PropScatterPlacement::computePlacements( makeParams(), _listPendingPlacement );
+        _listPendingModel = _listModel; // 자리의 모델 번호는 이 목록의 것이다 — 세우는 사이에 `setModels` 가 와도 어긋나지 않는다
+    }
+
+    void PropScatterComponent::clearPendingPlacements()
+    {
+        _listPendingPlacement.clear();
+        _listPendingModel.clear();
+        _nextPlacementIndex = 0;
+    }
+
+    void PropScatterComponent::spawnProp( GameObjectManager& manager, const PropScatterPlacement& placement )
+    {
+        GameObject* pProp = manager.createGameObject( hashed_string( _propName.c_str() ) );
+        if ( pProp == nullptr )
+            return;
+        pProp->setTransient( true ); // 시작할 때 규칙에서 다시 흩뿌린다 — 세이브 · 상태 해시에 넣지 않는다(`GameObject::setTransient`)
+        MeshComponent* pMesh = pProp->addComponent<MeshComponent>();
+        if ( pMesh == nullptr )
         {
-            GameObject* pProp = pManager->createGameObject( propName );
-            if ( pProp == nullptr )
-                continue;
-            pProp->setTransient( true ); // 시작할 때 규칙에서 다시 흩뿌린다 — 세이브 · 상태 해시에 넣지 않는다(`GameObject::setTransient`)
-            MeshComponent* pMesh = pProp->addComponent<MeshComponent>();
-            if ( pMesh == nullptr )
-            {
-                pManager->destroyGameObject( pProp );
-                continue;
-            }
-            const FoliageMesh& model = _listModel[static_cast<size_t>( placement._modelIndex )];
-            pMesh->setMeshID( model._meshID );
-            pMesh->setLocalPosition( placement._position );
-            pMesh->setLocalRotation( float3{ 0.0f, placement._yaw, 0.0f } );
-            pMesh->setLocalScale( float3{ placement._scale, placement._scale, placement._scale } );
-            if ( pFrame != nullptr && pMesh->attachToComponent( pFrame ) == false )
-                SW_LOG_ERROR_ID( "PropScatter.PropNotAttached", "Prop scatter '%#' could not attach a prop to its own object - the prop stays at the region coordinates", _propName.c_str() );
-            if ( model._listSection.empty() )
-            {
-                if ( _materialPath.empty() == false )
-                    pMesh->setMaterialPath( _materialPath );
-            }
-            else
-            {
-                // 첫 구간은 주 메시 컴포넌트가, 나머지는 같은 메시를 빌리는 구간 컴포넌트가 자기 머티리얼로 그린다.
-                pMesh->setSectionName( hashed_string( model._listSection[0]._sectionName.c_str() ) );
-                pMesh->setMaterialPath( model._listSection[0]._materialPath );
-                for ( size_t sectionIndex = 1; sectionIndex < model._listSection.size(); ++sectionIndex )
-                {
-                    const MeshSectionMaterial&  section  = model._listSection[sectionIndex];
-                    MeshSectionComponent* const pSection = pProp->addComponent<MeshSectionComponent>();
-                    if ( pSection == nullptr )
-                        continue;
-                    pSection->setSectionName( hashed_string( section._sectionName.c_str() ) );
-                    pSection->setMaterialPath( section._materialPath );
-                    if ( pSection->attachToComponent( pMesh ) == false )
-                        SW_LOG_ERROR_ID( "PropScatter.SectionNotAttached", "Prop scatter '%#' could not attach section '%#' to its mesh", _propName.c_str(), section._sectionName.c_str() );
-                }
-            }
-            _listSpawned.push_back( pProp->getHandle() );
+            manager.destroyGameObject( pProp );
+            return;
         }
+        // 이 오브젝트에 씬 컴포넌트가 있으면 영역은 그 기준이다 — 하위 레벨로 얹은 씬의 장식이 얹은 자리에 선다. 없으면 월드 좌표다.
+        SceneComponent* const pFrame = getOwner().getPrimarySceneComponent();
+        const FoliageMesh&    model  = _listPendingModel[static_cast<size_t>( placement._modelIndex )];
+        pMesh->setMeshID( model._meshID );
+        pMesh->setLocalPosition( placement._position );
+        pMesh->setLocalRotation( float3{ 0.0f, placement._yaw, 0.0f } );
+        pMesh->setLocalScale( float3{ placement._scale, placement._scale, placement._scale } );
+        if ( pFrame != nullptr && pMesh->attachToComponent( pFrame ) == false )
+            SW_LOG_ERROR_ID( "PropScatter.PropNotAttached", "Prop scatter '%#' could not attach a prop to its own object - the prop stays at the region coordinates", _propName.c_str() );
+        if ( model._listSection.empty() )
+        {
+            if ( _materialPath.empty() == false )
+                pMesh->setMaterialPath( _materialPath );
+        }
+        else
+        {
+            // 첫 구간은 주 메시 컴포넌트가, 나머지는 같은 메시를 빌리는 구간 컴포넌트가 자기 머티리얼로 그린다.
+            pMesh->setSectionName( hashed_string( model._listSection[0]._sectionName.c_str() ) );
+            pMesh->setMaterialPath( model._listSection[0]._materialPath );
+            for ( size_t sectionIndex = 1; sectionIndex < model._listSection.size(); ++sectionIndex )
+            {
+                const MeshSectionMaterial&  section  = model._listSection[sectionIndex];
+                MeshSectionComponent* const pSection = pProp->addComponent<MeshSectionComponent>();
+                if ( pSection == nullptr )
+                    continue;
+                pSection->setSectionName( hashed_string( section._sectionName.c_str() ) );
+                pSection->setMaterialPath( section._materialPath );
+                if ( pSection->attachToComponent( pMesh ) == false )
+                    SW_LOG_ERROR_ID( "PropScatter.SectionNotAttached", "Prop scatter '%#' could not attach section '%#' to its mesh", _propName.c_str(), section._sectionName.c_str() );
+            }
+        }
+        _listSpawned.push_back( pProp->getHandle() );
     }
 
     bool PropScatterComponent::isEverySpawnedPropAlive() const

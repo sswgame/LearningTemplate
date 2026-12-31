@@ -99,8 +99,8 @@ namespace sw
             trimIdle( manager );
             notifyUsageChanged( manager );
         }
-        /** @brief 쉬는 인스턴스가 @p count 개가 되도록 미리 만들어 꺼 둡니다(상한을 넘지 않는다). 만든 수를 반환합니다. */
-        uint32 prewarm( GameObjectManager& manager, uint32 count, const utf8* pInstanceName );
+        /** @brief 쉬는 인스턴스가 @p count 개가 되도록 미리 만들어 꺼 둡니다(상한을 넘지 않는다). 한 번에 @p maxCreateCount 개까지만 만들고 만든 수를 반환합니다. 0 이면 다 찼거나 만들 수 없다. */
+        uint32 prewarm( GameObjectManager& manager, uint32 count, const utf8* pInstanceName, uint32 maxCreateCount = UINT32_MAX );
         /** @brief 쉬는 인스턴스와 꺼낸 인스턴스를 모두 지웁니다(상태 스냅샷 앞 · 판 끝). */
         void destroyAll( GameObjectManager& manager );
 

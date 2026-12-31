@@ -7,6 +7,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/spin_lock.h"
@@ -30,6 +31,7 @@
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
+#include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/IDestroyHandler.h"
@@ -406,6 +408,8 @@ namespace sw
         ComponentBeginPlayQueue  _beginPlayQueue;
         vector<ComponentHandle>  _listProcessingBeginPlay;   ///< `startPendingComponents` 가 도는 목록이다(게임 스레드만, 할당 재사용). 비어 있지 않으면 예산이 닳아 남았다
         size_t                   _processingBeginPlayCursor; ///< `_listProcessingBeginPlay` 에서 다음에 시작할 자리
+        vector<ComponentHandle>  _listContinuingStart;       ///< 시작했고 남은 조각(`Component::continueBeginPlay`)을 틱마다 잇는 컴포넌트들이다(시작한 순서)
+        const FrameTimeBudget*   _pPieceBudget;              ///< 도는 월드의 시작이면 조각만 재는 예산이다. 닳으면 남은 조각을 `_listContinuingStart` 로 넘기고 다음 컴포넌트를 시작한다
         /** @brief 시작 구간 `GT.Scene.start.<타입>` 의 번호표입니다(타입 이름 → 구간). 예산은 컴포넌트 사이에서만 끊으므로, 프레임을 넘긴 하나가 어느 타입인지 이 구간이 가른다. */
         unordered_map<hashed_string, ProfileScopeID> _startScopeTable;
         /** @brief 이번 시작 단계(`dispatchPendingBeginPlay`)의 머리에서 입힌 파생 몸 상태입니다. 시작이 다 끝난 뒤 바뀐 칸을 다시 입히고 비웁니다. */
@@ -466,6 +470,8 @@ namespace sw
             , _beginPlayQueue{}
             , _listProcessingBeginPlay{}
             , _processingBeginPlayCursor{ 0 }
+            , _listContinuingStart{}
+            , _pPieceBudget{ nullptr }
             , _startScopeTable{}
             , _listStartingState{}
             , _structureGeneration{ manager._pObjectIDAllocator->allocateObjectID() << kStructureGenerationShift }
@@ -496,7 +502,10 @@ namespace sw
          */
         void moveListedLocked( span<const uint64> listObjectID, vector<GameObject*>& inoutListFrom, vector<GameObject*>& inoutListTo, bool bStaged, vector<GameObject*>& outListMoved )
             SW_REQUIRES_LOCK( _mutex );
-        /** @brief @p comp 를 시작하고 나눠 하는 시작 일(`Component::continueBeginPlay`)을 잇습니다. 다 끝났으면 true, 그 전에 @p budget 이 닳았으면 false 입니다. 이미 시작한 것은 남은 일만 한다. */
+        /**
+         * @brief @p comp 를 시작하고 나눠 하는 시작 일(`Component::continueBeginPlay`)을 잇습니다. 다 끝났으면 true, 그 전에 @p budget 이 닳았으면 false 입니다. 이미 시작한 것은 남은 일만 한다.
+         * @details 도는 월드(`_pPieceBudget`)에서 조각 예산이 닳으면 남은 조각을 틱에 맡기고 true 입니다.
+         */
         [[nodiscard]] bool startComponent( Component& comp, const FrameTimeBudget& budget );
         /** @brief @p object 의 컴포넌트를 차례로 시작합니다(`startComponent`). 다 끝났으면 true, 컴포넌트 사이에서 @p budget 이 닳았으면 false 입니다. 다시 부르면 시작하지 않은 것부터 잇고, 부를 때마다 하나는 시작한다. */
         [[nodiscard]] bool startObject( const GameObject& object, const FrameTimeBudget& budget );
@@ -513,6 +522,7 @@ namespace sw
             _listProcessingBeginPlay.clear();
             _processingBeginPlayCursor = 0;
             _listStartingState.clear();
+            _listContinuingStart.clear();
         }
         /** @brief 오브젝트를 자손과 함께 삭제 대기로 표시하고 지연 삭제 목록에 넣습니다. 파괴를 맡는 컴포넌트에 묻지 않는다. nullptr 이면 할 일이 없습니다. */
         void queueDestruction( GameObject* pTarget );
@@ -634,6 +644,11 @@ namespace sw
             const bool       bRunning = pStarted != nullptr && pStarted->hasBegunPlay() && pStarted->isPendingDestroy() == false;
             if ( bRunning == false || pStarted->continueBeginPlay() )
                 return true;
+            if ( _pPieceBudget != nullptr && _pPieceBudget->isExhausted() )
+            {
+                _listContinuingStart.push_back( handle );
+                return true;
+            }
             if ( budget.isExhausted() )
                 return false;
         }
@@ -1204,6 +1219,12 @@ namespace sw
         return true;
     }
 
+    void GameObjectManager::beginPlayInTicks( const FrameTimeBudget& pieceBudget )
+    {
+        const ScopedRollback<const FrameTimeBudget*> pieceScope{ _pState->_pPieceBudget, &pieceBudget };
+        beginPlay();
+    }
+
     void GameObjectManager::endPlay()
     {
         (void)endPlay( FrameTimeBudget{} ); // 무제한 예산은 늘 한 번에 끝난다
@@ -1533,6 +1554,39 @@ namespace sw
         }
         outStarted = outStarted || listApply.empty() == false; // 입힌 상태가 또 파생을 세웠을 수 있다 — 상태 복원은 시작한 것이 없을 때까지 부른다
         return true;
+    }
+
+    void GameObjectManager::dispatchTickBeginPlay( const FrameTimeBudget& pieceBudget )
+    {
+        const ScopedRollback<const FrameTimeBudget*> pieceScope{ _pState->_pPieceBudget, &pieceBudget };
+        (void)dispatchPendingBeginPlay();
+    }
+
+    void GameObjectManager::continueTickBeginPlay( const FrameTimeBudget& pieceBudget )
+    {
+        State& state     = *_pState;
+        size_t doneCount = 0;
+        // 조각이 플레이를 끝내면 목록이 비므로 크기는 매번 다시 읽는다. 그 사이 떼였거나 끝난 컴포넌트는 버린다(`startComponent` 가 다시 시작시키지 않게 먼저 본다).
+        while ( doneCount < state._listContinuingStart.size() )
+        {
+            Component* const pComp    = state.findComponent( state._listContinuingStart[doneCount] );
+            const bool       bRunning = pComp != nullptr && pComp->hasBegunPlay() && pComp->isPendingDestroy() == false;
+            if ( bRunning && state.startComponent( *pComp, pieceBudget ) == false )
+                break;
+            ++doneCount;
+            if ( pieceBudget.isExhausted() )
+                break;
+        }
+        vector<ComponentHandle>& listContinuing = state._listContinuingStart;
+        listContinuing.erase( listContinuing.begin(), listContinuing.begin() + static_cast<ptrdiff_t>( MathUtil::min( doneCount, listContinuing.size() ) ) );
+    }
+
+    FrameTimeBudget GameObjectManager::makeStartPieceBudget() const
+    {
+        const EngineConfig* const pConfig = ISubsystemLocator::findSubsystemFrom<EngineConfig>( _services._pEngineSubsystems );
+        FrameTimeBudget           budget  = pConfig != nullptr ? FrameTimeBudget::fromMicroseconds( pConfig->_sceneTransition._activationBudgetMicroseconds ) : FrameTimeBudget{};
+        budget.start();
+        return budget;
     }
 
     void GameObjectManager::recordSpawnedChildKey( GameObject& derived, const Component& spawner, SpawnedChildKey key )
@@ -2041,7 +2095,9 @@ namespace sw
             case SceneFrameStep::BeginPlay:
             {
                 SW_PROFILE_SCOPE( "GT.Scene.tick.beginPlay" );
-                dispatchPendingBeginPlay();
+                const FrameTimeBudget pieceBudget = makeStartPieceBudget(); // 앞 프레임이 남긴 조각과 새로 시작하는 것이 나눠 쓴다
+                continueTickBeginPlay( pieceBudget );
+                dispatchTickBeginPlay( pieceBudget );
                 break;
             }
             case SceneFrameStep::AssetArrival:

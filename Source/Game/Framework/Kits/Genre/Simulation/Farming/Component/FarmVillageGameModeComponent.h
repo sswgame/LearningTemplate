@@ -82,6 +82,7 @@ namespace sw
         [[nodiscard]] bool startGame() override;
         void               updateGame( GameSeconds frameTime ) override;
         void               onFlush( GameObjectManager& manager, bool bRespawnViews ) override;
+        [[nodiscard]] bool continueOpening( GameObjectManager& manager ) override;
         void               serializeGameState( StateIO& io ) override;
 
     private:
@@ -93,6 +94,8 @@ namespace sw
         [[nodiscard]] bool initializeSchedule( const WorldClock& clock );
         /** @brief NPC 를 모두 가까운 단계로 두고 일정상 자리를 적습니다. */
         void showAllNPCs();
+        /** @brief 다음 마을 사람(`_nextVillagerIndex`)의 몸을 세우고 일정 · 외형을 잇습니다. */
+        void spawnNextVillager( GameObjectManager& manager );
         /** @brief 마을 사람의 중요도 정책(태그 `villager`)을 겁니다 — 점수 함수와 단계를 받아 일정 계산의 곱기를 맞추는 곳입니다. */
         void registerSignificancePolicy( GameObjectManager& manager );
         /** @brief 말을 나누는(일정이 끼어든) 마을 사람은 유효 거리 0, 그 밖은 거리 그대로입니다. */
@@ -139,6 +142,8 @@ namespace sw
         hashed_string _talkInterrupt{ "Talk" };
         PROPERTY( NoSave, ReadOnly, Watch = "Village.TalkCount", Tooltip = "Times the farmer talked to a villager since the scene started" )
         int32 _talkCount{ 0 };
+        PROPERTY( NoSave )
+        int32 _nextVillagerIndex{ 0 }; ///< 아직 몸을 세우지 않은 첫 마을 사람. 시작할 때는 한 조각에 하나씩 세운다
 
         PROPERTY( CustomSave )
         uint8                          _bHasPendingSave : 1; ///< `_pendingSave` 를 아직 걸지 않았다

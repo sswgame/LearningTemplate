@@ -95,7 +95,7 @@ namespace sw
      * @brief 플레이가 시작되면 배치대로 메시 오브젝트를 스폰하고, 끝나면 정리합니다.
      * @details 씬에는 설정만 저장된다. 스폰한 오브젝트는 저장하지 않는 런타임 산출물이다.
      *          영역 · 제외 원은 이 오브젝트의 씬 컴포넌트 기준이고(스폰한 것도 거기 붙는다), 씬 컴포넌트가 없으면 월드 좌표다.
-     *          스폰한 오브젝트는 핸들로 보관한다. 틱 중에 시작돼도 `executeOrDeferPostTick` 으로 틱 뒤에 스폰한다. 틱하지는 않는다.
+     *          스폰한 오브젝트는 핸들로 보관한다. 시작이 자리를 계산하고 `continueBeginPlay` 가 하나씩 세워, 백 개 넘는 숲이 한 프레임을 막지 않는다. 틱하지는 않는다.
      *          핸들 목록은 PROPERTY 이다. 핫 리로드는 오브젝트를 같은 id 로 복원하므로, 다시 만든 컴포넌트가 그 핸들로 스폰한 오브젝트를 알아보고 한 벌 더 스폰하지 않는다.
      *          에디터는 플레이 전 상태로 되돌리므로 씬 파일에는 빈 목록이 남는다.
      */
@@ -108,14 +108,22 @@ namespace sw
         explicit PropScatterComponent( GameObject& owner );
         ~PropScatterComponent() override = default;
 
+        /** @brief 놓을 자리를 계산해 둡니다. 세우는 것은 `continueBeginPlay` 다. */
         void onBeginPlay() override;
-        void onEndPlay() override;
+        /** @brief 남은 소품 하나를 세웁니다. 다 세웠으면 true 입니다. */
+        [[nodiscard]] bool continueBeginPlay() override;
+        void               onEndPlay() override;
+        /** @brief 아직 세우지 않은 월드 기준 자리를 새 원점으로 옮깁니다. */
+        void onWorldOriginShifted( const float3& delta ) override;
 
         /** @brief 고를 모델 목록을 바꿉니다. 다음 시작부터 적용됩니다. */
         void setModels( const vector<FoliageMesh>& listModel ) { _listModel = listModel; }
 
     private:
-        void spawnProps();
+        /** @brief 모델을 검사하고 지금 설정의 자리와 모델 목록을 대기 목록에 둡니다. 모델이 잘못됐으면 오류를 남기고 비운 채 둡니다. */
+        void collectPendingPlacements();
+        void clearPendingPlacements();
+        void spawnProp( GameObjectManager& manager, const PropScatterPlacement& placement );
         /** @brief 스폰한 오브젝트를 모두 지웁니다. 다시 스폰하기 전과 플레이가 끝날 때 부릅니다. */
         void despawnProps();
         /** @brief 든 핸들이 하나 이상이고 모두 살아 있는 오브젝트로 풀리면 true 입니다. */
@@ -136,5 +144,11 @@ namespace sw
 
         PROPERTY( Category = "Scatter", DisplayName = "Spawned", Tooltip = "Props spawned at play start (runtime)" )
         vector<GameObjectHandle> _listSpawned{};
+        PROPERTY( NoSave )
+        vector<PropScatterPlacement> _listPendingPlacement; ///< 시작이 계산한 자리. 다 세우면 비운다
+        PROPERTY( NoSave )
+        vector<FoliageMesh> _listPendingModel; ///< 자리를 계산할 때의 모델 목록
+        PROPERTY( NoSave )
+        uint32 _nextPlacementIndex; ///< `_listPendingPlacement` 에서 다음에 세울 자리
     };
 } // namespace sw

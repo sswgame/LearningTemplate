@@ -229,11 +229,11 @@ namespace sw
         }
     }
 
-    uint32 PrefabPool::prewarm( GameObjectManager& manager, uint32 count, const utf8* pInstanceName )
+    uint32 PrefabPool::prewarm( GameObjectManager& manager, uint32 count, const utf8* pInstanceName, uint32 maxCreateCount )
     {
         const uint32 target  = count < _maxIdleCount ? count : _maxIdleCount;
         uint32       created = 0;
-        while ( _listIdle.size() < target )
+        while ( created < maxCreateCount && _listIdle.size() < target )
         {
             GameObject* pObject = spawnInstance( manager, pInstanceName );
             if ( pObject == nullptr )

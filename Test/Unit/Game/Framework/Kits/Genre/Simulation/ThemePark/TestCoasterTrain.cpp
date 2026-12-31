@@ -551,4 +551,24 @@ SW_TEST_CASE( CoasterTrainTest, CatalogWithoutPhysicsIsRefused )
     SW_EXPECT_FALSE( train.initialize( &track, CoasterPhysicsParams{}, 0.0f ) );
 }
 
+/**
+ * @brief [CoasterTrainTest] 결함: 공원을 여는 프레임이 테스트 운행(1/240 초 걸음으로 한 바퀴)을 돌려 2 ms 를 넘겼다. 카탈로그가 로드할 때 돌려 두고, 그 값은 다른 자리 · 방향에 놓은 트랙을 돌린 것과 같다
+ * @details `<Layout>` 을 `<Physics>` 앞에 적어 물리를 다 읽은 뒤에 돌리는지도 본다.
+ */
+SW_TEST_CASE( CoasterTrainTest, CatalogRunsTheTestRideOnLoad )
+{
+    CoasterLayoutCatalog catalog;
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<CoasterLayoutCatalog><Layout id="Circle" name="Circle"><Piece type="Station" length="20"/><Piece type="TurnRight" radius="10" angle="180"/><Piece type="Booster" length="20"/><Piece type="TurnRight" radius="10" angle="180"/></Layout><Physics gravity="9.81" rollingResistance="0.012" dragCoefficient="0.0004" liftSpeed="4" stationSpeed="3" boosterSpeed="22" boosterAcceleration="9" brakeSpeed="5" brakeDeceleration="10" fixedStep="0.00416667" stallSpeed="0.3" stall="3" gForceWarmup="0.5"/><Rating maxRating="10" intensityPerPositiveG="0.9" intensityPerNegativeG="1.5" intensityPerLateralG="1.2" intensitySpeedScale="15" nauseaPerLateralG="1.5" nauseaPerInversion="1" nauseaPerAirtime="0.3" nauseaPerIntensity="0.25" excitementSpeedScale="10" excitementPerAirtime="0.6" excitementPerInversion="0.8" excitementPerDrop="0.3" excitementDropHeightScale="15" excitementLengthScale="400" excitementIntensityLimit="8"/></CoasterLayoutCatalog>)", "CoasterTrainTest" ) );
+    const CoasterLayoutDef* const pLayout = catalog.find( hashed_string( "Circle" ) );
+    SW_REQUIRE_NOT_NULL( pLayout );
+    SW_REQUIRE_TRUE( pLayout->_testRun._bCompleted == SW_TRUE );
+
+    const CoasterRideStats placed = CoasterRideStats::analyze( pLayout->makeTrack( float3{ 12.0f, 0.0f, -7.0f }, 90.0f ), catalog.getPhysics() );
+    SW_REQUIRE_TRUE( placed._bCompleted == SW_TRUE );
+    SW_EXPECT_NEAR( placed._length, pLayout->_testRun._length, 0.01f );
+    SW_EXPECT_NEAR( placed._lapTime, pLayout->_testRun._lapTime, 0.05f );
+    SW_EXPECT_NEAR( placed._maxSpeed, pLayout->_testRun._maxSpeed, 0.05f );
+    SW_EXPECT_EQUAL( placed._inversionCount, pLayout->_testRun._inversionCount );
+}
+
 SW_TEST_FILE_END()

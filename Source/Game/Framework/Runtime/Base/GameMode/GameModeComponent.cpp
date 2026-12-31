@@ -81,6 +81,7 @@ namespace sw
         , _bRuleOnSubTick{ SW_FALSE }
         , _bAutoPlay{ SW_FALSE }
         , _bBotsHeld{ SW_FALSE }
+        , _bOpening{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -93,10 +94,18 @@ namespace sw
         if ( resetAndStartGame() == false )
             return;
         _bStarted = SW_TRUE;
+        _bOpening = SW_TRUE;
         addTickAfterPrerequisite();
         (void)_restore.open( *this );
         scheduleFlush();
         onGameStarted();
+        _bOpening = SW_FALSE;
+    }
+
+    bool GameModeComponent::continueBeginPlay()
+    {
+        GameObjectManager* const pManager = findMutableManager();
+        return pManager == nullptr || _bViewsSpawned == SW_FALSE || continueOpening( *pManager );
     }
 
     void GameModeComponent::onEndPlay()
