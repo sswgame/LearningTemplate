@@ -213,8 +213,10 @@ SW_TEST_CASE( MaterialLayoutBatchTest, GameplayFrameReadsNoMaterialFile )
     const test::ScopedScratchDomain          domain;
     const AssetID                            parentID = test::ScopedScratchDomain::makeID( "parent.material" );
     const AssetID                            childID  = test::ScopedScratchDomain::makeID( "child.material" );
-    const string                             childText = R"(<?xml version="1.0" encoding="utf-8"?>
-<MaterialDef formatVersion="0" name="Child" _base=")" + string( parentID.view() ) + "\" />\n";
+    string                                   childText{ R"(<?xml version="1.0" encoding="utf-8"?>
+<MaterialDef formatVersion="0" name="Child" _base=")" };
+    childText += parentID.view();
+    childText += "\" />\n";
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "parent.material" ), Util::kMaterial ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "child.material" ), childText ).has_value() );
 

@@ -17,6 +17,7 @@
 - 성능 작업자는 자리가 빌 때마다 1 ms 넘는 다음 항목에 띄운다(사용자 지시 2026-12-31, 승인을 다시 묻지 않는다). 검증은 다 끝난 뒤 한 번에 한다(빌드 · 단위 · 에디터 테스트 · 시나리오 · 부하 전체).
 - 첫 측정 뒤(2026-12-31 승인): 진 8 건 · 메모리 · 할당 퇴행을 먼저 고치고, 이어서 1 ms 초과 항목을 줄인다. 자리가 빌 때마다 다음 항목에 띄우는 상시 지시가 다시 산다.
 - 2026-12-31 부하 측정(`fd7637f6355`)에서 진 것(사용자 승인 뒤에 고친다): `AssetLoad.SyncReadInGameplay` 7 건(quaternius 머리카락 · 나무껍질 머티리얼, `instance_custom_color.material`, `animation_lod.xml`), `appearance_churn` 의 객체 수 1(기대 52) (2026-12-31 사용자 승인, 작업자 착수) · `Assets.Pending` 148 대기 시간 초과, 오디오 메모리 0.8 → 68.9 MB · UI 0 → 13.1 MB, 프레임당 할당 약 +7 회(vfx 29 → 61), `vfx_emitters x128` 프레임 2.15 → 2.85 ms.
+- 플레이 중 동기 읽기가 남은 4 곳(`LT-wt/notes/perf-par4/syncdeps.md`): 이름으로 트는 클립은 컴포넌트를 세울 때 함께 미리 읽는다(언리얼 몽타주 하드 참조처럼, 전환 지연 없이). 재측정 뒤에 맡긴다.
 - 부하 재측정(`preflight.sh --from load --until load`)은 셰이더를 굽지 않는다. 먼저 `App --cook-shaders -cook-development-shaders` 를 돌린다(2026-12-31: 안 구워 46 건이 시작에서 졌다).
 - 다음 부하 재측정(옛 예산과 견주기)이 끝나면 갈래 `w-perf6-memory` 의 계측 판 올림(`5a5ff2e03b5`)을 합치고 `py -3 -m Scripts load-budget fill --all` 로 예산을 다시 채운다(`LT-wt/notes/perf-par4/memory.md`). 갈래는 그때까지 지우지 않는다.
 - 측정 뒤 1 ms 를 넘으면 맡길 남은 몫(보고 `LT-wt/notes/perf-par3/`): 세이브 찍기 약 3.5 ms 예상(`overlap.md`), 씬 뷰 7.1 ms 원인(새 구간 `GT.Editor.sceneView.*`, `sceneview.md`), RTS 유닛 이동(나누면 게임 결과가 바뀌어 사용자 결정 필요, `kittick.md`), 지형 충돌 걸기의 프레임 예산(`terraincol.md`).
